@@ -101,7 +101,7 @@ function DockCase({ defaultOpen, loaded = false }: { defaultOpen: boolean; loade
   const own = (e: Event) => { e.preventDefault(); document.querySelector<HTMLElement>('[data-t="field"]')?.focus() } // 產品自己還焦點
   Object.assign(window as any, { __openAgent: () => setOpen(true), __narrow: setNarrow, __dropField: () => setGone(true), __ask: () => setAsking(true), __task: setTask }) // 產品程式自己打開;版面自己變窄變寬(沒有人按)
   return <div data-t="host" style={{ position: 'relative', display: 'flex', width: narrow ? 420 : 1180, height: 600 }}>
-    <div style={{ flex: 1 }}><button type="button" data-t="outside" onClick={() => setNarrow((v) => !v)}>切換寬度</button><button type="button" data-t="area" onClick={() => setHidden((v) => !v)}>藏起右側</button><button type="button" data-t="ask" onClick={() => setOpen(true)}>問代理</button>{!gone && <input data-t="field" aria-label="搜尋工單" onKeyDown={(e) => { if (e.ctrlKey && e.key === 'j') { e.preventDefault(); setOpen(true) } if (e.ctrlKey && e.key === 'k') { e.preventDefault(); setPalette(true) } }} />}</div>
+    <div style={{ flex: 1 }}><button type="button" data-t="outside" onClick={() => setNarrow((v) => !v)}>切換寬度</button><button type="button" data-t="area" onClick={() => setHidden((v) => !v)}>藏起右側</button><button type="button" data-t="ask" onMouseDown={(e) => { if ((window as any).__keepField) e.preventDefault() }} onClick={() => setOpen(true)}>{open ? <b key="on">代理開著</b> : <i key="off">問代理</i>}</button>{!gone && <input data-t="field" aria-label="搜尋工單" onKeyDown={(e) => { if (e.ctrlKey && e.key === 'j') { e.preventDefault(); setOpen(true) } if (e.ctrlKey && e.key === 'k') { e.preventDefault(); setPalette(true) } }} />}</div>
     <Popover open={asking} onOpenChange={setAsking}><PopoverAnchor><span>篩選</span></PopoverAnchor><PopoverContent aria-label="篩選"><button type="button" data-t="filter">只看我的</button></PopoverContent></Popover>
     <Popover open={sorting} onOpenChange={setSorting}><PopoverTrigger asChild><button type="button" data-t="sort">排序</button></PopoverTrigger><PopoverContent aria-label="排序"><button type="button" data-t="reset" onClick={() => setConfirming(true)}>清除排序</button></PopoverContent></Popover>
     <Dialog open={confirming} onOpenChange={setConfirming}><DialogContent height="hug" aria-describedby={undefined} onCloseAutoFocus={own}><DialogHeader><DialogTitle>清除排序?</DialogTitle></DialogHeader><DialogBody><button type="button" data-t="confirm">清除</button></DialogBody></DialogContent></Dialog>
@@ -155,7 +155,7 @@ const openDock = (how) => async ({ page }) => {
   const s = await panelState(page)
   return [s.mode === 'side-by-side' && s.at === 'textarea', JSON.stringify(s)]
 }
-// 在頁面的欄位裡打字時打開:program = 產品程式打開、shortcut = 使用者從欄位裡按快捷鍵、palette = 從欄位裡叫出指令面板,Enter 選「問智慧代理」(-after = 面板收掉、焦點回到欄位之後才打開)、entry = 打完字去按入口鈕
+// 在頁面的欄位裡打字時打開:program = 產品程式打開、shortcut = 使用者從欄位裡按快捷鍵、palette = 從欄位裡叫出指令面板,Enter 選「問智慧代理」(-after = 面板收掉、焦點回到欄位之後才打開)、entry = 打完字去按入口鈕、swap = 去按頁面上不收焦點的「問代理」(觸控與 Safari 的按鈕本來就不收),按到的字在打開時換掉
 const openWhileTyping = (how, narrow) => async ({ page }) => {
   await page.waitForSelector(DOCK_FAB)
   if (narrow) { await page.click('[data-t="outside"]'); await page.waitForFunction(() => document.querySelector('[data-t="host"]').clientWidth === 420) }
@@ -164,7 +164,7 @@ const openWhileTyping = (how, narrow) => async ({ page }) => {
     await page.evaluate((after) => { window.__openAfter = after }, how === 'palette-after')
     await page.keyboard.press('Control+k'); await page.waitForSelector('[role="option"][aria-selected="true"]'); await page.keyboard.press('Enter')
     if (how === 'palette-after') { await page.waitForFunction(() => document.activeElement === document.querySelector('[data-t="field"]')); await page.evaluate(() => window.__openAgent()) }
-  } else await page.click(DOCK_FAB)
+  } else if (how === 'swap') { await page.evaluate(() => { window.__keepField = true }); await page.click('[data-t="ask"] i') } else await page.click(DOCK_FAB)
   await page.waitForFunction(() => (document.querySelector('[data-t="panel"]')?.clientWidth ?? 0) > 0 && document.querySelector('[data-t="panel"]').hasAttribute('data-agent-panel-mode'))
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
   await page.keyboard.type('cd')
@@ -221,6 +221,7 @@ const FOCUS_ROWS = [
   { id: 'dock-typing-palette', group: 'dock', show: 'dock-typing-palette', motion: 'no-preference', what: 'F 並排:從欄位裡叫出指令面板、Enter 選打開 → 焦點在輸入框', run: openWhileTyping('palette') },
   { id: 'dock-typing-palette-after', group: 'dock', show: 'dock-typing-palette-after', motion: 'no-preference', what: 'F 並排:同上,指令面板收掉、焦點回到欄位後才打開 → 焦點在輸入框', run: openWhileTyping('palette-after') },
   { id: 'dock-typing-entry', group: 'dock', show: 'dock-typing-entry', what: 'F 並排:打完字按入口鈕 → 焦點在輸入框', run: openWhileTyping('entry') },
+  { id: 'dock-typing-swap', group: 'dock', show: 'dock-typing-swap', what: 'F 並排:打完字按頁面上不收焦點的按鈕,按到的字在打開時換掉 → 焦點在輸入框', run: openWhileTyping('swap') },
   { id: 'dock-typing-overlay', group: 'dock', show: 'dock-typing-overlay', what: 'F 浮層:正在頁面欄位打字、產品程式打開 → 照搬(底下的欄位不能用)', run: openWhileTyping('program', true) },
   { id: 'dock-key', group: 'dock', show: 'dock-key', what: 'F 並排:鍵盤打開 → 焦點在輸入框', run: openDock('keyboard') },
   { id: 'dock-mouse', group: 'dock', show: 'dock-mouse', what: 'F 並排:滑鼠打開 → 焦點在輸入框', run: openDock('mouse') },
@@ -521,9 +522,10 @@ const HOST_MUTANTS = [
 const FOCUS_MUTANTS = [
   { id: 'dock-steals-typing', group: 'dock', what: '產品程式打開也搶走正在打的字(修前)', file: PANEL_FILE, red: ['dock-typing-program'], apply: (s) => replaceOnce(s, /if \(!isOverlay && isTypingInPage\(\)\) return/, '') },
   { id: 'dock-shortcut-stays', group: 'dock', what: '分不出快捷鍵與打字', file: PANEL_FILE, red: ['dock-typing-shortcut'], apply: (s) => replaceOnce(s, /return !last\.shortcut/, 'return true') },
+  { id: 'dock-pressed-part-gone', group: 'dock', what: '按到的那一小塊已經換掉,就當成不是按在按鈕上(修前)', file: PANEL_FILE, red: ['dock-typing-swap'], apply: (s) => replaceOnce(s, /!last\.path\.some\(\(\{ el \}\) => el\.matches\('button, a\[href\], \[role="button"\], \[role\^="menuitem"\]'\)\)/, `!(last.target instanceof Element && last.target.closest('button, a[href], [role="button"], [role^="menuitem"]'))`) },
   { id: 'dock-palette-closed', group: 'dock', what: '指令面板收掉後,當成還在原欄位打字(修前)', file: PANEL_FILE, red: ['dock-typing-palette', 'dock-typing-palette-after'], apply: (s) => replaceOnce(s, /if \(last\.target !== active && /, 'if (false && ') },
   { id: 'dock-overlay-stays', group: 'dock', what: '浮層也不移', file: PANEL_FILE, red: ['dock-typing-overlay', ...COVERED], apply: (s) => replaceOnce(s, /if \(!isOverlay && isTypingInPage\(\)\) return/, 'if (isTypingInPage()) return') },
-  { id: 'dock-no-focus', group: 'dock', what: '並排不移焦(修前)', file: PANEL_FILE, red: ['dock-key', 'dock-mouse', 'dock-typing-shortcut', 'dock-typing-palette', 'dock-typing-palette-after', 'dock-typing-entry'], apply: (s) => replaceOnce(s, /if \(!isOverlay && !justOpened\) return/, 'if (!isOverlay) return') },
+  { id: 'dock-no-focus', group: 'dock', what: '並排不移焦(修前)', file: PANEL_FILE, red: ['dock-key', 'dock-mouse', 'dock-typing-shortcut', 'dock-typing-palette', 'dock-typing-palette-after', 'dock-typing-entry', 'dock-typing-swap'], apply: (s) => replaceOnce(s, /if \(!isOverlay && !justOpened\) return/, 'if (!isOverlay) return') },
   { id: 'dock-steals-on-load', group: 'dock', what: '看得到就搶焦點,不分是不是剛打開', file: PANEL_FILE, red: ['dock-loaded-open', 'dock-revealed-later'], apply: (s) => replaceOnce(s, /if \(!isOverlay && !justOpened\) return/, '') },
   { id: 'dock-covered-not-moved', group: 'dock', what: '並排變浮層不移焦(修前)', file: PANEL_FILE, red: [...COVERED, 'dock-covered-above'], apply: (s) => replaceOnce(s, /\(was\.visible && !justCovered\)/, 'was.visible') },
   { id: 'dock-covered-not-returned', group: 'dock', what: '關掉浮層不還給原本那一顆', file: PANEL_FILE, red: ['dock-covered-escape', 'dock-covered-scrim', 'dock-covered-above'], apply: (s) => replaceOnce(s, /if \(effectiveOpen \|\| !covered\) return/, 'return') },

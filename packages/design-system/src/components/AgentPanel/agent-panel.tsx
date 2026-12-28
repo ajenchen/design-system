@@ -318,13 +318,13 @@ function claimPendingComposerFocus(node: HTMLTextAreaElement, composer: AgentCom
 
 /**
  * 焦點此刻在頁面的文字欄位裡、而這次打開不是使用者按的(產品程式自己打開):`agent-panel.spec.md`「Esc 與關閉語意」焦點段。
- * 使用者按的 = 最近一次輸入是快捷鍵,或按在按鈕 / 連結 / 選單項上(按下時焦點可能留在欄位裡)。
+ * 使用者按的 = 最近一次輸入是快捷鍵,或按在按鈕 / 連結 / 選單項上(按下時焦點可能留在欄位裡;看按下那一刻的路徑,按到的圖示可能在打開時換掉)。
  */
 function isTypingInPage(): boolean {
   const active = document.activeElement
   if (!active || !isTextEntryElement(active)) return false
   const last = getLastUserInput()
-  if (last.kind === 'pointer') return !(last.target instanceof Element && last.target.closest('button, a[href], [role="button"], [role^="menuitem"]'))
+  if (last.kind === 'pointer') return !last.path.some(({ el }) => el.matches('button, a[href], [role="button"], [role^="menuitem"]'))
   // 那一鍵按在指令面板的搜尋框(Enter 選了一項):它收掉後焦點回到原欄位,不是在這一欄打字(2026-12-25)
   if (last.target !== active && last.target instanceof Element && last.target.closest('[cmdk-root]')) return false
   return !last.shortcut
