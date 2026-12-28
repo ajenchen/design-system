@@ -412,6 +412,15 @@ function selftest() {
       expect(d.length === 0, `對照:出口常數的巢狀資料多一個鍵不得報必填,實得 ${JSON.stringify(d.map((x) => x.target))}`)
     }
     {
+      // 主體改由同檔工廠給(`const X = createX(Row)`):預設值沒動 → 0 個差異;工廠裡的預設值改了 → 照樣抓到
+      const fnButton = /export function Button\(\{ size = 'md', tone \}: ButtonProps\) \{ return (.*) \}\n/
+      const viaFactory = (size) => { const f = structuredClone(ST_FILES); f['src/components/Button/button.tsx'] = f['src/components/Button/button.tsx'].replace(fnButton, (_, body) => `const createButton = (Row: string) => ({ size = '${size}', tone }: ButtonProps) => ${body} + Row\nexport const Button = createButton('列')\n`); return f }
+      const seen = (size) => { const now = measureSurface(mkTree(viaFactory(size)), PS_ROOT); return { value: now.defaults.get('Button.size')?.value, diffs: diffSurfaces(before, now).filter((x) => x.surface === 'default').map((x) => x.target) } }
+      const same = seen('md'); const moved = seen('sm')
+      expect(same.value === '"md"' && same.diffs.length === 0, `工廠給主體:預設值沒動應讀得到 "md"、0 個差異,實得 ${JSON.stringify(same)}`)
+      expect(moved.diffs.join() === 'Button.size', `工廠給主體:預設值改成 sm 應剛好抓到 Button.size,實得 ${JSON.stringify(moved)}`)
+    }
+    {
       // 前提「兩邊同一份依賴」(BL-534):舊樹旁放一份別的 @tanstack/react-table(沒有 SortDirection,像暫存目錄上層剛好有的舊版依賴)。
       // 裸模組從舊樹檔案往上找 → 讀到那一份,SortDirection 解不出來 → 假差異;從 repo 的套件入口解析 → 0 個差異。
       const sorted = structuredClone(ST_FILES)
