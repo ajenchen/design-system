@@ -317,10 +317,11 @@ export function useRevealSelected<T extends HTMLElement>(
     if (whileHidden) { anchor = whileHidden; last = undefined; userScrolledSinceReveal = false }
     if (attrName) mo.observe(scroller, { attributes: true, attributeFilter: [attrName], subtree: true, childList: true })
 
-    // 連點只算一下(horizontal-overflow.spec.md「選到就露出來」):第一下把那一項捲走了,第二下底下已經是別項 → 不算點它
+    // 連點只算一下(horizontal-overflow.spec.md「選到就露出來」):第一下把那一項捲走了,第二下底下已經是別項 → 不算點它。
+    // 只取消、不擋冒泡(lib/pointer-press.ts `pressLandedOnInner`):Radix 的項目看到取消就不選,自己接 onClick 的項目自己看 `defaultPrevented`
     const onlyOnce = (e: MouseEvent) => {
       const item = (e.target as Element).closest(itemSelector)
-      if (attrName && item && isStrayRepeat(e, item)) { e.preventDefault(); e.stopPropagation() }
+      if (attrName && item && isStrayRepeat(e, item)) e.preventDefault()
     }
     scroller.addEventListener('mousedown', onlyOnce, true)
     scroller.addEventListener('click', onlyOnce, true)

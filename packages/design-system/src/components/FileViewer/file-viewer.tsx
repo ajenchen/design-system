@@ -824,7 +824,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
               // 檔案本身(原圖)載入失敗才說;給的縮圖載不出來等於沒有縮圖,檔案照樣打得開
               aria-label={`${filePositionLabel(i, files.length, file.name)}${failed && src === file.url ? `, ${labels.imageLoadFailedNoDownload}` : ''}`}
               data-thumb-index={i}
-              onClick={() => onSelect(i)}
+              onClick={(e) => e.defaultPrevented || onSelect(i)} // 連點的後半段已取消(useRevealSelected)
               className={cn(
                 // 底色不掛在按鈕上:`bg-muted` 是「靜態非互動 surface」(color.spec.md「能不能當可互動元素的靜止底」:
                 // `--muted` 不可以),縮圖鈕是可點的;它只當**佔位層**(沒有預覽圖時的檔案圖示 + 副檔名)的底,
