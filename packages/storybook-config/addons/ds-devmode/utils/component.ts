@@ -1,6 +1,6 @@
 // The public export map of the design system is the only source of names. A
-// component is recognised by identity, never by its class, slot, displayName or
-// a hand-written table, so a minified build and a renamed local import both
+// component is recognised by identity, never by its class, slot, displayName alone
+// or a hand-written table, so a minified build and a renamed local import both
 // resolve to the name an engineer can actually import.
 type Registry = Map<unknown, string>
 type Source = () => Promise<Record<string, unknown>>
@@ -9,10 +9,7 @@ let registry: Registry | undefined
 let parts: Registry = new Map()
 let loading: Promise<void> | undefined
 let failed = false
-// Rows and empty states draw Avatar without its status dot and counts. That second build of the same component is
-// exported next to Avatar but not from the root, so it is read from there, under the name a reader can import.
-export const plainAvatar = ({ DataAvatar }: Record<string, unknown>) => ({ Avatar: DataAvatar })
-let sources: Source[] = [() => import('@qijenchen/design-system'), () => import('@qijenchen/design-system/components/Avatar').then(plainAvatar)]
+let sources: Source[] = [() => import('@qijenchen/design-system')]
 
 const kinds = new Set([Symbol.for('react.forward_ref'), Symbol.for('react.memo'), Symbol.for('react.lazy')])
 export function componentNames(exports: Record<string, unknown>): Registry {
@@ -36,6 +33,21 @@ const partsOf = Symbol.for('@qijenchen/design-system/parts')
 export function partNames(names: Registry): Registry {
   return new Map([...names].flatMap(([type, name]) => ((type as { [partsOf]?: unknown[] })[partsOf] ?? []).map((part) => [part, name] as const)))
 }
+
+// To ship less, the design system also builds some public components without the parts its own callers never use: rows
+// and empty states draw Avatar without its status dot. One function makes both, so both have the same displayName and
+// the same code. Neither is enough alone: a product may call its own component Avatar, and two short ones may read alike.
+function buildOf(type: unknown) {
+  let at = type as { displayName?: string; render?: unknown; type?: unknown } | null | undefined
+  let called = at?.displayName
+  while (at && typeof at === 'object') {
+    at = (at.render ?? at.type) as typeof at
+    called ??= at?.displayName
+  }
+  return called && typeof at === 'function' && called + at
+}
+let builds: Registry = new Map()
+const nameOf = (fiber: Fiber) => registry!.get(fiber.elementType) ?? registry!.get(fiber.type) ?? builds.get(buildOf(fiber.type))
 
 /** An icon by the name its package exports today, then the older names that still import the same icon. */
 export type IconName = { name: string; was?: string[]; from: string }
@@ -80,6 +92,12 @@ export function loadComponents(): Promise<void> {
     if (loaded.length) {
       registry = new Map(loaded)
       parts = partNames(registry)
+      builds = new Map()
+      for (const [type, name] of registry) {
+        const build = buildOf(type)
+        // Every overlay portal is one build under several public names. An unexported one could be any of them.
+        if (build) builds.set(build, (builds.get(build) ?? name) === name ? name : '')
+      }
     }
     // Names are additive. A failed chunk must not disable measurement, and
     // the next activation may try again.
@@ -269,7 +287,7 @@ function resolve(el: Element): Identity & { slot?: boolean } {
     if (!root && component) break
     const whole = parts.get(fiber.type)
     if (whole && !component && !trigger && (isRoot(path) || pieceOf(path))) return { within: whole }
-    const name = registry!.get(fiber.elementType) ?? registry!.get(fiber.type)
+    const name = nameOf(fiber)
     if (name) {
       const mine = owns(fiber, path)
       if (mine === true || (mine && pieceOf(path))) {

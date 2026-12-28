@@ -487,7 +487,7 @@ interface DropdownMenuItemProps
 
 // 主體只有一份,列由呼叫端給(同 menu-item.tsx 的 createRow):公開的給 `MenuItem`,DS 內部從不放頭像的選單給 `PlainMenuItem`。
 // 其餘四種列(勾選、單選、子選單、分組標題)本來就不收 `avatar`,直接用 `PlainMenuItem`
-const createItem = (Row: typeof MenuItem) => React.forwardRef<
+const createItem = (Row: typeof MenuItem) => named('DropdownMenuItem', React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Item>,
   DropdownMenuItemProps
 >(({ className, children, startIcon, startIconClassName, startContent, avatar, description, readingMode, labelEndContent, tag: tagProp, badge: badgeProp, descriptionLineEndContent, endIcon, shortcut, selected, disabled, disabledReason, asChild, ...props }, ref) => {
@@ -536,9 +536,8 @@ const createItem = (Row: typeof MenuItem) => React.forwardRef<
       {own.fill(rowOf)}
     </DropdownMenuPrimitive.Item>,
   )
-})
+}))
 const DropdownMenuItem = /* @__PURE__ */ createItem(MenuItem)
-DropdownMenuItem.displayName = DropdownMenuPrimitive.Item.displayName
 
 /** @internal DS 內部從不放頭像的選單用:跟 `DropdownMenuItem` 同一個主體,只是不收 `avatar`。 */
 export const PlainDropdownMenuItem = /* @__PURE__ */ createItem(PlainMenuItem) as React.ForwardRefExoticComponent<Omit<DropdownMenuItemProps, 'avatar'> & React.RefAttributes<HTMLDivElement>>

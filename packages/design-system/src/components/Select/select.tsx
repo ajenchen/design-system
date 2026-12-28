@@ -18,6 +18,7 @@ import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useReso
 import { SelectMenu, PlainSelectMenu, forwardKeyToListbox, useActiveDescendant, useSearchText, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuProps, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
 import { RemovalStatus, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { named } from '@/design-system/lib/named-component'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { isPick, usePick } from '@/design-system/hooks/use-pick'
 import { useFormReset } from '@/design-system/hooks/use-form-reset'
@@ -641,7 +642,7 @@ function ReadonlyDisplay({
 // ── Select (consumes SelectMenu) ────────────────────────
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
-const createSelect = (Menu: typeof SelectMenu) => React.forwardRef<HTMLDivElement, SelectProps>(
+const createSelect = (Menu: typeof SelectMenu) => named('Select', React.forwardRef<HTMLDivElement, SelectProps>(
   ({ mode, variant: variantProp, filterOption = true, onSearchChange, width, maxHeight, virtualScroll, minWidth, error: errorProp = false, size: sizeProp, options, groups, value: valueProp, defaultValue, onChange, placeholder, className, disabled: disabledProp, name, required, form, clearable = false, display = 'plain', startIcon: StartIcon, searchable = false, loading, optionsLoading, optionsError, suggestions, suggestionsLabel, searchHintText, emptyText, creatable = false, onCreate, createLabel, defaultOpen = false, onOpenChange, selectedItemRenderer, selectedOptions, showDisplayEndIcon, id: idProp, 'aria-describedby': ariaDescribedByProp, 'aria-errormessage': ariaErrorMessageProp, 'aria-label': ariaLabel, onKeyDown: onKeyDownProp, onBlur: onBlurProp, style: styleProp,
     ...rest }, ref) => {
     const fieldCtx = useFieldContext()
@@ -981,9 +982,8 @@ const createSelect = (Menu: typeof SelectMenu) => React.forwardRef<HTMLDivElemen
       </Menu>
     )
   }
-)
+))
 const Select = /* @__PURE__ */ createSelect(SelectMenu)
-Select.displayName = 'Select'
 
 /** @internal 選項從不帶頭像的地方用(月曆的事件明細):同一個主體,選單列不帶頭像與名片那一套(做法見 menu-item.tsx 的 createRow)。 */
 export const PlainSelect = /* @__PURE__ */ createSelect(PlainSelectMenu)
