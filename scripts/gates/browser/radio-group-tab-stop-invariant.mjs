@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @font-independent: 用 Range 量超出幾 px 與折成幾行之前,先把字換成英文(長網址、「Approved」、一個很長的英文字);另有一句中文長句只看唯讀灰框裡是不是截成一行、有沒有超出,字多寬都要是一行,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#A11y 預設 「整組只佔一個 Tab 停留點,方向鍵在選項間移動」
  * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#A11y 預設 「四個方向鍵都切 option,直排橫排都一樣」
