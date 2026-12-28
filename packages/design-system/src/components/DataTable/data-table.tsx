@@ -6858,7 +6858,7 @@ function DataTableInner<TData extends RowData>(
             else if (attachedRow) {
               const gone = attachedRow
               attachedRow = null // 存起來重用的列元素還抓著這個函式:拆掉了就放手,不替它留著整列節點
-              relayFocusFromDetachingRow(gone, tableRef.current, () => !table.getCoreRowModel().rowsById[row.id])
+              relayFocusFromDetachingRow(gone, tableRef.current, table, row.id)
             }
           }}
           // 虛擬捲動時中間那一列帶 data-index(「這是虛擬捲動的列」的既有標記,同 main);單盒結構的定位與量高另在各面板裡那一列的外層元素上(它也帶 data-index;量高只有中面板那一份)

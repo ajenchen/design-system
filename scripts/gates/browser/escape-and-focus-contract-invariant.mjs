@@ -19,6 +19,8 @@
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「焦點在列裡的控件、格,或在那一列開出來的選單、`Popover` 裡時,那一列留在虛擬範圍裡」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「捲動不搬焦點、不改捲動位置;產品把焦點移走了,那一列就照常拆」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「資料重抓、前面插了列,照列 id 認得同一列;那一列在畫面外被拿掉時,焦點照「刪除一列後焦點去哪」接到別列,畫面不捲」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九、Row Actions 「焦點在子列時,產品從外面把上層收起、或那一列被移到收著的列底下 → 收起的那一列的同一個控件」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鍵盤移除接力 > 規則 「樹狀表:焦點在子列,產品從外面把上層收起,或把那一列移到收著的列底下」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「看不到時按其他鍵只把觸發點捲回畫面、那一下不執行(不能讓人執行看不到的東西)」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「焦點在裡面時留在裡面(BL-1234):捲回來接著用,`Esc` 照常收起、還給觸發點」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#焦點離開網頁也收 「焦點不在面板裡時,從頁面第一格按 Shift+Tab、從最後一格按 Tab 走到瀏覽器的工具列,浮層跟著收起,不留在畫面上(DS 覆寫,BL-911)」
@@ -234,6 +236,8 @@
  *   F-remove-table-own 產品自己搬焦點(× 的 onClick 搬到「復原」、⋯ 選單呼叫公開做法給退路)→ 內建讓路,停在產品給的位置
  *   F-remove-table-next / F-remove-table-prev / F-remove-table-empty(2026-11-29,BL-062)DataTable 內建接力:rowActions 的 × 只更新資料、
  *                      不呼叫公開做法 —— 中間那列 → 下一列的 ×、最後一列 → 上一列的 ×、從第一列連按三下 → 依序下一列、清空落在表格本身;從不落 body
+ *   F-table-fold(2026-12-28,BL-1450)樹狀表焦點在子列、產品從外面把上層收起,或把那一列移到收著的組底下 → 收起的那一列(好幾層一起收 = 最外面那一層)同一個控件,
+ *                      沒有那一顆 → 它的展開鈕;有排序、有篩選也一樣;那一列在別頁 → 表格本身;焦點在表格外不搶(修前掉到 body)
  *   F-remove-table-empty-menu 同一張表從每一列的 ⋯ 選單移除,最後剩下的那一列 → 表格本身,選單關閉那一步不再把焦點搬到表格裡的下一站
  *   F-table-pager-gone(2026-12-26,BL-1358)DataTable 篩到 0 筆、載入中時分頁列整條收掉:焦點在分頁列(或「N 筆/頁」打開的清單)裡 → 表格本身;在別處不搶
  *   F-remove-same-dialog(2026-12-26,BL-1368)同一次更新裡拿掉握著焦點的那一項、又打開對話框(表格的列、分頁列、樹的列;直接按、從 ⋯ 選單、由程式):
@@ -1310,7 +1314,7 @@ const MUTANTS = [
     file: 'components/DataTable/data-table.tsx',
     // F-scroll-away:捲走後那一列被別人刪掉,接到別列靠的就是這一步(BL-1234)。
     // F-remove-ring-* 不連帶(BL-1083):從 ⋯ 選單移除時,選單關閉那一步自己會找「原來位置的下一站」,焦點不掉、框也照輸入方式
-    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-remove-table-dialog', 'F-alert-return', 'F-bulk-remove', 'F-scroll-away', 'F-remove-same-dialog'],
+    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-remove-table-dialog', 'F-alert-return', 'F-bulk-remove', 'F-scroll-away', 'F-remove-same-dialog', 'F-table-fold'],
     apply: (src) => replaceOnce(src, /\n {14}relayFocusFromDetachingRow\(gone, [^\n]*\n/, '\n'),
   },
   {
@@ -1438,6 +1442,41 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-return-loop'],
     apply: (src) => replaceOnce(src, /if \(!entry \|\| entry\.asking\) continue/, 'if (!entry) continue'),
+  },
+  {
+    id: 'table-fold-not-relayed',
+    what: 'DataTable 只在資料不在了才接力:產品把上層收起,子列的焦點掉到 body(BL-1450 修前)',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['F-table-fold'],
+    apply: (src) => replaceOnce(src, /return folded \? [^\n]* : !record/, 'return !record'),
+  },
+  {
+    id: 'table-fold-lands-inside',
+    what: 'DataTable 好幾層一起收起時找最裡面那一層:它也不在畫面上了,焦點落在表格本身',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['F-table-fold'],
+    apply: (src) => replaceOnce(src, /getParentRows\(\)\.find\(/, 'getParentRows().reverse().find('),
+  },
+  {
+    id: 'table-fold-by-object',
+    what: 'DataTable 找收起的那一列時比物件、不比 id:有排序或篩選時套件重建了那一列,找不到就落在表格本身',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['F-table-fold'],
+    apply: (src) => replaceOnce(src, /rows\.findIndex\(\(r\) => r\.id === folded\.id\)/, 'rows.indexOf(folded)'),
+  },
+  {
+    id: 'table-fold-other-page',
+    what: 'DataTable 收起的那一列在別頁時當成沒收起,焦點掉到 body',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['F-table-fold'],
+    apply: (src) => replaceOnce(src, /return folded \?/, 'return folded && table.getRowModel().rows.some((r) => r.id === folded.id) ?'),
+  },
+  {
+    id: 'table-fold-no-chevron',
+    what: 'DataTable 收起的那一列沒有同一個控件時不找它的展開鈕,焦點落在表格本身',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['F-table-fold'],
+    apply: (src) => replaceOnce(src, /, \.\.\.folded\.map\(\(el\) => controlIn\(el, 'button\[aria-expanded\]', -1\)\)/, ''),
   },
   {
     id: 'table-relay-no-table-fallback',
@@ -4760,6 +4799,23 @@ function TableRemoveScene() {
     </div>
   )
 }
+// F-table-fold(BL-1450):兩層的樹狀表;「移除」只有最外層的組與人有,裡面那一組沒有。有排序(子列換了順序)、有篩選時,套件會重建上層那一列。window.__foldRows 由程式收起、window.__moveUnder 把人移到收著的那一組底下
+const FOLD_TREE = [{ id: 'g1', name: '採購組', subs: [{ id: 'g2', name: '比價小組', subs: [{ id: 'p2', name: '陳大文' }] }, { id: 'p1', name: '王小明' }] }, { id: 'p3', name: '張美玲' }]
+const FOLD_COL = { ...RCOLS[0], filterFn: () => true, sortFn: (a, b) => (a.original.name < b.original.name ? -1 : 1) }
+function TableFoldScene({ state, data = FOLD_TREE, ...rest }) {
+  const [rows, setRows] = React.useState(data)
+  const [expanded, setExpanded] = React.useState({ g1: true, g2: true })
+  window.__foldRows = (...ids) => setExpanded((open) => ({ ...open, ...Object.fromEntries(ids.map((id) => [id, false])) }))
+  window.__moveUnder = () => setRows(([group, last]) => [{ ...group, subs: [...group.subs, last] }])
+  return (
+    <div data-table-fold>
+      <input aria-label="搜尋成員" />
+      <DataTable columns={[FOLD_COL]} data={rows} getRowId={(r) => r.id} maxHeight="none" pinnedLeftColumns={['name']} {...rest}
+        tableOptions={{ getRowId: (r) => r.id, getSubRows: (r) => r.subs, state: { expanded, ...state }, onExpandedChange: setExpanded }}
+        rowActions={(r) => (r.id === 'g2' ? null : <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={'移除 ' + r.name} />)} />
+    </div>
+  )
+}
 // F-table-pager-gone(BL-1358):一頁一筆、共三頁;window.__pager 從外面換成 0 筆 / 載入中 / 放回來
 function TablePagerScene() {
   const [state, setState] = React.useState('ready')
@@ -6701,6 +6757,10 @@ const SCENES = {
   ...Object.fromEntries(['menu', 'popover', 'anchored', 'list', 'card'].map((kind) => ['scrollAway-' + kind, () => <ScrollAwayScene kind={kind} />])),
   tableRemove: () => <TableRemoveScene />,
   tableRemoveOwn: () => <TableRemoveOwnScene />,
+  tableFold: () => <TableFoldScene />,
+  tableFoldSorted: () => <TableFoldScene state={{ sorting: [{ id: 'name', desc: true }] }} />,
+  tableFoldPaged: () => <TableFoldScene data={[{ id: 'g1', name: '採購組', subs: Array.from({ length: 8 }, (_, i) => ({ id: 'k' + i, name: '成員' + i })) }]} pagination={{ pageSize: 5, defaultPage: 2 }} />,
+  tableFoldFiltered: () => <TableFoldScene state={{ columnFilters: [{ id: 'name', value: '組' }] }} />,
   tablePager: () => <TablePagerScene />,
   removeSame: () => <RemoveSameScene />,
   tableRemoveDialog: () => <TableRemoveDialogScene />,
@@ -8874,6 +8934,25 @@ async function runChecks(page, only, claim = () => true) {
   needs(confirmSteps[2].removes === 3, '確認框的「移除」沒有呼叫到移除', confirmSteps)
   check('F-remove-confirm', 'contract', '⋯ →「移除並通知…」開確認框按「移除」:最後一列(張美玲)→ 上一列的 ⋯(陳大文)、第一列(王小明)→ 下一列的 ⋯(陳大文)、清空 → 退路(「新增成員」);從不落 body(修前確認框把焦點還給已移除的 ⋯ → body)',
     confirmSteps[0].active === 'BUTTON:更多動作:陳大文' && confirmSteps[1].active === 'BUTTON:更多動作:陳大文' && confirmSteps[2].rows === 0 && confirmSteps[2].active === 'INPUT:新增成員' && neverBody(confirmSteps), confirmSteps)
+
+  // ── F-table-fold(產品把上層收起;BL-1450)──
+  })
+
+  await part(async () => {
+  const folded = {}, inner = () => window.__foldRows('g2'), outer = () => window.__foldRows('g1')
+  for (const [name, from, act, on = 'tableFold'] of [['內層', '陳大文', inner], ['外層', '陳大文', outer], ['兩層一起', '陳大文', () => window.__foldRows('g1', 'g2')], ['移到收著的組', '張美玲', () => { window.__foldRows('g1'); window.__moveUnder() }], ['焦點在別處', null, outer],
+    ['排序內層', '陳大文', inner, 'tableFoldSorted'], ['排序外層', '陳大文', outer, 'tableFoldSorted'], ['篩選內層', '陳大文', inner, 'tableFoldFiltered'], ['篩選外層', '陳大文', outer, 'tableFoldFiltered'],
+    ['在別頁', '成員5', outer, 'tableFoldPaged']]) {
+    await scene(on)
+    await d.focus(from ? '[data-table-fold] [data-row-index] button[aria-label="移除 ' + from + '"]' : '[data-table-fold] input')
+    if (on === 'tableFoldSorted') needs(await page.evaluate(() => { const t = document.querySelector('[data-table-fold]').textContent; return t.indexOf('王小明') < t.indexOf('比價小組') }), 'F-table-fold:排序沒有換掉子列的順序')
+    await page.evaluate(act); await d.settle(); await d.focusStable()
+    folded[name] = await page.evaluate(() => { const a = document.activeElement; return (a.getAttribute('aria-label') ?? (/table|grid/.test(a.getAttribute('role')) ? '表格本身' : a.tagName)) + (a.hasAttribute('aria-expanded') ? '|' + a.closest('[data-row-index]')?.textContent : '') })
+  }
+  check('F-table-fold', 'contract', 'DataTable 樹狀表焦點在子列的 ×,產品從外面把上層收起(或把那一列移到收著的組底下)→ 收起的那一列同一個控件;它沒有那一顆 → 它的展開鈕;好幾層一起收 → 最外面那一層;有排序、有篩選也一樣;那一列在別頁 → 表格本身;焦點在表格外不動;從不落 body',
+    folded.外層 === '移除 採購組' && folded.兩層一起 === '移除 採購組' && folded.移到收著的組 === '移除 採購組' && folded.排序外層 === '移除 採購組' && folded.篩選外層 === '移除 採購組'
+    && ['內層', '排序內層', '篩選內層'].every((k) => /\|比價小組/.test(folded[k]))
+    && folded.在別頁 === '表格本身' && folded.焦點在別處 === '搜尋成員', folded)
 
   // ── F-remove-table-next / -prev / -empty(DataTable 內建接力;BL-062)──
   // 表頭有一份量欄寬用的隱形 rowActions(同名的 ×)→ 只找列裡的那一顆

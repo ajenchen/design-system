@@ -52,11 +52,14 @@ function sameRegionRows(row: HTMLElement): HTMLElement[] {
 }
 
 /** 焦點在從表頭「全選」進去的批次動作列 / 確認框裡 → 登記落點 = 表格本身;關閉那一步只在「全選」接不住焦點(列清空、它停用了)時才用到,還能用就還給它。 */
-function relayFocusFromHeader(row: HTMLElement, root: HTMLElement, isRowGone: () => boolean): void {
+function relayFocusFromHeader(row: HTMLElement, root: HTMLElement, isRowGone: () => unknown): void {
   const resting = restingFocusOf(row.ownerDocument.activeElement, root)
   if (!resting?.layers.length || !resting.element.closest('[role="columnheader"]') || !isRowGone()) return
   replaceRemovedOpener([resting.element, ...resting.layers], () => focusableContainer(root), 'builtin')
 }
+
+/** 這個元素在哪一張表裡(格子裡可以再放一張表) */
+const tableOf = (el: Element) => el.closest('[role="table"], [role="grid"], [role="treegrid"]')
 
 /** 格,或列尾操作那一格(它沒有欄) */
 const SLOT = '[data-column-id], [data-row-actions]'
@@ -78,7 +81,6 @@ export function holdFocusAcrossRegions(root: HTMLElement, barOf: () => HTMLEleme
   const doc = root.ownerDocument
   const isLost = (now: HTMLElement) => isFocusLost(doc.activeElement, now)
   const toTable = (now: HTMLElement) => { if (isLost(now)) handFocusTo(focusableContainer(now), { preventScroll: true }) }
-  const tableOf = (el: Element) => el.closest('[role="table"], [role="grid"], [role="treegrid"]')
   const find = (table: HTMLElement, selector: string) => Array.from(table.querySelectorAll<HTMLElement>(selector)).find((el) => tableOf(el) === table) // 展開列裡的另一張表不算
   const stay = by !== 'region'
   const anchor = stay && !root.contains(doc.activeElement) ? null : restingFocusOf(doc.activeElement, root)?.element
@@ -119,12 +121,23 @@ export function holdFocusAcrossRegions(root: HTMLElement, barOf: () => HTMLEleme
   }
 }
 
+/** 表格裡接力要問的那幾件(TanStack 的 `table` 本來就有) */
+interface FoldableRow { id: string; getParentRows: () => FoldableRow[]; getIsExpanded: () => boolean }
+interface FoldableTable { getCoreRowModel: () => { rowsById: Record<string, FoldableRow | undefined> }; getRowModel: () => { rows: FoldableRow[] } }
+
 /**
  * 列的 DOM 被拆掉之前呼叫(`row` = 這一區的那一列;左 / 中 / 右三區各一份,只有握著焦點的那一份會動)。
- * `isRowGone` = 這一列的資料已不在表格裡(表格在這次 render 就拿到新資料,拆列當下與 commit 之後都答得對)。
+ * `id` 那一列的資料已不在表格裡 → 照移除的順序接。資料還在、但產品把上層收起來了 → 收起的那一列(好幾層一起收 = 最外面那一層)同一個控件,
+ * 它沒有那一顆 → 它的展開鈕(同 TreeView 收合分支的落點);那一列沒畫出來 → 表格本身。
  */
-export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement | null, isRowGone: () => boolean): void {
+export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement | null, table: FoldableTable, id: string): void {
   if (!root) return
+  /** 這一列為什麼被拆:資料不在了 = `true`;上層收起來了 = 收起的那一列此刻的 `data-row-index`;都不是(捲出虛擬範圍、換頁、篩掉)= 空的。拆列當下與 commit 之後都答得對:表格在這次 render 就拿到新資料 */
+  const isRowGone = () => {
+    const record = table.getCoreRowModel().rowsById[id]
+    const folded = record?.getParentRows().find((up) => !up.getIsExpanded()) // 最外面的在前
+    return folded ? `${table.getRowModel().rows.findIndex((r) => r.id === folded.id)}` : !record // 比 id:有排序、篩選時套件會重建這一列;在別頁 = '-1'
+  }
   const resting = restingFocusOf(row.ownerDocument.activeElement, row)
   if (!resting) return relayFocusFromHeader(row, root, isRowGone)
   const anchor = resting.element
@@ -141,7 +154,13 @@ export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement |
   if (index < 0) return
   const all = rows.map((r) => (r === row ? anchor : controlIn(r, slotSelector, slotIndex)))
   const target = () => removalRelayTarget(all, index, root)
-  const landing = () => { const to = target(); return to === root ? focusableContainer(root) : to }
+  const landing = () => {
+    const at = isRowGone()
+    // 收起的那一列在左 / 中 / 右各有一段,展開鈕可能在另一區;格子裡的另一張表不算
+    const folded = typeof at === 'string' ? Array.from(root.querySelectorAll<HTMLElement>(`[data-row-index="${at}"]`)).filter((el) => tableOf(el) === root) : []
+    const to = [...folded.map((el) => controlIn(el, slotSelector, slotIndex)), ...folded.map((el) => controlIn(el, 'button[aria-expanded]', -1))].find(canTakeFocus) ?? (typeof at === 'string' ? root : target()) // 那一列沒畫出來(在別頁、捲在很遠)→ 表格本身,不接別人那一列
+    return to === root ? focusableContainer(root) : to
+  }
   const doc = row.ownerDocument
   // 那一列本來就捲在畫面外(別人刪的、資料重抓後不見了)→ 接焦點不捲,使用者正在看別處
   const preventScroll = isOutOfSight(row)
