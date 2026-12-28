@@ -53,7 +53,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { launchBrowser, openStory, StoryRenderInstrumentError, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { PINNED_MIN_VALID_PX, pinnedRowStats } from '../../lib/fast-scroll-gate-policy.mjs'
 
@@ -268,7 +268,7 @@ try {
     } finally { await server.stop() }
     if (instrumentFail) break
   }
-} finally { await browser.close() }
+} finally { await closeBrowserBetweenRounds(browser) }
 
 // 右緣(檔頭「另保證」):中央區的格整片塗桃紅,右面板左緣內 3 點起到捲動盒右緣外 2 點之間不該有桃紅。面板右緣要真的落過半個裝置像素才算量到
 // 每種倍率先拿掉墊條(EDGE_BACKED 以外再把 `right` 改回整數),從窄到寬找出兩種會漏的寬度(最多找 EDGE_SEARCH 種),再在那些寬度加原本 8 種上判正式的:
@@ -322,7 +322,7 @@ async function pinnedEdge(base, notFound, scale) {
     const real = await sweep(widths)
     await page.addStyleTag({ content: EDGE_CONTROL })
     return { real, found, widths, control: await sweep(widths) }
-  } finally { await scaled.close() }
+  } finally { await closeBrowserBetweenRounds(scaled) }
 }
 const edgeBad = []
 for (const build of instrumentFail ? [] : BUILDS.filter((b) => ASSERT_ZERO.has(b.label))) {

@@ -109,7 +109,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { INSTRUMENT_FAIL_MARKER } from '../../lib/browser-gate-markers.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { startTrace } from '../../lib/cdp-trace-summary.mjs'
@@ -1149,7 +1149,7 @@ try {
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailures.push('S0c'); console.log(`✗ ${error.message}`)
-    } finally { await scaled.close() }
+    } finally { await closeBrowserBetweenRounds(scaled) }
   }
   // S0e:整頁組合
   for (const scale of PAGE_SCALES) {
@@ -1193,7 +1193,7 @@ try {
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailures.push('S0e'); console.log(`✗ ${error.message}`)
-    } finally { await scaled.close() }
+    } finally { await closeBrowserBetweenRounds(scaled) }
   }
   // S0f:同一則從 Storybook 外殼裡看。外殼的地標焦點框是 Storybook 自己畫的,藏起來的那一句在 packages/storybook-config 的 managerHead
   {
@@ -1226,7 +1226,7 @@ try {
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailures.push('S0f'); console.log(`✗ ${error.message}`)
-    } finally { await shell.close() }
+    } finally { await closeBrowserBetweenRounds(shell) }
   }
   // S0h:放不下的分頁列
   for (const [name, story, selector] of ROW_STORIES) {
@@ -1250,7 +1250,7 @@ try {
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailures.push('S0h'); console.log(`✗ ${error.message}`)
-    } finally { await row.close() }
+    } finally { await closeBrowserBetweenRounds(row) }
   }
   if (!dndMeasured) instrument(STORIES.join('、'), ':R7 每一則都沒量到拖曳容器 —— 找不到可拖曳的列或把手沒出現,不是「不適用」')
   // R6 三項的下限(每一趟都驗)+ 對照組:選擇器全部對不到 → 三項都要被指名;有一則量到就不報
@@ -1545,7 +1545,7 @@ try {
         if (!ok) failed++
       }
     }
-    await classic.close()
+    await closeBrowserBetweenRounds(classic)
   }
   // ── S4 停住時掛幾列、拖欄寬重畫幾列 ──
   {
@@ -1716,7 +1716,7 @@ try {
   printNotFound()
   throw error
 } finally {
-  await browser?.close()
+  await closeBrowserBetweenRounds(browser)
   await server.stop()
   await probeServer.stop()
   rmSync(probeDir, { recursive: true, force: true })

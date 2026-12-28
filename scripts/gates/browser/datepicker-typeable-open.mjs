@@ -72,7 +72,7 @@
 import { join } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { lanesFromArgs, runLanes } from '../../lib/browser-lanes.mjs'
-import { openStory, StoryRenderInstrumentError, launchBrowser, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, openStory, StoryRenderInstrumentError, launchBrowser, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction } from '../../lib/launch-browser.mjs'
 import { InstrumentError, REACT19_STRICT, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 import { ciShardCount } from '../../lib/ci-shard-count.mjs'
 
@@ -611,7 +611,7 @@ async function runH(ids,mutant){
       }
       for(const id of mine){ try { res[id]=await H_ROWS[id].run(h) } catch(e) { if(e instanceof InstrumentError) throw new InstrumentError(`${id}:${e.message}`); throw e } }
       if(pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors[0]}`)
-    } finally { await b.close() }
+    } finally { await closeBrowserBetweenRounds(b) }
   }
   return res
 }
@@ -659,7 +659,7 @@ const reload=async()=>{
   try { await timed('open',()=>openStory(pg,`${B}/iframe.html?id=${ID}&viewMode=story`,{waitFor:'input',settleFrames:10,notFound:sv.notFound})) }
   catch (e) {
     if (!(e instanceof StoryRenderInstrumentError)) throw e
-    console.error(`✗ ${e.message}`); await br.close(); await sv.stop(); process.exit(1)
+    console.error(`✗ ${e.message}`); await closeBrowserBetweenRounds(br); await sv.stop(); process.exit(1)
   }
 }
 const out=[];let fail=0
@@ -672,7 +672,7 @@ const settle=async(what)=>{
   if(r.ok)return
   console.log(out.join('\n'))
   console.error(`✗ INSTRUMENT-FAIL ${what}:互動之後 ${r.framesWaited} 格內版面沒有靜止(變動 ${r.lateChanges} 次)—— 儀器失效,不是產品裁決`)
-  await br.close(); await sv.stop(); process.exit(1)
+  await closeBrowserBetweenRounds(br); await sv.stop(); process.exit(1)
 }
 const ck=(t,p,d='')=>{out.push(`${p?'✓':'✗'} ${t}${d?' | '+d:''}`);if(!p)fail++}
 
@@ -737,7 +737,7 @@ const CONTROLS=[
   ['拿掉上下午欄(時欄已是 12、01…11)',{columns:[fakeCol('時',H12,'02'),fakeCol('分',['30'],'30')],title:'下午2:30'}],
 ]
 for(const [name,snap] of CONTROLS){
-  if(judgePanel(snap,WANT_ZH).length===0){ console.error(`✗ INSTRUMENT-FAIL 對照組「${name}」沒被 judgePanel 判紅 —— 量不到 12 小時面板`); await br.close(); await sv.stop(); process.exit(2) }
+  if(judgePanel(snap,WANT_ZH).length===0){ console.error(`✗ INSTRUMENT-FAIL 對照組「${name}」沒被 judgePanel 判紅 —— 量不到 12 小時面板`); await closeBrowserBetweenRounds(br); await sv.stop(); process.exit(2) }
   out.push(`✓ 對照組「${name}」被判紅`)
 }
 const readPanel=()=>pg.evaluate(()=>{
@@ -762,7 +762,7 @@ const report=(t,bad)=>ck(t,bad.length===0,bad.join(';'))
 //    點「上午」→ 框裡的字跟著變成上午
 await reload()
 const inputs=await pg.$$('input')
-if(inputs.length<2){ console.error('✗ INSTRUMENT-FAIL TypedInput 範例找不到第二個(showTime)輸入框 —— 範例改了,這段要跟著改'); await br.close(); await sv.stop(); process.exit(1) }
+if(inputs.length<2){ console.error('✗ INSTRUMENT-FAIL TypedInput 範例找不到第二個(showTime)輸入框 —— 範例改了,這段要跟著改'); await closeBrowserBetweenRounds(br); await sv.stop(); process.exit(1) }
 const tb=await inputs[1].boundingBox()
 await pg.mouse.click(tb.x+40, tb.y+tb.height/2); await settle('點 showTime 欄位')
 const c1=await readPanel()
@@ -778,7 +778,7 @@ const TP_ID='design-system-components-timepicker-設計規格--precision-matrix'
 try { await timed('open',()=>openStory(pg,`${B}/iframe.html?id=${TP_ID}&viewMode=story`,{waitFor:'[role="combobox"][aria-label="倫敦辦公室週會結束時間"]',settleFrames:10,notFound:sv.notFound})) }
 catch (e) {
   if (!(e instanceof StoryRenderInstrumentError)) throw e
-  console.error(`✗ ${e.message}`); await br.close(); await sv.stop(); process.exit(1)
+  console.error(`✗ ${e.message}`); await closeBrowserBetweenRounds(br); await sv.stop(); process.exit(1)
 }
 const TP=[
   ['台北辦公室週會開始時間','zh-TW',{...WANT_ZH}],
@@ -803,7 +803,7 @@ const openStoryOrFail=async(id,waitFor)=>{
   try { await timed('open',()=>openStory(pg,`${B}/iframe.html?id=${id}&viewMode=story`,{waitFor,settleFrames:10,notFound:sv.notFound})) }
   catch (e) {
     if (!(e instanceof StoryRenderInstrumentError)) throw e
-    console.error(`✗ ${e.message}`); await br.close(); await sv.stop(); process.exit(1)
+    console.error(`✗ ${e.message}`); await closeBrowserBetweenRounds(br); await sv.stop(); process.exit(1)
   }
 }
 const SELECTED_DAY='[data-radix-popper-content-wrapper] [data-selected="true"] button'
@@ -814,7 +814,7 @@ await openStoryOrFail(DEF_ID,TRIG)
 const before1=await pg.$eval(TRIG,el=>el.textContent.trim())
 await pg.focus(TRIG); await pg.keyboard.press('Enter'); await settle('單日 Enter 開日曆')
 const onSelected=await pg.evaluate(()=>!!document.activeElement?.closest('[data-selected="true"]'))
-if(!(await pop())||!onSelected){ console.log(out.join('\n')); console.error(`✗ INSTRUMENT-FAIL 單日:開日曆後焦點不在已選的那天(日曆 ${await pop()}、在已選日 ${onSelected})—— 量不到「再選已選日」`); await br.close(); await sv.stop(); process.exit(1) }
+if(!(await pop())||!onSelected){ console.log(out.join('\n')); console.error(`✗ INSTRUMENT-FAIL 單日:開日曆後焦點不在已選的那天(日曆 ${await pop()}、在已選日 ${onSelected})—— 量不到「再選已選日」`); await closeBrowserBetweenRounds(br); await sv.stop(); process.exit(1) }
 await pg.keyboard.press('Enter'); await settle('單日在已選日按 Enter')
 const e1={日曆:await pop(),值:await pg.$eval(TRIG,el=>el.textContent.trim()),焦點在欄位:await pg.evaluate(t=>document.activeElement?.matches(t)??false,TRIG)}
 ck('單日:已選的那天按 Enter → 日曆關、值不變、焦點回欄位', !e1.日曆&&e1.值===before1&&e1.焦點在欄位, JSON.stringify({...e1,原值:before1}))
@@ -903,7 +903,7 @@ async function runG(gp,IDX=0,SUF=''){
   const page=async(id=ID)=>{
     await gp.mouse.move(0,0)
     try { await timed('open',()=>openStory(gp,`${B}/iframe.html?id=${id}&viewMode=story`,{waitFor:'input',settleFrames:10,notFound:sv.notFound})) }
-    catch (e) { if (!(e instanceof StoryRenderInstrumentError)) throw e; console.error(`✗ ${e.message}`); await br.close(); await sv.stop(); process.exit(1) }
+    catch (e) { if (!(e instanceof StoryRenderInstrumentError)) throw e; console.error(`✗ ${e.message}`); await closeBrowserBetweenRounds(br); await sv.stop(); process.exit(1) }
     await gp.evaluate(G_INSTRUMENT,IDX)
     return gp
   }
@@ -913,7 +913,7 @@ async function runG(gp,IDX=0,SUF=''){
     return {text:{x:ir.x+30,y:ir.y+ir.height/2},icon:c(ic),pad:{x:fr.x+3,y:fr.y+fr.height/2},clear:c(x)} },IDX)
   const state=(p)=>p.evaluate((IDX)=>{ const inp=document.querySelectorAll('input')[IDX]; return {open:!!document.querySelector('[data-radix-popper-content-wrapper]'),focus:document.activeElement===inp,
     out:window.__g.out,pop:window.__g.pop,text:inp.value,invalid:inp.getAttribute('aria-invalid')==='true',clear:!![...inp.closest('[data-field-mode]').querySelectorAll('[data-field-clear] button')].find(b=>b.getClientRects().length)} },IDX)
-  const settleP=async(p,what)=>{ const r=await settleAfterInteraction(p,{frames:10}); if(!r.ok){ console.error(`✗ INSTRUMENT-FAIL G ${what}:版面沒有靜止`); await br.close(); await sv.stop(); process.exit(1) } }
+  const settleP=async(p,what)=>{ const r=await settleAfterInteraction(p,{frames:10}); if(!r.ok){ console.error(`✗ INSTRUMENT-FAIL G ${what}:版面沒有靜止`); await closeBrowserBetweenRounds(br); await sv.stop(); process.exit(1) } }
   const click=async(p,pt,what)=>{ if(!pt){ return false } await p.mouse.click(pt.x,pt.y); await settleP(p,what); return true }
   const put=(id,ok,detail)=>{ res[id+SUF]={ok:!!ok,detail} }
   // G1
@@ -960,7 +960,7 @@ const runAll=async(init)=>{
     const gp=await b.newPage({viewport:{width:1280,height:900}})
     if(init) await gp.addInitScript(init)
     return {...await runG(gp),...await runG(gp,1,'t')}
-  } finally { await b.close() }
+  } finally { await closeBrowserBetweenRounds(b) }
 }
 const g0=await runAll(null)
 for(const [id,t] of Object.entries(G_ROWS)) ck(`${id} ${t}`, g0[id]?.ok, g0[id]?.detail??'沒有量到')
@@ -978,4 +978,4 @@ if(SELFTEST){
 for(const row of await hRows) ck(...row)
 
 console.log(out.join('\n')); console.log(`\n${ledgerLine()}`); console.log(fail?`\n✗ ${fail} 項未通過`:'\n✓ 全部通過')
-await br.close(); await sv.stop(); process.exit(fail?1:0)
+await closeBrowserBetweenRounds(br); await sv.stop(); process.exit(fail?1:0)

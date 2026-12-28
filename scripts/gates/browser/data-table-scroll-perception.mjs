@@ -12,7 +12,7 @@
 // (點名 story、附同源 404,exit 1)—— 不是表格的裁決。父程序只接受**本次執行、本次嘗試**寫的 summary.json
 // (以 run nonce + attempt 認身分,不以「路徑上剛好有一份」認):子程序沒寫出 summary 就是沒量到,不得拿上一次執行
 // 留在同一個 --out 的舊 summary 去判「停頓 → 重跑」或「慢機器判準 → 綠」。
-import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from "../../lib/launch-browser.mjs";
+import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from "../../lib/launch-browser.mjs";
 import { dtVisibleBand } from '../../lib/data-table-visible-band.mjs'
 import { MAX_ATTEMPTS as SHARED_MAX_ATTEMPTS, retryBackoffMs, EXTENSION_COOLDOWN_MS, deadlineMsFromEnv, extensionRoundPlan, attemptFits, STALL_FRACTION } from "../../lib/scroll-perception-budget.mjs";
 import fs from "node:fs";
@@ -181,7 +181,7 @@ async function frameLatency(server, { every = 0, lateMs = 0, css }, rate) {
     const late = quant([...entered].map(([i, k]) => (shown.get(i) ?? Infinity) - k));
     return { rows: entered.size, p95: late.p95, max: late.max };
   } finally {
-    await browser.close();
+    await closeBrowserBetweenRounds(browser);
   }
 }
 if (process.argv.includes("--frames")) process.exit(await runFrames());
@@ -894,6 +894,6 @@ try {
   console.error(`✗ ${error.message}`);
   process.exitCode = 1;
 } finally {
-  await browser?.close();
+  await closeBrowserBetweenRounds(browser);
   await server.stop();
 }

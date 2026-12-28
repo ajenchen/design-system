@@ -100,7 +100,7 @@
 import { existsSync, readFileSync, statSync, readdirSync } from 'node:fs'
 import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { launchBrowser, closeBrowserBetweenRounds, openStory, StoryRenderInstrumentError, requireStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { startDialogCoexistenceFixture, FixtureInstrumentError, COEXIST_FIXTURE_SOURCE } from '../../lib/dialog-coexistence-fixture.mjs'
 import { PNG } from 'pngjs'
@@ -115,8 +115,8 @@ const BOTH = process.argv.includes('--with-selftest')
 const SELFTEST = BOTH || process.argv.includes('--selftest')
 const CHECK = BOTH || !SELFTEST
 
-const out = []; let fail = 0
-const ck = (t, p, d = '') => { out.push(`${p ? '✓' : '✗'} ${t}${d ? ' | ' + d : ''}`); if (!p) fail++ }
+let fail = 0
+const ck = (t, p, d = '') => { console.log(`${p ? '✓' : '✗'} ${t}${d ? ' | ' + d : ''}`); if (!p) fail++ } // 量到一題印一題:被時限切掉時看得到停在哪
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 靜態段(不需瀏覽器)
@@ -345,7 +345,6 @@ if (CHECK) { staticMotionScan(); staticDocsScan() }
 // 瀏覽器段
 // ═══════════════════════════════════════════════════════════════════════════
 if (!existsSync(join(STATIC, 'iframe.html'))) {
-  console.log(out.join('\n'))
   // 靜態段已經有紅 → 照樣紅:缺建置只准說明「瀏覽器段沒跑到」,不得把靜態段的失敗一起讀成略過
   if (fail) { console.error(`\n✗ 靜態段 ${fail} 項未通過(瀏覽器段因缺 storybook build 沒跑)`); process.exit(1) }
 }
@@ -361,7 +360,6 @@ if (CHECK) try {
   fx = await startDialogCoexistenceFixture(sv.servedRoot)
 } catch (error) {
   if (!(error instanceof FixtureInstrumentError)) throw error
-  if (out.length) console.log(out.join('\n'))
   console.error(`\n✗ INSTRUMENT-FAIL ${error.message}(${COEXIST_FIXTURE_SOURCE})`)
   await sv.stop(); process.exit(1)
 }
@@ -380,9 +378,8 @@ async function open(url, options = {}) {
     return await openStory(page, url, { settleFrames: SETTLE_FRAMES, notFound: sv.notFound, ...options })
   } catch (error) {
     if (!(error instanceof StoryRenderInstrumentError)) throw error
-    if (out.length) console.log(out.join('\n'))
     console.error(`\n✗ ${error.message}`)
-    await browser.close(); await sv.stop(); await fx?.stop(); process.exit(1)
+    await closeBrowserBetweenRounds(browser); await sv.stop(); await fx?.stop(); process.exit(1)
   }
 }
 
@@ -1115,6 +1112,7 @@ if (CHECK) {
 }
 
 // ── (L) 對話框裡的線在各種縮放下都剛好一個裝置像素 ──
+// 每種縮放要兩個瀏覽器(縮放只能在開的時候給)→ 兩個同時量,收尾走共用的那一支:GitHub 上關不掉的,直接 close() 每個空等 30 秒,十幾個加起來撞到單支上限
 const LINE_SCALES = [0.9, 1, 1.1, 1.25, 1.5, 1.75]
 const OLD_CENTER = '[role="dialog"]{inset:auto !important;left:50% !important;top:50% !important;margin:0 !important;translate:-50% -50% !important}'
 async function dialogLines(scale, css) {
@@ -1148,7 +1146,7 @@ async function dialogLines(scale, css) {
       }, { data, spots, scale, height }))
     }
     return seen
-  } finally { await scaled.close() }
+  } finally { await closeBrowserBetweenRounds(scaled) }
 }
 // 自己畫 1px 線的元件全列(原始碼直接打包,不經 storybook);每種 48 條(步驟 8 條),每一條往下 / 往右多 0.37px
 const LINE_HARNESS = `import * as React from 'react'
@@ -1219,7 +1217,7 @@ async function ownLines(scale, code) {
       }
       return { name, ink }
     })
-  } finally { await scaled.close() }
+  } finally { await closeBrowserBetweenRounds(scaled) }
 }
 /** 樣式後補上去,等排版連續 6 個影格不動 */
 const untilLinesStill = (p) => p.evaluate(async () => {
@@ -1232,21 +1230,18 @@ const oneLine = (seen) => seen.every((line) => line.ink.length === 1 && line.ink
 if (CHECK) {
   const lineCode = await lineBundle(false)
   for (const scale of LINE_SCALES) {
-    const seen = await dialogLines(scale)
+    const [seen, own] = await Promise.all([dialogLines(scale), ownLines(scale, lineCode)])
     ck(`L 縮放 ${Math.round(scale * 100)}%:對話框標頭、欄內標頭、頁尾的線都剛好一個裝置像素、同一個色(高 500 / 501px)`, seen.length === 6 && oneLine(seen), JSON.stringify(seen.filter((line) => line.ink.length !== 1 || line.ink[0] !== seen[0].ink[0]).slice(0, 4)) + ` 量到 ${seen.length} 條`)
-    const own = await ownLines(scale, lineCode)
     const bad = OWN_LINE_KINDS.filter((kind) => { const seen = own.filter((line) => line.name === kind); return seen.length < 16 || seen.some((line) => line.ink.length !== 1) })
     ck(`L 縮放 ${Math.round(scale * 100)}%:元件自己畫的 ${OWN_LINE_KINDS.length} 種 1px 線(${own.length} 條)都剛好一個裝置像素`, bad.length === 0, bad.join('、'))
   }
 }
 {
-  const block = await ownLines(1.5, await lineBundle(true))
+  const [block, old] = await Promise.all([lineBundle(true).then((code) => ownLines(1.5, code)), dialogLines(1.1, OLD_CENTER)])
   for (const kind of OWN_LINE_KINDS) ck(`對照組 L:「${kind}」改回 1px 的底色塊,150% 時必有畫成兩個像素的`, block.some((line) => line.name === kind && line.ink.length === 2), JSON.stringify(block.filter((line) => line.name === kind).slice(0, 4).map((line) => line.ink.length)))
-  const old = await dialogLines(1.1, OLD_CENTER)
   ck('對照組 L:置中改回 translate -50%,110% 時必有線攤成兩個像素', old.length === 6 && !oneLine(old), JSON.stringify(old.slice(0, 4)))
 }
 
-await browser.close(); await sv.stop(); await fx?.stop()
-console.log(out.join('\n'))
 console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${[CHECK && '並存 / 進場第一幀 / docs 隔離 全通過', SELFTEST && '對照組全紅(儀器有效)'].filter(Boolean).join(';')}`)
+await closeBrowserBetweenRounds(browser); await sv.stop(); await fx?.stop()
 process.exit(fail ? 1 : 0)
