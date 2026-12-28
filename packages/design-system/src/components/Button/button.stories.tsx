@@ -83,9 +83,9 @@ export const Default: Story = {
   parameters: { controls: { include: ['width'] } },
   render: ({ width }) => (
     <ButtonGroup orientation={width === 'fill' ? 'vertical' : 'horizontal'} className="max-w-xs">
-      <Button variant="primary" onClick={done('已送出請假申請')}>送出申請</Button>
-      <Button variant="tertiary" onClick={done('已儲存草稿')}>儲存草稿</Button>
-      <Button variant="tertiary" onClick={fn().mockName('取消填寫')}>取消</Button>
+      <Button variant="primary" width={width} onClick={done('已送出請假申請')}>送出申請</Button>
+      <Button variant="tertiary" width={width} onClick={done('已儲存草稿')}>儲存草稿</Button>
+      <Button variant="tertiary" width={width} onClick={fn().mockName('取消填寫')}>取消</Button>
     </ButtonGroup>
   ),
 }
