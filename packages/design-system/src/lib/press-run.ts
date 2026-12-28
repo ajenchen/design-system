@@ -5,28 +5,34 @@
  * 使用者只想點一次,所以那一下不算。次數用瀏覽器自己的(`MouseEvent.detail`,照系統設定的雙擊速度與位置),不自訂毫秒;
  * 同一個東西連點、隔久一點、換位置再按、鍵盤(`detail` 是 0)都照舊。
  * 各家對照住 `components/Dialog/dialog.spec.md`「A11y 預設」Overlay click。同一支監聽也管「按在遮罩上焦點去哪」(同一節)。
+ * 落在剛打開的對話框裡也一樣:連點「刪除」,第二下剛好按在確認框的「刪除」上,框一閃就真的刪了 → 裡面的東西收不到這一下的 mousedown、click、dblclick。
  *
- * 使用者:浮層的「點外面」(本檔 `outsidePressGuard`,由 `lib/overlay-modal-mask.ts`、`lib/toast-focus.ts` 接)、`components/TimePicker/time-columns.tsx`、
+ * 使用者:所有對話框裡面的那一下(本檔最後那個監聽)、浮層的「點外面」(本檔 `outsidePressGuard`,由 `lib/overlay-modal-mask.ts`、`lib/toast-focus.ts` 接)、`components/TimePicker/time-columns.tsx`、
  * `patterns/horizontal-overflow/horizontal-overflow.tsx` `useRevealSelected`(分頁、標籤列、縮圖列)、`components/Pagination/pagination.tsx`(頁碼)。
  */
 
 /**
  * 這一串連點的第一下按在哪、按下當時它在哪些東西裡;目前這一下是連點的後半段、而且按到的不是同一個東西 → 按到的那一個。
  * 「在不在裡面」問按下當時的路徑,不事後問:第一下按到的常當場被換掉(點字變成輸入框),那時它已經不在任何東西裡。
+ * `home` = 第一下所在的那一層:它當場換成另一張同樣的(導覽卡一步一張,同樣 = 樣式相同)是接著操作,不是新打開一層。
  */
-let first: Element | undefined, path: EventTarget[] = [], stray: Element | false | undefined
+let first: Element | undefined, home: Element | null, path: EventTarget[] = [], stray: Element | false | undefined, intruding: unknown
 // 模組載入即掛:第一下按下時,第二下會落到的東西還沒出現,等它掛上才聽就漏掉了(同 hooks/use-input-modality.ts)
-if (typeof window !== 'undefined') window.addEventListener('mousedown', (event) => {
+if (typeof window !== 'undefined') for (const type of ['mousedown', 'click', 'dblclick'] as const) window.addEventListener(type, (event) => {
   const target = event.target as Element
-  if (event.detail <= 1) { first = target; path = event.composedPath() }
-  stray = target !== first && target
-  // 落在剛打開那一層的遮罩(焦點會掉到 body)或它自己的空白處(會移到外框)→ 焦點留在原本的落點;第一下就在同一層裡的照瀏覽器預設(點兩下選字)
-  const layer = stray && target.closest?.('[data-modal-mask], [data-coexistence-mask], [role="dialog"]')
-  if (layer && !path.includes(layer)) event.preventDefault()
+  if (type === 'mousedown') {
+    if (event.detail <= 1) { first = target; home = target.closest?.('[role="dialog"]'); path = event.composedPath() }
+    stray = target !== first && target
+    const layer = stray && target.closest?.('[data-modal-mask], [data-coexistence-mask], [role="dialog"]')
+    intruding = layer && !path.includes(layer) && (home?.isConnected || home?.className !== layer.className)
+  }
+  // 不交給那一層:在視窗上攔,比裡面任何一個處理函式都早。只擋第二下的 click、dblclick,第三下起照算。
+  // mousedown 每一下都攔:焦點留在原本的落點(落在遮罩會掉到 body、空白處會移到外框),檢視器的圖正在縮到符合視窗也不會停在半路
+  if (intruding && (type === 'mousedown' || event.detail === 2)) { event.preventDefault(); event.stopPropagation() }
   // 其餘按在遮罩上的(左、右、中鍵)當成按在對話框自己的空白處:照舊離開正在填的那一格,焦點到外框(遮罩的下一個兄弟)。
   // 照瀏覽器預設會掉到 body,而這一下不一定會關:右鍵不關;產品可以擋、可以先問「要捨棄嗎」。
   // 並存的遮罩可能分兩段,外段不在對話框旁邊,所以找此刻能用的那一張;AI 面板浮層的遮罩自己接(`agent-panel.tsx`):它開著時,底下對話框的遮罩連同上層都停用,找不到。`?.`:測試常對 `document` 派按下(`fireEvent.mouseDown(document)`),它沒有這兩支
-  else {
+  else if (type === 'mousedown') {
     const shell = target.matches?.('[data-modal-mask]') ? target.nextElementSibling
       : target.closest?.('[data-coexistence-mask]') && document.querySelector('[data-coexistence-mask]:not([inert], [inert] *) + [data-state="open"]')
     if (shell) {
