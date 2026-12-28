@@ -2,7 +2,7 @@ import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
-import { relayFoldedContent } from '@/design-system/lib/collection-removal-focus'
+import { FoldedBody } from '@/design-system/lib/collection-removal-focus'
 import { skipModified } from '@/design-system/lib/modifier-keys'
 import * as AccordionPrimitive from '@radix-ui/react-accordion'
 import { ChevronDown } from 'lucide-react'
@@ -145,17 +145,6 @@ function useOpenAndSettled(ref: React.RefObject<HTMLDivElement | null>) {
   return settled
 }
 
-/** 一段的內容。產品把這一段收起(按「存這一段」就收、從外面收)時焦點還在裡面 → 接到這一段的標題鈕(accordion.spec.md「A11y 預設」) */
-function AccordionBody({ className, children }: { className?: string; children?: React.ReactNode }) {
-  const ref = React.useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => () => {
-    const body = ref.current, content = body?.parentElement, item = content?.parentElement
-    const trigger = body?.ownerDocument.getElementById(content?.getAttribute('aria-labelledby') ?? '')
-    if (body && item && trigger) relayFoldedContent(body, trigger, item)
-  }, [])
-  return <div ref={ref} className={cn('pb-4', className)}>{children}</div>
-}
-
 const AccordionContent = React.forwardRef<
   React.ElementRef<typeof AccordionPrimitive.Content>,
   // asChild 不對外開放:Content 固定以內層 <div className="pb-4"> 包住 children,傳 asChild
@@ -175,7 +164,8 @@ const AccordionContent = React.forwardRef<
       className={cn(disclosureMotion, 'data-[disclosure-settled]:overflow-visible text-body text-fg-secondary')}
       {...props}
     >
-      <AccordionBody className={className}>{children}</AccordionBody>
+      {/* 產品把這一段收起(按「存這一段」就收、從外面收)時焦點還在裡面 → 接到這一段的標題鈕(accordion.spec.md「A11y 預設」) */}
+      <FoldedBody className={cn('pb-4', className)}>{children}</FoldedBody>
     </AccordionPrimitive.Content>
   )
 })

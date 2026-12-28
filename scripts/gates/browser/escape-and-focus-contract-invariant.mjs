@@ -1215,21 +1215,21 @@ const MUTANTS = [
     what: '手風琴收起時不接(修前:焦點掉到 body)',
     file: 'components/Accordion/accordion.tsx',
     expectRed: ['F-fold-accordion'],
-    apply: (src) => replaceOnce(src, /\n {4}if \(body && item && trigger\) relayFoldedContent[^\n]*/, ''),
+    apply: (src) => replaceOnce(src, /<FoldedBody (.*)<\/FoldedBody>/, '<div $1</div>'),
   },
   {
     id: 'fold-thinking-dropped',
     what: '思考塊回覆完自己收起時不接(修前:焦點掉到 body)',
     file: 'components/AgentPanel/agent-panel.tsx',
     expectRed: ['F-fold-accordion'],
-    apply: (src) => replaceOnce(src, /\n {4}if \(body && root && [^\n]*relayFoldedContent[^\n]*/, ''),
+    apply: (src) => replaceOnce(src, /<FoldedBody ([\s\S]*?)<\/FoldedBody>/, '<div $1</div>'),
   },
   {
     id: 'fold-accordion-dialog',
     what: '手風琴收起時不替從裡面開的確認框留落點(減少動態時兩個同一刻收,焦點到下一段的標題)',
     file: 'lib/collection-removal-focus.ts',
     expectRed: ['F-fold-accordion'],
-    apply: (src) => replaceOnce(src, /\n {2}claimLanding\(body, landing\)/, ''),
+    apply: (src) => replaceOnce(src, /\n {4}claimLanding\(body, landing\)/, ''),
   },
   {
     id: 'fold-accordion-disabled-title',
@@ -3141,7 +3141,7 @@ const MUTANTS = [
     id: 'unfolded-off-focus-dropped',
     what: '停用的欄位停不住焦點時,不交給下一站(修前掉到 body)',
     file: 'lib/focus-after-trigger.ts',
-    expectRed: ['F-unfolded-off', 'F-unfolded-rows'],
+    expectRed: ['F-fold-accordion', 'F-unfolded-off', 'F-unfolded-rows'],
     apply: (src) => replaceOnce(src, /part\.closest<HTMLElement>\('\[tabindex="0"\]'\) \?\? .*/, `part.closest<HTMLElement>('[tabindex="0"]')`),
   },
   {

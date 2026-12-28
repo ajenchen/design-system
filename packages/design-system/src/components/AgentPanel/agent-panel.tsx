@@ -99,7 +99,7 @@ import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl, useEscapeRegion } from '@/design-system/lib/overlay-escape'
 import { isOwnPointerTarget, keepFieldFocusOnPointerPress, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
-import { RemoveButtonRelay, focusAfterCollectionRemoval, relayFoldedContent } from '@/design-system/lib/collection-removal-focus'
+import { FoldedBody, RemoveButtonRelay, focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import {
   ItemInlineAction,
@@ -1429,16 +1429,6 @@ const DEFAULT_THINKING_LABELS = {
   titleDone: '思考過程',
 } satisfies AgentThinkingLabels
 
-/** 回覆完自動收合(或產品收起)時焦點還在步驟的連結上 → 標題鈕。完成步驟=fg-secondary(2026-09-02 拍板;原 muted 太淺);微光行基色由 agent-panel.css 自管 */
-function ThinkingBody({ children }: { children: React.ReactNode }) {
-  const ref = React.useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => () => {
-    const body = ref.current, title = body?.parentElement?.previousElementSibling, root = title?.parentElement
-    if (body && root && title instanceof HTMLElement) relayFoldedContent(body, title, root)
-  }, [])
-  return <div ref={ref} className="mt-2 flex flex-col gap-1 border-l border-divider pl-3 text-fg-secondary">{children}</div>
-}
-
 const AgentThinking = React.forwardRef<HTMLDivElement, AgentThinkingProps>(
   ({ thinking = false, steps, currentStep, open, onOpenChange, labels: labelsOverride, className, ...props }, ref) => {
     // 標題的字:prop(`labels`)→ I18nProvider `agent-panel` → DS 預設中文(同 ProfileCardDefaultActions 的逐鍵寫法)
@@ -1489,12 +1479,13 @@ const AgentThinking = React.forwardRef<HTMLDivElement, AgentThinkingProps>(
           />
         </CollapsiblePrimitive.Trigger>
         <CollapsiblePrimitive.Content className={disclosureMotion}>
-          <ThinkingBody>
+          {/* 回覆完自動收合(或產品收起)時焦點還在步驟的連結上 → 標題鈕。完成步驟=fg-secondary(2026-09-02 拍板;原 muted 太淺);微光行基色由 agent-panel.css 自管 */}
+          <FoldedBody className="mt-2 flex flex-col gap-1 border-l border-divider pl-3 text-fg-secondary">
             {steps?.map((step, index) => <div key={index}>{step}</div>)}
             {hasSlotContent(currentStep) && (
               <div className={cn(thinking && 'agent-shimmer')}>{currentStep}</div>
             )}
-          </ThinkingBody>
+          </FoldedBody>
         </CollapsiblePrimitive.Content>
       </CollapsiblePrimitive.Root>
     )

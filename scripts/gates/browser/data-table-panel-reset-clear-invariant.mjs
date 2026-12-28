@@ -138,10 +138,6 @@ const TREE = 'components/DataTable/filter-tree.ts'
 const FILTER_GROUP = 'components/DataTable/data-table-filter-group.tsx'
 const PANEL_REMOVAL = 'components/DataTable/lib/panel-row-removal.ts'
 const FILTER_CELLS_NARROW = /layout\.narrow && NARROW\[mode\]\.cells/
-const SORT_RELAY = /focusAfterPanelRowRemoval\(listRef\.current, trigger, addRef\.current\)/
-const FILTER_FLAT_RELAY = /focusAfterPanelRowRemoval\(bodyRef\.current, trigger, addRef\.current\)/
-const FILTER_GROUP_COND_RELAY = /focusAfterPanelRowRemoval\(groupRef\.current, trigger, addRef\.current\)/
-const FILTER_GROUP_RELAY = /focusAfterPanelGroupRemoval\(bodyRef\.current, trigger, addRef\.current\)/
 const EMPTY_CELL = /return value === null \|\| value === undefined \|\| value === '' \|\| \(Array\.isArray\(value\) && value\.length === 0\)/
 const CELL_NUMBER = /return isEmptyValue\(value\) \|\| \(typeof value === 'string' && value\.trim\(\) === ''\) \? NaN : Number\(value\)/
 const COMPLETE_VALUE = /return !isEmptyValue\(c\.value\)/
@@ -375,7 +371,7 @@ const MUTANTS = [
     file: SORTABLE,
     // 沒有把手 → [] 場景也拖不動(把手該在卻不在 = 產品紅)
     // labels 場景(5b):把手該在卻不在 → 每一列把手的讀屏名稱與不傳 labels 那一格都量不到
-    expectRed: ['vis-row-handles', 'vis-order-empty-drag', 'vis-labels-drag', 'vis-labels-defaults'],
+    expectRed: ['vis-gone-next', 'vis-gone-prev', 'vis-labels-defaults', 'vis-labels-drag', 'vis-order-empty-drag', 'vis-row-handles'],
     apply: (src) => replaceOnce(src, VIS_GRIP, '<>{false ? ($&) : null}</>'),
   },
   {
@@ -659,7 +655,7 @@ const MUTANTS = [
     what: '排序面板修前:body 是裸 SurfaceBody(沒有 data-popover-body)→ 一條都沒有時打開落在標題列「恢復預設」',
     file: SORT,
     // 有條件列時不紅:可以填的欄位優先(BL-1450),整個浮層找也先找到「排序欄位」
-    expectRed: ['sort-empty-landing'],
+    expectRed: ['sort-empty-landing', 'sort-gone-all', 'sort-gone-field-prev', 'sort-gone-next', 'sort-gone-open', 'sort-remove-last-one', 'sort-remove-next', 'sort-remove-prev'],
     apply: (src) => replaceOnce(src, PANEL_BODY_OPEN, '<PopoverBody$1 data-popover-body={undefined} className="flex flex-col gap-[var(--layout-space-tight)]">'),
   },
   {
@@ -696,49 +692,49 @@ const MUTANTS = [
     id: 'sort-remove-no-relay',
     what: '排序面板修前:刪一條不管焦點(握著焦點的那顆跟著那一條消失 → body)',
     file: SORT,
-    expectRed: ['sort-remove-next', 'sort-remove-prev', 'sort-remove-last-one'],
-    apply: (src) => replaceOnce(src, SORT_RELAY, 'void trigger'),
+    expectRed: ['sort-gone-all', 'sort-gone-field-prev', 'sort-gone-next', 'sort-gone-open', 'sort-remove-last-one', 'sort-remove-next', 'sort-remove-prev'],
+    apply: (src) => replaceOnce(src, /\n {2}usePanelRemovalRelay\(ref\)/, ''),
   },
   {
     id: 'filter-remove-no-relay',
-    what: '篩選面板(平鋪)修前:刪一條不管焦點',
-    file: FILTER,
-    expectRed: ['filter-remove-next', 'filter-remove-prev', 'filter-remove-last-one', 'filter-remove-cap', 'filter-remove-skips-tags'],
-    apply: (src) => replaceOnce(src, FILTER_FLAT_RELAY, 'void trigger'),
+    what: '篩選面板修前:一條條件不見時不管焦點(平鋪與群組裡同一個元件)',
+    file: FILTER_GROUP,
+    expectRed: ['filter-gone-all', 'filter-gone-field', 'filter-gone-field-prev', 'filter-gone-in-group', 'filter-gone-last-in-group', 'filter-gone-next', 'filter-nested-remove-last-in-group', 'filter-nested-remove-next', 'filter-nested-remove-stays-in-group', 'filter-remove-cap', 'filter-remove-last-one', 'filter-remove-next', 'filter-remove-prev', 'filter-remove-skips-tags'],
+    apply: (src) => replaceOnce(src, /usePanelRemovalRelay\(ref\)(\n {2}const colInfo)/, '$1'),
   },
   {
     id: 'filter-remove-lands-on-tag',
     what: '刪一條用 DS 預設的移除記號找落點(下一條的篩選值是標籤時,落到標籤的 × 上)',
     file: PANEL_REMOVAL,
     expectRed: ['filter-remove-skips-tags'],
-    apply: (src) => replaceOnce(src, /selector: ROW/, "selector: ROW + ', [data-collection-remove]'"),
+    apply: (src) => replaceOnce(src, /const ROW = '\[data-panel-row-remove\]'/, "const ROW = '[data-panel-row-remove], [data-collection-remove]'"),
   },
   {
     id: 'filter-group-remove-no-relay',
-    what: '篩選面板(巢狀)修前:刪群組裡的一條不管焦點',
-    file: FILTER_GROUP,
-    expectRed: ['filter-nested-remove-next', 'filter-nested-remove-stays-in-group', 'filter-nested-remove-last-in-group'],
-    apply: (src) => replaceOnce(src, FILTER_GROUP_COND_RELAY, 'void trigger'),
+    what: '群組裡少一條時不找同群組的下一條,直接落在「加入巢狀篩選」',
+    file: PANEL_REMOVAL,
+    expectRed: ['filter-gone-in-group', 'filter-nested-remove-next', 'filter-nested-remove-stays-in-group'],
+    apply: (src) => replaceOnce(src, /box && spotIn\(box, item, ROW\)/, 'null'),
   },
   {
     id: 'filter-group-remove-crosses-group',
     what: '群組裡刪掉最後一條時跳到下一個群組(接力的範圍寫成整個面板)',
-    file: FILTER_GROUP,
-    expectRed: ['filter-nested-remove-stays-in-group', 'filter-nested-remove-last-in-group'],
-    apply: (src) => replaceOnce(src, FILTER_GROUP_COND_RELAY, "focusAfterPanelRowRemoval(document.querySelector('[data-popover-body]'), trigger, addRef.current)"),
+    file: PANEL_REMOVAL,
+    expectRed: ['filter-gone-in-group', 'filter-gone-last-in-group', 'filter-nested-remove-last-in-group', 'filter-nested-remove-stays-in-group'],
+    apply: (src) => replaceOnce(src, /spotIn\(box, item, ROW\)/, 'spotIn(body, item, ROW)'),
   },
   {
     id: 'filter-remove-group-no-relay',
-    what: '篩選面板修前:移除空群組不管焦點',
-    file: FILTER,
+    what: '篩選面板修前:一個群組不見時不管焦點',
+    file: FILTER_GROUP,
     expectRed: ['filter-remove-group-next', 'filter-remove-group-prev', 'filter-remove-group-last-one'],
-    apply: (src) => replaceOnce(src, FILTER_GROUP_RELAY, 'void trigger'),
+    apply: (src) => replaceOnce(src, /usePanelRemovalRelay\(ref\)(\n {2}return \(\n)/, '$1'),
   },
   {
     id: 'panel-gone-no-relay',
     what: '修前:一條、一個群組從外面拿掉時不管焦點',
     file: PANEL_REMOVAL,
-    expectRed: ['filter-gone-all', 'filter-gone-conjunction', 'filter-gone-field', 'filter-gone-field-prev', 'filter-gone-group', 'filter-gone-group-conjunction', 'filter-gone-group-prev', 'filter-gone-groups', 'filter-gone-in-group', 'filter-gone-last-in-group', 'filter-gone-next', 'filter-gone-next-empty-group', 'sort-gone-all', 'sort-gone-field-prev', 'sort-gone-next', 'sort-gone-open'],
+    expectRed: ['filter-gone-all', 'filter-gone-conjunction', 'filter-gone-field', 'filter-gone-field-prev', 'filter-gone-group', 'filter-gone-group-conjunction', 'filter-gone-group-prev', 'filter-gone-groups', 'filter-gone-in-group', 'filter-gone-last-in-group', 'filter-gone-next', 'filter-gone-next-empty-group', 'filter-nested-remove-last-in-group', 'filter-nested-remove-next', 'filter-nested-remove-stays-in-group', 'filter-remove-cap', 'filter-remove-group-last-one', 'filter-remove-group-next', 'filter-remove-group-prev', 'filter-remove-last-one', 'filter-remove-next', 'filter-remove-prev', 'filter-remove-skips-tags', 'sort-gone-all', 'sort-gone-field-prev', 'sort-gone-next', 'sort-gone-open', 'sort-remove-last-one', 'sort-remove-next', 'sort-remove-prev'],
     apply: (src) => replaceOnce(src, /if \(!item \|\| !body\) return/, 'if (item) return'),
   },
   {
@@ -746,21 +742,21 @@ const MUTANTS = [
     what: '從外面拿掉時一律落在刪除鈕(使用者在欄位上,再按一下就刪錯)',
     file: PANEL_REMOVAL,
     expectRed: ['filter-gone-conjunction', 'filter-gone-field', 'filter-gone-field-prev', 'filter-gone-group', 'filter-gone-group-conjunction', 'filter-gone-in-group', 'filter-gone-next-empty-group', 'sort-gone-field-prev', 'sort-gone-open'],
-    apply: (src) => replaceOnce(src, /\(!onRemove && fieldBeside\(remove\)\) \|\| remove/, 'remove'),
+    apply: (src) => replaceOnce(src, /const field = !onRemove && /, 'const field = false && '),
   },
   {
     id: 'panel-gone-crosses-group',
-    what: '群組裡的一條從外面拿掉時,接力的範圍寫成整個面板',
+    what: '面板裡不分群組:一律在整個面板裡找下一條的垃圾桶',
     file: PANEL_REMOVAL,
-    expectRed: ['filter-gone-group-prev', 'filter-gone-in-group', 'filter-gone-last-in-group', 'filter-gone-next-empty-group'],
-    apply: (src) => replaceOnce(replaceOnce(src, /group\?\.isConnected/, 'false'), /placeIn\(body, group \?\? item, .*? : ROW\)/, 'placeIn(body, item, ROW)'),
+    expectRed: ['filter-gone-group-prev', 'filter-gone-in-group', 'filter-gone-last-in-group', 'filter-gone-next-empty-group', 'filter-nested-remove-last-in-group', 'filter-nested-remove-stays-in-group', 'filter-remove-group-prev'],
+    apply: (src) => replaceOnce(replaceOnce(src, /const box = item\.closest\(BOX\)/, 'const box = null'), /body\.querySelector\(BOX\) \? GROUP : ROW/, 'ROW'),
   },
   {
     id: 'panel-gone-steals-focus',
     what: '拿掉的是別條也搬焦點',
     file: PANEL_REMOVAL,
-    expectRed: ['filter-gone-other', 'sort-reset-click-focus'],
-    apply: (src) => replaceOnce(src, /relayDetachingItem\(item, \[\], body, (\(\) => \(group[\s\S]*?\) \?\? null)\)/, 'const landing = $1; queueMicrotask(() => landing()?.focus())'),
+    expectRed: ['filter-gone-other', 'filter-nested-remove-next', 'filter-remove-group-next', 'filter-remove-skips-tags', 'sort-reset-click-focus'],
+    apply: (src) => replaceOnce(src, /relayDetachingItem\(item, \[\], body, (\(\) => \{[\s\S]*?\n {6}\}), \{ preventScroll: !onRemove \}\)/, 'const landing = $1; queueMicrotask(() => landing()?.focus())'),
   },
   {
     id: 'panel-gone-lands-on-conjunction',
