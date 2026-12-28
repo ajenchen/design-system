@@ -302,12 +302,7 @@ function useHoveredCell(
     const container = containerRef.current
     if (!container) return
 
-    const handleMouseOver = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null
-      const cellEl = ownClosest(container, target, '[data-cell-id]')
-      const id = cellEl?.dataset.cellId ?? null
-      setHoveredCellId(id)
-    }
+    const handleMouseOver = (e: MouseEvent) => setHoveredCellId(ownClosest(container, e.target as HTMLElement | null, '[data-cell-id]')?.dataset.cellId ?? null)
     const handleMouseLeave = () => setHoveredCellId(null)
 
     container.addEventListener('mouseover', handleMouseOver)
@@ -389,10 +384,8 @@ export function DataTableInteractionLayer({
   useCellControlFocusMark(layerRef, enabled)
 
   // Contract 14 state precedence:editing > selected > hover(per RFC §State Precedence Matrix)
-  const isEditingHovered = activeEditorCellId != null && activeEditorCellId === hoveredCellId
-  const isSelectedHovered = selectedCellId != null && selectedCellId === hoveredCellId
-  const shouldShowHover = enabled && hoveredCellId != null && !isEditingHovered && !isSelectedHovered
-    && (cellShowsEditableHover ? cellShowsEditableHover(hoveredCellId) : true)
+  const shouldShowHover = enabled && hoveredCellId != null && activeEditorCellId !== hoveredCellId && selectedCellId !== hoveredCellId
+    && (cellShowsEditableHover?.(hoveredCellId) ?? true)
 
   // Issue 6 viewport clip(2026-05-10):每個 overlay rect 都跟最近 panel(left/center/right body)
   // intersect。Cell scroll 出 panel viewport(H scroll / pinned 範圍)→ rect null → 不 render;
@@ -439,7 +432,7 @@ export function DataTableInteractionLayer({
     const clipRect = toLocalRect(origin, geo.clipRect)
     return (
       <ClipMask clipRect={clipRect}>
-        <CellRingOverlay rect={toRelRect(toLocalRect(origin, geo.rect), clipRect)} kind={kind} cellId={cellId} />
+        <CellRingOverlay rect={toLocalRect({ ...VIEWPORT_ORIGIN, x: clipRect.x, y: clipRect.y }, toLocalRect(origin, geo.rect))} kind={kind} cellId={cellId} />
       </ClipMask>
     )
   }
@@ -484,14 +477,6 @@ export function DataTableInteractionLayer({
  * ClipMask 用 panel rect 做 absolute container + overflow:hidden,內部 child absolute 定位
  * 以 mask 為 reference frame,所以 cellRect.x - clipRect.x 才對齊 cell 真實位置。
  */
-function toRelRect(cellRect: CellRect, clipRect: CellRect): CellRect {
-  return {
-    x: cellRect.x - clipRect.x,
-    y: cellRect.y - clipRect.y,
-    width: cellRect.width,
-    height: cellRect.height,
-  }
-}
 
 // ── Private primitives(per codex unified-ring-overlay-2026-05-10 Final A')──────
 //

@@ -207,9 +207,7 @@ export const SORT_PRIORITY_DISPLAY_MAX = 9
 
 /** 這一欄在多重排序裡的順位(1 起算);沒排序或只有一欄排序 → `null`(不顯示數字)。 */
 export function sortPriority(sorting: SortingState, columnId: string): number | null {
-  if (sorting.length < 2) return null
-  const index = sorting.findIndex((s) => s.id === columnId)
-  return index < 0 ? null : index + 1
+  return sorting.length < 2 ? null : sorting.findIndex((s) => s.id === columnId) + 1 || null
 }
 
 /** 表頭上畫出來的順位字:`null` = 不畫;1–9 照寫;10 以上 = 「9+」。 */
