@@ -1,18 +1,14 @@
-// @story-history: hasInteractiveStates 由 Default 與設計規格 ColorMatrix 涵蓋，尺寸對照見 SizeMatrix。
-import { useState } from 'react'
+// @story-history: hasInteractiveStates 由設計規格 ColorMatrix 涵蓋,尺寸對照見 SizeMatrix。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { ArrowLeft } from 'lucide-react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { Button } from '@/design-system/components/Button/button'
-import { DescriptionItem, DescriptionList } from '@/design-system/components/DescriptionList/description-list'
-import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
-import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
+import { demoNavigate } from '@/design-system/stories-helpers/scene/demo-actions'
 import {
   Breadcrumb,
   BreadcrumbList,
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbPage,
+  BreadcrumbSeparator,
 } from './breadcrumb'
 
 const meta: Meta<typeof Breadcrumb> = {
@@ -28,72 +24,47 @@ export default meta
 
 type Story = StoryObj<typeof Breadcrumb>
 
-const pages = [
-  { title: '首頁', href: '/', facts: [['進行中的專案', '3 個'], ['今天到期', '2 項']] },
-  { title: '專案', href: '/projects', facts: [['進行中', '3 個'], ['已結案', '12 個']] },
-  { title: '官網改版', href: '/projects/website', facts: [['負責人', '陳雅婷'], ['上線日', '2027/03/15']] },
-  { title: '行銷活動', href: '/projects/website/campaigns', facts: [['進行中的活動', '1 檔'], ['本季預算', 'NT$180,000']] },
-  { title: '年度會員專屬回饋活動電子報', href: '/projects/website/campaigns/newsletter', facts: [['收件名單', '年度會員 4,820 人'], ['預定寄送', '2026/12/30 10:00'], ['狀態', '等待審核']] },
-]
-
 export const Default: Story = {
-  name: '用路徑確認目前頁面',
+  name: '預設',
+  render: () => (
+    <Breadcrumb>
+      <BreadcrumbList>
+        <BreadcrumbItem>
+          <BreadcrumbLink href="/" onClick={demoNavigate('首頁')}>首頁</BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          <BreadcrumbLink href="/projects" onClick={demoNavigate('專案')}>專案</BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          <BreadcrumbPage>新增專案</BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
+  ),
+}
+
+export const InteractiveEllipsis: Story = {
+  name: '超過四層，中間收進 ⋯',
   parameters: {
     docs: {
-      description: {
-        story: '路徑放在頁首，最後一項就是頁名，內容區不再放大標題。按省略按鈕回到「官網改版」，再逐層進入電子報。超過四層時，保留「行銷活動」方便辨認電子報所屬的分類。回到「專案」時只剩兩層，頁首改放標題和返回按鈕。',
-      },
+      description: { story: '首頁和目前頁面一直看得到，中間各層收進 ⋯，點開可以選。用 `items` 傳整條路徑，要不要收由元件決定。連結是 router 的 Link 時加 `asChild`。' },
     },
   },
-  render: function ProjectPath() {
-    const [current, setCurrent] = useState(pages.length - 1)
-    const next = pages[current + 1]
-    const items = pages.slice(0, current + 1).map(({ title, href }, index) =>
-      index === current
-        ? { label: title }
-        : {
-            asChild: true,
-            label: (
-              <a href={href} onClick={(event) => {
-                event.preventDefault()
-                setCurrent(index)
-              }}>{title}</a>
-            ),
-          },
-    )
-    return (
-      <div className="max-w-2xl rounded-md border border-divider bg-surface">
-        <ChromeHeader>
-          {current >= 2 ? (
-            <Breadcrumb className="flex-1">
-              <BreadcrumbList items={items} itemsAfterCollapse={2} />
-            </Breadcrumb>
-          ) : (
-            <>
-              {current === 1 && (
-                <Button variant="text" size="sm" iconOnly startIcon={ArrowLeft} aria-label="返回首頁" onClick={() => setCurrent(0)} />
-              )}
-              <h2 className="min-w-0 flex-1 text-body-lg font-medium text-foreground">
-                <TruncatedText display="block">{pages[current].title}</TruncatedText>
-              </h2>
-            </>
-          )}
-        </ChromeHeader>
-        <section
-          aria-label={pages[current].title}
-          aria-live="polite"
-          className="flex flex-col items-start gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]"
-        >
-          <DescriptionList className="w-full" orientation="horizontal">
-            {pages[current].facts.map(([label, value]) => <DescriptionItem key={label} label={label}>{value}</DescriptionItem>)}
-          </DescriptionList>
-          {next && (
-            <Button variant="link" standalone onClick={() => setCurrent(current + 1)}>查看{next.title}</Button>
-          )}
-        </section>
-      </div>
-    )
-  },
+  render: () => (
+    <Breadcrumb>
+      <BreadcrumbList
+        items={[
+          { asChild: true, label: <a href="/" onClick={demoNavigate('首頁')}>首頁</a> },
+          { asChild: true, label: <a href="/projects" onClick={demoNavigate('專案')}>專案</a> },
+          { asChild: true, label: <a href="/projects/website" onClick={demoNavigate('官網改版')}>官網改版</a> },
+          { asChild: true, label: <a href="/projects/website/campaigns" onClick={demoNavigate('行銷活動')}>行銷活動</a> },
+          { label: '電子報設計' },
+        ]}
+      />
+    </Breadcrumb>
+  ),
 }
 
 export const LongNames: Story = {
