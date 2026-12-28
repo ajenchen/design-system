@@ -21,7 +21,7 @@
  *        評分(rating-keys):滑鼠停在星上時按鍵,畫的是鍵盤改好的分數、跟讀屏同一個;滑鼠再動才畫回預覽;清回沒評看得到空星;變成載入中、停用、唯讀就收掉預覽。
  *        原生表單送出(form-*):給了 name 的控件,唯讀(原生 readOnly、mode、Field 三種寫法)送的跟可以改時一樣,沒有值也一樣;停用的不送。
  *        依內容寬(hug-room):值很長時欄位最多跟容器一樣寬,夾在一句話中間、單獨一塊、直排、橫排都一樣;值很短時照內容寬。
- *        換到另一筆、還在載入時(pending-*):畫面上還是原來那一筆,改值、改行事曆的事件、離開欄位、重設、拖寬、收合選單、換反白、開關浮層都算在它身上,不是還沒到的那一筆。
+ *        換到另一筆、還在載入時(pending-*):畫面上還是原來那一筆,改值、改行事曆的事件、離開欄位、重設、拖寬、收合選單、版面代為關閉 AI 面板、換反白、開關浮層都算在它身上,不是還沒到的那一筆。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *        量字的那一列(group-names 窄到換行)靠中文字寬把版面撐成要量的樣子,先確認中文由真的中文字型畫(probeCjkFont);不成立 = 儀器失效。
@@ -401,7 +401,8 @@ const PENDING_HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
-import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app-shell'
+import { AgentPanel } from '@/design-system/components/AgentPanel/agent-panel'
+import { AppShell, AppShellAside, useAppShell } from '@/design-system/components/AppShell/app-shell'
 import { Calendar } from '@/design-system/components/Calendar/calendar'
 import { Command, CommandInput, CommandItem, CommandList } from '@/design-system/components/Command/command'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/design-system/components/ContextMenu/context-menu'
@@ -434,9 +435,12 @@ function ViewList() {
 }
 /** 甲停在建檔、乙停在付款底下的匯款 */
 const AT: Record<string, Set<string>> = { 甲: new Set(['建檔']), 乙: new Set(['匯款']) }
+/** AI 面板蓋在主畫面上時,在裡面點「看工作項」 → 版面替使用者關掉面板 */
+function ToMain() { const { navigateFromAgent } = useAppShell(); return <button onClick={navigateFromAgent}>看工作項</button> }
 const CASES: Record<string, (who: string, say: (what: string) => (value?: any) => void) => React.ReactNode> = {
   event: (who, say) => <Calendar defaultReferenceDate={new Date(2026, 11, 16)} today={new Date(2026, 11, 16)} readOnlyDates events={[{ id: who, title: who + '的會議', start: '2026-12-16T10:00', end: '2026-12-16T11:00' }]} eventDetail={{ onEventChange: (event) => say('改' + event.title)() }} />,
   shell: (who, say) => <div style={{ width: 1200 }}><SidebarProvider open onOpenChange={say('收合')}><AppShell mainMinWidth={400} asideOpen sidebar={<Sidebar><SidebarContent /></Sidebar>} header={<SidebarTrigger />} aside={<AppShellAside title="細節" onWidthCommit={() => say('右側寬')()}>內容</AppShellAside>}>主要</AppShell></SidebarProvider></div>,
+  agent: (who, say) => <div style={{ width: 1200 }}><AppShell mainMinWidth={1000} agent={<AgentPanel onClose={() => say('關 AI 面板')()}><ToMain /></AgentPanel>}>主要</AppShell></div>,
   menu: (who, say) => <>
     <Command onActiveOptionChange={(active) => active && say('反白')()}><CommandInput /><CommandList><CommandItem>一</CommandItem><CommandItem>二</CommandItem></CommandList></Command>
     <ContextMenu onOpenChange={say('開關')}><ContextMenuTrigger asChild><div data-row="">列</div></ContextMenuTrigger><ContextMenuContent><DropdownMenuItem>改名</DropdownMenuItem></ContextMenuContent></ContextMenu>
@@ -501,6 +505,9 @@ process.exitCode ||= await runSourceRows({
       await page.getByRole('separator').last().press('ArrowLeft')
       await page.locator('[data-sidebar="trigger"]').click()
     }),
+    pendingRow('agent', '從蓋在上面的 AI 面板點到主畫面、版面替使用者關掉它 → 通知的是畫面上這一筆', ['關 AI 面板→甲'], async (page) => {
+      await page.getByRole('button', { name: '看工作項' }).click()
+    }),
     pendingRow('menu', '清單換反白、按右鍵 → 通知的是畫面上這一筆', ['反白→甲', '開關→甲'], async (page) => {
       await page.locator('[cmdk-input]').press('ArrowDown')
       await page.locator('[data-row]').click({ button: 'right' })
@@ -546,9 +553,10 @@ process.exitCode ||= await runSourceRows({
     }),
   ],
   mutants: [
-    { id: 'pending-early', group: 'pending', what: '最新值在重畫當下就記(修前)', file: 'hooks/effects.ts', red: ['pending-event', 'pending-shell', 'pending-menu', 'pending-value', 'pending-blur', 'pending-reset', 'pending-width', 'pending-close', 'pending-panel', 'pending-list', 'pending-order', 'pending-tree'], apply: (s) => replaceOnce(s, /useInsertionEffect\(\(\) => \{ (ref\.current = value) \}\)/, '$1') },
+    { id: 'pending-early', group: 'pending', what: '最新值在重畫當下就記(修前)', file: 'hooks/effects.ts', red: ['pending-event', 'pending-shell', 'pending-agent', 'pending-menu', 'pending-value', 'pending-blur', 'pending-reset', 'pending-width', 'pending-close', 'pending-panel', 'pending-list', 'pending-order', 'pending-tree'], apply: (s) => replaceOnce(s, /useInsertionEffect\(\(\) => \{ (ref\.current = value) \}\)/, '$1') },
     { id: 'pending-event-early', group: 'pending', what: '只有行事曆的事件在重畫當下就記(修前):改了不見', file: 'components/Calendar/calendar-detail-state.ts', red: ['pending-event'], apply: earlyAt('latestNormalizedRef') },
     { id: 'pending-shell-width-early', group: 'pending', what: '只有面板寬度的回呼在重畫當下就記(修前)', file: 'components/AppShell/app-shell-context.ts', red: ['pending-shell'], apply: earlyAt('callbacksRef') },
+    { id: 'pending-agent-early', group: 'pending', what: '只有版面代為關閉面板的回呼在重畫當下就記', file: 'components/AppShell/app-shell-context.ts', red: ['pending-agent'], apply: earlyAt('setOpenRef') },
     { id: 'pending-shell-open-early', group: 'pending', what: '只有選單開關的回呼在重畫當下就記(修前)', file: 'components/Sidebar/sidebar.tsx', red: ['pending-shell'], apply: (s) => replaceOnce(s, /( *)(const \[open, putOpen\] = useControllable\(.+onChange: )(setOpenProp)( \}\))/, '$1const early = React.useRef($3); early.current = $3\n$1$2(next: boolean) => early.current?.(next)$4') },
     { id: 'pending-controllable-early', group: 'pending', what: '只有共用的受控值 hook 在重畫當下就記回呼', file: 'hooks/use-controllable.ts', red: ['pending-shell', 'pending-value', 'pending-blur', 'pending-tree'], apply: (s) => replaceOnce(s, /const onChangeRef = useLatest\((onChange)\)\n/, '$&  onChangeRef.current = $1\n') },
     { id: 'pending-menu-early', group: 'pending', what: '只有右鍵選單的開關回呼在重畫當下就記(修前)', file: 'components/ContextMenu/context-menu.tsx', red: ['pending-menu'], apply: earlyAt('onOpenChangeRef') },
