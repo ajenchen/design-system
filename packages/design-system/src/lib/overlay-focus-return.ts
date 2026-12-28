@@ -805,11 +805,13 @@ export const FOCUS_RETURN_EVENTS = ['ds.closeAutoFocusAtExitStart', 'focusScope.
  * 不是 Radix modal 的對話框:焦點什麼時候離開。只有對話框、側板、檢視器用,獨立一支 → 其他浮層不必帶著它。
  * 焦點在收起時留在裡面,動畫播完才離開(擷取階段:排在 Radix 拿掉內容之前)。一關就離開的話,焦點先掉到頁面本身,這時按 `Shift+Tab` 會從頁尾往回走,關完也回不到觸發鈕。
  * 減少動態時多留的那一格看不見,焦點留不在裡面,按 `Tab` 一樣會從頁尾算起 → 離開之後不等那一格,當場讓 Radix 拿掉內容。
+ * 收起途中又打開 → 焦點放回裡面(`reopened`)。
  * 鍵盤關的也當場還焦點,不等 Radix 的計時器(排在它前面的 `Tab` 也會從頁尾算起);按在外面關的、焦點已經去了別處的照 Radix,不搶。
  */
-export function leaveBeforeRemoval(node: HTMLElement, leave: () => void, returnNow: () => void) {
+export function leaveBeforeRemoval(node: HTMLElement, leave: () => void, returnNow: () => void, reopened: () => void) {
   node.addEventListener('animationend', (event) => { if (event.target === node && node.dataset.state === 'closed') leave() }, true)
   new MutationObserver(() => {
+    if (node.dataset.state === 'open') reopened()
     const { animationName } = getComputedStyle(node)
     if (node.dataset.state !== 'closed' || animationName !== 'overlay-hold') return // tokens/motion/motion.css
     flushSync(() => { node.dispatchEvent(new AnimationEvent('animationend', { animationName })) })
@@ -905,7 +907,15 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
         if (!event.defaultPrevented) latest.current.radixDefault(event)
       })
     }
-    if (late) return late(node, leave, returnNow)
+    // 收起途中又打開:內容沒有重掛,Radix 不會再派一次打開 → 焦點由這裡放進來
+    const reopened = () => {
+      inputAtOpen.set(node, getLastUserInput())
+      run('ds.openAutoFocusDuringExit', (event) => {
+        latest.current.onOpenAutoFocus?.(event)
+        if (!event.defaultPrevented) node.focus({ preventScroll: true })
+      })
+    }
+    if (late) return late(node, leave, returnNow, reopened)
     doc.addEventListener('keydown', wrapWhileFading)
     // 右鍵選單的錨點只有 `aria-labelledby` 找得到,而且比它開在上面的那一項先拆掉
     const trigger = radixTriggerOf(node) ?? triggerByLabel(node)
@@ -932,14 +942,10 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
         handledRef.current = false
         declinedReturn.delete(node)
         yieldedTo.delete(node)
-        inputAtOpen.set(node, getLastUserInput())
         node.inert = false
         for (const el of revealed) if (el.isConnected && el.hasAttribute('data-aria-hidden')) el.setAttribute('aria-hidden', 'true')
         revealed = []
-        run('ds.openAutoFocusDuringExit', (event) => {
-          latest.current.onOpenAutoFocus?.(event)
-          if (!event.defaultPrevented) node.focus({ preventScroll: true })
-        })
+        reopened()
       }
     }).observe(node, { attributes: true, attributeFilter: ['data-state'] })
   }, [latest, observed])

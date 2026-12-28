@@ -1267,7 +1267,7 @@ const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElem
     [persistentElements],
   )
   const keepInside = (e: CustomEvent<{ originalEvent: Event }>) => { if (insidePersistent(e.detail.originalEvent)) e.preventDefault() }
-  const coexistGuards = persistentElements ? { onPointerDownOutside: keepInside, onFocusOutside: keepInside, onInteractOutside: keepInside } : {}
+  const coexistGuards = persistentElements ? { onFocusOutside: keepInside, onInteractOutside: keepInside } : {}
 
   if (!file || !Renderer) return null // files 為空:不渲染
 
@@ -1337,9 +1337,9 @@ const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElem
           // (lib/overlay-description.ts;獨立驗證 OV-15)。consumer 自己傳了就照 consumer 的(下方 {...props} 蓋過)
           aria-describedby={undefined}
           {...props}
-          // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。並存走上方 coexistGuards,
+          // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。並存走上方 coexistGuards(按下的使用端先跑、常駐區接著判),
           // 通知由 withToastInteraction 接(lib/toast-focus.ts,同 DialogContent):點它、焦點進去都不關
-          {...(isModal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : { onInteractOutside: withToastInteraction(props.onInteractOutside ?? coexistGuards.onInteractOutside) })}
+          {...(isModal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : { onPointerDownOutside: (e) => { props.onPointerDownOutside?.(e); keepInside(e) }, onInteractOutside: withToastInteraction(props.onInteractOutside ?? coexistGuards.onInteractOutside) })}
           tabIndex={-1}
           className={cn(
             // Edge-to-edge fullscreen,無 inset / 無 radius(與一般 Dialog 差別的所在)

@@ -1677,6 +1677,10 @@ const AskDiscard = ({ kind }: any) => { const [open, setOpen] = React.useState(f
     : kind === '選單' ? <DropdownMenu {...at}><DropdownMenuTrigger asChild>{opener}</DropdownMenuTrigger><DropdownMenuContent {...outside}><DropdownMenuItem data-done="">標為完成</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
     : <><button data-open="開" onClick={() => setOpen(true)}>合約.png</button><FileViewer {...at} {...outside} labels={{ close: '關閉' }} files={[{ id: 'a', name: '合約.png', mimeType: 'image/png', url: PHOTO, size: 10 }]} /></>}
     {asking && <p data-asking="">要放棄修改嗎?</p>}</> }
+// 同一頁三顆普通按鈕(不是元件的觸發鈕),各打開一種不擋頁面的浮層
+const Reopen = () => { const [at, go] = React.useState(''); const of = (kind: string) => ({ open: at === kind, onOpenChange: (open: boolean) => go(open ? kind : '') }), button = (kind: string) => <button data-open={kind} onClick={() => go(kind)}>{'看' + kind}</button>, field = <input aria-label="備註" />
+  return <>{button('對話框')}{button('側板')}<Popover {...of('小面板')}><PopoverAnchor asChild><span>{button('小面板')}</span></PopoverAnchor><PopoverContent aria-label="備註">{field}</PopoverContent></Popover>
+    <Dialog modal={false} {...of('對話框')}><DialogContent><DialogHeader><DialogTitle>任務</DialogTitle></DialogHeader><DialogBody>{field}</DialogBody></DialogContent></Dialog><Sheet modal={false} {...of('側板')}><SheetContent><SheetHeader><SheetTitle>任務</SheetTitle></SheetHeader><SheetBody>{field}</SheetBody></SheetContent></Sheet></> }
 // 並存的舞台:只佔畫面上半,左下角在它外面
 const Stage = ({ children }: any) => { const [el, set] = React.useState<HTMLDivElement | null>(null); return <><div ref={set} style={{ position: 'fixed', inset: '40px 0 50% 0', transform: 'translate(0)' }} />{el && children(el)}</> }
 const SCENES: any = {
@@ -1694,6 +1698,7 @@ const SCENES: any = {
   'mask-coexist': <Aside>{(keep: any) => <Dialog defaultOpen persistentElements={keep}><DialogContent onInteractOutside={(e) => e.preventDefault()}><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" /></DialogBody></DialogContent></Dialog>}</Aside>,
   'mask-coexist-outer': <Aside>{(keep: any) => <Stage>{(stage: any) => <Dialog defaultOpen persistentElements={keep}><DialogContent portalContainer={stage} maskContainer={null} onInteractOutside={(e) => e.preventDefault()}><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" /></DialogBody></DialogContent></Dialog>}</Stage>}</Aside>,
   'keep-trigger': <KeptTrigger />,
+  reopen: <Reopen />,
   ...Object.fromEntries(['對話框', '側板', '小面板', '選單', '檢視器'].map((kind) => ['outside-' + kind, <AskDiscard kind={kind} />])),
   'mask-dialog': <Box><input aria-label="標題" /></Box>, 'mask-sheet': <Side><input aria-label="標題" /></Side>, 'mask-dirty': <Dirty><input aria-label="標題" /></Dirty>,
   'mask-blur': <Dialog open onOpenChange={hear('問要不要關')}><DialogContent><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" onBlur={hear('離開欄位')} /></DialogBody></DialogContent></Dialog>,
@@ -1865,6 +1870,23 @@ const outsideRow = (motion, kind) => ({
     }
     return [!got.length, got.join(';') || '三種關法都對']
   } })
+/** 收起途中再按打開它的那一顆 = 重新打開。普通按鈕才會壞:同一下 click 先打開,Radix 接著才判那一下是點外面、又關掉;元件的觸發鈕它認得。放慢到 3 秒,不靠按得快 */
+const reopenRow = { id: 'O-reopen', group: 'reopen', show: 'reopen', motion: 'no-preference', what: '不擋頁面的對話框、側板、小面板,由普通按鈕打開:按 Esc、收起途中再按那顆鈕 → 重新打開、留著開、焦點進去',
+  run: async ({ page, d }) => {
+    const got = []
+    for (const kind of ['對話框', '側板', '小面板']) {
+      const slow = await page.addStyleTag({ content: '[role="dialog"][data-state="closed"] { animation-duration: 3s !important }' }), opener = page.locator(`[data-open="${kind}"]`)
+      await opener.click(); await page.waitForFunction(() => window.__openCount() === 1, null, { timeout: WAIT_CAP_MS }); await d.settle()
+      await page.keyboard.press('Escape'); await page.waitForFunction(() => window.__openCount() === 0 && document.querySelector('[role="dialog"][data-state="closed"]'), null, { timeout: WAIT_CAP_MS })
+      await opener.click(); await d.settle()
+      const { open, inside } = await page.evaluate(() => ({ open: window.__openCount(), inside: !!document.activeElement.closest('[role="dialog"]') }))
+      if (open !== 1 || !inside) got.push(`${kind}:開著 ${open} 層,焦點${inside ? '在裡面' : '不在裡面'}`)
+      await slow.evaluate((el) => el.remove())
+      if (open) await page.keyboard.press('Escape')
+      await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: WAIT_CAP_MS })
+    }
+    return [!got.length, got.join(';') || '三種都重新打開、焦點在裡面']
+  } }
 /** 按下的以「按下時」為準。收起動畫放慢到 3 秒:「收起途中」那一下不靠按得快;所以收起時只等兩格,不等版面靜止(那會等到動畫播完) */
 const outsidePressRow = { id: 'O-outside-press', group: 'outside', show: 'outside-小面板', motion: 'no-preference', what: '小面板:再按一次觸發鈕關掉 → 照樣叫一次(按下時還開著);收起途中按外面 → 不叫(頁面正忙著重畫、收起動畫還沒開始播也一樣);收到一半又打開、再按外面 → 叫一次、關得掉',
   run: async ({ page, d }) => {
@@ -1902,6 +1924,7 @@ const OPEN_ROWS = [
       return [got.join() === '焦點在欄位:剩 0 層,焦點在下拉:剩 0 層,焦點在常駐區:剩 1 層', got.join('、')]
     } },
   ...['no-preference', 'reduce'].flatMap((motion) => ['對話框', '側板', '小面板', '選單', '檢視器'].map((kind) => outsideRow(motion, kind))), outsidePressRow,
+  reopenRow,
   { id: 'O-mask-blur', group: 'mask', show: 'mask-blur', motion: 'no-preference', what: '點遮罩 → 先離開正在填的那一格(離開就存的先存),再問要不要關,各一次',
     run: async ({ page, d }) => {
       await d.settle()
@@ -2030,6 +2053,10 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(node\?\.dataset\.state === 'closed' && /, 'if (true || ') },
   { id: 'outside-trigger-lost', group: 'outside', what: '一關就全部不叫:再按一次觸發鈕的那一下,按下時還開著也沒告訴產品', file: 'lib/outside-while-open.ts', red: ['O-outside-press'],
     apply: (src) => replaceOnce(src, /\(from\.type === 'focusin' \|\| [^\n]*?!\)\)/, 'true)') },
+  { id: 'reopen-press-closes', group: 'reopen', what: '收起途中再按打開它的那一下,還是當成點外面(打開又關掉;修前)', file: 'lib/outside-while-open.ts', red: ['O-reopen'],
+    apply: (src) => replaceOnce(src, / *else if \(node\?\.dataset\.state === 'open' && [^\n]*event\.preventDefault\(\)\n/, '') },
+  { id: 'reopen-focus-stays', group: 'reopen', what: '不擋頁面的對話框、側板收起途中重新打開,焦點留在按鈕上(修前)', file: 'lib/overlay-focus-return.ts', red: ['O-reopen'],
+    apply: (src) => replaceOnce(src, /if \(node\.dataset\.state === 'open'\) reopened\(\)/, '') },
   { id: 'outside-press-in-exit', group: 'outside', what: '只擋焦點,收起途中按外面還是叫', file: 'lib/outside-while-open.ts', red: ['O-outside-press'],
     apply: (src) => replaceOnce(src, /\(from\.type === 'focusin' \|\| [^\n]*?!\)\)/, "from.type === 'focusin')") },
   { id: 'outside-press-by-motion', group: 'outside', what: '用收起動畫播了多久來判:頁面忙、動畫還沒開始播的時候按外面還是叫', file: 'lib/outside-while-open.ts', red: ['O-outside-press'],
