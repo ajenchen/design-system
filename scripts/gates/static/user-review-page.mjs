@@ -74,8 +74,8 @@
  *                                                               同一支 visual-audit 拍上一個發布 tag 與 head 的 Storybook 建置,commit 取建置自己的
  *                                                               build-info.json)兩份 PNG 算像素差。量哪幾張見 shotsFor(元件目錄 / 範例檔自己的場景,
  *                                                               共用層全部場景);head 那份可以早於 head,但中間只准改不進建置的檔(NON_RENDERING)。
- *                                                               門檻 = scripts/gates/static/visual-baseline-diff-report.mjs PIXEL_DIFF_PCT_BUDGET 0.5%、pixelmatch 0.1
- *                                                               (與 visual-audit.mjs 同一個,「同渲染器下的殘餘噪音」)。沒有量測、沒拍 tag、head 那份
+ *                                                               門檻 = scripts/lib/visual-audit-exit-policy.mjs PIXEL_DIFF_PCT_BUDGET 0.5%(pixelmatch 0.1),或最大一塊
+ *                                                               PIXEL_DIFF_BLOCK_BUDGET 16 個像素(與 visual-audit.mjs 同一組,「同渲染器下的殘餘噪音」)。沒有量測、沒拍 tag、head 那份
  *                                                               過期、兩份儀器不同、缺圖、沒有場景拍到它、超過門檻 → 上頁。
  *                                                               沒拍到 ≠ 沒變(BL-329):量的圖含每個場景逐列滑過「滑過才出現」那幾區拍的狀態圖
  *                                                               (BL-272 閘同一份量具;story 的 play 建立的狀態本來就在靜態那張裡,補拍涵蓋改到的
@@ -3532,6 +3532,8 @@ function selftest() {
     eq(tiny.f.shots.map((x) => [x.file, x.verdict, x.stateOnly]), [[STATE, 'within-budget', true]], '門檻內的滑過狀態圖照放')
     eq(tiny.pg.html.includes('靜止時這個範例前後一樣,滑過時不一樣'), true, '圖說:只在滑過時看得到')
     eq(pageProblems(filled(tiny.pg.html), tiny.pg.manifest, { currentHead: HEAD40, readImage: rd(tiny.pg) }), [], '驗頁綠')
+    const block = page(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]) }, roots), rec3(HEAD_SHA, { 'x.png': paint([TEXT, COMP, [100, 110, 10, 10]]) }, roots))
+    eq(block.pg.html.includes('改前改後有一小塊不一樣'), true, '圖說:只有一塊超過門檻,不寫百分比超過')
   })
   t('BL-329 事件處理 / 狀態邏輯:改到的行碰到 on* / handle* / set*( / useState 等才算;只改 class、同檔搬位置、註解不算;哪些場景另拍點擊與鍵盤聚焦', () => {
     const X = 'a.tsx'
@@ -3708,6 +3710,7 @@ function selftest() {
     red(make({ why: '見 avatar.spec.md' }), '檔案路徑', '出處以外有檔名 → 紅')
     red(make({ why: '很長'.repeat(60) }), '正文', '正文超過上限 → 紅')
     red(make({ shots: [{ story: S, before: 'a.png', after: 'same.png' }] }), '前後一樣', '前後同一張圖 → 紅')
+    eq(check(make({ shots: [{ story: S, before: 'a.png', after: 'faint.png' }] })), [], '只有很淡的一塊不同 → 不算前後一樣,綠')
     red(make({ shots: [{ story: S, before: 'a.png', after: 'none.png' }] }), '讀不到圖', '圖檔不在 → 紅')
     eq(check(make({ shots: [{ story: S, before: 'a.png', after: 'wide.png' }] })), [], '前後尺寸不同 = 有變 → 綠')
     red(make({ shots: [...good.shots, ...good.shots] }), '出現 2 次', '同一張圖兩次 → 紅')
