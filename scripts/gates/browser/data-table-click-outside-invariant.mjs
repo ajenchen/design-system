@@ -1834,6 +1834,7 @@ import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import { DataTableFilterPanel } from '@/design-system/components/DataTable/data-table-filter-panel'
 import { Popover } from '@/design-system/components/Popover/popover'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
@@ -1881,6 +1882,8 @@ function Focus({ sheet }: any) {
 // 每一種浮層各一個,全部一直掛著;「確認框」由表格裡的按鈕打開,__freeTable(false) 把那張表拿掉
 const Open = React.forwardRef<HTMLButtonElement, any>(({ kind, ...p }, ref) => <button ref={ref} type="button" data-free={kind} {...p}>{kind}</button>)
 const Note = () => <Input aria-label="備註" defaultValue="" onBlur={() => (window as any).__left?.push(1)} />
+const VIEWED: any = [{ id: 'f1', name: '合約.txt', mimeType: 'text/plain', url: 'data:text/plain,hi' }]
+const declined = (e: Event) => { e.preventDefault(); (window as any).__declined?.push(1) }
 // 欄位定義固定一份:每次重畫都換的話,格子裡那顆鈕會整個換掉(那是另一件事,這裡只量關閉那一刻)
 const EACH_COLS = cols({ 1: (c: any) => c.row.id === 'r0' ? <Open kind="確認框" onClick={() => (window as any).__openOne('確認框')} /> : null })
 function Each() {
@@ -1894,6 +1897,9 @@ function Each() {
     <Popover {...own('沒有觸發鈕的小面板')}><PopoverAnchor asChild>{opens('沒有觸發鈕的小面板')}</PopoverAnchor><PopoverContent aria-label="篩選"><Note /></PopoverContent></Popover>
     {opens('並存的對話框')}<Dialog modal={false} {...own('並存的對話框')}><DialogContent height="hug"><DialogHeader><DialogTitle>備註</DialogTitle></DialogHeader><DialogBody><Note /></DialogBody></DialogContent></Dialog>
     {opens('並存的側板')}<Sheet modal={false} {...own('並存的側板')}><SheetContent><SheetHeader><SheetTitle>備註</SheetTitle></SheetHeader><SheetBody><Note /></SheetBody></SheetContent></Sheet>
+    {opens('不還焦點的並存對話框')}<Dialog modal={false} {...own('不還焦點的並存對話框')}><DialogContent height="hug" onCloseAutoFocus={declined}><DialogHeader><DialogTitle>備註</DialogTitle></DialogHeader><DialogBody><Note /></DialogBody></DialogContent></Dialog>
+    {opens('不還焦點的並存側板')}<Sheet modal={false} {...own('不還焦點的並存側板')}><SheetContent onCloseAutoFocus={declined}><SheetHeader><SheetTitle>備註</SheetTitle></SheetHeader><SheetBody><Note /></SheetBody></SheetContent></Sheet>
+    {opens('不還焦點的並存檢視器')}<FileViewer {...own('不還焦點的並存檢視器')} files={VIEWED} persistentElements={() => [document.getElementById('alive')!]} onCloseAutoFocus={declined} />
     <Popover><PopoverTrigger asChild><Open kind="自己接焦點的小面板" /></PopoverTrigger><PopoverContent aria-label="篩選" onCloseAutoFocus={(e: Event) => e.preventDefault()}><Note /></PopoverContent></Popover>
     <DropdownMenu><DropdownMenuTrigger asChild><Open kind="選單" /></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onSelect={() => setOpen('對話框')}>複製</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
     <HoverCard openDelay={0} closeDelay={0}><HoverCardTrigger asChild><Open kind="名片" /></HoverCardTrigger><HoverCardContent>陳美玲</HoverCardContent></HoverCard>
@@ -2573,6 +2579,19 @@ const SOURCE_ROWS = [
       }
       await css.evaluate((el) => el.remove())
       return [!wrong.length, wrong.join(';') || '兩種都回打開它的那一顆;減少動態時從那一顆往前、往後走']
+    } },
+  { id: 'M-close-asks-once', group: 'close-each', show: 'blank', what: '不是 modal 的對話框、側板、檢視器:產品在 onCloseAutoFocus 擋掉還焦點 → 關一次只問一次,兩種動態一樣(BL-1473)',
+    run: async ({ page, d }) => {
+      const wrong = []
+      for (const motion of ['no-preference', 'reduce']) {
+        await showEach(page, d, motion)
+        for (const kind of ['不還焦點的並存對話框', '不還焦點的並存側板', '不還焦點的並存檢視器']) {
+          await openEach(page, d, kind); await page.evaluate(() => { window.__declined = [] }); await closeEach(page, d, kind)
+          const n = await page.evaluate(() => { const n = window.__declined.length; window.__declined = null; return n })
+          if (n !== 1) wrong.push(`${motion === 'reduce' ? '減少動態' : '一般動態'} ${kind}:問了 ${n} 次`)
+        }
+      }
+      return [!wrong.length, wrong.join(';') || '都只問一次']
     } },
   { id: 'M-close-still-hidden', group: 'close-each', show: 'blank', what: '減少動態時浮層收起後多留的那一格:讀屏讀不到、點不到、拿不到焦點;連續開關、關一個同時開另一個都不留兩份;產品把動畫全部關掉也照樣拿掉(BL-1473)',
     run: async ({ page, d }) => {
@@ -3602,9 +3621,13 @@ const SOURCE_MUTANTS = [
   { id: 'closed-late-leaves-early', group: 'close-each', what: '不是 modal 的對話框一關就停用、離開:焦點先掉到頁面本身', file: 'lib/overlay-focus-return.ts', red: ['M-close-late-tab', 'M-close-still-hidden'],
     apply: (src) => replaceOnce(src, /(if \(late\) \{\n {6})node\.addEventListener\(.*\n/, "$1new MutationObserver(() => { node.inert = node.dataset.state === 'closed'; if (node.inert) leave() }).observe(node, { attributes: true, attributeFilter: ['data-state'] })\n") },
   { id: 'closed-late-waits-hold', group: 'close-each', what: '減少動態時不是 modal 的對話框也等看不見的那一格(修前):這時按 Tab 從頁尾算起', file: 'lib/overlay-focus-return.ts', red: ['M-close-late-tab'],
-    apply: (src) => replaceOnce(src, / \|\| getComputedStyle\(node\)\.animationName !== animationName\) return/, ' || animationName) return') },
+    apply: (src) => replaceOnce(src, / \|\| animationName !== 'overlay-hold'\) return/, ' || animationName) return') },
   { id: 'closed-late-waits-timer', group: 'close-each', what: '減少動態時內容當場拿掉、焦點等計時器才還(0.1.0-beta.167):連著按的 Tab 從頁尾算起', file: 'lib/overlay-focus-return.ts', red: ['M-close-late-tab'],
-    apply: (src) => replaceOnce(src, /if \(node\.isConnected \|\| /, 'if (animationName || node.isConnected || ') },
+    apply: (src) => replaceOnce(src, /if \(doc\.activeElement !== doc\.body \|\| /, 'if (animationName || ') },
+  { id: 'closed-asks-twice', group: 'close-each', what: '不是 modal 的對話框當場還過焦點,內容拿掉後又問一次', file: 'components/Dialog/dialog.tsx', red: ['M-close-asks-once'],
+    apply: (src) => replaceOnce(src, /(onOpenAutoFocus: handleOpenAutoFocus,\n {4}modal),/, '$1: true,') },
+  { id: 'closed-viewer-asks-twice', group: 'close-each', what: '不是 modal 的檢視器當場還過焦點,內容拿掉後又問一次', file: 'components/FileViewer/file-viewer.tsx', red: ['M-close-asks-once'],
+    apply: (src) => replaceOnce(src, /onCloseAutoFocus=\{exitFocus\.onCloseAutoFocus\}/, 'onCloseAutoFocus={handleCloseAutoFocus}') },
   { id: 'closed-hold-seen', group: 'close-each', what: '減少動態時多留的那一格看得見', css: '@keyframes overlay-hold { from, to { opacity: 1 } }', red: ['M-close-still-hidden'] },
   { id: 'closed-hold-in-the-way', group: 'close-each', what: '那一格裡,錨定浮層外面那一層還擋著點擊', css: '[data-radix-popper-content-wrapper] { pointer-events: auto !important }', red: ['M-close-still-hidden'] },
   { id: 'closed-keeps-menu-node', group: 'close-each', what: '選單直接拿著這次掛上的節點(修前)', file: 'components/DropdownMenu/dropdown-menu-keyboard.ts', red: ['M-close-frees-each'],

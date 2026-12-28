@@ -874,24 +874,24 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
       node.addEventListener(name, handle, { once: true })
       node.dispatchEvent(event)
     }
-    const giveBack = () => run('ds.closeAutoFocusAtExitStart' satisfies (typeof FOCUS_RETURN_EVENTS)[number], (event) => {
+    const returnNow = () => run('ds.closeAutoFocusAtExitStart' satisfies (typeof FOCUS_RETURN_EVENTS)[number], (event) => {
       latest.current.onCloseAutoFocus?.(event)
       noteDeclinedReturn(event)
       if (!event.defaultPrevented) latest.current.radixDefault(event)
     })
+    const watchState = (changed: () => void) => new MutationObserver(changed).observe(node, { attributes: true, attributeFilter: ['data-state'] })
     if (late) {
       node.addEventListener('animationend', (event) => { if (event.target === node && node.dataset.state === 'closed') leave() }, true)
       // 減少動態時多留的那一格看不見,焦點留不在裡面:這時按 Tab 會從頁尾算起 → 離開之後不等那一格,當場讓 Radix 拿掉內容。
       // 鍵盤關的也當場還焦點,不等 Radix 的計時器(排在它前面的 Tab 一樣會從頁尾算起);按在外面關的、焦點已經去了別處的照 Radix,不搶
-      const animationName = 'overlay-hold' // tokens/motion/motion.css
-      new MutationObserver(() => {
-        if (node.dataset.state !== 'closed' || getComputedStyle(node).animationName !== animationName) return
-        flushSync(() => { node.dispatchEvent(new AnimationEvent('animationend', { animationName, bubbles: true })) })
-        if (node.isConnected || doc.activeElement !== doc.body || getLastUserInput().kind !== 'keyboard') return
+      return watchState(() => {
+        const { animationName } = getComputedStyle(node)
+        if (node.dataset.state !== 'closed' || animationName !== 'overlay-hold') return // tokens/motion/motion.css
+        flushSync(() => { node.dispatchEvent(new AnimationEvent('animationend', { animationName })) })
+        if (doc.activeElement !== doc.body || getLastUserInput().kind !== 'keyboard') return
         handledRef.current = true
-        giveBack()
-      }).observe(node, { attributes: true, attributeFilter: ['data-state'] })
-      return
+        returnNow()
+      })
     }
     doc.addEventListener('keydown', wrapWhileFading)
     // 右鍵選單的錨點只有 `aria-labelledby` 找得到,而且比它開在上面的那一項先拆掉
@@ -902,8 +902,8 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     // modal:掛上的這一刻 Radix 的 hideOthers 還沒跑(它在 passive effect 裡)→ 記下開啟前就帶 aria-hidden 的節點(見上方說明 (1))
     const hiddenBefore = latest.current.modal ? new Set<Element>(doc.querySelectorAll('[aria-hidden]')) : null
     let revealed: Element[] = []
-    const observer = new MutationObserver(() => {
-      const closed = node.getAttribute('data-state') === 'closed'
+    watchState(() => {
+      const closed = node.dataset.state === 'closed'
       fading[closed ? 'add' : 'delete'](node)
       if (closed && !handledRef.current && node.isConnected) {
         handledRef.current = true
@@ -914,7 +914,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
             .filter((el) => !hiddenBefore.has(el) && !node.contains(el))
           for (const el of revealed) el.removeAttribute('aria-hidden')
         }
-        giveBack()
+        returnNow()
         leave()
       } else if (!closed && handledRef.current) {
         handledRef.current = false
@@ -930,7 +930,6 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
         })
       }
     })
-    observer.observe(node, { attributes: true, attributeFilter: ['data-state'] })
   }, [latest, observed])
   const handleCloseAutoFocus = React.useCallback((event: Event) => {
     // 還開著、還看得到 = 不是關閉:外包 `Suspense` 的內容重新載入後放回來,FocusScope 重掛時會補派上一份的卸載。照做會把焦點推出去,小面板就自己關掉。

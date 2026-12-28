@@ -161,7 +161,7 @@ const SheetContent = React.forwardRef<
   const exitFocus = useExitStartFocusReturn({
     onCloseAutoFocus: handleCloseAutoFocus,
     onOpenAutoFocus: handleOpenAutoFocus,
-    modal: true,
+    modal,
   })
   // 非 modal 側板按在外面會收起;焦點這時還在側板裡 → 收起時照還給開啟者(同 PopoverContent;lib/overlay-focus-return.ts keepsFocusOnPress)
   const toastInteraction = withToastInteraction(props.onInteractOutside)
