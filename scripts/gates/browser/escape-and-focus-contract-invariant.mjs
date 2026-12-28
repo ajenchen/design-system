@@ -951,7 +951,7 @@ const MUTANTS = [
     // F-tab-removed 連帶:右鍵選單包在分頁外面,刪掉時跟分頁同一刻拆掉;產品沒叫公開做法的那一格,分頁只能從這份紀錄認出焦點原本在自己開的選單裡
     // F-remove-direct 連帶:不知道它是從哪一列開出來的,記下焦點停在哪也接不到那一列
     expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away', 'F-tab-removed', 'F-remove-direct'],
-    apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /layerOpeners\.set\(content, chain\)/, 'Object.assign(content, { chain })'), /recordedOpener\(content\), canTakeFocus/, 'openerNow((content as unknown as { chain?: OpenerChain } | null)?.chain)'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
+    apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /layerOpeners\.set\(content, chain\)/, 'Object.assign(content, { chain })'), /recordedOpener\(content\), canTakeFocus/, 'openerNow((content as unknown as { chain?: OpenerChain } | null)?.chain), canTakeFocus'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
   },
   {
     id: 'opener-lost-with-layer',
