@@ -885,7 +885,7 @@ const LABEL_PATCHES = [
     replace: (_, o) => `key:${o}.r.priority`, red: (c) => !c.prefixOk, expect: 'L2' },
   // 換樣子重掛之後不把焦點還給那一顆:hook 與按鈕自己(停用時外面多包一層提示也會重掛,2026-12-28 起自己接)各還一次,兩處都拿掉才會掉
   { name: '收文字:換樣子後不還焦點', where: 'registerItem 重掛後的 focus({ preventScroll }) 或按鈕自己接回焦點那一行', red: null, redFocus: true, expect: 'F1', parts: [
-    { re: /\.current\.delete\(([A-Za-z_$][\w$]*)\)&&([A-Za-z_$][\w$]*)\.isConnected&&!\2\.hidden&&\2\.focus\(\{preventScroll:!0\}\)/g, replace: (_, i) => `.current.delete(${i})` },
+    { re: /!([A-Za-z_$][\w$]*)\.isConnected\)return;\1\.hidden\|\|\1\.focus\(\{preventScroll:!0\}\)/g, replace: (_, el) => `!${el}.isConnected)return;void 0` },
     { re: /([A-Za-z_$][\w$]*)\.current&&([A-Za-z_$][\w$]*)\.ownerDocument\.activeElement===\2\.ownerDocument\.body&&\2\.focus\(\{preventScroll:!0\}\)/g, replace: () => 'void 0' },
   ] },
 ]
@@ -1542,7 +1542,7 @@ const STRICT_SETTLE = async (id) => {
 const STRICT_SKIP_LINE = '    if (pendingProbe.current && !sameForms(renderedDecision.current, pendingProbe.current)) return null\n'
 const STRICT_PATCHES = [
   { name: 'StrictMode:換樣子整顆換掉後 hook 不還焦點', expect: 'M4', red: (c) => !c.m4,
-    edits: [['if (refocus.current.delete(index) && el.isConnected && !el.hidden) el.focus({ preventScroll: true })', 'refocus.current.delete(index)']] },
+    edits: [['if (!el.hidden) el.focus({ preventScroll: true })', '']] },
   { name: 'StrictMode:拿掉「probe 還沒畫出來不量」', expect: 'M1 / M3',
     edits: [[STRICT_SKIP_LINE, '']] },
   { name: 'StrictMode:改回修前(量的樣子取已送出的決定、不等 probe 畫出來)', expect: 'M1 / M3',
