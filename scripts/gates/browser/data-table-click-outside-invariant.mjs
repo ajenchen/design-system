@@ -3634,6 +3634,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /onCloseAutoFocus=\{exitFocus\.onCloseAutoFocus\}/, 'onCloseAutoFocus={handleCloseAutoFocus}') },
   { id: 'closed-hold-seen', group: 'close-each', what: '減少動態時多留的那一格看得見', css: '@keyframes overlay-hold { from, to { opacity: 1 } }', red: ['M-close-still-hidden'] },
   { id: 'closed-hold-in-the-way', group: 'close-each', what: '那一格裡,錨定浮層外面那一層還擋著點擊', css: '[data-radix-popper-content-wrapper] { pointer-events: auto !important }', red: ['M-close-still-hidden'] },
+  { id: 'closed-keeps-esc-layers', group: 'close-each', what: '按 Esc 那一刻開著的浮層直接拿著節點(修前):下一次按 Esc 之前關掉的,連同開它的整張表收不回來', file: 'lib/overlay-escape.ts', red: ['M-close-frees-each'],
+    apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /let openAtPress = new WeakSet<Element>\(\)/, 'let openAtPress: Element[] = []'), /openAtPress\.has\(layer\)/, 'openAtPress.includes(layer)'), /openAtPress = new WeakSet\(openNow\(doc\)\)/, 'openAtPress = openNow(doc)') },
   { id: 'closed-keeps-menu-node', group: 'close-each', what: '選單直接拿著這次掛上的節點(修前)', file: 'components/DropdownMenu/dropdown-menu-keyboard.ts', red: ['M-close-frees-each'],
     apply: (src) => replaceOnce(src, /new WeakSet<T>\(\)/, 'new Set<T>()') },
   { id: 'closed-keeps-press', group: 'close-each', what: '選單直接拿著最後處理過的那一下事件(修前)', file: 'lib/overlay-early-press.ts', red: ['M-close-frees-each'],
