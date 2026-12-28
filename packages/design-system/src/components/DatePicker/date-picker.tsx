@@ -259,7 +259,9 @@ function parseDateInput(input: string, opts: { allowTime: boolean; showSeconds: 
     return { iso: opts.allowTime ? combineDateAndTime(date, time) : dateToIso(date), valid: true }
   }
   // 2. 其他寫法交給瀏覽器(它的數字日期一律月在前)。日在前的語系先對調;不是西曆的(th-TH)分不出打的是哪一種年,只收第 0 步
-  const lead = dayBeforeMonth ? TYPED_DAY_FIRST.exec(text)?.[1] : undefined
+  // 年在前的語系,完整日期看不出年寫在最後時日月誰在前 → 跟只打月和日同一個先後(sv-SE「1/7/2026」= 7 月 1 日)。只算四位數的年:「26-07-01」的 26 是年
+  const typed = TYPED_DAY_FIRST.exec(text)
+  const lead = typed && (dayBeforeMonth || (gregorian && typed[6][2] && isDayFirstNoYear(opts.locale, undefined, getDateTimeFormatter))) ? typed[1] : undefined
   const dayFirst = lead !== undefined && !endsWithMonthWord(lead, opts.locale, getDateTimeFormatter)
   if (dayFirst && !gregorian) return { iso: null, valid: false }
   const parsed = typedFallbackDate(dayFirst ? text.replace(TYPED_DAY_FIRST, '$1$4$3$2$5') : text)

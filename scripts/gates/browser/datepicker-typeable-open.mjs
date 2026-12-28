@@ -199,12 +199,14 @@ const H_ROWS={
     }
     for(const typed of ['2026/07/05,14:30','2026/07/05, 2:30 PM','14:30 2026/07/05','2:30 pm July 5, 26']) await check(typed,'2026-07-05T14:30:00',{showTime:true})
     return bad.join(';')||null }},
-  'H-typed-locale-order':{title:'數字日期的日月順序照語系:日在前的語系讀成日月年、其餘照舊月日年、年在前都一樣;照語系讀不合法、分不出哪一種年 → 標錯',run:async(h)=>{
+  'H-typed-locale-order':{title:'數字日期的日月順序照語系:日在前的語系讀成日月年、其餘照舊月日年、年在前都一樣;年在前的語系把年寫在最後時照只打月和日的先後;照語系讀不合法、分不出哪一種年 → 標錯',run:async(h)=>{
     const bad=[], gb={locale:'en-GB'}, D='2026-07-05'
     for(const [typed,want,props] of [
       ['5/7/2026',D,gb],['05-07-26',D,gb],['Sun 5.7.2026',D,gb],['31/12/2026','2026-12-31',gb],['5.7.26',D,{locale:'de-DE'}],['05/07/2026 2:30 PM',D+'T14:30:00',{...gb,showTime:true}],['14:30 5/7/2026',D+'T14:30:00',{...gb,showTime:true}],
       ['2026/07/05',D,gb],['May 7 2026','2026-05-07',gb],['05/07/2026','2026-05-07'],['05/07/2026','2026-05-07',{locale:'en-US'}],['2026/07/05',D,{locale:'th-TH'}],
       ['tháng 1 5, 2026','2026-01-05',{locale:'vi-VN'}],['thg 1 5 2026 14:30','2026-01-05T14:30:00',{locale:'vi-VN',showTime:true}],['Tháng 1 5, 2026','2026-01-05',{locale:'vi-VN'}],['thang 1 5, 2026','2026-01-05',{locale:'vi-VN'}],['thg. 1 5, 2026','2026-01-05',{locale:'vi-VN'}],
+      // 年在前的語系把四位數的年寫在最後:跟只打月和日同一個先後;兩位數的年照舊(「26-07-01」的 26 是年)
+      ['1/7/2026','2026-07-01',{locale:'sv-SE'}],['13/7/2026 14:30','2026-07-13T14:30:00',{locale:'sv-SE',showTime:true}],['1/7/2026','2026-07-01',{locale:'en-ZA'}],['7/13/2026',null,{locale:'sv-SE'}],['26-07-01',null,{locale:'sv-SE'}],['5/7/2026','2026-05-07',{locale:'ja-JP'}],
       ['12/25/2026',null,gb],['31/04/2026',null,gb],['05/07/2026',null,{locale:'th-TH'}],
     ]){ const s=await h.typed(typed,props); if(JSON.stringify(s.calls)!==JSON.stringify(want?[want]:[])||s.invalid===!!want) bad.push(`${props?.locale??'預設'}「${typed}」→ ${JSON.stringify(s.calls)}${s.invalid?' 標錯':''},要 ${want??'標錯'}`) }
     return bad.join(';')||null }},
@@ -585,6 +587,8 @@ const H_MUTANTS=[
   {title:'日期前面不能有時間',file:H_DP,red:['H-typed-own-text'],run:['H-typed-ok','H-typed-spellings'],apply:(s)=>replaceOnce(s,/\^\$\{TYPED_LEADING_TIME\}/,'^')},
   {title:'日後面不能有點',file:H_DP,red:['H-typed-spellings'],run:['H-typed-ok'],apply:(s)=>replaceOnce(s,/const TYPED_END = [^\n]*/,"const TYPED_END = '(?=$|[\\\\s,(]|-\\\\d{1,2}:)'")},
   {title:'日在前的語系也照美式讀(修前)',file:H_DP,red:['H-typed-locale-order'],run:['H-typed-spellings'],apply:(s)=>replaceOnce(s,/const dayFirst = [^\n]*/,'const dayFirst = false')},
+  {title:'年在前的語系把年寫在最後,一律月在前(修前,瑞典語「1/7/2026」變 1 月 7 日)',file:H_DP,red:['H-typed-locale-order'],run:['H-typed-no-year','H-typed-months'],apply:(s)=>replaceOnce(s,/ \|\| \(gregorian && typed\[6\]\[2\] && [^\n]*?\)\)\)/,')')},
+  {title:'兩位數的年也當成寫在最後(瑞典語「26-07-01」變 2001 年 7 月 26 日)',file:H_DP,red:['H-typed-locale-order'],run:['H-typed-no-year','H-typed-months'],apply:(s)=>replaceOnce(s,/typed\[6\]\[2\] && /,'')},
   {title:'數字前面寫了「月」字仍照日在前讀(vi)',file:H_DP,red:['H-typed-locale-order'],run:['H-typed-own-text'],apply:(s)=>replaceOnce(s,/ && !endsWithMonthWord\([^\n]*/,'')},
   {title:'不先認欄位自己會寫的字',file:H_DP,red:['H-typed-own-text'],run:['H-typed-locale-order'],apply:(s)=>replaceOnce(s,/if \(shown\) return/,'if (shown && !trimmed) return')},
   {title:'打的日期不認全形(修前)',file:H_DP,red:['H-typed-ok'],run:['H-typed-spellings'],apply:(s)=>replaceOnce(s,/toHalfWidth\(input\.trim\(\)\)/,'input.trim()')},
