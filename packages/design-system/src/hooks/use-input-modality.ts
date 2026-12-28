@@ -102,8 +102,8 @@ export function isRelayedKey(event: Event): boolean {
 // 指標 → 放焦點時不畫鍵盤框;鍵盤(Enter / Esc)→ 照瀏覽器啟發式畫框。與上面的反白來歷是兩件事:
 // 在文字輸入框裡打字不搬反白,但仍是一次鍵盤輸入 —— 這裡記的是「使用者最後動的是哪一種輸入裝置、按在哪個元素上」,不排除打字。
 // DS 代發的鍵(dispatchRelayedKey)同樣不算,理由同上。
-/** `shortcut` = 那一鍵是快捷鍵(`isShortcutKey`),不是在打字。`path` = 那一下由內到外的每一層,各記同一層裡排在它前面的那一個:按在的那一顆同一下就被拿掉時,只剩它看得出原來在哪(lib/overlay-focus-return.ts `openerJustRemoved`)。`focus` = 按下(只有指標)那一刻握著焦點的是誰:選單、小面板在同一下就收掉,之後問不到了(同檔 `cameFrom`)。`focusAtClick` = 那一下的 click 送出時握著焦點的是誰(同檔 `lastPressed`)。 */
-type LastUserInput = { readonly kind: InputModality | null; readonly target: EventTarget | null; readonly shortcut?: boolean; readonly path: readonly { readonly el: Element; readonly prev: Element | null }[]; readonly focus?: Element | null; focusAtClick?: Element | null }
+/** `shortcut` = 那一鍵是快捷鍵(`isShortcutKey`),不是在打字。`path` = 那一下由內到外的每一層,各記同一層裡排在它前面的那一個:按在的那一顆同一下就被拿掉時,只剩它看得出原來在哪(lib/overlay-focus-return.ts `openerJustRemoved`)。`focus` = 按下(只有指標)那一刻握著焦點的是誰:選單、小面板在同一下就收掉,之後問不到了(同檔 `cameFrom`)。`focusAtClick` = 那一下的 click 送出時握著焦點的是誰(同檔 `lastPressed`)。`handed` / `back` / `standIn` = 同檔記在這一下上的:DS 自己交出去的焦點、其中浮層收起還回去的(不捲動畫面;刪掉一項後接力的照樣捲進來)、[格子(或重掛後的同一顆), 它暫時替著握焦點的那一顆];再按一下就是新的一份,不用清。 */
+type LastUserInput = { readonly kind: InputModality | null; readonly target: EventTarget | null; readonly shortcut?: boolean; readonly path: readonly { readonly el: Element; readonly prev: Element | null }[]; readonly focus?: Element | null; focusAtClick?: Element | null; handed?: Element; back?: Element; standIn?: readonly [Element, HTMLElement] }
 const pathOf = (e: Event): LastUserInput["path"] => e.composedPath().flatMap((node) => (node instanceof Element ? [{ el: node, prev: node.previousElementSibling }] : []))
 let lastUserInput: LastUserInput = { kind: null, target: null, path: [] }
 /**

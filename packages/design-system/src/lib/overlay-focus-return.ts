@@ -67,14 +67,8 @@ export function isFocusLost(now: Element | null, host: Element | null): boolean 
   return !!host && now !== host && now.contains(host)
 }
 
-/**
- * 哪一下輸入 → 因為它而由程式交出去的那一顆(還給開啟者、刪掉一項後接力,都算)。
- * 以那一下為鍵:下一次輸入一來就不算了,也不抓著已經拿掉的那一塊。
- */
-const handedOver = new WeakMap<ReturnType<typeof getLastUserInput>, HTMLElement>()
-
 /** @internal 一聚焦就切換的元件(分頁)先問這一支:這一顆的焦點是程式交來的,不是使用者走過來選它 → 不切換(再按任何一下就不算了) */
-export const isHandedOver = (el: Element): boolean => handedOver.get(getLastUserInput()) === el
+export const isHandedOver = (el: Element): boolean => getLastUserInput().handed === el
 
 /**
  * @internal 程式把焦點交給 `target`:還給開啟者,或那一項被移除 / 搬走了、交給接力的落點。滑鼠造成的明說 `focusVisible: false`、不畫鍵盤框
@@ -83,8 +77,9 @@ export const isHandedOver = (el: Element): boolean => handedOver.get(getLastUser
  * (2026-12-24 實測 Chromium 147:滑鼠從 ⋯ 選單移除一列、把一項移出到上一層,接到焦點的按鈕都畫出框)。
  */
 export function handFocusTo(target: HTMLElement, options?: FocusOptions): void {
-  handedOver.set(getLastUserInput(), target)
-  if (getLastUserInput().kind !== 'pointer') return target.focus(options)
+  const by = getLastUserInput()
+  by.handed = target
+  if (by.kind !== 'pointer') return target.focus(options)
   // focusVisible 還不在本 repo 的 TypeScript DOM 型別裡(HTML 標準已有,見檔頭出處)
   target.focus({ ...options, focusVisible: false } as FocusOptions)
   showFocusOnNextKey(target)
@@ -117,13 +112,10 @@ function showFocusOnNextKey(target: HTMLElement): void {
   })
 }
 
-/** 同 `handedOver`,只記浮層收起時還回去的那一顆:還回去的不捲動畫面,刪掉一項後接力的照樣捲進來 */
-const givenBack = new WeakMap<ReturnType<typeof getLastUserInput>, HTMLElement>()
-
 /** @internal 浮層收起、或一塊從畫面拿掉時還焦點:滑鼠造成的不捲動畫面(檔頭);`still` = 不管什麼造成的都不捲(使用者正在捲,右鍵選單因此收起) */
 export function giveBack(target: HTMLElement, still?: boolean): void {
   const by = getLastUserInput()
-  givenBack.set(by, target)
+  by.back = target
   const options = { preventScroll: still || by.kind === 'pointer' }
   handFocusTo(target, options)
   // 停不住焦點(掛名片的一段字沒補 `tabIndex`)→ 往外第一個停得住的。先交了才看:瀏覽器讓它停的(文字編輯區、放不下的捲動區)`tabIndex` 一樣回 -1
@@ -131,7 +123,7 @@ export function giveBack(target: HTMLElement, still?: boolean): void {
 }
 
 /** @internal 拿到焦點會自己捲進畫面的元件(TreeView 的列)先問這一支:這一顆的焦點是滑鼠按了別處才還回來的 → 不捲(再按任何一下就不算了) */
-export const isGivenBackByPointer = (el: Element): boolean => getLastUserInput().kind === 'pointer' && givenBack.get(getLastUserInput()) === el
+export const isGivenBackByPointer = (el: Element): boolean => getLastUserInput().kind === 'pointer' && getLastUserInput().back === el
 
 /**
  * 開啟的那一刻記下「此刻握著焦點的元素」(= 之後要還的對象);焦點在 body / 沒有 → null。
@@ -141,29 +133,21 @@ export const isGivenBackByPointer = (el: Element): boolean => getLastUserInput()
 export function captureFocusOrigin(doc: Document = document): HTMLElement | null {
   handBackToastFocus(doc)
   const now = doc.activeElement
-  const active = getLastUserInput().kind === 'pointer' && !isResting(now) && lastPressed(true, now) || heldFor(now)
+  // 焦點停在頁面本身,或寫了 `tabindex="-1"` 的框(對話框、主內容區)→ 改認剛按的那一顆。不看 `tabIndex`:沒寫 `tabindex` 的文字編輯區、放不下的捲動區,瀏覽器讓它停,卻一樣回 -1
+  const active = getLastUserInput().kind === 'pointer' && now?.matches('body,[tabindex^="-"]') !== false && lastPressed(true, now) || heldFor(now)
   if (!(active instanceof HTMLElement) || active === doc.body) return null
   rememberPlace(active)
   return active
 }
 
-/** 這一次輸入裡,格子替它裡面剛拆掉的那一顆暫時握著焦點:[格子(或重掛後的同一顆), 拆掉的那一顆] */
-const standIns = new WeakMap<ReturnType<typeof getLastUserInput>, readonly [Element, HTMLElement]>()
-
 /** @internal 焦點先放在 `holder`,原本握著的是 `el`(DataTable 的格子重掛):同一次輸入打開的浮層,開啟者算 `el`,關掉時照它登記的落點還(BL-1474)。再按過就不算。 */
 export function standInFor(holder: Element, el: HTMLElement): void {
-  standIns.set(getLastUserInput(), [holder, el])
+  getLastUserInput().standIn = [holder, el]
 }
 const heldFor = (el: Element | null): Element | null => {
-  const [holder, gone] = standIns.get(getLastUserInput()) ?? []
+  const [holder, gone] = getLastUserInput().standIn ?? []
   return gone && holder === el ? gone : el
 }
-
-/**
- * 握著焦點的 `now` 自己停得住,不是包著內容的框(寫了 `tabindex="-1"` 的對話框、主內容區)、也不是頁面本身。
- * 不看 `now.tabIndex`:沒寫 `tabindex` 的文字編輯區、放不下的捲動區,瀏覽器讓它停,卻一樣回 -1。
- */
-const isResting = (now: Element | null): boolean => now?.matches('body,[tabindex^="-"]') === false
 
 /**
  * 最近按的那一顆,連它按下那一刻的位置。通知裡的按鈕不算:通知收掉後焦點還給進去之前的元素,由通知清單自己做(lib/toast-focus.ts)。
@@ -175,9 +159,8 @@ const isResting = (now: Element | null): boolean => now?.matches('body,[tabindex
  */
 function lastPressed(there: boolean, now: Element | null = null): HTMLElement | null {
   const { path, focusAtClick } = getLastUserInput()
-  // 按鈕還在、裡面被按的字或圖示換掉了(換成載入中)→ 還是那顆按鈕;不是按鈕的不算,免得認到拿掉的那一塊外面去
-  const button = there ? path.findIndex(({ el }) => el.isConnected && el.matches('button')) : -1
-  const at = button >= 0 ? button : path.findIndex(({ el }) => (el.isConnected ? (el as HTMLElement).tabIndex >= 0 : el instanceof HTMLElement))
+  // `there` 只認還在的按鈕與連結(裡面被按的字或圖示可能已經換掉,例如換成載入中)
+  const at = path.findIndex(({ el }) => (there ? el.isConnected && el.matches('button,a') : el.isConnected ? (el as HTMLElement).tabIndex >= 0 : el instanceof HTMLElement))
   const opener = path[at]?.el as HTMLElement | undefined
   if (opener?.isConnected !== there || (there && focusAtClick === opener) || !isFocusLost(now, opener) || path.some(({ el }) => inToastList(el))) return null
   openerPlaces.set(opener, path.slice(at))
@@ -271,6 +254,8 @@ function openerChainOf(opener: HTMLElement | null): OpenerChain {
  * 從選單項開的對話框:選單早就關了 → 選單的觸發鈕。從 Popover 裡的「刪除」開的確認框、按了取消:Popover 還開著 → 「刪除」
  * (2026-12-24 前一律給最外面那一顆,焦點跳出還開著的 Popover)。那一顆不見了、它的那一層還開著 → 照樣是它,由 `returnFocusToOpener` 在那一層裡找落點。
  */
+const rememberPlaces = (chain: OpenerChain) => chain.forEach(({ el }) => rememberPlace(el))
+
 const openerNow = (chain: OpenerChain | undefined): HTMLElement | null =>
   chain?.find(({ layer }) => !layer || (layer.isConnected && layer.getAttribute('data-state') !== 'closed'))?.el ?? null
 
@@ -522,7 +507,7 @@ export function useFocusLayer<T extends HTMLElement>(ref: ComposableRef<T>, onFo
       // 從小面板、選單裡進來的整條都記,還的時候才挑(`openerNow`):那一層還開著 → 裡面那一顆,收了 → 它的觸發鈕
       const chain = overlay ? [{ el: restingFocusOf(from, overlay)?.element ?? overlay, layer: null }] : openerChainOf(from)
       if (!openerNow(chain)) return
-      for (const { el } of chain) rememberPlace(el)
+      rememberPlaces(chain)
       layerOpeners.set(layer, chain)
       guessedOrigins[guess && from === guess ? 'add' : 'delete'](layer)
     },
@@ -545,7 +530,7 @@ function recordOpener(content: Element | null, opener: HTMLElement | null) {
   // 有接得住焦點的觸發鈕就不猜(停用的照舊猜,同 `onCloseAutoFocus`):程式打開、焦點不在任何一顆上時,最近按的那一顆可能是上一頁的,猜了會蓋過觸發鈕(BL-1450)
   const chain = openerChainOf(opener ?? (canTakeFocus(radixTriggerOf(content)) ? null : openerJustRemoved()))
   inputAtOpen.set(content, getLastUserInput())
-  for (const { el } of chain) rememberPlace(el)
+  rememberPlaces(chain)
   // 這次沒有開啟者 → 留著原本記的:對話框外包 `Suspense`、開著時整塊重新載入,焦點掉到頁面,內容放回來時 Radix 會再派一次打開(同一個節點)
   if (chain.some(({ el }) => el)) layerOpeners.set(content, chain)
 }
@@ -792,7 +777,7 @@ export function openerFrom(related: EventTarget | null, layer: Pick<Node, 'conta
 /** @internal 記下打開它的那一顆(住在選單、小面板裡的連外面每一層一起),回傳「現在還給誰」(`openerNow`) */
 export function rememberOpener(from: HTMLElement | null): () => HTMLElement | null {
   const chain = openerChainOf(from)
-  for (const { el } of chain) rememberPlace(el)
+  rememberPlaces(chain)
   return () => openerNow(chain)
 }
 

@@ -1635,14 +1635,14 @@ const MUTANTS = [
     // F-bulk-remove 連帶:滑鼠移除後落在輸入框的那一種 —— 瀏覽器對輸入框一律畫鍵盤框,不明說就會畫
     // F-opener-gone 連帶(BL-1083):用滑鼠刪掉的那一輪,落點不該有鍵盤框
     expectRed: ['F-remove-ring-mouse', 'F-bulk-remove', 'F-return-ring-key', 'F-opener-gone'],
-    apply: (src) => replaceOnce(src, /  if \(getLastUserInput\(\)\.kind !== 'pointer'\) return target\.focus\(options\)\n/, '  if (target) return target.focus(options)\n'),
+    apply: (src) => replaceOnce(src, /  if \(by\.kind !== 'pointer'\) return target\.focus\(options\)\n/, '  if (target) return target.focus(options)\n'),
   },
   {
     id: 'relay-ring-hides-keyboard',
     what: '程式放焦點時一律說不畫框(鍵盤移除後看不到焦點在哪)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-remove-ring-key', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-opener-gone'],
-    apply: (src) => replaceOnce(src, /  if \(getLastUserInput\(\)\.kind !== 'pointer'\) return target\.focus\(options\)\n/, ''),
+    apply: (src) => replaceOnce(src, /  if \(by\.kind !== 'pointer'\) return target\.focus\(options\)\n/, ''),
   },
   {
     id: 'return-ring-never-back',
@@ -3852,14 +3852,14 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     // F-tab-removed 連帶:關掉選單後按 Delete 那一格,Esc 那一下就先切走了
     expectRed: ['F-tab-context-return', 'F-tab-removed'],
-    apply: (src) => replaceOnce(src, /\n  (handedOver\.set\(getLastUserInput\(\), target\))\n/, "\n  if (getLastUserInput().kind === 'pointer') $1\n"),
+    apply: (src) => replaceOnce(src, /\n  (by\.handed = target)\n/, "\n  if (by.kind === 'pointer') $1\n"),
   },
   {
     id: 'relayed-focus-counts-as-choice',
     what: '刪掉一項後接力交出去的焦點,當成使用者走過去選它(關掉右鍵選單後按 Delete 刪掉沒選中的分頁,畫面跳到隔壁那一頁)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-tab-removed'],
-    apply: (src) => replaceOnce(replaceOnce(src, /\n  handedOver\.set\(getLastUserInput\(\), target\)\n/, '\n'), /\n  givenBack\.set\(by, target\)\n/, '$&  handedOver.set(by, target)\n'),
+    apply: (src) => replaceOnce(replaceOnce(src, /\n  by\.handed = target\n/, '\n'), /\n  by\.back = target\n/, '$&  by.handed = target\n'),
   },
   {
     id: 'context-menu-scroll-return-unmarked',
@@ -3936,14 +3936,14 @@ const MUTANTS = [
     what: '只看焦點在哪,不認剛按、卻沒拿到焦點的那一顆(修前:Safari 上用一般按鈕開的浮層,關掉後焦點回不去)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-press-no-focus'],
-    apply: (src) => replaceOnce(src, /getLastUserInput\(\)\.kind === 'pointer' && !isResting\(now\) && lastPressed\(true, now\) \|\| heldFor\(now\)/, 'heldFor(now)'),
+    apply: (src) => replaceOnce(src, /getLastUserInput\(\)\.kind === 'pointer' && now\?\.matches\('body,\[tabindex\^="-"\]'\) !== false && lastPressed\(true, now\) \|\| heldFor\(now\)/, 'heldFor(now)'),
   },
   {
     id: 'press-beats-outer-station',
     what: '外面那一層自己是一站、焦點就在它身上,也改認剛按的那一顆',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-press-no-focus'],
-    apply: (src) => replaceOnce(src, /&& !isResting\(now\) && lastPressed/, '&& lastPressed'),
+    apply: (src) => replaceOnce(src, /&& now\?\.matches\([^\n]*?\) !== false && lastPressed/, '&& lastPressed'),
   },
   {
     id: 'press-that-got-focus',
@@ -3957,7 +3957,7 @@ const MUTANTS = [
     what: '沒寫 tabindex 的文字編輯區照瀏覽器回的 -1 當成停不住:編輯區裡不搶焦點的按鈕開的對話框關掉後,焦點停在那顆按鈕,接著打字打不進去',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-press-no-focus'],
-    apply: (src) => replaceOnce(src, /now\?\.matches\('body,\[tabindex\^="-"\]'\) === false/, '(now as HTMLElement)?.tabIndex >= 0'),
+    apply: (src) => replaceOnce(src, /now\?\.matches\('body,\[tabindex\^="-"\]'\) !== false/, '!((now as HTMLElement)?.tabIndex >= 0)'),
   },
   {
     id: 'give-back-guesses-station',

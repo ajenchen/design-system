@@ -3540,7 +3540,7 @@ const SOURCE_MUTANTS = [
   { id: 'held-key-keeps-pressed', group: 'close-free', what: '只有「這一下按在哪一層」直接拿著元素:按 Enter 選了一項、之後沒再按鍵,關掉的選單一直在(修前)', file: 'lib/overlay-held-key.ts', red: ['M-close-frees-enter'],
     apply: (src) => replaceOnce(src, /ref\.pressed = isOpen && worksOn\n/, '$&      if (ref.pressed) ref.deref = () => layer\n') },
   { id: 'given-back-kept', group: 'close-free', what: '用滑鼠關掉浮層後,一直記著焦點還給了哪一顆、是哪一下造成的,到下一次關浮層才換掉(修前)', file: 'lib/overlay-focus-return.ts', red: ['M-close-frees-click'],
-    apply: (src) => replaceOnce(src, /givenBack\.set\(by, target\)/, 'Object.assign(giveBack, { by, target })') },
+    apply: (src) => replaceOnce(src, /by\.back = target/, 'Object.assign(giveBack, { by, target })') },
   { id: 'closed-keeps-opener', group: 'close-each', what: '開啟它的那一顆記在一直掛著的元件上(修前):確認框關掉後,開它的整張表收不回來', file: 'lib/overlay-focus-return.ts', red: ['M-close-frees-each'],
     apply: (src) => replaceOnce(replaceOnce(src, /return \{\n {4}\/\/ FocusScope 派發/, 'const kept = React.useRef<unknown>(null)\n  $&'), /recordOpener\(layerOf\(event\), captureFocusOrigin\(\)\)/, 'recordOpener(layerOf(event), (kept.current = captureFocusOrigin()) as HTMLElement | null)') },
   { id: 'closed-keeps-exit-node', group: 'close-each', what: '看收起那一刻的那一支直接拿著節點(修前)', file: 'lib/overlay-focus-return.ts', red: ['M-close-frees-each'],
