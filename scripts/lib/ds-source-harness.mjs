@@ -18,7 +18,7 @@
 //     注入頁面(2026-10-07)—— 一樣不經 build:lib / storybook,`--root=` 指到基準樹時量的是基準樹自己的樣式。
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join, resolve, sep } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { compile } from 'tailwindcss'
@@ -227,7 +227,23 @@ export const REACT_DEV_ENV = Object.freeze({
   apply: (src) => src.replace(/process\.env\.NODE_ENV/g, '"development"'),
 })
 /** 使用端範本裝的 React 19(root `npm ci` 一起裝,版本照鎖檔);DS 鎖檔是 React 18 時,要量 React 19 才有的行為就從這裡解析。 */
-export const REACT19_TEMPLATE = Object.freeze({ dir: join(REPO_ROOT, 'apps/template'), packages: ['react', 'react-dom'] })
+export const REACT19_TEMPLATE = Object.freeze({ dir: join(REPO_ROOT, 'apps/template'), packages: ['react', 'react-dom'], major: 19 })
+
+/**
+ * `resolveFrom` 寫了 `major` 的:從那裡解析到的真的是那個大版號才往下(BL-1472)。套件解析會一路往上找 —— `apps/template` 沒裝自己那一份時,
+ * 拿到的是 repo 根的 React 18,打包照樣成功,量的卻不是要量的版本。看版本、不看裝在哪:範圍內最新的樹整棵就是 React 19,裝在根也算。
+ */
+function requireMajor({ dir, packages, major }, harnessName) {
+  if (!major) return
+  const at = createRequire(join(dir, 'package.json'))
+  for (const name of packages) {
+    let file = null, version = null
+    try { file = at.resolve(`${name}/package.json`); version = JSON.parse(readFileSync(file, 'utf8')).version } catch { /* 哪裡都沒裝:下面照樣講 */ }
+    if (Number.parseInt(version ?? '0', 10) >= major) continue
+    const own = relative(REPO_ROOT, dir)
+    throw new InstrumentError(`${harnessName}:這一段要 ${name} ${major},${own}/node_modules 裡沒裝 —— ${file ? `往上找到的是 ${version}(${relative(REPO_ROOT, file)})` : '往上也找不到'};在 repo 根目錄跑 npm ci 就會裝(版本照鎖檔)`)
+  }
+}
 
 /**
  * `--react19-strict`(2026-12-22,BL-666):同一支閘改在**使用端開發模式**下跑 —— React 19 開發版 + 每個 createRoot 外面包 `<StrictMode>`。
@@ -254,12 +270,13 @@ export function createRoot(container, options) {
 `
 
 /**
- * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string, depEnv?: typeof POINTERDOWN_OUTSIDE_ENV | (typeof POINTERDOWN_OUTSIDE_ENV)[], resolveFrom?: { dir: string, packages: string[] }, ownsReactMode?: boolean }} options
+ * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string, depEnv?: typeof POINTERDOWN_OUTSIDE_ENV | (typeof POINTERDOWN_OUTSIDE_ENV)[], resolveFrom?: { dir: string, packages: string[], major?: number }, ownsReactMode?: boolean }} options
  *   `ownsReactMode` = harness 自己掛一般 / StrictMode 對照(見 REACT19_STRICT 的例外):`--react19-strict` 不再包一層。
  *   harness 的 import 以 DS 原始碼目錄為 resolveDir:寫 `@/design-system/components/...` 或 `./components/...` 都可以。
  *   `resolveFrom`(2026-12-18,BL-665):`resolveFrom.packages` 列的套件(含子路徑,例 `react-dom/client`)不論誰 import,一律從 `dir` 往上解析 ——
  *   整份打包只有一份 React(DS 原始碼、Radix、harness 都拿到同一份)。用途:DS 鎖檔是 React 18,要量「只在 React 19 發生」的行為時,
- *   改用 `apps/template` 照範本裝的 React 19(overlay-placement-invariant.mjs A 列)。一個都沒解析到 = 儀器失效(沒套上)。
+ *   改用 `apps/template` 照範本裝的 React 19(overlay-placement-invariant.mjs A 列)。一個都沒解析到 = 儀器失效(沒套上);
+ *   寫了 `major` 而解析到的不是那個大版號(那裡沒裝、往上找到別的)= 儀器失效,講清楚缺什麼、怎麼裝。
  * @returns {Promise<string>} 打包好的 IIFE 原始碼
  * @throws {InstrumentError} 打包不起來 = 儀器失效(不是產品裁決):突變函式丟的錯(例:`replaceOnce` 錨點命中 0 次)原樣丟回 ——
  *   InstrumentError 仍是 InstrumentError,各閘接住後印 INSTRUMENT-FAIL、照該閘檔頭寫的結束碼結束;其他打包錯誤(語法錯、解析不到模組)
@@ -276,6 +293,7 @@ export async function bundleDsHarness({ root, harness, harnessName, mutate, depE
     harness = harness.replace("'react-dom/client'", `'${STRICT_CLIENT}'`)
     if (!(Number.parseInt(radixOverlayVersions(root).react ?? '0', 10) >= 19)) resolveFrom = REACT19_TEMPLATE
   }
+  if (resolveFrom) requireMajor(resolveFrom, harnessName)
   /** 外掛裡突變函式丟的第一個錯(esbuild 只會給我們包過的 Build failed,這裡留原本那一個) */
   let mutateError = null
   /** 每個依賴環境改到的發行檔(打包完驗:一個都沒碰到 = 環境沒套上) */

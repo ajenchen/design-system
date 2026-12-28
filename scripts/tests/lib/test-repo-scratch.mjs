@@ -3,6 +3,7 @@
 //   os.tmpdir() 底下的探針資料夾 → 解析到上層那一份(改前的寫法;對照組證明儀器看得到汙染);
 //   repoScratchDir() 開的資料夾 → 解析到 repo 自己的 react(就算 TMPDIR 指著汙染的那一層也一樣)。
 // 共用前提檢查(foreignModuleFiles / foreignModulesInMeta)的判定表,與真的打包一次:暫存目錄上層那一份 react 被打包進去 → 指名它。
+// 指定從別處解析、要某個大版號的打包(React 19 那幾支):那裡沒裝時不得悄悄往上拿 repo 根的那一份。
 // 另守同族:哪些閘要守由原始碼算(凡是開暫存資料夾、又在同一支檔裡打包或解析的閘,見 probeGates),不寫死;每一支要嘛用 repoScratchDir
 // 開暫存、閉包裡有前提檢查,要嘛列在 TMPDIR_OK 並寫理由。新寫的閘用 os.tmpdir() 開探針 → 紅;理由過期(那支已改好或已不打包)→ 也紅。不連網,約 2 秒。
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」
@@ -13,6 +14,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { build } from 'esbuild'
+import { InstrumentError, REACT19_TEMPLATE, bundleDsHarness } from '../../lib/ds-source-harness.mjs'
 import { REPO_ROOT, REPO_SCRATCH_DIR, foreignModuleFiles, foreignModulesInMeta, repoScratchDir } from '../../lib/repo-scratch.mjs'
 
 function poisonedTmp() {
@@ -94,6 +96,30 @@ test('真的打包一次:探針在 os.tmpdir() 底下 → 上層那一份 react 
     if (scratch) rmSync(scratch, { recursive: true, force: true })
     rmSync(poison, { recursive: true, force: true })
   }
+})
+
+test('指定要 React 19 的打包(bundleDsHarness 的 resolveFrom 寫了 major):那裡沒裝 → 講清楚缺什麼,不悄悄拿 repo 根的那一份;裝了 → 照打包(BL-1472)', async () => {
+  const scratch = repoScratchDir('react-major-')
+  try {
+    writeFileSync(join(scratch, 'package.json'), '{}')
+    const from = { ...REACT19_TEMPLATE, dir: scratch }
+    const bundle = (resolveFrom) => bundleDsHarness({ root: REPO_ROOT, harness: "import { version } from 'react'\nimport { version as dom } from 'react-dom'\nconsole.log(version, dom)\n", harnessName: 'probe', resolveFrom })
+    const rootVersion = JSON.parse(readFileSync(join(REPO_ROOT, 'node_modules', 'react', 'package.json'), 'utf8')).version
+    assert.equal(REACT19_TEMPLATE.major, 19, '要 React 19 的那幾支都用這一份,少了 major 就回到不驗')
+    // 對照組(改前):不驗版本 → 打包成功,裡面是 repo 根的那一份
+    assert.ok((await bundle({ ...from, major: undefined })).includes(rootVersion), '對照組不成立:沒裝時應往上拿到 repo 根的 react')
+    // 要一個 repo 根不會有的大版號:根哪天升到 19 這一條照樣量得到
+    await assert.rejects(bundle({ ...from, major: 99 }), (error) => error instanceof InstrumentError && error.message.includes('要 react 99') && error.message.includes(rootVersion) && error.message.includes('npm ci'))
+    for (const name of from.packages) {
+      mkdirSync(join(scratch, 'node_modules', name), { recursive: true })
+      writeFileSync(join(scratch, 'node_modules', name, 'package.json'), JSON.stringify({ name, version: name === 'react' ? '99.1.0' : '18.0.0', main: 'index.js' }))
+      writeFileSync(join(scratch, 'node_modules', name, 'index.js'), "exports.version = '99.1.0-probe'\n")
+    }
+    // 只裝對一半也不算
+    await assert.rejects(bundle({ ...from, major: 99 }), /要 react-dom 99/)
+    writeFileSync(join(scratch, 'node_modules', 'react-dom', 'package.json'), JSON.stringify({ name: 'react-dom', version: '99.1.0', main: 'index.js' }))
+    assert.ok((await bundle({ ...from, major: 99 })).includes('99.1.0-probe'))
+  } finally { rmSync(scratch, { recursive: true, force: true }) }
 })
 
 // ── 同族由原始碼算(不寫死名單)────────────────────────────────────────────────────────────
