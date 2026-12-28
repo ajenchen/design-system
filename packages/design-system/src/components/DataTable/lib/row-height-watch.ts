@@ -17,6 +17,7 @@
  * 自己長高的列捲出去就卸下來,格子裡展開的東西跟著收掉 —— 交回那一列量過的高(`forget`),捲回來重新量,不停在長高後的高(2026-12-25)。
  * 其他高列捲回來是新的元素、列高還記著,不重量;「列高 − 盒高」記在哪一區第幾列上(`chromeAt`),直接接著看。
  */
+import { flushSync } from 'react-dom'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { OWN_ROW } from './own-table'
 import { pauseWatch } from './pause-watch'
@@ -127,6 +128,7 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
   const ro = new ResizeObserver((entries) => {
     // 整張表藏起來(分頁籤 / 收合區塊切走,寬 0):量不到高,什麼都不做;再出現時寬從 0 變回來,走「寬變」重量一次
     if (container.clientWidth === 0) { lastWidth = 0; return }
+    const reshown = lastWidth === 0
     let stale = false
     let widthChanged = false
     const touched = new Set<HTMLElement>()
@@ -165,7 +167,9 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
       if (!widthChanged) return
     }
     if (!stale) return
-    remeasure()
+    // 剛再出現:量到的高在同一格就寫上去,不讓人先看到一格三區高低不齊(藏著時換了內容、密度、寬)
+    if (reshown) flushSync(remeasure)
+    else remeasure()
     // 量的時候清掉過 min-height,寫回去之後還沒排版。同一輪接著收到通知的虛擬化器,瀏覽器給它的還是清掉那一刻的高:先扣掉、下一輪再補回來,
     // 扣的時候跟補的時候算在「看得到的上面」的列不一樣,捲動位置就跑了(切到別的分頁籤再切回來,釘了欄的換行長表移 147px)→ 當場排好再讓出去
     if (isVirtual()) layoutBorderBox(container)
