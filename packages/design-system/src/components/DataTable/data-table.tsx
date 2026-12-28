@@ -2867,7 +2867,10 @@ function DataTableInner<TData extends RowData>(
     defaultValue: undefined,
     onChange: paginationOpts?.onPageChange as ((page?: number) => void) | undefined, // 只會帶頁碼
   })
-  const currentPage = pickedPage ?? opened.opts?.defaultPage ?? 1
+  const wantedPage = pickedPage ?? opened.opts?.defaultPage ?? 1
+  // 資料變少、要的那一頁不在了 → 畫最後一頁(下方「頁碼夾回」在同一次重畫裡設)
+  const [lastPage, setLastPage] = React.useState(Infinity)
+  const currentPage = Math.min(wantedPage, lastPage)
   const paginationState = React.useMemo(
     () => (paginationEnabled ? { pageIndex: currentPage - 1, pageSize: pageSizeState } : undefined),
     [paginationEnabled, currentPage, pageSizeState],
@@ -3007,12 +3010,13 @@ function DataTableInner<TData extends RowData>(
   /** 分頁列此刻畫不畫:空表、載入中還沒有資料列時不畫(BL-723) */
   const showsPaginationBar = paginationEnabled && !isEmpty && !loadingBody
 
-  // L5 分頁:filter / data 縮小時 TanStack 不自動 clamp 當前頁(會停在空頁),這裡自己夾回有效頁
-  const pageCount = paginationEnabled ? table.getPageCount() : 0
+  // L5 分頁的頁碼夾回:filter / data 縮小時 TanStack 不自動 clamp 當前頁(會停在空頁)。畫的當下就夾,不等畫完再改(2026-12-28):
+  // 等的話會先畫一次「沒有資料」、分頁列拆掉重掛,這時才要接焦點的(收起上層)也找不到那一列。
+  const shownPage = Math.min(wantedPage, (paginationEnabled && table.getPageCount()) || Infinity)
+  if (!Object.is(shownPage, currentPage)) setLastPage(shownPage) // 頁碼可能是 NaN(產品從網址讀不成數字):用 !== 會一直不相等、重畫到丟錯
   React.useEffect(() => {
-    if (!paginationEnabled) return
-    if (pageCount > 0 && currentPage > pageCount) setCurrentPage(pageCount)
-  }, [paginationEnabled, pageCount, currentPage, setCurrentPage])
+    if (currentPage < wantedPage) setCurrentPage(currentPage) // 告訴管頁碼的人
+  }, [currentPage, wantedPage, setCurrentPage])
   /** 樹狀的試算表模式:根節點是 `treegrid`,列帶層級(data-table.spec.md「ARIA / Pattern」) */
   const isTreeGrid = spreadsheetMode && !!tableOptions?.getSubRows
   const hasHeightConstraint = height !== 'auto'

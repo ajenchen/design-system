@@ -248,6 +248,8 @@
  *                      沒有那一顆 → 它的展開鈕;有排序、有篩選也一樣;那一列在別頁 → 表格本身;焦點在表格外不搶(修前掉到 body)
  *   F-remove-table-empty-menu 同一張表從每一列的 ⋯ 選單移除,最後剩下的那一列 → 表格本身,選單關閉那一步不再把焦點搬到表格裡的下一站
  *   F-table-pager-gone(2026-12-26,BL-1358)DataTable 篩到 0 筆、載入中時分頁列整條收掉:焦點在分頁列(或「N 筆/頁」打開的清單)裡 → 表格本身;在別處不搶
+ *   F-table-page-back(2026-12-28,BL-1450)資料變少、目前這一頁不在了 → 同一次就畫最後一頁:中間不出現空表、分頁列不重掛(焦點留在原來那一顆,修前掉到 body)、頁碼只通知一次;
+ *                      因為上層收起而退回的 → 焦點在收起的那一列(修前看機器快慢,有時落在表格本身)
  *   F-remove-same-dialog(2026-12-26,BL-1368)同一次更新裡拿掉握著焦點的那一項、又打開對話框(表格的列、分頁列、樹的列;直接按、從 ⋯ 選單、由程式):
  *                      對話框關掉 → 下一項 → 上一項 → 表格本身,不跑到元件後面的東西;樹的列只是搬到別層 → 搬過去之後那一列的同一顆(修前:表格最後一列、樹的中間與最後一項、從選單與由程式的都錯)
  *   F-return-loop(2026-12-26,BL-1368)對話框與 Alert 互相記著對方、又同一刻不見(對話框照常收起、整個被產品拿掉各一次)→ 焦點到 Alert 原來位置的下一站,頁面不丟錯(修前無限問下去)
@@ -1407,7 +1409,7 @@ const MUTANTS = [
     // F-scroll-away:捲走後那一列被別人刪掉,接到別列靠的就是這一步(BL-1234)。
     // F-remove-ring-* 不連帶(BL-1083):從 ⋯ 選單移除時,選單關閉那一步自己會找「原來位置的下一站」,焦點不掉、框也照輸入方式
     // F-remove-direct 連帶:表格的列沒有接力,落到下一列的「編輯」
-    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-remove-table-dialog', 'F-alert-return', 'F-bulk-remove', 'F-scroll-away', 'F-remove-same-dialog', 'F-table-fold', 'F-remove-direct'],
+    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-remove-table-dialog', 'F-alert-return', 'F-bulk-remove', 'F-scroll-away', 'F-remove-same-dialog', 'F-table-fold', 'F-table-page-back', 'F-remove-direct'],
     apply: (src) => replaceOnce(src, /\n {14}relayFocusFromDetachingRow\(gone, [^\n]*\n/, '\n'),
   },
   {
@@ -1541,7 +1543,7 @@ const MUTANTS = [
     id: 'table-fold-not-relayed',
     what: 'DataTable 只在資料不在了才接力:產品把上層收起,子列的焦點掉到 body(BL-1450 修前)',
     file: 'components/DataTable/data-table-removal-focus.ts',
-    expectRed: ['F-table-fold'],
+    expectRed: ['F-table-fold', 'F-table-page-back'],
     apply: (src) => replaceOnce(src, /return folded \? [^\n]* : !record/, 'return !record'),
   },
   {
@@ -1564,6 +1566,20 @@ const MUTANTS = [
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['F-table-fold'],
     apply: (src) => replaceOnce(src, /return folded \?/, 'return folded && table.getRowModel().rows.some((r) => r.id === folded.id) ?'),
+  },
+  {
+    id: 'table-page-back-after-paint',
+    what: 'DataTable 目前這一頁不在了,等畫完才退回最後一頁(BL-1450 修前):先畫一次空表,分頁列拆掉重掛',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['F-table-page-back'],
+    apply: (src) => replaceOnce(replaceOnce(src, /if \(!Object\.is\(shownPage, currentPage\)\) setLastPage\(shownPage\)/, ''), /if \(currentPage < wantedPage\) setCurrentPage\(currentPage\)([^\n]*)\n  \}, \[currentPage, /, 'if (shownPage < wantedPage) setCurrentPage(shownPage)$1\n  }, [shownPage, '),
+  },
+  {
+    id: 'table-page-nan-loops',
+    what: 'DataTable 夾頁碼時用 !== 比:頁碼是 NaN(產品從網址讀不成數字)時永遠不相等,重畫到丟錯、整個畫面不見',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['F-table-page-back'],
+    apply: (src) => replaceOnce(src, /!Object\.is\(shownPage, currentPage\)/, 'shownPage !== currentPage'),
   },
   {
     id: 'table-fold-no-chevron',
@@ -5107,6 +5123,7 @@ function TableRemoveScene() {
 }
 // F-table-fold(BL-1450):兩層的樹狀表;「移除」只有最外層的組與人有,裡面那一組沒有。有排序(子列換了順序)、有篩選時,套件會重建上層那一列。window.__foldRows 由程式收起、window.__moveUnder 把人移到收著的那一組底下
 const FOLD_TREE = [{ id: 'g1', name: '採購組', subs: [{ id: 'g2', name: '比價小組', subs: [{ id: 'p2', name: '陳大文' }] }, { id: 'p1', name: '王小明' }] }, { id: 'p3', name: '張美玲' }]
+const FOLD_LONG = [{ id: 'g1', name: '採購組', subs: Array.from({ length: 8 }, (_, i) => ({ id: 'k' + i, name: '成員' + i })) }]
 const FOLD_COL = { ...RCOLS[0], filterFn: () => true, sortFn: (a, b) => (a.original.name < b.original.name ? -1 : 1) }
 function TableFoldScene({ state, data = FOLD_TREE, ...rest }) {
   const [rows, setRows] = React.useState(data)
@@ -5122,16 +5139,22 @@ function TableFoldScene({ state, data = FOLD_TREE, ...rest }) {
     </div>
   )
 }
-// F-table-pager-gone(BL-1358):一頁一筆、共三頁;window.__pager 從外面換成 0 筆 / 載入中 / 放回來
+// F-table-pager-gone(BL-1358)、F-table-page-back(BL-1450):一頁一筆、共三頁;window.__pager 從外面換成 0 筆 / 載入中 / 剩兩筆 / 放回來
 function TablePagerScene() {
   const [state, setState] = React.useState('ready')
   window.__pager = setState
   return (
     <div data-table-pager>
       <input aria-label="搜尋收件者" />
-      <DataTable columns={RCOLS} data={state === 'ready' ? RECIPIENTS : []} loading={state === 'loading'} getRowId={(r) => r.id} pagination={{ pageSize: 1, pageSizeOptions: [1, 2] }} />
+      <DataTable columns={RCOLS} data={state === 'ready' ? RECIPIENTS : state === 'two' ? RECIPIENTS.slice(0, 2) : []} loading={state === 'loading'} getRowId={(r) => r.id} pagination={{ pageSize: 1, pageSizeOptions: [1, 2], onPageChange: (page) => window.__pages?.push(page) }} />
     </div>
   )
+}
+// F-table-page-back:頁碼不是數字;丟錯就換成「丟錯」兩個字
+class PageNaNScene extends React.Component {
+  state = { threw: false }
+  static getDerivedStateFromError() { return { threw: true } }
+  render() { return <div data-page-nan>{this.state.threw ? '丟錯' : <DataTable columns={RCOLS} data={RECIPIENTS} getRowId={(r) => r.id} pagination={{ pageSize: 1, page: NaN }} />}</div> }
 }
 // F-remove-same-dialog(BL-1368):同一次更新裡拿掉一項又打開對話框;window.__dropSame 由程式做同一件事('all' = 全部拿掉,分頁列跟著收掉)
 function RemoveSameScene() {
@@ -7242,9 +7265,11 @@ const SCENES = {
   tableRemoveOwn: () => <TableRemoveOwnScene />,
   tableFold: () => <TableFoldScene />,
   tableFoldSorted: () => <TableFoldScene state={{ sorting: [{ id: 'name', desc: true }] }} />,
-  tableFoldPaged: () => <TableFoldScene data={[{ id: 'g1', name: '採購組', subs: Array.from({ length: 8 }, (_, i) => ({ id: 'k' + i, name: '成員' + i })) }]} pagination={{ pageSize: 5, defaultPage: 2 }} />,
+  tableFoldPaged: () => <TableFoldScene data={FOLD_LONG} pagination={{ pageSize: 5, defaultPage: 2 }} />,
+  tableFoldOtherPage: () => <TableFoldScene data={[...FOLD_LONG, ...Array.from({ length: 7 }, (_, i) => ({ id: 'q' + i, name: '外部' + i }))]} pagination={{ pageSize: 5, defaultPage: 2 }} />,
   tableFoldFiltered: () => <TableFoldScene state={{ columnFilters: [{ id: 'name', value: '組' }] }} />,
   tablePager: () => <TablePagerScene />,
+  tablePageNaN: () => <PageNaNScene />,
   removeSame: () => <RemoveSameScene />,
   tableRemoveDialog: () => <TableRemoveDialogScene />,
   treeRemoveDialog: () => <TreeRemoveDialogScene />,
@@ -9545,7 +9570,7 @@ async function runChecks(page, only, claim = () => true) {
   const folded = {}, inner = () => window.__foldRows('g2'), outer = () => window.__foldRows('g1')
   for (const [name, from, act, on = 'tableFold'] of [['內層', '陳大文', inner], ['外層', '陳大文', outer], ['兩層一起', '陳大文', () => window.__foldRows('g1', 'g2')], ['移到收著的組', '張美玲', () => { window.__foldRows('g1'); window.__moveUnder() }], ['焦點在別處', null, outer],
     ['排序內層', '陳大文', inner, 'tableFoldSorted'], ['排序外層', '陳大文', outer, 'tableFoldSorted'], ['篩選內層', '陳大文', inner, 'tableFoldFiltered'], ['篩選外層', '陳大文', outer, 'tableFoldFiltered'],
-    ['在別頁', '成員5', outer, 'tableFoldPaged']]) {
+    ['在別頁', '成員5', outer, 'tableFoldOtherPage']]) {
     await scene(on)
     await d.focus(from ? '[data-table-fold] [data-row-index] button[aria-label="移除 ' + from + '"]' : '[data-table-fold] input')
     if (on === 'tableFoldSorted') needs(await page.evaluate(() => { const t = document.querySelector('[data-table-fold]').textContent; return t.indexOf('王小明') < t.indexOf('比價小組') }), 'F-table-fold:排序沒有換掉子列的順序')
@@ -9646,6 +9671,30 @@ async function runChecks(page, only, claim = () => true) {
   needs(gone.every((g) => !g.bar), '換成 0 筆或載入中之後分頁列還在', gone)
   check('F-table-pager-gone', 'contract', 'DataTable 篩到 0 筆或載入中,分頁列收掉:焦點在下一頁、頁碼、每頁筆數、或它打開的清單裡 → 落在表格本身;焦點在搜尋欄 → 不搶;從不落 body',
     gone.slice(0, 4).every((g) => g.onTable) && gone[4].active === 'INPUT:搜尋收件者' && neverBody(gone), gone)
+  })
+
+  // ── F-table-page-back(BL-1450)──
+  await part(async () => {
+  const back = []
+  for (const from of ['button[aria-label="上一頁"]', '[role="combobox"]', 'input[aria-label="搜尋收件者"]']) {
+    await scene('tablePager')
+    await d.focus('[data-table-pager] nav li:nth-child(4) button'); await d.press('Enter'); await d.settle(); await d.focus('[data-table-pager] ' + from)
+    await page.evaluate(() => {
+      const box = document.querySelector('[data-table-pager]'), rows = () => box.querySelectorAll('[data-row-index]').length, seen = [rows()]
+      const watch = new MutationObserver(() => seen.push(rows())); watch.observe(box, { childList: true, subtree: true })
+      window.__pages = []; window.__was = { at: document.activeElement, bar: box.querySelector('nav'), seen, watch }
+      window.__pager('two')
+    })
+    await d.settle(); await d.focusStable()
+    back.push({ from, ...await page.evaluate(() => { const { at, bar, seen, watch } = window.__was, box = document.querySelector('[data-table-pager]'); watch.disconnect(); const pages = window.__pages; window.__pages = undefined; return { stayed: document.activeElement === at, active: document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName, sameBar: box.querySelector('nav') === bar, rows: [...new Set(seen)], pages, now: box.querySelector('nav [aria-current]')?.textContent } }) })
+  }
+  await scene('tableFoldPaged'); await d.focus('[data-table-fold] [data-row-index] button[aria-label="移除 成員5"]')
+  await page.evaluate(() => window.__foldRows('g1')); await d.settle(); await d.focusStable()
+  const fold = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName)
+  await scene('tablePageNaN')
+  const nan = await page.evaluate(() => document.querySelector('[data-page-nan]').textContent)
+  check('F-table-page-back', 'contract', 'DataTable 在最後一頁時資料變少、這一頁不在了 → 同一次就畫最後一頁:中間沒有空表、分頁列沒有重掛、焦點留在原來那一顆、頁碼只通知一次;因為上層收起而退回的 → 焦點在收起的那一列;頁碼不是數字 → 不丟錯',
+    back.every((b) => b.stayed && b.sameBar && !b.rows.includes(0) && b.pages.join() === '2' && b.now === '2') && fold === '移除 採購組' && nan !== '丟錯', { back, fold, nan })
   })
 
   await part(async () => {
