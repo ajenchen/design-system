@@ -83,6 +83,7 @@ export const RANGE_LATEST_LANE = [
   { gate: 'calendar-outside-dismiss-invariant.mjs', args: [], strict: true },
   { gate: 'inner-click-outside-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent'], strict: true },
   { gate: 'overlay-cover-anchor-invariant.mjs', args: [], strict: true },
+  { gate: 'overlay-follow-anchor-invariant.mjs', args: [], strict: true },
   { gate: 'overlay-placement-invariant.mjs', args: [], strict: true },
   // 基準 + 三個版本相依突變,各走全部列:兩條 lane 在 CI 要 569 秒(2026-12-24,每支上限 600),四條一輪走完
   { gate: 'overlay-nested-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent', '--lanes=4'], strict: true },

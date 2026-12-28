@@ -937,7 +937,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   }
   {
     const run = loadYaml(source).jobs['verify-browser-nested-dismiss'].steps.map((s) => s.run ?? '').join('\n')
-    for (const alias of ['test:overlay-cover-anchor', 'test:data-table-click-outside']) {
+    for (const alias of ['test:overlay-cover-anchor', 'test:overlay-follow-anchor', 'test:data-table-click-outside']) {
       assert.match(run, new RegExp(`npm run ${alias} -- --shard="\\$SHARD"`), `${alias} 在分片 matrix 裡必須帶 --shard(閘自己只在第 0 格跑;不帶 = 每格都跑同一趟)`)
     }
   }

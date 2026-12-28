@@ -403,6 +403,7 @@
     "gate:scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/overlay-density-lock-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/overlay-detached-anchor-invariant.mjs": "ui-render",
+    "gate:scripts/gates/browser/overlay-follow-anchor-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/overlay-footer-gutter-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/overlay-header-actions-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/overlay-header-title-area-invariant.mjs": "ui-render",

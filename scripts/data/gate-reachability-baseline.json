@@ -137,7 +137,6 @@
     "overflow-reveal-selected-invariant.mjs:REVEAL_BIAS_PX=control-injection",
     "overflow-reveal-selected-invariant.mjs:REVEAL_SHRINK_PX=fixture",
     "overflow-reveal-selected-invariant.mjs:REVEAL_WHEEL_DELTA_PX=fixture",
-    "overlay-cover-anchor-invariant.mjs:NEAR_EDGE_PX=fixture",
     "overlay-scroll-handoff-invariant.mjs:STEP_PX=fixture",
     "overlay-scroll-handoff-invariant.mjs:EDGE_RUN_PX=fixture",
     "overlay-scroll-handoff-invariant.mjs:LAST_STEP_PX=fixture",
@@ -147,6 +146,7 @@
     "lib/anchored-ref.mjs:LOCATE_INDEX_MAX_BYTES=output-cap",
     "lib/launch-browser.mjs:BROWSER_CLOSE_CAP_MS=output-cap",
     "lib/output-summary.mjs:MAX_LINES=output-cap",
+    "lib/overlay-anchor-rows.mjs:NEAR_EDGE_PX=fixture",
     "lib/shifted-date.mjs:SHIFTED_DATE_TARGET_MS=fixture",
     "lib/storybook-static-snapshot.mjs:MAX_NAMED_FILES=output-cap",
     "lib/visual-audit-annotations.mjs:ANNOTATION_LIMIT=output-cap"

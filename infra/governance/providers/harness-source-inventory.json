@@ -945,6 +945,7 @@
           "scripts/gates/browser/modifier-keys-invariant.mjs",
           "scripts/gates/browser/overlay-cover-anchor-invariant.mjs",
           "scripts/gates/browser/overlay-density-lock-invariant.mjs",
+          "scripts/gates/browser/overlay-follow-anchor-invariant.mjs",
           "scripts/gates/browser/overlay-height-ssot-invariant.mjs",
           "scripts/gates/browser/overlay-placement-ssot-invariant.mjs",
           "scripts/gates/browser/picker-open-invariant.mjs",
