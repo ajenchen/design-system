@@ -392,7 +392,7 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 - **被換掉那一頁的內容會卸載**,正在填的東西會消失。內容不能丟的情境請由產品自己控制(傳 `value`),先存或先問再換。
 - **焦點**:原本在停用的那個分頁、在它的內容、或在內容打開而跟著收掉的浮層裡 → 移到換到的分頁,讀屏會念它(分頁放在對話框、側板裡也一樣);焦點在別處 → 不搶,也不另外播報。產品自己控制時,產品換了 `value` 才照同一條接;沒換的不動。
 - **不會自己換回去**:原本那一頁恢復可用後,停在換到的那一頁。
-- **不在範圍**:沒給 `defaultValue` 照舊什麼都沒選;目前的分頁整個被移除、而焦點在別處時照舊,DS 不替產品選(焦點在它上面時見「A11y 預設」的「刪掉分頁」)。
+- **不在範圍**:沒給 `defaultValue` 照舊什麼都沒選;目前的分頁整個被移除,見「A11y 預設」的「刪掉分頁」。
 - 分頁包在產品自己的元件裡一樣會換;但一開始就停用時,停用那一頁的內容會先掛載再卸載(畫面看不到,它的 effect 會跑)。
 
 **出處**(各家發佈的 npm 套件原始碼;[W3C APG Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) 沒有寫這個情況):
@@ -486,9 +486,15 @@ Tabs anatomy 採 DS 標準結構:
 
 **Focus**:Tabs 為內嵌導覽,不困住焦點(無 focus trap);Radix `tabs` primitive 以 roving tabindex 管理 tab 之間的鍵盤移動(整組 tabs 為單一 tab stop)。選中 tab 與 TabsContent 各有 focus-visible 焦點框(tab 內描邊 `focus-ring-inset`,TabsContent 走全域外描邊;幾何見 `focus-canonical.md`「框怎麼畫」;2026-09-09 兩處訂正的舊寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
-**浮層關掉還回來的焦點不切換分頁**【AI 推導】:在沒選中的分頁上按右鍵,用 `Esc`、選單項或捲動關掉,或關掉從選單開的對話框,焦點照規則還給那顆分頁(`../ContextMenu/context-menu.spec.md`「A11y 預設」),選中的不變、不發 `onValueChange`。之後從那顆分頁開始,`←` / `→` 照平常切換,`Enter` / 空白鍵選它;`Tab` 離開再回來停在選中的那一顆(滑鼠點過分頁或它開的選單之後也一樣)。刪掉的是**沒選中的**分頁(從選單、「✕」,或關掉選單後按 `Delete`),焦點接到隔壁,選中的一樣不變;刪掉的正是選中的那一顆、整排沒有選中的了,才照舊切到接到焦點的隔壁(產品自己換了選中的值就照產品的)。
+**浮層關掉還回來的焦點不切換分頁**【AI 推導】:在沒選中的分頁上按右鍵,用 `Esc`、選單項或捲動關掉,或關掉從選單開的對話框,焦點照規則還給那顆分頁(`../ContextMenu/context-menu.spec.md`「A11y 預設」),選中的不變、不發 `onValueChange`。之後從那顆分頁開始,`←` / `→` 照平常切換,`Enter` / 空白鍵選它;`Tab` 離開再回來停在選中的那一顆(滑鼠點過分頁或它開的選單之後也一樣)。刪掉的是**沒選中的**分頁(從選單、「✕」,或關掉選單後按 `Delete`),焦點接到隔壁,選中的一樣不變;刪掉的正是選中的那一顆,照下一段。
 
-**刪掉分頁**【AI 推導】:分頁被拿掉時焦點在它、它的 `inlineAction`(「⋯」、「✕」)或從它們開的選單裡 → 焦點接到下一顆分頁,沒有下一顆就上一顆(`../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」);晚一點才拿掉(等伺服器回應)也一樣,產品不用自己叫 `focusAfterCollectionRemoval`;同一刻拿掉而且叫了,就照它的落點。選中的要不要換,照上一段;`activationMode="manual"` 只接焦點,不換選中的。
+**刪掉分頁**【AI 推導】:
+
+- **選中的換到哪**:選中的分頁原本在、後來被拿掉,產品沒有同時改選別的 → 選隔壁(下一顆能用的,沒有就上一顆),不管焦點在哪,手動切換(`activationMode="manual"`)也一樣,內容不會空白。`onValueChange` 通知一次;產品自己控制(傳 `value`)時換不換由產品。拿掉的是沒選中的 → 不換。
+- **不選的兩種**:當時一顆都不剩(整排清空再填回來,例:重新載入)、選中的那一顆還沒載入。
+- **產品在自己的 effect 裡才改選別頁**:不算同時。React 18 會先通知並停在隔壁(產品的 effect 看到選中的還在,就不會再改),React 19 照產品的。要自己決定換到哪一頁,在拿掉它的同一次更新裡改 `value`,兩版都照產品的、也不多通知。
+- **焦點**:分頁被拿掉時焦點在它、它的 `inlineAction`(「⋯」、「✕」)、它的內容,或從這些地方開的浮層裡 → 接到下一顆分頁,沒有下一顆就上一顆(`../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」);在別處 → 不搶。晚一點才拿掉(等伺服器回應)也一樣,產品不用自己叫 `focusAfterCollectionRemoval`;同一刻拿掉而且叫了,就照它的落點。
+- **前例**:React Aria 的 `useTabListState` 在選中的那一顆從清單裡不見時也自己選別的、不看焦點([@react-stately/tabs 3.8.0 原始碼](https://unpkg.com/@react-stately/tabs@3.8.0/src/useTabListState.ts)第 43–52 行,註解「Ensure a tab is always selected (in case no selected key was specified or if selected item was deleted from collection)」)。不同的兩點:它選第一個能用的,這裡選隔壁(跟焦點接到同一顆);它受控時不替產品選,這裡會通知。
 
 **驗證**:Tabs 元件**自身結構** axe 0 critical(nested-interactive + aria-required-children 皆已修,2026-07-18 實測);逐一 activate 每個 trigger 後,其 `aria-controls` 必解析到同 value 的已掛載 `TabsContent` panel。
 **非-Tabs-結構例外**:story 內 demo 內容的 color-contrast / DataTable 巢狀(appshell story)非 Tabs 元件 own,屬各自 owner;trigger ↔ panel 的 IDREF 完整性則是 Tabs composition contract,不得列為外部例外。

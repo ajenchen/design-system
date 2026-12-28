@@ -839,7 +839,7 @@ const TabsTriggerBase = React.forwardRef<
         props.onFocus?.(e)
         pointerFocusGuard.onFocus(e)
         // 舊版 Radix(1.2.6)一聚焦就切換。右鍵選單、從它開的對話框關掉時還回來的焦點,與刪掉隔壁那一顆後接過來的焦點,都不是使用者走過來的 → 不切換,Tab 停點也留在選中的那一顆(tabs.spec.md「A11y 預設」)。
-        // 整排已經沒有選中的(選中的那一顆剛被刪掉,焦點接到隔壁)→ 切過去,否則內容整片空白(tabs-disabled-fallback.ts)
+        // 選中的那一顆被刪掉要選哪一顆,不靠焦點,由 tabs-disabled-fallback.ts 選;`focused` 只在整排清空過、沒有選中的時,讓走到的那一顆被選
         // 滑鼠按下的那一下由 Radix 的 onMouseDown 選;舊版接著聚焦又選一次,`onValueChange` 會通知兩次
         if (registry?.focused(tabValue) && (isHandedOver(e.currentTarget) || pointerPressActive(document))) e.preventDefault()
       }}
