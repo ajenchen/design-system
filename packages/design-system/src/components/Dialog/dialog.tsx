@@ -19,7 +19,7 @@ import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { ModalDescription, ModalOverlay } from "@/design-system/lib/modal-parts"
 import { withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
-import { useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
+import { leaveBeforeRemoval, useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
@@ -294,7 +294,7 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: React.ComponentType<P
   const attachExitFocus = exitFocus.ref
   const composedRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
     setContentEl(node)
-    attachExitFocus(node, !modal)
+    attachExitFocus(node, !modal && leaveBeforeRemoval)
   }, [modal, attachExitFocus]), ref)
 
   const content = (

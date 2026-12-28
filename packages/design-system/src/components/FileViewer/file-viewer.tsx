@@ -1,7 +1,7 @@
 // code-quality-allow: file-size — composite 拼裝(Toolbar / ZoomInput / InfoPanel / Filmstrip + Dialog shell + renderer registry);拆檔會把 useState/useEffect/key handler 跨檔同步過於複雜
 import * as React from 'react'
 // 排在最前面:名片(HoverCard)也用這一支、比這裡早載入;照原來的位置,壓縮後這個入口多 0.3 kB
-import { useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
+import { leaveBeforeRemoval, useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
@@ -1119,7 +1119,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   const attachExitFocus = exitFocus.ref
   const setContentRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
       contentRef.current = node
-      attachExitFocus(node, !isModal)
+      attachExitFocus(node, !isModal && leaveBeforeRemoval)
     }, [isModal, attachExitFocus]), ref)
 
   // Index:uncontrolled fallback。連同當時的清單一起記:開著時清單變了 → 跟著正在看的那個檔;它被拿掉 → 留在同一個位置、後面沒有了就往前一個;

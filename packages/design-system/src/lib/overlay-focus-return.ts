@@ -795,6 +795,23 @@ export function returnerTo(related: EventTarget | null, list: Pick<Node, 'contai
 export const FOCUS_RETURN_EVENTS = ['ds.closeAutoFocusAtExitStart', 'focusScope.autoFocusOnUnmount'] as const
 
 /**
+ * 不是 Radix modal 的對話框:焦點什麼時候離開。只有對話框、側板、檢視器用,獨立一支 → 其他浮層不必帶著它。
+ * 焦點在收起時留在裡面,動畫播完才離開(擷取階段:排在 Radix 拿掉內容之前)。一關就離開的話,焦點先掉到頁面本身,這時按 `Shift+Tab` 會從頁尾往回走,關完也回不到觸發鈕。
+ * 減少動態時多留的那一格看不見,焦點留不在裡面,按 `Tab` 一樣會從頁尾算起 → 離開之後不等那一格,當場讓 Radix 拿掉內容。
+ * 鍵盤關的也當場還焦點,不等 Radix 的計時器(排在它前面的 `Tab` 也會從頁尾算起);按在外面關的、焦點已經去了別處的照 Radix,不搶。
+ */
+export function leaveBeforeRemoval(node: HTMLElement, leave: () => void, returnNow: () => void) {
+  node.addEventListener('animationend', (event) => { if (event.target === node && node.dataset.state === 'closed') leave() }, true)
+  new MutationObserver(() => {
+    const { animationName } = getComputedStyle(node)
+    if (node.dataset.state !== 'closed' || animationName !== 'overlay-hold') return // tokens/motion/motion.css
+    flushSync(() => { node.dispatchEvent(new AnimationEvent('animationend', { animationName })) })
+    const doc = node.ownerDocument
+    if (doc.activeElement === doc.body && getLastUserInput().kind === 'keyboard') returnNow()
+  }).observe(node, { attributes: true, attributeFilter: ['data-state'] })
+}
+
+/**
  * @internal —— 只給 DS 的 PopoverContent 用,不是公開 API;不進 root barrel(lib/README「公開與否」)。
  *
  * **收起動畫不延後焦點歸還**(2026-10-21,r1b fields N1;待辦總帳 T11 的鍵盤面)。
@@ -849,8 +866,8 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
   /** Radix modal(Dialog / Sheet):收起那一刻一併撤掉這次開啟加上的 `aria-hidden`、卸載時焦點還掉著就再還一次(見上方說明) */
   modal?: boolean
 }): {
-  /** 掛在內容節點上(與 forwarded ref 合併)。`late` = 不是 Radix modal 的對話框:卸載時才由呼叫端還,這裡只管「沒走關閉、直接拿掉」、「拿掉前一刻離開」與減少動態時當場拿掉 */
-  ref: (node: HTMLElement | null, late?: boolean) => void
+  /** 掛在內容節點上(與 forwarded ref 合併)。`late` = 不是 Radix modal 的對話框傳 `leaveBeforeRemoval`:卸載時才由呼叫端還,這裡另外只管「沒走關閉、直接拿掉」 */
+  ref: (node: HTMLElement | null, late?: false | typeof leaveBeforeRemoval) => void
   /** 交給 Radix 的 onCloseAutoFocus:已在關閉那一刻處理過 → 擋掉卸載時的第二次 */
   onCloseAutoFocus: (event: Event) => void
 } {
@@ -858,7 +875,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
   const latest = useLatest({ onCloseAutoFocus, onOpenAutoFocus, radixDefault, modal })
   /** 已經在看的節點。弱引用:叫用的元件收起後還掛著,拿著節點或觀察者的話,關掉的那一份收不回記憶體。觀察者由節點自己留著,節點沒了就一起沒了。 */
   const [observed] = React.useState(() => new WeakSet<HTMLElement>())
-  const ref = React.useCallback((node: HTMLElement | null, late?: boolean) => {
+  const ref = React.useCallback((node: HTMLElement | null, late?: false | typeof leaveBeforeRemoval) => {
     // Radix 每次重繪都換一支合併後的 ref(React 對同一個節點先給 null 再給節點):同一個節點不重掛,否則關閉那一下的變化會落在兩支觀察者之間、沒人看到
     // 沒走關閉、整份直接從畫面拿掉(產品寫 `{ask && <Dialog open>}`):它排在被移除的那一列前面拆,輪到那一列時焦點已經掉到頁面、認不出是從那一列開出來的 → 趁還在浮層裡先記下(同 `useFocusLayer`)
     if (!node) return document.activeElement?.closest(OVERLAY_SELECTOR) && noteDetachingFocus(document.activeElement as HTMLElement)
@@ -867,32 +884,21 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     const doc = node.ownerDocument
     // 沒有人接走焦點(產品擋掉、或卸載時才還)→ 內容拿掉前先離開。跟著內容一起拿掉的話,React 不通知「焦點離開」:離開才檢查、才存的欄位不會跑(BL-1473)
     const leave = () => { if (node.contains(doc.activeElement)) (doc.activeElement as HTMLElement).blur() }
-    // 焦點在收起時留在裡面,動畫播完才離開(擷取階段:排在 Radix 拿掉內容之前)。一關就離開的話,焦點先掉到頁面本身,這時按 `Shift+Tab` 會從頁尾往回走,關完也回不到觸發鈕
     // 事件只派給這個節點、只有這裡聽:與 Radix 的 autoFocusOnUnmount 同形狀(cancelable、currentTarget = 內容),判斷式不用分兩套
     const run = (name: string, handle: (event: Event) => void) => {
       const event = new CustomEvent(name, { cancelable: true })
       node.addEventListener(name, handle, { once: true })
       node.dispatchEvent(event)
     }
-    const returnNow = () => run('ds.closeAutoFocusAtExitStart' satisfies (typeof FOCUS_RETURN_EVENTS)[number], (event) => {
-      latest.current.onCloseAutoFocus?.(event)
-      noteDeclinedReturn(event)
-      if (!event.defaultPrevented) latest.current.radixDefault(event)
-    })
-    const watchState = (changed: () => void) => new MutationObserver(changed).observe(node, { attributes: true, attributeFilter: ['data-state'] })
-    if (late) {
-      node.addEventListener('animationend', (event) => { if (event.target === node && node.dataset.state === 'closed') leave() }, true)
-      // 減少動態時多留的那一格看不見,焦點留不在裡面:這時按 Tab 會從頁尾算起 → 離開之後不等那一格,當場讓 Radix 拿掉內容。
-      // 鍵盤關的也當場還焦點,不等 Radix 的計時器(排在它前面的 Tab 一樣會從頁尾算起);按在外面關的、焦點已經去了別處的照 Radix,不搶
-      return watchState(() => {
-        const { animationName } = getComputedStyle(node)
-        if (node.dataset.state !== 'closed' || animationName !== 'overlay-hold') return // tokens/motion/motion.css
-        flushSync(() => { node.dispatchEvent(new AnimationEvent('animationend', { animationName })) })
-        if (doc.activeElement !== doc.body || getLastUserInput().kind !== 'keyboard') return
-        handledRef.current = true
-        returnNow()
+    const returnNow = () => {
+      handledRef.current = true
+      run('ds.closeAutoFocusAtExitStart' satisfies (typeof FOCUS_RETURN_EVENTS)[number], (event) => {
+        latest.current.onCloseAutoFocus?.(event)
+        noteDeclinedReturn(event)
+        if (!event.defaultPrevented) latest.current.radixDefault(event)
       })
     }
+    if (late) return late(node, leave, returnNow)
     doc.addEventListener('keydown', wrapWhileFading)
     // 右鍵選單的錨點只有 `aria-labelledby` 找得到,而且比它開在上面的那一項先拆掉
     const trigger = radixTriggerOf(node) ?? triggerByLabel(node)
@@ -902,11 +908,10 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     // modal:掛上的這一刻 Radix 的 hideOthers 還沒跑(它在 passive effect 裡)→ 記下開啟前就帶 aria-hidden 的節點(見上方說明 (1))
     const hiddenBefore = latest.current.modal ? new Set<Element>(doc.querySelectorAll('[aria-hidden]')) : null
     let revealed: Element[] = []
-    watchState(() => {
+    new MutationObserver(() => {
       const closed = node.dataset.state === 'closed'
       fading[closed ? 'add' : 'delete'](node)
       if (closed && !handledRef.current && node.isConnected) {
-        handledRef.current = true
         // 先 inert 再搬焦點(見上方說明:modal 的焦點鎖可能還掛著);inert 不會同步改 activeElement,下面的判斷照舊看得到焦點在內容裡
         node.inert = true
         if (hiddenBefore) {
@@ -929,7 +934,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
           if (!event.defaultPrevented) node.focus({ preventScroll: true })
         })
       }
-    })
+    }).observe(node, { attributes: true, attributeFilter: ['data-state'] })
   }, [latest, observed])
   const handleCloseAutoFocus = React.useCallback((event: Event) => {
     // 還開著、還看得到 = 不是關閉:外包 `Suspense` 的內容重新載入後放回來,FocusScope 重掛時會補派上一份的卸載。照做會把焦點推出去,小面板就自己關掉。
