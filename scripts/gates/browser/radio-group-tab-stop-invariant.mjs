@@ -4,7 +4,7 @@
  * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#A11y 預設 「四個方向鍵都切 option,直排橫排都一樣」
  * @implements packages/design-system/src/components/SelectionControl/selection-item.spec.md#唯讀 「Tab 停在選中的那一個、方向鍵走得過去,選取不變」
  * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#Orientation 「`horizontal` | `flex flex-wrap gap-4` | 短 label 並排(Email / Push / SMS)」
- * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#Orientation 「`vertical`(預設) | `grid grid-cols-1`(無 gap,靠 SelectionItem py;欄寬跟著容器,長網址折行、不撐出框外)」
+ * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#Orientation 「`vertical`(預設) | `grid grid-cols-[100%]`(無 gap,靠 SelectionItem py;長網址在框裡折行,跟長文字並排時不會被擠到比最長的字還窄)」
  * @gate-contract
  *   保證: 每一個可操作的 RadioGroup(role="radiogroup",至少一個圓沒停用)整組只佔一個 Tab 停留點 ——
  *        從群組前一格按 Tab 只停一次就離開、從後一格按 Shift+Tab 也只停一次就離開;停的那一個是已選的圓,
@@ -27,6 +27,7 @@
  *        Checkbox 參考組量不到、或量到的橫排群組 / 直排選項對少於下限 = 儀器失效(exit 2),不當通過。
  *        AgentPanel 決策卡的單選題是卡片式選項(卡片間距屬該元件),直排列距只量 RadioGroup 自己的 story。
  *        直排群組的第一個選項換成沒有空白的長字(網址)、群組寬 240px 時,每一列都不超出群組(字在中間斷開;2026-12-28 前欄寬被長字撐開,字畫到框外)。檢視 / 唯讀時只剩文字的那幾組也一樣。
+ *        同樣那幾組縮到最窄(跟長說明並排、放在表格裡)時,一般的字不從中間斷開。
  *
  *   保證(方向鍵,2026-12-25 加): RadioGroup 自己的 story 裡至少兩個圓可用的群組,不論 orientation,↓ → 各到下一個可用的圓、↑ ← 各到上一個
  *        (到頭繞回),而且焦點到的那一個就被選起來;唯讀的群組焦點照走、選取不變。鍵一律按到選起來才放,不量「很快點一下」。
@@ -172,6 +173,12 @@ const FAULTS = {
     what: '⑩ 檢視 / 唯讀時選中的字不折行(2026-12-28 前的實況)',
     script: STYLE('#storybook-root [role="group"] span { overflow-wrap: normal !important }'),
   },
+  groupCrushed: {
+    layoutOnly: true,
+    expect: ['word-whole', 'value-whole'],
+    what: '⑪ 旁邊一擠,整組縮到比一個字還窄(欄的最小寬是 0、字哪裡都能斷)',
+    script: STYLE('[role="radiogroup"]:not([aria-orientation="horizontal"]) { grid-template-columns: minmax(0, 1fr) !important } #storybook-root [role="group"] span { overflow-wrap: anywhere !important }'),
+  },
 }
 
 /**
@@ -203,7 +210,7 @@ async function measureCheckboxReference() {
   return gap
 }
 
-/** 第 gi 組的第一個選項換成長網址、群組寬 240px → 最右邊的列超出群組幾 px(量完放回去);選項沒有名稱 → null。 */
+/** 第 gi 組的第一個選項換成長網址、群組寬 240px → 最右邊的列超出群組幾 px;縮到最窄時「Approved」佔幾行(量完放回去);選項沒有名稱 → null。 */
 const longWordOverflow = (gi) => page.evaluate(({ sel, gi }) => {
   const g = document.querySelectorAll(`#storybook-root ${sel}`)[gi]
   const label = g.querySelector('label')
@@ -212,9 +219,13 @@ const longWordOverflow = (gi) => page.evaluate(({ sel, gi }) => {
   g.style.width = '240px'
   label.replaceChildren('https://example.com/reports/2026/quarterly-revenue-by-region-and-product-line')
   const over = Math.max(...[...g.children].map((c) => c.getBoundingClientRect().right)) - g.getBoundingClientRect().right
+  g.style.width = 'min-content'
+  label.replaceChildren('Approved')
+  const range = document.createRange(); range.selectNodeContents(label)
+  const lines = range.getClientRects().length
   label.replaceChildren(...kept)
   g.style.width = width
-  return over
+  return { over, lines }
 }, { sel: RADIO_GROUP, gi })
 
 /** RadioGroup 自己的 story 裡,檢視 / 唯讀只剩一段字的那幾組(role="group"、裡面沒有圓):同一個長網址、同一個寬 → 字超出幾 px。 */
@@ -225,9 +236,13 @@ const longValueOverflow = () => page.evaluate(() => [...document.querySelectorAl
   g.style.width = '240px'
   text.textContent = 'https://example.com/reports/2026/quarterly-revenue-by-region-and-product-line'
   const over = text.getBoundingClientRect().right - g.getBoundingClientRect().right
+  g.style.width = 'min-content'
+  text.textContent = 'Approved'
+  const range = document.createRange(); range.selectNodeContents(text)
+  const lines = range.getClientRects().length
   text.textContent = kept
   g.style.width = width
-  return [{ i, kept, over }]
+  return [{ i, kept, over, lines }]
 }))
 
 /** 本則 story 的排列方向檢查(見檔頭「保證(排列方向)」);own = 是不是 RadioGroup 自己的 story(直排列距只量自己的)。 */
@@ -236,6 +251,7 @@ async function layoutResults(id, own) {
   if (own) for (const v of await longValueOverflow()) {
     layoutMeasured.values++
     results.push({ id: 'long-value', story: id, pass: v.over <= PX_TOLERANCE, label: `${id} 只剩文字的第 ${v.i + 1} 組「${v.kept.slice(0, 12)}」,換成沒有空白的長字 → 折行、不超出`, detail: `超出 ${v.over.toFixed(1)}px` })
+    results.push({ id: 'value-whole', story: id, pass: v.lines === 1, label: `${id} 只剩文字的第 ${v.i + 1} 組「${v.kept.slice(0, 12)}」,縮到最窄 → 一個字不拆開`, detail: `「Approved」佔 ${v.lines} 行` })
   }
   for (const g of (await measureRows(RADIO_GROUP, 'radio')).filter((x) => x.visible && x.rows.length >= 2)) {
     const tag = `${id} 第 ${g.gi + 1} 組${g.name ? `「${g.name}」` : ''}(${g.rows.length} 個選項)`
@@ -251,7 +267,10 @@ async function layoutResults(id, own) {
       }
     } else if (own) {
       const over = await longWordOverflow(g.gi)
-      if (over !== null) results.push({ id: 'long-word', story: id, pass: over <= PX_TOLERANCE, label: `${tag} 直排,選項是沒有空白的長字 → 折行、不超出群組`, detail: `超出 ${over.toFixed(1)}px` })
+      if (over !== null) {
+        results.push({ id: 'long-word', story: id, pass: over.over <= PX_TOLERANCE, label: `${tag} 直排,選項是沒有空白的長字 → 折行、不超出群組`, detail: `超出 ${over.over.toFixed(1)}px` })
+        results.push({ id: 'word-whole', story: id, pass: over.lines === 1, label: `${tag} 直排,縮到最窄 → 一個字不拆開`, detail: `「Approved」佔 ${over.lines} 行` })
+      }
       for (let i = 1; i < r.length; i++) {
         layoutMeasured.verticalPairs++
         const gap = r[i].top - r[i - 1].bottom

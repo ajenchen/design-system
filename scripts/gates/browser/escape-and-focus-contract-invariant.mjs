@@ -786,7 +786,7 @@ const MUTANTS = [
     // F-tab-context-return 連帶(BL-1450):它的「從右鍵選單的項目開對話框再關」兩格同樣靠這裡找到觸發鈕
     expectRed: ['F-menu', 'F-menu-fileviewer', 'F-self-focus-return', 'F-alert-return', 'F-remove-same-dialog', 'F-tab-context-return'],
     // 2026-12-24 起由裡往外每一層都記 → 只留最裡面那一顆
-    apply: (src) => replaceOnce(src, /const chain = openerChainOf\(opener \?\? \(radixTriggerOf\(content\) \? null : openerJustRemoved\(\)\)\)/, 'const chain = openerChainOf(opener ?? (radixTriggerOf(content) ? null : openerJustRemoved())).slice(0, 1).map(({ el }) => ({ el, layer: null }))'),
+    apply: (src) => replaceOnce(src, /const chain = openerChainOf\(opener \?\? \(canTakeFocus\(radixTriggerOf\(content\)\) \? null : openerJustRemoved\(\)\)\)/, 'const chain = openerChainOf(opener ?? (canTakeFocus(radixTriggerOf(content)) ? null : openerJustRemoved())).slice(0, 1).map(({ el }) => ({ el, layer: null }))'),
   },
   {
     id: 'self-focus-opener-unrecorded',
@@ -950,14 +950,14 @@ const MUTANTS = [
     what: '開啟者比對話框早一步拿掉時不往回找(減少動態時的選單、Alert 的動作、按了自己就不畫的按鈕:焦點已在 body,記不到開啟者)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-menu-select-still', 'F-opener-gone', 'F-alert-return', 'F-remove-same-dialog'],
-    apply: (src) => replaceOnce(src, /opener \?\? \(radixTriggerOf\(content\) \? null : openerJustRemoved\(\)\)/, 'opener'),
+    apply: (src) => replaceOnce(src, /opener \?\? \(canTakeFocus\(radixTriggerOf\(content\)\) \? null : openerJustRemoved\(\)\)/, 'opener'),
   },
   {
     id: 'opener-guess-over-trigger',
     what: '有觸發鈕也猜最近按的那一顆(BL-1450 修前:上一頁按過的連結早就不在了,程式打開的對話框關掉後焦點跑到頁面第一顆)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-opener-gone'],
-    apply: (src) => replaceOnce(src, /radixTriggerOf\(content\) \? null : openerJustRemoved\(\)/, 'openerJustRemoved()'),
+    apply: (src) => replaceOnce(src, /canTakeFocus\(radixTriggerOf\(content\)\) \? null : openerJustRemoved\(\)/, 'openerJustRemoved()'),
   },
   {
     id: 'command-enter-ignores-panel-buttons',
@@ -4489,7 +4489,7 @@ function PopoverOpensDialogScene({ heading }) {
     </div>
   )
 }
-// F-opener-gone(BL-1031):打開對話框的那一顆,關掉時停用了或不見了。how:disabled = 清空後自己停用;trigger = 同,用 DialogTrigger;late = 按過的那一顆先不見,之後才由程式打開 DialogTrigger 那一個;removed = 清空後連同它那一格都不畫;
+// F-opener-gone(BL-1031):打開對話框的那一顆,關掉時停用了或不見了。how:disabled = 清空後自己停用;trigger = 同,用 DialogTrigger;late = 按過的那一顆先不見,之後才由程式打開 DialogTrigger 那一個;off = 觸發鈕停用著,按另一顆同一下拿掉自己又打開;removed = 清空後連同它那一格都不畫;
 // row = 產品自己做的清單(沒接移除接力)刪中間一列;rowmenu / rowctx = 同,刪除在每一列自己的「⋯」選單 / 右鍵選單裡(選單跟著那一列一起不見);listmenu = 對話框裡沒有搜尋框的清單,用「⋯」刪掉最後一列;pair = 清空後連排在它前面的那一顆也不畫;menu = 選單項清空、觸發鈕停用;boxed = 整塊放在外層對話框裡、後面沒有別的控件;vanish = 按了自己就不畫(對話框記不到開啟者);alert = Alert 的動作同一下關掉 Alert 又開對話框
 function OpenerGoneScene({ how }) {
   const [rows, setRows] = React.useState(how.startsWith('row') ? ['舊合約', '報價單', '保固書'] : how === 'listmenu' ? ['報價單'] : ['舊合約', '報價單'])
@@ -4498,7 +4498,7 @@ function OpenerGoneScene({ how }) {
   const [failed, setFailed] = React.useState(true)
   if (how === 'boxed' || how === 'listmenu') window.__closeScene = () => setOuter(false)
   if (how.startsWith('row')) window.__dropRow = () => setRows((all) => all.filter((r) => r !== '報價單')) // 虛擬列表把那一列捲走:選單還開著、沒有人要它關
-  const empty = rows.length === 0
+  const empty = rows.length === 0 || how === 'off'
   const ask = <Button data-act="clear" variant="tertiary" disabled={empty} onClick={() => setAsking(true)}>全部清空</Button>
   const dialog = (trigger) => (
     <Dialog open={asking} onOpenChange={setAsking}>{trigger && <DialogTrigger asChild><Button data-act="clear" variant="tertiary" disabled={empty}>全部清空</Button></DialogTrigger>}
@@ -4518,9 +4518,9 @@ function OpenerGoneScene({ how }) {
       {how === 'alert' && failed && <Alert variant="error" dismissible={false} title="沒有匯入成功" endContent={<Button size="xs" variant="tertiary" data-act="clear" onClick={() => { setFailed(false); setAsking(true) }}>看原因</Button>} />}
       <div style={{ display: 'flex' }}>
         {/* 排在最前面:猜它的話會落在「匯入」,跟觸發鈕分得開 */}
-        {how === 'late' && failed && <Button variant="tertiary" data-act="gone" onClick={() => setFailed(false)}>前往清單</Button>}
+        {(how === 'late' || how === 'off') && failed && <Button variant="tertiary" data-act="gone" onClick={() => { setFailed(false); if (how === 'off') setAsking(true) }}>前往清單</Button>}
         <Button variant="tertiary">匯入</Button>
-        {how === 'trigger' || how === 'late' ? dialog(true)
+        {how === 'trigger' || how === 'late' || how === 'off' ? dialog(true)
           : how === 'menu' ? <DropdownMenu><DropdownMenuTrigger asChild><Button data-act="clear" variant="tertiary" disabled={empty}>更多</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem data-act="confirm" onSelect={() => setRows([])}>全部清空</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
           : how === 'removed' ? !empty && <span>{ask}</span>
           : how === 'vanish' ? !asking && !empty && <span>{ask}</span>
@@ -4528,7 +4528,7 @@ function OpenerGoneScene({ how }) {
           : how !== 'alert' && !how.startsWith('row') && ask}</div>
       <ul {...(how === 'rowmenulist' && { 'data-act': 'scroller', style: { height: 60, overflowY: 'auto' } })}>{rows.map((r) => <li key={r}>{r}{how.startsWith('rowmenu') && more(r)}{how === 'rowctx' && byRightClick(r)}{how === 'row' && <Button size="xs" variant="tertiary" data-act={r === '報價單' ? 'clear' : undefined} onClick={() => setAsking(true)}>刪除{r}</Button>}</li>)}{how === 'rowmenulist' && <li style={{ height: 300 }}>以上是全部</li>}</ul>
       {how !== 'boxed' && <Button variant="tertiary" data-act="add">新增項目</Button>}
-      {how !== 'trigger' && how !== 'late' && how !== 'menu' && !/^row./.test(how) && dialog(false)}
+      {how !== 'trigger' && how !== 'late' && how !== 'off' && how !== 'menu' && !/^row./.test(how) && dialog(false)}
       {how === 'rowmenukeep' && <div data-act="scroller" style={{ height: 60, overflowY: 'auto' }}><div style={{ height: 400 }}>很長的說明</div></div>}
     </div>
   )
@@ -6562,7 +6562,7 @@ const SCENES = {
   popoverOpensDialog: () => <PopoverOpensDialogScene />,
   ...Object.fromEntries(['dialog', 'sheet', 'popover'].flatMap((kind) => ['auto', 'effect'].map((how) => ['selfFocus-' + kind + '-' + how, () => <SelfFocusScene kind={kind} how={how} />]))),
   popoverNamedByHeading: () => <PopoverOpensDialogScene heading />,
-  ...Object.fromEntries(['disabled', 'trigger', 'removed', 'row', 'rowmenu', 'rowmenuown', 'rowmenukeep', 'rowmenulist', 'rowmenuagain', 'rowctx', 'listmenu', 'pair', 'menu', 'boxed', 'vanish', 'late', 'alert'].map((how) => ['openerGone-' + how, () => <OpenerGoneScene how={how} />])),
+  ...Object.fromEntries(['disabled', 'trigger', 'removed', 'row', 'rowmenu', 'rowmenuown', 'rowmenukeep', 'rowmenulist', 'rowmenuagain', 'rowctx', 'listmenu', 'pair', 'menu', 'boxed', 'vanish', 'late', 'off', 'alert'].map((how) => ['openerGone-' + how, () => <OpenerGoneScene how={how} />])),
   remove: () => <RemoveScene />,
   members: () => <MemberListScene />,
   rowMenu: () => <RowMenuScene />,
@@ -8000,7 +8000,7 @@ async function runChecks(page, only, claim = () => true) {
     if (how === 'rowctx' && mouse) await page.click('[data-act="clear"]', { button: 'right' })
     else if (how === 'rowctx') { await d.focus('[data-act="clear"]'); await d.press('Shift+F10') }
     else if (how === 'late') { await press('[data-act="gone"]'); await page.waitForSelector('[data-act="gone"]', { state: 'detached', timeout: WAIT_CAP_MS }); await d.settle(); await page.evaluate(() => window.__reopen()) }
-    else await press('[data-act="clear"]')
+    else await press(how === 'off' ? '[data-act="gone"]' : '[data-act="clear"]')
     await waitSel('[data-act="confirm"]', '按了之後沒開')
     if (how === 'rowmenuagain') {
       await d.press('Escape'); await page.waitForSelector('[data-act="confirm"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('選單收不掉') })
@@ -8047,7 +8047,7 @@ async function runChecks(page, only, claim = () => true) {
     '不見了': await afterOpenerGone('removed'), '自己做的清單刪一列': await afterOpenerGone('row'), '從列上的選單刪一列': await afterOpenerGone('rowmenu'), '從列上的選單刪一列,滑鼠': await afterOpenerGone('rowmenu', { mouse: true }), '從右鍵選單刪一列': await afterOpenerGone('rowctx', { mouse: true }), '選單開著,那一列被捲走': await afterOpenerGone('rowmenu', { away: true }), '選項自己刪、不關選單': await afterOpenerGone('rowmenuown'), '選過一項,旁邊那一塊自己捲,那一列才拿掉': await afterOpenerGone('rowmenukeep', { away: true }), '選過一項,清單自己捲一下,那一列還看得到才拿掉': await afterOpenerGone('rowmenulist', { away: true, by: 8 }), '選過一項,那一列在清單裡捲到看不到才拿掉': await afterOpenerGone('rowmenulist', { away: true, by: 200 }), '關過一次、程式打開再捲走': await afterOpenerGone('rowmenuagain', { away: true }), '右鍵選單用鍵盤開著捲走': await afterOpenerGone('rowctx', { away: true }), '對話框裡的清單刪到空': await afterOpenerGone('listmenu'), '連前面那一顆一起不見': await afterOpenerGone('pair'), '停用,選單': await afterOpenerGone('menu'), '停用,在外層對話框裡': await afterOpenerGone('boxed'),
     '按了自己就不畫': await afterOpenerGone('vanish'), '按了自己就不畫,取消後又畫回來': await afterOpenerGone('vanish', { cancel: true }), '同一下關掉 Alert': await afterOpenerGone('alert', { before: '[data-act="add"]', cancel: true }), '同一下關掉 Alert,滑鼠直接按': await afterOpenerGone('alert', { mouse: true, cancel: true }),
     '沒停用,量不到大小': await afterOpenerGone('boxed', { cancel: true, noLayout: true }),
-    '按過的早就不見,程式打開,觸發鈕在': await afterOpenerGone('late', { cancel: true }), '按過的早就不見,程式打開,觸發鈕在,滑鼠': await afterOpenerGone('late', { cancel: true, mouse: true }),
+    '按過的早就不見,程式打開,觸發鈕在': await afterOpenerGone('late', { cancel: true }), '按過的早就不見,程式打開,觸發鈕在,滑鼠': await afterOpenerGone('late', { cancel: true, mouse: true }), '觸發鈕停用,按的那顆同時不見': await afterOpenerGone('off', { cancel: true }), '觸發鈕停用,按的那顆同時不見,滑鼠': await afterOpenerGone('off', { cancel: true, mouse: true }),
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })
   gone['減少動態,停用'] = await afterOpenerGone('disabled')
@@ -8055,7 +8055,7 @@ async function runChecks(page, only, claim = () => true) {
   gone['減少動態,從列上的選單刪一列'] = await afterOpenerGone('rowmenu')
   await page.emulateMedia({ reducedMotion: null })
   check('F-opener-gone', 'contract', '打開對話框(或選單)的那一顆在關掉時停用了、不見了,或按下那一刻就跟著消失 → 焦點到它原來位置的下一站,沒有才上一站(同一個位置又畫回來的就是它;連前面那一顆一起不見、認不出位置 → 那一塊的第一站);在外層對話框裡只在那裡面找;跟自己那一層一起消失的(Alert 裡的、換開下一個的對話框)→ 進那一層之前的那一顆;連頁面外殼一起換掉 → 不搬,只換 main → 新內容的第一站;「跳到主要內容」不是落點;滑鼠的不畫框',
-    JSON.stringify(gone) === JSON.stringify({ '對話框換開下一個 → Esc': 'BUTTON:新增專案|框', '換開兩次 → 完成': 'BUTTON:新增專案|框', '換開兩次 → 完成,滑鼠': 'BUTTON:新增專案', '換開下一個 → 上一步 → Esc': 'BUTTON:新增專案|框', '換開兩次 → 完成,「新增專案」也停用了': 'BUTTON:說明|框', '換到另一頁': 'BODY,側欄開關按得到', '換到另一頁,滑鼠': 'BODY,側欄開關按得到', '外殼留著、只換 main': 'BUTTON:新增專案|框', '不見了,整頁只剩「跳到主要內容」': 'BODY', '停用': 'BUTTON:新增項目|框', '停用,滑鼠': 'BUTTON:新增項目', '停用,DialogTrigger': 'BUTTON:新增項目|框', '不見了': 'BUTTON:新增項目|框', '自己做的清單刪一列': 'BUTTON:刪除保固書|框', '從列上的選單刪一列': 'BUTTON:更多保固書|框', '從列上的選單刪一列,滑鼠': 'BUTTON:更多保固書', '從右鍵選單刪一列': 'BUTTON:預覽保固書', '選單開著,那一列被捲走': 'BODY', '選項自己刪、不關選單': 'BUTTON:更多保固書|框', '選過一項,旁邊那一塊自己捲,那一列才拿掉': 'BUTTON:更多保固書|框', '選過一項,清單自己捲一下,那一列還看得到才拿掉': 'BUTTON:更多保固書|框', '選過一項,那一列在清單裡捲到看不到才拿掉': 'BODY', '關過一次、程式打開再捲走': 'BODY', '右鍵選單用鍵盤開著捲走': 'BODY', '對話框裡的清單刪到空': 'BUTTON:取消|框', '連前面那一顆一起不見': 'BUTTON:匯入|框', '停用,選單': 'BUTTON:新增項目|框', '停用,在外層對話框裡': 'BUTTON:匯入|框', '按了自己就不畫': 'BUTTON:新增項目|框', '按了自己就不畫,取消後又畫回來': 'BUTTON:全部清空|框', '同一下關掉 Alert': 'BUTTON:新增項目|框', '同一下關掉 Alert,滑鼠直接按': 'BUTTON:匯入|框', '沒停用,量不到大小': 'BUTTON:全部清空|框', '按過的早就不見,程式打開,觸發鈕在': 'BUTTON:全部清空|框', '按過的早就不見,程式打開,觸發鈕在,滑鼠': 'BUTTON:全部清空|框', '減少動態,停用': 'BUTTON:新增項目|框', '減少動態,換開兩次 → 完成': 'BUTTON:新增專案|框', '減少動態,從列上的選單刪一列': 'BUTTON:更多保固書|框' }), gone)
+    JSON.stringify(gone) === JSON.stringify({ '對話框換開下一個 → Esc': 'BUTTON:新增專案|框', '換開兩次 → 完成': 'BUTTON:新增專案|框', '換開兩次 → 完成,滑鼠': 'BUTTON:新增專案', '換開下一個 → 上一步 → Esc': 'BUTTON:新增專案|框', '換開兩次 → 完成,「新增專案」也停用了': 'BUTTON:說明|框', '換到另一頁': 'BODY,側欄開關按得到', '換到另一頁,滑鼠': 'BODY,側欄開關按得到', '外殼留著、只換 main': 'BUTTON:新增專案|框', '不見了,整頁只剩「跳到主要內容」': 'BODY', '停用': 'BUTTON:新增項目|框', '停用,滑鼠': 'BUTTON:新增項目', '停用,DialogTrigger': 'BUTTON:新增項目|框', '不見了': 'BUTTON:新增項目|框', '自己做的清單刪一列': 'BUTTON:刪除保固書|框', '從列上的選單刪一列': 'BUTTON:更多保固書|框', '從列上的選單刪一列,滑鼠': 'BUTTON:更多保固書', '從右鍵選單刪一列': 'BUTTON:預覽保固書', '選單開著,那一列被捲走': 'BODY', '選項自己刪、不關選單': 'BUTTON:更多保固書|框', '選過一項,旁邊那一塊自己捲,那一列才拿掉': 'BUTTON:更多保固書|框', '選過一項,清單自己捲一下,那一列還看得到才拿掉': 'BUTTON:更多保固書|框', '選過一項,那一列在清單裡捲到看不到才拿掉': 'BODY', '關過一次、程式打開再捲走': 'BODY', '右鍵選單用鍵盤開著捲走': 'BODY', '對話框裡的清單刪到空': 'BUTTON:取消|框', '連前面那一顆一起不見': 'BUTTON:匯入|框', '停用,選單': 'BUTTON:新增項目|框', '停用,在外層對話框裡': 'BUTTON:匯入|框', '按了自己就不畫': 'BUTTON:新增項目|框', '按了自己就不畫,取消後又畫回來': 'BUTTON:全部清空|框', '同一下關掉 Alert': 'BUTTON:新增項目|框', '同一下關掉 Alert,滑鼠直接按': 'BUTTON:匯入|框', '沒停用,量不到大小': 'BUTTON:全部清空|框', '按過的早就不見,程式打開,觸發鈕在': 'BUTTON:全部清空|框', '按過的早就不見,程式打開,觸發鈕在,滑鼠': 'BUTTON:全部清空|框', '觸發鈕停用,按的那顆同時不見': 'BUTTON:匯入|框', '觸發鈕停用,按的那顆同時不見,滑鼠': 'BUTTON:匯入|框', '減少動態,停用': 'BUTTON:新增項目|框', '減少動態,換開兩次 → 完成': 'BUTTON:新增專案|框', '減少動態,從列上的選單刪一列': 'BUTTON:更多保固書|框' }), gone)
   })
 
   await part(async () => {
