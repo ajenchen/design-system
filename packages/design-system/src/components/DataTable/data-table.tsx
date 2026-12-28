@@ -6949,9 +6949,9 @@ function DataTableInner<TData extends RowData>(
           // 樹狀的試算表模式(treegrid):第幾層、展開沒有掛在列上,左右釘選面板裡同一列的那幾段都掛;不能展開的列不掛 aria-expanded(data-table.spec.md「ARIA / Pattern」)
           {...(isTreeGrid && { 'aria-level': (row.depth ?? 0) + 1, 'aria-expanded': row.getCanExpand() ? row.getIsExpanded() : undefined })}
           className={cn(
-            'group/row flex',
+            'group/row flex min-h-[var(--table-standard-row)]',
             top === undefined ? 'relative' : 'absolute left-0 w-full',
-            // 列不釘高、不裁切(列高合成一套,BL-168 (3)):最矮 = x 由格子的第一行盒 + 內距撐出,內容多就往下長。
+            // 列不釘高、不裁切(列高合成一套,BL-168 (3)):最矮 = x,內容多就往下長。x 寫在列上,不等格子撐:欄全部釘住時中間那一區沒有格子,只剩 1px,虛擬捲動卻拿它當列高
             rowTopAligned ? 'items-start' : 'items-center',
             // v15.3 hover bg canonical:hover class 永遠生效,但 onMouseOver delegate
             // 在 drag 期間只允許 source row 寫 data-hovered → 其他 row 自然不顯 bg。

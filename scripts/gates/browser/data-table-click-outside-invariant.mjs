@@ -1857,6 +1857,8 @@ const PINS_RIGHT = ['c6', 'c7']
 const PINS = ['c0'], PINS2 = ['c0', 'c1'], PINS3 = ['c0', 'c1', 'c2']
 const Around = ({ wide, children }: any) => <div style={{ width: wide ? 1500 : 700 }}><button type="button" id="before">前</button>{children}<button type="button" id="after">後</button></div>
 const T = React.memo((p: any) => <DataTable getRowId={rowId} {...p} />)
+/** 寫明是文字欄、不換行:列高不會變,不走量三區列高那一條 */
+const LINES = PLAIN.slice(0, 2).map((c: any) => ({ ...c, meta: { type: 'string' } }))
 /** 直接用並存那支 hook 的元件:一直掛著,關掉之後沒有別的事讓它再重畫 */
 const Beside = () => { const [on, set] = React.useState(false), self = React.useRef<HTMLDivElement>(null), keep = React.useCallback(() => (self.current ? [self.current] : []), []); useOverlayCoexistence(on, keep); (window as any).__beside = set; return <div ref={self} data-beside><button type="button" id="alive">留著</button></div> }
 /* attr = 用 hidden 屬性藏(分頁籤留著面板時就是這樣);預設改 style。flushSync:打開的同一刻就讀得到,不必等下一格 */
@@ -2020,6 +2022,7 @@ const CASES: any = {
   'hide-width': () => <Width><T columns={WRAP} data={LONG} pinnedLeftColumns={PINS} /></Width>,
   'hide-dense': () => <Width><T columns={WRAP} data={TALL} maxHeight={400} /></Width>, 'hide-dense-flat': () => <Width><T columns={PLAIN} data={TALL} maxHeight={400} /></Width>,
   'hide-dense-pins': () => <Width><T columns={WRAP} data={TALL} maxHeight={400} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} /></Width>, 'hide-dense-few': () => <Width><T columns={WRAP} data={TALL.slice(0, 12)} maxHeight={400} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} /></Width>,
+  'all-pinned': () => <T columns={LINES} data={TALL} maxHeight={400} pinnedLeftColumns={['c0']} pinnedRightColumns={['c1']} />,
   'under-fill': () => <Capped />,
   'jump-wrap': () => <Around><T columns={WRAP} data={TALL} maxHeight={300} /></Around>,
   'up-left': () => <Up pinnedLeftColumns={PINS} />, 'up-right': () => <Up pinnedRightColumns={PINS_C2} />, 'up-both': () => <Up pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'up-actions': () => <Up rowActions={actions} />, 'up-more': () => <More />, 'up-pick': () => <Up pinnedLeftColumns={PINS} selectable />, 'up-dialog': () => <UpDialog />, 'up-sheet': () => <Up spreadsheetMode />,
@@ -2637,6 +2640,19 @@ const SOURCE_ROWS = [
         out.push([`${name}${part ? '最底' : ''}${act}`, Math.max(...end.map(([no, y]) => (was.has(no) ? Math.round(Math.abs(was.get(no) - y)) : 999)))])
       }
       return [out.every(([, off]) => off <= 1), out.map(([name, off]) => `${name} ${off === 999 ? '少了列' : off}`).join('、')]
+    } },
+  { id: 'Q-all-pinned', group: 'width', show: 'all-pinned', what: '每一欄都釘住(中間一欄都沒有)的長表,最上面與最底 → 列一條接一條,左、中、右同一列一樣高',
+    run: async ({ page, d }) => {
+      const seen = []
+      for (const part of [0, 1]) {
+        await page.evaluate((part) => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollTop = box.scrollHeight * part }, part); await d.settle()
+        seen.push(await page.evaluate(() => {
+          const lanes = ['left', 'center', 'right'].map((side) => [...document.querySelectorAll(`[data-datatable-panel="${side}"] > [data-row-index]`)].map((r) => r.getBoundingClientRect()))
+          return { rows: lanes.map((l) => l.length), tall: Math.round(lanes[0][0]?.height), gap: Math.max(...lanes.flatMap((l) => l.slice(1).map((r, i) => Math.abs(r.top - l[i].bottom)))), off: Math.max(...lanes[0].flatMap((r, i) => lanes.map((l) => Math.abs(l[i]?.height - r.height)))) }
+        }))
+      }
+      if (seen.some(({ rows, tall }) => rows.some((n) => n !== rows[0] || n < 10) || !(tall > 20))) throw new InstrumentError(`三區的列沒有都畫出來:${JSON.stringify(seen)}`)
+      return [seen.every(({ gap, off }) => gap < 0.5 && off < 0.5), JSON.stringify(seen)]
     } },
   { id: 'Q-under-follows', group: 'under', show: 'under-fill', what: '長表改高度上限、換尺寸、填滿的外框變高變矮(掛著的列沒換)→ 墊在最下面的那塊骨架一直到捲動盒的底,不用捲一下才跟上',
     run: async ({ page, d }) => {
@@ -3275,6 +3291,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /queueMicrotask\(\(\) => \{ S\.shown = true; /, 'queueMicrotask(() => { ') },
   { id: 'shown-lanes-late', group: 'width', what: '再打開的那一格,三區等高重量完晚一格才寫上去', file: DATA_TABLE, red: ['Q-hide-dense-first'],
     apply: (src) => replaceOnce(src, /shellRef\.current\.shown \? flushSync\(\(\) => syncSharedRowHeights\(\)\) : /, '') },
+  { id: 'row-only-as-tall-as-cells', group: 'width', what: '列的最矮高只靠格子撐:中間一欄都沒有時只剩 1px,虛擬捲動拿它當列高,全部疊在一起(修前)', file: DATA_TABLE, red: ['Q-all-pinned'],
+    apply: (src) => replaceOnce(src, / min-h-\[var\(--table-standard-row\)\]/, '') },
   { id: 'ground-keeps-watching', group: 'width', what: '看表格大小的那一支收到後沒有先放開:同一輪裡表格又變高,瀏覽器丟錯誤(BL-1399 修前)', file: 'components/DataTable/lib/use-table-underlay.ts', red: ['Q-hide-width-quiet'],
     apply: (src) => replaceOnce(src, /size\.disconnect\(\)(?=\n +lookAgain)/, '') },
   // 兩列都要紅:沒有接回來 = 打開的那一輪少了比捲動盒淺的那一層,捲動盒在同一輪變高就送不到,也丟同一種錯(逐輪記過是誰收到)
