@@ -252,6 +252,7 @@
  *                      只移除別列):焦點回那一顆;跟著被移除:下一列的勾選框(樹 = 下一列)、清空(逐一勾完、按表頭「全選」、或頁面一打開就全部選好第一下就用滑鼠按)→ 表格本身(修前移除都掉到 body;有選取才掛的連清掉選取也掉)。
  *                      頁面一打開就選好、第一下就用滑鼠按 → 當成從它服務的清單進來(表格、樹、產品自組清單),不認旁邊勾著的篩選,樹不自己捲
  *                      經過上方的擴選提示列才進來的一樣(提示列跟著一起消失);整塊放在對話框裡時,清單接好的焦點不被那一列再搬到對話框裡第一個控件
+ *   F-bulk-landing-own (2026-12-28)批次動作做完,產品自己把焦點放到整塊搜尋結果上(那一塊也包著進來之前的勾選框)→ 留在那裡,不被搬回勾選框
  *   F-scroll-away      (2026-12-26,BL-1234)列上的「⋯」開著選單 / Popover(有沒有觸發鈕都算)、或焦點只停在它上面時,把那一列捲走(虛擬捲動的表格、一般清單)→ 焦點還在原處、位置不變,
  *                      捲回來接著用、按 Esc 回「⋯」;看不到時按 Enter 不執行;資料重抓焦點還在、那一列被別人刪掉畫面不動;焦點已在別處的不搶
  *                      畫面動不動 = 正在看的那一列(資料的列)離表頭幾 px,不是捲動位置(2026-12-27,BL-1450:上面少一列,捲動位置本來就要跟著少一列的高)
@@ -481,7 +482,7 @@
  *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm / F-remove-table-own;選單關閉不問移除接力 → F-remove-menu / F-remove-table-own;對話框還焦點不問移除接力 → F-remove-confirm;
  *   內建接力晚一步才登記落點 → F-remove-table-dialog(DataTable)/ F-remove-tree-dialog(TreeView);登記的落點不看焦點已被接走 → F-remove-table-dialog-undo(連帶 F-alert-return);TreeView 的列搬到別層時不給落點 → F-move-tree-dialog;
  *   接力放焦點時不說是滑鼠造成的(共用那一支、DataTable、TreeView 各一個)→ F-remove-ring-mouse(共用那一支連帶 F-bulk-remove);鍵盤造成的也說不畫 → F-remove-ring-key;
- *   批次動作列拿掉時不還焦點、把從確認框回來當成進來 → F-bulk-return / F-bulk-remove;往回找選單是誰開的時不看打開那一刻記下的按鈕 → F-bulk-return / F-menu-closes-side;Alert 拿掉時不還焦點 → F-alert-return,連經過提示列的兩列;從對話框外面進來也照記、停在對話框外框、進來之前的那一顆拿掉後不從所在的浮層往回找(接力、落點各一個)、一般頁面不找它的下一站、整段換掉也找、不交給確認框關閉那一步 → F-alert-return;一打開就選好時只認表格 → F-bulk-return / F-bulk-remove,樹只認畫出來的列、認成旁邊勾著的篩選、還給樹的那一列時自己捲 → F-bulk-return;登記的那一顆還在就當成沒有落點、清單不認得它是一層、只在列先拆掉時才算得出來、表格不認得勾選框那一格、表格不管停在「全選」的焦點、把停用的「全選」當成接得住、把清單接好的焦點再搬走、一打開就選好時不拿它服務的那張表格頂替進來之前的那一顆、拿到旁邊沒選的那一張(服務的是表格、是自組清單都算;連帶 F-bulk-return)→ F-bulk-remove;
+ *   批次動作列拿掉時不還焦點、把從確認框回來當成進來 → F-bulk-return / F-bulk-remove;往回找選單是誰開的時不看打開那一刻記下的按鈕 → F-bulk-return / F-menu-closes-side;Alert 拿掉時不還焦點 → F-alert-return,連經過提示列的兩列;從對話框外面進來也照記、停在對話框外框、進來之前的那一顆拿掉後不從所在的浮層往回找(接力、落點各一個)、一般頁面不找它的下一站、整段換掉也找、不交給確認框關閉那一步 → F-alert-return;一打開就選好時只認表格 → F-bulk-return / F-bulk-remove,樹只認畫出來的列、認成旁邊勾著的篩選、還給樹的那一列時自己捲 → F-bulk-return;登記的那一顆還在就當成沒有落點、清單不認得它是一層、只在列先拆掉時才算得出來、表格不認得勾選框那一格、表格不管停在「全選」的焦點、把停用的「全選」當成接得住、把清單接好的焦點再搬走、一打開就選好時不拿它服務的那張表格頂替進來之前的那一顆、拿到旁邊沒選的那一張(服務的是表格、是自組清單都算;連帶 F-bulk-return)→ F-bulk-remove;焦點有沒有掉、對著要去的那一顆問 → F-bulk-landing-own;
  *   錨點看不到時一律用 visibility 藏 / 虛擬捲動拆掉握著焦點的列 / 那一列用物件找不用列 id / 看不到的選單、名片照樣執行 Enter / 被刪時把畫面捲過去 → F-scroll-away;
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   背景判斷只看 aria-hidden → K-cmdb-live / K-cmddot-modal;把 Popover 當 modal → K-cmddot-popover;⌘. 不看 modal → K-cmddot-modal;沒有面板的頁也接 ⌘. → K-cmddot-none;右側面板不還焦點 → F-aside-*;
@@ -2071,10 +2072,19 @@ const MUTANTS = [
   },
   {
     id: 'focus-layer-retakes-settled-focus',
-    what: '清單的接力已經把焦點接好(樹移除一列 → 下一列),那一塊還是照自己的退路再搬一次(→ 樹的第一列)',
+    what: '清單的接力已經把焦點接好(樹移除一列 → 下一列)、或產品自己放好了(整塊搜尋結果),那一塊還是照自己的退路再搬一次(→ 樹的第一列、原本那顆勾選框)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-bulk-remove'],
+    expectRed: ['F-bulk-remove', 'F-bulk-landing-own'],
     apply: (src) => replaceOnce(src, /\n {4}if \(now !== overlay && !isFocusLost\(now, overlay\) && !resting\.layers\.some\(\(open\) => open\.contains\(now\)\)\) return null\n/, '\n    void now\n'),
+  },
+  {
+    id: 'focus-layer-settled-asks-target',
+    what: '焦點有沒有掉、對著要去的那一顆問:產品把焦點放在整塊搜尋結果上,它包著那顆勾選框,也被當成掉了、搬回勾選框',
+    file: 'lib/overlay-focus-return.ts',
+    // F-bulk-remove 不連帶:清單接到的是別的一列(樹 = 下一列),跟要去的那一顆互不包含,這樣問也認得出沒掉
+    expectRed: ['F-bulk-landing-own'],
+    apply: (src) => replaceOnce(replaceOnce(src, /\n {4}if \(now !== overlay && !isFocusLost\(now, overlay\) && !resting\.layers\.some\(\(open\) => open\.contains\(now\)\)\) return null\n/, '\n    void now\n'),
+      /if \(to\) giveBack\(to\)/, 'if (to && isFocusLost(now, to)) giveBack(to)'),
   },
   {
     id: 'bulk-bar-dialog-unregistered',
@@ -3803,6 +3813,7 @@ const MUTANTS = [
 const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { InfoTooltip } from '@/design-system/components/InfoTooltip/info-tooltip'
@@ -5049,6 +5060,19 @@ function BulkBarScene({ list = 'table', always, hint, boxed, preset, beside, fol
     </div>
   )
   return boxed ? <><Button>挑收件人</Button><Dialog open={open}><DialogContent width={960}><DialogHeader><DialogTitle>挑收件人</DialogTitle></DialogHeader><DialogBody>{page}</DialogBody></DialogContent></Dialog></> : page
+}
+// F-bulk-landing-own:處理完,產品自己把焦點放到整塊搜尋結果上(清空選取的畫面先更新好,再放焦點)
+function BulkResultsScene() {
+  const [picked, setPicked] = React.useState([])
+  const resultsRef = React.useRef(null)
+  const clear = () => { count('bulkBar'); setPicked([]) }
+  return (
+    <section ref={resultsRef} tabIndex={-1} aria-label="搜尋結果">
+      <ul>{RECIPIENTS.map((r) => (
+        <li key={r.id}><Checkbox aria-label={'選取 ' + r.name} checked={picked.includes(r.id)} onCheckedChange={(on) => setPicked((ids) => (on ? [...ids, r.id] : ids.filter((id) => id !== r.id)))} /></li>))}</ul>
+      {picked.length > 0 && <BulkActionBar selection={picked} onClearSelection={clear} actions={<Button variant="tertiary" data-bulk="標成已處理" onClick={() => { flushSync(clear); resultsRef.current.focus() }}>標成已處理</Button>} />}
+    </section>
+  )
 }
 function ComposerScene() {
   const [value, setValue] = React.useState('')
@@ -6657,6 +6681,7 @@ const SCENES = {
   bulkBarTreeFolded: () => <BulkBarScene list="tree" always preset={2} folded beside />,
   bulkBarCards: () => <BulkBarScene list="cards" always preset={2} beside />,
   bulkBarTreeAll: () => <BulkBarScene list="tree" always preset />,
+  bulkBarResults: () => <BulkResultsScene />,
   'openerGone-page': () => <PageSceneInShell swap="shell" />,
   'openerGone-main': () => <PageSceneInShell swap="main" />,
   'openerGone-only': () => <PageSceneInShell />,
@@ -6807,7 +6832,7 @@ window.__extra = {
   tableRemoveOwn: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemoveOwn ?? 0, tableItselfFocused: window.__calls.tableItselfFocused ?? 0 }),
   tableRemoveDialog: () => ({ rows: q('[data-table-remove]') ? new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size : null, removes: window.__calls.tableRemoveDialog ?? 0, saved: window.__calls.tableRemoveSaved ?? 0 }),
   relayRing: () => ({ removes: window.__calls.relayRing ?? 0 }),
-  ...Object.fromEntries(['bulkBar', 'bulkBarWhen', 'bulkBarOwn', 'bulkBarOwnId', 'bulkBarTree', 'bulkBarHint', 'bulkBarBoxed', 'bulkBarBoxedNarrow', 'bulkBarPreset', 'bulkBarBeside', 'bulkBarPresetBeside', 'bulkBarOwnBeside', 'bulkBarOwnPreset', 'bulkBarTreePreset', 'bulkBarTreeFolded', 'bulkBarCards', 'bulkBarTreeAll'].map((key) => [key, () => ({ done: window.__calls.bulkBar ?? 0, bar: !!q('[data-toolbar]') })])),
+  ...Object.fromEntries(['bulkBar', 'bulkBarWhen', 'bulkBarOwn', 'bulkBarOwnId', 'bulkBarTree', 'bulkBarHint', 'bulkBarBoxed', 'bulkBarBoxedNarrow', 'bulkBarPreset', 'bulkBarBeside', 'bulkBarPresetBeside', 'bulkBarOwnBeside', 'bulkBarOwnPreset', 'bulkBarTreePreset', 'bulkBarTreeFolded', 'bulkBarCards', 'bulkBarTreeAll', 'bulkBarResults'].map((key) => [key, () => ({ done: window.__calls.bulkBar ?? 0, bar: !!q('[data-toolbar]') })])),
   treeRemoveDialog: () => ({ rows: document.querySelectorAll('#scene-dialog [data-tree-row]').length, removes: window.__calls.treeRemoveDialog ?? 0, archived: Array.from(document.querySelectorAll('#scene-dialog [data-tree-row][aria-level="2"]')).map((e) => e.dataset.treeRow) }),
   comp: () => ({ tags: document.querySelectorAll('[data-collection-remove]').length, value: q('textarea')?.value }),
   rename: () => {
@@ -9051,6 +9076,8 @@ async function runChecks(page, only, claim = () => true) {
   }
   check('F-bulk-return', 'contract', '批次動作列用完就不見、進到它之前的勾選框還在(×、取消確認框後再按 ×、從確認框、只移除別列、從「全選」進來、中間經過擴選提示列;產品有選取才掛也一樣)→ 焦點回那一顆勾選框,滑鼠的不畫框;在提示列按「點此選取全部」再按「清除選取項目」也一樣(修前有選取才掛的、經確認框的、經過提示列的都掉到 body);頁面一打開就選好、第一下就用滑鼠按 → 選好的那一顆(樹 = 停靠點那一列,樹不自己捲),旁邊勾著的篩選不算',
     JSON.stringify(back) === JSON.stringify({ '取消確認框 → ×': 'BUTTON:選取 陳大文|框', '× 有選取才掛': 'BUTTON:選取 陳大文|框', '× 有選取才掛,滑鼠': 'BUTTON:選取 陳大文', '⋯ → 封存 → 確定': 'BUTTON:選取 陳大文|框', '自組清單只移除別列(移除… → 確定)': 'BUTTON:選取 陳大文|框', '選單按鈕自己寫了 id,開了收起、再開一次選「標成已通知」': 'BUTTON:選取 陳大文|框', '全選 → ×': 'BUTTON:全選可見列|框', '全選 → 經過提示列 → ×': 'BUTTON:全選可見列|框', '全選 → 經過提示列 → 封存 → 確定': 'BUTTON:全選可見列|框', '全選 → 提示列擴選、再清除': 'BUTTON:全選可見列|框', '自組清單一打開就選好 → ×,滑鼠': 'BUTTON:選取 陳大文', '樹一打開就選好 → ×,滑鼠': 'DIV:王小明', '同上,選好的列已捲出畫面': 'DIV:王小明', '同上,選好的列收在資料夾裡、旁邊有一顆勾著的篩選': 'DIV:業務部', '選好了沒畫成勾選框、旁邊有一顆勾著的篩選 → ×,滑鼠': 'BODY' }), back)
+  const own = await bulk('bulkBarResults', ['王小明'], ['標成已處理'])
+  check('F-bulk-landing-own', 'contract', '批次動作做完,產品自己把焦點放到整塊搜尋結果上(那一塊也包著進來之前的勾選框)→ 留在那裡,不被搬回勾選框', own === 'SECTION:搜尋結果|框', own)
   const onward = {
     '移除': await bulk('bulkBar', pair, ['移除']),
     '移除,滑鼠': await bulk('bulkBar', pair, ['移除'], true),
