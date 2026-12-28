@@ -204,7 +204,7 @@ InlineEdit 不含 async loading state。若 commit 需要 async 儲存,consumer 
 
 **Focus 管理(分流)**:
 
-- **進 edit**:自動 focus 控件（`autoFocus`）。打字的控件游標在字的最後,單行、多行都一樣(多行用 `../Field/field-edit-keys.ts` `focusAtEnd`;用鍵盤進編輯、設了 `editMaxRows` 也看得到游標,用滑鼠點進來的不捲、打字才捲到游標 —— 捲走的話連點兩下會選到別行的字),自訂 `renderEdit` 的由控件自己決定【AI 推導 2026-12-28;微軟的 Excel 快速鍵說明寫 `F2`「Edit the active cell and put the insertion point at the end of its contents」】。控件不接 `autoFocus`(例:Select 沒有這個 prop)、焦點停在 body 或宿主浮層上時,InlineEdit 把焦點交給編輯容器裡第一個可 Tab 到的元素(`../../lib/focus-after-trigger.ts` `tabbableOrder`)—— 否則焦點停在對話框本身,Enter / Esc 都到不了控件;控件自己把焦點搬進它的彈出層時不動【AI 推導】。
+- **進 edit**:自動 focus 控件（`autoFocus`）。打字的控件游標在字的最後,單行、多行都一樣(多行用 `../Field/field-edit-keys.ts` `focusAtEnd`;用鍵盤進編輯、設了 `editMaxRows` 也看得到游標,用滑鼠點進來的不捲、打字才捲到游標 —— 捲走的話連點兩下會選到別行的字),自訂 `renderEdit` 的由控件自己決定【AI 推導 2026-12-28;微軟的 Excel 快速鍵說明寫 `F2`「Edit the active cell and put the insertion point at the end of its contents」(<https://support.microsoft.com/en-us/accessibility/excel/keyboard-shortcuts-in-excel>)】。控件不接 `autoFocus`(例:Select 沒有這個 prop)、焦點停在 body 或宿主浮層上時,InlineEdit 把焦點交給編輯容器裡第一個可 Tab 到的元素(`../../lib/focus-after-trigger.ts` `tabbableOrder`)—— 否則焦點停在對話框本身,Enter / Esc 都到不了控件;控件自己把焦點搬進它的彈出層時不動【AI 推導】。
 - **有彈出層的控件(Select / Combobox / PeoplePicker / DatePicker / DatePicker.Range / TimePicker)由 `renderEdit` 傳 `defaultOpen`**:點一下進編輯就開好,焦點落點照全欄位家族的規則(`../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」三),同 DataTable 格的一步打開(`../DataTable/cell-registry.tsx`;`../DatePicker/date-picker.spec.md`「Open-pair rationale」)。不傳時焦點只落在觸發欄位、要再點一次才開【AI 推導】;來源 user 2026-11-27 原話「為何日期就地編輯點了第一下不會自動 focus?」。
 - **離開 edit**:鍵盤結算(Enter commit / Esc cancel)後焦點送回 view 按鈕 + focus-visible 藍框;**滑鼠 blur 結算刻意不回焦**(理由見「退出 edit 態(focus 分流)」段)。
 
