@@ -671,8 +671,8 @@ const MUTANTS = [
     // E-datatable-cell-widget 的第二下(回格導覽之後清游標)也是這一層 —— 拿掉它,第二下就直接關對話框,同一個根因連帶紅
     expectRed: ['E-datatable-cell-widget', 'E-datatable-cursor', 'E-datatable-hidden-col'],
     apply: (src) => replaceOnce(src,
-      /: escapeLayerProps\(\(hasCellCursor && editingCellId == null\) \|\| \(enabled && hasAnySelection\), 'self'\)\)\}/,
-      ': {})}'),
+      /\{\.\.\.escapeLayerProps\(\(hasCellCursor && editingCellId == null\) \|\| \(enabled && hasAnySelection\), 'self'\)\}/,
+      ''),
   },
   {
     id: 'datatable-cell-widget-no-layer',
