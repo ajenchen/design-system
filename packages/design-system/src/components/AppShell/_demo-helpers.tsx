@@ -91,7 +91,11 @@ export const ACME_PROJECTS: DemoProject[] = [
   { id: 'proj-mobile', label: '行動版 App 3.0' },
 ]
 
-// ── WorkspaceBrand(對齊 sidebar.stories.tsx)────────────────────────────
+// ── WorkspaceBrand(側欄與 AppShell 的範例共用這一份)──────────────────────
+// @canonical-pattern: chrome-header-brand
+// Avatar 方塊 + workspace 名稱,放進 SidebarHeader / GlobalHeader;不加 padding(標頭已用 loose token 給水平 padding)。
+// 字級 `text-body-lg font-medium`(16px),跟 page title 同級。
+// Per header-canonical.spec.md「跨家族共同視覺契約」與 sidebar.spec.md「Chrome 內容的約束」。
 
 // 2026-05-21 v15 — Chrome header avatar SSOT, semantic-correct revise(per user 抓 v14
 // RowSizeProvider hijack 是 semantic 漂移 + 「想辦法在語言正確下修到正確」directive):
@@ -111,6 +115,7 @@ export const ACME_PROJECTS: DemoProject[] = [
 // 它與 `--chrome-header-avatar-size: 1.5rem` token(`header-canonical.css`)由 scripts/tools/token-twin-invariant.mjs 鎖住相等
 // (2026-11-15 前是字面值 24 + 註解同步,稽核 P03);canonical 見 `header-canonical.spec.md` 4.5「24px raw Avatar」。
 export const WorkspaceBrand = () => (
+  // @layout-space-magic-ok: WorkspaceBrand:Avatar ↔ 工作區名稱 8px —— 規格沒寫 8 這個值(layoutSpace.spec.md「刻意固定值 OK」表只把這類列為 micro / 控件內部間距,sidebar.spec.md「Chrome 內的 text element」只定字級),不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
   <div className="flex items-center gap-2 min-w-0">
     {/* 24 per header-canonical.spec.md 4.5 chrome header avatar canonical */}
     {/* Workspace brand = 組織識別(非人)→ 首字 letter mark;2026-07-08 人像真實化 sweep 刻意保留,
