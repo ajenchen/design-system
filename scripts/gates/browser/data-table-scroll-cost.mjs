@@ -26,6 +26,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**直的那條浮動捲軸自己一個合成層**」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**捲動盒自己有不透明的純色底**(`data-table.css` `[data-datatable-hscroll]` 的 `background-color`;2026-12-23)」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**外框那一圈自己一個合成層**」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Body overflow canonical(Dialog / Sheet 必用 ScrollArea) 「浮層(對話框、側板、小面板、選單、導覽卡、檢視器)裡的 `ScrollArea` 一律自己一層(`will-change: scroll-position`)」
 // @implements packages/design-system/ds-canonical/references/focus-canonical.md#看不見的框圖層 「**蓋滿一塊、不接指標的框圖層,平常要看不見的就 `invisible`、要畫框時才 `visible`;一直看得見的要自己一個合成層,用 `will-change: opacity`,不用 `transform`(分數倍率時線會落到別的裝置像素)。**」
 /**
  * @gate-contract
@@ -55,6 +56,8 @@
  *        對照組(外殼的地標焦點框平常看得見)量不到 = 紅,--selftest 車道也紅。
  *        S0h:放不下的分頁列(箭頭、⌄ 兩種)橫向滾 2 次,有任何一筆回主執行緒 → 紅;滾了沒動 = 儀器失效(紅);
  *        對照組(捲動區、箭頭各自拿掉那一層)任一個量不到 = 紅,--selftest 車道也紅。
+ *        S0i:對話框、側板、選單、導覽卡裡的捲動區(1 倍),手勢進行中把主執行緒卡住 0.6 秒,那段時間畫面一次都沒動 → 紅;沒得捲、最後沒捲到 = 儀器失效(紅);
+ *        對照組(拿掉捲動區那一層)還動得了 = 紅,--selftest 車道也紅。
  *        S7:一列一列捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        對照組(每一步改骨架底的高度)量不到超標 = 紅,--selftest 車道也紅。
  *        一次滾 6,000px,任何一張截圖的表身有一整帶(40px)露出底色 → 紅;沒捲到、沒有截圖 = 儀器失效(紅);
@@ -400,6 +403,40 @@ const rowScrollStart = async (page, browser, selector) => {
       mainHitTests += events.filter((e) => e.name === 'PostingHitTestToMainThread').length
     }
     return { moved, begins, mainHitTests, measured: moved === 2 && begins >= 2 }
+  } finally { await cdp.detach().catch(() => {}) }
+}
+
+// ── S0i 浮層裡的捲動區,頁面忙的時候照樣捲(overlay-surface.spec.md「Body overflow canonical」)──
+// 手勢先開始,再把主執行緒卡住,數卡住那段時間瀏覽器自己送出的畫面變了幾次。不看多快、只看有沒有:沒有自己一層時主執行緒一卡,一次都不會動。
+// 在 1 倍螢幕量:1.5 倍以上瀏覽器本來就給一層。對照組拿掉那一層,必須量到 0 次。
+// 最後一格 = 視窗多高:壓到那一則的內容放不下
+const OVERLAY_STORIES = [
+  ['對話框', 'design-system-components-dialog-展示--long-content-open', '[data-dialog-body] > [data-radix-scroll-area-viewport]', 420],
+  ['側板', 'design-system-components-sheet-展示--open-snapshot', '[data-sheet-body] > [data-radix-scroll-area-viewport]', 240],
+  ['選單', 'design-system-components-dropdownmenu-展示--open-snapshot', '[role="menu"] [data-radix-scroll-area-viewport]', 140],
+  ['導覽卡', 'design-system-components-coachmark-展示--long-content', '[data-coachmark-content] > [data-radix-scroll-area-viewport]', 420],
+]
+const OVERLAY_SCROLL_OFF = '[data-radix-scroll-area-viewport]{will-change:auto !important}'
+// @value-role: fixture — 卡住多久、手勢捲多遠多快,是造情境的輸入;判準只有「有沒有動」
+const HOLD_MS = 600
+const HOLD_AFTER_MS = 300
+const HOLD_SPEED = 300
+const overlayHeldScroll = async (page, selector) => {
+  const cdp = await page.context().newCDPSession(page), frames = []
+  cdp.on('Page.screencastFrame', (f) => { frames.push({ at: f.metadata.timestamp * 1000, data: f.data }); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}) })
+  try {
+    const at = await page.evaluate((sel) => { const e = document.querySelector(sel); e.scrollTop = 0; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, room: e.scrollHeight - e.clientHeight } }, selector)
+    await page.mouse.move(at.x, at.y); await untilSettled(page)
+    await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 })
+    await page.evaluate(([after, hold]) => { window.__held = null; setTimeout(() => { const from = Date.now(); while (Date.now() - from < hold); window.__held = [from, Date.now()] }, after) }, [HOLD_AFTER_MS, HOLD_MS])
+    // 手勢要捲過整段卡住的時間;捲得動的距離不夠長的話,卡住前就到底了 → 照剩下的距離放慢
+    const distance = Math.min(at.room, HOLD_SPEED * (HOLD_AFTER_MS + HOLD_MS) / 1000)
+    await cdp.send('Input.synthesizeScrollGesture', { x: at.x, y: at.y, yDistance: -distance, speed: Math.max(1, Math.round(distance * 1000 / (HOLD_AFTER_MS + HOLD_MS))), preventFling: true, gestureSourceType: 'mouse' })
+    await page.waitForFunction(() => window.__held); await untilSettled(page)
+    const [from, to] = await page.evaluate(() => window.__held), end = await page.evaluate((sel) => document.querySelector(sel).scrollTop, selector)
+    await cdp.send('Page.stopScreencast')
+    const during = frames.filter((f) => f.at > from + 50 && f.at < to).map((f) => f.data)
+    return { moved: during.filter((d, i) => i && d !== during[i - 1]).length, room: Math.round(at.room), end: Math.round(end), measured: at.room > 40 && end > 0 }
   } finally { await cdp.detach().catch(() => {}) }
 }
 
@@ -1261,6 +1298,27 @@ try {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailures.push('S0h'); console.log(`✗ ${error.message}`)
     } finally { await closeBrowserBetweenRounds(row) }
+  }
+  // S0i:浮層裡的捲動區
+  for (const [name, story, selector, height] of OVERLAY_STORIES) {
+    const shell = await launchBrowser({ args: ['--force-device-scale-factor=1', `--window-size=900,${height}`] })
+    try {
+      const page = await (await shell.newContext({ viewport: null })).newPage()
+      await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { waitFor: selector, settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
+      const real = await overlayHeldScroll(page, selector)
+      if (!real.measured) { instrument('S0i', `:${name}:捲得動的距離 ${real.room}、最後捲到 ${real.end}`); continue }
+      const ok = real.moved > 0
+      if (!ok) failed++
+      console.log(`${ok ? '✓' : '✗'} S0i ${name}:主執行緒卡住 ${HOLD_MS}ms,畫面自己動了 ${real.moved} 次(要 > 0)${ok ? '' : ';先看浮層裡的捲動區有沒有自己一層(styles/base.css「will-change: scroll-position」)'}`)
+      const style = await page.addStyleTag({ content: OVERLAY_SCROLL_OFF }); await untilSettled(page)
+      const ctrl = await overlayHeldScroll(page, selector), ctrlOk = ctrl.measured && ctrl.moved === 0
+      await style.evaluate((el) => el.remove())
+      console.log(`${ctrlOk ? '✓' : '✗'} S0i 對照組(${name},捲動區沒有自己的層):動了 ${ctrl.moved} 次(要 0;動得了 = 這條的綠燈不構成證據)`)
+      if (!ctrlOk) { failed++; controlBad++ }
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrumentFailures.push('S0i'); console.log(`✗ ${error.message}`)
+    } finally { await shell.close() }
   }
   if (!dndMeasured) instrument(STORIES.join('、'), ':R7 每一則都沒量到拖曳容器 —— 找不到可拖曳的列或把手沒出現,不是「不適用」')
   // R6 三項的下限(每一趟都驗)+ 對照組:選擇器全部對不到 → 三項都要被指名;有一則量到就不報
