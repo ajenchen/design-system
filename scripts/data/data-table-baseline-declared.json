@@ -2170,6 +2170,42 @@
       "change": "0.1.0-beta.168 BL-1450 細列上的樹由側欄自己藏",
       "reason": "外框範例共用的側欄(_demo-helpers.tsx):範例拿掉手動加在群組上的隱藏 class,改由側欄自己藏(tree-view.spec.md「Sidebar icon 模式下 TreeView 的行為」);側欄展開時這個 class 本來就沒有作用,畫面不變。實量:元素 1217、幾何 0、class 1、style 0、像素 0",
       "measured": { "elements": "1217", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "edit|lg|hug|t_selecttag",
+      "change": "0.1.0-beta.168 BL-1450 單選標籤放不下時全文由整個欄位出",
+      "reason": "編輯中的單選標籤(select.tsx)少一個 class pointer-events-none。基準的標籤一直帶著它,滑鼠穿過標籤、由欄位收。現在標籤放不下時的全文由整個欄位出(離外框 8px),標籤自己不出;清單開著時欄位也不出(truncated-text.spec.md「消費者變異點」),所以不用再靠這個 class 擋,拿掉。複選的標籤也用同一串寫法、沒有這個改動,用寫法替換會一起換掉,所以逐則登記。這一則的清單開著,靜止畫面不變。實量:元素 237、幾何 0、class 1、style 0、像素 0",
+      "measured": { "elements": "237", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "edit|lg|fixed|t_selecttag",
+      "change": "0.1.0-beta.168 BL-1450 單選標籤放不下時全文由整個欄位出",
+      "reason": "編輯中的單選標籤(select.tsx)少一個 class pointer-events-none。基準的標籤一直帶著它,滑鼠穿過標籤、由欄位收。現在標籤放不下時的全文由整個欄位出(離外框 8px),標籤自己不出;清單開著時欄位也不出(truncated-text.spec.md「消費者變異點」),所以不用再靠這個 class 擋,拿掉。複選的標籤也用同一串寫法、沒有這個改動,用寫法替換會一起換掉,所以逐則登記。這一則的清單開著,靜止畫面不變。實量:元素 237、幾何 0、class 1、style 0、像素 0",
+      "measured": { "elements": "237", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "edit|md|hug|t_selecttag",
+      "change": "0.1.0-beta.168 BL-1450 單選標籤放不下時全文由整個欄位出",
+      "reason": "編輯中的單選標籤(select.tsx)少一個 class pointer-events-none。基準的標籤一直帶著它,滑鼠穿過標籤、由欄位收。現在標籤放不下時的全文由整個欄位出(離外框 8px),標籤自己不出;清單開著時欄位也不出(truncated-text.spec.md「消費者變異點」),所以不用再靠這個 class 擋,拿掉。複選的標籤也用同一串寫法、沒有這個改動,用寫法替換會一起換掉,所以逐則登記。這一則的清單開著,靜止畫面不變。實量:元素 237、幾何 0、class 1、style 0、像素 0",
+      "measured": { "elements": "237", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "edit|md|fixed|t_selecttag",
+      "change": "0.1.0-beta.168 BL-1450 單選標籤放不下時全文由整個欄位出",
+      "reason": "編輯中的單選標籤(select.tsx)少一個 class pointer-events-none。基準的標籤一直帶著它,滑鼠穿過標籤、由欄位收。現在標籤放不下時的全文由整個欄位出(離外框 8px),標籤自己不出;清單開著時欄位也不出(truncated-text.spec.md「消費者變異點」),所以不用再靠這個 class 擋,拿掉。複選的標籤也用同一串寫法、沒有這個改動,用寫法替換會一起換掉,所以逐則登記。這一則的清單開著,靜止畫面不變。實量:元素 237、幾何 0、class 1、style 0、像素 0",
+      "measured": { "elements": "237", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "edit|sm|hug|t_selecttag",
+      "change": "0.1.0-beta.168 BL-1450 單選標籤放不下時全文由整個欄位出",
+      "reason": "編輯中的單選標籤(select.tsx)少一個 class pointer-events-none。基準的標籤一直帶著它,滑鼠穿過標籤、由欄位收。現在標籤放不下時的全文由整個欄位出(離外框 8px),標籤自己不出;清單開著時欄位也不出(truncated-text.spec.md「消費者變異點」),所以不用再靠這個 class 擋,拿掉。複選的標籤也用同一串寫法、沒有這個改動,用寫法替換會一起換掉,所以逐則登記。這一則的清單開著,靜止畫面不變。實量:元素 237、幾何 0、class 1、style 0、像素 0",
+      "measured": { "elements": "237", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "edit|sm|fixed|t_selecttag",
+      "change": "0.1.0-beta.168 BL-1450 單選標籤放不下時全文由整個欄位出",
+      "reason": "編輯中的單選標籤(select.tsx)少一個 class pointer-events-none。基準的標籤一直帶著它,滑鼠穿過標籤、由欄位收。現在標籤放不下時的全文由整個欄位出(離外框 8px),標籤自己不出;清單開著時欄位也不出(truncated-text.spec.md「消費者變異點」),所以不用再靠這個 class 擋,拿掉。複選的標籤也用同一串寫法、沒有這個改動,用寫法替換會一起換掉,所以逐則登記。這一則的清單開著,靜止畫面不變。實量:元素 237、幾何 0、class 1、style 0、像素 0",
+      "measured": { "elements": "237", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
     }
   ],
   "rewrites": [
@@ -2736,6 +2772,14 @@
       "seenIn": "edit|lg|hug|t_selecttag",
       "change": "0.1.0-beta.168 BL-1450 編輯中的標籤游標跟外框一樣是手指",
       "reason": "編輯中的單選、複選標籤(select.tsx、combobox.tsx)按下去是開關清單,游標改成手指,標籤自己的文字游標那個 class 被換掉(field-controls.spec.md「游標指引」)。唯讀、停用、檢視的標籤不帶這個 class,不受這條影響。靜止畫面不變;實量 13 則:像素都 0,差的 class 都是標籤這一個。比 class 前先換回基準的寫法,其餘差異照算。唯讀、停用、檢視的標籤若也變成手指,這裡看不出來"
+    },
+    {
+      "attr": "class",
+      "pattern": "^(group/cell (?:(?! cursor-pointer(?:\\s|$)).)*?) focus-visible:focus-ring-inset(?=\\s|$)",
+      "replacement": "$1",
+      "seenIn": "edit|md|fixed|t_string",
+      "change": "0.1.0-beta.168 BL-1450 改完變成不能改的那一格也畫得出焦點框",
+      "reason": "資料表的格原本只有按得進編輯的才帶焦點框的 class;現在不是試算表模式的格都帶(data-table.tsx),改完一格變成不能改時,焦點留在那一格也看得到框(data-table.spec.md「編輯結束後焦點」)。沒有焦點時不畫,靜止畫面不變。只換沒有 cursor-pointer 的格;原本就帶焦點框的格都有 cursor-pointer,不受影響,少了照樣算有變"
     }
   ],
   "added": [
