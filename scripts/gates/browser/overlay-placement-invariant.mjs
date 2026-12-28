@@ -2024,19 +2024,24 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     await page.waitForSelector('[data-list]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
     await settle('[data-probe="content"]')
     const startsAt = await page.evaluate(() => document.querySelector('[data-probe="content"]').getAttribute('data-side-fallback'))
-    await page.evaluate((x) => {
-      const list = document.querySelector('[data-list]')
-      window.__steps = 0
+    // 頁面的時鐘定在開始捲的那一刻 = 機器卡多久都不算「捲動停了」(中途卡超過 0.1 秒,judge-waits-for-scroll 會趁空判掉,這一格就不紅);清單真的捲了才放寬上限
+    await page.evaluate(() => {
+      const list = document.querySelector('[data-list]'), at = Date.now()
+      window.__clock = Date.now
+      Date.now = () => at
+      window.__steps = window.__scrolls = 0
+      list.addEventListener('scroll', () => { window.__scrolls++ })
       const step = () => { if (!list.isConnected) return; list.scrollTop = 30 + (window.__steps++ % 2) * 5; requestAnimationFrame(step) }
       step()
-      window.__scene(x)
-    }, { kind: 'scrolled', left: 180, cap: 180 })
+    })
+    await page.waitForFunction(() => window.__scrolls > 0, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('S-endless-scroll:清單沒有捲起來 —— 情境沒造出來') })
+    await page.evaluate((x) => window.__scene(x), { kind: 'scrolled', left: 180, cap: 180 })
     const judged = await page.waitForFunction(() => document.querySelector('[data-probe="content"]').getAttribute('data-side-fallback') === 'top', null, { timeout: 3000 }).then(() => true, () => false)
-    const steps = await page.evaluate(() => new Promise((res) => { const from = window.__steps; requestAnimationFrame(() => requestAnimationFrame(() => res([from, window.__steps]))) }))
+    const steps = await page.evaluate(() => new Promise((res) => { Date.now = window.__clock; const from = window.__steps; requestAnimationFrame(() => requestAnimationFrame(() => res([from, window.__steps]))) }))
     if (steps[1] <= steps[0]) throw new InstrumentError(`S-endless-scroll:清單沒有一直在捲(${steps})—— 情境沒造出來`)
     check('S-endless-scroll', 'contract', '左右都放不下的浮層,清單一直捲不停的時候放寬上限 → 照樣從下方改開到上方', startsAt === 'bottom' && judged, { startsAt, judged, steps })
 
-    // 剛捲完就關掉,在比較上面的地方打開(下方空間較大):重新掛上的那一份,第一格就要開在下方。頁面的時鐘定在捲動那一刻 = 永遠在 100ms 內,不看機器快慢
+    // 剛捲完就關掉,在比較上面的地方打開(下方空間較大):重新掛上的那一份,第一格就要開在下方。時鐘同上一格,定在捲動那一刻
     await scene({ kind: 'scrolled', left: 180 }, { width: SMALL.width, height: 420 })
     await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
     await settle('[data-probe="content"]')
