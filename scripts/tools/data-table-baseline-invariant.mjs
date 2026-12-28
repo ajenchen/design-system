@@ -20,7 +20,7 @@
  * 原封不動搬到爸爸身上,把基準的也搬過去再逐字比);added(選填,2026-12-26)= 候選新加、看不見的裝飾元素,對位置之前先略過,後面的元素才不會全部錯開一格;
  * unwrapped(選填,2026-12-28)= 反過來,候選拿掉的空外層:基準那一層先拿掉、它的 style 接到裡面那一個身上再逐字比。
  * 這不是放寬:只認登記的那一種(整串 class、裡面只有那一個、沒有自己的字、位置大小完全相同),樣式沒搬過去、差 1px、多拿掉一層都照樣有變
- * (對照組 ⑪–⑲),其他每一個元素與截圖照比。不登記的話每一張表都變成「有變」,只能逐則宣告,那幾則之後真的改壞反而看不到。
+ * (對照組 ⑪–⑳;寫法替換是 ㉑–㉓),其他每一個元素與截圖照比。不登記的話每一張表都變成「有變」,只能逐則宣告,那幾則之後真的改壞反而看不到。
  * 每一條都寫 seenIn = 一定套得到它的那一則的鍵:CI 分六片跑,輪到那一則的那一片判得出「沒套到」(BL-1402);
  * 要 CI 的字型才套得到的再加 "seenOn": "ci"(別台印出來不判)。
  * measured = 那一則量到的數字(元素、位置、class、style 各幾筆不同,像素在哪一塊以內),跟這一次量到的不同就紅(BL-1403);照輸出目錄的
@@ -518,7 +518,7 @@ const signature = (skip, drop) => page.evaluate(([skip, drop]) => {
   /** 空外層:只管擺放、裡面只有那一個、沒有自己的字、位置大小跟裡面那一個相同;少一條就照樣排進去比 */
   const isShell = (el, { child, wrapper }) => {
     const kid = el.firstElementChild
-    if (el.getAttribute('role') !== 'presentation' || el.childElementCount !== 1 || !kid.matches(child) || !new RegExp(wrapper).test(el.getAttribute('class') ?? '')) return false
+    if (el.getAttribute('role') !== 'presentation' || el.childElementCount !== 1 || !kid.matches(child) || !new RegExp(`^(?:${wrapper})$`).test(el.getAttribute('class') ?? '')) return false
     const [a, b] = [el, kid].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => v.toFixed(2)).join() })
     return a === b && ![...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim())
   }
@@ -720,6 +720,8 @@ if (SELF_CHECK) {
   const shell = (style = '', text = '', layers = 1) => new Function(`for (const row of ${ROWS}) { let box = row; for (let i = 0; i < ${layers}; i++) { const inner = box; box = document.createElement('div'); box.setAttribute('role', 'presentation'); box.className = 'w-full'; if (${JSON.stringify(style)}) box.setAttribute('style', ${JSON.stringify(style)}); inner.replaceWith(box); box.append(inner) } box.append(${JSON.stringify(text)}) }`)
   /** 候選那一邊:外層的那一段樣式寫在列自己身上 */
   const onRow = (style) => new Function(`for (const row of ${ROWS}) row.setAttribute('style', (${JSON.stringify(style)} + ' ' + (row.getAttribute('style') ?? '')).trim())`)
+  /** 候選那一邊:第一列多這幾個 class */
+  const onFirstRow = (...names) => new Function(`document.querySelector('[data-data-table-outer] [role="row"][data-row-index]').classList.add(...${JSON.stringify(names)})`)
   const HIDDEN = '<i aria-hidden="true" data-check-added="" style="position:absolute"></i>'
   const kinds = [
     ['④ 多一個裝飾元素、沒登記(應有變)', { inject: decor(HIDDEN) }, 1],
@@ -730,26 +732,32 @@ if (SELF_CHECK) {
     ['⑨ 一段樣式搬到爸爸身上、登記了(應 0)', { moved: true, inject: cover(0) }, 0],
     ['⑩ 搬過去的數字少 1px(應有變)', { moved: true, inject: cover(1) }, 1],
     ['⑪ 少一層空外層、沒登記(應有變)', { injectA: shell() }, 1],
-    ['⑫ 少一層空外層、登記了(應 0)', { unwrapped: true, injectA: shell() }, 0],
-    ['⑬ 登記了、外層的樣式原封不動搬到裡面(應 0)', { unwrapped: true, injectA: shell('--check-top: 40px;'), inject: onRow('--check-top: 40px;') }, 0],
-    ['⑭ 登記了、但外層的樣式沒有搬到裡面(應有變)', { unwrapped: true, injectA: shell('--check-top: 40px;') }, 1],
-    ['⑮ 登記了、但搬過去的數字差 1px(應有變)', { unwrapped: true, injectA: shell('--check-top: 40px;'), inject: onRow('--check-top: 41px;') }, 1],
-    ['⑯ 登記了、但列的位置差 1px(應有變)', { unwrapped: true, injectA: shell('position: relative; top: 1px;'), inject: onRow('position: relative; top: 0px;') }, 1],
-    ['⑰ 登記了、但外層比裡面高 1px(應有變)', { unwrapped: true, injectA: shell('padding-bottom: 1px;') }, 1],
-    ['⑱ 登記了、但外層裡有自己的字(應有變)', { unwrapped: true, injectA: shell('', '更多') }, 1],
-    ['⑲ 登記了、但多拿掉一層(應有變)', { unwrapped: true, injectA: shell('', '', 2) }, 1],
+    ['⑫ 少一層空外層、登記了(應 0)', { unwrapped: '^w-full$', injectA: shell() }, 0],
+    ['⑬ 登記了、外層的樣式原封不動搬到裡面(應 0)', { unwrapped: '^w-full$', injectA: shell('--check-top: 40px;'), inject: onRow('--check-top: 40px;') }, 0],
+    ['⑭ 登記了、但外層的樣式沒有搬到裡面(應有變)', { unwrapped: '^w-full$', injectA: shell('--check-top: 40px;') }, 1],
+    ['⑮ 登記了、但搬過去的數字差 1px(應有變)', { unwrapped: '^w-full$', injectA: shell('--check-top: 40px;'), inject: onRow('--check-top: 41px;') }, 1],
+    ['⑯ 登記了、但列的位置差 1px(應有變)', { unwrapped: '^w-full$', injectA: shell('position: relative; top: 1px;'), inject: onRow('position: relative; top: 0px;') }, 1],
+    ['⑰ 登記了、但外層比裡面高 1px(應有變)', { unwrapped: '^w-full$', injectA: shell('padding-bottom: 1px;') }, 1],
+    ['⑱ 登記了、但外層裡有自己的字(應有變)', { unwrapped: '^w-full$', injectA: shell('', '更多') }, 1],
+    ['⑲ 登記了、但多拿掉一層(應有變)', { unwrapped: '^w-full$', injectA: shell('', '', 2) }, 1],
+    ['⑳ 登記的 class 寫成「或」、只對得上開頭(應有變)', { unwrapped: '^w-|x$', injectA: shell() }, 1],
+    ['㉑ 換一個 class、沒登記(應有變)', { inject: onFirstRow('check-new') }, 1],
+    ['㉒ 換一個 class、登記了寫法替換(應 0)', { renamed: true, inject: onFirstRow('check-new') }, 0],
+    ['㉓ 登記了、但同一顆又多換一個別的 class(應有變)', { renamed: true, inject: onFirstRow('check-new', 'check-other') }, 1],
   ]
   let kindsBad = 0
-  for (const [label, { added, moved, unwrapped, inject, injectA }, want] of kinds) {
+  const mapped = REWRITES.class
+  for (const [label, { added, moved, unwrapped, renamed, inject, injectA }, want] of kinds) {
+    REWRITES.class = renamed ? [...mapped, { re: / check-new(?=\s|$)/g, to: '', id: 'check', hits: 0 }] : mapped
     ADDED = added ? [{ selector: '[data-check-added]', id: 'check', hits: 0 }] : []
     MOVES.style = moved ? [{ re: /--dt-cover-top: [^;]+;/, to: '', id: 'check', hits: 0 }] : []
-    UNWRAPPED = unwrapped ? [{ child: '[data-row-index]', wrapper: '^w-full$', id: 'check', hits: 0 }] : []
+    UNWRAPPED = unwrapped ? [{ child: '[data-row-index]', wrapper: unwrapped, id: 'check', hits: 0 }] : []
     const r = await compareWithRetry(sb, sb, sample[0], { injectA, injectB: inject })
     const got = r.status === 'error' ? `量不到(${r.error})` : Number(r.status === 'changed')
     if (got !== want) kindsBad += 1
     console.log(`${got === want ? '✓' : '✗'} ${label}:${got}`)
   }
-  ADDED = []; MOVES.style = []; UNWRAPPED = []
+  ADDED = []; MOVES.style = []; UNWRAPPED = []; REWRITES.class = mapped
   if (aa.errors || plus1.errors || half.errors) { console.error('✗ INSTRUMENT-FAIL:對照組有量不到的範例'); await finish(2) }
   const ok = aa.changed === 0 && plus1.changed === sample.length && half.changed === sample.length && kindsBad === 0
   console.log(ok ? `✅ 儀器對照組成立(${sample.length} 則)` : '✗ 儀器對照組不成立 —— 這支的結果不能當證據')
