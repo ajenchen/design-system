@@ -301,7 +301,9 @@ const FileUpload = /* @__PURE__ */ withStatics({
     // ── 檔案清單鍵盤(B9 路線乙;實作取捨見上方「鍵盤:內建檔案清單 = 一個 Tab 停靠點」段)──
     // 一站 + 方向鍵只在列上有按鈕時成立:本元件的移除鈕(onRemove)或產品動作(fileActions 至少一列有東西);
     // 兩者都沒有的唯讀清單維持純 ul / li(列上沒有可操作的東西,focus-canonical「問題一」)。
-    const rowKeyboard = hasFiles && (!!onRemove || productActions.size > 0)
+    // 焦點在清單裡時按鈕被收走(停用):留到焦點離開才變回純清單,不然握著焦點的那一列會變成不可聚焦(spec「停用時焦點還在清單裡」)。
+    const [listHeld, setListHeld] = React.useState(false)
+    const rowKeyboard = hasFiles && (!!onRemove || productActions.size > 0 || listHeld)
     const listRef = React.useRef<HTMLDivElement>(null)
     // 從外面 Tab 回來落在上次停的那一列;沒停過(或那一列已被移除)→ 第一列
     // (keyboard-model-canonical.md「列上有小按鈕的一串」引 W3C「the element that had focus the last time」)。
@@ -316,12 +318,21 @@ const FileUpload = /* @__PURE__ */ withStatics({
       const list = listRef.current
       if (!rowKeyboard || !list) return
       for (const row of getFileRows(list)) removeRovingControlsFromTabOrder(row.querySelectorAll<HTMLElement>(ROVING_CONTROL_SELECTOR))
+      // 焦點在列尾的鈕上,那顆鈕被收走 → 接到它那一列。焦點在別處(產品自己接走)不管
+      if (listHeld && list.ownerDocument.activeElement === list.ownerDocument.body)
+        getFileRows(list).find((row) => row.dataset.fileUploadRow === rememberedRowId)?.focus()
     })
 
     // 焦點用任何方式進到某一列(Tab / 方向鍵 / 點擊 / 移除後的焦點接力)→ 記住那一列
     const handleFileListFocus = (event: React.FocusEvent<HTMLDivElement>) => {
       const id = (event.target as HTMLElement).closest('[data-file-upload-row]')?.getAttribute('data-file-upload-row')
       if (id && id !== rememberedRowId) setRememberedRowId(id)
+      setListHeld(true)
+    }
+    // 切到別的視窗也會失焦,焦點其實還記在這一列 → 不算離開
+    const handleFileListBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+      const list = event.currentTarget
+      if (!list.contains(event.relatedTarget) && !list.contains(list.ownerDocument.activeElement)) setListHeld(false)
     }
 
     // 按鍵表 SSOT = file-upload.spec.md「A11y 預設 › 檔案清單鍵盤」(B9);判定與執行 = lib/roving-list-keyboard.ts。
@@ -407,6 +418,7 @@ const FileUpload = /* @__PURE__ */ withStatics({
         className={fileListClassName}
         onKeyDownCapture={handleFileListKeyDownCapture}
         onFocus={handleFileListFocus}
+        onBlur={handleFileListBlur}
       >
         {files!.map((f) => {
           // 列底貼著 FileItem 的進度條時(compact 且傳送中 / 失敗;傳完的沒有進度條),框改畫在列自己的框圖層 ::before,進度條那一段挖空
@@ -536,7 +548,7 @@ const FileUpload = /* @__PURE__ */ withStatics({
         }}
         onDragLeave={(e) => {
           onDragLeave?.(e)
-          if (isBlocked) return
+          // 不看停用 / 載入中:拖著時才變成停用的也要算離開,不然恢復之後框一直亮著
           e.preventDefault()
           dragDepth.current = Math.max(0, dragDepth.current - 1)
           if (dragDepth.current === 0) setDragOver(false)
@@ -550,9 +562,9 @@ const FileUpload = /* @__PURE__ */ withStatics({
         onDrop={(e) => {
           // 2026-07-05 D4:preventDefault 先於 isBlocked guard — 同 dragover,擋瀏覽器開檔導航
           e.preventDefault()
-          if (isBlocked) return
-          dragDepth.current = 0 // drop 結束整輪拖曳,計數歸零(下一輪從乾淨狀態起算)
+          dragDepth.current = 0 // drop 結束整輪拖曳,計數歸零(下一輪從乾淨狀態起算);停用 / 載入中放開也是結束
           setDragOver(false)
+          if (isBlocked) return
           filterAndDispatch(e.dataTransfer.files)
         }}
         className={cn(

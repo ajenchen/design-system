@@ -388,6 +388,8 @@ Consumer 自行組合。兩種 mode 都用 **Button iconOnly `size="xs"`**(24 �
 
 **沒有動作就不給可點的樣子**:consumer 沒傳 `onDownload` / `onRetry` 時,status icon 保持 passive(不響應 hover)—— 按下去沒有事會發生,就不該看起來能按。
 
+**用鍵盤按「重試」,列變成傳送中**:那顆鈕留在原處(停用的樣子),焦點離開才收;又失敗時同一顆再按一次就好,傳完就換成「下載」。滑鼠按的照舊當場收掉。【AI 推導 2026-12-28】規則 = `../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」。
+
 ```tsx
 <FileItem
   mode="rich"

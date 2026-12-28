@@ -13,6 +13,9 @@
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#Props 行為 「不能加檔案,清單也沒有移除鈕;`fileActions`(下載、預覽)照舊」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#Arrow Props(API 契約,2026-07-18 決策14) 「換成別的 variant 就照那個 variant 在頁面上的樣子,跟著頁面的深淺色」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#A11y 預設 「**其他本來就用方向鍵的控件也不接手**:單選鈕、滑桿、分頁列、清單、表格、樹、數字調整、選單與下拉的觸發欄位(組合元件的判斷 = 同檔 `nestedCompositeOf`),以及從投影片開出來的浮層;帶 `Ctrl` / `Cmd` / `Alt` 的組合留給瀏覽器(閘:`scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` 原始碼段)。」
+ * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「焦點留在原本那一列,焦點離開後清單才變成不能停的」
+ * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#四狀態視覺(world-class dropzone 慣例) 「拖著時才變成停用或載入中的,離開或放開之後照樣算結束」
+ * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Status ↔ Action hover-swap（passive → active affordance） 「那顆鈕留在原處(停用的樣子),焦點離開才收」
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#減少動態 「系統設了「減少動態」時換張直接到位、不滑(箭頭、dots、方向鍵同一條;`motion.spec.md`)。」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#互動規則 「直接輸入數字 + Enter 套用,小數四捨五入成整數(`12.5%` → 13);輸入非法值 blur 時還原為上一個有效值」
@@ -51,7 +54,7 @@
  * 原始碼段(2026-12-22;DS 原始碼打包進空白頁,`scripts/lib/ds-source-rows.mjs`,不需要 storybook 建置):檔案與媒體元件「不搶不屬於自己的東西」——
  *   FileViewer / Carousel 不接手帶修飾鍵的組合、Carousel 不搶投影片裡控件與浮層的方向鍵(carousel.spec.md「A11y 預設」)、
  *   使用者自己改的倍率不被 resize 收回、「符合寬度」只套用一次(file-viewer.spec.md「ImageRenderer 規則」)、
- *   FileUpload 收到產品的處理程式時內建行為照跑、停用時收掉移除鈕、檢視器的換檔箭頭淡出後照樣按得到、
+ *   FileUpload 收到產品的處理程式時內建行為照跑、停用時收掉移除鈕、停用時焦點留在那一列、拖著時才停用的外框不亮著、按「重試」後焦點留在那顆鈕、檢視器的換檔箭頭淡出後照樣按得到、
  *   只有一張的輪播把放外側的箭頭與空位收掉、
  *   檢視器的圖片載入失敗時換成說明、縮圖換成那種檔案的圖示加副檔名,同一個檔案在工具列 / 中間 / 縮圖列與檔案清單是同一顆、
  *   看不到內容時檢視區不透明(背後頁面換顏色,畫面一個像素都不變)、點旁邊不關、圖後面載入後墊白底、
@@ -110,6 +113,11 @@ const Reshown = () => {
   w.__hold = (on: boolean) => flushSync(() => setHeld(on))
   return <React.Suspense fallback={null}><FileViewer defaultOpen files={files} aria-label="附件" /><Hold on={held} /></React.Suspense>
 }
+// 操作到一半才停用 / 載入中的上傳欄;按了「重試」就變成傳送中的檔案列
+const UploadHeld = () => { const [own, setOwn] = React.useState<any>({}); w.__own = (next: any) => flushSync(() => setOwn(next))
+  return <div style={{ width: 400 }}><FileUpload files={[{ id: 'a', name: '合約.pdf' }, { id: 'b', name: '報價單.pdf' }]} onRemove={log('remove')} {...own} /><button type="button">下一步</button></div> }
+const FileRetry = () => { const [status, setStatus] = React.useState<any>('error'); w.__own = (next: any) => flushSync(() => setStatus(next))
+  return <div style={{ width: 400 }}><FileItem name="合約.pdf" status={status} progress={20} onRetry={() => { w.__log.push('retry'); setStatus('uploading') }} /><button type="button">下一步</button></div> }
 const slide = (label: string, child?: React.ReactNode) => <CarouselItem key={label}><p>{label}</p>{child}</CarouselItem>
 const outside = (count: number, orientation: 'horizontal' | 'vertical' = 'horizontal') => (
   <Carousel arrowPlacement="outside" orientation={orientation} aria-label="顧客評語" data-t="outside" style={{ width: 400, margin: 60 }} setApi={(api: any) => { w.__api = api }}>
@@ -271,6 +279,8 @@ const CASES: Record<string, () => React.ReactNode> = {
   'viewer-steps': () => <FileViewer defaultOpen files={['一', '二', '三', '四'].map((n) => image(n, '直式照片' + n + '.svg', '1000x1600'))} aria-label="附件" />,
   'viewer-steps-wide': () => <FileViewer defaultOpen files={['一', '二', '三'].map((n) => image(n, '橫式照片' + n + '.svg', '1600x500'))} aria-label="附件" />,
   'upload-disabled': () => <div style={{ width: 400 }}>{(['field', 'own'] as const).map((who) => <div key={who} data-who={who}><Field disabled={who === 'field'}><FieldLabel>合約附件</FieldLabel><FileUpload disabled={who === 'own' || undefined} files={[{ id: 'a', name: '合約.pdf', size: 1000 }]} onRemove={log('remove ' + who)} fileActions={() => <Button iconOnly variant="text" size="xs" startIcon={ChevronLeft} aria-label="下載 合約.pdf" />} /></Field></div>)}</div>,
+  'upload-held': () => <UploadHeld />,
+  'file-retry': () => <FileRetry />,
   'viewer-loading': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'pending')]} aria-label="附件" />,
   'viewer-strip': () => <FileViewer defaultOpen showFilmstrip files={[image('a', '廠區平面圖.svg', '1600x900'), image('b', '設備立面圖.svg', '1000x1600')]} aria-label="附件" />,
   'viewer-loading-two': () => <FileViewer defaultOpen showFilmstrip files={[image('a', '廠區平面圖.svg', 'pending'), image('b', '設備立面圖.svg', 'pending')]} aria-label="附件" />,
@@ -1350,6 +1360,35 @@ const MEDIA_ROWS = [
     const on = await nextArrow(page); await page.mouse.move(400, 8); await untilSettled(page); const off = await nextArrow(page)
     return [on.opacity === '1' && off.opacity === '0' && off.pointer === 'none', `${JSON.stringify(on)} → ${JSON.stringify(off)}`]
   } },
+  ...[['row', '列上', '合約.pdf', []], ['button', '移除鈕上', '合約.pdf', ['ArrowRight']], ['window', '列上、中間切到別的視窗', '合約.pdf', []]].map(([id, where, name, keys]) => ({ id: `upload-held-${id}`, group: 'upload-held', show: 'upload-held', what: `焦點在${where}時整欄停用 → 焦點留在那一列、Delete 不刪;走開後清單不能停`, run: async ({ page, d }) => {
+    const at = () => page.evaluate(() => document.activeElement?.getAttribute('data-file-upload-row') ?? document.activeElement?.textContent ?? 'body')
+    await d.focus('[data-file-upload-row="a"]'); for (const key of keys) await d.press(key)
+    if (id === 'window') await page.evaluate(() => document.activeElement.dispatchEvent(new FocusEvent('focusout', { bubbles: true })))
+    await page.evaluate(() => window.__own({ disabled: true })); await d.settle()
+    const held = await at(); await d.press('Delete'); const log = await page.evaluate(() => window.__log.join())
+    await d.press('Tab'); const left = await at(), tag = await page.evaluate(() => document.querySelector('[data-file-upload-list]').tagName)
+    return [held === 'a' && log === '' && left === '下一步' && tag === 'UL', `焦點 ${held || 'body'}(${name} 是 a)、刪了 ${log || '沒有'}、走到 ${left}、清單 ${tag}`]
+  } })),
+  ...[['dragleave', 'disabled', '離開'], ['drop', 'loading', '放開']].map(([type, prop, how]) => ({ id: `upload-drag-${prop}`, group: 'upload-held', show: 'upload-held', what: `拖著時才變成 ${prop},${how}後恢復 → 外框不亮著`, run: async ({ page, d }) => {
+    await drag(page, 'dragenter'); await d.settle(); const on = await page.getAttribute(dropzone, 'data-state')
+    await page.evaluate((k) => window.__own({ [k]: true }), prop); await d.settle(); await drag(page, type)
+    await page.evaluate(() => window.__own({})); await d.settle(); const off = await page.getAttribute(dropzone, 'data-state')
+    return [on === 'drag-over' && off === 'idle', `${on} → ${off}`]
+  } })),
+  { id: 'file-retry-key', group: 'file-retry', show: 'file-retry', what: '用鍵盤按「重試」變成傳送中 → 焦點留在那顆鈕、看得到、再按不重複送;又失敗可以再按;走開才收', run: async ({ page, d }) => {
+    const at = () => page.evaluate(() => { const b = document.activeElement; return b?.tagName === 'BUTTON' ? `${b.getAttribute('aria-label') ?? b.textContent} ${b.getAttribute('aria-disabled') ?? 'false'} ${getComputedStyle(b).opacity}` : 'body' })
+    const retry = '重試 合約.pdf'
+    await d.focus(`[aria-label="${retry}"]`); await d.press('Enter'); const sent = await at(); await d.press('Enter')
+    const once = await page.evaluate(() => window.__log.length)
+    await page.evaluate(() => window.__own('error')); await d.settle(); const again = await at()
+    await d.press('Enter'); await d.press('Tab'); const left = await at(), gone = await page.locator(`[aria-label="${retry}"]`).count()
+    return [sent === `${retry} true 1` && once === 1 && again === `${retry} false 1` && left.startsWith('下一步') && gone === 0, `${sent} → 送了 ${once} 次 → ${again} → ${left}、剩 ${gone} 顆`]
+  } },
+  { id: 'file-retry-pointer', group: 'file-retry', show: 'file-retry', what: '用滑鼠按「重試」→ 變成傳送中就沒有那顆鈕', run: async ({ page, d }) => {
+    await page.locator('[aria-label="重試 合約.pdf"]').click(); await d.settle()
+    const sent = await page.evaluate(() => window.__log.length), left = await page.locator('[aria-label="重試 合約.pdf"]').count()
+    return [sent === 1 && left === 0, `送了 ${sent} 次、剩 ${left} 顆`]
+  } },
   ...[['field', '外層欄位停用'], ['own', '元件自己寫 disabled']].map(([who, what]) => ({ id: `upload-${who}-disabled`, group: 'upload-disabled', show: 'upload-disabled', what: `${what} → 清單沒有移除鈕,下載照舊`, run: async ({ page }) => {
     const names = await page.evaluate((w) => [...document.querySelectorAll(`[data-who="${w}"] [data-file-upload-list] button[aria-label*="合約"]`)].map((b) => b.getAttribute('aria-label')), who)
     return [same(names, ['下載 合約.pdf']), names.join('、')]
@@ -1362,6 +1401,7 @@ const IMAGE = 'components/FileViewer/image-renderer.tsx'
 const FILE_ICON = 'lib/file-type-icon.ts'
 const CAROUSEL = 'components/Carousel/carousel.tsx'
 const UPLOAD = 'components/FileUpload/file-upload.tsx'
+const FILE_ITEM = 'components/FileItem/file-item.tsx'
 const CHART = 'components/Chart/chart.tsx'
 /** 修前(BL-1240):不聽套件的通知,動畫何時結束用猜的 —— 固定 280 毫秒後才解除,這之間滾的、拖的都不回報,被停掉的也不接著走完 */
 const guessCenteringEnd = (s) => replaceOnce(s, /void api\.centerView\(scale, 200\)\.then\(\(\) => \{/, 'api.centerView(scale, 200); void new Promise<void>((done) => { window.setTimeout(done, 280) }).then(() => {\n if (centeringRef.current === run) centeringRef.current = null\n return\n')
@@ -1594,6 +1634,24 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /(arrows === 'faded' \? )stepArrowAt\([^)]*\) : undefined/, "$1stageAnyArrow : undefined").replace('const pressStartedOnFadedArrowRef', "const stageAnyArrow = {} as any\n  const pressStartedOnFadedArrowRef").replace('pressStartedOnFadedArrowRef.current === arrow', 'pressStartedOnFadedArrowRef.current') },
   { id: 'viewer-faded-blocks-wheel', group: 'viewer-arrow', what: '淡出的箭頭擋住底下的圖', file: VIEWER, red: ['viewer-arrow-faded-wheel'],
     apply: (s) => replaceOnce(s, /'opacity-0 pointer-events-none'/, "arrows === 'faded' ? 'opacity-0' : 'opacity-0 pointer-events-none'") },
+  { id: 'upload-list-not-held', group: 'upload-held', what: '一停用清單就變成不能停的', file: UPLOAD, red: ['upload-held-row', 'upload-held-button', 'upload-held-window'],
+    apply: (s) => replaceOnce(s, / \|\| listHeld\)/, ')') },
+  { id: 'upload-list-held-forever', group: 'upload-held', what: '焦點離開後清單還能停', file: UPLOAD, red: ['upload-held-row', 'upload-held-button', 'upload-held-window'],
+    apply: (s) => replaceOnce(s, /\n {8}onBlur=\{handleFileListBlur\}/, '') },
+  { id: 'upload-held-any-blur', group: 'upload-held', what: '切到別的視窗也算離開', file: UPLOAD, red: ['upload-held-window'],
+    apply: (s) => replaceOnce(s, / && !list\.contains\(list\.ownerDocument\.activeElement\)/, '') },
+  { id: 'upload-held-no-handoff', group: 'upload-held', what: '移除鈕收走時不接到那一列', file: UPLOAD, red: ['upload-held-button'],
+    apply: (s) => replaceOnce(s, /if \(listHeld && list\./, 'if (false && list.') },
+  { id: 'upload-leave-blocked', group: 'upload-held', what: '停用時不算離開', file: UPLOAD, red: ['upload-drag-disabled'],
+    apply: (s) => replaceOnce(s, /(onDragLeave\?\.\(e\)\n)/, '$1          if (isBlocked) return\n') },
+  { id: 'upload-drop-blocked', group: 'upload-held', what: '載入中放開不算結束', file: UPLOAD, red: ['upload-drag-loading'],
+    apply: (s) => replaceOnce(s, /( {10})(dragDepth\.current = 0 \/\/)/, '$1if (isBlocked) return\n$1$2') },
+  { id: 'file-retry-dropped', group: 'file-retry', what: '狀態一換鈕就不見', file: FILE_ITEM, red: ['file-retry-key'],
+    apply: (s) => replaceOnce(s, /hoverAction \?\? pressed/, 'hoverAction') },
+  { id: 'file-retry-pointer-kept', group: 'file-retry', what: '滑鼠按的也留著', file: FILE_ITEM, red: ['file-retry-pointer'],
+    apply: (s) => replaceOnce(s, /e\.currentTarget\.matches\(':focus-visible'\) \? slotAction : null/, 'slotAction') },
+  { id: 'file-retry-kept-forever', group: 'file-retry', what: '焦點離開後還留著', file: FILE_ITEM, red: ['file-retry-key'],
+    apply: (s) => replaceOnce(s, /onBlur=\{\(\) => setPressed\(null\)\}/, '') },
   { id: 'upload-disabled-keeps-remove', group: 'upload-disabled', what: '停用時移除鈕還在(0.1.0-beta.167)', file: UPLOAD, red: ['upload-field-disabled', 'upload-own-disabled'],
     apply: (s) => replaceOnce(s, /displayOnly \|\| disabled \?/, 'displayOnly ?') },
   { id: 'viewer-notice-text-only', group: 'viewer-press', what: '只把說明文字當內容(點說明以外就關)', file: VIEWER, red: ['viewer-press-failed', 'viewer-press-unsupported'],

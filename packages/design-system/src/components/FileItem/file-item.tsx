@@ -263,33 +263,38 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
       status === 'completed' && onDownload ? { icon: Download, onClick: onDownload, label: t('file-item', 'download', (fileName: string) => `下載 ${fileName}`)(name) } :
       status === 'error' && onRetry        ? { icon: RotateCw, onClick: onRetry,    label: t('file-item', 'retry', (fileName: string) => `重試 ${fileName}`)(name) } :
       null
+    // 用鍵盤按了、狀態跟著換掉(重試 → 傳送中):鈕留在原處當「可聚焦的停用」,焦點離開才收(file-item.spec.md「用鍵盤按重試」)
+    const [pressed, setPressed] = React.useState<typeof hoverAction>(null)
+    const slotAction = hoverAction ?? pressed
 
-    const statusSlot = statusConfig ? (
+    const statusSlot = statusConfig || slotAction ? (
       <span
         className="relative inline-flex items-center justify-center shrink-0"
         style={{ width: slotHw, height: slotHw }}
       >
         {/* Passive 狀態 icon:預設可見;若有 hover-swap,row-hover 時瞬間隱藏、換上操作鈕(不淡出;
             tokens/motion/motion.spec.md「hover 回饋不做過渡」,2026-09-26 延伸到滑過才出現的按鈕,待辦總帳 L9 / N4(3)) */}
-        <statusConfig.icon
+        {statusConfig && <statusConfig.icon
           size={ICON_PX}
           className={cn(
             'shrink-0',
             statusConfig.color,
             // 2026-07-05 D4:鍵盤 focus 同步觸發 swap(:has(:focus-visible),對齊 item-anatomy SUFFIX_HOVER_REVEAL_BY_GROUP SSOT)
-            hoverAction && 'group-hover/row:opacity-0 group-has-[:focus-visible]/row:opacity-0',
+            slotAction && 'group-hover/row:opacity-0 group-has-[:focus-visible]/row:opacity-0',
           )}
           aria-hidden
-        />
+        />}
         {/* Active action:row-hover 時瞬間出現(不淡入,同上;rich + compact 同 Button xs 統一) */}
-        {hoverAction && (
+        {slotAction && (
           <Button
             variant="text"
             size="xs"
             iconOnly
-            startIcon={hoverAction.icon}
-            aria-label={hoverAction.label}
-            onClick={() => hoverAction.onClick()}
+            startIcon={slotAction.icon}
+            aria-label={slotAction.label}
+            disabled={!hoverAction}
+            onClick={(e) => { setPressed(e.currentTarget.matches(':focus-visible') ? slotAction : null); slotAction.onClick() }}
+            onBlur={() => setPressed(null)}
             className="absolute inset-0 opacity-0 group-hover/row:opacity-100 group-has-[:focus-visible]/row:opacity-100"
           />
         )}
