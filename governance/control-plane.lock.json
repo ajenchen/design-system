@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:f26bae21be82605dc4c0cedf2ca5546fa3e119eccd9b4401aec9261344717532",
+      "hash": "sha256:e0e3a67e2fb33da742772ae27f995bb706be893b041cd0a057cbb72b180abe48",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:4eaa2e9b798bd6e6628285ab1190ac6ffbbb90dc8be5e17f71d6fc8b837dde44",
+      "hash": "sha256:076f05e87ae438575ed2a3b5e44829176dba3183ab19e6441af472ab34604d7a",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132576,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:8691af1625d2ecd11759c4682004c188d3146f444e1f07113c6c612eed1e0ed3",
+  "inputDigest": "sha256:1404230bb6642589000d92c7d8a96ca187c223552a0563772089d6df6e689788",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:a75afa052ea320af6e420f88a69ed6600fb752d05b906f5c3c7e0be7f8694c5e",
+  "snapshotDigest": "sha256:1b7e0337be4b91049382c2c6469f68fe126530a8f18562da8ddf9382f5697ba9",
   "sources": [
     {
       "hash": "sha256:1b2291029458d541371be8d54613d087149edbeb7acaf1cb4a1b0c56797764f5",
@@ -667,7 +667,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:857297260ddea17f6b431a4a36168097489589d318b41bcd084b4f7cad387efd",
+      "hash": "sha256:940f7ddb834cb2199917b242b9df579da1991d2dac10518c7c444970f078e399",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3093,7 +3093,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 96,
-      "hash": "sha256:474d3f030965e4677aa7e6000a36ceada0bddd7e5b73dd0626147dc2067ff883",
+      "hash": "sha256:acfdac59c715e821bd46f0b2a9830268eadcca708cc8bbe22534374f4ce79a87",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",

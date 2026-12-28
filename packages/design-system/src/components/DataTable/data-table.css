@@ -420,23 +420,10 @@
 .dtScrollStopRing[data-visible] {
   visibility: visible;
 }
-/* V/H 交會方塊:**刻意不宣告**(2026-09-14 移除)。
-   這條規則當初(軌道也吃 `scrollbar-color: var(--scrollbar-track)` 的年代)是對的:兩邊同一個 token。
-   但上面那段 `@supports` 把 Chromium/Safari 的 `scrollbar-color` 重設回 `auto` 之後,**軌道改由瀏覽器
-   依 `color-scheme` 畫、交會方塊卻還是 `var(--muted)`** —— 兩個東西換成不同的人畫,結構上不可能一致。
-   使用者 2026-09-14 回報的就是這塊方塊跟軌道不同色。
-
-   拿掉之後,整個原生捲軸(軌道 / 滑塊 / 交會方塊)只剩**一個** owner:`tokens/color/semantic.css` 的
-   `color-scheme`(:root 為 light、`[data-theme="dark"]` 為 dark)。跨平台、跨主題恆一致,沒有第二個
-   值可以漂移。這也是世界級一致的作法:
-     - MDN `color-scheme`:UA 依 color scheme 改變「捲軸與其他互動 UI 的**預設顏色**」
-       https://developer.mozilla.org/en-US/docs/Web/CSS/color-scheme
-     - MDN `::-webkit-scrollbar`:明確 non-standard,「不建議在正式環境使用」,並附無障礙警告
-       「作者應避免自訂捲軸樣式,會破壞外部一致性」https://developer.mozilla.org/en-US/docs/Web/CSS/::-webkit-scrollbar
-     - web.dev:暗色模式要拿到正確的原生捲軸,用 `color-scheme`,不是自訂捲軸樣式
-       https://web.dev/articles/color-scheme
-   機械防線 = `scripts/gates/browser/color-scheme-invariant.mjs` 的 C3(禁止「軌道原生 + 交會方塊 token」的混合擁有)。
-   2026-12-23 起 Firefox 也走這條(上面 `scrollbar-color: auto`),它原本是唯一還吃 `--scrollbar-*` 的漏網分支。 */
+/* 兩條捲軸的交會方塊不寫 `::-webkit-scrollbar-corner`:它是一個空的原生捲動元素(上面的 `[data-datatable-scroll-corner]`),
+   跟軌道一樣由瀏覽器依 `color-scheme` 畫,兩邊才會同色。軌道交給瀏覽器、方塊自己上色,就會不同色(2026-09-14 修過)。
+   出處:https://developer.mozilla.org/en-US/docs/Web/CSS/color-scheme 、https://web.dev/articles/color-scheme
+   檢查:color-scheme-invariant.mjs C3、data-table-scrollbar-color.mjs S2。 */
 
 /* ────────────────────────────────────────────────────────────
    Cell grid geometry(Phase 9 Issue 8 fix,2026-05-10)
