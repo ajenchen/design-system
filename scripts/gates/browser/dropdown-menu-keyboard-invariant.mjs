@@ -383,11 +383,11 @@ const SHRINK_MUTANTS = [
   { id: '捲動後補發的離開照樣收焦點', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => dropSubLeave(replaceOnce(src, /if \(byKeyboard \|\| stayed\(e\)\) e\.pointerType = 'pen'; /, '')), red: SHRINK_MOUSE },
   { id: '子選單項的離開照樣收焦點', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => dropSubLeave(src), red: SHRINK_MOUSE.slice(1) },
   { id: '子選單項的離開整個不理', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /return readOnceAs\(e, 'pointerType', 'mouse'\)/, 'return'), red: [SHRINK_QUICK] },
-  { id: '子選單自己變寬也算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /isPointerStill\(e\) \? menuOf/, 'false ? menuOf'), red: LOAD_CASES.map((c) => c.name) },
-  { id: '沒反白的那一列一律不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /if \(!to \|\| to === from\) return false/, "if (!to || to === from) return e.type === 'pointerleave' && !e.currentTarget.matches('[data-highlighted]')"), red: [MOVE_LEAVE] },
-  { id: '滑鼠沒動就一律不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /if \(!to \|\| to === from\) return false/, "if (!to || to === from) return e.type === 'pointerleave' && isPointerStill(e)"), red: [MOVE_WHEEL] },
-  { id: '真的移到另一層也不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /isPointerStill\(e\) \? menuOf/, 'true ? menuOf'), red: [MOVE_UP] },
-  { id: '沒算離開的那一次不補', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /  leaveLater\(e\.currentTarget, to\)\n/, ''), red: [MOVE_JUMP] },
+  { id: '子選單自己變寬也算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /layer = isPointerStill\(nativeEvent\) && menuOf/, 'layer = false && menuOf'), red: LOAD_CASES.map((c) => c.name) },
+  { id: '沒反白的那一列一律不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /if \(!layer \|\| layer === menuOf\(row\)\) return false/, "if (!layer || layer === menuOf(row)) return nativeEvent.type === 'pointerout' && !row.matches('[data-highlighted]')"), red: [MOVE_LEAVE] },
+  { id: '滑鼠沒動就一律不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /if \(!layer \|\| layer === menuOf\(row\)\) return false/, "if (!layer || layer === menuOf(row)) return nativeEvent.type === 'pointerout' && isPointerStill(nativeEvent)"), red: [MOVE_WHEEL] },
+  { id: '真的移到另一層也不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /layer = isPointerStill\(nativeEvent\) && menuOf/, 'layer = menuOf'), red: [MOVE_UP] },
+  { id: '沒算離開的那一次不補', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /  document\.addEventListener\('pointerout', next\)\n/, ''), red: [MOVE_JUMP] },
 ]
 /** 每一種變矮各一列;`selftest` = 逐個弄壞重跑。自己開瀏覽器(要改視窗高) */
 export async function runMenuShrink({ repo, selftest, rec, launchBrowser, settle }) {
