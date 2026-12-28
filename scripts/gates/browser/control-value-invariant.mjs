@@ -576,14 +576,14 @@ import { Command, CommandInput, CommandItem, CommandList } from '@/design-system
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 const w = window as any
 const people = (from: string, off?: number) => Array.from({ length: 60 }, (_, i) => ({ value: from + i, label: '成員 ' + from + i, disabled: i === off }))
-/** 加成員:點一項,它就從清單移走。off = 第幾項停用;keys = 產品怎麼寫 key:照值(預設)、照編號、整份跟著筆數重掛 */
-function Members({ off, keys }: { off?: number; keys?: 'index' | 'all' }) {
+/** 加成員:點一項,它就從清單移走。off = 第幾項停用,why = 停用的原因(寫了才接得到按);keys = 產品怎麼寫 key:照值(預設)、照編號、整份跟著筆數重掛 */
+function Members({ off, why, keys }: { off?: number; why?: string; keys?: 'index' | 'all' }) {
   const [rows, set] = React.useState(() => people('甲', off)); const drop = (value: string) => set((all) => all.filter((row) => row.value !== value))
   w.__drop = (value: string) => flushSync(() => drop(value)); w.__set = (from: string, without?: string) => flushSync(() => set(from ? people(from).filter((row) => row.value !== without) : []))
-  return <Command><CommandInput autoFocus placeholder="找成員" /><CommandList><div key={keys === 'all' ? rows.length : 0}>{rows.map((row, i) => <CommandItem key={keys === 'index' ? i : row.value} value={row.value} disabled={row.disabled} onSelect={() => { w.__picked.push(row.value); drop(row.value) }}>{row.label}</CommandItem>)}</div></CommandList></Command>
+  return <Command><CommandInput autoFocus placeholder="找成員" /><CommandList><div key={keys === 'all' ? rows.length : 0}>{rows.map((row, i) => <CommandItem key={keys === 'index' ? i : row.value} value={row.value} disabled={row.disabled} disabledReason={row.disabled ? why : undefined} onSelect={() => { w.__picked.push(row.value); drop(row.value) }}>{row.label}</CommandItem>)}</div></CommandList></Command>
 }
 const CASES: Record<string, () => React.ReactNode> = {
-  members: () => <Members />, 'members-off': () => <Members off={23} />, 'members-index': () => <Members keys="index" />, 'members-all': () => <Members keys="all" />,
+  members: () => <Members />, 'members-off': () => <Members off={23} />, 'members-why': () => <Members off={3} why="名額已滿" />, 'members-index': () => <Members keys="index" />, 'members-all': () => <Members keys="all" />,
 }
 const root = createRoot(document.getElementById('root')!)
 let n = 0
@@ -634,6 +634,11 @@ process.exitCode ||= await runSourceRows({
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] }); await page.evaluate(() => window.__drop('甲17')); await read()
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); await cdp.detach(); return top
     }),
+    goneRow('pressed-off', 'members-why', '清單打開時滑鼠剛好停在寫了原因的停用項上,不動就按,那一項再被別人刪掉 → 原來的反白不動', { top: '最上面', on: '甲0' }, async ({ page, read }) => {
+      await page.mouse.move(...await page.evaluate(() => { const r = window.__row('甲3').getBoundingClientRect(); return [r.x + 60, r.y + r.height / 2] })); await read(); await page.evaluate(() => window.__show('members-why'))
+      const { on } = await read(); if (on !== '甲0') throw new InstrumentError(`gone-pressed-off:一開始沒有反白第一項(${on})`)
+      await page.mouse.down(); await page.mouse.up(); await read(); await page.evaluate(() => window.__drop('甲3'))
+    }),
     goneRow('cleared', 'members-off', '滑到停用項清掉的反白不算:馬上移出、清單捲動、那一項再被別人刪掉 → 一直沒有反白', { top: '沒動', on: '沒有反白' }, async ({ page, read, center }) => {
       const [x, y] = await center('甲22'); await hover(page, [x, y]); if ((await read()).on !== '甲22') throw new InstrumentError('gone-cleared:沒有先反白第 23 項')
       await page.mouse.move(x, y + 32); await page.mouse.move(900, 700); await page.evaluate(() => { window.__port().scrollTop += 60 }); const { top, on } = await read()
@@ -647,6 +652,7 @@ process.exitCode ||= await runSourceRows({
     { id: 'gone-key-near', group: 'gone', what: '鍵盤的也接到同一個位置', file: 'components/Command/command.tsx', red: ['gone-key'], apply: (s) => replaceOnce(s, /getCursorMover\(\) === 'keyboard'/, 'false') },
     { id: 'gone-late', group: 'gone', what: '晚一步才換反白,手指連點、整份重掛時套件先把清單捲走', file: 'components/Command/command.tsx', red: ['gone-finger', 'gone-remount'], apply: (s) => replaceOnce(s, /flushSync\(\(\) => (moveToRef\.current\(.+ as string\))\)/, '$1') },
     { id: 'gone-press-unseen', group: 'gone', what: '按下時不記,手指點的那一項沒有反白過', file: 'components/Command/command.tsx', red: ['gone-finger'], apply: (s) => replaceOnce(s, /if \(e\.type === 'pointerdown'\) note\(e\)/, 'void 0') },
+    { id: 'gone-press-off', group: 'gone', what: '停用項按下也記', file: 'components/Command/command.tsx', red: ['gone-pressed-off'], apply: (s) => replaceOnce(s, /closest<HTMLElement>\(SELECTABLE_OPTION_SELECTOR\)/, "closest<HTMLElement>('[cmdk-item]')") },
     { id: 'gone-batch-too', group: 'gone', what: '整批換掉也當成拿掉一項', file: 'components/Command/command.tsx', red: ['gone-batch', 'gone-batch-index', 'gone-refill'], apply: (s) => replaceOnce(s, /top === head && /, '') },
     { id: 'gone-batch-by-element', group: 'gone', what: '第一項有沒有換,比的是畫面元素不是值', file: 'components/Command/command.tsx', red: ['gone-batch-index', 'gone-remount'], apply: (s) => replaceOnce(s, /first\?\.getAttribute\('data-value'\)/, '(first as any)') },
     { id: 'gone-refill-same', group: 'gone', what: '清空的時候不重記第一項', file: 'components/Command/command.tsx', red: ['gone-refill'], apply: (s) => replaceOnce(s, /if \(active \|\| !first\) head = top/, 'if (active) head = top') },
