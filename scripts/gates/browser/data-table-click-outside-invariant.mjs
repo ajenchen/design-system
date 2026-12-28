@@ -3004,12 +3004,12 @@ const AGAIN_ROWS = [
       }
       return [!bad.length, bad.join(' | ') || `${got.length} 格都是 0`]
     } },
-  { id: 'H-again-words', group: 'again', show: 'place-28-wrap', what: '整塊藏著時(`Activity`、分頁籤切走)列沒有多、沒有少,只是上面幾列的字變長(會換行的表,虛擬、不虛擬)→ 再打開,看得到的列停在原處',
+  { id: 'H-again-words', group: 'again', show: 'place-28-wrap', what: '整塊藏著時(`Activity`、分頁籤切走)列沒有多、沒有少,只是上面幾列的字變長(會換行的表,虛擬、不虛擬)→ 再打開,第一格畫面起看得到的列就停在原處',
     run: async ({ page, d }) => {
       const out = []
       for (const id of ['place-28-wrap', 'place-28-wrap-tab', 'place-200-wrap', 'place-200-wrap-tab']) for (const list of [['上面的字變長'], ['上面的字變長', '上面的字變長'], ['加五列', '上面的字變長']]) {
         const was = await placeAt(page, d, id); await placeOn(page, d, false); for (const how of list) { await page.evaluate((x) => window.__rows(x), how); await d.settle() }
-        await placeOn(page, d, true); out.push([`${id} ${list.join('、')}`, shiftOf(was, await page.evaluate(PLACE_LOOK))])
+        const first = shiftOf(was, await openAndLook(page)); await d.settle(); out.push([`${id} ${list.join('、')}`, first || shiftOf(was, await page.evaluate(PLACE_LOOK))])
       }
       return [out.every(([, moved]) => moved === 0), out.map(([name, moved]) => `${name} ${moved}`).join('、')]
     } },
@@ -3121,8 +3121,7 @@ const AGAIN_MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(replaceOnce(replaceOnce(src, /box!\.scrollTop \+ shown!/, '(box?.scrollTop ?? 0) + shown!'), /!centerBodyRef\.current\?\.clientHeight \/\//, 'centerBodyRef.current?.clientHeight === 0 //'), /hidden \? topNow : box!\.scrollTop/, 'hidden ? topNow : box?.scrollTop ?? 0'), /changed && rowsDrawn\(box!\)/, 'changed && box && rowsDrawn(box)') },
   { id: 'activity-twice-from-there', group: 'again', what: '`Activity` 藏著時換第二次,從第一次換完的接著算,不從藏之前那一份開始', file: DATA_TABLE, red: ['H-again-place', 'H-again-words'],
     apply: (src) => replaceOnce(src, /if \(hidden && awayRef\.current\.shown\) switchTo\(awayRef\.current\.shown\)/, '') },
-  // 等的那一格裡,變長的列先量到、先補好捲動位置,晚到的放回又把補的那一段蓋掉 → 字變長那一列也要紅
-  { id: 'opened-a-frame-late', group: 'again', what: '再打開的那一次提交不當場放位置,等下一格:在畫面更新的回呼裡打開時,第一格停在錯的地方,列變長時停下來也是', file: DATA_TABLE, red: ['H-again-place', 'H-again-words'],
+  { id: 'opened-a-frame-late', group: 'again', what: '再打開的那一次提交不當場放位置,等下一格:在畫面更新的回呼裡打開時,第一格停在錯的地方', file: DATA_TABLE, red: ['H-again-place', 'H-again-words'],
     apply: (src) => replaceOnce(src, /\n    store\.show\?\.\(\)\n  \}\)/, '\n  })') },
   { id: 'activity-placed-again', group: 'again', what: '上一次留下的那一列沒有用掉:捲到別處再藏一次、再打開,又被捲回去', file: DATA_TABLE, red: ['H-again-place'],
     apply: (src) => replaceOnce(src, /store\.shown = pass\.row = null/, 'store.shown = null') },
