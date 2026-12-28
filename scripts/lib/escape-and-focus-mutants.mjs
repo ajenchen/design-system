@@ -923,7 +923,7 @@ export const MUTANTS = [
     what: '原來那一塊只要停用著就不找下一站,不管有沒有面板蓋著(產品自己把清單停用時刪掉一列,焦點掉到 body;BL-1389)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-covered-landing', 'F-inert-opener'],
-    apply: (src) => replaceOnce(src, /home === doc\.documentElement\) return null/, "home === doc.documentElement || home.closest('[inert]')) return null"),
+    apply: (src) => replaceOnce(src, /home\.matches\('body,html'\)\) return null/, "home.matches('body,html') || home.closest('[inert]')) return null"),
   },
   {
     id: 'shell-main-no-wait',

@@ -63,7 +63,7 @@ import { landingClaims } from '@/design-system/lib/landing-claims'
  */
 export function isFocusLost(now: Element | null, host: Element | null): boolean {
   if (!now?.isConnected || now === now.ownerDocument.body) return true
-  return now !== host && now.contains(host)
+  return !!host && now !== host && now.contains(host)
 }
 
 /** @internal 一聚焦就切換的元件(分頁)先問這一支:這一顆的焦點是程式交來的,不是使用者走過來選它 → 不切換(再按任何一下就不算了) */
