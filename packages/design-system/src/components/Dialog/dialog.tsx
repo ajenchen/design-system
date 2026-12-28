@@ -154,25 +154,15 @@ interface DialogContentProps extends Omit<React.ComponentPropsWithoutRef<typeof 
   portalContainer?: HTMLElement | null; /** 並存遮罩(`CoexistenceMask`)要蓋的宿主,只在傳 `persistentElements` 時有作用;省略 = 只蓋本體的容器(`portalContainer`)。AppShell 裡傳 `useAppShell().coexistence.maskContainer`:遮罩蓋整個宿主(含 AppShell 外的 App Bar)、本體在定位框置中;遮罩分兩段,跟本體同一個容器那段在本體之下、宿主其餘部分由傳到這裡的另一段蓋(dialog.spec.md「並存」;2026-11-28、2026-11-29)。 */ maskContainer?: HTMLElement | null
 }
 
-const DialogContent = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Content>,
-  DialogContentProps
->(({ className, width, height = 'fill', maxHeight, persistentElements: persistentElementsProp, portalContainer, maskContainer, children, style, onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
-  const persistentElementsCtx = React.useContext(DialogCoexistContext)
-  const persistentElements = persistentElementsProp ?? persistentElementsCtx
-  const modal = React.useContext(DialogModalContext) && !persistentElementsProp
-  // 關閉後焦點還給開啟者(2026-10-01 預設,待辦總帳 OE29):受控 `open`、沒有 DialogTrigger 開的對話框,Radix 沒有東西可還 → 焦點掉到 body。
-  // 內容掛上時記下開啟者(住在選單裡的開啟者改記選單的觸發鈕),關閉時找不到 Radix 觸發點就由全 DS 一支 lib/overlay-focus-return.ts 還;
-  // consumer 自己接了 onOpenAutoFocus / onCloseAutoFocus 的(AgentPanel 改名 / 刪除對話框)照舊先跑、擋了預設就不接。
-  // FileViewer 不經 DialogContent(直接用 Radix Dialog),2026-10-20 起同樣消費這支 hook。
-  const focusReturn = useTriggerlessFocusReturn(modal)
-  // 沒有 DialogDescription(DS 允許只有標題)時不寫 aria-describedby —— Radix 預設指向一個不存在的 id(lib/overlay-description.ts;獨立驗證 OV-15)
-  const descriptionPresence = useDescriptionPresence('aria-describedby' in props)
-  // 用 **state** 而不是 ref 承接節點:並存的保留集合要「這個 Content + 常駐區域」,
-  // 而 effect 跑的時候 ref 可能還沒填 —— 實測就是這樣,保留集合只剩常駐區,
-  // **對話框自己被 inert 掉**(2026-09-08,對照組那一條當場紅)。
-  // state 一變 effect 就重跑,節點掛上的那一刻保留集合才完整。
-  const [contentEl, setContentEl] = React.useState<HTMLDivElement | null>(null)
+// ── 並存(`persistentElements`)要的那一套:宿主抑制、捲動鎖認常駐區、哪些按下不算框外 ──
+// 對話框的主體(createDialogContent)只有一份,並存那一套由呼叫端給(做法同 avatar.tsx 的 createAvatar):公開的 DialogContent 給 `useCoexistence` + `CoexistenceMask`;
+// DS 內部從不傳 persistentElements 的對話框用 `PlainDialogContent`,打包時就不會把遮罩挖洞、宿主抑制一起帶進去。
+type UseCoexist = (persistentElements: DialogContentProps['persistentElements'], contentEl: HTMLDivElement | null) => {
+  insidePersistent: (event: Event) => boolean
+  keptOverlayShard: React.MutableRefObject<Element | null>
+}
+
+const useCoexistence: UseCoexist = (persistentElements, contentEl) => {
   // 並存:保留集合 = 這個 Content + 呼叫端指定的常駐區域。
   // 沒傳 persistentElements 時 keep 是 undefined,hook 直接 no-op,預設路徑一個位元不變。
   const keep = React.useMemo(
@@ -217,6 +207,29 @@ const DialogContent = React.forwardRef<
     () => (persistentElements ? createPersistentGuard(persistentElements, () => contentElRef.current) : () => false),
     [persistentElements, contentElRef],
   )
+  return { insidePersistent, keptOverlayShard }
+}
+
+const createDialogContent = (useCoexist: UseCoexist, Mask: React.ComponentType<Pick<React.ComponentProps<typeof CoexistenceMask>, 'keep' | 'maskContainer'>> | null) => React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Content>,
+  DialogContentProps
+>(({ className, width, height = 'fill', maxHeight, persistentElements: persistentElementsProp, portalContainer, maskContainer, children, style, onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
+  const persistentElementsCtx = React.useContext(DialogCoexistContext)
+  const persistentElements = persistentElementsProp ?? persistentElementsCtx
+  const modal = React.useContext(DialogModalContext) && !persistentElementsProp
+  // 關閉後焦點還給開啟者(2026-10-01 預設,待辦總帳 OE29):受控 `open`、沒有 DialogTrigger 開的對話框,Radix 沒有東西可還 → 焦點掉到 body。
+  // 內容掛上時記下開啟者(住在選單裡的開啟者改記選單的觸發鈕),關閉時找不到 Radix 觸發點就由全 DS 一支 lib/overlay-focus-return.ts 還;
+  // consumer 自己接了 onOpenAutoFocus / onCloseAutoFocus 的(AgentPanel 改名 / 刪除對話框)照舊先跑、擋了預設就不接。
+  // FileViewer 不經 DialogContent(直接用 Radix Dialog),2026-10-20 起同樣消費這支 hook。
+  const focusReturn = useTriggerlessFocusReturn(modal)
+  // 沒有 DialogDescription(DS 允許只有標題)時不寫 aria-describedby —— Radix 預設指向一個不存在的 id(lib/overlay-description.ts;獨立驗證 OV-15)
+  const descriptionPresence = useDescriptionPresence('aria-describedby' in props)
+  // 用 **state** 而不是 ref 承接節點:並存的保留集合要「這個 Content + 常駐區域」,
+  // 而 effect 跑的時候 ref 可能還沒填 —— 實測就是這樣,保留集合只剩常駐區,
+  // **對話框自己被 inert 掉**(2026-09-08,對照組那一條當場紅)。
+  // state 一變 effect 就重跑,節點掛上的那一刻保留集合才完整。
+  const [contentEl, setContentEl] = React.useState<HTMLDivElement | null>(null)
+  const { insidePersistent, keptOverlayShard } = useCoexist(persistentElements, contentEl)
   const keepOpen = (e: CustomEvent<{ originalEvent: Event }>) => {
     if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
   }
@@ -363,7 +376,7 @@ const DialogContent = React.forwardRef<
       {/* 並存(modal={false})時 Radix 不畫 Overlay;user 2026-09-08 問為何 modal 沒有遮罩 —— 它仍是 modal,
           宿主要被遮,只有保留節點挖洞。一般 modal 走 Radix 自己的 Overlay(z-50)。 */}
       {/* 洞只挖給常駐節點;Content 本來就在遮罩上層(z-40 > z-30),挖給它反而會留下開場動畫縮放中量到的錯位白框 */}
-      {persistentElements ? <CoexistenceMask keep={persistentElements} maskContainer={maskContainer} /> : <DialogOverlay />}
+      {persistentElements && Mask ? <Mask keep={persistentElements} maskContainer={maskContainer} /> : <DialogOverlay />}
       {/* 並存:Content 當捲動鎖的根、常駐節點當 shards(理由與限制見上方 keptOverlayShard 註解);預設路徑直接渲染 Content,不多任何一層 */}
       {persistentElements ? (
         <RemoveScroll as={Slot} allowPinchZoom shards={[keptOverlayShard]}>
@@ -373,7 +386,12 @@ const DialogContent = React.forwardRef<
     </DialogPortal>
   )
 })
+const DialogContent = /* @__PURE__ */ createDialogContent(useCoexistence, CoexistenceMask)
 DialogContent.displayName = DialogPrimitive.Content.displayName
+
+const NO_COEXISTENCE: ReturnType<UseCoexist> = { insidePersistent: () => false, keptOverlayShard: { current: null } }
+/** @internal 只給 DS 內部從不並存的對話框(`Dialog` 與這裡都沒傳 `persistentElements`)用:跟 `DialogContent` 同一個主體,只是不帶並存那一套。 */
+export const PlainDialogContent = /* @__PURE__ */ createDialogContent(() => NO_COEXISTENCE, null)
 
 // DialogHeader: SurfaceHeader + Close 按鈕(Dialog 特有)
 // Close 靠右由「第一 child flex-1 grow」達成(justify-between 已移除,見 return 註解);Close 用 Radix DialogPrimitive.Close 包裝。
