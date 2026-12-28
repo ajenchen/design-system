@@ -37,7 +37,7 @@
  *      拿掉狀態 = 把狀態屬性撥回去、把沒帶條件的狀態底色 class 拿掉。另驗日期區間中段的數字換成配對色(底是格子的偽元素畫的)。
  *      修前側欄 / 檔案樹 / 月曆今天 / 分頁底線等全部 0 像素 → 紅。
  *
- * 對照組(`--selftest`):把 `color-scheme` 強制回 `normal`,C1/C2 都必須紅;把目標的底色塗回元素自己身上,C4 深色每一個都必須紅。把樣式表裡的 forced-colors 規則拿掉,C5 每一格都必須紅(「游標不填底」那一條改成把游標填底)。
+ * 對照組(`--selftest`):把 `color-scheme` 強制回 `normal`,C1/C2 都必須紅;把目標的底色塗回元素自己身上,C4 深色每一個都必須紅。把當年交會方塊自己上色的那一條放回讀進來的 data-table.css(不寫檔),C3 必須紅;認不出軌道是原生的,C3 會一直綠,也靠這一條抓到。把樣式表裡的 forced-colors 規則拿掉,C5 每一格都必須紅(「游標不填底」那一條改成把游標填底)。
  *
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
  * Storybook 回報渲染完成(含 play)+ render-health + 字型,才開始切 theme 量。取代原本「networkidle + 固定睡 300ms」:
@@ -180,6 +180,9 @@ function clearState(root) {
   }
   window.__restoreState = () => { for (const [node, saved] of undo) for (const [k, v] of saved) node.setAttribute(k, v) }
 }
+/** C3 的對照組:交會方塊自己吃 token(2026-09-14 修前的寫法)。 */
+const TOKEN_CORNER_CSS = '[data-datatable-hscroll]::-webkit-scrollbar-corner { background: var(--muted); }'
+
 /** 對照組:把樣式表裡每一段 forced-colors 規則拿掉(= 修前)。回傳拿掉幾段。頁面內執行。 */
 function dropForcedRules() {
   let dropped = 0
@@ -313,7 +316,8 @@ try {
   // C3:靜態源碼檢查 —— macOS 是浮動捲軸,量不到原生軌道像素,所以這條驗「有沒有混合擁有」
   // 而不是驗顏色相等(驗不到的東西不要假裝驗到)。
   const css = readFileSync(join(REPO, 'packages/design-system/src/components/DataTable/data-table.css'), 'utf8')
-  const code = maskComments(css, { kind: 'css' }) // 先剝註解,否則被說明文字騙走
+  // 對照組:把 2026-09-14 修掉的那條錯放回去(只有 C3 讀這份字串,不影響別條)
+  const code = maskComments(SELFTEST ? `${css}\n${TOKEN_CORNER_CSS}` : css, { kind: 'css' }) // 先剝註解,否則被說明文字騙走
   const nativeTrack = /@supports\s+selector\(::-webkit-scrollbar\)[\s\S]*?scrollbar-color:\s*auto/.test(code)
   const tokenCorner = /::-webkit-scrollbar-corner\s*\{[^}]*var\(--/.test(code)
   ck('C3 捲軸軌道與交會方塊不得一個原生一個吃 token(混合擁有 = 必然不同色)',
@@ -451,7 +455,7 @@ if (instrumentFailure) {
 
 if (SELFTEST) {
   // 逐條點名,不只看「有沒有紅」:少紅一條就是這支量不到那一條
-  const expected = ['C1 light', 'C1 dark', 'C1b', 'C2', ...OVERLAY_TARGETS.flatMap(({ list }) => list.map(([name]) => `C4 dark:${name}`)), ...FORCED_CASES.flatMap((c) => [`C5 ${c.name}:強制高對比下看得出來`, ...(c.notFilled ? [`C5 ${c.name}:游標那一列不填底`] : []), ...(c.textOnFill ? [`C5 ${c.name}:字換成 HighlightText`] : [])]), ...FORCED_PAIRS.map((c) => `C5 ${c.name}`)]
+  const expected = ['C1 light', 'C1 dark', 'C1b', 'C2', 'C3', ...OVERLAY_TARGETS.flatMap(({ list }) => list.map(([name]) => `C4 dark:${name}`)), ...FORCED_CASES.flatMap((c) => [`C5 ${c.name}:強制高對比下看得出來`, ...(c.notFilled ? [`C5 ${c.name}:游標那一列不填底`] : []), ...(c.textOnFill ? [`C5 ${c.name}:字換成 HighlightText`] : [])]), ...FORCED_PAIRS.map((c) => `C5 ${c.name}`)]
   const missed = expected.filter((name) => !failed.some((got) => got.startsWith(name)))
   if (missed.length) { console.log(`\n✗ 對照組:弄壞之後這幾條沒有紅 —— ${missed.join('、')}`); process.exit(1) }
   console.log(`\n✓ 對照組:弄壞之後 ${expected.length} 條都如預期紅(儀器有效)`)
