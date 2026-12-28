@@ -53,11 +53,8 @@ const ENTER_EXIT = 'motion-safe:not-data-[state=closed]:animate-overlay-enter mo
 // 減少動態時多留看不見的一格,關閉那一刻才來得及還焦點(motion.css 的 overlay-exit-hold;motion.spec.md「何時播」;BL-1473)
 const EXIT_HOLD = 'data-[state=closed]:overlay-exit-hold'
 
-/** 名片(HoverCard)— 150ms。拿掉那一刻才還焦點,不多留那一格:瀏覽器會先把看不見的那一格裡的焦點收走,就還不回去了 */
-export const hoverCardMotion = `[--tw-duration:var(--motion-duration-overlay)] ${EASING} ${ENTER_EXIT} ${holdClosedEndState}`
-
-/** 輕量浮層(Tooltip / Popover / DropdownMenu)— 150ms */
-export const overlayMotion = `${hoverCardMotion} ${EXIT_HOLD}`
+/** 輕量浮層(Tooltip / Popover / HoverCard / DropdownMenu)— 150ms;名片自己拿掉 EXIT_HOLD(原因在 hover-card.tsx) */
+export const overlayMotion = `[--tw-duration:var(--motion-duration-overlay)] ${EASING} ${ENTER_EXIT} ${EXIT_HOLD} ${holdClosedEndState}`
 
 /** 模態面板(Dialog / Sheet / FileViewer,含各自的遮罩)— 250ms(面積大位移遠,慢一階) */
 export const surfaceMotion = `[--tw-duration:var(--motion-duration-surface)] ${EASING} ${ENTER_EXIT} ${EXIT_HOLD} ${holdClosedEndState}`
