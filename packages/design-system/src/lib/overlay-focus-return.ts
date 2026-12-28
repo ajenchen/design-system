@@ -519,10 +519,13 @@ export function useTriggerlessFocusReturn(modal: boolean): {
     },
     onCloseAutoFocus: (event) => {
       // 不在這裡清掉:modal 收起那一刻若沒還成,卸載時會再呼叫一次(useExitStartFocusReturn 的 (2));下一次開啟時 onOpenAutoFocus 會重記
-      const content = layerOf(event)
+      const content = layerOf(event)!
       const trigger = radixTriggerOf(content)
+      const options = { noTrigger: true, modal }
       // 有觸發點、而且接得住焦點:Radix 自己會還,這裡只接手指標造成的收起(不畫鍵盤框);沒有、或停用了:一律由這裡還
-      returnFocusToOpener(event, trigger ?? (content && recordedOpener(content)), trigger && canTakeFocus(trigger) ? {} : { noTrigger: true, modal })
+      returnFocusToOpener(event, trigger ?? recordedOpener(content), canTakeFocus(trigger) ? {} : options)
+      // 上面沒還出去 = 程式打開、焦點不在任何一顆上(沒記到開啟者,或猜的那一顆整塊都不在了)。Radix 1.3 起一關就拿掉觸發鈕的 `aria-controls`,認不出它 → 用打開那一刻記的,不然要等收起動畫播完才還(BL-1450)
+      if (!trigger) returnFocusToOpener(event, triggerAtOpen.get(content), options)
     },
   }
 }

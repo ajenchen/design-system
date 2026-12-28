@@ -289,7 +289,7 @@
  *   N-esc-tab-modal    (2026-10-27 待辦總帳 R1b-FN1b)Dialog / Sheet(DialogTrigger / SheetTrigger 開)Esc 收起後、收起動畫還在播時按 Tab → 焦點走到
  *                      觸發鈕的下一格;同一段空窗裡觸發鈕到 <html> 的祖先鏈沒有 aria-hidden(Radix modal 的 hideOthers 卸載才撤 —— 修前焦點還進讀屏看不到的區域)、
  *                      淡出中的內容 inert;另一格「對話框裡的儲存鈕非同步關閉(setTimeout 後 setOpen(false))」同樣要求(不是離散事件裡的更新)
- *                     (修前 Tab 被吃掉:焦點等內容卸載才回觸發鈕)。FileViewer 那一格(2026-11-04,data 家族 DA-esc-tab):一般按鈕以受控 open
+ *                     (修前 Tab 被吃掉:焦點等內容卸載才回觸發鈕)。程式打開、打開時焦點不在任何一顆上的 Dialog / Sheet 也一樣(BL-1450)。FileViewer 那一格(2026-11-04,data 家族 DA-esc-tab):一般按鈕以受控 open
  *                     開 FileViewer(沒有 Radix 觸發點,開啟者由 useTriggerlessFocusReturn 記)→ 同上三件事
  *   N-esc-tab-in-dialog(2026-12-28,BL-1464)對話框 / 側板裡的選單、小面板、疊在上面的確認框 Esc 收起後,收起動畫還在播時連按 Tab → 走到最後一格再按就繞回框裡第一格,
  *                      Shift+Tab 再繞回最後一格(單行輸入框整段反白、多行的不反白),帶 Ctrl 的不管,跟動畫播完後按的一樣(修前走到頁尾看不見的護欄、再按到對話框後面的頁面:外層的焦點圈還暫停著);
@@ -472,7 +472,7 @@
  *   拖曳中只有焦點在被拖的東西上才收下 Esc → E-drag-pointer
  *   Combobox 丟掉 name / data-* → E-combobox / C-combobox-focus / C-people-focus;PeoplePicker 解構了 name 卻不轉下去 → C-people-focus;表單 Esc 不看 Radix 已用掉 → E-combobox-popup(+ 接著量的 E-combobox;也不認領 → F-rename)
  *   複合欄位的 blur 一律轉呼叫 → B-popup / B-overflow / B-leave-* / N-esc-tab;彈出層關掉的那一下不補量 → B-leave-blank / -next / -tab;
- *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal / N-esc-tab-in-dialog;淡出期間不替外層繞圈 / 只在還沒離開畫面時繞 / 收完了還一直繞 / 只繞往前 / 繞進輸入框不反白 / 多行的也反白 / 帶 Ctrl 的也繞 → N-esc-tab-in-dialog;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal / F-alert-return;
+ *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal / N-esc-tab-in-dialog;淡出期間不替外層繞圈 / 只在還沒離開畫面時繞 / 收完了還一直繞 / 只繞往前 / 繞進輸入框不反白 / 多行的也反白 / 帶 Ctrl 的也繞 → N-esc-tab-in-dialog;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal / F-alert-return;收起那一刻不看打開時記的觸發鈕 → N-esc-tab-modal;
  *   焦點困在另一層收起中的浮層裡仍當成「已被接走」、對話框收完也不再還 → F-confirm-close-parent / F-menu-delete-parent / F-menu-closes-host / F-mask-middle-press;只少收完再還那一次 → F-mask-middle-press;問登記的落點時繞回同一筆也照問 → F-return-loop;只認已 inert 的那一層 → F-menu-delete-parent / F-menu-closes-host;
  *   焦點困在別處開的那一層裡也接手 / 找它是誰開的只看名字 → F-menu-closes-side;關掉時不看哪一層還開著、一律還給最外面 → F-inner-still-open;表格不先說好編輯結束的落點 → F-datatable-person-landing;
  *   沒有搜尋框的清單不在 Tab 路上(連 F-list-one-stop)/ 開啟落點不認它 → F-open-landing-list;長到要捲時外面的捲動區不讓開 / 連有搜尋框的也讓開 → F-list-one-stop;
@@ -939,7 +939,7 @@ const MUTANTS = [
     // F-tab-removed 連帶:右鍵選單包在分頁外面,刪掉時跟分頁同一刻拆掉;產品沒叫公開做法的那一格,分頁只能從這份紀錄認出焦點原本在自己開的選單裡
     // F-remove-direct 連帶:不知道它是從哪一列開出來的,記下焦點停在哪也接不到那一列
     expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away', 'F-tab-removed', 'F-remove-direct'],
-    apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /layerOpeners\.set\(content, chain\)/, 'Object.assign(content, { chain })'), /\(content && recordedOpener\(content\)\)/, 'openerNow((content as unknown as { chain?: OpenerChain } | null)?.chain)'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
+    apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /layerOpeners\.set\(content, chain\)/, 'Object.assign(content, { chain })'), /recordedOpener\(content\), canTakeFocus/, 'openerNow((content as unknown as { chain?: OpenerChain } | null)?.chain)'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
   },
   {
     id: 'opener-lost-with-layer',
@@ -2304,9 +2304,7 @@ const MUTANTS = [
     id: 'exit-second-return-off',
     what: '對話框收完時焦點還掉著也不再還一次(收起那一刻還過了,但同一下中鍵按壓把焦點又搬到頁面)',
     file: 'lib/overlay-focus-return.ts',
-    // F-opener-gone 連帶(BL-1450):「按過的早就不見、程式打開、觸發鈕在」那兩種。打開時沒有任何一顆握著焦點,記不到開啟者;Radix 一關就拿掉觸發鈕的 `aria-controls`,
-    // 收起那一刻認不出觸發鈕 → 只剩收完再還這一次(少了它,焦點掉到頁面)
-    expectRed: ['F-mask-middle-press', 'F-opener-gone'],
+    expectRed: ['F-mask-middle-press'],
     apply: (src) => replaceOnce(src, /if \(!\(latest\.current\.modal && lost\)\) return/, 'if (true) return'),
   },
   {
@@ -2316,8 +2314,8 @@ const MUTANTS = [
     // F-menu-closes-host:「更多」從說明裡開出來、兩層一起收,焦點困在「更多」裡;不算困住,說明就不接手
     // F-return-loop 不再連帶(BL-1404 起):進 Alert 之前的那一顆在正在收起的對話框裡,停用的那一塊現在不算接得住焦點 → 第一次還就到下一站,用不到這一步
     // (證實:canTakeFocus 的 `[inert]` 那一條一起拿掉,這一列就紅回來、焦點掉到頁面)
-    // F-mask-middle-press、F-opener-gone 連帶:收完再還一次的那一步也拿掉了(單獨拿掉由 exit-second-return-off 守)
-    expectRed: ['F-confirm-close-parent', 'F-menu-delete-parent', 'F-menu-closes-host', 'F-mask-middle-press', 'F-opener-gone'],
+    // F-mask-middle-press 連帶:收完再還一次的那一步也拿掉了(單獨拿掉由 exit-second-return-off 守)
+    expectRed: ['F-confirm-close-parent', 'F-menu-delete-parent', 'F-menu-closes-host', 'F-mask-middle-press'],
     apply: (src) => replaceOnce(
       replaceOnce(src, /const strandedIn = closingAround && !returnsElsewhere\([^\n]+ \? closingAround : null/, 'const strandedIn: Element | null = null'),
       /if \(!\(latest\.current\.modal && lost\)\) return/, 'if (true) return'),
@@ -2482,6 +2480,13 @@ const MUTANTS = [
   ].map(([id, what, from, to]) => ({
     id, what, file: 'lib/overlay-focus-return.ts', expectRed: ['N-esc-tab-in-dialog'], apply: (src) => replaceOnce(src, from, to),
   })),
+  {
+    id: 'exit-start-trigger-unread',
+    what: '程式打開、焦點不在任何一顆上的對話框,收起那一刻還不出去時不看打開時記的觸發鈕(Radix 已拿掉 aria-controls → 等收起動畫播完才還;BL-1450 修前)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['N-esc-tab-modal'],
+    apply: (src) => replaceOnce(src, /if \(!trigger\) returnFocusToOpener\([^\n]+/, ''),
+  },
   {
     id: 'fileviewer-exit-start-off',
     what: 'FileViewer 沒接收起那一刻的歸還(等內容卸載才還;2026-11-04 DA-esc-tab 之前的形狀,Dialog / Sheet 已在 10-27 接上)',
@@ -5905,10 +5910,12 @@ function ModalExitScene() {
   const [save, setSave] = React.useState(false)
   const [viewer, setViewer] = React.useState(false)
   window.__closeScene = () => { setDlg(false); setSheet(false); setSave(false); setViewer(false) }
+  const [busy, setBusy] = React.useState(false) // 開著的時候觸發鈕停用,關掉才又能按
+  window.__openByCode = { dialog: (hold) => { setBusy(hold); setDlg(true) }, sheet: () => setSheet(true) } // 程式打開(載入完、倒數到了):打開時焦點不在任何一顆上
   return (
     <div style={{ display: 'flex', gap: 12, padding: 16 }}>
       <Dialog open={dlg} onOpenChange={setDlg}>
-        <DialogTrigger asChild><Button data-exit-trigger="dialog">新增成員</Button></DialogTrigger>
+        <DialogTrigger asChild><Button data-exit-trigger="dialog" disabled={busy && dlg}>新增成員</Button></DialogTrigger>
         <DialogContent data-exit-probe="dialog" height="hug" width={440}>
           <DialogHeader><DialogTitle>新增成員</DialogTitle></DialogHeader>
           <DialogBody><label>Email<input defaultValue="ada@acme.com" /></label></DialogBody>
@@ -9535,16 +9542,23 @@ async function runChecks(page, only, claim = () => true) {
   const MODAL_EXIT = [
     { key: 'dialog', next: 'BUTTON:之後一', close: async () => { await page.keyboard.press('Escape') } },
     { key: 'sheet', next: 'BUTTON:之後二', close: async () => { await page.keyboard.press('Escape') } },
+    // 程式打開、打開時焦點不在任何一顆上,觸發鈕還在(BL-1450)
+    { key: 'dialog', byCode: true, next: 'BUTTON:之後一', close: async () => { await page.keyboard.press('Escape') } },
+    { key: 'dialog', byCode: true, hold: true, next: 'BUTTON:之後一', close: async () => { await page.keyboard.press('Escape') } }, // 開著時觸發鈕停用:最近按的那一顆跟著上一頁不見了,不能只靠它猜
+    { key: 'sheet', byCode: true, next: 'BUTTON:之後二', close: async () => { await page.keyboard.press('Escape') } },
     // 非同步關閉:鍵盤按「儲存」,50ms 後 setOpen(false) —— 不是離散事件裡的更新(存檔成功後關閉的常見寫法)
     { key: 'save', next: 'BUTTON:之後三', close: async () => { await d.focus('[data-exit-save]'); await page.keyboard.press('Enter') } },
     // FileViewer(2026-11-04,DA-esc-tab):受控 open、沒有觸發點 —— 開啟者是一般按鈕,Esc 收起後同樣要在收起那一刻還
     { key: 'fileviewer', next: 'BUTTON:之後四', close: async () => { await page.keyboard.press('Escape') } },
   ]
-  const modalExit = {}
+  const modalExit = {}, nameOf = (c) => `${c.key}${c.byCode ? ',程式打開' : ''}${c.hold ? ',開著時觸發鈕停用' : ''}`
   for (const c of MODAL_EXIT) {
     const probe = `[data-exit-probe="${c.key}"]`
     await scene('modalExit')
-    await d.focus(`[data-exit-trigger="${c.key}"]`); await d.press('Enter')
+    if (c.byCode) {
+      needs(await page.evaluate(() => { document.activeElement?.blur?.(); return document.activeElement === document.body }), `${c.key}:打開前焦點不在頁面上`)
+      await page.evaluate(({ key, hold }) => window.__openByCode[key](hold), { key: c.key, hold: !!c.hold })
+    } else { await d.focus(`[data-exit-trigger="${c.key}"]`); await d.press('Enter') }
     await waitSel(`${probe}[data-state="open"]`, `${c.key} 沒開`)
     const slow = await page.addStyleTag({ content: `${probe}[data-state="closed"] { animation-duration: 1200ms !important; transition-duration: 1200ms !important }` })
     try {
@@ -9560,13 +9574,13 @@ async function runChecks(page, only, claim = () => true) {
       await d.settle(); await d.focusStable()
       const t = await page.evaluate(() => ({ tabAt: window.__tabAt, exitEndAt: window.__exitEndAt }))
       needs(during.present && t.tabAt != null && t.exitEndAt != null && t.tabAt < t.exitEndAt, `${c.key}:Tab 沒落在收起動畫期間(量不到那段空窗)`, { during, ...t })
-      modalExit[c.key] = { ...(await snap()), during, next: c.next }
+      modalExit[nameOf(c)] = { ...(await snap()), during, next: c.next }
     } finally {
       await slow.evaluate((n) => n.remove()).catch(() => {})
     }
   }
-  check('N-esc-tab-modal', 'contract', 'Dialog / Sheet 由觸發鈕開、FileViewer 由一般按鈕受控開:Esc 收起後、收起動畫還在播時按 Tab → 焦點走到觸發鈕的下一格;同一段空窗裡觸發鈕的祖先鏈沒有 aria-hidden、淡出中的內容 inert;對話框裡的「儲存」非同步關閉也一樣(修前 Tab 被吃掉:焦點等內容卸載才回觸發鈕,期間觸發鈕在 aria-hidden 底下)',
-    MODAL_EXIT.every((c) => modalExit[c.key].active === c.next && modalExit[c.key].during.hidden.length === 0 && modalExit[c.key].during.inert === true), modalExit)
+  check('N-esc-tab-modal', 'contract', 'Dialog / Sheet 由觸發鈕開、FileViewer 由一般按鈕受控開:Esc 收起後、收起動畫還在播時按 Tab → 焦點走到觸發鈕的下一格;同一段空窗裡觸發鈕的祖先鏈沒有 aria-hidden、淡出中的內容 inert;對話框裡的「儲存」非同步關閉、程式打開(打開時焦點不在任何一顆上)也一樣(修前 Tab 被吃掉:焦點等內容卸載才回觸發鈕,期間觸發鈕在 aria-hidden 底下)',
+    MODAL_EXIT.every((c) => { const got = modalExit[nameOf(c)]; return got.active === c.next && got.during.hidden.length === 0 && got.during.inert === true }), modalExit)
   })
 
   // ── N-esc-tab-in-dialog(2026-12-28,BL-1464):同上放慢到 1200ms;每一下都要落在裡層還沒卸載的時候,否則量不到 ──
