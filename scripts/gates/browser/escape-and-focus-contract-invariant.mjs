@@ -398,6 +398,7 @@
  *                      人名停不住焦點 → 對話框本身;只是滑過、沒按 → 焦點留在原來那一格
  *   F-hovercard-row-gone   對話框裡的人員清單,名片連同那一列一起不見(名片裡、名片的選單、名片開的確認框按「移出」;別人刪掉、確認框開著時別人刪掉;名片正在淡出)→ 焦點到那個人名的下一站,
  *                      最後一列 → 清單後面那一顆(修前:掉到頁面最外層);人名停不住焦點 → 它後面那一站,從名片開的確認框按取消(那一列還在)→ 對話框本身
+ *   E-hovercard-stays-closed  按 Esc 收起名片,0.7 秒內排過的「打開」都不算:滑進名片後、又滑回人名後、Tab 到人名又滑過時按 Esc,以及名片淡出中滑進去 → 都不再自己打開;移開再滑過 → 照樣打開
  *   F-press-no-focus       按鈕按了不給焦點的瀏覽器(Safari;擋掉 mousedown 的移焦點來模擬):按鈕的 onClick 打開 Dialog(當場、晚 300 毫秒)、Popover(掛在錨點)、FileViewer、
  *                      對話框裡再開一個 → 關掉後焦點都回那顆按鈕(修前:掉到頁面最外層、對話框外框);外面那一層自己是一站的 → 還是那一層;按鈕握著焦點、產品再把焦點移到包著它的那一格 → 還給那一格
  *   F-tab-context-return   在沒選中的分頁上按右鍵,再按 Esc、從選單項開對話框再關、在外面捲動 → 焦點還給那顆分頁,選中的不變;之後按 ←、→、Enter 照平常切換(修前:一關選單就切過去)
@@ -3907,6 +3908,20 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-hovercard-focus', 'F-hovercard-row-gone'],
     apply: (src) => replaceOnce(src, /if \(trigger\) recordOpener\(card, trigger\)\n/, '\n'),
+  },
+  {
+    id: 'hovercard-stale-open',
+    what: '收起之前排的「打開」照樣算數:按 Esc 收起名片,0.7 秒內又自己打開(修前)',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['E-hovercard-stays-closed'],
+    apply: (src) => replaceOnce(src, /if \(!next \|\| performance\.now\(\) - closedAt\.current >= openDelay\) /, ''),
+  },
+  {
+    id: 'hovercard-fading-enter',
+    what: '名片正在淡出時滑進去也排打開,收完 0.7 秒後又自己打開(修前)',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['E-hovercard-stays-closed'],
+    apply: (src) => replaceOnce(src, /if \(event\.currentTarget\.dataset\.state === "closed"\) hideFromRadixOpen\(event\)\n\s*else /, ''),
   },
   {
     id: 'hovercard-row-gone-lost',
@@ -11930,6 +11945,33 @@ async function runChecks(page, only, claim = () => true) {
   }
   check('F-hovercard-row-gone', 'contract', '對話框裡的人員清單:名片連同那一列一起不見(名片裡、名片的選單、名片開的確認框按「移出」;別人刪掉;正在淡出)→ 焦點到下一個人名,最後一列 → 清單後面那一顆;人名停不住焦點 → 它後面那一站,只是關掉確認框 → 對話框本身',
     ['card', 'others', 'fading', 'menu', 'ask', 'askOthers'].every((k) => rowGone[k] === '陳大文') && rowGone.last === '邀請成員' && rowGone.plain === '陳大文的權限' && rowGone.askKept === '對話框', rowGone)
+  })
+
+  await part(STYLED, async () => {
+  // ── E-hovercard-stays-closed(hover-card.spec.md「A11y 預設」Esc)──
+  const cardOpen = () => page.evaluate(() => !!document.querySelector('[data-person-card][data-state="open"]'))
+  const WHO = '[data-person="李美玲"]', SHOWN = '[data-person-card][data-state="open"]'
+  /** 出名片 → `then`(收起它)→ 1 秒後(被驗的時間窗:打開要等 0.7 秒)還關著嗎;再移開、滑過,要打得開 */
+  const reopens = async (then, start) => {
+    await scene('hoverCardRows'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開')
+    await page.mouse.move(2, 700); await (start ?? (() => page.hover(WHO)))(); await waitSel(SHOWN, '名片沒開')
+    await then()
+    needs(!(await cardOpen()), '名片沒有收起', { dialog: !!(await page.$(`${DIALOG}[data-state="open"]`)) })
+    await page.waitForTimeout(1000) // 固定等待:被驗的時間窗
+    const again = await cardOpen()
+    await page.mouse.move(2, 700); await d.settle(); await page.hover(WHO)
+    return { again, later: await page.waitForSelector(SHOWN, { timeout: 3000 }).then(() => true, () => false) }
+  }
+  const esc = () => d.press('Escape')
+  const closed = {
+    card: await reopens(async () => { await page.hover('[data-card-act]'); await esc() }),
+    back: await reopens(async () => { await page.hover('[data-card-act]'); await page.hover(WHO); await esc() }),
+    // 兩次計時疊在一起:Tab 到人名,過一會又滑過去;第一次到了、第二次還沒到就按 Esc
+    twice: await reopens(async () => { await page.keyboard.press('Escape') }, async () => { await d.focus('[data-role-of="王小明"]'); await page.keyboard.press('Tab'); await page.waitForTimeout(400); await page.hover(WHO); await page.waitForSelector(SHOWN, { timeout: 3000 }).catch(() => {}) }),
+    fading: await reopens(async () => { const at = await page.locator('[data-card-act]').boundingBox(); await page.mouse.move(2, 700); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出')); await page.mouse.move(at.x + 4, at.y + 4); needs(await page.evaluate(() => !!document.querySelector('[data-person-card][data-state="closed"]')), '滑進去時名片已經收完') }),
+  }
+  check('E-hovercard-stays-closed', 'contract', '滑進名片後、又滑回人名後、Tab 到人名又滑過時按 Esc,以及名片淡出中滑進去 → 名片都不自己再打開(修前 0.7 秒後又打開);移開再滑過 → 照樣打開',
+    Object.values(closed).every(({ again, later }) => !again && later), closed)
   })
 
   await part(async () => {

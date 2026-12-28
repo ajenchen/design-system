@@ -6,6 +6,8 @@ import * as React from "react"
 import * as HoverCardPrimitive from "@radix-ui/react-hover-card"
 
 import { cn } from "@/lib/utils"
+import { useLayoutEffect } from "@/design-system/hooks/effects"
+import { useControllable } from "@/design-system/hooks/use-controllable"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { MOTION_DELAY_RICH_MS, MOTION_DELAY_CLOSE_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
@@ -56,11 +58,18 @@ export const HOVER_CARD_TOOLTIP_SURFACE_CLASS = 'bg-tooltip text-foreground roun
 // 原裸用 Radix 預設 open 700 / close 300:open 巧合同值、close 300 ≠ canonical 200(drift)。
 // Consumer 仍可 per-instance override(Avatar 同值傳入、OverflowIndicator 傳 plain)。
 // 觸發點登記處:Content 從觸發點那一區讀密度(lib/overlay-density.tsx;density.spec.md「浮層跟觸發點」)
-const HoverCard = ({ openDelay = MOTION_DELAY_RICH_MS, closeDelay = MOTION_DELAY_CLOSE_MS, ...props }: React.ComponentProps<typeof HoverCardPrimitive.Root>) => (
-  <OverlayAnchorScope family="hover-card">
-    <HoverCardPrimitive.Root openDelay={openDelay} closeDelay={closeDelay} {...props} />
-  </OverlayAnchorScope>
-)
+const HoverCard = ({ openDelay = MOTION_DELAY_RICH_MS, closeDelay = MOTION_DELAY_CLOSE_MS, open: openProp, defaultOpen = false, onOpenChange, ...props }: React.ComponentProps<typeof HoverCardPrimitive.Root>) => {
+  const [open, setOpen] = useControllable({ value: openProp, defaultValue: defaultOpen, onChange: onOpenChange })
+  // 收起之前排的「打開」不算數:開著時移進卡片、移回觸發點,Radix 都再排一次(react-hover-card handleOpen),收起時不取消 → 按 Esc 收起,0.7 秒內又自己打開。
+  // 「打開」一律晚 `openDelay` 才送來,所以離收起不到那麼久 = 收起之前排的
+  const closedAt = React.useRef(0)
+  useLayoutEffect(() => { if (!open) closedAt.current = performance.now() }, [open])
+  return (
+    <OverlayAnchorScope family="hover-card">
+      <HoverCardPrimitive.Root openDelay={openDelay} closeDelay={closeDelay} open={open} onOpenChange={(next) => { if (!next || performance.now() - closedAt.current >= openDelay) setOpen(next) }} {...props} />
+    </OverlayAnchorScope>
+  )
+}
 
 // 觸控也走滑過(2026-12-04,BL-006):Radix 的觸發點與內容讀到觸控指標就不開 / 不關(excludeTouch),
 // 這兩處在 Radix 讀之前讓它照滑鼠那條路走(lib/touch-hover.ts;開啟 / 關閉延遲照舊)。consumer 自己的 handler 先跑、看到的是真的指標種類。
@@ -200,7 +209,12 @@ const HoverCardContent = React.forwardRef<
       // Esc 由誰處理 = 全 DS 同一道守門(lib/overlay-escape.ts;正在淡出的卡片不收,交給下一層)
       {...withOverlayEscape(props.onEscapeKeyDown, () => contentNodeRef.current)}
       // 觸控也走滑過(BL-006,同 HoverCardTrigger):手指移進 / 移出卡片照滑鼠那條路取消 / 排關閉
-      onPointerEnter={(event) => { onPointerEnter?.(event); treatTouchAsHover(event) }}
+      onPointerEnter={(event) => {
+        onPointerEnter?.(event)
+        // 正在淡出:移進去不算,不然收完 0.7 秒後又自己打開
+        if (event.currentTarget.dataset.state === "closed") hideFromRadixOpen(event)
+        else treatTouchAsHover(event)
+      }}
       onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}
     >
       {/* 卡片內容是一個區域:沒寫 size 的欄位控件與按鈕 = 表上 HoverCard 列的 sm、明寫的優先;最近一層勝,外面的區域本身就擋掉(BL-688;規則只住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」) */}
