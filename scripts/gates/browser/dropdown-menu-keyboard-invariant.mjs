@@ -5,6 +5,7 @@
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「`Escape` 或選了項目 → 回觸發鈕;點外面 → 留在點的地方」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鍵盤移除接力 > 規則 「**焦點不可因 DOM unmount 掉到 `body`**」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#A11y 預設 「焦點停著的那一項被拿掉 → 下一項,沒有就上一項,一項都沒有就停在選單本身。」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#A11y 預設 「變成停用的還停在那一項,沒有說明原因的也一樣,`↑` / `↓` 從那裡往上、往下找。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「列高、留白、整列寬與停用時按了不做事都跟一般項目一樣,不論那個元素原本怎麼排字。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「照一般項目畫、放在字的位置,點這一列或按 `Enter` 時替使用者按它。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#邊界案例 「打開選單的那一下放開,不選項目、選單留著」
@@ -77,7 +78,7 @@
  *      旁邊沒停用的同一種按鈕按 Enter 一定要跑到(跑不到 = 沒有眼睛,儀器失效)(judgeDisabledOwnElement)
  *   O3 按下去:方向鍵走到那一列按 Enter、滑鼠點那一列的列尾、讀屏直接按裡面的連結,而且那個連結自己擋掉瀏覽器換頁(用程式換頁的寫法)→ 元素自己的 onClick 跑一次、onSelect 跑一次、選單關(judgeOwnElementPress)
  *   O4 className / style 寫成函式(NavLink):兩個都套用得到(judgeFunctionStyled)
- *   RM 選單開著、焦點(或滑鼠)停在一項上,產品這時把它拿掉(權限變了、藏起來、變成停用)→ 焦點接到該接的那一項、不掉到頁面,再按 ↓ 走得動(REMOVAL_CASES;judgeItemRemoval)。
+ *   RM 選單開著、焦點(或滑鼠)停在一項上,產品這時把它拿掉(權限變了、藏起來、變成停用)→ 焦點接到該接的那一項、不掉到頁面,再按 ↓ 走得動(REMOVAL_CASES;judgeItemRemoval)。只是變成停用 → 停在原處,`↑` / `↓` 從那裡走。
  *      修前(0.1.0-beta.168 前)除了鎖焦點的選單都掉到頁面、方向鍵從此不動。不用 story:DS 原始碼直接打包進空白頁
  *   PR 選單蓋住指標打開時,打開它的那一下放開(滑鼠、手指、右鍵選單長按)→ 沒選到項目、選單留著(項目自己接 onClick 的也沒跑到,外面只認「點外面」的浮層照樣關);按住拖到某一項再放開 → 選那一項(PRESS_CASES;judgeOpeningPress)。
  *      0.1.0-beta.168 前下拉選單的滑鼠與手指、右鍵選單的長按都會選到指標底下那一項。下拉選單自己給 id(產品可以給),右鍵選單不給。不用 story:DS 原始碼直接打包進空白頁
@@ -584,7 +585,8 @@ root.render(<p data-ready>空的</p>)
 `
 const REMOVAL_FILE = 'components/DropdownMenu/dropdown-menu-item-removal.ts'
 const RM_INLINE = '產品把 onOpenChange、ref 當場寫,重畫的同時拿掉那一項 → 下一項'
-/** 每一列:哪一種選單、怎麼走到那一項、產品改了什麼、焦點該在哪、再按 ↓ 到哪 */
+const RM_OFF = { down: '停著的變停用,下一項也是、再下一項看不見,按 ↓ → 再往下找', up: '停著的變停用,上一項也是,按 ↑ → 再往上找', end: '停著的最後一項變停用,按 ↓ → 不動', sub: '子選單裡停著的變停用,按 ↓ → 子選單的下一項', shift: '停著的變停用,按 Shift+↓ → 不動(跟平常一樣)' }
+/** 每一列:哪一種選單、怎麼走到那一項、產品改了什麼、焦點該在哪、再按 ↓(或 `press`)到哪 */
 const REMOVAL_CASES = [
   { name: '鍵盤停在中間那一項,被拿掉 → 下一項', menu: '一般', keys: ['ArrowDown', 'ArrowDown'], from: '複製連結', change: { 複製連結: '拿掉' }, to: '刪除檔案', down: '封存' },
   { name: '最後一項被拿掉 → 上一項', menu: '一般', keys: ['End'], from: '封存', change: { 封存: '拿掉' }, to: '刪除檔案', down: '刪除檔案' },
@@ -602,17 +604,27 @@ const REMOVAL_CASES = [
   { name: '右鍵選單 → 下一項', menu: '右鍵', keys: ['ArrowDown', 'ArrowDown'], from: '下載檔案', change: { 下載檔案: '拿掉' }, to: '複製連結', down: '刪除檔案' },
   { name: RM_INLINE, menu: '當場寫的函式', keys: ['ArrowDown', 'ArrowDown'], from: '複製連結', change: { 複製連結: '拿掉' }, to: '刪除檔案', down: '封存' },
   { name: '收進「⋯」的按鈕被拿掉 → 上一項', menu: '收進更多', keys: ['End'], from: '封存', change: { 封存: '拿掉' }, to: '刪除檔案', down: '刪除檔案' },
+  { off: true, name: RM_OFF.down, menu: '一般', keys: ['ArrowDown'], from: '下載檔案', change: { 下載檔案: '停用', 複製連結: '停用', 刪除檔案: '看不見' }, to: '下載檔案', down: '封存' },
+  { off: true, name: RM_OFF.up, menu: '一般', keys: ['ArrowDown', 'ArrowDown', 'ArrowDown'], from: '刪除檔案', change: { 刪除檔案: '停用', 複製連結: '停用' }, to: '刪除檔案', press: 'ArrowUp', down: '下載檔案' },
+  { off: true, name: RM_OFF.end, menu: '一般', keys: ['End'], from: '封存', change: { 封存: '停用' }, to: '封存', down: '封存' },
+  { off: true, name: RM_OFF.sub, menu: '子選單', keys: ['ArrowDown', 'ArrowRight', 'ArrowDown'], from: '下載檔案', change: { 下載檔案: '停用' }, to: '下載檔案', down: '複製連結' },
+  { off: true, name: RM_OFF.shift, menu: '一般', keys: ['ArrowDown'], from: '下載檔案', change: { 下載檔案: '停用' }, to: '下載檔案', press: 'Shift+ArrowDown', down: '下載檔案' },
 ]
-/** 對照組:一次改回一個根因,該紅的剛好是 red 那幾列(REMOVAL_CASES 的 name) */
+/** 對照組:一次改回一個根因,該紅的剛好是 red 那幾列(REMOVAL_CASES 的 name)。`off` = 變成停用那一組,列與弄壞各跑各的:是兩段互不相干的程式,相乘只會變慢 */
 const REMOVAL_MUTANTS = [
-  { id: '不接(修前)', apply: (src) => replaceOnce(src, /if \(target\) handFocusTo\(target\)/, ''), red: REMOVAL_CASES.map((c) => c.name).filter((name) => name !== '別項被拿掉 → 焦點不動') },
-  { id: '一律回選單本身', apply: (src) => replaceOnce(src, /const target = removalRelayTarget\(.*\)\n/, 'const target = menu\n'), red: REMOVAL_CASES.map((c) => c.name).filter((name) => !/^(別項|每一項)/.test(name)) },
+  { id: '不接(修前)', apply: (src) => replaceOnce(src, /if \(target\) handFocusTo\(target\)/, ''), red: REMOVAL_CASES.filter((c) => !c.off).map((c) => c.name).filter((name) => name !== '別項被拿掉 → 焦點不動') },
+  { id: '一律回選單本身', apply: (src) => replaceOnce(src, /const target = removalRelayTarget\(.*\)\n/, 'const target = menu\n'), red: REMOVAL_CASES.filter((c) => !c.off).map((c) => c.name).filter((name) => !/^(別項|每一項)/.test(name)) },
   { id: '停用的也當落點', apply: (src) => replaceOnce(src, /=> !item\.hasAttribute\('data-disabled'\) \|\| /, '=> true || '), red: ['拿掉的同時,下一項變停用 → 再往後找'] },
   { id: '重掛當成拿掉', apply: (src) => replaceOnce(src, /while \(at < start \+ fresh.*\) at\+\+/, ''), red: ['前後三項同時變成停用、說明原因(整顆重掛)→ 還在同一項'] },
   { id: '只認拿掉、不認藏起來', apply: (src) => replaceOnce(src, / && canTakeFocus\(gone\)/, ''), red: ['那一項用樣式藏起來 → 下一項', '那一項用行內樣式藏起來 → 下一項', '那一項看不見但還佔位(visibility),下一項也是 → 再往後找'] },
   { id: '不看行內樣式', apply: (src) => replaceOnce(src, /, 'style'\]/, ']'), red: ['那一項用行內樣式藏起來 → 下一項'] },
   { id: '只看有沒有盒子、不看 visibility', apply: (src) => replaceOnce(src, /canTakeFocus\(gone\)/, 'gone.getClientRects().length > 0'), red: ['那一項看不見但還佔位(visibility),下一項也是 → 再往後找'] },
   { id: 'ref 拆下就停看、再掛上重來', apply: (src) => replaceOnce(replaceOnce(src, /if \(!menu \|\| watched\.has\(menu\)\) return/, 'if (!menu) return stops.pop()?.()'), /  observer\.observe\(/, '  stops.push(() => observer.disconnect())\n  observer.observe(') + '\nconst stops: (() => void)[] = []\n', red: [RM_INLINE] },
+  { off: true, id: '停用之後照 Radix 找(修前)', apply: (src) => replaceOnce(src, /if \(!held \|\| event\.target !== held/, 'if (true || !held || event.target !== held'), red: [RM_OFF.down, RM_OFF.up, RM_OFF.end, RM_OFF.sub] },
+  { off: true, id: '往下找時停用的也算', apply: (src) => replaceOnce(src, /isStop\(item\) && canTakeFocus\(item\)/, 'canTakeFocus(item)'), red: [RM_OFF.down, RM_OFF.up] },
+  { off: true, id: '往下找時看不見的也算', apply: (src) => replaceOnce(src, /isStop\(item\) && canTakeFocus\(item\)/, 'isStop(item)'), red: [RM_OFF.down] },
+  { off: true, id: '↑ 也往下找', apply: (src) => replaceOnce(src, /event\.key === 'ArrowUp' \? list\(\)\.reverse\(\) : /, ''), red: [RM_OFF.up] },
+  { off: true, id: '按著 Shift 也走', apply: (src) => replaceOnce(src, / \|\| event\.shiftKey\)/, ')'), red: [RM_OFF.shift] },
   { id: '子選單的項目算在上一層', apply: (src) => replaceOnce(src, /if \(menuOf\(target\) !== menu\) return/, ''), red: ['子選單裡的一項 → 子選單的下一項', '焦點在子選單裡,整個子選單被拿掉 → 上一層的下一項'] },
 ]
 
@@ -1277,7 +1289,7 @@ async function main() {
       mutate?.assertApplied()
       const mounted = await mountHarness(rm, code, '[data-ready]')
       await rm.addStyleTag({ content: css })
-      for (const c of REMOVAL_CASES) {
+      for (const c of REMOVAL_CASES.filter((c) => !mutant || !c.off === !mutant.off)) {
         await rm.mouse.move(1270, 790)
         await rm.evaluate((menu) => window.__show(menu), c.menu)
         await settleAfterInteraction(rm, { frames: 10 })
@@ -1300,10 +1312,10 @@ async function main() {
           for (let i = 0; i < 6; i++) { await new Promise((next) => requestAnimationFrame(next)); seen.push(at()) }
           return seen
         }, [c.change, String(where)])
-        await rm.keyboard.press('ArrowDown')
+        await rm.keyboard.press(c.press ?? 'ArrowDown')
         await settleAfterInteraction(rm, { frames: 4 })
         const down = await rm.evaluate(where)
-        rec(`RM${mutant ? `(${mutant.id})` : ''} ${c.name}`, judgeItemRemoval({ before, from: c.from, frames, down, expected: c }), `「${before}」→「${[...new Set(frames)].join('」→「')}」,再按 ↓「${down}」(應為「${c.to}」、「${c.down}」)`, { sabotaged: Boolean(mutant?.red.includes(c.name)) })
+        rec(`RM${mutant ? `(${mutant.id})` : ''} ${c.name}`, judgeItemRemoval({ before, from: c.from, frames, down, expected: c }), `「${before}」→「${[...new Set(frames)].join('」→「')}」,再按 ${c.press ?? '↓'}「${down}」(應為「${c.to}」、「${c.down}」)`, { sabotaged: Boolean(mutant?.red.includes(c.name)) })
       }
       mounted.dispose()
     }

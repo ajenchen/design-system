@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「**反白的那一項被拿掉**(點一項它就從清單移走、別人刪了它)」
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「反白停著的那一項後來才變成停用(別人先選走了、名額滿了)→ 反白留在原處,↑ / ↓ 從那裡往上、往下找」
  * @gate-contract
  *   保證: 清單裡反白的那一項被拿掉之後,反白與清單停在哪。
  *        鍵盤 → 反白第一項、看得到;滑鼠不動連點、手指連點 → 清單停在原處,反白接到補上來的那一項(停用項跳過);整批換掉(包含 key 寫編號的)、清空再回來照樣回到最上面;反白在別項的不動;滑到停用項清掉的反白,清單捲動、原來那一項被拿掉都不會自己回來。
+ *        反白的那一項變成停用 → 反白留在原處,一次走一項的鍵從那裡往上、往下找;頭尾鍵照舊,不落在停用項上。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *   註: 2026-12-28 從 control-value-invariant.mjs 拆出來(那一支在夜間那一格跑到 180 秒的單支上限)。
@@ -32,12 +34,12 @@ import { Command, CommandInput, CommandItem, CommandList } from '@/design-system
 import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 const w = window as any
-const people = (from: string, off?: number) => Array.from({ length: 60 }, (_, i) => ({ value: from + i, label: '成員 ' + from + i, disabled: i === off }))
+const people = (from: string, off?: number) => Array.from({ length: 60 }, (_, i) => ({ value: from + i, label: '成員 ' + from + i, disabled: i === off, why: undefined as string | undefined }))
 /** 加成員:點一項,它就從清單移走。off = 第幾項停用,why = 停用的原因(寫了才接得到按);keys = 產品怎麼寫 key:照值(預設)、照編號、整份跟著筆數重掛;own = 列尾有自己的「移除」鈕 */
 function Members({ off, why, keys, own }: { off?: number; why?: string; keys?: 'index' | 'all'; own?: boolean }) {
   const [rows, set] = React.useState(() => people('甲', off)); const drop = (value: string) => set((all) => all.filter((row) => row.value !== value))
-  w.__drop = (value: string) => flushSync(() => drop(value)); w.__set = (from: string, without?: string) => flushSync(() => set(from ? people(from).filter((row) => row.value !== without) : []))
-  return <Command><CommandInput autoFocus placeholder="找成員" /><CommandList><div key={keys === 'all' ? rows.length : 0}>{rows.map((row, i) => <CommandItem key={keys === 'index' ? i : row.value} value={row.value} disabled={row.disabled} disabledReason={row.disabled ? why : undefined} endContent={own ? <button type="button" data-drop onClick={(e) => { e.stopPropagation(); drop(row.value) }}>移除</button> : undefined} onSelect={() => { w.__picked.push(row.value); drop(row.value) }}>{row.label}</CommandItem>)}</div></CommandList></Command>
+  w.__drop = (value: string) => flushSync(() => drop(value)); w.__off = (values: string[], why?: string) => flushSync(() => set((all) => all.map((row) => values.includes(row.value) ? { ...row, disabled: true, why } : row))); w.__set = (from: string, without?: string) => flushSync(() => set(from ? people(from).filter((row) => row.value !== without) : []))
+  return <Command><CommandInput autoFocus placeholder="找成員" /><CommandList><div key={keys === 'all' ? rows.length : 0}>{rows.map((row, i) => <CommandItem key={keys === 'index' ? i : row.value} value={row.value} disabled={row.disabled} disabledReason={row.disabled ? row.why ?? why : undefined} endContent={own ? <button type="button" data-drop onClick={(e) => { e.stopPropagation(); drop(row.value) }}>移除</button> : undefined} onSelect={() => { w.__picked.push(row.value); drop(row.value) }}>{row.label}</CommandItem>)}</div></CommandList></Command>
 }
 const CASES: Record<string, () => React.ReactNode> = {
   members: () => <Members />, 'members-off': () => <Members off={23} />, 'members-why': () => <Members off={3} why="名額已滿" />, 'members-own': () => <Members own />, 'members-index': () => <Members keys="index" />, 'members-all': () => <Members keys="all" />,
@@ -72,6 +74,16 @@ const FINGER = { press: async (page, [x, y], d, held) => {
 } }
 /** 滑鼠停在第 23 項,依序換成這幾批('' = 清空);without = 最後一批少了它 */
 const swapped = (steps, without) => async ({ page, read, center }) => { await hover(page, await center('甲22')); const { top } = await read(); for (const from of steps) { await page.evaluate(([v, gone]) => window.__set(v, gone), [from, without]); await read() } return top }
+/** 用 `go` 走到 `at`,它(與 `off` 那幾項)這時變成停用,再按 `key`:停用後反白要還在 `at`,按完到 `want` */
+const offRow = (id, what, { at, go, off = [], why, key, want }) => ({ id: `off-${id}`, group: 'off', show: 'members', what: `反白的那一項變停用:${what}`, run: async ({ page, d }) => {
+  const read = async () => { await d.settle(); return (await page.evaluate(() => window.__read())).on }
+  await d.settle(); for (const press of go) await page.keyboard.press(press)
+  const from = await read(); if (from !== at) throw new InstrumentError(`off-${id}:沒有走到 ${at}(${from})`)
+  await page.evaluate(([values, reason]) => window.__off(values, reason), [[at, ...off], why]); const held = await read()
+  await page.keyboard.press(key); const now = await read()
+  return [held === at && now === want, `停用後 ${held},按 ${key} 後 ${now}`]
+} })
+const DOWN = (n) => Array(n).fill('ArrowDown')
 process.exitCode ||= await runSourceRows({
   name: 'control-gone', harness: GONE_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
   rows: [
@@ -116,6 +128,14 @@ process.exitCode ||= await runSourceRows({
       if (await page.evaluate(() => !!window.__row('甲22'))) throw new InstrumentError('gone-cleared-far:捲得不夠遠,沒有換過列')
       await page.keyboard.press('Enter'); return top
     }),
+    offRow('down', '下一項也是,按 ↓ → 再往下找', { at: '甲20', go: DOWN(20), off: ['甲21'], key: 'ArrowDown', want: '甲22' }),
+    offRow('up', '上一項也是,按 ↑ → 再往上找', { at: '甲20', go: DOWN(20), off: ['甲19'], key: 'ArrowUp', want: '甲18' }),
+    offRow('letter', '按 Ctrl+J(跟 ↓ 一樣)→ 下一項', { at: '甲20', go: DOWN(20), key: 'Control+j', want: '甲21' }),
+    offRow('last', '停在最後一項,按 ↓ → 不動', { at: '甲59', go: ['End'], key: 'ArrowDown', want: '甲59' }),
+    offRow('home', '停在第一項,按 Home → 第一個能選的,不停在停用項上', { at: '甲0', go: [], key: 'Home', want: '甲1' }),
+    offRow('end', '停在最後一項,按 End → 最後一個能選的', { at: '甲59', go: ['End'], key: 'End', want: '甲58' }),
+    offRow('meta', '停在最後一項,按 ⌘↓(到最後)→ 最後一個能選的', { at: '甲59', go: ['End'], key: 'Meta+ArrowDown', want: '甲58' }),
+    offRow('why', '有說明原因的,按 ↓ → 下一項', { at: '甲20', go: DOWN(20), why: '名額已滿', key: 'ArrowDown', want: '甲21' }),
   ],
   mutants: [
     { id: 'gone-not-settled', group: 'gone', what: '不接,照套件的(修前)', file: 'components/Command/command.tsx', red: ['gone-key', 'gone-mouse', 'gone-finger', 'gone-finger-held', 'gone-off', 'gone-remount'], apply: (s) => replaceOnce(s, /const gone = last/, 'const gone = false && last') },
@@ -131,5 +151,9 @@ process.exitCode ||= await runSourceRows({
     { id: 'gone-over-pressed', group: 'gone', what: '不看反白在不在別項,一律重新接', file: 'components/Command/command.tsx', red: ['gone-pressed'], apply: (s) => replaceOnce(s, /\(active \?\? first\) === first && /, '') },
     { id: 'gone-cleared-empty', group: 'gone', what: '清掉反白時交給套件空字串:每掛上一列它就自己選第一項(修前)', file: 'components/Command/command-pointer-release.ts', red: ['gone-cleared-far'], apply: (s) => replaceOnce(s, /next \|\| NO_OPTION/, 'next') },
     { id: 'gone-cleared-too', group: 'gone', what: '指標清掉的反白也補', file: 'components/Command/command.tsx', red: ['gone-cleared', 'gone-cleared-far'], apply: (s) => replaceOnce(s, /=== first && !cursorStaysReleased\(releasedAtRef\.current\)/, '=== first') },
+    { id: 'off-as-shipped', group: 'off', what: '照套件的,找不到停用的那一項(修前)', file: 'components/Command/command-disabled-reason.tsx', red: ['off-down', 'off-up', 'off-letter', 'off-last'], apply: (s) => replaceOnce(s, /,\$\{HELD_DISABLED_OPTION\}/, '') },
+    { id: 'off-ends-too', group: 'off', what: '頭尾鍵也把停用的那一項算進去', file: 'components/Command/command-disabled-reason.tsx', red: ['off-home', 'off-end', 'off-meta'], apply: (s) => replaceOnce(s, /const toEnd = [^\n]+/, 'const toEnd = false') },
+    { id: 'off-meta-forgotten', group: 'off', what: '⌘↓ 沒當成頭尾鍵', file: 'components/Command/command-disabled-reason.tsx', red: ['off-meta'], apply: (s) => replaceOnce(s, /const toEnd = event\.metaKey \|\| /, 'const toEnd = ') },
+    { id: 'off-reason-forgotten', group: 'off', what: '說明原因的那一種沒有算進去', file: 'components/Command/command-disabled-reason.tsx', red: ['off-why'], apply: (s) => replaceOnce(s, /\$\{EXPLAINED_DISABLED_OPTION\},\$\{HELD_DISABLED_OPTION\}/, '${HELD_DISABLED_OPTION}:not([data-disabled-reason])') },
   ],
 })
