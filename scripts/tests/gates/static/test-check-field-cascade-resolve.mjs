@@ -29,6 +29,7 @@
 //         (12) 2026-12-24:滑桿唯讀時不放隱形 input / 區間的名稱少了 [],閘必須 exit 1 且指名 submit: 那幾格
 //         (13) 2026-12-25:唯讀時不補隱形 input,閘必須 exit 1 且指名勾選那一格;明寫唯讀又停用照送、同名的人送姓名,各自指名那一格
 //         (14) 2026-12-25:內層的組不沿用外層寫死的標籤欄寬 / 浮層邊界不清掉它,閘必須 exit 1 且指名 labelWidth:nestedGroup / labelWidth:overlayInside
+//         (15) 2026-12-27:Switch / Checkbox(唯讀灰框經共用畫法拿到)不呼叫 useResolvedFieldSize,閘必須 exit 1 且 Check 1 指名那一個檔
 //   紅: 現況就紅(repo 已有真違規)、任一注入後閘仍 exit 0 或沒指名該指名的格(偵測失效)、突變錨點沒命中剛好一次、或還原後不綠
 //       → 印出是哪一步並 exit 1
 //   綠: 每一步都照預期時 exit 0;注入的檔在 finally 寫回原文,跑完 git status 不變;只讀寫上面那幾個檔,不讀時間,重複跑結果相同
@@ -126,6 +127,9 @@ if (run() !== 0) { console.error('✗ Slider 突變還原後應 PASS'); process.
 
 // 6) 區域的邊界失效(2026-12-18)/ 某個浮層沒掛邊界 → Check 3 必 exit 1 並指名那一格 / 那個檔 → 還原
 const sizeMutants = [
+  // 唯讀灰框經共用畫法拿到的控件,尺寸只看自己的 prop → Check 1 指名那一個檔(只認 fieldWrapperStyles 這個字時,Switch 會整個不被查)
+  { file: 'packages/design-system/src/components/Switch/switch.tsx', find: "useResolvedFieldSize(size ?? undefined, 'md')", replace: "(size ?? 'md')", named: 'Switch/switch.tsx', what: 'Switch 不解析 Field 的尺寸' },
+  { file: 'packages/design-system/src/components/Checkbox/checkbox.tsx', find: "useResolvedFieldSize(size ?? undefined, 'md')", replace: "(size ?? 'md')", named: 'Checkbox/checkbox.tsx', what: 'Checkbox 不解析 Field 的尺寸' },
   // BL-413:布林控件的唯讀不看解析結果 → 停用的 Field 裡寫 readOnly 又畫成唯讀
   { file: 'packages/design-system/src/components/Checkbox/checkbox.tsx', find: "const effectiveReadOnly = resolvedMode === 'readonly' || (readOnly && resolvedMode === 'edit' && !effectiveDisabled)", replace: "const effectiveReadOnly = readOnly || resolvedMode === 'readonly'", named: 'Checkbox:fieldDisabledReadOnly', what: 'Checkbox 唯讀不看解析順序' },
   // 只看解析結果 → 明寫 mode="edit" 又寫 readOnly 的開關與勾選框點得動

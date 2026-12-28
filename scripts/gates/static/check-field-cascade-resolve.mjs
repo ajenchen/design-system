@@ -42,7 +42,7 @@
 //
 // @gate-contract
 //   保證: packages/design-system/src/components 底下(Field/ 本身、stories、test 除外)的控件 .tsx,
-//         消費 fieldWrapperStyles / bareInputStyles 的都呼叫了 useResolvedFieldSize( 與 useResolvedFieldMode((Check 1);
+//         消費 fieldWrapperStyles / bareInputStyles(或包著它的 readonlyFieldFrame / readonlyBooleanField)的都呼叫了 useResolvedFieldSize( 與 useResolvedFieldMode((Check 1);
 //         有 'view' / 'readonly' 分支又讀 Field context 的都呼叫了 useResolvedFieldMode((Check 1b;2026-12-10 前正規式還寫舊名 'display');
 //         程式碼裡沒有任何一行直接讀 fieldCtx.size / fieldCtx.mode / fieldCtx.disabled(Check 2a / 2b,行註解與單行區塊註解先剝掉);
 //         mode 的解析照 field-controls.spec.md 表 mode 列與「原生屬性與 mode」(Check 3 判定表 MODE_TABLE:真的 <Field> 裡掛 useResolvedFieldMode
@@ -100,7 +100,8 @@ function walk(dir) {
 // 註解換成等長空白後的 code-only 文本(避免 SSOT 註解 prose 的 'fieldCtx.mode' 誤判)
 const codeOnly = (src) => maskComments(src, { kind: 'tsx' })
 
-const FIELD_STYLE_IMPORT = /(fieldWrapperStyles|bareInputStyles)/
+// readonlyFieldFrame / readonlyBooleanField = 唯讀灰框的共用畫法,裡面就是 fieldWrapperStyles;呼叫它們的控件(RadioGroup / Checkbox / Switch)照樣要解析尺寸
+const FIELD_STYLE_IMPORT = /(fieldWrapperStyles|bareInputStyles|readonlyFieldFrame|readonlyBooleanField)/
 const v1 = []           // Check 1:fieldWrapperStyles 控件缺 size/mode resolver call
 const v1b = []          // Check 1b:有 view/readonly branch 但沒 call useResolvedFieldMode
 const scatteredSize = []     // Check 2a:散落直讀 fieldCtx.size
@@ -114,7 +115,8 @@ for (const f of walk(COMPONENTS)) {
   const rel = f.replace(/.*packages\/design-system\/src\//, 'src/')
 
   const importsWrapper =
-    /from '@\/design-system\/components\/Field\/field-wrapper'/.test(raw) && FIELD_STYLE_IMPORT.test(raw)
+    /from ['"]@\/design-system\/components\/(?:Field\/field-wrapper|SelectionControl\/boolean-value)['"]/.test(raw) && FIELD_STYLE_IMPORT.test(raw) &&
+    !f.endsWith('/boolean-value.tsx') // 只是畫法:尺寸由呼叫它的控件解析好傳進來
   const callsSize = /useResolvedFieldSize\(/.test(code)
   const callsMode = /useResolvedFieldMode\(/.test(code)
   // field-context-aware = 消費 Field context(讀 / resolve),非單純 host(只 provide surface)
