@@ -3023,7 +3023,7 @@ function DataTableInner<TData extends RowData>(
   // (https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/cell/cellPositionFeature.ts)。
   // null = 沒有在拖。鍵盤調整與「自動調整寬度」不經過這裡(一次一步,照舊重畫)。
   const pointerResizingRef = React.useRef(false)
-  const holdingSizingRef = React.useRef(false)
+  const holdingSizingRef = React.useRef<typeof columnSizingState | null>(null)
   const [heldColumnSizing, setHeldColumnSizing] = React.useState<typeof columnSizingState | null>(null)
   const rowColumnSizing = heldColumnSizing ?? columnSizingState
   React.useEffect(() => {
@@ -3560,8 +3560,6 @@ function DataTableInner<TData extends RowData>(
   //(2026-09-27 OE10:先前直接把 createDragAnnouncements 交給 dnd-kit,文字落在它寫死的 assertive 區域,每到一個落點就打斷)。
   // 本 DndContext 同時承載列與欄兩種拖曳 —— 種類要看當下拖的是什麼,不能寫死。
   // 寫死時起始會說「已提起**項目**」而結束說「已移動**欄位**」,同一趟用兩個名字。
-  // 2026-10-01 從 handleDragEnd 上方搬到這裡:表格根節點(下方 JSX)要讀 `drag.escapeLayer`(拖曳中 Esc 只取消拖曳),
-  // 它在 JSX 之後宣告會踩到 TDZ;hook 順序照舊無條件。
   // 浮層宿主(DataTableOverlayHostCtx):掛上後才有元素,所以用 state(ref 不觸發重畫,dnd-kit 的 container 與把手 portal 都要拿到它)
   const [overlayHost, setOverlayHost] = React.useState<HTMLDivElement | null>(null)
   const drag = useDragAccessibility({
@@ -6469,8 +6467,7 @@ function DataTableInner<TData extends RowData>(
                 liveColumnResizeRef.current = true
                 if (pointerResizingRef.current && !holdingSizingRef.current) {
                   // 當場讀(不寫成 updater):updater 等到下一次 render 才跑,那時讀到的已經是這一步的新寬
-                  holdingSizingRef.current = true
-                  setHeldColumnSizing(table.store.state.columnSizing)
+                  setHeldColumnSizing(holdingSizingRef.current = table.store.state.columnSizing)
                 }
                 table.setColumnSizing((prev) => ({ ...prev, [colId]: next }))
               }}
@@ -6484,9 +6481,11 @@ function DataTableInner<TData extends RowData>(
               onDraggingChange={(dragging) => {
                 pointerResizingRef.current = dragging
                 if (dragging) return
+                const before = holdingSizingRef.current
+                // 沒有 commit 就結束(按 Esc、拖回原點):整份還原,不然那一欄多記一個寬,下方 effect 會通知一次
+                if (before && liveColumnResizeRef.current) table.setColumnSizing(before)
                 liveColumnResizeRef.current = false
-                if (!holdingSizingRef.current) return
-                holdingSizingRef.current = false
+                holdingSizingRef.current = null
                 setHeldColumnSizing(null)
               }}
             />
@@ -7558,11 +7557,9 @@ function DataTableInner<TData extends RowData>(
       onPointerDown={enabled || spreadsheetMode ? pointerFocusGuard.onPointerDown : undefined}
       // Esc 層宣告(2026-10-01;規則 keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」):此刻有格游標 / 列選取 → 根節點自己是一層
       //(格游標用 `hasCellCursor` = 游標格此刻畫得出來,與鍵盤 handler 能不能處理 Esc 同一條;2026-10-07 前用 `selectedCellId != null`,欄被隱藏時宣告了卻沒人處理)
-      //(`self`:只有焦點就在根上才算;焦點進到格裡的控件時由那個控件自己宣告)。拖曳中改成拖曳那一層(整個子樹;Esc 只取消拖曳,
-      // 格游標與浮層都不動 —— lib/drag-announcements.ts useDragAccessibility.escapeLayer)
-      {...(drag.dragging
-        ? drag.escapeLayer
-        : escapeLayerProps((hasCellCursor && editingCellId == null) || (enabled && hasAnySelection), 'self'))}
+      //(`self`:只有焦點就在根上才算;焦點進到格裡的控件時由那個控件自己宣告)。拖曳中的 Esc 由 lib/drag-announcements.ts useDragAccessibility 收下,
+      // 格游標與浮層都不動
+      {...escapeLayerProps((hasCellCursor && editingCellId == null) || (enabled && hasAnySelection), 'self')}
       // 2026-09-07:**Tab 進場就把游標放上去**。
       // 上面那段註解說「儲存格選取框 IS the visual focus indicator」—— 但那只在使用者
       // **已經選過一格之後**才成立。實測 Tab 落在這個根節點時,根節點自己不畫(outline-none)、
@@ -8477,9 +8474,8 @@ function DataTableInner<TData extends RowData>(
     const dndContent = (
       <>
         {/* 浮層宿主:零尺寸、絕對定位(不佔版面),**排在表格外框之前**;把手 / 探針 / dnd-kit 讀屏節點都 portal 進來。不加 aria-hidden:
-            dnd-kit 的 LiveRegion 在裡面,藏起來就整趟拖曳無聲。
-            拖曳中也宣告 Esc 層:按下把手,焦點就在把手上,而把手在這裡、不在表格根節點裡 —— 只掛在根節點,外面的對話框看不到,一下 Esc 就把它關掉 */}
-        <div ref={overlayHostBind} data-dt-overlay-host="" {...drag.escapeLayer} style={{ position: 'absolute', width: 0, height: 0 }} />
+            dnd-kit 的 LiveRegion 在裡面,藏起來就整趟拖曳無聲。 */}
+        <div ref={overlayHostBind} data-dt-overlay-host="" style={{ position: 'absolute', width: 0, height: 0 }} />
         {/* v15.0 Path B:無 SortableContext(useDraggable + useDroppable 各自獨立,不需 sort context)。
             無 auto-shift visual reorder — source 留原位,indicator 顯 drop preview。 */}
         <DataTableOverlayHostCtx.Provider value={overlayHost}>{node}</DataTableOverlayHostCtx.Provider>

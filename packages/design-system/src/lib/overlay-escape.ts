@@ -37,9 +37,10 @@
  *     `withImeSafeEscape`(組字中的 `Esc` 不關那一層 —— 這條併進來,不另留一支)。
  *   - **先重判誰是最上層** `rejudgeLayersOnEscape`:`overlay-portal.tsx` 掛一次,所有浮層共用。
  *   - **控件宣告** `escapeLayerProps` + `isEscapeForControl`:`useFormValidation`(欄位改過)、`Field/field-edit-keys.ts`(就地編輯中)、LinkInput、
- *     DatePicker 可打字欄位(草稿 ≠ 顯示值)、FileViewer 說明欄與縮放輸入框(打了還沒存)、DataTable 表格根(格游標 / 列選取,`self`)、Calendar 格內事件方塊、拖曳中(`lib/drag-announcements.ts`)、
+ *     DatePicker 可打字欄位(草稿 ≠ 顯示值)、FileViewer 說明欄與縮放輸入框(打了還沒存)、DataTable 表格根(格游標 / 列選取,`self`)、Calendar 格內事件方塊、
  *     AgentDecisionCard 卡片根(卡片本身是一層:焦點在卡裡按 Esc = 取消,2026-11-15;它只認「最近的那一層就是卡片本身」,卡裡的控件若自帶一層先給控件)。
  *     只需 `isEscapeForControl`、不掛標記(彈出層本身就是 Radix 的一層):Select / Combobox / DatePicker / TimePicker 的觸發欄位。
+ *   - **拖曳期間收下** `holdEscapeForDrag`:`lib/drag-announcements.ts`(走 dnd-kit 的都經它)、`ResizeHandle`、AI 入口鈕。
  *   - **分區判定** `useEscapeRegion`:AgentPanel(焦點在面板內、面板內沒有浮層 → **並排**時 `Esc` 什麼都不關、**浮層**時關閉面板本身;
  *     兩種都不跨區碰 Main 的 modal;`agent-panel.spec.md`「Esc 與關閉語意」,2026-10-14 依形態分開)。2026-10-01 從 agent-panel.tsx 的
  *     window 捕獲監聽搬來 —— 全 DS 只准有一個「這一下 Esc 該不該關浮層」的判定點。
@@ -91,6 +92,10 @@ const passedOnFrom = new WeakMap<Event, Element>()
 const CLOSING_UNMOUNT_CAP_MS = 400
 /** 已經掛上「先重判」監聽的文件(一份文件一次,不卸) */
 const listeningDocuments = new WeakSet<Document>()
+/** 進行中、自己收 `Esc` 的拖曳有幾趟(`holdEscapeForDrag`)*/
+let drags = 0
+/** 不是 `Esc`,或這一下歸拖曳(或別的獨占者):浮層不看。兩個都要問 —— 同在 window 的監聽有的比拖曳早收到(還沒獨占)、有的晚收到(取消時已經放掉) */
+const notEscapeForLayers = (event: KeyboardEvent) => event.key !== 'Escape' || drags > 0 || claimedExclusively.has(event)
 /** 控件自己已經用掉這一下(非經守門;例:AgentPanel 分區判定留住的那一下)。 */
 function markEscapeHandled(event: KeyEventLike): void {
   const native = nativeOf(event)
@@ -100,13 +105,33 @@ function markEscapeHandled(event: KeyEventLike): void {
 
 /**
  * 這一下 `Esc` 由本控件**獨占**:擋 Radix、也讓其他控件的 `isEscapeForControl` 回 false。
- * 給「同一個按鍵還有另一個使用者」的情境 —— 拖曳中 dnd-kit 自己會取消拖曳(它不看 defaultPrevented),表格 / 浮層那一下都不得再動。
+ * 給「同一個按鍵還有另一個使用者」的情境(拖曳中走 `holdEscapeForDrag`)—— 拖曳中 dnd-kit 自己會取消拖曳(它不看 defaultPrevented),表格 / 浮層那一下都不得再動。
  */
 export function claimEscape(event: KeyEventLike): void {
   const native = nativeOf(event)
   native.preventDefault()
   claimedExclusively.add(native)
   claimedByControl.add(native)
+}
+
+/**
+ * 拖曳開始時呼叫,回傳的函式在拖曳結束或取消時呼叫:這段期間 `Esc` 歸拖曳,浮層與其他控件都不動(`drag-canonical.md` 共同 invariant 8)。
+ * 掛在 window 的捕獲階段,不看焦點在哪:調寬的把手不接焦點,Safari 點按鈕也不移焦點,焦點常常還在拖曳的東西外面。
+ */
+export function holdEscapeForDrag(cancel?: () => void): () => void {
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return
+    claimEscape(event)
+    cancel?.()
+  }
+  let held = true
+  drags += 1
+  window.addEventListener('keydown', onKey, true)
+  return () => {
+    if (held) drags -= 1
+    held = false
+    window.removeEventListener('keydown', onKey, true)
+  }
 }
 
 /**
@@ -225,7 +250,7 @@ export function rejudgeLayersOnEscape(doc: Document): void {
   if (listeningDocuments.has(doc)) return
   listeningDocuments.add(doc)
   doc.defaultView?.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return
+    if (notEscapeForLayers(event)) return
     // 上一層剛當場卸下(減少動態、產品直接拿掉):焦點要下一個工作才還回去,此刻在 body。現在就交給下面那層,它打開的「要放棄修改?」會記成從 body 開的,
     // 關掉後焦點就掉到頁面 → 等焦點回來再派。只留使用者按的那一下,補派的不再留
     if (event.isTrusted && doc.activeElement === doc.body && doc.querySelector('[data-radix-focus-guard]')) {
@@ -259,6 +284,7 @@ export function withOverlayEscape<E extends KeyboardEvent>(
   isOutsideLayer?: (event: E) => boolean,
 ): { onEscapeKeyDown: (event: E) => void } {
   return { onEscapeKeyDown: (event) => {
+    if (notEscapeForLayers(event)) return
     const content = getContent()
     if (passEscapeOnIfClosing(event, content)) return
     if (isOutsideLayer?.(event) && !(event.target instanceof Element && event.target.closest('[data-escape-pass]'))) {
@@ -305,7 +331,7 @@ export function useEscapeRegion(
   const closeRef = useLatest(options.onEscapeClose)
   React.useEffect(() => {
     const onKeyDownCapture = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
+      if (notEscapeForLayers(event)) return
       const region = rootRef.current
       const active = document.activeElement
       if (!region || !active) return
