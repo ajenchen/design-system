@@ -3464,8 +3464,9 @@ const MUTANTS = [
     // F-inert-opener(BL-1404):有觸發鈕、但觸發鈕接不住焦點時,也由這一支找下一站
     // F-open-landing-own(BL-1450):它的 Popover 那幾格是錨點開的,同一列也量「關閉後焦點回打開它的按鈕」
     // F-remove-direct 連帶:小面板掛在錨點上,關閉時沒有還焦點
-    // F-more-gone、F-reload-return 連帶(BL-1450):小面板開著、觸發鈕不見或整塊重新載入過,也由這一支找回去的地方
-    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-aside-return', 'F-scroll-away', 'F-inert-opener', 'F-open-landing-own', 'F-remove-direct', 'F-more-gone', 'F-reload-return'],
+    // F-more-gone、F-reload-return 連帶(BL-1450):小面板開著、觸發鈕不見或整塊重新載入過,也由這一支找回去的地方;
+    // F-toast-layer、F-entered-from-layer 連帶:小面板開著時去按通知、導覽卡、提示,收掉後同樣靠這一支
+    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-aside-return', 'F-scroll-away', 'F-inert-opener', 'F-open-landing-own', 'F-remove-direct', 'F-more-gone', 'F-reload-return', 'F-toast-layer', 'F-entered-from-layer'],
     apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false\)/, 'const focusReturn = { recordOnFocusEntry: (consumer: any) => consumer, onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
   },
   {
