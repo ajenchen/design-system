@@ -127,11 +127,12 @@ function useTooltipFollows(ref: React.RefObject<HTMLDivElement | null>, chart: C
   React.useEffect(() => {
     const host = ref.current!
     const keep = (e: MouseEvent) => { const back = mouse.last === mouse.left; mouse.last = e; if (back) sendMouse(mouse, true, true) }
-    // 圖動了、滑鼠沒動,瀏覽器也會送這一個。自己聽滑鼠進出的那一塊(扇形、長條、點、梯形)拿掉了、底下變成空白:替它離開再進來。
-    // 折線的圓點不算,它的提示看滑鼠在圖上的位置;環形長條的底色也不算,它不聽滑鼠
+    // 圖動了、滑鼠沒動,瀏覽器也會送這一個。自己聽滑鼠進出的那一塊(扇形、長條、點、梯形、桑基圖的方塊與連線)拿掉了、底下變成空白:替它離開再進來。
+    // 折線的圓點不算,它的提示看滑鼠在圖上的位置;環形長條的底色也不算,它不聽滑鼠。
+    // 環形長條、桑基圖的方塊與連線會把產品給的 `className` 接在後面,所以不能只看結尾
     const over = (e: MouseEvent) => {
       const was = mouse.on
-      mouse.on = (e.target as Element).closest('[class$=pie-sector],[class$=bar-sector],[class$=rectangle],[class$=symbol],[class$=trapezoid]')
+      mouse.on = (e.target as Element).closest('[class$=pie-sector],[class*=bar-sector],[class*=sankey-],[class$=rectangle],[class$=symbol],[class$=trapezoid]')
       if (!was || was.isConnected || mouse.on || mouse.last === mouse.left) return
       mouse.last = e
       sendMouse(mouse, false)

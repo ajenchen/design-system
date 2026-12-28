@@ -196,6 +196,8 @@ const FlowChart = () => {
   return <div data-cell="流向" style={{ width: 400 }}><ChartContainer config={{ value: { label: '件數' } }}><Sankey data={data} nodeWidth={24} onMouseEnter={hear} onMouseLeave={hear}><Tooltip /></Sankey></ChartContainer></div>
 }
 const byMonth = (_: any, [item]: any) => item.payload.month
+// 每一筆從左邊一塊連到右邊一塊,兩塊同名
+const flow = (rows: any[]) => ({ nodes: [...rows, ...rows].map((row) => ({ name: row.month })), links: rows.map((row, i) => ({ source: i, target: rows.length + i, value: row.amount })) })
 // 滑鼠停著按左右鍵:提示用 ChartTooltipContent(讀屏念的就是它),w.__left 數產品寫在圖表上的 onMouseLeave
 const KeysCharts = () => {
   const [step, setStep] = React.useState(0); w.__step = (n: number) => flushSync(() => setStep(n)); w.__left ??= 0; w.__keys ??= 0
@@ -211,6 +213,8 @@ const KeysCharts = () => {
     {box('環形,有底色', <RadialBarChart data={rows}><Tooltip shared={false} isAnimationActive={false} content={<ChartTooltipContent labelFormatter={byMonth} />} /><RadialBar background {...STILL} /></RadialBarChart>)}
     {box('散佈', <ScatterChart><XAxis dataKey="at" type="number" /><YAxis dataKey="amount" type="number" /><Tooltip isAnimationActive={false} content={<ChartTooltipContent labelFormatter={byMonth} />} /><Scatter data={rows} isAnimationActive={false} /></ScatterChart>)}
     {box('散佈,有動畫', <ScatterChart><XAxis dataKey="at" type="number" /><YAxis dataKey="amount" type="number" /><Tooltip isAnimationActive={false} content={<ChartTooltipContent labelFormatter={byMonth} />} /><Scatter data={rows} /></ScatterChart>)}
+    {box('環形,資料帶類別', <RadialBarChart data={rows.map((row) => ({ ...row, className: 'mine' }))}><Tooltip shared={false} isAnimationActive={false} content={<ChartTooltipContent labelFormatter={byMonth} />} /><RadialBar {...STILL} /></RadialBarChart>)}
+    {['桑基圖的方塊', '桑基圖的連線'].map((cell) => <React.Fragment key={cell}>{box(cell, <Sankey data={flow(rows)}><Tooltip isAnimationActive={false} content={<ChartTooltipContent hideLabel nameKey="name" />} /></Sankey>)}</React.Fragment>)}
   </div>
 }
 // 產品滑過時存一個新物件:整張重畫,資料也是新的陣列。w.__in 數被叫幾次
@@ -683,32 +687,33 @@ const MEDIA_ROWS = [
     }
     return [bad.length === 0, bad.length ? bad.join(';') : '六種換法都對,筆數變多變少都對']
   } },
-  { id: 'chart-tooltip-item-data', group: 'chart-tooltip-data', show: 'chart-keys', what: '圓餅、只指單根的長條、環形長條、散佈(提示聽的是滑鼠底下那一塊;散佈有動畫、沒有動畫都量):滑鼠不動、換一次到連換三次資料 → 畫完時底下是哪一塊就寫哪一塊,變成空白(環形長條的底色也是)就收掉', run: async ({ page, d }) => {
-    const bad = [], seen = new Set(), PIECE = ':is(.recharts-pie-sector, .recharts-bar-rectangle, .recharts-radial-bar-sector, .recharts-scatter-symbol)'
+  { id: 'chart-tooltip-item-data', group: 'chart-tooltip-data', show: 'chart-keys', what: '圓餅、只指單根的長條、環形長條(資料帶 `className` 的也是)、散佈、桑基圖的方塊與連線(提示聽的是滑鼠底下那一塊;散佈有動畫、沒有動畫都量):滑鼠不動、換一次到連換三次資料 → 畫完時底下是哪一塊就寫哪一塊,變成空白(環形長條的底色也是)就收掉', run: async ({ page, d }) => {
+    const bad = [], seen = new Set(), CELLS = ['圓餅', '只指單根', '環形,有底色', '散佈', '散佈,有動畫', '環形,資料帶類別', '桑基圖的方塊', '桑基圖的連線']
     // 等動畫走完:每一塊的位置連續十格沒有再變
-    const drawn = async (at) => { await d.settle(); await page.evaluate(async (at) => { for (let same = 0, was; same < 10; await new Promise(requestAnimationFrame)) { const now = [...document.querySelectorAll(at)].map((piece) => JSON.stringify(piece.getBoundingClientRect())).join(); same = now === was ? same + 1 : 0; was = now } }, `${at} ${PIECE}`) }
-    for (const cell of ['圓餅', '只指單根', '環形,有底色', '散佈', '散佈,有動畫']) for (const swaps of [[12], [11, 5], [12, 6, 12]]) {
-      const at = `[data-cell="${cell}"]`, says = async () => (await chartTip(page, cell)).match(/第\d+筆/)?.[0] ?? '沒有提示'
-      await page.mouse.move(-5, 0); await page.evaluate(() => window.__step(6)); await page.locator(`${at} .recharts-surface`).scrollIntoViewIfNeeded(); await drawn(at)
+    const drawn = async (at) => { await d.settle(); await page.evaluate(async (at) => { for (let same = 0, was; same < 10; await new Promise(requestAnimationFrame)) { const now = [...document.querySelectorAll(at)].map((piece) => JSON.stringify(piece.getBoundingClientRect())).join(); same = now === was ? same + 1 : 0; was = now } }, at) }
+    for (const cell of CELLS) for (const swaps of [[12], [11, 5], [12, 6, 12]]) {
+      const at = `[data-cell="${cell}"]`, pieces = `${at} ${cell === '桑基圖的連線' ? '.recharts-sankey-link' : ':is(.recharts-pie-sector, .recharts-bar-rectangle, .recharts-radial-bar-sector, .recharts-scatter-symbol, .recharts-sankey-node)'}`, says = async () => (await chartTip(page, cell)).match(/第\d+筆/)?.[0] ?? '沒有提示'
+      await page.mouse.move(-5, 0); await page.evaluate(() => window.__step(6)); await page.locator(`${at} .recharts-surface`).scrollIntoViewIfNeeded(); await drawn(pieces)
       const [x, y] = await page.evaluate((at) => {
         const piece = document.querySelectorAll(at)[3], mid = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }
-        if (piece.localName === 'g') return mid(piece.querySelector('path'))
+        if (!piece.matches('.recharts-radial-bar-sector')) return mid(piece.localName === 'g' ? piece.querySelector('path') : piece)
         // 環形的一圈中間是空的:停在靠近尾端那一段,圈數變多時底下常常剩別圈的底色
         const [cx, cy] = mid(piece.ownerSVGElement)
         for (let turn = 350; turn > 0; turn -= 5) for (let far = 10; far < cy; far += 2) { const x = cx + far * Math.cos(turn * Math.PI / 180), y = cy - far * Math.sin(turn * Math.PI / 180); if ([-2, 0, 2].every((d) => document.elementFromPoint(x + d, y + d) === piece)) return [x, y] }
-      }, `${at} ${PIECE}`)
+      }, pieces)
       await page.mouse.move(x, y); await d.settle(); if (await says() !== '第4筆') throw new InstrumentError(`${cell}:停在第 4 塊上,提示是「${await says()}」`)
       for (const [i, to] of swaps.entries()) { // 後面幾次換也不動滑鼠:自動更新的報表就是這樣
-        await page.evaluate((n) => window.__step(n), to); await drawn(at); const got = await says()
-        const under = await page.evaluate(([at, x, y]) => [...document.querySelectorAll(at)].findIndex((piece) => piece.contains(document.elementFromPoint(x, y))) + 1, [`${at} ${PIECE}`, x, y])
-        const want = under ? `第${under}筆` : '沒有提示'; seen.add(under ? '別塊' : '空白')
+        await page.evaluate((n) => window.__step(n), to); await drawn(pieces); const got = await says()
+        const under = await page.evaluate(([at, x, y]) => [...document.querySelectorAll(at)].findIndex((piece) => piece.contains(document.elementFromPoint(x, y))) + 1, [pieces, x, y])
+        const want = under ? `第${under}筆` : '沒有提示'; seen.add(under ? '別塊' : `${cell}空白`)
         if (got !== want) bad.push(`${cell},6 → ${swaps.slice(0, i + 1).join(' → ')} 筆:${got},應是「${want}」`)
       }
     }
-    if (seen.size < 2) throw new InstrumentError(`換完滑鼠底下都是${[...seen]},量不出差別`)
-    return [bad.length === 0, bad.length ? bad.join(';') : '四種圖都對,散佈有沒有動畫都對']
+    // 圓餅換了資料還是滿的一圈,底下不會變成空白
+    const missed = ['別塊', ...CELLS.slice(1).map((cell) => `${cell}空白`)].filter((kind) => !seen.has(kind)); if (missed.length) throw new InstrumentError(`換完滑鼠底下沒有遇過:${missed}`)
+    return [bad.length === 0, bad.length ? bad.join(';') : `${CELLS.length} 種都對`]
   } },
-  { id: 'chart-tooltip-store', group: 'chart-tooltip-data', show: 'chart-store', what: '滑鼠停著不動、產品在 `onMouseEnter` 存一個新物件(整張重畫,資料也是新陣列):寫在折線圖上的不再被叫;寫在扇形、長條、點上的一格畫面最多被叫一次(瀏覽器自己重送的);提示都還在', run: async ({ page }) => {
+  { id: 'chart-tooltip-store', group: 'chart-tooltip-data', show: 'chart-store', what: '滑鼠停著不動、產品在 `onMouseEnter` 存一個新物件(整張重畫,資料也是新陣列):寫在折線圖上的不再被叫;寫在扇形、長條、點上的 40 格畫面裡不超過 60 次(瀏覽器自己每格重送一次,多留半倍);提示都還在', run: async ({ page }) => {
     const bad = [], frames = (n) => page.evaluate(async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame) }, n), heard = (cell) => page.evaluate((c) => window.__in[c] ?? 0, cell)
     for (const [cell, piece] of [['折線', '.recharts-line-dot'], ['圓餅', '.recharts-pie-sector path'], ['只指單根', '.recharts-bar-rectangle path'], ['散佈', '.recharts-scatter-symbol path']]) {
       const at = page.locator(`[data-cell="${cell}"] ${piece}`).nth(2); await page.mouse.move(-5, 0); await page.locator(`[data-cell="${cell}"] .recharts-surface`).scrollIntoViewIfNeeded(); await at.waitFor(); await frames(120)
@@ -716,7 +721,7 @@ const MEDIA_ROWS = [
       await frames(40); const more = await heard(cell) - before, most = cell === '折線' ? 0 : 60
       if (more > most) bad.push(`${cell}:40 格畫面裡又被叫 ${more} 次`); if (!await chartTip(page, cell)) bad.push(`${cell}:提示不見了`)
     }
-    return [bad.length === 0, bad.length ? bad.join(';') : '折線 0 次,其他三種一格最多一次']
+    return [bad.length === 0, bad.length ? bad.join(';') : '折線 0 次,其他三種 40 格畫面裡不超過 60 次']
   } },
   { id: 'chart-tooltip-stays-closed', group: 'chart-tooltip-closed', show: 'chart-data-swap', what: '提示已經收掉(滑鼠離開、手指點開後碰別的地方)再換資料 → 不自己跑回來;只用鍵盤看資料點時,換資料後留在那一筆', run: async ({ page, d }) => {
     const bad = [], [x, y] = await inChart(page, '折線'), step = async (n) => { await page.evaluate((n) => window.__step(n), n); await d.settle(); return chartTip(page, '折線') }
@@ -1553,7 +1558,11 @@ const MEDIA_MUTANTS = [
   { id: 'chart-tooltip-item-any', group: 'chart-tooltip-data', what: '底下一變成空白就替它離開再進來,不看原本是不是停在那一塊上(折線的圓點也算)', file: CHART, red: ['chart-tooltip-store'],
     apply: (s) => replaceOnce(s, /!was \|\| was\.isConnected \|\| /, '') },
   { id: 'chart-tooltip-item-ring', group: 'chart-tooltip-data', what: '環形長條的底色也算「那一塊」,底下剩別圈的底色時不收提示', file: CHART, red: ['chart-tooltip-item-data'],
-    apply: (s) => replaceOnce(s, /\[class\$=pie-sector\],\[class\$=bar-sector\]/, '[class$=-sector]') },
+    apply: (s) => replaceOnce(s, /\[class\$=pie-sector\],\[class\*=bar-sector\]/, '[class$=pie-sector],[class*=-sector]') },
+  { id: 'chart-tooltip-item-classed', group: 'chart-tooltip-data', what: '環形長條只看類別的結尾,資料帶 `className` 的認不出來', file: CHART, red: ['chart-tooltip-item-data'],
+    apply: (s) => replaceOnce(s, /\[class\*=bar-sector\]/, '[class$=bar-sector]') },
+  { id: 'chart-tooltip-item-flow', group: 'chart-tooltip-data', what: '桑基圖的方塊與連線不算「那一塊」,拿掉了提示還在', file: CHART, red: ['chart-tooltip-item-data'],
+    apply: (s) => replaceOnce(s, /,\[class\*=sankey-\]/, '') },
   { id: 'chart-tooltip-own-data-missed', group: 'chart-tooltip-data', what: '只看圖表自己的資料,不看每條線的資料、座標軸的範圍、包成自己的元件的', file: CHART, red: ['chart-tooltip-follows-data'],
     apply: (s) => replaceOnce(s, /sameContent\(was, chart\)/, '(was as any)?.props?.data === (chart as any)?.props?.data') },
   { id: 'chart-tooltip-keys-ignored', group: 'chart-tooltip-keys', what: '滑鼠停著時按左右鍵沒反應(0.1.0-beta.167)', file: CHART, red: ['chart-tooltip-keys', 'chart-tooltip-keys-item', 'chart-tooltip-keys-only'],
