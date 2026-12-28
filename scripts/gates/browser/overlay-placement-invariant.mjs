@@ -240,10 +240,11 @@ const MUTANTS = [
   },
   {
     id: 'judge-next-frame',
-    what: '浮層變大小時等 React 排到下一格才換位置 —— 內容變長的那一格超出視窗',
+    what: '浮層變大小時晚一格才換位置 —— 內容變長的那一格超出視窗',
     file: 'lib/overlay-placement.ts',
     expectRed: ['S-content-grows'],
-    apply: (src) => replaceOnce(src, /\(\) => flushSync\(evaluate\)/, 'evaluate'),
+    // 固定晚一格,不寫成交給 React 自己排:那樣打開的頭幾格會跟 Radix 的擺放搶先後,L-wide-by-side 有時也紅
+    apply: (src) => replaceOnce(src, /\(\) => flushSync\(evaluate\)/, '() => { requestAnimationFrame(() => flushSync(evaluate)) }'),
   },
   {
     id: 'cap-never-handed-back',
@@ -1737,8 +1738,10 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     const c = document.querySelector('[data-probe="content"]')
     if (to != null) document.querySelector('[data-area]').scrollTop = to
     window.__painted = []
-    const drawn = new IntersectionObserver((entries) => { if (c.isConnected) for (const { boundingClientRect: r } of entries) { const at = Math.round(r.top) + '+' + Math.round(r.height); if (window.__painted.at(-1) !== at) window.__painted.push(at) } })
-    const next = () => { drawn.unobserve(c); if (!c.isConnected) return; drawn.observe(c); requestAnimationFrame(next) }
+    const note = (entries) => { if (c.isConnected) for (const { boundingClientRect: r } of entries) { const at = Math.round(r.top) + '+' + Math.round(r.height); if (window.__painted.at(-1) !== at) window.__painted.push(at) } }
+    const drawn = new IntersectionObserver(note)
+    // 先收下上一格量好、還沒送到的:機器慢時 unobserve 會連它一起丟掉,只錯一格的就看不到
+    const next = () => { note(drawn.takeRecords()); drawn.unobserve(c); if (!c.isConnected) return; drawn.observe(c); requestAnimationFrame(next) }
     requestAnimationFrame(next)
     return c.offsetHeight
   }, top)
