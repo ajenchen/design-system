@@ -1,11 +1,11 @@
 import { useEffect, useId, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { fn, within } from 'storybook/test'
-import { Plus, Trash2, Search, Settings, Download, Maximize2, Save, X } from 'lucide-react'
+import { Plus, Trash2, Search, Settings, Download, Maximize2, Save } from 'lucide-react'
 import { Button } from './button'
 import { ButtonGroup } from './button-group'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { Alert } from '@/design-system/components/Alert/alert'
 import { Toaster } from '@/design-system/components/Toast/toast'
 import { done, DemoToggle, DemoMenu, ConfirmDelete } from '@/design-system/stories-helpers/examples/demo-actions'
 
@@ -206,19 +206,16 @@ export const Loading: Story = {
 export const DismissHoverState: Story = {
   name: '關閉按鈕懸停狀態',
   tags: ['test-only'],
+  // 關閉鈕用正式元件的那一顆:Alert 帶 onDismiss,底座 Notice 畫的就是 Button dismiss。對齊標題第一行、右側留白都由元件負責,不手拼一列通知
   render: () => (
-    // 關閉鈕住列尾槽 ItemSuffix,對齊標題第一行(row-suffix.spec.md「列後面的東西:三個位置」:沒有大前綴的列,列尾對第一行;
-    // 同 Notice / Alert / Toast 的關閉鈕);容器設 text-body 讓 1lh = 標題行高。2026-10-27 前是 items-center,× 落在兩行字塊正中、比標題中線低約 8px
-    <div className="flex items-start gap-3 rounded-md border border-divider bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] text-body">
-      <div className="min-w-0 flex-1">
-        <p className="text-body font-medium text-foreground">付款方式已更新</p>
-        <p className="text-caption text-fg-secondary">此通知可直接關閉。</p>
-      </div>
-      <ItemSuffix>
-        <Button dismiss size="sm" startIcon={X} aria-label="關閉付款通知" data-visual-hover-target />
-      </ItemSuffix>
+    <div className="max-w-md">
+      <Alert variant="neutral" title="付款方式已更新" description="下次扣款改用尾號 4242 的信用卡。" onDismiss={() => {}} />
     </div>
   ),
+  play: async ({ canvasElement }) => {
+    const dismiss = await within(canvasElement).findByRole('button', { name: '關閉通知' })
+    dismiss.setAttribute('data-visual-hover-target', '')
+  },
 }
 
 export const HoverFocusState: Story = {

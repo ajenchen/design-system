@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from './hover-card'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Button } from '@/design-system/components/Button/button'
+import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { SAMPLE_PEOPLE, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
 import { demoNavigate } from '@/design-system/stories-helpers/scene/demo-actions'
@@ -34,10 +35,9 @@ export const PersonProfileCard: Story = {
   name: '人員頭像 ProfileCard',
   tags: ['test-only'],
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xl">
-      {/* @layout-space-magic-ok: 行內「Reviewer:」標籤 ↔ 頭像值 12px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
-      <div className="flex items-center gap-3">
-        <span className="text-caption text-fg-muted">程式碼審查人</span>
+    <DescriptionList className="max-w-xl">
+      {/* 「程式碼審查人」是這個值的名稱 → DescriptionItem 的標籤,不手寫一行淡色小字 */}
+      <DescriptionItem label="程式碼審查人">
         {/* 人員頭像一律走 Avatar 的 hoverCard(avatar.spec.md「Avatar HoverCard 原則」;外殼 / 可聚焦 / 主題由 Avatar 內建)。
             名片走全 DS 同一支建構器與同一份人員名錄(stories-helpers/scene/person-card.tsx;稽核 M041 / 登記簿 B22「所有地方的namecard預設都是秀一樣的資訊的」)——
             2026-10-28 前這裡自己組一張、多一欄「時區」、三顆動作接空函式 */}
@@ -48,8 +48,8 @@ export const PersonProfileCard: Story = {
           size={28}
           hoverCard={samplePersonCard(SAMPLE_PEOPLE.ada)}
         />
-      </div>
-    </div>
+      </DescriptionItem>
+    </DescriptionList>
   ),
 }
 

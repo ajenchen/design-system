@@ -203,6 +203,7 @@ export const Overview = {
                 ['Item', 'shortcut', 'string', '—', '列尾快捷鍵提示，按鍵行為由應用程式處理'],
                 ['Item / CheckboxItem / RadioItem', 'disabled', 'boolean', 'false', '不能選。沒有寫原因時，方向鍵會跳過'],
                 ['Item / CheckboxItem / RadioItem', 'disabledReason', 'string', '—', '停用的原因。滑過或用方向鍵停到該項時顯示，按 Enter 不會執行'],
+                ['Item', 'asChild', 'boolean', 'false', <>選單項本身是連結時用，把 <code>{'<a href="/settings">設定</a>'}</code> 包進來。長相和一般選單項相同</>],
                 ['Item', 'selected', 'boolean', '—', '標示目前的選項，選完就關。要讓選單開著繼續改選，用 RadioItem'],
                 ['SubTrigger', 'value', 'string', '—', '子選單目前狀態文字（如 "深色"）'],
                 ['SubTrigger', 'badge', 'ReactNode', '—', '子選單狀態 badge'],

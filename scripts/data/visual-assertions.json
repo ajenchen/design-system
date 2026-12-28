@@ -757,7 +757,7 @@
         "action": "hover",
         "selector": "[data-visual-hover-target]"
       },
-      "rationale": "beta.97 Button dismiss 手刻 consumer；story 靜態標記唯一 target,截圖前由 visual-audit 的 Playwright locator.hover() 建立 chrome close X 的最終 CSS :hover,驗 fg-muted → fg-secondary 一階。"
+      "rationale": "beta.97 Button dismiss 分支；用正式的 Alert(onDismiss,底座 Notice 的關閉鈕 = Button dismiss),play() 定位並標記關閉鈕,截圖前由 visual-audit 的 Playwright locator.hover() 建立 chrome close X 的最終 CSS :hover,驗 fg-muted → fg-secondary 一階。"
     },
     {
       "id": "design-system-components-datatable-展示--nested-rows-expander-hover-state",
