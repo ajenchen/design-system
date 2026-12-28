@@ -564,7 +564,7 @@ import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/design-sy
 import { Toolbar, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
 const NAMES = ['預覽', '下載檔案', '複製連結', '刪除檔案', '封存']
 const HOW = { 停用: { disabled: true }, 停用有原因: { disabled: true, disabledReason: '只有管理員可以下載' }, 藏起來: { className: 'hidden' }, 行內藏起來: { style: { display: 'none' } }, 看不見: { className: 'invisible' } }
-const items = (now) => NAMES.filter((name) => now[name] !== '拿掉').map((name) => <DropdownMenuItem key={name} {...HOW[now[name]]}>{name}</DropdownMenuItem>)
+const items = (now) => NAMES.filter((name) => now[name] !== '拿掉').map((name) => <DropdownMenuItem key={now[name] === '換一份' ? name + '新' : name} {...HOW[now[name]]}>{name}</DropdownMenuItem>)
 const trigger = <DropdownMenuTrigger asChild><Button data-trigger>更多動作</Button></DropdownMenuTrigger>
 const MENUS = {
   一般: (now) => <DropdownMenu>{trigger}<DropdownMenuContent>{items(now)}</DropdownMenuContent></DropdownMenu>,
@@ -588,6 +588,8 @@ root.render(<p data-ready>空的</p>)
 const REMOVAL_FILE = 'components/DropdownMenu/dropdown-menu-item-removal.ts'
 /** 停著的那一項變成停用:`useDisabledItem`(焦點留著的寫法在 lib/focusable-disabled.ts) */
 const HELD_FILE = 'components/DropdownMenu/dropdown-menu-disabled-reason.tsx'
+/** 停用並說明原因那一列由 lib/focusable-disabled.ts 接回(畫的當下,早過這裡看節點的增減);換 key 是整個換新,那一支不管 */
+const RM_EXPLAINED = '前後三項同時變成停用、說明原因(整顆重掛)→ 還在同一項', RM_FRESH = '前後三項同時換了一份新的(換 key)→ 還在同一項'
 const RM_INLINE = '產品把 onOpenChange、ref 當場寫,重畫的同時拿掉那一項 → 下一項'
 const RM_OFF = { down: '停著的變停用,下一項也是、再下一項看不見,按 ↓ → 再往下找', up: '停著的變停用,上一項也是,按 ↑ → 再往上找', end: '停著的最後一項變停用,按 ↓ → 不動', sub: '子選單裡停著的變停用,按 ↓ → 子選單的下一項', shift: '停著的變停用,按 Shift+↓ → 不動(跟平常一樣)', loop: '傳了 loop,停著的最後一項變停用、第一項也是,按 ↓ → 繞回第二項', loopSub: '子選單傳了 loop,停著的第一項變停用,按 ↑ → 繞回最後一項', enter: '停著的變停用,按 Enter → 不選、選單不關' }
 /** 每一列:哪一種選單、怎麼走到那一項、產品改了什麼、焦點該在哪、再按 ↓(或 `press`)到哪 */
@@ -596,7 +598,8 @@ const REMOVAL_CASES = [
   { name: '最後一項被拿掉 → 上一項', menu: '一般', keys: ['End'], from: '封存', change: { 封存: '拿掉' }, to: '刪除檔案', down: '刪除檔案' },
   { name: '拿掉的同時,下一項變停用 → 再往後找', menu: '一般', keys: ['ArrowDown'], from: '下載檔案', change: { 下載檔案: '拿掉', 複製連結: '停用' }, to: '刪除檔案', down: '封存' },
   { name: '每一項都被拿掉 → 選單本身', menu: '一般', keys: [], from: '預覽', change: Object.fromEntries(['預覽', '下載檔案', '複製連結', '刪除檔案', '封存'].map((name) => [name, '拿掉'])), to: '選單本身', down: '選單本身' },
-  { name: '前後三項同時變成停用、說明原因(整顆重掛)→ 還在同一項', menu: '一般', keys: ['ArrowDown'], from: '下載檔案', change: { 預覽: '停用有原因', 下載檔案: '停用有原因', 複製連結: '停用有原因' }, to: '下載檔案', down: '複製連結' },
+  { name: RM_EXPLAINED, menu: '一般', keys: ['ArrowDown'], from: '下載檔案', change: { 預覽: '停用有原因', 下載檔案: '停用有原因', 複製連結: '停用有原因' }, to: '下載檔案', down: '複製連結' },
+  { name: RM_FRESH, menu: '一般', keys: ['ArrowDown'], from: '下載檔案', change: { 預覽: '換一份', 下載檔案: '換一份', 複製連結: '換一份' }, to: '下載檔案', down: '複製連結' },
   { name: '那一項用樣式藏起來 → 下一項', menu: '一般', keys: ['ArrowDown'], from: '下載檔案', change: { 下載檔案: '藏起來' }, to: '複製連結', down: '刪除檔案' },
   { name: '那一項用行內樣式藏起來 → 下一項', menu: '一般', keys: ['ArrowDown'], from: '下載檔案', change: { 下載檔案: '行內藏起來' }, to: '複製連結', down: '刪除檔案' },
   { name: '那一項看不見但還佔位(visibility),下一項也是 → 再往後找', menu: '一般', keys: ['ArrowDown'], from: '下載檔案', change: { 下載檔案: '看不見', 複製連結: '看不見' }, to: '刪除檔案', down: '封存' },
@@ -619,10 +622,10 @@ const REMOVAL_CASES = [
 ]
 /** 對照組:一次改回一個根因,該紅的剛好是 red 那幾列(REMOVAL_CASES 的 name)。`off` = 變成停用那一組,列與弄壞各跑各的:是兩段互不相干的程式,相乘只會變慢 */
 const REMOVAL_MUTANTS = [
-  { id: '不接(修前)', apply: (src) => replaceOnce(src, /if \(target\) handFocusTo\(target\)/, ''), red: REMOVAL_CASES.filter((c) => !c.off).map((c) => c.name).filter((name) => name !== '別項被拿掉 → 焦點不動') },
-  { id: '一律回選單本身', apply: (src) => replaceOnce(src, /const target = removalRelayTarget\(.*\)\n/, 'const target = menu\n'), red: REMOVAL_CASES.filter((c) => !c.off).map((c) => c.name).filter((name) => !/^(別項|每一項)/.test(name)) },
+  { id: '不接(修前)', apply: (src) => replaceOnce(src, /if \(target\) handFocusTo\(target\)/, ''), red: REMOVAL_CASES.filter((c) => !c.off).map((c) => c.name).filter((name) => name !== '別項被拿掉 → 焦點不動' && name !== RM_EXPLAINED) },
+  { id: '一律回選單本身', apply: (src) => replaceOnce(src, /const target = removalRelayTarget\(.*\)\n/, 'const target = menu\n'), red: REMOVAL_CASES.filter((c) => !c.off).map((c) => c.name).filter((name) => !/^(別項|每一項)/.test(name) && name !== RM_EXPLAINED) },
   { id: '停用的也當落點', apply: (src) => replaceOnce(src, /=> !item\.hasAttribute\('data-disabled'\) \|\| /, '=> true || '), red: ['拿掉的同時,下一項變停用 → 再往後找'] },
-  { id: '重掛當成拿掉', apply: (src) => replaceOnce(src, /while \(at < start \+ fresh.*\) at\+\+/, ''), red: ['前後三項同時變成停用、說明原因(整顆重掛)→ 還在同一項'] },
+  { id: '重掛當成拿掉', apply: (src) => replaceOnce(src, /while \(at < start \+ fresh.*\) at\+\+/, ''), red: [RM_FRESH] },
   { id: '只認拿掉、不認藏起來', apply: (src) => replaceOnce(src, / && canTakeFocus\(gone\)/, ''), red: ['那一項用樣式藏起來 → 下一項', '那一項用行內樣式藏起來 → 下一項', '那一項看不見但還佔位(visibility),下一項也是 → 再往後找'] },
   { id: '不看行內樣式', apply: (src) => replaceOnce(src, /, 'style'\]/, ']'), red: ['那一項用行內樣式藏起來 → 下一項'] },
   { id: '只看有沒有盒子、不看 visibility', apply: (src) => replaceOnce(src, /canTakeFocus\(gone\)/, 'gone.getClientRects().length > 0'), red: ['那一項看不見但還佔位(visibility),下一項也是 → 再往後找'] },
