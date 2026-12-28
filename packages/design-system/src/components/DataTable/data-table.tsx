@@ -1533,7 +1533,7 @@ function SourceRowProvider({
   // keyboard tab stop。dnd-kit `useDraggable.attributes` 含 `role="button" tabIndex=0
   // aria-roledescription="..."` 全給 activator 用,套到 row div 會讓每筆 row tabbable
   // (large table 累積上百 inert focus stops,grid navigation 體驗壞)。
-  // **拆分**:row 不收(它是 passive container)/ handleAttributes 全給
+  // **拆分**:rowAttributes 留空(row 是 passive container)/ handleAttributes 全給
   // RowDragHandle Button(它是真 activator,Button 自帶 role/tabIndex 完全相容)。
   const handleAttrs = draggable.attributes as unknown as Record<string, unknown>
   // 2026-07-05 D3 perf fix:ctxValue useMemo — 原每 render 新 object,RowDragHandle 的

@@ -450,7 +450,7 @@ const MUTANTS = [
     what: '只在離開編輯時重量那一列:編輯中刪掉幾行、錯誤訊息收起,列都不縮(2026-12-27 前的寫法)',
     file: DATA_TABLE,
     expectRed: ['H-edit-backspace'],
-    apply: (src) => replaceOnce(replaceOnce(src, /remeasure\(left, editingCellId\)/, 'remeasure(left)'), /container\.addEventListener\('input', onInput\)/, 'void onInput'),
+    apply: (src) => replaceOnce(replaceOnce(src, /remeasure\(left, editingCellId\)/, 'remeasure(left)'), /listen\(container, 'input', onInput, false\)/, '() => void onInput'),
   },
   {
     id: 'row-heights-by-index',
