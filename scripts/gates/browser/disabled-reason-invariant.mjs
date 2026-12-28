@@ -6,6 +6,14 @@
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「↑ / ↓ / Home / End 停得到、Enter 不選;游標停到(鍵盤)立即、滑過照 Tooltip 延遲,原因出在選項右側、不蓋其他選項」
  * @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#檢視先開一種 「停用的項目照畫在檢視切換裡、不能切過去;有原因的方向鍵停得到、滑過與聚焦出 Tooltip(上方)、讀屏念得到原因」
  * @implements packages/design-system/src/components/Button/button.spec.md#狀態疊加(開啟中 / pressed / aria-disabled) 「差別在 Tab 停得到、聚焦也出 Tooltip、讀屏念原因」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#按了之後自己變停用:焦點留在原處(2026-10-01;AI 推導,待辦總帳 N69) 「停在一串裡的某一項,它被停用 —— 單選、分段、膠囊、側欄的列、摺疊標題 —— 焦點留在那一項,↑ ↓ ← → 照樣從它往兩邊走;離開後才換回原生停用、照舊跳過」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#按了之後自己變停用:焦點留在原處(2026-10-01;AI 推導,待辦總帳 N69) 「停在側欄某一列的行內動作上、那一列被停用(動作收走)→ 焦點到那一列。」
+ * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#邊界案例 「正停在上面的那一個被停用 → 焦點留著,方向鍵從它往兩邊走」
+ * @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#disabled 「有沒有給原因，焦點都留著，方向鍵從它往兩邊走」
+ * @implements packages/design-system/src/components/Chip/chip.spec.md#State 「正停在上面的那一個被停用:焦點留著」
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#邊界案例 「正停在那一列(或它的行內動作)時被停用 → 焦點留在那一列,`↑` `↓` 從它往兩邊走,離開後才照上面」
+ * @implements packages/design-system/src/components/Accordion/accordion.spec.md#邊界狀態 「正停在那個標題上時被停用:焦點留著、按了不展開,離開後才略過」
+ * @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#API 設計 「正停在它上面時被停用,焦點留著」
  * @gate-contract
  *   保證: 「停用、但說明原因」的項目(`disabled` + `disabledReason`)在真瀏覽器裡照規格運作 —— SegmentedControl(BL-096,
  *         segmented-control.spec.md「狀態 › disabled」)、Calendar 檢視切換的停用項(calendar-parts.spec.md「檢視先開一種」)、
@@ -20,6 +28,9 @@
  *         CHIP = AgentMessage 的附件(Chip assist disabledReason)、PC = 名片的語音通話(PersonData.actionStates 轉到 Button)):
  *         K Tab 停得到(BTN:複製 → Tab → 讚;CHIP:Shift+Tab 從下一顆回到它)、T 聚焦出 Tooltip(BTN 只有圖示 = 名稱 + 原因)、H 滑過出原因、
  *         V Enter / 空白 / 點擊不呼叫 handler(範例的 handler 會跳 Toast:沒跳 = 沒呼叫)、A 讀屏 disabled + 描述 = 原因 —— BTN / CHIP / PC(PC 只量 A / H)。
+ *         握著焦點時被停用(held-*,DS 原始碼打包量,不需要 storybook):單選、分段、膠囊、側欄的列、摺疊標題、按鈕、行內動作 ——
+ *         焦點留在那一項、Enter / 空白不觸發、方向鍵往兩邊走、離開後才換回原生停用、長相與原生停用相同;說明原因的整顆重新掛上,焦點接回來;
+ *         停在側欄列的行內動作上、那一列被停用 → 焦點到那一列;整組停用照瀏覽器原生;焦點已經被產品接去別處就不搶。
  *   紅: --selftest 逐一造回壞掉的形狀:有原因的項目改回原生 disabled / 選單跳過它(方向鍵跳過)、拿掉 aria-describedby(讀屏念不到)、拿掉 aria-disabled
  *       (讀屏當成可用)、Tooltip 整個不出、Enter 時把值切走 / 選單選了就關(值或選單有變的儀器靈敏度對照)、Tooltip 出在下方、
  *       Esc 一次全關(提示與選單一起關)、產品的描述蓋掉原因 —— 每一個都必須讓它點名的那幾格紅。
@@ -31,6 +42,9 @@
 import { join } from 'node:path'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, waitForFocusStable, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { lanesFromArgs } from '../../lib/browser-lanes.mjs'
+import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 
 const STATIC = join(process.cwd(), 'storybook-static')
 const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
@@ -367,6 +381,101 @@ async function runOnce(page, mutant) {
   return results
 }
 
+// ── 握著焦點時被停用(keyboard-model-canonical.md「按了之後自己變停用:焦點留在原處」)──
+const HELD_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { Trash2 } from 'lucide-react'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/design-system/components/Accordion/accordion'
+import { Button } from '@/design-system/components/Button/button'
+import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
+// 弄壞用的樣式(不寫在這裡就不會編出來) [:disabled>*>&]:text-fg-disabled
+const w = window as any, PLANS = ['免費版', '團隊版', '企業版'], WHY = '名額已滿'
+const did = (what: string) => () => { w.__did.push(what) }
+/** off = 停在上面的那一項被停用,all = 整組被停用 */
+const CASES: Record<string, (off: boolean, all: boolean) => React.ReactNode> = {
+  radio: (off, all) => <RadioGroup aria-label="方案" defaultValue="團隊版" disabled={all} onValueChange={did('換')}>{PLANS.map((p) => <RadioGroupItem key={p} value={p} label={p} aria-label={p} disabled={off && p === '團隊版'} onClick={did('點')} />)}</RadioGroup>,
+  segment: (off, all) => <SegmentedControl aria-label="方案" defaultValue="團隊版" disabled={all} onValueChange={did('換')}>{PLANS.map((p) => <SegmentedControlItem key={p} value={p} aria-label={p} disabled={off && p === '團隊版'}>{p}</SegmentedControlItem>)}</SegmentedControl>,
+  'segment-why': (off) => <SegmentedControl aria-label="方案" defaultValue="免費版" onValueChange={did('換')}>{PLANS.map((p) => <SegmentedControlItem key={p} value={p} aria-label={p} disabled={off && p === '團隊版'} disabledReason={off && p === '團隊版' ? WHY : undefined}>{p}</SegmentedControlItem>)}</SegmentedControl>,
+  chips: (off) => <ChipGroup type="multiple" aria-label="方案" defaultValue={['團隊版']} onValueChange={did('換')}>{PLANS.map((p) => <Chip key={p} value={p} aria-label={p} disabled={off && p === '團隊版'} onClick={did('點')}>{p}</Chip>)}</ChipGroup>,
+  assist: (off) => <Chip variant="assist" aria-label="團隊版" disabled={off} onClick={did('點')}>團隊版</Chip>,
+  'assist-why': (off) => <Chip variant="assist" aria-label="團隊版" disabled={off} disabledReason={WHY} onClick={did('點')}>團隊版</Chip>,
+  'button-why': (off) => <Button aria-label="團隊版" disabled={off} disabledReason={WHY} onClick={did('點')}>團隊版</Button>,
+  elsewhere: (off) => <>{off && <input autoFocus aria-label="候補信箱" />}<Button aria-label="團隊版" disabled={off} disabledReason={WHY}>團隊版</Button></>,
+  sidebar: (off) => <SidebarProvider><Sidebar><SidebarContent><SidebarMenu>{PLANS.map((p) => <SidebarMenuItem key={p}><SidebarMenuButton aria-label={p} isActive={p === '團隊版'} disabled={off && p === '團隊版'} onClick={did('點')} inlineActions={[{ icon: Trash2, label: '刪除' + p, onClick: did('刪') }]}>{p}</SidebarMenuButton></SidebarMenuItem>)}</SidebarMenu></SidebarContent></Sidebar></SidebarProvider>,
+  accordion: (off) => <Accordion type="single" collapsible onValueChange={did('換')}>{PLANS.map((p) => <AccordionItem key={p} value={p} disabled={off && p === '團隊版'}><AccordionTrigger aria-label={p}>{p}</AccordionTrigger><AccordionContent>每月計費</AccordionContent></AccordionItem>)}</Accordion>,
+  inline: (off) => <ItemInlineActionButton icon={Trash2} aria-label="團隊版" disabled={off} onClick={did('點')} />,
+}
+function Page({ id }: { id: string }) { const [now, set] = React.useState({ off: false, all: false }); w.__set = (next: any) => flushSync(() => set({ off: false, all: false, ...next })); return CASES[id](now.off, now.all) }
+const root = createRoot(document.getElementById('root')!)
+let n = 0
+w.__show = (id: string) => { w.__did = []; flushSync(() => root.render(<TooltipProvider key={n++}><button id="before">前一顆</button><div data-case={id} style={{ width: 400 }}><Page id={id} /></div></TooltipProvider>)) }
+w.__item = (name = '團隊版') => document.querySelector('[data-case] [aria-label="' + name + '"]')
+w.__on = () => (document.activeElement === document.body ? '頁面' : document.activeElement!.getAttribute('aria-label') ?? document.activeElement!.id)
+/** 這一項現在的樣子:本身與裡面每一層的顏色、框、游標、透明度 */
+w.__look = () => [w.__item(), ...w.__item().querySelectorAll('*'), ...(w.__item().labels ?? [])].filter((el: any) => !el.hidden).map((el: Element) => { const s = getComputedStyle(el); return [s.color, s.backgroundColor, s.borderTopColor, s.cursor, s.opacity, s.pointerEvents, s.stroke].join() }).join('\\n')
+root.render(<p data-harness-ready="">ready</p>)
+`
+const HELD_LOOKS = ['radio', 'segment', 'chips', 'assist', 'sidebar', 'accordion', 'inline']
+/** 停在「團隊版」上,它被停用:→ 焦點在哪、按了有沒有反應、方向鍵到哪、離開後是不是換回原生停用 */
+const heldRow = (id, show, what, { arrow, from, why } = {}) => ({ id: `held-${id}`, group: 'held', show, what: `停在上面時被停用:${what}`, run: async ({ page, d }) => {
+  const on = async () => { await d.settle(); return page.evaluate(() => window.__on()) }
+  await page.evaluate((name) => window.__item(name).focus(), from ?? '團隊版')
+  if (await on() !== (from ?? '團隊版')) throw new InstrumentError(`held-${id}:一開始沒有停在那一項`)
+  await page.evaluate(() => window.__set({ off: true }))
+  const got = [await on()]
+  await page.keyboard.press('Enter'); await page.keyboard.press('Space'); await d.settle()
+  got.push(await page.evaluate(() => (window.__item().getAttribute('aria-disabled') === 'true' ? '讀屏念停用' : '讀屏沒念停用') + (window.__did.length ? `、有反應(${window.__did})` : '、沒反應')))
+  if (arrow) { await page.keyboard.press(arrow); got.push(await on()) }
+  await page.evaluate(() => document.getElementById('before').focus()); await d.settle()
+  got.push(await page.evaluate(() => (window.__item().disabled ? '離開後原生停用' : '離開後還停得到')))
+  const want = ['團隊版', '讀屏念停用、沒反應', ...(arrow ? ['企業版'] : []), why ? '離開後還停得到' : '離開後原生停用']
+  return [got.join() === want.join(), got.join(' → ')]
+} })
+/** 整組停用:照瀏覽器原生失去焦點 */
+const allRow = (show, what) => ({ id: `held-all-${show}`, group: 'held', show, control: true, what: `對照:停在上面時整組被停用,${what}照瀏覽器原生`, run: async ({ page, d }) => {
+  await page.evaluate(() => { window.__item().focus(); window.__set({ all: true }) }); await d.settle()
+  const got = await page.evaluate(() => [window.__on(), window.__item().disabled ? '原生停用' : '不是原生停用'])
+  return [got.join() === '頁面,原生停用', got.join('、')]
+} })
+const HELD_ROWS = [
+  heldRow('radio', 'radio', '單選', { arrow: 'ArrowDown' }), heldRow('segment', 'segment', '分段', { arrow: 'ArrowRight' }), heldRow('segment-why', 'segment-why', '分段、說明原因', { arrow: 'ArrowRight', why: true }),
+  heldRow('chips', 'chips', '篩選膠囊', { arrow: 'ArrowRight' }), heldRow('assist', 'assist', '動作膠囊'), heldRow('assist-why', 'assist-why', '動作膠囊、說明原因', { why: true }), heldRow('button-why', 'button-why', '按鈕、說明原因', { why: true }),
+  heldRow('sidebar', 'sidebar', '側欄的列', { arrow: 'ArrowDown' }), heldRow('sidebar-action', 'sidebar', '側欄列上的行內動作 → 那一列', { arrow: 'ArrowDown', from: '刪除團隊版' }),
+  heldRow('accordion', 'accordion', '摺疊標題', { arrow: 'ArrowDown' }), heldRow('inline', 'inline', '行內動作'),
+  allRow('radio', '單選'), allRow('segment', '分段'),
+  { id: 'held-elsewhere', group: 'held', show: 'elsewhere', what: '停用的同時產品把焦點給了新出現的輸入框 → 不搶', run: async ({ page, d }) => {
+    await page.evaluate(() => { window.__item().focus(); window.__set({ off: true }) }); await d.settle()
+    const on = await page.evaluate(() => window.__on()); return [on === '候補信箱', `焦點在 ${on}`]
+  } },
+  { id: 'held-look', group: 'held', show: 'radio', what: '握著焦點時被停用的長相,與原生停用一樣', run: async ({ page, d }) => {
+    const odd = []
+    for (const show of HELD_LOOKS) {
+      await page.evaluate((id) => { window.__show(id); window.__item().focus(); window.__set({ off: true }) }, show); await d.settle()
+      const held = await page.evaluate(() => window.__look()); await page.evaluate(() => document.getElementById('before').focus()); await d.settle()
+      if (held !== await page.evaluate(() => window.__look())) odd.push(show)
+    }
+    return [!odd.length, odd.length ? `不一樣:${odd.join('、')}` : `${HELD_LOOKS.length} 種都一樣`]
+  } },
+]
+const HELD_FILE = 'lib/focusable-disabled.ts', heldMutant = (id, what, file, red, apply) => ({ id: `held-${id}`, group: 'held', what, file, red: red.map((row) => `held-${row}`), apply })
+const HELD_MUTANTS = [
+  heldMutant('native', '握著焦點也轉原生停用(修前)', HELD_FILE, ['radio', 'segment', 'chips', 'assist', 'sidebar', 'sidebar-action', 'accordion', 'inline'], (s) => replaceOnce(s, /enabled && \(busy \|\| \(props\.disabled && holdsFocus\(at\.current\)\)\)/, 'enabled && busy')),
+  heldMutant('remount', '說明原因的整顆重新掛上,焦點沒接回來(修前)', HELD_FILE, ['segment-why', 'button-why'], (s) => replaceOnce(s, /held\.current = holdsFocus\(at\.current\)/, 'held.current = false')),
+  heldMutant('steal', '接回焦點時不看產品是不是已經把它給了別處', HELD_FILE, ['elsewhere'], (s) => replaceOnce(s, /held\.current && el\.ownerDocument\.activeElement === el\.ownerDocument\.body/, 'held.current')),
+  heldMutant('stuck', '焦點離開後不換回原生停用', HELD_FILE, ['radio', 'segment', 'chips', 'assist', 'sidebar', 'sidebar-action', 'accordion', 'inline'], (s) => replaceOnce(s, /look\(\); props\.onBlur/, 'props.onBlur')),
+  heldMutant('acts', '停用了,按 Enter 還是照做', HELD_FILE, ['radio', 'chips', 'assist', 'assist-why', 'button-why', 'sidebar', 'sidebar-action', 'accordion', 'inline'], (s) => replaceOnce(replaceOnce(s, /\.filter\(\(\[key\]\) => KEPT_WHILE_DISABLED\.test\(key\)\)/, ''), /, onClick: blockActivation, onDoubleClick: blockActivation/, '')),
+  heldMutant('sidebar-action', '列上的行內動作收走,焦點沒交給那一列(修前)', 'components/Sidebar/sidebar.tsx', ['sidebar-action'], (s) => replaceOnce(s, /if \(!onAction \|\| hasActions\) return/, 'return')),
+  heldMutant('look-arrow', '摺疊標題的箭頭只認原生停用', 'components/Accordion/accordion.tsx', ['look'], (s) => replaceOnce(s, /\[:is\(:disabled,\[data-disabled-focusable\]\)>\*>&\]/, '[:disabled>*>&]')),
+  heldMutant('look-cursor', '側欄的列滑過沒有禁止符號', 'components/Sidebar/sidebar.tsx', ['look'], (s) => replaceOnce(s, /aria-disabled:not-data-disabled-focusable:pointer-events-none/, 'aria-disabled:pointer-events-none')),
+]
+
 let instrumentFailure = null
 let fail = 0
 let missed = 0
@@ -406,11 +515,12 @@ if (instrumentFailure) {
   report404()
   process.exit(2)
 }
+const heldExit = await runSourceRows({ name: 'disabled-reason 握著焦點', harness: HELD_HARNESS, rows: HELD_ROWS, mutants: HELD_MUTANTS, selftest: SELFTEST, lanes: lanesFromArgs() })
 if (SELFTEST) {
-  if (fail || missed) { console.log(`\n✗ selftest:${fail ? '現行原始碼有紅格' : `${missed} 個對照組沒被抓到`}`); process.exit(1) }
+  if (fail || missed || heldExit) { console.log(`\n✗ selftest:${fail ? '現行原始碼有紅格' : missed ? `${missed} 個對照組沒被抓到` : '握著焦點那一段沒過(見上)'}`); process.exit(1) }
   console.log(`\n✓ selftest:${MUTANTS.length} 個對照組都被指定的格抓到`)
   process.exit(0)
 }
-console.log(fail ? `\n✗ ${fail} 格未通過` : '\n✓ 全部通過')
+console.log(fail || heldExit ? `\n✗ ${fail ? `${fail} 格未通過` : '握著焦點那一段沒過(見上)'}` : '\n✓ 全部通過')
 if (fail) report404()
-process.exit(fail ? 1 : 0)
+process.exit(fail || heldExit ? 1 : 0)

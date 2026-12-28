@@ -1,5 +1,5 @@
 /**
- * @internal — DS 內部共用(Button、FieldLabelAction;Chip assist 的「停用但說明原因」借用擋觸發的兩支),不從 root 出口轉出(gen-design-system-barrel 模組層 @internal 排除)。
+ * @internal — DS 內部共用(按鈕,與單選、分段、膠囊、側欄、摺疊的項目;「停用但說明原因」借用 `blockedProps`),不從 root 出口轉出(gen-design-system-barrel 模組層 @internal 排除)。
  */
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -35,44 +35,46 @@
 // Radix Tooltip 在 pointermove 開啟,`@radix-ui/react-tooltip` dist/index.mjs:184)。
 
 import * as React from 'react'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 
-const PRESERVED_WHILE_DISABLED = new Set([
-  'onFocus', 'onBlur', 'onFocusCapture', 'onBlurCapture',
-  'onPointerEnter', 'onPointerLeave', 'onPointerOver', 'onPointerOut', 'onPointerMove',
-  'onMouseEnter', 'onMouseLeave', 'onMouseOver', 'onMouseOut', 'onMouseMove',
-])
+/** 可聚焦的停用時留著的 consumer handler:焦點與滑過類。其餘會啟動動作的一律拿掉 */
+const KEPT_WHILE_DISABLED = /^on(Focus|Blur|(Pointer|Mouse)(Enter|Leave|Over|Out|Move)$)|^(?!on[A-Z])/
 
-/** 可聚焦的停用時拿掉 consumer 會啟動動作的 handler(焦點與滑過類保留) */
-export function stripActivationHandlers<P extends Record<string, unknown>>(props: P): P {
-  const out: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(props)) {
-    if (/^on[A-Z]/.test(key) && typeof value === 'function' && !PRESERVED_WHILE_DISABLED.has(key)) continue
-    out[key] = value
-  }
-  return out as P
-}
-
-/** 可聚焦的停用時接在 onClick / onDoubleClick:擋掉觸發(含 Enter / 空白合成的 click、表單隱含送出派來的 click) */
+/** 擋掉觸發(含 Enter / 空白合成的 click、表單隱含送出派來的 click);Button `asChild` 停用時也用它 */
 export const blockActivation = (e: React.SyntheticEvent) => { e.preventDefault(); e.stopPropagation() }
 
+/** 停得到、按了不做事:拿掉會啟動動作的 handler、擋觸發、讀屏念停用。停用但說明原因的(Button、Chip)與下面那支共用 */
+export const blockedProps = <P extends object>(props: P) => ({
+  ...Object.fromEntries(Object.entries(props).filter(([key]) => KEPT_WHILE_DISABLED.test(key))),
+  'aria-disabled': true, onClick: blockActivation, onDoubleClick: blockActivation,
+}) as unknown as P
+
+/** 焦點此刻在不在它身上。切到別的視窗時會失焦,但焦點還記在它身上 */
+const holdsFocus = (el: HTMLElement | null) => !!el && (el.getRootNode() as Document | ShadowRoot).activeElement === el
+
 /**
- * 此刻要不要用可聚焦的停用。`busy` = 忙碌一律;`disabled` 只在握有焦點時。`enabled: false` = 這個元素不適用(例:Button `asChild`)。
- * 回傳的 `onFocus` / `onBlur` 要接在元素的同名事件上(握有焦點與否只在這兩個事件更新;下一次 render 就換回原生 disabled)。
+ * 整組展開在元素上(`<button {...useFocusableDisabled(props, ref)}>`)。`busy` = 忙碌,一律可聚焦的停用;`props.disabled` 只在握有焦點時,
+ * 焦點離開就換回原生 `disabled`。`enabled: false` = 這個元素不適用(`asChild`:子元素不一定是按鈕)。
+ * 一串用方向鍵走的項目,停著的那一項被停用時焦點留著、方向鍵照樣往兩邊走;整組一起停用由 Radix 直接給原生 `disabled`,不經過這裡。
+ * 握不握焦點在畫的當下看,不另外記:整組停用、`<fieldset disabled>` 直接拿走焦點、不叫 blur,記的會錯。
  */
-export function useFocusableDisabled({ disabled, busy = false, enabled = true }: { disabled: boolean; busy?: boolean; enabled?: boolean }): {
-  focusableDisabled: boolean
-  /** 原生 `disabled` 該給的值 */
-  nativeDisabled: boolean
-  onFocus: () => void
-  onBlur: () => void
-} {
-  const [holdsFocus, setHoldsFocus] = React.useState(false)
-  const focusableDisabled = enabled && (busy || (disabled && holdsFocus))
+export function useFocusableDisabled<T extends HTMLElement, P extends Pick<React.ButtonHTMLAttributes<T>, 'disabled' | 'onBlur' | 'onClick'>>(
+  props: P, ref: React.ForwardedRef<T>, { enabled = true, busy = false }: { enabled?: boolean; busy?: boolean } = {},
+): P & { ref: React.RefCallback<T>; 'data-disabled-focusable'?: '' } {
+  const [, look] = React.useReducer((n: number) => n + 1, 0)
+  const at = React.useRef<T | null>(null)
+  const held = React.useRef(false)
+  const stays = enabled && (busy || (props.disabled && holdsFocus(at.current)))
   return {
-    focusableDisabled,
-    nativeDisabled: focusableDisabled ? false : (disabled || busy),
-    onFocus: React.useCallback(() => setHoldsFocus(true), []),
-    onBlur: React.useCallback(() => setHoldsFocus(false), []),
+    ...(stays ? { ...blockedProps(props), 'data-disabled-focusable': '' } : props),
+    disabled: (props.disabled || busy) && !stays,
+    onBlur: (e: React.FocusEvent<T>) => { look(); props.onBlur?.(e) },
+    ref: useComposedRefs<T>(React.useCallback((el: T | null) => {
+      // 停用時外面多包一層提示(說明原因)會整顆重新掛上:原本握著焦點、焦點沒被別處接走 → 接回來
+      if (!el) held.current = holdsFocus(at.current)
+      else if (held.current && el.ownerDocument.activeElement === el.ownerDocument.body) el.focus({ preventScroll: true })
+      at.current = el
+    }, []), ref),
   }
 }
 

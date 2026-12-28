@@ -12,7 +12,7 @@ import {
   TooltipContent,
 } from "@/design-system/components/Tooltip/tooltip"
 import { ProgressRing } from "@/design-system/components/CircularProgress/progress-ring"
-import { blockActivation, stripActivationHandlers } from "@/design-system/lib/focusable-disabled"
+import { useFocusableDisabled } from "@/design-system/lib/focusable-disabled"
 import { isCut, useTruncated } from "@/design-system/hooks/use-truncated"
 import { named } from "@/design-system/lib/named-component"
 import { watchChildSizes } from "@/design-system/lib/watch-child-sizes"
@@ -1139,11 +1139,11 @@ export const ItemInlineActionButton = React.forwardRef<
   //(button.spec.md「停用不給互動回饋」、menu-item.spec.md「disabled item 不可有 hover 效果」;M24 停用字色 > 弱化字色)。
   // 停用時**根本不掛**滑過 / 按住的字色與底色 class —— 連 consumer 的 hoverBgClassName 也不掛,不靠 CSS 順序或權重去壓
   //(2026-11-26 修前:游標仍是手指、滑過字色 0.45→0.65、出 neutral-hover 底色,與啟用時相同;欄位顯示面板鎖住的欄手補 class 也壓不掉)。
-  // 處理中 = 可聚焦的停用(同 Button `loading`;lib/focusable-disabled.ts):不轉原生 disabled,焦點不掉
+  // 處理中、或握著焦點時被停用 = 可聚焦的停用(同 Button;lib/focusable-disabled.ts):不轉原生 disabled,焦點不掉
+  const held = useFocusableDisabled(rest, ref, { busy: loading })
   const disabled = loading || rest.disabled === true || rest["aria-disabled"] === true || rest["aria-disabled"] === "true"
   return (
     <button
-      ref={ref}
       type={type}
       className={cn(
         // 焦點框往外(= 什麼都不寫,吃 styles/base.css 全域規則)。2026-09-10 逐站點實測翻案:
@@ -1172,8 +1172,8 @@ export const ItemInlineActionButton = React.forwardRef<
         className
       )}
       style={{ width: iconPx, height: iconPx, ...style }}
-      {...(loading ? stripActivationHandlers(rest) : rest)}
-      {...(loading ? { disabled: undefined, "aria-busy": true, "aria-disabled": true, "data-disabled-focusable": "", onClick: blockActivation, onDoubleClick: blockActivation } : null)}
+      {...held}
+      {...(loading && { "aria-busy": true })}
     >
       <span
         aria-hidden

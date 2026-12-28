@@ -96,7 +96,7 @@
 <Input endAction={<Button size="xs" iconOnly startIcon={X} aria-label="清除" onClick={...} />} />
 ```
 
-**一顆或多顆、單顆停用**:欄位的 `endAction` 收一顆或一個陣列,列的 `inlineActions` 是陣列;陣列順序 = 畫面左到右,間距見上方「多個 Inline Action 並排」。單顆暫時不能按 → 那一顆傳 `disabled: true`(長相照「互動狀態」表「自身停用」那一列,Tab 跳過、滑過仍出提示);宿主停用 / 唯讀時整組不渲染。多顆的範例(權杖欄的顯示 + 複製)→ `../../components/Input/input.spec.md`「endAction 的常見模式」。
+**一顆或多顆、單顆停用**:欄位的 `endAction` 收一顆或一個陣列,列的 `inlineActions` 是陣列;陣列順序 = 畫面左到右,間距見上方「多個 Inline Action 並排」。單顆暫時不能按 → 那一顆傳 `disabled: true`(長相照「互動狀態」表「自身停用」那一列,Tab 跳過、滑過仍出提示;正停在它上面時被停用,焦點留著);宿主停用 / 唯讀時整組不渲染。多顆的範例(權杖欄的顯示 + 複製)→ `../../components/Input/input.spec.md`「endAction 的常見模式」。
 
 ### 實作要求
 

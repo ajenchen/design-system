@@ -2188,14 +2188,14 @@ const MUTANTS = [
     file: 'lib/focusable-disabled.ts',
     // F-look 的最後一列就是「握著焦點時被停用」的送出鈕:它變成原生停用、不再是可聚焦的停用,連帶紅;FieldLabelAction 消費同一份 → F-label-action 也紅
     expectRed: ['F-look', 'F-pagination', 'F-label-action'],
-    apply: (src) => replaceOnce(src, /const focusableDisabled = enabled && \(busy \|\| \(disabled && holdsFocus\)\)/, 'const focusableDisabled = enabled && busy'),
+    apply: (src) => replaceOnce(src, /enabled && \(busy \|\| \(props\.disabled && holdsFocus\(at\.current\)\)\)/, 'enabled && busy'),
   },
   {
     id: 'label-action-native-disabled',
     what: 'FieldLabelAction 不接共用的可聚焦停用、直接給原生 disabled(2026-12-01 規格核對前的寫法:按「重設」後焦點掉到 body)',
     file: 'components/Field/field.tsx',
     expectRed: ['F-label-action'],
-    apply: (src) => replaceOnce(src, /disabled=\{focusable\.nativeDisabled\}\n        aria-disabled=\{focusable\.focusableDisabled \|\| undefined\}/, 'disabled={disabled}\n        aria-disabled={undefined}'),
+    apply: (src) => replaceOnce(src, /\{\.\.\.held\}/, '{...props}\n        ref={ref}\n        disabled={disabled}'),
   },
   // 2026-11-17 起改名對話框照 form-validation.spec.md「Submit Button 狀態」第三列(需要填的欄位只有一個 → 空白時停用)+ 第二列(更新:沒改停用)。
   // 兩面各一個突變:空白卻可按(2026-10-01 → 11-17 的行為)、有字也按不了(soleRequiredField 指錯欄位 → 永遠當成空白)。

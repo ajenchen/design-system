@@ -210,6 +210,7 @@ Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只
 
 - **整個 SegmentedControl disabled**：所有 item 變灰，不可互動，整組不進 Tab 序（個別的原因也不生效）
 - **個別 item disabled、沒給原因**：該 item 灰化、方向鍵跳過，其他仍可選
+- **正停在上面的那一個被停用**：有沒有給原因，焦點都留著，方向鍵從它往兩邊走（`ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」）
 - Disabled item 不得是當前 value——consumer 必須確保 value 永遠落在可選 item 上
 - **停用、但說明原因(`disabledReason`,0.1.0-beta.158,BL-096)**:「看得到但還不能用」的選項(例:方案沒有的報表期間)傳 `disabled` + `disabledReason="…"`。有原因的停用項:**方向鍵停得到、Enter / 空白 / 點擊不切換、值不變**;**滑過與聚焦出 Tooltip 說原因**。通則與外部依據住 `ds-canonical/references/keyboard-model-canonical.md`「一串裡停用、但說明原因的項目:停得到」,這裡只寫分段自己的:
   - **Tooltip**:在上方(分段是橫排,上下不蓋到相鄰的選項;選單直排所以改側邊【AI 推導】),時機沿用 DS Tooltip(滑過 0.5 秒、鍵盤停到立刻出、`Esc` 收提示)。**只有圖示時**同一顆 Tooltip 先寫名稱、下一行寫原因,兩件都不能少。
