@@ -767,7 +767,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       // 2026-07-14 R6 descendant guard:over 是 active 自己「或其子樹內節點」→ 無效目標,
       // 不設 dropTarget(拖 folder 進自己子樹會發出非法 TreeDragEndEvent;guard SSOT = isInSubtree,
       // 鍵盤 reorder 路徑共用同一 helper)。
-      if (!over || isInSubtree(String(over.id), String(active.id))) {
+      // 拖到一半、來源那一列已不在樹上(別人刪了它)→ 哪裡都不是落點
+      if (!over || !getNodeInfo(String(active.id)) || isInSubtree(String(over.id), String(active.id))) {
         cancelAutoExpand()
         setDropTarget(null)
         return
@@ -858,7 +859,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       } else {
         cancelAutoExpand()
       }
-    }, [cancelAutoExpand, expandedIds, isInSubtree, size])
+    }, [cancelAutoExpand, expandedIds, getNodeInfo, isInSubtree, size])
 
     const dropTargetRef = useLatest(dropTarget)
 
@@ -929,7 +930,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       const { active, over } = event
       const dt = dropTargetRef.current
       // descendant guard 同 handleDragOver(dt 已由 dragOver guard 保證為 null,此為 belt-and-braces)
-      if (over && !isInSubtree(String(over.id), String(active.id)) && dt) {
+      // 來源那一列已不在樹上 → 不發事件、念「未變更順序」;指標停著沒動時 handleDragOver 不會再跑,這裡也要看
+      if (over && getNodeInfo(String(active.id)) && !isInSubtree(String(over.id), String(active.id)) && dt) {
         dragOutcomeRef.current = { kind: 'item', name: dragItemInfo(String(active.id)).name, destination: treeDropDestination(String(active.id), dt), ...treeDropPlacement(String(active.id), dt) }
         onDragEndProp?.({
           sourceId: String(active.id),
@@ -940,7 +942,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       }
       setDraggingId(null)
       setDropTarget(null)
-    }, [cancelAutoExpand, onDragEndProp, isInSubtree, dragItemInfo, treeDropPlacement, treeDropDestination, dropTargetRef])
+    }, [cancelAutoExpand, onDragEndProp, getNodeInfo, isInSubtree, dragItemInfo, treeDropPlacement, treeDropDestination, dropTargetRef])
 
     const handleDragCancel = React.useCallback(() => {
       cancelAutoExpand()
@@ -1494,7 +1496,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
             <DragOverlayPortal dropAnimation={null}>
               {draggingId ? (() => {
                 const info = getNodeInfo(draggingId)
-                const IconComp = info?.icon
+                if (!info) return null // 來源那一列已不在樹上:拖影跟著收,不露出 id
+                const IconComp = info.icon
                 return (
                   <div ref={dragGhostRef} className={cn(
                     // 外殼(底色 / 邊框 / 圓角 / 陰影)只住 lib/drag-visual.ts dragGhostClass;這裡只排裡面
@@ -1503,7 +1506,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
                     size === 'lg' ? 'text-body-lg leading-compact px-4 py-2' : 'text-body leading-compact px-3 py-1.5',
                   )}>
                     {IconComp && <IconComp size={ICON_SIZE[size]} className="shrink-0" aria-hidden />}
-                    <span className="text-foreground truncate max-w-[200px]">{info?.label ?? draggingId}</span>
+                    <span className="text-foreground truncate max-w-[200px]">{info.label ?? draggingId}</span>
                   </div>
                 )
               })() : null}
