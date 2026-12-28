@@ -218,19 +218,29 @@ const hasStyleRow = { id: 'styles-has-inline', group: 'field-columns', show: 'al
 const COST_ROWS = [40, 240], COST_MAX_TIMES = 12
 const columnsCostRow = { id: 'columns-cost', group: 'field-columns', show: 'aligned', what: `水平欄位組從 ${COST_ROWS.join(' 列到 ')} 列,判「合不合併」要掃過的列數照列數增加,不照平方`, run: async ({ page }) => {
   const browser = page.context().browser(), looks = []
+  /** 掛上 `rows` 列、錄下那一次算樣式。`startTracing` 回來時頁面那邊可能還沒開始錄:先放一個記號,錄到記號才算有錄到整段,沒有就拿掉重錄(看的是有沒有開始錄,不是量到幾次) */
+  const record = async (rows) => {
+    for (let tries = 0; tries < 20; tries++) {
+      await browser.startTracing(page, { categories: ['blink.user_timing', 'disabled-by-default-blink.debug'] })
+      const merged = await page.evaluate((rows) => {
+        performance.mark('columns-cost')
+        const box = document.createElement('div')
+        box.innerHTML = `<div data-field-group data-field-columns="">${'<div data-field-label-auto class="grid"><span data-field-slot="label">名稱</span><div data-field-slot="control">值</div></div>'.repeat(rows)}</div>`
+        document.body.append(box); box.getBoundingClientRect(); return getComputedStyle(box.firstChild).display === 'grid'
+      }, rows)
+      const events = JSON.parse(String(await browser.stopTracing())).traceEvents
+      if (!merged) throw new InstrumentError('columns-cost:量的那一組沒有合成兩欄,量到的不是這條樣式')
+      if (events.some((e) => e.name === 'columns-cost')) return events
+      await page.evaluate(() => { document.body.lastElementChild.remove(); document.body.getBoundingClientRect() })
+    }
+    throw new InstrumentError('columns-cost:瀏覽器 20 次都沒有開始錄')
+  }
   for (const rows of COST_ROWS) {
-    await browser.startTracing(page, { categories: ['disabled-by-default-blink.debug'] })
-    const merged = await page.evaluate((rows) => {
-      const box = document.createElement('div')
-      box.innerHTML = `<div data-field-group data-field-columns="">${'<div data-field-label-auto class="grid"><span data-field-slot="label">名稱</span><div data-field-slot="control">值</div></div>'.repeat(rows)}</div>`
-      document.body.append(box); box.getBoundingClientRect(); return getComputedStyle(box.firstChild).display === 'grid'
-    }, rows)
     // 瀏覽器自己記的:每條樣式試了幾次、其中幾次沒看條件就先篩掉
-    const tried = JSON.parse(String(await browser.stopTracing())).traceEvents.filter((e) => e.name === 'SelectorStats').flatMap((e) => e.args.selector_stats.selector_timings).filter((one) => one.selector.includes(':has('))
+    const tried = (await record(rows)).filter((e) => e.name === 'SelectorStats').flatMap((e) => e.args.selector_stats.selector_timings).filter((one) => one.selector.includes(':has('))
     // 只算 :has() 掛在這一組或更外層的:看一次就要掃過整組。掛在列上的只掃自己那一列;讀不出掛在誰身上的照算 —— 包在 :is() 裡的也是:只切前半段時瀏覽器會自己補上右括號、不丟錯,所以先看括號成不成對
     // 拿掉之後先讓瀏覽器算完,不然那一次重算會記進下一輪
     const wide = await page.evaluate((texts) => { const box = document.body.lastElementChild, on = texts.map((text) => [...text.matchAll(/:has\(/g)].some(({ index }) => { const host = text.slice(0, index); if (host.split('(').length !== host.split(')').length) return true; try { return box.firstChild.closest(host || '*') !== null } catch { return true } })); box.remove(); document.body.getBoundingClientRect(); return on }, tried.map((one) => one.selector))
-    if (!merged) throw new InstrumentError('columns-cost:量的那一組沒有合成兩欄,量到的不是這條樣式')
     looks.push(tried.reduce((sum, one, at) => sum + (wide[at] ? one.match_attempts - one.fast_reject_count : 0), 0))
   }
   if (!looks.every((n) => n > 0)) throw new InstrumentError(`columns-cost:瀏覽器沒有記到這一組的 :has() 被看過(${looks.join('、')} 次)`)
