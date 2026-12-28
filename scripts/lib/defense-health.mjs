@@ -792,62 +792,90 @@ export function derivedShownList(packages) {
 }
 
 /**
- * 起算點:這個提交與它之前寫進規格的推導,已經另外逐句對過、該登記的補登了。它不在這條分支上、或已經併進 main 時不用它,從跟 main 分開的地方算起。
+ * 起算點:只算這個提交之後新寫的推導。之前寫的由人逐句對、對出來沒給使用者看過的補登在 derivedShown;這支看不到它們,補登要先進或同一批進。
+ * 它不在這條分支上、或已經併進 main 時不用它,從跟 main 分開的地方算起。
  * @value-role: domain-fact — 一個提交的編號
  */
 const DERIVED_LINES_FROM = 'eeda86b8efd9648b803abfc76d7ba5edfd94e87e'
-/** 規格這一版新增的行(`git diff -U0`);讀不到 = null。 */
+/** 規格這一版新增的行(`git diff -U0`);讀不到 = null。`fork/` 是產生檔,同一句不列兩次。 */
 export function readDerivedLinesDiff(git) {
   const within = (tip) => git(['merge-base', '--is-ancestor', DERIVED_LINES_FROM, tip])?.ok
   const range = within('HEAD') && !within('origin/main') ? [DERIVED_LINES_FROM, 'HEAD'] : ['origin/main...HEAD']
-  const diff = git(['diff', '-U0', '--no-color', ...range, '--', 'packages/design-system/*.md'])
+  const diff = git(['-c', 'core.quotePath=false', 'diff', '-U0', '--no-color', ...range, '--', 'packages/design-system/*.md', ':!packages/design-system/ds-canonical/fork/'])
   return diff?.ok ? String(diff.stdout) : null
 }
+/** 登記的引文至少要這麼多字落在那一句裡才算。@value-role: static-config */
+const DERIVED_QUOTE_MIN = 6
 /**
- * 規格新寫的「【AI 推導】」「【AI 判斷】」,帳本這一版對不到登記的(純函式)。登記 = 任何一包 derivedShown 的 ref 寫那一行的錨點(檔 「逐字句」)。
- * 一行裡新出現幾個標記就要幾個不同的錨點;同一句原本就有、只是同一行別處改了字 → 不算新的。diff 讀不到 = null。
+ * 一行裡每個「AI 推導」「AI 判斷」標記管哪一句(純函式):`【…】`、`(…)`、半形括號都算,標記裡前後可以有別的字。
+ * 一句 = 上一個句號、表格的直線或上一個標記之後,到標記為止;標記後面同一句剩下的字也收進 end。
+ * 標記前面幾乎沒有字:寫在條目開頭 → 連後面那句一起算;自己佔表格一格 → 連前面幾格一起算。text = 拿來比「原本就有」的字。
+ */
+function derivedSentences(line) {
+  const short = (text) => text.replace(/[^\p{L}\p{N}]/gu, '').length < DERIVED_QUOTE_MIN
+  const marks = [...line.matchAll(/[【((][^】))]*AI(?:推導|判斷)[^】))]*[】))]/gu)].map((mark) => ({ from: mark.index, to: mark.index + mark[0].length }))
+  return marks.map(({ from, to }, i) => {
+    const floor = marks[i - 1]?.to ?? 0
+    const lead = line.slice(floor, from)
+    const cut = Math.max(lead.lastIndexOf('。', lead.length - 2), lead.lastIndexOf('|')) + 1
+    const stop = line.slice(to).search(/[。|]/u)
+    const tail = stop < 0 ? line.length : to + stop
+    const end = marks[i + 1]?.from < tail ? to : tail
+    const bare = short(lead.slice(cut))
+    const start = bare && short(line.slice(to, end)) ? floor : floor + cut
+    return { start, end, text: line.slice(start, bare ? end : to) }
+  })
+}
+/**
+ * 規格新寫的「AI 推導」「AI 判斷」,帳本這一版對不到登記的(純函式)。登記 = 任何一包 derivedShown 的 ref 寫那一句的錨點(檔 「逐字句」)。
+ * 逐句看:引文落在別句不算這一句的登記;同一句原本就有、只是同一行別處改了字 → 不算新的。diff 讀不到 = null。
  * 為什麼(2026-12-28):合回時每一包都重抄同樣幾件舊決定,規格新推的一件都沒登記,清單照樣印「0 件」。
  */
 export function unregisteredDerivations(diffText, packages) {
   if (diffText === null) return null
   const squash = (text) => text.replace(/\s+/g, '')
-  const marked = (text) => (text.match(/[^。|]*。?\s*【AI (?:推導|判斷)[^】]*】/gu) ?? []).map(squash)
   const refs = [...new Set(packages.flatMap((row) => (row.derivedShown ?? []).flatMap((one) => (one.ref ? [one.ref] : []))))]
   // 引文裡可能還有「」,每一個收尾都試,對到最長的那一句
   const quotesIn = (ref, file, line) => ref.split(file).slice(1).map((rest) => {
     const body = /^(?::\d+(?:[–-]\d+)?)?\s*「([\s\S]*)/u.exec(rest)?.[1] ?? ''
-    return [...body.matchAll(/」/gu)].map((end) => squash(body.slice(0, end.index))).findLast((quote) => quote.length >= 6 && line.includes(quote))
+    return [...body.matchAll(/」/gu)].map((end) => squash(body.slice(0, end.index))).findLast((quote) => quote.length >= DERIVED_QUOTE_MIN && line.includes(quote))
   }).filter(Boolean)
+  const within = (line, quote, { start, end }) => {
+    for (let at = line.indexOf(quote); at >= 0; at = line.indexOf(quote, at + 1)) if (Math.min(at + quote.length, end) - Math.max(at, start) >= DERIVED_QUOTE_MIN) return true
+    return false
+  }
   let file = ''
   const old = new Set()
   const added = []
   for (const text of diffText.split('\n')) {
     if (/^\+\+\+ |^--- /u.test(text)) { if (text.startsWith('+++ ')) file = text.slice(6) }
-    else if (text.startsWith('-')) for (const sentence of marked(text.slice(1))) old.add(sentence)
-    else if (text.startsWith('+')) added.push({ file, text: text.slice(1) })
+    else if (text.startsWith('-')) for (const sentence of derivedSentences(squash(text.slice(1)))) old.add(sentence.text)
+    else if (text.startsWith('+')) added.push({ file, line: squash(text.slice(1)) })
   }
-  return added.flatMap(({ file: at, text }) => {
-    const fresh = marked(text).filter((sentence) => !old.has(sentence))
-    const line = squash(text)
-    const hits = fresh.length ? new Set(refs.flatMap((ref) => quotesIn(ref, at, line))).size : 0
-    return fresh.length > hits ? [{ file: at, count: fresh.length - hits, text: fresh.join(' / ') }] : []
+  return added.flatMap(({ file: at, line }) => {
+    const fresh = derivedSentences(line).filter((sentence) => !old.has(sentence.text))
+    const quotes = fresh.length ? refs.flatMap((ref) => quotesIn(ref, at, line)) : []
+    return fresh.filter((sentence) => !quotes.some((quote) => within(line, quote, sentence))).map((sentence) => ({ file: at, text: sentence.text }))
   })
 }
+/** 規格新寫、沒登記的那幾行(純函式):逐句列與怎麼清;null = 讀不到;0 句 = 不印。 */
+export function unregisteredLines(unregistered = []) {
+  if (unregistered === null) return ['   🚫 規格新寫的「AI 推導」「AI 判斷」讀不到,不知道有沒有漏登 —— 現在不能發版']
+  return !unregistered.length ? [] : [
+    `   🚫 規格新寫的「AI 推導」「AI 判斷」,沒有登記使用者看過沒有:${unregistered.length} 句 —— 現在不能發版`,
+    ...unregistered.map((row) => `      - ${row.file}:${row.text.slice(-90)}`),
+    `      怎麼清:在下一份交件草稿的 derivedShown 各寫一列,ref 寫那一句的錨點(檔 「逐字句」,${DERIVED_QUOTE_MIN} 個字以上;句子太短就連標記一起引),shown 照實寫「還沒 / 看過 / 看不到」。`,
+  ]
+}
 
-/** derivedShownList → release:status 與合回時印的行(純函式):幾件、哪幾件、停在哪、怎麼清。unregistered = 規格新寫、沒登記的(上面那一支;null = 讀不到)。 */
-export function derivedShownLines({ notYet, unstated, seen, hidden, unnamed, unmeasured = [], unregistered = [] }) {
+/** derivedShownList → release:status 與合回時印的行(純函式):幾件、哪幾件、停在哪、怎麼清。 */
+export function derivedShownLines({ notYet, unstated, seen, hidden, unnamed, unmeasured = [] }) {
   const old = unnamed.length ? `;另有 ${unnamed.length} 個舊包只存了個數,認不出是哪幾個` : ''
   const lost = unmeasured.length ? `;另有 ${lostText(unmeasured)},裡面有沒有還沒看過的畫面量不到` : ''
   const cleared = `看過 ${seen} 件、畫面看不出來 ${hidden} 件${old}${lost}`
-  const missing = unregistered === null ? ['   🚫 規格新寫的「AI 推導」「AI 判斷」讀不到,不知道有沒有漏登 —— 現在不能發版'] : !unregistered.length ? [] : [
-    `   🚫 規格新寫的「AI 推導」「AI 判斷」,沒有登記使用者看過沒有:${unregistered.reduce((sum, row) => sum + row.count, 0)} 句 —— 現在不能發版`,
-    ...unregistered.map((row) => `      - ${row.file}:${row.text.slice(-90)}`),
-    '      怎麼清:在下一份交件草稿的 derivedShown 各寫一列,ref 寫那一行的錨點(檔 「逐字句」),shown 照實寫「還沒 / 看過 / 看不到」。',
-  ]
-  if (!notYet.length && !unstated.length) return missing.length ? [...missing, `   ⓘ 已登記的都看過了(${cleared})`] : [`   ⓘ AI 推的畫面,還沒給使用者看過:0 件(${cleared})`]
+  if (!notYet.length && !unstated.length) return [`   ⓘ AI 推的畫面,還沒給使用者看過:0 件(只算登記過的;${cleared})`]
   const line = (row, i, text) => `      ${i + 1}. ${row.decision} —— ${text}(包 ${row.pkg}${row.item ? `,${row.item}` : ''})`
   return [
-    ...missing,
     `   🚫 AI 推的畫面,還沒給使用者看過:${notYet.length} 件${unstated.length ? `,另有 ${unstated.length} 件沒寫看不看得到` : ''} —— 現在不能發版(${cleared})`,
     ...notYet.map((row, i) => line(row, i, row.why)),
     ...unstated.map((row, i) => line(row, notYet.length + i, '沒寫使用者看不看得到')),
@@ -878,9 +906,11 @@ export function alignmentReadings({ ledger, version, backlogItems, derivedDiff =
       basisC: (table.packages ?? []).reduce((sum, pkg) => sum + (pkg?.basis?.c ?? 0), 0),
       consumerUnmeasured: (table.packages ?? []).filter((pkg) => pkg?.consumerImpact?.unmeasured).map((pkg) => pkg.pkg),
       conflicts: table.conflicts?.length ?? 0,
-      shown: { ...derivedShownList(table.packages ?? []), unregistered: unregisteredDerivations(derivedDiff, table.packages ?? []) },
+      shown: derivedShownList(table.packages ?? []),
       rows: alignmentRows(table.packages ?? [], Array.isArray(backlogItems) ? new Map(backlogItems.map((item) => [item.id, item])) : null),
     } : null,
+    // 這一版還沒有合回過任何一包也照算:沒有表 = 一句都沒登記
+    unregistered: unregisteredDerivations(derivedDiff, table?.packages ?? []),
     tableMissing: !table && (ledger === null || ledger === undefined ? null : mergedThisVersion),
   }
 }
@@ -1514,9 +1544,9 @@ export function defenseFindings(health, backlogItems) {
       if (align.table?.consumerUnmeasured?.length) push('consumer-impact-unmeasured', `${FINDING_KEY_PREFIX}consumer-impact-unmeasured/${version}`, `使用端欄量不到 ${align.table.consumerUnmeasured.length} 包(${align.table.consumerUnmeasured.join('、')};收據豁免,改到哪些檔量不到)`)
       // BL-862:鍵不帶件數 —— 點名本來就不算,件數變了也不用換鍵
       const waiting = align.table ? align.table.shown.notYet.length + align.table.shown.unstated.length : 0
-      const unregistered = align.table?.shown.unregistered
+      const { unregistered = [] } = align
       if (unregistered === null) push('unmeasured', U(`derived-lines/${version}`), '規格新寫的 AI 推導讀不到(git diff),不知道有沒有漏登')
-      else if (unregistered?.length) push('derived-shown', `${FINDING_KEY_PREFIX}derived-lines/${version}`, `規格新寫的 AI 推導 ${unregistered.reduce((sum, row) => sum + row.count, 0)} 句沒有登記使用者看過沒有(逐句與怎麼清見上面那幾行)${DERIVED_SHOWN_LOCKED}`, null, true)
+      else if (unregistered.length) push('derived-shown', `${FINDING_KEY_PREFIX}derived-lines/${version}`, `規格新寫的 AI 推導 ${unregistered.length} 句沒有登記使用者看過沒有(逐句與怎麼清見上面那幾行)${DERIVED_SHOWN_LOCKED}`, null, true)
       if (waiting) push('derived-shown', `${FINDING_KEY_PREFIX}derived-shown/${version}`, `AI 推的畫面還沒給使用者看過 ${waiting} 件(逐件與怎麼清見上面「AI 推的畫面」那幾行)${DERIVED_SHOWN_LOCKED}`, null, true)
     }
     // 檢查的帳(BL-338;C2):三種發現 + 量不到
@@ -1977,6 +2007,7 @@ export function formatDefenseHealthLines(health) {
     const tbl = align.table ? `包 × 目標表 ${align.table.packages} 包:basis 判 c ${align.table.basisC} 個、使用端欄量不到 ${align.table.consumerUnmeasured.length} 包、同目標不同項 ${align.table.conflicts} 個` : align.tableMissing ? '包 × 目標表:這一版有合回點卻沒有' : align.tableMissing === null ? '包 × 目標表量不到' : '包 × 目標表:這一版還沒有合回點'
     lines.push(`   ${align.tableMissing !== false || align.table?.consumerUnmeasured?.length ? '⚠️' : 'ⓘ'} 每版目標覆蓋核對(C)讀數:${link};${tbl}`)
     if (align.table) lines.push(...alignmentRowLines(align.table.rows), ...derivedShownLines(align.table.shown))
+    lines.push(...unregisteredLines(align.unregistered))
   }
   if (health && 'preToolStops' in health) lines.push(formatPreToolStopLine(health.preToolStops), ...(health.hookLoadLines ?? []))
   const merges = health?.mergePoints
