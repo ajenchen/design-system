@@ -1,8 +1,0 @@
-{
-  "schemaVersion": 1,
-  "branch": "claude/confident-brown-ns3o9d",
-  "update_baseline": true,
-  "reference_ref": "",
-  "reason": "0.1.0-beta.168:64 張標準圖換成核准過的新圖(先在旁支換好,再帶進最後一版)",
-  "requestedAt": "2026-12-28T16:37:34Z"
-}

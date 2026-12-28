@@ -1335,7 +1335,7 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
         const tr = tile.getBoundingClientRect(), dr = detail.getBoundingClientRect()
         return { covers: tile.getAttribute('data-calendar-covers'), oldGone: !window.__calOldTile?.isConnected, open: tile.hasAttribute('data-detail-open'), top: dr.top, bottom: dr.bottom, vh: window.innerHeight, tileTop: tr.top, gap: Math.min(Math.abs(dr.left - tr.right), Math.abs(tr.left - dr.right)) }
       }, { t: tileSel, d: detailSel })
-      if (mutate?.moveFocusNoop) await page.evaluate((t) => { const el = document.querySelector(t); if (el) el.focus = () => {} }, tileSel)
+      if (mutate?.moveFocusNoop) await page.evaluate((t) => { const el = document.querySelector(t); if (el) Object.defineProperty(el, 'focus', { value() {}, configurable: true }) }, tileSel)
       await page.keyboard.press('Escape')
       await waitSel(detailSel, 'closed'); await frames(4)
       const f1 = await focusInfo()
@@ -4399,6 +4399,8 @@ function swallowPress(sel) {
   }, true)
 }
 
+// 讓一個元素接不到焦點:一律 `Object.defineProperty(el, 'focus', …)`,不寫 `el.focus = () => {}`。Storybook 把 `HTMLElement.prototype.focus` 換成一對讀寫
+// (node_modules/storybook/dist/csf/index.js `enhanceContext`):寫進去的是整頁共用的一份,而且同一刻第二次讀會拿回真的 `focus` —— 產品還焦點時沒停住會再交一次,弄壞就被繞過去。
 const MUTANTS = [
   { name: '星期列搬出格陣', block: 'layout', expect: ['H1'], dom: () => { const g = document.querySelector('[role="grid"]'); const row = g?.querySelector('[role="row"]'); if (g && row) g.parentElement.insertBefore(row, g) } },
   { name: '週列高改 auto', block: 'layout', expect: ['W1'], css: '[role="grid"] [data-radix-scroll-area-viewport] > div > div { grid-template-rows: none !important; }' },
@@ -4424,7 +4426,7 @@ const MUTANTS = [
   // 每格放幾列沒有跟著格高(2026-11-25 前寫死每格 3 筆、事件版面那一包前列被壓扁的情況):掛載時格子高,壓到最小高後 k 不變 → 列超出格子被裁
   //(首版那個「事件列外層可被壓(min-h-0)」對照組在 k 依格高之後量不到東西 —— 最小高的週 k = 1、一列剛好放得下,沒有東西可壓;改成這一個)
   { name: 'k 不隨格高變(ResizeObserver 沒接上)— 最小高', block: 'squeeze', expect: ['S5'], early: REMOUNT_WITHOUT_RESIZE_OBSERVER },
-  { name: '日期鈕的 focus() 失效', block: 'keyboardStop', expect: ['K1'], dom: () => { HTMLButtonElement.prototype.focus = function noop() {} } },
+  { name: '日期鈕的 focus() 失效', block: 'keyboardStop', expect: ['K1'], dom: () => { Object.defineProperty(HTMLButtonElement.prototype, 'focus', { value() {}, configurable: true }) } },
   { name: 'en-GB 卻寫死週日起', block: 'inspector', expect: ['L1'], gbArgs: 'locale:en-GB;weekStartsOn:0' },
   { name: '標題層級不跟 titleAs', block: 'inspector', expect: ['Q1'], titleArgs: 'titleAs:h2' },
   // 讀屏名稱:每個突變模擬一種退步(改 DOM 屬性 = 元件改錯時讀屏拿到的東西)
@@ -4661,7 +4663,7 @@ const MUTANTS = [
     window.addEventListener('click', stop, true); window.addEventListener('keydown', stop, true)
   } },
   { name: '唯讀的詳情關掉後焦點不回那一筆', block: 'readOnlyOpen', expect: ['RO2'], dom: () => {
-    new MutationObserver(() => { if (document.querySelector('[data-calendar-event-detail]')) document.querySelectorAll('[data-calendar-event-id]').forEach((el) => { el.focus = () => {} }) }).observe(document.body, { childList: true, subtree: true })
+    new MutationObserver(() => { if (document.querySelector('[data-calendar-event-detail]')) document.querySelectorAll('[data-calendar-event-id]').forEach((el) => Object.defineProperty(el, 'focus', { value() {}, configurable: true })) }).observe(document.body, { childList: true, subtree: true })
   } },
   { name: '唯讀的詳情有一欄還能改', block: 'readOnlyOpen', expect: ['RO3'], dom: () => {
     new MutationObserver(() => { const f = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="start"]'); if (f && !f.querySelector('[data-mut]')) { const b = document.createElement('button'); b.setAttribute('data-mut', ''); b.setAttribute('aria-label', '編輯 開始'); f.append(b) } }).observe(document.body, { childList: true, subtree: true })
@@ -4740,7 +4742,7 @@ const MUTANTS = [
   } },
   { name: '時間字太淡(淺色主題對比不足)', block: 'contrast', expect: ['CR-light'], css: '[data-calendar-time] { color: rgb(200, 200, 200) !important; }' },
   // 「+N」與當天清單(ML;2026-11-26「+N」清單那一包)。listDom = 清單開著之後才套(收到 { day })
-  { name: '「+N」的焦點歸還失效(Esc 後焦點不回「+N」)', block: 'moreList', expect: ['ML-esc@md', 'ML-esc@lg'], listDom: ({ day }) => { const b = document.querySelector(`[data-calendar-more="${day}"]`); if (b) b.focus = () => {} } },
+  { name: '「+N」的焦點歸還失效(Esc 後焦點不回「+N」)', block: 'moreList', expect: ['ML-esc@md', 'ML-esc@lg'], listDom: ({ day }) => { const b = document.querySelector(`[data-calendar-more="${day}"]`); if (b) Object.defineProperty(b, 'focus', { value() {}, configurable: true }) } },
   { name: '「+N」改回淡灰小字(text-caption text-fg-muted,改前的長相)', block: 'moreList', expect: ['ML-trigger@md', 'ML-trigger@lg'], css: '[data-calendar-more] { font-size: var(--font-caption-size) !important; color: var(--fg-muted) !important; }' },
   { name: '「+N」焦點框改往內', block: 'moreList', expect: ['ML-ring@md', 'ML-ring@lg'], css: '[data-calendar-more]:focus-visible { outline-offset: -2px !important; }' },
   { name: '清單列焦點框改回往外', block: 'moreList', expect: ['ML-row-ring@md', 'ML-row-ring@lg'], css: '[data-calendar-list-row]:focus-visible { outline-offset: 2px !important; }' },
@@ -4785,7 +4787,7 @@ const MUTANTS = [
   { name: '標籤沒套閱讀情境(主色)', block: 'detail', expect: ['DT-label@md', 'DT-label@lg'], css: '[data-calendar-detail-field] label { color: var(--foreground) !important; }' },
   { name: 'body 底部改成 48(大容器的 bottom)', block: 'detail', expect: ['DT-gap@md', 'DT-gap@lg'], css: '[data-calendar-event-detail] [data-popover-body] { padding-bottom: 48px !important; }' },
   { name: '打開詳情的那一段沒有標記', block: 'detail', expect: ['DT-mark@md', 'DT-mark@lg'], detailDom: () => document.querySelectorAll('[data-detail-open]').forEach((el) => el.removeAttribute('data-detail-open')) },
-  { name: 'Esc 關詳情後焦點不回事件', block: 'detail', expect: ['DT-esc@md', 'DT-esc@lg'], detailDom: () => document.querySelectorAll('[data-calendar-event-id]').forEach((el) => { el.focus = () => {} }) },
+  { name: 'Esc 關詳情後焦點不回事件', block: 'detail', expect: ['DT-esc@md', 'DT-esc@lg'], detailDom: () => document.querySelectorAll('[data-calendar-event-id]').forEach((el) => Object.defineProperty(el, 'focus', { value() {}, configurable: true })) },
   { name: '從清單開時詳情沒貼著清單(往右偏 40)', block: 'detail', expect: ['DT-list'], css: '[data-calendar-event-detail] { margin-left: 40px !important; }' },
   { name: '點外面沒提交(改成按 Esc 取消編輯再關,地點沒存)', block: 'detail', expect: ['DT-outside'], outsideAsEscape: true },
   { name: '詳情開著時按下事件不先關(只剩延到 click 的點外關閉)', block: 'detail', expect: ['DT-switch-same', 'DT-switch'], swallowPress: '[data-calendar-tile]' },

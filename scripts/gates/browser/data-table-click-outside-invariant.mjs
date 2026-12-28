@@ -99,10 +99,10 @@
  *   H-moved-sort             同上 → 依數量排序
  *   P-hide-keeps-x           橫捲 200、直捲 100 → 藏起來 → 打開 → 橫向還在 200,橫向捲軸也在 200
  *   P-hide-keeps-y           同上 → 藏著時列高總和不變、直向還在 100
- *   P-hide-mid-scroll        剛捲 1200 就藏起來(還沒判定停住)→ 打開 → 看得到的每一段都是內容,沒有停在灰色佔位
+ *   P-hide-mid-scroll        剛捲 1200 就藏起來(還沒判定停住)→ 打開 → 看得到的每一段都是內容,沒有停在灰色佔位;而且是那個位置該有的幾列(2026-12-28)
  *   P-first-frame-rows       藏起來 → 打開 → 真正畫出來的第一格就有列,沒有一段停在灰色佔位(2026-12-26);而且是原來那幾列,沒有拆掉重掛(2026-12-28)
- *   P-first-frame-at-once    捲的同一刻就藏、停住的判定還沒到就打開 → 真正畫出來的第一格就有列(BL-1369)
- *   P-first-frame-mid-fling  連續快捲(每個畫面更新都超過一個可視高,正在分批補列)途中藏一下就打開 → 真正畫出來的第一格就有列(BL-1369)
+ *   P-first-frame-at-once    捲的同一刻就藏、停住的判定還沒到就打開 → 真正畫出來的第一格就有列(BL-1369),而且是那個位置該有的幾列(2026-12-28)
+ *   P-first-frame-mid-fling  連續快捲(每個畫面更新都超過一個可視高,正在分批補列)途中藏一下就打開 → 真正畫出來的第一格就有列(BL-1369),而且是那個位置該有的幾列(2026-12-28)
  *   P-first-frame-width      藏著時換寬度 → 打開 → 第一格的欄寬、列、捲軸就跟停下後一樣
  *   E-url-tab-commits        網址格(原本有網址)按鉛筆進編輯 → 打新網址 → Tab → 存進去的是新網址
  *   C-text-tab-commits       [對照] 同一張表的文字格照樣做 → 存進去(修前就對;證明量具看得到「存了」)
@@ -1606,17 +1606,17 @@ async function runChecks(page, label) {
     const seen = await page.evaluate(() => {
       const box = document.querySelector('[data-sheet="far"] [data-datatable-hscroll]')
       const top = box.querySelector('.dtHeaderRowGroup').getBoundingClientRect().bottom, bottom = box.getBoundingClientRect().bottom
-      const rows = [...box.querySelectorAll('[data-datatable-panel="center"] [data-row-index]')].map((row) => row.getBoundingClientRect())
+      const rowEls = [...box.querySelectorAll('[data-datatable-panel="center"] [data-row-index]')], rows = rowEls.map((row) => row.getBoundingClientRect())
       let blank = 0
       for (let y = top + 2; y < bottom - 2; y += 4) if (!rows.some((b) => y >= b.top - 1 && y <= b.bottom + 1)) blank += 4
-      return { before: window.__farY, y: Math.round(box.scrollTop), visible: Math.round(bottom - top), blank }
+      return { before: window.__farY, y: Math.round(box.scrollTop), row: Math.min(...rowEls.filter((_, i) => rows[i].bottom > top + 1).map((row) => +row.dataset.rowIndex)), high: Math.round(rows[0]?.height ?? 0), visible: Math.round(bottom - top), blank }
     })
     if (seen.before < 600 || seen.visible < 100) throw new InstrumentError(`租金表沒有捲下去、或看不到列:${JSON.stringify(seen)}`)
-    check('P-hide-mid-scroll', 'contract', '剛捲完就藏起來 → 打開 → 還在原處,看得到的每一段都是內容', seen.blank === 0 && seen.y === seen.before, seen)
+    check('P-hide-mid-scroll', 'contract', '剛捲完就藏起來 → 打開 → 還在原處,看得到的還是那幾列', seen.blank === 0 && seen.y === seen.before && seen.row === Math.floor(seen.y / seen.high), seen)
   }
 
   // 真正畫出來的第一格:在那一格的 rAF 裡送訊息,畫完才輪到它讀
-  for (const [id, what, width, atOnce, fling] of [['P-first-frame-rows', '藏起來 → 打開 → 第一格就有列,而且是原來那幾列(格子裡展開的明細、打到一半的字都還在)', null], ['P-first-frame-width', '藏著時換寬度 → 打開 → 第一格就跟停下後一樣', 1400], ['P-first-frame-at-once', '捲的同一刻就藏、停住的判定還沒到就打開 → 第一格就有列', null, true], ['P-first-frame-mid-fling', '連續快捲途中藏一下就打開 → 第一格就有列', null, true, true]]) {
+  for (const [id, what, width, atOnce, fling] of [['P-first-frame-rows', '藏起來 → 打開 → 第一格就有列,而且是原來那幾列(格子裡展開的明細、打到一半的字都還在)', null], ['P-first-frame-width', '藏著時換寬度 → 打開 → 第一格就跟停下後一樣', 1400], ['P-first-frame-at-once', '捲的同一刻就藏、停住的判定還沒到就打開 → 第一格就是那裡的幾列', null, true], ['P-first-frame-mid-fling', '連續快捲途中藏一下就打開 → 第一格就是那裡的幾列', null, true, true]]) {
     const read = () => {
       const box = document.querySelector('[data-sheet="far"] [data-datatable-hscroll]')
       const at = (el) => { const b = el.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round).join() }
@@ -1624,7 +1624,7 @@ async function runChecks(page, label) {
       const rowEls = [...box.querySelectorAll('[data-datatable-panel="center"] [data-row-index]')].filter((row) => { const b = row.getBoundingClientRect(); return b.bottom > top + 1 && b.top < bottom - 1 }), rows = rowEls.map((row) => row.getBoundingClientRect())
       let blank = 0
       for (let y = top + 2; y < bottom - 2; y += 4) if (!rows.some((b) => y >= b.top - 1 && y <= b.bottom + 1)) blank += 4
-      return { y: Math.round(box.scrollTop), blank, visible: Math.round(bottom - top), box: at(box), header: [...box.querySelectorAll('[role="columnheader"]')].map(at).join(' '), remounted: rowEls.filter((row) => !row.__kept).length }
+      return { y: Math.round(box.scrollTop), row: Math.min(...rowEls.map((row) => +row.dataset.rowIndex)), high: Math.round(rows[0]?.height ?? 0), blank, visible: Math.round(bottom - top), box: at(box), header: [...box.querySelectorAll('[role="columnheader"]')].map(at).join(' '), remounted: rowEls.filter((row) => !row.__kept).length }
     }
     await fresh()
     await installFrameClock()
@@ -1676,7 +1676,8 @@ async function runChecks(page, label) {
     await d.settle()
     const end = await page.evaluate(read)
     if (end.visible < 100 || !end.header) throw new InstrumentError(`租金表停下後看不到列:${JSON.stringify(end)}`)
-    check(id, 'contract', what, first.y === (fling ? await page.evaluate(() => window.__flingY) : 600) && first.blank === 0 && (id !== 'P-first-frame-rows' || first.remounted === 0) && JSON.stringify(first) === JSON.stringify(end), { first, end })
+    // 每一列一樣高,看得到的第一列由位置算得出來。只看位置與空白不夠:藏著時列高記成 0,位置照樣停在 600、也沒有空白,看到的卻是下面四十幾列的那幾列(2026-12-28)
+    check(id, 'contract', what, first.y === (fling ? await page.evaluate(() => window.__flingY) : 600) && first.row === Math.floor(first.y / first.high) && first.blank === 0 && (id !== 'P-first-frame-rows' || first.remounted === 0) && JSON.stringify(first) === JSON.stringify(end), { first, end })
   }
 
   // ── (E)打字的格按 Tab 離開 = 存檔 ──

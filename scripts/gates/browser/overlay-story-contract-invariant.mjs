@@ -896,6 +896,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     // 同族(說明在下的並排):CircularProgress 原則「完成後換成結果」那一列
     for (const density of ['md', 'lg']) {
       await open('design-system-components-circularprogress-設計原則--usage-guidance', { density })
+      await mutate('R3')
       // 用完成範例的語意標記定位，說明改寫後仍要量到兩組各自的一則說明。
       const tops = await page.evaluate(() => {
         const rows = document.querySelectorAll('#storybook-root [data-example-completion]')
@@ -906,6 +907,10 @@ async function runRuntime({ mutateRow = null } = {}) {
         })
       })
       if (!tops || tops.some((top) => top == null)) fail('CircularProgress 原則頁「完成後換成結果」需要一對範例，各有一則可見的說明')
+      // 兩格一樣高時,靠下、置中對齊看起來相同,說明在同一條線上不算守住(HoverCard 那一列 2026-12-28 起就是這樣)。置中差的是高度差的一半,要大過下面的 0.5。
+      // 對齊不改高度,所以弄壞那一趟也照看(CI 只跑 --selftest)
+      const heights = await page.evaluate(() => [...document.querySelector('#storybook-root [data-example-completion]').children].map((group) => group.getBoundingClientRect().height))
+      if (Math.abs(heights[0] - heights[1]) <= 1) fail(`CircularProgress 原則「完成後換成結果」(${density}):兩個範例一樣高(${heights.map((h) => h.toFixed(1)).join(' / ')})—— R3 量不到對齊,要換一列高度不同的真範例`)
       rec('R3', Math.abs(tops[0] - tops[1]) <= 0.5, `CircularProgress 原則「完成後換成結果」${density}:兩則說明上緣 ${tops.map((t) => t.toFixed(1)).join(' / ')}`)
     }
     await open('design-system-internal-hovercard-設計原則--usage-guidance')
@@ -1651,11 +1656,11 @@ const MUTATIONS = {
   R2: () => { for (const c of document.querySelectorAll('[data-radix-popper-content-wrapper] > [data-state]')) c.style.boxShadow = 'none' },
   R3: () => {
     // 拆掉真正的修法:「範例在上、說明在下」的並排列靠下對齊(items-end)改回修前的 items-center(OV-13:說明差 9.5px)。
+    // 兩列都拆:HoverCard 那一列 2026-12-28 起兩個範例一樣高(都是一行字),拆了也看不出來;CircularProgress 那一列 24 / 21px,拆了差 1.5px
     // 2026-11-04 前對照組是把 TriggerShowcase 第一則「trigger:」說明加 margin-top 6px —— 那三則說明 10-28 隨稽核 M017 拿掉後,
     // 對照組只剩 HoverCard 原則頁這列,而 items-end 的列裡加 margin-top 位置不變(群組往上長)= 對照組不會紅(量具無效)
     const cap = [...document.querySelectorAll('#storybook-root p')].find((x) => x.textContent.trim() === 'Tooltip(純文字提示)')
-    const row = cap?.parentElement?.parentElement
-    if (row) row.style.alignItems = 'center'
+    for (const row of [cap?.parentElement?.parentElement, document.querySelector('#storybook-root [data-example-completion]')]) if (row) row.style.alignItems = 'center'
   },
   R4: () => { const a = [...document.querySelectorAll('#storybook-root a')].find((x) => /@Ada Chen/.test(x.textContent)); if (a) { a.setAttribute('tabindex', '-1'); a.setAttribute('title', '此設定影響全域') } },
   R5: () => { for (const b of document.querySelectorAll('[role="dialog"].w-80 button')) b.replaceWith(b.cloneNode(true)) },
@@ -1941,8 +1946,8 @@ if (!STATIC_ONLY) {
   // 現行建置那一趟(上面)全綠 = 紅燈來自拆法,不是頁面本來就壞
   const rt = await runRuntime({ mutateRow: 'ALL' })
   if (instrument.length) { for (const l of instrument) console.error(`✗ INSTRUMENT-FAIL(對照組)${l}`); process.exit(2) }
-  // 一列量好幾格、每一格都有自己的對照時,拆法要讓每一格都紅(R26:該念一次的九格 + 兩個都念的兩格,拆法對兩種格各自反過來)
-  const MIN_RED_CELLS = { R26: 11, R27: 3, R28: 2, R29: 11 }
+  // 一列量好幾格、每一格都有自己的對照時,拆法要讓每一格都紅(R3:CircularProgress 那一列的兩種密度;R26:該念一次的九格 + 兩個都念的兩格,拆法對兩種格各自反過來)
+  const MIN_RED_CELLS = { R3: 2, R26: 11, R27: 3, R28: 2, R29: 11 }
   for (const row of Object.keys(MUTATIONS)) {
     const r = rt.get(row)
     const ok = r && !r.ok && r.detail.length >= (MIN_RED_CELLS[row] ?? 1)

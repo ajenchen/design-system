@@ -180,7 +180,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 
 **錨定浮層的定位外殼一律自己一層合成圖層(`will-change: transform`),每一種螢幕解析度都一樣** —— Popover、DropdownMenu 與子選單、HoverCard、Tooltip 共用同一個外殼,寫在 `../../styles/base.css` 一處。
 
-理由:floating-ui 只在 1.5 倍以上的螢幕替外殼寫這個值(<https://github.com/floating-ui/floating-ui/blob/%40floating-ui/react-dom%402.1.9/packages/react-dom/src/useFloating.ts#L182>)。1 倍螢幕上外殼沒有自己的圖層,有圓角的浮層開著時,Chrome 156(macOS)實機量到底下的捲動區完全捲不動,指標離浮層很遠也一樣;外殼自己一層就恢復(外殼本來就有 `transform`,定位基準與疊放不變)。代價:自己一層的內容改用灰階平滑文字(<https://chromium.googlesource.com/chromium/src/+/refs/tags/156.0.8078.159/cc/layers/picture_layer_impl.cc#710>),1 倍的 Windows 螢幕上浮層裡的字邊緣會略有不同;1.5 倍以上本來就是這樣。
+理由:floating-ui 只在 1.5 倍以上的螢幕替外殼寫這個值(<https://github.com/floating-ui/floating-ui/blob/%40floating-ui/react-dom%402.1.9/packages/react-dom/src/useFloating.ts#L182>)。螢幕倍率不到 1.5 時外殼沒有自己的圖層,有圓角的浮層開著時,Chrome 156(macOS)實機量到底下的捲動區完全捲不動,指標離浮層很遠也一樣;外殼自己一層就恢復(外殼本來就有 `transform`,定位基準與疊放不變)。代價:自己一層的內容改用灰階平滑文字(<https://chromium.googlesource.com/chromium/src/+/refs/tags/156.0.8078.159/cc/layers/picture_layer_impl.cc#710>),倍率不到 1.5 的 Windows 螢幕上浮層裡的字邊緣會略有不同;1.5 倍以上本來就是這樣。
 
 **機械檢查**:`scripts/gates/browser/overlay-height-cap-invariant.mjs` 每一格同時量定位外殼(1 倍螢幕)。
 
