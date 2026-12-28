@@ -7,6 +7,7 @@
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「不換回左右側:要不要回去,拿這次打開以來最寬的一次判」
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「同一格最多換 10 次擺法,剩的下一輪再判」
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「打字之後使用者還沒動手 → 反白第一個符合項,清單在最上面;遠端的結果晚一步到、分幾次到也一樣」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「`PageUp` / `PageDown` 不接,清單也不捲」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#搜尋關鍵字何時保留、何時清空 「整列看得到:選項全部回來時清單捲剛好缺的量,遠端搜尋的選項晚一步才回來也一樣」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「蓋回可見只限 DS 判的就是 Radix 定位用的那一個」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「Radix 寫在 popper 外殼上的錨點大小(`--radix-popper-anchor-width` / `--radix-popper-anchor-height`,<https://unpkg.com/@radix-ui/react-popper@1.5.1/dist/index.mjs> 186–193 行)寬高**都是** 0、DS 判的那一個卻有大小 → 兩者不是同一個(例:錨點停在已脫離的舊觸發鈕;浮層開著時 consumer 只改 `virtualRef.current`、沒有重畫,舊節點又已脫離 —— Radix 只在 PopoverAnchor 重畫時讀它),DS 不把 Radix 藏起的浮層蓋回可見,不畫在視窗左上角 `(0, sideOffset)`;寬或高只有一邊是 0 的游標錨點(文字裡 @ 提及的位置)照 ①② 判、不誤藏」
@@ -64,6 +65,7 @@
  *            L-scrolled-away-stays = 使用者自己把反白的那一項捲走之後,選項又多一批 → 停在他捲到的地方,不拉回來;
  *            L-late-results-first = 遠端搜尋,打字篩過再刪一個字,新結果晚一步才到(搜尋框在欄位內、在浮層內)→ 反白第一個符合項、清單在最上面(command.spec.md「清單換了內容,反白與捲動跟著走」);
  *            L-late-list-from-top = 指令面板打字之後才放清單,往下捲再接著打字 → 清單在最上面、反白第一個符合項;
+ *            L-page-keys-stay = 不可搜尋的單選開著按 PageDown、PageUp → 清單不動,反白的那一項整列看得到(select-menu.spec.md「A11y 預設」Keyboard);
  *            L-half-row-click-stays = 滑到露出半截的那一列、點它 → 勾起來,清單不動;
  *            L-wide-by-side = 開在左右側、內容的寬跟著開在哪一側變 → 換一次就停在下方,不來回閃、頁面不凍住;
  *            L-side-stays = 開在左右側的五種浮層與子選單:變寬換到對側之後,變窄、變寬、再變窄都留在那裡,每一格離觸發點 8、都在視窗內、總共只換一次、上緣不動;
@@ -682,6 +684,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /(const follow = \(\) => \{)\n {4}watchPort\(\)/, '$1'),
   },
   {
+    id: 'list-page-keys-scroll',
+    what: 'PageDown 放給瀏覽器捲 —— 清單捲走、反白留在畫面外',
+    file: 'components/Command/command.tsx',
+    expectRed: ['L-page-keys-stay'],
+    apply: (src) => replaceOnce(src, /if \(\/\^Page\(Up\|Down\)\$\/[^\n]*/, ''),
+  },
+  {
     id: 'list-moves-under-pointer',
     what: '反白在露出半截的那一列就把它捲成整列 —— 滑過去、點它,清單在滑鼠底下自己動',
     file: 'components/Command/command.tsx',
@@ -902,6 +911,7 @@ function ListScene({ which, top, ready, more, remote }) {
   return (
     <div data-anchor="" style={{ position: 'fixed', left: 200, top }}>
       {which === 'Select' && <Select aria-label="產品" searchable value={null} options={ready ? PRODUCTS : []} {...shared} />}
+      {which === 'Select-plain' && <Select aria-label="產品" value={null} options={PRODUCTS} {...shared} />}
       {which === 'Select-last' && <Select aria-label="產品" searchable value={PRODUCTS.at(-1).value} options={PRODUCTS} {...shared} />}
       {which === 'Select-virtual' && <Select aria-label="產品" searchable virtualScroll value={null} options={MANY} {...shared} />}
       {which === 'Combobox' && <Combobox aria-label="產品" searchable searchIn="trigger" value={[]} options={ready ? PRODUCTS : []} {...shared} />}
@@ -2260,6 +2270,10 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     await page.keyboard.press('0'); await untilSettled(page, '接著打 0'); const onward = await listAt()
     if (!(deep.scrolled > 100) || onward.typed !== '10') throw new InstrumentError(`L-late-list-from-top:清單沒有捲下去、或字沒有打進去(${JSON.stringify({ deep, onward })})—— 情境沒造出來`)
     check('L-late-list-from-top', 'contract', '指令面板打字之後才放清單:往下 20 項再接著打字 → 清單回到最上面,反白第一個符合項', onward.active === true && onward.scrolled === 0 && onward.on === '料號 1000', { deep, onward })
+    const paged = [await openList('Select-plain', { top: 40, height: 640 }, true)]
+    if (!(await page.evaluate((sel) => { const p = document.querySelector(sel).querySelector('[data-radix-scroll-area-viewport]'); return p.scrollHeight - p.clientHeight > 100 && !!document.activeElement.closest(sel) }, LIST))) throw new InstrumentError('L-page-keys-stay:清單捲不動、或焦點不在清單上 —— 情境沒造出來')
+    for (const key of ['PageDown', 'PageDown', 'PageUp']) { await page.keyboard.press(key); await untilSettled(page, `按 ${key}`); paged.push(await listAt()) }
+    check('L-page-keys-stay', 'contract', '不可搜尋的單選開著按 PageDown、PageUp → 清單不動,反白的那一項整列看得到', paged.every((m) => m.active === true && m.scrolled === paged[0].scrolled && m.on === paged[0].on), paged)
     await openList('多選 浮層內', { top: 40, height: 640 }, true)
     const half = await page.evaluate((sel) => { const v = document.querySelector(sel).querySelector('[data-radix-scroll-area-viewport]').getBoundingClientRect(), r = [...document.querySelectorAll('[role="option"]')].map((o) => o.getBoundingClientRect()).find((o) => o.top < v.bottom - 6 && o.bottom > v.bottom + 6); return r ? { x: r.left + 40, y: (r.top + v.bottom) / 2 } : null }, LIST), still = await listAt()
     if (!half) throw new InstrumentError('L-half-row-click-stays:清單沒有露出半截的那一列 —— 情境沒造出來')

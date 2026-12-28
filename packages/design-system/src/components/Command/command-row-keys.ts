@@ -47,9 +47,11 @@ export function routeCommandRowKeys(event: React.KeyboardEvent<HTMLDivElement>, 
   const itemEl = target.closest('[cmdk-item]')
   const atHome = !itemEl && (target === input || target.hasAttribute('cmdk-list') || target.hasAttribute('cmdk-root'))
   if (!itemEl && !atHome) {
-    if (event.key === 'Enter' && !event.defaultPrevented && target.matches('button, a[href]')) {
-      event.preventDefault()
-      target.click()
+    if (!event.defaultPrevented && target.matches('button, a[href]')) {
+      if (event.key === 'Enter') {
+        event.preventDefault()
+        target.click()
+      } else if (isCmdkKey(event)) home.focus() // ↑ ↓ Home End 搬的是反白:焦點跟著回 home,接著按 Enter 才是選那一列,不是再按一次這顆按鈕
     }
     return
   }

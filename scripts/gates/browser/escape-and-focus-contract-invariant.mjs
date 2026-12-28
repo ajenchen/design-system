@@ -78,6 +78,7 @@
  * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#A11y 預設 「**按 ‹ › 換月,焦點留在按的那一顆**(可以連續按)」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「Enter / Space(focus 在全選按鈕,或 `footer` 放的按鈕)— 按那一顆按鈕,不會動到反白的那一項」
  * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「焦點在列以外、同一個面板裡的按鈕或連結上(例:選單底部的「全選」「新增來源」)時,`Enter` 也是按那一顆,不選反白列」
+ * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「按 `↑` `↓` `Home` `End` 是搬反白,焦點跟著回 home,接著按 `Enter` 選的就是反白列」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「非搜尋模式開啟時 DOM 焦點落在清單 `[cmdk-list]`(`handleNonSearchableAutoFocus`)」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「不可打字時清單 `[cmdk-list]`(`handleNonSearchableAutoFocus`),讓 cmdk 內建方向鍵 / Enter / Home / End 導覽生效,而且反白的 `aria-activedescendant` 就寫在握著焦點的這個元素上,讀屏一打開就念得出反白的是哪一項」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#A11y 預設 「點 / Tab 到下一欄 — 提交,焦點在那一欄;輸入框等焦點落定才換回連結(`../../lib/focus-landing.ts`,InlineEdit 同一支)」
@@ -199,6 +200,7 @@
  *                      在外層對話框裡只在那裡面找;跟自己那一層一起消失的(Alert 裡的;對話框裡的按鈕關掉自己、同一下打開下一個)→ 進那一層之前的那一顆;
  *                      連頁面外殼一起換掉 → 不搬,不冒出「跳到主要內容」、側欄開關按得到;只換 `main` → 新內容的第一站
  *   E-menu-footer-enter 多選 SelectMenu 開著、焦點走到底部按鈕(全選、產品的 footer 按鈕)按 Enter → 按到那顆按鈕,不勾 / 不取消反白的那一列
+ *   E-menu-footer-arrow 同上,點過「全選」再按 ↓ → 焦點回清單那一邊,接著按 Enter 勾的是反白的那一列,不是再按一次「全選」
  *   E-menu-footer-space 單選 SelectMenu 開著、焦點在底部產品放的按鈕上按空白鍵 → 按到那顆按鈕,不選反白的那一項、清單不收(BL-1048)
  *   F-return-ring-key  用滑鼠關掉對話框、焦點還給開啟者(不畫框)→ 之後按方向鍵畫鍵盤框(單按 Shift 不算);產品的 onFocus / onBlur 沒有多收到一次(BL-1048)
  *   T-truncated-late-link   同一段先是短字、之後才換成連結:Tab 到連結 → 一樣顯示全文(BL-1048)
@@ -955,7 +957,14 @@ const MUTANTS = [
     what: 'Command 不代按列以外的按鈕(2026-12-22 前的寫法:Enter 被 cmdk 拿去選反白的那一列)',
     file: 'components/Command/command-row-keys.ts',
     expectRed: ['E-menu-footer-enter'],
-    apply: (src) => replaceOnce(src, /if \(event\.key === 'Enter' && !event\.defaultPrevented && target\.matches\('button, a\[href\]'\)\) \{/, 'if (false) {'),
+    apply: (src) => replaceOnce(src, /(if \(event\.key === 'Enter'\) \{)\s*event\.preventDefault\(\)\s*target\.click\(\)/, '$1'),
+  },
+  {
+    id: 'command-arrows-stay-on-button',
+    what: '焦點在底部按鈕按 ↓,反白走了、焦點留在按鈕上 —— 接著按 Enter 又按一次「全選」,勾好的全部不見',
+    file: 'components/Command/command-row-keys.ts',
+    expectRed: ['E-menu-footer-arrow'],
+    apply: (src) => replaceOnce(src, /home\.focus\(\) \/\/ ↑ ↓ Home End[^\n]*/, 'void 0'),
   },
   {
     id: 'fileviewer-private-opener',
@@ -8052,6 +8061,21 @@ async function runChecks(page, only, claim = () => true) {
   if (footerFocus[0] !== '全選' || footerFocus[1] !== '新增來源') throw new InstrumentError(`Tab 沒有依序走到「全選」「新增來源」:${JSON.stringify(footerFocus)}`)
   check('E-menu-footer-enter', 'contract', '多選 SelectMenu 底部的按鈕按 Enter = 按那顆按鈕:「全選」→ 兩項都勾;「新增來源」→ 對話框打開、勾選不變(修前:沒反應,反白的「團隊會議」被切換)',
     afterSelectAll === 'meetings,tasks' && footerDialog.dialog && footerDialog.value === 'meetings,tasks', { footerFocus, afterSelectAll, ...footerDialog })
+  })
+
+  await part(async () => {
+  // ── E-menu-footer-arrow ──(兩項,反白停在第一列「團隊會議」)
+  await scene('menuSelect')
+  await d.click('[data-menu-trigger]')
+  await waitSel('[data-menu-add]', '來源選單沒開')
+  await d.click('button:has-text("全選")')
+  const onAll = await page.evaluate(() => document.activeElement.textContent) // 勾滿之後同一顆的字換成「取消全選」
+  await d.press('ArrowDown')
+  const arrowed = await page.evaluate(() => ({ value: window.__menuValue.join(','), onButton: document.activeElement.matches('button'), active: document.querySelector('[cmdk-item][data-selected="true"]')?.textContent }))
+  await d.press('Enter')
+  const picked = await page.evaluate(() => window.__menuValue.join(','))
+  if (onAll !== '取消全選' || arrowed.value !== 'meetings,tasks') throw new InstrumentError(`點「全選」沒有勾起兩項、或焦點不在那顆按鈕上:${JSON.stringify({ onAll, arrowed })}`)
+  check('E-menu-footer-arrow', 'contract', '多選 SelectMenu 點過「全選」再按 ↓ → 焦點離開那顆按鈕,Enter 取消反白的那一列,另一項還勾著', !arrowed.onButton && picked === 'meetings', { onAll, ...arrowed, picked })
   })
 
   await part(async () => {

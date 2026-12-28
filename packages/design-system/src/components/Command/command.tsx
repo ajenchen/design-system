@@ -340,6 +340,8 @@ const Command = React.forwardRef<
             if (event.ctrlKey && !event.shiftKey && /^[NPJK]$/.test(event.key)) event.key = event.key.toLowerCase()
             onKeyDown?.(event)
             routeCommandRowKeys(event, getActiveOption)
+            // 清單可以自己拿著焦點(不可搜尋的選單);PageUp / PageDown 沒有搬反白,放給瀏覽器捲的話反白會留在畫面外,Enter 選到看不見的那一項
+            if (/^Page(Up|Down)$/.test(event.key) && (event.target as Element).matches('[cmdk-list]')) event.preventDefault()
             startUpFromLastOption(event, props.vimBindings !== false, getActiveOption(event.currentTarget) !== null) // 沒有反白時 ↑ 從最後一項開始(BL-134)
             letNavigationReachExplainedDisabled(event) // 有原因的停用選項方向鍵停得到(command-disabled-reason.tsx,BL-003)
           }}
