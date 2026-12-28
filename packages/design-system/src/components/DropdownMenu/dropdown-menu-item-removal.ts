@@ -62,12 +62,13 @@ export function relayItemRemoval(menu: HTMLElement | null) {
     const target = removalRelayTarget([...stops.slice(0, at), null, ...stops.slice(at)], at, menu)
     if (target) handFocusTo(target)
   })
-  /** 停著的那一項後來變成停用:Radix 在停得到的裡面找不到「現在這一項」,↓ 變成第一項、↑ 變成最後一項 → 從它的位置往下、往上找,沒有就不動 */
+  /** 停著的那一項後來變成停用:Radix 在停得到的裡面找不到「現在這一項」,↓ 變成第一項、↑ 變成最後一項 → 從它的位置往下、往上找,沒有就不動;選單傳了 `loop` 就從另一頭接著找 */
   const onKeyDown = (event: KeyboardEvent) => {
     if (!held || event.target !== held || isStop(held) || !/^Arrow(Down|Up)$/.test(event.key) || hasModifier(event) || event.shiftKey) return
     event.preventDefault() // Radix 看到就不再自己找
     const rows = event.key === 'ArrowUp' ? list().reverse() : list()
-    rows.slice(rows.indexOf(held) + 1).find((item) => isStop(item) && canTakeFocus(item))?.focus()
+    const at = rows.indexOf(held)
+    rows.slice(at + 1).concat(menu.dataset.loop === 'true' ? rows.slice(0, at) : []).find((item) => isStop(item) && canTakeFocus(item))?.focus()
   }
   menu.addEventListener('focusin', onFocusIn)
   menu.addEventListener('keydown', onKeyDown)

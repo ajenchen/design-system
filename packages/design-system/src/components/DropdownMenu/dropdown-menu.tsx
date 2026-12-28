@@ -324,6 +324,7 @@ const DropdownMenuContent = React.forwardRef<
         maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight), ...style, // 外面的 style 合併進來(同 Popover / HoverCard / Tooltip 的內容;留在 ...props 會整個取代陰影、最小寬與高度上限)
       }}
       {...props}
+      data-loop={props.loop} // 給 dropdown-menu-item-removal.ts 看;子選單同
       onAnimationEnd={(event) => { props.onAnimationEnd?.(event); repositionSubMenus(event) }}
       onPointerMove={touchAsHover(props.onPointerMove)}
       // 選單開著按 Tab = 收起全部、從開啟者往下 / 往上走(B11;蓋掉 Radix 的擋 Tab)
@@ -386,6 +387,7 @@ const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /
       className={cn(floatingLayerClass, 'flex flex-col min-h-0', className)}
       style={{ boxShadow: 'var(--elevation-200)', minWidth: DROPDOWN_MENU_MIN_WIDTH_PX, maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT), maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH, ...style }}
       {...props}
+      data-loop={props.loop}
       asChild={false}
       onAnimationEnd={(event) => { props.onAnimationEnd?.(event); repositionSubMenus(event) }}
       onPointerMove={touchAsHover(props.onPointerMove)}

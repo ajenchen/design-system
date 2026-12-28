@@ -5,7 +5,7 @@
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「`Escape` 或選了項目 → 回觸發鈕;點外面 → 留在點的地方」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鍵盤移除接力 > 規則 「**焦點不可因 DOM unmount 掉到 `body`**」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#A11y 預設 「焦點停著的那一項被拿掉 → 下一項,沒有就上一項,一項都沒有就停在選單本身。」
- * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#A11y 預設 「變成停用的還停在那一項,沒有說明原因的也一樣,`↑` / `↓` 從那裡往上、往下找。」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#A11y 預設 「變成停用的還停在那一項,沒有說明原因的也一樣,`↑` / `↓` 從那裡往上、往下找(傳了 `loop` 才繞回另一頭)。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「列高、留白、整列寬與停用時按了不做事都跟一般項目一樣,不論那個元素原本怎麼排字。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「照一般項目畫、放在字的位置,點這一列或按 `Enter` 時替使用者按它。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#邊界案例 「打開選單的那一下放開,不選項目、選單留著」
@@ -569,6 +569,8 @@ const trigger = <DropdownMenuTrigger asChild><Button data-trigger>更多動作</
 const MENUS = {
   一般: (now) => <DropdownMenu>{trigger}<DropdownMenuContent>{items(now)}</DropdownMenuContent></DropdownMenu>,
   當場寫的函式: (now) => <DropdownMenu onOpenChange={() => {}}>{trigger}<DropdownMenuContent ref={() => {}}>{items(now)}</DropdownMenuContent></DropdownMenu>,
+  繞回: (now) => <DropdownMenu>{trigger}<DropdownMenuContent loop>{items(now)}</DropdownMenuContent></DropdownMenu>,
+  子選單繞回: (now) => <DropdownMenu>{trigger}<DropdownMenuContent><DropdownMenuSub><DropdownMenuSubTrigger>移動到</DropdownMenuSubTrigger><DropdownMenuSubContent loop>{items(now)}</DropdownMenuSubContent></DropdownMenuSub></DropdownMenuContent></DropdownMenu>,
   鎖焦點: (now) => <DropdownMenu modal>{trigger}<DropdownMenuContent>{items(now)}</DropdownMenuContent></DropdownMenu>,
   子選單: (now) => <DropdownMenu>{trigger}<DropdownMenuContent>
     <DropdownMenuItem>重新命名</DropdownMenuItem>
@@ -585,7 +587,7 @@ root.render(<p data-ready>空的</p>)
 `
 const REMOVAL_FILE = 'components/DropdownMenu/dropdown-menu-item-removal.ts'
 const RM_INLINE = '產品把 onOpenChange、ref 當場寫,重畫的同時拿掉那一項 → 下一項'
-const RM_OFF = { down: '停著的變停用,下一項也是、再下一項看不見,按 ↓ → 再往下找', up: '停著的變停用,上一項也是,按 ↑ → 再往上找', end: '停著的最後一項變停用,按 ↓ → 不動', sub: '子選單裡停著的變停用,按 ↓ → 子選單的下一項', shift: '停著的變停用,按 Shift+↓ → 不動(跟平常一樣)' }
+const RM_OFF = { down: '停著的變停用,下一項也是、再下一項看不見,按 ↓ → 再往下找', up: '停著的變停用,上一項也是,按 ↑ → 再往上找', end: '停著的最後一項變停用,按 ↓ → 不動', sub: '子選單裡停著的變停用,按 ↓ → 子選單的下一項', shift: '停著的變停用,按 Shift+↓ → 不動(跟平常一樣)', loop: '傳了 loop,停著的最後一項變停用、第一項也是,按 ↓ → 繞回第二項', loopSub: '子選單傳了 loop,停著的第一項變停用,按 ↑ → 繞回最後一項' }
 /** 每一列:哪一種選單、怎麼走到那一項、產品改了什麼、焦點該在哪、再按 ↓(或 `press`)到哪 */
 const REMOVAL_CASES = [
   { name: '鍵盤停在中間那一項,被拿掉 → 下一項', menu: '一般', keys: ['ArrowDown', 'ArrowDown'], from: '複製連結', change: { 複製連結: '拿掉' }, to: '刪除檔案', down: '封存' },
@@ -609,6 +611,8 @@ const REMOVAL_CASES = [
   { off: true, name: RM_OFF.end, menu: '一般', keys: ['End'], from: '封存', change: { 封存: '停用' }, to: '封存', down: '封存' },
   { off: true, name: RM_OFF.sub, menu: '子選單', keys: ['ArrowDown', 'ArrowRight', 'ArrowDown'], from: '下載檔案', change: { 下載檔案: '停用' }, to: '下載檔案', down: '複製連結' },
   { off: true, name: RM_OFF.shift, menu: '一般', keys: ['ArrowDown'], from: '下載檔案', change: { 下載檔案: '停用' }, to: '下載檔案', press: 'Shift+ArrowDown', down: '下載檔案' },
+  { off: true, name: RM_OFF.loop, menu: '繞回', keys: ['End'], from: '封存', change: { 封存: '停用', 預覽: '停用' }, to: '封存', down: '下載檔案' },
+  { off: true, name: RM_OFF.loopSub, menu: '子選單繞回', keys: ['ArrowRight'], from: '預覽', change: { 預覽: '停用' }, to: '預覽', press: 'ArrowUp', down: '封存' },
 ]
 /** 對照組:一次改回一個根因,該紅的剛好是 red 那幾列(REMOVAL_CASES 的 name)。`off` = 變成停用那一組,列與弄壞各跑各的:是兩段互不相干的程式,相乘只會變慢 */
 const REMOVAL_MUTANTS = [
@@ -620,10 +624,12 @@ const REMOVAL_MUTANTS = [
   { id: '不看行內樣式', apply: (src) => replaceOnce(src, /, 'style'\]/, ']'), red: ['那一項用行內樣式藏起來 → 下一項'] },
   { id: '只看有沒有盒子、不看 visibility', apply: (src) => replaceOnce(src, /canTakeFocus\(gone\)/, 'gone.getClientRects().length > 0'), red: ['那一項看不見但還佔位(visibility),下一項也是 → 再往後找'] },
   { id: 'ref 拆下就停看、再掛上重來', apply: (src) => replaceOnce(replaceOnce(src, /if \(!menu \|\| watched\.has\(menu\)\) return/, 'if (!menu) return stops.pop()?.()'), /  observer\.observe\(/, '  stops.push(() => observer.disconnect())\n  observer.observe(') + '\nconst stops: (() => void)[] = []\n', red: [RM_INLINE] },
-  { off: true, id: '停用之後照 Radix 找(修前)', apply: (src) => replaceOnce(src, /if \(!held \|\| event\.target !== held/, 'if (true || !held || event.target !== held'), red: [RM_OFF.down, RM_OFF.up, RM_OFF.end, RM_OFF.sub] },
-  { off: true, id: '往下找時停用的也算', apply: (src) => replaceOnce(src, /isStop\(item\) && canTakeFocus\(item\)/, 'canTakeFocus(item)'), red: [RM_OFF.down, RM_OFF.up] },
+  { off: true, id: '停用之後照 Radix 找(修前)', apply: (src) => replaceOnce(src, /if \(!held \|\| event\.target !== held/, 'if (true || !held || event.target !== held'), red: [RM_OFF.down, RM_OFF.up, RM_OFF.end, RM_OFF.sub] }, // 傳了 loop 的兩列不在:Radix 跳去的頭、尾剛好就是繞回的那一項
+  { off: true, id: '往下找時停用的也算', apply: (src) => replaceOnce(src, /isStop\(item\) && canTakeFocus\(item\)/, 'canTakeFocus(item)'), red: [RM_OFF.down, RM_OFF.up, RM_OFF.loop] },
   { off: true, id: '往下找時看不見的也算', apply: (src) => replaceOnce(src, /isStop\(item\) && canTakeFocus\(item\)/, 'isStop(item)'), red: [RM_OFF.down] },
-  { off: true, id: '↑ 也往下找', apply: (src) => replaceOnce(src, /event\.key === 'ArrowUp' \? list\(\)\.reverse\(\) : /, ''), red: [RM_OFF.up] },
+  { off: true, id: '↑ 也往下找', apply: (src) => replaceOnce(src, /event\.key === 'ArrowUp' \? list\(\)\.reverse\(\) : /, ''), red: [RM_OFF.up, RM_OFF.loopSub] },
+  { off: true, id: '傳了 loop 也不繞', apply: (src) => replaceOnce(src, /menu\.dataset\.loop === 'true'/, 'false'), red: [RM_OFF.loop, RM_OFF.loopSub] },
+  { off: true, id: '沒傳 loop 也繞', apply: (src) => replaceOnce(src, /menu\.dataset\.loop === 'true'/, 'true'), red: [RM_OFF.end] },
   { off: true, id: '按著 Shift 也走', apply: (src) => replaceOnce(src, / \|\| event\.shiftKey\)/, ')'), red: [RM_OFF.shift] },
   { id: '子選單的項目算在上一層', apply: (src) => replaceOnce(src, /if \(menuOf\(target\) !== menu\) return/, ''), red: ['子選單裡的一項 → 子選單的下一項', '焦點在子選單裡,整個子選單被拿掉 → 上一層的下一項'] },
 ]
