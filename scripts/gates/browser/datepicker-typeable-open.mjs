@@ -287,13 +287,17 @@ const H_ROWS={
       const got=await h.page.evaluate(()=>window.__renders); if(got!==want*rounds) bad.push(`${name}${opened?'(開過再收)':''}:畫了 ${got} 遍,要 ${want*rounds}`)
     }
     return bad.join(';')||null }},
-  'H-pick-late':{title:'面板裡連著選兩欄、產品晚存完:先選的那欄不掉、晚到的舊值不蓋掉後選的;別人改的值照換、收起再打開看到真的值',run:async(h)=>{
+  'H-pick-late':{title:'面板裡連著選兩欄、產品晚存完:先選的那欄不掉、晚到的舊值不蓋掉後選的;別人改的值照換;收起途中還是剛選的,再打開看到真的值',run:async(h)=>{
     const bad=[]; const day='2026-12-25T08:00:00', at=(d,t)=>`2026-12-${d}T${t}:00`, end=at(28,'18:00'), dt={showTime:true,needConfirm:false}
     const columns=async()=>`${await h.selected('時')}:${await h.selected('分')}`
     const act={close:()=>h.d.press('Escape'),open:()=>h.d.click(hField),accept:async(i)=>{ await h.page.evaluate((n)=>window.__accept(n),i); await h.d.settle() },outside:async(v)=>{ await h.page.evaluate((n)=>window.__setValue(n),v); await h.d.settle() },
       h:(t)=>h.d.click(hOption('時',t)),m:(t)=>h.d.click(hOption('分',t)),d:(t)=>h.d.click(hDay(`2026-12-${t}`)),end:()=>h.d.click('#field [data-range-end="end"]'),
       type:async(t)=>{ await h.d.focus('#field input'); await h.d.press('ControlOrMeta+a'); await h.d.type(t); await h.d.press('Enter') },
       see:async(want,name)=>{ const got=await columns(); if(got!==want) bad.push(`${name}:面板選中 ${got},要 ${want}`) },
+      // 收起途中(動畫還在跑、或減少動態多留的那一格)每次重畫都記面板選中的是哪個
+      watch:()=>h.page.evaluate(()=>{ window.__leaving=[]; window.__leave?.disconnect(); window.__leave=new MutationObserver(()=>{ const p=document.querySelector('[data-radix-popper-content-wrapper] > [data-state="closed"]')
+        if(p) window.__leaving.push([...p.querySelectorAll('[role="listbox"] [aria-selected="true"]')].map((o)=>o.textContent.trim()).join(':')||p.querySelector('[data-selected="true"]')?.dataset.day||'沒有') }); window.__leave.observe(document.body,{subtree:true,childList:true,attributes:true}) }),
+      kept:async(want,name)=>{ const got=[...new Set(await h.page.evaluate(()=>window.__leaving))]; if(!got.length) throw new InstrumentError(`${name}:收起途中一次都沒記到`); if(got.join()!==want) bad.push(`${name}:收起途中面板選中 ${got.join('、')},要 ${want}`) },
       off:async(t,name)=>{ if(!(await h.page.locator(hDay(`2026-12-${t}`)).first().isDisabled())) bad.push(`${name}:12/${t} 還選得到`) }}
     // [情境, 元件, 原本的值, props, 步驟([做什麼, 參數]), 送出的值]
     for(const [name,kind,value,props,steps,calls] of [
@@ -302,6 +306,8 @@ const H_ROWS={
       ['時間:收著時別人改了值,打開再連選','time','08:00',{},[['close'],['outside','20:15'],['open'],['see','20:15'],['m','45'],['h','09'],['see','09:45'],['accept',0],['see','09:45']],['20:45','09:45']],
       ['時間:還沒存完就收起,存完後別人又改,再打開','time','08:00',{},[['h','09'],['close'],['accept',0],['outside','20:15'],['open'],['see','20:15'],['m','30']],['09:00','20:30']],
       ['時間:產品不收,收起再打開','time','08:00',{},[['h','09'],['see','09:00'],['close'],['open'],['see','08:00'],['m','30']],['09:00','08:30']],
+      ['時間:還沒存完就收起,收起途中還是剛選的','time','08:00',{},[['h','09'],['watch'],['close'],['kept','09:00']],['09:00']],
+      ['日期:選了就收起,收起途中還是剛選的','date','2026-12-25',{},[['watch'],['d','26'],['kept','2026-12-26']],['2026-12-26']],
       ['日期加時間:連選時、分','date',day,dt,[['h','05'],['m','30'],['see','05:30'],['accept',0],['see','05:30'],['h','06']],[at(25,'05:00'),at(25,'05:30'),at(25,'06:30')]],
       ['日期加時間:選日再選時,原本是空的','date',null,dt,[['d','26'],['h','05']],[at(26,'00:00'),at(26,'05:00')]],
       ['日期加時間:中途別人改了值','date',day,dt,[['h','05'],['outside',at(27,'20:15')],['see','20:15'],['m','45']],[at(25,'05:00'),at(27,'20:45')]],
@@ -511,10 +517,11 @@ const H_MUTANTS=[
   {title:'有新的值先等著,改回原本的字離開時不換',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-shown'],apply:(s)=>replaceOnce(s,/ {6}if \(held && .*\n/,'')},
   {title:'打回目前值的寫法也拿去解析',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-ok'],apply:(s)=>replaceOnce(s,/const \{ iso, valid \} = raw === displayLive\n/,'const { iso, valid } = false\n')},
   {title:'提交後不把框裡換成顯示寫法(值沒變時字停在打的樣子)',file:H_DP,red:['H-typed-shown'],run:['H-typed-ok','H-unchanged'],apply:(s)=>replaceOnce(s,/writeInput\(formatDateOrDateTime\(iso, showTime, showSeconds, \{ formatOptions, locale, format \}\)\)\n/,'typedText.current.written = raw; setInputInvalid(false)\n')},
-  {title:'收著時換值也記一次,多畫一遍(修前)',file:H_LP,red:['H-closed-renders'],run:['H-pick-late'],apply:(s)=>replaceOnce(s,/if \(seen\.open !== open\) setSeen\(\{ open \}\)/,'if (seen.open !== open || (seen as any).key !== keyOf(value)) setSeen({ ...(seen.open === open && seen), open, key: keyOf(value) } as any)')},
+  {title:'收著時換值也記一次,多畫一遍(修前)',file:H_LP,red:['H-closed-renders'],run:['H-pick-late'],apply:(s)=>replaceOnce(s,/if \(seen\.open !== open\) setSeen\(open \? \{ open \} : \{ \.\.\.seen, open \}\)/,'if (seen.open !== open || (seen as any).key !== keyOf(value)) setSeen({ ...(open && !seen.open ? {} : seen), open, key: keyOf(value) } as any)')},
   {title:'面板接著產品目前的值改,不接最後選的那個(修前)',file:H_LP,red:['H-pick-late'],run:['H-no-confirm','T-off-step'],apply:(s)=>replaceOnce(s,/seen\.sent && at >= 0 && .* \? seen\.sent\[0\] : value/,'value')},
   {title:'先送的那次到了,面板就換回去(修前)',file:H_LP,red:['H-pick-late'],run:['H-no-confirm','T-off-step'],apply:(s)=>replaceOnce(s,/at >= 0/,'at === 0')},
   {title:'別人改了值,面板不換',file:H_LP,red:['H-pick-late'],run:['H-no-confirm','T-off-step'],apply:(s)=>replaceOnce(s,/ && at >= 0/,'')},
+  {title:'收起那一下就換回產品目前的值(收起途中跳回舊的)',file:H_LP,red:['H-pick-late'],run:['H-no-confirm'],apply:(s)=>replaceOnce(s,/open \? \{ open \} : \{ \.\.\.seen, open \}/,'{ open }')},
   {title:'產品不收,收起再打開面板還留著沒收下的',file:H_LP,red:['H-pick-late'],run:['H-no-confirm','T-off-step'],apply:(s)=>replaceOnce(s,/ {2}if \(seen\.open !== open\) setSeen.*\n/,'')},
   {title:'區間的可選範圍照產品目前的值算',file:H_DP,red:['H-pick-late'],run:['H-range-now'],apply:(s)=>replaceOnce(s,/const panelRange = needConfirm \? draft : picked/,'const panelRange = needConfirm ? draft : value ?? [null, null]')},
   {title:'框清空就立刻收 ×(焦點正要去 × 時掉到頁面)',file:H_DP,red:['H-clear-focus'],run:['H-typed-shown'],apply:(s)=>replaceOnce(s,/ \|\| clearHeld\)/,')')},

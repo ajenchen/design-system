@@ -8,7 +8,7 @@ import { usePick } from '@/design-system/hooks/use-pick'
  * 送出、產品還沒換上的那幾次記在 `usePick`(`hooks/use-pick.ts`),這裡只多記打開之後最後送出的那個值:
  * - 有還沒換上的 → 面板用最後送出的那個;先送的那幾次陸續到了也不換回去
  * - 到的值不是自己送的(別人改了、產品改寫過)→ 換成它
- * - 收起再打開 → 從產品目前的值開始(產品不收時看到真的值)
+ * - 收起那段動畫還是最後選的那個;再打開 → 從產品目前的值開始(產品不收時看到真的值)
  *
  * @param keyOf 兩個值算不算同一個(產品存回來的寫法可以不同,例少了秒)
  * @returns `[面板的值, 送出]`;跟現在的值一樣就不送(`hooks/use-pick.ts`)
@@ -16,7 +16,7 @@ import { usePick } from '@/design-system/hooks/use-pick'
 export function useLatePick<T>(value: T, open: boolean, keyOf: (value: T) => string, send?: (next: T) => void): [T, (next: T) => void] {
   const [seen, setSeen] = React.useState<{ open: boolean; sent?: [T] }>({ open })
   // 畫的當下就對,不先用舊的值畫一次
-  if (seen.open !== open) setSeen({ open })
+  if (seen.open !== open) setSeen(open ? { open } : { ...seen, open })
   const pick = usePick(value, (next) => {
     setSeen({ open, sent: [next] })
     send?.(next)
