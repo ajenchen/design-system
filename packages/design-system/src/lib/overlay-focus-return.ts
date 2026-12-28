@@ -118,8 +118,8 @@ export function giveBack(target: HTMLElement, still?: boolean): void {
   by.back = target
   const options = { preventScroll: still || by.kind === 'pointer' }
   handFocusTo(target, options)
-  // 停不住焦點(掛名片的一段字沒補 `tabIndex`)→ 往外第一個停得住的。先交了才看:瀏覽器讓它停的(文字編輯區、放不下的捲動區)`tabIndex` 一樣回 -1
-  if (target.tabIndex < 0 && !target.contains(target.ownerDocument.activeElement)) handFocusTo(target.closest<HTMLElement>('[tabindex]') ?? target, options)
+  // 停不住焦點(掛名片的一段字沒補 `tabIndex`)→ 往外第一個停得住的。先交了才看:瀏覽器讓它停的(文字編輯區、放不下的捲動區)`tabIndex` 回 -1,沒有 `href` 的 `<a>` 停不住卻回 0
+  if (!target.contains(target.ownerDocument.activeElement)) handFocusTo(target.closest<HTMLElement>('[tabindex]') ?? target, options)
 }
 
 /** @internal 拿到焦點會自己捲進畫面的元件(TreeView 的列)先問這一支:這一顆的焦點是滑鼠按了別處才還回來的 → 不捲(再按任何一下就不算了) */
@@ -159,8 +159,8 @@ const heldFor = (el: Element | null): Element | null => {
  */
 function lastPressed(there: boolean, now: Element | null = null): HTMLElement | null {
   const { path, focusAtClick } = getLastUserInput()
-  // `there` 只認還在的按鈕與連結(裡面被按的字或圖示可能已經換掉,例如換成載入中)
-  const at = path.findIndex(({ el }) => (there ? el.isConnected && el.matches('button,a') : el.isConnected ? (el as HTMLElement).tabIndex >= 0 : el instanceof HTMLElement))
+  // `there` 只認還在、Safari 按了不給焦點的那幾種(沒有 `href` 的 `<a>` 停不住焦點,不算;裡面被按的字或圖示可能已經換掉,例如換成載入中)
+  const at = path.findIndex(({ el }) => (there ? el.isConnected && el.matches('button,a[href],input,summary') : el.isConnected ? (el as HTMLElement).tabIndex >= 0 : el instanceof HTMLElement))
   const opener = path[at]?.el as HTMLElement | undefined
   if (opener?.isConnected !== there || (there && focusAtClick === opener) || !isFocusLost(now, opener) || path.some(({ el }) => inToastList(el))) return null
   openerPlaces.set(opener, path.slice(at))

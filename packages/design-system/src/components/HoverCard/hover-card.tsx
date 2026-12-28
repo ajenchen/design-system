@@ -207,11 +207,11 @@ const HoverCardContent = React.forwardRef<
       asChild={false}
       // Esc 由誰處理 = 全 DS 同一道守門(lib/overlay-escape.ts;正在淡出的卡片不收,交給下一層)
       {...withOverlayEscape(props.onEscapeKeyDown, () => contentNodeRef.current)}
-      // 按在自己的觸發點上不算點外面:卡片留著。觸發點自己、或包著它的欄位會打開選單或清單的照收,免得兩個疊在一起
+      // 按在自己的觸發點上不算點外面:卡片留著。觸發點自己、或包著它的欄位會打開選單或清單的照收,免得兩個疊在一起(右鍵也是)
       onPointerDownOutside={(event) => {
         props.onPointerDownOutside?.(event)
         const trigger = anchorRegistry?.trigger.current
-        if (trigger?.contains(event.target as Node) && !trigger.closest('[aria-haspopup]')) event.preventDefault()
+        if (!event.detail.originalEvent.button && trigger?.contains(event.target as Node) && !trigger.closest('[aria-haspopup]')) event.preventDefault()
       }}
       // 觸控也走滑過(BL-006,同 HoverCardTrigger):手指移進 / 移出卡片照滑鼠那條路取消 / 排關閉
       onPointerEnter={(event) => {
