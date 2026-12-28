@@ -109,6 +109,8 @@ function useNarrowTier(navRef: React.RefObject<HTMLElement | null>, shown: boole
    */
   const measure = React.useCallback(function* (): ReturnType<Run> {
     const nav = navRef.current
+    // 同一次掛上好幾列時,後面幾列的 nav 還沒接上(ref 是一列一列接的):留給它自己的 layout effect 量
+    if (!nav) fresh.add(measure)
     const first = nav?.firstElementChild as HTMLElement | null | undefined
     if (!nav || !first) return
     // 整塊藏著(例:切到別的分頁)時量到的全是 0:不量、留著原本的階,切回來第一格才不會用錯的階畫。不看寬是不是 0:旁邊的標題把整排佔滿時也是 0,那時要收
