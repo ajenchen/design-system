@@ -30,11 +30,13 @@
  *   (M1) StrictMode 的結果(每一項有字 / 精簡 / 收起、「…」開關)= 非 StrictMode;
  *   (M2) 非 StrictMode 的結果 = 閘自己照規格排出的那一階(strictSteps:與「收文字」段 labelSteps 同一條規則,多了換成下拉鈕那一種);
  *   (M3) 最後看得見的項目,掛載過程中(含畫面更新前的中間狀態;MutationObserver)沒被設成 hidden 過 —— 下拉鈕那一型修前只是中途藏一格、
- *        之後由 ResizeObserver 救回,M1 抓不到,靠這一條。
+ *        之後由 ResizeObserver 救回,M1 抓不到,靠這一條;
+ *   (M4) 握著焦點的那一顆縮窄換樣子、再放寬換回來(每次都整顆換掉),焦點每次都在新的那一顆(STRICT_FOCUS;非 StrictMode 與 StrictMode 各一輪)。
+ *        項目是一般 <button>,不會自己接回焦點,只有 hook 會還 —— 分段換成下拉鈕(兩個不同的元件)也是這條路。沒換樣子或沒整顆換掉 = 儀器失效。
  *   覆蓋:icon 全部有字 / 一部分只剩圖示 / 全部只剩圖示 / 收進「…」、menu 換成下拉鈕 / 換了之後再收、同一個元素與重掛兩種,少一種 = 儀器失效;
  *   120 影格內沒靜止或沒畫出來 = 儀器失效。
  *   對照組(--selftest,STRICT_PATCHES;打包前改寫 hook 原始碼,每一處必須剛好出現一次):拿掉「probe 還沒畫出來不量」→ M1 / M3 紅;
- *   整段改回修前(量的樣子取已送出的決定 + 不等 probe 畫出來)→ M1 / M3 紅。只把「量的樣子」改回已送出的決定、保留「probe 還沒畫出來不量」:
+ *   整段改回修前(量的樣子取已送出的決定 + 不等 probe 畫出來)→ M1 / M3 紅;拿掉 hook 還焦點那一行 → M4 紅。只把「量的樣子」改回已送出的決定、保留「probe 還沒畫出來不量」:
  *   React 18 實測 0 格紅 —— 等 probe 畫出來才量時,已送出的與畫面上的必然相同;那一行是不變式本身(量的就是畫面上的),沒有能單獨弄壞它的情境,不列對照組。
  *
  * 「直向」段(2026-12-22 workspace UP-54:App Bar 要量高度收進「更多」;與 StrictMode 段同一份打包、同一個空白頁):
@@ -100,7 +102,8 @@
  *   (F2) 只剩圖示、鍵盤焦點在它身上時,Tooltip 念原本的字(第四節「Button 元件自動產生 tooltip」的實際畫面,不只看屬性)。
  *   覆蓋:全部攤開 / 只收了低頻項 / 一部分收成圖示 / 全部收成圖示還沒收進「…」/ 收進「…」/ 收完仍放不下 / 焦點都要量到,少一種 = 儀器失效。
  *   對照組(--selftest,攔 story 的程式各改一處):拿掉 iconOnlyFallback(= 修前,直接收進「…」)→ L2 紅;收進「…」不等全部收成圖示 → L2 紅;
- *   換樣子後不還焦點 → F1 紅;改到 0 處 = 儀器失效。
+ *   換樣子後兩處都不還焦點(hook 與按鈕自己)→ F1 紅;任何一處改到 0 處 = 儀器失效。按鈕自己接得回來(lib/focusable-disabled.ts),
+ *   只拿掉 hook 那一處這裡不會紅;hook 那一處由 StrictMode 段的 M4 守(一般元素整顆換掉,只有 hook 會還)。
  *
  * 「標題列」段(2026-12-04 BL-183;SSOT:action-bar.spec.md 七「搜尋框 / 標題」= 標題是列裡會撐開的可壓縮項目(先縮到下限、按鈕才收)+ 末端溢出的降級):
  *   test-only story「收合量測:標題列」三組按鈕(data-title-set),各一對短 / 長標題框:issue = 議題頁頁首(編輯 / 分享能只剩圖示、
@@ -650,11 +653,17 @@ const COLLAPSE_PATCHES = [
     replace: () => 'overflowsAfterCollapse:!1', red: (c) => !c.flagOk, expect: 'C7' },
 ]
 let collapsePatched = 0
-const collapsePatchRoute = (patch) => async (route) => {
-  const res = await route.fetch()
-  const body = await res.text()
-  const next = body.replace(patch.re, (...args) => { collapsePatched++; return patch.replace(...args) })
-  await route.fulfill({ response: res, body: next })
+const collapsePatchRoute = (patch) => {
+  // 要一次改好幾處的(patch.parts):次數取最少的那一處,有一處沒改到就是 0
+  const parts = patch.parts ?? [patch]
+  const hits = parts.map(() => 0)
+  return async (route) => {
+    const res = await route.fetch()
+    const body = await res.text()
+    const next = parts.reduce((text, part, i) => text.replace(part.re, (...args) => { hits[i]++; return part.replace(...args) }), body)
+    collapsePatched = Math.min(...hits)
+    await route.fulfill({ response: res, body: next })
+  }
 }
 const ASSET_JS = /\/assets\/.*\.js(?:\?.*)?$/u
 /** 量「收合」一輪(patch = 對照組,COLLAPSE_PATCHES 其中一個;null = 現況);回傳每一格的判定,或 { instrument } */
@@ -874,9 +883,11 @@ const LABEL_PATCHES = [
   // 能只剩圖示的收進「…」不等全部收成圖示(照自己的 priority 排)
   { name: '收文字:收進「…」不等全部收成圖示', where: '收進觸發鈕那一步的排序位置(Math.max)', re: /key:([A-Za-z_$][\w$]*)\.form\?Math\.max\(\1\.r\.priority,[A-Za-z_$][\w$]*\):\1\.r\.priority/g,
     replace: (_, o) => `key:${o}.r.priority`, red: (c) => !c.prefixOk, expect: 'L2' },
-  // 換樣子重掛之後不把焦點還給那一顆
-  { name: '收文字:換樣子後不還焦點', where: 'registerItem 重掛後的 focus({ preventScroll })', re: /\.current\.delete\(([A-Za-z_$][\w$]*)\)&&([A-Za-z_$][\w$]*)\.isConnected&&!\2\.hidden&&\2\.focus\(\{preventScroll:!0\}\)/g,
-    replace: (_, i) => `.current.delete(${i})`, red: null, redFocus: true, expect: 'F1' },
+  // 換樣子重掛之後不把焦點還給那一顆:hook 與按鈕自己(停用時外面多包一層提示也會重掛,2026-12-28 起自己接)各還一次,兩處都拿掉才會掉
+  { name: '收文字:換樣子後不還焦點', where: 'registerItem 重掛後的 focus({ preventScroll }) 或按鈕自己接回焦點那一行', red: null, redFocus: true, expect: 'F1', parts: [
+    { re: /\.current\.delete\(([A-Za-z_$][\w$]*)\)&&([A-Za-z_$][\w$]*)\.isConnected&&!\2\.hidden&&\2\.focus\(\{preventScroll:!0\}\)/g, replace: (_, i) => `.current.delete(${i})` },
+    { re: /([A-Za-z_$][\w$]*)\.current&&([A-Za-z_$][\w$]*)\.ownerDocument\.activeElement===\2\.ownerDocument\.body&&\2\.focus\(\{preventScroll:!0\}\)/g, replace: () => 'void 0' },
+  ] },
 ]
 /** 量「收文字」一輪(patch = 對照組;null = 現況):掃描 + 焦點;回 { cells, focus } 或 { instrument } */
 async function measureLabel(patch) {
@@ -1530,6 +1541,8 @@ const STRICT_SETTLE = async (id) => {
 // 對照組:打包前改寫 hook 原始碼(每一處都必須剛好出現一次,否則儀器失效)
 const STRICT_SKIP_LINE = '    if (pendingProbe.current && !sameForms(renderedDecision.current, pendingProbe.current)) return null\n'
 const STRICT_PATCHES = [
+  { name: 'StrictMode:換樣子整顆換掉後 hook 不還焦點', expect: 'M4', red: (c) => !c.m4,
+    edits: [['if (refocus.current.delete(index) && el.isConnected && !el.hidden) el.focus({ preventScroll: true })', 'refocus.current.delete(index)']] },
   { name: 'StrictMode:拿掉「probe 還沒畫出來不量」', expect: 'M1 / M3',
     edits: [[STRICT_SKIP_LINE, '']] },
   { name: 'StrictMode:改回修前(量的樣子取已送出的決定、不等 probe 畫出來)', expect: 'M1 / M3',
@@ -1593,12 +1606,42 @@ async function measureStrict(patch) {
       m1: got.strict.state === got.plain.state, // M1 StrictMode 與非 StrictMode 同一個結果
       m2: got.plain.state === expect, // M2 非 StrictMode 的結果 = 照規格排出的那一階
       m3: transient(got.plain).length === 0 && transient(got.strict).length === 0, // M3 最後看得見的項目中途沒被藏過
+      m4: true, // M4 另外量(measureStrictFocus)
       transient: { plain: transient(got.plain), strict: transient(got.strict) },
     })
   }
+  // 別的對照組會把那一顆整個收起來、不是換樣子,焦點無從量;只在現況與自己那一道量
+  for (const probe of patch && patch.expect !== 'M4' ? [] : STRICT_FOCUS) for (const strict of [false, true]) {
+    const cell = await measureStrictFocus(probe, strict, String(n++))
+    if (cell.instrument) return cell
+    cells.push(cell)
+  }
   return { cells }
 }
-const STRICT_CHECKS = [['m1', 'M1 StrictMode 的結果與非 StrictMode 不同'], ['m2', 'M2 非 StrictMode 的結果不是照規格排出的那一階'], ['m3', 'M3 最後看得見的項目中途被藏過']]
+/** M4 量的那幾顆:寬到窄會換樣子、再放寬換回來 */
+const STRICT_FOCUS = [{ set: 'icon', id: 'attach', wide: 400, narrow: 200 }, { set: 'menu', id: 'view', wide: 300, narrow: 200 }]
+/** M4 一格:握著焦點縮窄再放寬,整顆換掉(key 換了)兩次,每次焦點都要在新的那一顆身上。項目是一般 <button>,只有 hook 會還焦點 */
+async function measureStrictFocus({ set, id: item, wide, narrow }, strict, host) {
+  const { items } = STRICT_SETS.find((s) => s.set === set)
+  await page.evaluate((o) => window.__strictMount(o), { id: host, items, width: wide, remount: true, strict })
+  const label = `${set} ${item} ${wide} → ${narrow} → ${wide}px ${strict ? 'StrictMode' : '非 StrictMode'}`
+  const step = async (width, form) => {
+    if (width) await page.evaluate(([h, w]) => { document.querySelector(`[data-strict-host="${h}"]`).firstElementChild.style.width = `${w}px` }, [host, width])
+    const r = await page.evaluate(STRICT_SETTLE, host)
+    return page.evaluate(([h, i, first]) => {
+      const el = document.querySelector(`[data-strict-host="${h}"] [data-strict-item="${i}"]`)
+      if (first) el.focus()
+      const swapped = window.__strictLast !== el
+      window.__strictLast = el
+      return { form: el.dataset.strictForm, swapped, focused: document.activeElement === el, at: document.activeElement?.dataset?.strictItem ?? document.activeElement?.tagName }
+    }, [host, item, !width]).then((got) => ({ ...got, settled: Boolean(r.state), want: form }))
+  }
+  const steps = [await step(null, 'full'), await step(narrow, 'compact'), await step(wide, 'full')]
+  const bad = steps.find((s) => !s.settled || s.form !== s.want || !s.swapped)
+  if (bad) return { instrument: `${label}:沒有換成「${bad.want}」或沒有整顆換掉(量到 ${JSON.stringify(bad)})` }
+  return { label: `焦點 ${label}`, set, expect: `焦點一直在 ${item}`, plain: '—', strict: steps.map((s) => s.at).join(' → '), m1: true, m2: true, m3: true, m4: steps.every((s) => s.focused) }
+}
+const STRICT_CHECKS = [['m1', 'M1 StrictMode 的結果與非 StrictMode 不同'], ['m2', 'M2 非 StrictMode 的結果不是照規格排出的那一階'], ['m3', 'M3 最後看得見的項目中途被藏過'], ['m4', 'M4 換樣子整顆換掉後焦點不在新的那一顆']]
 const strictDetail = (c) => ` | 規格 ${c.expect} / 非 StrictMode ${c.plain} / StrictMode ${c.strict}${c.m3 ? '' : ` / 中途被藏過:非 StrictMode [${c.transient.plain.join(',')}]、StrictMode [${c.transient.strict.join(',')}]`}`
 /** 覆蓋:每一種樣子都要量到(沒量到 ≠ 沒問題) */
 function strictCoverage(cells) {
@@ -1820,7 +1863,7 @@ if (SELFTEST) {
     }
     shrinkReds.push(n)
   }
-  // 「StrictMode」段的對照組(STRICT_PATCHES):打包前改寫 hook 原始碼 → 各自必有格子 M1 或 M3 紅
+  // 「StrictMode」段的對照組(STRICT_PATCHES):打包前改寫 hook 原始碼 → 各自必有格子 M1 或 M3 紅(不還焦點那一個是 M4)
   const strictReds = []
   for (const patch of mine('StrictMode') ? STRICT_PATCHES : []) {
     console.log(`— 對照組「${patch.name}」:改寫 hook 原始碼 ${patch.edits.length} 處 → 預期 ${patch.expect} 紅`)
@@ -1828,7 +1871,7 @@ if (SELFTEST) {
     let n = 0
     if (sab.instrument) instrumentFails.push({ cell: `[對照組:${patch.name}] 掛載`, detail: sab.instrument })
     else {
-      for (const c of sab.cells) if (!c.m1 || !c.m3) {
+      for (const c of sab.cells) if (patch.red ? patch.red(c) : !c.m1 || !c.m3) {
         n++
         if (n <= 3) console.log(`  · ${c.label}:紅(對照組預期)${strictDetail(c)}`)
       }
@@ -1999,7 +2042,7 @@ else {
   }
   const missing = strictCoverage(strictMode.cells)
   if (missing.length) instrumentFails.push({ cell: 'StrictMode 覆蓋', detail: `沒量到:${missing.join('、')}(沒量到 ≠ 沒問題)` })
-  rec(bad === 0, `StrictMode:${strictMode.cells.length} 格(${STRICT_SETS.map((s) => `${s.set} ${s.widths.join(' / ')}px`).join(';')};每格同一個元素 / 重掛)React 開發版 StrictMode 掛載的結果 = 非 StrictMode = 照規格排出的那一階,最後看得見的項目中途沒被藏過${bad ? `(${bad} 格失敗)` : ''}`)
+  rec(bad === 0, `StrictMode:${strictMode.cells.length} 格(${STRICT_SETS.map((s) => `${s.set} ${s.widths.join(' / ')}px`).join(';')};每格同一個元素 / 重掛)React 開發版 StrictMode 掛載的結果 = 非 StrictMode = 照規格排出的那一階,最後看得見的項目中途沒被藏過,換樣子後焦點還在那一顆${bad ? `(${bad} 格失敗)` : ''}`)
 }
 if (vertical.instrument) instrumentFails.push({ cell: '直向', detail: vertical.instrument })
 else {
