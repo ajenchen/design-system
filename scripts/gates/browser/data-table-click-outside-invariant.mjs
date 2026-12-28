@@ -220,14 +220,14 @@ const MUTANTS = [
     what: '整張表重新掛上時不把焦點接回來:編輯結束時點到的那一顆換掉了,焦點掉到頁面',
     file: 'components/DataTable/data-table.tsx',
     expectRed: ['W-toggle-pagination', 'W-toggle-row-drag', 'W-toggle-column-reorder', 'W-toggle-record', 'W-toggle-pager', 'W-toggle-elsewhere', 'W-toggle-at-once'],
-    apply: (src) => replaceOnce(src, / \|\| drawn\.frame !== frame$/m, ''),
+    apply: (src) => replaceOnce(src, / \|\| drawn\.frame !== frame(?= \|\| drawn\.shownColumns)/, ''),
   },
   {
     id: 'focus-follows-row-number',
     what: '換完認第幾列、不認那一筆:第 2 頁關掉分頁,焦點跑到別筆上',
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['W-toggle-record'],
-    apply: (src) => replaceOnce(src, /`\[data-row-index="\$\{row\}"\] `/, '`[data-row-index="${rowIndex}"] `'),
+    apply: (src) => replaceOnce(src, /`\[data-cell-id="\$\{attrValue\(el\.dataset\.cellId \?\? ''\)\}"\]`/, '`[data-row-index="${rowIndex}"] ${slotSelectorOf(el)}`'),
   },
   {
     id: 'focus-pager-to-table',
@@ -248,21 +248,21 @@ const MUTANTS = [
     what: '同一顆不在了就不接:那一筆在別頁時焦點掉到頁面',
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['W-toggle-elsewhere', 'W-toggle-at-once'], // 編輯器收掉後,格裡同一個位置也不是同一顆,一樣走這一行
-    apply: (src) => replaceOnce(src, /\n    handFocusTo\(to, \{ preventScroll: true \}\)/, ''),
+    apply: (src) => replaceOnce(src, /\n    handFocusTo\(to, \{ preventScroll: [^\n]*/, ''),
   },
   {
     id: 'focus-table-not-cell',
     what: '編輯結束、整張表重新掛上時不問那一格登記的落點,一律退到表格:焦點離開剛編輯的那一格',
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['W-toggle-at-once'],
-    apply: (src) => replaceOnce(src, /const to = claimedLanding\(cell\) \?\? /, 'const to = '),
+    apply: (src) => replaceOnce(src, /: claimedLanding\(cell\) \?\? focusable/, ': focusable'),
   },
   {
     id: 'focus-table-one-frame-late',
     what: '編輯結束、整張表重新掛上後等下一格才接(修前):中間那一格焦點在頁面',
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['W-toggle-at-once'],
-    apply: (src) => replaceOnce(src, /(handFocusTo\(to, \{ preventScroll: true \}\))/, 'requestAnimationFrame(() => { if (isLost(now)) $1 })'),
+    apply: (src) => replaceOnce(src, /\n    (handFocusTo\(to, \{ preventScroll: [^\n]*)/, '\n    requestAnimationFrame(() => { if (isLost(now)) $1 })'),
   },
   {
     id: 'scroll-providers-only-virtual',
@@ -1988,20 +1988,22 @@ const EMPTIED_COLS: any = [
   { accessorKey: 'stage', header: '狀態', size: 180, meta: { type: 'select', editable: true, options: [{ value: 'open', label: '進行中' }, { value: 'done', label: '已結案' }] } }, { accessorKey: 'due', header: '期限', size: 180, meta: { type: 'date', editable: true } },
   { ...HELD_COLS[0], size: 1600 },
 ]
+const NO_HIDDEN = {}
 function HeldCell(props: any) {
-  const [rows, setRows] = React.useState<any[]>(HELD_ROWS), [errors, setErrors] = React.useState<any>(undefined), [pins, setPins] = React.useState<any>(undefined), [frozen, setFrozen] = React.useState(false)
+  const [rows, setRows] = React.useState<any[]>(HELD_ROWS), [errors, setErrors] = React.useState<any>(undefined), [pins, setPins] = React.useState<any>(undefined), [frozen, setFrozen] = React.useState(false), [gone, setGone] = React.useState<any>({})
   const lock = () => setRows((all) => all.map((r) => (r.id === 'r2' ? { ...r, locked: true } : r)))
-  ;(window as any).__held = { lock, wrong: (on: boolean) => setErrors(on ? { 'r2:name': '名稱重複', 'r2:site': '連不到', 'r2:done': '要先填網址' } : undefined), drop: () => setRows((all) => all.filter((r) => r.id !== 'r2')), clear: () => setRows([]), back: () => setRows(HELD_ROWS), pin: () => setPins(['team']), freeze: () => setFrozen(true), thaw: () => { setFrozen(false); setRows((all) => all.map((r) => ({ ...r, locked: false }))) } }
+  ;(window as any).__held = { lock, wrong: (on: boolean) => setErrors(on ? { 'r2:name': '名稱重複', 'r2:site': '連不到', 'r2:done': '要先填網址' } : undefined), drop: () => setRows((all) => all.filter((r) => r.id !== 'r2')), clear: () => setRows([]), back: () => setRows(HELD_ROWS), pin: () => setPins(['team']), freeze: () => setFrozen(true), gone: (col: string, how: string) => setGone(col ? { [how]: col } : {}), thaw: () => { setFrozen(false); setRows((all) => all.map((r) => ({ ...r, locked: false }))) } }
   const commit = (id: string, col: string, value: any) => { ((window as any).__sent ??= []).push(id + ':' + col + '=' + JSON.stringify(value)); setRows((all) => all.map((r) => (r.id === id ? { ...r, [col]: value } : r))); const then = (window as any).__afterCommit; if (then) (window as any).__held[then](true) }
   const { columns = HELD_COLS, ...rest } = props
-  const shown = React.useMemo(() => (frozen ? columns.map((c: any) => ({ ...c, meta: { ...c.meta, editable: false } })) : columns), [frozen, columns]) // 整張表變唯讀
-  return <Around><T columns={shown} data={rows} cellErrors={errors} inlineEdit onCellCommit={commit} maxHeight={300} pinnedLeftColumns={pins} {...rest} /></Around>
+  const shown = React.useMemo(() => (frozen ? columns.map((c: any) => ({ ...c, meta: { ...c.meta, editable: false } })) : gone.drop ? columns.filter((c: any) => c.accessorKey !== gone.drop) : columns), [frozen, columns, gone.drop]) // 整張表變唯讀、拿掉一欄
+  return <Around><T columns={shown} columnVisibility={gone.hide ? { [gone.hide]: false } : NO_HIDDEN} data={rows} cellErrors={errors} inlineEdit onCellCommit={commit} maxHeight={300} pinnedLeftColumns={pins} {...rest} /></Around>
 }
-// 欄每次都是新的陣列(產品常見寫法),從某一列打開對話框,裡面那一顆按了就不見
-function HeldDialog() {
+// 欄每次都是新的陣列(產品常見寫法),從某一列打開對話框,裡面那一顆按了就不見(hides = 同一下也藏起旁邊那一欄)
+const HIDE_NAME = { name: false }
+function HeldDialog({ hides }: any) {
   const [asking, ask] = React.useState(false), [noted, note] = React.useState(false)
   const cols: any = [HELD_COLS[0], { id: 'act', header: '操作', size: 160, cell: () => <button type="button" data-ask onClick={() => ask(true)}>移除</button> }]
-  return <Around><T columns={cols} data={HELD_ROWS} maxHeight={300} /><Dialog open={asking} onOpenChange={ask}><DialogContent height="hug"><DialogHeader><DialogTitle>移除案件</DialogTitle></DialogHeader><DialogBody>{!noted && <button type="button" data-note onClick={() => note(true)}>知道了</button>}<Input aria-label="原因" /></DialogBody></DialogContent></Dialog></Around>
+  return <Around><T columns={cols} columnVisibility={hides && noted ? HIDE_NAME : NO_HIDDEN} data={HELD_ROWS} maxHeight={300} /><Dialog open={asking} onOpenChange={ask}><DialogContent height="hug"><DialogHeader><DialogTitle>移除案件</DialogTitle></DialogHeader><DialogBody>{!noted && <button type="button" data-note onClick={() => note(true)}>知道了</button>}<Input aria-label="原因" /></DialogBody></DialogContent></Dialog></Around>
 }
 // 同上,一格兩顆鈕;swap = 打開時那一顆的字也換掉。欄換了,整格重新掛上,打開對話框的那一顆已經不是同一個節點
 function HeldRenewed({ swap }: { swap?: boolean }) {
@@ -2012,7 +2014,7 @@ function HeldRenewed({ swap }: { swap?: boolean }) {
   return <Around><T columns={cols} data={rows} maxHeight={300} /><Dialog open={!!seen} onOpenChange={(on: boolean) => { if (!on) see('') }}><DialogContent height="hug"><DialogHeader><DialogTitle>案件細節</DialogTitle></DialogHeader><DialogBody><Input aria-label="備註" /></DialogBody></DialogContent></Dialog></Around>
 }
 const CASES: any = {
-  'held-renewed': () => <HeldRenewed />, 'held-renewed-swap': () => <HeldRenewed swap />, 'held-dialog': () => <HeldDialog />, held: () => <HeldCell />, 'held-sheet': () => <HeldCell spreadsheetMode />, 'held-pick': () => <HeldCell selectable />,
+  'held-renewed': () => <HeldRenewed />, 'held-renewed-swap': () => <HeldRenewed swap />, 'held-dialog': () => <HeldDialog />, 'held-dialog-hides': () => <HeldDialog hides />, held: () => <HeldCell />, 'held-sheet': () => <HeldCell spreadsheetMode />, 'held-pick': () => <HeldCell selectable />,
   'held-locked': () => <HeldCell columns={LOCKED_COLS} />, 'held-locked-sheet': () => <HeldCell columns={LOCKED_COLS} spreadsheetMode />, 'held-locked-over': () => <HeldCell columns={LOCKED_COLS} spreadsheetMode experimentalActiveEditorController />, 'held-over': () => <HeldCell columns={LOCKED_COLS} experimentalSpreadsheetOverlay experimentalActiveEditorController />,
   'held-emptied': () => <HeldCell columns={EMPTIED_COLS} />,
   'held-emptied-dialog': () => <Dialog open><DialogContent><DialogHeader><DialogTitle>案件</DialogTitle></DialogHeader><DialogBody><HeldCell columns={EMPTIED_COLS} /></DialogBody></DialogContent></Dialog>,
@@ -2867,12 +2869,49 @@ const SOURCE_ROWS = [
       }
       return [out.every(([, got, want]) => got === want), out.map(([name, got]) => `${name}:${got}`).join(';')]
     } },
-  { id: 'E-dialog-keeps-focus', group: 'held', show: 'held-dialog', what: '從某一列打開對話框,裡面握著焦點的那一顆不見、表格的欄同時換成新的 → 焦點留在對話框,不拉回底下的列',
+  ...[['E-dialog-keeps-focus', 'held-dialog', '換成新的'], ['E-dialog-column-gone', 'held-dialog-hides', '藏起一欄']].map(([id, show, what]) => ({
+    id, group: 'held', show, what: `從某一列打開對話框,裡面握著焦點的那一顆不見、表格的欄同時${what} → 焦點留在對話框,不拉回底下的列`,
     run: async ({ page, d }) => {
-      await page.evaluate(() => window.__show('held-dialog')); await d.settle(); await page.locator('[data-cell-id="r2:act"] [data-ask]').focus(); await page.keyboard.press('Enter'); await page.waitForSelector('[data-note]'); await d.settle()
+      await page.evaluate((s) => window.__show(s), show); await d.settle(); await page.locator('[data-cell-id="r2:act"] [data-ask]').focus(); await page.keyboard.press('Enter'); await page.waitForSelector('[data-note]'); await d.settle()
       await page.locator('[data-note]').focus(); await page.keyboard.press('Enter'); await page.waitForSelector('[data-note]', { state: 'detached' }); await d.settle()
       const at = await page.evaluate(() => (document.activeElement.closest('[role="dialog"]') ? '對話框' : document.activeElement.closest('[data-cell-id]')?.dataset.cellId ?? document.activeElement.tagName))
       return [at === '對話框', at]
+    } })),
+  { id: 'E-column-gone', group: 'held', show: 'held-locked', what: '編輯中(打字、名單開著)、停在格上、在表頭、欄位選單開著時,那一欄被產品藏起或拿掉 → 退出編輯、不送出,焦點接到同一列的下一欄(最後一欄接上一欄),畫得出焦點框;放回來不自己打開',
+    run: async ({ page, d }) => {
+      const out = []
+      const steps = [['name', '編輯中', 'site'], ['site', '編輯中', 'done'], ['stage', '編輯中', 'due'], ['owner', '編輯中', 'stage'], ['note', '編輯中', 'cost'], ['done', '停著', 'team'], ['name', '表頭', 'site'], ['note', '欄位選單', 'cost']]
+      for (const how of ['hide', 'drop']) for (const [col, from, to] of steps) {
+        await page.evaluate(() => { window.__afterCommit = null; window.__sent = []; window.__show('blank'); window.__show('held-locked') }); await d.settle(); await page.keyboard.press('Tab')
+        const head = from === '表頭' || from === '欄位選單'
+        await page.evaluate(([c, inHead]) => { const at = document.querySelector(inHead ? `[role="columnheader"][data-column-id="${c}"]` : `[data-cell-id="r2:${c}"]`); (inHead || ['site', 'done'].includes(c) ? [...at.querySelectorAll('button')].at(-1) : at).focus() }, [col, head]); await d.settle()
+        if (from === '編輯中' || from === '欄位選單') { await page.keyboard.press('Enter'); await d.settle() }
+        if (from === '編輯中' && ['name', 'site', 'note'].includes(col)) await page.keyboard.type('9')
+        const opened = () => page.evaluate(() => !!document.querySelector('[data-case] input, [data-case] textarea, [data-radix-popper-content-wrapper]:not(:has([role="tooltip"]))'))
+        if ((from === '編輯中' || from === '欄位選單') !== (await opened())) throw new InstrumentError(`${col} ${from}:開著的東西不對`)
+        await page.evaluate(([c, h]) => window.__held.gone(c, h), [col, how]); await d.settle(); await d.settle()
+        const at = await page.evaluate(() => { const a = document.activeElement, head = a.closest('[role="columnheader"]'), cell = a.closest('[data-cell-id]'); return head ? '表頭 ' + head.dataset.columnId : cell ? cell.dataset.cellId + (a === cell ? '' : ' ' + a.tagName) : a === document.body ? '頁面' : a.matches('[data-data-table-outer]') ? '表格' : a.tagName })
+        const ring = await page.evaluate(() => { const a = document.activeElement; return a.matches(':focus-visible') && [a, a.closest('[role="columnheader"]')].some((el) => el && getComputedStyle(el).outlineStyle === 'solid') })
+        const still = await opened(), sent = await page.evaluate(() => window.__sent)
+        await page.evaluate(() => window.__held.gone()); await d.settle(); const again = await opened()
+        out.push([at === (head ? `表頭 ${to}` : `r2:${to}`) && ring && !still && !again && !sent.length, `${how === 'hide' ? '藏' : '拿掉'} ${col}(${from}):${at}${ring ? '' : '、沒有框'}${still ? '、還開著' : ''}${again ? '、自己打開' : ''}${sent.length ? `、送出 ${sent}` : ''}`])
+      }
+      return [out.every(([ok]) => ok), out.map(([ok, text]) => (ok ? '' : '✗') + text).join(';')]
+    } },
+  { id: 'E-gone-to-sheet', group: 'held', show: 'held-locked-sheet', what: '試算表(編輯器在格子裡、浮在格子上)編輯中,那一欄被藏起或拿掉、浮在格子上時那一列被拿掉 → 焦點在表格本身,不掉到頁面;放回來不自己打開',
+    run: async ({ page, d }) => {
+      const out = [], open = () => page.evaluate(() => !!document.querySelector('[data-case] input, [data-case] textarea, [data-radix-popper-content-wrapper]:not(:has([role="tooltip"]))'))
+      for (const show of ['held-locked-sheet', 'held-locked-over']) for (const col of ['name', 'stage', 'owner']) for (const how of ['hide', 'drop', ...(show === 'held-locked-over' ? ['row'] : [])]) {
+        await page.evaluate((id) => { window.__afterCommit = null; window.__sent = []; window.__show('blank'); window.__show(id) }, show); await d.settle()
+        await page.evaluate((c) => document.querySelector(`[data-cell-id="r2:${c}"]`).scrollIntoView({ inline: 'center', block: 'nearest' }), col); await d.settle()
+        await clickCell(page, d, `r2:${col}`); await page.keyboard.press('Enter'); await d.settle(); if (col === 'name') await page.keyboard.type('9')
+        if (!(await open())) throw new InstrumentError(`${show} ${col}:沒有進編輯`)
+        await page.evaluate(([c, h]) => (h === 'row' ? window.__held.drop() : window.__held.gone(c, h)), [col, how]); await d.settle(); await d.settle()
+        const at = await heldFocus(page), still = await open(), sent = await page.evaluate(() => window.__sent)
+        await page.evaluate((h) => (h === 'row' ? window.__held.back() : window.__held.gone()), how); await d.settle(); const again = await open()
+        out.push([at === '表格' && !still && !again && !sent.length, `${show === 'held-locked-over' ? '浮著 ' : ''}${{ hide: '藏', drop: '拿掉', row: '列沒了' }[how]} ${col}:${at}${still ? '、還開著' : ''}${again ? '、自己打開' : ''}${sent.length ? `、送出 ${sent}` : ''}`])
+      }
+      return [out.every(([ok]) => ok), out.map(([ok, text]) => (ok ? '' : '✗') + text).join(';')]
     } },
   ...[['page', 'held-emptied', '頁面上'], ['dialog', 'held-emptied-dialog', '對話框裡'], ['sheet', 'held-emptied-sheet', '側板裡']].map(([where, show, label]) => ({
     id: `E-cleared-${where}`, group: 'held', show, what: `${label},人員、多人、單選、日期、文字格編輯到一半資料清空(表格寬到要橫捲)→ 焦點在表格本身、再按 Tab 還在表格裡,不被晚一步收起的名單或月曆搬到看不見的捲動停點`,
@@ -3340,8 +3379,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /el\.tagName \+ el\.getAttribute\('role'\)/, 'el.tagName') },
   { id: 'over-opened-by-avatar', group: 'held', what: '編輯器浮在格子上時,進編輯前沒有先把焦點放到那一格的落點:名單把底下的大頭貼記成開啟者,收起時還給它(修前)', file: DATA_TABLE, red: ['E-over-avatar'],
     apply: (src) => replaceOnce(src, /if \(experimentalActiveEditorController && !editingCellIdRef\.current\) editHome\(/, 'if (Number.isNaN(0)) editHome(') },
-  { id: 'data-pulls-from-dialog', group: 'held', what: '焦點在從這一格打開的對話框裡也算停在格子裡:資料或欄一換就拉回底下的列', file: 'components/DataTable/data-table-removal-focus.ts', red: ['E-dialog-keeps-focus'],
-    apply: (src) => replaceOnce(src, / \|\| \(stay && resting\.layers\.length\)\) return/, ') return') },
+  { id: 'data-pulls-from-dialog', group: 'held', what: '焦點在從這一格打開的對話框裡也算停在格子裡:資料或欄一換就拉回底下的列', file: 'components/DataTable/data-table-removal-focus.ts', red: ['E-dialog-keeps-focus', 'E-dialog-column-gone'],
+    apply: (src) => replaceOnce(src, / \|\| \(stay \? resting\.layers\.length : resting\.layers\.some\(\(layer\) => layer\.isConnected\)\)\) return/, ') return') },
   { id: 'renewed-opener-lost', group: 'held', what: '整格重新掛上後,打開對話框的那一顆沒有替代的落點:關掉後焦點到表格最外層(修前)', file: 'components/DataTable/data-table-removal-focus.ts', red: ['E-renewed-opener'],
     apply: (src) => replaceOnce(src, /if \(moved && !anchor\.isConnected\) replaceRemovedOpener/, 'if (Number.isNaN(0)) replaceRemovedOpener') },
   { id: 'renewed-header-left-out', group: 'held', what: '標題列整格重新掛上時不管:標題裡的鈕打開的對話框關掉,焦點落到別顆(修前)', file: 'components/DataTable/data-table-removal-focus.ts', red: ['E-renewed-opener'],
@@ -3356,9 +3395,17 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(current && !current\.isConnected\) current = takeRemovedOpenerReplacement\(current\) \?\? current/, '') },
   { id: 'renewed-first-answer', group: 'held', what: '第一筆登記答不出來就不再問那一層的:開著時拿掉那一列,落點登記在那一層上,沒有人問', file: 'lib/overlay-focus-return.ts', red: ['E-renewed-opener'],
     apply: (src) => replaceOnce(src, /if \(target\?\.isConnected\) return target/, 'return target?.isConnected ? target : null') },
+  { id: 'column-gone-not-held', group: 'held', what: '那一欄藏起來時不記焦點:焦點掉到頁面(修前)', file: DATA_TABLE, red: ['E-column-gone', 'E-gone-to-sheet'],
+    apply: (src) => replaceOnce(src, / \|\| drawn\.shownColumns !== shownColumns/, '') },
+  { id: 'column-gone-to-table', group: 'held', what: '那一欄不在了只接到表格本身,不接同一列的下一欄(修前)', file: 'components/DataTable/data-table-removal-focus.ts', red: ['E-column-gone'],
+    apply: (src) => replaceOnce(src, /const near = moved \|\| \(grid && row\)/, 'const near = moved || row || !row') },
+  { id: 'column-gone-sheet-cell', group: 'held', what: '試算表的那一欄不在了,焦點放到格子上:鍵盤在表格本身,格不是停靠點', file: 'components/DataTable/data-table-removal-focus.ts', red: ['E-gone-to-sheet'],
+    apply: (src) => replaceOnce(src, /moved \|\| \(grid && row\) \? null/, 'moved ? null') },
+  { id: 'floating-editor-gone', group: 'held', what: '浮在格子上的編輯器跟著那一欄、那一列收掉時不接焦點:掉到頁面(修前)', file: DATA_TABLE, red: ['E-gone-to-sheet'],
+    apply: (src) => replaceOnce(src, /if \(floating\) \{/, 'if (floating && Number.isNaN(0)) {') },
   { id: 'cleared-lands-on-stop', group: 'held', what: '接走焦點之後沒有替拿掉的那一格留落點:名單收起那一步往後找下一站(修前)', file: 'lib/overlay-focus-return.ts', red: ['E-cleared-page', 'E-cleared-dialog', 'E-cleared-sheet'],
     apply: (src) => replaceOnce(src, /if \(!held\.layers\.some\(\(layer\) => lost \|\| /, 'if (!lost && !held.layers.some((layer) => ') },
-  { id: 'gone-row-still-editing', group: 'held', what: '正在編輯的那一列拿掉了,編輯狀態還留著(修前)', file: DATA_TABLE, red: ['E-row-gone-ends-edit'],
+  { id: 'gone-row-still-editing', group: 'held', what: '正在編輯的那一列拿掉了,編輯狀態還留著(修前)', file: DATA_TABLE, red: ['E-row-gone-ends-edit', 'E-column-gone', 'E-gone-to-sheet'],
     apply: (src) => replaceOnce(src, /if \(!row\) \{\n {6}setEditingCellId\(null\)\n {6}setEditingDraft\(undefined\)\n/, 'if (!row) {\n') },
   { id: 'locked-still-editing', group: 'locked', what: '那一格變成不能改了,編輯器還開著:離開照樣把字送出去(修前)', file: DATA_TABLE, red: ['E-locked-drops-draft-cell', 'E-locked-drops-draft-sheet', 'E-locked-drops-draft-over'],
     apply: (src) => replaceOnce(src, / else if \(!isCellEditable\(columnMetaOf\(table, colId\), row\.original\)\) cancelCellEdit\(row\.id, colId\)/, '') },
@@ -3800,7 +3847,7 @@ const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26
 const ROW_SECS = {
   'G-click-after-overlay': 6, 'M-close-frees-each': 22, 'M-close-tells-left': 8, 'M-close-still-hidden': 13, 'M-close-late-tab': 6, 'E-renewed-opener': 10, 'Q-hide-width-quiet': 7, 'Q-hide-dense-first': 25, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-end-bottom': 7, 'Q-root-scroll': 6, 'Q-root-esc': 2, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 31,
   'Q-keep-place': 40, 'Q-keep-place-cross': 46, 'Q-keep-place-hidden': 48, 'Q-keep-place-own-scroll': 46, 'Q-keep-place-filter': 4, 'Q-keep-place-rolling': 6, 'Q-keep-place-not': 4, 'W-paged-outside': 4,
-  'K-pick-tab': 17, 'K-pick-tab-sheet': 23, 'E-locked-drops-draft-cell': 12, 'E-locked-drops-draft-sheet': 5, 'E-locked-drops-draft-over': 6, 'E-over-avatar': 6, 'B-edit-pinned': 10, 'B-edit-pinned-sheet': 13, 'B-edit-covered': 5, 'D-row-edges': 4, 'D-stops': 7, 'M-scroll-frees-rows': 10,
+  'K-pick-tab': 17, 'K-pick-tab-sheet': 23, 'E-locked-drops-draft-cell': 12, 'E-locked-drops-draft-sheet': 5, 'E-locked-drops-draft-over': 6, 'E-over-avatar': 6, 'E-column-gone': 12, 'E-gone-to-sheet': 12, 'B-edit-pinned': 10, 'B-edit-pinned-sheet': 13, 'B-edit-covered': 5, 'D-row-edges': 4, 'D-stops': 7, 'M-scroll-frees-rows': 10,
 }
 if (await runSourceRows({ name: 'data-table-hide-again', harness: AGAIN_HARNESS, rows: AGAIN_ROWS, mutants: AGAIN_MUTANTS, selftest: SELFTEST, lanes: 1, resolveFrom: REACT19_TEMPLATE, secs: AGAIN_SECS, ...(SELFTEST ? { shard: SOURCE_SHARD, ahead: [240] } : { shard: SHARD, ahead: [JUDGE_BODY] }) })) process.exitCode = 1
 if (await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST, lanes: LANES, secs: ROW_SECS, ...(SELFTEST ? { shard: SOURCE_SHARD } : { shard: SHARD, ahead: [JUDGE_BODY, 44, 44] }) })) process.exitCode = 1

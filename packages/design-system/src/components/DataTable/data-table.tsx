@@ -3073,13 +3073,14 @@ function DataTableInner<TData extends RowData>(
   // 換完接回同一顆(data-table-removal-focus.ts;BL-1337)。effect 裡才記就太晚,那時舊的已經拆掉。開、關分頁或拖曳(整張表重新掛上)也一樣(BL-1347)
   const frame = frameOf(tableFrame)
   // 格子錯誤出現或消失(錯誤那一格多包一層)、資料或欄換了(那一格變成不能改,鉛筆、勾選框跟著收掉)也會拆掉握著焦點的那一顆
-  const heldFocus = React.useRef({ pinning: columnPinningState, frame, cellErrors, data, columns, restore: null as ReturnType<typeof holdFocusAcrossRegions> })
-  const { current: drawn } = heldFocus, remounts = drawn.pinning !== columnPinningState || drawn.frame !== frame
+  const shownColumns = table.getVisibleLeafColumns().map((c) => c.id).join()
+  const heldFocus = React.useRef({ pinning: columnPinningState, frame, shownColumns, cellErrors, data, columns, restore: null as ReturnType<typeof holdFocusAcrossRegions> })
+  const { current: drawn } = heldFocus, remounts = drawn.pinning !== columnPinningState || drawn.frame !== frame || drawn.shownColumns !== shownColumns
   if (remounts || drawn.cellErrors !== cellErrors || drawn.data !== data || drawn.columns !== columns) {
     // eslint-disable-next-line repo/no-ref-write-in-render -- 要趁舊的還在畫面上記,提交時已經拆掉;那一遍被丟掉、凍結欄又不同的話會重記(2026-12-27 新增)
-    heldFocus.current = { pinning: columnPinningState, frame, cellErrors, data, columns, restore: tableRef.current && holdFocusAcrossRegions(tableRef.current, () => barRef.current, remounts ? 'region' : drawn.cellErrors !== cellErrors ? 'cell' : 'data') }
+    heldFocus.current = { pinning: columnPinningState, frame, shownColumns, cellErrors, data, columns, restore: tableRef.current && holdFocusAcrossRegions(tableRef.current, () => barRef.current, remounts ? 'region' : drawn.cellErrors !== cellErrors ? 'cell' : 'data', spreadsheetMode) }
   }
-  useLayoutEffect(() => { if (tableRef.current) heldFocus.current.restore?.(tableRef.current); heldFocus.current.restore = null }, [columnPinningState, frame, cellErrors, data, columns])
+  useLayoutEffect(() => { if (tableRef.current) heldFocus.current.restore?.(tableRef.current); heldFocus.current.restore = null }, [columnPinningState, frame, shownColumns, cellErrors, data, columns])
   const composedTableRef = useComposedRefs<HTMLDivElement>(tableRef, ref)
   // 整張表重新掛上時節點全換:盯著根節點、捲動盒的 effect 都要帶 `frame` 重接,不然從此只盯著舊的,外框再變寬、換密度都不會重量(2026-12-27,BL-011)
   useTableUnderlay(tableRef, frame)
@@ -7306,6 +7307,12 @@ function DataTableInner<TData extends RowData>(
     if (!row) {
       setEditingCellId(null)
       setEditingDraft(undefined)
+      // 編輯器浮在格子上的那一種不在格子裡,拆列、拆欄時接不到它:收掉之後焦點回表格本身
+      const floating = tableRef.current?.querySelector('[data-active-editor-host],[data-active-editor-host-scaffold]'), home = () => tableRef.current && focusableContainer(tableRef.current)
+      if (floating) {
+        claimLanding(floating, home)
+        requestAnimationFrame(() => { if (isFocusLost(document.activeElement, tableRef.current)) home()?.focus({ preventScroll: true }) })
+      }
     } else if (!isCellEditable(columnMetaOf(table, colId), row.original)) cancelCellEdit(row.id, colId)
   }, [editingCellId, rowIndexById, rows, table, columns, columnVisibilityKey, isCellEditable, cancelCellEdit])
   // 游標格捲進可視範圍(鍵盤移動、Tab 進表、編輯退出還原)——

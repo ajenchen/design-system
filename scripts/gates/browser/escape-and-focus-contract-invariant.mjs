@@ -1561,7 +1561,7 @@ const MUTANTS = [
     file: 'components/DataTable/data-table-removal-focus.ts',
     // F-remove-direct 連帶:清空那一步同一個原因
     expectRed: ['F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-remove-direct'],
-    apply: (src) => replaceOnce(src, /, index, root\)/, ', index, null)'),
+    apply: (src) => replaceOnce(src, /(const target = \(\) => removalRelayTarget\(rows\.map\(.*\), index, )root\)/, '$1null)'),
   },
   {
     id: 'table-relay-forgets-table',
