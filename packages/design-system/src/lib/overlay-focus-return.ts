@@ -49,6 +49,7 @@ import { untilNextKey } from '@/design-system/lib/pointer-focus-guard'
 import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
 import { handBackToastFocus, inToastList } from '@/design-system/lib/toast-focus'
 import { attrValue } from '@/design-system/lib/attr-value'
+import { landingClaims } from '@/design-system/lib/landing-claims'
 
 /**
  * 「焦點掉了沒」的唯一判準(2026-11-27,workspace H 組 H16):元件裡握著焦點的東西卸載之後,要不要把焦點收回來。
@@ -327,17 +328,6 @@ export function takeRemovedOpenerReplacement(...keys: (Element | null | undefine
     return target?.isConnected ? target : null
   }
   return null
-}
-
-/** 自己會還焦點的容器 → 它要的落點(`claimLanding`) */
-const landingClaims = new WeakMap<Element, () => HTMLElement | null>()
-
-/**
- * @internal 這個容器裡的開啟者不見時,落點由它決定、不往後找下一站(DataTable 的格:就地編輯結束,編輯器連同它的觸發鈕一起換回顯示的樣子 → 回那一格)。
- * 登記在容器節點上,節點卸載就放掉;`resolve` 回 null = 照平常找(`landingNear`)。
- */
-export function claimLanding(container: Element, resolve: () => HTMLElement | null): void {
-  landingClaims.set(container, resolve)
 }
 
 /** @internal 這個容器登記的落點現在是哪一顆(容器自己已經換掉也問得到);沒登記、或那一顆接不住 → null。 */

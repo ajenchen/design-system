@@ -150,7 +150,7 @@ HoverCard 是**純行為 primitive**,刻意不擁有變體:
 - Esc — 關閉
 - **打開之後才出現的東西也不是 Tab 停點**:量到放不下才補的捲動區、晚到的按鈕或連結,一出現就跟其他的一樣移出 Tab 順序(`hover-card.tsx` `useNoTabStops`)。Radix 只在卡片內容重畫時掃一次,不補的話同一張卡前後兩種結果:剛打開停得到、外面一重畫就停不到。同一份內容直接擺在頁上(不是滑過開的卡)時照各自的規格,放不下的捲動區仍是停點。【AI 判斷 2026-12-27:照本節第一句「進不了卡片」補齊,不是新的行為】
 
-**Focus**:non-modal hover/focus surface — focus 開啟 surface,**不 trap**,focus 仍在 trigger,Esc 關閉。Visible ring(`outline: 2px solid var(--ring)`,幾何 `ds-canonical/references/focus-canonical.md`「框怎麼畫」)。
+**Focus**:non-modal hover/focus surface — focus 開啟 surface,**不 trap**,focus 仍在 trigger,Esc 關閉。**用滑鼠按過卡片裡的按鈕,焦點會跟著進去**:卡片一收起(`Esc`、滑鼠移開)就還給 trigger,剛收起的卡片不因此再打開;從那顆按鈕開的對話框關掉後也還給 trigger(用鍵盤關的照上一節開卡)。trigger 停不住焦點(沒補 `tabIndex` 的字)→ 往外第一個停得住的(對話框裡 = 對話框本身),都沒有就不搬;其餘照 `ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」。Visible ring(`outline: 2px solid var(--ring)`,幾何 `ds-canonical/references/focus-canonical.md`「框怎麼畫」)。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

@@ -108,7 +108,8 @@ export type { DataTableRowMoveAction, DataTableRowMovePosition } from './lib/row
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
-import { claimLanding, handFocusTo, isFocusLost, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { claimLanding } from '@/design-system/lib/landing-claims'
+import { handFocusTo, isFocusLost, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 import { createDragReleaseGuard, isOwnPointerTarget, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 
 // 格的 click 略過落在格裡「另有自己動作」的零件上的點擊(2026-12-04 BL-214 同族:零件不擋冒泡 —— 擋了,頁面上別的非 modal 浮層「點外面關閉」會失效)。

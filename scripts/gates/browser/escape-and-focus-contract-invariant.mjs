@@ -90,6 +90,9 @@
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「焦點在常駐區域內時的 Esc 也不關對話框,留給那一區的控件;焦點回到這一層再按才關」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「AI agent 的入口鈕除外:面板收起後焦點在它上面,按了照舊關這一層」
  * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「focus 只認看得見的焦點(`:focus-visible`):滑鼠關掉對話框後由程式還回來的焦點、滑鼠點下去的焦點都不開卡;卡片已經開著時點觸發點,卡片留著;手指點一下拿到的焦點照開」
+ * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「卡片一收起(`Esc`、滑鼠移開)就還給 trigger,剛收起的卡片不因此再打開」
+ * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「trigger 停不住焦點(沒補 `tabIndex` 的字)→ 往外第一個停得住的(對話框裡 = 對話框本身),都沒有就不搬」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「滑過才開的卡片(`HoverCard`):用滑鼠按過裡面的按鈕之後收起 | 打開它的那一顆(卡片不自己再打開)」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#分組（group） 「`group` 對不到任何一個 key 的選項跟沒填一樣:列在最前面、沒有標題那一組」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#架構 「「全選」「取消全選」都不碰停用的選項:沒選的不會選到,已選的留著」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract(2026-05-12 Stream C — Selected renderer / Placeholder vocabulary / Cell surface) 「`Combobox.tagRenderer` / `renderHiddenTag` 4 mode 全接,只有 edit 收得到 `onRemove`」
@@ -373,6 +376,8 @@
  *                      (2026-12-24 修前:剛打開的 Popover 被認成「旁邊的常駐區」,兩層都不關)
  *   F-hovercard-press      卡片開著時點觸發點 → 卡片留著;同一下打開對話框 → 對話框上面沒有卡片;手指點一下 → 開卡
  *   F-hovercard-return     觸發點同時是對話框的開啟鈕:滑鼠開、滑鼠點 × 關 → 開著時與關掉後卡片都不自己跳出來;鍵盤 Esc 關掉、焦點還回來 → 照開
+ *   F-hovercard-focus      對話框裡滑過人名、按名片裡的按鈕:滑鼠移開、按 Esc 收起名片(含減少動態)、從那顆按鈕開的對話框或選單關掉 → 焦點都還給人名(修前:焦點掉到 body),Esc 收起的不自己再打開;
+ *                      人名停不住焦點 → 對話框本身;只是滑過、沒按 → 焦點留在原來那一格
  *   F-tab-context-return   在沒選中的分頁上按右鍵,再按 Esc、從選單項開對話框再關、在外面捲動 → 焦點還給那顆分頁,選中的不變;之後按 ←、→、Enter 照平常切換(修前:一關選單就切過去)
  *   F-tab-removed          用右鍵選單刪掉選中的分頁(值給產品管、給 DS 管)、按 Delete 刪掉它 → 隔壁被選中、內容不空白;用選單、或關掉選單後按 Delete 刪掉沒選中的 → 選中的不變;從分頁尾的「⋯」選單、「✕」刪,或晚一點才拿掉(等伺服器),都一樣,產品同時改選別頁就照產品的、不多通知;選單開著、還沒選,那個分頁就被資料拿掉也一樣;等伺服器回應時使用者走開了,照樣選隔壁;整排清空再填回來不動、整批換成另一組選第一顆、產品在自己的 effect 裡才改選照產品的(修前:焦點掉到頁面本身,方向鍵沒反應、內容空白)
  *   F-tab-press-once       滑鼠點沒選中的分頁、再按 → :`onValueChange` 各通知一次(值給產品管、給 DS 管、產品不肯改)
@@ -3639,8 +3644,43 @@ const MUTANTS = [
     id: 'hovercard-opens-on-any-focus',
     what: 'HoverCard 的觸發點拿到任何焦點都開卡(2026-12-23 前:滑鼠關掉對話框、焦點還回來就跳卡)',
     file: 'components/HoverCard/hover-card.tsx',
-    expectRed: ['F-hovercard-return'],
+    expectRed: ['F-hovercard-return', 'F-hovercard-focus'],
     apply: (src) => replaceOnce(src, /if \(!focusFromPress\.current && !matchesFocusVisible\(event\.currentTarget\)\) hideFromRadixOpen\(event\)/, ''),
+  },
+  {
+    id: 'hovercard-focus-not-returned',
+    what: '名片收起時不還焦點(2026-12-28 前,0.1.0-beta.167 也是:對話框裡按過名片的按鈕,名片一收,焦點掉到 body)',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['F-hovercard-focus'],
+    apply: (src) => replaceOnce(src, /card\.contains\(document\.activeElement\)/, 'false'),
+  },
+  {
+    id: 'hovercard-reopens-after-esc',
+    what: '按 Esc 收起名片、焦點從名片裡還給人名(等畫面更新完才還),名片又自己打開',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['F-hovercard-focus'],
+    apply: (src) => replaceOnce(src, /else for \(let to = trigger;.*/, 'else if (card?.contains(document.activeElement)) queueMicrotask(() => trigger?.focus({ preventScroll: true }))'),
+  },
+  {
+    id: 'hovercard-focus-past-trigger',
+    what: '名片的焦點還到人名外面那一層,不還給人名',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['F-hovercard-focus'],
+    apply: (src) => replaceOnce(src, /let to = trigger;/, 'let to = trigger?.parentElement;'),
+  },
+  {
+    id: 'hovercard-focus-dead-trigger',
+    what: '人名停不住焦點就不再往外找(焦點掉到 body)',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['F-hovercard-focus'],
+    apply: (src) => replaceOnce(src, /to = to\.parentElement/, 'to = null'),
+  },
+  {
+    id: 'hovercard-dialog-focus-lost',
+    what: '從名片裡的按鈕開的對話框關掉,名片已經不在 → 焦點沒有還給人名',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['F-hovercard-focus'],
+    apply: (src) => replaceOnce(src, /if \(node\) claimLanding\(node, \(\) => trigger\)/, 'if (node) void 0'),
   },
   {
     id: 'hovercard-opens-under-still-pointer',
@@ -6392,6 +6432,28 @@ function HoverCardReturnScene() {
     </Dialog>
   )
 }
+// F-hovercard-focus:對話框裡的人名名片,裡面的按鈕會拿到焦點;第二位的人名停不住焦點
+function HoverCardFocusScene() {
+  const [detail, setDetail] = React.useState(false)
+  const card = (key) => (
+    <HoverCardContent className={HOVER_CARD_SURFACE_CLASS} data-person-card={key}>
+      <Button size="sm" data-card-act={key}>傳訊息</Button><Button size="sm" data-card-open={key} onClick={() => setDetail(true)}>查看更多</Button>
+      <DropdownMenu><DropdownMenuTrigger asChild><Button size="sm" data-card-more={key}>更多</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>複製連結</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+    </HoverCardContent>
+  )
+  const [open, setOpen] = React.useState(true)
+  window.__closeScene = () => setOpen(false)
+  return (
+    <div style={{ height: 40 }}><Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>專案成員</DialogTitle></DialogHeader><DialogBody>
+        <Input aria-label="搜尋成員" data-search />
+        <HoverCard><HoverCardTrigger asChild><span tabIndex={0} data-person="name">王小明</span></HoverCardTrigger>{card('name')}</HoverCard>
+        <HoverCard><HoverCardTrigger asChild><span data-person="plain">林怡君</span></HoverCardTrigger>{card('plain')}</HoverCard>
+        <Dialog open={detail} onOpenChange={setDetail}><DialogContent height="hug" data-detail><DialogHeader><DialogTitle>個人資料</DialogTitle></DialogHeader><DialogBody>設計部</DialogBody></DialogContent></Dialog>
+      </DialogBody></DialogContent>
+    </Dialog></div>
+  )
+}
 // S-group-unmatched:「台北辦公室」的 group 寫了一個不存在的分組
 function GroupUnmatchedScene() {
   const [value, setValue] = React.useState([])
@@ -6432,6 +6494,7 @@ const SCENES = {
   coexistChildMenu: () => <CoexistChildScene kind="menu" />,
   coexistChildViewer: () => <CoexistChildScene kind="viewer" />,
   hoverCardReturn: () => <HoverCardReturnScene />,
+  hoverCardFocus: () => <HoverCardFocusScene />,
   tabContext: () => <TabContextScene />,
   tabContextOwn: () => <TabContextScene uncontrolled />,
   tabContextKept: () => <TabContextScene kept />,
@@ -10992,6 +11055,46 @@ async function runChecks(page, only, claim = () => true) {
   const keyboard = { ...await page.evaluate(() => ({ onTrigger: !!document.activeElement?.matches('[data-open]'), focusVisible: !!document.activeElement?.matches(':focus-visible') })), after: await cardWithin() }
   check('F-hovercard-return', 'contract', '人員卡的觸發點同時是對話框的開啟鈕:滑鼠開、滑鼠點 × 關 → 對話框開著時與關掉後都不跳卡;鍵盤 Esc 關、焦點還回來 → 卡照開',
     !mouse.whileOpen && !mouse.after && keyboard.onTrigger && keyboard.focusVisible && keyboard.after, { mouse, keyboard })
+
+  })
+
+  await part(STYLED, async () => {
+  // ── F-hovercard-focus(名片收起時還焦點;hover-card.spec.md「A11y 預設」Focus)──
+  const PERSON_CARD = '[data-person-card][data-state="open"]'
+  /** 開場:焦點在搜尋框 → 滑過人名出名片 → 按 `press`(沒有就只是滑過)→ `leave` 收起;回報焦點在哪、畫不畫框、名片有沒有自己再打開 */
+  const afterPersonCard = async (who, press, leave) => {
+    await scene('hoverCardFocus')
+    await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await d.focus('[data-search]')
+    await page.mouse.move(2, 700); await page.hover(`[data-person="${who}"]`); await waitSel(PERSON_CARD, '滑過沒開名片')
+    if (press) await d.click(`[${press}="${who}"]`)
+    await leave()
+    await page.waitForFunction((card) => !document.querySelector(card), PERSON_CARD, { timeout: 3000 }).catch(() => needs(false, `名片沒收起(${who} / ${press})`))
+    await d.settle()
+    const now = await page.evaluate(() => {
+      const el = document.activeElement
+      return { at: el === document.body ? 'body' : el?.getAttribute('data-person') ?? (el?.matches('[data-search]') ? '搜尋框' : el?.matches('#scene-dialog') ? '對話框' : el?.outerHTML.slice(0, 60)), ring: !!el?.matches(':focus-visible'), dialog: !!document.querySelector('#scene-dialog[data-state="open"]') }
+    })
+    await page.waitForTimeout(1500) // 固定等待:要證明名片「沒有自己再打開」,只能等滿開啟延遲再看
+    return { ...now, again: await page.evaluate((card) => !!document.querySelector(card), PERSON_CARD) }
+  }
+  const away = () => page.mouse.move(2, 700)
+  // 滑進名片會重新起算開啟延遲:等過了再按 Esc,量的才是焦點還回去會不會打開它
+  const esc = async () => { await page.waitForTimeout(1000); await d.press('Escape') } // 固定等待:等過名片的開啟延遲(700 毫秒)
+  const personCard = {
+    away: await afterPersonCard('name', 'data-card-act', away),
+    esc: await afterPersonCard('name', 'data-card-act', esc),
+    detail: await afterPersonCard('name', 'data-card-open', async () => { await waitSel('[data-detail][data-state="open"]', '名片裡的按鈕沒開對話框'); await away(); await page.waitForTimeout(600); await d.click('[data-detail] button[aria-label="關閉"]') }), // 固定等待:名片先收完(關閉延遲加淡出),對話框才關
+    menu: await afterPersonCard('name', 'data-card-more', async () => { await waitSel('[role="menu"][data-state="open"]', '名片裡的選單沒開'); await d.press('Escape'); await esc() }),
+    deadName: await afterPersonCard('plain', 'data-card-act', away),
+    hoverOnly: await afterPersonCard('name', null, away),
+  }
+  // 減少動態:名片當場拿掉,沒有淡出
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  personCard.still = await afterPersonCard('name', 'data-card-act', esc)
+  await page.emulateMedia({ reducedMotion: null })
+  const seenAt = ({ at, dialog, again }) => (dialog && !again ? at : `${at}(對話框${dialog ? '還開著' : '關了'}、名片${again ? '又打開' : '沒再打開'})`)
+  check('F-hovercard-focus', 'contract', '對話框裡按過名片的按鈕:滑鼠移開、按 Esc(含減少動態)、從它開的對話框或選單關掉 → 焦點還給人名,名片不自己再打開;人名停不住焦點 → 對話框本身;只滑過 → 焦點不動',
+    ['away', 'esc', 'detail', 'menu', 'still'].every((k) => seenAt(personCard[k]) === 'name') && !personCard.away.ring && personCard.esc.ring && seenAt(personCard.deadName) === '對話框' && seenAt(personCard.hoverOnly) === '搜尋框', personCard)
   })
 
   await part(STYLED, async () => {
