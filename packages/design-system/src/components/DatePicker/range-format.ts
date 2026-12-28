@@ -342,6 +342,16 @@ export function isDayFirst(formatter: Intl.DateTimeFormat): boolean {
 }
 
 /**
+ * 只打月和日時,日是不是寫在月前面 —— 跟框裡看到的同一個先後:欄位自己只寫月和日(`own` = 產品的 `formatOptions`)→ 照它;年寫在最後的 → 照完整日期
+ *(mt-MT 框裡是「01/07/2026」,只寫月日的格式卻是「07-01」);年寫在最前的看不出來 → 照這個語系只寫月日的寫法(sv-SE「2026-07-01」,只寫月日是「1/7」= 7 月 1 日)。
+ */
+export function isDayFirstNoYear(locale: string, own?: Intl.DateTimeFormatOptions, getFormatter: DateRangeFormatterFactory = defaultFactory): boolean {
+  const full = getFormatter(locale, DATE_RANGE_DEFAULT_DATE_OPTIONS)
+  if (own?.day && !own.year) return isDayFirst(getFormatter(locale, own))
+  return isDayFirst(full.formatToParts(0)[0].type === 'year' ? getFormatter(locale, { month: '2-digit', day: '2-digit' }) : full)
+}
+
+/**
  * 這個語系的月份字(長、短寫)換成英文前三個字母,交給瀏覽器讀才不會認錯:它只看前三個字母,fi「marraskuuta」(11 月)會變成 3 月。
  * 月份帶數字的(zh「7月」)、不是西曆的、年寫在前面的(hu:兩位數的「26. máj. 20.」分不出哪個是年)不換。
  */

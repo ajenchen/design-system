@@ -33,7 +33,7 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { DateGrid, EMPHASIS_FOCUS_RING_CLASSNAME, RANGE_PREVIEW_ARMED_CLASSNAME, RANGE_PREVIEW_CLASSNAMES, RANGE_TRACK_CLASSNAMES } from '@/design-system/components/DateGrid/date-grid'
 import { computeRangePreview, rangePreviewModifiers } from './range-preview'
 // 合併顯示 + 日期 / 時間的預設寫法 + 打字解析的上下午(DATE-TIME(定)2026-11-26:日期一律補零、時間 12 / 24 跟語系;date-picker.spec.md「格式化」)
-import { formatDateRange, formatDateRangeEndpoint, DATE_RANGE_DEFAULT_DATE_OPTIONS, resolveDateRangeFormatOptions, parseTimeText, parseShownDate, isDayFirst, monthWordsToEnglish, endsWithMonthWord, typedMonth, withThisYear, resolveTimePanelFormat, formatPanelTime, timePlaceholder, type TimePanelFormat } from './range-format'
+import { formatDateRange, formatDateRangeEndpoint, DATE_RANGE_DEFAULT_DATE_OPTIONS, resolveDateRangeFormatOptions, parseTimeText, parseShownDate, isDayFirst, isDayFirstNoYear, monthWordsToEnglish, endsWithMonthWord, typedMonth, withThisYear, resolveTimePanelFormat, formatPanelTime, timePlaceholder, type TimePanelFormat } from './range-format'
 // 產品給的日期段寫法(`DateFormatOptions.format`,BL-095):帶時間的值把日期段換成它寫的字,其餘照 Intl 跟語系(date-picker.spec.md「格式化」)
 import { dateSegmentSlotOptions, formatWithDateSegment } from './range-format'
 import { Button } from '@/design-system/components/Button/button'
@@ -246,7 +246,7 @@ function parseDateInput(input: string, opts: { allowTime: boolean; showSeconds: 
   const gregorian = numeric.resolvedOptions().calendar === 'gregory'
   let text = monthWordsToEnglish(trimmed, opts.locale, getDateTimeFormatter)
   // 只打月和日 → 補今年,跟打了完整日期走同一條路(沒有那一天照樣標錯)。不是西曆的語系不補(分不出打的是哪一種年)
-  if (gregorian) text = withThisYear(text, dayBeforeMonth, opts.year)
+  if (gregorian) text = withThisYear(text, isDayFirstNoYear(opts.locale, opts.formatOptions, getDateTimeFormatter), opts.year)
   // 1. ISO date YYYY-MM-DD or with separators / . 年月日(可選時間段:24 小時 HH:MM[:SS],或這個語系的上下午 + 時:分)
   const isoDateMatch = text.match(/^(\d{4})[-/.年]\s*(\d{1,2})[-/.月]\s*(\d{1,2})日?(?:[T\s]\s*(.+))?\s*$/)
   if (isoDateMatch) {
@@ -757,7 +757,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     }, [displayLive, isEditable, writeInput])
     const handleInputCommit = React.useCallback(() => {
       const raw = typedText.current.now
-      // 字沒改 = 值不變,不解析也不送 onChange(任何寫法都一樣):框裡的字是照語系寫的、不一定解析得回去(產品只寫月和日的「07/05」),
+      // 字沒改 = 值不變,不解析也不送 onChange(任何寫法都一樣):框裡的字是照語系寫的、不一定解析得回去(產品只寫年和月的「2026/07」),
       // 日期加時間按「確定」前框裡是面板的草稿,離開欄位也不能替使用者提交。給了日期段寫法(BL-095)時同一條
       // (打過的字照既有解析,不拿函式反解 —— 同 rc-picker「// Only support string type」只拿字串格式解析,
       // https://github.com/react-component/picker/blob/354232c5162cae797517a29202cb1ee718ed1a55/src/PickerInput/Selector/hooks/useInputProps.ts#L105-L119 ;

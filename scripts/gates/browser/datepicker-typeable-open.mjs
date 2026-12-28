@@ -252,7 +252,7 @@ const H_ROWS={
       ['晚換值,帶時間','late','2026-03-01T09:00:00',{...gb,showTime:true},['='+B+' 14:30','Enter','Tab','accept','back','Tab'],['2026-07-05T14:30:00'],'05/07/2026, 14:30'],
       ['晚換值,Esc 還原','late',A,gb,['='+B,'Enter','Escape','Tab'],[B],'01/03/2026'],
       ['晚換值,打回原本那天的寫法','late',A,gb,['='+B,'Enter','=01/03/2026','Tab','accept'],[B,A],'01/03/2026'],
-      ['晚換值,打回原本那天的寫法、欄位只寫月日(這種字讀不回一天)','late',A,{formatOptions:{month:'2-digit',day:'2-digit'}},['='+B,'Enter','=03/01','Tab','accept'],[B,A],'03/01'],
+      ['晚換值,打回原本那天的寫法、欄位只寫年月(這種字讀不回一天)','late',A,{formatOptions:{year:'numeric',month:'2-digit'}},['='+B,'Enter','=2026/03','Tab','accept'],[B,A],'2026/03'],
       ['晚換值,原本是空的、打完又刪光','late',null,gb,['='+B,'Enter','=','Tab','accept'],[B,''],''],
       ['晚換值,原本有值、打完又刪光','late',A,gb,['='+B,'Enter','=','Tab','accept'],[B,''],''],
       ['晚換值,原本是空的、打完按 ×','late',null,{...gb,clearable:true},['='+B,'Enter','clear','accept'],[B,''],''],
@@ -392,11 +392,12 @@ const H_ROWS={
     const bad=[]
     for(const typed of ['5','abc 5','2026','2026-07','2026/05','Mar 2026','02/30/2026','2026 2 30','Feb 30, 26','2/30','2/29','13/1','7/15/2','7/15:30','31/12/2026','10:30 5/20','10:30 2026/05','2026/07/15, 25:99','May 20 2026 10:75','Thu, 12 Mar 2026 23:00:00 GMT']){ const s=await h.typed(typed); if(s.calls.length||!s.invalid) bad.push(`「${typed}」→ ${JSON.stringify(s.calls)}${s.invalid?'':' 沒標錯'}`) }
     return bad.join(';')||null }},
-  'H-typed-no-year':{title:'只打月和日 → 補今年,Enter 或離開後框裡馬上是完整的年月日;日月先後照語系、可以接時間;不可選的日子、不是西曆的語系照樣標錯',run:async(h)=>{
+  'H-typed-no-year':{title:'只打月和日 → 補今年,Enter 或離開後框裡馬上是完整的年月日;日月先後照框裡、框裡看不出來的照語系只寫月日的寫法、可以接時間;不可選的日子、不是西曆的語系照樣標錯',run:async(h)=>{
     const bad=[], D='2026-07-15', T={showTime:true}, gb={locale:'en-GB'}
     for(const [typed,want,shown,props,rule] of [
       ['7/15',D,'2026/07/15'],['7-15',D,'2026/07/15'],['7月15日',D,'2026/07/15'],['Jul 15',D,'2026/07/15'],['15 July',D,'2026/07/15'],['７/１５',D,'2026/07/15'],['2026年7月15日',D,'2026/07/15'],['7/15',D,'07/15/2026',{locale:'en-US'}],
       ['15/7',D,'15/07/2026',gb],['Jul 15',D,'15/07/2026',gb],['15. Juli',D,'15.07.2026',{locale:'de-DE'}],['7/15',null,'7/15',gb],
+      ['1/7','2026-07-01','2026-07-01',{locale:'sv-SE'}],['1/7','2026-01-07','01/07/2026',{locale:'es-PR'}],['1/7','2026-01-07','2026/01/07'], // 年在前的看只寫月日時的先後,年在後的照框裡(es-PR 只寫月日時是日在前;例子要挑 Chromium 有帶的語系,mt-MT 沒帶、退回英文)
       ['7/15 14:30',D+'T14:30:00',null,T],['7/15 下午2:30',D+'T14:30:00',null,{...T,locale:'zh-TW'}],['7月15日 下午2:30',D+'T14:30:00',null,{...T,locale:'zh-TW'}],['Jul 15, 2:30 PM',D+'T14:30:00',null,{...T,locale:'en-US'}],['7/15',D+'T00:00:00',null,T],['7/15 25:99',null,'7/15 25:99',T],
       ['12/22',null,'12/22',{},'today'],['5/7',null,'5/7',{locale:'th-TH'}],
     ]) for(const key of ['Enter','Tab']){
@@ -407,7 +408,7 @@ const H_ROWS={
   'H-typed-hidden-year':{title:'框裡沒寫出年的欄位(產品只寫月和日)只打月和日:原本有值沿用那一年、不悄悄換成今年;沒有值才補今年。框裡看得到年的一律今年',run:async(h)=>{
     const bad=[], md={formatOptions:{month:'2-digit',day:'2-digit'}}
     for(const [value,typed,want,shown,props] of [
-      ['2025-07-15','07/16','2025-07-16','07/16',md],['2024-02-28','2/29','2024-02-29','02/29',md],['2025-07-15','2027/07/16','2027-07-16','07/16',md],['','07/16','2026-07-16','07/16',md],
+      ['2025-07-15','07/16','2025-07-16','07/16',md],['2024-02-28','2/29','2024-02-29','02/29',md],['2025-07-15','2027/07/16','2027-07-16','07/16',md],['','07/16','2026-07-16','07/16',md],['2025-07-15','01/07','2025-07-01','01/07',{...md,locale:'en-ZA'}],['2025-07-15','07/01','2025-07-01','07/01',{formatOptions:{month:'numeric',day:'numeric'},locale:'en-ZA'}],
       ['2025-07-15T09:00:00','07/16 14:30','2025-07-16T14:30:00',null,{...md,showTime:true}],['2025-07-15','7/16','2026-07-16','2026/07/16',{}],
     ]) for(const key of ['Enter','Tab']){
       await h.show({kind:'date',value,props:{typeable:true,...props}}); await h.d.focus('#field input'); await h.d.press('ControlOrMeta+a'); await h.d.type(typed); await h.d.press(key)
@@ -569,8 +570,11 @@ const H_MUTANTS=[
   {title:'只打月和日標錯(修前)',file:H_DP,red:['H-typed-no-year'],run:['H-typed-ok','H-typed-partial'],apply:(s)=>replaceOnce(s,/if \(gregorian\) text = withThisYear\([^\n]*/,'')},
   {title:'只打月和日補去年',file:H_RF,red:['H-typed-no-year'],run:['H-typed-ok','H-typed-partial'],apply:(s)=>replaceOnce(s,/new Date\(\)\.getFullYear\(\)\}\//,'new Date().getFullYear() - 1}/')},
   {title:'只打月和日照瀏覽器補 2001 年',file:H_RF,red:['H-typed-no-year'],run:['H-typed-ok','H-typed-partial'],apply:(s)=>replaceOnce(s,/new Date\(\)\.getFullYear\(\)\}\//,'new Date(`${month}/${day}`).getFullYear()}/')},
-  {title:'框裡沒寫出年也一律補今年(悄悄換掉原本的年)',file:H_DP,red:['H-typed-hidden-year'],run:['H-typed-no-year'],apply:(s)=>replaceOnce(s,/dayBeforeMonth, opts\.year\)/,'dayBeforeMonth)')},
+  {title:'框裡沒寫出年也一律補今年(悄悄換掉原本的年)',file:H_DP,red:['H-typed-hidden-year'],run:['H-typed-no-year'],apply:(s)=>replaceOnce(s,/(withThisYear\(text, .*), opts\.year\)/,'$1)')},
   {title:'框裡看得到年也沿用原值的年',file:H_DP,red:['H-typed-hidden-year'],run:['H-typed-no-year'],apply:(s)=>replaceOnce(s,/year = displayLive\.includes\(own\) \? '' : own/,'year = own')},
+  {title:'只打月和日一律照完整日期的先後(瑞典語「1/7」變 1 月 7 日)',file:H_RF,red:['H-typed-no-year'],run:['H-typed-hidden-year','H-typed-locale-order'],apply:(s)=>replaceOnce(s,/full\.formatToParts\(0\)\[0\]\.type === 'year' \? .* : full\)/,'full)')},
+  {title:'只打月和日一律照只寫月日的先後(跟框裡年在後的相反)',file:H_RF,red:['H-typed-no-year'],run:['H-typed-hidden-year','H-typed-locale-order'],apply:(s)=>replaceOnce(s,/full\.formatToParts\(0\)\[0\]\.type === 'year' \?/,'true ?')},
+  {title:'欄位自己只寫月日時不照它的先後',file:H_RF,red:['H-typed-hidden-year'],run:['H-typed-no-year'],apply:(s)=>replaceOnce(s,/ {2}if \(own\?\.day && .*\n/,'')},
   {title:'不是西曆的語系也補今年',file:H_DP,red:['H-typed-no-year'],run:['H-typed-locale-order'],apply:(s)=>replaceOnce(s,/if \(gregorian\) text = /,'text = ')},
   {title:'分隔與寫法一種一種列(修前)',file:H_DP,red:['H-typed-spellings','H-typed-own-text'],run:['H-typed-ok','H-typed-partial'],apply:(s)=>replaceOnce(s,/const TYPED_FALLBACK_PATTERNS = [\s\S]*? as const\)\n/,`const TYPED_FALLBACK_PATTERNS = [
   [/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4}|\\d{2})(?=$|[\\s,])/, 'mdy'],

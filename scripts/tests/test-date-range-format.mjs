@@ -23,7 +23,7 @@
  *        (c) 打字解析的時間段(parseTimeText):zh-TW「下午2:30」「上午12:00」「下午12:30」、en-US「2:30 PM」「12:05 am」、
  *            en-GB「2:30 pm」、沒有上下午的 24 小時「14:30」、帶秒各得對的時刻;「下午13:00」、認不得的字、前後都有字、24:00、
  *            分 61 各回 null;三個語系 × 0–23 點,預設時間寫法寫出來的字打回去都認得回同一個時刻(往返)。
- *            只打月和日(withThisYear)補今年:時鐘撥到 2031 年,各種寫法、日在前的語系、接時間各得 2031/7/15(Q23);不是只有月和日的字原樣(Q24);指名補哪一年就補那一年(Q25)。
+ *            只打月和日(withThisYear)補今年:時鐘撥到 2031 年,各種寫法、日在前的語系、接時間各得 2031/7/15(Q23);不是只有月和日的字原樣(Q24);指名補哪一年就補那一年(Q25);日月誰在前(Q26、Q27)。
  *        (d) 下拉時間面板的 12 / 24 小時(TIME-12H-PANEL(定)2026-11-26:user 第三輪決策卡點選「A:12 小時語系時,面板加一欄「上午 / 下午」,
  *            時欄改成 1–12;面板標題和空白提示字也用 12 小時」;24 小時語系不變):resolveTimePanelFormat 在 zh-TW / en-US 是 12 小時(上下午的字
  *            取語系)、en-GB 是 24 小時、zh-TW 傳 hourCycle: 'h23' 變 24、en-GB 傳 h12 變 12、ja-JP 傳 hour12 是 h11、DatePicker 的欄位寫法
@@ -99,7 +99,7 @@ async function bundle(file, sources) {
   writeFileSync(join(ROOT, 'scripts/.gate-bundles', file), result.outputFiles[0].text)
 }
 const EXPORTS = [
-  'formatDateRange', 'formatDateRangeEndpoint', 'resolveDateRangeFormatOptions', 'resolveTimeFormatOptions', 'padRangeDateParts', 'matchRangeDayPeriods', 'parseTimeText', 'parseShownDate', 'monthWordsToEnglish', 'endsWithMonthWord', 'withThisYear', 'isDayFirst',
+  'formatDateRange', 'formatDateRangeEndpoint', 'resolveDateRangeFormatOptions', 'resolveTimeFormatOptions', 'padRangeDateParts', 'matchRangeDayPeriods', 'parseTimeText', 'parseShownDate', 'monthWordsToEnglish', 'endsWithMonthWord', 'withThisYear', 'isDayFirst', 'isDayFirstNoYear',
   'resolveTimePanelFormat', 'periodOfHour', 'clockHourValues', 'clockHourLabel', 'hourWithPeriod', 'formatPanelTime', 'timePlaceholder',
 ]
 const assertExports = (lib, label) => {
@@ -303,6 +303,8 @@ const ROWS = [
   ['Q23', '只打月和日 → 補今年:分隔、「月」「日」、英文月份在前在後、接時間都收;兩個數字照語系的先後,寫了月份字或「月」的看字', (lib) => noYear(lib, [['7/15'], ['7-15'], ['7. 15.'], ['7月15日'], ['Jul 15'], ['15 July'], ['7/15 下午2:30'], ['Jul 15, 2:30 PM'], ['15/7', true], ['7月15日', true], ['jul 15', true]]), '2031/7/15 |2031/7/15 |2031/7/15 |2031/7/15 |2031/7/15 |2031/7/15 |2031/7/15 下午2:30|2031/7/15 2:30 PM|2031/7/15 |2031/7/15 |2031/7/15 '],
   ['Q24', '不是只有月和日的字原樣:一段、年月、三段、只有時間、打錯的時間', (lib) => noYear(lib, [['5'], ['12'], ['2026/05/20'], ['7/15/26'], ['7/15/2026'], ['Jul 15 2026 14:30'], ['14:30'], ['7/15:30']]), '5|12|2026/05/20|7/15/26|7/15/2026|Jul 15 2026 14:30|14:30|7/15:30'],
   ['Q25', '指名補哪一年(框裡沒寫出年的欄位 = 原值那一年)→ 補那一年;字裡自己有年照字', (lib) => noYear(lib, [['7/15', false, '2025'], ['2/29', false, '2024'], ['15/7', true, '2025'], ['2026/05/20', false, '2025']]), '2025/7/15 |2024/2/29 |2025/7/15 |2026/05/20'],
+  ['Q26', '只打月和日誰在前:年在後的語系照完整日期(mt-MT 只寫月日時相反),年在最前的看只寫月日時的寫法(sv-SE、en-ZA 日在前,ja-JP 月在前)', (lib) => ['zh-TW', 'ja-JP', 'en-US', 'en-GB', 'sv-SE', 'en-ZA', 'mt-MT', 'es-PR'].map((l) => `${l}:${lib.isDayFirstNoYear(l) ? '日' : '月'}`).join(' '), 'zh-TW:月 ja-JP:月 en-US:月 en-GB:日 sv-SE:日 en-ZA:日 mt-MT:日 es-PR:月'],
+  ['Q27', '欄位自己只寫月和日 → 照它寫的先後(en-ZA 補零「01/07」、不補零「07/01」);有寫年(es-PR「1 de julio de 2026」,數字日期卻是月在前)、沒寫日的不算', (lib) => [['en-ZA', { month: '2-digit', day: '2-digit' }], ['en-ZA', { month: 'numeric', day: 'numeric' }], ['mt-MT', { month: '2-digit', day: '2-digit' }], ['es-PR', { year: 'numeric', month: 'long', day: 'numeric' }], ['zh-TW', { month: 'long' }]].map(([l, own]) => (lib.isDayFirstNoYear(l, own) ? '日' : '月')).join(''), '日月月月月'],
   // 下拉時間面板的 12 / 24 小時(TIME-12H-PANEL(定)2026-11-26)
   ['K1', 'zh-TW 預設時間寫法 → 12 小時面板,上下午字取語系「上午 / 下午」', (lib) => clockOf(lib, 'zh-TW', lib.resolveTimeFormatOptions(false)), JSON.stringify({ hourCycle: 'h12', periodLabels: ['上午', '下午'] })],
   ['K2', 'en-US 預設時間寫法 → 12 小時面板「AM / PM」', (lib) => clockOf(lib, 'en-US', lib.resolveTimeFormatOptions(false)), JSON.stringify({ hourCycle: 'h12', periodLabels: ['AM', 'PM'] })],
@@ -655,6 +657,10 @@ const MUTANTS = [
   ['只打月和日補 2001(瀏覽器自己補的年)', (s, n) => replaceOnce(s, 'year || new Date().getFullYear()}/', 'year || new Date(`${month}/${day}`).getFullYear()}/', n), ['Q23']],
   ['補的年寫死', (s, n) => replaceOnce(s, 'year || new Date().getFullYear()}/', 'year || 2026}/', n), ['Q23']],
   ['指名補哪一年也不聽,一律今年', (s, n) => replaceOnce(s, '${year || new', '${new', n), ['Q25']],
+  ['只打月和日一律照完整日期的先後', (s, n) => replaceOnce(s, "full.formatToParts(0)[0].type === 'year' ? getFormatter(locale, { month: '2-digit', day: '2-digit' }) : full", 'full', n), ['Q26']],
+  ['只打月和日一律照只寫月日的先後', (s, n) => replaceOnce(s, "full.formatToParts(0)[0].type === 'year' ? ", 'true ? ', n), ['Q26', 'Q27']],
+  ['欄位自己只寫月日也不照它', (s, n) => replaceOnce(s, '  if (own?.day && !own.year) return isDayFirst(getFormatter(locale, own))\n', '', n), ['Q27']],
+  ['欄位有寫年也照它的先後', (s, n) => replaceOnce(s, 'own?.day && !own.year', 'own?.day', n), ['Q27']],
   ['只打月和日不看語系的先後', (s, n) => replaceOnce(s, 'if (!+day || (dayFirst && +month))', 'if (!+day)', n), ['Q23']],
   ['兩位數讀一半就算(「7/15:30」變 7/1 5:30)', (s, n) => replaceOnce(s, "*(\\d+(?!\\d)|", '*(\\d+|', n), ['Q24']],
   ['後面還有年也補', (s, n) => replaceOnce(s, '(?=$|\\D*\\d+:)/u', '/u', n), ['Q24']],
@@ -677,7 +683,7 @@ const STATIC_MUTANTS = [
   ['import 語系模組', (s) => `import { DEFAULT_DATE_LOCALE } from '../../lib/date-locale'\n${s}`, /\[S3\]/],
   ['開 timeZone 參數', (s) => s.replace('  locale: string\n  getFormatter?', '  locale: string\n  timeZone?: string\n  getFormatter?'), /\[S4\]/],
 ]
-const RANGE_IMPORT = "import { formatDateRange, formatDateRangeEndpoint, DATE_RANGE_DEFAULT_DATE_OPTIONS, resolveDateRangeFormatOptions, parseTimeText, parseShownDate, isDayFirst, monthWordsToEnglish, endsWithMonthWord, typedMonth, withThisYear, resolveTimePanelFormat, formatPanelTime, timePlaceholder, type TimePanelFormat } from './range-format'\n"
+const RANGE_IMPORT = "import { formatDateRange, formatDateRangeEndpoint, DATE_RANGE_DEFAULT_DATE_OPTIONS, resolveDateRangeFormatOptions, parseTimeText, parseShownDate, isDayFirst, isDayFirstNoYear, monthWordsToEnglish, endsWithMonthWord, typedMonth, withThisYear, resolveTimePanelFormat, formatPanelTime, timePlaceholder, type TimePanelFormat } from './range-format'\n"
 const WIRING_MUTANTS = [
   ['date-picker.tsx 拿掉 import', (p) => p.replace(RANGE_IMPORT, ''), /\[W1\]/],
   ['view 分支不呼叫(永遠兩段)', (p) => p.replace('const mergedText = formatRange\n        ? formatDateRange({', 'const mergedText = false\n        ? formatDateRange({'), /\[W2\]/],
