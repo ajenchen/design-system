@@ -410,7 +410,7 @@ const MUTANTS = [
     id: 'kept-row-keeps-old-min-height',
     what: '沿用的列不跟著換最矮高:量好的列高寫不回去,各區高低不一(只弄整張都畫的表;虛擬捲動的表捲回來那一段會先量不成)',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['H-pinned-expand'],
+    expectRed: ['H-pinned-expand', 'H-select-image', 'H-actions-typing', 'H-late-rows', 'H-empty-and-back', 'H-error-while-open', 'H-cells-back', 'H-edit-escape', 'H-edit-backspace', 'H-font-once'],
     apply: (src) => replaceOnce(src, /!sameDeps\(kept\.place, place\)/, '!sameDeps(top === undefined ? kept.place?.slice(0, 2) : kept.place, top === undefined ? place.slice(0, 2) : place)'),
   },
   {
