@@ -37,18 +37,15 @@ type TallRow = { height: number; chrome: number; boxes: Map<HTMLElement, number>
 
 /** 各區最後一列的底是不是齊的。每列的小數高各自取到 1/64px,列多時累積,所以容差跟著列數放寬。 */
 const lanesLevel = (container: HTMLElement): boolean => {
-  let min = Infinity
-  let max = -Infinity
+  const bottoms: number[] = []
   let count = 0
   for (const lane of container.querySelectorAll<HTMLElement>(':scope > [data-datatable-panel]')) {
     const last = lane.lastElementChild
     if (!(last instanceof HTMLElement)) continue
-    const bottom = last.offsetTop + last.offsetHeight
-    min = Math.min(min, bottom)
-    max = Math.max(max, bottom)
+    bottoms.push(last.offsetTop + last.offsetHeight)
     count = Math.max(count, lane.childElementCount)
   }
-  return max - min <= 1 + count / 64
+  return Math.max(...bottoms) - Math.min(...bottoms) <= 1 + count / 64
 }
 
 export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean, remeasure: () => void, forget: (rowIndex: number) => void): RowHeightWatch {
@@ -142,12 +139,11 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
         lastHeight = height
         continue
       }
-      if (seen.has(entry.target as HTMLElement)) {
-        const row = entry.target as HTMLElement
-        if (rowGrew(row, entry.borderBoxSize?.[0]?.blockSize ?? row.offsetHeight)) stale = true
+      const box = entry.target as HTMLElement
+      if (seen.has(box)) {
+        if (rowGrew(box, entry.borderBoxSize?.[0]?.blockSize ?? box.offsetHeight)) stale = true
         continue
       }
-      const box = entry.target as HTMLElement
       const row = rowOfBox.get(box)
       const tall = row && tallRows.get(row)
       if (!row || !tall) continue

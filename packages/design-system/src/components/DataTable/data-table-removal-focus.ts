@@ -53,6 +53,8 @@ function relayFocusFromHeader(row: HTMLElement, root: HTMLElement, isRowGone: ()
 
 /** 這個元素在哪一張表裡(格子裡可以再放一張表) */
 const tableOf = (el: Element) => el.closest('[role="table"], [role="grid"], [role="treegrid"]')
+/** 展開列裡的另一張表不算 */
+const ownIn = (table: HTMLElement, selector: string) => [...table.querySelectorAll<HTMLElement>(selector)].filter((el) => tableOf(el) === table)
 
 /** 格,或列尾操作那一格(它沒有欄) */
 const SLOT = '[data-column-id], [data-row-actions]'
@@ -78,8 +80,7 @@ export function holdFocusAcrossRegions(root: HTMLElement, barOf: () => HTMLEleme
   const doc = root.ownerDocument
   const isLost = (now: HTMLElement) => isFocusLost(doc.activeElement, now)
   const toTable = (now: HTMLElement) => { if (isLost(now)) handFocusTo(focusableContainer(now), { preventScroll: true }) }
-  const all = (table: HTMLElement, selector: string) => Array.from(table.querySelectorAll<HTMLElement>(selector)).filter((el) => tableOf(el) === table) // 展開列裡的另一張表不算
-  const find = (table: HTMLElement, selector: string) => all(table, selector)[0]
+  const find = (table: HTMLElement, selector: string) => ownIn(table, selector)[0] as HTMLElement | undefined
   const stay = by !== 'region'
   const nameOf = (el: Element) => `${el.getAttribute('role')}|${el.getAttribute('aria-label') ?? el.textContent}`
   const resting = restingFocusOf(doc.activeElement, root)
@@ -109,7 +110,7 @@ export function holdFocusAcrossRegions(root: HTMLElement, barOf: () => HTMLEleme
   // 編輯器已經收掉 → 格裡同一個位置是別的東西(連結、大頭貼),不接
   const kind = (el: Element) => el.tagName + el.getAttribute('role')
   // 這一列(表頭 / 那一筆)的每一格,照畫面順序;格認那一筆資料,不認第幾列
-  const line = all(root, rowIndex == null ? '[role="columnheader"]' : `[data-row-index="${rowIndex}"] :is(${SLOT})`), at = line.indexOf(cell)
+  const line = ownIn(root, rowIndex == null ? '[role="columnheader"]' : `[data-row-index="${rowIndex}"] :is(${SLOT})`), at = line.indexOf(cell)
   const stops = line.map((el) => rowIndex == null ? `[role="columnheader"]${slotSelectorOf(el)}` : `[data-cell-id="${attrValue(el.dataset.cellId ?? '')}"]`)
   // 現在的那一格,與格裡同一個位置的同一種控件;那一格不在了才找這一列的其他格(`still`)
   const lookup = (now: HTMLElement) => {
@@ -172,7 +173,7 @@ export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement |
   const landing = () => {
     const at = isRowGone()
     // 收起的那一列在左 / 中 / 右各有一段,展開鈕可能在另一區;格子裡的另一張表不算
-    const folded = typeof at === 'string' ? Array.from(root.querySelectorAll<HTMLElement>(`[data-row-index="${at}"]`)).filter((el) => tableOf(el) === root) : []
+    const folded = typeof at === 'string' ? ownIn(root, `[data-row-index="${at}"]`) : []
     const to = [...folded.map((el) => controlIn(el, slotSelector, slotIndex)), ...folded.map((el) => controlIn(el, 'button[aria-expanded]', -1))].find(canTakeFocus) ?? (typeof at === 'string' ? root : target()) // 那一列沒畫出來(在別頁、捲在很遠)→ 表格本身,不接別人那一列
     return to === root ? focusableContainer(root) : to
   }
