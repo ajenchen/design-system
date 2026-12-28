@@ -176,14 +176,14 @@ function getCellGeometry(containerEl: HTMLElement | null, cellId: CellId): CellG
       x1 = Math.min(x1, pR.right)
     }
     return {
-      rect: { x: cellR.x, y: cellR.y, width: cellR.width, height: cellR.height },
+      rect: cellR,
       clipRect: { x: x0, y: y0, width: Math.max(0, x1 - x0), height: Math.max(0, y1 - y0) },
       panel,
     }
   }
   const panelR = panelEl.getBoundingClientRect()
   return {
-    rect: { x: cellR.x, y: cellR.y, width: cellR.width, height: cellR.height },
+    rect: cellR,
     // 裁切視窗要的是**可視區**,所以用 client 盒而不是 border 盒:
     // `getBoundingClientRect()` 含 border 也含捲軸,而釘選區的 body panel 帶一條等同水平捲軸高的
     // 透明 `border-bottom`(見 data-table.tsx 的 `hScrollbarGutter` —— 那是讓三區可視列高一致的補償)。
@@ -433,8 +433,16 @@ export function DataTableInteractionLayer({
   //(lib/fixed-layer-origin.ts `originFromInsetLayer`,直接量、不列舉屬性 —— M37);沒有這類祖先時原點 = 視窗,rect 原物件照用、座標逐字不變。
   // 圖層掛上之前(第一次 render)讀不到它 → 視窗;之後每次 render(捲動 / resize / 選取變動都會重畫)都重量。
   const origin = layerRef.current ? originFromInsetLayer(layerRef.current) : VIEWPORT_ORIGIN
-  const hoverLocal = hoverGeo && { rect: toLocalRect(origin, hoverGeo.rect), clipRect: toLocalRect(origin, hoverGeo.clipRect) }
-  const selectedLocal = selectedGeo && { rect: toLocalRect(origin, selectedGeo.rect), clipRect: toLocalRect(origin, selectedGeo.clipRect) }
+  // hover 與 selected 兩圈同一種畫法:可視區裁切盒裡放一圈框
+  const clippedRing = (geo: CellGeometry | null, kind: CellRingKind, cellId?: CellId) => {
+    if (!geo) return null
+    const clipRect = toLocalRect(origin, geo.clipRect)
+    return (
+      <ClipMask clipRect={clipRect}>
+        <CellRingOverlay rect={toRelRect(toLocalRect(origin, geo.rect), clipRect)} kind={kind} cellId={cellId} />
+      </ClipMask>
+    )
+  }
   const activeEditorLocal = activeEditorRect && toLocalRect(origin, activeEditorRect)
   return (
     <div
@@ -444,22 +452,10 @@ export function DataTableInteractionLayer({
     >
       {/* HoverRing — kind=hover(1px var(--border-hover)) z 1。Wrap 在 ClipMask(panel viewport)
           內 → cell scroll 出 panel 時 outline 自動被 mask 裁切,不會 leak 到 panel 外。 */}
-      {hoverLocal && (
-        <ClipMask clipRect={hoverLocal.clipRect}>
-          <CellRingOverlay rect={toRelRect(hoverLocal.rect, hoverLocal.clipRect)} kind="hover" />
-        </ClipMask>
-      )}
+      {clippedRing(hoverGeo, 'hover')}
       {/* SelectionRing — kind=selected(DS 焦點框 `focus-ring-inset`)z 2;幾何與 hover 同一個 rect / ClipMask。
           格裡的控件被鍵盤聚焦、自己畫框時這一圈收起(上方 useCellControlFocusMark 標在圖層根節點 + data-table.css,一次只一個指示器) */}
-      {selectedLocal && (
-        <ClipMask clipRect={selectedLocal.clipRect}>
-          <CellRingOverlay
-            rect={toRelRect(selectedLocal.rect, selectedLocal.clipRect)}
-            kind="selected"
-            cellId={selectedCellId!}
-          />
-        </ClipMask>
-      )}
+      {clippedRing(selectedGeo, 'selected', selectedCellId!)}
       {/* 2026-05-10 retire RangeOuterRing(per user 抓 image 4 + verbatim「range 的 cell 本來就有顏色變化,
           那樣就夠了,不需要再有 2px 藍色的框」)。Range visual now relies purely on cell-bg
           (`--primary-subtle` via `[data-range-cell]` CSS in `data-table.css`)+ 起點格的焦點框
@@ -559,7 +555,6 @@ function CellRingOverlay({ rect, kind, cellId }: {
   cellId?: CellId
 }) {
   const ring = CELL_RING_STYLES[kind]
-  const dataAttr = kind === 'selected' && cellId ? { 'data-selected-cell-id': cellId } : {}
   return (
     <div
       aria-hidden
@@ -572,7 +567,7 @@ function CellRingOverlay({ rect, kind, cellId }: {
         transition: 'none',
         zIndex: ring.zIndex,
       }}
-      {...dataAttr}
+      data-selected-cell-id={cellId}
     />
   )
 }
@@ -596,11 +591,7 @@ function ClipMask({ clipRect, children }: { clipRect: CellRect; children: React.
     <div
       aria-hidden
       style={{
-        position: 'absolute',
-        left: clipRect.x,
-        top: clipRect.y,
-        width: clipRect.width,
-        height: clipRect.height,
+        ...rectStyle(clipRect),
         overflow: 'hidden',
         pointerEvents: 'none',
       }}
