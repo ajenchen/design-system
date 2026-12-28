@@ -446,9 +446,12 @@ test('visual-audit 破預算:小元件整個換掉要紅,沒改、顏色只差�
   assert.deepEqual([swapped.red, swapped.oldRed], [true, false], '16px 圖示換一個:新判定紅、只看百分比不紅')
   assert.equal(swapped.largestBlock, 128)
   assert.equal(judge(icon, page((box) => box(700, 400, 16, 16))).largestBlock, 0, '沒改 → 0')
-  assert.equal(judge(icon, page((box) => box(700, 400, 16, 16, 6))).largestBlock, 0, '顏色差 6 階看不出來')
-  const bone = judge(page((box) => box(100, 600, 600, 30, 245)), page())
-  assert.deepEqual([bone.pct, bone.red], [0, true], '白底上一條 #f5f5f5 骨架整條不見:百分比那條的顏色門檻看不到,最大一塊要看到')
+  assert.equal(judge(icon, page((box) => box(700, 400, 16, 16, 3))).largestBlock, 0, '顏色差 3 階看不出來')
+  // 淺色的一整塊不見:百分比那條的顏色門檻(0.1)都看不到,最大一塊要看到
+  for (const [what, color, h] of [['骨架 #f5f5f5', 245, 30], ['整列的滑過底色 #fafafa', 250, 40]]) {
+    const gone = judge(page((box) => box(100, 600, 1000, h, color)), page())
+    assert.deepEqual([gone.pct, gone.largestBlock, gone.red], [0, 1000 * h, true], `${what} 整塊不見`)
+  }
   // 一行字:每個字 6×2 = 12 點,字距 4px,彼此不相連也算同一塊;同樣 12 點、隔 40px 一個的零星點各算各的
   const glyphs = (step) => judge(page(), page((box) => { for (let k = 0; k < 10; k++) box(100 + k * step, 200, 6, 2) }))
   assert.deepEqual([glyphs(10).largestBlock, glyphs(10).red], [120, true], '換掉一行字')
