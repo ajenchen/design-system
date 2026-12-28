@@ -563,10 +563,10 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     [detailLocale, detailReadFormat, hasDetailDateFormat],
   )
   const agendaRowText = (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => {
-    const { start, end, allDay } = entry // kind 'timed' 一定不是全天(calendar-layout.ts classifyEvent)
-    const range = entry.kind === 'timed' ? timeRangeText(start, end)
+    const { allDay } = entry // kind 'timed' 一定不是全天(calendar-layout.ts classifyEvent)
+    const range = entry.kind === 'timed' ? timeRangeText(entry.start, entry.end)
       : allDay ? dayRangeText(eventFormatters.date, entry)
-      : formatRangeText(agendaDateTime, start, end, detailDateFormat)
+      : formatRangeText(agendaDateTime, entry.start, entry.end, detailDateFormat)
     return { time: allDay ? labels.allDay : range, name: labels.event(entry.event.title, range, allDay) }
   }
   /** 三種檢視共用的參數 */
