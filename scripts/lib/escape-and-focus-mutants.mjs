@@ -327,7 +327,8 @@ export const MUTANTS = [
     what: '不見了的開啟者不記排在它前面的是誰,改給還在的那一塊裡第一個(自己做的清單刪掉中間一列,焦點跳回第一列)',
     file: 'lib/overlay-focus-return.ts',
     // F-return-loop 連帶(BL-1368):Alert 原來位置的下一站同樣由這裡找
-    expectRed: ['F-alert-return', 'F-opener-gone', 'F-return-loop', 'F-more-gone', 'F-opener-gone-closing'],
+    // F-hovercard-row-gone 連帶(BL-1475):名片連同人名那一列一起不見,下一個人名同樣由這裡找
+    expectRed: ['F-alert-return', 'F-opener-gone', 'F-return-loop', 'F-more-gone', 'F-opener-gone-closing', 'F-hovercard-row-gone'],
     apply: (src) => replaceOnce(src, /const after = opener\.isConnected \? opener : prev\?\.isConnected \? prev : null/, 'const after = opener.isConnected ? opener : null as Element | null; void prev'),
   },
   {
