@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { Popover, PopoverAnchor, PopoverBody, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { halfRowCap, OVERLAY_LIST_ROWS } from '@/design-system/tokens/elevation/overlay-geometry'
 import { CALENDAR_GEOMETRY_STYLE } from './calendar-geometry'
-import { calendarTabStop } from './calendar-grid-helpers'
+import { calendarTabStop, closeOtherMoreList } from './calendar-grid-helpers'
 
 /**
  * ── 消費的 SSOT ──
@@ -59,10 +59,10 @@ export interface CalendarMoreBlock {
 interface CalendarMoreListProps {
   /** 這一天(yyyy-MM-dd)。「+N」帶 `data-calendar-more={day}`:格內導覽依日子找到它(排在這一天的事件之後) */
   day: string
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  /** 滑鼠主鍵按下「+N」(click 之前):別一份清單開著就先關(./calendar-grid-helpers.ts closeOtherMoreList;升版回歸,理由見該處) */
-  onTriggerPress: () => void
+  /** 現在開著哪一份(= 它的 `day`);null = 都沒開 */
+  openKey: string | null
+  /** 收更新函式:滑鼠主鍵按下「+N」(click 之前)時,別一份清單開著就先關(./calendar-grid-helpers.ts closeOtherMoreList;升版回歸,理由見該處) */
+  onOpenKeyChange: React.Dispatch<React.SetStateAction<string | null>>
   /**
    * 「+N」那一列:文字、讀屏名稱、第幾列(第 k 列)。null = 這一格現在放得下(清單開著時格子變高,k 重算後不再溢出)——
    * 「+N」不畫,但清單留著直到使用者關掉(Popover 根不跟著「+N」卸載;關閉時焦點改回這一天的日期停靠點)。
@@ -82,8 +82,22 @@ interface CalendarMoreListProps {
   renderRows: () => React.ReactNode
 }
 
-export function CalendarMoreList({ day, open, onOpenChange, onTriggerPress, trigger, title, closeLabel, cellWidth, maxHeight, fallbackFocus, renderRows }: CalendarMoreListProps) {
-  const handleTriggerPointerDown = (e: React.PointerEvent) => { if (e.button === 0) onTriggerPress() }
+/** 開著哪一份、關閉鈕、寬高:格陣把自己收到的那份參數交進來 */
+export const moreListProps = (
+  { moreListKey, onMoreListKeyChange, moreListMaxHeight, labels }: {
+    /** 「+N」清單開在哪一天 / 哪一組(狀態在 Calendar 本體,理由見 calendar.tsx moreListDay) */
+    moreListKey: string | null
+    /** 收更新函式(按下「+N」時先關別一份) */
+    onMoreListKeyChange: React.Dispatch<React.SetStateAction<string | null>>
+    moreListMaxHeight?: number | string
+    labels: { moreListClose: string }
+  },
+  cellWidth: number | null,
+) => ({ openKey: moreListKey, onOpenKeyChange: onMoreListKeyChange, closeLabel: labels.moreListClose, cellWidth, maxHeight: moreListMaxHeight })
+
+export function CalendarMoreList({ day, openKey, onOpenKeyChange, trigger, title, closeLabel, cellWidth, maxHeight, fallbackFocus, renderRows }: CalendarMoreListProps) {
+  const open = openKey === day
+  const handleTriggerPointerDown = (e: React.PointerEvent) => { if (e.button === 0) onOpenKeyChange(closeOtherMoreList(day)) }
   // 錨點 = 「+N」所在的那一格(不是「+N」那顆鈕;calendar.spec.md「位置 = 展開型」)。「+N」卸載後格子還在,留著上一次的格子。
   const cellRef = React.useRef<HTMLElement | null>(null)
   const triggerRef = React.useRef<HTMLButtonElement | null>(null)
@@ -101,7 +115,7 @@ export function CalendarMoreList({ day, open, onOpenChange, onTriggerPress, trig
   // 點外面關掉時焦點留在點的地方(keyboard-model-canonical.md「關了之後焦點去哪」):只有「+N」已經不在、而且不是點外面關的,才改回日期停靠點
   const interactedOutside = React.useRef(false)
   return (
-    <Popover open={open} onOpenChange={onOpenChange}>
+    <Popover open={open} onOpenChange={(next) => onOpenKeyChange(next ? day : null)}>
       {block && trigger && (
         <PopoverTrigger asChild>
           {/* 時間格的「+N」方塊【MORE-BLOCK(定)】:tertiary 按鈕樣式(../Button/button.tsx tertiary:bg-surface text-foreground border-border、

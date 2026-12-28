@@ -867,6 +867,20 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       )
     }
 
+    /** 欄位的 combobox 語意:可打字時在輸入框上,不可打字時在外框上 */
+    const comboboxProps = {
+      role: 'combobox',
+      'aria-label': accessibleName,
+      'aria-labelledby': labelledBy,
+      'aria-invalid': inputInvalid || error || undefined,
+      'aria-required': fieldCtx?.required || undefined,
+      'aria-describedby': ariaDescribedByProp ?? fieldCtx?.descriptionId,
+      // 自己驗出的格式錯沒有文字(說明由外層 Field 給,date-picker.spec.md「驗證時機」):Field 沒標錯就沒有錯誤那一行,不指過去
+      'aria-errormessage': ariaErrorMessageProp ?? (error ? fieldCtx?.errorId : undefined),
+      'aria-haspopup': 'dialog',
+      'aria-expanded': open,
+      'aria-controls': open ? popupId : undefined,
+    } as const
     const triggerText = displayValue
       ? displayLive
       : <span className="text-fg-muted">{resolvedPlaceholder}</span>
@@ -921,17 +935,8 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
             // / aria-*,否則形成「關掉鍵盤 handler 的假 combobox tab stop」+ 內層 input 變成
             // 第二個未命名 tab stop(雙重焦點站)。非 typeable 維持原 div-as-combobox canonical。
             id={typeable ? undefined : controlId}
-            role={typeable ? undefined : 'combobox'}
-            tabIndex={typeable ? undefined : 0}
-            aria-label={typeable ? undefined : accessibleName}
-            aria-labelledby={typeable ? undefined : labelledBy}
-            aria-invalid={typeable ? undefined : (error || undefined)}
-            aria-required={typeable ? undefined : (fieldCtx?.required || undefined)}
-            aria-describedby={typeable ? undefined : (ariaDescribedByProp ?? fieldCtx?.descriptionId)}
-            aria-errormessage={typeable ? undefined : (ariaErrorMessageProp ?? (error ? fieldCtx?.errorId : undefined))}
-            aria-haspopup={typeable ? undefined : 'dialog'}
-            aria-expanded={typeable ? undefined : open}
-            aria-controls={typeable || !open ? undefined : popupId}
+            // 可打字:語意整組在裡面的輸入框;Radix 的觸發鈕會往外框補這三個,明寫 undefined 蓋掉
+            {...(typeable ? { 'aria-haspopup': undefined, 'aria-expanded': undefined, 'aria-controls': undefined } : { tabIndex: 0, ...comboboxProps })}
             data-field-mode="edit"
             // 打錯格式 / 打進不可選的日子:外框跟著紅,不只讀屏知道(date-picker.spec.md「邊界案例」Invalid date input)
             data-error={error || inputInvalid ? '' : undefined}
@@ -983,20 +988,10 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 type="text"
                 id={controlId}
                 name={name}
-                role="combobox"
-                aria-haspopup="dialog"
-                aria-expanded={open}
-                aria-controls={open ? popupId : undefined}
-                aria-label={accessibleName}
-                aria-labelledby={labelledBy}
-                aria-required={fieldCtx?.required || undefined}
-                aria-describedby={ariaDescribedByProp ?? fieldCtx?.descriptionId}
-                // 自己驗出的格式錯沒有文字(說明由外層 Field 給,date-picker.spec.md「驗證時機」):Field 沒標錯就沒有錯誤那一行,不指過去
-                aria-errormessage={ariaErrorMessageProp ?? (error ? fieldCtx?.errorId : undefined)}
+                {...comboboxProps}
                 className={cn(bareInputStyles, 'truncate', !inputDraft && 'placeholder:text-fg-muted')}
                 value={inputDraft}
                 placeholder={resolvedPlaceholder}
-                aria-invalid={inputInvalid || error || undefined}
                 onChange={(e) => { typedText.current.now = e.target.value; setInputDraft(e.target.value); setInputInvalid(false) }}
                 onCompositionStart={() => { composingRef.current = true }}
                 onCompositionEnd={() => { composingRef.current = false }}

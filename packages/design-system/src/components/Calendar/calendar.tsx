@@ -563,16 +563,17 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     [detailLocale, detailReadFormat, hasDetailDateFormat],
   )
   const agendaRowText = (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => {
-    const { title } = entry.event
-    if (entry.kind === 'timed') {
-      const range = timeRangeText(entry.start, entry.end)
-      return { time: range, name: labels.event(title, range, false) }
-    }
-    if (entry.allDay) {
-      return { time: labels.allDay, name: labels.event(title, dayRangeText(eventFormatters.date, entry), true) }
-    }
-    const range = formatRangeText(agendaDateTime, entry.start, entry.end, detailDateFormat)
-    return { time: range, name: labels.event(title, range, false) }
+    const { start, end, allDay } = entry // kind 'timed' 一定不是全天(calendar-layout.ts classifyEvent)
+    const range = entry.kind === 'timed' ? timeRangeText(start, end)
+      : allDay ? dayRangeText(eventFormatters.date, entry)
+      : formatRangeText(agendaDateTime, start, end, detailDateFormat)
+    return { time: allDay ? labels.allDay : range, name: labels.event(entry.event.title, range, allDay) }
+  }
+  /** 三種檢視共用的參數 */
+  const viewProps = {
+    gridRef, framed, loading, labels, locale, formatters, moreLabel, moreListMaxHeight, detailOpenIn,
+    moreListKey: moreListDay, onMoreListKeyChange: setMoreListDay,
+    look: { eventColorOf, barOf, eventModeOf, renderEventTile },
   }
 
   return (
@@ -644,12 +645,9 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           月格陣的 JSX 住 ./calendar-month-grid.tsx(BL-018 拆檔),狀態與接線留在這裡。 */}
       {view === 'month' ? (
         <CalendarMonthGrid
-          gridRef={gridRef}
+          {...viewProps}
           weeksGridRef={weeksGridRef}
-          framed={framed}
-          loading={loading}
           monthTitle={monthTitle}
-          labels={labels}
           onGridKeyDown={handleGridKeyDown}
           onGridPointerDown={handleGridPointerDown}
           gridTemplateColumns={gridTemplateColumns}
@@ -662,7 +660,6 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           refDate={refDate}
           today={resolvedToday}
           dayLabel={dayLabel}
-          formatters={formatters}
           focusedDate={focusedDate}
           onDayFocus={setFocusedDateState}
           focusedWeek={focusedWeek}
@@ -672,52 +669,29 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           dayStopOf={dayStopOf}
           dayStopByIso={dayStopByIso}
           eventText={eventText}
-          eventModeOf={eventModeOf}
-          eventColorOf={eventColorOf}
-          barOf={barOf}
-          renderEventTile={renderEventTile}
-          detailOpenIn={detailOpenIn}
-          moreListDay={moreListDay}
-          setMoreListDay={setMoreListDay}
-          moreLabel={moreLabel}
           columnWidth={columnWidth}
-          moreListMaxHeight={moreListMaxHeight}
           normalizedEvents={normalizedEvents}
-          locale={locale}
         />
       ) : view === 'agenda' ? (
         <AgendaView
-          gridRef={gridRef}
+          {...viewProps}
           days={periodDays}
           events={normalizedEvents}
-          locale={locale}
-          labels={labels}
           listName={labels.agenda(periodTitle)}
-          framed={framed}
-          loading={loading}
           todayMs={todayDayMs}
           dayTitle={formatters.listTitle}
           rowText={agendaRowText}
-          eventModeOf={eventModeOf}
-          eventColorOf={eventColorOf}
-          barOf={barOf}
-          renderEventTile={renderEventTile}
-          detailOpenIn={detailOpenIn}
         />
       ) : (
         <TimeGridView
-          gridRef={gridRef}
+          {...viewProps}
           entrySlotRef={entrySlotRef}
           view={view}
           days={periodDays}
           todayMs={todayDayMs}
           nowMs={nowMs}
           events={normalizedEvents}
-          locale={locale}
-          labels={labels}
           gridName={view === 'week' ? labels.weekGrid(periodTitle) : labels.dayGrid(periodTitle)}
-          framed={framed}
-          loading={loading}
           onDateActivate={datesInteractive ? (date, allDay) => onDateClick(date, { allDay }) : null}
           onGoToDay={goToDay}
           onNavigate={(date) => setRefDate(startOfDay(date))}
@@ -727,17 +701,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           eventTimeFormat={JSON.parse(eventTimeFormatKey) as Intl.DateTimeFormatOptions}
           timeFormat={eventFormatters.time}
           timeRangeText={timeRangeText}
-          formatters={formatters}
           barText={eventText}
-          moreLabel={moreLabel}
-          moreListKey={moreListDay}
-          onMoreListKeyChange={setMoreListDay}
-          moreListMaxHeight={moreListMaxHeight}
-          eventModeOf={eventModeOf}
-          eventColorOf={eventColorOf}
-          barOf={barOf}
-          renderEventTile={renderEventTile}
-          detailOpenIn={detailOpenIn}
         />
       )}
 

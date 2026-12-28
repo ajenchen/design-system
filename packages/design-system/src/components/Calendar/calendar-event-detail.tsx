@@ -296,20 +296,30 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
   // 起訖拆成兩欄(2026-12-08 BL-353,user「popover內我覺得好像可以把起訖拆開」):開始、結束各自一個 Field,各自就地改一端 ——
   // 一個 Field 只有一個控件(../Field/field.spec.md「結構」control slot、FieldContext 單一 id;M4 一組控件不共用 fieldCtx.id),
   // DatePicker.Range 沒有上下兩列的排法,所以不是「一個 Field 兩列」。另一端怎麼跟:calendar-layout.ts startChangePatch / endChangePatch。
+  /** 一欄:標籤 + 控件 */
+  const row = (field: CalendarEventDetailField, label: string, control: React.ReactNode) => (
+    <Field data-calendar-detail-field={field}>
+      <FieldLabel>{label}</FieldLabel>
+      {control}
+    </Field>
+  )
+  /** 地點、說明:一欄文字;只能看而且沒有值時不列 */
+  const textRow = (field: 'location' | 'description', label: string, placeholder: string, multiline?: boolean) =>
+    picked.has(field) && (editable || !!event[field]) && row(field, label,
+      <InlineEdit multiline={multiline} value={event[field] ?? ''} label={label} placeholder={placeholder} editable={editable} onCommit={(next) => onChange({ [field]: next })} />)
   const endpoint = (which: 'start' | 'end') => {
-    const label = which === 'start' ? labels.detailStart : labels.detailEnd
-    return (
-      <Field data-calendar-detail-field={which}>
-        <FieldLabel>{label}</FieldLabel>
+    const isEnd = which === 'end'
+    const label = isEnd ? labels.detailEnd : labels.detailStart
+    return row(which, label,
         <InlineEdit<string>
-          value={which === 'start' ? range[0] : range[1]}
+          value={range[isEnd ? 1 : 0]}
           label={label}
           editable={editable}
           // 改開始 = 整筆移過去、長度不變;改結束 = 只改結束。全天的結束日「含」→ end「不含」在 calendar-layout.ts 換算。
           // 早於開始:編輯中按「確定」不提交、留在編輯中標錯(下方 renderEdit);仍帶著它離開(點外面)= InlineEdit 照常結算,這裡不交回
           // (inline-edit.spec.md「驗證」:在 onCommit 做值檢查,reject 時可不呼叫真正的資料更新)
           onCommit={(next) => {
-            const patch = which === 'start' ? startChangePatch(range, allDay, next) : endChangePatch(range, allDay, next)
+            const patch = (isEnd ? endChangePatch : startChangePatch)(range, allDay, next)
             if (patch) onChange(patch)
           }}
           // 平常:一端一行,DatePicker 的檢視(寫法 = Calendar 交進來的 readFormat;全天只有日期、有時段寫到幾點 —— 分得出全天,ALLDAY-VIEW(定))
@@ -322,7 +332,7 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
           // 同一天選了比開始早的時刻(DatePicker 沒有停用時刻的參數):不提交、留在編輯中,結束欄紅框 + 一句說明
           // (inline-edit.spec.md「驗證」:經 renderEdit 傳帶 error 的 Field 控件;form-validation.spec.md:業務驗證經 error 呈現、紅框之外必有文字訊息)
           renderEdit={(p) => {
-            const endBeforeStart = (value: string) => which === 'end' && endChangePatch(range, allDay, value) === null
+            const endBeforeStart = (value: string) => isEnd && endChangePatch(range, allDay, value) === null
             const invalid = endBeforeStart(p.value)
             return (
               <>
@@ -336,7 +346,7 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
                   weekStartsOn={weekStartsOn}
                   formatOptions={formatOptions}
                   format={dateFormat}
-                  disabledDate={which === 'end' ? (date) => date < startDay : undefined}
+                  disabledDate={isEnd ? (date) => date < startDay : undefined}
                   aria-label={label}
                   onChange={(next) => {
                     if (!next) return
@@ -348,8 +358,7 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
               </>
             )
           }}
-        />
-      </Field>
+        />,
     )
   }
   return (
@@ -360,37 +369,19 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
     <FieldGroup ref={groupRef} orientation="horizontal" labelWidth={`fit-content(${labelMax}px)`} className="gap-[var(--layout-space-tight)]">
       {/* 標題:可改時才列,第一欄(Field + InlineEdit,與其他欄同一套);只能看時不列 —— 事件名稱已在標題列(同「全天」只能看時不畫的邏輯)【DT-TITLE(定)】。
           清空後提交 = 還原原值(不交回空標題) */}
-      {editable && picked.has('title') && (
-        <Field data-calendar-detail-field="title">
-          <FieldLabel>{labels.detailTitle}</FieldLabel>
-          <InlineEdit value={event.title} label={labels.detailTitle} onCommit={(next) => { if (next.trim() !== '') onChange({ title: next }) }} />
-        </Field>
+      {editable && picked.has('title') && row('title', labels.detailTitle,
+          <InlineEdit value={event.title} label={labels.detailTitle} onCommit={(next) => { if (next.trim() !== '') onChange({ title: next }) }} />,
       )}
       {picked.has('start') && endpoint('start')}
       {picked.has('end') && endpoint('end')}
       {/* 只能看時不畫這一欄【ALLDAY-VIEW(定)】:開始 / 結束的寫法已分得出全天(全天只寫日期、有時段寫到幾點),整欄不渲染 = 讀屏與 Tab 順序跟著少一欄 */}
-      {editable && picked.has('allDay') && (
-        <Field data-calendar-detail-field="allDay">
-          <FieldLabel>{labels.detailAllDay}</FieldLabel>
-          {/* 直接切換(就地編輯沒有給布林值的編輯態;同 DataTable 布林欄 data-table.spec.md「Inline Edit — per-column opt-in」boolean 列) */}
-          <Switch checked={allDay} onCheckedChange={onToggleAllDay} />
-        </Field>
+      {editable && picked.has('allDay') && row('allDay', labels.detailAllDay,
+          /* 直接切換(就地編輯沒有給布林值的編輯態;同 DataTable 布林欄 data-table.spec.md「Inline Edit — per-column opt-in」boolean 列) */
+          <Switch checked={allDay} onCheckedChange={onToggleAllDay} />,
       )}
-      {picked.has('location') && (editable || !!event.location) && (
-        <Field data-calendar-detail-field="location">
-          <FieldLabel>{labels.detailLocation}</FieldLabel>
-          <InlineEdit value={event.location ?? ''} label={labels.detailLocation} placeholder={labels.detailLocationPlaceholder} editable={editable} onCommit={(next) => onChange({ location: next })} />
-        </Field>
-      )}
-      {picked.has('description') && (editable || !!event.description) && (
-        <Field data-calendar-detail-field="description">
-          <FieldLabel>{labels.detailDescription}</FieldLabel>
-          <InlineEdit multiline value={event.description ?? ''} label={labels.detailDescription} placeholder={labels.detailDescriptionPlaceholder} editable={editable} onCommit={(next) => onChange({ description: next })} />
-        </Field>
-      )}
-      {picked.has('category') && categories && (editable || !!category) && (
-        <Field data-calendar-detail-field="category">
-          <FieldLabel>{labels.detailCategory}</FieldLabel>
+      {textRow('location', labels.detailLocation, labels.detailLocationPlaceholder)}
+      {textRow('description', labels.detailDescription, labels.detailDescriptionPlaceholder, true)}
+      {picked.has('category') && categories && (editable || !!category) && row('category', labels.detailCategory,
           <InlineEdit<string>
             value={category?.id ?? ''}
             label={labels.detailCategory}
@@ -408,8 +399,7 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
               <SelectEdit size={p.size} value={p.value} options={categoryOptions} label={labels.detailCategory}
                 onChange={(next) => { p.onChange(next); p.commit() }} />
             )}
-          />
-        </Field>
+          />,
       )}
       {detail.renderExtra?.(event)}
     </FieldGroup>

@@ -406,23 +406,28 @@ export function MonthEventPiece({
   )
 }
 
+/** 一筆事件怎麼畫、點了做什麼(Calendar 本體給,月格 / 時間格 / 議程 / 「+N」清單同一份) */
+export interface EventLook {
+  /** 這一筆畫出來的顏色(事件自己的 > 來源的 > blue) */
+  eventColorOf: (event: CalendarEvent) => CategoricalColor
+  /** 色條的顏色與有底色的長相畫不畫(CLICKUP-BAR) */
+  barOf: (event: CalendarEvent) => { color: CategoricalColor; onFill: boolean }
+  eventModeOf: (event: CalendarEvent) => EventPieceMode
+  renderEventTile?: (event: CalendarEvent, segment: CalendarEventSegment) => React.ReactNode
+}
+
 /** 清單裡的一列(「+N」清單、議程):跟格內同一個元件,只換宿主 = 原生 <button> */
 export function eventListItem(
   entry: React.ComponentProps<typeof MonthEventPiece>['entry'],
   segment: CalendarEventSegment,
-  { time, name }: { time: string | null; name: string },
+  text: { time: string | null; name: string },
   detailOpen: boolean,
-  { eventColorOf, barOf, eventModeOf, renderEventTile }: {
-    eventColorOf: (event: CalendarEvent) => CategoricalColor
-    barOf: (event: CalendarEvent) => { color: CategoricalColor; onFill: boolean }
-    eventModeOf: (event: CalendarEvent) => EventPieceMode
-    renderEventTile?: (event: CalendarEvent, segment: CalendarEventSegment) => React.ReactNode
-  },
+  { eventColorOf, barOf, eventModeOf, renderEventTile }: EventLook,
 ) {
   return (
     <div key={entry.event.id} role="listitem">
-      <MonthEventPiece entry={entry} segment={segment} grid={null} color={eventColorOf(entry.event)} bar={barOf(entry.event)} time={time} name={name}
-        mode={eventModeOf(entry.event)} renderEventTile={renderEventTile} detailOpen={detailOpen} />
+      <MonthEventPiece entry={entry} segment={segment} color={eventColorOf(entry.event)} bar={barOf(entry.event)} mode={eventModeOf(entry.event)} renderEventTile={renderEventTile}
+        {...text} grid={null} detailOpen={detailOpen} />
     </div>
   )
 }

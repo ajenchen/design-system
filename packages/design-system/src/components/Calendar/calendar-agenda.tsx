@@ -3,11 +3,10 @@
 import * as React from 'react'
 import { format, startOfDay } from 'date-fns'
 import { cn } from '@/lib/utils'
-import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
-import { layoutDay, type CalendarEventSegment, type CalendarLayoutPiece, type NormalizedCalendarEvent } from './calendar-layout'
-import { eventListItem, type EventPieceMode } from './calendar-event-piece'
+import { layoutDay, type CalendarLayoutPiece, type NormalizedCalendarEvent } from './calendar-layout'
+import { eventListItem, type EventLook } from './calendar-event-piece'
 import { DATE_BOX_LAYOUT } from './calendar-month-grid'
 import type { CalendarEvent, CalendarLabels } from './calendar-props'
 
@@ -39,17 +38,14 @@ interface AgendaViewProps {
   todayMs: number
   dayTitle: Intl.DateTimeFormat
   rowText: (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => { time: string; name: string }
-  eventModeOf: (event: CalendarEvent) => EventPieceMode
-  eventColorOf: (event: CalendarEvent) => CategoricalColor
-  barOf: (event: CalendarEvent) => { color: CategoricalColor; onFill: boolean }
-  renderEventTile?: (event: CalendarEvent, segment: CalendarEventSegment) => React.ReactNode
+  look: EventLook
   detailOpenIn: (host: 'grid' | 'list', id: string) => boolean
 }
 
 /** 議程載入中畫幾格骨架(日期框 + 一列)【AI 推導】 */
 const AGENDA_LOADING_DAYS = 3
 
-export function AgendaView({ gridRef, days, events, locale, labels, listName, framed, loading, todayMs, dayTitle, rowText, eventModeOf, eventColorOf, barOf, renderEventTile, detailOpenIn }: AgendaViewProps) {
+export function AgendaView({ gridRef, days, events, locale, labels, listName, framed, loading, todayMs, dayTitle, rowText, look, detailOpenIn }: AgendaViewProps) {
   // 只列有事件的日子(D16);跨日事件在涵蓋的每一天各列一次(calendar-layout.ts layoutDay:順序同格內排序、這一天之前 / 之後還有的那一端直角)
   const dayRows = React.useMemo(
     () => (loading ? days.slice(0, AGENDA_LOADING_DAYS).map((day) => ({ day, rows: [] })) : days.map((day) => ({ day, rows: layoutDay({ day, events, locale }) })).filter((d) => d.rows.length > 0)),
@@ -95,7 +91,7 @@ export function AgendaView({ gridRef, days, events, locale, labels, listName, fr
                   <div role="list" className="flex flex-col gap-[var(--calendar-gap)] min-w-0">
                     {loading ? (
                       <div role="listitem"><Skeleton aria-hidden className="h-[var(--tag-height-md)] w-full" /></div>
-                    ) : rows.map(({ entry, segment }) => eventListItem(entry, segment, rowText(entry), detailOpenIn('grid', entry.event.id), { eventColorOf, barOf, eventModeOf, renderEventTile }))}
+                    ) : rows.map(({ entry, segment }) => eventListItem(entry, segment, rowText(entry), detailOpenIn('grid', entry.event.id), look))}
                   </div>
                 </div>
               )

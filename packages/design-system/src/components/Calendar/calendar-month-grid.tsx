@@ -4,14 +4,13 @@
 import * as React from 'react'
 import { format, isSameDay, isSameMonth } from 'date-fns'
 import { cn } from '@/lib/utils'
-import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { layoutDay, type CalendarEventSegment, type CalendarLayoutPiece, type CalendarMonthLayout, type NormalizedCalendarEvent } from './calendar-layout'
-import { CalendarMoreList } from './calendar-more-list'
-import { MonthEventPiece, eventListItem, type EventPieceMode } from './calendar-event-piece'
-import { CALENDAR_OWN_CLICK, closeOtherMoreList } from './calendar-grid-helpers'
+import { CalendarMoreList, moreListProps } from './calendar-more-list'
+import { MonthEventPiece, eventListItem, type EventLook } from './calendar-event-piece'
+import { CALENDAR_OWN_CLICK } from './calendar-grid-helpers'
 import type { CalendarEvent, CalendarLabels } from './calendar-props'
 
 /**
@@ -72,15 +71,12 @@ interface CalendarMonthGridProps {
   dayStopByIso: (iso: string) => HTMLElement | null
   /** columns = 這一段橫跨幾欄(寬夠不夠寫時間);「+N」清單裡 = null,不看欄寬 */
   eventText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null) => { time: string | null; name: string }
-  eventModeOf: (event: CalendarEvent) => EventPieceMode
-  eventColorOf: (event: CalendarEvent) => CategoricalColor
-  barOf: (event: CalendarEvent) => { color: CategoricalColor; onFill: boolean }
-  renderEventTile?: (event: CalendarEvent, segment: CalendarEventSegment) => React.ReactNode
+  look: EventLook
   detailOpenIn: (host: 'grid' | 'list', id: string) => boolean
   /** 「+N」清單開在哪一天(狀態在 Calendar 本體,理由見 calendar.tsx moreListDay) */
-  moreListDay: string | null
+  moreListKey: string | null
   /** 收更新函式(按下「+N」時 ./calendar-grid-helpers.ts closeOtherMoreList 先關別一份) */
-  setMoreListDay: React.Dispatch<React.SetStateAction<string | null>>
+  onMoreListKeyChange: React.Dispatch<React.SetStateAction<string | null>>
   moreLabel: (count: number) => string
   columnWidth: number | null
   moreListMaxHeight?: number | string
@@ -88,12 +84,100 @@ interface CalendarMonthGridProps {
   locale: string
 }
 
-export function CalendarMonthGrid({
-  gridRef, weeksGridRef, framed, loading, monthTitle, labels, onGridKeyDown: handleGridKeyDown, onGridPointerDown: handleGridPointerDown,
-  gridTemplateColumns, showWeekNumbers, weekdays, narrow, weeks, weekCount, monthLayout, refDate, today: resolvedToday, dayLabel, formatters,
-  focusedDate, onDayFocus: setFocusedDateState, focusedWeek, onWeekFocus, onGoToWeek, onDateClick, dayStopOf, dayStopByIso, eventText, eventModeOf, eventColorOf, barOf, renderEventTile,
-  detailOpenIn, moreListDay, setMoreListDay, moreLabel, columnWidth, moreListMaxHeight, normalizedEvents, locale,
-}: CalendarMonthGridProps) {
+/**
+ * 一天的事件區(月格一格、週 / 日的全天列一格同一份) = CSS grid,一列一條車道(calendar.spec.md「跨日長條」車道分配:每一列在一週裡的 y 位置固定,長條才能在相鄰格對齊):
+ * 列高 = 事件列 Tag md(--tag-height-md 24)、列距 4(--calendar-gap;item-anatomy.spec.md「對照表」standalone pill ≥ 4)。
+ * 列數 = 這一格要顯示的列(rowsShown);每一段放在自己的車道那一列(gridRow = 車道 + 1),從左邊格子橫跨過來的長條佔的列
+ * 這裡空著、由那條長條蓋過來。欄 = minmax(0, 1fr):格子不裁左右(讓長條畫過去),單格的列不得被長標題撐寬。
+ * shrink-0:列是固定高的單位,格子比內容矮時不壓扁列;k 由量到的格高算,放得下才畫(2026-11-25 首版這裡是 min-h-0,
+ * 最小高的週事件列只剩 23、格子再矮多筆的列縮到 21、「+N」縮到 15.6)。
+ */
+export function dayEvents(
+  props: Pick<CalendarMonthGridProps, 'loading' | 'labels' | 'locale' | 'formatters' | 'look' | 'detailOpenIn' | 'moreLabel' | 'moreListKey' | 'onMoreListKeyChange' | 'moreListMaxHeight'>,
+  { day, iso, col, week, isos, rows, maxRows, fullDate, cellWidth, events, eventText, fallbackFocus }: {
+    day: Date
+    iso: string
+    /** 這一天是這一列的第幾格 */
+    col: number
+    /** 這一列(月格一週、全天列整列)的版面與每一格的日子(yyyy-MM-dd) */
+    week: CalendarMonthLayout<CalendarEvent>['weeks'][number]
+    isos: readonly string[]
+    /** 畫幾列;0 = 不設列 */
+    rows: number
+    maxRows: number
+    fullDate: string
+    cellWidth: number | null
+    events: readonly NormalizedCalendarEvent<CalendarEvent>[]
+    eventText: CalendarMonthGridProps['eventText']
+    fallbackFocus: () => HTMLElement | null
+  },
+) {
+  const { moreCount } = week.cells[col]
+  const { eventColorOf, barOf, eventModeOf, renderEventTile } = props.look
+  return (
+    <div
+      className="grid gap-y-[var(--calendar-gap)] shrink-0"
+      style={{
+        gridTemplateColumns: 'minmax(0, 1fr)',
+        gridTemplateRows: rows > 0 ? `repeat(${rows}, var(--tag-height-md))` : undefined,
+      }}
+    >
+      {/* 載入中:事件區換成一條與事件列同高的骨架(calendar.spec.md「狀態與邊界案例」載入中【Q11(定);一條是 AI 推導】),
+          不畫事件與「+N」。形狀對齊事件列(高 h-[var(--tag-height-md)]、rounded-md,skeleton.spec.md「禁止事項」);aria-hidden(同檔「A11y 預設」),
+          格陣另帶 aria-busy。點空白新增、鍵盤走格不受影響(格子與日期鈕照畫)。 */}
+      {props.loading ? <Skeleton aria-hidden className="h-[var(--tag-height-md)] w-full" /> : <>
+      {week.pieces.filter((piece) => piece.startCol === col).map((piece) => {
+        const { event } = piece.entry
+        // 長相由版面的 kind 決定(長條 / 有時段);這裡決定顏色(事件自己的 → 所屬來源的 → 都沒有 / 認不得 = blue)、時間與名稱、點了開什麼(eventModeOf),
+        // 色表在 MonthEventPiece 裡按名字取(見 ./calendar-event-piece.tsx「事件的顏色」)
+        return (
+          <MonthEventPiece
+            key={`${event.id}@${piece.startCol}`}
+            entry={piece.entry}
+            segment={piece.segment}
+            color={eventColorOf(event)} bar={barOf(event)}
+            mode={eventModeOf(event)}
+            renderEventTile={renderEventTile}
+            grid={{
+              lane: piece.lane,
+              covers: isos.slice(piece.startCol, piece.startCol + piece.span).join(' '),
+              span: piece.span,
+              endsAtLastColumn: piece.startCol + piece.span === isos.length,
+            }}
+            {...eventText(piece.entry, piece.segment, piece.span)}
+            detailOpen={props.detailOpenIn('grid', event.id)}
+          />
+        )
+      })}
+      {/* 「+N」列與當天清單(./calendar-more-list.tsx):「+N」佔第 k 列、與事件列同高 24、左右內距 8(calendar.spec.md「間距」「+N」列、
+          「每格筆數與「+N」」);N = 這一格車道 ≥ k−1 的筆數(看車道不看筆數,總帳更正 #7)。點它開當天完整清單、不會在這天新增(格子略過,CALENDAR_OWN_CLICK)。
+          清單開在這一天時,即使這一格已放得下(「+N」不畫)也留著 Popover 根(見 calendar.tsx moreListDay)。 */}
+      {(moreCount > 0 || props.moreListKey === iso) && (
+        <CalendarMoreList
+          day={iso}
+          {...moreListProps(props, cellWidth)}
+          trigger={moreCount > 0
+            ? { text: props.moreLabel(moreCount), name: props.labels.more(fullDate, moreCount), gridRow: maxRows }
+            : null}
+          title={props.formatters.listTitle.format(day)}
+          fallbackFocus={fallbackFocus}
+          renderRows={() => layoutDay({ day, events, locale: props.locale }).map(({ entry, segment }) =>
+            // 順序同格內排序、跨日事件以「這一天」為範圍算兩端(calendar-layout.ts layoutDay)
+            eventListItem(entry, segment, eventText(entry, segment, null), props.detailOpenIn('list', entry.event.id), props.look))}
+        />
+      )}
+      </>}
+    </div>
+  )
+}
+
+export function CalendarMonthGrid(props: CalendarMonthGridProps) {
+  const {
+    gridRef, weeksGridRef, framed, loading, monthTitle, labels, onGridKeyDown: handleGridKeyDown, onGridPointerDown: handleGridPointerDown,
+    gridTemplateColumns, showWeekNumbers, weekdays, narrow, weeks, weekCount, monthLayout, refDate, today: resolvedToday, dayLabel, formatters,
+    focusedDate, onDayFocus: setFocusedDateState, focusedWeek, onWeekFocus, onGoToWeek, onDateClick, dayStopOf, dayStopByIso, eventText,
+    columnWidth, normalizedEvents,
+  } = props
   // 可點與否只看明示的 readOnlyDates(Calendar 本體傳 null);M23(f)
   const datesInteractive = onDateClick !== null
   return (
@@ -187,10 +271,10 @@ export function CalendarMonthGrid({
                     {onGoToWeek ? (
                       <button
                         type="button"
-                        data-calendar-week={format(week.visibleDays[0], 'yyyy-MM-dd')}
-                        tabIndex={focusedWeek === format(week.visibleDays[0], 'yyyy-MM-dd') ? 0 : -1}
+                        data-calendar-week={isos[0]}
+                        tabIndex={focusedWeek === isos[0] ? 0 : -1}
                         aria-label={labels.goToWeek(week.number)}
-                        onFocus={() => onWeekFocus(format(week.visibleDays[0], 'yyyy-MM-dd'))}
+                        onFocus={() => onWeekFocus(isos[0])}
                         onClick={() => onGoToWeek(week.visibleDays[0])}
                         className={cn(DATE_BOX_LAYOUT, 'rounded-full cursor-pointer')}
                       >
@@ -210,7 +294,6 @@ export function CalendarMonthGrid({
                   // 這一格的版面:畫在這一格上的段(含從左邊橫跨過來的長條)、要幾列 m、「+N」的 N(看最高佔用車道,calendar.spec.md「每格筆數與「+N」」)
                   const cellLayout = weekLayout.cells[colIdx]
                   // DOM 放在這一格的段(起始欄 = 這一欄;長條畫過後面幾格)
-                  const ownPieces = weekLayout.pieces.filter((piece) => piece.startCol === colIdx)
                   // 從左邊格子橫跨過來的長條(DOM 在它這一週第一個看得見的日子,不在這一格;依車道由上而下)。日期格唯讀時格子的名稱由內容來,
                   // 這幾條的標題不在這一格的 DOM 裡 → 另補只給讀屏的標題(calendar.spec.md「A11y 預設」:readOnlyDates 時讀屏要念到每個事件標題)。
                   // 2026-11-25 前多日事件每涵蓋一天各畫一塊,每一格本來就念得到;改成一條長條後要補,否則第 2 天起的格子只念到筆數。
@@ -356,72 +439,10 @@ export function CalendarMonthGrid({
                         )}
                       </div>
 
-                      {/* 事件區 = CSS grid,一列一條車道(calendar.spec.md「跨日長條」車道分配:每一列在一週裡的 y 位置固定,長條才能在相鄰格對齊):
-                          列高 = 事件列 Tag md(--tag-height-md 24)、列距 4(--calendar-gap;item-anatomy.spec.md「對照表」standalone pill ≥ 4)。
-                          列數 = 這一格要顯示的列(rowsShown);每一段放在自己的車道那一列(gridRow = 車道 + 1),從左邊格子橫跨過來的長條佔的列
-                          這裡空著、由那條長條蓋過來。欄 = minmax(0, 1fr):格子不裁左右(讓長條畫過去),單格的列不得被長標題撐寬。
-                          shrink-0:列是固定高的單位,格子比內容矮時不壓扁列;k 由量到的格高算,放得下才畫(2026-11-25 首版這裡是 min-h-0,
-                          最小高的週事件列只剩 23、格子再矮多筆的列縮到 21、「+N」縮到 15.6)。 */}
-                      <div
-                        className="grid gap-y-[var(--calendar-gap)] shrink-0"
-                        style={{
-                          gridTemplateColumns: 'minmax(0, 1fr)',
-                          gridTemplateRows: !loading && rowsShown > 0 ? `repeat(${rowsShown}, var(--tag-height-md))` : undefined,
-                        }}
-                      >
-                        {/* 載入中:事件區換成一條與事件列同高的骨架(calendar.spec.md「狀態與邊界案例」載入中【Q11(定);一條是 AI 推導】),
-                            不畫事件與「+N」。形狀對齊事件列(高 h-[var(--tag-height-md)]、rounded-md,skeleton.spec.md「禁止事項」);aria-hidden(同檔「A11y 預設」),
-                            格陣另帶 aria-busy。點空白新增、鍵盤走格不受影響(格子與日期鈕照畫)。 */}
-                        {loading ? <Skeleton aria-hidden className="h-[var(--tag-height-md)] w-full" /> : <>
-                        {ownPieces.map((piece) => {
-                          const { event } = piece.entry
-                          // 長相由版面的 kind 決定(長條 / 有時段);這裡決定顏色(事件自己的 → 所屬來源的 → 都沒有 / 認不得 = blue)、時間與名稱、點了開什麼(eventModeOf),
-                          // 色表在 MonthEventPiece 裡按名字取(見 ./calendar-event-piece.tsx「事件的顏色」)
-                          const { time, name } = eventText(piece.entry, piece.segment, piece.span)
-                          return (
-                            <MonthEventPiece
-                              key={`${event.id}@${piece.startCol}`}
-                              entry={piece.entry}
-                              segment={piece.segment}
-                              grid={{
-                                lane: piece.lane,
-                                covers: isos.slice(piece.startCol, piece.startCol + piece.span).join(' '),
-                                span: piece.span,
-                                endsAtLastColumn: piece.startCol + piece.span === weekLayout.days.length,
-                              }}
-                              color={eventColorOf(event)} bar={barOf(event)}
-                              time={time}
-                              name={name}
-                              mode={eventModeOf(event)}
-                              renderEventTile={renderEventTile}
-                              detailOpen={detailOpenIn('grid', event.id)}
-                            />
-                          )
-                        })}
-                        {/* 「+N」列與當天清單(./calendar-more-list.tsx):「+N」佔第 k 列、與事件列同高 24、左右內距 8(calendar.spec.md「間距」「+N」列、
-                            「每格筆數與「+N」」);N = 這一格車道 ≥ k−1 的筆數(看車道不看筆數,總帳更正 #7)。點它開當天完整清單、不會在這天新增(格子略過,CALENDAR_OWN_CLICK)。
-                            清單開在這一天時,即使這一格已放得下(「+N」不畫)也留著 Popover 根(見 calendar.tsx moreListDay)。 */}
-                        {(cellLayout.moreCount > 0 || moreListDay === iso) && (
-                          <CalendarMoreList
-                            day={iso}
-                            open={moreListDay === iso}
-                            onOpenChange={(next) => setMoreListDay(next ? iso : null)}
-                            onTriggerPress={() => setMoreListDay(closeOtherMoreList(iso))}
-                            trigger={cellLayout.moreCount > 0
-                              ? { text: moreLabel(cellLayout.moreCount), name: labels.more(fullDate, cellLayout.moreCount), gridRow: monthLayout.maxRows }
-                              : null}
-                            title={formatters.listTitle.format(date)}
-                            closeLabel={labels.moreListClose}
-                            cellWidth={columnWidth}
-                            maxHeight={moreListMaxHeight}
-                            fallbackFocus={() => dayStopByIso(iso)}
-                            renderRows={() => layoutDay({ day: date, events: normalizedEvents, locale }).map(({ entry, segment }) =>
-                              // 順序同格內排序、跨日事件以「這一天」為範圍算兩端(calendar-layout.ts layoutDay)
-                              eventListItem(entry, segment, eventText(entry, segment, null), detailOpenIn('list', entry.event.id), { eventColorOf, barOf, eventModeOf, renderEventTile }))}
-                          />
-                        )}
-                        </>}
-                      </div>
+                      {dayEvents(props, {
+                        day: date, iso, col: colIdx, week: weekLayout, isos, rows: loading ? 0 : rowsShown, maxRows: monthLayout.maxRows, fullDate, cellWidth: columnWidth,
+                        events: normalizedEvents, eventText, fallbackFocus: () => dayStopByIso(iso),
+                      })}
                     </div>
                   )
                 })}
