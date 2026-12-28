@@ -137,7 +137,8 @@ export const isGivenBackByPointer = (el: Element): boolean => getLastUserInput()
  */
 export function captureFocusOrigin(doc: Document = document): HTMLElement | null {
   handBackToastFocus(doc)
-  const active = heldFor(doc.activeElement)
+  const now = doc.activeElement
+  const active = getLastUserInput().kind === 'pointer' && !isStation(now) && lastPressed(true, now) || heldFor(now)
   if (!(active instanceof HTMLElement) || active === doc.body) return null
   rememberPlace(active)
   return active
@@ -153,6 +154,26 @@ export function standInFor(holder: Element, el: HTMLElement): void {
 const heldFor = (el: Element | null): Element | null => {
   const [holder, gone] = standIns.get(getLastUserInput()) ?? []
   return gone && holder === el ? gone : el
+}
+
+/** 自己是一站(`Tab` 停得到,或寫了 `tabindex="0"`);包著內容的框(`tabindex="-1"` 的對話框、主內容區)、頁面本身都不是 */
+const isStation = (el: Element | null): boolean => (el as HTMLElement)?.tabIndex >= 0
+
+/**
+ * 最近按的那一顆,連它按下那一刻的位置。通知裡的按鈕不算:通知收掉後焦點還給進去之前的元素,由通知清單自己做(lib/toast-focus.ts)。
+ * - `there` = 還在畫面上、卻沒拿到焦點:Safari 按按鈕不給焦點(https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#clicking_and_focus),焦點(`now`)停在頁面最外層,或包著它的框上。
+ *   click 送出時它握著焦點的不算:之後焦點在哪是產品放的(資料表進編輯前把焦點從格裡的大頭貼移到那一格)。
+ *   不認它,用普通按鈕開的浮層關掉後就回不去。同一個做法:Headless UI 記最近按過、聚焦過的那幾顆
+ *   (https://github.com/tailwindlabs/headlessui/blob/eea57cf46fd6767ed1059012f7073b88eb159fba/packages/%40headlessui-react/src/utils/active-element-history.ts)。
+ * - 不是 `there` = 同一下就被拿掉的(`openerJustRemoved`)。
+ */
+function lastPressed(there: boolean, now: Element | null = null): HTMLElement | null {
+  const { path, focusAtClick } = getLastUserInput()
+  const at = path.findIndex(({ el }) => (el.isConnected ? isStation(el) : el instanceof HTMLElement))
+  const opener = path[at]?.el as HTMLElement | undefined
+  if (opener?.isConnected !== there || (there && focusAtClick === opener) || !isFocusLost(now, opener) || path.some(({ el }) => inToastList(el))) return null
+  openerPlaces.set(opener, path.slice(at))
+  return opener
 }
 
 /** 開啟者 → 打開那一刻的位置:由它自己往外的每一層,各記同一層裡排在它前面的那一個。它之後不見了,只剩這個看得出原來在哪(`landingNear`)。 */
@@ -189,20 +210,11 @@ const TRANSIENT_LAYER_SELECTOR = '[role="menu"], [data-radix-popper-content-wrap
 /**
  * 打開它的那一顆**同一下就被拿掉**(產品把動畫關掉、選單先卸載;Alert 裡的按鈕收起 Alert 又開對話框;按了自己就不畫的按鈕)→ 焦點已經在 body,
  * `captureFocusOrigin` 記不到人。最近一次輸入按在哪一顆還知道(`getLastUserInput`)→ 記那一顆,原來在哪由那一下的事件路徑得知:住在選單 / 浮層裡的
- * 由 `persistentOpenerOf` 往上找觸發鈕,其餘關閉時由 `landingNear` 接。那一顆還在畫面上 → null(照舊沒有開啟者)。
+ * 由 `persistentOpenerOf` 往上找觸發鈕,其餘關閉時由 `landingNear` 接。那一顆還在畫面上 → null(`captureFocusOrigin` 認過了)。
  */
-function openerJustRemoved(): HTMLElement | null {
+const openerJustRemoved = (): HTMLElement | null =>
   // 不是按在它上面、由程式同一刻拿掉又打開的:那一顆在拆掉的那一刻自己報到過(`noteDetachingFocus`)
-  if (detachingFocus instanceof HTMLElement && !detachingFocus.isConnected) return detachingFocus
-  const { target, path } = getLastUserInput()
-  if (!(target instanceof Element) || target.isConnected) return null
-  const at = path.findIndex(({ el }) => el instanceof HTMLElement)
-  const opener = path[at]?.el
-  // 通知裡的按鈕不算:通知收掉後焦點還給進去之前的元素,由通知清單自己做(lib/toast-focus.ts)
-  if (!(opener instanceof HTMLElement) || path.some(({ el }) => inToastList(el))) return null
-  openerPlaces.set(opener, path.slice(at))
-  return opener
-}
+  detachingFocus?.isConnected === false ? detachingFocus : lastPressed(false)
 
 /**
  * 名字(`aria-labelledby`)指到的那一個,而且真的是打開這一層的按鈕:選單、子選單、Popover 的觸發點 Radix 都寫 `aria-haspopup`(開著時 `aria-controls` 指回這一層)。
@@ -210,8 +222,7 @@ function openerJustRemoved(): HTMLElement | null {
  * 焦點掉到 body;BL-1025);這一層自己裡面的標題也不是。
  */
 function triggerByLabel(content: Element): HTMLElement | null {
-  const id = content.getAttribute('aria-labelledby')
-  const label = id ? content.ownerDocument.getElementById(id) : null
+  const label = content.ownerDocument.getElementById(content.getAttribute('aria-labelledby') ?? '')
   if (!label || content.contains(label)) return null
   const controls = label.getAttribute('aria-controls')
   return label.hasAttribute('aria-haspopup') && (!controls || controls === content.id) ? label : null
@@ -403,7 +414,7 @@ function cameFrom(related: EventTarget | null, layer: Pick<Node, 'contains'>): H
 const guessedOrigins = new WeakSet<Element>()
 
 /** 正在拿掉的那一層裡、焦點停著的那一顆:同一次更新裡,清單的列可能排在它後面才拆,那時焦點已經掉到 body,要從這裡接著找。這次更新一結束就清掉。 */
-let detachingFocus: Element | null = null
+let detachingFocus: HTMLElement | null = null
 
 /** @internal 清單的一項、或一整塊正要拆掉(節點還在),焦點停在它裡面的 `el`:記下它與它的位置,同一次更新裡打開的對話框才認得出是從哪裡來的(`openerJustRemoved`)。 */
 export function noteDetachingFocus(el: HTMLElement): void {

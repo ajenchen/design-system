@@ -396,6 +396,8 @@
  *   F-hovercard-return     觸發點同時是對話框的開啟鈕:滑鼠開、滑鼠點 × 關 → 開著時與關掉後卡片都不自己跳出來;鍵盤 Esc 關掉、焦點還回來 → 照開
  *   F-hovercard-focus      對話框裡滑過人名、按名片裡的按鈕:滑鼠移開、按 Esc 收起名片(含減少動態)、從那顆按鈕開的對話框或選單關掉 → 焦點都還給人名(修前:焦點掉到 body),Esc 收起的不自己再打開;
  *                      人名停不住焦點 → 對話框本身;只是滑過、沒按 → 焦點留在原來那一格
+ *   F-press-no-focus       按鈕按了不給焦點的瀏覽器(Safari;擋掉 mousedown 的移焦點來模擬):按鈕的 onClick 打開 Dialog(當場、晚 300 毫秒)、Popover(掛在錨點)、FileViewer、
+ *                      對話框裡再開一個 → 關掉後焦點都回那顆按鈕(修前:掉到頁面最外層、對話框外框);外面那一層自己是一站的 → 還是那一層;按鈕握著焦點、產品再把焦點移到包著它的那一格 → 還給那一格
  *   F-tab-context-return   在沒選中的分頁上按右鍵,再按 Esc、從選單項開對話框再關、在外面捲動 → 焦點還給那顆分頁,選中的不變;之後按 ←、→、Enter 照平常切換(修前:一關選單就切過去)
  *   F-tab-removed          用右鍵選單刪掉選中的分頁(值給產品管、給 DS 管)、按 Delete 刪掉它 → 隔壁被選中、內容不空白;用選單、或關掉選單後按 Delete 刪掉沒選中的 → 選中的不變;從分頁尾的「⋯」選單、「✕」刪,或晚一點才拿掉(等伺服器),都一樣,產品同時改選別頁就照產品的、不多通知;選單開著、還沒選,那個分頁就被資料拿掉也一樣;等伺服器回應時使用者走開了,照樣選隔壁;整排清空再填回來不動、整批換成另一組選第一顆、產品在自己的 effect 裡才改選照產品的(修前:焦點掉到頁面本身,方向鍵沒反應、內容空白)
  *   F-tab-press-once       滑鼠點沒選中的分頁、再按 → :`onValueChange` 各通知一次(值給產品管、給 DS 管、產品不肯改)
@@ -1427,7 +1429,7 @@ const MUTANTS = [
     what: '由程式同一刻打開的對話框,不認剛拿掉的那一項是開啟者(BL-1368)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-remove-same-dialog'],
-    apply: (src) => replaceOnce(src, /\n {2}if \(detachingFocus instanceof HTMLElement && [^\n]*/, ''),
+    apply: (src) => replaceOnce(src, /detachingFocus\?\.isConnected === false \? detachingFocus : /, ''),
   },
   {
     id: 'removed-menu-trigger-unknown',
@@ -3903,6 +3905,27 @@ const MUTANTS = [
     file: 'components/HoverCard/hover-card.tsx',
     expectRed: ['F-hovercard-focus'],
     apply: (src) => replaceOnce(src, /if \(node\) claimLanding\(node, \(\) => trigger\)/, 'if (node) void 0'),
+  },
+  {
+    id: 'press-without-focus-forgotten',
+    what: '只看焦點在哪,不認剛按、卻沒拿到焦點的那一顆(修前:Safari 上用一般按鈕開的浮層,關掉後焦點回不去)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-press-no-focus'],
+    apply: (src) => replaceOnce(src, /getLastUserInput\(\)\.kind === 'pointer' && !isStation\(now\) && lastPressed\(true, now\) \|\| now/, 'now'),
+  },
+  {
+    id: 'press-beats-outer-station',
+    what: '外面那一層自己是一站、焦點就在它身上,也改認剛按的那一顆',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-press-no-focus'],
+    apply: (src) => replaceOnce(src, /&& !isStation\(now\) && lastPressed/, '&& lastPressed'),
+  },
+  {
+    id: 'press-that-got-focus',
+    what: '按下的那一顆握著焦點、產品再移走的,也當成沒拿到(資料表從格裡的大頭貼進編輯,收起後停在大頭貼上)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-press-no-focus'],
+    apply: (src) => replaceOnce(src, /\(there && focusAtClick === opener\) \|\| /, ''),
   },
   {
     id: 'hovercard-opens-under-still-pointer',
@@ -6872,6 +6895,19 @@ function HoverCardFocusScene() {
     </Dialog></div>
   )
 }
+// F-press-no-focus:一般按鈕的 onClick 打開各種浮層(沒有觸發點)
+function PressNoFocusScene({ kind }) {
+  const [open, setOpen] = React.useState(false), [host, setHost] = React.useState(true)
+  window.__closeScene = () => { setOpen(false); setHost(false) }
+  const button = <button type="button" data-press onClick={() => (kind === 'late' ? setTimeout(() => setOpen(true), 300) : setOpen(true))}>編輯</button>
+  const dialog = <Dialog open={open} onOpenChange={setOpen}><DialogContent height="hug" data-opened><DialogHeader><DialogTitle>編輯成員</DialogTitle></DialogHeader><DialogBody>王小明</DialogBody></DialogContent></Dialog>
+  if (kind === 'popover') return <>{button}<Popover open={open} onOpenChange={setOpen}><PopoverAnchor asChild><span>8 月</span></PopoverAnchor><PopoverContent data-opened><button type="button">上個月</button></PopoverContent></Popover></>
+  if (kind === 'viewer') return <>{button}<FileViewer open={open} onOpenChange={setOpen} data-opened files={[{ id: 'a', name: '合約.png', url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', mimeType: 'image/png' }]} /></>
+  if (kind === 'nested') return <div style={{ height: 40 }}><Dialog open={host} onOpenChange={setHost}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>專案成員</DialogTitle></DialogHeader><DialogBody>{button}{dialog}</DialogBody></DialogContent></Dialog></div>
+  if (kind === 'moved') return <><div tabIndex={-1} role="group" aria-label="班表" data-station><button type="button" data-press onClick={(event) => { event.currentTarget.parentElement.focus(); setOpen(true) }}>編輯</button></div>{dialog}</>
+  if (kind === 'station') return <><div tabIndex={0} role="group" aria-label="班表" data-station>{button}</div>{dialog}</>
+  return <>{button}{dialog}</>
+}
 // S-group-unmatched:「台北辦公室」的 group 寫了一個不存在的分組
 function GroupUnmatchedScene() {
   const [value, setValue] = React.useState([])
@@ -6913,6 +6949,14 @@ const SCENES = {
   coexistChildViewer: () => <CoexistChildScene kind="viewer" />,
   hoverCardReturn: () => <HoverCardReturnScene />,
   hoverCardFocus: () => <HoverCardFocusScene />,
+  pressDialog: () => <PressNoFocusScene kind="dialog" />,
+  pressLate: () => <PressNoFocusScene kind="late" />,
+  pressPopover: () => <PressNoFocusScene kind="popover" />,
+  pressViewer: () => <PressNoFocusScene kind="viewer" />,
+  pressNested: () => <PressNoFocusScene kind="nested" />,
+  pressStation: () => <PressNoFocusScene kind="station" />,
+  pressMoved: () => <PressNoFocusScene kind="moved" />,
+  pressHeld: () => <PressNoFocusScene kind="moved" />,
   tabContext: () => <TabContextScene />,
   tabContextOwn: () => <TabContextScene uncontrolled />,
   tabContextKept: () => <TabContextScene kept />,
@@ -11819,6 +11863,35 @@ async function runChecks(page, only, claim = () => true) {
   const seenAt = ({ at, dialog, again }) => (dialog && !again ? at : `${at}(對話框${dialog ? '還開著' : '關了'}、名片${again ? '又打開' : '沒再打開'})`)
   check('F-hovercard-focus', 'contract', '對話框裡按過名片的按鈕:滑鼠移開、按 Esc(含減少動態)、從它開的對話框或選單關掉 → 焦點還給人名,名片不自己再打開;人名停不住焦點 → 對話框本身;只滑過 → 焦點不動',
     ['away', 'esc', 'detail', 'menu', 'still'].every((k) => seenAt(personCard[k]) === 'name') && !personCard.away.ring && personCard.esc.ring && seenAt(personCard.deadName) === '對話框' && seenAt(personCard.hoverOnly) === '搜尋框', personCard)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-press-no-focus(按鈕按了不給焦點的瀏覽器;keyboard-model-canonical.md「關了之後焦點去哪」)──
+  const noFocusOnPress = (on) => page.evaluate((yes) => {
+    // Safari:按按鈕不給它焦點,焦點給往外第一個寫了 tabindex 的;都沒有就離開現在這一顆
+    window.__pressNoFocus ??= (event) => { if (!event.target.closest('button')) return; event.preventDefault(); const up = event.target.closest('[tabindex]'); if (up) up.focus({ preventScroll: true }); else document.activeElement.blur() }
+    document[yes ? 'addEventListener' : 'removeEventListener']('mousedown', window.__pressNoFocus, true)
+  }, on)
+  const back = {}
+  try {
+    for (const kind of ['Dialog', 'Late', 'Popover', 'Viewer', 'Nested', 'Station', 'Moved', 'Held']) {
+      // Moved、Held = 照常給焦點的瀏覽器:按鈕握著焦點(Held:按之前就握著),產品再把焦點移到包著它的那一格
+      await noFocusOnPress(kind !== 'Moved' && kind !== 'Held')
+      await scene(`press${kind}`)
+      if (kind === 'Held') await page.focus('[data-press]')
+      await d.click('[data-press]')
+      const pressed = await page.evaluate(() => document.activeElement.matches('[data-press]'))
+      needs(!pressed, '按鈕還是拿到焦點(模擬「按了不給焦點」失效)', { kind })
+      const OPENED = kind === 'Viewer' ? '[role="dialog"][data-state="open"]' : '[data-opened][data-state="open"]'
+      await waitSel(OPENED, `${kind} 沒開`)
+      await d.press('Escape')
+      await page.waitForFunction((sel) => !document.querySelector(sel), OPENED, { timeout: WAIT_CAP_MS }).catch(() => needs(false, `${kind} 按 Esc 沒關`))
+      await d.settle()
+      back[kind] = await page.evaluate(() => { const el = document.activeElement; return el === document.body ? 'body' : el.matches('[data-press]') ? '按鈕' : el.matches('[data-station]') ? '外面那一層' : el.outerHTML.slice(0, 60) })
+    }
+  } finally { await noFocusOnPress(false) }
+  check('F-press-no-focus', 'contract', '按鈕按了不給焦點(Safari):按鈕的 onClick 打開 Dialog(當場、晚一點)、Popover、FileViewer、對話框裡再開一個,Esc 關 → 焦點回那顆按鈕;外面那一層自己是一站 → 還是那一層;按鈕握著焦點、產品再把焦點移到包著它的那一格 → 還給那一格',
+    Object.entries(back).every(([kind, at]) => at === (['Station', 'Moved', 'Held'].includes(kind) ? '外面那一層' : '按鈕')), back)
   })
 
   // 分頁那三段都用

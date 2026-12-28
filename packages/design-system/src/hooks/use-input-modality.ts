@@ -102,8 +102,8 @@ export function isRelayedKey(event: Event): boolean {
 // 指標 → 放焦點時不畫鍵盤框;鍵盤(Enter / Esc)→ 照瀏覽器啟發式畫框。與上面的反白來歷是兩件事:
 // 在文字輸入框裡打字不搬反白,但仍是一次鍵盤輸入 —— 這裡記的是「使用者最後動的是哪一種輸入裝置、按在哪個元素上」,不排除打字。
 // DS 代發的鍵(dispatchRelayedKey)同樣不算,理由同上。
-/** `shortcut` = 那一鍵是快捷鍵(`isShortcutKey`),不是在打字。`path` = 那一下由內到外的每一層,各記同一層裡排在它前面的那一個:按在的那一顆同一下就被拿掉時,只剩它看得出原來在哪(lib/overlay-focus-return.ts `openerJustRemoved`)。。`focus` = 按下(只有指標)那一刻握著焦點的是誰:選單、小面板在同一下就收掉,之後問不到了(同檔 `cameFrom`) */
-type LastUserInput = { readonly kind: InputModality | null; readonly target: EventTarget | null; readonly shortcut?: boolean; readonly path: readonly { readonly el: Element; readonly prev: Element | null }[]; readonly focus?: Element | null }
+/** `shortcut` = 那一鍵是快捷鍵(`isShortcutKey`),不是在打字。`path` = 那一下由內到外的每一層,各記同一層裡排在它前面的那一個:按在的那一顆同一下就被拿掉時,只剩它看得出原來在哪(lib/overlay-focus-return.ts `openerJustRemoved`)。`focus` = 按下(只有指標)那一刻握著焦點的是誰:選單、小面板在同一下就收掉,之後問不到了(同檔 `cameFrom`)。`focusAtClick` = 那一下的 click 送出時握著焦點的是誰(同檔 `lastPressed`)。 */
+type LastUserInput = { readonly kind: InputModality | null; readonly target: EventTarget | null; readonly shortcut?: boolean; readonly path: readonly { readonly el: Element; readonly prev: Element | null }[]; readonly focus?: Element | null; focusAtClick?: Element | null }
 const pathOf = (e: Event): LastUserInput["path"] => e.composedPath().flatMap((node) => (node instanceof Element ? [{ el: node, prev: node.previousElementSibling }] : []))
 let lastUserInput: LastUserInput = { kind: null, target: null, path: [] }
 /**
@@ -132,6 +132,7 @@ function onKeyDown(e: KeyboardEvent) {
   const typing = isTextEntryTarget(e.target) && !CURSOR_KEYS_IN_TEXT_ENTRY.has(e.key)
   if (!MODIFIER_KEYS.has(e.key) && !typing) setMover("keyboard")
 }
+const onClick = () => { lastUserInput.focusAtClick = document.activeElement }
 function onPointerDown(e: PointerEvent) {
   observedAnyInput = true
   lastUserInput = { kind: "pointer", target: e.target, path: pathOf(e), focus: document.activeElement }
@@ -160,6 +161,7 @@ function onPointerMove(e: PointerEvent) {
 if (typeof window !== "undefined") {
   window.addEventListener("keydown", onKeyDown, { capture: true })
   window.addEventListener("pointerdown", onPointerDown, { capture: true })
+  window.addEventListener("click", onClick, { capture: true })
 }
 let _movingHooked = false
 function ensureListening() {
