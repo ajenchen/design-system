@@ -767,9 +767,9 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
               </div>
             </div>
           </div>
+          {!problem && !visit && <Waiting key={attempt} world={world} mapped={!!data} retry={retryAssets} />}
         </div>
       </div>
-      {!problem && !visit && <Waiting key={attempt} world={world} mapped={!!data} retry={retryAssets} />}
       {inspect && magnify && <Magnifier scroll={scroll} data={layout} />}
       {inspect && visit && (
         <LiveFrame

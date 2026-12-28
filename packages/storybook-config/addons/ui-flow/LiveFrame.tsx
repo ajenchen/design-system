@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { actions, connectFrame, exitPreview, type Visit } from './inspect'
 import type { InspectPayload } from '../ds-devmode/constants'
@@ -299,20 +300,25 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
         <div ref={border} className="uf-frame-border" aria-hidden="true" />
         <div ref={redlines} data-uf-measures="" aria-hidden="true" />
       </div>
-      {slow && phase === 'loading' && !recorded && (
-        <div className="uf-progress" role="status">
-          正在讀取「{title}」的規格…
-          <Control onClick={close}>取消</Control>
-        </div>
-      )}
-      {failed && (
-        <div className="uf-progress" role="alert">
-          {phase}
-          <Control onClick={() => reload(rev + 1)}>重試</Control>
-          <Control aria-label="關閉提示" onClick={close}>
-            <X size={16} />
-          </Control>
-        </div>
+      {createPortal(
+        <>
+          {slow && phase === 'loading' && !recorded && (
+            <div className="uf-progress" role="status">
+              正在讀取「{title}」的規格…
+              <Control onClick={close}>取消</Control>
+            </div>
+          )}
+          {failed && (
+            <div className="uf-progress" role="alert">
+              {phase}
+              <Control onClick={() => reload(rev + 1)}>重試</Control>
+              <Control aria-label="關閉提示" onClick={close}>
+                <X size={16} />
+              </Control>
+            </div>
+          )}
+        </>,
+        visit.area.closest('.uf-field')!,
       )}
     </>
   )

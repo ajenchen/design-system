@@ -31,7 +31,7 @@ const enlarge = (page, times) =>
     Object.defineProperty(window, 'outerHeight', { configurable: true, value: innerHeight * times + 120 })
   }, times)
 
-async function test(name, run, { hasTouch = false, initial = false, tabs = 0, cached = false, deaf = false } = {}) {
+async function test(name, run, { hasTouch = false, initial = false, tabs = 0, cached = false, deaf = false, held } = {}) {
   if (!mine()) return
   const page = await localPage(browser, url, { viewport, locale: 'zh-TW', hasTouch, cached }, errors)
   await page.addInitScript((deaf) => {
@@ -63,6 +63,14 @@ async function test(name, run, { hasTouch = false, initial = false, tabs = 0, ca
       return add.call(this, type, run, type === 'wheel' ? { ...own, passive: true } : options)
     }
   }, deaf)
+  if (held) {
+    // The previews stay on their way until the check lets them come. Its second notice need not take ten seconds.
+    await page.route(/\.thumb\.webp/, (route) => held.then(() => route.fallback()))
+    await page.addInitScript(() => {
+      const wait = window.setTimeout
+      window.setTimeout = (run, ms, ...rest) => wait(run, ms === 10000 ? 900 : ms, ...rest)
+    })
+  }
   try {
     page.setDefaultTimeout(24000)
     let opened = 0
@@ -1691,6 +1699,65 @@ try {
     },
     { deaf: true },
   )
+  // The notice of a wait floats over the canvas. To the wheel it is part of it, its button included.
+  for (const deaf of [true, false]) {
+    let release
+    const held = new Promise((done) => (release = done))
+    await test(
+      '畫面還在載入時，提示和它的按鈕上' + (deaf ? '也接得住瀏覽器自己處理的滾輪' : '按住 Ctrl 轉滾輪也是縮放畫布'),
+      async ({ page, pane }) => {
+        const notice = page.locator('.uf-progress')
+        const retry = notice.getByRole('button', { name: '重新載入' })
+        await retry.waitFor()
+        const field = page.locator('.uf-field')
+        const at = () => field.evaluate((el) => [el.scrollLeft, el.scrollTop].join())
+        const middle = await at()
+        const [frame, box, button] = [await pane.boundingBox(), await notice.boundingBox(), await retry.boundingBox()]
+        near(box.x + box.width / 2 - frame.x - frame.width / 2, 0, '提示置中')
+        assert(box.y > frame.y && box.y + box.height < frame.y + frame.height, '提示不在畫布裡')
+        const percent = () => page.locator('.uf-pct').textContent()
+        for (const [where, x, y] of [
+          ['提示', box.x + 12, box.y + box.height / 2],
+          ['按鈕', button.x + button.width / 2, button.y + button.height / 2],
+        ]) {
+          await page.mouse.move(x, y)
+          const before = await percent()
+          const caught = page.evaluate(
+            () => new Promise((done) => addEventListener('wheel', (e) => setTimeout(() => done(e.defaultPrevented)), { once: true, passive: true })),
+          )
+          await page.keyboard.down(deaf ? 'Meta' : 'Control')
+          await page.mouse.wheel(0, -120)
+          await page.keyboard.up(deaf ? 'Meta' : 'Control')
+          assert.equal(await caught, !deaf, where + (deaf ? '：這項檢查要在攔不住滾輪時進行' : '上按住 Ctrl 轉滾輪會放大整個網頁'))
+          if (deaf) {
+            await page
+              .waitForFunction(
+                (middle) => {
+                  const el = document.querySelector('.uf-field')
+                  return [el.scrollLeft, el.scrollTop].join() !== middle
+                },
+                middle,
+                { timeout: 4000, polling: 'raf' },
+              )
+              .catch(() => assert.fail(where + '上的滾輪沒有捲動底下那一層'))
+            const moved = await notice.boundingBox()
+            near(moved.x - box.x, moved.y - box.y, where + '：提示留在原處')
+            await page.waitForFunction(
+              (middle) => {
+                const el = document.querySelector('.uf-field')
+                return [el.scrollLeft, el.scrollTop].join() === middle
+              },
+              middle,
+              { timeout: 4000 },
+            )
+          } else await page.waitForFunction((before) => document.querySelector('.uf-pct').textContent !== before, before, { timeout: 4000 })
+        }
+        release()
+        await notice.waitFor({ state: 'detached' })
+      },
+      { deaf, held, initial: true },
+    )
+  }
   await test('畫布底下那一層不佔鍵盤的停點，按中鍵也不讓瀏覽器自己捲', async ({ page, pane, button }) => {
     await button('適合視窗').focus()
     await page.keyboard.press('Tab')

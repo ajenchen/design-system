@@ -198,7 +198,6 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
 /* The layer under the canvas, see useField. It scrolls 4000px to every side, while the
    canvas stays pinned to it and as large as it is. */
 .uf-field {
-  z-index: 1;
   flex: 1;
   min-height: 0;
   position: relative;
@@ -213,8 +212,12 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
 .uf-field::-webkit-scrollbar {
   display: none;
 }
-.uf-scroll {
+.uf-field > * {
+  grid-area: 1 / 1;
   position: sticky;
+}
+.uf-scroll {
+  z-index: 1;
   top: 0;
   left: 0;
   width: calc(100% - 8000px);
@@ -947,20 +950,15 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
   outline-style: none !important;
   box-shadow: none !important;
 }
+/* It floats over the canvas and is pinned to the same layer, so the wheel finds that
+   layer under it as well. */
 .uf-progress {
   display: flex;
   align-items: center;
   gap: var(--layout-space-tight);
-  position: absolute;
   z-index: 6;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 42px;
   padding: 0 var(--layout-space-tight);
   background: var(--surface);
-  border-top: 1px solid var(--uf-rule);
-  white-space: nowrap;
 }
 .uf-progress button {
   padding: var(--uf-compact) var(--uf-inset);
@@ -975,15 +973,13 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
 }
 .uf-progress {
   box-shadow: 0 4px 18px #1224441c;
+  place-self: end start;
   bottom: var(--uf-gutter);
   border-radius: var(--uf-overlay-radius);
   left: 50%;
-  right: auto;
   transform: translateX(-50%);
-  max-width: 96%;
-  height: auto;
+  max-width: calc((100% - 8000px) * 0.96);
   min-height: 44px;
-  white-space: normal;
   border: 1px solid var(--uf-rule);
   font-size: var(--font-body-size);
 }
@@ -1010,7 +1006,6 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
 }
 @container uf (max-width:640px) {
   .uf-progress {
-    width: max-content;
     gap: var(--uf-icon-gap);
   }
 }
