@@ -254,7 +254,8 @@ const measurementTable = [
 
 // ── I5 色階順序(2026-09-26):號碼 = 離所在底色多遠 ──────────────────────────────────────────
 //    淺色號碼越大越深、深色號碼越大越亮(Adobe Spectrum 同派,color.spec.md「Dark mode subtle」)。
-//    直接解析 primitives.css 的每一行公式(淺色 = `:root, [data-theme]` 區、深色 = `[data-theme="dark"]` 區),
+//    直接解析 primitives.css 的每一行公式(淺色 = `:root, [data-theme]` 區、深色 = `[data-theme="dark"]` 區;
+//    照瀏覽器的疊法:深色區沒有重寫的就是淺色區那一行,行裡的 `var(--_cN)` 也先讀深色區的公式),
 //    算出每一階疊在各種底上的實際顏色 → 與底的 WCAG 對比必須隨號碼嚴格上升;深色每一階都必須比底亮。
 //    底色 = 實測值(淺:白 #FFFFFF、滑過中的格 #FAFAFA;深:頁面 #0A0A0A、卡片 #1E1E1E、浮層 #1F1F1F、滑過中的格 #272727)。
 //    半透明照瀏覽器在 sRGB 空間混色。2026-09-26 前深色 step-2..4 往純黑退 → 12 色全紅;改成淡底公式後全綠。
@@ -264,10 +265,11 @@ const LADDER_BGS = {
 }
 const oklchToSrgb255 = (L, C, H) => oklchToLinear(L, C, H).map(lin2srgb).map((v) => v * 255)
 function stepColor(block, hue, n, base) {
-  const m = block.match(new RegExp(`--color-${hue}-${n}:\\s*oklch\\(from var\\(--color-${hue}-6\\) ([^;]+)\\);`))
+  const read = (re) => block.match(re) ?? THEME_SRC.light.match(re)
+  const m = read(new RegExp(`--color-${hue}-${n}:\\s*oklch\\(from var\\(--color-${hue}-6\\) ([^;]+)\\);`))
   if (!m) return null
   const [L, C, H] = base
-  const expr = m[1].trim()
+  const expr = m[1].trim().replace(/^var\((--_c\d+)\)$/, (whole, name) => read(new RegExp(`${name}:\\s*([^;]+);`))?.[1].trim() ?? whole)
   let t
   if ((t = expr.match(/^l c h \/ calc\(([\d.]+) \/ l\)$/))) return { rgb: oklchToSrgb255(L, C, H), alpha: Math.min(1, +t[1] / L) }
   if ((t = expr.match(/^calc\(l \* ([\d.]+)\) calc\(c \* ([\d.]+)\) h$/))) return { rgb: oklchToSrgb255(L * +t[1], C * +t[2], H), alpha: 1 }

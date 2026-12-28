@@ -423,8 +423,10 @@ Semantic token 按**畫的是什麼**分家,**不同家的 token 不能互借**,
 **色階原則:號碼 = 離所在底色多遠** —— 淺色號碼越大越深,深色號碼越大越亮,兩個主題同一個意思。user 2026-09-26:「色階本來就是以其與背景的對比程度在升級的吧？換言之在深色模式，越大的色階通常就是越亮越白，這樣對比才是越來越高吧？」。同一派:[Spectrum](https://spectrum.adobe.com/page/color-fundamentals/)、[Radix](https://cdn.jsdelivr.net/npm/@radix-ui/colors@3.0.0/red-dark.css)、[Ant Design](https://ant.design/docs/spec/dark)、[Primer](https://primer.style/foundations/color/base-scales)。號碼代表絕對深淺、深色主題另挑號碼的那一派([Material 3](https://github.com/material-components/material-web/blob/c6e9a66360b1fdac82970dfa5e168a9817b89a93/tokens/versions/v0_192/_md-ref-palette.scss#L68-L80)、[Carbon](https://carbondesignsystem.com/elements/color/overview/)、[Tailwind](https://tailwindcss.com/docs/colors))本 DS 不採。
 
 ```css
-/* primitives.css 深色的第 1–4 階(淡底區):K = 0.12 / 0.18 / 0.24 / 0.30 */
---color-{hue}-{n}: oklch(from var(--color-{hue}-6) l c h / calc(K / l));
+/* primitives.css:每一階的公式每個主題寫一份(--_c{n}),12 個色相共用;深色只換公式與第 6 階 */
+--color-{hue}-{n}: oklch(from var(--color-{hue}-6) var(--_c{n}));
+/* 深色的第 1–4 階(淡底區):K = 0.12 / 0.18 / 0.24 / 0.30 */
+--_c{n}: l c h / calc(K / l);
 ```
 
 - **為什麼深色用半透明**:深色有頁面、卡片、浮層、滑過中的格四種底,只有半透明能在每一種上都保持「號碼越大離底越遠」。淺色的底只有白一種,第 1–4 階是不透明色票。

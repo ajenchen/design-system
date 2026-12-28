@@ -47,17 +47,22 @@ console.log('✓ 還原後 PASS')
   const { join } = await import('node:path')
   const { tmpdir } = await import('node:os')
   const prim = readFileSync('packages/design-system/src/tokens/color/primitives.css', 'utf8')
-  const OLD_STEP2 = ') calc(l * 0.28) calc(c * 0.65) h);'
-  const poisoned = prim.replace(/\) l c h \/ calc\(0\.18 \/ l\)\);/g, OLD_STEP2)
-  if (poisoned === prim) { console.error('✗ I5 注入 no-op(深色 step-2 公式未命中)'); process.exit(1) }
+  const darkAt = prim.indexOf('[data-theme="dark"] {'), light = prim.slice(0, darkAt), dark = prim.slice(darkAt)
   const dir = mkdtempSync(join(tmpdir(), 'cat-color-'))
   try {
-    const file = join(dir, 'primitives.css')
-    writeFileSync(file, poisoned)
-    const r = spawnSync(process.execPath, ['--', 'scripts/gates/static/categorical-color-invariants.mjs'], { stdio: 'pipe', env: { ...process.env, CATEGORICAL_COLOR_PRIMITIVES: file } })
-    const out = String(r.stdout) + String(r.stderr)
-    if ((r.status ?? 1) === 0 || !/✗ I5 \| dark /.test(out)) { console.error('✗ 深色 step-2 退回舊公式後 I5 未紅(色階順序 detection 失效)'); ok = false }
-    else console.log('✓ 深色 step-2 退回舊公式 → I5 紅')
+    for (const [label, from, to, expect] of [
+      ['深色 step-2 退回舊公式', '--_c2: l c h / calc(0.18 / l);', '--_c2: calc(l * 0.28) calc(c * 0.65) h;', /✗ I5 \| dark /],
+      ['深色漏寫 step-2 公式(接到淺色那一份)', '--_c2: l c h / calc(0.18 / l);', '', /✗ I5 \| dark /],
+      ['深色單獨重寫一個色相的 step-2', '--color-blue-6:', '--color-blue-2: oklch(from var(--color-blue-6) calc(l * 0.28) calc(c * 0.65) h);\n  --color-blue-6:', /✗ I5 \| dark blue /],
+    ]) {
+      if (dark.split(from).length !== 2) { console.error(`✗ I5 注入 no-op(${label}:深色區找不到剛好一處)`); process.exit(1) }
+      const file = join(dir, 'primitives.css')
+      writeFileSync(file, light + dark.replace(from, to))
+      const r = spawnSync(process.execPath, ['--', 'scripts/gates/static/categorical-color-invariants.mjs'], { stdio: 'pipe', env: { ...process.env, CATEGORICAL_COLOR_PRIMITIVES: file } })
+      const out = String(r.stdout) + String(r.stderr)
+      if ((r.status ?? 1) === 0 || !expect.test(out)) { console.error(`✗ ${label} 後 I5 未紅(色階順序 detection 失效)`); ok = false }
+      else console.log(`✓ ${label} → I5 紅`)
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
