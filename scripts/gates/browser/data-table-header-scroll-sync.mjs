@@ -835,7 +835,8 @@ const PROXY_SABOTAGE = {
   tint: { css: '[data-datatable-vscroll-proxy],[data-datatable-hscroll-proxy]{background-color:var(--surface) !important}' },
   // 釘選欄到底也帶動頁面(修前)/ 離開釘選欄沒有還原 / 整張表都不帶動頁面
   pinned: { css: '[data-datatable-hscroll]{overscroll-behavior-y:auto !important}' },
-  left: { events: ['pointerleave'], sel: '[data-datatable-panel]' },
+  // 離開有兩道看守:面板自己的滑出,與指標到了別處(lib/own-table.ts `watchPointerOver`)。只擋一道,另一道照樣還原
+  left: { events: ['pointerleave', 'pointerover'], sel: '*' },
   contain: { css: '[data-datatable-hscroll]{overscroll-behavior-y:contain !important}' },
   // 到了邊緣按鍵還是攔下(修前)/ 還沒到邊緣就不攔,瀏覽器跟著再捲一次
   eat: { key: 'eat' }, twice: { key: 'pass' },
