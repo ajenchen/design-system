@@ -136,8 +136,8 @@ function watchEdge(doc: Document, current: Watch): void {
 /** 這次手勢從現在起歸這個捲動區:之後的每一下(指標落到哪裡都算)由 `onHeld` 接著捲,停手就放掉 */
 function hold(doc: Document, gesture: WheelGesture, scroller: Element, axis: Axis): void {
   gesture.taken = { scroller, axis }
-  if (gesture.release) clearTimeout(gesture.release)
-  else doc.addEventListener('wheel', onHeld, { capture: true, passive: false })
+  clearTimeout(gesture.release ?? undefined)
+  doc.addEventListener('wheel', onHeld, { capture: true, passive: false })
   gesture.release = setTimeout(() => {
     doc.removeEventListener('wheel', onHeld, { capture: true })
     gesture.release = null
@@ -145,7 +145,7 @@ function hold(doc: Document, gesture: WheelGesture, scroller: Element, axis: Axi
 }
 
 function onHeld(event: WheelEvent): void {
-  const gesture = event.currentTarget instanceof Document ? watches.get(event.currentTarget)?.gesture : undefined
+  const gesture = watches.get(event.currentTarget as Document)?.gesture
   const taken = gesture?.taken
   if (!gesture || !taken?.scroller.isConnected || notOurs(event)) return
   const { axis, raw } = mainDelta(event)
@@ -351,8 +351,7 @@ export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Elem
     touch.y = point.clientY
   }, { passive: false })
   const endTouch = () => { touch = null }
-  box.addEventListener('touchend', endTouch, { passive: true })
-  box.addEventListener('touchcancel', endTouch, { passive: true })
+  for (const type of ['touchend', 'touchcancel']) box.addEventListener(type, endTouch, { passive: true })
   return release
 }
 

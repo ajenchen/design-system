@@ -62,12 +62,16 @@ const n = (v: number) => Math.round(v * 100) / 100
 
 /** 夾進外框,每個圓角最多是寬、高的一半(所以相鄰兩角相加不會大於那一邊,css-backgrounds-3 §5.5 corner-overlap 的等比縮用不到)。 */
 function clampHole(width: number, height: number, hole: MaskHole): MaskHole | null {
-  const x1 = Math.max(0, hole.x1), y1 = Math.max(0, hole.y1)
-  const x2 = Math.min(width, hole.x2), y2 = Math.min(height, hole.y2)
-  if (!(x2 > x1 && y2 > y1)) return null
-  const w = x2 - x1, h = y2 - y1
-  const radii = hole.radii.map((r) => Math.max(0, Math.min(r, w / 2, h / 2))) as [number, number, number, number]
-  return { x1, y1, x2, y2, radii }
+  const box = clampRect(width, height, hole)
+  if (!box) return null
+  const max = Math.min(box.x2 - box.x1, box.y2 - box.y1) / 2
+  return { ...box, radii: hole.radii.map((r) => Math.max(0, Math.min(r, max))) as [number, number, number, number] }
+}
+const hasArea = (r: MaskRect) => r.x2 > r.x1 && r.y2 > r.y1
+/** 夾進外框的部分;整塊在外面 → null */
+function clampRect(width: number, height: number, r: MaskRect): MaskRect | null {
+  const box = { x1: Math.max(0, r.x1), y1: Math.max(0, r.y1), x2: Math.min(width, r.x2), y2: Math.min(height, r.y2) }
+  return hasArea(box) ? box : null
 }
 
 /**
@@ -113,24 +117,24 @@ const SOLID = 'linear-gradient(#000 0 0)'
  * 最底那一層的合成方式一律 `add`(底下沒有東西可合成)。只有一個圓洞時 = 一層放射漸層(BL-215 探針 F 格同形)。
  * 漸層邊緣 1px 過渡(半徑 ±0.5px),與 clip-path 的反鋸齒同寬。
  */
+const radial = (r: number, cx: number, cy: number, inner: string, outer: string) =>
+  `radial-gradient(circle at ${n(cx)}px ${n(cy)}px, ${inner} ${n(Math.max(0, r - 0.5))}px, ${outer} ${n(r + 0.5)}px)`
 function holePaint(holes: readonly MaskHole[]): MaskPaint {
   const circles: Layer[] = []
   const pieces: Layer[] = []
-  const seen = new Set<string>()
   const piece = (image: string, position: string, size: string) => {
-    const key = `${image}|${position}|${size}`
-    if (!seen.has(key)) { seen.add(key); pieces.push({ image, position, size, composite: 'add' }) }
+    if (!pieces.some((p) => p.image === image && p.position === position && p.size === size)) pieces.push({ image, position, size, composite: 'add' })
   }
   const rect = (x1: number, y1: number, x2: number, y2: number) => {
     if (x2 > x1 && y2 > y1) piece(SOLID, `${n(x1)}px ${n(y1)}px`, `${n(x2 - x1)}px ${n(y2 - y1)}px`)
   }
   const disc = (r: number, cx: number, cy: number) => {
-    if (r > 0) piece(`radial-gradient(circle at ${n(cx)}px ${n(cy)}px, #000 ${n(Math.max(0, r - 0.5))}px, transparent ${n(r + 0.5)}px)`, FULL.position, FULL.size)
+    if (r > 0) piece(radial(r, cx, cy, '#000', 'transparent'), FULL.position, FULL.size)
   }
   for (const h of holes) {
     if (isCircle(h)) {
       const r = (h.x2 - h.x1) / 2
-      circles.push({ image: `radial-gradient(circle at ${n(h.x1 + r)}px ${n(h.y1 + r)}px, transparent ${n(Math.max(0, r - 0.5))}px, #000 ${n(r + 0.5)}px)`, ...FULL, composite: 'intersect' })
+      circles.push({ image: radial(r, h.x1 + r, h.y1 + r, 'transparent', '#000'), ...FULL, composite: 'intersect' })
       continue
     }
     const [tl, tr, br, bl] = h.radii
@@ -150,16 +154,16 @@ function holePaint(holes: readonly MaskHole[]): MaskPaint {
     disc(br, h.x2 - br, h.y2 - br)
     disc(bl, h.x1 + bl, h.y2 - bl)
   }
-  const layers: Layer[] = [...circles]
+  const layers = circles
   if (pieces.length > 0) layers.push({ image: SOLID, ...FULL, composite: 'subtract' }, ...pieces)
-  layers[layers.length - 1] = { ...layers[layers.length - 1], composite: 'add' }
-  const list = (of: (layer: (typeof layers)[number]) => string) => layers.map(of).join(', ')
+  layers[layers.length - 1].composite = 'add'
+  const list = (key: keyof Layer) => layers.map((l) => l[key]).join(', ')
   return {
-    maskImage: list((l) => l.image),
-    maskPosition: list((l) => l.position),
-    maskSize: list((l) => l.size),
-    maskRepeat: list(() => 'no-repeat'),
-    maskComposite: list((l) => l.composite),
+    maskImage: list('image'),
+    maskPosition: list('position'),
+    maskSize: list('size'),
+    maskRepeat: layers.map(() => 'no-repeat').join(', '),
+    maskComposite: list('composite'),
   }
 }
 
@@ -182,14 +186,14 @@ export function maskShape(width: number, height: number, holes: readonly MaskHol
  */
 export function yieldStrips(width: number, height: number, stage: MaskRect | null): MaskRect[] {
   if (!(width > 0 && height > 0)) return []
-  const hole = stage && clampHole(width, height, { ...stage, radii: [0, 0, 0, 0] })
-  if (!hole) return [{ x1: 0, y1: 0, x2: width, y2: height }]
-  const { x1, y1, x2, y2 } = hole
+  const inside = stage && clampRect(width, height, stage)
+  if (!inside) return [{ x1: 0, y1: 0, x2: width, y2: height }]
+  const { x1, y1, x2, y2 } = inside
   const strips: MaskRect[] = [
     { x1: 0, y1: 0, x2: width, y2: y1 },
     { x1: 0, y1: y2, x2: width, y2: height },
     { x1: 0, y1, x2: x1, y2 },
     { x1: x2, y1, x2: width, y2 },
   ]
-  return strips.filter((s) => s.x2 > s.x1 && s.y2 > s.y1)
+  return strips.filter(hasArea)
 }

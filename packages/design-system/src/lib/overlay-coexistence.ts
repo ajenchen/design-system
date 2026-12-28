@@ -34,6 +34,7 @@ import { attrValue } from '@/design-system/lib/attr-value'
 
 export type CoexistenceTargets = () => Element[]
 /** 此刻真的在畫面上的保留節點(使用端給的清單可能含還沒掛上或已卸下的) */
+const givenOf = (keep: CoexistenceTargets): Element[] => keep().filter((el) => !!el)
 const mountedOf = (keep: CoexistenceTargets): Element[] => keep().filter((el) => el?.isConnected)
 
 /**
@@ -69,7 +70,7 @@ const mountedOf = (keep: CoexistenceTargets): Element[] => keep().filter((el) =>
 const CONTROL_SELECTOR = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable=""], [contenteditable="true"], [role="button"], [role="link"], [role="combobox"], [role="textbox"], [role="searchbox"], [role="listbox"], [role="option"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="slider"], [role="spinbutton"], [role="gridcell"], [role="treeitem"]'
 function insideControl(el: Element, body: Element): boolean {
   const control = el.parentElement?.closest(CONTROL_SELECTOR)
-  return !!control && control !== body && body.contains(control)
+  return !!control && !control.contains(body)
 }
 const inertLocks = new WeakMap<Element, number>()
 const inertBeforeLock = new WeakSet<Element>()
@@ -84,7 +85,7 @@ function inertOutside(targets: Element[]): () => void {
   const keepAll = [...kept, ...live]
   // 保留節點與它們到 body 的祖先鏈:這條鏈上的節點往下走,鏈外的兄弟整棵 inert;保留節點本身不往下走
   const path = new Set<Element>()
-  for (const el of keepAll) for (let n: Element | null = el; n && n !== body; n = n.parentElement) path.add(n)
+  for (const el of keepAll) for (const n of ancestorsOf(el)) path.add(n)
   const stop = new Set<Element>(keepAll)
   const locked: Element[] = []
   const walk = (parent: Element) => {
@@ -128,13 +129,8 @@ const maskHostSegments = new WeakMap<Element, Element>()
 const maskStageOf = new WeakMap<Element, Element>()
 /** 傳遞路徑(由目標往外)經過遮罩宿主那段時,接上舞台那段與它的祖先鏈(接在路徑後面;路徑本身不動)。 */
 function logicalPath(path: readonly EventTarget[]): Element[] {
-  const out: Element[] = []
-  for (const t of path) if (t instanceof Element) out.push(t)
-  for (const t of out.slice()) {
-    const stage = maskStageOf.get(t)
-    if (!stage) continue
-    for (const el of ancestorsOf(stage)) if (!out.includes(el)) out.push(el)
-  }
+  const out = path.filter((t): t is Element => t instanceof Element)
+  for (const t of [...out]) for (const el of ancestorsOf(maskStageOf.get(t) ?? null)) if (!out.includes(el)) out.push(el)
   return out
 }
 function withMaskHostSegments(targets: Element[]): Element[] {
@@ -252,7 +248,7 @@ function CoexistenceMaskHostSegment({ keep, stageRef, className, attrs }: {
     maskStageOf.set(host, stage)
     return () => {
       if (maskHostSegments.get(stage) === host) maskHostSegments.delete(stage)
-      if (maskStageOf.get(host) === stage) maskStageOf.delete(host)
+      maskStageOf.delete(host)
     }
   })
   // 呼叫端的其他屬性先放、這一段自己的定位後放(不被呼叫端的 style 蓋掉)
@@ -319,7 +315,7 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
       frame = 0
       const self = selfRef.current
       if (!self) return
-      const stage = stageRef ? stageRef.current : null
+      const stage = stageRef?.current
       if (stageRef && !stage) return
       // 遮罩可能被傳送進帶 transform 的畫布(fixed 以畫布為準),所以洞的座標一律相對遮罩自己的盒子算
       const base = self.getBoundingClientRect()
@@ -346,10 +342,9 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
         // 把它當洞會讓本遮罩整張被挖空;它自己算洞時更不能把自己挖掉。
         if (el.hasAttribute('data-coexistence-mask')) return []
         const r = el.getBoundingClientRect()
-        if (r.width <= 0 || r.height <= 0) return [...el.children].flatMap(boxes)
         const cs = getComputedStyle(el)
-        const hitTestable = cs.pointerEvents !== 'none'
-        if (!(hitTestable || el.matches('svg, img, canvas, video'))) return [...el.children].flatMap(boxes)
+        // 沒有大小,或不接指標、自己又不畫東西 → 往裡面找
+        if (r.width <= 0 || r.height <= 0 || (cs.pointerEvents === 'none' && !el.matches('svg, img, canvas, video'))) return [...el.children].flatMap(boxes)
         const radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius]
           .map((v) => radiusPx(v, r.width)) as [number, number, number, number]
         return [{ r, radii }]
@@ -367,7 +362,7 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
           const shape = maskShape(s.x2 - s.x1, s.y2 - s.y1, holesAt(base.left + s.x1, base.top + s.y1))
           return shape.kind === 'covered' ? [] : [{ ...s, shape }]
         })
-        next = { shape: { kind: 'plain' }, strips }
+        next = { ...EMPTY_STATE, strips }
       } else {
         next = { shape: maskShape(base.width, base.height, holesAt(base.left, base.top)), strips: [] }
       }
@@ -431,23 +426,15 @@ function createKeptOverlayFinder() {
   return function find(chain: readonly Element[], kept: readonly Element[], seen = new Set<Element>()): Element | null {
     for (const cur of chain) {
       // 反向關係:Radix menu content 無條件寫 `aria-labelledby` = 觸發器 id(關閉中也還在),被指向者在保留區就算(Codex R21 對照)
-      const labelledBy = cur.getAttribute('aria-labelledby')
-      if (labelledBy && labelledBy.split(/\s+/).some((ref) => { const el = ref ? document.getElementById(ref) : null; return !!el && kept.some((k) => k.contains(el)) })) {
-        if (cur.id) confirmed.add(cur.id)
+      const inKept = (el: Element | null) => kept.some((k) => k.contains(el))
+      const id = attrValue(cur.id)
+      const opener = id ? document.querySelector(`[aria-controls="${id}"], [aria-owns="${id}"]`) : null
+      if (cur.getAttribute('aria-labelledby')?.split(/\s+/).some((ref) => inKept(document.getElementById(ref)))
+        // 浮層裡再開的浮層(篩選面板裡的下拉)也算:開它的那一層是保留區開的
+        || (opener ? inKept(opener) || (!seen.has(opener) && find(ancestorsOf(opener), kept, seen.add(opener))) : confirmed.has(cur.id))) {
+        if (id) confirmed.add(cur.id)
         return cur
       }
-      if (!cur.id) continue
-      const id = attrValue(cur.id)
-      const opener = document.querySelector(`[aria-controls="${id}"], [aria-owns="${id}"]`)
-      if (opener) {
-        // 浮層裡再開的浮層(篩選面板裡的下拉)也算:開它的那一層是保留區開的
-        if (kept.some((el) => el.contains(opener)) || (!seen.has(opener) && find(ancestorsOf(opener), kept, seen.add(opener)))) {
-          confirmed.add(cur.id)
-          return cur
-        }
-        continue
-      }
-      if (confirmed.has(cur.id)) return cur
     }
     return null
   }
@@ -466,7 +453,7 @@ export function useKeptOverlayShard(active: boolean, keep: CoexistenceTargets | 
     const findKeptOverlay = createKeptOverlayFinder()
     const recognize = (event: Event) => {
       const chain = event.composedPath().filter((t): t is Element => t instanceof Element)
-      const kept = findKeptOverlay(chain, keep().filter((el): el is Element => !!el))
+      const kept = findKeptOverlay(chain, givenOf(keep))
       // 鎖只在「滾到的地方 → shard」之間找捲得動的那一層;先認到的可能是捲動盒裡面的 listbox(搜尋框的 aria-controls 指著它),所以給浮層最外面的定位殼
       shard.current = kept?.closest('[data-radix-popper-content-wrapper]') ?? kept
     }
@@ -511,10 +498,10 @@ export function createPersistentGuard(keep: CoexistenceTargets, getSelf: () => E
   recordPressPaths()
   const findKeptOverlay = createKeptOverlayFinder()
   return (input: Event | EventTarget | null): boolean => {
-    const event = typeof Event !== 'undefined' && input instanceof Event ? input : null
+    const event = input instanceof Event ? input : null
     const node = event ? event.target : input
     if (!(node instanceof Node)) return false
-    const kept = keep().filter((el): el is Element => !!el)
+    const kept = givenOf(keep)
     // 祖先鏈:按下當時的傳遞路徑(由目標往外,同 parentElement 鏈的順序);沒有記錄(焦點事件、傳節點)= 此刻的祖先鏈。
     // 兩者都是邏輯路徑:經過遮罩宿主那段時接上舞台那段的祖先鏈(`logicalPath`,BL-218)
     const pressed = event ? pressPaths.get(event) : undefined

@@ -24,18 +24,14 @@ import { clipEdgesOf } from '@/design-system/lib/overlay-anchor-visibility'
 import { compositeTabStopOf } from '@/design-system/lib/roving-list-keyboard'
 
 /** 瀏覽器可能放進 Tab 順序的元素(候選;再經 `isTabbableElement` 過濾) */
-const TABBABLE_CANDIDATES = [
-  'a[href]', 'area[href]', 'button', 'input', 'select', 'textarea', 'iframe', 'summary', 'details',
-  'audio[controls]', 'video[controls]', '[contenteditable]:not([contenteditable="false"])', '[tabindex]',
-].join(',')
+const TABBABLE_CANDIDATES = 'a[href],area[href],button,input,select,textarea,iframe,summary,details,audio[controls],video[controls],[contenteditable]:not([contenteditable="false"]),[tabindex]'
 
 /** 呼叫端要排除的元素(例:正在關的那個彈出框本身 —— 關閉動畫期間還在 DOM 裡) */
 export type TabStopExclude = (el: HTMLElement) => boolean
 
 const hasTabIndexAttribute = (el: HTMLElement) => !Number.isNaN(Number.parseInt(el.getAttribute('tabindex') ?? '', 10))
 const isEditableAttribute = (el: HTMLElement) => {
-  const v = el.getAttribute('contenteditable')?.toLowerCase()
-  return v === '' || v === 'true' || v === 'plaintext-only'
+  return /^(|true|plaintext-only)$/i.test(el.getAttribute('contenteditable') ?? 'false')
 }
 
 /**
@@ -188,7 +184,7 @@ const seenOnOpen = (el: HTMLElement): boolean => {
  * 排在觸發欄位前面就被選中 —— 讀屏念不到名字、Enter / 方向鍵打不開清單、Tab 跳過那一格(b160 審查 N9 探針實測)。
  */
 export function firstOpenFocusTarget(scope: HTMLElement, region: string | null, kind: 'control' | 'first' | 'button' | 'info' = 'control'): HTMLElement | null {
-  const selector = { control: OPEN_FOCUS_CONTROLS, first: OPEN_FOCUS_CONTROLS, button: ['button'], info: [OPEN_FOCUS_INFO] }[kind].map((k) => (region ? `${region} ${k}` : k)).join(',')
+  const selector = `${region ?? ''} :is(${kind === 'button' ? kind : kind === 'info' ? OPEN_FOCUS_INFO : OPEN_FOCUS_CONTROLS.join(',')})`
   let first: HTMLElement | null = null
   for (const el of Array.from(scope.querySelectorAll<HTMLElement>(selector))) {
     if (el.matches('[aria-disabled="true"],[data-dismiss]') || el.closest('[aria-hidden="true"]')) continue

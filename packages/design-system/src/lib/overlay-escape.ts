@@ -183,9 +183,9 @@ function rejudgeLayers(doc: Document): void {
 }
 
 /** 重判之後,下一個工作再派一次同一個 `Esc`(`escapeAgain`) */
-function redeliverEscape(doc: Document, origin: EventTarget | null, mark: (again: KeyboardEvent) => void): void {
+function redeliverEscape(doc: Document, mark: (again: KeyboardEvent) => void): void {
   rejudgeLayers(doc)
-  setTimeout(() => escapeAgain(doc, origin, mark), 0)
+  setTimeout(() => escapeAgain(doc, null, mark), 0)
 }
 
 /**
@@ -206,7 +206,7 @@ export function passEscapeOnIfClosing(event: KeyboardEvent, content: Element | n
   const startedAt = performance.now()
   const deliver = () => {
     if (content.isConnected && performance.now() - startedAt < CLOSING_UNMOUNT_CAP_MS) { requestAnimationFrame(deliver); return }
-    redeliverEscape(doc, null, (again) => passedOnFrom.set(again, content))
+    redeliverEscape(doc, (again) => passedOnFrom.set(again, content))
   }
   requestAnimationFrame(deliver)
   return true
@@ -230,7 +230,7 @@ export function rejudgeLayersOnEscape(doc: Document): void {
     // 關掉後焦點就掉到頁面 → 等焦點回來再派。只留使用者按的那一下,補派的不再留
     if (event.isTrusted && doc.activeElement === doc.body && doc.querySelector('[data-radix-focus-guard]')) {
       holdEscape(event)
-      redeliverEscape(doc, null, () => {})
+      redeliverEscape(doc, () => {})
       return
     }
     rejudgeLayers(doc)
@@ -329,7 +329,7 @@ export function useEscapeRegion(
       }
       close()
     }
-    window.addEventListener('keydown', onKeyDownCapture, { capture: true })
-    return () => window.removeEventListener('keydown', onKeyDownCapture, { capture: true })
+    window.addEventListener('keydown', onKeyDownCapture, true)
+    return () => window.removeEventListener('keydown', onKeyDownCapture, true)
   }, [closeRef, rootRef])
 }

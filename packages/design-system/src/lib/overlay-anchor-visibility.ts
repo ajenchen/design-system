@@ -134,7 +134,7 @@ function radixAnchorLost(wrapper: HTMLElement | null, reference: DOMRect): boole
 /** virtualRef 的 current 量得到就回它(Floating UI 虛擬元素只要有 getBoundingClientRect) */
 function measurableVirtual(registry: Registry): { getBoundingClientRect: () => DOMRect } | null {
   const virtual = registry.virtualAnchor.current?.current as { getBoundingClientRect?: () => DOMRect } | null | undefined
-  return virtual && typeof virtual.getBoundingClientRect === "function" ? (virtual as { getBoundingClientRect: () => DOMRect }) : null
+  return virtual?.getBoundingClientRect ? (virtual as { getBoundingClientRect: () => DOMRect }) : null
 }
 
 /**
