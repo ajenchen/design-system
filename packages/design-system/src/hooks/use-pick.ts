@@ -22,7 +22,7 @@ export const isPick = <T,>(send?: (next: T) => void): send is PickFn<T> => !!sen
  * @param keyOf 兩個值算不算同一個(產品存回來的寫法可以不同,例少了秒;陣列、物件不能比參考)
  */
 export function usePick<T>(value: T, send?: (next: T) => void, keyOf: (value: T) => unknown = (v) => v): PickFn<T> {
-  const [pick] = React.useState(() => Object.assign((next: T) => pick.run(next), { memory: [] }) as unknown as PickFn<T>) // `run` 在下面換上畫面時就補上(BL-1450)
+  const [pick] = React.useState(() => Object.assign((next: T) => pick.run(next), { memory: [] }) as unknown as PickFn<T>) // `run` 在下面換上畫面時就補上(複查 2026-12-28)
   const given = React.useContext(PickMemoryContext), outer = isPick(send)
   // 畫面換上才記(還沒換上的那一遍不算)
   React.useInsertionEffect(() => {
