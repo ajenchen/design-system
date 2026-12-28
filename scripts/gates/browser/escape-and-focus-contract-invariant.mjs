@@ -244,6 +244,7 @@
  *   F-shell-main-late(2026-12-26,BL-1390)從浮層的 AI agent 導向主內容、產品晚一點才真的關掉面板 → 解除的那一刻焦點就到主內容(等的期間按過鍵、點過空白處也一樣);等的期間焦點被別的東西接走、或產品沒關面板之後變寬 → 不搶
  *   F-remove-table-dialog / F-remove-tree-dialog(2026-12-24)DataTable / TreeView 在對話框裡、× 開確認框按「移除」(產品只更新資料):確認框一收焦點就到
  *                      下一列(表格再移除最後一列 → 上一列),逐格看從不落 body 或對話框外框(修前落點晚一步登記:先掉到 body,這時對話框裡有節點被拿掉就停在外框)
+ *   F-remove-direct(2026-12-28)確認的那一層寫成「要問才掛上」,按「移除」同一刻整份拿掉(對話框、側板、小面板、檢視器,含不是 modal 的;表格、樹)→ 跟走關閉的落在同一顆
  *   F-remove-table-dialog-undo 同一張表從 ⋯ 選單移除、產品同時把焦點放到剛出現的「復原」→ 停在「復原」,內建接力不搶
  *   F-move-tree-dialog 同一棵樹從確認框把一列搬進資料夾(列連同按鈕重掛)→ 焦點到搬過去之後那一列的同一顆按鈕,不是下一列
  *   F-remove-ring-mouse / F-remove-ring-key(2026-12-24)從列上的 ⋯ 選單移除(DataTable、TreeView、產品自組清單)或移出到上一層(TreeView):
@@ -484,7 +485,7 @@
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
  *   頁尾那一步退回自寫選擇器(Dialog / Sheet)→ F-open-landing-footer
  *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm / F-remove-table-own;選單關閉不問移除接力 → F-remove-menu / F-remove-table-own;對話框還焦點不問移除接力 → F-remove-confirm;
- *   內建接力晚一步才登記落點 → F-remove-table-dialog(DataTable)/ F-remove-tree-dialog(TreeView);登記的落點不看焦點已被接走 → F-remove-table-dialog-undo(連帶 F-alert-return);TreeView 的列搬到別層時不給落點 → F-move-tree-dialog;
+ *   沒走關閉、整份直接拿掉的浮層不記焦點停在哪(共用那一支;不是 modal 的對話框、側板、檢視器各一個)→ F-remove-direct;內建接力晚一步才登記落點 → F-remove-table-dialog(DataTable)/ F-remove-tree-dialog(TreeView);登記的落點不看焦點已被接走 → F-remove-table-dialog-undo(連帶 F-alert-return);TreeView 的列搬到別層時不給落點 → F-move-tree-dialog;
  *   接力放焦點時不說是滑鼠造成的(共用那一支、DataTable、TreeView 各一個)→ F-remove-ring-mouse(共用那一支連帶 F-bulk-remove);鍵盤造成的也說不畫 → F-remove-ring-key;
  *   批次動作列拿掉時不還焦點、把從確認框回來當成進來 → F-bulk-return / F-bulk-remove;往回找選單是誰開的時不看打開那一刻記下的按鈕 → F-bulk-return / F-menu-closes-side;Alert 拿掉時不還焦點 → F-alert-return,連經過提示列的兩列;從對話框外面進來也照記、停在對話框外框、進來之前的那一顆拿掉後不從所在的浮層往回找(接力、落點各一個)、一般頁面不找它的下一站、整段換掉也找、不交給確認框關閉那一步 → F-alert-return;一打開就選好時只認表格 → F-bulk-return / F-bulk-remove,樹只認畫出來的列、認成旁邊勾著的篩選、還給樹的那一列時自己捲 → F-bulk-return;登記的那一顆還在就當成沒有落點、清單不認得它是一層、只在列先拆掉時才算得出來、表格不認得勾選框那一格、表格不管停在「全選」的焦點、把停用的「全選」當成接得住、把清單接好的焦點再搬走、一打開就選好時不拿它服務的那張表格頂替進來之前的那一顆、拿到旁邊沒選的那一張(服務的是表格、是自組清單都算;連帶 F-bulk-return)→ F-bulk-remove;焦點有沒有掉、對著要去的那一顆問 → F-bulk-landing-own;
  *   錨點看不到時一律用 visibility 藏 / 虛擬捲動拆掉握著焦點的列 / 那一列用物件找不用列 id / 看不到的選單、名片照樣執行 Enter / 被刪時把畫面捲過去 → F-scroll-away;
@@ -936,7 +937,8 @@ const MUTANTS = [
     // 打開時記在兩處:開啟者(layerOpeners)與觸發鈕(triggerAtOpen)。BL-1368 起往回找時兩處都認,只拿掉一處 F-menu-select 不會紅 → 兩處一起拿掉
     // F-menu-closes-side、F-remove-same-dialog 連帶:只靠觸發鈕那一處找回來的(單獨拿掉那一處的是 stranded-trigger-by-label-only)
     // F-tab-removed 連帶:右鍵選單包在分頁外面,刪掉時跟分頁同一刻拆掉;產品沒叫公開做法的那一格,分頁只能從這份紀錄認出焦點原本在自己開的選單裡
-    expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away', 'F-tab-removed'],
+    // F-remove-direct 連帶:不知道它是從哪一列開出來的,記下焦點停在哪也接不到那一列
+    expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away', 'F-tab-removed', 'F-remove-direct'],
     apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /layerOpeners\.set\(content, chain\)/, 'Object.assign(content, { chain })'), /\(content && recordedOpener\(content\)\)/, 'openerNow((content as unknown as { chain?: OpenerChain } | null)?.chain)'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
   },
   {
@@ -971,7 +973,8 @@ const MUTANTS = [
     id: 'fileviewer-private-opener',
     what: 'FileViewer 自己記開啟者(captureFocusOrigin)、不經 useTriggerlessFocusReturn —— 2026-09-30 → 2026-10-20 的寫法(獨立驗證 OV-01)',
     file: 'components/FileViewer/file-viewer.tsx',
-    expectRed: ['F-menu-fileviewer'],
+    // F-remove-direct 連帶:檢視器自己記開啟者,從畫面拿掉時接不到那一列
+    expectRed: ['F-menu-fileviewer', 'F-remove-direct'],
     apply: (src) => replaceOnce(
       replaceOnce(src, /import \{ useExitStartFocusReturn, useTriggerlessFocusReturn \} from "@\/design-system\/lib\/overlay-focus-return"/,
         'import { captureFocusOrigin, returnFocusToOpener, useExitStartFocusReturn } from "@/design-system/lib/overlay-focus-return"'),
@@ -1189,7 +1192,8 @@ const MUTANTS = [
     file: 'lib/collection-removal-focus.ts',
     // 順序判斷只有一支(removalRelayTarget):浮層關閉的延後接力與 DataTable 內建同一個根因連帶紅(2026-11-29 --only 實跑)
     // F-tab-removed 連帶:分頁刪掉後接哪一顆也問這一支,中間那顆被刪會接到上一顆
-    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-late', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-bulk-remove', 'F-remove-same-dialog', 'F-inner-still-open', 'F-tab-removed'],
+    // F-remove-direct 連帶:同一支算落點,移除中間那一列接到上一列
+    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-late', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-bulk-remove', 'F-remove-same-dialog', 'F-inner-still-open', 'F-tab-removed', 'F-remove-direct'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = prev ?? next ?? fallback'),
   },
   {
@@ -1213,7 +1217,8 @@ const MUTANTS = [
     file: 'lib/collection-removal-focus.ts',
     // Combobox「+N」浮出清單裡的 × 不在欄位的接力序上,一律交給退路(觸發區)—— 同一個根因連帶紅 B-overflow(焦點掉到 body,之後離開欄位 onBlur 不跑)
     // DataTable 內建清空落在表格本身也走這一支 → F-remove-table-empty 連帶紅;確認框清空那一下由「落點被重掛」的補救(rescue)接住,不連帶(2026-11-29 --only 實跑)
-    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove'],
+    // F-remove-direct 連帶:清空那一步沒有落點,停在表格裡看不見的捲動停點
+    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-remove-direct'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = next ?? prev'),
   },
   // ── 觸發鈕被捲走(2026-12-26,BL-1234)──
@@ -1300,7 +1305,8 @@ const MUTANTS = [
     // 只弄壞選單以外的那一半(BL-1083):⋯ 選單關閉現在也走這一句,整句拿掉會連選單移除的列一起紅;選單那一半由 menu-close-no-relay 守
     // F-bulk-return、F-bulk-remove 不連帶(BL-1049):landingNear 往回問「進批次動作列之前是哪一顆」時,自己會問清單登記的接力
     // F-table-pager-gone 連帶(BL-1358):「N 筆/頁」清單開著時分頁列整條收掉,清單關閉那一步同樣靠這裡問到表格
-    expectRed: ['F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-alert-return', 'F-remove-same-dialog', 'F-table-pager-gone'],
+    // F-remove-direct 連帶:清空那一步沒去問登記的落點,停在表格裡看不見的捲動停點
+    expectRed: ['F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-alert-return', 'F-remove-same-dialog', 'F-table-pager-gone', 'F-remove-direct'],
     apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener \? connected\(takeRemovedOpenerReplacement\(opener, surface\)\) : null\)\n/,
       "\n    ?? (opener && surface?.getAttribute('role') === 'menu' ? connected(takeRemovedOpenerReplacement(opener, surface)) : null)\n"),
   },
@@ -1310,7 +1316,8 @@ const MUTANTS = [
     file: 'components/DataTable/data-table.tsx',
     // F-scroll-away:捲走後那一列被別人刪掉,接到別列靠的就是這一步(BL-1234)。
     // F-remove-ring-* 不連帶(BL-1083):從 ⋯ 選單移除時,選單關閉那一步自己會找「原來位置的下一站」,焦點不掉、框也照輸入方式
-    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-remove-table-dialog', 'F-alert-return', 'F-bulk-remove', 'F-scroll-away', 'F-remove-same-dialog'],
+    // F-remove-direct 連帶:表格的列沒有接力,落到下一列的「編輯」
+    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-remove-table-dialog', 'F-alert-return', 'F-bulk-remove', 'F-scroll-away', 'F-remove-same-dialog', 'F-remove-direct'],
     apply: (src) => replaceOnce(src, /\n {14}relayFocusFromDetachingRow\(gone, [^\n]*\n/, '\n'),
   },
   {
@@ -1443,14 +1450,16 @@ const MUTANTS = [
     id: 'table-relay-no-table-fallback',
     what: 'DataTable 內建接力在下一列、上一列都沒有時不落在表格本身(清空後焦點掉到 body)',
     file: 'components/DataTable/data-table-removal-focus.ts',
-    expectRed: ['F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove'],
+    // F-remove-direct 連帶:清空那一步同一個原因
+    expectRed: ['F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-remove-direct'],
     apply: (src) => replaceOnce(src, /const target = \(\) => removalRelayTarget\(all, index, root\)/, 'const target = () => removalRelayTarget(all, index, null)'),
   },
   {
     id: 'table-relay-forgets-table',
     what: '從 ⋯ 選單移除最後剩下的那一列:焦點已經接到表格本身,選單關閉來問時卻回答「被接走了」→ 改找後面的下一站,落在表格裡看不見的捲動停點、或換頁後別筆的勾選框',
     file: 'components/DataTable/data-table-removal-focus.ts',
-    expectRed: ['F-remove-table-empty-menu'],
+    // F-remove-direct 連帶:清空那一步同一個原因
+    expectRed: ['F-remove-table-empty-menu', 'F-remove-direct'],
     apply: (src) => replaceOnce(src, /return now === root \|\| isFocusLost\(now, root\) \|\| resting/, 'return isFocusLost(now, root) || resting'),
   },
   {
@@ -1470,9 +1479,24 @@ const MUTANTS = [
     // F-bulk-remove 不連帶(BL-1368):列拿掉時焦點已經放好的,照樣替那一列留落點 → 選單關閉再問一次,問到的就是同一顆,搬了等於沒搬。
     // 量過:這個弄壞再加上「不替那一列留落點」(relayRemovedFocus 的 replaceRemovedOpener),它就又紅。「搶走」由這裡兩列守。
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-remove-table-dialog-undo', 'F-alert-return', 'F-remove-table-empty-menu'],
+    // F-remove-direct 連帶:焦點已經接到下一列了又被當成掉了,再搬一次
+    expectRed: ['F-remove-table-dialog-undo', 'F-alert-return', 'F-remove-table-empty-menu', 'F-remove-direct'],
     apply: (src) => replaceOnce(src, /const lost = isFocusLost\(active, target\)\n/, 'const lost = isFocusLost(active, target) || (!!opener && target !== opener)\n'),
   },
+  {
+    id: 'direct-unmount-unnoted',
+    what: '浮層沒走關閉、整份直接拿掉時不記焦點停在哪(2026-12-28 前:排在它後面拆的那一列看到焦點在 body,認不出是從自己這一列開出來的)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-remove-direct'],
+    apply: (src) => replaceOnce(src, /if \(!node\) return document\.activeElement[^\n]*/, 'if (!node) return'),
+  },
+  ...[['dialog', 'components/Dialog/dialog.tsx'], ['sheet', 'components/Sheet/sheet.tsx'], ['viewer', 'components/FileViewer/file-viewer.tsx']].map(([id, file]) => ({
+    id: `direct-unmount-${id}-modal-only`,
+    what: `不是 modal 的那一種不記(${file})`,
+    file,
+    expectRed: ['F-remove-direct'],
+    apply: (src) => replaceOnce(src, /attachExitFocus\((\w+) && node\)/, 'if ($1) attachExitFocus(node)'),
+  })),
   {
     id: 'tree-relay-registers-late',
     what: 'TreeView 內建接力等到 microtask 才登記落點(同 table-relay-registers-late;2026-12-24 前)',
@@ -2464,7 +2488,8 @@ const MUTANTS = [
     file: 'components/FileViewer/file-viewer.tsx',
     expectRed: ['N-esc-tab-modal'],
     // 錨點跟著 50bce1a3 改:先取出 `const attachExitFocus = exitFocus.ref` 再在 callback 裡呼叫(check:react-hooks 的 exhaustive-deps)
-    apply: (src) => replaceOnce(src, /if \(isModal\) attachExitFocus\(node\)/, 'void attachExitFocus'),
+    // 只拿掉關閉那一刻的還;沒走關閉、直接拿掉那一步(`false`)留著,那一步由 direct-unmount-viewer-modal-only 守
+    apply: (src) => replaceOnce(src, /attachExitFocus\(isModal && node\)/, 'attachExitFocus(false)'),
   },
   {
     id: 'modal-exit-keeps-aria-hidden',
@@ -3285,7 +3310,8 @@ const MUTANTS = [
     // F-menu-select、F-menu-select-still 不連帶(BL-1368 起):有觸發鈕的彈出面板,觸發鈕另外由 useExitStartFocusReturn 記(triggerAtOpen),這一支沒記也找得回來;兩處都拿掉由 overlay-opener-unrecorded 守
     // F-inert-opener(BL-1404):有觸發鈕、但觸發鈕接不住焦點時,也由這一支找下一站
     // F-open-landing-own(BL-1450):它的 Popover 那幾格是錨點開的,同一列也量「關閉後焦點回打開它的按鈕」
-    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-aside-return', 'F-scroll-away', 'F-inert-opener', 'F-open-landing-own'],
+    // F-remove-direct 連帶:小面板掛在錨點上,關閉時沒有還焦點
+    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-aside-return', 'F-scroll-away', 'F-inert-opener', 'F-open-landing-own', 'F-remove-direct'],
     apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false\)/, 'const focusReturn = { recordOnFocusEntry: (consumer: any) => consumer, onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
   },
   {
@@ -4912,6 +4938,35 @@ function TreeRemoveDialogScene() {
         <TreeItem id="封存" label="封存">{archived.map(node)}</TreeItem>
       </TreeView>
     </Shell>
+  )
+}
+// F-remove-direct(2026-12-28):確認的那一層寫成「要問才掛上」,按「移除」= 同一次更新裡它整份拿掉、那一列也拿掉(React 先拆它,拆到列時焦點已經在 body)。
+// …Beside = 不是 modal(對話框、檢視器傳 persistentElements,側板傳 modal=false);檢視器裡沒有產品的按鈕,由程式拿掉;列上「移除」前面還有一顆「編輯」:認不出是移除接力的話,會落到下一列的「編輯」、或清單後面那一顆
+const REMOVE_DIRECT = ['table', 'tree', 'dialogBeside', 'sheet', 'sheetBeside', 'popover', 'viewer', 'viewerBeside']
+function RemoveDirectScene({ kind }) {
+  const [rows, setRows] = React.useState(RECIPIENTS)
+  const [asking, setAsking] = React.useState(null)
+  const close = () => setAsking(null)
+  const drop = () => { count('removeDirect'); setRows((rs) => rs.filter((r) => r.id !== asking.id)); close() }
+  window.__dropDirect = drop
+  const sure = <Button variant="primary" data-confirm onClick={drop}>移除</Button>
+  const beside = kind.endsWith('Beside') ? () => [] : undefined
+  const actions = (r) => <>
+    <Button variant="text" size="xs" iconOnly startIcon={ArchiveIcon} aria-label={'編輯 ' + r.name} />
+    <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={'移除 ' + r.name} onClick={() => setAsking(r)} />
+  </>
+  return (
+    <div style={{ width: 600 }}>
+      <div data-remove-direct>
+        {kind === 'tree' ? <TreeView aria-label="收件人">{rows.map((r) => <TreeItem key={r.id} id={r.id} label={r.name} inlineActionsSlot={actions(r)} />)}</TreeView>
+          : <DataTable columns={RCOLS} data={rows} getRowId={(r) => r.id} maxHeight="none" rowActions={actions} />}
+      </div>
+      {asking && (kind.startsWith('sheet') ? <Sheet open onOpenChange={close} modal={!beside}><SheetContent id="scene-confirm"><SheetHeader><SheetTitle>移除 {asking.name}？</SheetTitle></SheetHeader><SheetFooter>{sure}</SheetFooter></SheetContent></Sheet>
+        : kind === 'popover' ? <Popover open onOpenChange={close}><PopoverAnchor asChild><span>收件人 {rows.length} 位</span></PopoverAnchor><PopoverContent id="scene-confirm"><PopoverHeader><PopoverTitle>移除 {asking.name}？</PopoverTitle></PopoverHeader><PopoverBody>{sure}</PopoverBody></PopoverContent></Popover>
+        : kind.startsWith('viewer') ? <FileViewer open onOpenChange={close} persistentElements={beside} files={[{ id: asking.id, url: 'about:blank', name: '合約.zip', mimeType: 'application/zip', size: 2048 }]} />
+        : <Dialog open onOpenChange={close} persistentElements={beside}><DialogContent id="scene-confirm" height="hug" width={440}><DialogHeader><DialogTitle>移除 {asking.name}？</DialogTitle></DialogHeader><DialogFooter>{sure}</DialogFooter></DialogContent></Dialog>)}
+      <Button>下一步</Button>
+    </div>
   )
 }
 // F-remove-ring-*(2026-12-24):列上只有一顆 ⋯ 選單、產品只更新資料;表格與樹走各自的內建接力,移出(換了上層、列連同按鈕重掛)由選單關閉那一步交焦點
@@ -6705,6 +6760,7 @@ const SCENES = {
   removeSame: () => <RemoveSameScene />,
   tableRemoveDialog: () => <TableRemoveDialogScene />,
   treeRemoveDialog: () => <TreeRemoveDialogScene />,
+  ...Object.fromEntries(REMOVE_DIRECT.map((kind) => ['removeDirect-' + kind, () => <RemoveDirectScene key={kind} kind={kind} />])),
   relayRing: () => <RelayRingScene />,
   bulkBar: () => <BulkBarScene always />,
   bulkBarWhen: () => <BulkBarScene />,
@@ -6875,6 +6931,7 @@ window.__extra = {
   tableRemoveDialog: () => ({ rows: q('[data-table-remove]') ? new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size : null, removes: window.__calls.tableRemoveDialog ?? 0, saved: window.__calls.tableRemoveSaved ?? 0 }),
   relayRing: () => ({ removes: window.__calls.relayRing ?? 0 }),
   ...Object.fromEntries(['bulkBar', 'bulkBarWhen', 'bulkBarOwn', 'bulkBarOwnId', 'bulkBarTree', 'bulkBarHint', 'bulkBarBoxed', 'bulkBarBoxedNarrow', 'bulkBarPreset', 'bulkBarBeside', 'bulkBarPresetBeside', 'bulkBarOwnBeside', 'bulkBarOwnPreset', 'bulkBarTreePreset', 'bulkBarTreeFolded', 'bulkBarCards', 'bulkBarTreeAll', 'bulkBarResults'].map((key) => [key, () => ({ done: window.__calls.bulkBar ?? 0, bar: !!q('[data-toolbar]') })])),
+  ...Object.fromEntries(REMOVE_DIRECT.map((kind) => ['removeDirect-' + kind, () => ({ removes: window.__calls.removeDirect ?? 0 })])),
   treeRemoveDialog: () => ({ rows: document.querySelectorAll('#scene-dialog [data-tree-row]').length, removes: window.__calls.treeRemoveDialog ?? 0, archived: Array.from(document.querySelectorAll('#scene-dialog [data-tree-row][aria-level="2"]')).map((e) => e.dataset.treeRow) }),
   comp: () => ({ tags: document.querySelectorAll('[data-collection-remove]').length, value: q('textarea')?.value }),
   rename: () => {
@@ -9019,6 +9076,32 @@ async function runChecks(page, only, claim = () => true) {
   needs(s.removes === 1 && s.rows === 5 && s.archived.includes('報價單'), '那一列沒有搬進「封存」', s)
   check('F-move-tree-dialog', 'contract', '同一棵樹,從確認框把一列搬進資料夾(換了上層、列連同按鈕重掛)→ 確認框一收焦點就到搬過去之後那一列的同一顆按鈕,不是下一列、也不落 body(修前掉到 body)',
     JSON.stringify(viaMove.slice(1)) === JSON.stringify(['BUTTON:封存 報價單']), viaMove)
+  })
+
+  await part(async () => {
+  // ── F-remove-direct(確認的那一層直接從畫面拿掉,沒走關閉;keyboard-model-canonical.md「鍵盤移除接力」第 6 條)──
+  const direct = {}
+  for (const kind of ['table', 'tree', 'dialogBeside', 'sheet', 'sheetBeside', 'popover', 'viewer', 'viewerBeside']) {
+    const key = 'removeDirect-' + kind, at = []
+    await scene(key)
+    // 三步(中間 → 最後 → 清空)由表格、樹量;其餘的浮層只差拆掉那一刻有沒有記,量中間那一步
+    for (const name of kind === 'table' || kind === 'tree' ? ['陳大文', '張美玲', '王小明'] : ['陳大文']) {
+      await d.focus(`[data-remove-direct] :is([data-row-index], [data-tree-row]) button[aria-label="移除 ${name}"]`); await d.press('Enter')
+      if (!kind.startsWith('viewer')) await confirmRemoval()
+      else {
+        await waitSel('[role="dialog"][data-state="open"]', '檢視器沒開')
+        await page.waitForFunction(() => !!document.activeElement?.closest('[role="dialog"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('焦點沒有進檢視器') })
+        await page.evaluate(() => window.__dropDirect())
+        await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('檢視器收不掉') })
+        await d.settle(); await d.focusStable()
+      }
+      at.push(await page.evaluate(() => { const el = document.activeElement; return el.matches('[data-data-table-outer], [role="treegrid"]') ? '清單本身' : el.closest('[data-tree-row]') === el ? `列 ${el.textContent}` : window.__describe(el) }))
+    }
+    needs((await snap(key)).removes === at.length, `${kind}:確認之後沒有移除`, at)
+    direct[kind] = at
+  }
+  check('F-remove-direct', 'contract', '確認的那一層寫成「要問才掛上」(對話框、側板、小面板、檢視器,含不是 modal 的;表格與樹),按「移除」同一刻整份拿掉 → 跟走關閉的一樣:下一列同一顆 → 上一列同一顆 → 清單本身(修前跑到下一列的「編輯」、或清單後面那一顆)',
+    Object.entries(direct).every(([kind, at]) => JSON.stringify(at) === JSON.stringify((kind === 'tree' ? ['列 張美玲', '列 王小明', '清單本身'] : ['BUTTON:移除 張美玲', 'BUTTON:移除 王小明', '清單本身']).slice(0, at.length))), direct)
   })
 
   await part(async () => {

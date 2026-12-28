@@ -157,7 +157,7 @@ const SheetContent = React.forwardRef<
     focusReturn.onCloseAutoFocus(e)
   }
   // 還焦點的時機 = 關閉的那一刻,不等收起動畫;同時撤掉這次開啟加上的 aria-hidden、淡出中的內容 inert(同 DialogContent,
-  // lib/overlay-focus-return.ts useExitStartFocusReturn;待辦總帳 R1b-FN1b)。只接 Radix modal;radixDefault = Radix modal 的預設(還給 SheetTrigger)。
+  // lib/overlay-focus-return.ts useExitStartFocusReturn;待辦總帳 R1b-FN1b)。只接 Radix modal(不是 modal 的傳 `false`,同 DialogContent);radixDefault = Radix modal 的預設(還給 SheetTrigger)。
   const exitFocus = useExitStartFocusReturn({
     onCloseAutoFocus: handleCloseAutoFocus,
     onOpenAutoFocus: handleOpenAutoFocus,
@@ -167,7 +167,7 @@ const SheetContent = React.forwardRef<
   const attachExitFocus = exitFocus.ref
   const composedRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
     contentRef.current = node
-    if (modal) attachExitFocus(node)
+    attachExitFocus(modal && node)
   }, [modal, attachExitFocus]), ref)
   return (
     <SheetPortal container={portalContainer ?? undefined}>
