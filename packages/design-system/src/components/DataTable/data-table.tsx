@@ -7274,12 +7274,17 @@ function DataTableInner<TData extends RowData>(
     moveCellCursor(null)
   }, [selectedCellId, cursorDrawable, moveCellCursor])
   // 正在編輯的那一格同一條:列或欄不在畫面的資料裡了 = 取消編輯。編輯器跟著列拆掉、沒有人來結束它,留著的話方向鍵與 Ctrl+A 一直以為還在編輯,
-  // 那一列回來時編輯框又自己打開、搶走焦點
-  React.useEffect(() => {
-    if (editingCellId == null || editingRowIndexesOf(editingCellId, [...rowIndexById.keys()], table.getVisibleLeafColumns().map((c) => c.id)).length > 0) return
-    setEditingCellId(null)
-    setEditingDraft(undefined)
-  }, [editingCellId, rowIndexById, table, columnVisibilityKey])
+  // 那一列回來時編輯框又自己打開、搶走焦點。
+  // 那一格變成不能改也一樣,跟按 Esc 同一條路(焦點回到那一格);等到畫完才收的話,那之前離開會把字送出去
+  useLayoutEffect(() => {
+    if (editingCellId == null) return
+    const row = rows[editingRowIndexesOf(editingCellId, [...rowIndexById.keys()], table.getVisibleLeafColumns().map((c) => c.id))[0]]
+    const colId = row && editingCellId.slice(cellEditId(row.id, '').length)
+    if (!row) {
+      setEditingCellId(null)
+      setEditingDraft(undefined)
+    } else if (!isCellEditable(columnMetaOf(table, colId), row.original)) cancelCellEdit(row.id, colId)
+  }, [editingCellId, rowIndexById, rows, table, columns, columnVisibilityKey, isCellEditable, cancelCellEdit])
   // 游標格捲進可視範圍(鍵盤移動、Tab 進表、編輯退出還原)——
   // 游標到了看不到的地方等於沒有游標。只動 centerBody 的 scrollTop / scrollLeft(兩側釘住的面板由 onCenterBodyScroll 同步,
   // 不對格子呼叫 scrollIntoView —— 那會直接捲 overflow:hidden 的側面板,繞過同步)。
