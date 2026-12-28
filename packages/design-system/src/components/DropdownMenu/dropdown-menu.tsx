@@ -117,7 +117,7 @@ const stayed = ({ nativeEvent, currentTarget: row, relatedTarget }: React.Pointe
   const layer = isPointerStill(nativeEvent) && menuOf(relatedTarget)
   if (!layer || layer === menuOf(row)) return false
   const next = (out: PointerEvent) => {
-    if (menuOf(out.relatedTarget) === layer) return
+    if (menuOf(out.relatedTarget) === layer || isPointerStill(out)) return
     document.removeEventListener('pointerout', next)
     if (isPointerStill(nativeEvent) && menuOf(out.target) === layer && row.dataset.state === 'open' && !row.contains(out.relatedTarget as Node | null)) row.dispatchEvent(new PointerEvent('pointerout', out))
   }

@@ -84,7 +84,7 @@
  *   SH 選單開著時視窗變矮(每次一點、一次很多)→ 目前那一項(子選單開著時 = 開它的那一項)還整列看得到;使用者自己捲走的不拉回(SHRINK_CASES;judgeMenuShrink)。
  *      同一段另有 LOAD_CASES:子選單開在左側、滑鼠停在開它的那一項不動,內容變寬變窄 → 還開著、反白的還是那一項(修前載入完就自己關掉);
  *      MOVE_CASES:滑鼠真的離開(也包括變寬後第一下就離開)、用滾輪捲走、真的移到上一層 → 照平常收(不能為了上一條連這些都擋掉)。
- *      滑鼠停在選單上、用鍵盤走時也一樣,反白不換成別項;滑鼠移上子選單項、馬上按 ↓ 再移開,子選單不打開。
+ *      滑鼠停在選單上、用鍵盤走時也一樣,反白不換成別項;滑鼠移上子選單項、馬上按 ↓ 再移開,子選單不打開;子選單剛打開的那一拍滑鼠就移走,子選單關掉。
  *      0.1.0-beta.168 前落在選單外面看不到。不用 story:DS 原始碼直接打包進空白頁
  * 對照組(--selftest):在頁面上掛 capture 監聽把舊行為造回來 ——
  *   Tab 被吞(= Radix 擋 Tab)、Esc 改成「點外面」(= 一次全關)、浮鈕選單**卸載後**下一個 macrotask 把焦點搶回浮鈕
@@ -349,12 +349,15 @@ root.render(<p data-ready>空的</p>)
 const SHRINK_FILE = 'components/DropdownMenu/dropdown-menu-rows.tsx'
 const SHRINK_MOUSE = ['滑鼠停在一般項上 → 反白的還是同一項', '滑鼠停在接連的子選單項上 → 反白的還是同一項']
 const SHRINK_QUICK = '滑鼠移上子選單項、馬上按 ↓ 再移開 → 子選單不打開'
+const SHRINK_GAP = '子選單剛打開的那一拍滑鼠就移到下一列 → 子選單關掉'
 // 子選單開在左側、滑鼠停在開它的那一項不動,內容變寬(先往右長、蓋到滑鼠,再擺回左邊)
 const LOAD_BACK = '左側的子選單變寬又變窄 → 還開著、反白的還是開它的那一項'
+const LOAD_MOVED = '左側的子選單變寬後,整份選單又被搬走、滑鼠沒動 → 還開著'
 const LOAD_CASES = [
   { name: '左側的子選單載入完變寬 → 還開著', menu: '載入', load: [340] },
   { name: '左側的子選單載入完變寬,產品同時讀了版面 → 還開著', menu: '載入時讀版面', load: [340] },
   { name: LOAD_BACK, menu: '只變寬', load: [340, 180] },
+  { name: LOAD_MOVED, menu: '只變寬', load: [340], moved: true },
 ]
 // 上面那條不能連真的移開也擋掉。停在隔壁那一列 = 往子選單斜移的寬限區裡,Radix 不讓它反白,但滑鼠真的到過
 const MOVE_LEAVE = '停在隔壁那一列超過寬限時間,再直接離開選單 → 子選單關掉', MOVE_WHEEL = '滾輪把開著子選單的那一項捲走 → 子選單關掉', MOVE_UP = '從子選單的選項直接移到上一層的留白 → 那一項不再反白', MOVE_JUMP = '左側的子選單變寬後,滑鼠第一下就離開選單 → 子選單關掉'
@@ -371,12 +374,13 @@ const SHRINK_CASES = [
   { name: '自己捲到最上面,反白的在下面 → 不拉回', menu: '下拉', step: 40, away: 'top' },
   { name: '自己捲到最下面,反白的在上面 → 不拉回', menu: '下拉', step: 40, away: 'bottom' },
   { name: SHRINK_QUICK, menu: '子選單', quick: true },
+  { name: SHRINK_GAP, menu: '子選單', gap: true },
   ...LOAD_CASES,
   ...MOVE_CASES,
 ]
 const dropSubLeave = (src) => replaceOnce(src, /if \(byKeyboard \|\| stayed\(e\)\) \{ e\.pointerType = 'pen'; return readOnceAs\(e, 'pointerType', 'mouse'\) \} /, '')
 const SHRINK_MUTANTS = [
-  { id: '不跟(修前)', apply: (src) => replaceOnce(src, /if \(top > -1 && top < height\)/, 'if (false)'), red: SHRINK_CASES.filter((c) => !c.away && !c.quick && !c.load && !c.move).map((c) => c.name) },
+  { id: '不跟(修前)', apply: (src) => replaceOnce(src, /if \(top > -1 && top < height\)/, 'if (false)'), red: SHRINK_CASES.filter((c) => !c.away && !c.quick && !c.gap && !c.load && !c.move).map((c) => c.name) },
   { id: '捲走了也拉回', apply: (src) => replaceOnce(src, /if \(top > -1 && top < height\)/, 'if (row)'), red: SHRINK_CASES.filter((c) => c.away).map((c) => c.name) },
   { id: '不認開著子選單的那一項', apply: (src) => replaceOnce(src, /\[role=menuitem\]\[data-state=open\],/, ''), red: ['子選單開著 → 開它的那一項還看得到'] },
   { id: '開著的不限選單項', apply: (src) => replaceOnce(src, /\[role=menuitem\](?=\[data-state=open\])/, ''), red: ['選單裡有展開的分組 → 反白的還看得到'] },
@@ -387,6 +391,8 @@ const SHRINK_MUTANTS = [
   { id: '沒反白的那一列一律不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /if \(!layer \|\| layer === menuOf\(row\)\) return false/, "if (!layer || layer === menuOf(row)) return nativeEvent.type === 'pointerout' && !row.matches('[data-highlighted]')"), red: [MOVE_LEAVE] },
   { id: '滑鼠沒動就一律不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /if \(!layer \|\| layer === menuOf\(row\)\) return false/, "if (!layer || layer === menuOf(row)) return nativeEvent.type === 'pointerout' && isPointerStill(nativeEvent)"), red: [MOVE_WHEEL] },
   { id: '真的移到另一層也不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /layer = isPointerStill\(nativeEvent\) && menuOf/, 'layer = menuOf'), red: [MOVE_UP] },
+  { id: '剛打開的那一拍不補看', file: 'components/DropdownMenu/dropdown-menu-keyboard.ts', apply: (src) => replaceOnce(src, /if \(now && now !== trigger.*\n/, '\n'), red: [SHRINK_GAP] },
+  { id: '版面又變了也補', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, / \|\| isPointerStill\(out\)/, ''), red: [LOAD_MOVED] },
   { id: '沒算離開的那一次不補', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /  document\.addEventListener\('pointerout', next\)\n/, ''), red: [MOVE_JUMP] },
 ]
 /** 每一種變矮各一列;`selftest` = 逐個弄壞重跑。自己開瀏覽器(要改視窗高) */
@@ -451,8 +457,10 @@ export async function runMenuShrink({ repo, selftest, rec, launchBrowser, settle
           const first = await now(), seen = []
           if (first.right > at.x) throw new InstrumentError(`${c.name}:子選單不在左側(右緣 ${first.right},項目左緣 ${Math.round(at.x)})`)
           for (const width of c.load) { await sh.evaluate((to) => window.__load(to), width); await settle(sh, { frames: 20 }); seen.push(await now()) }
+          // 觸發鈕換位置 + 視窗通知改大小:選單跟著搬走,滑鼠底下空了
+          if (c.moved) { await sh.evaluate(() => { document.querySelector('[data-open]').style.left = '420px'; window.dispatchEvent(new Event('resize')) }); await settle(sh, { frames: 20 }); if (await sh.evaluate(() => !!document.querySelector('[role="menu"]:hover'))) throw new InstrumentError(`${c.name}:滑鼠還在選單上`); seen.push({ ...(await now()), on: first.on /* 這一步只看開著幾層 */ }) }
           if (seen[0].open === 2 && !(seen[0].width > first.width + 100)) throw new InstrumentError(`${c.name}:內容沒有變寬(${first.width} → ${seen[0].width})`)
-          rec(`SH${mutant ? `(${mutant.id})` : ''} ${c.name}`, seen.every(({ open, on }) => open === 2 && on === first.on) ? 'pass' : 'fail', seen.map(({ open, on }, i) => `${i ? '變窄' : '變寬'}:${open} 層開著、反白「${on.slice(0, 12)}」`).join(';'), { sabotaged: !!mutant?.red.includes(c.name) })
+          rec(`SH${mutant ? `(${mutant.id})` : ''} ${c.name}`, seen.every(({ open, on }) => open === 2 && on === first.on) ? 'pass' : 'fail', seen.map(({ open, on }, i) => `${!i ? '變寬' : c.moved ? '搬走' : '變窄'}:${open} 層開著、反白「${on.slice(0, 12)}」`).join(';'), { sabotaged: !!mutant?.red.includes(c.name) })
           continue
         }
         if (c.menu === '右鍵') await sh.locator('[data-open]').click({ button: 'right' })
@@ -464,13 +472,34 @@ export async function runMenuShrink({ repo, selftest, rec, launchBrowser, settle
           await sh.evaluate(async () => {
             const [row, , away] = document.querySelectorAll('[role="menuitem"]'), send = (el, type, over) => { const r = over.getBoundingClientRect(); el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse', clientX: r.left + 30, clientY: r.top + 9, relatedTarget: type === 'pointerout' ? away : null })) }
             const drawn = async () => { for (let i = 0; i < 20; i++) await Promise.resolve() }
+            // 中途開過也算(開錯了會自己再關掉,只看最後看不出來)
+            window.__most = 0; new MutationObserver(() => { window.__most = Math.max(window.__most, document.querySelectorAll('[role="menu"]').length) }).observe(document.body, { childList: true, subtree: true, attributes: true })
             send(row, 'pointermove', row); await drawn()
             row.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await drawn()
             send(row, 'pointerout', away); await drawn()
             send(away, 'pointermove', away)
           })
           await sh.waitForTimeout(300) // 固定等待:被驗的時間窗(開啟計時 100ms,過了還是沒打開)
-          const open = await sh.evaluate(() => document.querySelectorAll('[role="menu"]').length)
+          const open = await sh.evaluate(() => window.__most)
+          if (!open) throw new InstrumentError(`${c.name}:沒有看到選單有任何變化`)
+          rec(`SH${mutant ? `(${mutant.id})` : ''} ${c.name}`, open === 1 ? 'pass' : 'fail', `最多開到 ${open} 層`, { sabotaged: !!mutant?.red.includes(c.name) })
+          continue
+        }
+        if (c.gap) {
+          // 開啟計時一到、子選單剛掛上的同一個工作裡就移走:Radix 在這一拍不理「焦點移到上一層」,真滑鼠要看運氣才撞得到
+          await sh.evaluate(() => {
+            const [row, away] = document.querySelectorAll('[role="menuitem"]'), real = window.setTimeout, send = (el, type, relatedTarget) => { const r = away.getBoundingClientRect(); el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse', clientX: r.left + 30, clientY: r.top + 9, relatedTarget })) }
+            window.__gap = false
+            window.setTimeout = (run, ms, ...rest) => real(() => {
+              run(...rest)
+              if (ms !== 100 || window.setTimeout === real) return
+              window.setTimeout = real; send(row, 'pointerout', away); send(away, 'pointermove', null); window.__gap = document.activeElement === away
+            }, ms)
+            row.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: 40, clientY: 40 }))
+          })
+          await sh.waitForFunction(() => window.__gap, null, { timeout: 3000 }).catch(() => { throw new InstrumentError(`${c.name}:沒有在剛打開的那一拍移到下一列`) })
+          await sh.waitForTimeout(300) // 固定等待:被驗的時間窗(沒人收就一直開著)
+          const open = await sh.evaluate(() => document.querySelectorAll('[role="menu"][data-state="open"]').length)
           rec(`SH${mutant ? `(${mutant.id})` : ''} ${c.name}`, open === 1 ? 'pass' : 'fail', `選單開著 ${open} 層`, { sabotaged: !!mutant?.red.includes(c.name) })
           continue
         }
@@ -521,6 +550,7 @@ const items = (now) => NAMES.filter((name) => now[name] !== '拿掉').map((name)
 const trigger = <DropdownMenuTrigger asChild><Button data-trigger>更多動作</Button></DropdownMenuTrigger>
 const MENUS = {
   一般: (now) => <DropdownMenu>{trigger}<DropdownMenuContent>{items(now)}</DropdownMenuContent></DropdownMenu>,
+  當場寫的函式: (now) => <DropdownMenu onOpenChange={() => {}}>{trigger}<DropdownMenuContent ref={() => {}}>{items(now)}</DropdownMenuContent></DropdownMenu>,
   鎖焦點: (now) => <DropdownMenu modal>{trigger}<DropdownMenuContent>{items(now)}</DropdownMenuContent></DropdownMenu>,
   子選單: (now) => <DropdownMenu>{trigger}<DropdownMenuContent>
     <DropdownMenuItem>重新命名</DropdownMenuItem>
@@ -536,6 +566,7 @@ window.__show = (menu) => flushSync(() => root.render(<TooltipProvider key={++n}
 root.render(<p data-ready>空的</p>)
 `
 const REMOVAL_FILE = 'components/DropdownMenu/dropdown-menu-item-removal.ts'
+const RM_INLINE = '產品把 onOpenChange、ref 當場寫,重畫的同時拿掉那一項 → 下一項'
 /** 每一列:哪一種選單、怎麼走到那一項、產品改了什麼、焦點該在哪、再按 ↓ 到哪 */
 const REMOVAL_CASES = [
   { name: '鍵盤停在中間那一項,被拿掉 → 下一項', menu: '一般', keys: ['ArrowDown', 'ArrowDown'], from: '複製連結', change: { 複製連結: '拿掉' }, to: '刪除檔案', down: '封存' },
@@ -552,6 +583,7 @@ const REMOVAL_CASES = [
   { name: '子選單裡的一項 → 子選單的下一項', menu: '子選單', keys: ['ArrowDown', 'ArrowRight', 'ArrowDown'], from: '下載檔案', change: { 下載檔案: '拿掉' }, to: '複製連結', down: '刪除檔案' },
   { name: '焦點在子選單裡,整個子選單被拿掉 → 上一層的下一項', menu: '子選單', keys: ['ArrowDown', 'ArrowRight', 'ArrowDown'], from: '下載檔案', change: { 移動到: '拿掉' }, to: '分享', down: '加入最愛' },
   { name: '右鍵選單 → 下一項', menu: '右鍵', keys: ['ArrowDown', 'ArrowDown'], from: '下載檔案', change: { 下載檔案: '拿掉' }, to: '複製連結', down: '刪除檔案' },
+  { name: RM_INLINE, menu: '當場寫的函式', keys: ['ArrowDown', 'ArrowDown'], from: '複製連結', change: { 複製連結: '拿掉' }, to: '刪除檔案', down: '封存' },
   { name: '收進「⋯」的按鈕被拿掉 → 上一項', menu: '收進更多', keys: ['End'], from: '封存', change: { 封存: '拿掉' }, to: '刪除檔案', down: '刪除檔案' },
 ]
 /** 對照組:一次改回一個根因,該紅的剛好是 red 那幾列(REMOVAL_CASES 的 name) */
@@ -563,6 +595,7 @@ const REMOVAL_MUTANTS = [
   { id: '只認拿掉、不認藏起來', apply: (src) => replaceOnce(src, / && canTakeFocus\(gone\)/, ''), red: ['那一項用樣式藏起來 → 下一項', '那一項用行內樣式藏起來 → 下一項', '那一項看不見但還佔位(visibility),下一項也是 → 再往後找'] },
   { id: '不看行內樣式', apply: (src) => replaceOnce(src, /, 'style'\]/, ']'), red: ['那一項用行內樣式藏起來 → 下一項'] },
   { id: '只看有沒有盒子、不看 visibility', apply: (src) => replaceOnce(src, /canTakeFocus\(gone\)/, 'gone.getClientRects().length > 0'), red: ['那一項看不見但還佔位(visibility),下一項也是 → 再往後找'] },
+  { id: 'ref 拆下就停看、再掛上重來', apply: (src) => replaceOnce(replaceOnce(src, /if \(!menu \|\| watched\.has\(menu\)\) return/, 'if (!menu) return stops.pop()?.()'), /  observer\.observe\(/, '  stops.push(() => observer.disconnect())\n  observer.observe(') + '\nconst stops: (() => void)[] = []\n', red: [RM_INLINE] },
   { id: '子選單的項目算在上一層', apply: (src) => replaceOnce(src, /if \(menuOf\(target\) !== menu\) return/, ''), red: ['子選單裡的一項 → 子選單的下一項', '焦點在子選單裡,整個子選單被拿掉 → 上一層的下一項'] },
 ]
 

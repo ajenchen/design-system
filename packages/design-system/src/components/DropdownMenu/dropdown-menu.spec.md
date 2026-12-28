@@ -180,6 +180,8 @@ SubContent 使用相同規格，包括 sideOffset,以及最大寬度、高度上
 
 **滑鼠停著不動、子選單自己變寬變窄,不算移開**:子選單開在左側、滑鼠停在開它的那一項上,子選單的內容載入完、換了一批項目 → 子選單照樣開著,反白的還是開它的那一項。滑鼠真的移開、或用滾輪把那一項捲走,才照平常收起。【AI 推導 2026-12-28,BL-1450:使用者沒有動,他打開的東西不該自己關掉】
 
+**滑鼠只是經過,子選單不留著**:子選單剛冒出來的那一刻滑鼠就移到別項、或移出選單 → 子選單關掉,跟晚一點才移開一樣【AI 推導】。
+
 **動作選單為什麼是 180、不跟 SelectMenu 一樣 240**【AI 推導 2026-12-11,BL-380 L-21】:動作選單常只有兩三個短動詞項目(「重新命名 / 刪除」),觸發點又常是 ⋯ 這種小鈕,沒有地板時選單會窄到跟觸發鈕差不多、列內的圖示 + 字 + 快捷鍵擠在一起;SelectMenu 裝的是值,常帶搜尋框與說明(它那一筆住 `../SelectMenu/select-menu.spec.md`「視覺 vs 語意」)。兩者裝的東西不同,所以分開記、不共用常數,改一個不帶動另一個。180 當初的決定紀錄查不到,值不動。程式只有一個值:`dropdown-menu.tsx` 的 `DROPDOWN_MENU_MIN_WIDTH_PX`(主選單、子選單共用)。
 
 ---
@@ -324,7 +326,7 @@ user 附條件同意的三句原話、逐家出處,與「Radix 按 `Tab` 不動�
 
 - **預設非 modal**:焦點不鎖在選單裡,開著時點外面的第一下同時收起選單、也點到那個目標。理由:選單是浮層,不是對話框(user 2026-09-10「為何該選單打開後點擊其他 tab 沒有反應?要再點第二下才有反應…這個是 popover 類型的互動的東西不是 dialog 類型的互動的東西欸」,`governance/planning/2026-09-06-focus-and-drag-remediation.md` AD80)。要擋住背景互動的情境才傳 `modal`。
 - **打開時焦點落在哪,看怎麼打開的**:鍵盤(`Enter` / `Space` / `↓`)→ 第一項;指標(點觸發鈕)→ 選單本身、不反白任何一項,方向鍵按下去才從第一項開始。理由:反白是這裡唯一的游標,指標打開就反白第一項 = 畫出一個使用者沒移動過的游標。依據:W3C APG 選單鈕只規定鍵盤那一半「Enter: opens the menu and places focus on the first menu item.」(<https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/>,2026-12-10 讀);Radix 同一個做法,「only focus first item when using keyboard」「when opening, explicitly focus the content area only」(<https://github.com/radix-ui/primitives/blob/main/packages/react/menu/src/menu.tsx>,2026-12-10 讀)。
-- **開著時少了一項**:焦點停著的那一項被拿掉 → 下一項,沒有就上一項,一項都沒有就停在選單本身。用樣式藏起來的一樣;變成停用、說明原因的還停在那一項。子選單、右鍵選單、工具列的「⋯」同一套(規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」)。閘:`scripts/gates/browser/dropdown-menu-keyboard-invariant.mjs` RM。
+- **開著時少了一項**:焦點停著的那一項被拿掉 → 下一項,沒有就上一項,一項都沒有就停在選單本身。用樣式藏起來的一樣;變成停用、說明原因的還停在那一項。子選單、右鍵選單、工具列的「⋯」同一套(規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」)。閘:`scripts/gates/browser/dropdown-menu-keyboard-invariant.mjs` RM。 選單開著時外層重畫過也一樣(產品把 `onOpenChange` 當場寫成函式很常見)【AI 推導】。
 - **關閉後焦點去哪**:見「鍵盤操作」。還的時機 = 關閉的那一刻,不等收起動畫;每次打開都是全新的一份內容,收起中又被打開也照上一條(規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「什麼時候還」)。
 - **反白長什麼樣子**:見「StateBehavior」。
 - **觸發鈕的框**:走全域 `:focus-visible` 外描邊(`styles/base.css`),`asChild` 時由子元件畫。**滑鼠收起不畫框**:點觸發鈕收起、滑鼠點選項收起 → 焦點照樣回觸發鈕,但不畫鍵盤焦點框;`Esc` / 鍵盤選項收起照畫(BL-444;`../../lib/pointer-focus-guard.ts` `pointerFocusGuard`、`../../lib/overlay-focus-return.ts` `returnFocusToOpener`)。

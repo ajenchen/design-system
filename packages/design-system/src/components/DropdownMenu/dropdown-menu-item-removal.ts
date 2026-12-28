@@ -11,7 +11,6 @@
  * (dropdown-menu.spec.md「A11y 預設」)→ 焦點掉到 `body`,方向鍵、`Esc` 以外的鍵都送不進選單。鎖焦點的那一種 Radix 接到選單本身,
  * 鍵盤打開時再從第一項開始;這裡先接好,兩種選單落點一樣(觀察器在節點掛上時就建立,比 Radix 掛在 effect 裡的早收到)。
  */
-import * as React from 'react'
 import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { canTakeFocus, handFocusTo, isFocusLost } from '@/design-system/lib/overlay-focus-return'
 
@@ -21,8 +20,16 @@ const ITEM = '[role^="menuitem"]'
 /** 停用又沒說明原因的,鍵盤停不到(dropdown-menu-disabled-reason.tsx:有原因的帶著說明原因的 `aria-describedby`)→ 不是落點 */
 const isStop = (item: HTMLElement) => !item.hasAttribute('data-disabled') || item.hasAttribute('aria-describedby')
 
-/** 看著一層選單;回傳停看的函式。 */
-function watchItemRemoval(menu: HTMLElement): () => void {
+/** 看著的每一層。弱引用:節點丟掉,監聽跟著走,不用收 */
+const watched = new WeakSet<HTMLElement>()
+
+/**
+ * 掛在每一層選單內容上的 ref(主選單、子選單各一份):看著這一層。同一個節點只看一次、ref 拆下時不停:
+ * 選單開著時外層重畫,React 可能把同一個節點的 ref 拆下再掛上,跟著重來就忘了焦點停在哪一項,那一項接著被拿掉就沒人接。
+ */
+export function relayItemRemoval(menu: HTMLElement | null) {
+  if (!menu || watched.has(menu)) return
+  watched.add(menu)
   /** 焦點停著的那一項;焦點在子選單裡 = 打開它的那一項(兩個一起被拿掉時,由這一層接) */
   let held: HTMLElement | null = null
   /** 這一層的每一項,照順序;拿掉之後靠它從原來的位置找。項目有增減就重算 */
@@ -55,17 +62,4 @@ function watchItemRemoval(menu: HTMLElement): () => void {
   })
   menu.addEventListener('focusin', onFocusIn)
   observer.observe(menu, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] })
-  return () => {
-    menu.removeEventListener('focusin', onFocusIn)
-    observer.disconnect()
-  }
-}
-
-/** 掛在每一層選單內容上的 ref(主選單、子選單各一份) */
-export function useItemRemovalRelay(): (node: HTMLElement | null) => void {
-  const stop = React.useRef<(() => void) | null>(null)
-  return React.useCallback((node) => {
-    stop.current?.()
-    stop.current = node ? watchItemRemoval(node) : null
-  }, [])
 }

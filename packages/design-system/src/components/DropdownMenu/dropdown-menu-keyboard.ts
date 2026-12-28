@@ -17,6 +17,7 @@
  */
 import * as React from 'react'
 import { flushSync } from 'react-dom'
+import { useLatest } from '@/design-system/hooks/effects'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
@@ -27,7 +28,7 @@ import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { pointerDownOutsideEvent, useEarlyOutsidePress } from '@/design-system/lib/overlay-early-press'
 import { passEscapeOnIfClosing } from '@/design-system/lib/overlay-escape'
 import { isInChildLayer } from '@/design-system/lib/overlay-nesting'
-import { menuOf, useItemRemovalRelay } from './dropdown-menu-item-removal'
+import { menuOf, relayItemRemoval } from './dropdown-menu-item-removal'
 
 /**
  * Radix 「點到 / 聚焦到外面」事件(與 @radix-ui/react-dismissable-layer dist/index.d.ts 的 PointerDownOutsideEvent | FocusOutsideEvent 同形)。
@@ -113,12 +114,14 @@ function handleMenuTab(event: React.KeyboardEvent<HTMLElement>, keyboard: Dropdo
 function useOwnedOpenState(open: boolean | undefined, defaultOpen: boolean | undefined, onOpenChange?: (open: boolean) => void) {
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen ?? false)
   const resolvedOpen = open ?? uncontrolledOpen
+  // 從頭到尾同一支:產品的 `onOpenChange` 常是當場寫的,跟著換的話,每次重畫整份內容的 ref 都拆下再掛上(擺放、浮層疊、記住的那一項全部重來)
+  const latest = useLatest({ open, onOpenChange })
   const setOpen = React.useCallback(
     (nextOpen: boolean) => {
-      if (open === undefined) setUncontrolledOpen(nextOpen)
-      onOpenChange?.(nextOpen)
+      if (latest.current.open === undefined) setUncontrolledOpen(nextOpen)
+      latest.current.onOpenChange?.(nextOpen)
     },
-    [onOpenChange, open],
+    [latest],
   )
   return [resolvedOpen, setOpen] as const
 }
@@ -159,9 +162,21 @@ export function useDropdownMenuRootKeyboard({ open, defaultOpen, onOpenChange, m
 
 /** 子選單:開關狀態 + 「關掉這一層」(B10:Esc 只關最內層、焦點回上一層那一項)。 */
 export function useDropdownMenuSubKeyboard({ open, defaultOpen, onOpenChange }: OpenStateProps) {
-  const [resolvedOpen, handleOpenChange] = useOwnedOpenState(open, defaultOpen, onOpenChange)
-  const parent = React.useContext(DropdownMenuLevelContext)
+  const [resolvedOpen, setOpen] = useOwnedOpenState(open, defaultOpen, onOpenChange)
   const triggerRef = React.useRef<HTMLElement | null>(null)
+  // 繞 Radix 一條(@radix-ui/react-dismissable-layer 1.2.5 起的 `isMountingRef`;1.2.4 沒有):子選單剛掛上、setTimeout 0 之前,焦點移到上一層不算離開。
+  // 滑鼠停夠時間、剛好在那一拍移走,就沒有人收,子選單一直留著。做法:打開當場畫完(Radix 的計時先排),緊接著的下一個計時補看一次焦點。
+  // 只在一種情況動手:Radix 要求打開之後那一次,焦點已經在上一層、又不是開它的那一項 → 關掉。產品自己傳 `open` / `defaultOpen` 打開的不看;鍵盤打開時焦點在子選單裡或開它的那一項上,不受影響。
+  // 何時能拿掉:Radix 升版後,檢查 dropdown-menu-keyboard-invariant.mjs 的弄壞「剛打開的那一拍不補看」不再變紅 = Radix 自己會收,這段(連同 flushSync)就刪掉
+  const handleOpenChange = React.useCallback((nextOpen: boolean) => {
+    if (!nextOpen) return setOpen(false)
+    flushSync(() => setOpen(true))
+    setTimeout(() => {
+      const trigger = triggerRef.current, now = trigger?.ownerDocument.activeElement
+      if (now && now !== trigger && menuOf(now) === menuOf(trigger)) setOpen(false)
+    })
+  }, [setOpen])
+  const parent = React.useContext(DropdownMenuLevelContext)
   const level = React.useMemo<DropdownMenuLevel>(
     () => ({
       closeLevel: () => {
@@ -367,7 +382,6 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
     modal,
   })
   const attachExitFocus = exitFocus.ref
-  const attachItemRemoval = useItemRemovalRelay() // 焦點那一項被拿掉 → 接到下一項(dropdown-menu-item-removal.ts)
   // 選了一項之後,每次在外面捲動都看打開它的那一顆還看不看得到(closedRef):看不到 = 那一列是被捲走的;看得到(清單自己捲了一下、框變高捲動位置被夾住、
   // 旁邊另一塊在捲)→ 之後不見了就是刪掉的。沒選過就在捲的不算。打開時歸零:上一次關過、這次由程式打開的也算
   React.useEffect(() => {
@@ -401,9 +415,9 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       if (node) pointAtContent(keyboard?.triggerRef.current, node)
       attachExitFocus(node)
       attachEarlyPress(node)
-      attachItemRemoval(node)
+      relayItemRemoval(node) // 焦點那一項被拿掉 → 接到下一項(dropdown-menu-item-removal.ts)
     },
-    [keyboard, mounted, attachExitFocus, attachEarlyPress, attachItemRemoval],
+    [keyboard, mounted, attachExitFocus, attachEarlyPress],
   ), ref)
   return {
     ref: setRef,
@@ -440,7 +454,7 @@ export function useSubMenuContentKeyboard<T extends HTMLElement>(
   const keyboard = React.useContext(DropdownMenuKeyboardContext)
   const level = React.useContext(DropdownMenuLevelContext)
   const nodeRef = React.useRef<T | null>(null)
-  const setRef = useComposedRefs<T>(nodeRef as React.Ref<T>, useItemRemovalRelay(), ref)
+  const setRef = useComposedRefs<T>(nodeRef as React.Ref<T>, relayItemRemoval, ref)
   return {
     ref: setRef,
     onKeyDown: skipModified((event: React.KeyboardEvent<T>) => {
