@@ -19,7 +19,7 @@
     "unknown-typography": 0,
     "document-text": 0,
     "story-counter-example": 0,
-    "layout-space-magic-ok": 127,
+    "layout-space-magic-ok": 128,
     "story-product-text": 1
   },
   "files": {
@@ -82,6 +82,14 @@
         "count": 1,
         "hits": [
           "473afdb386ed"
+        ]
+      }
+    },
+    "packages/design-system/src/components/Coachmark/_coachmark-story-helpers.tsx": {
+      "layout-space-magic-ok": {
+        "count": 1,
+        "hits": [
+          "bc526acd711d"
         ]
       }
     },

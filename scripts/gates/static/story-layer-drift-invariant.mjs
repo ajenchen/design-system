@@ -1672,7 +1672,7 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
     '_model.ts': "export { Deep as model } from '@/design-system/stories-helpers/selftest-bridge'\n",
     '../../stories-helpers/selftest-bridge.ts': "export * from './selftest-bridge-2'\n",
     '../../stories-helpers/selftest-bridge-2.ts': "export * from '@/design-system/components/SelftestPrivate/_deep-demo'\nexport const lazy = () => import(`../components/SelftestPrivate/_parts/lazy-demo`)\n",
-    '_parts/lazy-demo.tsx': 'export const Lazy = 1\n',
+    '_parts/lazy-demo.tsx': "export { Row as Lazy } from './row-demo'\n", '_parts/row-demo.tsx': 'export const Row = 1\n',
     '_deep-demo.tsx': 'export const Deep = 1\n', '_probe.tsx': 'export const Probe = () => null\n', '_type-only.tsx': 'export type T = 1\n',
     'a.tsx': "import { Own } from './_own-part'\nexport const Comp = Own\n", '_own-part.tsx': 'export const Own = 1\n',
   }
@@ -1682,7 +1682,7 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   }
   const namesIn = (list) => list.map((f) => f.slice(demoDir.length)).join(' ')
   const split = demoSplit(demoTree)
-  expect(namesIn(split.visible) === '_deep-demo.tsx _parts/lazy-demo.tsx _seen-demo.tsx', `給讀者看的範例用到的(含隔著 .ts、共用小工具、動態載入與底線資料夾的)才收,實得 ${namesIn(split.visible)}`)
+  expect(namesIn(split.visible) === '_deep-demo.tsx _parts/lazy-demo.tsx _parts/row-demo.tsx _seen-demo.tsx', `給讀者看的範例用到的(含隔著 .ts、共用小工具、動態載入與底線資料夾的)才收,實得 ${namesIn(split.visible)}`)
   expect(namesIn(split.hidden) === '_own-part.tsx _probe.tsx _type-only.tsx', `只給 test-only 範例、只匯入型別、只給元件自己用的不收,實得 ${namesIn(split.hidden)}`)
   const promoted = demoSplit({ ...demoTree, 'a.stories.tsx': demoTree['a.stories.tsx'].replace("tags: ['test-only'], ", '') })
   expect(namesIn(promoted.visible).includes('_probe.tsx'), '同一個夾具改給讀者看的範例用 → 應收進來')

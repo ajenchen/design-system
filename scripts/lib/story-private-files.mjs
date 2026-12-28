@@ -53,8 +53,8 @@ export function storyPrivateFiles(tree, testOnlyRanges) {
   const follow = (path, hiddenRanges) => {
     const text = tree.read(path)
     if (typeof text !== 'string') { unresolved.push(`${path}(讀不到內容)`); return }
-    // 先用字面篩一次再剖語法;共用小工具之間會用 `./x` 互相匯入,看不出來,一律剖
-    if (!path.startsWith(HELPERS) && !/['"`][^'"`\n]*\/(?:_|stories-helpers\/)/.test(text)) return
+    // 範例檔很多,先用字面篩一次再剖語法;小工具之間會用 `./x` 互相匯入,字面看不出來,一律剖
+    if (STORY.test(path) && !/['"`][^'"`\n]*\/(?:_|stories-helpers\/)/.test(text)) return
     for (const spec of usedImports(path, text, hiddenRanges)) {
       const hit = resolveDsImport(tree.has, path, spec)
       if (hit === null) { if (/\/_/.test(spec)) unresolved.push(`${path} → ${spec}`); continue }
