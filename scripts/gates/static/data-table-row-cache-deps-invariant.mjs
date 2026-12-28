@@ -54,7 +54,6 @@ const ALLOW_ROW = {
   setRangeAnchor: 'useState setter,身分恆定',
   setRangeFocus: 'useState setter,身分恆定',
   setSelectedCellId: 'useState setter,身分恆定',
-  sharedRowHeights: '每列只讀 `.get(idx)` / `.has(idx)`;Map<number, number> 下 get 為 undefined ⇔ !has,已在 rowEl 的 per-row deps(`sharedRowHeights.get(idx)`)',
   table: 'TanStack v9 useTable 第一次回傳的包裝物件(data-table.tsx 以 useRef 固定)身分恆定,但它的 state / options 會變:state 經 tableStateForEpoch.* 個別列入、options 經 tableOptions 與各 enable* prop 列入;自訂 header / cell renderer 若讀 table 其他狀態不在本閘保證內',
   cols: 'renderBodyRows 的 per-region 參數,已在 rowEl 的 per-row deps',
   radioTabStopId: '每列只讀「自己是不是單選的 Tab 停點」(`rowId === radioTabStopId`),已在 rowEl 的 per-row deps(`row.id === radioTabStopId`;BL-366,虛擬捲動換範圍時只重畫變的兩列)',
@@ -74,7 +73,6 @@ const ALLOW_ROW = {
  */
 const PER_ROW_DEPS = {
   cols: 'cols',
-  sharedRowHeights: 'sharedRowHeights.get(idx)',
   radioTabStopId: 'row.id === radioTabStopId',
   isSelectedId: 'enabled && isSelectedId(row.id)',
   editingCellId: 'rowCellStateKey(row.id)',
@@ -160,7 +158,7 @@ const ROW_IDENTITY_DEPS = {
 }
 const ROW_IDENTITY_SHAPES = [
   ['同層可展開旗標在 rowEl 算一次、緊接著放進每列依賴', /const siblingExpand = siblingsCanExpand\(row\)\n\s*const deps: unknown\[\] = \[/],
-  ['同一個旗標交給 renderRowFresh(畫出來的與依賴比的是同一個值)', /renderRowFresh\(row, idx, opts, siblingExpand, reads\)/],
+  ['同一個旗標交給 renderRowFresh(畫出來的與依賴比的是同一個值)', /renderRowFresh\(row, idx, isLast, siblingExpand, reads\)/],
   ['命中時再比第一層欄位值(就地改欄位再傳新陣列也要重畫)', /if \(hit && depsSame && !tableStale && \(hit\.row === row \|\| sameRowData\(hit\.data, row\.original\)\)\)/],
   ['快取存這一次的列物件與第一層欄位值快照', /rowElCacheRef\.current\.set\(cacheKey, \{[^}\n]*\brow, data: rowDataSnapshot\(row\.original\), rows, reads \}\)/],
   ['自訂格讀過整張表的列,列清單換了就重畫(2026-12-25)', /const tableStale = hit != null && wholeTableStale\(hit\.reads, hit\.rows, rows\)\n\s*if \(hit && depsSame && !tableStale/],
@@ -184,7 +182,6 @@ const OWN_ID_READS = {
   editingCellId: ['editingCellId === cellEditId(cell.row.id, cell.column.id)'],
   selectedCellId: ['selectedCellId === `${cell.row.id}:${cell.column.id}`'],
   rangeCellIdSet: ['rangeCellIdSet.has(`${cell.row.id}:${cell.column.id}`)'],
-  sharedRowHeights: ['sharedRowHeights.get(idx)', 'sharedRowHeights.has(idx)'],
 }
 /** lib/row-cache-key.ts 判定表(期望值是規則,不是抄輸出)。列物件用最小形狀:{ index, depth, parentId, original, subRows } */
 const dA = { n: 'a' }; const dB = { n: 'b' }; const dC = { n: 'c' }; const dD = { n: 'd' }; const dP = { n: 'p' }
@@ -591,7 +588,7 @@ if (SELFTEST) {
     ['rowEl deps 拿掉 rowStructureKey(row)', (t) => t.replace(', rowStructureKey(row), siblingExpand,', ', siblingExpand,'), 'rowStructureKey(row)'],
     ['rowEl deps 拿掉 siblingExpand', (t) => t.replace(', rowStructureKey(row), siblingExpand,', ', rowStructureKey(row),'), 'siblingExpand'],
     ['命中時不比第一層欄位值', (t) => t.replace('if (hit && depsSame && !tableStale && (hit.row === row || sameRowData(hit.data, row.original)))', 'if (hit && depsSame && !tableStale)'), '命中時再比第一層欄位值'],
-    ['renderRowFresh 自己另掃同層(不收 rowEl 算好的旗標)', (t) => t.replace('renderRowFresh(row, idx, opts, siblingExpand, reads)', 'renderRowFresh(row, idx, opts, siblingsCanExpand(row), reads)'), '同一個旗標交給 renderRowFresh'],
+    ['renderRowFresh 自己另掃同層(不收 rowEl 算好的旗標)', (t) => t.replace('renderRowFresh(row, idx, isLast, siblingExpand, reads)', 'renderRowFresh(row, idx, isLast, siblingsCanExpand(row), reads)'), '同一個旗標交給 renderRowFresh'],
     ['讀過整張表的列也照樣沿用(改前)', (t) => t.replace('wholeTableStale(hit.reads, hit.rows, rows)', 'false'), '自訂格讀過整張表的列'],
     ['交給 cell 函式時不記', (t) => t.replace(' reads={reads} />', ' reads={{ used: false }} />'), 'cell 函式'],
     ['列清單放回全表依賴(改前)', (t) => t.replace('    cellErrors, onCellCommit, ', '    rows, cellErrors, onCellCommit, '), 'rows:列在 epochDeps'],

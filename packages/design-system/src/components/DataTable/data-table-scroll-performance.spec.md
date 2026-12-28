@@ -65,6 +65,7 @@ A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffe
 | 列的渲染讀到什麼 | 怎麼比 | 變了誰重畫 |
 |---|---|---|
 | 這一列的資料 | `row.original` 的身分,身分相同再比第一層欄位值 | 這一列 |
+| 列自己的樣式(虛擬捲動的上緣、三區等高的最矮高、自成堆疊層) | 值 | 只換這一列自己,格子沿用 |
 | 列的位置 | 列在樹裡的位置與子孫(`lib/row-cache-key.ts` `rowStructureSignature`:序位、層級、父列 id、子樹) | 位置變了的列 |
 | 同層有沒有可展開的列、可不可以展開、有沒有展開 | 結果 | 答案變了的列 |
 | 選取、編輯、格游標、範圍 | 這一列有沒有被選、哪一格在編輯 / 是格游標 / 在範圍內,是 `rowEl` 的每列依賴(`rowCellStateKey`),不在全表依賴 | 答案變了的列 |
@@ -178,7 +179,7 @@ A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffe
 
 | 層 | AG Grid 37 | 我們(2026-12-13) |
 |---|---|---|
-| 結構 | 單一捲動盒;每列一個 row 元素、三條 lane,釘選 lane 每列各自 sticky;列絕對定位 + transform | 2026-12-14 起(BL-011)捲動盒相同:表頭與表身同一個原生捲動盒、表頭黏頂。釘選的黏法不同(2026-12-18,BL-673):左 / 中 / 右各一個面板,左右面板一整塊黏住(每側一個合成圖層),不是每列各自黏;每個面板裡每列一個絕對定位的外層。列位置寫 `top`(37.0.0 的 `suppressRowTransform` 那條路,不是預設的 transform)。兩項的理由見 `data-table.spec.md`「與標竿的差異」捲動機制 (1)(5);兩面量測:釘選見 `governance/planning/2026-12-17-bl011-scroll-performance-evidence.md` 4-3、4-4,列位置見 `data-table.tsx` 列外層寫 `top` 那一段的註解。**捲動盒已對齊;釘選的黏法與列位置是登記的差異** |
+| 結構 | 單一捲動盒;每列一個 row 元素、三條 lane,釘選 lane 每列各自 sticky;列絕對定位 + transform | 2026-12-14 起(BL-011)捲動盒相同:表頭與表身同一個原生捲動盒、表頭黏頂。釘選的黏法不同(2026-12-18,BL-673):左 / 中 / 右各一個面板,左右面板一整塊黏住(每側一個合成圖層),不是每列各自黏;每個面板裡直接是列,自己絕對定位。列位置寫 `top`(37.0.0 的 `suppressRowTransform` 那條路,不是預設的 transform)。兩項的理由見 `data-table.spec.md`「與標竿的差異」捲動機制 (1)(5);兩面量測:釘選見 `governance/planning/2026-12-17-bl011-scroll-performance-evidence.md` 4-3、4-4,列位置見 `data-table.tsx` 列寫 `top` 那一段的註解。**捲動盒已對齊;釘選的黏法與列位置是登記的差異** |
 | 排程 | 捲動事件只記位置 → rAF 合併 → rAF 內算範圍、`flushSync` 提交列清單 → 新列的次要工作進 60ms 預算、依捲動方向排序的佇列(`misc/animationFrameService.ts#L45-L57`) | 2026-12-22 起收到捲動位置的那一個畫面更新裡 `flushSync` 提交(`useFlushSync: true`;與 AG 同一個畫面更新,差在 AG 排到 rAF、我們在捲動事件裡;見下方「收到位置的那個畫面更新就畫完」)。2026-12-14 到 12-22 之間是 `false`(交給 React 排程)。沒有 60ms 預算與方向排序的佇列 |
 | 每格成本 | 慢格可宣告 `deferRender`:先放骨架,再用 `startTransition` 換上(`ag-grid-react/src/reactUi/cells/cellComp.tsx#L338-L353`) | 每列 6.4–7.8ms(本檔「實測」) |
 

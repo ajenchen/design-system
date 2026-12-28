@@ -19,8 +19,8 @@ export function ownCell(table: Element | null | undefined, cellId: string): HTML
   const first = table?.querySelector<HTMLElement>(selector) ?? null
   return !table || !first || owns(table, first) ? first : ownAll(table, selector)[0] ?? null
 }
-/** 列容器底下屬於這張表的列:照結構(面板 > 每列的定位外層 > 列)往下數,不必逐列往外找(捲動時會跑) */
-export const OWN_ROW = ':scope > [data-datatable-panel] > * > [data-row-index]'
+/** 列容器底下屬於這張表的列:照結構(面板 > 列)往下數,不必逐列往外找(捲動時會跑) */
+export const OWN_ROW = ':scope > [data-datatable-panel] > [data-row-index]'
 
 /**
  * 指標滑進任何元素就叫 `over`;回傳的函式拆掉監聽。

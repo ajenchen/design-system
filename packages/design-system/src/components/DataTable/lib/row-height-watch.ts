@@ -2,7 +2,7 @@
  * 格子內容不經過表格 render 自己改高(格子裡展開明細、圖片晚載入、多行輸入框打字)時,告訴 DataTable 重量三區等高。
  * 只有「有可能長高 × 有兩區以上」的表會用(data-table.tsx `rowsMayGrow` / `multiRegion`);平常不量:
  *
- * - **寬變** → 重量(換行取決於寬;觀察後必送的第一次回呼也走這條)。
+ * - **寬變** → 重量(換行取決於寬)。表格量列高時記下當時的寬:接上後必送的第一次回呼寬沒變,不重量(BL-1418;修前打開一次量兩趟)。
  * - **長高**:沒有虛擬捲動時,任何一區的列長高都會讓列容器變高。容器高變了只讀每一區「最後一列的底」一次,底不齊才重量;
  *   加列、刪列、重量後寫回 min-height 也會改容器高,那時各區齊平,不重量。
  * - **變矮**:列被寫回的 min-height 撐著,列與容器都不會動,所以另外觀察「長高過的列」裡格子內容的盒(`data-dt-cell-box`,不隨列拉伸)。
@@ -25,7 +25,7 @@ export interface RowHeightWatch {
   /** 每次對過此刻掛著的列之後呼叫;虛擬捲動的表從這裡開始看新掛上的列(看過的不重複)。 */
   see: (rows: readonly HTMLElement[]) => void
   /** 每次重量、min-height 還沒寫回去時呼叫:`rows[i]` 量到的自然高 `heights[i]`、那一列各區的最大值 `shared`、標準列高 `standard`。 */
-  track: (rows: readonly HTMLElement[], heights: readonly number[], shared: ReadonlyMap<number, number>, standard: number) => void
+  track: (rows: readonly HTMLElement[], heights: readonly number[], shared: ReadonlyMap<number, number>, standard: number, full: boolean) => void
   /** 「字型載完」重量之後呼叫:量到的高下一次重畫才寫回畫面,在那之前各區不齊是預期的,先不重量。 */
   hold: () => void
   /** 虛擬化器正要在列的尺寸通知裡把列容器改高時呼叫(lib/pause-watch.ts)。虛擬捲動的表只看容器的寬,晚一格不少看到什麼。 */
@@ -82,7 +82,7 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
   }
   /** 虛擬捲動的列捲走就換元素:哪一區第幾列的 chrome */
   const chromeAt = new Map<string, number>()
-  const placeOf = (row: HTMLElement) => `${row.closest<HTMLElement>('[data-datatable-panel]')?.dataset.datatablePanel}|${row.dataset.rowIndex}`
+  const placeOf = (row: HTMLElement) => `${row.parentElement?.dataset.datatablePanel}|${row.dataset.rowIndex}`
   /** 量好一列就登記。記的換算得回量到的高 → 只換列高;換算不回去(盒換成別的元素、內距變了、剛長高)→ 當場把此刻的盒整份重記 */
   const record = (row: HTMLElement, height: number) => {
     let tall = tallRows.get(row)
@@ -136,7 +136,7 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
     for (const entry of entries) {
       if (entry.target === container) {
         const { width, height } = entry.contentRect
-        if (width !== lastWidth) stale = widthChanged = true
+        if (Math.abs(width - lastWidth) > 0.01) stale = widthChanged = true // 量列高時記的寬只給到小數三位
         else if (height !== lastHeight && !isVirtual() && !lanesLevel(container)) stale = true
         lastWidth = width
         lastHeight = height
@@ -198,7 +198,9 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
         arriving = []
       })
     },
-    track(rows, heights, shared, standard) {
+    track(rows, heights, shared, standard, full) {
+      // 這一趟就是在這個寬量的:觀察者接上後必送的第一次通知不必再重量一趟(BL-1418)
+      if (full || lastWidth < 0) lastWidth = layoutBorderBox(container).width
       rows.forEach((row, i) => {
         // 只看撐高這一列的那一區;比較矮的區怎麼變矮都不影響列高
         if (tallRows.has(row) || (heights[i] > standard + 0.5 && heights[i] >= (shared.get(Number(row.dataset.rowIndex)) ?? 0) - 0.5)) record(row, heights[i])

@@ -272,7 +272,21 @@ const MUTANTS = [
     what: '每一列外那一層只在虛擬捲動時才包',
     file: 'components/DataTable/data-table.tsx',
     expectRed: ['W-inline-draft', 'W-sheet-draft'],
-    apply: (src) => replaceOnce(src, /const el = (<RowScrollGate key=\{row\.id\})/, 'const el = !opts?.indexAttr ? inner : $1'),
+    apply: (src) => replaceOnce(src, /(?<=kept\.el = )(?=<RowScrollGate key=\{row\.id\})/, 'top === undefined ? kept.draw(place) : '),
+  },
+  {
+    id: 'row-wrapped-again',
+    what: '每一列外面又多包一層盒子(BL-1418 修前;只包列高不會變的表 —— 會變的表量列高時直接找面板底下的列,整支會先量不成)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['W-one-box-per-row'],
+    apply: (src) => replaceOnce(src, /\{\[\.\.\.out\.values\(\)\]\}/, '{[...out].map(([i, el]) => rowsMayGrow ? el : <div key={rows[i].id} role="presentation">{el}</div>)}'),
+  },
+  {
+    id: 'kept-row-keeps-old-top',
+    what: '沿用的列不跟著換位置:上面的列長高,下面的列停在原處被壓住(只弄列高不會變的表;會變的表一打開就疊在一起,別的列量不成)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['W-rows-stay-stacked'],
+    apply: (src) => replaceOnce(src, /!sameDeps\(kept\.place, place\)/, '!sameDeps(rowsMayGrow ? kept.place : kept.place?.slice(1), rowsMayGrow ? place : place.slice(1))'),
   },
   {
     id: 'virtual-starts-empty',
@@ -384,6 +398,20 @@ const MUTANTS = [
     file: ROW_HEIGHT_WATCH,
     expectRed: ['H-open-tall', 'H-virtual-return', 'H-cells-back'],
     apply: (src) => replaceOnce(replaceOnce(src, /tall\.chrome = height - tallestBox\(tall\)/, 'tall.chrome = NaN'), /return (Math\.abs\(tallestBox\(tall\) \+ tall\.chrome - tall\.height\) > 0\.5)/, 'if (Number.isNaN(tall.chrome)) tall.chrome = tall.height - tallestBox(tall)\n    return $1'),
+  },
+  {
+    id: 'row-height-opens-twice',
+    what: '不記這一趟是在多寬量的:觀察者接上後必送的第一次通知又整批重量一趟(BL-1418 修前)',
+    file: ROW_HEIGHT_WATCH,
+    expectRed: ['H-open-once'],
+    apply: (src) => replaceOnce(src, /\n\s+if \(full \|\| lastWidth < 0\) lastWidth = layoutBorderBox\(container\)\.width/, ''),
+  },
+  {
+    id: 'kept-row-keeps-old-min-height',
+    what: '沿用的列不跟著換最矮高:量好的列高寫不回去,各區高低不一(只弄整張都畫的表;虛擬捲動的表捲回來那一段會先量不成)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['H-pinned-expand'],
+    apply: (src) => replaceOnce(src, /!sameDeps\(kept\.place, place\)/, '!sameDeps(top === undefined ? kept.place?.slice(0, 2) : kept.place, top === undefined ? place.slice(0, 2) : place)'),
   },
   {
     id: 'row-height-boxes-once',
@@ -1152,6 +1180,16 @@ async function runChecks(page, label) {
     check('H-virtual-idle', 'contract', '虛擬捲動:一路捲過 60 列 → 只量新掛上的列,全部重量 0 次', full === 0, { measured, full })
   }
 
+  {
+    // 每量一趟都要把整張表的列清掉最矮高、重排、寫回;修前打開時量三趟(BL-1418)
+    await fresh(); await startCount()
+    await page.evaluate(() => window.__late(4))
+    await page.waitForSelector('[data-sheet="grow-late"] [data-datatable-panel="center"] [data-row-index]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('資料晚到的表沒有畫出來') })
+    await d.settle()
+    const opened = await passes(), z = await settleZones('grow-late', 'short')
+    check('H-open-once', 'contract', '釘了欄的表打開 → 列高只量一趟、三區等高', opened === 1 && z.level, { opened, z: z.z })
+  }
+
   // 列容器晚出現、整個換掉之後,照樣看得到格子自己長高(BL-1343)
   for (const [id, title, path] of [
     ['H-late-rows', '先空著、資料晚到', [4]],
@@ -1325,6 +1363,34 @@ async function runChecks(page, label) {
       saved[name] = await page.evaluate(() => window.__drafts.join('、') || '沒有存')
     }
     check(id, 'contract', `${title}:字打到一半,列數或高度上限變了 → 接著打、按 Enter,存進去的是整串`, Object.values(saved).every((v) => v === '打到一半'), saved)
+  }
+  // 每一列就是一個盒子:外面再包一層的話,200 列 × 三區開表多 600 個元素、約 20 毫秒(BL-1418)
+  {
+    const got = {}
+    for (const [name, x] of [['整張都畫', { n: 60, max: 'none' }], ['虛擬捲動', { n: 60, max: 240 }]]) {
+      await fresh()
+      await page.evaluate((x) => window.__draft(x), x); await d.settle()
+      got[name] = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll('[data-sheet="draft"] [data-datatable-rows] [data-row-index]')]
+        return { rows: rows.length, virtual: rows.some((r) => r.hasAttribute('data-index')), wrapped: rows.filter((r) => !r.parentElement.hasAttribute('data-datatable-panel')).length }
+      })
+    }
+    if (got.整張都畫.rows < 60 || got.整張都畫.virtual || !got.虛擬捲動.virtual) throw new InstrumentError(`(W)兩種模式沒有都量到:${JSON.stringify(got)}`)
+    check('W-one-box-per-row', 'contract', '整張都畫、虛擬捲動:每一列都直接放在那一區裡,外面沒有多包一層', Object.values(got).every((g) => g.wrapped === 0), got)
+  }
+  // 虛擬捲動的列自己寫位置:上面的列長高 → 沿用的列也跟著往下,一列接一列
+  {
+    await fresh()
+    await page.evaluate(() => window.__draft({ n: 60, max: 240 })); await d.settle()
+    const gaps = () => page.evaluate(() => {
+      const rows = [...document.querySelectorAll('[data-sheet="draft"] [data-datatable-panel="center"] [data-row-index]')].map((r) => r.getBoundingClientRect())
+      return { rows: rows.length, first: Math.round(rows[0].height), off: Math.max(...rows.slice(1).map((r, i) => Math.abs(r.top - rows[i].bottom))) }
+    })
+    const before = await gaps()
+    await page.evaluate(() => { document.querySelector('[data-sheet="draft"] [data-datatable-panel="center"] [data-row-index="0"] > [data-column-id]').style.minHeight = '90px' }); await d.settle()
+    const after = await gaps()
+    if (after.first < before.first + 20) throw new InstrumentError(`(W)第一列沒有長高:${JSON.stringify({ before, after })}`)
+    check('W-rows-stay-stacked', 'contract', '虛擬捲動:第一列自己長高 → 下面沿用的列都跟著往下,一列接一列', before.off < 0.5 && after.off < 0.5, { before, after })
   }
   // 開、關分頁 / 列拖曳 / 欄位重排:整張表會重新掛上 → 編輯中先不換;Enter 與點表頭兩種結束,結束後才換、焦點不掉到頁面
   for (const [id, title, key, mark] of [
@@ -2067,7 +2133,7 @@ const handleRow = (id, what, move) => ({
       const [row, handle] = ['[data-datatable-panel="center"] [data-row-index="2"]', '[data-row-drag-handle]'].map((s) => document.querySelector(s)?.getBoundingClientRect())
       return row && handle ? [handle.left - row.left, handle.top - row.top].map(Math.round).join() : '沒有把手'
     }
-    await page.evaluate(() => { for (const row of document.querySelectorAll('[data-row-index="2"]')) row.closest('[role="presentation"]').setAttribute('data-hovered', ''), row.setAttribute('data-hovered', '') })
+    await page.evaluate(() => { for (const row of document.querySelectorAll('[data-row-index="2"]')) row.setAttribute('data-hovered', '') })
     await d.settle()
     const before = await page.evaluate(read)
     if (before === '沒有把手') throw new InstrumentError('列首把手沒有出現')
@@ -3298,7 +3364,7 @@ const SOURCE_MUTANTS = [
   { id: 'closed-keeps-page', group: 'close-beside', what: '並存浮層的解鎖跟上鎖寫在同一個函式裡,一直拿著保留節點、播報區與它們的祖先(修前)', file: 'lib/overlay-coexistence.ts', red: ['M-close-frees-beside'],
     apply: (src) => replaceOnce(src, /return unlocker\(locked\)/, 'const undo = unlocker(locked)\n  return () => { if (path.size) undo() }') },
   { id: 'rows-chained', group: 'scroll-free', what: '重用的列元素抓著那一次畫的全部列,一次串一次(修前的根因;節點照樣放掉)', file: DATA_TABLE, red: ['M-scroll-frees-rows'],
-    apply: (src) => replaceOnce(src, /for \(let i = 0; i < rows\.length; i\+\+\) laneOut\.set\(i, rowEl\(rows\[i\], i, (\{[^}]*\})\)\)/, 'rows.forEach((row, i) => laneOut.set(i, rowEl(row, i, $1)))') },
+    apply: (src) => replaceOnce(src, /for \(let i = 0; i < rows\.length; i\+\+\) laneOut\.set\(i, rowEl\(rows\[i\], i\)\)/, 'rows.forEach((row, i) => laneOut.set(i, rowEl(row, i)))') },
   { id: 'hidden-frame-zero', group: 'pins', what: '藏著時把表格框寬記成 0', file: DATA_TABLE, red: ['Q-pins-keep'],
     apply: (src) => replaceOnce(src, /if \(w > 0\) setFrameWidth\(w\)([^\n]*\n {4})return watchBox\(el, measure\)/, 'setFrameWidth(w)$1measure()\n    const obs = new ResizeObserver(measure)\n    obs.observe(el)\n    return () => obs.disconnect()') },
   { id: 'drag-scroll-whole-box', group: 'drag', what: '自動捲動整個交回 dnd-kit(從捲動盒四邊量;2026-12-25 前的寫法)', file: DRAG_SCROLL, red: ['D-row-edges', 'D-row-sides', 'D-column-sideways-only', 'D-pinned-order', 'D-stops'],

@@ -40,16 +40,8 @@ function controlIn(row: Element, slotSelector: string, index: number): HTMLEleme
   return index < 0 ? cell : (cell.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)[index] ?? null)
 }
 
-/**
- * 與 `row` 同一區(左釘選 / 中間 / 右釘選)的每一列。
- * 單盒結構(2026-12-14 BL-011;2026-12-18 BL-673 起每一區一個面板 `data-datatable-panel`)下,每一列在面板裡有自己的定位外層,同一區的鄰列不是 DOM 上的兄弟
- * —— 只看兄弟會找不到下一列、上一列,焦點直接退到表格本身(2026-12-17 增刪改逐項驗證抓到;修前 `row.parentElement.children`)。
- * 改從自己那一塊面板往下找;別張表的列(展開列裡再放一張表)最近的面板是它自己那張表的,不算。
- */
-function sameRegionRows(row: HTMLElement): HTMLElement[] {
-  const panel = row.closest('[data-datatable-panel]')
-  return Array.from(panel?.querySelectorAll<HTMLElement>('[data-row-index]') ?? []).filter((el) => el.closest('[data-datatable-panel]') === panel)
-}
+/** 與 `row` 同一區(左釘選 / 中間 / 右釘選)的每一列:列直接放在面板裡,同一區的就是兄弟(面板裡還有骨架帶,不算) */
+const sameRegionRows = (row: HTMLElement) => [...row.parentElement!.children].filter((el): el is HTMLElement => el.matches('[data-row-index]'))
 
 /** 焦點在從表頭「全選」進去的批次動作列 / 確認框裡 → 登記落點 = 表格本身;關閉那一步只在「全選」接不住焦點(列清空、它停用了)時才用到,還能用就還給它。 */
 function relayFocusFromHeader(row: HTMLElement, root: HTMLElement, isRowGone: () => unknown): void {

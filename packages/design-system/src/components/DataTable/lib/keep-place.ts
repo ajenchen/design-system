@@ -61,13 +61,12 @@ type Placed = { index: number; start: number; size: number }
 
 /** 中間那一區此刻在畫面上的列 */
 export function rowsDrawn(box: HTMLElement): Placed[] {
-  const lane = box.querySelector('[data-datatable-rows]')?.querySelector(':scope > [data-datatable-panel="center"]')
   let end = 0
-  return Array.from(lane?.querySelectorAll<HTMLElement>(':scope > [role="presentation"]') ?? [], (el) => {
+  return Array.from(box.querySelector('[data-datatable-rows]')?.querySelectorAll<HTMLElement>(':scope > [data-datatable-panel="center"] > [data-row-index]') ?? [], (el) => {
     // 虛擬捲動的列寫著自己的上緣,整張都畫的列一列接一列
     const start = parseFloat(el.style.top) || end, size = layoutBorderBox(el).height
     end = start + size
-    return { index: Number(el.querySelector<HTMLElement>('[data-row-index]')?.dataset.rowIndex), start, size }
+    return { index: Number(el.dataset.rowIndex), start, size }
   })
 }
 
