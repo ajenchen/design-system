@@ -26,7 +26,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**直的那條浮動捲軸自己一個合成層**」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**捲動盒自己有不透明的純色底**(`data-table.css` `[data-datatable-hscroll]` 的 `background-color`;2026-12-23)」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**外框那一圈自己一個合成層**」
-// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Body overflow canonical(Dialog / Sheet 必用 ScrollArea) 「浮層(對話框、側板、小面板、選單、導覽卡、檢視器)裡的 `ScrollArea` 一律自己一層(`will-change: scroll-position`)」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Body overflow canonical(Dialog / Sheet 必用 ScrollArea) 「浮層(對話框、側板、小面板、選單、導覽卡)裡的 `ScrollArea` 一律自己一層(`will-change: scroll-position`);檢視器滿版、字是次像素,改給它自己的捲動區(資訊欄、看不到內容時的說明)跟面板同色的不透明底(`--surface-raised`),產品自己放進檢視器的捲動區不碰」
 // @implements packages/design-system/ds-canonical/references/focus-canonical.md#看不見的框圖層 「**蓋滿一塊、不接指標的框圖層,平常要看不見的就 `invisible`、要畫框時才 `visible`;一直看得見的要自己一個合成層,用 `will-change: opacity`,不用 `transform`(分數倍率時線會落到別的裝置像素)。**」
 /**
  * @gate-contract
@@ -56,8 +56,8 @@
  *        對照組(外殼的地標焦點框平常看得見)量不到 = 紅,--selftest 車道也紅。
  *        S0h:放不下的分頁列(箭頭、⌄ 兩種)橫向滾 2 次,有任何一筆回主執行緒 → 紅;滾了沒動 = 儀器失效(紅);
  *        對照組(捲動區、箭頭各自拿掉那一層)任一個量不到 = 紅,--selftest 車道也紅。
- *        S0i:對話框、側板、選單、導覽卡裡的捲動區(1 倍),手勢進行中把主執行緒卡住 0.6 秒,那段時間畫面一次都沒動 → 紅;沒得捲、最後沒捲到 = 儀器失效(紅);
- *        對照組(拿掉捲動區那一層)還動得了 = 紅,--selftest 車道也紅。
+ *        S0i:對話框、側板、選單、導覽卡、檢視器裡的捲動區(1 倍),手勢進行中把主執行緒卡住 0.6 秒,那段時間畫面一次都沒動 → 紅;沒得捲、最後沒捲到 = 儀器失效(紅);
+ *        對照組(拿掉捲動區那一層與底)還動得了 = 紅,--selftest 車道也紅。產品放進檢視器的捲動區被蓋上底色 → 紅;那一塊放不進去 = 儀器失效(紅);對照組(規則寫成檢視器裡全部)抓不到 = 紅,--selftest 車道也紅。
  *        S7:一列一列捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        對照組(每一步改骨架底的高度)量不到超標 = 紅,--selftest 車道也紅。
  *        一次滾 6,000px,任何一張截圖的表身有一整帶(40px)露出底色 → 紅;沒捲到、沒有截圖 = 儀器失效(紅);
@@ -409,14 +409,19 @@ const rowScrollStart = async (page, browser, selector) => {
 // ── S0i 浮層裡的捲動區,頁面忙的時候照樣捲(overlay-surface.spec.md「Body overflow canonical」)──
 // 手勢先開始,再把主執行緒卡住,數卡住那段時間瀏覽器自己送出的畫面變了幾次。不看多快、只看有沒有:沒有自己一層時主執行緒一卡,一次都不會動。
 // 在 1 倍螢幕量:1.5 倍以上瀏覽器本來就給一層。對照組拿掉那一層,必須量到 0 次。
-// 最後一格 = 視窗多高:壓到那一則的內容放不下
+// 第四格 = 視窗多高:壓到那一則的內容放不下;第五格 = 捲動區要先按哪一顆才出現(檢視器的資訊欄)
 const OVERLAY_STORIES = [
   ['對話框', 'design-system-components-dialog-展示--long-content-open', '[data-dialog-body] > [data-radix-scroll-area-viewport]', 420],
   ['側板', 'design-system-components-sheet-展示--open-snapshot', '[data-sheet-body] > [data-radix-scroll-area-viewport]', 240],
   ['選單', 'design-system-components-dropdownmenu-展示--open-snapshot', '[role="menu"] [data-radix-scroll-area-viewport]', 140],
   ['導覽卡', 'design-system-components-coachmark-展示--long-content', '[data-coachmark-content] > [data-radix-scroll-area-viewport]', 420],
+  ['檢視器', 'design-system-components-fileviewer-展示--open-snapshot', '[data-file-scroll] > [data-radix-scroll-area-viewport]', 460, '[data-file-viewer] button[aria-label*="資訊"]'],
 ]
-const OVERLAY_SCROLL_OFF = '[data-radix-scroll-area-viewport]{will-change:auto !important}'
+// 產品放進檢視器的捲動區(檔案內容由產品註冊的元件畫;範例沒有這種,量的時候放一塊進去):底色是產品的,規則不准碰
+const PRODUCT_IN_VIEWER = 'design-system-components-fileviewer-展示--open-snapshot'
+const PRODUCT_VIEWPORT = '[data-probe-product] > [data-radix-scroll-area-viewport]'
+const PRODUCT_COVERED_CSS = '[data-file-viewer] [data-radix-scroll-area-viewport]{background-color:var(--surface-raised)}'
+const OVERLAY_SCROLL_OFF = '[data-radix-scroll-area-viewport]{will-change:auto !important;background:none !important}'
 // @value-role: fixture — 卡住多久、手勢捲多遠多快,是造情境的輸入;判準只有「有沒有動」
 const HOLD_MS = 600
 const HOLD_AFTER_MS = 300
@@ -1300,21 +1305,44 @@ try {
     } finally { await closeBrowserBetweenRounds(row) }
   }
   // S0i:浮層裡的捲動區
-  for (const [name, story, selector, height] of OVERLAY_STORIES) {
+  for (const [name, story, selector, height, press] of OVERLAY_STORIES) {
     const shell = await launchBrowser({ args: ['--force-device-scale-factor=1', `--window-size=900,${height}`] })
     try {
       const page = await (await shell.newContext({ viewport: null })).newPage()
-      await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { waitFor: selector, settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
+      await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { waitFor: press ?? selector, settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
+      if (press) { await page.click(press); await page.waitForSelector(selector); await untilSettled(page) }
       const real = await overlayHeldScroll(page, selector)
       if (!real.measured) { instrument('S0i', `:${name}:捲得動的距離 ${real.room}、最後捲到 ${real.end}`); continue }
       const ok = real.moved > 0
       if (!ok) failed++
-      console.log(`${ok ? '✓' : '✗'} S0i ${name}:主執行緒卡住 ${HOLD_MS}ms,畫面自己動了 ${real.moved} 次(要 > 0)${ok ? '' : ';先看浮層裡的捲動區有沒有自己一層(styles/base.css「will-change: scroll-position」)'}`)
+      console.log(`${ok ? '✓' : '✗'} S0i ${name}:主執行緒卡住 ${HOLD_MS}ms,畫面自己動了 ${real.moved} 次(要 > 0)${ok ? '' : ';先看浮層裡的捲動區有沒有自己一層或不透明的底(styles/base.css「浮層裡的捲動區」)'}`)
       const style = await page.addStyleTag({ content: OVERLAY_SCROLL_OFF }); await untilSettled(page)
       const ctrl = await overlayHeldScroll(page, selector), ctrlOk = ctrl.measured && ctrl.moved === 0
       await style.evaluate((el) => el.remove())
-      console.log(`${ctrlOk ? '✓' : '✗'} S0i 對照組(${name},捲動區沒有自己的層):動了 ${ctrl.moved} 次(要 0;動得了 = 這條的綠燈不構成證據)`)
+      console.log(`${ctrlOk ? '✓' : '✗'} S0i 對照組(${name},捲動區沒有自己的層、沒有底):動了 ${ctrl.moved} 次(要 0;動得了 = 這條的綠燈不構成證據)`)
       if (!ctrlOk) { failed++; controlBad++ }
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrumentFailures.push('S0i'); console.log(`✗ ${error.message}`)
+    } finally { await shell.close() }
+  }
+  {
+    const shell = await launchBrowser()
+    try {
+      const page = await shell.newPage()
+      await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(PRODUCT_IN_VIEWER)}&viewMode=story`, { waitFor: '[data-file-viewer]', settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
+      await page.evaluate(() => document.querySelector('[data-file-viewer] > *')?.insertAdjacentHTML('beforeend', '<div data-probe-product style="background:rgb(200,230,255)"><div data-radix-scroll-area-viewport></div></div>'))
+      const covered = () => page.evaluate((sel) => { const all = [...document.querySelectorAll(sel)]; return { all: all.length, covered: all.filter((e) => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)').length } }, PRODUCT_VIEWPORT)
+      const real = await covered()
+      if (!real.all) instrument('S0i', ':放不進檢視器')
+      else {
+        if (real.covered) failed++
+        console.log(`${real.covered ? '✗' : '✓'} S0i 產品放進檢視器的捲動區:${real.all} 個裡被蓋上底色 ${real.covered} 個(要 0)${real.covered ? ';規則只准落在檢視器自己的捲動區(styles/base.css「data-file-scroll」)' : ''}`)
+        await page.addStyleTag({ content: PRODUCT_COVERED_CSS })
+        const ctrl = await covered(), ctrlOk = ctrl.covered > 0
+        console.log(`${ctrlOk ? '✓' : '✗'} S0i 對照組(規則寫成檢視器裡全部):被蓋上 ${ctrl.covered} 個(要 > 0)`)
+        if (!ctrlOk) { failed++; controlBad++ }
+      }
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailures.push('S0i'); console.log(`✗ ${error.message}`)

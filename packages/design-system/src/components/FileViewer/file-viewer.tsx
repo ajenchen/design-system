@@ -153,7 +153,7 @@ const FileNotice: React.FC<Pick<FileRendererProps, 'file' | 'onCapabilitiesChang
   // 捲動區照 ScrollArea 預設:放不下時才是 Tab 停點(鍵盤捲得到),放得下時不多這一站(同 DialogBody;BL-042,scroll-area.spec.md「鍵盤捲動」)。
   return (
     // 看不到內容 → 整塊檢視區是不透明的內容,點哪裡都不關(file-viewer.spec.md「內容範圍」)
-    <ScrollArea fillX fillY data-file-content="" className="w-full h-full bg-surface-raised">
+    <ScrollArea fillX fillY data-file-content="" data-file-scroll="" className="w-full h-full bg-surface-raised">
       {/* @empty-placement-ok: p-8 是舞台四邊同值的內距(有框置中、上下同值,不改上下位置;empty.spec.md「垂直定位」有框那一列寫明 FileViewer 四邊 p-8) */}
       <Empty
         placement="framed"
@@ -667,7 +667,7 @@ const InfoPanel = React.memo(function InfoPanel({
           說明 ↔ 檔案資訊 = 區塊 ↔ 區塊:一條隱形分隔線的位置,上下各 loose(合計 loose × 2;layoutSpace.spec.md 規則 3「組 ↔ 組」,
           user 2026-11-06 #18「照你建議」= 乙)。區塊感夠(兩塊各有標題)→ 不畫線;只有 loose 時「檔案資訊」標題離上一塊(16)
           比離自己的清單還近,看起來黏在上面那塊。 */}
-      <ScrollArea className="flex-1 min-h-0">
+      <ScrollArea className="flex-1 min-h-0" data-file-scroll="">
         <div data-layout-body="fill" className={cn(
           'flex flex-col gap-[calc(var(--layout-space-loose)*2)]',
           'px-[var(--layout-space-loose)]',
@@ -1329,6 +1329,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
           )}
         />
         <DialogPrimitive.Content
+          data-file-viewer="" // styles/base.css 浮層裡的捲動區
           {...coexistGuards}
           ref={setContentRef}
           // 檢視器沒有說明元件(只有 sr-only 標題)→ 不寫 aria-describedby;Radix 預設會指向一個不存在的 id
