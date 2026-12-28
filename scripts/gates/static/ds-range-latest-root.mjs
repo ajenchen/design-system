@@ -156,6 +156,8 @@ export const NOT_IN_LANE = {
   // 2026-12-26:列拖曳把手的檢查加了 P6c 對照,開始借 ds-source-harness
   'data-table-handle-clip-invariant.mjs': 'P6c 以外的判定都量 storybook-static(要先 build-storybook),不認 --root,所以這條 lane 跑不到它。借 ds-source-harness 的只有 P6c:只有 React 的小元件,量 React 排程器讓不讓得出空檔,不經 DS 元件也不經 Radix。P6 的空檔露不露得出來跟 Radix tooltip 的版本有關(檔頭 P6),換新版時這裡量不到,只有鎖檔版本由一般那一趟量',
   'test-line-anchor-utilities.mjs': 'node 端靜態渲染,只看 DS 自己合出來的 style(textarea.tsx 換底色時收掉底圖),不經任何依賴的版本相依行為;不認 --root',
+  // 2026-12-28(BL-905)
+  'data-table-scrollbar-follows.mjs': '量的是 DS 自己的捲軸把手與墊底骨架有沒有交給瀏覽器的捲動時間軸(lib/scrollbar-film.tsx),跟著走的是瀏覽器,不經任何第三方依賴的版本行為;不認 --root',
   // 2026-12-28(BL-1472)
   'test-repo-scratch.mjs': '量的是 bundleDsHarness 自己:指定的地方沒裝那個大版號時講不講得清楚;套件是現做的假包,不經任何依賴的版本行為,也不認 --root',
 }
