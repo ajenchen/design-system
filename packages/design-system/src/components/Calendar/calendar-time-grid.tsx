@@ -6,7 +6,6 @@ import { flushSync } from 'react-dom'
 import { addDays, format } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { useOncePer } from '@/design-system/hooks/use-once-per'
-import { isEscapeForControl } from '@/design-system/lib/overlay-escape'
 import { hasModifier } from '@/design-system/lib/modifier-keys'
 import { isLaidOut } from '@/design-system/lib/when-laid-out'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
@@ -39,7 +38,7 @@ import {
 } from './calendar-layout'
 import { CalendarMoreList, moreListProps } from './calendar-more-list'
 import { MonthEventPiece, eventListItem, type EventLook } from './calendar-event-piece'
-import { CALENDAR_OWN_CLICK, calendarSlotKey, cellAtPoint, nearestShownDay } from './calendar-grid-helpers'
+import { CALENDAR_OWN_CLICK, calendarSlotKey, cellAtPoint, inCellKeyTarget, nearestShownDay } from './calendar-grid-helpers'
 import { DATE_BOX_LAYOUT, dayEvents } from './calendar-month-grid'
 import type { CalendarEvent, CalendarLabels } from './calendar-props'
 
@@ -297,30 +296,8 @@ export function TimeGridView(props: TimeGridViewProps) {
       if (entry === null) return
       const [iso, rowText] = entry.split('|')
       const widgets = widgetsOf(iso, parseTimeRow(rowText))
-      const index = widgets.indexOf(widget)
-      const exit = () => slotOf(entry)
-      let next: HTMLElement | null | undefined
-      switch (event.key) {
-        case 'Escape':
-          if (!isEscapeForControl(event)) return
-          next = exit()
-          entryRef.current = null
-          break
-        case 'F2':
-          next = exit()
-          entryRef.current = null
-          break
-        case 'ArrowDown':
-        case 'ArrowRight':
-          next = widgets[Math.min(index + 1, widgets.length - 1)]
-          break
-        case 'ArrowUp':
-        case 'ArrowLeft':
-          next = widgets[Math.max(index - 1, 0)]
-          break
-        default:
-          return
-      }
+      const next = inCellKeyTarget(event, widgets, widget, () => slotOf(entry), entryRef)
+      if (next === undefined) return
       event.preventDefault()
       event.stopPropagation()
       next?.focus()

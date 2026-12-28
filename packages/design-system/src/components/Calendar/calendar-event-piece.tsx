@@ -167,26 +167,17 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
       </button>
     )
   }
+  // 時間格的一塊多帶開始 / 結束(牆上分鐘):格內導覽排順序、F2 進格找蓋住那個時段的第一筆(calendar-views.spec.md「鍵盤」)。
+  // 月格的一段:車道 = 事件區第幾列(事件區是 grid、列高 h-[var(--tag-height-md)]、列距 --calendar-gap),寬 = 這一段畫過的格數
   const placed = placement.kind === 'time'
-    ? {
-      ...rest,
-      style: { ...style, ...placement.style },
-      'data-calendar-covers': placement.covers,
-      'data-calendar-lane': placement.lane,
-      // 時間格的一塊多帶開始 / 結束(牆上分鐘):格內導覽排順序、F2 進格找蓋住那個時段的第一筆(calendar-views.spec.md「鍵盤」)
-      'data-calendar-start': placement.startMinute,
-      'data-calendar-end': placement.endMinute,
-    }
-    : {
-      ...rest,
-      // 車道 = 事件區第幾列(事件區是 grid、列高 h-[var(--tag-height-md)]、列距 --calendar-gap),寬 = 這一段畫過的格數
-      style: { ...style, gridRow: placement.lane + 1, width: placement.width },
-      'data-calendar-covers': placement.covers,
-      'data-calendar-lane': placement.lane,
-    }
+    ? { style: { ...style, ...placement.style }, 'data-calendar-start': placement.startMinute, 'data-calendar-end': placement.endMinute }
+    : { style: { ...style, gridRow: placement.lane + 1, width: placement.width } }
   return (
     <div
       ref={ref as React.Ref<HTMLDivElement>}
+      {...rest}
+      data-calendar-covers={placement.covers}
+      data-calendar-lane={placement.lane}
       {...placed}
       role="button"
       // 2026-09-24:tile 從 tabIndex=0 改 -1。role="grid" 要求整個格陣只有一個 Tab 停靠點
@@ -299,6 +290,19 @@ export function MonthEventPiece({
   const fillBar = bar.onFill ? (
     <span aria-hidden data-calendar-source-bar={bar.color} className={cn(CALENDAR_BAR_GEOMETRY, accentClass)} />
   ) : null
+  // 長條與時間格方塊的色:CAT_EVENT(帶滑過 step-2);neutral = CAT_EVENT_NEUTRAL 的同一鍵。詳情開著時維持滑過色:CAT_EVENT_OPEN / CAT_EVENT_NEUTRAL.open
+  const fillClass = color === 'neutral'
+    ? cn(CAT_EVENT_NEUTRAL.event, CAT_EVENT_NEUTRAL.open)
+    : cn(CAT_EVENT[color], CAT_EVENT_OPEN[color])
+  // 恆 wrap、未截斷 open={false} 靜默(truncated-text.spec.md always-wrap:條件 wrap 會 remount 丟 RO 訂閱)。
+  // 用滑鼠關掉詳情後焦點由程式還給這一段:不跳提示由 DS Tooltip 統一處理(程式搬來、不是 :focus-visible 的焦點不開;
+  // ../../patterns/element-anatomy/truncated-text.spec.md「A11y 預設」),本檔不另寫。
+  const withTitleTip = (piece: React.ReactElement) => (
+    <Tooltip open={isTruncated ? undefined : false}>
+      <TooltipTrigger asChild>{piece}</TooltipTrigger>
+      <TooltipContent>{event.title}</TooltipContent>
+    </Tooltip>
+  )
   if (block && !renderEventTile) {
     // 時間格的方塊(calendar-views.spec.md「事件方塊」):長相 = 月格長條同一組色(CAT_EVENT 淡底 step-1 / 字 step-7 / 滑過 step-2;neutral 同長條),
     // 沒有來源的事件沒有色條【WEEK-LOOK(定)】;屬於某個來源時字前面有來源色條(上方 fillBar,同長條【CLICKUP-BAR(定)】;與 WEEK-LOOK 原話的關係
@@ -308,9 +312,6 @@ export function MonthEventPiece({
     // 那時色條貼邊撐滿、被方塊圓角裁到;BAR-2PX 之後不再發生,量測 SS9)。
     // 每一塊至少一行字(不到 30 分的照 30 分畫、寫一行【SHORT-30(定)】;2026-12-08 前不到 30 分不寫字、提示恆可出現);截斷時才出提示。
     // 開始在 23:30 之後的也是一整行:方塊往下畫過 24:00,不壓回【MIDNIGHT-EXTEND(定)】(calendar-layout.ts layoutTimeDay)—— 方塊一律裝得下一行字,提示只看左右截斷。
-    const blockClass = color === 'neutral'
-      ? cn(CAT_EVENT_NEUTRAL.event, CAT_EVENT_NEUTRAL.open)
-      : cn(CAT_EVENT[color], CAT_EVENT_OPEN[color])
     // 時間放不下就整個不寫,刪節號只會是標題的(calendar-views.spec.md「事件方塊」內容):每一列固定一行高、可以換行、裁掉多的 ——
     // 時間放得下就在同一行,放不下就整個換到看不見的下一行(字自己不折行:折了會有半行往上頂進看得見的那一行),不會截成半個時間,也不用量字寬。
     // 提示因此只看標題那一段。
@@ -329,18 +330,13 @@ export function MonthEventPiece({
         )}
       </>
     )
-    return (
-      <Tooltip open={isTruncated ? undefined : false}>
-        <TooltipTrigger asChild>
-          <MonthEventPieceShell {...shell} underlay>
-            <div {...openMark} data-calendar-block="" style={HC_EDGE_INSIDE} className={cn('hc-edge h-full rounded-[inherit] overflow-hidden text-body font-normal', fillBar ? 'flex pe-[var(--calendar-text-inset)]' : 'px-[var(--calendar-text-inset)]', blockClass)}>
-              {fillBar}
-              {fillBar ? <div className="min-w-0 flex-1 ps-[var(--calendar-gap)]">{lines}</div> : lines}
-            </div>
-          </MonthEventPieceShell>
-        </TooltipTrigger>
-        <TooltipContent>{event.title}</TooltipContent>
-      </Tooltip>
+    return withTitleTip(
+      <MonthEventPieceShell {...shell} underlay>
+        <div {...openMark} data-calendar-block="" style={HC_EDGE_INSIDE} className={cn('hc-edge h-full rounded-[inherit] overflow-hidden text-body font-normal', fillBar ? 'flex pe-[var(--calendar-text-inset)]' : 'px-[var(--calendar-text-inset)]', fillClass)}>
+          {fillBar}
+          {fillBar ? <div className="min-w-0 flex-1 ps-[var(--calendar-gap)]">{lines}</div> : lines}
+        </div>
+      </MonthEventPieceShell>,
     )
   }
   if (renderEventTile) {
@@ -360,49 +356,36 @@ export function MonthEventPiece({
   // 標題連兩個字都放不下時 `time` 傳 null、整個不寫時間(calendar.spec.md「窄寬度」)。
   // 不拆成兩個各自截斷的盒子(那樣時間會被裁成半個字,或標題寬度歸零)。時間的元素帶 data-calendar-time、色條帶 data-calendar-accent(量測用)。
   const isBar = entry.kind === 'bar'
-  // 長條的色:CAT_EVENT(帶滑過 step-2);neutral = CAT_EVENT_NEUTRAL 的同一鍵。色條 = CAT_ACCENT / CAT_EVENT_NEUTRAL.accent。
-  // 詳情開著時維持滑過色:CAT_EVENT_OPEN / CAT_EVENT_NEUTRAL.open
-  const barClass = color === 'neutral'
-    ? cn(CAT_EVENT_NEUTRAL.event, CAT_EVENT_NEUTRAL.open)
-    : cn(CAT_EVENT[color], CAT_EVENT_OPEN[color])
   const timeSpan = time !== null ? (
     // 時間 text-fg-secondary、標題 text-foreground【TIMECOLOR(定)】(長條裡兩者都是類別字色 step-7,同一張表的左欄)
     <span data-calendar-time="" className={cn('me-[var(--calendar-gap)]', !isBar && 'text-fg-secondary')}>{time}</span>
   ) : null
-  return (
-    // 恆 wrap、未截斷 open={false} 靜默(truncated-text.spec.md always-wrap:條件 wrap 會 remount 丟 RO 訂閱)。
-    // 用滑鼠關掉詳情後焦點由程式還給這一段:不跳提示由 DS Tooltip 統一處理(程式搬來、不是 :focus-visible 的焦點不開;
-    // ../../patterns/element-anatomy/truncated-text.spec.md「A11y 預設」),本檔不另寫。
-    <Tooltip open={isTruncated ? undefined : false}>
-      <TooltipTrigger asChild>
-        {/* 墊底只在格陣裡(蓋住格線);清單裡沒有格線,長條直接疊在浮層底上【AI 推導】 */}
-        <MonthEventPieceShell {...shell} underlay={isBar && grid !== null}>
-          {isBar ? (
-            // 長條(左欄):類別淡底 + 字 step-7,滑過 step-2(CAT_EVENT)【維持 U10】;屬於某個來源時字前面有來源色條(上方 fillBar【CLICKUP-BAR(定)】)。
-            // 文字左右內距 8 用 Tag 的兩層結構表示(外層 4 + 文字 4,同 tag.tsx 的 size md 與 data-tag-text 那兩層),兩層都讀 --calendar-gap;
-            // 有色條時色條佔外層左邊那 4(離左 2 + 寬 2,外層左內距 0),字的起點一樣是 8。
-            // 顏色畫在內層(圓角跟外層 rounded-[inherit]):外層是長條墊底那一層(深色主題不透出格線),內層疊類別淡底與滑過。
-            <div {...openMark} style={HC_EDGE_INSIDE} className={cn('hc-edge flex items-center h-full rounded-[inherit] text-body font-normal', fillBar ? 'pe-[var(--calendar-gap)]' : 'px-[var(--calendar-gap)]', barClass)}>
-              {fillBar}
-              <span ref={truncationRef} className="min-w-0 truncate px-[var(--calendar-gap)]">{timeSpan}{event.title}</span>
-            </div>
-          ) : (
-            // 有時段(右欄):透明列(permanent transparent,只在滑過 / 焦點時看得見 rounded-md 的形狀),可點時滑過 = 透明底的配對 --neutral-hover
-            //(color.spec.md「Hover 換色配對總則」;瞬間切換、不做過渡【維持 U2】)。
-            // 左側色條佔 Tag 的「Tag px」那 4(離左 2 + 寬 2,calendar-geometry.ts)、後接列內間隔 4(gap,=「Text px」)→ 字左緣 8,
-            // 與長條同一條線(calendar.spec.md「間距」有時段的色條列;修 2026-11-25 前有色條的字右偏 3px)。
-            // 幾何與有底色的來源色條同一份(CALENDAR_BAR_GEOMETRY:離列左 / 上 / 下各 2、寬 2、高 = 列高 − 4、圓角)【BAR-2PX(定),
-            // 2026-12-02 取代 BAR(定) 的「字高、上下置中」】;顏色 = 來源 step-6(色條永遠代表來源【CLICKUP-BAR(定)】;沒有來源 → 事件的顏色,
-            // CAT_ACCENT;neutral 是 --color-neutral-9)。有沒有底色只差在底色。裝飾,讀屏不念(aria-hidden)。
-            <div {...openMark} className={cn('flex items-center h-full rounded-[inherit] gap-[var(--calendar-gap)] pe-[var(--calendar-text-inset)] text-body font-normal hover:bg-neutral-hover data-[detail-open]:bg-neutral-hover')}>
-              <span aria-hidden data-calendar-accent="" className={cn(CALENDAR_BAR_GEOMETRY, accentClass)} />
-              <span ref={truncationRef} className="min-w-0 truncate text-foreground">{timeSpan}{event.title}</span>
-            </div>
-          )}
-        </MonthEventPieceShell>
-      </TooltipTrigger>
-      <TooltipContent>{event.title}</TooltipContent>
-    </Tooltip>
+  return withTitleTip(
+    // 墊底只在格陣裡(蓋住格線);清單裡沒有格線,長條直接疊在浮層底上【AI 推導】
+    <MonthEventPieceShell {...shell} underlay={isBar && grid !== null}>
+      {isBar ? (
+        // 長條(左欄):類別淡底 + 字 step-7,滑過 step-2(CAT_EVENT)【維持 U10】;屬於某個來源時字前面有來源色條(上方 fillBar【CLICKUP-BAR(定)】)。
+        // 文字左右內距 8 用 Tag 的兩層結構表示(外層 4 + 文字 4,同 tag.tsx 的 size md 與 data-tag-text 那兩層),兩層都讀 --calendar-gap;
+        // 有色條時色條佔外層左邊那 4(離左 2 + 寬 2,外層左內距 0),字的起點一樣是 8。
+        // 顏色畫在內層(圓角跟外層 rounded-[inherit]):外層是長條墊底那一層(深色主題不透出格線),內層疊類別淡底與滑過。
+        <div {...openMark} style={HC_EDGE_INSIDE} className={cn('hc-edge flex items-center h-full rounded-[inherit] text-body font-normal', fillBar ? 'pe-[var(--calendar-gap)]' : 'px-[var(--calendar-gap)]', fillClass)}>
+          {fillBar}
+          <span ref={truncationRef} className="min-w-0 truncate px-[var(--calendar-gap)]">{timeSpan}{event.title}</span>
+        </div>
+      ) : (
+        // 有時段(右欄):透明列(permanent transparent,只在滑過 / 焦點時看得見 rounded-md 的形狀),可點時滑過 = 透明底的配對 --neutral-hover
+        //(color.spec.md「Hover 換色配對總則」;瞬間切換、不做過渡【維持 U2】)。
+        // 左側色條佔 Tag 的「Tag px」那 4(離左 2 + 寬 2,calendar-geometry.ts)、後接列內間隔 4(gap,=「Text px」)→ 字左緣 8,
+        // 與長條同一條線(calendar.spec.md「間距」有時段的色條列;修 2026-11-25 前有色條的字右偏 3px)。
+        // 幾何與有底色的來源色條同一份(CALENDAR_BAR_GEOMETRY:離列左 / 上 / 下各 2、寬 2、高 = 列高 − 4、圓角)【BAR-2PX(定),
+        // 2026-12-02 取代 BAR(定) 的「字高、上下置中」】;顏色 = 來源 step-6(色條永遠代表來源【CLICKUP-BAR(定)】;沒有來源 → 事件的顏色,
+        // CAT_ACCENT;neutral 是 --color-neutral-9)。有沒有底色只差在底色。裝飾,讀屏不念(aria-hidden)。
+        <div {...openMark} className={cn('flex items-center h-full rounded-[inherit] gap-[var(--calendar-gap)] pe-[var(--calendar-text-inset)] text-body font-normal hover:bg-neutral-hover data-[detail-open]:bg-neutral-hover')}>
+          <span aria-hidden data-calendar-accent="" className={cn(CALENDAR_BAR_GEOMETRY, accentClass)} />
+          <span ref={truncationRef} className="min-w-0 truncate text-foreground">{timeSpan}{event.title}</span>
+        </div>
+      )}
+    </MonthEventPieceShell>,
   )
 }
 

@@ -6,11 +6,10 @@
 import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { addDays, addMonths, endOfWeek, format, isSameMonth, startOfDay, startOfMonth, startOfWeek } from 'date-fns'
-import { isEscapeForControl } from '@/design-system/lib/overlay-escape'
 import { hasModifier } from '@/design-system/lib/modifier-keys'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
 import { parseEventDate } from './calendar-layout'
-import { cellAtPoint, nearestShownDay, shownDayNearToday } from './calendar-grid-helpers'
+import { cellAtPoint, inCellKeyTarget, nearestShownDay, shownDayNearToday } from './calendar-grid-helpers'
 
 /**
  * 月格陣的鍵盤狀態與處理(Calendar 本體呼叫一次;週 / 日時間格的鍵盤在 ./calendar-time-grid.tsx TimeGridView 自己那一份)。
@@ -210,33 +209,10 @@ export function useCalendarMonthKeyboard({
       const entry = entryDayRef.current
       const day = entry !== null && covers.includes(entry) ? entry : covers[0] ?? null
       const tiles = widgetsOfDay(day)
-      const index = tiles.indexOf(tile)
       // 出格:回進格那一天的停靠點(那一天沒畫出來 —— 例:進格後換了月 —— 才退回方塊所在那一格)
       const exitTo = () => (day !== null ? dayStopByIso(day) : null) ?? dayStopOf(cell)
-      let nextNode: HTMLElement | null | undefined
-      switch (event.key) {
-        case 'Escape':
-          // 格內模式是焦點所在控件自己的一層(方塊帶 data-escape-layer):放在 Dialog 裡第一下 Esc 只出格、不關對話框;
-          // 這一下若已被 Radix 用來關掉別的浮層就不動(lib/overlay-escape.ts)
-          if (!isEscapeForControl(event)) return
-          nextNode = exitTo()
-          entryDayRef.current = null
-          break
-        case 'F2':
-          nextNode = exitTo()
-          entryDayRef.current = null
-          break
-        case 'ArrowDown':
-        case 'ArrowRight':
-          nextNode = tiles[Math.min(index + 1, tiles.length - 1)]
-          break
-        case 'ArrowUp':
-        case 'ArrowLeft':
-          nextNode = tiles[Math.max(index - 1, 0)]
-          break
-        default:
-          return
-      }
+      const nextNode = inCellKeyTarget(event, tiles, tile, exitTo, entryDayRef)
+      if (nextNode === undefined) return
       event.preventDefault()
       event.stopPropagation()
       nextNode?.focus()

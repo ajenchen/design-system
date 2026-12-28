@@ -2,6 +2,7 @@
 // (scripts/gates/static/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 Calendar 資料夾裡的檔用。
 import { addDays, isSameWeek } from 'date-fns'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
+import { isEscapeForControl } from '@/design-system/lib/overlay-escape'
 import { CALENDAR_SLOT_MINUTES } from './calendar-geometry'
 
 /**
@@ -21,6 +22,37 @@ export const CALENDAR_OWN_CLICK = 'button, [role="button"], [data-calendar-cover
  */
 export const closeOtherMoreList = (key: string) => (current: string | null): string | null =>
   current !== null && current !== key ? null : current
+
+/**
+ * 格內模式的按鍵(月格與時間格同一份):方向鍵在這一格的 widget 之間走;Escape / F2 = 出格(焦點去 `exitTo`,忘掉從哪裡進格的)。
+ * 回傳焦點要去的地方(沒有 = null);undefined = 這個鍵不歸格內模式管。
+ */
+export function inCellKeyTarget(
+  event: React.KeyboardEvent,
+  widgets: HTMLElement[],
+  widget: HTMLElement,
+  exitTo: () => HTMLElement | null,
+  entryRef: React.MutableRefObject<string | null>,
+): HTMLElement | null | undefined {
+  const index = widgets.indexOf(widget)
+  switch (event.key) {
+    case 'Escape':
+    case 'F2':
+      // 格內模式是焦點所在控件自己的一層(方塊帶 data-escape-layer):放在 Dialog 裡第一下 Esc 只出格、不關對話框;
+      // 這一下若已被 Radix 用來關掉別的浮層就不動(lib/overlay-escape.ts)
+      if (event.key === 'Escape' && !isEscapeForControl(event)) return undefined
+      entryRef.current = null
+      return exitTo()
+    case 'ArrowDown':
+    case 'ArrowRight':
+      return widgets[Math.min(index + 1, widgets.length - 1)] ?? null
+    case 'ArrowUp':
+    case 'ArrowLeft':
+      return widgets[Math.max(index - 1, 0)] ?? null
+    default:
+      return undefined
+  }
+}
 
 /** 時間格一格的停靠點鍵(`data-calendar-slot`):有開始分鐘 = 那半小時一格,沒有 = 那天的全天格 */
 export const calendarSlotKey = (iso: string, startMinute: number | undefined): string =>

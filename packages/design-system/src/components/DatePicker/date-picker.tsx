@@ -133,8 +133,7 @@ function formatDateOrDateTime(
   options: DateFormatOptions = {},
 ): string {
   if (!iso) return ''
-  if (!showTime || !isoToTimeParts(iso)) return formatDate(iso, options)
-  const date = isoToDate(iso)
+  const date = showTime && isoToTimeParts(iso) ? isoToDate(iso) : undefined
   if (!date || Number.isNaN(date.getTime())) return formatDate(iso, options)
   // 給了日期段寫法(BL-095):日期段換成它寫的字,時間段與兩段之間的字照 Intl 跟語系(range-format.ts「產品給的日期段寫法」)
   if (options.format) {
@@ -251,10 +250,9 @@ function parseDateInput(input: string, opts: { allowTime: boolean; showSeconds: 
     const time = timeText === undefined ? null : parseTimeText(timeText, opts.locale, getDateTimeFormatter)
     if (timeText !== undefined && time === null) return { iso: null, valid: false }
     const date = new Date(Number(y), Number(m) - 1, Number(d))
-    if (isNaN(date.getTime()) || date.getMonth() !== Number(m) - 1) return { iso: null, valid: false }
+    if (date.getMonth() !== Number(m) - 1) return { iso: null, valid: false }
     // 日期加時間的欄位只打日期 = 時間 00:00,跟面板只選日期一樣(date-picker.spec.md「時間」value 格式)
-    if (opts.allowTime) return { iso: combineDateAndTime(date, time ?? MIDNIGHT), valid: true }
-    return { iso: dateToIso(date), valid: true }
+    return { iso: opts.allowTime ? combineDateAndTime(date, time ?? MIDNIGHT) : dateToIso(date), valid: true }
   }
   // 2. 其他寫法交給瀏覽器(它的數字日期一律月在前)。日在前的語系先對調;不是西曆的(th-TH)分不出打的是哪一種年,只收第 0 步
   const numeric = getDateTimeFormatter(opts.locale, DATE_RANGE_DEFAULT_DATE_OPTIONS)
