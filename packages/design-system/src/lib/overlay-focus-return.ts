@@ -44,7 +44,7 @@ import { useLatest } from '@/design-system/hooks/effects'
 import * as React from 'react'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 import { type ComposableRef, useComposedRefs } from '@/design-system/lib/compose-refs'
-import { firstOpenFocusTarget, tabbableOrder, tabIndexOf } from '@/design-system/lib/focus-after-trigger'
+import { firstOpenFocusTarget, tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { hasModifier } from '@/design-system/lib/modifier-keys'
 import { untilNextKey } from '@/design-system/lib/pointer-focus-guard'
 import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
@@ -124,8 +124,10 @@ const givenBack = new WeakMap<ReturnType<typeof getLastUserInput>, HTMLElement>(
 export function giveBack(target: HTMLElement, still?: boolean): void {
   const by = getLastUserInput()
   givenBack.set(by, target)
-  // 停不住焦點(掛名片的一段字沒補 `tabIndex`)→ 往外第一個停得住的
-  handFocusTo((!isStation(target) && target.closest<HTMLElement>('[tabindex]')) || target, { preventScroll: still || by.kind === 'pointer' })
+  const options = { preventScroll: still || by.kind === 'pointer' }
+  handFocusTo(target, options)
+  // 停不住焦點(掛名片的一段字沒補 `tabIndex`)→ 往外第一個停得住的。先交了才看:瀏覽器讓它停的(文字編輯區、放不下的捲動區)`tabIndex` 一樣回 -1
+  if (target.tabIndex < 0 && !target.contains(target.ownerDocument.activeElement)) handFocusTo(target.closest<HTMLElement>('[tabindex]') ?? target, options)
 }
 
 /** @internal 拿到焦點會自己捲進畫面的元件(TreeView 的列)先問這一支:這一顆的焦點是滑鼠按了別處才還回來的 → 不捲(再按任何一下就不算了) */
@@ -139,7 +141,7 @@ export const isGivenBackByPointer = (el: Element): boolean => getLastUserInput()
 export function captureFocusOrigin(doc: Document = document): HTMLElement | null {
   handBackToastFocus(doc)
   const now = doc.activeElement
-  const active = getLastUserInput().kind === 'pointer' && !isStation(now) && lastPressed(true, now) || heldFor(now)
+  const active = getLastUserInput().kind === 'pointer' && !isResting(now) && lastPressed(true, now) || heldFor(now)
   if (!(active instanceof HTMLElement) || active === doc.body) return null
   rememberPlace(active)
   return active
@@ -157,8 +159,11 @@ const heldFor = (el: Element | null): Element | null => {
   return gone && holder === el ? gone : el
 }
 
-/** 自己是一站(`Tab` 停得到,或寫了 `tabindex="0"`;沒寫 `tabindex` 的文字編輯區也算,瀏覽器對它回 -1);包著內容的框(`tabindex="-1"` 的對話框、主內容區)、頁面本身都不是 */
-const isStation = (el: Element | null): boolean => !!el && tabIndexOf(el as HTMLElement) >= 0
+/**
+ * 握著焦點的 `now` 自己停得住,不是包著內容的框(寫了 `tabindex="-1"` 的對話框、主內容區)、也不是頁面本身。
+ * 不看 `now.tabIndex`:沒寫 `tabindex` 的文字編輯區、放不下的捲動區,瀏覽器讓它停,卻一樣回 -1。
+ */
+const isResting = (now: Element | null): boolean => now?.matches('body,[tabindex^="-"]') === false
 
 /**
  * 最近按的那一顆,連它按下那一刻的位置。通知裡的按鈕不算:通知收掉後焦點還給進去之前的元素,由通知清單自己做(lib/toast-focus.ts)。
@@ -170,7 +175,9 @@ const isStation = (el: Element | null): boolean => !!el && tabIndexOf(el as HTML
  */
 function lastPressed(there: boolean, now: Element | null = null): HTMLElement | null {
   const { path, focusAtClick } = getLastUserInput()
-  const at = path.findIndex(({ el }) => (there || el.isConnected ? isStation(el) : el instanceof HTMLElement))
+  // 按鈕還在、裡面被按的字或圖示換掉了(換成載入中)→ 還是那顆按鈕;不是按鈕的不算,免得認到拿掉的那一塊外面去
+  const button = there ? path.findIndex(({ el }) => el.isConnected && el.matches('button')) : -1
+  const at = button >= 0 ? button : path.findIndex(({ el }) => (el.isConnected ? (el as HTMLElement).tabIndex >= 0 : el instanceof HTMLElement))
   const opener = path[at]?.el as HTMLElement | undefined
   if (opener?.isConnected !== there || (there && focusAtClick === opener) || !isFocusLost(now, opener) || path.some(({ el }) => inToastList(el))) return null
   openerPlaces.set(opener, path.slice(at))

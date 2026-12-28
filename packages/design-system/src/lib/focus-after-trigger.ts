@@ -46,7 +46,7 @@ const isEditableAttribute = (el: HTMLElement) => {
  * audio / video[controls] 已回 0(tabbable 註解裡的舊 Chrome 行為),照同一範圍一併處理、不影響結果。
  * 修前用 `el.tabIndex < 0` 直接濾掉:選單開著按 Tab,焦點越過觸發鈕後面的富文字編輯區。
  */
-export function tabIndexOf(el: HTMLElement): number {
+function tabIndexOf(el: HTMLElement): number {
   if (el.tabIndex < 0 && !hasTabIndexAttribute(el) && (/^(AUDIO|VIDEO|DETAILS)$/.test(el.tagName) || isEditableAttribute(el))) return 0
   return el.tabIndex
 }
