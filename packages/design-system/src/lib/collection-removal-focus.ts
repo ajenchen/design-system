@@ -25,9 +25,9 @@
  * 不在浮層還開著時搶焦點。`removed` 傳浮層裡按下的那一顆也可以(會追回開啟浮層的那一顆)。
  * 晚一點才拿掉(等伺服器回應):浮層先關、焦點回到那一項,等它真的離開畫面、焦點那時還在它裡面才接(`relayWhenRemoved`)。
  *
- * 2026-10-01 之前的三份:`combobox.tsx` `focusAfterTagRemoval`(最完整:只在焦點會消失時才動 + rAF 重套)、
- * `file-upload.tsx` `focusAfterFileRemoval`(不看焦點在哪一律搬)、AgentPanel 輸入盒附件 ×(一份都沒有,焦點掉到 body —— 待辦總帳 OE30)。
- * 第三份出現 → Rule-of-3,抽到這裡。TreeView 的列接力(`tree-view.tsx`)在列卸載的那一刻自己做(列是 DS 渲染的),順序與退路都用本檔的 `removalRelayTarget`、`focusableContainer`。
+ * 誰用哪一支:DS 自己畫的 ×(Combobox / PeoplePicker 標籤、輸入盒附件 → `RemoveButtonRelay`;FileUpload 的列 → `relayDetachingItem`)等東西真的不見了才接,
+ * 產品先問、按了取消就不動;產品自組清單在自己確定要拿掉的那一刻呼叫公開的 `focusAfterCollectionRemoval`。
+ * TreeView 的列接力(`tree-view.tsx`)在列卸載的那一刻自己做(列是 DS 渲染的),順序與退路都用本檔的 `removalRelayTarget`、`focusableContainer`。
  * 2026-11-29 公開(下游工作區 11-27 回報 H15:產品端只好照規則自己寫一份 `removeFocus.ts`;H19:側欄沒有規定刪掉一列後焦點去哪):
  * 清空時的落點改必填(Combobox 原本的預設落點 `role="combobox"` 搬回 Combobox 自己的呼叫處)、加 `selector`、`removed` 可傳那一項裡的任何元素、
  * 落點加看 visibility / disabled、「焦點在任何一顆移除鈕上就動」收窄成「沒傳 `removed` 時」(傳了 `removed` 就只看它與容器)。
@@ -79,13 +79,13 @@ export function focusableContainer(container: HTMLElement): HTMLElement {
 
 /**
  * @internal 不是自己按的、從外面被拿掉(別人刪了它):那一項**正要拆掉、節點還在**的那一刻呼叫(layout effect 的 cleanup,位置還算得出來),拆完才搬焦點。
- * 焦點在它裡面、或在從它打開的浮層裡才動,預設不捲動(拿掉它的不是使用者);`all` = 每一項的落點(`item` 是其中一個),`host` = 收回焦點的那個元件,拆完還在畫面上的那一塊。
+ * 焦點在它裡面、或在從它打開的浮層裡才動,預設不捲動(拿掉它的不是使用者);`all` = 每一項的落點(`item` 是第 `at` 個),`host` = 收回焦點的那個元件,拆完還在畫面上的那一塊。
  */
-export function relayDetachingItem(item: HTMLElement, all: readonly HTMLElement[], host: HTMLElement, fallback: () => HTMLElement | null, options: FocusOptions = { preventScroll: true }): void {
+export function relayDetachingItem(item: HTMLElement, all: readonly HTMLElement[], host: HTMLElement, fallback: () => HTMLElement | null, options: FocusOptions = { preventScroll: true }, at = all.indexOf(item)): void {
   const held = restingFocusOf(item.ownerDocument.activeElement, item)
   if (!held) return
   const { element, layers } = held
-  const landing = () => removalRelayTarget(all, all.indexOf(item), null) ?? fallback()
+  const landing = () => removalRelayTarget(all, at, null) ?? fallback()
   if (layers.length === 0) noteDetachingFocus(element)
   else replaceRemovedOpener([element, ...layers], () => {
     const now = host.ownerDocument.activeElement
@@ -114,16 +114,24 @@ export function FoldedBody(props: React.HTMLAttributes<HTMLDivElement>) {
 }
 
 /**
- * @internal 一列移除鈕(Combobox / PeoplePicker 的標籤、AgentPanel 輸入盒的附件):焦點停在某一顆 × 上,它在這次更新裡不見了
- *(從外面拿掉那一項、只剩一人時頭像換成姓名、那一項變成不能移除)→ 下一顆 × → 上一顆 → 退路;「+N」卡(`card` = 它的 id)裡的 × 直接到退路。放在那一列旁邊,什麼都不畫。
+ * @internal 一列移除鈕(Combobox / PeoplePicker 的標籤、AgentPanel 輸入盒的附件):× 在這次更新裡不見了,而焦點停在它上面、或在從它打開的確認框裡
+ *(自己按 × 刪、從外面拿掉那一項、只剩一人時頭像換成姓名、那一項變成不能移除)→ 下一顆 × → 上一顆 → 退路;「+N」卡(`card` = 它的 id)裡的 × 直接到退路。放在那一列旁邊,什麼都不畫。
+ * 只看 × 還在不在,不在按下時先搬:產品先問再刪、按了取消,或不讓刪,焦點都還在原本那顆 ×(2026-12-28 前先搬到下一顆,再按一次 Enter 會刪到別的)。
  * 用 class:`getSnapshotBeforeUpdate` 在動畫面之前跑,那時 × 還在、位置算得出來;effect 的 cleanup 太晚(最後一個附件拿掉時整列已經先拆了)。
  */
 export class RemoveButtonRelay extends React.Component<{ row: () => HTMLElement | null | undefined; card: string; fallback: () => HTMLElement | null }> {
   getSnapshotBeforeUpdate() {
-    const held = document.activeElement as HTMLElement | null, row = this.props.row()
-    if (!row || !held?.matches(COLLECTION_REMOVE_SELECTOR) || !(row.contains(held) || document.getElementById(this.props.card)?.contains(held))) return null
-    const all = allTargets(row, COLLECTION_REMOVE_SELECTOR)
-    return () => (held.isConnected ? null : removalRelayTarget(all, all.indexOf(held), this.props.fallback()))
+    const row = this.props.row(), card = document.getElementById(this.props.card)
+    const held = row && restingFocusOf(document.activeElement, { contains: (el) => row.contains(el) || !!card?.contains(el) })
+    if (!held?.element.matches(COLLECTION_REMOVE_SELECTOR)) return null
+    const all = allTargets(row!, COLLECTION_REMOVE_SELECTOR), at = all.indexOf(held.element)
+    const landing = () => {
+      if (held.element.isConnected) return null
+      const now = at < 0 ? [] : allTargets(row!, COLLECTION_REMOVE_SELECTOR).filter(canTakeFocus) // 整列都換了節點 → 照原本排第幾找
+      return removalRelayTarget(all, at, now[at] ?? now[now.length - 1] ?? this.props.fallback())
+    }
+    if (held.layers.length) replaceRemovedOpener([held.element, ...held.layers], landing, 'builtin')
+    return landing
   }
   componentDidUpdate(_props: unknown, _state: unknown, landing: (() => HTMLElement | null) | null) {
     const to = landing?.()

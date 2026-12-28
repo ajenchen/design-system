@@ -615,10 +615,36 @@ export const MUTANTS = [
   },
   {
     id: 'fileupload-no-removed-basis',
-    what: 'FileUpload 不以被點的 × 為基準(焦點在列上時退回上傳鈕)',
+    what: 'FileUpload 自己按 × 刪的也當成從外面拿掉(接到列,不是下一顆 ×)',
     file: 'components/FileUpload/file-upload.tsx',
-    expectRed: ['F-remove'],
-    apply: (src) => replaceOnce(src, /focusAfterCollectionRemoval\(list, \{ removed: current, fallback: owner \}\)/, 'focusAfterCollectionRemoval(list, { fallback: owner })'),
+    expectRed: ['F-remove', 'F-remove-asked'],
+    apply: (src) => replaceOnce(src, /mine = asked === row/, 'mine = false'),
+  },
+  // ── 按 × 之後產品先問、不讓刪 ──
+  ...[
+    ['combobox', '標籤', 'components/Combobox/combobox.tsx', /undefined : \(\) => onChange\?\.\(value\.filter\(x => x !== v\)\)\)/, (now) => `undefined : () => { ${now}; onChange?.(value.filter(x => x !== v)) })`],
+    ['attachments', '附件', 'components/AgentPanel/agent-panel.tsx', /if \(attachment\) onRemove\(attachment\)/, (now) => `${now}; if (attachment) onRemove(attachment)`],
+    ['upload', '檔案', 'components/FileUpload/file-upload.tsx', /(?=onRemove\(f\.id\)\n)/, (now) => `${now}; `],
+  ].map(([id, name, file, at, early]) => ({
+    id: `remove-early-${id}`,
+    what: `按${name}的 × 當下就把焦點搬到下一顆(修前):按了取消、不讓刪,焦點已經不在原本那顆`,
+    file,
+    expectRed: ['F-remove-asked'],
+    apply: (src) => replaceOnce(src, at, early("Array.from(document.activeElement!.closest('[data-host]')?.querySelectorAll<HTMLElement>('[data-collection-remove]') ?? []).find((_, i, all) => all[i - 1] === document.activeElement)?.focus()")),
+  })),
+  {
+    id: 'remove-asked-dialog-lost',
+    what: '焦點停在從 × 打開的確認框裡時不記位置(問完刪最後一顆,跑到輸入框或欄位)',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-remove-asked'],
+    apply: (src) => replaceOnce(src, /if \(held\.layers\.length\) replaceRemovedOpener/, 'if (false) replaceRemovedOpener'),
+  },
+  {
+    id: 'remove-renewed-row',
+    what: '整列都換了節點時不照原本排第幾找(拿掉一個附件、產品重新給一次 → 跑到輸入框)',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-remove-asked'],
+    apply: (src) => replaceOnce(src, /now\[at\] \?\? now\[now\.length - 1\] \?\? /, ''),
   },
   // ── 不是按 ×、從外面被拿掉的標籤 / 人員 / 附件 ──
   {
@@ -646,7 +672,7 @@ export const MUTANTS = [
     id: 'remove-outside-attachments',
     what: 'AgentPanel 輸入盒的附件列沒有接力',
     file: 'components/AgentPanel/agent-panel.tsx',
-    expectRed: ['F-remove-outside'],
+    expectRed: ['F-remove-outside', 'C-composer-keyboard', 'F-remove-asked'],
     apply: (src) => replaceOnce(src, /<RemoveButtonRelay [^\n]*\/>/, ''),
   },
   {
@@ -2108,14 +2134,6 @@ export const MUTANTS = [
     file: 'components/Button/button.tsx',
     expectRed: ['F-look'],
     apply: (src) => replaceOnce(src, /focusableDisabled \? withoutAriaDisabledLook\(ownVariantClasses\) : ownVariantClasses,/, 'ownVariantClasses,'),
-  },
-  {
-    id: 'composer-no-removal-relay',
-    what: 'AgentPanel 輸入盒附件移除後不接力焦點',
-    file: 'components/AgentPanel/agent-panel.tsx',
-    expectRed: ['C-composer-keyboard'],
-    // 2026-10-13:附件列改用 OverflowTagList(與 Combobox 同一份可見數量測),容器 ref 改名 rowRef —— 突變錨點跟著改,拆掉的仍是同一件事
-    apply: (src) => replaceOnce(src, /    focusAfterCollectionRemoval\(rowRef\.current, \{ fallback: owner\.current \}\)\n    onRemove\(attachment\)/, '    onRemove(attachment)'),
   },
   {
     id: 'dialog-shell-ring',

@@ -1,7 +1,7 @@
 // code-quality-allow: file-size — Combobox 含 CustomCombobox / ReadonlyMultiSelect / ComboboxTagStack + 共用 helpers(單行 Tag 列的量測 2026-10-13 已抽到 ../OverflowIndicator/overflow-tag-list.tsx);CustomCombobox 的觸發欄位、鍵盤與搜尋框共用同一組 state / ref,拆檔要把十幾個 ref 與 handler 跨檔傳遞。
 import * as React from 'react'
 import { flushSync } from 'react-dom'
-import { RemoveButtonRelay, focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
+import { RemoveButtonRelay } from '@/design-system/lib/collection-removal-focus'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useKnownOptions } from '@/design-system/hooks/use-known-options'
 import { ChevronDown, Search } from 'lucide-react'
@@ -502,8 +502,7 @@ type ComboboxInternalProps = ComboboxProps & {
   __triggerRef?: React.Ref<HTMLDivElement>
 }
 
-// Tag × 移除後的焦點接力(combobox.spec.md「Tag 操作」個別移除):全 DS 一支 lib/collection-removal-focus.ts `focusAfterCollectionRemoval`
-// (2026-10-01 由本檔 `focusAfterTagRemoval`、FileUpload、AgentPanel 輸入盒附件列三份收成;本檔那份是最完整的底稿:只在焦點會跟著消失時才動 + rAF 重套)。
+// Tag × 移除後焦點接到哪(combobox.spec.md「Tag 操作」個別移除):觸發區旁邊的 `RemoveButtonRelay` 做,按下時不先搬 —— 產品可能先問、或不讓刪。
 
 // 轉換 ComboboxOption → SelectMenuOption:同一份 mapping 給 options 與 suggestions(2026-09-09 建議清單),不複製第二份。
 // 轉換本體是全 DS 一支 `toSelectMenuOption`(select-menu.tsx,鍵表 + 型別斷言:SelectMenuOption 加欄位沒轉 → build:lib 紅)。
@@ -660,11 +659,7 @@ function CustomCombobox({
   const tagHeight = TAG_HEIGHT_PX[size]
 
   const removalFallback = () => inputRef.current ?? tagAreaRef.current?.closest<HTMLElement>('[role="combobox"]') ?? null // owner 照 combobox.spec.md「Tag 操作 › 個別移除」:搜尋框,沒有就是欄位本身(2026-11-29 前這條退路寫在 lib 當預設,公開時搬回這裡;行為不變)
-  const handleRemove = (v: string) => {
-    focusAfterCollectionRemoval(tagAreaRef.current, { fallback: removalFallback() })
-    onChange?.(value.filter(x => x !== v))
-  }
-  const removeAction = (v: string) => (locked.has(v) ? undefined : () => handleRemove(v))
+  const removeAction = (v: string) => (locked.has(v) ? undefined : () => onChange?.(value.filter(x => x !== v)))
 
   // 轉換 ComboboxOption → SelectMenuOption(搜尋字在欄位內時的本機過濾由 SelectMenu 依受控 search 做,2026-09-30 自本檔收回那一份)
   // 經上方 toMenuOption → `toSelectMenuOption` 逐鍵轉發全部 SelectMenuOption 欄位(2026-05-10 起的目標;2026-11-26 前漏 iconClassName)
