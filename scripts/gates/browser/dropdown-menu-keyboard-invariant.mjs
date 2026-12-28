@@ -399,6 +399,7 @@ const SHRINK_MUTANTS = [
   { id: '版面又變了也補', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, / \|\| \(isPointerStill\(out\) && !menuOf\(out\.relatedTarget\)\)/, ''), red: [LOAD_MOVED] },
   { id: '捲走的也當成版面又變了', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /isPointerStill\(out\) && !menuOf\(out\.relatedTarget\)/, 'isPointerStill(out)'), red: [MOVE_WHEEL_WIDE] },
   { id: '走一圈回到同一點當成沒動過', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /  document\.addEventListener\('pointermove', [^\n]*\n/, ''), red: [MOVE_LOOP] },
+  { id: '外層擋掉冒泡就不知道滑鼠動過', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /\{ once: true, capture: true \}/, '{ once: true }'), red: [MOVE_LOOP] },
   { id: '沒算離開的那一次不補', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /  document\.addEventListener\('pointerout', next\)\n/, ''), red: [MOVE_JUMP, MOVE_WHEEL_WIDE] },
 ]
 /** 每一種變矮各一列;`selftest` = 逐個弄壞重跑。自己開瀏覽器(要改視窗高) */
@@ -451,10 +452,13 @@ export async function runMenuShrink({ repo, selftest, rec, launchBrowser, settle
           } else if (c.move === 'loop') {
             const inside = () => sh.evaluate(([x, y]) => !!document.querySelectorAll('[role="menu"][data-state="open"]')[1]?.contains(document.elementFromPoint(x, y)), [at.x + 60, at.y + at.height - 4])
             if (!(await inside())) throw new InstrumentError(`${c.name}:子選單沒有蓋住滑鼠`)
+            // 頁面外層擋掉移動的冒泡(拖曳區、畫布常這樣寫):照樣要知道滑鼠動過
+            await sh.evaluate(() => { window.__stop = (event) => event.stopPropagation(); document.body.addEventListener('pointermove', window.__stop) })
             await sh.mouse.move(at.x + 60, at.y + at.height + 60, { steps: 4 }); await settle(sh, { frames: 4 }); await sh.mouse.move(at.x + 60, at.y + at.height - 4, { steps: 4 }); await settle(sh, { frames: 4 })
             const { open } = await lit()
             if (open !== 2) throw new InstrumentError(`${c.name}:走一圈的時候子選單就關了(${open} 層開著)`)
             await sh.mouse.move(500, 650)
+            await sh.evaluate(() => document.body.removeEventListener('pointermove', window.__stop))
           } else await sh.mouse.wheel(0, 120)
           await settle(sh, { frames: 20 })
           const { open, on } = await lit()
