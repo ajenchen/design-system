@@ -27,12 +27,13 @@ const BLOCK_COLOR_THRESHOLD = 0.015
 const BLOCK_CELL_PX = 8
 
 /**
- * 兩張同尺寸的 PNG 最大一塊相連的差異有幾個像素。`pixelmatch` 由呼叫端給(這支也被沒裝套件的 job 讀);它畫的差異圖:差異 = 純紅、反鋸齒是黃、沒變的是灰。
+ * 兩張同尺寸的 PNG 最大一塊相連的差異有幾個像素。`pixelmatch` 由呼叫端給(這支也被沒裝套件的 job 讀);它畫的差異圖:差異 = 純紅、沒變的是灰。
+ * `includeAA`:反鋸齒的點也算差異。不算的話,圓弧細線的圖示(放大鏡、重新整理的箭頭)大半被當成反鋸齒,整顆不見只剩 13–16 點,不紅。
  * `data` 給了就畫進去(要存成差異圖的呼叫端用:很淡的那一塊也看得到)。
  */
 export function largestDiffBlock(before, after, pixelmatch, data = new Uint8Array(before.width * before.height * 4)) {
   const { width, height } = before
-  pixelmatch(before.data, after.data, data, width, height, { threshold: BLOCK_COLOR_THRESHOLD })
+  pixelmatch(before.data, after.data, data, width, height, { threshold: BLOCK_COLOR_THRESHOLD, includeAA: true })
   const cols = Math.ceil(width / BLOCK_CELL_PX), cells = new Map()
   for (let i = 0, n = width * height; i < n; i++) {
     if (data[i * 4] !== 255 || data[i * 4 + 1] !== 0 || data[i * 4 + 2] !== 0) continue

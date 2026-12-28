@@ -452,6 +452,10 @@ test('visual-audit 破預算:小元件整個換掉要紅,沒改、顏色只差�
     const gone = judge(page((box) => box(100, 600, 1000, h, color)), page())
     assert.deepEqual([gone.pct, gone.largestBlock, gone.red], [0, 1000 * h, true], `${what} 整塊不見`)
   }
+  // 圓弧細線的圖示(button-icon-only 那張裡的放大鏡,14×14 灰階):幾乎每一點都被 pixelmatch 當反鋸齒,不算進去就只剩 15 點
+  const magnifier = 'ffffffffeab99ec9f7ffffffffff ffffef774c788c6e3fa7ffffffff ffeb3a86fcffffffe64e70ffffff ff6c77fffffffffffff33cb8ffff d332f4ffffffffffffffb646ffff a260fffffffffffffffff226eeff 8d74fffffffffffffffffd2bd7ff b24bffffffffffffffffd927faff db26d2ffffffffffffff824effff ff6e4ef7ffffffffffbd27bbffff fff6613fbbe5f9db962c28b8ffff ffffffac4726262b5fd9b529b1ff ffffffffffefd4faffffffac26ba ffffffffffffffffffffffffb7c7'.split(' ')
+  const lens = judge(page((box) => magnifier.forEach((row, y) => row.match(/../g).forEach((v, x) => box(700 + x, 400 + y, 1, 1, parseInt(v, 16))))), page())
+  assert.deepEqual([lens.largestBlock, lens.red], [83, true], '放大鏡整顆不見')
   // 一行字:每個字 6×2 = 12 點,字距 4px,彼此不相連也算同一塊;同樣 12 點、隔 40px 一個的零星點各算各的
   const glyphs = (step) => judge(page(), page((box) => { for (let k = 0; k < 10; k++) box(100 + k * step, 200, 6, 2) }))
   assert.deepEqual([glyphs(10).largestBlock, glyphs(10).red], [120, true], '換掉一行字')
