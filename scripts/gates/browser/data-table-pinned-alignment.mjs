@@ -327,13 +327,17 @@ async function pinnedEdge(base, notFound, scale) {
 const edgeBad = []
 for (const build of instrumentFail ? [] : BUILDS.filter((b) => ASSERT_ZERO.has(b.label))) {
   const server = await startA11yStaticServer({ rootDirectory: build.dir, defaultFile: 'iframe.html' })
+  const missed = []
   try {
     for (const scale of EDGE_SCALES) {
       const { real, found, widths, control } = await pinnedEdge(server.origin, server.notFound, scale)
       if (real.error || (!real.half && !EDGE_BACKED.includes(scale)) || control?.leaked.length !== widths?.length) { instrumentFail = `${build.label}/右緣 ${scale} 倍:${real.error ?? control?.error ?? `右緣落在半個裝置像素 ${real.half} 次(要 > 0)、對照組 ${widths.length} 種寬度看到 ${control.leaked.length} 種(要每一種)`}`; break }
       console.log(`  ${build.label} 右面板外側 ${scale} 倍:${widths.length} 種寬度(${real.half} 種右緣在半個裝置像素)露出中央區 ${real.leaked.length} 種;拿掉墊條會露的寬度找到 ${found.at.length} 種;對照組 ${control.leaked.length} 種`)
+      if (!found.at.length) missed.push(scale)
       edgeBad.push(...real.leaked.map((l) => `${build.label} ${scale} 倍 ${l}`))
     }
+    // 每一種倍率都找不到 = 這版瀏覽器把縫補掉了;只有幾種找不到 = 那幾種沒找到該量的寬度,正式的那一趟等於沒量
+    if (!instrumentFail && missed.length && missed.length < EDGE_SCALES.length) instrumentFail = `${build.label}/右緣 ${missed.join('、')} 倍:找不到拿掉墊條會露的寬度,其他倍率找得到`
   } finally { await server.stop() }
 }
 
