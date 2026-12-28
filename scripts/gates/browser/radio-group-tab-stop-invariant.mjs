@@ -5,6 +5,7 @@
  * @implements packages/design-system/src/components/SelectionControl/selection-item.spec.md#唯讀 「Tab 停在選中的那一個、方向鍵走得過去,選取不變」
  * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#Orientation 「`horizontal` | `flex flex-wrap gap-4` | 短 label 並排(Email / Push / SMS)」
  * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#Orientation 「`vertical`(預設) | `grid max-w-[max(100%,8rem)] grid-cols-[100%]`(無 gap,靠 SelectionItem py;長網址在框裡折行,表單欄位裡也一樣;跟長文字並排時不會被擠到比最長的字還窄)」
+ * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#Mode / disabled / readonly / 驗證 / a11y 「放在 Field 裡 → 唯讀灰框 + 選中項 label,放不下截成一行」
  * @gate-contract
  *   保證: 每一個可操作的 RadioGroup(role="radiogroup",至少一個圓沒停用)整組只佔一個 Tab 停留點 ——
  *        從群組前一格按 Tab 只停一次就離開、從後一格按 Shift+Tab 也只停一次就離開;停的那一個是已選的圓,
@@ -28,7 +29,7 @@
  *        AgentPanel 決策卡的單選題是卡片式選項(卡片間距屬該元件),直排列距只量 RadioGroup 自己的 story。
  *        直排群組的第一個選項換成沒有空白的長字(網址)、群組寬 240px 時,每一列都不超出群組(字在中間斷開;2026-12-28 前欄寬被長字撐開,字畫到框外)。檢視 / 唯讀時只剩文字的那幾組也一樣。
  *        同樣那幾組縮到最窄(跟長說明並排、放在表格裡)時,一般的字不從中間斷開。表單欄位裡的群組與檢視單選(Field 展示頁「水平」「純顯示齊標籤驗證」兩則)兩樣都再量一次:欄位的控制項那層
- *        讓群組的寬照內容,欄位 240px 寬時長網址要在欄位裡折行,欄位被擠到 32px 時一般的字不拆開。欄位裡唯讀的灰框只有一行高(「停用與純顯示狀態傳給所有控件」那一則),一個字不拆成幾行。
+ *        讓群組的寬照內容,欄位 240px 寬時長網址要在欄位裡折行,欄位被擠到 32px 時一般的字不拆開。欄位裡唯讀的灰框只有一行高(「停用與純顯示狀態傳給所有控件」那一則),字截成一行、不超出灰框。
  *
  *   保證(方向鍵,2026-12-25 加): RadioGroup 自己的 story 裡至少兩個圓可用的群組,不論 orientation,↓ → 各到下一個可用的圓、↑ ← 各到上一個
  *        (到頭繞回),而且焦點到的那一個就被選起來;唯讀的群組焦點照走、選取不變。鍵一律按到選起來才放,不量「很快點一下」。
@@ -203,9 +204,9 @@ const FAULTS = {
   },
   fieldReadonlySpills: {
     layoutOnly: true,
-    expect: ['field-readonly-whole'],
-    what: '⑮ 表單欄位裡唯讀的字從中間拆開,一行高的灰框裝不下',
-    script: STYLE('[role="group"][data-readonly] > span { overflow-wrap: break-word !important; min-width: 0 !important }'),
+    expect: ['field-readonly-line'],
+    what: '⑮ 表單欄位裡唯讀的字不截、照樣換行,一行高的灰框裝不下(2026-12-28 前的實況)',
+    script: STYLE('[role="group"][data-readonly] > span { white-space: normal !important }'),
   },
   fieldGroupCrushed: {
     layoutOnly: true,
@@ -301,17 +302,22 @@ const inFieldLongValue = () => page.evaluate(() => [...document.querySelectorAll
   return { i, kept, over, lines }
 }))
 
-/** 表單欄位裡的唯讀單選(灰框裡只有選中的字):240px 寬放一個放不下的長字、32px 寬放「Approved」→ 各佔幾行(取大的)。 */
+/** 表單欄位裡的唯讀單選(灰框裡只有選中的字):放不下的長字、中文長句(240px 寬)、「Approved」(32px 寬)→ 各佔幾行(取大的)、那一段字往灰框右邊超出幾 px。 */
 const inFieldReadonlyLines = () => page.evaluate(() => [...document.querySelectorAll('#storybook-root [data-field-slot="control"] > [role="group"][data-readonly]')].flatMap((frame) => {
   const text = [...frame.querySelectorAll('span')].filter((e) => !e.children.length && e.textContent.trim()).pop()
   if (!text) return []
   const slot = frame.parentElement, kept = text.textContent, width = slot.style.width
   const range = document.createRange()
-  const linesAt = (w, word) => { slot.style.width = w; text.textContent = word; range.selectNodeContents(text); return range.getClientRects().length }
-  const lines = Math.max(linesAt('240px', 'QuarterlyRevenueByRegionAndProductLine2026Final'), linesAt('32px', 'Approved'))
+  let over = 0
+  const linesAt = (w, word) => {
+    slot.style.width = w; text.textContent = word; range.selectNodeContents(text)
+    if (w === '240px') over = Math.max(over, text.getBoundingClientRect().right - frame.getBoundingClientRect().right)
+    return range.getClientRects().length
+  }
+  const lines = Math.max(linesAt('240px', 'QuarterlyRevenueByRegionAndProductLine2026Final'), linesAt('240px', '發布到公司內部網站,所有部門的同事都看得到,也會收到一封通知信'), linesAt('32px', 'Approved'))
   text.textContent = kept
   slot.style.width = width
-  return [{ kept, lines }]
+  return [{ kept, lines, over }]
 }))
 
 /** RadioGroup 自己的 story 裡,檢視 / 唯讀只剩一段字的那幾組(role="group"、裡面沒有圓):同一個長網址、同一個寬 → 字超出幾 px。 */
@@ -349,7 +355,7 @@ async function layoutResults(id, own) {
   }
   if (id === IN_FIELD_READONLY) for (const v of await inFieldReadonlyLines()) {
     layoutMeasured.inFieldReadonly++
-    results.push({ id: 'field-readonly-whole', story: id, pass: v.lines === 1, label: `${id} 表單欄位裡唯讀的「${v.kept.slice(0, 12)}」(一行高的灰框),換成放不下的長字、或欄位擠到 32px → 一個字不拆成幾行`, detail: `佔 ${v.lines} 行` })
+    results.push({ id: 'field-readonly-line', story: id, pass: v.lines === 1 && v.over <= PX_TOLERANCE, label: `${id} 表單欄位裡唯讀的「${v.kept.slice(0, 12)}」(一行高的灰框),換成放不下的長字、中文長句,或欄位擠到 32px → 截成一行、不超出灰框`, detail: `佔 ${v.lines} 行、往右超出 ${v.over.toFixed(1)}px` })
   }
   for (const g of (await measureRows(RADIO_GROUP, 'radio')).filter((x) => x.visible && x.rows.length >= 2)) {
     const tag = `${id} 第 ${g.gi + 1} 組${g.name ? `「${g.name}」` : ''}(${g.rows.length} 個選項)`

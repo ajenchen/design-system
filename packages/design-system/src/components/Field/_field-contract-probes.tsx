@@ -247,6 +247,8 @@ const truncationCases: { key: string; expect: 'tooltip' | 'none' | 'reason' | 'a
   { key: 'link-disabled', expect: 'tooltip', control: <LinkInput aria-label="規格連結" mode="disabled" value={TRUNCATION_URL} label={TRUNCATION_URL_LABEL} onChange={() => {}} /> },
   { key: 'link-disabled-icon', expect: 'tooltip', control: <LinkInput aria-label="規格連結" mode="disabled" icon={Globe} value={TRUNCATION_URL} label={TRUNCATION_URL_LABEL} onChange={() => {}} /> },
   { key: 'select-view', expect: 'tooltip', control: <Select mode="view" options={truncationPlans} value="enterprise" /> },
+  // 在 Field 裡才有唯讀灰框(單獨用的唯讀照舊是圓)
+  { key: 'radio-readonly', expect: 'tooltip', control: <Field mode="readonly"><RadioGroup aria-label="方案" value="enterprise"><RadioGroupItem value="enterprise" label="企業方案(含單一登入、稽核紀錄與專屬客服)" /></RadioGroup></Field> },
   { key: 'select-disabled', expect: 'tooltip', control: <Select aria-label="方案" mode="disabled" options={truncationPlans} value="enterprise" /> },
   // 多選只選「不限」:純文字的值,不是標籤(select-menu-unrestricted.spec.md「欄位顯示」);每條畫法各一格
   { key: 'unrestricted-edit', expect: 'tooltip', control: <Combobox {...truncationAny} aria-label="商品類別" /> },
