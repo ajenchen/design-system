@@ -20,16 +20,16 @@ function oncePerTurn<K, V>(of: (key: K) => V): (key: K) => V {
   }
 }
 /** 所在那一區的密度。往外找的路共用:自己這一層沒寫就是外面那一層的 */
-const densityOf = oncePerTurn((el: Element): string =>
+const densityOf = /* @__PURE__ */ oncePerTurn((el: Element): string =>
   el.parentElement && !el.matches('[data-density],[data-ui-size],[data-layout-space]') ? densityOf(el.parentElement) : JSON.stringify(readRegionDensity(el)))
 const offsetWidthOf = (el: Element) => (el as HTMLElement).offsetWidth
 /** 一層外框裡有誰、多寬 */
 interface Level { row: HTMLElement; kids: Map<Element, number> }
-const levelOf = oncePerTurn((row: HTMLElement): Level => ({ row, kids: new Map([...row.children].map((kid) => [kid, offsetWidthOf(kid)])) }))
+const levelOf = /* @__PURE__ */ oncePerTurn((row: HTMLElement): Level => ({ row, kids: new Map([...row.children].map((kid) => [kid, offsetWidthOf(kid)])) }))
 /** 跟記下時比:多了誰、少了誰、誰的寬變了 */
-const addedTo = oncePerTurn(({ row, kids }: Level) => [...row.children].filter((kid) => !kids.has(kid)))
-const goneFrom = oncePerTurn(({ kids }: Level) => [...kids].filter(([kid]) => !kid.isConnected))
-const resizedIn = oncePerTurn(({ kids }: Level) => [...kids].filter(([kid, width]) => offsetWidthOf(kid) !== width))
+const addedTo = /* @__PURE__ */ oncePerTurn(({ row, kids }: Level) => [...row.children].filter((kid) => !kids.has(kid)))
+const goneFrom = /* @__PURE__ */ oncePerTurn(({ kids }: Level) => [...kids].filter(([kid]) => !kid.isConnected))
+const resizedIn = /* @__PURE__ */ oncePerTurn(({ kids }: Level) => [...kids].filter(([kid, width]) => offsetWidthOf(kid) !== width))
 
 /**
  * @internal — 照「放得下」的樣子量(BL-1327、BL-1335)。

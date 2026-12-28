@@ -76,7 +76,7 @@ export interface AppShellRegistry {
    */
   maskContainer?: HTMLElement | null
   /** 開啟 Right panel 的那個元素(收起時焦點還給它;`./app-shell-aside-focus.ts`)。 */
-  asideOpenerRef: React.MutableRefObject<HTMLElement | null>
+  asideOpenerRef: React.MutableRefObject<(() => HTMLElement | null) | null>
 }
 
 export const AppShellRegistryContext = React.createContext<AppShellRegistry | null>(null)

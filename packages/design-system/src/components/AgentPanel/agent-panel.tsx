@@ -2316,17 +2316,19 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
         </ScrollArea>
         {/* footer:右側 —— 第一題只有「下一題」(單題卡 = 「送出」)、第二題起「上一題」(答案保留,回上一題可改答)+「下一題 / 送出(末題)」,(來源:https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/ChoiceList/ChoiceList.module.css#L1-L4)
             主鈕靠右、每一題同一個位置;左側 = 操作選取的「清除選取」(選填單選題有選取時才有;選取類浮層 footer 順序:左操作選取、右提交,
-            overlay-surface.spec.md;排法照 Coachmark footer:左側 mr-auto + 右側一組,右側鈕的位置不因它出現 / 消失而動)。
+            overlay-surface.spec.md;排法照 Coachmark footer 的 justify-between + 右側一組,沒有清除鈕時左邊留空 span,右側鈕的位置不因它出現 / 消失而動)。
             鈕 sm 守 Popover all-sm 律;清除與上一題同為 tertiary(同 SelectMenu 多選 footer 的全選 / 取消全選);無上分隔線。
             footer 沒有跳過 / 取消鈕(user 2026-11-11「跳過:甲」;甲 = 拿掉下方的「跳過」、只留右上角 ×,agent-decision-card.spec.md「關閉」條);
             × 的意思 2026-11-15 起是取消(不送答案)。2026-11-10 前第一題左鈕是「跳過」,與 × 同一行為。 */}
-        <SurfaceFooter className="border-t-0">
-          {showClear && (
-            <Button variant="tertiary" size="sm" className="mr-auto" onClick={clearSelection}>
+        <SurfaceFooter className="justify-between border-t-0">
+          {showClear ? (
+            <Button variant="tertiary" size="sm" onClick={clearSelection}>
               {labels.clearSelection}
             </Button>
+          ) : (
+            <span aria-hidden />
           )}
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex items-center gap-2">
             {step > 0 && (
               <Button variant="tertiary" size="sm" onClick={goBack}>
                 {labels.previous}

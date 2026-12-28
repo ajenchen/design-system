@@ -121,6 +121,8 @@ export const RANGE_LATEST_LANE = [
   { gate: 'people-picker-sole-person-parity-invariant.mjs', args: ['--source'], strict: true },
   // 原始碼段(G)量 ScrollArea 裡的層蓋不蓋得過右側面板、捲軸在不在黏頂列上面:捲動區與捲軸的定位樣式是 Radix 給的(2026-12-25)
   { gate: 'layer-order-invariant.mjs', args: ['--source'], strict: true },
+  // 原始碼段量停著的那一項被停用時焦點留不留得住:方向鍵從哪一項走起、停用給不給原生屬性,是 Radix 的 roving-focus、radio、accordion 決定的(2026-12-28)
+  { gate: 'disabled-reason-invariant.mjs', args: ['--source'], strict: true },
 ]
 /** 用到 ds-source-harness、但不在 lane 裡的檔(理由必填) */
 export const NOT_IN_LANE = {
@@ -154,6 +156,8 @@ export const NOT_IN_LANE = {
   // 2026-12-26:列拖曳把手的檢查加了 P6c 對照,開始借 ds-source-harness
   'data-table-handle-clip-invariant.mjs': 'P6c 以外的判定都量 storybook-static(要先 build-storybook),不認 --root,所以這條 lane 跑不到它。借 ds-source-harness 的只有 P6c:只有 React 的小元件,量 React 排程器讓不讓得出空檔,不經 DS 元件也不經 Radix。P6 的空檔露不露得出來跟 Radix tooltip 的版本有關(檔頭 P6),換新版時這裡量不到,只有鎖檔版本由一般那一趟量',
   'test-line-anchor-utilities.mjs': 'node 端靜態渲染,只看 DS 自己合出來的 style(textarea.tsx 換底色時收掉底圖),不經任何依賴的版本相依行為;不認 --root',
+  // 2026-12-28(BL-1472)
+  'test-repo-scratch.mjs': '量的是 bundleDsHarness 自己:指定的地方沒裝那個大版號時講不講得清楚;套件是現做的假包,不經任何依賴的版本行為,也不認 --root',
 }
 
 /** 只跟「對照組怎麼跑」有關的參數:使用端開發模式那一趟不帶 */

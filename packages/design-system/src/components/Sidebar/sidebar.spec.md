@@ -716,7 +716,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 
 ## 邊界案例
 
-- **Disabled item**:SidebarMenuButton `disabled` prop 走 native button disabled(`text-fg-disabled` + 不觸發 onClick + 不可聚焦,`↑` `↓` / `Home` `End` 自動跳過、不會成為這一串的 Tab 停靠點);**不自動設 `aria-disabled`**——cva 另備 `aria-disabled:` 樣式,consumer 自傳 `aria-disabled`(如 asChild 非 button host)時同樣式生效。
+- **Disabled item**:SidebarMenuButton `disabled` prop 走 native button disabled(`text-fg-disabled` + 不觸發 onClick + 不可聚焦,`↑` `↓` / `Home` `End` 自動跳過、不會成為這一串的 Tab 停靠點);正停在那一列(或它的行內動作)時被停用 → 焦點留在那一列,`↑` `↓` 從它往兩邊走,離開後才照上面(`../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」)。其餘時候**不自動設 `aria-disabled`**——cva 另備 `aria-disabled:` 樣式,consumer 自傳 `aria-disabled`(如 asChild 非 button host)時同樣式生效。
 - **第一次掛上不滑開**(2026-12-01,BL-145):展開 / 收合的寬度過渡(`transition-[width] 200ms`)只給掛上之後的寬度改變(按開關、⌘B、版面切換);第一次定寬那幾格不過渡 —— 載入時不讓 shell 改形,同下一條。閘 `scripts/gates/static/app-shell-first-mount-width-invariant.mjs`。
 - **Loading(nav data-fetch)**:async nav tree fetch 時 consumer 應在對應 group 內渲 3–5 條 `SidebarMenuSkeleton`(列高跟著側欄尺寸)而非 Empty + spinner — Sidebar 是持續存在的 chrome 不是 panel，skeleton 能保留導覽列的空間與節奏，不讓內容載入時整個 shell 改形。
 - **Empty(no nav items)**:罕見場景(用戶無權限 / 全空 workspace)。若整個 group 無 item,consumer 應 conditional 不渲該 group(不渲空 group label);若整個 sidebar 無 item,可能該 hide sidebar(走 layout context 不渲)。不渲空白 sidebar。

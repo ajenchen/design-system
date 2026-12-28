@@ -46,6 +46,8 @@
  *      放不下就照階梯收、不凸出外層(可用寬比收到底的寬還窄時不算);標題照規格寫(撐開、有下限)時先縮到下限;分頁列自己沒重畫、只有旁邊變了(多一顆鈕、標題下限變大、間距變大、標題拿掉)也不凸出;頁碼站在原本那一邊;一格一格拖窄再拖寬,每一種寬都跟在那個寬重新打開的一樣;
  *      藏著再打開、拖寬拖窄都不往頁面丟「ResizeObserver loop」錯誤(聽頁面的 `error` 事件):那個錯誤會被產品的錯誤回報當成當機收進去。
  *
+ *   P24 打開時整條只畫一次(寬放得下、不用收的那一列):把 nav 存成 state 的話,掛上那一刻每一條都會再畫一次。
+ *   P25 同一次掛上好幾列、一開始就放不下:掛上那一刻(畫面還沒畫)每一列都收好了,外層在自己的 layout effect 裡讀到的就是定案的樣子。
  * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前);P15 的對照:藏著也量(修前)、切回來晚一格才收;P16 的對照:從外面換頁不交出焦點(修前)、焦點已經離開還是搶回來;P17 八個對照:四個檔各拿掉「藏著不量」與「當場重畫」;P23 的對照見 PLACE_MUTANTS,各紅自己那幾種。
  *            P1 的對照:資訊文字壓到必然換行;P6 的對照:把選單寬蓋回修前的 7rem(`w-28` 的值)。
  * --selftest 先把現況整份量一遍,再逐一弄壞(`--with-selftest` 同義:現況與對照組同一趟,不必另跑一次不帶參數的)。
@@ -105,18 +107,26 @@ const measureSizers = (page, navSelector) => page.evaluate((sel) => {
 const LATE_DATA_HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Pagination } from '@/design-system/components/Pagination/pagination'
 function App() {
   const [total, setTotal] = React.useState(0)
   window.__setTotal = setTotal
-  const bar = (id, count) => <div id={id} style={{ width: 900 }}><Pagination total={count} page={5} pageSize={20} onPageChange={() => {}} onPageSizeChange={() => {}} pageSizeOptions={[20, 50]} /></div>
-  return <main id="ready" style={{ minHeight: 1 }}>{bar('late', total)}{bar('always', 400)}</main>
+  const [many, setMany] = React.useState(0)
+  // P25:掛上之後馬上讀,不等下一格
+  window.__mountMany = (n) => { flushSync(() => setMany(n)); return [...document.querySelectorAll('[data-many] nav')].map((nav) => nav.scrollWidth - nav.clientWidth) }
+  const [labels] = React.useState(() => ({ pageSizeOption: (n) => { window.__drawn = (window.__drawn ?? 0) + 1; return n + ' 筆/頁' } }))
+  const bar = (id, count) => <div id={id} style={{ width: 900 }}><Pagination labels={id === 'always' ? labels : undefined} total={count} page={5} pageSize={20} onPageChange={() => {}} onPageSizeChange={() => {}} pageSizeOptions={[20, 50]} /></div>
+  return <main id="ready" style={{ minHeight: 1 }}>{bar('late', total)}{bar('always', 400)}
+    {Array.from({ length: many }, (_, i) => <div key={i} data-many="" style={{ width: 300 }}><Pagination total={400} page={5} pageSize={20} onPageChange={() => {}} onPageSizeChange={() => {}} pageSizeOptions={[20, 50]} /></div>)}</main>
 }
 createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)
 `
 const P7_WIDTHS = [900, 420, 300]
-/** 回傳每個寬度 { width, late, always };late / always = 每個子元素的寬 + 有沒有超出容器 */
+/** P25:同一次掛上幾列。前面原有的那兩列也在同一次重畫,由最前面那一列替大家量,新掛的都還沒接上 */
+const P25_ROWS = 3
+/** 回傳每個寬度 { width, late, always };late / always = 每個子元素的寬 + 有沒有超出容器。`drawn` = always 那一份打開時、與外層再畫一次時各問了幾次字(問的次數 = 畫的次數)。`mounted` = 同一次掛上的每一列,掛上那一刻超出容器幾 px */
 async function measureLateData(page, mutate) {
   const code = await bundleDsHarness({ root: REPO_ROOT, harness: LATE_DATA_HARNESS, harnessName: 'pagination-late-data-harness.tsx', mutate })
   mutate?.assertApplied()
@@ -124,8 +134,11 @@ async function measureLateData(page, mutate) {
   try {
     await page.addStyleTag({ content: await compileDsCss({ root: REPO_ROOT, extraSources: [LATE_DATA_HARNESS] }) })
     if (await page.locator('#late nav').count()) throw new InstrumentError('0 筆時不該有分頁列')
+    const drawn = [await page.evaluate(() => window.__drawn)]
     await page.evaluate(() => window.__setTotal(400))
     await page.waitForSelector('#late nav')
+    drawn.push(await page.evaluate(() => window.__drawn) - drawn[0])
+    if (!drawn.every((n) => n > 0)) throw new InstrumentError(`P24:字沒有被問到(${drawn.join(' / ')})—— 量不到畫了幾次`)
     const rows = []
     for (const width of P7_WIDTHS) {
       // 直接改 DOM 的寬:經 React 改會讓分頁列重繪、順便重量,就量不到「只有容器變寬窄」
@@ -140,20 +153,17 @@ async function measureLateData(page, mutate) {
         return { width: w, late: read('late'), always: read('always') }
       }, width))
     }
-    return rows
+    const mounted = await page.evaluate((n) => window.__mountMany(n), P25_ROWS)
+    if (mounted.length !== P25_ROWS) throw new InstrumentError(`P25:應掛上 ${P25_ROWS} 列,實得 ${mounted.length}`)
+    return { rows, drawn, mounted }
   } finally { dispose() }
 }
-/** 修前的寫法:量測器拿 ref 物件,只在第一次掛載時掛得上(ref 換了元素不會重跑 effect) */
-const refObjectMutant = (src) => [
-  [/function useNarrowTier\(nav: HTMLElement \| null, /, 'function useNarrowTier(navRef: React.RefObject<HTMLElement | null>, '],
-  [/const first = nav\?\.firstElementChild/, 'const nav = navRef.current\n    const first = nav?.firstElementChild'],
-  [/if \(!nav\) return\n(\s*)(\/\/ 同一格就收好)/, 'const nav = navRef.current\n$1if (!nav) return\n$1$2'],
-  [/nav(\?\.contains\([^\n]*\n {2}\}, )\[nav\]\)/, 'navRef.current$1[navRef])'],
-  [/(goTo\(t - 1\)\n {2}\}, )\[nav, tierRef\]\)/, '$1[navRef, tierRef])'],
-  [/\}, \[nav, measure\]\)/, '}, [navRef, measure])'],
-  [/const \[nav, setNav\] = React\.useState<HTMLElement \| null>\(null\)/, 'const nav = React.useRef<HTMLElement | null>(null)'],
-  [/useComposedRefs<HTMLElement>\(setNav, ref\)/, 'useComposedRefs<HTMLElement>(nav, ref)'],
-].reduce((out, [from, to]) => replaceOnce(out, from, to), src)
+/** 量測器只在第一次掛載時掛一次(BL-1311 前:ref 換了元素不會重跑 effect) */
+const refObjectMutant = (src) => replaceOnce(src, /\[navRef, shown, measure\]/, '[navRef, measure]')
+/** 別列替它量的那一刻 nav 還沒接上,就當成量過了 */
+const MANY_SKIPPED_MUTANT = (src) => replaceOnce(src, /if \(!nav\) fresh\.add\(measure\)/, '')
+/** nav 存成 state:掛上那一刻整條再畫一次(修前) */
+const OPEN_TWICE_MUTANT = (src) => replaceOnce(src, /useComposedRefs<HTMLElement>\(navRef, ref\)/, 'useComposedRefs<HTMLElement>(navRef, React.useState<HTMLElement | null>(null)[1], ref)')
 const p7Problems = (rows) => {
   if (new Set(rows.map((r) => JSON.stringify(r.always))).size < rows.length) throw new InstrumentError('對照的分頁列在這幾個寬度沒有換階 —— 量不到')
   return rows.filter((r) => JSON.stringify(r.late) !== JSON.stringify(r.always))
@@ -443,7 +453,7 @@ const p16Problems = (turned) => {
   return turned.filter((r) => r.got !== r.want).map((r) => `${r.how},焦點在「${r.from}」→「${r.got}」,應為「${r.want}」`)
 }
 const TURN_FOCUS_MUTANT = (src) => replaceOnce(src, /pageGoneRef\.current \|\| held/, 'held')
-const TURN_STEAL_MUTANT = (src) => replaceOnce(src, /if \(!slot && nav\?\.contains\(document\.activeElement\)\)/, 'if (!slot)')
+const TURN_STEAL_MUTANT = (src) => replaceOnce(src, /if \(!slot && navRef\.current\?\.contains\(document\.activeElement\)\)/, 'if (!slot)')
 const HELD_FOCUS_MUTANT = (src) => replaceOnce(src, /if \(target\) handFocusTo\(target, \{ preventScroll: true \}\)/, '')
 // P17:P15 同一件事在捲動箭頭 / 選單鈕、輪播圓點與月曆上(量 0 寬會把箭頭收掉、圓點剩一顆就不畫、把事件收成「+N」)
 const HIDDEN_OTHERS_HARNESS = `
@@ -878,16 +888,19 @@ try {
     controls.push({ name: 'P6 每頁筆數選單的寬蓋回 7rem(修前)', caught: fixed.length > 0, detail: fixed.map((s) => s.label).join(' / ') || '沒有紅' })
     await css.evaluate((e) => e.remove())
   }
-  const lateRows = await measureLateData(page)
+  const { rows: lateRows, drawn, mounted } = await measureLateData(page)
   const p7Bad = p7Problems(lateRows)
   record('P7', '0 筆之後才有資料:容器變窄照樣降階(與一開始就有資料的那份相同)', p7Bad.length === 0,
     p7Bad.length ? p7Bad.map((r) => `容器 ${r.width}:子元素寬 ${JSON.stringify(r.late.kids)}${r.late.overflow ? '(超出)' : ''},應為 ${JSON.stringify(r.always.kids)}`).join(' / ') : `容器 ${P7_WIDTHS.join(' / ')} 都相同`)
 
   if (SELFTEST) {
-    const once = p7Problems(await measureLateData(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', refObjectMutant)))
+    const once = p7Problems((await measureLateData(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', refObjectMutant))).rows)
     controls.push({ name: 'P7 量測器只在掛載時掛一次(修前)', caught: once.length > 0, detail: once.map((r) => `容器 ${r.width}`).join(' / ') || '沒有紅' })
   }
-
+  const p24Bad = ([opened, again]) => opened === again ? '' : `打開時問了 ${opened} 次字,外層再畫一次只問 ${again} 次 —— 打開時整條多畫了`
+  record('P24', '打開時整條只畫一次(放得下、不用收的那一列)', !p24Bad(drawn), p24Bad(drawn) || `打開、再畫一次各問 ${drawn[1]} 次字`)
+  const p25Bad = (over) => over.flatMap((px, i) => (px > 0.5 ? [`第 ${i + 1} 列超出 ${px}px`] : [])).join('、')
+  record('P25', '同一次掛上好幾列、一開始就放不下:掛上那一刻每一列都收好了', !p25Bad(mounted), p25Bad(mounted) || `${P25_ROWS} 列、容器 300`)
   const content = await measureContentChange(page)
   const p8Bad = p8Problems(content)
   record('P8', '內容變短會放回完整形態;只翻頁不換階', p8Bad.shrink.length + p8Bad.turn.length === 0,
@@ -964,6 +977,14 @@ try {
         const bad = p13Problem(await measureContentChange(at, mutantFor(REPO_ROOT, PAGINATION, NO_SPACING_MUTANT)))
         return { name: '只換間距不重量(修前)', caught: !!bad, detail: bad || '沒有紅' }
       },
+      async (at) => {
+        const bad = p24Bad((await measureLateData(at, mutantFor(REPO_ROOT, PAGINATION, OPEN_TWICE_MUTANT))).drawn)
+        return { name: '打開時整條畫兩次(修前)', caught: !!bad, detail: bad || '沒有紅' }
+      },
+      async (at) => {
+        const bad = p25Bad((await measureLateData(at, mutantFor(REPO_ROOT, PAGINATION, MANY_SKIPPED_MUTANT))).mounted)
+        return { name: '別列替它量時還沒接上,就當成量過了', caught: Array.from({ length: P25_ROWS }, (_, i) => `第 ${i + 1} 列`).every((w) => bad.includes(w)), detail: bad || '沒有紅' }
+      },
       ...P8_MUTANTS.map(([name, apply, expect]) => async (at) => {
         const bad = p8Problems(await measureContentChange(at, mutantFor(REPO_ROOT, PAGINATION, apply)))
         return { name, caught: expect(bad), detail: said([...bad.shrink, ...bad.turn]) }
@@ -973,7 +994,7 @@ try {
   }
 } catch (error) {
   if (error instanceof InstrumentError) {
-    console.error(`✗ pagination-narrow-ladder:儀器失效(P7–P23)—— ${error.message}`)
+    console.error(`✗ pagination-narrow-ladder:儀器失效(P7–P25)—— ${error.message}`)
     await browser.close()
     await server.stop()
     process.exit(2)
@@ -998,7 +1019,7 @@ const failed = findings.filter((f) => !f.pass)
 if (SELFTEST) {
   // 現況一條都不能紅,弄壞的每一個都要被抓到、一個都不能少跑
   for (const m of controls) console.log(`${m.caught ? '✓' : '✗'} 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
-  const want = P8_MUTANTS.length + 11 + HIDDEN_OTHERS.length * 2 + BARE.length + SHOWN.length + PLACE_MUTANTS.length
+  const want = P8_MUTANTS.length + 13 + HIDDEN_OTHERS.length * 2 + BARE.length + SHOWN.length + PLACE_MUTANTS.length
   const missed = controls.filter((m) => !m.caught).map((m) => m.name)
   const good = !failed.length && !missed.length && controls.length === want
   console.log(good

@@ -15,7 +15,7 @@ import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETAC
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { anchoredFadeZoom, anchoredSlide } from "@/design-system/lib/anchored-geometry"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
-import { canTakeFocus, pointAtContent, useExitStartFocusReturn, useTriggerlessFocusReturn, yieldToOtherLayer } from "@/design-system/lib/overlay-focus-return"
+import { canTakeFocus, keepsFocusOnPress, pointAtContent, useExitStartFocusReturn, useTriggerlessFocusReturn, yieldToOtherLayer } from "@/design-system/lib/overlay-focus-return"
 import { isHandingBackToastFocus } from "@/design-system/lib/toast-focus"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { focusWithoutTooltip } from "@/design-system/components/Tooltip/tooltip"
@@ -384,6 +384,7 @@ const PopoverContent = React.forwardRef<
   const anchorRegistry = useOverlayAnchorRegistry("popover")
   const triggerNodeRef = anchorRegistry?.trigger ?? null
   const interactedOutsideRef = React.useRef(false)
+  const keptFocusRef = React.useRef(false)
   // consumer 的先跑、沒擋才接 DS 預設(同 Dialog / Sheet;BL-1450:修前傳了就整個取代,沒擋的會落到 Radix 預設 = 右上 ×)
   const handleOpenAutoFocus = (e: Event) => {
     pointAtContent(triggerNodeRef?.current, e.currentTarget as HTMLElement) // 收起途中又打開:Radix 剛寫回它自己的 id
@@ -395,8 +396,9 @@ const PopoverContent = React.forwardRef<
       onCloseAutoFocus?.(e)
       const trigger = triggerNodeRef?.current
       // 被從別處開的另一層一起關掉 → 焦點由那一層還,這一層不搶(keyboard-model-canonical.md「關了之後焦點去哪」)
-      if (canTakeFocus(trigger)) yieldToOtherLayer(e, trigger)
+      if (canTakeFocus(trigger) && !keptFocusRef.current) yieldToOtherLayer(e, trigger)
       else focusReturn.onCloseAutoFocus(e)
+      keptFocusRef.current = false
     },
     onOpenAutoFocus: handleOpenAutoFocus,
     radixDefault: () => {
@@ -415,7 +417,10 @@ const PopoverContent = React.forwardRef<
     // 焦點在通知(Toast)裡時打開這一層:通知先把焦點還給頁面,那一下不是使用者離開(lib/toast-focus.ts);點通知本身照舊收起
     if (isHandingBackToastFocus()) { e.preventDefault(); return }
     onInteractOutside?.(e)
-    if (!e.defaultPrevented) interactedOutsideRef.current = true
+    if (e.defaultPrevented) return
+    interactedOutsideRef.current = true
+    // 焦點這時還在裡面 → 收起時照還給觸發鈕,不還就跟著這一層掉到 body(lib/overlay-focus-return.ts)
+    keptFocusRef.current = keepsFocusOnPress(contentRef.current)
   }
   // 新版 Radix 弄丟的點外關閉(見 useDroppedOutsidePress):照 dismissable-layer 本來的順序 —— onPointerDownOutside → onInteractOutside → 沒被擋就關
   const dismiss = React.useContext(PopoverDismissContext)
@@ -429,7 +434,7 @@ const PopoverContent = React.forwardRef<
   const coverRef = useLatest(coverAnchor)
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)。
   // 蓋在錨點上時不經它(上方 coverAwareAnchorOf 另判)
-  const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("popover", !coverAnchor && hideWhenDetached, collisionPadding, guardUnseenKeys)
+  const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("popover", !coverAnchor && hideWhenDetached, collisionPadding, guardUnseenKeys, dismiss ?? undefined)
   // 擺放(全 DS 一支,lib/overlay-placement.ts;規則 tokens/elevation/elevation.spec.md「擺放」):左右側兩側都放不下 → 改擺;
   // 包在 FieldMenuAlignScope 裡(欄位類選單)→ align 跟著欄位位置。collisionPadding 給逐邊物件 = consumer 自訂碰撞,不改擺;coverAnchor 不介入
   const fieldAlign = React.useContext(FieldMenuAlignContext)

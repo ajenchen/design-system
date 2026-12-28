@@ -260,7 +260,7 @@ declare module '@tanstack/react-table' {
      * - `(row) => boolean`:per-row 動態決定(e.g. row.status !== 'archived' 才能編)
      *
      * 互動 per type(對齊 Notion / Airtable):
-     * - string / number / currency:click cell → inline `<Input>` autoFocus + selected
+     * - string / number / currency:click cell → 格裡的 `<Input>`(換行欄是 `<Textarea>`),游標在字的最後
      * - date / select / multiSelect / person / multiPerson:click cell → 進 edit mode 的 Field control(用戶按 trigger 開 picker)
      * - boolean:不分 read/edit mode,直接 `<Checkbox>`(`meta.control: 'switch'` 時 `<Switch>`)點即 toggle + commit
      * - url:read = 連結(盒子只有網址文字寬,點擊範圍延伸到整格)+ 滑過格 / 鍵盤聚焦時出現的 Pencil;格裡 Pencil 以外開連結,Pencil 進 `<Input>` edit mode(空值 / 不是網址時點格也進)

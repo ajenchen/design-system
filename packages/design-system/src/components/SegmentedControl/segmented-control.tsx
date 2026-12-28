@@ -18,6 +18,7 @@ import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useFormReset } from '@/design-system/hooks/use-form-reset'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { rovingGroup } from '@/design-system/lib/roving-group-entry'
+import { useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
 
 /**
  * SegmentedControl — 互斥多選一的 value 選擇器
@@ -314,6 +315,13 @@ const SegmentedControlButton = React.forwardRef<
   const reasonId = React.useId()
   // 有原因的停用項:這一項停用、給了原因、整組沒停用(整組停用沒有原因可說,照舊全組跳過)
   const explained = Boolean(disabled && disabledReason && !groupDisabled)
+  // 停著的這一項被停用:焦點留著、方向鍵照樣往兩邊走;說明原因的多包一層提示、整顆重新掛上,也接回來(lib/focusable-disabled.ts)
+  const held = useFocusableDisabled({
+    ...toolbarTabIndex,
+    ...restProps,
+    disabled: disabled && !explained,
+    onClick: explained ? (event: React.MouseEvent<HTMLButtonElement>) => { onClick?.(event); blockExplainedSelect(event) } : onClick,
+  }, ref)
   // 2026-05-18 改 per user 指出沒機械化導致偏移、並要求做完(對齊 Button xs / uiSize Icon Tier):
   // 原 xs=14 跟 Button xs=16 不一致,xs/sm/md 統一 16 對齊 uiSize.spec.md(xs/sm/md→16, lg→20)。
   // 2026-05-18 改 import ICON_SIZE SSOT(per user『做完』approval,消除 M17 違反 7+ 重複 ternary)
@@ -343,18 +351,14 @@ const SegmentedControlButton = React.forwardRef<
   // 修前純圖示款選中那顆是 data-state="closed"、字色同未選)
   const itemEl = (
     <ToggleGroupItemUnderTooltip
-      ref={ref}
       className={cn(
         itemVariants({ size, width }),
         effectiveIconOnly && ICON_ONLY_BASE,
         className,
       )}
       aria-label={ariaLabel}
-      {...toolbarTabIndex}
-      {...restProps}
-      disabled={explained ? false : disabled}
+      {...held}
       aria-describedby={explained ? (describedByProp ? `${describedByProp} ${reasonId}` : reasonId) : describedByProp}
-      onClick={explained ? (event) => { onClick?.(event); blockExplainedSelect(event) } : onClick}
       {...(explained ? { 'aria-disabled': true, 'data-disabled': '' } : {})}
     >
       {StartIcon && <StartIcon size={iconSize} aria-hidden />}

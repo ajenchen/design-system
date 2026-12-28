@@ -508,6 +508,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
                         />
                       )}
                     </button>
+                    <i className="uf-edge" aria-hidden />
                   </article>
                 )
               })}
@@ -767,6 +768,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
               </div>
             </div>
           </div>
+          <i className="uf-ring" aria-hidden />
           {!problem && !visit && <Waiting key={attempt} world={world} mapped={!!data} retry={retryAssets} />}
         </div>
       </div>

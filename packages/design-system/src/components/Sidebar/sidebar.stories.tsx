@@ -31,7 +31,6 @@ import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-vie
 import { ItemAvatar, ItemLabel, ItemInlineAction, ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
-import { Avatar } from '@/design-system/components/Avatar/avatar'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -39,7 +38,7 @@ import {
   DropdownMenuItem,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
-import { AccountMenuItems } from '@/design-system/components/AppShell/_demo-helpers'
+import { AccountMenuItems, WorkspaceBrand } from '@/design-system/components/AppShell/_demo-helpers'
 import { DataTable, type DataTableProps } from '@/design-system/components/DataTable/data-table'
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import { demoPersonData, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
@@ -57,23 +56,6 @@ export default meta
 type Story = StoryObj
 
 // ── 共用元件 ─────────────────────────────────────────────────────────────
-
-/**
- * Workspace 品牌 header——Avatar 方塊 + workspace 名稱。
- * 不加 padding——SidebarHeader 已用 loose token 提供水平 padding。
- *
- * Chrome typography:`text-body-lg font-medium`(16px)——跟 page title 同級。
- */
-// @canonical-pattern: chrome-header-brand
-// Consumer 抄此 pattern 用於 SidebarHeader 內 brand。raw <Avatar size={24}>(chrome header 非 row context)。
-// Per header-canonical.spec.md「跨家族共同視覺契約」與 sidebar.spec.md「Chrome 內容的約束」。
-const WorkspaceBrand = () => (
-  // @layout-space-magic-ok: WorkspaceBrand:Avatar ↔ 工作區名稱 8px —— 規格沒寫 8 這個值(layoutSpace.spec.md「刻意固定值 OK」表只把這類列為 micro / 控件內部間距,sidebar.spec.md「Chrome 內的 text element」只定字級),不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-  <div className="flex items-center gap-2 min-w-0 group-data-[collapsible=icon]:justify-center">
-    <Avatar size={24} shape="square" color="blue" solid alt="Acme Inc" />
-    <span className="text-body-lg font-medium truncate group-data-[collapsible=icon]:hidden">Acme Inc</span>
-  </div>
-)
 
 /**
  * User footer——帳號入口(當前使用者)。整行 = 帳號選單(DropdownMenu)觸發點,

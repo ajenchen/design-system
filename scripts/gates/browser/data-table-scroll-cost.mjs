@@ -397,7 +397,7 @@ const rowScrollStart = async (page, browser, selector) => {
 // 對照組:每捲一步順手把那一條的高度改一列(= 修前上帶 / 下帶每次換列的變動),必須超過預算。
 const BED_STEPS = 24
 const BED_TILE_BUDGET = 40
-const BED_ONLY_CSS = '[data-datatable-rows] [role=presentation],[data-row-shell-cover]{visibility:hidden !important}'
+const BED_ONLY_CSS = '[data-datatable-rows] [data-row-index],[data-row-shell-cover]{visibility:hidden !important}'
 const bedRasterProbe = async (page, browser, { wiggle = false } = {}) => {
   const style = await page.addStyleTag({ content: BED_ONLY_CSS })
   try {
@@ -493,7 +493,7 @@ const mountedGround = (page) => page.evaluate((FILL_MIN_WIDTH) => {
   const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
   return [...document.querySelectorAll('[data-datatable-rows] > [data-datatable-panel]')].map((lane) => {
     const side = lane.getAttribute('data-datatable-panel'), kids = [...lane.children]
-    const cover = lane.querySelector(':scope > [data-row-shell-cover]'), rows = kids.filter((k) => k.getAttribute('role') === 'presentation')
+    const cover = lane.querySelector(':scope > [data-row-shell-cover]'), rows = kids.filter((k) => k.hasAttribute('data-row-index'))
     if (!cover || !rows.length) return { side, why: `蓋片 ${cover ? 1 : 0} 塊、掛著的列 ${rows.length}` }
     const box = cover.getBoundingClientRect(), edges = rows.map((k) => k.getBoundingClientRect())
     c.clearRect(0, 0, 1, 1); c.fillStyle = getComputedStyle(cover).backgroundColor; c.fillRect(0, 0, 1, 1)
@@ -580,7 +580,7 @@ const openCardScrollProbe = async (page) => {
   // 表身中段找兩列有名片的頭像(上一層有 `data-state` = 名片外層掛著):上面那個拿來開名片,最下面那個當「別列」(往下捲兩格後還在掛載範圍內)
   const target = await page.evaluate(() => {
     const box = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect()
-    const rowOf = (e) => e.closest('[data-datatable-rows] > [data-datatable-panel] > [role="presentation"]')
+    const rowOf = (e) => e.closest('[data-datatable-rows] > [data-datatable-panel] > [data-row-index]')
     const els = [...document.querySelectorAll('[data-datatable-rows] [data-cell-id] [data-state] > [data-avatar-size]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top > box.top + 120 && r.bottom < box.bottom - 40 })
     const hover = els[0]
     const other = hover ? els.filter((e) => rowOf(e) !== rowOf(hover)).pop() : null
@@ -1568,7 +1568,7 @@ try {
         // 每一列自成一個堆疊層:一列裡的過場(勾選框變色)每個影格只重走那一列的繪製,不重走整條 lane
         const layers = await page.evaluate(() => {
           const rows = [...document.querySelectorAll('[data-datatable-rows] [data-row-index]')]
-          return { rows: rows.length, flat: rows.filter((r) => getComputedStyle(r.closest('[data-datatable-panel] > *')).isolation !== 'isolate').length }
+          return { rows: rows.length, flat: rows.filter((r) => getComputedStyle(r).isolation !== 'isolate').length }
         })
         const layersOk = layers.rows > 0 && layers.flat === 0
         console.log(`${layersOk ? '✓' : '✗'} ${short} S4 每一列自成堆疊層:沒有自成一層的列段 ${layers.flat} / ${layers.rows}(要 0)`)

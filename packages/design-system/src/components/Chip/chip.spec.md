@@ -117,7 +117,7 @@ Chip **只有一個 size** = `h-field-sm`(md density 28px / lg density 32px),不
 | **Hover**(未選)| `hover:border-border-hover hover:text-foreground`(border 加深一階,同 Input / SegmentedControl)|
 | **Selected** | `border-primary text-primary`,底色維持 `bg-surface`(同 SegmentedControl)|
 | **Hover(選中之上)** | `border-primary-hover text-primary-hover` —— 同色相升 hover 階,**不用** neutral 灰底([Ant 同派](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tag/style/index.ts#L99-L104))【AI 推導,BL-269】 |
-| **Disabled** | `cursor-not-allowed text-fg-disabled`,border 維持 `border-border` |
+| **Disabled** | `cursor-not-allowed text-fg-disabled`,border 維持 `border-border`。正停在上面的那一個被停用:焦點留著(`../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」) |
 | **Disabled × Selected** | disabled 全滅:`border-border text-fg-disabled`(M24 state > emphasis,同 Checkbox 已勾 + 停用)|
 | **Disabled + 原因**(assist,`disabledReason`)| 長相同 Disabled;不轉原生 `disabled`:Tab 停得到、按了不做事、滑過或聚焦出 Tooltip 說原因(標籤截斷時完整標籤一行、原因一行)、讀屏念原因。規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「單獨的按鈕與 assist chip」;filter 分支不適用 |
 

@@ -14,7 +14,8 @@
  *        (4)(2026-12-20,BL-006)觸控也走滑過:node_modules/@radix-ui 每個套件讀 `pointerType` 的地方都認得出是哪一種略過、掛在哪個 handler,
  *        處數等於 RADIX_TOUCH_GATES 表(Tooltip / HoverCard / 選單三個套件;選單有兩種組法,裝著的要剛好是其中一種);表上每個套件的 DS 包裝處接上 treatTouchAsHover 的 handler 屬性數等於表;
  *        treatTouchAsHover 本身的判定表(補一次 / 同一顆事件疊兩次 / 滑鼠 / 筆)全對;
- *        (5)(2026-12-25)名片(HoverCard)與頭像打包後不帶整個 Tooltip:兩家共用的小函式住 lib/radix-open-guard.ts。
+ *        (5)(2026-12-25)名片(HoverCard)與頭像打包後不帶整個 Tooltip:兩家共用的小函式住 lib/radix-open-guard.ts;
+ *        (6)(2026-12-28)按鈕、對話框打包後不帶「指標按著」「滑鼠位置」兩組整頁監聽:那兩包裡沒有人讀它們(lib/pointer-focus-guard.ts、lib/radix-open-guard.ts)。
  *   紅: 任一條不成立 → 指名檔名:行號與命中的字並 exit 1。每次執行先跑對照組:(2) 拿一組已知該抓 / 不該抓的 class 字串餵同一個正規式,
  *        加一筆剝註解的對照;(3) 拿一組假原始碼字串餵真掃描用的同一支判定(該抓的要指名到行號與命中的字:2026-11-12 c78b35e1 加過的
  *        那一行原文、CSS、matchMedia、否定寫法、字串或行尾註解裡的「斜線 + 星號」之後;不該抓的要 0 個:各種註解裡提到、正向的 hover:hover),
@@ -23,7 +24,8 @@
  *        改前那一版 treatTouchAsHover(第一次讀就還原)要只錯在「疊兩次」那一格;讀不到 node_modules/@radix-ui 或表上的套件不在 = INSTRUMENT-FAIL(exit 2)。
  *        兩面實跑(2026-12-20):拿掉 dropdown-menu.tsx 一處 onPointerLeave → 紅(onPointerLeave 3 ≠ 4);helper 拿掉「疊上去多留一次」→ 紅;還原 → 綠。
  *        (5) 的對照組:入口多匯入一次 tooltip.tsx,打包結果必須數得到它;數不到 = INSTRUMENT-FAIL(exit 2)。
- *   綠: 現況五條都成立。純靜態讀檔與固定輸入的 esbuild 打包、沒有時間因素,重複跑逐字相同;掃到 0 個檔、對照組答錯、某個檔的註解 / 樣板字串沒有收尾
+ *        (6) 的對照組:入口多匯入讀它們的那兩支,打包結果必須兩組都數得到;數不到 = INSTRUMENT-FAIL(exit 2)。拿掉那兩處的 `@__PURE__` → 紅(2026-12-28 實跑)。
+ *   綠: 現況六條都成立。純靜態讀檔與固定輸入的 esbuild 打包、沒有時間因素,重複跑逐字相同;掃到 0 個檔、對照組答錯、某個檔的註解 / 樣板字串沒有收尾
  *        (剝註解的結果不可靠)= INSTRUMENT-FAIL(exit 2)。
  *
  * Anchor(2026-08-05):撤回「touch 恆顯」實驗時,連同 `AvatarDismissOverlay` 的整條
@@ -806,14 +808,18 @@ function treatTouchAsHoverBefore20261220(event) {
   }
 }
 
+const bundleOf = (contents, minify) => {
+  const src = join(ROOT, 'packages/design-system/src')
+  return build({
+    stdin: { contents, resolveDir: src, loader: 'ts' }, bundle: true, write: false, metafile: true, minify, format: 'esm', jsx: 'automatic', packages: 'external', logLevel: 'silent',
+    outfile: 'out.js', alias: { '@/design-system': src, '@/lib/utils': join(src, 'lib/utils.ts') },
+  })
+}
+
 // (5) 只用名片或頭像的產品,不該把整個 Tooltip 一起帶進去(兩支共用小函式放在 tooltip.tsx 時多帶約 8 kB)
 {
-  const src = join(ROOT, 'packages/design-system/src')
   const tooltipBytes = async (contents) => {
-    const { metafile } = await build({
-      stdin: { contents, resolveDir: src, loader: 'ts' }, bundle: true, write: false, metafile: true, minify: true, format: 'esm', jsx: 'automatic', packages: 'external', logLevel: 'silent',
-      outfile: 'out.js', alias: { '@/design-system': src, '@/lib/utils': join(src, 'lib/utils.ts') },
-    })
+    const { metafile } = await bundleOf(contents, true)
     return Object.entries(Object.values(metafile.outputs)[0].inputs).find(([file]) => file.endsWith('components/Tooltip/tooltip.tsx'))?.[1].bytesInOutput ?? 0
   }
   const USERS = ["export { HoverCard, HoverCardTrigger, HoverCardContent } from './components/HoverCard/hover-card'", "export { Avatar } from './components/Avatar/avatar'"]
@@ -827,6 +833,27 @@ function treatTouchAsHoverBefore20261220(event) {
     console.error(`✗ 名片 / 頭像把整個 Tooltip 帶進打包結果(共用的小函式放 lib/,不要從 tooltip.tsx 匯入):\n    - ${carried.join('\n    - ')}`)
     failures += 1
   } else console.log('✓ 名片與頭像打包後不帶 Tooltip')
+}
+
+// (6) 沒有人讀的整頁監聽不進包:載入時就掛,打包工具要看得出「沒人讀就能拿掉」(函式回傳狀態、呼叫標 `@__PURE__`)
+{
+  const WATCHES = [['指標按著', 'installPointerPressTracking'], ['滑鼠位置', 'trackPointer']]
+  const carriedBy = async (contents) => {
+    const { outputFiles } = await bundleOf(contents, false)
+    return WATCHES.filter(([, fn]) => outputFiles.some(({ text }) => new RegExp(`function ${fn}\\d*\\(`).test(text))).map(([name]) => name)
+  }
+  const USERS = ["export { Button } from './components/Button/button'", "export { Dialog, DialogContent } from './components/Dialog/dialog'"]
+  const READERS = "export { pointerPressActive } from './lib/pointer-focus-guard'\nexport { appearedUnderPointer } from './lib/radix-open-guard'"
+  if ((await carriedBy(`${USERS[0]}\n${READERS}`)).length !== WATCHES.length) {
+    console.error('INSTRUMENT-FAIL 對照組:入口明明匯入了讀那兩組監聽的函式,打包結果卻數不到它們')
+    process.exit(2)
+  }
+  const carried = []
+  for (const entry of USERS) { const names = await carriedBy(entry); if (names.length) carried.push(`${entry} → 帶了 ${names.join('、')}`) }
+  if (carried.length) {
+    console.error(`✗ 按鈕 / 對話框把沒有人讀的整頁監聽帶進打包結果:\n    - ${carried.join('\n    - ')}`)
+    failures += 1
+  } else console.log('✓ 按鈕與對話框打包後不帶沒有人讀的整頁監聽')
 }
 
 if (failures) {

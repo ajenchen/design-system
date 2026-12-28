@@ -19,6 +19,8 @@
  *
  * `--part=1/2`、`--part=2/2`:CI 分兩格跑(ci.yml verify-browser-cursor 的 b、c)。第 2 份只有流程畫布的「畫布手勢」,其餘都在第 1 份;不寫 = 全部。
  * 為什麼這樣切(2026-12-27 本機 4 核實測):手勢跟其他十一案同時開、一條線跑到底要 411 秒,CI 那一格貼近 15 分上限;拆開後第 1 份 162 秒、第 2 份(手勢分兩半同時跑)263 秒。
+ * 為什麼流程畫布一次最多三案(2026-12-28 本機 4 核實測,各一趟):十一案一起開,機器上另有 4 核在忙時只過 13/17,四案等畫布出現超過 15–21 秒,印成產品失敗;
+ * 一次三案同樣的忙法 17/17。空機器上兩種都 17/17,總時間一樣(150、152 秒),最高負載 18.8 → 6.7。時限不動,案數不變。
  *
  * **2026-09-25 根因修正(M37:沒量到被讀成沒發生)**:
  *   · 舊版在**同一個 `--single-process` 瀏覽器**上每個案例 `newContext()` + `close()` —— 共用啟動參數
@@ -52,6 +54,7 @@ import {
   openStory,
 } from '../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
+import { runLanes } from '../lib/browser-lanes.mjs'
 import { describeCjkFont, probeCjkFont } from '../lib/cjk-font-probe.mjs'
 
 /** 儀器失效:沒量到(story / manager / 目標元素 / 伺服器),不是 addon 的問題。 */
@@ -451,8 +454,9 @@ async function runFlowCases() {
       ['等待時的回饋', () => checkWaiting(server.origin)],
       ['名稱晚到時版面不動、標題區對齊', () => checkLateNames(server.origin)],
     ].filter(([name]) => inPart(name))
-    // 每一案跑完就印,不等全部:有一案不回來時,看得出是哪一案
-    return await Promise.all(cases.map(async ([name, run]) => {
+    // 每一案跑完就印,不等全部:有一案不回來時,看得出是哪一案。
+    // 一次最多三案(為什麼:檔頭)
+    return await runLanes({ items: cases, lanes: 3, openLane: async () => null, closeLane: async () => {}, run: async ([name, run]) => {
       const t = { name, storyId: FLOW_STORY }, started = Date.now()
       try {
         await capped(`「${name}」沒有跑完`, run(), timeLeft())
@@ -462,7 +466,7 @@ async function runFlowCases() {
         console.error(`  ✗ ${name}:${reason?.message ?? reason}`)
         return { t, ok: false, kind: reason instanceof InstrumentStepError ? 'instrument' : 'addon', reason: firstLine(reason) }
       }
-    }))
+    } })
   } finally {
     await server?.stop()
     fs.rmSync(root, { recursive: true, force: true })
@@ -625,6 +629,22 @@ async function checkPanelStart(origin) {
       await nextStory()
       if (!await hide.isVisible()) throw new AddonStepError(`${name}打開後，換範例時面板自己關了`)
       others.sort((a) => (a === NAMED_STORY ? 1 : -1))
+    }
+    // 側欄和面板都關著時，Storybook 當成全螢幕。點元素只該打開面板，讀者關掉的側欄不能跟著回來。
+    const tree = page.locator('#storybook-explorer-tree')
+    for (const [name, key] of [['關掉側欄', 'Alt+s'], ['進全螢幕', 'Alt+f']]) {
+      await page.evaluate(() => sessionStorage.clear())
+      await open(NAMED_STORY)
+      await instrumentStep('範例沒有出現', example.waitFor({ timeout: STEP_TIMEOUT_MS }))
+      await inspect.click()
+      await hide.click()
+      await seen('面板關不起來', show)
+      await page.locator('body').press(key)
+      await instrumentStep(`${name}之後側欄還在`, tree.waitFor({ state: 'hidden', timeout: STEP_TIMEOUT_MS }))
+      await example.click()
+      await seen(`${name}再點元素，面板沒有打開`, page.locator('#storybook-panel-root'))
+      await page.waitForTimeout(500) // 固定等待:要證明側欄沒有自己回來,沒有畫面可等,留時間讓它真的會回來時看得到
+      if (await tree.isVisible()) throw new AddonStepError(`${name}再點元素，側欄自己打開了`)
     }
     await page.evaluate(() => sessionStorage.clear())
     await open(NAMED_STORY)

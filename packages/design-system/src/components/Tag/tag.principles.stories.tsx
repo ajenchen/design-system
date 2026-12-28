@@ -45,7 +45,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
         <TutorialRule title="顏色幫忙找，意思寫成文字" note="同樣是紅色，在部門清單是行銷部，在工單是已封鎖。拿掉顏色，光看文字也要分得出來。">
           <ExampleGroup>
-            <ExampleCaption>部門</ExampleCaption>
+            <ExampleCaption>部門清單裡的標籤</ExampleCaption>
             {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」 同範疇 spec-own) */}
             <div className="flex items-center gap-1 flex-wrap">
               {/* 真實分類:部門標籤 —— 紅色是「行銷部」、綠色是「財務部」,跟狀態好壞無關(稽核 L063) */}
@@ -55,7 +55,7 @@ export const UsageGuidance: Story = {
             </div>
           </ExampleGroup>
           <ExampleGroup>
-            <ExampleCaption>工單</ExampleCaption>
+            <ExampleCaption>工單清單裡的標籤</ExampleCaption>
             {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
             <div className="flex items-center gap-1 flex-wrap">
               <Tag color="red">已封鎖</Tag>

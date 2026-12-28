@@ -70,33 +70,32 @@ interface GuardEvent {
 // Radix 自己在 Slider 1.6 改成 `focus({ focusVisible: false })`(https://unpkg.com/@radix-ui/react-slider@1.6.1/dist/index.mjs `onPointerDown`),
 // 同一個意思:**按著指標時落下的焦點就是指標給的**。這裡直接問這件事本身(M37):document 層記「指標按著」(pointerdown 起,click / pointercancel /
 // dragstart / 真的按鍵 / 1 秒後止 —— 觸控的相容 mousedown 在 pointerup 之後才送,所以不在 pointerup 就止),那段時間裡聚焦一律掛 data-pointer-focus。
-const pressingDocs = new WeakMap<Document, { down: boolean; timer: ReturnType<typeof setTimeout> | null }>()
+// 狀態由標成純呼叫的 installPointerPressTracking 回傳:沒有人讀它的包(按鈕、對話框只用到上面判鍵的那一支)打包時整段不帶。
+const press = /* @__PURE__ */ installPointerPressTracking()
 
-/** 安裝「指標按著」的追蹤(一個 document 只裝一次;SSR 沒有 document 時不做事) */
-export function installPointerPressTracking(doc: Document | undefined = typeof document === 'undefined' ? undefined : document): void {
-  if (!doc || pressingDocs.has(doc)) return
-  const state: { down: boolean; timer: ReturnType<typeof setTimeout> | null } = { down: false, timer: null }
-  pressingDocs.set(doc, state)
-  const release = () => { state.down = false; if (state.timer) { clearTimeout(state.timer); state.timer = null } }
-  doc.addEventListener('pointerdown', () => { release(); state.down = true }, true)
-  doc.addEventListener('pointerup', () => { if (state.down && !state.timer) state.timer = setTimeout(release, 1000) }, true)
-  doc.addEventListener('click', release, true)
-  doc.addEventListener('pointercancel', release, true)
-  doc.addEventListener('dragstart', release, true)
-  doc.addEventListener('keydown', (e) => { if (isKeyboardModalityKey(e)) release() }, true)
+function installPointerPressTracking(): { down: boolean } {
+  const state = { down: false }
+  if (typeof document === 'undefined') return state
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const release = () => { state.down = false; clearTimeout(timer); timer = undefined }
+  document.addEventListener('pointerdown', () => { release(); state.down = true }, true)
+  document.addEventListener('pointerup', () => { if (state.down && !timer) timer = setTimeout(release, 1000) }, true)
+  document.addEventListener('click', release, true)
+  document.addEventListener('pointercancel', release, true)
+  document.addEventListener('dragstart', release, true)
+  document.addEventListener('keydown', (e) => { if (isKeyboardModalityKey(e)) release() }, true)
+  return state
 }
 
-/** 此刻是不是「指標按著的那一下」(installPointerPressTracking 沒裝過 = false) */
+/** 此刻是不是「指標按著的那一下」(只追蹤這一頁的 document;別的 document = false) */
 export function pointerPressActive(doc: Document): boolean {
-  return pressingDocs.get(doc)?.down ?? false
+  return doc === document && press.down
 }
 
 /** 聚焦的那一刻要不要掛 `data-pointer-focus`:指標按著的那一下聚焦的,或瀏覽器本來就判不畫(純函式,判定表在閘裡) */
 export function focusIsPointer(pressing: boolean, browserFocusVisible: boolean): boolean {
   return pressing || !browserFocusVisible
 }
-
-if (typeof document !== 'undefined') installPointerPressTracking(document)
 
 /** 掛在「修飾鍵+點擊」控件與「按下時自己聚焦」控件(Tabs 分頁、Slider 拇指)上的四個事件(React 事件或原生事件都可以;只讀 currentTarget / target / key 與修飾鍵) */
 export const pointerFocusGuard = {

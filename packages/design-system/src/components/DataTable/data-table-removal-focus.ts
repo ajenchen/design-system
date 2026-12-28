@@ -27,7 +27,7 @@
  */
 import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { isOutOfSight } from '@/design-system/lib/overlay-anchor-visibility'
-import { canTakeFocus, claimedLanding, handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, noteDetachingFocus, relayRemovedFocus, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { canTakeFocus, claimedLanding, handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, noteDetachingFocus, relayRemovedFocus, replaceRemovedOpener, restingFocusOf, standInFor } from '@/design-system/lib/overlay-focus-return'
 import { attrValue } from '@/design-system/lib/attr-value'
 
 /** 格裡可聚焦的東西(與 data-table.tsx 的格內控件同一類;停用的照樣數,位置才不會因停用而錯開 —— 停用的落點由 removalRelayTarget 跳過) */
@@ -40,23 +40,18 @@ function controlIn(row: Element, slotSelector: string, index: number): HTMLEleme
   return index < 0 ? cell : (cell.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)[index] ?? null)
 }
 
-/**
- * 與 `row` 同一區(左釘選 / 中間 / 右釘選)的每一列。
- * 單盒結構(2026-12-14 BL-011;2026-12-18 BL-673 起每一區一個面板 `data-datatable-panel`)下,每一列在面板裡有自己的定位外層,同一區的鄰列不是 DOM 上的兄弟
- * —— 只看兄弟會找不到下一列、上一列,焦點直接退到表格本身(2026-12-17 增刪改逐項驗證抓到;修前 `row.parentElement.children`)。
- * 改從自己那一塊面板往下找;別張表的列(展開列裡再放一張表)最近的面板是它自己那張表的,不算。
- */
-function sameRegionRows(row: HTMLElement): HTMLElement[] {
-  const panel = row.closest('[data-datatable-panel]')
-  return Array.from(panel?.querySelectorAll<HTMLElement>('[data-row-index]') ?? []).filter((el) => el.closest('[data-datatable-panel]') === panel)
-}
+/** 與 `row` 同一區(左釘選 / 中間 / 右釘選)的每一列:列直接放在面板裡,同一區的就是兄弟(面板裡還有骨架帶,不算) */
+const sameRegionRows = (row: HTMLElement) => [...row.parentElement!.children].filter((el): el is HTMLElement => el.matches('[data-row-index]'))
 
 /** 焦點在從表頭「全選」進去的批次動作列 / 確認框裡 → 登記落點 = 表格本身;關閉那一步只在「全選」接不住焦點(列清空、它停用了)時才用到,還能用就還給它。 */
-function relayFocusFromHeader(row: HTMLElement, root: HTMLElement, isRowGone: () => boolean): void {
+function relayFocusFromHeader(row: HTMLElement, root: HTMLElement, isRowGone: () => unknown): void {
   const resting = restingFocusOf(row.ownerDocument.activeElement, root)
   if (!resting?.layers.length || !resting.element.closest('[role="columnheader"]') || !isRowGone()) return
   replaceRemovedOpener([resting.element, ...resting.layers], () => focusableContainer(root), 'builtin')
 }
+
+/** 這個元素在哪一張表裡(格子裡可以再放一張表) */
+const tableOf = (el: Element) => el.closest('[role="table"], [role="grid"], [role="treegrid"]')
 
 /** 格,或列尾操作那一格(它沒有欄) */
 const SLOT = '[data-column-id], [data-row-actions]'
@@ -73,20 +68,22 @@ const slotSelectorOf = (cell: HTMLElement) => cell.hasAttribute('data-row-action
  * `by` = 這一次為什麼會拆掉:`'region'` 如上。沒有換區的兩種只管此刻就在格子裡的焦點(分頁列、把手各有自己的接力;在從這一格打開的對話框裡 → 是對話框的事,不拉回底下的表格),格子還在原地,同一顆不在了 → 停在那一格,不退到表格本身;那一筆不在了 → 不管,由下方的列接力:
  * - `'cell'`:格子錯誤出現或消失,那一格多包一層、裡面整個重新掛上 → 接回同一顆(鉛筆、勾選框)。
  * - `'data'`:資料或欄換了,那一格變成不能改 → 鉛筆、勾選框收掉了,停在那一格;同一個位置換成別的鈕也不接,免得再按一下按到別的事。
+ *   欄位定義每次都是新的 → 整格重新掛上:同一個位置、同名的就是它,接回去;字也換了 → 先停在那一格。
+ * 從這一顆打開的浮層還開著、或這一下才要打開 → 關掉時還給那時候的那一顆(BL-1474;data-table.spec.md「編輯結束後焦點」)。
  */
 export function holdFocusAcrossRegions(root: HTMLElement, barOf: () => HTMLElement | null, by: 'region' | 'cell' | 'data'): ((now: HTMLElement) => void) | null {
   const doc = root.ownerDocument
   const isLost = (now: HTMLElement) => isFocusLost(doc.activeElement, now)
   const toTable = (now: HTMLElement) => { if (isLost(now)) handFocusTo(focusableContainer(now), { preventScroll: true }) }
-  const tableOf = (el: Element) => el.closest('[role="table"], [role="grid"], [role="treegrid"]')
   const find = (table: HTMLElement, selector: string) => Array.from(table.querySelectorAll<HTMLElement>(selector)).find((el) => tableOf(el) === table) // 展開列裡的另一張表不算
   const stay = by !== 'region'
-  const anchor = stay && !root.contains(doc.activeElement) ? null : restingFocusOf(doc.activeElement, root)?.element
+  const nameOf = (el: Element) => `${el.getAttribute('role')}|${el.getAttribute('aria-label') ?? el.textContent}`
+  const resting = restingFocusOf(doc.activeElement, root)
+  const anchor = resting?.element
   const bar = stay ? null : barOf()
   const held = bar && !anchor ? restingFocusOf(doc.activeElement, bar)?.element : null
   if (bar && held) {
     // 認名字不認第幾顆:剛掛上的分頁列還沒照寬度收,顆數可能不同
-    const nameOf = (el: Element) => `${el.getAttribute('role')}|${el.getAttribute('aria-label') ?? el.textContent}`
     const name = nameOf(held), preventScroll = isOutOfSight(bar)
     return (now) => {
       if (!isLost(now)) return
@@ -105,26 +102,47 @@ export function holdFocusAcrossRegions(root: HTMLElement, barOf: () => HTMLEleme
   const rowIndex = cell.closest<HTMLElement>('[data-row-index]')?.dataset.rowIndex
   const record = rowIndex != null && find(root, `[data-row-index="${rowIndex}"] [data-cell-id]`)?.dataset.cellId
   const preventScroll = isOutOfSight(cell) // 本來就捲在畫面外 → 接焦點不捲(同下方的列)
-  return (now) => {
-    if (stay && doc.activeElement === cell) focusableContainer(cell) // 那一格剛剛不再是停靠點:瀏覽器下一刻就會把焦點拿掉
-    if (!isLost(now)) return
+  const name = nameOf(anchor)
+  // 編輯器已經收掉 → 格裡同一個位置是別的東西(連結、大頭貼),不接
+  const kind = (el: Element) => el.tagName + el.getAttribute('role')
+  // 現在的那一格,與格裡同一個位置的同一種控件
+  const lookup = (now: HTMLElement) => {
     const row = record && find(now, `[data-cell-id="${attrValue(record)}"]`)?.closest<HTMLElement>('[data-row-index]')?.dataset.rowIndex
     const moved = find(now, `${rowIndex == null ? '[role="columnheader"]' : `[data-row-index="${row}"] `}${slotSelectorOf(cell)}`)
-    if (stay && !row) return
     const same = moved && (index < 0 ? focusableContainer(moved) : moved.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)[index])
-    // 編輯器已經收掉 → 格裡同一個位置是別的東西(連結、大頭貼),不接
-    const kind = (el: Element) => el.tagName + el.getAttribute('role')
-    if (same && (by !== 'data' || same === anchor) && kind(same) === kind(anchor)) handFocusTo(same, { preventScroll })
-    else handFocusTo(claimedLanding(cell) ?? focusableContainer((stay && moved) || now), { preventScroll: true })
+    return { row, moved, same: same && kind(same) === kind(anchor) ? same : null }
+  }
+  return (now) => {
+    if (stay && doc.activeElement === cell) focusableContainer(cell) // 那一格剛剛不再是停靠點:瀏覽器下一刻就會把焦點拿掉
+    const { row, moved, same } = lookup(now)
+    if (stay && !(rowIndex == null ? moved : row)) return // 列拿掉由那一列的接力管;標題列看那一欄還在不在
+    // 從這一顆打開的浮層關掉時,它已經不是原本那一個節點 → 還給現在同一格、同一個位置的那一顆(關的那一刻才找:中間可能又重掛過)
+    if (moved && !anchor.isConnected) replaceRemovedOpener([anchor, ...resting.layers], () => { const { moved, same } = lookup(now); return same ?? claimedLanding(cell) ?? (moved ? focusableContainer(moved) : null) }, 'builtin')
+    if (!isLost(now) || (stay && resting.layers.length)) return // 在從這一格打開的浮層裡 → 由浮層關閉那一步還
+    if (same && (by !== 'data' || same === anchor || nameOf(same) === name)) return handFocusTo(same, { preventScroll })
+    const to = claimedLanding(cell) ?? focusableContainer((stay && moved) || now)
+    if (!anchor.isConnected) standInFor(to, anchor)
+    handFocusTo(to, { preventScroll: true })
   }
 }
 
+/** 表格裡接力要問的那幾件(TanStack 的 `table` 本來就有) */
+interface FoldableRow { id: string; getParentRows: () => FoldableRow[]; getIsExpanded: () => boolean }
+interface FoldableTable { getCoreRowModel: () => { rowsById: Record<string, FoldableRow | undefined> }; getRowModel: () => { rows: FoldableRow[] } }
+
 /**
  * 列的 DOM 被拆掉之前呼叫(`row` = 這一區的那一列;左 / 中 / 右三區各一份,只有握著焦點的那一份會動)。
- * `isRowGone` = 這一列的資料已不在表格裡(表格在這次 render 就拿到新資料,拆列當下與 commit 之後都答得對)。
+ * `id` 那一列的資料已不在表格裡 → 照移除的順序接。資料還在、但產品把上層收起來了 → 收起的那一列(好幾層一起收 = 最外面那一層)同一個控件,
+ * 它沒有那一顆 → 它的展開鈕(同 TreeView 收合分支的落點);那一列沒畫出來 → 表格本身。
  */
-export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement | null, isRowGone: () => boolean): void {
+export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement | null, table: FoldableTable, id: string): void {
   if (!root) return
+  /** 這一列為什麼被拆:資料不在了 = `true`;上層收起來了 = 收起的那一列此刻的 `data-row-index`;都不是(捲出虛擬範圍、換頁、篩掉)= 空的。拆列當下與 commit 之後都答得對:表格在這次 render 就拿到新資料 */
+  const isRowGone = () => {
+    const record = table.getCoreRowModel().rowsById[id]
+    const folded = record?.getParentRows().find((up) => !up.getIsExpanded()) // 最外面的在前
+    return folded ? `${table.getRowModel().rows.findIndex((r) => r.id === folded.id)}` : !record // 比 id:有排序、篩選時套件會重建這一列;在別頁 = '-1'
+  }
   const resting = restingFocusOf(row.ownerDocument.activeElement, row)
   if (!resting) return relayFocusFromHeader(row, root, isRowGone)
   const anchor = resting.element
@@ -139,9 +157,15 @@ export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement |
     .sort((a, b) => Number(a.dataset.rowIndex) - Number(b.dataset.rowIndex))
   const index = rows.indexOf(row)
   if (index < 0) return
-  const all = rows.map((r) => (r === row ? anchor : controlIn(r, slotSelector, slotIndex)))
-  const target = () => removalRelayTarget(all, index, root)
-  const landing = () => { const to = target(); return to === root ? focusableContainer(root) : to }
+  // 要還的那一刻才找:欄位定義換了,每一格都重新掛上,現在記的節點那時已經拆掉
+  const target = () => removalRelayTarget(rows.map((r) => (r === row ? anchor : controlIn(r, slotSelector, slotIndex))), index, root)
+  const landing = () => {
+    const at = isRowGone()
+    // 收起的那一列在左 / 中 / 右各有一段,展開鈕可能在另一區;格子裡的另一張表不算
+    const folded = typeof at === 'string' ? Array.from(root.querySelectorAll<HTMLElement>(`[data-row-index="${at}"]`)).filter((el) => tableOf(el) === root) : []
+    const to = [...folded.map((el) => controlIn(el, slotSelector, slotIndex)), ...folded.map((el) => controlIn(el, 'button[aria-expanded]', -1))].find(canTakeFocus) ?? (typeof at === 'string' ? root : target()) // 那一列沒畫出來(在別頁、捲在很遠)→ 表格本身,不接別人那一列
+    return to === root ? focusableContainer(root) : to
+  }
   const doc = row.ownerDocument
   // 那一列本來就捲在畫面外(別人刪的、資料重抓後不見了)→ 接焦點不捲,使用者正在看別處
   const preventScroll = isOutOfSight(row)

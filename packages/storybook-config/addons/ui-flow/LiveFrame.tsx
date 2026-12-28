@@ -38,7 +38,6 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
   const [recorded, outline] = useState<InspectPayload['rect']>()
   const slot = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
-  const border = useRef<HTMLDivElement>(null)
   const redlines = useRef<HTMLDivElement>(null)
   const spec = useRef<InspectPayload | undefined>(undefined)
   const refresh = useRef<(() => void) | undefined>(undefined)
@@ -185,14 +184,6 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
       if (!surface.style.transform)
         surface.style.cssText = `top:0;left:0;width:${data.width}px;height:${data.height}px;transform-origin:0 0`
       surface.style.transform = `translate(${left}px,${top}px) scale(${factor})`
-      // Keep the two-pixel border off the scaled document. Repainting
-      // an outline on the slot invalidates the live preview at each zoom.
-      const edge = border.current
-      if (edge) {
-        edge.style.transform = `translate(${left}px,${top}px)`
-        edge.style.width = data.width * factor + 'px'
-        edge.style.height = data.height * factor + 'px'
-      }
       showGuides = () => {
         const lines = redlines.current
         if (!lines) return
@@ -297,7 +288,6 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
             />
           )}
         </div>
-        <div ref={border} className="uf-frame-border" aria-hidden="true" />
         <div ref={redlines} data-uf-measures="" aria-hidden="true" />
       </div>
       {createPortal(

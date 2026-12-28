@@ -31,6 +31,7 @@
 // 剛被關掉)不取消編輯。2026-10-01 前這裡只在 React handler 處理,Radix 在 document 捕獲階段早一步把浮層關了(一下少兩層,待辦總帳 N68)。
 
 import type * as React from 'react'
+import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { escapeLayerProps, isEscapeForControl, type EscapeLayerProps } from '@/design-system/lib/overlay-escape'
 
@@ -93,6 +94,16 @@ export function makeEditSettleKeyHandler(opts: EditSettleKeyOptions) {
  * 跟此刻的值一樣 = 已經是這個值。InlineEdit 與 DataTable 打字的格同一條(inline-edit.spec.md「編輯中外面換了值」)。
  */
 export const isDraftChanged = <T>(draft: T, base: T, current: T) => draft !== base && draft !== current
+
+/**
+ * 多行編輯器進編輯(掛成 `ref`,取代 `autoFocus`):先把游標放到最後、再聚焦。瀏覽器自動聚焦時,單行的游標在最後、多行的在最前,
+ * 同一個動作接著打的字會插在不同地方。順序不能反:聚焦那一下瀏覽器才把游標捲進畫面,聚焦完才搬的話,設了最高行數的欄看不到游標。
+ * 用滑鼠點進來的不捲:使用者正看著點的那一行,捲走的話連點兩下會選到別行的字;一打字瀏覽器自己捲到游標。
+ */
+export const focusAtEnd = (el: HTMLTextAreaElement | null) => {
+  el?.setSelectionRange(el.value.length, el.value.length)
+  el?.focus({ preventScroll: getLastUserInput().kind === 'pointer' })
+}
 
 export interface EditSettleKeyProps extends EscapeLayerProps {
   onKeyDown: (e: React.KeyboardEvent) => void

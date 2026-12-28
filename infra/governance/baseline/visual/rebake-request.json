@@ -1,8 +1,0 @@
-{
-  "schemaVersion": 1,
-  "branch": "claude/confident-brown-ns3o9d",
-  "update_baseline": true,
-  "reference_ref": "",
-  "reason": "數出標準圖跟現在畫面不同的有幾張:在釘死的容器裡重拍並歸因,只產審核包",
-  "requestedAt": "2026-12-28T10:01:22Z"
-}

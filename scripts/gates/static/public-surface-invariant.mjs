@@ -38,7 +38,7 @@
  *       上一個發布 tag 還沒有帳本(引入帳本的那一版)時,帳本裡 ≤ 那一版的每一節改成逐段對 tag 驗(那一版 vs 它前一個發布 tag)。
  *   綠: 上面全部 0 筆。不是抽籤:純靜態量測(git archive + TypeScript 5.9.3 checker + 讀檔),沒有時序、取樣或網路,
  *       同一棵樹、同一個 tag 重跑結果逐字相同;型別文字由本檔自己正規化(不用 TS 的顯示字串),TS 印法改變不會讓結果翻面。
- *       對照組(--selftest):合成新舊兩棵樹,二十二類各破一處(含審查列的七種縮窄:物件型別間收窄、回呼參數、必填位置參數、
+ *       對照組(--selftest):合成新舊兩棵樹,二十三類各破一處(含審查列的七種縮窄:物件型別間收窄、回呼參數、必填位置參數、
  *       回傳型別、CSS 改值、預設搬進本體、搬到 base interface 同時收窄,與既有型別新增必填成員(含巢狀物件)、只刪 dark 覆寫)—— 每一處都必紅且只指名那一處、
  *       選擇器清單拆開 + `:not()` 值不變必 0 差異(拆開後真的改值仍只指名那一個)、
  *       登記齊全必綠;帳本的十種紅各一面;發版端說明(新增 / 行為與畫面變更 / 破壞性變更三段)少一行只指名那一條;真實資料:146→147 的 CalendarOwnProps.onCreateEvent、
@@ -337,6 +337,8 @@ export function Button({ size = 'md', tone }: ButtonProps) { return (tone ?? BUT
 export interface ButtonCatalog { toolbar: { more: string } }
 export const buttonMeta = { sizes: { sm: 1 } }
 export function Extra() { return 1 }
+const createChip = (tone: string) => ((render: (props: { height?: 'fill' | 'hug' }) => string) => render)(({ height = 'fill' }) => tone + height)
+export const Chip = createChip('plain')
 `
 const ST_TABLE = `import type { RowData } from '@tanstack/react-table'
 export type TableRow = RowData
@@ -348,7 +350,7 @@ const ST_FILES = {
   'package.json': JSON.stringify(ST_PKG),
   'src/index.ts': "export * from './components/Button'\nexport * from './components/Table'\nexport { useThing } from './hooks/use-thing'\nexport { useFlag, useMode } from './lib/flag'\n",
   'src/lib/flag.ts': 'export function useFlag(): boolean { return true }\nexport function useMode(): string { return \'a\' }\n',
-  'src/components/Button/index.ts': "export { Button, Extra, buttonMeta, buttonVariants } from './button'\nexport type { ButtonProps, ButtonLabels, ButtonSel, ButtonCatalog } from './button'\n",
+  'src/components/Button/index.ts': "export { Button, Chip, Extra, buttonMeta, buttonVariants } from './button'\nexport type { ButtonProps, ButtonLabels, ButtonSel, ButtonCatalog } from './button'\n",
   'src/components/Button/button.tsx': ST_BUTTON,
   'src/components/Button/button.spec.md': '# Button\n\n## 尺寸\n\nsm / md\n',
   'src/components/Table/index.ts': "export type { TableRow } from './table'\n",
@@ -370,6 +372,7 @@ const ST_BREAKS = [
   ['cva 預設', (f) => { f['src/components/Button/button.tsx'] = f['src/components/Button/button.tsx'].replace("defaultVariants: { size: 'md' }", "defaultVariants: { size: 'sm' }") }, 'default', 'buttonVariants.size', 'default'],
   ['具名常數預設', (f) => { f['src/components/Button/button.tsx'] = f['src/components/Button/button.tsx'].replace("BUTTON_TONE_FALLBACK = 'neutral'", "BUTTON_TONE_FALLBACK = 'brand'") }, 'default', 'BUTTON_TONE_FALLBACK', 'default'],
   ['參數解構預設', (f) => { f['src/components/Button/button.tsx'] = f['src/components/Button/button.tsx'].replace("{ size = 'md', tone }", "{ size = 'sm', tone }") }, 'default', 'Button.size', 'default'],
+  ['元件工廠裡的解構預設', (f) => { f['src/components/Button/button.tsx'] = f['src/components/Button/button.tsx'].replace("height = 'fill'", "height = 'hug'") }, 'default', 'Chip.height', 'default'],
   // 審查(2026-11-16)列的七種縮窄 + 既有型別新增必填成員
   ['預設搬進本體 ?? 且改值', (f) => { f['src/components/Button/button.tsx'] = f['src/components/Button/button.tsx'].replace("export function Button({ size = 'md', tone }: ButtonProps) { return (tone ?? BUTTON_TONE_FALLBACK) + size }", "export function Button({ size, tone }: ButtonProps) { return (tone ?? BUTTON_TONE_FALLBACK) + (size ?? 'lg') }") }, 'default', 'Button.size', 'default'],
   ['物件型別間收窄', (f) => { f['src/components/Button/button.tsx'] = f['src/components/Button/button.tsx'].replace('selection?: string[] | ButtonSel', 'selection?: ButtonSel') }, 'prop', 'ButtonProps.selection', 'narrowed'],
@@ -398,8 +401,8 @@ function selftest() {
   try {
     const oldRoot = mkTree(ST_FILES)
     const before = measureSurface(oldRoot, PS_ROOT)
-    expect(before.members.has('ColumnMeta.stWidth') && before.members.has('ButtonLabels.close') && before.defaults.has('BUTTON_TONE_FALLBACK') && before.defaults.has('Button.size') && before.defaults.has('buttonVariants.size'),
-      `量法:擴充介面 / 巢狀型別 / 具名常數預設 / 解構預設 / cva 預設都量得到,實得 members ${[...before.members.keys()].join(',')} defaults ${[...before.defaults.keys()].join(',')}`)
+    expect(before.members.has('ColumnMeta.stWidth') && before.members.has('ButtonLabels.close') && before.defaults.has('BUTTON_TONE_FALLBACK') && before.defaults.has('Button.size') && before.defaults.has('Chip.height') && before.defaults.has('buttonVariants.size'),
+      `量法:擴充介面 / 巢狀型別 / 具名常數預設 / 解構預設 / 元件工廠裡的解構預設 / cva 預設都量得到,實得 members ${[...before.members.keys()].join(',')} defaults ${[...before.defaults.keys()].join(',')}`)
     expect(diffSurfaces(before, measureSurface(mkTree(ST_FILES), PS_ROOT)).length === 0, '對照:同一棵樹量兩次 → 0 個差異(量具不會自己冒出差異)')
     {
       // 出口常數的資料是 DS 給消費端讀的:巢狀多一個鍵不是破壞(跟上面 ButtonCatalog 那一類相反的一面)

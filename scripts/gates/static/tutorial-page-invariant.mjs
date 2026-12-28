@@ -3,6 +3,7 @@
  * @implements packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md#教學框的間距與標題 「**教學頁的版面只有一個住所** `src/stories-helpers/examples/tutorial-page.tsx`」
  * @implements packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md#教學框的間距與標題 「說明文字的字級、粗細、顏色與上下距照文件樣式，由共用小工具套上。各頁不另設字級或重算距離。」
  * @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「**正本只有一份** `../../stories-helpers/document.css`」
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#範例最高準則 「欄位名稱用 `<Field>` 的 `FieldLabel`，不用圖說」
  * @gate-contract
  *   保證: DS 的教學頁(全部 *.principles.stories.tsx,以及 Patterns 文件頁裡用到教學框的 story 檔)的段落 / 規則版面只來自
  *         stories-helpers/examples/tutorial-page.tsx;各頁不自抄 Rule / Section、不手寫段落 / 規則之間的間距。
@@ -109,6 +110,14 @@
  *        全部 .tsx(展示、設計規格、設計原則、共用小工具與元件)的 JSX 文字與標籤參數的字串:同一段文字裡前一行最後一字與後一行第一字,
  *        兩邊都是中文字、有一邊是全形標點、或一邊中文字另一邊半形標點 → 紅。中文字與英文字母、數字之間本來就要空一格,不算;
  *        文字與標籤(<code> 這類)之間換行不會多出空格,也不算。看不到的:`{}` 裡的樣板字串與用 + 接起來的字串。
+ *
+ *   (R17) 圖說不當欄位名稱用(2026-12-28;story-rules.md「範例最高準則」):ExampleCaption,或手寫的小字 / 淡色一行(<p>、<span>、<div>、<label> 帶 text-caption /
+ *        text-fg-muted / text-fg-secondary / document-caption),下一個就是欄位控件,而且
+ *        · 圖說去掉括號後與控件的 aria-label 相同或一個包含另一個(同一個變數也算)→ 它就是這個欄位的名稱;或
+ *        · 控件自己沒有名稱(沒有 aria-label / aria-labelledby),圖說去掉括號後沒有句子的標點 → 讀者只能把它當名稱。
+ *        改用 <Field><FieldLabel>。看全部 *.stories.tsx。✅ / ❌ 開頭、有句號或逗號的說明句不算。
+ *        限度:只看原始碼裡前後相鄰的兩個元素(後者往下穿過單純包一層的容器),接在 `{}` 裡的樣板、另外拆成元件的圖說看不到;設計規格頁的 SpecLabel 是規格標註,不看;
+ *        「可調整」「已停用」這類狀態名、控件另有自己的名稱時不算;頭像這類不能編輯的值不看(名稱用 DescriptionItem,靠人看)。
  *
  * 教學頁的範圍:全部 *.principles.stories.tsx(R1–R11、R13),加上 tokens/** 與 patterns/** 裡 import 共用元件的 *.stories.tsx(R2–R6、R10、R11、R13);
  * 其餘 Tokens / Patterns 文件頁只收「自抄教學框小元件」、手寫 <h2> / <section>(R2)與手刻段落清單(R12)。
@@ -886,6 +895,63 @@ export function checkSentenceLineBreak(file, text) {
   return hits
 }
 
+/** R17 看的欄位控件(範例檔常包一層 Live…;`.Range` 同一種) */
+const FIELD_CONTROL = /^(?:Live)?(?:Input|Textarea|NumberInput|LinkInput|Select|Combobox|PeoplePicker|DatePicker|TimePicker|Slider|Rating|Switch|RadioGroup|CheckboxGroup|SegmentedControl)(?:\.?Range)?$/
+const HAND_CAPTION_TAG = /^(?:p|span|div|label)$/
+const HAND_CAPTION_CLASS = /^(?:text-caption|text-fg-muted|text-fg-secondary|document-caption)$/
+/** 句子的標點;頓號、中點、斜線會出現在名稱裡,不算 */
+const SENTENCE_MARK = /[。，；：？！]|[,;:?!](?:\s|$)|[\u3400-\u9fff][,;:?!]/
+
+/** 一段 JSX 屬性值或子節點的字;`{變數}` 回傳「{變數}」,讓兩處用同一個變數時比得出來 */
+function nameText(sf, n) {
+  if (!n) return ''
+  if (ts.isStringLiteralLike(n) || ts.isJsxText(n)) return n.text
+  if (ts.isJsxExpression(n)) return n.expression ? (ts.isStringLiteralLike(n.expression) ? n.expression.text : `{${n.expression.getText(sf)}}`) : ''
+  if (ts.isJsxElement(n) || ts.isJsxFragment(n)) return n.children.map((c) => nameText(sf, c)).join('')
+  return ''
+}
+const bareName = (t) => t.replace(/[（(][^（）()]*[）)]/g, '').replace(/\s+/g, '')
+
+export function checkCaptionAsFieldName(file, text) {
+  if (!file.endsWith('.stories.tsx')) return []
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const hits = []
+  const jsxChildren = (n) => (n.children ?? []).filter((c) => isJsx(c) || ts.isJsxFragment(c) || (ts.isJsxText(c) ? c.text.trim() : ts.isJsxExpression(c) && c.expression))
+  const isCaption = (n) => {
+    if (!ts.isJsxElement(n) || n.children.some(isJsx)) return false
+    const tag = tagName(sf, n)
+    if (tag === 'ExampleCaption') return true
+    return HAND_CAPTION_TAG.test(tag) && nameText(sf, attrInit(n, 'className')).split(/\s+/).some((c) => HAND_CAPTION_CLASS.test(c))
+  }
+  /** 圖說後面第一個看到的東西是不是欄位控件(穿過 div 這類單純的容器;穿到別的元件就停) */
+  const controlOf = (n, depth = 0) => {
+    if (!n || depth > 4) return null
+    if (isJsx(n) && FIELD_CONTROL.test(tagName(sf, n))) return n
+    if (ts.isJsxFragment(n) || (ts.isJsxElement(n) && /^[a-z]/.test(tagName(sf, n)))) return controlOf(jsxChildren(n)[0], depth + 1)
+    return null
+  }
+  const visit = (n) => {
+    if (ts.isJsxElement(n) || ts.isJsxFragment(n)) {
+      const kids = jsxChildren(n)
+      kids.forEach((caption, i) => {
+        if (!isCaption(caption)) return
+        const control = controlOf(kids[i + 1])
+        if (!control) return
+        const said = nameText(sf, caption).trim()
+        const bare = bareName(said)
+        if (!bare || VERDICT.test(said) || SENTENCE_MARK.test(said.replace(/[（(][^（）()]*[）)]/g, ''))) return
+        const label = bareName(nameText(sf, attrInit(control, 'aria-label')))
+        const same = label.length > 1 && bare.length > 1 && (label.includes(bare) || bare.includes(label))
+        const nameless = !label && !attrInit(control, 'aria-labelledby')
+        if (same || nameless) hits.push(hit('R17', file, sf, caption, `圖說「${said}」緊接 <${tagName(sf, control)}>,${same ? '說的就是這個欄位的名稱' : '控件自己沒有名稱,讀者會把它當欄位名稱'} → 改用 <Field><FieldLabel>,補充規則放 <FieldDescription>`))
+      })
+    }
+    ts.forEachChild(n, visit)
+  }
+  visit(sf)
+  return hits
+}
+
 function classTokens(file, text) {
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const out = []
@@ -1129,7 +1195,7 @@ export function scanTree(root) {
   for (const f of [...principles, ...patternPages]) hits.push(...checkTutorialFile(f, readFileSync(join(root, f), 'utf8')))
   for (const f of all.filter((x) => /\.(tsx?|css)$/.test(x))) {
     const text = readFileSync(join(root, f), 'utf8')
-    hits.push(...checkLooseTimesTwo(f, text), ...checkSentenceLineBreak(f, text))
+    hits.push(...checkLooseTimesTwo(f, text), ...checkSentenceLineBreak(f, text), ...checkCaptionAsFieldName(f, text))
   }
   const helperPath = join(root, HELPER)
   if (existsSync(helperPath)) {
@@ -1637,6 +1703,36 @@ export function runSelftest(root = SCRIPT_ROOT) {
       expect(broken === line, `R16 真檔 ${f.split('/').pop()} 把句子從中間斷開 → 只紅 :${line}(實得 ${broken || '0 筆'})`)
     }
   }
+  // R17(2026-12-28):圖說當欄位名稱用 —— 弄壞會紅、改用 Field 會綠;說明句、狀態名、✅ / ❌、不是欄位的東西 0 筆
+  {
+    const at = `${SRC}/components/Demo/demo.stories.tsx`
+    const r17 = (jsx, name = at) => checkCaptionAsFieldName(name, `const V = () => (\n<div>\n${jsx}\n</div>\n)\n`).length
+    for (const [why, jsx, want] of [
+      ['圖說 = 控件的 aria-label', '<ExampleCaption>庫存狀態</ExampleCaption><Select aria-label="庫存狀態" />', 1],
+      ['圖說包含 aria-label', '<ExampleCaption>出貨國家</ExampleCaption><Select aria-label="國家" />', 1],
+      ['名稱後面帶括號說明', '<ExampleCaption>會議開始時間（可選到分鐘）</ExampleCaption><LiveDatePicker aria-label="會議開始時間" />', 1],
+      ['括號裡有逗號照算', '<ExampleCaption>預約時間(今天盤點,暫停)</ExampleCaption><LiveDatePicker aria-label="預約時間" />', 1],
+      ['控件外面多包一層', '<ExampleCaption>任務標籤</ExampleCaption>{/* 註解 */}<div className="w-40"><Combobox aria-label="任務標籤" /></div>', 1],
+      ['控件沒有名稱、圖說很短', '<ExampleCaption>住宿日期</ExampleCaption><DatePicker.Range value={v} />', 1],
+      ['同一個變數又當圖說又當名稱', '<ExampleCaption>{label}</ExampleCaption><Rating aria-label={label} />', 1],
+      ['手寫的淡色小字', '<span className="text-caption text-fg-muted">音量</span><Slider aria-label="音量" />', 1],
+      ['修好:Field + FieldLabel', '<Field><FieldLabel>庫存狀態</FieldLabel><Select /></Field>', 0],
+      ['說明句', '<ExampleCaption>到期日可輸入 2026-04-02。</ExampleCaption><DatePicker aria-label="到期日" />', 0],
+      ['操作說明(有逗號)', '<ExampleCaption>在選單搜尋，勾選後保留關鍵字</ExampleCaption><Combobox aria-label="標籤" />', 0],
+      ['❌ 開頭', '<ExampleCaption warn>❌ 專案代號</ExampleCaption><LinkInput aria-label="專案代號" />', 0],
+      ['狀態名,控件另有名稱', '<ExampleCaption>已停用</ExampleCaption><Slider aria-label="亮度" />', 0],
+      ['圖說在控件後面', '<Slider aria-label="音量" /><ExampleCaption>音量</ExampleCaption>', 0],
+      ['後面不是欄位', '<ExampleCaption>審查人員</ExampleCaption><Avatar alt="審查人員" />', 0],
+      ['一般粗細的主要文字(產品裡的標題)', '<h4 className="text-body-lg">庫存狀態</h4><Select aria-label="庫存狀態" />', 0],
+    ]) expect(r17(jsx) === want, `R17 ${why} → ${want} 筆(實得 ${r17(jsx)})`)
+    expect(r17('<ExampleCaption>庫存狀態</ExampleCaption><Select aria-label="庫存狀態" />', `${SRC}/components/Demo/demo.tsx`) === 0, 'R17 不是 story 檔 → 0 筆')
+    // 真檔兩面:現況 0 筆;把第一個真的欄位標籤換成圖說 → 剛好多 1 筆
+    const f = `${SRC}/components/SelectMenu/select-menu.stories.tsx`
+    const real = readFileSync(join(root, f), 'utf8')
+    const broken = real.replace(/<Field className="max-w-xs">\s*<FieldLabel>庫存狀態<\/FieldLabel>/, '<ExampleGroup><ExampleCaption>庫存狀態</ExampleCaption>')
+    expect(checkCaptionAsFieldName(f, real).length === 0, 'R17 真檔 select-menu.stories.tsx 現況 0 筆')
+    expect(broken !== real && checkCaptionAsFieldName(f, broken).length === 1, 'R17 真檔把欄位標籤換回圖說 → 1 筆')
+  }
   return { ok, fails }
 }
 
@@ -1660,11 +1756,11 @@ function main() {
     }
     const { hits, scanned } = scanTree(root)
     if (hits.length) {
-      console.error(`✗ 教學頁繞過共用元件、手寫段落與規則間距,或中文句子中間換行 ${hits.length} 處(stories-helpers/examples/tutorial-page.tsx;category-templates.md「教學框的間距與標題」):`)
+      console.error(`✗ 教學頁繞過共用元件、手寫段落與規則間距,中文句子中間換行,或圖說當欄位名稱用 ${hits.length} 處(stories-helpers/examples/tutorial-page.tsx;category-templates.md「教學框的間距與標題」):`)
       for (const h of hits) console.error(`  ${h.rule} ${h.file}:${h.line}  ${h.message}`)
       process.exit(1)
     }
-    console.log(`✓ tutorial-page-invariant:${scanned.principles} 個設計原則頁 + ${scanned.patternPages} 個 Tokens / Patterns 文件頁都由共用教學頁元件組成,段落 / 規則間距沒有手寫,文件樣式只有一份,中文句子中間沒有換行(掃 ${scanned.files} 檔)`)
+    console.log(`✓ tutorial-page-invariant:${scanned.principles} 個設計原則頁 + ${scanned.patternPages} 個 Tokens / Patterns 文件頁都由共用教學頁元件組成,段落 / 規則間距沒有手寫,文件樣式只有一份,中文句子中間沒有換行,沒有圖說當欄位名稱用(掃 ${scanned.files} 檔)`)
   } catch (error) {
     if (error instanceof InstrumentError) {
       console.error(`INSTRUMENT-FAIL tutorial-page-invariant:${error.message}`)

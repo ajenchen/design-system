@@ -187,10 +187,11 @@ const HoverCardContent = React.forwardRef<
         // 上限本身寫在下方 style.maxHeight(2026-11-24 起讀 overlay-geometry 的 capHeight;class 讀不到 TS 常數)
         // 2026-05-05 audit dim 35 fix:加 `min-h-0` 完成 M25 chain invariant
         "flex flex-col overflow-hidden min-h-0",
-        // 何時播 / 時長 / 曲線 / 收尾 / 減少動態 = overlayMotion(tokens/motion/overlay-motion.ts;與 Popover / DropdownMenu / Tooltip 同一份);
+        // 何時播 / 時長 / 曲線 / 收尾 / 減少動態 = overlayMotion(tokens/motion/overlay-motion.ts;與 Popover / DropdownMenu / Tooltip 同一份,只差減少動態時不多留那一格);
         // 這裡只寫幾何。(2026-07-05 曾在此補 motion-reduce 豁免,但那條守衛的權重輸給 data-[state=…]:animate-*,
-        // 從來沒生效 —— 2026-10-07 改由 overlayMotion 只在 motion-safe 下宣告動畫,待辦總帳 T7)
-        overlayMotion,
+        // 從來沒生效 —— 2026-10-07 改由共用常數只在 motion-safe 下宣告動畫,待辦總帳 T7)
+        // 拿掉那一刻才還焦點,不多留看不見的那一格:瀏覽器會先把那一格裡的焦點收走,就還不回去了(motion.spec.md「開合動畫」;BL-1473)
+        overlayMotion.replace('data-[state=closed]:overlay-exit-hold', ''),
         anchoredFadeZoom,
         anchoredSlide,
         "origin-[var(--radix-hover-card-content-transform-origin)]",

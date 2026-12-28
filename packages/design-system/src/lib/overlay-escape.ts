@@ -240,7 +240,7 @@ export function passEscapeOnIfClosing(event: KeyboardEvent, content: Element | n
 /**
  * `Esc` 一到,交給各層之前先請它們重判誰是最上層,只有真正的最上層收到(BL-1396)。不重判的話,換手的空檔會出錯:
  * - 剛打開那一刻上下兩層都以為自己是最上層:對話框裡再開對話框兩個一起關,第三層選單一次關兩層(2026-12-26 真按鍵量);
- * - 上一層當下卸掉(減少動態)、或選單項目打開對話框,上一層已經不聽、下一層還沒開始聽,那一下就不見了(2026-12-24)。
+ * - 上一層當下卸掉(沒有收起動畫)、或選單項目打開對話框,上一層已經不聽、下一層還沒開始聽,那一下就不見了(2026-12-24)。
  * 別家也都是按下那一刻才問:React Aria `visibleOverlays` 的最後一個(https://unpkg.com/@react-aria/overlays@3.31.0/dist/useOverlay.mjs)、
  * MUI `isTopModal()`(https://unpkg.com/@mui/material@7.3.4/esm/Modal/useModal.js)、
  * Floating UI 查還開著的子層(https://unpkg.com/@floating-ui/react@0.27.16/dist/floating-ui.react.esm.js `closeOnEscapeKeyDown`)。
@@ -251,7 +251,7 @@ export function rejudgeLayersOnEscape(doc: Document): void {
   listeningDocuments.add(doc)
   doc.defaultView?.addEventListener('keydown', (event) => {
     if (notEscapeForLayers(event)) return
-    // 上一層剛當場卸下(減少動態、產品直接拿掉):焦點要下一個工作才還回去,此刻在 body。現在就交給下面那層,它打開的「要放棄修改?」會記成從 body 開的,
+    // 上一層剛當場卸下(沒有收起動畫、產品直接拿掉):焦點要下一個工作才還回去,此刻在 body。現在就交給下面那層,它打開的「要放棄修改?」會記成從 body 開的,
     // 關掉後焦點就掉到頁面 → 等焦點回來再派。只留使用者按的那一下,補派的不再留
     if (event.isTrusted && doc.activeElement === doc.body && doc.querySelector('[data-radix-focus-guard]')) {
       holdEscape(event)

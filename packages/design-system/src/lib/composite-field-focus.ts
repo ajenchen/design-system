@@ -29,7 +29,7 @@
  * 都會長出錯誤,只是長得太早)。另一個洞:握著焦點的節點隨收起卸載(可搜尋 Select 的欄位內搜尋框),瀏覽器不發 focusout,
  * 焦點悄悄落到 body。所以:觸發欄位與彈出層**兩邊**都掛同一組 `onFocus` / `onBlur`;彈出層關掉的那一下(`popupClosed`,掛在彈出層的
  * `onCloseAutoFocus` —— 浮層「還焦點」那一步之後),等這一輪事件派送完再看一次焦點還在不在這個欄位裡 —— 不在、而且這次進來之後還沒轉呼叫過,就算離開一次。
- * 為什麼掛在 `onCloseAutoFocus` 而不是看 `open` 變 false:沒有收起動畫(使用者要求減少動態)時,Radix 先卸載內容、下一輪才把焦點還給觸發點;
+ * 為什麼掛在 `onCloseAutoFocus` 而不是看 `open` 變 false:沒有收起動畫時(BL-1473 前,使用者要求減少動態就是這樣),Radix 先卸載內容、下一輪才把焦點還給觸發點;
  * 看 `open` 的那一次檢查會早於還焦點,把「Esc 收起、焦點正要回欄位」誤判成離開(2026-10-21 實測:escape-and-focus B-popup 在沒有樣式的頁面上紅)。「進來過、還沒轉呼叫過」由同一個記號管,
  * 所以一次離開不管從哪一邊量到,consumer 的 `onBlur` 都只跑一次。
  * 世界級:React Aria useSelect 觸發鈕與選單**兩邊**都接 blur、選單那邊「only if focus moved outside the menu」才轉給 consumer

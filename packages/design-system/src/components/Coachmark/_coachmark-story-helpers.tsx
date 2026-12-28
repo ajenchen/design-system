@@ -39,6 +39,7 @@ export const MediaGradient = ({
   >
     {/* 均勻壓暗 overlay — 保底白字在任何 gradient 色上都 AA 通過 */}
     <div className="absolute inset-0 bg-black/30 pointer-events-none" aria-hidden /* @token-registry-ok: 範例用的壓暗層,疊在任意原料色漸層上保 AA;bg-overlay 是 Dialog 遮罩(α45/α65)不是同一個值,換掉會改範例畫面;2026-12-20 複查:semantic.css 的 --overlay 仍是 black-a45 / a65,理由成立 */ />
+    {/* @layout-space-magic-ok: 示意圖裡圖示到下面的字 8px,固定不隨密度;規格沒寫 8 這個值,也沒有同值的間距 token(最接近的 --layout-space-tight 是 12 / 16);2026-12-28 起列入範例分層檢查 */}
     <div className="relative flex flex-col items-center gap-2 text-on-emphasis">
       <Icon size={32} strokeWidth={1.75} />
       <span className="text-body font-medium">{label}</span>

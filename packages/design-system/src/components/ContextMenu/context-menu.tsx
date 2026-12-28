@@ -277,7 +277,7 @@ function placeOn(el: Element, by: 'element' | 'trigger'): AnchorPlace {
 }
 
 const ContextMenuTrigger = React.forwardRef<HTMLSpanElement, ContextMenuTriggerProps>(
-  ({ asChild = false, anchor = 'pointer', disabled = false, style, onContextMenu, onKeyDown, onPointerDown, onPointerMove, onPointerCancel, onPointerUp, onMouseDownCapture, onClickCapture, ...props }, forwardedRef) => {
+  ({ asChild = false, anchor = 'pointer', disabled = false, style, onContextMenu, onKeyDown, onPointerDown, onPointerMove, onPointerCancel, onPointerUp, onClickCapture, ...props }, forwardedRef) => {
     const ctx = useContextMenu('ContextMenuTrigger')
     // 觸發區登記成這個選單的錨點區:浮層密度跟著它(density.spec.md「浮層跟觸發點」)、從別的浮層裡開時算那一層的子層(lib/overlay-nesting.ts)
     const ref = useRegisterOverlayNode<HTMLSpanElement>('dropdown-menu', 'anchor', forwardedRef)
@@ -364,13 +364,6 @@ const ContextMenuTrigger = React.forwardRef<HTMLSpanElement, ContextMenuTriggerP
       if (event.pointerType !== 'mouse') clearPress()
     }
 
-    // 長按打開後放開手指,瀏覽器先補一個 mousedown 再補 click。那個 mousedown 會把焦點從選單搬回被按的東西(分頁鈕、表格),
-    // 選單以為使用者去了外面就收掉;只擋它搬焦點,選單留著(context-menu.spec.md「邊界案例」放開不選項目、選單留著;BL-1455)
-    const handleMouseDownCapture = (event: React.MouseEvent<HTMLSpanElement>) => {
-      onMouseDownCapture?.(event)
-      if (swallowClick.current) event.preventDefault()
-    }
-
     const handleClickCapture = (event: React.MouseEvent<HTMLSpanElement>) => {
       onClickCapture?.(event)
       if (!swallowClick.current) return
@@ -398,7 +391,6 @@ const ContextMenuTrigger = React.forwardRef<HTMLSpanElement, ContextMenuTriggerP
         onPointerMove={handlePointerMove}
         onPointerCancel={(e: React.PointerEvent<HTMLSpanElement>) => { onPointerCancel?.(e); endPress(e) }}
         onPointerUp={(e: React.PointerEvent<HTMLSpanElement>) => { onPointerUp?.(e); endPress(e) }}
-        onMouseDownCapture={handleMouseDownCapture}
         onClickCapture={handleClickCapture}
       />
     )

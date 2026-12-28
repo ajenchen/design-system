@@ -74,8 +74,9 @@ export const Default: Story = {
   name: '預設',
   render: () => (
     <div className="flex items-center gap-[var(--layout-space-loose)]">
-      <CircularProgress label="正在連線" />
-      <CircularProgress value={60} affix="value" label="下載報表" />
+      <CircularProgress aria-label="載入中" />
+      <CircularProgress value={60} aria-label="進度 60%" />
+      <CircularProgress value={90} affix="value" aria-label="進度 90%" />
     </div>
   ),
 }

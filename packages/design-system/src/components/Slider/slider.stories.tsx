@@ -2,7 +2,7 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Slider } from './slider'
-import { NumberInput } from '@/design-system/components/NumberInput/number-input'
+import { SyncedVolume } from './_slider-demo'
 import { Field, FieldLabel, FieldDescription } from '@/design-system/components/Field/field'
 
 const meta: Meta<typeof Slider> = {
@@ -17,18 +17,6 @@ const meta: Meta<typeof Slider> = {
 export default meta
 
 type Story = StoryObj<typeof Slider>
-
-// Slider 與 NumberInput 綁同一個值(稽核 M053):拖 Slider 數字跟著變,改數字 Slider 跟著動
-function SyncedVolume() {
-  const [volume, setVolume] = React.useState(40)
-  return (
-    // @layout-space-magic-ok: Slider ↔ 同步的 NumberInput = 同一個值的兩個橫排輸入,規則 5「緊密相關」gap 8px(layoutSpace.spec.md「規則 5:橫排 Input Gap」)
-    <div className="flex flex-1 min-w-0 items-center gap-2">
-      <Slider value={[volume]} onValueChange={(v) => setVolume(v[0] ?? 0)} className="flex-1" />
-      <NumberInput value={volume} onChange={(n) => setVolume(Math.min(100, Math.max(0, n ?? 0)))} aria-label="音量數值" width={80} className="shrink-0" />
-    </div>
-  )
-}
 
 export const WithNumberInput: Story = {
   name: '拖曳或輸入音量',

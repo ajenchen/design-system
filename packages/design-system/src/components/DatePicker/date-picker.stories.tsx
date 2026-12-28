@@ -2,7 +2,7 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { DatePicker } from './date-picker'
-import { Field, FieldLabel, FieldError, FieldGroup } from '@/design-system/components/Field/field'
+import { Field, FieldLabel, FieldDescription, FieldError, FieldGroup } from '@/design-system/components/Field/field'
 import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
@@ -137,22 +137,21 @@ export const RangePicker: Story = {
   render: () => {
     const [range, setRange] = React.useState<[string | null, string | null]>(['2026-04-15', '2026-04-20'])
     return (
-      <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
-        <ExampleGroup>
-          <ExampleCaption>
-            來回機票（先選出發日，再選回程日）
-          </ExampleCaption>
+      <FieldGroup className="max-w-md">
+        <Field>
+          <FieldLabel>來回機票</FieldLabel>
           <DatePicker.Range value={range} onChange={setRange} clearable />
-        </ExampleGroup>
-        <ExampleGroup>
-          <ExampleCaption>住宿日期</ExampleCaption>
+          <FieldDescription>先選出發日，再選回程日</FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel>住宿日期</FieldLabel>
           <LiveDatePickerRange
             value={[null, null]}
             placeholder={['入住日期', '退房日期']}
             clearable
           />
-        </ExampleGroup>
-      </div>
+        </Field>
+      </FieldGroup>
     )
   },
 }
@@ -231,13 +230,11 @@ export const NeedConfirmDateOnlyOpen: Story = {
     const [effectiveDate, setEffectiveDate] = React.useState('2026-08-01')
     return (
       // @layout-space-magic-ok: 展開快照在欄位下方保留 420px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(ec7466f5 同值,原寫法 style paddingBottom: 420)。文件頁不會展開月曆,不留白
-      <ExampleGroup className={viewMode === 'docs' ? 'max-w-xs' : 'max-w-xs pb-[420px]'}>
-        <ExampleCaption>
-          合約生效日
-        </ExampleCaption>
+      <Field className={viewMode === 'docs' ? 'max-w-xs' : 'max-w-xs pb-[420px]'}>
+        <FieldLabel>合約生效日</FieldLabel>
         {/* 不在欄位下方放「已提交值」讀數:產品裡提交的值就在欄位本身(與 DateGrid 範例同一條,user 2026-11-27 確認頁「不可能會在元件內出現吧？」) */}
-        <DatePicker needConfirm value={effectiveDate} onChange={setEffectiveDate} aria-label="合約生效日" />
-      </ExampleGroup>
+        <DatePicker needConfirm value={effectiveDate} onChange={setEffectiveDate} />
+      </Field>
     )
   },
   play: openPopoverPlay('[role="combobox"]'),
@@ -262,17 +259,17 @@ export const DisabledDates: Story = {
   },
   render: ({ showTime }, { viewMode }) => (
     // @layout-space-magic-ok: 展開快照在欄位下方保留 480px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 與「選擇會議開始時間」同一個畫布留白值,規格沒寫這個值、不由 AI 補進規格(F-S7;2026-11-26 新增,C33 範例)。文件頁不會展開月曆,不留白
-    <ExampleGroup className={viewMode === 'docs' ? 'max-w-xs' : 'max-w-xs pb-[480px]'}>
-      <ExampleCaption>預約到店維修（週末、12/25 與今天不開放）</ExampleCaption>
+    <Field className={viewMode === 'docs' ? 'max-w-xs' : 'max-w-xs pb-[480px]'}>
+      <FieldLabel>預約到店維修</FieldLabel>
       <LiveDatePicker
         key={String(showTime)}
         typeable
         showTime={showTime}
         value={showTime ? '2026-12-08T10:00:00' : '2026-12-08'}
         disabledDate={(date) => isStoreClosed(date) || isToday(date)}
-        aria-label="預約日期"
       />
-    </ExampleGroup>
+      <FieldDescription>週末、12/25 與今天不開放</FieldDescription>
+    </Field>
   ),
   // 斷言 disabledDate 真的生效(C33):週六 12/5、週日 12/6、12/25 不可選,週一 12/7 可選;打進 2026-12-25 → 標錯、保留打的字。
   // 最後改回 2026-12-08、月曆開著 = 快照與 a11y 基線量的畫面(與只打開浮層時相同)
@@ -311,10 +308,11 @@ export const NowUnavailable: Story = {
   parameters: { docs: { description: { story: '今天不可預約，因此「此刻」也會停用。移入滑鼠或用鍵盤聚焦，便能查看原因。' } } },
   render: () => (
     // @layout-space-magic-ok: 展開快照在欄位下方保留 480px 畫布高度,讓開著的月曆落在 story 畫布內(畫布留白,不是元素間距)—— 與「選擇會議開始時間」同一個畫布留白值,規格沒寫這個值、不由 AI 補進規格(F-S7;2026-11-28 新增,範例出處 date-picker.spec.md「不可選日期」BL-027 那一條)
-    <ExampleGroup className="max-w-xs pb-[480px]">
-      <ExampleCaption>預約到店時間(門市今天盤點,暫停預約)</ExampleCaption>
-      <LiveDatePicker showTime value="2026-12-08T10:00:00" disabledDate={isToday} aria-label="預約時間" />
-    </ExampleGroup>
+    <Field className="max-w-xs pb-[480px]">
+      <FieldLabel>預約到店時間</FieldLabel>
+      <LiveDatePicker showTime value="2026-12-08T10:00:00" disabledDate={isToday} />
+      <FieldDescription>門市今天盤點，暫停預約</FieldDescription>
+    </Field>
   ),
   // 斷言:「此刻」是可聚焦的停用(aria-disabled,不是原生 disabled)、按了值不變;聚焦後原因出現
   play: async ({ canvasElement }) => {
@@ -456,16 +454,18 @@ export const ShowTime: Story = {
   name: '日期加時間:會議排程',
   tags: ['test-only'],
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-xs">
-      <ExampleGroup>
-        <ExampleCaption>會議開始時間（可選到分鐘）</ExampleCaption>
-        <LiveDatePicker showTime value="2026-04-15T14:35:00" clearable aria-label="會議開始時間" />
-      </ExampleGroup>
-      <ExampleGroup>
-        <ExampleCaption>會議室預約（每 15 分鐘一格）</ExampleCaption>
-        <LiveDatePicker showTime minuteStep={15} value="2026-04-15T14:30:00" aria-label="會議室預約時間" />
-      </ExampleGroup>
-    </div>
+    <FieldGroup className="max-w-xs">
+      <Field>
+        <FieldLabel>會議開始時間</FieldLabel>
+        <LiveDatePicker showTime value="2026-04-15T14:35:00" clearable />
+        <FieldDescription>可選到分鐘</FieldDescription>
+      </Field>
+      <Field>
+        <FieldLabel>會議室預約時間</FieldLabel>
+        <LiveDatePicker showTime minuteStep={15} value="2026-04-15T14:30:00" />
+        <FieldDescription>每 15 分鐘一格</FieldDescription>
+      </Field>
+    </FieldGroup>
   ),
 }
 
@@ -474,8 +474,8 @@ export const ShowTimeRange: Story = {
   name: '日期加時間範圍:活動時段',
   tags: ['test-only'],
   render: () => (
-    <ExampleGroup className="max-w-lg">
-      <ExampleCaption>活動起訖時間（每 15 分鐘一格）</ExampleCaption>
+    <Field className="max-w-lg">
+      <FieldLabel>活動起訖時間</FieldLabel>
       <LiveDatePickerRange
         showTime
         minuteStep={15}
@@ -483,7 +483,8 @@ export const ShowTimeRange: Story = {
         placeholder={['活動開始', '活動結束']}
         clearable
       />
-    </ExampleGroup>
+      <FieldDescription>每 15 分鐘一格</FieldDescription>
+    </Field>
   ),
 }
 

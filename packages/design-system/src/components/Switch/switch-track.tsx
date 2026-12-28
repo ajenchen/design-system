@@ -15,7 +15,7 @@ import { INERT_SPREAD } from '@/design-system/lib/inert'
 
 type SwitchSize = 'sm' | 'md' | 'lg'
 
-export const switchVariants = cva(
+export const switchVariants = /* @__PURE__ */ cva(
   [
     'group peer inline-flex shrink-0 cursor-pointer items-center rounded-full',
     // @hover-transition-allow: 這條過渡的主人是 checked ↔ unchecked 的狀態切換,

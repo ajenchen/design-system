@@ -76,8 +76,8 @@ export interface DropdownMenuKeyboard {
   contentRef: React.MutableRefObject<HTMLElement | null>
   /** 這次關閉是 Tab 離開 → 焦點已由使用者帶走,關閉時不再自動聚焦(不還觸發點、也不呼叫 consumer 的 onCloseAutoFocus) */
   tabbedOutRef: React.MutableRefObject<boolean>
-  /** 有人要它關,或選了一項(產品擋掉預設、自己關或直接刪的也算);之後那一列被捲到看不到、開著就整份被拿掉的不算 —— 虛擬列表把那一列捲走,資料還在、使用者正在捲 */
-  closedRef: React.MutableRefObject<boolean>
+  /** 開著時最後一次捲動之後,打開它的那一列看不到:這時整份被拿掉 = 虛擬列表把那一列捲走,資料還在、使用者正在捲 → 不猜落點。有人要它關就不算 */
+  awayRef: React.MutableRefObject<boolean>
 }
 
 const DropdownMenuKeyboardContext = React.createContext<DropdownMenuKeyboard | null>(null)
@@ -139,18 +139,18 @@ export function useDropdownMenuRootKeyboard({ open, defaultOpen, onOpenChange, m
   const triggerRef = React.useRef<HTMLElement | null>(null)
   const contentRef = React.useRef<HTMLElement | null>(null)
   const tabbedOutRef = React.useRef(false)
-  const closedRef = React.useRef(false)
+  const awayRef = React.useRef(false)
   const resolveOpener = React.useContext(MenuOpenerOverrideContext)
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
-      closedRef.current = !nextOpen
+      awayRef.current = false
       if (nextOpen) tabbedOutRef.current = false
       setOpen(nextOpen)
     },
     [setOpen],
   )
   const keyboard = React.useMemo<DropdownMenuKeyboard>(
-    () => ({ closeAll: () => handleOpenChange(false), resolveOpener, triggerRef, contentRef, tabbedOutRef, closedRef }),
+    () => ({ closeAll: () => handleOpenChange(false), resolveOpener, triggerRef, contentRef, tabbedOutRef, awayRef }),
     [handleOpenChange, resolveOpener],
   )
   const level = React.useMemo<DropdownMenuLevel>(
@@ -356,7 +356,7 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
   const exitFocus = useExitStartFocusReturn({
     // 關閉時的判斷鏈(Tab 離開 → consumer → 移除接力),關閉那一刻由這支 hook 呼叫一次
     onCloseAutoFocus: (event: Event) => {
-      if (keyboard && !keyboard.closedRef.current && event.currentTarget instanceof Element) noteLayerLeftOpen(event.currentTarget)
+      if (keyboard?.awayRef.current && event.currentTarget instanceof Element) noteLayerLeftOpen(event.currentTarget)
       if (keyboard?.tabbedOutRef.current) {
         keyboard.tabbedOutRef.current = false
         event.preventDefault()
@@ -382,27 +382,20 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
     modal,
   })
   const attachExitFocus = exitFocus.ref
-  // 選了一項之後,每次在外面捲動都看打開它的那一顆還看不看得到(closedRef):看不到 = 那一列是被捲走的;看得到(清單自己捲了一下、框變高捲動位置被夾住、
-  // 旁邊另一塊在捲)→ 之後不見了就是刪掉的。沒選過就在捲的不算。打開時歸零:上一次關過、這次由程式打開的也算
+  // 選單開著時每次在外面捲動都看打開它的那一顆還看不看得到:看不到之後才不見 = 那一列是被捲走的;看得到(清單自己捲了一下、框變高捲動位置被夾住、旁邊另一塊在捲、
+  // 根本沒捲)→ 不見了就是拿掉的,焦點照「關了之後焦點去哪」接到它原來位置的下一站。打開時歸零:上一次開著時捲過的不算
   React.useEffect(() => {
     if (!keyboard || !open) return
-    const { closedRef, contentRef, triggerRef, resolveOpener } = keyboard
-    let chosen = false
-    closedRef.current = false
+    const { awayRef, contentRef, triggerRef, resolveOpener } = keyboard
+    awayRef.current = false
     const doc = contentRef.current?.ownerDocument ?? document
-    const inMenu = (event: Event) => event.target instanceof Node && !!contentRef.current?.contains(event.target)
-    const onSelect = (event: Event) => { if (inMenu(event)) closedRef.current = chosen = true }
     const onScroll = (event: Event) => {
-      if (inMenu(event)) return
+      if (event.target instanceof Node && contentRef.current?.contains(event.target)) return
       const opener = resolveOpener?.() ?? triggerRef.current
-      closedRef.current = chosen && !!opener && !isOutOfSight(opener)
+      awayRef.current = !opener || isOutOfSight(opener)
     }
-    doc.addEventListener('menu.itemSelect', onSelect, true)
     doc.addEventListener('scroll', onScroll, true)
-    return () => {
-      doc.removeEventListener('menu.itemSelect', onSelect, true)
-      doc.removeEventListener('scroll', onScroll, true)
-    }
+    return () => doc.removeEventListener('scroll', onScroll, true)
   }, [keyboard, open])
   const [mounted] = React.useState(() => new WeakSet<T>()) // 弱引用:收起後這裡還掛著,不留住關掉的那一份
   // 打開它的那一顆:觸發鈕跟著列一起卸載時 triggerRef 已經清空,關閉時還要從它原來的位置找落點
@@ -423,6 +416,8 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
     ref: setRef,
     /** 交給 Radix Content 的 key:每次打開換一份新的內容(見上方說明) */
     contentKey: session.key,
+    /** 整棵收起(觸發鈕不見了,選單沒有東西可以指) */
+    close: keyboard?.closeAll,
     onKeyDown: skipModified((event: React.KeyboardEvent<T>) => {
       onKeyDown?.(event)
       handleMenuTab(event, keyboard)
@@ -433,7 +428,7 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       onEscapeKeyDown?.(event)
     } },
     onInteractOutside: handleInteractOutside,
-    // 交給 Radix:關閉那一刻已經還過 → 擋掉卸載時的第二次;沒有收起動畫(減少動態)→ 照上面的判斷鏈 + Radix 原樣在卸載時還
+    // 交給 Radix:關閉那一刻已經還過 → 擋掉卸載時的第二次;沒有收起動畫(產品自己關掉)→ 照上面的判斷鏈 + Radix 原樣在卸載時還
     onCloseAutoFocus: (event: Event) => {
       exitFocus.onCloseAutoFocus(event)
       if (earlyClosedRef.current) event.preventDefault()

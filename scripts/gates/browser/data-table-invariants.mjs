@@ -2979,11 +2979,11 @@ for (const [label, fromBottom, delta] of [['拖曳中往下捲(虛擬捲動 + �
 }
 {
   // 原始碼(BL-175):列的 ref(virtualizer.measureElement)掛上的條件不含 activeDragId(只有被拖的那一列不量);對照組 = 加回 `activeDragId == null` 必須不成立
-  // 量高在中面板那一列的定位外層上(renderLaneBody;2026-12-18 BL-673 起每一側一整塊面板,三個面板各有一份外層,只有中面板那一份量),條件寫在 ref 上
+  // 量高在中面板那一列上(2026-12-28 BL-1418 起列自己定位,外面沒有另一層),條件寫在列的 ref 裡
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const holds = (t) => /ref=\{side === 'center' && useVirtual && rows\[vr\.index\]\.id !== activeDragId \? virtualizer\.measureElement : undefined\}/.test(t)
+  const holds = (t) => /if \(isCenter && top !== undefined && !isThisRowDragging && virtualizer\.elementsCache\.get\(row\.id\) !== el\) virtualizer\.measureElement\(el\)/.test(t)
   record('I53', '原始碼|列的 ref 量列高的條件不含 activeDragId(拖曳中照常量其他列,只有被拖的那一列不量)', holds(src))
-  const broken = src.replace("ref={side === 'center' && useVirtual && rows[vr.index].id !== activeDragId ? virtualizer.measureElement : undefined}", "ref={side === 'center' && useVirtual && rows[vr.index].id !== activeDragId && activeDragId == null ? virtualizer.measureElement : undefined}")
+  const broken = src.replace('top !== undefined && !isThisRowDragging && ', '$&activeDragId == null && ')
   record('I53', '原始碼對照組|加回 activeDragId == null(拖曳中整個略過)後規則式必須不成立', broken !== src && !holds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
 {
@@ -8826,7 +8826,7 @@ function i61Measure(scope) {
   })
 
   // T9(2026-12-04,bl084 規格核對 M3;下游要件「虛擬捲動與左右釘選欄」,data-table.spec.md「樹狀搬移」那一句):
-  // 量測頁 subtask-move-virtual-pinned = 60 列全部展開、表格高度上限(虛擬捲動;2026-12-14 單盒結構起每一列靠定位外層 `role="presentation"` 的行內 top 定位,列自己沒有 transform)、編號欄釘在左邊、狀態欄釘在右邊。
+  // 量測頁 subtask-move-virtual-pinned = 60 列全部展開、表格高度上限(虛擬捲動;2026-12-14 單盒結構起每一列靠行內 top 定位,沒有 transform)、編號欄釘在左邊、狀態欄釘在右邊。
   // 落點 = 指標底下看得到的那一列(BL-177),這裡量樹狀模式在這種表上也成立:捲到中段放進去、指標停在釘選欄的格上放開。
   const T9_STORY = 'subtask-move-virtual-pinned'
   // 捲到第 29 列的位置(功能「首頁推薦排序」SHOP-300 那一組在上方,下一組「結帳頁地址自動完成」SHOP-310 也在畫面上)

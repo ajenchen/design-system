@@ -263,20 +263,6 @@ function DataTableFilterPanelInner<TData extends RowData>({
   // 「篩選欄位」(popover.spec.md「A11y 預設」開啟焦點)。用 useEffect 時列晚一輪才畫,第一次打開焦點落在「加篩選」,關掉再開才對。
   // 兩段要同一種:只改這一段的話,補的空白列會先拿到焦點、再被帶入的那一列換掉。
   const initialMountDoneRef = React.useRef(false)
-  useLayoutEffect(() => {
-    if (initialMountDoneRef.current) return
-    initialMountDoneRef.current = true
-    if (!filterableColumns.some((c) => canPickColumn(c))) return
-    if (value.children.length > 0) return
-    if (!canAddCondition) return
-    if (value.mode === 'flat') {
-      onChange({ ...value, children: [newEmptyCondition()] } as FilterTreeFlat)
-    } else {
-      onChange({ ...value, children: [newGroup(newEmptyCondition())] } as FilterTreeNested)
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterableColumns.length])
-
   // 同一次帶入只處理一次:開發模式(StrictMode)會把 effect 重跑一遍,沒有這道閘就多送一次 onChange / onPrefillConsumed
   const handledPrefillRef = React.useRef<string | undefined>(undefined)
   // Prefill from cell ⌄ menu「Filter by this」
@@ -286,6 +272,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
     if (!prefilledColumnId) return
     const colInfo = columnOfField(filterableColumns, prefilledColumnId)
     if (colInfo && canPickColumn(colInfo) && canAddCondition) {
+      initialMountDoneRef.current = true
       const cond = newCondition({ field: colInfo.id, firstCol: colInfo })
       if (value.mode === 'flat') {
         onChange({ ...value, children: [...value.children, cond] })
@@ -304,6 +291,21 @@ function DataTableFilterPanelInner<TData extends RowData>({
     onPrefillConsumed?.()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefilledColumnId])
+
+  // 排在帶入之後:帶入了一列就不再補空白列(先補再換掉 = 打開一次通知兩次)
+  useLayoutEffect(() => {
+    if (initialMountDoneRef.current) return
+    initialMountDoneRef.current = true
+    if (!filterableColumns.some((c) => canPickColumn(c))) return
+    if (value.children.length > 0) return
+    if (!canAddCondition) return
+    if (value.mode === 'flat') {
+      onChange({ ...value, children: [newEmptyCondition()] } as FilterTreeFlat)
+    } else {
+      onChange({ ...value, children: [newGroup(newEmptyCondition())] } as FilterTreeNested)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterableColumns.length])
 
   // ── flat-mode mutators ──
   const flatTree = value.mode === 'flat' ? value : null
@@ -433,10 +435,10 @@ function DataTableFilterPanelInner<TData extends RowData>({
             符合 root-CTA 視覺重量);nested 內「加入巢狀篩選」走 text variant(更輕,在 group 內 inline)
             不放 SurfaceFooter:條件與「加入」屬同一語義群,中間插 footer 切斷敘事。
             同一排最右「清除全部」(2026-11-11,同排序面板):tertiary variant(user 2026-11-12 「第四批成品的問題都照你建議，但清除全部的按鈕用TERTIARY」);沒有條件列時不出現(初次掛載自動加的那一列空條件也算一列 —— 同一句原話採用的建議選項「有任何一列就出現」);按下 = 回到空的篩選(保留 flat / nested,mode 掛載後鎖死) */}
-        <div className="flex flex-wrap items-center justify-end gap-2" data-panel-add-row="">{/* 放不下時按鈕換到下一行:同 overlay-surface.spec.md「SurfaceFooter」 */}
+        <div className="flex items-center justify-between gap-2" data-panel-add-row="">
           <Button
             ref={addRef}
-            variant="tertiary" size="sm" className="mr-auto" startIcon={Plus}
+            variant="tertiary" size="sm" startIcon={Plus}
             onClick={value.mode === 'flat' ? addFlatCondition : addGroup}
             disabled={!canAddCondition}
           >

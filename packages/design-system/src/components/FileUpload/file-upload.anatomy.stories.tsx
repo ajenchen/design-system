@@ -3,8 +3,10 @@
 // SizeMatrix N/A — 沒有尺寸選項,四周內距、圓角與框線粗細列在元件檢閱器的「拖放區尺寸」。
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { Image as ImageIcon } from 'lucide-react'
 import { FileUpload, type FileUploadStatus } from './file-upload'
 import { LiveFileUpload } from './_file-upload-demo'
+import { Empty } from '@/design-system/components/Empty/empty'
 import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
@@ -45,6 +47,14 @@ export const Overview: Story = {
         <div className="flex max-w-lg flex-col gap-[var(--layout-space-loose)]">
           <LiveFileUpload />
           <LiveFileUpload variant="button" />
+        </div>
+      </ExampleSection>
+
+      <ExampleSection title="自訂內容" description="要換圖示時，把 Empty 放進拖放區。只改文字用 title 和 description。">
+        <div className="max-w-lg">
+          <LiveFileUpload accept="image/*,.svg,.fig" multiple>
+            <Empty icon={ImageIcon} title="匯入你的設計資產" description="支援 SVG、PNG、.fig 檔案，一次最多 50 個" />
+          </LiveFileUpload>
         </div>
       </ExampleSection>
 

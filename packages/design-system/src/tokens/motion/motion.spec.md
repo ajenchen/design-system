@@ -132,7 +132,9 @@ benchmark:
 
 **不在此族**:Sidebar 可收合群組(沒有動畫,收起當下就隱藏)、Steps 內容與 DataTable 巢狀列(條件渲染)、AgentPanel 面板與訊息的進場(只有進場、沒有 data-state,播下面的 `overlay-enter`,用 `motion-reduce:animate-none` 關掉)、Skeleton 脈動、CircularProgress 旋轉(減少動態時怎麼做,看各自規格)。
 
-**何時播 —— 只在 `motion-safe:` 底下宣告動畫**。不寫「無條件宣告動畫 + `motion-reduce:animate-none` 守衛」:`data-[state=…]` 變體的權重多一級,守衛一定輸。只宣告在 `motion-safe:` 時,要求減少動態的人根本沒有這個動畫,Radix 關閉當下就卸載,開與關照常完成。
+**何時播 —— 只在 `motion-safe:` 底下宣告動畫**。不寫「無條件宣告動畫 + `motion-reduce:animate-none` 守衛」:`data-[state=…]` 變體的權重多一級,守衛一定輸。只宣告在 `motion-safe:` 時,要求減少動態的人根本沒有這個動畫,開與關照常完成。
+
+**減少動態時,浮層收起後多留看不見的一格才卸載**(`overlay-exit-hold`,BL-1473)【AI 推導】。畫面照樣是直接消失:一關就透明而且 `visibility: hidden`(讀屏讀不到、點不到、拿不到焦點),沒有東西在動。沒有這一格的話,Radix 在關閉的同一個工作裡就把內容拿掉,還焦點的那一步來不及;React 對跟著內容一起拿掉的欄位不發 `onBlur`,「離開才檢查、才存」的欄位就不會跑。名片(`HoverCard`)拿掉那一刻才還焦點,多留一格的話瀏覽器會先把焦點收走,所以不留;原地展開收合不搬焦點,不需要。這兩種關閉當下就卸載。
 
 **怎麼收尾 —— 關閉後的樣子由 CSS 保持**(`closed-end-state.ts` 的 `holdClosedEndState` = `data-[state=closed]:fill-mode-forwards`,三份 SSOT 都帶)。收起動畫播完到 React 把內容卸載之間還隔著一段 JS,而 tw-animate-css 預設不保留最後一格:JS 慢一步,內容就會整段長回來閃一下。關閉狀態宣告 forwards,最後一格(高度 0 / 透明 / 滑出畫面)就一直保持到卸載。只掛在 closed:打開也 forwards 的話,高度會鎖在量到的像素,內容之後變高就長不出來。
 別家同樣不把收合終態交給「最後一格 + JS」:MUI Collapse 收完寫 inline 高度再 `visibility: hidden`(<https://github.com/mui/material-ui/blob/d544fdd3e0995405751acba7cb4db574338c4427/packages/mui-material/src/Collapse/Collapse.js#L283>)、Ant 把收合目標值寫在 inline style(<https://github.com/ant-design/ant-design/blob/bde03c864b2e9feb7f86f86d8a4b4451f8aefa6a/components/_util/motion.ts#L11-L14>)、PatternFly TreeView 等淡出結束才切 `visibility: hidden`(<https://github.com/patternfly/patternfly/blob/b704123859d43181df66d6ca11b0bf339b5b3a6a/src/patternfly/components/TreeView/tree-view.scss#L383-L407>)、Primer TreeView 收合當下卸載(<https://github.com/primer/react/blob/c4189aa896eaf53b7ce41a71150df10d757732f1/packages/react/src/TreeView/TreeView.tsx#L626-L628>)。

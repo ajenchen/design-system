@@ -32,7 +32,7 @@ import { Checkbox as CheckboxPublic } from '@/design-system/components/Checkbox/
 import { Switch as SwitchPublic } from '@/design-system/components/Switch/switch'
 import type { PersonValue } from '@/design-system/components/PeoplePicker/person-display'
 import { FieldSurfaceProvider, FieldSurfaceSizeProvider, FieldSurfaceEditableProvider } from '@/design-system/components/Field/field-context'
-import { editSettleKeyProps, isDraftChanged } from '@/design-system/components/Field/field-edit-keys'
+import { focusAtEnd, editSettleKeyProps, isDraftChanged } from '@/design-system/components/Field/field-edit-keys'
 import type { WithFieldVariantInternal } from '@/design-system/components/Field/field-types'
 import { resolveWeekStartsOn } from '@/design-system/lib/date-locale'
 import { dateCellFormat } from './lib/date-format'
@@ -192,7 +192,7 @@ function StringCell(props: CellComponentProps & { startContent?: React.ReactNode
 function TextEditor(props: CellComponentProps & { wrap?: boolean }) {
   const { value, wrap, size, ariaLabel } = props
   const { draft, setDraft, settle, cancel } = useCellDraft(value != null ? String(value) : '', props)
-  const shared = { autoFocus: true, variant: 'naked', 'aria-label': ariaLabel, size: sizeForInput(size), value: draft, onBlur: settle } as const
+  const shared = { variant: 'naked', 'aria-label': ariaLabel, size: sizeForInput(size), value: draft, onBlur: settle } as const
   if (wrap) {
     // 2026-05-14 I8 fix(per codex verdict + user 抓:edit cell shrink(轉述)):
     // 原 `wrapRows = value.length / 40` 字元估算不準(對應實際 column width 不同
@@ -205,6 +205,7 @@ function TextEditor(props: CellComponentProps & { wrap?: boolean }) {
         // 2026-07-28:原本 field-sizing + rows 估算是本檔的呼叫端膠水,只有 cell 有、InlineEdit 沒有
         // → 兩者 edit 高度漂移。已提升為 Textarea `autoSize` 能力,兩個語境共用同一份實作。
         autoSize
+        ref={focusAtEnd}
         onChange={(e) => setDraft(e.target.value)}
         // 多行:走 edit-in-place 鍵盤結算 SSOT(IME guard + Esc 分層 + Cmd/Ctrl+Enter commit;
         // plain Enter=換行)。commitOnEnter:false → 純 Enter 不攔。commitOnF2 同下面的單行。
@@ -215,6 +216,7 @@ function TextEditor(props: CellComponentProps & { wrap?: boolean }) {
   return (
     <Input
       {...shared}
+      autoFocus
       onChange={(e) => setDraft(e.target.value)}
       // 消費 edit-in-place 鍵盤結算 SSOT(field-edit-keys.ts):IME guard + Enter/Esc dispatch 統一
       // (2026-07-09 抽出;原本 InlineEdit 漏 IME guard = bug,現同源)。

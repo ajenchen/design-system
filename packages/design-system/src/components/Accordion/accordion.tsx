@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
 import { skipModified } from '@/design-system/lib/modifier-keys'
 import * as AccordionPrimitive from '@radix-ui/react-accordion'
 import { ChevronDown } from 'lucide-react'
@@ -39,15 +40,20 @@ Accordion.displayName = 'Accordion'
  */
 const ACCORDION_TRIGGER_FOCUS_ROOM_CLASS = '-mx-[calc(var(--stack-gap)_+_2px)] px-[calc(var(--stack-gap)_+_2px)]'
 
+/** 這一段自己停用(整組停用不算:照瀏覽器原生);標題握著焦點時被停用要靠它留住焦點 */
+const AccordionItemDisabledContext = React.createContext(false)
+
 const AccordionItem = React.forwardRef<
   React.ElementRef<typeof AccordionPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof AccordionPrimitive.Item>
 >(({ className, ...props }, ref) => (
-  <AccordionPrimitive.Item
-    ref={ref}
-    className={cn('border-b border-divider', className)}
-    {...props}
-  />
+  <AccordionItemDisabledContext.Provider value={!!props.disabled}>
+    <AccordionPrimitive.Item
+      ref={ref}
+      className={cn('border-b border-divider', className)}
+      {...props}
+    />
+  </AccordionItemDisabledContext.Provider>
 ))
 AccordionItem.displayName = 'AccordionItem'
 
@@ -57,10 +63,13 @@ const AccordionTrigger = React.forwardRef<
   // 會讓 Radix Slot 觸發 React.Children.only runtime 錯(見 CLAUDE.md 失敗記憶索引
   // 「asChild 分支內部仍渲染多 children」)。固定 anatomy 見 accordion.spec.md「邊界狀態」。
   Omit<React.ComponentPropsWithoutRef<typeof AccordionPrimitive.Trigger>, 'asChild'>
->(({ className, children, onKeyDown, ...props }, ref) => (
+>(({ className, children, onKeyDown, ...props }, ref) => {
+  const itemDisabled = React.useContext(AccordionItemDisabledContext) || !!props.disabled
+  // 停著的這一段被停用:焦點留著、↑ ↓ 照樣往兩邊走(lib/focusable-disabled.ts)。沒停用時不帶 disabled,整組停用照舊由 Radix 給
+  const { disabled, ...held } = useFocusableDisabled({ ...props, disabled: itemDisabled }, ref)
+  return (
   <AccordionPrimitive.Header className="flex">
     <AccordionPrimitive.Trigger
-      ref={ref}
       className={cn(
         'flex flex-1 items-center justify-between gap-2',
         'py-4 text-body font-medium text-foreground text-left',
@@ -79,7 +88,8 @@ const AccordionTrigger = React.forwardRef<
         className,
       )}
       onKeyDown={skipModified(onKeyDown)}
-      {...props}
+      {...held}
+      {...(itemDisabled && { disabled })}
     >
       {children}
       {/* 旋轉寫在箭頭本身(父層打開時轉 180°),時長與曲線跟內容的高度動畫同一份(disclosureIndicatorMotion;
@@ -90,13 +100,14 @@ const AccordionTrigger = React.forwardRef<
       <ItemSuffix className="ml-0 self-start">
         <ChevronDown
           size={16}
-          className={cn('text-fg-muted', disclosureIndicatorMotion, '[[data-state=open]>*>&]:rotate-180', '[:disabled>*>&]:text-fg-disabled')}
+          className={cn('text-fg-muted', disclosureIndicatorMotion, '[[data-state=open]>*>&]:rotate-180', '[:is(:disabled,[data-disabled-focusable])>*>&]:text-fg-disabled')}
           aria-hidden
         />
       </ItemSuffix>
     </AccordionPrimitive.Trigger>
   </AccordionPrimitive.Header>
-))
+  )
+})
 AccordionTrigger.displayName = 'AccordionTrigger'
 
 /**

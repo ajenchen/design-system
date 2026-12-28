@@ -1,8 +1,12 @@
 // @story-history: hasInteractiveStates 由 Default 與設計規格 ColorMatrix 涵蓋，尺寸對照見 SizeMatrix。
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { ArrowLeft } from 'lucide-react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { Button } from '@/design-system/components/Button/button'
+import { DescriptionItem, DescriptionList } from '@/design-system/components/DescriptionList/description-list'
+import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -25,11 +29,11 @@ export default meta
 type Story = StoryObj<typeof Breadcrumb>
 
 const pages = [
-  { title: '首頁', href: '/' },
-  { title: '專案', href: '/projects' },
-  { title: '官網改版', href: '/projects/website' },
-  { title: '行銷活動', href: '/projects/website/campaigns' },
-  { title: '年度會員專屬回饋活動電子報', href: '/projects/website/campaigns/newsletter' },
+  { title: '首頁', href: '/', facts: [['進行中的專案', '3 個'], ['今天到期', '2 項']] },
+  { title: '專案', href: '/projects', facts: [['進行中', '3 個'], ['已結案', '12 個']] },
+  { title: '官網改版', href: '/projects/website', facts: [['負責人', '陳雅婷'], ['上線日', '2027/03/15']] },
+  { title: '行銷活動', href: '/projects/website/campaigns', facts: [['進行中的活動', '1 檔'], ['本季預算', 'NT$180,000']] },
+  { title: '年度會員專屬回饋活動電子報', href: '/projects/website/campaigns/newsletter', facts: [['收件名單', '年度會員 4,820 人'], ['預定寄送', '2026/12/30 10:00'], ['狀態', '等待審核']] },
 ]
 
 export const Default: Story = {
@@ -37,7 +41,7 @@ export const Default: Story = {
   parameters: {
     docs: {
       description: {
-        story: '按省略按鈕回到「官網改版」，再逐層進入電子報。超過四層時，保留「行銷活動」方便辨認電子報所屬的分類。',
+        story: '路徑放在頁首，最後一項就是頁名，內容區不再放大標題。按省略按鈕回到「官網改版」，再逐層進入電子報。超過四層時，保留「行銷活動」方便辨認電子報所屬的分類。回到「專案」時只剩兩層，頁首改放標題和返回按鈕。',
       },
     },
   },
@@ -58,22 +62,60 @@ export const Default: Story = {
           },
     )
     return (
-      <section className="flex max-w-2xl flex-col items-start gap-[var(--layout-space-tight)]">
-        {current >= 2 && (
-          <Breadcrumb className="w-full">
-            <BreadcrumbList items={items} itemsAfterCollapse={2} />
-          </Breadcrumb>
-        )}
-        {current === 1 && (
-          <Button variant="link" standalone onClick={() => setCurrent(0)}>回到首頁</Button>
-        )}
-        <h3 className="text-h3 text-foreground" aria-live="polite">{pages[current].title}</h3>
-        {next && (
-          <Button variant="link" standalone onClick={() => setCurrent(current + 1)}>查看{next.title}</Button>
-        )}
-      </section>
+      <div className="max-w-2xl rounded-md border border-divider bg-surface">
+        <ChromeHeader>
+          {current >= 2 ? (
+            <Breadcrumb className="flex-1">
+              <BreadcrumbList items={items} itemsAfterCollapse={2} />
+            </Breadcrumb>
+          ) : (
+            <>
+              {current === 1 && (
+                <Button variant="text" size="sm" iconOnly startIcon={ArrowLeft} aria-label="返回首頁" onClick={() => setCurrent(0)} />
+              )}
+              <h2 className="min-w-0 flex-1 text-body-lg font-medium text-foreground">
+                <TruncatedText display="block">{pages[current].title}</TruncatedText>
+              </h2>
+            </>
+          )}
+        </ChromeHeader>
+        <section
+          aria-label={pages[current].title}
+          aria-live="polite"
+          className="flex flex-col items-start gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]"
+        >
+          <DescriptionList className="w-full" orientation="horizontal">
+            {pages[current].facts.map(([label, value]) => <DescriptionItem key={label} label={label}>{value}</DescriptionItem>)}
+          </DescriptionList>
+          {next && (
+            <Button variant="link" standalone onClick={() => setCurrent(current + 1)}>查看{next.title}</Button>
+          )}
+        </section>
+      </div>
     )
   },
+}
+
+export const LongNames: Story = {
+  name: '名稱很長，放不下時截斷',
+  parameters: {
+    docs: {
+      description: { story: '路徑維持一行。放不下時最上層先變窄，目前頁面最後才縮。滑過被截斷的字可看全文。' },
+    },
+  },
+  render: () => (
+    <div className="max-w-md">
+      <Breadcrumb>
+        <BreadcrumbList
+          items={[
+            { label: 'Global Platform Infrastructure Group', href: '#' },
+            { label: 'Product Engineering Team', href: '#' },
+            { label: 'Design System Component Refactor Sprint 23' },
+          ]}
+        />
+      </Breadcrumb>
+    </div>
+  ),
 }
 
 // ── Router Link + 自動摺疊(2026-07-19 回歸防線)────────────────────────────

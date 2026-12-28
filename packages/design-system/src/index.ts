@@ -849,6 +849,7 @@ export type {
 //   - components/Button:ButtonGroupContext
 //   - components/Combobox:findInlineSearchMirror
 //   - components/DatePicker:SingleDatePicker
+//   - components/Dialog:PlainDialogContent
 //   - components/DropdownMenu:DROPDOWN_MENU_MIN_WIDTH_PX
 //   - components/DropdownMenu:floatingLayerClass
 //   - components/Field:FieldVariantInternal
@@ -940,6 +941,7 @@ export type {
 //   - hooks/effects.ts(每個出口都標 @internal;subpath 仍有)
 //   - hooks/use-form-reset.ts(每個出口都標 @internal;subpath 仍有)
 //   - hooks/use-once-per.ts(每個出口都標 @internal;subpath 仍有)
+//   - hooks/use-pick.ts(每個出口都標 @internal;subpath 仍有)
 //   - lib/anchored-geometry.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/attr-value.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/compose-refs.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)

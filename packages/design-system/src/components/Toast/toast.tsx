@@ -5,7 +5,8 @@ import { Notice, useInverseTheme, type NoticeVariant } from '@/design-system/com
 import { Button } from '@/design-system/components/Button/button'
 import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
-import { collapseToastListOnFocusLeave, handBackToastFocus, handBackToastFocusOnOutsidePress, letKeyboardReachToastOverModal } from '@/design-system/lib/toast-focus'
+import { returnerTo } from '@/design-system/lib/overlay-focus-return'
+import { collapseToastListOnFocusLeave, handBackFocusOfLeavingToast, handBackToastFocus, handBackToastFocusOnOutsidePress, letKeyboardReachToastOverModal, rememberToastFocusOrigin } from '@/design-system/lib/toast-focus'
 
 /**
  * Toast — 非阻斷式浮動通知
@@ -208,12 +209,16 @@ export function ToastSurface({
   )
 }
 
-// sonner 讓整則通知也佔一個 Tab 停點(寫死 `tabIndex: 0`),停上去什麼都不能做;每則都有 ×,Tab 直接走到按鈕(focus-canonical.md「Tab 得到但其實不能操作」)
-const skipToastItem = (surface: HTMLDivElement | null) => surface?.closest('[data-sonner-toast]')?.setAttribute('tabindex', '-1')
-
 function ToastInner({ id, ...options }: ToastOptions & { id: string | number }) {
+  const surfaceRef = React.useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const item = surfaceRef.current?.closest('[data-sonner-toast]')
+    // sonner 讓整則通知也佔一個 Tab 停點(寫死 `tabIndex: 0`),停上去什麼都不能做;每則都有 ×,Tab 直接走到按鈕(focus-canonical.md「Tab 得到但其實不能操作」)
+    item?.setAttribute('tabindex', '-1')
+    return () => { if (item) handBackFocusOfLeavingToast(item) }
+  }, [])
   // 按 × 的那一刻就還焦點,不等收起動畫;清單裡還有別則時 sonner 只移除這一則、不還焦點,會掉到 body
-  return <ToastSurface {...options} surfaceRef={skipToastItem} onDismiss={() => { handBackToastFocus(); sonnerToast.dismiss(id) }} />
+  return <ToastSurface {...options} surfaceRef={surfaceRef} onDismiss={() => { handBackToastFocus(); sonnerToast.dismiss(id) }} />
 }
 
 export function toast(options: ToastOptions) {
@@ -244,6 +249,8 @@ const Toaster = React.forwardRef<HTMLDivElement, ToasterProps>(
     // 地標名稱:containerAriaLabel prop → I18nProvider `toast.containerAriaLabel` → 預設「通知」(lib/i18n/README.md「Fallback chain」)
     const { t } = useI18n()
     const containerAriaLabel = containerAriaLabelProp ?? t('toast', 'containerAriaLabel', '通知')
+    // 焦點進通知的那一刻記下還給誰(同檔)
+    React.useEffect(() => rememberToastFocusOrigin(returnerTo), [])
     // 點過通知再點頁面別處:焦點先還、再交給被按的那一格(lib/toast-focus.ts)
     React.useEffect(() => handBackToastFocusOnOutsidePress(), [])
     // Alt+T 展開後,焦點離開就收合、恢復倒數(同檔)

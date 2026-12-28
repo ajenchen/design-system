@@ -26,7 +26,7 @@ import { useOncePer } from '@/design-system/hooks/use-once-per'
 import { isOutOfSight } from '@/design-system/lib/overlay-anchor-visibility'
 import { useOverlayAnchorRegistry } from '@/design-system/lib/overlay-density'
 import { useEscapeRegion } from '@/design-system/lib/overlay-escape'
-import { isFocusLost, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { isFocusLost, openerFrom, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { viewportOf } from '@/design-system/lib/overlay-placement'
 import { useI18n, resolveI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { formatCount } from '@/design-system/lib/format-count'
@@ -40,7 +40,7 @@ import { formatCount } from '@/design-system/lib/format-count'
  *     single-step 預設無 header 避免視覺過重)
  *   - Media 區(圖 / 截圖 / illustration,full-width 邊緣對齊,由 AspectRatio 管比例)
  *   - Body(SurfaceBody padding):title + description 左對齊
- *   - Footer(SurfaceFooter):step 計數左 / actions 右
+ *   - Footer(SurfaceFooter padding,但 justify-between):step 計數左 / actions 右
  *
  * ── 單 vs 多步驟 canonical(世界級行為規則) ──
  *   1. **Single step**(無 `onPrev` 且 `isLastStep`):CTA 文字 = `doneLabel ?? '知道了'`
@@ -322,7 +322,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
     const surfaceRef = React.useRef<HTMLDivElement | null>(null)
     const setSurface = useComposedRefs<HTMLDivElement>(surfaceRef, ref)
     /** 焦點進卡片之前在哪(熱鍵 / Tab 進來時記;同 sonner 通知清單的 lastFocusedElementRef):關閉時還給它 */
-    const openerRef = React.useRef<HTMLElement | null>(null)
+    const openerRef = React.useRef<ReturnType<typeof openerFrom>>(null)
 
     // ③ Esc:只有焦點在卡片裡才關(全 DS 唯一的「這一下 Esc 關不關」判定點;IME 組字中不關、卡片裡的控件還有一層先給控件)。
     // 不用 Radix 的關閉層:它在 document 捕獲階段收 Esc、只看是不是最上層、不看焦點 —— 會搶走 Dialog 的 Esc,也會在頁面裡按 Esc 時被關掉
@@ -357,7 +357,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
       const surface = surfaceRef.current
       if (!isCorner || !was || cornerOpen || !surface) return
       const event = new CustomEvent('coachmark.autoFocusOnClose', { cancelable: true })
-      surface.addEventListener(event.type, (e) => returnFocusToOpener(e, openerRef.current, { noTrigger: true }), { once: true })
+      surface.addEventListener(event.type, (e) => returnFocusToOpener(e, openerRef.current?.(), { noTrigger: true }), { once: true })
       surface.dispatchEvent(event)
       openerRef.current = null
     }, [isCorner, cornerOpen])
@@ -434,14 +434,16 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
         {hasFooterContent && (
           // 專屬 Coachmark canonical:footer 無上方分隔線(media + body + footer 視覺一氣呵成,
           // 不像 Dialog 需要 header/footer 分隔強化結構)。override SurfaceFooter default border-t
-          <PopoverFooter className="!border-t-0">
-            {stepText && (
-              // step 文字走 text-body 跟 body content 字體一致;mr-auto = 自己靠左、按鈕留在右邊(按鈕換到下一行時也是)
-              <span className="mr-auto text-body text-fg-secondary tabular-nums">
+          <PopoverFooter className="justify-between !border-t-0">
+            {stepText ? (
+              // step 文字走 text-body 跟 body content 字體一致
+              <span className="text-body text-fg-secondary tabular-nums">
                 {stepText}
               </span>
+            ) : (
+              <span aria-hidden /> /* 保持 justify-between space */
             )}
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex items-center gap-2">
               {onPrev && (
                 <Button variant="tertiary" size="sm" onClick={(e) => { wentBackOn.current = e.currentTarget.closest('[role="dialog"]'); onPrev() }}>
                   {labels.previous}
@@ -482,9 +484,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
               {...surfaceProps}
               onFocus={(e) => {
                 // 從卡片外面進來(熱鍵 / Tab / 點):記下從哪裡來,關閉時還給它
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                  openerRef.current = e.relatedTarget instanceof HTMLElement ? e.relatedTarget : null
-                }
+                openerRef.current = openerFrom(e.relatedTarget, e.currentTarget) ?? openerRef.current
                 onFocus?.(e)
               }}
               style={{

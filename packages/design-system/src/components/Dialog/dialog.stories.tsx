@@ -554,10 +554,9 @@ function ImportPreviewDialog() {
   )
 }
 
-// 量測依據:scripts/gates/browser/layout-body-edges-invariant.mjs 的對照組;讀者看設計規格「尺寸對照表」。
+// scripts/gates/browser/layout-body-edges-invariant.mjs 也拿這一則當對照組。
 export const LargeWithTable = {
   name: '大檔位:對話框裡放表格',
-  tags: ['test-only'],
   parameters: {
     docs: {
       description: { story: '匯入前先預覽表格。欄位要能同時看清楚，放不下時再加寬對話框。' },

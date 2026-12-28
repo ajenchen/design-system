@@ -30,7 +30,7 @@ Coachmark 是**主動推送的功能介紹浮層**——anchor 到特定 UI 元�
 Coachmark **就是** Popover 的 composition —— 不是競品。改 Popover 視覺(bg / border / shadow / radius / padding)Coachmark 自動跟進,不需雙邊同步。唯一 Coachmark 自己擁有的視覺決策:
 
 - **預設比 Popover 寬一階**:容納 media + 多行 description(主動推送內容量 > 篩選面板);固定單一寬度、無 size variant,具體寬度值見 `coachmark.tsx`
-- **Footer 分左右**:step 計數(左,`mr-auto`)+ actions(右;放不下時照 `../../patterns/overlay-surface/overlay-surface.spec.md`「SurfaceFooter」換到下一行)，把目前位置與可執行導覽分成兩個穩定區域
+- **Footer `justify-between`**:step 計數(左)+ actions(右)，把目前位置與可執行導覽分成兩個穩定區域
 - **Footer 不畫上分隔線**:`PopoverFooter` 預設帶上分隔線,Coachmark 傳 `!border-t-0` 拿掉(`coachmark.tsx`)。理由照程式註解原文:「footer 無上方分隔線(media + body + footer 視覺一氣呵成,不像 Dialog 需要 header/footer 分隔強化結構)」。所以整張卡的分隔線只有一條 —— 有 Header(傳了 `kind`)時 Header 底下那條(`PopoverHeader` 自帶);沒有 Header 就一條都沒有(見「Anatomy」)
 
 **外殼不是 Coachmark 的決策**:Popover 外殼沒有內距、帶 `overflow-hidden`(`../Popover/popover.spec.md`「結構化組合」、`popover.tsx` 的 `PopoverContent`),所以 Media 邊緣貼齊外殼圓角是沿用外殼的結果;Body / Footer 各自消費 overlay-surface 內距 token。`coachmark.tsx` 另寫的 `p-0 overflow-hidden` 與外殼重複,畫面不靠它。更正經過(2026-11-18)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」。
@@ -90,7 +90,7 @@ SSOT 規則:**Coachmark 不重寫 Popover 的任何視覺 token**,只加自己�
 │   Title                        │
 │   Description                  │
 │ · · · · · · · · · · · · · · ·  │  ← 不畫線:Footer 拿掉 PopoverFooter 預設的上分隔線(見「與 Popover 的關係」)
-│ Footer                         │  ← 左 step 計數 / 右 actions
+│ Footer(justify-between)        │  ← 左 step 計數 / 右 actions
 │ 第 1 步，共 3 步[略過][下一步] │     多步驟第一步:有略過,無上一步
 │ 第 2 步，共 3 步[上一步][下一步]│     多步驟中段:有上一步,略過自動隱藏
 │                  [知道了]      │     單步驟:無步驟計數 / 上一步 / 略過,只 CTA
@@ -156,7 +156,7 @@ Media + Body 合稱**內容區**:超過可用高度時只有這一區捲動,Head
 - **與 Toast、AI 入口鈕同在右下角**:兩邊都不讓位,層級不改(`../../tokens/elevation/elevation.spec.md`「疊放順序」):Toast(`z-[60]`)出現時暫時蓋在卡片上,消失或按 × 後卡片完整露出(Toast 不避讓〔UD-H31〕);卡片(Popover 外殼 `z-50`)蓋在 AI 入口鈕與 AI agent 浮層上。
 - **高度上限**:視窗高 − 下緣距離 − 上緣 collisionPadding(`overlay-geometry.ts` `viewportCornerAvailableHeight`);超過時照「高度與捲動」。
 - **開與關**:沒有觸發點 —— 進頁面就出現傳 `defaultOpen`,或用受控 `open`。關閉:推進鍵 / 略過 / ×(有 `kind` 時)/ `Esc`(焦點在卡片裡);**點外面、焦點離開都不關**(一直停著的卡片不能在使用者按 Tab 或點頁面時就被關掉)。
-- **鍵盤**:開啟時**不搶焦點**。`⌥T` / `Alt+T`(Toast 的熱鍵,`../Toast/toast.spec.md`「A11y 預設」)從頁面跳進卡片,落點 = 卡片容器(同錨定:Tab 才到按鈕、Enter 不誤推進);焦點已在卡片裡時再按一次,照舊跳進 Toast 通知清單。卡片也在頁面 Tab 順序的最後。`Esc` 只在焦點在卡片裡時關閉(全 DS 的規則 → `../../../ds-canonical/references/keyboard-model-canonical.md`「`Esc` 一次只關最內層(全 DS 規則)」;`../../lib/overlay-escape.ts` `useEscapeRegion`;不經 Radix 的全文件 `Esc`,所以不會搶走 Dialog 的 `Esc`);關閉後焦點回到進卡片之前的地方(`../../lib/overlay-focus-return.ts` `returnFocusToOpener`)。
+- **鍵盤**:開啟時**不搶焦點**。`⌥T` / `Alt+T`(Toast 的熱鍵,`../Toast/toast.spec.md`「A11y 預設」)從頁面跳進卡片,落點 = 卡片容器(同錨定:Tab 才到按鈕、Enter 不誤推進);焦點已在卡片裡時再按一次,照舊跳進 Toast 通知清單。卡片也在頁面 Tab 順序的最後。`Esc` 只在焦點在卡片裡時關閉(全 DS 的規則 → `../../../ds-canonical/references/keyboard-model-canonical.md`「`Esc` 一次只關最內層(全 DS 規則)」;`../../lib/overlay-escape.ts` `useEscapeRegion`;不經 Radix 的全文件 `Esc`,所以不會搶走 Dialog 的 `Esc`);關閉後焦點回到進卡片之前的地方(`../../lib/overlay-focus-return.ts` `returnFocusToOpener`);那時焦點在小面板、選單或下拉清單裡 → 那一層跟著收掉就回打開它的觸發鈕,還開著(產品設成點外面不收)就回裡面那一顆;那一顆不見了 → 它原來位置的下一站(2026-12-28;修前掉到 `body`;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-entered-from-layer)。
 - **讀屏**:卡片出現時 polite 播報「卡片名稱 alt+T」(名稱 = 標題列文字與主標題;熱鍵寫法同 Toast 通知清單的地標名稱「通知 alt+T」);卡片照舊 `role="dialog"`,名稱同錨定。
 - 機械檢查:`scripts/gates/browser/coachmark-corner-invariant.mjs`(靜態:鏡像的距離、斷點、熱鍵 = sonner 建置裡的值;真建置:寬 / 窄視窗卡片右下 = 同頁 Toast 右下、焦點在外 Esc 不關 / 在內關、⌥T 進得去、播報;`--selftest` 各注入一種壞法必紅)
 

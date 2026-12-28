@@ -84,8 +84,8 @@ function widthOf(nav: HTMLElement): number {
 /** 這次畫面更新裡要量的分頁列:第一列的 layout effect 替大家一起量(做法同 lib/hug-room.ts),外層在自己的 layout effect 裡讀到的就是定案的樣子 */
 const fresh = new Set<Run>()
 
-/** `nav` 是元素本身(state),不是 ref 物件:0 筆時沒有 nav,資料到了才出現 —— 換了元素,量測器才會重掛 */
-function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
+/** `shown` = 有沒有 nav:0 筆時不畫,資料到了才出現,量測器要跟著重掛。元素不存成 state:掛上那一刻會整條多畫一次 */
+function useNarrowTier(navRef: React.RefObject<HTMLElement | null>, shown: boolean, contentKey: string) {
   const [tier, setTier] = React.useState(0)
   const needRef = React.useRef<number[]>([])
   /** 記下那些寬時的排版條件(間距、上一頁鈕的高):換了密度才會不同,換階、翻頁都不會變 */
@@ -98,8 +98,8 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
   /** 換頁拿掉頁碼那一刻,焦點在這一列裡(React 拿掉那一格之前先呼叫它的 ref) */
   const pageGoneRef = React.useRef(false)
   const pageSlotRef = React.useCallback((slot: HTMLLIElement | null) => {
-    if (!slot && nav?.contains(document.activeElement)) pageGoneRef.current = true
-  }, [nav])
+    if (!slot && navRef.current?.contains(document.activeElement)) pageGoneRef.current = true
+  }, [navRef])
   const tierRef = useLatest(tier)
 
   /**
@@ -108,6 +108,9 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
    * 讀跟寫分開走(lib/in-step.ts):並排的兩列都要好寬了才讀,分到多少才跟先後無關。
    */
   const measure = React.useCallback(function* (): ReturnType<Run> {
+    const nav = navRef.current
+    // 同一次掛上好幾列時,後面幾列的 nav 還沒接上(ref 是一列一列接的):留給它自己的 layout effect 量
+    if (!nav) fresh.add(measure)
     const first = nav?.firstElementChild as HTMLElement | null | undefined
     if (!nav || !first) return
     // 整塊藏著(例:切到別的分頁)時量到的全是 0:不量、留著原本的階,切回來第一格才不會用錯的階畫。不看寬是不是 0:旁邊的標題把整排佔滿時也是 0,那時要收
@@ -153,7 +156,7 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
     if (need > avail + 0.5 && t < NARROW_TIERS - 1) return goTo(t + 1)
     // 上一階沒有記錄(剛清掉)→ 放回去量一次;放不下會再收下來,這時就有記錄了,不會重試
     else if (t > 0 && (needRef.current[t - 1] ?? 0) <= avail + 0.5) return goTo(t - 1)
-  }, [nav, tierRef])
+  }, [navRef, tierRef])
 
   // 這兩支要在任何一列開始量之前跑完,所以用 insertion effect(比同一次更新的每一支 layout effect 都早)
   React.useInsertionEffect(() => { needRef.current = [] }, [contentKey])
@@ -165,6 +168,7 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
     const gone = pageGoneRef.current || held?.all[held.at]?.isConnected === false
     heldRef.current = null
     pageGoneRef.current = false
+    const nav = navRef.current
     if (gone && isFocusLost(document.activeElement, nav)) {
       const target = removalRelayTarget(held?.all ?? [], held?.at ?? -1, nav?.querySelector<HTMLElement>('[aria-current="page"]') ?? null)
       if (target) handFocusTo(target, { preventScroll: true })
@@ -174,6 +178,7 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
     inStep(runs.map((run) => run()))
   })
   React.useEffect(() => {
+    const nav = navRef.current
     if (!nav) return
     // 同一格就收好,不會先畫一格超出容器的(例:一開始藏著、第一次打開)
     const sizes = sharedSizes(measure)
@@ -182,7 +187,7 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
     // 間距或密度可能換了(外層的密度屬性、斷點、產品的 class;BL-1311、BL-1316):再量一次。要不要清掉由 measure 看排版條件有沒有真的變 —— 寫回同一個值不能換階
     const stopSpacing = watchSpacing([nav], sizes.again)
     return () => { rewatchRef.current = () => {}; sizes.disconnect(); stopSpacing() }
-  }, [nav, measure])
+  }, [navRef, shown, measure])
 
   return { tier, pageSlotRef }
 }
@@ -320,8 +325,8 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
     })
 
     // 階梯量測掛在 nav 自己身上(容器,不是視窗);與 consumer 傳進來的 ref 合流。
-    const [nav, setNav] = React.useState<HTMLElement | null>(null)
-    const setNavRef = useComposedRefs<HTMLElement>(setNav, ref)
+    const navRef = React.useRef<HTMLElement | null>(null)
+    const setNavRef = useComposedRefs<HTMLElement>(navRef, ref)
     // 決定各階寬度、又跟「現在第幾頁」無關的內容(字用第一頁的,labels 每次都是新函式也不會誤判成換了內容)
     const contentKey = [
       total,
@@ -329,7 +334,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
       showTotal && total > 0 ? labels.range(1, pageSize, total) : '',
       ...(pageSizeOptions ?? []).map((size) => labels.pageSizeOption(size)),
     ].join('|')
-    const { tier, pageSlotRef } = useNarrowTier(nav, contentKey)
+    const { tier, pageSlotRef } = useNarrowTier(navRef, total > 0, contentKey)
 
     // 無資料 → 不渲染(空狀態由 Empty / 列表層表達,詳 spec 邊界案例)
     if (total <= 0) return null

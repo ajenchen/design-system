@@ -51,14 +51,12 @@ export const modalMaskProps = { [MODAL_MASK_ATTR]: '' } as const
 /**
  * 這一下按壓落在畫在 modal 遮罩上面的東西上(不是遮罩本身、也不是遮罩外):按下那一點,遮罩在目標底下。
  * 目標是那一點最上面、吃得到指標的元素;遮罩出現在同一點的命中堆疊裡 = 目標畫在遮罩上面。
+ * 沒有座標的按下(程式派的普通事件)= 不在遮罩上面:預設 -1 落在頁面外;直接給 undefined,`elementsFromPoint` 會丟例外。
  */
-export function pressedAboveModalMask(event: Event): boolean {
-  const target = event.target
-  if (!(target instanceof Element) || !('clientX' in event)) return false
-  if (target.closest(`[${MODAL_MASK_ATTR}]`)) return false
-  const { clientX, clientY } = event as PointerEvent
-  return target.ownerDocument.elementsFromPoint?.(clientX, clientY).some((el) => el.hasAttribute(MODAL_MASK_ATTR))
+export function pressedAboveModalMask({ target, clientX = -1, clientY = -1 }: PointerEvent): boolean {
+  return target instanceof Element && !target.closest(`[${MODAL_MASK_ATTR}]`)
+    && target.ownerDocument.elementsFromPoint?.(clientX, clientY).some((el) => el.hasAttribute(MODAL_MASK_ATTR))
 }
 
 /** 接 modal 內容的 `onPointerDownOutside`:按在畫在遮罩上面的東西 → 不關;連點的後半段也不關(`lib/press-run.ts`) */
-export const withModalMaskOutsidePress = outsidePressGuard<PointerEvent, CustomEvent<{ originalEvent: PointerEvent }>>(pressedAboveModalMask)
+export const withModalMaskOutsidePress = /* @__PURE__ */ outsidePressGuard<PointerEvent, CustomEvent<{ originalEvent: PointerEvent }>>(pressedAboveModalMask)

@@ -24,6 +24,7 @@ import {
 import { Skeleton } from "@/design-system/components/Skeleton/skeleton"
 import { ChromeHeader } from "@/design-system/patterns/header-canonical/chrome-header"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
+import { useFocusableDisabled } from "@/design-system/lib/focusable-disabled"
 import { relayContextMenu } from "@/design-system/lib/context-menu-relay"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { INERT_SPREAD } from "@/design-system/lib/inert"
@@ -1654,7 +1655,8 @@ const sidebarMenuButtonVariants = cva(
     "disabled:text-fg-disabled disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-fg-disabled",
     // aria-disabled(asChild 的 <a> 等非 button 宿主)仍靠 pointer-events-none 擋掉點擊 / 導覽 —— 那是它唯一的擋法;
     // 代價是游標由外層決定(箭頭)。要拿掉這裡的 pointer-events-none,得先在 asChild 宿主補 click guard(另案)。
-    "aria-disabled:pointer-events-none aria-disabled:text-fg-disabled",
+    // 握著焦點時被停用的(data-disabled-focusable)是原生 button,擋得住點擊、長相同原生停用
+    "aria-disabled:not-data-disabled-focusable:pointer-events-none aria-disabled:text-fg-disabled",
     "data-[active=true]:bg-neutral-selected data-[active=true]:text-foreground",
     // 停用 × 目前這頁:字照停用色(item-anatomy.spec.md「Icon 色彩原則」disabled 列)。少了這行,同特異度、排在後面的上一行會蓋掉停用色,滑過才變灰
     "disabled:data-[active=true]:text-fg-disabled aria-disabled:data-[active=true]:text-fg-disabled",
@@ -1824,6 +1826,9 @@ const SidebarMenuButton = React.forwardRef<
       },
       [isMeta, id, setActiveId, onClick]
     )
+    // 停著的這一列被停用:焦點留著、方向鍵照樣往兩邊走(lib/focusable-disabled.ts)。停在這一列的動作鈕上也算:動作鈕會收走,接回這一列(下方 effect)
+    const [onAction, setOnAction] = React.useState(false)
+    const held = useFocusableDisabled({ onClick: handleClick, ...props }, setButtonRef, { enabled: !asChild, busy: !!props.disabled && onAction })
 
     // asChild 時,我們不能額外 wrap span / icon——Slot 要求單一 child。
     // 所以 asChild 的 consumer 自行放 icon + label(記得 prefix 要包在 h-[1lh] 容器,
@@ -1855,6 +1860,12 @@ const SidebarMenuButton = React.forwardRef<
     const isDisabled =
       !!props.disabled || props["aria-disabled"] === true || props["aria-disabled"] === "true"
     const hasActions = !isDisabled && (hasSlot || (!!inlineActions && inlineActions.length > 0))
+    useLayoutEffect(() => {
+      if (!onAction || hasActions) return
+      const row = buttonRef.current
+      if (row?.ownerDocument.activeElement === row?.ownerDocument.body) row?.focus({ preventScroll: true })
+      setOnAction(false)
+    }, [onAction, hasActions])
 
     // 計算 suffix 所佔寬度:N×icon + (N-1)×gap-2(8px),再加後綴與 label 之間的最小距離
     // Slot mode 量插槽實際寬(BL-221 起;之前按 1 icon 預留、多顆由 consumer 用 className 寫死 `!pr-` ——
@@ -1916,7 +1927,6 @@ const SidebarMenuButton = React.forwardRef<
 
     const button = (
       <Comp
-        ref={setButtonRef}
         data-sidebar="menu-button"
         data-active={isActive}
         // 2026-09-24:先前這裡**只有** data-active 這個純樣式 attribute,螢幕閱讀器讀不到
@@ -1955,8 +1965,7 @@ const SidebarMenuButton = React.forwardRef<
             : reserves ? { paddingRight: buttonPaddingRight } : null),
           ...style,
         }}
-        onClick={handleClick}
-        {...props}
+        {...held}
         data-sidebar-size={size}
       >
         {content}
@@ -1973,6 +1982,8 @@ const SidebarMenuButton = React.forwardRef<
       <ItemSuffix
         ref={suffixRef}
         data-sidebar="menu-inline-actions"
+        onFocus={() => setOnAction(true)}
+        onBlur={() => setOnAction(false)}
         // 在動作鈕上按右鍵 = 在這一列上按右鍵(sidebar.spec.md「Inline actions」)
         {...relayContextMenu(props.onContextMenu, buttonRef)}
         hoverReveal={actionsReveal === "hover"}
