@@ -5,7 +5,7 @@
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#行為 「**右邊那顆一律是藍色主按鈕「確定」,跟 TimePicker 面板同一條規則**」
 // @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」
 // @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「日期格(DatePicker 不可打字、區間;已選 > 今天 > 第一個可選)」
-// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Popover 行為 「**作用端已選的那天**也一樣(送同一天、照常前進 / 關閉),不是清空」
+// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Popover 行為 「**作用端已選的那天**也一樣(照常前進 / 關閉;值沒變,不通知」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「或這個語系 12 小時制的上下午寫法(zh-TW「2026/07/05 下午2:30」、en-US「2:30 PM」,大小寫不分)」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「**欄位自己會寫的字,原樣打回去一定是同一天**」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「日在前的語系(en-GB、de-DE …)→ 日、月、年:`05/07/2026`、`5.7.26` 都是 7 月 5 日。」
