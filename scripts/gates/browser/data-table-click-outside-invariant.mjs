@@ -3185,7 +3185,7 @@ const SOURCE_MUTANTS = [
   { id: 'closed-keeps-focus-event-plain', group: 'close-each', what: '離開欄位後還留著最後一次焦點事件,欄位沒接 onBlur 的(修前)', file: 'lib/composite-field-focus.ts', red: ['M-close-frees-each'],
     apply: (src) => replaceOnce(src, /\n {4}else lastFocusRef\.current = null[^\n]*/, '') },
   { id: 'closed-keeps-page', group: 'close-beside', what: '並存浮層的解鎖跟上鎖寫在同一個函式裡,一直拿著保留節點、播報區與它們的祖先(修前)', file: 'lib/overlay-coexistence.ts', red: ['M-close-frees-beside'],
-    apply: (src) => replaceOnce(src, /return unlocker\(locked, attr\)/, 'const undo = unlocker(locked, attr)\n  return () => { if (path.size) undo() }') },
+    apply: (src) => replaceOnce(src, /return unlocker\(locked\)/, 'const undo = unlocker(locked)\n  return () => { if (path.size) undo() }') },
   { id: 'rows-chained', group: 'scroll-free', what: '重用的列元素抓著那一次畫的全部列,一次串一次(修前的根因;節點照樣放掉)', file: DATA_TABLE, red: ['M-scroll-frees-rows'],
     apply: (src) => replaceOnce(src, /for \(let i = 0; i < rows\.length; i\+\+\) laneOut\.set\(i, rowEl\(rows\[i\], i, (\{[^}]*\})\)\)/, 'rows.forEach((row, i) => laneOut.set(i, rowEl(row, i, $1)))') },
   { id: 'hidden-frame-zero', group: 'pins', what: '藏著時把表格框寬記成 0', file: DATA_TABLE, red: ['Q-pins-keep'],

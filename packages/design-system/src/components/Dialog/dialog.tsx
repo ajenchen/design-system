@@ -133,7 +133,7 @@ interface DialogContentProps extends Omit<React.ComponentPropsWithoutRef<typeof 
   maxHeight?: string | number
   /**
    * **並存區域**(opt-in,中性契約)。傳入之後,這個 Dialog 開著時**這些節點仍然可用**,
-   * 其餘一切被抑制(原生 `inert`,不支援時退回 `aria-hidden`)。不傳 = 行為與過去完全相同。
+   * 其餘一切被抑制(原生 `inert`)。不傳 = 行為與過去完全相同。
    *
    * 為什麼是「節點清單」而不是 `modality: 'partial'`:`partial` 不說「對誰部分」就沒有意義
    * (跨模型審查 2026-09-08 的指正)。

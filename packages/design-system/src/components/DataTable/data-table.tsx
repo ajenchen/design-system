@@ -1845,7 +1845,7 @@ const rowDragScrollLatch = {
   },
 }
 
-// 「這一列在被浮層擋住的樹裡」:並存浮層的原生 inert,或模態對話框 / 無 inert 退路的 aria-hidden(理由見 RowDragHandle 的 hostBlocked)。
+// 「這一列在被浮層擋住的樹裡」:並存浮層的原生 inert,或模態對話框的 aria-hidden(理由見 RowDragHandle 的 hostBlocked)。
 // test-data-table-invariants.mjs ㉘ (h) 在建置複本裡把它改回只認 inert,證明閘 T8 會紅。
 const BLOCKED_TREE_SELECTOR = '[inert],[aria-hidden="true"]'
 
