@@ -595,7 +595,7 @@ const say = (value: any) => { w.__sent.push(value instanceof Date ? value.getMon
 const Menu = () => <><Sidebar><SidebarContent><SidebarMenu>{['請購單', '發票'].map((id) => <SidebarMenuItem key={id}><SidebarMenuButton id={id}>{id}</SidebarMenuButton></SidebarMenuItem>)}</SidebarMenu></SidebarContent></Sidebar><SidebarTrigger /></>
 const CASES: Record<string, () => React.ReactNode> = {
   fab: () => <AgentFabDock placement={NONE} onPlacementChange={say} onClick={() => {}} />,
-  'dock-fab': () => <AgentPanelDock placement={NONE} onPlacementChange={say}>{() => <p>對話</p>}</AgentPanelDock>,
+  'dock-fab': () => <AgentPanelDock placement={NONE} onPlacementChange={say}>{({ close }) => <button data-panel="" onClick={close}>關閉</button>}</AgentPanelDock>,
   'dock-open': () => <AgentPanelDock open={NONE} defaultOpen onOpenChange={say}>{({ close }) => <button data-panel="" onClick={close}>關閉</button>}</AgentPanelDock>,
   month: () => <Calendar referenceDate={NONE} today={new Date(2026, 11, 16)} events={[]} onReferenceDateChange={say} />,
   'menu-open': () => <SidebarProvider open={NONE} onOpenChange={say}><Menu /></SidebarProvider>,
@@ -621,13 +621,15 @@ const nullRow = (show, what, want, read, act) => ({ id: `null-${show}`, group: '
 } })
 const fabAt = () => document.querySelector('[data-placement]')?.getAttribute('data-placement') ?? '畫不出來'
 const toEdge = (page) => page.locator('[data-placement] button').press('ArrowRight')
-/** 弄壞:這一檔的 `?? undefined` 拿掉,null 變成「產品有給」 */
-const nullAsGiven = (n) => (s) => { const hits = s.split(/(?<=value: \w+) \?\? undefined/); if (hits.length !== n + 1) throw new InstrumentError(`null 弄壞命中 ${hits.length - 1} 處(應為 ${n})`); return hits.join('') }
+/** 搬到邊上、開一次面板再關掉:這段時間入口鈕不在畫面上,位置要由面板外殼記著 */
+const toEdgeAndBack = async (page) => { await toEdge(page); await page.waitForSelector('[data-placement="dock"]'); await page.locator('[data-placement] button').click(); await page.locator('[data-panel]').click(); await page.waitForSelector('[data-placement]') }
+/** 弄壞:這一檔第 k 處的 `?? undefined` 拿掉,null 變成「產品有給」。一次只拿一處 —— 一起拿,面板外殼那一處漏了看不出來 */
+const nullAsGiven = (k, n) => (s) => { const hits = s.split(/(?<=value: \w+) \?\? undefined/); if (hits.length !== n + 1) throw new InstrumentError(`null 弄壞命中 ${hits.length - 1} 處(應為 ${n})`); return hits.map((part, i) => (i && i !== k ? ' ?? undefined' : '') + part).join('') }
 process.exitCode ||= await runSourceRows({
   name: 'control-null', harness: NULL_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
   rows: [
     nullRow('fab', '入口鈕的位置', ['home', 'dock', 'dock'], fabAt, toEdge),
-    nullRow('dock-fab', '面板外殼交給入口鈕的位置', ['home', 'dock', 'dock'], fabAt, toEdge),
+    nullRow('dock-fab', '面板外殼交給入口鈕的位置', ['home', 'dock', 'dock'], fabAt, toEdgeAndBack),
     nullRow('dock-open', '面板開著沒有', ['開', '關', 'false'], () => (document.querySelector('[data-panel]')?.offsetParent ? '開' : '關'), (page) => page.locator('[data-panel]').click()),
     nullRow('month', '行事曆看哪個月', ['2026年12月', '2027年1月', '1月'], () => document.querySelector('[data-case]').textContent.match(/\d+年\d+月/)?.[0] ?? '畫不出來', (page) => page.getByRole('button', { name: '下個月' }).click()),
     nullRow('menu-open', '側欄開著沒有', ['expanded', 'collapsed', 'false'], () => document.querySelector('[data-state="expanded"], [data-state="collapsed"]')?.dataset.state ?? '畫不出來', (page) => page.locator('[data-sidebar="trigger"]').click()),
@@ -636,10 +638,13 @@ process.exitCode ||= await runSourceRows({
     nullRow('card', '右下角導覽卡開著沒有', ['開', '關', 'false'], () => (document.querySelector('[data-coachmark-corner][data-state="open"]') ? '開' : '關'), (page) => page.locator('[data-coachmark-corner]').press('Escape')),
   ],
   mutants: [
-    { id: 'null-fab-given', group: 'null', what: '入口鈕與面板外殼把 null 當成有給:整塊畫不出來', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['null-fab', 'null-dock-fab', 'null-dock-open'], apply: nullAsGiven(3) },
-    { id: 'null-month-given', group: 'null', what: '行事曆把 null 當成有給:停在 1970 年 1 月', file: 'components/Calendar/calendar.tsx', red: ['null-month'], apply: nullAsGiven(1) },
-    { id: 'null-menu-given', group: 'null', what: '側欄把 null 當成有給:一開始就收著、沒有目前頁', file: 'components/Sidebar/sidebar.tsx', red: ['null-menu-open', 'null-menu-active'], apply: nullAsGiven(2) },
-    { id: 'null-options-given', group: 'null', what: '選項清單把 null 當成有給:預設打開的沒打開(修前)', file: 'components/SelectMenu/select-menu.tsx', red: ['null-options'], apply: nullAsGiven(1) },
-    { id: 'null-card-given', group: 'null', what: '導覽卡把 null 當成有給:不出現', file: 'components/Coachmark/coachmark.tsx', red: ['null-card'], apply: nullAsGiven(1) },
+    { id: 'null-fab-given', group: 'null', what: '入口鈕把 null 當成有給:畫不出來', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['null-fab'], apply: nullAsGiven(1, 3) },
+    { id: 'null-dock-open-given', group: 'null', what: '面板外殼的開合把 null 當成有給:預設打開的沒打開', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['null-dock-open'], apply: nullAsGiven(2, 3) },
+    { id: 'null-dock-fab-given', group: 'null', what: '面板外殼的位置把 null 當成有給:開一次面板再關,入口鈕跑回右下角', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['null-dock-fab'], apply: nullAsGiven(3, 3) },
+    { id: 'null-month-given', group: 'null', what: '行事曆把 null 當成有給:停在 1970 年 1 月', file: 'components/Calendar/calendar.tsx', red: ['null-month'], apply: nullAsGiven(1, 1) },
+    { id: 'null-menu-active-given', group: 'null', what: '側欄的目前頁把 null 當成有給:沒有目前頁', file: 'components/Sidebar/sidebar.tsx', red: ['null-menu-active'], apply: nullAsGiven(1, 2) },
+    { id: 'null-menu-open-given', group: 'null', what: '側欄的開合把 null 當成有給:一開始就收著', file: 'components/Sidebar/sidebar.tsx', red: ['null-menu-open'], apply: nullAsGiven(2, 2) },
+    { id: 'null-options-given', group: 'null', what: '選項清單把 null 當成有給:預設打開的沒打開(修前)', file: 'components/SelectMenu/select-menu.tsx', red: ['null-options'], apply: nullAsGiven(1, 1) },
+    { id: 'null-card-given', group: 'null', what: '導覽卡把 null 當成有給:不出現', file: 'components/Coachmark/coachmark.tsx', red: ['null-card'], apply: nullAsGiven(1, 1) },
   ],
 })
