@@ -114,7 +114,7 @@ import { EXAMPLE_BLOCKS_FILE, EXAMPLE_BLOCKS_KIND } from '../../lib/caption-only
 import { EXAMPLE_ROOTS_PROBE, docLayoutChunkPaths } from '../../lib/example-roots-probe.mjs'
 import { HOVER_REVEAL_PROBE } from '../../lib/hover-reveal-probe.mjs'
 import { createRenderHealthMonitor } from '../../lib/storybook-render-health.mjs'
-import { visualAuditExitCode, emptyScopeVerdict, PIXEL_DIFF_PCT_BUDGET, VISUAL_AUDIT_JUDGEMENTS } from '../../lib/visual-audit-exit-policy.mjs'
+import { visualAuditExitCode, emptyScopeVerdict, largestDiffBlock, pixelDiffExceedsBudget, PIXEL_DIFF_BLOCK_BUDGET, PIXEL_DIFF_PCT_BUDGET, VISUAL_AUDIT_JUDGEMENTS } from '../../lib/visual-audit-exit-policy.mjs'
 import { formatInstrumentFailureAnnotation, formatVisualAuditAnnotations, inGitHubActions, visualAuditFailureItems, visualAuditReportFile } from '../../lib/visual-audit-annotations.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -617,7 +617,8 @@ async function auditScenario(browser, scenario, opts = {}) {
             )
             const total = current.width * current.height
             const pct = (diffPixels / total) * 100
-            diff = { diffPixels, total, pct: Number(pct.toFixed(3)), exceedBudget: pct > PIXEL_DIFF_PCT_BUDGET }
+            const largestBlock = largestDiffBlock(diffImg)
+            diff = { diffPixels, total, pct: Number(pct.toFixed(3)), largestBlock, exceedBudget: pixelDiffExceedsBudget({ pct, largestBlock }) }
           } else {
             diff = { error: `dimension mismatch(current ${current.width}×${current.height} vs baseline ${baseline.width}×${baseline.height})` }
           }
@@ -949,7 +950,7 @@ async function main() {
   console.log(`  Geometry violations: ${totalGeometryViolations}`)
   if (!NO_A11Y) console.log(`  A11y violations (WCAG 2.1 AA): ${totalA11yViolations}  [advisory — 權威 a11y gate = ci.yml verify-browser-a11y(baseline-diff)]`)
   if (!NO_DIFF) {
-    console.log(`  Baseline diff budget breached: ${totalDiffBudgetBreached} (threshold ${PIXEL_DIFF_PCT_BUDGET}%)`)
+    console.log(`  Baseline diff budget breached: ${totalDiffBudgetBreached} (threshold ${PIXEL_DIFF_PCT_BUDGET}% or largest block ${PIXEL_DIFF_BLOCK_BUDGET}px)`)
     // 基線是 **Ubuntu 渲染**後 commit 進 curated authority 的(:545 與 visual-regression.yml 跑
     // ubuntu-24.04)。在別的作業系統上跑,字體度量不同會讓整排文字位移,幾十支 scenario 一起
     // 破預算 —— 那是**跨主機比對**的產物,不是退步。2026-09-18 實證:button-color-matrix 破 3.7%,

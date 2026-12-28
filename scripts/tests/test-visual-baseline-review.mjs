@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import pixelmatch from 'pixelmatch'
 import { PNG } from 'pngjs'
 import {
   applyReviewedVisualBaseline,
@@ -24,7 +25,7 @@ import {
   sha256,
   stableStringify,
 } from '../../packages/design-system/tools/shared/safe-filesystem.mjs'
-import { emptyScopeVerdict, VISUAL_AUDIT_JUDGEMENTS, visualAuditExitCode } from '../lib/visual-audit-exit-policy.mjs'
+import { emptyScopeVerdict, largestDiffBlock, pixelDiffExceedsBudget, VISUAL_AUDIT_JUDGEMENTS, visualAuditExitCode } from '../lib/visual-audit-exit-policy.mjs'
 import { ANNOTATION_LIMIT, escapeWorkflowCommandData, formatInstrumentFailureAnnotation, formatVisualAuditAnnotations, inGitHubActions, visualAuditFailureItems, visualAuditReportFile } from '../lib/visual-audit-annotations.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -432,6 +433,31 @@ test('visual-audit 兩個判定:穩定性與內容各看一半,合起來等於�
   assert.deepEqual(kinds('all'), [...kinds('stability'), ...kinds('content')].sort())
 })
 
+// 只看「佔整張幾 %」時,小元件整個換掉也佔不到 0.5%:165 張基準圖有 58 張跟畫面不同,只有 1 張紅。加看最大一塊相連的差異。
+test('visual-audit 破預算:小元件整個換掉要紅,沒改、顏色只差一點、散落的零星點不紅', () => {
+  const page = (paint) => { const p = new PNG({ width: 1440, height: 900 }); p.data.fill(255); paint?.((x, y, w, h, v = 0) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) p.data.fill(v, (j * 1440 + i) * 4, (j * 1440 + i) * 4 + 3) }); return p }
+  const judge = (before, after) => {
+    const diff = new PNG({ width: 1440, height: 900 })
+    const pct = pixelmatch(before.data, after.data, diff.data, 1440, 900, { threshold: 0.1 }) / (1440 * 900) * 100
+    const largestBlock = largestDiffBlock(diff)
+    return { pct, largestBlock, red: pixelDiffExceedsBudget({ pct, largestBlock }), oldRed: pct > 0.5 }
+  }
+  const icon = page((box) => box(700, 400, 16, 16))
+  const swapped = judge(icon, page((box) => { box(700, 400, 16, 4); box(700, 412, 16, 4) }))
+  assert.deepEqual([swapped.red, swapped.oldRed], [true, false], '16px 圖示換一個:新判定紅、只看百分比不紅')
+  assert.equal(swapped.largestBlock, 128)
+  assert.equal(judge(icon, page((box) => box(700, 400, 16, 16))).largestBlock, 0, '沒改 → 0')
+  assert.equal(judge(icon, page((box) => box(700, 400, 16, 16, 12))).red, false, '顏色差 12 階在 pixelmatch 門檻下')
+  // 一行字:每個字 6×2 = 12 點,字距 4px,彼此不相連也算同一塊;同樣 12 點、隔 40px 一個的零星點各算各的
+  const glyphs = (step) => judge(page(), page((box) => { for (let k = 0; k < 10; k++) box(100 + k * step, 200, 6, 2) }))
+  assert.deepEqual([glyphs(10).largestBlock, glyphs(10).red], [120, true], '換掉一行字')
+  assert.deepEqual([glyphs(40).largestBlock, glyphs(40).red], [12, false], '零星點')
+  // 左右緣不相接:貼右緣的一塊與下一列貼左緣的一塊不是同一塊
+  assert.equal(judge(page(), page((box) => { box(1438, 8, 2, 5); box(0, 16, 2, 5) })).largestBlock, 10)
+  // 只准變嚴:超過 0.5% 的照舊紅,不管散成幾塊
+  assert.equal(pixelDiffExceedsBudget({ pct: 0.51, largestBlock: 1 }), true)
+})
+
 // 2026-09-25(待辦總帳 C5):0 個 scenario 原本一律 exit 0 ——`--scope=all` 在斷言檔讀成空時一張圖都沒截就綠了。
 // 只有 scope=changed 可以合法地不適用;all / component:X / 未知 scope / --urls 的 0 都是儀器失效。
 test('visual-audit 0 個 scenario:只有 scope=changed 放行,其餘儀器失效', () => {
@@ -465,6 +491,7 @@ test('visual-audit 指名行:項數 = 結束碼看的計數;重拍模式只指�
   assert.ok(lines.some((l) => l.includes('chip-展示--default ChipGroup chip 間距 = gap-2(8px) geometry:selectorMissing matched=0')), lines.join('\n'))
   assert.ok(lines.some((l) => l.includes('geometry:equalHeight actual=[161,32,32,32,32] expected=161')), lines.join('\n'))
   assert.ok(lines.some((l) => l.includes('button-展示--default pixel-diff 0.81%25 > 0.5%25 diffPixels=812')), '% 要跳脫成 %25')
+  assert.equal(visualAuditFailureItems([{ id: 'x', diff: { diffPixels: 128, pct: 0.01, largestBlock: 128, exceedBudget: true } }], { budgetPct: 0.5 })[0].value, 'largestBlock=128 > 16 diffPixels=128', '百分比沒超過時指名的是最大一塊')
   assert.ok(lines.some((l) => l.includes('contrast ratio=3.98 threshold=4.5')))
   assert.ok(lines.some((l) => l.includes('tag-展示--default diff-error 800×600 vs 800×612')))
   assert.ok(lines.some((l) => l.includes('dialog-展示--open render-error navigation')))
