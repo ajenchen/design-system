@@ -513,7 +513,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
   ) => {
     const reduced = usePrefersReducedMotion()
     const { t } = useI18n()
-    const [placement, setPlacement] = useControllable({ value: placementProp, defaultValue: defaultPlacement, onChange: onPlacementChange })
+    const [placement, setPlacement] = useControllable({ value: placementProp ?? undefined, defaultValue: defaultPlacement, onChange: onPlacementChange })
     const shellRef = React.useRef<HTMLDivElement | null>(null)
     const buttonRef = React.useRef<HTMLButtonElement | null>(null)
     React.useImperativeHandle(ref, () => shellRef.current as HTMLDivElement)
@@ -812,10 +812,10 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
     },
     ref,
   ) => {
-    const [open, setOpen] = useControllable({ value: openProp, defaultValue: defaultOpen, onChange: onOpenChange })
+    const [open, setOpen] = useControllable({ value: openProp ?? undefined, defaultValue: defaultOpen, onChange: onOpenChange })
     // 非受控位置**住在這裡**,不能住在 AgentFabDock —— 面板開著時那顆會被卸載,state 會跟著消失,
     // 使用者收到邊、開面板、關面板後鈕就跑回右下角(2026-09-03 稽核抓到)。
-    const [placement, setPlacement] = useControllable({ value: placementProp, defaultValue: defaultPlacement, onChange: onPlacementChange })
+    const [placement, setPlacement] = useControllable({ value: placementProp ?? undefined, defaultValue: defaultPlacement, onChange: onPlacementChange })
     // 使用者用**鍵盤**關閉(浮層時 Esc、焦點在 × 上按 Enter / 空白鍵)→ 入口鈕重掛後把焦點交給它(agent-panel.spec.md「Esc 與關閉語意」
     // 焦點段:入口鈕在面板開著時卸載、關閉時重掛,要還給新掛上的那一顆;WCAG 2.4.3 管的是鍵盤順序)。
     // 指標關閉(點 ×、點遮罩)不搬:搬過去會讓入口鈕的提示在點完之後自己彈出來(Radix Tooltip 被程式聚焦就開),

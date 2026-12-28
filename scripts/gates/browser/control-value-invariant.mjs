@@ -22,6 +22,7 @@
  *        原生表單送出(form-*):給了 name 的控件,唯讀(原生 readOnly、mode、Field 三種寫法)送的跟可以改時一樣,沒有值也一樣;停用的不送。
  *        依內容寬(hug-room):值很長時欄位最多跟容器一樣寬,夾在一句話中間、單獨一塊、直排、橫排都一樣;值很短時照內容寬。
  *        換到另一筆、還在載入時(pending-*):畫面上還是原來那一筆,改值、改行事曆的事件、離開欄位、重設、拖寬、收合選單、版面代為關閉 AI 面板、換反白、開關浮層都算在它身上,不是還沒到的那一筆。
+ *        開合、位置、看哪個月、目前頁傳 null(null-*):跟沒給一樣 —— 照預設畫、點了自己會動、照樣通知(`hooks/use-controllable.ts` 檔頭)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *        量字的那一列(group-names 窄到換行)靠中文字寬把版面撐成要量的樣子,先確認中文由真的中文字型畫(probeCjkFont);不成立 = 儀器失效。
@@ -571,5 +572,74 @@ process.exitCode ||= await runSourceRows({
     { id: 'pending-order-early', group: 'pending', what: '只有分頁的順序與回呼在重畫當下就記(修前)', file: 'components/Tabs/tabs-reorder.tsx', red: ['pending-order'], apply: early },
     { id: 'pending-views-early', group: 'pending', what: '選中的是哪一頁在重畫當下就記(修前)', file: 'components/Tabs/tabs-disabled-fallback.ts', red: ['pending-views'], apply: (s) => replaceOnce(s, /const heldFocus = React\.useRef\(false\)\n/, '$&  valueRef.current = value\n') },
     { id: 'pending-tree-early', group: 'pending', what: '只有樹點下去的動作在重畫當下就記(修前)', file: 'components/TreeView/tree-view.tsx', red: ['pending-tree'], apply: (s) => replaceOnce(s, /const activateRef = useLatest\((activate)\)/, 'const activateRef = React.useRef($1); activateRef.current = $1') },
+  ],
+})
+
+// ── 傳 null = 沒給(hooks/use-controllable.ts 檔頭;TreeView 的在 inner-click-outside-dismiss-invariant.mjs T-null)──
+const NULL_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { AgentFabDock, AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
+import { Calendar } from '@/design-system/components/Calendar/calendar'
+import { Coachmark } from '@/design-system/components/Coachmark/coachmark'
+import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
+import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger } from '@/design-system/components/Sidebar/sidebar'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+const w = window as any
+/** 位置存在瀏覽器裡,第一次來讀到的是 null */
+const NONE = JSON.parse('null')
+/** 畫不出來時留下一句話,列才點得出名字 */
+class Caught extends React.Component<{ children: React.ReactNode }> { state = { broken: false }; static getDerivedStateFromError() { return { broken: true } } render() { return this.state.broken ? '畫不出來' : this.props.children } }
+const say = (value: any) => { w.__sent.push(value instanceof Date ? value.getMonth() + 1 + '月' : value?.kind ?? String(value)) }
+const Menu = () => <><Sidebar><SidebarContent><SidebarMenu>{['請購單', '發票'].map((id) => <SidebarMenuItem key={id}><SidebarMenuButton id={id}>{id}</SidebarMenuButton></SidebarMenuItem>)}</SidebarMenu></SidebarContent></Sidebar><SidebarTrigger /></>
+const CASES: Record<string, () => React.ReactNode> = {
+  fab: () => <AgentFabDock placement={NONE} onPlacementChange={say} onClick={() => {}} />,
+  'dock-fab': () => <AgentPanelDock placement={NONE} onPlacementChange={say}>{() => <p>對話</p>}</AgentPanelDock>,
+  'dock-open': () => <AgentPanelDock open={NONE} defaultOpen onOpenChange={say}>{({ close }) => <button data-panel="" onClick={close}>關閉</button>}</AgentPanelDock>,
+  month: () => <Calendar referenceDate={NONE} today={new Date(2026, 11, 16)} events={[]} onReferenceDateChange={say} />,
+  'menu-open': () => <SidebarProvider open={NONE} onOpenChange={say}><Menu /></SidebarProvider>,
+  'menu-active': () => <SidebarProvider activeId={NONE} defaultActiveId="發票" onActiveChange={say}><Menu /></SidebarProvider>,
+  options: () => <SelectMenu open={NONE} defaultOpen onOpenChange={say} options={[{ value: 'net30', label: '月結 30 天' }]}><button>付款條件</button></SelectMenu>,
+  card: () => <Coachmark open={NONE} defaultOpen onOpenChange={say} title="拖曳排序" />,
+}
+Object.defineProperty(document, 'cookie', { get: () => '', set: () => {} })
+const root = createRoot(document.getElementById('root')!)
+let n = 0
+w.__show = (id: string) => { w.__sent = []; flushSync(() => root.render(<TooltipProvider key={n++}><div data-case={id} style={{ position: 'relative', width: 900, height: 560 }}><Caught>{CASES[id]()}</Caught></div></TooltipProvider>)) }
+root.render(<p data-harness-ready="">ready</p>)
+`
+/** 一開始 → 動一下之後 → 通知了什麼;read 在頁面裡讀畫面 */
+const nullRow = (show, what, want, read, act) => ({ id: `null-${show}`, group: 'null', show, what: `${what}傳 null = 沒給:照預設畫、點了自己會動、照樣通知`, run: async ({ page }) => {
+  const got = [await page.evaluate(read)]
+  if (got[0] === want[0]) {
+    await act(page)
+    await page.waitForFunction(([fn, w]) => String((0, eval)(`(${fn})()`)) === w, [String(read), want[1]], { timeout: 3000 }).catch(() => {})
+    got.push(await page.evaluate(read), (await page.evaluate(() => window.__sent)).join())
+  }
+  return [got.join() === want.join(), `${got.join(' → ')}${got.join() === want.join() ? '' : `;應為 ${want.join(' → ')}`}`]
+} })
+const fabAt = () => document.querySelector('[data-placement]')?.getAttribute('data-placement') ?? '畫不出來'
+const toEdge = (page) => page.locator('[data-placement] button').press('ArrowRight')
+/** 弄壞:這一檔的 `?? undefined` 拿掉,null 變成「產品有給」 */
+const nullAsGiven = (n) => (s) => { const hits = s.split(/(?<=value: \w+) \?\? undefined/); if (hits.length !== n + 1) throw new InstrumentError(`null 弄壞命中 ${hits.length - 1} 處(應為 ${n})`); return hits.join('') }
+process.exitCode ||= await runSourceRows({
+  name: 'control-null', harness: NULL_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
+  rows: [
+    nullRow('fab', '入口鈕的位置', ['home', 'dock', 'dock'], fabAt, toEdge),
+    nullRow('dock-fab', '面板外殼交給入口鈕的位置', ['home', 'dock', 'dock'], fabAt, toEdge),
+    nullRow('dock-open', '面板開著沒有', ['開', '關', 'false'], () => (document.querySelector('[data-panel]')?.offsetParent ? '開' : '關'), (page) => page.locator('[data-panel]').click()),
+    nullRow('month', '行事曆看哪個月', ['2026年12月', '2027年1月', '1月'], () => document.querySelector('[data-case]').textContent.match(/\d+年\d+月/)?.[0] ?? '畫不出來', (page) => page.getByRole('button', { name: '下個月' }).click()),
+    nullRow('menu-open', '側欄開著沒有', ['expanded', 'collapsed', 'false'], () => document.querySelector('[data-state="expanded"], [data-state="collapsed"]')?.dataset.state ?? '畫不出來', (page) => page.locator('[data-sidebar="trigger"]').click()),
+    nullRow('menu-active', '側欄目前頁', ['發票', '請購單', '請購單'], () => document.querySelector('[data-sidebar="menu-button"][data-active="true"]')?.textContent ?? '沒有', (page) => page.locator('[data-sidebar="menu-button"]').first().click()),
+    nullRow('options', '選項清單開著沒有', ['開', '關', 'false'], () => (document.querySelector('[role="option"]') ? '開' : '關'), (page) => page.keyboard.press('Escape')),
+    nullRow('card', '右下角導覽卡開著沒有', ['開', '關', 'false'], () => (document.querySelector('[data-coachmark-corner][data-state="open"]') ? '開' : '關'), (page) => page.locator('[data-coachmark-corner]').press('Escape')),
+  ],
+  mutants: [
+    { id: 'null-fab-given', group: 'null', what: '入口鈕與面板外殼把 null 當成有給:整塊畫不出來', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['null-fab', 'null-dock-fab', 'null-dock-open'], apply: nullAsGiven(3) },
+    { id: 'null-month-given', group: 'null', what: '行事曆把 null 當成有給:停在 1970 年 1 月', file: 'components/Calendar/calendar.tsx', red: ['null-month'], apply: nullAsGiven(1) },
+    { id: 'null-menu-given', group: 'null', what: '側欄把 null 當成有給:一開始就收著、沒有目前頁', file: 'components/Sidebar/sidebar.tsx', red: ['null-menu-open', 'null-menu-active'], apply: nullAsGiven(2) },
+    { id: 'null-options-given', group: 'null', what: '選項清單把 null 當成有給:預設打開的沒打開(修前)', file: 'components/SelectMenu/select-menu.tsx', red: ['null-options'], apply: nullAsGiven(1) },
+    { id: 'null-card-given', group: 'null', what: '導覽卡把 null 當成有給:不出現', file: 'components/Coachmark/coachmark.tsx', red: ['null-card'], apply: nullAsGiven(1) },
   ],
 })

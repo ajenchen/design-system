@@ -7,6 +7,8 @@ import { useCallback, useState } from 'react'
  * 對齊 Radix `useControllableState` 慣例:
  * - 提供 `value` → controlled,setter 純 callback,內部不存 state
  * - 不提供 `value`(or undefined)→ uncontrolled,內部 state + callback 同步
+ * - `null` 在這裡算「有給」:Select 之類的元件用它表示「空」。沒有「空」這種值的(開合、位置、日期、目前頁)呼叫時自己寫 `?? undefined`:
+ *   產品把存過的值讀回來,第一次來讀到的是 null,型別又擋不住(`JSON.parse` 回 any)—— 當成沒給,不能因此畫不出來(2026-12-28)。
  *
  * 使用情境:Field / Switch / Checkbox / DataTable selection / DropdownMenu open 等
  * 雙模式 prop。

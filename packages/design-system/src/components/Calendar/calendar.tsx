@@ -328,7 +328,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const resolvedToday = todayProp ?? new Date()
   // Controlled / uncontrolled refDate
   const [refDate, setRefDate] = useControllable({
-    value: referenceDateProp, defaultValue: new Date(defaultReferenceDate ?? resolvedToday), onChange: onReferenceDateChange,
+    value: referenceDateProp ?? undefined, defaultValue: new Date(defaultReferenceDate ?? resolvedToday), onChange: onReferenceDateChange,
   })
 
   // 週起始日:有傳就用,沒傳從語系推(CLDR;lib/date-locale.ts 唯一實作,同 DatePicker / DateGrid)。

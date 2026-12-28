@@ -293,7 +293,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   // internal setter → menu 開不了。改消費 DS 既有 useControllable(select.tsx 同 canonical):
   // uncontrolled 時 internal state 為準、onOpenChange 僅通知。
   const [open, setOpen] = useControllable<boolean>({
-    value: controlledOpen,
+    value: controlledOpen ?? undefined,
     defaultValue: defaultOpen ?? false,
     onChange: controlledOnOpenChange,
   })
