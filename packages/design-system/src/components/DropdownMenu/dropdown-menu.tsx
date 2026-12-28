@@ -111,7 +111,7 @@ type PointerHandler = React.PointerEventHandler<HTMLDivElement> | undefined
 // 這之間只要有人先讀了版面,瀏覽器就補發一次離開,Radix 收走焦點,子選單自己關掉。落在同一層的別列(滾輪捲過)照舊收
 /**
  * 是這種離開 → true。那一次沒算離開,瀏覽器卻從此以為滑鼠在 `layer` 裡(擺回左邊只改 transform,不重算):滑鼠接著直接離開,收到離開的就是 `layer` 的那一列;
- * `row` 的子選單還開著 → 把那次離開也給 `row`(滾輪把 `row` 捲走也是:滑鼠沒動,底下換成同一份選單的別項;底下不是選單 = 整份選單被搬走,不算)。這之間滑鼠真的動過 = 瀏覽器已經重算,不用補(`nativeEvent`:那一刻的座標與裝置,React 那顆會被改成 pen)
+ * `row` 的子選單還開著 → 把那次離開也給 `row`(滾輪把 `row` 捲走也是:滑鼠沒動,底下換成同一份選單的別項;底下不是選單 = 整份選單被搬走,不算)。這之間收過任何一次移動 = 瀏覽器已經重算,不用補(比 `pointerout` 晚到,直接離開的那一下還來得及;不比座標 —— 走一圈回到同一點也算動過)
  */
 const stayed = ({ nativeEvent, currentTarget: row, relatedTarget }: React.PointerEvent<HTMLDivElement>) => {
   const layer = isPointerStill(nativeEvent) && menuOf(relatedTarget)
@@ -119,9 +119,10 @@ const stayed = ({ nativeEvent, currentTarget: row, relatedTarget }: React.Pointe
   const next = (out: PointerEvent) => {
     if (menuOf(out.relatedTarget) === layer || (isPointerStill(out) && !menuOf(out.relatedTarget))) return
     document.removeEventListener('pointerout', next)
-    if (isPointerStill(nativeEvent) && menuOf(out.target) === layer && row.dataset.state === 'open' && !row.contains(out.relatedTarget as Node | null)) row.dispatchEvent(new PointerEvent('pointerout', out))
+    if (menuOf(out.target) === layer && row.dataset.state === 'open' && !row.contains(out.relatedTarget as Node | null)) row.dispatchEvent(new PointerEvent('pointerout', out))
   }
   document.addEventListener('pointerout', next)
+  document.addEventListener('pointermove', () => document.removeEventListener('pointerout', next), { once: true })
   return true
 }
 const touchAsHover = (consumer: PointerHandler, byKeyboard?: boolean) => (e: React.PointerEvent<HTMLDivElement>) => { consumer?.(e); if (byKeyboard || stayed(e)) e.pointerType = 'pen'; treatTouchAsHover(e) }
