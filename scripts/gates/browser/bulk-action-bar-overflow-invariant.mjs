@@ -41,7 +41,7 @@
  *                    選回來 → 整條一站,停點 = 焦點那一顆,Tab 一下離開;
  *        segment-overlay 從工具列打開的浮窗與對話框裡的單選分段:Tab 走得到、← → 在組裡、再 Tab 到下一顆;
  *        no-loop-error 寬 300–620,計數從 9 變 5370、要收起按鈕時,頁面沒有多丟「ResizeObserver loop」錯誤;
- *        drag-steady 6 顆由寬拖窄再拖寬(每步 12):每一步收的都對;收的顆數沒變的那幾步,一顆都沒有先攤開再收回去(攤開就要重排,一頁十條拖起來會頓);
+ *        drag-steady 6 顆由寬拖窄再拖寬(每步 12):每一步收的都對;收的顆數沒變的那幾步,一顆都沒有先攤開再收回去(攤開就要重排,一頁十條拖起來會頓)。拖的時候計時照步數走,不照機器快慢(見 DRAG);
  *        drag-outer  收著兩顆時,外層換 class 或容器查詢把它們藏起來 → 拖的每一步都跟直接在那個寬打開一樣;樣式表自己換(沒有人通知)→ 停手之後一樣;
  *        pickers     工具列裡有值的多選(1 項、放不下的 3 項)、單選、日期、時間:整條照舊一站,→ 逐顆走過裡面的移除 / 清除鈕到後面的按鈕,← 原路回來;
  *        custom      包了一層元件的動作照原樣留在列上(不收、不消失);
@@ -401,6 +401,36 @@ const READ_FILE = () => {
     width: box.width, cut: (() => { const n = card.querySelector('.truncate'), g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect().width > n.getBoundingClientRect().width + 0.5 })(), // 檔名有沒有被截
     role: card.querySelector('[data-file-item-actions]')?.getAttribute('role') ?? null,
   }
+}
+
+/**
+ * 拖寬時「手還在動」由檢查說了算:計時照拖了幾步走(一步算 16 毫秒),不照機器花了多久。元件停手 150 毫秒會攤開重量一次(use-overflow-items.ts `SETTLED_MS`),
+ * 照真的時間的話,慢的機器一步就超過,元件以為停手了,會被算成「拖的途中攤開」(CI 2026-12-28 紅過一步)。
+ * 每一步都重設的計時走不到;一步之內就到期的照樣跑。`stop()` = 手停 400 毫秒:到期的照先後跑完,還沒到的接回真的計時。在頁面裡跑
+ */
+const DRAG = () => {
+  const { setTimeout: set, clearTimeout: clear } = window
+  const waiting = new Map()
+  let now = 0
+  let id = 0
+  window.setTimeout = (run, ms = 0, ...args) => {
+    if (!(ms > 0)) return set.call(window, run, ms, ...args)
+    waiting.set(--id, { at: now + ms, run: () => run(...args) }) // 負的:不會撞到真的計時的編號
+    return id
+  }
+  window.clearTimeout = (timer) => { if (!waiting.delete(timer)) clear.call(window, timer) }
+  const pass = (ms) => {
+    const until = now + ms
+    const next = () => [...waiting].filter(([, t]) => t.at <= until).sort(([, a], [, b]) => a.at - b.at)[0]
+    for (let due = next(); due; due = next()) { waiting.delete(due[0]); now = due[1].at; due[1].run() }
+    now = until
+  }
+  const stop = () => {
+    pass(400)
+    Object.assign(window, { setTimeout: set, clearTimeout: clear })
+    for (const { at, run } of waiting.values()) set.call(window, run, at - now)
+  }
+  return { step: () => pass(16), stop }
 }
 
 const isAction = (c) => !c.trigger && c.name !== CLEAR
@@ -889,6 +919,7 @@ async function runVariant(page, label, mutate) {
     if (!grown.collapsed && !mutate) throw new InstrumentError('寬 300–620 沒有一格因為計數變寬而收按鈕,錯誤數讀不出東西')
     add('no-loop-error', !grown.loops.length, `${grown.collapsed} 格收了按鈕;丟錯的寬 ${grown.loops.join('、') || '無'}`)
     // 拖寬:收的顆數沒變就不攤開(每一顆的 hidden 與行內樣式都不寫:攤開量的時候有的拿掉 hidden,有的只寫 display);每個寬收的顆數跟直接在那個寬打開比
+    await page.evaluate(`window.__drag = ${DRAG}`)
     await show(1280, { scene: 'list', n: 6 })
     const dragged = await page.evaluate(async (names) => {
       const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)))
@@ -900,14 +931,18 @@ async function runVariant(page, label, mutate) {
       const writes = new MutationObserver((records) => { written += records.length })
       writes.observe(bar, { subtree: true, attributes: true, attributeFilter: ['hidden', 'style'] })
       const steps = []
+      const hand = window.__drag()
       for (let i = 0; i <= 140; i++) {
         const before = folded()
         parent.style.width = widthAt(i) + 'px'
         written = 0
         await frame()
+        hand.step()
+        await null // 這一步的計時改了什麼,也等紀錄送到再數
         steps.push({ width: widthAt(i), folded: folded(), moved: folded() !== before, writes: written })
       }
       writes.disconnect()
+      hand.stop()
       const fresh = {}
       for (let i = 0; i <= 70; i++) {
         parent.style.width = widthAt(i) + 'px'
@@ -936,14 +971,16 @@ async function runVariant(page, label, mutate) {
         const shown = () => [...names.filter((n) => seenButtons().some((b) => b.textContent.startsWith(n))), ...(seenButtons().some((b) => b.hasAttribute('data-toolbar-trigger')) ? ['⋯'] : [])].join('、')
         const sheet = document.head.appendChild(document.createElement('style'))
         sheet.textContent = how === '換 class' ? `.late :is(${last}) { display: none }` : how === '容器查詢' ? `#root { container-type: inline-size } @container (max-width: 690px) { ${last} { display: none } }` : ''
-        const to = async (w) => { root.style.width = w + 'px'; await frame() }
+        const hand = window.__drag()
+        const to = async (w) => { root.style.width = w + 'px'; await frame(); hand.step() }
         for (let w = 1240; w >= 700; w -= 20) await to(w)
         const before = shown()
         if (how === '換 class') root.classList.add('late')
         if (how === '樣式表') sheet.textContent = `${last} { display: none }`
         const seen = []
-        if (how === '樣式表') { await to(698); await new Promise((done) => setTimeout(done, 400)); seen.push([698, shown()]) } // 固定等待:樣式表改了沒有事件可以等,給它時間重量完再看最後停在哪
+        if (how === '樣式表') { await to(698); hand.stop(); await frame(); seen.push([698, shown()]) } // 樣式表改了沒有事件,停手那一次才對回來
         else for (let i = 1; i <= 40; i++) { const w = 700 - 12 * (i <= 20 ? i : 40 - i); await to(w); seen.push([w, shown()]) }
+        if (how !== '樣式表') hand.stop()
         const wrong = []
         for (const [w, was] of seen) {
           root.style.width = w + 'px'
@@ -1199,6 +1236,7 @@ const MUTANTS = [
   { id: 'outer-unseen', what: '外層換了 class 照用記著的寬', file: HOOK, apply: (s) => replaceOnce(s, /if \(changed && used\.current\) used\.current\.still = null/, ''), redWhen: (id) => id === 'drag-outer' },
   { id: 'query-unseen', what: '放在容器查詢裡照用記著的寬', file: HOOK, apply: (s) => replaceOnce(s, / && !inQueryContainer\(container\)/, ''), redWhen: (id) => id === 'drag-outer' },
   { id: 'never-settles', what: '停手之後不再重量', file: HOOK, apply: (s) => replaceOnce(s, /settled = window\.setTimeout\(measure, SETTLED_MS\)/, ''), redWhen: (id) => id === 'drag-outer' },
+  { id: 'settles-too-soon', what: '停手的時間短過一步,手還在動就攤開重量', file: HOOK, apply: (s) => replaceOnce(s, /const SETTLED_MS = 150/, 'const SETTLED_MS = 10'), redWhen: (id) => id === 'drag-steady' },
   { id: 'no-watch', what: '沒註冊的子項變寬不重量', file: HOOK, apply: (s) => replaceOnce(s, /watch\(asIs, registered\)/, ''), redWhen: (id) => id === 'count-grows' },
   { id: 'away-keeps-width', what: '藏著、擠到寬 0 時留著舊的寬,回到同一個寬就不重量', file: HOOK, apply: (s) => replaceOnce(s, /(if \(contentW <= 0 && [^\n]+?\) \{) used\.current = null; /, '$1 '), redWhen: (id) => id === 'away' },
   { id: 'hug-shrinks', what: '收了就跟外層少要一點寬(0.1.0-beta.168 修前)', file: HOOK, apply: (s) => replaceOnce(s, /pad\(room\)/, 'pad(0)'), redWhen: (id) => ['hug-back', 'icon-hug'].includes(id) },
