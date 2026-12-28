@@ -13,7 +13,8 @@ import { SurfaceHeader, COMPACT_HEADER_SLOT } from '@/design-system/patterns/ove
 import { PopoverTitle, PopoverClose, PopoverBody } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { getColumnHeader, getColumnId, getColumnLabel, getColumnMeta, getTableColumnId, resolveColumnName } from './lib/column-meta'
-import { focusAfterPanelRowRemoval } from './lib/panel-row-removal'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { focusAfterPanelRowRemoval, usePanelRemovalRelay } from './lib/panel-row-removal'
 import { usePanelBulkAction } from './lib/panel-bulk-action'
 import { panelWidthStyle, useWarnBelowPanelFloor, type DataTablePanelWidthProps, type PanelWidthFloor } from './lib/panel-width'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
@@ -292,10 +293,12 @@ function SortRow({
 }) {
   // 位移 / 過渡 / 來源半透(`--opacity-disabled` token)與把手屬性:lib/drag-sortable-list.ts(三處同一份)
   const sortable = useSortableListItem(sort.id)
+  const ref = React.useRef<HTMLDivElement>(null)
+  usePanelRemovalRelay(ref)
   // **#5 fix(2026-05-04)**:row 內水平 gap = gap-2 (8px),layoutSpace 規則 5 緊密相關
   // SurfaceBody row↔row vertical 仍 tight(12)— 不同 row 不緊密
   return (
-    <div ref={sortable.setNodeRef} style={sortable.style} className="flex items-center gap-2">
+    <div ref={useComposedRefs(ref, sortable.setNodeRef)} style={sortable.style} className="flex items-center gap-2">
       <ItemInlineActionButton
         icon={GripVertical}
         size="sm"

@@ -19,7 +19,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { canStartColumnFilter } from './lib/column-meta'
 import type { dateFilterFormat } from './lib/date-format'
-import { focusAfterPanelRowRemoval } from './lib/panel-row-removal'
+import { focusAfterPanelRowRemoval, usePanelRemovalRelay } from './lib/panel-row-removal'
 import { FieldControlGroup } from '@/design-system/components/FieldControlGroup/field-control-group'
 import type { ColumnType } from './column-types'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
@@ -195,7 +195,7 @@ function ConjunctionLabel({
   }
   // index === 1:可切換的 AND/OR Select
   return (
-    <div className={cn('shrink-0 grid', narrow && narrow.conjunction)} style={layout.conjunction} data-panel-conjunction="">
+    <ConjunctionBox className={cn('shrink-0 grid', narrow && narrow.conjunction)} style={layout.conjunction}>
       {fit('1.5rem + 2 * var(--field-bleed)')}
       <Select
         size="sm"
@@ -207,8 +207,14 @@ function ConjunctionLabel({
         onChange={(v) => onChange(v as Conjunction)}
         aria-label={labels.conjunctionAriaLabel}
       />
-    </div>
+    </ConjunctionBox>
   )
+}
+
+function ConjunctionBox(props: React.HTMLAttributes<HTMLDivElement>) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  usePanelRemovalRelay(ref)
+  return <div ref={ref} {...props} data-panel-conjunction="" />
 }
 
 // 只有時間的欄還沒有自己的條件,套日期的條件一定 0 筆 → 不能新選(filter-operators.spec.md「2026-05-02 v3 datetime 拍板」第 13 項)。
@@ -239,6 +245,8 @@ export function FilterRow({
   minWidth?: string
   labels: ResolvedDataTableFilterPanelLabels
 }) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  usePanelRemovalRelay(ref)
   const colInfo = columnOfField(filterableColumns, condition.field)
   const field = colInfo?.id ?? condition.field
   const fieldOptions = React.useMemo(
@@ -258,7 +266,7 @@ export function FilterRow({
   //   - **#5 fix**:row 內水平 gap = `gap-2` (8px),layoutSpace 規則 5 緊密相關
   //   - **#2 fix**:FilterValuePicker 直接是 FieldControlGroup direct child(無 wrapper div),CSS variants 命中正確
   return (
-    <div className="flex items-center gap-2" style={{ minWidth }}>
+    <div ref={ref} className="flex items-center gap-2" style={{ minWidth }}>
       <ConjunctionLabel index={index} conjunction={conjunction} onChange={onChangeConjunction} layout={layout} mode={mode} labels={labels} />
       <FieldControlGroup width="fill" className={cn('flex-1 min-w-0 grid grid-cols-[var(--filter-tracks)]', layout.narrow && NARROW[mode].cells)}
         style={{ ['--filter-tracks' as string]: layout[hasValueCell ? 'tracks' : 'tracksNoValue'], ['--filter-tracks-narrow' as string]: layout.narrow?.[hasValueCell ? 'tracks' : 'tracksNoValue'] }}>
@@ -329,8 +337,10 @@ export function GroupBlock({
   // 群組刪光條件時焦點的退路 =「加入巢狀篩選」
   const groupRef = React.useRef<HTMLDivElement>(null)
   const addRef = React.useRef<HTMLButtonElement>(null)
+  const ref = React.useRef<HTMLDivElement>(null)
+  usePanelRemovalRelay(ref)
   return (
-    <div className="flex items-start gap-2" style={{ minWidth }}>
+    <div ref={ref} className="flex items-start gap-2" style={{ minWidth }}>
       <div className="pt-2">
         <ConjunctionLabel index={index} conjunction={rootConjunction} onChange={onChangeRootConjunction} layout={layout} mode="nested" labels={labels} />
       </div>

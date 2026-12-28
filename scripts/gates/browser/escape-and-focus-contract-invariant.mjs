@@ -105,6 +105,7 @@
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鍵盤移除接力 > 規則 「不是使用者自己按的(別人刪了它、它變成不能移除而 × 不見)也照這幾條。」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「換到另一頁(開啟者連頁面外殼一起不見,認不出原來的位置)」
  * @implements packages/design-system/src/components/Accordion/accordion.spec.md#A11y 預設 「焦點接到那一段的 trigger、捲進畫面;trigger 停用 → 它的下一站;整段拿掉、或產品自己把焦點搬走 → 不動」
+ * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#5. AgentThinking(思考塊) 「回覆完自動收合時焦點還在步驟的連結上 → 標題」
  * @implements packages/design-system/src/components/Alert/alert.spec.md#A11y 預設 「同一下關掉 Alert 又開對話框也一樣:對話框關閉後,焦點回進 Alert 之前的那一顆」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「檢視跟編輯同一種寫法,都是日期加時間」
  * @font-independent: 量字寬的只有 F-tag-late-remove 一列:標籤是英數字「Q3 supplier 2026」,框的寬照當下量到的字現算,再多一顆移除鈕看有沒有重判;不靠中文字寬(BL-276)。
@@ -227,7 +228,7 @@
  *   T-truncated-field  人員欄位(單選;多選只選一位)的名字被截:Tab 停在欄位上 → 提示顯示全名;停到頭像上只有名片(BL-1336)
  *   T-truncated-link   截斷的字裡面是連結:Tab 到連結 → 提示顯示全文;包著輸入框的提示,Tab 進輸入框不冒出來(BL-1048)
  *   F-remove           FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 焦點接到下一顆 ×(不是上傳鈕)
- *   F-fold-accordion   手風琴裡焦點所在的那一段被產品收起 → 那一段的標題(從裡面開的確認框按「送出」同時收起也算;一般與減少動態各一次)
+ *   F-fold-accordion   手風琴裡焦點所在的那一段被產品收起 → 那一段的標題(從裡面開的確認框按「送出」同時收起也算;一般與減少動態各一次);代理的思考塊回覆完自己收起同一條
  *   F-remove-outside   焦點在標籤 / 人員 / 附件的 × 上,那一項從外面被拿掉 → 照同一條順序接到下一顆 ×、清空回欄位(FileUpload 的檔案列在 overlay-shortcut-scope-invariant.mjs)
  *   F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(2026-11-29,下游工作區 H15 / H19)產品自組清單
  *                      (ul 三列、列尾 DS Button × 掛 data-collection-remove、列後面一份量寬用的隱形 ×,退路 fallback = 上方「新增成員」輸入框)用公開做法
@@ -1214,19 +1215,26 @@ const MUTANTS = [
     what: '手風琴收起時不接(修前:焦點掉到 body)',
     file: 'components/Accordion/accordion.tsx',
     expectRed: ['F-fold-accordion'],
-    apply: (src) => replaceOnce(src, /\n {4}relayDetachingItem\(body, \[\], item, landing, \{\}\)/, ''),
+    apply: (src) => replaceOnce(src, /\n {4}if \(body && item && trigger\) relayFoldedContent[^\n]*/, ''),
+  },
+  {
+    id: 'fold-thinking-dropped',
+    what: '思考塊回覆完自己收起時不接(修前:焦點掉到 body)',
+    file: 'components/AgentPanel/agent-panel.tsx',
+    expectRed: ['F-fold-accordion'],
+    apply: (src) => replaceOnce(src, /\n {4}if \(body && root && [^\n]*relayFoldedContent[^\n]*/, ''),
   },
   {
     id: 'fold-accordion-dialog',
     what: '手風琴收起時不替從裡面開的確認框留落點(減少動態時兩個同一刻收,焦點到下一段的標題)',
-    file: 'components/Accordion/accordion.tsx',
+    file: 'lib/collection-removal-focus.ts',
     expectRed: ['F-fold-accordion'],
-    apply: (src) => replaceOnce(src, /\n {4}claimLanding\(body, landing\)/, ''),
+    apply: (src) => replaceOnce(src, /\n {2}claimLanding\(body, landing\)/, ''),
   },
   {
     id: 'fold-accordion-disabled-title',
     what: '手風琴的標題停用了也只認它(接不住,焦點掉到 body)',
-    file: 'components/Accordion/accordion.tsx',
+    file: 'lib/collection-removal-focus.ts',
     expectRed: ['F-fold-accordion'],
     apply: (src) => replaceOnce(src, /canTakeFocus\(trigger\) \? trigger : focusTargetOutside\(trigger\)/, 'trigger'),
   },
@@ -4045,7 +4053,7 @@ import { Rating } from '@/design-system/components/Rating/rating'
 import { Coachmark } from '@/design-system/components/Coachmark/coachmark'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/design-system/components/Accordion/accordion'
-import { AgentPromptInput, AgentPanelHeader, AgentPanel, AgentConversation, AgentDecisionCard, AgentMessage, AgentToolbar } from '@/design-system/components/AgentPanel/agent-panel'
+import { AgentPromptInput, AgentPanelHeader, AgentPanel, AgentConversation, AgentDecisionCard, AgentMessage, AgentThinking, AgentToolbar } from '@/design-system/components/AgentPanel/agent-panel'
 import { AgentFab, AgentFabDock, AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { AppShell, AppShellAside, useAppShell } from '@/design-system/components/AppShell/app-shell'
 import { MixedContent } from '@/design-system/components/Sidebar/sidebar.stories'
@@ -5395,6 +5403,12 @@ function FoldScene() {
       <Dialog open={asking} onOpenChange={setAsking}><DialogContent aria-describedby={undefined}><DialogTitle>送審?</DialogTitle><button type="button" data-yes onClick={() => { setAsking(false); setOpen(['a']) }}>送出</button></DialogContent></Dialog>
     </div>
   )
+}
+// 同上:代理回覆完,思考塊自己收起,焦點還在步驟的連結上
+function ThinkingFoldScene() {
+  const [thinking, setThinking] = React.useState(true)
+  React.useEffect(() => { window.__fold = () => setThinking(false) }, [])
+  return <><AgentThinking thinking={thinking} steps={['查了三份報價單', <a key="s" href="#s" data-save="b">讀合約第 4 條</a>]} /><button type="button" data-after>之後</button></>
 }
 function RenameScene() {
   const [title, setTitle] = React.useState('發布公告草稿')
@@ -7086,6 +7100,7 @@ const SCENES = {
   composer: () => <ComposerScene />,
   outside: () => <OutsideScene />,
   foldAccordion: () => <FoldScene />,
+  foldThinking: () => <ThinkingFoldScene />,
   rename: () => <RenameScene />,
   pagination: () => <PaginationScene />,
   labelAction: () => <LabelActionScene />,
@@ -9013,12 +9028,14 @@ async function runChecks(page, only, claim = () => true) {
     ['標題同時停用', '[data-save="b"]', () => page.evaluate(() => window.__fold(true)), '通知'],
     ['產品自己搬到第一段', '[data-own="b"]', enter, '基本資料欄位'],
     ['焦點在別處', '[data-after]', fold, '之後'],
+    ['思考塊:回覆完自己收起', '[data-save="b"]', fold, '思考過程', 'foldThinking'],
+    ['思考塊:焦點在別處', '[data-after]', fold, '之後', 'foldThinking'],
   ]
   const landed = []
   for (const reducedMotion of ['no-preference', 'reduce']) {
     await page.emulateMedia({ reducedMotion })
-    for (const [how, from, act, want] of cells) {
-      await scene('foldAccordion')
+    for (const [how, from, act, want, name = 'foldAccordion'] of cells) {
+      await scene(name)
       await d.focus(from); await act()
       await page.waitForFunction(() => !document.querySelector('[data-save="b"]'), null, { timeout: WAIT_CAP_MS }); await d.settle(); await d.focusStable()
       const at = await page.evaluate(() => document.activeElement.getAttribute('aria-label') ?? (document.activeElement === document.body ? 'body' : document.activeElement.textContent))
@@ -9026,7 +9043,7 @@ async function runChecks(page, only, claim = () => true) {
     }
   }
   await page.emulateMedia({ reducedMotion: null })
-  check('F-fold-accordion', 'contract', '手風琴(可同時展開多段)裡焦點所在的那一段被產品收起 → 焦點到那一段的標題;標題同時停用 → 下一站;產品自己搬走、焦點在別處 → 不動(修前:掉到 body)',
+  check('F-fold-accordion', 'contract', '手風琴(可同時展開多段)裡焦點所在的那一段被產品收起 → 焦點到那一段的標題;標題同時停用 → 下一站;產品自己搬走、焦點在別處 → 不動;代理的思考塊回覆完自己收起 → 它的標題(修前:掉到 body)',
     landed.every((c) => c.at === c.want), landed)
   })
 

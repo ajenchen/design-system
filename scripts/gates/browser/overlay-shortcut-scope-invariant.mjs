@@ -1691,7 +1691,7 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /(arrows === 'faded' \? )stepArrowAt\([^)]*\) : undefined/, "$1stageAnyArrow : undefined").replace('const pressStartedOnFadedArrowRef', "const stageAnyArrow = {} as any\n  const pressStartedOnFadedArrowRef").replace('pressStartedOnFadedArrowRef.current === arrow', 'pressStartedOnFadedArrowRef.current') },
   { id: 'viewer-faded-blocks-wheel', group: 'viewer-arrow', what: '淡出的箭頭擋住底下的圖', file: VIEWER, red: ['viewer-arrow-faded-wheel'],
     apply: (s) => replaceOnce(s, /'opacity-0 pointer-events-none'/, "arrows === 'faded' ? 'opacity-0' : 'opacity-0 pointer-events-none'") },
-  { id: 'upload-list-not-held', group: 'upload-held', what: '一停用清單就變成不能停的', file: UPLOAD, red: ['upload-held-row', 'upload-held-button', 'upload-held-window'],
+  { id: 'upload-list-not-held', group: 'upload-held', what: '一停用清單就變成不能停的', file: UPLOAD, red: ['upload-held-row', 'upload-held-button', 'upload-held-window', 'upload-held-row-gone'],
     apply: (s) => replaceOnce(s, / \|\| listHeld\)/, ')') },
   { id: 'upload-list-held-forever', group: 'upload-held', what: '焦點離開後清單還能停', file: UPLOAD, red: ['upload-held-row', 'upload-held-button', 'upload-held-window'],
     apply: (s) => replaceOnce(s, /\n {8}onBlur=\{handleFileListBlur\}/, '') },

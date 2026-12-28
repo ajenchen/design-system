@@ -39,6 +39,8 @@ import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-ki
 import { FieldInnerLayerProvider } from '@/design-system/components/Field/field-context'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import { ItemInlineActionButton, ItemLabel } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
+import { focusableContainer, relayDetachingItem } from '@/design-system/lib/collection-removal-focus'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { type DragItemKind, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { dragHandleCursorClass } from '@/design-system/lib/drag-visual'
@@ -196,9 +198,15 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
     const sortable = useSortableListItem(id, { disabled: locked })
     // ref callback 只依賴 setNodeRef(dnd-kit 給的穩定函式)與 forwardedRef —— 先解構,依賴才寫得出來(react-hooks/exhaustive-deps)
     const { setNodeRef } = sortable
+    const rowRef = React.useRef<HTMLDivElement>(null)
     const ref = useComposedRefs<HTMLDivElement>(React.useCallback((el: HTMLDivElement | null) => {
       setNodeRef(el)
-    }, [setNodeRef]), forwardedRef)
+    }, [setNodeRef]), rowRef, forwardedRef)
+    // 焦點在這一列裡、它從外面被拿掉 → 下一列(→ 上一列)的第一顆,不是同一顆後綴:使用者沒有要對下一列做什麼(spec「行為」)
+    useLayoutEffect(() => () => {
+      const row = rowRef.current, list = row?.parentElement
+      if (row && list) relayDetachingItem(row, Array.from(list.children, (el) => (el === row ? row : el.querySelector('button')) as HTMLElement), list, () => focusableContainer(list))
+    }, [])
     const selectable = onSelect !== undefined
     const { t } = useI18n()
     const lockId = React.useId()

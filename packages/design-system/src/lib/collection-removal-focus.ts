@@ -42,6 +42,8 @@
  */
 
 import * as React from 'react'
+import { focusTargetOutside } from '@/design-system/lib/focus-after-trigger'
+import { claimLanding } from '@/design-system/lib/landing-claims'
 import { canTakeFocus, giveBack, handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, noteDetachingFocus, relayRemovedFocus, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 
 /** 每一項的移除鈕掛 `data-collection-remove`(Tag 的 ×、PeoplePicker 頭像的 ×、FileUpload 的 ×、產品清單列尾的 ×);本選擇器是 `selector` 的預設值。 */
@@ -93,6 +95,16 @@ export function relayDetachingItem(item: HTMLElement, all: readonly HTMLElement[
     if (item.isConnected || !host.isConnected || (layers.length > 0 && hasProductRemovedOpenerReplacement(element))) return
     relayRemovedFocus(held, host, landing, options)
   })
+}
+
+/**
+ * @internal 收起就拆掉內容的一塊(手風琴的一段、思考塊),在內容拆掉的那一刻(layout effect 的 cleanup)呼叫:焦點還在裡面、或在從它打開的浮層裡 → 標題鈕;
+ * 標題同時變成停用 → 它的下一站。整塊一起拿掉、產品自己搬走焦點 → 不動。
+ */
+export function relayFoldedContent(body: HTMLElement, trigger: HTMLElement, host: HTMLElement): void {
+  const landing = () => (canTakeFocus(trigger) ? trigger : focusTargetOutside(trigger))
+  claimLanding(body, landing) // 從裡面打開的確認框先拆掉了(減少動態時同一刻收):它還焦點時問這裡
+  relayDetachingItem(body, [], host, landing, {}) // 標題可能在畫面外(收起很長的一段)→ 要捲進來,看得到焦點在哪
 }
 
 /**

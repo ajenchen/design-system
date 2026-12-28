@@ -2,11 +2,8 @@ import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
-import { relayDetachingItem } from '@/design-system/lib/collection-removal-focus'
-import { focusTargetOutside } from '@/design-system/lib/focus-after-trigger'
-import { claimLanding } from '@/design-system/lib/landing-claims'
+import { relayFoldedContent } from '@/design-system/lib/collection-removal-focus'
 import { skipModified } from '@/design-system/lib/modifier-keys'
-import { canTakeFocus } from '@/design-system/lib/overlay-focus-return'
 import * as AccordionPrimitive from '@radix-ui/react-accordion'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -148,19 +145,13 @@ function useOpenAndSettled(ref: React.RefObject<HTMLDivElement | null>) {
   return settled
 }
 
-/**
- * 一段的內容。產品把這一段收起(按「存這一段」就收、從外面收)時焦點還在裡面、或在從它打開的浮層裡 → 接到這一段的標題鈕
- *(accordion.spec.md「A11y 預設」);標題同時變成停用 → 它的下一站。整段或整個元件一起拿掉、產品自己搬走焦點 → 不動。
- */
+/** 一段的內容。產品把這一段收起(按「存這一段」就收、從外面收)時焦點還在裡面 → 接到這一段的標題鈕(accordion.spec.md「A11y 預設」) */
 function AccordionBody({ className, children }: { className?: string; children?: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null)
   useLayoutEffect(() => () => {
     const body = ref.current, content = body?.parentElement, item = content?.parentElement
     const trigger = body?.ownerDocument.getElementById(content?.getAttribute('aria-labelledby') ?? '')
-    if (!body || !item || !trigger) return
-    const landing = () => (canTakeFocus(trigger) ? trigger : focusTargetOutside(trigger))
-    claimLanding(body, landing) // 從裡面打開的確認框先拆掉了(減少動態時同一刻收):它還焦點時問這裡
-    relayDetachingItem(body, [], item, landing, {}) // 標題可能在畫面外(收起很長的一段)→ 要捲進來,看得到焦點在哪
+    if (body && item && trigger) relayFoldedContent(body, trigger, item)
   }, [])
   return <div ref={ref} className={cn('pb-4', className)}>{children}</div>
 }
