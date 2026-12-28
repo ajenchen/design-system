@@ -64,7 +64,7 @@ const AccordionTrigger = React.forwardRef<
   // 「asChild 分支內部仍渲染多 children」)。固定 anatomy 見 accordion.spec.md「邊界狀態」。
   Omit<React.ComponentPropsWithoutRef<typeof AccordionPrimitive.Trigger>, 'asChild'>
 >(({ className, children, onKeyDown, ...props }, ref) => {
-  const itemDisabled = React.useContext(AccordionItemDisabledContext)
+  const itemDisabled = React.useContext(AccordionItemDisabledContext) || !!props.disabled
   // 停著的這一段被停用:焦點留著、↑ ↓ 照樣往兩邊走(lib/focusable-disabled.ts)。沒停用時不帶 disabled,整組停用照舊由 Radix 給
   const { disabled, ...held } = useFocusableDisabled({ ...props, disabled: itemDisabled }, ref)
   return (

@@ -30,7 +30,8 @@
  *         V Enter / 空白 / 點擊不呼叫 handler(範例的 handler 會跳 Toast:沒跳 = 沒呼叫)、A 讀屏 disabled + 描述 = 原因 —— BTN / CHIP / PC(PC 只量 A / H)。
  *         握著焦點時被停用(held-*,DS 原始碼打包量,不需要 storybook):單選、分段、膠囊、側欄的列、摺疊標題、按鈕、行內動作 ——
  *         焦點留在那一項、Enter / 空白不觸發、方向鍵往兩邊走、離開後才換回原生停用、長相與原生停用相同;說明原因的整顆重新掛上,焦點接回來;
- *         停在側欄列的行內動作上、那一列被停用 → 焦點到那一列;整組停用照瀏覽器原生;焦點已經被產品接去別處就不搶。
+ *         停在側欄列的行內動作上、那一列被停用 → 焦點到那一列;整組停用照瀏覽器原生;焦點已經被產品接去別處就不搶;
+ *         整塊藏起再打開,焦點不自己跳回按鈕;摺疊標題自己帶的停用照樣算。
  *   紅: --selftest 逐一造回壞掉的形狀:有原因的項目改回原生 disabled / 選單跳過它(方向鍵跳過)、拿掉 aria-describedby(讀屏念不到)、拿掉 aria-disabled
  *       (讀屏當成可用)、Tooltip 整個不出、Enter 時把值切走 / 選單選了就關(值或選單有變的儀器靈敏度對照)、Tooltip 出在下方、
  *       Esc 一次全關(提示與選單一起關)、產品的描述蓋掉原因 —— 每一個都必須讓它點名的那幾格紅。
@@ -411,7 +412,12 @@ const CASES: Record<string, (off: boolean, all: boolean) => React.ReactNode> = {
   sidebar: (off) => <SidebarProvider><Sidebar><SidebarContent><SidebarMenu>{PLANS.map((p) => <SidebarMenuItem key={p}><SidebarMenuButton aria-label={p} isActive={p === '團隊版'} disabled={off && p === '團隊版'} onClick={did('點')} inlineActions={[{ icon: Trash2, label: '刪除' + p, onClick: did('刪') }]}>{p}</SidebarMenuButton></SidebarMenuItem>)}</SidebarMenu></SidebarContent></Sidebar></SidebarProvider>,
   accordion: (off) => <Accordion type="single" collapsible onValueChange={did('換')}>{PLANS.map((p) => <AccordionItem key={p} value={p} disabled={off && p === '團隊版'}><AccordionTrigger aria-label={p}>{p}</AccordionTrigger><AccordionContent>每月計費</AccordionContent></AccordionItem>)}</Accordion>,
   inline: (off) => <ItemInlineActionButton icon={Trash2} aria-label="團隊版" disabled={off} onClick={did('點')} />,
+  title: () => <Accordion type="single" collapsible onValueChange={did('換')}>{PLANS.map((p) => <AccordionItem key={p} value={p}><AccordionTrigger aria-label={p} disabled={p === '團隊版'}>{p}</AccordionTrigger><AccordionContent>每月計費</AccordionContent></AccordionItem>)}</Accordion>,
+  // off = 按鈕停用並說明原因,all = 整塊藏起(裡面有東西還在載入)
+  hide: (off, all) => <React.Suspense fallback={null}>{all && <Loading />}<Button aria-label="團隊版" disabled={off} disabledReason={WHY}>關閉面板</Button></React.Suspense>,
 }
+const never = new Promise(() => {})
+function Loading(): never { throw never }
 function Page({ id }: { id: string }) { const [now, set] = React.useState({ off: false, all: false }); w.__set = (next: any) => flushSync(() => set({ off: false, all: false, ...next })); return CASES[id](now.off, now.all) }
 const root = createRoot(document.getElementById('root')!)
 let n = 0
@@ -450,6 +456,22 @@ const HELD_ROWS = [
   heldRow('sidebar', 'sidebar', '側欄的列', { arrow: 'ArrowDown' }), heldRow('sidebar-action', 'sidebar', '側欄列上的行內動作 → 那一列', { arrow: 'ArrowDown', from: '刪除團隊版' }),
   heldRow('accordion', 'accordion', '摺疊標題', { arrow: 'ArrowDown' }), heldRow('inline', 'inline', '行內動作'),
   allRow('radio', '單選'), allRow('segment', '分段'),
+  { id: 'held-title', group: 'held', show: 'title', what: '摺疊標題自己帶的停用 → 原生停用、按了不展開', run: async ({ page, d }) => {
+    await page.evaluate(() => window.__item().click()); await d.settle()
+    const got = await page.evaluate(() => [window.__item().disabled ? '原生停用' : '不是原生停用', window.__did.length ? '展開了' : '沒展開'])
+    return [got.join() === '原生停用,沒展開', got.join('、')]
+  } },
+  { id: 'held-hide', group: 'held', show: 'hide', what: '停在按鈕上,整塊藏起、點空白處、再打開 → 焦點不自己跳回按鈕(打開時剛好停用也一樣)', run: async ({ page, d }) => {
+    const got = []
+    for (const next of [{}, { off: true }]) {
+      await page.evaluate(() => { window.__show('hide'); window.__item().focus(); window.__set({ all: true }) }); await d.settle()
+      if (await page.evaluate(() => window.__item().checkVisibility())) throw new InstrumentError('held-hide:整塊沒有藏起')
+      await page.evaluate(() => document.activeElement.blur()); await d.settle()
+      await page.evaluate((state) => window.__set(state), next); await d.settle()
+      got.push(await page.evaluate(() => window.__on()))
+    }
+    return [got.join() === '頁面,頁面', `再打開:焦點在 ${got[0]};打開時停用:焦點在 ${got[1]}`]
+  } },
   { id: 'held-elsewhere', group: 'held', show: 'elsewhere', what: '停用的同時產品把焦點給了新出現的輸入框 → 不搶', run: async ({ page, d }) => {
     await page.evaluate(() => { window.__item().focus(); window.__set({ off: true }) }); await d.settle()
     const on = await page.evaluate(() => window.__on()); return [on === '候補信箱', `焦點在 ${on}`]
@@ -468,6 +490,8 @@ const HELD_FILE = 'lib/focusable-disabled.ts', heldMutant = (id, what, file, red
 const HELD_MUTANTS = [
   heldMutant('native', '握著焦點也轉原生停用(修前)', HELD_FILE, ['radio', 'segment', 'chips', 'assist', 'sidebar', 'sidebar-action', 'accordion', 'inline'], (s) => replaceOnce(s, /enabled && \(busy \|\| \(props\.disabled && holdsFocus\(at\.current\)\)\)/, 'enabled && busy')),
   heldMutant('remount', '說明原因的整顆重新掛上,焦點沒接回來(修前)', HELD_FILE, ['segment-why', 'button-why'], (s) => replaceOnce(s, /held\.current = holdsFocus\(at\.current\)/, 'held.current = false')),
+  heldMutant('hide', '整塊藏起再打開也當成重新掛上,焦點自己跳回去', HELD_FILE, ['hide'], (s) => replaceOnce(s, /; queueMicrotask\(\(\) => \{ held\.current = false \}\)/, '')),
+  heldMutant('title', '摺疊標題自己帶的停用不算數', 'components/Accordion/accordion.tsx', ['title'], (s) => replaceOnce(s, / \|\| !!props\.disabled/, '')),
   heldMutant('steal', '接回焦點時不看產品是不是已經把它給了別處', HELD_FILE, ['elsewhere'], (s) => replaceOnce(s, /held\.current && el\.ownerDocument\.activeElement === el\.ownerDocument\.body/, 'held.current')),
   heldMutant('stuck', '焦點離開後不換回原生停用', HELD_FILE, ['radio', 'segment', 'chips', 'assist', 'sidebar', 'sidebar-action', 'accordion', 'inline'], (s) => replaceOnce(s, /look\(\); props\.onBlur/, 'props.onBlur')),
   heldMutant('acts', '停用了,按 Enter 還是照做', HELD_FILE, ['radio', 'chips', 'assist', 'assist-why', 'button-why', 'sidebar', 'sidebar-action', 'accordion', 'inline'], (s) => replaceOnce(replaceOnce(s, /\.filter\(\(\[key\]\) => KEPT_WHILE_DISABLED\.test\(key\)\)/, ''), /, onClick: blockActivation, onDoubleClick: blockActivation/, '')),

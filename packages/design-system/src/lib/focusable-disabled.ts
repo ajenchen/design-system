@@ -70,8 +70,9 @@ export function useFocusableDisabled<T extends HTMLElement, P extends Pick<React
     disabled: (props.disabled || busy) && !stays,
     onBlur: (e: React.FocusEvent<T>) => { look(); props.onBlur?.(e) },
     ref: useComposedRefs<T>(React.useCallback((el: T | null) => {
-      // 停用時外面多包一層提示(說明原因)會整顆重新掛上:原本握著焦點、焦點沒被別處接走 → 接回來
-      if (!el) held.current = holdsFocus(at.current)
+      // 停用時外面多包一層提示(說明原因)會整顆重新掛上:原本握著焦點、焦點沒被別處接走 → 接回來。
+      // 拆下與掛上在同一次更新裡才算;整塊先藏起、之後再打開(Suspense、Activity)也會拆下再掛上,那不接
+      if (!el) { held.current = holdsFocus(at.current); queueMicrotask(() => { held.current = false }) }
       else if (held.current && el.ownerDocument.activeElement === el.ownerDocument.body) el.focus({ preventScroll: true })
       at.current = el
     }, []), ref),
