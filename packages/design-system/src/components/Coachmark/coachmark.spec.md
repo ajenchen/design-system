@@ -30,7 +30,7 @@ Coachmark 是**主動推送的功能介紹浮層**——anchor 到特定 UI 元�
 Coachmark **就是** Popover 的 composition —— 不是競品。改 Popover 視覺(bg / border / shadow / radius / padding)Coachmark 自動跟進,不需雙邊同步。唯一 Coachmark 自己擁有的視覺決策:
 
 - **預設比 Popover 寬一階**:容納 media + 多行 description(主動推送內容量 > 篩選面板);固定單一寬度、無 size variant,具體寬度值見 `coachmark.tsx`
-- **Footer 分左右**:step 計數(左,`mr-auto`)+ actions(右;放不下時照 `../../patterns/overlay-surface/overlay-surface.spec.md`「SurfaceFooter」換到下一行)，把目前位置與可執行導覽分成兩個穩定區域
+- **Footer `justify-between`**:step 計數(左)+ actions(右)，把目前位置與可執行導覽分成兩個穩定區域
 - **Footer 不畫上分隔線**:`PopoverFooter` 預設帶上分隔線,Coachmark 傳 `!border-t-0` 拿掉(`coachmark.tsx`)。理由照程式註解原文:「footer 無上方分隔線(media + body + footer 視覺一氣呵成,不像 Dialog 需要 header/footer 分隔強化結構)」。所以整張卡的分隔線只有一條 —— 有 Header(傳了 `kind`)時 Header 底下那條(`PopoverHeader` 自帶);沒有 Header 就一條都沒有(見「Anatomy」)
 
 **外殼不是 Coachmark 的決策**:Popover 外殼沒有內距、帶 `overflow-hidden`(`../Popover/popover.spec.md`「結構化組合」、`popover.tsx` 的 `PopoverContent`),所以 Media 邊緣貼齊外殼圓角是沿用外殼的結果;Body / Footer 各自消費 overlay-surface 內距 token。`coachmark.tsx` 另寫的 `p-0 overflow-hidden` 與外殼重複,畫面不靠它。更正經過(2026-11-18)→ `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」。
@@ -90,7 +90,7 @@ SSOT 規則:**Coachmark 不重寫 Popover 的任何視覺 token**,只加自己�
 │   Title                        │
 │   Description                  │
 │ · · · · · · · · · · · · · · ·  │  ← 不畫線:Footer 拿掉 PopoverFooter 預設的上分隔線(見「與 Popover 的關係」)
-│ Footer                         │  ← 左 step 計數 / 右 actions
+│ Footer(justify-between)        │  ← 左 step 計數 / 右 actions
 │ 第 1 步，共 3 步[略過][下一步] │     多步驟第一步:有略過,無上一步
 │ 第 2 步，共 3 步[上一步][下一步]│     多步驟中段:有上一步,略過自動隱藏
 │                  [知道了]      │     單步驟:無步驟計數 / 上一步 / 略過,只 CTA

@@ -277,8 +277,7 @@ function placement(sf, row, locals) {
       if (r && isTitleLeftFrame(r)) { const t = attrValue(parent, 'title'); if (t !== undefined) { align = 'end'; titled = true } }
     }
     if (tagOf(parent) === 'ChromeHeader' && classTokens(parent).includes('justify-between') && at > 0) { align = 'end'; titled = true }
-    // 浮層 footer 裡面那一組:位置由 footer 定(靠右);自己又寫 justify-end 的(換行後每一行也靠右)同一回事,順序照判
-    if (RIGHT_FOOTERS.has(tagOf(parent)) && align !== 'between') return { align: 'end', titled: true, owner: 'footer' }
+    if (RIGHT_FOOTERS.has(tagOf(parent)) && align === 'start') return { align: 'end', titled: true, owner: 'footer' }
   }
   return { align, titled }
 }
@@ -465,8 +464,6 @@ export const A = { render: () => (
   ['同 variant 內 danger 在前(靠左)→ A1', 'x.stories.tsx', T(`<ButtonGroup>\n  <Button variant="secondary" danger>放棄變更</Button>\n  <Button variant="secondary">儲存草稿</Button>\n</ButtonGroup>`), [['A1', 6]]],
   ['primary + danger 不受 danger 規則影響 → 綠', 'x.stories.tsx', T(`<ButtonGroup>\n  <Button variant="primary" danger>永久刪除</Button>\n  <Button variant="tertiary">取消</Button>\n</ButtonGroup>`), []],
   ['圖示鈕(工具層)不參與排序 → 綠', 'x.stories.tsx', T(`<ButtonGroup>\n  <Button variant="primary">新增</Button>\n  <Button variant="tertiary">匯出</Button>\n  <Button variant="text" iconOnly aria-label="設定" />\n</ButtonGroup>`), []],
-  ['浮層 footer 裡那一組自己也寫 justify-end、primary 在右 → 綠', 'x.tsx', T(`<SurfaceFooter>\n  <Button variant="tertiary" className="mr-auto">清除</Button>\n  <div className="flex flex-wrap items-center justify-end gap-2">\n    <Button variant="tertiary">上一題</Button>\n    <Button variant="primary">送出</Button>\n  </div>\n</SurfaceFooter>`), []],
-  ['同一組 primary 在左 → A1', 'x.tsx', T(`<SurfaceFooter>\n  <Button variant="tertiary" className="mr-auto">清除</Button>\n  <div className="flex flex-wrap items-center justify-end gap-2">\n    <Button variant="primary">送出</Button>\n    <Button variant="tertiary">上一題</Button>\n  </div>\n</SurfaceFooter>`), [['A1', 8]]],
   ['三元運算式擇一(確定 / 關閉)不當成兩顆並排 → 綠', 'x.tsx', T(`<SurfaceFooter>\n  <Button variant="tertiary" className="mr-auto">此刻</Button>\n  {ok ? <Button variant="primary">確定</Button> : <Button variant="tertiary">關閉</Button>}\n</SurfaceFooter>`), []],
   ['置中的空狀態 action 不判順序 → 綠', 'x.stories.tsx', T(`<Empty title="開始" description="d" action={\n  <ButtonGroup>\n    <Button variant="tertiary">從範本</Button>\n    <Button variant="primary">從零建立</Button>\n  </ButtonGroup>\n} />`), []],
   ['直排 primary 最上 → 綠;最下 → A1', 'x.stories.tsx', T(`<>\n<ButtonGroup orientation="vertical">\n  <Button variant="primary">確認送出</Button>\n  <Button variant="tertiary">取消</Button>\n</ButtonGroup>\n<ButtonGroup orientation="vertical">\n  <Button variant="tertiary">取消</Button>\n  <Button variant="primary">確認送出</Button>\n</ButtonGroup>\n</>`), [['A1', 11]]],

@@ -251,12 +251,11 @@ function DataTableSortManagerInner<TData extends RowData>({
         {/* B1 加排序 → tertiary,parallel filter「加篩選」(root-level CTA 對等視覺重量)。
             同一排最右「清除全部」(user 2026-11-11「該按鈕應該放在 add sort 那排然後直接靠在最右邊？」):tertiary variant
             (user 2026-11-12 「第四批成品的問題都照你建議，但清除全部的按鈕用TERTIARY」;2026-11-12 前是 text);沒有排序時不出現(同 Combobox「清除全部」有值才出現、標題列「恢復預設」與預設不同才出現)。 */}
-        <div className="flex flex-wrap items-center justify-end gap-2" data-panel-add-row="">{/* 放不下時按鈕換到下一行:同 overlay-surface.spec.md「SurfaceFooter」 */}
+        <div className="flex items-center justify-between gap-2" data-panel-add-row="">
           <Button
             ref={addRef}
             variant="tertiary"
             size="sm"
-            className="mr-auto"
             startIcon={Plus}
             onClick={addSort}
             disabled={sorting.length >= sortableColumns.length}

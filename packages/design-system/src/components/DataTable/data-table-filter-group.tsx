@@ -358,8 +358,8 @@ export function GroupBlock({
           />
         ))}
         {/* Q9 — text variant 對齊 inline 派 + 視覺輕量 */}
-        <div className="flex flex-wrap items-center justify-end">
-          <Button ref={addRef} variant="text" size="sm" className="mr-auto" startIcon={Plus} onClick={onAddCondition} disabled={!canAddCondition}>
+        <div className="flex items-center justify-between">
+          <Button ref={addRef} variant="text" size="sm" startIcon={Plus} onClick={onAddCondition} disabled={!canAddCondition}>
             {labels.addNestedFilter}
           </Button>
           {group.children.length === 0 && (
