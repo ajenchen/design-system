@@ -2491,7 +2491,7 @@ const OPEN_MUTANTS = [
   { id: 'stack-dim-sibling', group: 'mask', what: '下面那個放在頁面裡的容器時認不到上面還有一個(只有掛在 body 的會變暗)', file: 'styles/base.css', red: ['O-stack-dim'],
     css: 'body:not(:has(> [data-coexistence-mask] ~ [data-coexistence-mask])) > * [data-coexistence-mask] + [data-state]::after { content: none !important }' },
   { id: 'keep-given-frozen', group: 'mask', what: '要保留的只在打開那一刻問一次:後來才出現的 AI 面板按不到', file: 'lib/overlay-coexistence.ts', red: ['O-keep-given'],
-    apply: (src) => replaceOnce(src, /const kept = mountedOf\(keep\), last/, 'const kept = applied.current?.stay.filter((el) => el.isConnected) ?? mountedOf(keep), last') },
+    apply: (src) => replaceOnce(replaceOnce(src, /const kept = mountedOf\(keep\), last/, 'const kept = (applied.current as any)?.first ?? mountedOf(keep), last'), /applied\.current = \{ stay, /, 'applied.current = { ...{ first: kept }, stay, ') },
   { id: 'keep-undo-first', group: 'mask', what: '重畫一次就先放開整頁、再停用一次:頁面大時打一個字就要整頁重算樣式', file: 'lib/overlay-coexistence.ts', red: ['O-keep-inline'],
     apply: (src) => replaceOnce(src, /const undo = suppressOutside\(\(\) => stay\)/, 'last?.undo(); const undo = suppressOutside(() => stay)') },
   { id: 'keep-late-off', group: 'mask', what: '重畫、換掉保留的節點時整頁重做,連後來疊上來的確認框、下拉也停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-inline', 'O-keep-swap', 'O-keep-page', 'O-stack-apart', 'O-stack-nested', 'O-over-load', 'O-ask-open', 'O-ask-frame', 'O-stack-body'],
