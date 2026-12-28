@@ -15,15 +15,18 @@ import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { dispatchRelayedKey, getLastUserInput, isRealPointerMove } from '@/design-system/hooks/use-input-modality'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 
+/** 交給 cmdk 的「沒有反白」:沒有選項會用的值(為什麼不是空字串見下) */
+const NO_OPTION = '\0'
+
 /**
  * Command 根掛的那一份:指標真的移動、而且移到停用列上 → 清掉 cmdk 的反白,並記下清掉當下的最近一次使用者輸入(`releasedAtRef`,
  * 給 observer 判 cursorStaysReleased)。回傳的 `value` / `onPointerMoveCapture` 原樣交給 cmdk 根(consumer 的 onPointerMoveCapture 先跑)。
  * 清掉的方法:cmdk 沒有公開的「取消反白」,只有受控 `value`(它在 layout effect 裡寫進 state.value:
  * cmdk 1.1.1 `dist/index.mjs` `k(()=>{if(R!==void 0){let e=R.trim();n.current.value=e,E.emit()}},[R])`)。
- * 非受控時傳一次 `value=""`(`moveToRef`),下一次 render 收回(子層 cmdk 的 layout effect 先跑完,才輪到這裡的);受控時交給 consumer 的 onValueChange。
- * 整塊藏起再打開(React `Activity`、重新載入)時 layout effect 會重跑,cmdk 每一列重新登記,沒有反白就自己選第一項、捲到它、回報給 consumer。
- * 還在清掉的狀態:那一次不回報(`report`);非受控的在同一輪再清一次、把清單捲回原處。受控的 `value` 由 cmdk 自己寫回去 ——
- * 藏著時 consumer 給了新的值就照那個值,不算還在清掉。
+ * 交給它的是 `NO_OPTION`,不是空字串:空字串它當成「還沒選」,每掛上一列就自己選第一項(同檔 `item:` 的 `n.current.value||W()`)——
+ * 只畫看得到的列的長清單捲遠了、整塊藏起再打開(React `Activity`、重新載入)都會掛上列,反白就跑回看不見的第一項,按 Enter 會選到它。
+ * 非受控時傳一次(`moveToRef`),下一次 render 收回(子層 cmdk 的 layout effect 先跑完,才輪到這裡的);受控時 consumer 的 onValueChange 收到 '',
+ * 它傳回來的 '' 在還沒有新的反白之前換成 `NO_OPTION`;傳別的值(例:藏著時換了一項)就照那個值,不算還在清掉。
  */
 export function useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChange, onPointerMoveCapture, getActiveOption }: {
   rootRef: React.RefObject<HTMLDivElement | null>
@@ -33,28 +36,16 @@ export function useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChang
   getActiveOption: (root: HTMLElement) => HTMLElement | null
 }) {
   const releasedAtRef = React.useRef<object | null>(null)
-  const [once, setOnce] = React.useState<string>() // 只交給 cmdk 一次的反白;'' = 清掉
+  const [once, setOnce] = React.useState<string>() // 只交給 cmdk 一次的反白
   useLayoutEffect(() => {
     if (once !== undefined) setOnce(undefined)
   }, [once])
   /** 把反白換到那一項('' = 清掉),清單不會捲;反白的那一項被拿掉時,command.tsx followListContent 也用它 */
-  const moveToRef = useLatest((next: string) => (value !== undefined ? onValueChange?.(next) : setOnce(next)))
-  const awayRef = React.useRef(false) // 整塊藏著(或正在打開、還沒輪到下面這一支)
+  const moveToRef = useLatest((next: string) => (value !== undefined ? onValueChange?.(next) : setOnce(next || NO_OPTION)))
+  // 整塊藏起再打開:反白還是清掉的(藏著時按過鍵也算,那些鍵不是按給這份清單的)
   useLayoutEffect(() => {
-    awayRef.current = false
-    let raf = 0
     if (releasedAtRef.current) releasedAtRef.current = getLastUserInput()
-    if (releasedAtRef.current && value === undefined) {
-      const port = rootRef.current?.querySelector('[data-radix-scroll-area-viewport]'), top = port?.scrollTop
-      setOnce('')
-      raf = requestAnimationFrame(() => port?.scrollTo?.({ top, behavior: 'instant' }))
-    }
-    return () => { awayRef.current = true; cancelAnimationFrame(raf) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在掛上與再打開時跑(上方說明);value 每次都是最新那一次渲染的(2026-12-27 新增)
   }, [])
-  const report = (next: string) => {
-    if (!(awayRef.current && releasedAtRef.current)) onValueChange?.(next)
-  }
   const handlePointerMoveCapture = (event: React.PointerEvent<HTMLDivElement>) => {
     onPointerMoveCapture?.(event)
     const root = rootRef.current
@@ -62,7 +53,7 @@ export function useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChang
     releasedAtRef.current = getLastUserInput()
     moveToRef.current('')
   }
-  return { releasedAtRef, moveToRef, value: once ?? value, onValueChange: report, onPointerMoveCapture: handlePointerMoveCapture }
+  return { releasedAtRef, moveToRef, value: once ?? (value === '' && releasedAtRef.current ? NO_OPTION : value), onPointerMoveCapture: handlePointerMoveCapture }
 }
 
 export type CursorRelease = Pick<ReturnType<typeof useCursorReleaseOnDisabledPointer>, 'releasedAtRef' | 'moveToRef'>

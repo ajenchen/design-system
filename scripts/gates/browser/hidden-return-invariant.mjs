@@ -109,10 +109,9 @@ const MUTANTS = [
   ['select-drag', 'select-drag', '自己捲的那一下也當成使用者捲的,清單又變矮就不跟了(修前)', 'components/Command/command.tsx', swap(/!\(event && now\.value === last\?\.value && isSame\(now\.top, last\.top\)\)/, 'true')],
   ['select-half', 'select-half', '差零點幾 px 就當成動過,把它整列捲進來', 'components/Command/command.tsx', swap(/Math\.abs\(a - b\) < 1/, 'a === b')],
   ['command-late', ['command', 'command-late', 'command-shorter', 'command-shrink'], '沒有記過也放回最上面', 'components/Command/command.tsx', swap(/const putBack = \(\) => \{/, "$&\n    if (!kept) { port?.scrollTo({ top: 0 }); note() }")],
-  ['command-cleared', 'command-cleared', '自己管值的不再清一次,反白又回到第一項(修前)', 'components/Command/command-pointer-release.ts', swap(/if \(releasedAtRef\.current && value === undefined\)/, 'if (false)')],
-  ['command-cleared-top', 'command-cleared', '反白清了,清單還是被 cmdk 捲到第一項', 'components/Command/command-pointer-release.ts', swap(/port\?\.scrollTo\?\.\(\{ top, behavior: 'instant' \}\)/, 'undefined')],
+  ['command-cleared', 'command-cleared', '清掉反白時交給 cmdk 空字串,重新登記時它又選回第一項(修前)', 'components/Command/command-pointer-release.ts', swap(/next \|\| NO_OPTION/, 'next')],
   ['command-cleared-key', 'command-cleared-held', '照清掉那一刻的輸入判,藏著時按過鍵就把第一項補回來', 'components/Command/command-pointer-release.ts', swap(/if \(releasedAtRef\.current\) releasedAtRef\.current = getLastUserInput\(\)\n/)],
-  ['command-cleared-told', ['command-cleared-held', 'command-cleared-moved'], 'cmdk 自己選的第一項照樣回報出去,蓋掉外面的值(修前)', 'components/Command/command-pointer-release.ts', swap(/if \(!\(awayRef\.current && releasedAtRef\.current\)\) /)],
+  ['command-cleared-told', ['command-cleared-held', 'command-cleared-moved'], '外面管值的照樣傳空字串進去,cmdk 自己選的第一項蓋掉外面的值(修前)', 'components/Command/command-pointer-release.ts', swap(/value === '' && releasedAtRef\.current \? NO_OPTION : value/, 'value')],
 ]
 
 const launch = () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })

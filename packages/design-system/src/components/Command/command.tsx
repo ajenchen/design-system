@@ -140,7 +140,7 @@ export function moveCursorToFirstOption(root: HTMLElement) {
 }
 
 /** 這幾種 = 使用者動手了;`pointermove` 另外要是真的在動(捲動後瀏覽器補發的不算) */
-const USER_ACTS = ['keydown', 'pointerdown', 'pointermove', 'wheel'] as const
+const USER_ACTS = ['keydown', 'pointerdown', 'pointermove', 'click', 'wheel'] as const
 /** 不搬走反白、也不捲清單的鍵;`Home` 就是「回第一項」(DS 自己也用它,見 moveCursorToFirstOption) */
 const IDLE_KEYS = /^(Home|Shift|Control|Alt|Meta|CapsLock)$/
 const isSame = (a: number, b: number) => Math.abs(a - b) < 1 // 換算過縮放、捲動取整之後,同一個位置會差零點幾 px
@@ -166,13 +166,13 @@ function followListContent(root: HTMLElement, kept: ReturnType<typeof rowPlace> 
   const searchText = () => root.querySelector<HTMLInputElement>('[cmdk-input]')?.value ?? root.dataset.typed
   let actedAt = searchText() // 使用者上一次動手時的搜尋字(打字那一下的 keydown 在字變之前)
   let last = kept, head: string | null | undefined // 反白那一項上一次在哪(清單空著、遠端等結果時不更新)、那時的第一項是誰
-  const note = (event?: Event) => { // 手指點下去才反白,可能同一刻就被拿掉 → 按下時先記;停用項按了不會反白,不記
+  const note = (event?: Event) => { // 手指點了才反白,可能同一刻就被拿掉 → 點到時先記。不能在按下時記:按著的那 0.1 秒清單一有變動就被蓋掉。停用項點了不會反白,不記
     const row = (event && (event.target as Element).closest<HTMLElement>(SELECTABLE_OPTION_SELECTOR)) ?? getActiveOption(root), now = row && rowPlace(row)
     // 捲動事件晚一格才到:那一列離上緣沒變 = 我們自己剛捲的,不是使用者。這時重記,會把「清單又變矮了」當成使用者捲走的,之後就不捲了(拖視窗、手機鍵盤升起時每格都在矮)
     if (now && !(event && now.value === last?.value && isSame(now.top, last.top))) last = now
   }
   const onUserAct = (e: Event) => {
-    if (e.type === 'pointerdown') note(e)
+    if (e.type === 'click') note(e)
     if ((e.type !== 'pointermove' || isRealPointerMove()) && !IDLE_KEYS.test((e as KeyboardEvent).key)) actedAt = searchText()
   }
   let port: Element | null = null // 清單的捲動區
@@ -340,7 +340,7 @@ const Command = React.forwardRef<
           }}
           onPointerMoveCapture={release.onPointerMoveCapture}
           value={release.value}
-          onValueChange={release.onValueChange}
+          onValueChange={onValueChange}
           // @focus-suppress A — 程式游標:DOM 焦點可能在 cmdk 殼上
           // (殼 tabIndex -1:按到清單的空白處、或 consumer 自己把焦點放上來);SelectMenu 非搜尋模式放在 [cmdk-list];
           // 承擔者:CommandItem 的 data-[selected=true]:focus-ring-inset(下方 CommandItem 的 cursorByKeyboard 分支;原寫行號 331 已過期)畫在游標項上。
