@@ -1649,6 +1649,11 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
       if (busy || !canSubmit) return
       onSubmit()
     }
+    // 「送出」與「停止」在同一格互換:同一次連點的後面幾下、按住 Enter 的重複都還是在按原本那一顆,換上來的這顆不動作
+    const onePress = (act?: () => void) => ({
+      onClick: (e: React.MouseEvent) => { if (e.detail <= 1) act?.() },
+      onKeyDown: (e: React.KeyboardEvent) => { if (e.repeat && e.key === 'Enter') e.preventDefault() },
+    })
     const textareaRef = React.useRef<HTMLTextAreaElement | null>(null)
     // 登記給面板(AgentComposerContext):決策卡收起時把焦點交給這裡。只在登記的就是自己時才清,不清掉別的輸入框的登記。
     // 卡片收起時還沒有輸入框(consumer 卡片顯示時不畫輸入框)→ 面板記著欠一次焦點,這裡一登記就接手(claimPendingComposerFocus)。
@@ -1730,9 +1735,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
               iconOnly
               startIcon={StopFilled}
               aria-label={t('agent-panel', 'stopGenerating', '停止生成')}
-              // 「送出」同一格換成這顆:同一次連點的後面幾下、按住 Enter 的重複都是在按「送出」,不當成停止
-              onClick={(e) => { if (e.detail <= 1) onStop?.() }}
-              onKeyDown={(e) => { if (e.repeat && e.key === 'Enter') e.preventDefault() }}
+              {...onePress(onStop)}
               className="animate-overlay-enter fade-in-0 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none"
             />
           ) : (
@@ -1743,7 +1746,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
               startIcon={ArrowUp}
               aria-label={t('agent-panel', 'send', '送出')}
               disabled={!canSubmit}
-              onClick={submit}
+              {...onePress(submit)}
               className="animate-overlay-enter fade-in-0 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none"
             />
           )}

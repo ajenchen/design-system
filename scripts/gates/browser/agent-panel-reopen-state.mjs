@@ -12,6 +12,7 @@
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#3. AgentConversation(訊息卷軸區) 「判準是上次畫出來的訊息一則都沒留下」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#3. AgentConversation(訊息卷軸區) 「只認自己送出;代理的訊息、回覆變長、補載更早的訊息照舊不搶捲」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#7. AgentPromptInput 「這些還是在按「送出」,不算停止;重新按一次才停」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#7. AgentPromptInput 「同一次連點、按住 Enter 都不會把草稿送出去;重新按一次才送」
 // @font-independent: Range 只取段落 / 清單 / 引用第一個行框的左緣,比的是字左緣離代理那一則左緣的距離與段距;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 // ═══════════════════════════════════════════════════════════════════════════
 // AgentPanel 關閉後再打開:狀態必須還在(spec E 條「閱讀位置保存」/ F 條「初始化為關閉」)
@@ -116,7 +117,7 @@ function LogCase({ hidden = false }: { hidden?: boolean }) { // hidden:放面板
   ;(window as any).__draft = setDraft; (window as any).__count = setCount; (window as any).__first = setFirst // __first:第一則的 id;換一個大的 = 換到另一段對話
   return <div data-t="outer" style={{ height: 600 }}><div data-t="host" style={{ width: 400, height: 600, display: hidden ? 'none' : undefined }}><AgentPanel onClose={() => {}}>
     <AgentConversation>{Array.from({ length: count }, (_, i) => <AgentMessage key={first + i} role={i % 2 ? 'agent' : 'user'}>{'第 ' + (first + i + 1) + ' 則'}{i === 29 && <div data-t="grow" />}</AgentMessage>)}</AgentConversation>
-    <AgentPromptInput value={draft} onValueChange={setDraft} busy={busy} onSubmit={() => { setDraft(''); setBusy(true) }} onStop={() => { (window as any).__stops = ((window as any).__stops ?? 0) + 1; setBusy(false) }} /></AgentPanel></div></div>
+    <AgentPromptInput value={draft} onValueChange={setDraft} busy={busy} onSubmit={() => { ;(window as any).__sends = ((window as any).__sends ?? 0) + 1; setDraft(''); setBusy(true) }} onStop={() => { (window as any).__stops = ((window as any).__stops ?? 0) + 1; setBusy(false) }} /></AgentPanel></div></div>
 }
 const w = window as any
 const root = createRoot(document.getElementById('root')!)
@@ -433,9 +434,23 @@ const sendOnce = (how) => async ({ page }) => {
   const again = { stops: await page.evaluate(() => window.__stops), going: await stop.count() }
   return [during.stops === 0 && during.going === 1 && again.stops === 1 && again.going === 0, JSON.stringify({ during, again })]
 }
+const stopOnce = (how) => async ({ page }) => {
+  await page.evaluate(() => { window.__stops = 0; window.__draft('幫我排下一輪') })
+  const send = page.getByRole('button', { name: '送出' }), stop = page.getByRole('button', { name: '停止生成' })
+  const now = async () => { await twoFrames(page); return { ...await page.evaluate(() => ({ stops: window.__stops, sends: window.__sends, draft: document.querySelector('textarea').value })), going: await stop.count() } }
+  await send.click(); await stop.waitFor(); await page.evaluate(() => { window.__sends = 0; window.__draft('再加一條') }); await page.waitForTimeout(600) // 固定等待:過了系統的雙擊間隔,下面才是新的一次
+  if (how === 'twice') await stop.dblclick(); else { await stop.focus(); for (let i = 0; i < 4; i++) await page.keyboard.down('Enter'); await page.keyboard.up('Enter') }
+  const during = await now()
+  if (!during.stops) throw new Error('沒有停下來,量不到')
+  if (!during.going) { if (how === 'twice') { await page.waitForTimeout(600); await send.click() } else await page.keyboard.press('Enter') } // 固定等待:同上
+  const again = await now()
+  return [during.stops === 1 && during.sends === 0 && during.draft === '再加一條' && during.going === 0 && again.sends === 1 && again.going === 1, JSON.stringify({ during, again })]
+}
 const SEND_ROWS = [
   { id: 'send-twice', group: 'send', show: 'log-twice', what: 'S 雙擊「送出」→ 回覆照常進行;重新按一次「停止」才停', run: sendOnce('twice') },
   { id: 'send-held', group: 'send', show: 'log-held', what: 'S 焦點在「送出」按住 Enter 不放 → 同上', run: sendOnce('held') },
+  { id: 'stop-twice', group: 'send', show: 'log-stop-twice', what: 'S 框裡有草稿時雙擊「停止」→ 停下來、草稿留著;重新按一次「送出」才送', run: stopOnce('twice') },
+  { id: 'stop-held', group: 'send', show: 'log-stop-held', what: 'S 框裡有草稿時焦點在「停止」按住 Enter 不放 → 同上', run: stopOnce('held') },
 ]
 // ── H 系列(原始碼段):面板直接放在會被藏起來的那一格(分頁、收合的區塊);從上一頁回來(BL-1450)──
 const HOST_ROWS = [
@@ -491,9 +506,10 @@ const LOG_MUTANTS = [
   { id: 'log-older-own', group: 'log', what: '我方變多就算,不看是不是最後那一則換了', file: PANEL_FILE, red: ['log-older'], apply: (s) => replaceOnce(s, / && sent\.last !== sentRef\.current\.last/, '') },
 ]
 const SEND_MUTANTS = [
-  { id: 'send-second-stops', group: 'send', what: '雙擊的第二下當成按「停止」(修前)', file: PANEL_FILE, red: ['send-twice'], apply: (s) => replaceOnce(s, /if \(e\.detail <= 1\) onStop/, 'onStop') },
-  { id: 'send-repeat-stops', group: 'send', what: '按住 Enter 的重複當成按「停止」(修前)', file: PANEL_FILE, red: ['send-held'], apply: (s) => replaceOnce(s, /if \(e\.repeat && e\.key === 'Enter'\) e\.preventDefault\(\)/, '') },
-  { id: 'send-never-stops', group: 'send', what: '停止鈕按了沒反應', file: PANEL_FILE, red: ['send-twice', 'send-held'], apply: (s) => replaceOnce(s, /if \(e\.detail <= 1\) onStop\?\.\(\)/, '') },
+  { id: 'send-second-stops', group: 'send', what: '雙擊的第二下當成按「停止」(修前)', file: PANEL_FILE, red: ['send-twice'], apply: (s) => replaceOnce(s, /\.\.\.onePress\(onStop\)\}/, '...onePress(onStop)} onClick={() => onStop?.()}') },
+  { id: 'stop-second-sends', group: 'send', what: '雙擊「停止」的第二下當成按「送出」(修前)', file: PANEL_FILE, red: ['stop-twice'], apply: (s) => replaceOnce(s, /\.\.\.onePress\(submit\)\}/, '...onePress(submit)} onClick={submit}') },
+  { id: 'send-repeat-stops', group: 'send', what: '按住 Enter 的重複當成按換上來的那一顆(修前)', file: PANEL_FILE, red: ['send-held', 'stop-held'], apply: (s) => replaceOnce(s, /if \(e\.repeat && e\.key === 'Enter'\) e\.preventDefault\(\)/, '') },
+  { id: 'send-never-stops', group: 'send', what: '停止鈕按了沒反應', file: PANEL_FILE, red: ['send-twice', 'send-held', 'stop-twice', 'stop-held'], apply: (s) => replaceOnce(s, / \{\.\.\.onePress\(onStop\)\}/, '') },
 ]
 const HOST_MUTANTS = [
   { id: 'host-path-unwatched', group: 'host', what: '中間藏著的那一層沒有一開始就看著', file: PANEL_FILE, red: ['host-hidden-first'], apply: (s) => replaceOnce(s, /if \(!seen\.has\(el\)\) \{ seen\.add\(el\)/, "if (!seen.has(el) && (el === host || getComputedStyle(el).display !== 'none')) { seen.add(el)") },
