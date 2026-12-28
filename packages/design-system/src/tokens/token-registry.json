@@ -89,6 +89,105 @@
       "why": "原料:上面有語意色那一層用途名字包著它,元件經語意色取值(token-system.spec.md「三類」第 1 題)。產品不讀(現行規定 token-system.spec.md 舊版 L1 Primitive 列;user 2026-11-10 token 第 1 題甲)。設計系統裡只有分類色用途的標籤、頭像、月曆直接讀(color.spec.md「Primitive 色票與 Tag / Avatar 的消費」段;月曆事件方塊同段 CAT_EVENT)"
     },
     {
+      "match": "--_c1",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 1 階的公式(淺、深各一份),12 個色相共用,只給 primitives.css 自己的 --color-{色相}-1 算色用;深色只換這一條公式,色階不必再抄一次(color.spec.md「每一階的公式」)。元件與產品讀算好的色階或語意色,不讀公式"
+    },
+    {
+      "match": "--_c2",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 2 階的公式,跟 --_c1 那一列同一條規則"
+    },
+    {
+      "match": "--_c3",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 3 階的公式,跟 --_c1 那一列同一條規則"
+    },
+    {
+      "match": "--_c4",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 4 階的公式,跟 --_c1 那一列同一條規則"
+    },
+    {
+      "match": "--_c5",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 5 階的公式,跟 --_c1 那一列同一條規則"
+    },
+    {
+      "match": "--_c7",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 7 階的公式,跟 --_c1 那一列同一條規則"
+    },
+    {
+      "match": "--_c8",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 8 階的公式,跟 --_c1 那一列同一條規則"
+    },
+    {
+      "match": "--_c9",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 9 階的公式,跟 --_c1 那一列同一條規則"
+    },
+    {
+      "match": "--_c10",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 10 階的公式,跟 --_c1 那一列同一條規則"
+    },
+    {
       "match": "--border",
       "class": "shared",
       "owner": "color",
