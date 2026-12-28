@@ -875,7 +875,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
   /** Radix modal(Dialog / Sheet):收起那一刻一併撤掉這次開啟加上的 `aria-hidden`、卸載時焦點還掉著就再還一次(見上方說明) */
   modal?: boolean
 }): {
-  /** 掛在內容節點上(與 forwarded ref 合併)。`late` = 不是 Radix modal 的對話框傳 `leaveBeforeRemoval`:卸載時才由呼叫端還,這裡另外只管「沒走關閉、直接拿掉」 */
+  /** 掛在內容節點上(與 forwarded ref 合併)。`late` = 不是 Radix modal 的對話框傳 `leaveBeforeRemoval`:卸載時才由呼叫端還,這裡另外記下觸發鈕排在哪,並管「沒走關閉、直接拿掉」 */
   ref: (node: HTMLElement | null, late?: false | typeof leaveBeforeRemoval) => void
   /** 交給 Radix 的 onCloseAutoFocus:已在關閉那一刻處理過 → 擋掉卸載時的第二次 */
   onCloseAutoFocus: (event: Event) => void
@@ -915,13 +915,13 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
         if (!event.defaultPrevented) node.focus({ preventScroll: true })
       })
     }
-    if (late) return late(node, leave, returnNow, reopened)
-    doc.addEventListener('keydown', wrapWhileFading)
     // 右鍵選單的錨點只有 `aria-labelledby` 找得到,而且比它開在上面的那一項先拆掉
     const trigger = radixTriggerOf(node) ?? triggerByLabel(node)
     if (trigger) triggerAtOpen.set(node, trigger)
     // 開啟者可能跟著這一層一起不見(列上的「⋯」、右鍵選單刪掉自己那一列):趁還在,記下它排在哪(landingNear)
     rememberPlace(openerOfLayer(node))
+    if (late) return late(node, leave, returnNow, reopened)
+    doc.addEventListener('keydown', wrapWhileFading)
     // modal:掛上的這一刻 Radix 的 hideOthers 還沒跑(它在 passive effect 裡)→ 記下開啟前就帶 aria-hidden 的節點(見上方說明 (1))
     const hiddenBefore = latest.current.modal ? new Set<Element>(doc.querySelectorAll('[aria-hidden]')) : null
     let revealed: Element[] = []

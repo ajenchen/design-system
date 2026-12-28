@@ -1845,8 +1845,8 @@ import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGrou
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { PopoverAnchor, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
-import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
-import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/design-system/components/Sheet/sheet'
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/design-system/components/Dialog/dialog'
+import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/design-system/components/Sheet/sheet'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/design-system/components/HoverCard/hover-card'
 import { Select } from '@/design-system/components/Select/select'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
@@ -1911,6 +1911,15 @@ function Each() {
     <div data-free="日期" style={{ width: 160 }}><DatePicker aria-label="到期日" value={null} onChange={noop} /></div>
     {table && <div data-free-table><T columns={EACH_COLS} data={R3} /></div>}
     <Dialog {...own('確認框')}><DialogContent height="hug"><DialogHeader><DialogTitle>刪除這一列?</DialogTitle></DialogHeader><DialogBody><Note /></DialogBody></DialogContent></Dialog></>
+}
+// 一進頁面就開著、不是 modal 的(打開時焦點不在任何一顆上,只認得觸發鈕);觸發鈕在清單的第二列,__dropRow() 把那一列拿掉
+function AtLoad({ side }: any) {
+  const [row, setRow] = React.useState(true), Trigger = side ? SheetTrigger : DialogTrigger
+  Object.assign(window, { __dropRow: () => setRow(false) })
+  const page = <><button type="button">篩選</button><ul><li><button type="button">A 公司</button></li>{row && <li><Trigger asChild><Open kind="觸發鈕" /></Trigger></li>}<li><Open kind="下一列" /></li></ul></>
+  return side
+    ? <Sheet modal={false} defaultOpen>{page}<SheetContent><SheetHeader><SheetTitle>備註</SheetTitle></SheetHeader><SheetBody><Note /></SheetBody></SheetContent></Sheet>
+    : <Dialog modal={false} defaultOpen>{page}<DialogContent height="hug"><DialogHeader><DialogTitle>備註</DialogTitle></DialogHeader><DialogBody><Note /></DialogBody></DialogContent></Dialog>
 }
 // 分頁表外面那一層:同一種排法各畫一對,左邊有分頁、右邊沒有(沒有的那一張根本沒有那一層),位置與樣子要相同
 const OUT: any = { 直排: 'flex flex-col gap-4', 橫排: 'flex gap-4', 兩欄: 'grid grid-cols-2 gap-4', 間距: 'space-y-4', 子項外距: '[&>*]:mb-4', 子項內距: '[&>*]:p-2', 分隔線: 'divide-y divide-divider', 平分: 'flex h-96 flex-col [&>*]:flex-1', 藏起: '[&>*:not(p)]:hidden', 會藏自己: 'max-sm:hidden', 子項定位: '[&>*]:absolute', 子項黏住: '[&>*]:sticky', 子項外框線: '[&>*]:outline-2', 子項半透明: '[&>*]:opacity-50', 樣樣都給: '[&>*]:m-1 [&>*]:p-1 [&>*]:w-40 [&>*]:min-w-10 [&>*]:max-w-80 [&>*]:h-40 [&>*]:min-h-10 [&>*]:max-h-80 [&>*]:flex-1 [&>*]:self-center [&>*]:order-1 [&>*]:col-span-2 [&>*]:border-4 [&>*]:rounded-none [&>*]:translate-x-1' }
@@ -2082,6 +2091,8 @@ const CASES: any = {
   'scroll-free': () => <T columns={PLAIN} data={R400} maxHeight={300} />,
   'close-free': () => <T columns={HELD} data={R40} rowActions={actions} maxHeight={300} enableRowDrag onRowReorder={noop} />,
   'close-each': () => <Each />,
+  'close-at-load': () => <AtLoad />,
+  'close-at-load-side': () => <AtLoad side />,
   'close-beside': () => <Beside />,
   blank: () => <button type="button" id="alive">空</button>, 'blank-2': () => <p>空的</p>,
   pins: () => <Hide style={{ width: 420 }}><T columns={PLAIN} data={R3} pinnedLeftColumns={PINS3} /></Hide>,
@@ -2583,6 +2594,20 @@ const SOURCE_ROWS = [
       }
       await css.evaluate((el) => el.remove())
       return [!wrong.length, wrong.join(';') || '兩種都回打開它的那一顆;減少動態時從那一顆往前、往後走']
+    } },
+  { id: 'M-close-at-load', group: 'close-each', show: 'blank', what: '一進頁面就開著、不是 modal 的對話框、側板:按 Esc → 焦點回觸發鈕;那一列已經拿掉 → 下一列。兩種動態一樣(BL-1473)',
+    run: async ({ page, d }) => {
+      const wrong = []
+      for (const motion of ['no-preference', 'reduce']) for (const [kind, scene] of [['對話框', 'close-at-load'], ['側板', 'close-at-load-side']]) for (const want of ['觸發鈕', '下一列']) {
+        await page.emulateMedia({ reducedMotion: motion }); await page.evaluate(() => window.__show('blank')); await d.settle()
+        await page.evaluate((name) => window.__show(name), scene); await d.settle()
+        if (!(await page.evaluate((sel) => document.querySelector(sel)?.contains(document.activeElement), LAYER))) throw new InstrumentError(`${kind}:一進頁面沒有打開,或焦點不在裡面`)
+        if (want === '下一列') { await page.evaluate(() => window.__dropRow()); await d.settle() }
+        await closeEach(page, d, kind)
+        const at = await page.evaluate(() => document.activeElement?.dataset?.free ?? document.activeElement?.tagName)
+        if (at !== want) wrong.push(`${motion === 'reduce' ? '減少動態' : '一般動態'} ${kind}:停在 ${at}(應為 ${want})`)
+      }
+      return [!wrong.length, wrong.join(';') || '觸發鈕還在就回它,不在就到下一列']
     } },
   { id: 'M-close-asks-once', group: 'close-each', show: 'blank', what: '不是 modal 的對話框、側板、檢視器:產品在 onCloseAutoFocus 擋掉還焦點 → 關一次只問一次,兩種動態一樣(BL-1473)',
     run: async ({ page, d }) => {
@@ -3629,6 +3654,10 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, / \|\| animationName !== 'overlay-hold'\) return/, ' || animationName) return') },
   { id: 'closed-late-waits-timer', group: 'close-each', what: '減少動態時內容當場拿掉、焦點等計時器才還(0.1.0-beta.167):連著按的 Tab 從頁尾算起', file: 'lib/overlay-focus-return.ts', red: ['M-close-late-tab'],
     apply: (src) => replaceOnce(src, /if \(doc\.activeElement === doc\.body && /, 'if (!animationName && ') },
+  { id: 'closed-late-forgets-trigger', group: 'close-each', what: '不是 modal 的對話框打開時沒記觸發鈕(修前):一進頁面就開著的,關掉後焦點掉到頁面本身', file: 'lib/overlay-focus-return.ts', red: ['M-close-at-load'],
+    apply: (src) => replaceOnce(src, /if \(trigger\) triggerAtOpen\.set\(node, trigger\)/, 'if (trigger && !late) triggerAtOpen.set(node, trigger)') },
+  { id: 'closed-late-forgets-place', group: 'close-each', what: '不是 modal 的對話框打開時沒記觸發鈕排在哪(修前):那一列拿掉後再關,焦點掉到頁面本身', file: 'lib/overlay-focus-return.ts', red: ['M-close-at-load'],
+    apply: (src) => replaceOnce(src, /\n {4}rememberPlace\(openerOfLayer\(node\)\)\n/, '\n    if (!late) rememberPlace(openerOfLayer(node))\n') },
   { id: 'closed-asks-twice', group: 'close-each', what: '不是 modal 的對話框當場還過焦點,內容拿掉後又問一次', file: 'components/Dialog/dialog.tsx', red: ['M-close-asks-once'],
     apply: (src) => replaceOnce(src, /(onOpenAutoFocus: handleOpenAutoFocus,\n {4}modal),/, '$1: true,') },
   { id: 'closed-viewer-asks-twice', group: 'close-each', what: '不是 modal 的檢視器當場還過焦點,內容拿掉後又問一次', file: 'components/FileViewer/file-viewer.tsx', red: ['M-close-asks-once'],
@@ -3927,7 +3956,7 @@ const SOURCE_SHARD = SHARD && SHARD.n > 1 ? { k: SHARD.k - 1, n: SHARD.n - 1 } :
 // 「再打開 / 轉場」這一組每個突變要量一分多鐘(2026-12-27 實測),照秒數分;第 1 片還有整支的基準,先算進去,不再分突變給它
 const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 15, 'H-again-wheel': 7, 'H-again-jump': 10, 'H-again-smooth': 12 }
 const ROW_SECS = {
-  'G-click-after-overlay': 6, 'M-close-frees-each': 22, 'M-close-tells-left': 8, 'M-close-still-hidden': 13, 'M-close-late-tab': 6, 'E-renewed-opener': 10, 'Q-hide-width-quiet': 7, 'Q-hide-dense-first': 25, 'Q-hide-swap-first': 8, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-end-bottom': 7, 'Q-root-scroll': 6, 'Q-root-esc': 2, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 41,
+  'G-click-after-overlay': 6, 'M-close-frees-each': 22, 'M-close-tells-left': 8, 'M-close-still-hidden': 13, 'M-close-late-tab': 6, 'M-close-at-load': 4, 'E-renewed-opener': 10, 'Q-hide-width-quiet': 7, 'Q-hide-dense-first': 25, 'Q-hide-swap-first': 8, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-end-bottom': 7, 'Q-root-scroll': 6, 'Q-root-esc': 2, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 41,
   'Q-keep-place': 40, 'Q-keep-place-cross': 46, 'Q-keep-place-hidden': 48, 'Q-keep-place-own-scroll': 46, 'Q-keep-place-filter': 4, 'Q-keep-place-rolling': 6, 'Q-keep-place-not': 4, 'W-paged-outside': 4,
   'K-pick-tab': 17, 'K-pick-tab-sheet': 23, 'E-locked-drops-draft-cell': 12, 'E-locked-drops-draft-sheet': 5, 'E-locked-drops-draft-over': 6, 'E-over-avatar': 6, 'E-column-gone': 12, 'E-gone-to-sheet': 12, 'B-edit-pinned': 10, 'B-edit-pinned-sheet': 13, 'B-edit-covered': 5, 'D-row-edges': 4, 'D-stops': 7, 'M-scroll-frees-rows': 10,
 }
