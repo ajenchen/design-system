@@ -836,6 +836,7 @@ export type {
 //   - components/Avatar:AVATAR_STACK_OWN_CUTOUT_CLASS
 //   - components/Avatar:AVATAR_STACK_PREV_DISMISS_CLASS
 //   - components/Avatar:DataAvatar
+//   - components/Avatar:IconAvatar
 //   - components/Avatar:PRESENCE_SOLID_HUE
 //   - components/Avatar:PresenceDotShape
 //   - components/Avatar:PresenceDotShapeProps
@@ -851,6 +852,7 @@ export type {
 //   - components/DatePicker:SingleDatePicker
 //   - components/Dialog:PlainDialogContent
 //   - components/DropdownMenu:DROPDOWN_MENU_MIN_WIDTH_PX
+//   - components/DropdownMenu:PlainDropdownMenuItem
 //   - components/DropdownMenu:floatingLayerClass
 //   - components/Field:FieldVariantInternal
 //   - components/Field:WithFieldVariantInternal
@@ -861,6 +863,8 @@ export type {
 //   - components/LinkInput:LinkInputViewOpenAction
 //   - components/LinkInput:isLinkInputValueLinkable
 //   - components/Popover:PopoverSurface
+//   - components/Select:PlainSelect
+//   - components/SelectMenu:PlainSelectMenu
 //   - components/SelectMenu:forwardKeyToListbox
 //   - components/SelectMenu:isRemoveLastValueKey
 //   - components/SelectMenu:moveHighlightToFirst
