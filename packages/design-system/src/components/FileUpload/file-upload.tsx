@@ -308,6 +308,7 @@ const FileUpload = /* @__PURE__ */ withStatics({
     // 從外面 Tab 回來落在上次停的那一列;沒停過(或那一列已被移除)→ 第一列
     // (keyboard-model-canonical.md「列上有小按鈕的一串」引 W3C「the element that had focus the last time」)。
     const [rememberedRowId, setRememberedRowId] = React.useState<string | null>(null)
+    if (listHeld && !files?.some((f) => f.id === rememberedRowId)) setListHeld(false) // 那一列被產品拿掉了:焦點已經不在清單裡,瀏覽器卻不送失焦
     // 停靠點判定與 Sidebar / TreeView 同一份(X1;lib/roving-list-keyboard.ts `pickRovingTabStop`):上次停的 → 第一列
     const tabStopRowId = rowKeyboard
       ? (pickRovingTabStop(files!, { remembered: files!.find((f) => f.id === rememberedRowId) ?? null })?.id ?? null)
@@ -438,7 +439,7 @@ const FileUpload = /* @__PURE__ */ withStatics({
                 ringCutout
                   ? ['relative', FILE_ITEM_RING_LAYER_CLASS, 'focus-visible:before:focus-ring-inset']
                   : 'focus-visible:focus-ring-inset',
-                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:439
+                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:440
                 ringCutout && 'focus-visible:outline-none',
               )}
               style={ringCutout}

@@ -130,6 +130,7 @@ function Case({ spec }) {
 function App() {
   const [spec, setSpec] = React.useState(null)
   window.__show = (next) => { window.__calls = []; setSpec(next) }
+  window.__props = (props) => setSpec((now) => ({ ...now, props: { ...now.props, ...props } }))
   return <TooltipProvider>
     <button id="before">前</button>
     <div id="field" style={{ width: 420, margin: 16 }}>{spec && <Case key={spec.key} spec={spec} />}</div>
@@ -301,7 +302,7 @@ const H_ROWS={
       const s=await h.state(); if(JSON.stringify(s.calls)!==JSON.stringify(calls)) bad.push(`${name}:送出 ${JSON.stringify(s.calls)},要 ${JSON.stringify(calls)}`)
     }
     return bad.join(';')||null }},
-  'H-clear-focus':{title:'離開輸入框時框裡剛好清空(只剩空白、刪光):焦點停在 × 上、不掉到頁面,離開 × 才收',run:async(h)=>{
+  'H-clear-focus':{title:'離開輸入框時框裡剛好清空(只剩空白、刪光):焦點停在 × 上、不掉到頁面,離開 × 才收;停在 × 上時停用再恢復,空欄沒有 ×',run:async(h)=>{
     const bad=[]; const at=()=>h.page.evaluate(()=>{ const e=document.activeElement; return {focus:e===document.body?'頁面':e.closest('[data-field-clear]')?'×':e.closest('#error-sample')?'下一格':e.id||e.tagName.toLowerCase(),clear:!!document.querySelector('#field [data-field-clear]')} })
     for(const [value,typed] of [['','   '],['2026-07-15','   '],['2026-07-15','']]){
       const open=async()=>{ await h.show({kind:'date',value,props:{typeable:true,clearable:true}}); await h.d.focus('#field input'); await h.d.press('ControlOrMeta+a'); await h.d.press('Delete'); if(typed) await h.d.type(typed) }
@@ -310,6 +311,7 @@ const H_ROWS={
       await h.d.press('Tab'); await h.d.settle(); await want('再 Tab','下一格',false)
       await open(); await h.d.press('Tab'); await h.d.settle(); await h.d.press('Enter'); await h.d.settle(); { const s=await at(); if(s.clear||!(await h.page.evaluate(()=>document.activeElement.matches('#field input')))) bad.push(`原本「${value}」打「${typed}」,在 × 上按 Enter:焦點在${s.focus}、${s.clear?'有':'沒有'} ×,要回輸入框、沒有 ×`) }
       await open(); await h.d.press('Shift+Tab'); await h.d.settle(); await want('Shift+Tab','before',false)
+      await open(); await h.d.press('Tab'); await h.d.settle(); for(const disabled of [true,false]){ await h.page.evaluate((v)=>window.__props({disabled:v}),disabled); await h.d.settle() } await want('停在 × 上時停用再恢復','頁面',false)
     }
     return bad.join(';')||null }},
   'H-typed-partial':{title:'缺一段、不存在、或換了時區就差一天的字:標錯、不送 onChange',run:async(h)=>{
@@ -448,6 +450,7 @@ const H_MUTANTS=[
   {title:'產品不收,收起再打開面板還留著沒收下的',file:H_LP,red:['H-pick-late'],run:['H-no-confirm','T-off-step'],apply:(s)=>replaceOnce(s,/if \(open && !seen\.open\) sent = \[\]\n\s+else if/,'if')},
   {title:'區間的可選範圍照產品目前的值算',file:H_DP,red:['H-pick-late'],run:['H-range-now'],apply:(s)=>replaceOnce(s,/const panelRange = needConfirm \? draft : picked/,'const panelRange = needConfirm ? draft : value ?? [null, null]')},
   {title:'框清空就立刻收 ×(焦點正要去 × 時掉到頁面)',file:H_DP,red:['H-clear-focus'],run:['H-typed-shown'],apply:(s)=>replaceOnce(s,/ \|\| clearHeld\)/,')')},
+  {title:'停用時不放掉 ×(恢復後空欄還畫著)',file:H_DP,red:['H-clear-focus'],run:['H-typed-shown'],apply:(s)=>replaceOnce(s,/    if \(clearHeld && !isEditable\) .*\n/,'')},
   {title:'× 收不掉(離開 × 之後還留著)',file:H_DP,red:['H-clear-focus'],run:['H-typed-shown'],apply:(s)=>replaceOnce(s,/setClearHeld\(!!clear\?\.contains\(document\.activeElement\)\)/,'void clear')},
   {title:'寬鬆解析沒有守門(缺一段的字照收)',file:H_DP,red:['H-typed-partial'],run:['H-typed-ok','H-unchanged'],apply:(s)=>replaceOnce(s,/const parsed = typedFallbackDate\([^\n]*\n/,'const parsed = isNaN(new Date(trimmed).getTime()) ? null : new Date(trimmed)\n')},
   {title:'分隔與寫法一種一種列(修前)',file:H_DP,red:['H-typed-spellings','H-typed-own-text'],run:['H-typed-ok','H-typed-partial'],apply:(s)=>replaceOnce(s,/const TYPED_FALLBACK_PATTERNS = [\s\S]*? as const\)\n/,`const TYPED_FALLBACK_PATTERNS = [

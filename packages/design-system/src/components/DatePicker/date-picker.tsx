@@ -728,6 +728,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // 離開輸入框的那一下可能把框清空(刪光、只剩空白),× 跟著收;焦點正好要去 × 時就掉到 body,對話框裡焦點鎖也會搶走焦點。
     // 所以先撐住,等焦點落定:停在 × 上就留到離開,不在就收(焦點不隨卸載掉到 body,field-wrapper.tsx keepFieldFocusBeforeUnmount 同一條)
     const [clearHeld, setClearHeld] = React.useState(false)
+    if (clearHeld && !isEditable) setClearHeld(false) // 停用時 × 跟著不見,瀏覽器不送失焦;不放掉的話恢復後空欄還畫著 ×
     const showClear = clearable && (!!(needConfirm ? draft : value) || (typeable && inputDraft !== '') || clearHeld) && isEditable
     const releaseClear = (next: EventTarget | null) => afterFocusLands(next, () => {
       const clear = typedInputRef.current?.closest('[data-field-mode]')?.querySelector('[data-field-clear]')

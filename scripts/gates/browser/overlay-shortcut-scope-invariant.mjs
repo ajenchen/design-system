@@ -1385,6 +1385,12 @@ const MEDIA_ROWS = [
     await d.press('Tab'); const left = await at(), tag = await page.evaluate(() => document.querySelector('[data-file-upload-list]').tagName)
     return [held === 'a' && log === '' && left === '下一步' && tag === 'UL', `焦點 ${held || 'body'}(${name} 是 a)、刪了 ${log || '沒有'}、走到 ${left}、清單 ${tag}`]
   } })),
+  ...[['row-gone', '那一列', [{ id: 'b', name: '報價單.pdf' }]], ['all-gone', '全部的列', []]].map(([id, what, left]) => ({ id: `upload-held-${id}`, group: 'upload-held', show: 'upload-held', what: `焦點那一列握著時,產品拿掉${what}、整欄停用、再放回來 → 清單不能停、不把焦點搶回去`, run: async ({ page, d }) => {
+    await d.focus('[data-file-upload-row="a"]')
+    for (const props of [{ files: left }, { files: left, disabled: true }, { disabled: true }]) { await page.evaluate((p) => window.__own(p), props); await d.settle() }
+    const seen = await page.evaluate(() => [document.querySelector('[data-file-upload-list]')?.tagName ?? '沒有', document.activeElement.tagName].join())
+    return [seen === 'UL,BODY', `清單,焦點 ${seen}`]
+  } })),
   ...[['dragleave', 'disabled', '離開'], ['drop', 'loading', '放開']].map(([type, prop, how]) => ({ id: `upload-drag-${prop}`, group: 'upload-held', show: 'upload-held', what: `拖著時才變成 ${prop},${how}後恢復 → 外框不亮著`, run: async ({ page, d }) => {
     await drag(page, 'dragenter'); await d.settle(); const on = await page.getAttribute(dropzone, 'data-state')
     await page.evaluate((k) => window.__own({ [k]: true }), prop); await d.settle(); await drag(page, type)
@@ -1668,6 +1674,8 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, / && !list\.contains\(list\.ownerDocument\.activeElement\)/, '') },
   { id: 'upload-held-no-handoff', group: 'upload-held', what: '移除鈕收走時不接到那一列', file: UPLOAD, red: ['upload-held-button'],
     apply: (s) => replaceOnce(s, /if \(listHeld && list\./, 'if (false && list.') },
+  { id: 'upload-held-row-lost', group: 'upload-held', what: '那一列不在了還當成握著焦點', file: UPLOAD, red: ['upload-held-row-gone', 'upload-held-all-gone'],
+    apply: (s) => replaceOnce(s, /\n {4}if \(listHeld && !files.*/, '') },
   { id: 'upload-leave-blocked', group: 'upload-held', what: '停用時不算離開', file: UPLOAD, red: ['upload-drag-disabled'],
     apply: (s) => replaceOnce(s, /(onDragLeave\?\.\(e\)\n)/, '$1          if (isBlocked) return\n') },
   { id: 'upload-drop-blocked', group: 'upload-held', what: '載入中放開不算結束', file: UPLOAD, red: ['upload-drag-loading'],
