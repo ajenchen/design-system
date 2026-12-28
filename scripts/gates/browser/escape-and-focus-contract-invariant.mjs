@@ -307,7 +307,8 @@
  *   N-esc-tab-in-dialog(2026-12-28,BL-1464)對話框 / 側板裡的選單、小面板、疊在上面的確認框 Esc 收起後,收起動畫還在播時連按 Tab → 走到最後一格再按就繞回框裡第一格,
  *                      Shift+Tab 再繞回最後一格(單行輸入框整段反白、多行的不反白),帶 Ctrl 的不管,跟動畫播完後按的一樣(修前走到頁尾看不見的護欄、再按到對話框後面的頁面:外層的焦點圈還暫停著);
  *                      裡層離開畫面的那一刻立刻按 Tab 也一樣(外層的焦點圈要再等一個計時器才恢復);收完之後不再管:沒有焦點圈的角落導覽卡照樣走得出去
- *   F-mask-middle-press(2026-12-26,BL-1404)Dialog / Sheet 開著、滑鼠中鍵按遮罩 → 收完後焦點在觸發鈕(收起那一刻還過,同一下按壓又把焦點搬到頁面;靠收完再還一次)
+ *   F-mask-middle-press(2026-12-26,BL-1404)Dialog / Sheet 開著、滑鼠中鍵按遮罩 → 焦點回觸發鈕,從按下到收完都沒掉到頁面(中鍵按下當場就收,同一下接著的 mousedown 照瀏覽器預設會把焦點搬走)
+ *   F-opener-gone-closing(2026-12-28,BL-1450)焦點已還給打開它的那一顆,收起動畫還在播時那一顆不見了(存完那一列移走)→ 收完後焦點到它原來位置的下一站,不掉到頁面;Dialog、Sheet、FileViewer 各一次
  *   F-confirm-close-parent(2026-12-11,BL-430)觸發鈕開的 Dialog / Sheet 上疊確認框(受控、沒有觸發點):按外層 × → 跳確認框 →「不儲存並關閉」
  *                      (確認框在自己收起那一刻擋掉還焦點、再把外層關掉;dialog.stories.tsx「並排編輯面板:任務類型設定」同一個寫法)→ 兩層收完後焦點在外層的觸發鈕,
  *                      鍵盤與滑鼠各一次(修前落 body:外層收起時焦點還困在收起中、已 inert 的確認框裡,被 returnFocusToOpener 當成「已被別的東西接走」)。
@@ -495,7 +496,7 @@
  *   Combobox 丟掉 name / data-* → E-combobox / C-combobox-focus / C-people-focus;PeoplePicker 解構了 name 卻不轉下去 → C-people-focus;表單 Esc 不看 Radix 已用掉 → E-combobox-popup(+ 接著量的 E-combobox;也不認領 → F-rename)
  *   複合欄位的 blur 一律轉呼叫 → B-popup / B-overflow / B-leave-* / N-esc-tab;彈出層關掉的那一下不補量 → B-leave-blank / -next / -tab;
  *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal / N-esc-tab-in-dialog;淡出期間不替外層繞圈 / 只在還沒離開畫面時繞 / 收完了還一直繞 / 只繞往前 / 繞進輸入框不反白 / 多行的也反白 / 帶 Ctrl 的也繞 → N-esc-tab-in-dialog;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal / F-alert-return;收起那一刻不看打開時記的觸發鈕 → N-esc-tab-modal;
- *   焦點困在另一層收起中的浮層裡仍當成「已被接走」、對話框收完也不再還 → F-confirm-close-parent / F-menu-delete-parent / F-menu-closes-host / F-mask-middle-press;只少收完再還那一次 → F-mask-middle-press;問登記的落點時繞回同一筆也照問 → F-return-loop;只認已 inert 的那一層 → F-menu-delete-parent / F-menu-closes-host;
+ *   焦點困在另一層收起中的浮層裡仍當成「已被接走」、對話框收完也不再還 → F-confirm-close-parent / F-menu-delete-parent / F-menu-closes-host / F-opener-gone-closing;只少收完再還那一次 → F-opener-gone-closing;按在遮罩上照瀏覽器預設 → F-mask-middle-press;問登記的落點時繞回同一筆也照問 → F-return-loop;只認已 inert 的那一層 → F-menu-delete-parent / F-menu-closes-host;
  *   焦點困在別處開的那一層裡也接手 / 找它是誰開的只看名字 → F-menu-closes-side;關掉時不看哪一層還開著、一律還給最外面 → F-inner-still-open;表格不先說好編輯結束的落點 → F-datatable-person-landing;
  *   沒有搜尋框的清單不在 Tab 路上(連 F-list-one-stop)/ 開啟落點不認它 → F-open-landing-list;長到要捲時外面的捲動區不讓開 / 連有搜尋框的也讓開 → F-list-one-stop;
  *   沒有一列可選的清單照樣佔一站(連 F-list-stop-follows)/ 開啟落點認它 / 帶原因的停用列不算停得到 → F-open-landing-no-option;只在掛上時判一次 → F-list-stop-follows;
@@ -2442,10 +2443,17 @@ const MUTANTS = [
   },
   {
     id: 'exit-second-return-off',
-    what: '對話框收完時焦點還掉著也不再還一次(收起那一刻還過了,但同一下中鍵按壓把焦點又搬到頁面)',
+    what: '對話框收完時焦點還掉著也不再還一次(收起那一刻還過了,但動畫還在播時那一顆不見了)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-mask-middle-press'],
+    expectRed: ['F-opener-gone-closing'],
     apply: (src) => replaceOnce(src, /if \(!\(latest\.current\.modal && [^\n]*\) return event/, 'if (true) return event'),
+  },
+  {
+    id: 'mask-press-browser-default',
+    what: '按在遮罩上照瀏覽器預設:中鍵按下當場收起、焦點剛還給觸發鈕,同一下又把它搬到頁面(收完再還一次會接回來,所以要看整段,不能只看最後)',
+    file: 'lib/press-run.ts',
+    expectRed: ['F-mask-middle-press'],
+    apply: (src) => replaceOnce(src, /if \(shell\)/, 'if (false)'),
   },
   {
     id: 'confirm-parent-stranded-as-taken',
@@ -2454,8 +2462,8 @@ const MUTANTS = [
     // F-menu-closes-host:「更多」從說明裡開出來、兩層一起收,焦點困在「更多」裡;不算困住,說明就不接手
     // F-return-loop 不再連帶(BL-1404 起):進 Alert 之前的那一顆在正在收起的對話框裡,停用的那一塊現在不算接得住焦點 → 第一次還就到下一站,用不到這一步
     // (證實:canTakeFocus 的 `[inert]` 那一條一起拿掉,這一列就紅回來、焦點掉到頁面)
-    // F-mask-middle-press 連帶:收完再還一次的那一步也拿掉了(單獨拿掉由 exit-second-return-off 守)
-    expectRed: ['F-confirm-close-parent', 'F-menu-delete-parent', 'F-menu-closes-host', 'F-mask-middle-press'],
+    // F-opener-gone-closing 連帶:收完再還一次的那一步也拿掉了(單獨拿掉由 exit-second-return-off 守)
+    expectRed: ['F-confirm-close-parent', 'F-menu-delete-parent', 'F-menu-closes-host', 'F-opener-gone-closing'],
     apply: (src) => replaceOnce(
       replaceOnce(src, /const strandedIn = closingAround && !returnsElsewhere\([^\n]+ \? closingAround : null/, 'const strandedIn: Element | null = null'),
       /if \(!\(latest\.current\.modal && lost\)\) return/, 'if (true) return'),
@@ -6267,11 +6275,13 @@ function ModalExitScene() {
   const [viewer, setViewer] = React.useState(false)
   window.__closeScene = () => { setDlg(false); setSheet(false); setSave(false); setViewer(false) }
   const [busy, setBusy] = React.useState(false) // 開著的時候觸發鈕停用,關掉才又能按
+  const [gone, setGone] = React.useState('') // 收起動畫還在播時,打開它的那一顆不見了
+  window.__goneOpener = setGone
   window.__openByCode = { dialog: (hold) => { setBusy(hold); setDlg(true) }, sheet: () => setSheet(true) } // 程式打開(載入完、倒數到了):打開時焦點不在任何一顆上
   return (
     <div style={{ display: 'flex', gap: 12, padding: 16 }}>
       <Dialog open={dlg} onOpenChange={setDlg}>
-        <DialogTrigger asChild><Button data-exit-trigger="dialog" disabled={busy && dlg}>新增成員</Button></DialogTrigger>
+        {gone !== 'dialog' && <DialogTrigger asChild><Button data-exit-trigger="dialog" disabled={busy && dlg}>新增成員</Button></DialogTrigger>}
         <DialogContent data-exit-probe="dialog" height="hug" width={440}>
           <DialogHeader><DialogTitle>新增成員</DialogTitle></DialogHeader>
           <DialogBody><label>Email<input defaultValue="ada@acme.com" /></label></DialogBody>
@@ -6279,7 +6289,7 @@ function ModalExitScene() {
       </Dialog>
       <button type="button">之後一</button>
       <Sheet open={sheet} onOpenChange={setSheet}>
-        <SheetTrigger asChild><Button data-exit-trigger="sheet">編輯成員</Button></SheetTrigger>
+        {gone !== 'sheet' && <SheetTrigger asChild><Button data-exit-trigger="sheet">編輯成員</Button></SheetTrigger>}
         <SheetContent data-exit-probe="sheet">
           <SheetHeader><SheetTitle>編輯成員</SheetTitle></SheetHeader>
           <SheetBody><label>職稱<input defaultValue="設計師" /></label></SheetBody>
@@ -6295,7 +6305,7 @@ function ModalExitScene() {
       </Dialog>
       <button type="button">之後三</button>
       {/* FileViewer:受控 open、沒有觸發點(附件縮圖 / 「預覽」鈕開的那種);開啟者由 useTriggerlessFocusReturn 記 */}
-      <Button data-exit-trigger="fileviewer" onClick={() => setViewer(true)}>預覽合約</Button>
+      {gone !== 'fileviewer' && <Button data-exit-trigger="fileviewer" onClick={() => setViewer(true)}>預覽合約</Button>}
       <FileViewer data-exit-probe="fileviewer" open={viewer} onOpenChange={setViewer}
         files={[{ id: 'fv1', url: 'about:blank', name: '2026-Q3-合約.zip', mimeType: 'application/zip', size: 2048 }]} />
       <button type="button">之後四</button>
@@ -10240,13 +10250,42 @@ async function runChecks(page, only, claim = () => true) {
     await scene('modalExit')
     await d.focus(`[data-exit-trigger="${key}"]`); await d.press('Enter')
     await waitSel(`${probe}[data-state="open"]`, `${key} 沒開`)
+    // 整段都看,在頁面裡記:中途掉出去、收完才接回來的,只看最後看不出來
+    await page.evaluate(() => { window.__offPage = []; window.__offPageStop = new AbortController(); document.addEventListener('focusout', (e) => { if (!e.relatedTarget) window.__offPage.push(e.target.textContent || e.target.tagName) }, { capture: true, signal: window.__offPageStop.signal }) })
     await page.mouse.click(5, VIEWPORT.height - 5, { button: 'middle' })
     await page.waitForSelector(probe, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${key}:中鍵按遮罩沒有關掉`) })
     await d.settle(); await d.focusStable()
-    maskPress[key] = (await snap()).active
+    maskPress[key] = { active: (await snap()).active, offPage: await page.evaluate(() => { window.__offPageStop.abort(); return window.__offPage }) }
   }
-  check('F-mask-middle-press', 'contract', 'Dialog / Sheet 開著、滑鼠中鍵按遮罩 → 收完後焦點在觸發鈕(收起那一刻已經還過,同一下按壓又把焦點搬到頁面;靠收完再還一次接回來)',
-    maskPress.dialog === 'BUTTON:新增成員' && maskPress.sheet === 'BUTTON:編輯成員', maskPress)
+  check('F-mask-middle-press', 'contract', 'Dialog / Sheet 開著、滑鼠中鍵按遮罩 → 焦點回觸發鈕,從按下到收完都沒掉到頁面(中鍵按下當場就收,同一下接著的 mousedown 照瀏覽器預設會把焦點搬走)',
+    maskPress.dialog.active === 'BUTTON:新增成員' && maskPress.sheet.active === 'BUTTON:編輯成員' && Object.values(maskPress).every((got) => got.offPage.length === 0), maskPress)
+  })
+
+  // ── F-opener-gone-closing(2026-12-28,BL-1450):存完那一列移走,落在收起動畫裡;放慢到 1200ms 的理由同 N-esc-tab-modal ──
+  await part(STYLED, async () => {
+  const goneClosing = {}
+  for (const key of ['dialog', 'sheet', 'fileviewer']) {
+    const probe = `[data-exit-probe="${key}"]`, opener = `[data-exit-trigger="${key}"]`
+    await scene('modalExit')
+    await d.focus(opener); await d.press('Enter')
+    await waitSel(`${probe}[data-state="open"]`, `${key} 沒開`)
+    const slow = await page.addStyleTag({ content: `${probe}[data-state="closed"] { animation-duration: 1200ms !important; transition-duration: 1200ms !important }` })
+    try {
+      await page.evaluate((sel) => window.__exitWatchFor(sel), probe)
+      await page.keyboard.press('Escape')
+      await page.waitForFunction((sel) => !!document.querySelector(`${sel}[data-state="closed"]`), probe, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${key}:關閉之後等不到收起動畫開始`) })
+      const { back, goneAt } = await page.evaluate(({ sel, k }) => { const back = !!document.activeElement?.matches(sel); window.__goneOpener(k); return { back, goneAt: performance.now() } }, { sel: opener, k: key })
+      await page.waitForFunction(() => window.__exitEndAt != null, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${key}:收起動畫播不完(內容一直沒卸載)`) })
+      await d.settle(); await d.focusStable()
+      const t = await page.evaluate((sel) => ({ exitEndAt: window.__exitEndAt, left: !!document.querySelector(sel) }), opener)
+      needs(goneAt < t.exitEndAt && !t.left, `${key}:打開它的那一顆不是在收起動畫裡不見的`, { goneAt, ...t })
+      goneClosing[key] = { active: (await snap()).active, back } // back = 收起那一刻有沒有先還給它(由 N-esc-tab-modal 判,這裡只留紀錄)
+    } finally {
+      await slow.evaluate((n) => n.remove()).catch(() => {})
+    }
+  }
+  check('F-opener-gone-closing', 'contract', '焦點已還給打開它的那一顆,收起動畫還在播時那一顆不見了(存完那一列移走;Dialog / Sheet / FileViewer)→ 收完後焦點到它原來位置的下一站,不掉到頁面',
+    goneClosing.dialog.active === 'BUTTON:之後一' && goneClosing.sheet.active === 'BUTTON:之後二' && goneClosing.fileviewer.active === 'BUTTON:之後四', goneClosing)
   })
 
   await part(STYLED, async () => {

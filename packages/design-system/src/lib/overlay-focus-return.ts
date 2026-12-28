@@ -828,7 +828,7 @@ export const FOCUS_RETURN_EVENTS = ['ds.closeAutoFocusAtExitStart', 'focusScope.
  *     React Aria 同一件事的做法:`ariaHideOutside` 綁在 `state.isOpen`,關閉那一刻就撤(`useModalOverlay`,
  *     https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/overlays/useModalOverlay.ts)。
  * (2)卸載那一刻焦點還掉著 → 照舊再還一次。兩種來路:關閉那一刻的歸還沒能落地(焦點還在正在收起的內容裡:開啟者被別的鎖蓋著,例如並存模式的
- *     宿主 inert);或還成了、又被同一下按壓搬到頁面(中鍵按遮罩:Radix 對左鍵以外的鍵在按下當下就關,瀏覽器接著才處理那一下按壓的焦點),
+ *     宿主 inert);或還成了、動畫還在播時那一顆不見了(存完那一列移走)→ 到它原來位置的下一站,
  *     不擋 Radix 的預設(否則焦點會留在 body)。
  * 指標**不**提早放:遮罩在收起動畫期間還看得到、還蓋著頁面,這段時間點下去沒有反應 = 看得到的範圍等於會觸發的範圍
  * (React Aria 的 ModalOverlay 在收起期間同樣留著 underlay 擋點擊)。
