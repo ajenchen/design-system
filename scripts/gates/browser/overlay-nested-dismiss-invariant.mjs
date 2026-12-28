@@ -54,7 +54,7 @@
  *   O-<宿主>-<浮層>        最上面那一層剛打開、頁面還在忙的那一刻用**真的按鍵**按 Esc(BL-1396;檔尾原始碼段)→ 只關那一層,產品的 onEscapeKeyDown 每一下只收到一次;
  *                          -twice = 連按兩下剛好關兩層;O-dirty-* = 上一層當場拿掉後馬上再按一下,下面那層問「要放棄修改?」,關掉後焦點回到原來那一顆;O-next-key-kept = 重派的那一下被頁面擋下,不吃掉使用者的下一個按鍵。真的按鍵不能省:瀏覽器在兩個監聽之間會讓 React 更新畫面,同一下被上下兩層各處理一次只有這樣量得到
  *   O-dbl-*                滑鼠連點打開對話框 / 側板 / 並存對話框:第二下落在剛蓋上來的遮罩上 → 不關,焦點還在裡面;關掉前先問的,在遮罩上連點 → 詢問留著;
- *                          隔久一點再按同一個位置 = 新的一串 → 照舊關 [O-dbl-later 是對照];對話框裡點了就變輸入框的標題,點兩下照樣選到字 [O-dbl-word];第二下落在裡面的按鈕上 → 那顆不算按到 [O-dbl-inside;O-dbl-panel 是從小面板裡打開],點兩下的動作也收不到 [O-dbl-zoom],第三下 [O-dbl-inside-third]、隔久一點再按 [O-dbl-inside-later] 照舊算,連按導覽卡的「下一步」按幾下走幾步 [O-dbl-next];連點次數用瀏覽器給的(`mousedown` 的 `detail`),不靠時間
+ *                          隔久一點再按同一個位置 = 新的一串 → 照舊關 [O-dbl-later 是對照];對話框裡點了就變輸入框的標題,點兩下照樣選到字 [O-dbl-word];第二下落在裡面的按鈕上 → 那顆不算按到 [O-dbl-inside;O-dbl-panel 是從小面板裡打開],點兩下的動作也收不到 [O-dbl-zoom],第三下 [O-dbl-inside-third]、隔久一點再按 [O-dbl-inside-later] 照舊算,連按導覽卡的「下一步」按幾下走幾步 [O-dbl-next];對話框換成確認框 [O-dbl-swap]、確認框疊在上面 [O-dbl-stack]、每一步都是新的一張對話框 [O-dbl-steps] → 第二下都不算;連點次數用瀏覽器給的(`mousedown` 的 `detail`),不靠時間
  *   O-mask-*               對話框 / 側板開著時按在遮罩上而沒關(右鍵、先問要不要放棄再留下來;裡面還開著小面板)→ 焦點留在對話框裡,不掉到頁面;
  *                          O-mask-agent* = AI 面板浮層的遮罩同一條(接著 Esc 關得掉);O-press-document = 對 document 派按下不丟例外;O-press-no-point = 派沒有座標的按下照樣算點外面;
  *                          O-mask-blur = 左鍵:先離開正在填的那一格、再問要不要關,各一次;O-mask-coexist* = 並存對話框、產品擋住點外面(遮罩分兩段時的外段也量)
@@ -1645,6 +1645,9 @@ const AgentShell = ({ children = '主畫面' }: any) => { const [stage, setStage
   return <div ref={setStage} style={{ position: 'fixed', left: 0, top: 0, width: 820, height: 600, display: 'flex' }}><div style={{ width: 120, flex: 'none' }}>平台列</div><div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
     <SidebarProvider style={{ minHeight: 0, height: '100%' }}><AppShell layout="primary-sidebar" mainMinWidth={560} className="h-full" coexistence={{ maskContainer: stage }} agent={<AgentBox />}>{children}</AppShell></SidebarProvider></div></div> }
 const FromPanel = () => { const [at, go] = React.useState(1); return <><Popover open={at === 1} onOpenChange={() => {}}><PopoverAnchor asChild><button style={{ position: 'fixed', left: 570, top: 350, width: 60, height: 30 }}>⋯</button></PopoverAnchor><PopoverContent aria-label="事件"><button style={{ width: '100%', height: 80 }} onClick={() => go(2)}>刪除</button></PopoverContent></Popover><Dialog open={at === 2} onOpenChange={() => go(3)}><DialogContent><DialogHeader><DialogTitle>刪除事件?</DialogTitle></DialogHeader><DialogBody><button style={{ width: '100%', height: 400 }} onClick={() => { hear('刪除')(); go(3) }}>確認刪除</button></DialogBody></DialogContent></Dialog></> }
+// 兩張都在正中央、裡面那一顆在同一個位置;stack = 第一張留著;data-opens = 打開下一張的那顆(弄壞 dbl-inside-any 不擋它,不然造不出第二張)
+const Swapped = ({ stack }: any) => { const [at, go] = React.useState(1); return <>{[['編輯事件', '刪除'], ['刪除事件?', '確認刪除']].map(([title, name], i) => <Dialog key={title} open={at === i + 1 || (stack && at === 2)} onOpenChange={() => go(3)}><DialogContent><DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader><DialogBody><button data-opens={i ? undefined : ''} style={{ width: '100%', height: 400 }} onClick={() => { if (i) hear('刪除')(); go(at + 1) }}>{name}</button></DialogBody></DialogContent></Dialog>)}</> }
+const Steps = () => { const [n, go] = React.useState(1); return <Dialog key={n} open onOpenChange={() => {}}><DialogContent><DialogHeader><DialogTitle>{'第 ' + n + ' 步'}</DialogTitle></DialogHeader><DialogBody><button data-opens="" style={{ width: '100%', height: 400 }} onClick={() => { hear('第 ' + (n + 1) + ' 步')(); go(n + 1) }}>下一步</button></DialogBody></DialogContent></Dialog> }
 const Tour = () => { const [n, go] = React.useState(1); w.__step = n; return <Coachmark key={n} open onOpenChange={() => {}} title={'第 ' + n + ' 步'} description="照著做一次" step={{ current: n, total: 9 }} onNext={() => go(n + 1)} /> }
 const Aside = ({ children }: any) => { const keep = React.useRef<HTMLDivElement>(null); return <><div ref={keep}><button>AI 助理</button></div>{children(() => [keep.current!])}</> }
 // 並存的舞台:只佔畫面上半,左下角在它外面
@@ -1658,7 +1661,7 @@ const SCENES: any = {
   'dbl-inside': <Opener at={{ left: 560, top: 400, width: 80, height: 40 }}>{(open: any, setOpen: any) => <Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>刪除事件?</DialogTitle></DialogHeader><DialogBody><button style={{ width: '100%', height: 400 }} onClick={() => { hear('刪除')(); setOpen(false) }}>確認刪除</button></DialogBody></DialogContent></Dialog>}</Opener>,
   'dbl-zoom': <Opener at={{ left: 560, top: 400, width: 80, height: 40 }}>{(open: any, setOpen: any) => <Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>現場照片</DialogTitle></DialogHeader><DialogBody><div style={{ width: '100%', height: 400 }} onMouseDown={hear('按住')} onDoubleClick={hear('放大')}>照片</div></DialogBody></DialogContent></Dialog>}</Opener>,
   'dbl-panel': <FromPanel />,
-  'dbl-next': <Tour />,
+  'dbl-next': <Tour />, 'dbl-swap': <Swapped />, 'dbl-stack': <Swapped stack />, 'dbl-steps': <Steps />,
   'dbl-word': <Dialog open><DialogContent><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody><div data-title><InlineEdit value="季度 計畫 會議" onCommit={() => {}} label="標題" /></div></DialogBody></DialogContent></Dialog>,
   'dbl-beside': <Aside>{(keep: any) => <Stage>{(stage: any) => <Opener at={{ left: 20, bottom: 20 }}>{(open: any, setOpen: any) => <Dialog open={open} onOpenChange={setOpen} persistentElements={keep}><DialogContent portalContainer={stage}><DialogHeader><DialogTitle>新增事件</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" /></DialogBody></DialogContent></Dialog>}</Opener>}</Stage>}</Aside>,
   'mask-coexist': <Aside>{(keep: any) => <Dialog defaultOpen persistentElements={keep}><DialogContent onInteractOutside={(e) => e.preventDefault()}><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" /></DialogBody></DialogContent></Dialog>}</Aside>,
@@ -1787,8 +1790,8 @@ const maskRow = (id, scene, what, left, { button = 'right', corner = 'top', shel
   },
 })
 /** 打開確認框的那顆,剛好在框裡「刪除」的底下;again 同 dblRow */
-const insideRow = (id, what, again, want, { show = 'dbl-inside', under = '確認刪除' } = {}) => ({
-  id, group: 'dbl-in', show, motion: 'no-preference', what,
+const insideRow = (id, what, again, want, { show = 'dbl-inside', under = '確認刪除', motion = 'no-preference' } = {}) => ({
+  id, group: 'dbl-in', show, motion, what,
   run: async ({ page, d }) => {
     await d.settle(); await page.evaluate(() => { window.__heard = [] })
     await page.mouse.move(600, 420)
@@ -1879,6 +1882,10 @@ const OPEN_ROWS = [
   insideRow('O-dbl-panel', '在小面板裡連點「刪除」,小面板收掉、確認框打開 → 沒有刪,框留著', 2, '都沒有動,剩 1 層', { show: 'dbl-panel' }),
   insideRow('O-dbl-zoom', '連點縮圖打開照片,第二下落在照片上 → 不算在照片上點兩下(不放大)', 2, '都沒有動,剩 1 層', { show: 'dbl-zoom', under: '照片' }),
   nextRow,
+  // 減少動態:第一張沒有收起動畫,當場就不在了
+  insideRow('O-dbl-swap', '對話框裡連點「刪除」,這張關掉、換成確認框(減少動態)→ 沒有刪,框留著', 2, '都沒有動,剩 1 層', { show: 'dbl-swap', motion: 'reduce' }),
+  insideRow('O-dbl-stack', '對話框裡連點「刪除」,確認框疊在上面(減少動態)→ 沒有刪,兩層都留著', 2, '都沒有動,剩 2 層', { show: 'dbl-stack', motion: 'reduce' }),
+  insideRow('O-dbl-steps', '每一步都是新的一張對話框(減少動態),連按三下「下一步」→ 第二下不算,第三下照算', 3, '第 2 步、第 3 步,剩 1 層', { show: 'dbl-steps', under: '下一步', motion: 'reduce' }),
   dblRow('O-dbl-later', 'dbl-dialog', '打開之後隔一陣子再按同一個位置 → 照舊關', 0, { again: 1, inside: false }),
   { id: 'O-dbl-word', group: 'dbl', show: 'dbl-word', motion: 'no-preference', what: '對話框裡點了就變輸入框的標題,在一個字上點兩下 → 選到那個字',
     run: async ({ page, d }) => {
@@ -1958,16 +1965,18 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(event\.detail <= 1\) \{/, 'if (!first?.isConnected) {') },
   { id: 'dbl-focus-lost', group: 'dbl', what: '沒關,但焦點照瀏覽器預設離開對話框(接著打的字全丟)', file: 'lib/press-run.ts', red: ['O-dbl-dialog', 'O-dbl-under', 'O-dbl-sheet', 'O-dbl-coexist', 'O-dbl-dirty'],
     apply: (src) => replaceOnce(src, /event\.preventDefault\(\); event\.stop/, "if (type !== 'mousedown') event.preventDefault(); event.stop") },
-  { id: 'dbl-reaches-inside', group: 'dbl-in', what: '連點的第二下照樣按到對話框裡的按鈕(修前)', file: 'lib/press-run.ts', red: ['O-dbl-inside', 'O-dbl-inside-third', 'O-dbl-panel', 'O-dbl-zoom'],
+  { id: 'dbl-reaches-inside', group: 'dbl-in', what: '連點的第二下照樣按到對話框裡的按鈕(修前)', file: 'lib/press-run.ts', red: ['O-dbl-inside', 'O-dbl-inside-third', 'O-dbl-panel', 'O-dbl-zoom', 'O-dbl-swap', 'O-dbl-stack', 'O-dbl-steps'],
     apply: (src) => replaceOnce(src, /if \(intruding && \(type.*\)\) \{ event\.preventDefault\(\); .*\}/, "if (intruding && type === 'mousedown') event.preventDefault()") },
-  { id: 'dbl-inside-any', group: 'dbl-in', what: '對話框裡的 click 一律不交下去,不看是不是連點的後半段', file: 'lib/press-run.ts', red: ['O-dbl-inside-third', 'O-dbl-inside-later', 'O-dbl-next'],
-    apply: (src) => replaceOnce(src, /if \(intruding && /, 'if ((intruding || type === \'click\' && (event.target as Element).closest(\'[role="dialog"]:not([aria-label="事件"])\')) && ').replace('event.detail === 2)', "event.detail === 2 || type === 'click')") },
-  { id: 'dbl-inside-run', group: 'dbl-in', what: '整串連點都不算,不只第二下', file: 'lib/press-run.ts', red: ['O-dbl-inside-third'],
+  { id: 'dbl-inside-any', group: 'dbl-in', what: '對話框裡的 click 一律不交下去,不看是不是連點的後半段', file: 'lib/press-run.ts', red: ['O-dbl-inside-third', 'O-dbl-inside-later', 'O-dbl-next', 'O-dbl-steps'],
+    apply: (src) => replaceOnce(src, /if \(intruding && /, 'if ((intruding || type === \'click\' && (event.target as Element).closest(\'[role="dialog"]:not([aria-label="事件"], :has([data-opens]))\')) && ').replace('event.detail === 2)', "event.detail === 2 || type === 'click')") },
+  { id: 'dbl-inside-run', group: 'dbl-in', what: '整串連點都不算,不只第二下', file: 'lib/press-run.ts', red: ['O-dbl-inside-third', 'O-dbl-steps'],
     apply: (src) => replaceOnce(src, /event\.detail === 2\)/, 'event.detail > 1)') },
   { id: 'dbl-swap-opens', group: 'dbl-in', what: '導覽卡換成下一張也當成新打開的一層(連按「下一步」少走一步)', file: 'lib/press-run.ts', red: ['O-dbl-next'],
-    apply: (src) => replaceOnce(src, / && \(home\?\..*\)\n/, '\n') },
-  { id: 'dbl-swap-any', group: 'dbl-in', what: '第一下所在的那一層不見了就算接著操作,不看新的是不是同樣的一張', file: 'lib/press-run.ts', red: ['O-dbl-panel'],
-    apply: (src) => replaceOnce(src, /home\?\.isConnected \|\| home\?\.className !== layer\.className/, '!home || home.isConnected') },
+    apply: (src) => replaceOnce(src, / && !\(home && .*\)\n/, '\n') },
+  { id: 'dbl-swap-any', group: 'dbl-in', what: '第一下所在的那一層不見了就算接著操作,不看是不是導覽卡', file: 'lib/press-run.ts', red: ['O-dbl-panel', 'O-dbl-swap', 'O-dbl-steps'],
+    apply: (src) => replaceOnce(src, / && \[home, layer\]\.every\(.*\)\n/, ')\n') },
+  { id: 'dbl-swap-look', group: 'dbl-in', what: '樣式一樣就算換成下一張(每個對話框的樣式都一樣,換成確認框也被放行)', file: 'lib/press-run.ts', red: ['O-dbl-swap', 'O-dbl-steps'],
+    apply: (src) => replaceOnce(src, /\[home, layer\]\.every\(.*\)\n/, 'home.className === layer.className)\n') },
   { id: 'dbl-click-only', group: 'dbl-in', what: '只攔 mousedown、click,瀏覽器接著送的 dblclick 照樣交下去', file: 'lib/press-run.ts', red: ['O-dbl-zoom'],
     apply: (src) => replaceOnce(src, /, 'dblclick'\]/, ']') },
   { id: 'dbl-down-kept', group: 'dbl-in', what: '按下的那一刻照樣交下去(檢視器的圖縮到一半停住)', file: 'lib/press-run.ts', red: ['O-dbl-zoom'],

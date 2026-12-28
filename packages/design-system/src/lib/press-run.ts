@@ -14,7 +14,8 @@
 /**
  * 這一串連點的第一下按在哪、按下當時它在哪些東西裡;目前這一下是連點的後半段、而且按到的不是同一個東西 → 按到的那一個。
  * 「在不在裡面」問按下當時的路徑,不事後問:第一下按到的常當場被換掉(點字變成輸入框),那時它已經不在任何東西裡。
- * `home` = 第一下所在的那一層:它當場換成另一張同樣的(導覽卡一步一張,同樣 = 樣式相同)是接著操作,不是新打開一層。
+ * `home` = 第一下所在的那一層:導覽卡當場換成下一張是接著操作,不是新打開一層。只認導覽卡(兩張都有 `data-coachmark-content`),
+ * 不比樣式:對話框的樣式全部一樣,「編輯」關掉換成「確定刪除?」會被當成同一張,第二下就真的刪了。
  */
 let first: Element | undefined, home: Element | null, path: EventTarget[] = [], stray: Element | false | undefined, intruding: unknown
 // 模組載入即掛:第一下按下時,第二下會落到的東西還沒出現,等它掛上才聽就漏掉了(同 hooks/use-input-modality.ts)
@@ -24,7 +25,7 @@ if (typeof window !== 'undefined') for (const type of ['mousedown', 'click', 'db
     if (event.detail <= 1) { first = target; home = target.closest?.('[role="dialog"]'); path = event.composedPath() }
     stray = target !== first && target
     const layer = stray && target.closest?.('[data-modal-mask], [data-coexistence-mask], [role="dialog"]')
-    intruding = layer && !path.includes(layer) && (home?.isConnected || home?.className !== layer.className)
+    intruding = layer && !path.includes(layer) && !(home && !home.isConnected && [home, layer].every((el) => el.querySelector('[data-coachmark-content]')))
   }
   // 不交給那一層:在視窗上攔,比裡面任何一個處理函式都早。只擋第二下的 click、dblclick,第三下起照算。
   // mousedown 每一下都攔:焦點留在原本的落點(落在遮罩會掉到 body、空白處會移到外框),檢視器的圖正在縮到符合視窗也不會停在半路
