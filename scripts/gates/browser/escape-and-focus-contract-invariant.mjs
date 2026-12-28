@@ -3570,7 +3570,7 @@ const MUTANTS = [
   },
   {
     id: 'context-menu-scroll-return-unmarked',
-    what: '捲動收起右鍵選單時自己聚焦開啟者,不走共用的那一支(捲一下畫面就切到那個分頁)',
+    what: '捲動收起右鍵選單時自己聚焦開啟者,不走共用的那一支(打開超過 1 秒後捲一下畫面,就切到那個分頁)',
     file: 'components/ContextMenu/context-menu.tsx',
     expectRed: ['F-tab-context-return'],
     apply: (src) => replaceOnce(src, /giveBack\(opener, true\)/, 'opener.focus({ preventScroll: true })'),
@@ -10902,15 +10902,20 @@ async function runChecks(page, only, claim = () => true) {
     esc: await afterTabMenu(() => d.press('Escape'), ['ArrowLeft', 'ArrowRight']),
     dialog: await afterTabMenu(async () => { await d.click('[data-act="rename"]'); await waitSel(`${DIALOG}[data-state="open"]`, '重新命名的對話框沒開'); await d.press('Escape') }, ['Enter']),
     scroll: await afterTabMenu(async () => { await page.mouse.move(700, 500); await page.mouse.wheel(0, 40) }, ['ArrowRight']),
+    // 右鍵沒有 click,放開後滿 1 秒才算放手(lib/pointer-focus-guard.ts):那 1 秒內「按著」就會擋住切換,滿了才輪到「焦點是還回來的」擋
+    scrollLate: await afterTabMenu(async () => {
+      await page.evaluate(() => new Promise((done) => setTimeout(done, 1000))) // 固定等待:在頁面裡用同樣的 1000 毫秒,排在那一個之後,機器多慢都是它先到
+      await page.mouse.move(700, 500); await page.mouse.wheel(0, 40)
+    }, ['ArrowRight']),
   }
   // 滑鼠按過分頁、或按過它開的選單 → Tab 離開再回來
   tabReturn.menuBack = await afterTabMenu(async () => { await page.click('[data-act="rename"]'); await waitSel(`${DIALOG}[data-state="open"]`, '重新命名的對話框沒開'); await d.press('Escape') }, ['Shift+Tab', 'Tab'])
   await scene('tabContext'); await d.click('[data-view="board"]'); await d.settle(); await d.press('Shift+Tab'); await d.press('Tab')
   tabReturn.pressBack = await tabNow()
   const returned = '焦點 calendar、選中 list'
-  check('F-tab-context-return', 'contract', '在沒選中的分頁上按右鍵,用 Esc、從選單項開對話框再關、在外面捲動關掉 → 焦點還給那顆分頁,選中的不變;之後 ←、→、Enter 照平常切換;滑鼠點過分頁或它開的選單,Tab 離開再回來 → 停在選中的那一顆',
+  check('F-tab-context-return', 'contract', '在沒選中的分頁上按右鍵,用 Esc、從選單項開對話框再關、在外面捲動關掉(馬上捲、過 1 秒才捲)→ 焦點還給那顆分頁,選中的不變;之後 ←、→、Enter 照平常切換;滑鼠點過分頁或它開的選單,Tab 離開再回來 → 停在選中的那一顆',
     tabReturn.menuBack.endsWith(' → 焦點 list、選中 list') && tabReturn.pressBack === '焦點 board、選中 board' &&
-    tabReturn.esc === `${returned} → 焦點 board、選中 board → 焦點 calendar、選中 calendar` && tabReturn.dialog === `${returned} → 焦點 calendar、選中 calendar` && tabReturn.scroll === `${returned} → 焦點 timeline、選中 timeline`, tabReturn)
+    tabReturn.esc === `${returned} → 焦點 board、選中 board → 焦點 calendar、選中 calendar` && tabReturn.dialog === `${returned} → 焦點 calendar、選中 calendar` && [tabReturn.scroll, tabReturn.scrollLate].every((seen) => seen === `${returned} → 焦點 timeline、選中 timeline`), tabReturn)
 
   // ── F-tab-removed(產品沒有自己改選中的值;tabs.spec.md「A11y 預設」Focus)──
   const afterTabRemoved = async (name, view, byKey) => {
