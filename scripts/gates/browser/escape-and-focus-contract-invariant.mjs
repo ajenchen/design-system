@@ -1651,6 +1651,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /, '\[tabindex="0"\]'\)/, ')'),
   },
   {
+    id: 'truncated-text-self-unseen',
+    what: '放字的那一格自己掛著量測點時不算,只看它裡面:單選的文字值放不下也不出全文',
+    file: 'hooks/use-truncated.ts',
+    expectRed: ['T-truncated-stops', 'T-truncated-mode'],
+    apply: (src) => replaceOnce(src, /\[el, (\.\.\.el\.querySelectorAll)/, '[$1'),
+  },
+  {
     id: 'truncated-own-by-text',
     what: '放值的那一格沒有記號,裡面的截斷元件照樣自己出:離字 8、離框 2(BL-1450 修前)',
     file: 'components/Field/field-value-tip.tsx',

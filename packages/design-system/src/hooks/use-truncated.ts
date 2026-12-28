@@ -47,6 +47,9 @@ function observeShared(el: Element, cb: RoCallback): () => void {
   }
 }
 
+/** 放字的每一格:`el` 裡面的 `.truncate`,`el` 自己就是的也算 */
+const truncateIn = (el: HTMLElement) => [el, ...el.querySelectorAll<HTMLElement>('.truncate')].filter((part) => part.matches('.truncate'))
+
 /**
  * @internal `watch` 的另一種看法:看 `el` 裡面每一個 `.truncate`,節點增減或換了字(換值、控件自己重畫)就重看一次。
  * 給字由別人畫、掛不到它身上的地方用;自己畫的字把 `ref` 掛在放字的那一格就好。
@@ -57,7 +60,7 @@ export function watchTruncateInside(el: HTMLElement, onChange: () => void): () =
   const sizes = new ResizeObserver(onChange)
   const collect = () => {
     sizes.disconnect()
-    const parts = el.querySelectorAll('.truncate')
+    const parts = truncateIn(el)
     // 有得看的,觀察者下一幀會自己叫一次 onChange;一個都沒有才當場叫(不讀版面)
     parts.forEach((part) => sizes.observe(part))
     if (!parts.length) onChange()
@@ -213,11 +216,11 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
   return { ref, isTruncated }
 }
 
-const clippedInside = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>('.truncate')).some(isCut)
+const clippedInside = (el: HTMLElement) => truncateIn(el).some(isCut)
 
 /** @internal 被截斷的那幾段字(一層包一層的只算裡面那層);沒有 = null。`TruncatedText` 另給了全文就用那一份 */
 export function clippedTextInside(el: HTMLElement | null): string | null {
-  const cut = Array.from(el?.querySelectorAll<HTMLElement>('.truncate') ?? []).filter(isCut)
+  const cut = el ? truncateIn(el).filter(isCut) : []
   return cut.filter((a) => !cut.some((b) => a !== b && a.contains(b))).map((a) => a.dataset.fullText ?? a.textContent ?? '').join(' ') || null
 }
 

@@ -314,7 +314,7 @@ type CustomSelectTriggerContentProps = {
   ariaLabel?: string
   labelId?: string
   selectedItemRenderer?: (selectedOpt: SelectOption) => React.ReactNode
-  /** 截斷 tooltip 量測點:放值的那一格(文字、selectedItemRenderer 畫的)、或標籤自己;提示由整個欄位出 */
+  /** 截斷 tooltip 量測點:放值的那一格(文字自己、selectedItemRenderer 畫的外層)、或標籤自己;提示由整個欄位出 */
   renderedSlot?: ReturnType<typeof useRenderedValueTip<ValueSlotElement>>['slot']
 }
 /** 放值的那一格:自己畫的值是 span、標籤是 Tag 的 div */
@@ -438,8 +438,8 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
         {startPrefix}
         {/* 值前綴 = 選中項的前綴(select.spec.md 圖示對照表「Value icon」;畫法唯一住所 SelectedValuePrefix) */}
         {!StartIcon && value && <SelectedValuePrefix icon={SelectedIcon} iconClassName={selectedOpt?.iconClassName} startContent={SelectedStartContent} iconSize={iconSize} />}
-        <span {...renderedSlot} className="contents">
-          <span className={cn('flex-1 min-w-0 truncate', !value && 'text-fg-muted')}>{value ? selectedLabel : (placeholder ?? defaultPlaceholder)}</span>
+        <span ref={renderedSlot?.ref} className={cn('flex-1 min-w-0 truncate', !value && 'text-fg-muted')}>
+          {value ? selectedLabel : (placeholder ?? defaultPlaceholder)}
         </span>
       </>
     )
