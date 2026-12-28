@@ -463,6 +463,18 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
     radixProps.current = {}
   }, [])
 
+  // 聚焦時記下起點、失焦時清掉(捲動要不要收提示由它判;掛 Radix 與沒掛 Radix 的兩條路共用)
+  const noteFocus = (el: HTMLElement) => {
+    installScrollTracker()
+    if (!guardRef) return
+    const now = performance.now()
+    guardRef.current = { el, focusAt: now, lastAt: now }
+  }
+  const handleBlur = (event: React.FocusEvent<HTMLButtonElement>) => {
+    onBlur?.(event)
+    if (guardRef) guardRef.current = null
+  }
+
   // Radix Trigger 與本元件的 handler(兩種掛法同一份):直接包 span(mountedLive),或包 TriggerBridge 把 props 轉回 span
   const radixTrigger = (child: React.ReactNode, triggerRef?: React.Ref<React.ElementRef<typeof TooltipPrimitive.Trigger>>) => (
     <TooltipPrimitive.Trigger
@@ -499,16 +511,9 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
         const focused = matchesFocusVisible(event.currentTarget) || (isMarkedFocusWithin(event) && !focusOpenedEvents.has(event.nativeEvent))
         if (guardRef && (suppressed || !focused || hoverFocusEvents.has(event.nativeEvent) || yieldsToOuterTooltip(layer, event.currentTarget, "focus"))) hideFromRadixOpen(event)
         else focusOpenedEvents.add(event.nativeEvent)
-        installScrollTracker()
-        if (guardRef) {
-          const now = performance.now()
-          guardRef.current = { el: event.target, focusAt: now, lastAt: now }
-        }
+        noteFocus(event.target)
       }}
-      onBlur={(event) => {
-        onBlur?.(event)
-        if (guardRef) guardRef.current = null
-      }}
+      onBlur={handleBlur}
     >
       {child}
     </TooltipPrimitive.Trigger>
@@ -545,16 +550,9 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
       onPointerLeave,
       onFocus: (event: React.FocusEvent<HTMLButtonElement>) => {
         onFocus?.(event)
-        installScrollTracker()
-        if (guardRef) {
-          const now = performance.now()
-          guardRef.current = { el: event.target, focusAt: now, lastAt: now }
-        }
+        noteFocus(event.target)
       },
-      onBlur: (event: React.FocusEvent<HTMLButtonElement>) => {
-        onBlur?.(event)
-        if (guardRef) guardRef.current = null
-      },
+      onBlur: handleBlur,
     }
   }
 

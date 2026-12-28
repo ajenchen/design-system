@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import {
   startOfMonth,
@@ -326,17 +327,9 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     !calendarEventIsReadOnly(event, eventSourceOf(event)) && (eventDetail?.isEditable?.(event) ?? true)
   const resolvedToday = todayProp ?? new Date()
   // Controlled / uncontrolled refDate
-  const [internalRef, setInternalRef] = React.useState<Date>(
-    () => new Date(defaultReferenceDate ?? resolvedToday),
-  )
-  const refDate = referenceDateProp ?? internalRef
-  const setRefDate = React.useCallback(
-    (next: Date) => {
-      if (referenceDateProp === undefined) setInternalRef(next)
-      onReferenceDateChange?.(next)
-    },
-    [referenceDateProp, onReferenceDateChange],
-  )
+  const [refDate, setRefDate] = useControllable({
+    value: referenceDateProp, defaultValue: new Date(defaultReferenceDate ?? resolvedToday), onChange: onReferenceDateChange,
+  })
 
   // 週起始日:有傳就用,沒傳從語系推(CLDR;lib/date-locale.ts 唯一實作,同 DatePicker / DateGrid)。
   // 格陣起訖、Home / End、星期列都讀這一個解析後的值,不各自再判一次。

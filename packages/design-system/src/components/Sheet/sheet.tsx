@@ -7,14 +7,15 @@ import { cn } from "@/lib/utils"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
-import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
+import { ModalDescription, ModalOverlay } from "@/design-system/lib/modal-parts"
+import { withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { focusWithoutTooltip } from "@/design-system/components/Tooltip/tooltip"
-import { DescriptionPresenceContext, useDescriptionPresence, useRegisterDescription } from "@/design-system/lib/overlay-description"
+import { DescriptionPresenceContext, useDescriptionPresence } from "@/design-system/lib/overlay-description"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import {
   SurfaceHeader,
@@ -66,28 +67,7 @@ const SheetClose = SheetPrimitive.Close
 
 const SheetPortal = createOverlayPortal(SheetPrimitive.Portal, ignoreHeldPress)
 
-const SheetOverlay = React.forwardRef<
-  React.ElementRef<typeof SheetPrimitive.Overlay>,
-  React.ComponentPropsWithoutRef<typeof SheetPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <SheetPrimitive.Overlay
-    // 遮罩擋外部指標,畫在遮罩上面的(Toast、使用端疊在遮罩上的元素)照常可點,同 DialogOverlay(lib/overlay-modal-mask.ts;2026-12-16 BL-481)
-    {...modalMaskProps}
-    // 遮罩與面板同一組 何時播 / 時長 / 曲線 / 收尾 / 減少動態 = surfaceMotion(與 DialogOverlay、FileViewer 遮罩同一份;
-    // dialog.spec.md「動畫」表 Overlay 列、motion.spec.md「進出場動畫 token」表 `--motion-duration-surface` 那列:「模態面板(Dialog/Sheet/FileViewer,面積大位移遠→慢一階)」)。
-    // 2026-10-07 前這裡自己寫 animate-in/out + motion-reduce:animate-none:時長吃 tw-animate 預設 150ms/ease(沒接 token),
-    // 減少動態守衛又輸給 data-[state=…] 的權重、從沒生效(待辦總帳 T7 / T8)。這裡只寫幾何。
-    className={cn(
-      "fixed inset-0 z-50 bg-overlay",
-      surfaceMotion,
-      "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0",
-      className
-    )}
-    {...props}
-    ref={ref}
-  />
-))
-SheetOverlay.displayName = SheetPrimitive.Overlay.displayName
+const SheetOverlay = ModalOverlay
 
 // ── sheetVariants ─────────────────────────────────────────────────────────
 // side="right" 給**消費者**。top/bottom/left 給 **DS 內部基建**用(如 AppShell 的 Menu 浮層
@@ -297,23 +277,7 @@ const SheetTitle = React.forwardRef<
 ))
 SheetTitle.displayName = SheetPrimitive.Title.displayName
 
-const SheetDescription = React.forwardRef<
-  React.ElementRef<typeof SheetPrimitive.Description>,
-  React.ComponentPropsWithoutRef<typeof SheetPrimitive.Description>
->(({ className, ...props }, ref) => {
-  // 向 SheetContent 登記「有說明」:沒有任何說明時 SheetContent 不寫 aria-describedby(lib/overlay-description.ts)
-  useRegisterDescription()
-  return (
-    <SheetPrimitive.Description
-      ref={ref}
-      // title → description 間距 canonical:SheetTitle body-lg(16)+ desc body(14)→ reading-lg token
-      // (label tier 決定;對齊 Dialog canonical。Tailwind preflight reset h2/p margin=0 → 必顯式 mt)
-      className={cn("mt-[var(--item-gap-label-desc-reading-lg)] text-body text-fg-secondary break-words", className)}
-      {...props}
-    />
-  )
-})
-SheetDescription.displayName = SheetPrimitive.Description.displayName
+const SheetDescription = ModalDescription
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs

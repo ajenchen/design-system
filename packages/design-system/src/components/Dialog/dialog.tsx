@@ -16,7 +16,8 @@ import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { named } from "@/design-system/lib/named-component"
 import { useOverlayCoexistence, useKeptOverlayShard, CoexistenceMask, createPersistentGuard } from "@/design-system/lib/overlay-coexistence"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
-import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
+import { ModalDescription, ModalOverlay } from "@/design-system/lib/modal-parts"
+import { withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
@@ -24,7 +25,7 @@ import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { focusWithoutTooltip } from "@/design-system/components/Tooltip/tooltip"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
-import { DescriptionPresenceContext, useDescriptionPresence, useRegisterDescription } from "@/design-system/lib/overlay-description"
+import { DescriptionPresenceContext, useDescriptionPresence } from "@/design-system/lib/overlay-description"
 import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
@@ -89,26 +90,7 @@ const DIALOG_BLOCK_WIDTH = '100%'
 // 並存捲動鎖的「沒有 shards」:同一個參照,預設路徑的 effect 設回它時 React 會 bail out,不多一次 render。
 const NO_SCROLL_SHARDS: Array<React.RefObject<Element>> = []
 
-const DialogOverlay = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Overlay>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Overlay
-    ref={ref}
-    // 遮罩擋外部指標,畫在遮罩上面的(Toast、使用端疊在遮罩上的元素)照常可點:styles/base.css 認這個標記、不讓 body 變成點不到
-    //(lib/overlay-modal-mask.ts;elevation.spec.md「疊放順序」「畫在遮罩上面的就能操作」,2026-12-16 BL-481)
-    {...modalMaskProps}
-    className={cn(
-      "fixed inset-0 z-50 bg-overlay",
-      // 遮罩與內容同一組時長 / 曲線(dialog.spec.md「動畫」表;2026-09-09 Codex R13 抓到規格寫 250ms、遮罩實際吃 tw-animate 預設 150ms/ease)
-      surfaceMotion,
-      "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0",
-      className,
-    )}
-    {...props}
-  />
-))
-DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
+const DialogOverlay = ModalOverlay
 
 // asChild Omit(2026-07-18 決策2):DialogContent 是固定 surface chrome(overlay + 定位 +
 // 底色、圓角、陰影 + onOpenAutoFocus),恆渲染 {children}(consumer body,通常 Header+Body+Footer
@@ -518,22 +500,7 @@ const DialogTitle = React.forwardRef<
 DialogTitle.displayName = DialogPrimitive.Title.displayName
 
 // 下面三個零件用 `named()`:分開寫一行 displayName 會讓只用對話框外框的入口(例:表格)也整支帶著它們
-const DialogDescription = /* @__PURE__ */ named('DialogDescription', /* @__PURE__ */ React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Description>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
->(({ className, ...props }, ref) => {
-  // 向 DialogContent 登記「有說明」:沒有任何說明時 DialogContent 不寫 aria-describedby(lib/overlay-description.ts)
-  useRegisterDescription()
-  return (
-    <DialogPrimitive.Description
-      ref={ref}
-      // title → description 間距 canonical:DialogTitle 是 body-lg(16)+ desc body(14)→ reading-lg token
-      // (label tier 決定 token 選擇;item-anatomy Family 2 reading-family token 對照表)
-      className={cn("mt-[var(--item-gap-label-desc-reading-lg)] text-body text-fg-secondary break-words", className)}
-      {...props}
-    />
-  )
-}))
+const DialogDescription = ModalDescription
 
 // 標題字樣只有一份:DialogTitle(對話框標題列)與 DialogPaneTitle(欄內標頭)共用。標題列高度 = 標題行高 + 上下 tight,
 // 行高由這個字級撐(overlay-surface.tsx CHROME_UNBOUNDED_SLOT 的佔位也衍生自 --font-body-lg-size),兩處字樣不同,兩條標頭就不同高。

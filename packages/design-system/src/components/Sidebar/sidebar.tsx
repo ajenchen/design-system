@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — foundational composite(SidebarProvider / Sidebar / SidebarMenu / SidebarGroup / SidebarMenuButton 等 10+ primitives 共享 context + 20+ sidebar-specific features;已是 foundational SSOT spec cap 800)
 import * as React from "react"
+import { useControllable } from "@/design-system/hooks/use-controllable"
 import { useLayoutEffect } from "@/design-system/hooks/effects"
 import { createPortal, flushSync } from "react-dom"
 import { Slot } from "@radix-ui/react-slot"
@@ -248,15 +249,9 @@ const SidebarProvider = React.forwardRef<
     },
     ref
   ) => {
-    const [_activeId, _setActiveId] = React.useState<string | undefined>(defaultActiveId)
-    const activeId = activeIdProp ?? _activeId
-    const setActiveId = React.useCallback(
-      (id: string) => {
-        if (activeIdProp === undefined) _setActiveId(id)
-        onActiveChange?.(id)
-      },
-      [activeIdProp, onActiveChange]
-    )
+    const [activeId, setActiveId] = useControllable<string | undefined>({
+      value: activeIdProp, defaultValue: defaultActiveId, onChange: onActiveChange as (id: string | undefined) => void,
+    })
     const menuId = React.useId()
     // Menu 浮層的開啟者(SidebarTrigger 傳自己;快捷鍵路徑記此刻的焦點)—— 浮層收起時還給它(lib/overlay-focus-return.ts)
     const overlayOpenerRef = React.useRef<HTMLElement | null>(null)
@@ -284,23 +279,18 @@ const SidebarProvider = React.forwardRef<
     const wrapperRef = React.useRef<HTMLDivElement | null>(null)
     const setWrapperRef = useComposedRefs<HTMLDivElement>(wrapperRef, ref)
 
-    const [_open, _setOpen] = React.useState(defaultOpen)
-    const open = openProp ?? _open
+    const [open, putOpen] = useControllable({ value: openProp, defaultValue: defaultOpen, onChange: setOpenProp })
     const setOpen = React.useCallback(
       (value: boolean | ((value: boolean) => boolean)) => {
         const openState = typeof value === "function" ? value(open) : value
-        // 受控/非受控分岔依「有沒有傳 open prop」判定(同上方 activeId pattern),
-        // 不依「有沒有傳 onOpenChange」——否則 uncontrolled + onOpenChange 場景
-        // internal state 永不更新,sidebar 凍結(同 SelectMenu R2 已修 bug class)。
-        if (openProp === undefined) _setOpen(openState)
-        setOpenProp?.(openState)
+        putOpen(openState)
         // 不可收合的側欄沒有「收合狀態」可記:不寫全站共用的 cookie,免得蓋掉頁面上可收合那一份的紀錄(2026-11-26 C13)
         if (collapsibleRef.current === "none") return
         // 沒有任何 <Sidebar> 登記(Provider 只拿來給對話框左導覽的列 context,overlay-surface.spec.md「左導覽 + 右內容」;BL-002):同上,沒有收合狀態可記
         if (collapsibleRef.current === null) return
         document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
       },
-      [openProp, setOpenProp, open]
+      [putOpen, open]
     )
 
     const toggleSidebar = React.useCallback((opener?: HTMLElement) => {

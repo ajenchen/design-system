@@ -581,10 +581,15 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
     const isThink = visual === 'think' || isExit
     const isAttract = visual === 'attract'
 
+    // 兩道漸層共用的減速段。基底 gradientTransform 必等於當下角度:SpinPair 卸載、SpinDecel 起跑前那一影格若基底是 0°,
+    // 色場會先跳回 0° 再接減速 = 色彩斷層(2026-09-03 user 抓到色彩沒有流暢回復,這是根因)。
+    const gradientStart = isExit && exit ? `rotate(${-exit.angle} ${LOGO_CENTER})` : undefined
+    const gradientDecel = isExit && exit && (
+      <SpinDecel attributeName="gradientTransform" from={-exit.angle} to={-(exit.angle + exit.delta)} dur={exit.dur} center={LOGO_CENTER} />
+    )
+
     const defs = (
       <defs>
-        {/* 減速段基底 gradientTransform 必等於當下角度:SpinPair 卸載、SpinDecel 起跑前那一影格若基底是 0°,
-            色場會先跳回 0° 再接減速 = 色彩斷層(2026-09-03 user 抓到色彩沒有流暢回復,這是根因)。 */}
         <linearGradient
           id={ids.blue}
           gradientUnits="userSpaceOnUse"
@@ -592,13 +597,11 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
           y1="1055"
           x2="770"
           y2="110"
-          gradientTransform={isExit && exit ? `rotate(${-exit.angle} ${LOGO_CENTER})` : undefined}
+          gradientTransform={gradientStart}
         >
           <GradientStops stops={BLUE_SURFACE} />
           {isThink && !isExit && <GradientCounterSpin id={ids.spinBlue} />}
-          {isExit && exit && (
-            <SpinDecel attributeName="gradientTransform" from={-exit.angle} to={-(exit.angle + exit.delta)} dur={exit.dur} center={LOGO_CENTER} />
-          )}
+          {gradientDecel}
         </linearGradient>
         <linearGradient
           id={ids.purple}
@@ -607,13 +610,11 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
           y1="145"
           x2="650"
           y2="1090"
-          gradientTransform={isExit && exit ? `rotate(${-exit.angle} ${LOGO_CENTER})` : undefined}
+          gradientTransform={gradientStart}
         >
           <GradientStops stops={PURPLE_SURFACE} />
           {isThink && !isExit && <GradientCounterSpin id={ids.spinPurple} />}
-          {isExit && exit && (
-            <SpinDecel attributeName="gradientTransform" from={-exit.angle} to={-(exit.angle + exit.delta)} dur={exit.dur} center={LOGO_CENTER} />
-          )}
+          {gradientDecel}
         </linearGradient>
             <radialGradient
               id={ids.under}

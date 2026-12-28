@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — foundational composite(Steps + StepItem + orientation/state/connector 邏輯緊密耦合,拆檔會讓 props drilling 複雜化超過可讀 gain)
 import * as React from 'react'
+import { useControllable } from '@/design-system/hooks/use-controllable'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { Check, X } from 'lucide-react'
 import { cva, type VariantProps } from 'class-variance-authority'
@@ -263,17 +264,9 @@ const Steps = React.forwardRef<HTMLOListElement, StepsProps>(
     },
     ref,
   ) => {
-    const [internalValue, setInternalValue] = React.useState<string | undefined>(defaultValue)
-    const isControlled = valueProp !== undefined
-    const value = isControlled ? valueProp : internalValue
-
-    const setValue = React.useCallback(
-      (next: string) => {
-        if (!isControlled) setInternalValue(next)
-        onValueChange?.(next)
-      },
-      [isControlled, onValueChange],
-    )
+    const [value, setValue] = useControllable<string | undefined>({
+      value: valueProp, defaultValue, onChange: onValueChange as (next: string | undefined) => void,
+    })
 
     const items = React.useMemo(() => flattenChildren(children), [children])
 

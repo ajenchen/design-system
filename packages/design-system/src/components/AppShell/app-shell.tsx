@@ -21,6 +21,7 @@
  */
 
 import * as React from 'react'
+import { useControllable } from '@/design-system/hooks/use-controllable'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { ChromeHeader, ChromeHeaderDefaultRoleContext } from '@/design-system/patterns/header-canonical/chrome-header'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
@@ -629,17 +630,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
         dsDevWarn('app-shell/main-min-width-invalid', `[AppShell] mainMinWidth 必須是正數(「版面規則」§1),收到 ${String(mainMinWidth)}`)
       }
     }, [mainMinWidth])
-    const [asideOpenInternal, setAsideOpenInternal] = React.useState(false)
-    const isControlled = asideOpenProp !== undefined
-    const asideOpen = isControlled ? asideOpenProp : asideOpenInternal
-
-    const setAsideOpenOwner = React.useCallback(
-      (open: boolean) => {
-        if (!isControlled) setAsideOpenInternal(open)
-        onAsideOpenChange?.(open)
-      },
-      [isControlled, onAsideOpenChange]
-    )
+    const [asideOpen, setAsideOpenOwner] = useControllable({ value: asideOpenProp, defaultValue: false, onChange: onAsideOpenChange })
 
     const engine = useAppShellLayoutEngine({ mainMinWidth, asideOpen, setAsideOpenOwner })
     const { layout: result, registry: engineRegistry, panels, requestAside, navigateFromAgent, rootRef, probeRef } = engine

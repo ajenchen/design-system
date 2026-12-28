@@ -34,6 +34,7 @@
  * - 減動作:光圈屬常駐位移 loop → prefers-reduced-motion 全停(標誌內部自回靜止)。
  */
 import * as React from 'react'
+import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cn } from '@/lib/utils'
 import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -512,15 +513,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
   ) => {
     const reduced = usePrefersReducedMotion()
     const { t } = useI18n()
-    const [uncontrolled, setUncontrolled] = React.useState<AgentFabPlacement>(defaultPlacement)
-    const placement = placementProp ?? uncontrolled
-    const setPlacement = React.useCallback(
-      (next: AgentFabPlacement) => {
-        if (placementProp === undefined) setUncontrolled(next)
-        onPlacementChange?.(next)
-      },
-      [placementProp, onPlacementChange],
-    )
+    const [placement, setPlacement] = useControllable({ value: placementProp, defaultValue: defaultPlacement, onChange: onPlacementChange })
     const shellRef = React.useRef<HTMLDivElement | null>(null)
     const buttonRef = React.useRef<HTMLButtonElement | null>(null)
     React.useImperativeHandle(ref, () => shellRef.current as HTMLDivElement)
@@ -819,26 +812,10 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
     },
     ref,
   ) => {
-    const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen)
-    const open = openProp ?? uncontrolledOpen
-    const setOpen = React.useCallback(
-      (next: boolean) => {
-        if (openProp === undefined) setUncontrolledOpen(next)
-        onOpenChange?.(next)
-      },
-      [openProp, onOpenChange],
-    )
+    const [open, setOpen] = useControllable({ value: openProp, defaultValue: defaultOpen, onChange: onOpenChange })
     // 非受控位置**住在這裡**,不能住在 AgentFabDock —— 面板開著時那顆會被卸載,state 會跟著消失,
     // 使用者收到邊、開面板、關面板後鈕就跑回右下角(2026-09-03 稽核抓到)。
-    const [uncontrolledPlacement, setUncontrolledPlacement] = React.useState<AgentFabPlacement>(defaultPlacement)
-    const placement = placementProp ?? uncontrolledPlacement
-    const handlePlacementChange = React.useCallback(
-      (next: AgentFabPlacement) => {
-        if (placementProp === undefined) setUncontrolledPlacement(next)
-        onPlacementChange?.(next)
-      },
-      [placementProp, onPlacementChange],
-    )
+    const [placement, setPlacement] = useControllable({ value: placementProp, defaultValue: defaultPlacement, onChange: onPlacementChange })
     // 使用者用**鍵盤**關閉(浮層時 Esc、焦點在 × 上按 Enter / 空白鍵)→ 入口鈕重掛後把焦點交給它(agent-panel.spec.md「Esc 與關閉語意」
     // 焦點段:入口鈕在面板開著時卸載、關閉時重掛,要還給新掛上的那一顆;WCAG 2.4.3 管的是鍵盤順序)。
     // 指標關閉(點 ×、點遮罩)不搬:搬過去會讓入口鈕的提示在點完之後自己彈出來(Radix Tooltip 被程式聚焦就開),
@@ -906,7 +883,7 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
             ref={composedShellRef}
             logoState={logoState}
             placement={placement}
-            onPlacementChange={handlePlacementChange}
+            onPlacementChange={setPlacement}
             onClick={() => setOpen(true)}
             {...fabProps}
           />

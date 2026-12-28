@@ -240,6 +240,12 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
   const iconSize = ICON_SIZE[size as 'sm' | 'md' | 'lg']
     const EndIconCmp: LucideIcon | null =
       endIcon === null ? null : (endIcon ?? Clock)
+    // 尾端圖示(可編輯與唯讀兩種外框共用)
+    const endIconNode = EndIconCmp && (
+      <ItemSuffix className="pointer-events-none">
+        <EndIconCmp size={iconSize} className="text-fg-muted" aria-hidden />
+      </ItemSuffix>
+    )
     // 面板的時間寫法:欄位寫法(沒傳 = 預設時間寫法)交給 Intl 讀回 12 / 24 —— 與欄位裡的字同一份判斷(TIME-12H-PANEL(定)2026-11-26)。
     // 12 小時制:面板多一欄上下午、時欄寫 12 / 01…11;空白提示字也照語系寫(zh-TW「上午/下午HH:MM」【AI 推導】);24 小時制照舊 HH:MM
     const panelFormat = React.useMemo(
@@ -341,11 +347,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           <TruncatedText className={cn(bareInputStyles, 'flex-1 min-w-0 tabular-nums', !value && fieldEmptyColorClass(resolvedMode))}>
             {value ? formatTime(value, { formatOptions, locale, showSeconds }) : emptyDisplay}
           </TruncatedText>
-          {EndIconCmp && (
-            <ItemSuffix className="pointer-events-none">
-              <EndIconCmp size={iconSize} className="text-fg-muted" aria-hidden />
-            </ItemSuffix>
-          )}
+          {endIconNode}
         </div>
       )
     }
@@ -469,11 +471,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
                 onClear={() => { onChange?.(''); if (open) setOpen(false) }}
               />
             )}
-            {EndIconCmp && (
-              <ItemSuffix className="pointer-events-none">
-                <EndIconCmp size={iconSize} className="text-fg-muted" aria-hidden />
-              </ItemSuffix>
-            )}
+            {endIconNode}
           </div>
         </PopoverTrigger>
         <ValueTip open={valueTipActive} text={valueTipActive ? valueText : null} anchor={fieldTriggerRef} handlers={tipHandlers} />

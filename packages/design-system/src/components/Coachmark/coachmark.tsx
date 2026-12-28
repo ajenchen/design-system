@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cn } from '@/lib/utils'
 import {
@@ -316,15 +317,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
     // ── 不指定錨點 = 固定在畫面右下角(檔頭「不指定錨點」)──
     // 沒有觸發點,開關狀態自己記(受控 `open` / 非受控 `defaultOpen` 同錨定時的語意),卡片的 data-state、熱鍵、播報、焦點歸還都讀它
     const isCorner = children == null
-    const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen ?? false)
-    const cornerOpen = open ?? uncontrolledOpen
-    const setCornerOpen = React.useCallback(
-      (next: boolean) => {
-        if (open === undefined) setUncontrolledOpen(next)
-        onOpenChange?.(next)
-      },
-      [open, onOpenChange],
-    )
+    const [cornerOpen, setCornerOpen] = useControllable({ value: open, defaultValue: defaultOpen ?? false, onChange: onOpenChange })
     const cornerOffset = useViewportCornerOffset()
     const surfaceRef = React.useRef<HTMLDivElement | null>(null)
     const setSurface = useComposedRefs<HTMLDivElement>(surfaceRef, ref)

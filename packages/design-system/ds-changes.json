@@ -2771,6 +2771,7 @@
         {"paths":["packages/design-system/src/lib/roving-group-entry.ts"],"backlog":["BL-1450"],"reason":"DS 內部小檔(@internal),產品拿不到:用鍵盤走進、走出一整組時停在哪一顆。"},
         {"paths":["packages/design-system/src/tokens/color/primitives.css"],"spec":"src/tokens/color/color.spec.md「Dark mode subtle」","reason":"12 個色相的色階公式每個主題只寫一次,每一階算出來的顏色不變。"},
         {"paths":["packages/design-system/src/lib/landing-claims.ts"],"backlog":["BL-1450"],"reason":"DS 內部小檔(@internal),產品拿不到:浮層收起時,同一刻有沒有人已經安排好焦點要去哪。"},
+        {"paths":["packages/design-system/src/lib/modal-parts.tsx"],"reason":"DS 內部小檔(@internal),產品拿不到:對話框與側板的遮罩、說明共用一份,畫面與行為不變。"},
         {"paths":["packages/design-system/src/lib/half-width.ts"],"backlog":["BL-1434"],"reason":"DS 內部小檔(@internal),產品拿不到:讀使用者打的數字、日期前,全形換半形。"},
         {"exports":["isPointerStill"],"backlog":["BL-1450"],"reason":"hooks/use-input-modality.ts 新增的內部判斷(滑鼠離開某一項的那一下,滑鼠其實沒動、是內容在它底下動),只給下拉選單用,讓左側的子選單變寬時不自己關掉;`./hooks/use-input-modality` 子路徑看得到、根出口不匯出(@internal)。產品不需要用它。"}
       ],
