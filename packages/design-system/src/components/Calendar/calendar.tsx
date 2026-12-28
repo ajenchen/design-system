@@ -8,7 +8,6 @@ import {
   eachDayOfInterval,
   addDays,
   addMonths,
-  subMonths,
   startOfDay,
   getWeek,
   addWeeks,
@@ -328,7 +327,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const resolvedToday = todayProp ?? new Date()
   // Controlled / uncontrolled refDate
   const [internalRef, setInternalRef] = React.useState<Date>(
-    () => new Date((defaultReferenceDate ?? resolvedToday).getTime()),
+    () => new Date(defaultReferenceDate ?? resolvedToday),
   )
   const refDate = referenceDateProp ?? internalRef
   const setRefDate = React.useCallback(
@@ -478,7 +477,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   // 只搬 roving tabindex 的停靠點、不搶 DOM 焦點(焦點留在「今天」鈕,下一次 Tab 進格陣才停在今天)。
   // 2026-11-25 前只換月:停靠點只有「舊值掉出格陣」才回落今天,舊值若仍畫在今天那個月的格陣裡(含溢出日),按了「今天」停靠點還在舊日子。
   const handleToday = () => {
-    setRefDate(new Date(resolvedToday.getTime()))
+    setRefDate(new Date(resolvedToday))
     // 今天被藏(隱藏週末)時停在同一週下一個看得見的日子、沒有就前一個,同 Tab 進來的規則(shownDayNearToday)
     setFocusedDateState(shownDayNearToday(startOfDay(resolvedToday), isShown, resolvedWeekStartsOn))
     // 週 / 日的停靠點由 TimeGridView 自己記;換一個號碼 = 回到預設(今天那一欄的 scrollTime 那一格)
@@ -486,7 +485,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   }
   // ‹ ›(calendar-views.spec.md「工具列」‹ ›,D3):月 ±1 個月、週 ±1 週、日 ±1 天、議程 ±agendaDays 天
   const stepPeriod = (direction: 1 | -1) => {
-    if (view === 'month') setRefDate(direction === 1 ? addMonths(refDate, 1) : subMonths(refDate, 1))
+    if (view === 'month') setRefDate(addMonths(refDate, direction))
     else if (view === 'week') setRefDate(addWeeks(refDate, direction))
     else setRefDate(addDays(refDate, direction * (view === 'agenda' ? agendaDays : 1)))
   }
