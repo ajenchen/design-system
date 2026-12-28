@@ -124,7 +124,7 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 - **觸發區的狀態**:開著時觸發區帶 `data-context-menu-state="open"`(關著 `closed`);被右鍵的那一列在選單開著時要不要顯示成「目前這一列」,由產品自己決定。**觸發區不寫 `data-state` / `data-disabled`**:合到分頁鈕、切換鈕這類自帶狀態的元件上時,會蓋掉那個元件的選中 / 停用記號;同一個思路見 `../../lib/toggle-under-tooltip.tsx`(Tooltip 的狀態改掛 `data-tooltip-state`)。
 - **長按之後放開手指**:那一下 click 不算點擊(不開檔、不切分頁);下一次按下才恢復。
 - **打開選單的那一下放開,不選項目**:macOS / Linux 的右鍵在按下時就打開選單、觸控長按打開時手指還在,放開時可能剛好落在選單的項目上。看放開的點離按下的點有沒有到「開始拖曳」的距離(`lib/drag-visual.ts` `DRAG_ACTIVATION_DISTANCE_PX`)【AI 推導 2026-12-07,同 DS「拖曳 vs 點擊以放開點離按下點的距離判」】:
-  - 沒到 → 那只是放開,**不選項目、選單留著**。
+  - 沒到 → 那只是放開,**不選項目**。滑鼠放開,選單留著;觸控長按放開手指,選單多半跟著收起(見「A11y 預設」的「觸控」)。
   - 到了 → 滑鼠按住拖到某一項再放開 = 選那一項(按住拖選)。觸控長按打開後手指移動這麼遠是收起(見「怎麼收起」),不是拖選。
   - Windows 右鍵在放開後才打開,下一次按下就是新的一下,不攔。
   - 不能只靠「選單開在指標旁邊、不會蓋到指標」:選單進場時從起始邊滑進來 8px、靠視窗邊時又被往回推,剛打開的幾個影格項目就在指標底下;Radix 的選單項目對「不是在它身上按下」的放開又會補一個 click(<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/menu/src/menu.tsx#L704-L709>),觸控則是放開後瀏覽器補的那個 click 直接落在選單上。兩條都由 `../DropdownMenu/dropdown-menu-keyboard.ts` `ignoreOpeningRelease` 在這一下放開時擋掉,下拉選單共用。
@@ -161,7 +161,7 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 - **開啟者是誰**:右鍵點到的那個可聚焦元素(分頁鈕、列上的鈕;Radix Tabs 這類按下右鍵不會自己聚焦的也算);點到的地方不能聚焦(例:`FileItem` 整列可點、列本身不能聚焦)時,取當下握著焦點的元素;兩者都沒有 = 沒有開啟者,`Esc` 後焦點不搬(停在右鍵前的地方)。
 - **在外面捲動而收起** → 焦點回開啟者,但不把頁面捲回去。規則住 `../../lib/overlay-focus-return.ts`「沒有觸發點 + 非 modal」。
 
-**觸控**:長按 700ms 打開;iOS 不出系統的連結 / 圖片選單(觸發區 `-webkit-touch-callout: none`,同 Radix,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L162>);Android 自己派的 `contextmenu` 也算長按。
+**觸控**:長按 700ms 打開;iOS 不出系統的連結 / 圖片選單(觸發區 `-webkit-touch-callout: none`,同 Radix,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L162>);Android 自己派的 `contextmenu` 也算長按。放開手指後瀏覽器會補一個 mousedown,把焦點搬回被按的東西;它或它外面一層接得到焦點時(分頁鈕、按鈕、表格列),選單跟著收起。這裡不另外處理:DS 不為手機另做行為(`../../../ds-canonical/rules/ui-development.md`「以桌機為準,不為手機另做」;BL-1455),同一組動作本來就另有看得到的入口(「禁止事項」第一條)。
 
 **驗證**:`scripts/gates/browser/context-menu-invariant.mjs`(右鍵位置、Shift+F10、Esc 還焦點、Tab 下一站、外面捲動收起、長按與之後的 click、產品在 onContextMenu 裡取消;--selftest 判定表、--control 錨點釘回 (0,0) 必紅)。`disabled` 的觸發區沒有範例、沒有閘量。axe 由 CI 判。
 

@@ -69969,18 +69969,18 @@
       },
       "title": "觸控長按打開右鍵選單,手一放開就收掉",
       "rootCause": "context-menu-touch-release-steals-focus",
-      "valueGate": "①",
-      "suggestion": "context-menu.spec.md「邊界案例」本來就寫放開時選單留著",
-      "status": "done",
-      "doneRef": "0.1.0-beta.168",
-      "orderReason": "排 0.1.0-beta.168(這一版做完)。①:範例「ContextMenu 的「檢視分頁右鍵」」:觸控長按打開選單,手一放開就收掉,來不及點",
+      "valueGate": "recordOnly",
+      "suggestion": "要做時:長按打開之後,瀏覽器補來的那一下 mousedown 只擋它搬焦點,其他不動;並加回真的觸控那一題檢查。做過一次,量過 18 種都留著",
+      "status": "dropped",
+      "droppedReason": "暫緩:只有手指碰得到,滑鼠與鍵盤碰不到;跟 0.1.0-beta.167 一樣,同一組動作本來就另有看得到的入口",
+      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「跟手機相關該做的任務就只有 hover 的行為該成跟原生的一樣不特別阻擋，應該只有這件事吧？」(出處:BL-125 的 userHold,governance/backlog/items.json:5779,2026-12-01,當時談的是表格的拖曳把手)。用在這一件是 AI 判斷,不是他對這一件說的【AI 推導】。規則另見 ui-development.md「以桌機為準,不為手機另做」。重開條件:他說要做手機,或有人在觸控螢幕的電腦上用到",
       "evidence": [
         "根因:放開手指後瀏覽器會補一個 mousedown,把焦點從選單搬回被按的東西,選單以為使用者去了外面就收掉",
-        "做完:components/ContextMenu/context-menu.tsx:長按打開之後,補來的那一下 mousedown 只擋它搬焦點",
-        "檢查:scripts/gates/browser/context-menu-invariant.mjs 的 LT 題(真的觸控事件:放開後選單還在、點得到項目、點外面會收)",
-        "2026-12-27 量:一般按鈕、不能聚焦的一塊、外面能聚焦的列、分頁鈕等 6 種,各按左、中、右,共 18 種。修前 15 種放開就收、3 種焦點掉到最外層;修後 18 種選單都留著、點得到項目。按住移動超過拖曳距離照樣收。0.1.0-beta.167 一樣",
+        "2026-12-27 量:一般按鈕、不能聚焦的一塊、外面能聚焦的列、分頁鈕等 6 種,各按左、中、右,共 18 種。15 種放開就收、3 種焦點掉到最外層。0.1.0-beta.167 一樣",
+        "2026-12-28 這一版先修好、又在發布前撤掉:程式回到 0.1.0-beta.167 的寫法,context-menu.spec.md「邊界案例」與「A11y 預設」改成寫現在的行為,scripts/gates/browser/context-menu-invariant.mjs 拿掉真的觸控那一題",
         "只在模擬觸控量到,沒有在真的手機上看過"
-      ]
+      ],
+      "verifiedAt": "c31c1d5e1"
     },
     {
       "id": "BL-1456",
