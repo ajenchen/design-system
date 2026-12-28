@@ -22,6 +22,7 @@ const root = createRoot(document.getElementById('root')!)
 const many = (n: number, make: (i: number) => any) => Array.from({ length: n }, (_, i) => make(i)), nothing = () => {}
 const Held = ({ first, children }: any) => { const [value, setValue] = React.useState(first); w.__pick = setValue; return children(value, setValue) }
 ${cases}
+CASES.blank = () => null
 const loading = new Promise(nothing), Load = ({ on }: { on: boolean }) => { if (!on) React.use(loading); return null }
 const Stage = ({ id, by, first }: { id: string; by: string; first: boolean }) => {
   const [on, setOn] = React.useState(first), content = React.useMemo(() => <div data-stage="">{CASES[id]()}</div>, [id])
@@ -52,11 +53,13 @@ const BOX = `[...document.querySelectorAll('[data-case] :is([data-radix-scroll-a
 export const TOP = `Math.round(${BOX}.scrollTop)`
 export const scrollTo = (top) => (page) => page.evaluate(`${BOX}.scrollTop = ${top}`)
 const WAYS = [{ way: '藏起', by: 'activity' }, { way: '嚴格模式藏起', by: 'activity', strict: true }, { way: '藏起、點一下就打開', by: 'activity', tap: true }, { way: '重新載入', by: 'load' }]
-/** 一列:讀起點 → `act`(使用者動手)→ 藏起(`hidden` = 藏著時產品做的事)→ 再打開,`read` 要跟動手後一樣(給 `want` 就要等於它;`want: 'start'` = 起點)。`moved` = 起點不是 0:一打開就先捲過的。`late` = 整塊重新掛上、一開始就藏著。`times` = 連藏幾次(每次偏一點的錯會累加)。`motion` = 不減少動態地量。`after` = 打開之後再動手,只看動手後的 */
-const row = ({ id, group = id, what, read, ready, act, hidden, want, ways = WAYS, late = false, moved = false, times = 1, motion, after }) => ({ id, group, show: id, motion, what: want ? what : `${what}:藏起再打開還在原處`, run: async ({ page, d, mutated }) => {
-  const bad = [], starts = [], now = () => page.evaluate(`String(${read})`), show = async (how) => { await page.evaluate(([show, to]) => window.__show(show, to), [id, how]); await d.settle() }
+/** 一列:讀起點 → `act`(使用者動手)→ 藏起(`hidden` = 藏著時產品做的事)→ 再打開,`read` 要跟動手後一樣(給 `want` 就要等於它;`want: 'start'` = 起點)。`moved` = 起點不是 0:一打開就先捲過的。`late` = 整塊重新掛上、一開始就藏著。`times` = 連藏幾次(每次偏一點的錯會累加)。`motion` = 不減少動態地量。`after` = 打開之後再動手,只看動手後的。`behind` = 先畫這一個案例、照它的 `act` 動過手,才輪到這一列。
+ * 每次畫之前都先清成空白、等上一個收完:還開著的選單被整塊換掉時,會把焦點還到下一站,那就落在這一列的內容上;8 條線搶著領列,前一列是誰每次不一樣(2026-12-28) */
+const row = ({ id, group = id, what, read, ready, act, hidden, want, ways = WAYS, late = false, moved = false, times = 1, motion, after, behind }) => ({ id, group, show: 'blank', motion, what: want ? what : `${what}:藏起再打開還在原處`, run: async ({ page, d, mutated }) => {
+  const bad = [], starts = [], now = () => page.evaluate(`String(${read})`), show = async (how, what = id) => { for (const args of [['blank'], [what, how]]) { await page.evaluate((args) => window.__show(...args), args); await d.settle() } }
+  if (behind) { await show({}, behind.id); await behind.act(page) }
   for (const { way, ...how } of ways) {
-    if (starts.length || how.by !== 'activity') await show(how)
+    await show(how)
     await ready?.(page); const start = await now(); starts.push(start)
     if (moved && start === '0') bad.push(`${way}:一開始沒有捲過去`)
     await act?.(page); if (act || ready) await d.settle() // 兩個都沒有 = 剛等過靜止、什麼都還沒動,不必再等一次
