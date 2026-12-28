@@ -242,6 +242,8 @@ const MUTANTS = [
     // 延到 click 才判點外的 Radix 上,指標那條拆掉,點宿主空白也照樣回檢視 → 一列都不紅(CI 47655181678 4/5;本機新鎖檔同)——
     // 結算的是哪一條路沒有逐步量(推論:彈出層延到 click 才關,焦點先照常移走,focusout 那條先結算)。指標那條是為「按下當下判」的時點寫的,
     // 所以在那個依賴環境裡做:本機實量剛好紅 I-popover-blank / I-dialog-blank / I-sheet-blank,同環境乾淨基準全綠
+    // 2026-12-28:減少動態時內容也多留一格(BL-1473),焦點先正常離開、focusout 那條就結算了 → 只有「產品把動畫關掉」(內容當下拿掉、沒有 focusout)分得出指標那條,
+    // I-*-blank 因此兩種都量
     env: POINTERDOWN_OUTSIDE_ENV,
     expectRed: ['I-popover-blank', 'I-dialog-blank', 'I-sheet-blank'],
     apply: (src) => replaceOnce(src, /window\.setTimeout\(\(\) => \{ if \(!finalizedRef\.current && !ownTree\.owns\(e\)\) commit\(false\) \}, 0\)/,
@@ -1253,19 +1255,24 @@ async function runChecks(page) {
   await finish()
 
   // ── InlineEdit:點宿主空白處 = 點外面 → 回檢視 ──
+  // 兩種關法都量:平常(含減少動態,內容多留看不見的一格,焦點先離開 → focusout 那條路就結算了)、產品把動畫關掉(內容當下拿掉,瀏覽器不發 focusout → 只剩指標那條)
   for (const host of HOSTS) {
-    await sceneOf(host, 'inline')
-    await pressOn('[data-field="a"] button', `${host} 裡 InlineEdit 的檢視鈕`)
-    await waitIn(() => !!document.querySelector('[data-field="a"] [data-editing="true"]'), null, `${host} 裡 InlineEdit 沒有進編輯`)
-    if (!(await layersBecome(1))) throw new InstrumentError(`${host} 裡 InlineEdit 進編輯後選單沒有打開`)
-    await parkPointer(page); await d.settle()
-    await pressOn('[data-blank]', `${host} 的空白處`)
-    await page.waitForFunction(() => !document.querySelector('[data-field="a"] [data-editing="true"]') && window.__openLayers().length === 0, null, { timeout: CLOSE_GRACE_MS }).catch(() => {})
-    const editing = await page.evaluate(() => !!document.querySelector('[data-field="a"] [data-editing="true"]'))
-    const left = await layers()
-    check(`I-${host}-blank`, 'contract', `${host} 裡的 InlineEdit(編輯控件 = Select,進編輯即開選單)→ 點空白處 → 選單關、回檢視、${host} 不關`,
-      !editing && left.length === 0 && await hostOpen(), { editing, layers: left })
-    await finish()
+    const seen = {}
+    for (const how of ['平常', '動畫關掉']) {
+      await sceneOf(host, 'inline')
+      const still = how === '動畫關掉' && await page.addStyleTag({ content: '* { animation: none !important }' })
+      await pressOn('[data-field="a"] button', `${host} 裡 InlineEdit 的檢視鈕`)
+      await waitIn(() => !!document.querySelector('[data-field="a"] [data-editing="true"]'), null, `${host} 裡 InlineEdit 沒有進編輯`)
+      if (!(await layersBecome(1))) throw new InstrumentError(`${host} 裡 InlineEdit 進編輯後選單沒有打開`)
+      await parkPointer(page); await d.settle()
+      await pressOn('[data-blank]', `${host} 的空白處`)
+      await page.waitForFunction(() => !document.querySelector('[data-field="a"] [data-editing="true"]') && window.__openLayers().length === 0, null, { timeout: CLOSE_GRACE_MS }).catch(() => {})
+      seen[how] = { editing: await page.evaluate(() => !!document.querySelector('[data-field="a"] [data-editing="true"]')), layers: await layers(), host: await hostOpen() }
+      if (still) await still.evaluate((el) => el.remove())
+      await finish()
+    }
+    check(`I-${host}-blank`, 'contract', `${host} 裡的 InlineEdit(編輯控件 = Select,進編輯即開選單)→ 點空白處(平常、產品把動畫關掉)→ 選單關、回檢視、${host} 不關`,
+      Object.values(seen).every((s) => !s.editing && s.layers.length === 0 && s.host), seen)
   }
 
   // ── InlineEdit:焦點在編輯控件上按 Tab → 宿主裡的下一格 = 離開 → 回檢視(鍵盤 focusout 那條路;指標那條在上面)──
