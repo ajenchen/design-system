@@ -299,7 +299,7 @@ const SidebarProvider = React.forwardRef<
       // 單獨使用(不在 AppShell 裡):一律並排,開關就是開 / 關(D:30 清單 N14)
       if (!host) return setOpen((o) => !o)
       // 在 AppShell 裡:結果由版面決定(app-shell.spec.md「版面規則」§3);會叫出 Menu 浮層時先記開啟者
-      if (host.display !== "side-by-side" && host.display !== "overlay" && typeof document !== "undefined") {
+      if (host.display !== "side-by-side" && host.display !== "overlay") {
         overlayOpenerRef.current = opener ?? captureFocusOrigin()
       }
       host.toggle()
@@ -427,8 +427,8 @@ const SidebarProvider = React.forwardRef<
               // 樹的箭頭→圖示 16、圖示→名字 12,規格 8 / 8)。
               // 同時把 --item-icon-size 改成槽寬,寫在選單列自己身上(蓋得過外層 inline 繼承下來的值,不需要 important),
               // 讓 collapsed pl 公式知道「ItemPrefix wrapper 被撐到 24,effective prefix width = 24 非 16」。
-              uniformPrefix &&
-                "has-[[data-sidebar=menu-button]_[data-prefix-type=icon]]:has-[[data-sidebar=menu-button]_[data-prefix-type=avatar]]:[&_[data-sidebar=menu-button]]:[--item-prefix-slot:var(--item-mixed-prefix-slot)] has-[[data-sidebar=menu-button]_[data-prefix-type=icon]]:has-[[data-sidebar=menu-button]_[data-prefix-type=avatar]]:[&_[data-sidebar=menu-button]]:[--item-icon-size:var(--item-mixed-prefix-slot)]",
+              // 條件與兩個值寫在 sidebar.css。
+              uniformPrefix && "sidebar-uniform-prefix",
               className
             )}
             ref={setWrapperRef}
@@ -589,7 +589,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     }
 
     const flowState: "expanded" | "collapsed" = expanded ? "expanded" : "collapsed"
-    const resizable = inShell && expanded && panel?.width !== undefined && !!panel.range
+    const resizable = expanded && panel?.width !== undefined && !!panel.range
     // 版面上那一份的寬 —— 唯一的判斷式,在 AppShell 裡與單獨使用同一條:展開 = AppShell 給的 px(單獨使用 `--sidebar-width`)/
     // 收成細列 = `--sidebar-width-icon` / offcanvas 收掉 = 0。下方「寬 0 時不可操作」也從這個值導出,不另寫一份條件。
     // 2026-10-14 起單獨使用曾改走 `group-data-[collapsible=…]:!w-…` class,但它寫在帶 `group` 的元素**自己**身上:
@@ -611,11 +611,11 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     //   - 展開(含展開過渡)與 offcanvas 收掉 = 展開寬,由外框 overflow-x 裁出:字從右側被揭開 / 裁掉,不重排、不跑省略號。
     const innerWidth = railCollapsed
       ? "100%"
-      : inShell && expanded && panel?.width !== undefined ? `${panel.width}px` : "var(--sidebar-width)"
+      : expanded && panel?.width !== undefined ? `${panel.width}px` : "var(--sidebar-width)"
     const insetStyle: React.CSSProperties | undefined = !inShell && viewportInsetTop
       ? { top: viewportInsetTop, maxHeight: `calc(100svh - ${viewportInsetTop})` }
       : undefined
-    const overlayOpen = inShell && display === "overlay"
+    const overlayOpen = display === "overlay"
     const menuId = internals?.menuId
     // 版面上那一份寬 0(offcanvas 收掉 —— 關閉、暫藏或浮層開著時被蓋住的那一份)→ 裡面的選單項看不到,不得留在 Tab 順序與無障礙樹裡
     // (WCAG 2.4.3 / 2.4.7;2026-10-14 審查抓到:沒細列時 Menu 暫藏,Tab 第 2、3 站落在寬 0 的 Dashboard / 帳號與設定)。
@@ -649,8 +649,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
               // 分隔線只有一個 owner:可拖時由右緣把手的 1px line 擁有(AgentPanel / Right panel 同款),其餘由容器畫 ——
               // 但只在這一欄**看得到寬**(展開或細列)時畫:offcanvas 收掉 = 寬 0,沒有欄就沒有線(BL-103,2026-12-01;修前條件借「可不可拖寬」當代理,
               // 收掉時 resizable = false → 0 寬容器仍畫 1px,與左側 App Bar 的線並排看起來特別粗)
-              drawsEdgeLine && "group-data-[side=left]:border-r group-data-[side=left]:border-divider",
-              drawsEdgeLine && "group-data-[side=right]:border-l group-data-[side=right]:border-divider",
+              drawsEdgeLine && "group-data-[side=left]:border-r group-data-[side=left]:border-divider group-data-[side=right]:border-l group-data-[side=right]:border-divider",
               className
             )}
             {...props}
@@ -671,7 +670,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
             </div>
           </div>
           {/* Menu 右緣拖寬(user 2026-10-14 規格 U:4);範圍 = [最小, 可拉上限](「版面規則」§5) */}
-          {resizable && panel && menuResizeHandle(panel, menuId, t)}
+          {resizable && menuResizeHandle(panel, menuId, t)}
         </div>
         {inShell && panel && (
           <SidebarOverlay
@@ -838,16 +837,7 @@ SidebarTrigger.displayName = "SidebarTrigger"
 const SidebarInput = React.forwardRef<
   React.ElementRef<typeof Input>,
   React.ComponentProps<typeof Input>
->(({ className, ...props }, ref) => {
-  return (
-    <Input
-      ref={ref}
-      data-sidebar="input"
-      className={className}
-      {...props}
-    />
-  )
-})
+>((props, ref) => <Input ref={ref} data-sidebar="input" {...props} />)
 SidebarInput.displayName = "SidebarInput"
 
 // ── Shell regions ──────────────────────────────────────────────────────────
@@ -1092,37 +1082,28 @@ const SidebarGroup = React.forwardRef<HTMLDivElement, SidebarGroupProps>(({ clas
   // 邊緣標記 data-layout-region="unbounded"(2026-11-17 A102):群組無框、上下留白由自己的 py-2 給 = unbounded region
   // (layoutSpace.spec.md「region 子分類」例:Sidebar nav;規則 4 第 3 列 → 容器底 0)。py 在群組這一層、不在清單元素上,
   // 量具從 DOM 分不出來(舊閘 NOT_COVERED「Sidebar 標頭 → nav」),所以由元件自己宣告;閘另驗「無框、第一 / 最後一列不貼邊」。
-  const baseClass = cn(
-    "relative flex w-full min-w-0 flex-col py-2",
-    "sidebar-group-line", // 兩組之間那條線(sidebar.css)
-    className
-  )
-
-  if (!collapsible) {
-    return (
-      <SidebarGroupContext.Provider value={contextValue}>
-        <div ref={ref} data-sidebar="group" data-layout-region="unbounded" className={baseClass} {...props}>
-          {children}
-        </div>
-      </SidebarGroupContext.Provider>
-    )
+  const groupProps = {
+    ref,
+    "data-sidebar": "group",
+    "data-layout-region": "unbounded",
+    className: cn(
+      "relative flex w-full min-w-0 flex-col py-2",
+      "sidebar-group-line", // 兩組之間那條線(sidebar.css)
+      className
+    ),
+    ...props,
   }
 
-  // Collapsible 模式:Radix Collapsible.Root 當 group container
   return (
     <SidebarGroupContext.Provider value={contextValue}>
-      <CollapsiblePrimitive.Root
-        ref={ref}
-        data-sidebar="group"
-        data-layout-region="unbounded"
-        open={isOpen}
-        onOpenChange={handleOpenChange}
-        className={baseClass}
-        // icon 模式下照畫;只有樹的那一組由 sidebar.css 整組收(sidebar.spec.md「規則 3」)
-        {...(props as React.ComponentProps<typeof CollapsiblePrimitive.Root>)}
-      >
-        {children}
-      </CollapsiblePrimitive.Root>
+      {collapsible ? (
+        // Collapsible 模式:Radix Collapsible.Root 當 group container。icon 模式下照畫;只有樹的那一組由 sidebar.css 整組收(sidebar.spec.md「規則 3」)
+        <CollapsiblePrimitive.Root open={isOpen} onOpenChange={handleOpenChange} {...(groupProps as React.ComponentProps<typeof CollapsiblePrimitive.Root>)}>
+          {children}
+        </CollapsiblePrimitive.Root>
+      ) : (
+        <div {...groupProps}>{children}</div>
+      )}
     </SidebarGroupContext.Provider>
   )
 })
@@ -1429,6 +1410,10 @@ function sidebarRowNavigability(menu: HTMLElement, rows: SidebarMenuRow[]) {
     isFocusableSidebarTarget(button) && (!checkRendered || isRenderedSidebarTarget(button))
 }
 
+/** 事件落在哪一列:列鈕自己,或那一列的動作鈕。都不是(consumer 自己放進列裡的其他控件)→ undefined */
+const rowOfTarget = (rows: SidebarMenuRow[], target: HTMLElement) =>
+  rows.find((row) => row.button === target || row.actions.includes(target))
+
 /**
  * 整串只留一顆 tabindex=0:上次焦點停過的那一列 → 當前頁(aria-current="page")→ 第一個可用列(X1;
  * 判定 = lib/roving-list-keyboard.ts `pickRovingTabStop`)。動作鈕一律 -1(別項的與本項的都不在 Tab 路上;→ 才進得去)。
@@ -1487,9 +1472,7 @@ const SidebarMenu = React.forwardRef<
     onFocus?.(event)
     const menu = event.currentTarget
     const target = event.target as HTMLElement
-    const row = getSidebarMenuRows(menu).find(
-      (r) => r.button === target || r.actions.includes(target)
-    )
+    const row = rowOfTarget(getSidebarMenuRows(menu), target)
     if (!row) return
     rememberedRef.current = row.button
     syncSidebarMenuTabStops(menu, row.button)
@@ -1503,7 +1486,7 @@ const SidebarMenu = React.forwardRef<
     const menu = event.currentTarget
     const target = event.target as HTMLElement
     const rows = getSidebarMenuRows(menu)
-    const row = rows.find((r) => r.button === target || r.actions.includes(target))
+    const row = rowOfTarget(rows, target)
     // 焦點不在列或動作鈕上(consumer 自己放進列裡的其他控件)→ 不接管,讓它自己的鍵盤照舊
     if (!row) return
     const onRow = row.button === target
@@ -1701,13 +1684,8 @@ const sidebarMenuButtonVariants = cva(
       // size:消費 ROW_PADDING_BY_SIZE SSOT(item-anatomy.tsx)+ Sidebar-specific collapsed height
       // 前為 3 cva(menu / sidebar / tree)重複同一 py 公式,drift risk 已知。
       // 改用 shared SSOT 後 formula 改一處全同步。
-      size: {
-        // 2026-05-21 v4 C*:撤回細列時寫死高度的 height lock
-        // (per codex Layer C — row height 永遠 stable)
-        sm: ROW_PADDING_BY_SIZE.sm,
-        md: ROW_PADDING_BY_SIZE.md,
-        lg: ROW_PADDING_BY_SIZE.lg,
-      },
+      // 2026-05-21 v4 C*:撤回細列時寫死高度的 height lock(per codex Layer C — row height 永遠 stable)
+      size: ROW_PADDING_BY_SIZE,
       variant: {
         /** 預設 — 導覽 item,參與 single-selection */
         default: "",
@@ -1873,7 +1851,7 @@ const SidebarMenuButton = React.forwardRef<
     //(lib/layout-box.ts;收起時盒子寬 0、子元素仍照排,量得到)。不用 scrollWidth:它把子元素超出的部分也算進去 ——
     // 2026-12-03 實量 mixed-content 兩顆 16px 動作鈕 + 欄距 8 = 40,scrollWidth 41,字到動作鈕 17 ≠ 右內距 16(row-suffix-first-line 水平段)。
     // 量到之前(第一次 layout 前 / SSR)先按 1 icon 估。
-    const iconSz = ICON_SIZE[size ?? "md"]
+    const iconSz = ICON_SIZE[size]
     const suffixRef = React.useRef<HTMLSpanElement>(null)
     const [slotWidth, setSlotWidth] = React.useState<number | null>(null)
     useLayoutEffect(() => {
@@ -2009,31 +1987,18 @@ const SidebarMenuButton = React.forwardRef<
       </ItemSuffix>
     ) : null
 
-    // code-quality-allow: long-function — helper fn 結構緊密,拆 sub-fn 會跨 fn 傳 state 反而複雜
+    // 只有版面上的細列出提示(收起來只剩圖示);展開的 Menu 與 Menu 浮層裡都看得到字,不出。
+    // 「不出」= 不讓它開(`open={false}`),不是開了再藏:2026-10-14 前寫 TooltipContent `hidden`,Radix 照樣進 open 狀態 →
+    // 登記 DismissableLayer(Menu 浮層裡第一下 Esc 被它吃掉、要按兩下才收回)+ aria-describedby 指向跟標籤同字的提示(報讀念兩次)
+    // (2026-10-15 r1b 複驗 N3)。永遠包著 Tooltip、只切 `open`:元素樹不換,收合 / 展開時列鈕不重掛、焦點不掉 ——
+    // 全 DS 同一條寫法(`../../patterns/element-anatomy/truncated-text.spec.md`「永遠 wrap Tooltip、`open={isTruncated ? undefined : false}`」)。
+    const railTooltip = surface.surface === "flow" && surface.state === "collapsed"
     const buttonWithTooltip = tooltip ? (
-      (() => {
-        const tooltipProps =
-          typeof tooltip === "string" ? { children: tooltip } : tooltip
-        // 只有版面上的細列出提示(收起來只剩圖示);展開的 Menu 與 Menu 浮層裡都看得到字,不出。
-        // 「不出」= 不讓它開(`open={false}`),不是開了再藏:2026-10-14 前寫 TooltipContent `hidden`,Radix 照樣進 open 狀態 →
-        // 登記 DismissableLayer(Menu 浮層裡第一下 Esc 被它吃掉、要按兩下才收回)+ aria-describedby 指向跟標籤同字的提示(報讀念兩次)
-        // (2026-10-15 r1b 複驗 N3)。永遠包著 Tooltip、只切 `open`:元素樹不換,收合 / 展開時列鈕不重掛、焦點不掉 ——
-        // 全 DS 同一條寫法(`../../patterns/element-anatomy/truncated-text.spec.md`「永遠 wrap Tooltip、`open={isTruncated ? undefined : false}`」)。
-        const railTooltip = surface.surface === "flow" && surface.state === "collapsed"
-        return (
-          <Tooltip open={railTooltip ? undefined : false}>
-            <TooltipTrigger asChild>{button}</TooltipTrigger>
-            <TooltipContent
-              side="right"
-              align="center"
-              {...tooltipProps}
-            />
-          </Tooltip>
-        )
-      })()
-    ) : (
-      button
-    )
+      <Tooltip open={railTooltip ? undefined : false}>
+        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        <TooltipContent side="right" align="center" {...(typeof tooltip === "string" ? { children: tooltip } : tooltip)} />
+      </Tooltip>
+    ) : button
 
     // 圖示、頭像、列尾動作的大小照這一列的尺寸(`size` 蓋過側欄那一份時也是)
     return (
@@ -2071,14 +2036,13 @@ const SidebarMenuAction = React.forwardRef<
       "absolute right-[var(--layout-space-loose)] top-1/2 -translate-y-1/2",
       "group-data-[collapsible=icon]:hidden",
       showOnHover && hoverRevealSelfClassName("menu-item"),
-      showOnHover && "peer-data-[active=true]/menu-button:text-foreground",
-      // 當前項旁的動作鈕:靜止已是 foreground(上一行),滑過 / 按下**釘住 foreground**,不讓 ItemInlineActionButton 的
+      // 當前項旁的動作鈕:靜止已是 foreground(這一串的第一個),滑過 / 按下**釘住 foreground**,不讓 ItemInlineActionButton 的
       // `hover:/active:text-fg-secondary` (0,2,0) 把它降回一階(2026-09-25 合成情境量測:淺 #252525→#545454、深 #FFFFFF→#E1E1E1;目前 DS 內無 showOnHover 消費者)。
       // 依據:inline-action.spec.md「Icon 色彩」的階梯 root invariant `fg-muted → fg-secondary → foreground`,滑過只准往前一階;
       // 這顆的靜止已站在最高一階 foreground,沒有下一階可升就留在原地,不得往回掉 ——
       // 同列鈕「選中 × 滑過釘住」的寫法(上方 cva 的 `data-[active=true]:hover:…`)。特異性 (0,3,0) > hover:/active: 的 (0,2,0)。
       showOnHover &&
-        "peer-data-[active=true]/menu-button:hover:text-foreground peer-data-[active=true]/menu-button:active:text-foreground",
+        "peer-data-[active=true]/menu-button:text-foreground peer-data-[active=true]/menu-button:hover:text-foreground peer-data-[active=true]/menu-button:active:text-foreground",
       className
     )}
     {...props}
@@ -2139,25 +2103,12 @@ SidebarMenuBadge.displayName = "SidebarMenuBadge"
 // SidebarMenuSkeleton — 對齊 SidebarMenuButton 的 item-layout 公式,支援 sm/md/lg
 // 沒傳 size 就從 context 繼承,確保 loading 狀態跟實際 item 同高不跳動:圖示與字那一條都放在一行高格子裡(同真的列的 ItemPrefix / 第一行字),
 // 列高才是「上下留白 + 一行字」;直接放 16 高的條,每列矮 2 到 5px,載入完成時整串往下移
-const sidebarMenuSkeletonVariants = cva(
-  [
-    "flex items-start gap-2",
-    "px-[var(--layout-space-loose)]",
-  ],
-  {
-    variants: {
-      // 消費 ROW_PADDING_BY_SIZE SSOT(跟 SidebarMenuButton 同一份;字級也要,一行高 `1lh` 由它決定)
-      size: ROW_PADDING_BY_SIZE,
-    },
-    defaultVariants: { size: "md" },
-  }
-)
-
 const SidebarMenuSkeleton = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div"> & {
     showIcon?: boolean
-  } & VariantProps<typeof sidebarMenuSkeletonVariants>
+    size?: RowSize | null
+  }
 >(({ className, showIcon = false, size: sizeProp, ...props }, ref) => {
   const { size: contextSize } = useSidebar()
   const size = sizeProp ?? contextSize
@@ -2169,12 +2120,17 @@ const SidebarMenuSkeleton = React.forwardRef<
     <div
       ref={ref}
       data-sidebar="menu-skeleton"
-      className={cn(sidebarMenuSkeletonVariants({ size }), className)}
+      className={cn(
+        "flex items-start gap-2 px-[var(--layout-space-loose)]",
+        // 消費 ROW_PADDING_BY_SIZE SSOT(跟 SidebarMenuButton 同一份;字級也要,一行高 `1lh` 由它決定)
+        ROW_PADDING_BY_SIZE[size],
+        className
+      )}
       {...props}
     >
       {showIcon && (
         <ItemPrefix>
-          <Skeleton data-sidebar="menu-skeleton-icon" style={{ width: ICON_SIZE[size ?? "md"], height: ICON_SIZE[size ?? "md"] }} />
+          <Skeleton data-sidebar="menu-skeleton-icon" style={{ width: ICON_SIZE[size], height: ICON_SIZE[size] }} />
         </ItemPrefix>
       )}
       <span className="line-slot flex-1" style={{ maxWidth: width }}>

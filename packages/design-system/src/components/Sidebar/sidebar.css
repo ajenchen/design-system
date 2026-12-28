@@ -102,6 +102,13 @@
     padding-left: calc((var(--sidebar-width-icon) - var(--item-avatar-size)) / 2) !important;
   }
 }
+/* 選單列裡同時有圖示與頭像時,每一列的前綴用同一個槽寬(SidebarProvider 的 uniformPrefix;理由見 sidebar.tsx)。 */
+@utility sidebar-uniform-prefix {
+  &:has([data-sidebar=menu-button] [data-prefix-type=icon]):has([data-sidebar=menu-button] [data-prefix-type=avatar]) [data-sidebar=menu-button] {
+    --item-prefix-slot: var(--item-mixed-prefix-slot);
+    --item-icon-size: var(--item-mixed-prefix-slot);
+  }
+}
 /* 自己改了尺寸的列:置中公式讀這一列的圖示寬 */
 @utility sidebar-own-icon {
   --item-icon-size: var(--sidebar-menu-row-icon-size);

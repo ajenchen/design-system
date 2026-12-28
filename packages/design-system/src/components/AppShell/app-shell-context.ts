@@ -57,7 +57,8 @@ export interface AppShellPanelHandle {
 
 export interface AppShellRegistry {
   registerWidth: (panel: AppShellPanelId, registration: PanelWidthRegistration, callbacks: React.MutableRefObject<PanelWidthCallbacks>) => () => void
-  registerOpen: (panel: AppShellPanelId, registration: PanelOpenRegistration, setOpen: React.MutableRefObject<(open: boolean) => void>) => () => void
+  /** Right 的開關住在 AppShell 自己(`asideOpen`),不登記。 */
+  registerOpen: (panel: Exclude<AppShellPanelId, 'right'>, registration: PanelOpenRegistration, setOpen: React.MutableRefObject<(open: boolean) => void>) => () => void
   /** Menu 登記自己有沒有細列(`collapsible="icon"`,§6)。 */
   registerMenuRail: (hasRail: boolean) => void
   /** 使用者按 Menu 開關或 ⌘B(§3)。 */
@@ -151,7 +152,7 @@ export function useKeepWhileHidden(): (release: () => void) => () => void {
 }
 
 /** 開關的主人登記開關;AppShell 只在 §4 連帶關閉(與焦點後備)時代為呼叫 `setOpen(false)`。 */
-export function useAppShellPanelOpen(panel: AppShellPanelId, open: boolean, setOpen: (open: boolean) => void): boolean {
+export function useAppShellPanelOpen(panel: Exclude<AppShellPanelId, 'right'>, open: boolean, setOpen: (open: boolean) => void): boolean {
   const registry = React.useContext(AppShellRegistryContext)
   const setOpenRef = useLatest(setOpen)
   useLayoutEffect(() => {
