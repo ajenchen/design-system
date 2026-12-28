@@ -13,9 +13,7 @@ import { FieldClearButton } from '@/design-system/components/Field/field-clear-b
 import { Tag } from '@/design-system/components/Tag/tag'
 import { ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useRenderedValueTip } from '@/design-system/components/Field/field-value-tip'
-import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass, FIELD_DISABLED_TAG_CLASS } from '@/design-system/components/Field/field-context'
 import { SelectMenu, forwardKeyToListbox, useActiveDescendant, useSearchText, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuProps, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
 import { RemovalStatus, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
@@ -316,11 +314,11 @@ type CustomSelectTriggerContentProps = {
   ariaLabel?: string
   labelId?: string
   selectedItemRenderer?: (selectedOpt: SelectOption) => React.ReactNode
-  /** 截斷 tooltip 量測點(text display 的值 span;tooltip trigger 在外層 combobox host,見 Select triggerTruncationRef 註解)*/
-  truncationRef?: React.Ref<HTMLSpanElement>
-  /** 同上,值由 selectedItemRenderer 畫時放值的那一格 */
-  renderedSlot?: ReturnType<typeof useRenderedValueTip<HTMLSpanElement>>['slot']
+  /** 截斷 tooltip 量測點:放值的那一格(文字、selectedItemRenderer 畫的)、或標籤自己;提示由整個欄位出 */
+  renderedSlot?: ReturnType<typeof useRenderedValueTip<ValueSlotElement>>['slot']
 }
+/** 放值的那一格:自己畫的值是 span、標籤是 Tag 的 div */
+type ValueSlotElement = HTMLSpanElement & HTMLDivElement
 /**
  * Trigger content for Select — 三種顯示模式分支(searchable+open / text / tag)
  * 抽出降低 `Select` forwardRef body 長度;邏輯本質是純展示分流,無 hook / ref。
@@ -348,7 +346,6 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
     ariaLabel,
     labelId,
     selectedItemRenderer,
-    truncationRef,
     renderedSlot,
   } = props
   const startPrefix = StartIcon && <ItemPrefix><StartIcon size={iconSize} className="text-fg-muted pointer-events-none" aria-hidden /></ItemPrefix>
@@ -375,7 +372,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
     // 這一格的寬 = 兩者取大,輸入框填滿那一格、自己不帶寬(原生 input 的固有寬 —— size=20 約 150–200px —— 就是修前依內容寬的欄位一打開
     // 從 151 撐到 204px 的原因)。與 Combobox 欄位內搜尋框同一招(combobox.tsx 欄位內搜尋框那一格、`yieldedTagText`)。填滿寬的欄位看不出差別。
     // 關著時那一段值 = 關著的那一支本身(同一支函式、同一份 class,寬度逐像素相同);起始圖示在下面另外畫,量尺裡不再算一次
-    const closedValue = CustomSelectTriggerContent({ ...props, open: false, StartIcon: undefined, SelectedIcon: StartIcon ? undefined : SelectedIcon, SelectedStartContent: StartIcon ? undefined : SelectedStartContent, truncationRef: undefined })
+    const closedValue = CustomSelectTriggerContent({ ...props, open: false, StartIcon: undefined, SelectedIcon: StartIcon ? undefined : SelectedIcon, SelectedStartContent: StartIcon ? undefined : SelectedStartContent, renderedSlot: undefined })
     // 起始圖示與搜尋框那一格直接當觸發欄位的子項(Fragment)—— 與關著時同一個結構,圖示與那一格之間就是欄位外框的 gap-2(fieldWrapperStyles)。
     // 修前外面多包一層沒有間距的 span:有起始圖示時打開字往左跳 8px、依內容寬的欄位窄 8px,覆蓋的名字還壓在圖示上(K7 同一條:框線、互動、樣式不變)。
     return (
@@ -441,8 +438,8 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
         {startPrefix}
         {/* 值前綴 = 選中項的前綴(select.spec.md 圖示對照表「Value icon」;畫法唯一住所 SelectedValuePrefix) */}
         {!StartIcon && value && <SelectedValuePrefix icon={SelectedIcon} iconClassName={selectedOpt?.iconClassName} startContent={SelectedStartContent} iconSize={iconSize} />}
-        <span ref={truncationRef} className={cn('flex-1 min-w-0 truncate', !value && 'text-fg-muted')}>
-          {value ? selectedLabel : (placeholder ?? defaultPlaceholder)}
+        <span {...renderedSlot} className="contents">
+          <span className={cn('flex-1 min-w-0 truncate', !value && 'text-fg-muted')}>{value ? selectedLabel : (placeholder ?? defaultPlaceholder)}</span>
         </span>
       </>
     )
@@ -452,8 +449,8 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
     <>
       {value
         // 表格自動行高的格裡:Tag 只佔編輯框框內一行字的高(nakedCellTagAreaInsetEdit;進編輯不位移、列不長高)。
-        // 收滑鼠:截斷時滑過看得到全文,跟唯讀、多選一樣;點它照樣開清單,所以游標跟外框一樣。清單開著時不收,提示才不會跟清單疊在一起
-        ? <Tag size={size} color={optionTagColor(selectedOpt)} className={cn('cursor-pointer', open && 'pointer-events-none', nakedCellTagAreaInsetEdit[size])}>{selectedLabel}</Tag>
+        // 截斷時全文由整個欄位出(`renderedSlot`);點它照樣開清單,所以游標跟外框一樣
+        ? <Tag {...renderedSlot} size={size} color={optionTagColor(selectedOpt)} className={cn('cursor-pointer', nakedCellTagAreaInsetEdit[size])}>{selectedLabel}</Tag>
         : <span className="min-w-0 truncate text-fg-muted">{placeholder ?? defaultPlaceholder}</span>
       }
       <span className="flex-1" />
@@ -495,8 +492,8 @@ function ReadonlyDisplay({
   // 四分支都需要 — renderer 值內容(field-controls.spec.md contract (a) 4-mode 共享)+ tagVariant 查找。
   const selectedOpt = options?.find(o => o.value === value)
   const label = selectedOpt?.label ?? value
-  // 自己畫的值:唯讀、停用時也由整個欄位出全名(同編輯);檢視沒有框,由字自己出
-  const rendered = useRenderedValueTip<HTMLSpanElement>(selectedItemRenderer && selectedOpt && resolvedMode !== 'view' ? selectedOpt.label : null)
+  // 自己畫的值、標籤:唯讀、停用時也由整個欄位出全文(同編輯);檢視沒有框,由字自己出(檢視與純文字那幾段不接 `rendered`)
+  const rendered = useRenderedValueTip<ValueSlotElement>(value ? label! : null)
   const iconColor = resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted'
   const isTextDisplay = display !== 'tag'
   // K10+K14 fix(2026-05-04):disabled mode 空值顯示色 → fg-disabled(neutral-6),非 fg-muted(neutral-7)
@@ -626,11 +623,11 @@ function ReadonlyDisplay({
 
   return (
     // 停用:Tag 自帶 cursor-text,指到 tag 上會蓋掉外框的 cursor-not-allowed(2026-09-29 全站掃出)→ 整塊釘成禁止符號(同 Combobox 非 edit 分支)
-    <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), value && tagPadding[sz], resolvedMode === 'disabled' && '[&_*]:cursor-not-allowed', className)} style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)' })} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
-      {value ? (resolvedMode === 'disabled'
-        ? <Tag size={sz} className={FIELD_DISABLED_TAG_CLASS}>{label}</Tag>
-        : <Tag size={sz} color={optionTagColor(selectedOpt)}>{label}</Tag>) : <span className={emptyColorCls}>{emptyDisplay}</span>}
-      {indicator}{formValue}
+    <div ref={rendered.frame} className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), value && tagPadding[sz], resolvedMode === 'disabled' && '[&_*]:cursor-not-allowed', className)} style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)' })} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}{...rendered.frameProps({})}>
+      {value
+        ? <Tag {...rendered.slot} size={sz} {...(resolvedMode === 'disabled' ? { className: FIELD_DISABLED_TAG_CLASS } : { color: optionTagColor(selectedOpt) })}>{label}</Tag>
+        : <span className={emptyColorCls}>{emptyDisplay}</span>}
+      {indicator}{formValue}{rendered.tip}
     </div>
   )
 }
@@ -701,16 +698,11 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
     const selectedLabel = selectedOpt?.label ?? value ?? ''
     const SelectedIcon = selectedOpt?.icon
     const SelectedStartContent = selectedOpt?.startContent
-    // 截斷 tooltip(tooltip.spec.md:30 截斷 → 顯完整內容,僅實際截斷時):closed trigger text
-    // display 的值 span 是截斷元素;trigger = 整個 combobox host(interactive host,hover 直達)、
-    // 量測內層值 span — useTruncated 自組 pattern(truncated-text.spec.md「兩層架構(對齊世界級聯集)」:trigger ≠ 量測元素時只用 hook 自組;
-    // 範本 inline-edit.tsx `singleLinePlainView`。tag display 由 Tag 內建 useTruncated 自管,不經此路)。
+    // 截斷 → 顯完整內容(tooltip.spec.md:30):值不管是文字、標籤、還是 selectedItemRenderer 畫的(PeoplePicker 的頭像 + 名字),
+    // 都由整個欄位出全文、離外框 8px,裡面的字與標籤自己不出;清單開著時不出(truncated-text.spec.md「消費者變異點」)。
     // hook 必在下方 resolvedMode early return 之前(React #310 hook-count 鐵律,見上方註解)。
-    const { ref: triggerTruncationRef, isTruncated: triggerTruncated } = useTruncated<HTMLSpanElement>()
-    // 值由 selectedItemRenderer 畫(PeoplePicker 的頭像 + 名字)時:同樣由整個欄位出全名,裡面的字自己不出
-    const rendered = useRenderedValueTip<HTMLSpanElement>(selectedItemRenderer && value ? selectedLabel : null, open)
+    const rendered = useRenderedValueTip<ValueSlotElement>(value ? selectedLabel : null, open)
     const triggerRef = useComposedRefs<HTMLDivElement>(ref, rendered.frame)
-    const triggerTooltipActive = !!value && !open && !selectedItemRenderer && isTextDisplay && triggerTruncated
     // 過濾選項:搜尋字在觸發欄位時由 SelectMenu 依受控 `search` 過濾(名稱或說明含關鍵字、去頭尾空白;2026-09-30 自本檔與 combobox.tsx
     // 兩份收回 SelectMenu 一份,「不限」列同一條 —— select-menu-search.ts matchesSearch),這裡只轉換。
     // ── 轉換 SelectOption → SelectMenuOption(必在 early return 前) ──
@@ -845,7 +837,6 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         ariaLabel={ariaLabel}
         labelId={labelledBy}
         selectedItemRenderer={selectedItemRenderer}
-        truncationRef={triggerTruncationRef}
         renderedSlot={rendered.slot}
       />
     )
@@ -891,7 +882,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
           'relative cursor-pointer',
           className,
         )}
-        style={fieldWidthStyle(width, styleProp || !isTextDisplay ? { ...styleProp, ...(!isTextDisplay ? { paddingRight: 'var(--field-px)' } : undefined) } : undefined)}
+        style={fieldWidthStyle(width, isTextDisplay ? styleProp : { ...styleProp, paddingRight: 'var(--field-px)' })}
         data-field-mode="edit"
         data-error={error ? '' : undefined}
         // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 `{...rest}` 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)
@@ -948,59 +939,49 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
     )
 
     return (
-      // 截斷 tooltip:恆 wrap(truncated-text.spec.md always-wrap),未截斷或選單開啟時 open={false}
-      // 靜默。TooltipTrigger 放 SelectMenu 的 PopoverTrigger asChild 內側(緊貼 trigger div):
-      // PopoverTrigger 注入的 data-state 在 TooltipTrigger 內以
-      // triggerProps 後 spread 勝出;反序會被 tooltip 的 data-state 蓋掉(外框「開著 = 聚焦的框」認 data-field-open,不靠它)。Tooltip root / Content
-      // 都不產 DOM(Content portal),SelectMenu children 結構與佈局不變。
-      <Tooltip open={triggerTooltipActive ? undefined : false}>
-        <SelectMenu
-          options={menuOptions}
-          groups={groups}
-          value={value ?? null}
-          onValueChange={handleValueChange}
-          searchable={false}
-          creatable={creatable}
-          onCreate={onCreate}
-          createLabel={createLabel}
-          search={searchable ? search : undefined}
-          onSearchChange={searchable ? setSearch : undefined}
-          // 遠端搜尋三件套(2026-09-09):filterOption 讓 SelectMenu 知道清單是部分的(建議標題 / 抓資料中清舊清單 / 提示列);
-          // 本機時 SelectMenu 依它與受控 search 過濾(2026-09-30 起過濾只住 SelectMenu)
-          filterOption={filterOption}
-          optionsLoading={optionsLoading}
-          optionsError={optionsError}
-          suggestions={menuSuggestions}
-          suggestionsLabel={suggestionsLabel}
-          searchHintText={searchHintText}
-          emptyText={emptyText}
-          size={size}
-          maxHeight={maxHeight}
-          virtualScroll={virtualScroll}
-          minWidth={minWidth}
-          open={open}
-          onOpenChange={setOpen}
-          contentId={listboxId}
-          // 觸發欄位 + 它的清單浮層 = 同一個欄位(lib/composite-field-focus.ts,待辦總帳 N83;判準由握著兩邊的 SelectMenu 掛):
-          // 開啟時焦點搬進浮層(不可搜尋 → cmdk 殼;可搜尋 → 欄位內的搜尋框)不算離開,consumer 的 onBlur(規則 2 的驗證)只在真的離開時跑一次 ——
-          // 從觸發欄位離開、從浮層直接離開(開著點空白處 / 點下一格 / 按 Tab)、握著焦點的搜尋框隨收起卸載,都算(2026-10-21 r1b fields F1)。
-          // 2026-10-01 前一開清單就 blur,必填錯誤在還沒選任何東西時就長出來(實測)。離開時也讓「已移除『X』」退場(select-menu-removal-status.tsx (b))
-          onFieldBlur={(event) => {
-            clearRemoval()
-            // 轉型:SelectProps 的 onBlur 沿用 <select> 的事件型別,觸發欄位是 div(68d7860d 加,2026-10-14 複查)
-            ;(onBlurProp as unknown as ((event: React.FocusEvent<HTMLDivElement>) => void) | undefined)?.(event)
-          }}
-          // 只有搜尋框在觸發欄位時才需要(不可打字時焦點在浮層裡,Command 自己寫好清單的 aria-activedescendant)
-          onActiveOptionChange={searchable ? onActiveOptionChange : undefined}
-          renderLabel={renderLabel}
-          onOpenAutoFocus={searchable ? (e) => { e.preventDefault(); inputRef.current?.focus() } : undefined}
-        >
-          <TooltipTrigger asChild>
-            {trigger}
-          </TooltipTrigger>
-        </SelectMenu>
-        <TooltipContent>{triggerTooltipActive ? selectedLabel : null}</TooltipContent>
-      </Tooltip>
+      <SelectMenu
+        options={menuOptions}
+        groups={groups}
+        value={value ?? null}
+        onValueChange={handleValueChange}
+        searchable={false}
+        creatable={creatable}
+        onCreate={onCreate}
+        createLabel={createLabel}
+        search={searchable ? search : undefined}
+        onSearchChange={searchable ? setSearch : undefined}
+        // 遠端搜尋三件套(2026-09-09):filterOption 讓 SelectMenu 知道清單是部分的(建議標題 / 抓資料中清舊清單 / 提示列);
+        // 本機時 SelectMenu 依它與受控 search 過濾(2026-09-30 起過濾只住 SelectMenu)
+        filterOption={filterOption}
+        optionsLoading={optionsLoading}
+        optionsError={optionsError}
+        suggestions={menuSuggestions}
+        suggestionsLabel={suggestionsLabel}
+        searchHintText={searchHintText}
+        emptyText={emptyText}
+        size={size}
+        maxHeight={maxHeight}
+        virtualScroll={virtualScroll}
+        minWidth={minWidth}
+        open={open}
+        onOpenChange={setOpen}
+        contentId={listboxId}
+        // 觸發欄位 + 它的清單浮層 = 同一個欄位(lib/composite-field-focus.ts,待辦總帳 N83;判準由握著兩邊的 SelectMenu 掛):
+        // 開啟時焦點搬進浮層(不可搜尋 → cmdk 殼;可搜尋 → 欄位內的搜尋框)不算離開,consumer 的 onBlur(規則 2 的驗證)只在真的離開時跑一次 ——
+        // 從觸發欄位離開、從浮層直接離開(開著點空白處 / 點下一格 / 按 Tab)、握著焦點的搜尋框隨收起卸載,都算(2026-10-21 r1b fields F1)。
+        // 2026-10-01 前一開清單就 blur,必填錯誤在還沒選任何東西時就長出來(實測)。離開時也讓「已移除『X』」退場(select-menu-removal-status.tsx (b))
+        onFieldBlur={(event) => {
+          clearRemoval()
+          // 轉型:SelectProps 的 onBlur 沿用 <select> 的事件型別,觸發欄位是 div(68d7860d 加,2026-10-14 複查)
+          ;(onBlurProp as unknown as ((event: React.FocusEvent<HTMLDivElement>) => void) | undefined)?.(event)
+        }}
+        // 只有搜尋框在觸發欄位時才需要(不可打字時焦點在浮層裡,Command 自己寫好清單的 aria-activedescendant)
+        onActiveOptionChange={searchable ? onActiveOptionChange : undefined}
+        renderLabel={renderLabel}
+        onOpenAutoFocus={searchable ? (e) => { e.preventDefault(); inputRef.current?.focus() } : undefined}
+      >
+        {trigger}
+      </SelectMenu>
     )
   }
 )

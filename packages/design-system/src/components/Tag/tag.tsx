@@ -158,10 +158,11 @@ function TagInner(
   //     只有這一格變窄、最外層不變(2026-12-26)。提示與焦點仍在最外層。
   //   - measure = 直接比小數的字寬(`textOverflows`;scrollWidth / clientWidth 取整數,差不到 1px 時畫面已經有「…」卻判成沒截)。
   //     整塊藏起來時寬是 0,不是被截斷 → 回 undefined 不量、留著藏之前的,不然切回來第一格每一顆都多一個 Tab 停點(BL-1373)。
+  //     放在單選欄位的值裡 → 全文由整個欄位出(Field/field-value-tip.tsx `useRenderedValueTip`),當成沒截
   //   - timing='layoutEffect'(避免 paint flash)/ deps=[children](children 變重量)/ recheckAfterPaint=false
   //     (Tag 原本即無 rAF/timeout 二次量)—— 三處變異全走 options,行為零漂移。
   const { ref: textRef, isTruncated } = useTruncated<HTMLSpanElement>({
-    measure: (textSpan) => (isLaidOut(textSpan) ? textOverflows(textSpan) : undefined),
+    measure: (textSpan) => (isLaidOut(textSpan) ? !textSpan.closest('[data-value-by-field]') && textOverflows(textSpan) : undefined),
     deps: [children],
     timing: 'layoutEffect',
     recheckAfterPaint: false,

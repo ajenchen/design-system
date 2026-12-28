@@ -207,7 +207,7 @@
  *   T-truncated-host-own  同上,產品寫在連結上的 onPointerMoveCapture / onFocusCapture 第一次滑過、第一次拿到焦點就收得到,不被量測的處理蓋掉(BL-1336)
  *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、前面有頭像的選單、日期、日期區間、數字的唯讀,時間、日期、日期區間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
  *   T-truncated-gap    有框的欄位(單選自己畫的值、人員編輯、有框的連結、日期區間兩端)放不下時,全文離外框 8px:滑過、鍵盤(含 Tab 到畫面外、頁面跟著捲的)、翻到下面都一樣;滑到頭像只出名片(BL-1450)
- *   T-truncated-tag    單選用標籤顯示、編輯中,標籤的字放不下:滑過標籤 → 標籤自己出全文、離標籤 8px;點標籤照樣開清單,清單開著時不出;放得下不出(BL-1450)
+ *   T-truncated-tag    單選用標籤顯示,標籤的字放不下(編輯、唯讀、停用 × 三種尺寸):滑過框裡任何一處、鍵盤停上去 → 由整個欄位出全文、離外框 8px,標籤自己不出、不多一個 Tab 停點;清除 × 出它自己的;點標籤照樣開清單,清單開著時不出;放得下不出(BL-1450)
  *   T-tag-cursor       編輯中的單選、複選、選人的標籤:游標跟外框一樣是手指,欄位內可以打字的那一格是文字游標(BL-1450)
  *   T-tag-tip-side     複選的清單往上開時,標籤的全文出在下面、不蓋清單;換行、打字的地方在它下面 → 留在上面(BL-1450)
  *   T-tag-tip-open     單選、複選的標籤:提示已經出來、滑鼠不動,按 Enter 或 ↓ 打開清單 → 提示收掉(BL-1450)
@@ -1695,25 +1695,40 @@ const MUTANTS = [
   },
   {
     id: 'truncated-own-hover-deaf',
-    what: '自己畫的值只在鍵盤停上來時由欄位出,滑過框裡沒有全文(BL-1450 修前)',
+    what: '單選(自己畫的值、標籤)只在鍵盤停上來時由欄位出,滑過框裡沒有全文(BL-1450 修前)',
     file: 'components/Select/select.tsx',
-    expectRed: ['T-truncated-gap'],
+    // T-tag-tip-open 連帶:滑過不出,按鍵之前就沒有提示可以收
+    expectRed: ['T-truncated-gap', 'T-truncated-tag', 'T-tag-tip-open'],
     apply: (src) => replaceOnce(src, /\{\.\.\.rendered\.frameProps\(rest\)\}/, '{...rendered.frameProps(rest)} onPointerMove={rest.onPointerMove}'),
   },
   {
     id: 'truncated-tag-hover-deaf',
-    what: '單選的標籤編輯中不收滑鼠,滑過看不到全文(BL-1450 修前)',
-    file: 'components/Select/select.tsx',
+    what: '單選的標籤在欄位出全文時照舊把滑鼠讓給標籤自己:滑到標籤上看不到全文',
+    file: 'components/Field/field-value-tip.tsx',
     // T-tag-tip-open 連帶:單選的標籤滑過不出提示,按鍵之前就沒有提示可以收
     expectRed: ['T-truncated-tag', 'T-tag-tip-open'],
-    apply: (src) => replaceOnce(src, /open && 'pointer-events-none', nakedCellTagAreaInsetEdit/, "'pointer-events-none', nakedCellTagAreaInsetEdit"),
+    apply: (src) => replaceOnce(src, /'button, \[tabindex="0"\]'\)/, "'button, [tabindex=\"0\"], [data-tag-root]')"),
   },
   {
     id: 'truncated-tag-over-list',
-    what: '單選的清單開著時標籤還收滑鼠,全文跟清單一起出現',
+    what: '單選的清單開著時,滑過標籤全文跟清單一起出現',
     file: 'components/Select/select.tsx',
     expectRed: ['T-truncated-tag'],
-    apply: (src) => replaceOnce(src, /open && 'pointer-events-none', nakedCellTagAreaInsetEdit/, 'nakedCellTagAreaInsetEdit'),
+    apply: (src) => replaceOnce(src, /(\(value \? selectedLabel : null), open\)/, '$1)'),
+  },
+  {
+    id: 'truncated-tag-by-tag',
+    what: '單選的標籤照舊自己量、自己出:離外框剩 2 或 4,還多一個 Tab 停點(BL-1450 修前)',
+    file: 'components/Tag/tag.tsx',
+    expectRed: ['T-truncated-tag'],
+    apply: (src) => replaceOnce(src, /!textSpan\.closest\('\[data-value-by-field\]'\) && /, ''),
+  },
+  {
+    id: 'truncated-tag-locked-by-tag',
+    what: '單選的標籤只有編輯時由欄位出,唯讀、停用由標籤自己出',
+    file: 'components/Select/select.tsx',
+    expectRed: ['T-truncated-tag'],
+    apply: (src) => replaceOnce(src, /\(value \? label! : null\)/, '(value && selectedItemRenderer ? label! : null)'),
   },
   {
     id: 'open-keeps-tip',
@@ -1755,7 +1770,7 @@ const MUTANTS = [
     what: '編輯中的人員欄位,滑到頭像上全名跟名片一起開',
     file: 'components/Field/field-value-tip.tsx',
     expectRed: ['T-truncated-gap'],
-    apply: (src) => replaceOnce(src, /, 'button, \[tabindex="0"\], \[data-tag-root\]'\)/, ')'),
+    apply: (src) => replaceOnce(src, /, 'button, \[tabindex="0"\]'\)/, ')'),
   },
   {
     id: 'truncated-person-outer-stop',
@@ -4347,11 +4362,12 @@ function TruncatedFramesScene() {
     </div>
   )
 }
-// 單選用標籤顯示、編輯中:標籤自己出全文,點它照樣開清單(BL-1450)
+// 單選用標籤顯示:全文由整個欄位出,點標籤照樣開清單(BL-1450)
 const UP_OPTIONS = [0, 1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: (n + 1) + ' 區經銷通路季度促銷活動專案與後續檢討報告' }))
 function TruncatedTagScene() {
-  const field = (name, label, width) => <div style={{ width, marginBottom: 16 }} data-host={'tag-' + name}><Select display="tag" aria-label="階段" value="a" options={[{ value: 'a', label }, { value: 'b', label: '完成' }]} onChange={() => {}} /></div>
-  return <div style={{ margin: '120px 0 0 300px' }}>{field('long', LONG_LINK, 120)}{field('fits', '驗收', 200)}
+  const field = (name, label, width, props) => <div key={name} style={{ width, marginBottom: 16 }} data-host={'tag-' + name}><Select display="tag" aria-label="階段" value="a" options={[{ value: 'a', label }, { value: 'b', label: '完成' }]} onChange={() => {}} {...props} /></div>
+  return <div style={{ margin: '120px 0 0 300px' }}>{field('long', LONG_LINK, 120)}{field('clear', LONG_LINK, 160, { clearable: true })}{field('fits', '驗收', 200)}
+    <div style={{ position: 'absolute', top: 60, left: 560, display: 'grid', gridTemplateColumns: 'repeat(3, 120px)', gap: 32 }}>{['edit', 'readonly', 'disabled'].map((mode) => ['sm', 'md', 'lg'].map((size) => field(mode + '-' + size, LONG_LINK, 120, { mode, size })))}</div>
     <div style={{ width: 200, marginBottom: 16 }} data-host="tag-multi"><Combobox aria-label="標籤" searchable searchIn="trigger" value={['a']} options={[{ value: 'a', label: '驗收' }]} onChange={() => {}} /></div>
     <div style={{ width: 240 }} data-host="tag-people"><PeoplePicker multiple multiDisplay="pill" aria-label="協作者" people={[LONG_PERSON]} value={[LONG_PERSON]} onChange={() => {}} /></div>
     <div style={{ position: 'fixed', bottom: 110, left: 200, width: 190 }} data-host="tag-up"><Combobox aria-label="往上開" value={['0']} options={UP_OPTIONS} onChange={() => {}} /></div>
@@ -8179,22 +8195,44 @@ async function runChecks(page, only, claim = () => true) {
 
   // ── T-truncated-tag ──(標籤原本不收滑鼠,滑過看不到全文;收了之後點它還要能開清單,清單開著時不出)
   await scene('truncatedTag')
-  const overTag = async (name, wait = 2500) => {
+  /** part = 滑到哪(平常 = 標籤中間);距離從單選的外框、複選的標籤算 */
+  const overTag = async (name, { wait = 2500, part = 'tag' } = {}) => {
     await page.mouse.move(VIEWPORT.width - 9, VIEWPORT.height - 9)
-    const at = await page.evaluate((name) => { const tag = document.querySelector(`[data-host="tag-${name}"] [data-tag-root]`), text = tag.querySelector('[data-tag-text]'), r = tag.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, cut: text.scrollWidth > text.clientWidth } }, name)
+    const at = await page.evaluate(([name, part]) => {
+      const host = document.querySelector(`[data-host="tag-${name}"]`), text = host.querySelector('[data-tag-text]'), frame = host.querySelector('[data-field-mode]').getBoundingClientRect(), r = part === 'frame' ? { ...frame.toJSON(), left: frame.right - 6 } : (part === 'clear' ? host.querySelector('[data-field-clear] button') : text.closest('[data-tag-root]')).getBoundingClientRect()
+      return { x: part === 'frame' ? r.left : r.left + r.width / 2, y: r.top + r.height / 2, cut: text.scrollWidth > text.clientWidth }
+    }, [name, part])
     await page.mouse.move(at.x, at.y, { steps: 3 })
     await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: wait }).catch(() => {}) // 滑過停 500 才出;不該出的等滿才算
     await d.settle()
-    return { ...at, tip: await page.evaluate((name) => { const tips = [...document.querySelectorAll('[role="tooltip"]')]; return tips.map((t) => t.textContent).join('|') + (tips.length ? ` ${window.tipGap(document.querySelector(`[data-host="tag-${name}"] [data-tag-root]`))}` : '') }, name) }
+    return { ...at, tip: await page.evaluate((name) => { const tips = [...document.querySelectorAll('[role="tooltip"]')], host = document.querySelector(`[data-host="tag-${name}"]`); return tips.map((t) => t.textContent).join('|') + (tips.length ? ` ${window.tipGap(host.querySelector('[data-value-by-field]') ? host.querySelector('[data-field-mode]') : host.querySelector('[data-tag-root]'))}` : '') }, name) }
   }
   const expanded = () => page.evaluate(() => document.querySelector('[data-host="tag-long"] [role="combobox"]').getAttribute('aria-expanded') === 'true')
-  const tagFits = await overTag('fits', 900), tagLong = await overTag('long')
+  const tagFits = await overTag('fits', { wait: 900 }), tagLong = await overTag('long')
   needs(tagLong.cut && !tagFits.cut, 'truncatedTag:長的標籤沒有被截,或短的被截了', { tagLong, tagFits })
   await page.mouse.click(tagLong.x, tagLong.y); await d.settle()
-  const tagPress = { open: await expanded(), tip: (await overTag('long', 900)).tip, stillOpen: await expanded() }
-  check('T-truncated-tag', 'contract', '單選用標籤顯示、編輯中,字放不下 → 滑過標籤只出一個提示、寫的是全文、離標籤 8px;放得下 → 不出;點標籤照樣開清單,清單開著時滑過不出(修前:只有鍵盤停上去看得到)',
-    tagLong.tip === `${LONG_LINK_TEXT} 8` && tagFits.tip === '' && tagPress.open && tagPress.stillOpen && tagPress.tip === '', { long: tagLong.tip, fits: tagFits.tip, ...tagPress })
+  const tagPress = { open: await expanded(), tip: (await overTag('long', { wait: 900 })).tip, stillOpen: await expanded() }
   await d.press('Escape'); await away()
+  const TAG_CASES = ['edit', 'readonly', 'disabled'].flatMap((mode) => ['sm', 'md', 'lg'].map((size) => `${mode}-${size}`)), tagTips = {}
+  for (const name of TAG_CASES) {
+    const over = await overTag(name)
+    needs(over.cut, `truncatedTag:${name} 的標籤沒有被截`, over)
+    tagTips[name] = over.tip
+    if (name.endsWith('md')) tagTips[`${name} 框邊`] = (await overTag(name, { part: 'frame' })).tip
+  }
+  const tagClear = (await overTag('clear', { part: 'clear' })).tip
+  await away()
+  // 鍵盤:一個欄位一個停點,停上去就出;停用的不停,最後一下落在下一欄(複選)
+  await d.focus('[data-host="tag-fits"] [role="combobox"]')
+  const tagStops = []
+  for (let i = 0; i < 7; i++) {
+    await d.press('Tab')
+    tagStops.push(await page.evaluate(() => { const el = document.activeElement, tips = [...document.querySelectorAll('[role="tooltip"]')]; return [el.closest('[data-host]')?.dataset.host.slice(4), el.hasAttribute('data-field-mode') ? '' : '裡面', tips.map((t) => t.textContent).join('|'), tips.length ? window.tipGap(el.closest('[data-field-mode]')) : ''].join(' ').trim() }))
+  }
+  check('T-truncated-tag', 'contract', '單選用標籤顯示,字放不下(編輯、唯讀、停用 × 三種尺寸)→ 滑過標籤或框裡別處、鍵盤停上去,都只出一個提示、寫的是全文、離外框 8px;標籤自己不多一個 Tab 停點;清除 × 只出它自己的;放得下 → 不出;點標籤照樣開清單,清單開著時滑過不出(修前:由標籤自己出,離外框剩 2 或 4)',
+    tagLong.tip === `${LONG_LINK_TEXT} 8` && tagFits.tip === '' && tagPress.open && tagPress.stillOpen && tagPress.tip === ''
+    && Object.values(tagTips).every((tip) => tip === `${LONG_LINK_TEXT} 8`) && tagClear.startsWith('清除') && !tagClear.includes('|')
+    && tagStops.slice(0, 6).join() === TAG_CASES.slice(0, 6).map((name) => `${name}  ${LONG_LINK_TEXT} 8`).join() && tagStops[6].startsWith('multi'), { long: tagLong.tip, fits: tagFits.tip, ...tagPress, tagTips, tagClear, tagStops })
   // 編輯中的標籤按下去是開關清單:游標跟外框一樣是手指,欄位內可以打字的那一格是文字游標
   const cursors = await page.evaluate(() => Object.fromEntries(['long', 'multi', 'people'].map((name) => { const host = document.querySelector(`[data-host="tag-${name}"]`), of = (sel) => { const el = host.querySelector(sel); return el && getComputedStyle(el).cursor }; return [name, [of('[role="combobox"]'), of('[data-tag-text]'), of('input[aria-autocomplete]')].join()] })))
   check('T-tag-cursor', 'contract', '編輯中的單選、複選、選人的標籤,游標跟外框一樣是手指;欄位內可以打字的那一格是文字游標(修前:標籤上是文字游標)', cursors.long === 'pointer,pointer,' && cursors.multi === 'pointer,pointer,text' && cursors.people === 'pointer,pointer,', cursors)
