@@ -174,11 +174,11 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | gate-meta-test-inventory-tests | `scripts/tests/test-gate-meta-test-exclusion-inventory.mjs` | `sha256:cf56f04e68ea59ecfc0fb5180388916fce6d3994b910b5e6c90113f938606982` |
 | gate-meta-test-isolation-tests | `scripts/tests/test-run-gate-meta-tests-isolation.mjs` | `sha256:bbf3cdd8e48192988c292231ecfb546dd42b997ea120ac7159e5a00fe7d2f2dd` |
 | gate-meta-test-runner | `scripts/tools/run-gate-meta-tests.mjs` | `sha256:242a8d0fda17822f71b4c41cea06efca32dffb62ffb67c645b58317586b33622` |
-| github-repository-governance | `.github/` | `sha256:c80988d093df19e65662eda34fbd6507db84f9e37adeff707c0f869f0c5d62f4` |
+| github-repository-governance | `.github/` | `sha256:ad0f144e8b10f977c0ef598bed81faa0c6888c258ebc1d70b6e1e1fb1ed021a9` |
 | governance-audit-coverage-metadata | `generated/governance/audit-coverage-matrix.json` | `sha256:6c9e2b903f486f48dcb894737505dd3f3d397828132f49cac62494b1018bb06b` |
 | governance-authority-setup-cli | `scripts/gates/static/setup-authority-governance.mjs` | `sha256:50e4d76a91de31596163f1d2b13cdd7ea6328e872d5408aa827a17b4adb7f165` |
 | governance-authority-setup-tests | `infra/governance/test/authority-setup.test.mjs` | `sha256:69d86bec4b3339cd5df5072376eea2b605440d7f7b2c08c74a090cd5d54409e1` |
-| governance-baseline-authority | `infra/governance/baseline/` | `sha256:401a6f7be0da74a81ccfd0fc181ebbf4c75041d2646b0b514f12f1026aef08dd` |
+| governance-baseline-authority | `infra/governance/baseline/` | `sha256:8e7b7bb3323e751b2d08b3385a952936bc00590aa33f6f875f1b2416a2dfc33a` |
 | governance-build-graph-definition | `scripts/data/governance-build-graph.json` | `sha256:898036eac9c4d8feaa74320c074914ff446df269a90717a7f4a83b2a1cccde61` |
 | governance-build-graph-runner | `scripts/gates/static/governance-build-graph.mjs` | `sha256:7e261546dd878cb6f2ccadc2fa59bdd720fdecb432c8c4462391e03b04c417da` |
 | governance-build-graph-schema | `scripts/schemas/governance-build-graph.schema.json` | `sha256:76a37adaa8d2076bab67447c36b412c5480d652269732b37659f473b3c05a239` |
