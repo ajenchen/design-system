@@ -10,6 +10,7 @@
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「按下之後才打開的那一層也不算,不會一打開就被這一下關掉」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#疊層(對話框再開對話框) 「Esc 與點外面只關最上面那一層;關掉後焦點回到下一層裡打開它的那一顆」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#疊層(對話框再開對話框) 「每一層各有自己的遮罩,底下的層點不到、讀屏也讀不到;整頁直到最後一層關掉才恢復捲動」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#A11y 預設 「先問「要放棄修改?」再留下來 → 回到正在填的那一格,接著打」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#A11y 預設 「**連點的後半段不算點外面**」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「控件與頁面自己的處理照樣只收到一次;不收 `Esc` 的浮層(固定在角落的導覽卡片、產品自己寫的)不算一層」
  * @gate-contract
@@ -58,7 +59,7 @@
  *                          隔久一點再按同一個位置 = 新的一串 → 照舊關 [O-dbl-later 是對照];對話框裡點了就變輸入框的標題,點兩下照樣選到字 [O-dbl-word];第二下落在裡面的按鈕上 → 那顆不算按到 [O-dbl-inside;O-dbl-panel 是從小面板裡打開],點兩下的動作也收不到 [O-dbl-zoom],第三下 [O-dbl-inside-third]、隔久一點再按 [O-dbl-inside-later] 照舊算,連按導覽卡的「下一步」按幾下走幾步 [O-dbl-next];對話框換成確認框 [O-dbl-swap]、確認框疊在上面 [O-dbl-stack]、每一步都是新的一張對話框 [O-dbl-steps] → 第二下都不算;連點次數用瀏覽器給的(`mousedown` 的 `detail`),不靠時間
  *   O-mask-*               對話框 / 側板開著時按在遮罩上而沒關(右鍵、先問要不要放棄再留下來;裡面還開著小面板)→ 焦點留在對話框裡,不掉到頁面;
  *                          O-mask-agent* = AI 面板浮層的遮罩同一條(接著 Esc 關得掉);O-press-document = 對 document 派按下不丟例外;O-press-no-point = 派沒有座標的按下照樣算點外面;
- *                          O-mask-blur = 左鍵:先離開正在填的那一格、再問要不要關,各一次;O-mask-coexist* = 並存對話框、產品擋住點外面(遮罩分兩段時的外段也量)
+ *                          O-mask-blur = 左鍵:先離開正在填的那一格、再問要不要關,各一次;O-mask-back* = 問了又留下來,回到寫到一半的那一欄;O-mask-coexist* = 並存對話框、產品擋住點外面(遮罩分兩段時的外段也量)
  *   O-late-*               按 Esc 之後、那一下還沒交給下一層之前產品打開另一層(舊的那層正在收;欄位自己收 Esc 時打開確認框)→ 後來那一層留著,下一下 Esc 才關它
  *   O-keep-trigger         打開並存對話框的那一顆在常駐區裡 → 在對話框裡按 Esc 照樣關得掉
  *   E-closing-<浮層>       對話框裡的那一層正在收起(收起動畫還在播,同一個工作裡派送,不靠時間)的那一刻按 Esc → 對話框關,不被正在收起的那一層吃掉;
@@ -1646,6 +1647,11 @@ const Field = () => <div data-open="欄位"><Select aria-label="部門" options=
 const Day = () => <div data-open="欄位"><DatePicker aria-label="到期日" /></div>
 // 改過還沒存的對話框:按 Esc 不關,問「要放棄修改?」
 const Dirty = ({ children }: any) => { const [asking, setAsking] = React.useState(false); return <Dialog open onOpenChange={() => setAsking(true)}><DialogContent><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody>{children}<Dialog open={asking} onOpenChange={setAsking}><DialogContent><DialogHeader><DialogTitle>要放棄修改?</DialogTitle></DialogHeader><DialogBody>還沒存的內容會不見。</DialogBody></DialogContent></Dialog></DialogBody></DialogContent></Dialog> }
+// 同上,有寫到一半的描述和「取消」;框裡有一塊按得到、停不住焦點的「從範本帶入」也會問
+const DirtyNote = ({ kind }: any) => { const [asking, setAsking] = React.useState(false), keep = React.useRef<HTMLDivElement>(null), given = React.useCallback(() => [keep.current!], []), at = { open: true, onOpenChange: () => setAsking(true) }, form = <><textarea aria-label="描述" /><div data-inside="" onClick={() => setAsking(true)}>從範本帶入</div></>
+  const task = (more?: any) => <Dialog {...at} {...more}><DialogContent><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody>{form}</DialogBody></DialogContent></Dialog>
+  return <>{kind === '側板' ? <Sheet {...at}><SheetContent><SheetHeader><SheetTitle>編輯任務</SheetTitle></SheetHeader><SheetBody>{form}</SheetBody></SheetContent></Sheet> : kind === '並存' ? <><div ref={keep}><button>AI 助理</button></div>{task({ persistentElements: given })}</> : task()}
+    <Dialog open={asking} onOpenChange={setAsking}><DialogContent><DialogHeader><DialogTitle>要放棄修改?</DialogTitle></DialogHeader><DialogBody>還沒存的內容會不見。<button data-keep="" onClick={() => setAsking(false)}>取消</button></DialogBody></DialogContent></Dialog></> }
 // 關掉就整個拿掉(沒有收起動畫)
 const Gone = () => { const [open, setOpen] = React.useState(false); return <><button data-open="確認" onClick={() => setOpen(true)}>刪除</button>{open && <Dialog open onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>刪除這一筆?</DialogTitle></DialogHeader><DialogBody>刪除後無法復原。</DialogBody></DialogContent></Dialog>}</> }
 // 裡面的控件宣告「這一下 Esc 我會用掉」、實際上沒有用 → 守門會把同一下重派一次
@@ -1707,6 +1713,7 @@ const SCENES: any = {
   reopen: <Reopen />,
   ...Object.fromEntries(['對話框', '側板', '小面板', '選單', '檢視器'].map((kind) => ['outside-' + kind, <AskDiscard kind={kind} />])),
   'mask-dialog': <Box><input aria-label="標題" /></Box>, 'mask-sheet': <Side><input aria-label="標題" /></Side>, 'mask-dirty': <Dirty><input aria-label="標題" /></Dirty>,
+  'mask-back': <DirtyNote />, 'mask-back-sheet': <DirtyNote kind="側板" />, 'mask-back-coexist': <DirtyNote kind="並存" />,
   'mask-blur': <Dialog open onOpenChange={hear('問要不要關')}><DialogContent><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" onBlur={hear('離開欄位')} /></DialogBody></DialogContent></Dialog>,
   // 宿主 700 寬、主畫面至少 560 → 面板成浮層
   'mask-agent': <div style={{ position: 'fixed', left: 0, top: 0, width: 700, height: 600 }}><AgentBox hostMinWidth={560} /></div>, 'mask-agent-split': <AgentShell />, 'mask-agent-over': <AgentShell><Under /></AgentShell>,
@@ -1930,6 +1937,17 @@ const OPEN_ROWS = [
   maskRow('O-mask-dirty', 'mask-dirty', '點遮罩先問要不要放棄,按 Esc 留下來', 1, { button: 'left', after: async (page) => { await page.waitForFunction(() => window.__openCount() === 2, null, { timeout: WAIT_CAP_MS }); await page.keyboard.press('Escape') } }),
   maskRow('O-mask-coexist', 'mask-coexist', '並存對話框開著、產品擋住點外面,點暗掉的地方', 1, { button: 'left', corner: 'bottom', shell: true }),
   maskRow('O-mask-coexist-outer', 'mask-coexist-outer', '同上,遮罩分兩段,在舞台外面那一段按右鍵', 1, { corner: 'bottom', shell: true }),
+  ...[['O-mask-back', 'mask-back', '對話框'], ['O-mask-back-sheet', 'mask-back-sheet', '側板'], ['O-mask-back-coexist', 'mask-back-coexist', '並存對話框']].map(([id, show, name]) => ({ id, group: 'mask', show, motion: 'no-preference', what: `${name}裡的描述寫到一半,要關時問「要放棄修改?」,留下來 → 點遮罩、按 Esc 的回到描述接著寫,按關閉鈕的回到關閉鈕,按框裡停不住焦點的一塊回到外框`,
+    run: async ({ page, d }) => {
+      const got = [], asked = (n) => page.waitForFunction((want) => window.__openCount() === want, n, { timeout: WAIT_CAP_MS }), task = page.getByRole('dialog', { name: '編輯任務', includeHidden: true })
+      const mask = () => page.mouse.click(20, page.viewportSize().height - 20), stay = () => page.locator('[data-keep]').click(), escape = () => page.keyboard.press('Escape')
+      for (const [how, ask, back] of [['點遮罩', mask, stay], ['點遮罩、按 Esc 留下', mask, escape], ['按 Esc', escape, stay], ['關閉鈕', () => task.locator('[data-dismiss]').first().click(), stay], ['框裡', () => page.locator('[data-inside]').click(), stay]]) {
+        await d.settle(); await page.locator('textarea').click(); await page.keyboard.type('寫')
+        await ask(); await asked(2); await d.settle(); await back(); await asked(1); await d.settle()
+        got.push(`${how}:${await page.evaluate(() => { const at = document.activeElement; return at?.matches('textarea') ? '描述' : at?.matches('[data-dismiss]') ? '關閉鈕' : at?.matches('[role="dialog"]') ? '外框' : at?.tagName ?? '沒有' })}`)
+      }
+      return [got.join() === '點遮罩:描述,點遮罩、按 Esc 留下:描述,按 Esc:描述,關閉鈕:關閉鈕,框裡:外框', got.join('、')]
+    } })),
   { id: 'O-keep-trigger', group: 'mask', show: 'keep-trigger', motion: 'no-preference', what: '打開並存對話框的那一顆在常駐區裡 → 焦點在對話框的欄位、下拉的那一顆上,按一下 Esc 都關掉對話框;焦點在常駐區時不關',
     run: async ({ page, d }) => {
       const got = [], left = async () => { await d.settle(); return page.evaluate(() => window.__openCount()) }
@@ -2087,8 +2105,12 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /from\.timeStamp > turnedAt\.get\(node\)!/, 'event.timeStamp - from.timeStamp < (node.getAnimations?.().pop()?.currentTime as number)') },
   { id: 'keep-trigger-owns', group: 'mask', what: '打開它的那一顆在常駐區裡,就把這個對話框自己也當成常駐區開出來的浮層:裡面按 Esc 關不掉(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-trigger'],
     apply: (src) => replaceOnce(src, /!chain\.includes\(self!\) && /, '') },
-  { id: 'mask-focus-lost', group: 'mask', what: '按在遮罩上照瀏覽器預設:焦點掉到頁面本身(修前)', file: 'lib/press-run.ts', red: ['O-mask-dialog', 'O-mask-sheet', 'O-mask-popover', 'O-mask-dirty', 'O-mask-coexist', 'O-mask-coexist-outer'],
+  { id: 'mask-focus-lost', group: 'mask', what: '按在遮罩上照瀏覽器預設:焦點掉到頁面本身(修前)', file: 'lib/press-run.ts', red: ['O-mask-dialog', 'O-mask-sheet', 'O-mask-popover', 'O-mask-dirty', 'O-mask-coexist', 'O-mask-coexist-outer', 'O-mask-back', 'O-mask-back-sheet', 'O-mask-back-coexist'],
     apply: (src) => replaceOnce(src, /if \(shell\)/, 'if (false)') },
+  { id: 'mask-back-to-shell', group: 'mask', what: '點遮罩時焦點先到外框,問的那一框就認外框是打開它的:留下來回不到寫到一半的那一欄(修前)', file: 'lib/overlay-focus-return.ts', red: ['O-mask-back', 'O-mask-back-sheet', 'O-mask-back-coexist'],
+    apply: (src) => replaceOnce(src, /!el\?\.contains\(target as Element\) && el\?\.contains\(focus!\) \? focus! : el/, 'el') },
+  { id: 'mask-back-any-press', group: 'mask', what: '不看按在框外還是框裡:按框裡別處離開那一欄再打開的,留下來也被送回那一欄', file: 'lib/overlay-focus-return.ts', red: ['O-mask-back', 'O-mask-back-sheet', 'O-mask-back-coexist'],
+    apply: (src) => replaceOnce(src, /!el\?\.contains\(target as Element\) && /, '') },
   { id: 'mask-coexist-inert', group: 'mask', what: '並存對話框自己的遮罩也被停用,按下去穿過它打到頁面(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-mask-coexist', 'O-mask-coexist-outer'],
     apply: (src) => replaceOnce(src, /if \(own\?\.matches/, 'if (false && own?.matches') },
   { id: 'mask-coexist-beside', group: 'mask', what: '並存的遮罩只找旁邊那一個,分兩段時外段旁邊不是對話框', file: 'lib/press-run.ts', red: ['O-mask-coexist-outer'],

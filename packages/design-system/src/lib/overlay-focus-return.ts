@@ -62,10 +62,8 @@ import { landingClaims } from '@/design-system/lib/landing-claims'
  * host = 要收回焦點的那個元件的根(DataTable 的表格根)。焦點在 host 自己或它裡面、或在 host 以外的別的東西上(使用者點了別處)→ 沒掉。
  */
 export function isFocusLost(now: Element | null, host: Element | null): boolean {
-  if (!now) return true
-  if (now === now.ownerDocument.body) return true
-  if (!now.isConnected) return true
-  return !!host && now !== host && now.contains(host)
+  if (!now?.isConnected || now === now.ownerDocument.body) return true
+  return now !== host && now.contains(host)
 }
 
 /** @internal 一聚焦就切換的元件(分頁)先問這一支:這一顆的焦點是程式交來的,不是使用者走過來選它 → 不切換(再按任何一下就不算了) */
@@ -148,8 +146,9 @@ export function standInFor(holder: Element, el: HTMLElement): void {
   getLastUserInput().standIn = [holder, el]
 }
 const heldFor = (el: Element | null): Element | null => {
-  const [holder, gone] = getLastUserInput().standIn ?? []
-  return gone && holder === el ? gone : el
+  const { standIn: [holder, gone] = [], focus, target } = getLastUserInput()
+  // 按在 `el` 外面、按下那一刻焦點還在它裡面 = 正在填時點遮罩:焦點先到外框(`lib/press-run.ts`),接著問「要放棄修改嗎?」的那一框要還的是正在填的那一欄
+  return holder === el ? gone! : !el?.contains(target as Element) && el?.contains(focus!) ? focus! : el
 }
 
 /**
@@ -249,7 +248,8 @@ function openerChainOf(opener: HTMLElement | null): OpenerChain {
     chain.push({ el: current, layer: content })
     current = trigger
   }
-  return [...chain, { el: current, layer: null }]
+  chain.push({ el: current, layer: null })
+  return chain
 }
 
 /**
@@ -391,7 +391,7 @@ function landingNear(opener: HTMLElement, asked: ReadonlySet<Element> = new Set(
     const claimed = claimedLanding(el)
     if (claimed) return claimed
   }
-  const gone = opener.isConnected ? [] : place.slice(0, place.findIndex(({ el }) => el.isConnected))
+  const gone = place.slice(0, place.findIndex(({ el }) => el.isConnected))
   for (const { el } of gone) {
     const before = asked.has(el) ? null : recordedOpener(el)
     const to = before && (canTakeFocus(before) ? before : (takeRemovedOpenerReplacement(before) ?? landingNear(before, new Set([...asked, el]))))
@@ -399,7 +399,7 @@ function landingNear(opener: HTMLElement, asked: ReadonlySet<Element> = new Set(
   }
   const home = place[gone.length]?.el ?? opener
   const doc = opener.ownerDocument
-  if (!home.isConnected || home === doc.body || home === doc.documentElement) return null
+  if (!home.isConnected || home.matches('body,html')) return null
   const cut = gone[gone.length - 1]
   if (cut && !cut.prev?.isConnected && cut.el.querySelector('main,[role="main"]')) return null
   const prev = cut?.prev
@@ -959,7 +959,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
       handledRef.current = false
       const active = at?.ownerDocument.activeElement
       // modal:焦點還掉著(在內容裡或掉到 body)、沒被使用者帶到別處 → 照原路再還一次(見上方說明 (2));其餘擋掉第二次
-      if (!(latest.current.modal && (isFocusLost(active ?? null, null) || at?.contains(active!)))) return event.preventDefault()
+      if (!(latest.current.modal && (isFocusLost(active!, null) || at?.contains(active!)))) return event.preventDefault()
     }
     latest.current.onCloseAutoFocus?.(event)
     noteDeclinedReturn(event)
