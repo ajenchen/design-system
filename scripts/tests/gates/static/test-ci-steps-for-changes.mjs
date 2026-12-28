@@ -82,7 +82,7 @@
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -97,6 +97,7 @@ import { PRECOMMIT_HANDOFFS, precommitHandoffProblems } from '../../../gates/sta
 import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, isHookSuiteLine, localCommand, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nodeTestGlobFiles, resolveExtensionless, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scannableSource, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
+import { maskComments } from '../../../lib/source-comments.mjs'
 import { isGateMember } from '../../../lib/gate-meta-test-inventory.mjs'
 import { gateMetaCommandTargets } from '../../../lib/script-placement.mjs'
 import { runNodeWherePermissionBitsBind } from '../../../lib/permission-bits.mjs'
@@ -1640,6 +1641,21 @@ for (const [list, bad] of [
   check('真 ci.yml:照片數判斷自己那一片的閘讀得到分母(4 / 17 / 17 / 48 / 17 / 4 / 2 / 2 / 4)', () => {
     assert.deepEqual(['calendar-month-invariant', 'data-table-click-outside-invariant', 'data-table-panel-reset-clear-invariant', 'escape-and-focus-contract-invariant', 'overlay-nested-dismiss-invariant', 'bulk-action-bar-overflow-invariant', 'datepicker-typeable-open', 'data-table-invariants', 'action-bar-toolbar-invariant']
       .map((g) => shardCountFromWorkflow(ciDoc, `scripts/gates/browser/${g}.mjs`)), [4, 17, 17, 48, 17, 4, 2, 2, 4])
+  })
+  // 夜間只跑一片的,其餘那幾片只有 PR 會跑;那一行不見了要在 PR 就紅,不是等夜間讀片數時才丟錯(BL-055)
+  const shardedGates = () => [...new Set(['scripts/gates/browser', 'scripts/tests/gates/browser'].flatMap((dir) => readdirSync(join(ROOT, dir)).filter((f) => f.endsWith('.mjs')).flatMap((f) => {
+    const src = maskComments(readFileSync(join(ROOT, dir, f), 'utf8'), { path: f })
+    return [...src.matchAll(/\bciShardCount\(\s*(?:'([^']+)'|GATE)/g)].map((m) => m[1] ?? /const GATE = '([^']+)'/.exec(src)?.[1] ?? assert.fail(`${dir}/${f}:認不出它讀哪一支的片數`))
+  })))].sort()
+  check('每一支照片數跑的檢查,真 ci.yml 都有它那一行;拿掉任何一支的 → 丟錯', () => {
+    const gates = shardedGates()
+    assert.ok(gates.length >= 15, `只找到 ${gates.length} 支(判式沒走到)`)
+    for (const gate of gates) {
+      assert.ok(shardCountFromWorkflow(ciDoc, gate) >= 2, gate)
+      const without = structuredClone(ciDoc)
+      for (const job of Object.values(without.jobs)) for (const step of job.steps ?? []) if (step.run) step.run = step.run.split('\n').filter((line) => !line.includes(gate)).join('\n')
+      assert.throws(() => shardCountFromWorkflow(without, gate), /沒有任何一步/, gate)
+    }
   })
 }
 
