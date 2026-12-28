@@ -70198,14 +70198,15 @@
       },
       "title": "對話框裡的選單按 Tab 收起後,0.2 秒內再按一次 Tab,焦點跑出對話框",
       "rootCause": "dialog-menu-tab-twice-focus-escapes",
-      "valueGate": "recordOnly",
+      "valueGate": "①",
       "suggestion": "先看選單收起的那段動畫期間,焦點鎖是誰在管;改的時候對話框、側邊面板、選單、小窗都要重驗",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.168,修法正在試,試出結果再定是這一版做完還是暫緩。要在選單收起的 0.2 秒內再按一次 Tab 才會;要改的是所有浮層共用的焦點鎖,對話框、側邊面板、選單、小窗都要重驗",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168(這一版做完)。①:規格 packages/design-system/src/components/Dialog/dialog.spec.md:413「焦點鎖在 Dialog 內，Tab 循環不逃出」,對話框裡的選單、小面板、下拉或確認框收起後 0.2 秒內連按 Tab,焦點會跑到對話框後面的頁面",
       "evidence": [
-        "2026-12-28 掃按鍵時量到"
+        "2026-12-28 掃按鍵時量到",
+        "做完:hooks/ 的共用收起還焦點那一支,有浮層在收時由它在對話框裡繞圈;檢查:scripts/gates/browser/escape-and-focus-contract-invariant.mjs"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1465",
