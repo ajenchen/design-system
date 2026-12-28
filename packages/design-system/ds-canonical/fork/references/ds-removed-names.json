@@ -1032,6 +1032,15 @@
     },
     {
       "kind": "token",
+      "name": "--scrollbar-track",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/--scrollbar-track",
+      "to": null,
+      "do": "捲軸軌道底色已刪,沒有元件在用。讀它的程式改用 --muted(同一個值)。",
+      "spec": "src/components/DataTable/data-table.spec.md「捲軸(pinned header / column + scroll canonical)」"
+    },
+    {
+      "kind": "token",
       "name": "--sidebar-menu-icon-size",
       "since": "0.1.0-beta.149",
       "id": "0.1.0-beta.149/--sidebar-menu-icon-size",

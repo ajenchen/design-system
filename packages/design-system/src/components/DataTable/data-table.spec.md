@@ -397,7 +397,7 @@ DataTable 管「column + data」與「還沒有資料列時的載入中」;Error
 | 點釘選欄的格子進編輯、在裡面打字 | 橫向捲動位置不動(左右兩側都是)。中間欄能打字的格(文字、數字、人員),被遮到一段時整格橫捲出來 |
 
 - **捲動與浮層**:捲動一開始就收起開著的人員名片,捲動中不打開(名片會移到指標底下把滾輪接走)。開著的選單:它的格子整個捲到釘選欄或表頭底下,選單跟著藏起來,捲回來再出現(同一組 `scroll-padding`,`lib/overlay-anchor-visibility.ts`)。
-- **產品不寫 `::-webkit-scrollbar`**:寫了,不佔版面的捲軸會變成佔版面的(缺陷 H 只用標準屬性的理由)。也不寫 `--scrollbar-thumb` / `--scrollbar-track`(`../../tokens/token-system.spec.md`「誰可以讀」主題甲):捲軸顏色在所有瀏覽器都由 `color-scheme` 決定(`../ScrollArea/scroll-area.spec.md`),要換色由設計系統改值。捲軸佔不佔版面照作業系統(macOS 自動隱藏、Windows / Linux 常駐),各系統的寬度差異記為技術債(tech debt)。
+- **產品不寫 `::-webkit-scrollbar`**:寫了,不佔版面的捲軸會變成佔版面的(缺陷 H 只用標準屬性的理由)。也不寫 `--scrollbar-thumb`(`../../tokens/token-system.spec.md`「誰可以讀」主題甲):捲軸顏色在所有瀏覽器都由 `color-scheme` 決定(`../ScrollArea/scroll-area.spec.md`),要換色由設計系統改值。捲軸佔不佔版面照作業系統(macOS 自動隱藏、Windows / Linux 常駐),各系統的寬度差異記為技術債(tech debt)。
 - **機械閘**:`scripts/gates/browser/data-table-scrollbar-visibility.mjs` 在任何機器上重現 Windows 幾何(17px / 11px 傳統捲軸、DPR 1–1.5、另跑原生 CSS 組),對每支 DataTable story 驗「捲動區完整在裁切框內、捲軸外側一半的像素真的是捲軸、slot 縮 1–3px 後不溢出」;`scripts/gates/browser/data-table-scroll-cost.mjs` 量每捲一步的強制排版次數。2026-09-08 使用者在 Windows 回報兩條捲軸各有一半看不到(轉述):那時的寫法(細捲軸加自訂色)已經不在,原因沒有證實。2026-12-28 查到有些遠端瀏覽器上外框線壓在捲軸最外側,AG Grid 37(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/theming/core/css/_root.css#L6-L19 )也一樣,不改(`data-table-known-defects.spec.md`「捲軸最外側」)。
 
 ## L2:選取(Selection)

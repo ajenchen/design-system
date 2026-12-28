@@ -435,12 +435,10 @@
   --secondary-hover:      var(--color-neutral-4);
   --secondary-active:     var(--color-neutral-5);
 
-  /* Scrollbar — Lane / chrome / thumb(2026-05-09 抽 SSOT;消費者是 ScrollArea。DataTable 是原生捲軸,顏色由 color-scheme 決定,2026-12-23 起 Firefox 也是,--scrollbar-track 現在沒有元件讀)
-     Track 用 --muted(靜態 lane,非 disabled 元件 bg);Thumb 用 --border(中性低對比 chrome)。
+  /* Scrollbar — thumb(2026-05-09 抽 SSOT;消費者是 ScrollArea。DataTable 是原生捲軸,顏色由 color-scheme 決定,2026-12-23 起 Firefox 也是)
+     Thumb 用 --border(中性低對比 chrome);軌道不上色,露出底下的面。
      對齊 shadcn ScrollArea(thumb=bg-border)/ MUI X DataGrid scrollbar slot / AG Grid grid theme tokens。
-     避免直接借 --bg-disabled(color.spec.md「Disabled 狀態」語意 drift;原本寫的行號指標已移到別段,改指段名,r1b OTH-02 同族)— bg-disabled 是互動元件 disabled bg,跟 scrollbar lane 不同。
      配對:靜止 --scrollbar-thumb → 滑過 --scrollbar-thumb-hover(= --border → --border-hover 下一階;登記於 color.spec.md「Hover 換色配對總則」)。 */
-  --scrollbar-track:       var(--muted);
   --scrollbar-thumb:       var(--border);
   --scrollbar-thumb-hover: var(--border-hover);
 
