@@ -422,25 +422,13 @@ Semantic token 按**畫的是什麼**分家,**不同家的 token 不能互借**,
 
 **色階原則:號碼 = 離所在底色多遠** —— 淺色號碼越大越深,深色號碼越大越亮,兩個主題同一個意思。user 2026-09-26:「色階本來就是以其與背景的對比程度在升級的吧？換言之在深色模式，越大的色階通常就是越亮越白，這樣對比才是越來越高吧？」。同一派:[Spectrum](https://spectrum.adobe.com/page/color-fundamentals/)、[Radix](https://cdn.jsdelivr.net/npm/@radix-ui/colors@3.0.0/red-dark.css)、[Ant Design](https://ant.design/docs/spec/dark)、[Primer](https://primer.style/foundations/color/base-scales)。號碼代表絕對深淺、深色主題另挑號碼的那一派([Material 3](https://github.com/material-components/material-web/blob/c6e9a66360b1fdac82970dfa5e168a9817b89a93/tokens/versions/v0_192/_md-ref-palette.scss#L68-L80)、[Carbon](https://carbondesignsystem.com/elements/color/overview/)、[Tailwind](https://tailwindcss.com/docs/colors))本 DS 不採。
 
-**每一階的公式**:每個主題寫一份,12 個色相共用,住 `primitives.css`;深色只換公式與第 6 階(基底色)。色階一律這樣算,不替單一色相另寫公式:
+**每一階的公式**:每個主題寫一份、12 個色相共用,住 `primitives.css`:`--_c1`、`--_c2`、`--_c3`、`--_c4`、`--_c5`、`--_c7`、`--_c8`、`--_c9`、`--_c10`(第 6 階是基底色,沒有公式);深色只換公式與第 6 階。不替單一色相另寫公式,公式的數字只寫在 `primitives.css`【AI 推導】:
 
 ```css
 --color-{hue}-{n}: oklch(from var(--color-{hue}-6) var(--_c{n}));
+/* 深色的第 1–4 階(淡底區):K = 0.12 / 0.18 / 0.24 / 0.30 */
+--_c{n}: l c h / calc(K / l);
 ```
-
-| 公式 | 淺色 | 深色 |
-|---|---|---|
-| `--_c1` | `calc(l + (1 - l) * 0.90) calc(c * 0.14) h` | `l c h / calc(0.12 / l)` |
-| `--_c2` | `calc(l + (1 - l) * 0.75) calc(c * 0.22) h` | `l c h / calc(0.18 / l)` |
-| `--_c3` | `calc(l + (1 - l) * 0.58) calc(c * 0.45) h` | `l c h / calc(0.24 / l)` |
-| `--_c4` | `calc(l + (1 - l) * 0.40) calc(c * 0.75) h` | `l c h / calc(0.30 / l)` |
-| `--_c5` | `calc(l + (1 - l) * 0.20) calc(c * 0.90) h` | `calc(l * 0.82) calc(c * 0.98) h` |
-| `--_c7` | `calc(l * 0.82) calc(c * 0.93) h` | `calc(l + (1 - l) * 0.20) calc(c * 0.88) h` |
-| `--_c8` | `calc(l * 0.62) calc(c * 0.82) h` | `calc(l + (1 - l) * 0.40) calc(c * 0.65) h` |
-| `--_c9` | `calc(l * 0.44) calc(c * 0.65) h` | `calc(l + (1 - l) * 0.58) calc(c * 0.35) h` |
-| `--_c10` | `calc(l * 0.28) calc(c * 0.48) h` | `calc(l + (1 - l) * 0.75) calc(c * 0.14) h` |
-
-深色的第 1–4 階是淡底區,同一條半透明公式 `calc(K / l)`,K = 0.12 / 0.18 / 0.24 / 0.30。
 
 - **為什麼深色用半透明**:深色有頁面、卡片、浮層、滑過中的格四種底,只有半透明能在每一種上都保持「號碼越大離底越遠」。淺色的底只有白一種,第 1–4 階是不透明色票。
 - **除以 l**:越亮的色相越透明,看起來才一樣濃。K 的比例照 Radix Colors 3.0.0 深色半透明色階的第 3–6 階([red-dark-alpha.css](https://cdn.jsdelivr.net/npm/@radix-ui/colors@3.0.0/red-dark-alpha.css))。
