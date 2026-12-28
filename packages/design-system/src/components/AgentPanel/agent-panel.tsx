@@ -1181,6 +1181,8 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
     // 上次在「面板看得見」時停在哪(使用者捲的、我們貼底貼的都算)—— 用來在面板從隱藏回來時把位置補回去(spec E 條「閱讀位置保存」),
     // 也用來分辨捲動事件是誰捲的。
     const savedTopRef = React.useRef(0)
+    const followLatestRef = React.useRef<(() => void) | null>(null)
+    const shownRef = React.useRef<Element[]>([])
     useLayoutEffect(() => {
       const log = logRef.current
       const viewport = log?.closest<HTMLElement>('[data-radix-scroll-area-viewport]')
@@ -1206,6 +1208,12 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
         }
       }
       stick()
+      followLatestRef.current = () => {
+        clearTimeout(scrollingUp)
+        scrollingUp = 0
+        wasNearBottomRef.current = true
+        stick()
+      }
       // 使用者剛往上滾、剛按鍵:這時內容變少也算他捲的,不能當成被瀏覽器夾小、又拉回最底
       let upAt = 0
       const onInput = (e: Event) => { if (!((e as WheelEvent).deltaY >= 0)) upAt = e.timeStamp }
@@ -1238,6 +1246,12 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
         ro.disconnect()
       }
     }, [])
+    // 換了一段對話(上次畫出來的訊息一則都沒留下)= 跟剛打開一樣停在最新。不然會停在上一段對話捲到的高度,跟這一段無關
+    useLayoutEffect(() => {
+      const replaced = shownRef.current.length > 0 && shownRef.current.every((el) => !el.isConnected)
+      shownRef.current = Array.from(logRef.current?.children ?? [])
+      if (replaced) followLatestRef.current?.()
+    })
     return (
       // 捲軸必用 ScrollArea(跨 OS 一致;Dialog body 同法)。
       <ScrollArea fillX className="min-h-0 flex-1">
@@ -1711,7 +1725,9 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
               iconOnly
               startIcon={StopFilled}
               aria-label={t('agent-panel', 'stopGenerating', '停止生成')}
-              onClick={() => onStop?.()}
+              // 「送出」同一格換成這顆:同一次連點的後面幾下、按住 Enter 的重複都是在按「送出」,不當成停止
+              onClick={(e) => { if (e.detail <= 1) onStop?.() }}
+              onKeyDown={(e) => { if (e.repeat && e.key === 'Enter') e.preventDefault() }}
               className="animate-overlay-enter fade-in-0 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none"
             />
           ) : (

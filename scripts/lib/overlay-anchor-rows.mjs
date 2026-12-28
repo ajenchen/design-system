@@ -358,6 +358,22 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /anchor\.scrollIntoView\?\.\(\{ block: 'center', behavior: 'instant' \}\)/, "anchor.scrollIntoView({ block: 'center', behavior: 'smooth' })"),
   },
   {
+    id: 'tour-back-lost',
+    only: 'tour',
+    what: '回到第一步、「上一步」不見時不接焦點 —— 掉到頁面最前面,角落的卡片按 Esc 也關不掉',
+    file: 'components/Coachmark/coachmark.tsx',
+    expectRed: ['T-back'],
+    apply: (src) => replaceOnce(src, /if \(!hasPrev && surface && /, 'if (false && surface && '),
+  },
+  {
+    id: 'tour-back-steals',
+    only: 'tour',
+    what: '不看焦點還在不在就接 —— 產品自己放好的焦點被搶回卡片',
+    file: 'components/Coachmark/coachmark.tsx',
+    expectRed: ['T-back-own'],
+    apply: (src) => replaceOnce(src, / && isFocusLost\(document\.activeElement, null\)/, ''),
+  },
+  {
     id: 'tour-reveal-chase',
     only: 'tour',
     what: '開著時一直追 —— 使用者自己捲走,頁面又被拉回來',
@@ -402,6 +418,10 @@ function Tour({ kind }) {
     )
   }
   const gap = (height) => <div style={{ height }} />
+  if (kind.startsWith('back')) {
+    const card = { open, onOpenChange: setOpen, title: TOUR[step][0], description: TOUR[step][1], step: { current: step + 1, total: 3 }, onNext: () => setStep(step + 1), onPrev: step ? () => { setStep(step - 1); if (kind === 'back-own') document.getElementById('tour-own').focus() } : undefined }
+    return <div style={{ padding: 24 }}><button id="tour-own">儲存</button>{kind !== 'back-same' ? <Coachmark {...card} /> : <Coachmark {...card}><button>報表</button></Coachmark>}</div>
+  }
   if (kind === 'corner') return <Coachmark id="whats-new" open title={TOUR[0][0]} description={TOUR[0][1]} />
   if (kind === 'box') return <div style={{ padding: 24 }}>{stop(0)}<div id="tour-box" style={{ height: 160, marginTop: 224, overflow: 'auto', outline: '1px solid' }}><Bar at="top" height={40} />{gap(200)}{stop(2)}{gap(100)}{stop(1)}{gap(900)}</div></div>
   if (kind === 'still') return <div style={{ padding: 24 }}>{stop(0)}{gap(200)}{stop(1)}{gap(200)}{stop(2)}{gap(3000)}</div>
@@ -564,6 +584,16 @@ async function tourRows(page, check) {
   await page.evaluate(() => window.__scene({ tour: 'corner' }))
   const corner = await page.waitForSelector('[data-coachmark-corner][data-state=open]', { timeout: WAIT_CAP_MS }).then((card) => card.getAttribute('id'), () => { throw new InstrumentError('T-corner-id:角落的卡片沒有打開') })
   check('T-corner-id', 'contract', '導覽提示沒有目標、開在角落 → 產品給的 id 在卡片上', corner === 'whats-new', { id: corner })
+  const back = {}
+  for (const kind of ['back-same', 'back-corner', 'back-own']) {
+    await page.evaluate(() => window.__scene(null))
+    await page.evaluate((k) => window.__scene({ tour: k }), kind)
+    for (const name of ['下一步', '上一步']) await page.locator('[role=dialog][data-state=open]').getByRole('button', { name, exact: true }).click({ timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`T-${kind}:「${name}」按不到`) })
+    await page.getByText('第 1 步，共 3 步').waitFor({ timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`T-${kind}:沒有回到第一步`) })
+    back[kind] = await page.evaluate(() => new Promise((res) => requestAnimationFrame(() => { const now = document.activeElement; res(now === document.querySelector('[role=dialog][data-state=open]') ? '卡片' : now.id || now.tagName) })))
+  }
+  check('T-back', 'contract', '同一張導覽卡從第二步按「上一步」回第一步(那顆鈕不見)→ 焦點在卡片本身', back['back-same'] === '卡片' && back['back-corner'] === '卡片', back)
+  check('T-back-own', 'contract', '角落的卡片按「上一步」時,產品自己把焦點放到頁面別處 → 不搶回來', back['back-own'] === 'tour-own', back)
   await page.evaluate(() => document.scrollingElement.scrollTo(0, 0))
 }
 

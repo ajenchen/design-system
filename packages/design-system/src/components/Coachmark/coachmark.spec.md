@@ -252,6 +252,7 @@ const steps = [
 ## A11y 預設
 
 - **焦點管理**(錨定時):開啟時焦點落在 content 容器本身,**不自動落在推進鍵** —— 使用者還在讀內文時按 Enter 不會誤推進(`onOpenAutoFocus` preventDefault 後 focus 容器)。要推進就按 Tab 到推進鍵再 Enter:單步無 header 一下即達;有 header 先到右上 ×,多步先經上一步 / 略過,內容區捲得動時 × 之後先到內容區。焦點也**不**停在 trigger:焦點在 content 樹外時按 Tab 會觸發 focus-outside 誤關,推進鍵鍵盤永遠到不了(`popover.spec.md`「A11y 預設」)。關閉時焦點還給 trigger
+- **同一張卡片換步驟**(每一步指著同一個目標,或固定在畫面右下角):按「上一步」回到第一步,那顆鈕跟著不見 → 焦點交給卡片本身(同打開時的落點),不掉到 `body`;產品這時自己把焦點放到別處就不搶【AI 推導 2026-12-28,照 `ds-canonical/references/keyboard-model-canonical.md`「焦點不可因 DOM unmount 掉到 `body`」】
 - **Esc、×、點外面(僅錨定時)**:都只觸發 `onOpenChange(false)`,**不觸發 `onSkip`**(那是「關閉浮層」,不是「明確略過」);要記錄看過與否請接 `onOpenChange`
 - **ARIA**:trigger 自動 `aria-expanded` / `aria-controls`,content `role="dialog"`(Radix 預設)
 - **不指定錨點(固定在畫面右下角)時**:焦點、`Esc`、鍵盤跳入與播報跟上面不同 —— 開啟不搶焦點、`Esc` 只在焦點在卡片裡才關、`⌥T` / `Alt+T` 跳進卡片、polite 播報,規則見「固定在畫面右下角(不指定錨點)」

@@ -275,9 +275,9 @@ function AttachmentsScene({ fileDeleted, ratingOff }: { fileDeleted: boolean; ra
           <AgentPanelHeader {...demo.header} onClose={close} />
           {demo.messages.some((message) => message.attachments?.length) ? (
             <AgentConversation>
-              {demo.messages.map((message, index) => (
+              {demo.messages.map((message) => (
                 <AgentMessage
-                  key={index}
+                  key={message.id}
                   role={message.role}
                   attachments={message.attachments}
                   onAttachmentClick={(attachment) => toast({ title: `開啟「${attachment.label}」` })}
@@ -348,9 +348,9 @@ export const DisabledWithReason: Story = {
             <AgentPanelHeader {...demo.header} onClose={close} />
             {demo.empty ? <DemoConversation messages={demo.messages} /> : (
               <AgentConversation>
-                {demo.messages.map((message, index) => (
+                {demo.messages.map((message) => (
                   <AgentMessage
-                    key={index}
+                    key={message.id}
                     role={message.role}
                     attachments={message.attachments}
                     onAttachmentClick={(attachment) => toast({ title: `開啟「${attachment.label}」` })}

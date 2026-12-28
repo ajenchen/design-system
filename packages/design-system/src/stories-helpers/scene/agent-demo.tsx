@@ -166,7 +166,8 @@ export function useAgentDemo({ sessions: initialSessions, activeId, startEmpty, 
   return {
     active,
     empty,
-    messages: active.messages,
+    /** `id` 給訊息當 `key`:換到另一段對話,每一則都是新的(AgentConversation 靠這個停在最新) */
+    messages: active.messages.map((message, i) => ({ ...message, id: `${active.id}-${i}` })),
     /** 把幾則訊息接到目前的對話後面(決策卡送出後的回執) */
     addMessages: (messages: DemoMessage[]) => update(active.id, (s) => ({ ...s, messages: [...s.messages, ...messages] })),
     reset,
@@ -251,7 +252,7 @@ export function decisionReceipt(questions: AgentDecisionQuestion[], answers: Rec
  * 捲動區照 ScrollArea 預設:放不下(捲得動)時才是 Tab 停點、鍵盤捲得到,放得下時不多一站(同 DialogBody;scroll-area.spec.md,BL-042)。
  * 有訊息就照順序畫,代理訊息有 `copyText` 才帶工具列。
  */
-export function DemoConversation({ messages }: { messages: DemoMessage[] }) {
+export function DemoConversation({ messages }: { messages: (DemoMessage & { id: string })[] }) {
   if (messages.length === 0) {
     return (
       <ScrollArea fillX fillY className="min-h-0 flex-1">
@@ -267,9 +268,9 @@ export function DemoConversation({ messages }: { messages: DemoMessage[] }) {
   }
   return (
     <AgentConversation>
-      {messages.map((m, i) => (
+      {messages.map((m) => (
         <AgentMessage
-          key={i}
+          key={m.id}
           role={m.role}
           attachments={m.attachments}
           toolbar={m.copyText !== undefined ? <AgentToolbar {...toolbarActions(m.copyText)} /> : undefined}

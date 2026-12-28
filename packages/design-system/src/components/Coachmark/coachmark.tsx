@@ -25,7 +25,7 @@ import { useOncePer } from '@/design-system/hooks/use-once-per'
 import { isOutOfSight } from '@/design-system/lib/overlay-anchor-visibility'
 import { useOverlayAnchorRegistry } from '@/design-system/lib/overlay-density'
 import { useEscapeRegion } from '@/design-system/lib/overlay-escape'
-import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { isFocusLost, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { viewportOf } from '@/design-system/lib/overlay-placement'
 import { useI18n, resolveI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { formatCount } from '@/design-system/lib/format-count'
@@ -383,6 +383,15 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
       return () => window.clearTimeout(timer)
     }, [isCorner, cornerOpen])
 
+    // 按「上一步」回到第一步,那顆鈕跟著不見 → 焦點交給卡片本身(同打開時的落點),不掉到 body(keyboard-model-canonical.md「焦點不可因 DOM unmount 掉到 body」)
+    const wentBackOn = React.useRef<HTMLElement | null>(null)
+    const hasPrev = Boolean(onPrev)
+    useLayoutEffect(() => {
+      const surface = wentBackOn.current
+      wentBackOn.current = null
+      if (!hasPrev && surface && isFocusLost(document.activeElement, null)) surface.focus({ preventScroll: true })
+    }, [hasPrev])
+
     // 卡片本身:錨定與角落是同一份(檔頭「不指定錨點」—— 只換外層,長相、內容、按鈕、× 規則不分兩套)
     const card = (
       <>
@@ -441,7 +450,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
             )}
             <div className="flex flex-wrap items-center justify-end gap-2">
               {onPrev && (
-                <Button variant="tertiary" size="sm" onClick={onPrev}>
+                <Button variant="tertiary" size="sm" onClick={(e) => { wentBackOn.current = e.currentTarget.closest('[role="dialog"]'); onPrev() }}>
                   {labels.previous}
                 </Button>
               )}

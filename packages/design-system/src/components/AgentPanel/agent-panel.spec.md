@@ -133,6 +133,7 @@ traits:
 - **常駐判定 = 本元件**:直接子 `AgentMessage` 中最後一則 `role="agent"` 的工具列常駐(在流內佔位),
   其餘懸停/鍵盤聚焦時瞬間出現(絕對定位,零推擠);consumer 不設 `pinned`(SSOT,各 agent 一致)。
 - **自動捲到最新**:掛載時、內容變高時(新訊息、同一則回覆串流變長)、對話區變矮時(輸入框長成多行、面板或視窗變矮)都捲到底;使用者往上捲離底部 > 40px 時不搶捲(往上捲 = 正在讀舊訊息,不把人拉走),還在往上捲的時候也不貼底(慢慢捲、按 ↑ 都離得開);由本元件實作,consumer 不自接。
+  **換到另一段對話 = 跟剛打開一樣,停在最新**:判準是上次畫出來的訊息一則都沒留下,所以每則訊息的 `key` 用訊息自己的 id,不用順序(用順序的話,換了對話也看不出來)。不然會停在上一段對話捲到的高度,跟這一段無關【AI 推導 2026-12-28:掛載時就捲到底,換對話對使用者來說是同一件事】。
 - A11y:`role="log"` + `aria-live="polite"`。
 
 ### 4. AgentMessage(訊息)
@@ -190,6 +191,7 @@ traits:
 - 鍵盤:`Enter` 送出、`Shift+Enter` 換行;**輸入法組字中的 `Enter` 是選字,不送出**(判準全 DS 一支 `../../lib/ime-composition.ts` `isImeComposing`,不能只看 `isComposing`:Safari 用注音按 Enter 選字的那一顆 `isComposing` 已是 false、只剩 `keyCode` 229)。
 - 工具列高 40、鈕 xs、內距 8;`+`(`onAddAttachment` 必填)恆渲染;送出=Button primary xs;
   **送出↔停止**:代理進行中同鈕同位換實心正方,0.15s 淡切;停止態 `aria-label="停止生成"`。
+  **按「送出」不會順手停掉回覆**:同位換鈕,所以同一次連點的後面幾下(照系統算的連點次數)、在鈕上按住 Enter 的重複都會落在「停止」上 —— 這些還是在按「送出」,不算停止;重新按一次才停【AI 推導 2026-12-28】。
   實心正方=**12/24 grid 自繪**(8px @ icon 16;= Material Symbols `stop` 480/960 比例,https://fonts.google.com/icons?icon.query=stop):lucide Square 填滿為 20/24 = 13.3px,較 ArrowUp/Plus 線稿(14/24)視覺偏重,2026-09-02 user 抓「太巨大」。
 - textarea `aria-label="訊息"`。
 - **焦點**(OE30):textarea 握著焦點時用滑鼠按附件 ×、+、送出、停止、「+N」卡裡的 × —— 焦點與正在打的字都留在輸入盒,click 照常(判準全 DS 一支 `../../lib/pointer-press.ts` `keepFocusOnPointerPress`,外框與 +N 卡各掛一次,同 Combobox 觸發欄位)。不這樣做,Chrome 在按下時就把焦點交給那顆 ×、移除後掉到 body,接著打的字不見。鍵盤移除(焦點在 × 上按 Enter / 空白)照 `../Combobox/combobox.spec.md`「Tag 操作 › 個別移除」的接力:下一顆 × → 前一顆 → textarea;+N 卡裡的 × → 直接回 textarea(`../../lib/collection-removal-focus.ts`)。

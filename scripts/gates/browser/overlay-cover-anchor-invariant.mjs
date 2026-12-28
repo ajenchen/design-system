@@ -9,6 +9,7 @@
  * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#目標在畫面外 「- **目標置中,卡片放不下再多捲剛好缺的量**:目標不會停在黏住的頁首、表頭、頁尾底下。比「目標加卡片」還矮的捲動區只管目標,不替卡片讓位」
  * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#目標在畫面外 「- **一次到位,沒有捲動動畫**:目標看得到,卡片才顯示、才接得到焦點」
  * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#目標在畫面外 「- **只在打開那一刻捲**:開著時使用者自己捲走,不捲回來」
+ * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#A11y 預設 「按「上一步」回到第一步,那顆鈕跟著不見 → 焦點交給卡片本身(同打開時的落點)」
  * @gate-contract
  *   保證: `PopoverContent coverAnchor`(蓋在錨點上 / 展開型;`packages/design-system/src/components/Popover/popover.spec.md`「蓋在錨點上(展開型)」)
  *         的浮層,畫面上:
@@ -36,6 +37,7 @@
  *            「看得到」量的是浮層內容自己的 computed visibility / pointer-events(DS 的判定寫在內容上、蓋過 Radix 寫在外殼的 visibility:hidden)。
  *         T  導覽提示(Coachmark 多步)按「下一步」,下一個目標不在畫面上 → 先捲到看得到,卡片看得到、焦點在卡片裡、內文沒有被壓矮(coachmark.spec.md「目標在畫面外」)。
  *            T-page:整頁捲、上下各一條黏住的 64px(第 2 步卡片帶產品自己的 id,第 3 步 `id={undefined}`),走到第 3 步,目標都沒被蓋住;T-box:捲動區只有 160 高、有一條黏住的 40 表頭,卡片帶圖(卡片放不下就在自己裡面捲,目標優先),下一個目標被捲動區裁掉、位置還在視窗範圍內;T-edge:目標只在視窗底露 4px(少於 collisionPadding);T-still:下一個目標本來就看得到 → 一格不捲;T-leave:開著時使用者自己把目標捲走 → 停在使用者捲到的地方;T-corner-id:沒有目標、開在角落的卡片也接產品給的 id。
+ *            T-back:同一張卡片換步驟(每一步同一個目標、或開在角落),從第二步按「上一步」回第一步,那顆鈕不見 → 焦點在卡片本身;T-back-own:產品這時自己把焦點放到別處 → 不搶回來。
  *   紅: 任一格位置 / 高度不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(`scripts/lib/overlay-anchor-rows.mjs` MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;對照列(R:一般 virtualRef 浮層照舊貼在錨點下方 8px、水平置中 —— PopoverAnchor 改交虛擬錨點給 Radix
  *       之後,沒開 coverAnchor 的浮層畫面不得變)在現行原始碼與每個突變上都綠。M 列的對照突變 = 266ec7ae 的寫法原文(交給 Radix 一個永遠不變的

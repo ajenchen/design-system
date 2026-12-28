@@ -9,10 +9,12 @@
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#動畫總表 「外層把整塊藏起來再切回來(分頁、收合的區塊),面板、遮罩、標誌、訊息都直接在定位,不重播;使用者關掉再打開照樣滑入」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#3. AgentConversation(訊息卷軸區) 「對話區變矮時(輸入框長成多行、面板或視窗變矮)都捲到底」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#3. AgentConversation(訊息卷軸區) 「還在往上捲的時候也不貼底(慢慢捲、按 ↑ 都離得開)」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#3. AgentConversation(訊息卷軸區) 「判準是上次畫出來的訊息一則都沒留下」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#7. AgentPromptInput 「這些還是在按「送出」,不算停止;重新按一次才停」
 // @font-independent: Range 只取段落 / 清單 / 引用第一個行框的左緣,比的是字左緣離代理那一則左緣的距離與段距;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 // ═══════════════════════════════════════════════════════════════════════════
 // AgentPanel 關閉後再打開:狀態必須還在(spec E 條「閱讀位置保存」/ F 條「初始化為關閉」)
-// 另守 L 系列(對話停在最新訊息時跟到底、往上捲時不拉回,原始碼段)、H 系列(面板的上一層整塊藏起來再打開、從上一頁回來,原始碼段)、N30(入口鈕殼重掛的第一格,見檔尾)與 P 系列(代理回覆的內文,見下一段)
+// 另守 L 系列(對話停在最新訊息時跟到底、往上捲時不拉回、換對話停在最新,原始碼段)、S 系列(按「送出」不會順手停掉回覆,原始碼段)、H 系列(面板的上一層整塊藏起來再打開、從上一頁回來,原始碼段)、N30(入口鈕殼重掛的第一格,見檔尾)與 P 系列(代理回覆的內文,見下一段)
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // ── P 系列(2026-11-26,第六輪決策卡 E1)── 代理回覆的內文
@@ -109,11 +111,11 @@ function DockCase({ defaultOpen, loaded = false }: { defaultOpen: boolean; loade
 }
 // 對話停在最新訊息(L 系列)
 function LogCase({ hidden = false }: { hidden?: boolean }) { // hidden:放面板的那一格一開始就藏著
-  const [draft, setDraft] = React.useState(''), [count, setCount] = React.useState(30)
-  ;(window as any).__draft = setDraft; (window as any).__count = setCount
+  const [draft, setDraft] = React.useState(''), [count, setCount] = React.useState(30), [first, setFirst] = React.useState(0), [busy, setBusy] = React.useState(false)
+  ;(window as any).__draft = setDraft; (window as any).__count = setCount; (window as any).__first = setFirst // __first:第一則的 id;換一個大的 = 換到另一段對話
   return <div data-t="outer" style={{ height: 600 }}><div data-t="host" style={{ width: 400, height: 600, display: hidden ? 'none' : undefined }}><AgentPanel onClose={() => {}}>
-    <AgentConversation>{Array.from({ length: count }, (_, i) => <AgentMessage key={i} role={i % 2 ? 'agent' : 'user'}>{'第 ' + (i + 1) + ' 則'}{i === 29 && <div data-t="grow" />}</AgentMessage>)}</AgentConversation>
-    <AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} /></AgentPanel></div></div>
+    <AgentConversation>{Array.from({ length: count }, (_, i) => <AgentMessage key={first + i} role={i % 2 ? 'agent' : 'user'}>{'第 ' + (first + i + 1) + ' 則'}{i === 29 && <div data-t="grow" />}</AgentMessage>)}</AgentConversation>
+    <AgentPromptInput value={draft} onValueChange={setDraft} busy={busy} onSubmit={() => { setDraft(''); setBusy(true) }} onStop={() => { (window as any).__stops = ((window as any).__stops ?? 0) + 1; setBusy(false) }} /></AgentPanel></div></div>
 }
 const w = window as any
 const root = createRoot(document.getElementById('root')!)
@@ -234,7 +236,8 @@ const FOCUS_ROWS = [
     const box = await page.locator('[data-t="host"]').boundingBox(); await page.mouse.click(box.x + 8, box.y + 300); await landed(page); return (await panelState(page)).at === 'field'
   }),
   coveredRow('dock-covered-gone', 'F 並排變浮層之後,原本那個欄位不見了 → 按 Esc 關掉,焦點回入口鈕', async (page) => {
-    await page.evaluate(() => window.__dropField()); await page.keyboard.press('Escape'); await landed(page); return page.evaluate((fab) => document.activeElement?.matches(fab), DOCK_FAB)
+    await page.evaluate(() => window.__dropField()); await page.waitForSelector('[data-t="field"]', { state: 'detached' }) // 等畫面真的拿掉它才按:先按到的話,焦點會還給它、它再跟著不見
+    await page.keyboard.press('Escape'); await landed(page); return page.evaluate((fab) => document.activeElement?.matches(fab), DOCK_FAB)
   }),
   coveredRow('dock-covered-widened', 'F 並排變浮層又變回並排,再用鍵盤按 × 的那條路關掉 → 焦點回入口鈕', async (page) => {
     await setNarrow(page, false); await page.locator('[data-t="close"]').focus(); await page.keyboard.press('Enter'); await landed(page); return page.evaluate((fab) => document.activeElement?.matches(fab), DOCK_FAB)
@@ -388,6 +391,19 @@ const logLive = (act) => async ({ page }) => {
   }, act)
   return [seen.ok, JSON.stringify(seen.out)]
 }
+// 換到另一段對話(每一則都是新的、而且比較長)/ 只有最後兩則不見
+const logOther = (other) => async ({ page }) => {
+  const seen = await page.evaluate(async (other) => {
+    const v = document.querySelector('[role="log"]').closest('[data-radix-scroll-area-viewport]'), still = async () => { for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done)) }
+    const at = () => ({ top: Math.round(v.scrollTop), below: Math.round(v.scrollHeight - v.scrollTop - v.clientHeight) })
+    await still(); v.scrollTop -= 900; await still(); const read = at()
+    if (other) { window.__first(1000); window.__count(50) } else window.__count(28)
+    await still(); const now = at(); if (other) { window.__count(52); await still() }
+    return { read, now, next: at() }
+  }, other)
+  if (seen.read.below < 800) throw new Error(`情境沒造出來:${JSON.stringify(seen)}`)
+  return [other ? seen.now.below <= 1 && seen.next.below <= 1 : seen.now.top === seen.read.top, JSON.stringify(seen)]
+}
 const LOG_ROWS = [
   { id: 'log-latest', group: 'log', show: 'log-latest', what: 'L 停在最新訊息:輸入框長成六行、面板再變矮 → 還是停在最底', run: logShrinks(0) },
   { id: 'log-reading', group: 'log', show: 'log-reading', what: 'L 往上捲在讀舊訊息:同上 → 停在原處不動', run: logShrinks(200) },
@@ -397,6 +413,25 @@ const LOG_ROWS = [
   { id: 'log-taller', group: 'log', show: 'log-taller', what: 'L 停在最新訊息,面板變高後馬上又長一段 → 停在最底,之後再長照樣跟', run: logLive('taller') },
   { id: 'log-no-anchor', group: 'log', show: 'log-no-anchor', what: 'L 沒有捲動錨定的瀏覽器:面板變高的同一格回覆又長一段,之後一直長 → 停在最底', run: logLive('no-anchor') },
   { id: 'log-up-shrink', group: 'log', show: 'log-up-shrink', what: 'L 往上滾的同一格最後一則收起 → 留在捲到的地方,之後再長也不動', run: logLive('up-shrink') },
+  { id: 'log-other', group: 'log', show: 'log-other', what: 'L 往上捲在讀舊訊息,換到另一段比較長的對話 → 停在最底,之後再長照樣跟', run: logOther(true) },
+  { id: 'log-trimmed', group: 'log', show: 'log-trimmed', what: 'L 往上捲在讀舊訊息,最後兩則不見(其他都還在)→ 停在原處', run: logOther(false) },
+]
+// ── S 系列(原始碼段):「送出」同一格換成「停止」,按「送出」的那一下不能順手停掉(agent-panel.spec.md「送出↔停止」)──
+const sendOnce = (how) => async ({ page }) => {
+  await page.evaluate(() => { window.__stops = 0; window.__draft('幫我排下一輪') })
+  const send = page.getByRole('button', { name: '送出' }), stop = page.getByRole('button', { name: '停止生成' })
+  if (how === 'twice') await send.dblclick(); else { await send.focus(); for (let i = 0; i < 4; i++) await page.keyboard.down('Enter'); await page.keyboard.up('Enter') }
+  await twoFrames(page)
+  const during = { stops: await page.evaluate(() => window.__stops), going: await stop.count() }
+  if (!during.stops && !during.going) throw new Error('沒有送出去,量不到')
+  if (during.going) { if (how === 'twice') { await page.waitForTimeout(600); await stop.click() } else await page.keyboard.press('Enter') } // 固定等待:過了系統的雙擊間隔,才是重新按的一下
+  await twoFrames(page)
+  const again = { stops: await page.evaluate(() => window.__stops), going: await stop.count() }
+  return [during.stops === 0 && during.going === 1 && again.stops === 1 && again.going === 0, JSON.stringify({ during, again })]
+}
+const SEND_ROWS = [
+  { id: 'send-twice', group: 'send', show: 'log-twice', what: 'S 雙擊「送出」→ 回覆照常進行;重新按一次「停止」才停', run: sendOnce('twice') },
+  { id: 'send-held', group: 'send', show: 'log-held', what: 'S 焦點在「送出」按住 Enter 不放 → 同上', run: sendOnce('held') },
 ]
 // ── H 系列(原始碼段):面板直接放在會被藏起來的那一格(分頁、收合的區塊);從上一頁回來(BL-1450)──
 const HOST_ROWS = [
@@ -438,12 +473,19 @@ const LOG_MUTANTS = [
   { id: 'esc-region-not-waiting', group: 'esc', what: '焦點還沒進面板就不算這一區的(修前:底下沒有對話框時沒有反應)', file: ESCAPE_FILE, red: ['esc-just-opened'], apply: (s) => replaceOnce(s, /if \(active === document\.body\) setTimeout\(/, 'if (false) setTimeout(') },
   { id: 'esc-focus-not-waited', group: 'esc', what: '焦點還在頁面本身就把這一下交出去(修前:關掉底下的對話框)', file: ESCAPE_FILE, red: ['esc-over-dialog'], apply: (s) => replaceOnce(s, /if \(event\.isTrusted && doc\.activeElement === doc\.body/, 'if (false && doc.activeElement === doc.body') },
   { id: 'log-content-only', group: 'log', what: '只看內容高度(修前)', file: PANEL_FILE, red: ['log-latest', 'log-fast', 'log-send', 'log-taller', 'log-no-anchor'], apply: (s) => replaceOnce(s, /\n {6}ro\.observe\(viewport\)/, '\n') },
-  { id: 'log-always-bottom', group: 'log', what: '不管是不是在讀舊訊息都捲到底', file: PANEL_FILE, red: ['log-reading', 'log-slow-up', 'log-up-shrink'], apply: (s) => replaceOnce(s, /if \(wasNearBottomRef\.current\) \{/, 'if (true) {') },
+  { id: 'log-always-bottom', group: 'log', what: '不管是不是在讀舊訊息都捲到底', file: PANEL_FILE, red: ['log-reading', 'log-slow-up', 'log-up-shrink', 'log-trimmed'], apply: (s) => replaceOnce(s, /if \(wasNearBottomRef\.current\) \{/, 'if (true) {') },
   { id: 'log-own-scroll', group: 'log', what: '自己貼底那一下也當成使用者捲的(修前)', file: PANEL_FILE, red: ['log-fast'], apply: (s) => replaceOnce(s, / \|\| top === was/, '') },
   { id: 'log-pull-back', group: 'log', what: '使用者正在往上捲、還沒離底 40 就貼回去(修前)', file: PANEL_FILE, red: ['log-slow-up'], apply: (s) => replaceOnce(s, / \|\| scrollingUp\)/, ')') },
   { id: 'log-clamped', group: 'log', what: '位置被瀏覽器夾小也當成使用者往上捲', file: PANEL_FILE, red: ['log-taller', 'log-no-anchor'], apply: (s) => replaceOnce(s, / \|\| \(performance\.now\(\) - upAt > 150 && was - 1 > viewport\.scrollHeight - viewport\.clientHeight\)/, '') },
   { id: 'log-user-clamped', group: 'log', what: '使用者往上捲的那一下也當成被瀏覽器夾小,拉回最底', file: PANEL_FILE, red: ['log-up-shrink'], apply: (s) => replaceOnce(s, /performance\.now\(\) - upAt > 150 && /, '') },
   { id: 'log-anchored', group: 'log', what: '瀏覽器往下補位置也當成使用者捲的(修前)', file: PANEL_FILE, red: ['log-send', 'log-taller'], apply: (s) => replaceOnce(s, /top > was \|\| /, '') },
+  { id: 'log-other-keeps', group: 'log', what: '換了對話不管(修前):停在上一段對話捲到的高度', file: PANEL_FILE, red: ['log-other'], apply: (s) => replaceOnce(s, /if \(replaced\) followLatestRef/, 'if (false) followLatestRef') },
+  { id: 'log-any-gone', group: 'log', what: '少一則就當成換了對話', file: PANEL_FILE, red: ['log-trimmed'], apply: (s) => replaceOnce(s, /shownRef\.current\.every\(/, 'shownRef.current.some(') },
+]
+const SEND_MUTANTS = [
+  { id: 'send-second-stops', group: 'send', what: '雙擊的第二下當成按「停止」(修前)', file: PANEL_FILE, red: ['send-twice'], apply: (s) => replaceOnce(s, /if \(e\.detail <= 1\) onStop/, 'onStop') },
+  { id: 'send-repeat-stops', group: 'send', what: '按住 Enter 的重複當成按「停止」(修前)', file: PANEL_FILE, red: ['send-held'], apply: (s) => replaceOnce(s, /if \(e\.repeat && e\.key === 'Enter'\) e\.preventDefault\(\)/, '') },
+  { id: 'send-never-stops', group: 'send', what: '停止鈕按了沒反應', file: PANEL_FILE, red: ['send-twice', 'send-held'], apply: (s) => replaceOnce(s, /if \(e\.detail <= 1\) onStop\?\.\(\)/, '') },
 ]
 const HOST_MUTANTS = [
   { id: 'host-path-unwatched', group: 'host', what: '中間藏著的那一層沒有一開始就看著', file: PANEL_FILE, red: ['host-hidden-first'], apply: (s) => replaceOnce(s, /if \(!seen\.has\(el\)\) \{ seen\.add\(el\)/, "if (!seen.has(el) && (el === host || getComputedStyle(el).display !== 'none')) { seen.add(el)") },
@@ -480,9 +522,9 @@ const FOCUS_MUTANTS = [
 
 const widthExit = await runSourceRows({
   name: 'agent-panel-reopen-state', harness: WIDTH_HARNESS, selftest: process.argv.includes('--selftest'), viewport: { width: 1240, height: 700 },
-  rows: ['no-preference', 'reduce'].map((motion) => ({ id: `width-${motion}`, group: 'width', show: `width-${motion}`, motion, what: `W 拖曳調寬(${motion === 'reduce' ? '減少動態' : '一般設定'}):邊緣兩格內到指標`, run: dragWidth })).concat(FOCUS_ROWS, LOG_ROWS, HOST_ROWS),
+  rows: ['no-preference', 'reduce'].map((motion) => ({ id: `width-${motion}`, group: 'width', show: `width-${motion}`, motion, what: `W 拖曳調寬(${motion === 'reduce' ? '減少動態' : '一般設定'}):邊緣兩格內到指標`, run: dragWidth })).concat(FOCUS_ROWS, LOG_ROWS, SEND_ROWS, HOST_ROWS),
   mutants: [{ id: 'width-slides', group: 'width', what: '進場時長寫成 duration-*(連帶開了寬度過渡)', file: 'components/AgentPanel/agent-panel.tsx', red: ['width-no-preference', 'width-reduce'],
-    apply: (s) => replaceOnce(s, /(slide-in-from-right-4 )\[--tw-duration:var\(--motion-duration-surface\)\]/, '$1duration-[var(--motion-duration-surface)]') }, ...FOCUS_MUTANTS, ...LOG_MUTANTS, ...HOST_MUTANTS],
+    apply: (s) => replaceOnce(s, /(slide-in-from-right-4 )\[--tw-duration:var\(--motion-duration-surface\)\]/, '$1duration-[var(--motion-duration-surface)]') }, ...FOCUS_MUTANTS, ...LOG_MUTANTS, ...SEND_MUTANTS, ...HOST_MUTANTS],
 })
 if (widthExit || process.argv.includes('--source')) process.exit(widthExit)
 
