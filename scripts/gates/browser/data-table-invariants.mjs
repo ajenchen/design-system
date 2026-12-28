@@ -775,22 +775,25 @@ const alignReport = await page.evaluate(() => {
     }
   })
 })
+let rightAligned = 0
 for (const col of alignReport) {
   if (col.headTextOffset == null) continue
   // (a) 標題一律靠左 = 文字左緣距 cell 左緣 == 該 cell 的左內距(沒有被 justify 推走)
   const drift = Math.abs(col.headTextOffset - col.headPadLeft)
   record('I10', `表頭「${col.text}」靠左(不跟欄位 align 走)`, drift <= 1.5,
     `標題左緣距 cell 左緣 ${col.headTextOffset.toFixed(1)} vs 左內距 ${col.headPadLeft.toFixed(1)}(差 ${drift.toFixed(1)};>1.5 = 對齊又被傳回表頭)`)
-  record('I10', `表頭「${col.text}」不使用 justify 對齊`, col.headJustify === 'normal' || col.headJustify === 'flex-start',
+  record('I10', `表頭「${col.text}」不使用 justify 對齊`, ['normal', 'flex-start', 'flow-start'].includes(col.headJustify),
     `justify-content=${col.headJustify}(表頭不得出現 flex-end / center)`)
-  // (b) 右對齊欄的內容仍要貼齊右內緣
-  if (col.cellJustify === 'flex-end' && col.cellTextRightGap != null) {
+  // (b) 右對齊欄的內容仍要貼齊右內緣(Chrome 159 起 flex-end 的計算值改叫 flow-end,兩個名字都認)
+  if (['flex-end', 'flow-end'].includes(col.cellJustify) && col.cellTextRightGap != null) {
+    rightAligned++
     const gap = Math.abs(col.cellTextRightGap - col.cellPadRight)
     record('I10', `右對齊欄「${col.text}」的儲存格內容仍貼齊右內緣`, gap <= 1.5,
       `內容右緣距 cell 右緣 ${col.cellTextRightGap.toFixed(1)} vs 右內距 ${col.cellPadRight.toFixed(1)}(差 ${gap.toFixed(1)})`)
   }
 }
 record('I10', '真的量到欄(否則上面的斷言是空轉)', alignReport.length > 0, `量到 ${alignReport.length} 欄`)
+record('I10', '真的量到右對齊欄(瀏覽器換了計算值的名字時,上面 (b) 會整條不跑)', rightAligned > 0, `量到 ${rightAligned} 欄`)
 
 // ── I11:欄寬「算一次」——header 與 body 讀同一個整數(2026-09-03 改為 AG Grid v33 模型)──
 // 舊模型把分配交給 CSS flex,由瀏覽器在 header 與 body 兩個容器各跑一次,只要可用寬度差一點

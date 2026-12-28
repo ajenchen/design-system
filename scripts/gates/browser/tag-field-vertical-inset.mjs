@@ -65,7 +65,7 @@ const PROBE = () => {
     const first = wrapper.querySelector('[data-tag-root]'); const tr = first.getBoundingClientRect()
     const txt = first.querySelector('[data-tag-text]'); const xr = txt ? txt.getBoundingClientRect() : null
     const rows = new Set([...wrapper.querySelectorAll('[data-tag-root]')].map((x) => Math.round(x.getBoundingClientRect().top))).size
-    const wrap = cs.alignItems === 'flex-start'
+    const wrap = ['flex-start', 'flow-start'].includes(cs.alignItems) // Chrome 159 起計算值改叫 flow-start,畫面不變
     const h = Math.round(wrap ? parseFloat(cs.minHeight) || 0 : wr.height)
     const size = wrap ? (/h-field-sm/.test(wrapper.className) ? 'sm' : /h-field-lg/.test(wrapper.className) ? 'lg' : 'md') : h === 28 ? 'sm' : h === 32 ? 'md' : h === 36 ? 'lg' : `h${h}`
     const bl = parseFloat(cs.borderLeftWidth) || 0, br = parseFloat(cs.borderRightWidth) || 0

@@ -158,7 +158,8 @@ const ROUNDED_CLIP_CSS = '[data-data-table-outer]{border-radius:4px !important;o
 // 第二個對照組:拿掉直的浮動捲軸自己那一層(data-table.css;2026-12-23)。捲動中兩條浮動捲軸都接指標,併成一層就蓋住整個捲動盒,第二下起每次捲動開始都回主執行緒
 // 外框那一圈自己的層(data-table.css `[data-data-table-outer]::after`)拿掉,小東西才併得進去;直捲軸、把手、直捲軸頂端那一塊三個對照組都要先拿掉它
 const RING_MERGED_CSS = '[data-data-table-outer]::after{will-change:auto !important}'
-const VPROXY_MERGED_CSS = RING_MERGED_CSS + '[data-datatable-vscroll-proxy]{will-change:auto !important}'
+// `overflow:hidden`:Chrome 159 起捲動盒一律自己一層,只拿掉 will-change 併不進去;不能捲才會併(147 兩種寫法都併)
+const VPROXY_MERGED_CSS = RING_MERGED_CSS + '[data-datatable-vscroll-proxy]{will-change:auto !important;overflow:hidden !important}'
 // S0d:產品在表格上面疊東西(排在表格後面、絕對定位、接指標)。表格自己的小東西各自一層擋不住這種;外框那一圈自己一層才擋得住
 const PRODUCT_OVERLAY = (on) => {
   document.querySelector('[data-s0d-overlay]')?.remove()
@@ -367,7 +368,8 @@ const ROW_STORIES = [
   ['分頁列(⌄)', 'design-system-components-tabs-展示--overflow-menu', '[data-overflow-scroller]:has([role="tablist"])'],
 ]
 const ROW_CONTROLS = [
-  ['捲動區沒有自己的層(tabs.tsx `tabsScrollerStyle`)', '[data-overflow-scroller]{will-change:auto !important}', () => true],
+  // 圓角:Chrome 159 起捲動盒一律自己一層,只拿掉 will-change 照樣 0 次;它自己帶圓角裁切時兩版都要回主執行緒
+  ['捲動區沒有自己的層又帶圓角(tabs.tsx `tabsScrollerStyle`)', '[data-overflow-scroller]{will-change:auto !important;border-radius:4px !important}', () => true],
   ['箭頭沒有自己的層(tabs.tsx `TABS_ARROW_LAYER_CLASS`)', '[data-overflow-arrow][data-overflow-arrow]{will-change:auto !important}', (name) => name.includes('箭頭')],
 ]
 const rowScrollStart = async (page, browser, selector) => {
