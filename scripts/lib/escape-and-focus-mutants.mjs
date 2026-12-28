@@ -3151,7 +3151,7 @@ export const MUTANTS = [
     what: '麵包屑不展開 Fragment(2026-12-22 前:包起來的項目整段消失)',
     file: 'components/Breadcrumb/breadcrumb.tsx',
     expectRed: ['S-breadcrumb-fragment'],
-    apply: (src) => replaceOnce(src, /const childArr = flattenChildren\(children\)/, 'const childArr = React.Children.toArray(children)'),
+    apply: (src) => replaceOnce(src, /flattenChildren\(children\)\.filter\(isBreadcrumbItem\)/, 'React.Children.toArray(children).filter(isBreadcrumbItem)'),
   },
   {
     id: 'coexist-aside-escape-closes',

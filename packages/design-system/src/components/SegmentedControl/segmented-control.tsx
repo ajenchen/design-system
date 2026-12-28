@@ -307,7 +307,7 @@ const SegmentedControlButton = React.forwardRef<
   React.ElementRef<typeof ToggleGroupPrimitive.Item>,
   SegmentedControlItemProps
 >(({ className, startIcon: StartIcon, badge, children, 'aria-label': ariaLabel, disabled, disabledReason, onClick, 'aria-describedby': describedByProp, ...restProps }, ref) => {
-  const { size, width, iconOnly: groupIconOnly, disabled: groupDisabled } = React.useContext(SegmentedControlContext)
+  const { size, width, iconOnly, disabled: groupDisabled } = React.useContext(SegmentedControlContext)
   // 在工具列裡:停點由工具列給(先全部 -1,工具列的宿主挑一顆改 0);不在工具列裡由 Radix roving 管,連 tabIndex 這個鍵都不帶 ——
   // 帶 `tabIndex: undefined` 會在 Radix Slot 合併時蓋掉 roving 給的 -1(子元件的 props 後蓋),每一項都變成 Tab 停點
   const inToolbar = React.useContext(ToolbarRadiosContext) === 'toolbar'
@@ -330,7 +330,7 @@ const SegmentedControlButton = React.forwardRef<
   const hasSuffix = hasSlotContent(badge)
 
   // Dev-mode 語意契約檢查：group iconOnly = true 時，item 必須有 startIcon + aria-label
-  if (process.env.NODE_ENV !== 'production' && groupIconOnly) {
+  if (process.env.NODE_ENV !== 'production' && iconOnly) {
     if (!StartIcon) {
       dsDevWarn(
         'segmented-control/icon-only-item-missing-icon',
@@ -345,15 +345,13 @@ const SegmentedControlButton = React.forwardRef<
     }
   }
 
-  const effectiveIconOnly = groupIconOnly
-
   // 項目丟掉 Tooltip 合併進來的 data-state(純圖示款恆包 Tooltip):選中記號只認 Toggle 的 on / off(lib/toggle-under-tooltip.tsx;
   // 修前純圖示款選中那顆是 data-state="closed"、字色同未選)
   const itemEl = (
     <ToggleGroupItemUnderTooltip
       className={cn(
         itemVariants({ size, width }),
-        effectiveIconOnly && ICON_ONLY_BASE,
+        iconOnly && ICON_ONLY_BASE,
         className,
       )}
       aria-label={ariaLabel}
@@ -362,10 +360,10 @@ const SegmentedControlButton = React.forwardRef<
       {...(explained ? { 'aria-disabled': true, 'data-disabled': '' } : {})}
     >
       {StartIcon && <StartIcon size={iconSize} aria-hidden />}
-      {!effectiveIconOnly && hasSlotContent(children) && <span className="px-1">{children}</span>}
+      {!iconOnly && hasSlotContent(children) && <span className="px-1">{children}</span>}
       {/* suffix wrapper：即使目前只有 badge，wrapper 從第一天就存在，
           未來若開放 endIcon，直接加入此 span 內 gap-1 自動生效 */}
-      {hasSuffix && !effectiveIconOnly && (
+      {hasSuffix && !iconOnly && (
         <span className="inline-flex items-center gap-1">{badge}</span>
       )}
       {/* 讀屏用的原因(aria-describedby 指向它):放在項目裡面而不是旁邊 —— 旁邊多一個節點,最後一項就不再是 :last-child(右圓角掉了);
@@ -374,35 +372,23 @@ const SegmentedControlButton = React.forwardRef<
     </ToggleGroupItemUnderTooltip>
   )
 
-  // 有原因的停用項:Tooltip 說原因(預設上方 —— 分段是橫排,上下不蓋相鄰選項;選單直排才改側邊)+ 讀屏用的隱藏原因。
-  // 只有圖示時,圖示鈕的名稱本來就只在 Tooltip 裡(spec「iconOnly」),同一顆 Tooltip 先寫名稱、下一行寫原因,兩件都不能少【AI 推導,research-158 BL-096 第 10 條】。
-  if (explained) {
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>{itemEl}</TooltipTrigger>
-        <TooltipContent>
-          {effectiveIconOnly && typeof ariaLabel === 'string' ? (
-            <>
-              <span className="block">{ariaLabel}</span>
-              <span className="block">{disabledReason}</span>
-            </>
-          ) : disabledReason}
-        </TooltipContent>
-      </Tooltip>
-    )
-  }
-
-  // icon-only 自動包 Tooltip（與 Button icon-only 一致）
-  if (effectiveIconOnly && typeof ariaLabel === 'string') {
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>{itemEl}</TooltipTrigger>
-        <TooltipContent>{ariaLabel}</TooltipContent>
-      </Tooltip>
-    )
-  }
-
-  return itemEl
+  // 只有圖示的項目自動包 Tooltip 說名稱(與 Button icon-only 一致);有原因的停用項說原因(預設上方 —— 分段是橫排,上下不蓋相鄰選項;選單直排才改側邊)。
+  // 只有圖示又有原因時,圖示鈕的名稱本來就只在 Tooltip 裡(spec「iconOnly」),同一顆 Tooltip 先寫名稱、下一行寫原因,兩件都不能少【AI 推導,research-158 BL-096 第 10 條】。
+  const name = iconOnly && typeof ariaLabel === 'string' ? ariaLabel : undefined
+  if (name === undefined && !explained) return itemEl
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{itemEl}</TooltipTrigger>
+      <TooltipContent>
+        {explained && name !== undefined ? (
+          <>
+            <span className="block">{name}</span>
+            <span className="block">{disabledReason}</span>
+          </>
+        ) : name ?? disabledReason}
+      </TooltipContent>
+    </Tooltip>
+  )
 })
 SegmentedControlButton.displayName = 'SegmentedControlButton'
 

@@ -382,7 +382,7 @@ const ROW_STORIES = [
 ]
 const ROW_CONTROLS = [
   // 圓角:Chrome 159 起捲動盒一律自己一層,只拿掉 will-change 照樣 0 次;它自己帶圓角裁切時兩版都要回主執行緒
-  ['捲動區沒有自己的層又帶圓角(tabs.tsx `tabsScrollerStyle`)', '[data-overflow-scroller]{will-change:auto !important;border-radius:4px !important}', () => true],
+  ['捲動區沒有自己的層又帶圓角(tabs.tsx `TabsScroller`)', '[data-overflow-scroller]{will-change:auto !important;border-radius:4px !important}', () => true],
   ['箭頭沒有自己的層(tabs.tsx `TABS_ARROW_LAYER_CLASS`)', '[data-overflow-arrow][data-overflow-arrow]{will-change:auto !important}', (name) => name.includes('箭頭')],
 ]
 const rowScrollStart = async (page, browser, selector) => {
@@ -1290,7 +1290,7 @@ try {
       if (!real.measured) { instrument('S0h', `:${name}:滾了 2 次,動了 ${real.moved} 次、追蹤裡的捲動開始 ${real.begins} 次`); continue }
       const ok = real.mainHitTests === 0
       if (!ok) failed++
-      console.log(`${ok ? '✓' : '✗'} S0h ${name}:2 次捲動開始,回主執行緒問捲動目標 ${real.mainHitTests} 次(要 0)${ok ? '' : ';先看捲動區與箭頭有沒有各自一層(tabs.tsx「tabsScrollerStyle」)'}`)
+      console.log(`${ok ? '✓' : '✗'} S0h ${name}:2 次捲動開始,回主執行緒問捲動目標 ${real.mainHitTests} 次(要 0)${ok ? '' : ';先看捲動區與箭頭有沒有各自一層(tabs.tsx「TabsScroller」)'}`)
       for (const [label, css, applies] of ROW_CONTROLS) {
         if (!applies(name)) continue
         const style = await page.addStyleTag({ content: css }); await untilSettled(page)

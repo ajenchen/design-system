@@ -311,7 +311,7 @@ const MUTANTS = [
   { id: 'crumb-tip-router', what: '點全文提示時沒有 preventDefault(React Router 的 Link 照樣換頁)', file: 'components/Breadcrumb/breadcrumb.tsx', expectRed: ['B-tip-element'],
     apply: (src) => replaceOnce(src, /\n\s*else event\.preventDefault\(\)/, '') },
   { id: 'crumb-link-tip-navigates', what: '一般連結寫法不過濾(0.1.0-beta.167:點全文提示就觸發那一項)', file: 'components/Breadcrumb/breadcrumb.tsx', expectRed: ['B-tip-link'],
-    apply: (src) => replaceOnce(src, /(<LinkElement [^\n]*) onClick=\{props\.onClick && onlyOwnPress\(props\.onClick\)\}/, '$1') },
+    apply: (src) => replaceOnce(src, /<LinkElement \{\.\.\.linkProps\}>/, '<LinkElement {...linkProps} onClick={props.onClick}>') },
   { id: 'header-tip-sorts', what: '點表頭的全文提示也算點標題', file: 'components/DataTable/data-table.tsx', expectRed: ['D-tip-sort'],
     apply: (src) => replaceOnce(src, /pressLandedInDom\(e\) && (?=[^\n]*activateSort\()/, '') },
   { id: 'nav-tip-activates', what: '點側欄項目的全文提示也算點那一項', file: 'components/Sidebar/sidebar.tsx', expectRed: ['N-tip-item'],

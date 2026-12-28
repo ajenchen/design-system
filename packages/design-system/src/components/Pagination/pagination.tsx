@@ -194,7 +194,7 @@ function useNarrowTier(navRef: React.RefObject<HTMLElement | null>, shown: boole
 }
 
 // 摺疊演算法照 MUI usePagination(1/1 配置;https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/usePagination/usePagination.js#L7-L96 );兩顆 ellipsis 用 distinct 穩定 key
-// (Breadcrumb Math.random key remount 前車之鑑,breadcrumb.tsx#renderItem)。
+// (Breadcrumb Math.random key remount 前車之鑑,breadcrumb.tsx#drawSpec)。
 function getPaginationRange(
   page: number,
   totalPages: number,
