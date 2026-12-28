@@ -229,6 +229,7 @@
  *   F-remove-table-own 產品自己搬焦點(× 的 onClick 搬到「復原」、⋯ 選單呼叫公開做法給退路)→ 內建讓路,停在產品給的位置
  *   F-remove-table-next / F-remove-table-prev / F-remove-table-empty(2026-11-29,BL-062)DataTable 內建接力:rowActions 的 × 只更新資料、
  *                      不呼叫公開做法 —— 中間那列 → 下一列的 ×、最後一列 → 上一列的 ×、從第一列連按三下 → 依序下一列、清空落在表格本身;從不落 body
+ *   F-remove-table-empty-menu 同一張表從每一列的 ⋯ 選單移除,最後剩下的那一列 → 表格本身,選單關閉那一步不再把焦點搬到表格裡的下一站
  *   F-table-pager-gone(2026-12-26,BL-1358)DataTable 篩到 0 筆、載入中時分頁列整條收掉:焦點在分頁列(或「N 筆/頁」打開的清單)裡 → 表格本身;在別處不搶
  *   F-remove-same-dialog(2026-12-26,BL-1368)同一次更新裡拿掉握著焦點的那一項、又打開對話框(表格的列、分頁列、樹的列;直接按、從 ⋯ 選單、由程式):
  *                      對話框關掉 → 下一項 → 上一項 → 表格本身,不跑到元件後面的東西;樹的列只是搬到別層 → 搬過去之後那一列的同一顆(修前:表格最後一列、樹的中間與最後一項、從選單與由程式的都錯)
@@ -1434,6 +1435,13 @@ const MUTANTS = [
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['F-remove-table-empty', 'F-bulk-remove'],
     apply: (src) => replaceOnce(src, /const target = \(\) => removalRelayTarget\(all, index, root\)/, 'const target = () => removalRelayTarget(all, index, null)'),
+  },
+  {
+    id: 'table-relay-forgets-table',
+    what: '從 ⋯ 選單移除最後剩下的那一列:焦點已經接到表格本身,選單關閉來問時卻回答「被接走了」→ 改找後面的下一站,落在表格裡看不見的捲動停點、或換頁後別筆的勾選框',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['F-remove-table-empty-menu'],
+    apply: (src) => replaceOnce(src, /return now === root \|\| isFocusLost\(now, root\) \|\| resting/, 'return isFocusLost(now, root) || resting'),
   },
   {
     id: 'table-relay-registers-late',
@@ -4663,7 +4671,13 @@ function TableRemoveScene() {
   return (
     <div data-table-remove>
       <DataTable columns={RCOLS} data={rows} getRowId={(r) => r.id} maxHeight="none"
-        rowActions={(r) => <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={'移除 ' + r.name} onClick={() => { count('tableRemove'); setRows((rs) => rs.filter((x) => x.id !== r.id)) }} />} />
+        rowActions={(r) => {
+          const drop = () => { count('tableRemove'); setRows((rs) => rs.filter((x) => x.id !== r.id)) }
+          return <>
+            <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={'移除 ' + r.name} onClick={drop} />
+            <DropdownMenu><DropdownMenuTrigger asChild><Button variant="text" size="xs" iconOnly startIcon={MoreHorizontal} aria-label={'更多動作:' + r.name} /></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onSelect={drop}>移除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+          </>
+        }} />
     </div>
   )
 }
@@ -8720,6 +8734,20 @@ async function runChecks(page, only, claim = () => true) {
   for (let i = 0; i < 3; i += 1) { await d.press('Enter'); tableSteps.push(await snap('tableRemove')) }
   check('F-remove-table-empty', 'contract', 'DataTable 焦點在第一列的 × 連按三下 Enter → 依序接到「移除 陳大文」「移除 張美玲」,清空後落在表格本身;焦點從不落 body',
     tableSteps[0].active === 'BUTTON:移除 陳大文' && tableSteps[1].active === 'BUTTON:移除 張美玲' && tableSteps[2].rows === 0 && tableSteps[2].onTable && neverBody(tableSteps), tableSteps)
+
+  await scene('tableRemove')
+  const menuSteps = []
+  for (const name of ['王小明', '張美玲', '陳大文']) {
+    await d.focus(`[data-table-remove] [data-row-index] button[aria-label="更多動作:${name}"]`); await d.press('Enter')
+    await waitSel('[role="menuitem"]', '表格列的 ⋯ 選單沒開')
+    await d.press('Enter')
+    await page.waitForFunction(() => !document.querySelector('[role="menu"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('⋯ 選單收不掉') })
+    await d.settle(); await d.focusStable()
+    menuSteps.push(await snap('tableRemove'))
+  }
+  needs(menuSteps[2].removes === 3 && menuSteps[2].rows === 0, '⋯ 選單的「移除」沒有把三列都拿掉', menuSteps)
+  check('F-remove-table-empty-menu', 'contract', '同一張表改從每一列的 ⋯ 選單移除:第一列 → 下一列的 ⋯、最後一列 → 上一列的 ⋯、最後剩下的那一列 → 表格本身(不被搬到表格裡的下一站)',
+    menuSteps[0].active === 'BUTTON:更多動作:陳大文' && menuSteps[1].active === 'BUTTON:更多動作:陳大文' && menuSteps[2].onTable && neverBody(menuSteps), menuSteps)
   })
 
   // ── F-remove-same-dialog(BL-1368)──

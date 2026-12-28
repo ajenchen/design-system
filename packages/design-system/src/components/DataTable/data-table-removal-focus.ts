@@ -140,10 +140,11 @@ export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement |
   if (resting.layers.length === 0 && isRowGone()) noteDetachingFocus(anchor)
 
   if (resting.layers.length > 0 && isRowGone()) {
-    // 浮層關閉那一步來問時才算落點;焦點已被別處接走 → 不搶
+    // 浮層關閉那一步來問時才算落點;焦點已被別處接走 → 不搶。已經在表格本身(下面 microtask 剛接到:這是最後剩下的那一列)→ 就是表格本身,
+    // 不回 null:回 null 會改找後面的下一站,那一站在表格裡面,焦點又被搬過去(同下方分頁列)
     const handOver = () => {
       const now = doc.activeElement
-      return isFocusLost(now, root) || resting.layers.some((layer) => layer.contains(now)) ? landing() : null
+      return now === root || isFocusLost(now, root) || resting.layers.some((layer) => layer.contains(now)) ? landing() : null
     }
     replaceRemovedOpener([anchor, ...resting.layers], handOver, 'builtin')
   }
