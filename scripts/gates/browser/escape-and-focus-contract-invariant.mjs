@@ -1527,21 +1527,21 @@ const MUTANTS = [
     id: 'truncated-field-no-tip',
     what: '人員欄位的名字被截、鍵盤停在欄位上不出全名(BL-1336 修前)',
     file: 'hooks/use-truncated.ts',
-    expectRed: ['T-truncated-field', 'T-truncated-frame', 'T-truncated-stops', 'T-truncated-gap'],
+    expectRed: ['T-truncated-field', 'T-truncated-frame', 'T-truncated-stops', 'T-truncated-gap', 'T-truncated-mode', 'T-truncated-tag', 'T-tag-tip-open'],
     apply: (src) => replaceOnce(src, /isTruncated: touched && isTruncated/, 'isTruncated: false'),
   },
   {
     id: 'truncated-field-deaf',
     what: '值由別人畫的欄位(人員、單選自己畫的值、連結)不聽焦點:鍵盤停在欄位上不出全文',
     file: 'components/Field/field-value-tip.tsx',
-    expectRed: ['T-truncated-field', 'T-truncated-gap'],
+    expectRed: ['T-truncated-field', 'T-truncated-gap', 'T-truncated-mode'],
     apply: (src) => replaceOnce(src, /\{ \.\.\.focusProps, \.\.\.relayTip/, '{ ...focusProps, onFocusCapture: undefined, ...relayTip'),
   },
   {
     id: 'truncated-hover-field-deaf',
     what: '全文由欄位自己出的全部不聽焦點(多日期區間、人員唯讀與停用),鍵盤停上去不看裡面的字',
     file: 'hooks/use-truncated.ts',
-    expectRed: ['T-truncated-field', 'T-truncated-stops', 'T-truncated-gap'],
+    expectRed: ['T-truncated-field', 'T-truncated-stops', 'T-truncated-gap', 'T-truncated-mode'],
     apply: (src) => replaceOnce(src, /onFocusCapture: \(\) => setTouched\(true\),/, ''),
   },
   {
@@ -1633,7 +1633,7 @@ const MUTANTS = [
     id: 'truncated-range-focus-only',
     what: '日期區間的唯讀、停用只在鍵盤停上來才看字有沒有被截,滑過不出整段(BL-1432 修前)',
     file: 'hooks/use-truncated.ts',
-    expectRed: ['T-truncated-frame', 'T-truncated-gap'],
+    expectRed: ['T-truncated-frame', 'T-truncated-gap', 'T-truncated-tag'],
     apply: (src) => replaceOnce(src, /onPointerMoveCapture: touched \? undefined : \(\) => flushSync\(\(\) => setTouched\(true\)\)/, 'onPointerMoveCapture: undefined'),
   },
   {
@@ -1654,7 +1654,7 @@ const MUTANTS = [
     id: 'truncated-own-by-text',
     what: '放值的那一格沒有記號,裡面的截斷元件照樣自己出:離字 8、離框 2(BL-1450 修前)',
     file: 'components/Field/field-value-tip.tsx',
-    expectRed: ['T-truncated-gap'],
+    expectRed: ['T-truncated-gap', 'T-truncated-tag'],
     apply: (src) => replaceOnce(src, /'data-value-by-field': on \? '' : undefined/, "'data-value-by-field': undefined"),
   },
   {
@@ -1776,7 +1776,7 @@ const MUTANTS = [
     id: 'truncated-person-outer-stop',
     what: '人員欄位放在自己是停點的一塊裡(分頁面板),整個外框都被當成頭像,全名不出',
     file: 'components/Field/field-value-tip.tsx',
-    expectRed: ['T-truncated-frame', 'T-truncated-gap'],
+    expectRed: ['T-truncated-frame', 'T-truncated-gap', 'T-truncated-tag', 'T-tag-tip-open'],
     apply: (src) => replaceOnce(src, /if \(own && own !== frame && frame\.contains\(own\)\)/, 'if (own)'),
   },
   {
