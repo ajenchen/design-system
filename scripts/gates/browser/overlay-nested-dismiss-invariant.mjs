@@ -1957,7 +1957,9 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /clientX = -1, clientY = -1/, 'clientX, clientY') },
   { id: 'mask-coexist-under', group: 'mask', what: '並存的遮罩只看自己有沒有停用、不看上層:按 AI 面板的遮罩,被它底下的對話框接走,焦點留在正在填的那一格', file: 'lib/press-run.ts', red: ['O-mask-agent-over'],
     apply: (src) => replaceOnce(src, /:not\(\[inert\], \[inert\] \*\)/, ':not([inert])') },
-  { id: 'mask-field-kept', group: 'mask', what: '只擋住瀏覽器的預設、焦點不動:問完要不要關才離開那一格,離開就存的來不及存', file: 'lib/press-run.ts', red: ['O-mask-blur', 'O-mask-popover', 'O-mask-coexist', 'O-mask-coexist-outer'],
+  { id: 'mask-field-kept', group: 'mask', what: '只擋住瀏覽器的預設、焦點不動:問完要不要關才離開那一格,離開就存的來不及存', file: 'lib/press-run.ts',
+    // 小面板開著的那一列不連帶:小面板跟著收時自己把焦點還給它的觸發鈕,已經在對話框裡
+    red: ['O-mask-blur', 'O-mask-coexist', 'O-mask-coexist-outer'],
     apply: (src) => replaceOnce(src, /\(shell as HTMLElement\)\.focus\(\{ preventScroll: true \}\)/, 'void 0') },
   { id: 'dbl-not-known', group: 'dbl', what: '不認連點的後半段(修前:第二下落在遮罩上就關掉剛打開的)', file: 'lib/press-run.ts', red: ['O-dbl-dialog', 'O-dbl-under', 'O-dbl-sheet', 'O-dbl-coexist', 'O-dbl-beside', 'O-dbl-dirty'],
     apply: (src) => replaceOnce(src, /stray = target !== first && target/, 'stray = false') },
