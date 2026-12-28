@@ -1922,7 +1922,7 @@ function HeldDialog() {
 }
 const CASES: any = {
   'held-dialog': () => <HeldDialog />, held: () => <HeldCell />, 'held-sheet': () => <HeldCell spreadsheetMode />, 'held-pick': () => <HeldCell selectable />, 
-  'held-locked': () => <HeldCell columns={LOCKED_COLS} />, 'held-locked-sheet': () => <HeldCell columns={LOCKED_COLS} spreadsheetMode />, 'held-locked-over': () => <HeldCell columns={LOCKED_COLS} spreadsheetMode experimentalActiveEditorController />,
+  'held-locked': () => <HeldCell columns={LOCKED_COLS} />, 'held-locked-sheet': () => <HeldCell columns={LOCKED_COLS} spreadsheetMode />, 'held-locked-over': () => <HeldCell columns={LOCKED_COLS} spreadsheetMode experimentalActiveEditorController />, 'held-over': () => <HeldCell columns={LOCKED_COLS} experimentalSpreadsheetOverlay experimentalActiveEditorController />,
   'held-emptied': () => <HeldCell columns={EMPTIED_COLS} />,
   'held-emptied-dialog': () => <Dialog open><DialogContent><DialogHeader><DialogTitle>案件</DialogTitle></DialogHeader><DialogBody><HeldCell columns={EMPTIED_COLS} /></DialogBody></DialogContent></Dialog>,
   'held-emptied-sheet': () => <Sheet open><SheetContent><SheetHeader><SheetTitle>案件</SheetTitle></SheetHeader><SheetBody><HeldCell columns={EMPTIED_COLS} /></SheetBody></SheetContent></Sheet>,
@@ -2544,6 +2544,23 @@ const SOURCE_ROWS = [
       const at = await heldFocus(page)
       return [at === 'r2:team', at]
     } },
+  { id: 'E-over-avatar', group: 'held', show: 'held-locked-over', what: '編輯器浮在格子上:點格裡的大頭貼再進編輯(單選、多人、從多人格按 Tab 換過去)→ 按 Esc 回那一格(試算表是表格本身、游標在那一格),不停在大頭貼上',
+    run: async ({ page, d }) => {
+      const out = []
+      for (const show of ['held-locked-over', 'held-over']) for (const col of ['owner', 'team', 'Tab']) {
+        const from = `[data-cell-id="r2:${col === 'Tab' ? 'team' : col}"]`, to = `r2:${col === 'Tab' ? 'owner' : col}`
+        await page.evaluate(() => window.__show('blank')); await page.evaluate((s) => window.__show(s), show); await d.settle()
+        await page.evaluate((s) => document.querySelector(s).scrollIntoView({ inline: 'center', block: 'nearest' }), from); await d.settle()
+        await page.locator(`${from} [role="img"][tabindex="0"]`).first().click(); await d.settle(); const at = await heldFocus(page)
+        if (show === 'held-locked-over') await page.keyboard.press('Enter')
+        await page.waitForSelector('[role="option"]'); await d.settle()
+        if (col === 'Tab') { await page.keyboard.press('Tab'); await d.settle(); await page.waitForSelector('[role="option"]') }
+        await page.keyboard.press('Escape'); await d.settle(); await d.settle()
+        const { cursor } = await readCells(page)
+        out.push([show, col, at, await heldFocus(page), show === 'held-over' ? to : cursor, show === 'held-over' ? to : '表格', to])
+      }
+      return [out.every(([, , , focus, cursor, want, to]) => focus === want && cursor === to), out.map((o) => o.slice(0, 5).join(' ')).join(';')]
+    } },
   { id: 'E-dialog-keeps-focus', group: 'held', show: 'held-dialog', what: '從某一列打開對話框,裡面握著焦點的那一顆不見、表格的欄同時換成新的 → 焦點留在對話框,不拉回底下的列',
     run: async ({ page, d }) => {
       await page.evaluate(() => window.__show('held-dialog')); await d.settle(); await page.locator('[data-cell-id="r2:act"] [data-ask]').focus(); await page.keyboard.press('Enter'); await page.waitForSelector('[data-note]'); await d.settle()
@@ -2993,6 +3010,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /!spreadsheetMode && 'focus-visible:focus-ring-inset'/, "cellIsTabStop && 'focus-visible:focus-ring-inset'") },
   { id: 'pin-lands-on-avatar', group: 'held', what: '換區之後只比標籤:編輯器收掉,同一個位置的大頭貼被當成原來那一顆(修前)', file: 'components/DataTable/data-table-removal-focus.ts', red: ['E-pin-while-editing'],
     apply: (src) => replaceOnce(src, /el\.tagName \+ el\.getAttribute\('role'\)/, 'el.tagName') },
+  { id: 'over-opened-by-avatar', group: 'held', what: '編輯器浮在格子上時,進編輯前沒有先把焦點放到那一格的落點:名單把底下的大頭貼記成開啟者,收起時還給它(修前)', file: DATA_TABLE, red: ['E-over-avatar'],
+    apply: (src) => replaceOnce(src, /if \(experimentalActiveEditorController && !editingCellIdRef\.current\) editHome\(/, 'if (Number.isNaN(0)) editHome(') },
   { id: 'data-pulls-from-dialog', group: 'held', what: '焦點在從這一格打開的對話框裡也算停在格子裡:資料或欄一換就拉回底下的列', file: 'components/DataTable/data-table-removal-focus.ts', red: ['E-dialog-keeps-focus'],
     apply: (src) => replaceOnce(src, /stay && !root\.contains\(doc\.activeElement\) \? null : /, '') },
   { id: 'cleared-lands-on-stop', group: 'held', what: '接走焦點之後沒有替拿掉的那一格留落點:名單收起那一步往後找下一站(修前)', file: 'lib/overlay-focus-return.ts', red: ['E-cleared-page', 'E-cleared-dialog', 'E-cleared-sheet'],
@@ -3425,7 +3444,7 @@ const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26
 const ROW_SECS = {
   'G-click-after-overlay': 6, 'M-close-frees-each': 20, 'Q-hide-width-quiet': 7, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-end-bottom': 7, 'Q-root-scroll': 6, 'Q-root-esc': 2, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 31,
   'Q-keep-place': 40, 'Q-keep-place-cross': 46, 'Q-keep-place-hidden': 48, 'Q-keep-place-own-scroll': 46, 'Q-keep-place-filter': 4, 'Q-keep-place-rolling': 6, 'Q-keep-place-not': 4, 'W-paged-outside': 4,
-  'K-pick-tab': 17, 'K-pick-tab-sheet': 23, 'E-locked-drops-draft-cell': 12, 'E-locked-drops-draft-sheet': 5, 'E-locked-drops-draft-over': 6, 'B-edit-pinned': 10, 'B-edit-pinned-sheet': 13, 'B-edit-covered': 5, 'D-row-edges': 4, 'D-stops': 7, 'M-scroll-frees-rows': 10,
+  'K-pick-tab': 17, 'K-pick-tab-sheet': 23, 'E-locked-drops-draft-cell': 12, 'E-locked-drops-draft-sheet': 5, 'E-locked-drops-draft-over': 6, 'E-over-avatar': 6, 'B-edit-pinned': 10, 'B-edit-pinned-sheet': 13, 'B-edit-covered': 5, 'D-row-edges': 4, 'D-stops': 7, 'M-scroll-frees-rows': 10,
 }
 if (await runSourceRows({ name: 'data-table-hide-again', harness: AGAIN_HARNESS, rows: AGAIN_ROWS, mutants: AGAIN_MUTANTS, selftest: SELFTEST, lanes: 1, resolveFrom: REACT19_TEMPLATE, secs: AGAIN_SECS, ...(SELFTEST ? { shard: SOURCE_SHARD, ahead: [240] } : { shard: SHARD, ahead: [JUDGE_BODY] }) })) process.exitCode = 1
 if (await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST, lanes: LANES, ...(SELFTEST ? { shard: SOURCE_SHARD } : { shard: SHARD, secs: ROW_SECS, ahead: [JUDGE_BODY, 44, 44] }) })) process.exitCode = 1

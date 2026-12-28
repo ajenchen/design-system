@@ -1189,6 +1189,14 @@ const columnMetaOf = (table: { getAllLeafColumns: () => { id: string; columnDef:
   // any-allow: column meta free-form
   table.getAllLeafColumns().find((c) => c.id === colId)?.columnDef.meta as Record<string, any> | undefined
 
+/** 這一格編輯結束後焦點的落點:試算表 = 表格本身;一般模式 = 打開編輯的那個東西(鉛筆,沒有就是那一格) */
+const editHome = (root: HTMLElement | null, cellId: string, spreadsheetMode: boolean): HTMLElement | null => {
+  if (spreadsheetMode) return root
+  const cellEl = ownCell(root, cellId)
+  // 送出的值讓這一格變成不能改(`meta.editable` 看列的值)→ 沒有鉛筆、也不是停靠點,照樣停在那一格
+  return cellEl?.querySelector<HTMLElement>(`[${CELL_EDIT_ENTRY_ATTR}] button`) ?? (cellEl && focusableContainer(cellEl))
+}
+
 /** 試算表的格編號 `列:欄` 拆成兩段(列編號自己可以帶冒號,所以從最後一個拆) */
 const splitCellId = (cellId: string): [rowId: string, colId: string] => {
   const at = cellId.lastIndexOf(':')
@@ -2717,16 +2725,10 @@ function DataTableInner<TData extends RowData>(
   // datatable-spreadsheet-rfc.md Contract 11「退出後還給 active cell」。
   const restoreCellSelection = React.useCallback((rowId: string, colId: string) => {
     const cellId = `${rowId}:${colId}`
-    const cellNow = () => ownCell(tableRef.current, cellId)
-    const home = () => {
-      if (spreadsheetMode) return tableRef.current
-      const cellEl = cellNow()
-      // 送出的值讓這一格變成不能改(`meta.editable` 看列的值)→ 沒有鉛筆、也不是停靠點,照樣停在那一格
-      return cellEl?.querySelector<HTMLElement>(`[${CELL_EDIT_ENTRY_ATTR}] button`) ?? (cellEl && focusableContainer(cellEl))
-    }
+    const home = () => editHome(tableRef.current, cellId, spreadsheetMode)
     // 浮層型編輯器(人員、選項、日期)收起時也會找落點,比下面的 requestAnimationFrame 早:先說好這一格的落點是哪裡,
     // 否則它往後找下一站,停在格子裡的大頭貼、名片自己打開(2026-12-24)
-    for (const el of [cellNow(), tableRef.current?.querySelector('[data-active-editor-host]')]) if (el) claimLanding(el, home)
+    for (const el of [ownCell(tableRef.current, cellId), tableRef.current?.querySelector('[data-active-editor-host]')]) if (el) claimLanding(el, home)
     if (!spreadsheetMode) {
       // 一般模式(2026-10-13,待辦總帳 Q3d I):編輯結束後焦點回到**打開編輯的那個東西** —— 連結格回鉛筆(同 LinkInput
       // 「Enter / Esc 後焦點給鉛筆」,link-input.spec.md「驗證」3、4)、其他格回那一格(可編輯格本來就是 Tab 停靠點)。
@@ -2736,45 +2738,39 @@ function DataTableInner<TData extends RowData>(
       // 「焦點掉了沒」一律用 lib isFocusLost(2026-11-27,workspace H 組 H16):浮層(DS Dialog / Sheet)裡編輯器卸載後,
       // Radix FocusScope 先把焦點搬到對話框外框 —— 修前只認 body,在浮層裡永遠不接手,焦點停在外框。
       if (isFocusLost(document.activeElement, tableRef.current)) return
-      requestAnimationFrame(() => {
-        if (!isFocusLost(document.activeElement, tableRef.current)) return
-        home()?.focus({ preventScroll: true })
-      })
-      return
-    }
     // 編輯中游標一定是空的(enterCellEdit);這時已經有游標 = 同一下已經點到別格(選單、日期那種浮層比那一下的點擊晚收)→ 留在新的那一格
-    if (editingCellIdRef.current === cellEditId(rowId, colId)) {
+    } else if (editingCellIdRef.current === cellEditId(rowId, colId)) {
       setSelectedCellId((now) => now ?? cellId)
       setRangeAnchor((now) => now ?? cellId)
     } else moveCellCursor(cellId)
     // 等 editor unmount 完成後才收回焦點;焦點已被別的東西接走(user 點了其他 focusable /
     // Tab 換格後下一格 editor autoFocus)時不搶焦點。「掉了」= isFocusLost(含浮層外框接住的那種,H16)。
     requestAnimationFrame(() => {
-      const el = tableRef.current
-      if (!el) return
-      if (isFocusLost(document.activeElement, el)) el.focus({ preventScroll: true })
+      if (isFocusLost(document.activeElement, tableRef.current)) home()?.focus({ preventScroll: true })
     })
   }, [spreadsheetMode, moveCellCursor])
-  const commitCell = React.useCallback(
-    (rowId: string, colId: string, next: unknown) => {
-      onCellCommit?.(rowId, colId, next)
-      setEditingCellId(null)
-      setEditingDraft(undefined)  // Phase 7:commit 後清 draft
-      restoreCellSelection(rowId, colId)  // 2026-07-05 D4:commit 後 selection 還原(Contract 11)
-    },
-    [onCellCommit, restoreCellSelection],
-  )
-  // cancel 路徑(Esc / popover dismiss)— 同 commit 還原 selection;取代舊無參數 exitEdit
+  // cancel 路徑(Esc / popover dismiss):清 draft、還原 selection(2026-07-05 D4,Contract 11)
   const cancelCellEdit = React.useCallback((rowId: string, colId: string) => {
     setEditingCellId(null)
     setEditingDraft(undefined)
     restoreCellSelection(rowId, colId)
   }, [restoreCellSelection])
+  // commit 路徑:送出,收尾同 cancel
+  const commitCell = React.useCallback(
+    (rowId: string, colId: string, next: unknown) => {
+      onCellCommit?.(rowId, colId, next)
+      cancelCellEdit(rowId, colId)
+    },
+    [onCellCommit, cancelCellEdit],
+  )
   // 進編輯只有這一個入口:格游標與區間一起清掉,編輯框自己就是那一格的框(stable identity 維持 MemoCellSlot memo 命中)
   const enterCellEdit = React.useCallback((rowId: string, colId: string) => {
+    // 浮層編輯器疊在格子上面、格子照樣在:焦點停在格裡的大頭貼上進編輯,名單會把它記成開啟者、收起時還給它、名片自己打開。
+    // 先放到這一格的落點再開(Tab 換格時焦點在上一格的編輯器裡,不動它)
+    if (experimentalActiveEditorController && !editingCellIdRef.current) editHome(tableRef.current, `${rowId}:${colId}`, spreadsheetMode)?.focus({ preventScroll: true })
     setEditingCellId(cellEditId(rowId, colId))
     moveCellCursor(null)
-  }, [moveCellCursor])
+  }, [spreadsheetMode, moveCellCursor, experimentalActiveEditorController])
   // 判 column meta.editable 對特定 row 是否成立(支援 fn)
   // column meta 是 free-form consumer bag(同 renderTypedValue any policy),不適合窄型化
   const isCellEditable = React.useCallback(
@@ -2789,11 +2785,7 @@ function DataTableInner<TData extends RowData>(
   // 2026-07-16 round16:cell「disabled」態廢除(世界級 grid 無 disabled cell;meta.disabled 全庫 0 消費)。
   // 鎖定 cell = `editable:(row)=>false`(= isCellEditable 模型),非灰化 disabled 態。原 isCellDisabled
   // helper + bg-disabled TD 灰化 + isDisabled prop 全移除;canEditCell 收斂為 isCellEditable。
-  const canEditCell = React.useCallback(
-    (meta: Record<string, unknown> | undefined, row: unknown): boolean =>
-      isCellEditable(meta, row),
-    [isCellEditable],
-  )
+  const canEditCell = isCellEditable
   const [sorting, setSorting] = React.useState<SortingState>(tableOptions?.state?.sorting as SortingState ?? [])
 
   // ── L3 Column visibility state(controllable)──
