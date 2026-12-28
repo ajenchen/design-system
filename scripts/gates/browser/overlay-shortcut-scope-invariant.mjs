@@ -195,6 +195,7 @@ const FlowChart = () => {
   const data = { nodes: [{ name: '下單' }, { name: '出貨' }, { name: '退回' }], links: [{ source: 0, target: 1, value: 8 + step }, { source: 0, target: 2, value: 3 }] }
   return <div data-cell="流向" style={{ width: 400 }}><ChartContainer config={{ value: { label: '件數' } }}><Sankey data={data} nodeWidth={24} onMouseEnter={hear} onMouseLeave={hear}><Tooltip /></Sankey></ChartContainer></div>
 }
+const byMonth = (_: any, [item]: any) => item.payload.month
 // 滑鼠停著按左右鍵:提示用 ChartTooltipContent(讀屏念的就是它),w.__left 數產品寫在圖表上的 onMouseLeave
 const KeysCharts = () => {
   const [step, setStep] = React.useState(0); w.__step = (n: number) => flushSync(() => setStep(n)); w.__left ??= 0; w.__keys ??= 0
@@ -206,7 +207,9 @@ const KeysCharts = () => {
     {box('圓餅', <PieChart>{tip}<Pie data={rows} nameKey="month" {...STILL} /></PieChart>)}
     {box('按鍵延後', <LineChart data={rows} throttledEvents="all">{axis}{tip}<Line {...STILL} /></LineChart>)}
     {box('一直開著', <LineChart data={rows}>{axis}<Tooltip defaultIndex={3} isAnimationActive={false} content={<ChartTooltipContent />} /><Line {...STILL} /></LineChart>)}
-    {box('只指單根', <BarChart data={rows}>{axis}<Tooltip shared={false} isAnimationActive={false} content={<ChartTooltipContent labelFormatter={(_, [item]: any) => item.payload.month} />} /><Bar {...STILL} /></BarChart>)}
+    {box('只指單根', <BarChart data={rows}>{axis}<Tooltip shared={false} isAnimationActive={false} content={<ChartTooltipContent labelFormatter={byMonth} />} /><Bar {...STILL} /></BarChart>)}
+    {box('散佈', <ScatterChart><XAxis dataKey="at" type="number" /><YAxis dataKey="amount" type="number" /><Tooltip isAnimationActive={false} content={<ChartTooltipContent labelFormatter={byMonth} />} /><Scatter data={rows} isAnimationActive={false} /></ScatterChart>)}
+    {box('散佈,有動畫', <ScatterChart><XAxis dataKey="at" type="number" /><YAxis dataKey="amount" type="number" /><Tooltip isAnimationActive={false} content={<ChartTooltipContent labelFormatter={byMonth} />} /><Scatter data={rows} /></ScatterChart>)}
   </div>
 }
 const KINDS = ${JSON.stringify(FILE_KINDS.map(([name]) => name))}
@@ -668,6 +671,25 @@ const MEDIA_ROWS = [
       if (still !== moved) bad.push(`${cell}${to ? '' : '(換回去)'}:寫「${still}」,滑鼠底下是「${moved}」`)
     }
     return [bad.length === 0, bad.length ? bad.join(';') : '六種換法都對,筆數變多變少都對']
+  } },
+  { id: 'chart-tooltip-item-data', group: 'chart-tooltip-data', show: 'chart-keys', what: '圓餅、只指單根的長條、散佈(提示聽的是滑鼠底下那一塊;散佈有動畫、沒有動畫都量):滑鼠不動、換一次或連換兩次資料 → 畫完時底下是哪一塊就寫哪一塊,變成空白就收掉', run: async ({ page, d }) => {
+    const bad = [], seen = new Set(), PIECE = ':is(.recharts-pie-sector, .recharts-bar-rectangle, .recharts-scatter-symbol)'
+    // 等動畫走完:每一塊的位置連續十格沒有再變
+    const drawn = async (at) => { await d.settle(); await page.evaluate(async (at) => { for (let same = 0, was; same < 10; await new Promise(requestAnimationFrame)) { const now = [...document.querySelectorAll(at)].map((piece) => JSON.stringify(piece.getBoundingClientRect())).join(); same = now === was ? same + 1 : 0; was = now } }, `${at} ${PIECE}`) }
+    for (const cell of ['圓餅', '只指單根', '散佈', '散佈,有動畫']) for (const swaps of [[12], [11, 5]]) {
+      const at = `[data-cell="${cell}"]`, says = async () => (await chartTip(page, cell)).match(/第\d+筆/)?.[0] ?? '沒有提示'
+      await page.mouse.move(-5, 0); await page.evaluate(() => window.__step(6)); await page.locator(`${at} .recharts-surface`).scrollIntoViewIfNeeded(); await drawn(at)
+      const [x, y] = await page.evaluate((at) => { const r = document.querySelectorAll(`${at} path`)[3].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }, `${at} ${PIECE}`)
+      await page.mouse.move(x, y); await d.settle(); if (await says() !== '第4筆') throw new InstrumentError(`${cell}:停在第 4 塊上,提示是「${await says()}」`)
+      for (const to of swaps) { // 第二次換也不動滑鼠:自動更新的報表就是這樣
+        await page.evaluate((n) => window.__step(n), to); await drawn(at); const got = await says()
+        const under = await page.evaluate(([at, x, y]) => [...document.querySelectorAll(at)].findIndex((piece) => piece.contains(document.elementFromPoint(x, y))) + 1, [`${at} ${PIECE}`, x, y])
+        const want = under ? `第${under}筆` : '沒有提示'; seen.add(under ? '別塊' : '空白')
+        if (got !== want) bad.push(`${cell},6 → ${swaps.slice(0, swaps.indexOf(to) + 1).join(' → ')} 筆:${got},應是「${want}」`)
+      }
+    }
+    if (seen.size < 2) throw new InstrumentError(`換完滑鼠底下都是${[...seen]},量不出差別`)
+    return [bad.length === 0, bad.length ? bad.join(';') : '三種圖都對,散佈有沒有動畫都對']
   } },
   { id: 'chart-tooltip-stays-closed', group: 'chart-tooltip-closed', show: 'chart-data-swap', what: '提示已經收掉(滑鼠離開、手指點開後碰別的地方)再換資料 → 不自己跑回來;只用鍵盤看資料點時,換資料後留在那一筆', run: async ({ page, d }) => {
     const bad = [], [x, y] = await inChart(page, '折線'), step = async (n) => { await page.evaluate((n) => window.__step(n), n); await d.settle(); return chartTip(page, '折線') }
@@ -1495,6 +1517,10 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /\(title == null \|\| title === ''\)/, '!title') },
   { id: 'chart-tooltip-stays', group: 'chart-tooltip-data', what: '換資料後不重算停在哪一格(0.1.0-beta.167)', file: CHART, red: ['chart-tooltip-follows-data'],
     apply: (s) => replaceOnce(s, /return sendMouse\(ref\.current, true, mouse\.last\)/, 'return') },
+  { id: 'chart-tooltip-item-stays', group: 'chart-tooltip-data', what: '滑鼠底下那一塊被換掉時不替它送「離開」,提示一直寫拿掉的那一塊(0.1.0-beta.167)', file: CHART, red: ['chart-tooltip-item-data'],
+    apply: (s) => replaceOnce(s, /\n {6}sendMouse\(host, false, at\)/, '') },
+  { id: 'chart-tooltip-item-once', group: 'chart-tooltip-data', what: '只在第一次被換掉時重算,滑鼠放著、資料再更新就不管', file: CHART, red: ['chart-tooltip-item-data'],
+    apply: (s) => replaceOnce(s, /target: document\.elementFromPoint\?\.\(at\.clientX, at\.clientY\)/, 'target: host') },
   { id: 'chart-tooltip-own-data-missed', group: 'chart-tooltip-data', what: '只看圖表自己的資料,不看每條線的資料、座標軸的範圍、包成自己的元件的', file: CHART, red: ['chart-tooltip-follows-data'],
     apply: (s) => replaceOnce(s, /sameContent\(was, chart\)/, '(was as any)?.props?.data === (chart as any)?.props?.data') },
   { id: 'chart-tooltip-keys-ignored', group: 'chart-tooltip-keys', what: '滑鼠停著時按左右鍵沒反應(0.1.0-beta.167)', file: CHART, red: ['chart-tooltip-keys', 'chart-tooltip-keys-item', 'chart-tooltip-keys-only'],
@@ -1725,7 +1751,7 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(replaceOnce(s, /fillY data-file-content=""/, 'fillY'), /description=\{<span role="status">/, 'description={<span role="status" data-file-content="">') },
 ]
 /** 每一組的一列大約幾秒(2026-12-27 本機量的;沒寫的約 1 秒)。只給分片排時間用,不影響判定 */
-const GROUP_SECS = { 'chart-tooltip-title': 2.5, 'chart-tooltip-data': 5, 'chart-tooltip-heard': 8, 'chart-tooltip-keys': 8, 'chart-tooltip-closed': 2.5, wheel: 3.2, 'viewer-arrow': 3.5, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2 }
+const GROUP_SECS = { 'chart-tooltip-title': 2.5, 'chart-tooltip-data': 16, 'chart-tooltip-heard': 8, 'chart-tooltip-keys': 8, 'chart-tooltip-closed': 2.5, wheel: 3.2, 'viewer-arrow': 3.5, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2 }
 const secs = Object.fromEntries(MEDIA_ROWS.map((row) => [row.id, GROUP_SECS[row.group] ?? 1]))
 const sourceExit = await runSourceRows({ name: 'overlay-shortcut-scope', harness: MEDIA_HARNESS, rows: MEDIA_ROWS, mutants: MEDIA_MUTANTS, selftest: SELFTEST, shard: SHARD, secs, route: mediaPage })
 // --source:只跑原始碼段(不需要 storybook 建置);分片時 storybook 那一段只在第 0 片跑

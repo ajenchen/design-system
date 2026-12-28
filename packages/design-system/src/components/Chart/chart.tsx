@@ -57,7 +57,7 @@ const ChartContext = React.createContext<ChartContextProps | null>(null)
 
 function useChart() {
   const ctx = React.useContext(ChartContext)
-  if (!ctx) throw new Error('useChart 必須在 <ChartContainer> 內使用')
+  if (!ctx) throw new Error('useChart must be used within <ChartContainer>')
   return ctx
 }
 
@@ -66,24 +66,6 @@ function useChart() {
 interface ChartContainerProps extends React.ComponentProps<'div'> {
   config: ChartConfig
   children: React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>['children']
-}
-
-/**
- * 圓餅 / 環圈的那一層不進 Tab 路:Recharts 的 `Pie` 預設 `rootTabIndex: 0`,但它沒有任何按鍵處理(3.8.1 `polar/Pie.js`),
- * 停在上面什麼都做不了;能用方向鍵看資料點的是外層圖表(`accessibilityLayer`)。不可操作的東西不該是停點(focus-canonical「問題一」)。
- * `rootTabIndex` 住在使用者自己寫的 `<Pie>` 上、圖表外框管不到,所以畫好之後改屬性(圖表晚一拍才畫、換資料會重畫 → 用觀察器)。
- */
-function usePieOutOfTabOrder(ref: React.RefObject<HTMLDivElement | null>) {
-  React.useEffect(() => {
-    const host = ref.current!
-    const sync = () => {
-      host.querySelectorAll<SVGElement>('.recharts-pie[tabindex="0"]').forEach((pie) => { pie.tabIndex = -1 })
-    }
-    sync()
-    const observer = new MutationObserver(sync)
-    observer.observe(host, { childList: true, subtree: true, attributeFilter: ['tabindex'] })
-    return () => observer.disconnect()
-  }, [ref])
 }
 
 /**
@@ -102,6 +84,9 @@ function sameContent(a: unknown, b: unknown, depth = 0): boolean {
 type Heard = (...args: never[]) => void
 type Chart = React.ReactElement<{ onMouseEnter?: Heard; onMouseLeave?: Heard }> | undefined
 
+/** 滑鼠停在哪裡、底下是哪一個元素 */
+type Spot = Pick<MouseEvent, 'clientX' | 'clientY'> & { target: EventTarget | null }
+
 /** 自己送的事件的記號:真的 mouseout、keydown 的 `detail` 是 0 */
 const OWN = { bubbles: true, detail: -1 }
 
@@ -109,7 +94,7 @@ const OWN = { bubbles: true, detail: -1 }
  * 替滑鼠送一次「進來」或「離開」。React 的 onMouseEnter、onMouseLeave 由「離開這一層、進到那一層」的 mouseout 算出來,只有圖表自己收到。
  * `under`:連滑鼠底下那一塊(扇形、點)也收到,圓餅、散佈這類的提示聽的是那一塊。
  */
-function sendMouse(host: HTMLElement | null, enter: boolean, { clientX, clientY }: MouseEvent, under?: boolean) {
+function sendMouse(host: HTMLElement | null, enter: boolean, { clientX, clientY }: Spot, under?: boolean) {
   const plot = host?.querySelector('.recharts-wrapper'), around = plot?.parentElement
   ;(enter ? around : plot)?.dispatchEvent(new MouseEvent('mouseout', { ...OWN, clientX, clientY, relatedTarget: under ? document.elementFromPoint?.(clientX, clientY) : enter ? plot : around }))
 }
@@ -127,16 +112,18 @@ function press(tip: Element, key: 'Left' | 'Right' | '') {
 }
 
 /**
- * 提示跟著最後一個動作走。Recharts 3.11.3 有三處不會自己跟上,都沒有開關:
+ * 提示跟著最後一個動作走。Recharts 3.11.3 有四處不會自己跟上,都沒有開關:
  * - 滑鼠停著、換了資料:只在滑鼠進來、移動時算「停在第幾格」(`state/mouseEventsMiddleware.js`)。換完照最後的位置再送一次「滑鼠進來」;
  *   不送移動,產品的 `onMouseMove` 不會收到,在那裡換資料的(停在最右邊就載入更多)才不會自己一直換下去。
+ * - 滑鼠停著、底下那一塊(散佈的點、`shared={false}` 的長條)被換成新的元素:換資料時會,散佈的動畫每一格都會。瀏覽器不替拿掉的元素送「離開」,
+ *   新的不在滑鼠底下時就沒有人收掉提示,它一直寫拿掉的那一塊。那一塊不在頁面上了,就照同一個位置離開再進來。
  * - 滑鼠停著、按左右鍵:滑鼠還在圖上就一律聽滑鼠(`state/selectors/combiners/combineTooltipInteractionState.js`)。替它送一次「滑鼠離開」;
  *   那一下沒有換格(已經在頭尾、焦點不在圖上)提示會整個不見,就再送「滑鼠進來」放回去。滑鼠真的再動,照舊聽滑鼠。
  * - 鍵盤停在某一筆、換了資料:第幾筆不變,標線的位置卻是按鍵那一刻存下來的(`state/keyboardEventsMiddleware.js`)。替它往旁邊走一格再走回來,位置由它自己重算。
  */
 function useTooltipFollows(ref: React.RefObject<HTMLDivElement | null>, chart: Chart, { onMouseOut, onKeyDown }: Pick<ChartContainerProps, 'onMouseOut' | 'onKeyDown'>) {
   // `last`:滑鼠停在圖上的位置;`left`:在哪個位置把提示交給了鍵盤。兩個一樣 = 滑鼠還沒再動,提示歸鍵盤
-  const mouse = React.useRef<{ last?: MouseEvent; left: MouseEvent | null; drawn: Chart }>({ left: null, drawn: chart }).current
+  const mouse = React.useRef<{ last?: Spot; left: Spot | null; drawn: Chart }>({ left: null, drawn: chart }).current
   React.useEffect(() => {
     const host = ref.current!
     const keep = (e: MouseEvent) => { if (mouse.last === mouse.left) sendMouse(host, true, e, true); mouse.last = e }
@@ -149,7 +136,25 @@ function useTooltipFollows(ref: React.RefObject<HTMLDivElement | null>, chart: C
       document[on]('pointermove', drop, true)
     }
     listen('addEventListener')
-    return () => listen('removeEventListener')
+    // 圖表晚一拍才畫,換資料、動畫每一格都會重畫 → 用觀察器
+    const redrawn = () => {
+      // 圓餅 / 環圈的那一層不進 Tab 路:Recharts 的 `Pie` 預設 `rootTabIndex: 0`,但它沒有任何按鍵處理(3.8.1 `polar/Pie.js`),
+      // 停在上面什麼都做不了;能用方向鍵看資料點的是外層圖表(`accessibilityLayer`)。不可操作的東西不該是停點(focus-canonical「問題一」)。
+      // `rootTabIndex` 住在使用者自己寫的 `<Pie>` 上、圖表外框管不到,所以畫好之後改屬性
+      host.querySelectorAll<SVGElement>('.recharts-pie[tabindex="0"]').forEach((pie) => { pie.tabIndex = -1 })
+      const at = mouse.last
+      if (!at || at === mouse.left || (at.target as Node | null)?.isConnected !== false) return
+      mouse.last = { clientX: at.clientX, clientY: at.clientY, target: document.elementFromPoint?.(at.clientX, at.clientY) }
+      sendMouse(host, false, at)
+      sendMouse(host, true, at, true)
+    }
+    redrawn()
+    const observer = new MutationObserver(redrawn)
+    observer.observe(host, { childList: true, subtree: true, attributeFilter: ['tabindex'] })
+    return () => {
+      listen('removeEventListener')
+      observer.disconnect()
+    }
   }, [ref, mouse])
   React.useEffect(() => {
     const was = mouse.drawn
@@ -199,7 +204,6 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
     const innerRef = React.useRef<HTMLDivElement | null>(null)
     // 外面的 ref 拿到同一個元素;清理函式照 React 自己的規則跑
     React.useImperativeHandle(ref, () => innerRef.current as HTMLDivElement, [])
-    usePieOutOfTabOrder(innerRef)
     const follow = useTooltipFollows(innerRef, children as Chart, { onMouseOut, onKeyDown })
     const chartId = `chart-${id || uniqueId.replace(/:/g, '')}`
     // Memoize provider value(2026-04-22 D3 perf audit):避免 render 重建 wrapper object
@@ -293,9 +297,9 @@ function ChartStyle({ id, config }: { id: string; config: ChartConfig }) {
   const colors = Object.entries(THEMES).map(([theme, prefix]) => {
     const vars = Object.entries(config).map(([key, item]) => {
       const color = item.theme ? item.theme[theme as keyof typeof THEMES] : item.color
-      return color ? `  --color-${key}: ${color};\n` : ''
+      return color ? `--color-${key}:${color};` : ''
     }).join('')
-    return vars && `${prefix}[data-chart=${id}] {\n${vars}}\n`
+    return vars && `${prefix}[data-chart=${id}]{${vars}}`
   })
 
   return (
