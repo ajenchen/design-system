@@ -4412,20 +4412,20 @@ scrollUxReport.forEach((r, i) => {
     record('I17b', `表 ${i + 1}:捲動後水平捲軸不飄`, r.stable, '掛在會捲動的盒子裡就會跟著跑掉')
     // 寬照瀏覽器預設(只有 Firefox 用 thin),正本 = data-table.css;這裡跑在 Chromium,故驗 auto。
     // 改成 thin 又撤回的經過 → governance/planning/2026-09-06-focus-and-drag-remediation.md「AD27」。
-    record('I17e', `表 ${i + 1}:水平捲軸(代理)在 Chromium 走原生(scrollbar-width:auto,撤回缺陷 H 的 thin)`,
+    record('I17e', `表 ${i + 1}:水平捲軸(代理)在 Chromium 走原生寬(scrollbar-width:auto、佔位 ≥ 15px)`,
       r.scrollbarWidth === 'auto' && r.gutter >= 15,
       `computed scrollbar-width=${r.scrollbarWidth},gutter ${r.gutter}px(原生 Aura 15px;thin 會是 10)`)
   } else if (isBrowserRequired()) {
     // 必需瀏覽器的 lane(CI):啟動已拿掉 --hide-scrollbars,Linux headless 一定畫 classic 捲軸(Aura 15px)。量到 gutter 0
     // = 儀器壞了(參數又回來了 / 量錯盒子),不是「這半不適用」—— 紅,不得記成未驗(M37:沒觀察到 ≠ 沒發生)。
-    record('I17a', `表 ${i + 1}:必需瀏覽器的 lane 量到 gutter 0`, false, 'INSTRUMENT-FAIL 這個 lane 一定畫得出 classic 捲軸,gutter 0 代表儀器壞了(--hide-scrollbars 回來了?)—— 軌道對齊、軌道不飄、捲軸佔位三條都沒量到')
+    record('I17a', `表 ${i + 1}:必需瀏覽器的 lane 量到 gutter 0`, false, 'INSTRUMENT-FAIL 這個 lane 一定畫得出 classic 捲軸,gutter 0 代表儀器壞了(--hide-scrollbars 回來了?)—— 水平捲軸的位置、捲動後不飄、佔位三條都沒量到')
   } else {
-    // 本機 overlay 捲軸機器(macOS)才會走到這裡:捲軸不佔版面、軌道不渲染,這三條**沒驗**。記進獨立的未驗帳本 ——
+    // 本機 overlay 捲軸機器(macOS)才會走到這裡:捲軸不佔版面、代理捲軸不畫出來,這三條**沒驗**。記進獨立的未驗帳本 ——
     // 不是通過(2026-09-27 之前記 true,把「沒驗」算進 ✓ All N pass),也不是失敗(環境結構上量不到,不是產品裁決)。
-    const reason = `本環境捲軸不佔版面(gutter 0),軌道不渲染;請在 classic 捲軸環境(CI 的瀏覽器 job)補驗`
-    recordUnverified('I17a', `表 ${i + 1}:裝飾軌道與真捲軸帶同一條線`, reason)
-    recordUnverified('I17b', `表 ${i + 1}:捲動後軌道不飄`, reason)
-    recordUnverified('I17e', `表 ${i + 1}:center body 捲軸在 Chromium 走原生、佔位 ≥ 15px`, reason)
+    const reason = `本環境捲軸不佔版面(gutter 0),代理捲軸不畫出來;請在 classic 捲軸環境(CI 的瀏覽器 job)補驗`
+    recordUnverified('I17a', `表 ${i + 1}:水平捲軸是表身下方一整條`, reason)
+    recordUnverified('I17b', `表 ${i + 1}:捲動後水平捲軸不飄`, reason)
+    recordUnverified('I17e', `表 ${i + 1}:水平捲軸(代理)在 Chromium 走原生寬(scrollbar-width:auto、佔位 ≥ 15px)`, reason)
   }
   if (r.canScrollY) {
     record('I17c', `表 ${i + 1}:左釘選欄滾輪轉發到 center`, r.wheelDelta === 180,
