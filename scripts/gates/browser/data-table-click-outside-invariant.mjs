@@ -3410,7 +3410,7 @@ const SOURCE_MUTANTS = [
   { id: 'locked-still-editing', group: 'locked', what: '那一格變成不能改了,編輯器還開著:離開照樣把字送出去(修前)', file: DATA_TABLE, red: ['E-locked-drops-draft-cell', 'E-locked-drops-draft-sheet', 'E-locked-drops-draft-over'],
     apply: (src) => replaceOnce(src, / else if \(!isCellEditable\(columnMetaOf\(table, colId\), row\.original\)\) cancelCellEdit\(row\.id, colId\)/, '') },
   { id: 'locked-column-only', group: 'locked', what: '只看列換了沒有,不看欄:整張表變唯讀時編輯器還開著', file: DATA_TABLE, red: ['E-locked-drops-draft-cell', 'E-locked-drops-draft-sheet', 'E-locked-drops-draft-over'],
-    apply: (src) => replaceOnce(src, /rows, table, columns, columnVisibilityKey, isCellEditable/, 'rows, table, columnVisibilityKey, isCellEditable') },
+    apply: (src) => replaceOnce(src, /rows, table, columns, columnVisibilityKey, cancelCellEdit/, 'rows, table, columnVisibilityKey, cancelCellEdit') },
   { id: 'locked-a-step-late', group: 'locked', what: '晚一步才退出編輯:換上不能改的那一刻離開,字照樣送出去', file: DATA_TABLE, red: ['E-locked-drops-draft-cell', 'E-locked-drops-draft-sheet', 'E-locked-drops-draft-over'],
     apply: (src) => replaceOnce(src, /row\.original\)\) cancelCellEdit\(row\.id, colId\)/, 'row.original)) setTimeout(() => cancelCellEdit(row.id, colId))') },
   { id: 'jump-rows-watched', group: 'jump', what: '同一刻沒有放開看列高的那一支看著的列容器(有兩區以上的表才有;修前)', file: DATA_TABLE, red: ['Q-up-quiet'],

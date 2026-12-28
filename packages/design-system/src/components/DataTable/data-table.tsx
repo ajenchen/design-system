@@ -2340,17 +2340,6 @@ const RowScrollMountFullContext = React.createContext<{ current: boolean }>({ cu
 const SLOW_SCROLL_MAX_ENTERING_ROWS = 2
 /** 名片開著的頭像(Avatar 的 hoverCard 外層把 `data-state` 掛在頭像根節點,`data-avatar-size` 在它的下一層;人員格也走它)。輕量版拿掉的就是這一層,見 avatar.tsx「DataTable scrolling 期間跳 HoverCard wrapper」。 */
 const OPEN_NAME_CARD_TRIGGER = '[data-state="open"] > [data-avatar-size]'
-/**
- * 要橫捲多少,`el` 才不被左右釘選區(`left` / `right` 寬,含直捲軸)蓋住:正 = 往右捲,0 = 已經看得到。
- * 座標先除掉外層縮放(`kx`),讀寫捲動量用的是沒縮放的 px;比看得到的範圍還寬的,對齊開頭。
- */
-function columnRevealDistance(body: HTMLElement, el: HTMLElement, left: number, right: number): number {
-  const b = body.getBoundingClientRect(); const c = el.getBoundingClientRect()
-  const kx = body.offsetWidth > 0 ? b.width / body.offsetWidth : 1
-  const start = c.left - b.left - (body.clientLeft + left) * kx
-  const over = c.right - b.left - (body.clientLeft + body.clientWidth - right) * kx
-  return (start < 0 ? start : over > 0 ? Math.min(over, start) : 0) / kx
-}
 /** 產品函式或資料給的字:空字串、不是字 = 沒有給 */
 const textOrNone = (value: unknown) => (typeof value === 'string' && value) || undefined
 /** 一列自己的樣式,跟格子無關:虛擬捲動時的上緣、自成一個堆疊層、三區等高要的最矮高 */
@@ -2697,8 +2686,11 @@ function DataTableInner<TData extends RowData>(
     if (selectedCellId == null && rangeAnchor == null) return
     const handler = (e: PointerEvent) => {
       const target = e.target as HTMLElement | null
+      if (!target) return
       // 點本表外框以外 → clear all selection
-      if (target && !tableRef.current?.contains(target)) moveCellCursor(null)
+      if (!tableRef.current?.contains(target)) {
+        moveCellCursor(null)
+      }
     }
     return listen(document, 'pointerdown', handler)
   }, [spreadsheetMode, selectedCellId, rangeAnchor, moveCellCursor])
@@ -6860,7 +6852,8 @@ function DataTableInner<TData extends RowData>(
       // 這一列置不置中只問 rowVerticalAlign(整張表的對齊 × 這一列此刻有沒有格子錯誤或宣告的額外內容;BL-168 (8)(9)),格子與列尾操作都吃這一個值。
       // 列尾操作的第一行槽與補字級每一列都套,不跟對齊 —— 列高跟對齊無關。
       const rowMiddle = rowVerticalAlign(row) === 'middle'
-      const rowAlignClass = rowMiddle ? 'items-center' : 'items-start'
+      const rowTopAligned = !rowMiddle
+      const rowAlignClass = rowTopAligned ? 'items-start' : 'items-center'
 
       // L4 row drag:handle absolute 貼齊 row 左 border,不佔 column 空間。
       // 只在 primary region render — primary 永遠 = center(v15.4 撤銷「left 優先」,
@@ -7285,14 +7278,17 @@ function DataTableInner<TData extends RowData>(
     const c = cell.getBoundingClientRect(); const b = body.getBoundingClientRect()
     // 畫面座標的差要換回 CSS px 才能當捲動量(祖先縮放時兩者差一個倍率;同檔頭 layoutBoxHeight 的理由,2026-10-13 Q2c 同族)
     const ky = body.offsetHeight > 0 ? b.height / body.offsetHeight : 1
+    const kx = body.offsetWidth > 0 ? b.width / body.offsetWidth : 1
     // 單盒結構:表頭在捲動盒裡黏頂,列的可視窗從表頭下緣開始
     const top = b.top + agHeaderH * ky
     if (c.top < top) body.scrollTop -= (top - c.top) / ky
     else if (c.bottom > b.bottom) body.scrollTop += (c.bottom - b.bottom) / ky
     // 橫向只管中間 lane 的格(釘選格恆在可視區);可視窗 = 捲動盒扣掉左右釘選寬與直捲軸寬,寫入走 applyScrollX。
     if (cell.closest('[data-datatable-panel="center"]')) {
-      const dx = columnRevealDistance(body, cell, leftWidthRef.current, rightWidthRef.current + vScrollbarSpacer)
-      if (dx) applyScrollX(scrollXRef.current + dx)
+      const viewLeft = b.left + body.clientLeft * kx + leftWidthRef.current * kx
+      const viewRight = b.left + body.clientLeft * kx + (body.clientWidth - rightWidthRef.current - vScrollbarSpacer) * kx
+      if (c.left < viewLeft) applyScrollX(scrollXRef.current - (viewLeft - c.left) / kx)
+      else if (c.right > viewRight) applyScrollX(scrollXRef.current + Math.min(c.right - viewRight, c.left - viewLeft) / kx)
     }
     return cell
   }, [useVirtual, virtualizer, applyScrollX, agHeaderH, vScrollbarSpacer])
@@ -7309,10 +7305,15 @@ function DataTableInner<TData extends RowData>(
     // 指標按下時，聚焦不能把正在點的格子移出指標下方。觸控的相容滑鼠事件也由同一份追蹤處理。
     if (pointerPressActive(t.ownerDocument)) return
     const body = e.currentTarget
+    const b = body.getBoundingClientRect()
+    const kx = body.offsetWidth > 0 ? b.width / body.offsetWidth : 1
+    const c = (t.closest<HTMLElement>('[data-cell-id]') ?? t).getBoundingClientRect()
+    const viewLeft = b.left + (body.clientLeft + leftWidthRef.current) * kx
+    const viewRight = b.left + (body.clientLeft + body.clientWidth - rightWidthRef.current - vScrollbarSpacer) * kx
     // 從捲動盒此刻的位置算,不讀 scrollXRef:瀏覽器先替焦點捲過才發這個事件,scroll 事件還沒到,那份記的是捲之前的 ——
     // 拿它算會把瀏覽器剛讓出來的又捲回去(點進編輯 100 → 12 → 88,格子照樣被蓋住;BL-1355)
-    const dx = columnRevealDistance(body, t.closest<HTMLElement>('[data-cell-id]') ?? t, leftWidthRef.current, rightWidthRef.current + vScrollbarSpacer)
-    if (dx) applyScrollX(body.scrollLeft + dx)
+    if (c.left < viewLeft) applyScrollX(body.scrollLeft - (viewLeft - c.left) / kx)
+    else if (c.right > viewRight) applyScrollX(body.scrollLeft + Math.min(c.right - viewRight, c.left - viewLeft) / kx)
   }
   // ── 公開的 focusCell(`apiRef`,2026-11-29 工作區 H12;data-table.spec.md「Focus」段)──
   // 不另存一份「被聚焦的格」:試算表模式寫的就是格游標(selectedCellId,同點一下那一格),一般模式直接把 DOM 焦點放到那一格的
@@ -8159,9 +8160,7 @@ function DataTableInner<TData extends RowData>(
     const onWheel = (e: WheelEvent) => { if (pointerDragRef.current || dragGhostRef.current?.parentElement?.contains(e.target as Node)) forwardWheel(e, null) || scrollFromOwner(e, centerBodyRef.current) }
     return listen(window, 'wheel', onWheel, { passive: false, capture: true })
   }, [dragging, forwardWheel])
-  // 2026-05-06 v11:column reorder 共用 drag overlay state — `dragType` 區分 row vs column
-  // **v15.9 移除 dragType state**:之前用來條件套 row drag modifier,現在三 scenario
-  // 都無 modifier(SSOT 一致),drag type 只在 handler 內部用 active.data.current.type 取即可。
+  // 拖列與拖欄共用同一份拖影狀態;拖的是哪一種,看 active.data.current.type
   const handleDragStart = React.useCallback((e: { activatorEvent: Event; active: { id: string | number; data: { current?: { type?: 'row' | 'column'; columnId?: string } } } }) => {
     const id = String(e.active.id)
     const type = e.active.data.current?.type ?? 'row'
@@ -8291,12 +8290,16 @@ function DataTableInner<TData extends RowData>(
   //   表格沒有 title 欄 = 沒有名字、只念位置(不另開參數)。位置 = 同一層(同一個父列)第幾列;放下後落在目標列原本的位置(同上)。
   const describeDragItem = React.useCallback((item: DragItemRef): DragItemInfo & { count: number } => {
     const id = String(item.id)
-    const column = item.data?.current?.type === 'column' && table.getColumn(id)
-    const ids = item.data?.current?.type === 'column'
-      ? columnsOnScreen(table).map((c) => c.id).filter((colId) => !isSystemColumn(colId))
-      : allRowIds.filter((rowId) => parentMap.get(rowId) === parentMap.get(id))
+    if (item.data?.current?.type === 'column') {
+      const ids = columnsOnScreen(table).map((c) => c.id).filter((colId) => !isSystemColumn(colId))
+      const column = table.getColumn(id)
+      const index = ids.indexOf(id)
+      return { name: column ? resolveColumnName(column.columnDef.header, column.columnDef.meta, '') || undefined : undefined, position: index + 1 || undefined, count: ids.length }
+    }
+    const siblings = allRowIds.filter((rowId) => parentMap.get(rowId) === parentMap.get(id))
+    const index = siblings.indexOf(id)
     // 列名與選單 / 對話框同一份(rowNameOf:getRowName → title 欄;BL-257 (d))
-    return { name: column ? resolveColumnName(column.columnDef.header, column.columnDef.meta, '') || undefined : rowNameOf(id), position: ids.indexOf(id) + 1 || undefined, count: ids.length }
+    return { name: rowNameOf(id), position: index + 1 || undefined, count: siblings.length }
   }, [table, allRowIds, parentMap, rowNameOf])
 
   const handleDragEnd = React.useCallback((e: DragEndEvent) => {

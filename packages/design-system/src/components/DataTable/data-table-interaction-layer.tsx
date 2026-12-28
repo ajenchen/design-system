@@ -437,11 +437,6 @@ export function DataTableInteractionLayer({
           (2026-09-26 起 = `focus-ring-inset`)。Outer 2px primary ring 從 Issue 6 ship 但 visual 太重 — bg-fill 已給「這些 cell 在範圍內」
           訊號,outer ring 是 redundant。calc + render 皆已 retire(變數已移除;future 若需 reinstate
           參考 git history 2026-05-10)。 */}
-      {/* {rangeOuterRingsByPanel.map((group) => (
-        <ClipMask key={group.panel} clipRect={group.clipRect}>
-          <CellRangeOuterRing rect={toRelRect(group.bbox, group.clipRect)} />
-        </ClipMask>
-      ))} */}
       {/* ActiveEditorHost — z 3,float rect,pointerEvents:auto opaque host(NOT a ring)。
           Issue 6:active editor 不 clip(editor 必可見) — user 滾出 viewport 自負責。 */}
       {activeEditorLocal && (
@@ -452,13 +447,6 @@ export function DataTableInteractionLayer({
     </div>
   )
 }
-
-/**
- * `toRelRect(cellRect, clipRect)` — Issue 6 helper(2026-05-10):
- * 把 viewport coords cell rect 轉成 ClipMask containing-block 內 relative coords。
- * ClipMask 用 panel rect 做 absolute container + overflow:hidden,內部 child absolute 定位
- * 以 mask 為 reference frame,所以 cellRect.x - clipRect.x 才對齊 cell 真實位置。
- */
 
 // ── Private primitives(per codex unified-ring-overlay-2026-05-10 Final A')──────
 //
@@ -549,7 +537,7 @@ function CellRingOverlay({ rect, kind, cellId }: {
  * 用在 hover / selected / range outer ring overlay,避免 cell 滾出 panel viewport(H scroll /
  * pinned 範圍)時 overlay 仍漂浮在 panel 外。Layer 是 `position: fixed` viewport-anchor,
  * ClipMask 用 panel rect 當 absolute container + `overflow: hidden` mask;child overlay 用
- * `toRelRect(cellRect, clipRect)` 算出 mask-relative 座標,在 mask 內精準定位但被 mask 邊緣裁切。
+ * `toLocalRect`(lib/fixed-layer-origin.ts)換成以 mask 為原點的座標,在 mask 內精準定位但被 mask 邊緣裁切。
  *
  * (2026-11-06 K8 同族:原本此處列的三家對照沒有一手來源,依 M22 移除;理由以上方 DS 內部判準為準。)
  */

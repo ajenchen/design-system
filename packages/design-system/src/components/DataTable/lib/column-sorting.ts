@@ -60,11 +60,6 @@ function compareBasic(a: unknown, b: unknown): number {
   return sortFn_basic(valueRow(a), valueRow(b), '')
 }
 
-/**
- * 數字 / 金額 / 布林:`null` / 空字串先當最小,其餘照 `basic`。
- * 不能直接用 `basic`:它對 `null` 與數字互比恆回 -1(`null > 0`、`0 > null` 都是 false),比較不對稱 ——
- * 空值會夾在負數與正數之間,而且結果隨原始順序變(`[null,0,5]` → 0,null,5;`[0,null,5]` → null,0,5)。
- */
 const isBlank = (v: unknown) => v === null || v === undefined || v === ''
 /** 有一邊空:空的排前面;兩邊都有值才照 compare 比 */
 const blankFirst = (aEmpty: boolean, bEmpty: boolean, compare: () => number): number =>
@@ -78,6 +73,11 @@ function compareLists<T>(a: readonly T[], b: readonly T[], compare: (x: T, y: T)
   return a.length - b.length
 }
 
+/**
+ * 數字 / 金額 / 布林:`null` / 空字串先當最小,其餘照 `basic`。
+ * 不能直接用 `basic`:它對 `null` 與數字互比恆回 -1(`null > 0`、`0 > null` 都是 false),比較不對稱 ——
+ * 空值會夾在負數與正數之間,而且結果隨原始順序變(`[null,0,5]` → 0,null,5;`[0,null,5]` → null,0,5)。
+ */
 function compareScalar(a: unknown, b: unknown): number {
   return blankFirst(isBlank(a), isBlank(b), () => compareBasic(a, b))
 }
