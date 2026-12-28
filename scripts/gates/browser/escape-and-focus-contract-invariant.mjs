@@ -91,7 +91,7 @@
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#InfoPanel 規則 「正在改時外面換了說明(晚存完、別人改了),先留使用者打的字;沒有要改就換成新的」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「焦點在常駐區域內時的 Esc 也不關對話框,留給那一區的控件;焦點回到這一層再按才關」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「AI agent 的入口鈕除外:面板收起後焦點在它上面,按了照舊關這一層」
- * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「focus 只認看得見的焦點(`:focus-visible`):滑鼠關掉對話框後由程式還回來的焦點、滑鼠點下去的焦點都不開卡;卡片已經開著時點觸發點,卡片留著;手指點一下拿到的焦點照開」
+ * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「focus 只認看得見的焦點(`:focus-visible`):滑鼠關掉對話框後由程式還回來的焦點、滑鼠點下去的焦點都不開卡;卡片已經開著時點觸發點,卡片留著(中間也不收;觸發點自己或包著它的欄位會打開選單、清單、對話框的照收,不讓兩個疊在一起【AI 推導 2026-12-28】);手指點一下拿到的焦點照開」
  * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「卡片一收起(`Esc`、滑鼠移開)就還給 trigger,剛收起的卡片不因此再打開」
  * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「trigger 停不住焦點(沒補 `tabIndex` 的字)→ 往外第一個停得住的(對話框裡 = 對話框本身),都沒有就不搬」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「滑過才開的卡片(`HoverCard`):用滑鼠按過裡面的按鈕之後收起 | 打開它的那一顆(卡片不自己再打開)」
@@ -392,7 +392,7 @@
  *   E-coexist-aside-esc    不擋背景的 Dialog / FileViewer 開著、焦點在旁邊常駐區的輸入框按 Esc → 不關、焦點留在原處;焦點回到浮層裡再按才關(修前直接關掉)
  *   E-coexist-child-esc    同一種對話框 / 檢視器裡,Popover 或選單剛打開、下面還沒重繪的那一刻按 Esc → 只關它、對話框留著;再按一下才關對話框
  *                      (2026-12-24 修前:剛打開的 Popover 被認成「旁邊的常駐區」,兩層都不關)
- *   F-hovercard-press      卡片開著時點觸發點 → 卡片留著;同一下打開對話框 → 對話框上面沒有卡片;手指點一下 → 開卡
+ *   F-hovercard-press      卡片開著時點觸發點 → 卡片一直留著(中間也不收);觸發點自己會開選單 → 卡片收起;同一下打開對話框 → 對話框上面沒有卡片;手指點一下 → 開卡
  *   F-hovercard-return     觸發點同時是對話框的開啟鈕:滑鼠開、滑鼠點 × 關 → 開著時與關掉後卡片都不自己跳出來;鍵盤 Esc 關掉、焦點還回來 → 照開
  *   F-hovercard-focus      對話框裡滑過人名、按名片裡的按鈕:滑鼠移開、按 Esc 收起名片(含減少動態)、從那顆按鈕開的對話框或選單關掉 → 焦點都還給人名(修前:焦點掉到 body),Esc 收起的不自己再打開;
  *                      人名停不住焦點 → 對話框本身;只是滑過、沒按 → 焦點留在原來那一格
@@ -4003,17 +4003,24 @@ const MUTANTS = [
   },
   {
     id: 'hovercard-press-dismisses',
-    what: '卡片開著時點觸發點,卡片被收掉(唯讀欄位的 +N 清單讀到一半不見)',
+    what: '卡片開著時點觸發點算點外面,卡片被收掉(唯讀欄位的 +N 清單讀到一半不見)',
     file: 'components/HoverCard/hover-card.tsx',
     expectRed: ['F-hovercard-press'],
-    apply: (src) => replaceOnce(src, / \|\| event\.currentTarget\.getAttribute\("data-state"\) === "open"/, ''),
+    apply: (src) => replaceOnce(src, /trigger\?\.contains\(event\.target as Node\)/, 'Number.isNaN(0)'),
+  },
+  {
+    id: 'hovercard-press-over-menu',
+    what: '觸發點自己會開選單也留著卡片:選單與卡片疊在一起',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['F-hovercard-press'],
+    apply: (src) => replaceOnce(src, / && !trigger\.closest\('\[aria-haspopup\]'\)/, ''),
   },
   {
     id: 'hovercard-tap-closed',
     what: '手指點一下觸發點不開卡(手機上點頭像、點 +N 沒反應)',
     file: 'components/HoverCard/hover-card.tsx',
     expectRed: ['F-hovercard-press'],
-    apply: (src) => replaceOnce(src, /event\.pointerType !== "mouse" \|\| /, ''),
+    apply: (src) => replaceOnce(src, /event\.pointerType !== "mouse"/, 'false'),
   },
   {
     id: 'group-unmatched-dropped',
@@ -6908,6 +6915,13 @@ function HoverCardReturnScene() {
         <HoverCardTrigger asChild><button type="button" data-plain>林怡君</button></HoverCardTrigger>
         <HoverCardContent className={HOVER_CARD_SURFACE_CLASS}><div data-card-plain>行銷部</div></HoverCardContent>
       </HoverCard>
+      <DropdownMenu>
+        <HoverCard>
+          <HoverCardTrigger asChild><DropdownMenuTrigger asChild><button type="button" data-menu>陳大文</button></DropdownMenuTrigger></HoverCardTrigger>
+          <HoverCardContent className={HOVER_CARD_SURFACE_CLASS}><div data-card-menu>業務部</div></HoverCardContent>
+        </HoverCard>
+        <DropdownMenuContent><DropdownMenuItem>寄信</DropdownMenuItem></DropdownMenuContent>
+      </DropdownMenu>
       <DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>編輯成員</DialogTitle></DialogHeader><DialogBody>王小明</DialogBody></DialogContent>
     </Dialog>
   )
@@ -11855,8 +11869,15 @@ async function runChecks(page, only, claim = () => true) {
   // ── F-hovercard-press(卡片開著時點觸發點;hover-card.spec.md「A11y 預設」)──
   await scene('hoverCardReturn')
   await page.hover('[data-plain]'); await waitSel('[data-card-plain]', '滑過沒開卡')
+  // 記下它有沒有收過:只看最後在不在,會漏掉「先收、過一下又打開」
+  await page.evaluate(() => { const card = document.querySelector('[data-card-plain]').closest('[data-state]'); window.__cardLeft = false; new MutationObserver(() => { window.__cardLeft ||= card.dataset.state !== 'open' }).observe(card, { attributeFilter: ['data-state'] }) })
   await d.click('[data-plain]'); await page.waitForTimeout(1500) // 固定等待:要證明卡片「沒有關掉」,只能等滿關卡延遲再看
-  const plain = await page.evaluate(() => !!document.querySelector('[data-card-plain]'))
+  const plain = await page.evaluate(() => !!document.querySelector('[data-card-plain]') && !window.__cardLeft)
+  await page.mouse.move(2, 700)
+  await scene('hoverCardReturn')
+  await page.hover('[data-menu]'); await waitSel('[data-card-menu]', '滑過沒開卡')
+  await d.click('[data-menu]'); await waitSel('[role="menu"][data-state="open"]', '選單沒開'); await page.waitForTimeout(1500) // 固定等待:要證明卡片「沒有疊在選單上」,只能等滿開關卡的延遲再看
+  const overMenu = await page.evaluate(() => !!document.querySelector('[data-card-menu]'))
   await page.mouse.move(2, 700)
   await scene('hoverCardReturn')
   await page.hover('[data-open]'); await waitSel('[data-card]', '滑過沒開卡')
@@ -11875,8 +11896,8 @@ async function runChecks(page, only, claim = () => true) {
   await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false })
   await touch.detach()
   needs(tapFocused, '手指點一下沒讓觸發點拿到焦點(量不到這一條)', { tapFocused, tapped })
-  check('F-hovercard-press', 'contract', '卡片開著時點觸發點 → 卡片留著;同一下打開對話框 → 對話框上面沒有卡片;手指點一下 → 開卡',
-    plain && !overDialog && tapped, { plain, overDialog, tapped })
+  check('F-hovercard-press', 'contract', '卡片開著時點觸發點 → 卡片一直留著;觸發點自己會開選單 → 卡片收起;同一下打開對話框 → 對話框上面沒有卡片;手指點一下 → 開卡',
+    plain && !overMenu && !overDialog && tapped, { plain, overMenu, overDialog, tapped })
 
   // ── F-hovercard-return(不是鍵盤給的焦點不開卡;hover-card.spec.md「A11y 預設」)──
   // 「沒有跳出來」要等過開啟延遲才算數:等 1.5 秒(卡片延遲的兩倍以上);同一場的鍵盤那一輪證明這個等法等得到卡
