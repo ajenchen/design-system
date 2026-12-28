@@ -27,6 +27,7 @@ import { useOwnElement, type OwnElementProps } from './dropdown-menu-own-element
 // 鍵盤接線(開關狀態 / Tab 離開 / 子選單 Esc)住在 dropdown-menu-keyboard.ts —— 本檔只留視覺層(2026-09-26 拆檔,見該檔檔頭)
 import { DropdownMenuKeyboardProvider, DropdownMenuLevelProvider, useDropdownMenuRootKeyboard, useDropdownMenuSubKeyboard, useDropdownMenuOpenState,
   useMenuContentKeyboard, useMenuTriggerRef, triggerPointerFocusHandlers, useSubMenuContentKeyboard, useSubMenuTriggerRef } from './dropdown-menu-keyboard'
+import { menuOf } from './dropdown-menu-item-removal'
 
 /**
  * DropdownMenu — Radix DropdownMenu + MenuItem visual layer
@@ -108,22 +109,20 @@ type PointerHandler = React.PointerEventHandler<HTMLDivElement> | undefined
 // `byKeyboard`(只有離開才給):寫成 pen = 選單收焦點的那一次讀不到滑鼠;子選單觸發項自己的那一次(清掉開啟計時、寬限區)在前面,照舊讀到滑鼠
 // 滑鼠沒動、卻落進另一層選單 = 那一層在它底下變大變小,也不算離開。開在左側的子選單內容變寬,會先往右長、蓋到停在觸發項上的滑鼠,再擺回左邊;
 // 這之間只要有人先讀了版面,瀏覽器就補發一次離開,Radix 收走焦點,子選單自己關掉。落在同一層的別列(滾輪捲過)照舊收
-const menuOf = (node: unknown) => (node instanceof Element ? node.closest('[data-radix-menu-content]') : null)
-const stayed = (e: React.PointerEvent) => {
-  const from = menuOf(e.currentTarget), to = e.type === 'pointerleave' && isPointerStill(e) ? menuOf(e.relatedTarget) : null
-  if (!to || to === from) return false
-  leaveLater(e.currentTarget, to)
+/**
+ * 是這種離開 → true。那一次沒算離開,瀏覽器卻從此以為滑鼠在 `layer` 裡(擺回左邊只改 transform,不重算):滑鼠接著直接離開,收到離開的就是 `layer` 的那一列;
+ * `row` 的子選單還開著 → 把那次離開也給 `row`。這之間滑鼠真的動過 = 瀏覽器已經重算,不用補(`nativeEvent`:那一刻的座標與裝置,React 那顆會被改成 pen)
+ */
+const stayed = ({ nativeEvent, currentTarget: row, relatedTarget }: React.PointerEvent<HTMLDivElement>) => {
+  const layer = isPointerStill(nativeEvent) && menuOf(relatedTarget)
+  if (!layer || layer === menuOf(row)) return false
+  const next = (out: PointerEvent) => {
+    if (menuOf(out.relatedTarget) === layer) return
+    document.removeEventListener('pointerout', next)
+    if (isPointerStill(nativeEvent) && menuOf(out.target) === layer && row.dataset.state === 'open' && !row.contains(out.relatedTarget as Node | null)) row.dispatchEvent(new PointerEvent('pointerout', out))
+  }
+  document.addEventListener('pointerout', next)
   return true
-}
-/** 那一次沒算離開,瀏覽器卻從此以為滑鼠在 `layer` 裡(擺回左邊只改 transform,不重算)。滑鼠接著直接離開,收到離開的就是 `layer` 的那一列;`row` 的子選單還開著 → 把這次離開也給 `row` */
-function leaveLater(row: Element, layer: Element) {
-  const done = new AbortController(), { signal } = done
-  document.addEventListener('pointerout', ({ target, relatedTarget, clientX, clientY }) => {
-    if (menuOf(relatedTarget) === layer) return
-    done.abort()
-    if (menuOf(target) === layer && row.matches('[data-state=open]') && !(relatedTarget instanceof Node && row.contains(relatedTarget))) row.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse', relatedTarget, clientX, clientY }))
-  }, { signal })
-  document.addEventListener('pointermove', () => done.abort(), { signal }) // 滑鼠真的動過(比 pointerout 晚到),瀏覽器已經重算,不用補
 }
 const touchAsHover = (consumer: PointerHandler, byKeyboard?: boolean) => (e: React.PointerEvent<HTMLDivElement>) => { consumer?.(e); if (byKeyboard || stayed(e)) e.pointerType = 'pen'; treatTouchAsHover(e) }
 // 子選單觸發項補兩次(2026-12-20 tb2 規格核對 M1):Radix 的 MenuSubTrigger 把自己的 whenMouse(開子選單計時)組進 props 再交給 MenuItemImpl,MenuItemImpl 又組一層自己的 whenMouse(反白 + 聚焦)—— 同一顆 move / leave 讀兩次 pointerType(@radix-ui/react-menu 2.2.4 dist/index.mjs

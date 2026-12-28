@@ -139,7 +139,7 @@ function onPointerDown(e: PointerEvent) {
 }
 function onPointerMove(e: PointerEvent) {
   // 每次滑鼠移動都會跑到這裡,所以不配置物件 —— 兩個數字分開存,省掉每一動一顆垃圾。
-  lastPointerMoveWasReal = e.clientX !== lastPointerX || e.clientY !== lastPointerY
+  lastPointerMoveWasReal = !isPointerStill(e)
   lastPointerX = e.clientX
   lastPointerY = e.clientY
 }
@@ -217,9 +217,9 @@ export function isRealPointerMove(): boolean {
 }
 
 /**
- * @internal — 滑鼠「離開」某個元素的那一下,滑鼠其實沒動、是內容在它底下動(座標跟最後一次移動一樣,瀏覽器補發的)。
- * 真的移開時,離開事件比 pointermove 早到、帶著新的座標,所以不一樣。只認滑鼠:手指抬起時座標也一樣,那是真的離開。訂閱前提同 `isRealPointerMove`。
+ * @internal — 這一下的座標跟最後一次移動一樣:滑鼠「離開」某個元素、其實沒動,是內容在它底下動(瀏覽器補發的)。
+ * 真的移開時,離開事件比 pointermove 早到、帶著新的座標,所以不一樣。手指抬起時座標也一樣,那是真的離開 —— 呼叫端看去處分辨(抬起沒有去處)。訂閱前提同 `isRealPointerMove`。
  */
-export function isPointerStill({ pointerType, clientX, clientY }: Pick<PointerEvent, "pointerType" | "clientX" | "clientY">): boolean {
-  return pointerType === "mouse" && clientX === lastPointerX && clientY === lastPointerY
+export function isPointerStill({ clientX, clientY }: Pick<PointerEvent, "clientX" | "clientY">): boolean {
+  return clientX === lastPointerX && clientY === lastPointerY
 }

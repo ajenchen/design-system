@@ -27,7 +27,7 @@ import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { pointerDownOutsideEvent, useEarlyOutsidePress } from '@/design-system/lib/overlay-early-press'
 import { passEscapeOnIfClosing } from '@/design-system/lib/overlay-escape'
 import { isInChildLayer } from '@/design-system/lib/overlay-nesting'
-import { useItemRemovalRelay } from './dropdown-menu-item-removal'
+import { menuOf, useItemRemovalRelay } from './dropdown-menu-item-removal'
 
 /**
  * Radix 「點到 / 聚焦到外面」事件(與 @radix-ui/react-dismissable-layer dist/index.d.ts 的 PointerDownOutsideEvent | FocusOutsideEvent 同形)。
@@ -39,7 +39,7 @@ type MenuOutsideInteractionEvent = CustomEvent<{ originalEvent: PointerEvent }> 
 const FOCUSABLE = 'a[href], area[href], button, input, select, textarea, iframe, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]'
 
 /** 選單各層(含收合動畫中還掛著的那層)不是頁面上的一站 */
-const isInsideMenu = (el: HTMLElement) => !!el.closest('[data-radix-menu-content]')
+const isInsideMenu = (el: HTMLElement) => !!menuOf(el)
 
 /**
  * 選單的「開啟者」—— Tab 離開時從它算下一站。
@@ -100,7 +100,7 @@ const DropdownMenuLevelContext = React.createContext<DropdownMenuLevel | null>(n
 function handleMenuTab(event: React.KeyboardEvent<HTMLElement>, keyboard: DropdownMenuKeyboard | null) {
   if (!keyboard || event.key !== 'Tab' || event.defaultPrevented) return
   if (hasModifier(event)) return
-  if ((event.target as Element).closest('[data-radix-menu-content]') !== event.currentTarget) return
+  if (menuOf(event.target) !== event.currentTarget) return
   const opener = keyboard.resolveOpener?.() ?? menuOpener(keyboard.triggerRef.current, keyboard.contentRef.current)
   if (!opener) return // 找不到開啟者 → 留給 Radix 預設(不動),總比把焦點丟到頁尾好
   event.preventDefault()

@@ -15,8 +15,8 @@ import * as React from 'react'
 import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { canTakeFocus, handFocusTo, isFocusLost } from '@/design-system/lib/overlay-focus-return'
 
-/** 每一層選單的內容根(Radix 掛的;子選單住在父選單的 DOM 裡,所以要一層一層認) */
-const MENU = '[data-radix-menu-content]'
+/** 在哪一層選單裡:Radix 掛的內容根(子選單住在父選單的 DOM 裡,所以要一層一層認)。滑鼠離開整個視窗時 React 給的去處是 window,沒有 closest → undefined */
+export const menuOf = (node: EventTarget | null) => (node as Partial<Element> | null)?.closest?.('[data-radix-menu-content]')
 const ITEM = '[role^="menuitem"]'
 /** 停用又沒說明原因的,鍵盤停不到(dropdown-menu-disabled-reason.tsx:有原因的帶著說明原因的 `aria-describedby`)→ 不是落點 */
 const isStop = (item: HTMLElement) => !item.hasAttribute('data-disabled') || item.hasAttribute('aria-describedby')
@@ -27,10 +27,10 @@ function watchItemRemoval(menu: HTMLElement): () => void {
   let held: HTMLElement | null = null
   /** 這一層的每一項,照順序;拿掉之後靠它從原來的位置找。項目有增減就重算 */
   let items: HTMLElement[] = []
-  const list = () => Array.from(menu.querySelectorAll<HTMLElement>(ITEM)).filter((item) => item.closest(MENU) === menu)
+  const list = () => Array.from(menu.querySelectorAll<HTMLElement>(ITEM)).filter((item) => menuOf(item) === menu)
   const onFocusIn = ({ target }: FocusEvent) => {
-    if (!(target instanceof Element) || target.closest(MENU) !== menu) return
-    held = target.closest<HTMLElement>(ITEM)
+    if (menuOf(target) !== menu) return
+    held = (target as Element).closest<HTMLElement>(ITEM)
     if (held && !items.includes(held)) items = list()
   }
   const observer = new MutationObserver(() => {
