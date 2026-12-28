@@ -371,7 +371,7 @@
  *   F-hovercard-press      卡片開著時點觸發點 → 卡片留著;同一下打開對話框 → 對話框上面沒有卡片;手指點一下 → 開卡
  *   F-hovercard-return     觸發點同時是對話框的開啟鈕:滑鼠開、滑鼠點 × 關 → 開著時與關掉後卡片都不自己跳出來;鍵盤 Esc 關掉、焦點還回來 → 照開
  *   F-tab-context-return   在沒選中的分頁上按右鍵,再按 Esc、從選單項開對話框再關、在外面捲動 → 焦點還給那顆分頁,選中的不變;之後按 ←、→、Enter 照平常切換(修前:一關選單就切過去)
- *   F-tab-removed          用右鍵選單刪掉選中的分頁(值給產品管、給 DS 管)、按 Delete 刪掉它 → 隔壁被選中、內容不空白;用選單、或關掉選單後按 Delete 刪掉沒選中的 → 選中的不變;從分頁尾的「⋯」選單、「✕」刪,或晚一點才拿掉(等伺服器),都一樣,產品同時改選別頁就照產品的、不多通知;等伺服器回應時使用者走開了,照樣選隔壁;整排清空再填回來不動(修前:焦點掉到頁面本身,方向鍵沒反應、內容空白)
+ *   F-tab-removed          用右鍵選單刪掉選中的分頁(值給產品管、給 DS 管)、按 Delete 刪掉它 → 隔壁被選中、內容不空白;用選單、或關掉選單後按 Delete 刪掉沒選中的 → 選中的不變;從分頁尾的「⋯」選單、「✕」刪,或晚一點才拿掉(等伺服器),都一樣,產品同時改選別頁就照產品的、不多通知;等伺服器回應時使用者走開了,照樣選隔壁;整排清空再填回來不動、整批換成另一組選第一顆、產品在自己的 effect 裡才改選照產品的(修前:焦點掉到頁面本身,方向鍵沒反應、內容空白)
  *   F-tab-press-once       滑鼠點沒選中的分頁、再按 → :`onValueChange` 各通知一次(值給產品管、給 DS 管、產品不肯改)
  *   F-roving-press-twice   分頁、分段控件、單選組、標籤組(單選與多選):同一顆用滑鼠點兩次,走出去再用 Tab 走回來 → 停在那一顆、→ 走得動;它停用了 → 停在別顆能停的
  *   F-roving-leave         分頁、分段控件、單選組、標籤組裡放輸入框(排在選中的那一項前面與後面各一個)、分頁內容裡放產品自己的工具列:一直按 Shift+Tab → 每一站停一次、走得出去;產品在群組擋掉聚焦的預設 → 不送進去
@@ -3485,6 +3485,20 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(tabValue !== pickedValue\.current\) \{/, '{'),
   },
   {
+    id: 'tab-removed-picks-late',
+    what: '選中的分頁拿掉之後,等下一次重畫才選隔壁(產品在自己的 effect 裡改選的那一頁被蓋掉)',
+    file: 'components/Tabs/tabs-disabled-fallback.ts',
+    expectRed: ['F-tab-removed'],
+    apply: (src) => replaceOnce(src, /const current = tabs\.current\.get\(value\), left = removed\.current/, 'if (removed.current && gone[0] !== value) return\n    $&'),
+  },
+  {
+    id: 'tab-all-replaced-blank',
+    what: '整批換成另一組分頁,隔壁都不在了就不選(內容空白)',
+    file: 'components/Tabs/tabs-disabled-fallback.ts',
+    expectRed: ['F-tab-removed'],
+    apply: (src) => replaceOnce(src, /other === heir\)\) \?\? usable\[0\]\?\.\[0\]/, 'other === heir))'),
+  },
+  {
     id: 'tab-press-notifies-twice',
     what: '滑鼠按下分頁時,聚焦那一步也再選一次(點一下通知兩次)',
     file: 'components/Tabs/tabs.tsx',
@@ -6288,8 +6302,8 @@ function LeaveGroupScene({ kind, stop, bar }) {
     <button type="button" data-twice="after">匯出</button></div>
 }
 // F-tab-press-once:每次通知記進 window.__tabHeard;kept = 產品收到了但不肯換
-// action = 分頁尾的動作鈕(畫在分頁列外面):⋯ 選單的「刪除」,或直接刪的 ✕;late = 等伺服器回應才拿掉(hold = 由 window.__tabDrop() 放行);window.__tabReload() = 整排清空、下一輪再填回來;picks = 拿掉的同時產品自己改選「時程」;quiet = 產品沒有叫 focusAfterCollectionRemoval
-function TabContextScene({ uncontrolled, kept, action, late, picks, quiet }) {
+// action = 分頁尾的動作鈕(畫在分頁列外面):⋯ 選單的「刪除」,或直接刪的 ✕;late = 等伺服器回應才拿掉(hold = 由 window.__tabDrop() 放行);window.__tabReload() = 整排清空、下一輪再填回來;window.__tabSwap() = 整批換成另一組;follow = 產品在自己的 effect 裡才改選「時程」;picks = 拿掉的同時產品自己改選「時程」;quiet = 產品沒有叫 focusAfterCollectionRemoval
+function TabContextScene({ uncontrolled, kept, action, late, picks, quiet, follow }) {
   const [views, setViews] = React.useState([['list', '清單'], ['board', '看板'], ['calendar', '行事曆'], ['timeline', '時程']])
   const [view, setView] = React.useState('list')
   const [renaming, setRenaming] = React.useState(false)
@@ -6300,7 +6314,8 @@ function TabContextScene({ uncontrolled, kept, action, late, picks, quiet }) {
     if (late === 'hold') window.__tabDrop = drop; else if (late) setTimeout(drop, 100); else drop()
   }
   const changed = (next) => { window.__tabHeard.push(next); if (!uncontrolled && !kept) setView(next) }
-  React.useEffect(() => { window.__tabHeard = []; window.__tabReload = () => { const all = views; setViews([]); setTimeout(() => setViews(all), 50) } }, [])
+  React.useEffect(() => { window.__tabHeard = []; window.__tabReload = () => { const all = views; setViews([]); setTimeout(() => setViews(all), 50) }; window.__tabSwap = () => setViews([['year', '年度'], ['quarter', '季度']]) }, [])
+  React.useEffect(() => { if (follow && !views.some(([v]) => v === view)) setView('timeline') }, [follow, views, view])
   const more = (value, name) => action === 'dots'
     ? <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-tab-action={value} aria-label={name + '的更多動作'}>⋯</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem data-act="remove" onSelect={() => remove(value)}>刪除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
     : action && <button type="button" data-tab-action={value} aria-label={'關閉' + name} onClick={() => remove(value)}>✕</button>
@@ -6384,6 +6399,7 @@ const SCENES = {
   tabContextHoldOwn: () => <TabContextScene late="hold" uncontrolled />,
   tabContextHoldQuiet: () => <TabContextScene late="hold" quiet />,
   tabContextHoldKept: () => <TabContextScene late="hold" kept quiet />,
+  tabContextHoldFollow: () => <TabContextScene late="hold" quiet follow />,
   tabContextQuiet: () => <TabContextScene quiet />,
   tabDots: () => <TabContextScene action="dots" />,
   twiceTabs: () => <PressTwiceScene kind="tabs" />,
@@ -10962,16 +10978,18 @@ async function runChecks(page, only, claim = () => true) {
     return tabsSeen(true)
   }
   const onward = () => d.press('Tab'), blank = () => page.mouse.click(700, 500)
-  const tabLeft = { tab: await leftWhileRemoving('tabContextHold', onward), tabOwn: await leftWhileRemoving('tabContextHoldOwn', onward), blank: await leftWhileRemoving('tabContextHold', blank), blankQuiet: await leftWhileRemoving('tabContextHoldQuiet', blank), kept: await leftWhileRemoving('tabContextHoldKept', async () => {}) }
+  const tabLeft = { tab: await leftWhileRemoving('tabContextHold', onward), tabOwn: await leftWhileRemoving('tabContextHoldOwn', onward), blank: await leftWhileRemoving('tabContextHold', blank), blankQuiet: await leftWhileRemoving('tabContextHoldQuiet', blank), kept: await leftWhileRemoving('tabContextHoldKept', async () => {}), follow: await leftWhileRemoving('tabContextHoldFollow', blank) }
   // 整排清空、再填回來(重新載入):不是刪掉選中的那一顆
   await scene('tabContext'); await page.evaluate(() => window.__tabReload())
   await page.waitForSelector('[data-view="list"]', { state: 'detached', timeout: WAIT_CAP_MS }); await page.waitForSelector('[data-view="list"]', { timeout: WAIT_CAP_MS }); await d.settle()
   tabLeft.reload = await tabsSeen(true)
+  await scene('tabContext'); await page.evaluate(() => window.__tabSwap()); await page.waitForSelector('[data-view="year"]', { timeout: WAIT_CAP_MS }); await d.settle()
+  tabLeft.swap = await tabsSeen(true)
   const tabRemoved = { controlled: await afterTabRemoved('tabContext', 'list'), uncontrolled: await afterTabRemoved('tabContextOwn', 'list'), key: await afterTabRemoved('tabContext', 'list', 'focus'), otherKey: await afterTabRemoved('tabContext', 'calendar', 'returned'), otherKeyLate: await afterTabRemoved('tabContextLate', 'calendar', 'returned'), other: await afterTabRemoved('tabContext', 'calendar'),
     late: await afterTabRemoved('tabContextLate', 'list'), quiet: await afterTabRemoved('tabContextQuiet', 'list'), dots: await afterTabRemoved('tabDots', 'list'), dotsOther: await afterTabRemoved('tabDots', 'calendar'), dotsLate: await afterTabRemoved('tabDotsLate', 'list'),
     close: await afterTabRemoved('tabClose', 'list'), closeOther: await afterTabRemoved('tabClose', 'calendar'), closeLate: await afterTabRemoved('tabCloseLate', 'list'), closePicks: await afterTabRemoved('tabClosePicks', 'list') }
   const next = '焦點 board、選中 board、內容 看板的內容'
-  check('F-tab-removed', 'contract', '用右鍵選單刪掉選中的分頁(受控、不受控)、按 Delete 刪掉它 → 隔壁被選中、內容不空白;用選單、或關掉選單後按 Delete 刪掉沒選中的 → 焦點接到隔壁,選中的與內容不變;從分頁尾的「⋯」選單、「✕」刪,或晚一點才拿掉,產品有沒有叫公開做法,都一樣;產品同時改選別頁 → 照產品的,不多通知;等伺服器回應時使用者走開了 → 照樣選隔壁、只通知一次,焦點不搶;整排清空再填回來 → 選中的不變',
+  check('F-tab-removed', 'contract', '用右鍵選單刪掉選中的分頁(受控、不受控)、按 Delete 刪掉它 → 隔壁被選中、內容不空白;用選單、或關掉選單後按 Delete 刪掉沒選中的 → 焦點接到隔壁,選中的與內容不變;從分頁尾的「⋯」選單、「✕」刪,或晚一點才拿掉,產品有沒有叫公開做法,都一樣;產品同時改選別頁 → 照產品的,不多通知;等伺服器回應時使用者走開了 → 照樣選隔壁、只通知一次,焦點不搶;整排清空再填回來 → 選中的不變;整批換成另一組 → 選第一顆;產品在自己的 effect 裡才改選 → 照產品的',
     ['controlled', 'uncontrolled', 'key', 'late', 'quiet', 'dots', 'dotsLate', 'close', 'closeLate'].every((k) => tabRemoved[k] === next)
     && ['other', 'otherKey', 'otherKeyLate', 'dotsOther', 'closeOther'].every((k) => tabRemoved[k] === '焦點 timeline、選中 list、內容 清單的內容')
     && tabRemoved.closePicks === '焦點 board、選中 timeline、內容 時程的內容、通知 []'
@@ -10979,6 +10997,9 @@ async function runChecks(page, only, claim = () => true) {
     && ['blank', 'blankQuiet'].every((k) => tabLeft[k] === '焦點 null、選中 board、內容 看板的內容、通知 [board]')
     // 產品不改 `value`:換不換由它,但只通知一次
     && tabLeft.kept === '焦點 board、選中 undefined、內容 、通知 [board]'
+    // 產品在自己的 effect 裡才改選:最後照產品的
+    && tabLeft.follow === '焦點 null、選中 timeline、內容 時程的內容、通知 [board]'
+    && tabLeft.swap === '焦點 null、選中 year、內容 年度的內容、通知 [year]'
     && tabLeft.reload === '焦點 null、選中 list、內容 清單的內容、通知 []', { ...tabRemoved, left: tabLeft })
 
   // ── F-tab-press-once(分頁自己的 `onValueChange`:換一次通知一次)──

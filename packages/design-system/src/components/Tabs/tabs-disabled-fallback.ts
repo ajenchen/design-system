@@ -7,7 +7,7 @@
  *   2. 之後才停用(`useTabsDisabledFallback`):每個分頁畫出來時登記自己的值、元素與停不停用。目前的那一頁停用、還有可用的
  *      → 在瀏覽器畫出來之前換過去(layout effect),看不到停用的那一刻。
  *   3. 產品控制(傳 `value`):不替產品換,只在開發模式提醒。
- * 另外管刪掉分頁:① 焦點接到隔壁(`relayRemoved`)。② 選中的那一顆被刪掉、產品沒有同時改選別的 → 選隔壁,不管焦點在哪(tabs.spec.md「刪掉分頁」;產品控制也通知,換不換由產品)。
+ * 另外管刪掉分頁:① 焦點接到隔壁(`relayRemoved`)。② 選中的那一顆被刪掉、產品沒有同時改選別的 → 選隔壁(隔壁也不在了就第一顆),不管焦點在哪(tabs.spec.md「刪掉分頁」;產品控制也通知,換不換由產品)。
  *   當時一顆都不剩(清空、之後再填回來)→ 不選;之後焦點走到哪一顆就選哪一顆。本來就沒有選中的、選中的還沒載入的都不管。
  *   DS 自己判:Radix 分頁從 1.2.6 到 1.2.8 拿掉了一聚焦就切換(只剩方向鍵、Home、End 走過去才切),靠它的話刪完內容空白(BL-1450)。
  */
@@ -209,14 +209,15 @@ export function useTabsDisabledFallback({ value, controlled, manual, select }: {
     }
     const current = tabs.current.get(value), left = removed.current
     removed.current = null
-    if (leftValue.current === value || (current ? controlled || !current.disabled : gone[0] !== value)) return
+    if (leftValue.current === value || (current ? controlled || !current.disabled : !left && gone[0] !== value)) return
     const usable = [...tabs.current].filter(([, tab]) => !tab.disabled).sort(inDocumentOrder)
     const next = current ? usable[0]?.[0]
       // 還在畫面上 = 只是暫時藏著、或換了 `value`,不是被刪掉
-      : left && !left.el.isConnected ? left.heirs.find((heir) => usable.some(([other]) => other === heir))
+      : left && !left.el.isConnected ? left.heirs.find((heir) => usable.some(([other]) => other === heir)) ?? usable[0]?.[0]
         : manual ? undefined : usable.find(([, tab]) => holds(tab, document.activeElement))?.[0]
     if (next !== undefined) registry.pick(next)
-  }, [gone, value, controlled, manual, registry])
+    // 不放相依:拿掉的那一次更新當下就選。等到下一次重畫,產品在自己的 effect 裡改選的會被這裡蓋掉(React 18)
+  })
 
   React.useEffect(() => {
     if (process.env.NODE_ENV !== 'production') {
