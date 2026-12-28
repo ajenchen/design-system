@@ -239,16 +239,16 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       [["always() && matrix.part == 'a'", 'datatable-scroll-perception-dpr1'], ["always() && matrix.part == 'b'", 'datatable-handle-evidence']],
       'verify-browser-datatable-handles:兩格各傳各的 artifact、名字不同(感知證據照舊叫 datatable-scroll-perception-dpr1,data-table-scroll-performance.spec.md 寫的那個)',
     )
-    const fieldDialogSteps = splitJob('verify-browser-field-dialog-steps', ['a', 'b', 'c'])
+    const fieldDialogSteps = splitJob('verify-browser-field-dialog-steps', ['a', 'b', 'c', 'd'])
     fieldDialogSteps.onlyIn(/^node scripts\/gates\/browser\/visual-audit\.mjs /, 'b')
     for (const alias of ['tag-field-inset', 'open-story', 'static-route-fallback', 'field-view-font-size', 'control-value', 'command-highlight-gone', 'picker-open', 'field-group-columns']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
     for (const alias of ['radio-group-tab-stop', 'dialog-coexistence', 'dialog-coexist-scroll-lock']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'c')
-    // 快捷鍵作用域的對照組分兩片(c 格原本 CI 21.5 分,離 25 分上限太近):判定與第 0 片在 c、第 1 片在 a;三行各剛好一次,少一片 = 有對照組沒人跑。
+    // 快捷鍵作用域的對照組分四片(2026-12-28;兩片時 a、c 兩格 CI 21.1、21.4 分,離 25 分上限太近):判定與第 0 片在 c、第 1 片在 a、第 2、3 片在 d;五行各剛好一次,少一片 = 有對照組沒人跑。
     const shortcutScope = 'node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs'
     assert.deepEqual(
       Object.entries(fieldDialogSteps.commands).flatMap(([part, lines]) => lines.filter((line) => line.includes('overlay-shortcut-scope')).map((line) => `${part} ${line}`)).sort(),
-      [`a ${shortcutScope} --selftest --shard=1/2`, `c ${shortcutScope}`, `c ${shortcutScope} --selftest --shard=0/2`],
-      'verify-browser-field-dialog-steps:快捷鍵作用域的判定、第 0 片在 c 格,第 1 片在 a 格,各剛好一次',
+      [`a ${shortcutScope} --selftest --shard=1/4`, `c ${shortcutScope}`, `c ${shortcutScope} --selftest --shard=0/4`, `d ${shortcutScope} --selftest --shard=2/4`, `d ${shortcutScope} --selftest --shard=3/4`],
+      'verify-browser-field-dialog-steps:快捷鍵作用域的判定、第 0 片在 c 格,第 1 片在 a 格,第 2、3 片在 d 格,各剛好一次',
     )
     for (const alias of ['virtual-scroll-stress', 'devmode-geometry', 'header-tabs-slot-invariants', 'menu-message-row', 'steps-connector-geometry', 'steps-content-follows-current']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     fieldDialogSteps.onlyIn(/^node scripts\/gates\/browser\/header-tabs-slot-invariants\.mjs --selftest$/, 'b')
@@ -279,15 +279,16 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const interaction = splitJob('verify-browser-interaction')
     interaction.onlyIn(/^npm run test:agent-panel-invariants$/, 'a')
     for (const alias of ['app-shell-layout', 'dropdown-menu-keyboard', 'disabled-reason', 'date-grid-header', 'calendar-side-column-align', 'pagination-invariants']) interaction.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
-    // 2026-12-24:表單驗證契約的對照組一格跑滿 25 分被切掉 → 分兩片,同一天再分三片(兩片時最慢 20.5 分;a = 0/3 含基準、c = 1/3、d = 2/3);少一片、兩格跑同一片、改回不分片都紅在這裡
-    const controlGroups = splitJob('verify-browser-control-groups', ['a', 'b', 'c', 'd'])
+    // 2026-12-24:表單驗證契約的對照組一格跑滿 25 分被切掉 → 分兩片,同一天再分三片(兩片時最慢 20.5 分),2026-12-28 再分四片(三片時最慢 19.9 分;a = 0/4 含基準、c = 1/4、d = 2/4、e = 3/4);少一片、兩格跑同一片、改回不分片都紅在這裡
+    const controlGroups = splitJob('verify-browser-control-groups', ['a', 'b', 'c', 'd', 'e'])
     controlGroups.onlyIn(/^node scripts\/gates\/browser\/virtual-cursor-modality-invariant\.mjs --selftest$/, 'c')
-    controlGroups.onlyIn(/^node scripts\/gates\/browser\/form-validation-contract-invariant\.mjs --selftest --shard=0\/3$/, 'a')
-    controlGroups.onlyIn(/^node scripts\/gates\/browser\/form-validation-contract-invariant\.mjs --selftest --shard=1\/3$/, 'c')
-    controlGroups.onlyIn(/^node scripts\/gates\/browser\/form-validation-contract-invariant\.mjs --selftest --shard=2\/3$/, 'd')
+    controlGroups.onlyIn(/^node scripts\/gates\/browser\/form-validation-contract-invariant\.mjs --selftest --shard=0\/4$/, 'a')
+    controlGroups.onlyIn(/^node scripts\/gates\/browser\/form-validation-contract-invariant\.mjs --selftest --shard=1\/4$/, 'c')
+    controlGroups.onlyIn(/^node scripts\/gates\/browser\/form-validation-contract-invariant\.mjs --selftest --shard=2\/4$/, 'd')
+    controlGroups.onlyIn(/^node scripts\/gates\/browser\/form-validation-contract-invariant\.mjs --selftest --shard=3\/4$/, 'e')
     assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /form-validation-contract/.test(line)),
-      ['0/3', '1/3', '2/3'].map((shard) => `node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=${shard}`),
-      'ci.yml 只准這三行跑表單驗證契約(三片合起來 = 每一個對照組各一次)')
+      ['0/4', '1/4', '2/4', '3/4'].map((shard) => `node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=${shard}`),
+      'ci.yml 只准這四行跑表單驗證契約(四片合起來 = 每一個對照組各一次)')
     for (const alias of ['i18n-labels-override', 'overlay-story-contract']) controlGroups.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     // Tag 列逐格閘在 b 跑整趟 + --selftest(分過片,時間與收回的理由記在 ci.yml 該 job 檔頭)。
     // 對照:放錯格、只跑一片、少了 --selftest、另有別的步驟再跑一次,各自紅在這裡。

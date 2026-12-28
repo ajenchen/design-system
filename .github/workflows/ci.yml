@@ -1166,9 +1166,10 @@ jobs:
   verify-browser-control-groups:
     # 從 verify-browser-datatable-perception 拆出的兩支對照組(待辦總帳 G10:那個 job 貼著 25 分上限),加上後來放進來、要 Chromium 的兩支。
     # a = 表單驗證契約第 0 片(含基準);b = 換字管道 + 浮層家族範例契約(判定與對照組都在這裡);c = 表單驗證契約第 1 片 + 虛擬游標模態;
-    # d = 表單驗證契約第 2 片。
+    # d = 表單驗證契約第 2 片;e = 第 3 片。
     # 表單驗證契約一格跑完時跑滿 25 分被切掉(run 51545745600):每一趟要走完全部列,列與對照組都變多了。上限 25 沿用原 job;不夠就再拆平行格,不調高(BL-046)。
     # 2026-12-24 兩片 → 三片:兩片時 a 20.3–20.5 分、c 18.8–18.9 分(連三輪);三片估每格約 13.5 分。
+    # 2026-12-28 三片 → 四片:三片時 a 19.9、c 19.5、d 18.4 分;四片估最久約 15.5 分。
     name: Verify browser(virtual cursor + form validation control groups)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -1177,7 +1178,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b', 'c', 'd']
+        part: ['a', 'b', 'c', 'd', 'e']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1210,14 +1211,14 @@ jobs:
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
 
-      - name: Form validation contract control group, slice 1 of 3 with the baseline (browser)
+      - name: Form validation contract control group, slice 1 of 4 with the baseline (browser)
         if: matrix.part == 'a'
         run: |
           # useFormValidation 契約:先跑基準(= 判定,CI 只在這裡跑,verify-browser-interaction 不另跑),再逐一造回修掉的根因,
-          # 每個突變必須剛好紅它負責的列、對照列全程綠;突變清單見腳本檔頭。不需要 storybook。另外兩片在第 c、d 格。
-          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=0/3
+          # 每個突變必須剛好紅它負責的列、對照列全程綠;突變清單見腳本檔頭。不需要 storybook。另外三片在第 c、d、e 格。
+          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=0/4
 
-      - name: Virtual cursor modality + form validation contract control group, slice 2 of 3 (browser)
+      - name: Virtual cursor modality + form validation contract control group, slice 2 of 4 (browser)
         if: matrix.part == 'c'
         run: |
           # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
@@ -1226,13 +1227,19 @@ jobs:
           # 夜間 meta-test 也跑它(infra/governance/providers/harness-source-inventory.json pairedMeta.lanes),PR 必過的是這一趟。
           node scripts/gates/browser/virtual-cursor-modality-invariant.mjs --selftest
           # 表單驗證契約的第 1 片對照組(第 a 格的說明同)
-          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=1/3
+          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=1/4
 
-      - name: Form validation contract control group, slice 3 of 3 (browser)
+      - name: Form validation contract control group, slice 3 of 4 (browser)
         if: matrix.part == 'd'
         run: |
           # 表單驗證契約的第 2 片對照組(第 a 格的說明同)
-          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=2/3
+          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=2/4
+
+      - name: Form validation contract control group, slice 4 of 4 (browser)
+        if: matrix.part == 'e'
+        run: |
+          # 表單驗證契約的第 3 片對照組(第 a 格的說明同)
+          node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=3/4
 
       - name: Labels override channel — judgment + control groups (browser)
         if: matrix.part == 'b'
@@ -2108,7 +2115,8 @@ jobs:
     #   c = Radio 停留點 61、Dialog 並存 29、並存捲動鎖 8、快捷鍵作用域 4(合計 102)
     #   a、c 原本是一格(估約 9 分,實測 16 分);2026-12-26 拆開:它排得晚,兩輪裡是最後跑完的幾格之一(run 51867924977、51877931432)
     #   b = Steps 連接線 55、分頁插槽 37、Steps 內容 36、選單訊息列 35、虛擬捲動壓力 15(合計 178)+ 視覺稽核(CI 估約 7–11 分)
-    #   快捷鍵作用域的對照組加到八十道以後,c 格 CI 21.5 分(run 52039548533);2026-12-27 起對照組分兩片,第 0 片留 c、第 1 片在 a(先前 3.7 分)。
+    #   快捷鍵作用域的對照組加到八十道以後,c 格 CI 21.5 分(run 52039548533);2026-12-27 起對照組分兩片。加到一百三十道後 a、c 又到 21.1、21.4 分,
+    #   那一片自己就 14.6 分、還排在別支後面才開始 → 2026-12-28 分四片:第 0 片留 c、第 1 片留 a,第 2、3 片自己一格 d;a、c 把它排在最前面先開始。
     #   不改成同一格多開幾個瀏覽器:這一步已經三支同時跑,再各開四個會搶 CPU,而最慢的那幾組(滾輪、置中)量的正是動畫半路與每一格畫面。
     # 視覺稽核跟著 diff 走:88 個場景本機 88 秒,只改一個元件時 4 秒。
     name: Verify browser(field, dialog and steps gates + changed-component visual audit)
@@ -2119,7 +2127,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b', 'c']
+        part: ['a', 'b', 'c', 'd']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2159,6 +2167,8 @@ jobs:
         run: |
           # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
           # ci-parallel: 3
+          # 浮層快捷鍵作用域的對照組第 1 片(判定與第 0 片在 c 格,第 2、3 片在 d 格);這一格最久的一支,排最前面先開始
+          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=1/4
           # Tag 在 Field control 裡四邊等距、換行時第一行不位移(2026-09-15,user 抓 Combobox sm 的 tag 沒垂直置中)
           npm run test:tag-field-inset
           # 「story 真的渲染完成」的共用實作 openStory(scripts/lib/launch-browser.mjs)的兩面對照:驗「等待本身」的對照組只放這裡,不在各閘 selftest 各長一份(M17)。
@@ -2182,14 +2192,16 @@ jobs:
           npm run test:picker-open
           # 水平欄位組的標籤欄與長字標籤(同上拆出來);欄位多時會不會變慢那一列數的是次數,同時跑也不變
           npm run test:field-group-columns
-          # 浮層快捷鍵作用域的對照組第 1 片(判定與第 0 片在 c 格)
-          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=1/2
 
       - name: Radio group and dialog coexistence invariants (browser)
         if: matrix.part == 'c'
         run: |
           # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
           # ci-parallel: 3
+          # 浮層快捷鍵的作用域;對照組驗焦點在裡面時仍然切得動,否則就是把功能弄壞換綠燈。
+          # 對照組分四片(第 1 片在 a 格,第 2、3 片在 d 格):第 0 片 = 現行原始碼一整趟 + storybook 那一段的對照 + 分到的對照。這一格最久的一支,排最前面先開始
+          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=0/4
+          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs
           # RadioGroup 整組一個 Tab 停留點,真按 Tab / Shift+Tab 數(radio-group.spec.md「Focus」、WAI-ARIA APG Radio Group);同一支量排列方向(checkbox.spec.md「Orientation」,Radio 共用)
           npm run test:radio-group-tab-stop
           # Dialog 並存:預設路徑照舊隔離、並存路徑指定區域仍可用,兩條都驗 —— 只驗後者的話「把預設路徑一起弄壞」不會被發現
@@ -2198,10 +2210,15 @@ jobs:
           npm run test:unit-test-dom
           # 並存時的捲動鎖(2026-09-29 待辦總帳 OE13,user「第二題照你建議」):舞台鎖捲動、常駐區照常可捲、一般 modal 照舊鎖
           npm run test:dialog-coexist-scroll-lock
-          # 浮層快捷鍵的作用域;對照組驗焦點在裡面時仍然切得動,否則就是把功能弄壞換綠燈。
-          # 對照組分兩片(第 1 片在 a 格):第 0 片 = 現行原始碼一整趟 + storybook 那一段的對照 + 分到的對照。
-          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs
-          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=0/2
+
+      - name: Overlay shortcut scope control group, slices 3 and 4 of 4 (browser)
+        if: matrix.part == 'd'
+        run: |
+          # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+          # ci-parallel: 2
+          # 浮層快捷鍵作用域的對照組第 2、3 片(判定與第 0 片在 c 格,第 1 片在 a 格)
+          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=2/4
+          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=3/4
 
       - name: Header, menu message row and Steps invariants + changed-component visual audit (browser)
         if: matrix.part == 'b'
