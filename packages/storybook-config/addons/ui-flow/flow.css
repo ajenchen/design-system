@@ -72,9 +72,14 @@ html[data-uf-walking] * {
 }
 /* A real key may have been pressed inside the prototype iframe, so
    :focus-visible in the outer document alone cannot identify a return. */
-html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
-  outline: 3px solid var(--uf-blue);
-  outline-offset: 2px;
+html:not([data-uf-pointer]) .uf-app :is(button, a):focus {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--stack-gap);
+}
+/* The tabs and the canvas reach the edge of the window, which would cut off a line
+   drawn outside. */
+html:not([data-uf-pointer]) .uf-app .uf-toolbar nav button:focus {
+  outline-offset: -2px;
 }
 .uf-brand,
 .uf-toolbar nav,
@@ -234,8 +239,24 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
   -webkit-touch-callout: none;
   background: var(--uf-bg);
   cursor: grab;
-  outline-offset: -3px;
   user-select: none;
+}
+/* Whatever the canvas shows at its edge would cover a line of its own, and a layer
+   inside it would scroll away. */
+.uf-scroll:focus {
+  outline: none;
+}
+.uf-ring {
+  z-index: 5;
+  top: 0;
+  left: 0;
+  width: calc(100% - 8000px);
+  height: calc(100% - 8000px);
+  pointer-events: none;
+}
+html:not([data-uf-pointer]) .uf-scroll:focus + .uf-ring {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 .uf-scroll[data-hand='true'] *,
 .uf-scroll[data-hand='true'] {
@@ -245,7 +266,7 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
 .uf-scroll[data-moving='true'] {
   cursor: grabbing !important;
 }
-.uf-scroll:where([data-moving], [data-hand]) .uf-frame {
+.uf-scroll:where([data-moving], [data-hand]) .uf-edge {
   outline-color: var(--uf-rule);
 }
 .uf-extent {
@@ -316,11 +337,22 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
 }
 .uf-frame {
   position: absolute;
-  outline: 1px solid #20242e35;
   background: var(--surface);
   box-shadow:
     0 2px 5px #1728430e,
     0 6px 16px #1728430c;
+}
+/* An outline of the frame itself would grow with the plane, and a browser rounds one
+   below a pixel up again. The camera undoes its scale on this layer. */
+.uf-edge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: top left;
+  outline: 1px solid #20242e35;
+  pointer-events: none;
 }
 .uf-app .uf-open {
   display: block;
@@ -461,13 +493,16 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   object-fit: fill;
   display: block;
 }
-html:not([data-uf-pointer]) .uf-frame:has(:focus),
-.uf-scroll:not([data-quiet]) .uf-frame:hover,
-.uf-frame[data-picked='true'] {
-  outline: 2px solid var(--uf-blue);
+/* A blue frame around a screen means one thing: the keyboard is on it. Inspecting marks
+   the element that was picked. An action marks where it led with its wire and the title. */
+html:not([data-uf-pointer]) .uf-open:focus + .uf-edge {
+  outline: 2px solid var(--ring);
+}
+html:not([data-uf-pointer]) .uf-app .uf-open:focus {
+  outline: none;
 }
 html:not([data-uf-pointer]) .uf-title:focus,
-.uf-scroll:not([data-quiet]) .uf-frame:hover .uf-title,
+.uf-scroll:not([data-quiet]) .uf-title:hover,
 .uf-frame[data-picked='true'] .uf-title {
   color: var(--uf-blue);
 }
@@ -909,16 +944,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
   pointer-events: none;
   background: var(--surface);
 }
-.uf-frame-border {
-  position: absolute;
-  top: 0;
-  left: 0;
-  pointer-events: none;
-  outline: 2px solid var(--uf-blue);
-}
-.uf-stage[data-ready='false'] .uf-frame-border {
-  visibility: hidden;
-}
 .uf-slot iframe {
   border: 0;
   display: block;
@@ -940,13 +965,10 @@ html:not([data-uf-pointer]) .uf-action:focus {
   position: absolute;
   visibility: visible;
   pointer-events: none;
-  outline: 2px solid var(--uf-blue);
-  outline-offset: -1px;
 }
 /* The outer, unscaled surface paints the pin when it owns the guides.
    Retain the inner rectangles for hit testing and measuring distances. */
-html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
-.uf-stage:has([data-uf-measures] [data-mark='selection']) [data-uf-recorded] {
+html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection] {
   outline-style: none !important;
   box-shadow: none !important;
 }

@@ -1027,7 +1027,7 @@ try {
     console.log('按住 ⌘ 之後縮放', zoomed.toFixed(3) + '/' + wanted.toFixed(3))
     assert(Math.abs(zoomed - wanted) < wanted * 0.02, '按住 ⌘ 還在捲動，沒有縮放')
   })
-  await test('滾輪轉轉停停，游標所在畫面的外框不閃', async ({ page, image, box }) => {
+  await test('滾輪轉轉停停，游標所在的畫面都沒有藍框', async ({ page, image, box }) => {
     await box()
     const { x, y } = await onImage(image)
     await page.mouse.move(x - 1, y)
@@ -1051,14 +1051,15 @@ try {
               }),
             )
           await new Promise(requestAnimationFrame)
-          const { outlineWidth, outlineColor } = getComputedStyle(frame)
-          seen.add(outlineWidth + outlineColor)
+          const { outlineWidth, outlineColor } = getComputedStyle(frame.querySelector('.uf-edge'))
+          seen.add(outlineWidth + ' ' + outlineColor)
         }
         return [...seen]
       },
       { x, y },
     )
     assert.equal(seen.length, 1, '外框忽有忽無 ' + seen)
+    assert(seen[0].startsWith('1px '), '滾輪途中出現藍框 ' + seen)
   })
   await test('縮放途中收起備註提示，停下後游標還在編號上才再顯示', async ({ page, box }) => {
     const hint = page.locator('.uf-note-tip:not([data-state=closed])')
@@ -1499,6 +1500,214 @@ try {
       }
     for (const [name, selector] of Object.entries(labels))
       if (await pane.locator(selector).count()) assert(pointed.has(name), name + '一次都沒量到')
+  })
+  // A blue frame around a screen means the keyboard is on it. A pointer passing by, an
+  // element picked inside and an action that led here all leave it plain.
+  const framed = (pane) =>
+    pane.evaluate((el) =>
+      [...el.querySelectorAll('.uf-frame')]
+        .filter((frame) => getComputedStyle(frame.querySelector('.uf-edge')).outlineWidth === '2px')
+        .map((frame) => frame.dataset.step),
+    )
+  await test('滑過畫面不出現藍框，標題只在滑到自己時變藍', async ({ page, pane, button, box }) => {
+    const frame = page.locator('[data-step="' + graph.start + '"]').first()
+    const color = () => frame.locator('.uf-title').evaluate((el) => getComputedStyle(el).color)
+    const parts = { 畫面: '.uf-open', 標題: '.uf-title', 標題列的留白: 'h3', 畫面說明: '.uf-info', 外開按鈕: '.uf-play' }
+    for (const view of ['全圖', '原尺寸']) {
+      await button(view).click()
+      await page.mouse.move(2, 2)
+      await box()
+      const plain = await color()
+      for (const [name, selector] of Object.entries(parts)) {
+        const at = await frame.evaluate((el, selector) => {
+          const part = el.querySelector(selector)
+          if (!part) return
+          // At its real size a screen is wider than the canvas.
+          part.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+          const r = part.getBoundingClientRect()
+          for (let y = r.top + 2; y < r.bottom; y += 2)
+            for (let x = r.left + 2; x < r.right; x += 2) {
+              const hit = document.elementFromPoint(x, y)
+              if (selector === 'h3' ? hit === part : part.contains(hit)) return { x, y }
+            }
+        }, selector)
+        // Only a flow with notes explains its screens, and from afar there is no room for it.
+        if (!at && name === '畫面說明' && (view === '全圖' || !(await frame.locator(selector).count()))) continue
+        assert(at, view + '指不到' + name)
+        await page.mouse.move(at.x, at.y)
+        await box()
+        assert.deepEqual(await framed(pane), [], view + '滑到' + name + '，出現藍框')
+        assert.equal((await color()) !== plain, name === '標題', view + '滑到' + name + '，標題的顏色不對')
+      }
+    }
+  })
+  await test('藍框在任何倍率都是螢幕上的 2 px', async ({ page, pane, button, box }) => {
+    // Count the pixels on display. Styles alone hide how the plane scales them.
+    const width = async (frame) => {
+      await box()
+      const r = await frame.evaluate((el) => {
+        const { left, right, top, bottom } = el.getBoundingClientRect()
+        const view = el.closest('.uf-scroll').getBoundingClientRect()
+        const edge = [left, right].find((x) => x > view.left + 30 && x < view.right - 30)
+        const [from, to] = [Math.max(top, view.top), Math.min(bottom, view.bottom)]
+        return { edge, from: from + (to - from) * 0.1, height: (to - from) * 0.8 }
+      })
+      assert(r.edge != null, '畫面的左右緣都不在畫布裡')
+      const clip = { x: Math.round(r.edge) - 28, y: Math.round(r.from), width: 56, height: Math.round(r.height) }
+      const png = (await page.screenshot({ clip })).toString('base64')
+      return page.evaluate(async (png) => {
+        const image = new Image()
+        image.src = 'data:image/png;base64,' + png
+        await image.decode()
+        const canvas = document.createElement('canvas')
+        const { width, height } = Object.assign(canvas, { width: image.width, height: image.height })
+        const paint = canvas.getContext('2d')
+        const probe = document.createElement('i')
+        probe.style.color = getComputedStyle(document.querySelector('.uf-app')).getPropertyValue('--uf-blue')
+        document.body.append(probe)
+        paint.fillStyle = getComputedStyle(probe).color
+        probe.remove()
+        paint.fillRect(0, 0, 1, 1)
+        const blue = paint.getImageData(0, 0, 1, 1).data.slice(0, 3)
+        paint.drawImage(image, 0, 0)
+        const { data } = paint.getImageData(0, 0, width, height)
+        // An edge between two pixels tints both, so add up how blue each one is.
+        // A number or a wire may cross it. Most rows show the frame alone.
+        const tint = ([r, , b]) => Math.max(0, b - r) / (blue[2] - blue[0])
+        const rows = Array.from({ length: height }, (_, y) => {
+          let sum = 0
+          for (let x = 0; x < width; x++) sum += tint(data.slice((y * width + x) * 4, (y * width + x) * 4 + 3))
+          return sum
+        }).sort((a, b) => a - b)
+        return Number(rows[height >> 1].toFixed(1))
+      }, png)
+    }
+    const frame = page.locator('[data-step="' + graph.start + '"]').first()
+    const seen = {}
+    const look = async (name, frame, mark) => {
+      for (const view of ['全圖', '原尺寸', '最大']) {
+        if (view === '最大') for (let i = 0; i < 12; i++) await page.keyboard.press('+')
+        else await button(view).click()
+        await box()
+        await mark?.()
+        // A turn of the wheel brings an edge into view and leaves the focus alone.
+        const [x, y] = await frame.evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          const view = el.closest('.uf-scroll').getBoundingClientRect()
+          return [r.left - view.left - 80, r.top - view.top - 80]
+        })
+        await page.mouse.move(720, 420)
+        if (view !== '全圖') await page.mouse.wheel(x, y)
+        await box()
+        assert.equal((await framed(pane)).length, 1, name + view + '，藍框不是剛好一張')
+        seen[name + view] = await width(frame)
+        // The same layer draws the grey line of every other screen.
+        const sizes = await pane.evaluate((el) => {
+          const view = el.getBoundingClientRect()
+          return [...el.querySelectorAll('.uf-frame')].flatMap((frame) => {
+            const r = frame.getBoundingClientRect()
+            if (r.right < view.left || r.left > view.right || r.bottom < view.top || r.top > view.bottom) return []
+            const css = getComputedStyle(frame.querySelector('.uf-edge'))
+            return parseFloat(css.outlineWidth) * (parseFloat(css.scale) || 1) * (r.width / frame.offsetWidth)
+          })
+        })
+        for (const px of sizes) assert([1, 2].some((n) => Math.abs(px - n) < 0.05), name + view + '，外框在螢幕上是 ' + px + ' px')
+      }
+    }
+    await look('鍵盤焦點', frame, async () => {
+      await page.keyboard.press('Tab')
+      await frame.locator('.uf-open').evaluate((el) => el.focus({ preventScroll: true }))
+    })
+    console.log('藍框', JSON.stringify(seen))
+    for (const [name, px] of Object.entries(seen)) assert(Math.abs(px - 2) < 0.4, name + '，藍框在螢幕上是 ' + px + ' px')
+  })
+  await test('整張畫面的藍框只給鍵盤焦點，跳到與檢閱都沒有', async ({ page, pane, button, box }) => {
+    if (Object.keys(graph.nodes).length < 2) return console.log('略過，只有一張畫面，沒有連線')
+    const picked = page.locator('.uf-frame[data-picked=true]')
+    const action = page.locator('button.uf-action').first()
+    const color = (el) => getComputedStyle(el).color
+    await button('全圖').click()
+    await box()
+    const plain = await page.locator('.uf-title').first().evaluate(color)
+    await action.evaluate((el) => el.click())
+    await picked.waitFor()
+    assert.deepEqual(await framed(pane), [], '用滑鼠點動作標籤，跳到的畫面出現藍框')
+    assert.notEqual(await picked.locator('.uf-title').evaluate(color), plain, '跳到的畫面，標題沒有變藍')
+    const other = page.locator('.uf-frame:not([data-picked=true])').first()
+    const name = await other.getAttribute('data-step')
+    await page.keyboard.press('Tab')
+    await other.locator('.uf-open').focus()
+    assert.deepEqual(await framed(pane), [name], '跳到一張，鍵盤再移到另一張')
+    await page.locator('.uf-brand').click()
+    assert.deepEqual(await framed(pane), [], '改用滑鼠之後')
+    // Enter leaves the keyboard on the label, so the label has the frame.
+    await page.keyboard.press('Tab')
+    await action.focus()
+    await page.keyboard.press('Enter')
+    await box()
+    assert.deepEqual(await framed(pane), [], '用鍵盤按動作標籤，跳到的畫面出現藍框')
+    assert.equal(await action.evaluate((el) => getComputedStyle(el).outlineStyle), 'solid', '鍵盤停在動作標籤，沒有焦點框')
+    await button('全圖').click()
+    await box()
+    const inspected = page.locator('.uf-frame[data-inspected]')
+    await other.locator('.uf-open').click()
+    await inspected.waitFor()
+    assert.equal(await inspected.getAttribute('data-step'), name, '檢閱的不是點到的那一張')
+    assert.deepEqual(await framed(pane), [], '選取的是畫面裡的元素，整張畫面也出現藍框')
+  })
+  await test('鍵盤停在標題或圖示，只有它自己的焦點框', async ({ page, pane }) => {
+    const frame = page.locator('[data-step="' + graph.start + '"]').first()
+    await page.keyboard.press('Tab')
+    for (const [selector, count] of Object.entries({ '.uf-open': 1, '.uf-title': 0, '.uf-info': 0, '.uf-play': 0 })) {
+      const part = frame.locator(selector)
+      if (!(await part.count())) continue
+      await part.focus()
+      assert.equal((await framed(pane)).length, count, '鍵盤焦點在' + selector + '，藍框數量不對')
+      const own = await part.evaluate((el) => {
+        const { outlineStyle, outlineWidth } = getComputedStyle(el)
+        return outlineStyle === 'none' ? outlineStyle : outlineWidth
+      })
+      assert.equal(own, selector === '.uf-open' ? 'none' : '2px', '鍵盤焦點在' + selector + '，自己的焦點框不對')
+    }
+  })
+  await test('鍵盤停在畫布或任務分頁，焦點框四邊完整，不被裁掉或蓋住', async ({ page, button, box }) => {
+    // At its real size a screen crosses the edge of the canvas, where the frame is.
+    await button('原尺寸').click()
+    await box()
+    await page.keyboard.press('Tab')
+    for (const selector of ['.uf-toolbar nav button', '.uf-scroll']) {
+      const part = page.locator(selector).first()
+      await part.focus()
+      await box()
+      const { x, y, width, height } = await part.boundingBox()
+      const clip = { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) }
+      const png = (await page.screenshot({ clip })).toString('base64')
+      const gaps = await page.evaluate(async (png) => {
+        const image = new Image()
+        image.src = 'data:image/png;base64,' + png
+        await image.decode()
+        const { width, height } = image
+        const paint = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d')
+        const probe = document.createElement('i')
+        probe.style.color = 'var(--ring)'
+        document.body.append(probe)
+        paint.fillStyle = getComputedStyle(probe).color
+        probe.remove()
+        paint.fillRect(0, 0, 1, 1)
+        const ring = paint.getImageData(0, 0, 1, 1).data
+        paint.drawImage(image, 0, 0)
+        const { data } = paint.getImageData(0, 0, width, height)
+        const off = (x, y) => [0, 1, 2].some((i) => Math.abs(data[(y * width + x) * 4 + i] - ring[i]) > 12)
+        const along = (length, at) => Array.from({ length }, (_, i) => i).filter((i) => [0, 1].some((d) => off(...at(i, d)))).length
+        return {
+          上: along(width, (i, d) => [i, d]),
+          下: along(width, (i, d) => [i, height - 1 - d]),
+          左: along(height, (i, d) => [d, i]),
+          右: along(height, (i, d) => [width - 1 - d, i]),
+        }
+      }, png)
+      assert.deepEqual(gaps, { 上: 0, 下: 0, 左: 0, 右: 0 }, selector + '，焦點框有缺口')
+    }
   })
   // The number turns into a dot further off once the text unfolds. The reader still
   // points at the same note, before a pause and after it.
