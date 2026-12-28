@@ -1881,8 +1881,8 @@ function AlertRetryScene() {
     </div>
   )
 }
-// F-bulk-*(2026-12-24):清單 + 批次動作列(hint = 全選後上方多一條擴選提示列,同 bulk-action-bar.spec.md「擴選提示列」)。always = 一直掛著、動作都放得下;wide = 有選取才掛、動作都放得下;沒有 = 有選取才掛(產品常見的寫法)、很窄(動作都收進「⋯」);boxed = 整塊放在對話框裡,動作列一直掛著(挑人對話框);preset = 頁面一打開就全部選好;beside = 清單旁邊還有一張沒選的表格
-function BulkBarScene({ list = 'table', always, wide = always, hint, boxed, preset, beside, folded, ownId }) {
+// F-bulk-*(2026-12-24):清單 + 批次動作列(hint = 全選後上方多一條擴選提示列,同 bulk-action-bar.spec.md「擴選提示列」)。always = 一直掛著、動作都放得下;wide = 有選取才掛、動作都放得下;沒有 = 有選取才掛(產品常見的寫法)、很窄(動作都收進「⋯」);boxed = 整塊放在對話框裡,動作列一直掛著(挑人對話框);preset = 頁面一打開就全部選好;beside = 清單旁邊還有一張沒選的表格;all = 產品自組清單上面有一顆「全選」,清空後停用
+function BulkBarScene({ list = 'table', always, wide = always, hint, boxed, preset, beside, folded, ownId, all }) {
   const [rows, setRows] = React.useState(RECIPIENTS)
   const [picked, setPicked] = React.useState(list === 'tree' && !preset ? ['p2'] : preset ? RECIPIENTS.map((r) => r.id).slice(0, preset === true ? undefined : preset) : [])
   const [asking, setAsking] = React.useState(null)
@@ -1902,8 +1902,9 @@ function BulkBarScene({ list = 'table', always, wide = always, hint, boxed, pres
       {list === 'table' && <DataTable columns={RCOLS.slice(0, 1)} data={rows} getRowId={(r) => r.id} getRowAriaLabel={(r) => '選取 ' + r.name} maxHeight="none" selectable
         selection={{ mode: 'include', ids: picked }} onSelectionChange={(next) => setPicked(next.ids)} />}
       {beside && <DataTable columns={RCOLS.slice(0, 1)} data={RECIPIENTS} getRowId={(r) => r.id} maxHeight="none" selectable selection={{ mode: 'include', ids: [] }} onSelectionChange={() => {}} />}
-      {list === 'own' && <div><input ref={addRef} aria-label="新增收件人" /><ul ref={listRef}>{rows.map((r) => (
-        <li key={r.id}><Checkbox aria-label={'選取 ' + r.name} checked={picked.includes(r.id)} onCheckedChange={(on) => setPicked((ids) => (on ? [...ids, r.id] : ids.filter((id) => id !== r.id)))} /></li>))}</ul></div>}
+      {list === 'own' && <div><input ref={addRef} aria-label="新增收件人" /><div ref={listRef}>
+        {all && <Checkbox aria-label="全選" disabled={!rows.length} checked={picked.length > 0} onCheckedChange={(on) => setPicked(on ? rows.map((r) => r.id) : [])} />}<ul>{rows.map((r) => (
+        <li key={r.id}><Checkbox aria-label={'選取 ' + r.name} checked={picked.includes(r.id)} onCheckedChange={(on) => setPicked((ids) => (on ? [...ids, r.id] : ids.filter((id) => id !== r.id)))} /></li>))}</ul></div></div>}
       {list === 'tree' && <TreeView aria-label="收件人" {...(preset ? { selectionMode: 'multiple', selectedIds: new Set(picked), onSelectedChange: (ids) => setPicked([...ids]) } : null)}>
         {folded ? <TreeItem id="team" label="業務部">{rows.map((r) => <TreeItem key={r.id} id={r.id} label={r.name} />)}</TreeItem> : rows.map((r) => <TreeItem key={r.id} id={r.id} label={r.name} />)}</TreeView>}
       {list === 'cards' && <ul>{rows.map((r) => <li key={r.id}><button type="button" aria-pressed={picked.includes(r.id)}>{r.name}</button></li>)}</ul>}
@@ -3722,6 +3723,7 @@ const SCENES = {
   bulkBar: () => <BulkBarScene always />,
   bulkBarWhen: () => <BulkBarScene />,
   bulkBarOwn: () => <BulkBarScene list="own" />,
+  bulkBarOwnAll: () => <BulkBarScene list="own" always all />,
   bulkBarOwnId: () => <BulkBarScene list="own" always ownId />,
   bulkBarTree: () => <BulkBarScene list="tree" always />,
   bulkBarHint: () => <BulkBarScene always hint />,
@@ -3892,7 +3894,7 @@ window.__extra = {
   tableRemoveOwn: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemoveOwn ?? 0, tableItselfFocused: window.__calls.tableItselfFocused ?? 0 }),
   tableRemoveDialog: () => ({ rows: q('[data-table-remove]') ? new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size : null, removes: window.__calls.tableRemoveDialog ?? 0, saved: window.__calls.tableRemoveSaved ?? 0 }),
   relayRing: () => ({ removes: window.__calls.relayRing ?? 0 }),
-  ...Object.fromEntries(['bulkBar', 'bulkBarWhen', 'bulkBarOwn', 'bulkBarOwnId', 'bulkBarTree', 'bulkBarHint', 'bulkBarBoxed', 'bulkBarBoxedNarrow', 'bulkBarPreset', 'bulkBarBeside', 'bulkBarBesideWide', 'bulkBarPresetBeside', 'bulkBarOwnBeside', 'bulkBarOwnPreset', 'bulkBarTreePreset', 'bulkBarTreeFolded', 'bulkBarCards', 'bulkBarTreeAll', 'bulkBarResults'].map((key) => [key, () => ({ done: window.__calls.bulkBar ?? 0, bar: !!q('[data-toolbar]') })])),
+  ...Object.fromEntries(['bulkBar', 'bulkBarWhen', 'bulkBarOwn', 'bulkBarOwnAll', 'bulkBarOwnId', 'bulkBarTree', 'bulkBarHint', 'bulkBarBoxed', 'bulkBarBoxedNarrow', 'bulkBarPreset', 'bulkBarBeside', 'bulkBarBesideWide', 'bulkBarPresetBeside', 'bulkBarOwnBeside', 'bulkBarOwnPreset', 'bulkBarTreePreset', 'bulkBarTreeFolded', 'bulkBarCards', 'bulkBarTreeAll', 'bulkBarResults'].map((key) => [key, () => ({ done: window.__calls.bulkBar ?? 0, bar: !!q('[data-toolbar]') })])),
   ...Object.fromEntries(REMOVE_DIRECT.map((kind) => ['removeDirect-' + kind, () => ({ removes: window.__calls.removeDirect ?? 0 })])),
   treeRemoveDialog: () => ({ rows: document.querySelectorAll('#scene-dialog [data-tree-row]').length, removes: window.__calls.treeRemoveDialog ?? 0, archived: Array.from(document.querySelectorAll('#scene-dialog [data-tree-row][aria-level="2"]')).map((e) => e.dataset.treeRow) }),
   comp: () => ({ tags: document.querySelectorAll('[data-collection-remove]').length, value: q('textarea')?.value }),
@@ -6259,7 +6261,7 @@ async function runChecks(page, only, claim = () => true) {
 
   await part(STYLED, async () => {
   // ── F-bulk-return / F-bulk-remove(批次動作列用完就不見;bulk-action-bar.spec.md「本列消失時還焦點」、keyboard-model-canonical.md「鍵盤移除接力」)──
-  const BOX = (name) => name === '全選' ? '[role="columnheader"] [role="checkbox"]' : '[role="checkbox"][aria-label="選取 ' + name + '"]'
+  const BOX = (name) => name === '全選' ? '[role="columnheader"] [role="checkbox"], [role="checkbox"][aria-label="全選"]' : '[role="checkbox"][aria-label="選取 ' + name + '"]'
   const ACTION = (step) => step === '⋯' ? '[data-toolbar] button[aria-label="更多操作"]' : step === '×' ? '[data-toolbar] button[aria-label="清除選取"]' : `[data-bulk="${step}"]`
   /** 進到批次動作列之前停在 `from`(勾選框 = 逐一勾選、樹 = 那一列)→ 依序按 `steps`(「⋯」後面接第幾項;Delete = 焦點不進那一列、直接按鍵)→ 焦點停在哪、有沒有框 */
   const bulk = async (key, from, steps, byMouse = false, scrolled = false) => {
@@ -6332,6 +6334,9 @@ async function runChecks(page, only, claim = () => true) {
     '直接移除最後一列,後面還有別的': await bulk('bulkBarBesideWide', ['張美玲'], ['移除']),
     '全部移除': await bulk('bulkBar', [...pair, '張美玲'], ['移除']),
     '自組清單 ⋯ → 移除': await bulk('bulkBarOwn', pair, ['⋯', 2]),
+    // 停用的「全選」外面沒有停得住的東西:誤還給它,焦點就掉了(表格的「全選」外面剛好是表格本身,跟對的落點同一個,看不出來)
+    '自組清單 全選 → 移除': await bulk('bulkBarOwnAll', ['全選'], ['移除']),
+    '自組清單 全選 → 移除… → 確定': await bulk('bulkBarOwnAll', ['全選'], ['移除…', '確定']),
     '樹 移除': await bulk('bulkBarTree', ['p2'], ['移除']),
     '全選 → 移除': await bulk('bulkBar', ['全選'], ['移除']),
     '全選 → ⋯ → 移除… → 確定': await bulk('bulkBarWhen', ['全選'], ['⋯', 1, '確定']),
@@ -6347,7 +6352,7 @@ async function runChecks(page, only, claim = () => true) {
     '樹一打開就全部選好 → 移除,滑鼠': await bulk('bulkBarTreeAll', [], ['移除'], true),
   }
   check('F-bulk-remove', 'contract', '從批次動作列移除勾選的列(直接、從確認框、收進「⋯」的;表格、產品自組清單、樹),或停在勾選框上按 Delete → 焦點到下一列的勾選框(樹 = 下一列),清空(逐一勾完、按「全選」、或頁面一打開就全部選好第一下就用滑鼠按)→ 表格本身,滑鼠的不畫框;整塊放在對話框裡也一樣(修前都掉到 body);服務的不是表格時,不會落到同一頁無關的表格上',
-    JSON.stringify(onward) === JSON.stringify({ '移除': 'BUTTON:選取 張美玲|框', '移除,滑鼠': 'BUTTON:選取 張美玲', '移除… → 確定': 'BUTTON:選取 張美玲|框', '⋯ → 移除,有選取才掛': 'BUTTON:選取 張美玲|框', '⋯ → 移除最後一列,後面還有別的': 'BUTTON:選取 陳大文|框', '直接移除最後一列,後面還有別的': 'BUTTON:選取 陳大文|框', '全部移除': 'DIV:姓名沒有資料|框', '自組清單 ⋯ → 移除': 'BUTTON:選取 張美玲|框', '樹 移除': 'DIV:張美玲|框', '全選 → 移除': 'DIV:姓名沒有資料|框', '全選 → ⋯ → 移除… → 確定': 'DIV:姓名沒有資料|框', '勾選 → Delete': 'BUTTON:選取 張美玲|框', '對話框裡 全選 → 經過提示列 → 移除… → 確定': 'DIV:姓名沒有資料|框', '對話框裡 全部移除': 'DIV:姓名沒有資料|框', '對話框裡 ⋯ → 移除': 'BUTTON:選取 張美玲|框', '一打開就選好 → 移除,滑鼠': 'DIV:姓名沒有資料', '一打開就選好,旁邊還有一張沒選的表、一顆勾著的篩選 → ⋯ → 移除… → 確定,滑鼠': 'DIV:姓名沒有資料', '自組清單一打開就選好 → 移除,滑鼠': 'BUTTON:選取 張美玲', '自組清單一打開就全部選好,旁邊有一張沒選的表 → 移除,滑鼠': 'INPUT:新增收件人', '樹一打開就選好 → 移除… → 確定,滑鼠': 'DIV:張美玲', '樹一打開就全部選好 → 移除,滑鼠': 'DIV:收件人' }), onward)
+    JSON.stringify(onward) === JSON.stringify({ '移除': 'BUTTON:選取 張美玲|框', '移除,滑鼠': 'BUTTON:選取 張美玲', '移除… → 確定': 'BUTTON:選取 張美玲|框', '⋯ → 移除,有選取才掛': 'BUTTON:選取 張美玲|框', '⋯ → 移除最後一列,後面還有別的': 'BUTTON:選取 陳大文|框', '直接移除最後一列,後面還有別的': 'BUTTON:選取 陳大文|框', '全部移除': 'DIV:姓名沒有資料|框', '自組清單 ⋯ → 移除': 'BUTTON:選取 張美玲|框', '自組清單 全選 → 移除': 'INPUT:新增收件人|框', '自組清單 全選 → 移除… → 確定': 'INPUT:新增收件人|框', '樹 移除': 'DIV:張美玲|框', '全選 → 移除': 'DIV:姓名沒有資料|框', '全選 → ⋯ → 移除… → 確定': 'DIV:姓名沒有資料|框', '勾選 → Delete': 'BUTTON:選取 張美玲|框', '對話框裡 全選 → 經過提示列 → 移除… → 確定': 'DIV:姓名沒有資料|框', '對話框裡 全部移除': 'DIV:姓名沒有資料|框', '對話框裡 ⋯ → 移除': 'BUTTON:選取 張美玲|框', '一打開就選好 → 移除,滑鼠': 'DIV:姓名沒有資料', '一打開就選好,旁邊還有一張沒選的表、一顆勾著的篩選 → ⋯ → 移除… → 確定,滑鼠': 'DIV:姓名沒有資料', '自組清單一打開就選好 → 移除,滑鼠': 'BUTTON:選取 張美玲', '自組清單一打開就全部選好,旁邊有一張沒選的表 → 移除,滑鼠': 'INPUT:新增收件人', '樹一打開就選好 → 移除… → 確定,滑鼠': 'DIV:張美玲', '樹一打開就全部選好 → 移除,滑鼠': 'DIV:收件人' }), onward)
   })
 
   await part(STYLED, async () => {
