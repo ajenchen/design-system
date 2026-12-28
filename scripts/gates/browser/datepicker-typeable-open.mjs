@@ -162,7 +162,7 @@ const H_ROWS={
   'H-typed-ok':{title:'年月日齊的字照收:YYYY/MM/DD、美式斜線、英文月名、帶時間、全形(欄位自己寫的全形括號照樣打得回去)',run:async(h)=>{
     const bad=[]
     for(const [typed,want,props] of [['2026/08/09','2026-08-09'],['07/15/2026','2026-07-15'],['7/15/26','2026-07-15'],['Mar 12 2026','2026-03-12'],['Thu, 12 March 2026','2026-03-12'],['July 5, 2026, 2:30 PM','2026-07-05T14:30:00',{showTime:true,locale:'en-US'}],
-      ['２０２６／０７／０５　下午２：３０','2026-07-05T14:30:00',{showTime:true,locale:'zh-TW'}],['2026。7。5','2026-07-05'],['2026/7/5（日）','2026-07-05',{locale:'zh-TW',formatOptions:{year:'numeric',month:'numeric',day:'numeric',weekday:'narrow'}}]]){
+      ['２０２６／０７／０５　下午２：３０','2026-07-05T14:30:00',{showTime:true,locale:'zh-TW'}],['2026。7。5','2026-07-05'],['2026/7/5（日） 下午2:30','2026-07-05T14:30:00',{showTime:true,locale:'zh-TW',formatOptions:{year:'numeric',month:'numeric',day:'numeric',weekday:'narrow',hour:'numeric',minute:'2-digit'}}]]){
       const s=await h.typed(typed,props); if(JSON.stringify(s.calls)!==JSON.stringify([want])||s.invalid) bad.push(`「${typed}」→ ${JSON.stringify(s.calls)}${s.invalid?' 標錯':''},要 ${want}`)
     }
     return bad.join(';')||null }},
