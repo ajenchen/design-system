@@ -651,21 +651,21 @@ export const MUTANTS = [
     id: 'remove-outside-dropped',
     what: '× 從外面被拿掉時不接力(修前:焦點掉到頁面)',
     file: 'lib/collection-removal-focus.ts',
-    expectRed: ['F-remove-outside'],
+    expectRed: ['F-remove-outside', 'F-remove-asked', 'C-composer-keyboard', 'B-overflow'],
     apply: (src) => replaceOnce(src, /const to = landing\?\.\(\)/, 'const to = null as HTMLElement | null'),
   },
   {
     id: 'remove-outside-card',
     what: '「+N」卡裡的 × 不算這一列的',
     file: 'lib/collection-removal-focus.ts',
-    expectRed: ['F-remove-outside'],
-    apply: (src) => replaceOnce(src, / \|\| document\.getElementById\(this\.props\.card\)\?\.contains\(held\)/, ''),
+    expectRed: ['F-remove-outside', 'B-overflow'],
+    apply: (src) => replaceOnce(src, / \|\| !!card\?\.contains\(el\)/, ''),
   },
   {
     id: 'remove-outside-combobox',
     what: 'Combobox 的標籤列沒有接力(PeoplePicker 多選同一列)',
     file: 'components/Combobox/combobox.tsx',
-    expectRed: ['F-remove-outside'],
+    expectRed: ['F-remove-outside', 'F-remove-asked', 'B-overflow'],
     apply: (src) => replaceOnce(src, /<RemoveButtonRelay [^\n]*\/>/, ''),
   },
   {
@@ -757,7 +757,7 @@ export const MUTANTS = [
     // Combobox「+N」浮出清單裡的 × 不在欄位的接力序上,一律交給退路(觸發區)—— 同一個根因連帶紅 B-overflow(焦點掉到 body,之後離開欄位 onBlur 不跑)
     // DataTable 內建清空落在表格本身也走這一支 → F-remove-table-empty 連帶紅;確認框清空那一下由「落點被重掛」的補救(rescue)接住,不連帶(2026-11-29 --only 實跑)
     // F-remove-direct 連帶:清空那一步沒有落點,停在表格裡看不見的捲動停點
-    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-remove-direct', 'F-remove-outside'],
+    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-remove-direct', 'F-remove-outside', 'F-remove-asked'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = next ?? prev'),
   },
   // ── 觸發鈕被捲走(2026-12-26,BL-1234)──
