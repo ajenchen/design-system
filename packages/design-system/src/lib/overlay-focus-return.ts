@@ -643,9 +643,10 @@ function returnsElsewhere(stranded: Element, surface: Element | null, target: HT
 /** 這一層打開時的最後一下。關掉時還是同一下 = 之後沒有人按過,是程式關的,那一下不是關掉它的(頁面上的選單選了一項、程式打開說明,之後程式又把說明關掉)。 */
 const inputAtOpen = new WeakMap<Element, ReturnType<typeof getLastUserInput>>()
 
-/** @internal 最近那一下按在這一層外面、焦點卻還在它裡面(同一下點擊,通知、導覽卡、提示先收掉、把焦點還了進來)→ 那一下不是把使用者帶走,收起時照「按在裡面」還 */
-export function keepsFocusOnPress(surface: Element | null): boolean {
-  if (!surface?.contains(surface.ownerDocument.activeElement)) return false
+/** @internal 最近那一下按在這一層外面、焦點卻還在它裡面(同一下點擊,通知、導覽卡、提示先收掉、把焦點還了進來)→ 那一下不是把使用者帶走,收起時照「按在裡面」還。
+ *  按下的那一刻就收的(右鍵、中鍵;Radix popover / dialog 1.3 以前連左鍵)不算:那一下還在派送,瀏覽器還沒把焦點移走,看起來一定還在裡面 */
+export function keepsFocusOnPress(surface: Element | null, press: Event): boolean {
+  if (press.eventPhase || !surface?.contains(surface.ownerDocument.activeElement)) return false
   inputAtOpen.set(surface, getLastUserInput())
   return true
 }

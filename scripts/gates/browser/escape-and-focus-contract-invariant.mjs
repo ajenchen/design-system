@@ -373,6 +373,7 @@
  *   F-popover-anchor   錨點型 Popover(PopoverAnchor 定位、普通按鈕開,沒有 PopoverTrigger):鍵盤開 → Esc → 焦點回開啟鈕;滑鼠開 → 點選項選完收起 → 焦點回開啟鈕
  *                      (popover.spec.md「A11y 預設」關閉返回;2026-11-27 產品 canary 回報 H20:修前 Radix 沒東西可還,焦點落 body)
  *   F-popover-anchor-outside 同一個錨點型 Popover,滑鼠點頁面空白處收起 → 焦點不被搶回開啟鈕(非 modal 不搶)
+ *   F-outside-button 小面板、不擋頁面的側板,用右鍵、中鍵點頁面空白處收起 → 同樣不搶(這兩顆鍵按下的那一刻就收,瀏覽器還沒把焦點移走)
  *   F-toast-action     按通知的動作鈕開詳情(並存 Dialog / 非 modal Sheet / 並存 FileViewer / modal Dialog,滑鼠與鍵盤)→ 詳情留著開、焦點在詳情裡;Esc 收起後
  *                      焦點回觸發通知的鈕(toast.spec.md「A11y 預設」焦點交接;2026-12-22 產品端回報:修前 sonner 把焦點搬回頁面 → 非 modal 當場關、modal 的焦點停在遮罩底下)
  *   F-toast-leave      通知的動作鈕把焦點交給頁面欄位 / 點過通知再點別的欄位 / 兩則通知收掉一則 → 焦點在使用者要去的地方(修前前兩種被搬回、第三種落 body)
@@ -528,7 +529,7 @@
  *   PopoverContent 沒有觸發點時不記開啟者、不還(2026-11-27 前)→ F-popover-anchor;還焦點當成 modal(按在外面也搶回)→ F-popover-anchor-outside
  *   焦點離開通知不收合 / 收合時不看滑鼠停不停在上面 / 切視窗也收合 → F-toast-resume;整則通知仍是停點 → F-toast-tab-stop;內容不照外框的高裁、字型用 sonner 的 → F-toast-stack
  *   不另外記焦點從哪來 / 握著焦點的那一則消失時不還 → F-toast-layer
- *   導覽卡只記進來那一刻的元素 → F-entered-from-layer;小面板、側板按在外面收起時不問焦點還在不在自己裡面 → 同一列(小面板另有 F-toast-layer);按下時不記握著焦點的是誰 → 同一列與 F-toast-layer
+ *   導覽卡只記進來那一刻的元素 → F-entered-from-layer;小面板、側板按在外面收起時不問焦點還在不在自己裡面 → 同一列(小面板另有 F-toast-layer);按下的那一刻就收也當成焦點還在裡面 → F-outside-button;按下時不記握著焦點的是誰 → 同一列與 F-toast-layer
  *   不先請通知清單還焦點 → F-toast-action / F-toast-leave / F-toast-shortcut / F-toast-modal-esc / F-toast-coexist-esc / F-toast-resume(按 × 時焦點掉了,清單不知道人已經離開);非 modal 浮層把通知當成點外面 → F-toast-outside / F-toast-shortcut;
  *   版面上那一份不知道自己被蓋住 → L-menu-*(6 列);連已經畫出來的也拔掉 → L-rail-popover;FileViewer 不看自己被蓋住 → L-menu-viewer-coexist;
  *   Menu 一開始收起就當作沒蓋住 → L-menu-widen
@@ -3509,14 +3510,21 @@ const MUTANTS = [
     what: '小面板按在外面收起時不問焦點還在不在自己裡面:按通知的動作鈕、導覽卡的「知道了」、提示的 ×,那一塊先把焦點還進面板、面板同一下接著收 → 焦點掉到 body',
     file: 'components/Popover/popover.tsx',
     expectRed: ['F-toast-layer', 'F-entered-from-layer'],
-    apply: (src) => replaceOnce(src, /keptFocusRef\.current = keepsFocusOnPress\(contentRef\.current\)/, 'void keepsFocusOnPress'),
+    apply: (src) => replaceOnce(src, /keptFocusRef\.current = keepsFocusOnPress\(contentRef\.current, e\.detail\.originalEvent\)/, 'void keepsFocusOnPress'),
   },
   {
     id: 'sheet-drops-own-focus',
     what: '不擋頁面的側板按在外面收起時不問焦點還在不在自己裡面:按批次操作列的「清除選取」,那一列先把焦點還進側板、側板同一下接著收 → 焦點掉到 body',
     file: 'components/Sheet/sheet.tsx',
     expectRed: ['F-entered-from-layer'],
-    apply: (src) => replaceOnce(src, /if \(!e\.defaultPrevented\) keepsFocusOnPress\(contentRef\.current\)/, 'void keepsFocusOnPress'),
+    apply: (src) => replaceOnce(src, /if \(!e\.defaultPrevented\) keepsFocusOnPress\(contentRef\.current, e\.detail\.originalEvent\)/, 'void keepsFocusOnPress'),
+  },
+  {
+    id: 'press-still-dispatching-kept',
+    what: '按下的那一刻就收的那一下(右鍵、中鍵),也照「焦點還在裡面」把焦點還給開啟鈕(修前):使用者點頁面空白處,焦點被搶回去',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-outside-button'],
+    apply: (src) => replaceOnce(src, /if \(press\.eventPhase \|\| /, 'if ('),
   },
   {
     id: 'press-focus-unrecorded',
@@ -11514,6 +11522,24 @@ async function runChecks(page, only, claim = () => true) {
   needs(!anchorOut.popover, '錨點型 Popover 點頁面空白處後沒收起', anchorOut)
   check('F-popover-anchor-outside', 'contract', '錨點型 Popover 用滑鼠點頁面空白處收起 → 焦點不被搶回開啟鈕(非 modal:使用者把注意力移到別處;returnFocusToOpener 非 modal 規則)',
     !anchorOpener(anchorOut), anchorOut)
+
+  })
+
+  await part(async () => {
+  const pressed = {}
+  for (const [kind, name, open, shown] of [['popover', 'anchorPopover', '[data-open]', '#scene-popover[data-state="open"]'], ['sheet', 'enteredFromLayer', '[data-layer="sheet"]', '[role="dialog"][data-state="open"] [data-sheet-body]']]) for (const button of ['left', 'right', 'middle']) {
+    await scene(name)
+    await d.click(open)
+    await waitSel(shown, `${kind}:沒打開`)
+    const at = { x: 5, y: VIEWPORT.height - 5 }
+    needs(await page.evaluate(({ x, y }) => { const el = document.elementFromPoint(x, y); return !el?.closest('[role="dialog"], button, input') }, at), `${kind}:量的那一點不是頁面空白處`, at)
+    await page.mouse.click(at.x, at.y, { button })
+    await page.waitForSelector(shown, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${kind}:${button} 點空白處沒有收起`) })
+    await d.settle(); await d.focusStable()
+    pressed[`${kind}-${button}`] = (await snap()).active
+  }
+  check('F-outside-button', 'contract', '小面板、不擋頁面的側板,用左鍵、右鍵、中鍵點頁面空白處收起 → 焦點都不被搶回開啟鈕(右鍵、中鍵在按下的那一刻就收,焦點看起來還在裡面,不能當成使用者還留在那裡)',
+    Object.values(pressed).every((active) => active === 'BODY'), pressed)
 
   // ── F-toast-resume / -tab-stop / -stack(toast.spec.md「A11y 預設」、「邊界案例」)──
   })

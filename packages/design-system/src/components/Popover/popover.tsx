@@ -420,7 +420,7 @@ const PopoverContent = React.forwardRef<
     if (e.defaultPrevented) return
     interactedOutsideRef.current = true
     // 焦點這時還在裡面 → 收起時照還給觸發鈕,不還就跟著這一層掉到 body(lib/overlay-focus-return.ts)
-    keptFocusRef.current = keepsFocusOnPress(contentRef.current)
+    keptFocusRef.current = keepsFocusOnPress(contentRef.current, e.detail.originalEvent)
   }
   // 新版 Radix 弄丟的點外關閉(見 useDroppedOutsidePress):照 dismissable-layer 本來的順序 —— onPointerDownOutside → onInteractOutside → 沒被擋就關
   const dismiss = React.useContext(PopoverDismissContext)

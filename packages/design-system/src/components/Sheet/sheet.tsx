@@ -167,7 +167,7 @@ const SheetContent = React.forwardRef<
   const toastInteraction = withToastInteraction(props.onInteractOutside)
   const handleInteractOutside: typeof toastInteraction = (e) => {
     toastInteraction(e)
-    if (!e.defaultPrevented) keepsFocusOnPress(contentRef.current)
+    if (!e.defaultPrevented) keepsFocusOnPress(contentRef.current, e.detail.originalEvent)
   }
   // 先取出 ref 再用(同 PopoverContent 的 attachExitFocus;理由見 DialogContent 同一段)
   const attachExitFocus = exitFocus.ref
