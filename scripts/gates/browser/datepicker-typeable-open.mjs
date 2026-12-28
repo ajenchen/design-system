@@ -574,7 +574,7 @@ const H_MUTANTS=[
   {title:'只打月和日照瀏覽器補 2001 年',file:H_RF,red:['H-typed-no-year'],run:['H-typed-ok','H-typed-partial'],apply:(s)=>replaceOnce(s,/new Date\(\)\.getFullYear\(\)\}\//,'new Date(`${month}/${day}`).getFullYear()}/')},
   {title:'框裡沒寫出年也一律補今年(悄悄換掉原本的年)',file:H_DP,red:['H-typed-hidden-year'],run:['H-typed-no-year'],apply:(s)=>replaceOnce(s,/(withThisYear\(text, .*), opts\.year\)/,'$1)')},
   {title:'框裡看得到年也沿用原值的年',file:H_DP,red:['H-typed-hidden-year'],run:['H-typed-no-year'],apply:(s)=>replaceOnce(s,/year = displayLive\.includes\(own\) \? '' : own/,'year = own')},
-  {title:'只打月和日一律照完整日期的先後(瑞典語「1/7」變 1 月 7 日)',file:H_RF,red:['H-typed-no-year'],run:['H-typed-hidden-year','H-typed-locale-order'],apply:(s)=>replaceOnce(s,/full\.formatToParts\(0\)\[0\]\.type === 'year' \? .* : full\)/,'full)')},
+  {title:'只打月和日、年寫在最後一律照完整日期的先後(瑞典語「1/7」「1/7/2026」變 1 月 7 日)',file:H_RF,red:['H-typed-no-year','H-typed-locale-order'],run:['H-typed-hidden-year'],apply:(s)=>replaceOnce(s,/full\.formatToParts\(0\)\[0\]\.type === 'year' \? .* : full\)/,'full)')},
   {title:'只打月和日一律照只寫月日的先後(跟框裡年在後的相反)',file:H_RF,red:['H-typed-no-year'],run:['H-typed-hidden-year','H-typed-locale-order'],apply:(s)=>replaceOnce(s,/full\.formatToParts\(0\)\[0\]\.type === 'year' \?/,'true ?')},
   {title:'欄位自己只寫月日時不照它的先後',file:H_RF,red:['H-typed-hidden-year'],run:['H-typed-no-year'],apply:(s)=>replaceOnce(s,/ {2}if \(own\?\.day && .*\n/,'')},
   {title:'不是西曆的語系也補今年',file:H_DP,red:['H-typed-no-year'],run:['H-typed-locale-order'],apply:(s)=>replaceOnce(s,/if \(gregorian\) text = /,'text = ')},
