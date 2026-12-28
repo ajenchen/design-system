@@ -111,6 +111,10 @@ export type RovingKeyAction =
   /** 打字跳位(只有 `typeahead: true` 的宿主):焦點在項目上打了一個可見字元,由宿主找下一個名字以它開頭的項目 */
   | { type: 'typeahead'; char: string }
 
+/** 按鍵事件裡 `resolveRovingKey` 要看的那幾項(每一個宿主都一樣) */
+export const keyStateOf = ({ key, defaultPrevented, metaKey, ctrlKey, altKey, shiftKey }: KeyboardEvent | React.KeyboardEvent) =>
+  ({ key, defaultPrevented, metaKey, ctrlKey, altKey, shiftKey })
+
 const REORDER_KEYS: readonly string[] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
 const isReorderKey = (key: string): key is RovingReorderKey => REORDER_KEYS.includes(key)
 

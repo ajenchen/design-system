@@ -75,6 +75,7 @@ import {
   isTextEntryElement,
   pickRovingTabStop,
   removeRovingControlsFromTabOrder,
+  keyStateOf,
   resolveRovingKey,
   setRovingTabIndex,
 } from "@/design-system/lib/roving-list-keyboard"
@@ -1517,16 +1518,11 @@ const SidebarMenu = React.forwardRef<
     const onRow = row.button === target
     const controls = row.actions.filter(isRovingControlReachable)
     const action = resolveRovingKey({
-      key: event.key,
+      ...keyStateOf(event),
       focus: onRow ? "item" : "control",
       controlCount: controls.length,
       controlIndex: onRow ? -1 : controls.indexOf(target),
       controlIsTextEntry: !onRow && isTextEntryElement(target),
-      defaultPrevented: event.defaultPrevented,
-      metaKey: event.metaKey,
-      ctrlKey: event.ctrlKey,
-      altKey: event.altKey,
-      shiftKey: event.shiftKey,
     })
     const isNavigable = sidebarRowNavigability(menu, rows)
     applyRovingAction(action, {

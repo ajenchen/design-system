@@ -64,6 +64,7 @@ import {
   pickRovingTabStop,
   releasesArrowRight,
   removeRovingControlsFromTabOrder,
+  keyStateOf,
   resolveRovingKey,
   type RovingReorderKey,
 } from '@/design-system/lib/roving-list-keyboard'
@@ -1328,7 +1329,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       const wrapper = row.closest<HTMLElement>('[data-tree-id]')
       const parentId = wrapper?.dataset.treeParentId || null
       const action = resolveRovingKey({
-        key: e.key,
+        ...keyStateOf(e),
         focus: onRow ? 'item' : 'control',
         controlCount: actions.length,
         controlIndex: onRow ? -1 : actions.indexOf(target),
@@ -1339,11 +1340,6 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         typeahead: onRow,
         // 未啟用拖曳 → 重排組合整組 no-op(modifier 組合不落入導覽)
         reorderable: draggable,
-        defaultPrevented: e.defaultPrevented,
-        metaKey: e.metaKey,
-        ctrlKey: e.ctrlKey,
-        altKey: e.altKey,
-        shiftKey: e.shiftKey,
       })
       if (action.type === 'reorder') {
         e.preventDefault() // 阻止瀏覽器原生行為(捲動 / 文字選取)

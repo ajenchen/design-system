@@ -9,7 +9,7 @@ import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
-import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
+import { useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
@@ -181,7 +181,6 @@ const SheetContent = React.forwardRef<
   const exitFocus = useExitStartFocusReturn({
     onCloseAutoFocus: handleCloseAutoFocus,
     onOpenAutoFocus: handleOpenAutoFocus,
-    radixDefault: (e) => { radixTriggerOf(e.currentTarget instanceof Element ? e.currentTarget : null)?.focus() },
     modal: true,
   })
   // 先取出 ref 再用(同 PopoverContent 的 attachExitFocus;理由見 DialogContent 同一段)

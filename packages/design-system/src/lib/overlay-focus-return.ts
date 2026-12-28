@@ -738,13 +738,13 @@ export const FOCUS_RETURN_EVENTS = ['ds.closeAutoFocusAtExitStart', 'focusScope.
  * 會把焦點拉回內容裡最後一個聚焦過的元素;內容先 inert,拉回去的那一下落空(`inert` 不會同步改 activeElement;2026-10-27 Chromium 合成鎖對照:
  * 不先 inert → 焦點被拉回,先 inert → 焦點留在開啟者)。
  */
-export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, radixDefault, modal = false }: {
+export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, radixDefault = (event) => radixTriggerOf(layerOf(event))?.focus(), modal = false }: {
   /** 呼叫端組好的 onCloseAutoFocus(consumer 的那一支) */
   onCloseAutoFocus?: (event: Event) => void
   /** 收起動畫期間被重新打開時要重跑的開啟落點(呼叫端交給 Radix 的那一支) */
   onOpenAutoFocus?: (event: Event) => void
-  /** consumer 沒擋時 Radix 自己會做的那一步(例:Popover 非 modal —— 沒互動過外面就還給觸發點) */
-  radixDefault: (event: Event) => void
+  /** consumer 沒擋時 Radix 自己會做的那一步(例:Popover 非 modal —— 沒互動過外面就還給觸發點);不傳 = 還給觸發鈕(Radix Dialog 的那一步) */
+  radixDefault?: (event: Event) => void
   /** Radix modal(Dialog / Sheet):收起那一刻一併撤掉這次開啟加上的 `aria-hidden`、卸載時焦點還掉著就再還一次(見上方說明) */
   modal?: boolean
 }): {

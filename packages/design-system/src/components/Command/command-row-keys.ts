@@ -9,6 +9,7 @@ import {
   isTextEntryElement,
   listRovingControls,
   releasesArrowRight,
+  keyStateOf,
   resolveRovingKey,
 } from "@/design-system/lib/roving-list-keyboard"
 
@@ -58,18 +59,13 @@ export function routeCommandRowKeys(event: React.KeyboardEvent<HTMLDivElement>, 
   if (itemEl && !controls.includes(target)) return
   const onInput = !itemEl && target === input
   const action = resolveRovingKey({
-    key: event.key,
+    ...keyStateOf(event),
     focus: itemEl ? 'control' : 'item',
     controlCount: controls.length,
     controlIndex: itemEl ? controls.indexOf(target) : -1,
     controlIsTextEntry: !!itemEl && isTextEntryElement(target),
     itemIsTextEntry: onInput,
     caretAtEnd: onInput ? isCaretAtEnd(target) : itemEl ? releasesArrowRight(target, event.repeat) : true,
-    defaultPrevented: event.defaultPrevented,
-    metaKey: event.metaKey,
-    ctrlKey: event.ctrlKey,
-    altKey: event.altKey,
-    shiftKey: event.shiftKey,
   })
   // home 上:反白由 cmdk 管,本檔只接「→ 進反白列的第一個東西」
   if (!itemEl) {

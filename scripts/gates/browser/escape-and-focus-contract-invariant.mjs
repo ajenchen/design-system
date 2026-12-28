@@ -958,8 +958,8 @@ const MUTANTS = [
     file: 'components/FileViewer/file-viewer.tsx',
     expectRed: ['F-menu-fileviewer'],
     apply: (src) => replaceOnce(
-      replaceOnce(src, /import \{ useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf \} from "@\/design-system\/lib\/overlay-focus-return"/,
-        'import { captureFocusOrigin, returnFocusToOpener, useExitStartFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"'),
+      replaceOnce(src, /import \{ useExitStartFocusReturn, useTriggerlessFocusReturn \} from "@\/design-system\/lib\/overlay-focus-return"/,
+        'import { captureFocusOrigin, returnFocusToOpener, useExitStartFocusReturn } from "@/design-system/lib/overlay-focus-return"'),
       /const focusReturn = useTriggerlessFocusReturn\(!persistentElements\)/,
       'const privateOpenerRef = React.useRef<HTMLElement | null>(null)\n  const focusReturn = { recordOnFocusEntry: (consumer: any) => consumer, onOpenAutoFocus: () => { privateOpenerRef.current = captureFocusOrigin() }, onCloseAutoFocus: (event: Event) => { const opener = privateOpenerRef.current; privateOpenerRef.current = null; returnFocusToOpener(event, opener, { noTrigger: true, modal: !persistentElements }) } }'),
   },

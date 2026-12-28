@@ -21,6 +21,7 @@ import {
   pickRovingTabStop,
   releasesArrowRight,
   removeRovingControlsFromTabOrder,
+  keyStateOf,
   resolveRovingKey,
 } from '@/design-system/lib/roving-list-keyboard'
 
@@ -336,17 +337,12 @@ const FileUpload = /* @__PURE__ */ withStatics({
       // 焦點在列裡、但不是列上可走到的東西 → 不接管
       if (!onRow && !controls.includes(target)) return
       const action = resolveRovingKey({
-        key: event.key,
+        ...keyStateOf(event),
         focus: onRow ? 'item' : 'control',
         controlCount: controls.length,
         controlIndex: onRow ? -1 : controls.indexOf(target),
         controlIsTextEntry: !onRow && isTextEntryElement(target),
         caretAtEnd: !onRow && !isImeComposing(event) && releasesArrowRight(target, event.repeat),
-        defaultPrevented: event.defaultPrevented,
-        metaKey: event.metaKey,
-        ctrlKey: event.ctrlKey,
-        altKey: event.altKey,
-        shiftKey: event.shiftKey,
       })
       applyRovingAction(action, { event, item: row, controls, items: getFileRows(list) })
     }
