@@ -489,10 +489,8 @@ Tabs anatomy 採 DS 標準結構:
 **浮層關掉還回來的焦點不切換分頁**【AI 推導】:在沒選中的分頁上按右鍵,用 `Esc`、選單項或捲動關掉,或關掉從選單開的對話框,焦點照規則還給那顆分頁(`../ContextMenu/context-menu.spec.md`「A11y 預設」),選中的不變、不發 `onValueChange`。之後從那顆分頁開始,`←` / `→` 照平常切換,`Enter` / 空白鍵選它;`Tab` 離開再回來停在選中的那一顆(滑鼠點過分頁或它開的選單之後也一樣)。刪掉的是**沒選中的**分頁(從選單、「✕」,或關掉選單後按 `Delete`),焦點接到隔壁,選中的一樣不變;刪掉的正是選中的那一顆,照下一段。
 
 **刪掉分頁**【AI 推導】:
-
-- **選中的換到哪**:選中的分頁原本在、後來被拿掉,產品沒有同時改選別的 → 選隔壁(下一顆能用的,沒有就上一顆;整批換成另一組分頁、隔壁也不在了,就選第一顆能用的),不管焦點在哪,手動切換(`activationMode="manual"`)也一樣,內容不會空白。`onValueChange` 通知一次;產品自己控制(傳 `value`)時換不換由產品。拿掉的是沒選中的 → 不換。
+- **選中的換到哪**:選中的分頁原本在、後來被拿掉,產品沒有同時改選別的 → 選隔壁(下一顆能用的,沒有就上一顆;整批換成另一組分頁、隔壁也不在了,就選第一顆能用的),不管焦點在哪,手動切換(`activationMode="manual"`)也一樣,內容不會空白。`onValueChange` 通知一次;產品自己控制(傳 `value`)時換不換由產品。拿掉的是沒選中的 → 不換。**產品在自己的 effect 裡才改選別頁**:最後照產品的,但會先通知一次隔壁。要省掉那一次,在拿掉它的同一次更新裡改 `value`。
 - **不選的兩種**:當時一顆都不剩(整排清空再填回來,例:重新載入)、選中的那一顆還沒載入。
-- **產品在自己的 effect 裡才改選別頁**:最後照產品的,但會先通知一次隔壁。要省掉那一次,在拿掉它的同一次更新裡改 `value`。
 - **焦點**:分頁被拿掉時焦點在它、它的 `inlineAction`(「⋯」、「✕」)、它的內容,或從這些地方開的浮層裡 → 接到下一顆分頁,沒有下一顆就上一顆(`../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」);在別處 → 不搶。晚一點才拿掉(等伺服器回應)也一樣,產品不用自己叫 `focusAfterCollectionRemoval`;同一刻拿掉而且叫了,就照它的落點。
 - **前例**:React Aria([Tabs](https://react-aria.adobe.com/Tabs))的 `useTabListState` 在選中的那一顆從清單裡不見時也自己選別的、不看焦點([@react-stately/tabs 3.8.0 原始碼](https://unpkg.com/@react-stately/tabs@3.8.0/src/useTabListState.ts)第 43–52 行,註解「Ensure a tab is always selected (in case no selected key was specified or if selected item was deleted from collection)」)。不同的兩點:它選第一個能用的,這裡選隔壁(跟焦點接到同一顆);它受控時不替產品選,這裡會通知。
 

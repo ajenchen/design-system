@@ -129,7 +129,7 @@ const MUTANTS = [
   ['month', 'month', '每次打開都回到一開始那個月(修前)', 'components/DateGrid/date-grid.tsx', swap(/turnedTo \?\? startRef/, 'startRef')],
   ['month-picked', 'month-picked', '跟著產品改的 defaultMonth 跳', 'components/DateGrid/date-grid.tsx', swap(/if \(!startRef\.current\.shown\) /)],
   ['range-time', 'range-time', '每次打開都忘掉先選的時間(修前)', 'components/DatePicker/date-picker.tsx', swap(/if \(!open \|\| pendingEndRef\.current !== activeEnd\) /)],
-  ['viewer', 'viewer', '每次打開都回到第一個檔(修前)', 'components/FileViewer/file-viewer.tsx', swap(/isNewOpen\(open, initialIndex, files\.length, indexProp\) && /)],
+  ['viewer', 'viewer', '每次打開都回到第一個檔(修前)', 'components/FileViewer/file-viewer.tsx', swap(/const isNewOpen = useOncePer\(\)/, 'const again = React.useRef(0); React.useEffect(() => () => { again.current += 1 }, []); const once = useOncePer(); const isNewOpen = (...now: unknown[]) => once(...now, again.current)')],
   ['viewer-failed', 'viewer-failed', '失敗的大圖一打開就重新載入(修前)', 'components/FileViewer/file-viewer.tsx', swap(/return retryBehind\(file\.url, clear\)/, 'return clear()')],
   ['viewer-failed-thumb', 'viewer-failed', '失敗的縮圖一打開就重新載入(修前)', 'components/FileViewer/file-viewer.tsx', swap(/isNewPick\(activeIndex, activeSrc\)/, 'true')],
   ['zoom', 'zoom', '每次打開都重設倍率(修前)', 'components/FileViewer/image-renderer.tsx', swap(/if \(!isNewUrl\(file\.url\)\) return\n/)],
