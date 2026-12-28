@@ -70321,16 +70321,18 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "title": "試算表開 experimentalActiveEditorController 時,多人格按 Esc 退出編輯,焦點停在格裡的大頭貼,不在表格上",
+      "title": "開 experimentalActiveEditorController 時,點在大頭貼上選多人格再按 Esc 退出編輯,焦點停在格裡的大頭貼,不在該回的地方",
       "rootCause": "active-editor-controller-people-focus",
       "valueGate": "①",
-      "suggestion": "讓這個參數退出編輯時走跟預設同一段還焦點。沒有試過",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.168。①:規格 packages/design-system/src/components/DataTable/data-table.spec.md:767「格裡自己能停的東西(人員欄的大頭貼)不搶這一站」,開了這個實驗參數時,多人格退出後焦點停在大頭貼上。預設的就地編輯與一般試算表沒有這個錯",
+      "suggestion": "讓這個參數退出編輯時走跟預設同一段還焦點",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168(這一版做完)。①:規格 packages/design-system/src/components/DataTable/data-table.spec.md:767「格裡自己能停的東西(人員欄的大頭貼)不搶這一站」,開了這個實驗參數時,多人格退出後焦點停在大頭貼上。預設的就地編輯與一般試算表沒有這個錯",
       "evidence": [
-        "2026-12-28 同一種步驟跑兩次都一樣:試算表選多人格 → Enter 打開名單 → Esc,document.activeElement 是格裡的大頭貼;同一個模式的文字、連結、數字、換行、人員、單選、日期格都回到表格"
+        "2026-12-28 同一種步驟跑兩次都一樣:點在大頭貼上選多人格 → Enter 打開名單 → Esc,document.activeElement 是格裡的大頭貼;同一個模式的文字、連結、數字、換行、人員、單選、日期格都回到表格。點格子的空白處不會;一般模式開這個參數也會,不只試算表",
+        "做完:packages/design-system/src/components/DataTable/data-table.tsx,兩種編輯器共用同一個落點",
+        "檢查:scripts/gates/browser/data-table-click-outside-invariant.mjs"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1470",
