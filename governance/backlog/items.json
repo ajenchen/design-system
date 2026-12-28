@@ -65158,9 +65158,9 @@
       "title": "表格捲到中間、前面插入列時,看到的列會往下移",
       "rootCause": "rows-inserted-above-shift-viewport",
       "valueGate": "recordOnly",
-      "suggestion": "維持現狀,不改",
+      "suggestion": "不用做,已由 BL-1450 改好",
       "status": "dropped",
-      "droppedReason": "跟 AG Grid 一致,0.1.0-beta.167 也一樣:捲動位置不動,看到的內容往下移",
+      "droppedReason": "結論已被取代:0.1.0-beta.168 改成看得到的列停在原處(3a4023c88,BL-1450;規格 data-table.spec.md「上面的列多了、少了,看得到的列停在原處」)。原本的理由是「跟 AG Grid 一致,0.1.0-beta.167 也一樣:捲動位置不動,看到的內容往下移」,不再適用;這一筆不另外做",
       "evidence": [
         "AG Grid 37.0.0 實跑(600 列、捲到 5000、前面插 30 列),逐筆加入與整份換新兩種,第一列都是 B117 → B87、捲動位置不動;我們 B125 → B95,0.1.0-beta.167 B126 → B96",
         "https://github.com/ag-grid/ag-grid/blob/96b0f12ca835a4d56abd43f883f78ead7e7d8612/packages/ag-grid-community/src/rendering/rowRenderer.ts#L976-L984 更新後只有「換新資料時捲回最上面」,沒有留住看到的那一列"
