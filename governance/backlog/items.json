@@ -69940,15 +69940,15 @@
       "goalLink": {
         "none": "新功能;八塊量的是品質、速度與治理,沒有這個組成"
       },
-      "title": "直式分頁:規格與型別收得下 orientation=\"vertical\",畫出來還是橫的",
+      "title": "直式分頁還沒做:收到 orientation=\"vertical\" 也當橫的",
       "rootCause": "tabs-vertical-not-implemented",
       "valueGate": "recordOnly",
       "suggestion": "型別不動、不標停用;執行時一律當橫的(畫面、讀屏、方向鍵一致),規格寫「直式還沒做,收到也當橫的」。直式的長相要做時,由使用者先定",
       "status": "open",
-      "orderReason": "排 0.1.0-beta.168:使用者說「確認是不符合最佳實務的 bug 或漂移，全部這一版追根究柢修好，不要留到下一版；「產品沒用到」「上一版就這樣」不是不修的理由，不可能或不建議的用法才不管；真的試過收不了、有合理理由的才列暫緩。」(2026-12-28T09:07:52Z,uuid c4df1934-ac76-8d60-b923-2f16e7e70f3f;整則的前半)。這句是通則,他沒有單獨說過這一件,所以分診沒有標 ③",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 還沒做的功能,不是壞掉的功能;收到直的,畫面、讀屏、方向鍵都跟橫的一樣(tabs.spec.md 寫明),長相要先由使用者定;② CI 不紅;③ 使用者沒有針對這件說過話",
       "evidence": [
         "2026-12-27 量:傳 orientation=\"vertical\",分頁照樣排成橫的,讀屏說是直的,方向鍵也不對;0.1.0-beta.167 一樣。這一版先把規格改成「直式還沒做,目前只有橫的」",
-        "先前排下一版時寫的理由(現在改排這一版):① 還沒做的功能,不是壞掉的功能;tabs.spec.md 已寫明目前只有橫的,長相要先由使用者定;② CI 不紅;③ 使用者沒有針對這件說過話"
+        "2026-12-28 錯的那一半修好:packages/design-system/src/components/Tabs/tabs.tsx 固定當橫的,讀屏與方向鍵對得上畫面;檢查:scripts/gates/browser/modifier-keys-invariant.mjs 的 tabs-turned。剩下的是直式的長相,新功能"
       ],
       "verifiedAt": "c31c1d5e1"
     },

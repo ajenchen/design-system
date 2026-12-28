@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#帶修飾鍵的組合 「自己接方向鍵、`Home`、`End`、`PageUp`、`PageDown` 的元件,按著 `Alt`、`Ctrl`、`⌘` 時一律不處理」
+ * @implements packages/design-system/src/components/Tabs/tabs.spec.md#內部結構 「畫面、讀屏說的方向、方向鍵都跟橫的一樣」
  * @gate-contract
  *   保證: 按著 Alt、Ctrl、⌘ 的方向鍵與頭尾鍵不是給元件的:值與焦點都不動、不擋瀏覽器的預設、照樣往外傳(Alt+← 回得了上一頁,產品的快捷鍵收得到)。
  *        每個自己接這些鍵的元件一列;單獨按那個鍵一定有作用(沒有作用 = 沒量到,不算通過)。日期格與手風琴另量產品自己的 onDayKeyDown、onKeyDown 照樣收到。
@@ -8,6 +9,7 @@
  *        對照列是由 Radix 或共用鍵盤判定擋掉的元件(頁籤、單選組、分段切換、樹),本來就對,換掉那一層才會紅。
  *        單選組另量「放開比焦點先到」(BL-1450):頁面忙的時候按一下 ↓,放開先處理完、焦點才移 —— 照樣移到就選到、只回報一次;產品擋掉的值、
  *        唯讀、停用、焦點被產品擋下、之後用程式聚焦的都照舊,同一段忙的時候再點別的圓以滑鼠為準;表格的單選列同一條。順序由頁面自己造(按下時塞住主執行緒,直到放開已經在排隊),不靠睡幾毫秒。
+ *        另量傳了還沒做的方向(頁籤傳直的):位置、讀屏說的方向、四個方向鍵的落點都跟沒傳一樣。
  *        FileViewer 與輪播的同一條在 overlay-shortcut-scope-invariant.mjs,圖表也是。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 拿掉每一處的判斷,必須剛好紅它的那幾列。
  *   綠: 現行原始碼每一列都符合。量不到 = 儀器失效,不得讀成通過。
@@ -37,7 +39,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/design-system/componen
 import { Select } from '@/design-system/components/Select/select'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
-import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
 import { TimeColumns } from '@/design-system/components/TimePicker/time-columns'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { TreeItem, TreeView } from '@/design-system/components/TreeView/tree-view'
@@ -53,6 +55,7 @@ const TERMS = ['月結三十天', '月結六十天', '貨到付款'].map((label,
 const quick = (props: any, onFocus?: any) => <RadioGroup aria-label="付款條件" onValueChange={(v) => w.__heard.push(v)} {...props}>{['a', 'b', 'c', 'd'].map((v) => <RadioGroupItem key={v} value={v} label={'條件 ' + v} disabled={v === 'c'} onFocus={onFocus} />)}</RadioGroup>
 const table = () => <DataTable aria-label="設備清單" columns={COLS} data={ROWS} getRowId={(r: any) => r.id} maxHeight="none" selectable="single" defaultSelection={{ mode: 'include', ids: ['r0'] }} onSelectionChange={(next: any) => w.__heard.push(...next.ids)} />
 const menu = () => <DropdownMenu><DropdownMenuTrigger asChild><button>更多</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuSub><DropdownMenuSubTrigger>匯出</DropdownMenuSubTrigger><DropdownMenuSubContent><DropdownMenuItem>試算表</DropdownMenuItem><DropdownMenuItem>簡報</DropdownMenuItem></DropdownMenuSubContent></DropdownMenuSub><DropdownMenuItem>列印</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+const turned = (id: string, orientation: any, draw: any) => ({ [id]: () => draw({ orientation }), [id + ':plain']: () => draw({}) })
 const CASES: Record<string, () => React.ReactNode> = {
   rating: () => <Rating aria-label="滿意度" defaultValue={3} />,
   month: () => calendar('month'),
@@ -74,6 +77,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   'date-typed': () => <DatePicker aria-label="到貨日" typeable value="2026-12-20" onChange={() => {}} />,
   'time-field': () => <TimePicker aria-label="到貨時間" value="10:30" onChange={() => {}} />,
   tabs: () => <Tabs defaultValue="b"><TabsList>{['a', 'b', 'c'].map((v) => <TabsTrigger key={v} value={v}>{'分頁 ' + v}</TabsTrigger>)}</TabsList></Tabs>,
+  ...turned('tabs-turned', 'vertical', (way) => <Tabs {...way} defaultValue="b"><TabsList aria-label="工單">{['a', 'b', 'c'].map((v) => <TabsTrigger key={v} value={v}>{'分頁 ' + v}</TabsTrigger>)}</TabsList><TabsContent value="b">明細</TabsContent></Tabs>),
   segmented: () => <SegmentedControl aria-label="檢視" defaultValue="b">{['a', 'b', 'c'].map((v) => <SegmentedControlItem key={v} value={v}>{'檢視 ' + v}</SegmentedControlItem>)}</SegmentedControl>,
   radio: () => <RadioGroup aria-label="付款條件" defaultValue="b">{['a', 'b', 'c'].map((v) => <RadioGroupItem key={v} value={v} label={'條件 ' + v} />)}</RadioGroup>,
   'radio-quick': () => quick({ defaultValue: 'b' }),
@@ -151,6 +155,28 @@ const row = ({ id, group = id, what, at, read, keys, before = [], click, opens, 
   if (got !== want) bad.push(`產品自己聽的只收到 ${got} 次`)
   return [bad.length === 0, bad.length ? bad.join(';') : `${want} 種組合都不動${opens ? ',Alt+ArrowDown 打得開' : ''}`]
 } })
+
+/** 傳了還沒做的方向,要跟沒傳一樣。[id, 元件, 傳了什麼, 要對的東西, 從哪一項按];不傳的那一組是同名加 `:plain` */
+const TURNED = [
+  ['tabs-turned', '頁籤', 'orientation="vertical"', '[role="tab"], [role="tabpanel"]', '[role="tab"][aria-selected="true"]'],
+].map(([id, name, passed, parts, at]) => ({ id, group: id, show: id, what: `${name}傳 ${passed}(還沒做):畫面、讀屏說的方向、四個方向鍵都跟沒傳一樣`, run: async ({ page }) => {
+  const measure = async (show) => {
+    const got = {}
+    for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp']) {
+      await page.evaluate((show) => window.__show(show), show); await untilSettled(page)
+      got['畫面'] ??= await page.locator(`[data-case] :is(${parts})`).evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(',') }).join(' '))
+      got['讀屏'] ??= await page.evaluate(() => document.querySelector('[data-case] [aria-orientation]')?.getAttribute('aria-orientation') ?? '沒說')
+      await page.locator(`[data-case] :is(${at})`).first().focus(); await untilSettled(page)
+      const from = await page.evaluate(FOCUSED); await page.keyboard.down(key); await untilSettled(page); await page.keyboard.up(key); await untilSettled(page)
+      const to = await page.evaluate(FOCUSED); got[key] = to === from ? '不動' : `到「${to}」`
+    }
+    return got
+  }
+  const plain = await measure(`${id}:plain`), turned = await measure(id)
+  if (!Object.entries(plain).some(([what, at]) => what.startsWith('Arrow') && at !== '不動')) throw new InstrumentError(`${id}:沒傳的那一組方向鍵都沒有作用`)
+  const bad = Object.keys(plain).filter((what) => plain[what] !== turned[what])
+  return [bad.length === 0, bad.map((what) => `${what}:沒傳 ${plain[what]}、傳了 ${turned[what]}`).join(';') || `讀屏 ${plain['讀屏']}、→ ${plain.ArrowRight}、↓ ${plain.ArrowDown},都一樣`]
+} }))
 
 const CHECKED = '[role="radio"][aria-checked="true"]'
 /**
@@ -243,6 +269,7 @@ const MUTANTS = [
   ['submenu', 'components/DropdownMenu/dropdown-menu.tsx', bare(/skipModified\((props\.onKeyDown)\)/)],
   ['menu-button', 'components/DropdownMenu/dropdown-menu-keyboard.ts', gone(/; if \(!isOpenKey\(e\)\) skipModified\(\)\(e\)/)],
 ].map(([id, file, apply]) => ({ id: `${id}-steals`, group: id, what: `${CELLS.find((c) => c.id === id).what}不分有沒有按著修飾鍵(修前)`, file, red: [id], apply }))
+MUTANTS.push({ id: 'tabs-turned-through', group: 'tabs-turned', what: '頁籤把收到的方向照樣往下傳(修前)', file: 'components/Tabs/tabs.tsx', red: ['tabs-turned'], apply: gone(/\n +orientation="horizontal"(?=\n)/) })
 const RADIO = 'components/RadioGroup/radio-group.tsx', PRESS = 'lib/radio-arrow-press.ts'
 MUTANTS.push(
   { id: 'radio-late-skips', group: 'radio', what: '放開比焦點先到就不選(修前)', file: PRESS, red: ['radio-quick', 'radio-refused', 'radio-form', 'radio-outside', 'radio-tab'], apply: (s) => replaceOnce(s, /queueMicrotask\(.*\)\n/, 'void hear\n') },
@@ -269,4 +296,4 @@ MUTANTS.push({ id: 'days-product-deaf', group: 'days', what: '日期格擋掉之
 /** 平常的兩倍:頁面九成以上的時間在等靜止,不在算。讀的是按鍵之後的結果、不是時間,慢一點也不會讀錯 */
 const LANES = lanesFromArgs(process.argv, DEFAULT_BROWSER_LANES * 2)
 const launch = () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-process.exitCode = await runSourceRows({ name: 'modifier-keys', harness: HARNESS, selftest: process.argv.includes('--selftest'), lanes: LANES, launch, rows: [...CELLS.map(row), ...QUICK], mutants: MUTANTS })
+process.exitCode = await runSourceRows({ name: 'modifier-keys', harness: HARNESS, selftest: process.argv.includes('--selftest'), lanes: LANES, launch, rows: [...CELLS.map(row), ...TURNED, ...QUICK], mutants: MUTANTS })
