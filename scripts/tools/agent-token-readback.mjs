@@ -2503,7 +2503,7 @@ async function main() {
     const returned = returnCountsOf(args.returns, packageNames)
     if (fixes.problems.length || returned.problems.length) { console.error(`✗ 合回點紀錄不寫:\n  ${[...fixes.problems, ...returned.problems].join('\n  ')}`); process.exit(1) }
     // 一筆 = 一個合回點:head = 推到 PR、CI 讀回的 commit;covers = head 之前還沒被任何一筆涵蓋的合回 merge commit(從 git 算)
-    const git = (gitArgs) => { const out = spawnSync('git', gitArgs, { encoding: 'utf8' }); return { ok: out.status === 0, stdout: out.stdout || '' } }
+    const git = (gitArgs) => { const out = spawnSync('git', gitArgs, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return { ok: out.status === 0, stdout: out.stdout || '' } }
     const headRead = git(['rev-parse', '--verify', `${args.head || 'HEAD'}^{commit}`])
     const headSha = headRead.ok ? headRead.stdout.trim() || null : null
     if (!headSha) { console.error(`✗ 合回點紀錄不寫:讀不到 --head=${args.head || 'HEAD'} 這個 commit`); process.exit(1) }
