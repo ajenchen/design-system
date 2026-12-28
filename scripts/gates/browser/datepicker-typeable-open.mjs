@@ -160,12 +160,12 @@ const hField='#field [data-field-mode]'
 const H_LOCALES='zh-TW zh-CN zh-HK ja-JP ko-KR en-US en-GB en-CA en-AU en-ZA en-IN en-SG en-NZ en-IE en-PH en-MY fr-FR fr-CA de-DE es-ES es-MX pt-BR it-IT nl-NL sv-SE da-DK nb-NO fi-FI pl-PL tr-TR vi-VN th-TH id-ID ms-MY hu-HU lt-LT cs-CZ ru-RU uk-UA hi-IN ar-EG he-IL fa-IR'.split(' ')
 /** 一列 = 裝一個欄位、做動作、回 null(符合)或一句說明;tz 沒寫 = Asia/Taipei */
 const H_ROWS={
-  'H-unchanged':{title:'可打字欄位只是經過(聚焦 → Tab):值不變、不送 onChange、不標錯 —— en-GB / de-DE 日月順序、只顯示月日、帶秒、中文長格式',run:async(h)=>{
+  'H-unchanged':{title:'可打字欄位只是經過(聚焦 → Tab):值不變、不送 onChange、不標錯 —— en-GB / de-DE 日月順序、只顯示月日、只顯示年月、帶秒、中文長格式',run:async(h)=>{
     const bad=[]
     for(const [value,props] of [
       ['2026-07-05',{locale:'en-GB'}],['2026-07-05',{locale:'de-DE'}],['2026-07-25',{locale:'en-GB'}],['2026-07-05',{}],
       ['2026-07-05T14:30:00',{locale:'en-GB',showTime:true}],['2026-07-05T14:30:45',{locale:'en-US',showTime:true}],
-      ['2026-07-05',{locale:'en-US',formatOptions:{month:'numeric',day:'numeric'}}],['2026-07-05',{formatOptions:{year:'numeric',month:'long',day:'numeric'}}],
+      ['2026-07-05',{locale:'en-US',formatOptions:{month:'numeric',day:'numeric'}}],['2026-07-05',{formatOptions:{year:'numeric',month:'long',day:'numeric'}}],['2026-07-05',{formatOptions:{year:'numeric',month:'2-digit'}}], // 只寫年月:讀不回一天,拿去解析就會標錯
     ]){
       await h.show({kind:'date',value,props:{typeable:true,...props}})
       const shown=await h.text(); await h.d.focus('#field input'); await h.d.press('Tab')
