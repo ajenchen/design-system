@@ -59,7 +59,7 @@
  *            突變 vis-search-outside-body、sort-body-unmarked 各把一處改回修前(後者紅「一條都沒有」那一列:有欄位時,整個浮層找也先找到欄位),
  *            open-focus-dropdown-not-field 弄壞共用的「可以填的優先」,紅排序、篩選兩列與窄視窗那一列(一打開就往右捲)。
  *            篩選面板沒有條件時第一次打開(2026-12-23;平面、進階分組、由儲存格帶入欄位):焦點 = 自動補上的第一列的「篩選欄位」,而且只對外送出一次 onChange
- *            (帶入欄位另有一次)、值剛好一條條件。修前補那一列晚一輪才畫,焦點落在「加篩選」(突變 filter-first-row-late);只改補列、不改帶入欄位,
+ *            (帶入欄位也是一次:不先補空白列再換掉,突變 filter-prefill-after-blank)、值剛好一條條件。修前補那一列晚一輪才畫,焦點落在「加篩選」(突變 filter-first-row-late);只改補列、不改帶入欄位,
  *            焦點會落在馬上被換掉的那一列(突變 filter-prefill-late)。
  *        (8) 刪掉**一條**(2026-12-22;data-table.spec.md L4「Trash / 刪除」,順序的 owner = keyboard-model-canonical.md「鍵盤移除接力」):鍵盤按一條的刪除鈕 →
  *            焦點 = 下一條的刪除鈕 → 沒有下一條 = 上一條的 → 刪光 = 「加排序 / 加篩選」(按下那一刻停用也一樣);巢狀:只在同一個群組裡接,群組刪光 =
@@ -124,7 +124,7 @@ const FILTER = 'components/DataTable/data-table-filter-panel.tsx'
 const HOOK = 'components/DataTable/lib/panel-bulk-action.tsx'
 const VIS = 'components/DataTable/data-table-column-visibility-panel.tsx'
 const WIDTH_LIB = 'components/DataTable/lib/panel-width.ts'
-const FILTER_FIRST_ROW = /(const initialMountDoneRef = React\.useRef\(false\)\n  )useLayoutEffect(\(\(\) => \{)/
+const FILTER_FIRST_ROW = /(打開一次通知兩次\)\n  )useLayoutEffect(\(\(\) => \{)/
 const FILTER_PREFILL = /(\/\/ Prefill from cell [^\n]*\n  )useLayoutEffect(\(\(\) => \{)/
 const FILTER_ROW_MIN = /return `min\(\$\{panelFloor\} - 2 \* var\(--layout-space-loose\), max\(0px, .*?\* 9999\)\)`/
 const POPOVER = 'components/Popover/popover.tsx'
@@ -674,6 +674,13 @@ const MUTANTS = [
     file: FILTER,
     expectRed: ['filter-first-prefill-landing'],
     apply: (src) => replaceOnce(src, FILTER_PREFILL, '$1React.useEffect$2'),
+  },
+  {
+    id: 'filter-prefill-after-blank',
+    what: '修前:帶入欄位時先補一條空白的、再換成帶入的那一條 → 打開一次通知兩次',
+    file: FILTER,
+    expectRed: ['filter-first-prefill-landing'],
+    apply: (src) => replaceOnce(src, /initialMountDoneRef\.current = true\n(\s*const cond)/, '$1'),
   },
   {
     // 取代「篩選面板 body 沒標 data-popover-body」:可以填的欄位優先之後(BL-1450),整個浮層找也先找到第一列的欄位下拉,拿掉標記落點不變;這個面板打開時一定有一列條件,沒有「一條都沒有」的情境
@@ -1963,7 +1970,7 @@ async function runChecks(page) {
   for (const [sc, id, sends, fields, title] of [
     ['filter-first', 'filter-first-landing', 1, [''], '篩選面板沒有條件、第一次打開 → 焦點在自動補上的第一列「篩選欄位」(修前落在「加篩選」)'],
     ['filter-first-nested', 'filter-first-nested-landing', 1, [''], '進階分組沒有條件、第一次打開 → 焦點在第一個群組第一列的「篩選欄位」'],
-    ['filter-first-prefill', 'filter-first-prefill-landing', 2, ['category'], '由儲存格帶入欄位、第一次打開 → 焦點在帶入的那一列「篩選欄位」'],
+    ['filter-first-prefill', 'filter-first-prefill-landing', 1, ['category'], '由儲存格帶入欄位、第一次打開 → 焦點在帶入的那一列「篩選欄位」,只送一次'],
   ]) {
     await scene(sc)
     const landing = await page.evaluate(() => window.__probeLanding())

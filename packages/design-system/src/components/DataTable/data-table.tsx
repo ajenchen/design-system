@@ -107,6 +107,7 @@ import { formatCount } from '@/design-system/lib/format-count'
 export type { DataTableRowMoveAction, DataTableRowMovePosition } from './lib/row-move'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { usePick } from '@/design-system/hooks/use-pick'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { claimLanding } from '@/design-system/lib/landing-claims'
 import { handFocusTo, isFocusLost, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
@@ -806,15 +807,12 @@ function applySelectIds(
   ids: string[],
   willSelect: boolean,
 ): DataTableSelection {
-  if (sel.mode === 'include') {
-    const set = new Set(sel.ids)
-    ids.forEach((id) => { if (willSelect) set.add(id); else set.delete(id) })
-    return { mode: 'include', ids: Array.from(set) }
-  }
-  // all 模式:選取 = 全集 − excluded → willSelect 移出 excluded;取消選取 加進 excluded
-  const set = new Set(sel.excluded)
-  ids.forEach((id) => { if (willSelect) set.delete(id); else set.add(id) })
-  return { mode: 'all', excluded: Array.from(set) }
+  // all 模式:選取 = 全集 − excluded → 選 = 移出 excluded、取消選取 = 加進 excluded
+  const all = sel.mode === 'all', set = new Set(all ? sel.excluded : sel.ids), had = set.size
+  ids.forEach((id) => { if (willSelect === all) set.delete(id); else set.add(id) })
+  // 只會加或只會減,所以數量沒變 = 內容沒變 → 原樣還回去(不通知;hooks/use-pick.ts)。跟去過重的比:產品給的可能有重複的 id
+  if (set.size === had) return sel
+  return all ? { mode: 'all', excluded: Array.from(set) } : { mode: 'include', ids: Array.from(set) }
 }
 // 上下內距讀同一個值 --table-cell-py(2026-12-12 BL-447:有下分隔線的列,公式在格子層扣掉線寬 —— 第一行在看得到的區域置中、
 // 上下相等;data-table.css「格子的上下內距」段,規則 = data-table.spec.md「四、行高模式」)。分隔線由列上的 data-row-divider 旗標畫(lib/row-divider.ts)。
@@ -2770,11 +2768,12 @@ function DataTableInner<TData extends RowData>(
   // 受控值直接用 consumer 傳進來的物件,不在這裡另做新物件(2026-09-08 捲動卡頓根因之一,Codex R6 第 2 步時抓到:
   // 當時把 string[] 簡寫正規化成新物件,controlled 模式下 `selection` 身分每步都變 → toggleRow / 列元素快取 /
   // 一切依賴 selection 的 memo 每步失效 → 整張表每個滾輪刻度重繪。2026-11-16 簡寫移除後不再需要正規化)。
-  const [selection, setSelection] = useControllable<DataTableSelection>({
+  const [selection, putSelection] = useControllable<DataTableSelection>({
     value: selectionProp,
     defaultValue: defaultSelection ?? { mode: 'include', ids: [] },
     onChange: onSelectionChange,
   })
+  const setSelection = usePick(selection, putSelection)
   // Shift-click anchor:存最後一次「單擊」的 row id,shift-click 時做區間選
   const anchorRowIdRef = React.useRef<string | null>(null)
 
@@ -2976,12 +2975,11 @@ function DataTableInner<TData extends RowData>(
   // 保留),原 effect 無 gate → callback 每 mousemove fire 一次;docblock 明文建議 consumer
   // 在此 callback 做 width persistence(localStorage / URL / API)= 每 mousemove I/O。
   // → 拖拉中不 fire、也不推進 snapshot(保留 drag 前基準),放開才 fire 一次最終寬度(下方 `liveColumnResizeRef`)。
-  // 非 drag 路徑(「自動調整寬度」menu 的 setColumnSizing)不經它,照舊當場 fire。
   const columnSizingState = table.store.state.columnSizing
   const prevColumnSizingRef = React.useRef(columnSizingState)
   // 2026-09-02 SSOT 收斂:欄寬把手改消費 patterns/resize-handle(與 AgentPanel 同元件),拖拉中的
-  // live 更新不再經 TanStack getResizeHandler → 以本 ref 標記「拖拉中」讓下方 effect 不 fire;
-  // 放開 / 鍵盤每步由 onValueCommit 直接 fire onColumnResize 並推進 snapshot(避免 effect 二次 fire)。
+  // live 更新不再經 TanStack getResizeHandler → 以本 ref 標記「拖拉中」讓下方 effect 不 fire;放開 / 鍵盤每步由 onValueCommit 解除。
+  // onColumnResize 只有下方 effect 一個出口:跟上次通知的寬不同才 fire(「自動調整寬度」原本自己又 fire 一次;到了上限再按 End 也 fire)。
   const liveColumnResizeRef = React.useRef(false)
   // 用指標拖欄寬的期間,列照「開始拖那一刻」的欄寬快取、不重畫;被拖那一欄的格子寬由下方 layout effect 直接寫(2026-12-22)。
   // 為什麼:欄寬是列元素快取的全表依賴,每動一步整張表掛著的列全部重畫。
@@ -5886,8 +5884,7 @@ function DataTableInner<TData extends RowData>(
   // 通過篩選的列 id:列模型換身分(重新載入 / 編輯回填)但這組 id 沒變時沿用上一份清單,Set 與下面的 filter effect 都只跟著它走。
   // 讀篩選後、分頁與展開之前的列模型(`flatRows` 含每一層子列),不讀畫面上的列(`rows`):收合的子列、別頁的列都還通過篩選,不能因為此刻看不到就清掉它們的選取
   // (data-table.spec.md「L5:分頁」:跨頁已選 ids 翻頁不清除;L2 七:只有被篩掉的才清)。
-  // Set 必須只依賴這份清單、不能依賴 rows:useControllable 的 setter 在 controlled 模式下**無條件**呼叫 onSelectionChange,
-  // Set 若跟著 rows 換身分,filter effect 就會在每次 rows 換身分時把同一份 selection 再回報 consumer 一次。
+  // Set 必須只依賴這份清單、不能依賴 rows:Set 若跟著 rows 換身分,filter effect 會在每次 rows 換身分時白跑一遍。
   const filteredFlatRows = table.getFilteredRowModel().flatRows
   const filteredRowIds = useStableList(React.useMemo(() => filteredFlatRows.map(r => r.id), [filteredFlatRows]))
   const filteredRowIdsSet = React.useMemo(() => new Set(filteredRowIds), [filteredRowIds])
@@ -6225,7 +6222,6 @@ function DataTableInner<TData extends RowData>(
       const next = Math.min(Math.max(lo, Math.ceil(natural) + AUTO_FIT_BUFFER), meta?.maxWidth ?? Infinity)
       header.column.resetSize()
       table.setColumnSizing(prev => ({ ...prev, [header.column.id]: next }))
-      onColumnResize?.(header.column.id, next)
     }
     // 選單每一項做什麼。排序三項的結果都經 lib/sort-cycle.ts `nextSorting`(與表頭點擊同一支):
     // 升冪 / 降冪只列這一欄目前不是的那個方向(`columnMenuShowsSortDirection`;選了沒變化的不列,多重排序也看這一欄自己;
@@ -6444,11 +6440,7 @@ function DataTableInner<TData extends RowData>(
                 }
                 table.setColumnSizing((prev) => ({ ...prev, [colId]: next }))
               }}
-              onValueCommit={(final) => {
-                liveColumnResizeRef.current = false
-                prevColumnSizingRef.current = { ...prevColumnSizingRef.current, [colId]: final }
-                onColumnResize?.(colId, final)
-              }}
+              onValueCommit={() => { liveColumnResizeRef.current = false }}
               // 只點一下(或拖回原點)不 commit(resize-handle.spec.md API 段,2026-10-14):拖拉結束一律解除「拖拉中」標記,
               // 否則下方 effect 會一直以為還在拖、之後「自動調整寬度」選單的寬度變化永遠不回報
               onDraggingChange={(dragging) => {
@@ -6722,7 +6714,7 @@ function DataTableInner<TData extends RowData>(
   // 表頭元件重繪(fiber 歸因實測)。與列快取同款:deps 全等就回同一個元素,React 在表頭 fiber 直接 bailout。
   // `headerEpochDeps` 由 scripts/gates/static/data-table-row-cache-deps-invariant.mjs 機械對照 renderHeaderRowFresh 的外層變數。
   const headerEpochDeps: unknown[] = [
-    rowRenderEpoch, enableColumnReorder, headerCheckedState, selectableVisibleIds, onColumnFilterTrigger, onColumnResize, toggleHeaderCheckbox,
+    rowRenderEpoch, enableColumnReorder, headerCheckedState, selectableVisibleIds, onColumnFilterTrigger, toggleHeaderCheckbox,
     enableColumnMenu, headerRowHeight,
     // 2026-12-11 BL-408:表頭選取格畫不畫全選勾選框(showSelectAll)
     selectAllEnabled,

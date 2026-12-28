@@ -10,6 +10,7 @@
  * @implements packages/design-system/src/components/Input/input.spec.md#寬度(`width`;Auto-width AR46,2026-04-21) 「寬度上限 = 父容器可用寬(wrapper `inline-flex w-auto max-w-full`);超過後 input 不再增寬」
  * @implements packages/design-system/src/components/Rating/rating.spec.md#邊界案例 「滑鼠停在星上時按方向鍵、`Home`、`End`:收掉滑鼠的預覽,畫鍵盤改好的分數」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#選值控件的狀態 API 共同理由(Dim 26) 「改值、重設、離開欄位、拖寬、關閉浮層,都通知原來那一筆的回呼」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六、Selection × filter / sort 互動 「第一次畫出來、換資料後選的還是那幾列、已經全選再按 Ctrl+A,都不呼叫 `onSelectionChange`」
  * @gate-contract
  *   保證: 控件的值怎麼顯示、怎麼改、怎麼送出。
  *        Checkbox / Switch 的檢視與唯讀只有圖示、沒有文字(長出文字 = 這裡紅,改去 field-view-font-size-invariant.mjs 量字級);部分勾選是橫槓。
@@ -23,6 +24,7 @@
  *        依內容寬(hug-room):值很長時欄位最多跟容器一樣寬,夾在一句話中間、單獨一塊、直排、橫排都一樣;值很短時照內容寬。
  *        換到另一筆、還在載入時(pending-*):畫面上還是原來那一筆,改值、改行事曆的事件、離開欄位、重設、拖寬、收合選單、版面代為關閉 AI 面板、換反白、開關浮層都算在它身上,不是還沒到的那一筆。
  *        開合、位置、看哪個月、目前頁傳 null(null-*):跟沒給一樣 —— 照預設畫、點了自己會動、照樣通知(`hooks/use-controllable.ts` 檔頭)。
+ *        沒有變就不通知(once-*):資料表第一次畫出來、換資料、已經全選再按 Ctrl+A,不通知選取;欄寬一次調整只通知一次,寬沒變不通知。真的變了的那一次照樣通知,而且值對;產品給的選取有重複的列、產品晚一點才收下,都不會少通知。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *        量字的那一列(group-names 窄到換行)靠中文字寬把版面撐成要量的樣子,先確認中文由真的中文字型畫(probeCjkFont);不成立 = 儀器失效。
@@ -646,5 +648,81 @@ process.exitCode ||= await runSourceRows({
     { id: 'null-menu-open-given', group: 'null', what: '側欄的開合把 null 當成有給:一開始就收著', file: 'components/Sidebar/sidebar.tsx', red: ['null-menu-open'], apply: nullAsGiven(2, 2) },
     { id: 'null-options-given', group: 'null', what: '選項清單把 null 當成有給:預設打開的沒打開(修前)', file: 'components/SelectMenu/select-menu.tsx', red: ['null-options'], apply: nullAsGiven(1, 1) },
     { id: 'null-card-given', group: 'null', what: '導覽卡把 null 當成有給:不出現', file: 'components/Coachmark/coachmark.tsx', red: ['null-card'], apply: nullAsGiven(1, 1) },
+  ],
+})
+
+// ── 沒有變就不通知(data-table.spec.md 第六節):每一步各通知了什麼都記下來,只有真的變的那一步有 ──
+const ONCE_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
+const w = window as any
+w.__sent = []; w.__late = []
+const COLS: any = [
+  { accessorKey: 'title', header: '期別', meta: { type: 'string', width: 200 } },
+  { accessorKey: 'owner', header: '負責人', meta: { type: 'string', width: 160, maxWidth: 260 } },
+]
+const ROWS = ['一', '二', '三'].map((n) => ({ id: n, title: '第 ' + n + ' 期租金', owner: '林怡君' }))
+const rowId = (r: any) => r.id
+function Leases({ start, plain, late }: any) {
+  const [rows, load] = React.useState(ROWS), [picked, pick] = React.useState<any>(start)
+  w.__accept = () => flushSync(() => w.__late.splice(0).forEach(pick))
+  w.__load = (ids: string) => flushSync(() => load(ROWS.filter((r) => ids.includes(r.id)).map((r) => ({ ...r }))))
+  return <DataTable columns={COLS} data={rows} getRowId={rowId} tableOptions={{ getRowId: rowId }} maxHeight="none" aria-label="租金" enableColumnResize onColumnResize={(id, width) => { w.__sent.push(id + ' ' + (width < 160 ? '變窄' : width)) }}
+    selectable={!plain} selection={picked} onSelectionChange={(next) => { w.__sent.push(next.mode === 'all' ? '全部扣掉 ' + next.excluded : next.ids.join('、') || '沒有'); if (late) w.__late.push(next); else pick({ ...next }) }} />
+}
+const CASES: Record<string, () => React.ReactNode> = {
+  picked: () => <Leases start={{ mode: 'include', ids: ['一', '二'] }} />,
+  all: () => <Leases start={{ mode: 'all', excluded: [] }} />,
+  plain: () => <Leases plain />,
+  twice: () => <Leases start={{ mode: 'include', ids: ['一', '一'] }} />,
+  twiceOut: () => <Leases start={{ mode: 'all', excluded: ['一', '一'] }} />,
+  late: () => <Leases late start={{ mode: 'include', ids: ['一', '二', '三'] }} />,
+}
+function App() {
+  const [id, setId] = React.useState('')
+  w.__show = (next: string) => { w.__sent = []; w.__late = []; flushSync(() => setId('')); flushSync(() => setId(next)) }
+  return <TooltipProvider><div data-harness-ready data-case={id} style={{ width: 720, padding: 24 }}>{CASES[id]?.()}</div></TooltipProvider>
+}
+createRoot(document.getElementById('root')!).render(<App />)
+`
+const load = (ids) => (page) => page.evaluate((x) => window.__load(x), ids)
+const press = (role, name, key) => (page) => page.getByRole(role, { name }).press(key)
+const selectAll = (page) => page.getByRole('checkbox').first().press('Control+a')
+const drag = (dx) => async (page) => {
+  const box = await page.getByRole('separator', { name: /負責人/ }).boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx / 2, y); await page.mouse.move(x + dx, y); await page.mouse.up()
+}
+const fit = async (page) => { await press('button', /負責人.*選單/, 'Enter')(page); await press('menuitem', '自動調整寬度', 'Enter')(page) }
+const onceRow = (id, show, what, steps) => ({
+  id, group: 'once', show, what,
+  run: async ({ page, d }) => {
+    const got = [], take = () => page.evaluate(() => window.__sent.splice(0).join(' / '))
+    for (const [name, , act] of steps) { if (act) { await act(page); await d.settle() } got.push(`${name}[${await take()}]`) }
+    return [got.join() === steps.map(([name, want]) => `${name}[${want}]`).join(), got.join(' ')]
+  },
+})
+process.exitCode ||= await runSourceRows({
+  name: 'control-value-notify-once', harness: ONCE_HARNESS, selftest: SELFTEST, lanes: LANES, launch, viewport: { width: 900, height: 500 },
+  rows: [
+    onceRow('once-load', 'picked', '選了兩列:畫出來、換資料都不通知;選的那一列沒了才通知一次', [['畫出來', ''], ['重新載入', '', load('一二三')], ['少一列沒選的', '', load('一二')], ['少一列選了的', '二', load('二')], ['放回來', '', load('一二三')]]),
+    onceRow('once-all', 'picked', '全選通知一次;已經全選再按不通知', [['畫出來', ''], ['Ctrl+A', '一、二、三', selectAll], ['再一次', '', selectAll]]),
+    onceRow('once-all-pages', 'all', '選了全部(含沒載入的):畫出來、再全選都不通知;取消一列通知一次', [['畫出來', ''], ['Ctrl+A', '', selectAll], ['取消一列', '全部扣掉 一', (page) => page.getByRole('checkbox').nth(1).click()]]),
+    onceRow('once-twice', 'twice', '產品給的選取有重複的列,勾別列照樣勾上', [['畫出來', ''], ['勾第二列', '一、二', (page) => page.getByRole('checkbox').nth(2).click()]]),
+    onceRow('once-twice-out', 'twiceOut', '選了全部、扣掉的有重複,再取消一列照樣取消', [['畫出來', ''], ['取消第二列', '全部扣掉 一,二', (page) => page.getByRole('checkbox').nth(2).click()]]),
+    onceRow('once-late', 'late', '產品還沒收下前一下就按下一下:照樣通知,最後一下才算數;收下之後再按一樣的不通知', [['畫出來', ''], ['Esc', '沒有', (page) => page.getByRole('checkbox').first().press('Escape')], ['Ctrl+A', '一、二、三', selectAll], ['收下', '', (page) => page.evaluate(() => window.__accept())], ['Ctrl+A', '', selectAll]]),
+    onceRow('once-width', 'plain', '拖寬、鍵盤、自動調整各通知一次;到了上限、已經剛好不再通知', [['畫出來', ''], ['拖寬', 'owner 200', drag(40)], ['→', 'owner 216', press('separator', /負責人/, 'ArrowRight')], ['End', 'owner 260', press('separator', /負責人/, 'End')], ['再按 End', '', press('separator', /負責人/, 'End')], ['再往外拖', '', drag(40)], ['自動調整', 'owner 變窄', fit], ['再自動調整', '', fit]]),
+  ],
+  mutants: [
+    { id: 'once-same', group: 'once', what: '跟現在一樣也通知(修前)', file: 'hooks/use-pick.ts', red: ['once-load', 'once-all', 'once-all-pages', 'once-twice', 'once-twice-out', 'once-late'], apply: (s) => replaceOnce(s, /picked === now && /, 'false && ') },
+    { id: 'once-late-lost', group: 'once', what: '只跟畫面上的比,送出還沒收下的不算 → 最後一下被吃掉', file: 'hooks/use-pick.ts', red: ['once-late'], apply: (s) => replaceOnce(s, /picked === now && .*\) return/, 'picked === now) return') },
+    { id: 'once-late-kept', group: 'once', what: '產品收下了還當成在路上', file: 'hooks/use-pick.ts', red: ['once-load', 'once-all'], apply: (s) => replaceOnce(s, /React\.useEffect\(.*\n/, '') },
+    { id: 'once-picked-copy', group: 'once', what: '逐列選:沒有變也給一份新的(修前)', file: 'components/DataTable/data-table.tsx', red: ['once-all', 'once-late'], apply: (s) => replaceOnce(s, /set\.size === had\) return/, 'all && set.size === had) return') },
+    { id: 'once-all-copy', group: 'once', what: '選了全部:沒有變也給一份新的(修前)', file: 'components/DataTable/data-table.tsx', red: ['once-all-pages'], apply: (s) => replaceOnce(s, /set\.size === had\) return/, '!all && set.size === had) return') },
+    { id: 'once-twice-count', group: 'once', what: '跟沒有去掉重複的比數量 → 勾不上', file: 'components/DataTable/data-table.tsx', red: ['once-twice', 'once-twice-out'], apply: (s) => replaceOnce(s, /, had = set\.size\n/, ', had = (all ? sel.excluded : sel.ids).length\n') },
+    { id: 'once-fit-twice', group: 'once', what: '自動調整寬度自己又通知一次(修前)', file: 'components/DataTable/data-table.tsx', red: ['once-width'], apply: (s) => replaceOnce(s, /(table\.setColumnSizing\(prev => \(\{ \.\.\.prev, \[header\.column\.id\]: next \}\)\))/, '$1; onColumnResize?.(header.column.id, next)') },
+    { id: 'once-width-same', group: 'once', what: '放開、鍵盤每一步都直接通知,不看寬有沒有變(修前)', file: 'components/DataTable/data-table.tsx', red: ['once-width'], apply: (s) => replaceOnce(s, /onValueCommit=\{\(\) => \{ liveColumnResizeRef\.current = false \}\}/, 'onValueCommit={(final) => { liveColumnResizeRef.current = false; prevColumnSizingRef.current = { ...prevColumnSizingRef.current, [colId]: final }; onColumnResize?.(colId, final) }}') },
   ],
 })

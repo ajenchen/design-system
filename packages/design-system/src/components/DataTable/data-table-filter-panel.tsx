@@ -263,20 +263,6 @@ function DataTableFilterPanelInner<TData extends RowData>({
   // 「篩選欄位」(popover.spec.md「A11y 預設」開啟焦點)。用 useEffect 時列晚一輪才畫,第一次打開焦點落在「加篩選」,關掉再開才對。
   // 兩段要同一種:只改這一段的話,補的空白列會先拿到焦點、再被帶入的那一列換掉。
   const initialMountDoneRef = React.useRef(false)
-  useLayoutEffect(() => {
-    if (initialMountDoneRef.current) return
-    initialMountDoneRef.current = true
-    if (!filterableColumns.some((c) => canPickColumn(c))) return
-    if (value.children.length > 0) return
-    if (!canAddCondition) return
-    if (value.mode === 'flat') {
-      onChange({ ...value, children: [newEmptyCondition()] } as FilterTreeFlat)
-    } else {
-      onChange({ ...value, children: [newGroup(newEmptyCondition())] } as FilterTreeNested)
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterableColumns.length])
-
   // 同一次帶入只處理一次:開發模式(StrictMode)會把 effect 重跑一遍,沒有這道閘就多送一次 onChange / onPrefillConsumed
   const handledPrefillRef = React.useRef<string | undefined>(undefined)
   // Prefill from cell ⌄ menu「Filter by this」
@@ -286,6 +272,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
     if (!prefilledColumnId) return
     const colInfo = columnOfField(filterableColumns, prefilledColumnId)
     if (colInfo && canPickColumn(colInfo) && canAddCondition) {
+      initialMountDoneRef.current = true
       const cond = newCondition({ field: colInfo.id, firstCol: colInfo })
       if (value.mode === 'flat') {
         onChange({ ...value, children: [...value.children, cond] })
@@ -304,6 +291,21 @@ function DataTableFilterPanelInner<TData extends RowData>({
     onPrefillConsumed?.()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefilledColumnId])
+
+  // 排在帶入之後:帶入了一列就不再補空白列(先補再換掉 = 打開一次通知兩次)
+  useLayoutEffect(() => {
+    if (initialMountDoneRef.current) return
+    initialMountDoneRef.current = true
+    if (!filterableColumns.some((c) => canPickColumn(c))) return
+    if (value.children.length > 0) return
+    if (!canAddCondition) return
+    if (value.mode === 'flat') {
+      onChange({ ...value, children: [newEmptyCondition()] } as FilterTreeFlat)
+    } else {
+      onChange({ ...value, children: [newGroup(newEmptyCondition())] } as FilterTreeNested)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterableColumns.length])
 
   // ── flat-mode mutators ──
   const flatTree = value.mode === 'flat' ? value : null

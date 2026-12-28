@@ -1858,10 +1858,10 @@ const HELD: any = [...TAGGED, { id: 'held', header: '合計', meta: { width: 80 
 const CELLS: any = [...PICK_COLS.slice(0, 4), { accessorKey: 'tags', header: '標籤', meta: { type: 'multiSelect', editable: true, options: [{ value: 'a', label: '急件' }, { value: 'b', label: '補件' }], width: 160 } }, { accessorKey: 'due', header: '到期日', meta: { type: 'date', editable: true, width: 160 } }]
 const CELL_ROWS = PICK_ROWS.map((r) => ({ ...r, tags: ['a'], due: '2026-12-27' }))
 function Cells({ sheet, all }: any) { const [picked, set] = React.useState<any>(all ? { mode: 'all', excluded: [] } : { mode: 'include', ids: [] }); return <Around wide><T columns={CELLS} data={CELL_ROWS} maxHeight="none" inlineEdit spreadsheetMode={sheet} onCellCommit={noop} selectable selection={picked} onSelectionChange={set} isRowSelectable={all ? (r: any) => r.id !== 'r2' : undefined} /></Around> }
-/** 產品用 startTransition 換資料,重畫到一半被別的更新打斷:Late 讓那一遍夠久,打斷得到 */
+/** 產品用 startTransition 換資料,重畫到一半被別的更新打斷:Late 讓那一遍夠久,打斷得到。選取裡有一列已經不在資料裡、產品又不收下清掉後的那一份 → 清選取每重跑一次就叫一次,數得到 */
 const Late = ({ late }: any) => { const until = performance.now() + (late ? 3 : 0); while (performance.now() < until); return null }
 function Transition() {
-  const [{ v, rows }, load] = React.useState({ v: 0, rows: PICK_ROWS }), [n, bump] = React.useState(0), [picked, set] = React.useState<any>({ mode: 'include', ids: ['r1', 'r2'] }), calls = React.useRef(0), begun = React.useRef(0), done = React.useRef(0)
+  const [{ v, rows }, load] = React.useState({ v: 0, rows: PICK_ROWS }), [n, bump] = React.useState(0), [picked] = React.useState<any>({ mode: 'include', ids: ['r1', '不在了'] }), calls = React.useRef(0), begun = React.useRef(0), done = React.useRef(0)
   if (v) begun.current += 1
   React.useEffect(() => { if (v) done.current += 1 })
   ;(window as any).__transition = async () => {
@@ -1872,7 +1872,7 @@ function Transition() {
     await new Promise((q) => setTimeout(q, 400)) // 固定等待:要看的是之後不該再來的回呼,沒有東西可以等
     return { calls: calls.current, dropped: begun.current - done.current, shown: done.current }
   }
-  return <Around wide><T columns={CELLS} data={rows} maxHeight="none" selectable selection={picked} onSelectionChange={(next: any) => { calls.current += 1; set(next) }} aria-label={'表' + n} />{Array.from({ length: 60 }, (_, i) => <Late key={i} late={v} />)}</Around>
+  return <Around wide><T columns={CELLS} data={rows} maxHeight="none" selectable selection={picked} onSelectionChange={() => { calls.current += 1 }} aria-label={'表' + n} />{Array.from({ length: 60 }, (_, i) => <Late key={i} late={v} />)}</Around>
 }
 function Filters() { const [v, set] = React.useState<any>({ mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: '1', field: 'state', op: 'is', value: ['a'] }, { kind: 'cond', id: '2', field: '', op: '', value: null }] }); return <Popover><DataTableFilterPanel columns={CELLS} value={v} onChange={set} /></Popover> }
 // 捲到底才載入下一批(一次一批,上一批還沒畫出來不再要);最多 6 批,免得弄壞時一路載下去
