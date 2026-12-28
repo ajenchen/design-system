@@ -166,6 +166,12 @@ const ROWS_TABLE = [
   ['往上跳很遠 → 夾在此刻看得到的最前 4 列', pick({ down: false, aheadRows: 45 }), [100, 101, 102, 103]],
   ['編輯中的列在哪都留著', pick({ always: [3] }), [3, 115, 116, 117, 118]],
 ]
+/** 直捲軸帶動表身的兩處(拖著走;拖到底之後列變高、繼續貼著底)都在同一段裡記下時刻,判分批時不到 SCROLL_END_MS 就不分批 */
+const BAR_DRIVES = [
+  /const onVProxyScroll = (?:(?!\n  \}, \[)[\s\S])*?\n    shellRef\.current\.barDrivenAt = performance\.now\(\)\n(?:(?!\n  \}, \[)[\s\S])*?\n    writeScroll\(cb, 'y', to\)\n/,
+  /\n +body\.scrollTop = body\.scrollHeight\n[^\n]+\n +shellRef\.current\.barDrivenAt = performance\.now\(\)\n/,
+]
+const barNeverBatches = (src) => /&& now - S\.barDrivenAt > SCROLL_END_MS,/.test(src) && BAR_DRIVES.every((at) => at.test(src))
 const runRows = (fn, label) => { let wrong = 0; for (const [name, o, want] of ROWS_TABLE) { const got = fn(o); const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) wrong++; if (label === 'real') { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 分批選列|${name}${ok ? '' : ` → ${got}(期望 ${want})`}`) } } return wrong }
 runRows(real.batchRowIndexes, 'real')
 for (const [name, args, want] of [['新畫 4 列花 40ms → 往 10 靠一半', [8, 40, 4], 9], ['只畫 1 列不是樣本', [8, 200, 1], 8], ['沒量到忙多久不是樣本', [8, 0, 10], 8], ['最多算 40', [40, 1000, 2], 40]]) { const ok = real.nextRowCostMs(...args) === want; if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 每列成本|${name}`) }
@@ -177,12 +183,18 @@ for (const [name, args, want] of [['新畫 4 列花 40ms → 往 10 靠一半', 
     ['位置沒變滿 60ms 才算停(滾輪兩格之間的空檔不算)', /const SCROLL_BATCH_STILL_MS = 60\n/.test(src) && /else if \(at - since >= SCROLL_BATCH_STILL_MS\) \{ S\.batchStop = true/.test(src)],
     ['停了沒:從下一個畫面更新才開始比(同一個畫面更新裡比一定一樣,會每一批都整窗重畫)', /S\.batchRaf = requestAnimationFrame\(\(\) => \{ S\.batchRaf = requestAnimationFrame\(watch\) \}\)/.test(src)],
     ['每列成本只算真的在忙的時間,不拿兩次重畫的間隔(閒著等下一格會灌大)', /S\.rowMsNext = nextRowCostMs\(S\.rowMs, S\.busyMs, S\.paintedRows\)\n/.test(src) && /S\.busyMs = performance\.now\(\) - from/.test(src)],
-    ['拖直捲軸不分批', /&& now - S\.barDrivenAt > SCROLL_END_MS,/.test(src) && /shellRef\.current\.barDrivenAt = performance\.now\(\)\n\s+writeScroll\(cb, 'y', p\.scrollTop\)/.test(src)],
+    ['拖直捲軸不分批', barNeverBatches(src)],
     ['卸載時取消', /if \(S\.batchRaf\) cancelAnimationFrame\(S\.batchRaf\)/.test(src)],
   ]) { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 呼叫端(分批)|${name}`) }
 }
 
 if (SELFTEST) {
+  const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
+  for (const [name, broken] of [
+    ['拖著走時沒記時刻', src.replace(BAR_DRIVES[0], (m) => m.replace(/\n    shellRef\.current\.barDrivenAt = [^\n]*/, ''))],
+    ['貼著底時沒記時刻', src.replace(BAR_DRIVES[1], (m) => m.replace(/\n +shellRef\.current\.barDrivenAt = [^\n]*/, ''))],
+    ['判分批時不看直捲軸', src.replace(/ && now - S\.barDrivenAt > SCROLL_END_MS,/, ',')],
+  ]) { const red = broken !== src && !barNeverBatches(broken); if (!red) fail++; console.log(`${red ? '✓' : '✗'} 對照組|拖直捲軸照樣分批:${name} → ${red ? '會紅' : '沒紅'}`) }
   for (const [name, wrong] of [
     ['分批:進入照每列成本預測,不看真的移動多遠', runBatch((p, x) => x.scrolling && x.speed * x.rowMs * x.visibleRows >= x.viewportPx * (p ? 0.7 : 1))],
     ['分批:退出也看移動多遠', runBatch((p, x) => x.scrolling && x.movedPx >= x.viewportPx * (p ? 0.7 : 1))],

@@ -25,6 +25,8 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「格裡自己能停的東西(人員欄的大頭貼)不搶這一站」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「焦點仍在同一列、同一欄、同一個位置的那一顆;它打開的對話框關掉,焦點還給現在的那一顆,打開時它的字換了也一樣」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「被遮到一段時整格橫捲出來」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「拖到軌道最底,一次就看得到最後一列;拖到最頂 = 第一列」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「按著直捲軸時捲動盒不帶動它,放開才對一次」
 /**
  * @gate-contract
  *   保證: DataTable 試算表模式(`spreadsheetMode`)的「點外清除」認的是**這一張表**:滑鼠按在本表以外 —— 頁面空白、同一頁的另一張試算表、
@@ -2659,6 +2661,42 @@ const SOURCE_ROWS = [
       seen.push([`載入更多 ${loads} 批 離底 ${more.left}`, loads === 1 && more.left > 1000])
       return [seen.every(([, ok]) => ok), seen.map(([text]) => text).join('、')]
     } },
+  { id: 'Q-bar-bottom', group: 'jump', show: 'up-actions', motion: 'no-preference', what: '有換行欄的長表拖直捲軸:拖到軌道最底一次就看得到最後一列、拇指不往回縮、放開後停在最底,放開後馬上往上滾不被拉回去;停一下再一口氣拖到底馬上放開也一樣;拖回最頂 = 第一列;按一下軌道剛好捲一頁',
+    run: async ({ page, d }) => {
+      await installPendingTimerLedger(page, { currentDocument: true })
+      const seen = [], read = () => page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'), bar = document.querySelector('[data-datatable-vscroll-proxy]'); return { at: box.scrollTop, left: Math.round(box.scrollHeight - box.clientHeight - box.scrollTop), off: Math.round(bar.scrollTop - box.scrollTop) } })
+      // 真的拇指:指標在軌道的幾成,捲軸就在當下總高的幾成。`quick` = 最後一步不等捲動事件就放開
+      const drag = (stops, quick = false) => page.evaluate(async ([stops, quick]) => {
+        const bar = document.querySelector('[data-datatable-vscroll-proxy]'), room = () => bar.scrollHeight - bar.clientHeight, press = (type, buttons) => bar.dispatchEvent(new PointerEvent(type, { bubbles: true, buttons }))
+        let back = 0
+        press('pointerdown', 1)
+        for (const [i, part] of stops.entries()) {
+          bar.scrollTop = room() * part
+          if (quick && i === stops.length - 1) break
+          await new Promise((done) => requestAnimationFrame(() => setTimeout(done, quick ? 200 : 0))); back = Math.max(back, part - bar.scrollTop / room())
+        }
+        press('pointerup', 0)
+        return Math.round(back * 1000) / 10
+      }, [stops, quick])
+      const fresh = async () => { await page.evaluate(() => window.__show('blank')); await d.settle(); await page.evaluate(() => window.__show('up-actions')); await d.settle() }, down = Array.from({ length: 20 }, (_, i) => (i + 1) / 20)
+      await fresh(); const back = await drag(down); await untilSettled(page, '拖到底'); const low = await read()
+      seen.push([`拖到底 離底 ${low.left}、拇指往回 ${back}%、放開後捲軸差 ${low.off}`, low.left <= 1 && back < 0.5 && Math.abs(low.off) <= 1])
+      await drag(down.map((part) => 1 - part)); await untilSettled(page, '拖回頂'); const top = await read()
+      seen.push([`拖回頂 ${top.at}`, top.at === 0])
+      await fresh(); await drag([0.2, 0.6, 1], true); await untilSettled(page, '一口氣拖到底'); const fast = await read()
+      seen.push([`一口氣拖到底 離底 ${fast.left}`, fast.left <= 1])
+      await fresh(); await drag(down); const box = await page.locator('[data-datatable-hscroll]').boundingBox(); await page.mouse.move(box.x + 40, box.y + 120); await page.mouse.wheel(0, -600); await untilSettled(page, '放開後往上滾'); const rolled = await read()
+      seen.push([`放開後往上滾 600 離底 ${rolled.left}`, rolled.left >= 500])
+      await fresh(); await drag([0.1, 0.2, 0.3, 0.4]); await untilSettled(page, '拖到中間'); const mid = await read()
+      const step = await page.evaluate(async () => { const bar = document.querySelector('[data-datatable-vscroll-proxy]'), box = document.querySelector('[data-datatable-hscroll]'), from = bar.scrollTop, was = box.scrollTop, one = Math.round(bar.clientHeight * 0.875); bar.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, buttons: 1 })); for (let i = 1; i <= 8; i++) { bar.scrollTop = from + one * i / 8; await new Promise(requestAnimationFrame) } await new Promise(requestAnimationFrame); const went = box.scrollTop - was; bar.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, buttons: 0 })); return { one, went: Math.round(went) } })
+      seen.push([`在 ${Math.round(mid.at)} 按一下軌道 ${step.went} / 一頁 ${step.one}`, mid.at > 1000 && Math.abs(step.went - step.one) <= 2])
+      await fresh(); await page.evaluate(() => { document.querySelector('[data-data-table-outer]').parentElement.style.width = '420px' }); await d.settle(); await drag(down.slice(0, 10))
+      const pressed = await page.evaluate(async () => { const bar = document.querySelector('[data-datatable-hscroll-proxy]'); if (!bar?.hasAttribute('data-overlay')) return false; bar.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, buttons: 1 })); await new Promise((done) => setTimeout(done, 400)); bar.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, buttons: 0 })); return true })
+      if (!pressed) throw new InstrumentError('沒有浮在上面的橫捲軸可以按')
+      await untilSettled(page, '放開後馬上按橫捲軸'); const both = await read()
+      seen.push([`放開後馬上按住橫捲軸再放開 捲軸差 ${both.off}`, both.at > 1000 && Math.abs(both.off) <= 1])
+      return [seen.every(([, ok]) => ok), seen.map(([text]) => text).join('、')]
+    } },
   { id: 'Q-root-scroll', group: 'jump', show: 'up-pick', motion: 'no-preference', what: '有換行欄的長表,用滑鼠點釘選欄的格,或焦點在表格最外層(可勾選的表、試算表模式)→ 按 End、Ctrl+Home、PageDown、空白鍵捲的是這張表,不是外面的頁面;已經在最底再按 End → 讓給頁面',
     run: async ({ page, d }) => {
       const seen = []
@@ -3219,6 +3257,18 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /virtualizer\.scrollToIndex\(down \? rows\.length - 1 : 0, \{ align: down \? 'end' : 'start' \}\)/, '{ box.scrollTop = down ? box.scrollHeight : 0; if (down) for (let i = 1; i <= 40; i++) setTimeout(() => { box.scrollTop = box.scrollHeight }, i * 25) }') },
   { id: 'end-stop-own', group: 'jump', what: '焦點在捲動區、最外層時自己算 End 的位置,不走共用的那一條', file: DATA_TABLE, red: ['Q-end-bottom', 'Q-root-scroll'],
     apply: (src) => replaceOnce(src, /if \(rowsJump\) virtualizer/, 'if (rowsJump && !own) virtualizer') },
+  { id: 'bar-shrinks-in-hand', group: 'jump', what: '拖直捲軸時總高照樣跟著變:拇指在滑鼠底下往回縮,拖到底還差好幾頁(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
+    apply: (src) => replaceOnce(src, /const letGo = bar && bar\.rows !== rowsRef\.current\.length/, 'const letGo = bar') },
+  { id: 'bar-end-not-held', group: 'jump', what: '拖到最底時只到當下的底:最後那幾列量到真高,底又往下移', file: DATA_TABLE, red: ['Q-bar-bottom'],
+    apply: (src) => replaceOnce(src, /if \(bar\.end && /, 'if (false && ') },
+  { id: 'bar-page-stretched', group: 'jump', what: '按一下軌道也照比例放大:一次捲超過一頁,跳過沒看到的列', file: DATA_TABLE, red: ['Q-bar-bottom'],
+    apply: (src) => replaceOnce(src, /Math\.abs\(y - bar\.from\) <= p\.clientHeight \? 1 : /, '') },
+  { id: 'bar-last-move-lost', group: 'jump', what: '放開時不看最後那一下:捲動事件還沒到就放開,拇指跳回前一步', file: DATA_TABLE, red: ['Q-bar-bottom'],
+    apply: (src) => replaceOnce(src, /\n +if \(axis === 'y'\) onVProxyScroll\(\) \/\/ 放開前[^\n]*\n/, '\n') },
+  { id: 'bar-end-after-release', group: 'jump', what: '放開後使用者自己往上滾,還一直貼著底', file: DATA_TABLE, red: ['Q-bar-bottom'],
+    apply: (src) => replaceOnce(src, /\n +letGoOfBar\(true\)\n/, '\n') },
+  { id: 'bar-held-by-other', group: 'jump', what: '剛放開直捲軸就按住橫捲軸:放開橫的不收尾,直捲軸一直停在按著時的總高,拇指跟表身對不上', file: DATA_TABLE, red: ['Q-bar-bottom'],
+    apply: (src) => replaceOnce(src, /\n      letGoOfBar\(\) \/\/[^\n]*\n/, "\n      if (axis === 'y') letGoOfBar()\n") },
   { id: 'root-keys-to-page', group: 'jump', what: '焦點在表格最外層時不接捲動鍵:捲的是外面的頁面,表不動(修前)', file: DATA_TABLE, red: ['Q-root-scroll'],
     apply: (src) => replaceOnce(src, /; if \(!e\.defaultPrevented && \(e\.metaKey \|\| !CELL_STEP\[e\.key\]\)\) onScrollerKeyDown\(e\) \}/, ' }') },
   { id: 'pinned-click-unowned', group: 'jump', what: '點釘選欄的格不把焦點交給捲動區:瀏覽器自己捲,End 停在半路(修前)', file: DATA_TABLE, red: ['Q-root-scroll'],

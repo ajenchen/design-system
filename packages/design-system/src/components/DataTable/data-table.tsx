@@ -3135,6 +3135,12 @@ function DataTableInner<TData extends RowData>(
   }, [])
   /** 單盒結構:直向代理捲軸(AG `fakeVScrollComp`,aria-hidden)。 */
   const vProxyRef = React.useRef<HTMLDivElement | null>(null)
+  /**
+   * 按著直捲軸的這一趟(`rows` = 按下時有幾列;`from` = 按下時的位置;`at` = 上次讀到的位置;`end` = 在最底),放開、停下來才清掉。
+   * 換行表的列畫出來才量得到真高,內容越捲越長:內層高跟著變,拇指就在滑鼠底下往回縮,拖到軌道底了表還在半路。
+   * 所以這一趟內層高不動,拇指剩下的路對到表剩下的內容,到了最底就一直貼著底;清掉時才換回真的高。
+   */
+  const vBarRef = React.useRef<{ rows: number; from: number; at: number; end?: boolean } | null>(null)
   /** 兩條代理捲軸與捲動盒:我們上次替那一邊寫的位置(讀回的實際值);使用者把那一邊捲到別處之後 = null(判法見下方 `isOwnScroll`)。 */
   const syncedScrollRef = React.useRef<Record<'proxyX' | 'proxyY' | 'boxY', number | null>>({ proxyX: null, proxyY: null, boxY: null })
   /** 單盒結構:捲動區的 Tab 停點(Tab 順序與焦點框同 main:表頭控件 → 列勾選框 → 捲動區)。 */
@@ -3280,7 +3286,17 @@ function DataTableInner<TData extends RowData>(
     setAgHeaderH(hh)
     setHasVOverflow(hasV)
     const vContent = Math.max(0, body.scrollHeight - hh)
-    if (vContent !== vScrollContentHRef.current) {
+    const bar = vBarRef.current
+    // 放開了(-1),或按著時列數變了(捲到底載入更多)
+    const letGo = bar && bar.rows !== rowsRef.current.length
+    if (letGo) vBarRef.current = null
+    if (bar && !letGo) {
+      if (bar.end && body.scrollHeight - body.clientHeight - body.scrollTop >= 1) {
+        body.scrollTop = body.scrollHeight
+        syncedScrollRef.current.boxY = body.scrollTop
+        shellRef.current.barDrivenAt = performance.now()
+      }
+    } else if (letGo || vContent !== vScrollContentHRef.current) {
       vScrollContentHRef.current = vContent
       const vInner = vProxyContentElRef.current
       if (vInner) vInner.style.height = `${vContent}px`
@@ -3288,7 +3304,7 @@ function DataTableInner<TData extends RowData>(
       // 代理不在我們寫的那個位置 = 使用者正在拖它(事件還沒到),不動它(橫向同一件事在下面 max 那一段)
       const proxy = vProxyRef.current
       const synced = syncedScrollRef.current.proxyY
-      if (proxy && synced != null && Math.abs(proxy.scrollTop - synced) < 1 && Math.abs(proxy.scrollTop - body.scrollTop) >= 1) {
+      if (proxy && (letGo || (synced != null && Math.abs(proxy.scrollTop - synced) < 1)) && Math.abs(proxy.scrollTop - body.scrollTop) >= 1) {
         proxy.scrollTop = body.scrollTop
         syncedScrollRef.current.proxyY = proxy.scrollTop
       }
@@ -4312,21 +4328,31 @@ function DataTableInner<TData extends RowData>(
     overlayProxyStateRef.current.hovered = e.type === 'pointerenter' ? e.currentTarget : null
     syncOverlayProxy(axis)
   }
+  /** 放開直捲軸:等它停了(按軌道是平滑捲一頁)、貼著底的列也量完了,才換回真的高;使用者自己又捲了表身(`now`)就不等 */
+  const letGoOfBar = React.useCallback((now?: boolean) => {
+    if (!vBarRef.current || overlayProxyStateRef.current.pressed) return
+    if (!now && performance.now() - shellRef.current.barDrivenAt < SCROLL_END_MS) { window.setTimeout(letGoOfBar, SCROLL_END_MS); return }
+    vBarRef.current.rows = -1
+    measureScrollbarGutters()
+  }, [measureScrollbarGutters])
   // 按著代理拖:放開(pointerup / pointercancel)或下一次沒按鍵的指標移動才算結束 —— 原生捲軸拖曳時瀏覽器不一定把放開送給頁面,
   // 只等 pointerup 會讓代理一直接指標、擋住表身邊緣的點擊。
   /** 浮在上面的捲軸(厚度 0)才有的屬性,橫直兩條同一份 */
   const overlayProxyProps = (axis: 'x' | 'y') => hScrollThickness === 0 && {
     'data-overlay': '', onPointerDown: onOverlayProxyPointerDown(axis), onPointerEnter: onOverlayProxyHover(axis), onPointerLeave: onOverlayProxyHover(axis),
   }
-  const onOverlayProxyPointerDown = (axis: 'x' | 'y') => () => {
-    const s = overlayProxyStateRef.current
+  const onOverlayProxyPointerDown = (axis: 'x' | 'y') => (e: React.PointerEvent<HTMLElement>) => {
+    const s = overlayProxyStateRef.current, at = e.currentTarget.scrollTop
     s.pressed = axis
     syncOverlayProxy(axis)
+    if (axis === 'y') vBarRef.current = { rows: rowsRef.current.length, from: at, at }
     const release = (e: PointerEvent) => {
       if (e.type === 'pointermove' && e.buttons !== 0) return
       off()
       s.pressed = null
       syncOverlayProxy(axis)
+      if (axis === 'y') onVProxyScroll() // 放開前最後那一下的捲動事件可能還沒到
+      letGoOfBar() // 放開橫的也要:剛放開直的就按住橫的,直的那一次還沒收尾
     }
     const off = listen(window, 'pointerup pointercancel pointermove', release)
   }
@@ -4361,8 +4387,11 @@ function DataTableInner<TData extends RowData>(
       // 直向代理跟上(AG `gridBodyScrollFeature.ts` onVScroll 先同步代理捲軸,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L320-L338)
       // 這個位置是代理帶過來的就不寫回去:使用者還在拖,代理可能已經又往前了
       if (!isOwnScroll('boxY', cb.scrollTop)) {
-        writeScroll(vProxyRef.current, 'y', cb.scrollTop)
-        syncedScrollRef.current.proxyY = vProxyRef.current?.scrollTop ?? null
+        letGoOfBar(true)
+        if (!vBarRef.current) {
+          writeScroll(vProxyRef.current, 'y', cb.scrollTop)
+          syncedScrollRef.current.proxyY = vProxyRef.current?.scrollTop ?? null
+        }
       }
       markOverlayProxyScrolling('y')
       // 指標底下那一列在捲動事件當下就標好 hover(2026-12-14 規格核對再驗 M-1):2026-12-14 到 12-22 之間 `useFlushSync: false`(B-9),列的重畫排在事件之後,
@@ -4375,7 +4404,7 @@ function DataTableInner<TData extends RowData>(
     }
     // 橫向:捲動盒原生橫捲(滾輪、觸控、瀏覽器的焦點捲動)→ 代理跟上
     if (cb.scrollLeft !== scrollXRef.current) applyScrollX(cb.scrollLeft)
-  }, [applyScrollX, writeScroll, isOwnScroll, markOverlayProxyScrolling, syncHoverUnderPointer])
+  }, [applyScrollX, writeScroll, isOwnScroll, letGoOfBar, markOverlayProxyScrolling, syncHoverUnderPointer])
   // 代理捲軸:使用者拖曳 / 點軌道 → 寫捲動盒;停在我們上次寫的位置 = 自己寫的那一筆,不回寫
   const onHProxyScroll = React.useCallback(() => {
     const p = hProxyRef.current
@@ -4386,7 +4415,17 @@ function DataTableInner<TData extends RowData>(
     const cb = centerBodyRef.current
     if (!p || !cb || isOwnScroll('proxyY', p.scrollTop)) return
     shellRef.current.barDrivenAt = performance.now()
-    writeScroll(cb, 'y', p.scrollTop)
+    const bar = vBarRef.current, y = p.scrollTop
+    let to = y
+    if (bar) {
+      const max = p.scrollHeight - p.clientHeight, bodyMax = cb.scrollHeight - cb.clientHeight, now = cb.scrollTop, by = y - bar.at
+      bar.end = y > max - 1
+      // 一頁以內照原距離:按一下軌道、箭頭是「捲一頁、一格」,放大就跳過沒看到的列
+      if (bar.end) to = bodyMax
+      else if (y) to = now + by * (Math.abs(y - bar.from) <= p.clientHeight ? 1 : by > 0 ? (bodyMax - now) / (max - bar.at) : now / bar.at)
+      bar.at = y
+    }
+    writeScroll(cb, 'y', to)
     syncedScrollRef.current.boxY = cb.scrollTop
   }, [writeScroll, isOwnScroll])
   /**
@@ -7789,6 +7828,7 @@ function DataTableInner<TData extends RowData>(
               className="pointer-events-auto min-h-0 flex-1 overflow-y-scroll overflow-x-hidden" // @native-overflow-ok: DataTable 原生直向代理捲軸,scroll-area.spec.md「何時用」DataTable 例外
               onScroll={onVProxyScroll}
               onMouseDown={onProxyMouseDown}
+              onPointerDown={onOverlayProxyPointerDown('y')}
             >
               <div ref={vProxyContentRef} style={{ width: 1 }} />
             </div>
