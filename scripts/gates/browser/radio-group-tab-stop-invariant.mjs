@@ -63,14 +63,15 @@
  * (兩者都是 Radix 文件寫明的樣式 API,分的是「單選圓」與「切換鈕」兩種元件,不是版面細節)。role="radiogroup" 的群組
  * 裡的圓一個都不是這兩套狀態詞 = 認不出來是哪一種 → 儀器失效,不默默略過。
  *
- * Run: `node scripts/gates/browser/radio-group-tab-stop-invariant.mjs [--selftest] [--static-dir <Storybook 建置>]`
+ * Run: `node scripts/gates/browser/radio-group-tab-stop-invariant.mjs [--selftest [--shard=<k>/<n>]] [--static-dir <Storybook 建置>]`
+ *      --shard:只給 --selftest,第 i 種情形在 i mod n = k 那一片(夜間那支 meta-test 用;PR 每次整份跑)
  *      (`npm run test:radio-group-tab-stop` = 主跑 + --selftest;CI:verify-browser-field-dialog-steps)
  */
 
 import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
 import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { WAIT_CAP_MS } from '../../lib/ds-source-harness.mjs' // 同值只留一份(BL-279)
+import { WAIT_CAP_MS, shardFromArgs } from '../../lib/ds-source-harness.mjs' // 同值只留一份(BL-279)
 import { readFileSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -81,6 +82,8 @@ const staticDirArg = process.argv.find((a) => a.startsWith('--static-dir='))?.sl
   ?? (process.argv.includes('--static-dir') ? process.argv[process.argv.indexOf('--static-dir') + 1] : null)
 const STATIC = resolve(staticDirArg ?? join(ROOT, 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
+const SHARD = shardFromArgs()
+if (SHARD && !SELFTEST) { console.error('✗ --shard 只能跟 --selftest 一起用(判定只有一趟,不分片)'); process.exit(2) }
 
 requireFreshStorybookBuild(STATIC, [
   'packages/design-system/src/components/RadioGroup/radio-group.tsx',
@@ -528,7 +531,8 @@ async function runStory(id, fault) {
   return results
 }
 
-const runs = SELFTEST ? Object.keys(FAULTS) : [null]
+const runs = SELFTEST ? Object.keys(FAULTS).filter((_, i) => !SHARD || i % SHARD.n === SHARD.k) : [null]
+if (!runs.length) { console.error(`✗ --shard=${SHARD.k}/${SHARD.n}:這一片沒有分到任何情形,不能算通過`); process.exit(2) }
 const report = []
 /** 每則 story 量到幾組(主跑時印出;總組數低於下限 = 儀器失效)。 */
 const measured = new Map()
@@ -588,7 +592,7 @@ if (SELFTEST) {
     ok = ok && caught
     console.log(`${caught ? '✓' : '✗'} selftest ${f.what}:${caught ? `被 ${f.expect.join(' / ')} 指名紅(${r.results.filter((x) => !x.pass).length} 格)` : `沒抓到(該紅 ${f.expect.join(' / ')},實際紅 ${[...red].join(' / ') || '無'}${r.error ? `;途中 ${r.error}` : ''})`}`)
   }
-  console.log(ok ? `\n✓ selftest:${report.length} 種情形都判對(壞的指名紅、慢的不紅)` : '\n✗ selftest:沒抓全(這支閘是假綠)')
+  console.log(ok ? `\n✓ selftest${SHARD ? ` 第 ${SHARD.k}/${SHARD.n} 片` : ''}:${report.length} 種情形都判對(壞的指名紅、慢的不紅)` : '\n✗ selftest:沒抓全(這支閘是假綠)')
   process.exit(ok ? 0 : 1)
 }
 

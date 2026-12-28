@@ -558,6 +558,13 @@ export function gateMetaFailureAnnotations(result) {
   return lines
 }
 
+/** 綠了、卻用到單支預算八成以上的,各一行 ::warning(BL-055,2026-12-28):弄壞的對照一直加,撞滿那一晚才看得到 —— 前一晚就有一支用到九成一。只提醒,不改結束碼 */
+export function gateMetaBudgetWarnings(result) {
+  return result.timings.filter(({ status, durationMs, budgetMs }) => status === 'passed' && durationMs >= budgetMs * UTILIZATION_WARNING)
+    .map(({ file, durationMs, budgetMs }) => workflowCommand('warning', `gate-meta ${result.lane.id} ${basename(file)} 快用完單支預算`,
+      `${formatDuration(durationMs)} / ${formatDuration(budgetMs)}(${Math.round((durationMs / budgetMs) * 100)}%)。先看有沒有把同一份現況量兩遍,再照 PR 的切法只跑一片;不要只把上限調大`))
+}
+
 export function printResult(result, { out = line => console.log(line), err = line => console.error(line), environment = process.env } = {}) {
   const console = { log: out, error: err }
   const excluded = Object.entries(result.excludedByClass)
@@ -582,7 +589,7 @@ export function printResult(result, { out = line => console.log(line), err = lin
   if (result.notRun.length) console.error(`❌ ${result.notRun.length} gate meta-test(s) never ran in lane ${result.lane.id}:${result.notRun.join(', ')}`)
   if (!result.cleaned) console.error('❌ disposable repository cleanup failed')
   // GitHub Actions 上另印指名行(stdout;runner 解析成 check-run 註解,讀回不用下載日誌)
-  if (environment.GITHUB_ACTIONS === 'true') for (const line of gateMetaFailureAnnotations(result)) out(line)
+  if (environment.GITHUB_ACTIONS === 'true') for (const line of [...gateMetaFailureAnnotations(result), ...gateMetaBudgetWarnings(result)]) out(line)
 }
 
 export function laneResultFailed(result) {

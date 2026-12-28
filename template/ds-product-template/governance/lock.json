@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "d738cee984a22e4b90e2c02a02db82c21b3550e25bf3aff67ccc42f3f4eb6af9",
+    "forkCorpusLockSha256": "085b0dc96569bb96774965862db0462ed77a23043c2f90fe9b3a004feb133304",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -106,7 +106,7 @@
       "governance/visual-baseline-review-policy.json": "339179f3bb7805f067c40cb22509734fa3f1cf2834129e64f6e0bf08aa70b334",
       "schemas/provider-cli-toolchain.schema.json": "7e5c6c14c8a9295373f56df968afdb8cb8888764ce1b060993a655ccec8ac61d",
       "scripts/.node-version": "75daa0bc10dae1f22b2d13386b55b232adf16930d4325902f37b5033b3a7ca93",
-      "scripts/audit-consumer-a11y.mjs": "5bd7d3b30a4f3c684d8ff5625547de0b8b2711f4f3a8c6fe3230d861a6379ec7",
+      "scripts/audit-consumer-a11y.mjs": "fc88aac37987e7514bd87d907edb193ae0dcbbe199396e33b676db13a836135e",
       "scripts/check-plugin-installed.mjs": "f2d7427f1e455aa6977cf7c08b7c356accb3c98c25e9156c9883136d3c0cfea6",
       "scripts/cloud-setup.sh": "c2a368281f8816a0e0512425ca9caadf5f23b4bb993aa56fb7dfa258c7de681d",
       "scripts/consumer-source-harness.mjs": "8bf511c3f31c3d52591ae0fa52ccd5b52dab8145371124a7e4dcf228d1d9b20a",
@@ -119,7 +119,7 @@
       "scripts/lib/exact-workspace-dependencies.mjs": "40161bac07da3ce65b59f6d1e5439c1c43f398b4305c1ad5a0e1309d287c812f",
       "scripts/lib/fake-npm-mirror.mjs": "063c9a0358dfdcd4f8f2af58222ad616f7c349cdb8aa92582548aed910fd9cdb",
       "scripts/lib/governance-dependency-bootstrap.mjs": "86393b56a1358b3948cf879ae43ec400c5aefc3b2544fc6cc10507e8164165be",
-      "scripts/lib/launch-browser.mjs": "63e849019843588f6b2cf17d7f706b2cfa9814cc3f0182429cf3d7557ede3cd5",
+      "scripts/lib/launch-browser.mjs": "29532f458bc2ca64c1b43fcccd02050d2c37c84658787de9249e75e49649b755",
       "scripts/lib/npm-registry-mirror.mjs": "51aa68cd07bc627cf24ee718d732c03ad544abc71edd7c69a3c556997fa6c63b",
       "scripts/lib/playwright-runtime.mjs": "954eeb568fa2f30e351ddd07a89c0f79d5d1e61f2b2021baa8a2dae848bce3aa",
       "scripts/lib/product-workspaces.mjs": "09f8bf5922e3ad0487d7d9718655b788d5719ac78aa31efa9bc9b49b3bb16ea8",

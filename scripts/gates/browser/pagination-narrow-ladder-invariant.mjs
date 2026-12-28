@@ -47,7 +47,8 @@
  *      藏著再打開、拖寬拖窄都不往頁面丟「ResizeObserver loop」錯誤(聽頁面的 `error` 事件):那個錯誤會被產品的錯誤回報當成當機收進去。
  *
  * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前);P15 的對照:藏著也量(修前)、切回來晚一格才收;P16 的對照:從外面換頁不交出焦點(修前)、焦點已經離開還是搶回來;P17 八個對照:四個檔各拿掉「藏著不量」與「當場重畫」;P23 的對照見 PLACE_MUTANTS,各紅自己那幾種。
- * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
+ *            P1 的對照:資訊文字壓到必然換行;P6 的對照:把選單寬蓋回修前的 7rem(`w-28` 的值)。
+ * --selftest 先把現況整份量一遍,再逐一弄壞(`--with-selftest` 同義:現況與對照組同一趟,不必另跑一次不帶參數的)。
  *
  * 沙箱起不了 Chromium → SKIPPED-ENV(exit 0),請在可開瀏覽器的環境(CI)補驗。
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**量的是容器不是視窗。**」
@@ -60,14 +61,16 @@
  * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#Single-line + Overflow / 長路徑處理(2026-05-10 升級) 「用 `items` 或手寫子項都一樣」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#邊界案例 「| 先 0 筆、資料到了才出現 | 照「窄容器階梯」量容器:出現那一刻開始量,之後容器變窄變寬照樣換階,跟一開始就有資料的相同 |」
  */
-import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } from '../../lib/launch-browser.mjs'
+import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
+import { openStory, StoryRenderInstrumentError, launchBrowser, launchBrowserOrSkip, requireStorybookBuild } from '../../lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const SELFTEST = process.argv.includes('--selftest')
+/** 兩個旗標同一趟:現況照原樣全量,再一個一個弄壞(現況紅、弄壞的沒紅,都不算過) */
+const SELFTEST = process.argv.includes('--selftest') || process.argv.includes('--with-selftest')
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '../../..')
 // `--static-dir <目錄>`:改量另一份 Storybook 建置(預設 ./storybook-static;對照組用刪掉 story 檔的副本)
@@ -769,7 +772,7 @@ const browser = await launchBrowserOrSkip({}, {
   hint: '請於可開瀏覽器環境執行 npm run test:pagination-invariants 補驗。',
 })
 
-const p8Selftest = []
+const controls = []
 const findings = []
 const record = (id, desc, pass, detail) => { findings.push({ id, pass }); console.log(`${pass ? '✅' : '❌'} ${id} ${desc}${detail ? ` — ${detail}` : ''}`) }
 
@@ -808,15 +811,6 @@ try {
     })
   })
 
-  if (SELFTEST) {
-    // 對照組:把資訊文字的寬度壓到必然換行。P1 量的是 rect.height / lineHeight,
-    // 所以這一注入正是它該抓到的形狀 —— 抓不到就代表這支閘的綠燈是零證據。
-    // 寬要蓋得過行內樣式:少掉的寬,分頁列會從第一塊要回來(「窄容器階梯」),不蓋過就等於沒弄壞。
-    await page.addStyleTag({ content: 'nav[aria-label="分頁"] > span { display:inline-block; width:24px !important; min-width:0 !important; white-space:normal !important; }' })
-    // 元素早已在畫面上;等兩個影格讓注入的樣式套上版面再量
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
-  }
-
   const first = await snap()
   // P5 的量測定義本身:隔兩個影格再量一次,看階梯有沒有來回跳
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
@@ -827,7 +821,7 @@ try {
 
   record('P0', `找到 ${first.length} 個分頁列(story 應有 5 個)`, first.length >= 5, JSON.stringify(first.map((f) => f.container)))
 
-  const wrapped = first.filter((f) => f.infoLines > 1)
+  const wrappedIn = (list) => list.filter((f) => f.infoLines > 1), wrapped = wrappedIn(first)
   record('P1', '資訊文字永遠不超過一行', wrapped.length === 0,
     wrapped.length ? `容器 ${wrapped.map((w) => `${w.container}px(${w.infoLines} 行)`).join(' / ')}` : `最多 ${Math.max(...first.map((f) => f.infoLines))} 行`)
 
@@ -853,17 +847,23 @@ try {
 
   // P6:先量階梯裡還帶選單的那幾份(預設字),再開換字範例量英 / 德 / 日
   const ladderSizers = (await measureSizers(page, 'nav[aria-label="分頁"]')).filter((s) => s.sizer)
+  if (SELFTEST) {
+    // 對照組:把資訊文字的寬度壓到必然換行。P1 量的是 rect.height / lineHeight,
+    // 所以這一注入正是它該抓到的形狀 —— 抓不到就代表這支閘的綠燈是零證據。
+    // 寬要蓋得過行內樣式:少掉的寬,分頁列會從第一塊要回來(「窄容器階梯」),不蓋過就等於沒弄壞。
+    await page.addStyleTag({ content: 'nav[aria-label="分頁"] > span { display:inline-block; width:24px !important; min-width:0 !important; white-space:normal !important; }' })
+    // 元素早已在畫面上;等兩個影格讓注入的樣式套上版面再量
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+    const squeezed = wrappedIn(await snap())
+    controls.push({ name: 'P1 資訊文字壓到必然換行', caught: squeezed.length > 0, detail: squeezed.map((w) => `${w.container}px(${w.infoLines} 行)`).join(' / ') || '沒有紅' })
+  }
   await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(LOCALIZED_STORY_ID)}&viewMode=story`, {
     waitFor: 'nav [data-field-mode]', notFound: server.notFound,
   })
-  if (SELFTEST) {
-    await page.addStyleTag({ content: SELFTEST_FIXED_WIDTH_CSS })
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
-  }
   const localizedSizers = (await measureSizers(page, 'nav')).filter((s) => s.sizer)
   const sizers = [...ladderSizers, ...localizedSizers]
   const blind = sizers.filter((s) => s.clippers === 0)
-  const cut = sizers.filter((s) => s.clipped.length > 0 || s.overflow > 0.5)
+  const cutIn = (list) => list.filter((s) => s.clipped.length > 0 || s.overflow > 0.5), cut = cutIn(sizers)
   const p6Blind = localizedSizers.length < 3 || blind.length > 0
   record('P6', '每頁筆數選單依內容寬、不截字(預設字 + 英 / 德 / 日)', !p6Blind && cut.length === 0,
     p6Blind
@@ -871,12 +871,22 @@ try {
       : cut.length
         ? cut.map((s) => `「${s.label}」${s.clipped.map((c) => `內容 ${c.scroll}px > 可見 ${c.client}px`).join('、')}${s.overflow > 0.5 ? ` 溢出分頁列 ${s.overflow}px` : ''}`).join(' / ')
         : `${sizers.length} 個選單都沒裁字(${sizers.map((s) => s.label).join(' / ')})`)
-  const lateRows = await measureLateData(page, SELFTEST
-    ? mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', refObjectMutant)
-    : undefined)
+  if (SELFTEST) {
+    const css = await page.addStyleTag({ content: SELFTEST_FIXED_WIDTH_CSS })
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+    const fixed = cutIn((await measureSizers(page, 'nav')).filter((s) => s.sizer))
+    controls.push({ name: 'P6 每頁筆數選單的寬蓋回 7rem(修前)', caught: fixed.length > 0, detail: fixed.map((s) => s.label).join(' / ') || '沒有紅' })
+    await css.evaluate((e) => e.remove())
+  }
+  const lateRows = await measureLateData(page)
   const p7Bad = p7Problems(lateRows)
   record('P7', '0 筆之後才有資料:容器變窄照樣降階(與一開始就有資料的那份相同)', p7Bad.length === 0,
     p7Bad.length ? p7Bad.map((r) => `容器 ${r.width}:子元素寬 ${JSON.stringify(r.late.kids)}${r.late.overflow ? '(超出)' : ''},應為 ${JSON.stringify(r.always.kids)}`).join(' / ') : `容器 ${P7_WIDTHS.join(' / ')} 都相同`)
+
+  if (SELFTEST) {
+    const once = p7Problems(await measureLateData(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', refObjectMutant)))
+    controls.push({ name: 'P7 量測器只在掛載時掛一次(修前)', caught: once.length > 0, detail: once.map((r) => `容器 ${r.width}`).join(' / ') || '沒有紅' })
+  }
 
   const content = await measureContentChange(page)
   const p8Bad = p8Problems(content)
@@ -904,45 +914,62 @@ try {
   const places = await measurePlaces(page), placeBad = p23Problems(places)
   record('P23', '分頁列跟別的東西排在一起、寬跟著內容走:放不下就收、不凸出外層、站在原本那一邊;照規格寫的標題先縮到下限;旁邊變了也不凸出;變寬就放回來,跟那個寬重新打開的一樣;不往頁面丟「ResizeObserver loop」錯誤', placeBad.length === 0, placeBad.join(' / ') || places.rows.map((r) => `${r.place} ${r.looks} 種樣子`).join('、'))
   if (SELFTEST) {
-    for (const [name, apply, want] of PLACE_MUTANTS) {
-      const bad = p23Problems(await measurePlaces(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', apply)))
-      p8Selftest.push({ name: `排在一起:${name}`, caught: want.every((w) => bad.some((b) => b.startsWith(w))) && bad.every((b) => want.some((w) => b.startsWith(w))), detail: bad.join(' / ') || '沒有紅' })
-    }
-    for (const [name, file, apply, want, least] of SHOWN) {
-      const bad = await measureShown(page, mutantFor(REPO_ROOT, file, apply))
-      p8Selftest.push({ name: `露幾個:${name}`, caught: bad.length === least && bad.every((b) => want.some((w) => b.startsWith(w))), detail: bad.join(' / ') || '沒有紅' })
-    }
-    const heldBad = p14Problems((await measureHeldFocus(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HELD_FOCUS_MUTANT))).rows)
-    for (const [name, mutant, least] of [['從外面換頁不交出焦點(修前)', TURN_FOCUS_MUTANT, 5], ['焦點已經離開還是搶回來', TURN_STEAL_MUTANT, 1]]) {
-      const bad = p16Problems((await measureHeldFocus(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', mutant))).turned)
-      p8Selftest.push({ name, caught: bad.length === least, detail: bad.join(' / ') || '沒有紅' })
-    }
-    p8Selftest.push({ name: '收掉之後不交出焦點(修前)', caught: ['縮窄', '換成寬鬆'].every((how) => heldBad.some((b) => b.startsWith(how) && b.includes('→「body」'))), detail: heldBad.join(' / ') || '沒有紅' })
-    for (const [name, file, guard, sync, plain, cases, syncFile = file] of HIDDEN_OTHERS) {
-      const all = (bad, when) => cases.every((c) => bad.some((b) => b.startsWith(`${when}(${c})`)))
-      const measured = await measureHiddenOthers(page, mutantFor(REPO_ROOT, file, (src) => replaceOnce(src, guard, '')))
-      p8Selftest.push({ name: `${name}:藏著也量`, caught: all(measured, '藏著的期間'), detail: measured.join(' / ') || '沒有紅' })
-      const late = await measureHiddenOthers(page, mutantFor(REPO_ROOT, syncFile, (src) => replaceOnce(src, sync, plain)))
-      p8Selftest.push({ name: `${name}:晚一格才畫`, caught: all(late, '一開始就藏著、第一次打開的第一格'), detail: late.join(' / ') || '沒有紅' })
-    }
-    for (const [name, file, apply, want] of BARE) {
-      const bad = await measureBare(page, mutantFor(REPO_ROOT, file, apply))
-      p8Selftest.push({ name: `沒有尺寸通知:${name}`, caught: bad.length === want.length && want.every((w) => bad.some((b) => b.startsWith(`${w}:`))), detail: bad.join(' / ') || '沒有紅' })
-    }
-    const hiddenBad = (await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HIDDEN_MUTANT))).hidden
-    const lateShow = (await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', LATE_SHOW_MUTANT))).hidden
-    p8Selftest.push({ name: '切回來晚一格才收', caught: ['一開始就藏著', '藏著時換筆數', '藏著時換密度', '藏著時換語言'].every((what) => lateShow.some((b) => b.startsWith(what))), detail: lateShow.join(' / ') || '沒有紅' })
-    p8Selftest.push({ name: '藏著也量(修前)', caught: hiddenBad.some((b) => b.startsWith('翻過頁之後')), detail: hiddenBad.join(' / ') || '沒有紅' })
-    const rewriteBad = p11Problem(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', REWRITE_MUTANT)))
-    p8Selftest.push({ name: '寫回同一個密度也清', caught: !!rewriteBad, detail: rewriteBad || '沒有紅' })
-    const densityBad = p10Problems(await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', DENSITY_MUTANT)))
-    p8Selftest.push({ name: '換密度不清舊的寬(修前)', caught: DENSITY_ATTRS.every((attr) => densityBad.some((b) => b.startsWith(`${attr}=md`))), detail: densityBad.join(' / ') || '沒有紅' })
-    const spacingBad = p13Problem(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', NO_SPACING_MUTANT)))
-    p8Selftest.push({ name: '只換間距不重量(修前)', caught: !!spacingBad, detail: spacingBad || '沒有紅' })
-    for (const [name, apply, expect] of P8_MUTANTS) {
-      const bad = p8Problems(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', apply)))
-      p8Selftest.push({ name, caught: expect(bad), detail: [...bad.shrink, ...bad.turn].join(' / ') || '沒有紅' })
-    }
+    const PAGINATION = 'components/Pagination/pagination.tsx', said = (bad) => bad.join(' / ') || '沒有紅'
+    // 每一種弄壞各自重新掛載、互不相干:分給幾個瀏覽器同時跑(原本一種接一種排在同一頁,2026-12-28 夜間因此撞滿單支 5 分)
+    const jobs = [
+      ...PLACE_MUTANTS.map(([name, apply, want]) => async (at) => {
+        const bad = p23Problems(await measurePlaces(at, mutantFor(REPO_ROOT, PAGINATION, apply)))
+        return { name: `排在一起:${name}`, caught: want.every((w) => bad.some((b) => b.startsWith(w))) && bad.every((b) => want.some((w) => b.startsWith(w))), detail: said(bad) }
+      }),
+      ...SHOWN.map(([name, file, apply, want, least]) => async (at) => {
+        const bad = await measureShown(at, mutantFor(REPO_ROOT, file, apply))
+        return { name: `露幾個:${name}`, caught: bad.length === least && bad.every((b) => want.some((w) => b.startsWith(w))), detail: said(bad) }
+      }),
+      async (at) => {
+        const bad = p14Problems((await measureHeldFocus(at, mutantFor(REPO_ROOT, PAGINATION, HELD_FOCUS_MUTANT))).rows)
+        return { name: '收掉之後不交出焦點(修前)', caught: ['縮窄', '換成寬鬆'].every((how) => bad.some((b) => b.startsWith(how) && b.includes('→「body」'))), detail: said(bad) }
+      },
+      ...[['從外面換頁不交出焦點(修前)', TURN_FOCUS_MUTANT, 5], ['焦點已經離開還是搶回來', TURN_STEAL_MUTANT, 1]].map(([name, mutant, least]) => async (at) => {
+        const bad = p16Problems((await measureHeldFocus(at, mutantFor(REPO_ROOT, PAGINATION, mutant))).turned)
+        return { name, caught: bad.length === least, detail: said(bad) }
+      }),
+      ...HIDDEN_OTHERS.flatMap(([name, file, guard, sync, plain, cases, syncFile = file]) => {
+        const broken = (label, when, target, from, to) => async (at) => {
+          const bad = await measureHiddenOthers(at, mutantFor(REPO_ROOT, target, (src) => replaceOnce(src, from, to)))
+          return { name: `${name}:${label}`, caught: cases.every((c) => bad.some((b) => b.startsWith(`${when}(${c})`))), detail: said(bad) }
+        }
+        return [broken('藏著也量', '藏著的期間', file, guard, ''), broken('晚一格才畫', '一開始就藏著、第一次打開的第一格', syncFile, sync, plain)]
+      }),
+      ...BARE.map(([name, file, apply, want]) => async (at) => {
+        const bad = await measureBare(at, mutantFor(REPO_ROOT, file, apply))
+        return { name: `沒有尺寸通知:${name}`, caught: bad.length === want.length && want.every((w) => bad.some((b) => b.startsWith(`${w}:`))), detail: said(bad) }
+      }),
+      async (at) => {
+        const { hidden } = await measureDensity(at, mutantFor(REPO_ROOT, PAGINATION, HIDDEN_MUTANT))
+        return { name: '藏著也量(修前)', caught: hidden.some((b) => b.startsWith('翻過頁之後')), detail: said(hidden) }
+      },
+      async (at) => {
+        const { hidden } = await measureDensity(at, mutantFor(REPO_ROOT, PAGINATION, LATE_SHOW_MUTANT))
+        return { name: '切回來晚一格才收', caught: ['一開始就藏著', '藏著時換筆數', '藏著時換密度', '藏著時換語言'].every((what) => hidden.some((b) => b.startsWith(what))), detail: said(hidden) }
+      },
+      async (at) => {
+        const bad = p11Problem(await measureContentChange(at, mutantFor(REPO_ROOT, PAGINATION, REWRITE_MUTANT)))
+        return { name: '寫回同一個密度也清', caught: !!bad, detail: bad || '沒有紅' }
+      },
+      async (at) => {
+        const bad = p10Problems(await measureDensity(at, mutantFor(REPO_ROOT, PAGINATION, DENSITY_MUTANT)))
+        return { name: '換密度不清舊的寬(修前)', caught: DENSITY_ATTRS.every((attr) => bad.some((b) => b.startsWith(`${attr}=md`))), detail: said(bad) }
+      },
+      async (at) => {
+        const bad = p13Problem(await measureContentChange(at, mutantFor(REPO_ROOT, PAGINATION, NO_SPACING_MUTANT)))
+        return { name: '只換間距不重量(修前)', caught: !!bad, detail: bad || '沒有紅' }
+      },
+      ...P8_MUTANTS.map(([name, apply, expect]) => async (at) => {
+        const bad = p8Problems(await measureContentChange(at, mutantFor(REPO_ROOT, PAGINATION, apply)))
+        return { name, caught: expect(bad), detail: said([...bad.shrink, ...bad.turn]) }
+      }),
+    ]
+    await runLanes({ items: jobs, lanes: lanesFromArgs(), ...pageLanes({ launch: () => launchBrowser(), openPage: (at) => at.newPage({ viewport: { width: 1000, height: 900 } }) }), run: (job, { page: at }) => job(at), onResult: (result) => controls.push(result) })
   }
 } catch (error) {
   if (error instanceof InstrumentError) {
@@ -969,16 +996,16 @@ try {
 const failed = findings.filter((f) => !f.pass)
 
 if (SELFTEST) {
-  // 三個違規:P1 = 強制換行的資訊文字、P6 = 選單寬蓋回修前的 7rem、P7 = 量測器只在掛載時掛一次(修前);三格都要紅,否則注入的形狀不對或量具是假綠。
-  // P8 在現行原始碼上要綠,兩個對照各紅自己那一半。
-  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P23 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
-  const p8Ok = p8Selftest.length === P8_MUTANTS.length + 8 + HIDDEN_OTHERS.length * 2 + BARE.length + SHOWN.length + PLACE_MUTANTS.length && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P10', 'P11', 'P13', 'P14', 'P15', 'P16', 'P17', 'P21', 'P22', 'P23'].includes(f.id))
-  const caught = failed.some((f) => f.id === 'P1') && failed.some((f) => f.id === 'P6') && failed.some((f) => f.id === 'P7') && p8Ok
-  console.log(caught
-    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、只換間距不重量被 P13 抓到、收掉之後不交出焦點被 P14 抓到、藏著也量被 P15 抓到、換頁之後不交出焦點與亂搶焦點被 P16 抓到、箭頭、圓點與月曆的藏著也量 / 晚一格被 P17 抓到、凸出外層、放不回來、站錯邊與尺寸迴圈錯誤被 P23 抓到,量具會紅'
-    : `\n✗ selftest:P1 / P6–P23 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
-  if (!caught) report404()
-  process.exit(caught ? 0 : 1)
+  // 現況一條都不能紅,弄壞的每一個都要被抓到、一個都不能少跑
+  for (const m of controls) console.log(`${m.caught ? '✓' : '✗'} 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
+  const want = P8_MUTANTS.length + 11 + HIDDEN_OTHERS.length * 2 + BARE.length + SHOWN.length + PLACE_MUTANTS.length
+  const missed = controls.filter((m) => !m.caught).map((m) => m.name)
+  const good = !failed.length && !missed.length && controls.length === want
+  console.log(good
+    ? `\n✓ 現況 ${findings.length} 條都過;弄壞 ${want} 種各自被抓到,量具會紅`
+    : `\n✗ 現況紅 ${failed.map((f) => f.id).join(',') || '0 條'};沒被抓到 ${missed.join('、') || '0 種'};對照跑了 ${controls.length} / ${want} 種`)
+  if (!good) report404()
+  process.exit(good ? 0 : 1)
 }
 
 console.log(failed.length ? `\n✗ pagination-narrow-ladder ${failed.length} 條失敗` : `\n✅ pagination-narrow-ladder-invariant PASS`)

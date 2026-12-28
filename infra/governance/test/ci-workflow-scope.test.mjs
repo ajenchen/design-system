@@ -243,6 +243,12 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     fieldDialogSteps.onlyIn(/^node scripts\/gates\/browser\/visual-audit\.mjs /, 'b')
     for (const alias of ['tag-field-inset', 'open-story', 'static-route-fallback', 'field-view-font-size', 'control-value', 'command-highlight-gone', 'picker-open', 'field-group-columns']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
     for (const alias of ['radio-group-tab-stop', 'dialog-coexistence', 'dialog-coexist-scroll-lock']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'c')
+    // 夜間那支 meta-test 只跑對照組的一半(單支上限 5 分),整份只有這一行在跑:別名要是判定 + 不分片的對照組
+    assert.equal(
+      JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts['test:radio-group-tab-stop'],
+      ['', ' --selftest'].map((args) => `node scripts/gates/browser/radio-group-tab-stop-invariant.mjs${args}`).join(' && '),
+      'test:radio-group-tab-stop:判定與整份對照組都要跑',
+    )
     // 快捷鍵作用域的對照組分兩片(c 格原本 CI 21.5 分,離 25 分上限太近):判定與第 0 片在 c、第 1 片在 a;三行各剛好一次,少一片 = 有對照組沒人跑。
     const shortcutScope = 'node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs'
     assert.deepEqual(
@@ -938,7 +944,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   }
   {
     const run = loadYaml(source).jobs['verify-browser-nested-dismiss'].steps.map((s) => s.run ?? '').join('\n')
-    for (const alias of ['test:overlay-cover-anchor', 'test:overlay-follow-anchor', 'test:data-table-click-outside']) {
+    for (const alias of ['test:overlay-cover-anchor', 'test:overlay-follow-anchor']) {
       assert.match(run, new RegExp(`npm run ${alias} -- --shard="\\$SHARD"`), `${alias} 在分片 matrix 裡必須帶 --shard(閘自己只在第 0 格跑;不帶 = 每格都跑同一趟)`)
     }
   }

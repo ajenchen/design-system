@@ -53,7 +53,7 @@
  * `scripts/tests/test-app-shell-layout-model.mjs` 證明模型照規格算,但模型對不代表頁面對 —— 本閘證明**頁面真的照模型排**(M37:不拿「模型對」代替「頁面對」)。
  * 舊閘保留的四段(浮層遮罩與點擊關閉、層級 40 < 45 < 50、把手外側 2px 命中、浮層時宿主不可操作)搬進這裡,斷言對象改成 AppShell 裡的 AI agent。
  *
- * Run: `node scripts/gates/browser/app-shell-layout-invariant.mjs [--static=<dir>] [--selftest]`(預設讀 `storybook-static`)
+ * Run: `node scripts/gates/browser/app-shell-layout-invariant.mjs [--static=<dir>] [--selftest | --with-selftest]`(預設讀 `storybook-static`)
  */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -76,7 +76,7 @@ const ROOT = process.cwd()
 const MODEL_PATH = join(ROOT, 'packages/design-system/src/components/AppShell/layout-model.ts')
 const staticArg = process.argv.find((a) => a.startsWith('--static='))?.slice('--static='.length)
 const S = staticArg ? (staticArg.startsWith('/') ? staticArg : join(ROOT, staticArg)) : join(ROOT, 'storybook-static')
-const SELFTEST = process.argv.includes('--selftest')
+const BOTH = process.argv.includes('--with-selftest'), SELFTEST = BOTH || process.argv.includes('--selftest')
 requireFreshStorybookBuild(S, [
   'packages/design-system/src/components/AppShell/app-shell.tsx',
   'packages/design-system/src/components/AppShell/layout-model.ts',
@@ -1124,7 +1124,7 @@ const snaps = await capture()
 const results = evaluate(snaps, realModel)
 const retained = [...retainedResults(snaps), zOrder()]
 
-if (!SELFTEST) {
+if (BOTH || !SELFTEST) {
   for (const r of results) {
     if (r.title) console.log(`\n${r.code.split('.')[0]} ${r.title}`)
     console.log(`  ${r.ok ? '✓' : '✗'} ${r.code} ${JSON.stringify(r.step)}${r.ok ? '' : `\n      ${r.detail}`}`)
@@ -1133,8 +1133,10 @@ if (!SELFTEST) {
   for (const r of retained) console.log(`${r.ok ? '✓' : '✗'} ${r.code} ${r.name}${r.ok ? '' : ` | ${r.detail}`}`)
   const failed = results.filter((r) => !r.ok).length + retained.filter((r) => !r.ok).length
   console.log(failed ? `\n✗ ${failed} 格不符` : `\n✅ AppShell 版面:真頁面 ${results.length} 步都等於模型、${retained.length} 條保留斷言成立`)
-  await br.close(); await sv.stop()
-  process.exit(await hideRows() || failed ? 1 : 0)
+  if (!BOTH) {
+    await br.close(); await sv.stop()
+    process.exit(await hideRows() || failed ? 1 : 0)
+  }
 }
 
 // ── selftest ──

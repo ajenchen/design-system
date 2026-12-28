@@ -196,8 +196,8 @@ const partProblems = (parts) => {
   ]
 }
 
-/** 只借共用常數、不打包原始碼的 import 名字:依賴換版本也不影響這支閘,不用歸類(以前逐支補理由,2026-12-07 起同一種紅出現三次) */
-const HARNESS_CONSTANTS = new Set(['WAIT_CAP_MS'])
+/** 只借共用常數、讀參數的(shardFromArgs)、不打包原始碼的 import 名字:依賴換版本也不影響這支閘,不用歸類(以前逐支補理由,2026-12-07 起同一種紅出現三次) */
+const HARNESS_CONSTANTS = new Set(['WAIT_CAP_MS', 'shardFromArgs'])
 /** 這份原始碼有沒有用到 ds-source-harness 打包 / 掛載原始碼的部分(整包 import、認不出寫法都算有) */
 export function bundlesDsSource(source) {
   return [...source.matchAll(/^(?:import|export)\s+(\{[^{}]*\}|[^\n{}]+)\s+from '(?:\.\/|(?:\.\.\/)+)lib\/ds-source-harness\.mjs'/gm)].some(([, what]) => {
@@ -414,6 +414,7 @@ function bundlesSelftest() {
   const from = "from '../../lib/ds-source-harness.mjs'"
   return [
     [`import { WAIT_CAP_MS } ${from} // 同值只留一份`, false],
+    [`import { WAIT_CAP_MS, shardFromArgs } ${from}`, false],
     [`import { WAIT_CAP_MS, bundleDsHarness } ${from}`, true],
     [`import {\n  InstrumentError,\n  replaceOnce,\n} ${from}`, true],
     [`import * as harness ${from}`, true],

@@ -77,7 +77,7 @@ export const SANDBOX_ARGS = ['--single-process', '--no-sandbox']
 export const SYSTEM_BROWSER_ARGS = Object.freeze(SANDBOX_ARGS.filter((arg) => arg !== '--single-process'))
 
 /**
- * 「剛開就自己關掉」:Playwright 等瀏覽器連上時,瀏覽器自己結束了(當掉)。launchBrowser 只對這一種再開一次:還沒有頁面、還沒有任何判定,
+ * 「剛開就自己關掉」:Playwright 等瀏覽器連上時,瀏覽器自己結束了(當掉)。只對這一種再開一次:還沒有頁面、還沒有任何判定,
  * 重開不會把紅變成綠;第二次又掛就照原樣丟出去。找不到執行檔、參數錯、等到逾時都不是這一種,不重開。
  * 錨(2026-12-24):夜間整套最近五輪有三輪各紅在這裡(run 51237944262 browser-4、51338803769 browser-3、51499207979 browser-5 與 browser-6),
  * 夜間沒有自動重跑,一格要重跑約一小時。每次重開都印 BROWSER-RELAUNCH 與瀏覽器結束的原因;執行器給了檔名就另記一份(browser-gate-markers.mjs)。
@@ -85,6 +85,22 @@ export const SYSTEM_BROWSER_ARGS = Object.freeze(SANDBOX_ARGS.filter((arg) => ar
 const CLOSED_WHILE_LAUNCHING = /Target page, context or browser has been closed/
 /** 訊號與結束碼只在 Playwright 錯誤訊息後段的 Browser logs 裡;失敗時只印第一行,所以在這裡挑出來 */
 const browserEndReason = (message) => [...message.matchAll(/<process did exit: ([^>]+)>|(Received signal [\w ]+)/gu)].map(([, exit, signal]) => exit ?? signal).join(';') || '沒有留下訊號或結束碼'
+/**
+ * 跑一次 launch(回瀏覽器的函式);剛開就自己關掉 → 再跑一次。launchBrowser 與不經它、自己選瀏覽器的 audit-consumer-a11y.mjs 共用
+ *(2026-12-28 夜間 run 52260407432 core-3:後者先前沒有這一步,瀏覽器當掉一次就整支 INSTRUMENT-FAIL)。
+ */
+export async function launchAgainIfClosedAtStart(launch) {
+  try {
+    return await launch()
+  } catch (error) {
+    const message = String(error?.message ?? error)
+    if (!CLOSED_WHILE_LAUNCHING.test(message)) throw error
+    const note = `${BROWSER_RELAUNCH_MARKER}: 瀏覽器剛開就自己關掉(${browserEndReason(message)}),再開一次(還沒開任何頁面,什麼都還沒量;再掛一次就照原樣失敗)`
+    console.error(`⚠️  ${note}`)
+    if (process.env[BROWSER_RELAUNCH_LOG_ENV]) appendFileSync(process.env[BROWSER_RELAUNCH_LOG_ENV], `${note}\n`)
+    return launch()
+  }
+}
 
 /**
  * 每個瀏覽器自己的行程編號(還沒回、問不到 = 沒有),關不掉時用來強制結束它(closeBrowserBetweenRounds)。從它自己那條連線問來,不會是別人開的瀏覽器。
@@ -108,18 +124,7 @@ async function askBrowserPid(browser) {
  */
 export async function launchBrowser(options = {}, { browserType = chromium, ...launchContext } = {}) {
   const { args = [], ...rest } = options
-  const launch = () => launchProvisionedChromium(browserType, { headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] }, launchContext)
-  let browser
-  try {
-    browser = await launch()
-  } catch (error) {
-    const message = String(error?.message ?? error)
-    if (!CLOSED_WHILE_LAUNCHING.test(message)) throw error
-    const note = `${BROWSER_RELAUNCH_MARKER}: 瀏覽器剛開就自己關掉(${browserEndReason(message)}),再開一次(還沒開任何頁面,什麼都還沒量;再掛一次就照原樣失敗)`
-    console.error(`⚠️  ${note}`)
-    if (process.env[BROWSER_RELAUNCH_LOG_ENV]) appendFileSync(process.env[BROWSER_RELAUNCH_LOG_ENV], `${note}\n`)
-    browser = await launch()
-  }
+  const browser = await launchAgainIfClosedAtStart(() => launchProvisionedChromium(browserType, { headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] }, launchContext))
   browserPids.set(browser, askBrowserPid(browser))
   const newContext = browser.newContext.bind(browser)
   browser.newContext = async (...contextArgs) => attachStaticRoutes(await newContext(...contextArgs))

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "branch": "claude/confident-brown-ns3o9d",
-  "reason": "合併前在最後的內容上把定期檢查整套跑一輪(governance-harnesses.yml)",
-  "requestedAt": "2026-12-28T08:47:49.351Z"
+  "reason": "最後候選之前,先在整合好的內容上跑一輪夜間檢查(governance-harnesses.yml)",
+  "requestedAt": "2026-12-28T11:46:11.193Z"
 }
