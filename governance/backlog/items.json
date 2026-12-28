@@ -70607,6 +70607,29 @@
         "沒有試過修法;先只記是 AI 的判斷,使用者沒有單獨說過這一件"
       ],
       "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1480",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "title": "瑞典語、南非英語、南非語的日期欄,打「1/7/2026」存成 1 月 7 日",
+      "rootCause": "typed-date-year-first-locale-reads-year-last-as-month-first",
+      "valueGate": "recordOnly",
+      "suggestion": "components/DatePicker/date-picker.tsx 的 parseDateInput 第 2 步:完整日期年在前的語系(sv-SE「2026-07-01」),打的字把四位數的年寫在最後時,日月先後改看只寫月和日時的先後(range-format.ts isDayFirstNoYear 現成的)。只收四位數的年:「26-07-01」這種兩位數年在前的不能碰,會變成 26 日。會一起改的:「13/7/2026」從標錯變成 7 月 13 日,「7/13/2026」從 7 月 13 日變成標錯(跟 en-GB 同一條規則)。檢查:datepicker-typeable-open.mjs H-typed-locale-order 加 sv-SE、en-ZA 兩列",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.168:使用者說「確認是不符合最佳實務的 bug 或漂移，全部這一版追根究柢修好，不要留到下一版；「產品沒用到」「上一版就這樣」不是不修的理由，不可能或不建議的用法才不管；真的試過收不了、有合理理由的才列暫緩。」(2026-12-28T09:07:52Z,uuid c4df1934-ac76-8d60-b923-2f16e7e70f3f;整則的前半)。這句是通則,他沒有單獨說過這一件,所以分診沒有標 ③",
+      "evidence": [
+        "2026-12-28 直接呼叫 parseDateInput 量(底 6755bf4c2,沒有開瀏覽器打字):locale=\"sv-SE\"、typeable,打「1/7/2026」→ 2026-01-07,當地寫法是 7 月 1 日;「01/07/2026」「1.7.2026」「1-7-2026」、後面接「14:30」都一樣。「13/7/2026」標錯",
+        "範圍:Chromium 147 有帶的語系裡 8 個:af、af-NA、af-ZA、en-SE、en-ZA、sv、sv-FI、sv-SE。完整語系資料(Node 24,CLDR 48)裡 36 個:沒有 sv-FI,另外多 ff(12 個)、jgo、kab、khq、mfe、mg(2)、rw(2)、seh、ses、sg(2)、shi、ug(2)、wae、zgh",
+        "根因:先後取自這個語系的完整日期(isDayFirst);年在前的語系讀出來是月在日前,但當地把年寫在最後時是日在前。只寫月和日的那一半已照只寫月日時的先後修好(isDayFirstNoYear)",
+        "修法試過(只在外面套上去量,沒有進樹):680 個西曆語系 × 14 種寫法,只有上面 36 個語系的 7 種寫法有變,「2026-07-01」「26-07-01」「1/7/26」「Jul 1 2026」都不變",
+        "範圍判斷:產品只用英文、繁體中文、簡體中文、日文、德文,都不在這一組(BL-1435);0.1.0-beta.167 也是這樣存;CI 沒有紅"
+      ],
+      "verifiedAt": "c31c1d5e1"
     }
   ],
   "nonTaskPrompts": [
