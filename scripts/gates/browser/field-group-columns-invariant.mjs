@@ -227,9 +227,9 @@ const columnsCostRow = { id: 'columns-cost', group: 'field-columns', show: 'alig
     }, rows)
     // 瀏覽器自己記的:每條樣式試了幾次、其中幾次沒看條件就先篩掉
     const tried = JSON.parse(String(await browser.stopTracing())).traceEvents.filter((e) => e.name === 'SelectorStats').flatMap((e) => e.args.selector_stats.selector_timings).filter((one) => one.selector.includes(':has('))
-    // 只算 :has() 掛在這一組或更外層的:看一次就要掃過整組。掛在列上的只掃自己那一列;讀不出掛在誰身上的照算
+    // 只算 :has() 掛在這一組或更外層的:看一次就要掃過整組。掛在列上的只掃自己那一列;讀不出掛在誰身上的照算 —— 包在 :is() 裡的也是:只切前半段時瀏覽器會自己補上右括號、不丟錯,所以先看括號成不成對
     // 拿掉之後先讓瀏覽器算完,不然那一次重算會記進下一輪
-    const wide = await page.evaluate((texts) => { const box = document.body.lastElementChild, on = texts.map((text) => { try { return box.firstChild.closest(text.slice(0, text.indexOf(':has(')) || '*') !== null } catch { return true } }); box.remove(); document.body.getBoundingClientRect(); return on }, tried.map((one) => one.selector))
+    const wide = await page.evaluate((texts) => { const box = document.body.lastElementChild, on = texts.map((text) => [...text.matchAll(/:has\(/g)].some(({ index }) => { const host = text.slice(0, index); if (host.split('(').length !== host.split(')').length) return true; try { return box.firstChild.closest(host || '*') !== null } catch { return true } })); box.remove(); document.body.getBoundingClientRect(); return on }, tried.map((one) => one.selector))
     if (!merged) throw new InstrumentError('columns-cost:量的那一組沒有合成兩欄,量到的不是這條樣式')
     looks.push(tried.reduce((sum, one, at) => sum + (wide[at] ? one.match_attempts - one.fast_reject_count : 0), 0))
   }
@@ -273,6 +273,7 @@ process.exitCode = await runSourceRows({
     { id: 'chart-source-shown', group: 'field-columns', what: '圖表的樣式沒有藏起來(修前)', file: 'components/Chart/chart.tsx', red: ['style-source-hidden'], apply: (s) => replaceOnce(s, /\n {6}hidden [^\n]*/, '') },
     { id: 'styles-has-inline-back', group: 'field-columns', what: '樣式檔的 :has() 又認行內樣式(修前)', red: ['styles-has-inline'], css: '\n[data-field-columns]:has(> :is(.never, [style*="grid-"])) { column-gap: 1px; }\n' },
     { id: 'columns-asked-per-row', group: 'field-columns', what: '條件寫在每一個小孩身上(修前)', red: ['columns-cost'], css: `\n${mergedSelector()} > * { order: 0; }\n` },
+    { id: 'columns-asked-inside-is', group: 'field-columns', what: '同上,條件包在 :is() 裡、寫在列上', red: ['columns-cost'], css: `\n[data-field-label-auto]:is(${mergedSelector()} > *) { order: 0; }\n` },
     { id: 'columns-group-reads-own', group: 'field-columns', what: '內層的組拿自己設的值決定在外層佔幾欄:外層被產品排成兩欄時各佔一整排', red: ['columns-group'], css: '\n[data-field-columns] > [data-field-group] { grid-column: var(--group-span, auto); }\n' },
     { id: 'columns-css-blind', group: 'field-columns', what: '樣式不接住看不到 class 的那一種', red: ['columns-hidden'],
       css: '\n[data-field-columns]:has(> :is(.basis-40, .absolute, .contents)) { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; column-gap: 12px !important; --group-span: 1 / -1; }\n' },
