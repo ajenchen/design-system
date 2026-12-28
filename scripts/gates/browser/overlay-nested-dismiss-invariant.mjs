@@ -53,7 +53,7 @@
  *   O-<宿主>-<浮層>        最上面那一層剛打開、頁面還在忙的那一刻用**真的按鍵**按 Esc(BL-1396;檔尾原始碼段)→ 只關那一層,產品的 onEscapeKeyDown 每一下只收到一次;
  *                          -twice = 連按兩下剛好關兩層;O-dirty-* = 上一層當場拿掉後馬上再按一下,下面那層問「要放棄修改?」,關掉後焦點回到原來那一顆;O-next-key-kept = 重派的那一下被頁面擋下,不吃掉使用者的下一個按鍵。真的按鍵不能省:瀏覽器在兩個監聽之間會讓 React 更新畫面,同一下被上下兩層各處理一次只有這樣量得到
  *   O-dbl-*                滑鼠連點打開對話框 / 側板 / 並存對話框:第二下落在剛蓋上來的遮罩上 → 不關,焦點還在裡面;關掉前先問的,在遮罩上連點 → 詢問留著;
- *                          隔久一點再按同一個位置 = 新的一串 → 照舊關 [O-dbl-later 是對照];連點次數用瀏覽器給的(`mousedown` 的 `detail`),不靠時間
+ *                          隔久一點再按同一個位置 = 新的一串 → 照舊關 [O-dbl-later 是對照];對話框裡點了就變輸入框的標題,點兩下照樣選到字 [O-dbl-word];連點次數用瀏覽器給的(`mousedown` 的 `detail`),不靠時間
  *   E-closing-<浮層>       對話框裡的那一層正在收起(收起動畫還在播,同一個工作裡派送,不靠時間)的那一刻按 Esc → 對話框關,不被正在收起的那一層吃掉;
  *                          submenu-all = 在子選單選一項,兩層選單一起在收;submenu = 只有子選單在收 → 關上一層選單、對話框留著 [E-closing 是對照]
  *   E-gone-<浮層>          同上,但減少動態:那一層沒有收起動畫、當下卸掉,下面那一層要等下一次重繪才開始聽 → 這一下仍要關到對話框
@@ -1604,6 +1604,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetBody } from '@/design-system/components/Sheet/sheet'
 import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
+import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
 import { Select } from '@/design-system/components/Select/select'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 const w = window as any
@@ -1633,6 +1634,7 @@ const SCENES: any = {
   'dbl-sheet': <Opener>{(open: any, setOpen: any) => <Sheet open={open} onOpenChange={setOpen}><SheetContent><SheetHeader><SheetTitle>任務</SheetTitle></SheetHeader><SheetBody><input aria-label="標題" /></SheetBody></SheetContent></Sheet>}</Opener>,
   'dbl-coexist': <Aside>{(keep: any) => <Opener>{(open: any, setOpen: any) => <Dialog open={open} onOpenChange={setOpen} persistentElements={keep}><DialogContent><DialogHeader><DialogTitle>新增事件</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" /></DialogBody></DialogContent></Dialog>}</Opener>}</Aside>,
   'dbl-dirty': <Dirty>標題</Dirty>,
+  'dbl-word': <Dialog open><DialogContent><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody><div data-title><InlineEdit value="季度 計畫 會議" onCommit={() => {}} label="標題" /></div></DialogBody></DialogContent></Dialog>,
   unclaimed: <Unclaimed />, 'dirty-menu': <Dirty><Menu /></Dirty>, 'dirty-gone': <Dirty><Gone /></Dirty>,
   'dialog-code-popover': <Box><ByCode>{(open: any, setOpen: any) => <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button>篩選</button></PopoverTrigger><PopoverContent onEscapeKeyDown={hear('面板')}>負責人</PopoverContent></Popover>}</ByCode></Box>,
   menu: <Menu />, 'dialog-menu': <Box><Menu /></Box>, 'sheet-menu': <Side><Menu /></Side>, 'popover-menu': <Panel><Menu /></Panel>,
@@ -1738,6 +1740,24 @@ const OPEN_ROWS = [
   dblRow('O-dbl-coexist', 'dbl-coexist', '連點按鈕打開並存對話框 → 對話框不關', 1, { inside: false }),
   dblRow('O-dbl-dirty', 'dbl-dirty', '關掉前先問的對話框,在遮罩上連點 → 詢問留著,焦點在詢問裡', 2),
   dblRow('O-dbl-later', 'dbl-dialog', '打開之後隔一陣子再按同一個位置 → 照舊關', 0, { again: 1, inside: false }),
+  { id: 'O-dbl-word', group: 'dbl', show: 'dbl-word', motion: 'no-preference', what: '對話框裡點了就變輸入框的標題,在一個字上點兩下 → 選到那個字',
+    run: async ({ page, d }) => {
+      const at = await page.evaluate(() => {
+        const walker = document.createTreeWalker(document.querySelector('[data-title]'), NodeFilter.SHOW_TEXT); let text = walker.nextNode()
+        while (text && !text.data.includes('計畫')) text = walker.nextNode()
+        if (!text) return null
+        const range = document.createRange(), from = text.data.indexOf('計畫'); range.setStart(text, from); range.setEnd(text, from + 2)
+        const r = range.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]
+      })
+      if (!at) return [false, '找不到標題的字,情境沒造出來']
+      await page.mouse.move(...at); await page.mouse.down(); await page.mouse.up()
+      const editing = await page.waitForFunction(() => document.querySelector('[data-title] input') === document.activeElement, null, { timeout: WAIT_CAP_MS }).then(() => true, () => false)
+      if (!editing) return [false, '點一下沒有變成輸入框,情境沒造出來']
+      await page.mouse.down({ clickCount: 2 }); await page.mouse.up({ clickCount: 2 })
+      await d.settle()
+      const picked = await page.evaluate(() => { const i = document.querySelector('[data-title] input'); return i ? i.value.slice(i.selectionStart, i.selectionEnd).trim() : '(輸入框不見了)' })
+      return [picked === '計畫', `選到「${picked}」(要「計畫」)`]
+    } },
   { id: 'O-next-key-kept', group: 'next', show: 'unclaimed', motion: 'no-preference', what: '頁面自己在 window 擋下重派的那一下 Esc → 使用者接著打的字,產品的鍵盤處理照樣收得到',
     run: async ({ page, d }) => {
       await page.evaluate(() => {
@@ -1779,11 +1799,13 @@ const OPEN_MUTANTS = [
   { id: 'dbl-not-known', group: 'dbl', what: '不認連點的後半段(修前:第二下落在遮罩上就關掉剛打開的)', file: 'lib/press-run.ts', red: ['O-dbl-dialog', 'O-dbl-under', 'O-dbl-sheet', 'O-dbl-coexist', 'O-dbl-dirty'],
     apply: (src) => replaceOnce(src, /stray = target !== first && target/, 'stray = false') },
   { id: 'dbl-every-press', group: 'dbl', what: '不看連點次數,換了東西按的那一下都當成連點的後半段(打開之後按遮罩的第一下關不掉)', file: 'lib/press-run.ts', red: ['O-dbl-later'],
-    apply: (src) => replaceOnce(src, /if \(event\.detail <= 1\) first/, 'if (!(first as Node | null)?.isConnected) first') },
+    apply: (src) => replaceOnce(src, /if \(event\.detail <= 1\) \{/, 'if (!first?.isConnected) {') },
   { id: 'dbl-focus-lost', group: 'dbl', what: '沒關,但焦點照瀏覽器預設離開對話框(接著打的字全丟)', file: 'lib/press-run.ts', red: ['O-dbl-dialog', 'O-dbl-under', 'O-dbl-sheet', 'O-dbl-dirty'],
-    apply: (src) => replaceOnce(src, /=== false\) event\.preventDefault\(\)/, '=== false) void 0') },
+    apply: (src) => replaceOnce(src, /(!path\.includes\(layer\)\)) event\.preventDefault\(\)/, '$1 void 0') },
   { id: 'dbl-contains', group: 'dbl', what: '點外面也用「第一下在不在它裡面」比(按到包住那顆鈕的外層就漏掉)', file: 'lib/press-run.ts', red: ['O-dbl-coexist'],
-    apply: (src) => replaceOnce(src, /stray = target !== first && target/, 'stray = !target.contains(first as Node | null) && target') },
+    apply: (src) => replaceOnce(src, /stray = target !== first && target/, 'stray = !target.contains(first!) && target') },
+  { id: 'dbl-asked-late', group: 'dbl', what: '第一下在不在這一層裡,到第二下才問(點字變輸入框之後問不到,對話框裡點兩下選不到字)', file: 'lib/press-run.ts', red: ['O-dbl-word'],
+    apply: (src) => replaceOnce(src, /!path\.includes\(layer\)/, '!layer.contains(first!)') },
   { id: 'open-layers-not-rejudged', group: 'open', what: 'Esc 交給各層之前不請它們重判誰是最上層(修前:剛打開那一刻上下兩層同時在聽)', ...NOT_REJUDGED, red: OPEN_ROWS.filter((row) => row.group === 'open').map((row) => row.id) },
   { id: 'open-next-key-eaten', group: 'next', what: '只給浮層的那支一次性監聽不認是不是同一下', file: 'lib/overlay-escape.ts', red: ['O-next-key-kept'],
     apply: (src) => replaceOnce(src, /if \(again === event\) again\.stopPropagation\(\)/, 'again.stopPropagation()') },

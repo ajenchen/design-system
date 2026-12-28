@@ -10,19 +10,23 @@
  * `patterns/horizontal-overflow/horizontal-overflow.tsx` `useRevealSelected`(分頁、標籤列、縮圖列)、`components/Pagination/pagination.tsx`(頁碼)。
  */
 
-/** 這一串連點的第一下按在哪;目前這一下是連點的後半段、而且按到的不是同一個東西 → 按到的那一個 */
-let first: Node | null = null, stray: EventTarget | false | undefined
+/**
+ * 這一串連點的第一下按在哪、按下當時它在哪些東西裡;目前這一下是連點的後半段、而且按到的不是同一個東西 → 按到的那一個。
+ * 「在不在裡面」問按下當時的路徑,不事後問:第一下按到的常當場被換掉(點字變成輸入框),那時它已經不在任何東西裡。
+ */
+let first: Element | undefined, path: EventTarget[] = [], stray: Element | false | undefined
 // 模組載入即掛:第一下按下時,第二下會落到的東西還沒出現,等它掛上才聽就漏掉了(同 hooks/use-input-modality.ts)
 if (typeof window !== 'undefined') window.addEventListener('mousedown', (event) => {
   const target = event.target as Element
-  if (event.detail <= 1) first = target
+  if (event.detail <= 1) { first = target; path = event.composedPath() }
   stray = target !== first && target
-  // 落在剛打開那一層的遮罩(焦點會掉到 body)或它自己的空白處(會移到外框)→ 焦點留在原本的落點;第一下就在同一層裡的照瀏覽器預設
-  if (stray && target.closest('[data-modal-mask], [data-coexistence-mask], [role="dialog"]')?.contains(first) === false) event.preventDefault()
+  // 落在剛打開那一層的遮罩(焦點會掉到 body)或它自己的空白處(會移到外框)→ 焦點留在原本的落點;第一下就在同一層裡的照瀏覽器預設(點兩下選字)
+  const layer = stray && target.closest('[data-modal-mask], [data-coexistence-mask], [role="dialog"]')
+  if (layer && !path.includes(layer)) event.preventDefault()
 }, true)
 
 /** 這一下是連點的第二下以後,而且第一下不是按在 `thing`(一格、一項、一顆)裡 → 不算按它 */
-export const isStrayRepeat = (event: MouseEvent, thing: Element): boolean => event.detail > 1 && !thing.contains(first)
+export const isStrayRepeat = (event: MouseEvent, thing: Element): boolean => event.detail > 1 && !path.includes(thing)
 
 /**
  * 接浮層的「點外面」:連點的後半段 → 不關,也不交給使用端(那不是「點外面」);其餘使用端的先跑;沒擋、而且 `keeps` 認得這一下 → 不關。

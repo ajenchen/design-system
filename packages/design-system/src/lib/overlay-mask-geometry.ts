@@ -182,7 +182,7 @@ export function maskShape(width: number, height: number, holes: readonly MaskHol
  */
 export function yieldStrips(width: number, height: number, stage: MaskRect | null): MaskRect[] {
   if (!(width > 0 && height > 0)) return []
-  const hole = stage && clampHole(width, height, { ...stage, radii: [] as unknown as MaskHole['radii'] })
+  const hole = stage && clampHole(width, height, { ...stage, radii: [0, 0, 0, 0] })
   if (!hole) return [{ x1: 0, y1: 0, x2: width, y2: height }]
   const { x1, y1, x2, y2 } = hole
   const strips: MaskRect[] = [
