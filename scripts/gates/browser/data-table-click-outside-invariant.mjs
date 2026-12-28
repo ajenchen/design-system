@@ -106,6 +106,7 @@
  *   D-column-sideways-only   拖欄 → 只捲左右(修前指標在表頭上,整張表一直往上跑)
  *   D-pinned-order           在釘選欄之間換順序 → 中間那一塊的橫向位置不動
  *   D-outer-first / D-stops  外層頁面要捲時表不動;放開、取消、拿掉都停下來
+ *   Q-hide-dense-first       藏著時換密度、改寬 → 再打開 → 第一格的列就在停下後的位置(換行、釘欄、短表、單行)
  *   Q-hide-width-quiet / Q-width-ground  藏著改寬再打開,頁面不多丟錯誤;底色跟著容器的寬換的表,每次改寬底色都對(BL-1399)
  *   W-paged-outside / -focus-ring / -first-frame / -above  沒有分頁列時:跟沒開分頁的同一張表逐項比、焦點框;剛掛上的第一格;下面接一張撐滿高度的表(BL-1370)
  *   G-*                      試算表浮層開著點別格、按鉛筆只剩一個框、Ctrl+A(有格游標、大寫鎖定)、擴到全部跳過不能選的列、載入中底邊一條線、篩選列箭頭同色(2026-12-27 發版前稽核)
@@ -1925,7 +1926,7 @@ function Keep({ n, flat, ...p }: any) { const [rows, set] = React.useState(() =>
 /* 執行中開列拖曳:整張表換一批節點 */
 function Dragging({ children }: any) { const [on, set] = React.useState(false); (window as any).__dragging = (x: boolean) => flushSync(() => set(x)); return React.cloneElement(children, { enableRowDrag: on }) }
 function Capped() { const [s, set] = React.useState<any>({ max: 300 }); (window as any).__cap = (x: any) => flushSync(() => set(x)); return <div style={{ width: 600, height: s.h ?? 400 }}><T columns={ONE} data={R400} maxHeight={s.max} size={s.size} /></div> }
-function Width({ children }: any) { const [v, set] = React.useState({ on: true, w: 900 }); (window as any).__width = (x: any) => set((y) => ({ ...y, ...x })); return <div style={{ width: v.w, display: v.on ? 'block' : 'none' }}>{children}</div> }
+function Width({ children }: any) { const [v, set] = React.useState({ on: true, w: 900 }); (window as any).__width = (x: any) => set((y) => ({ ...y, ...x })); return <div style={{ width: v.w, display: v.on ? 'block' : 'none' }} data-ui-size={v.lg} data-density={v.lg}>{children}</div> }
 // 寬是旁邊那一欄讓出來的:表格外面沒有任何一層的屬性變,只有大小變
 function Ground({ start }: any) { const [w, set] = React.useState(start); (window as any).__width = (x: any) => set(x.w); return <><style>{'@container (max-width: 500px) { .ground-table { background-color: color-mix(in srgb, var(--foreground) 30%, transparent) } }'}</style><div style={{ display: 'flex', width: 900 }}><aside style={{ width: 900 - w, flex: 'none' }} /><div style={{ flex: '1 1 0', minWidth: 0, containerType: 'inline-size' }}><T columns={PLAIN.slice(0, 2)} data={R3} className="ground-table" /></div></div></> }
 const TAGGED: any = [...PLAIN.slice(0, 3), { id: 'tags', accessorFn: () => ['a', 'b', 'c'], header: '標籤', meta: { type: 'multiSelect', width: 120, options: [{ value: 'a', label: '急件' }, { value: 'b', label: '待付款' }, { value: 'c', label: '已開票' }] } }]
@@ -2017,6 +2018,8 @@ const CASES: any = {
   cells: () => <Cells />, 'cells-sheet': () => <Cells sheet />, 'cells-all': () => <Cells all />, filters: () => <Filters />, transition: () => <Transition />,
   loading: () => <T columns={PLAIN} data={NONE} loading pagination={{ pageSize: 5 }} />, loaded: () => <T columns={PLAIN} data={R8} pagination={{ pageSize: 5 }} />,
   'hide-width': () => <Width><T columns={WRAP} data={LONG} pinnedLeftColumns={PINS} /></Width>,
+  'hide-dense': () => <Width><T columns={WRAP} data={TALL} maxHeight={400} /></Width>, 'hide-dense-flat': () => <Width><T columns={PLAIN} data={TALL} maxHeight={400} /></Width>,
+  'hide-dense-pins': () => <Width><T columns={WRAP} data={TALL} maxHeight={400} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} /></Width>, 'hide-dense-few': () => <Width><T columns={WRAP} data={TALL.slice(0, 12)} maxHeight={400} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} /></Width>,
   'under-fill': () => <Capped />,
   'jump-wrap': () => <Around><T columns={WRAP} data={TALL} maxHeight={300} /></Around>,
   'up-left': () => <Up pinnedLeftColumns={PINS} />, 'up-right': () => <Up pinnedRightColumns={PINS_C2} />, 'up-both': () => <Up pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'up-actions': () => <Up rowActions={actions} />, 'up-more': () => <More />, 'up-pick': () => <Up pinnedLeftColumns={PINS} selectable />, 'up-dialog': () => <UpDialog />, 'up-sheet': () => <Up spreadsheetMode />,
@@ -2610,6 +2613,30 @@ const SOURCE_ROWS = [
       }
       await page.evaluate(() => window.removeEventListener('error', window.__countLoops))
       return [seen.every(([loops]) => loops === 0), ['預設上限', '沒有上限'].map((who, i) => `${who} ${seen[i][0]} 次;表格高 ${seen[i][1].join(' ')}`).join(' | ')]
+    } },
+  { id: 'Q-hide-dense-first', group: 'width', show: 'hide-dense', what: '表格藏著時(分頁籤切走)換密度或改寬,再打開 → 第一格的每一列就在停下後的位置(換行、釘欄、不虛擬的短表、單行;最上面與最底)(BL-1450)',
+    run: async ({ page, d }) => {
+      const look = () => { const box = document.querySelector('[data-datatable-hscroll]'), from = box.querySelector('[role=columnheader]').getBoundingClientRect().bottom, to = box.getBoundingClientRect().bottom; return [...box.querySelectorAll('[data-datatable-panel="center"] [data-row-index]')].map((el) => [el.dataset.rowIndex, el.getBoundingClientRect()]).filter(([, b]) => b.bottom > from + 1 && b.top < to - 1).map(([no, b]) => [no, b.top]) }
+      const out = [], DENSE = [['換寬鬆', { lg: 'md' }, { lg: 'lg' }], ['換一般', { lg: 'lg' }, { lg: 'md' }]], ALL = [...DENSE, ['變寬', { w: 460 }, { w: 900 }], ['變窄', { w: 900 }, { w: 460 }]]
+      for (const [name, show, parts, acts] of [['換行', 'hide-dense', [0, 1], ALL], ['釘欄', 'hide-dense-pins', [0, 1], ALL], ['12 列釘欄', 'hide-dense-few', [0, 1], DENSE], ['單行', 'hide-dense-flat', [0, 1], DENSE]]) for (const part of parts) for (const [act, from, to] of acts) {
+        await page.evaluate((id) => window.__show(id), 'blank'); await d.settle(); await page.evaluate((id) => window.__show(id), show); await d.settle()
+        await page.evaluate((x) => window.__width(x), from); await d.settle()
+        for (let k = 0; part && k < 3; k++) { await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop = 1e6 }); await d.settle() }
+        await page.evaluate(() => window.__width({ on: false })); await d.settle(); await page.evaluate((x) => window.__width(x), to); await d.settle()
+        // 真正畫出來的第一格:在那一格的 rAF 裡送訊息,畫完才輪到它讀。停下後再讀一次:要在停住的判定(150ms)把兩側的列補滿之後
+        const [first, end] = await page.evaluate(async (source) => {
+          const read = new Function(`return (${source})()`), painted = () => new Promise((done) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => done(read()); c.port2.postMessage(0) }))
+          window.__width({ on: true })
+          while (!document.querySelector('[data-datatable-hscroll]').offsetWidth) await new Promise((r) => setTimeout(r))
+          const first = await painted()
+          await new Promise((r) => setTimeout(r, 400))
+          return [first, await painted()]
+        }, look.toString())
+        const was = new Map(first)
+        if (end.length < 3) throw new InstrumentError(`${name}${act}:看得到的列只有 ${end.length} 列`)
+        out.push([`${name}${part ? '最底' : ''}${act}`, Math.max(...end.map(([no, y]) => (was.has(no) ? Math.round(Math.abs(was.get(no) - y)) : 999)))])
+      }
+      return [out.every(([, off]) => off <= 1), out.map(([name, off]) => `${name} ${off === 999 ? '少了列' : off}`).join('、')]
     } },
   { id: 'Q-under-follows', group: 'under', show: 'under-fill', what: '長表改高度上限、換尺寸、填滿的外框變高變矮(掛著的列沒換)→ 墊在最下面的那塊骨架一直到捲動盒的底,不用捲一下才跟上',
     run: async ({ page, d }) => {
@@ -3240,6 +3267,14 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /band\.key === 'loading' && bordered !== false \?/, "band.key === 'loading' && bordered === false ?") },
   { id: 'filter-arrow-darker', group: 'cells', what: '改提示字時連箭頭一起改', file: 'components/DataTable/data-table-filter-group.tsx', red: ['G-filter-arrows'],
     apply: (src) => replaceOnce(src, /text-fg-muted:not\(svg\)/, 'text-fg-muted') },
+  { id: 'bar-asked-after', group: 'width', what: '直捲軸的總高改完才問它在不在原處:變矮時被瀏覽器夾低,當成有人在拖,再打開的下一格表身跳五六列(修前)', file: DATA_TABLE, red: ['Q-hide-dense-first'],
+    apply: (src) => replaceOnce(src, /(      const proxy = vProxyRef\.current\n      const synced = [^\n]*\n)(      const ours = [^\n]*\n)(      if \(vInner\) [^\n]*\n)/, '$1$3$2') },
+  { id: 'shown-rows-late', group: 'width', what: '再打開的那一格不先畫好:量到真的列高、照著排要到下一格(修前)', file: DATA_TABLE, red: ['Q-hide-dense-first'],
+    apply: (src) => replaceOnce(src, /      S\.shown = true\n      requestAnimationFrame\([^\n]*\n/, '') },
+  { id: 'shown-once', group: 'width', what: '再打開的那一格只先畫一次:欄寬換好、列再折一次行,那一次又晚一格', file: DATA_TABLE, red: ['Q-hide-dense-first'],
+    apply: (src) => replaceOnce(src, /queueMicrotask\(\(\) => \{ S\.shown = true; /, 'queueMicrotask(() => { ') },
+  { id: 'shown-lanes-late', group: 'width', what: '再打開的那一格,三區等高重量完晚一格才寫上去', file: DATA_TABLE, red: ['Q-hide-dense-first'],
+    apply: (src) => replaceOnce(src, /shellRef\.current\.shown \? flushSync\(\(\) => syncSharedRowHeights\(\)\) : /, '') },
   { id: 'ground-keeps-watching', group: 'width', what: '看表格大小的那一支收到後沒有先放開:同一輪裡表格又變高,瀏覽器丟錯誤(BL-1399 修前)', file: 'components/DataTable/lib/use-table-underlay.ts', red: ['Q-hide-width-quiet'],
     apply: (src) => replaceOnce(src, /size\.disconnect\(\)(?=\n +lookAgain)/, '') },
   // 兩列都要紅:沒有接回來 = 打開的那一輪少了比捲動盒淺的那一層,捲動盒在同一輪變高就送不到,也丟同一種錯(逐輪記過是誰收到)
@@ -3745,7 +3780,7 @@ const SOURCE_SHARD = SHARD && SHARD.n > 1 ? { k: SHARD.k - 1, n: SHARD.n - 1 } :
 // 「再打開 / 轉場」這一組每個突變要量一分多鐘(2026-12-27 實測),照秒數分;第 1 片還有整支的基準,先算進去,不再分突變給它
 const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 15, 'H-again-wheel': 7, 'H-again-jump': 10, 'H-again-smooth': 12 }
 const ROW_SECS = {
-  'G-click-after-overlay': 6, 'M-close-frees-each': 22, 'M-close-tells-left': 8, 'M-close-still-hidden': 13, 'M-close-late-tab': 6, 'E-renewed-opener': 10, 'Q-hide-width-quiet': 7, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-end-bottom': 7, 'Q-root-scroll': 6, 'Q-root-esc': 2, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 31,
+  'G-click-after-overlay': 6, 'M-close-frees-each': 22, 'M-close-tells-left': 8, 'M-close-still-hidden': 13, 'M-close-late-tab': 6, 'E-renewed-opener': 10, 'Q-hide-width-quiet': 7, 'Q-hide-dense-first': 25, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-end-bottom': 7, 'Q-root-scroll': 6, 'Q-root-esc': 2, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 31,
   'Q-keep-place': 40, 'Q-keep-place-cross': 46, 'Q-keep-place-hidden': 48, 'Q-keep-place-own-scroll': 46, 'Q-keep-place-filter': 4, 'Q-keep-place-rolling': 6, 'Q-keep-place-not': 4, 'W-paged-outside': 4,
   'K-pick-tab': 17, 'K-pick-tab-sheet': 23, 'E-locked-drops-draft-cell': 12, 'E-locked-drops-draft-sheet': 5, 'E-locked-drops-draft-over': 6, 'E-over-avatar': 6, 'B-edit-pinned': 10, 'B-edit-pinned-sheet': 13, 'B-edit-covered': 5, 'D-row-edges': 4, 'D-stops': 7, 'M-scroll-frees-rows': 10,
 }

@@ -3299,13 +3299,15 @@ function DataTableInner<TData extends RowData>(
     } else if (letGo || vContent !== vScrollContentHRef.current) {
       vScrollContentHRef.current = vContent
       const vInner = vProxyContentElRef.current
-      if (vInner) vInner.style.height = `${vContent}px`
       // 直向內容高變了:先前替代理寫的位置可能被舊高度夾住(換行欄一次捲到底:列掛上才量到真高,內容比寫的那一刻長),照捲動盒再對一次。
-      // 代理不在我們寫的那個位置 = 使用者正在拖它(事件還沒到),不動它(橫向同一件事在下面 max 那一段)
+      // 代理不在我們寫的那個位置 = 使用者正在拖它(事件還沒到),不動它(橫向同一件事在下面 max 那一段)。
+      // 改高之前就要問:內容變矮時瀏覽器會把代理夾低,改完才問就成了「有人在拖」,下一格表身被拉過去(藏著時換密度再打開,跳五六列)
       const proxy = vProxyRef.current
       const synced = syncedScrollRef.current.proxyY
-      if (proxy && (letGo || (synced != null && Math.abs(proxy.scrollTop - synced) < 1)) && Math.abs(proxy.scrollTop - body.scrollTop) >= 1) {
-        proxy.scrollTop = body.scrollTop
+      const ours = proxy && (letGo || (synced != null && Math.abs(proxy.scrollTop - synced) < 1))
+      if (vInner) vInner.style.height = `${vContent}px`
+      if (ours) {
+        if (Math.abs(proxy.scrollTop - body.scrollTop) >= 1) proxy.scrollTop = body.scrollTop
         syncedScrollRef.current.proxyY = proxy.scrollTop
       }
     }
@@ -3357,6 +3359,8 @@ function DataTableInner<TData extends RowData>(
       // 剛捲就藏(那一筆在藏著時才送到)也會被當成快速大跳而開始分批,前幾格都是空白。藏過就是停了,當場補滿(BL-1369)
       const S = shellRef.current
       if (S.batch) { S.batchStop = true; flushSync(bumpShellTick) }
+      S.shown = true
+      requestAnimationFrame(() => { S.shown = false })
     })
     const ro = new ResizeObserver(measure)
     ro.observe(body)
@@ -3575,7 +3579,7 @@ function DataTableInner<TData extends RowData>(
   const shellRef = React.useRef({
     lastOffset: null as number | null, renderOffset: null as number | null, committedRenderOffset: null as number | null, committedRenderStart: 0, lastRows: null as unknown, renderStart: 0, scrollCommit: false, scrolling: false,
     newFull: 0, costPerRow: 3, costPeak: 0, fixedCost: 2, overscan: 5, wasScrolling: false, aheadDir: 1, lead: 0, trail: 0, outrun: false, outrunNext: false, outran: 0,
-    batch: false, batchNext: false, batchStop: false, batchRaf: 0, speed: 0, speedNext: 0, rowMs: 8, rowMsNext: 8, paintedRows: 0, busyMs: 0, barDrivenAt: -Infinity,
+    batch: false, batchNext: false, batchStop: false, shown: false, batchRaf: 0, speed: 0, speedNext: 0, rowMs: 8, rowMsNext: 8, paintedRows: 0, busyMs: 0, barDrivenAt: -Infinity,
     full: new Set<string>(), fullNow: new Set<string>(), wide: false,
   })
   const [, bumpShellTick] = React.useReducer((x: number) => x + 1, 0)
@@ -4038,6 +4042,13 @@ function DataTableInner<TData extends RowData>(
     initialMeasurementsCache: heldRow?.sizes,
     // 整張表藏起來時捲動盒的高量到 0:照著算就一列都不掛,切回來第一格只有灰色佔位、操作欄的表頭縮成空表那麼窄
     observeElementRect: observeBodyRect,
+    // 整張表剛再出現的那一格:藏著時換了密度、寬度,列高這一刻才量到真的,虛擬化器自己重畫要到下一格 → 畫出來之前先畫好(一批列只畫一次)
+    onChange: () => {
+      const S = shellRef.current
+      if (!S.shown) return
+      S.shown = false
+      queueMicrotask(() => { S.shown = true; flushSync(bumpShellTick) })
+    },
     // 整張表藏起來時每一列都量到 0:當成真的 0,再打開時上方的列一列列「長回來」,直向位置就被補償推走 —— 沿用藏之前的高(2026-12-24)
     measureElement: (el, entry, instance) => {
       const size = measureElement(el, entry, instance)
@@ -5112,7 +5123,7 @@ function DataTableInner<TData extends RowData>(
     // 列容器的高 = 列高總和,列高一變(含這支自己寫回的 min-height、切密度)就會響,所以高變不直接重量(2026-12-14 規格核對 B-6:
     // 直接重量 = 每次列高變動都多一趟全量重量)。格子內容自己長高 / 變矮(不經 render)只在同一列各區高不一致時重量 ——
     // 判準住 lib/row-height-watch.ts(2026-12-24;修前只認寬,格子裡展開明細、圖片晚載入、輸入框自動長高時釘選區 / 勾選欄 / 列操作停在舊高)。
-    const watch = watchRowHeights(target, () => rowHeightWatchInputRef.current.useVirtual, () => syncSharedRowHeights(), (idx) => { sharedRowHeightsRef.current.delete(idx) })
+    const watch = watchRowHeights(target, () => rowHeightWatchInputRef.current.useVirtual, () => (shellRef.current.shown ? flushSync(() => syncSharedRowHeights()) : syncSharedRowHeights()), (idx) => { sharedRowHeightsRef.current.delete(idx) })
     rowHeightWatchRef.current = watch
     // 內容變動幾乎都經由 render(上面全量重量那條 layout effect 的依賴);**字型載入是例外** —— 它換掉字面尺寸卻不觸發 render,
     // 列容器的寬也不變、上面只認寬的觀察者不響。所以**每次有字型載完**(document.fonts 的 loadingdone)就全量重量一次,
