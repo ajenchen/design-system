@@ -83,7 +83,7 @@
  *      0.1.0-beta.168 前下拉選單的滑鼠與手指、右鍵選單的長按都會選到指標底下那一項。下拉選單自己給 id(產品可以給),右鍵選單不給。不用 story:DS 原始碼直接打包進空白頁
  *   SH 選單開著時視窗變矮(每次一點、一次很多)→ 目前那一項(子選單開著時 = 開它的那一項)還整列看得到;使用者自己捲走的不拉回(SHRINK_CASES;judgeMenuShrink)。
  *      同一段另有 LOAD_CASES:子選單開在左側、滑鼠停在開它的那一項不動,內容變寬變窄 → 還開著、反白的還是那一項(修前載入完就自己關掉);
- *      MOVE_CASES:滑鼠真的離開、用滾輪捲走、真的移到上一層 → 照平常收(不能為了上一條連這些都擋掉)。
+ *      MOVE_CASES:滑鼠真的離開(也包括變寬後第一下就離開)、用滾輪捲走、真的移到上一層 → 照平常收(不能為了上一條連這些都擋掉)。
  *      滑鼠停在選單上、用鍵盤走時也一樣,反白不換成別項;滑鼠移上子選單項、馬上按 ↓ 再移開,子選單不打開。
  *      0.1.0-beta.168 前落在選單外面看不到。不用 story:DS 原始碼直接打包進空白頁
  * 對照組(--selftest):在頁面上掛 capture 監聽把舊行為造回來 ——
@@ -357,8 +357,8 @@ const LOAD_CASES = [
   { name: LOAD_BACK, menu: '只變寬', load: [340, 180] },
 ]
 // 上面那條不能連真的移開也擋掉。停在隔壁那一列 = 往子選單斜移的寬限區裡,Radix 不讓它反白,但滑鼠真的到過
-const MOVE_LEAVE = '停在隔壁那一列超過寬限時間,再直接離開選單 → 子選單關掉', MOVE_WHEEL = '滾輪把開著子選單的那一項捲走 → 子選單關掉', MOVE_UP = '從子選單的選項直接移到上一層的留白 → 那一項不再反白'
-const MOVE_CASES = [{ name: MOVE_LEAVE, menu: '只變寬', move: 'leave' }, { name: MOVE_WHEEL, menu: '子選單', move: 'wheel' }, { name: MOVE_UP, menu: '只變寬', move: 'up' }]
+const MOVE_LEAVE = '停在隔壁那一列超過寬限時間,再直接離開選單 → 子選單關掉', MOVE_WHEEL = '滾輪把開著子選單的那一項捲走 → 子選單關掉', MOVE_UP = '從子選單的選項直接移到上一層的留白 → 那一項不再反白', MOVE_JUMP = '左側的子選單變寬後,滑鼠第一下就離開選單 → 子選單關掉'
+const MOVE_CASES = [{ name: MOVE_LEAVE, menu: '只變寬', move: 'leave' }, { name: MOVE_WHEEL, menu: '子選單', move: 'wheel' }, { name: MOVE_UP, menu: '只變寬', move: 'up' }, { name: MOVE_JUMP, menu: '只變寬', move: 'jump' }]
 const SHRINK_CASES = [
   { name: '下拉選單,一次矮 40 → 反白的還看得到', menu: '下拉', step: 40 },
   { name: '下拉選單,一次矮 400 → 反白的還看得到', menu: '下拉', step: 400 },
@@ -383,10 +383,11 @@ const SHRINK_MUTANTS = [
   { id: '捲動後補發的離開照樣收焦點', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => dropSubLeave(replaceOnce(src, /if \(byKeyboard \|\| stayed\(e\)\) e\.pointerType = 'pen'; /, '')), red: SHRINK_MOUSE },
   { id: '子選單項的離開照樣收焦點', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => dropSubLeave(src), red: SHRINK_MOUSE.slice(1) },
   { id: '子選單項的離開整個不理', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /return readOnceAs\(e, 'pointerType', 'mouse'\)/, 'return'), red: [SHRINK_QUICK] },
-  { id: '子選單自己變寬也算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /isPointerStill\(e\) && menuOf/, 'false && menuOf'), red: LOAD_CASES.map((c) => c.name) },
-  { id: '沒反白的那一列一律不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /return !!to && to !== menuOf\(e\.currentTarget\)/, "return (!!to && to !== menuOf(e.currentTarget)) || (e.type === 'pointerleave' && !e.currentTarget.matches('[data-highlighted]'))"), red: [MOVE_LEAVE] },
-  { id: '滑鼠沒動就一律不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /return !!to && to !== menuOf\(e\.currentTarget\)/, "return e.type === 'pointerleave' && isPointerStill(e)"), red: [MOVE_WHEEL] },
-  { id: '真的移到另一層也不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /isPointerStill\(e\) && menuOf/, 'menuOf'), red: [MOVE_UP] },
+  { id: '子選單自己變寬也算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /isPointerStill\(e\) \? menuOf/, 'false ? menuOf'), red: LOAD_CASES.map((c) => c.name) },
+  { id: '沒反白的那一列一律不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /if \(!to \|\| to === from\) return false/, "if (!to || to === from) return e.type === 'pointerleave' && !e.currentTarget.matches('[data-highlighted]')"), red: [MOVE_LEAVE] },
+  { id: '滑鼠沒動就一律不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /if \(!to \|\| to === from\) return false/, "if (!to || to === from) return e.type === 'pointerleave' && isPointerStill(e)"), red: [MOVE_WHEEL] },
+  { id: '真的移到另一層也不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /isPointerStill\(e\) \? menuOf/, 'true ? menuOf'), red: [MOVE_UP] },
+  { id: '沒算離開的那一次不補', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /  leaveLater\(e\.currentTarget, to\)\n/, ''), red: [MOVE_JUMP] },
 ]
 /** 每一種變矮各一列;`selftest` = 逐個弄壞重跑。自己開瀏覽器(要改視窗高) */
 export async function runMenuShrink({ repo, selftest, rec, launchBrowser, settle }) {
@@ -416,7 +417,7 @@ export async function runMenuShrink({ repo, selftest, rec, launchBrowser, settle
           // 最後一步往子選單的反方向(捲走那格的子選單在右側):不然 Radix 當成正往子選單移,自己就不收
           for (const dx of c.move === 'wheel' ? [60, 20] : [20, 60]) await sh.mouse.move(at.x + dx, at.y + at.height - 4 - (dx === 60 ? 0 : 4))
           await levels(2); await settle(sh, { frames: 20 })
-          if (c.move !== 'wheel') await sh.mouse.move(at.x + 50, at.y + at.height / 2) // 先在這一列裡往子選單走一步:Radix 拿上一步的方向判是不是往子選單移
+          if (c.move === 'leave' || c.move === 'up') await sh.mouse.move(at.x + 50, at.y + at.height / 2) // 先在這一列裡往子選單走一步:Radix 拿上一步的方向判是不是往子選單移
           if (c.move === 'leave') {
             await sh.mouse.move(at.x + 30, next.y + next.height / 2, { steps: 4 })
             await sh.waitForTimeout(400) // 固定等待:被驗的時間窗(Radix 的寬限 300ms 過了,滑鼠仍停在這一列)
@@ -430,6 +431,11 @@ export async function runMenuShrink({ repo, selftest, rec, launchBrowser, settle
             if (seen.open !== 2 || seen.on !== (await inner.textContent())) throw new InstrumentError(`${c.name}:沒有移進子選單(反白「${seen.on}」)`)
             await sh.mouse.move(at.x + 60, at.y - 4)
             if (!(await sh.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[role="menu"]') === document.querySelector('[role="menu"]'), [at.x + 60, at.y - 4]))) throw new InstrumentError(`${c.name}:滑鼠沒有停在上一層選單裡`)
+          } else if (c.move === 'jump') {
+            await sh.evaluate(() => window.__load(340)); await settle(sh, { frames: 20 })
+            // 搬回左邊之後瀏覽器沒重算,還以為滑鼠在子選單裡;不是這樣就沒量到
+            if (!(await sh.evaluate(() => { const menu = document.querySelectorAll('[role="menu"][data-state="open"]'); return menu.length === 2 && !!menu[1].querySelector('[role="menuitem"]:hover') }))) throw new InstrumentError(`${c.name}:變寬後瀏覽器記的不是子選單`)
+            await sh.mouse.move(500, 650)
           } else await sh.mouse.wheel(0, 120)
           await settle(sh, { frames: 20 })
           const { open, on } = await lit()

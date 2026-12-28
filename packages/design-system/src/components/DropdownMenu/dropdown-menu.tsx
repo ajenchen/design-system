@@ -109,7 +109,22 @@ type PointerHandler = React.PointerEventHandler<HTMLDivElement> | undefined
 // 滑鼠沒動、卻落進另一層選單 = 那一層在它底下變大變小,也不算離開。開在左側的子選單內容變寬,會先往右長、蓋到停在觸發項上的滑鼠,再擺回左邊;
 // 這之間只要有人先讀了版面,瀏覽器就補發一次離開,Radix 收走焦點,子選單自己關掉。落在同一層的別列(滾輪捲過)照舊收
 const menuOf = (node: unknown) => (node instanceof Element ? node.closest('[data-radix-menu-content]') : null)
-const stayed = (e: React.PointerEvent) => { const to = e.type === 'pointerleave' && isPointerStill(e) && menuOf(e.relatedTarget); return !!to && to !== menuOf(e.currentTarget) }
+const stayed = (e: React.PointerEvent) => {
+  const from = menuOf(e.currentTarget), to = e.type === 'pointerleave' && isPointerStill(e) ? menuOf(e.relatedTarget) : null
+  if (!to || to === from) return false
+  leaveLater(e.currentTarget, to)
+  return true
+}
+/** 那一次沒算離開,瀏覽器卻從此以為滑鼠在 `layer` 裡(那一層擺回去只改 transform,不重算):接著沒回到 `row`、也不是真的進了那一層,就把離開補給它 */
+function leaveLater(row: Element, layer: Element) {
+  const done = new AbortController(), { signal } = done
+  document.addEventListener('pointerout', ({ relatedTarget, clientX, clientY }) => {
+    if (menuOf(relatedTarget) === layer) return
+    done.abort()
+    if (row.matches('[data-state=open]') && !(relatedTarget instanceof Node && row.contains(relatedTarget))) row.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse', relatedTarget, clientX, clientY }))
+  }, { signal })
+  document.addEventListener('pointermove', () => done.abort(), { signal }) // 真的動了(比 pointerout 晚到):上面判完了,瀏覽器也重算過
+}
 const touchAsHover = (consumer: PointerHandler, byKeyboard?: boolean) => (e: React.PointerEvent<HTMLDivElement>) => { consumer?.(e); if (byKeyboard || stayed(e)) e.pointerType = 'pen'; treatTouchAsHover(e) }
 // 子選單觸發項補兩次(2026-12-20 tb2 規格核對 M1):Radix 的 MenuSubTrigger 把自己的 whenMouse(開子選單計時)組進 props 再交給 MenuItemImpl,MenuItemImpl 又組一層自己的 whenMouse(反白 + 聚焦)—— 同一顆 move / leave 讀兩次 pointerType(@radix-ui/react-menu 2.2.4 dist/index.mjs
 // MenuSubTrigger 的 onPointerMove / onPointerLeave → MenuItemImpl 的同名 handler)。只補一次 = 只開子選單、不反白;疊兩次照 touch-hover.ts「疊在同一顆事件上」。每顆事件該補幾次由 test-hover-revealed-affordances.mjs 第 (4) 條從 Radix 原始碼數出來對帳。
