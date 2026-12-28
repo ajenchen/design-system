@@ -56,7 +56,7 @@
  *   O-dbl-*                滑鼠連點打開對話框 / 側板 / 並存對話框:第二下落在剛蓋上來的遮罩上 → 不關,焦點還在裡面;關掉前先問的,在遮罩上連點 → 詢問留著;
  *                          隔久一點再按同一個位置 = 新的一串 → 照舊關 [O-dbl-later 是對照];對話框裡點了就變輸入框的標題,點兩下照樣選到字 [O-dbl-word];連點次數用瀏覽器給的(`mousedown` 的 `detail`),不靠時間
  *   O-mask-*               對話框 / 側板開著時按在遮罩上而沒關(右鍵、先問要不要放棄再留下來;裡面還開著小面板)→ 焦點留在對話框裡,不掉到頁面;
- *                          O-mask-agent* = AI 面板浮層的遮罩同一條(接著 Esc 關得掉);O-press-document = 對 document 派按下不丟例外;
+ *                          O-mask-agent* = AI 面板浮層的遮罩同一條(接著 Esc 關得掉);O-press-document = 對 document 派按下不丟例外;O-press-no-point = 派沒有座標的按下照樣算點外面;
  *                          O-mask-blur = 左鍵:先離開正在填的那一格、再問要不要關,各一次
  *   E-closing-<浮層>       對話框裡的那一層正在收起(收起動畫還在播,同一個工作裡派送,不靠時間)的那一刻按 Esc → 對話框關,不被正在收起的那一層吃掉;
  *                          submenu-all = 在子選單選一項,兩層選單一起在收;submenu = 只有子選單在收 → 關上一層選單、對話框留著 [E-closing 是對照]
@@ -404,7 +404,7 @@ const MUTANTS = [
     what: '按在遮罩上被當成「按在遮罩上面的東西」(最上面那一層按旁邊關不掉)',
     file: 'lib/overlay-modal-mask.ts',
     expectRed: ['T-nested-outside', 'T-flat-outside'],
-    apply: (src) => replaceOnce(src, /\n {2}if \(target\.closest\(`\[\$\{MODAL_MASK_ATTR\}\]`\)\) return false/, ''),
+    apply: (src) => replaceOnce(src, / && !target\.closest\(`\[\$\{MODAL_MASK_ATTR\}\]`\)/, ''),
   },
   {
     id: 'stack-close-reveals-every-layer',
@@ -1792,6 +1792,20 @@ const OPEN_ROWS = [
       const heard = (await page.evaluate(() => window.__heard)).join('、')
       return [inside && before === 0 && heard === '關面板', `焦點${inside ? '在' : '不在'}面板裡,按右鍵後關了 ${before} 次,Esc 後:${heard || '沒有關'}`]
     } })),
+  { id: 'O-press-no-point', group: 'mask', show: 'mask-dialog', motion: 'no-preference', what: '程式在對話框外面派一個沒有座標的按下(普通事件)→ 對話框照樣關、不丟例外',
+    run: async ({ page, d }) => {
+      await d.settle()
+      const errors = await page.evaluate(() => {
+        const got = [], on = (e) => { got.push(e.message); e.preventDefault() }
+        window.addEventListener('error', on)
+        document.querySelector('[data-case]').dispatchEvent(new Event('pointerdown', { bubbles: true }))
+        window.removeEventListener('error', on)
+        return got
+      })
+      await d.settle()
+      const left = await page.evaluate(() => window.__openCount())
+      return [!errors.length && left === 0, errors.length ? `丟了 ${errors.join('、')}` : `還開著 ${left} 層`]
+    } },
   { id: 'O-press-document', group: 'mask', show: 'mask-dialog', motion: 'no-preference', what: '程式對 document、window 派按下(測試模擬「點外面」的寫法)→ 不丟例外',
     run: async ({ page, d }) => {
       await d.settle()
@@ -1872,6 +1886,8 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(e\.defaultPrevented\) return\n\s*e\.preventDefault\(\)\n\s*rootRef\.current\?\.focus/, 'if (true) return\n              rootRef.current?.focus') },
   { id: 'press-document-throws', group: 'mask', what: '當成按到的一定是元素(對 document 派按下就丟例外)', file: 'lib/press-run.ts', red: ['O-press-document'],
     apply: (src) => replaceOnce(src, /target\.matches\?\./, 'target.matches') },
+  { id: 'press-needs-point', group: 'mask', what: '當成按下一定有座標(沒有座標的按下就丟例外,對話框關不掉)', file: 'lib/overlay-modal-mask.ts', red: ['O-press-no-point'],
+    apply: (src) => replaceOnce(src, /clientX = -1, clientY = -1/, 'clientX, clientY') },
   { id: 'mask-field-kept', group: 'mask', what: '只擋住瀏覽器的預設、焦點不動:問完要不要關才離開那一格,離開就存的來不及存', file: 'lib/press-run.ts', red: ['O-mask-blur', 'O-mask-popover'],
     apply: (src) => replaceOnce(src, /\(target\.nextElementSibling as HTMLElement \| null\)\?\.focus\(\{ preventScroll: true \}\)/, 'void 0') },
   { id: 'dbl-not-known', group: 'dbl', what: '不認連點的後半段(修前:第二下落在遮罩上就關掉剛打開的)', file: 'lib/press-run.ts', red: ['O-dbl-dialog', 'O-dbl-under', 'O-dbl-sheet', 'O-dbl-coexist', 'O-dbl-dirty'],

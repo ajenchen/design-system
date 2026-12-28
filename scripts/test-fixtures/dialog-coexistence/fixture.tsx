@@ -18,10 +18,15 @@ import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 
 const ASSIGNEES = Array.from({ length: 40 }, (_, i) => ({ value: `dept-${i + 1}`, label: `部門 ${i + 1}` }))
 
+/** 網址帶 `?swap` 才畫:另一塊常駐區,入口鈕按下去同一次更新換成可捲的面板(只有捲動鎖那支要;其他閘的場景不變) */
+const SWAP = new URLSearchParams(location.search).has('swap')
+
 function Fixture() {
   const [stage, setStage] = useState<HTMLDivElement | null>(null)
   const asideRef = useRef<HTMLElement | null>(null)
-  const keep = useCallback(() => [asideRef.current].filter((el): el is HTMLElement => !!el), [])
+  const swapRef = useRef<HTMLElement | null>(null)
+  const [swapped, setSwapped] = useState(false)
+  const keep = useCallback(() => [asideRef.current, swapRef.current].filter((el): el is HTMLElement => !!el), [])
   const [open, setOpen] = useState(true)
   const [inside, setInside] = useState('')
   const [aside, setAside] = useState('')
@@ -87,6 +92,13 @@ function Fixture() {
           </PopoverBody></PopoverContent>
         </Popover>
       </aside>
+      {SWAP && (swapped ? (
+        <section ref={swapRef} id="coexist-swap-panel" aria-label="助理" style={{ width: 200, flexShrink: 0, height: 200, overflowY: 'auto', background: 'var(--surface)' }}>
+          {ASSIGNEES.map((d) => <p key={d.value}>{d.label}</p>)}
+        </section>
+      ) : (
+        <div key="entry" ref={(el) => { swapRef.current = el }} style={{ flexShrink: 0 }}><Button id="coexist-swap-btn" onClick={() => setSwapped(true)}>打開助理</Button></div>
+      ))}
     </div>
   )
 }
