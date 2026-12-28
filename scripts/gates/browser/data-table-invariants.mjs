@@ -29,6 +29,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Overlay + cell error SSOT(Phase 9) 「**顏色**:跟表單欄位的錯誤訊息同一個(`text-error-text`,`../Field/field.tsx` `FieldError`)」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline create row 「- **高度** = 這張表的標準列高 `dataTableStandardRowHeight(size, standardRowHeight)`(與 data row 精確同高」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「長的照舊(格內寬的 60%),短的 40%,固定不隨機,同一列同一欄每次都一樣長」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒(2026-12-17,BL-011)【AI 推導 2026-12-17,依同機實測】 「**捲軸外面也不得有圓角裁切**」
 // DataTable invariants test — 守 spec.md L4「不變條件」5 條:
 //   (1) cell width = column width(跟 padding/state/mode 無關)
 //   (2) display↔edit cell width 0 delta
@@ -6422,6 +6423,26 @@ await loadStory(FRAME_URL, '[role="row"]')
   const bad = await frameRead({ borderWidth: '2px' }, '[data-data-table-outer][data-own-frame]::after { box-shadow: inset 0 0 0 1px red !important }', look)
   record('I66', '對照:最上層照舊畫預設那一圈,量得到', bad.ring !== 'none', JSON.stringify(bad))
 }
+
+// I66:佔版面的兩條捲軸與交會處,從自己往外到根節點,沒有「圓角 + 裁切」或 clip-path(data-table-scroll-performance.spec.md「捲軸外面也不得有圓角裁切」)
+const wideView = page.viewportSize(); await page.setViewportSize({ width: 1200, height: 800 }) // 兩千多寬放得下所有欄,沒有橫捲軸
+await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--roadmap-all-in-one&viewMode=story`, '[data-datatable-hscroll-proxy]')
+{
+  const barClips = (root) => [...root.querySelectorAll(':is([data-datatable-vscroll-proxy], [data-datatable-hscroll-proxy]):not([data-overlay]), [data-datatable-scroll-corner]')].map((bar) => {
+    for (let at = bar; at !== root.parentElement; at = at.parentElement) { const c = getComputedStyle(at); if (c.clipPath !== 'none' || (c.overflowY !== 'visible' && [c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomRightRadius, c.borderBottomLeftRadius].some((r) => parseFloat(r) > 0))) return true }
+    return false
+  })
+  const bars = await frameRead({}, null, barClips)
+  if (!bars.length && !isBrowserRequired()) recordUnverified('I66', '佔版面的捲軸外面沒有圓角裁切', '本環境捲軸不佔版面;請在 classic 捲軸環境(CI 的瀏覽器 job)補驗')
+  else {
+    record('I66', '佔版面的兩條捲軸與交會處外面沒有圓角裁切', bars.length === 3 && !bars.some(Boolean), bars.length === 3 ? JSON.stringify(bars) : `INSTRUMENT-FAIL 要 3 個(直、橫、交會處),量到 ${bars.length}`)
+    const wrapped = await frameRead({}, '[data-data-table-outer] :has(> [data-datatable-vscroll-proxy]) { overflow: hidden !important; border-radius: 0.01px !important }', barClips)
+    record('I66', '對照:直捲軸包一層圓角 0.01px 的裁切,量得到', wrapped.filter(Boolean).length === 1, JSON.stringify(wrapped))
+    const outer = await frameRead({}, '[data-data-table-outer] { overflow: hidden !important }', barClips)
+    record('I66', '對照:根節點改回圓角裁切,三個都量得到', outer.length === 3 && outer.every(Boolean), JSON.stringify(outer))
+  }
+}
+await page.setViewportSize(wideView)
 
 /* ── I35:試算表 Shift+方向鍵擴大區間(2026-09-29,待辦總帳 N46)──────────────────────────────
  * 要保證的性質(逐字):有格游標時按 Shift+方向鍵,起點(格游標 `[data-selected-cell-id]`)不動、區間(`[data-range-cell]`)往那個方向長一格;

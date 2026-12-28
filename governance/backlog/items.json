@@ -69507,17 +69507,21 @@
         "block": "quality",
         "component": "quality-classes"
       },
-      "title": "表格的兩條捲軸各有一半看不到(使用者在 Windows Chrome 回報):現在的結構重現不出來,Windows 上還沒看過",
-      "rootCause": "table-scrollbars-half-hidden-windows",
+      "title": "有些遠端瀏覽器上,表格的外框線壓在捲軸最外側,捲軸看起來窄一點",
+      "rootCause": "table-scrollbar-outer-edge-under-frame-line",
       "valueGate": "recordOnly",
-      "suggestion": "在 Windows 看範例「專案排程全功能」右下角;不完整的話要截圖、Chrome 版本、Windows 顯示比例",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169。延後理由(發布後):等 0.1.0-beta.168 發布後,請使用者在 Windows 看一眼範例「專案排程全功能」右下角,兩條捲軸的箭頭與滑塊都完整就結案,不完整就修。使用者 2026-09-08 在 Windows Chrome 親自回報過;當年的寫法已經換掉,現在的程式 206 條捲軸逐像素都露滿,找不到錯可修;真的 Windows 還沒有人看過",
+      "suggestion": "不要把捲軸包進圓角裁切去補(packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md「捲軸外面也不得有圓角裁切」)",
+      "status": "dropped",
+      "orderReason": "排 0.1.0-beta.168:這一版查完、判不修",
       "evidence": [
-        "2026-09-08 使用者在 Windows Chrome 回報;當時是還沒合併的寫法,把 Chrome 的捲軸改成細的加自訂顏色,發現後改回瀏覽器預設。之後捲軸整個換成表格外框裡兩條獨立的瀏覽器捲軸",
-        "2026-12-27 重現不出來(Linux):同一個位置疊一條什麼都不包的瀏覽器捲軸逐像素比,Chrome 159 的 Windows 11 那種捲軸與 Chrome 147 一般捲軸,90 到 200% 共 206 條,兩半都在;表格放在 16 種產品格子裡也都露滿,跟 0.1.0-beta.167 一樣。把當年那組寫法套回現在的結構也重現不出來,所以真正的原因仍沒有證實。沒量到的:真的 Windows"
+        "2026-09-08 使用者在 Windows Chrome 回報兩條捲軸各有一半看不到:當時是還沒合併的寫法,把 Chrome 的捲軸改成細的加自訂顏色,發現後改回瀏覽器預設,那個寫法已經不在。2026-12-27 在 Linux 用同一種新版捲軸逐像素比,90 到 200% 共 206 條兩半都在;套回當年的寫法也重現不出來,原因沒有證實;一般 Windows 瀏覽器還沒有人看過",
+        "2026-12-28 在有些遠端瀏覽器(伺服器排版、在使用者那一端畫)上:頁面量到的版面寬是 15px;使用者看尺,線往外移約 2px 時拇指兩側才一樣寬(一般瀏覽器不用移),推得畫出來約 17px;外框線壓在它最外側",
+        "2026-12-28 使用者並排看捲整個頁面:圓角裁切裡的捲軸(AG Grid 37、0.1.0-beta.167、只把捲軸包進 3px 或 0.01px 的圓角裁切)都會偶爾不見;沒有圓角裁切的(現在的表格、瀏覽器原本的捲動區)都不會。這一版為了開始捲不等主執行緒,已經拿掉外框的圓角裁切(BL-011),所以預設外框的表在那種瀏覽器上不會再有這個現象;無框、產品自己改外框的表仍照圓角裁切,沒有直接看過",
+        "停在捲軸上滾輪、開始捲 4 次,回主執行緒的次數:捲軸包了圓角裁切 4 次,不包 0 次(Linux,1 / 1.25 / 1.5 倍)",
+        "檢查:scripts/gates/browser/data-table-invariants.mjs 的 I66「佔版面的兩條捲軸與交會處外面沒有圓角裁切」與它的對照"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "droppedReason": "不做(AI 判斷,不是使用者決定):2026-12-28 使用者在那種瀏覽器上並排看,AG Grid 37、0.1.0-beta.167、現在的表格三種一樣。補的寫法都有代價:捲軸包進圓角裁切,捲整個頁面時捲軸偶爾不見,停在捲軸上滾輪每次開始捲動都要等主執行緒。重開條件:AG Grid 換了畫法,或有人在一般 Windows 瀏覽器上看到捲軸不完整"
     },
     {
       "id": "BL-1441",
