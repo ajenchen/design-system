@@ -911,6 +911,7 @@ export type {
 //   - lib/i18n/i18n-context.tsx:resolveI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/i18n/i18n-context.tsx:useI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-coexistence.ts:suppressOutside(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-coexistence.ts:useCoexistOpen(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-coexistence.ts:useKeptOverlayShard(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - patterns/element-anatomy:FocusedTextTip
 //   - patterns/element-anatomy:LINE_END_ICON_COLOR

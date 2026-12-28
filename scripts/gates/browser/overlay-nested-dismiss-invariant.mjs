@@ -2219,7 +2219,8 @@ const OPEN_ROWS = [
       const redone = await page.evaluate(async () => {
         let n = 0; const watch = new MutationObserver((list) => { n += list.length })
         watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['inert'] })
-        window.__again(); await new Promise((done) => setTimeout(done, 200)); watch.disconnect(); return n
+        window.__again(); await new Promise((done) => setTimeout(done, 200)) // 固定等待:被驗的時間窗(這段時間裡停用的節點一個都不能動)
+        watch.disconnect(); return n
       })
       await d.settle()
       const list = await page.evaluate(() => ({ off: Boolean(document.querySelector('[role="option"]')?.closest('[inert]')), lost: document.activeElement === document.body }))
@@ -2399,16 +2400,16 @@ const OPEN_MUTANTS = [
   { id: 'keep-undo-first', group: 'mask', what: '重畫一次就先放開整頁、再停用一次:頁面大時打一個字就要整頁重算樣式', file: 'lib/overlay-coexistence.ts', red: ['O-keep-inline'],
     apply: (src) => replaceOnce(src, /const undo = suppressOutside\(\(\) => stay\)/, 'last?.undo(); const undo = suppressOutside(() => stay)') },
   { id: 'keep-late-off', group: 'mask', what: '重畫、換掉保留的節點時整頁重做,連後來疊上來的確認框、下拉也停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-inline', 'O-keep-swap', 'O-keep-page', 'O-stack-apart', 'O-stack-nested', 'O-over-load', 'O-ask-open', 'O-ask-frame', 'O-stack-body'],
-    apply: (src) => replaceOnce(src, /, \.\.\.around\.filter\([^\n]*?\)\)\]/, ']') },
+    apply: (src) => replaceOnce(src, /, \.\.\.around\.filter\([^\n]*?\)\)\]/, ', ...later.slice(0, 1)]') },
   { id: 'keep-late-frame', group: 'mask', what: '只認掛在 body、這個對話框容器裡的層,掛在整頁外框的確認框照樣停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-ask-frame'],
-    apply: (src) => replaceOnce(src, /, \.\.\.layers, \.\.\.shown\]/, ', ...shown]') },
+    apply: (src) => replaceOnce(src, /, \.\.\.layers, \.\.\.shown\]/, ', ...layers.filter((el) => [document.body, kept[0]?.parentElement].includes(el.parentElement!)), ...shown]') },
   { id: 'keep-page-shown', group: 'mask', what: '沒停用的地方新長出來的都當成浮層:換頁後那一塊沒停用', file: 'lib/overlay-coexistence.ts', red: ['O-keep-page'],
     apply: (src) => replaceOnce(src, /el instanceof Element && \/\^\[af\]\/\.test\(getComputedStyle\(el\)\.position\)/, 'el instanceof Element') },
   { id: 'keep-late-shown', group: 'mask', what: '產品自己掛在整頁外框上的小層當成新的頁面,跟著停用', file: 'lib/overlay-coexistence.ts', red: ['O-ask-frame'],
     apply: (src) => replaceOnce(src, /, \.\.\.shown\]/, ']') },
   { id: 'keep-page-late', group: 'mask', what: '外殼裡新長出來的頁面也當成後來疊上來的層:換頁後那一塊沒停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-page'],
     apply: (src) => replaceOnce(src, /\[\.\.\.document\.body\.children, /, '[...ancestorsOf(kept[0]).flatMap((el) => [...el.children]), ') },
-  { id: 'keep-page-unwatched', group: 'mask', what: '對話框自己沒重畫時不看頁面:換頁後新的那一塊沒停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-page'],
+  { id: 'keep-page-unwatched', group: 'mask', what: '對話框自己沒重畫時不看頁面:換頁後新的那一塊沒停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-page', 'O-ask-frame'],
     apply: (src) => replaceOnce(src, /\n    watch\.observe\([^\n]*\n/, '\n') },
   { id: 'keep-own-replaces', group: 'mask', what: '產品自己掛的點外面回呼把常駐區那一道換掉:按 AI 助理就把對話框關掉(修前)', file: 'lib/press-run.ts', red: ['O-keep-own'],
     apply: (src) => replaceOnce(src, /if \(event\.defaultPrevented \|\| !keeps/, 'if (handler || event.defaultPrevented || !keeps') },
@@ -2429,7 +2430,7 @@ const OPEN_MUTANTS = [
   { id: 'viewer-mask-early', group: 'mask', what: '檢視器的並存遮罩自己一個傳送門、比本體早一輪掛上:並排寫在前面的確認框反而後登記,檢視器被它蓋住(修前)', file: 'components/FileViewer/file-viewer.tsx', red: ['O-ask-open'],
     apply: (src) => replaceOnce(replaceOnce(src, /<CoexistenceMask ref=\{look\}[^\n]*\/>/, '<i hidden />'), /<ViewerPortal container=\{portalContainer \?\? undefined\}>/, '{persistentElements ? <ViewerPortal container={portalContainer ?? undefined}><CoexistenceMask ref={look} keep={persistentElements} maskContainer={maskContainer} data-theme="dark" /></ViewerPortal> : null}\n$&') },
   { id: 'stack-load-off', group: 'mask', what: '第一次停用時不管先後:一進頁面就疊著的兩個並存對話框互相停用,兩個都不能用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-over-load', 'O-ask-open', 'O-ask-frame'],
-    apply: (src) => replaceOnce(src, /around\.filter\(\(el\) => !later\.includes\(el\)\)/, 'around') },
+    apply: (src) => replaceOnce(src, /around\.filter\(\(el\) => !later\.includes\(el\)\)/, 'around.filter((el) => el !== later[0])') },
   { id: 'stack-body-inside', group: 'mask', what: '底下那個掛在 body 時,上面那個照樣放進頁面裡的容器:被蓋住、停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-stack-body'],
     apply: (src) => replaceOnce(src, /hasAttribute\(MODAL_MASK_ATTR\) \|\| null/, 'hasAttribute(MODAL_MASK_ATTR)') },
   { id: 'keep-gone-remount', group: 'mask', what: '保留區中途變成沒傳就換成一般對話框:內容整個重掛,打到一半的字不見(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-gone'],

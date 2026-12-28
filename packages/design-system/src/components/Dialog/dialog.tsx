@@ -156,7 +156,8 @@ interface DialogContentProps extends Omit<React.ComponentPropsWithoutRef<typeof 
   persistentElements?: () => Element[]
   /**
    * Portal 目的地。預設 document.body;story / 產品的「模擬瀏覽器畫布」可把 Dialog 傳送進一個帶 transform 的
-   * 容器,讓 `fixed` 定位以那個容器為準,modal 與遮罩就不會跑出畫布(2026-09-08 story 擬真需求)。並存時遮罩要蓋到這個容器以外(整個宿主)就另傳 `maskContainer`。
+   * 容器,讓 `fixed` 定位以那個容器為準,modal 與遮罩就不會跑出畫布(2026-09-08 story 擬真需求)。並存時遮罩要蓋到這個容器以外(整個宿主)就另傳 `maskContainer`;
+   * 並存時底下已經有別的對話框掛在 `body`,這一次也掛 `body`、不看這個值。
    */
   portalContainer?: HTMLElement | null; /** 並存遮罩(`CoexistenceMask`)要蓋的宿主,只在傳 `persistentElements` 時有作用;省略 = 只蓋本體的容器(`portalContainer`)。AppShell 裡傳 `useAppShell().coexistence.maskContainer`:遮罩蓋整個宿主(含 AppShell 外的 App Bar)、本體在定位框置中;遮罩分兩段,跟本體同一個容器那段在本體之下、宿主其餘部分由傳到這裡的另一段蓋(dialog.spec.md「並存」;2026-11-28、2026-11-29)。 */ maskContainer?: HTMLElement | null
 }

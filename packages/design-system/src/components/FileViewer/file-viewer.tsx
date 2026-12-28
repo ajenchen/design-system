@@ -1007,7 +1007,7 @@ export interface FileViewerProps
    * (`lib/overlay-coexistence.ts`)—— 因為 FileViewer **直接建 Radix Root/Portal**、
    * 不經 DS Dialog,只改 Dialog 會漏掉它(2026-09-08 跨模型審查指出)。
    *
-   * ⚠️ 傳了它,Root 會走 `modal={false}`,並擋掉來自常駐區域的 outside dismiss。
+   * ⚠️ 傳了它,Root 會走 `modal={false}`,並擋掉來自常駐區域的 outside dismiss;打開時底下已經有一般對話框或側板的那一次除外(照一般檢視器開,同 `Dialog`)。
    */
   persistentElements?: () => Element[]
   /** Portal 目的地(同 Dialog):模擬瀏覽器畫布時傳入帶 transform 的容器。 */
@@ -1319,7 +1319,7 @@ const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElem
           // @theme-boundary-ok: 並存遮罩沒有文字,data-theme 只讓遮罩色解析成深色(兩段都帶;待辦 BL-080,components/AppShell/app-shell.spec.md 並存)
           <CoexistenceMask ref={look} keep={persistentElements} maskContainer={maskContainer} data-theme="dark" />
         ) : (
-          // @theme-boundary-ok: 遮罩沒有文字,data-theme 只讓 --overlay 解析成深色
+          // @theme-boundary-ok: 遮罩沒有文字,data-theme 只讓 --overlay 解析成深色(components/FileViewer/file-viewer.spec.md;2026-12-28 複查)
           <DialogPrimitive.Overlay
             // 遮罩擋外部指標,畫在遮罩上面的(Toast、使用端疊在遮罩上的元素)照常可點,同 DialogOverlay(lib/overlay-modal-mask.ts;2026-12-16 BL-481)
             ref={place}

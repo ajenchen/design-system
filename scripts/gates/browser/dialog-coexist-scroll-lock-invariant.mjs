@@ -362,8 +362,8 @@ async function measure(page, origin, notFound, { disarm, fixture }) {
 const NO_SHARD = [['/components/Dialog/dialog.tsx', 'shards={[keptOverlayShard]}', 'shards={[]}']]
 /** 對照組三:准捲的名單在掛上時記一次、之後不再問 → 只紅「入口鈕換成的面板」 */
 const STORED_KEEP = [
-  ['/lib/overlay-coexistence.ts', '    const recognize = (event: Event) => {\n', '    const given = givenOf(keep)\n    const recognize = (event: Event) => {\n'],
-  ['/lib/overlay-coexistence.ts', '      const given = givenOf(keep)\n      const kept', '      const kept'],
+  ['/lib/overlay-coexistence.ts', '    const recognize = (event: Event) => {\n', '    const given = mountedOf(keep)\n    const recognize = (event: Event) => {\n'],
+  ['/lib/overlay-coexistence.ts', '      const given = mountedOf(keep)\n      const kept', '      const kept'],
 ]
 /** 對照組二:鎖拿到先認到的那個節點(捲動盒裡面的 listbox)、清單的 id 被蓋成空的 → 只紅 SEARCH_MENUS */
 const INNER_SHARD = [
