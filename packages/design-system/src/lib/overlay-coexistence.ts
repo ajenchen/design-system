@@ -68,8 +68,8 @@ const mountedOf = (keep: CoexistenceTargets): Element[] => keep().filter((el) =>
 /** 控件:鍵盤或指標可操作的元素。祖先鏈上有它的播報區屬於那個控件,不單獨保留(見 inertOutside「不屬於控件的播報區保留」)。 */
 const CONTROL_SELECTOR = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable=""], [contenteditable="true"], [role="button"], [role="link"], [role="combobox"], [role="textbox"], [role="searchbox"], [role="listbox"], [role="option"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="slider"], [role="spinbutton"], [role="gridcell"], [role="treeitem"]'
 function insideControl(el: Element, body: Element): boolean {
-  for (let n = el.parentElement; n && n !== body; n = n.parentElement) if (n.matches(CONTROL_SELECTOR)) return true
-  return false
+  const control = el.parentElement?.closest(CONTROL_SELECTOR)
+  return !!control && control !== body && body.contains(control)
 }
 const inertLocks = new WeakMap<Element, number>()
 const inertBeforeLock = new WeakSet<Element>()
@@ -101,11 +101,8 @@ function inertOutside(targets: Element[]): () => void {
     }
   }
   walk(body)
-  let released = false
   return () => {
-    if (released) return
-    released = true
-    for (const el of locked) {
+    for (const el of locked.splice(0)) { // 清空 = 再叫一次也只解一次
       const count = (inertLocks.get(el) ?? 1) - 1
       if (count > 0) { inertLocks.set(el, count); continue }
       inertLocks.delete(el)
@@ -335,15 +332,13 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
       //     舊判準「有盒子就是洞」把整層當成洞,evenodd 之下洞 = 外框 → 遮罩整張被挖空。
       //   例外:`<svg>` / `<img>` / `<canvas>` / `<video>` 這類自己會畫的元素即使 pointer-events:none
       //   也算(入口鈕的招喚光圈就是 pointer-events-none 的 svg,洞要把它露出來)。
-      const PAINTS = new Set(['svg', 'img', 'canvas', 'video'])
       // 洞 = 元素的**可視形狀**,不是外接矩形(2026-09-09 user:「圖一為何dialog遮罩不能在視覺上沒有沿著fab的形狀？而是在視覺上切出一個正方形放fab?」):
       // 圓形入口鈕原本挖 40×40 的方洞,四個角露出沒被遮的底色 = 那個「白方塊」。四個角各讀實際 border-radius(px / %;
       // `rounded-full` 的 9999px 由 overlay-mask-geometry.ts `clampHole` 夾到邊長一半),用弧線畫子路徑;直角元素路徑與舊版相同。
       type Hole = { r: DOMRect; radii: [number, number, number, number] }
       const radiusPx = (value: string, w: number) => {
-        const v = value.trim().split(/\s+/)[0] ?? '0' // 「a / b」橢圓角只取水平值(DS 沒有橢圓角)
-        if (v.endsWith('%')) return (parseFloat(v) / 100) * w
-        return parseFloat(v) || 0
+        const n = parseFloat(value) || 0 // 「a / b」橢圓角只取水平值(DS 沒有橢圓角)
+        return value.split(' ')[0].endsWith('%') ? (n / 100) * w : n
       }
       const boxes = (el: Element): Hole[] => {
         // 遮罩不是洞(2026-09-16):另一層的並存遮罩(AI agent 浮層自家的遮罩住在常駐殼裡、與面板同級)雖然有盒子、
@@ -354,7 +349,7 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
         if (r.width <= 0 || r.height <= 0) return [...el.children].flatMap(boxes)
         const cs = getComputedStyle(el)
         const hitTestable = cs.pointerEvents !== 'none'
-        if (!(hitTestable || PAINTS.has(el.tagName.toLowerCase()))) return [...el.children].flatMap(boxes)
+        if (!(hitTestable || el.matches('svg, img, canvas, video'))) return [...el.children].flatMap(boxes)
         const radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius]
           .map((v) => radiusPx(v, r.width)) as [number, number, number, number]
         return [{ r, radii }]
@@ -382,8 +377,7 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
       // 保留元素正在動畫 / 過渡(入口鈕拖放後 250ms 飛回家、貼邊形態過渡)時,洞要每幀跟著算到動畫結束;
       // 否則洞停在算的那一刻的位置(2026-09-09 user:「當我把 fab推到邊緣去變成小fab之後又再拖回原本的地方,會在遮罩上挖出另一個圓形的洞？」:
       // 實測洞心停在飛行途中 1364,766、鈕心已到 1387,847)。ResizeObserver / MutationObserver 都看不到位置過渡。
-      const animating = mountedOf(keep).some((el) => typeof el.getAnimations === 'function'
-        && el.getAnimations({ subtree: true }).some((a) => a.playState === 'running'))
+      const animating = mountedOf(keep).some((el) => el.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running'))
       if (animating) frame = requestAnimationFrame(compute)
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(compute) }
@@ -415,7 +409,7 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
 }
 
 /** 按下當時的傳遞路徑(並存守衛「按下當時」那一段的依據,見下方 createPersistentGuard);鍵是事件本身,事件被回收就跟著消失。 */
-const pressPaths = new WeakMap<Event, readonly EventTarget[]>()
+const pressPaths = new WeakMap<Event, readonly Element[]>()
 let pressRecorderInstalled = false
 /** 全頁一支、裝一次就不拆:每次 pointerdown 在 window 捕獲階段(最早,任何 handler 卸載節點之前)記下這次的傳遞路徑。 */
 function recordPressPaths() {
@@ -524,7 +518,7 @@ export function createPersistentGuard(keep: CoexistenceTargets, getSelf: () => E
     // 祖先鏈:按下當時的傳遞路徑(由目標往外,同 parentElement 鏈的順序);沒有記錄(焦點事件、傳節點)= 此刻的祖先鏈。
     // 兩者都是邏輯路徑:經過遮罩宿主那段時接上舞台那段的祖先鏈(`logicalPath`,BL-218)
     const pressed = event ? pressPaths.get(event) : undefined
-    const chain: readonly Element[] = pressed ? pressed.filter((t): t is Element => t instanceof Element) : logicalPath(ancestorsOf(node instanceof Element ? node : node.parentElement))
+    const chain: readonly Element[] = pressed ?? logicalPath(ancestorsOf(node instanceof Element ? node : node.parentElement))
     // (1) 保留節點在祖先鏈上 = 目標(按下當時)在保留節點子樹裡
     if (kept.some((el) => chain.includes(el))) return true
     if (findKeptOverlay(chain, kept)) return true

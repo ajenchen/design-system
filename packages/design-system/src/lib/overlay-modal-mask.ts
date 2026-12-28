@@ -31,7 +31,7 @@
  * ── 連點的後半段不算「點外面」(2026-12-28)──────────────────────────
  * 雙擊打開對話框的東西(行事曆的一天、一列、一顆鈕):第一下打開,第二下落在剛蓋上來的遮罩上 —— 修前被當成點外面,對話框閃一下就關,
  * 接著打的字全丟。判斷共用 `lib/press-run.ts`:這一下不關,焦點也不離開對話框;從這張遮罩上開始的連點照舊關。
- * 只管滑鼠:觸控的連點次數各家瀏覽器給的不一樣,照舊。規則與各家對照住 `components/Dialog/dialog.spec.md`「A11y 預設」Overlay click。
+ * 規則與各家對照住 `components/Dialog/dialog.spec.md`「A11y 預設」Overlay click。
  *
  * 使用者:`components/Dialog/dialog.tsx`(DialogOverlay / DialogContent)、`components/Sheet/sheet.tsx`(SheetOverlay / SheetContent)、
  * `components/FileViewer/file-viewer.tsx`(一般 modal 的遮罩與本體)。並存(`persistentElements`)走非 modal、沒有這個遮罩,不經這裡。
@@ -40,7 +40,7 @@
  * 遮罩底下的觸發鈕點不到;`--selftest` 拿掉遮罩標記必紅、遮罩不吃指標必紅)。
  */
 
-import { isStrayRepeat } from '@/design-system/lib/press-run'
+import { outsidePressGuard } from '@/design-system/lib/press-run'
 
 /** 遮罩的標記(`styles/base.css` 認它;閘也認它) */
 export const MODAL_MASK_ATTR = 'data-modal-mask'
@@ -60,35 +60,5 @@ export function pressedAboveModalMask(event: Event): boolean {
   return target.ownerDocument.elementsFromPoint?.(clientX, clientY).some((el) => el.hasAttribute(MODAL_MASK_ATTR))
 }
 
-/** 目前這一下是連點的後半段、而且落在跟第一下不同的東西上:它按在哪(不是 → null) */
-let strayPress: Element | null = null
-
-function onMouseDown(event: MouseEvent) {
-  strayPress = isStrayRepeat(event) ? event.target as Element : null
-  // 焦點留在剛打開的那一層原本落點:這一下落在它的遮罩(焦點會掉到 body)或它自己的空白處(會移到外框)都不搬;第一下就在同一層裡的照瀏覽器預設
-  const layer = strayPress?.closest(`[${MODAL_MASK_ATTR}],[data-coexistence-mask],[role="dialog"]`)
-  if (layer && isStrayRepeat(event, layer)) event.preventDefault()
-}
-if (typeof window !== 'undefined') window.addEventListener('mousedown', onMouseDown, { capture: true })
-
-/**
- * 這個框外事件是連點的後半段(第一下按在別的東西上)→ 不算點外面。只在「點外面」的處理裡問:
- * 左鍵的點外面 Radix 等到 click 才問(`@radix-ui/react-dialog` 1.3 `deferPointerDownOutside`),那時這一下的 mousedown 已經來過。
- */
-export const isStrayOutsidePress = (event: Event): boolean =>
-  event.type === 'pointerdown' && (event as PointerEvent).pointerType === 'mouse' && (event as PointerEvent).button === 0 && event.target === strayPress
-
-type OutsidePressEvent = CustomEvent<{ originalEvent: PointerEvent }>
-
-/**
- * 接 modal 內容的 `onPointerDownOutside`:連點的後半段 → 不關,也不交給使用端(那不是「點外面」);
- * 其餘使用端的先跑;沒擋、而且按在畫在遮罩上面的東西 → 不關。
- */
-export function withModalMaskOutsidePress(handler: ((event: OutsidePressEvent) => void) | undefined) {
-  return (event: OutsidePressEvent) => {
-    const press = event.detail.originalEvent
-    if (isStrayOutsidePress(press)) return event.preventDefault()
-    handler?.(event)
-    if (!event.defaultPrevented && pressedAboveModalMask(press)) event.preventDefault()
-  }
-}
+/** 接 modal 內容的 `onPointerDownOutside`:按在畫在遮罩上面的東西 → 不關;連點的後半段也不關(`lib/press-run.ts`) */
+export const withModalMaskOutsidePress = outsidePressGuard<PointerEvent, CustomEvent<{ originalEvent: PointerEvent }>>(pressedAboveModalMask)

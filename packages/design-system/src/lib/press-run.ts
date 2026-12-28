@@ -6,18 +6,36 @@
  * 同一個東西連點、隔久一點、換位置再按、鍵盤(`detail` 是 0)都照舊。
  * 各家對照住 `components/Dialog/dialog.spec.md`「A11y 預設」Overlay click。
  *
- * 使用者:`lib/overlay-modal-mask.ts`(點外面)、`components/TimePicker/time-columns.tsx`、
+ * 使用者:浮層的「點外面」(本檔 `outsidePressGuard`,由 `lib/overlay-modal-mask.ts`、`lib/toast-focus.ts` 接)、`components/TimePicker/time-columns.tsx`、
  * `patterns/horizontal-overflow/horizontal-overflow.tsx` `useRevealSelected`(分頁、標籤列、縮圖列)、`components/Pagination/pagination.tsx`(頁碼)。
  */
 
-/** 這一串連點的第一下按在哪 */
-let first: EventTarget | null = null
+/** 這一串連點的第一下按在哪;目前這一下是連點的後半段、而且按到的不是同一個東西 → 按到的那一個 */
+let first: Node | null = null, stray: EventTarget | false | undefined
 // 模組載入即掛:第一下按下時,第二下會落到的東西還沒出現,等它掛上才聽就漏掉了(同 hooks/use-input-modality.ts)
-if (typeof window !== 'undefined') window.addEventListener('mousedown', (event) => { if (event.detail <= 1) first = event.target }, { capture: true })
+if (typeof window !== 'undefined') window.addEventListener('mousedown', (event) => {
+  const target = event.target as Element
+  if (event.detail <= 1) first = target
+  stray = target !== first && target
+  // 落在剛打開那一層的遮罩(焦點會掉到 body)或它自己的空白處(會移到外框)→ 焦點留在原本的落點;第一下就在同一層裡的照瀏覽器預設
+  if (stray && target.closest('[data-modal-mask], [data-coexistence-mask], [role="dialog"]')?.contains(first) === false) event.preventDefault()
+}, true)
+
+/** 這一下是連點的第二下以後,而且第一下不是按在 `thing`(一格、一項、一顆)裡 → 不算按它 */
+export const isStrayRepeat = (event: MouseEvent, thing: Element): boolean => event.detail > 1 && !thing.contains(first)
 
 /**
- * 這一下是連點的第二下以後,而且第一下不是按在 `thing`(一格、一項、一層)裡 → 不算按它。
- * 不給 `thing` = 比這一下按到的東西本身:點外面時按到的可能是包住第一下那顆鈕的外層,「裡面」會把它算成同一個。
+ * 接浮層的「點外面」:連點的後半段 → 不關,也不交給使用端(那不是「點外面」);其餘使用端的先跑;沒擋、而且 `keeps` 認得這一下 → 不關。
+ * 連點比的是按到的東西本身,不用 `isStrayRepeat`:按到的可能是包住第一下那顆鈕的外層,「裡面」會把它算成同一個。
+ * 左鍵的點外面 Radix 等到 click 才問(`@radix-ui/react-dialog` 1.3 `deferPointerDownOutside`),那時這一下的 mousedown 已經來過;
+ * 右鍵按下當場就問,觸控的連點次數各家瀏覽器給的不一樣 —— 兩種都照舊。
  */
-export const isStrayRepeat = (event: MouseEvent, thing?: Element): boolean =>
-  event.detail > 1 && !(thing ? first instanceof Node && thing.contains(first) : event.target === first)
+export const outsidePressGuard = <P extends Event, E extends CustomEvent<{ originalEvent: P }>>(keeps: (press: P) => boolean) =>
+  (handler: ((event: E) => void) | undefined) => (event: E) => {
+    const press = event.detail.originalEvent as P & PointerEvent
+    if (press.button || press.pointerType !== 'mouse' || press.target !== stray) {
+      handler?.(event)
+      if (event.defaultPrevented || !keeps(press)) return
+    }
+    event.preventDefault()
+  }

@@ -36,7 +36,8 @@
  */
 
 import { claimEscape } from '@/design-system/lib/overlay-escape'
-import { isStrayOutsidePress, MODAL_MASK_ATTR } from '@/design-system/lib/overlay-modal-mask'
+import { MODAL_MASK_ATTR } from '@/design-system/lib/overlay-modal-mask'
+import { outsidePressGuard } from '@/design-system/lib/press-run'
 
 /** sonner 的通知清單(`<ol>`;2.0.8 `dist/index.mjs`) */
 const TOAST_LIST_SELECTOR = '[data-sonner-toaster]'
@@ -130,11 +131,5 @@ export function letKeyboardReachToastOverModal(doc: Document = document): () => 
 /** Radix `onInteractOutside` 的兩種框外事件(指標按下 / 焦點移出;同它的 PointerDownOutsideEvent | FocusOutsideEvent) */
 type OutsideInteractEvent = CustomEvent<{ originalEvent: PointerEvent }> | CustomEvent<{ originalEvent: FocusEvent }>
 
-/** 接非 modal 浮層內容的 `onInteractOutside`:連點的後半段 → 不關(lib/overlay-modal-mask.ts,同 modal);其餘使用端的先跑;沒擋、而且這一下落在通知上(或通知正在把焦點還回去)→ 不關 */
-export function withToastInteraction(handler: ((event: OutsideInteractEvent) => void) | undefined) {
-  return (event: OutsideInteractEvent) => {
-    if (isStrayOutsidePress(event.detail.originalEvent)) return event.preventDefault()
-    handler?.(event)
-    if (!event.defaultPrevented && (handingBack || inToastList(event.detail.originalEvent.target))) event.preventDefault()
-  }
-}
+/** 接非 modal 浮層內容的 `onInteractOutside`:連點的後半段 → 不關(`lib/press-run.ts`,同 modal);其餘使用端的先跑;沒擋、而且這一下落在通知上(或通知正在把焦點還回去)→ 不關 */
+export const withToastInteraction = outsidePressGuard<PointerEvent | FocusEvent, OutsideInteractEvent>((press) => handingBack || inToastList(press.target))

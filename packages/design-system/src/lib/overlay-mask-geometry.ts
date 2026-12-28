@@ -153,12 +153,13 @@ function holePaint(holes: readonly MaskHole[]): MaskPaint {
   const layers: Layer[] = [...circles]
   if (pieces.length > 0) layers.push({ image: SOLID, ...FULL, composite: 'subtract' }, ...pieces)
   layers[layers.length - 1] = { ...layers[layers.length - 1], composite: 'add' }
+  const list = (of: (layer: (typeof layers)[number]) => string) => layers.map(of).join(', ')
   return {
-    maskImage: layers.map((l) => l.image).join(', '),
-    maskPosition: layers.map((l) => l.position).join(', '),
-    maskSize: layers.map((l) => l.size).join(', '),
-    maskRepeat: layers.map(() => 'no-repeat').join(', '),
-    maskComposite: layers.map((l) => l.composite).join(', '),
+    maskImage: list((l) => l.image),
+    maskPosition: list((l) => l.position),
+    maskSize: list((l) => l.size),
+    maskRepeat: list(() => 'no-repeat'),
+    maskComposite: list((l) => l.composite),
   }
 }
 
@@ -181,9 +182,9 @@ export function maskShape(width: number, height: number, holes: readonly MaskHol
  */
 export function yieldStrips(width: number, height: number, stage: MaskRect | null): MaskRect[] {
   if (!(width > 0 && height > 0)) return []
-  const x1 = stage ? Math.max(0, stage.x1) : 0, y1 = stage ? Math.max(0, stage.y1) : 0
-  const x2 = stage ? Math.min(width, stage.x2) : 0, y2 = stage ? Math.min(height, stage.y2) : 0
-  if (!stage || !(x2 > x1 && y2 > y1)) return [{ x1: 0, y1: 0, x2: width, y2: height }]
+  const hole = stage && clampHole(width, height, { ...stage, radii: [] as unknown as MaskHole['radii'] })
+  if (!hole) return [{ x1: 0, y1: 0, x2: width, y2: height }]
+  const { x1, y1, x2, y2 } = hole
   const strips: MaskRect[] = [
     { x1: 0, y1: 0, x2: width, y2: y1 },
     { x1: 0, y1: y2, x2: width, y2: height },
