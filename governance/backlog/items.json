@@ -38362,7 +38362,12 @@
         "defense-health/overlap/Governance control plane(套件測試 + provider-neutral 殘留) › Slow static gates that used to run only nightly",
         "defense-health/overlap/Verify browser(DataTable pixel gates) › DataTable scroll cost (browser)",
         "2026-12-27 上面兩條之前寫過,但分隔符打成「>」,工具對不到;這裡照工具印的字補一次",
-        "defense-health/overlap/Verify static(tsc + tests + build) › Governance records, public surface and release notes invariants (static)"
+        "defense-health/overlap/Verify static(tsc + tests + build) › Governance records, public surface and release notes invariants (static)",
+        "defense-health/overlap/Verify browser(DS-wide story sweeps) › BulkActionBar overflow collapse (browser, DS source harness)",
+        "defense-health/overlap/Governance control plane(套件測試 + provider-neutral 殘留) › Governance control-plane suites",
+        "defense-health/overlap/Verify browser(component + interaction gates) › AgentPanel family invariants (browser)",
+        "defense-health/overlap/Verify browser(field, dialog and steps gates + changed-component visual audit) › Field and story-render invariants (browser)",
+        "defense-health/overlap/Verify browser(searchable field keys + tag overflow room) › PeoplePicker sole person control groups 3/5 (browser)"
       ],
       "verifiedAt": "c31c1d5e1"
     },
@@ -69735,7 +69740,10 @@
         "2026-12-27 React 18 開發版在伺服器端先畫時,DS 的元件每處印一次 useLayoutEffect 警告(Select 16 則、Input 8、Checkbox 4、Tabs 3)→ 都不印,畫出來的內容不變;圖表那幾則是 Recharts 自己印的,還在",
         "2026-12-27 對話面板停在最新訊息時,把視窗一直拖矮,停下後離最底一大段(0.1.0-beta.167 也是),之後新訊息也不跟(這一版帶進來的)→ 一直停在最新",
         "2026-12-27 選單、右鍵選單、子選單開著時視窗變矮,反白的那一項落在看得到的範圍外 → 跟著捲進來(0.1.0-beta.167 也是)",
-        "2026-12-27 表格列的選單選了刪除,清單自己捲一下時焦點不見 → 照樣接到下一列"
+        "2026-12-27 表格列的選單選了刪除,清單自己捲一下時焦點不見 → 照樣接到下一列",
+        "2026-12-27 分頁、分段控件、單選組、標籤組:同一顆用滑鼠點兩次(分頁點一次就會;或點過的那一頁後來停用)之後,用 Tab 走回來停在整組容器,看不到焦點在哪、方向鍵沒反應 → 停在選中的那一顆,它停用就停上次停的、再來第一顆能停的(0.1.0-beta.167 也是)",
+        "2026-12-27 這四種群組裡放了輸入框或連結時,從那裡按 Shift+Tab 又被送回選中的那一顆、來回走不出去 → 離得開(0.1.0-beta.167 也是)",
+        "2026-12-28 有換行欄的長表格捲在中間,焦點在格裡的按鈕、勾選框時按 Ctrl+Home(Mac 是 ⌘↑)停在半路,就地編輯的表焦點在格子上按 Home 也一樣 → 直接到最上面(200 列,原本停在 1386–3928px,現在 0;0.1.0-beta.167 也是)"
       ]
     },
     {
@@ -69954,15 +69962,34 @@
       },
       "title": "列高自動(有換行欄)的長表格,平滑捲動到上面某一列會停在半路",
       "rootCause": "smooth-scroll-broken-by-first-row-measure",
-      "valueGate": "recordOnly",
-      "suggestion": "由表格提供「捲到某一列」這個對外做法(虛擬捲動套件的 scrollToIndex 每一格重算那一列現在的位置),產品改叫它,不自己捲捲動盒。這是新的對外功能,先跟使用者談;還沒有試做過",
+      "valueGate": "③",
+      "suggestion": "產品改叫現成的 `apiRef.current.focusCell(列 id, 欄 id)`,一次就到,不必新增對外做法。剩下的是產品自己用動畫捲捲動盒會停在半路:列第一次畫出來才量得到真的高度,瀏覽器的動畫認的是出發時算好的位置",
       "status": "open",
-      "orderReason": "排 0.1.0-beta.169,做之前先問使用者。延後理由(分診不符):① 直接捲(不加 behavior: smooth)到最上面、到某一列都到得了;直接捲到最底時同一刻又換資料,仍差 42px;② CI 不紅;③ 三種做法都試做並量過,各自帶出新的錯(見證據);要做對得新增一個對外做法,使用者沒有針對這件說過話",
+      "orderReason": "排 0.1.0-beta.169,做之前先問使用者。延後理由(user 原話):「可以列成待辦,感覺遲早會有，目前若有的話消費者要如何解決？」(出處:轉述自協調者對話 2026-12-28T01:06:27.393Z(uuid 95953073-f664-46ad-b585-ec827c3dd925);問的是「這版先不修,可以嗎」列的第 1 件「有換行欄的長表格,平滑捲回最上面」)。① 產品有現成做法:`apiRef.current.focusCell(列 id, 欄 id)`,到第一列、最後一列、還沒畫出來的中間列都一次就到(0.1.0-beta.167 也是);直接捲(不加 behavior: smooth)到最上面、到某一列都到得了,直接捲到最底仍差一截(三種內容量到 42、約 480、882px,看列高,0.1.0-beta.167 也差),連著三個畫面各捲一次就到;② CI 不紅;③ 三種做法都試做並量過,各自帶出新的錯(見證據)。剩下的是產品自己用動畫捲捲動盒會停在半路",
       "evidence": [
         "2026-12-27 量(200 列、有換行欄、從中間捲):不換資料只平滑捲,或換完資料再捲,12 格都沒到(例:要到 0,停在 3858);平滑捲到最底差 588px。0.1.0-beta.167 本尊也一樣",
-        "2026-12-27 試過三種:① 補列高時改用捲動錨定挪捲動盒 → 平滑捲到某一列會捲過頭(要第 167 列,停在第 155–157 列),往上滾也變慢;② 停下來時再補到現在的底 → 捲到底才載入更多的表自己一直捲、一直載入;③ 做法 1 但使用者自己滾時照舊寫 → 捲過頭還在"
+        "2026-12-27 試過三種:① 補列高時改用捲動錨定挪捲動盒 → 平滑捲到某一列會捲過頭(要第 167 列,停在第 155–157 列),往上滾也變慢;② 停下來時再補到現在的底 → 捲到底才載入更多的表自己一直捲、一直載入;③ 做法 1 但使用者自己滾時照舊寫 → 捲過頭還在",
+        "2026-12-28 量(有換行欄、從中間開始,200 與 1,000 列,CPU 放慢 4 倍也一樣,0.1.0-beta.167 也一樣):focusCell 到第一列、最後一列、已畫與還沒畫的中間列都一次就到;不帶動畫的 scrollTo 到頂一次,到底要連續三個畫面各跳一次,跳一次、兩次都離底差 882px;帶動畫往上停在 5,381px、往下離底 3,864px"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "source": [
+        {
+          "date": "2026-12-28",
+          "quote": "可以列成待辦,感覺遲早會有，目前若有的話消費者要如何解決？",
+          "ref": "轉述自協調者對話 2026-12-28T01:06:27.393Z(uuid 95953073-f664-46ad-b585-ec827c3dd925);問的是「這版先不修,可以嗎」列的第 1 件「有換行欄的長表格,平滑捲回最上面」",
+          "goal": {
+            "notTaken": "只決定這一件這一版不修、列成待辦;後半是問現在怎麼繞過;不是同意發版"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "可以列成待辦,感覺遲早會有，目前若有的話消費者要如何解決？",
+          "state": "open",
+          "reason": "「可以列成待辦,感覺遲早會有，目前若有的話消費者要如何解決？」:接手 BL-1461(本項),排下一版;現在的繞法是 `apiRef.current.focusCell(列, 欄)`,最上面、最下面、中間都一次到;寫進資料表的已知缺陷"
+        }
+      ]
     }
   ],
   "nonTaskPrompts": [
