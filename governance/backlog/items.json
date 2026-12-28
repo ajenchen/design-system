@@ -70187,7 +70187,8 @@
         "2026-12-28 量,0.1.0-beta.167 也一樣:用鍵盤時反白回到第一項、清單停在原處,按 Enter 選到看不見的那一項;滑鼠不動連點,第二下清單跳回最上面,第三下點到別人;觸控第一下就跳回最上面",
         "2026-12-28 試過:記住最後一次動手的是鍵盤還是滑鼠。三種都會好,可是滑到停用項、滑鼠立刻移出、清單再捲動時,反白自己跳到滑鼠原本位置的那一項,外面管值的多回報一次;中間隔 80 毫秒就不發生。沒有收",
         "做完:換了寫法,只在那一項被拿掉時補。滑鼠、手指接到同一個位置往下第一個能選的,鍵盤回第一項並捲到看得到;滑到停用項清掉的反白仍不補(60 格跟改前相同)",
-        "檢查:scripts/gates/browser/control-value-invariant.mjs 的 gone-key、gone-mouse、gone-finger、gone-off、gone-remount、gone-batch、gone-batch-index、gone-refill、gone-pressed、gone-pressed-off、gone-cleared;修前紅的是前五列"
+        "檢查:scripts/gates/browser/control-value-invariant.mjs 的 gone-key、gone-mouse、gone-finger、gone-off、gone-remount、gone-batch、gone-batch-index、gone-refill、gone-pressed、gone-pressed-off、gone-cleared;修前紅的是前五列",
+        "2026-12-28 補:手指按住約 0.1 秒才放開時清單仍跳回最上面,原因是按下時記的位置被那段時間的更新蓋掉;改成點到的那一刻才記,手指的檢查列也改成按住才放開,另加 gone-finger-held(按著時別人刪了一項)"
       ],
       "doneRef": "0.1.0-beta.168"
     },
@@ -70304,14 +70305,16 @@
       "title": "只畫看得到的列的長清單,滑鼠移到停用項、再捲遠一點,反白自己跑到看不見的第一項,按 Enter 會選到它",
       "rootCause": "virtual-list-reselects-first-after-cleared",
       "valueGate": "①",
-      "suggestion": "清掉的狀態還在時,cmdk 自己選的那一次當場再清一次,跟整塊藏起再打開同一個做法(command-pointer-release.ts)。沒有試過",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.168。①:規格 packages/design-system/src/components/Command/command.spec.md:131「這時 `Enter` 不選任何一項」,捲遠之後反白自己落在第一項,按 Enter 選到它。0.1.0-beta.167 沒有「移到停用項就清掉反白」,按 Enter 選到的是滑鼠停過、已經捲出畫面的那一項;這一版選到的是跟使用者無關的第一項",
+      "suggestion": "清掉反白時交給 cmdk 一個沒有選項會用的值,不交空字串",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168(這一版做完)。①:規格 packages/design-system/src/components/Command/command.spec.md:131「這時 `Enter` 不選任何一項」,捲遠之後反白自己落在第一項,按 Enter 選到它。0.1.0-beta.167 沒有「移到停用項就清掉反白」,按 Enter 選到的是滑鼠停過、已經捲出畫面的那一項;這一版開發中選到的是跟使用者無關的第一項",
       "evidence": [
         "2026-12-28 量:SelectMenu 開 virtualScroll、60 筆、每六項一個停用;捲到 300px,滑鼠從可選項移到停用項(反白消失),再捲 300px,按 Enter 選到第一項,按 ↓ 從第二項開始。一般與嚴格模式、滾輪與程式捲都一樣;40 筆不會,捲 100px 不會,沒開 virtualScroll 不會,打字不受影響",
-        "根因:清掉反白 = 把 cmdk 的目前項清成空字串;cmdk 1.1.1 每掛上一列新的,看到目前項是空的就自己選第一項"
+        "根因:清掉反白 = 把 cmdk 的目前項清成空字串;cmdk 1.1.1 每掛上一列新的,看到目前項是空的就自己選第一項",
+        "做完:packages/design-system/src/components/Command/command-pointer-release.ts;18 種捲法反白都不再自己出現,按 Enter 一項都不選,之後按方向鍵、打字照舊",
+        "檢查:scripts/gates/browser/control-value-invariant.mjs 的 gone-cleared-far、scripts/gates/browser/hidden-return-invariant.mjs"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1469",
