@@ -528,7 +528,7 @@ const MUTANTS = [
     id: 'shown-batch-waits',
     what: '再打開時分批補列照舊從頭等 60ms 才補滿(修前):剛捲就藏、快捲途中藏都會空白',
     file: DATA_TABLE,
-    expectRed: ['P-first-frame-mid-fling'],
+    expectRed: ['P-first-frame-at-once', 'P-first-frame-mid-fling'],
     apply: (src) => replaceOnce(src, /\n {6}if \(S\.batch\) \{ S\.batchStop = true; flushSync\(bumpShellTick\) \}/, ''),
   },
   {
