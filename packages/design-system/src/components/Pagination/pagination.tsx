@@ -18,6 +18,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { Select } from '@/design-system/components/Select/select'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { isStrayRepeat } from '@/design-system/lib/press-run'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { inStep, sharedSizes, type Run } from '@/design-system/lib/in-step'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
@@ -394,7 +395,8 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
                 size="sm"
                 aria-current={slot === current ? 'page' : undefined}
                 className="min-w-[var(--field-height-sm)] px-1 justify-center tabular-nums"
-                onClick={() => setPage(slot)}
+                // 換頁後頁碼換一組,連點的第二下底下已經是別頁(pagination.spec.md「連點只算一下」)
+                onClick={(e) => { if (!isStrayRepeat(e.nativeEvent, e.currentTarget)) setPage(slot) }}
               >
                 {slot}
               </Button>

@@ -8,6 +8,7 @@ import { inStep, ownSizes } from '@/design-system/lib/in-step'
 import { watchChildSizes } from '@/design-system/lib/watch-child-sizes'
 import { smoothUnlessReduced } from '@/design-system/lib/scroll-behavior'
 import { pointerPressActive } from '@/design-system/lib/pointer-focus-guard'
+import { isStrayRepeat } from '@/design-system/lib/press-run'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
@@ -317,11 +318,9 @@ export function useRevealSelected<T extends HTMLElement>(
     if (attrName) mo.observe(scroller, { attributes: true, attributeFilter: [attrName], subtree: true, childList: true })
 
     // 連點只算一下(horizontal-overflow.spec.md「選到就露出來」):第一下把那一項捲走了,第二下底下已經是別項 → 不算點它
-    let pressed: Element | null = null
     const onlyOnce = (e: MouseEvent) => {
       const item = (e.target as Element).closest(itemSelector)
-      if (e.detail > 1 && item !== pressed) { e.preventDefault(); e.stopPropagation() }
-      else if (e.type === 'mousedown') pressed = item
+      if (item && isStrayRepeat(e, item)) { e.preventDefault(); e.stopPropagation() }
     }
     const presses = attrName ? ['mousedown', 'click'] as const : []
     presses.forEach((type) => scroller.addEventListener(type, onlyOnce, true))

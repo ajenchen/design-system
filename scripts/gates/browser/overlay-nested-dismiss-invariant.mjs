@@ -1775,16 +1775,15 @@ const OPEN_ROWS = [
   openRow('O-dialog-date', 'dialog-date', '對話框裡的日期剛打開就按 Esc', ['欄位'], []),
 ]
 const NOT_REJUDGED = (({ file, apply }) => ({ file, apply }))(MUTANTS.find((m) => m.id === 'esc-layers-not-rejudged'))
-const STRAY = /strayRepeat = event\.detail > 1 && event\.target !== runStart \? event\.target : null/
 const OPEN_MUTANTS = [
   { id: 'dbl-not-known', group: 'dbl', what: '不認連點的後半段(修前:第二下落在遮罩上就關掉剛打開的)', file: 'lib/overlay-modal-mask.ts', red: ['O-dbl-dialog', 'O-dbl-under', 'O-dbl-sheet', 'O-dbl-coexist', 'O-dbl-dirty'],
-    apply: (src) => replaceOnce(src, STRAY, 'strayRepeat = null') },
-  { id: 'dbl-every-press', group: 'dbl', what: '不看連點次數,換了東西按的那一下都當成連點的後半段(打開之後按遮罩的第一下關不掉)', file: 'lib/overlay-modal-mask.ts', red: ['O-dbl-later'],
-    apply: (src) => replaceOnce(replaceOnce(src, /if \(event\.detail <= 1\) runStart/, 'if (!(runStart as Node | null)?.isConnected) runStart'), /strayRepeat = event\.detail > 1 && /, 'strayRepeat = ') },
+    apply: (src) => replaceOnce(src, /strayPress = isStrayRepeat\(event\) \? event\.target as Element : null/, 'strayPress = null') },
+  { id: 'dbl-every-press', group: 'dbl', what: '不看連點次數,換了東西按的那一下都當成連點的後半段(打開之後按遮罩的第一下關不掉)', file: 'lib/press-run.ts', red: ['O-dbl-later'],
+    apply: (src) => replaceOnce(replaceOnce(src, /if \(event\.detail <= 1\) first/, 'if (!(first as Node | null)?.isConnected) first'), /event\.detail > 1 && /, '') },
   { id: 'dbl-focus-lost', group: 'dbl', what: '沒關,但焦點照瀏覽器預設離開對話框(接著打的字全丟)', file: 'lib/overlay-modal-mask.ts', red: ['O-dbl-dialog', 'O-dbl-under', 'O-dbl-sheet', 'O-dbl-dirty'],
-    apply: (src) => replaceOnce(src, /layer\.contains\(runStart\)\)\) event\.preventDefault\(\)/, 'layer.contains(runStart))) void 0') },
+    apply: (src) => replaceOnce(src, /if \(layer && isStrayRepeat\(event, layer\)\) event\.preventDefault\(\)/, '') },
   { id: 'dbl-coexist-missed', group: 'dbl', what: '沒有遮罩標記的那幾種(並存、非 modal)不認連點', file: 'lib/toast-focus.ts', red: ['O-dbl-coexist'],
-    apply: (src) => replaceOnce(src, /\n {4}if \(isStrayRepeat\(event\.detail\.originalEvent\)\) return event\.preventDefault\(\)/, '') },
+    apply: (src) => replaceOnce(src, /\n {4}if \(isStrayOutsidePress\(event\.detail\.originalEvent\)\) return event\.preventDefault\(\)/, '') },
   { id: 'open-layers-not-rejudged', group: 'open', what: 'Esc 交給各層之前不請它們重判誰是最上層(修前:剛打開那一刻上下兩層同時在聽)', ...NOT_REJUDGED, red: OPEN_ROWS.filter((row) => row.group === 'open').map((row) => row.id) },
   { id: 'open-next-key-eaten', group: 'next', what: '只給浮層的那支一次性監聽不認是不是同一下', file: 'lib/overlay-escape.ts', red: ['O-next-key-kept'],
     apply: (src) => replaceOnce(src, /if \(again === event\) again\.stopPropagation\(\)/, 'again.stopPropagation()') },

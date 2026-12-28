@@ -36,7 +36,7 @@
  */
 
 import { claimEscape } from '@/design-system/lib/overlay-escape'
-import { isStrayRepeat, MODAL_MASK_ATTR } from '@/design-system/lib/overlay-modal-mask'
+import { isStrayOutsidePress, MODAL_MASK_ATTR } from '@/design-system/lib/overlay-modal-mask'
 
 /** sonner 的通知清單(`<ol>`;2.0.8 `dist/index.mjs`) */
 const TOAST_LIST_SELECTOR = '[data-sonner-toaster]'
@@ -133,7 +133,7 @@ type OutsideInteractEvent = CustomEvent<{ originalEvent: PointerEvent }> | Custo
 /** 接非 modal 浮層內容的 `onInteractOutside`:連點的後半段 → 不關(lib/overlay-modal-mask.ts,同 modal);其餘使用端的先跑;沒擋、而且這一下落在通知上(或通知正在把焦點還回去)→ 不關 */
 export function withToastInteraction(handler: ((event: OutsideInteractEvent) => void) | undefined) {
   return (event: OutsideInteractEvent) => {
-    if (isStrayRepeat(event.detail.originalEvent)) return event.preventDefault()
+    if (isStrayOutsidePress(event.detail.originalEvent)) return event.preventDefault()
     handler?.(event)
     if (!event.defaultPrevented && (handingBack || inToastList(event.detail.originalEvent.target))) event.preventDefault()
   }

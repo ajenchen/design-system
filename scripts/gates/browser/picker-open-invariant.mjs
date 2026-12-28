@@ -195,7 +195,7 @@ process.exitCode = await runSourceRows({
   ],
   mutants: [
     { id: 'time-twice-reselects', group: 'time-twice', what: '連點的第二下照樣選(修前:選到捲過來的那一格)', file: 'components/TimePicker/time-columns.tsx', red: ['time-twice'],
-      apply: (s) => replaceOnce(s, /if \(e\.detail < 2\) onSelect\(v\)/, 'onSelect(v)') },
+      apply: (s) => replaceOnce(s, /if \(!isStrayRepeat\(e\.nativeEvent, e\.currentTarget\)\) onSelect\(v\)/, 'onSelect(v)') },
     { id: 'late-selected-ignored', group: 'late-selected', what: '已選的那一項晚到時反白留在第一項(修前)', file: 'components/SelectMenu/select-menu.tsx', red: ['late-enter', 'late-space', 'late-tab', 'late-refetch', 'late-value', 'late-person', 'late-far', 'late-emptied', 'late-key-on-empty'],
       apply: (s) => replaceOnce(s, /value=\{lateSelected\.value\}/, '') },
     { id: 'late-over-moved', group: 'late-selected', what: '使用者搬過反白照樣補放', file: 'components/SelectMenu/select-menu-keyboard.ts', red: ['late-moved', 'late-hover'],

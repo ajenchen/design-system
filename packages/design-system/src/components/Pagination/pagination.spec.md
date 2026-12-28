@@ -74,6 +74,7 @@ Pagination 是「大量資料切成多頁後的位置導覽」——顯示當前
 | 2、3 | 1 | 0 | **5** |
 | 4 | 0 | 0 | **3**(加上兩顆箭頭 = 上一頁 · … · 現在頁 · … · 下一頁) |
 
+- **連點只算一下**:換頁後頁碼換一組,滑鼠底下可能已經是別頁;連點的第二下以後落在別頁上 → 不換,所以雙擊 7 就是第 7 頁。上一頁、下一頁是同一顆,連點照舊一下換一頁。理由與出處同 `../TimePicker/time-picker.spec.md`「連點只算一下」【AI 推導】。
 - **Ellipsis 非互動**:純指示符號(`MoreHorizontal` icon + `aria-hidden`),不可點,快速跳頁留給未來的 `showQuickJumper`。
   - 同樣不可點的:MUI / shadcn(MUI 省略格是 `div`,[PaginationItem.js#L64](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/PaginationItem/PaginationItem.js#L64)、[#L388-L395](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/PaginationItem/PaginationItem.js#L388-L395);shadcn 是 `aria-hidden` 的 `span`,[pagination.tsx#L104-L116](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/pagination.tsx#L104-L116))。
   - 沒有照 Ant:它的省略格可以點、一次跳 5 頁(rc-pagination 預設把省略格渲染成 `jump-prev` / `jump-next`:hover 顯 «/»、click 跳 5 頁,`https://github.com/react-component/pagination`)。
