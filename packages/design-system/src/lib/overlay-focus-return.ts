@@ -137,10 +137,22 @@ export const isGivenBackByPointer = (el: Element): boolean => getLastUserInput()
  */
 export function captureFocusOrigin(doc: Document = document): HTMLElement | null {
   handBackToastFocus(doc)
-  const active = doc.activeElement
+  const active = heldFor(doc.activeElement)
   if (!(active instanceof HTMLElement) || active === doc.body) return null
   rememberPlace(active)
   return active
+}
+
+/** 這一次輸入裡,格子替它裡面剛拆掉的那一顆暫時握著焦點:[格子(或重掛後的同一顆), 拆掉的那一顆] */
+const standIns = new WeakMap<ReturnType<typeof getLastUserInput>, readonly [Element, HTMLElement]>()
+
+/** @internal 焦點先放在 `holder`,原本握著的是 `el`(DataTable 的格子重掛):同一次輸入打開的浮層,開啟者算 `el`,關掉時照它登記的落點還(BL-1474)。再按過就不算。 */
+export function standInFor(holder: Element, el: HTMLElement): void {
+  standIns.set(getLastUserInput(), [holder, el])
+}
+const heldFor = (el: Element | null): Element | null => {
+  const [holder, gone] = standIns.get(getLastUserInput()) ?? []
+  return gone && holder === el ? gone : el
 }
 
 /** 開啟者 → 打開那一刻的位置:由它自己往外的每一層,各記同一層裡排在它前面的那一個。它之後不見了,只剩這個看得出原來在哪(`landingNear`)。 */
@@ -269,6 +281,7 @@ function openerOfLayer(layer: Element): HTMLElement | null {
  * 「浮層都關掉之後,焦點會回到 `within` 裡的哪一顆」(2026-11-29,BL-064;`collection-removal-focus.ts` 與 DataTable 列接力用):
  * `el` 就在 `within` 裡 → 它自己(`layers` 空);在一層浮層裡 → 沿著每一層的開啟者往回找,直到落進 `within`(`layers` = 一路經過的浮層內容);
  * 記的那一顆已經拿掉、外面也沒有別的一層可以接著找(確認框的 Alert 按「重試」,原本的「刪除」鈕跟著不見)→ 從這一層所在的浮層接著往回找。
+ * 開啟者換成別的節點了(資料表的格子重新掛上,`replaceRemovedOpener`)→ 用現在的那一顆接著算(BL-1474)。
  * 中途沒有開啟者、或開啟者不在 `within` 裡 → null。和 `persistentOpenerOf` 的差別:這裡也穿過 Dialog(確認框關了焦點就回開啟它的那一顆)。
  */
 export function restingFocusOf(el: Element | null, within: Pick<Element, 'contains'>): { element: HTMLElement; layers: Element[] } | null {
@@ -280,6 +293,7 @@ export function restingFocusOf(el: Element | null, within: Pick<Element, 'contai
     if (!layer || layers.includes(layer)) return null
     layers.push(layer)
     current = openerOfLayer(layer)
+    if (current && !current.isConnected) current = takeRemovedOpenerReplacement(current) ?? current
   }
   return current instanceof HTMLElement ? { element: current, layers } : null
 }
@@ -326,7 +340,7 @@ export function takeRemovedOpenerReplacement(...keys: (Element | null | undefine
     entry.asking = true
     const target = entry.resolve()
     entry.asking = false
-    return target?.isConnected ? target : null
+    if (target?.isConnected) return target // 答不出來(那一列也拿掉了)→ 問下一個:那一層自己後來登記的
   }
   return null
 }
@@ -382,7 +396,7 @@ function landingNear(opener: HTMLElement, asked: ReadonlySet<Element> = new Set(
 function cameFrom(related: EventTarget | null, layer: Pick<Node, 'contains'>): HTMLElement | null {
   const { target, focus } = getLastUserInput()
   const from = related ?? (focus && layer.contains(target as Element) ? focus : null)
-  return from instanceof HTMLElement && from !== from.ownerDocument.body ? from : null
+  return from instanceof HTMLElement && from !== from.ownerDocument.body ? heldFor(from) as HTMLElement : null
 }
 
 /** 進來之前沒有焦點、由元件自己猜從哪裡來的那幾塊(`BulkActionBar`) */
