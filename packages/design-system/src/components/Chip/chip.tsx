@@ -33,6 +33,7 @@ import {
 import { sharedSizes } from '@/design-system/lib/in-step'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { formatCount } from '@/design-system/lib/format-count'
+import { rovingGroup } from '@/design-system/lib/roving-group-entry'
 
 // 三種 layout 的最外層都要:`min-w-0`(橫排裡)、`max-w-full`(直排靠一側時)瀏覽器才准這一排比自己的內容窄;
 // 沒有的話跟標題放同一排時,換行的照最長的標籤排、捲動的照全部標籤排,整排凸出外層。
@@ -267,7 +268,7 @@ const ChipGroup = React.forwardRef<HTMLDivElement, ChipGroupProps>(
   ({ layout = 'wrap', className, children, labels: labelsProp, ...rest }, ref) => {
     // 群組不能用 <label for> 命名 → 放在 Field 裡時接 Field 的標籤;使用端自己給了名稱就不接(同 SegmentedControl / RadioGroup)
     const fieldLabelId = useOwnFieldLabelId()
-    const props = { ...rest, 'aria-labelledby': rest['aria-labelledby'] ?? (rest['aria-label'] ? undefined : fieldLabelId) }
+    const props = { ...rest, ...rovingGroup(rest), 'aria-labelledby': rest['aria-labelledby'] ?? (rest['aria-label'] ? undefined : fieldLabelId) }
     // 只有 scroll / menu 有工具鈕;wrap 也照樣解析(hook 不能放在條件裡),不畫就不用
     const labels = useHorizontalOverflowLabels('chip', CHIP_GROUP_DEFAULT_LABELS, labelsProp)
     if (layout === 'scroll') {

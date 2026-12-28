@@ -17,6 +17,7 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useFormReset } from '@/design-system/hooks/use-form-reset'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
+import { rovingGroup } from '@/design-system/lib/roving-group-entry'
 
 /**
  * SegmentedControl — 互斥多選一的 value 選擇器
@@ -176,6 +177,7 @@ const SegmentedControl = React.forwardRef<
           {...(toolbarRole === 'toolbar' ? { tabIndex: undefined } : {})}
           className={cn(segmentedControlVariants({ width }), className)}
           {...props}
+          {...rovingGroup(props)}
           aria-labelledby={labelledBy}
         >
           {children}

@@ -373,6 +373,8 @@
  *   F-tab-context-return   在沒選中的分頁上按右鍵,再按 Esc、從選單項開對話框再關、在外面捲動 → 焦點還給那顆分頁,選中的不變;之後按 ←、→、Enter 照平常切換(修前:一關選單就切過去)
  *   F-tab-removed          用右鍵選單刪掉選中的分頁(值給產品管、給 DS 管)、按 Delete 刪掉它 → 隔壁被選中、內容不空白;用選單刪掉沒選中的 → 選中的不變;從分頁尾的「⋯」選單、「✕」刪,或晚一點才拿掉(等伺服器),都一樣,產品同時改選別頁就照產品的、不多通知(修前:焦點掉到頁面本身,方向鍵沒反應、內容空白)
  *   F-tab-press-once       滑鼠點沒選中的分頁、再按 → :`onValueChange` 各通知一次(值給產品管、給 DS 管、產品不肯改)
+ *   F-roving-press-twice   分頁、分段控件、單選組、標籤組(單選與多選):同一顆用滑鼠點兩次,走出去再用 Tab 走回來 → 停在那一顆、→ 走得動;它停用了 → 停在別顆能停的
+ *   F-roving-leave         分頁、分段控件、單選組、標籤組裡放輸入框(排在選中的那一項前面與後面各一個)、分頁內容裡放產品自己的工具列:一直按 Shift+Tab → 每一站停一次、走得出去;產品在群組擋掉聚焦的預設 → 不送進去
  *   S-group-unmatched      選項的 group 對不到任何分組 → 照樣列出來(歸到沒有標題的那一組);看得到的 = 「全選」選得到的
  *   S-deselect-keeps-disabled 多選按「取消全選」→ 只拿掉沒停用的;停用而已選的留著、鈕變回「全選」(select-menu.spec.md「架構」)
  *   S-tag-renderer-modes   Combobox 的 tagRenderer 在可編輯 / 唯讀 / 停用 / 純顯示都畫得出來;只有可編輯收得到 onRemove
@@ -3476,8 +3478,50 @@ const MUTANTS = [
     id: 'tab-reentry-stuck-on-list',
     what: '滑鼠點過分頁之後,鍵盤走進整排不送到選中的那一顆(停在整排容器,方向鍵沒反應)',
     file: 'components/Tabs/tabs.tsx',
-    expectRed: ['F-tab-context-return'],
-    apply: (src) => replaceOnce(src, /if \(e\.target\.matches\('\[data-slot="tabs-list"\]:focus-visible'\)\)/, 'if (false)'),
+    expectRed: ['F-tab-context-return', 'F-roving-press-twice', 'F-roving-leave'],
+    apply: (src) => replaceOnce(src, /\{\.\.\.rovingGroup\(props, '\[data-slot="tabs-list"\]'\)\}/, ''),
+  },
+  {
+    id: 'roving-reentry-stuck-on-group',
+    what: '同一顆點兩次之後,鍵盤走進整組不送到選中的那一顆(四種元件都停在整組容器,方向鍵沒反應)',
+    file: 'lib/roving-group-entry.ts',
+    expectRed: ['F-tab-context-return', 'F-roving-press-twice'],
+    apply: (src) => replaceOnce(src, /stopOf\(group\)\?\.focus\(\)/, 'void 0'),
+  },
+  {
+    id: 'roving-reentry-skips-fallback',
+    what: '點兩次的那一顆停用之後,鍵盤走進整組沒有改停別顆(停在整組容器)',
+    file: 'lib/roving-group-entry.ts',
+    expectRed: ['F-roving-press-twice'],
+    apply: (src) => replaceOnce(src, / \?\? item\('\[tabindex="0"\]'\) \?\? item\(\)\n/, '\n'),
+  },
+  {
+    id: 'roving-reentry-any-role',
+    what: '只看角色認群組(修前):分頁內容裡產品自己的工具列也被當成一組,Shift+Tab 走不出去',
+    file: 'lib/roving-group-entry.ts',
+    expectRed: ['F-roving-leave'],
+    apply: (src) => replaceOnce(src, /const group = groupOf\(event\)\n/, "const group = (event.target as Element).closest<HTMLElement>('[role=\"tablist\"],[role=\"radiogroup\"],[role=\"toolbar\"]')\n"),
+  },
+  {
+    id: 'roving-reentry-ignores-prevented',
+    what: '產品在群組的 onFocus 擋掉預設,DS 照樣把焦點送進去',
+    file: 'lib/roving-group-entry.ts',
+    expectRed: ['F-roving-leave'],
+    apply: (src) => replaceOnce(src, /!\(list \? stoppedInside : event\.defaultPrevented\) && /, ''),
+  },
+  {
+    id: 'roving-leave-trapped',
+    what: '組裡的輸入框按 Shift+Tab 時容器沒讓開(修前:在輸入框與選中的那一顆之間來回,走不出去)',
+    file: 'lib/roving-group-entry.ts',
+    expectRed: ['F-roving-leave'],
+    apply: (src) => replaceOnce(src, /group\.tabIndex = -1\n/, '\n'),
+  },
+  {
+    id: 'roving-leave-skips-selected',
+    what: '從後面第一次往回走進有輸入框的組,選中的那一顆整個被跳過',
+    file: 'lib/roving-group-entry.ts',
+    expectRed: ['F-roving-leave'],
+    apply: (src) => replaceOnce(src, /if \(stop\) stop\.tabIndex = 0\n/, '\n'),
   },
   {
     id: 'tab-removed-focus-switches',
@@ -6169,6 +6213,33 @@ function CoexistChildScene({ kind }) {
 }
 // F-tab-context-return:每個檢視分頁一個右鍵選單,「重新命名」開對話框
 // F-tab-removed:「刪除」與 Delete 鍵拿掉那一個檢視,產品用 focusAfterCollectionRemoval 接焦點、沒有自己改選中的值
+// F-roving-press-twice:四種元件共用一個場景;window.__twiceOff() = 停用看板
+function PressTwiceScene({ kind }) {
+  const [off, setOff] = React.useState(false), [value, setValue] = React.useState('list')
+  React.useEffect(() => { window.__twiceOff = () => setOff(true) }, [])
+  const items = (draw) => [['list', '清單'], ['board', '看板'], ['calendar', '行事曆']].map(([v, name]) => draw({ key: v, value: v, disabled: off && v === 'board', 'data-twice': v }, name))
+  return <div style={{ padding: 16 }}><button type="button" data-twice="before">新增檢視</button>
+    {kind === 'tabs' ? <Tabs value={value} onValueChange={setValue}><TabsList aria-label="檢視">{items(({ key, ...p }, name) => <TabsTrigger key={key} {...p}>{name}</TabsTrigger>)}</TabsList></Tabs>
+      : kind === 'segmented' ? <SegmentedControl aria-label="檢視" value={value} onValueChange={setValue}>{items(({ key, ...p }, name) => <SegmentedControlItem key={key} {...p}>{name}</SegmentedControlItem>)}</SegmentedControl>
+      : kind === 'radio' ? <RadioGroup aria-label="檢視" value={value} onValueChange={setValue}>{items(({ key, ...p }, name) => <RadioGroupItem key={key} {...p} label={name} />)}</RadioGroup>
+      : <ChipGroup aria-label="檢視" type={kind} defaultValue={kind === 'single' ? 'list' : []}>{items(({ key, ...p }, name) => <Chip key={key} {...p}>{name}</Chip>)}</ChipGroup>}
+  </div>
+}
+// F-roving-leave:mixed = 組裡有兩個輸入框;stop = 產品擋掉群組聚焦的預設;bar = 分頁內容裡放產品自己的工具列
+function LeaveGroupScene({ kind, stop, bar }) {
+  const [value, setValue] = React.useState('board')
+  const box = (id, label) => <input key={id} data-twice={id} aria-label={label} style={{ width: 80 }} />
+  const items = (draw) => { const all = [['list', '清單'], ['board', '看板'], ['calendar', '行事曆']].map(([v, name]) => draw({ key: v, value: v, 'data-twice': v }, name)); return stop || bar ? all : [all[0], box('note', '清單備註'), all[1], all[2], box('other', '其他')] }
+  const held = stop ? { onFocus: (e) => e.preventDefault() } : {}
+  const segmented = (label) => <SegmentedControl aria-label={label} value={value} onValueChange={setValue} {...held}>{items(({ key, ...p }, name) => <SegmentedControlItem key={key} {...p}>{name}</SegmentedControlItem>)}</SegmentedControl>
+  return <div style={{ padding: 16 }}><button type="button" data-twice="before">新增檢視</button>
+    {bar ? <Tabs defaultValue="work"><TabsList aria-label="專案"><TabsTrigger value="work" data-twice="tab">工作</TabsTrigger></TabsList><TabsContent value="work" data-twice="panel"><div role="toolbar" aria-label="檢視工具" tabIndex={0} data-twice="bar">{segmented('檢視')}</div></TabsContent></Tabs>
+      : kind === 'tabs' ? <Tabs value={value} onValueChange={setValue}><TabsList aria-label="檢視" {...held}>{items(({ key, ...p }, name) => <TabsTrigger key={key} {...p}>{name}</TabsTrigger>)}</TabsList></Tabs>
+      : kind === 'segmented' ? segmented('檢視')
+      : kind === 'radio' ? <RadioGroup aria-label="檢視" value={value} onValueChange={setValue} {...held}>{items(({ key, ...p }, name) => <RadioGroupItem key={key} {...p} label={name} />)}</RadioGroup>
+      : <ChipGroup aria-label="檢視" type="multiple" defaultValue={['board']} {...held}>{items(({ key, ...p }, name) => <Chip key={key} {...p}>{name}</Chip>)}</ChipGroup>}
+    <button type="button" data-twice="after">匯出</button></div>
+}
 // F-tab-press-once:每次通知記進 window.__tabHeard;kept = 產品收到了但不肯換
 // action = 分頁尾的動作鈕(畫在分頁列外面):⋯ 選單的「刪除」,或直接刪的 ✕;late = 等伺服器回應才拿掉;picks = 拿掉的同時產品自己改選「時程」;quiet = 產品沒有叫 focusAfterCollectionRemoval
 function TabContextScene({ uncontrolled, kept, action, late, picks, quiet }) {
@@ -6264,6 +6335,20 @@ const SCENES = {
   tabContextLate: () => <TabContextScene late />,
   tabContextQuiet: () => <TabContextScene quiet />,
   tabDots: () => <TabContextScene action="dots" />,
+  twiceTabs: () => <PressTwiceScene kind="tabs" />,
+  twiceSegmented: () => <PressTwiceScene kind="segmented" />,
+  twiceRadio: () => <PressTwiceScene kind="radio" />,
+  twiceChip: () => <PressTwiceScene kind="single" />,
+  twiceChips: () => <PressTwiceScene kind="multiple" />,
+  leaveTabs: () => <LeaveGroupScene kind="tabs" />,
+  leaveSegmented: () => <LeaveGroupScene kind="segmented" />,
+  leaveRadio: () => <LeaveGroupScene kind="radio" />,
+  leaveChips: () => <LeaveGroupScene kind="chips" />,
+  leaveBar: () => <LeaveGroupScene bar />,
+  stopTabs: () => <LeaveGroupScene kind="tabs" stop />,
+  stopSegmented: () => <LeaveGroupScene kind="segmented" stop />,
+  stopRadio: () => <LeaveGroupScene kind="radio" stop />,
+  stopChips: () => <LeaveGroupScene kind="chips" stop />,
   tabDotsLate: () => <TabContextScene action="dots" late />,
   tabClose: () => <TabContextScene action="close" />,
   tabCloseLate: () => <TabContextScene action="close" late />,
@@ -10806,6 +10891,32 @@ async function runChecks(page, only, claim = () => true) {
   const pressed = '焦點 calendar、選中 calendar、通知 board,calendar'
   check('F-tab-press-once', 'contract', '滑鼠點沒選中的分頁、再按 → :各通知一次(受控、不受控;產品不肯改時選中的不變,也各通知一次)',
     tabPress.controlled === pressed && tabPress.uncontrolled === pressed && tabPress.kept === '焦點 calendar、選中 list、通知 board,calendar', tabPress)
+
+  // ── F-roving-press-twice(lib/roving-group-entry.ts)──
+  const twice = {}
+  for (const name of ['twiceTabs', 'twiceSegmented', 'twiceRadio', 'twiceChip', 'twiceChips']) for (const off of [false, true]) {
+    await scene(name)
+    await d.click('[data-twice="board"]'); await d.settle(); await d.click('[data-twice="board"]'); await d.settle()
+    if (off) { await page.evaluate(() => window.__twiceOff()); await d.settle() }
+    await d.focus('[data-twice="before"]'); const seen = []
+    for (const key of ['Tab', 'ArrowRight']) { await d.press(key); await d.settle(); seen.push(await page.evaluate(() => document.activeElement?.getAttribute('data-twice'))) }
+    twice[name + (off ? 'Off' : '')] = seen.join(' → ')
+  }
+  check('F-roving-press-twice', 'contract', '分頁、分段控件、單選組、標籤組(單選與多選):同一顆用滑鼠點兩次,走出去再用 Tab 走回來 → 停在那一顆,按 → 走到下一顆;那一顆停用了 → 停在第一顆能停的(標籤多選點兩次 = 開了又關,沒有選中的 → 停在上次停的那一顆)',
+    Object.entries(twice).every(([name, seen]) => seen === (name.endsWith('Off') ? 'list → calendar' : 'board → calendar')), twice)
+
+  // ── F-roving-leave(lib/roving-group-entry.ts)──
+  const whereNow = () => page.evaluate(() => document.activeElement?.getAttribute('data-twice') ?? document.activeElement?.getAttribute('role'))
+  const leave = {}
+  for (const name of ['leaveTabs', 'leaveSegmented', 'leaveRadio', 'leaveChips', 'leaveBar']) {
+    await scene(name); await d.focus('[data-twice="after"]'); const seen = []
+    for (let n = 0; n < 6 && seen.at(-1) !== 'before'; n += 1) { await d.press('Shift+Tab'); await d.settle(); seen.push(await whereNow()) }
+    leave[name] = seen.join(' → ')
+  }
+  for (const name of ['stopTabs', 'stopSegmented', 'stopRadio', 'stopChips']) { await scene(name); await d.focus('[data-twice="before"]'); await d.press('Tab'); await d.settle(); leave[name] = await whereNow() }
+  check('F-roving-leave', 'contract', '分頁、分段控件、單選組、標籤組裡放輸入框,一直按 Shift+Tab → 後面的輸入框、選中的那一顆、前面的輸入框各停一次,走得出去;分頁內容裡放產品自己的工具列也走得出去;產品在群組的 onFocus 擋掉預設 → 照 Radix 停在整組容器,不送進去',
+    ['leaveTabs', 'leaveSegmented', 'leaveRadio', 'leaveChips'].every((name) => leave[name] === 'other → board → note → before') && leave.leaveBar === 'board → bar → panel → tab → before' &&
+    leave.stopTabs === 'tablist' && leave.stopSegmented === 'radiogroup' && leave.stopRadio === 'radiogroup' && leave.stopChips === 'toolbar', leave)
   })
 
   await part(async () => {

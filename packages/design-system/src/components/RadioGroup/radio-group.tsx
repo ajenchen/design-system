@@ -18,6 +18,7 @@ import { useControllable } from '@/design-system/hooks/use-controllable'
 import { isFormResetting, useFormReset } from '@/design-system/hooks/use-form-reset'
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { chooseAfterArrow, trackArrowPress } from '@/design-system/lib/radio-arrow-press'
+import { rovingGroup } from '@/design-system/lib/roving-group-entry'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { named, withStatics } from '@/design-system/lib/named-component'
 
@@ -210,7 +211,7 @@ const RadioGroup = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @__P
           // axe 實證 radio 不允許該屬性,item 靠 data-readonly + tabIndex + click guard 鎖互動。
           aria-readonly={resolvedMode === 'readonly' || undefined}
           {...props}
-          onKeyDown={(e) => { props.onKeyDown?.(e); trackArrowPress(e) }}
+          {...rovingGroup({ onFocus: props.onFocus, onKeyDown: (e) => { props.onKeyDown?.(e); trackArrowPress(e) } })}
           disabled={resolvedMode === 'disabled'}
           ref={setRef}
         >
