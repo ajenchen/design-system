@@ -69517,11 +69517,12 @@
         "2026-09-08 使用者在 Windows Chrome 回報兩條捲軸各有一半看不到:當時是還沒合併的寫法,把 Chrome 的捲軸改成細的加自訂顏色,發現後改回瀏覽器預設,那個寫法已經不在。2026-12-27 在 Linux 用同一種新版捲軸逐像素比,90 到 200% 共 206 條兩半都在;套回當年的寫法也重現不出來,原因沒有證實;一般 Windows 瀏覽器還沒有人看過",
         "2026-12-28 在有些遠端瀏覽器(伺服器排版、在使用者那一端畫)上:頁面量到的版面寬是 15px;使用者看尺,線往外移約 2px 時拇指兩側才一樣寬(一般瀏覽器不用移),推得畫出來約 17px;外框線壓在它最外側",
         "2026-12-28 使用者並排看捲整個頁面:圓角裁切裡的捲軸(AG Grid 37、0.1.0-beta.167、只把捲軸包進 3px 或 0.01px 的圓角裁切)都會偶爾不見;沒有圓角裁切的(現在的表格、瀏覽器原本的捲動區)都不會。這一版為了開始捲不等主執行緒,已經拿掉外框的圓角裁切(BL-011),所以預設外框的表在那種瀏覽器上不會再有這個現象;無框、產品自己改外框的表仍照圓角裁切,沒有直接看過",
+        "2026-12-28 在同一種瀏覽器的一張測試頁上看到一次整條捲軸凸出表格外框一點(深色較明顯),旁邊的對照沒有。之後同一種寫法的另一頁,以及把當時那張表原樣(同程式、同位置)重放兩次,淺色深色都沒有再出現;中間外框與捲軸的程式逐行相同。所以是沒再出現,不是修好,原因沒有證實",
         "停在捲軸上滾輪、開始捲 4 次,回主執行緒的次數:捲軸包了圓角裁切 4 次,不包 0 次(Linux,1 / 1.25 / 1.5 倍)",
         "檢查:scripts/gates/browser/data-table-invariants.mjs 的 I66「佔版面的兩條捲軸與交會處外面沒有圓角裁切」與它的對照"
       ],
       "verifiedAt": "c31c1d5e1",
-      "droppedReason": "不做(AI 判斷,不是使用者決定):2026-12-28 使用者在那種瀏覽器上並排看,AG Grid 37、0.1.0-beta.167、現在的表格三種一樣。補的寫法都有代價:捲軸包進圓角裁切,捲整個頁面時捲軸偶爾不見,停在捲軸上滾輪每次開始捲動都要等主執行緒。重開條件:AG Grid 換了畫法,或有人在一般 Windows 瀏覽器上看到捲軸不完整"
+      "droppedReason": "不做(AI 判斷,不是使用者決定):2026-12-28 使用者在那種瀏覽器上並排看,AG Grid 37、0.1.0-beta.167、現在的表格三種一樣。補的寫法都有代價:捲軸包進圓角裁切,捲整個頁面時捲軸偶爾不見,停在捲軸上滾輪每次開始捲動都要等主執行緒。重開條件:AG Grid 換了畫法,或有人在一般 Windows 瀏覽器上看到捲軸不完整,或再看到捲軸凸出外框"
     },
     {
       "id": "BL-1441",
@@ -70204,7 +70205,7 @@
       "orderReason": "排 0.1.0-beta.168(這一版做完)。①:規格 packages/design-system/src/components/Dialog/dialog.spec.md:413「焦點鎖在 Dialog 內，Tab 循環不逃出」,對話框裡的選單、小面板、下拉或確認框收起後 0.2 秒內連按 Tab,焦點會跑到對話框後面的頁面",
       "evidence": [
         "2026-12-28 掃按鍵時量到",
-        "做完:hooks/ 的共用收起還焦點那一支,有浮層在收時由它在對話框裡繞圈;檢查:scripts/gates/browser/escape-and-focus-contract-invariant.mjs"
+        "做完:packages/design-system/src/lib/overlay-focus-return.ts,有浮層在收時由它在對話框裡繞圈;檢查:scripts/gates/browser/escape-and-focus-contract-invariant.mjs"
       ],
       "doneRef": "0.1.0-beta.168"
     },
@@ -70289,6 +70290,45 @@
           "reason": "「Ag grid 也有標題列透字問題的話，就照你建議」:條件是 AG Grid 也有,同一頁看到有 → 這一版先留著、列進待辦,本項還開著。接手 BL-1467(本項)"
         }
       ]
+    },
+    {
+      "id": "BL-1468",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "只畫看得到的列的長清單,滑鼠移到停用項、再捲遠一點,反白自己跑到看不見的第一項,按 Enter 會選到它",
+      "rootCause": "virtual-list-reselects-first-after-cleared",
+      "valueGate": "①",
+      "suggestion": "清掉的狀態還在時,cmdk 自己選的那一次當場再清一次,跟整塊藏起再打開同一個做法(command-pointer-release.ts)。沒有試過",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.168。①:規格 packages/design-system/src/components/Command/command.spec.md:131「這時 `Enter` 不選任何一項」,捲遠之後反白自己落在第一項,按 Enter 選到它。0.1.0-beta.167 沒有「移到停用項就清掉反白」,按 Enter 選到的是滑鼠停過、已經捲出畫面的那一項;這一版選到的是跟使用者無關的第一項",
+      "evidence": [
+        "2026-12-28 量:SelectMenu 開 virtualScroll、60 筆、每六項一個停用;捲到 300px,滑鼠從可選項移到停用項(反白消失),再捲 300px,按 Enter 選到第一項,按 ↓ 從第二項開始。一般與嚴格模式、滾輪與程式捲都一樣;40 筆不會,捲 100px 不會,沒開 virtualScroll 不會,打字不受影響",
+        "根因:清掉反白 = 把 cmdk 的目前項清成空字串;cmdk 1.1.1 每掛上一列新的,看到目前項是空的就自己選第一項"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1469",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "試算表開 experimentalActiveEditorController 時,多人格按 Esc 退出編輯,焦點停在格裡的大頭貼,不在表格上",
+      "rootCause": "active-editor-controller-people-focus",
+      "valueGate": "①",
+      "suggestion": "讓這個參數退出編輯時走跟預設同一段還焦點。沒有試過",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.168。①:規格 packages/design-system/src/components/DataTable/data-table.spec.md:767「格裡自己能停的東西(人員欄的大頭貼)不搶這一站」,開了這個實驗參數時,多人格退出後焦點停在大頭貼上。預設的就地編輯與一般試算表沒有這個錯",
+      "evidence": [
+        "2026-12-28 同一種步驟跑兩次都一樣:試算表選多人格 → Enter 打開名單 → Esc,document.activeElement 是格裡的大頭貼;同一個模式的文字、連結、數字、換行、人員、單選、日期格都回到表格"
+      ],
+      "verifiedAt": "c31c1d5e1"
     }
   ],
   "nonTaskPrompts": [
