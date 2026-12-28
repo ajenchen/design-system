@@ -7,6 +7,7 @@ import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { usePick } from '@/design-system/hooks/use-pick'
 import { useFormReset } from '@/design-system/hooks/use-form-reset'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { formatCount } from '@/design-system/lib/format-count'
@@ -126,7 +127,8 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     // Rating 在表格格子裡要跟表格(rating.spec.md「Size」:使用時機 = 跟所在容器)。閘 scripts/tools/rating-field-size-invariant.mjs(meta test scripts/tests/tools/test-rating-field-size-invariant.mjs)。
     // size="xs" 2026-09-27 退役,型別不收;執行期轉 sm 的相容映射 2026-11-15 拿掉(0.x 相容政策,props-naming.md「相容政策」)。
     const size = useResolvedFieldSize<RatingSize>(sizeProp)
-    const [currentValue, setValue, putBack] = useControllable<number>({ value, defaultValue, onChange })
+    const [currentValue, putValue, putBack] = useControllable<number>({ value, defaultValue, onChange })
+    const setValue = usePick<number>(currentValue, putValue)
     const innerRef = React.useRef<HTMLDivElement | null>(null)
     useFormReset(innerRef, value !== undefined ? null : () => { putBack(defaultValue) }, readOnly)
     const setRef = useComposedRefs<HTMLDivElement>(innerRef, ref)

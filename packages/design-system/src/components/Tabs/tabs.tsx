@@ -46,6 +46,7 @@ import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react'
 const TABS_DISCLOSURE_ARROWS: ReadonlySet<LucideIcon> = new Set([ChevronDown, ChevronUp, ChevronLeft, ChevronRight])
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { usePick } from '@/design-system/hooks/use-pick'
 import { isHandedOver } from '@/design-system/lib/overlay-focus-return'
 import { pointerFocusGuard, pointerPressActive } from '@/design-system/lib/pointer-focus-guard'
 import { relayContextMenu } from '@/design-system/lib/context-menu-relay'
@@ -168,7 +169,8 @@ const Tabs = React.forwardRef<
     defaultValue: initialValue,
     onChange: onValueChange,
   })
-  const registry = useTabsDisabledFallback({ value: currentValue, controlled: value !== undefined, manual: props.activationMode === 'manual', select: setCurrentValue })
+  const pick = usePick<string>(currentValue, setCurrentValue)
+  const registry = useTabsDisabledFallback({ value: currentValue, controlled: value !== undefined, manual: props.activationMode === 'manual', select: pick })
   // 一開始就換過頁也要讓產品知道現在是哪一頁;只通知一次
   const initialChange = React.useRef(value === undefined && initialValue !== (defaultValue ?? '') ? initialValue : null)
   React.useEffect(() => {
@@ -179,8 +181,8 @@ const Tabs = React.forwardRef<
   }, [onValueChange])
 
   const valueContext = React.useMemo(
-    () => ({ value: currentValue, onValueChange: setCurrentValue }),
-    [currentValue, setCurrentValue]
+    () => ({ value: currentValue, onValueChange: pick }),
+    [currentValue, pick]
   )
 
   return (

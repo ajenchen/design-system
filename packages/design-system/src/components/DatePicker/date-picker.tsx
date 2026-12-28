@@ -164,7 +164,7 @@ function isoToDate(iso: string | null | undefined): Date | undefined {
 }
 
 /** 同一天、同一個時刻的兩種寫法(有沒有寫秒)算同一個(TimePicker/use-late-pick.ts) */
-const isoKey = (iso: string | null) => String(isoToDate(iso)?.getTime() ?? '')
+const isoKey = (iso: string | null) => String(isoToDate(iso)?.getTime() ?? iso ?? '')
 const rangeKey = (range: [string | null, string | null]) => range.map(isoKey).join('/')
 
 /** 瀏覽器認月份只看前三個字母:「Juli」「octobre」「Mayo」也讀得懂 */
@@ -672,7 +672,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const popupId = React.useId()
     const [draft, setDraft] = React.useState<string | null>(value ?? null)
     // 不需確認:選了就送出,產品還沒存完時面板接著最後選的那個改(TimePicker/use-late-pick.ts);欄位上的字照舊讀 value
-    const [picked, notePick] = useLatePick(value ?? null, open, isoKey)
+    const [picked, pick] = useLatePick(value ?? null, open, isoKey, (next) => onChange?.(next ?? ''))
     const timePanelFormat = useTimePanelFormat(locale, showSeconds, formatOptions)
     // 空白提示字的時間段跟面板同一份 12 / 24:24 小時照舊「YYYY/MM/DD HH:MM」,12 小時 zh-TW「YYYY/MM/DD 上午/下午HH:MM」【AI 推導】
     // (時間段沿用改前不寫秒的寫法)
@@ -744,9 +744,6 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // 打錯後已經離開的不算正在改,照換(同 LinkInput use-link-draft-sync.ts)。
     // 變成不能編輯也照換:輸入框換成另一個元素,瀏覽器不送失焦,「離開就送出」跑不到,不換的話恢復後還是那段沒送出的字
     const lastDisplayLiveRef = React.useRef(displayLive)
-    // 打字送出、產品還沒收下的日期:值還是空的時按 ×,也要送一次清除,不然產品晚一點存完,剛清掉的日期又回來(2026-12-25)
-    const unsettledRef = React.useRef<string | null>(null)
-    React.useEffect(() => { unsettledRef.current = null }, [value])
     React.useEffect(() => {
       if (isEditable && lastDisplayLiveRef.current === displayLive) return
       lastDisplayLiveRef.current = displayLive
@@ -780,17 +777,9 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       }
       // 框裡換成這個值的顯示寫法:重打同一天(或只剩空白)時值沒變、上方的同步不會跑,字會停在打的樣子。先寫框、再送值
       writeInput(formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format }))
-      unsettledRef.current = iso
-      notePick(iso)
-      if (iso === null) {
-        // empty input = clear value
-        onChange?.('')
-        setDraft(null)
-      } else {
-        onChange?.(iso)
-        setDraft(iso)
-      }
-    }, [onChange, showTime, showSeconds, formatOptions, format, locale, disabledDate, displayLive, displayValue, writeInput, notePick])
+      pick(iso)
+      setDraft(iso)
+    }, [showTime, showSeconds, formatOptions, format, locale, disabledDate, displayLive, displayValue, writeInput, pick])
 
     // 截斷 tooltip(tooltip.spec.md:30 截斷 → 顯完整內容,僅實際截斷時):非 typeable edit
     // trigger 的值 span(bareInputStyles + truncate)是截斷元素;trigger = 整個 field wrapper
@@ -896,9 +885,9 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const commitDraft = (next: string | null) => {
       replaceTyped(next)
       if (needConfirm) setDraft(next)
-      else { notePick(next); onChange?.(next ?? '') }
+      else pick(next)
     }
-    const handleConfirm = () => { replaceTyped(draft); onChange?.(draft ?? ''); setOpen(false) }
+    const handleConfirm = () => { replaceTyped(draft); pick(draft); setOpen(false) }
     const handleNow = () => {
       const now = showTime ? nowIsoDateTime({ minuteStep, secondStep, showSeconds }) : dateToIso(new Date())
       commitDraft(now)
@@ -1055,8 +1044,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 // 連輸入框裡打的字一起清(修前靠「值變了 → 同步輸入框」,值本來就空時打的字清不掉);沒有值、只清打的字時不送 onChange;
                 // 單日 / 日期加時間清完一律收起(修前是 × 隨清空卸載、Radix 誤判成點外面才關,不是規則)
                 onClear={() => {
-                  if (value || unsettledRef.current) onChange?.('')
-                  unsettledRef.current = null
+                  pick(null) // 打字送出、產品還沒收下時值還是空的,也會送:不然產品晚一點存完,剛清掉的日期又回來(use-pick.ts)
                   setDraft(null)
                   writeInput('')
                   if (open) setOpen(false)
@@ -1350,7 +1338,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     const [open, setOpen] = React.useState(defaultOpen)
     const [draft, setDraft] = React.useState<[string | null, string | null]>(value ?? [null, null])
     // 不需確認時面板照這個值畫、接著它改(同單日;TimePicker/use-late-pick.ts);兩顆端點鈕上的字照舊讀 value
-    const [picked, notePick] = useLatePick<[string | null, string | null]>(value ?? [null, null], open, rangeKey)
+    const [picked, pick] = useLatePick<[string | null, string | null]>(value ?? [null, null], open, rangeKey, onChange)
     const [activeEnd, setActiveEnd] = React.useState<'start' | 'end'>('start')
 
     // 2026-07-05 D4 focus 回復:Range 只用 PopoverAnchor(start/end button 自行 onClick 開啟),
@@ -1464,7 +1452,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
 
     const commitRange = (next: [string | null, string | null]) => {
       if (needConfirm) setDraft(next)
-      else { notePick(next); onChange?.(next) }
+      else pick(next)
     }
     const setActive = (iso: string | null) => {
       const nextDraft = activeEnd === 'start'
@@ -1486,7 +1474,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
         setActiveEnd('end')
       } else {
         // End 也填好(or non-showTime needConfirm)→ final commit + close
-        onChange?.(draft)
+        pick(draft)
         setOpen(false)
       }
     }
@@ -1498,7 +1486,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     // dual-state 同步,否則 popover 開著時 displayValue=draft 仍顯示舊 [start, end]
     // 清完一律收起(2026-12-09 dptype;單一值欄位 = 單選、單日、日期加時間、時間、區間都收,規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
     const handleClearRange = () => {
-      onChange?.([null, null])
+      pick([null, null])
       setDraft([null, null])
       if (open) setOpen(false)
     }

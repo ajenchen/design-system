@@ -4,6 +4,7 @@ import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { usePick } from '@/design-system/hooks/use-pick'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import type { SelectMenuFilterOption, SelectMenuOption, SelectMenuGroupConfig } from '@/design-system/components/SelectMenu/select-menu-option'
 import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
@@ -363,6 +364,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   const { clearAfterPick } = useTriggerSearch({ commandRef, active: open && isTriggerSearch, multiple, search, setSearch })
   const lateSelected = useLateSelected({ commandRef, open, search, selected: selectedOption?.value }) // 已選的那一項晚到 → 反白補放到它
 
+  const pick = usePick<string | undefined>(selectedValues[0], onValueChange as (next?: string) => void) // 單選;欄位(Select)給的就是它自己的那一支 → 照用,不判兩次
   const handleSelect = React.useCallback(
     (optionValue: string) => {
       if (multiple) {
@@ -390,11 +392,11 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
         onValueChange?.(next)
         clearAfterPick()
       } else {
-        onValueChange?.(optionValue)
+        pick(optionValue)
         setOpen(false)
       }
     },
-    [multiple, selectedValues, isSelected, onValueChange, setOpen, unrestricted, unrestrictedValue, clearAfterPick]
+    [multiple, selectedValues, isSelected, onValueChange, pick, setOpen, unrestricted, unrestrictedValue, clearAfterPick]
   )
 
   // ── Multi-select: select all ──

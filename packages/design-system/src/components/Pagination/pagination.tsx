@@ -17,6 +17,7 @@ import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { Button } from '@/design-system/components/Button/button'
 import { Select } from '@/design-system/components/Select/select'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { usePick } from '@/design-system/hooks/use-pick'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { isStrayRepeat } from '@/design-system/lib/press-run'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
@@ -323,6 +324,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
       defaultValue: defaultPage,
       onChange: onPageChange,
     })
+    const goTo = usePick<number>(page, setPage)
 
     // 階梯量測掛在 nav 自己身上(容器,不是視窗);與 consumer 傳進來的 ref 合流。
     const navRef = React.useRef<HTMLElement | null>(null)
@@ -383,7 +385,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
             startIcon={ChevronLeft}
             aria-label={prevAriaLabel}
             disabled={current <= 1}
-            onClick={() => setPage(current - 1)}
+            onClick={() => goTo(current - 1)}
           />
         </li>
         {slots.map((slot) =>
@@ -401,7 +403,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
                 aria-current={slot === current ? 'page' : undefined}
                 className="min-w-[var(--field-height-sm)] px-1 justify-center tabular-nums"
                 // 換頁後頁碼換一組,連點的第二下底下已經是別頁(pagination.spec.md「連點只算一下」)
-                onClick={(e) => { if (!isStrayRepeat(e.nativeEvent, e.currentTarget)) setPage(slot) }}
+                onClick={(e) => { if (!isStrayRepeat(e.nativeEvent, e.currentTarget)) goTo(slot) }}
               >
                 {slot}
               </Button>
@@ -425,7 +427,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
             startIcon={ChevronRight}
             aria-label={nextAriaLabel}
             disabled={current >= totalPages}
-            onClick={() => setPage(current + 1)}
+            onClick={() => goTo(current + 1)}
           />
         </li>
       </ul>

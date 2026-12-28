@@ -19,6 +19,7 @@ import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { isPointerStill, markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input-modality'
 import { readOnceAs, treatTouchAsHover } from '@/design-system/lib/touch-hover'
+import { usePick } from '@/design-system/hooks/use-pick'
 import { useWindowedRowAttributes } from '@/design-system/lib/windowed-rows'
 import { MenuBody } from './dropdown-menu-rows'
 // 停用原因的接法(停得到、按了不做事、側邊 Tooltip、讀屏念原因)住在 dropdown-menu-disabled-reason.tsx(2026-12-08 拆檔,見該檔檔頭)
@@ -244,7 +245,13 @@ const DropdownMenuSub = /* @__PURE__ */ Object.assign(({
   )
 }, { displayName: 'DropdownMenuSub' })
 
-const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup
+/** 選的就是現在的那一項 → 選單照收,不呼叫 `onValueChange` */
+const DropdownMenuRadioGroup = /* @__PURE__ */ named('DropdownMenuRadioGroup', /* @__PURE__ */ React.forwardRef<
+  React.ElementRef<typeof DropdownMenuPrimitive.RadioGroup>,
+  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.RadioGroup>
+>((props, ref) => (
+  <DropdownMenuPrimitive.RadioGroup ref={ref} {...props} onValueChange={usePick(props.value, props.onValueChange as (next?: string | null) => void)} />
+)))
 
 // ── Content ──
 interface DropdownMenuContentProps

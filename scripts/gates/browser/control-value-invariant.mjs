@@ -13,6 +13,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六、Selection × filter / sort 互動 「第一次畫出來、換資料後選的還是那幾列、已經全選再按 Ctrl+A,都不呼叫 `onSelectionChange`」
  * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#A11y 預設 「打字的控件游標在字的最後,單行、多行都一樣」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit — per-column opt-in 「進編輯時游標在字的最後,換行欄跟單行一樣」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#選值控件的狀態 API 共同理由(Dim 26) 「重選目前這一項要不要通知？」
  * @gate-contract
  *   保證: 控件的值怎麼顯示、怎麼改、怎麼送出。
  *        Checkbox / Switch 的檢視與唯讀只有圖示、沒有文字(長出文字 = 這裡紅,改去 field-view-font-size-invariant.mjs 量字級);部分勾選是橫槓。
@@ -28,6 +29,7 @@
  *        換到另一筆、還在載入時(pending-*):畫面上還是原來那一筆,改值、改行事曆的事件、離開欄位、重設、拖寬、收合選單、版面代為關閉 AI 面板、換反白、開關浮層都算在它身上,不是還沒到的那一筆。
  *        開合、位置、看哪個月、目前頁傳 null(null-*):跟沒給一樣 —— 照預設畫、點了自己會動、照樣通知(`hooks/use-controllable.ts` 檔頭)。
  *        沒有變就不通知(once-*):資料表第一次畫出來、換資料、已經全選再按 Ctrl+A,不通知選取;欄寬一次調整只通知一次,寬沒變不通知。真的變了的那一次照樣通知,而且值對;產品給的選取有重複的列、產品晚一點才收下,都不會少通知。
+ *        單選重選同一項(same-*):不通知,清單、日曆照收,焦點不掉;換別項照送。同一天、同一刻、同一段期間看內容;產品還沒換上時換回來照送;表格格子結束編輯、不送儲存;篩選面板已經填的值還在。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *        量字的那一列(group-names 窄到換行)靠中文字寬把版面撐成要量的樣子,先確認中文由真的中文字型畫(probeCjkFont);不成立 = 儀器失效。
@@ -778,13 +780,119 @@ process.exitCode ||= await runSourceRows({
     onceRow('once-width', 'plain', '拖寬、鍵盤、自動調整各通知一次;到了上限、已經剛好不再通知', [['畫出來', ''], ['拖寬', 'owner 200', drag(40)], ['→', 'owner 216', press('separator', /負責人/, 'ArrowRight')], ['End', 'owner 260', press('separator', /負責人/, 'End')], ['再按 End', '', press('separator', /負責人/, 'End')], ['再往外拖', '', drag(40)], ['自動調整', 'owner 變窄', fit], ['再自動調整', '', fit]]),
   ],
   mutants: [
-    { id: 'once-same', group: 'once', what: '跟現在一樣也通知(修前)', file: 'hooks/use-pick.ts', red: ['once-load', 'once-all', 'once-all-pages', 'once-twice', 'once-twice-out', 'once-late'], apply: (s) => replaceOnce(s, /picked === now && /, 'false && ') },
-    { id: 'once-late-lost', group: 'once', what: '只跟畫面上的比,送出還沒收下的不算 → 最後一下被吃掉', file: 'hooks/use-pick.ts', red: ['once-late'], apply: (s) => replaceOnce(s, /picked === now && .*\) return/, 'picked === now) return') },
+    { id: 'once-same', group: 'once', what: '跟現在一樣也通知(修前)', file: 'hooks/use-pick.ts', red: ['once-load', 'once-all', 'once-all-pages', 'once-twice', 'once-twice-out', 'once-late'], apply: (s) => replaceOnce(s, /if \(picked === /, 'if (false && picked === ') },
+    { id: 'once-late-lost', group: 'once', what: '只跟畫面上的比,送出還沒收下的不算 → 最後一下被吃掉', file: 'hooks/use-pick.ts', red: ['once-late'], apply: (s) => replaceOnce(s, / && \[picked, .*\) return/, ') return') },
     { id: 'once-late-kept', group: 'once', what: '產品收下了還當成在路上', file: 'hooks/use-pick.ts', red: ['once-load', 'once-all'], apply: (s) => replaceOnce(s, /React\.useEffect\(.*\n/, '') },
     { id: 'once-picked-copy', group: 'once', what: '逐列選:沒有變也給一份新的(修前)', file: 'components/DataTable/data-table.tsx', red: ['once-all', 'once-late'], apply: (s) => replaceOnce(s, /set\.size === had\) return/, 'all && set.size === had) return') },
     { id: 'once-all-copy', group: 'once', what: '選了全部:沒有變也給一份新的(修前)', file: 'components/DataTable/data-table.tsx', red: ['once-all-pages'], apply: (s) => replaceOnce(s, /set\.size === had\) return/, '!all && set.size === had) return') },
     { id: 'once-twice-count', group: 'once', what: '跟沒有去掉重複的比數量 → 勾不上', file: 'components/DataTable/data-table.tsx', red: ['once-twice', 'once-twice-out'], apply: (s) => replaceOnce(s, /, had = set\.size\n/, ', had = (all ? sel.excluded : sel.ids).length\n') },
     { id: 'once-fit-twice', group: 'once', what: '自動調整寬度自己又通知一次(修前)', file: 'components/DataTable/data-table.tsx', red: ['once-width'], apply: (s) => replaceOnce(s, /(table\.setColumnSizing\(prev => \(\{ \.\.\.prev, \[header\.column\.id\]: next \}\)\))/, '$1; onColumnResize?.(header.column.id, next)') },
     { id: 'once-width-same', group: 'once', what: '放開、鍵盤每一步都直接通知,不看寬有沒有變(修前)', file: 'components/DataTable/data-table.tsx', red: ['once-width'], apply: (s) => replaceOnce(s, /onValueCommit=\{\(\) => \{ liveColumnResizeRef\.current = false \}\}/, 'onValueCommit={(final) => { liveColumnResizeRef.current = false; prevColumnSizingRef.current = { ...prevColumnSizingRef.current, [colId]: final }; onColumnResize?.(colId, final) }}') },
+  ],
+})
+
+// ── 單選重選同一項:不通知,浮層照樣收、焦點照樣還(field-controls.spec.md「選值控件的狀態 API 共同理由」);每一步記下通知、開著的浮層、焦點 ──
+const SAME_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Button } from '@/design-system/components/Button/button'
+import { Select } from '@/design-system/components/Select/select'
+import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
+import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
+import { Rating } from '@/design-system/components/Rating/rating'
+import { Pagination } from '@/design-system/components/Pagination/pagination'
+import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
+import { ChipGroup, Chip } from '@/design-system/components/Chip/chip'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { DataTableFilterPanel } from '@/design-system/components/DataTable/data-table-filter-panel'
+const w = window as any
+const OPTS = [{ value: '急件', label: '急件' }, { value: '待付款', label: '待付款' }]
+const PEOPLE: any = [{ id: 'u1', name: '林怡君' }, { id: 'u2', name: '陳柏宇' }]
+const VIEWS = ['看板', '清單', '時程', '日曆', '檔案', '報表', '設定']
+const say = (x: any): string => x == null || x === '' ? '清空' : Array.isArray(x) ? x.map(say).join('~') : x.name ?? (x.children ? x.children.map((c: any) => c.field + ' ' + c.op + ' ' + say(c.value)).join() : String(x))
+/** late:產品收到先不換上,等 __accept */
+function Hold({ start, late, children }: any) {
+  const [value, set] = React.useState(start)
+  w.__accept = () => flushSync(() => { if (w.__late.length) set(w.__late.pop()); w.__late = [] })
+  return children(value, (next: any) => { w.__sent.push(say(next)); if (late) w.__late.push(next); else set(next) })
+}
+const COLS: any = [
+  { id: 'stage', accessorKey: 'stage', header: '狀態', meta: { type: 'select', width: 180, editable: true, options: OPTS } },
+  { id: 'who', accessorKey: 'who', header: '負責人', meta: { type: 'person', width: 180, editable: true, people: PEOPLE } },
+  { id: 'due', accessorKey: 'due', header: '到期日', meta: { type: 'date', width: 180, editable: true } },
+]
+const ROWS = [{ id: 'r1', stage: '急件', who: PEOPLE[0], due: '2026-05-04' }]
+const rowId = (r: any) => r.id
+const pick = (late = false) => <Hold start="急件" late={late}>{(v: any, on: any) => <Select aria-label="狀態" clearable options={OPTS} value={v} onChange={on} />}</Hold>
+const CASES: Record<string, () => React.ReactNode> = {
+  select: () => pick(), late: () => pick(true),
+  menu: () => <Hold start="急件">{(v: any, on: any) => <SelectMenu options={OPTS} value={v} onValueChange={on} ariaLabel="狀態"><Button>狀態</Button></SelectMenu>}</Hold>,
+  person: () => <Hold start={PEOPLE[0]}>{(v: any, on: any) => <PeoplePicker aria-label="負責人" people={PEOPLE} value={v} onChange={(next) => on(next[0] ?? null)} />}</Hold>,
+  date: () => <Hold start="2026-05-04T00:00">{(v: any, on: any) => <DatePicker aria-label="到期日" value={v} onChange={on} />}</Hold>,
+  confirm: () => <Hold start="2026-05-04">{(v: any, on: any) => <DatePicker aria-label="到期日" needConfirm value={v} onChange={on} />}</Hold>,
+  range: () => <Hold start={['2026-05-04', '2026-05-08']}>{(v: any, on: any) => <DatePicker.Range aria-label="期間" value={v} onChange={on} />}</Hold>,
+  time: () => <Hold start="09:00">{(v: any, on: any) => <TimePicker aria-label="時間" value={v} onChange={on} />}</Hold>,
+  rating: () => <Hold start={5}>{(v: any, on: any) => <Rating aria-label="評分" value={v} onChange={on} />}</Hold>,
+  pages: () => <Hold start={2}>{(v: any, on: any) => <Pagination total={200} page={v} onPageChange={on} pageSize={20} />}</Hold>,
+  tabs: () => <Hold start="看板">{(v: any, on: any) => <div style={{ width: 260 }}><Tabs value={v} onValueChange={on}><TabsList overflow="menu" aria-label="檢視">{VIEWS.map((k) => <TabsTrigger key={k} value={k}>{k}</TabsTrigger>)}</TabsList></Tabs></div>}</Hold>,
+  chips: () => <Hold start="看板">{(v: any, on: any) => <div style={{ width: 260 }}><ChipGroup type="single" layout="menu" aria-label="檢視" value={v} onValueChange={on}>{VIEWS.map((k) => <Chip key={k} value={k}>{k}</Chip>)}</ChipGroup></div>}</Hold>,
+  sorts: () => <Hold start="新到舊">{(v: any, on: any) => <DropdownMenu><DropdownMenuTrigger asChild><Button>排序</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuRadioGroup value={v} onValueChange={on}>{['新到舊', '舊到新'].map((k) => <DropdownMenuRadioItem key={k} value={k}>{k}</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup></DropdownMenuContent></DropdownMenu>}</Hold>,
+  cells: () => <DataTable columns={COLS} data={ROWS} inlineEdit getRowId={rowId} tableOptions={{ getRowId: rowId }} maxHeight="none" aria-label="租金" onCellCommit={(row, col, next) => { w.__sent.push(col + ' ' + say(next)) }} />,
+  filter: () => <Hold start={{ mode: 'flat', conjunction: 'and', children: [{ id: 'c1', field: 'stage', op: 'is', value: '急件' }] }}>{(v: any, on: any) => <Popover defaultOpen><PopoverTrigger asChild><Button>篩選</Button></PopoverTrigger><PopoverContent width="hug" className="p-0"><DataTableFilterPanel columns={COLS} value={v} onChange={on} /></PopoverContent></Popover>}</Hold>,
+}
+function App() {
+  const [id, setId] = React.useState('')
+  w.__show = (next: string) => { w.__sent = []; w.__late = []; flushSync(() => setId('')); flushSync(() => setId(next)) }
+  return <TooltipProvider><div data-harness-ready data-case={id} style={{ width: 720, padding: 24 }}>{CASES[id]?.()}</div></TooltipProvider>
+}
+createRoot(document.getElementById('root')!).render(<App />)
+`
+const click = (role, name, exact = true) => (page) => page.getByRole(role, { name, exact }).first().click()
+/** 打開 `field`,挑 `item`:選單項、選項、日期 */
+const choose = (field, item) => async (page) => { await click('combobox', field)(page); await click('option', item, false)(page) }
+const fromMenu = (item, role = 'menuitem') => async (page) => { await page.locator('[aria-haspopup=menu]').last().click(); await click(role, item)(page) }
+const onDay = (n) => (page) => page.getByRole('gridcell').getByRole('button', { name: new RegExp(`5月${n}日`) }).first().click()
+const editCell = (id, choosing) => async (page) => { await page.locator(`[data-cell-id="r1:${id}"]`).click(); await choosing(page) }
+/** 每一步 [名稱, 通知了什麼, 之後開著幾層, 動作] */
+const sameRow = (id, show, what, steps) => ({
+  id, group: 'same', show, what,
+  run: async ({ page, d }) => {
+    const got = []
+    for (const [name, , , act] of steps) { await act(page); await d.settle(); got.push(await page.evaluate((n) => `${n}[${window.__sent.splice(0).join(' / ')}] 開 ${document.querySelectorAll('[role=listbox],[role=menu],[role=dialog]').length}${document.querySelector('[data-cell-id] [role=combobox]') ? ' 還在編輯' : ''}${document.activeElement === document.body ? ' 焦點掉了' : ''}`, name)) }
+    return [got.join() === steps.map(([name, sent, open]) => `${name}[${sent}] 開 ${open}`).join(), got.join(',')]
+  },
+})
+process.exitCode ||= await runSourceRows({
+  name: 'control-value-same-pick', harness: SAME_HARNESS, selftest: SELFTEST, lanes: LANES, launch, viewport: { width: 900, height: 700 },
+  rows: [
+    sameRow('same-select', 'select', '下拉重選同一項不通知,清單照收;換別項照送', [['重選', '', 0, choose('狀態', '急件')], ['換', '待付款', 0, choose('狀態', '待付款')], ['再重選', '', 0, choose('狀態', '待付款')]]),
+    sameRow('same-late', 'late', '產品還沒換上:換別項再換回來,兩下都送;換上之後重選不送', [['換', '待付款', 0, choose('狀態', '待付款')], ['換回', '急件', 0, choose('狀態', '急件')], ['換上', '', 0, (page) => page.evaluate(() => window.__accept())], ['重選', '', 0, choose('狀態', '急件')]]),
+    sameRow('same-cleared', 'late', '產品還沒換上:按 × 清除、馬上重選原來那一項,兩下都送', [['清除', '清空', 0, (page) => page.getByRole('button', { name: /清除/ }).first().click()], ['重選', '急件', 0, choose('狀態', '急件')]]),
+    sameRow('same-menu', 'menu', '按鈕直接開的清單重選同一項', [['重選', '', 0, async (page) => { await click('button', '狀態')(page); await click('option', '急件')(page) }]]),
+    sameRow('same-person', 'person', '單選人員重選同一人;換別人照送', [['重選', '', 0, choose('負責人', '林怡君')], ['換', '陳柏宇', 0, choose('負責人', '陳柏宇')]]),
+    sameRow('same-date', 'date', '日期重選同一天(產品給的寫法帶了時間也算同一天);換別天照送', [['重選', '', 0, async (page) => { await click('combobox', '到期日')(page); await onDay(4)(page) }], ['換', '2026-05-06', 0, async (page) => { await click('combobox', '到期日')(page); await onDay(6)(page) }]]),
+    sameRow('same-confirm', 'confirm', '要按確定的日期,同一天按確定', [['確定', '', 0, async (page) => { await click('combobox', '到期日')(page); await onDay(4)(page); await click('button', '確定')(page) }]]),
+    sameRow('same-range', 'range', '期間重選同一天(兩個值的陣列比內容)', [['同開始日', '', 0, async (page) => { await page.locator('[data-range-end=start]').click(); await onDay(4)(page) }]]),
+    sameRow('same-time', 'time', '時間重選同一刻、按確定', [['確定', '', 0, async (page) => { await click('combobox', '時間')(page); await page.getByRole('option', { name: /^09/ }).first().click(); await click('button', '確定')(page) }]]),
+    sameRow('same-rating', 'rating', '已經最高分再按 → 、End', [['→', '', 0, async (page) => { await page.getByRole('slider').focus(); await page.keyboard.press('ArrowRight') }], ['End', '', 0, (page) => page.keyboard.press('End')], ['←', '4', 0, (page) => page.keyboard.press('ArrowLeft')]]),
+    sameRow('same-page', 'pages', '頁碼點目前這一頁', [['點這一頁', '', 0, (page) => page.locator('[aria-current=page]').click()], ['點第 3 頁', '3', 0, click('button', /3/, false)]]),
+    sameRow('same-tabs', 'tabs', '分頁 ⌄ 裡重選目前這一頁', [['重選', '', 0, fromMenu('看板')], ['換', '報表', 0, fromMenu('報表')]]),
+    sameRow('same-chips', 'chips', '單選標籤 ⌄ 裡重選目前這一個', [['重選', '', 0, fromMenu('看板')], ['換', '報表', 0, fromMenu('報表')]]),
+    sameRow('same-sorts', 'sorts', '選單裡的單選重選同一項', [['重選', '', 1, fromMenu('新到舊', 'menuitemradio')], ['換', '舊到新', 1, click('menuitemradio', '舊到新')]]),
+    sameRow('same-cells', 'cells', '表格格子重選同一項:結束編輯,不送儲存', [['狀態', '', 0, editCell('stage', click('option', '急件'))], ['負責人', '', 0, editCell('who', click('option', '林怡君', false))], ['到期日', '', 0, editCell('due', onDay(4))], ['狀態換一項', 'stage 待付款', 0, editCell('stage', click('option', '待付款'))]]),
+    sameRow('same-filter', 'filter', '篩選面板重選同一個欄位、同一個條件:已經填的值還在', [['欄位', '', 1, async (page) => { await click('combobox', '篩選欄位')(page); await click('option', '狀態')(page) }], ['條件', '', 1, async (page) => { const now = page.getByRole('combobox', { name: '篩選運算子' }), name = (await now.innerText()).trim(); await now.click(); await click('option', name)(page) }]]),
+  ],
+  mutants: [
+    { id: 'same-sent', group: 'same', what: '重選同一項也通知(修前)', file: 'hooks/use-pick.ts', red: ['same-select', 'same-late', 'same-menu', 'same-person', 'same-date', 'same-confirm', 'same-range', 'same-time', 'same-rating', 'same-page', 'same-tabs', 'same-chips', 'same-sorts', 'same-cells', 'same-filter'], apply: (s) => replaceOnce(s, /if \(picked === /, 'if (false && picked === ') },
+    { id: 'same-late-lost', group: 'same', what: '只跟畫面上的比 → 換回來的那一下被吃掉', file: 'hooks/use-pick.ts', red: ['same-late', 'same-cleared'], apply: (s) => replaceOnce(s, / && \[picked, .*\) return/, ') return') },
+    { id: 'same-judged-twice', group: 'same', what: '清單自己再判一次,不知道欄位清除過 → 重選原來那一項被吃掉', file: 'hooks/use-pick.ts', red: ['same-cleared'], apply: (s) => replaceOnce(s, /return send && picks\.has\(send\) \? send : pick/, 'return pick') },
+    { id: 'same-by-reference', group: 'same', what: '不用鍵比(寫法不同、陣列換一份就當成變了)', file: 'hooks/use-pick.ts', red: ['same-date', 'same-range'], apply: (s) => replaceOnce(s, /const now = latest\.current, picked = now\.keyOf\(next\)/, 'const now = { ...latest.current, keyOf: (v: T): unknown => v }, picked = now.keyOf(next)') },
+    { id: 'same-all', group: 'same', what: '一律不通知', file: 'hooks/use-pick.ts', red: ['same-select', 'same-late', 'same-cleared', 'same-person', 'same-date', 'same-rating', 'same-page', 'same-tabs', 'same-chips', 'same-sorts', 'same-cells'], apply: (s) => replaceOnce(s, /now\.send\?\.\(next\)/, '') },
   ],
 })

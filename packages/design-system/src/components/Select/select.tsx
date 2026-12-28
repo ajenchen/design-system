@@ -19,6 +19,7 @@ import { SelectMenu, forwardKeyToListbox, useActiveDescendant, useSearchText, mo
 import { RemovalStatus, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { usePick } from '@/design-system/hooks/use-pick'
 import { useFormReset } from '@/design-system/hooks/use-form-reset'
 import { useKnownOptions } from '@/design-system/hooks/use-known-options'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
@@ -659,6 +660,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
       defaultValue: defaultValue ?? null,
       onChange: onChange ? (next) => onChange(next ?? '') : undefined,
     })
+    const pick = usePick<string | null>(value, setValue)
     const formInputRef = React.useRef<HTMLInputElement>(null)
     useFormReset(formInputRef, valueProp !== undefined ? null : () => { putBack(defaultValue ?? null) }, resolvedMode)
     const isTextDisplay = display === 'plain'
@@ -729,16 +731,6 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
       }
     }, [isTextDisplay, options, size])
 
-    // **React #310 fix v2(2026-05-04)**:`handleValueChange` useCallback 也必在 early return 前
-    //   原本 L306(early return 後)→ disabled→edit 切換時 hook count 仍變 → #310 持續
-    // 2026-05-21 D3:`useControllable` 統一 controlled / uncontrolled state + onChange forward,不再手動 if-branch。
-    const handleValueChange = React.useCallback(
-      (newValue: string | string[]) => {
-        setValue(Array.isArray(newValue) ? newValue[0] : newValue)
-      },
-      [setValue]
-    )
-
     // Early return AFTER all hooks(disabled / readonly / view mode 走 ReadonlyDisplay)
     if (resolvedMode !== 'edit') {
       return <ReadonlyDisplay mode={resolvedMode} disabled={disabled} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} display={display} startIcon={StartIcon} className={className} showDisplayEndIcon={showDisplayEndIcon} selectedItemRenderer={selectedItemRenderer} ariaLabel={ariaLabel} labelledBy={labelledBy} id={controlId} aria={readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error, required })} name={name} form={form} />
@@ -748,12 +740,12 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
     // 一鍵清空連打到一半的關鍵字一起清(select-menu.spec.md「搜尋關鍵字何時保留、何時清空」一鍵清空列,2026-09-30);
     // 清單開著時反白回第一列(2026-10-07 待辦總帳 K2,select-menu-keyboard.ts moveHighlightToFirst)。
     // 2026-12-09 起這一支只給關鍵字空白時的 Backspace(K1:鍵盤刪值 = 打字中的修改,清單開著不收)
-    const clearValue = () => { setValue(''); setSearch(''); if (open) moveHighlightToFirst(listboxId) }
+    const clearValue = () => { pick(''); setSearch(''); if (open) moveHighlightToFirst(listboxId) }
     // 按 ×(2026-12-09 dptype):清掉打的字與值,單選清完一律收起 —— 取代 K2「清單開著按 × 不收、反白回第一列」在單選的那一半
     // (規則與 user 原話住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)。沒有值、只清打的字時不送 onChange。
     // 收起照選完的路通知 consumer 的 onOpenChange(DataTable 格子編輯器收到 false = 結束編輯);焦點由 SelectMenu 的 onCloseAutoFocus 還給觸發欄位
     const pressClear = () => {
-      if (value) setValue('')
+      if (value) pick('')
       setSearch('')
       setOpen(false)
     }
@@ -805,7 +797,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         value={value ?? ''}
         onChange={(e) => {
           const matched = options.find((o) => o.value === e.target.value && !o.disabled)
-          if (matched) setValue(matched.value)
+          if (matched) pick(matched.value)
         }}
         required={required || undefined}
         aria-hidden="true"
@@ -841,7 +833,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
       />
     )
 
-    // hooks(menuOptions / renderLabel / handleValueChange)已全 hoist(React #310 fix v2)
+    // hooks(menuOptions / renderLabel / pick)已全 hoist(React #310 fix v2)
 
     const trigger = (
       <div
@@ -943,7 +935,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         options={menuOptions}
         groups={groups}
         value={value ?? null}
-        onValueChange={handleValueChange}
+        onValueChange={pick as (next: string | string[]) => void} // 單選,清單只會交一個值
         searchable={false}
         creatable={creatable}
         onCreate={onCreate}

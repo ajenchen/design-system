@@ -15,7 +15,7 @@
 // M21 retract:filter-value-picker.tsx 1 consumer → 2026-05-03 inline 回 panel(上列 2026-07-14
 //   @internal 拆檔非 M21 迴轉:非 public 抽象,file-size hard cap 驅動,consumer 仍只見 panel)。
 import * as React from 'react'
-import { useLayoutEffect } from '@/design-system/hooks/effects'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 // 這一段的先後有用意:打包照 import 的先後排,而壓縮(gzip)只認得前 32KB 內出現過的寫法 —— 先表格引擎與拖放、再整批元件(欄位與選單
 // 彼此的寫法最像)、最後才是表格自己的小檔,傳到瀏覽器的整包少約 1.9 kB;打散就又變大。畫面與行為跟先後無關。
 // `./cell-registry` 會帶進整批欄位,算元件那一批:搬到最後,省下的就全部吐回去。
@@ -2774,7 +2774,10 @@ function DataTableInner<TData extends RowData>(
     defaultValue: defaultSelection ?? { mode: 'include', ids: [] },
     onChange: onSelectionChange,
   })
-  const setSelection = usePick(selection, putSelection)
+  const pickSelection = usePick(selection, putSelection)
+  const selectionRef = useLatest(selection)
+  const setSelection = React.useCallback((next: DataTableSelection | ((now: DataTableSelection) => DataTableSelection)) =>
+    pickSelection(typeof next === 'function' ? next(selectionRef.current) : next), [pickSelection, selectionRef])
   // Shift-click anchor:存最後一次「單擊」的 row id,shift-click 時做區間選
   const anchorRowIdRef = React.useRef<string | null>(null)
 

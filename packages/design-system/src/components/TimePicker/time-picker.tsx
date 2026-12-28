@@ -268,7 +268,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const ownTree = useOwnTreeEvents()
 
     // 面板照這個值畫:選了就送出,產品還沒存完時接著最後選的那個改(use-late-pick.ts)
-    const [latest, notePick] = useLatePick(value ?? '', open, timeKey)
+    const [latest, pick] = useLatePick(value ?? '', open, timeKey, onChange)
     const currentParts = React.useMemo(() => isoToTimeParts(latest), [latest])
     // 停用清單:`disabledTime` 給的,加上「選了也沒有時刻可用」的那一格(time-columns.tsx withEmptySlotsDisabled)
     const disabledAt = React.useMemo(() => {
@@ -298,9 +298,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const commitDraft = (picked: TimeParts) => {
       const next = toEnabledTime(picked, disabledAt, { minuteStep, secondStep, showSeconds, from: draft })
       if (!next) return
-      const iso = timePartsToString(next, showSeconds)
-      notePick(iso)
-      onChange?.(iso)
+      pick(timePartsToString(next, showSeconds))
     }
 
     // 「此刻」= 現在的時刻、對齊步進(time-columns.tsx nowTimeParts,DatePicker 同一支);落在 `disabledTime` 停用的時刻時按不得
@@ -468,7 +466,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
                 // 交接 = field-wrapper.tsx keepFieldFocusBeforeUnmount;2026-09-30 前實測落在 body)
                 focusOwner={(button) => button.closest<HTMLElement>('[role="combobox"]')}
                 // 清完一律收起(2026-12-09 dptype;單一值欄位,規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
-                onClear={() => { onChange?.(''); if (open) setOpen(false) }}
+                onClear={() => { pick(''); if (open) setOpen(false) }}
               />
             )}
             {endIconNode}

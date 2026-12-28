@@ -58,7 +58,7 @@ consumer 可選 controlled 或 uncontrolled,同 React `<input>`。**互斥規則
 
 ### Uncontrolled 模式(Select 自管 state)
 
-不傳 `value`(可傳 `defaultValue` 設初始值,如 `<Select defaultValue="tw" onChange={...}>`),變更時 fire `onChange` 通知 consumer。**何時用**:純展示 / 一次性表單 submit / consumer 不需要 read 當前值。
+不傳 `value`(可傳 `defaultValue` 設初始值,如 `<Select defaultValue="tw" onChange={...}>`),變更時 fire `onChange` 通知 consumer(重選目前這一項不算變更,清單照收,見 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」)。**何時用**:純展示 / 一次性表單 submit / consumer 不需要 read 當前值。
 
 ### 為什麼支援 dual-mode(非 controlled-only)
 

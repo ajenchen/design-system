@@ -110,7 +110,7 @@ DS 給各自的標準零件和一組預設排法;預設排法不合用,產品就
 |---|---|
 | 格子 | = `DateGrid` `mode="single"`,DatePicker 選單同一張(`../DateGrid/date-grid.spec.md`):格子長相、今天、鄰月日子、鍵盤(方向鍵移焦點、Enter / 空白鍵 = 點那天)、讀屏、月份標題與星期列的語系全照它,零件不另寫字串、間距或顏色;唯一的例外是左右內距 = `loose`(見「放哪、多寬」) |
 | 標哪一天 | 只標 `referenceDate`(DateGrid 的選中長相);不標整段期間、不標有事件的日子 |
-| 點一天 | 呼叫 `onReferenceDateChange(那天)`(必填,M23(f));產品交給 `<Calendar referenceDate>`。再點已選的那天照樣交出去(同 DatePicker 單日「再選已選日」BL-041) |
+| 點一天 | 呼叫 `onReferenceDateChange(那天)`(必填,M23(f));產品交給 `<Calendar referenceDate>`。再點已選的那天照樣交出去(這是「前往那天」,不是選值) |
 | 顯示哪個月 | 零件自己的狀態:‹ › 只翻它;`referenceDate` 換到別的月時跟著換(主行事曆按了 ‹ › / 今天、或在小月曆點了鄰月的日子) |
 | 語系 / 週起始日 / 今天 | `locale` / `weekStartsOn` / `today` 與 `<Calendar>` 同名同義,產品傳同一份;讀屏名稱 `aria-label`,不傳 = I18nProvider `calendar.dateNavigator` →「日期導覽」 |
 | 放哪、多寬 | 放 Calendar 產品自己的左欄(user 2026-12-02 Q3),小月曆在上、來源清單在下;**欄寬由小月曆撐開、至少 `--sidebar-width`(240)**;**左右內距 = `loose`**。理由與寫法見表下 |

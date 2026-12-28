@@ -226,7 +226,7 @@ rc-picker 1.18.0 照產品給的格式嚴格解析,不合就不收(https://unpkg
 | 只有日期 + `needConfirm` | 選了開始 → 跳到結束那端;兩端都填好也不關,按「確定」才送出並關閉 |
 | 帶時間(`showTime`) | 選日、選時間都不跳端;要確認時(預設)「確定」在開始端 = 換到結束端,在結束端 = 送出並關閉;`needConfirm={false}` 時按「確定」只收起面板(值已經邊選邊送) |
 
-- 點 / 按 `Enter` **作用端已選的那天**也一樣(送同一天、照常前進 / 關閉),不是清空(BL-041;清空只走清除鈕,見「Clearable」)
+- 點 / 按 `Enter` **作用端已選的那天**也一樣(照常前進 / 關閉;值沒變,不通知,見 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」),不是清空(BL-041;清空只走清除鈕,見「Clearable」)
 - 灰色區間底由面板上目前的兩端算出(要確認時 = 草稿,否則 = 已送出的值);停在某一天時,用藍色細框框出「點下去會變成」的區間,見「區間預覽」
 - **帶時間的區間**:日曆只標正在改的那一端(藍圓),不畫灰色區間底、另一端也不標。停留預覽框照畫(user 2026-09-23 答 Q7「照你建議」)
 
@@ -409,7 +409,7 @@ View / readonly / disabled 模式(含 DataTable cell)與 Edit 模式 trigger 文
 - 只在 edit 模式顯示
 - **× 立刻送出空值,同時清掉草稿與打的字**,不等「確定」:單日有值時送 `''`(框裡只有打的字時只清字與格式錯誤標記),區間送 `[null, null]`。只清一邊的話,`needConfirm` 開著面板時欄位仍顯示草稿的舊值,看起來沒清
 - **清完收起**(單日、日期加時間、區間都是),由 × 自己關(`onClear` / `handleClearRange`);× 的按下不算點外面(`useOwnTreeEvents`)
-- **清空只有清除鈕這一條路**:日曆上點 / 按 `Enter` 已選的那天 = **選這一天**(跟選別天完全一樣:要不要等「確定」、面板關不關,都照當時的設定),不是取消選取(`date-picker.tsx` 兩處 `onSelect` 用 `triggerDate`;閘 `scripts/gates/browser/datepicker-typeable-open.mjs` E / F 段)
+- **清空只有清除鈕這一條路**:日曆上點 / 按 `Enter` 已選的那天 = **選這一天**(要不要等「確定」、面板關不關,都跟選別天一樣;只差值沒變、不通知),不是取消選取(`date-picker.tsx` 兩處 `onSelect` 用 `triggerDate`;閘 `scripts/gates/browser/datepicker-typeable-open.mjs` E / F 段)
 - **鍵盤清得掉**:焦點在清除鈕上按 `Enter` / 空白 = 清除,**不**打開日曆 —— 觸發欄位的 `onKeyDown` 對「事件來自欄位裡的按鈕」直接放行
 - **清除後焦點**交回欄位,不掉到 `body`:可打字 → 輸入框;不可打字 → 觸發欄位;區間 → 起始日那顆鈕(`../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`)。離開輸入框時框裡剛好清空(刪光、只剩空白)也一樣:焦點到了 ×,× 就留到焦點離開才收(`../../lib/focus-landing.ts`)
 
