@@ -102,6 +102,7 @@
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「浮層的名字(`aria-labelledby`)指到的標題只是名字,不是觸發鈕」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「它原來位置的下一站(同按 `Tab`;同一個位置又畫回來的就是它),沒有才上一站;連排在它前面的那一個也一起不見、認不出位置 → 還在的那一塊裡第一站;只在它原來那一層裡找」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「進來之前焦點不在任何一顆上(頁面一打開就選好,第一下就用滑鼠按)→ `BulkActionBar` 當成從它服務的清單進來」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鍵盤移除接力 > 規則 「不是使用者自己按的(別人刪了它、它變成不能移除而 × 不見)也照這幾條。」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「換到另一頁(開啟者連頁面外殼一起不見,認不出原來的位置)」
  * @implements packages/design-system/src/components/Alert/alert.spec.md#A11y 預設 「同一下關掉 Alert 又開對話框也一樣:對話框關閉後,焦點回進 Alert 之前的那一顆」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「檢視跟編輯同一種寫法,都是日期加時間」
@@ -225,6 +226,7 @@
  *   T-truncated-field  人員欄位(單選;多選只選一位)的名字被截:Tab 停在欄位上 → 提示顯示全名;停到頭像上只有名片(BL-1336)
  *   T-truncated-link   截斷的字裡面是連結:Tab 到連結 → 提示顯示全文;包著輸入框的提示,Tab 進輸入框不冒出來(BL-1048)
  *   F-remove           FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 焦點接到下一顆 ×(不是上傳鈕)
+ *   F-remove-outside   焦點在標籤 / 人員 / 附件的 × 上,那一項從外面被拿掉 → 照同一條順序接到下一顆 ×、清空回欄位(FileUpload 的檔案列在 overlay-shortcut-scope-invariant.mjs)
  *   F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(2026-11-29,下游工作區 H15 / H19)產品自組清單
  *                      (ul 三列、列尾 DS Button × 掛 data-collection-remove、列後面一份量寬用的隱形 ×,退路 fallback = 上方「新增成員」輸入框)用公開做法
  *                      focusAfterCollectionRemoval:中間那列 Enter → 下一列的 × / 最後一列 Enter → 上一列的 ×(隱形那一份不算)/ 從第一列連按三下 →
@@ -1176,6 +1178,35 @@ const MUTANTS = [
     expectRed: ['F-remove'],
     apply: (src) => replaceOnce(src, /focusAfterCollectionRemoval\(list, \{ removed: current, fallback: owner \}\)/, 'focusAfterCollectionRemoval(list, { fallback: owner })'),
   },
+  // ── 不是按 ×、從外面被拿掉的標籤 / 人員 / 附件 ──
+  {
+    id: 'remove-outside-dropped',
+    what: '× 從外面被拿掉時不接力(修前:焦點掉到頁面)',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-remove-outside'],
+    apply: (src) => replaceOnce(src, /const to = landing\?\.\(\)/, 'const to = null as HTMLElement | null'),
+  },
+  {
+    id: 'remove-outside-card',
+    what: '「+N」卡裡的 × 不算這一列的',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-remove-outside'],
+    apply: (src) => replaceOnce(src, / \|\| document\.getElementById\(this\.props\.card\)\?\.contains\(held\)/, ''),
+  },
+  {
+    id: 'remove-outside-combobox',
+    what: 'Combobox 的標籤列沒有接力(PeoplePicker 多選同一列)',
+    file: 'components/Combobox/combobox.tsx',
+    expectRed: ['F-remove-outside'],
+    apply: (src) => replaceOnce(src, /<RemoveButtonRelay [^\n]*\/>/, ''),
+  },
+  {
+    id: 'remove-outside-attachments',
+    what: 'AgentPanel 輸入盒的附件列沒有接力',
+    file: 'components/AgentPanel/agent-panel.tsx',
+    expectRed: ['F-remove-outside'],
+    apply: (src) => replaceOnce(src, /<RemoveButtonRelay [^\n]*\/>/, ''),
+  },
   // ── 鍵盤移除接力的公開做法(2026-11-29,keyboard-model-canonical.md「鍵盤移除接力」;下游工作區 H15 / H19)──
   {
     id: 'removal-late-not-relayed',
@@ -1205,7 +1236,7 @@ const MUTANTS = [
     // 順序判斷只有一支(removalRelayTarget):浮層關閉的延後接力與 DataTable 內建同一個根因連帶紅(2026-11-29 --only 實跑)
     // F-tab-removed 連帶:分頁刪掉後接哪一顆也問這一支,中間那顆被刪會接到上一顆
     // F-remove-direct 連帶:同一支算落點,移除中間那一列接到上一列
-    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-late', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-bulk-remove', 'F-remove-same-dialog', 'F-inner-still-open', 'F-tab-removed', 'F-remove-direct'],
+    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-late', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-bulk-remove', 'F-remove-same-dialog', 'F-inner-still-open', 'F-tab-removed', 'F-remove-direct', 'F-remove-outside'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = prev ?? next ?? fallback'),
   },
   {
@@ -1230,7 +1261,7 @@ const MUTANTS = [
     // Combobox「+N」浮出清單裡的 × 不在欄位的接力序上,一律交給退路(觸發區)—— 同一個根因連帶紅 B-overflow(焦點掉到 body,之後離開欄位 onBlur 不跑)
     // DataTable 內建清空落在表格本身也走這一支 → F-remove-table-empty 連帶紅;確認框清空那一下由「落點被重掛」的補救(rescue)接住,不連帶(2026-11-29 --only 實跑)
     // F-remove-direct 連帶:清空那一步沒有落點,停在表格裡看不見的捲動停點
-    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-remove-direct'],
+    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-remove-direct', 'F-remove-outside'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = next ?? prev'),
   },
   // ── 觸發鈕被捲走(2026-12-26,BL-1234)──
@@ -5299,6 +5330,24 @@ function ComposerScene() {
       onRemoveAttachment={(a) => setAttachments((as) => as.filter((x) => x.id !== a.id))} onAddAttachment={() => count('add')} />
   )
 }
+// F-remove-outside:不是按 ×,標籤 / 人員 / 附件從外面被拿掉(window.__drop);window.__lock = 那一項變成不能移除
+function OutsideScene() {
+  const [ids, setIds] = React.useState(['a', 'b', 'c']), [locked, setLocked] = React.useState([])
+  React.useEffect(() => { window.__drop = (...gone) => setIds((now) => now.filter((id) => !gone.includes(id))); window.__lock = (id) => setLocked([id]) }, [])
+  const items = [['a', 'Alpha'], ['b', 'Beta'], ['c', 'Gamma']]
+  const options = items.map(([value, label]) => ({ value, label, disabled: locked.includes(value) })), people = items.map(([id, name]) => ({ id, name }))
+  return (
+    <div style={{ width: 400 }}>
+      <div data-host="tags"><Combobox aria-label="標籤" options={options} value={ids} onChange={setIds} /></div>
+      <div data-host="wrap"><Combobox aria-label="換行" wrap searchable searchIn="trigger" options={options} value={ids} onChange={setIds} /></div>
+      <div data-host="people"><PeoplePicker aria-label="人員" multiple people={people} value={people.filter((one) => ids.includes(one.id))} onChange={() => {}} /></div>
+      <div data-host="card" style={{ width: 120 }}><Combobox aria-label="收起來的" options={options} value={ids} onChange={setIds} /></div>
+      <div data-host="files"><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} attachments={items.filter(([id]) => ids.includes(id)).map(([id, label]) => ({ id, label }))} onRemoveAttachment={() => {}} /></div>
+      <div data-host="files-card" style={{ width: 190 }}><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} attachments={items.filter(([id]) => ids.includes(id)).map(([id, label]) => ({ id, label }))} onRemoveAttachment={() => {}} placeholder="窄的" /></div>
+      <button type="button" data-after>之後</button>
+    </div>
+  )
+}
 function RenameScene() {
   const [title, setTitle] = React.useState('發布公告草稿')
   return (
@@ -6987,6 +7036,7 @@ const SCENES = {
   coveredMain: () => <CoveredMainScene />,
   inertOpener: () => <InertOpenerScene />,
   composer: () => <ComposerScene />,
+  outside: () => <OutsideScene />,
   rename: () => <RenameScene />,
   pagination: () => <PaginationScene />,
   labelAction: () => <LabelActionScene />,
@@ -8874,6 +8924,33 @@ async function runChecks(page, only, claim = () => true) {
   s = await snap('remove')
   check('F-remove', 'contract', 'FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 剩 2 項,焦點接到下一顆 ×(「移除 mockup.png」),不是上傳鈕',
     s.removes === 2 && s.onRemove && s.label === '移除 mockup.png', s)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-remove-outside ──
+  // 每一格:在哪、焦點放在哪一顆 × 上、從外面拿掉哪幾項(lock = 沒拿掉、變成不能移除)、焦點該到哪
+  const cells = [
+    ['tags', 'Beta', ['b'], '移除 Gamma'], ['tags', 'Gamma', ['c'], '移除 Beta'], ['tags', 'Alpha', ['a', 'b', 'c'], '標籤'], ['tags', 'Beta', 'lock', '移除 Gamma'], ['tags', null, ['b'], '之後'],
+    ['wrap', 'Beta', ['b'], '移除 Gamma'], ['wrap', 'Alpha', ['a', 'b', 'c'], '換行'],
+    ['people', 'Beta', ['b'], '移除 Gamma'], ['people', 'Alpha', ['b', 'c'], '人員'], // 剩 Alpha 一個人:頭像換成姓名,× 不見了
+    ['files', 'Beta', ['b'], '移除 Gamma'], ['files', 'Alpha', ['a', 'b', 'c'], '訊息'],
+    ['card', 'Gamma', ['c'], '收起來的'], ['files-card', 'Gamma', ['c'], '窄的'],
+  ]
+  const landed = []
+  for (const [host, from, gone, want] of cells) {
+    await scene('outside')
+    const card = host.endsWith('card')
+    if (card) { await page.hover(`[data-host="${host}"] [data-overflow-indicator]`); await page.waitForSelector('[data-radix-popper-content-wrapper] [data-collection-remove]', { timeout: WAIT_CAP_MS }) }
+    const box = card ? '[data-radix-popper-content-wrapper]' : `[data-host="${host}"]`
+    await d.focus(from ? `${box} [data-collection-remove][aria-label="移除 ${from}"]` : '[data-after]')
+    const on = await page.evaluate(() => document.activeElement.getAttribute('aria-label'))
+    needs(on === (from && `移除 ${from}`), `焦點沒有停在 ${host} 的「${from}」`, { on })
+    await page.evaluate((ids) => (ids === 'lock' ? window.__lock('b') : window.__drop(...ids)), gone); await d.settle(); await d.focusStable()
+    const at = await page.evaluate(() => { const el = document.activeElement; return el.closest('[data-host="files-card"]') && el.matches('textarea') ? '窄的' : el.getAttribute('aria-label') ?? (el.matches('[data-after]') ? '之後' : el.tagName) })
+    landed.push({ host, from, gone, want, at })
+  }
+  check('F-remove-outside', 'contract', '焦點在標籤 / 人員 / 附件的 × 上,那一項從外面被拿掉(不是按 ×)→ 下一顆 × → 上一顆 → 欄位本身 / 輸入框(「+N」卡裡的也回欄位);× 自己不見(只剩一個人、那一項變成不能移除)也算;焦點在別處不動(修前:掉到頁面)',
+    landed.every((c) => c.at === c.want), landed)
   })
 
   await part(async () => {

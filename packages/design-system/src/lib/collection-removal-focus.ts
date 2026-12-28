@@ -41,6 +41,7 @@
  * rc-select 清空後聚焦容器(https://github.com/react-component/select/blob/59dd34ad6e216a3935fa2b5c50521cd3f0448567/src/BaseSelect/index.tsx#L711-L721)。
  */
 
+import * as React from 'react'
 import { canTakeFocus, giveBack, handFocusTo, isFocusLost, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 
 /** 每一項的移除鈕掛 `data-collection-remove`(Tag 的 ×、PeoplePicker 頭像的 ×、FileUpload 的 ×、產品清單列尾的 ×);本選擇器是 `selector` 的預設值。 */
@@ -72,6 +73,25 @@ export function focusableContainer(container: HTMLElement): HTMLElement {
     container.addEventListener('blur', () => container.removeAttribute('tabindex'), { once: true })
   }
   return container
+}
+
+/**
+ * @internal 一列移除鈕(Combobox / PeoplePicker 的標籤、AgentPanel 輸入盒的附件):焦點停在某一顆 × 上,它在這次更新裡不見了
+ *(從外面拿掉那一項、只剩一人時頭像換成姓名、那一項變成不能移除)→ 下一顆 × → 上一顆 → 退路;「+N」卡(`card` = 它的 id)裡的 × 直接到退路。放在那一列旁邊,什麼都不畫。
+ * 用 class:`getSnapshotBeforeUpdate` 在動畫面之前跑,那時 × 還在、位置算得出來;effect 的 cleanup 太晚(最後一個附件拿掉時整列已經先拆了)。
+ */
+export class RemoveButtonRelay extends React.Component<{ row: () => HTMLElement | null | undefined; card: string; fallback: () => HTMLElement | null }> {
+  getSnapshotBeforeUpdate() {
+    const held = document.activeElement as HTMLElement | null, row = this.props.row()
+    if (!row || !held?.matches(COLLECTION_REMOVE_SELECTOR) || !(row.contains(held) || document.getElementById(this.props.card)?.contains(held))) return null
+    const all = allTargets(row, COLLECTION_REMOVE_SELECTOR)
+    return () => (held.isConnected ? null : removalRelayTarget(all, all.indexOf(held), this.props.fallback()))
+  }
+  componentDidUpdate(_props: unknown, _state: unknown, landing: (() => HTMLElement | null) | null) {
+    const to = landing?.()
+    if (to && isFocusLost(document.activeElement, to)) handFocusTo(to, { preventScroll: true })
+  }
+  render() { return null }
 }
 
 /**

@@ -99,7 +99,7 @@ import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl, useEscapeRegion } from '@/design-system/lib/overlay-escape'
 import { isOwnPointerTarget, keepFieldFocusOnPointerPress, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
-import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
+import { RemoveButtonRelay, focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import {
   ItemInlineAction,
@@ -1590,11 +1590,13 @@ function PromptAttachmentRow({
   attachments,
   onRemove,
   owner,
+  overflowCardId,
 }: {
   attachments: AgentPromptAttachment[]
   onRemove: (attachment: AgentPromptAttachment) => void
   /** 這個複合輸入控件的主人(textarea):移除後焦點接力的終點、按 +N 卡裡的零件時焦點不離開它 */
   owner: React.RefObject<HTMLTextAreaElement | null>
+  overflowCardId: string
 }) {
   const rowRef = React.useRef<HTMLDivElement>(null)
   const items = attachments.map((attachment) => ({ value: attachment.id, label: attachment.label }))
@@ -1624,6 +1626,7 @@ function PromptAttachmentRow({
         renderTag={(item) => <Tag size="md" onRemove={() => remove(item.value)}>{item.label}</Tag>}
         renderHiddenTag={(item, onRemoveHidden) => <Tag size="md" onRemove={onRemoveHidden}>{item.label}</Tag>}
         removeAction={(value) => () => remove(value)}
+        overflowContentId={overflowCardId}
         // 浮出清單在另一個 portal,外框的 onMouseDown 看不到它 → 卡上掛同一支判準(同 Combobox `keepSearchFocus`;OverflowIndicator `onContentMouseDown`)
         onOverflowMouseDown={(e) => keepFocusOnPointerPress(e, e.currentTarget, owner.current)}
       />
@@ -1661,7 +1664,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
       onClick: (e: React.MouseEvent) => { if (e.detail <= 1) act?.() },
       onKeyDown: (e: React.KeyboardEvent) => { if (e.repeat && e.key === 'Enter') e.preventDefault() },
     })
-    const textareaRef = React.useRef<HTMLTextAreaElement | null>(null)
+    const textareaRef = React.useRef<HTMLTextAreaElement | null>(null), overflowCardId = React.useId()
     // 登記給面板(AgentComposerContext):決策卡收起時把焦點交給這裡。只在登記的就是自己時才清,不清掉別的輸入框的登記。
     // 卡片收起時還沒有輸入框(consumer 卡片顯示時不畫輸入框)→ 面板記著欠一次焦點,這裡一登記就接手(claimPendingComposerFocus)。
     const composer = React.useContext(AgentComposerContext)
@@ -1694,8 +1697,9 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
         // 修前 Chrome 在 mousedown 把焦點交給那顆 ×、移除後掉到 body,接著打的字不見,實測)。+、送出、停止是同根延伸(AI 推導)。
         onMouseDown={(e) => { props.onMouseDown?.(e); keepFieldFocusOnPointerPress(e, textareaRef.current) }}
       >
+        <RemoveButtonRelay row={() => textareaRef.current?.parentElement} card={overflowCardId} fallback={() => textareaRef.current} />
         {attachments.length > 0 && (
-          <PromptAttachmentRow attachments={attachments} onRemove={onRemoveAttachment} owner={textareaRef} />
+          <PromptAttachmentRow attachments={attachments} onRemove={onRemoveAttachment} owner={textareaRef} overflowCardId={overflowCardId} />
         )}
         <textarea
           ref={setTextarea}
