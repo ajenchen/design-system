@@ -392,7 +392,6 @@ export const ALLOW = [
   { file: 'packages/design-system/src/components/Breadcrumb/breadcrumb.tsx', expr: 'content == null', why: 'items 寫法的 asChild 項取純文字決定要不要包截斷層;連結一定有字,false 不是可用的連結內容' },
   { file: 'packages/design-system/src/components/Button/button.tsx', expr: 'v !== undefined', why: '開發期提醒列出「沒有盒子的連結」會忽略哪些參數,不決定畫面' },
   { file: 'packages/design-system/src/components/Button/button.tsx', expr: 'v !== null', why: '同上一格' },
-  { file: 'packages/design-system/src/components/Button/button.tsx', expr: 'slotLabel !== undefined', why: 'asChild 有沒有算出要包的字(wrapAsChildLabel 的回傳),不是產品傳的位置' },
   { file: 'packages/design-system/src/components/ProfileCard/profile-card.tsx', expr: 'value == null', why: '預設欄位的值有沒有填(開發期列出缺漏的鍵),不決定畫不畫位置' },
   { file: 'packages/design-system/src/components/Tabs/tabs-trailing.tsx', expr: 'endContent === undefined', why: '尾端插槽:沒傳才回 null,傳了再經下一行 typeof boolean 排掉(resolveTabsEndContent)' },
   { file: 'packages/design-system/src/components/Tabs/tabs-trailing.tsx', expr: 'node === null', why: 'resolveTabsEndContent 的回傳(已排掉 boolean / 空字串)' },

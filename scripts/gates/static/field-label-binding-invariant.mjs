@@ -692,7 +692,7 @@ const ACTION_MUTANTS = [
   ['拿掉 whitespace-nowrap', () => mutantFor(SOURCE_ROOT, FIELD_TSX, (src) => replaceOnce(src, ACTION_CLASS_LINE, "'inline-flex shrink-0 font-medium rounded-md select-none'")), 'whitespace-nowrap'],
   ['動作加上下內距', () => mutantFor(SOURCE_ROOT, FIELD_TSX, (src) => replaceOnce(src, ACTION_CLASS_LINE, "'inline-flex shrink-0 whitespace-nowrap font-medium rounded-md select-none py-1'")), '撐高標籤行'],
   ['停用不跟 Field', () => mutantFor(SOURCE_ROOT, FIELD_TSX, (src) => replaceOnce(src, /const disabled = Boolean\(disabledProp\) \|\| \(ctx\?\.disabled \?\? false\)/u, 'const disabled = Boolean(disabledProp)')), '沒有跟著停用'],
-  ['沒有 FieldLabel 照畫(標籤行以外的位置)', () => mutantFor(SOURCE_ROOT, FIELD_TSX, (src) => replaceOnce(src, /\{labelArea\}\n(\s*)\{controlArea\}/u, '{labelArea}\n$1{labelNodes.length === 0 && labelActionNodes}\n$1{controlArea}')), '沒有 FieldLabel'],
+  ['沒有 FieldLabel 照畫(標籤行以外的位置)', () => mutantFor(SOURCE_ROOT, FIELD_TSX, (src) => replaceOnce(src, /\{labelArea\}\n(\s*)\{isHorizontal /u, '{labelArea}\n$1{labelNodes.length === 0 && labelActionNodes}\n$1{isHorizontal ')), '沒有 FieldLabel'],
 ]
 const SCAN_ROOTS = ['packages/design-system/src', 'apps']
 // Field 家族的可編輯控件(field-controls.spec.md「4 Field control」)

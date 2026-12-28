@@ -131,6 +131,24 @@ const touchAsHover = (consumer: PointerHandler, byKeyboard?: boolean) => (e: Rea
 // MenuSubTrigger 的 onPointerMove / onPointerLeave → MenuItemImpl 的同名 handler)。只補一次 = 只開子選單、不反白;疊兩次照 touch-hover.ts「疊在同一顆事件上」。每顆事件該補幾次由 test-hover-revealed-affordances.mjs 第 (4) 條從 Radix 原始碼數出來對帳。
 const touchAsHoverTwice = (consumer: PointerHandler, byKeyboard?: boolean) => (e: React.PointerEvent<HTMLDivElement>) => { consumer?.(e); if (byKeyboard || stayed(e)) { e.pointerType = 'pen'; return readOnceAs(e, 'pointerType', 'mouse') } treatTouchAsHover(e); treatTouchAsHover(e) }
 
+/**
+ * 四種項目(一般 / 子選單 / 勾選 / 單選)開頭都要的:這一列的尺寸、游標是不是鍵盤帶的,以及掛在 Radix 項目上、使用端 props 蓋得過的那幾個。
+ * 虛擬游標的框只在鍵盤模態下畫(對齊 :focus-visible 啟發式;SSOT = hooks/use-input-modality.ts)
+ */
+function useMenuRow(children: React.ReactNode) {
+  return {
+    size: useRowSize(),
+    cursorByKeyboard: useCursorMover() === 'keyboard',
+    rowDefaults: {
+      // 2026-07-05:typeahead 只比對 label——children 為字串時 auto-forward textValue,避免 Radix
+      // fallback 拿整段 textContent(label+description+badge+shortcut 串接)比對。consumer 顯式
+      // textValue 在項目的 {...props} 較後 spread,仍優先。
+      textValue: typeof children === 'string' ? children : undefined,
+      ...useWindowedRowAttributes(),
+    },
+  }
+}
+
 /** 項目裡面那一列只負責畫:角色、底色、指標都由外層的 Radix 項目管 */
 const DRAWN_ROW = { role: 'presentation', className: 'bg-transparent! hover:!bg-transparent pointer-events-none', textTakesPointer: true } as const
 
@@ -472,10 +490,7 @@ const createItem = (Row: typeof MenuItem) => React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Item>,
   DropdownMenuItemProps
 >(({ className, children, startIcon, startIconClassName, startContent, avatar, description, readingMode, labelEndContent, tag: tagProp, badge: badgeProp, descriptionLineEndContent, endIcon, shortcut, selected, disabled, disabledReason, asChild, ...props }, ref) => {
-  // 虛擬游標的框只在鍵盤模態下畫(對齊 :focus-visible 啟發式;SSOT = hooks/use-input-modality.ts)
-  const cursorByKeyboard = useCursorMover() === 'keyboard'
-  const rowAttributes = useWindowedRowAttributes()
-  const size = useRowSize()
+  const { size, cursorByKeyboard, rowDefaults } = useMenuRow(children)
   // `badge={count && <Badge/>}` 數量是 0 時交進來的是 0:跟沒傳一樣,不留一個「0」(要顯示 0 就傳 `<Badge count={0} />`);`tag` 是空字串時不佔位,不把 badge 推到第二行
   const [tag, badge] = [tagProp === '' ? undefined : tagProp, badgeProp || undefined]
   // badge 的位置(row-suffix.spec.md「一翻兩瞪眼」第 3 題):右邊只有它 → 列尾,對整列置中;同一列還有 `tag` → 有說明就放第二行行尾(跟聊天列表同一種:時間在上、未讀數在下),沒有說明就排在 `tag` 右邊;第二行行尾已經有別的東西 → 第一行行尾
@@ -498,10 +513,7 @@ const createItem = (Row: typeof MenuItem) => React.forwardRef<
   return explain(
     <DropdownMenuPrimitive.Item
       asChild={own.isItem}
-      // 2026-07-05:typeahead 只比對 label——children 為字串時 auto-forward textValue,避免 Radix
-      // fallback 拿整段 textContent(label+description+badge+shortcut 串接)比對。consumer 顯式
-      // textValue 在 {...props} 較後 spread,仍優先。
-      textValue={typeof children === 'string' ? children : undefined}
+      {...rowDefaults}
       className={cn(
         radixItemClass, own.className,
         radixCursorClass(cursorByKeyboard),
@@ -515,7 +527,6 @@ const createItem = (Row: typeof MenuItem) => React.forwardRef<
         explained && explainedDisabledClass,
         className,
       )}
-      {...rowAttributes}
       {...own.itemProps(item)}
       onPointerMoveCapture={radixGrab(props.onPointerMoveCapture)}
       onPointerMove={touchAsHover(props.onPointerMove)}
@@ -548,10 +559,7 @@ const DropdownMenuSubTrigger = /* @__PURE__ */ named('DropdownMenuSubTrigger', /
   React.ElementRef<typeof DropdownMenuPrimitive.SubTrigger>,
   DropdownMenuSubTriggerProps
 >(({ className, children, startIcon, startIconClassName, startContent, value, badge, ...props }, ref) => {
-  const rowAttributes = useWindowedRowAttributes()
-  const size = useRowSize()
-  const iconPx = ICON_SIZE[size]
-  const cursorByKeyboard = useCursorMover() === 'keyboard'
+  const { size, cursorByKeyboard, rowDefaults } = useMenuRow(children)
   // 記下這一層的觸發項:子選單按 Esc 只關這一層時,焦點回到它(B10;dropdown-menu-keyboard.ts)
   const setRef = useSubMenuTriggerRef(ref)
 
@@ -560,15 +568,14 @@ const DropdownMenuSubTrigger = /* @__PURE__ */ named('DropdownMenuSubTrigger', /
     <div className="flex items-center gap-1">
       {value && <span className="text-fg-muted">{value}</span>}
       {badge}
-      <ChevronRight size={iconPx} className="text-fg-muted" />
+      <ChevronRight size={ICON_SIZE[size]} className="text-fg-muted" />
     </div>
   )
 
   return (
     <DropdownMenuPrimitive.SubTrigger
       ref={setRef}
-      // 2026-07-05:同 DropdownMenuItem——typeahead 只比對 label(endContent 的 value/badge 不進比對)。
-      textValue={typeof children === 'string' ? children : undefined}
+      {...rowDefaults}
       className={cn(
         radixItemClass,
         radixCursorClass(cursorByKeyboard),
@@ -576,7 +583,6 @@ const DropdownMenuSubTrigger = /* @__PURE__ */ named('DropdownMenuSubTrigger', /
         'data-[state=open]:bg-neutral-hover',
         className,
       )}
-      {...rowAttributes}
       {...props}
       onKeyDown={skipModified(props.onKeyDown)}
       onPointerMoveCapture={radixGrab(props.onPointerMoveCapture)}
@@ -608,18 +614,13 @@ function useChoiceItem(
   ref: React.ForwardedRef<HTMLDivElement>,
   checkedClass?: string,
 ) {
-  const rowAttributes = useWindowedRowAttributes()
-  const size = useRowSize()
-  // 虛擬游標的框只在鍵盤模態下畫(對齊 :focus-visible 啟發式;SSOT = hooks/use-input-modality.ts)
-  const cursorByKeyboard = useCursorMover() === 'keyboard'
+  const { size, cursorByKeyboard, rowDefaults } = useMenuRow(children)
   const { item, explained, explain } = useDisabledItem({ ...props, disabled }, disabledReason, ref)
   return {
     item: {
-      // 2026-07-05:同 DropdownMenuItem——typeahead 只比對 label(M10 同 pattern:帶 description)。
-      textValue: typeof children === 'string' ? children : undefined,
+      ...rowDefaults,
       onSelect: (e: Event) => e.preventDefault(),
       className: cn(radixItemClass, radixCursorClass(cursorByKeyboard), checkedClass, explained && explainedDisabledClass, className),
-      ...rowAttributes,
       ...item,
       onPointerMoveCapture: radixGrab(props.onPointerMoveCapture),
     },

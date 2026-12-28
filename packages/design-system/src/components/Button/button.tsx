@@ -491,25 +491,20 @@ const withoutAriaDisabledLook = (classes: string) => classes.split(/\s+/).filter
 // 大小不同(例 lucide 預設 24)時圖示照它自己的大小排,字跟著右移 —— 本函式不改使用端圖示的大小。
 // 只有空白的那段不包(flex 容器本來就不畫它)。沒有字可包 → 原樣交回同一個值,呼叫端不 clone。
 // 子節點不是 ReactNode 陣列 / 字(例:render-prop 函式)也原樣交回。
-const LABEL_SPAN_CLASS = 'px-1'
+const labelSpan = (content: React.ReactNode, key?: string) => <span key={key} className="px-1" data-button-label="">{content}</span>
 function wrapAsChildLabel(content: React.ReactNode): React.ReactNode {
-  if (typeof content === 'string' || typeof content === 'number') {
-    return String(content).trim() === '' ? content : <span className={LABEL_SPAN_CLASS} data-button-label="">{content}</span>
-  }
+  if (typeof content === 'string' || typeof content === 'number') return String(content).trim() === '' ? content : labelSpan(content)
   if (!Array.isArray(content)) return content
-  const flat: React.ReactNode[] = []
-  const flatten = (node: React.ReactNode) => { if (Array.isArray(node)) node.forEach(flatten); else flat.push(node) }
-  flatten(content)
   const out: React.ReactNode[] = []
   let run: Array<string | number> = []
   let wrapped = false
   const flush = () => {
     if (run.length === 0) return
     if (run.join('').trim() === '') out.push(...run)
-    else { out.push(<span key={`button-label-${out.length}`} className={LABEL_SPAN_CLASS} data-button-label="">{run}</span>); wrapped = true }
+    else { out.push(labelSpan(run, `button-label-${out.length}`)); wrapped = true }
     run = []
   }
-  for (const node of flat) {
+  for (const node of (content as React.ReactNode[]).flat(Infinity) as React.ReactNode[]) {
     if (typeof node === 'string' || typeof node === 'number') run.push(node)
     else { flush(); out.push(node) }
   }
@@ -558,6 +553,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // 跟 Inline Action dismiss 視覺一致。詳見 button.spec.md「Dismiss 視覺類」。
     // 沒有盒子的連結沒有「只有圖示 / 關閉鈕」這兩型(不收 iconOnly / dismiss,見下方警告)
     const resolvedIconOnly = (iconOnly || dismiss) && !textLink
+    const hasVisibleLabel = hasSlotContent(children) && children !== ''
 
     // ── Dev-mode warning:overlayBadge 只適用 iconOnly ──
     // 有 label 的 Button 傳入 overlayBadge 會被忽略(只 render icon / 不渲染 overlay slot),
@@ -582,7 +578,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     }
     // 2026-11-28 user 核准甲(待辦 BL-043「工具列箭頭照你建議」):下拉箭頭只畫在有字的鈕上;只有圖示、會開選單的鈕(含 ⋯、群組收合 ∨)不畫,
     // 改 iconOnly + aria-label(button.spec.md「iconOnly 的邊界」)。畫面上沒有字卻傳了 endIcon = 舊的「圖示 + 下拉指示」寫法。
-    if (process.env.NODE_ENV !== 'production' && !iconOnly && EndIcon !== undefined && (children == null || children === false || children === '')) {
+    if (process.env.NODE_ENV !== 'production' && !iconOnly && EndIcon !== undefined && !hasVisibleLabel) {
       dsDevWarn(
         'button/end-icon-without-label',
         '[DS Button] 下拉箭頭(`endIcon`)只畫在有字的鈕上;只有圖示、會開選單的鈕請改 `iconOnly` + `aria-label`,不傳 `endIcon`。SSOT:button.spec.md「iconOnly 的邊界」。'
@@ -637,7 +633,6 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // 停用但說明原因(`disabledReason`,BL-185):不轉原生 disabled,改 aria-disabled + 擋觸發 + Tooltip;長相走 aria-disabled 那一組(不加 data-disabled-focusable)
     const explained = Boolean(disabled && disabledReason && !asChild)
     const reasonId = React.useId()
-    const Comp = asChild ? Slot : 'button'
     const iconSize = resolvedSize === 'lg' ? 20 : 16
 
     // 連結擺錯位置的開發提醒(button.spec.md「連結的三種樣子」的「擺錯位置時的開發提醒」,BL-432):三種樣子之一才量,
@@ -714,7 +709,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             <StartIcon size={iconSize} aria-hidden />
           )
         ) : null}
-        {hasSlotContent(children) && <span className={LABEL_SPAN_CLASS} data-button-label="">{children}</span>}
+        {hasSlotContent(children) && labelSpan(children)}
         {hasSuffix && (
           <span className="inline-flex items-center gap-1">
             {badge}
@@ -761,39 +756,36 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // asChild 的 label 層放進 consumer child 裡面(wrapAsChildLabel):字的位置、整顆寬與原生相同(button.spec.md「選元素」asChild「外觀與三種一致」)。
     // 原生不包 label 的兩種這裡也不包:只有圖示(iconOnly / dismiss,ICON_ONLY_BASE 無內距)、沒有盒子的連結(inline / standalone,見上方 nativeChildren)。
     // 沒有字可包時不 clone,consumer child 原樣交給 Slot。
-    const slotLabel = asChild && !textLink && !resolvedIconOnly && React.isValidElement<{ children?: React.ReactNode }>(children)
-      ? wrapAsChildLabel(children.props.children)
-      : undefined
-    const slotChild = slotLabel !== undefined && React.isValidElement<{ children?: React.ReactNode }>(children) && slotLabel !== children.props.children
-      ? React.cloneElement(children, undefined, ...(Array.isArray(slotLabel) ? slotLabel : [slotLabel]))
-      : children
+    let slotChild = children
+    if (asChild && !textLink && !resolvedIconOnly && React.isValidElement<{ children?: React.ReactNode }>(children)) {
+      const label = wrapAsChildLabel(children.props.children)
+      if (label !== children.props.children) slotChild = React.cloneElement(children, undefined, ...(Array.isArray(label) ? label : [label]))
+    }
+    // 兩種元素(使用端的 / 原生 button)都掛的那一份;各自的 disabled、onClick 規則不同,寫在各自那裡、排在這一份後面
+    const sharedProps = {
+      className: sharedClassName,
+      ref: elementRef,
+      'aria-label': ariaLabel,
+      'aria-busy': loading || undefined,
+      ...toggleAttrs,
+      ...unboundedAttr,
+      ...framelessActionAttr,
+    }
     const buttonEl = asChild ? (
       // Slot 分支:children 必為單一 consumer element(React.Children.only),
       // 內部 slot(loading/startIcon/badge)不渲染;不硬塞 type/disabled(consumer child 可能是 <a>)。
-      <Comp
-        className={sharedClassName}
-        ref={elementRef}
-        aria-label={ariaLabel}
-        aria-busy={loading || undefined}
+      <Slot
+        {...sharedProps}
         aria-disabled={disabled || loading || undefined}
         onClick={disabled || loading ? blockActivation : slotConsumerOnClick}
-        {...toggleAttrs}
-        {...unboundedAttr}
-        {...framelessActionAttr}
         {...slotRest}
       >
         {slotChild}
-      </Comp>
+      </Slot>
     ) : (
-      <Comp
-        className={sharedClassName}
-        ref={elementRef}
+      <button
         type="button"
-        aria-busy={loading || undefined}
-        aria-label={ariaLabel}
-        {...toggleAttrs}
-        {...unboundedAttr}
-        {...framelessActionAttr}
+        {...sharedProps}
         // 可聚焦的停用(見檔頭):忙碌一律、disabled 在握有焦點時 → 不轉原生 disabled;其餘照舊原生。停用但說明原因:一樣停得到、擋觸發
         {...(explained ? blockedProps(held) : held)}
         // 停用但說明原因:讀屏固定念原因(consumer 自己的描述排前面)
@@ -802,7 +794,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {nativeChildren}
         {/* 讀屏用的原因:放在按鈕裡面(hidden = display:none,不佔版面、不算進按鈕自己的名稱;同 SegmentedControl) */}
         {explained && <span id={reasonId} hidden>{disabledReason}</span>}
-      </Comp>
+      </button>
     )
 
     // 沒有文字的按鈕 + aria-label → 自動包 Tooltip（tooltip 是元件保證的行為）:icon-only,以及任何沒有字、帶 aria-label 的鈕
@@ -811,7 +803,6 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // 2026-10-28 前只看 iconOnly,圖示 + 下拉指示沒有 tooltip,稽核 L118)。
     // 不建立獨立 TooltipProvider——依賴全域 Provider，
     // 這樣所有 tooltip 共享同一組 delay 參數和 warm-up 機制
-    const hasVisibleLabel = children != null && children !== false && children !== ''
     const nameInTooltip = (resolvedIconOnly || !hasVisibleLabel) && typeof ariaLabel === 'string' && !asChild
     if (!explained && !nameInTooltip) return buttonEl
     return (
