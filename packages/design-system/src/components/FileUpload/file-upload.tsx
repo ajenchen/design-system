@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
-import { focusAfterCollectionRemoval, focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
-import { canTakeFocus, hasProductRemovedOpenerReplacement, isFocusLost, noteDetachingFocus, relayRemovedFocus, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { focusAfterCollectionRemoval, focusableContainer, relayDetachingItem } from '@/design-system/lib/collection-removal-focus'
+import { canTakeFocus } from '@/design-system/lib/overlay-focus-return'
 import { Upload as UploadIcon, X } from 'lucide-react'
 import { formatBytes } from '@/design-system/lib/format-bytes'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
@@ -150,27 +150,15 @@ function focusAfterFileRemoval(current: HTMLButtonElement) {
 
 /**
  * 一列。不是按 ×、從外面被拿掉(別人刪了它、上傳失敗後產品收走)時,焦點在它裡面、或在從它打開的選單裡 → 同一條「鍵盤移除接力」。
- * 落點是**列本身**,不是下一列的 ×:使用者沒有要刪,停在 × 上再按一下 Enter 會刪錯檔。拆掉的那一刻列還在、記得住位置,拆完才搬(同 TreeView 的列)。
+ * 落點是**列本身**,不是下一列的 ×:使用者沒有要刪,停在 × 上再按一下 Enter 會刪錯檔。拆掉的那一刻列還在、記得住位置,拆完才搬(`relayDetachingItem`)。
  */
 function FileRow({ as: Tag = 'div', ...props }: React.HTMLAttributes<HTMLElement> & { as?: 'div' | 'li' }) {
   const ref = React.useRef<HTMLElement>(null)
   useLayoutEffect(() => () => {
     const row = ref.current, list = row?.parentElement, root = list?.parentElement
-    const held = row && restingFocusOf(row.ownerDocument.activeElement, row)
-    if (!held || !list || !root) return
-    const { element, layers } = held
-    const rows = getFileRows(list), index = rows.indexOf(row)
+    if (!row || !list || !root) return
     const owner = root.querySelector<HTMLElement>('[data-file-upload-owner]')
-    const landing = () => removalRelayTarget(rows, index, null) ?? (canTakeFocus(owner) ? owner : focusableContainer(root))
-    if (layers.length === 0) noteDetachingFocus(element)
-    else replaceRemovedOpener([element, ...layers], () => {
-      const now = root.ownerDocument.activeElement
-      return isFocusLost(now, root) || layers.some((layer) => layer.contains(now)) ? landing() : null
-    }, 'builtin')
-    queueMicrotask(() => {
-      if (row.isConnected || !root.isConnected || (layers.length > 0 && hasProductRemovedOpenerReplacement(element))) return
-      relayRemovedFocus(held, root, landing, { preventScroll: true })
-    })
+    relayDetachingItem(row, getFileRows(list), root, () => (canTakeFocus(owner) ? owner : focusableContainer(root)))
   }, [])
   return <Tag ref={ref as React.Ref<never>} {...props} />
 }
@@ -467,7 +455,7 @@ const FileUpload = /* @__PURE__ */ withStatics({
                 ringCutout
                   ? ['relative', FILE_ITEM_RING_LAYER_CLASS, 'focus-visible:before:focus-ring-inset']
                   : 'focus-visible:focus-ring-inset',
-                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:468
+                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:456
                 ringCutout && 'focus-visible:outline-none',
               )}
               style={ringCutout}
