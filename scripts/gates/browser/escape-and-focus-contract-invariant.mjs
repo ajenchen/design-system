@@ -558,7 +558,7 @@ const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes=
 /** 除錯用:`--only=<突變 id>[,<id>…]` 只跑這幾個突變(不檢查覆蓋率 —— 這一趟不算 selftest 通過,結尾會明說) */
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').filter(Boolean) ?? null
 /**
- * `--shard=<k>/<n>`(selftest):只跑第 k 片突變,照要量的列數平均分(下方 shardOf)。CI 把對照組拆成 n 片平行跑(ci.yml
+ * `--shard=<k>/<n>`(selftest):只跑第 k 片突變,照要走的秒數平均分(下方 shardOf)。CI 把對照組拆成 n 片平行跑(ci.yml
  * verify-browser-escape-focus-control 的 matrix;2026-10-21 加 B-leave / N-esc-tab 之後整趟估 1.3–1.5 倍,單一 job 會貼到 25 分上限):
  * 各片各自驗「每個突變剛好紅它的 expectRed」;覆蓋率改成靜態驗 —— 每一條契約列都必須出現在某個突變的 expectRed(各片都證明了自己的突變
  * 剛好紅 expectRed,所有片合起來 = 動態覆蓋;靜態覆蓋只在第 0 片驗)。
@@ -6968,6 +6968,8 @@ window.__extra = {
     }
   },
 }
+/** 全文提示離這個框幾 px(上或下);沒有提示 = null */
+window.tipGap = (frame) => { const tip = document.querySelector('[role="tooltip"]')?.closest('[data-radix-popper-content-wrapper]')?.firstElementChild?.getBoundingClientRect(), r = frame.getBoundingClientRect(); return tip ? Math.round((tip.top < r.top ? r.top - tip.bottom : tip.top - r.bottom) * 10) / 10 : null }
 window.__snap = (key) => ({
   dialog: !!q('#scene-dialog[data-state="open"]'),
   popover: !!q('#scene-popover[data-state="open"]'),
@@ -7001,17 +7003,31 @@ const FULL = process.argv.includes('--full')
 const neighboursOf = (m) => MUTANTS.filter((o) => o.file === m.file || o.expectRed.some((id) => m.expectRed.includes(id)))
 const rowsFor = (m) => FULL ? null : new Set([...SAMPLE_ROWS, ...neighboursOf(m).flatMap((o) => o.expectRed)])
 /**
- * 每個突變分到第幾片:要換依賴環境的先放(會多帶一整趟乾淨基準,排到最後就整趟疊在已經滿的那片上)、再來大的先放,每次放進目前最輕的那一片。輕重 = 它要量幾列(rowsFor);第 0 片先算進一趟基準,第一個用到某個依賴環境的那片多算一趟乾淨基準。
+ * 一段大約幾秒(2026-12-28 本機 4 條 lane 量的;鍵 = 那一段的第一列,沒寫的平均約 4 秒)。只給分片排時間用,不影響判定;秒數舊了只是分得不夠平均。
+ * 拿它回頭算四十四格那一輪,每片跟實測差一分以內(相關 0.99)。
+ */
+const PART_SECS = { 'E-inline-edit-late': 76, 'E-drag-table': 43, 'F-datatable-person-card-still': 30, 'E-combobox-popup': 12, 'F-self-focus-return': 49, 'F-opener-gone': 96, 'T-truncated-stops': 24, 'T-truncated-gap': 82, 'T-truncated-tag': 27, 'T-truncated-mode': 13, 'T-truncated-cell-live': 19, 'F-scroll-away': 69, 'F-remove-same-dialog': 16, 'F-remove-table-dialog': 17, 'F-remove-ring-key': 12, 'F-bulk-return': 52, 'F-alert-return': 32, 'F-covered-landing': 25, 'B-leave-blank': 23, 'N-esc-tab': 22, 'N-esc-tab-in-dialog': 27, 'F-confirm-close-parent': 25, 'F-look': 25, 'F-open-landing-own': 20, 'F-open-held-key': 49, 'F-own-id-linked': 15, 'F-open-landing-field-first': 32, 'F-open-landing-quiet': 14, 'F-open-landing-list': 17, 'F-open-landing-no-option': 32, 'F-menu-opened-side': 79, 'F-inner-still-open': 25, 'F-select-pick-in-dialog': 26, 'V-virtual-keys': 37, 'F-folded-tag': 36, 'F-toast-resume': 45, 'F-toast-action': 16, 'F-create-single': 13, 'F-toast-modal-key': 12, 'F-toast-modal-esc': 18, 'E-coexist-aside-esc': 16, 'F-hovercard-press': 15, 'F-hovercard-focus': 39, 'F-tab-context-return': 14, 'F-tab-removed': 31, 'F-roving-press-twice': 26, 'F-roving-leave': 16, 'S-breadcrumb-collapsed': 16, 'L-menu-dialog': 32 }
+/** 這幾列要走哪幾段、各幾秒(照段的順序);`rows` = null 走全部 */
+const partSecs = (rows) => PARTS.filter((part) => !rows || part.some((row) => rows.has(row))).map((part) => PART_SECS[part[0]] ?? 4)
+const total = (list) => list.reduce((sum, secs) => sum + secs, 0)
+/** 照順序發給空出來的 lane,全部走完要幾秒 */
+const lanesTime = (list) => { const ends = new Array(LANES).fill(0); for (const secs of list) ends[ends.indexOf(Math.min(...ends))] += secs; return Math.max(...ends) }
+const SECS = new Map()
+/** 一個突變自己走完要幾秒(加打包約 1 秒) */
+const secsOf = (m) => { if (!SECS.has(m)) SECS.set(m, 1 + total(partSecs(rowsFor(m)))); return SECS.get(m) }
+/**
+ * 每個突變分到第幾片:要換依賴環境的先放(會多帶一整趟乾淨基準,排到最後就整趟疊在已經滿的那片上)、再來久的先放,每次放進目前最輕的那一片。輕重 = 它要走幾秒;第 0 片先算進一趟基準,第一個用到某個依賴環境的那片多算一趟乾淨基準。
  * 為什麼不照索引輪流(2026-12-25 前):改同一支檔的突變要量的列多、又寫在一起,輪流分的結果第 11 片 22.6 分、輕的只有它的六成(run 51783001560,上限 25)。
- * 只看列數、不存秒數:本機量過 104 段的秒數回頭算(同一算法估舊的第 11 片 21.6 分,跟實測差一分),最長的那片:輪流分 21.6 分、照列數分 17.1 分、照秒數分 16.3 分。
+ * 為什麼不照列數(2026-12-28 前):一段走進去就整段走完,一列 80 秒跟一列 1 秒算成一樣重;四十四格實測 9.7–21.8 分,帶基準的第 0 片被當成最重、其實最輕,格數再多它就分不到突變。
  */
 const shardOf = (n) => {
-  const whole = new Set([...SAMPLE_ROWS, ...MUTANTS.flatMap((m) => m.expectRed)]).size
-  const weight = (m) => rowsFor(m)?.size ?? whole
+  const gone = Object.keys(PART_SECS).filter((row) => !PARTS.some((part) => part[0] === row))
+  if (gone.length) throw new InstrumentError(`分片用的秒數寫了不是任何一段第一列的 ${gone.join(' / ')}`)
+  const whole = total(partSecs(null))
   const shards = Array.from({ length: n }, (_, k) => ({ k, load: k === 0 ? whole : 0, envs: new Set() }))
   const picked = new Map()
-  for (const m of [...MUTANTS].sort((a, b) => Number(!!b.env) - Number(!!a.env) || weight(b) - weight(a))) {
-    const loadWith = (shard) => shard.load + weight(m) + (m.env && !shard.envs.has(m.env) ? whole : 0)
+  for (const m of [...MUTANTS].sort((a, b) => Number(!!b.env) - Number(!!a.env) || secsOf(b) - secsOf(a))) {
+    const loadWith = (shard) => shard.load + secsOf(m) + (m.env && !shard.envs.has(m.env) ? whole : 0)
     const lightest = shards.reduce((best, shard) => (loadWith(shard) < loadWith(best) ? shard : best))
     lightest.load = loadWith(lightest)
     if (m.env) lightest.envs.add(m.env)
@@ -7019,6 +7035,13 @@ const shardOf = (n) => {
   }
   return picked
 }
+/**
+ * 久的先跑(`run` 已照秒數排好);最久的那幾個要不要由全部 lane 分著走 —— 0 到 3 個,挑估起來最快的。
+ * 全部各自走:最久的一條 lane 要走十五分鐘,別條都在等它;全部分著走:每一個都有 lane 在等最長的那一段。
+ */
+const sharedCount = (run) => [0, 1, 2, 3].filter((count) => count <= run.length)
+  .map((count) => ({ count, secs: total(run.slice(0, count).map((m) => 1 + lanesTime(partSecs(rowsFor(m))))) + lanesTime(run.slice(count).map(secsOf)) }))
+  .reduce((best, one) => (one.secs < best.secs ? one : best)).count
 /** `part` 的第一個參數:這一段要真的 DS 樣式(量長相、版面、收起動畫),量完拿掉 */
 const STYLED = { styled: true }
 
@@ -7079,12 +7102,13 @@ async function runChecks(page, only, claim = () => true) {
   // ── 各段共用的小工具(段與段互不相依;每一段自己掛場景)──
   let steps, before, s
   /** 一段 = 自己掛場景、量一列或幾列。段裡有哪些列從 `check('<列>'` 讀,不另列一份;`only` 沒點到任何一列就整段不走 */
-  const seen = new Set()
+  const seen = new Set(), parts = []
   const part = async (options, run = options) => {
     partNo += 1
     const rows = [...run.toString().matchAll(/\bcheck\('([^']+)'/g)].map((m) => m[1])
     if (!rows.length) throw new InstrumentError('有一段沒有任何 check(寫死列名的)—— 選段會漏掉它')
     for (const row of rows) seen.add(row)
+    parts.push(rows)
     if (only && !rows.some((row) => only.has(row))) return
     if (!claim(partNo)) return
     const style = options.styled ? await page.addStyleTag({ content: STYLE }) : null
@@ -8316,7 +8340,9 @@ async function runChecks(page, only, claim = () => true) {
   needs(ring.back.on, '對話框關閉後焦點沒回開啟者(量不到框)', ring)
   check('F-return-ring-key', 'contract', '滑鼠關掉對話框、焦點還給開啟者 → 不畫框,單按 Shift 也不畫;按方向鍵才畫,焦點留在同一顆、開啟者的 onFocus / onBlur 沒有多收到(修前:按了鍵也一直沒有框)',
     ring.back.ring === 'none' && ring.shift.ring === 'none' && ring.arrow.on && ring.arrow.ring === 'solid' && ring.seen === '', ring)
+  })
 
+  await part(STYLED, async () => {
   // ── T-truncated-link ──
   await scene('truncatedLink')
   await d.focus('[data-trunc-before]')
@@ -8344,7 +8370,9 @@ async function runChecks(page, only, claim = () => true) {
   await d.press('Tab'); const onInner = await page.evaluate(() => ({ on: document.activeElement?.hasAttribute('data-trunc-inner') ?? false, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null }))
   needs(onInner.on, 'Tab 沒有走到裡面的元件換出來的連結', onInner)
   check('T-truncated-inner-link', 'contract', '交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 提示顯示全文(修前:不出提示)', onInner.tip === LONG_LINK_TEXT, onInner)
+  })
 
+  await part(STYLED, async () => {
   // ── T-truncated-host / T-truncated-field ──(一路 Tab 走完,每一站都是第一次停上去;clipped = 那一站裡真的有字被截)
   // T-truncated-host-own:產品寫在連結上的處理,第一次滑過、第一次由程式放焦點也收得到(各自從剛掛上、沒按過鍵的畫面量)
   const crumbGets = async (act) => {
@@ -8373,28 +8401,9 @@ async function runChecks(page, only, claim = () => true) {
   needs(hosts.map((s) => s.at).join() === 'link,crumb,table,table' && fields.length === 2 && fields.every((s) => s.clipped === LONG_NAME_TEXT) && avatars.length === 2, 'truncatedHost:沒有依序停到四個連結與兩個人員欄位,或字沒有被截', hostStops)
   check('T-truncated-host', 'contract', '截斷的字放在連結 / 按鈕裡、焦點停在那一個上 → 提示顯示全文(連結欄位、麵包屑、表格的網址格與標題格;修前:只有滑過看得到)', hosts.every((s) => s.tip === s.clipped), hosts)
   check('T-truncated-field', 'contract', '人員欄位的名字被截、焦點停在欄位上 → 提示顯示全名,讀屏不再當說明念一次;停到頭像上不出這個提示(修前:只有滑過看得到)', fields.every((s) => s.tip === LONG_NAME_TEXT && !s.said) && avatars.every((s) => s.tip === null), [...fields, ...avatars])
+  })
 
-  // ── T-truncated-stops ──(每一欄第一個有字被截的停點;said = 說明指到的字,跟畫面上的提示同一句就是念兩次)
-  await scene('truncatedStops'); await d.focus('[data-host-before]')
-  const stops = {}
-  // 這一格表頭平常放得下,鍵盤停上去、⌄ 出現才被擠窄(BL-1366)
-  const squeezedBefore = await page.evaluate(() => { const text = document.querySelector('[data-host="squeezed"] [role="columnheader"] .truncate'); return text.scrollWidth > text.clientWidth })
-  for (let i = 0; i < 24; i++) {
-    await d.press('Tab')
-    const stop = await page.evaluate(() => {
-      const el = document.activeElement, part = [...el.querySelectorAll('.truncate')].find((node) => node.scrollWidth > node.clientWidth), tips = [...document.querySelectorAll('[role="tooltip"]')]
-      return { end: el.hasAttribute('data-host-after'), at: el.closest('[data-host]')?.dataset.host ?? null, clipped: part?.textContent ?? null, tips: tips.map((t) => t.textContent), said: tips.some((t) => (el.getAttribute('aria-describedby') ?? '').split(' ').includes(t.id)) }
-    })
-    if (stop.end) break
-    if (stop.at && (stop.clipped || stop.at === 'fits')) stops[stop.at] ??= stop
-  }
-  needs(Object.keys(stops).join() === 'select,avatar,date,range,number,time,dateEdit,rangeEdit,header,squeezed,agent,fits' && !stops.fits.clipped && !squeezedBefore, 'truncatedStops:沒有依序停到十二個欄位,或字的長短不是預期的', { squeezedBefore, stops })
-  const { fits: fitsStop, range: rangeStop, ...cutStops } = stops
-  // 文字欄位:左內距、圖示、字、右內距各滑一次;每次從外面進來
-  const overInput = {}
-  await d.focus('[data-host-before]') // 上面那一路 Tab 可能停在某一欄,那一欄的提示還開著
   /** 從外面滑到那一欄的那一處,回傳出了哪些提示;early = 提示還沒出來就按下去;then = 出了之後再滑到另一處;tip = 該不該出(該出的多等一會,機器忙時才不誤紅) */
-  await page.evaluate(() => { window.tipGap = (frame) => { const tip = document.querySelector('[role="tooltip"]')?.closest('[data-radix-popper-content-wrapper]')?.firstElementChild?.getBoundingClientRect(), r = frame.getBoundingClientRect(); return tip ? Math.round((tip.top < r.top ? r.top - tip.bottom : tip.top - r.bottom) * 10) / 10 : null } })
   const slideOver = async (name, spot, { early = false, then, cut = true, tip = true } = {}) => {
     await away(); await page.mouse.move(VIEWPORT.width - 9, VIEWPORT.height - 9) // Radix 離開那一下先留緩衝區,再動一下才收
     await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('滑過外框:上一個提示或名片收不掉') }) // 名片很大,沒收完會蓋住下一欄
@@ -8422,6 +8431,27 @@ async function runChecks(page, only, claim = () => true) {
       return tips.map((t) => t.textContent).join('|') + (box && Math.abs(mid(box) - mid(frame.querySelector('[data-range-end="start"]') ?? frame)) > 1 ? '(沒對齊外框)' : '') + (off !== null && Math.abs(off - 8) > 0.6 && !['inner', 'reason'].includes(name) ? `(離外框 ${off})` : '')
     }, name)
   }
+
+  await part(STYLED, async () => {
+  // ── T-truncated-stops ──(每一欄第一個有字被截的停點;said = 說明指到的字,跟畫面上的提示同一句就是念兩次)
+  await scene('truncatedStops'); await d.focus('[data-host-before]')
+  const stops = {}
+  // 這一格表頭平常放得下,鍵盤停上去、⌄ 出現才被擠窄(BL-1366)
+  const squeezedBefore = await page.evaluate(() => { const text = document.querySelector('[data-host="squeezed"] [role="columnheader"] .truncate'); return text.scrollWidth > text.clientWidth })
+  for (let i = 0; i < 24; i++) {
+    await d.press('Tab')
+    const stop = await page.evaluate(() => {
+      const el = document.activeElement, part = [...el.querySelectorAll('.truncate')].find((node) => node.scrollWidth > node.clientWidth), tips = [...document.querySelectorAll('[role="tooltip"]')]
+      return { end: el.hasAttribute('data-host-after'), at: el.closest('[data-host]')?.dataset.host ?? null, clipped: part?.textContent ?? null, tips: tips.map((t) => t.textContent), said: tips.some((t) => (el.getAttribute('aria-describedby') ?? '').split(' ').includes(t.id)) }
+    })
+    if (stop.end) break
+    if (stop.at && (stop.clipped || stop.at === 'fits')) stops[stop.at] ??= stop
+  }
+  needs(Object.keys(stops).join() === 'select,avatar,date,range,number,time,dateEdit,rangeEdit,header,squeezed,agent,fits' && !stops.fits.clipped && !squeezedBefore, 'truncatedStops:沒有依序停到十二個欄位,或字的長短不是預期的', { squeezedBefore, stops })
+  const { fits: fitsStop, range: rangeStop, ...cutStops } = stops
+  // 文字欄位:左內距、圖示、字、右內距各滑一次;每次從外面進來
+  const overInput = {}
+  await d.focus('[data-host-before]') // 上面那一路 Tab 可能停在某一欄,那一欄的提示還開著
   for (const [name, spots] of Object.entries({ readonly: ['left', 'icon', 'text', 'right'], disabled: ['left', 'icon', 'text', 'right'], edit: ['text'], inner: ['icon', 'right'], reason: ['icon', 'text'], press: ['left'] })) for (const spot of spots) {
     (overInput[name] ??= {})[spot] = await slideOver(name === 'press' ? 'readonly' : name, spot, { early: name === 'press', tip: name !== 'press' && name !== 'edit' })
   }
@@ -8430,7 +8460,9 @@ async function runChecks(page, only, claim = () => true) {
   const inputsRight = everySpot('readonly', LONG_LINK_TEXT) && everySpot('disabled', LONG_LINK_TEXT) && everySpot('edit', '') && everySpot('press', '') && everySpot('reason', '送審中不能改') && overInput.inner.icon.startsWith('查廠商') && !overInput.inner.icon.includes('|') && overInput.inner.right === LONG_LINK_TEXT
   check('T-truncated-stops', 'contract', '欄位或按鈕自己是停點、字放不下 → 鍵盤停上去只有一個提示、寫的是全文(日期區間 = 兩端),讀屏不再當說明念一次;放得下 → 不出(修前:只有滑過看得到)。文字欄位唯讀、停用:滑過外框任何一處都出、對齊外框,裡面的按鈕、外層的停用原因照舊只出自己的',
     inputsRight && Object.values(cutStops).every((s) => s.tips.length === 1 && s.tips[0] === s.clipped && !s.said) && rangeStop.tips.length === 1 && rangeStop.tips[0].startsWith(rangeStop.clipped) && rangeStop.tips[0].length > rangeStop.clipped.length && !rangeStop.said && !fitsStop.tips.length, { ...stops, overInput })
+  })
 
+  await part(STYLED, async () => {
   // ── T-truncated-frame ──(兩段字、有頭像、連結的停用;person-readonly 的頭像出自己的名片,滑到它那裡不出、開著的收掉)
   await scene('truncatedFrames')
   // 還沒碰過的欄位,由程式放上焦點(產品按了什麼之後 `focus()`):前一個動作是按鍵 → 出;是滑鼠 → 不出(焦點不是 `:focus-visible`)
@@ -8496,7 +8528,9 @@ async function runChecks(page, only, claim = () => true) {
   await away()
   check('T-truncated-frame', 'contract', '日期區間、人員(一個人)唯讀與停用,連結停用:字放不下時滑過外框任何一處都只出一個提示、寫的是整個值(日期區間 = 起到訖)、對齊外框;唯讀的頭像只出名片,從名字移過去提示就收、從頭像滑進名片也不出;放在自己是停點的一塊裡也一樣;放得下 → 不出(修前:要滑到字上,日期只出那一端)',
     frames.toAvatar === '' && frames.intoCard === '1 張名片、0 個提示' && Object.entries(frameWant).every(([name, spots]) => Object.entries(spots).every(([spot, want]) => frames[name][spot] === want)), frames)
+  })
 
+  await part(STYLED, async () => {
   // ── T-truncated-tag ──(標籤原本不收滑鼠,滑過看不到全文;收了之後點它還要能開清單,清單開著時不出)
   await scene('truncatedTag')
   /** part = 滑到哪(平常 = 標籤中間);距離從單選的外框、複選的標籤算 */
@@ -8568,7 +8602,9 @@ async function runChecks(page, only, claim = () => true) {
   // 按鍵之前提示沒出來 = 這一列紅,不是儀器失效:「標籤收不到滑鼠」那一種弄壞就是這樣(同 T-truncated-tag 的判法)
   needs(Object.values(openTip).every((seen) => seen.includes('、清單關 →')), 'T-tag-tip-open:按鍵之前清單已經開著', openTip)
   check('T-tag-tip-open', 'contract', '單選、複選的標籤:提示已經出來、滑鼠不動,按 Enter 或 ↓ 打開清單 → 提示收掉(修前:一直留著,清單往上開時蓋住 54px)', Object.values(openTip).every((seen) => seen === '提示 1、清單關 → 提示 0、清單開'), openTip)
+  })
 
+  await part(STYLED, async () => {
   // ── T-truncated-mode ──(停用、唯讀、檢視換成可編輯之後,鍵盤一路停過去;區間有起、訖兩個停點)
   const switched = {}
   for (const from of ['disabled', 'readonly', 'view']) {
@@ -8587,7 +8623,9 @@ async function runChecks(page, only, claim = () => true) {
   }
   needs(['disabled', 'readonly', 'view'].every((from) => switched[from]?.map((s) => s.at).join() === 'select,any,date,range,range,time'), 'truncatedModes:換成可編輯之後,沒有依序停到六個放不下的停點', switched)
   check('T-truncated-mode', 'contract', '單選、不限、日期、日期區間、時間欄位從停用、唯讀、檢視換成可編輯,字放不下 → 鍵盤停上去只有一個提示、寫的是全文(修前:單選、日期、日期區間不出)', Object.values(switched).flat().every((s) => s.tips === s.clipped), switched)
+  })
 
+  await part(STYLED, async () => {
   // ── T-truncated-cell ──(clipped = 格裡被截、而且不在另一個停點(頭像、標籤)裡的字;hidden = 停上去之前沒有整格露出來,要捲)
   await scene('truncatedCells'); await d.focus('[data-host-before]')
   const cells = []
@@ -10345,7 +10383,9 @@ async function runChecks(page, only, claim = () => true) {
     sideAll('apart', '更多'), sideRows)
   check('F-menu-closes-host', 'contract', '同樣的「更多」放在說明(Popover、不擋頁面的對話框與側板)裡面、把說明一起關掉 → 焦點回「打開說明」(從說明裡開出來的,說明要接手)',
     sideAll('inside', '打開說明'), sideRows)
+  })
 
+  await part(STYLED, async () => {
   // ── F-inner-still-open(Popover 裡開的那一層關掉、Popover 還開著 → 回裡面那顆;同一節)──
   const innerRows = {}
   for (const host of ['innerTitled', 'innerPlain']) {
@@ -11340,16 +11380,18 @@ async function runChecks(page, only, claim = () => true) {
     ['away', 'esc', 'detail', 'menu', 'still'].every((k) => seenAt(personCard[k]) === 'name') && !personCard.away.ring && personCard.esc.ring && seenAt(personCard.deadName) === '對話框' && seenAt(personCard.hoverOnly) === '搜尋框', personCard)
   })
 
+  // 分頁那三段都用
+  const tabNow = () => page.evaluate(() => `焦點 ${document.activeElement?.getAttribute('data-view')}、選中 ${document.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute('data-view')}`)
+  const TAB_MENU = '[role="menu"][data-state="open"]'
+
   await part(STYLED, async () => {
   // ── F-tab-context-return(tabs.spec.md「A11y 預設」Focus)──
-  const tabNow = () => page.evaluate(() => `焦點 ${document.activeElement?.getAttribute('data-view')}、選中 ${document.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute('data-view')}`)
-  const MENU = '[role="menu"][data-state="open"]'
   /** 開場:在沒選中的「行事曆」上按右鍵 → `close` 關掉 → 依序按 `keys`,每一步記一次 */
   const afterTabMenu = async (close, keys) => {
     await scene('tabContext')
-    await page.click('[data-view="calendar"]', { button: 'right' }); await waitSel(MENU, '右鍵選單沒開')
+    await page.click('[data-view="calendar"]', { button: 'right' }); await waitSel(TAB_MENU, '右鍵選單沒開')
     await close(); await d.settle()
-    needs(!(await page.$(MENU)) && !(await page.$(`${DIALOG}[data-state="open"]`)), 'F-tab-context-return:選單或對話框沒關')
+    needs(!(await page.$(TAB_MENU)) && !(await page.$(`${DIALOG}[data-state="open"]`)), 'F-tab-context-return:選單或對話框沒關')
     const seen = [await tabNow()]
     for (const key of keys) { await d.press(key); seen.push(await tabNow()) }
     return seen.join(' → ')
@@ -11372,7 +11414,9 @@ async function runChecks(page, only, claim = () => true) {
   check('F-tab-context-return', 'contract', '在沒選中的分頁上按右鍵,用 Esc、從選單項開對話框再關、在外面捲動關掉(馬上捲、過 1 秒才捲)→ 焦點還給那顆分頁,選中的不變;之後 ←、→、Enter 照平常切換;滑鼠點過分頁或它開的選單,Tab 離開再回來 → 停在選中的那一顆',
     tabReturn.menuBack.endsWith(' → 焦點 list、選中 list') && tabReturn.pressBack === '焦點 board、選中 board' &&
     tabReturn.esc === `${returned} → 焦點 board、選中 board → 焦點 calendar、選中 calendar` && tabReturn.dialog === `${returned} → 焦點 calendar、選中 calendar` && [tabReturn.scroll, tabReturn.scrollLate].every((seen) => seen === `${returned} → 焦點 timeline、選中 timeline`), tabReturn)
+  })
 
+  await part(STYLED, async () => {
   // ── F-tab-removed(產品沒有自己改選中的值;tabs.spec.md「A11y 預設」Focus)──
   /** `how`:focus = 焦點放上去按 Delete;returned = 按右鍵、Esc 關掉選單(焦點還給那一顆、沒有切過去)再按 Delete;data = 滑鼠打開選單,還沒選,資料就把那個分頁拿掉 */
   const afterTabRemoved = async (name, view, how) => {
@@ -11381,10 +11425,10 @@ async function runChecks(page, only, claim = () => true) {
     const close = name.startsWith('tabClose')
     if (close || name.startsWith('tabDots')) {
       await page.hover(`[data-view="${view}"]`); await page.click(`[data-tab-action="${view}"]`)
-      if (!close) { await waitSel(MENU, '⋯ 選單沒開'); await take(() => page.click('[data-act="remove"]')) }
-    } else if (how === 'returned') { await page.click(`[data-view="${view}"]`, { button: 'right' }); await waitSel(MENU, '右鍵選單沒開'); await d.press('Escape'); await d.settle(); await d.press('Delete') }
+      if (!close) { await waitSel(TAB_MENU, '⋯ 選單沒開'); await take(() => page.click('[data-act="remove"]')) }
+    } else if (how === 'returned') { await page.click(`[data-view="${view}"]`, { button: 'right' }); await waitSel(TAB_MENU, '右鍵選單沒開'); await d.press('Escape'); await d.settle(); await d.press('Delete') }
     else if (how === 'focus') { await d.focus(`[data-view="${view}"]`); await d.press('Delete') }
-    else { await page.click(`[data-view="${view}"]`, { button: 'right' }); await waitSel(MENU, '右鍵選單沒開'); await take(() => d.click('[data-act="remove"]')) }
+    else { await page.click(`[data-view="${view}"]`, { button: 'right' }); await waitSel(TAB_MENU, '右鍵選單沒開'); await take(() => d.click('[data-act="remove"]')) }
     await page.waitForSelector(`[data-view="${view}"]`, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('F-tab-removed:分頁沒有刪掉') })
     await d.settle(); await d.focusStable()
     return tabsSeen(name === 'tabClosePicks')
@@ -11421,7 +11465,9 @@ async function runChecks(page, only, claim = () => true) {
     && tabLeft.follow === '焦點 null、選中 timeline、內容 時程的內容、通知 [board]'
     && tabLeft.swap === '焦點 null、選中 year、內容 年度的內容、通知 [year]'
     && tabLeft.reload === '焦點 null、選中 list、內容 清單的內容、通知 []', { ...tabRemoved, left: tabLeft })
+  })
 
+  await part(STYLED, async () => {
   // ── F-tab-press-once(分頁自己的 `onValueChange`:換一次通知一次)──
   const afterTabPress = async (name) => {
     await scene(name)
@@ -11433,7 +11479,9 @@ async function runChecks(page, only, claim = () => true) {
   const pressed = '焦點 calendar、選中 calendar、通知 board,calendar'
   check('F-tab-press-once', 'contract', '滑鼠點沒選中的分頁、再按 → :各通知一次(受控、不受控;產品不肯改時選中的不變,也各通知一次)',
     tabPress.controlled === pressed && tabPress.uncontrolled === pressed && tabPress.kept === '焦點 calendar、選中 list、通知 board,calendar', tabPress)
+  })
 
+  await part(STYLED, async () => {
   // ── F-roving-press-twice(lib/roving-group-entry.ts)──
   const twice = {}
   for (const name of ['twiceTabs', 'twiceSegmented', 'twiceRadio', 'twiceChip', 'twiceChips']) for (const off of [false, true]) {
@@ -11446,7 +11494,9 @@ async function runChecks(page, only, claim = () => true) {
   }
   check('F-roving-press-twice', 'contract', '分頁、分段控件、單選組、標籤組(單選與多選):同一顆用滑鼠點兩次,走出去再用 Tab 走回來 → 停在那一顆,按 → 走到下一顆;那一顆停用了 → 停在第一顆能停的(標籤多選點兩次 = 開了又關,沒有選中的 → 停在上次停的那一顆)',
     Object.entries(twice).every(([name, seen]) => seen === (name.endsWith('Off') ? 'list → calendar' : 'board → calendar')), twice)
+  })
 
+  await part(STYLED, async () => {
   // ── F-roving-leave(lib/roving-group-entry.ts)──
   const whereNow = () => page.evaluate(() => document.activeElement?.getAttribute('data-twice') ?? document.activeElement?.getAttribute('role'))
   const leave = {}
@@ -11866,8 +11916,10 @@ async function runChecks(page, only, claim = () => true) {
 
   const unknown = [...(only ?? [])].filter((row) => !seen.has(row))
   if (unknown.length) throw new InstrumentError(`沒有任何一段量這幾列:${unknown.join(' / ')}`)
-  return { checks: out, rows: seen }
+  return { checks: out, rows: seen, parts }
 }
+/** 有哪些段、每一段量哪幾列;一段都不走,不碰頁面 */
+const { parts: PARTS } = await runChecks({}, null, () => false)
 
 /** B-overflow / F-look 量長相用的樣式:同一棵樹(SOURCE_ROOT)的 DS 樣式用 tailwindcss 原始碼編出來(突變只動 .tsx 的邏輯,不動 class,所以整趟共用一份) */
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
@@ -11897,7 +11949,7 @@ async function runVariant(page, label, mutate, depEnv, only = null) {
  * 完整判定那一趟(判定模式;selftest 的基準與依賴環境的乾淨基準):每條 lane 掛同一份原始碼,照順序走,別條已經領走的段跳過(段與段互不相依,突變那幾趟本來就只挑幾段走)。判的列與判準跟一條走到底相同,
  * 合回來照段的順序報;任何一列沒有人量到 = 儀器失效。
  * 為什麼:一條走到底在 CI 從 455 秒(2026-12-23)長到超過 600 秒,撞到範圍內最新依賴那條 lane 的每支上限,兩格都被砍(run 51565263133)。
- * 突變也能這樣走(mutate、only = 它要量的列):這一片的突變比 lane 少時用,見 selftest 的 shared。
+ * 突變也能這樣走(mutate、only = 它要量的列):這一片最久的那幾個用,見 sharedCount。
  */
 async function runWhole(pages, label, depEnv, mutate = null, only = null) {
   const code = await bundle(mutate, depEnv)
@@ -11960,8 +12012,8 @@ try {
     const picked = SHARD && shardOf(SHARD.n)
     const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : MUTANTS)
       .filter((m) => !picked || picked.get(m) === SHARD.k)
-      // 要量的列多的先跑,免得最長的那一個留到最後、其他 lane 空等
-      .sort((a, b) => (rowsFor(b)?.size ?? 0) - (rowsFor(a)?.size ?? 0))
+      // 久的先跑,免得最長的那一個留到最後、其他 lane 空等
+      .sort((a, b) => secsOf(b) - secsOf(a))
     if (!RUN.length) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
     if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
     // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)
@@ -11977,8 +12029,8 @@ try {
       ...RUN.map((m) => ({ title: `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, m, env: m.env })),
     ]
     const results = new Array(queue.length)
-    // 突變比 lane 少的片,突變也由全部 lane 分著走:各領一個時多的 lane 空等,而那種片裡的是要換依賴環境、列最多的(return-focus-defer-parked 一條 lane 走 824 秒)
-    const shared = RUN.length < LANES ? queue.length : whole.length
+    // 排在最前面、最久的那幾個也由全部 lane 分著走(sharedCount)
+    const shared = whole.length + sharedCount(RUN)
     const lanePages = await openLanes(LANES)
     for (const [i, { title, m, env }] of queue.slice(0, shared).entries()) {
       results[i] = await runWhole(lanePages, title, env, m && mutantFor(SOURCE_ROOT, m.file, m.apply), m && rowsFor(m)).catch((error) => {
