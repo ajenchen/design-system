@@ -193,10 +193,8 @@ const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesCha
  * 用座標、不用 `closest`:縮放套件在圖片上面蓋了一層收拖曳,事件目標永遠不是 <img>。
  */
 function pressedOnFileContent(stage: Element, x: number, y: number): boolean {
-  const rects = Array.from(stage.querySelectorAll('[data-file-content]'), (el) => el.getBoundingClientRect())
-  if (rects.length === 0) return true
-  return x >= Math.min(...rects.map((r) => r.left)) && x <= Math.max(...rects.map((r) => r.right))
-    && y >= Math.min(...rects.map((r) => r.top)) && y <= Math.max(...rects.map((r) => r.bottom))
+  const rects = Array.from(stage.querySelectorAll('[data-file-content]')).map((el) => el.getBoundingClientRect())
+  return !rects.length || (rects.some((r) => x >= r.left) && rects.some((r) => x <= r.right) && rects.some((r) => y >= r.top) && rects.some((r) => y <= r.bottom))
 }
 
 const fallbackRenderer: FileRenderer = {
@@ -269,11 +267,7 @@ export function registerFileRenderer(renderer: FileRenderer): void {
 
 function resolveRenderer(file: FileInfo): FileRenderer {
   // 先查 user registered,再 built-in,最後 fallback
-  for (const r of userRegistered) {
-    if (r.canRender(file)) return r
-  }
-  if (imageRenderer.canRender(file)) return imageRenderer
-  return fallbackRenderer
+  return [...userRegistered, imageRenderer].find((r) => r.canRender(file)) ?? fallbackRenderer
 }
 
 // ─── Zoom presets ─────────────────────────────────────────────────────────────

@@ -74,11 +74,11 @@ export function isTabbableElement(el: HTMLElement): boolean {
 
 /** 範圍內的 Tab 順序:正 tabindex 先(由小到大),其餘照文件順序 */
 export function tabbableOrder(scope: HTMLElement, exclude?: TabStopExclude): HTMLElement[] {
-  const candidates = Array.from(scope.querySelectorAll<HTMLElement>(TABBABLE_CANDIDATES)).filter(
-    (el) => isTabbableElement(el) && !exclude?.(el),
-  )
-  const positive = candidates.filter((el) => tabIndexOf(el) > 0).sort((a, b) => tabIndexOf(a) - tabIndexOf(b))
-  return [...positive, ...candidates.filter((el) => tabIndexOf(el) === 0)]
+  // 0 排在所有正數後面(瀏覽器認得的 tabindex 最大 32767);同一個數字照文件順序(sort 是穩定的)
+  const rank = (el: HTMLElement) => tabIndexOf(el) || 1e5
+  return Array.from(scope.querySelectorAll<HTMLElement>(TABBABLE_CANDIDATES))
+    .filter((el) => isTabbableElement(el) && !exclude?.(el))
+    .sort((a, b) => rank(a) - rank(b))
 }
 
 /** 自己排 Tab 順序的區塊(DataTable 的捲動盒:捲動區停點的 DOM 位置不是它排的那一站) */
@@ -111,7 +111,7 @@ function pageTabOrder(scope: HTMLElement, exclude?: TabStopExclude): HTMLElement
 
 /** 觸發點外層的對話框 / 面板(`role="dialog"` / `"alertdialog"`):Tab 本來就在那個框裡繞圈(W3C dialog pattern) */
 function dialogScopeOf(trigger: HTMLElement): HTMLElement | null {
-  return trigger.parentElement?.closest<HTMLElement>('[role="dialog"],[role="alertdialog"]') ?? null
+  return trigger.parentElement?.closest<HTMLElement>('[role$="dialog"]') ?? null
 }
 
 /**

@@ -54,7 +54,7 @@ export function viewportOf(node: Element): OverlaySize {
 }
 
 /** 容器的選擇器:對話框 / 側板(Dialog、Sheet、AlertDialog)與浮層面板(PopoverContent 也是 role="dialog")—— 擺放第 2 條「容器」 */
-export const PLACEMENT_CONTAINER_SELECTOR = '[role="dialog"], [role="alertdialog"]'
+export const PLACEMENT_CONTAINER_SELECTOR = '[role$="dialog"]'
 
 /** 觸發點所在的容器矩形(夾在視窗內);不在任何容器裡 = 視窗 */
 export function placementContainerOf(element: Element | null, viewport: OverlaySize): OverlayRect {

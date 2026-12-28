@@ -290,6 +290,9 @@
  *                      淡出中的內容 inert;另一格「對話框裡的儲存鈕非同步關閉(setTimeout 後 setOpen(false))」同樣要求(不是離散事件裡的更新)
  *                     (修前 Tab 被吃掉:焦點等內容卸載才回觸發鈕)。FileViewer 那一格(2026-11-04,data 家族 DA-esc-tab):一般按鈕以受控 open
  *                     開 FileViewer(沒有 Radix 觸發點,開啟者由 useTriggerlessFocusReturn 記)→ 同上三件事
+ *   N-esc-tab-in-dialog(2026-12-28,BL-1464)對話框 / 側板裡的選單、小面板、疊在上面的確認框 Esc 收起後,收起動畫還在播時連按 Tab → 走到最後一格再按就繞回框裡第一格,
+ *                      Shift+Tab 再繞回最後一格(單行輸入框整段反白、多行的不反白),帶 Ctrl 的不管,跟動畫播完後按的一樣(修前走到頁尾看不見的護欄、再按到對話框後面的頁面:外層的焦點圈還暫停著);
+ *                      裡層離開畫面的那一刻立刻按 Tab 也一樣(外層的焦點圈要再等一個計時器才恢復);收完之後不再管:沒有焦點圈的角落導覽卡照樣走得出去
  *   F-mask-middle-press(2026-12-26,BL-1404)Dialog / Sheet 開著、滑鼠中鍵按遮罩 → 收完後焦點在觸發鈕(收起那一刻還過,同一下按壓又把焦點搬到頁面;靠收完再還一次)
  *   F-confirm-close-parent(2026-12-11,BL-430)觸發鈕開的 Dialog / Sheet 上疊確認框(受控、沒有觸發點):按外層 × → 跳確認框 →「不儲存並關閉」
  *                      (確認框在自己收起那一刻擋掉還焦點、再把外層關掉;dialog.stories.tsx「並排編輯面板:任務類型設定」同一個寫法)→ 兩層收完後焦點在外層的觸發鈕,
@@ -467,7 +470,7 @@
  *   SortableList 的 Esc 層只掛在清單根(不掛到呼叫端給的面板根)→ E-drag-pointer
  *   Combobox 丟掉 name / data-* → E-combobox / C-combobox-focus / C-people-focus;PeoplePicker 解構了 name 卻不轉下去 → C-people-focus;表單 Esc 不看 Radix 已用掉 → E-combobox-popup(+ 接著量的 E-combobox;也不認領 → F-rename)
  *   複合欄位的 blur 一律轉呼叫 → B-popup / B-overflow / B-leave-* / N-esc-tab;彈出層關掉的那一下不補量 → B-leave-blank / -next / -tab;
- *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal / F-alert-return;
+ *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal / N-esc-tab-in-dialog;淡出期間不替外層繞圈 / 只在還沒離開畫面時繞 / 收完了還一直繞 / 只繞往前 / 繞進輸入框不反白 / 多行的也反白 / 帶 Ctrl 的也繞 → N-esc-tab-in-dialog;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal / F-alert-return;
  *   焦點困在另一層收起中的浮層裡仍當成「已被接走」、對話框收完也不再還 → F-confirm-close-parent / F-menu-delete-parent / F-menu-closes-host / F-mask-middle-press;只少收完再還那一次 → F-mask-middle-press;問登記的落點時繞回同一筆也照問 → F-return-loop;只認已 inert 的那一層 → F-menu-delete-parent / F-menu-closes-host;
  *   焦點困在別處開的那一層裡也接手 / 找它是誰開的只看名字 → F-menu-closes-side;關掉時不看哪一層還開著、一律還給最外面 → F-inner-still-open;表格不先說好編輯結束的落點 → F-datatable-person-landing;
  *   沒有搜尋框的清單不在 Tab 路上(連 F-list-one-stop)/ 開啟落點不認它 → F-open-landing-list;長到要捲時外面的捲動區不讓開 / 連有搜尋框的也讓開 → F-list-one-stop;
@@ -1314,8 +1317,8 @@ const MUTANTS = [
     // F-bulk-return、F-bulk-remove 不連帶(BL-1049):landingNear 往回問「進批次動作列之前是哪一顆」時,自己會問清單登記的接力
     // F-table-pager-gone 連帶(BL-1358):「N 筆/頁」清單開著時分頁列整條收掉,清單關閉那一步同樣靠這裡問到表格
     expectRed: ['F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-alert-return', 'F-remove-same-dialog', 'F-table-pager-gone'],
-    apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener \? connected\(takeRemovedOpenerReplacement\(opener, surface instanceof Element \? surface : null\)\) : null\)\n/,
-      "\n    ?? (opener && surface instanceof Element && surface.getAttribute('role') === 'menu' ? connected(takeRemovedOpenerReplacement(opener, surface)) : null)\n"),
+    apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener \? connected\(takeRemovedOpenerReplacement\(opener, surface\)\) : null\)\n/,
+      "\n    ?? (opener && surface?.getAttribute('role') === 'menu' ? connected(takeRemovedOpenerReplacement(opener, surface)) : null)\n"),
   },
   {
     id: 'table-row-detach-no-relay',
@@ -2296,7 +2299,7 @@ const MUTANTS = [
     // F-opener-gone 連帶(BL-1450):「按過的早就不見、程式打開、觸發鈕在」那兩種。打開時沒有任何一顆握著焦點,記不到開啟者;Radix 一關就拿掉觸發鈕的 `aria-controls`,
     // 收起那一刻認不出觸發鈕 → 只剩收完再還這一次(少了它,焦點掉到頁面)
     expectRed: ['F-mask-middle-press', 'F-opener-gone'],
-    apply: (src) => replaceOnce(src, /if \(!\(latest\.current\.modal && lost\)\) \{/, 'if (true) {'),
+    apply: (src) => replaceOnce(src, /if \(!\(latest\.current\.modal && lost\)\) return/, 'if (true) return'),
   },
   {
     id: 'confirm-parent-stranded-as-taken',
@@ -2309,7 +2312,7 @@ const MUTANTS = [
     expectRed: ['F-confirm-close-parent', 'F-menu-delete-parent', 'F-menu-closes-host', 'F-mask-middle-press', 'F-opener-gone'],
     apply: (src) => replaceOnce(
       replaceOnce(src, /const strandedIn = closingAround && !returnsElsewhere\([^\n]+ \? closingAround : null/, 'const strandedIn: Element | null = null'),
-      /if \(!\(latest\.current\.modal && lost\)\) \{/, 'if (true) {'),
+      /if \(!\(latest\.current\.modal && lost\)\) return/, 'if (true) return'),
   },
   {
     id: 'stranded-in-unrelated-layer',
@@ -2457,9 +2460,20 @@ const MUTANTS = [
     // 三列 -dialog:確認框卸載到 Radix 還焦點之間隔一個計時器,焦點在 body;trackFocus 微任務排空時都看,快慢機器都看得到
     // F-return-loop 連帶(BL-1368):收起動畫播完才還焦點,就來不及在播完之前從 Alert 再打開同一個對話框
     // F-own-id-linked 連帶(BL-1450):收起動畫播到一半又打開時,按鈕的 aria-controls 靠同一支觀察者「收起過、又打開」那一段補對;不認收起 = 也不認又打開,Radix 寫回的那個指不到東西
-    expectRed: ['N-esc-tab', 'N-esc-tab-modal', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-return-loop', 'F-own-id-linked'],
+    expectRed: ['N-esc-tab', 'N-esc-tab-modal', 'N-esc-tab-in-dialog', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-return-loop', 'F-own-id-linked'],
     apply: (src) => replaceOnce(src, /if \(closed && !handledRef\.current && node\.isConnected\) \{/, 'if (false) {'),
   },
+  ...[
+    ['wrap-while-fading-off', '裡層淡出期間不替外層繞圈(BL-1464 修前)', /\n {4}doc\.addEventListener\('keydown', wrapWhileFading\)/, ''],
+    ['wrap-while-fading-until-removed', '只在淡出的那一層還在畫面上時繞圈(離開畫面到 Radix 把焦點圈交回外層之間沒人管)', /!fading\.size/, '![...fading].some((el) => el.isConnected)'],
+    ['wrap-while-fading-never-ends', '收完了還一直替人繞圈(沒有焦點圈的角落導覽卡走不回頁面)', /\n {4}fading\.delete\(at!\)/, ''],
+    ['wrap-while-fading-forward-only', '淡出期間 Shift+Tab 也往前算', /if \(event\.shiftKey\) order\.reverse\(\)/, ''],
+    ['wrap-while-fading-no-select', '淡出期間繞進單行輸入框不整段反白', /if \(to instanceof HTMLInputElement\) to\.select\(\)/, ''],
+    ['wrap-while-fading-select-lines', '淡出期間繞進多行輸入框也整段反白(接著打字蓋掉原本的內容)', /if \(to instanceof HTMLInputElement\) to\.select\(\)/, ';(to as HTMLInputElement).select?.()'],
+    ['wrap-while-fading-modifier', '淡出期間 Ctrl+Tab 也搬焦點', /hasModifier\(event\) \|\| /, ''],
+  ].map(([id, what, from, to]) => ({
+    id, what, file: 'lib/overlay-focus-return.ts', expectRed: ['N-esc-tab-in-dialog'], apply: (src) => replaceOnce(src, from, to),
+  })),
   {
     id: 'fileviewer-exit-start-off',
     what: 'FileViewer 沒接收起那一刻的歸還(等內容卸載才還;2026-11-04 DA-esc-tab 之前的形狀,Dialog / Sheet 已在 10-27 接上)',
@@ -3842,6 +3856,7 @@ import { DataTableFilterPanel } from '@/design-system/components/DataTable/data-
 import { Calendar } from '@/design-system/components/Calendar/calendar'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { Rating } from '@/design-system/components/Rating/rating'
+import { Coachmark } from '@/design-system/components/Coachmark/coachmark'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { AgentPromptInput, AgentPanelHeader, AgentPanel, AgentConversation, AgentDecisionCard, AgentMessage, AgentToolbar } from '@/design-system/components/AgentPanel/agent-panel'
 import { AgentFab, AgentFabDock, AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
@@ -5876,6 +5891,37 @@ function ModalExitScene() {
     </div>
   )
 }
+// N-esc-tab-in-dialog(BL-1464):外層對話框 / 側板裡「更多 → 備註(最後一格)」,「更多」開選單 / 小面板 / 確認框
+function NestedExitScene({ host, kind, lines }) {
+  const [open, setOpen] = React.useState(false)
+  window.__closeScene = () => setOpen(false)
+  const [Root, Trigger, Content, Header, Title, Body] = host === 'sheet' ? [Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetBody] : [Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody]
+  const more = <Button data-nest-more>更多</Button>
+  return (
+    <div style={{ padding: 16 }}>
+      <Root open={open} onOpenChange={setOpen}>
+        <Trigger asChild><Button data-nest-open>編輯專案</Button></Trigger>
+        <Content data-nest-host>
+          <Header><Title>編輯專案</Title></Header>
+          <Body>
+            {kind === 'menu' && <DropdownMenu><DropdownMenuTrigger asChild>{more}</DropdownMenuTrigger><DropdownMenuContent data-nest-probe><DropdownMenuItem>封存專案</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
+            {kind === 'popover' && <Popover><PopoverTrigger asChild>{more}</PopoverTrigger><PopoverContent data-nest-probe aria-label="通知設定"><PopoverBody><Button>套用</Button></PopoverBody></PopoverContent></Popover>}
+            {kind === 'confirm' && <Dialog><DialogTrigger asChild>{more}</DialogTrigger><DialogContent data-nest-probe height="hug" width={440}><DialogHeader><DialogTitle>要封存嗎</DialogTitle></DialogHeader><DialogBody><Button>封存</Button></DialogBody></DialogContent></Dialog>}
+            {lines ? <textarea aria-label="備註" defaultValue="第二季先不動" /> : <input aria-label="備註" defaultValue="第二季先不動" />}
+          </Body>
+        </Content>
+      </Root>
+      <button type="button">頁面後面的按鈕</button>
+    </div>
+  )
+}
+// 同一列的另一半:角落導覽卡也是 role="dialog",但沒有焦點圈 —— 頁面上的浮層收完之後,在卡裡按 Tab 照樣走得回頁面
+const NestedExitCornerScene = () => (
+  <div style={{ padding: 16 }}>
+    <Popover><PopoverTrigger asChild><Button data-nest-more>篩選</Button></PopoverTrigger><PopoverContent data-nest-probe aria-label="篩選"><PopoverBody><Button>套用</Button></PopoverBody></PopoverContent></Popover>
+    <Coachmark defaultOpen kind="tips" title="篩選可以存起來" description="下次直接點名稱" step={{ current: 2, total: 3 }} onNext={() => {}} onPrev={() => {}} />
+  </div>
+)
 // F-confirm-close-parent(2026-12-11,BL-430):觸發鈕開的 Dialog / Sheet 上疊一個確認框(受控、沒有觸發點)。按外層 × 不直接關、改問要不要放棄修改,
 // 按「不儲存並關閉」→ 確認框在自己收起那一刻擋掉還焦點(要關的是整個外層)、再把外層關掉(dialog.stories.tsx「並排編輯面板:任務類型設定」同一個寫法)。
 // prevent = false 是對照:確認框不擋,先把焦點還給外層的 ×、外層再關(修前就回觸發鈕 —— 證明量具看得到「回到觸發鈕」)
@@ -6576,6 +6622,9 @@ const SCENES = {
   emptyPanel: () => <EmptyPanelScene />,
   leave: () => <LeaveScene />,
   modalExit: () => <ModalExitScene />,
+  ...Object.fromEntries(['dialog', 'sheet'].flatMap((host) => ['menu', 'popover', 'confirm'].map((kind) => ['nestedExit-' + host + '-' + kind, () => <NestedExitScene host={host} kind={kind} />]))),
+  'nestedExit-dialog-menu-lines': () => <NestedExitScene host="dialog" kind="menu" lines />,
+  'nestedExit-corner': () => <NestedExitCornerScene />,
   confirmParentDialog: () => <ConfirmParentScene kind="dialog" prevent />,
   confirmParentSheet: () => <ConfirmParentScene kind="sheet" prevent />,
   confirmParentDialogDefault: () => <ConfirmParentScene kind="dialog" prevent={false} />,
@@ -9442,6 +9491,67 @@ async function runChecks(page, only, claim = () => true) {
   }
   check('N-esc-tab-modal', 'contract', 'Dialog / Sheet 由觸發鈕開、FileViewer 由一般按鈕受控開:Esc 收起後、收起動畫還在播時按 Tab → 焦點走到觸發鈕的下一格;同一段空窗裡觸發鈕的祖先鏈沒有 aria-hidden、淡出中的內容 inert;對話框裡的「儲存」非同步關閉也一樣(修前 Tab 被吃掉:焦點等內容卸載才回觸發鈕,期間觸發鈕在 aria-hidden 底下)',
     MODAL_EXIT.every((c) => modalExit[c.key].active === c.next && modalExit[c.key].during.hidden.length === 0 && modalExit[c.key].during.inert === true), modalExit)
+  })
+
+  // ── N-esc-tab-in-dialog(2026-12-28,BL-1464):同上放慢到 1200ms;每一下都要落在裡層還沒卸載的時候,否則量不到 ──
+  await part(STYLED, async () => {
+  const nested = {}
+  for (const key of [...['dialog', 'sheet'].flatMap((host) => ['menu', 'popover', 'confirm'].map((kind) => `${host}-${kind}`)), 'dialog-menu-lines']) {
+    await scene(`nestedExit-${key}`)
+    await d.focus('[data-nest-open]'); await d.press('Enter')
+    await waitSel('[data-nest-host][data-state="open"]', `${key}:外層沒開`)
+    await d.focus('[data-nest-more]'); await d.press('Enter')
+    await waitSel('[data-nest-probe][data-state="open"]', `${key}:裡層沒開`)
+    const slow = await page.addStyleTag({ content: '[data-nest-probe][data-state="closed"] { animation-duration: 1200ms !important; transition-duration: 1200ms !important }' })
+    // 裡層離開畫面的那一刻(同一個微任務)再按一下 Tab:外層的焦點圈要等後面的計時器才恢復,真的按鍵打不準這段,用送出的事件
+    await page.evaluate(() => {
+      const probe = document.querySelector('[data-nest-probe]')
+      window.__nestGone = null
+      new MutationObserver((_, watch) => {
+        if (probe.isConnected) return
+        watch.disconnect()
+        const from = document.activeElement
+        from.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }))
+        window.__nestGone = from === document.activeElement ? '沒人接' : document.activeElement.getAttribute('aria-label')
+      }).observe(document.body, { childList: true, subtree: true })
+    })
+    try {
+      await page.keyboard.press('Escape')
+      await page.waitForFunction(() => !!document.querySelector('[data-nest-probe][data-state="closed"]'), null, { timeout: WAIT_CAP_MS })
+        .catch(() => { throw new InstrumentError(`${key}:Esc 之後等不到裡層開始收`) })
+      // 焦點在收起那一刻就回「更多」;沒回來是產品的事,照樣往下按、由落點判紅(等在淡出的 1200ms 裡)
+      await page.waitForFunction(() => document.activeElement?.matches('[data-nest-more]'), null, { timeout: 300 }).catch(() => {})
+      const stops = []
+      for (const press of ['Tab', 'Control+Tab', 'Tab', 'Shift+Tab']) {
+        await page.keyboard.press(press)
+        stops.push(await page.evaluate(() => {
+          const el = document.activeElement, host = document.querySelector('[data-nest-host]')
+          const name = el?.getAttribute('aria-label') || el?.textContent?.trim() || el?.tagName
+          return `${host?.contains(el) ? '' : '框外:'}${name}${el?.selectionEnd > el?.selectionStart ? '(反白)' : ''}`
+        }))
+      }
+      needs(await page.evaluate(() => !!document.querySelector('[data-nest-probe]')), `${key}:按完時裡層已經卸載(量不到淡出那段)`, stops)
+      await page.waitForFunction(() => window.__nestGone !== null, null, { timeout: WAIT_CAP_MS })
+        .catch(() => { throw new InstrumentError(`${key}:裡層一直沒離開畫面`) })
+      nested[key] = [...stops, `離開畫面那一刻:${await page.evaluate(() => window.__nestGone)}`].join(' → ')
+    } finally {
+      await slow.evaluate((n) => n.remove()).catch(() => {})
+    }
+  }
+  await scene('nestedExit-corner')
+  await d.focus('[data-nest-more]'); await d.press('Enter')
+  await waitSel('[data-nest-probe][data-state="open"]', '角落導覽卡:小面板沒開')
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => !document.querySelector('[data-nest-probe]'), null, { timeout: WAIT_CAP_MS })
+    .catch(() => { throw new InstrumentError('角落導覽卡:小面板收不掉') })
+  await d.settle(); await d.focusStable()
+  const buttons = await page.evaluate(() => { const all = [...document.querySelectorAll('[role="dialog"] button')]; all[0]?.focus(); return all.length })
+  needs(buttons > 1, '角落導覽卡沒出現', { buttons })
+  const inCard = []
+  for (let i = 0; i < buttons; i++) { await page.keyboard.press('Tab'); inCard.push(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))) }
+  nested.corner = inCard.includes(false) ? '走得出去' : '一直在卡裡繞'
+  check('N-esc-tab-in-dialog', 'contract', '對話框 / 側板裡的選單、小面板、疊在上面的確認框 Esc 收起後,收起動畫還在播時按 Tab、Ctrl+Tab、Tab、Shift+Tab → 備註、不動、繞回框裡第一格「關閉」、再繞回備註(單行的整段反白,多行的不反白 —— 接著打字會蓋掉整段);裡層離開畫面的那一刻立刻再按 Tab → 一樣繞回「關閉」(修前走到頁尾看不見的護欄,再按到對話框後面的頁面);頁面上的浮層收完之後,在角落導覽卡裡按 Tab 走得出去',
+    Object.entries(nested).every(([key, path]) => path === (key === 'corner' ? '走得出去' : `${key.endsWith('-lines') ? '備註 → 備註 → 關閉 → 備註' : '備註(反白) → 備註(反白) → 關閉 → 備註(反白)'} → 離開畫面那一刻:關閉`)), nested)
   })
 
   // ── F-mask-middle-press(2026-12-26,BL-1404)──

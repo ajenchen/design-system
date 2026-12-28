@@ -45,6 +45,7 @@ import * as React from 'react'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 import { type ComposableRef, useComposedRefs } from '@/design-system/lib/compose-refs'
 import { firstOpenFocusTarget, tabbableOrder } from '@/design-system/lib/focus-after-trigger'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 import { untilNextKey } from '@/design-system/lib/pointer-focus-guard'
 import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
 import { handBackToastFocus, inToastList } from '@/design-system/lib/toast-focus'
@@ -249,7 +250,7 @@ const openerNow = (chain: OpenerChain | undefined): HTMLElement | null =>
 /** 浮層內容 → 開啟它的元素(useTriggerlessFocusReturn 在內容掛上時記;Dialog / Sheet / Popover / FileViewer)。受控、沒有觸發點開的浮層只能靠這裡找回開啟者。 */
 const layerOpeners = new WeakMap<Element, OpenerChain>()
 const recordedOpener = (layer: Element): HTMLElement | null => openerNow(layerOpeners.get(layer))
-const OVERLAY_SELECTOR = '[role="menu"], [role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper] > [role]'
+const OVERLAY_SELECTOR = `[role$="dialog"], ${TRANSIENT_LAYER_SELECTOR}` // `$=`:dialog 與 alertdialog
 
 /** 這一塊住在哪一個浮層裡(沒有 → null) */
 const overlayAround = (el: Element | undefined): HTMLElement | null => el?.parentElement?.closest<HTMLElement>(OVERLAY_SELECTOR) ?? null
@@ -526,8 +527,30 @@ export function useTriggerlessFocusReturn(modal: boolean): {
   }
 }
 
+/** 已經開始收、Radix 還沒把焦點圈交回外層的那幾層 */
+const fading = new Set<Element>()
+/**
+ * 浮層收起期間按 Tab(BL-1464):外層對話框 / 面板的焦點圈還被 Radix 暫停著(FocusScope 一次只有最上面那一層在管)→ 走到頭的那一下由這裡繞回去,
+ * 不然連按 Tab 會掉到頁尾看不見的護欄、再走到對話框後面的頁面。外層接手不是在這一層從畫面拿掉的那一刻,是之後的一個計時器
+ * (`@radix-ui/react-focus-scope` 1.3.5 `dist/index.mjs` `focusScopesStack.remove`);同一段程式裡先叫 `onCloseAutoFocus`,所以算到那一刻為止,兩邊之間沒有空檔。
+ * 收完就不管:角落導覽卡也是 `role="dialog"`,但沒有焦點圈,一直繞就走不回頁面。
+ * 沒走到頭、別人處理過、沒有浮層在收 → 不管。模組層的一支:重複掛瀏覽器只算一次。
+ */
+function wrapWhileFading(event: KeyboardEvent) {
+  if (event.key !== 'Tab' || hasModifier(event) || event.defaultPrevented || !fading.size) return
+  const from = (event.currentTarget as Document).activeElement as HTMLElement
+  // 不在任何框裡 → 量自己裡面,最後一站不會是自己,照瀏覽器走
+  const order = tabbableOrder(from.closest<HTMLElement>('[role$="dialog"]') ?? from)
+  if (event.shiftKey) order.reverse()
+  const to = order[0]
+  if (order.pop() !== from) return
+  event.preventDefault()
+  to.focus()
+  if (to instanceof HTMLInputElement) to.select() // 同按 Tab 進單行輸入框:整段反白;多行的不反白(接著打字會蓋掉整段)
+}
+
 /** 正在收起、握不住焦點的那一層:已設成 inert,或 Radix 浮層已進收起(兩者同一刻發生,誰的 observer 先跑不一定)。 */
-const CLOSING_LAYER_SELECTOR = ['[inert]', ...['menu', 'dialog', 'alertdialog'].map((role) => `[role="${role}"][data-state="closed"]`)].join(',')
+const CLOSING_LAYER_SELECTOR = '[inert], :is([role="menu"], [role$="dialog"])[data-state="closed"]'
 
 /** `pointAtContent` 寫過的值:分頁內容的 `id` 後來換了,認得出上一個是我們寫的 */
 const pointedTo = new WeakMap<Element, string>()
@@ -592,8 +615,8 @@ const yieldedTo = new WeakMap<Element, () => void>()
 
 /** 一層的還焦點處理跑完之後記:擋掉了、焦點也還掉著 = 它不還 → 讓給它的那一層照舊還。 */
 function noteDeclinedReturn(event: Event): void {
-  const layer = event.currentTarget
-  if (!event.defaultPrevented || !(layer instanceof Element)) return
+  const layer = layerOf(event)
+  if (!event.defaultPrevented || !layer) return
   const active = layer.ownerDocument.activeElement
   if (active && active !== layer.ownerDocument.body && !active.closest(CLOSING_LAYER_SELECTOR)) return
   declinedReturn.add(layer)
@@ -640,7 +663,7 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
   // 沒登記、呼叫端也沒給退路 → 從它原來的位置找(上方 landingNear)。整頁一站都沒有 → 照舊交給它
   const live = connected(opener)
   const target = (canTakeFocus(live) ? live : null)
-    ?? (opener ? connected(takeRemovedOpenerReplacement(opener, surface instanceof Element ? surface : null)) : null)
+    ?? (opener ? connected(takeRemovedOpenerReplacement(opener, surface)) : null)
     ?? connected(fallback?.())
     ?? (opener && !(surface && leftOpen.has(surface)) ? landingNear(opener) : null)
     ?? live
@@ -758,6 +781,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     if (!node || observed.has(node)) return
     observed.add(node)
     const doc = node.ownerDocument
+    doc.addEventListener('keydown', wrapWhileFading)
     // 右鍵選單的錨點只有 `aria-labelledby` 找得到,而且比它開在上面的那一項先拆掉
     const trigger = radixTriggerOf(node) ?? triggerByLabel(node)
     if (trigger) triggerAtOpen.set(node, trigger)
@@ -774,6 +798,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     }
     const observer = new MutationObserver(() => {
       const closed = node.getAttribute('data-state') === 'closed'
+      fading[closed ? 'add' : 'delete'](node)
       if (closed && !handledRef.current && node.isConnected) {
         handledRef.current = true
         // 先 inert 再搬焦點(見上方說明:modal 的焦點鎖可能還掛著);inert 不會同步改 activeElement,下面的判斷照舊看得到焦點在內容裡
@@ -808,18 +833,14 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     // 還開著、還看得到 = 不是關閉:外包 `Suspense` 的內容重新載入後放回來,FocusScope 重掛時會補派上一份的卸載。照做會把焦點推出去,小面板就自己關掉。
     // (`<Activity>` 藏起來時也還是 open,但看不到:照舊還焦點)
     const at = layerOf(event) as HTMLElement | null
+    fading.delete(at!)
     if (at?.dataset.state === 'open' && at.checkVisibility?.()) return event.preventDefault()
     if (handledRef.current) {
       handledRef.current = false
-      const layer = layerOf(event)
-      const doc = layer?.ownerDocument
-      const active = doc?.activeElement
+      const active = at?.ownerDocument.activeElement
       // modal:焦點還掉著(在內容裡或掉到 body)、沒被使用者帶到別處 → 照原路再還一次(見上方說明 (2));其餘擋掉第二次
-      const lost = !active || active === doc?.body || !!layer?.contains(active)
-      if (!(latest.current.modal && lost)) {
-        event.preventDefault()
-        return
-      }
+      const lost = !active || active === at?.ownerDocument.body || !!at?.contains(active)
+      if (!(latest.current.modal && lost)) return event.preventDefault()
     }
     latest.current.onCloseAutoFocus?.(event)
     noteDeclinedReturn(event)
