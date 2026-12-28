@@ -70232,14 +70232,15 @@
       },
       "title": "表單欄位裡唯讀的單選,選項名稱比灰框長時會換行,往上下跑出灰框",
       "rootCause": "readonly-radio-in-field-long-label-spills",
-      "valueGate": "recordOnly",
+      "valueGate": "①",
       "suggestion": "跟 Select 唯讀一樣:截成一行、滑過或停上去出全文",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.168,這一版修不修還沒定。看得到的情形:欄位裡、唯讀、選項名稱比灰框長,三個條件同時成立,字會蓋到上面的欄位標籤",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168(這一版做完)。①:規格 packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md:80「編輯、唯讀、停用都一樣,滑過框裡任何一處或鍵盤停上去」,唯讀的單選沒有照做:選項名稱比灰框長時換行,蓋到上面的欄位標籤",
       "evidence": [
-        "2026-12-28 量:長網址在固定高 32px 的灰框裡折成三行,蓋到標籤;同一版改長網址折行時量到,那次的改動沒有讓它變差"
+        "2026-12-28 量:長網址在固定高 32px 的灰框裡折成三行,蓋到標籤;同一版改長網址折行時量到,那次的改動沒有讓它變差",
+        "做完:components/RadioGroup/radio-group.tsx:截成一行,滑過、鍵盤停上去出全文"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "doneRef": "0.1.0-beta.168"
     }
   ],
   "nonTaskPrompts": [
