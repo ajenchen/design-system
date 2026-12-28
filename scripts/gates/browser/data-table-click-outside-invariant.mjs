@@ -23,6 +23,9 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「出現或拿掉錯誤訊息 → 同一顆(鉛筆、勾選框)」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「→ 那一格自己,畫得出焦點框,離開後就不再是停靠點」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「格裡自己能停的東西(人員欄的大頭貼)不搶這一站」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「接到同一列的下一欄,沒有才上一欄」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「從格裡打開的對話框還開著 → 焦點留在對話框」
+// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鍵盤移除接力 > 規則 「**同一列的下一欄 → 上一欄**(格停在那一格本身,不停在格裡的按鈕;表頭停在那一欄的第一個控件)」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「焦點仍在同一列、同一欄、同一個位置的那一顆;它打開的對話框關掉,焦點還給現在的那一顆,打開時它的字換了也一樣」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「被遮到一段時整格橫捲出來」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「拖到軌道最底,一次就看得到最後一列;拖到最頂 = 第一列」
