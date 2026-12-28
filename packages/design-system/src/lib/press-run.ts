@@ -7,7 +7,7 @@
  * 各家對照住 `components/Dialog/dialog.spec.md`「A11y 預設」Overlay click。同一支監聽也管「按在遮罩上焦點去哪」(同一節)。
  * 落在剛打開的對話框裡也一樣:連點「刪除」,第二下剛好按在確認框的「刪除」上,框一閃就真的刪了 → 裡面的東西收不到這一下的 mousedown、click、dblclick。
  *
- * 使用者:所有對話框裡面的那一下(本檔最後那個監聽)、浮層的「點外面」(本檔 `outsidePressGuard`,由 `lib/overlay-modal-mask.ts`、`lib/toast-focus.ts` 接)、`components/TimePicker/time-columns.tsx`、
+ * 使用者:所有對話框裡面的那一下(本檔最後那個監聽)、浮層的「點外面」(本檔 `outsidePressGuard`,由 `lib/overlay-modal-mask.ts`、`lib/toast-focus.ts`、並存的 Dialog 與 FileViewer 接)、`components/TimePicker/time-columns.tsx`、
  * `patterns/horizontal-overflow/horizontal-overflow.tsx` `useRevealSelected`(分頁、標籤列、縮圖列)、`components/Pagination/pagination.tsx`(頁碼)。
  */
 
@@ -52,8 +52,8 @@ export const isStrayRepeat = (event: MouseEvent, thing: Element): boolean => eve
  * 左鍵的點外面 Radix 等到 click 才問(`@radix-ui/react-dialog` 1.3 `deferPointerDownOutside`),那時這一下的 mousedown 已經來過;
  * 右鍵按下當場就問,觸控的連點次數各家瀏覽器給的不一樣 —— 兩種都照舊。
  */
-export const outsidePressGuard = <P extends Event, E extends CustomEvent<{ originalEvent: P }>>(keeps: (press: P) => boolean) =>
-  (handler: ((event: E) => void) | undefined) => (event: E) => {
+export const outsidePressGuard = <P extends Event>(keeps: (press: P) => boolean) =>
+  <E extends CustomEvent<{ originalEvent: P }>>(handler: ((event: E) => void) | undefined) => (event: E): void => {
     const press = event.detail.originalEvent as P & PointerEvent
     if (press.button || press.pointerType !== 'mouse' || press.target !== stray) {
       handler?.(event)

@@ -34,7 +34,7 @@
  * 規則與各家對照住 `components/Dialog/dialog.spec.md`「A11y 預設」Overlay click。
  *
  * 使用者:`lib/modal-parts.tsx`(DialogOverlay / SheetOverlay 共用的遮罩)、`components/Dialog/dialog.tsx`(DialogContent)、`components/Sheet/sheet.tsx`(SheetContent)、
- * `components/FileViewer/file-viewer.tsx`(一般 modal 的遮罩與本體)。並存(`persistentElements`)走非 modal、沒有這個遮罩,不經這裡。
+ * `components/FileViewer/file-viewer.tsx`(一般 modal 的遮罩與本體)。`lib/overlay-coexistence.ts` 讀 `placed`(誰先掛上、誰在底下)。並存(`persistentElements`)走非 modal、沒有這個遮罩,不經這裡。
  * 沒有遮罩的非 modal Dialog / Sheet / FileViewer(並存、`modal={false}`)上「點通知不算點外面」由 `lib/toast-focus.ts` `withToastInteraction` 接。
  * 閘:`scripts/gates/browser/layer-order-invariant.mjs` C3(modal 開著時 Toast 吃得到指標、真指標滑過暫停、點了對話框還開著、
  * 遮罩底下的觸發鈕點不到;`--selftest` 拿掉遮罩標記必紅、遮罩不吃指標必紅)。
@@ -59,4 +59,4 @@ export function pressedAboveModalMask({ target, clientX = -1, clientY = -1 }: Po
 }
 
 /** 接 modal 內容的 `onPointerDownOutside`:按在畫在遮罩上面的東西 → 不關;連點的後半段也不關(`lib/press-run.ts`) */
-export const withModalMaskOutsidePress = /* @__PURE__ */ outsidePressGuard<PointerEvent, CustomEvent<{ originalEvent: PointerEvent }>>(pressedAboveModalMask)
+export const withModalMaskOutsidePress = /* @__PURE__ */ outsidePressGuard(pressedAboveModalMask)

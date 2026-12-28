@@ -45,7 +45,7 @@ interface WheelGesture {
   /** 已經由這裡接手在捲哪一個 */
   taken: { scroller: Element; axis: Axis } | null
   /** 接手期間才掛的那支會擋的監聽,停手多久後拿掉的計時 */
-  release: ReturnType<typeof setTimeout> | null
+  release?: ReturnType<typeof setTimeout>
 }
 /** 一份文件上正在看的東西 */
 interface Watch {
@@ -60,7 +60,7 @@ const watches = new WeakMap<Document, Watch>()
 
 /** 一份文件一筆,建了就一直留著。不寫在 `watch` 裡:在那裡建,它會一直抓著第一個浮層,關掉之後整塊都收不回來 */
 function createWatch(doc: Document): Watch {
-  const gesture: WheelGesture = { start: null, at: Number.NEGATIVE_INFINITY, taken: null, release: null }
+  const gesture: WheelGesture = { start: null, at: Number.NEGATIVE_INFINITY, taken: null }
   const created: Watch = {
     gesture,
     boxes: [],
@@ -136,11 +136,10 @@ function watchEdge(doc: Document, current: Watch): void {
 /** 這次手勢從現在起歸這個捲動區:之後的每一下(指標落到哪裡都算)由 `onHeld` 接著捲,停手就放掉 */
 function hold(doc: Document, gesture: WheelGesture, scroller: Element, axis: Axis): void {
   gesture.taken = { scroller, axis }
-  clearTimeout(gesture.release ?? undefined)
+  clearTimeout(gesture.release)
   doc.addEventListener('wheel', onHeld, { capture: true, passive: false })
   gesture.release = setTimeout(() => {
     doc.removeEventListener('wheel', onHeld, { capture: true })
-    gesture.release = null
   }, 2 * WHEEL_GESTURE_GAP_MS)
 }
 

@@ -1288,7 +1288,7 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 //(逐像素對照的結果:governance/planning/2026-12-17-bl011-scroll-performance-evidence.md「4-14」)。
 // 覆蓋 = 上帶 ∪ 已掛載段 ∪ 下帶 = 整個捲動區,**恆真,與時序無關**。
 // **2026-12-23 起每一列都是預估高的表只有一帶(`all`),從頭鋪到底、捲動時不動**;已掛載的那一段由一塊不透明的底(`.dtMountedGround`)蓋住,
-// 逐幀路徑上只有那一塊的 `top` / `height`。原因:帶一改位置或大小,瀏覽器就把畫面上看得到的骨架底磚全部作廢重畫(只移一列:中央區 28 塊,
+// 逐幀路徑上只有那一塊的 `top` / `height`。它帶 `isolate`:畫面不變,給無障礙檢查(axe)看的 —— axe 把黏住的 `under` 排到它上面,每個字就變成「底下有圖,判不出對比」。原因:帶一改位置或大小,瀏覽器就把畫面上看得到的骨架底磚全部作廢重畫(只移一列:中央區 28 塊,
 // 理想 7 塊);新畫面啟用時合成器已經往前捲,前緣那一排還沒畫好就露白一格。有列長高的表仍是兩帶(圖案要接在最後一列下緣,整帶本來就會變)。
 // **墊底的那一塊(`under`,2026-12-24)**:每個面板最底下再鋪一份同樣的圖案,跟可視範圍一樣高、用 `position: sticky` 黏在可視範圍上。
 // 上面那幾帶跟著內容捲,前緣新露出的磚要現畫,合成器先捲過去時還沒畫好就填底色(兩核的電腦用滑鼠滾輪快滾,量到連續 3–4 張、約半張表只剩底色;證據檔 4-24);
@@ -7201,7 +7201,7 @@ function DataTableInner<TData extends RowData>(
     const panelRows = (cols: typeof leftCols, out: Map<number, React.ReactNode>) => (
       <>
         {skeletonBands(cols)}
-        {mounted.map((seg, i) => <div key={`cover-${i}`} aria-hidden="true" data-row-shell-cover="" className={cn('dtMountedGround absolute', coverX)} style={{ ...seg, pointerEvents: 'none' }} />)}
+        {mounted.map((seg, i) => <div key={`cover-${i}`} aria-hidden="true" data-row-shell-cover="" className={cn('dtMountedGround absolute isolate', coverX)} style={{ ...seg, pointerEvents: 'none' }} />)}
         {[...out.values()]}
       </>
     )

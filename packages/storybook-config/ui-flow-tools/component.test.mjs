@@ -11,7 +11,6 @@ const { addComponentSource, componentNames, componentOf, componentsFailed, compo
           // 預設來源是安裝的套件，這裡由 installed 與 drawn 代替。
           stripTypeScriptTypes(readFileSync(source, 'utf8'))
             .replace("import('@qijenchen/design-system')", 'globalThis.installed()')
-            .replace("import('@qijenchen/design-system/components/Avatar')", 'globalThis.installedAvatar()')
             .replace("import('lucide-react')", 'globalThis.drawn()'),
         ).toString('base64')
     )
@@ -28,10 +27,11 @@ const exports = { Button: forward, Field, Dialog, DialogTrigger, SheetTrigger: D
 const Product = () => {}
 // 設計系統的 Storybook 同時有原始碼和安裝的套件兩份元件。
 const InstalledButton = () => {}
-globalThis.installed = async () => ({ Button: InstalledButton })
-// 選單列與空狀態用的是少了在線點的那一份頭像，套件根部沒有匯出，另外從頭像自己的入口讀。
-const PlainAvatar = { $$typeof: Symbol.for('react.memo'), type: a }
-globalThis.installedAvatar = async () => ({ DataAvatar: PlainAvatar })
+// 選單列與空狀態用的是少了在線點的另一份頭像，由同一個函式做出來，沒有匯出。
+const makeAvatar = (dot) => ({ $$typeof: Symbol.for('react.memo'), type: { $$typeof: Symbol.for('react.forward_ref'), displayName: 'Avatar', render: () => dot } })
+const PlainAvatar = makeAvatar(false)
+const makePortal = () => Object.assign(() => {}, { displayName: 'OverlayPortal' })
+globalThis.installed = async () => ({ Button: InstalledButton, Avatar: makeAvatar(true), DialogPortal: makePortal(), SheetPortal: makePortal() })
 // 圖示套件把同一個圖示用好幾個名稱匯出。displayName 是現行的那一個。
 const drawing = (displayName) => ({ $$typeof: Symbol.for('react.forward_ref'), render: a, displayName })
 const [Svg, Funnel, Plus, Notice] = [undefined, 'Funnel', 'Plus', 'CircleExclamationPoint'].map(drawing)
@@ -199,6 +199,12 @@ test('空狀態與選單列用的精簡版頭像，照樣標成 Avatar', () => {
   const { main, svg } = tree(element(Field, { icon: Funnel }), 'section', element(PlainAvatar, { icon: Funnel }), 'div', 'main', Funnel, 'svg')
   assert.deepEqual(identify(main), { within: 'Avatar' })
   assert.deepEqual(componentOf(svg, main).within, 'Avatar')
+  // 名稱與程式都一樣才算同一個。產品自己的 Avatar 同名，另一個元件恰好同一段程式，都不標成 Avatar。
+  // 兩個公開元件名稱與程式都一樣時，沒匯出的那一份分不出是誰，也不標。
+  const { type } = PlainAvatar
+  for (const other of [{ ...type, render: a }, { ...type, displayName: 'Logo' }, { ...type, displayName: undefined }, makePortal()]) {
+    assert.deepEqual(identify(tree(element(other), 'main').main), {})
+  }
 })
 
 test('圖示顯示套件現行的名稱，舊名一起列', () => {

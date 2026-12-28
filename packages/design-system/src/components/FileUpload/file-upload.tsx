@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
-import { focusAfterCollectionRemoval, focusableContainer, relayDetachingItem } from '@/design-system/lib/collection-removal-focus'
+import { COLLECTION_REMOVE_SELECTOR, focusableContainer, relayDetachingItem } from '@/design-system/lib/collection-removal-focus'
 import { canTakeFocus } from '@/design-system/lib/overlay-focus-return'
 import { Upload as UploadIcon, X } from 'lucide-react'
 import { formatBytes } from '@/design-system/lib/format-bytes'
@@ -139,26 +139,21 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   openRef?: React.Ref<() => void>
 }
 
-// 移除後的焦點接力:全 DS 一支 lib/collection-removal-focus.ts(2026-10-01 由本檔、Combobox、AgentPanel 輸入盒三份收成;
-// 基準是被點到的那顆 ×,焦點在列上(路線乙:列是停靠點、× 不在 Tab 路上)時照樣接到下一顆 ×、沒有則前一顆、再沒有回上傳鈕 / 拖放區)
-function focusAfterFileRemoval(current: HTMLButtonElement) {
-  // 清單容器兩種元素都可能(唯讀 ul / 可操作 grid div,見下方 fileListNode),用資料屬性找
-  const list = current.closest<HTMLElement>('[data-file-upload-list]')
-  const owner = list?.parentElement?.querySelector<HTMLElement>('[data-file-upload-owner]') ?? null
-  focusAfterCollectionRemoval(list, { removed: current, fallback: owner })
-}
+/** 使用者按了 × 的那一列;問過才刪、晚一點才拿掉的也認得 */
+let asked: Element | null = null
 
 /**
- * 一列。不是按 ×、從外面被拿掉(別人刪了它、上傳失敗後產品收走)時,焦點在它裡面、或在從它打開的選單裡 → 同一條「鍵盤移除接力」。
- * 落點是**列本身**,不是下一列的 ×:使用者沒有要刪,停在 × 上再按一下 Enter 會刪錯檔。拆掉的那一刻列還在、記得住位置,拆完才搬(`relayDetachingItem`)。
+ * 一列。拿掉的那一刻焦點在它裡面、或在從它打開的選單與確認框裡 → 「鍵盤移除接力」(全 DS 一支 lib/collection-removal-focus.ts):下一列 → 上一列 → 上傳鈕 / 拖放區。
+ * 真的拿掉了才搬:先問再刪、按了取消,焦點還在原本那顆 ×。那一刻列還在、記得住位置,拆完才搬(`relayDetachingItem`)。
+ * 自己按 × 刪的落在 ×;從外面被拿掉的(別人刪了它、上傳失敗後產品收走)落在**列本身**:使用者沒有要刪,停在 × 上再按一下 Enter 會刪錯檔。
  */
 function FileRow({ as: Tag = 'div', ...props }: React.HTMLAttributes<HTMLElement> & { as?: 'div' | 'li' }) {
   const ref = React.useRef<HTMLElement>(null)
   useLayoutEffect(() => () => {
     const row = ref.current, list = row?.parentElement, root = list?.parentElement
     if (!row || !list || !root) return
-    const owner = root.querySelector<HTMLElement>('[data-file-upload-owner]')
-    relayDetachingItem(row, getFileRows(list), root, () => (canTakeFocus(owner) ? owner : focusableContainer(root)))
+    const owner = root.querySelector<HTMLElement>('[data-file-upload-owner]'), mine = asked === row, rows = getFileRows(list)
+    relayDetachingItem(row, mine ? rows.map((el) => el.querySelector<HTMLElement>(COLLECTION_REMOVE_SELECTOR) ?? el) : rows, root, () => (canTakeFocus(owner) ? owner : focusableContainer(root)), mine ? {} : undefined, rows.indexOf(row))
   }, [])
   return <Tag ref={ref as React.Ref<never>} {...props} />
 }
@@ -391,7 +386,7 @@ const FileUpload = /* @__PURE__ */ withStatics({
           data-collection-remove
           // 不擋冒泡(BL-214):放在 FileItem `actions` 裡,整列自己略過落在鈕上的點擊(ROW_OWN_CLICK);清單也不在拖放區裡,不會開檔
           onClick={(e) => {
-            focusAfterFileRemoval(e.currentTarget)
+            asked = e.currentTarget.closest('[data-file-upload-row]')
             onRemove(f.id)
           }}
           className="text-fg-muted hover:text-fg-secondary"

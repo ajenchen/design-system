@@ -15,7 +15,8 @@ export const MUTANTS = [
     // F-datatable-person-landing:那一列的表格也放在對話框裡,名單收起、握著焦點的搜尋框卸載後焦點同樣停在對話框外框
     // F-opener-gone:「對話框裡的清單刪到空」(BL-1083)—— 從列上的 ⋯ 選單刪掉最後一列,觸發鈕跟著不見,對話框的焦點鎖先把焦點停在外框;不認外框 = 沒人接
     // F-bulk-remove 不連帶(BL-1368 起):對話框裡全部移除時,表格沒認出焦點掉了,也會替拿掉的那一列留落點(relayRemovedFocus),批次動作列收掉時問得到;兩處一起拿掉才會紅
-    expectRed: ['F-datatable-edit-in-dialog', 'F-datatable-person-landing', 'F-select-pick-in-dialog', 'F-opener-gone', 'F-more-gone'],
+    // F-press-no-focus(BL-1476):對話框裡的按鈕按了沒拿到焦點,焦點停在對話框外框;不認外框 = 認不出剛按的是哪一顆
+    expectRed: ['F-datatable-edit-in-dialog', 'F-datatable-person-landing', 'F-select-pick-in-dialog', 'F-opener-gone', 'F-more-gone', 'F-press-no-focus'],
     apply: (src) => replaceOnce(src, /return !!host && now !== host && now\.contains\(host\)/, 'return false'),
   },
   {
@@ -265,39 +266,40 @@ export const MUTANTS = [
     expectRed: ['F-popover-titled'],
     apply: (src) => replaceOnce(src, /return label\.hasAttribute\('aria-haspopup'\) && \(!controls \|\| controls === content\.id\) \? label : null/, 'void controls; return label'),
   },
+  // 這一段好幾道連帶 F-hovercard-focus / F-hovercard-row-gone(BL-1475):名片跟 Alert 一樣是會自己消失的一塊,按過裡面的按鈕再收掉,焦點走同一條往回問的路
   {
     id: 'opener-gone-no-landing',
     what: '開啟者停用了、或不見了時不從它原來的位置找(2026-12-24 前的寫法:焦點掉到 body;BL-1031)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-opener-gone', 'F-covered-landing', 'F-inert-opener', 'F-more-gone', 'F-opener-gone-closing'],
+    expectRed: ['F-opener-gone', 'F-covered-landing', 'F-inert-opener', 'F-more-gone', 'F-opener-gone-closing', 'F-hovercard-focus', 'F-hovercard-row-gone'],
     apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener && [^\n]+ \? landingNear\(opener\) : null\)\n/, '\n'),
   },
   {
     id: 'opener-gone-leaves-dialog',
     what: '開啟者在外層對話框裡停用時,到底下的整個頁面去找下一站(modal 的焦點鎖外面)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-alert-return', 'F-opener-gone', 'F-more-gone'],
+    expectRed: ['F-alert-return', 'F-opener-gone', 'F-more-gone', 'F-hovercard-row-gone'],
     apply: (src) => replaceOnce(src, /const layer = home\.closest<HTMLElement>\(OVERLAY_SELECTOR\)/, 'const layer: HTMLElement | null = null'),
   },
   {
     id: 'opener-gone-skips-alert-origin',
     what: '跟 Alert 一起消失的開啟者不問 Alert「焦點進來之前在哪」,改落在旁邊的控件',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-opener-gone'],
+    expectRed: ['F-opener-gone', 'F-hovercard-focus', 'F-hovercard-row-gone'],
     apply: (src) => replaceOnce(src, /\n {4}if \(to\) return to\n {2}\}\n {2}const home/, '\n    void to\n  }\n  const home'),
   },
   {
     id: 'opener-gone-asks-blocks-only',
     what: '跟自己那一層一起消失的開啟者只問 Alert、批次動作列,不問對話框(BL-1052:對話框的按鈕關掉自己、同一下打開下一個,下一個關掉後焦點掉到 body)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-opener-gone'],
+    expectRed: ['F-opener-gone', 'F-hovercard-focus', 'F-hovercard-row-gone'],
     apply: (src) => replaceOnce(src, /const before = asked\.has\(el\) \? null : recordedOpener\(el\)/, "const before = asked.has(el) || !el.matches('[data-focus-layer]') ? null : recordedOpener(el)"),
   },
   {
     id: 'opener-gone-asks-one-layer',
     what: '只往回問一層:連續換開三個對話框,最後一個關掉後找不到最早打開的那一顆',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-opener-gone'],
+    expectRed: ['F-opener-gone', 'F-hovercard-row-gone'],
     apply: (src) => replaceOnce(src, /\(takeRemovedOpenerReplacement\(before\) \?\? landingNear\(before, new Set\(\[\.\.\.asked, el\]\)\)\)/, 'takeRemovedOpenerReplacement(before)'),
   },
   {
@@ -326,22 +328,23 @@ export const MUTANTS = [
     what: '不見了的開啟者不記排在它前面的是誰,改給還在的那一塊裡第一個(自己做的清單刪掉中間一列,焦點跳回第一列)',
     file: 'lib/overlay-focus-return.ts',
     // F-return-loop 連帶(BL-1368):Alert 原來位置的下一站同樣由這裡找
-    expectRed: ['F-alert-return', 'F-opener-gone', 'F-return-loop', 'F-more-gone', 'F-opener-gone-closing'],
+    // F-hovercard-row-gone 連帶(BL-1475):名片連同人名那一列一起不見,下一個人名同樣由這裡找
+    expectRed: ['F-alert-return', 'F-opener-gone', 'F-return-loop', 'F-more-gone', 'F-opener-gone-closing', 'F-hovercard-row-gone'],
     apply: (src) => replaceOnce(src, /const after = opener\.isConnected \? opener : prev\?\.isConnected \? prev : null/, 'const after = opener.isConnected ? opener : null as Element | null; void prev'),
   },
   {
     id: 'opener-gone-lands-in-previous',
     what: '從排在前面那一個的裡面開始找,不是從它後面(刪掉中間一列,焦點落在前一列)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-opener-gone'],
+    expectRed: ['F-opener-gone', 'F-hovercard-row-gone'],
     apply: (src) => replaceOnce(src, / && !after\?\.contains\(el\)\n/, '\n'),
   },
   {
     id: 'opener-gone-unknown-place-skips-block',
     what: '認不出原來的位置時整塊跳過去,不給那一塊裡第一站',
     file: 'lib/overlay-focus-return.ts',
-    // N-esc-tab-modal 連帶(BL-1450):「程式打開,開著時觸發鈕停用」那一格,同樣由這裡往下找
-    expectRed: ['F-opener-gone', 'F-opener-gone-closing', 'N-esc-tab-modal'],
+    // N-esc-tab-modal 不連帶(BL-1450):「程式打開,開著時觸發鈕停用」那一格直接還觸發鈕,不往下找(守它的是 opener-guess-over-disabled-trigger)
+    expectRed: ['F-opener-gone', 'F-opener-gone-closing'],
     apply: (src) => replaceOnce(src, / && !after\?\.contains\(el\)\n/, ' && !(after ?? home).contains(el)\n'),
   },
   {
@@ -384,7 +387,7 @@ export const MUTANTS = [
     // F-remove-direct 連帶:不知道它是從哪一列開出來的,記下焦點停在哪也接不到那一列
     // N-esc-tab-modal 連帶(BL-1450):「程式打開」那幾格,收起那一刻只剩打開時記下的觸發鈕認得出來
     expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away', 'F-tab-removed', 'F-remove-direct', 'N-esc-tab-modal', 'F-hovercard-focus', 'F-hovercard-row-gone'],
-    apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /layerOpeners\.set\(content, chain\)/, 'Object.assign(content, { chain })'), /recordedOpener\(content\), canTakeFocus/, 'openerNow((content as unknown as { chain?: OpenerChain } | null)?.chain), canTakeFocus'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
+    apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /layerOpeners\.set\(content, chain\)/, 'Object.assign(content, { chain })'), /recordedOpener\(content\), atOpen/, 'openerNow((content as unknown as { chain?: OpenerChain } | null)?.chain), atOpen'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
   },
   {
     id: 'opener-lost-with-layer',
@@ -612,38 +615,64 @@ export const MUTANTS = [
   },
   {
     id: 'fileupload-no-removed-basis',
-    what: 'FileUpload 不以被點的 × 為基準(焦點在列上時退回上傳鈕)',
+    what: 'FileUpload 自己按 × 刪的也當成從外面拿掉(接到列,不是下一顆 ×)',
     file: 'components/FileUpload/file-upload.tsx',
-    expectRed: ['F-remove'],
-    apply: (src) => replaceOnce(src, /focusAfterCollectionRemoval\(list, \{ removed: current, fallback: owner \}\)/, 'focusAfterCollectionRemoval(list, { fallback: owner })'),
+    expectRed: ['F-remove', 'F-remove-asked'],
+    apply: (src) => replaceOnce(src, /mine = asked === row/, 'mine = false'),
+  },
+  // ── 按 × 之後產品先問、不讓刪 ──
+  ...[
+    ['combobox', '標籤', 'components/Combobox/combobox.tsx', /undefined : \(\) => onChange\?\.\(value\.filter\(x => x !== v\)\)\)/, (now) => `undefined : () => { ${now}; onChange?.(value.filter(x => x !== v)) })`],
+    ['attachments', '附件', 'components/AgentPanel/agent-panel.tsx', /if \(attachment\) onRemove\(attachment\)/, (now) => `${now}; if (attachment) onRemove(attachment)`],
+    ['upload', '檔案', 'components/FileUpload/file-upload.tsx', /(?=onRemove\(f\.id\)\n)/, (now) => `${now}; `],
+  ].map(([id, name, file, at, early]) => ({
+    id: `remove-early-${id}`,
+    what: `按${name}的 × 當下就把焦點搬到下一顆(修前):按了取消、不讓刪,焦點已經不在原本那顆`,
+    file,
+    expectRed: ['F-remove-asked'],
+    apply: (src) => replaceOnce(src, at, early("Array.from(document.activeElement!.closest('[data-host]')?.querySelectorAll<HTMLElement>('[data-collection-remove]') ?? []).find((_, i, all) => all[i - 1] === document.activeElement)?.focus()")),
+  })),
+  {
+    id: 'remove-asked-dialog-lost',
+    what: '焦點停在從 × 打開的確認框裡時不記位置(問完刪最後一顆,跑到輸入框或欄位)',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-remove-asked'],
+    apply: (src) => replaceOnce(src, /if \(held\.layers\.length\) replaceRemovedOpener/, 'if (false) replaceRemovedOpener'),
+  },
+  {
+    id: 'remove-renewed-row',
+    what: '整列都換了節點時不照原本排第幾找(拿掉一個附件、產品重新給一次 → 跑到輸入框)',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-remove-asked'],
+    apply: (src) => replaceOnce(src, /now\[at\] \?\? now\[now\.length - 1\] \?\? /, ''),
   },
   // ── 不是按 ×、從外面被拿掉的標籤 / 人員 / 附件 ──
   {
     id: 'remove-outside-dropped',
     what: '× 從外面被拿掉時不接力(修前:焦點掉到頁面)',
     file: 'lib/collection-removal-focus.ts',
-    expectRed: ['F-remove-outside'],
+    expectRed: ['F-remove-outside', 'F-remove-asked', 'C-composer-keyboard', 'B-overflow'],
     apply: (src) => replaceOnce(src, /const to = landing\?\.\(\)/, 'const to = null as HTMLElement | null'),
   },
   {
     id: 'remove-outside-card',
     what: '「+N」卡裡的 × 不算這一列的',
     file: 'lib/collection-removal-focus.ts',
-    expectRed: ['F-remove-outside'],
-    apply: (src) => replaceOnce(src, / \|\| document\.getElementById\(this\.props\.card\)\?\.contains\(held\)/, ''),
+    expectRed: ['F-remove-outside', 'B-overflow'],
+    apply: (src) => replaceOnce(src, / \|\| !!card\?\.contains\(el\)/, ''),
   },
   {
     id: 'remove-outside-combobox',
     what: 'Combobox 的標籤列沒有接力(PeoplePicker 多選同一列)',
     file: 'components/Combobox/combobox.tsx',
-    expectRed: ['F-remove-outside'],
+    expectRed: ['F-remove-outside', 'F-remove-asked', 'B-overflow'],
     apply: (src) => replaceOnce(src, /<RemoveButtonRelay [^\n]*\/>/, ''),
   },
   {
     id: 'remove-outside-attachments',
     what: 'AgentPanel 輸入盒的附件列沒有接力',
     file: 'components/AgentPanel/agent-panel.tsx',
-    expectRed: ['F-remove-outside'],
+    expectRed: ['F-remove-outside', 'C-composer-keyboard', 'F-remove-asked'],
     apply: (src) => replaceOnce(src, /<RemoveButtonRelay [^\n]*\/>/, ''),
   },
   {
@@ -728,7 +757,7 @@ export const MUTANTS = [
     // Combobox「+N」浮出清單裡的 × 不在欄位的接力序上,一律交給退路(觸發區)—— 同一個根因連帶紅 B-overflow(焦點掉到 body,之後離開欄位 onBlur 不跑)
     // DataTable 內建清空落在表格本身也走這一支 → F-remove-table-empty 連帶紅;確認框清空那一下由「落點被重掛」的補救(rescue)接住,不連帶(2026-11-29 --only 實跑)
     // F-remove-direct 連帶:清空那一步沒有落點,停在表格裡看不見的捲動停點
-    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-remove-direct', 'F-remove-outside'],
+    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-remove-direct', 'F-remove-outside', 'F-remove-asked'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = next ?? prev'),
   },
   // ── 觸發鈕被捲走(2026-12-26,BL-1234)──
@@ -805,7 +834,7 @@ export const MUTANTS = [
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
     // F-remove-table-own 的第二步、「混合內容」範例的取消收藏、F-remove-ring-* 也從 ⋯ 選單移除,落點就是在選單關閉這一步交焦點 → 連帶紅
     // F-tab-removed 連帶:從分頁尾的「⋯」選單刪的兩格同一步
-    expectRed: ['F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key', 'F-opener-gone', 'F-tab-removed', 'F-more-gone'],
+    expectRed: ['F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key', 'F-opener-gone', 'F-tab-removed', 'F-more-gone', 'F-hovercard-row-gone'],
     apply: (src) => replaceOnce(src, /returnFocusToOpener\(event, trigger, \{ noTrigger: [^}]+\}\)/, 'if (trigger?.isConnected) returnFocusToOpener(event, trigger)'),
   },
   {
@@ -920,7 +949,7 @@ export const MUTANTS = [
     what: '原來那一塊只要停用著就不找下一站,不管有沒有面板蓋著(產品自己把清單停用時刪掉一列,焦點掉到 body;BL-1389)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-covered-landing', 'F-inert-opener'],
-    apply: (src) => replaceOnce(src, /home === doc\.documentElement\) return null/, "home === doc.documentElement || home.closest('[inert]')) return null"),
+    apply: (src) => replaceOnce(src, /home\.matches\('body,html'\)\) return null/, "home.matches('body,html') || home.closest('[inert]')) return null"),
   },
   {
     id: 'shell-main-no-wait',
@@ -1087,7 +1116,7 @@ export const MUTANTS = [
     id: 'relay-ring-hides-keyboard',
     what: '程式放焦點時一律說不畫框(鍵盤移除後看不到焦點在哪)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-remove-ring-key', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-opener-gone'],
+    expectRed: ['F-remove-ring-key', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-opener-gone', 'F-hovercard-focus', 'F-hovercard-return'],
     apply: (src) => replaceOnce(src, /  if \(by\.kind !== 'pointer'\) return target\.focus\(options\)\n/, ''),
   },
   {
@@ -1465,7 +1494,7 @@ export const MUTANTS = [
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
     // 其餘五列連帶(BL-1083):選單關閉時,登記過的移除接力也改由 returnFocusToOpener 用「打開它的那一顆」去問(修前選單自己問一次);
     // 不記得是哪一顆 = 連登記過的落點都問不到,從 ⋯ 選單移除的每一種都掉到 body。跟 menu-close-no-relay 同一組列
-    expectRed: ['F-opener-gone', 'F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key', 'F-tab-removed', 'F-more-gone'],
+    expectRed: ['F-opener-gone', 'F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key', 'F-tab-removed', 'F-more-gone', 'F-hovercard-row-gone'],
     apply: (src) => replaceOnce(src, / \?\? openedFromRef\.current\n/, ' ?? null\n'),
   },
   {
@@ -1536,7 +1565,7 @@ export const MUTANTS = [
     id: 'menu-row-gone-forgets-place',
     what: '選單打開時不記觸發鈕原來排在哪(同一種情況,找不到下一站;BL-1083)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-opener-gone', 'F-more-gone'],
+    expectRed: ['F-opener-gone', 'F-more-gone', 'F-hovercard-row-gone'],
     apply: (src) => replaceOnce(src, /rememberPlace\(openerOfLayer\(node\)\)/, ''),
   },
   // ── 批次動作列用完就不見(2026-12-24;bulk-action-bar.spec.md「本列消失時還焦點」)──
@@ -1544,7 +1573,7 @@ export const MUTANTS = [
     id: 'bulk-bar-no-return',
     what: 'BulkActionBar 沒接 useFocusLayer(用完就不見、焦點掉到 body)',
     file: 'components/BulkActionBar/bulk-action-bar.tsx',
-    expectRed: ['F-bulk-return', 'F-bulk-remove'],
+    expectRed: ['F-bulk-return', 'F-bulk-remove', 'F-entered-from-layer'],
     apply: (src) => replaceOnce(src, /const \{ onFocusCapture: recordOrigin, \.\.\.focusLayer \} = useFocusLayer<HTMLDivElement>\(ref\)/, 'void useFocusLayer; const focusLayer = { ref }; const recordOrigin = (event: React.FocusEvent) => void event'),
   },
   {
@@ -1603,7 +1632,8 @@ export const MUTANTS = [
     what: 'Alert 沒接 useFocusLayer(按 × 或句中連結後不見、焦點掉到 body;全選後經過擴選提示列才進批次動作列的也還不回去)',
     file: 'components/Alert/alert.tsx',
     // F-opener-gone 連帶:跟 Alert 同一下消失的開啟者,要靠 Alert 記著「焦點從哪一顆進來」才還得回去
-    expectRed: ['F-alert-return', 'F-bulk-return', 'F-bulk-remove', 'F-opener-gone'],
+    // F-entered-from-layer 連帶:小面板、選單開著時按提示的 ×,也靠它記著從哪一層進來
+    expectRed: ['F-alert-return', 'F-bulk-return', 'F-bulk-remove', 'F-opener-gone', 'F-entered-from-layer'],
     apply: (src) => replaceOnce(src, /const focusLayer = useFocusLayer<HTMLDivElement>\(ref, onFocusCapture\)/, 'void useFocusLayer; const focusLayer = { ref, onFocusCapture }'),
   },
   {
@@ -2043,7 +2073,7 @@ export const MUTANTS = [
     what: '開啟落點不認沒有搜尋框的清單(落到底部按鈕)',
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing-list'],
-    apply: (src) => replaceOnce(src, /, '\[cmdk-list\]'\]/, ']'),
+    apply: (src) => replaceOnce(src, /,\[cmdk-list\]'/, "'"),
   },
   {
     id: 'open-focus-list-without-option',
@@ -2106,14 +2136,6 @@ export const MUTANTS = [
     apply: (src) => replaceOnce(src, /focusableDisabled \? withoutAriaDisabledLook\(ownVariantClasses\) : ownVariantClasses,/, 'ownVariantClasses,'),
   },
   {
-    id: 'composer-no-removal-relay',
-    what: 'AgentPanel 輸入盒附件移除後不接力焦點',
-    file: 'components/AgentPanel/agent-panel.tsx',
-    expectRed: ['C-composer-keyboard'],
-    // 2026-10-13:附件列改用 OverflowTagList(與 Combobox 同一份可見數量測),容器 ref 改名 rowRef —— 突變錨點跟著改,拆掉的仍是同一件事
-    apply: (src) => replaceOnce(src, /    focusAfterCollectionRemoval\(rowRef\.current, \{ fallback: owner\.current \}\)\n    onRemove\(attachment\)/, '    onRemove(attachment)'),
-  },
-  {
     id: 'dialog-shell-ring',
     what: 'DialogContent 殼不抑制焦點框(2026-11-26 前:沒有可聚焦控件時開啟落點退回殼,畫出 2px 框;產品 canary 回報 C11)',
     file: 'components/Dialog/dialog.tsx',
@@ -2159,7 +2181,7 @@ export const MUTANTS = [
     what: '開啟落點不認 DS 下拉的 role="combobox" 觸發欄位(2026-12-04 前三支浮層的選擇器只認 input / textarea / select / button;b160 審查 N9)',
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing'],
-    apply: (src) => replaceOnce(src, /'button', '\[role="combobox"\]', /, "'button', "),
+    apply: (src) => replaceOnce(src, /select,button,\[role="combobox"\],/, 'select,button,'),
   },
   {
     id: 'open-focus-info-first',
@@ -2210,21 +2232,21 @@ export const MUTANTS = [
     what: '開啟落點不認 role="slider"(BL-1450 修前):第一欄是評分或滑桿時跳到第二欄',
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing-fields'],
-    apply: (src) => replaceOnce(src, /'\[role="slider"\]', /, ''),
+    apply: (src) => replaceOnce(src, /\[role="slider"\],(?=\[data-file-upload-owner\],\[cmdk-list\])/, ''),
   },
   {
     id: 'open-focus-no-dropzone',
     what: '開啟落點不認上傳拖放區(BL-1450 修前):第一欄是附件時跳到第二欄',
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing-fields'],
-    apply: (src) => replaceOnce(src, /'\[data-file-upload-owner\]', /, ''),
+    apply: (src) => replaceOnce(src, /\[data-file-upload-owner\],(?=\[cmdk-list\])/, ''),
   },
   {
     id: 'open-focus-any-role-button',
     what: '開啟落點把所有 role="button" 都算進來:表單上面可點的步驟搶走焦點',
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing-fields'],
-    apply: (src) => replaceOnce(replaceOnce(src, /'\[data-file-upload-owner\]', /, `'[role="button"]', `), /,\[data-file-upload-owner\],/, `,[role="button"],`),
+    apply: (src) => replaceOnce(replaceOnce(src, /\[data-file-upload-owner\],(?=\[cmdk-list\])/, '[role="button"],'), /,\[data-file-upload-owner\],/, `,[role="button"],`),
   },
   {
     id: 'open-focus-button-before-field',
@@ -2458,7 +2480,7 @@ export const MUTANTS = [
     what: '開啟落點認得 roving 群組,但落第一項、不看選中的那一項(4bb42b4c1 前自寫選擇器的落點)',
     file: 'lib/roving-list-keyboard.ts',
     expectRed: ['F-open-landing-roving'],
-    apply: (src) => replaceOnce(src, /isCurrent: \(item\) => states\.get\(item\)\?\.selected === true,/, ''),
+    apply: (src) => replaceOnce(src, /firstTabStop\(holds, \(s\) => !s\.ariaDisabled, \(s\) => s\.selected\)/, 'firstTabStop(holds, (s) => !s.ariaDisabled, () => false)'),
   },
   {
     id: 'dialog-open-landing-own-selector',
@@ -2912,7 +2934,7 @@ export const MUTANTS = [
     // F-remove-direct 連帶:小面板掛在錨點上,關閉時沒有還焦點
     // F-more-gone、F-reload-return 連帶(BL-1450):小面板開著、觸發鈕不見或整塊重新載入過,也由這一支找回去的地方;
     // F-toast-layer、F-entered-from-layer 連帶:小面板開著時去按通知、導覽卡、提示,收掉後同樣靠這一支
-    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-aside-return', 'F-scroll-away', 'F-inert-opener', 'F-open-landing-own', 'F-remove-direct', 'F-more-gone', 'F-reload-return', 'F-toast-layer', 'F-entered-from-layer'],
+    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-aside-return', 'F-scroll-away', 'F-inert-opener', 'F-open-landing-own', 'F-remove-direct', 'F-more-gone', 'F-reload-return', 'F-toast-layer', 'F-entered-from-layer', 'F-press-no-focus'],
     apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false\)/, 'const focusReturn = { recordOnFocusEntry: (consumer: any) => consumer, onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
   },
   {
@@ -3025,7 +3047,7 @@ export const MUTANTS = [
     what: '非 modal 浮層把通知當成點外面(2026-12-22 前:並存 Dialog / 非 modal Sheet / 並存 FileViewer 開著時點通知就關)',
     file: 'lib/toast-focus.ts',
     expectRed: ['F-toast-outside', 'F-toast-shortcut', 'F-toast-coexist-esc'],
-    apply: (src) => replaceOnce(src, /\(press\) => handingBack \|\| inToastList\(press\.target\)/, '() => false'),
+    apply: (src) => replaceOnce(src, /\(press: PointerEvent \| FocusEvent\) => handingBack \|\| inToastList\(press\.target\)/, '() => false'),
   },
   {
     id: 'create-single-stays-open',
@@ -3556,7 +3578,7 @@ export const MUTANTS = [
     what: 'FileViewer 在被蓋住的那一份裡照樣當作開著(整頁按鍵與 inert 各做兩次)',
     file: 'components/FileViewer/file-viewer.tsx',
     expectRed: ['L-menu-viewer-coexist'],
-    apply: (src) => replaceOnce(src, /const open = openState && !covered/, 'const open = openState'),
+    apply: (src) => replaceOnce(src, /useCoexistOpen\(openState && !covered, /, 'useCoexistOpen(openState, '),
   },
   {
     id: 'covered-ends-before-overlay-leaves',

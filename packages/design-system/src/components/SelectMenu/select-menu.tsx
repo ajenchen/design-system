@@ -5,6 +5,7 @@ import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { named } from '@/design-system/lib/named-component'
 import type { SelectMenuFilterOption, SelectMenuOption, SelectMenuGroupConfig } from '@/design-system/components/SelectMenu/select-menu-option'
 import { Popover, PlainPopoverContent as PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { Command, CommandInput, CommandList, CommandEmpty, CommandLoading, CommandGroup, CommandItem, PlainCommandItem, type CommandActiveOption } from '@/design-system/components/Command/command'
@@ -248,7 +249,7 @@ export interface SelectMenuProps {
 // 保留但不附著(consumer 想取 trigger DOM 直接在 children 上自己 ref)。className 合併到
 // PopoverContent(contextually 最接近 user-facing surface)。
 // 主體只有一份,一列用哪一顆由呼叫端給(做法見 menu-item.tsx 的 createRow)
-const createSelectMenu = (Item: typeof CommandItem) => React.forwardRef<HTMLElement, SelectMenuProps>(function SelectMenu({
+const createSelectMenu = (Item: typeof CommandItem) => named('SelectMenu', React.forwardRef<HTMLElement, SelectMenuProps>(function SelectMenu({
   options,
   groups,
   value,
@@ -756,10 +757,9 @@ const createSelectMenu = (Item: typeof CommandItem) => React.forwardRef<HTMLElem
       </RowSizeProvider>
     </Popover>
   )
-})
+}))
 
 const SelectMenu = /* @__PURE__ */ createSelectMenu(CommandItem)
-SelectMenu.displayName = 'SelectMenu'
 
 /** @internal 選項從不帶頭像的清單用:同一個主體,給了 `avatar` 也不畫。 */
 export const PlainSelectMenu = /* @__PURE__ */ createSelectMenu(PlainCommandItem)

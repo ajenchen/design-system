@@ -280,7 +280,7 @@ export const TAG_MUTANTS = {
 const SWAPS = { field: FIELD_MUTANT, count: COUNT_MUTANT, fragment: FRAGMENT_MUTANT, crumb: CRUMB_MUTANT, badge: BADGE_MUTANT, ...TAG_MUTANTS }
 export async function measure({ mutate = false } = {}) {
   mkdirSync(join(ROOT, 'scripts/.gate-bundles'), { recursive: true })
-  // 浮層的 Portal 在靜態渲染下不畫(要 document):換成就地畫的 div(只換 Portal 與 Root,其餘匯出照真的套件,它多匯出什麼都跟著有);浮層「打開的那一輪先不畫」(overlay-portal.tsx NextPass)在只跑一輪的靜態渲染下永遠不畫,換成第一輪就畫;右側面板的寬要瀏覽器量,換成固定值。這些替身都不碰被測的插槽判斷。
+  // 浮層的 Portal 在靜態渲染下不畫(要 document):換成就地畫的 div(只換 Portal 與 Root,其餘匯出照真的套件,它多匯出什麼都跟著有);浮層「打開的那一輪先不畫」(overlay-portal.tsx Layer)在只跑一輪的靜態渲染下永遠不畫,換成第一輪就畫;右側面板的寬要瀏覽器量,換成固定值。這些替身都不碰被測的插槽判斷。
   const inPlace = {
     name: 'render-in-place',
     setup(b) {
@@ -294,7 +294,7 @@ export async function measure({ mutate = false } = {}) {
         const { readFileSync } = await import('node:fs')
         const src = readFileSync(args.path, 'utf8')
         const wait = 'const [ready, setReady] = React.useState(false)'
-        if (src.split(wait).length !== 2) throw new Error('替身點找不到(儀器失效):overlay-portal.tsx 的 NextPass 已改寫')
+        if (src.split(wait).length !== 2) throw new Error('替身點找不到(儀器失效):overlay-portal.tsx 的 Layer 已改寫')
         return { contents: src.replace(wait, wait.replace('false', 'true')), loader: 'tsx' }
       })
       // ChipGroup 的溢出選單鈕要量得到捲動才畫:固定成「放不下」

@@ -215,13 +215,14 @@ const buttonVariants = cva(
         lg: 'h-field-lg px-3 min-w-20 text-body-lg leading-compact gap-1',
       },
     },
+    // danger 三組只寫跟變體自己不同的那幾條;一樣的(primary 的白字、text 的灰底、底層的透明框)照變體
     compoundVariants: [
       // primary + danger → 紅底白字（立即不可逆操作）
       {
         variant: 'primary',
         danger: true,
         class: [
-          'bg-error text-on-emphasis border-transparent',
+          'bg-error',
           'hover:bg-error-hover',
           'active:bg-error-active',
           // 開啟中 = 自己的 hover(同 primary 分支,2026-09-29 C13)
@@ -235,7 +236,7 @@ const buttonVariants = cva(
         variant: 'secondary',
         danger: true,
         class: [
-          'bg-surface text-error border-error',
+          'text-error border-error',
           'hover:text-error-hover hover:border-error-hover',
           'active:text-error-active active:border-error-active',
           // 開啟中 = 自己的 hover(error-hover),不是 secondary 的 primary-hover(inline-action.spec.md「互動狀態」表 overlay 開啟列;
@@ -251,8 +252,8 @@ const buttonVariants = cva(
         danger: true,
         class: [
           'text-error',
-          'hover:bg-neutral-hover hover:text-error-hover',
-          'active:bg-neutral-active active:text-error-active',
+          'hover:text-error-hover',
+          'active:text-error-active',
           // 開啟中 = 自己的 hover 配對:底色沿用 text 的 data-[state=open]:bg-neutral-hover,字補上 error-hover(同 secondary+danger 註解)
           'data-[state=open]:text-error-hover',
           'aria-disabled:not-aria-pressed:hover:text-error aria-disabled:not-aria-pressed:active:text-error',
@@ -489,12 +490,9 @@ const withoutAriaDisabledLook = (classes: string) => classes.split(/\s+/).filter
 // 圖示大小跟原生相同時才等於原生的 startIcon / endIcon(`<a><Download size={16} />下載報表</a>` 與 `startIcon={Download}` 同一個 DOM 形狀、同幾何;
 // 前面的圖示 = 下方 iconSize:xs / sm / md 16、lg 20;尾端箭頭 = DISCLOSURE_INDICATOR_SIZE 10 / 12 + DISCLOSURE_INDICATOR_STROKE_PX + absoluteStrokeWidth)。
 // 大小不同(例 lucide 預設 24)時圖示照它自己的大小排,字跟著右移 —— 本函式不改使用端圖示的大小。
-// 只有空白的那段不包(flex 容器本來就不畫它)。沒有字可包 → 原樣交回同一個值,呼叫端不 clone。
-// 子節點不是 ReactNode 陣列 / 字(例:render-prop 函式)也原樣交回。
+// 只有空白的那段不包(flex 容器本來就不畫它)。沒有字可包(含子節點是 render-prop 函式)→ 交回 null,呼叫端不 clone。
 const labelSpan = (content: React.ReactNode, key?: string) => <span key={key} className="px-1" data-button-label="">{content}</span>
-function wrapAsChildLabel(content: React.ReactNode): React.ReactNode {
-  if (typeof content === 'string' || typeof content === 'number') return String(content).trim() === '' ? content : labelSpan(content)
-  if (!Array.isArray(content)) return content
+function wrapAsChildLabel(content: React.ReactNode): React.ReactNode[] | null {
   const out: React.ReactNode[] = []
   let run: Array<string | number> = []
   let wrapped = false
@@ -504,12 +502,12 @@ function wrapAsChildLabel(content: React.ReactNode): React.ReactNode {
     else { out.push(labelSpan(run, `button-label-${out.length}`)); wrapped = true }
     run = []
   }
-  for (const node of (content as React.ReactNode[]).flat(Infinity) as React.ReactNode[]) {
+  for (const node of [content].flat(Infinity) as React.ReactNode[]) {
     if (typeof node === 'string' || typeof node === 'number') run.push(node)
     else { flush(); out.push(node) }
   }
   flush()
-  return wrapped ? out : content
+  return wrapped ? out : null
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
@@ -759,7 +757,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     let slotChild = children
     if (asChild && !textLink && !resolvedIconOnly && React.isValidElement<{ children?: React.ReactNode }>(children)) {
       const label = wrapAsChildLabel(children.props.children)
-      if (label !== children.props.children) slotChild = React.cloneElement(children, undefined, ...(Array.isArray(label) ? label : [label]))
+      if (label) slotChild = React.cloneElement(children, undefined, ...label)
     }
     // 兩種元素(使用端的 / 原生 button)都掛的那一份;各自的 disabled、onClick 規則不同,寫在各自那裡、排在這一份後面
     const sharedProps = {

@@ -327,7 +327,7 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 - **這裡跟別家不同**,照實寫:Carbon「One modal should never trigger another modal.」(<https://carbondesignsystem.com/patterns/dialog-pattern/>)、Atlassian「Don't use dialogs to trigger other dialogs, as this is inaccessible and confusing.」(<https://atlassian.design/components/modal-dialog/usage>)都建議不要疊。
 - **建議:好幾步的流程在同一個對話框裡換步驟**,不要一步開一層 —— 使用者會看不出自己在第幾步。這講的是流程怎麼排,不是層數限制。
 - 每一層照「寬度檔位」選自己的寬,不因為疊著就換檔(確認框照樣 `sm`)【AI 推導】。
-- **DS 保證**(每一層都一樣,產品不用寫):Esc 與點外面只關最上面那一層;關掉後焦點回到下一層裡打開它的那一顆;每一層各有自己的遮罩,底下的層點不到、讀屏也讀不到;整頁直到最後一層關掉才恢復捲動。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` 疊三層走一遍。
+- **DS 保證**(每一層都一樣,產品不用寫):Esc 與點外面只關最上面那一層;關掉後焦點回到下一層裡打開它的那一顆;每一層各有自己的遮罩,底下的層變暗、點不到、讀屏也讀不到(並存疊並存也一樣【AI 推導 2026-12-28】:下面那個本體自己鋪同一個遮罩色,壓在常駐區上面的部分也一起暗,疊幾個都只暗一次);整頁直到最後一層關掉才恢復捲動。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` 疊三層走一遍;並存疊並存是 O-stack-*。
 
 ---
 
@@ -335,7 +335,10 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 
 有自己 URL 的內容開著時,指定的常駐區域(代理面板、評論側欄)要**仍然可用**;它對宿主其餘部分仍然是 modal。沒有自己 URL 的對話框(確認框)不傳 `persistentElements`,維持一般 modal、蓋在常駐區域之上。由來:代理原則 v14 條 A / B(`governance/planning/2026-09-06-agent-principles-v14.md`)。
 
-- **怎麼開**:`<Dialog persistentElements={() => [panelEl]}>`。Root 自動走 Radix `modal={false}`(否則 Radix 的 `hideOthers` 會把常駐區域一起關掉),DS 再把其餘一切設成 `inert`(`lib/overlay-coexistence.ts` `inertOutside`)。頁面上不屬於任何控件的播報區 `[aria-live]`(Toast 區、DS 播報)保留、照常念;控件裡的播報區跟著被擋住的控件一起 inert。
+- **怎麼開**:`<Dialog persistentElements={() => [panelEl]}>`。Root 自動走 Radix `modal={false}`(否則 Radix 的 `hideOthers` 會把常駐區域一起關掉),DS 再把其餘一切設成 `inert`(`lib/overlay-coexistence.ts` `inertOutside`)。寫成行內函式就好,不用自己固定參照。比它晚打開的浮層(確認框、下拉、側板)不管掛在哪裡都照常能用:整頁的外框、`portalContainer`、`body` 都一樣;產品自己掛的小層也是,只要不佔版面(`fixed`、`absolute`)或掛在 `body`。開著時頁面換了一塊(換頁、上面多一條橫幅),新的那一塊佔版面,跟著停用【AI 推導 2026-12-28】。頁面上不屬於任何控件的播報區 `[aria-live]`(Toast 區、DS 播報)保留、照常念;控件裡的播報區跟著被擋住的控件一起 inert。
+- **底下已經有一般對話框或側板時**(例:編輯訂單的側板上面再開「新增客戶」):這一次照一般對話框開 —— 掛在 `body`、`z-50`、同一種遮罩、只關它自己,`portalContainer` 不看【AI 推導 2026-12-28】。常駐區這時已經被底下那個擋住,沒有東西可以並存;照並存的層級開會整個被蓋住。看的是打開的那一刻(一進頁面就兩層都開著的,例如重新整理,也一樣):開著之後上面再疊確認框不改判,打開的同一下就跳出來的(「還原上次的草稿?」)也一樣 —— 先掛上的才算在底下。例外:一進頁面三層就都開著(側板或一般對話框、並存的這一個、並排寫在它後面的確認框)→ 並存的這一個蓋在確認框上面;確認框寫在它的 `DialogContent` 裡就在最上面。同一下把底下那個關掉、換這一個打開,照舊並存。`FileViewer` 同一條。做法 `lib/overlay-coexistence.ts` `useCoexistOpen`;`persistentElements` 只傳給 `DialogContent`、外層自己寫 `modal={false}` 的也一樣,但內容在畫出來之前會多掛一次,所以傳在 `Dialog`(Root)。
+- **底下已經有掛在 `body` 的並存對話框時**:這一次也掛 `body`,`portalContainer` 不看【AI 推導 2026-12-28】—— 那個容器在頁面裡,已經被底下那個蓋住、停用。兩個都傳了同一個 `portalContainer` 的照舊放在裡面。
+- **`persistentElements` 要一直傳**,AI 面板收著時也傳(回空陣列,或回一個一直都在的容器,`useAppShell().coexistence.persistentElements` 就是):打到一半才打開或收掉面板,字都留著,打開的面板馬上能用。不要寫成「面板開著才傳」:並不並存在打開那一刻定下來,沒傳就打開的,中途才傳 → 字留著,但常駐區要等下次打開才能用;傳了又變成沒傳 → 字留著,當作沒有東西要保留【AI 推導 2026-12-28】。
 - **遮罩**:Radix 在非模態不畫 Overlay,DS 自己畫 `CoexistenceMask`(`fixed inset-0`),在每個常駐節點的位置挖洞;洞裡沒有遮罩像素也沒有命中區,常駐區域照常可見可點;洞外點下去是「外部點擊」→ 關閉(modal 語意),所以遮罩自己不設 `inert`:設了會穿過它按到頁面,沒關的那一下焦點就掉到頁面。洞的座標以遮罩自己的盒子為原點(遮罩可能被傳送進帶 transform 的畫布)。
   - **洞只挖給「點得到或畫得出來」的盒子**:常駐節點底下 `display:contents` 的殼與 `pointer-events:none` 的定位圖層不算,往下找子節點;`<svg>` / `<img>` / `<canvas>` / `<video>` 即使 pointer-events:none 也算。否則與舞台等大的裁切圖層會被當成洞,整張遮罩被挖空(user 2026-09-09 問為何關閉 agent 之後,原本 dialog 該有的遮罩就消失了)。
   - **遮罩不得用 clip-path 挖洞**(2026-12-09,BL-215):洞用 `mask-image` 畫(圓洞一層放射漸層;圓角矩形、膠囊、直角的洞拼成多層 mask),命中區由遮罩裡一張不畫像素的 `<svg>` 接(外框與所有洞連成一筆畫的 evenodd path;遮罩本身不接指標),兩者都由 `../../lib/overlay-mask-geometry.ts` `maskShape` 算。為什麼:下游 owner 的 Chrome 156 在並存定位框裡把每一種 clip-path 挖洞都畫成全暗(user 原話逐字「a,b,c,d,e,x都是暗的」,X 是「沒有洞」的對照格),DS 的無頭 Chromium 卻畫對、量不到 —— 改這裡的畫法要以實機讀回驗收。閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS8、`scripts/tests/test-overlay-mask-geometry.mjs`(判定 `scripts/lib/clip-path-shape.mjs`)。
@@ -345,9 +348,11 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 - **框外事件的守衛**(`lib/overlay-coexistence.ts` `createPersistentGuard`,Dialog 與 FileViewer 共用):非模態會把「指標按在框外 / 焦點跑到框外」當關閉訊號,並存時三種目標**不算框外**:
   1. 常駐節點子樹(含 AI agent 浮層的遮罩,連它蓋在 App Bar 上的那一段),否則把焦點移進代理面板就會把對話框關掉。焦點在常駐區域內時的 Esc 也不關對話框,留給那一區的控件;焦點回到這一層再按才關(`lib/overlay-escape.ts` `withOverlayEscape` 的第三個參數,FileViewer 同一條)。AI agent 的入口鈕除外:面板收起後焦點在它上面,按了照舊關這一層。
   2. 常駐區**自己開出來的浮層**(入口鈕右鍵選單、面板裡的 Select / Popover;portal 到 body,用觸發器的 `aria-controls` / `aria-owns` 認回來),**含它關閉中的階段**(關閉中仍會收到一次焦點,認過的浮層 id 要記住)。打開這個對話框的那一顆就在常駐區裡時,對話框自己不算:在它裡面按 `Esc` 照樣關。
-  3. 疊在上面的另一個 dialog;**裝著它的外層 dialog 不算**(外層是宿主,點宿主空白照關)。
+  3. 疊在上面的另一個 dialog;**裝著它的外層 dialog 不算**(外層是宿主,點宿主空白照關)。兩個並存疊著時,下面那一層已經被上面那一層停用 → 按遮罩只關上面那一層(本檔「疊層」)。
 
-  三條都以「**按下當時**」的目標判斷:觸控延到 click 才判框外,那時點下去的東西可能已被卸載,所以用 pointerdown 捕獲階段記下的傳遞路徑(`composedPath()`)判;焦點事件沒有按下,照此刻的祖先鏈判。
+  產品自己掛了 `onPointerDownOutside` / `onFocusOutside` / `onInteractOutside`(例:改過才擋關閉)→ 兩個都跑,產品的先;常駐區照樣不算框外【AI 推導 2026-12-28】。
+
+  三條都以「**按下當時**」的目標判斷:觸控與滑鼠左鍵都延到 click 才判框外,那時點下去的東西可能已被卸載,所以用 pointerdown 捕獲階段記下的傳遞路徑(`composedPath()`)與那一刻的常駐節點判 —— 常駐節點本身被換掉(入口鈕按下去變成面板)也不算框外;焦點事件沒有按下,照此刻的祖先鏈判。
 - **捲動**:並存時**舞台鎖捲動**(它對宿主其餘部分仍然是 modal),**常駐區自己的捲動照常**。(2026-09-29 定,待辦總帳 OE13;user 原話「第二題照你建議」—— 建議由 AI 提出、user 採納)
   - 機制 = Radix 同款 `RemoveScroll shards`:Content 是鎖的根、常駐節點是 shards(只擋它捲到底之後的溢出),其餘一切的 wheel / touchmove 被擋;疊上一般 modal 時由它的鎖接手。DS 要自己掛,是因為 Radix 只在 modal 分支鎖([dialog.tsx](https://github.com/radix-ui/primitives/blob/main/packages/react/dialog/src/dialog.tsx)),並存走 `modal={false}`;`react-remove-scroll` 因此是 DS 直接相依(exact `2.7.2`,與 Radix 相依同版)。
   - body 有捲軸才拿掉並補寬(`removeScrollBar` 保留預設),並排佈局開關對話框時常駐側欄不位移。
@@ -428,14 +433,14 @@ Radix Dialog 自動處理：
 - **確認框的後果句要綁成說明**:確認 / 危險操作框的後果句(例「刪除後無法復原」)寫在 body、不是 `DialogDescription` 時,給那一句一個 `id`、`DialogContent` 傳 `aria-describedby` 指向它 —— 讀屏開啟時連同標題一起念出後果,畫面不變(Radix 誤報缺說明的警告由 DS 消掉)。只綁那一句短的;body 是清單、表格或好幾段時不綁(W3C APG 對話框「Optionally, the aria-describedby property is set on the element with the dialog role」,同一條接著說這幾種要省略,<https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/>)。範例:展示「危險操作」、AgentPanel 刪除對話框(`../AgentPanel/agent-panel.tsx`)。閘 `scripts/gates/browser/overlay-story-contract-invariant.mjs` R7。
 - **Esc 關閉**：**一次只少一層,而焦點所在的控件自己那一層也算一層**(規則與出處 `ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」):對話框裡改過的欄位(接 `useFormValidation`)/ 就地編輯中 / 表格的格游標 / 拖曳中 → 第一下 Esc 由控件撤銷,對話框不關,第二下才關;乾淨的控件按 Esc 直接關〔UD-U1021-28〕。**輸入法組字中的 Esc 不關**(那一下是在取消選字)。控件收下的那一下,consumer 的 `onEscapeKeyDown` 不會被呼叫(`../../lib/overlay-escape.ts` `withOverlayEscape`)。
 - **Focus return**：關閉的那一刻(不等 250ms 收起動畫;時機、以及開啟它的那一顆停用或不見了時給誰,規則住 `ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」)焦點返回開啟它的元素,同時撤掉這次開啟加在頁面上的 `aria-hidden`、把淡出中的對話框設成 `inert`。DS 預設就做(`../../lib/overlay-focus-return.ts`,FileViewer 同一支),consumer 不必自己記:
-  - 有 `DialogTrigger` → 還給它;**受控 `open`、沒有 `DialogTrigger`**(普通按鈕 / 列上動作 / 快捷鍵開的)→ 還給開啟那一刻記下的開啟者。一般 modal 按遮罩收起也還;並存(`persistentElements`)時按外面收起不還(不搶焦點)。
+  - 有 `DialogTrigger` → 還給它;**受控 `open`、沒有 `DialogTrigger`**(普通按鈕 / 列上動作 / 快捷鍵開的)→ 還給開啟那一刻記下的開啟者。一般 modal 按遮罩收起也還;並存(`persistentElements`)時按外面收起不還(不搶焦點),只有打開它的那一顆在另一個還開著的對話框或小面板裡時才還(本檔「疊層」)【AI 推導 2026-12-28】。
   - 開啟者住在一個會跟著關掉的選單 / 浮層裡(列上的 ⋯ 選單項開了對話框)→ 還給那個選單的觸發鈕(W3C dialog 關閉後焦點「回到打開它的那個元素,或在它消失時合理的替代」,<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/dialog-modal/dialog-modal-pattern.html#L96-L101>)。
   - **從疊在上面的確認框關掉整個對話框**(例:按 × 問「要放棄未儲存的修改?」→「不儲存並關閉」)→ 回這個對話框的開啟者,同直接按 × 關的去處。寫法:確認框在自己的 `onCloseAutoFocus` 先 `preventDefault()` 再把對話框關掉(Sheet 同)。
   - 要送去別處 → 在 `onCloseAutoFocus` 先 `preventDefault()` 再自己 focus。
   - 並存(`persistentElements`)仍在內容卸載時才還:宿主的 inert 綁在卸載。
   - 閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-menu-fileviewer、F-confirm-close-parent。
 - **Overlay click**：點擊 overlay 關閉（可透過 `onPointerDownOutside` 阻止）
-  - **按在遮罩上,當成按在對話框自己的空白處**(Sheet、並存、AI 面板浮層的遮罩同一條;FileViewer 本體鋪滿視窗,只有並存時遮罩的外段按得到):按下時離開正在填的那一格、焦點到對話框外框,放開才問要不要關。沒關的(右鍵、產品擋住、先問「要放棄修改?」再留下來)焦點因此還在對話框裡,不掉到頁面。
+  - **按在遮罩上,當成按在對話框自己的空白處**(Sheet、並存、AI 面板浮層的遮罩同一條;FileViewer 本體鋪滿視窗,只有並存時遮罩的外段按得到):按下時離開正在填的那一格、焦點到對話框外框,放開才問要不要關。沒關的(右鍵、產品擋住)焦點因此還在對話框裡,不掉到頁面。先問「要放棄修改?」再留下來 → 回到正在填的那一格,接著打【AI 推導 2026-12-28,同本節「回到打開它的那個元素」:問之前握著焦點的是那一格,外框只是過場】;按 Esc 問的一樣回那一格,按關閉鈕問的回關閉鈕。
   - **連點的後半段不算點外面**(Sheet、FileViewer、並存同一條):雙擊打開對話框的東西(行事曆的一天、一顆按鈕、一個選單項)時,第二下落在剛蓋上來的遮罩上 → 不關,焦點也留在原本的落點,接著打的字不會丟。在「關掉前先問」的遮罩上連點,詢問同樣留著。
   - **也不算按到對話框裡的東西**【AI 判斷 2026-12-28】:第二下剛好落在裡面的按鈕、勾選框、連結上 → 不算,檢視器裡的圖也不會因此放大。例:雙擊「刪除」,確認框的「刪除」剛好在滑鼠底下 → 框留著,等使用者看過再按。只擋第二下,第三下起照算。
     - 只管這一下剛打開的那一層。同一層裡換內容、或導覽卡當場換成下一張 = 接著操作 → 每一下都算,連按「下一步」按幾下就走幾步。對話框關掉、換成另一個對話框算剛打開,例:「編輯」裡按「刪除」換成確認框 → 第二下不算。

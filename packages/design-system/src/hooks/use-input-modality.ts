@@ -159,15 +159,15 @@ function onPointerMove(e: PointerEvent) {
 // 所以它惰性掛是安全的 —— 指標搶得到反白時必定早已有訂閱者。掛上後不再卸載。
 // 掛在 window(不是 document):理由見檔頭「監聽掛在 window 的 capture 階段」—— 必須早於元件 effect 掛上的 window 捕獲監聽。
 if (typeof window !== "undefined") {
-  window.addEventListener("keydown", onKeyDown, { capture: true })
-  window.addEventListener("pointerdown", onPointerDown, { capture: true })
-  window.addEventListener("click", onClick, { capture: true })
+  window.addEventListener("keydown", onKeyDown, true)
+  window.addEventListener("pointerdown", onPointerDown, true)
+  window.addEventListener("click", onClick, true)
 }
 let _movingHooked = false
 function ensureListening() {
   if (_movingHooked || typeof document === "undefined") return
   _movingHooked = true
-  document.addEventListener("pointermove", onPointerMove, { capture: true })
+  document.addEventListener("pointermove", onPointerMove, true)
 }
 
 function seedFromFocusVisible() {

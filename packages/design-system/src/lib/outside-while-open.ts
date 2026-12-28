@@ -27,7 +27,7 @@ export function outsideWhileOpen<T extends HTMLElement, P extends object>(
       // Radix 每次重繪都換一支 ref,同一個節點只看一次
       if (!node || turnedAt.has(node)) return
       turnedAt.set(node, 0)
-      new MutationObserver(() => turnedAt.set(node, performance.now())).observe(node, { attributes: true, attributeFilter: ['data-state'] })
+      new MutationObserver(() => turnedAt.set(node, performance.now())).observe(node, { attributeFilter: ['data-state'] })
     }, []))
     const props = { ...given } as Record<string, unknown>
     props.onPointerDownOutside ??= () => {}

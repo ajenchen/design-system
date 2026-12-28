@@ -99,7 +99,7 @@ import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl, useEscapeRegion } from '@/design-system/lib/overlay-escape'
 import { isOwnPointerTarget, keepFieldFocusOnPointerPress, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
-import { FoldedBody, RemoveButtonRelay, focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
+import { FoldedBody, RemoveButtonRelay } from '@/design-system/lib/collection-removal-focus'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import {
   ItemInlineAction,
@@ -1594,20 +1594,16 @@ function PromptAttachmentRow({
 }: {
   attachments: AgentPromptAttachment[]
   onRemove: (attachment: AgentPromptAttachment) => void
-  /** 這個複合輸入控件的主人(textarea):移除後焦點接力的終點、按 +N 卡裡的零件時焦點不離開它 */
+  /** 這個複合輸入控件的主人(textarea):按 +N 卡裡的零件時焦點不離開它 */
   owner: React.RefObject<HTMLTextAreaElement | null>
   overflowCardId: string
 }) {
-  const rowRef = React.useRef<HTMLDivElement>(null)
   const items = attachments.map((attachment) => ({ value: attachment.id, label: attachment.label }))
-  // 移除後的焦點接力(2026-10-01,待辦總帳 OE30;combobox.spec.md「Tag 操作 › 個別移除」同一條,全 DS 一支 lib/collection-removal-focus.ts):
-  // 焦點在某顆 × 上(鍵盤、或 textarea 沒握著焦點時滑鼠按下)→ 下一顆 × → 前一顆 → textarea;+N 卡裡的 × → 直接回 textarea。
-  // 修前焦點隨 × 卸載掉到 body,接著打的字不見(實測)。textarea 握著焦點時按 × 本來就不搬焦點(下方 onMouseDown / onOverflowMouseDown)。
+  // 焦點接到哪由外框的 `RemoveButtonRelay` 做(agent-panel.spec.md「焦點」),這裡不先搬:產品可能先問、或不讓刪。
+  // textarea 握著焦點時按 × 本來就不搬焦點(下方 onMouseDown / onOverflowMouseDown)。
   const remove = (id: string) => {
     const attachment = attachments.find((a) => a.id === id)
-    if (!attachment) return
-    focusAfterCollectionRemoval(rowRef.current, { fallback: owner.current })
-    onRemove(attachment)
+    if (attachment) onRemove(attachment)
   }
   return (
     // 附件列 28:Tag 相互間距 4、距內緣 4;單列不換行,溢出以 +N 收納。TAG_ROW_CONTAINER_CLASS:`relative` =「+N」量尺的定位容器、
@@ -1618,7 +1614,7 @@ function PromptAttachmentRow({
     // 不可改成 overflow-x-hidden —— 單軸 hidden 會把另一軸算成 auto)。
     // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md「7. AgentPromptInput(複合輸入盒)」附件列「相互間距 4、距內緣 4」
     // 間距用算「放得下幾顆」的同一個數:寫 `gap-1` 會跟瀏覽器字級放大,「+N」就被裁掉一截(字級 24)
-    <div ref={rowRef} className={cn(TAG_ROW_CONTAINER_CLASS, 'flex items-center overflow-x-clip px-1 pt-1')} style={{ gap: TAG_ROW_GAP_PX }}>
+    <div className={cn(TAG_ROW_CONTAINER_CLASS, 'flex items-center overflow-x-clip px-1 pt-1')} style={{ gap: TAG_ROW_GAP_PX }}>
       <OverflowTagList
         items={items}
         size="md"

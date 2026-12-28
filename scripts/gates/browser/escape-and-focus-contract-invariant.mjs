@@ -233,6 +233,7 @@
  *   F-remove           FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 焦點接到下一顆 ×(不是上傳鈕)
  *   F-fold-accordion   手風琴裡焦點所在的那一段被產品收起 → 那一段的標題(從裡面開的確認框按「送出」同時收起也算;一般與減少動態各一次);代理的思考塊回覆完自己收起同一條
  *   F-remove-outside   焦點在標籤 / 人員 / 附件的 × 上,那一項從外面被拿掉 → 照同一條順序接到下一顆 ×、清空回欄位(FileUpload 的檔案列在 overlay-shortcut-scope-invariant.mjs)
+ *   F-remove-asked     按標籤 / 附件 / 檔案的 ×,產品先問、按了取消,或不讓刪 → 焦點留在原本那顆 ×;問過才刪最後一顆 → 上一顆;拿掉後整列重新給一次 → 原來的位置
  *   F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(2026-11-29,下游工作區 H15 / H19)產品自組清單
  *                      (ul 三列、列尾 DS Button × 掛 data-collection-remove、列後面一份量寬用的隱形 ×,退路 fallback = 上方「新增成員」輸入框)用公開做法
  *                      focusAfterCollectionRemoval:中間那列 Enter → 下一列的 × / 最後一列 Enter → 上一列的 ×(隱形那一份不算)/ 從第一列連按三下 →
@@ -460,7 +461,7 @@
  *                      (AppShell 範例 LayersInsideMenu 本身;修前兩份互相標成 aria-hidden)。CTRL-menu-side(並排)/ CTRL-menu-outside(寫在側欄外)對照
  *   L-menu-widen       開著 Dialog 時放寬到並排 → 換成版面上那一份畫,過程中從不同時開兩份
  *   L-rail-popover     細列上先開著的 Popover 被 Menu 浮層蓋住 → 照舊收起,Menu 收回後不再冒出來
- *   L-menu-viewer-coexist  並存的 FileViewer(旁邊留一區可用)放在側欄裡 → 被蓋住那一份不把檢視器設成 inert
+ *   L-menu-viewer-coexist  並存的 FileViewer(旁邊留一區可用)放在側欄裡 → 被蓋住那一份不當作開著:檢視器不被設成 inert,按一下 → 只換一次檔
  *   K-cmdb-modal       「這一下 ⌘B 由誰處理」(與 Esc 分層同一類:按鍵歸焦點所在那一層):頁面有可收合側欄、modal「工作區設定」對話框裡是不可收合的設定導覽,
  *                      焦點在導覽上按 ⌘B → 背景頁側欄不切換、不寫 sidebar_state、沒人攔(sidebar.spec.md「持久化與快捷鍵」;2026-11-26 產品 canary 回報 C13)
  *   K-cmdb-none-cookie 不可收合的側欄經 useSidebar().setOpen 開關 → 不寫 sidebar_state(同上)
@@ -506,7 +507,7 @@
  *   Popover 不放頁首頁尾的護欄 → F-leave-page-back / F-leave-page-forward / F-leave-page-dropped / F-leave-page-clean;只少頁首那個 → F-leave-page-back;只少頁尾那個 → F-leave-page-forward / F-leave-page-dropped;沒打開也放 → F-leave-page-clean;
  *   並存浮層把剛從自己開出來的那一層也當成旁邊 → E-coexist-child-esc;
  *   內容自己先拿走焦點時不記開啟者 → F-self-focus-return / F-open-landing-own;Dialog、Sheet 不管產品指定的落點、Popover 產品沒擋預設時不接預設 → F-open-landing-own;開啟落點不認滑桿與評分 / 不認拖放區 / 把 role="button" 都算進來 → F-open-landing-fields;說明圖示排在頁尾按鈕前面 → F-open-landing-info-only;傳送門不擋同一次按住的重複按鍵(連帶 F-close-held-key)/ 子選單漏擋 / 只看焦點在不在浮層裡 / 放開之後還在擋 / 只認新掛上的層(收起動畫還沒播完就再打開) → F-open-held-key;只擋打開、不擋關掉 → F-close-held-key;每一層各掛一組監聽 → F-held-key-listeners;不讓可以填的欄位優先、不看打開當下看不看得到、唯讀或表格列裡的欄位也算、停的是一顆按鈕的欄位不算、開關也越過前面的按鈕、Popover 只在打開那一刻挑一次、先停欄位再搬走、分頁列的每頁筆數也算 → F-open-landing-field-first;停在圖示鈕時提示跳出來 → F-open-landing-quiet;不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-self-focus-return;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十二列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
- *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
+ *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 自己按 × 刪的當成從外面拿掉 → F-remove / F-remove-asked
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
  *   頁尾那一步退回自寫選擇器(Dialog / Sheet)→ F-open-landing-footer
@@ -520,7 +521,7 @@
  *   決策卡沒有高度上限 → F-decision-short;「混合內容」範例取消收藏不換頁 / 不接焦點 → F-unfavorite-page / F-unfavorite-focus
  *   結算 Enter 不 preventDefault → F-enter-commit;LinkInput Enter 一律 blur → F-link-enter-stay
  *   LinkInput 無效的 Enter 也記「要還焦點」、離開欄位不作廢 → F-link-enter-next;endAction 卸載不交焦點 → F-end-action;endAction 以名字當 key → F-end-action-keep
- *   輸入盒外框不留焦點 → C-composer-mouse;輸入盒不接力 → C-composer-keyboard
+ *   輸入盒外框不留焦點 → C-composer-mouse;輸入盒不接力 → C-composer-keyboard / F-remove-outside / F-remove-asked;按 × 當下就先搬 → F-remove-asked
  *   DatePicker 收起日曆不還焦點給輸入框 → F-date-return;共用的可聚焦停用握著焦點時仍轉原生 disabled → F-pagination / F-look / F-label-action;FieldLabelAction 不接共用那一份 → F-label-action;改名「儲存」空白仍可按 / 有字也按不了 → F-rename
  *   選值清單搜尋不去頭尾空白 → V-search-trim;打字重排、清空沒還原(各自一個)→ V-search-order;Command 不去空白 → V-command-trim,清空沒還原(清單、群組裡面各一個)→ V-command-order,
  *   還原時整份重掛 → V-command-row;0 筆的內容不能捲 → V-command-empty;
@@ -1881,8 +1882,8 @@ function AlertRetryScene() {
     </div>
   )
 }
-// F-bulk-*(2026-12-24):清單 + 批次動作列(hint = 全選後上方多一條擴選提示列,同 bulk-action-bar.spec.md「擴選提示列」)。always = 一直掛著、動作都放得下;wide = 有選取才掛、動作都放得下;沒有 = 有選取才掛(產品常見的寫法)、很窄(動作都收進「⋯」);boxed = 整塊放在對話框裡,動作列一直掛著(挑人對話框);preset = 頁面一打開就全部選好;beside = 清單旁邊還有一張沒選的表格
-function BulkBarScene({ list = 'table', always, wide = always, hint, boxed, preset, beside, folded, ownId }) {
+// F-bulk-*(2026-12-24):清單 + 批次動作列(hint = 全選後上方多一條擴選提示列,同 bulk-action-bar.spec.md「擴選提示列」)。always = 一直掛著、動作都放得下;wide = 有選取才掛、動作都放得下;沒有 = 有選取才掛(產品常見的寫法)、很窄(動作都收進「⋯」);boxed = 整塊放在對話框裡,動作列一直掛著(挑人對話框);preset = 頁面一打開就全部選好;beside = 清單旁邊還有一張沒選的表格;all = 產品自組清單上面有一顆「全選」,清空後停用
+function BulkBarScene({ list = 'table', always, wide = always, hint, boxed, preset, beside, folded, ownId, all }) {
   const [rows, setRows] = React.useState(RECIPIENTS)
   const [picked, setPicked] = React.useState(list === 'tree' && !preset ? ['p2'] : preset ? RECIPIENTS.map((r) => r.id).slice(0, preset === true ? undefined : preset) : [])
   const [asking, setAsking] = React.useState(null)
@@ -1902,8 +1903,9 @@ function BulkBarScene({ list = 'table', always, wide = always, hint, boxed, pres
       {list === 'table' && <DataTable columns={RCOLS.slice(0, 1)} data={rows} getRowId={(r) => r.id} getRowAriaLabel={(r) => '選取 ' + r.name} maxHeight="none" selectable
         selection={{ mode: 'include', ids: picked }} onSelectionChange={(next) => setPicked(next.ids)} />}
       {beside && <DataTable columns={RCOLS.slice(0, 1)} data={RECIPIENTS} getRowId={(r) => r.id} maxHeight="none" selectable selection={{ mode: 'include', ids: [] }} onSelectionChange={() => {}} />}
-      {list === 'own' && <div><input ref={addRef} aria-label="新增收件人" /><ul ref={listRef}>{rows.map((r) => (
-        <li key={r.id}><Checkbox aria-label={'選取 ' + r.name} checked={picked.includes(r.id)} onCheckedChange={(on) => setPicked((ids) => (on ? [...ids, r.id] : ids.filter((id) => id !== r.id)))} /></li>))}</ul></div>}
+      {list === 'own' && <div><input ref={addRef} aria-label="新增收件人" /><div ref={listRef}>
+        {all && <Checkbox aria-label="全選" disabled={!rows.length} checked={picked.length > 0} onCheckedChange={(on) => setPicked(on ? rows.map((r) => r.id) : [])} />}<ul>{rows.map((r) => (
+        <li key={r.id}><Checkbox aria-label={'選取 ' + r.name} checked={picked.includes(r.id)} onCheckedChange={(on) => setPicked((ids) => (on ? [...ids, r.id] : ids.filter((id) => id !== r.id)))} /></li>))}</ul></div></div>}
       {list === 'tree' && <TreeView aria-label="收件人" {...(preset ? { selectionMode: 'multiple', selectedIds: new Set(picked), onSelectedChange: (ids) => setPicked([...ids]) } : null)}>
         {folded ? <TreeItem id="team" label="業務部">{rows.map((r) => <TreeItem key={r.id} id={r.id} label={r.name} />)}</TreeItem> : rows.map((r) => <TreeItem key={r.id} id={r.id} label={r.name} />)}</TreeView>}
       {list === 'cards' && <ul>{rows.map((r) => <li key={r.id}><button type="button" aria-pressed={picked.includes(r.id)}>{r.name}</button></li>)}</ul>}
@@ -1961,6 +1963,21 @@ function OutsideScene() {
       <div data-host="files"><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} attachments={items.filter(([id]) => ids.includes(id)).map(([id, label]) => ({ id, label }))} onRemoveAttachment={() => {}} /></div>
       <div data-host="files-card" style={{ width: 190 }}><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} attachments={items.filter(([id]) => ids.includes(id)).map(([id, label]) => ({ id, label }))} onRemoveAttachment={() => {}} placeholder="窄的" /></div>
       <button type="button" data-after>之後</button>
+    </div>
+  )
+}
+// F-remove-asked:按 × 之後產品先問(問過才拿掉)、不讓刪、或拿掉後整列重新給一次
+function AskRemoveScene() {
+  const [ids, setIds] = React.useState(['a', 'b', 'c']), [round, setRound] = React.useState(0), [asking, setAsking] = React.useState(null)
+  const remove = (next) => { if (window.__how === 'ask') setAsking(next); else if (window.__how === 'renew') { setIds(next); setRound((n) => n + 1) } }
+  const names = { a: 'Alpha', b: 'Beta', c: 'Gamma' }, without = (id) => ids.filter((one) => one !== id)
+  return (
+    <div style={{ width: 400 }}>
+      <div data-host="tags"><Combobox aria-label="標籤" options={Object.entries(names).map(([value, label]) => ({ value, label }))} value={ids} onChange={remove} /></div>
+      <div data-host="files"><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} attachments={ids.map((id) => ({ id: id + round, label: names[id] }))} onRemoveAttachment={(one) => remove(without(one.id[0]))} onAddAttachment={() => {}} /></div>
+      <div data-host="uploads"><FileUpload files={ids.map((id) => ({ id, name: names[id], status: 'completed' }))} onRemove={(id) => remove(without(id))} /></div>
+      <Dialog open={!!asking} onOpenChange={() => setAsking(null)}><DialogContent aria-describedby={undefined}><DialogTitle>要移除嗎?</DialogTitle>
+        <button type="button" data-no onClick={() => setAsking(null)}>取消</button><button type="button" data-yes onClick={() => { setIds(asking); setAsking(null) }}>移除</button></DialogContent></Dialog>
     </div>
   )
 }
@@ -2711,7 +2728,8 @@ function MenuViewerCoexistScene() {
       <AppShell mainMinWidth={600}
         sidebar={<Sidebar collapsible="icon"><SidebarContent>
           <SidebarMenu><SidebarMenuItem><SidebarMenuButton startIcon={Eye} onClick={() => setOpen(true)}>最近的附件</SidebarMenuButton></SidebarMenuItem></SidebarMenu>
-          <FileViewer open={open} onOpenChange={setOpen} persistentElements={keep} files={[{ id: 'f1', url: 'about:blank', name: '2026-Q3-合約.zip', mimeType: 'application/zip', size: 2048 }]} />
+          <FileViewer open={open} onOpenChange={setOpen} persistentElements={keep} onIndexChange={() => { window.__turns = (window.__turns ?? 0) + 1 }}
+            files={['2026-Q3-合約.zip', '2026-Q3-報價單.zip'].map((name) => ({ id: name, url: 'about:blank', name, mimeType: 'application/zip', size: 2048 }))} />
         </SidebarContent></Sidebar>}
       ><SidebarTrigger /></AppShell>
       <button ref={keepRef} type="button" className="fixed bottom-0 right-0">詢問助理</button>
@@ -3722,6 +3740,7 @@ const SCENES = {
   bulkBar: () => <BulkBarScene always />,
   bulkBarWhen: () => <BulkBarScene />,
   bulkBarOwn: () => <BulkBarScene list="own" />,
+  bulkBarOwnAll: () => <BulkBarScene list="own" always all />,
   bulkBarOwnId: () => <BulkBarScene list="own" always ownId />,
   bulkBarTree: () => <BulkBarScene list="tree" always />,
   bulkBarHint: () => <BulkBarScene always hint />,
@@ -3755,6 +3774,7 @@ const SCENES = {
   inertOpener: () => <InertOpenerScene />,
   composer: () => <ComposerScene />,
   outside: () => <OutsideScene />,
+  askRemove: () => <AskRemoveScene />,
   foldAccordion: () => <FoldScene />,
   foldThinking: () => <ThinkingFoldScene />,
   rename: () => <RenameScene />,
@@ -3892,7 +3912,7 @@ window.__extra = {
   tableRemoveOwn: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemoveOwn ?? 0, tableItselfFocused: window.__calls.tableItselfFocused ?? 0 }),
   tableRemoveDialog: () => ({ rows: q('[data-table-remove]') ? new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size : null, removes: window.__calls.tableRemoveDialog ?? 0, saved: window.__calls.tableRemoveSaved ?? 0 }),
   relayRing: () => ({ removes: window.__calls.relayRing ?? 0 }),
-  ...Object.fromEntries(['bulkBar', 'bulkBarWhen', 'bulkBarOwn', 'bulkBarOwnId', 'bulkBarTree', 'bulkBarHint', 'bulkBarBoxed', 'bulkBarBoxedNarrow', 'bulkBarPreset', 'bulkBarBeside', 'bulkBarBesideWide', 'bulkBarPresetBeside', 'bulkBarOwnBeside', 'bulkBarOwnPreset', 'bulkBarTreePreset', 'bulkBarTreeFolded', 'bulkBarCards', 'bulkBarTreeAll', 'bulkBarResults'].map((key) => [key, () => ({ done: window.__calls.bulkBar ?? 0, bar: !!q('[data-toolbar]') })])),
+  ...Object.fromEntries(['bulkBar', 'bulkBarWhen', 'bulkBarOwn', 'bulkBarOwnAll', 'bulkBarOwnId', 'bulkBarTree', 'bulkBarHint', 'bulkBarBoxed', 'bulkBarBoxedNarrow', 'bulkBarPreset', 'bulkBarBeside', 'bulkBarBesideWide', 'bulkBarPresetBeside', 'bulkBarOwnBeside', 'bulkBarOwnPreset', 'bulkBarTreePreset', 'bulkBarTreeFolded', 'bulkBarCards', 'bulkBarTreeAll', 'bulkBarResults'].map((key) => [key, () => ({ done: window.__calls.bulkBar ?? 0, bar: !!q('[data-toolbar]') })])),
   ...Object.fromEntries(REMOVE_DIRECT.map((kind) => ['removeDirect-' + kind, () => ({ removes: window.__calls.removeDirect ?? 0 })])),
   treeRemoveDialog: () => ({ rows: document.querySelectorAll('#scene-dialog [data-tree-row]').length, removes: window.__calls.treeRemoveDialog ?? 0, archived: Array.from(document.querySelectorAll('#scene-dialog [data-tree-row][aria-level="2"]')).map((e) => e.dataset.treeRow) }),
   comp: () => ({ tags: document.querySelectorAll('[data-collection-remove]').length, value: q('textarea')?.value }),
@@ -5674,6 +5694,26 @@ async function runChecks(page, only, claim = () => true) {
   })
 
   await part(STYLED, async () => {
+  // ── F-remove-asked ──
+  // 每一格:在哪、按哪一顆 ×、產品怎麼做、確認框裡按哪一顆、焦點該到哪
+  const cells = [
+    ...['tags', 'files', 'uploads'].flatMap((host) => [[host, 'Beta', 'ask', 'no', '移除 Beta'], [host, 'Gamma', 'ask', 'yes', '移除 Beta'], [host, 'Beta', 'refuse', null, '移除 Beta']]),
+    ['files', 'Alpha', 'renew', null, '移除 Beta'],
+  ]
+  const landed = []
+  for (const [host, from, how, answer, want] of cells) {
+    await scene('askRemove')
+    await page.evaluate((how) => { window.__how = how }, how)
+    await d.focus(`[data-host="${host}"] [data-collection-remove][aria-label="移除 ${from}"]`); await d.press('Enter'); await d.settle()
+    if (answer) { await page.waitForSelector(`[data-${answer}]`, { timeout: WAIT_CAP_MS }); await d.settle(); await d.focus(`[data-${answer}]`); await d.press('Enter'); await d.settle() }
+    await d.focusStable()
+    landed.push({ host, from, how, answer, want: `${host} ${want}`, at: await page.evaluate(() => { const el = document.activeElement; return `${el.closest('[data-host]')?.dataset.host} ${el.getAttribute('aria-label') ?? el.tagName}` }) })
+  }
+  check('F-remove-asked', 'contract', '按標籤 / 附件 / 檔案的 ×,產品先問再刪、按「取消」,或不讓刪 → 焦點還在原本那顆 ×(修前:已經跑到下一顆,再按 Enter 刪到別的);問過才刪最後一顆 → 上一顆;拿掉後整列重新給一次 → 接在原來的位置',
+    landed.every((c) => c.at === c.want), landed)
+  })
+
+  await part(STYLED, async () => {
   // ── F-fold-accordion ──
   const fold = () => page.evaluate(() => window.__fold())
   const enter = () => d.press('Enter')
@@ -6259,7 +6299,7 @@ async function runChecks(page, only, claim = () => true) {
 
   await part(STYLED, async () => {
   // ── F-bulk-return / F-bulk-remove(批次動作列用完就不見;bulk-action-bar.spec.md「本列消失時還焦點」、keyboard-model-canonical.md「鍵盤移除接力」)──
-  const BOX = (name) => name === '全選' ? '[role="columnheader"] [role="checkbox"]' : '[role="checkbox"][aria-label="選取 ' + name + '"]'
+  const BOX = (name) => name === '全選' ? '[role="columnheader"] [role="checkbox"], [role="checkbox"][aria-label="全選"]' : '[role="checkbox"][aria-label="選取 ' + name + '"]'
   const ACTION = (step) => step === '⋯' ? '[data-toolbar] button[aria-label="更多操作"]' : step === '×' ? '[data-toolbar] button[aria-label="清除選取"]' : `[data-bulk="${step}"]`
   /** 進到批次動作列之前停在 `from`(勾選框 = 逐一勾選、樹 = 那一列)→ 依序按 `steps`(「⋯」後面接第幾項;Delete = 焦點不進那一列、直接按鍵)→ 焦點停在哪、有沒有框 */
   const bulk = async (key, from, steps, byMouse = false, scrolled = false) => {
@@ -6332,6 +6372,9 @@ async function runChecks(page, only, claim = () => true) {
     '直接移除最後一列,後面還有別的': await bulk('bulkBarBesideWide', ['張美玲'], ['移除']),
     '全部移除': await bulk('bulkBar', [...pair, '張美玲'], ['移除']),
     '自組清單 ⋯ → 移除': await bulk('bulkBarOwn', pair, ['⋯', 2]),
+    // 停用的「全選」外面沒有停得住的東西:誤還給它,焦點就掉了(表格的「全選」外面剛好是表格本身,跟對的落點同一個,看不出來)
+    '自組清單 全選 → 移除': await bulk('bulkBarOwnAll', ['全選'], ['移除']),
+    '自組清單 全選 → 移除… → 確定': await bulk('bulkBarOwnAll', ['全選'], ['移除…', '確定']),
     '樹 移除': await bulk('bulkBarTree', ['p2'], ['移除']),
     '全選 → 移除': await bulk('bulkBar', ['全選'], ['移除']),
     '全選 → ⋯ → 移除… → 確定': await bulk('bulkBarWhen', ['全選'], ['⋯', 1, '確定']),
@@ -6347,7 +6390,7 @@ async function runChecks(page, only, claim = () => true) {
     '樹一打開就全部選好 → 移除,滑鼠': await bulk('bulkBarTreeAll', [], ['移除'], true),
   }
   check('F-bulk-remove', 'contract', '從批次動作列移除勾選的列(直接、從確認框、收進「⋯」的;表格、產品自組清單、樹),或停在勾選框上按 Delete → 焦點到下一列的勾選框(樹 = 下一列),清空(逐一勾完、按「全選」、或頁面一打開就全部選好第一下就用滑鼠按)→ 表格本身,滑鼠的不畫框;整塊放在對話框裡也一樣(修前都掉到 body);服務的不是表格時,不會落到同一頁無關的表格上',
-    JSON.stringify(onward) === JSON.stringify({ '移除': 'BUTTON:選取 張美玲|框', '移除,滑鼠': 'BUTTON:選取 張美玲', '移除… → 確定': 'BUTTON:選取 張美玲|框', '⋯ → 移除,有選取才掛': 'BUTTON:選取 張美玲|框', '⋯ → 移除最後一列,後面還有別的': 'BUTTON:選取 陳大文|框', '直接移除最後一列,後面還有別的': 'BUTTON:選取 陳大文|框', '全部移除': 'DIV:姓名沒有資料|框', '自組清單 ⋯ → 移除': 'BUTTON:選取 張美玲|框', '樹 移除': 'DIV:張美玲|框', '全選 → 移除': 'DIV:姓名沒有資料|框', '全選 → ⋯ → 移除… → 確定': 'DIV:姓名沒有資料|框', '勾選 → Delete': 'BUTTON:選取 張美玲|框', '對話框裡 全選 → 經過提示列 → 移除… → 確定': 'DIV:姓名沒有資料|框', '對話框裡 全部移除': 'DIV:姓名沒有資料|框', '對話框裡 ⋯ → 移除': 'BUTTON:選取 張美玲|框', '一打開就選好 → 移除,滑鼠': 'DIV:姓名沒有資料', '一打開就選好,旁邊還有一張沒選的表、一顆勾著的篩選 → ⋯ → 移除… → 確定,滑鼠': 'DIV:姓名沒有資料', '自組清單一打開就選好 → 移除,滑鼠': 'BUTTON:選取 張美玲', '自組清單一打開就全部選好,旁邊有一張沒選的表 → 移除,滑鼠': 'INPUT:新增收件人', '樹一打開就選好 → 移除… → 確定,滑鼠': 'DIV:張美玲', '樹一打開就全部選好 → 移除,滑鼠': 'DIV:收件人' }), onward)
+    JSON.stringify(onward) === JSON.stringify({ '移除': 'BUTTON:選取 張美玲|框', '移除,滑鼠': 'BUTTON:選取 張美玲', '移除… → 確定': 'BUTTON:選取 張美玲|框', '⋯ → 移除,有選取才掛': 'BUTTON:選取 張美玲|框', '⋯ → 移除最後一列,後面還有別的': 'BUTTON:選取 陳大文|框', '直接移除最後一列,後面還有別的': 'BUTTON:選取 陳大文|框', '全部移除': 'DIV:姓名沒有資料|框', '自組清單 ⋯ → 移除': 'BUTTON:選取 張美玲|框', '自組清單 全選 → 移除': 'INPUT:新增收件人|框', '自組清單 全選 → 移除… → 確定': 'INPUT:新增收件人|框', '樹 移除': 'DIV:張美玲|框', '全選 → 移除': 'DIV:姓名沒有資料|框', '全選 → ⋯ → 移除… → 確定': 'DIV:姓名沒有資料|框', '勾選 → Delete': 'BUTTON:選取 張美玲|框', '對話框裡 全選 → 經過提示列 → 移除… → 確定': 'DIV:姓名沒有資料|框', '對話框裡 全部移除': 'DIV:姓名沒有資料|框', '對話框裡 ⋯ → 移除': 'BUTTON:選取 張美玲|框', '一打開就選好 → 移除,滑鼠': 'DIV:姓名沒有資料', '一打開就選好,旁邊還有一張沒選的表、一顆勾著的篩選 → ⋯ → 移除… → 確定,滑鼠': 'DIV:姓名沒有資料', '自組清單一打開就選好 → 移除,滑鼠': 'BUTTON:選取 張美玲', '自組清單一打開就全部選好,旁邊有一張沒選的表 → 移除,滑鼠': 'INPUT:新增收件人', '樹一打開就選好 → 移除… → 確定,滑鼠': 'DIV:張美玲', '樹一打開就全部選好 → 移除,滑鼠': 'DIV:收件人' }), onward)
   })
 
   await part(STYLED, async () => {
@@ -9114,10 +9157,14 @@ async function runChecks(page, only, claim = () => true) {
     await scene('menuViewerCoexist')
     await openMenu(); await d.click(entry(MENU, '最近的附件'))
     const opened = await layerState()
+    // 焦點不在任何地方時,檢視器也收方向鍵:兩份都當作開著,按一下就換兩次
+    await page.evaluate(() => { window.__turns = 0; document.activeElement.blur() })
+    await page.keyboard.press('ArrowRight'); await d.settle()
+    const turns = await page.evaluate(() => window.__turns)
     await clearLayers()
-    return { opened }
+    return { opened, turns }
   })
-  check('L-menu-viewer-coexist', 'contract', 'Menu 浮層裡開出「旁邊留一區照常可用」的 FileViewer:檢視器自己不被設成 inert、焦點在裡面', readable(coexist.opened), coexist)
+  check('L-menu-viewer-coexist', 'contract', 'Menu 浮層裡開出「旁邊留一區照常可用」的 FileViewer:檢視器自己不被設成 inert、焦點在裡面;按一下 → 只換一次檔', readable(coexist.opened) && coexist.turns === 1, coexist)
   })
 
   await part(async () => {

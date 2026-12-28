@@ -31,7 +31,7 @@ export function watchDensity(onChange: () => void, region?: Element): () => void
   }
   if (watchers.size === 0) {
     observer = new MutationObserver(tellAll)
-    observer.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: [...DENSITY_ATTRIBUTES] })
+    observer.observe(document.documentElement, { subtree: true, attributeFilter: [...DENSITY_ATTRIBUTES] })
   }
   watchers.add(watcher)
   return () => { if (watchers.delete(watcher) && watchers.size === 0) observer?.disconnect() }

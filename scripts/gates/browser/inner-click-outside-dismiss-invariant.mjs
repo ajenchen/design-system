@@ -366,7 +366,7 @@ const MUTANTS = [
   { id: 'row-own-no-disabled', what: '共用清單不認停用、載入中的控件與唯讀欄位(點停用的評分、欄位外框會開檔)', file: 'lib/pointer-press.ts', expectRed: FILE_OFF_ROWS,
     apply: (src) => replaceOnce(src, /, \[data-field-mode="readonly"\], \[data-field-mode="disabled"\], \[aria-disabled="true"\], \[aria-busy="true"\]'/, "'") },
   { id: 'upload-remove-stop', what: 'FileUpload 移除 × 擋冒泡(2026-12-04 前的寫法)', file: 'components/FileUpload/file-upload.tsx', expectRed: ['U-remove'],
-    apply: (src) => replaceOnce(src, /onClick=\{\(e\) => \{\n(\s*)focusAfterFileRemoval\(e\.currentTarget\)/, (m, indent) => `onClick={(e) => {\n${indent}e.stopPropagation()\n${indent}focusAfterFileRemoval(e.currentTarget)`) },
+    apply: (src) => replaceOnce(src, /onClick=\{\(e\) => \{\n(\s*)asked = /, (m, indent) => `onClick={(e) => {\n${indent}e.stopPropagation()\n${indent}asked = `) },
   { id: 'tree-chevron-stop', what: 'TreeView 展開箭頭擋冒泡(2026-12-04 前的寫法)', file: 'components/TreeView/tree-view.tsx', expectRed: TREE_CHEVRON_ROWS,
     apply: (src) => replaceOnce(src, /\(\) => \{\n(\s*)if \(disabled\) return\n(\s*)\/\/ 箭頭每點一下就開合一次/, (m, i1, i2) => `(e) => {\n${i1}e.stopPropagation()\n${i1}if (disabled) return\n${i2}// 箭頭每點一下就開合一次`) },
   { id: 'tree-row-stop', what: 'TreeView 列擋冒泡(2026-12-04 前的寫法)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-row', ...TREE_END_ROWS, 'T-key-input', 'T-key-input-mid', 'T-key-input-hold', 'T-key-input-rtl', 'T-key-input-ime'],

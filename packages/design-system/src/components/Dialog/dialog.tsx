@@ -14,14 +14,16 @@ import { surfaceMotion, surfaceResizeMotion } from "@/design-system/tokens/motio
 import { useLatest } from '@/design-system/hooks/effects'
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { named } from "@/design-system/lib/named-component"
-import { useOverlayCoexistence, useKeptOverlayShard, CoexistenceMask, createPersistentGuard } from "@/design-system/lib/overlay-coexistence"
+import { useOverlayCoexistence, useKeptOverlayShard, CoexistenceMask, createPersistentGuard, useCoexistOpen } from "@/design-system/lib/overlay-coexistence"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { ModalDescription, ModalOverlay } from "@/design-system/lib/modal-parts"
 import { withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
+import { outsidePressGuard } from "@/design-system/lib/press-run"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { outsideWhileOpen } from "@/design-system/lib/outside-while-open"
 import { leaveBeforeRemoval, useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
+import { useOpenState } from "@/design-system/lib/overlay-open-state"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { focusWithoutTooltip } from "@/design-system/components/Tooltip/tooltip"
@@ -54,21 +56,26 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 // Content 由 context 拿到保留集合。不再要求消費者同時改兩個地方(Content 的 opt-in 與
 // Root 的 modal 互相打架 —— 忘了 `modal={false}` 時 Radix 仍執行 hideOthers(content),
 // 保留區不會變可用;跨模型審查 2026-09-08 R3 指出)。FileViewer 已是同款自動推導。
-const DialogCoexistContext = React.createContext<(() => Element[]) | undefined>(undefined)
-// Content 要知道自己是不是 modal(關閉後還焦點:modal 按遮罩收起也還、非 modal 點外面不搶;lib/overlay-focus-return.ts)。
-// Radix 沒有把 modal 暴露給 Content,由 Root 經 context 交下去(並存 persistentElements 時為 false,同下方 Root 的推導)。
-const DialogModalContext = React.createContext<boolean>(true)
+//
+// Content 也要知道自己是不是 modal(關閉後還焦點:modal 按遮罩收起也還、非 modal 點外面不搶;lib/overlay-focus-return.ts)。
+// Radix 沒有把 modal 暴露給 Content,由 Root 經 context 交下去(並存 persistentElements 時為 false,同下方 Root 的推導;
+// 有傳卻還是 modal = 打開時底下已經有一般對話框,這一次照一般對話框開,lib/overlay-coexistence.ts `useCoexistOpen`)。
+const DialogRootContext = React.createContext<Partial<ReturnType<typeof useCoexistOpen>> & { modal?: boolean }>({})
 type DialogRootProps = React.ComponentProps<typeof DialogPrimitive.Root> & {
   /** 並存區域(中性契約):這個對話框開著時仍然可用的節點。傳了就自動非模態。 */
   persistentElements?: () => Element[]
 }
-const Dialog = ({ persistentElements, modal, ...props }: DialogRootProps) => (
-  <DialogCoexistContext.Provider value={persistentElements}>
-    <DialogModalContext.Provider value={persistentElements ? false : (modal ?? true)}>
-      <DialogPrimitive.Root modal={persistentElements ? false : modal} {...props} />
-    </DialogModalContext.Provider>
-  </DialogCoexistContext.Provider>
-)
+const Dialog = ({ persistentElements, modal: modalProp, open: openProp, defaultOpen, onOpenChange, ...props }: DialogRootProps) => {
+  // 開關一律由 DS 記:打開那一刻要先看底下有沒有別的對話框,Radix 自己記的外面讀不到;並存區域中途出現、不見也不換手(lib/overlay-open-state.ts)
+  const [open, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange)
+  // 照一般對話框開(`over`)的那一次一律 modal:並存區域只傳給 `DialogContent`、這裡寫 `modal={false}` 的也是,不然沒有遮罩
+  const seen = useCoexistOpen(open, persistentElements), modal = !seen.keep && (seen.over === 2 || (modalProp ?? true))
+  return (
+    <DialogRootContext.Provider value={{ ...seen, modal }}>
+      <DialogPrimitive.Root modal={modal} {...props} open={open} onOpenChange={setOpen} />
+    </DialogRootContext.Provider>
+  )
+}
 Dialog.displayName = 'Dialog'
 const DialogTrigger = DialogPrimitive.Trigger
 const DialogPortal = createOverlayPortal(DialogPrimitive.Portal, ignoreHeldPress)
@@ -150,7 +157,8 @@ interface DialogContentProps extends Omit<React.ComponentPropsWithoutRef<typeof 
   persistentElements?: () => Element[]
   /**
    * Portal 目的地。預設 document.body;story / 產品的「模擬瀏覽器畫布」可把 Dialog 傳送進一個帶 transform 的
-   * 容器,讓 `fixed` 定位以那個容器為準,modal 與遮罩就不會跑出畫布(2026-09-08 story 擬真需求)。並存時遮罩要蓋到這個容器以外(整個宿主)就另傳 `maskContainer`。
+   * 容器,讓 `fixed` 定位以那個容器為準,modal 與遮罩就不會跑出畫布(2026-09-08 story 擬真需求)。並存時遮罩要蓋到這個容器以外(整個宿主)就另傳 `maskContainer`;
+   * 並存時底下已經有別的對話框掛在 `body`,這一次也掛 `body`、不看這個值。
    */
   portalContainer?: HTMLElement | null; /** 並存遮罩(`CoexistenceMask`)要蓋的宿主,只在傳 `persistentElements` 時有作用;省略 = 只蓋本體的容器(`portalContainer`)。AppShell 裡傳 `useAppShell().coexistence.maskContainer`:遮罩蓋整個宿主(含 AppShell 外的 App Bar)、本體在定位框置中;遮罩分兩段,跟本體同一個容器那段在本體之下、宿主其餘部分由傳到這裡的另一段蓋(dialog.spec.md「並存」;2026-11-28、2026-11-29)。 */ maskContainer?: HTMLElement | null
 }
@@ -166,10 +174,9 @@ type UseCoexist = (persistentElements: DialogContentProps['persistentElements'],
 const useCoexistence: UseCoexist = (persistentElements, contentEl) => {
   // 並存:保留集合 = 這個 Content + 呼叫端指定的常駐區域。
   // 沒傳 persistentElements 時 keep 是 undefined,hook 直接 no-op,預設路徑一個位元不變。
+  // 還沒掛上的(`null`)由 lib/overlay-coexistence.ts 讀的時候濾掉。
   const keep = React.useMemo(
-    () => (persistentElements
-      ? () => [contentEl, ...persistentElements()].filter((el): el is Element => !!el)
-      : undefined),
+    () => persistentElements && (() => [contentEl as Element, ...persistentElements()]),
     [persistentElements, contentEl],
   )
   // 只在 **Content 真的掛著** 時抑制(contentEl 非 null)。用 `!!persistentElements` 的話,
@@ -211,13 +218,13 @@ const useCoexistence: UseCoexist = (persistentElements, contentEl) => {
   return { insidePersistent, keptOverlayShard }
 }
 
-const createDialogContent = (useCoexist: UseCoexist, Mask: React.ComponentType<Pick<React.ComponentProps<typeof CoexistenceMask>, 'keep' | 'maskContainer'>> | null) => React.forwardRef<
+const createDialogContent = (useCoexist: UseCoexist, Mask: typeof CoexistenceMask | null) => React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
 >(({ className, width, height = 'fill', maxHeight, persistentElements: persistentElementsProp, portalContainer, maskContainer, children, style, onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
-  const persistentElementsCtx = React.useContext(DialogCoexistContext)
-  const persistentElements = persistentElementsProp ?? persistentElementsCtx
-  const modal = React.useContext(DialogModalContext) && !persistentElementsProp
+  const { keep, look, over, open, turn, modal: modalCtx } = React.useContext(DialogRootContext)
+  const persistentElements = over === 2 ? undefined : persistentElementsProp ?? keep
+  const modal = !!modalCtx && !persistentElements
   // 關閉後焦點還給開啟者(2026-10-01 預設,待辦總帳 OE29):受控 `open`、沒有 DialogTrigger 開的對話框,Radix 沒有東西可還 → 焦點掉到 body。
   // 內容掛上時記下開啟者(住在選單裡的開啟者改記選單的觸發鈕),關閉時找不到 Radix 觸發點就由全 DS 一支 lib/overlay-focus-return.ts 還;
   // consumer 自己接了 onOpenAutoFocus / onCloseAutoFocus 的(AgentPanel 改名 / 刪除對話框)照舊先跑、擋了預設就不接。
@@ -231,17 +238,14 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: React.ComponentType<P
   // state 一變 effect 就重跑,節點掛上的那一刻保留集合才完整。
   const [contentEl, setContentEl] = React.useState<HTMLDivElement | null>(null)
   const { insidePersistent, keptOverlayShard } = useCoexist(persistentElements, contentEl)
-  const keepOpen = (e: CustomEvent<{ originalEvent: Event }>) => {
-    if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
-  }
+  const keepOpen = outsidePressGuard(insidePersistent)
 
   // 可用高 = MODAL_AVAILABLE_HEIGHT(tokens/elevation/overlay-geometry.ts;2026-11-24 從這裡搬過去,式子逐字不變):
   // 所在區塊高與 `100svh` 取小、再扣上下 inset。為什麼是 `svh` 不是 `vh`(行動裝置網址列收合時 `100vh` 大於實際可視高度,
   // 底部主要動作鈕會被切掉;DS 其他填滿視窗的外框 `app-shell.tsx` 的 `h-svh`、`sidebar.tsx` 的 `100svh` 同一個選擇)、
   // 為什麼要與所在區塊高取小(傳 portalContainer 時上限以舞台算,2026-11-15)寫在那邊。
-  const availableH = MODAL_AVAILABLE_HEIGHT
   // 寬:width(檔位名或 px)> 預設 md。
-  const tierPx = typeof width === 'string' ? DIALOG_WIDTH_TIERS[width] : undefined
+  const tierPx: number | undefined = DIALOG_WIDTH_TIERS[width as DialogWidthTier] // 沒傳 / 傳數字 = 不是檔位名,查不到
   if (process.env.NODE_ENV !== 'production' && typeof width === 'string' && tierPx === undefined) {
     dsDevWarn('dialog/unknown-width-tier', `[DialogContent] 不認得的寬度檔位 \`${width}\`(只有 sm / md / lg / xl,或傳數字 px);這次以 md 為準。`)
   }
@@ -249,7 +253,7 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: React.ComponentType<P
   // 上限只有一條公式,兩種模式共吃 —— 這就是「高度都不會超過最大高度」(全 DS 同一支 capHeight,與錨定浮層共用)。
   // consumer 傳的值只能讓它更矮(`min`),傳再大也不會超過視窗;數字 = px,字串照原樣。
   // capHeight 在沒傳(undefined / null / 空字串)時回可用高本身,同 2026-11-24 前本檔自己寫的判斷。
-  const heightCap = capHeight(availableH, maxHeight)
+  const heightCap = capHeight(MODAL_AVAILABLE_HEIGHT, maxHeight)
 
   // fill 同時寫 height 與 maxHeight 不是冗餘:(a) 讓「兩種模式回報同一個上限」可被機械驗證;
   // (b) 擋住下方 `...style` 的逃生口 —— consumer 蓋掉 `height` 時 `maxHeight` 仍然生效。
@@ -312,7 +316,6 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: React.ComponentType<P
       data-dialog-height={height}
       onOpenAutoFocus={handleOpenAutoFocus}
       onCloseAutoFocus={exitFocus.onCloseAutoFocus}
-      onFocusOutside={keepOpen}
       className={cn(
         // 並存面(有 persistentElements)降到 z-40:AI agent 浮層時常駐區(AgentPanel 浮層 z-[45])要蓋在
         // **它**上面;沒有 URL 的一般確認框維持 z-50,必須蓋在常駐區上面(v14 條 A)。
@@ -350,10 +353,11 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: React.ComponentType<P
       {...descriptionPresence.descriptionPresenceProps}
       {...props}
       onFocusCapture={focusReturn.recordOnFocusEntry(props.onFocusCapture)}
+      onFocusOutside={keepOpen(props.onFocusOutside)}
       // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(lib/overlay-modal-mask.ts);使用端的 onPointerDownOutside 先跑。
-      // 並存與 modal={false} 不經這裡(沒有這個遮罩:按下的使用端先跑、常駐區接著由上方 keepOpen 判);通知(Toast)同一條規則由 withToastInteraction 接(lib/toast-focus.ts):點它、焦點進去都不關
-      {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) }
-        : { onPointerDownOutside: (e) => { props.onPointerDownOutside?.(e); keepOpen(e) }, onInteractOutside: withToastInteraction(props.onInteractOutside ?? keepOpen) })}
+      // 並存與 modal={false} 不經這裡(沒有這個遮罩,使用端的先跑、常駐區接著由上方 keepOpen 判);通知(Toast)同一條規則由 withToastInteraction 接(lib/toast-focus.ts):點它、焦點進去都不關
+      onPointerDownOutside={(modal ? withModalMaskOutsidePress : keepOpen)(props.onPointerDownOutside)}
+      onInteractOutside={modal ? props.onInteractOutside : withToastInteraction(keepOpen(props.onInteractOutside))}
       // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層
       //(改過的欄位 / 就地編輯中 / 格游標 / 拖曳中)且在這一層裡面 → 留給控件、不關;並存時焦點在常駐區(第三個參數)→ 不是這一層的、不關;其餘照舊關閉
       {...withOverlayEscape(onEscapeKeyDown, () => contentEl, insidePersistent)}
@@ -373,11 +377,11 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: React.ComponentType<P
   // 0.1.0-beta.154 把一張遮罩傳到宿主,宿主與本體之間有帶 transform 的容器(左側 App Bar 時的 Menu 浮層容器)就疊到本體上,BL-080)。
   // 沒傳 = 只有舞台那段(2026-11-28 前唯一的寫法,畫面一個位元不變)。
   return (
-    <DialogPortal container={portalContainer ?? undefined}>
+    <DialogPortal key={turn} container={(!over && portalContainer) || undefined}>
       {/* 並存(modal={false})時 Radix 不畫 Overlay;user 2026-09-08 問為何 modal 沒有遮罩 —— 它仍是 modal,
           宿主要被遮,只有保留節點挖洞。一般 modal 走 Radix 自己的 Overlay(z-50)。 */}
       {/* 洞只挖給常駐節點;Content 本來就在遮罩上層(z-40 > z-30),挖給它反而會留下開場動畫縮放中量到的錯位白框 */}
-      {persistentElements && Mask ? <Mask keep={persistentElements} maskContainer={maskContainer} /> : <DialogOverlay />}
+      {persistentElements && Mask ? open && <Mask ref={look} keep={persistentElements} maskContainer={maskContainer} /> : <DialogOverlay ref={look} />}
       {/* 並存:Content 當捲動鎖的根、常駐節點當 shards(理由與限制見上方 keptOverlayShard 註解);預設路徑直接渲染 Content,不多任何一層 */}
       {persistentElements ? (
         <RemoveScroll as={Slot} allowPinchZoom shards={[keptOverlayShard]}>
@@ -416,7 +420,7 @@ export interface DialogHeaderProps extends Omit<SurfaceHeaderProps, 'dismiss' | 
 const DialogHeader = React.forwardRef<
   HTMLDivElement,
   DialogHeaderProps
->(({ className, children, actions, ...props }, ref) => {
+>((props, ref) => {
   // Dismiss X(chrome-slot canonical,v5):Button 本身 native sm(28 md / 32 lg,命中區亦同 —— 命中 ≡ 可視,
   // 見 ds-canonical/references/hit-area-canonical.md;2026-09-24 把原文的「touch target」正名為命中區,
   // 本 DS 以滑鼠精度為前提,尺寸不以觸控門檻推導),
@@ -439,13 +443,9 @@ const DialogHeader = React.forwardRef<
     // 右側〔actions〕〔分隔線〕〔×〕由 SurfaceHeader 的右側按鈕位排(2026-11-10 自本處搬下去共用,overlay-surface.spec.md「SurfaceHeader」右側按鈕位)。
     <SurfaceHeader
       ref={ref}
-      className={className}
       {...props}
-      actions={actions}
       dismiss={closeButton}
-    >
-      {children}
-    </SurfaceHeader>
+    />
   )
 })
 DialogHeader.displayName = "DialogHeader"
@@ -489,7 +489,7 @@ DialogBody.displayName = "DialogBody"
 const DialogFooter = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
->(({ ...props }, ref) => <SurfaceFooter ref={ref} data-dialog-footer {...props} />)
+>((props, ref) => <SurfaceFooter ref={ref} data-dialog-footer {...props} />)
 DialogFooter.displayName = "DialogFooter"
 
 const DialogTitle = React.forwardRef<
@@ -551,7 +551,7 @@ export type DialogPaneHeaderProps = Omit<SurfaceHeaderProps, "dismiss" | "back">
 const DialogPaneHeader = /* @__PURE__ */ named('DialogPaneHeader', /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   DialogPaneHeaderProps
->(({ children, closable, onClose, closeAriaLabel, onBack, backAriaLabel, ...props }, ref) => {
+>(({ closable, onClose, closeAriaLabel, onBack, backAriaLabel, ...props }, ref) => {
   const { t } = useI18n()
   const closeButton = closable ? (
     <Button data-dismiss iconOnly dismiss size="sm" startIcon={XIcon} aria-label={closeAriaLabel ?? t('dialog', 'closePane', '關閉面板')} onClick={onClose} />/* i18n-allow: DS 預設 */
@@ -560,9 +560,7 @@ const DialogPaneHeader = /* @__PURE__ */ named('DialogPaneHeader', /* @__PURE__ 
     <Button variant="text" iconOnly size="sm" startIcon={ArrowLeft} aria-label={backAriaLabel ?? t('dialog', 'back', '返回')} onClick={onBack} />/* i18n-allow: DS 預設 */
   ) : undefined
   return (
-    <SurfaceHeader ref={ref} data-dialog-pane-header {...props} dismiss={closeButton} back={backButton}>
-      {children}
-    </SurfaceHeader>
+    <SurfaceHeader ref={ref} data-dialog-pane-header {...props} dismiss={closeButton} back={backButton} />
   )
 }))
 

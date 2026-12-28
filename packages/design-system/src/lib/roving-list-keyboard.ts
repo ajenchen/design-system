@@ -325,14 +325,17 @@ export interface RovingTabStopOptions<T> {
  * 出處:W3C「the element that had focus the last time the composite contained focus」+ 導覽樹範例
  * 「focus always lands on the item representing the current page」(keyboard-model-canonical.md 同節引文)。
  */
-export function pickRovingTabStop<T>(items: readonly T[], options: RovingTabStopOptions<T> = {}): T | null {
-  const isNavigable = options.isNavigable ?? (() => true)
-  const canHoldFocus = options.canHoldFocus ?? isNavigable
-  const { remembered, isCurrent } = options
+export function pickRovingTabStop<T>(
+  items: readonly T[],
+  { remembered, isCurrent = () => false, isNavigable = () => true, canHoldFocus = isNavigable }: RovingTabStopOptions<T> = {},
+): T | null {
   if (remembered != null && items.includes(remembered) && canHoldFocus(remembered)) return remembered
-  const current = isCurrent ? items.find((item) => isNavigable(item) && isCurrent(item)) : undefined
-  return current ?? items.find(isNavigable) ?? null
+  return firstTabStop(items, isNavigable, isCurrent)
 }
+
+/** 沒有「上次停過的」時從哪裡進去:走得到的裡面目前那一項 → 走得到的第一項(`pickCompositeTabStop` 也讀這一支) */
+const firstTabStop = <T,>(items: readonly T[], isNavigable: (item: T) => boolean, isCurrent: (item: T) => boolean): T | null =>
+  items.find((item) => isNavigable(item) && isCurrent(item)) ?? items.find(isNavigable) ?? null
 
 // ════════════════════════════════════════════════════════════════════════════
 // (二) 宿主共用的 DOM 小工具
@@ -409,14 +412,11 @@ export interface CompositeItemState { stop: boolean; selected: boolean; disabled
 
 /** 判定(不碰 DOM):上次停的 → 選中的 → 第一個可用的。`aria-disabled`(給了原因的停用項,停得到)可以是上次停的,不當選中 / 第一項;整組停用 → null */
 export function pickCompositeTabStop<T>(items: readonly T[], read: (item: T) => CompositeItemState): T | null {
-  const states = new Map(items.map((item) => [item, read(item)] as const))
-  const holds = (item: T) => { const s = states.get(item); return s !== undefined && !s.disabled && s.visible }
-  return pickRovingTabStop(items, {
-    remembered: items.find((item) => states.get(item)?.stop) ?? null,
-    isCurrent: (item) => states.get(item)?.selected === true,
-    isNavigable: (item) => holds(item) && !states.get(item)?.ariaDisabled,
-    canHoldFocus: holds,
-  })
+  const states = items.map((item) => ({ item, ...read(item) }))
+  const last = states.find((s) => s.stop)
+  const holds = states.filter((s) => !s.disabled && s.visible)
+  const stop = holds.find((s) => s === last) ?? firstTabStop(holds, (s) => !s.ariaDisabled, (s) => s.selected)
+  return stop?.item ?? null
 }
 
 const readCompositeItem = (el: HTMLElement): CompositeItemState => ({

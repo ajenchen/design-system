@@ -17,6 +17,7 @@ import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { attachOverlayScrollHandoff } from "@/design-system/lib/overlay-scroll-handoff"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
+import { hasSlotContent } from "@/design-system/lib/slot-content"
 import { alreadySaid } from "./tooltip-trigger-name"
 
 // ── 外層完全沒有 TooltipProvider 時就地補一份(2026-12-22,BL-816;tooltip.spec.md「邊界狀態」)──
@@ -198,7 +199,7 @@ function yieldsToInnerTooltip(self: TooltipLayer | null | undefined, event: Reac
 
 /** 空內容不掛浮層(tooltip.spec.md「邊界狀態」);外層提示有沒有東西可說也用同一個判法 */
 const isEmptyTooltipContent = (children: React.ReactNode): boolean =>
-  children == null || children === false || (typeof children === "string" && children.trim() === "")
+  !hasSlotContent(children) || (typeof children === "string" && children.trim() === "")
 
 /** 這次關閉是不是「聚焦後緊接著的捲動」造成的(是 → 放過,並把放過的時間延長到現在)。 */
 function shouldKeepOpenThroughFocusScroll(guardRef: React.MutableRefObject<FocusScrollGuard>): boolean {
@@ -421,8 +422,7 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
         else attrs[key] = value
       }
       radixProps.current = next
-      if (radixRef.current) radixRef.current.ref = nextRef
-      else radixRef.current = { ref: nextRef, node: null }
+      radixRef.current = { ref: nextRef, node: radixRef.current?.node ?? null }
       attachRadix()
       // 沒變就不更新;變了才交一個「值」給 setRelayed(不用 updater 函式)。TriggerBridge 每次重繪都會轉接,所以這裡必須收斂:
       // (1) 比對要跟 React 更新 DOM 同一個判法(sameRelayValue:style 逐鍵比),否則 Slot 每次新產生的 style 物件會一直判成變了;

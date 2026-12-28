@@ -13,6 +13,30 @@
  *   @import '@qijenchen/design-system/styles/base';
  */
 
+/* 並存對話框、檢視器疊著時,下面那一個整塊變暗(規格 `components/Dialog/dialog.spec.md`「疊層」「並存」;2026-12-28)。
+   並存遮罩在本體下面一層(`z-30` < `z-40`),而且替常駐區挖了洞,蓋不到下面那個本體 → 由下面那個自己鋪同一個遮罩色:
+   壓在常駐區(AI 助理)上面的部分也一起暗,常駐區照舊不暗;不管上面疊幾個,每個本體都只暗一次。
+   怎麼認「上面還有一個」:本體緊跟在自己的遮罩後面(`lib/overlay-coexistence.ts`),後面又有別人的遮罩;或自己放在頁面裡的容器、`body` 底下另有一張。
+   舞台以外那段(`-host`)是同一個對話框的另一段,不算另一個;收起中藏起來的(`hidden`)也不算。
+   本體 `overflow-hidden` 會把鋪色裁在邊框裡面,邊框那 1px 用往內的外描邊補;檢視器沒有邊框,不補。
+   不放 `@layer`:要贏過本體的 `outline-none`。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` O-stack-dim。 */
+[data-coexistence-mask] + [data-state]:is(
+  :has(~ [data-coexistence-mask]:not([data-coexistence-mask-host], [hidden])),
+  body:has(> [data-coexistence-mask]:not([data-coexistence-mask-host], [hidden])) > * *
+) {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    background: var(--overlay);
+  }
+  &:not([data-file-viewer]) {
+    outline: 1px solid var(--overlay);
+    outline-offset: -1px;
+  }
+}
+
 /* lucide 全域 stroke width — DS-wide icon 預設 1.75(比 lucide 原廠 2 輕一階的整體風格)。
    ⚠️ 必須限定 [stroke-width="2"](= 沒被 component 顯式覆寫的 icon):
    2026-06-12 修 — 原寫法 `.lucide { ... }` 無條件蓋掉所有 explicit strokeWidth prop

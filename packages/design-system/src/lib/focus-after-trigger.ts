@@ -29,11 +29,6 @@ const TABBABLE_CANDIDATES = 'a[href],area[href],button,input,select,textarea,ifr
 /** 呼叫端要排除的元素(例:正在關的那個彈出框本身 —— 關閉動畫期間還在 DOM 裡) */
 export type TabStopExclude = (el: HTMLElement) => boolean
 
-const hasTabIndexAttribute = (el: HTMLElement) => !Number.isNaN(Number.parseInt(el.getAttribute('tabindex') ?? '', 10))
-const isEditableAttribute = (el: HTMLElement) => {
-  return /^(|true|plaintext-only)$/i.test(el.getAttribute('contenteditable') ?? 'false')
-}
-
 /**
  * 元素在 Tab 順序裡實際用的 tabindex 值(2026-11-27,workspace 第七輪 H39)。
  * 沒寫 tabindex 屬性的可編輯區(contenteditable)、`<details>`、有 controls 的影音:瀏覽器的 `tabIndex` 可能回 -1,
@@ -47,8 +42,9 @@ const isEditableAttribute = (el: HTMLElement) => {
  * 修前用 `el.tabIndex < 0` 直接濾掉:選單開著按 Tab,焦點越過觸發鈕後面的富文字編輯區。
  */
 function tabIndexOf(el: HTMLElement): number {
-  if (el.tabIndex < 0 && !hasTabIndexAttribute(el) && (/^(AUDIO|VIDEO|DETAILS)$/.test(el.tagName) || isEditableAttribute(el))) return 0
-  return el.tabIndex
+  if (el.tabIndex >= 0 || !Number.isNaN(Number.parseInt(el.getAttribute('tabindex') ?? '', 10))) return el.tabIndex
+  const editable = /^(|true|plaintext-only)$/i.test(el.getAttribute('contenteditable') ?? 'false')
+  return editable || /^(AUDIO|VIDEO|DETAILS)$/.test(el.tagName) ? 0 : el.tabIndex
 }
 
 /**
@@ -58,7 +54,7 @@ function tabIndexOf(el: HTMLElement): number {
 export function isTabbableElement(el: HTMLElement): boolean {
   if (tabIndexOf(el) < 0) return false
   // 有 summary 的 details:停的是 summary,不是 details 本身(tabbable `isDetailsWithSummary`,同上檔 #L292-L299)
-  if (el.tagName === 'DETAILS' && Array.from(el.children).some((c) => c.tagName === 'SUMMARY')) return false
+  if (el.tagName === 'DETAILS' && [...el.children].some((c) => c.tagName === 'SUMMARY')) return false
   if (el.matches(':disabled')) return false
   if (el instanceof HTMLInputElement && el.type === 'hidden') return false
   if (el.closest('[inert],[data-radix-focus-guard]')) return false
@@ -66,7 +62,7 @@ export function isTabbableElement(el: HTMLElement): boolean {
   if (getComputedStyle(el).visibility === 'hidden') return false
   // 同名單選鈕:有勾選的那顆才在 Tab 路上(全未勾時整組都算,往下落第一顆、往上落最後一顆 —— 瀏覽器行為)
   if (el instanceof HTMLInputElement && el.type === 'radio' && el.name && !el.checked) {
-    const group = Array.from(el.ownerDocument.getElementsByName(el.name))
+    const group = [...el.ownerDocument.getElementsByName(el.name)]
     if (group.some((n) => n instanceof HTMLInputElement && n.type === 'radio' && n.form === el.form && n.checked)) return false
   }
   return true
@@ -76,7 +72,7 @@ export function isTabbableElement(el: HTMLElement): boolean {
 export function tabbableOrder(scope: HTMLElement, exclude?: TabStopExclude): HTMLElement[] {
   // 0 排在所有正數後面(瀏覽器認得的 tabindex 最大 32767);同一個數字照文件順序(sort 是穩定的)
   const rank = (el: HTMLElement) => tabIndexOf(el) || 1e5
-  return Array.from(scope.querySelectorAll<HTMLElement>(TABBABLE_CANDIDATES))
+  return [...scope.querySelectorAll<HTMLElement>(TABBABLE_CANDIDATES)]
     .filter((el) => isTabbableElement(el) && !exclude?.(el))
     .sort((a, b) => rank(a) - rank(b))
 }
@@ -153,7 +149,7 @@ export function focusTargetOutside(part: HTMLElement): HTMLElement | null {
  * 2026-12-04 前漏認 —— `select` 只比得到原生 `<select>`)/ 沒有搜尋框的 Command 清單(它自己在 Tab 路上,`components/Command/command-row-roles.ts` `useListTabStop`;有搜尋框的 tabindex 是 -1,不算)/
  * 滑桿與評分(`role="slider"`)/ 上傳拖放區(BL-1450:修前漏認這三種,放第一欄時焦點跳到第二欄)。
  */
-const OPEN_FOCUS_CONTROLS = ['input', 'textarea', 'select', 'button', '[role="combobox"]', '[role="slider"]', '[data-file-upload-owner]', '[cmdk-list]']
+const OPEN_FOCUS_CONTROLS = 'input,textarea,select,button,[role="combobox"],[role="slider"],[data-file-upload-owner],[cmdk-list]'
 const OPEN_FOCUS_INFO = '[data-slot="info-tooltip"]'
 /**
  * 上面那一份裡「可以填的欄位」:DS 的欄位控件(單選鈕的狀態是 checked / unchecked;分段按鈕也是 `role="radio"`、狀態是 on / off,放在 `Field` 外面 = 換看法,不算);還在檢視樣子的欄位停的是一顆按鈕(就地編輯;已經有值的連結欄 = 欄位框裡的鉛筆,`data-field-orientation` 是 Field 那一層、不是框),也算;
@@ -181,9 +177,9 @@ const seenOnOpen = (el: HTMLElement): boolean => {
  * 排在觸發欄位前面就被選中 —— 讀屏念不到名字、Enter / 方向鍵打不開清單、Tab 跳過那一格(b160 審查 N9 探針實測)。
  */
 export function firstOpenFocusTarget(scope: HTMLElement, region: string | null, kind: 'control' | 'first' | 'button' | 'info' = 'control'): HTMLElement | null {
-  const selector = `${region ?? ''} :is(${kind === 'button' ? kind : kind === 'info' ? OPEN_FOCUS_INFO : OPEN_FOCUS_CONTROLS.join(',')})`
+  const selector = `${region ?? ''} :is(${kind === 'button' ? kind : kind === 'info' ? OPEN_FOCUS_INFO : OPEN_FOCUS_CONTROLS})`
   let first: HTMLElement | null = null
-  for (const el of Array.from(scope.querySelectorAll<HTMLElement>(selector))) {
+  for (const el of scope.querySelectorAll<HTMLElement>(selector)) {
     if (el.matches('[aria-disabled="true"],[data-dismiss]') || el.closest('[aria-hidden="true"]')) continue
     if (el.hasAttribute('cmdk-list') && !el.querySelector('[cmdk-item]:not([aria-disabled="true"])')) continue
     if (kind !== 'info' && el.matches(OPEN_FOCUS_INFO)) continue

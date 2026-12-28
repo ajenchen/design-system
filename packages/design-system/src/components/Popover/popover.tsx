@@ -27,6 +27,7 @@ import { isOverlayDeaf, noteOverlayMounted, pointerDownOutsideEvent } from "@/de
 import { ANCHOR_VISIBILITY_CLASS, clipEdgesOf, followAnchorSize, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
+import { useOpenState } from "@/design-system/lib/overlay-open-state"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { FieldSurfaceSizeBoundary, FieldSurfaceSizeProvider } from "@/design-system/components/Field/field-context"
 import type { FieldSize } from "@/design-system/components/Field/field-context"
@@ -61,27 +62,13 @@ import { dsDevWarn, useDevEffect } from '@/design-system/lib/dev-warnings'
 // 中間那層 Tooltip 的登記處接走 → 焦點歸還拿到 null → Esc 收起後 Tab 掉到 body(2026-11-12 修;lib/overlay-density.tsx 檔頭)。
 //
 // 開關狀態由這一層持有(2026-12-05,BL-261):PopoverContent 要能在新版 Radix 弄丟「點外面關閉」時自己關(見下方 useDroppedOutsidePress),
-// Radix 的 Popover 狀態不外露。對外行為照 Radix 自己的 useControllableState(@radix-ui/react-use-controllable-state 1.2.2):
-// 傳了 open → 受控,照轉 onOpenChange;沒傳 → 這裡記,onOpenChange 等畫完才通知(同它的 useUncontrolledState 用 useEffect 通知)。
+// Radix 的 Popover 狀態不外露。對外行為照 Radix 自己的(lib/overlay-open-state.ts,與 Dialog 同一支)。
 const PopoverDismissContext = React.createContext<(() => void) | null>(null)
 
 const Popover = ({ children, open: openProp, defaultOpen, onOpenChange, ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) => {
-  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen ?? false)
-  const controlled = openProp !== undefined
-  const open = controlled ? openProp : uncontrolledOpen
-  const latest = useLatest({ controlled, open, onOpenChange })
-  const notified = React.useRef(uncontrolledOpen)
-  React.useEffect(() => {
-    if (controlled || notified.current === uncontrolledOpen) return
-    notified.current = uncontrolledOpen
-    latest.current.onOpenChange?.(uncontrolledOpen)
-  })
-  // Radix 只在值真的變了才呼叫這支(受控分支的 `value !== prop`)
-  const handleOpenChange = React.useCallback((next: boolean) => {
-    if (latest.current.controlled) latest.current.onOpenChange?.(next)
-    else setUncontrolledOpen(next)
-  }, [latest])
-  const dismiss = React.useCallback(() => { if (latest.current.open) handleOpenChange(false) }, [handleOpenChange, latest])
+  const [open, handleOpenChange] = useOpenState(openProp, defaultOpen ?? false, onOpenChange)
+  const latest = useLatest({ open, handleOpenChange })
+  const dismiss = React.useCallback(() => { if (latest.current.open) latest.current.handleOpenChange(false) }, [latest])
   return (
     <PopoverPrimitive.Root {...props} open={open} onOpenChange={handleOpenChange}>
       <PopoverDismissContext.Provider value={dismiss}>
