@@ -70358,6 +70358,27 @@
         "檢查:scripts/gates/browser/escape-and-focus-contract-invariant.mjs 的 F-select-pick-in-dialog 與弄壞 pressed-row-gone-is-outside、scripts/gates/browser/agent-panel-reopen-state.mjs"
       ],
       "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-1471",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "版面替使用者關掉 AI 面板時,通知的是不是畫面上那一筆,沒有一道弄壞單獨守著",
+      "rootCause": "shell-panel-open-ref-has-no-own-mutation",
+      "valueGate": "recordOnly",
+      "suggestion": "control-value-invariant.mjs 的 pending-* 加一列:版面殼裡放 AI 面板,換到另一筆、還在載入時做一個會連帶關掉它的動作,通知的要是畫面上那一筆;弄壞打 app-shell-context.ts 的 setOpenRef。沒有試過。側欄用不到,也不要因此拆掉 setOpenRef",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 使用者與產品看不到,產品現在是對的,缺的是一道弄壞對照;② CI 不紅;③ 使用者沒有針對這件說過話,是 2026-12-28 補別的弄壞時 AI 自己找到的",
+      "evidence": [
+        "2026-12-28 只把 useAppShellPanelOpen 的 setOpenRef 改成重畫當下就寫,全部檢查照樣綠;AI 面板每次重畫都交一個新的函式給它(packages/design-system/src/components/AgentPanel/agent-panel.tsx 的 useAppShellPanelOpen),只有這一格保證拿到最新的",
+        "現在只靠 control-value-invariant.mjs 的 pending-early 弄壞 useLatest 本身間接蓋到;有人不用 useLatest 改寫這一格,不會紅",
+        "對應的規格:packages/design-system/src/components/Field/field-controls.spec.md「換到另一筆、還在載入時,改的是哪一筆?」"
+      ],
+      "verifiedAt": "c31c1d5e1"
     }
   ],
   "nonTaskPrompts": [
