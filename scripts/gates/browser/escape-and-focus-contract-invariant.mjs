@@ -9522,7 +9522,8 @@ async function runChecks(page, only, claim = () => true) {
       // 焦點在收起那一刻就回「更多」;沒回來是產品的事,照樣往下按、由落點判紅(等在淡出的 1200ms 裡)
       await page.waitForFunction(() => document.activeElement?.matches('[data-nest-more]'), null, { timeout: 300 }).catch(() => {})
       const stops = []
-      for (const press of ['Tab', 'Control+Tab', 'Tab', 'Shift+Tab']) {
+      // End 把第一下 Tab 的反白收掉:輸入框自己會留著反白,不收掉就看不出繞回來那一下有沒有重新反白
+      for (const press of ['Tab', 'Control+Tab', 'End', 'Tab', 'Shift+Tab']) {
         await page.keyboard.press(press)
         stops.push(await page.evaluate(() => {
           const el = document.activeElement, host = document.querySelector('[data-nest-host]')
@@ -9550,8 +9551,8 @@ async function runChecks(page, only, claim = () => true) {
   const inCard = []
   for (let i = 0; i < buttons; i++) { await page.keyboard.press('Tab'); inCard.push(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))) }
   nested.corner = inCard.includes(false) ? '走得出去' : '一直在卡裡繞'
-  check('N-esc-tab-in-dialog', 'contract', '對話框 / 側板裡的選單、小面板、疊在上面的確認框 Esc 收起後,收起動畫還在播時按 Tab、Ctrl+Tab、Tab、Shift+Tab → 備註、不動、繞回框裡第一格「關閉」、再繞回備註(單行的整段反白,多行的不反白 —— 接著打字會蓋掉整段);裡層離開畫面的那一刻立刻再按 Tab → 一樣繞回「關閉」(修前走到頁尾看不見的護欄,再按到對話框後面的頁面);頁面上的浮層收完之後,在角落導覽卡裡按 Tab 走得出去',
-    Object.entries(nested).every(([key, path]) => path === (key === 'corner' ? '走得出去' : `${key.endsWith('-lines') ? '備註 → 備註 → 關閉 → 備註' : '備註(反白) → 備註(反白) → 關閉 → 備註(反白)'} → 離開畫面那一刻:關閉`)), nested)
+  check('N-esc-tab-in-dialog', 'contract', '對話框 / 側板裡的選單、小面板、疊在上面的確認框 Esc 收起後,收起動畫還在播時按 Tab、Ctrl+Tab、End、Tab、Shift+Tab → 備註、不動、收掉反白、繞回框裡第一格「關閉」、再繞回備註(單行的重新整段反白,多行的不反白 —— 接著打字會蓋掉整段);裡層離開畫面的那一刻立刻再按 Tab → 一樣繞回「關閉」(修前走到頁尾看不見的護欄,再按到對話框後面的頁面);頁面上的浮層收完之後,在角落導覽卡裡按 Tab 走得出去',
+    Object.entries(nested).every(([key, path]) => path === (key === 'corner' ? '走得出去' : `${key.endsWith('-lines') ? '備註 → 備註 → 備註 → 關閉 → 備註' : '備註(反白) → 備註(反白) → 備註 → 關閉 → 備註(反白)'} → 離開畫面那一刻:關閉`)), nested)
   })
 
   // ── F-mask-middle-press(2026-12-26,BL-1404)──
