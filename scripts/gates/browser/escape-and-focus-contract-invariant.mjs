@@ -402,7 +402,7 @@
  *   F-press-no-focus       按鈕按了不給焦點的瀏覽器(Safari;擋掉 mousedown 的移焦點來模擬):按鈕的 onClick 打開 Dialog(當場、晚 300 毫秒)、Popover(掛在錨點)、FileViewer、
  *                      對話框裡再開一個 → 關掉後焦點都回那顆按鈕(修前:掉到頁面最外層、對話框外框);外面那一層自己是一站的 → 還是那一層;按鈕握著焦點、產品再把焦點移到包著它的那一格 → 還給那一格;
  *                      文字編輯區裡不搶焦點的按鈕、在編輯區、放不下的捲動區裡按 Ctrl+K → 還給它;
- *                      按了把字換掉的按鈕、勾選框打開的 → 回那一顆;沒有 href 的連結停不住焦點 → 外面那一層
+ *                      按了把字換掉的按鈕、勾選框打開的 → 回那一顆;沒有 href 的連結停不住焦點 → 外面那一層;按鈕一拿到焦點就轉給搜尋框 → 搜尋框
  *   F-tab-context-return   在沒選中的分頁上按右鍵,再按 Esc、從選單項開對話框再關、在外面捲動 → 焦點還給那顆分頁,選中的不變;之後按 ←、→、Enter 照平常切換(修前:一關選單就切過去)
  *   F-tab-removed          用右鍵選單刪掉選中的分頁(值給產品管、給 DS 管)、按 Delete 刪掉它 → 隔壁被選中、內容不空白;用選單、或關掉選單後按 Delete 刪掉沒選中的 → 選中的不變;從分頁尾的「⋯」選單、「✕」刪,或晚一點才拿掉(等伺服器),都一樣,產品同時改選別頁就照產品的、不多通知;選單開著、還沒選,那個分頁就被資料拿掉也一樣;等伺服器回應時使用者走開了,照樣選隔壁;整排清空再填回來不動、整批換成另一組選第一顆、產品在自己的 effect 裡才改選照產品的(修前:焦點掉到頁面本身,方向鍵沒反應、內容空白)
  *   F-tab-press-once       滑鼠點沒選中的分頁、再按 → :`onValueChange` 各通知一次(值給產品管、給 DS 管、產品不肯改)
@@ -3947,6 +3947,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(src, /a\[href\],/, 'a,'), /\n {2}if \(!target\.contains\(/, '\n  if (target.tabIndex < 0 && !target.contains('),
   },
   {
+    id: 'give-back-over-redirect',
+    what: '還焦點後不看焦點動過沒有:開啟者自己把焦點轉給搜尋框,又被搶到外面那一層',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-press-no-focus'],
+    apply: (src) => replaceOnce(src, /!target\.contains\(before\) && target\.ownerDocument\.activeElement === before/, '!target.contains(target.ownerDocument.activeElement)'),
+  },
+  {
     id: 'press-beats-outer-station',
     what: '外面那一層自己是一站、焦點就在它身上,也改認剛按的那一顆',
     file: 'lib/overlay-focus-return.ts',
@@ -6993,6 +7000,7 @@ function PressNoFocusScene({ kind }) {
     週五下午停機維護 <span contentEditable={false}><button type="button" data-press onMouseDown={(event) => event.preventDefault()} onClick={() => setOpen(true)}>換圖</button></span></div></main>{dialog}</>
   if (kind === 'scroller') return <><main tabIndex={-1}><div data-station style={{ height: 80, overflow: 'auto' }} onKeyDown={(event) => { if (event.ctrlKey && event.key === 'k') { event.preventDefault(); setOpen(true) } }}><p style={{ height: 400 }}>週五下午停機維護</p></div></main>{dialog}</>
   if (kind === 'nohref') return <main tabIndex={-1} data-station><a data-press onClick={() => setOpen(true)}>編輯</a>{dialog}</main>
+  if (kind === 'redirect') return <main tabIndex={-1}><input aria-label="搜尋" data-station /><button type="button" data-press onFocus={() => document.querySelector('[data-station]').focus()} onClick={() => setOpen(true)}>篩選</button>{dialog}</main>
   if (kind === 'checkbox') return <><label>公開 <input type="checkbox" data-press onChange={() => setOpen(true)} /></label>{dialog}</>
   if (kind === 'label') return <><button type="button" data-press onClick={() => setOpen(true)}><span key={String(open)}>{open ? '編輯中' : '編輯'}</span></button>{dialog}</>
   if (kind === 'station') return <><div tabIndex={0} role="group" aria-label="班表" data-station>{button}</div>{dialog}</>
@@ -7053,6 +7061,7 @@ const SCENES = {
   pressEditorKey: () => <PressNoFocusScene kind="editor" />,
   pressScroller: () => <PressNoFocusScene kind="scroller" />,
   pressNoHref: () => <PressNoFocusScene kind="nohref" />,
+  pressRedirect: () => <PressNoFocusScene kind="redirect" />,
   pressCheckbox: () => <PressNoFocusScene kind="checkbox" />,
   pressLabel: () => <PressNoFocusScene kind="label" />,
   tabContext: () => <TabContextScene />,
@@ -12041,7 +12050,7 @@ async function runChecks(page, only, claim = () => true) {
   }, on)
   const back = {}
   try {
-    for (const kind of ['Dialog', 'Late', 'Popover', 'Viewer', 'Nested', 'Label', 'Checkbox', 'NoHref', 'Station', 'Moved', 'Held', 'Editor', 'EditorKey', 'Scroller']) {
+    for (const kind of ['Dialog', 'Late', 'Popover', 'Viewer', 'Nested', 'Label', 'Checkbox', 'NoHref', 'Redirect', 'Station', 'Moved', 'Held', 'Editor', 'EditorKey', 'Scroller']) {
       // Moved、Held = 照常給焦點的瀏覽器:按鈕握著焦點(Held:按之前就握著),產品再把焦點移到包著它的那一格。
       // Editor = 文字編輯區裡不搶焦點的按鈕;EditorKey、Scroller = 在編輯區、放不下的捲動區裡按 Ctrl+K。都沒寫 tabindex,瀏覽器回 -1,但停得住
       await noFocusOnPress(!/^(Moved|Held|Editor|Scroller)/.test(kind))
@@ -12061,8 +12070,8 @@ async function runChecks(page, only, claim = () => true) {
       back[kind] = await page.evaluate(() => { const el = document.activeElement; return el === document.body ? 'body' : el.matches('[data-press]') ? '按鈕' : el.matches('[data-station]') ? '外面那一層' : el.outerHTML.slice(0, 60) })
     }
   } finally { await noFocusOnPress(false) }
-  check('F-press-no-focus', 'contract', '按鈕按了不給焦點(Safari):按鈕的 onClick 打開 Dialog(當場、晚一點)、Popover、FileViewer、對話框裡再開一個,Esc 關 → 焦點回那顆按鈕;勾選框打開的也一樣;沒有 href 的連結停不住焦點 → 外面那一層;外面那一層自己是一站 → 還是那一層;按鈕握著焦點、產品再把焦點移到包著它的那一格 → 還給那一格;文字編輯區裡不搶焦點的按鈕、在編輯區、放不下的捲動區裡按 Ctrl+K → 還給它',
-    Object.entries(back).every(([kind, at]) => at === (/^(NoHref|Station|Moved|Held|Editor|Scroller)/.test(kind) ? '外面那一層' : '按鈕')), back)
+  check('F-press-no-focus', 'contract', '按鈕按了不給焦點(Safari):按鈕的 onClick 打開 Dialog(當場、晚一點)、Popover、FileViewer、對話框裡再開一個,Esc 關 → 焦點回那顆按鈕;勾選框打開的也一樣;沒有 href 的連結停不住焦點 → 外面那一層;按鈕一拿到焦點就轉給搜尋框 → 搜尋框;外面那一層自己是一站 → 還是那一層;按鈕握著焦點、產品再把焦點移到包著它的那一格 → 還給那一格;文字編輯區裡不搶焦點的按鈕、在編輯區、放不下的捲動區裡按 Ctrl+K → 還給它',
+    Object.entries(back).every(([kind, at]) => at === (/^(NoHref|Redirect|Station|Moved|Held|Editor|Scroller)/.test(kind) ? '外面那一層' : '按鈕')), back)
   })
 
   // 分頁那三段都用

@@ -117,9 +117,11 @@ export function giveBack(target: HTMLElement, still?: boolean): void {
   const by = getLastUserInput()
   by.back = target
   const options = { preventScroll: still || by.kind === 'pointer' }
+  const before = target.ownerDocument.activeElement
   handFocusTo(target, options)
-  // 停不住焦點(掛名片的一段字沒補 `tabIndex`)→ 往外第一個停得住的。先交了才看:瀏覽器讓它停的(文字編輯區、放不下的捲動區)`tabIndex` 回 -1,沒有 `href` 的 `<a>` 停不住卻回 0
-  if (!target.contains(target.ownerDocument.activeElement)) handFocusTo(target.closest<HTMLElement>('[tabindex]') ?? target, options)
+  // 停不住焦點(掛名片的一段字沒補 `tabIndex`)→ 往外第一個停得住的。先交了才看:瀏覽器讓它停的(文字編輯區、放不下的捲動區)`tabIndex` 回 -1,沒有 `href` 的 `<a>` 停不住卻回 0。
+  // 焦點動過 = 交進去了、它自己的 `onFocus` 又轉給別人(搜尋框),照它的
+  if (!target.contains(before) && target.ownerDocument.activeElement === before) handFocusTo(target.closest<HTMLElement>('[tabindex]') ?? target, options)
 }
 
 /** @internal 拿到焦點會自己捲進畫面的元件(TreeView 的列)先問這一支:這一顆的焦點是滑鼠按了別處才還回來的 → 不捲(再按任何一下就不算了) */
