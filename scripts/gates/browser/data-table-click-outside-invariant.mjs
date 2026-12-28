@@ -2345,6 +2345,26 @@ const SOURCE_ROWS = [
       await page.evaluate(() => window.removeEventListener('error', window.__countLoops))
       return [seen.every(([, loops, , off]) => loops === 0 && Math.abs(off) <= 1), seen.map(([name, loops, , off]) => `${name} ${loops} 次、捲軸差 ${off}`).join(';')]
     } },
+  { id: 'Q-home-top', group: 'jump', show: 'up-actions', motion: 'no-preference', what: '有換行欄的長表捲到中間、最底,焦點在列上的按鈕,按 Home、Ctrl+Home、⌘↑ → 停在最上面;焦點在格子裡的輸入框時,Home 只把游標移到字的最前面,表不動',
+    run: async ({ page, d }) => {
+      const seen = []
+      for (const [from, part] of [['中間', 0.5], ['最底', 1]]) for (const key of ['Home', 'Control+Home', 'Meta+ArrowUp', '輸入框']) {
+        await page.evaluate(() => window.__show('blank')); await d.settle(); await page.evaluate(() => window.__show('up-actions')); await d.settle() // 每種都從沒量過的新表開始
+        await page.evaluate((f) => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollTop = (box.scrollHeight - box.clientHeight) * f }, part); await d.settle()
+        const was = await page.evaluate((typing) => {
+          const box = document.querySelector('[data-datatable-hscroll]'), b = box.getBoundingClientRect(), row = [...box.querySelectorAll('[data-row-index]')].find((el) => { const r = el.getBoundingClientRect(); return r.top > b.top + 60 && r.bottom < b.bottom && el.querySelector('button') })
+          const on = typing ? row?.appendChild(Object.assign(document.createElement('input'), { value: '三個字' })) : row?.querySelector('button')
+          on?.focus({ preventScroll: true }); return document.activeElement === on ? Math.round(box.scrollTop) : 0
+        }, key === '輸入框')
+        if (was < 1000) throw new InstrumentError(`${from}:沒有捲過去或聚焦不到(位置 ${was})`)
+        await page.keyboard.press(key === '輸入框' ? 'Home' : key)
+        // 瀏覽器自己的捲動動畫沒有計時器可以等:連續 12 個畫面更新沒動才算停
+        const now = await page.evaluate(() => new Promise((done) => { const box = document.querySelector('[data-datatable-hscroll]'); let last = box.scrollTop, still = 0; const look = () => { still = box.scrollTop === last ? still + 1 : 0; last = box.scrollTop; if (still < 12) requestAnimationFrame(look); else done(Math.round(last)) }; requestAnimationFrame(look) }))
+        const caret = await page.evaluate(() => { const on = document.activeElement, at = on?.tagName === 'INPUT' ? on.selectionStart : null; if (at !== null) on.remove(); return at })
+        seen.push([`${from}按 ${key}`, was, now, key === '輸入框' ? now === was && caret === 0 : now === 0])
+      }
+      return [seen.every(([, , , ok]) => ok), seen.map(([name, was, now]) => `${name} ${was} → ${now}`).join('、')]
+    } },
   { id: 'Q-up-quiet', group: 'jump', show: 'up-left', what: '有換行欄、又釘了欄(左、右、左右都釘)或有列操作的長表,從最底一格一格往上捲 → 頁面收到 0 次「ResizeObserver loop」錯誤',
     run: async ({ page, d }) => {
       const seen = []
@@ -2721,6 +2741,10 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(under !== underHeightRef\.current\) \{/, 'if (under === null) {') },
   { id: 'jump-content-watched', group: 'jump', what: '列的尺寸通知裡把內容改高時沒有先放開內容那一層(修前)', file: DATA_TABLE, red: ['Q-jump-quiet', 'Q-up-quiet', 'Q-drag-width-quiet'],
     apply: (src) => replaceOnce(src, /pauseContentRef\.current\?\.\(\); /, '') },
+  { id: 'home-left-to-browser', group: 'jump', what: '列高不一的長表按 Home 交給瀏覽器捲:上方的列量到真高,動畫停在半路(修前)', file: DATA_TABLE, red: ['Q-home-top'],
+    apply: (src) => replaceOnce(src, /; jumpToTop\(e\) \}\}/, ' }}') },
+  { id: 'home-taken-from-typing', group: 'jump', what: '格子裡的輸入框按 Home 也被接走:游標沒動,表跳到最上面', file: DATA_TABLE, red: ['Q-home-top'],
+    apply: (src) => replaceOnce(src, /isTextEntryElement\(from\) \|\| /, '') },
   { id: 'jump-rows-watched', group: 'jump', what: '同一刻沒有放開看列高的那一支看著的列容器(有兩區以上的表才有;修前)', file: DATA_TABLE, red: ['Q-up-quiet'],
     apply: (src) => replaceOnce(src, /; rowHeightWatchRef\.current\?\.pause\(\)/, '') },
   { id: 'jump-content-dropped', group: 'jump', what: '放開之後沒有接回來:總高變了,直捲軸停在舊的長度', file: 'components/DataTable/lib/pause-watch.ts', red: ['Q-jump-quiet'],
@@ -3139,7 +3163,7 @@ const SOURCE_SHARD = SHARD && SHARD.n > 1 ? { k: SHARD.k - 1, n: SHARD.n - 1 } :
 // 「再打開 / 轉場」這一組每個突變要量一分多鐘(2026-12-27 實測),照秒數分;第 1 片還有整支的基準,先算進去,不再分突變給它
 const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 15, 'H-again-wheel': 7, 'H-again-jump': 10, 'H-again-smooth': 12 }
 const ROW_SECS = {
-  'G-click-after-overlay': 6, 'M-close-frees-each': 20, 'Q-hide-width-quiet': 7, 'Q-jump-quiet': 4, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 31,
+  'G-click-after-overlay': 6, 'M-close-frees-each': 20, 'Q-hide-width-quiet': 7, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 31,
   'Q-keep-place': 40, 'Q-keep-place-cross': 46, 'Q-keep-place-hidden': 48, 'Q-keep-place-own-scroll': 46, 'Q-keep-place-filter': 4, 'Q-keep-place-rolling': 6, 'Q-keep-place-not': 4, 'W-paged-outside': 4,
   'K-pick-tab': 17, 'K-pick-tab-sheet': 23, 'B-edit-pinned': 10, 'B-edit-pinned-sheet': 13, 'B-edit-covered': 5, 'D-row-edges': 4, 'D-stops': 7, 'M-scroll-frees-rows': 10,
 }

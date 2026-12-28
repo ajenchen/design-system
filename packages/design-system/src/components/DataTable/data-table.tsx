@@ -66,7 +66,7 @@ import { trackArrowPress } from '@/design-system/lib/radio-arrow-press'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { named, withStatics } from '@/design-system/lib/named-component'
 import { registerTabOrder, tabbableOrder } from '@/design-system/lib/focus-after-trigger'
-import { compositeRootOf } from '@/design-system/lib/roving-list-keyboard'
+import { compositeRootOf, isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
 import { dsDevSubjectOf, dsDevWarn, useDevEffect } from '@/design-system/lib/dev-warnings'
 import { dragSourceStyle, dragGhostClass, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter, dropIndicatorInside } from '@/design-system/lib/drag-visual'
 import { DragOverlayPortal } from '@/design-system/lib/drag-overlay-portal'
@@ -7449,6 +7449,16 @@ function DataTableInner<TData extends RowData>(
     e.preventDefault()
     cb.scrollTop = y
   }
+  // 焦點在表身別處(格裡的控件、勾選框)時往最上面的鍵是瀏覽器自己捲。列高不一的虛擬捲動,瀏覽器的動畫一路經過還沒量過的列,
+  // 上方的列量到真高、位置跟著補,動畫就停在半路(Chrome)→ 這一下直接到 0,同上面停點按 Home。打字的地方、選單、格裡自己捲過的盒子各用自己的 Home
+  const jumpToTop = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const box = e.currentTarget, from = e.target as Element
+    // 讀原生的那一份:選單鈕按著 Ctrl / ⌘ 時只把 React 那一份標成處理過(lib/modifier-keys.ts),瀏覽器照樣會捲
+    if (!useVirtual || !rowsMayGrow || !box.scrollTop || e.nativeEvent.defaultPrevented || e.shiftKey || e.altKey || !(e.key === 'Home' || (e.metaKey && e.key === 'ArrowUp')) || isTextEntryElement(from) || from.matches('[type="range"]')) return
+    for (let el: Element | null = from; el !== box; el = el.parentElement) if (!el || el.scrollTop) return
+    e.preventDefault()
+    box.scrollTop = 0
+  }
 
   // Single mode 用 RadioGroup wrap 整 table(Radix RadioGroup 用 context 傳遞 value/onValueChange;它的根不是 Tab 停點,BL-366)
   // Multi mode 不需 wrap(Checkbox 各自 controlled,不靠 context)
@@ -7693,7 +7703,7 @@ function DataTableInner<TData extends RowData>(
             ...(editingLane && { [editingLane]: 0 }),
           }}
           onScroll={onCenterBodyScroll}
-          onKeyDown={onBodyTabKey}
+          onKeyDown={(e) => { onBodyTabKey(e); jumpToTop(e) }}
         >
           {/* 缺陷 S 的寬度觀測點 —— 0 高、不佔版面、不進無障礙樹。欄間線判準已改吃
               `data-dt-last-col` attribute(缺陷 M),不再依 DOM 位置,放哪裡都不會影響它。 */}
