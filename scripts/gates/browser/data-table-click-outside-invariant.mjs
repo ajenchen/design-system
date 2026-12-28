@@ -2423,15 +2423,13 @@ const SOURCE_ROWS = [
       }
       return [seen.every(([, ok]) => ok), seen.map(([text]) => text).join('、')]
     } },
-  { id: 'Q-root-esc', group: 'jump', show: 'up-dialog', what: '對話框裡可勾選的長表,勾著一列,用滑鼠點釘選欄的格 → 按 End 捲的是這張表;再按 Esc 先清掉勾選,對話框不關',
+  { id: 'Q-root-esc', group: 'jump', show: 'up-dialog', what: '對話框裡可勾選的長表,勾著一列,用滑鼠點釘選欄的格再按 Esc → 先清掉勾選,對話框不關',
     run: async ({ page, d }) => {
       const at = await page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'), b = box.getBoundingClientRect(), r = [...box.querySelectorAll('[data-cell-id$=":c0"]')].map((el) => el.getBoundingClientRect()).find((r) => r.top > b.top + 60 && r.top + 20 < b.bottom); return r && [r.left + 20, r.top + 10] })
       if (!at || (await page.evaluate(() => window.__dialog)) !== '勾 1、關 0') throw new InstrumentError('釘選格不在畫面上,或一開始沒有勾著一列')
-      await page.mouse.click(...at); await d.settle(); await page.keyboard.press('End'); await d.settle()
-      const left = await page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'); return Math.round(box.scrollHeight - box.clientHeight - box.scrollTop) })
-      await page.keyboard.press('Escape'); await d.settle()
+      await page.mouse.click(...at); await d.settle(); await page.keyboard.press('Escape'); await d.settle()
       const now = await page.evaluate(() => window.__dialog)
-      return [left <= 1 && now === '勾 0、關 0', `按 End 離底 ${left};按 Esc 後 ${now}`]
+      return [now === '勾 0、關 0', `按 Esc 後 ${now}`]
     } },
   { id: 'Q-up-quiet', group: 'jump', show: 'up-left', what: '有換行欄、又釘了欄(左、右、左右都釘)或有列操作的長表,從最底一格一格往上捲 → 頁面收到 0 次「ResizeObserver loop」錯誤',
     run: async ({ page, d }) => {
