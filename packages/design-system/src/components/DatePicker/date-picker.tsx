@@ -385,6 +385,12 @@ function TimePickerSidePanel({
   )
 }
 
+/** showTime 面板的時間寫法(TIME-12H-PANEL(定)2026-11-26):欄位寫法(與欄位裡的字同一支)交給 Intl 讀回 12 / 24;單日與 Range 同一份 */
+const useTimePanelFormat = (locale: string | undefined, showSeconds: boolean, formatOptions: Intl.DateTimeFormatOptions | undefined) => React.useMemo(
+  () => resolveTimePanelFormat(locale ?? DEFAULT_DATE_LOCALE, resolveDateRangeFormatOptions(true, showSeconds, formatOptions), showSeconds, getDateTimeFormatter),
+  [locale, formatOptions, showSeconds],
+)
+
 /**
  * showTime panel container — 包 DateGrid + TimePicker side panel,DateGrid 主導 row 高度,
  * TimePicker absolute 撐滿同高,不影響 layout。Spacer div 留 layout 寬度給 absolute panel。
@@ -669,11 +675,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const [draft, setDraft] = React.useState<string | null>(value ?? null)
     // 不需確認:選了就送出,產品還沒存完時面板接著最後選的那個改(TimePicker/use-late-pick.ts);欄位上的字照舊讀 value
     const [picked, notePick] = useLatePick(value ?? null, open, isoKey)
-    // showTime 面板的時間寫法:欄位寫法(resolveDateRangeFormatOptions,與欄位裡的字同一支)交給 Intl 讀回 12 / 24(TIME-12H-PANEL(定)2026-11-26)
-    const timePanelFormat = React.useMemo(
-      () => resolveTimePanelFormat(locale ?? DEFAULT_DATE_LOCALE, resolveDateRangeFormatOptions(true, showSeconds, formatOptions), showSeconds, getDateTimeFormatter),
-      [locale, formatOptions, showSeconds],
-    )
+    const timePanelFormat = useTimePanelFormat(locale, showSeconds, formatOptions)
     // 空白提示字的時間段跟面板同一份 12 / 24:24 小時照舊「YYYY/MM/DD HH:MM」,12 小時 zh-TW「YYYY/MM/DD 上午/下午HH:MM」【AI 推導】
     // (時間段沿用改前不寫秒的寫法)
     const resolvedPlaceholder = placeholder ?? (showTime ? `YYYY/MM/DD ${timePlaceholder(timePanelFormat, false, getDateTimeFormatter)}` : 'YYYY/MM/DD')
@@ -1343,11 +1345,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     const resolvedPlaceholder: [string, string] = placeholder ?? (
       showTime ? [labels.rangeStartDateTimePlaceholder, labels.rangeEndDateTimePlaceholder] : [labels.rangeStartPlaceholder, labels.rangeEndPlaceholder]
     )
-    // showTime 面板的時間寫法:同單日 DatePicker(TIME-12H-PANEL(定)2026-11-26;與欄位裡的字同一份判斷)
-    const timePanelFormat = React.useMemo(
-      () => resolveTimePanelFormat(locale ?? DEFAULT_DATE_LOCALE, resolveDateRangeFormatOptions(true, showSeconds, formatOptions), showSeconds, getDateTimeFormatter),
-      [locale, formatOptions, showSeconds],
-    )
+    const timePanelFormat = useTimePanelFormat(locale, showSeconds, formatOptions)
 
     const [open, setOpen] = React.useState(defaultOpen)
     const [draft, setDraft] = React.useState<[string | null, string | null]>(value ?? [null, null])
@@ -1503,7 +1501,8 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
       setDraft([null, null])
       if (open) setOpen(false)
     }
-    const openWithActive = (which: 'start' | 'end') => {
+    const openWithActive = (which: 'start' | 'end', e?: React.KeyboardEvent) => {
+      e?.preventDefault()
       setActiveEnd(which)
       setOpen(true)
     }
@@ -1643,7 +1642,8 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
             ref={btnRef}
             onClick={() => openWithActive(end)}
             // 指標按著時落下的焦點不畫框、真的按鍵才畫(外框空白處按下時程式聚焦這一顆,見上方外框 onMouseDown;BL-301)
-            onKeyDown={pointerFocusGuard.onKeyDown}
+            // 原生 button 只有 Enter / Space;`↓` 打開跟單日同一份判準(date-picker.spec.md「Trigger 鍵盤」)
+            onKeyDown={(e) => { pointerFocusGuard.onKeyDown(e); if (isOpenKey(e)) openWithActive(end, e) }}
             {...relayTip(pointerFocusGuard, tip)}
             data-active-end={open && activeEnd === end ? 'true' : undefined}
             aria-label={iso ? labels.rangeEndpointValue(name, text) : name}

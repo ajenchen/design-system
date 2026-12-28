@@ -1828,7 +1828,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     // 落點順序 = 全 DS 共用的 `removalRelayTarget`(下一個 → 上一個 → 退路)。用 layout effect 的 cleanup:它在 React 把這棵子樹從 DOM
     // 拆掉之前跑,鄰列都還在、焦點還在列上;passive effect 的 cleanup 跑的時候節點已不在 DOM、焦點早掉到 body。真正搬焦點放到 microtask
     //(commit 同步結束之後):那時列真的不在 DOM 了才搬 —— StrictMode 開發模式會多跑一次 cleanup 再 re-mount,那一次列還在,不搬。
-    // 收合中的分支(Collapsible 關閉動畫結束後才卸載、期間 data-state="closed")不算候選:整段子樹都在拆,落點是上一列(= 收合的父節點)。
+    // 收合中的分支(Collapsible 關閉動畫結束後才卸載、期間 data-state="closed")不算候選:整段子樹都在拆,落點是收合的那個父節點。
     // 從列上的 ⋯ 選單 / 確認框刪除(2026-12-23;修前每次都掉到 body):焦點此刻在浮層裡,以浮層關閉後要回去的那一顆為準;浮層還握著焦點就交給
     // 浮層關閉那一步(同 DataTable 內建接力);產品自己登記了落點 → 照產品的。這一列只是搬到別層(⋯ 選單的移入 / 移出、產品自己的「移到…」對話框)、
     // 連同按鈕重掛 → 還給搬過去之後那一列的同一顆按鈕,沒有就那一列。Atlassian:「focus should move to the original trigger element whenever possible」
@@ -1847,10 +1847,12 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       const buttonIndex = getActionButtons(row).indexOf(element)
       const movedRow = () => tree.querySelector<HTMLElement>(rowSelector(row.dataset.treeRow ?? ''))
       // 只是搬到別層 = 不算移除 → 搬過去之後那一列的同一顆;真的拿掉才接力
+      // 上層收起、跟著一起拆 → 只往上找:照畫面順序,最近一個還看得到的就是收起的那一列(好幾層一起收 = 最外面那一層;停用的也算,同 ← 回上一層)
+      const folded = !isInOpenBranch(row)
       const landing = () => {
         const to = movedRow()
         if (to && isInOpenBranch(to) && isRowEnabled(to)) return getActionButtons(to)[buttonIndex] ?? to
-        return removalRelayTarget(rows.map((r) => (isInOpenBranch(r) && isRowEnabled(r) ? r : null)), index, null) ?? focusableContainer(tree)
+        return removalRelayTarget((folded ? rows.slice(0, index + 1) : rows).map((r) => (isInOpenBranch(r) && (folded || isRowEnabled(r)) ? r : null)), index, null) ?? focusableContainer(tree)
       }
       if (layers.length === 0) noteDetachingFocus(element)
       // 焦點在浮層裡 → 這一刻就登記,不等下面的 microtask:同一次更新裡收起的浮層,還焦點那一步可能排在 microtask 前面

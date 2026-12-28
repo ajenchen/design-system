@@ -23,6 +23,7 @@
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#行為 「- 不需確認、產品晚一點才存完時,月曆與時間欄照最後選的那個畫、下一次選接著它改,單日與區間都一樣」
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#驗證時機 「- `disabledTime` 在 Panel 開啟時套用(selected hour 改變會重算 disabledMinutes);停用的時刻不寫進值:換了時之後原本的分變成不可選、或空值的起點 00:00 不可選時,落到第一個可選的(同切上下午那條),「此刻」落在停用的時刻時按不得,滑過 / 聚焦顯示原因「現在的時間不可選」」
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#驗證時機 「- 選了也沒有時刻可用的那一格一樣停用:某個時底下的分全部停用,那個時就停用(分底下的秒同一條),滑鼠點不到,`↑` `↓` 與 `Home` / `End` 都跳過。」
+// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#A11y 預設 「Trigger 鍵盤:`Space` / `Enter` / `↓` 開啟(可不可以打字都一樣)」
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#驗證時機 「- 手上的值本身就停用時(舊資料,或規則後來才收緊),改其中一欄,停用的那幾欄落在往前最近的可選,往前沒有才落到第一個可選的」
 // ═══════════════════════════════════════════════════════════════════════════
 // 可輸入 DatePicker 的開啟行為 —— 滑鼠留在輸入框、鍵盤進日曆
@@ -372,6 +373,13 @@ const H_ROWS={
       await h.d.press('Escape'); await h.d.settle()
     }
     return bad.join(';')||null }},
+  'H-range-keys':{title:'區間的兩端:↓、Alt+↓ 打開自己那一端(跟單日同一套鍵),Ctrl+↓ 不接手',run:async(h)=>{
+    const bad=[]
+    for(const end of ['start','end']) for(const [key,want] of [['ArrowDown',end],['Alt+ArrowDown',end],['Control+ArrowDown',null]]){
+      await h.show({kind:'range'}); await h.d.focus(`#field [data-range-end="${end}"]`); await h.d.press(key)
+      const got=await h.page.evaluate(()=>document.querySelector('#field [data-active-end]')?.getAttribute('data-range-end')??null); if(got!==want) bad.push(`${end} 按 ${key} 開的是 ${got}`)
+    }
+    return bad.join(';')||null }},
   'H-range-now':{title:'區間選開始日、結束日已在今天之前:「今天」按不得',run:async(h)=>{
     await h.show({kind:'range',value:[null,'2026-12-01'],props:{needConfirm:true}}); await h.d.click('#field [data-range-end="start"]')
     // 停用鈕帶 aria-disabled,Playwright 會一直等它可按 → force:照樣按在它身上,看值有沒有被寫
@@ -420,6 +428,7 @@ const H_LP='components/TimePicker/use-late-pick.ts', H_DP='components/DatePicker
 const H_MUTANTS=[
   {title:'單日改回日曆自己搶焦點(在對話框裡掉到「上一個月」)',file:H_DP,red:['H-open-focus'],run:['H-no-confirm'],apply:(s)=>replaceOnce(replaceOnce(s,/e\.preventDefault\(\) : focusDayOnOpen\}/,'e.preventDefault() : undefined}'),/defaultMonth=\{panelDate \?\? undefined\}\n/,(m)=>`${m}autoFocus={!typeable || openFocusInGrid}\n`)},
   {title:'區間改回日曆自己搶焦點',file:H_DP,red:['H-open-focus'],run:['H-range-now'],apply:(s)=>replaceOnce(replaceOnce(s,/ +onOpenAutoFocus=\{focusDayOnOpen\}\n/,''),/defaultMonth=\{activeDate \?\? panelStartDate \?\? panelEndDate \?\? undefined\}\n/,(m)=>`${m}autoFocus\n`)},
+  {title:'區間的兩端只認 Enter 與空白鍵(修前)',file:H_DP,red:['H-range-keys'],run:['H-range-now'],apply:(s)=>replaceOnce(s,/ if \(isOpenKey\(e\)\) openWithActive\(end, e\)/,'')},
   {title:'格式錯就指到 Field 的錯誤說明(沒有那一行)',file:H_DP,red:['H-error-ref'],run:['H-error-border'],apply:(s)=>replaceOnce(s,/(不指過去\n +'aria-errormessage': ariaErrorMessageProp \?\? \()error \?/,'$1(inputInvalid || error) ?')},
   {title:'字沒改也重新解析(只有給了 format 才擋)',file:H_DP,red:['H-unchanged','H-draft-blur'],run:['H-typed-ok','H-error-border'],apply:(s)=>replaceOnce(replaceOnce(s,/if \(raw === written\)/,'if (format && raw === displayLive)'),/const \{ iso, valid \} = raw === displayLive\n/,'const { iso, valid } = false\n')},
   {title:'拿目前值的寫法比,不是拿元件自己寫的字(產品晚換值時多送一次讀錯的日期)',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-shown'],apply:(s)=>replaceOnce(s,/if \(raw === written\)/,'if (raw === displayLive)')},

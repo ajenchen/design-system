@@ -103,6 +103,7 @@ import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field
 const FileViewerLabelsContext = React.createContext<Required<FileViewerLabels> | null>(null)
 /** 有沒有下載鈕(`allowDownload`);兜底畫面用它決定要不要叫人下載 */
 const FileViewerAllowDownloadContext = React.createContext(true)
+const clampIndex = (index: number, files: readonly unknown[]) => Math.max(0, Math.min(files.length - 1, index))
 /** 第幾個、共幾個、哪一個檔案:縮圖鈕的讀屏名稱與換檔時的播報用同一句 */
 const filePositionLabel = (index: number, total: number, name: string): string => `${index + 1} / ${total}:${name}`
 
@@ -1125,26 +1126,34 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
       if (isModal) attachExitFocus(node)
     }, [isModal, attachExitFocus]), ref)
 
-  // Index:uncontrolled fallback
-  const [internalIndex, setInternalIndex] = React.useState(initialIndex)
-  const activeIndex = indexProp ?? internalIndex
+  // Index:uncontrolled fallback。連同當時的清單一起記:開著時清單變了 → 跟著正在看的那個檔;它被拿掉 → 留在同一個位置、後面沒有了就往前一個;
+  // 舊的一個都不剩(整份換掉、資料晚到)→ initialIndex(file-viewer.spec.md「開著時清單變了」;跟著同一個檔同 lightGallery `updateSlides`)
+  const [at, setAt] = React.useState({ files, index: initialIndex })
+  const seenId = at.files[at.index]?.id
+  const kept = files[at.index]?.id === seenId ? at.index : files.findIndex((f) => f.id === seenId)
+  const activeIndex = clampIndex(indexProp ?? (kept >= 0 ? kept : files.some((f) => at.files.some((old) => old.id === f.id)) ? at.index : initialIndex), files)
+  const file = files[activeIndex]
 
   const setIndex = React.useCallback(
     (next: number) => {
-      const clamped = Math.max(0, Math.min(files.length - 1, next))
-      if (indexProp === undefined) setInternalIndex(clamped)
-      onIndexChange?.(clamped)
+      const index = clampIndex(next, files)
+      if (indexProp === undefined) setAt({ files, index })
+      onIndexChange?.(index)
     },
-    [files.length, indexProp, onIndexChange],
+    [files, indexProp, onIndexChange],
   )
 
-  // 開啟時若 uncontrolled,重置為 initialIndex
-  const isNewOpen = useOncePer()
+  // 開啟時重置為 initialIndex(controlled 用不到);開著時位置被清單帶著變了 → 通知(controlled 只有超出清單時,同一處只通知一次)
+  const isNewOpen = useOncePer(), isNewSpot = useOncePer()
   React.useEffect(() => {
-    if (isNewOpen(open, initialIndex, files.length, indexProp) && open && indexProp === undefined) {
-      setInternalIndex(Math.max(0, Math.min(files.length - 1, initialIndex)))
-    }
-  }, [open, initialIndex, files.length, indexProp, isNewOpen])
+    const from = indexProp ?? at.index
+    const opened = isNewOpen(open, initialIndex)
+    const moved = isNewSpot(from, activeIndex, files.length) && activeIndex !== from
+    if (!open) return
+    if (opened) setAt({ files, index: initialIndex })
+    else if (file && moved) setIndex(activeIndex)
+    else if (file && indexProp === undefined && at.files !== files) setAt({ files, index: activeIndex })
+  }, [open, initialIndex, files, file, indexProp, at, activeIndex, seenId, setIndex, isNewOpen, isNewSpot])
 
   // Info panel open state(shell own)
   const [infoOpen, setInfoOpen] = React.useState(false)
@@ -1169,8 +1178,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   })
 
 
-  const file = files[activeIndex]
-  const Renderer = file ? resolveRenderer(file) : null
+  const Renderer = file && resolveRenderer(file)
 
   // Fit-to-* 下指令給 renderer,renderer 算 container/image 比例後透過 onZoomChange 回報
   const handleFit = React.useCallback((fit: ZoomFit) => {
@@ -1180,10 +1188,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   // Download handler
   const handleDownload = React.useCallback(() => {
     if (!file) return
-    if (onDownload) {
-      onDownload(file)
-      return
-    }
+    if (onDownload) return onDownload(file)
     // 預設:anchor download(同源檔案有效;跨域由 consumer 提供 onDownload)
     const a = document.createElement('a')
     a.href = file.url
@@ -1209,25 +1214,17 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
     if (!open) return
     const handler = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null
-      const tag = target?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable) return
-      const content = contentRef.current
-      const insideViewer = !!content && !!target && (content === target || content.contains(target))
-      const nothingFocused = !document.activeElement || document.activeElement === document.body
-      if (!insideViewer && !nothingFocused) return
+      if (/^(INPUT|TEXTAREA)$/.test(target?.tagName ?? '') || target?.isContentEditable) return
+      if (!contentRef.current?.contains(target) && (document.activeElement ?? document.body) !== document.body) return
       // 帶修飾鍵的組合留給瀏覽器與應用程式(尋找、縮放頁面、上一頁);Shift 不擋,多數鍵盤的 `+` 要按它
       if (hasModifier(e)) return
 
-      let act: (() => void) | false = false
-      switch (e.key) {
-        case 'ArrowLeft': act = files.length > 1 && (() => setIndex(activeIndex - 1)); break
-        case 'ArrowRight': act = files.length > 1 && (() => setIndex(activeIndex + 1)); break
-        case '+': case '=': act = capabilities.zoom && (() => setZoom(nextZoomIn)); break
-        case '-': act = capabilities.zoom && (() => setZoom(nextZoomOut)); break
-        case '0': act = capabilities.zoom && (() => setZoom(100)); break
-        case 'f': case 'F': act = capabilities.zoom && (() => handleFit('fit-page')); break
-        case 'i': case 'I': act = handleInfoToggle
+      const acts: Record<string, () => void> = {
+        ...(files.length > 1 && { ArrowLeft: () => setIndex(activeIndex - 1), ArrowRight: () => setIndex(activeIndex + 1) }),
+        ...(capabilities.zoom && { '+': () => setZoom(nextZoomIn), '=': () => setZoom(nextZoomIn), '-': () => setZoom(nextZoomOut), 0: () => setZoom(100), f: () => handleFit('fit-page') }),
+        i: handleInfoToggle,
       }
+      const act = acts[e.key.length > 1 ? e.key : e.key.toLowerCase()]
       if (act) { e.preventDefault(); act() }
     }
     window.addEventListener('keydown', handler)
@@ -1243,19 +1240,17 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   // 滑鼠移入 viewport → 顯示箭頭;持續 2.5 秒無 mouse move → 自動淡出(對齊世界級行為)。
   // 淡出後指標一動就會顯示,所以沒動就按 = 還按在剛才那一顆上:照樣換檔(下方 onClick)
   const [arrows, setArrows] = React.useState<'shown' | 'faded' | 'away'>('away')
-  const idleTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const idleTimerRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const handleViewportMouseMove = React.useCallback(() => {
     setArrows('shown')
-    if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
+    clearTimeout(idleTimerRef.current)
     idleTimerRef.current = setTimeout(() => setArrows('faded'), 2500)
   }, [])
   const handleViewportMouseLeave = React.useCallback(() => {
     setArrows('away')
-    if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
+    clearTimeout(idleTimerRef.current)
   }, [])
-  React.useEffect(() => () => {
-    if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
-  }, [])
+  React.useEffect(() => () => clearTimeout(idleTimerRef.current), [])
 
   // 並存:保留集合 = 這個檢視器的 Content + 呼叫端指定的常駐區域。
   // 與 Dialog 走同一支 primitive,不各寫一份。
@@ -1277,10 +1272,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   const keepInside = (e: CustomEvent<{ originalEvent: Event }>) => { if (insidePersistent(e.detail.originalEvent)) e.preventDefault() }
   const coexistGuards = persistentElements ? { onPointerDownOutside: keepInside, onFocusOutside: keepInside, onInteractOutside: keepInside } : {}
 
-  if (!file || !Renderer) {
-    // files 為空或 index 超界 — 不渲染
-    return null
-  }
+  if (!file || !Renderer) return null // files 為空:不渲染
 
   const showFilmstripResolved = showFilmstrip && files.length > 1
   /** 上一個 / 下一個檔案的箭頭,左右只差位置、圖示、字與到底的那一端 */

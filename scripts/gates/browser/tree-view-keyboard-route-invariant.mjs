@@ -3,6 +3,7 @@
  * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#鍵盤導覽 「**整棵樹在 Tab 路上只佔一站**:列上 roving tabindex —— 停靠點那一列 `tabIndex=0`,其餘列、所有列上的按鈕、展開箭頭、勾選框都是 `-1`。」
  * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#展開/收合 「只做按鈕自己的事:**不選取**該列」
  * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#A11y 預設 「換焦點只重畫離開與進入的那兩列,各一次(BL-819)」
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#鍵盤導覽 「落點是收合的那個父節點」
  * @gate-contract
  *   保證: TreeView(設計規格「工程團隊樹」)用真按鍵量時,整棵樹在 Tab 路上只佔一站、列上的按鈕只能用 → / ← 走到、
  *         從列或按鈕上 Tab 一下就離開整棵樹,鍵盤焦點在列上時該列的隱藏按鈕看得到(待辦總帳 B9 路線乙),
@@ -108,7 +109,12 @@ function Box({ mode, step, open }: any) {
     <TreeItem id="rest" label="店家資料" selectable={!step}><TreeItem id="other" label="基本資料" /></TreeItem>
   </TreeView><output>{[...picked].sort().join('+') + ' / 通知 ' + told}</output></>
 }
-const CASES: any = { locked: () => <Locked />, 'locked-element': () => <Locked element />, 'locked-opened': () => <Locked element="opened" />, sizes: () => <Sizes />, single: () => <Box mode="single" />, multi: () => <Box mode="multiple" />, step: () => <Box mode="single" step />, 'single-open': () => <Box mode="single" open />, 'multi-open': () => <Box mode="multiple" open />, 'step-open': () => <Box mode="single" step open /> }
+function Fold() {
+  const [open, setOpen] = React.useState(new Set(['a', 'a2', 'b']))
+  ;(window as any).__fold = (ids: string[]) => flushSync(() => setOpen((now) => new Set([...now].filter((id) => !ids.includes(id)))))
+  return <TreeView aria-label="樹" expandedIds={open} onExpandedChange={setOpen}><TreeItem id="a" label="甲"><TreeItem id="a1" label="甲一" /><TreeItem id="a2" label="甲二"><TreeItem id="a21" label="甲二一" /></TreeItem></TreeItem><TreeItem id="b" label="乙" disabled><TreeItem id="b1" label="乙一" /></TreeItem></TreeView>
+}
+const CASES: any = { fold: () => <Fold />, locked: () => <Locked />, 'locked-element': () => <Locked element />, 'locked-opened': () => <Locked element="opened" />, sizes: () => <Sizes />, single: () => <Box mode="single" />, multi: () => <Box mode="multiple" />, step: () => <Box mode="single" step />, 'single-open': () => <Box mode="single" open />, 'multi-open': () => <Box mode="multiple" open />, 'step-open': () => <Box mode="single" step open /> }
 const root = createRoot(document.getElementById('root')!)
 ;(window as any).__show = (name: string) => flushSync(() => root.render(<TooltipProvider><div key={name} data-case={name} style={{ width: 240 }}>{CASES[name]()}</div></TooltipProvider>))
 flushSync(() => root.render(<div data-harness-ready="">ready</div>))
@@ -186,11 +192,23 @@ const sizeRow = { id: 'D-size', group: 'size', show: 'sizes', what: '多選樹�
     }))
     return [sizes.length === 3 && sizes.every(([tree, menu]) => tree !== null && tree === menu) && sizes[2][0] > sizes[0][0], `樹 / 選單:${sizes.map((s) => s.join(' / ')).join('、')}`]
   } }
+const foldRow = { id: 'D-fold', group: 'fold', show: 'fold', what: '焦點在子列、產品從外面把上層收起 → 焦點到收起的那一列(停用的也是);好幾層一起收 → 最外面那一層',
+  run: async ({ page, d }) => {
+    const got = {}
+    for (const ids of [['a2'], ['a'], ['a2', 'a'], ['b']]) {
+      const from = `[data-tree-row="${ids[0] === 'b' ? 'b1' : 'a21'}"]`
+      await page.evaluate(() => { window.__show('sizes'); window.__show('fold') }); await d.settle()
+      await page.locator(from).focus(); await page.evaluate((x) => window.__fold(x), ids)
+      await page.waitForSelector(from, { state: 'detached' }); await d.settle()
+      got[ids] = await page.evaluate(() => document.activeElement?.getAttribute('data-tree-row') ?? document.activeElement?.tagName)
+    }
+    return [JSON.stringify(got) === JSON.stringify({ a2: 'a2', a: 'a', 'a2,a': 'a', b: 'b' }), JSON.stringify(got)]
+  } }
 const TREE_VIEW = 'components/TreeView/tree-view.tsx'
 const LOCKED_GUARD = /if \(isRowEnabled\(row\)\) activateFromKeyboard\(id\)/
 const lockedExit = await runSourceRows({
   name: 'tree-view-keyboard-route', harness: LOCKED_HARNESS, selftest: SELFTEST,
-  rows: [...[['single', '單選'], ['multi', '多選'], ['step', '會換步驟的列']].flatMap(([show, what]) => [lockedRow(show, what), lockedRow(`${show}-open`, what, true)]), nameRow('D-name', 'locked', '純文字'), nameRow('D-name-element', 'locked-element', '裡面放了按鈕'), pressRow, pressFieldRow, nativeDragRow, pressOpenedRow, sizeRow],
+  rows: [...[['single', '單選'], ['multi', '多選'], ['step', '會換步驟的列']].flatMap(([show, what]) => [lockedRow(show, what), lockedRow(`${show}-open`, what, true)]), nameRow('D-name', 'locked', '純文字'), nameRow('D-name-element', 'locked-element', '裡面放了按鈕'), pressRow, pressFieldRow, nativeDragRow, pressOpenedRow, sizeRow, foldRow],
   mutants: [
     { id: 'keyboard-ignores-disabled', group: 'locked', what: '鍵盤不看停用(修前)', file: TREE_VIEW, red: ['D-single', 'D-multi', 'D-step'], apply: (s) => replaceOnce(s, LOCKED_GUARD, 'activateFromKeyboard(id)') },
     { id: 'steps-ignore-disabled', group: 'locked', what: '只有步驟導覽樹沒看停用', file: TREE_VIEW, red: ['D-step'], apply: (s) => replaceOnce(s, LOCKED_GUARD, 'if (stepTree || isRowEnabled(row)) activateFromKeyboard(id)') },
@@ -204,6 +222,8 @@ const lockedExit = await runSourceRows({
     { id: 'opened-part-blocked', group: 'name', what: '名稱裡的東西一律擋掉,產品自己開回來的也點不到', file: TREE_VIEW, red: ['D-press-opened'], apply: (s) => replaceOnce(s, /\[:where\(&_\*\)\]:pointer-events-none/, '[&_*]:pointer-events-none') },
     { id: 'inner-button-works', group: 'name', what: '名稱裡的按鈕點得到', file: TREE_VIEW, red: ['D-press'], apply: (s) => replaceOnce(s, /pointer-events-auto \[:where\(&_\*\)\]:pointer-events-none/, 'pointer-events-auto') },
     { id: 'locked-row-hover-ground', group: 'name', what: '停用列滑過也換底色', file: TREE_VIEW, red: ['D-name', 'D-name-element'], apply: (s) => replaceOnce(s, /!disabled && 'hover:bg-neutral-hover hover:text-foreground'/, "'hover:bg-neutral-hover hover:text-foreground'") },
+    { id: 'fold-goes-next', group: 'fold', what: '收起後焦點跑到下一列(修前)', file: TREE_VIEW, red: ['D-fold'], apply: (s) => replaceOnce(s, /const folded = !isInOpenBranch\(row\)/, 'const folded = false') },
+    { id: 'fold-skips-disabled', group: 'fold', what: '收起的那一列停用時跳過它', file: TREE_VIEW, red: ['D-fold'], apply: (s) => replaceOnce(s, /folded \|\| isRowEnabled\(r\)/, 'isRowEnabled(r)') },
     { id: 'checkbox-ignores-size', group: 'size', what: '勾選框沒跟著樹的尺寸(修前)', file: TREE_VIEW, red: ['D-size'], apply: (s) => replaceOnce(s, /<Checkbox size=\{size\} checked=\{isSelected\}/, '<Checkbox checked={isSelected}') },
   ],
 })

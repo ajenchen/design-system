@@ -121,6 +121,8 @@ FileViewer 的完整行為 contract 是 fullscreen modal、zoom/download/close t
 
 **關了再開,留下什麼**:資訊面板沿用上次的開合;縮放不沿用,重新符合頁面;uncontrolled 的 index 回到 `initialIndex`(`file-viewer.tsx` 開啟 effect)。關閉只卸載 `DialogContent` 子樹,外層 FileViewer 恆掛載。
 
+**開著時清單變了**【AI 推導】(uncontrolled 的 index):看的是檔案、不是第幾個 → 跟著同一個檔(`id`),前面多了、少了都不換檔;正在看的那個被拿掉 → 留在同一個位置,是最後一個就往前一個。舊的檔案一個都不剩(整份換掉、資料晚到)→ `initialIndex`。位置變了才通知 `onIndexChange`。產品自己管 `index` 時照產品的,只有超出清單時停在最後一個並通知。跟著同一個檔同 [lightGallery](https://unpkg.com/lightgallery@3.0.0/lightgallery.es5.js) `updateSlides`。閘 `scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` `viewer-list-change`。
+
 ### Dismiss canonical(Close X)
 
 Toolbar 右側與 InfoPanel 標頭的 × **都走 `<Button iconOnly dismiss size="sm" />`**。為什麼用 Button 不用 Inline Action → `../../patterns/element-anatomy/inline-action.spec.md`「Dismiss canonical — X close only」;外觀與什麼才算關閉 → `../Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」。

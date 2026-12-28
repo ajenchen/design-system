@@ -34,6 +34,7 @@
  * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「收掉之後換資料不會自己跑回來;滑鼠不在圖上、用方向鍵看資料點時,留在那一筆」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「產品的 `onMouseMove` 不會因此多收到」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「提示與滑過指示換到鍵盤停的那一格,讀屏念的也是那一格;滑鼠再動就回到滑鼠底下」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#按鈕順序(canonical triangulation) 「正在看的那個被拿掉 → 留在同一個位置,是最後一個就往前一個」
  * 浮層快捷鍵的作用域必須限定在自己那一區(2026-09-08)
  *
  * FileViewer 的 window keydown 舊版只排除 input / textarea / contentEditable,其餘一律接手。
@@ -108,6 +109,12 @@ const image = (id: string, name: string, size: string) => ({ id, get name() { fo
 const viewer = () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', '1600x900'), image('b', '設備立面圖.svg', '1000x1600')]} aria-label="附件" />
 // 整塊換成載入中再換回來:layout effect 重跑、狀態都還在(React 19 的 Activity 也是)
 const never = new Promise(() => {}), Hold = ({ on }: { on: boolean }) => { if (on) throw never; return null }
+// 開著時清單會變的檢視器;held = 位置由產品管
+function ViewerList({ held }: any) {
+  const [names, setNames] = React.useState('abcde'), [at, setAt] = React.useState(4)
+  w.__list = (next: string) => flushSync(() => setNames(next)); w.__told ??= []
+  return <FileViewer defaultOpen showFilmstrip files={[...names].map((id) => image(id, id + '.svg', '1600x900'))} initialIndex={2} {...(held ? { index: at } : {})} onIndexChange={(i) => { w.__told.push(i); setAt(i) }} aria-label="附件" />
+}
 const Reshown = () => {
   const [held, setHeld] = React.useState(false), [files] = React.useState(() => [image('a', '廠區平面圖.svg', 'once-' + Date.now())])
   w.__hold = (on: boolean) => flushSync(() => setHeld(on))
@@ -283,6 +290,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   'file-retry': () => <FileRetry />,
   'viewer-loading': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'pending')]} aria-label="附件" />,
   'viewer-strip': () => <FileViewer defaultOpen showFilmstrip files={[image('a', '廠區平面圖.svg', '1600x900'), image('b', '設備立面圖.svg', '1000x1600')]} aria-label="附件" />,
+  'viewer-list': () => <ViewerList />, 'viewer-list-held': () => <ViewerList held />,
   'viewer-loading-two': () => <FileViewer defaultOpen showFilmstrip files={[image('a', '廠區平面圖.svg', 'pending'), image('b', '設備立面圖.svg', 'pending')]} aria-label="附件" />,
   'viewer-unsupported': () => <FileViewer defaultOpen files={[{ id: 'c', name: '驗收報告.zip', url: 'https://media.example.com/report', mimeType: 'application/zip' }]} aria-label="附件" />,
   'viewer-thumb-source': () => <FileViewer defaultOpen files={[
@@ -1290,6 +1298,14 @@ const MEDIA_ROWS = [
     await d.press('ArrowRight'); const next = await read(); await d.press('ArrowLeft'); const back = await read()
     return [opened === '' && next === '2 / 2:設備立面圖.svg' && back === '1 / 2:廠區平面圖.svg', JSON.stringify({ opened, next, back })]
   } },
+  { id: 'viewer-list-change', group: 'viewer-list', show: 'viewer-list', what: '開著時清單變了:跟著正在看的那個檔;它被拿掉 → 留在同一個位置,是最後一個就往前一個;位置變了才通知', run: async ({ page, d }) => {
+    const got = []
+    const see = async () => { await d.settle(); got.push(await page.evaluate(() => `${document.querySelector('[role="dialog"] [aria-current]')?.getAttribute('aria-label') ?? '沒有'} 通知${window.__told.splice(0)}`)) }
+    for (const next of [null, 'abde', 'bde', 'bd', 'abcd', 'wxyz', 'yx', 'yqs', 'qs']) { if (next) await page.evaluate((x) => window.__list(x), next); await see() }
+    await page.evaluate(() => window.__show('viewer-list-held')); await see(); await page.evaluate(() => window.__list('abc')); await see()
+    const want = ['3 / 5:c.svg 通知', '3 / 4:d.svg 通知', '2 / 3:d.svg 通知1', '2 / 2:d.svg 通知', '4 / 4:d.svg 通知3', '3 / 4:y.svg 通知2', '1 / 2:y.svg 通知0', '1 / 3:y.svg 通知', '1 / 2:q.svg 通知', '5 / 5:e.svg 通知', '3 / 3:c.svg 通知2']
+    return [JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got)]
+  } },
   { id: 'viewer-opaque-notice', group: 'viewer-ground', show: 'viewer-broken', what: '看不到內容時,背後頁面換顏色畫面一個像素都不變', run: async ({ page }) => {
     await failedNotice(page)
     return [await opaque(page), '紅底與綠底各拍一次']
@@ -1626,6 +1642,14 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(replaceOnce(s, /<ScrollArea fillX fillY data-file-content=""/, '<ScrollArea role="status" fillX fillY data-file-content=""'), /      <Empty\n        placement="framed"/, '      <Empty\n        key={round}\n        placement="framed"') },
   { id: 'viewer-move-silent', group: 'viewer-announce', what: '換檔不念', file: VIEWER, red: ['viewer-says-file'],
     apply: (s) => replaceOnce(s, /\{moved \? position : ''\}/, '') },
+  { id: 'viewer-list-restarts', group: 'viewer-list', what: '清單一變就回到一開始那一個(修前)', file: VIEWER, red: ['viewer-list-change'],
+    apply: (s) => replaceOnce(s, /kept >= 0 \? kept : files\.some\(.*\) \? at\.index : initialIndex/, 'initialIndex') },
+  { id: 'viewer-list-stale', group: 'viewer-list', what: '正在看的那個沒動、旁邊的全換過,沒記住新的清單:之後它被拿掉就跳回一開始那一個', file: VIEWER, red: ['viewer-list-change'],
+    apply: (s) => replaceOnce(s, /at\.files !== files\) setAt/, 'file.id !== seenId) setAt') },
+  { id: 'viewer-list-silent', group: 'viewer-list', what: '位置變了不通知產品', file: VIEWER, red: ['viewer-list-change'],
+    apply: (s) => replaceOnce(s, /file && moved\) setIndex\(activeIndex\)/, 'file && moved) setAt({ files, index: activeIndex })') },
+  { id: 'viewer-list-held-blank', group: 'viewer-list', what: '產品自己管位置時,最後一個被拿掉就整個不見(修前)', file: VIEWER, red: ['viewer-list-change'],
+    apply: (s) => replaceOnce(s, /= clampIndex\(indexProp \?\? \((.*)\), files\)/, '= indexProp ?? clampIndex($1, files)') },
   { id: 'viewer-see-through', group: 'viewer-ground', what: '看不到內容時檢視區沒有底(背後頁面透上來)', file: VIEWER, red: ['viewer-opaque-notice'],
     apply: (s) => replaceOnce(s, /w-full h-full bg-surface-raised"/, 'w-full h-full"') },
   { id: 'viewer-arrow-as-blank', group: 'viewer-arrow', what: '箭頭那一塊當成空白處(0.1.0-beta.167)', file: VIEWER, red: ['viewer-arrow-after-fade', 'viewer-arrow-after-fade-wide', 'viewer-arrow-past-end'],
