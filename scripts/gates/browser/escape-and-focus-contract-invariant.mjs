@@ -1561,7 +1561,7 @@ const MUTANTS = [
     file: 'components/DataTable/data-table-removal-focus.ts',
     // F-remove-direct 連帶:清空那一步同一個原因
     expectRed: ['F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-remove-direct'],
-    apply: (src) => replaceOnce(src, /const target = \(\) => removalRelayTarget\((rows\.map\([^\n]*\)), index, root\)/, 'const target = () => removalRelayTarget($1, index, null)'),
+    apply: (src) => replaceOnce(src, /, index, root\)/, ', index, null)'),
   },
   {
     id: 'table-relay-forgets-table',
@@ -3446,7 +3446,8 @@ const MUTANTS = [
     // F-inert-opener(BL-1404):有觸發鈕、但觸發鈕接不住焦點時,也由這一支找下一站
     // F-open-landing-own(BL-1450):它的 Popover 那幾格是錨點開的,同一列也量「關閉後焦點回打開它的按鈕」
     // F-remove-direct 連帶:小面板掛在錨點上,關閉時沒有還焦點
-    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-aside-return', 'F-scroll-away', 'F-inert-opener', 'F-open-landing-own', 'F-remove-direct'],
+    // F-more-gone、F-reload-return 連帶(BL-1450):小面板開著、觸發鈕不見或整塊重新載入過,也由這一支找回去的地方
+    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-aside-return', 'F-scroll-away', 'F-inert-opener', 'F-open-landing-own', 'F-remove-direct', 'F-more-gone', 'F-reload-return'],
     apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false\)/, 'const focusReturn = { recordOnFocusEntry: (consumer: any) => consumer, onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
   },
   {
@@ -3765,7 +3766,8 @@ const MUTANTS = [
     id: 'press-on-gone-opener-counts-as-outside',
     what: '打開選單的那一顆跟著被移除時,按它那一下當成按在外面(滑鼠打開分頁的「⋯」,還沒選那個分頁就被資料拿掉 → 焦點掉到頁面本身、內容空白)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-tab-removed'],
+    // F-more-gone 連帶(BL-1450):滑鼠打開「更多」、鈕跟著不見,同一個原因
+    expectRed: ['F-tab-removed', 'F-more-gone'],
     apply: (src) => replaceOnce(src, /\[surface, opener, target, strandedIn\]/, '[surface, target, strandedIn]'),
   },
   {
