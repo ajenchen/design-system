@@ -2629,7 +2629,7 @@ const SOURCE_ROWS = [
           window.__width({ on: true })
           while (!document.querySelector('[data-datatable-hscroll]').offsetWidth) await new Promise((r) => setTimeout(r))
           const first = await painted()
-          await new Promise((r) => setTimeout(r, 400))
+          await new Promise((r) => setTimeout(r, 400)) // 固定等待:量的是第一格與之後的差,中間要讓列有時間陸續量完、換高;一動也不動也是要量的結果,沒有事件可等
           return [first, await painted()]
         }, look.toString())
         const was = new Map(first)
@@ -2700,7 +2700,7 @@ const SOURCE_ROWS = [
         for (const [i, part] of stops.entries()) {
           bar.scrollTop = room() * part
           if (quick && i === stops.length - 1) break
-          await new Promise((done) => requestAnimationFrame(() => setTimeout(done, quick ? 200 : 0))); back = Math.max(back, part - bar.scrollTop / room())
+          await new Promise((done) => requestAnimationFrame(() => setTimeout(done, quick ? 200 : 0))); back = Math.max(back, part - bar.scrollTop / room()) // 固定等待:快拖那一種模擬手停 0.2 秒再往下拖,等的是使用者的停頓,不是等畫面
         }
         press('pointerup', 0)
         return Math.round(back * 1000) / 10
@@ -2718,7 +2718,7 @@ const SOURCE_ROWS = [
       const step = await page.evaluate(async () => { const bar = document.querySelector('[data-datatable-vscroll-proxy]'), box = document.querySelector('[data-datatable-hscroll]'), from = bar.scrollTop, was = box.scrollTop, one = Math.round(bar.clientHeight * 0.875); bar.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, buttons: 1 })); for (let i = 1; i <= 8; i++) { bar.scrollTop = from + one * i / 8; await new Promise(requestAnimationFrame) } await new Promise(requestAnimationFrame); const went = box.scrollTop - was; bar.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, buttons: 0 })); return { one, went: Math.round(went) } })
       seen.push([`在 ${Math.round(mid.at)} 按一下軌道 ${step.went} / 一頁 ${step.one}`, mid.at > 1000 && Math.abs(step.went - step.one) <= 2])
       await fresh(); await page.evaluate(() => { document.querySelector('[data-data-table-outer]').parentElement.style.width = '420px' }); await d.settle(); await drag(down.slice(0, 10))
-      const pressed = await page.evaluate(async () => { const bar = document.querySelector('[data-datatable-hscroll-proxy]'); if (!bar?.hasAttribute('data-overlay')) return false; bar.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, buttons: 1 })); await new Promise((done) => setTimeout(done, 400)); bar.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, buttons: 0 })); return true })
+      const pressed = await page.evaluate(async () => { const bar = document.querySelector('[data-datatable-hscroll-proxy]'); if (!bar?.hasAttribute('data-overlay')) return false; bar.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, buttons: 1 })); await new Promise((done) => setTimeout(done, 400)); bar.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, buttons: 0 })); return true }) // 固定等待:模擬按住橫捲軸 0.4 秒才放開,等的是手按著的時間
       if (!pressed) throw new InstrumentError('沒有浮在上面的橫捲軸可以按')
       await untilSettled(page, '放開後馬上按橫捲軸'); const both = await read()
       seen.push([`放開後馬上按住橫捲軸再放開 捲軸差 ${both.off}`, both.at > 1000 && Math.abs(both.off) <= 1])

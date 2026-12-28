@@ -180,10 +180,7 @@ const SORT_RESET = /const showReset = defaultSorting !== undefined && !isSorting
 const FILTER_RESET = /const showReset = defaultValue !== undefined && !isFilterTreeEqual\(value, defaultValue\)/
 const SORT_CLEAR = /const showClearAll = clearable && sorting\.length > 0/
 const FILTER_CLEAR = /const showClearAll = clearable && value\.children\.length > 0/
-const ADD_ROW = /className="flex flex-wrap items-center justify-end gap-2" data-panel-add-row=""/
-const ADD_ROW_PUSH = / className="mr-auto"| {12}className="mr-auto"\n/
-/** 「加一筆」那一排不推兩端:整排不靠右、左邊那一顆也不把其餘的推開 */
-const addRowLeft = (src) => replaceOnce(replaceOnce(src, ADD_ROW, 'className="flex items-center gap-2" data-panel-add-row=""'), ADD_ROW_PUSH, '')
+const ADD_ROW = /className="flex items-center justify-between gap-2" data-panel-add-row=""/
 const SORT_FIELD_ARIA = /aria-label=\{labels\.fieldAriaLabel\}/
 const SORT_DIRECTION_ARIA = /aria-label=\{labels\.directionAriaLabel\}/
 // 2026-12-01(BL-087):同上,`data-table-sort-manager`
@@ -297,14 +294,14 @@ const MUTANTS = [
     what: '排序面板加排序那一排不推兩端(清除全部貼在加排序右邊)',
     file: SORT,
     expectRed: ['sort-clear-right'],
-    apply: addRowLeft,
+    apply: (src) => replaceOnce(src, ADD_ROW, 'className="flex items-center gap-2" data-panel-add-row=""'),
   },
   {
     id: 'filter-add-row-left',
     what: '篩選面板加篩選那一排不推兩端',
     file: FILTER,
     expectRed: ['filter-clear-right'],
-    apply: addRowLeft,
+    apply: (src) => replaceOnce(src, ADD_ROW, 'className="flex items-center gap-2" data-panel-add-row=""'),
   },
   {
     id: 'vis-pre-fix-reset',
