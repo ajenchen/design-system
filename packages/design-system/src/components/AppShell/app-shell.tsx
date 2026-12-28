@@ -332,7 +332,7 @@ function useAppShellLayoutEngine(options: {
   // K7 焦點後備在**動作當下**判定(用模型算出的下一個狀態):開關的主人要再 render 一次才回報新開關,等 render 後再看會看到舊的。
   // 記的是「焦點原本在哪一區」,搬的時候才分得出焦點還在那一區(該搬)還是已經被別的東西接走(不搶)
   const focusMainFromRef = React.useRef<AppShellPanelId | null>(null)
-  const asideOpenerRef = React.useRef<HTMLElement | null>(null)
+  const asideOpenerRef = React.useRef<(() => HTMLElement | null) | null>(null)
   const dispatch = React.useCallback((action: LayoutAction) => {
     if (action.type === 'request-right') recordAsideOpener(asideOpenerRef)
     const before = stateRef.current

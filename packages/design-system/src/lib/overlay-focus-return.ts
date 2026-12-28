@@ -736,7 +736,11 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
  */
 export function openerFrom(related: EventTarget | null, layer: Pick<Node, 'contains'>): (() => HTMLElement | null) | null {
   const from = cameFrom(related, layer)
-  if (!from || layer.contains(from)) return null
+  return from && !layer.contains(from) ? rememberOpener(from) : null
+}
+
+/** @internal 記下打開它的那一顆(住在選單、小面板裡的連外面每一層一起),回傳「現在還給誰」(`openerNow`) */
+export function rememberOpener(from: HTMLElement | null): () => HTMLElement | null {
   const chain = openerChainOf(from)
   for (const { el } of chain) rememberPlace(el)
   return () => openerNow(chain)

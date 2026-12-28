@@ -811,8 +811,10 @@ const MUTANTS = [
     id: 'opener-always-outermost',
     what: '關掉時不看哪一層還開著,一律還給最外面、頁面上常駐的那一顆(2026-12-24 前對話框、側板、檔案檢視器的寫法:從還開著的 Popover 裡打開,關掉後焦點跳出 Popover)',
     file: 'lib/overlay-focus-return.ts',
-    // F-toast-layer、F-entered-from-layer:通知、導覽卡收掉時小面板還開著(產品設成點外面不收),焦點被帶到外面的觸發鈕
-    expectRed: ['F-inner-still-open', 'F-toast-layer', 'F-entered-from-layer'],
+    // F-entered-from-layer:導覽卡、提示、批次操作列收掉時小面板還開著(產品設成點外面不收),焦點被帶到外面的觸發鈕。
+    // F-toast-layer 不連帶:小面板還開著時 sonner 自己就把焦點還進去,這一支看到焦點沒掉就不動
+    // F-aside-return:同一種,收掉的是右側面板
+    expectRed: ['F-inner-still-open', 'F-entered-from-layer', 'F-aside-return'],
     apply: (src) => replaceOnce(src, /chain\?\.find\(\(\{ layer \}\) => [^\n]+\)\?\.el \?\? null/, 'chain?.slice(-1)[0]?.el ?? null'),
   },
   {
@@ -5891,6 +5893,11 @@ function ShellMain({ onConfirm, gone }) {
         <PopoverAnchor asChild><button type="button" data-due-open onClick={() => setDue(true)}>即將到期</button></PopoverAnchor>
         <PopoverContent id="scene-popover"><PopoverHeader><PopoverTitle>即將到期</PopoverTitle></PopoverHeader><PopoverBody>
           <button type="button" data-aside-in-due onClick={() => { setDue(false); requestAside() }}>看 ENG-1052</button></PopoverBody></PopoverContent>
+      </Popover>
+      <Popover>
+        <PopoverTrigger asChild><button type="button" data-kept-open>常用條件</button></PopoverTrigger>
+        <PopoverContent id="scene-popover" aria-label="常用條件" onInteractOutside={(e) => e.preventDefault()}><PopoverBody>
+          <button type="button" data-aside-in-kept onClick={() => requestAside()}>看 ENG-1060</button></PopoverBody></PopoverContent>
       </Popover>
     </div>
   )
@@ -11904,10 +11911,11 @@ async function runChecks(page, only, claim = () => true) {
     await d.settle(); await d.focus(ASIDE_CLOSE); await d.press('Enter')
     return asideEnd()
   }
-  const fromPopover = await fromLayer('[data-popover-open]', '[data-aside-in-popover]'), fromAnchored = await fromLayer('[data-due-open]', '[data-aside-in-due]')
+  const fromPopover = await fromLayer('[data-popover-open]', '[data-aside-in-popover]'), fromAnchored = await fromLayer('[data-due-open]', '[data-aside-in-due]'), fromKept = await fromLayer('[data-kept-open]', '[data-aside-in-kept]')
+  await d.press('Escape')
   const OPENER = 'BUTTON:開啟 ENG-1038 詳情'
-  check('F-aside-return', 'contract', '右側面板從「開啟 ENG-1038 詳情」打開 → × 按 Enter / 面板裡按 ⌘. / 滑鼠點 × 收起 → 焦點都回那顆鈕,滑鼠那次不畫鍵盤框(修前掉到 body);從「篩選」浮層裡的按鈕打開(浮層同一下關掉)→ 回「篩選」;那個浮層沒有觸發鈕、是產品自己打開的 → 回打開它的「即將到期」',
-    [byEnter, byShortcut, byMouse].every((r) => r.active === OPENER) && !byMouse.ring && fromPopover.active === 'BUTTON:篩選' && fromAnchored.active === 'BUTTON:即將到期', { byEnter, byShortcut, byMouse, fromPopover, fromAnchored })
+  check('F-aside-return', 'contract', '右側面板從「開啟 ENG-1038 詳情」打開 → × 按 Enter / 面板裡按 ⌘. / 滑鼠點 × 收起 → 焦點都回那顆鈕,滑鼠那次不畫鍵盤框(修前掉到 body);從「篩選」浮層裡的按鈕打開(浮層同一下關掉)→ 回「篩選」;那個浮層沒有觸發鈕、是產品自己打開的 → 回打開它的「即將到期」;浮層設成點外面不收、還開著 → 回浮層裡那一顆',
+    [byEnter, byShortcut, byMouse].every((r) => r.active === OPENER) && !byMouse.ring && fromPopover.active === 'BUTTON:篩選' && fromAnchored.active === 'BUTTON:即將到期' && fromKept.active === 'BUTTON:看 ENG-1060', { byEnter, byShortcut, byMouse, fromPopover, fromAnchored, fromKept })
   await openAside(); await page.evaluate(() => window.__removeAsideOpener()); await d.settle()
   await d.focus(ASIDE_CLOSE); await d.press('Enter')
   const openerGone = await asideEnd()

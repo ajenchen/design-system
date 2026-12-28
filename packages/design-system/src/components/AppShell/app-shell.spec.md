@@ -349,7 +349,7 @@ Main 與已決定並排面板的最小寬(+ 細列)合計超過視窗寬 → 各
 - 只有並排一種形態(第 3 點)。`primary-sidebar`:右側頂天立地(同 Sidebar 對稱);`primary-header`:在 Header 下方(不 underlap header,跟 sidebar 同高)。
 - 參數(標題、寬度、分頁、右側操作、底部區、body 內距)見「API skeleton」;可拖寬(左緣 `ResizeHandle`)。
 - **Scroll ownership**:body 包 `<ScrollArea>` + `min-h-0`,自己捲;整頁不捲(「Main slot」同名條)。
-- 收起時焦點在面板裡(×、面板裡按 ⌘.)→ 還給開啟它的元素;開啟者不在了 → 後備 `#app-shell-main`(全 DS 一支 `../../lib/overlay-focus-return.ts`,WCAG 2.4.3)。焦點在面板外時不搬。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-aside-return / F-aside-fallback。
+- 收起時焦點在面板裡(×、面板裡按 ⌘.)→ 還給開啟它的元素(從小面板、選單裡打開的:那一層還開著 → 裡面那一顆,收了 → 它的觸發鈕);開啟者不在了 → 後備 `#app-shell-main`(全 DS 一支 `../../lib/overlay-focus-return.ts`,WCAG 2.4.3)。焦點在面板外時不搬。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-aside-return / F-aside-fallback。
 
 ---
 

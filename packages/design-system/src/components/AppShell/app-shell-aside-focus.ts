@@ -4,19 +4,19 @@
  */
 import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
-import { captureFocusOrigin, persistentOpenerOf, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { captureFocusOrigin, rememberOpener, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 
-type OpenerRef = React.MutableRefObject<HTMLElement | null>
+type OpenerRef = React.MutableRefObject<ReturnType<typeof rememberOpener> | null>
 
 /** 使用者要求 Right panel 的那一刻記開啟者;在面板裡換內容不算新的開啟者。 */
 export function recordAsideOpener(openerRef: OpenerRef): void {
   const origin = captureFocusOrigin()
   if (origin?.closest('aside[data-app-shell-panel="right"]')) return
-  openerRef.current = persistentOpenerOf(origin)
+  openerRef.current = rememberOpener(origin)
 }
 
 /** 收起那一刻的開啟者(開著時換內容會換人,所以不能在掛上時先抄一份) */
-const latestOpener = (openerRef: OpenerRef | undefined) => openerRef?.current
+const latestOpener = (openerRef: OpenerRef | undefined) => openerRef?.current?.()
 
 /** 放在 `<aside>` 裡:面板拿掉之前還看得到焦點在不在裡面,拿掉之後才還。焦點在別處時不搬。 */
 export function AsideFocusReturn({ asideId, openerRef }: { asideId: string; openerRef: OpenerRef | undefined }) {
