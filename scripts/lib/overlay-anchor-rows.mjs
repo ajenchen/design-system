@@ -149,7 +149,7 @@ const MUTANTS = [
     // 依賴版本:鎖檔(範圍內最新)的 popper ≥ 1.4 才紅;拿範圍下緣 1.2.8 的樹(--root)跑,這個突變不紅(那版只比視窗)
     // P-box-contents 也紅:Floating UI 找裁切祖先時同樣把 `contents` 的 `position` 當真(@floating-ui/dom 1.8.1 `getClippingElementAncestors`)
     expectRed: ['P-plain-sliver', 'P-plain-edge-inside', 'P-box-contents'],
-    apply: (src) => replaceOnce(src, /useAnchorVisibility<HTMLDivElement>\("popover", !coverAnchor && hideWhenDetached, collisionPadding, guardUnseenKeys\)/, 'useAnchorVisibility<HTMLDivElement>("popover", false, collisionPadding, guardUnseenKeys)'),
+    apply: (src) => replaceOnce(src, /(useAnchorVisibility<HTMLDivElement>\("popover", )!coverAnchor && hideWhenDetached,/, '$1false,'),
   },
   {
     id: 'plain-shown-off-anchor',
