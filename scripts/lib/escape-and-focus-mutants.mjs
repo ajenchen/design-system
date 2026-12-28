@@ -1090,7 +1090,7 @@ export const MUTANTS = [
     id: 'relay-ring-hides-keyboard',
     what: '程式放焦點時一律說不畫框(鍵盤移除後看不到焦點在哪)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-remove-ring-key', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-opener-gone', 'F-hovercard-focus'],
+    expectRed: ['F-remove-ring-key', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-opener-gone', 'F-hovercard-focus', 'F-hovercard-return'],
     apply: (src) => replaceOnce(src, /  if \(by\.kind !== 'pointer'\) return target\.focus\(options\)\n/, ''),
   },
   {
@@ -1547,7 +1547,7 @@ export const MUTANTS = [
     id: 'bulk-bar-no-return',
     what: 'BulkActionBar 沒接 useFocusLayer(用完就不見、焦點掉到 body)',
     file: 'components/BulkActionBar/bulk-action-bar.tsx',
-    expectRed: ['F-bulk-return', 'F-bulk-remove'],
+    expectRed: ['F-bulk-return', 'F-bulk-remove', 'F-entered-from-layer'],
     apply: (src) => replaceOnce(src, /const \{ onFocusCapture: recordOrigin, \.\.\.focusLayer \} = useFocusLayer<HTMLDivElement>\(ref\)/, 'void useFocusLayer; const focusLayer = { ref }; const recordOrigin = (event: React.FocusEvent) => void event'),
   },
   {
@@ -2916,7 +2916,7 @@ export const MUTANTS = [
     // F-remove-direct 連帶:小面板掛在錨點上,關閉時沒有還焦點
     // F-more-gone、F-reload-return 連帶(BL-1450):小面板開著、觸發鈕不見或整塊重新載入過,也由這一支找回去的地方;
     // F-toast-layer、F-entered-from-layer 連帶:小面板開著時去按通知、導覽卡、提示,收掉後同樣靠這一支
-    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-aside-return', 'F-scroll-away', 'F-inert-opener', 'F-open-landing-own', 'F-remove-direct', 'F-more-gone', 'F-reload-return', 'F-toast-layer', 'F-entered-from-layer'],
+    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-aside-return', 'F-scroll-away', 'F-inert-opener', 'F-open-landing-own', 'F-remove-direct', 'F-more-gone', 'F-reload-return', 'F-toast-layer', 'F-entered-from-layer', 'F-press-no-focus'],
     apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false\)/, 'const focusReturn = { recordOnFocusEntry: (consumer: any) => consumer, onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
   },
   {
