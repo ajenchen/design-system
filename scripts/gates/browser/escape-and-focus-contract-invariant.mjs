@@ -1009,8 +1009,8 @@ const MUTANTS = [
     // F-remove-direct 連帶:檢視器自己記開啟者,從畫面拿掉時接不到那一列
     expectRed: ['F-menu-fileviewer', 'F-remove-direct'],
     apply: (src) => replaceOnce(
-      replaceOnce(src, /import \{ useExitStartFocusReturn, useTriggerlessFocusReturn \} from "@\/design-system\/lib\/overlay-focus-return"/,
-        'import { captureFocusOrigin, returnFocusToOpener, useExitStartFocusReturn } from "@/design-system/lib/overlay-focus-return"'),
+      replaceOnce(src, /import \{ leaveBeforeRemoval, useExitStartFocusReturn, useTriggerlessFocusReturn \} from "@\/design-system\/lib\/overlay-focus-return"/,
+        'import { captureFocusOrigin, leaveBeforeRemoval, returnFocusToOpener, useExitStartFocusReturn } from "@/design-system/lib/overlay-focus-return"'),
       /const focusReturn = useTriggerlessFocusReturn\(!persistentElements\)/,
       'const privateOpenerRef = React.useRef<HTMLElement | null>(null)\n  const focusReturn = { recordOnFocusEntry: (consumer: any) => consumer, onOpenAutoFocus: () => { privateOpenerRef.current = captureFocusOrigin() }, onCloseAutoFocus: (event: Event) => { const opener = privateOpenerRef.current; privateOpenerRef.current = null; returnFocusToOpener(event, opener, { noTrigger: true, modal: !persistentElements }) } }'),
   },
@@ -1622,7 +1622,7 @@ const MUTANTS = [
     what: `不是 modal 的那一種不記(${file})`,
     file,
     expectRed: ['F-remove-direct'],
-    apply: (src) => replaceOnce(src, /attachExitFocus\(node, !(\w+)\)/, 'if ($1) attachExitFocus(node)'),
+    apply: (src) => replaceOnce(src, /attachExitFocus\(node, !(\w+) && leaveBeforeRemoval\)/, 'if ($1) attachExitFocus(node)'),
   })),
   {
     id: 'tree-relay-registers-late',
@@ -2654,7 +2654,7 @@ const MUTANTS = [
     expectRed: ['N-esc-tab-modal'],
     // 錨點跟著 50bce1a3 改:先取出 `const attachExitFocus = exitFocus.ref` 再在 callback 裡呼叫(check:react-hooks 的 exhaustive-deps)
     // 只拿掉關閉那一刻的還;沒走關閉、直接拿掉那一步(收到 null)留著,那一步由 direct-unmount-viewer-modal-only 守
-    apply: (src) => replaceOnce(src, /attachExitFocus\(node, !isModal\)/, 'attachExitFocus(null)'),
+    apply: (src) => replaceOnce(src, /attachExitFocus\(node, !isModal && leaveBeforeRemoval\)/, 'attachExitFocus(null)'),
   },
   {
     id: 'modal-exit-keeps-aria-hidden',
