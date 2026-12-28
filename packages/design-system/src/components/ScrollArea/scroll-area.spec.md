@@ -136,8 +136,8 @@ Radix primitive + 本 DS a11y 橋接:
 **外框不跟著捲(AI 推導,2026-12-27)**:捲動盒(Viewport)自己是定位基準(`relative`),內容裡絕對定位的東西都由它框住、跟著內容捲,Root 裡沒有東西可以捲。少了這一格,絕對定位的隱藏文字會算在 Root 的範圍裡,而 Root 的 `overflow-hidden` 使用者捲不動、程式捲得動:表單驗證把欄位捲進畫面會連外框一起捲走,標題列跟著不見。不改用 `overflow-clip`:捲在外面的字會被無障礙檢查當成看得到、判不出對比。
 
 - **Dark mode**:`--scrollbar-thumb` / `--scrollbar-thumb-hover`(resolves to `--border` / `--border-hover`)自動由 semantic token 切換,無自訂 palette,詳見 `color.spec.md`
-- **但 DataTable 的原生捲軸不吃這組 token(2026-09-12 釐清)**:`data-table.css` 在 Chromium 上把
-  `scrollbar-color` 重設回 `auto`,所以 Chrome / Edge 的捲軸配色**完全由 `color-scheme` 決定**。
+- **但 DataTable 的原生捲軸不吃這組 token(2026-09-12 釐清)**:`data-table.css` 的
+  `scrollbar-color` 一律是 `auto`,所以 Chrome / Edge 的捲軸配色**完全由 `color-scheme` 決定**。
   Firefox 原本還吃這組 token(深色滑塊灰階 100、軌道半透明),2026-12-23 起同樣是 `auto`(使用者:「我看mac上的dark mode thumb 是白的，但你的成品是黑的」),
   閘 `scripts/gates/browser/data-table-scrollbar-color.mjs` S4 / S5。
   `tokens/color/semantic.css` 在 `:root, [data-theme]` 宣告 `color-scheme: light`、

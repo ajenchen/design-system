@@ -6256,7 +6256,7 @@ for (const [label, r, c, kind] of [
   }
 }
 
-/* ── I64–I66、I70:表格跟外面的關係(2026-12-24)──────────────────────────────────────────────────
+/* ── I64–I66、I70、I71:表格跟外面的關係(2026-12-24)──────────────────────────────────────────────────
  * 直接在範例頁上改根節點的樣式、加產品會放的東西,量「點到誰」與真的畫出來的樣式。每一條帶一個拿掉修正的對照,對照要紅。 */
 const FRAME_URL = `${BASE}/iframe.html?id=design-system-components-datatable-展示--pinned-columns&viewMode=story`
 const frameRead = (style, control, read) => page.evaluate(async ({ style, control, read }) => {
@@ -6449,7 +6449,7 @@ await loadStory(FRAME_URL, '[role="row"]')
   record('I66', '對照:最上層照舊畫預設那一圈,量得到', bad.ring !== 'none', JSON.stringify(bad))
 }
 
-// I66:佔版面的兩條捲軸與交會處,從自己往外到根節點,沒有「圓角 + 裁切」或 clip-path(data-table-scroll-performance.spec.md「捲軸外面也不得有圓角裁切」)
+// I71:佔版面的兩條捲軸與交會處,從自己往外到根節點,沒有「圓角 + 裁切」或 clip-path(data-table-scroll-performance.spec.md「捲軸外面也不得有圓角裁切」)
 const wideView = page.viewportSize(); await page.setViewportSize({ width: 1200, height: 800 }) // 兩千多寬放得下所有欄,沒有橫捲軸
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--roadmap-all-in-one&viewMode=story`, '[data-datatable-hscroll-proxy]')
 {
@@ -6458,13 +6458,13 @@ await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展�
     return false
   })
   const bars = await frameRead({}, null, barClips)
-  if (!bars.length && !isBrowserRequired()) recordUnverified('I66', '佔版面的捲軸外面沒有圓角裁切', '本環境捲軸不佔版面;請在 classic 捲軸環境(CI 的瀏覽器 job)補驗')
+  if (!bars.length && !isBrowserRequired()) recordUnverified('I71', '佔版面的捲軸外面沒有圓角裁切', '本環境捲軸不佔版面;請在 classic 捲軸環境(CI 的瀏覽器 job)補驗')
   else {
-    record('I66', '佔版面的兩條捲軸與交會處外面沒有圓角裁切', bars.length === 3 && !bars.some(Boolean), bars.length === 3 ? JSON.stringify(bars) : `INSTRUMENT-FAIL 要 3 個(直、橫、交會處),量到 ${bars.length}`)
+    record('I71', '佔版面的兩條捲軸與交會處外面沒有圓角裁切', bars.length === 3 && !bars.some(Boolean), bars.length === 3 ? JSON.stringify(bars) : `INSTRUMENT-FAIL 要 3 個(直、橫、交會處),量到 ${bars.length}`)
     const wrapped = await frameRead({}, '[data-data-table-outer] :has(> [data-datatable-vscroll-proxy]) { overflow: hidden !important; border-radius: 0.01px !important }', barClips)
-    record('I66', '對照:直捲軸包一層圓角 0.01px 的裁切,量得到', wrapped.filter(Boolean).length === 1, JSON.stringify(wrapped))
+    record('I71', '對照:直捲軸包一層圓角 0.01px 的裁切,量得到', wrapped.filter(Boolean).length === 1, JSON.stringify(wrapped))
     const outer = await frameRead({}, '[data-data-table-outer] { overflow: hidden !important }', barClips)
-    record('I66', '對照:根節點改回圓角裁切,三個都量得到', outer.length === 3 && outer.every(Boolean), JSON.stringify(outer))
+    record('I71', '對照:根節點改回圓角裁切,三個都量得到', outer.length === 3 && outer.every(Boolean), JSON.stringify(outer))
   }
 }
 await page.setViewportSize(wideView)
