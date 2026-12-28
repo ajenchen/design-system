@@ -125,7 +125,7 @@ Partial input allow;`Enter`/`Blur` commit(字沒改就不解析、不送 `onChan
 
 IME 組字中不誤觸發(鍵盤 `Enter` / `Esc` / `↓` 走全 DS 一支 `../../lib/ime-composition.ts` `isImeComposing` —— 2026-09-30 前這裡只看 `compositionstart/end` 記的旗標,Safari 注音按 `Enter` 選字時 `compositionend` 先到,那一下被當成提交;失焦不是鍵盤事件,仍靠那個旗標)。
 
-在面板選日期、時間或按「確定」,框裡打的字(產品沒收下的、打錯的)一樣換成那個值的寫法。
+在面板選日期、時間或按「確定」,框裡打的字(產品沒收下的、打錯的)一樣換成那個值的寫法。改到一半變成停用或唯讀:草稿當下放棄(`../Field/field-controls.spec.md`「Mode — 表單三態」)。
 
 **換回顯示寫法**別家同樣做:
 - [Blueprint `dateInput.tsx`](https://unpkg.com/@blueprintjs/datetime@6.3.8/src/components/date-input/dateInput.tsx):離開欄位後一律顯示格式化的值「`value={(isInputFocused ? inputValue : formattedDateString) ?? ""}`」。

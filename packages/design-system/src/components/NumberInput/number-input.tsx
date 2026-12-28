@@ -170,6 +170,8 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     // 宣告於 non-edit early return 之前(Rules-of-Hooks,
     // 同 LinkInput 2026-07-04 修法)。
     const [draft, setDraft] = React.useState<string | null>(null)
+    // 變成不能編輯就放棄打到一半的字:輸入框換掉時瀏覽器不送失焦(Field/field-controls.spec.md「Mode — 表單三態」)
+    if (draft !== null && resolvedMode !== 'edit') setDraft(null)
     const inputRef = React.useRef<HTMLInputElement | null>(null)
     const setRef = useComposedRefs<HTMLInputElement>(inputRef, ref)
 

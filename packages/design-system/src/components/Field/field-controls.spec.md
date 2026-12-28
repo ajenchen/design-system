@@ -111,6 +111,8 @@ Field 家族 = **一個 `fieldWrapperStyles` cva + 兩條正交軸**;`InlineEdit
 | Slider | 數值 |
 | Rating(**例外:不包灰框**) | 精簡版「★ 4.7 (12,843)」:一顆實心星 + 數值 + 選填評論數,`role="img"`(user 2026-09-26「唯讀直接一律給精簡版」,`../Rating/rating.spec.md`「整顆與精簡版」規則 2) |
 
+**改到一半變成不能編輯(停用、唯讀、檢視)**:打了還沒送出的字、面板裡還沒按「確定」的選擇當下放棄,不代替使用者送出;鎖著時畫的是真的值,恢復後看到的也是它【AI 推導 2026-12-28:草稿只活在編輯中。這時輸入框換成另一個元素,瀏覽器不送失焦,「離開就送出」不會跑】。自己留草稿的都照這條:DatePicker(單日、區間)、NumberInput、LinkInput、FileViewer 的說明;Input / Textarea 邊打邊送,沒有草稿。閘 `scripts/gates/browser/datepicker-typeable-open.mjs` H-lock-draft。
+
 **原生表單送出**:可以改的時候送得出值的控件(給了 `name`),唯讀時照舊送同一個值;停用的不送【AI 推導:HTML 的 `readonly` 照送、`disabled` 不送,<https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-the-form-data-set>】。沒勾的勾選框與開關、沒選的單選不送,跟可以改時一樣。唯讀時原本的輸入框換成一塊文字,由 `field-wrapper.tsx` `ReadonlyFormValue` 補一個看不見的;DatePicker、TimePicker、Combobox、LinkInput、多選的 PeoplePicker 可以改時就不隨原生表單送,唯讀也不送。
 
 ### Loading state(這個值在讀取 / 驗證 / 儲存)

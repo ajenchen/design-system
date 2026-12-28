@@ -397,7 +397,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     const linkTip = useRenderedValueTip<HTMLSpanElement>((isEditable || resolvedMode === 'readonly') && value && isLinkable(value) ? linkDisplayText(value, label) : null)
     const linkFrame = { ref: linkTip.frame, ...linkTip.frameProps({ onFocus: (e: React.FocusEvent<HTMLElement>) => { if (!pencilRef.current?.contains(e.target)) markFocusWithin(e) } }) }
     // 草稿跟外部值同步、鍵盤結算後焦點去哪(use-link-draft-sync.ts)
-    const { returnFocusRef, baseRef } = useLinkDraftSync({ value, valueIsLink: !!value && toWebUrl(value) != null, editing, setEditing, setTyping, setLocalValue, localError, setLocalError, inputRef, pencilRef })
+    const { returnFocusRef, baseRef } = useLinkDraftSync({ value, valueIsLink: !!value && toWebUrl(value) != null, isEditable, editing, setEditing, setTyping, setLocalValue, localError, setLocalError, inputRef, pencilRef })
 
     // ── 錯誤說明(2026-11-22,user 11-22 確認頁拍板丙;link-input.spec.md「驗證」「錯誤說明」)──
     // 自己驗出不合法(紅框那一態)時框下一行字:`errorText` → I18nProvider `link-input.errorText` → 預設 LINK_INPUT_DEFAULT_ERROR_TEXT。

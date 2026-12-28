@@ -5,6 +5,8 @@ export interface LinkDraftSyncOptions {
   value: string | null | undefined
   /** 這個值會不會畫成連結(= 輸入框會卸載) */
   valueIsLink: boolean
+  /** 變成不能編輯 → 草稿與錯誤當下放棄:輸入框換掉時瀏覽器不送失焦(Field/field-controls.spec.md「Mode — 表單三態」) */
+  isEditable: boolean
   editing: boolean
   setEditing: (editing: boolean) => void
   setTyping: (typing: boolean) => void
@@ -24,7 +26,7 @@ export interface LinkDraftSyncOptions {
  * @returns `returnFocusRef`:「這一下結算完,焦點要還給鉛筆」的旗標;由結算的那一刻設定,自己離開欄位時作廢。
  *          `baseRef`:`text` = 上次換進框裡、或上次提交的字,框裡跟它一樣 = 使用者沒在改;`held` = 正在改時到的新值還沒換進框裡
  */
-export function useLinkDraftSync({ value, valueIsLink, editing, setEditing, setTyping, setLocalValue, localError, setLocalError, inputRef, pencilRef }: LinkDraftSyncOptions): { returnFocusRef: React.MutableRefObject<boolean>; baseRef: React.MutableRefObject<{ text: string; held: boolean }> } {
+export function useLinkDraftSync({ value, valueIsLink, isEditable, editing, setEditing, setTyping, setLocalValue, localError, setLocalError, inputRef, pencilRef }: LinkDraftSyncOptions): { returnFocusRef: React.MutableRefObject<boolean>; baseRef: React.MutableRefObject<{ text: string; held: boolean }> } {
   const returnFocusRef = React.useRef(false)
   const baseRef = React.useRef({ text: value ?? '', held: false })
 
@@ -50,7 +52,7 @@ export function useLinkDraftSync({ value, valueIsLink, editing, setEditing, setT
       if (inputRef.current?.value !== baseRef.current.text) { baseRef.current.held = true; return }
       if (editing) { baseRef.current.text = value ?? ''; setLocalValue(value ?? ''); return }
     }
-    if (editing && !(changed && localError && !focused)) return
+    if (isEditable && editing && !(changed && localError && !focused)) return
     if (localError && focused && valueIsLink) returnFocusRef.current = true
     baseRef.current = { text: value ?? '', held: false }
     setLocalValue(value ?? '')
@@ -58,7 +60,7 @@ export function useLinkDraftSync({ value, valueIsLink, editing, setEditing, setT
     setEditing(false)
     setTyping(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- localError 只在值變了 / 退出編輯那一刻讀:剛驗出不合法那一次不是「外部值變了」(2026-12-22 新增)
-  }, [value, editing])
+  }, [value, editing, isEditable])
 
   return { returnFocusRef, baseRef }
 }

@@ -604,7 +604,8 @@ const InfoPanel = React.memo(function InfoPanel({
   const saved = file.description ?? ''
   const [draft, setDraft] = React.useState(saved)
   const [draftOf, setDraftOf] = React.useState(file.id)
-  if (draftOf !== file.id) { setDraftOf(file.id); setDraft(saved) } // 換檔:畫的當下就換,不先用上一個檔的說明畫一次
+  // 換檔:畫的當下就換,不先用上一個檔的說明畫一次。變成唯讀:沒存的字當下放棄(Field/field-controls.spec.md「Mode — 表單三態」)
+  if (draftOf !== file.id || (readOnly && draft !== saved)) { setDraftOf(file.id); setDraft(saved) }
   const inputRef = React.useRef<HTMLTextAreaElement>(null)
   // base = 上次換進框裡、或上次送出的說明;held = 使用者正在改時到的新說明還沒換進框裡(做法同 DatePicker 可打字的那一格)
   const sync = React.useRef({ id: file.id, base: saved, held: false })

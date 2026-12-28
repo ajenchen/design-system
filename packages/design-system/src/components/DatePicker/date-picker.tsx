@@ -685,11 +685,12 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // 2026-07-14 audit Dim 26(V4,state 留了一份影子):needConfirm trigger 讀 draft,原「只在 false→true
     // 同步」使 controlled value 於關閉期間更新後,trigger 仍顯示舊值直到再次開啟 —— 改為
     // 只要 open=false 就同步(與 range picker 分支 L83x 同款 canonical)。
+    // 變成不能編輯(停用、唯讀、檢視)也對回 value:面板裡還沒按「確定」的當下放棄(Field/field-controls.spec.md「Mode — 表單三態」)
     const lastOpenRef = React.useRef(open)
     React.useEffect(() => {
-      if (!open || !lastOpenRef.current) setDraft(value ?? null)
+      if (!open || !lastOpenRef.current || !isEditable) setDraft(value ?? null)
       lastOpenRef.current = open
-    }, [open, value])
+    }, [open, value, isEditable])
 
     // Display value canonical(2026-05-02 fix):
     //   needConfirm=true(showTime 預設)→ trigger 讀 draft,user 點 calendar 看到 input 即時更新
@@ -700,7 +701,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const panelDate = React.useMemo(() => isoToDate(panelValue), [panelValue])
     // 還沒選日、今天又不可選時先選的時間:記著等選日,不拿今天湊成一個不可選的值(date-picker.spec.md「不可選日期」)
     const [pendingTime, setPendingTime] = React.useState<TimeParts | null>(null)
-    React.useEffect(() => { if (!open) setPendingTime(null) }, [open])
+    React.useEffect(() => { if (!open || !isEditable) setPendingTime(null) }, [open, isEditable])
     // 不需確認時開著面板不更新 draft,讀 draft 會拿不到剛選的那天、把時間寫到今天
     const panelTime = isoToTimeParts(panelValue) ?? pendingTime ?? MIDNIGHT
     const formatIso = (iso: string | null | undefined) => formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format })
@@ -713,14 +714,13 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // 框裡此刻的字、元件自己最後寫進去的字:兩個一樣 = 使用者沒改過字(handleInputCommit 的判準)。用 ref 不用 state:onChange 裡把焦點
     // 移到下一格時,失焦會在重畫之前就進來,讀 state 會拿到舊的字、同一次輸入送兩次
     // held = 使用者正在打字時到的新值還沒寫進框裡,等離開欄位、Enter 或 Esc 再對
-    const typedText = React.useRef({ now: displayLive, written: displayLive, held: false })
+    // composing = 組字中。只給 onBlur 用:組字中失焦不提交半截(失焦不是鍵盤事件,isImeComposing 判不了;鍵盤那一側走 isImeComposing)
+    const typedText = React.useRef({ now: displayLive, written: displayLive, held: false, composing: false })
     const writeInput = React.useCallback((text: string) => {
-      typedText.current = { now: text, written: text, held: false }
+      typedText.current = { now: text, written: text, held: false, composing: false }
       setInputDraft(text)
       setInputInvalid(false)
     }, [])
-    // 只給 onBlur 用:組字中失焦不提交半截(失焦不是鍵盤事件,isImeComposing 判不了;鍵盤那一側走 isImeComposing)
-    const composingRef = React.useRef(false)
     // 一鍵清空 × 有值、或可打字時框裡有字(含打到一半、還不是日期的字)就出現(2026-12-09 dptype;
     // 規則與 user 原話住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
     // 離開輸入框的那一下可能把框清空(刪光、只剩空白),× 跟著收;焦點正好要去 × 時就掉到 body,對話框裡焦點鎖也會搶走焦點。
@@ -741,19 +741,20 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const [openFocusInGrid, setOpenFocusInGrid] = React.useState(true)
     const typedInputRef = React.useRef<HTMLInputElement | null>(null)
     // 外面的值變了 → 框裡跟著換。使用者正在框裡改字(焦點在、字跟元件上次寫的不同)時先不換,不然打到一半的字被晚到的值蓋掉;
-    // 打錯後已經離開的不算正在改,照換(同 LinkInput use-link-draft-sync.ts)
+    // 打錯後已經離開的不算正在改,照換(同 LinkInput use-link-draft-sync.ts)。
+    // 變成不能編輯也照換:輸入框換成另一個元素,瀏覽器不送失焦,「離開就送出」跑不到,不換的話恢復後還是那段沒送出的字
     const lastDisplayLiveRef = React.useRef(displayLive)
     // 打字送出、產品還沒收下的日期:值還是空的時按 ×,也要送一次清除,不然產品晚一點存完,剛清掉的日期又回來(2026-12-25)
     const unsettledRef = React.useRef<string | null>(null)
     React.useEffect(() => { unsettledRef.current = null }, [value])
     React.useEffect(() => {
-      if (lastDisplayLiveRef.current === displayLive) return
+      if (isEditable && lastDisplayLiveRef.current === displayLive) return
       lastDisplayLiveRef.current = displayLive
       const { now, written } = typedText.current
       const typing = now !== written && typedInputRef.current !== null && typedInputRef.current === document.activeElement
       if (typing) typedText.current.held = true
       else writeInput(displayLive)
-    }, [displayLive, writeInput])
+    }, [displayLive, isEditable, writeInput])
     const handleInputCommit = React.useCallback(() => {
       const raw = typedText.current.now
       // 字沒改 = 值不變,不解析也不送 onChange(任何寫法都一樣):框裡的字是照語系寫的、不一定解析得回去(產品只寫月和日的「07/05」),
@@ -995,8 +996,8 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 value={inputDraft}
                 placeholder={resolvedPlaceholder}
                 onChange={(e) => { typedText.current.now = e.target.value; setInputDraft(e.target.value); setInputInvalid(false) }}
-                onCompositionStart={() => { composingRef.current = true }}
-                onCompositionEnd={() => { composingRef.current = false }}
+                onCompositionStart={() => { typedText.current.composing = true }}
+                onCompositionEnd={() => { typedText.current.composing = false }}
                 // Esc 層(keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」):草稿 ≠ 顯示值、或格式錯時,這一下 Esc 歸輸入框還原草稿;
                 // 放在 Dialog 裡第一下只還原草稿、不關對話框。日曆開著時日曆才是最內層(它在這個欄位外面,守門不留)→ 只關日曆、草稿不動
                 {...escapeLayerProps(inputDraft !== displayLive || inputInvalid)}
@@ -1024,7 +1025,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 }}
                 // 失焦提交草稿;consumer 的 onBlur 由外層欄位的 PopoverTrigger 轉(輸入框 + 日曆浮層 = 同一個欄位,見上方 fieldFocus),排在提交之後
                 onBlur={(e) => {
-                  if (composingRef.current) return
+                  if (typedText.current.composing) return
                   if (showClear) { setClearHeld(true); releaseClear(e.relatedTarget) }
                   handleInputCommit()
                 }}
@@ -1369,11 +1370,12 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     //   update 被凍結)。關閉期間無編輯進行,直接鏡射無 clobber 風險。
     // - open=true(開啟期間):只在 false→true 轉換時 seed 一次;開啟中 value reference 變更
     //   不覆寫,保護 user 尚未確認的 draft 編輯(原 v3 canonical 保留)。
+    // - 變成不能編輯:還沒按「確定」的當下放棄,同單日
     const lastOpenRef = React.useRef(open)
     React.useEffect(() => {
-      if (!open || !lastOpenRef.current) setDraft(value ?? [null, null])
+      if (!open || !lastOpenRef.current || !isEditable) setDraft(value ?? [null, null])
       lastOpenRef.current = open
-    }, [open, value])
+    }, [open, value, isEditable])
 
     const startIso = (needConfirm ? draft[0] : value?.[0]) ?? null
     const endIso = (needConfirm ? draft[1] : value?.[1]) ?? null
@@ -1410,7 +1412,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     // 作用端還沒選日、今天又不可選(含順序不合)時先選的時間:記著等選日(同單日 pendingTime);換一端 / 收起就忘掉
     const [pendingTime, setPendingTime] = React.useState<TimeParts | null>(null)
     const pendingEndRef = React.useRef(activeEnd) // 整塊藏起再打開(React `Activity`)也會重跑:還是同一端就留著
-    React.useEffect(() => { if (!open || pendingEndRef.current !== activeEnd) setPendingTime(null); pendingEndRef.current = activeEnd }, [open, activeEnd])
+    React.useEffect(() => { if (!open || !isEditable || pendingEndRef.current !== activeEnd) setPendingTime(null); pendingEndRef.current = activeEnd }, [open, activeEnd, isEditable])
     const activeTime = isoToTimeParts(activeIso) ?? pendingTime ?? MIDNIGHT
 
     // Range visual modifiers(自管,不靠 RDP mode='range'):
