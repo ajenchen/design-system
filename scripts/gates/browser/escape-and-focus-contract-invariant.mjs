@@ -499,6 +499,8 @@
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs                  判定(現行原始碼;段分給 --lanes=<n> 個瀏覽器同時走,預設 4)
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --selftest       對照組(全部單一根因突變,個數見 MUTANTS)
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --selftest --shard=<k>/<n>   只跑第 k 片突變(CI matrix 平行;覆蓋率靜態驗)
+ *   新增一列、或替某道突變補 expectRed 時:每道突變連「鄰居」(改同一支檔,或有共用的 expectRed)該紅的列一起量(rowsFor),所以會有別道突變開始量到這一列;
+ *     分片也會重排。先把量得到這一列的突變全掃過(不是只跑自己那一道),漏掉的會在 CI 一片一片紅
  *   … --selftest --full     突變也走全部段(平常只走相關的段,見 rowsFor;改這支閘的結構時用它對照)
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --root=<dir>     改量另一棵原始碼(例:git archive 出來的修改前基準樹)
  */
@@ -936,7 +938,8 @@ const MUTANTS = [
     // 自己關掉時還焦點也讀開啟者那一份,突變替它另外留一份:只斷「別人往回問」。
     // 打開時記在兩處:開啟者(layerOpeners)與觸發鈕(triggerAtOpen)。BL-1368 起往回找時兩處都認,只拿掉一處 F-menu-select 不會紅 → 兩處一起拿掉
     // F-menu-closes-side、F-remove-same-dialog 連帶:只靠觸發鈕那一處找回來的(單獨拿掉那一處的是 stranded-trigger-by-label-only)
-    expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away'],
+    // F-tab-removed 連帶:右鍵選單包在分頁外面,刪掉時跟分頁同一刻拆掉;產品沒叫公開做法的那一格,分頁只能從這份紀錄認出焦點原本在自己開的選單裡
+    expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away', 'F-tab-removed'],
     apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /layerOpeners\.set\(content, chain\)/, 'Object.assign(content, { chain })'), /\(content && recordedOpener\(content\)\)/, 'openerNow((content as unknown as { chain?: OpenerChain } | null)?.chain)'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
   },
   {
@@ -1174,7 +1177,8 @@ const MUTANTS = [
     what: '移除接力先找上一項、才找下一項(順序反了)',
     file: 'lib/collection-removal-focus.ts',
     // 順序判斷只有一支(removalRelayTarget):浮層關閉的延後接力與 DataTable 內建同一個根因連帶紅(2026-11-29 --only 實跑)
-    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-late', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-bulk-remove', 'F-remove-same-dialog', 'F-inner-still-open'],
+    // F-tab-removed 連帶:分頁刪掉後接哪一顆也問這一支,中間那顆被刪會接到上一顆
+    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-late', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-bulk-remove', 'F-remove-same-dialog', 'F-inner-still-open', 'F-tab-removed'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = prev ?? next ?? fallback'),
   },
   {
@@ -1188,7 +1192,8 @@ const MUTANTS = [
     id: 'removal-moves-regardless',
     what: '移除接力不看焦點在哪一律搬(2026-10-01 前 FileUpload 那一份的寫法)',
     file: 'lib/collection-removal-focus.ts',
-    expectRed: ['F-remove-list-outside'],
+    // F-tab-removed 連帶:從畫在分頁列外面的「✕」「⋯」刪沒選中的,焦點本來不在分頁列裡;照樣搬進去就切走畫面
+    expectRed: ['F-remove-list-outside', 'F-tab-removed'],
     apply: (src) => replaceOnce(src, /\n {2}if \(!container\.contains\(active\) && !onRemoved\) return false\n/, '\n'),
   },
   {
@@ -1273,7 +1278,8 @@ const MUTANTS = [
     what: 'DropdownMenu 關閉時不問移除接力(觸發鈕跟著列移除了,照 Radix 還給它 → body)',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
     // F-remove-table-own 的第二步、「混合內容」範例的取消收藏、F-remove-ring-* 也從 ⋯ 選單移除,落點就是在選單關閉這一步交焦點 → 連帶紅
-    expectRed: ['F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key', 'F-opener-gone'],
+    // F-tab-removed 連帶:從分頁尾的「⋯」選單刪的兩格同一步
+    expectRed: ['F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key', 'F-opener-gone', 'F-tab-removed'],
     apply: (src) => replaceOnce(src, /returnFocusToOpener\(event, trigger, \{ noTrigger: [^}]+\}\)/, 'if (trigger?.isConnected) returnFocusToOpener(event, trigger)'),
   },
   {
@@ -1856,7 +1862,7 @@ const MUTANTS = [
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
     // 其餘五列連帶(BL-1083):選單關閉時,登記過的移除接力也改由 returnFocusToOpener 用「打開它的那一顆」去問(修前選單自己問一次);
     // 不記得是哪一顆 = 連登記過的落點都問不到,從 ⋯ 選單移除的每一種都掉到 body。跟 menu-close-no-relay 同一組列
-    expectRed: ['F-opener-gone', 'F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key'],
+    expectRed: ['F-opener-gone', 'F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key', 'F-tab-removed'],
     apply: (src) => replaceOnce(src, / \?\? openedFromRef\.current\n/, ' ?? null\n'),
   },
   {
@@ -2296,14 +2302,16 @@ const MUTANTS = [
     id: 'stranded-trigger-by-label-only',
     what: '找困住焦點的選單是誰開的,只看選單的名字:觸發鈕自己寫了 id 就找不到,旁邊的浮層又搶(修這一條時的第一版)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-menu-closes-side', 'F-remove-same-dialog', 'F-bulk-return'],
+    // F-tab-removed 連帶:右鍵選單沒有觸發鈕、只有錨點,跟分頁一起拆掉後只剩打開時記下的這一份(產品沒叫公開做法的那一格)
+    expectRed: ['F-menu-closes-side', 'F-remove-same-dialog', 'F-bulk-return', 'F-tab-removed'],
     apply: (src) => replaceOnce(src, /if \(trigger\) triggerAtOpen\.set\(node, trigger\)/, ''),
   },
   {
     id: 'layer-opener-forgets-own-id-trigger',
     what: '往回找一層選單是誰開的時,不看打開那一刻記下的觸發鈕:批次動作列把自己裡面的選單按鈕記成「進來之前的那一顆」(BL-1368)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-bulk-return', 'F-menu-closes-side'],
+    // F-tab-removed 連帶:同 stranded-trigger-by-label-only,記了卻不看
+    expectRed: ['F-bulk-return', 'F-menu-closes-side', 'F-tab-removed'],
     apply: (src) => replaceOnce(src, / \?\? \(atOpen \? throughAnchor\(atOpen\) : null\)/, ''),
   },
   {
