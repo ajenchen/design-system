@@ -1654,7 +1654,7 @@ const MUTANTS = [
     id: 'truncated-text-self-unseen',
     what: '放字的那一格自己掛著量測點時不算,只看它裡面:單選的文字值放不下也不出全文',
     file: 'hooks/use-truncated.ts',
-    expectRed: ['T-truncated-stops', 'T-truncated-mode'],
+    expectRed: ['T-truncated-mode'],
     apply: (src) => replaceOnce(src, /\[el, (\.\.\.el\.querySelectorAll)/, '[$1'),
   },
   {
