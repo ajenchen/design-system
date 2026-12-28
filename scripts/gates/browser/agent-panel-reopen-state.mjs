@@ -10,11 +10,12 @@
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#3. AgentConversation(訊息卷軸區) 「對話區變矮時(輸入框長成多行、面板或視窗變矮)都捲到底」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#3. AgentConversation(訊息卷軸區) 「還在往上捲的時候也不貼底(慢慢捲、按 ↑ 都離得開)」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#3. AgentConversation(訊息卷軸區) 「判準是上次畫出來的訊息一則都沒留下」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#3. AgentConversation(訊息卷軸區) 「只認自己送出;代理的訊息、回覆變長、補載更早的訊息照舊不搶捲」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#7. AgentPromptInput 「這些還是在按「送出」,不算停止;重新按一次才停」
 // @font-independent: Range 只取段落 / 清單 / 引用第一個行框的左緣,比的是字左緣離代理那一則左緣的距離與段距;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 // ═══════════════════════════════════════════════════════════════════════════
 // AgentPanel 關閉後再打開:狀態必須還在(spec E 條「閱讀位置保存」/ F 條「初始化為關閉」)
-// 另守 L 系列(對話停在最新訊息時跟到底、往上捲時不拉回、換對話停在最新,原始碼段)、S 系列(按「送出」不會順手停掉回覆,原始碼段)、H 系列(面板的上一層整塊藏起來再打開、從上一頁回來,原始碼段)、N30(入口鈕殼重掛的第一格,見檔尾)與 P 系列(代理回覆的內文,見下一段)
+// 另守 L 系列(對話停在最新訊息時跟到底、往上捲時不拉回、自己送出與換對話捲到最新,原始碼段)、S 系列(按「送出」不會順手停掉回覆,原始碼段)、H 系列(面板的上一層整塊藏起來再打開、從上一頁回來,原始碼段)、N30(入口鈕殼重掛的第一格,見檔尾)與 P 系列(代理回覆的內文,見下一段)
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // ── P 系列(2026-11-26,第六輪決策卡 E1)── 代理回覆的內文
@@ -391,18 +392,18 @@ const logLive = (act) => async ({ page }) => {
   }, act)
   return [seen.ok, JSON.stringify(seen.out)]
 }
-// 換到另一段對話(每一則都是新的、而且比較長)/ 只有最後兩則不見
-const logOther = (other) => async ({ page }) => {
-  const seen = await page.evaluate(async (other) => {
+// 在讀舊訊息時清單變了。other:換到另一段一樣長的對話;trimmed:最後兩則不見;own:自己送出、代理接著回;reply:只有代理的訊息進來;older:上面補載 10 則
+const logChanged = (how) => async ({ page }) => {
+  const seen = await page.evaluate(async (how) => {
     const v = document.querySelector('[role="log"]').closest('[data-radix-scroll-area-viewport]'), still = async () => { for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done)) }
     const at = () => ({ top: Math.round(v.scrollTop), below: Math.round(v.scrollHeight - v.scrollTop - v.clientHeight) })
-    await still(); v.scrollTop -= 900; await still(); const read = at()
-    if (other) { window.__first(1000); window.__count(50) } else window.__count(28)
-    await still(); const now = at(); if (other) { window.__count(52); await still() }
+    if (how === 'reply') window.__count(31); await still(); v.scrollTop -= 900; await still(); const read = at()
+    if (how === 'other') window.__first(1000); else if (how === 'older') { window.__first(-10); window.__count(40) } else window.__count({ trimmed: 28, own: 31, reply: 32 }[how])
+    await still(); const now = at(); if (how === 'other' || how === 'own') { window.__count(32); await still() }
     return { read, now, next: at() }
-  }, other)
+  }, how)
   if (seen.read.below < 800) throw new Error(`情境沒造出來:${JSON.stringify(seen)}`)
-  return [other ? seen.now.below <= 1 && seen.next.below <= 1 : seen.now.top === seen.read.top, JSON.stringify(seen)]
+  return [how === 'other' || how === 'own' ? seen.now.below <= 1 && seen.next.below <= 1 : how === 'older' ? Math.abs(seen.now.below - seen.read.below) <= 1 : seen.now.top === seen.read.top, JSON.stringify(seen)]
 }
 const LOG_ROWS = [
   { id: 'log-latest', group: 'log', show: 'log-latest', what: 'L 停在最新訊息:輸入框長成六行、面板再變矮 → 還是停在最底', run: logShrinks(0) },
@@ -413,8 +414,11 @@ const LOG_ROWS = [
   { id: 'log-taller', group: 'log', show: 'log-taller', what: 'L 停在最新訊息,面板變高後馬上又長一段 → 停在最底,之後再長照樣跟', run: logLive('taller') },
   { id: 'log-no-anchor', group: 'log', show: 'log-no-anchor', what: 'L 沒有捲動錨定的瀏覽器:面板變高的同一格回覆又長一段,之後一直長 → 停在最底', run: logLive('no-anchor') },
   { id: 'log-up-shrink', group: 'log', show: 'log-up-shrink', what: 'L 往上滾的同一格最後一則收起 → 留在捲到的地方,之後再長也不動', run: logLive('up-shrink') },
-  { id: 'log-other', group: 'log', show: 'log-other', what: 'L 往上捲在讀舊訊息,換到另一段比較長的對話 → 停在最底,之後再長照樣跟', run: logOther(true) },
-  { id: 'log-trimmed', group: 'log', show: 'log-trimmed', what: 'L 往上捲在讀舊訊息,最後兩則不見(其他都還在)→ 停在原處', run: logOther(false) },
+  { id: 'log-other', group: 'log', show: 'log-other', what: 'L 往上捲在讀舊訊息,換到另一段一樣長的對話 → 停在最底,之後再長照樣跟', run: logChanged('other') },
+  { id: 'log-trimmed', group: 'log', show: 'log-trimmed', what: 'L 往上捲在讀舊訊息,最後兩則不見(其他都還在)→ 停在原處', run: logChanged('trimmed') },
+  { id: 'log-own', group: 'log', show: 'log-own', what: 'L 往上捲在讀舊訊息,自己送出一則 → 捲到最底,代理接著回也照樣跟', run: logChanged('own') },
+  { id: 'log-reply', group: 'log', show: 'log-reply', what: 'L 往上捲在讀舊訊息,只有代理的訊息進來 → 停在原處', run: logChanged('reply') },
+  { id: 'log-older', group: 'log', show: 'log-older', what: 'L 往上捲在讀舊訊息,上面補載 10 則(也有我方的)→ 看著的那一段不動', run: logChanged('older') },
 ]
 // ── S 系列(原始碼段):「送出」同一格換成「停止」,按「送出」的那一下不能順手停掉(agent-panel.spec.md「送出↔停止」)──
 const sendOnce = (how) => async ({ page }) => {
@@ -473,14 +477,18 @@ const LOG_MUTANTS = [
   { id: 'esc-region-not-waiting', group: 'esc', what: '焦點還沒進面板就不算這一區的(修前:底下沒有對話框時沒有反應)', file: ESCAPE_FILE, red: ['esc-just-opened'], apply: (s) => replaceOnce(s, /if \(active === document\.body\) setTimeout\(/, 'if (false) setTimeout(') },
   { id: 'esc-focus-not-waited', group: 'esc', what: '焦點還在頁面本身就把這一下交出去(修前:關掉底下的對話框)', file: ESCAPE_FILE, red: ['esc-over-dialog'], apply: (s) => replaceOnce(s, /if \(event\.isTrusted && doc\.activeElement === doc\.body/, 'if (false && doc.activeElement === doc.body') },
   { id: 'log-content-only', group: 'log', what: '只看內容高度(修前)', file: PANEL_FILE, red: ['log-latest', 'log-fast', 'log-send', 'log-taller', 'log-no-anchor'], apply: (s) => replaceOnce(s, /\n {6}ro\.observe\(viewport\)/, '\n') },
-  { id: 'log-always-bottom', group: 'log', what: '不管是不是在讀舊訊息都捲到底', file: PANEL_FILE, red: ['log-reading', 'log-slow-up', 'log-up-shrink', 'log-trimmed'], apply: (s) => replaceOnce(s, /if \(wasNearBottomRef\.current\) \{/, 'if (true) {') },
+  { id: 'log-always-bottom', group: 'log', what: '不管是不是在讀舊訊息都捲到底', file: PANEL_FILE, red: ['log-reading', 'log-slow-up', 'log-up-shrink', 'log-trimmed', 'log-reply', 'log-older'], apply: (s) => replaceOnce(s, /if \(wasNearBottomRef\.current\) \{/, 'if (true) {') },
   { id: 'log-own-scroll', group: 'log', what: '自己貼底那一下也當成使用者捲的(修前)', file: PANEL_FILE, red: ['log-fast'], apply: (s) => replaceOnce(s, / \|\| top === was/, '') },
   { id: 'log-pull-back', group: 'log', what: '使用者正在往上捲、還沒離底 40 就貼回去(修前)', file: PANEL_FILE, red: ['log-slow-up'], apply: (s) => replaceOnce(s, / \|\| scrollingUp\)/, ')') },
   { id: 'log-clamped', group: 'log', what: '位置被瀏覽器夾小也當成使用者往上捲', file: PANEL_FILE, red: ['log-taller', 'log-no-anchor'], apply: (s) => replaceOnce(s, / \|\| \(performance\.now\(\) - upAt > 150 && was - 1 > viewport\.scrollHeight - viewport\.clientHeight\)/, '') },
   { id: 'log-user-clamped', group: 'log', what: '使用者往上捲的那一下也當成被瀏覽器夾小,拉回最底', file: PANEL_FILE, red: ['log-up-shrink'], apply: (s) => replaceOnce(s, /performance\.now\(\) - upAt > 150 && /, '') },
-  { id: 'log-anchored', group: 'log', what: '瀏覽器往下補位置也當成使用者捲的(修前)', file: PANEL_FILE, red: ['log-send', 'log-taller'], apply: (s) => replaceOnce(s, /top > was \|\| /, '') },
-  { id: 'log-other-keeps', group: 'log', what: '換了對話不管(修前):停在上一段對話捲到的高度', file: PANEL_FILE, red: ['log-other'], apply: (s) => replaceOnce(s, /if \(replaced\) followLatestRef/, 'if (false) followLatestRef') },
+  // log-send 不紅:自己送出本來就捲到最底,補位置判錯也會被拉回來;送出之外的由 log-taller 抓
+  { id: 'log-anchored', group: 'log', what: '瀏覽器往下補位置也當成使用者捲的(修前)', file: PANEL_FILE, red: ['log-taller'], apply: (s) => replaceOnce(s, /top > was \|\| /, '') },
+  { id: 'log-other-keeps', group: 'log', what: '換了對話不管(修前):停在上一段對話捲到的高度', file: PANEL_FILE, red: ['log-other'], apply: (s) => replaceOnce(s, /if \(replaced \|\| justSent\)/, 'if (justSent)') },
   { id: 'log-any-gone', group: 'log', what: '少一則就當成換了對話', file: PANEL_FILE, red: ['log-trimmed'], apply: (s) => replaceOnce(s, /shownRef\.current\.every\(/, 'shownRef.current.some(') },
+  { id: 'log-own-stays', group: 'log', what: '自己送出也不捲(修前)', file: PANEL_FILE, red: ['log-own'], apply: (s) => replaceOnce(s, /if \(replaced \|\| justSent\)/, 'if (replaced)') },
+  { id: 'log-reply-own', group: 'log', what: '代理的訊息也當成自己送出的', file: PANEL_FILE, red: ['log-reply'], apply: (s) => replaceOnce(s, /lastAgentIndex = index\n\s*else \{/, 'lastAgentIndex = index\n      {') },
+  { id: 'log-older-own', group: 'log', what: '我方變多就算,不看是不是最後那一則換了', file: PANEL_FILE, red: ['log-older'], apply: (s) => replaceOnce(s, / && sent\.last !== sentRef\.current\.last/, '') },
 ]
 const SEND_MUTANTS = [
   { id: 'send-second-stops', group: 'send', what: '雙擊的第二下當成按「停止」(修前)', file: PANEL_FILE, red: ['send-twice'], apply: (s) => replaceOnce(s, /if \(e\.detail <= 1\) onStop/, 'onStop') },

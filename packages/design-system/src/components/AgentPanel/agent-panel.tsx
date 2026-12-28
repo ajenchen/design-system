@@ -1168,10 +1168,11 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
     // 找最後一則 role="agent" 的直接子訊息:它的工具列常駐,其他訊息懸停才顯(spec「AgentToolbar」)。
     const items = flattenChildren(children)
     let lastAgentIndex = -1
+    const sent = { count: 0, last: null as React.Key | null } // 我方的有幾則、最後一則是哪一則
     items.forEach((child, index) => {
-      if (React.isValidElement<AgentMessageProps>(child) && child.type === AgentMessage && (child.props.role ?? 'agent') === 'agent') {
-        lastAgentIndex = index
-      }
+      if (!React.isValidElement<AgentMessageProps>(child) || child.type !== AgentMessage) return
+      if ((child.props.role ?? 'agent') === 'agent') lastAgentIndex = index
+      else { sent.count++; sent.last = child.key }
     })
     // 自動捲到最新:掛載時、內容變高時、看得見的高改變時捲到底(使用者若已往上捲離底部 > 40px 則不打擾;
     // 往上捲 = 正在讀舊訊息,不把人拉走);全家族一致,consumer 不自接。
@@ -1183,6 +1184,7 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
     const savedTopRef = React.useRef(0)
     const followLatestRef = React.useRef<(() => void) | null>(null)
     const shownRef = React.useRef<Element[]>([])
+    const sentRef = React.useRef(sent)
     useLayoutEffect(() => {
       const log = logRef.current
       const viewport = log?.closest<HTMLElement>('[data-radix-scroll-area-viewport]')
@@ -1250,7 +1252,10 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
     useLayoutEffect(() => {
       const replaced = shownRef.current.length > 0 && shownRef.current.every((el) => !el.isConnected)
       shownRef.current = Array.from(logRef.current?.children ?? [])
-      if (replaced) followLatestRef.current?.()
+      // 自己送出一則 = 不再讀舊的 → 捲到最新。最後一則我方沒換 = 補載更早的,不算;代理的訊息、回覆變長也不算
+      const justSent = sent.count > sentRef.current.count && sent.last !== sentRef.current.last
+      sentRef.current = sent
+      if (replaced || justSent) followLatestRef.current?.()
     })
     return (
       // 捲軸必用 ScrollArea(跨 OS 一致;Dialog body 同法)。
