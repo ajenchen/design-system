@@ -156,11 +156,8 @@ export function isEscapeTakenElsewhere(event: KeyEventLike): boolean {
 
 /** 焦點所在元素宣告的那一層(就近;`self` 只認元素本身)。 */
 function escapeLayerOf(target: EventTarget | null): Element | null {
-  if (!(target instanceof Element)) return null
-  const layer = target.closest<HTMLElement>(`[${ESCAPE_LAYER_ATTR}]`)
-  if (!layer) return null
-  if (layer.dataset.escapeLayer === 'self' && layer !== target) return null
-  return layer
+  const layer = target instanceof Element && target.closest<HTMLElement>(`[${ESCAPE_LAYER_ATTR}]`)
+  return !layer || (layer.dataset.escapeLayer === 'self' && layer !== target) ? null : layer
 }
 
 /**
@@ -172,12 +169,21 @@ function holdEscape(event: KeyboardEvent): void {
   event.stopPropagation()
 }
 
+/** 這一層關了:正在收,或已經不在畫面上 */
+const hasClosed = (content: Element) => !content.isConnected || content.getAttribute('data-state') === 'closed'
+/** 此刻開著的浮層(與打開它的那顆)。提示不算:它的 `data-state` 是 `delayed-open` / `instant-open`,焦點還回去時自己會冒出來 */
+const openNow = (doc: Document): Element[] => [...doc.querySelectorAll('[data-state="open"]')]
+/** 最近那一下 `Esc` 到的時候開著的 */
+let openAtPress: Element[] = []
+
 /**
  * 補派的那一下(原本那一下停在 `holdEscape`)。舊寫法讀的 `keyCode`、`which` 也要帶:不帶就是 0,用 `event.keyCode === 27` 判斷的頁面收不到。
  * 從 `origin` 出發,它不在畫面上了就從此刻的焦點;`mark` 記下這一下是補派的。
+ * 按下之後又開了新的一層(送回來的資料、接著的下一步)→ 不派:那一下按在它打開之前,派了會把它關掉。
  * 兩個都寫:規格裡是兩個欄位、各自預設 0(https://www.w3.org/TR/uievents/ 「Legacy UIEvent / KeyboardEvent supplemental interface」)。
  */
 function escapeAgain(doc: Document, origin: EventTarget | null, mark: (again: KeyboardEvent) => void): void {
+  if (openNow(doc).some((layer) => !openAtPress.includes(layer))) return
   const again = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true, composed: true })
   mark(again)
   ;(origin instanceof Node && origin.isConnected ? origin : doc.activeElement ?? doc.body).dispatchEvent(again)
@@ -193,7 +199,7 @@ function redispatchIfUnclaimed(native: KeyboardEvent, content: Element): void {
   const origin = native.target
   setTimeout(() => {
     if (claimedByControl.has(native)) return
-    if (!content.isConnected || content.getAttribute('data-state') === 'closed') return
+    if (hasClosed(content)) return
     escapeAgain(content.ownerDocument, origin, (again) => unclaimedRedispatch.add(again))
   }, 0)
 }
@@ -221,7 +227,7 @@ function redeliverEscape(doc: Document, mark: (again: KeyboardEvent) => void): v
  * 輸入法組字中的那一下不轉(那是在取消選字)。
  */
 export function passEscapeOnIfClosing(event: KeyboardEvent, content: Element | null | undefined): boolean {
-  if (!content || (content.isConnected && content.getAttribute('data-state') !== 'closed')) return false
+  if (!content || !hasClosed(content)) return false
   if (passedOnFrom.get(event) === content || isImeComposing(event)) return false
   holdEscape(event)
   const doc = content.ownerDocument
@@ -251,6 +257,7 @@ export function rejudgeLayersOnEscape(doc: Document): void {
   listeningDocuments.add(doc)
   doc.defaultView?.addEventListener('keydown', (event) => {
     if (notEscapeForLayers(event)) return
+    openAtPress = openNow(doc)
     // 上一層剛當場卸下(沒有收起動畫、產品直接拿掉):焦點要下一個工作才還回去,此刻在 body。現在就交給下面那層,它打開的「要放棄修改?」會記成從 body 開的,
     // 關掉後焦點就掉到頁面 → 等焦點回來再派。只留使用者按的那一下,補派的不再留
     if (event.isTrusted && doc.activeElement === doc.body && doc.querySelector('[data-radix-focus-guard]')) {
@@ -291,15 +298,12 @@ export function withOverlayEscape<E extends KeyboardEvent>(
       markEscapeHandled(event)
       return
     }
-    if (unclaimedRedispatch.has(event)) {
-      handler?.(event)
-      return
-    }
     if (isImeComposing(event)) {
       event.preventDefault()
       return
     }
-    const layer = escapeLayerOf(event.target)
+    // 沒有控件認領才重派的那一下:控件已經問過了,直接給這一層
+    const layer = unclaimedRedispatch.has(event) ? null : escapeLayerOf(event.target)
     if (layer && content && content.contains(layer)) {
       markEscapeHandled(event)
       redispatchIfUnclaimed(event, content)

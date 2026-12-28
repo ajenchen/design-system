@@ -7,6 +7,7 @@
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「剛打開那一刻還沒重繪,上下兩層都以為自己是最上層,所以 `Esc` 一到,`lib/overlay-escape.ts` 先請各層重判,再交給最上層」
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「新的一層剛開、下面還沒重繪時也一樣:`../../lib/overlay-escape.ts` 先請各層重判誰是最上層,再交給它」
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**正在收起的那一層不算**,這一下交給下一層,不等收起動畫播完」
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「按下之後才打開的那一層也不算,不會一打開就被這一下關掉」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#疊層(對話框再開對話框) 「Esc 與點外面只關最上面那一層;關掉後焦點回到下一層裡打開它的那一顆」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#疊層(對話框再開對話框) 「每一層各有自己的遮罩,底下的層點不到、讀屏也讀不到;整頁直到最後一層關掉才恢復捲動」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#A11y 預設 「**連點的後半段不算點外面**」
@@ -58,6 +59,7 @@
  *   O-mask-*               對話框 / 側板開著時按在遮罩上而沒關(右鍵、先問要不要放棄再留下來;裡面還開著小面板)→ 焦點留在對話框裡,不掉到頁面;
  *                          O-mask-agent* = AI 面板浮層的遮罩同一條(接著 Esc 關得掉);O-press-document = 對 document 派按下不丟例外;O-press-no-point = 派沒有座標的按下照樣算點外面;
  *                          O-mask-blur = 左鍵:先離開正在填的那一格、再問要不要關,各一次;O-mask-coexist* = 並存對話框、產品擋住點外面(遮罩分兩段時的外段也量)
+ *   O-late-*               按 Esc 之後、那一下還沒交給下一層之前產品打開另一層(舊的那層正在收;欄位自己收 Esc 時打開確認框)→ 後來那一層留著,下一下 Esc 才關它
  *   O-keep-trigger         打開並存對話框的那一顆在常駐區裡 → 在對話框裡按 Esc 照樣關得掉
  *   E-closing-<浮層>       對話框裡的那一層正在收起(收起動畫還在播,同一個工作裡派送,不靠時間)的那一刻按 Esc → 對話框關,不被正在收起的那一層吃掉;
  *                          submenu-all = 在子選單選一項,兩層選單一起在收;submenu = 只有子選單在收 → 關上一層選單、對話框留著 [E-closing 是對照]
@@ -334,7 +336,7 @@ const MUTANTS = [
     file: 'lib/overlay-escape.ts',
     // 連那一次重判一起拿掉(BL-1396):E-swap 有兩道保護 —— 先請各層重判,剛掛上的那一層自己就收得到;只拿掉這一道不會紅
     expectRed: [...CLOSING.map((k) => `E-closing-${k}`), ...SWAPS.filter(([low]) => low !== 'menu').map(([low, up]) => `E-swap-${low}-${up}`), ...NOT_REJUDGED_RED],
-    apply: (src) => dropRejudge(replaceOnce(src, /if \(!content \|\| \(content\.isConnected && /, 'if (true || !content || (content.isConnected && ')),
+    apply: (src) => dropRejudge(replaceOnce(src, /if \(!content \|\| !hasClosed\(content\)\) /, 'if (true) ')),
   },
   {
     id: 'esc-held-but-still-delivered',
@@ -1681,6 +1683,10 @@ const AskDiscard = ({ kind }: any) => { const [open, setOpen] = React.useState(f
 const Reopen = () => { const [at, go] = React.useState(''); const of = (kind: string) => ({ open: at === kind, onOpenChange: (open: boolean) => go(open ? kind : '') }), button = (kind: string) => <button data-open={kind} onClick={() => go(kind)}>{'看' + kind}</button>, field = <input aria-label="備註" />
   return <>{button('對話框')}{button('側板')}<Popover {...of('小面板')}><PopoverAnchor asChild><span>{button('小面板')}</span></PopoverAnchor><PopoverContent aria-label="備註">{field}</PopoverContent></Popover>
     <Dialog modal={false} {...of('對話框')}><DialogContent><DialogHeader><DialogTitle>任務</DialogTitle></DialogHeader><DialogBody>{field}</DialogBody></DialogContent></Dialog><Sheet modal={false} {...of('側板')}><SheetContent><SheetHeader><SheetTitle>任務</SheetTitle></SheetHeader><SheetBody>{field}</SheetBody></SheetContent></Sheet></> }
+// 收起途中又按一次 Esc,那一下還沒交給下一層、產品這時打開另一層(存好了送回來的下一步);by = 'control':欄位自己收 Esc、改過就問要不要放棄
+const Later = ({ by }: any) => { const [first, setFirst] = React.useState(false), [then, setThen] = React.useState(false); w.__then = () => setThen(true)
+  return <><Dialog open={first} onOpenChange={setFirst}><DialogTrigger asChild><button data-open="對話框">編輯任務</button></DialogTrigger><DialogContent data-layer="先開的"><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody>{by ? <div data-escape-layer="subtree"><input aria-label="標題" onKeyDown={(e) => { if (e.key === 'Escape') setThen(true) }} /></div> : <input aria-label="標題" />}</DialogBody></DialogContent></Dialog>
+    <Dialog open={then} onOpenChange={setThen}><DialogContent data-layer="後來的"><DialogHeader><DialogTitle>接著新增下一筆?</DialogTitle></DialogHeader><DialogBody>剛才那一筆存好了。</DialogBody></DialogContent></Dialog></> }
 // 並存的舞台:只佔畫面上半,左下角在它外面
 const Stage = ({ children }: any) => { const [el, set] = React.useState<HTMLDivElement | null>(null); return <><div ref={set} style={{ position: 'fixed', inset: '40px 0 50% 0', transform: 'translate(0)' }} />{el && children(el)}</> }
 const SCENES: any = {
@@ -1704,7 +1710,7 @@ const SCENES: any = {
   'mask-blur': <Dialog open onOpenChange={hear('問要不要關')}><DialogContent><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" onBlur={hear('離開欄位')} /></DialogBody></DialogContent></Dialog>,
   // 宿主 700 寬、主畫面至少 560 → 面板成浮層
   'mask-agent': <div style={{ position: 'fixed', left: 0, top: 0, width: 700, height: 600 }}><AgentBox hostMinWidth={560} /></div>, 'mask-agent-split': <AgentShell />, 'mask-agent-over': <AgentShell><Under /></AgentShell>,
-  unclaimed: <Unclaimed />, 'dirty-menu': <Dirty><Menu /></Dirty>, 'dirty-gone': <Dirty><Gone /></Dirty>,
+  later: <Later />, 'later-control': <Later by="control" />, unclaimed: <Unclaimed />, 'dirty-menu': <Dirty><Menu /></Dirty>, 'dirty-gone': <Dirty><Gone /></Dirty>,
   'dialog-code-popover': <Box><ByCode>{(open: any, setOpen: any) => <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button>篩選</button></PopoverTrigger><PopoverContent onEscapeKeyDown={hear('面板')}>負責人</PopoverContent></Popover>}</ByCode></Box>,
   menu: <Menu />, 'dialog-menu': <Box><Menu /></Box>, 'sheet-menu': <Side><Menu /></Side>, 'popover-menu': <Panel><Menu /></Panel>,
   'dialog-dialog': <Box><Confirm /></Box>, 'sheet-dialog': <Side><Confirm /></Side>, 'popover-dialog': <Panel><Confirm /></Panel>,
@@ -1839,6 +1845,16 @@ const insideRow = (id, what, again, want, { show = 'dbl-inside', under = '確認
     return [got === want, `${got}(要 ${want})`]
   },
 })
+/** 一下 Esc 只給按下那一刻就開著的層:補派之前才打開的那一層不被關掉,下一下照常關它 */
+const laterRow = (id, scene, what, left, press) => ({ id, group: 'next', show: scene, motion: 'no-preference', what: `${what} → 後來打開的那一層留著;再按一下 Esc 才關它`,
+  run: async ({ page, d }) => {
+    const open = () => page.evaluate(() => [...document.querySelectorAll('[data-layer][data-state="open"]')].map((e) => e.dataset.layer).join('+') || '沒有')
+    await d.settle(); await page.locator('[data-open="對話框"]').click(); await page.locator('[data-layer="先開的"]').waitFor({ timeout: WAIT_CAP_MS }); await d.settle()
+    await press({ page })
+    await page.locator('[data-layer="後來的"]').waitFor({ timeout: WAIT_CAP_MS }); await d.settle(500)
+    const got = [await open()]; await page.keyboard.press('Escape'); await d.settle(300); got.push(await open())
+    return [got.join() === [left, left === '後來的' ? '沒有' : '先開的'].join(), `開著的:${got[0]};再按一下 Esc 剩 ${got[1]}`]
+  } })
 /** 每一步換一張卡、都在右下角:在同一個位置連按四下「下一步」 */
 const nextRow = { id: 'O-dbl-next', group: 'dbl-in', show: 'dbl-next', motion: 'no-preference', what: '導覽卡一步換一張,連按四下「下一步」→ 按幾下走幾步,停在第 5 步',
   run: async ({ page, d }) => {
@@ -2026,6 +2042,14 @@ const OPEN_ROWS = [
       const heard = await page.evaluate(() => window.__heard.join(''))
       return [heard === 'ab', `打 ab,收到「${heard}」`]
     } },
+  laterRow('O-late-layer', 'later', '對話框收起途中又按一次 Esc,產品這時打開下一個', '後來的', async ({ page }) => {
+    await page.keyboard.press('Escape')
+    // 收起動畫還在播(沒在播就造不出「正在收起」);打開排在那一下按鍵之後的下一個工作,一定早於補派(要等舊的那一層卸下)
+    const closing = await page.evaluate(() => { window.addEventListener('keydown', () => setTimeout(() => window.__then(), 0), { capture: true, once: true }); return document.querySelector('[data-layer="先開的"]')?.dataset.state === 'closed' })
+    if (!closing) throw new InstrumentError('收起動畫已經播完,沒造出「收起途中」')
+    await page.keyboard.press('Escape')
+  }),
+  laterRow('O-late-control', 'later-control', '對話框裡的欄位自己收 Esc、打開確認框', '先開的+後來的', async ({ page }) => { await page.getByLabel('標題').focus(); await page.keyboard.press('Escape') }),
   focusRow('O-dirty-menu', 'dirty-menu', '產品把動畫關掉:改過的對話框裡開著選單,', '選單', '更多', 'reduce', true),
   focusRow('O-dirty-gone', 'dirty-gone', '改過的對話框裡開著關掉就拿掉的確認框,', '確認', '刪除', 'no-preference'),
   openRow('O-menu-2', 'menu', '第二層選單剛打開就按 Esc', ['選單', '→'], ['第二層']),
@@ -2110,6 +2134,8 @@ const OPEN_MUTANTS = [
   { id: 'open-layers-not-rejudged', group: 'open', what: 'Esc 交給各層之前不請它們重判誰是最上層(修前:剛打開那一刻上下兩層同時在聽)', ...NOT_REJUDGED, red: OPEN_ROWS.filter((row) => row.group === 'open').map((row) => row.id) },
   { id: 'open-next-key-eaten', group: 'next', what: '只給浮層的那支一次性監聽不認是不是同一下', file: 'lib/overlay-escape.ts', red: ['O-next-key-kept'],
     apply: (src) => replaceOnce(src, /if \(again === event\) again\.stopPropagation\(\)/, 'again.stopPropagation()') },
+  { id: 'late-layer-closed', group: 'next', what: '補派的那一下不看按下時開著哪幾層:後來才打開的那一層被關掉(修前)', file: 'lib/overlay-escape.ts', red: ['O-late-layer', 'O-late-control'],
+    apply: (src) => replaceOnce(src, /  if \(openNow\(doc\)\.some\([^\n]*\n/, '') },
   { id: 'open-focus-not-back', group: 'focus', what: '上一層剛拿掉、焦點還在頁面本身時,就把這一下交給下面那層', file: 'lib/overlay-escape.ts', red: ['O-dirty-menu', 'O-dirty-gone'],
     apply: (src) => replaceOnce(src, /if \(event\.isTrusted && doc\.activeElement === doc\.body/, 'if (false && doc.activeElement === doc.body') },
 ]
