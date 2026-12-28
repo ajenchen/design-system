@@ -35,15 +35,18 @@ const ROUNDS_KILL_HANG_MS = 6_000
 const FIXTURE = `
 import { spawn } from 'node:child_process'
 const HANG = ${ROUNDS_KILL_HANG_MS}
-import { closeBrowserBetweenRounds, closeBrowsersAtExit } from ${JSON.stringify(LIB)}
+import { closeBrowserBetweenRounds, closeBrowsersAtExit, launchBrowser } from ${JSON.stringify(LIB)}
 const [mode, code] = process.argv.slice(2)
 // 假瀏覽器:close() 撐著一個沒 unref 的計時器(同 Playwright closeOrKill 的 30 秒賽跑)
 const fake = (ms) => ({ close: () => new Promise((done) => setTimeout(done, ms)) })
-// 有真的行程、問得到編號的假瀏覽器:行程結束 close() 才回來,不然撐到卡住時間(同 closeOrKill)。asked = 不給問編號的對照
-const withProcess = (asked) => {
+// 有真的行程的假瀏覽器,經 launchBrowser 開:行程結束 close() 才回來,不然撐到卡住時間(同 closeOrKill)。
+// pid:'答' = 問編號會答;'不答' = 已經不回應,問了永遠不回;'沒開' = 不是 launchBrowser 開的(= 改前)
+const withProcess = async (pid) => {
   const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' })
-  return { child, ...(asked ? { newBrowserCDPSession: async () => ({ send: async () => ({ processInfo: [{ type: 'renderer', id: -1 }, { type: 'browser', id: child.pid }] }) }) } : {}),
-    close: () => new Promise((done) => { const timer = setTimeout(() => { child.kill('SIGKILL'); done() }, HANG); child.once('exit', () => { clearTimeout(timer); done() }) }) }
+  const b = { child, asked: false, newContext() {}, newPage() {},
+    newBrowserCDPSession: async () => ({ send: () => (pid === '答' ? Promise.resolve({ processInfo: [{ type: 'renderer', id: -1 }, { type: 'browser', id: child.pid }] }) : new Promise(() => {})) }),
+    close: () => { b.asked = true; return new Promise((done) => { const timer = setTimeout(() => { child.kill('SIGKILL'); done() }, HANG); child.once('exit', () => { clearTimeout(timer); done() }) }) } }
+  return pid === '沒開' ? b : launchBrowser({ executablePath: 'fake' }, { browserType: { launch: async () => b } })
 }
 const hanging = [fake(${HANG_MS}), fake(${HANG_MS}), fake(${HANG_MS})]
 let t0
@@ -74,11 +77,12 @@ else if (mode === 'catch-print') {
   const seen = []
   for (const b of [fake(20), null, fake(20)]) seen.push(await closeBrowserBetweenRounds(b, { capMs: ${ROUNDS_FAST_CAP_MS} }))
   console.log('ROUNDS ' + seen.join(','))
-} else if (mode === 'rounds-kill' || mode === 'rounds-no-pid') {
+} else if (mode.startsWith('rounds-kill-')) {
   // 最後一輪:三個一起關都關不掉,之後什麼都不做,等行程自然結束
-  const three = [0, 1, 2].map(() => withProcess(mode === 'rounds-kill'))
+  const three = await Promise.all([0, 1, 2].map(() => withProcess(mode.slice('rounds-kill-'.length))))
   t0 = Date.now()
   console.log('ROUNDS ' + (await Promise.all(three.map((b) => closeBrowserBetweenRounds(b, { capMs: ${CAP_MS} })))).join(','))
+  console.log('ASKED ' + three.map((b) => b.asked).join(','))
   process.on('exit', () => console.log('SIGNALS ' + three.map((b) => b.child.signalCode).join(',')))
 } else if (mode === 'rounds-reject') {
   await closeBrowserBetweenRounds({ close: () => Promise.reject(new Error('boom-close')) }, { capMs: ${CAP_MS} }).then(() => console.log('SWALLOWED'), (e) => console.log('REJECTED ' + e.message))
@@ -158,15 +162,21 @@ try {
     assert.ok(roundsFast.elapsed < ROUNDS_FAST_CAP_MS / 2, `行程撐了 ${roundsFast.elapsed}ms —— 時限的計時器沒有清掉`)
     assert.equal(roundsFast.status, 0)
   })
-  const roundsKill = run('rounds-kill', '1')
+  const roundsKill = run('rounds-kill-答', '1')
   check(`每一輪的收尾:時限到了強制結束關不掉的瀏覽器,最後一輪的行程不被撐住(實得 ${roundsKill.elapsed}ms,卡住時間 ${ROUNDS_KILL_HANG_MS}ms)`, () => {
     assert.match(roundsKill.stdout, /ROUNDS cap,cap,cap/, `三個都要等到時限(stderr:${roundsKill.stderr.slice(0, 300)})`)
     assert.match(roundsKill.stdout, /SIGNALS SIGKILL,SIGKILL,SIGKILL/)
     assert.ok(roundsKill.elapsed < ROUNDS_KILL_HANG_MS / 2, `行程撐了 ${roundsKill.elapsed}ms —— 還在等關不掉的瀏覽器`)
     assert.equal(roundsKill.status, 1, `exit ${roundsKill.status},應為 1`)
   })
-  const roundsNoPid = run('rounds-no-pid', '1')
-  check(`對照組(問不到行程編號 = 改前):最後一輪的行程被撐到卡住時間(實得 ${roundsNoPid.elapsed}ms)`, () => {
+  const roundsMute = run('rounds-kill-不答', '1')
+  check(`每一輪的收尾:收尾前就不回應的瀏覽器(問編號永遠不回),關閉照樣送出、照舊由 Playwright 強制關(實得 ${roundsMute.elapsed}ms)`, () => {
+    assert.match(roundsMute.stdout, /ROUNDS cap,cap,cap/, `三個都要等到時限(stderr:${roundsMute.stderr.slice(0, 300)})`)
+    assert.match(roundsMute.stdout, /ASKED true,true,true/, 'close() 沒有被叫到 —— 在等編號,整支永遠不結束')
+    assert.equal(roundsMute.status, 1, `exit ${roundsMute.status}${roundsMute.signal ? `(${roundsMute.signal})` : ''},應為 1`)
+  })
+  const roundsNoPid = run('rounds-kill-沒開', '1')
+  check(`對照組(沒有行程編號 = 改前):最後一輪的行程被撐到卡住時間(實得 ${roundsNoPid.elapsed}ms)`, () => {
     assert.match(roundsNoPid.stdout, /ROUNDS cap,cap,cap/)
     assert.ok(roundsNoPid.elapsed >= ROUNDS_KILL_HANG_MS * 0.9, `只花 ${roundsNoPid.elapsed}ms,假瀏覽器沒有撐住行程 —— 量具失效`)
   })

@@ -87,6 +87,19 @@ const CLOSED_WHILE_LAUNCHING = /Target page, context or browser has been closed/
 const browserEndReason = (message) => [...message.matchAll(/<process did exit: ([^>]+)>|(Received signal [\w ]+)/gu)].map(([, exit, signal]) => exit ?? signal).join(';') || '沒有留下訊號或結束碼'
 
 /**
+ * 每個瀏覽器自己的行程編號(還沒回、問不到 = 沒有),關不掉時用來強制結束它(closeBrowserBetweenRounds)。從它自己那條連線問來,不會是別人開的瀏覽器。
+ * 一開好就問、不等:關的時候才問的話,那時已經不回應的瀏覽器永遠不會回,連關閉都送不出去。
+ * @type {WeakMap<object, Promise<number | null>>}
+ */
+const browserPids = new WeakMap()
+async function askBrowserPid(browser) {
+  try {
+    const { processInfo } = await (await browser.newBrowserCDPSession()).send('SystemInfo.getProcessInfo')
+    return processInfo.find(({ type, id }) => type === 'browser' && id > 1)?.id ?? null
+  } catch { return null }
+}
+
+/**
  * 起 Chromium。開出來的每個 context(newContext / newPage)都接上 static-route-registry.mjs 登記的請求攔截供檔
  *(2026-12-13:本機不准開連接埠時,a11y-static-server.mjs 改登記攔截;沒有任何登記時什麼都不裝,行為不變)。
  * 用 setup 裝好、與 package-lock 對版的那一份瀏覽器(playwright-runtime.mjs launchProvisionedChromium,BL-021:映像的
@@ -107,6 +120,7 @@ export async function launchBrowser(options = {}, { browserType = chromium, ...l
     if (process.env[BROWSER_RELAUNCH_LOG_ENV]) appendFileSync(process.env[BROWSER_RELAUNCH_LOG_ENV], `${note}\n`)
     browser = await launch()
   }
+  browserPids.set(browser, askBrowserPid(browser))
   const newContext = browser.newContext.bind(browser)
   browser.newContext = async (...contextArgs) => attachStaticRoutes(await newContext(...contextArgs))
   const newPage = browser.newPage.bind(browser)
@@ -239,21 +253,13 @@ export async function closeBrowsersAtExit(browsers, { capMs = BROWSER_CLOSE_CAP_
   return 'exited'
 }
 
-/** 瀏覽器自己的行程編號,從它自己那條連線問來,不會是別人開的瀏覽器。要在送出關閉之前問:送出之後它就不回了。問不到 = null */
-async function browserPid(browser) {
-  try {
-    const { processInfo } = await (await browser.newBrowserCDPSession()).send('SystemInfo.getProcessInfo')
-    return processInfo.find(({ type, id }) => type === 'browser' && id > 1)?.id ?? null
-  } catch { return null }
-}
-
 /**
  * 一支檢查依序開很多次瀏覽器時,**每一輪**的收尾:等它自己關掉,最多等 capMs 就往下走,不結束行程(0.1.0-beta.168)。
  *
  * 為什麼:原因同 closeBrowsersAtExit —— 關不掉的瀏覽器每個要等 30 秒,一輪開一個就多等「輪數 × 30 秒」,撞到夜間的單支上限。
  * 時限到了還沒關掉 → 直接強制結束那個瀏覽器,Playwright 的 30 秒計時器跟著收掉:不然最後一輪沒關掉時,自然結束的行程會被它撐住
  *(2026-12-28,GitHub 上每支約多等 30 秒,夜間現況與 `--selftest` 兩個行程各一次,`picker-open` 本機 61 秒、GitHub 127 秒)。
- * 判定與輸出在這之前都做完了,強制結束不影響結果。問不到行程編號的(連不上)照舊由 Playwright 在 30 秒後強制關。
+ * 判定與輸出在這之前都做完了,強制結束不影響結果。沒有行程編號的(不是 launchBrowser 開的、問不到)照舊由 Playwright 在 30 秒後強制關。
  * 同時開好幾個的一起關,一個一個等會把時限乘上個數。
  * close() 丟的錯照原樣往外丟(過了時限才丟的不處理)。
  * 兩面(DS repo 專用):scripts/tests/test-close-browsers-at-exit.mjs。
@@ -263,14 +269,14 @@ async function browserPid(browser) {
  */
 export async function closeBrowserBetweenRounds(browser, { capMs = BROWSER_CLOSE_CAP_MS, log = (line) => console.log(line) } = {}) {
   if (!browser) return 'closed'
-  let timer, pid = null
-  const close = async () => { pid = await browserPid(browser); await browser.close(); return 'closed' }
+  let timer
   try {
     const outcome = await Promise.race([
-      close(),
+      browser.close().then(() => 'closed'),
       new Promise((resolveCap) => { timer = setTimeout(() => resolveCap('cap'), capMs) }),
     ])
     if (outcome === 'cap') {
+      const pid = await Promise.race([browserPids.get(browser), null]) // 還沒回就當沒有,不等
       log(`· 收尾:這一輪的瀏覽器 ${capMs / 1000} 秒內沒有關掉 —— 不再等,${pid ? '強制結束它' : 'Playwright 會強制關掉它'},接著往下跑`)
       if (pid) try { process.kill(pid, 'SIGKILL') } catch { /* 剛好自己結束了 */ }
     }
