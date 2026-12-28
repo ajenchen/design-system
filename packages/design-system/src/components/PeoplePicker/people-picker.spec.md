@@ -317,7 +317,7 @@ PeoplePicker 是 **composite 元件**(包 `<Select>` / `<Combobox>`),主 API 是
 - **選單浮層的最小寬度(`minWidth`)**:只能把下限往上拉(有效下限 = max(觸發欄位寬, 15rem, minWidth)),住 `../SelectMenu/select-menu.spec.md`「視覺 vs 語意」。
 - **分組(`groups`)不收**:人員資料(`PersonData`)沒有 `group` 欄位,要分組得先定人員資料的分組欄位。
 - **放入表單(`useFormValidation`)**:`<PeoplePicker {...form.getInputProps('reviewers')} />` 單選與多選都支援(`../Field/form-validation.spec.md`「v1 邊界」(a))。
-  - **單選要在展開之後蓋上 value**:`<PeoplePicker {...form.getInputProps('owner')} value={form.values.owner[0] ?? null} />` —— 單選 / 多選由 `value` 是不是陣列決定,而表單裡的值與 onChange 一律是陣列(`people-picker.tsx` 的 `isMulti` 與 `handleSingleChange`)。
+  - **單選要在展開之後蓋上 value**:`<PeoplePicker {...form.getInputProps('owner')} value={form.values.owner[0] ?? null} />` —— 單選 / 多選由 `value` 是不是陣列決定,而表單裡的值與 onChange 一律是陣列(`people-picker.tsx` 的 `isMulti` 與 `pickSole`)。
   - `name` 只轉給編輯中的 Select / Combobox(規則 8 靠它找到要聚焦的欄位);檢視 / 唯讀 / 停用不掛(沒有可聚焦的欄位)。其餘(value / onChange / onBlur / onKeyDown / data-*)原樣轉下去,所以規則 2 / 4 / 8 走的是 Select / Combobox 那一條。
   - 閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` 的 B-popup(單選、多選打開彈出層不提早報錯)與 C-people-focus(送出失敗焦點落在第一個錯誤欄位),對照組 `people-picker-drops-name`。
 - **Disabled**:不包 Select / Combobox,直接畫靜態的 `MultiPersonDisplay` / `PersonDisplay` + ChevronDown 類型身份 indicator(disabled 保留 chevron、readonly 不顯示;naked variant 依 `showDisplayEndIcon`),無 dismiss X、無搜尋框。token 走 M24 state precedence(`text-fg-disabled`,含 chevron)。
