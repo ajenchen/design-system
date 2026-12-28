@@ -137,7 +137,7 @@ export const RangePicker: Story = {
   render: () => {
     const [range, setRange] = React.useState<[string | null, string | null]>(['2026-04-15', '2026-04-20'])
     return (
-      <FieldGroup className="max-w-md">
+      <div className="flex max-w-md flex-col gap-[var(--layout-space-loose)]">{/* width-container-allow: 只展示單一欄位的兩種狀態(已選好、還空白),各自獨立,不是一張表單(同 file-upload.anatomy.stories.tsx 的狀態對照) */}
         <Field>
           <FieldLabel>來回機票</FieldLabel>
           <DatePicker.Range value={range} onChange={setRange} clearable />
@@ -151,7 +151,7 @@ export const RangePicker: Story = {
             clearable
           />
         </Field>
-      </FieldGroup>
+      </div>
     )
   },
 }
