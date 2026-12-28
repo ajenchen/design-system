@@ -103,13 +103,16 @@ function inertOutside(targets: Element[]): () => void {
     }
   }
   walk(body)
-  return () => {
-    for (const el of locked.splice(0)) { // 清空 = 再叫一次也只解一次
-      const count = (inertLocks.get(el) ?? 1) - 1
-      if (count > 0) { inertLocks.set(el, count); continue }
-      inertLocks.delete(el)
-      if (!inertBeforeLock.delete(el)) el.removeAttribute(attr)
-    }
+  return unlocker(locked, attr)
+}
+
+/** 解鎖寫在外面、只拿著名單:寫在上面那支裡會連保留節點、播報區與它們的整條祖先一起拿著,React 18 要到元件再重畫才放掉解鎖函式,換掉的那一頁收不回記憶體。 */
+const unlocker = (locked: Element[], attr: string) => () => {
+  for (const el of locked.splice(0)) { // 清空 = 再叫一次也只解一次
+    const count = (inertLocks.get(el) ?? 1) - 1
+    if (count > 0) { inertLocks.set(el, count); continue }
+    inertLocks.delete(el)
+    if (!inertBeforeLock.delete(el)) el.removeAttribute(attr)
   }
 }
 
