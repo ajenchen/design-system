@@ -44,7 +44,6 @@
 import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { focusTargetOutside } from '@/design-system/lib/focus-after-trigger'
-import { claimLanding } from '@/design-system/lib/landing-claims'
 import { canTakeFocus, giveBack, handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, noteDetachingFocus, relayRemovedFocus, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 
 /** 每一項的移除鈕掛 `data-collection-remove`(Tag 的 ×、PeoplePicker 頭像的 ×、FileUpload 的 ×、產品清單列尾的 ×);本選擇器是 `selector` 的預設值。 */
@@ -109,9 +108,7 @@ export function FoldedBody(props: React.HTMLAttributes<HTMLDivElement>) {
     // 手風琴的內容指得到自己的標題;思考塊沒有指,標題是那一塊的第一顆按鈕
     const trigger = host && (document.getElementById(content.getAttribute('aria-labelledby') ?? '') ?? host.querySelector('button'))
     if (!body || !trigger) return
-    const landing = () => (canTakeFocus(trigger) ? trigger : focusTargetOutside(trigger))
-    claimLanding(body, landing) // 從裡面打開的確認框先拆掉了(減少動態時同一刻收):它還焦點時問這裡
-    relayDetachingItem(body, [], host, landing, {}) // 標題可能在畫面外(收起很長的一段)→ 要捲進來,看得到焦點在哪
+    relayDetachingItem(body, [], host, () => (canTakeFocus(trigger) ? trigger : focusTargetOutside(trigger)), {}) // 標題可能在畫面外(收起很長的一段)→ 要捲進來,看得到焦點在哪
   }, [])
   return React.createElement('div', { ...props, ref })
 }

@@ -855,7 +855,7 @@ const MUTANTS = [
     id: 'opener-gone-no-landing',
     what: '開啟者停用了、或不見了時不從它原來的位置找(2026-12-24 前的寫法:焦點掉到 body;BL-1031)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-opener-gone', 'F-covered-landing', 'F-inert-opener', 'F-more-gone', 'F-fold-accordion', 'F-opener-gone-closing'],
+    expectRed: ['F-opener-gone', 'F-covered-landing', 'F-inert-opener', 'F-more-gone', 'F-opener-gone-closing'],
     apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener && [^\n]+ \? landingNear\(opener\) : null\)\n/, '\n'),
   },
   {
@@ -1237,10 +1237,10 @@ const MUTANTS = [
   },
   {
     id: 'fold-accordion-dialog',
-    what: '手風琴收起時不替從裡面開的確認框留落點(減少動態時兩個同一刻收,焦點到下一段的標題)',
+    what: '手風琴收起時不替從裡面開的確認框留落點(確認框按「送出」同時收起,焦點到下一段的標題)',
     file: 'lib/collection-removal-focus.ts',
     expectRed: ['F-fold-accordion'],
-    apply: (src) => replaceOnce(src, /\n {4}claimLanding\(body, landing\)/, ''),
+    apply: (src) => replaceOnce(src, /else replaceRemovedOpener\(\[element, \.\.\.layers\], /, 'else void ((..._: unknown[]) => {})([element, ...layers], '),
   },
   {
     id: 'fold-accordion-disabled-title',
