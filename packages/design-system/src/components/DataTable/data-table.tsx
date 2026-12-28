@@ -87,7 +87,7 @@ import { useTableUnderlay } from './lib/use-table-underlay'
 import { watchShift } from '@/design-system/lib/watch-shift'
 import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { heightsByRow, heldAmong, rowsDrawn, rowsStacked, scrollTopFor, scrollWithContent, standInForTop, useKeepPlace, type HeldRow } from './lib/keep-place'
-import { OWN_ROW, ownAll, ownCell, ownClosest } from './lib/own-table'
+import { OWN_ROW, ownAll, ownCell, ownClosest, watchPointerOver } from './lib/own-table'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
 import { rowDataSnapshot, rowStructureSignature, runCellRenderer, sameRowData, sameRowStructure, trackCellContext, wholeTableStale, type WholeTableReads } from './lib/row-cache-key'
 import { batchRowIndexes, nextRowCostMs, nextScrollBatch, nextScrollOutrun, trailingRowsToKeep } from './lib/scroll-outrun'
@@ -4181,6 +4181,8 @@ function DataTableInner<TData extends RowData>(
    */
   const hoveredRowIdRef = React.useRef<string | null>(null)
   const markedRef = React.useRef<HTMLElement[]>([])
+  /** 有列亮著時拆掉表外監聽的函式(見 setHoveredRow) */
+  const unwatchRef = React.useRef<(() => void) | null>(null)
   // 關掉的表放掉自己記著的畫面:瀏覽器引擎或產品只要還拿著這張表的 `table`,就經由它的設定連到這支元件手上的元素,整張表的畫面跟著收不掉(BL-1427)。
   // 三處:標過的列;虛擬化器剛放開的捲動盒(virtual-core `cleanup` 的 `_detachedFrom`,等同一個盒再掛回來);浮層宿主(拖曳的設定也拿著它,從拆下來的那棵樹拿開就只剩它自己)。
   // 寫成 insertion effect:它的收尾只有真的關掉才跑,整塊藏起來、嚴格模式都不跑;看「元素還在不在頁面上」分不出來 —— 產品自己掛的容器可能先移走。等這次更新做完才放:浮層宿主 React 自己也要拿開
@@ -4189,6 +4191,7 @@ function DataTableInner<TData extends RowData>(
   if (overlayHost) lastHostRef.current = overlayHost
   React.useInsertionEffect(() => () => queueMicrotask(() => {
     markedRef.current = []
+    unwatchRef.current?.()
     virtualizer['_detachedFrom'] = null
     lastHostRef.current?.remove()
   }), [virtualizer])
@@ -4223,9 +4226,12 @@ function DataTableInner<TData extends RowData>(
    * 所以標記留在舊列上時,不管重算幾次都救不回來 —— 必須由寫入端保證互斥。
    * 機械閘:`scripts/gates/browser/data-table-hover-exclusivity-invariant.mjs`(任一幀最多一列亮;對照組拿掉互斥必紅)。
    */
-  const setHoveredRow = React.useCallback((idx: string | null) => {
+  const setHoveredRow = React.useCallback(function mark(idx: string | null) {
     const table = tableRef.current
     if (!table) return
+    unwatchRef.current?.()
+    // 滑出不一定會到(見 watchPointerOver),所以有列亮著時,指標到了不是本表任何一列的地方就熄掉
+    unwatchRef.current = idx == null ? null : watchPointerOver((e) => rowIndexAt(e.target) ?? mark(null))
     for (const n of markedRef.current) delete n.dataset.hovered
     markedRef.current = []
     hoveredRowIdRef.current = idx != null ? rowsRef.current[Number(idx)]?.id ?? null : null
@@ -4234,7 +4240,7 @@ function DataTableInner<TData extends RowData>(
       for (const n of next) n.dataset.hovered = ''
       markedRef.current = next
     }
-  }, [])
+  }, [rowIndexAt])
 
   /**
    * 捲動造成的「指標底下換了一列」瀏覽器不會告訴我們,所以每次捲動 commit 之後自己對一次(2026-09-11)。
@@ -4503,7 +4509,9 @@ function DataTableInner<TData extends RowData>(
         if (!el) return
         const mark = (on: boolean) => { centerBodyRef.current?.toggleAttribute('data-pinned-pointer', on) }
         const onKey = (e: Event) => mark(e.type !== 'keydown')
+        let unwatch: (() => void) | undefined // pointerleave 不一定會到(見 watchPointerOver)
         const leave = () => {
+          unwatch?.()
           window.removeEventListener('keydown', onKey, true)
           window.removeEventListener('keyup', onKey, true)
           window.removeEventListener('blur', onKey)
@@ -4511,6 +4519,8 @@ function DataTableInner<TData extends RowData>(
         }
         const enter = (e: PointerEvent) => {
           if (e.pointerType !== 'mouse') return
+          leave()
+          unwatch = watchPointerOver((over) => el.contains(over.target as Node) || leave())
           window.addEventListener('keydown', onKey, true)
           window.addEventListener('keyup', onKey, true)
           window.addEventListener('blur', onKey)
