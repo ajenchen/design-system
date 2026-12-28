@@ -22,6 +22,7 @@ import {
   isTextEntryElement,
   listToolbarControls,
   pickRovingTabStop,
+  keyStateOf,
   resolveToolbarKey,
   setRovingTabIndex,
   usesOwnArrows,
@@ -124,14 +125,10 @@ export function useToolbarKeyboard<T extends HTMLElement>(): {
     const radioItems = radios && root.contains(radios) ? controls.filter((el) => radios.contains(el)) : []
     const radioIndex = radioItems.indexOf(current)
     const action = resolveToolbarKey({
-      key: event.key,
+      ...keyStateOf(event),
       controlIsTextEntry: isTextEntryElement(target),
       radioIndex: radioIndex >= 0 ? radioIndex : undefined,
       radioCount: radioItems.length,
-      defaultPrevented: event.defaultPrevented,
-      metaKey: event.metaKey,
-      ctrlKey: event.ctrlKey,
-      altKey: event.altKey,
     })
     applyRovingAction(action, { event, item: current, controls: radioItems, items: controls })
   }, [])
