@@ -24,6 +24,7 @@
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#驗證時機 「- `disabledTime` 在 Panel 開啟時套用(selected hour 改變會重算 disabledMinutes);停用的時刻不寫進值:換了時之後原本的分變成不可選、或空值的起點 00:00 不可選時,落到第一個可選的(同切上下午那條),「此刻」落在停用的時刻時按不得,滑過 / 聚焦顯示原因「現在的時間不可選」」
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#驗證時機 「- 選了也沒有時刻可用的那一格一樣停用:某個時底下的分全部停用,那個時就停用(分底下的秒同一條),滑鼠點不到,`↑` `↓` 與 `Home` / `End` 都跳過。」
 // @implements packages/design-system/src/components/Field/field-controls.spec.md#Mode — 表單三態 (view 見下方 View 段) 「打了還沒送出的字、面板裡還沒按「確定」的選擇當下放棄,不代替使用者送出」
+// @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#互動模型（view ↔ edit 二態 canonical;hover 是 view 子態） 「放棄草稿、回到檢視,不提交」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#A11y 預設 「Trigger 鍵盤:`Space` / `Enter` / `↓` 開啟(可不可以打字都一樣)」
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#驗證時機 「- 手上的值本身就停用時(舊資料,或規則後來才收緊),改其中一欄,停用的那幾欄落在往前最近的可選,往前沒有才落到第一個可選的」
 // ═══════════════════════════════════════════════════════════════════════════
@@ -105,6 +106,8 @@ import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
+import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
+import { Calendar } from '@/design-system/components/Calendar/calendar'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { EN_US_LABELS } from '@/design-system/lib/i18n/en-us'
 const DICTS = { en: EN_US_LABELS, nowOnly: { 'date-picker': { now: 'Jetzt' } } }
@@ -119,7 +122,10 @@ const RULES = {
 }
 // 檔案檢視器的說明欄:畫在浮層裡,#field 只放一個佔位
 const Viewer = React.forwardRef(({ value, onChange, mode }, ref) => <><span ref={ref} data-field-mode="" /><FileViewer open files={[{ id: 'f', url: 'about:blank', name: '合約.zip', mimeType: 'application/zip', size: 2048, description: value }]} readOnly={mode === 'readonly'} onDescriptionChange={(_, text) => onChange(text)} /></>)
-const KINDS = { date: DatePicker, range: DatePicker.Range, time: TimePicker, number: NumberInput, link: LinkInput, viewer: Viewer }
+// 就地編輯與行事曆的事件詳情(H-lock-inline):自己不是欄位,同樣放一個佔位
+const Inline = React.forwardRef(({ value, onChange, mode, date }, ref) => <><span ref={ref} data-field-mode="" /><InlineEdit label="名稱" editable={mode !== 'readonly'} value={value} onCommit={onChange} renderEdit={date ? (p) => <DatePicker showTime defaultOpen aria-label="名稱" value={p.value} onChange={p.onChange} /> : undefined} /></>)
+const Month = React.forwardRef(({ value, onChange, mode }, ref) => <div style={{ width: 900, height: 640 }}><span ref={ref} data-field-mode="" /><Calendar readOnlyDates referenceDate={new Date(2026, 6, 8)} events={[{ id: 'e', title: value, start: '2026-07-08T10:00:00', end: '2026-07-08T11:00:00' }]} eventDetail={{ isEditable: () => mode !== 'readonly', onEventChange: (_, patch) => onChange(patch.title ?? patch.description) }} /></div>)
+const KINDS = { date: DatePicker, range: DatePicker.Range, time: TimePicker, number: NumberInput, link: LinkInput, viewer: Viewer, inline: Inline, month: Month }
 // 記欄位自己畫了幾遍(H-closed-renders):畫到一半又改自己的狀態時,React 當場重畫一遍,畫面與 onChange 都看不出來
 for (const kind of Object.values(KINDS)) { const { render } = kind; kind.render = (...args) => { window.__renders += 1; return render(...args) } }
 function Case({ spec }) {
@@ -342,6 +348,25 @@ const H_ROWS={
       await lock({mode:'readonly'}); if(order==='唯讀期間換了') await put('乙'); await lock({mode:undefined}); const first=await text(); await put('丙'); const second=await text(); await h.d.press('Tab'); const {calls}=await h.state()
       if(first!=='乙'||second!=='丙'||calls.length) bad.push(`檢視器的說明${order}:恢復後「${first}」、再換一次「${second}」、離開送出 ${JSON.stringify(calls)},要「乙」「丙」、不送`) }
     return bad.join(';')||null }},
+  'H-lock-inline':{title:'就地編輯改到一半變成不能改:當下回到檢視、一個字都不送,恢復後看到的是真的值、照樣改得了、送得出(文字、日期加時間、行事曆事件詳情的標題與空的說明)',run:async(h)=>{
+    const bad=[],TIME='2026-07-05T14:30:00',detail='[data-calendar-event-detail]'
+    const lock=async(mode)=>{ await h.page.evaluate((m)=>window.__props({mode:m}),mode); await h.d.settle() }
+    const now=async(root)=>({editing:await h.page.locator(`${root} [data-editing]:not([data-editing="false"])`).count(),text:(await h.page.locator(root).innerText()).replace(/\s+/g,' '),calls:(await h.state()).calls})
+    const enter=async(root,name)=>{ await h.d.click(`${root} button[aria-label="編輯 ${name}"]`); await h.d.settle() }
+    const type=(text)=>async()=>{ await h.d.press('ControlOrMeta+a'); await h.d.type(text) }
+    for(const [what,spec,root,name,own,act,typed] of [
+      ['文字',{kind:'inline',value:'合約初稿'},'#field','名稱','合約初稿',type('合約定稿'),'合約定稿'],
+      ['日期加時間選了沒確定',{kind:'inline',value:TIME,props:{date:true}},'#field','名稱',TIME,async()=>h.d.click(hDay('2026-07-20'))],
+      ['行事曆標題',{kind:'month',value:'季度檢討'},detail,'標題','季度檢討',type('年度檢討'),'年度檢討'],
+      ['行事曆空的說明',{kind:'month',value:'季度檢討'},detail,'說明','季度檢討',type('帶報表'),'帶報表']]){
+      await h.show(spec); if(root===detail){ await h.d.click('[data-calendar-event-id="e"]'); await h.d.settle() }
+      await enter(root,name); await act(); if(!(await now(root)).editing) throw new InstrumentError(`${what}:沒有進編輯,這一格沒量到`)
+      await lock('readonly'); const locked=await now(root); await lock(undefined); const back=await now(root)
+      for(const [when,s] of [['鎖著時',locked],['恢復後',back]]) if(s.editing||!s.text.includes(own)||s.calls.length) bad.push(`${what},${when}:${s.editing?'還在編輯':'檢視'}、畫的是「${s.text.slice(0,40)}」、送出 ${JSON.stringify(s.calls)},要回到檢視、「${own}」、不送`)
+      if(!typed||back.editing) continue
+      await enter(root,name); await act(); await h.d.press('Enter'); if(name==='說明') await h.d.press('Control+Enter'); await h.d.settle(); const {calls}=await now(root); if(calls.length!==1||String(calls[0]).trim()!==typed) bad.push(`${what},恢復後再改一次按 Enter:送出 ${JSON.stringify(calls)},要「${typed}」一次`)
+    }
+    return bad.join(';')||null }},
   'H-clear-focus':{title:'離開輸入框時框裡剛好清空(只剩空白、刪光):焦點停在 × 上、不掉到頁面,離開 × 才收;停在 × 上時停用再恢復,空欄沒有 ×',run:async(h)=>{
     const bad=[]; const at=()=>h.page.evaluate(()=>{ const e=document.activeElement; return {focus:e===document.body?'頁面':e.closest('[data-field-clear]')?'×':e.closest('#error-sample')?'下一格':e.id||e.tagName.toLowerCase(),clear:!!document.querySelector('#field [data-field-clear]')} })
     for(const [value,typed] of [['','   '],['2026-07-15','   '],['2026-07-15','']]){
@@ -465,7 +490,7 @@ const H_ROWS={
     await h.show({kind:'time',value:'02:30',props:{locale:'en-US'}}); const text=(await h.page.locator(hField).innerText()).replace(/\s/g,' ').trim()
     return text==='2:30 AM'?null:`畫成「${text}」` }},
 }
-const H_LP='components/TimePicker/use-late-pick.ts', H_DP='components/DatePicker/date-picker.tsx', H_RF='components/DatePicker/range-format.ts', H_TP='components/TimePicker/time-picker.tsx', H_TC='components/TimePicker/time-columns.tsx', H_NOWBTN='components/TimePicker/now-button.tsx', H_NI='components/NumberInput/number-input.tsx', H_LS='components/LinkInput/use-link-draft-sync.ts', H_FV='components/FileViewer/file-viewer.tsx'
+const H_LP='components/TimePicker/use-late-pick.ts', H_DP='components/DatePicker/date-picker.tsx', H_RF='components/DatePicker/range-format.ts', H_TP='components/TimePicker/time-picker.tsx', H_TC='components/TimePicker/time-columns.tsx', H_NOWBTN='components/TimePicker/now-button.tsx', H_NI='components/NumberInput/number-input.tsx', H_LS='components/LinkInput/use-link-draft-sync.ts', H_FV='components/FileViewer/file-viewer.tsx', H_IE='components/InlineEdit/inline-edit.tsx', H_CD='components/Calendar/calendar-detail-state.ts'
 /** 每一條造回修前形狀(單一根因);`run` = 這一趟跑哪幾列(該紅的 + 不該紅的鄰居),必須剛好紅 `red` */
 const H_MUTANTS=[
   {title:'單日改回日曆自己搶焦點(在對話框裡掉到「上一個月」)',file:H_DP,red:['H-open-focus'],run:['H-no-confirm'],apply:(s)=>replaceOnce(replaceOnce(s,/e\.preventDefault\(\) : focusDayOnOpen\}/,'e.preventDefault() : undefined}'),/defaultMonth=\{panelDate \?\? undefined\}\n/,(m)=>`${m}autoFocus={!typeable || openFocusInGrid}\n`)},
@@ -500,6 +525,10 @@ const H_MUTANTS=[
   {title:'檔案檢視器變唯讀時,沒存的說明留著(修前)',file:H_FV,red:['H-lock-draft'],run:[],apply:(s)=>replaceOnce(replaceOnce(s,/const typing = !readOnly && /,'const typing = '),/\[file\.id, saved, readOnly\]/,'[file.id, saved]')},
   {title:'檔案檢視器變唯讀的當下不對回存著的說明,要等說明換了才對',file:H_FV,red:['H-lock-draft'],run:[],apply:(s)=>replaceOnce(s,/\[file\.id, saved, readOnly\]/,'[file.id, saved]')},
   {title:'檔案檢視器唯讀時畫的當下換字、不記下換成哪一份(第一版的寫法:說明再換一次就把前一份送出去)',file:H_FV,red:['H-lock-draft'],run:[],apply:(s)=>replaceOnce(replaceOnce(replaceOnce(s,/const typing = !readOnly && /,'const typing = '),/\[file\.id, saved, readOnly\]/,'[file.id, saved]'),/if \(draftOf !== file\.id\)/,'if (draftOf !== file.id || (readOnly && draft !== saved))')},
+  {title:'就地編輯變成不能改時照樣留在編輯(修前)',file:H_IE,red:['H-lock-inline'],run:[],apply:(s)=>replaceOnce(s,/  useLayoutEffect\(\(\) => \{ if \(editing && !editable\) cancel\(\) \}, \[editing, editable, cancel\]\)\n/,'')},
+  {title:'就地編輯變成不能改時只離開編輯、不算結算過:照「卸載就提交」送出去',file:H_IE,red:['H-lock-inline'],run:[],apply:(s)=>replaceOnce(s,/if \(editing && !editable\) cancel\(\)/,'if (editing && !editable) setEditing(false)')},
+  {title:'行事曆詳情拿掉不能改的那一欄時,照樣把字送出去(修前)',file:H_CD,red:['H-lock-inline'],run:[],apply:(s)=>replaceOnce(s,/ && latestEditableRef\.current\(latest\.event\)/,'')},
+  {title:'行事曆詳情問能不能改時拿舊的那一份問',file:H_CD,red:['H-lock-inline'],run:[],apply:(s)=>replaceOnce(s,/latestEditableRef\.current\(latest/,'isEditable(latest')},
   {title:'停用時不放掉 ×(恢復後空欄還畫著)',file:H_DP,red:['H-clear-focus'],run:['H-typed-shown'],apply:(s)=>replaceOnce(s,/    if \(clearHeld && !isEditable\) .*\n/,'')},
   {title:'× 收不掉(離開 × 之後還留著)',file:H_DP,red:['H-clear-focus'],run:['H-typed-shown'],apply:(s)=>replaceOnce(s,/setClearHeld\(!!clear\?\.contains\(document\.activeElement\)\)/,'void clear')},
   {title:'寬鬆解析沒有守門(缺一段的字照收)',file:H_DP,red:['H-typed-partial'],run:['H-typed-ok','H-unchanged'],apply:(s)=>replaceOnce(s,/const parsed = typedFallbackDate\([^\n]*\n/,'const parsed = isNaN(new Date(trimmed).getTime()) ? null : new Date(trimmed)\n')},

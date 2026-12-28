@@ -468,7 +468,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   // ── 事件詳情浮層(calendar.spec.md「事件詳情浮層」;狀態住 ./calendar-detail-state.ts,外殼與欄位 ./calendar-event-detail.tsx)──
   const entrySlotRef = React.useRef<string | null>(null)
   const { openDetail, pressDetailOpener, isSwitchPress, closeDetail, detailTarget, detailEntry, handleDetailCloseAutoFocus, handleDetailChange, handleToggleAllDay, detailOpenIn, isDetailOpener } = useCalendarEventDetail({
-    normalizedEvents, eventDetail, moreListDay, monthLayout, gridRef, entryDayRef, entrySlotRef, dayStopByIso,
+    normalizedEvents, eventDetail, isEditable: detailEditable, moreListDay, monthLayout, gridRef, entryDayRef, entrySlotRef, dayStopByIso,
   })
   // 握著焦點的那一格被換掉(從外面換月 / 週 / 日 / 檢視、事件被拿掉)→ 新畫面的停靠點,不掉到 body(./calendar-focus-keep.ts)
   const focusKeep = useCalendarFocusKeep({ view, gridRef, entryDayRef, entrySlotRef, dayStopByIso, isDetailOpener })

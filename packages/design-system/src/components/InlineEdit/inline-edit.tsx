@@ -234,6 +234,9 @@ function InlineEditImpl<T = string>(
     setEditing(false)
   }, [])
 
+  // 編輯中變成不能改 → 當下放棄草稿(spec「退出 edit 態」)。畫出來之前就結算,下面卸載時提交、點外面那兩支才不會送出去
+  useLayoutEffect(() => { if (editing && !editable) cancel() }, [editing, editable, cancel])
+
   // ── Exit-on-blur SSOT(2026-07-17 root cause 修:blur 後 chrome 殘留)──────────────
   // InlineEdit **保證**任何 edit 控件(預設 Input + 自訂 renderEdit 的 Select/DatePicker/Combobox…)
   // blur 都回 view,**不靠** consumer 在 renderEdit 自接 onBlur(舊設計缺口:story Select 只接

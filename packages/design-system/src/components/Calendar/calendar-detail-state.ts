@@ -68,6 +68,7 @@ export function originSlotOf(anchor: HTMLElement, list: HTMLElement | null, entr
 export function useCalendarEventDetail({
   normalizedEvents,
   eventDetail,
+  isEditable,
   moreListDay,
   monthLayout,
   gridRef,
@@ -77,6 +78,8 @@ export function useCalendarEventDetail({
 }: {
   normalizedEvents: readonly NormalizedCalendarEvent<CalendarEvent>[]
   eventDetail: CalendarEventDetail<CalendarEvent> | undefined
+  /** 這一筆此刻能不能改(唯讀的事件 / 來源 + 產品的 isEditable) */
+  isEditable: (event: CalendarEvent) => boolean
   /** 「+N」清單開在哪一天(清單那一列換掉時跟過去) */
   moreListDay: string | null
   /** 事件版面(只當相依:週、量到的 k、語系變了,方塊重排或收進「+N」) */
@@ -102,6 +105,7 @@ export function useCalendarEventDetail({
   const rememberedTimesRef = React.useRef(new Map<string, CalendarRememberedTimes>())
   // 「從最新那一筆算」:就地編輯的提交可能晚一拍(blur 的 rAF、點外面的 setTimeout、卸載),讀 ref 不讀 render 當下的閉包
   const latestNormalizedRef = useLatest(normalizedEvents)
+  const latestEditableRef = useLatest(isEditable)
   const latestOfDetail = () => {
     const target = lastDetailTargetRef.current
     return target ? latestNormalizedRef.current.find((entry) => entry.event.id === target.eventId) ?? null : null
@@ -180,7 +184,8 @@ export function useCalendarEventDetail({
   }
   const handleDetailChange = (patch: CalendarEventPatch) => {
     const latest = latestOfDetail()
-    if (latest && eventDetail) eventDetail.onEventChange(latest.event, patch)
+    // 編輯中變成不能改:「標題」「空的說明」整欄拿掉,就地編輯照卸載提交 → 這裡不送(../InlineEdit/inline-edit.spec.md「退出 edit 態」)
+    if (latest && eventDetail && latestEditableRef.current(latest.event)) eventDetail.onEventChange(latest.event, patch)
   }
   const handleToggleAllDay = (nextAllDay: boolean) => {
     const latest = latestOfDetail()
