@@ -30,7 +30,7 @@
  * 所以 Radix 寫在外殼上的錨點大小寬高都是 0、DS 判的那一個卻有大小時,不蓋回(讓 Radix 藏著)。
  * 外殼樣式由 React 在 commit 寫入,MutationObserver 的回呼在同一輪 microtask、畫面畫出來之前跑 —— 不會先閃一下 Radix 的結果。
  *
- * 錨點記在這裡,所以另外兩件要跟著它的也在這支(`watchAnchorVisibility`):錨點被推走時叫浮層重算位置(elevation.spec.md「擺放」)、觸發元素變大小時先把寬、高與剩下的高寫給浮層。
+ * 錨點記在這裡,所以另外兩件要跟著它的也在這支:錨點被推走時叫浮層重算位置(`watchAnchorVisibility`;elevation.spec.md「擺放」)、觸發元素變大小時先把寬、高與剩下的高寫給浮層(`followAnchorSize`)。
  *
  * 判看不看得到時不經這支的:蓋在錨點上的浮層(PopoverContent `coverAnchor`)—— 交給 Radix 的是虛擬矩形,DS 另在定位計算的那一刻判(`popover.tsx` `coverAwareAnchorOf`)。
  * 使用者:PopoverContent(不蓋上時)/ DropdownMenuContent / HoverCardContent / TooltipContent(四個都帶 `hideWhenDetached`)。
@@ -184,7 +184,7 @@ export const isOutOfSight = (el: Element, padding = 0): boolean => {
   return outsidePaddedViewport(rect, viewport, padding) || coverAnchorHidden(rect, viewport, clipEdgesOf(el))
 }
 
-/** 浮層裡按下的鍵先給它看(`useAnchorVisibility` 第 4 個參數);`anchor` = 錨點元素 */
+/** 浮層裡按下的鍵先給它看(`useAnchorVisibility` 第 5 個參數);`anchor` = 錨點元素 */
 type LayerKeyGuard = (event: KeyboardEvent, node: HTMLElement, anchor: Element | null | undefined) => void
 
 /**
@@ -204,22 +204,22 @@ const unmark = (node: HTMLElement) => { node.removeAttribute(HIDDEN); node.remov
 
 interface Settings { enabled: boolean; collisionPadding: CollisionPadding; onAnchorGone?: () => void }
 
-function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: OverlayFamily, settings: () => Settings, guardKeys?: LayerKeyGuard): () => void {
-  const parent = node.parentElement
-  const wrapper = parent?.hasAttribute("data-radix-popper-content-wrapper") ? parent : null
-  const view = node.ownerDocument.defaultView
-  // 觸發元素只露一部分、整塊被內容推走時,Radix 預設的跟法收不到(它的觀察範圍圈整個觸發元素,露出的比例沒變;BL-1359)→ 由 followShift 看,
-  // 推的時候才逐格叫 Floating UI 重算:對裁住觸發元素的捲動框發 `resize`,它打開時就聽著每一層
-  // (https://github.com/floating-ui/floating-ui/blob/%40floating-ui/dom%401.8.1/packages/dom/src/autoUpdate.ts#L188-L191);不叫 window、`visualViewport`,產品自己也會聽。
-  // 沒有捲動框就不看:超出視窗的部分在它的觀察範圍裡,它自己跟得上
-  let followed: Element | null = null
-  let stopFollow: (() => void) | undefined
-  // 觸發元素變大小(打字、換了標籤、多一行字、外層被推窄)→ 版面算之前就把寬、高與剩下的高寫給浮層(選項清單、選單的最小寬跟著它,內容的最高跟著剩下的高),
-  // 擺放判定(`lib/overlay-placement.ts`)看著同一個外殼,換不換邊也在這時判完。等 Floating UI 的尺寸通知才寫的話,浮層在通知裡變大變小,
-  // 瀏覽器那一輪送不完,會往頁面丟「ResizeObserver loop」錯誤(BL-1375、BL-1450)。哪裡動了會推到它猜不到 → 看整頁;動完可能還有過場,逐格看到不變了才睡(同 `followShift`)。
-  // 三個都是 Radix 每次定位自己寫的值(出處見 `radixAnchorLost`);剩下的高 = 上次的加減觸發元素那一邊移了多少,邊距、避讓 Radix 都已經算在裡面。
-  // 剩下的高只在上下側跟著觸發元素;各邊各給留白的不寫 —— 那種由 Floating UI 換邊,先縮好它就看不出放不下。
-  // Radix 還沒寫、或它量到 0(錨點不見了)時不寫,那兩種要留給 `radixAnchorLost` 判。提示的大小不跟著觸發元素,不看
+interface AnchorSizeFollower {
+  /** Radix 剛定位完:這一次的觸發元素 */
+  placedAt: (rect: DOMRect | null) => void
+  stop: () => void
+}
+
+/**
+ * 觸發元素變大小(打字、換了標籤、多一行字、外層被推窄)→ 版面算之前就把寬、高與剩下的高寫給浮層(選項清單、選單的最小寬跟著它,內容的最高跟著剩下的高),
+ * 擺放判定(`lib/overlay-placement.ts`)看著同一個外殼,換不換邊也在這時判完。等 Floating UI 的尺寸通知才寫的話,浮層在通知裡變大變小,
+ * 瀏覽器那一輪送不完,會往頁面丟「ResizeObserver loop」錯誤(BL-1375、BL-1450)。哪裡動了會推到它猜不到 → 看整頁;動完可能還有過場,逐格看到不變了才睡(同 `followShift`)。
+ * 三個都是 Radix 每次定位自己寫的值(出處見 `radixAnchorLost`);剩下的高 = 上次的加減觸發元素那一邊移了多少,邊距、避讓 Radix 都已經算在裡面。
+ * 剩下的高只在上下側跟著觸發元素;各邊各給留白的不寫 —— 那種由 Floating UI 換邊,先縮好它就看不出放不下。
+ * Radix 還沒寫、或它量到 0(錨點不見了)時不寫,那兩種要留給 `radixAnchorLost` 判。
+ * 大小跟著觸發元素的浮層帶進來(`useAnchorVisibility` 第 4 個參數);提示不跟著,不帶 —— 每顆 Button 都含提示,體積算在它頭上。
+ */
+export const followAnchorSize = (node: HTMLElement, wrapper: HTMLElement | null, registry: Registry, family: OverlayFamily, settings: () => Settings): AnchorSizeFollower => {
   let frame = 0
   let still = 0
   /** Radix 上一次定位時的觸發元素 */
@@ -237,15 +237,35 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
       write("anchor-width", now.width)
       write("anchor-height", now.height)
       placed = now
-      changed?.takeRecords() // 自己寫的不叫醒自己:錨點的大小跟著浮層變時(虛擬錨點)會在同一格裡追個沒完
+      changed.takeRecords() // 自己寫的不叫醒自己:錨點的大小跟著浮層變時(虛擬錨點)會在同一格裡追個沒完
     }
     frame = still < STILL_FRAMES ? requestAnimationFrame(writeSize) : 0
   }
   const wake = () => { cancelAnimationFrame(frame); still = 0; writeSize() }
-  const changed = family === "tooltip" ? null : new MutationObserver(wake)
-  changed?.observe(node.ownerDocument.body, { subtree: true, childList: true, characterData: true, attributes: true })
+  const changed = new MutationObserver(wake)
+  changed.observe(node.ownerDocument.body, { subtree: true, childList: true, characterData: true, attributes: true })
   // 頁面內容沒改也會變寬的:滑過那一列才出現的按鈕(滑鼠移到清單上就收回)、晚一點才開始的過場與動畫
-  for (const type of changed ? MOVES : []) node.ownerDocument.addEventListener(type, wake, true)
+  for (const type of MOVES) node.ownerDocument.addEventListener(type, wake, true)
+  return {
+    placedAt: (rect) => { placed = rect },
+    stop: () => {
+      changed.disconnect()
+      for (const type of MOVES) node.ownerDocument.removeEventListener(type, wake, true)
+      cancelAnimationFrame(frame)
+    },
+  }
+}
+function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: OverlayFamily, settings: () => Settings, followSize?: typeof followAnchorSize, guardKeys?: LayerKeyGuard): () => void {
+  const parent = node.parentElement
+  const wrapper = parent?.hasAttribute("data-radix-popper-content-wrapper") ? parent : null
+  const view = node.ownerDocument.defaultView
+  // 觸發元素只露一部分、整塊被內容推走時,Radix 預設的跟法收不到(它的觀察範圍圈整個觸發元素,露出的比例沒變;BL-1359)→ 由 followShift 看,
+  // 推的時候才逐格叫 Floating UI 重算:對裁住觸發元素的捲動框發 `resize`,它打開時就聽著每一層
+  // (https://github.com/floating-ui/floating-ui/blob/%40floating-ui/dom%401.8.1/packages/dom/src/autoUpdate.ts#L188-L191);不叫 window、`visualViewport`,產品自己也會聽。
+  // 沒有捲動框就不看:超出視窗的部分在它的觀察範圍裡,它自己跟得上
+  let followed: Element | null = null
+  let stopFollow: (() => void) | undefined
+  const anchorSize = followSize?.(node, wrapper, registry, family, settings)
   const follow = (el: Element | null) => {
     if (el === followed) return
     stopFollow?.()
@@ -266,7 +286,8 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
     const { enabled, collisionPadding } = settings()
     const anchor = anchorOf(registry)
     // DS 認定的「Radix 定位用的那一個」(第 1 關判它;也拿來跟 Radix 自己量到的錨點比,見下方)。不判看不看得到時也要記
-    const reference = placed = positionRectOf(registry, family)
+    const reference = positionRectOf(registry, family)
+    anchorSize?.placedAt(reference)
     follow(anchor?.element ?? null)
     if (!enabled) { unmark(node); return }
     // 觸發鈕整個不見、浮層還開著:沒有東西可以指,收起來,焦點由關閉那一步接到它原來位置的下一站(keyboard-model-canonical.md「關了之後焦點去哪」)。
@@ -297,21 +318,19 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
   return () => {
     node.removeEventListener("keydown", onKeyDown, true)
     follow(null)
-    changed?.disconnect()
-    for (const type of MOVES) node.ownerDocument.removeEventListener(type, wake, true)
-    cancelAnimationFrame(frame)
+    anchorSize?.stop()
     stop()
-    view?.removeEventListener("scroll", judge, { capture: true })
+    view?.removeEventListener("scroll", judge, true)
   }
 }
 
 /**
  * Content 用:回傳要掛在內容根元素上的 callback ref。`enabled` = 這一刻交給 Radix 的 `hideWhenDetached`(關著 = 不判、拿掉記號);
- * `collisionPadding` = 交給 Radix 的同一個值(第 1 關扣它);`guardKeys` = 焦點進得去的浮層給 `guardUnseenKeys`;`onAnchorGone` = 觸發鈕整個不見時收起自己,同樣是焦點進得去的才給。
+ * `collisionPadding` = 交給 Radix 的同一個值(第 1 關扣它);`followSize` = 大小跟著觸發元素的浮層給 `followAnchorSize`;`guardKeys` = 焦點進得去的浮層給 `guardUnseenKeys`;`onAnchorGone` = 觸發鈕整個不見時收起自己,同樣是焦點進得去的才給。
  * Radix 的浮層內容每次重繪都重掛 ref(先 null 再節點;overlay-density.tsx `useTriggerRegionDensity` 同一段說明)—— 同一個節點不重掛觀察者;
  * 收到 null 之後節點已不在文件裡(真的卸載)才拆。
  */
-export function useAnchorVisibility<T extends HTMLElement>(family: OverlayFamily, enabled: boolean, collisionPadding: CollisionPadding, guardKeys?: LayerKeyGuard, onAnchorGone?: () => void): (node: T | null) => void {
+export function useAnchorVisibility<T extends HTMLElement>(family: OverlayFamily, enabled: boolean, collisionPadding: CollisionPadding, followSize?: typeof followAnchorSize, guardKeys?: LayerKeyGuard, onAnchorGone?: () => void): (node: T | null) => void {
   const registry = useOverlayAnchorRegistry(family)
   const settingsRef = useLatest<Settings>({ enabled, collisionPadding, onAnchorGone })
   const watching = React.useRef<{ node: T; stop: () => void } | null>(null)
@@ -331,6 +350,6 @@ export function useAnchorVisibility<T extends HTMLElement>(family: OverlayFamily
     }
     if (watching.current?.node === node) return
     watching.current?.stop()
-    watching.current = registry ? { node, stop: watchAnchorVisibility(node, registry, family, () => settingsRef.current, guardKeys) } : null
-  }, [registry, family, guardKeys, settingsRef])
+    watching.current = registry ? { node, stop: watchAnchorVisibility(node, registry, family, () => settingsRef.current, followSize, guardKeys) } : null
+  }, [registry, family, followSize, guardKeys, settingsRef])
 }

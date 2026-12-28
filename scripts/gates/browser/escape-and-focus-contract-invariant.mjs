@@ -1333,7 +1333,7 @@ const MUTANTS = [
     what: '名片看不到時按 Enter 照樣執行裡面那顆按鈕(滑鼠點過它、焦點在裡面)',
     file: 'components/HoverCard/hover-card.tsx',
     expectRed: ['F-scroll-away'],
-    apply: (src) => replaceOnce(src, /hideWhenDetached, collisionPadding, guardUnseenKeys\)/, 'hideWhenDetached, collisionPadding)'),
+    apply: (src) => replaceOnce(src, /collisionPadding, followAnchorSize, guardUnseenKeys\)/, 'collisionPadding, followAnchorSize)'),
   },
   {
     id: 'kept-row-by-object',

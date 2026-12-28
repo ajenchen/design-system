@@ -23,7 +23,7 @@ import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { OverlayAnchorScope, elementOfVirtual, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useRegisterVirtualAnchor, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { isInChildLayer, useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { isOverlayDeaf, noteOverlayMounted, pointerDownOutsideEvent } from "@/design-system/lib/overlay-early-press"
-import { ANCHOR_VISIBILITY_CLASS, clipEdgesOf, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
+import { ANCHOR_VISIBILITY_CLASS, clipEdgesOf, followAnchorSize, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
@@ -434,7 +434,7 @@ const PopoverContent = React.forwardRef<
   const coverRef = useLatest(coverAnchor)
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)。
   // 蓋在錨點上時不經它(上方 coverAwareAnchorOf 另判)
-  const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("popover", !coverAnchor && hideWhenDetached, collisionPadding, guardUnseenKeys, dismiss ?? undefined)
+  const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("popover", !coverAnchor && hideWhenDetached, collisionPadding, followAnchorSize, guardUnseenKeys, dismiss ?? undefined)
   // 擺放(全 DS 一支,lib/overlay-placement.ts;規則 tokens/elevation/elevation.spec.md「擺放」):左右側兩側都放不下 → 改擺;
   // 包在 FieldMenuAlignScope 裡(欄位類選單)→ align 跟著欄位位置。collisionPadding 給逐邊物件 = consumer 自訂碰撞,不改擺;coverAnchor 不介入
   const fieldAlign = React.useContext(FieldMenuAlignContext)

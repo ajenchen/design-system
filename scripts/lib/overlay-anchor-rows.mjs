@@ -133,7 +133,7 @@ const MUTANTS = [
     what: '觸發元素變大小時等尺寸通知才把寬、高寫給浮層(2026-12-27 前)—— 浮層在通知裡變寬、變矮,頁面收到「ResizeObserver loop」錯誤(BL-1375、BL-1450)',
     file: 'lib/overlay-anchor-visibility.ts',
     expectRed: ['F-wider-quiet', 'F-taller-quiet', 'F-scroll-quiet', 'F-scroll-hover-quiet'],
-    apply: (src) => replaceOnce(src, /\n {2}changed\?\.observe\([^\n]*/, ''),
+    apply: (src) => replaceOnce(src, /\n {2}changed\.observe\([^\n]*/, ''),
   },
   {
     id: 'follow-page-resize',

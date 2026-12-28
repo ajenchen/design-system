@@ -16,7 +16,7 @@ import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegi
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { noteCardOpener } from "@/design-system/lib/overlay-focus-return"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
-import { ANCHOR_VISIBILITY_CLASS, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
+import { ANCHOR_VISIBILITY_CLASS, followAnchorSize, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
@@ -145,7 +145,7 @@ const HoverCardContent = React.forwardRef<
   const anchorRegistry = useOverlayAnchorRegistry("hover-card")
   const layerRef = useOverlayLayer<React.ElementRef<typeof HoverCardPrimitive.Content>>(() => regionSourceNode(anchorRegistry), ref)
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)
-  const attachAnchorVisibility = useAnchorVisibility<React.ElementRef<typeof HoverCardPrimitive.Content>>("hover-card", hideWhenDetached, collisionPadding, guardUnseenKeys)
+  const attachAnchorVisibility = useAnchorVisibility<React.ElementRef<typeof HoverCardPrimitive.Content>>("hover-card", hideWhenDetached, collisionPadding, followAnchorSize, guardUnseenKeys)
   // 擺放(全 DS 一支,lib/overlay-placement.ts;elevation.spec.md「擺放」):side 是 left / right 兩側都放不下 → 改擺
   const overlayPlacement = useOverlayPlacement<React.ElementRef<typeof HoverCardPrimitive.Content>>({
     enabled: true, side, align, sideOffset, avoidCollisions, collisionPadding,
