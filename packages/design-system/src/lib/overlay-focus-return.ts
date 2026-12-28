@@ -146,9 +146,9 @@ export function standInFor(holder: Element, el: HTMLElement): void {
   getLastUserInput().standIn = [holder, el]
 }
 const heldFor = (el: Element | null): Element | null => {
-  const { standIn: [holder, gone] = [], focus, target } = getLastUserInput()
-  // 按在 `el` 外面、按下那一刻焦點還在它裡面 = 正在填時點遮罩:焦點先到外框(`lib/press-run.ts`),接著問「要放棄修改嗎?」的那一框要還的是正在填的那一欄
-  return holder === el ? gone! : !el?.contains(target as Element) && el?.contains(focus!) ? focus! : el
+  const { standIn: [holder, gone] = [], focus } = getLastUserInput()
+  // 按在 `el` 外面、按下那一刻焦點還在它裡面(看按下當時的路徑:按的那顆可能已經不見了)= 正在填時點遮罩:焦點先到外框(`lib/press-run.ts`),接著問「要放棄修改嗎?」的那一框要還的是正在填的那一欄
+  return holder === el ? gone! : !pressedIn(el) && el?.contains(focus!) ? focus! : el
 }
 
 /**
