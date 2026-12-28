@@ -3,16 +3,13 @@ import { useLatest } from '@/design-system/hooks/effects'
 
 const picks = new WeakSet<object>()
 
-/** 送出、產品還沒換上的那幾次:「從這個值」→「改成這個值」,一次接一次 */
-export type PickMemory = Map<unknown, unknown>
+/** 上次看到的值,和之後送出、產品還沒換上的那幾次(照先後) */
+export type PickMemory = { seen?: unknown; sent: unknown[] }
 /**
- * @internal 選完就從畫面拿掉的控件(選單的單選、表格格子的編輯器)用外面給的這一份:記在自己身上的話,再打開就忘了剛送出過,
- * 使用者選回原來那一項會被當成沒有變。給的人:`DropdownMenu` 的根、`DataTable` 的每一格。
+ * @internal 選完就從畫面拿掉的控件(表格格子的編輯器)用外面給的這一份,再打開才記得剛送出過。一份只給一個控件用:
+ * 選單的單選因此不經過這一支 —— 再打開時認不出是哪一組,兩組共用一份會互相拿掉對方的(兩組的值同名時,換回來那一下就沒送)。
  */
 export const PickMemoryContext = React.createContext<PickMemory | null>(null)
-
-/** 從這個值一路接下去,最後送出的是哪一個 */
-const lastFrom = (memory: PickMemory, key: unknown) => { while (memory.has(key)) key = memory.get(key); return key }
 
 /**
  * @internal 改值就通知的控件共用:改完跟現在一樣 → 沒有變,不通知(收清單、還焦點由呼叫端照做)。
@@ -23,18 +20,21 @@ const lastFrom = (memory: PickMemory, key: unknown) => { while (memory.has(key))
  */
 export function usePick<T>(value: T, send?: (next: T) => void, keyOf: (value: T) => unknown = (v) => v): (next: T) => void {
   const latest = useLatest({ value, send, keyOf })
-  const [own] = React.useState<PickMemory>(() => new Map())
-  const memory = React.useContext(PickMemoryContext) ?? own
+  const [own] = React.useState<PickMemory>(() => ({ sent: [] }))
+  const outer = send && picks.has(send), given = React.useContext(PickMemoryContext)
+  const memory = (!outer && given) || own
   const key = keyOf(value)
-  // 換上了 → 走到這個值的那幾步拿掉
-  React.useEffect(() => { memory.forEach((_, from) => { if (lastFrom(memory, from) === key) memory.delete(from) }) }, [memory, key])
+  // 值跟上次看到的不一樣才算換上了(只是再打開不算)→ 拿掉到這個值為止的那幾次;不是自己送的 → 全部拿掉
+  React.useEffect(() => {
+    if ('seen' in memory && memory.seen !== key) memory.sent = memory.sent.slice(memory.sent.indexOf(key) + 1 || Infinity)
+    memory.seen = key
+  }, [memory, key])
   const pick = React.useCallback((next: T) => {
-    const now = latest.current, picked = now.keyOf(next), current = now.keyOf(now.value), last = lastFrom(memory, current)
-    if (picked === current && last === current) return
-    memory.delete(picked)
-    if (last !== picked) memory.set(last, picked)
+    const now = latest.current, picked = now.keyOf(next)
+    if (picked === now.keyOf(now.value) && [picked, ...memory.sent].pop() === picked) return
+    memory.sent.push(picked)
     now.send?.(next)
   }, [latest, memory])
   picks.add(pick)
-  return send && picks.has(send) ? send : pick
+  return outer ? send : pick
 }

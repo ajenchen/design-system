@@ -19,7 +19,6 @@ import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { isPointerStill, markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input-modality'
 import { readOnceAs, treatTouchAsHover } from '@/design-system/lib/touch-hover'
-import { PickMemoryContext, usePick, type PickMemory } from '@/design-system/hooks/use-pick'
 import { useWindowedRowAttributes } from '@/design-system/lib/windowed-rows'
 import { MenuBody } from './dropdown-menu-rows'
 // 停用原因的接法(停得到、按了不做事、側邊 Tooltip、讀屏念原因)住在 dropdown-menu-disabled-reason.tsx(2026-12-08 拆檔,見該檔檔頭)
@@ -159,14 +158,11 @@ const DropdownMenu = ({
 }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Root>) => {
   // 開關狀態由本層擁有、受控地交給 Radix(Tab 離開與子選單 Esc 傳到根都要從 DS 這一側關掉選單;見 dropdown-menu-keyboard.ts)
   const { resolvedOpen, handleOpenChange, keyboard, level, openState } = useDropdownMenuRootKeyboard({ open, defaultOpen, onOpenChange, modal })
-  const [picked] = React.useState<PickMemory>(() => new Map()) // 單選那一組選完就拆掉,剛送出過什麼記在根
   return (
     <DropdownMenuKeyboardProvider keyboard={keyboard} level={level} openState={openState}>
       {/* 觸發點登記處:Content 從觸發點那一區讀密度(lib/overlay-density.tsx;density.spec.md「浮層跟觸發點」) */}
       <OverlayAnchorScope family="dropdown-menu">
-        <PickMemoryContext.Provider value={picked}>
-          <DropdownMenuPrimitive.Root open={resolvedOpen} onOpenChange={handleOpenChange} modal={modal} {...props} />
-        </PickMemoryContext.Provider>
+        <DropdownMenuPrimitive.Root open={resolvedOpen} onOpenChange={handleOpenChange} modal={modal} {...props} />
       </OverlayAnchorScope>
     </DropdownMenuKeyboardProvider>
   )
@@ -248,13 +244,7 @@ const DropdownMenuSub = /* @__PURE__ */ Object.assign(({
   )
 }, { displayName: 'DropdownMenuSub' })
 
-/** 選的就是現在的那一項 → 選單照收,不呼叫 `onValueChange` */
-const DropdownMenuRadioGroup = /* @__PURE__ */ named('DropdownMenuRadioGroup', /* @__PURE__ */ React.forwardRef<
-  React.ElementRef<typeof DropdownMenuPrimitive.RadioGroup>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.RadioGroup>
->((props, ref) => (
-  <DropdownMenuPrimitive.RadioGroup ref={ref} {...props} onValueChange={usePick(props.value, props.onValueChange as (next?: string | null) => void)} />
-)))
+const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup
 
 // ── Content ──
 interface DropdownMenuContentProps
