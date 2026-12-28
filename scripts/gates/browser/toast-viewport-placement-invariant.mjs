@@ -183,11 +183,12 @@ if (!SELFTEST) {
   const injectAttr = (attr) => toast.replace(/(<SonnerToaster\b[\s\S]*?)(\/>)/, `$1  ${attr}\n        $2`)
   // 登記不是豁免:登記過的檔做了「改位置」要用到的任一步,照樣紅
   const [FOCUS_READER] = LIST_FOCUS_READERS.keys()
+  const BLUR = 'active.blur()\n' // 請清單還焦點的那一行(程式在這裡握著清單裡的元素)
   const FOCUS_READER_MUTANTS = [
-    ['改 style.left', (src) => src.replace('try { active.blur() }', "active.style.left = '24px'\n  try { active.blur() }")],
-    ['掛 class', (src) => src.replace('try { active.blur() }', "active.classList.add('right-96')\n  try { active.blur() }")],
-    ['寫屬性', (src) => src.replace('try { active.blur() }', "active.setAttribute('data-x-position', 'left')\n  try { active.blur() }")],
-    ['量清單位置', (src) => src.replace('try { active.blur() }', 'active.getBoundingClientRect()\n  try { active.blur() }')],
+    ['改 style.left', (src) => src.replace(BLUR, "active.style.left = '24px'\n    active.blur()\n")],
+    ['掛 class', (src) => src.replace(BLUR, "active.classList.add('right-96')\n    active.blur()\n")],
+    ['寫屬性', (src) => src.replace(BLUR, "active.setAttribute('data-x-position', 'left')\n    active.blur()\n")],
+    ['量清單位置', (src) => src.replace(BLUR, 'active.getBoundingClientRect()\n    active.blur()\n')],
     ['把清單元素交出去', (src) => `${src}\nexport const toastList = () => document.querySelector(TOAST_LIST_SELECTOR)\n`],
     ['把選擇器交出去', (src) => src.replace('const TOAST_LIST_SELECTOR', 'export const TOAST_LIST_SELECTOR')],
   ]
