@@ -36,7 +36,7 @@
  *        (Q)有列尾操作、填滿高度、釘選欄放不下的表藏起來再打開 → 位置、高度、釘選欄數都不變(同(P));
  *        (D)拖列、拖欄到邊緣時自動捲動的範圍與速度(data-table.spec.md「Row drag」);
  *        (E)網址格打完字按 Tab 離開 = 存檔,跟文字格一樣(data-table.spec.md「A11y 預設」編輯的 Tab);
- *            停在格上或正在編輯時產品換資料:出現錯誤、變成不能改、換到釘選區 → 焦點還在那一格;那一列拿掉 = 取消編輯;焦點在對話框裡 → 不動它(E-error-keeps-focus 等五列,data-table.spec.md「Inline Edit」);
+ *            停在格上或正在編輯時產品換資料:出現錯誤、變成不能改、換到釘選區 → 焦點還在那一格;那一列拿掉 = 取消編輯;焦點在對話框裡 → 不動它(E-error-keeps-focus 等八列,data-table.spec.md「Inline Edit」);
  *        (W)字打到一半,列數過虛擬捲動門檻、高度上限有變沒有(反過來也是)→ 接著打、按 Enter,存進去的是打的那幾個字(就地編輯、試算表各一);
  *        有分頁的表資料晚到、篩到 0 筆再回來 → 表格還是同一個元素、外面排的間距不變(表格自己寫的外距照樣跟外層的合併、自己寫的高照樣有效)、空著時照樣被格線拉滿、撐滿高度時外框壓矮再放高會長回來、剛掛上的第一格就在外框裡;
  *        沒資料、載入中時產品寫什麼 class、外層怎麼排,都跟沒開分頁的同一張表一樣(每種寫法只算一次;BL-1370);字打到一半開、關分頁 / 列拖曳 / 欄位重排 → 先照舊的畫、存進去的是整串,
@@ -1886,17 +1886,23 @@ function UpDialog() {
 }
 // 編輯中、停在格上時產品換資料:出現錯誤、那一列變成不能改、那一列拿掉再放回來
 const HELD_TEAM = [{ id: 'lin', name: '林怡君' }, { id: 'chen', name: '陳大文' }]
-const HELD_ROWS = ['r1', 'r2', 'r3', 'r4'].map((id, i) => ({ id, name: '案件 ' + (i + 1), site: 'https://example.com/' + (i + 1), done: false, team: [HELD_TEAM[0]], locked: false }))
+const HELD_ROWS = ['r1', 'r2', 'r3', 'r4'].map((id, i) => ({ id, name: '案件 ' + (i + 1), site: 'https://example.com/' + (i + 1), done: false, team: [HELD_TEAM[0]], owner: HELD_TEAM[0], stage: 'open', due: '2026-12-1' + i, locked: false }))
 const heldEditable = (r: any) => !r.locked
 const HELD_COLS: any = [
   { accessorKey: 'name', header: '名稱', size: 200, meta: { type: 'string', editable: heldEditable } }, { accessorKey: 'site', header: '網址', size: 240, meta: { type: 'url', editable: heldEditable } },
   { accessorKey: 'done', header: '完成', size: 120, meta: { type: 'boolean', editable: heldEditable } },
   { accessorKey: 'team', header: '協作', size: 200, meta: { type: 'multiPerson', editable: heldEditable, people: HELD_TEAM } },
 ]
+// 編輯時從格子開出名單或月曆的四種欄,加一個就地打字的;最後一欄寬到要橫捲,空著時才有看不見的捲動停點
+const EMPTIED_COLS: any = [
+  { accessorKey: 'owner', header: '負責人', size: 180, meta: { type: 'person', editable: true, people: HELD_TEAM } }, { accessorKey: 'team', header: '協作', size: 180, meta: { type: 'multiPerson', editable: true, people: HELD_TEAM } },
+  { accessorKey: 'stage', header: '狀態', size: 180, meta: { type: 'select', editable: true, options: [{ value: 'open', label: '進行中' }, { value: 'done', label: '已結案' }] } }, { accessorKey: 'due', header: '期限', size: 180, meta: { type: 'date', editable: true } },
+  { ...HELD_COLS[0], size: 1600 },
+]
 function HeldCell(props: any) {
   const [rows, setRows] = React.useState<any[]>(HELD_ROWS), [errors, setErrors] = React.useState<any>(undefined), [pins, setPins] = React.useState<any>(undefined)
   const lock = () => setRows((all) => all.map((r) => (r.id === 'r2' ? { ...r, locked: true } : r)))
-  ;(window as any).__held = { lock, wrong: (on: boolean) => setErrors(on ? { 'r2:name': '名稱重複', 'r2:site': '連不到', 'r2:done': '要先填網址' } : undefined), drop: () => setRows((all) => all.filter((r) => r.id !== 'r2')), back: () => setRows(HELD_ROWS), pin: () => setPins(['team']) }
+  ;(window as any).__held = { lock, wrong: (on: boolean) => setErrors(on ? { 'r2:name': '名稱重複', 'r2:site': '連不到', 'r2:done': '要先填網址' } : undefined), drop: () => setRows((all) => all.filter((r) => r.id !== 'r2')), clear: () => setRows([]), back: () => setRows(HELD_ROWS), pin: () => setPins(['team']) }
   const commit = (id: string, col: string, value: any) => { setRows((all) => all.map((r) => (r.id === id ? { ...r, [col]: value } : r))); const then = (window as any).__afterCommit; if (then) (window as any).__held[then](true) }
   return <Around><T columns={HELD_COLS} data={rows} cellErrors={errors} inlineEdit onCellCommit={commit} maxHeight={300} pinnedLeftColumns={pins} {...props} /></Around>
 }
@@ -1907,7 +1913,10 @@ function HeldDialog() {
   return <Around><T columns={cols} data={HELD_ROWS} maxHeight={300} /><Dialog open={asking} onOpenChange={ask}><DialogContent height="hug"><DialogHeader><DialogTitle>移除案件</DialogTitle></DialogHeader><DialogBody>{!noted && <button type="button" data-note onClick={() => note(true)}>知道了</button>}<Input aria-label="原因" /></DialogBody></DialogContent></Dialog></Around>
 }
 const CASES: any = {
-  'held-dialog': () => <HeldDialog />, held: () => <HeldCell />, 'held-sheet': () => <HeldCell spreadsheetMode />, 'held-pick': () => <HeldCell selectable />,
+  'held-dialog': () => <HeldDialog />, held: () => <HeldCell />, 'held-sheet': () => <HeldCell spreadsheetMode />, 'held-pick': () => <HeldCell selectable />, 
+  'held-emptied': () => <HeldCell columns={EMPTIED_COLS} />,
+  'held-emptied-dialog': () => <Dialog open><DialogContent><DialogHeader><DialogTitle>案件</DialogTitle></DialogHeader><DialogBody><HeldCell columns={EMPTIED_COLS} /></DialogBody></DialogContent></Dialog>,
+  'held-emptied-sheet': () => <Sheet open><SheetContent><SheetHeader><SheetTitle>案件</SheetTitle></SheetHeader><SheetBody><HeldCell columns={EMPTIED_COLS} /></SheetBody></SheetContent></Sheet>,
   cells: () => <Cells />, 'cells-sheet': () => <Cells sheet />, 'cells-all': () => <Cells all />, filters: () => <Filters />, transition: () => <Transition />,
   loading: () => <T columns={PLAIN} data={NONE} loading pagination={{ pageSize: 5 }} />, loaded: () => <T columns={PLAIN} data={R8} pagination={{ pageSize: 5 }} />,
   'hide-width': () => <Width><T columns={WRAP} data={LONG} pinnedLeftColumns={PINS} /></Width>,
@@ -2505,6 +2514,21 @@ const SOURCE_ROWS = [
       const at = await page.evaluate(() => (document.activeElement.closest('[role="dialog"]') ? '對話框' : document.activeElement.closest('[data-cell-id]')?.dataset.cellId ?? document.activeElement.tagName))
       return [at === '對話框', at]
     } },
+  ...[['page', 'held-emptied', '頁面上'], ['dialog', 'held-emptied-dialog', '對話框裡'], ['sheet', 'held-emptied-sheet', '側板裡']].map(([where, show, label]) => ({
+    id: `E-cleared-${where}`, group: 'held', show, what: `${label},人員、多人、單選、日期、文字格編輯到一半資料清空(表格寬到要橫捲)→ 焦點在表格本身、再按 Tab 還在表格裡,不被晚一步收起的名單或月曆搬到看不見的捲動停點`,
+    run: async ({ page, d }) => {
+      const at = () => page.evaluate(() => { const el = document.activeElement; return el.matches('[data-data-table-outer]') ? '表格' : el.matches('[data-datatable-scroll-stop]') ? '捲動停點' : el.closest('[data-data-table-outer]') ? '表格裡' : el.tagName })
+      const layers = (n) => page.waitForFunction((want) => !!document.querySelector('[data-radix-popper-content-wrapper]') === want, n)
+      const seen = []
+      for (const col of ['owner', 'team', 'stage', 'due', 'name']) {
+        await page.evaluate(() => window.__held.back()); await d.settle(); await clickCell(page, d, `r2:${col}`); await layers(col !== 'name')
+        const typing = await page.evaluate(() => !document.activeElement.matches('[data-cell-id]') && document.activeElement !== document.body)
+        await page.evaluate(() => window.__held.clear()); await layers(false); await d.settle()
+        const landed = await at(); await page.keyboard.press('Tab'); await d.settle()
+        seen.push([col, typing && landed === '表格' && (await at()) === '表格裡', `${col}:${typing ? '' : '沒進編輯、'}${landed} → ${await at()}`])
+      }
+      return [seen.every(([, ok]) => ok), seen.map(([, , text]) => text).join(';')]
+    } })),
   { id: 'E-row-gone-ends-edit', group: 'held', show: 'held', what: '正在編輯的那一列被產品拿掉 = 取消編輯:方向鍵、Ctrl+A 馬上能用;那一列放回來,編輯框不自己打開、不搶焦點',
     run: async ({ page, d }) => {
       const editing = () => page.evaluate(() => !!document.querySelector('[data-case] input'))
@@ -2934,6 +2958,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /el\.tagName \+ el\.getAttribute\('role'\)/, 'el.tagName') },
   { id: 'data-pulls-from-dialog', group: 'held', what: '焦點在從這一格打開的對話框裡也算停在格子裡:資料或欄一換就拉回底下的列', file: 'components/DataTable/data-table-removal-focus.ts', red: ['E-dialog-keeps-focus'],
     apply: (src) => replaceOnce(src, /stay && !root\.contains\(doc\.activeElement\) \? null : /, '') },
+  { id: 'cleared-lands-on-stop', group: 'held', what: '接走焦點之後沒有替拿掉的那一格留落點:名單收起那一步往後找下一站(修前)', file: 'lib/overlay-focus-return.ts', red: ['E-cleared-page', 'E-cleared-dialog', 'E-cleared-sheet'],
+    apply: (src) => replaceOnce(src, /if \(!held\.layers\.some\(\(layer\) => lost \|\| /, 'if (!lost && !held.layers.some((layer) => ') },
   { id: 'gone-row-still-editing', group: 'held', what: '正在編輯的那一列拿掉了,編輯狀態還留著(修前)', file: DATA_TABLE, red: ['E-row-gone-ends-edit'],
     apply: (src) => replaceOnce(src, /\n {4}setEditingCellId\(null\)\n {4}setEditingDraft\(undefined\)\n {2}\}, \[editingCellId, rowIndexById/, '\n  }, [editingCellId, rowIndexById') },
   { id: 'jump-rows-watched', group: 'jump', what: '同一刻沒有放開看列高的那一支看著的列容器(有兩區以上的表才有;修前)', file: DATA_TABLE, red: ['Q-up-quiet'],

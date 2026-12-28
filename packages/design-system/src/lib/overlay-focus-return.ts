@@ -392,16 +392,14 @@ export function noteDetachingFocus(el: HTMLElement): void {
 
 /**
  * @internal 握著焦點的那一項已經拿掉之後,落點怎麼交出去的唯一判斷(行事曆的格子、DataTable 的列與分頁列、TreeView 的列;BL-1368):
- * 焦點掉了 → 現在就交給 `landing()`。焦點在別處 → 不搶,只替那一項留落點:同一次更新裡打開的對話框會先把焦點拿走、它記到的開啟者就是這一項,
+ * 焦點掉了 → 現在就交給 `landing()`,也替那一項留落點:從它開出來的名單晚一步才收(人員格編輯中清空資料),來問時沒有登記會往後找下一站,把焦點從表格本身搬到它裡面看不見的捲動停點。
+ * 焦點在別處 → 不搶,只替那一項留落點:同一次更新裡打開的對話框會先把焦點拿走、它記到的開啟者就是這一項,
  * 關閉時發現開啟者不在了才來問;沒有人問就沒有作用。`held.left` = 焦點在它拿掉之前就離開了(現在在頁面本身也不算掉)。焦點還在 `held.layers`(從它開出來的浮層)裡 = 落點已由呼叫端登記在那幾層上。
  */
 export function relayRemovedFocus(held: { element: HTMLElement; layers: Element[]; left?: boolean }, host: Element, landing: () => HTMLElement | null, options?: FocusOptions): void {
-  if (held.left || !isFocusLost(host.ownerDocument.activeElement, host)) {
-    const now = host.ownerDocument.activeElement
-    if (!held.layers.some((layer) => layer.contains(now))) replaceRemovedOpener([held.element], landing, 'builtin')
-    return
-  }
-  const to = landing()
+  const now = host.ownerDocument.activeElement, lost = !held.left && isFocusLost(now, host)
+  if (!held.layers.some((layer) => lost || layer.contains(now))) replaceRemovedOpener([held.element], landing, 'builtin')
+  const to = lost && landing()
   if (to) handFocusTo(to, options)
 }
 

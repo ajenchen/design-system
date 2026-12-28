@@ -264,7 +264,7 @@ const MUTANTS = [
     what: '不管焦點還在不在行事曆裡,那一格被換掉就搶(焦點在對話框裡也搶)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['P-outside', 'P-left', 'P-dialog', 'P-dialog-week'],
-    apply: (src) => replaceOnce(src, /if \(held\.left \|\| !isFocusLost\(host\.ownerDocument\.activeElement, host\)\)/, 'if (false)'),
+    apply: (src) => replaceOnce(replaceOnce(src, /lost = !held\.left && isFocusLost\(now, host\)/, 'lost = true'), /\n\s*if \(!held\.layers\.some\([^\n]*/, ''),
   },
   {
     id: 'clock-only-interval',
