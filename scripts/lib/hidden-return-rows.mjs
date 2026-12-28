@@ -1,7 +1,7 @@
 /**
  * 「整塊內容藏起再打開,停的地方都還在」的共用量法。兩支閘用同一份,只差要畫的案例、列與突變:
  *   scripts/gates/browser/hidden-return-invariant.mjs        指令清單、下拉選單
- *   scripts/gates/browser/hidden-return-views-invariant.mjs  行事曆、決策卡、樹、頁籤、輪播、時間與日期、檔案檢視器
+ *   scripts/gates/browser/hidden-return-views-invariant.mjs  行事曆、工具列、決策卡、樹、頁籤、輪播、時間與日期、檔案檢視器
  * 呼叫端給:
  *   imports  案例要的元件(harness 的 import 幾行)
  *   cases    harness 裡宣告 `CASES`(案例 id → 畫什麼)的那一段;`w`、`many`、`nothing`、`Held` 這裡已經有

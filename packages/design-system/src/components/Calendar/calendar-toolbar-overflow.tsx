@@ -78,6 +78,7 @@ function OverflowMenuBody({ fixed, pinned }: { fixed: React.ReactNode; pinned: b
   const [, rerender] = React.useReducer((n: number) => n + 1, 0)
   useLayoutEffect(() => {
     toolbarItems.listeners.add(rerender)
+    rerender() // 同 patterns/action-bar/toolbar.tsx OverflowMenuBody:整塊藏起再打開時補看一次
     return () => { toolbarItems.listeners.delete(rerender) }
   }, [toolbarItems])
   const collapsed = collapsedIndices

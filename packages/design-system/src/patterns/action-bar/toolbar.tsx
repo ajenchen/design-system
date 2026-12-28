@@ -293,6 +293,7 @@ function OverflowMenuBody({ group, fixed, pinned }: { group: string; fixed: Reac
   const [, rerender] = React.useReducer((n: number) => n + 1, 0)
   useLayoutEffect(() => {
     ctx.entries.listeners.add(rerender)
+    rerender() // 選單開著時整塊藏起再打開(React `Activity`):每一顆藏起時拿掉、打開時比這裡先交回來 → 補看一次,不然選單是空的
     return () => { ctx.entries.listeners.delete(rerender) }
   }, [ctx.entries])
   const collapsed = ctx.collapse.overflowIndicesOf(group)

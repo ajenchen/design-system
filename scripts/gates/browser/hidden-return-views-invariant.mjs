@@ -3,6 +3,7 @@
  * @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#週 / 日檢視 「整塊藏起來再打開(分頁內容用 React `Activity` 藏著、重新載入時換成載入中)也留在原處」
  * @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#週 / 日檢視 「一開始就藏著、或藏著時才切檢視的,打開那一刻才捲」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#狀態處理的職責邊界 「整塊內容藏起再打開(React `Activity`、重新載入)時說明與縮圖的圖示留著、背景再抓一次,抓得到才換成圖」
+ * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「「⋯」開著時整塊藏起來再打開,選單裡收起的那幾項還在」
  * @gate-contract
  *   保證: 產品把整塊內容放在 React 19 的 `Activity` 裡藏起再打開,使用者停的地方都還在:捲到哪、選到哪一格、停在哪一張、放大幾倍、展開了沒。
  *        React 再打開時會把每一支 effect 重跑一次,「掛上時捲到起點」「換了值就重設」這類只該做一次的不能跟著重做。
@@ -22,15 +23,19 @@ import { hiddenReturn, scrollTo, swap, TOP } from '../../lib/hidden-return-rows.
 
 const IMPORTS = `
 import { AgentConversation, AgentDecisionCard, AgentMessage, AgentPanel, AgentPromptInput, AgentThinking } from '@/design-system/components/AgentPanel/agent-panel'
+import { Button } from '@/design-system/components/Button/button'
 import { Calendar } from '@/design-system/components/Calendar/calendar'
+import { CalendarToolbarItem } from '@/design-system/components/Calendar/calendar-toolbar'
 import { Carousel, CarouselContent, CarouselItem, CarouselNext } from '@/design-system/components/Carousel/carousel'
 import { Coachmark } from '@/design-system/components/Coachmark/coachmark'
 import { DateGrid } from '@/design-system/components/DateGrid/date-grid'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
 import { TimeColumns } from '@/design-system/components/TimePicker/time-columns'
 import { TreeItem, TreeView } from '@/design-system/components/TreeView/tree-view'
+import { Toolbar, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
 `
 const CASES = `
 const DAY = new Date(2026, 6, 15)
@@ -41,7 +46,11 @@ const ASK: any = [{ id: 'who', label: '通知要寄給哪一組?', options: many
 const calendar = () => <div style={{ width: 900, height: 420, display: 'flex' }}><Held first="week">{(view: any, set: any) => <Calendar aria-label="巡檢行事曆" views={['day', 'week']} view={view} onViewChange={set} defaultReferenceDate={DAY} today={DAY} locale="zh-TW" events={[]} />}</Held></div>
 const tabs = () => <div style={{ width: 300 }}><Held first="t0">{(value: any, set: any) => <Tabs value={value} onValueChange={set}><TabsList overflow="scroll">{many(14, (i) => <TabsTrigger key={i} value={'t' + i}>{'專案頁 ' + i}</TabsTrigger>)}</TabsList></Tabs>}</Held></div>
 const photos = (opts: any) => () => <Held first={{ opts, album: 'a' }}>{(now: any) => <div style={{ width: 300, padding: 40 }}><Carousel aria-label="活動" opts={now.opts}><CarouselContent key={now.album}>{many(6, (i) => <CarouselItem key={i}><div style={{ height: 80 }}>{'第 ' + (i + 1) + ' 張'}</div></CarouselItem>)}</CarouselContent><CarouselNext /></Carousel></div>}</Held>
+/** 五顆放不下 → 收進末端「⋯」 */
+const tools = ['篩選', '排序', '分組', '匯出', '列印']
 const CASES: Record<string, () => React.ReactNode> = {
+  toolbar: () => <Held first={0}>{() => <div style={{ width: 200 }}><Toolbar aria-label="合約清單操作">{tools.map((name, i) => <ToolbarItem key={name} priority={-i} menuItem={<DropdownMenuItem>{name}</DropdownMenuItem>}><Button variant="tertiary">{name}</Button></ToolbarItem>)}</Toolbar></div>}</Held>,
+  'week-toolbar': () => <Held first={0}>{() => <div style={{ width: 200, height: 420, display: 'flex' }}><Calendar aria-label="巡檢行事曆" defaultReferenceDate={DAY} today={DAY} locale="zh-TW" events={[]} toolbar={tools.map((name, i) => <CalendarToolbarItem key={name} priority={-i} menuItem={<DropdownMenuItem>{name}</DropdownMenuItem>}><Button variant="tertiary" size="sm">{name}</Button></CalendarToolbarItem>)} /></div>}</Held>,
   week: calendar, slot: calendar, 'week-first': calendar, 'week-switched': calendar,
   card: () => <div style={{ width: 400, height: 420, position: 'relative', display: 'flex' }}><AgentPanel open onClose={nothing}><AgentConversation><AgentMessage role="agent">請選一組</AgentMessage></AgentConversation><div className="relative"><AgentPromptInput value="" onValueChange={nothing} onSubmit={nothing} attachments={[]} onRemoveAttachment={nothing} onAddAttachment={nothing} /><AgentDecisionCard questions={ASK} onSubmit={nothing} onCancel={nothing} /></div></AgentPanel></div>,
   thinking: () => <AgentThinking steps={['讀合約', '整理付款條件']} />,
@@ -66,11 +75,15 @@ const SLIDE = `(() => { const slides = [...document.querySelectorAll('[aria-role
 const next = (times, there) => async (page) => { for (let i = 0; i < times; i++) await page.click('[data-case] button:last-of-type'); await page.waitForFunction(`${SLIDE} === '${there}'`) }
 /** 檢視器的大圖與縮圖:說明在不在、畫了幾張圖(載入失敗時 0 張) */
 const FAILED = `(document.querySelector('[role="dialog"] [data-empty]') ? '說明,' : '沒有說明,') + document.querySelectorAll('[role="dialog"] img').length + ' 張圖'`
+/** 打開末端「⋯」,藏著時產品重畫一次,讀選單裡有哪幾項 */
+const MORE = { read: `[...document.querySelectorAll('[role="menu"] [role="menuitem"]')].map((el) => el.textContent).join('、')`, act: async (page) => { await page.click('[data-case] [aria-haspopup="menu"]:is([data-toolbar-trigger], [data-calendar-toolbar-more])'); await page.waitForSelector('[role="menu"] [role="menuitem"]') }, hidden: (page) => page.evaluate(() => window.__pick(1)) }
 const DISPLAY = [{ way: 'display: none', by: 'display' }, { way: '嚴格模式 display: none', by: 'display', strict: true }]
 const CELLS = [
   { id: 'week', what: '行事曆週檢視捲到的時段', read: TOP, act: scrollTo(100), moved: true },
   { id: 'week-first', group: 'week', ways: DISPLAY, late: true, want: 'start', what: '行事曆週檢視一開始就藏著,第一次打開捲到開始時段', read: TOP, moved: true },
   { id: 'week-switched', group: 'week', ways: DISPLAY, want: 'start', what: '藏著時從週換到日,打開捲到開始時段', read: TOP, act: scrollTo(100), hidden: (page) => page.evaluate(() => window.__pick('day')), moved: true },
+  { id: 'week-toolbar', group: 'week', what: '行事曆工具列末端的「⋯」開著,藏著時產品重畫過,選單裡收起的那幾項', ...MORE },
+  { id: 'toolbar', what: '工具列末端的「⋯」開著,藏著時產品重畫過,選單裡收起的那幾項', ...MORE },
   { id: 'slot', what: '行事曆週檢視鍵盤停的那一格', read: `document.querySelector('[data-calendar-slot][tabindex="0"]').getAttribute('data-calendar-slot')`, act: async (page) => { await page.focus('[data-calendar-slot][tabindex="0"]'); await page.keyboard.press('ArrowDown') } },
   { id: 'card', what: '決策卡選項捲到哪', read: TOP, act: scrollTo(60) },
   { id: 'thinking', what: '自己展開的思考過程', read: `document.querySelector('[data-case] [aria-expanded]').getAttribute('aria-expanded')`, act: (page) => page.click('[data-case] [aria-expanded]') },
@@ -96,6 +109,8 @@ const MUTANTS = [
   ['week', 'week', '每次打開都捲到開始時段(修前)', 'components/Calendar/calendar-time-grid.tsx', swap(/ && isNewView\(view\)/)],
   ['week-first', ['week-first', 'week-switched'], '藏著時捲不動也算捲過,打開停在半夜(修前)', 'components/Calendar/calendar-time-grid.tsx', swap(/isLaidOut\(viewport\) && /)],
   ['week-late', ['week-first', 'week-switched'], '只在切檢視那一刻捲,有版面時不補', 'components/Calendar/calendar-time-grid.tsx', swap(/shown\.observe\(viewport\)/)],
+  ['week-toolbar', 'week-toolbar', '打開時不補看一次,選單是空的(修前)', 'components/Calendar/calendar-toolbar-overflow.tsx', swap(/\n +rerender\(\) \/\/[^\n]*/)],
+  ['toolbar', 'toolbar', '打開時不補看一次,選單是空的(修前)', 'patterns/action-bar/toolbar.tsx', swap(/\n +rerender\(\) \/\/[^\n]*/)],
   ['slot', 'slot', '每次打開都忘掉鍵盤停在哪(修前)', 'components/Calendar/calendar-time-grid.tsx', swap(/if \(isNewReset\(focusResetKey\)\) /)],
   ['card', 'card', '每次打開選項都捲回頂端(修前)', 'components/AgentPanel/agent-decision-card-bounds.ts', swap(/ && isNewStep\(step\)/)],
   ['card-limit', 'card', '藏起時拿掉高度上限,打開那一刻選項全攤開、捲不住(修前)', 'components/AgentPanel/agent-decision-card-bounds.ts', swap(/(for \(const stop of unwatch\) stop\(\))/, '$1; release()')],
