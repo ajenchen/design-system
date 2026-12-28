@@ -19,7 +19,7 @@ import { SelectMenu, forwardKeyToListbox, useActiveDescendant, useSearchText, mo
 import { RemovalStatus, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useControllable } from '@/design-system/hooks/use-controllable'
-import { usePick } from '@/design-system/hooks/use-pick'
+import { isPick, usePick } from '@/design-system/hooks/use-pick'
 import { useFormReset } from '@/design-system/hooks/use-form-reset'
 import { useKnownOptions } from '@/design-system/hooks/use-known-options'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
@@ -660,7 +660,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
       defaultValue: defaultValue ?? null,
       onChange: onChange ? (next) => onChange(next ?? '') : undefined,
     })
-    const pick = usePick<string | null>(value, setValue)
+    const pick = usePick<string | null>(value, isPick(onChange) ? onChange as (next: string | null) => void : setValue)
     const formInputRef = React.useRef<HTMLInputElement>(null)
     useFormReset(formInputRef, valueProp !== undefined ? null : () => { putBack(defaultValue ?? null) }, resolvedMode)
     const isTextDisplay = display === 'plain'

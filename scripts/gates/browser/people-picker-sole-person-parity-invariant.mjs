@@ -1882,6 +1882,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /selectedOptions\?\.find\(o => o\.value === v\) \?\? options\.find\(o => o\.value === v\)/, 'options.find(o => o.value === v) ?? selectedOptions?.find(o => o.value === v)') },
   { id: 'pick-keeps-own', group: 'renamed', what: '點名單那一列,產品收到的還是值原本那一筆', file: PICKER, red: ['listed-single'],
     apply: (s) => replaceOnce(s, /key \? \[directory\.listedOf\(key\)\]/, 'key ? [directory.personOf(key)]') },
+  { id: 'pick-judged-by-key', group: 'renamed', what: '點名單那一列只比是不是同一位:名字不同也當成重選,產品收不到名單那一筆', file: PICKER, red: ['listed-single'],
+    apply: (s) => replaceOnce(s, /directory\.personOf\(soleKey\) === directory\.listedOf\(soleKey\) \? soleKey : `\$\{soleKey\}\\n`/, 'soleKey') },
   { id: 'same-name-uses-value', group: 'renamed', what: '名字相同時也照值(名單在用名單的照片、清掉就換成值的)', file: HELPERS, red: ['same-name-photo'],
     apply: (s) => replaceOnce(s, / \|\| value\.name === resolvePerson\(listed\)\.name/, '') },
   { id: 'placeholder-wraps', group: 'later', what: '標籤樣式的下拉還沒選值,提示字折行(修前)', file: 'components/Select/select.tsx', red: ['one-line'],
