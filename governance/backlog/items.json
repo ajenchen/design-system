@@ -70402,6 +70402,27 @@
         "scripts/gates/browser/data-table-click-outside-invariant.mjs 的「藏起再打開」用同一招,沒有在少裝時跑過"
       ],
       "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1473",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-cost"
+      },
+      "title": "系統設「減少動態」時,最後關掉的確認框與打開它的那張表,要到下一次開關浮層才從記憶體放掉",
+      "rootCause": "last-closed-dialog-kept-under-reduced-motion",
+      "valueGate": "recordOnly",
+      "suggestion": "先查是誰拿著最後那一份(還沒查);查到再改放手的時機。scripts/gates/browser/data-table-click-outside-invariant.mjs 的 M-close-frees-each 只量一般動態,修的時候補一列減少動態",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 使用者看不到,只多留一份、不累積,下一次開關浮層就放掉;② CI 不紅;③ 使用者沒有針對這件說過話,是 2026-12-28 複查別的修正時 AI 自己量到的",
+      "evidence": [
+        "2026-12-28 量(減少動態):確認框開關 1 次,還在記憶體裡 1 份;開關 5 次,還是 1 份;再開關一次小面板,0 份。一般動態都是 0",
+        "這一版較早的內容也量到一樣的結果,不是 2026-12-28 那次修正造成的;0.1.0-beta.167 有沒有,沒有量",
+        "誰拿著最後那一份,還沒查"
+      ],
+      "verifiedAt": "c31c1d5e1"
     }
   ],
   "nonTaskPrompts": [
