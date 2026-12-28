@@ -585,3 +585,4 @@ TreeItem props slots(consumer 決定 node 視覺):
 - `data-table.spec.md`
 - `file-item.spec.md`
 - `sidebar.spec.md`
+- `time-picker.spec.md`
