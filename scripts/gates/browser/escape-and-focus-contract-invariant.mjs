@@ -3670,7 +3670,7 @@ const MUTANTS = [
     what: '拖曳落點在整份文件裡找列(2026-12-22 前:第二棵樹拿到第一棵的列,落點算錯)',
     file: 'components/TreeView/tree-view.tsx',
     expectRed: ['S-tree-twin-drop'],
-    apply: (src) => replaceOnce(src, /treeRef\.current\?\.querySelector<HTMLElement>\(rowSelector\(String\(over\.id\)\)\)/, 'document.querySelector<HTMLElement>(rowSelector(String(over.id)))'),
+    apply: (src) => replaceOnce(src, /const rowEl = findRow\(overId\)/, 'const rowEl = document.querySelector<HTMLElement>(rowSelector(overId))'),
   },
   {
     id: 'tree-counts-false-child',

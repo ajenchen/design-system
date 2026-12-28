@@ -620,8 +620,8 @@ const GONE_ROWS = [
   { id: 'fold-outside', what: '來源的資料夾從外面收起來,指標又動了', scene: 'gone-folders', from: '需求規格', to: '首頁稿', fold: 'outside', move: true, sent: ['node_需求規格 after node_首頁稿'], said: '已移動項目『需求規格』到『設計』底下，第 2 項，共 2 項' },
 ]
 const GONE_MUTANTS = [
-  { id: 'end-ignores-gone', what: '放開時不看來源還在不在', rows: ['gone-same-row'], make: pickupMutant(TREE_SOURCE, /if \(over && getDragInfo\(String\(active\.id\)\) && /, 'if (over && ') },
-  { id: 'over-ignores-gone', what: '拖著時不看來源還在不在(指標一動又畫出落點線)', rows: ['gone-then-move', 'gone-in-folder'], make: pickupMutant(TREE_SOURCE, /if \(!over \|\| !getDragInfo\(String\(active\.id\)\) \|\| /, 'if (!over || ') },
+  { id: 'end-ignores-gone', what: '放開時不看來源還在不在', rows: ['gone-same-row'], make: pickupMutant(TREE_SOURCE, /if \(over && getDragInfo\(sourceId\) && /, 'if (over && ') },
+  { id: 'over-ignores-gone', what: '拖著時不看來源還在不在(指標一動又畫出落點線)', rows: ['gone-then-move', 'gone-in-folder'], make: pickupMutant(TREE_SOURCE, /if \(!over \|\| !getDragInfo\(sourceId\) \|\| /, 'if (!over || ') },
   { id: 'ghost-shows-id', what: '拖影留著、改寫成內部編號(修前)', rows: ['gone-row-changes', 'gone-then-move', 'gone-in-folder'], make: pickupMutant(TREE_SOURCE, /const info = getDragInfo\(draggingId\)\n\s*if \(!info\) return null/, 'const info: Partial<NodeInfo> = getDragInfo(draggingId) ?? {}') },
   { id: 'folded-is-gone', what: '收起來也當成不見', rows: ['fold-auto', 'fold-outside'], make: pickupMutant(TREE_SOURCE, /return nearest && !expandedIds\.has\(nearest\.id\) \? picked : undefined/, 'return undefined') },
   { id: 'gone-is-folded', what: '資料夾開著卻沒有它,也當成只是收起來', rows: ['gone-in-folder'], make: pickupMutant(TREE_SOURCE, /return nearest && !expandedIds\.has\(nearest\.id\) \? picked : undefined/, 'return nearest ? picked : undefined') },
