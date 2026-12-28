@@ -87,8 +87,6 @@ type DialogWidthTier = keyof typeof DIALOG_WIDTH_TIERS
 // 高另取 min(100svh, …):保留行動裝置網址列那道安全帽;沒傳 portalContainer 時兩者等值,畫面不變。
 const DIALOG_BLOCK_WIDTH = '100%'
 // 所在區塊的高(min(100svh, 100%))住 overlay-geometry.ts 的 MODAL_AVAILABLE_HEIGHT(2026-11-24 起;理由同上,也寫在那邊)。
-// 並存捲動鎖的「沒有 shards」:同一個參照,預設路徑的 effect 設回它時 React 會 bail out,不多一次 render。
-const NO_SCROLL_SHARDS: Array<React.RefObject<Element>> = []
 
 const DialogOverlay = ModalOverlay
 
@@ -197,25 +195,20 @@ const DialogContent = React.forwardRef<
   //   · Content 自己是鎖的根(`as={Slot}` 把 onWheelCapture / onTouchMoveCapture 與 ref 合進 Content,不多一層 DOM);
   //   · 常駐節點是 shards ——「鎖外、但准捲」:滾輪落在常駐區,react-remove-scroll 只擋它捲到底之後的溢出,自己的捲動照常;
   //   · 其餘一切(舞台、遮罩)的 wheel / touchmove 被 preventDefault;上面再疊一個一般 modal 時,它的鎖成為 lockStack 最上層接手。
-  // shards 在 effect 內取(與上方 keep 同一個理由:ref 那時才有值),react-remove-scroll 在事件當下才讀它們;
-  // 沒傳 persistentElements 時 shards 恆為同一個空陣列、不掛 RemoveScroll,預設路徑一個位元不變(Radix 自己已鎖)。
+  // shard 在每次滾動當下才認(`useKeptOverlayShard`),不先存名單:常駐節點換掉時不會拿到舊的;
+  // 沒傳 persistentElements 時不掛 RemoveScroll,預設路徑一個位元不變(Radix 自己已鎖)。
   // `removeScrollBar` 保留預設 true,與一般 modal 同款:body 有捲軸時拿掉並以 padding 補寬防跳版;並排佈局 body 沒捲軸 → gap 0,
   // 開關對話框常駐區 0px 位移(閘量)。
   // 常駐區自己開出來的浮層(下拉清單)portal 到 body,由 keptOverlayShard 在每次滾輪 / 觸控當下認出來,同樣是 shard。
   // 閘:scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs(舞台空白處合成滾輪 scrollTop 不變 / 常駐區清單會動 / 一般 modal 照舊鎖;--selftest 在頁面上拆掉鎖必紅)。
   const keptOverlayShard = useKeptOverlayShard(!!contentEl, persistentElements)
-  const [scrollShards, setScrollShards] = React.useState(NO_SCROLL_SHARDS)
-  React.useEffect(() => {
-    if (!persistentElements || !contentEl) { setScrollShards(NO_SCROLL_SHARDS); return }
-    setScrollShards([...persistentElements().map((current) => ({ current })), keptOverlayShard])
-  }, [persistentElements, contentEl, keptOverlayShard])
 
   // 非模態分支會在「互動或焦點跑到框外」時 dismiss(`DialogContentNonModal` 追蹤
   // `hasInteractedOutsideRef`)。並存的時候這正好會反咬:**把焦點移進常駐區域就等於框外互動**,
   // 對話框當場關掉 —— 實測就是這樣,連 Esc 都還沒按(2026-09-08)。
   // 所以常駐區域內的 outside 事件要擋掉。Radix 官方對這件事的機制是 `DismissableLayer.Branch`,
   // 但那要求消費端把常駐區包起來;在這裡擋等價而且不強迫消費端改結構。
-  // 只在有傳 persistentElements 時掛,預設路徑仍然一個位元不變。
+  // 沒傳 persistentElements 時 insidePersistent 恆為 false,這幾支什麼都不做。
   // 三種目標不算框外(規則與 FileViewer 共用一份:`lib/overlay-coexistence.ts` createPersistentGuard;dialog.spec.md「並存」):
   // (1) 保留節點子樹;(2) 保留區自己開出來的浮層 —— **含它關閉中的階段**;(3) 疊在上面的另一個 dialog(v14 第 9 題)。
   // 守衛要跨 render 存活(它記得認過的浮層),所以 contentEl 走 ref、memo 只綁 persistentElements。傳**原始事件本身**(不是 target):守衛以按下當時的傳遞路徑判斷 —— 觸控時 Radix 延到 click 才判框外,被點的入口鈕 / 代理遮罩那時已卸載(2026-11-28 下游回報;lib/overlay-coexistence.ts createPersistentGuard「按下當時」段)
@@ -227,7 +220,6 @@ const DialogContent = React.forwardRef<
   const keepOpen = (e: CustomEvent<{ originalEvent: Event }>) => {
     if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
   }
-  const guardOutside = persistentElements ? { onPointerDownOutside: keepOpen, onFocusOutside: keepOpen, onInteractOutside: keepOpen } : {}
 
   // 可用高 = MODAL_AVAILABLE_HEIGHT(tokens/elevation/overlay-geometry.ts;2026-11-24 從這裡搬過去,式子逐字不變):
   // 所在區塊高與 `100svh` 取小、再扣上下 inset。為什麼是 `svh` 不是 `vh`(行動裝置網址列收合時 `100vh` 大於實際可視高度,
@@ -306,7 +298,7 @@ const DialogContent = React.forwardRef<
       data-dialog-height={height}
       onOpenAutoFocus={handleOpenAutoFocus}
       onCloseAutoFocus={exitFocus.onCloseAutoFocus}
-      {...guardOutside}
+      onFocusOutside={keepOpen}
       className={cn(
         // 並存面(有 persistentElements)降到 z-40:AI agent 浮層時常駐區(AgentPanel 浮層 z-[45])要蓋在
         // **它**上面;沒有 URL 的一般確認框維持 z-50,必須蓋在常駐區上面(v14 條 A)。
@@ -345,9 +337,9 @@ const DialogContent = React.forwardRef<
       {...props}
       onFocusCapture={focusReturn.recordOnFocusEntry(props.onFocusCapture)}
       // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(lib/overlay-modal-mask.ts);使用端的 onPointerDownOutside 先跑。
-      // 並存與 modal={false} 不經這裡(沒有這個遮罩,照上方 guardOutside / 使用端的);通知(Toast)同一條規則由 withToastInteraction 接(lib/toast-focus.ts):點它、焦點進去都不關
+      // 並存與 modal={false} 不經這裡(沒有這個遮罩,照上方 keepOpen / 使用端的);通知(Toast)同一條規則由 withToastInteraction 接(lib/toast-focus.ts):點它、焦點進去都不關
       {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) }
-        : { onInteractOutside: withToastInteraction(props.onInteractOutside ?? guardOutside.onInteractOutside) })}
+        : { onPointerDownOutside: props.onPointerDownOutside ?? keepOpen, onInteractOutside: withToastInteraction(props.onInteractOutside ?? keepOpen) })}
       // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層
       //(改過的欄位 / 就地編輯中 / 格游標 / 拖曳中)且在這一層裡面 → 留給控件、不關;並存時焦點在常駐區(第三個參數)→ 不是這一層的、不關;其餘照舊關閉
       {...withOverlayEscape(onEscapeKeyDown, () => contentEl, insidePersistent)}
@@ -372,9 +364,9 @@ const DialogContent = React.forwardRef<
           宿主要被遮,只有保留節點挖洞。一般 modal 走 Radix 自己的 Overlay(z-50)。 */}
       {/* 洞只挖給常駐節點;Content 本來就在遮罩上層(z-40 > z-30),挖給它反而會留下開場動畫縮放中量到的錯位白框 */}
       {persistentElements ? <CoexistenceMask keep={persistentElements} maskContainer={maskContainer} /> : <DialogOverlay />}
-      {/* 並存:Content 當捲動鎖的根、常駐節點當 shards(理由與限制見上方 scrollShards 註解);預設路徑直接渲染 Content,不多任何一層 */}
+      {/* 並存:Content 當捲動鎖的根、常駐節點當 shards(理由與限制見上方 keptOverlayShard 註解);預設路徑直接渲染 Content,不多任何一層 */}
       {persistentElements ? (
-        <RemoveScroll as={Slot} allowPinchZoom shards={scrollShards}>
+        <RemoveScroll as={Slot} allowPinchZoom shards={[keptOverlayShard]}>
           {content}
         </RemoveScroll>
       ) : content}

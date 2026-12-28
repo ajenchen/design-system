@@ -186,7 +186,7 @@ export function maskShape(width: number, height: number, holes: readonly MaskHol
  * 上(全寬)、下(全寬)、左(舞台那幾列)、右(舞台那幾列)。舞台不在宿主裡(或沒有舞台)→ 整個宿主一條。
  * 常見情形(平台 App Bar 在 AppShell 左側、舞台貼齊宿主上下右緣)只有左邊一條。
  */
-export function yieldStrips(width: number, height: number, stage: MaskRect | null): MaskRect[] {
+export function yieldStrips(width: number, height: number, stage?: MaskRect | null): MaskRect[] {
   if (!(width > 0 && height > 0)) return []
   const inside = stage && clampRect(width, height, stage)
   if (!inside) return [{ x1: 0, y1: 0, x2: width, y2: height }]
