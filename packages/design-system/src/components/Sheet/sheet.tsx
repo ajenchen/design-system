@@ -10,7 +10,7 @@ import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { ModalDescription, ModalOverlay } from "@/design-system/lib/modal-parts"
 import { withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
-import { useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
+import { keepsFocusOnPress, useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
@@ -163,6 +163,12 @@ const SheetContent = React.forwardRef<
     onOpenAutoFocus: handleOpenAutoFocus,
     modal: true,
   })
+  // 非 modal 側板按在外面會收起;焦點這時還在側板裡 → 收起時照還給開啟者(同 PopoverContent;lib/overlay-focus-return.ts keepsFocusOnPress)
+  const toastInteraction = withToastInteraction(props.onInteractOutside)
+  const handleInteractOutside: typeof toastInteraction = (e) => {
+    toastInteraction(e)
+    if (!e.defaultPrevented) keepsFocusOnPress(contentRef.current)
+  }
   // 先取出 ref 再用(同 PopoverContent 的 attachExitFocus;理由見 DialogContent 同一段)
   const attachExitFocus = exitFocus.ref
   const composedRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
@@ -184,7 +190,7 @@ const SheetContent = React.forwardRef<
         onFocusCapture={focusReturn.recordOnFocusEntry(props.onFocusCapture)}
         // modal:按在畫在遮罩上面的東西不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。非 modal 側板沒有遮罩,照 Radix;
         // 只有通知(Toast)例外:點它、焦點進去都不關(lib/toast-focus.ts,同 DialogContent)
-        {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : { onInteractOutside: withToastInteraction(props.onInteractOutside) })}
+        {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : { onInteractOutside: handleInteractOutside })}
         // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層且在這一層裡面 → 留給控件;其餘照舊關閉
         {...withOverlayEscape(onEscapeKeyDown, () => contentRef.current)}
       >

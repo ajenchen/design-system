@@ -322,7 +322,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
     const surfaceRef = React.useRef<HTMLDivElement | null>(null)
     const setSurface = useComposedRefs<HTMLDivElement>(surfaceRef, ref)
     /** 焦點進卡片之前在哪(熱鍵 / Tab 進來時記;同 sonner 通知清單的 lastFocusedElementRef):關閉時還給它 */
-    const openerRef = React.useRef<HTMLElement | null>(null)
+    const openerRef = React.useRef<ReturnType<typeof openerFrom>>(null)
 
     // ③ Esc:只有焦點在卡片裡才關(全 DS 唯一的「這一下 Esc 關不關」判定點;IME 組字中不關、卡片裡的控件還有一層先給控件)。
     // 不用 Radix 的關閉層:它在 document 捕獲階段收 Esc、只看是不是最上層、不看焦點 —— 會搶走 Dialog 的 Esc,也會在頁面裡按 Esc 時被關掉
@@ -357,7 +357,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
       const surface = surfaceRef.current
       if (!isCorner || !was || cornerOpen || !surface) return
       const event = new CustomEvent('coachmark.autoFocusOnClose', { cancelable: true })
-      surface.addEventListener(event.type, (e) => returnFocusToOpener(e, openerRef.current, { noTrigger: true }), { once: true })
+      surface.addEventListener(event.type, (e) => returnFocusToOpener(e, openerRef.current?.(), { noTrigger: true }), { once: true })
       surface.dispatchEvent(event)
       openerRef.current = null
     }, [isCorner, cornerOpen])

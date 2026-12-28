@@ -254,7 +254,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 |---|---|
 | `Esc` | 回打開它的那一個(按鈕;子選單 → 上一層那一項) |
 | 選了一項(一般動作) | 回打開它的那一個 |
-| 點外面 | 非 modal(選單、下拉、`Popover`)→ **留在點的地方**,不搶回來;modal(對話框、側板)按遮罩收起 → 回打開它的那一個;浮層形態的 AI agent 面板例外,用指標關(點 ×、點遮罩)不搬焦點(`components/AgentPanel/agent-panel.spec.md`「Esc 與關閉語意」) |
+| 點外面 | 非 modal(選單、下拉、`Popover`)→ **留在點的地方**,不搶回來(點的是通知、導覽卡、提示、批次操作列上會把它收掉的那一顆 → 它先把焦點還進這一層、這一層同一下跟著收,回打開這一層的那一個;`lib/overlay-focus-return.ts` `keepsFocusOnPress`);modal(對話框、側板)按遮罩收起 → 回打開它的那一個;浮層形態的 AI agent 面板例外,用指標關(點 ×、點遮罩)不搬焦點(`components/AgentPanel/agent-panel.spec.md`「Esc 與關閉語意」) |
 | `Tab` / `Shift+Tab` | 打開它的那一個的下一站 / 上一站 |
 
 **什麼時候還:關閉的那一刻,不等收起動畫**。焦點停在裡面的欄位時,那個欄位收到一次 `onBlur`;要求減少動態、不是 modal、產品自己接焦點時都一樣(AI 推導)。不是 modal 的對話框、側板等內容拿掉時才還,在那之前焦點留在裡面;一關就離開的話,這時按 `Shift+Tab` 會停在頁面別處(AI 推導,BL-1473)。淡出中的內容 `inert`;使用者在淡出期間已經把焦點帶走就不搶回(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/overlays/Overlay.tsx#L38-L41>、<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/focus/FocusScope.tsx#L950-L952>)。

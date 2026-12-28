@@ -367,7 +367,7 @@
  *                      焦點回觸發通知的鈕(toast.spec.md「A11y 預設」焦點交接;2026-12-22 產品端回報:修前 sonner 把焦點搬回頁面 → 非 modal 當場關、modal 的焦點停在遮罩底下)
  *   F-toast-leave      通知的動作鈕把焦點交給頁面欄位 / 點過通知再點別的欄位 / 兩則通知收掉一則 → 焦點在使用者要去的地方(修前前兩種被搬回、第三種落 body)
  *   F-toast-layer      小面板 / 選單開著時進通知 → 焦點回打開它的那顆鈕;握著焦點的那一則時間到自己消失 → 回進通知之前的那一顆(修前都落 body)
- *   F-entered-from-layer 小面板 / 選單開著時進右下角的導覽卡、提示再收掉 → 焦點回打開那一層的那顆鈕(修前落 body)
+ *   F-entered-from-layer 小面板 / 選單 / 不擋頁面的側板開著時進右下角的導覽卡、提示、批次操作列再收掉 → 焦點回打開那一層的那顆鈕(修前落 body)
  *   F-toast-outside    並存 Dialog / 非 modal Sheet / 並存 FileViewer 開著時點通知本體與 × → 不關、焦點回詳情裡(toast.spec.md「層級」;修前點一下就關)
  *   F-toast-shortcut   焦點在通知裡時用快捷鍵開 Dialog(並存 / modal)、Popover → 留著開、焦點在第一欄;Esc 後焦點回進通知之前的鈕
  *   F-toast-modal-key  modal Dialog / Sheet / FileViewer 開著時按 Alt+T → 焦點進通知、Tab 走得到動作鈕與 ×、離開後回對話框裡(修前被焦點鎖拉回,按不到)
@@ -511,7 +511,7 @@
  *   PopoverContent 沒有觸發點時不記開啟者、不還(2026-11-27 前)→ F-popover-anchor;還焦點當成 modal(按在外面也搶回)→ F-popover-anchor-outside
  *   焦點離開通知不收合 / 收合時不看滑鼠停不停在上面 / 切視窗也收合 → F-toast-resume;整則通知仍是停點 → F-toast-tab-stop;內容不照外框的高裁、字型用 sonner 的 → F-toast-stack
  *   不另外記焦點從哪來 / 握著焦點的那一則消失時不還 → F-toast-layer
- *   導覽卡只記進來那一刻的元素 → F-entered-from-layer;按下時不記握著焦點的是誰 → 同一列與 F-toast-layer
+ *   導覽卡只記進來那一刻的元素 → F-entered-from-layer;小面板、側板按在外面收起時不問焦點還在不在自己裡面 → 同一列(小面板另有 F-toast-layer);按下時不記握著焦點的是誰 → 同一列與 F-toast-layer
  *   不先請通知清單還焦點 → F-toast-action / F-toast-leave / F-toast-shortcut / F-toast-modal-esc / F-toast-coexist-esc / F-toast-resume(按 × 時焦點掉了,清單不知道人已經離開);非 modal 浮層把通知當成點外面 → F-toast-outside / F-toast-shortcut;
  *   版面上那一份不知道自己被蓋住 → L-menu-*(6 列);連已經畫出來的也拔掉 → L-rail-popover;FileViewer 不看自己被蓋住 → L-menu-viewer-coexist;
  *   Menu 一開始收起就當作沒蓋住 → L-menu-widen
@@ -811,7 +811,8 @@ const MUTANTS = [
     id: 'opener-always-outermost',
     what: '關掉時不看哪一層還開著,一律還給最外面、頁面上常駐的那一顆(2026-12-24 前對話框、側板、檔案檢視器的寫法:從還開著的 Popover 裡打開,關掉後焦點跳出 Popover)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-inner-still-open'],
+    // F-toast-layer、F-entered-from-layer:通知、導覽卡收掉時小面板還開著(產品設成點外面不收),焦點被帶到外面的觸發鈕
+    expectRed: ['F-inner-still-open', 'F-toast-layer', 'F-entered-from-layer'],
     apply: (src) => replaceOnce(src, /chain\?\.find\(\(\{ layer \}\) => [^\n]+\)\?\.el \?\? null/, 'chain?.slice(-1)[0]?.el ?? null'),
   },
   {
@@ -1389,7 +1390,7 @@ const MUTANTS = [
     what: '浮出面板直接還給觸發鈕,不問它接不接得住(停用的觸發鈕、停用的那一塊:焦點掉到 body;BL-1404)',
     file: 'components/Popover/popover.tsx',
     expectRed: ['F-inert-opener'],
-    apply: (src) => replaceOnce(src, /if \(canTakeFocus\(trigger\)\) yieldToOtherLayer/, 'if (trigger) yieldToOtherLayer'),
+    apply: (src) => replaceOnce(src, /if \(canTakeFocus\(trigger\) && !keptFocusRef\.current\) yieldToOtherLayer/, 'if (trigger) yieldToOtherLayer'),
   },
   {
     id: 'covered-place-next-stop',
@@ -2087,7 +2088,7 @@ const MUTANTS = [
     what: '自己會消失的那一塊在對話框裡、焦點從對話框外面直接進來時,照樣記外面那一顆(Alert 不見後焦點跑到對話框底下的頁面;減少動態時什麼都記不到,移除一列也接不到下一列)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-alert-return'],
-    apply: (src) => replaceOnce(src, /const opener = overlay \? \(restingFocusOf\(from, overlay\)\?\.element \?\? overlay\) : persistentOpenerOf\(from\)/, 'void overlay; const opener = from'),
+    apply: (src) => replaceOnce(src, /const chain = overlay \? \[\{ el: restingFocusOf\(from, overlay\)\?\.element \?\? overlay, layer: null \}\] : openerChainOf\(from\)/, 'void overlay; const chain = [{ el: from, layer: null }]'),
   },
   {
     id: 'focus-layer-stops-at-dialog-frame',
@@ -2375,7 +2376,7 @@ const MUTANTS = [
     what: '有自己觸發鈕的 Popover 被別處開的那一層一起關掉,照 Radix 預設直接還給自己的觸發鈕(0.1.0-beta.167 起就這樣:該回「更多」卻回「打開說明」)',
     file: 'components/Popover/popover.tsx',
     expectRed: ['F-menu-closes-side'],
-    apply: (src) => replaceOnce(src, /(if \(canTakeFocus\(trigger\)\)) yieldToOtherLayer\([^\n]+/, '$1 void 0'),
+    apply: (src) => replaceOnce(src, /(if \(canTakeFocus\(trigger\) && !keptFocusRef\.current\)) yieldToOtherLayer\([^\n]+/, '$1 void 0'),
   },
   {
     id: 'opening-press-counts-as-closing',
@@ -3395,7 +3396,21 @@ const MUTANTS = [
     what: '導覽卡只記焦點進來那一刻的元素(修前:它在小面板、選單裡就跟著收掉,焦點掉到 body)',
     file: 'components/Coachmark/coachmark.tsx',
     expectRed: ['F-entered-from-layer'],
-    apply: (src) => replaceOnce(src, /openerFrom\(e\.relatedTarget, e\.currentTarget\) \?\? openerRef\.current/, 'e.relatedTarget as HTMLElement'),
+    apply: (src) => replaceOnce(src, /openerFrom\(e\.relatedTarget, e\.currentTarget\) \?\? openerRef\.current/, '(() => e.relatedTarget as HTMLElement)'),
+  },
+  {
+    id: 'popover-drops-own-focus',
+    what: '小面板按在外面收起時不問焦點還在不在自己裡面:按通知的動作鈕、導覽卡的「知道了」、提示的 ×,那一塊先把焦點還進面板、面板同一下接著收 → 焦點掉到 body',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['F-toast-layer', 'F-entered-from-layer'],
+    apply: (src) => replaceOnce(src, /keptFocusRef\.current = keepsFocusOnPress\(contentRef\.current\)/, 'void keepsFocusOnPress'),
+  },
+  {
+    id: 'sheet-drops-own-focus',
+    what: '不擋頁面的側板按在外面收起時不問焦點還在不在自己裡面:按批次操作列的「清除選取」,那一列先把焦點還進側板、側板同一下接著收 → 焦點掉到 body',
+    file: 'components/Sheet/sheet.tsx',
+    expectRed: ['F-entered-from-layer'],
+    apply: (src) => replaceOnce(src, /if \(!e\.defaultPrevented\) keepsFocusOnPress\(contentRef\.current\)/, 'void keepsFocusOnPress'),
   },
   {
     id: 'press-focus-unrecorded',
@@ -6343,6 +6358,7 @@ function ToastScene({ kind }) {
       <label>目前任務<input name="jump" ref={jump} /></label>
       {kind === 'layer' ? <>
         <Popover><PopoverTrigger asChild><button type="button" data-layer="panel">篩選</button></PopoverTrigger><PopoverContent aria-label="篩選"><PopoverBody>{fields}</PopoverBody></PopoverContent></Popover>
+        <Popover><PopoverTrigger asChild><button type="button" data-layer="kept">常用條件</button></PopoverTrigger><PopoverContent aria-label="常用條件" onInteractOutside={(e) => e.preventDefault()}><PopoverBody><button type="button">套用</button></PopoverBody></PopoverContent></Popover>
         <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-layer="menu">更多</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>改名</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
       </> : null}
       {kind === 'modal' || kind === 'coexist' ? (
@@ -6369,15 +6385,19 @@ function ToastScene({ kind }) {
     </div>
   )
 }
-// F-entered-from-layer:右下角的導覽卡與提示,頁面上有小面板與選單
+// F-entered-from-layer:右下角的導覽卡、提示與批次操作列,頁面上有小面板、選單與不擋頁面的側板
 function EnteredFromLayerScene() {
   const [card, setCard] = React.useState(true)
   const [alert, setAlert] = React.useState(true)
+  const [picked, setPicked] = React.useState(['a', 'b'])
   return (
     <div>
+      <Sheet modal={false}><SheetTrigger asChild><button type="button" data-layer="sheet">細節</button></SheetTrigger><SheetContent><SheetHeader><SheetTitle>細節</SheetTitle></SheetHeader><SheetBody><button type="button">套用</button></SheetBody></SheetContent></Sheet>
       <Popover><PopoverTrigger asChild><button type="button" data-layer="panel">篩選</button></PopoverTrigger><PopoverContent aria-label="篩選"><PopoverBody><button type="button">套用</button></PopoverBody></PopoverContent></Popover>
+      <Popover><PopoverTrigger asChild><button type="button" data-layer="kept">常用條件</button></PopoverTrigger><PopoverContent aria-label="常用條件" onInteractOutside={(e) => e.preventDefault()}><PopoverBody><button type="button">套用</button></PopoverBody></PopoverContent></Popover>
       <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-layer="menu">更多</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>改名</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
       <div data-into="alert" style={{ marginTop: 240, width: 420 }}>{alert ? <Alert title="同步失敗" onDismiss={() => setAlert(false)} /> : null}</div>
+      <div data-into="bulk" style={{ marginTop: 24, width: 420 }}><BulkActionBar selection={picked} onClearSelection={() => setPicked([])} /></div>
       <Coachmark open={card} onOpenChange={setCard} kind="new-features" title="篩選可以存起來" description="下次直接點名稱" onNext={() => setCard(false)} isLastStep />
     </div>
   )
@@ -11170,8 +11190,8 @@ async function runChecks(page, only, claim = () => true) {
 
   await part(async () => {
   const layered = {}
-  const wants = { panel: 'BUTTON:篩選', menu: 'BUTTON:更多', page: 'INPUT:search' }
-  for (const [kind, hows] of [['panel', ['mouse', 'key', 'gone']], ['menu', ['mouse']], ['page', ['gone']]]) for (const how of hows) {
+  const wants = { panel: 'BUTTON:篩選', kept: 'BUTTON:套用', menu: 'BUTTON:更多', page: 'INPUT:search' }
+  for (const [kind, hows] of [['panel', ['mouse', 'key', 'gone']], ['kept', ['mouse', 'key']], ['menu', ['mouse']], ['page', ['gone']]]) for (const how of hows) {
     await showToast('toastLayer')
     if (how === 'gone') {
       await page.evaluate(() => window.__toast({ title: '已儲存', duration: 1500 }))
@@ -11190,26 +11210,27 @@ async function runChecks(page, only, claim = () => true) {
     await d.settle()
     layered[`${kind}-${how}`] = [(await snap('toast')).active, wants[kind]]
   }
-  check('F-toast-layer', 'contract', '小面板、選單開著時進通知(滑鼠按動作鈕、Alt+T 後按 Enter)→ 那一層收掉、焦點回打開它的那顆鈕;點過通知本體、那一則時間到自己消失 → 焦點回進通知之前的那一顆,都不落 body',
+  check('F-toast-layer', 'contract', '小面板、選單開著時進通知(滑鼠按動作鈕、Alt+T 後按 Enter)→ 那一層收掉、焦點回打開它的那顆鈕;小面板設成點外面不收 → 還開著、焦點回裡面那一顆;點過通知本體、那一則時間到自己消失 → 焦點回進通知之前的那一顆,都不落 body',
     Object.values(layered).every(([got, want]) => got === want), layered)
   })
 
   await part(async () => {
   const CARD = '[data-coachmark-corner]'
-  const wants = { panel: 'BUTTON:篩選', menu: 'BUTTON:更多' }
+  const wants = { panel: 'BUTTON:篩選', kept: 'BUTTON:套用', menu: 'BUTTON:更多', sheet: 'BUTTON:細節' }
   const entered = {}
-  for (const kind of ['panel', 'menu']) for (const how of ['card', 'card-key', 'alert']) {
+  for (const kind of ['panel', 'kept', 'menu', 'sheet']) for (const how of kind === 'sheet' ? ['bulk'] : ['card', 'card-key', 'alert', 'bulk']) {
     await scene('enteredFromLayer')
     await waitSel(`${CARD}[data-state="open"]`, '導覽卡沒出現')
     await d.click(`[data-layer="${kind}"]`)
-    await waitSel('[data-radix-popper-content-wrapper] > [data-state="open"]', `${kind}:沒打開`)
+    await waitSel('[data-radix-popper-content-wrapper] > [data-state="open"], [role="dialog"][data-state="open"] [data-sheet-body]', `${kind}:沒打開`)
     if (how === 'card') await d.click(`${CARD} button:has-text("知道了")`)
     else if (how === 'alert') await d.click('[data-into="alert"] button')
+    else if (how === 'bulk') await d.click('[data-into="bulk"] button[aria-label="清除選取"]')
     else { await d.press('Alt+t'); needs(await page.evaluate((sel) => !!document.activeElement?.closest(sel), CARD), `${kind}:按 Alt+T 後焦點沒進導覽卡`, how); await d.press('Escape') }
-    needs(!(await page.evaluate((sel) => !!document.querySelector(sel), how === 'alert' ? '[data-into="alert"] button' : `${CARD}[data-state="open"]`)), `${kind}:沒有收掉`, how)
+    needs(!(await page.evaluate((sel) => !!document.querySelector(sel), how === 'alert' || how === 'bulk' ? `[data-into="${how}"] button` : `${CARD}[data-state="open"]`)), `${kind}:沒有收掉`, how)
     entered[`${kind}-${how}`] = [(await snap()).active, wants[kind]]
   }
-  check('F-entered-from-layer', 'contract', '小面板、選單開著時,按右下角導覽卡的「知道了」、按提示的 ×、Alt+T 進導覽卡後按 Esc → 那一塊收掉、焦點回打開那一層的那顆鈕,不落 body',
+  check('F-entered-from-layer', 'contract', '小面板、選單、不擋頁面的側板開著時,按右下角導覽卡的「知道了」、按提示的 ×、按批次操作列的「清除選取」、Alt+T 進導覽卡後按 Esc → 那一塊收掉、焦點回打開那一層的那顆鈕(小面板設成點外面不收 → 還開著、回裡面那一顆),不落 body',
     Object.values(entered).every(([got, want]) => got === want), entered)
   })
 

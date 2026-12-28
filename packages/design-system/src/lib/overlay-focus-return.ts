@@ -472,10 +472,11 @@ export function useFocusLayer<T extends HTMLElement>(ref: ComposableRef<T>, onFo
       const from = cameFrom(event.relatedTarget, layer) ?? guess ?? null
       if (from ? restingFocusOf(from, layer) : layerOpeners.has(layer)) return // from = null 又記過了:切走視窗再切回來
       const overlay = overlayAround(layer)
-      const opener = overlay ? (restingFocusOf(from, overlay)?.element ?? overlay) : persistentOpenerOf(from)
-      if (!opener) return
-      rememberPlace(opener)
-      layerOpeners.set(layer, [{ el: opener, layer: null }])
+      // 從小面板、選單裡進來的整條都記,還的時候才挑(`openerNow`):那一層還開著 → 裡面那一顆,收了 → 它的觸發鈕
+      const chain = overlay ? [{ el: restingFocusOf(from, overlay)?.element ?? overlay, layer: null }] : openerChainOf(from)
+      if (!openerNow(chain)) return
+      for (const { el } of chain) rememberPlace(el)
+      layerOpeners.set(layer, chain)
       guessedOrigins[guess && from === guess ? 'add' : 'delete'](layer)
     },
   }
@@ -605,6 +606,13 @@ function returnsElsewhere(stranded: Element, surface: Element | null, target: HT
 /** 這一層打開時的最後一下。關掉時還是同一下 = 之後沒有人按過,是程式關的,那一下不是關掉它的(頁面上的選單選了一項、程式打開說明,之後程式又把說明關掉)。 */
 const inputAtOpen = new WeakMap<Element, ReturnType<typeof getLastUserInput>>()
 
+/** @internal 最近那一下按在這一層外面、焦點卻還在它裡面(同一下點擊,通知、導覽卡、提示先收掉、把焦點還了進來)→ 那一下不是把使用者帶走,收起時照「按在裡面」還 */
+export function keepsFocusOnPress(surface: Element | null): boolean {
+  if (!surface?.contains(surface.ownerDocument.activeElement)) return false
+  inputAtOpen.set(surface, getLastUserInput())
+  return true
+}
+
 /** 最近那一下按在它裡面:照按下那一刻的路徑,不問那一顆現在還在不在(選了就從清單移走的那一項,收起時已經拿掉) */
 const pressedIn = (el: Element | null | undefined): boolean => getLastUserInput().path.some((at) => at.el === el)
 
@@ -723,25 +731,21 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
 }
 
 /**
- * @internal 焦點進到一塊自己會消失、又不是從頁面上哪一顆開出來的東西裡(通知、右下角的導覽卡)→ 之後還給誰;從它自己裡面移動、或之前沒有焦點 → null。
- * 從會跟著收掉的選單 / 小面板裡進來 → 那一層的觸發鈕;連位置一起記,之後不見了才找得到原來位置的下一站。
+ * @internal 焦點進到一塊自己會消失、又不是從頁面上哪一顆開出來的東西裡(通知、右下角的導覽卡)→ 記下之後還給誰;從它自己裡面移動、或之前沒有焦點 → null。
+ * 從選單 / 小面板裡進來時整條都記(連位置,之後不見了才找得到原來位置的下一站),**還的時候**才挑:那一層還開著 → 裡面那一顆,收了 → 它的觸發鈕。
  */
-export function openerFrom(related: EventTarget | null, layer: Pick<Node, 'contains'>): HTMLElement | null {
+export function openerFrom(related: EventTarget | null, layer: Pick<Node, 'contains'>): (() => HTMLElement | null) | null {
   const from = cameFrom(related, layer)
-  const opener = from && !layer.contains(from) ? persistentOpenerOf(from) : null
-  rememberPlace(opener)
-  return opener
+  if (!from || layer.contains(from)) return null
+  const chain = openerChainOf(from)
+  for (const { el } of chain) rememberPlace(el)
+  return () => openerNow(chain)
 }
 
 /** @internal 通知清單用(`lib/toast-focus.ts`):同上,回傳「還回去」那一步(還法就是 `returnFocusToOpener`)。 */
 export function returnerTo(related: EventTarget | null, list: Pick<Node, 'contains'>): (() => void) | null {
   const opener = openerFrom(related, list)
-  return opener && (() => {
-    // 按在通知上時,小面板要到放開才收;sonner 這時已經把焦點還進還沒收的那一層裡 → 先拿掉,不然下面會當成「被別處接走」
-    const now = opener.ownerDocument.activeElement
-    if (now instanceof HTMLElement && now !== opener && persistentOpenerOf(now) === opener) now.blur()
-    returnFocusToOpener(new Event('ds.toastLeave', { cancelable: true }), opener, { noTrigger: true, modal: true })
-  })
+  return opener && (() => returnFocusToOpener(new Event('ds.toastLeave', { cancelable: true }), opener(), { noTrigger: true, modal: true }))
 }
 
 /** @internal 一層浮層還焦點的那一步,派在它的內容根上(不冒泡):收起那一刻(下方 `useExitStartFocusReturn`);沒有收起動畫時是 Radix 卸載那一次。派的那一處直接寫名字、由型別對著這份名單:另立常數會讓每個用到浮層的入口多約 17 位元組。 */
