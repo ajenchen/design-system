@@ -107,7 +107,7 @@ import { formatCount } from '@/design-system/lib/format-count'
 export type { DataTableRowMoveAction, DataTableRowMovePosition } from './lib/row-move'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { useControllable } from '@/design-system/hooks/use-controllable'
-import { usePick } from '@/design-system/hooks/use-pick'
+import { PickMemoryContext, usePick, type PickMemory } from '@/design-system/hooks/use-pick'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { claimLanding } from '@/design-system/lib/landing-claims'
 import { handFocusTo, isFocusLost, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
@@ -2348,6 +2348,10 @@ const leaveOverlayEditorOnF2 = (e: React.KeyboardEvent, leave: () => void) => {
   leave()
 }
 
+/** 每一格剛送出、產品還沒換上的值:編輯器選完就拆掉,記在表格(`hooks/use-pick.ts` `PickMemoryContext`) */
+type CellPicks = Map<string, PickMemory>
+const picksOfCell = (cells: CellPicks, id: string) => { const picks = cells.get(id) ?? new Map(); cells.set(id, picks); return picks }
+
 interface MemoCellSlotProps {
   Cell: React.ComponentType<CellComponentProps>
   rowId: string
@@ -2361,6 +2365,7 @@ interface MemoCellSlotProps {
   isEditable: boolean
   onCommitCell: (rowId: string, colId: string, next: unknown) => void
   onCancelCell: (rowId: string, colId: string) => void
+  cellPicks: CellPicks
   onCellCommitLive?: (rowId: string, colId: string, next: unknown) => void
   onEnterEdit: (rowId: string, colId: string) => void
   /** 欄標題(`columnAccessibleName`)→ 格內編輯器的 accessible name(字串,不破壞 memo) */
@@ -2371,13 +2376,13 @@ interface MemoCellSlotProps {
 
 const MemoCellSlot = React.memo(function MemoCellSlot({
   Cell, rowId, colId, value, meta, mode, size,
-  isEditable, onCommitCell, onCancelCell, onCellCommitLive, onEnterEdit, ariaLabel, row,
+  isEditable, onCommitCell, onCancelCell, cellPicks, onCellCommitLive, onEnterEdit, ariaLabel, row,
 }: MemoCellSlotProps) {
   const onCommit = React.useCallback((next: unknown) => onCommitCell(rowId, colId, next), [onCommitCell, rowId, colId])
   const onCommitLive = React.useCallback((next: unknown) => onCellCommitLive?.(rowId, colId, next), [onCellCommitLive, rowId, colId])
   const onCancel = React.useCallback(() => onCancelCell(rowId, colId), [onCancelCell, rowId, colId])
   const onRequestEdit = React.useCallback(() => onEnterEdit(rowId, colId), [onEnterEdit, rowId, colId])
-  return (
+  const cell = (
     <Cell
       value={value}
       meta={meta}
@@ -2392,6 +2397,8 @@ const MemoCellSlot = React.memo(function MemoCellSlot({
       row={row}
     />
   )
+  // 只有編輯中的那一格要;檢視與編輯本來就是兩份(cell-registry.tsx `key={mode}`),多包一層不會多拆東西
+  return mode === 'edit' ? <PickMemoryContext.Provider value={picksOfCell(cellPicks, `${rowId}:${colId}`)}>{cell}</PickMemoryContext.Provider> : cell
 })
 
 // ── ConsumerCell(2026-12-14 BL-512)──────────────────────────────────────────
@@ -2714,6 +2721,7 @@ function DataTableInner<TData extends RowData>(
       if (isFocusLost(document.activeElement, tableRef.current)) home()?.focus({ preventScroll: true })
     })
   }, [spreadsheetMode, moveCellCursor])
+  const [cellPicks] = React.useState<CellPicks>(() => new Map())
   // cancel 路徑(Esc / popover dismiss):清 draft、還原 selection(2026-07-05 D4,Contract 11)
   const cancelCellEdit = React.useCallback((rowId: string, colId: string) => {
     setEditingCellId(null)
@@ -5253,6 +5261,7 @@ function DataTableInner<TData extends RowData>(
           isEditable={editable}
           onCommitCell={commitCell}
           onCancelCell={cancelCellEdit}
+          cellPicks={cellPicks}
           onCellCommitLive={onCellCommit}
           onEnterEdit={enterCellEdit}
           ariaLabel={cellAccessibleName(cell.column, cell.row.original)}
@@ -7962,6 +7971,7 @@ function DataTableInner<TData extends RowData>(
             // 對齊 cell-registry「mode-keyed remount canonical」(per-cell edit session 是不同 mount cycle)。
             <div key={cellId} onKeyDownCapture={handleEditTab} onKeyDown={(e) => leaveOverlayEditorOnF2(e, () => cancelCellEdit(rowId, colId))} className={cn('group/cell flex', fieldDisplayTextClass(size))} data-row-mode="auto" style={{ width: '100%', height: '100%' }}>
               <span className={cn('flex-1 min-w-0 flex self-stretch', rowVerticalAlign(row) === 'middle' ? 'items-center' : 'items-start')}>
+              <PickMemoryContext.Provider value={picksOfCell(cellPicks, cellId)}>
               <Cell
                 value={value}
                 meta={meta}
@@ -7976,6 +7986,7 @@ function DataTableInner<TData extends RowData>(
                 ariaLabel={colDef ? cellAccessibleName(colDef, row.original) : colId}  // 浮層編輯器同一個名字(meta.ariaLabel > 欄標題;2026-10-13 Q3d J、2026-11-29 H9,兩條路同源)
                 row={row.original}  // select 欄依列可選項(meta.getRowOptions),與 MemoCellSlot 那條路同源
               />
+              </PickMemoryContext.Provider>
               </span>
             </div>
           )

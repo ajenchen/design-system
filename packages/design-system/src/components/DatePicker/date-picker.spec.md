@@ -42,7 +42,7 @@ DatePicker 是**單一日期**的輸入與顯示元件(form 場景選定絕對�
 
 單日的開關由元件與草稿一起管理，避免漏掉提交或讓表格停在編輯狀態。
 
-- 要確認時，`date-picker.tsx` 的 `handleConfirm` 呼叫 `onChange` 再關閉。
+- 要確認時，`date-picker.tsx` 的 `handleConfirm` 送出再關閉;值沒變只關閉,不呼叫 `onChange`(`../Field/field-controls.spec.md`「重選目前這一項要不要通知？」)。
 - `needConfirm=false` 又只選日期時，選日即關閉。帶時間時選日、選時間都不關，按「確定」才收起（見「showTime」的「行為」）。
 - Esc 或點浮層外可收起面板:要確認時 = 放棄這次的選擇、欄位回到原值;不用確認時選了就已送出。時間選擇器沒有「要確認」這一種,每選一格就送出(`../TimePicker/time-picker.spec.md`「驗證時機」)。
 

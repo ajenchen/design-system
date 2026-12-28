@@ -116,7 +116,7 @@ function formatTime(
 }
 
 // 同一個時刻的兩種寫法(有沒有寫秒)算同一個
-const timeKey = (iso: string) => { const parts = isoToTimeParts(iso); return parts ? timePartsToString(parts, true) : iso }
+const timeKeyOf = (showSeconds: boolean) => (iso: string) => { const parts = isoToTimeParts(iso); return parts ? timePartsToString(parts, showSeconds) : iso }
 
 // ── Disabled time callback ──────────────────────────────────────────────────
 // `Step` / `buildRange` / `TimeColumn`(內部欄位實作)拔掉,改 import `TimeColumns` primitive。
@@ -268,7 +268,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const ownTree = useOwnTreeEvents()
 
     // 面板照這個值畫:選了就送出,產品還沒存完時接著最後選的那個改(use-late-pick.ts)
-    const [latest, pick] = useLatePick(value ?? '', open, timeKey, onChange)
+    const [latest, pick] = useLatePick(value ?? '', open, timeKeyOf(showSeconds), onChange)
     const currentParts = React.useMemo(() => isoToTimeParts(latest), [latest])
     // 停用清單:`disabledTime` 給的,加上「選了也沒有時刻可用」的那一格(time-columns.tsx withEmptySlotsDisabled)
     const disabledAt = React.useMemo(() => {

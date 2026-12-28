@@ -3,6 +3,17 @@ import { useLatest } from '@/design-system/hooks/effects'
 
 const picks = new WeakSet<object>()
 
+/** 送出、產品還沒換上的那幾次:「從這個值」→「改成這個值」,一次接一次 */
+export type PickMemory = Map<unknown, unknown>
+/**
+ * @internal 選完就從畫面拿掉的控件(選單的單選、表格格子的編輯器)用外面給的這一份:記在自己身上的話,再打開就忘了剛送出過,
+ * 使用者選回原來那一項會被當成沒有變。給的人:`DropdownMenu` 的根、`DataTable` 的每一格。
+ */
+export const PickMemoryContext = React.createContext<PickMemory | null>(null)
+
+/** 從這個值一路接下去,最後送出的是哪一個 */
+const lastFrom = (memory: PickMemory, key: unknown) => { while (memory.has(key)) key = memory.get(key); return key }
+
 /**
  * @internal 改值就通知的控件共用:改完跟現在一樣 → 沒有變,不通知(收清單、還焦點由呼叫端照做)。
  * 產品晚一點才換上時,手上還是舊的值:中間送過別的就照送,最後一下才算數。所以改值的每一條路(清除也是)都要經過同一支:
@@ -12,16 +23,18 @@ const picks = new WeakSet<object>()
  */
 export function usePick<T>(value: T, send?: (next: T) => void, keyOf: (value: T) => unknown = (v) => v): (next: T) => void {
   const latest = useLatest({ value, send, keyOf })
-  // 送出、產品還沒換上的那幾次;到了的連同更早的拿掉,到的不是自己送的就全部不算
-  const sent = React.useRef<unknown[]>([])
+  const [own] = React.useState<PickMemory>(() => new Map())
+  const memory = React.useContext(PickMemoryContext) ?? own
   const key = keyOf(value)
-  React.useEffect(() => { sent.current = sent.current.slice(sent.current.indexOf(key) + 1 || Infinity) }, [key])
+  // 換上了 → 走到這個值的那幾步拿掉
+  React.useEffect(() => { memory.forEach((_, from) => { if (lastFrom(memory, from) === key) memory.delete(from) }) }, [memory, key])
   const pick = React.useCallback((next: T) => {
-    const now = latest.current, picked = now.keyOf(next)
-    if (picked === now.keyOf(now.value) && [picked, ...sent.current].pop() === picked) return
-    sent.current.push(picked)
+    const now = latest.current, picked = now.keyOf(next), current = now.keyOf(now.value), last = lastFrom(memory, current)
+    if (picked === current && last === current) return
+    memory.delete(picked)
+    if (last !== picked) memory.set(last, picked)
     now.send?.(next)
-  }, [latest])
+  }, [latest, memory])
   picks.add(pick)
   return send && picks.has(send) ? send : pick
 }

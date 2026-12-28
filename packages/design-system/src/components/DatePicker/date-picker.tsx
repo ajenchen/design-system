@@ -163,9 +163,9 @@ function isoToDate(iso: string | null | undefined): Date | undefined {
   return date
 }
 
-/** 同一天、同一個時刻的兩種寫法(有沒有寫秒)算同一個(TimePicker/use-late-pick.ts) */
-const isoKey = (iso: string | null) => String(isoToDate(iso)?.getTime() ?? iso ?? '')
-const rangeKey = (range: [string | null, string | null]) => range.map(isoKey).join('/')
+/** 欄位上看起來一樣的算同一個:只選日期的比那一天,不寫秒的比到分(TimePicker/use-late-pick.ts) */
+const isoKeyOf = (showTime: boolean, showSeconds: boolean) => (iso: string | null) =>
+  String(isoToDate(iso?.slice(0, !showTime ? 10 : showSeconds ? 19 : 16))?.getTime() ?? iso ?? '')
 
 /** 瀏覽器認月份只看前三個字母:「Juli」「octobre」「Mayo」也讀得懂 */
 const TYPED_MONTH = '((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\p{L}*)'
@@ -672,7 +672,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const popupId = React.useId()
     const [draft, setDraft] = React.useState<string | null>(value ?? null)
     // 不需確認:選了就送出,產品還沒存完時面板接著最後選的那個改(TimePicker/use-late-pick.ts);欄位上的字照舊讀 value
-    const [picked, pick] = useLatePick(value ?? null, open, isoKey, (next) => onChange?.(next ?? ''))
+    const [picked, pick] = useLatePick(value ?? null, open, isoKeyOf(showTime, showSeconds), (next) => onChange?.(next ?? ''))
     const timePanelFormat = useTimePanelFormat(locale, showSeconds, formatOptions)
     // 空白提示字的時間段跟面板同一份 12 / 24:24 小時照舊「YYYY/MM/DD HH:MM」,12 小時 zh-TW「YYYY/MM/DD 上午/下午HH:MM」【AI 推導】
     // (時間段沿用改前不寫秒的寫法)
@@ -1338,7 +1338,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     const [open, setOpen] = React.useState(defaultOpen)
     const [draft, setDraft] = React.useState<[string | null, string | null]>(value ?? [null, null])
     // 不需確認時面板照這個值畫、接著它改(同單日;TimePicker/use-late-pick.ts);兩顆端點鈕上的字照舊讀 value
-    const [picked, pick] = useLatePick<[string | null, string | null]>(value ?? [null, null], open, rangeKey, onChange)
+    const [picked, pick] = useLatePick<[string | null, string | null]>(value ?? [null, null], open, (ends) => ends.map(isoKeyOf(showTime, showSeconds)).join('/'), onChange)
     const [activeEnd, setActiveEnd] = React.useState<'start' | 'end'>('start')
 
     // 2026-07-05 D4 focus 回復:Range 只用 PopoverAnchor(start/end button 自行 onClick 開啟),
