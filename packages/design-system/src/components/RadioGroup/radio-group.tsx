@@ -149,7 +149,8 @@ const RadioGroup = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @__P
     // 放進 Field 時,Field 依 RadioGroup 宣告的 fieldLayout='block' 走區塊佈局(不給 min-h,靠第一個選項列自帶的
     // py = (field-height − 1lh) / 2 把第一行中線推到 field-height / 2,見 field.tsx「Control area」)。純顯示只剩一行字,
     // 沿用同一個選項列幾何(selectionItemStyles),值的中線才會跟同排其他欄位的值同高(修前高 5.5 / lg 7.5px)。
-    const viewRowClass = fieldCtx?.hasFieldWrapper === true ? selectionItemStyles({ size: resolvedBoxSize }) : undefined
+    // 只借它的上下留白:選項列是 flex(圓 + 字並排),這裡只有字,留著 flex 字會變成不縮的一塊,長網址畫到欄位外
+    const viewRowClass = fieldCtx?.hasFieldWrapper === true ? cn(selectionItemStyles({ size: resolvedBoxSize }), 'block') : undefined
     return <div aria-labelledby={labelledBy} {...restDomProps} ref={setRef} role="group" className={cn(selectionGroupLayoutClass(), className)}>{valueText(cn(viewRowClass, viewTextClass))}</div>
   }
 
