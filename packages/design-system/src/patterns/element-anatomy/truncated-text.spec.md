@@ -125,4 +125,5 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 - `link-input.spec.md`
 - `people-picker.spec.md`
 - `select-menu-unrestricted.spec.md`
+- `select.spec.md`
 - `steps.spec.md`

@@ -774,6 +774,7 @@ SegmentedControl 與 FieldControlGroup 的相鄰兩格重疊 1px,兩格的框疊
 - `description-list.spec.md`
 - `file-item.spec.md`
 - `notice.spec.md`
+- `select.spec.md`
 - `separator.spec.md`
 - `skeleton.spec.md`
 - `slider.spec.md`
