@@ -11,12 +11,12 @@
 
 import { flushSync } from 'react-dom'
 import { sizeOf } from '@/design-system/lib/in-step'
-import { FIT_EPSILON_PX, layoutContentInlineSize } from '@/design-system/lib/layout-box'
+import { FIT_EPSILON_PX, layoutContentInlineSize, px } from '@/design-system/lib/layout-box'
 
 /** 一列怎麼算。寫跟讀分開:每一步大家都做完才走下一步,瀏覽器排版的次數跟列數無關 */
 export interface Room {
   /** 寫:內容換過才做,全部攤開 */
-  open(): void
+  open?(): void
   /** 讀:每個多寬 */
   read(): void
   /** 全部露出來,這一格要多寬 */
@@ -28,9 +28,11 @@ export interface Room {
   /** 這一格這麼寬,露得了幾個 */
   pick(px: number): number
   /** 寫:還有沒量過的「+N」,先把字改上去;回傳要不要讀 */
-  ask(): boolean
+  ask?(): boolean
   /** 讀:剛改上去的字多寬 */
-  readPlus(): void
+  readPlus?(): void
+  /** 這一格這麼寬,跟上一次一樣全部露得出來、也不必借右邊的空隙 */
+  keeps?(px: number): boolean
   /** 寫:收成這麼多個。回傳裡面要看著的與現在多寬 */
   fold(count: number, px: number): Map<Element, number>
 }
@@ -49,6 +51,9 @@ export interface RoomEntry {
   room?: Room
   /** 上一次算完時這一格多寬、裡面的各多寬:一樣就不重算 */
   px?: number
+  /** 上一次算完時的間隔,與這一格自己的內外距 */
+  gap?: number
+  own?: number
   inside?: Map<Element, number>
   /** 看著的:這一格、外層與裡面的每一個 */
   seen?: Set<Element>
@@ -82,25 +87,32 @@ const dropWhole = ([host, held]: [HTMLElement, HTMLElement]): void => {
   if (host.dataset.overflowHost === '') host.style.removeProperty('min-inline-size')
 }
 
+/** 墊片要扣掉的:間隔,與這一格的最窄寬、留位內距、外距(外層本來就算進去了) */
+function spacingOf(entry: RoomEntry): Pick<RoomEntry, 'gap' | 'own'> {
+  const parts = partsOf(entry)
+  if (!parts) return {}
+  const [host, held] = parts, cs = getComputedStyle(held), scale = (px(getComputedStyle(host.ownerDocument.documentElement).fontSize) || 16) / 16
+  return {
+    // 間隔有兩種:寫死 px 的(行內,Combobox 唯讀、停用)照記;跟瀏覽器字級走的換算成字級 16 時的數,field.css 才認得,字級變了也不必重記
+    gap: px(host.style.columnGap) || Math.round(px(getComputedStyle(host).columnGap) / scale),
+    own: Math.max(held === entry.slot ? entry.room!.least() : 0, px(cs.paddingLeft) + px(cs.paddingRight)) + px(cs.marginLeft) + px(cs.marginRight),
+  }
+}
+
 function fit(entries: Iterable<RoomEntry>): void {
   const rows = [...entries].flatMap((entry) => {
     // 藏著的(沒打開的分頁)沒有版面:不量、不記。出現時這一格會變寬,那時再算
     if (!entry.slot.getClientRects()[0]) return []
     const fresh = !entry.room
-    return [{ entry, fresh, room: (entry.room ??= entry.start()), parts: partsOf(entry), gap: 0, own: 0, px: 0, count: 0 }]
+    return [{ entry, fresh, room: (entry.room ??= entry.start()), parts: partsOf(entry), px: 0, count: 0 }]
   })
-  for (const { fresh, room } of rows) if (fresh) room.open()
-  // 間隔有兩種:寫死 px 的(行內,Combobox 唯讀、停用)照記;跟瀏覽器字級走的換算成字級 16 時的數,field.css 才認得,字級變了也不必重記
-  const scale = rows[0] ? (parseFloat(getComputedStyle(rows[0].entry.slot.ownerDocument.documentElement).fontSize) || 16) / 16 : 1
-  for (const row of rows) {
-    row.room.read()
-    if (!row.parts) continue
-    const [host, held] = row.parts, cs = getComputedStyle(held), px = (value: string) => parseFloat(value) || 0
-    row.gap = px(host.style.columnGap) || Math.round(px(getComputedStyle(host).columnGap) / scale)
-    // 這一格的最窄寬與留位內距,外層本來就算進去了
-    row.own = Math.max(held === row.entry.slot ? row.room.least() : 0, px(cs.paddingLeft) + px(cs.paddingRight)) + px(cs.marginLeft) + px(cs.marginRight)
+  for (const { fresh, room } of rows) if (fresh) room.open?.()
+  for (const { room, entry } of rows) {
+    room.read()
+    Object.assign(entry, spacingOf(entry))
   }
-  for (const { parts, room, gap, own, entry } of rows) {
+  for (const { parts, room, entry } of rows) {
+    const { gap = 0, own = 0 } = entry
     const whole = Math.max(0, room.whole() - own)
     if (parts) putWhole(parts, Math.min(whole, Math.max(0, room.some() - own)), whole, gap)
     if (parts?.[1] === entry.slot) put(entry.slot, 'min-inline-size', `${room.least()}px`)
@@ -112,8 +124,8 @@ function fit(entries: Iterable<RoomEntry>): void {
   let asking = rows
   do {
     for (const row of asking) row.count = row.room.pick(Math.max(1, row.px))
-    asking = asking.filter(({ room }) => room.ask())
-    for (const { room } of asking) room.readPlus()
+    asking = asking.filter(({ room }) => room.ask?.())
+    for (const { room } of asking) room.readPlus?.()
   } while (asking.length)
   for (const { entry, room, count, px } of rows) {
     entry.inside = room.fold(count, px)
@@ -147,6 +159,10 @@ function onSizes(entries: ResizeObserverEntry[]): void {
     if (target === entry.outer) return stale.has(entry) || (entry.turned!() && stale.add(entry))
     const own = target === entry.slot
     if (Math.abs(((own ? entry.px : entry.inside?.get(target)) ?? -1) - width) <= FIT_EPSILON_PX) return
+    if (own && entry.room?.keeps?.(width)) {
+      const now = spacingOf(entry)
+      if (now.gap === entry.gap && now.own === entry.own) return void (entry.px = width) // 只是變寬變窄,照樣全部放得下:跟上一次一樣,不重算
+    }
     if (!own) entry.room = undefined // 裡面的變寬變窄(字型、密度):每個都重量
     inner ||= !own
     stale.add(entry)

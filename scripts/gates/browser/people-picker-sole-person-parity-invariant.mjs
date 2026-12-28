@@ -1831,17 +1831,17 @@ const SOURCE_MUTANTS = [
   { id: 'gap-fixed-alone', group: 'late', what: '寫死寬的不看外層就借箭頭前的空隙:剛好佔滿外層時比 0.1.0-beta.167 多露(修前)', file: OVERFLOW, red: ['people-fixed-alone', 'people-outer-only'],
     apply: (s) => replaceOnce(s, /return !!row &&/, 'return !!(frame as HTMLElement).style.width || !!row &&') },
   { id: 'gap-row-refused', what: '跟標題、按鈕同排的填滿寬不借箭頭前的空隙:差幾 px 就少露一兩位', group: 'late', file: OVERFLOW, red: ['people-fixed-alone', 'people-outer-only'],
-    apply: (s) => replaceOnce(s, /row\.clientWidth - layoutBorderBox\(frame\)\.width > 1/, 'false') },
+    apply: (s) => replaceOnce(s, /row\.clientWidth - layoutInlineSize\(frame\) > 1/, 'false') },
   { id: 'plus-over-padding', what: '唯讀、停用的標籤欄位量「+N」時沒有扣掉左右內距:「+N」被裁一截', group: 'tags', file: TAG_LIST, red: ['plus-whole'],
     apply: (s) => replaceOnce(s, /\(parseFloat\(paddingLeft\) \|\| 0\) \+ \(parseFloat\(paddingRight\) \|\| 0\) : 0/, '0 : 0') },
   { id: 'gap-grid-refused', group: 'late', what: '只認 flex 同排有別的東西:兩欄的格線裡、外層有內距時差幾 px 就少露(修前)', file: OVERFLOW, red: ['people-fixed-alone', 'people-outer-only'],
-    apply: (s) => replaceOnce(s, /row\.clientWidth - layoutBorderBox\(frame\)\.width > 1/, '/flex/.test(getComputedStyle(row).display) && inFlow(row) > 1') },
+    apply: (s) => replaceOnce(s, /row\.clientWidth - layoutInlineSize\(frame\) > 1/, '/flex/.test(getComputedStyle(row).display) && inFlow(row) > 1') },
   { id: 'gap-padding-refused', group: 'late', what: '外層的寬扣掉內距才比:單獨放在有內距的容器裡差幾 px 就少露', file: OVERFLOW, red: ['people-fixed-alone'],
-    apply: (s) => replaceOnce(s, /row\.clientWidth - layoutBorderBox/, 'row.clientWidth - 2 * parseFloat(getComputedStyle(row).paddingLeft) - layoutBorderBox') },
+    apply: (s) => replaceOnce(s, /row\.clientWidth - layoutInlineSize/, 'row.clientWidth - 2 * parseFloat(getComputedStyle(row).paddingLeft) - layoutInlineSize') },
   { id: 'gap-grid-stacked', group: 'late', what: '只有一欄、往下排的格線也當成同排:佔滿了還借空隙', file: OVERFLOW, red: ['people-fixed-alone'],
-    apply: (s) => replaceOnce(s, /row\.clientWidth - layoutBorderBox\(frame\)\.width > 1/, "(/grid/.test(getComputedStyle(row).display) || $&)") },
+    apply: (s) => replaceOnce(s, /row\.clientWidth - layoutInlineSize\(frame\) > 1/, "(/grid/.test(getComputedStyle(row).display) || $&)") },
   { id: 'gap-fill-alone', group: 'late', what: '填滿寬單獨放也借箭頭前的空隙:跟 0.1.0-beta.167 不同', file: OVERFLOW, red: ['people-fixed-alone', 'people-outer-only'],
-    apply: (s) => replaceOnce(s, /row\.clientWidth - layoutBorderBox\(frame\)\.width > 1/, 'true') },
+    apply: (s) => replaceOnce(s, /row\.clientWidth - layoutInlineSize\(frame\) > 1/, 'true') },
   { id: 'outer-unwatched', group: 'late', what: '不看外層:寫死寬的欄位,外層拖窄再拖寬,頭像收著回不來(修前)', file: HUG_ROOM, red: ['people-outer-only'],
     apply: (s) => replaceOnce(s, /, \.\.\.\(entry\.outer \? \[entry\.outer\] : \[\]\)\]/, ']') },
   { id: 'width-once', group: 'later', what: '那一格多寬只量第一次,之後照舊的', file: HUG_ROOM, red: ['drag-back', 'shown-quiet', 'mixed-later'],
@@ -1913,7 +1913,7 @@ const SCROLL_ROWS = [{ id: 'people-scrollbar', group: 'scrollbar', show: 'late-i
   return [bad.length === 0, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 4).join(';')}` : `${cells} 格都相同(捲軸 ${bar}px)`]
 } }]
 const SCROLL_MUTANTS = [{ id: 'gap-scrollbar-counted', group: 'scrollbar', what: '捲軸也算空隙:剛好佔滿卻多露,頭像貼到外框', file: OVERFLOW, red: ['people-scrollbar'],
-  apply: (s) => replaceOnce(s, /row\.clientWidth - layoutBorderBox/, 'row.offsetWidth - layoutBorderBox') }]
+  apply: (s) => replaceOnce(s, /row\.clientWidth - layoutInlineSize/, 'row.offsetWidth - layoutInlineSize') }]
 /** 判定時把紅的列連同量到的值再印在最後:CI 只留每一支的最後 40 行,紅的常常在前面被截掉 */
 const runSource = async (selftestMode, shard) => {
   const red = [], rows = selftestMode ? SOURCE_ROWS : SOURCE_ROWS.map((row) => ({ ...row, run: async (at) => { const [ok, detail] = await row.run(at); if (!ok) red.push(`  ✗ ${row.id} | ${detail}`); return [ok, detail] } }))

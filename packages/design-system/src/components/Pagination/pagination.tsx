@@ -22,7 +22,7 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { isStrayRepeat } from '@/design-system/lib/press-run'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { inStep, sharedSizes, type Run } from '@/design-system/lib/in-step'
-import { layoutBorderBox } from '@/design-system/lib/layout-box'
+import { layoutInlineSize, px } from '@/design-system/lib/layout-box'
 import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { handFocusTo, isFocusLost } from '@/design-system/lib/overlay-focus-return'
 import { watchSpacing } from '@/design-system/lib/watch-child-sizes'
@@ -76,10 +76,9 @@ type PaginationSlot = number | 'ellipsis-start' | 'ellipsis-end'
  */
 const NARROW_TIERS = 5 // 0 full / 1 no-sizer / 2 compact-pages / 3 pages-only / 4 no-boundary(砍頭尾)
 
-/** 這一階需要多寬。跟可用寬(clientWidth)同一種單位 = 版面盒;量畫面上的寬在 Dialog 開場縮放時會偏小、降階降少了(lib/layout-box.ts,2026-11-29 BL-040) */
-function widthOf(nav: HTMLElement): number {
-  const kids = Array.from(nav.children)
-  return kids.reduce((sum, kid) => sum + layoutBorderBox(kid).width, 0) + (parseFloat(getComputedStyle(nav).columnGap || '0') || 0) * (kids.length - 1)
+/** 各塊的寬加總。算這一階需要多寬時,跟可用寬(clientWidth)同一種單位 = 版面盒;量畫面上的寬在 Dialog 開場縮放時會偏小、降階降少了(lib/layout-box.ts,2026-11-29 BL-040) */
+function widthOf(nav: HTMLElement, of: (kid: HTMLElement) => number): number {
+  return (Array.from(nav.children) as HTMLElement[]).reduce((sum, kid) => sum + of(kid), 0)
 }
 
 /** 這次畫面更新裡要量的分頁列:第一列的 layout effect 替大家一起量(做法同 lib/hug-room.ts),外層在自己的 layout effect 裡讀到的就是定案的樣子 */
@@ -94,6 +93,8 @@ function useNarrowTier(navRef: React.RefObject<HTMLElement | null>, shown: boole
   /** 寫在分頁列上的最窄;跟元素上的不同 = 產品自己寫了,不動它 */
   const wroteRef = React.useRef('')
   const rewatchRef = React.useRef(() => {})
+  /** 上一趟在完整形態、什麼都不用改時各塊的寬(取整數)加總;重畫過就歸零 */
+  const quietRef = React.useRef(0)
   /** 換階那一刻整列的控件(原順序),與握著焦點的是第幾顆(不在這一列 = -1) */
   const heldRef = React.useRef<{ all: HTMLElement[]; at: number } | null>(null)
   /** 換頁拿掉頁碼那一刻,焦點在這一列裡(React 拿掉那一格之前先呼叫它的 ref) */
@@ -114,30 +115,38 @@ function useNarrowTier(navRef: React.RefObject<HTMLElement | null>, shown: boole
     if (!nav) fresh.add(measure)
     const first = nav?.firstElementChild as HTMLElement | null | undefined
     if (!nav || !first) return
+    // 只是容器變寬變窄,完整形態照樣放得下 → 跟上一趟一樣,不重算(一頁上百條一起拖時省得最多;BL-1478)。
+    // 字型晚到會改到各塊的寬、換密度會改到排版條件,都照舊重量;藏著時按鈕的高是 0,也對不上
+    const style = getComputedStyle(nav) // 活的:下面改了樣式再讀,讀到的是改後的
+    const layout = `${style.columnGap}|${nav.querySelector('button')?.offsetHeight}`
+    const blocks = widthOf(nav, (kid) => kid.offsetWidth)
+    if (blocks === quietRef.current && layout === layoutRef.current && needRef.current[0] <= nav.clientWidth) return
     // 整塊藏著(例:切到別的分頁)時量到的全是 0:不量、留著原本的階,切回來第一格才不會用錯的階畫。不看寬是不是 0:旁邊的標題把整排佔滿時也是 0,那時要收
     if (!nav.getClientRects().length) return
     const was = nav.getBoundingClientRect().width
     // 密度換了 = 每一階的寬都變了,記下的是舊密度的。清掉重量,不然換回較窄的密度時放不回來
-    const layout = `${getComputedStyle(nav).columnGap}|${nav.querySelector('button')?.offsetHeight}`
     if (layout !== layoutRef.current) { layoutRef.current = layout; needRef.current = [] }
     yield
     if (first.style.width) first.removeAttribute('style')
     yield
     const t = tierRef.current
-    const need = widthOf(nav)
-    needRef.current[t] = Math.max(needRef.current[t] ?? 0, need)
-    const spare = (needRef.current[0] ?? 0) - need
-    const own = layoutBorderBox(first).width
-    const stood = first.getBoundingClientRect()
+    const needs = needRef.current
+    const need = widthOf(nav, layoutInlineSize) + px(style.columnGap) * (nav.children.length - 1)
+    needs[t] = Math.max(needs[t] ?? 0, need)
+    const spare = (needs[0] ?? 0) - need
     const alone = !first.nextElementSibling
     // 產品把完整形態改成別的排法時不多要:多要的寬會推走旁邊那一塊
-    const asks = spare > 0 && (alone || getComputedStyle(nav).justifyContent === 'space-between')
+    const asks = spare > 0 && (alone || style.justifyContent === 'space-between')
+    // 多要的那一下才用得到,不必每一步都量
+    const own = asks ? layoutInlineSize(first) : 0
+    const stood = asks && alone ? first.getBoundingClientRect() : null
+    quietRef.current = t || asks ? 0 : blocks
     // 不准比收到底還窄,同一排會縮的(標題)才會繼續讓。只跟自己有關,旁邊怎麼變都不會過期;
     // 知道收到底多寬之後每一階都寫著:只寫在最後一階的話,有兩階一樣寬時會來回換。
     // 不寫成外層的比例(`100%`):放在格線裡時,瀏覽器分欄寬先把比例當 0,等於沒有最窄
-    const last = needRef.current[NARROW_TIERS - 1]
+    const last = needs[NARROW_TIERS - 1]
     const floor = last ? `${Math.ceil(last)}px` : ''
-    const ours = nav.style.minWidth ? nav.style.minWidth === wroteRef.current : getComputedStyle(nav).minWidth === '0px'
+    const ours = nav.style.minWidth ? nav.style.minWidth === wroteRef.current : style.minWidth === '0px'
     yield
     if (ours && floor !== wroteRef.current) nav.style.minWidth = wroteRef.current = floor
     if (asks) Object.assign(first.style, { width: `${own + spare}px`, minWidth: 'max-content', flexShrink: '1' })
@@ -145,9 +154,10 @@ function useNarrowTier(navRef: React.RefObject<HTMLElement | null>, shown: boole
     const avail = nav.clientWidth
     // 上面寫的改到自己的寬:先不看,下一格再接著看(重畫改到的由 lib/in-step.ts 做,所以換階要回 `true`)
     if (nav.getBoundingClientRect().width !== was) rewatchRef.current()
-    const box = first.getBoundingClientRect()
-    const lean = asks && alone ? (stood.left - box.left) / (box.width - stood.width || 1) : 0
-    if (lean > 0.25) first.style.justifyContent = lean > 0.75 ? 'right' : 'center'
+    if (stood) {
+      const box = first.getBoundingClientRect(), lean = (stood.left - box.left) / (box.width - stood.width || 1)
+      if (lean > 0.25) first.style.justifyContent = lean > 0.75 ? 'right' : 'center'
+    }
     const goTo = (next: number) => {
       const all = Array.from(nav.querySelectorAll<HTMLElement>('button, [role="combobox"]'))
       heldRef.current ??= { all, at: all.findIndex((el) => el.contains(document.activeElement)) }
@@ -156,12 +166,12 @@ function useNarrowTier(navRef: React.RefObject<HTMLElement | null>, shown: boole
     }
     if (need > avail + 0.5 && t < NARROW_TIERS - 1) return goTo(t + 1)
     // 上一階沒有記錄(剛清掉)→ 放回去量一次;放不下會再收下來,這時就有記錄了,不會重試
-    else if (t > 0 && (needRef.current[t - 1] ?? 0) <= avail + 0.5) return goTo(t - 1)
+    else if (t > 0 && (needs[t - 1] ?? 0) <= avail + 0.5) return goTo(t - 1)
   }, [navRef, tierRef])
 
   // 這兩支要在任何一列開始量之前跑完,所以用 insertion effect(比同一次更新的每一支 layout effect 都早)
   React.useInsertionEffect(() => { needRef.current = [] }, [contentKey])
-  React.useInsertionEffect(() => { fresh.add(measure); return () => { fresh.delete(measure) } })
+  React.useInsertionEffect(() => { quietRef.current = 0; fresh.add(measure); return () => { fresh.delete(measure) } })
   useLayoutEffect(() => {
     // 握著焦點的那一顆不見了,不掉到 body;焦點已在別處就不搶。收掉的照「鍵盤移除接力」交給旁邊那一顆(下一個 → 上一個);
     // 產品從外面換頁時整排都換過,旁邊那一顆沒有意義 → 目前頁
@@ -199,7 +209,7 @@ function getPaginationRange(
   page: number,
   totalPages: number,
   siblingCount: number,
-  boundaryCount: number = BOUNDARY_COUNT,
+  boundaryCount: number,
 ): PaginationSlot[] {
   const range = (start: number, end: number) =>
     Array.from({ length: end - start + 1 }, (_, i) => start + i)
@@ -346,7 +356,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
     const safePageSize = Math.max(1, Math.floor(pageSize))
     const totalPages = Math.max(1, Math.ceil(total / safePageSize))
     const current = Math.min(Math.max(page, 1), totalPages)
-    const hasSizeChangerAtFull = !!pageSizeOptions && pageSizeOptions.length > 0
+    const hasSizeChangerAtFull = !!pageSizeOptions?.length
     // 階梯:0 全開 / 1 收每頁筆數 / 2 格位 7→5 / 3 再收資訊文字 / 4 砍頭尾頁碼(最後一階)
     const hasSizeChanger = hasSizeChangerAtFull && tier < 1
     const showTotalNow = showTotal && tier < 3
@@ -375,19 +385,14 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
     //   四周淨空恢復成真實的視覺空間(鈕與鈕之間 gap 4px、上下是頁面留白),依 focus-canonical
     //   `:485`「≥ 4px 往外」就是往外。這也回答了 user 的原則問題:判準看的是**視覺上**的空間,
     //   技術性的裁切副作用不算正當障礙。
+    const step = (startIcon: typeof ChevronLeft, label: string, by: number, disabled: boolean) => (
+      <li>
+        <Button variant="text" size="sm" iconOnly startIcon={startIcon} aria-label={label} disabled={disabled} onClick={() => goTo(current + by)} />
+      </li>
+    )
     const pageList = (
       <ul className="flex items-center gap-1">
-        <li>
-          <Button
-            variant="text"
-            size="sm"
-            iconOnly
-            startIcon={ChevronLeft}
-            aria-label={prevAriaLabel}
-            disabled={current <= 1}
-            onClick={() => goTo(current - 1)}
-          />
-        </li>
+        {step(ChevronLeft, prevAriaLabel, -1, current <= 1)}
         {slots.map((slot) =>
           typeof slot === 'number' ? (
             <li key={slot} ref={pageSlotRef}>
@@ -419,17 +424,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
             </li>
           ),
         )}
-        <li>
-          <Button
-            variant="text"
-            size="sm"
-            iconOnly
-            startIcon={ChevronRight}
-            aria-label={nextAriaLabel}
-            disabled={current >= totalPages}
-            onClick={() => goTo(current + 1)}
-          />
-        </li>
+        {step(ChevronRight, nextAriaLabel, 1, current >= totalPages)}
       </ul>
     )
 

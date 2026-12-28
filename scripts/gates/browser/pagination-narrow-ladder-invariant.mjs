@@ -762,7 +762,7 @@ const PLACE_MUTANTS = [
   ['直排裡不准比內容窄(修前)', (src) => replaceOnce(src, /flex min-w-0 max-w-full/, 'flex min-w-0'), ['凸出', '旁邊變了']],
   ['收了就跟外層少要一點寬(修前)', (src) => replaceOnce(src, /const asks = /, 'const asks = false && '), ['太早收', '放不回來']],
   ['多要的寬一律留在右邊', (src) => replaceOnce(src, /if \(lean > 0\.25\) [^\n]+/, ''), ['位置']],
-  ['產品改成置中也照樣多要', (src) => replaceOnce(src, /alone \|\| getComputedStyle\(nav\)\.justifyContent === 'space-between'/, 'true'), ['位置']],
+  ['產品改成置中也照樣多要', (src) => replaceOnce(src, /alone \|\| style\.justifyContent === 'space-between'/, 'true'), ['位置']],
   ['跟標題平分這一排', (src) => replaceOnce(src, /flex min-w-0 max-w-full/, 'flex min-w-0 max-w-full flex-1'), ['太早收', '位置']],
   ['收到底還被旁邊擠窄', (src) => replaceOnce(src, /const floor = [^\n]+/, "const floor = ''"), ['凸出', '位置', '旁邊變了']],
   ['把旁邊當時的下限寫成數字', (src) => replaceOnce(src, /const floor = [^\n]+/, "const beside = nav.parentElement!.querySelector<HTMLElement>('[data-least]')\n    const floor = beside ? `min(${needRef.current[0]}px, 100% - ${Number(beside.dataset.least) + 8}px)` : ''"), ['凸出', '位置', '旁邊變了']],
