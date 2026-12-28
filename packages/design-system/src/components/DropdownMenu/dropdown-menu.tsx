@@ -17,7 +17,7 @@ import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { ANCHOR_VISIBILITY_CLASS, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
-import { markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input-modality'
+import { isPointerStill, markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input-modality'
 import { readOnceAs, treatTouchAsHover } from '@/design-system/lib/touch-hover'
 import { useWindowedRowAttributes } from '@/design-system/lib/windowed-rows'
 import { MenuBody } from './dropdown-menu-rows'
@@ -106,9 +106,10 @@ const radixGrab = (consumer: PointerHandler) => (e: React.PointerEvent<HTMLDivEl
 type PointerHandler = React.PointerEventHandler<HTMLDivElement> | undefined
 // 鍵盤在搬反白時,滑鼠「離開」某一列不搶焦點(真的移到別列才搶,見 radixGrab):清單自己捲了、滑鼠底下換了一列,瀏覽器也會補發離開,Radix 收到就把焦點收回選單再落到第一項(dropdown-menu.spec.md「浮層規格」開著時變矮)。
 // `byKeyboard`(只有離開才給):寫成 pen = 選單收焦點的那一次讀不到滑鼠;子選單觸發項自己的那一次(清掉開啟計時、寬限區)在前面,照舊讀到滑鼠
-// 滑鼠沒動、是內容在它底下動,也不算離開:沒反白的那一列(滑鼠從沒移到過),或落進的是自己打開的子選單。開在左側的子選單內容變寬,會先往右長、蓋到停在觸發項上的滑鼠,再擺回左邊;
-// 這之間只要有人先讀了版面,瀏覽器就補發一次離開,Radix 收走焦點,子選單自己關掉
-const stayed = ({ type, currentTarget, relatedTarget }: React.PointerEvent) => type === 'pointerleave' && (!currentTarget.matches('[data-highlighted]') || (relatedTarget instanceof Element && !!relatedTarget.closest(`[aria-labelledby="${currentTarget.id}"]`)))
+// 滑鼠沒動、卻落進另一層選單 = 那一層在它底下變大變小,也不算離開。開在左側的子選單內容變寬,會先往右長、蓋到停在觸發項上的滑鼠,再擺回左邊;
+// 這之間只要有人先讀了版面,瀏覽器就補發一次離開,Radix 收走焦點,子選單自己關掉。落在同一層的別列(滾輪捲過)照舊收
+const menuOf = (node: unknown) => (node instanceof Element ? node.closest('[data-radix-menu-content]') : null)
+const stayed = (e: React.PointerEvent) => { const to = e.type === 'pointerleave' && isPointerStill(e) && menuOf(e.relatedTarget); return !!to && to !== menuOf(e.currentTarget) }
 const touchAsHover = (consumer: PointerHandler, byKeyboard?: boolean) => (e: React.PointerEvent<HTMLDivElement>) => { consumer?.(e); if (byKeyboard || stayed(e)) e.pointerType = 'pen'; treatTouchAsHover(e) }
 // 子選單觸發項補兩次(2026-12-20 tb2 規格核對 M1):Radix 的 MenuSubTrigger 把自己的 whenMouse(開子選單計時)組進 props 再交給 MenuItemImpl,MenuItemImpl 又組一層自己的 whenMouse(反白 + 聚焦)—— 同一顆 move / leave 讀兩次 pointerType(@radix-ui/react-menu 2.2.4 dist/index.mjs
 // MenuSubTrigger 的 onPointerMove / onPointerLeave → MenuItemImpl 的同名 handler)。只補一次 = 只開子選單、不反白;疊兩次照 touch-hover.ts「疊在同一顆事件上」。每顆事件該補幾次由 test-hover-revealed-affordances.mjs 第 (4) 條從 Radix 原始碼數出來對帳。

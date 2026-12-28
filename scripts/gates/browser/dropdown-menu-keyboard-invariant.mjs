@@ -82,7 +82,8 @@
  *   PR 選單蓋住指標打開時,打開它的那一下放開(滑鼠、手指、右鍵選單長按)→ 沒選到項目、選單留著(項目自己接 onClick 的也沒跑到,外面只認「點外面」的浮層照樣關);按住拖到某一項再放開 → 選那一項(PRESS_CASES;judgeOpeningPress)。
  *      0.1.0-beta.168 前下拉選單的滑鼠與手指、右鍵選單的長按都會選到指標底下那一項。下拉選單自己給 id(產品可以給),右鍵選單不給。不用 story:DS 原始碼直接打包進空白頁
  *   SH 選單開著時視窗變矮(每次一點、一次很多)→ 目前那一項(子選單開著時 = 開它的那一項)還整列看得到;使用者自己捲走的不拉回(SHRINK_CASES;judgeMenuShrink)。
- *      同一段另有 LOAD_CASES:子選單開在左側、滑鼠停在開它的那一項不動,內容變寬變窄 → 還開著、反白的還是那一項(修前載入完就自己關掉)。
+ *      同一段另有 LOAD_CASES:子選單開在左側、滑鼠停在開它的那一項不動,內容變寬變窄 → 還開著、反白的還是那一項(修前載入完就自己關掉);
+ *      MOVE_CASES:滑鼠真的離開、用滾輪捲走、真的移到上一層 → 照平常收(不能為了上一條連這些都擋掉)。
  *      滑鼠停在選單上、用鍵盤走時也一樣,反白不換成別項;滑鼠移上子選單項、馬上按 ↓ 再移開,子選單不打開。
  *      0.1.0-beta.168 前落在選單外面看不到。不用 story:DS 原始碼直接打包進空白頁
  * 對照組(--selftest):在頁面上掛 capture 監聽把舊行為造回來 ——
@@ -329,9 +330,9 @@ const Loading = ({ reads }) => { const [width, set] = React.useState(0), box = R
   return <div ref={box}>{width ? <><div style={{ width }} />{PROJECTS.slice(0, 7).map((name) => <DropdownMenuItem key={name}>{name}</DropdownMenuItem>)}</> : <DropdownMenuItem disabled>載入中</DropdownMenuItem>}</div> }
 // 選項不動、只有寬度變:選項沒有重畫,滑鼠底下換掉的那一列收得到「離開」
 const Stretch = () => { const [width, set] = React.useState(180); window.__load = set; return <div style={{ width }} /> }
-const loads = (content) => <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-open style={{ position: 'fixed', left: 780, top: 20 }}>移到專案</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuSub><DropdownMenuSubTrigger>最近的專案</DropdownMenuSubTrigger><DropdownMenuSubContent>{content}</DropdownMenuSubContent></DropdownMenuSub>{rows().slice(0, 5)}</DropdownMenuContent></DropdownMenu>
+const loads = (content, id) => <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-open style={{ position: 'fixed', left: 780, top: 20 }}>移到專案</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuSub><DropdownMenuSubTrigger {...(id && { id })}>最近的專案</DropdownMenuSubTrigger><DropdownMenuSubContent>{content}</DropdownMenuSubContent></DropdownMenuSub>{rows().slice(0, 5)}</DropdownMenuContent></DropdownMenu>
 const MENUS = {
-  載入: loads(<Loading />), 載入時讀版面: loads(<Loading reads />), 只變寬: loads(<><Stretch />{rows().slice(0, 7)}</>),
+  載入: loads(<Loading />), 載入時讀版面: loads(<Loading reads />), 只變寬: loads(<><Stretch />{rows().slice(0, 7)}</>, 'recent' /* 產品自己給開它的那一項 id */),
   下拉: <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-open>移到專案</button></DropdownMenuTrigger><DropdownMenuContent>{rows()}</DropdownMenuContent></DropdownMenu>,
   右鍵: <ContextMenu><ContextMenuTrigger asChild><button type="button" data-open>合約.pdf</button></ContextMenuTrigger><ContextMenuContent>{rows()}</ContextMenuContent></ContextMenu>,
   子選單: <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-open>移到專案</button></DropdownMenuTrigger><DropdownMenuContent>{rows(0)}</DropdownMenuContent></DropdownMenu>,
@@ -355,6 +356,9 @@ const LOAD_CASES = [
   { name: '左側的子選單載入完變寬,產品同時讀了版面 → 還開著', menu: '載入時讀版面', load: [340] },
   { name: LOAD_BACK, menu: '只變寬', load: [340, 180] },
 ]
+// 上面那條不能連真的移開也擋掉。停在隔壁那一列 = 往子選單斜移的寬限區裡,Radix 不讓它反白,但滑鼠真的到過
+const MOVE_LEAVE = '停在隔壁那一列超過寬限時間,再直接離開選單 → 子選單關掉', MOVE_WHEEL = '滾輪把開著子選單的那一項捲走 → 子選單關掉', MOVE_UP = '從子選單的選項直接移到上一層的留白 → 那一項不再反白'
+const MOVE_CASES = [{ name: MOVE_LEAVE, menu: '只變寬', move: 'leave' }, { name: MOVE_WHEEL, menu: '子選單', move: 'wheel' }, { name: MOVE_UP, menu: '只變寬', move: 'up' }]
 const SHRINK_CASES = [
   { name: '下拉選單,一次矮 40 → 反白的還看得到', menu: '下拉', step: 40 },
   { name: '下拉選單,一次矮 400 → 反白的還看得到', menu: '下拉', step: 400 },
@@ -368,18 +372,21 @@ const SHRINK_CASES = [
   { name: '自己捲到最下面,反白的在上面 → 不拉回', menu: '下拉', step: 40, away: 'bottom' },
   { name: SHRINK_QUICK, menu: '子選單', quick: true },
   ...LOAD_CASES,
+  ...MOVE_CASES,
 ]
 const dropSubLeave = (src) => replaceOnce(src, /if \(byKeyboard \|\| stayed\(e\)\) \{ e\.pointerType = 'pen'; return readOnceAs\(e, 'pointerType', 'mouse'\) \} /, '')
 const SHRINK_MUTANTS = [
-  { id: '不跟(修前)', apply: (src) => replaceOnce(src, /if \(top > -1 && top < height\)/, 'if (false)'), red: SHRINK_CASES.filter((c) => !c.away && !c.quick && !c.load).map((c) => c.name) },
+  { id: '不跟(修前)', apply: (src) => replaceOnce(src, /if \(top > -1 && top < height\)/, 'if (false)'), red: SHRINK_CASES.filter((c) => !c.away && !c.quick && !c.load && !c.move).map((c) => c.name) },
   { id: '捲走了也拉回', apply: (src) => replaceOnce(src, /if \(top > -1 && top < height\)/, 'if (row)'), red: SHRINK_CASES.filter((c) => c.away).map((c) => c.name) },
   { id: '不認開著子選單的那一項', apply: (src) => replaceOnce(src, /\[role=menuitem\]\[data-state=open\],/, ''), red: ['子選單開著 → 開它的那一項還看得到'] },
   { id: '開著的不限選單項', apply: (src) => replaceOnce(src, /\[role=menuitem\](?=\[data-state=open\])/, ''), red: ['選單裡有展開的分組 → 反白的還看得到'] },
   { id: '捲動後補發的離開照樣收焦點', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => dropSubLeave(replaceOnce(src, /if \(byKeyboard \|\| stayed\(e\)\) e\.pointerType = 'pen'; /, '')), red: SHRINK_MOUSE },
   { id: '子選單項的離開照樣收焦點', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => dropSubLeave(src), red: SHRINK_MOUSE.slice(1) },
   { id: '子選單項的離開整個不理', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /return readOnceAs\(e, 'pointerType', 'mouse'\)/, 'return'), red: [SHRINK_QUICK] },
-  { id: '落進自己打開的子選單也算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /\(relatedTarget instanceof Element && !!relatedTarget\.closest\(/, '(false && !!(relatedTarget as Element).closest('), red: LOAD_CASES.map((c) => c.name) },
-  { id: '沒反白的那一列也算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /!currentTarget\.matches\('\[data-highlighted\]'\) \|\| /, ''), red: [LOAD_BACK] },
+  { id: '子選單自己變寬也算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /isPointerStill\(e\) && menuOf/, 'false && menuOf'), red: LOAD_CASES.map((c) => c.name) },
+  { id: '沒反白的那一列一律不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /return !!to && to !== menuOf\(e\.currentTarget\)/, "return (!!to && to !== menuOf(e.currentTarget)) || (e.type === 'pointerleave' && !e.currentTarget.matches('[data-highlighted]'))"), red: [MOVE_LEAVE] },
+  { id: '滑鼠沒動就一律不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /return !!to && to !== menuOf\(e\.currentTarget\)/, "return e.type === 'pointerleave' && isPointerStill(e)"), red: [MOVE_WHEEL] },
+  { id: '真的移到另一層也不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /isPointerStill\(e\) && menuOf/, 'menuOf'), red: [MOVE_UP] },
 ]
 /** 每一種變矮各一列;`selftest` = 逐個弄壞重跑。自己開瀏覽器(要改視窗高) */
 export async function runMenuShrink({ repo, selftest, rec, launchBrowser, settle }) {
@@ -398,10 +405,39 @@ export async function runMenuShrink({ repo, selftest, rec, launchBrowser, settle
         await tall(700)
         await sh.evaluate((menu) => window.__show(menu), c.menu)
         await sh.mouse.move(980, 680)
+        const levels = (count) => sh.waitForFunction((n) => document.querySelectorAll('[role="menu"][data-state="open"]').length === n, count, { timeout: 3000 }).catch(() => { throw new InstrumentError(`${c.name}:選單沒有開到第 ${count} 層`) })
         // 滑鼠先停好,選單才在它底下打開:不移動就不會搶反白、也不會打開子選單
         if (c.mouse) { const at = await sh.locator('[data-open]').boundingBox(); await sh.mouse.move(at.x + 30, at.y + at.height + 70) }
+        if (c.move) {
+          if (c.move === 'wheel') await tall(300)
+          await sh.locator('[data-open]').click(); await levels(1); await settle(sh, { frames: 10 }) // 開場動畫跑完才量位置
+          const rows = sh.locator('[role="menuitem"]'), at = await rows.first().boundingBox(), next = await rows.nth(1).boundingBox()
+          const lit = () => sh.evaluate(() => ({ open: document.querySelectorAll('[role="menu"][data-state="open"]').length, on: document.querySelector('[role="menuitem"][data-highlighted]')?.textContent ?? '沒有' }))
+          // 最後一步往子選單的反方向(捲走那格的子選單在右側):不然 Radix 當成正往子選單移,自己就不收
+          for (const dx of c.move === 'wheel' ? [60, 20] : [20, 60]) await sh.mouse.move(at.x + dx, at.y + at.height - 4 - (dx === 60 ? 0 : 4))
+          await levels(2); await settle(sh, { frames: 20 })
+          if (c.move !== 'wheel') await sh.mouse.move(at.x + 50, at.y + at.height / 2) // 先在這一列裡往子選單走一步:Radix 拿上一步的方向判是不是往子選單移
+          if (c.move === 'leave') {
+            await sh.mouse.move(at.x + 30, next.y + next.height / 2, { steps: 4 })
+            await sh.waitForTimeout(400) // 固定等待:被驗的時間窗(Radix 的寬限 300ms 過了,滑鼠仍停在這一列)
+            const seen = await lit()
+            if (seen.open !== 2 || seen.on === (await rows.nth(1).textContent())) throw new InstrumentError(`${c.name}:沒有停在寬限區裡(${seen.open} 層開著、反白「${seen.on}」)`)
+            await sh.mouse.move(500, 650)
+          } else if (c.move === 'up') {
+            const inner = sh.locator('[role="menu"][data-state="open"]').nth(1).locator('[role="menuitem"]').nth(1), to = await inner.boundingBox()
+            await sh.mouse.move(to.x + to.width - 20, to.y + to.height / 2, { steps: 6 }); await settle(sh, { frames: 6 })
+            const seen = await lit()
+            if (seen.open !== 2 || seen.on !== (await inner.textContent())) throw new InstrumentError(`${c.name}:沒有移進子選單(反白「${seen.on}」)`)
+            await sh.mouse.move(at.x + 60, at.y - 4)
+            if (!(await sh.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[role="menu"]') === document.querySelector('[role="menu"]'), [at.x + 60, at.y - 4]))) throw new InstrumentError(`${c.name}:滑鼠沒有停在上一層選單裡`)
+          } else await sh.mouse.wheel(0, 120)
+          await settle(sh, { frames: 20 })
+          const { open, on } = await lit()
+          rec(`SH${mutant ? `(${mutant.id})` : ''} ${c.name}`, (c.move === 'up' ? on === '沒有' : open === 1) ? 'pass' : 'fail', `${open} 層開著、反白「${on.slice(0, 12)}」`, { sabotaged: !!mutant?.red.includes(c.name) })
+          continue
+        }
         if (c.load) {
-          await sh.locator('[data-open]').click()
+          await sh.locator('[data-open]').click(); await levels(1); await settle(sh, { frames: 10 })
           const row = sh.locator('[role="menuitem"]').first(), at = await row.boundingBox(), now = () => sh.evaluate(() => { const menu = document.querySelectorAll('[role="menu"][data-state="open"]'), box = menu[1]?.getBoundingClientRect(); return { open: menu.length, on: document.activeElement.textContent, right: box && Math.round(box.right), width: box && Math.round(box.width) } })
           await sh.mouse.move(at.x + 20, at.y + 8); await sh.mouse.move(at.x + 60, at.y + at.height - 4) // 變寬時先往右長 160,蓋得到這裡(下半:落在子選單的選項上,不是上緣留白);最後一步往右,不然 Radix 當成正往子選單移、自己就擋掉了
           await sh.waitForFunction(() => document.querySelectorAll('[role="menu"][data-state="open"]').length === 2, null, { timeout: 3000 }).catch(() => { throw new InstrumentError(`${c.name}:子選單沒有打開`) })
@@ -416,7 +452,6 @@ export async function runMenuShrink({ repo, selftest, rec, launchBrowser, settle
         if (c.menu === '右鍵') await sh.locator('[data-open]').click({ button: 'right' })
         else { await sh.locator('[data-open]').focus(); await sh.keyboard.press('Enter') }
         const press = async (key, times = 1) => { for (let i = 0; i < times; i++) { await sh.keyboard.press(key); await settle(sh, { frames: 2 }) } }
-        const levels = (count) => sh.waitForFunction((n) => document.querySelectorAll('[role="menu"][data-state="open"]').length === n, count, { timeout: 3000 }).catch(() => { throw new InstrumentError(`${c.name}:選單沒有開到第 ${count} 層`) })
         await levels(1); await settle(sh, { frames: 10 })
         if (c.quick) {
           // 三步在同一個工作裡送完(中間只讓 React 重繪):開啟計時 100 毫秒,分開送會看機器快慢

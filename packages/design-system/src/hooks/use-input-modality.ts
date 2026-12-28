@@ -215,3 +215,11 @@ export function markPointerGrab(_e?: { pointerType?: string }) {
 export function isRealPointerMove(): boolean {
   return lastPointerMoveWasReal
 }
+
+/**
+ * @internal — 滑鼠「離開」某個元素的那一下,滑鼠其實沒動、是內容在它底下動(座標跟最後一次移動一樣,瀏覽器補發的)。
+ * 真的移開時,離開事件比 pointermove 早到、帶著新的座標,所以不一樣。只認滑鼠:手指抬起時座標也一樣,那是真的離開。訂閱前提同 `isRealPointerMove`。
+ */
+export function isPointerStill({ pointerType, clientX, clientY }: Pick<PointerEvent, "pointerType" | "clientX" | "clientY">): boolean {
+  return pointerType === "mouse" && clientX === lastPointerX && clientY === lastPointerY
+}
