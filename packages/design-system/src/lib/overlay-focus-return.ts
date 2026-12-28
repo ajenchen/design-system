@@ -81,9 +81,8 @@ export const isHandedOver = (el: Element): boolean => handedOver.get(getLastUser
  * (2026-12-24 實測 Chromium 147:滑鼠從 ⋯ 選單移除一列、把一項移出到上一層,接到焦點的按鈕都畫出框)。
  */
 export function handFocusTo(target: HTMLElement, options?: FocusOptions): void {
-  const by = getLastUserInput()
-  handedOver.set(by, target)
-  if (by.kind !== 'pointer') return target.focus(options)
+  handedOver.set(getLastUserInput(), target)
+  if (getLastUserInput().kind !== 'pointer') return target.focus(options)
   // focusVisible 還不在本 repo 的 TypeScript DOM 型別裡(HTML 標準已有,見檔頭出處)
   target.focus({ ...options, focusVisible: false } as FocusOptions)
   showFocusOnNextKey(target)

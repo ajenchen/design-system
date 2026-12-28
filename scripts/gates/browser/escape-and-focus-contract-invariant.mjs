@@ -3567,14 +3567,14 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     // F-tab-removed 連帶:關掉選單後按 Delete 那一格,Esc 那一下就先切走了
     expectRed: ['F-tab-context-return', 'F-tab-removed'],
-    apply: (src) => replaceOnce(src, /\n  handedOver\.set\(by, target\)\n/, "\n  if (by.kind === 'pointer') handedOver.set(by, target)\n"),
+    apply: (src) => replaceOnce(src, /\n  (handedOver\.set\(getLastUserInput\(\), target\))\n/, "\n  if (getLastUserInput().kind === 'pointer') $1\n"),
   },
   {
     id: 'relayed-focus-counts-as-choice',
     what: '刪掉一項後接力交出去的焦點,當成使用者走過去選它(關掉右鍵選單後按 Delete 刪掉沒選中的分頁,畫面跳到隔壁那一頁)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-tab-removed'],
-    apply: (src) => replaceOnce(replaceOnce(src, /\n  handedOver\.set\(by, target\)\n/, '\n'), /\n  givenBack\.set\(by, target\)\n/, '$&  handedOver.set(by, target)\n'),
+    apply: (src) => replaceOnce(replaceOnce(src, /\n  handedOver\.set\(getLastUserInput\(\), target\)\n/, '\n'), /\n  givenBack\.set\(by, target\)\n/, '$&  handedOver.set(by, target)\n'),
   },
   {
     id: 'context-menu-scroll-return-unmarked',
