@@ -1977,7 +1977,7 @@ const CASES: any = {
 }
 const root = createRoot(document.getElementById('root')!)
 let n = 0
-;(window as any).__show = (id: string) => root.render(<TooltipProvider><div key={n++} data-case={id} style={{ padding: 20 }}>{CASES[id]()}</div></TooltipProvider>)
+;(window as any).__show = (id: string) => { ((window as any).__shown ??= []).push(id); root.render(<TooltipProvider><div key={n++} data-case={id} style={{ padding: 20 }}>{CASES[id]()}</div></TooltipProvider>) }
 root.render(<div data-harness-ready>ready</div>)
 `
 const tabInto = async (page, d, row) => {
@@ -2320,7 +2320,7 @@ const SOURCE_ROWS = [
   // 一定排第一(整份名單的第一列,不只這一組):整頁共用的觀察由頁面上第一個用到的元件建,抓著的也是它;不是第一張表就看不到
   { id: 'M-close-frees-table', group: 'close-free', show: 'blank', what: '頁面上第一張表格開過一次選單後關掉、換成別的,產品還拿著它的 `table` → 整張表與那個選單都收得回來(BL-1424、BL-1427)',
     run: closeFrees(async ({ page, d, at }) => {
-      if (await page.evaluate(() => window.__rows || (window.__rows = 1, 0))) throw new InstrumentError('不是頁面上的第一張表')
+      if (await page.evaluate(() => window.__shown.join() !== 'blank,close-free')) throw new InstrumentError('不是頁面上的第一張表')
       await page.mouse.click(...at)
       await d.settle()
       return () => page.keyboard.press('Escape')
