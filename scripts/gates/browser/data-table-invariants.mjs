@@ -30,6 +30,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline create row 「- **高度** = 這張表的標準列高 `dataTableStandardRowHeight(size, standardRowHeight)`(與 data row 精確同高」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「長的照舊(格內寬的 60%),短的 40%,固定不隨機,同一列同一欄每次都一樣長」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒(2026-12-17,BL-011)【AI 推導 2026-12-17,依同機實測】 「**捲軸外面也不得有圓角裁切**」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒(2026-12-17,BL-011)【AI 推導 2026-12-17,依同機實測】 「對話框裡(DialogContent 的 `data-dialog-height`;不含 Sheet)不給」
 // DataTable invariants test — 守 spec.md L4「不變條件」5 條:
 //   (1) cell width = column width(跟 padding/state/mode 無關)
 //   (2) display↔edit cell width 0 delta
@@ -59,6 +60,7 @@ import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { openStory, StoryRenderInstrumentError, isBrowserRequired, launchBrowserOrSkip, requireStorybookBuild, requireFreshStorybookBuild, settleAfterInteraction, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { measureRangeHoverPin, rangeHoverPinVerdict, rangeHoverVerdictCases, formatPixel } from '../../lib/data-table-range-hover.mjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
+import { PNG } from 'pngjs'
 import { bundleDsHarness, compileDsCss, mutantFor, REPO_ROOT, replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 import { ciShardCount } from '../../lib/ci-shard-count.mjs'
 import { ringEdgeGaps as ringEdgeProbe } from '../../lib/ring-edge-probe.mjs'
@@ -6254,7 +6256,7 @@ for (const [label, r, c, kind] of [
   }
 }
 
-/* ── I64–I66:表格跟外面的關係(2026-12-24)──────────────────────────────────────────────────
+/* ── I64–I66、I70:表格跟外面的關係(2026-12-24)──────────────────────────────────────────────────
  * 直接在範例頁上改根節點的樣式、加產品會放的東西,量「點到誰」與真的畫出來的樣式。每一條帶一個拿掉修正的對照,對照要紅。 */
 const FRAME_URL = `${BASE}/iframe.html?id=design-system-components-datatable-展示--pinned-columns&viewMode=story`
 const frameRead = (style, control, read) => page.evaluate(async ({ style, control, read }) => {
@@ -6292,6 +6294,29 @@ await loadStory(FRAME_URL, '[role="row"]')
   record('I65', 'z-index 1 的遮罩蓋得住表頭三區與左釘選欄', ok.length >= 3 && ok.every(Boolean), JSON.stringify(ok))
   const bad = await frameRead({}, '[data-data-table-outer] { isolation: auto !important }', cover)
   record('I65', '對照:根節點不自成一層,表頭浮到遮罩上面', bad.some((x) => !x), JSON.stringify(bad))
+}
+
+// I70:對話框裡外框那一圈不自成一層(data-table-scroll-performance.spec.md「捲動開始不回主執行緒」)。停在半個像素時,自成一層的上緣線少掉第一格。
+// 看真的像素:線塗紅、版面落在整數、整塊用 transform 下移半格(= 置中的對話框),線碰到的第一格要有紅
+await loadStory(FRAME_URL, '[role="row"]')
+{
+  const firstRow = async (css) => {
+    const at = await page.evaluate(async (css) => {
+      const root = document.querySelector('[data-data-table-outer]'); const wrap = root.parentElement; wrap.setAttribute('data-dialog-height', '')
+      const sheet = document.createElement('style'); sheet.id = 'probe-i70'; sheet.textContent = `[data-data-table-outer] { --divider: rgb(255, 0, 0) } ${css}`; document.head.append(sheet)
+      const top = root.getBoundingClientRect().top; wrap.style.cssText = `position: relative; top: ${Math.ceil(top) - top}px; transform: translateY(0.5px)`
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      const box = root.getBoundingClientRect(); return { x: Math.round(box.x + box.width / 2), y: Math.floor(box.y), half: box.y % 1 }
+    }, css)
+    const { data } = PNG.sync.read(await page.screenshot({ clip: { x: at.x, y: at.y - 1, width: 1, height: 2 } }))
+    await page.evaluate(() => { document.getElementById('probe-i70').remove(); const wrap = document.querySelector('[data-dialog-height]'); wrap.removeAttribute('data-dialog-height'); wrap.style.cssText = '' })
+    const [above, line] = [0, 4].map((i) => [...data.slice(i, i + 3)])
+    return { half: at.half, above, line, drawn: line[0] - line[1] > 40 && above[0] - above[1] < 10 }
+  }
+  const ok = await firstRow('')
+  record('I70', '對話框停在半個像素,表格上緣那條線的第一格看得到', ok.half === 0.5 && ok.drawn, JSON.stringify(ok))
+  const bad = await firstRow('[data-data-table-outer]::after { will-change: opacity !important }')
+  record('I70', '對照:外框那一圈自成一層,第一格不見', bad.half === 0.5 && !bad.drawn, JSON.stringify(bad))
 }
 
 // I66:產品自己改外框或底色有作用(data-table.spec.md「六、外框規則」)。沒改時不得動到預設那一圈
