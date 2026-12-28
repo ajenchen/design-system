@@ -441,7 +441,6 @@ const stopOnce = (how) => async ({ page }) => {
   await send.click(); await stop.waitFor(); await page.evaluate(() => { window.__sends = 0; window.__draft('再加一條') }); await page.waitForTimeout(600) // 固定等待:過了系統的雙擊間隔,下面才是新的一次
   if (how === 'twice') await stop.dblclick(); else { await stop.focus(); for (let i = 0; i < 4; i++) await page.keyboard.down('Enter'); await page.keyboard.up('Enter') }
   const during = await now()
-  if (!during.stops) throw new Error('沒有停下來,量不到')
   if (!during.going) { if (how === 'twice') { await page.waitForTimeout(600); await send.click() } else await page.keyboard.press('Enter') } // 固定等待:同上
   const again = await now()
   return [during.stops === 1 && during.sends === 0 && during.draft === '再加一條' && during.going === 0 && again.sends === 1 && again.going === 1, JSON.stringify({ during, again })]
