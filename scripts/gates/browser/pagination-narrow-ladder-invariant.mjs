@@ -184,7 +184,7 @@ const LONG = {
 }
 const LAST = 100000 / 20
 function Bar({ id, c }) {
-  return <div id={id} style={{ width: 2000 }}><Pagination showTotal total={c.total} pageSize={c.pageSize} page={c.page} pageSizeOptions={[20, 500]} labels={words(c.sizer)} onPageChange={() => {}} onPageSizeChange={() => {}} /></div>
+  return <div id={id} style={{ width: 2000 }}><Pagination showTotal total={c.total} pageSize={c.pageSize} page={c.page} pageSizeOptions={c.plain ? undefined : [20, 500]} labels={words(c.sizer)} onPageChange={() => {}} onPageSizeChange={() => {}} /></div>
 }
 function App() {
   const [scene, setScene] = React.useState(null)
@@ -192,6 +192,7 @@ function App() {
   if (!scene) return <main id="ready" style={{ minHeight: 1 }} />
   const { name, changed } = scene
   if (name === 'turn') return <main><Bar id="long" c={{ ...LONG['總筆數變少'], page: changed ? 1 : LAST / 2 }} /><Bar id="short" c={LONG['總筆數變少']} /></main>
+  if (name === 'plain') return <main><Bar id="long" c={{ ...SHORT, total: 2000, plain: true }} /><Bar id="short" c={{ ...SHORT, plain: true }} /></main>
   const { short = SHORT, ...long } = LONG[name]
   return <main key={name}><Bar id="long" c={changed ? short : long} /><Bar id="short" c={short} /></main>
 }
@@ -233,8 +234,9 @@ async function measureContentChange(page, mutate) {
     // P13:只換間距。容器剛好放得下標準間距;寬鬆間距多幾 px 就放不下
     const spaced = []
     const tier = async (value) => { await page.evaluate((v) => document.documentElement.setAttribute('data-layout-space', v), value); await settle() }
-    for (const [from, to] of [['md', 'lg'], ['lg', 'md']]) {
-      const mount = async (value) => { await page.evaluate(() => window.__set(null)); await tier(value); await set({ name: '換成較短的字', changed: true }) }
+    // 沒有每頁筆數選單的也要:有選單時那一塊自己也跟著間距變寬,量得到;沒有時只有兩塊中間那一道變
+    for (const [from, to, name] of [['md', 'lg', 'plain'], ['lg', 'md', 'plain'], ['md', 'lg', '換成較短的字'], ['lg', 'md', '換成較短的字']]) {
+      const mount = async (value) => { await page.evaluate(() => window.__set(null)); await tier(value); await set({ name, changed: true }) }
       await mount('md')
       const spaceWidth = Math.ceil(await natural('long')) + 1
       const drawn = async (value) => { await page.evaluate(() => window.__set(null)); await mount(value); await setWidth(spaceWidth); return read('long') }
@@ -268,6 +270,8 @@ const p13Problem = ({ spaced }) => {
   for (const r of spaced) if (JSON.stringify(r.before) === JSON.stringify(r.want)) throw new InstrumentError(`P13:容器 ${r.width}px,間距 ${r.from} 與 ${r.to} 該有的樣子一樣 —— 量不到`)
   return spaced.filter((r) => JSON.stringify(r.after) !== JSON.stringify(r.want)).map((r) => `間距 ${r.from} → ${r.to}(容器 ${r.width}):子元素寬 ${JSON.stringify(r.after)},應為 ${JSON.stringify(r.want)}`).join(' / ')
 }
+// 「照樣放得下就沿用」沒有比間距(BL-1478)
+const KEPT_SPACING_MUTANT = (src) => replaceOnce(src, /layout === layoutRef\.current && needRef/, 'needRef')
 const NO_SPACING_MUTANT = (src) => replaceOnce(src, /watchSpacing\(\[nav\], sizes\.again\)/, '() => {}')
 const p8Problems = ({ shrink, turn }) => ({
   shrink: shrink.filter((r) => JSON.stringify(r.after) !== JSON.stringify(r.want)).map((r) => `${r.name}(容器 ${r.width}):子元素寬 ${JSON.stringify(r.after)},應為 ${JSON.stringify(r.want)}`),
@@ -978,6 +982,10 @@ try {
         return { name: '只換間距不重量(修前)', caught: !!bad, detail: bad || '沒有紅' }
       },
       async (at) => {
+        const bad = p13Problem(await measureContentChange(at, mutantFor(REPO_ROOT, PAGINATION, KEPT_SPACING_MUTANT)))
+        return { name: '照樣放得下就沿用,沒有比間距', caught: !!bad, detail: bad || '沒有紅' }
+      },
+      async (at) => {
         const bad = p24Bad((await measureLateData(at, mutantFor(REPO_ROOT, PAGINATION, OPEN_TWICE_MUTANT))).drawn)
         return { name: '打開時整條畫兩次(修前)', caught: !!bad, detail: bad || '沒有紅' }
       },
@@ -1019,7 +1027,7 @@ const failed = findings.filter((f) => !f.pass)
 if (SELFTEST) {
   // 現況一條都不能紅,弄壞的每一個都要被抓到、一個都不能少跑
   for (const m of controls) console.log(`${m.caught ? '✓' : '✗'} 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
-  const want = P8_MUTANTS.length + 13 + HIDDEN_OTHERS.length * 2 + BARE.length + SHOWN.length + PLACE_MUTANTS.length
+  const want = P8_MUTANTS.length + 14 + HIDDEN_OTHERS.length * 2 + BARE.length + SHOWN.length + PLACE_MUTANTS.length
   const missed = controls.filter((m) => !m.caught).map((m) => m.name)
   const good = !failed.length && !missed.length && controls.length === want
   console.log(good
