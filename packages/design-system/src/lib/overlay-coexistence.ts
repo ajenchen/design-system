@@ -172,12 +172,12 @@ export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets 
       applied.current = { stay, page, undo: () => { undo?.(); keptNow.delete(kept[0]) } }
     }
     // 開著時頁面換了一塊 → 再套一次;保留節點與疊上來的層裡面怎麼變(打字、捲動)都不管
-    const changed = (rows: MutationRecord[]) => {
-      const page = rows.filter(({ target }) => !applied.current?.stay.some((el) => el.contains(target)))
+    const changed = (rows: MutationRecord[]) => rows.filter(({ target, addedNodes }) => {
+      if (applied.current?.stay.some((el) => el.contains(target))) return false
       // 沒停用的地方多出一塊不佔版面的(`fixed`、`absolute`)= 產品自己的浮層,照樣能用;佔版面的才是頁面。已經停用的那幾塊裡面長出來的不算(虛擬清單的列也是 `absolute`)
-      for (const { target, addedNodes } of page) if (!(target as Element).closest('[inert]')) shown.push(...[...addedNodes as NodeListOf<Element>].filter((el) => el instanceof Element && /^[af]/.test(getComputedStyle(el).position)))
-      return page.length
-    }
+      if (!(target as Element).closest('[inert]')) shown.push(...[...addedNodes as NodeListOf<Element>].filter((el) => el instanceof Element && /^[af]/.test(getComputedStyle(el).position)))
+      return true
+    }).length
     const watch = new MutationObserver((rows) => { if (changed(rows) && applied.current) apply() })
     watch.observe(document.body, { childList: true, subtree: true })
     const frame = requestAnimationFrame(apply)
@@ -327,8 +327,7 @@ function CoexistenceMaskHostSegment({ keep, stageRef, className, attrs }: {
  * 不用 clip-path(檔頭 `CoexistenceMask` 說明;閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS8)。
  */
 function maskStyle(shape?: MaskShape): React.CSSProperties | undefined {
-  if (shape?.kind === 'covered') return { visibility: 'hidden' }
-  if (shape?.kind === 'holes') return { ...shape.paint, pointerEvents: 'none' }
+  return shape?.kind === 'covered' ? { visibility: 'hidden' } : shape?.kind === 'holes' ? { ...shape.paint, pointerEvents: 'none' } : undefined
 }
 
 /**
@@ -508,7 +507,7 @@ export function useKeptOverlayShard(active: boolean, keep: CoexistenceTargets | 
 
 /**
  * 並存守衛 —— 判定一個「框外事件」(Radix `onPointerDownOutside` / `onFocusOutside` / `onInteractOutside`)的目標
- * 其實屬於保留區,不該關閉並存浮層。三種情況算保留區(Dialog 與 FileViewer 共用這一份,不得各自再寫一套):
+ * 其實屬於保留區,不該關閉並存浮層。四種情況不算點外面(Dialog 與 FileViewer 共用這一份,不得各自再寫一套):
  *   (1) 目標在保留節點子樹裡;
  *   (2) 目標在保留區**自己開出來的浮層**裡 —— 入口鈕的右鍵選單、面板裡的 Select / Popover 都 portal 到 body,
  *       不在保留區子樹;用觸發器的 `aria-controls` / `aria-owns` 找回開它的元素(Radix menu / popover / select 都會寫),
@@ -518,9 +517,10 @@ export function useKeptOverlayShard(active: boolean, keep: CoexistenceTargets | 
  *       「點擊展開後的選單選項…會直接關閉當前開啟的 dialog」;鍵盤 Enter 不會,因為指標不在選單上、沒有那次還焦點)。
  *       所以三道認法:觸發器的 `aria-controls` / `aria-owns`(開著時)→ 浮層自己的 `aria-labelledby` 指回觸發器(Radix menu
  *       關閉中仍在)→ 認過一次的浮層 id 記憶(其他浮層的關閉階段)。屬性還在時以屬性為準(觸發器已不在保留區 → 不算)。
- *   (3) 目標在疊在上面的另一個 dialog 裡(沒有 URL 的確認框;v14 第 9 題「取消後兩邊恢復」)—— 裝著本浮層的外層 dialog 不算(它是宿主)。
+ *   (3) 目標在疊在上面的另一個 dialog 裡(沒有 URL 的確認框;v14 第 9 題「取消後兩邊恢復」)—— 裝著本浮層的外層 dialog 不算(它是宿主);
+ *   (4) 本浮層自己已經被疊在上面的那一層停用 —— 這一下是上面那一層的「點外面」。
  *
- * ── 三條都以「按下當時」的目標判斷(2026-11-28 下游回報;閘 scripts/gates/browser/agent-url-registry-demo-invariant.mjs S16)──
+ * ── 前三條都以「按下當時」的目標判斷(2026-11-28 下游回報;閘 scripts/gates/browser/agent-url-registry-demo-invariant.mjs S16)──
  * 不變式:**按下當時在保留區裡的目標不算框外**。Radix 對觸控(`pointerType === 'touch'`)把框外判定延到 click 才發
  * (`@radix-ui/react-dismissable-layer` `usePointerDownOutside`:touch 分支把 handleAndDispatchPointerDownOutsideEvent 掛到 document 的 click),
  * 而 click 的 React handler 先跑(入口鈕 → 面板開、代理遮罩 → 面板收),React 在根節點 listener 之後的 microtask 提交、document listener 之前
