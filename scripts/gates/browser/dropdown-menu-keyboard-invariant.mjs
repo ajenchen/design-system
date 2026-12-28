@@ -330,9 +330,9 @@ const Loading = ({ reads }) => { const [width, set] = React.useState(0), box = R
   return <div ref={box}>{width ? <><div style={{ width }} />{PROJECTS.slice(0, 7).map((name) => <DropdownMenuItem key={name}>{name}</DropdownMenuItem>)}</> : <DropdownMenuItem disabled>載入中</DropdownMenuItem>}</div> }
 // 選項不動、只有寬度變:選項沒有重畫,滑鼠底下換掉的那一列收得到「離開」
 const Stretch = () => { const [width, set] = React.useState(180); window.__load = set; return <div style={{ width }} /> }
-const loads = (content, id) => <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-open style={{ position: 'fixed', left: 780, top: 20 }}>移到專案</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuSub><DropdownMenuSubTrigger {...(id && { id })}>最近的專案</DropdownMenuSubTrigger><DropdownMenuSubContent>{content}</DropdownMenuSubContent></DropdownMenuSub>{rows().slice(0, 5)}</DropdownMenuContent></DropdownMenu>
+const loads = (content, id, count = 5) => <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-open style={{ position: 'fixed', left: 780, top: 20 }}>移到專案</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuSub><DropdownMenuSubTrigger {...(id && { id })}>最近的專案</DropdownMenuSubTrigger><DropdownMenuSubContent>{content}</DropdownMenuSubContent></DropdownMenuSub>{rows().slice(0, count)}</DropdownMenuContent></DropdownMenu>
 const MENUS = {
-  載入: loads(<Loading />), 載入時讀版面: loads(<Loading reads />), 只變寬: loads(<><Stretch />{rows().slice(0, 7)}</>, 'recent' /* 產品自己給開它的那一項 id */),
+  載入: loads(<Loading />), 載入時讀版面: loads(<Loading reads />), 只變寬: loads(<><Stretch />{rows().slice(0, 7)}</>, 'recent' /* 產品自己給開它的那一項 id */), 只變寬上層長: loads(<><Stretch />{rows().slice(0, 5)}</>, 'recent', 20),
   下拉: <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-open>移到專案</button></DropdownMenuTrigger><DropdownMenuContent>{rows()}</DropdownMenuContent></DropdownMenu>,
   右鍵: <ContextMenu><ContextMenuTrigger asChild><button type="button" data-open>合約.pdf</button></ContextMenuTrigger><ContextMenuContent>{rows()}</ContextMenuContent></ContextMenu>,
   子選單: <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-open>移到專案</button></DropdownMenuTrigger><DropdownMenuContent>{rows(0)}</DropdownMenuContent></DropdownMenu>,
@@ -361,7 +361,7 @@ const LOAD_CASES = [
 ]
 // 上面那條不能連真的移開也擋掉。停在隔壁那一列 = 往子選單斜移的寬限區裡,Radix 不讓它反白,但滑鼠真的到過
 const MOVE_LEAVE = '停在隔壁那一列超過寬限時間,再直接離開選單 → 子選單關掉', MOVE_WHEEL = '滾輪把開著子選單的那一項捲走 → 子選單關掉', MOVE_UP = '從子選單的選項直接移到上一層的留白 → 那一項不再反白', MOVE_JUMP = '左側的子選單變寬後,滑鼠第一下就離開選單 → 子選單關掉', MOVE_WHEEL_WIDE = '左側的子選單變寬後,滾輪把開著它的那一項捲走 → 子選單關掉'
-const MOVE_CASES = [{ name: MOVE_LEAVE, menu: '只變寬', move: 'leave' }, { name: MOVE_WHEEL, menu: '子選單', move: 'wheel' }, { name: MOVE_UP, menu: '只變寬', move: 'up' }, { name: MOVE_JUMP, menu: '只變寬', move: 'jump' }, { name: MOVE_WHEEL_WIDE, menu: '只變寬', move: 'wheel', wide: true }]
+const MOVE_CASES = [{ name: MOVE_LEAVE, menu: '只變寬', move: 'leave' }, { name: MOVE_WHEEL, menu: '子選單', move: 'wheel' }, { name: MOVE_UP, menu: '只變寬', move: 'up' }, { name: MOVE_JUMP, menu: '只變寬', move: 'jump' }, { name: MOVE_WHEEL_WIDE, menu: '只變寬上層長', move: 'wheel', wide: true }]
 const SHRINK_CASES = [
   { name: '下拉選單,一次矮 40 → 反白的還看得到', menu: '下拉', step: 40 },
   { name: '下拉選單,一次矮 400 → 反白的還看得到', menu: '下拉', step: 400 },
@@ -417,7 +417,7 @@ export async function runMenuShrink({ repo, selftest, rec, launchBrowser, settle
         // 滑鼠先停好,選單才在它底下打開:不移動就不會搶反白、也不會打開子選單
         if (c.mouse) { const at = await sh.locator('[data-open]').boundingBox(); await sh.mouse.move(at.x + 30, at.y + at.height + 70) }
         if (c.move) {
-          if (c.move === 'wheel') await tall(c.wide ? 180 : 300)
+          if (c.move === 'wheel') await tall(300)
           await sh.locator('[data-open]').click(); await levels(1); await settle(sh, { frames: 10 }) // 開場動畫跑完才量位置
           const rows = sh.locator('[role="menuitem"]'), at = await rows.first().boundingBox(), next = await rows.nth(1).boundingBox()
           const lit = () => sh.evaluate(() => ({ open: document.querySelectorAll('[role="menu"][data-state="open"]').length, on: document.querySelector('[role="menuitem"][data-highlighted]')?.textContent ?? '沒有' }))
