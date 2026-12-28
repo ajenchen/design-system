@@ -158,6 +158,7 @@ import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, parkPointer, installPendin
 import {
   EXPECTED_CHANGE_CAP_MS,
   InstrumentError,
+  REACT19_STRICT,
   REACT19_TEMPLATE,
   REPO_ROOT,
   WAIT_CAP_MS,
@@ -408,7 +409,7 @@ const MUTANTS = [
     what: '不記這一趟是在多寬量的:觀察者接上後必送的第一次通知又整批重量一趟(BL-1418 修前)',
     file: ROW_HEIGHT_WATCH,
     expectRed: ['H-open-once'],
-    apply: (src) => replaceOnce(src, /\n\s+if \(full \|\| lastWidth < 0\) lastWidth = layoutBorderBox\(container\)\.width/, ''),
+    apply: (src) => replaceOnce(src, /\n\s+if \(all\) lastWidth = layoutBorderBox\(container\)\.width/, ''),
   },
   {
     id: 'kept-row-keeps-old-min-height',
@@ -433,9 +434,9 @@ const MUTANTS = [
   },
   {
     id: 'row-height-remeasure-always',
-    what: '列容器的高一變就重量,不先比各區齊不齊(每次加刪列多一趟)',
+    what: '列容器的高一變就重量,不先比各區齊不齊(打開、每次加刪列都多一趟)',
     file: ROW_HEIGHT_WATCH,
-    expectRed: ['H-idle-cost'],
+    expectRed: ['H-idle-cost', 'H-open-once'],
     apply: (src) => replaceOnce(src, LANES_ANCHOR, ') stale = true'),
   },
   {
@@ -1191,7 +1192,8 @@ async function runChecks(page, label) {
     await page.waitForSelector('[data-sheet="grow-late"] [data-datatable-panel="center"] [data-row-index]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('資料晚到的表沒有畫出來') })
     await d.settle()
     const opened = await passes(), z = await settleZones('grow-late', 'short')
-    check('H-open-once', 'contract', '釘了欄的表打開 → 列高只量一趟、三區等高', opened === 1 && z.level, { opened, z: z.z })
+    const rounds = REACT19_STRICT ? 2 : 1 // 使用端開發模式(--react19-strict)掛上時 effect 清掉再跑一次,監看接兩次、各量一趟;多一趟照樣超過
+    check('H-open-once', 'contract', '釘了欄的表打開 → 列高只量一趟、三區等高', opened === rounds && z.level, { opened, rounds, z: z.z })
   }
 
   // 列容器晚出現、整個換掉之後,照樣看得到格子自己長高(BL-1343)

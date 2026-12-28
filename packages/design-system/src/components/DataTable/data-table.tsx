@@ -4953,7 +4953,7 @@ function DataTableInner<TData extends RowData>(
     // 修前藏著時換資料,列寫著的高全變 0,打開的那一刻內容變矮,捲在最底的位置就被往上夾
     const hidden = heights.every((h) => h === 0)
     // 還原之前記:此刻的排版就是剛量的那一份,連格子內容的高一起讀,不多一次重排
-    if (!hidden) rowHeightWatchRef.current?.track(els, heights, next, rowHeightWatchInputRef.current.standard, full)
+    if (!hidden) rowHeightWatchRef.current?.track(els, heights, next, rowHeightWatchInputRef.current.standard, els.length === all.length)
     // 同步還原 —— 一定要在讓出這一幀之前做完,否則 ResizeObserver 會觀測到「高度歸零又長回來」。
     els.forEach((el, i) => { el.style.minHeight = saved[i] })
     if (heldOpen) {
