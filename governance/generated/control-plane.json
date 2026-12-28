@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:734c55da692c00594d92d27b3e3198bbe842c390baf5101023a3d3f9384fd82b",
+      "hash": "sha256:38e7d1c5c85fe1c8577776e24e709d1c8b6d92ae609b82ca7f37a6c008eb1f49",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -656,7 +656,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 34,
-      "hash": "sha256:46e83bc00f62a2a866557f3863110b1c01bd987343fa8743aeb629dda666b6ee",
+      "hash": "sha256:1f1500cb78e0220fd5e9618d1b90331b3174f1c3476487e63f2cdf451639ab2e",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1487,8 +1487,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 20,
-      "hash": "sha256:af19753f74a5b120f6e2797e0e7d094481701428ae735158e8b52b5df6c6a7ac",
+      "files": 16,
+      "hash": "sha256:e0255bbdbb28d344c1a0cad755df6ce94e0de60fc32bf6d66565baa0e0bc5bdb",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1606,7 +1606,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:3fa10082cbe159bc36ca0d118d7b74524839ec7a2c119c4bab6d02e3c7e1d388",
+      "hash": "sha256:197ad9bd7a38c5c56b39328710cd7e9f603c63e56cbb7794cefe7aa71fd8ce0d",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2559,7 +2559,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 20,
-      "hash": "sha256:e1a3ecd29c809ca9546e1525343d6cb4b2fb3667be94deed23f465307e2dfecd",
+      "hash": "sha256:2787f3b3b957c82fd76c1886ef6e979ec2c2bd1a93e84046b72d045175ca4be6",
       "id": "provider-neutral-memory",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2570,7 +2570,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 1,
-      "hash": "sha256:4418d3336a143955d79ed1427b736f5472a538d834ec448d577f6607c6095e24",
+      "hash": "sha256:7d8859a16fb714283c08de1cb199076a704c955d75673571dc3c3ce5adc67470",
       "id": "provider-neutral-merge-point-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2752,12 +2752,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c35da973f1db89a3cf9fb8f2a4f93769938b588ab5d34a2994bdf75d6618e75a",
+      "hash": "sha256:7f6743bf0c619bafb1b0d0ffb2bf2119e5490dfbc5bb3ae72202216d16d0a05a",
       "id": "release-github-release-breaking-notes",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/changes/ledger.mjs",
-      "size": 57093,
+      "size": 57584,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 889,
-      "hash": "sha256:c0e25a9c5af6d8dab0d93a1b01dd5c72f5f0008c82c2a267d5e84f65200e0fd4",
+      "hash": "sha256:01e3358675e82769faf201be642f8d55bf1a3fd97d4392e494c5cb0b532f785b",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2947,12 +2947,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:674d0919badc8b9481d4485629107204edeeb32c62e5f2ae2ac36d56ae939840",
+      "hash": "sha256:b3ffe112a6b2726181a37275ab9f7d54de12519434d1c078178d394cbc9bb221",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-orchestrator.mjs",
-      "size": 458799,
+      "size": 460992,
       "type": "file"
     },
     {
@@ -2974,12 +2974,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1e3046dd3a07a0cceb3d8919def20b1644cc32666a051cf7e4e5bf027e5ddf1d",
+      "hash": "sha256:2794be4bcc9b5a68d42d1d794825f1aad7b7261e61f2050238f01b0c489f9082",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 412172,
+      "size": 413015,
       "type": "file"
     },
     {

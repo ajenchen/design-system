@@ -46,7 +46,7 @@ const LIST = `document.querySelector('[cmdk-list]').closest('[data-radix-scroll-
 const ACTIVE_SEEN = `(() => { const row = document.querySelector('[cmdk-item][data-selected="true"]'); if (!row) return '還沒有選項'; const at = row.getBoundingClientRect(), port = row.closest('[data-radix-scroll-area-viewport]').getBoundingClientRect(); return at.top >= port.top - 1 && at.bottom <= port.bottom + 1 })()`
 /** 清單捲到哪、反白是哪一項 */
 const TOP_AND_ACTIVE = `${TOP} + ',' + (document.querySelector('[cmdk-item][data-selected="true"]')?.textContent ?? '沒有反白')`
-/** 指標先到可選的那一項再到停用項 → 反白清掉;移開之後捲走 */
+/** 指標先到可選的那一項再到停用項 → 反白清掉;移開之後捲走。一次動兩件事(反白、捲動),所以這幾列都寫明答案:只比「藏起前後一樣」,反白在移開時就自己回來也讀成對 */
 const clearThenScroll = async (page) => {
   const [x, y] = await page.evaluate(() => { const row = document.querySelector('[cmdk-item][aria-disabled="true"]'); row.scrollIntoView({ block: 'center' }); const at = row.getBoundingClientRect(); return [at.x + 60, at.y + at.height / 2] })
   await page.mouse.move(x, y + 34); await page.mouse.move(x, y); await page.waitForFunction(() => !document.querySelector('[cmdk-item][data-selected="true"]')); await page.mouse.move(900, 600); await scrollTo(300)(page)
@@ -92,8 +92,8 @@ const CELLS = [
   { id: 'select-drag', group: 'select', what: '下拉選單開著時視窗拖矮(手機鍵盤升起也是),停下後反白的那一項整列看得到,藏起再打開也是', want: 'true,true', read: `(window.__stopped ?? true) + ',' + ${ACTIVE_SEEN}`, act: dragShorter },
   { id: 'select-half', group: 'select', motion: 'no-preference', what: '下拉選單捲到反白那一項只露出一半', read: `Math.round(${LIST}.scrollTop)`, act: (page) => page.evaluate(`${LIST}.scrollTop = 961`), moved: true },
   { id: 'select-fraction', group: 'select', motion: 'no-preference', times: 2, what: '下拉選單的高帶小數、反白在很遠的地方,連藏兩次', read: `Math.round(${LIST}.scrollTop)`, act: (page) => page.evaluate(`${LIST}.scrollTop = 500`), moved: true },
-  { id: 'command-cleared', group: 'command', what: '指令清單:滑到停用項清掉反白、再捲走', read: TOP_AND_ACTIVE, act: clearThenScroll },
-  { id: 'command-cleared-held', group: 'command', what: '指令清單由外面管值,清掉反白,藏著時按過鍵(也不多回報)', read: `${TOP_AND_ACTIVE} + ',回報過 ' + window.__told.join('、')`, act: clearThenScroll, hidden: (page) => page.keyboard.press('Shift') },
+  { id: 'command-cleared', group: 'command', what: '指令清單滑到停用項清掉反白、再捲走:停在原處,反白沒有自己回來', want: '300,沒有反白', read: TOP_AND_ACTIVE, act: clearThenScroll },
+  { id: 'command-cleared-held', group: 'command', what: '指令清單由外面管值,清掉反白,藏著時按過鍵:反白沒有自己回來,也不多回報', want: '300,沒有反白,回報過 專案 29、', read: `${TOP_AND_ACTIVE} + ',回報過 ' + window.__told.join('、')`, act: clearThenScroll, hidden: (page) => page.keyboard.press('Shift') },
   { id: 'command-cleared-moved', group: 'command', what: '清掉反白後藏起,藏著時外面給了新的值,打開就看得到那一項', want: 'true,專案 55', read: `${ACTIVE_SEEN} + ',' + document.querySelector('[cmdk-item][data-selected="true"]')?.textContent`, act: clearThenScroll, hidden: (page) => page.evaluate(() => window.__pick('專案 55')) },
 ]
 
@@ -110,6 +110,7 @@ const MUTANTS = [
   ['select-half', 'select-half', '差零點幾 px 就當成動過,把它整列捲進來', 'components/Command/command.tsx', swap(/Math\.abs\(a - b\) < 1/, 'a === b')],
   ['command-late', ['command', 'command-late', 'command-shorter', 'command-shrink'], '沒有記過也放回最上面', 'components/Command/command.tsx', swap(/const putBack = \(\) => \{/, "$&\n    if (!kept) { port?.scrollTo({ top: 0 }); note() }")],
   ['command-cleared', 'command-cleared', '清掉反白時交給 cmdk 空字串,重新登記時它又選回第一項(修前)', 'components/Command/command-pointer-release.ts', swap(/next \|\| NO_OPTION/, 'next')],
+  ['command-cleared-leave', ['command-cleared', 'command-cleared-held'], '指標一離開清單,反白就自己回到第一項', 'components/Command/command-pointer-release.ts', swap(/moveToRef\.current\(''\)\n/, "$&    root.addEventListener('pointerleave', () => dispatchRelayedKey(root, 'Home'), { once: true })\n")],
   ['command-cleared-key', 'command-cleared-held', '照清掉那一刻的輸入判,藏著時按過鍵就把第一項補回來', 'components/Command/command-pointer-release.ts', swap(/if \(releasedAtRef\.current\) releasedAtRef\.current = getLastUserInput\(\)\n/)],
   ['command-cleared-told', ['command-cleared-held', 'command-cleared-moved'], '外面管值的照樣傳空字串進去,cmdk 自己選的第一項蓋掉外面的值(修前)', 'components/Command/command-pointer-release.ts', swap(/value === '' && releasedAtRef\.current \? NO_OPTION : value/, 'value')],
 ]

@@ -648,6 +648,13 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
             // 這一改讓它**回到** DS 既有的浮層語言:`../Dialog/dialog.spec.md`「Overlay click:點擊 overlay 關閉」。
             // 並存 modal 時只關面板、modal 留著(2026-09-17 user 選 a 案)。鍵盤路徑:浮層時 Esc 同樣關閉(上方 useEscapeRegion)。
             onClick={onClose}
+            // 右鍵不關面板,瀏覽器會把焦點搬到頁面本身、接著 Esc 也關不掉 → 按下時焦點到面板外框,同 Dialog 的遮罩(兩段遮罩都收得到)。
+            // 已經擋掉的是連點的後半段(`../../lib/press-run.ts`),焦點留在原本的落點
+            onMouseDown={(e) => {
+              if (e.defaultPrevented) return
+              e.preventDefault()
+              rootRef.current?.focus({ preventScroll: true })
+            }}
             className={cn('absolute z-[42]', !resumedRef.current && 'animate-overlay-enter fade-in-0 [--tw-duration:var(--motion-duration-surface)] motion-reduce:animate-none')}
           />
         )}

@@ -4412,20 +4412,20 @@ scrollUxReport.forEach((r, i) => {
     record('I17b', `表 ${i + 1}:捲動後水平捲軸不飄`, r.stable, '掛在會捲動的盒子裡就會跟著跑掉')
     // 寬照瀏覽器預設(只有 Firefox 用 thin),正本 = data-table.css;這裡跑在 Chromium,故驗 auto。
     // 改成 thin 又撤回的經過 → governance/planning/2026-09-06-focus-and-drag-remediation.md「AD27」。
-    record('I17e', `表 ${i + 1}:水平捲軸(代理)在 Chromium 走原生(scrollbar-width:auto,撤回缺陷 H 的 thin)`,
+    record('I17e', `表 ${i + 1}:水平捲軸(代理)在 Chromium 走原生寬(scrollbar-width:auto、佔位 ≥ 15px)`,
       r.scrollbarWidth === 'auto' && r.gutter >= 15,
       `computed scrollbar-width=${r.scrollbarWidth},gutter ${r.gutter}px(原生 Aura 15px;thin 會是 10)`)
   } else if (isBrowserRequired()) {
     // 必需瀏覽器的 lane(CI):啟動已拿掉 --hide-scrollbars,Linux headless 一定畫 classic 捲軸(Aura 15px)。量到 gutter 0
     // = 儀器壞了(參數又回來了 / 量錯盒子),不是「這半不適用」—— 紅,不得記成未驗(M37:沒觀察到 ≠ 沒發生)。
-    record('I17a', `表 ${i + 1}:必需瀏覽器的 lane 量到 gutter 0`, false, 'INSTRUMENT-FAIL 這個 lane 一定畫得出 classic 捲軸,gutter 0 代表儀器壞了(--hide-scrollbars 回來了?)—— 軌道對齊、軌道不飄、捲軸佔位三條都沒量到')
+    record('I17a', `表 ${i + 1}:必需瀏覽器的 lane 量到 gutter 0`, false, 'INSTRUMENT-FAIL 這個 lane 一定畫得出 classic 捲軸,gutter 0 代表儀器壞了(--hide-scrollbars 回來了?)—— 水平捲軸的位置、捲動後不飄、佔位三條都沒量到')
   } else {
-    // 本機 overlay 捲軸機器(macOS)才會走到這裡:捲軸不佔版面、軌道不渲染,這三條**沒驗**。記進獨立的未驗帳本 ——
+    // 本機 overlay 捲軸機器(macOS)才會走到這裡:捲軸不佔版面、代理捲軸不畫出來,這三條**沒驗**。記進獨立的未驗帳本 ——
     // 不是通過(2026-09-27 之前記 true,把「沒驗」算進 ✓ All N pass),也不是失敗(環境結構上量不到,不是產品裁決)。
-    const reason = `本環境捲軸不佔版面(gutter 0),軌道不渲染;請在 classic 捲軸環境(CI 的瀏覽器 job)補驗`
-    recordUnverified('I17a', `表 ${i + 1}:裝飾軌道與真捲軸帶同一條線`, reason)
-    recordUnverified('I17b', `表 ${i + 1}:捲動後軌道不飄`, reason)
-    recordUnverified('I17e', `表 ${i + 1}:center body 捲軸在 Chromium 走原生、佔位 ≥ 15px`, reason)
+    const reason = `本環境捲軸不佔版面(gutter 0),代理捲軸不畫出來;請在 classic 捲軸環境(CI 的瀏覽器 job)補驗`
+    recordUnverified('I17a', `表 ${i + 1}:水平捲軸是表身下方一整條`, reason)
+    recordUnverified('I17b', `表 ${i + 1}:捲動後水平捲軸不飄`, reason)
+    recordUnverified('I17e', `表 ${i + 1}:水平捲軸(代理)在 Chromium 走原生寬(scrollbar-width:auto、佔位 ≥ 15px)`, reason)
   }
   if (r.canScrollY) {
     record('I17c', `表 ${i + 1}:左釘選欄滾輪轉發到 center`, r.wheelDelta === 180,
@@ -6256,7 +6256,7 @@ for (const [label, r, c, kind] of [
   }
 }
 
-/* ── I64–I66、I70:表格跟外面的關係(2026-12-24)──────────────────────────────────────────────────
+/* ── I64–I66、I70、I71:表格跟外面的關係(2026-12-24)──────────────────────────────────────────────────
  * 直接在範例頁上改根節點的樣式、加產品會放的東西,量「點到誰」與真的畫出來的樣式。每一條帶一個拿掉修正的對照,對照要紅。 */
 const FRAME_URL = `${BASE}/iframe.html?id=design-system-components-datatable-展示--pinned-columns&viewMode=story`
 const frameRead = (style, control, read) => page.evaluate(async ({ style, control, read }) => {
@@ -6449,7 +6449,7 @@ await loadStory(FRAME_URL, '[role="row"]')
   record('I66', '對照:最上層照舊畫預設那一圈,量得到', bad.ring !== 'none', JSON.stringify(bad))
 }
 
-// I66:佔版面的兩條捲軸與交會處,從自己往外到根節點,沒有「圓角 + 裁切」或 clip-path(data-table-scroll-performance.spec.md「捲軸外面也不得有圓角裁切」)
+// I71:佔版面的兩條捲軸與交會處,從自己往外到根節點,沒有「圓角 + 裁切」或 clip-path(data-table-scroll-performance.spec.md「捲軸外面也不得有圓角裁切」)
 const wideView = page.viewportSize(); await page.setViewportSize({ width: 1200, height: 800 }) // 兩千多寬放得下所有欄,沒有橫捲軸
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--roadmap-all-in-one&viewMode=story`, '[data-datatable-hscroll-proxy]')
 {
@@ -6458,13 +6458,13 @@ await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展�
     return false
   })
   const bars = await frameRead({}, null, barClips)
-  if (!bars.length && !isBrowserRequired()) recordUnverified('I66', '佔版面的捲軸外面沒有圓角裁切', '本環境捲軸不佔版面;請在 classic 捲軸環境(CI 的瀏覽器 job)補驗')
+  if (!bars.length && !isBrowserRequired()) recordUnverified('I71', '佔版面的捲軸外面沒有圓角裁切', '本環境捲軸不佔版面;請在 classic 捲軸環境(CI 的瀏覽器 job)補驗')
   else {
-    record('I66', '佔版面的兩條捲軸與交會處外面沒有圓角裁切', bars.length === 3 && !bars.some(Boolean), bars.length === 3 ? JSON.stringify(bars) : `INSTRUMENT-FAIL 要 3 個(直、橫、交會處),量到 ${bars.length}`)
+    record('I71', '佔版面的兩條捲軸與交會處外面沒有圓角裁切', bars.length === 3 && !bars.some(Boolean), bars.length === 3 ? JSON.stringify(bars) : `INSTRUMENT-FAIL 要 3 個(直、橫、交會處),量到 ${bars.length}`)
     const wrapped = await frameRead({}, '[data-data-table-outer] :has(> [data-datatable-vscroll-proxy]) { overflow: hidden !important; border-radius: 0.01px !important }', barClips)
-    record('I66', '對照:直捲軸包一層圓角 0.01px 的裁切,量得到', wrapped.filter(Boolean).length === 1, JSON.stringify(wrapped))
+    record('I71', '對照:直捲軸包一層圓角 0.01px 的裁切,量得到', wrapped.filter(Boolean).length === 1, JSON.stringify(wrapped))
     const outer = await frameRead({}, '[data-data-table-outer] { overflow: hidden !important }', barClips)
-    record('I66', '對照:根節點改回圓角裁切,三個都量得到', outer.length === 3 && outer.every(Boolean), JSON.stringify(outer))
+    record('I71', '對照:根節點改回圓角裁切,三個都量得到', outer.length === 3 && outer.every(Boolean), JSON.stringify(outer))
   }
 }
 await page.setViewportSize(wideView)
@@ -8388,7 +8388,7 @@ function i61Measure(scope) {
  *   T5 只用選單「移到…」把子任務移到另一個任務底下;同一流程按「取消」不動(對照組)
  *   T6 「上層」下拉只列判斷回呼允許放在它底下任一位置(含放進去)的列、排除自己與子孫(兩張表、兩個來源,整串逐項比)
  *   T7 「上移 / 下移」:在最前 / 最後那一項停用、帶原因,另一項真的換位置並播報;DS 自動補的 ⋯ 只出現在能搬的列
- *   T8 「移到…」(模態對話框)開著、列的滑過狀態留著時,那一列的把手收起(data-table.spec.md「層級與並存」:被浮層擋住的樹 = inert 或 aria-hidden);
+ *   T8 「移到…」(模態對話框)開著、列又收到一次滑進時,那一列的把手收起(data-table.spec.md「層級與並存」:被浮層擋住的樹 = inert 或 aria-hidden);
  *      關掉對話框後同一顆把手畫回來(對照組)
  *   T9 樹狀搬移在虛擬捲動 + 左右釘選欄的表上(bl084 核對 M3;下游要件「虛擬捲動與左右釘選欄」):捲到中段把子任務放進另一個任務;
  *      指標停在左側 / 右側釘選欄那一格放開 = 同一列(各一條)。兩面對照在 test-data-table-invariants.mjs ㉘ (i)(j)
@@ -8778,10 +8778,10 @@ function i61Measure(scope) {
   }
 
   // T8(2026-12-04,BL-084;協調者看「移到…」截圖抓到把手露在遮罩下):對話框開著時被搬那一列的把手收起。
-  //   量測頁 subtask-move-dialog-open 的 play 用 userEvent 點 ⋯ → 移到…,不送離開事件 → 列的滑過狀態留著(= 觸控點列後開模態對話框;
+  //   指標一落到選單,列的滑過就熄(data-table.tsx `watchPointerOver`),所以量之前對那一列補送一次滑進;關掉對話框後指標又到了別處,再補一次(= 觸控點列後開模態對話框;
   //   真觸控的重現:hasTouch 點列 → 程式開「移到…」,修前把手 opacity 1)。修前只認 inert,模態對話框設的是 aria-hidden → 把手照畫、點不到。
   //   兩個前提先量(列仍算滑過、列在被擋住的樹裡),沒有 = 儀器失效,不准當成「沒畫把手」放行(M37 第八種:沒量到 ≠ 沒發生)。
-  //   對照組:同一頁按 Esc 關掉對話框 → 擋住解除、滑過狀態還在 → 同一顆把手畫回來(量具看得到畫著的把手;收起跟著「被擋住」走)。
+  //   對照組:同一頁按 Esc 關掉對話框 → 擋住解除、再滑進 → 同一顆把手畫回來(量具看得到畫著的把手;收起跟著「被擋住」走)。
   //   等的是條件本身(waitForFunction),不睡固定時間;把手淡入淡出的穩態 = computed opacity 正好 0 / 1。
   const t8State = () => page.evaluate(() => {
     const row = document.querySelector('[data-data-table-outer] [data-datatable-panel="center"] [role="row"][data-sortable-row-id="SHOP-103"]')
@@ -8794,28 +8794,31 @@ function i61Measure(scope) {
     const h = row ? document.querySelector(`[data-hover-row-index="${row.getAttribute('data-row-index')}"]`) : null
     return want === 'hidden' ? !h || getComputedStyle(h).opacity === '0' : !!h && getComputedStyle(h).opacity === '1'
   }, want, { timeout: 5000 }).then(() => true, () => false)
+  const t8Over = () => page.evaluate(() => document.querySelector('[data-data-table-outer] [data-datatable-panel="center"] [role="row"][data-sortable-row-id="SHOP-103"] [data-cell-id]')?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
   let t8Open = false
-  await tRun('T8', '「移到…」對話框開著(列的滑過狀態留著):被搬那一列「串接新版金流 API」的把手收起', async () => {
+  await tRun('T8', '「移到…」對話框開著、列收到滑進:被搬那一列「串接新版金流 API」的把手收起', async () => {
     // 先把真的滑鼠停到視窗右下角的空白處(這則範例的表在左上):前幾條留下的滑鼠位置若落在表上,換頁 / 遮罩蓋上來時瀏覽器會在那裡
-    // 補送滑過 / 離開事件,把 play 留下的滑過狀態換到別列 —— 第一次整支跑就是這樣紅在儀器失效(列已不算滑過),單獨跑的探針沒有前一條的滑鼠位置
+    // 補送滑過 / 離開事件,把下面補送的滑過狀態換到別列 —— 第一次整支跑就是這樣紅在儀器失效(列已不算滑過),單獨跑的探針沒有前一條的滑鼠位置
     const vp = page.viewportSize()
     await page.mouse.move(vp.width - 1, vp.height - 1)
     await tLoad('subtask-move-dialog-open', 'T8')
     await page.waitForSelector('[data-row-move-dialog]', { state: 'visible', timeout: 5000 })
     await settleAfterInteraction(page)
     t8Open = true
+    await t8Over()
     const pre = await t8State()
-    if (!pre.hovered) return { instrument: '對話框開著時列已不算滑過 —— 量不到「滑過狀態留著」這個情境(play 改成會送離開事件?)' }
+    if (!pre.hovered) return { instrument: '對話框開著時補送滑進,列仍不算滑過 —— 量不到這個情境' }
     if (!pre.blocked) return { instrument: '對話框開著時列不在 inert / aria-hidden 的樹裡 —— 對話框不再擋住表格,這條量不到' }
     const hid = await t8Wait('hidden')
     const s = await t8State()
     return { ok: hid, detail: `把手 opacity ${s.opacity ?? '(沒有把手)'};列滑過 ${s.hovered}、在被擋住的樹裡 ${s.blocked}` }
   })
-  await tRun('T8', '對照組|同一頁按 Esc 關掉對話框:擋住解除、滑過狀態還在 → 同一顆把手畫回來', async () => {
+  await tRun('T8', '對照組|同一頁按 Esc 關掉對話框:擋住解除、再滑進 → 同一顆把手畫回來', async () => {
     if (!t8Open) return { instrument: '上一條沒打開對話框,對照組沒有起點' }
     await page.keyboard.press('Escape')
     await page.waitForSelector('[data-row-move-dialog]', { state: 'hidden', timeout: 5000 })
     await settleAfterInteraction(page)
+    await t8Over()
     const shown = await t8Wait('shown')
     const s = await t8State()
     if (!s.hovered) return { instrument: '關掉對話框後列不算滑過了 —— 對照組量不到「同一顆把手畫回來」' }

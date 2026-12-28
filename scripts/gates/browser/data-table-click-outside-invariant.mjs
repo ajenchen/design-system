@@ -450,7 +450,7 @@ const MUTANTS = [
     what: '只在離開編輯時重量那一列:編輯中刪掉幾行、錯誤訊息收起,列都不縮(2026-12-27 前的寫法)',
     file: DATA_TABLE,
     expectRed: ['H-edit-backspace'],
-    apply: (src) => replaceOnce(replaceOnce(src, /remeasure\(left, editingCellId\)/, 'remeasure(left)'), /container\.addEventListener\('input', onInput\)/, 'void onInput'),
+    apply: (src) => replaceOnce(replaceOnce(src, /remeasure\(left, editingCellId\)/, 'remeasure(left)'), /listen\(container, 'input', onInput, false\)/, '() => void onInput'),
   },
   {
     id: 'row-heights-by-index',
@@ -1764,6 +1764,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/design-system/c
 import { Select } from '@/design-system/components/Select/select'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Input } from '@/design-system/components/Input/input'
+import { useOverlayCoexistence } from '@/design-system/lib/overlay-coexistence'
 const names = ['工單', '通知方式', '負責人', '地區', '狀態', '更新日']
 const mk = (n: number) => Array.from({ length: n }, (_, r) => ({ id: 'r' + r, ...Object.fromEntries(names.map((h, i) => ['c' + i, h + (r + 1)])) }))
 const R3 = mk(3), R8 = mk(8), R40 = mk(40), R400 = mk(400)
@@ -1783,6 +1784,8 @@ const PINS_RIGHT = ['c6', 'c7']
 const PINS = ['c0'], PINS2 = ['c0', 'c1'], PINS3 = ['c0', 'c1', 'c2']
 const Around = ({ wide, children }: any) => <div style={{ width: wide ? 1500 : 700 }}><button type="button" id="before">前</button>{children}<button type="button" id="after">後</button></div>
 const T = React.memo((p: any) => <DataTable getRowId={rowId} {...p} />)
+/** 直接用並存那支 hook 的元件:一直掛著,關掉之後沒有別的事讓它再重畫 */
+const Beside = () => { const [on, set] = React.useState(false), self = React.useRef<HTMLDivElement>(null), keep = React.useCallback(() => (self.current ? [self.current] : []), []); useOverlayCoexistence(on, keep); (window as any).__beside = set; return <div ref={self} data-beside><button type="button" id="alive">留著</button></div> }
 /* attr = 用 hidden 屬性藏(分頁籤留著面板時就是這樣);預設改 style。flushSync:打開的同一刻就讀得到,不必等下一格 */
 function Hide({ style, attr, children }: any) { const [hidden, setHidden] = React.useState(false); (window as any).__hide = (on: boolean) => flushSync(() => setHidden(on)); return <div data-hide hidden={attr && hidden} style={{ ...style, ...(!attr && { display: hidden ? 'none' : 'block' }) }}>{children}</div> }
 function Grow() { const [data, setData] = React.useState(R3); (window as any).__grow = () => setData(R40); return <T columns={PLAIN} data={data} rowActions={actions} maxHeight={300} /> }
@@ -1962,6 +1965,7 @@ const CASES: any = {
   'scroll-free': () => <T columns={PLAIN} data={R400} maxHeight={300} />,
   'close-free': () => <T columns={HELD} data={R40} rowActions={actions} maxHeight={300} enableRowDrag onRowReorder={noop} />,
   'close-each': () => <Each />,
+  'close-beside': () => <Beside />,
   blank: () => <button type="button" id="alive">空</button>, 'blank-2': () => <p>空的</p>,
   pins: () => <Hide style={{ width: 420 }}><T columns={PLAIN} data={R3} pinnedLeftColumns={PINS3} /></Hide>,
   drag: () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={400} enableRowDrag onRowReorder={noop} enableColumnReorder onColumnReorder={noop} /></Around>,
@@ -1973,7 +1977,7 @@ const CASES: any = {
 }
 const root = createRoot(document.getElementById('root')!)
 let n = 0
-;(window as any).__show = (id: string) => root.render(<TooltipProvider><div key={n++} data-case={id} style={{ padding: 20 }}>{CASES[id]()}</div></TooltipProvider>)
+;(window as any).__show = (id: string) => { ((window as any).__shown ??= []).push(id); root.render(<TooltipProvider><div key={n++} data-case={id} style={{ padding: 20 }}>{CASES[id]()}</div></TooltipProvider>) }
 root.render(<div data-harness-ready>ready</div>)
 `
 const tabInto = async (page, d, row) => {
@@ -2316,7 +2320,7 @@ const SOURCE_ROWS = [
   // 一定排第一(整份名單的第一列,不只這一組):整頁共用的觀察由頁面上第一個用到的元件建,抓著的也是它;不是第一張表就看不到
   { id: 'M-close-frees-table', group: 'close-free', show: 'blank', what: '頁面上第一張表格開過一次選單後關掉、換成別的,產品還拿著它的 `table` → 整張表與那個選單都收得回來(BL-1424、BL-1427)',
     run: closeFrees(async ({ page, d, at }) => {
-      if (await page.evaluate(() => window.__rows || (window.__rows = 1, 0))) throw new InstrumentError('不是頁面上的第一張表')
+      if (await page.evaluate(() => window.__shown.join() !== 'blank,close-free')) throw new InstrumentError('不是頁面上的第一張表')
       await page.mouse.click(...at)
       await d.settle()
       return () => page.keyboard.press('Escape')
@@ -2402,6 +2406,18 @@ const SOURCE_ROWS = [
       for (let i = 0; i < 4; i++) await cdp.send('HeapProfiler.collectGarbage')
       const kept = await page.evaluate(() => { const left = {}; for (const [kind, ref] of window.__freed) if (ref.deref()) left[kind] = (left[kind] ?? 0) + 1; return Object.entries(left).map(([kind, n]) => `${kind} ${n} 份`).join('、') })
       return [!kept, kept ? `回收後還在:${kept}` : `${kinds.length} 種各開兩次、那張表,都不在了`]
+    } },
+  { id: 'M-close-frees-beside', group: 'close-beside', show: 'blank', what: '並存浮層關掉後元件還掛著、沒有再重畫,背後那一頁(有沒有播報區都算)換掉 → 那一頁收得回來(BL-1450)',
+    run: async ({ page, d }) => {
+      const cdp = await page.context().newCDPSession(page)
+      await page.evaluate(() => window.__show('close-beside')); await page.waitForFunction(() => !!document.querySelector('[data-beside]')); await d.settle()
+      await page.evaluate(() => { window.__pages = [['沒有播報區', '<p>內容</p>'], ['有播報區', '<p>內容</p><div role="status" aria-live="polite"></div>']].map(([kind, html]) => { const el = document.createElement('section'); el.dataset.behind = kind; el.innerHTML = html; document.body.append(el); return [kind, new WeakRef(el)] }) }) // 頁面由產品自己換,不經這個元件
+      await page.evaluate(() => window.__beside(true)); await page.waitForFunction(() => document.querySelectorAll('[data-behind][inert], [data-behind] > p[inert]').length === 2).catch(() => { throw new InstrumentError('背後兩頁沒有停用') })
+      await page.evaluate(() => window.__beside(false)); await page.waitForFunction(() => !document.querySelector('[inert]')).catch(() => { throw new InstrumentError('關掉後背後還停用') }); await d.settle()
+      await page.evaluate(() => { for (const el of document.querySelectorAll('[data-behind]')) el.remove() }); await d.settle()
+      for (let i = 0; i < 4; i++) await cdp.send('HeapProfiler.collectGarbage')
+      const kept = await page.evaluate(() => window.__pages.filter(([, ref]) => ref.deref()).map(([kind]) => kind).join('、'))
+      return [!kept, kept ? `回收後還在:${kept}` : '兩頁都不在了']
     } },
   { id: 'Q-hide-width-quiet', group: 'width', show: 'hide-width', what: '表格藏著時改寬、再打開 → 頁面不多丟「ResizeObserver loop」錯誤(BL-1399)',
     run: async ({ page, d }) => {
@@ -3143,7 +3159,7 @@ const SOURCE_MUTANTS = [
   { id: 'closed-keeps-scroller', group: 'close-free', what: '關掉的表,虛擬化器還記著剛放開的捲動盒(修前)', file: DATA_TABLE, red: ['M-close-frees-table', 'M-close-frees-enter', 'M-close-frees-click'],
     apply: (src) => replaceOnce(src, /\n {4}virtualizer\['_detachedFrom'\] = null\n(?=    lastHostRef)/, '\n') },
   { id: 'closed-keeps-marked', group: 'close-free', what: '關掉的表還記著滑過時標過的列(修前)', file: DATA_TABLE, red: ['M-close-frees-table', 'M-close-frees-click'],
-    apply: (src) => replaceOnce(src, /markedRef\.current = \[\]\n(?=\s+virtualizer\['_detachedFrom'\])/, '\n') },
+    apply: (src) => replaceOnce(src, /markedRef\.current = \[\]\n(?=\s+unwatchRef\.current)/, '\n') },
   { id: 'closed-keeps-host', group: 'close-free', what: '關掉的表,拖曳的浮層宿主還接在拆下來的那棵樹上(修前)', file: DATA_TABLE, red: ['M-close-frees-table', 'M-close-frees-enter', 'M-close-frees-click'],
     apply: (src) => replaceOnce(src, /lastHostRef\.current\?\.remove\(\)\n/, '\n') },
   { id: 'held-key-keeps-layer', group: 'close-free', what: '「按住 Enter 不算數」整頁共用的紀錄直接拿著掛過的浮層(修前)', file: 'lib/overlay-held-key.ts', red: ['M-close-frees-table', 'M-close-frees-enter', 'M-close-frees-click'],
@@ -3168,6 +3184,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /\n {4}lastFocusRef\.current = null[^\n]*/, '') },
   { id: 'closed-keeps-focus-event-plain', group: 'close-each', what: '離開欄位後還留著最後一次焦點事件,欄位沒接 onBlur 的(修前)', file: 'lib/composite-field-focus.ts', red: ['M-close-frees-each'],
     apply: (src) => replaceOnce(src, /\n {4}else lastFocusRef\.current = null[^\n]*/, '') },
+  { id: 'closed-keeps-page', group: 'close-beside', what: '並存浮層的解鎖跟上鎖寫在同一個函式裡,一直拿著保留節點、播報區與它們的祖先(修前)', file: 'lib/overlay-coexistence.ts', red: ['M-close-frees-beside'],
+    apply: (src) => replaceOnce(src, /return unlocker\(locked, attr\)/, 'const undo = unlocker(locked, attr)\n  return () => { if (path.size) undo() }') },
   { id: 'rows-chained', group: 'scroll-free', what: '重用的列元素抓著那一次畫的全部列,一次串一次(修前的根因;節點照樣放掉)', file: DATA_TABLE, red: ['M-scroll-frees-rows'],
     apply: (src) => replaceOnce(src, /for \(let i = 0; i < rows\.length; i\+\+\) laneOut\.set\(i, rowEl\(rows\[i\], i, (\{[^}]*\})\)\)/, 'rows.forEach((row, i) => laneOut.set(i, rowEl(row, i, $1)))') },
   { id: 'hidden-frame-zero', group: 'pins', what: '藏著時把表格框寬記成 0', file: DATA_TABLE, red: ['Q-pins-keep'],

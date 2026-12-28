@@ -435,10 +435,11 @@ Radix Dialog 自動處理：
   - 並存(`persistentElements`)仍在內容卸載時才還:宿主的 inert 綁在卸載。
   - 閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-menu-fileviewer、F-confirm-close-parent。
 - **Overlay click**：點擊 overlay 關閉（可透過 `onPointerDownOutside` 阻止）
+  - **按在遮罩上,當成按在對話框自己的空白處**(Sheet、AI 面板浮層的遮罩同一條;FileViewer 本體鋪滿視窗,按不到遮罩):按下時離開正在填的那一格、焦點到對話框外框,放開才問要不要關。沒關的(右鍵、產品擋住、先問「要放棄修改?」再留下來)焦點因此還在對話框裡,不掉到頁面。
   - **連點的後半段不算點外面**(Sheet、FileViewer、並存同一條):雙擊打開對話框的東西(行事曆的一天、一顆按鈕、一個選單項)時,第二下落在剛蓋上來的遮罩上 → 不關,焦點也留在原本的落點,接著打的字不會丟。在「關掉前先問」的遮罩上連點,詢問同樣留著。
   - 怎樣算:瀏覽器回報的連點次數 ≥ 2(`mousedown` 的 `detail`,照使用者在系統設定的雙擊速度),而且那一串的第一下按在別的東西上。隔久一點、換位置再按,或兩下都在同一張遮罩上 → 照舊關。第一下就在同一個對話框裡的照瀏覽器預設:點一下就變成輸入框的標題,點兩下照樣選到那個字。只管滑鼠左鍵,觸控照舊。
   - 各家:微軟設計指引把雙擊當成一次單擊(出處見 `../TreeView/tree-view.spec.md`「連點保護」);Ant 舊版在打開後 300 毫秒內不收遮罩的點擊(rc-dialog 的 `openTime`,https://unpkg.com/rc-dialog@7.6.1/es/Dialog.js 第 80 行;它的註解寫的是防 Android 誤觸),現行版(https://unpkg.com/@rc-component/dialog@1.11.0/es/Dialog/index.js 第 105–113 行)與 MUI(https://unpkg.com/@mui/material@9.6.0/Dialog/Dialog.js 第 255–272 行)只要求按下與放開都在遮罩上,照原始碼讀,雙擊照樣關。DS 照微軟:不寫死毫秒,也不會把使用者真的要關的那一下吃掉【AI 推導】。
-  - 閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` O-dbl-*;實作 `../../lib/press-run.ts`。
+  - 閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` O-dbl-*、O-mask-*;實作 `../../lib/press-run.ts`。
 - **畫在遮罩上面的照常可操作**(2026-12-16 修正,BL-481;Sheet、FileViewer 同一條):Dialog 開著時遮罩底下的點不到,畫在遮罩上面的 Toast 照常可點、可滑過,按它不算點外面、不關 Dialog;改動前 Radix 把整頁設成點不到,Toast 跟著點不到 = 漂移。使用端疊在遮罩上的元素同樣可點、按了不關,依據是本檔「並存」遮罩那一條;**並存與 `modal={false}` 也同一條**(沒有這層遮罩可判,改由 `onInteractOutside` 認出 Toast,`../../lib/toast-focus.ts`;規則 `../Toast/toast.spec.md`「層級」)。規則、出處(user 原話)與世界級兩派 → `../../tokens/elevation/elevation.spec.md`「疊放順序」的「畫在遮罩上面的就能操作」;實作 `../../lib/overlay-modal-mask.ts`。
 
 Consumer 必須保留 `<DialogTitle>`——即使視覺不顯示，也要用 `VisuallyHidden` 包裹提供給 screen reader。

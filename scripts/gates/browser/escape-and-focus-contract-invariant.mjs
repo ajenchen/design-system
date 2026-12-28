@@ -466,9 +466,9 @@
  *   Calendar 出格回長條 DOM 所在那一天(2026-11-25 前的 dayStopOf(焦點所在那一格))→ E-calendar-tile
  *   DataTable 連結格 / 開關格不宣告格內那一層 → E-datatable-cell-widget
  *   「焦點掉了」只認 body(lib/overlay-focus-return.ts isFocusLost 不認外殼;= 2026-11-27 前 DataTable 的寫法)→ F-datatable-edit-in-dialog
- *   拖曳不宣告 / 不獨占 → E-drag / E-drag-pointer / E-drag-table / E-drag-table-handle;DataTable 拖曳中仍用 self 層 → E-drag-table / E-drag-table-handle;
- *   列首把手所在的那一層不宣告 / 拖起時不接焦點 / 接焦點時照鍵盤畫框 → E-drag-table-handle;任何一張表一捲就收把手 → S-table-twin-scroll
- *   SortableList 的 Esc 層只掛在清單根(不掛到呼叫端給的面板根)→ E-drag-pointer
+ *   拖曳中不收下 Esc → E-drag / E-drag-pointer / E-drag-table / E-drag-table-handle;
+ *   列首把手拖起時不接焦點 / 接焦點時照鍵盤畫框 → E-drag-table-handle;任何一張表一捲就收把手 → S-table-twin-scroll
+ *   拖曳中只有焦點在被拖的東西上才收下 Esc → E-drag-pointer
  *   Combobox 丟掉 name / data-* → E-combobox / C-combobox-focus / C-people-focus;PeoplePicker 解構了 name 卻不轉下去 → C-people-focus;表單 Esc 不看 Radix 已用掉 → E-combobox-popup(+ 接著量的 E-combobox;也不認領 → F-rename)
  *   複合欄位的 blur 一律轉呼叫 → B-popup / B-overflow / B-leave-* / N-esc-tab;彈出層關掉的那一下不補量 → B-leave-blank / -next / -tab;
  *   收起動畫期間不提早還焦點 → N-esc-tab / N-esc-tab-modal / N-esc-tab-in-dialog;淡出期間不替外層繞圈 / 只在還沒離開畫面時繞 / 收完了還一直繞 / 只繞往前 / 繞進輸入框不反白 / 多行的也反白 / 帶 Ctrl 的也繞 → N-esc-tab-in-dialog;modal 收起時不撤這次開啟加上的 aria-hidden → N-esc-tab-modal / F-alert-return;
@@ -671,8 +671,8 @@ const MUTANTS = [
     // E-datatable-cell-widget 的第二下(回格導覽之後清游標)也是這一層 —— 拿掉它,第二下就直接關對話框,同一個根因連帶紅
     expectRed: ['E-datatable-cell-widget', 'E-datatable-cursor', 'E-datatable-hidden-col'],
     apply: (src) => replaceOnce(src,
-      /: escapeLayerProps\(\(hasCellCursor && editingCellId == null\) \|\| \(enabled && hasAnySelection\), 'self'\)\)\}/,
-      ': {})}'),
+      /\{\.\.\.escapeLayerProps\(\(hasCellCursor && editingCellId == null\) \|\| \(enabled && hasAnySelection\), 'self'\)\}/,
+      ''),
   },
   {
     id: 'datatable-cell-widget-no-layer',
@@ -701,35 +701,18 @@ const MUTANTS = [
   },
   {
     id: 'drag-no-escape-layer',
-    what: '拖曳中不宣告 Esc 層、也不獨占那一下',
+    what: '拖曳中不收下 Esc',
     file: 'lib/drag-announcements.ts',
     expectRed: ['E-drag', 'E-drag-pointer', 'E-drag-table', 'E-drag-table-handle'],
-    apply: (src) => replaceOnce(src, /\? \{ \.\.\.escapeLayerProps\(true\), onKeyDownCapture: \(event: React\.KeyboardEvent\) => \{ if \(event\.key === 'Escape'\) claimEscape\(event\) \} \}/, '? {}'),
+    apply: (src) => replaceOnce(src, /dragging \? holdEscapeForDrag\(\) : undefined/, 'undefined'),
   },
   {
-    // 2026-12-04 BL-078 規格核對抓到的那一版:Esc 層只掛在清單根(escapeLayerElement 傳了也不用)。焦點在把手時(E-drag)照樣綠
-    id: 'sortable-list-escape-layer-list-only',
-    what: 'SortableList 拖曳中的 Esc 層只掛在清單根(不掛到呼叫端給的面板根)',
-    file: 'components/SortableList/sortable-list.tsx',
+    // 2026-12-04 BL-078 規格核對抓到的那一種:只認焦點在拖曳的東西上。焦點在把手時(E-drag)照樣綠
+    id: 'drag-escape-needs-focus',
+    what: '拖曳中只有焦點在被拖的東西上,才收下 Esc',
+    file: 'lib/overlay-escape.ts',
     expectRed: ['E-drag-pointer'],
-    apply: (src) => replaceOnce(
-      replaceOnce(src, /\{\.\.\.\(escapeLayerElement \? \{\} : drag\.escapeLayer\)\}/, '{...drag.escapeLayer}'),
-      /if \(!escapeLayerElement\) return\n/, 'return\n',
-    ),
-  },
-  {
-    id: 'data-table-drag-keeps-self-layer',
-    what: 'DataTable 拖曳中仍宣告 self 層(焦點在表頭把手 ≠ 根,守門不留 → 對話框跟著關)',
-    file: 'components/DataTable/data-table.tsx',
-    expectRed: ['E-drag-table', 'E-drag-table-handle'],
-    apply: (src) => replaceOnce(src, /\{\.\.\.\(drag\.dragging\n        \? drag\.escapeLayer\n        : /, '{...(false\n        ? drag.escapeLayer\n        : '),
-  },
-  {
-    id: 'data-table-overlay-host-no-escape-layer',
-    what: 'DataTable 列首把手所在的浮層宿主拖曳中不宣告 Esc 層(焦點在把手上,守門看不到 → 對話框跟著關)',
-    file: 'components/DataTable/data-table.tsx',
-    expectRed: ['E-drag-table-handle'],
-    apply: (src) => replaceOnce(src, / data-dt-overlay-host="" \{\.\.\.drag\.escapeLayer\}/, ' data-dt-overlay-host=""'),
+    apply: (src) => replaceOnce(src, /if \(event\.key !== 'Escape'\) return\n {4}claimEscape\(event\)/, "if (event.key !== 'Escape' || !(event.target as Element).closest('[aria-roledescription], [data-row-drag-handle]')) return\n    claimEscape(event)"),
   },
   {
     id: 'data-table-handle-press-no-focus',

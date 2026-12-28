@@ -480,8 +480,7 @@ export function BoardView({
             onDragCancel={drag.handleDragCancel}
             accessibility={dragA11y.accessibility}
           >
-            {/* 拖曳中的 Esc 只取消拖曳、不關外層浮層(drag-canonical.md invariant 8) */}
-            <div {...dragA11y.escapeLayer} className="flex min-h-0 flex-1 flex-col">
+            <div className="flex min-h-0 flex-1 flex-col">
               {board}
             </div>
             {dragA11y.liveRegion}

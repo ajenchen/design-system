@@ -221,7 +221,6 @@
   [data-datatable-scroll-corner],
   .dtScrollbarProbe {
     scrollbar-width: auto;
-    scrollbar-color: auto;
   }
 }
 /* 捲軸厚度探針:隱形、不佔版面、不接指標(data-table.tsx measureScrollbarGutters 讀 offsetHeight − clientHeight)。 */

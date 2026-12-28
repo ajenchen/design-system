@@ -3,7 +3,6 @@ import * as React from 'react'
 import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
-import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { dsDevWarn, useDevEffect, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
 import { ROW_OWN_CLICK, createDragReleaseGuard, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
@@ -1436,10 +1435,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
           ['--tree-view-px' as string]: CONTEXT_PX_VAR[context],
           ...props.style,
         } as React.CSSProperties}
-        // 指標拖曳中按 Esc 只取消拖曳(dnd-kit PointerSensor 在 document 上聽 Esc):宣告這一層、把這一下標成拖曳獨占,
-        // 外層 Dialog / Popover 不關、樹自己的鍵盤路也不動(lib/drag-announcements.ts useDragAccessibility.escapeLayer;drag-canonical.md invariant 8)
-        {...escapeLayerProps(drag.dragging)}
-        onKeyDownCapture={(e) => { drag.escapeLayer.onKeyDownCapture?.(e); handleKeyDownCapture(e) }}
+        onKeyDownCapture={handleKeyDownCapture}
         // 焦點落在任何一列或列裡的按鈕 → 記下是哪一列(它就是下一次 Tab 進來的落點;總帳 B9)
         onFocus={(e) => {
           ;(props as React.HTMLAttributes<HTMLDivElement>).onFocus?.(e)

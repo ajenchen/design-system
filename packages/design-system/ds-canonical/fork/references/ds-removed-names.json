@@ -810,6 +810,16 @@
     },
     {
       "kind": "prop",
+      "name": "escapeLayerElement",
+      "component": "SortableList",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/SortableListProps.escapeLayerElement",
+      "to": null,
+      "do": "刪掉這個參數那一行,不用換成別的;只為它存在的 state 也刪。",
+      "spec": "src/components/SortableList/sortable-list.spec.md「參數」"
+    },
+    {
+      "kind": "prop",
       "name": "defaultExpanded",
       "component": "Steps",
       "since": "0.1.0-beta.148",

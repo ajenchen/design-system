@@ -256,6 +256,7 @@ Chip 的決策維度 = selection type(`single` / `multiple`)× layout(`wrap` / `
 
 - Tab — 進入整組 chip（整組只有一個 Tab 停留點）
 - ←/→、↑/↓ — 在組內 chip 之間移動焦點
+- 怎麼排只看 `layout`:收到 `orientation` 當沒收到,排法與方向鍵都不變【AI 推導 2026-12-28】
 - Tab（再按一次）— 離開整組
 - Enter / Space — 切換選取
 

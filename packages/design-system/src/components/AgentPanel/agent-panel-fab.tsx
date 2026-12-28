@@ -43,7 +43,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/compone
 import { ArrowLeftFromLine, ArrowRightToLine } from 'lucide-react'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
-import { ESCAPE_PASS_PROPS } from '@/design-system/lib/overlay-escape'
+import { ESCAPE_PASS_PROPS, holdEscapeForDrag } from '@/design-system/lib/overlay-escape'
 import { hasModifier } from '@/design-system/lib/modifier-keys'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
@@ -378,12 +378,12 @@ function useSnapDrag(opts: {
     const onMove = (ev: PointerEvent) => {
       const d = dragRef.current
       if (!d || ev.pointerId !== d.pointerId) return
-      // Esc 取消後**不再更新預覽**:`onKey` 只設 `cancelled` 並清掉預覽,刻意不拆監聽(手指還按著,
+      // Esc 取消後**不再更新預覽**:`onEscape` 只設 `cancelled` 並清掉預覽,刻意不拆監聽(手指還按著,
       // 要等真正放開才結束)。少了這一行的話,下一個 pointermove 就會無條件重畫預覽鈕與右緣帶,
       // 使用者看到的是「按了 Esc 卻只安靜一瞬間」(2026-09-04 稽核抓到)。
       if (d.cancelled) return
       if (!d.moved && Math.hypot(ev.clientX - d.startX, ev.clientY - d.startY) < DRAG_THRESHOLD) return
-      d.moved = true
+      if (!d.moved) { d.moved = true; release = holdEscapeForDrag(onEscape) }
       // 指標的 x 夾在舞台內再判磁吸區(2026-09-04 user 抓到):
       // 右緣帶的矩形右界就是舞台右緣,而指標**可以**跑到視窗外(拖曳有 pointer capture,
       // `clientX` 不受視窗邊界限制)。夾之前,「拖過頭」= 落在帶的右邊 = 判定不在帶內 → 放開飛回家,
@@ -413,7 +413,7 @@ function useSnapDrag(opts: {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onCancel)
-      window.removeEventListener('keydown', onKey)
+      release()
       try {
         target.releasePointerCapture(e.pointerId)
       } catch {
@@ -447,11 +447,10 @@ function useSnapDrag(opts: {
       if (moved) swallowNextClick()
     }
     // Esc = 取消拖曳、回原位;但**不拆監聽** —— 使用者手指還按著,要等真正放開才結束(否則那個 click 會漏出去開面板)。
-    const onKey = (ev: KeyboardEvent) => {
-      const d = dragRef.current
-      if (ev.key !== 'Escape' || !d?.moved || d.cancelled) return
-      ev.preventDefault()
-      d.cancelled = true
+    let release = () => {}
+    const onEscape = () => {
+      release()
+      if (dragRef.current) dragRef.current.cancelled = true
       setDrag(null)
     }
     dragRef.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, moved: false, cancelled: false, zone: null, last: null }
@@ -459,7 +458,6 @@ function useSnapDrag(opts: {
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
     window.addEventListener('pointercancel', onCancel)
-    window.addEventListener('keydown', onKey)
   }
   const onClickCapture = (e: React.MouseEvent<HTMLButtonElement>) => {
     // 鍵盤 Enter / Space 合成的 click 是 detail 0:拖完面板仍要能用鍵盤打開,永遠放行。
@@ -513,7 +511,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
   ) => {
     const reduced = usePrefersReducedMotion()
     const { t } = useI18n()
-    const [placement, setPlacement] = useControllable({ value: placementProp, defaultValue: defaultPlacement, onChange: onPlacementChange })
+    const [placement, setPlacement] = useControllable({ value: placementProp ?? undefined, defaultValue: defaultPlacement, onChange: onPlacementChange })
     const shellRef = React.useRef<HTMLDivElement | null>(null)
     const buttonRef = React.useRef<HTMLButtonElement | null>(null)
     React.useImperativeHandle(ref, () => shellRef.current as HTMLDivElement)
@@ -812,10 +810,10 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
     },
     ref,
   ) => {
-    const [open, setOpen] = useControllable({ value: openProp, defaultValue: defaultOpen, onChange: onOpenChange })
+    const [open, setOpen] = useControllable({ value: openProp ?? undefined, defaultValue: defaultOpen, onChange: onOpenChange })
     // 非受控位置**住在這裡**,不能住在 AgentFabDock —— 面板開著時那顆會被卸載,state 會跟著消失,
     // 使用者收到邊、開面板、關面板後鈕就跑回右下角(2026-09-03 稽核抓到)。
-    const [placement, setPlacement] = useControllable({ value: placementProp, defaultValue: defaultPlacement, onChange: onPlacementChange })
+    const [placement, setPlacement] = useControllable({ value: placementProp ?? undefined, defaultValue: defaultPlacement, onChange: onPlacementChange })
     // 使用者用**鍵盤**關閉(浮層時 Esc、焦點在 × 上按 Enter / 空白鍵)→ 入口鈕重掛後把焦點交給它(agent-panel.spec.md「Esc 與關閉語意」
     // 焦點段:入口鈕在面板開著時卸載、關閉時重掛,要還給新掛上的那一顆;WCAG 2.4.3 管的是鍵盤順序)。
     // 指標關閉(點 ×、點遮罩)不搬:搬過去會讓入口鈕的提示在點完之後自己彈出來(Radix Tooltip 被程式聚焦就開),

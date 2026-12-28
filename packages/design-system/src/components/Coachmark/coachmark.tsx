@@ -317,7 +317,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
     // ── 不指定錨點 = 固定在畫面右下角(檔頭「不指定錨點」)──
     // 沒有觸發點,開關狀態自己記(受控 `open` / 非受控 `defaultOpen` 同錨定時的語意),卡片的 data-state、熱鍵、播報、焦點歸還都讀它
     const isCorner = children == null
-    const [cornerOpen, setCornerOpen] = useControllable({ value: open, defaultValue: defaultOpen ?? false, onChange: onOpenChange })
+    const [cornerOpen, setCornerOpen] = useControllable({ value: open ?? undefined, defaultValue: defaultOpen ?? false, onChange: onOpenChange })
     const cornerOffset = useViewportCornerOffset()
     const surfaceRef = React.useRef<HTMLDivElement | null>(null)
     const setSurface = useComposedRefs<HTMLDivElement>(surfaceRef, ref)

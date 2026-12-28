@@ -62,7 +62,7 @@
 import { useLatest } from '@/design-system/hooks/effects'
 import * as React from 'react'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
-import { claimEscape, escapeLayerProps, type EscapeLayerProps } from '@/design-system/lib/overlay-escape'
+import { holdEscapeForDrag } from '@/design-system/lib/overlay-escape'
 import { formatCount } from './format-count'
 
 /**
@@ -356,15 +356,12 @@ type DragAnnouncements = ReturnType<typeof createDragAnnouncements>
  * 表的「拖曳中」列,`drag-canonical.md` invariant 8):dnd-kit 的 KeyboardSensor 把 `Esc` 當取消鍵(`@dnd-kit/core` 6.3.1 `defaultKeyboardCodes.cancel`)、
  * PointerSensor 在 document 上聽 `Esc` 取消指標拖曳 —— 它們**都不看 `defaultPrevented`**,所以拖曳一定會被取消;問題是同一下還會被外層的
  * Popover / Dialog 關掉(排序面板 / 欄位面板裡鍵盤搬條件時按 `Esc`,2026-10-01 實測一下少兩層),DataTable 自己的 `Esc`(清格游標)也會跟著動。
- * 把 `escapeLayer` spread 到裝著可拖項目的容器(排序面板的清單、欄位面板的清單、DataTable 表格根、TreeView 根):
- *   - 拖曳中(onDragStart → onDragEnd / onDragCancel 之間)它掛上 `data-escape-layer`,浮層守門(`lib/overlay-escape.ts`)看到就把這一下留住、不關;
- *   - 同時在捕獲階段把這一下標成**獨占**(`claimEscape`):容器自己的 `Esc` handler 與其他控件的 `isEscapeForControl` 都讀到 false,只有 dnd-kit 取消拖曳。
+ * 所以拖曳中(onDragStart → onDragEnd / onDragCancel 之間)本 hook 自己收下這一下(`lib/overlay-escape.ts` `holdEscapeForDrag`,不看焦點在哪),呼叫端不用接任何東西。
+ * 不從焦點往上找:焦點在容器外(Safari 點按鈕不移焦點)就找不到,整個浮層被關掉。
  */
 export function useDragAccessibility(args: DragAnnouncementArgs): {
   accessibility: { announcements: DragAnnouncements; screenReaderInstructions: { draggable: string }; container?: HTMLElement }
   liveRegion: React.ReactElement
-  /** 拖曳中才有東西:spread 到裝著可拖項目的容器(見上方「拖曳中的 `Esc` 只取消拖曳」)。 */
-  escapeLayer: EscapeLayerProps & { onKeyDownCapture?: (event: React.KeyboardEvent) => void }
   /** 此刻是否有一趟拖曳在進行(onDragStart 之後、onDragEnd / onDragCancel 之前)。 */
   dragging: boolean
   /**
@@ -413,13 +410,8 @@ export function useDragAccessibility(args: DragAnnouncementArgs): {
     { role: 'status', 'aria-live': 'polite', 'aria-atomic': true, className: 'sr-only', 'data-drag-live-region': '' },
     text,
   )
-  const escapeLayer = React.useMemo(
-    () => (dragging
-      ? { ...escapeLayerProps(true), onKeyDownCapture: (event: React.KeyboardEvent) => { if (event.key === 'Escape') claimEscape(event) } }
-      : {}),
-    [dragging],
-  )
+  React.useEffect(() => (dragging ? holdEscapeForDrag() : undefined), [dragging])
   const announceMoved = React.useCallback((outcome: DragOutcome) => { setText(movedText(outcome, labelsRef.current)) }, [labelsRef])
   const announceUnchanged = React.useCallback(() => { setText(labelsRef.current.unchanged) }, [labelsRef])
-  return { accessibility, liveRegion, escapeLayer, dragging, announceMoved, announceUnchanged }
+  return { accessibility, liveRegion, dragging, announceMoved, announceUnchanged }
 }

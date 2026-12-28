@@ -250,7 +250,7 @@ const SidebarProvider = React.forwardRef<
     ref
   ) => {
     const [activeId, setActiveId] = useControllable<string | undefined>({
-      value: activeIdProp, defaultValue: defaultActiveId, onChange: onActiveChange as (id: string | undefined) => void,
+      value: activeIdProp ?? undefined, defaultValue: defaultActiveId, onChange: onActiveChange as (id: string | undefined) => void,
     })
     const menuId = React.useId()
     // Menu 浮層的開啟者(SidebarTrigger 傳自己;快捷鍵路徑記此刻的焦點)—— 浮層收起時還給它(lib/overlay-focus-return.ts)
@@ -279,7 +279,7 @@ const SidebarProvider = React.forwardRef<
     const wrapperRef = React.useRef<HTMLDivElement | null>(null)
     const setWrapperRef = useComposedRefs<HTMLDivElement>(wrapperRef, ref)
 
-    const [open, putOpen] = useControllable({ value: openProp, defaultValue: defaultOpen, onChange: setOpenProp })
+    const [open, putOpen] = useControllable({ value: openProp ?? undefined, defaultValue: defaultOpen, onChange: setOpenProp })
     const setOpen = React.useCallback(
       (value: boolean | ((value: boolean) => boolean)) => {
         const openState = typeof value === "function" ? value(open) : value

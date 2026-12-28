@@ -11,6 +11,8 @@
 // @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「**落點 = 指標底下、看得見的那一列**:被捲動容器裁掉的列不當落點(拖到容器外放開 = 不搬);指標不在任何一列上時看拖影蓋到哪一列,一樣要看得見」
 // @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「位置隨指標每一步重算,指示線、播報、`onDragEnd` 三者同一個目標(BL-178)」
 // @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#A11y 預設 「| 空白鍵 / `Enter` | 把手 | 提起(抓取模式)→ `↑` `↓` 按一下移一格(要捲動才到得了的也是;跳過鎖定的列)→ 空白鍵 / `Enter` 放下;`Esc` 取消(drag-canonical.md invariant 7「小型可排序清單的把手」列) |」
+// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**拖曳中的 `Esc` 只取消拖曳,不關外層浮層、不動容器自己的 `Esc`**」
+// @implements packages/design-system/src/patterns/resize-handle/resize-handle.spec.md#a11y 「拖到一半按 `Esc` = 取消:回到開始拖的尺寸、不發 `onValueCommit`,外層浮層不關;放開前再移也不動」
 // ═══════════════════════════════════════════════════════════════════════════
 // 拖曳的執行期契約 —— 真滑鼠、真播報
 // ═══════════════════════════════════════════════════════════════════════════
@@ -66,6 +68,9 @@
 //
 //   (C8) **取消之後才放開的那一下不算點擊**(2026-12-25;drag-canonical.md「共同 invariant」第 8 點):拖一列、Esc、隔 200ms 放開,那一列不被選取、不開合。
 //        修前(0.1.0-beta.167 也是)會被選取。
+//   (C10) **拖到一半按 `Esc` 只取消拖曳**(2026-12-28,BL-1450;drag-canonical.md「共同 invariant」第 8 點):不經拖曳套件、自己追指標的
+//        調寬把手(欄寬、側板、AI 面板)與入口鈕,加上走套件的搬欄、分頁、樹、清單。修前調寬不理 Esc、外面的對話框或面板卻關掉;其餘是兩個一起。
+//        焦點一律留在拖曳的東西外面(把手不接焦點;Safari 點按鈕也不移焦點,這裡擋掉 mousedown 的預設動作來模擬)。對照組在同一趟。
 //   (C7) **TreeView 的落點 = 指標底下、看得見的那一列**(BL-178;drag-canonical.md「共同 invariant」第 5 條):
 //        (a) 樹放在會捲動的容器裡,拖到容器下緣外放開 → 沒有落點、順序不變(修前落在被裁掉、看不到的那一列,指示線也畫在容器外);
 //        (b) 由上往下拖到資料夾列的正中 → 放進去(修前只在換列那一刻算一次位置,往下進來永遠停在「之前」);
@@ -91,12 +96,97 @@
 //      `--sortable-only [--root=<dir>]`:只跑 (C3b),不需要 storybook 建置(本機改 SortableList / lib/drag-sortable-list.ts 時用;
 //      範圍內最新依賴的 lane 用 `--root` 量那棵樹;CI 另跑完整的)
 //      `--columns-only [--root=<dir>]`:只跑 (C5b),同樣不需要 storybook 建置(本機改欄拖曳時用)
+//      `--escape-only [--root=<dir>]`:只跑 (C10),同樣不需要 storybook 建置(本機改調寬把手、入口鈕、Esc 時用)
 //      `--pickup-only [--root=<dir>]`:只跑 (C9),同樣不需要 storybook 建置(本機改播報時用)
 
 import { join } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { closeBrowserBetweenRounds, launchBrowserOrSkip, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, INSTRUMENT_FAIL_MARKER, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { InstrumentError, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
+import { runSourceRows } from '../../lib/ds-source-rows.mjs'
+
+// ── (C10) 拖到一半按 Esc 只取消拖曳(見檔頭)──
+const ESCAPE_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { AgentPanel } from '@/design-system/components/AgentPanel/agent-panel'
+import { AgentFabDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
+import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app-shell'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
+import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
+import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
+import { TreeItem, TreeView } from '@/design-system/components/TreeView/tree-view'
+const w = window as any
+const say = (what: string) => (...args: any[]) => { w.__told.push([what, ...args.filter((v) => typeof v !== 'object')].join(' ')) }
+const COLS: any = ['工單', '負責人', '狀態'].map((h, i) => ({ id: 'c' + i, accessorKey: 'c' + i, header: h, size: 160 }))
+const ROWS = [0, 1, 2].map((r) => ({ id: 'r' + r, c0: '工單' + r, c1: '陳小美', c2: '進行中' }))
+const rowId = (r: any) => r.id
+const table = () => <DataTable columns={COLS} data={ROWS} getRowId={rowId} enableColumnResize onColumnResize={say('欄寬')} />
+const rowNameOfId = (id: string) => id
+const buttonsOutside = () => [...document.querySelectorAll('[data-case] button')] as HTMLElement[]
+const In = ({ children }: any) => { const [open, set] = React.useState(true); return <Dialog open={open} onOpenChange={(v) => { say('關對話框')(); set(v) }}><DialogContent persistentElements={buttonsOutside} onEscapeKeyDown={say('對話框收到 Esc')}><DialogHeader><DialogTitle>編輯工單</DialogTitle></DialogHeader><DialogBody><input data-focus aria-label="名稱" />{children}</DialogBody></DialogContent></Dialog> }
+const CASES: any = {
+  column: () => <In>{table()}</In>,
+  page: table,
+  move: () => <In><DataTable columns={COLS} data={ROWS} getRowId={rowId} enableColumnReorder onColumnReorder={say('搬欄')} /></In>,
+  tabs: () => <In><Tabs defaultValue="全部"><TabsList aria-label="檢視" enableReorder onReorder={say('換分頁')}>{['全部', '進行中', '已結案'].map((v) => <TabsTrigger key={v} value={v}>{v}</TabsTrigger>)}</TabsList></Tabs></In>,
+  tree: () => <In><TreeView aria-label="專案文件" draggable onDragEnd={say('搬項目')}>{['需求', '設計', '上線'].map((v) => <TreeItem key={v} id={v} label={v} />)}</TreeView></In>,
+  list: () => <In><SortableList items={['任務', '狀態', '期限']} onReorder={say('換序')} getItemName={rowNameOfId} itemKind="column">{['任務', '狀態', '期限'].map((v) => <SortableListItem key={v} id={v} dragHandleLabel={'重排' + v}>{v}</SortableListItem>)}</SortableList></In>,
+  panel: () => <div style={{ position: 'relative', display: 'flex', width: 500, height: 600 }}><div style={{ flex: 1 }}>工單清單</div><AgentPanel hostMinWidth={400} onWidthCommit={say('面板寬')} onClose={say('關面板')}><input data-focus aria-label="問助理" /></AgentPanel></div>,
+  aside: () => <div style={{ width: 1200, height: 600 }}><AppShell mainMinWidth={400} asideOpen onAsideOpenChange={say('關側板')} aside={<AppShellAside title="工單細節" onWidthCommit={say('側板寬')}><input data-focus aria-label="備註" /></AppShellAside>}>工單清單</AppShell></div>,
+  fab: () => <div style={{ position: 'fixed', inset: 0 }}><AgentFabDock onPlacementChange={say('入口鈕換位置')} onClick={say('開面板')} /><In /></div>,
+}
+const root = createRoot(document.getElementById('root')!)
+let n = 0
+w.__show = (id: string) => { w.__told = []; root.render(<TooltipProvider key={n++}><div data-case={id}>{CASES[id]()}</div></TooltipProvider>) }
+root.render(<p data-harness-ready="">ready</p>)
+`
+const HANDLE = '[role="separator"][aria-valuenow]', DIALOG_ESCAPE = ['對話框收到 Esc', '關對話框']
+const ESCAPE_ROWS = [
+  { id: 'column', what: '對話框裡拖欄寬', at: HANDLE, by: [60, 0], next: DIALOG_ESCAPE },
+  { id: 'page', what: '頁面上拖欄寬', at: HANDLE, by: [60, 0], next: [], back: true },
+  { id: 'panel', what: '蓋在頁面上的 AI 面板拖寬', at: HANDLE, by: [-40, 0], next: ['關面板'] },
+  { id: 'aside', what: '側板拖寬', at: HANDLE, by: [-60, 0], next: [] },
+  { id: 'fab', what: '對話框開著,拖 AI 入口鈕', at: '[data-case] button[aria-haspopup="menu"]', by: [-160, -160], next: DIALOG_ESCAPE },
+  { id: 'move', what: '對話框裡搬欄', at: '[role="columnheader"][data-column-id="c0"]', by: [200, 0], next: DIALOG_ESCAPE },
+  { id: 'tabs', what: '對話框裡搬分頁', at: '[role="tab"]', by: [60, 0], next: DIALOG_ESCAPE },
+  { id: 'tree', what: '對話框裡搬樹的項目', at: '[data-tree-row]', by: [0, 40], next: DIALOG_ESCAPE },
+  { id: 'list', what: '對話框裡搬清單的列', at: '[data-sortable-list-handle]', by: [0, 40], next: DIALOG_ESCAPE },
+].map(({ id, what, at, by, next, back }) => ({ id, group: ['move', 'tabs', 'tree', 'list'].includes(id) ? 'drag' : 'size', show: id, what: `${what}到一半按 Esc → 回到原來的樣子、不通知,外面不關;放開前再移也不動;再按一次才輪到外面${back ? ';拖回原點放開也不通知' : ''}`,
+  run: async ({ page, d }) => {
+    const focus = page.locator('[data-focus]'), read = () => page.evaluate((at) => { const el = document.querySelector(at), r = el?.getBoundingClientRect(); return { is: el ? `${el.getAttribute('aria-valuenow')} ${Math.round(r.x)},${Math.round(r.y)}` : '不見了', told: window.__told.splice(0) } }, at)
+    await d.settle(); if (await focus.count()) await focus.focus()
+    await page.evaluate(() => { document.onmousedown = (e) => { if (!e.target.closest('input')) e.preventDefault() } })
+    const was = await read(), box = await page.locator(at).first().boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2, bad = []
+    const to = async (part) => { await page.mouse.move(x + by[0] * part, y + by[1] * part, { steps: 6 }); await d.settle() }
+    const same = async (when, told = []) => { const now = await read(); if (now.is !== was.is || now.told.join() !== told.join()) bad.push(`${when}:${now.is}(原本 ${was.is})、收到「${now.told.join('、')}」`) }
+    await page.mouse.move(x, y); await page.mouse.down(); await to(1)
+    if ((await read()).is === was.is && !await page.evaluate(() => /已提起|移到|可放置/.test([...document.querySelectorAll('[data-drag-live-region]')].map((el) => el.textContent).join('')))) throw new InstrumentError(`${what}沒有拖動`)
+    await page.keyboard.press('Escape'); await d.settle(); await same('按 Esc')
+    await to(1.5); await same('再移')
+    await page.mouse.up(); await d.settle(); await same('放開')
+    await page.mouse.move(2, 2); await d.settle()
+    if (back) { await page.mouse.move(x, y); await page.mouse.down(); await to(1); await to(0); await page.mouse.up(); await d.settle(); await same('拖回原點放開') }
+    await page.keyboard.press('Escape'); await d.settle()
+    const told = await page.evaluate(() => window.__told.splice(0)); if (told.join() !== next.join()) bad.push(`第二次 Esc 收到「${told.join('、')}」`)
+    return [!bad.length, bad.join(' | ') || '都對']
+  } }))
+const RESIZE = 'patterns/resize-handle/resize-handle.tsx', ESCAPE = 'lib/overlay-escape.ts'
+const ESCAPE_MUTANTS = [
+  { id: 'drag-no-hold', group: 'drag', what: '走套件的拖曳不收下 Esc(修前:焦點在容器外就找不到)', file: 'lib/drag-announcements.ts', red: ['move', 'tabs', 'tree', 'list'], apply: (s) => replaceOnce(s, /dragging \? holdEscapeForDrag\(\) : undefined/, 'undefined') },
+  { id: 'resize-ignores-escape', group: 'size', what: '調寬把手不理 Esc(修前)', file: RESIZE, red: ['column', 'page', 'panel', 'aside'], apply: (s) => replaceOnce(s, /const release = holdEscapeForDrag\(\(\) => \{/, 'const release = () => {}; void (() => {') },
+  { id: 'resize-moves-on', group: 'size', what: '取消之後放開前再移,尺寸又跟著動', file: RESIZE, red: ['column', 'page', 'panel', 'aside'], apply: (s) => replaceOnce(s, / \|\| cancelled\) return\n/, ') return\n') },
+  { id: 'never-released', group: 'size', what: '拖完還一直收著 Esc,對話框再也關不掉', file: RESIZE, red: ['column', 'page', 'panel', 'fab'], apply: (s) => replaceOnce(s, /release\(\); setDragging\(false\)/, 'setDragging(false)') },
+  { id: 'table-keeps-width', group: 'size', what: '欄寬回到原點卻多記一筆,通知一次(修前拖回原點就會)', file: 'components/DataTable/data-table.tsx', red: ['column', 'page'], apply: (s) => replaceOnce(s, /if \(before && liveColumnResizeRef\.current\) table\.setColumnSizing\(before\)/, '') },
+  { id: 'fab-own-key', group: 'size', what: '入口鈕自己聽 Esc、沒有收下(修前)', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['fab'], apply: (s) => replaceOnce(s, /release = holdEscapeForDrag\(onEscape\)/, "window.addEventListener('keydown', onEscape, { once: true })") },
+  { id: 'dialog-told', group: 'size', what: '拖曳用掉的那一下,對話框還是通知產品', file: ESCAPE, red: ['column', 'fab'], apply: (s) => replaceOnce(s, /\n {4}if \(notEscapeForLayers\(event\)\) return\n {4}const content/, '\n    const content') },
+  { id: 'panel-takes-it', group: 'size', what: 'AI 面板比拖曳先收到 Esc、把自己關掉', file: ESCAPE, red: ['panel'], apply: (s) => replaceOnce(s, /if \(notEscapeForLayers\(event\)\) return\n {6}const region/, "if (event.key !== 'Escape') return\n      const region") },
+]
+const escapeCode = process.argv.some((a) => ['--sortable-only', '--columns-only', '--pickup-only'].includes(a)) ? 0
+  : await runSourceRows({ name: 'drag-escape', harness: ESCAPE_HARNESS, rows: ESCAPE_ROWS, mutants: ESCAPE_MUTANTS, selftest: true, lanes: 2 })
+if (process.argv.includes('--escape-only')) process.exit(escapeCode)
 
 // ── (C3b) 小型可排序清單:按一下 = 移一格(見檔頭)──
 const SORTABLE_HARNESS = `
@@ -903,6 +993,7 @@ if (instrumentFailure) {
   console.error(`  上面 ${out.length} 行是停下之前量到的;其後各項沒有量。`)
   process.exit(1)
 }
+if (escapeCode) fail++
 console.log(fail?`\n✗ ${fail} 項未通過`:'\n✓ 全部通過')
 if(fail) report404()
 process.exit(fail?1:0)

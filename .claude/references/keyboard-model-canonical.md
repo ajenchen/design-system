@@ -295,7 +295,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 | DataTable 有格游標 / 列選取 | 清游標 / 清選取(焦點留在表格上) | `DataTable/data-table.tsx` 表格根,`self`(焦點就在根上才算) |
 | DataTable 試算表模式,焦點在連結格 / 開關格裡的控件 | 回格導覽、格游標停在原格 | `DataTable/data-table.tsx` 每個 url / boolean 格 |
 | Calendar,焦點在格裡的事件方塊或「+N」 | 出格,回**進格那一天**的日期停靠點(週 / 日檢視 = 進格那一格;`Calendar/calendar.spec.md`「A11y 預設」) | `Calendar/calendar-event-piece.tsx`、`Calendar/calendar-more-list.tsx` |
-| **拖曳中**(dnd-kit 鍵盤 Space 提起、或指標拖曳中) | 只取消拖曳(dnd-kit 自己做),浮層與容器自己的 `Esc` 都不動 | `lib/drag-announcements.ts` useDragAccessibility.escapeLayer(`drag-canonical.md` invariant 8) |
+| **拖曳中**(鍵盤提起、指標拖曳、拖欄寬與面板寬、拖 AI 入口鈕) | 只取消拖曳,浮層與容器自己的 `Esc` 都不動;不看焦點在哪 | `lib/overlay-escape.ts` holdEscapeForDrag(`drag-canonical.md` invariant 8) |
 
 Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關最內層」。由內往外四層:欄位的日曆 / 時間浮層 → 欄位的編輯中 → 事件詳情 → 「+N」清單;每一層關掉後焦點回哪,住 `Calendar/calendar.spec.md`「事件詳情浮層」Esc。
 

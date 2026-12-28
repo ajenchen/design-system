@@ -4,7 +4,7 @@
  * 根因:第一下讓畫面動了(對話框蓋上來、清單把選中的捲到中間、頁碼換一組),滑鼠沒動,底下已經是別的東西;連點的第二下就按在它身上。
  * 使用者只想點一次,所以那一下不算。次數用瀏覽器自己的(`MouseEvent.detail`,照系統設定的雙擊速度與位置),不自訂毫秒;
  * 同一個東西連點、隔久一點、換位置再按、鍵盤(`detail` 是 0)都照舊。
- * 各家對照住 `components/Dialog/dialog.spec.md`「A11y 預設」Overlay click。
+ * 各家對照住 `components/Dialog/dialog.spec.md`「A11y 預設」Overlay click。同一支監聽也管「按在遮罩上焦點去哪」(同一節)。
  *
  * 使用者:浮層的「點外面」(本檔 `outsidePressGuard`,由 `lib/overlay-modal-mask.ts`、`lib/toast-focus.ts` 接)、`components/TimePicker/time-columns.tsx`、
  * `patterns/horizontal-overflow/horizontal-overflow.tsx` `useRevealSelected`(分頁、標籤列、縮圖列)、`components/Pagination/pagination.tsx`(頁碼)。
@@ -21,8 +21,14 @@ if (typeof window !== 'undefined') window.addEventListener('mousedown', (event) 
   if (event.detail <= 1) { first = target; path = event.composedPath() }
   stray = target !== first && target
   // 落在剛打開那一層的遮罩(焦點會掉到 body)或它自己的空白處(會移到外框)→ 焦點留在原本的落點;第一下就在同一層裡的照瀏覽器預設(點兩下選字)
-  const layer = stray && target.closest('[data-modal-mask], [data-coexistence-mask], [role="dialog"]')
+  const layer = stray && target.closest?.('[data-modal-mask], [data-coexistence-mask], [role="dialog"]')
   if (layer && !path.includes(layer)) event.preventDefault()
+  // 其餘按在遮罩上的(左、右、中鍵)當成按在對話框自己的空白處:照舊離開正在填的那一格,焦點到外框(遮罩的下一個兄弟)。
+  // 照瀏覽器預設會掉到 body,而這一下不一定會關:右鍵不關;產品可以擋、可以先問「要捨棄嗎」
+  else if (target.matches?.('[data-modal-mask]')) { // `?.`:測試常對 `document` 派按下(`fireEvent.mouseDown(document)`),它沒有這支
+    event.preventDefault();
+    (target.nextElementSibling as HTMLElement | null)?.focus({ preventScroll: true })
+  }
 }, true)
 
 /** 這一下是連點的第二下以後,而且第一下不是按在 `thing`(一格、一項、一顆)裡 → 不算按它 */

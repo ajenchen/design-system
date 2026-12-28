@@ -1,6 +1,10 @@
 import { clsx, type ClassValue } from 'clsx'
-import { extendTailwindMerge, validators } from 'tailwind-merge'
+import { createTailwindMerge, getDefaultConfig, type Config } from 'tailwind-merge'
 import { dsDevWarn } from './dev-warnings'
+
+// `[…]` 任意值。判的字串跟 tailwind-merge 的 `validators.isArbitraryValue` 一樣(它前面那一段 `標籤:` 是選填的);
+// 不取用它的 `validators`:那是一整包判斷函式,取一個就全部進每個元件的包,壓縮後多約 200 位元組。
+const isArbitraryValue = (value: string) => /^\[.+\]$/.test(value)
 
 /**
  * 擴充 tailwind-merge,讓它認識設計系統的自訂 utility。
@@ -11,37 +15,36 @@ import { dsDevWarn } from './dev-warnings'
  * 元件繼承父層 16px,description 永遠跟 label 同字級。所以字級全部列在 font-size;
  * 文字色(`text-fg-secondary` / `text-error` …)不列,預設就對,新增顏色也不用動這裡(檢查:scripts/tests/test-line-anchor-utilities.mjs (7))。
  */
-// 泛型參數 = 本檔新增(非 tailwind-merge 內建)的 class group id;內建的(font-size / opacity / bg-image / my)只是擴充成員
-const twMerge = extendTailwindMerge<'animation-fill-mode' | 'line-slot'>({
-  extend: {
-    classGroups: {
-      'font-size': [
-        { text: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'body-lg', 'body', 'caption', 'footnote'] },
-      ],
-      // Custom opacity utility(對應 tokens/opacity/opacity.css `@utility opacity-disabled`)。
-      // 不註冊 group → tailwind-merge 用 default opacity-N heuristic,可能誤判 class 衝突。
-      'opacity': ['opacity-disabled'],
-      // 「底」的滑過 / 按住疊層(對應 tokens/color/semantic.css `@utility 「bg-interaction-hover」 / -active`;
-      // color.spec.md「Hover 換色配對總則」,待辦總帳 B8)。它們寫的是 background-image,不是底色 ——
-      // 不註冊的話 tailwind-merge 把 `bg-*` 一律猜成 bg-color,`cn('bg-surface', '「bg-interaction-hover」')`
-      // 會把 bg-surface 刪掉,底色整個消失(2026-09-25 以 tailwind-merge 3.5 實測)。登記在 bg-image 才對得上它真正寫的屬性。
-      'bg-image': [{ 'bg-interaction': ['hover', 'active', 'selected', 'selected-hover', 'selected-active'] }],
-      // tw-animate-css 的 `fill-mode-*`(animation-fill-mode)。不登記的話 tailwind-merge 把它當成 SVG 的 `fill-{color}`,
-      // 同一個變體下遇到 `fill-current` / 「fill-primary」 會被當成衝突刪掉(2026-10-07 實測:`「fill-mode-forwards」 fill-current` → `fill-current`)。
-      // 開合動畫的收尾靠它(tokens/motion/closed-end-state.ts),被刪 = 收起後的樣子又只剩 JS 補丁撐。
-      'animation-fill-mode': [{ 'fill-mode': ['none', 'forwards', 'backwards', 'both'] }],
-      // 「第一行中線」的兩份底層寫法(styles/base.css `@utility line-slot` / `line-bleed-*`,element-anatomy.spec.md「第一行中線」)。
-      // line-bleed 寫的是 margin-block → 登記進 my:後寫的 `my-*` 蓋掉它、它也蓋掉先寫的 `my-*`(不登記時兩個都留,
-      // 0.1.0-beta.168 試做實測 `cn('my-2', '「line-bleed-[…]」')`)。`/[錨線]` 修飾:tailwind-merge 認不得就去掉修飾再比,一樣落在 my。
-      'my': [{ 'line-bleed': [validators.isArbitraryValue] }],
-      // line-slot 一次寫 display + align-items + height 三個屬性:自己一組,後寫的它蓋掉先寫的那三組(下方 conflictingClassGroups)。
-      // 反過來先寫它、後寫 `h-*` / `items-*` / `hidden` 時兩個都留 —— 單一屬性的 class 在 CSS 裡排在它後面,照樣蓋過它那一個屬性。
-      'line-slot': ['line-slot', { 'line-slot': [validators.isArbitraryValue] }],
-    },
-    conflictingClassGroups: {
-      'line-slot': ['display', 'align-items', 'h'],
-    },
-  },
+// 直接加在 `getDefaultConfig()` 回的那一份上(每次呼叫都是新的物件)。不用 `extendTailwindMerge`:它做同一件事,
+// 但另外帶進一套合併設定的程式(覆寫、主題、修飾……)到每個元件的包。
+const twMerge = createTailwindMerge((): Config<string, string> => {
+  const config: Config<string, string> = getDefaultConfig()
+  const { classGroups, conflictingClassGroups } = config
+  const add = (group: string, ...classes: Config<string, string>['classGroups'][string][number][]) => {
+    classGroups[group] = [...(classGroups[group] ?? []), ...classes]
+  }
+  add('font-size', { text: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'body-lg', 'body', 'caption', 'footnote'] })
+  // Custom opacity utility(對應 tokens/opacity/opacity.css `@utility opacity-disabled`)。
+  // 不註冊 group → tailwind-merge 用 default opacity-N heuristic,可能誤判 class 衝突。
+  add('opacity', 'opacity-disabled')
+  // 「底」的滑過 / 按住疊層(對應 tokens/color/semantic.css `@utility 「bg-interaction-hover」 / -active`;
+  // color.spec.md「Hover 換色配對總則」,待辦總帳 B8)。它們寫的是 background-image,不是底色 ——
+  // 不註冊的話 tailwind-merge 把 `bg-*` 一律猜成 bg-color,`cn('bg-surface', '「bg-interaction-hover」')`
+  // 會把 bg-surface 刪掉,底色整個消失(2026-09-25 以 tailwind-merge 3.5 實測)。登記在 bg-image 才對得上它真正寫的屬性。
+  add('bg-image', { 'bg-interaction': ['hover', 'active', 'selected', 'selected-hover', 'selected-active'] })
+  // tw-animate-css 的 `fill-mode-*`(animation-fill-mode)。不登記的話 tailwind-merge 把它當成 SVG 的 `fill-{color}`,
+  // 同一個變體下遇到 `fill-current` / 「fill-primary」 會被當成衝突刪掉(2026-10-07 實測:`「fill-mode-forwards」 fill-current` → `fill-current`)。
+  // 開合動畫的收尾靠它(tokens/motion/closed-end-state.ts),被刪 = 收起後的樣子又只剩 JS 補丁撐。
+  add('animation-fill-mode', { 'fill-mode': ['none', 'forwards', 'backwards', 'both'] })
+  // 「第一行中線」的兩份底層寫法(styles/base.css `@utility line-slot` / `line-bleed-*`,element-anatomy.spec.md「第一行中線」)。
+  // line-bleed 寫的是 margin-block → 登記進 my:後寫的 `my-*` 蓋掉它、它也蓋掉先寫的 `my-*`(不登記時兩個都留,
+  // 0.1.0-beta.168 試做實測 `cn('my-2', '「line-bleed-[…]」')`)。`/[錨線]` 修飾:tailwind-merge 認不得就去掉修飾再比,一樣落在 my。
+  add('my', { 'line-bleed': [isArbitraryValue] })
+  // line-slot 一次寫 display + align-items + height 三個屬性:自己一組,後寫的它蓋掉先寫的那三組(下一行 conflictingClassGroups)。
+  // 反過來先寫它、後寫 `h-*` / `items-*` / `hidden` 時兩個都留 —— 單一屬性的 class 在 CSS 裡排在它後面,照樣蓋過它那一個屬性。
+  add('line-slot', 'line-slot', { 'line-slot': [isArbitraryValue] })
+  conflictingClassGroups['line-slot'] = ['display', 'align-items', 'h']
+  return config
 })
 
 /**

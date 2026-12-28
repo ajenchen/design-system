@@ -43,7 +43,6 @@ benchmark:
 |---|---|---|
 | `SortableList` / `SortableListItem` | 「小型可排序清單」與它的一列(`../../../ds-canonical/references/drag-canonical.md`) | — |
 | `onReorder` | 收到搬完的新順序(同 `TabsList onReorder`) | DataTable 的列重排是 `onRowReorder`,簽名不同 |
-| `escapeLayerElement` | 拖曳中 `Esc` 只取消拖曳的那一塊,值是元素本身(呼叫端用 state 接 ref) | `container`:DS 的 `container` / `portalContainer` 都是「東西渲染進去的宿主」,這裡沒有東西渲染進去 |
 | `gutter` | 清單外框的版面,值同 Command(`'surface'` = 放在有標題列的浮層內文裡) | `layout`:ChipGroup / AppShell 的 `layout` 是別的意思 |
 
 ## 何時用
@@ -97,8 +96,9 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 | `itemKind` | ✓ | 讀屏念的種類字:`'column'` / `'sort'` / `'item'` …,或產品自己的 `{ text: '檢視' }`(原樣念)。 |
 | `announceOrder` | | 讀屏念「第 n 項，共 m 項」用的順序,預設 = `items`。清單只列出完整順序的一部分時傳完整的那一份。 |
 | `gutter` | | `'surface'`(預設)= 浮層內文裡的選單列清單(List-as-region,見「結構」);`'none'` = 不給版面,自訂列由 `className` 排(排序面板:`flex flex-col gap-[var(--layout-space-tight)]`)。同 Command `gutter` 的 `'surface'` 一詞(`../Command/command.tsx`:清單放在有標題列的 Dialog / Popover 內文裡)。 |
-| `escapeLayerElement` | | 拖曳中按 `Esc` 只取消拖曳的範圍。不傳 = 清單本身;**清單以外還有別的可聚焦控件的面板**(標題列 ×、搜尋框、「加排序」、底部「新增」)一律傳面板根元素。理由見「鍵盤」表 `Esc` 列。 |
 | `className` / 其他 div 屬性 | | 照常傳到根節點。 |
+
+升版對照:`escapeLayerElement` 在 0.1.0-beta.168 移除,不用換成別的 —— 拖曳中按 `Esc` 一律只取消拖曳,不看焦點在哪。
 
 ### `SortableListItem`
 
@@ -148,7 +148,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 | `Tab` / `Shift+Tab` | — | 每一列依序:鍵盤控件(可點的列)→ 把手 → 後綴按鈕 |
 | `Enter` / 空白鍵 | 鍵盤控件 | `onSelect` |
 | 空白鍵 / `Enter` | 把手 | 提起(抓取模式)→ `↑` `↓` 按一下移一格(要捲動才到得了的也是;跳過鎖定的列)→ 空白鍵 / `Enter` 放下;`Esc` 取消(drag-canonical.md invariant 7「小型可排序清單的把手」列) |
-| `Esc` | 拖曳中(鍵盤或指標) | 只取消拖曳,外層 Popover / Dialog 不關(drag-canonical.md invariant 8)。範圍 = `escapeLayerElement`,不傳 = 清單。為什麼面板要傳面板根:浮層從**焦點**往上找這一層(`lib/overlay-escape.ts`),用指標拖時焦點可能還在清單外的控件上(Safari / macOS Firefox 點按鈕不移焦點),只掛在清單上會找不到,`Esc` 就把整個面板關掉 |
+| `Esc` | 拖曳中(鍵盤或指標) | 只取消拖曳,外層 Popover / Dialog 不關,焦點在清單外也一樣(drag-canonical.md invariant 8) |
 
 **每一列的控件各自一站**,不是「一串一站 + 方向鍵」:那一條(`keyboard-model-canonical.md`「列上有小按鈕的一串」)只適用側欄、樹、FileUpload 檔案清單等,明文「其他元件都不在本條」。
 
@@ -159,7 +159,6 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 本元件只是清單;面板的殼用 Popover 的零件(`../Popover/popover.spec.md`、`../../patterns/overlay-surface/overlay-surface.spec.md`):
 
 - 標題列 → `PopoverHeader` + `PopoverTitle`。
-- 面板根 → 傳給 `SortableList` 的 `escapeLayerElement`(見「鍵盤」表 `Esc` 列)。
 - 清單 → `PopoverBody className="!px-0 !py-0"` 裡放 `SortableList`,內距由預設的 `gutter="surface"` 給(見「結構」);放不下時只有它捲動。
 - **底部的「新增」**(例:「新增檢視」)→ `PopoverFooter` 放 `Button variant="tertiary" size="sm" startIcon={Plus}`,固定在底部、不跟著捲;不做成清單的最後一列(本元件沒有「建立列」)。形狀照 `../Tabs/tabs.spec.md`「⌄ 面板內容」,按鈕的 variant 與字照 DS 面板「加一筆」的寫法(`../DataTable/data-table.spec.md`「CTA 位置」);位置不照它:篩選面板那顆緊貼最後一條、跟著捲,清單這顆固定在底部。完整範例:Tabs 展示「專案檢視分頁」。
 

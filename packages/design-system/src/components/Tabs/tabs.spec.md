@@ -83,7 +83,7 @@ Tabs 用於在**同一個上下文底下切換平行的視圖**——每個 tab 
 
 ## 內部結構
 
-**Root 是可收縮的 flex container**(2026-09-12):`Tabs` Root 帶 `flex min-h-0`,分頁列在上、內容在下(直式還沒做,目前只有橫的:傳 `orientation="vertical"`,分頁照樣排成一橫排,讀屏與方向鍵卻變成直的)。Dialog / Sheet 這種高度受限的容器靠「header/footer `shrink-0` + Body `flex-1 min-h-0`」讓 body 內捲(`dialog.spec.md`「內容溢出走 body 捲動」),中間只要夾一層不能收縮的 wrapper,內容就會整包頂出容器;Root 自己可收縮,consumer 不必加 class。不受限的容器裡幾何不變(basis 仍是內容高度)。
+**Root 是可收縮的 flex container**(2026-09-12):`Tabs` Root 帶 `flex min-h-0`,分頁列在上、內容在下(直式還沒做,收到 `orientation="vertical"` 也當橫的:畫面、讀屏說的方向、方向鍵都跟橫的一樣【AI 推導 2026-12-28】)。Dialog / Sheet 這種高度受限的容器靠「header/footer `shrink-0` + Body `flex-1 min-h-0`」讓 body 內捲(`dialog.spec.md`「內容溢出走 body 捲動」),中間只要夾一層不能收縮的 wrapper,內容就會整包頂出容器;Root 自己可收縮,consumer 不必加 class。不受限的容器裡幾何不變(basis 仍是內容高度)。
 
 **跟別的東西排在一起**(跟標題同一排、靠右、置中、直排靠一側、格線):`scroll` / `menu` 整組照分到的寬排、不凸出外層,放不下就捲動或收進選單;`none`(預設)不會捲,整組維持全部分頁的寬,放不下照「Overflow 模式」不處理 —— 會跟別的東西同一排、可能放不下時用 `scroll` 或 `menu`。底下的內容比較寬時(例:寬表),整組最窄照內容:要它跟著縮,會捲的兩種在 `Tabs` 寫 `min-w-0 max-w-full`,寬的內容自己捲;`none` 不要這樣寫,分頁會蓋到旁邊。同一排誰先讓照 `../../patterns/action-bar/action-bar.spec.md`「七、空間不足時的降級」:旁邊寫 `flex-1` 加下限的(標題、搜尋框)先縮到下限,分頁才讓;依內容寬的跟分頁照比例一起讓。要分頁填滿剩下的寬,`Tabs` 寫 `flex-1`、旁邊的標題就不要也撐開;兩邊都撐開會平分這一排,分頁會提早要捲【AI 推導 2026-12-27】。閘 `scripts/gates/browser/overflow-reveal-selected-invariant.mjs`(`beside` 組)。
 
@@ -253,7 +253,7 @@ Tabs 是 navigation container，不是 form control。field-height 的 scale（2
 | 放下位置提示 | 其他分頁即時讓出位置(`horizontalListSortingStrategy`),被拖的分頁跟著指標、半透明(`dragSourceStyle`);同 DataTable 工具面板的可排序清單 |
 | 鍵盤 | 焦點在分頁上按 **Ctrl+Shift+Page Up** 往左移一格、**Ctrl+Shift+Page Down** 往右移一格,每按一下立即生效(反向鍵即 undo;到頭不動),焦點與選中留在被搬的分頁。兩種 `activationMode` 同一組鍵。Enter / 空白鍵留給分頁的啟用(APG「Space or Enter: Activates the tab if it was not activated automatically on focus.」,[tabs-pattern.html](https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/tabs/tabs-pattern.html#L82)),所以不用 dnd-kit 的抓取模式,同 TreeView 走自建鍵盤分支(`drag-canonical.md`「情境 → 鍵位」分頁列) |
 | 讀屏 | 每個可拖的分頁多一段操作說明「按 Ctrl+Shift+Page Up 把分頁往左移，按 Ctrl+Shift+Page Down 往右移。」(`aria-describedby`,字經 I18nProvider `drag-announcements.tabListInstructions`;分頁的 `role="tab"` 與 roving tabindex 不動 —— dnd-kit 的 `role="button"` / `aria-roledescription` 不掛);每次移動念「已移動分頁『名稱』，第 n 項，共 m 項」,指標拖起念「已提起分頁『名稱』，拖到要放的位置後放開，按 Esc 取消」(分頁列沒有鍵盤抓取模式,不教方向鍵 / 空白鍵 / Enter;`drag-announcements.pickedUpPointer`),經過別的分頁念「移到『名稱』之前 / 之後」,永不念 `value`(`lib/drag-announcements.ts`,種類 `'tab'`、`sortable`、`keyboard: 'tab-list'`) |
-| Esc | 指標拖曳中只取消拖曳(外層 Dialog / Popover 不關;`useDragAccessibility().escapeLayer`) |
+| Esc | 指標拖曳中只取消拖曳(外層 Dialog / Popover 不關) |
 | 停用的分頁 | 不能拖、沒有操作說明;其他分頁可以排到它前後 |
 | 溢出(scroll / menu) | 指標拖到捲動區邊緣,捲動區自己捲(dnd-kit `DndContext` 內建 `autoScroll`:指標進到捲動容器邊緣 20% 就捲);鍵盤移動後被搬的分頁捲到看得見 |
 | `inlineAction` | 跟著分頁移動(位移一變就重算位置) |
@@ -413,7 +413,7 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 | 哪裡 | 有沒有同樣的問題 |
 |---|---|
 | ⌄ 面板、尾端插槽、AppShell 右側面板與 Dialog 標頭裡的分頁 | 都是這一個元件,一起修好 |
-| 直式分頁 | 還沒做,目前只有橫的(「內部結構」) |
+| 直式分頁 | 還沒做,收到也當橫的(「內部結構」) |
 | Calendar 的檢視切換 | 沒有:`view` 停用時 Calendar 自己改畫預設檢視,並提醒 |
 | SegmentedControl | 不自動換:它的值會進表單或篩選條件,替使用者改值會送出沒選過的東西。要切整塊畫面用 Tabs |
 | AI agent 面板、DataTable | 沒有自己的分頁;產品放進去的是 Tabs |

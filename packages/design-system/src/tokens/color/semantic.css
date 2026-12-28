@@ -174,8 +174,8 @@
 
   /* `color-scheme` 告訴瀏覽器「這塊區域是亮版還暗版」,決定**它自己畫的東西**的配色:
      原生捲軸、表單控制項的預設外觀、以及沒被覆蓋時的畫布底色。
-     這不是裝飾 —— DataTable 走的是**原生捲軸**(`data-table.css` 把 `scrollbar-color`
-     設回 `auto`,理由見該檔:裸 `::-webkit-scrollbar` 會把 overlay 捲軸強制變成佔版面的捲軸),
+     這不是裝飾 —— DataTable 走的是**原生捲軸**(`data-table.css` 的 `scrollbar-color`
+     一律是 `auto`;不用 `::-webkit-scrollbar` 客製的理由見該檔),
      所以瀏覽器完全不看我們的 `--scrollbar-*` token,只看這個屬性。
      少了它,`color-scheme` 的計算值是 `normal` → dark mode 下瀏覽器照樣畫**亮色捲軸**
      (2026-09-12 user 截圖:dark 表格右側一條亮色捲軸)。

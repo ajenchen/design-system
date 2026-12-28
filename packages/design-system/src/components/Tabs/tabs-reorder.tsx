@@ -116,10 +116,7 @@ export function TabsReorder({ items, onReorder, children }: {
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} accessibility={drag.accessibility}>
       <SortableContext items={values} strategy={horizontalListSortingStrategy}>
         <TabsReorderContext.Provider value={state}>
-          {/* 指標拖曳中的 Esc 只取消拖曳(drag-canonical.md invariant 8):掛在裝著分頁的那一層;display: contents 不產生版面盒 */}
-          <div className="contents" {...drag.escapeLayer}>
-            {children}
-          </div>
+          {children}
         </TabsReorderContext.Provider>
       </SortableContext>
       {drag.liveRegion}

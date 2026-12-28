@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「Chromium 先看會捲的那個元素自己的 `background-color` 亮不亮,不管它多透明」
-// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「`scrollbar-color` 重設回 `auto`,所以 Chrome / Edge 的捲軸配色**完全由 `color-scheme` 決定**。」
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「`scrollbar-color` 一律是 `auto`,所以 Chrome / Edge 的捲軸配色**完全由 `color-scheme` 決定**。」
 // @implements packages/design-system/src/tokens/color/forced-colors.spec.md#強制高對比(forced-colors) 「一般模式分得出來的選中狀態,強制高對比下也要分得出來」
 /**
  * `color-scheme` 必須跟著 theme 走(2026-09-12)
@@ -9,8 +9,8 @@
  *
  * 根因不在 token:`--scrollbar-track` / `--scrollbar-thumb` 一直都跟著 dark 翻
  * (實測 light `oklch(0 0 0 / 4%)` → dark `oklch(1 0 0 / 8%)`)。問題是**沒有人在用它們** ——
- * DataTable 走原生捲軸,而 `data-table.css` 在 Chromium 上把 `scrollbar-color` 重設回 `auto`
- * (理由見該檔:裸 `::-webkit-scrollbar` 會把 overlay 捲軸強制變成佔版面的捲軸)。
+ * DataTable 走原生捲軸,`data-table.css` 的 `scrollbar-color` 一律是 `auto`
+ * (不用 `::-webkit-scrollbar` 客製的理由見該檔:它會把 overlay 捲軸強制變成佔版面的捲軸)。
  * 於是捲軸長相完全由瀏覽器決定,而瀏覽器看的是 CSS 的 `color-scheme`。
  * 在這之前整個 DS 從沒宣告過 `color-scheme`,計算值是 `normal` → 永遠畫亮版。
  *
@@ -19,7 +19,7 @@
  *   C2 **瀏覽器真的照做**了 —— 放一個完全不吃我們樣式的原生控制項當觀測器,
  *      light 與 dark 下它的主要像素色必須不同。只驗 C1 等於相信宣告會生效,不是證據。
  *   C3 **捲軸沒有兩個 owner**(2026-09-14 加)。同一支捲軸的軌道與 V/H 交會方塊若一個走原生
- *      (`@supports` 把 `scrollbar-color` 重設回 `auto`)、另一個吃 DS token
+ *      (`scrollbar-color` 是 `auto`)、另一個吃 DS token
  *      (`::-webkit-scrollbar-corner { background: var(--...) }`),兩者由不同的人畫,
  *      **結構上不可能同色**。錨:user 2026-09-14 回報右下角方塊跟軌道不同色;根因是
  *      2026-09-08 把軌道改回原生時,corner 那條 token 規則變成孤兒卻沒一起拿掉。
@@ -318,11 +318,11 @@ try {
   const css = readFileSync(join(REPO, 'packages/design-system/src/components/DataTable/data-table.css'), 'utf8')
   // 對照組:把 2026-09-14 修掉的那條錯放回去(只有 C3 讀這份字串,不影響別條)
   const code = maskComments(SELFTEST ? `${css}\n${TOKEN_CORNER_CSS}` : css, { kind: 'css' }) // 先剝註解,否則被說明文字騙走
-  const nativeTrack = /@supports\s+selector\(::-webkit-scrollbar\)[\s\S]*?scrollbar-color:\s*auto/.test(code)
+  const nativeTrack = [...code.matchAll(/scrollbar-color\s*:\s*([^;}]+)/g)].every((m) => m[1].trim() === 'auto') // 沒寫也是 auto
   const tokenCorner = /::-webkit-scrollbar-corner\s*\{[^}]*var\(--/.test(code)
   ck('C3 捲軸軌道與交會方塊不得一個原生一個吃 token(混合擁有 = 必然不同色)',
      !(nativeTrack && tokenCorner),
-     nativeTrack && tokenCorner ? '軌道被 @supports 重設回 auto(原生),但 ::-webkit-scrollbar-corner 仍指定 var(--…)' : `軌道原生=${nativeTrack} / 交會方塊吃 token=${tokenCorner}`)
+     nativeTrack && tokenCorner ? '軌道是 auto(原生),但 ::-webkit-scrollbar-corner 仍指定 var(--…)' : `軌道原生=${nativeTrack} / 交會方塊吃 token=${tokenCorner}`)
 
   // C5:強制高對比(BL-847)
   for (const c of FORCED_CASES) {

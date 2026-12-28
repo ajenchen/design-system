@@ -73,7 +73,8 @@
  *      `### N. \`key\` — …` ↔ 各列 `retain`,三方一致(保留分類原本住兩處、腳本另內建一份,`--brand` 因此被當孤兒)。
  *   C10 產品可讀的名字不得悄悄消失(2026-11-15;理由 = 決策權:產品可讀名字的退場由 user 逐字決定):對照基準(與 main 的分岔點、HEAD),分類表登記產品可讀(product 不是 no)的
  *      名字、或指向這種名字的 Tailwind 轉接名,在基準有宣告、工作樹不再宣告 → 紅;除非它登記在分類表 `retired`
- *      (user 原話逐字、日期;改名加 renamedTo 且新名字要有宣告)。基準沒有分類表時用工作樹的。
+ *      (user 原話逐字、日期;改名加 renamedTo 且新名字要有宣告)。這個基準的分類表有完全同名的一列 → 照那一列;沒有(只對到「開頭」列、
+ *      或基準沒有分類表)→ 每一份分類表都查,任一份說產品可讀就算可讀。
  *      要不要「先保留一版」讀相容政策 scripts/lib/compat-policy.mjs(2026-11-15 user:「我認為還是 beta 的狀況下都不要再顧及所有向後相容的部分」):
  *      0.x / 預發布版同一版刪、不要求版本欄;1.0 以後的正式版 deprecatedIn / removedIn 必填且不同。讀不到政策 = 紅。
  *      user 原話(2026-11-15):「沒人用只是因為現在你的視角看不到消費者，但這個 token 真的是沒有意義的存在？」
@@ -919,9 +920,14 @@ export function runChecks(ctx) {
     const bm = buildModel(base.files)
     // 查「產品可讀嗎」:每一份拿得到的分類表(這個基準、其他基準、工作樹)都查,任一份說產品可讀就算可讀(取最保守)。
     // 2026-11-15 審查:只用工作樹的分類表時,把名字連同分類表那一列一起刪(或改成 product: no)就會被放行。
+    // 這個基準自己就有完全同名的一列時照那一列(2026-12-28):工作樹把那一列一起刪掉之後,名字只剩更短的「開頭」列可對
+    // (--surface-scroller 對到 --surface-),原本因此把產品不讀的名字判成產品可讀;那一列留著又是 C1 的死列,刪不刪都紅。
+    // 只認這個基準自己的:名字宣告在先、`product: no` 的那一列後來才加的,對較早的那個基準照舊取最保守。
     // 剩下的洞:所有基準都沒有分類表、工作樹又刪了那一列 —— 只發生在分類表第一次進 main 的這個 PR;本機跑時 HEAD 有分類表擋得住。
     const allRowSets = [base.registry?.rows, ...(ctx.bases ?? []).map((b) => b.registry?.rows), rows].filter(Array.isArray)
     const rowOf = (n) => {
+      const own = base.registry?.rows?.find((r) => r.match === n)
+      if (own) return own
       const hits = allRowSets.map((rs) => lookup(rs, n)).filter((h) => h.length === 1).map((h) => h[0])
       return hits.find((h) => real(h) && h.product !== 'no') ?? hits[0] ?? null
     }
@@ -1270,6 +1276,10 @@ function selftest() {
       renamedFiles.set(SEM, `${noBrandBoth.get(SEM)}\n:root { --brand-renamed: #df3232; }\n`)
       const withRetired = (list) => { const r = clone(registry); r.retired = list; return r }
       const regEdit = (fn) => { const r = clone(registry); fn(r); return r }
+      const baseOf = (label, reg) => ({ label: `對照基準(${label})`, files, registry: reg })
+      const brandNo = regEdit((r) => { r.rows.find((x) => x.match === '--brand').product = 'no' })
+      const noScroller = withFiles({ [SEM]: drop(files.get(SEM), SEM, /^[ \t]*--(?:surface-scroller|scroller-surface):[^\n]*\n/gm) })
+      const noScrollerRow = regEdit((r) => { r.rows = r.rows.filter((x) => x.match !== '--surface-scroller') })
       const ORPHAN = `${DS_ROOT}/tokens/orphan-tokens.spec.md`
       const withTerm = (extra) => { const t = new Map(termFiles); for (const [k, v] of Object.entries(extra)) t.set(k, v); return t }
       return [
@@ -1280,6 +1290,13 @@ function selftest() {
         ['C10', true, '--spacing-tree-indent-md', '刪掉樹狀縮排的轉接名(本尊 --tree-indent-* 產品可讀)', () => run({ files: dropDecl(UI, '--spacing-tree-indent-md') })],
         ['C10', true, '--radius-sm', '刪掉產品可讀的圓角刻度(@theme 裡直接給值的那種)', () => run({ files: dropDecl(RAD, '--radius-sm') })],
         ['C10', true, '--motion-duration-surface', '刪掉產品可讀的動畫時長(產品自己的動效讀它)', () => run({ files: dropDecl(MO, '--motion-duration-surface') })],
+        // 名字自己那一列說產品不讀、對得到的「開頭」列說可讀(--surface-scroller ↔ --surface-):照自己那一列
+        ['C10', false, '--surface-scroller', '刪掉產品不讀的名字與它的轉接名,分類表那一列一起刪 → 不算產品可讀的「--surface-」', () => run({ files: noScroller, registry: noScrollerRow })],
+        ['C1', false, '--surface-scroller', '同上:那一列一起刪 → 沒有死列', () => run({ files: noScroller, registry: noScrollerRow })],
+        ['C1', true, '--surface-scroller', '名字刪了、分類表那一列留著 → 死列', () => run({ files: noScroller })],
+        ['C10', true, '--surface-scroller', '基準沒有它自己那一列(只對到產品可讀的「--surface-」),工作樹才補上 product: no 就刪 → 照樣紅', () => run({ files: noScroller, bases: [baseOf('較早', noScrollerRow)] })],
+        ['C10', true, '--surface-scroller', '同上,那一列先在 HEAD 補好、再刪名字 → 較早的基準照樣紅', () => run({ files: noScroller, bases: [baseOf('較早', noScrollerRow), baseOf('HEAD', registry)] })],
+        ['C10', true, '--brand', '先在 HEAD 把自己那一列改成 product: no、再刪名字 → 較早的基準照樣紅', () => run({ files: noBrand, registry: brandNo, bases: [baseOf('較早', registry), baseOf('HEAD', brandNo)] })],
         ['C10', false, '--field-border-width', '刪掉 product: no 的欄位框線寬(產品不讀,刪是設計系統內部的事)', () => run({ files: dropDecl(UI, '--field-border-width') })],
         // 相容政策(scripts/lib/compat-policy.mjs):0.x 同一版刪、不要求版本欄;1.0 以後兩個版本必填且不同
         ['C10', false, '--brand', '0.x:同樣刪掉兩顆,分類表 retired 登記了原話(不要求版本欄,同一版刪)', () => run({ files: noBrandBoth, registry: withRetired([entry('--brand'), entry('--color-brand')]) })],
