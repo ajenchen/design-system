@@ -44,7 +44,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 
 「**永遠** wrap Tooltip、`open={isTruncated ? undefined : false}`」而非「未截斷回裸 span、截斷才 wrap」:後者切換 JSX 樹 → span unmount/remount → ref 換到新 DOM、`useEffect([])` 不重跑 → 觀察的 DOM 與實際 DOM 對不上(Breadcrumb 2026-05-11 抓的 bug)。`open={false}` 時 `TooltipTrigger asChild` 只把 handler/`data-state` 合併到同一 span(無多餘 DOM、tooltip 靜默),與裸 span 視覺行為等價。
 
-**例外:Input 的唯讀與停用、Select、TimePicker 與 DatePicker(含區間)的編輯、日期區間的唯讀與停用、值由別人畫的欄位**(BL-1407、BL-1423、BL-1432、BL-1433、BL-1450)→ `../../components/Field/field-value-tip.tsx` 的 `ValueTip`:觸發點不包,提示掛在旁邊、放不下過才掛,觸發點因此也不會重掛。一頁幾百個欄位時,每個都包會讓打開與改值變慢;數字住該檔。
+**例外:Input 的唯讀與停用、Select、Combobox、TimePicker 與 DatePicker(含區間)的編輯、日期區間的唯讀與停用、值由別人畫的欄位**(BL-1407、BL-1423、BL-1432、BL-1433、BL-1450)→ `../../components/Field/field-value-tip.tsx` 的 `ValueTip`:觸發點不包,提示掛在旁邊、放不下過才掛,觸發點因此也不會重掛。一頁幾百個欄位時,每個都包會讓打開與改值變慢;數字住該檔。
 
 **「靜默」包含不碰別的提示**【AI 推導:由上一句與 `../../components/Tooltip/tooltip.spec.md`「出現時機」的時間參數推出,user 沒有逐字講過】:滑過、聚焦都不進 Radix 的打開流程 —— 不關掉別處開著的提示(包著它的 Tooltip 也一樣)、不改全站的開啟延遲。由 `tooltip.tsx` 的 `suppressed` 保證(`open === false` 且沒傳 `onOpenChange` 才算);機械閘 `scripts/tools/open-close-motion-invariant.mjs` N0。
 
@@ -75,7 +75,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 
 **原生輸入框也算**(2026-12-22 BL-816):單行輸入框有值的唯讀與停用,畫的是 `<input>`(要保留選取、複製),沒有文字節點可以包 `<TruncatedText>` → 用 hook 自組:量的是輸入框自己;滑過時觸發點是整個外框(內距、圖示上也出,同下一條的唯讀、停用),焦點停上來時是輸入框。可編輯時不出(點進去就能捲著看);密碼不出。
 
-**觸發欄位裡的純文字值**(2026-12-22 BL-846):Select 的單選值、Combobox 只選「不限」(`../../components/SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」)在可編輯時,觸發點是整個欄位、量的是裡面那段字(Select 用 `useRenderedValueTip`,Combobox 用 hook 自組);清單開著時不出。欄位內有搜尋框時那段字不收滑鼠,觸發點更不能是字自己。唯讀、停用由外框當觸發點(`<TruncatedText>` 的 `host`,見「A11y 預設」);檢視時 NumberInput 同唯讀,其他直接用 `<TruncatedText>`、提示掛在字上。
+**觸發欄位裡的純文字值**(2026-12-22 BL-846):Select 的單選值、Combobox 只選「不限」(`../../components/SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」)在可編輯時,觸發點是整個欄位、量的是裡面那段字(都用 `useRenderedValueTip`);清單開著時不出。欄位內有搜尋框時那段字不收滑鼠,觸發點更不能是字自己。唯讀、停用由外框當觸發點(`<TruncatedText>` 的 `host`,見「A11y 預設」);檢視時 NumberInput 同唯讀,其他直接用 `<TruncatedText>`、提示掛在字上。
 
 **有框的欄位,值的全文一律由整個欄位出、離外框 8px**(`../../tokens/elevation/elevation.spec.md`「浮層間距」)【AI 判斷,2026-12-27】:編輯、唯讀、停用都一樣,滑過框裡任何一處或鍵盤停上去,出的是同一個。
 - 值由別人畫的也算(人員的頭像 + 名字、單選的標籤與 `selectedItemRenderer`、連結)→ `../../components/Field/field-value-tip.tsx` 的 `useRenderedValueTip`;裡面放了 `<TruncatedText>`、`Tag` 也不另外出,標籤不多一個 Tab 停點,產品包不包都一樣。出的是被截斷的那段字,不是選項名稱(畫全名、名稱是代號時才看得到全名)。

@@ -15,9 +15,7 @@ import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useReso
 import { TAG_HEIGHT_PX, Tag } from '@/design-system/components/Tag/tag'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useRenderedValueTip } from '@/design-system/components/Field/field-value-tip'
-import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { OverflowTagList, TAG_ROW_CONTAINER_CLASS, TAG_ROW_GAP_PX } from '@/design-system/components/OverflowIndicator/overflow-tag-list'
 import { SelectMenu, forwardKeyToListbox, useActiveDescendant, useSearchText, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuProps, type SelectMenuOption, type SelectMenuGroupConfig } from '@/design-system/components/SelectMenu/select-menu'
 import { RemovalStatus, removalValueKey, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
@@ -647,13 +645,12 @@ function CustomCombobox({
   // 出事的原因是這件事當時有**兩個判斷式**:唯讀路徑的內距看 `hasTags`、可編輯路徑看
   // `value.length > 0`;我新增第三種狀態時只改到渲染那一側 → 可編輯的「不限」字跑到 4px(少 9px)。
   const hasTags = value.length > 0 && !isUnrestrictedOnly
-  // 「不限」的字放不下時滑過看全文:觸發點 = 整個欄位、量裡面那段字(同單選欄位 select.tsx 的觸發框;truncated-text.spec.md「兩層架構」)。
+  // 沒有 Tag 的值放不下時,由整個欄位出全文(同 select.tsx):只選「不限」,或只選一項、值是頭像 + 名字(PeoplePicker 給 yieldedTagText)。
   // 欄位內搜尋時那段字不收滑鼠(點它就是點輸入處),所以觸發點不能是字自己。清單開著不出(字已讓位或變成提示)。
-  const { ref: unrestrictedTextRef, isTruncated: unrestrictedTruncated } = useTruncated<HTMLSpanElement>()
-  // 只選一項、值是頭像 + 名字(PeoplePicker 給 yieldedTagText)時:由整個欄位出全名(同 select.tsx)
-  const sole = useRenderedValueTip<HTMLDivElement>(yieldedTagText ?? null, open)
+  // 可以選「不限」的,值換走時只關起來、不拿掉:滑鼠停著不動、又換回「不限」時,提示要自己回來
+  const tipHere = !!yieldedTagText || isUnrestrictedOnly
+  const sole = useRenderedValueTip<HTMLDivElement>(yieldedTagText ?? (unrestricted ? unrestrictedLabel : null), open || !tipHere)
   const setFieldRef = useComposedRefs<HTMLDivElement>(fieldRef, sole.frame, __triggerRef)
-  const fieldTip = !open && isUnrestrictedOnly && unrestrictedTruncated ? unrestrictedLabel : undefined
   // 唯讀 / 檢視 / 停用分支只拿得到 options:把已選但不在 options 裡的項補上
   const optionsForDisplay = React.useMemo(() => {
     const missing = value.map(v => (options.some(o => o.value === v) ? undefined : (suggestions?.find(o => o.value === v) ?? findKnown(v)))).filter((o): o is ComboboxOption => !!o)
@@ -803,7 +800,7 @@ function CustomCombobox({
       {/* TAG_ROW_CONTAINER_CLASS(`relative isolate`):標籤 wrapper 的疊放順序(`--overflow-tag-stack-z`,頭像堆疊用)只在這一列裡比,不跟頁面上其他層比 ——
           與 avatar.tsx AVATAR_STACK_CLASS(檢視態的堆疊列)同一件事,編輯態這裡就是那一列(2026-09-26 補,M17;2026-10-14 四個 Tag 列容器收成同一個常數) */}
       {/* 表格自動行高的格裡:整區只佔編輯框框內一行字的高(nakedCellTagAreaInsetEdit)→ 編輯框跟其他欄型一樣高,進編輯不位移、列不長高 */}
-      <div {...sole.slot} className={cn(TAG_ROW_CONTAINER_CLASS, 'flex-1 min-w-0 flex items-center', nakedCellRowModeAlign, nakedCellTagAreaInsetEdit[size], wrap ? 'flex-wrap' : cn(tagRowOverflowClass, tagRowFocusRoomClass))}
+      <div {...sole.slot} data-value-by-field={tipHere ? '' : undefined} className={cn(TAG_ROW_CONTAINER_CLASS, 'flex-1 min-w-0 flex items-center', nakedCellRowModeAlign, nakedCellTagAreaInsetEdit[size], wrap ? 'flex-wrap' : cn(tagRowOverflowClass, tagRowFocusRoomClass))}
         // consumer 指定的左內距(PeoplePicker stack)照樣成立:單行時再加上焦點框那 4px,內容起點不變。
         // 換行 × 欄位內搜尋:Tag 寬上限變數設成 100%(這一列的寬)—— Tag 本來就會縮到一列寬,但換列判斷用的是縮之前的寬(上限 160px),
         // 一顆比一列寬的 Tag 會讓後面那個基準寬 0 的閒著搜尋框照樣被擠到下一列(r-F3 缺陷 E:每人一顆標籤撐滿一列的窄欄位)。版面結果不變,只有換列判斷看到真的寬
@@ -835,7 +832,7 @@ function CustomCombobox({
              唯一差別是不套那層灰(對齊單選欄位 select.tsx `CustomSelectTriggerContent` 純文字那一支 `!value && 'text-fg-muted'`)。
              左緣靠上面 `hasTags` 讓欄位退回 `--field-px`,不是在這裡另外補位移。
              欄位內有搜尋框時不畫在這裡,改畫在搜尋框那一格(見下方,單選欄位的讓位做法)。 */
-          <span ref={unrestrictedTextRef} className={cn('min-w-0 truncate flex-1', fieldDisplayTextClass(size))}>{unrestrictedLabel}</span>
+          <span className={cn('min-w-0 truncate flex-1', fieldDisplayTextClass(size))}>{unrestrictedLabel}</span>
         ) : inlineSearch ? null : (
           /* 2026-05-12 Stream C Issue 3 fix(codex Q3 Cluster C):placeholder span 必 flex-1 min-w-0
              truncate,narrow container 時單行省略(對齊 Combobox text-tag truncate canonical)。
@@ -883,7 +880,7 @@ function CustomCombobox({
                 疊在搜尋框同一格、排在輸入框之前(插入點畫在它上面);pointer-events-none —— 點它就是點輸入處。
                 規則住 select-menu-unrestricted.spec.md「欄位顯示」;提示字公式 people-picker.spec.md §E :194(看不到有框的值 → 已選值的名字)。 */}
             {isUnrestrictedOnly && !search && (
-              <span ref={unrestrictedTextRef} aria-hidden={open || undefined}
+              <span aria-hidden={open || undefined}
                 className={cn('pointer-events-none col-start-1 row-start-1 self-center min-w-0 truncate', fieldDisplayTextClass(size), open && 'text-fg-muted')}>
                 {unrestrictedLabel}
               </span>
@@ -951,69 +948,65 @@ function CustomCombobox({
   )
 
   return (
-    // 截斷提示一律包著、不該出時壓住(truncated-text.spec.md「`open` 控制而非條件 wrap」);包法同 select.tsx(TooltipTrigger 緊貼觸發欄位)
-    <Tooltip open={fieldTip ? undefined : false}>
-      <SelectMenu
-        optionsLoading={optionsLoading}
-        optionsError={optionsError}
-        filterOption={filterOption}
-        // 搜尋字一律由本元件持有、以受控 `search` 交給 SelectMenu(兩種搜尋框位置同一份;對齊 select.tsx):
-        // 遠端模式要靠它分辨「關鍵字空 → 建議 / 提示」與「抓資料中 → 清舊清單」,creatable 的建立列也依它顯隱(2026-09-09 之前 trigger 模式沒傳,
-        // 建立列永遠不出現);欄位上的一鍵清空要能連關鍵字一起清(2026-09-30 起浮層內搜尋框也受控 —— 之前它的字住在 SelectMenu 裡,
-        // 欄位上的按鈕碰不到)。關閉時清空由 SelectMenu 經 onSearchChange('') 叫本元件清(全 DS 一份),consumer 的 onSearchChange 一併收到 ''。
-        // 不可搜尋時不傳(SelectMenu 會把「受控 + 沒有浮層搜尋框」當成搜尋字在觸發欄位)。
-        search={searchable ? search : undefined}
-        onSearchChange={setSearch}
-        suggestions={menuSuggestions}
-        suggestionsLabel={suggestionsLabel}
-        searchHintText={searchHintText}
-        emptyText={emptyText}
-        selectAllLabel={selectAllLabel}
-        deselectAllLabel={deselectAllLabel}
-        // 「不限」轉發(2026-09-18):Combobox 是恆多選的消費者,開關與文字都由產品端決定。
-        unrestricted={unrestricted}
-        unrestrictedLabel={unrestrictedLabel}
-        unrestrictedValue={unrestrictedValue}
-        options={menuOptions}
-        // 分組與浮層最小寬度原樣轉下去(2026-11-26 C1 / C24;Select 同樣轉 groups,select.tsx「groups={groups}」)
-        groups={groups}
-        minWidth={minWidth}
-        value={value}
-        // 欄位內搜尋 × 多選「每挑一項就清空關鍵字」由 SelectMenu 做(經下方 onSearchChange = setSearch;select-menu-keyboard.ts useTriggerSearch)
-        onValueChange={onChange as (value: string | string[]) => void}
-        // 焦點留在欄位時才需要(搜尋框,沒開搜尋 = 欄位本身);焦點進浮層的由 Command 自己寫好
-        onActiveOptionChange={searchIn !== 'trigger' ? undefined : searchable ? onInputActiveOptionChange : onFieldActiveOptionChange}
-        multiple
-        creatable={creatable}
-        onCreate={onCreate}
-        createLabel={createLabel}
-        searchable={searchable && searchIn === 'menu'}
-        searchPlaceholder={searchPlaceholder}
-        searchAriaLabel={searchAriaLabel}
-        size={size}
-        maxHeight={maxHeight}
-        virtualScroll={virtualScroll}
-        open={open}
-        onOpenChange={setOpen}
-        // 2026-05-12 Q3 fix(user 抓到 inline-searchable 開浮層應出現 cursor)— 跟 Select line 550
-        // 同 SSOT pattern:preventDefault Radix default focus + 顯式 focus inline input → 開時
-        // cursor 直接 visible,user 知道可 inline search。
-        onOpenAutoFocus={searchIn === 'trigger' ? (e) => { e.preventDefault(); inputRef.current?.focus() } : undefined}
-        contentId={listboxId}
-        // 觸發區 + 它的清單浮層 = 同一個欄位(lib/composite-field-focus.ts,待辦總帳 N83;判準由握著兩邊的 SelectMenu 掛):焦點搬進浮層
-        // (浮層內搜尋框 / cmdk 殼)不算離開,consumer 的 onBlur(規則 2 的驗證)只在真的離開時跑一次 —— 從浮層直接離開(開著點空白處 / 點下一格)
-        // 也算(2026-10-21 r1b fields F1)。「+N」浮出清單在另一個 portal,按卡裡的 Tag × 焦點搬進卡,也不算離開(fieldParts;
-        // 2026-10-07 前漏了這張卡,非搜尋型 Combobox 按卡裡的 × 就驗證)。離開時也讓「已移除『X』」退場(select-menu-removal-status.tsx (b))
-        fieldParts={() => [document.getElementById(overflowCardId)]}
-        onFieldBlur={(event) => {
-          clearRemoval()
-          onBlurProp?.(event)
-        }}
-      >
-        <TooltipTrigger asChild>{trigger}</TooltipTrigger>
-      </SelectMenu>
-      <TooltipContent>{fieldTip}</TooltipContent>
-    </Tooltip>
+    <SelectMenu
+      optionsLoading={optionsLoading}
+      optionsError={optionsError}
+      filterOption={filterOption}
+      // 搜尋字一律由本元件持有、以受控 `search` 交給 SelectMenu(兩種搜尋框位置同一份;對齊 select.tsx):
+      // 遠端模式要靠它分辨「關鍵字空 → 建議 / 提示」與「抓資料中 → 清舊清單」,creatable 的建立列也依它顯隱(2026-09-09 之前 trigger 模式沒傳,
+      // 建立列永遠不出現);欄位上的一鍵清空要能連關鍵字一起清(2026-09-30 起浮層內搜尋框也受控 —— 之前它的字住在 SelectMenu 裡,
+      // 欄位上的按鈕碰不到)。關閉時清空由 SelectMenu 經 onSearchChange('') 叫本元件清(全 DS 一份),consumer 的 onSearchChange 一併收到 ''。
+      // 不可搜尋時不傳(SelectMenu 會把「受控 + 沒有浮層搜尋框」當成搜尋字在觸發欄位)。
+      search={searchable ? search : undefined}
+      onSearchChange={setSearch}
+      suggestions={menuSuggestions}
+      suggestionsLabel={suggestionsLabel}
+      searchHintText={searchHintText}
+      emptyText={emptyText}
+      selectAllLabel={selectAllLabel}
+      deselectAllLabel={deselectAllLabel}
+      // 「不限」轉發(2026-09-18):Combobox 是恆多選的消費者,開關與文字都由產品端決定。
+      unrestricted={unrestricted}
+      unrestrictedLabel={unrestrictedLabel}
+      unrestrictedValue={unrestrictedValue}
+      options={menuOptions}
+      // 分組與浮層最小寬度原樣轉下去(2026-11-26 C1 / C24;Select 同樣轉 groups,select.tsx「groups={groups}」)
+      groups={groups}
+      minWidth={minWidth}
+      value={value}
+      // 欄位內搜尋 × 多選「每挑一項就清空關鍵字」由 SelectMenu 做(經下方 onSearchChange = setSearch;select-menu-keyboard.ts useTriggerSearch)
+      onValueChange={onChange as (value: string | string[]) => void}
+      // 焦點留在欄位時才需要(搜尋框,沒開搜尋 = 欄位本身);焦點進浮層的由 Command 自己寫好
+      onActiveOptionChange={searchIn !== 'trigger' ? undefined : searchable ? onInputActiveOptionChange : onFieldActiveOptionChange}
+      multiple
+      creatable={creatable}
+      onCreate={onCreate}
+      createLabel={createLabel}
+      searchable={searchable && searchIn === 'menu'}
+      searchPlaceholder={searchPlaceholder}
+      searchAriaLabel={searchAriaLabel}
+      size={size}
+      maxHeight={maxHeight}
+      virtualScroll={virtualScroll}
+      open={open}
+      onOpenChange={setOpen}
+      // 2026-05-12 Q3 fix(user 抓到 inline-searchable 開浮層應出現 cursor)— 跟 Select line 550
+      // 同 SSOT pattern:preventDefault Radix default focus + 顯式 focus inline input → 開時
+      // cursor 直接 visible,user 知道可 inline search。
+      onOpenAutoFocus={searchIn === 'trigger' ? (e) => { e.preventDefault(); inputRef.current?.focus() } : undefined}
+      contentId={listboxId}
+      // 觸發區 + 它的清單浮層 = 同一個欄位(lib/composite-field-focus.ts,待辦總帳 N83;判準由握著兩邊的 SelectMenu 掛):焦點搬進浮層
+      // (浮層內搜尋框 / cmdk 殼)不算離開,consumer 的 onBlur(規則 2 的驗證)只在真的離開時跑一次 —— 從浮層直接離開(開著點空白處 / 點下一格)
+      // 也算(2026-10-21 r1b fields F1)。「+N」浮出清單在另一個 portal,按卡裡的 Tag × 焦點搬進卡,也不算離開(fieldParts;
+      // 2026-10-07 前漏了這張卡,非搜尋型 Combobox 按卡裡的 × 就驗證)。離開時也讓「已移除『X』」退場(select-menu-removal-status.tsx (b))
+      fieldParts={() => [document.getElementById(overflowCardId)]}
+      onFieldBlur={(event) => {
+        clearRemoval()
+        onBlurProp?.(event)
+      }}
+    >
+      {trigger}
+    </SelectMenu>
   )
 }
 
