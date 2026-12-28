@@ -47,7 +47,7 @@ export const blockActivation = (e: React.SyntheticEvent) => { e.preventDefault()
 export const blockedProps = <P extends object>(props: P) => ({
   ...Object.fromEntries(Object.entries(props).filter(([key]) => KEPT_WHILE_DISABLED.test(key))),
   'aria-disabled': true, onClick: blockActivation, onDoubleClick: blockActivation,
-}) as unknown as P
+}) as P
 
 /** 焦點此刻在不在它身上。切到別的視窗時會失焦,但焦點還記在它身上 */
 const holdsFocus = (el: HTMLElement | null) => !!el && (el.getRootNode() as Document | ShadowRoot).activeElement === el

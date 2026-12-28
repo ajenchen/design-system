@@ -38,7 +38,7 @@
  *   綠: 全部量到且照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等被量的元素本身出現,不睡固定時間);
  *       開不起來 / 等不到 = 儀器失效(exit 2,INSTRUMENT-FAIL),不讀成通過也不算對照組結果。
  *
- * Run: `node scripts/gates/browser/disabled-reason-invariant.mjs [--selftest]`(讀 `<cwd>/storybook-static`)
+ * Run: `node scripts/gates/browser/disabled-reason-invariant.mjs [--selftest]`(讀 `<cwd>/storybook-static`);`--source` 只跑「握著焦點時被停用」那一段,不需要 storybook
  */
 import { join } from 'node:path'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, waitForFocusStable, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
@@ -48,7 +48,8 @@ import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 
 const STATIC = join(process.cwd(), 'storybook-static')
-const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
+const SOURCE = process.argv.includes('--source')
+const server = SOURCE ? null : await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
 const report404 = () => { if (server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', ')) }
 const SELFTEST = process.argv.includes('--selftest')
 
@@ -499,6 +500,8 @@ const HELD_MUTANTS = [
   heldMutant('look-arrow', '摺疊標題的箭頭只認原生停用', 'components/Accordion/accordion.tsx', ['look'], (s) => replaceOnce(s, /\[:is\(:disabled,\[data-disabled-focusable\]\)>\*>&\]/, '[:disabled>*>&]')),
   heldMutant('look-cursor', '側欄的列滑過沒有禁止符號', 'components/Sidebar/sidebar.tsx', ['look'], (s) => replaceOnce(s, /aria-disabled:not-data-disabled-focusable:pointer-events-none/, 'aria-disabled:pointer-events-none')),
 ]
+const runHeld = () => runSourceRows({ name: 'disabled-reason 握著焦點', harness: HELD_HARNESS, rows: HELD_ROWS, mutants: HELD_MUTANTS, selftest: SELFTEST, lanes: lanesFromArgs() })
+if (SOURCE) process.exit(await runHeld())
 
 let instrumentFailure = null
 let fail = 0
@@ -539,7 +542,7 @@ if (instrumentFailure) {
   report404()
   process.exit(2)
 }
-const heldExit = await runSourceRows({ name: 'disabled-reason 握著焦點', harness: HELD_HARNESS, rows: HELD_ROWS, mutants: HELD_MUTANTS, selftest: SELFTEST, lanes: lanesFromArgs() })
+const heldExit = await runHeld()
 if (SELFTEST) {
   if (fail || missed || heldExit) { console.log(`\n✗ selftest:${fail ? '現行原始碼有紅格' : missed ? `${missed} 個對照組沒被抓到` : '握著焦點那一段沒過(見上)'}`); process.exit(1) }
   console.log(`\n✓ selftest:${MUTANTS.length} 個對照組都被指定的格抓到`)
