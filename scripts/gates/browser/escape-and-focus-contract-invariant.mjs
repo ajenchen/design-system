@@ -3332,7 +3332,7 @@ const MUTANTS = [
     what: '非 modal 浮層把通知當成點外面(2026-12-22 前:並存 Dialog / 非 modal Sheet / 並存 FileViewer 開著時點通知就關)',
     file: 'lib/toast-focus.ts',
     expectRed: ['F-toast-outside', 'F-toast-shortcut', 'F-toast-coexist-esc'],
-    apply: (src) => replaceOnce(src, /if \(!event\.defaultPrevented && \(handingBack \|\| /, 'if (false && !event.defaultPrevented && (handingBack || '),
+    apply: (src) => replaceOnce(src, /\(press\) => handingBack \|\| inToastList\(press\.target\)/, '() => false'),
   },
   {
     id: 'create-single-stays-open',
