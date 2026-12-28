@@ -1,5 +1,6 @@
 // same-row-mixed-allow: header chrome corner buttons(close)跟 row inline actions(trash)不在同 row
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { Plus, X as XIcon, RotateCcw } from 'lucide-react'
 import type { ColumnDef, RowData } from '@tanstack/react-table'
 import type { DataTableFeatures } from './lib/table-features'
@@ -262,7 +263,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
   // 「篩選欄位」(popover.spec.md「A11y 預設」開啟焦點)。用 useEffect 時列晚一輪才畫,第一次打開焦點落在「加篩選」,關掉再開才對。
   // 兩段要同一種:只改這一段的話,補的空白列會先拿到焦點、再被帶入的那一列換掉。
   const initialMountDoneRef = React.useRef(false)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (initialMountDoneRef.current) return
     initialMountDoneRef.current = true
     if (!filterableColumns.some((c) => canPickColumn(c))) return
@@ -279,7 +280,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
   // 同一次帶入只處理一次:開發模式(StrictMode)會把 effect 重跑一遍,沒有這道閘就多送一次 onChange / onPrefillConsumed
   const handledPrefillRef = React.useRef<string | undefined>(undefined)
   // Prefill from cell ⌄ menu「Filter by this」
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (handledPrefillRef.current === prefilledColumnId) return
     handledPrefillRef.current = prefilledColumnId
     if (!prefilledColumnId) return

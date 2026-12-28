@@ -15,6 +15,7 @@
 // M21 retract:filter-value-picker.tsx 1 consumer → 2026-05-03 inline 回 panel(上列 2026-07-14
 //   @internal 拆檔非 M21 迴轉:非 public 抽象,file-size hard cap 驅動,consumer 仍只見 panel)。
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 // 這一段的先後有用意:打包照 import 的先後排,而壓縮(gzip)只認得前 32KB 內出現過的寫法 —— 先表格引擎與拖放、再整批元件(欄位與選單
 // 彼此的寫法最像)、最後才是表格自己的小檔,傳到瀏覽器的整包少約 1.9 kB;打散就又變大。畫面與行為跟先後無關。
 // `./cell-registry` 會帶進整批欄位,算元件那一批:搬到最後,省下的就全部吐回去。
@@ -1488,7 +1489,7 @@ function RowDropTarget({ id, disabled, nodeRef, attachRef }: {
   attachRef: React.MutableRefObject<((el: HTMLElement | null) => void) | null>
 }) {
   const { setNodeRef } = useDroppable({ id, disabled, data: ROW_DND_DATA })
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     attachRef.current = setNodeRef
     setNodeRef(nodeRef.current)
     return () => { attachRef.current = null; setNodeRef(null) }
@@ -1952,7 +1953,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
   // 前後兩次算出來的值一樣、React 就不寫回去,把手停在看不見。所以每次畫完照這一份寫一次;還閂著就不寫(直接改的那一份才是對的)
   const paintRef = React.useRef<Pick<React.CSSProperties, 'opacity' | 'pointerEvents'>>({})
   // A render caused by hover/DnD must not restore an earlier scroll position.
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     syncHandlePosition()
     if (handleRef.current && !rowDragScrollLatch.active) Object.assign(handleRef.current.style, paintRef.current)
   })
@@ -1970,7 +1971,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
   // 所以掛載時也只在「可能可見」才量,其餘交給 data-hovered 的 MutationObserver 與拖曳狀態。
   const ctxRole = ctx?.role
   const ctxDragging = ctx?.isDragging ?? false
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!rowEl || ctxRole !== 'primary') return
 
     // Portal target = 表格的浮層宿主(DataTableOverlayHostCtx;跟 table outer 同一個 parent、排在外框之前 → 同樣的 CSS variable / theme scope
@@ -2050,13 +2051,13 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
   // 鬆開 → 這列若仍被 hover 就重量位置(列在捲動期間移動過)再顯示;React 的 visible 也讀同一個閂鎖,兩邊一致。
   const hasPos = pos != null
   // 把手與探針第一次掛上:量一次定位基準,不是視窗就改寫(layout effect = paint 之前,畫面不會先閃到偏掉的位置)。之後每次 update() 都順手重量。
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!hasPos) return
     const before = originRef.current
     measureHandleOrigin()
     if (originRef.current !== before) syncHandlePosition()
   }, [hasPos, measureHandleOrigin, syncHandlePosition])
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!hasPos) return
     return rowDragScrollLatch.subscribe((engaged) => {
       const handle = handleRef.current
@@ -2305,7 +2306,7 @@ function useStableList<T extends unknown[] | undefined>(list: T): T {
   const ref = React.useRef(list)
   const kept = list && list !== ref.current && sameDeps(ref.current, list) ? ref.current : list
   // 提交了才記:重畫到一半被丟掉的那一遍(startTransition 被打斷)也記,下一遍就以為內容變了
-  React.useLayoutEffect(() => { ref.current = kept })
+  useLayoutEffect(() => { ref.current = kept })
   return kept
 }
 
@@ -2594,7 +2595,7 @@ function DataTableInner<TData extends RowData>(
   // editingCellId: `${rowId}__${columnId}` 標識當前進 edit mode 的 cell;null = 無
   const [editingCellId, setEditingCellId] = React.useState<string | null>(null)
   const editingCellIdRef = React.useRef(editingCellId)
-  React.useLayoutEffect(() => { editingCellIdRef.current = editingCellId }, [editingCellId])
+  useLayoutEffect(() => { editingCellIdRef.current = editingCellId }, [editingCellId])
   // 開、關分頁或拖曳,整張表會重新掛上(frameOf);正在編輯時先照舊的畫,編輯結束再換(BL-1347)
   const tableFrame = useHeldWhileEditing(
     { pagination: wantedPagination, enableRowDrag: wantsRowDrag, enableColumnReorder: wantsColumnReorder }, editingCellId, frameRemounts)
@@ -2652,7 +2653,7 @@ function DataTableInner<TData extends RowData>(
   const pinnedLeftColumns = useStableList(pinnedLeftColumnsProp)
   const pinnedRightColumns = useStableList(pinnedRightColumnsProp)
   const onCellCommitRef = React.useRef(onCellCommitProp)
-  React.useLayoutEffect(() => { onCellCommitRef.current = onCellCommitProp })
+  useLayoutEffect(() => { onCellCommitRef.current = onCellCommitProp })
   const hasOnCellCommit = onCellCommitProp != null
   const onCellCommit = React.useMemo<typeof onCellCommitProp>(
     () => (hasOnCellCommit ? (rowId, colId, next) => onCellCommitRef.current?.(rowId, colId, next) : undefined),
@@ -2682,7 +2683,7 @@ function DataTableInner<TData extends RowData>(
   // 事件當下才讀「現在有沒有範圍起點」(格的 Shift+點擊):列元素快取不拿 rangeAnchor 當全表依賴(見「列元素快取」段的每列依賴),
   // 沒重畫的列手上的閉包是舊的,所以經 ref 讀最新值
   const rangeAnchorRef = React.useRef(rangeAnchor)
-  React.useLayoutEffect(() => { rangeAnchorRef.current = rangeAnchor }, [rangeAnchor])
+  useLayoutEffect(() => { rangeAnchorRef.current = rangeAnchor }, [rangeAnchor])
   // 焦點在不在格線區(根節點 / 格內 / 浮層編輯器)—— 格游標框只在 true 時畫,位置由 selectedCellId 保留(見根節點 onFocus)
   const [gridHasFocus, setGridHasFocus] = React.useState(false)
   // 滑鼠按在本表以外 → 游標與區間一起清掉(user 2026-12-23 看過圖後選「取消」;原話與規則住 data-table.spec.md「試算表模式」)。
@@ -3098,7 +3099,7 @@ function DataTableInner<TData extends RowData>(
     // eslint-disable-next-line repo/no-ref-write-in-render -- 要趁舊的還在畫面上記,提交時已經拆掉;那一遍被丟掉、凍結欄又不同的話會重記(2026-12-27 新增)
     heldFocus.current = { pinning: columnPinningState, frame, restore: tableRef.current && holdFocusAcrossRegions(tableRef.current, () => barRef.current) }
   }
-  React.useLayoutEffect(() => { if (tableRef.current) heldFocus.current.restore?.(tableRef.current); heldFocus.current.restore = null }, [columnPinningState, frame])
+  useLayoutEffect(() => { if (tableRef.current) heldFocus.current.restore?.(tableRef.current); heldFocus.current.restore = null }, [columnPinningState, frame])
   const composedTableRef = useComposedRefs<HTMLDivElement>(tableRef, ref)
   // 整張表重新掛上時節點全換:盯著根節點、捲動盒的 effect 都要帶 `frame` 重接,不然從此只盯著舊的,外框再變寬、換密度都不會重量(2026-12-27,BL-011)
   useTableUnderlay(tableRef, frame)
@@ -3354,15 +3355,15 @@ function DataTableInner<TData extends RowData>(
   // 水平捲軸出現 / 消失改的是**外框**高(+15 / −15),內容盒一個像素都不變;原本觀察的四個元素(表身、表頭、列容器、寬度哨兵)
   // 也都不變尺寸 → 一次都不 fire。下游實錄(user 2026-12-08 轉述):外框變窄 → 欄寬重分配之前那一幀真的有 15px 捲軸、量到 15;
   // 欄寬算好捲軸消失,沒有人再量 → 釘選面板底下的凹槽與讓位邊框一直留著。修法見下方第二支觀察者。
-  React.useLayoutEffect(measureScrollbarGutters, [measureScrollbarGutters, frame])
+  useLayoutEffect(measureScrollbarGutters, [measureScrollbarGutters, frame])
   // 有資料 ↔ 空表切換時(篩選到沒結果、資料載入):左右釘選面板掛上 / 卸下,量測的對象跟著換 → 當下重量一次
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (isEmptyRef.current === isEmpty) return
     isEmptyRef.current = isEmpty
     measureScrollbarGutters()
   }, [isEmpty, measureScrollbarGutters])
   const pauseContentRef = React.useRef<(() => void) | null>(null)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const body = centerBodyRef.current
     if (!body || typeof ResizeObserver === 'undefined') return
     // padding 只加在 header 與 pinned 區,不會回頭改變 center body 的尺寸 → 不會形成量測迴圈。
@@ -3469,7 +3470,7 @@ function DataTableInner<TData extends RowData>(
   const compensatedSinceScrollRef = React.useRef(false)
   const densitySignalSeqRef = React.useRef(0)
   const densityEpochRef = React.useRef(densityEpoch)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const el = tableRef.current
     if (!el) return
     const mo = new MutationObserver((records) => {
@@ -3489,7 +3490,7 @@ function DataTableInner<TData extends RowData>(
     mo.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-density', 'data-ui-size'] })
     return () => mo.disconnect()
   }, [frame])
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     // 上方切密度記的錨點只給「這張表的估計值真的會變」那一次用;不會變就在這裡清掉,不留到下一次(BL-180)
     const dropAnchorUnless = (next: number | null) => { if (next == null || next === lastEstimateRef.current) densityAnchorRef.current = null }
     if (estimateRowHeight != null) { dropAnchorUnless(null); return }
@@ -3758,7 +3759,7 @@ function DataTableInner<TData extends RowData>(
     // TanStack 要求索引遞增
     return [...out].filter((i) => i >= 0 && i < range.count).sort((a, b) => a - b)
   }, [editingRowIndexes, rows, outrunNow, scrollingNow, rowsBelowFold, batchNow, resolvedEstimate])
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const S = shellRef.current
     const cost = performance.now() - S.renderStart
     // 成本模型:commit 時間 = 固定成本 + 新畫列數 × 每列成本。固定成本從「沒新畫任何列」的 commit 學(純快取命中),
@@ -3869,8 +3870,8 @@ function DataTableInner<TData extends RowData>(
   // 預設 size-aware 對齊 token(見下方 estimateRowHeight default 計算)。
   /** 下面那一段量一次的函式:用 style 換 position 時只叫它,不整段重來(重來會先清掉上限,表格寫 `block` 時捲動位置被夾回最上面) */
   const refitRef = React.useRef<(() => void) | null>(null)
-  React.useLayoutEffect(() => refitRef.current?.(), [style?.position]) // 放在前面:掛上時還沒有東西可叫,不會量兩次
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => refitRef.current?.(), [style?.position]) // 放在前面:掛上時還沒有東西可叫,不會量兩次
+  useLayoutEffect(() => {
     const body = bodyRef.current
     const table = tableRef.current
     if (!isFillHeight || !body || !table || typeof ResizeObserver === 'undefined') return
@@ -4126,7 +4127,7 @@ function DataTableInner<TData extends RowData>(
   // —— 閘 `scripts/gates/browser/data-table-row-estimate-density-invariant.mjs` 的 `tanstackStaleOffsetCheck`(--selftest 跑,含兩面假套件)。
   // 不改成關掉虛擬化器的捲動補償(`shouldAdjustScrollPositionOnItemSizeChange`):換算之後才掛上的列就不補償,畫面反而偏。
   const lastEstimateRef = React.useRef(resolvedEstimate)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const prev = lastEstimateRef.current
     lastEstimateRef.current = resolvedEstimate
     if (prev === resolvedEstimate) return
@@ -4773,7 +4774,7 @@ function DataTableInner<TData extends RowData>(
     return out
   }, [hasRowActions, rowActions, rows, actionsPlaceholderIdxKey])
   const rightHeaderRef = React.useRef<HTMLDivElement>(null)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!hasRowActions) return
     const el = rightHeaderRef.current
     if (!el || typeof ResizeObserver === 'undefined') return
@@ -4798,13 +4799,13 @@ function DataTableInner<TData extends RowData>(
   // 只有產品真的傳了左凍結欄才量(多數表格沒有,不多掛觀察者)。
   const [frameWidth, setFrameWidth] = useMeasuredState<number>(0)
   const hasRequestedLeftPins = (pinnedLeftColumns?.length ?? 0) > 0
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const el = tableRef.current
     if (!el || !hasRequestedLeftPins || typeof ResizeObserver === 'undefined') { setFrameWidth(0); return }
     const measure = () => { const w = el.clientWidth; if (w > 0) setFrameWidth(w) } // 0 = 整張表藏著,留著藏之前的
     return watchBox(el, measure)
   }, [hasRequestedLeftPins, setFrameWidth, frame])
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     // 不用 table.getColumn:產品傳了不存在的欄 id 時它在開發模式印錯誤;不存在 / 藏起的欄算 0
     const byId = new Map(table.getAllLeafColumns().map((c) => [c.id, c]))
     const widthOf = (id: string) => {
@@ -4881,7 +4882,7 @@ function DataTableInner<TData extends RowData>(
   // 放開那一次也要跑:拖回原寬時 React 前後兩次的 style 相同、不會補寫,DOM 要在這裡回到原寬。
   // 一定在下面量列高的 effect 之前(換行欄的高度要照新欄寬量)。
   const liveWidthColsRef = React.useRef<Set<string>>(new Set())
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const touched = liveWidthColsRef.current
     if (heldColumnSizing) {
       for (const id of Object.keys(columnSizingState)) if (columnSizingState[id] !== heldColumnSizing[id]) touched.add(id)
@@ -4974,7 +4975,7 @@ function DataTableInner<TData extends RowData>(
   const virtualItemsForSync = rowVirtualItems
   // 看整份列號,不只頭尾:分批補列時中間補進來的列不會動到頭尾
   const virtualRangeKey = virtualItemsForSync.map((item) => item.index).join(',')
-  React.useLayoutEffect(() => { syncSharedRowHeights(false) }, [syncSharedRowHeights, virtualRangeKey])
+  useLayoutEffect(() => { syncSharedRowHeights(false) }, [syncSharedRowHeights, virtualRangeKey])
   // 全量重量的觸發用 `rows` 本身而不是 `rows.length`:同筆數但內容變短(編輯 / 排序 / 換頁換資料)
   // 時舊的 minHeight 會把列撐住、ResizeObserver 不會因「自然內容變短」而觸發,增量路徑又只量新列,
   // 列高就永遠縮不回去(Codex R4 2026-09-08 反例)。TanStack 的 rows 只在資料/狀態變時換身分。
@@ -4993,11 +4994,11 @@ function DataTableInner<TData extends RowData>(
   // 產品宣告的額外內容(BL-168 (9),2026-12-04 Fable 核對必修 2):依外部狀態(例:時間)時產品換函式、資料不變 → rows 不換身分,
   // 修前不重量:內容消失後列停在長高後的高(55.59 對自然 40)、固定高的表出現時三區錯開(55.59 / 40 / 40)。用「此刻宣告的列 id」當鍵,不拿函式身分(同 cellErrorsKey)。
   const extraContentKey = React.useMemo(() => (getRowHasExtraContent ? rows.filter((r) => getRowHasExtraContent(r.original) === true).map((r) => r.id).join('\u0000') : ''), [rows, getRowHasExtraContent])
-  React.useLayoutEffect(() => { syncSharedRowHeights(true) }, [syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey])
+  useLayoutEffect(() => { syncSharedRowHeights(true) }, [syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey])
   // 正在編輯的那一列:進編輯(錯誤訊息收起)、打字(刪掉幾行)、離開而資料沒換(按 Esc、沒改),上面那條都不會跑,列會停在撐高後的高 → 只重量那一列。
   // 編輯框撐滿整格,格子的盒看不出內容變矮(lib/row-height-watch.ts),所以打字時直接重量;沒撐高的列不量。字變多也可能變矮(長網址中間打一個空白),不挑
   const editedCellRef = React.useRef(editingCellId)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const remeasure = (...cellIds: (string | null)[]) => {
       const tall = cellIds.flatMap((id) => (id == null ? [] : editingRowIndexesOf(id, rows.map((r) => r.id), table.getAllLeafColumns().map((c) => c.id)))).filter((idx) => (sharedRowHeightsRef.current.get(idx) ?? 0) > rowHeightWatchInputRef.current.standard + 0.5)
       if (tall.length > 0) syncSharedRowHeights(false, tall)
@@ -5025,7 +5026,7 @@ function DataTableInner<TData extends RowData>(
     return () => { cancelAnimationFrame(frame); container.removeEventListener('input', onInput) }
   }, [editingCellId, rows, table, syncSharedRowHeights])
   // 剛換回整張都畫:列都排好、三區一樣高(上面那幾個 effect)之後,畫出來之前把那一列捲回原處。藏著時寫不進捲動盒 → 記著,再出現那一刻才捲(`whenLaidOut` 的 onShown)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     wasVirtualRef.current = useVirtual
     // 那一列只用一次:`Activity` 再打開時不重畫就重跑這一步,不能拿上一次的再捲一次
     const held = pass.row, store = awayRef.current, gone = isAway()
@@ -5966,7 +5967,7 @@ function DataTableInner<TData extends RowData>(
   )
   // 事件當下才讀「現在選了誰」:toggleRow 的身分不跟著選取變(它是列元素快取的全表依賴;身分一變,整張表掛著的列全部重畫)
   const isSelectedIdRef = React.useRef(isSelectedId)
-  React.useLayoutEffect(() => { isSelectedIdRef.current = isSelectedId }, [isSelectedId])
+  useLayoutEffect(() => { isSelectedIdRef.current = isSelectedId }, [isSelectedId])
   const hasAnySelection = selection.mode === 'all' || namedSet.size > 0
   // Header tri-state checkbox value
   const visibleSelectedCount = selectableVisibleIds.filter(id => isSelectedId(id)).length
@@ -5986,7 +5987,7 @@ function DataTableInner<TData extends RowData>(
   // 產品的 isRowSelectable 也在事件當下經 ref 讀(2026-12-19):產品多半傳行內函式,列在 useCallback 的依賴裡 = 產品每重畫一次
   // 這支就換身分,而它是列元素快取的全表依賴。畫面上「這一列能不能選」由 rowEl 的每列依賴比每一列的答案。
   const isRowSelectableRef = React.useRef(isRowSelectable)
-  React.useLayoutEffect(() => { isRowSelectableRef.current = isRowSelectable })
+  useLayoutEffect(() => { isRowSelectableRef.current = isRowSelectable })
   const toggleRow = React.useCallback((rowId: string, rowOriginal: TData, opts?: { shiftKey?: boolean }) => {
     const selectableNow = isRowSelectableRef.current
     if (selectableNow && !selectableNow(rowOriginal)) return
@@ -7075,7 +7076,7 @@ function DataTableInner<TData extends RowData>(
     return () => { doc.removeEventListener('keydown', onKey, true); window.clearTimeout(timer) }
   }, [])
   // 列上的選單、格子裡的下拉開著時按 Tab,下一站由它們自己算 —— 登記同一份順序,開著或關著按 Tab 到的是同一站(不登記就照 DOM,會走回捲動區停點)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const box = centerBodyRef.current
     if (!box) return
     return registerTabOrder(box, {
@@ -7306,7 +7307,7 @@ function DataTableInner<TData extends RowData>(
     }
     return cell
   }, [useVirtual, virtualizer, applyScrollX, agHeaderH, vScrollbarSpacer])
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!spreadsheetMode || selectedCellId == null || cursorRowIndex == null) return
     scrollCellIntoView(selectedCellId, cursorRowIndex)
   }, [spreadsheetMode, selectedCellId, cursorRowIndex, scrollCellIntoView])

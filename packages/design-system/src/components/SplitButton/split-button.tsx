@@ -19,6 +19,7 @@
  */
 // @story-baseline: packages/design-system/src/components/Button/button.anatomy.stories.tsx#ColorMatrix(兩半的顏色與狀態)+ packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx#Default(選單)
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { ChevronDown, type LucideIcon, type LucideProps } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button, ButtonGroupContext } from '@/design-system/components/Button/button'
@@ -130,7 +131,7 @@ interface GroupGeometry { triggerInset: number; width: number }
 
 function useGroupGeometry(group: React.RefObject<HTMLDivElement | null>, trigger: React.RefObject<HTMLButtonElement | null>) {
   const [geometry, setGeometry] = React.useState<GroupGeometry | null>(null)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const root = group.current
     if (!root) return
     const read = () => {

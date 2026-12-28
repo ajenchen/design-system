@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { flushSync } from 'react-dom'
 import { FIT_EPSILON_PX, layoutBorderBox, layoutContentBlockSize, layoutContentInlineSize, layoutOuterBlockSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 import { compositeTabStopOf } from '@/design-system/lib/roving-list-keyboard'
@@ -123,7 +124,7 @@ function useOverflowWatch<T extends HTMLElement>(
 ): void {
   const judge = React.useRef<ReturnType<typeof overflowJudge> | null>(null)
   const recheck = React.useRef(() => {})
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     judge.current?.drawn(shown)
     if (!shown) recheck.current() // 剛換回「放得下」的樣子:畫出來之前再量一次,放不下就當場換回去
   }, [shown])
@@ -1393,7 +1394,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   }, [handOver])
 
   // 掛載與註冊有變時:畫面更新前量、收、定案(layout effect 裡的 setState 在同一次畫面更新前同步重繪)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     // 這次提交到畫面上的是哪一個決定(本次 render 的 decision;StrictMode 多跑的那一次也是同一個 render,畫面也還是它)
     renderedDecision.current = decision
     // 換樣子重掛的那一顆在這之前(子項的 ref 先接上)已經拿回焦點;還留著的是真的卸載的項目,不留給之後同索引的新項目
@@ -1405,7 +1406,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   })
 
   // 之後的重算:寬度變了(容器變寬變窄、項目換字、字型載入)才重量
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const container = containerRef.current
     if (!container || typeof ResizeObserver === 'undefined') return
     const row = rowOf?.(container)

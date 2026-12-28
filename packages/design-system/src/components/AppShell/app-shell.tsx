@@ -25,7 +25,7 @@ import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { ChromeHeader, ChromeHeaderDefaultRoleContext } from '@/design-system/patterns/header-canonical/chrome-header'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { cn } from '@/lib/utils'
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { dsDevWarn, useDevEffect } from '@/design-system/lib/dev-warnings'
 import { whenLaidOut } from '@/design-system/lib/when-laid-out'
@@ -390,7 +390,7 @@ function useAppShellLayoutEngine(options: {
   React.useEffect(() => () => focusMainWaitRef.current?.disconnect(), [])
 
   // ── 量:版面寬(ResizeObserver 量 AppShell 根節點看得到的寬,不量 window、不含水平捲出去的部分;§1)與 token 實際寬 ──
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const root = rootRef.current
     const probe = probeRef.current
     if (!root || typeof ResizeObserver === 'undefined') return
@@ -423,7 +423,7 @@ function useAppShellLayoutEngine(options: {
   // Main 最小寬換了(例:換頁)= 系統重排:模型讀的是 props(每次 render 現讀),這裡只為了讓 K7 焦點後備跑一次
   //(焦點所在的面板因此被暫藏時回 Main;動作經 reduceLayout,判定表 `set-main-min-width`)
   const prevMainMinWidthRef = React.useRef(mainMinWidth)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (prevMainMinWidthRef.current === mainMinWidth) return
     prevMainMinWidthRef.current = mainMinWidth
     dispatch({ type: 'set-main-min-width', mainMinWidth })
@@ -434,7 +434,7 @@ function useAppShellLayoutEngine(options: {
   /** 使用者剛要求 Right 顯示內容:這次排好之後,若它被水平捲出看得到的範圍,捲到看得到(§8 末條,AI 推導;原則 D:31)。 */
   const revealRightRef = React.useRef(false)
   const prevAsideOpenRef = React.useRef(asideOpen)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const was = prevAsideOpenRef.current
     prevAsideOpenRef.current = asideOpen
     if (asideOpen && !was) revealRightRef.current = true
@@ -451,7 +451,7 @@ function useAppShellLayoutEngine(options: {
   // 等到下一個影格才量:這次要求在同一輪可能還會連帶排版(§4 關 AI agent、換內容類型後重新登記寬度),要量排完的樣子。
   // 之後 Menu 的寬度過渡讓內容變窄時,瀏覽器把捲動位置夾回最大值,Right 仍貼右緣(放不下時 Menu 只會變窄,不會變寬)。
   const revealFrameRef = React.useRef(0)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!revealRightRef.current) return
     if (!asideOpen) { revealRightRef.current = false; return }
     if (revealFrameRef.current) return

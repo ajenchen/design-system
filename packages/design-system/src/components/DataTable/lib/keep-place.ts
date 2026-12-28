@@ -5,6 +5,7 @@
  * 列數跨過虛擬捲動門檻的那一次、整張表藏著的時候,兩邊都接不起來,由這裡從換之前的列找出那一列在哪裡(heldAmong)。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import type { VirtualItem, Virtualizer } from '@tanstack/react-virtual'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
@@ -37,7 +38,7 @@ export function useKeepPlace<R extends RowLike>(rows: readonly R[]): { ids: read
   }
   const { ids, before, keep } = held.current
   // 提交了才算用掉:提交之前可能重畫好幾遍(StrictMode、重畫中又更新狀態、被別的更新打斷),每一遍要拿到同一個答案
-  React.useLayoutEffect(() => { held.current.before = ids; held.current.keep = false })
+  useLayoutEffect(() => { held.current.before = ids; held.current.keep = false })
   return { ids, before, keep }
 }
 

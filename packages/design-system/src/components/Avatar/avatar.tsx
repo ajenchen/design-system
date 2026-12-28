@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { User } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -367,7 +368,7 @@ const NO_ELEMENT: React.RefObject<HTMLElement | null> = { current: null }
  */
 function useMeasured(ref: React.RefObject<HTMLElement | null>, wrapped: boolean, redo?: unknown) {
   const [box, setBox] = React.useState<{ widthPx: number; heightPx: number } | null>(null)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current
     if (!el || typeof ResizeObserver === 'undefined') { setBox(null); return }
     const measure = () => {

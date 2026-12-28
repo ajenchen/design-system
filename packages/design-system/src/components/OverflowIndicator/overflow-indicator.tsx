@@ -3,6 +3,7 @@
  * 不進 root barrel front-door;由 Combobox / PeoplePicker 等 DS 元件 wrap 消費,end-user app 請用 wrapper 元件。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cn } from '@/lib/utils'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_TOOLTIP_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
@@ -143,7 +144,7 @@ function ShrinkWrapList({ children }: { children: React.ReactNode }) {
   // 2026-05-16 audit codex Round 6:rAF capture + cancel on unmount/re-run(defensive hygiene)。
   // 原 callback ref `requestAnimationFrame(() => ...)` 沒 cancel,unmount-during-rAF 可能 fire 後
   // mutate detached element.style — no-op but pattern hygiene 應對齊 DS-wide rAF cancel canonical。
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const container = containerRef.current
     if (!container) return
     let rafId = 0

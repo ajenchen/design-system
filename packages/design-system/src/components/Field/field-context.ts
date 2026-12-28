@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from './field-types'
 import { EMPTY_DISPLAY } from './field-wrapper'
 // 型別只 import 不執行(field-count.tsx 執行期 import 本檔;type-only 不成循環)
@@ -300,7 +301,7 @@ export function useResolvedFieldSize<T extends string = FieldSize>(sizeProp?: T 
 export function useRegisterFieldPreferredSize(preferred?: FieldSize | null): void {
   const fieldCtx = React.useContext(FieldContext)
   const register = fieldCtx?.registerPreferredSize
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (preferred && register) register(preferred)
   }, [preferred, register])
 }
@@ -559,7 +560,7 @@ export function useFieldState(): FieldState | null {
  */
 export function useFieldFillHeight(active: boolean = true): void {
   const registerControlHeight = React.useContext(FieldContext)?.registerControlHeight
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!registerControlHeight || !active) return undefined
     registerControlHeight('fill')
     return () => registerControlHeight(null)
@@ -590,13 +591,13 @@ export function useFieldControlIdentity(
   const [taken, setTaken] = React.useState(false)
   const field = layer?.table ? null : ctx
   const claim = own.id == null && claims ? field?.claimControlId : undefined
-  React.useLayoutEffect(() => claim?.(setTaken, fallbackId), [claim, fallbackId])
+  useLayoutEffect(() => claim?.(setTaken, fallbackId), [claim, fallbackId])
   // 自己的 id 掛上元素之後才比得出誰在前面;每次重繪都比,控件在自己的小元件裡換位置時 Field 不會重繪
   const ownId = claims && !layer && own.id !== ctx?.id ? own.id : undefined
   const registerOwn = ctx?.registerOwnControlId
-  React.useLayoutEffect(() => (ownId ? registerOwn?.(ownId) : undefined), [registerOwn, ownId])
+  useLayoutEffect(() => (ownId ? registerOwn?.(ownId) : undefined), [registerOwn, ownId])
   const settle = ownId || (claim && taken) ? field?.settleControlId : undefined
-  React.useLayoutEffect(() => settle?.())
+  useLayoutEffect(() => settle?.())
   const id = own.id ?? (field ? (claim && taken ? fallbackId : field.id) : undefined)
   const labelledBy = own.ariaLabelledBy ?? (own.ariaLabel ? undefined : ctx?.labelId)
   // `aria-labelledby` 比原生標籤優先,接了就蓋掉它 → 掛上後看元素自己有沒有標籤(沒有才接;不是原生表單元素的沒有 `labels`)
@@ -604,7 +605,7 @@ export function useFieldControlIdentity(
   const named = field && id === field.id && !field.ownControlId // 標籤的 `for` 就指它
   const fieldLabelId = field && !layer && !named && labelledBy === field.labelId ? labelledBy : undefined
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 每次重繪都看:標籤是 DOM 上的事,出現或拿掉時 id 不變;只寫 true / false,同值不再重繪(2026-12-24 新增)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!id || !fieldLabelId) return
     const labels = (document.getElementById(id) as HTMLInputElement | null)?.labels
     setOwnLabel(!!labels && Array.from(labels).some((label) => label.id !== fieldLabelId))
@@ -628,7 +629,7 @@ export function useFieldDescriptionIdentity(own: string | undefined) {
   const key = React.useId()
   const ref = React.useRef<HTMLParagraphElement>(null)
   const register = directId == null ? ctx?.registerDescription : undefined
-  React.useLayoutEffect(() => (ref.current ? register?.({ key, own, el: ref.current }) : undefined), [register, key, own])
+  useLayoutEffect(() => (ref.current ? register?.({ key, own, el: ref.current }) : undefined), [register, key, own])
   return { id: own ?? directId ?? ctx?.nestedDescriptionIds?.get(key) ?? ctx?.defaultDescriptionId, ref }
 }
 

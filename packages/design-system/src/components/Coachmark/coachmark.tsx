@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cn } from '@/lib/utils'
 import {
   Popover,
@@ -236,7 +237,7 @@ function RevealAnchor({ side, id }: { side: NonNullable<CoachmarkProps['side']>;
   const trigger = useOverlayAnchorRegistry('popover')?.trigger
   const sideRef = React.useRef(side), cardId = React.useRef(id) // 只看打開那一刻:開著時使用者自己捲走不追
   const isNewCard = useOncePer()
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const anchor = trigger?.current
     // 沒有版面(display: none)捲了也沒用
     if (!anchor?.getClientRects().length || !isNewCard(trigger) || !isOutOfSight(anchor, OVERLAY_COLLISION_PADDING)) return
@@ -357,7 +358,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
     // 判斷交給全 DS 唯一一支 returnFocusToOpener(焦點已被別處接走不搶、指標按在外面收起不搶);
     // 它讀 `event.currentTarget` = 正在關的浮層,所以照 Radix FocusScope 卸載還焦點的做法在卡片上派一個可取消的事件
     const wasCornerOpen = React.useRef(cornerOpen)
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       const was = wasCornerOpen.current
       wasCornerOpen.current = cornerOpen
       const surface = surfaceRef.current

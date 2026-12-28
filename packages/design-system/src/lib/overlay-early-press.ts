@@ -12,7 +12,7 @@
  * Dialog / Sheet 不接:它們蓋住整頁,這麼早的一下是衝著蓋住前的畫面按的,照現況不動作,不拿來關掉剛開的對話框。
  */
 
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest } from '@/design-system/hooks/effects'
 import * as React from 'react'
 
 const deaf = new WeakMap<Element, boolean>()

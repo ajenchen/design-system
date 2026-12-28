@@ -546,7 +546,7 @@ process.exitCode ||= await runSourceRows({
     }),
   ],
   mutants: [
-    { id: 'pending-early', group: 'pending', what: '最新值在重畫當下就記(修前)', file: 'hooks/use-latest.ts', red: ['pending-event', 'pending-shell', 'pending-menu', 'pending-value', 'pending-blur', 'pending-reset', 'pending-width', 'pending-close', 'pending-panel', 'pending-list', 'pending-order', 'pending-tree'], apply: (s) => replaceOnce(s, /useInsertionEffect\(\(\) => \{ (ref\.current = value) \}\)/, '$1') },
+    { id: 'pending-early', group: 'pending', what: '最新值在重畫當下就記(修前)', file: 'hooks/effects.ts', red: ['pending-event', 'pending-shell', 'pending-menu', 'pending-value', 'pending-blur', 'pending-reset', 'pending-width', 'pending-close', 'pending-panel', 'pending-list', 'pending-order', 'pending-tree'], apply: (s) => replaceOnce(s, /useInsertionEffect\(\(\) => \{ (ref\.current = value) \}\)/, '$1') },
     { id: 'pending-event-early', group: 'pending', what: '只有行事曆的事件在重畫當下就記(修前):改了不見', file: 'components/Calendar/calendar-detail-state.ts', red: ['pending-event'], apply: earlyAt('latestNormalizedRef') },
     { id: 'pending-shell-width-early', group: 'pending', what: '只有面板寬度的回呼在重畫當下就記(修前)', file: 'components/AppShell/app-shell-context.ts', red: ['pending-shell'], apply: earlyAt('callbacksRef') },
     { id: 'pending-shell-open-early', group: 'pending', what: '只有選單開關的回呼在重畫當下就記(修前)', file: 'components/AppShell/app-shell-context.ts', red: ['pending-shell'], apply: earlyAt('setOpenRef') },

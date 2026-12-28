@@ -240,7 +240,7 @@ const MUTANTS = [
     what: '重畫的同一次更新裡不接,等 DOM 變了才接:沒有按鍵、由程式同一刻打開的對話框記不到是從哪一格來的',
     file: 'components/Calendar/calendar-focus-keep.ts',
     expectRed: ['P-dialog-program'],
-    apply: (src) => replaceOnce(src, /\n\s*React\.useLayoutEffect\(\(\) => latest\.current\.keep\(\)\)/, ''),
+    apply: (src) => replaceOnce(src, /\n\s*useLayoutEffect\(\(\) => latest\.current\.keep\(\)\)/, ''),
   },
   {
     id: 'turn-list-day-only',

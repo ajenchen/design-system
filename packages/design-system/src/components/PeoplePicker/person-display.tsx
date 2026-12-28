@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useFieldEmptyDisplay } from '@/design-system/components/Field/field-context'
@@ -275,10 +276,10 @@ function MultiPersonDisplay({
   }) : undefined, [size, value])
   // 掛上時在 insertion effect 登記,第一個跑到的 layout effect 替大家一起算(lib/hug-room.ts `joinRoom`)
   React.useInsertionEffect(() => (stacks ? joinRoom(stackId, stackOf) : undefined), [stackId, stacks, stackOf])
-  React.useLayoutEffect(() => (stacks && containerRef.current ? enterRoom(containerRef.current, stackId, stackOf) : undefined), [stackId, stacks, stackOf])
+  useLayoutEffect(() => (stacks && containerRef.current ? enterRoom(containerRef.current, stackId, stackOf) : undefined), [stackId, stacks, stackOf])
 
   // 握著焦點的那一個卸載了 → 焦點交給接替它的那一個,不掉到 body:頭像被收進「+N」→「+N」(最後一個停點);「+N」不見了 → 這次放回來的第一個
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const held = heldFocus.current
     heldFocus.current = null
     const el = containerRef.current

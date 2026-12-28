@@ -1,4 +1,4 @@
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest } from '@/design-system/hooks/effects'
 import { useCallback, useState } from 'react'
 
 /**

@@ -13,6 +13,7 @@
  */
 
 import * as React from "react"
+import { useLayoutEffect } from "@/design-system/hooks/effects"
 import { Slot } from "@radix-ui/react-slot"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { rejudgeLayersOnEscape } from "@/design-system/lib/overlay-escape"
@@ -38,7 +39,7 @@ export function useCoveredCopy(): boolean {
 /** Radix 真的把這個子元素掛上來的期間 = 它畫在畫面上(含收起動畫)。Radix 不外露開關狀態,直接量「掛著沒」。ref 與 props 原樣轉給子元素。 */
 const DrawnProbe = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement> & { report: (delta: 1 | -1) => void }>(
   ({ report, ...props }, ref) => {
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       report(1)
       return () => report(-1)
     }, [report])
@@ -57,7 +58,7 @@ DrawnProbe.displayName = "OverlayPortalDrawnProbe"
 const NextPass = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement> & { layerRef: LayerRef }>(({ layerRef, ...props }, ref) => {
   const [ready, setReady] = React.useState(false)
   const refs = useComposedRefs(ref, layerRef)
-  React.useLayoutEffect(() => setReady(true), [])
+  useLayoutEffect(() => setReady(true), [])
   return ready ? <Slot ref={refs} {...props} /> : null
 })
 NextPass.displayName = "OverlayPortalNextPass"

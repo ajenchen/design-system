@@ -936,8 +936,8 @@ export type {
 //   - tokens/elevation/overlay-geometry.ts:viewportCornerAvailableHeight(subpath 仍有)
 //   - tokens/motion/disclosure-indicator-motion.ts:DISCLOSURE_TIMING(subpath 仍有)
 // 出口全部是 @internal 的 tokens / hooks / lib 模組整個不進 front-door(2026-10-07;檔頭標模組層 @internal,或每個出口都標):
+//   - hooks/effects.ts(每個出口都標 @internal;subpath 仍有)
 //   - hooks/use-form-reset.ts(每個出口都標 @internal;subpath 仍有)
-//   - hooks/use-latest.ts(每個出口都標 @internal;subpath 仍有)
 //   - hooks/use-once-per.ts(每個出口都標 @internal;subpath 仍有)
 //   - lib/anchored-geometry.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/attr-value.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)

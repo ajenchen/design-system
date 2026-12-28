@@ -21,6 +21,7 @@
  */
 
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { X as XIcon } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
@@ -54,7 +55,7 @@ export function AppShellAsideHeaderContent({ title, actions, onClose, panelMinWi
   // 右側整組(有操作 = 操作 + 分隔線 + × 那一個 div;只有 × = × 本身)的版面寬,標題下限的預設要扣掉它
   const [right, setRight] = React.useState<HTMLElement | null>(null)
   const [rightWidth, setRightWidth] = React.useState<number | null>(null)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!right) return
     const measure = () => setRightWidth(layoutBorderBox(right).width)
     measure()

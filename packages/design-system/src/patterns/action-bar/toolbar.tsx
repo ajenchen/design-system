@@ -48,6 +48,7 @@
  * - Overflow 圖示 = MoreVertical(ui-development.md「Icon canonical」Overflow)
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { Slot } from '@radix-ui/react-slot'
 import { MoreVertical, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -268,7 +269,7 @@ export function ToolbarItem({ priority, menuItem, fallback, children }: ToolbarI
     register(el)
   }, [register])
   // 每次畫完把最新的 menuItem 交給選單(開著時通知它重畫);卸下時拿掉 —— 同 CalendarToolbarItem
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     ctx.entries.map.set(index, { el: elRef.current, menuItem, group, section })
     for (const notify of ctx.entries.listeners) notify()
     return () => { ctx.entries.map.delete(index) }
@@ -290,7 +291,7 @@ export function ToolbarItem({ priority, menuItem, fallback, children }: ToolbarI
 function OverflowMenuBody({ group, fixed, pinned }: { group: string; fixed: React.ReactNode; pinned: boolean }) {
   const ctx = useToolbarContext('Toolbar')
   const [, rerender] = React.useReducer((n: number) => n + 1, 0)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     ctx.entries.listeners.add(rerender)
     return () => { ctx.entries.listeners.delete(rerender) }
   }, [ctx.entries])

@@ -23,7 +23,7 @@
  * - 減動作:互動觸發必可停(WCAG 2.3.3);常駐 loop 全停 → 一律回靜止
  *   (agent-panel-logo.spec.md「AgentLogo(標誌;附屬資產)」節的轉場、減動作兩條)。
  */
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import './agent-panel.css'
@@ -215,7 +215,7 @@ export function usePrefersReducedMotion() {
  * @internal AgentPanel 家族內部共用。
  */
 export function useBeginAnimationsOnMount(ref: React.RefObject<SVGSVGElement | null>, key: string) {
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const root = ref.current
     if (!root) return
     // 只起跑「還沒起跑過」的動畫元素:狀態切換(think → think-exit)時同一顆呼吸疊層若被重新 beginElement,
@@ -482,10 +482,10 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
     const spinRef = React.useRef<SVGGElement | null>(null)
     /** 進入思考的牆鐘時間:判斷「加速段是否已完成」用牆鐘,不用 SMIL 時間軸(背景分頁會凍在 0)。 */
     const thinkEnteredAt = React.useRef(0)
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       if (visual === 'think') thinkEnteredAt.current = performance.now()
     }, [visual])
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       if (visual === effectiveState) return
       // 減速進行中:由減速段的 endEvent / timer 收尾(latestState),這裡不得搶先切換。
       if (visual === 'think-exit') return
@@ -530,7 +530,7 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
       const m = g?.getCTM?.() ?? null
       start(m ? (Math.atan2(m.b, m.a) * 180) / Math.PI : 0)
     }, [effectiveState, visual, reduced])
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       if (!exit) return
       const svg = innerRef.current
       if (!svg) return

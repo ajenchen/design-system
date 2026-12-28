@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import {
   startOfMonth,
   endOfMonth,
@@ -546,7 +547,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const [clockMs, setClockMs] = React.useState(() => Date.now())
   const timeView = view === 'week' || view === 'day'
   // 切進週 / 日先取一次:月 / 議程檢視不計時,clockMs 還停在上次的時刻;layout effect = 畫上去之前就換好,線不會先畫在舊位置
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (todayProp || !timeView) return
     setClockMs(Date.now())
     const id = setInterval(() => setClockMs(Date.now()), 60 * 1000)

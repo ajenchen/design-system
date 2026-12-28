@@ -2,7 +2,7 @@
 import * as React from 'react'
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, horizontalListSortingStrategy } from '@dnd-kit/sortable'
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { useDragAccessibility, type DragOutcome } from '@/design-system/lib/drag-announcements'
 import { useSortableListItem, useSortableListSensors } from '@/design-system/lib/drag-sortable-list'
 import type { TabsOverflowMenuItem } from './tabs-trailing'
@@ -101,7 +101,7 @@ export function TabsReorder({ items, onReorder, children }: {
     },
   }), [latest])
   const order = values.join('\u0000')
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const value = pendingFocus.current
     if (value === null) return
     pendingFocus.current = null

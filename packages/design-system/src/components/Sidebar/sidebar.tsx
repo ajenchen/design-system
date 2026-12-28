@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — foundational composite(SidebarProvider / Sidebar / SidebarMenu / SidebarGroup / SidebarMenuButton 等 10+ primitives 共享 context + 20+ sidebar-specific features;已是 foundational SSOT spec cap 800)
 import * as React from "react"
+import { useLayoutEffect } from "@/design-system/hooks/effects"
 import { createPortal, flushSync } from "react-dom"
 import { Slot } from "@radix-ui/react-slot"
 import * as CollapsiblePrimitive from "@radix-ui/react-collapsible"
@@ -525,21 +526,21 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     const range = widthRange ?? registry?.menuDefaultRange
     const panel = useAppShellPanel("menu", inShell && range ? { contentType, widthRange: range, defaultWidth } : null, { onWidthCommit })
     useAppShellPanelOpen("menu", sidebar.open, sidebar.setOpen)
-    React.useLayoutEffect(() => registry?.registerMenuRail(collapsible === "icon"), [registry, collapsible])
+    useLayoutEffect(() => registry?.registerMenuRail(collapsible === "icon"), [registry, collapsible])
     // 把「能不能收合」登記回 Provider:`none` 時 ⌘B 不攔、開關不寫 cookie(SidebarInternals.setCollapsible)
     const setCollapsible = internals?.setCollapsible
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       if (!setCollapsible) return
       setCollapsible(collapsible)
       return () => setCollapsible(null)
     }, [setCollapsible, collapsible])
     const display = panel?.display
     const setHost = internals?.setHost
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       if (!setHost || !registry || !display) return
       setHost({ toggle: registry.toggleMenu, display })
     }, [setHost, registry, display])
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       if (!setHost || !registry) return
       return () => setHost(null)
     }, [setHost, registry])
@@ -570,7 +571,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     // 收成細列的那一刻,焦點所在的東西跟著藏起來(樹、標題的鈕、列尾動作)→ 交給還看得到的列:同一列、下一列、上一列(鍵盤移除接力),
     // 一列都沒有就交給側欄開關,不掉到頁面。這時瀏覽器還沒把焦點收走,看得到原本在哪
     const railRef = React.useRef<HTMLDivElement>(null)
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       const held = document.activeElement
       const rail = railRef.current
       if (!railCollapsed || !held || !rail?.contains(held) || held.getClientRects().length > 0) return
@@ -1469,7 +1470,7 @@ const SidebarMenu = React.forwardRef<
   const setRefs = useComposedRefs<HTMLUListElement>(menuRef, ref)
 
   // 掛上時、以及收合 / 展開後同步一次;本串 DOM 的其他變化交給下方 MutationObserver
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (menuRef.current) syncSidebarMenuTabStops(menuRef.current, rememberedRef.current)
   }, [sidebarState, sidebarSurface])
 
@@ -1878,7 +1879,7 @@ const SidebarMenuButton = React.forwardRef<
     const iconSz = ICON_SIZE[size ?? "md"]
     const suffixRef = React.useRef<HTMLSpanElement>(null)
     const [slotWidth, setSlotWidth] = React.useState<number | null>(null)
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       const el = suffixRef.current
       if (!hasSlot || !hasActions || !el) return
       const measure = () => {
@@ -1914,14 +1915,14 @@ const SidebarMenuButton = React.forwardRef<
     const revealReserve = reserves && actionsReveal === "hover"
     const reportActions = rowEnd?.reportActions
     const fixedActionsWidth = reserves && !revealReserve ? suffixContentWidth : 0
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       if (!hasBadge || !reportActions) return
       reportActions({ width: fixedActionsWidth, iconSize: iconSz })
       return () => reportActions(null)
     }, [hasBadge, reportActions, fixedActionsWidth, iconSz])
     const ownSize = size === contextSize ? null : size
     const reportSize = rowEnd?.reportSize
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       if (!ownSize || !reportSize) return
       reportSize(ownSize)
       return () => reportSize(null)
@@ -2058,7 +2059,7 @@ const SidebarMenuAction = React.forwardRef<
   // 同一列有徽章:出現時在自己身上標 data-row-end-shown,徽章看它藏起(同 ItemSuffix hoverReveal;沒有徽章的列不必看)
   const rowEnd = React.useContext(SidebarMenuBadgeWidthContext)
   const swaps = showOnHover && !!rowEnd?.hasBadge
-  React.useLayoutEffect(() => (swaps && own.current ? observeRowEndShown(own.current) : undefined), [swaps])
+  useLayoutEffect(() => (swaps && own.current ? observeRowEndShown(own.current) : undefined), [swaps])
   const sidebarSize = useRowSize()
   return <RowSizeProvider value={rowEnd?.rowSize ?? sidebarSize}><ItemInlineActionButton
     ref={setRef}

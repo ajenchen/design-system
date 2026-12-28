@@ -34,6 +34,7 @@
  * - 減動作:光圈屬常駐位移 loop → prefers-reduced-motion 全停(標誌內部自回靜止)。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cn } from '@/lib/utils'
 import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/design-system/components/ContextMenu/context-menu'
@@ -528,7 +529,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
     const [size, setSize] = React.useState({ w: 0, h: 0 })
     // 被動 reflow(拖視窗邊界)期間關掉位置過渡,否則鈕會以 250ms 緩動一路拖尾追在角落後面。
     const [reflowing, setReflowing] = React.useState(false)
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       if (typeof ResizeObserver === 'undefined') return
       let ro: ResizeObserver | null = null, retry: ResizeObserver | null = null
       let reflowTimer = 0, frame = 0

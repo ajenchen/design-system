@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — composite 拼裝(Toolbar / ZoomInput / InfoPanel / Filmstrip + Dialog shell + renderer registry);拆檔會把 useState/useEffect/key handler 跨檔同步過於複雜
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useOverlayCoexistence, CoexistenceMask, createPersistentGuard } from '@/design-system/lib/overlay-coexistence'
@@ -226,7 +227,7 @@ const ImageOrFailure: React.FC<FileRendererProps> = (props) => {
   const [failedUrl, setFailedUrl] = React.useState<string | null>(null)
   // 要用 layout effect:內嵌或已失效的本機網址失敗得很快,一般 effect 比它晚跑,會把剛記下的失敗清掉、留一張破圖
   // 沒有失敗就不動:開發模式掛上時多跑一次,那時的失敗是這一張剛記下、還沒畫出來的
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!failedUrl) return
     const clear = () => setFailedUrl(null)
     if (failedUrl !== file.url) return clear()
@@ -744,7 +745,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
   // 選到的那張重新載入,跟大圖一致(網路恢復後切回來,大圖與縮圖一起好);用 layout effect 的理由同 ImageOrFailure
   const activeSrc = thumbSource(files[activeIndex]) ?? ''
   const isNewPick = useOncePer()
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const reload = () => setLoads((all) => {
       const last = all.get(activeSrc)
       return last?.failed ? new Map(all).set(activeSrc, { failed: false, retries: last.retries + 1 }) : all

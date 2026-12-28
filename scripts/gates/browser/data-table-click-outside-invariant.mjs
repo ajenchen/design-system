@@ -2709,7 +2709,7 @@ const SOURCE_MUTANTS = [
   { id: 'all-includes-locked', group: 'cells', what: '擴到全部時不看能不能選', file: DATA_TABLE, red: ['G-all-skips-locked'],
     apply: (src) => replaceOnce(src, /selectableSet\.has\(id\) && !namedSet/, '!namedSet') },
   { id: 'stable-list-in-render', group: 'cells', what: '記住上一份清單時,被丟掉的那一遍重畫也記(修前)', file: DATA_TABLE, red: ['G-transition-one-call'],
-    apply: (src) => replaceOnce(src, /React\.useLayoutEffect\(\(\) => \{ ref\.current = kept \}\)/, 'ref.current = kept') },
+    apply: (src) => replaceOnce(src, /useLayoutEffect\(\(\) => \{ ref\.current = kept \}\)/, 'ref.current = kept') },
   { id: 'loading-double-line', group: 'cells', what: '骨架的列底線畫到最後一個像素', file: DATA_TABLE, red: ['G-loading-bottom'],
     apply: (src) => replaceOnce(src, /band\.key === 'loading' && bordered !== false \?/, "band.key === 'loading' && bordered === false ?") },
   { id: 'filter-arrow-darker', group: 'cells', what: '改提示字時連箭頭一起改', file: 'components/DataTable/data-table-filter-group.tsx', red: ['G-filter-arrows'],

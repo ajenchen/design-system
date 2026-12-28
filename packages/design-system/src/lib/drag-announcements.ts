@@ -59,7 +59,7 @@
 // (`@dnd-kit/core` 6.3.1 dist/core.esm.js `defaultKeyboardCodes`;DS 的感測器都沒改 `keyboardCodes`)→ 兩句都寫「空白鍵或 Enter」
 // 【AI 推導 2026-12-01】(Tab 也會放下,但它同時移走焦點,不當成操作方式教)。
 
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest } from '@/design-system/hooks/effects'
 import * as React from 'react'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { claimEscape, escapeLayerProps, type EscapeLayerProps } from '@/design-system/lib/overlay-escape'

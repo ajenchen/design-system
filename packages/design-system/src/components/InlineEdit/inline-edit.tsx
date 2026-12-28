@@ -26,6 +26,7 @@
 // **格式化 read 鐵律**:renderRead 要顯示 Tag/日期/label,**渲染對應控件的 `mode="view"`**
 //   (如 `<Select mode="view" display="tag">`),不可自刻 —— 格式化 SSOT 住在該控件的 view mode。
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cn } from '@/lib/utils'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { afterFocusLands } from '@/design-system/lib/focus-landing'
@@ -121,7 +122,7 @@ const clippedParts = (view: HTMLElement) =>
  */
 function DelegatedText({ view }: { view: React.RefObject<HTMLDivElement | null> }) {
   const [text, setText] = React.useState('')
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const el = view.current
     if (!el) return undefined
     const read = () => setText(clippedParts(el).map((node) => node.textContent).join('\n'))

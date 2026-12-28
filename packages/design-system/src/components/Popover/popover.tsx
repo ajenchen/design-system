@@ -4,7 +4,7 @@ import { useFocusGuards } from "@radix-ui/react-focus-guards"
 import { X as XIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { named } from '@/design-system/lib/named-component'
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { INERT_SPREAD } from "@/design-system/lib/inert"
@@ -683,7 +683,7 @@ const PopoverTitle = /* @__PURE__ */ named('PopoverTitle', /* @__PURE__ */ React
   const shouldRegister = id == null && titleCtx != null
   const onTitleMount = titleCtx?.onTitleMount
   const onTitleUnmount = titleCtx?.onTitleUnmount
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!shouldRegister) return
     onTitleMount?.()
     return onTitleUnmount

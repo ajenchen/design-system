@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — foundational composite(Field + FieldLabel + FieldDescription + FieldError + context + 8 layout variants),拆檔會讓 Field 家族互相 import 循環
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { InfoTooltip } from '@/design-system/components/InfoTooltip/info-tooltip'
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -383,9 +384,9 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
       }
     }, [])
     // 換位置沒有人掛上或卸下 → 每次重繪後對一次;只有一個控件時什麼都不做
-    React.useLayoutEffect(settleControlId)
+    useLayoutEffect(settleControlId)
     const registerFillToGroup = groupCtx.registerFill
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       if (!registerFillToGroup) return undefined
       registerFillToGroup(id, fillsHeight)
       return () => registerFillToGroup(id, false)
@@ -397,7 +398,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     // 自己寫了 size 的列不登記(那一列的控件偏好已被它蓋掉,不該再帶動別列)。
     const registerToScope = scope?.registerPreferredSize
     const ownPreferenceForScope = sizeProp == null ? controlPreferredSize : null
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       if (!registerToScope) return undefined
       registerToScope(id, ownPreferenceForScope)
       return () => registerToScope(id, null)
@@ -924,7 +925,7 @@ const FieldGroup = /* @__PURE__ */ named('FieldGroup', /* @__PURE__ */ React.for
     const fillsHeight = fillers.size > 0
     const groupKey = React.useId()
     const registerFillToParent = parent.registerFill
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       if (!registerFillToParent) return undefined
       registerFillToParent(groupKey, fillsHeight)
       return () => registerFillToParent(groupKey, false)

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import {
   TransformWrapper,
   TransformComponent,
@@ -78,7 +79,7 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
     onZoomChange(pct)
   }, [onZoomChange])
   // 用 layout effect:連續 resize 時要在下一次回報之前比對完,否則會把符合頁面誤判成手動
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (seenZoomRef.current === zoom) return
     seenZoomRef.current = zoom
     if (zoom !== emittedZoomRef.current) lastFitModeRef.current = 'manual'

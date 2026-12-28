@@ -4,6 +4,7 @@
  * 上限 = 卡片底到面板頂,寫在卡片上;產品自己給了上限(`max-h-*`、`style`)時兩個取矮的。放得下時不影響畫面;放不下時標題列與按鈕留著,選項區自己捲(`./agent-decision-card.spec.md` 產題守則 13「面板太矮、整張卡放不下時」)。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { useOncePer } from '@/design-system/hooks/use-once-per'
 import { watchChildSizes } from '@/design-system/lib/watch-child-sizes'
 
@@ -12,11 +13,11 @@ const optionsAreaOf = (card: HTMLElement | null) => card?.querySelector('[data-r
 export function useDecisionCardBounds(cardRef: React.RefObject<HTMLElement | null>, step: number, className?: string, ownMaxHeight?: React.CSSProperties['maxHeight']): void {
   // 換題從頭看起(捲動區跨題沿用同一個節點)
   const isNewStep = useOncePer()
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const viewport = optionsAreaOf(cardRef.current)
     if (viewport && isNewStep(step)) viewport.scrollTop = 0
   }, [cardRef, step, isNewStep])
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const card = cardRef.current
     const panel = card?.closest<HTMLElement>('[role="complementary"]')
     if (!card || !panel || typeof ResizeObserver === 'undefined') return

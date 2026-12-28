@@ -95,7 +95,7 @@ export function installFieldKeyboardOpenTracking(doc: Document | undefined = typ
 
 installFieldKeyboardOpenTracking()
 
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest } from '@/design-system/hooks/effects'
 import * as React from 'react'
 import { isKeyboardModalityKey } from './pointer-focus-guard'
 

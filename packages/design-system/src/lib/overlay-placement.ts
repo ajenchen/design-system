@@ -21,7 +21,7 @@
  * 沒有啟用的浮層不掛任何監聽、不讀 DOM(Tooltip 包在表格每一格裡,關著時只多幾個 hook)。
  */
 
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import * as React from "react"
 import { flushSync } from "react-dom"
 import {
@@ -226,7 +226,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
   // 參數變了(例:consumer 改 side)→ 重判;關掉時回原樣
   const { side, align, sideOffset, avoidCollisions, fieldAlign, lockedSide } = options
   const padding = typeof options.collisionPadding === "number" ? options.collisionPadding : "object"
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!active) unwatch() // 沒啟用 → 不讀 DOM,只把擺法與上限交回
     if (active && nodeRef.current && !watching.current) attach(nodeRef.current as T)
     else evaluate()

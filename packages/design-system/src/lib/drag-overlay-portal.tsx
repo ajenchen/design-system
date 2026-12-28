@@ -30,6 +30,7 @@
  */
 
 import * as React from "react"
+import { useLayoutEffect } from "@/design-system/hooks/effects"
 import { createPortal } from "react-dom"
 import { DragOverlay, useDndContext, type DropAnimation } from "@dnd-kit/core"
 import { cn } from "@/lib/utils"
@@ -69,7 +70,7 @@ export function DragOverlayPortal({ dropAnimation, children }: DragOverlayPortal
   const { active, activeNode } = useDndContext()
   const activeId = active?.id ?? null
   const [region, setRegion] = React.useState<DragRegionAttrs>({})
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (activeId == null) return
     const next = readDragRegion(activeNode)
     setRegion((prev) =>

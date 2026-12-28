@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — foundational SSOT for Family 1+2 row primitives + all item-anatomy helpers(ItemContent / ItemIcon / ItemPrefix / ItemSuffix / ItemInlineAction 等),拆檔會讓 primitive 跨檔 import 滿天飛
 import * as React from "react"
+import { useLayoutEffect } from "@/design-system/hooks/effects"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import type { LucideIcon } from "lucide-react"
 import { cva } from "class-variance-authority"
@@ -299,7 +300,7 @@ function rowEndTallestChildPx(el: Element): number {
  */
 export function useRowEndTall(ref: React.RefObject<HTMLElement | null>, enabled: boolean): boolean {
   const [tall, setTall] = React.useState(false)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current
     if (!enabled || !el) {
       setTall(false)
@@ -860,7 +861,7 @@ export function useRowAvatarScope(hasAvatar: boolean, hasDescription: boolean): 
   const scope = React.useContext(RowAvatarScopeContext)
   const describedAvatar = hasAvatar && hasDescription
   const register = scope?.register
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (register && describedAvatar) return register()
     return undefined
   }, [register, describedAvatar])
@@ -998,7 +999,7 @@ export const ItemAvatar = /* @__PURE__ */ named("ItemAvatar", /* @__PURE__ */ Re
     const tallRef = React.useRef<TallWrite | null>(null)
     // 每次畫完都再讀一次(兄弟換了字的種類、說明出現 / 消失時跟著換);讀到的字的種類變了才 setState,所以不會一直重畫
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 依賴刻意留空:讀的是兄弟元素的 DOM 屬性,不是本元件的 props / state(2026-12-10 新增)
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       const prefix = prefixRef.current
       if (mode === "block") {
         const kind = siblingTextKind(prefix)
@@ -1029,7 +1030,7 @@ export const ItemAvatar = /* @__PURE__ */ named("ItemAvatar", /* @__PURE__ */ Re
         tallRef.current = { prefix, content: described.content, suffix: described.suffix }
       }
     })
-    React.useLayoutEffect(() => () => {
+    useLayoutEffect(() => () => {
       rowMinRef.current?.style.removeProperty("--item-row-min-h")
       if (tallRef.current) clearTallWrite(tallRef.current)
     }, [])
@@ -1448,7 +1449,7 @@ export const ItemSuffix = React.forwardRef<HTMLSpanElement, ItemSuffixProps>(
     const tall = useRowEndTall(localRef, !(hoverReveal && hoverGroup === "cell"))
     // 成組切換:滑過才出現的列尾(格內浮在字上的鈕除外)出現時標 data-row-end-shown(上方 observeRowEndShown)
     const revealsAsRowEnd = hoverReveal && hoverGroup !== "cell"
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       const el = localRef.current
       return revealsAsRowEnd && el ? observeRowEndShown(el) : undefined
     }, [revealsAsRowEnd])

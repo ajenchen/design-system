@@ -346,7 +346,7 @@ const MUTANTS = [
     what: '卡片判過「目標看不看得到」才捲(寫在 effect 裡)—— 卡片捲完看得到,焦點卻沒進去,再下一步的卡片一打開就被當成離開而關掉',
     file: 'components/Coachmark/coachmark.tsx',
     expectRed: ['T-page', 'T-box', 'T-edge'],
-    apply: (src) => replaceOnce(src, /React\.useLayoutEffect\(\(\) => \{\n {4}const anchor = trigger\?\.current/, 'React.useEffect(() => {\n    const anchor = trigger?.current'),
+    apply: (src) => replaceOnce(src, /useLayoutEffect\(\(\) => \{\n {4}const anchor = trigger\?\.current/, 'React.useEffect(() => {\n    const anchor = trigger?.current'),
   },
   {
     id: 'tour-reveal-nearest',

@@ -2,6 +2,7 @@
 // (scripts/gates/static/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 calendar.tsx 用。
 // 規格 calendar.spec.md「窄寬度」(斷點看欄寬、不看視窗寬)、「每格筆數與「+N」」(k 依格高;算式住 ./calendar-geometry.ts calendarRowsThatFit)。
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { flushSync } from 'react-dom'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { calendarFontOf, calendarRowsThatFit } from './calendar-geometry'
@@ -34,7 +35,7 @@ export function useCalendarMonthMeasure(gridTemplateColumns: string, weekCount: 
   const [font, setFont] = React.useState<string | null>(null)
   // 還沒量到(SSR / 第一次 render 之前)= 不限,全部畫出來
   const [maxRows, setMaxRows] = React.useState<number>(Infinity)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const grid = weeksGridRef.current
     if (!grid) return
     const measure = () => {

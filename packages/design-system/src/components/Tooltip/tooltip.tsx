@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useLayoutEffect } from "@/design-system/hooks/effects"
 import * as TooltipPrimitive from "@radix-ui/react-tooltip"
 import { Slot } from "@radix-ui/react-slot"
 
@@ -264,7 +265,7 @@ const Tooltip = ({
   )
 
   // 外層開了(產品決定要開)→ 收掉當初照排的截斷提示;還沒開的就不開,已經開著的(產品晚一點才決定)照平常淡出
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!open || !layer.waiting.size) return
     for (const inner of layer.waiting) inner.dismiss()
     layer.waiting.clear()
@@ -370,10 +371,10 @@ type TriggerBridgeProps = { relay: (props: RelayProps, ref: React.Ref<HTMLElemen
 const TriggerBridge = /* @__PURE__ */ React.forwardRef<HTMLElement, TriggerBridgeProps>((allProps, radixRef) => {
   // Radix 以 asChild(Slot)把交給元素的 props 合併進來,型別上只宣告本元件自己的兩個
   const { relay, release, ...radixProps } = allProps as TriggerBridgeProps & RelayProps
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     relay(radixProps, radixRef)
   })
-  React.useLayoutEffect(() => release, [release])
+  useLayoutEffect(() => release, [release])
   return null
 })
 
@@ -617,7 +618,7 @@ const TooltipContentImpl = /* @__PURE__ */ React.forwardRef<
     releaseScrollRef.current = node ? attachOverlayScrollHandoff(node, () => regionSourceNode(registry)) : null
     if (node) compareWithTriggerName()
   }, [densityRef, attachAnchorVisibility, attachPlacement, compareWithTriggerName, registry])
-  React.useLayoutEffect(compareWithTriggerName)
+  useLayoutEffect(compareWithTriggerName)
   if (isEmptyTooltipContent(children)) return null
   return (
   // collisionPadding default 8px:避免 tooltip 貼 viewport 邊(Radix avoidCollisions 預設 true 但 padding 0 會貼邊)
@@ -691,7 +692,7 @@ const TooltipContent = /* @__PURE__ */ React.forwardRef<
   // 有東西可說時出在哪一側(截斷提示讓不讓位要看,見檔上方「外層已經有自己的提示時…」);沒內容或這一層卸下 = null
   const layer = React.useContext(TooltipLayerContext)
   const contentSide = isEmptyTooltipContent(props.children) ? null : side
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!layer) return
     layer.contentSide = contentSide
     return () => { layer.contentSide = null }

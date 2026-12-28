@@ -13,7 +13,7 @@
 import * as React from 'react'
 import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { Button } from '@/design-system/components/Button/button'
 import { Select } from '@/design-system/components/Select/select'
 import { useControllable } from '@/design-system/hooks/use-controllable'
@@ -157,7 +157,7 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
   // 這兩支要在任何一列開始量之前跑完,所以用 insertion effect(比同一次更新的每一支 layout effect 都早)
   React.useInsertionEffect(() => { needRef.current = [] }, [contentKey])
   React.useInsertionEffect(() => { fresh.add(measure); return () => { fresh.delete(measure) } })
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     // 握著焦點的那一顆不見了,不掉到 body;焦點已在別處就不搶。收掉的照「鍵盤移除接力」交給旁邊那一顆(下一個 → 上一個);
     // 產品從外面換頁時整排都換過,旁邊那一顆沒有意義 → 目前頁
     const held = heldRef.current

@@ -1,5 +1,6 @@
 // @internal — DS-internal 單元(Input / TimePicker / DatePicker / PeoplePicker 的值放不下時滑過看全文);不隨 index.ts re-export 進 npm public surface。
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
 import { frameSideOffset } from '@/design-system/tokens/elevation/overlay-geometry'
@@ -35,8 +36,8 @@ export const relayTip = (own: object, handlers: React.MutableRefObject<TipHandle
 const TipAnchor = /* @__PURE__ */ React.forwardRef<HTMLElement, { anchor: React.RefObject<HTMLElement | null>; handlers: React.MutableRefObject<TipHandlers> }>(({ anchor, handlers, ...tip }, ref) => {
   React.useImperativeHandle(ref, () => anchor.current!)
   // 只轉事件,不寫 `data-state`:觸發點可能同時是彈出面板、選單的,那個屬性是它們的
-  React.useLayoutEffect(() => { handlers.current = tip })
-  React.useLayoutEffect(() => () => { handlers.current = {} }, [handlers])
+  useLayoutEffect(() => { handlers.current = tip })
+  useLayoutEffect(() => () => { handlers.current = {} }, [handlers])
   return null
 })
 
@@ -53,7 +54,7 @@ export function ValueTip({ open, text, anchor, handlers }: { open: boolean; text
     if (frame) setInset(anchor.current!.getBoundingClientRect().top - frame.getBoundingClientRect().top)
   }, [anchor])
   if (open && !mounted) setMounted(true)
-  React.useLayoutEffect(() => { if (mounted) setReady(true) }, [mounted])
+  useLayoutEffect(() => { if (mounted) setReady(true) }, [mounted])
   return mounted ? (
     <Tooltip open={ready && open ? undefined : false}>
       <TooltipTrigger asChild><TipAnchor anchor={anchor} handlers={handlers} /></TooltipTrigger>
@@ -66,7 +67,7 @@ export function ValueTip({ open, text, anchor, handlers }: { open: boolean; text
 function ClippedText({ slot, fallback }: { slot: React.RefObject<HTMLElement | null>; fallback: string }) {
   const read = React.useCallback(() => clippedTextInside(slot.current) ?? fallback, [slot, fallback])
   const [text, setText] = React.useState(read)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const reread = () => setText(read())
     reread()
     const redrawn = new MutationObserver(reread), resized = new ResizeObserver(reread)

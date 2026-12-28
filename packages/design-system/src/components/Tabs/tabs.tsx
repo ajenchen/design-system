@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — foundational composite(Tabs + TabsList 三種 overflow 模式 + TabsTrigger 的 inlineAction portal 量測 + TabsContent,共用 size / value / overlay 三個 context 與焦點框位置常數);2026-11-29 已把尾端插槽與 ⌄ 面板拆到 tabs-trailing.tsx、inlineAction 幾何在 tabs-inline-action-geometry.ts,三種模式的列再拆要跨檔傳 context 與 class 常數
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { createPortal } from 'react-dom'
 import * as TabsPrimitive from '@radix-ui/react-tabs'
@@ -783,7 +784,7 @@ const TabsTriggerBase = React.forwardRef<
   const focusedBeforeDisable = React.useRef(false)
   const focused = disabled && triggerElRef.current?.matches(':focus') === true
   React.useInsertionEffect(() => { if (focused || !disabled) focusedBeforeDisable.current = focused })
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const el = triggerElRef.current
     return el && registry ? registry.register(tabValue, { el, action, disabled, hadFocus: focusedBeforeDisable.current }) : undefined
   }, [registry, tabValue, disabled])
@@ -816,7 +817,7 @@ const TabsTriggerBase = React.forwardRef<
     }
   }, [actionWrapEl])
 
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const list = triggerElRef.current?.closest<HTMLElement>('[data-slot="tabs-list"]')
     if (!hasAction || !overlayEl || !list) return
     return followTabsRow(overlayEl, list, ({ overlay, clips }) => {
@@ -905,7 +906,7 @@ const TabsContent = React.forwardRef<
   const registry = React.useContext(TabsRegistryContext)
   const contentRef = React.useRef<HTMLDivElement | null>(null)
   const setRef = useComposedRefs<HTMLDivElement>(contentRef, ref)
-  React.useLayoutEffect(() => { if (contentRef.current) registry?.registerPanel(value, contentRef.current) }, [registry, value, id])
+  useLayoutEffect(() => { if (contentRef.current) registry?.registerPanel(value, contentRef.current) }, [registry, value, id])
   return <TabsPrimitive.Content
     ref={setRef}
     className={cn(

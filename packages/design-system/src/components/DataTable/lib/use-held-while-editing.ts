@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
 
 /**
@@ -28,11 +29,11 @@ export function useHeldWhileEditing<T>(
   const pressing = editingCellId == null && (last.pressing || (movesEditor && isPointerPressed()))
   const value = pressing || (movesEditor && editingCellId === last.editingCellId) ? last.value : wanted
   // 畫上去之後才記:React 可能把一次重畫算兩遍或丟掉不用,記的要是真的在畫面上的那一份
-  React.useLayoutEffect(() => { drawn.current = { value, editingCellId, pressing } })
+  useLayoutEffect(() => { drawn.current = { value, editingCellId, pressing } })
 
   const tracking = editingCellId != null || pressing
   React.useEffect(() => (tracking ? retainPressTracking() : undefined), [tracking])
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!pressing) return
     const release = () => { drawn.current.pressing = false; redraw() }
     runAfterPress(release)

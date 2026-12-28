@@ -6,6 +6,7 @@
 // - 命中區:ds-canonical/references/hit-area-canonical.md 一-4「懸停回饋形狀 ≡ 命中區」(圖示在連結裡)
 // - 新分頁預告的換字管道:lib/i18n/i18n-context `useI18n`(componentKey `link-input`,鍵 `opensInNewTab`;lib/i18n/README.md 表)
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { Pencil, type LucideIcon } from 'lucide-react'
 import type { VariantProps } from 'class-variance-authority'
 import { cn, lineClampClass } from '@/lib/utils'
@@ -409,7 +410,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // 這行字的 id:Field 裡 = Field 的 errorId(那一行由 Field 畫;使用端的字勝出時同一個 id 指的是使用端那行),單獨用 = 自己那行
     const errorLineId = errorLineText == null ? undefined : registerControlError ? fieldCtx?.errorId : standaloneErrorId
     // layout effect:跟紅框同一格畫面出現,不先閃一格沒字的紅框
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       if (!registerControlError || errorLineText == null) return
       registerControlError(errorLineText)
       return () => registerControlError(null)

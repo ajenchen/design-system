@@ -3975,7 +3975,7 @@ const loadRah = (d, switching = false) => loadStory(`${BASE}/iframe.html?id=${en
   }
   // 原始碼:三區等高全量重量的依賴含密度訊號(與同族四項 + 分配後欄寬),而且密度訊號只有一支觀察者、不在估計值那個會 early return 的 effect 裡
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const holds = (t) => /React\.useLayoutEffect\(\(\) => \{ syncSharedRowHeights\(true\) \}, \[syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey\]\)/.test(t)
+  const holds = (t) => /useLayoutEffect\(\(\) => \{ syncSharedRowHeights\(true\) \}, \[syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey\]\)/.test(t)
     && (t.match(/attributeFilter: \['data-density', 'data-ui-size'\]/g) ?? []).length === 1
     && /setDensityEpoch\(\(n\) => n \+ 1\)/.test(t)
     && /\}, \[estimateRowHeight, size, standardRowHeight, densityEpoch, setTokenEstimate\]\)/.test(t)

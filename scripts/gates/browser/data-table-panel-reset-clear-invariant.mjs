@@ -124,8 +124,8 @@ const FILTER = 'components/DataTable/data-table-filter-panel.tsx'
 const HOOK = 'components/DataTable/lib/panel-bulk-action.tsx'
 const VIS = 'components/DataTable/data-table-column-visibility-panel.tsx'
 const WIDTH_LIB = 'components/DataTable/lib/panel-width.ts'
-const FILTER_FIRST_ROW = /(const initialMountDoneRef = React\.useRef\(false\)\n  )React\.useLayoutEffect(\(\(\) => \{)/
-const FILTER_PREFILL = /(\/\/ Prefill from cell [^\n]*\n  )React\.useLayoutEffect(\(\(\) => \{)/
+const FILTER_FIRST_ROW = /(const initialMountDoneRef = React\.useRef\(false\)\n  )useLayoutEffect(\(\(\) => \{)/
+const FILTER_PREFILL = /(\/\/ Prefill from cell [^\n]*\n  )useLayoutEffect(\(\(\) => \{)/
 const FILTER_ROW_MIN = /return `min\(\$\{panelFloor\} - 2 \* var\(--layout-space-loose\), max\(0px, .*?\* 9999\)\)`/
 const POPOVER = 'components/Popover/popover.tsx'
 // 2026-12-04(BL-078)起欄位顯示面板的每一列 = 公開的 SortableListItem:拖曳把手與鎖定欄分支住在這支(排序面板同一份)

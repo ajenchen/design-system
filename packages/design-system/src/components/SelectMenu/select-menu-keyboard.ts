@@ -18,7 +18,7 @@
 
 import * as React from 'react'
 import { flushSync } from 'react-dom'
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { focusFromTrigger, tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
 import { dispatchRelayedKey, isRealPointerMove } from '@/design-system/hooks/use-input-modality'
@@ -99,7 +99,7 @@ export function useTriggerSearch(params: {
   const lastSearch = React.useRef(search)
   const clearedByPick = React.useRef(false)
   const typed = React.useRef(0)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (lastSearch.current === search) return
     lastSearch.current = search
     const picked = clearedByPick.current && search === ''
@@ -137,7 +137,7 @@ export function useLateSelected({ commandRef, open, search, selected }: {
   const last = React.useRef<{ open: boolean; selected?: string }>({ open: false })
   const touched = React.useRef({ moved: false, typed: false })
   const pending = React.useRef<string | undefined>(undefined) // 補放了、還沒捲到的那一項
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const was = last.current
     last.current = { open, selected }
     if (!open) {
@@ -151,7 +151,7 @@ export function useLateSelected({ commandRef, open, search, selected }: {
       setValue(selected)
     }
   }, [commandRef, open, search, selected])
-  React.useLayoutEffect(() => { if (value !== undefined) setValue(undefined) }, [value])
+  useLayoutEffect(() => { if (value !== undefined) setValue(undefined) }, [value])
   // 反白真的換到那一列才捲(`virtualScroll` 時那一列要再下一次重畫才在 DOM)
   const onActiveOptionChange = () => {
     const active = getActiveOption(commandRef.current)

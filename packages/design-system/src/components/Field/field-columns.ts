@@ -5,6 +5,7 @@
  * 原因:合併是把直欄換成 grid,產品自己寫的寬、靠法、排法在 grid 裡意思不同。漏列一種只是那一組標籤不對齊,不會弄壞產品的版面。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 
@@ -37,7 +38,7 @@ const OWN_LAYOUT_STYLE = /contents|(?:align|justify)-self:|grid-/
  */
 export function useMarkInlineLayout(columns: string | undefined, ref: React.Ref<HTMLDivElement>) {
   const group = React.useRef<HTMLDivElement>(null)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const el = group.current
     if (!el || columns === undefined) return undefined
     const mark = () => {

@@ -4,6 +4,7 @@
 // 跨元件規則:ds-canonical/references/keyboard-model-canonical.md「焦點放在格上還是格裡的控件上,以及進格用什麼鍵」Calendar 列、
 // 「焦點所在的控件自己那一層也算一層」(lib/overlay-escape.ts)。
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { addDays, addMonths, endOfWeek, format, isSameMonth, startOfDay, startOfMonth, startOfWeek } from 'date-fns'
 import { isEscapeForControl } from '@/design-system/lib/overlay-escape'
 import { hasModifier } from '@/design-system/lib/modifier-keys'
@@ -101,7 +102,7 @@ export function useCalendarMonthKeyboard({
   const focusedWeek = weeksInteractive && focusedWeekState !== null && isRendered(parseEventDate(focusedWeekState)) ? focusedWeekState : null
 
   // 換月那一步的目標鈕是下一次 render 才存在,所以焦點在 render 後、paint 前補上。
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const selector = pendingFocus.current
     if (selector === null) return
     pendingFocus.current = null

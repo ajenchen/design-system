@@ -15,6 +15,7 @@
  */
 
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 
 /** 內容元件提供給它底下說明元件的登記函式;回傳取消登記 */
 export const DescriptionPresenceContext = React.createContext<(() => () => void) | null>(null)
@@ -38,5 +39,5 @@ export function useDescriptionPresence(consumerSetDescribedBy: boolean): {
 /** 說明元件用:掛上時向最近的內容元件登記,卸載時取消(在版面效果裡做,第一次繪製前就補回 aria-describedby) */
 export function useRegisterDescription(): void {
   const register = React.useContext(DescriptionPresenceContext)
-  React.useLayoutEffect(() => register?.(), [register])
+  useLayoutEffect(() => register?.(), [register])
 }

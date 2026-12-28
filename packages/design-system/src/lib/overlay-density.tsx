@@ -27,6 +27,7 @@
  */
 
 import * as React from "react"
+import { useLayoutEffect } from "@/design-system/hooks/effects"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { watchDensity } from "@/design-system/lib/watch-density"
 
@@ -122,7 +123,7 @@ export function useRegisterOverlayNode<T extends HTMLElement>(
 /** `<PopoverAnchor virtualRef>` 用:Radix 走 virtualRef 時不畫元素,callback ref 永遠拿不到節點 → 改登記 ref 本身。 */
 export function useRegisterVirtualAnchor(family: OverlayFamily, virtualRef: VirtualAnchorRef | undefined) {
   const registry = React.useContext(OverlayAnchorContexts[family])
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!registry || !virtualRef) return
     registry.virtualAnchor.current = virtualRef
     return () => {

@@ -1,5 +1,6 @@
 // @internal 模組:Tabs 內部用,子路徑 index 不轉出口(scripts/gates/static/gen-component-indexes.mjs 檔頭 @internal 排除);對外的四個型別由 tabs.tsx 轉出口
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cn } from '@/lib/utils'
 import {
   DropdownMenu,
@@ -88,7 +89,7 @@ export function useRowOverflowing(row: HTMLElement | null): boolean {
   const [overflowing, setOverflowing] = React.useState(false)
   const swapped = React.useRef(false)
   const recheck = React.useRef(() => {})
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     swapped.current = overflowing
     if (!overflowing) recheck.current() // 剛把插槽放回來:畫出來之前再量一次,放不下就當場換回去
   }, [overflowing])

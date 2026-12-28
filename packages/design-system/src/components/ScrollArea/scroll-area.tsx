@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { createPortal } from 'react-dom'
 import * as ScrollAreaPrimitive from '@radix-ui/react-scroll-area'
 import { cn } from '@/lib/utils'
@@ -149,7 +150,7 @@ ScrollArea.displayName = 'ScrollArea'
  */
 function useViewportOverflows(viewport: HTMLElement | null) {
   const [overflows, setOverflows] = React.useState(false)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     // 首次量測交給 ResizeObserver 的首次回呼(observe 之後、下一幀版面算完才送),不在掛載當下同步讀:
     // 浮層開啟時這個 layout effect 夾在 Radix 兩批整頁失效中間,同步讀 scrollHeight = 整頁樣式重算多一次
     // (governance/planning/2026-12-13-bl481-dialog-open-close-performance.md H1)。overflows 只決定 viewport 進不進 Tab 路,

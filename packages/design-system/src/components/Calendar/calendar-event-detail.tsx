@@ -1,6 +1,7 @@
 // @internal — Calendar 內部的事件詳情浮層(calendar.spec.md「事件詳情浮層」);不從 index 匯出
 // (scripts/gates/static/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 Calendar 資料夾裡的檔用(calendar.tsx、詳情狀態 ./calendar-detail-state.ts、參數 ./calendar-props.tsx)。
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { Popover, PopoverAnchor, PopoverBody, PopoverContent, PopoverHeader, PopoverTitle } from '@/design-system/components/Popover/popover'
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
@@ -287,7 +288,7 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
   // 標籤欄跟著最長的標籤,最寬到「編輯中的日期加時間不被切」為止;畫出來之前量好,打開時不跳
   const groupRef = React.useRef<HTMLDivElement | null>(null)
   const [labelMax, setLabelMax] = React.useState(0)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (groupRef.current) setLabelMax(calendarDetailLabelMaxPx(calendarWidestTimePx(calendarFontOf(groupRef.current), new Intl.DateTimeFormat(locale, dateSegmentSlotOptions(readFormat.timed)))))
   }, [locale, readFormat])
   // 開始那一天(本地 00:00;結束欄 disabledDate 比的是日曆日)—— 只取日期那一段,與事件資料同一支解析(calendar-layout.ts parseEventDate)

@@ -15,7 +15,7 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { FieldSurfaceSizeBoundary } from '@/design-system/components/Field/field-context'
@@ -55,7 +55,7 @@ const textOf = (row: RowElement) => row.props.textValue ?? (typeof row.props.chi
 export function MenuBody({ size, virtualScroll, children }: { size: RowSize; virtualScroll?: boolean; children?: React.ReactNode }) {
   const body = React.useRef<HTMLDivElement>(null)
   // 開著時變矮(視窗、手機鍵盤):目前那一項(子選單開著時 = 開它的那一項)變矮前看得到,變矮後也要看得到;自己捲走的不拉回(dropdown-menu.spec.md「浮層規格」)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const viewport = scrollAreaOf(body.current)
     let height = 0
     return watchScrollable(viewport, () => {
@@ -115,7 +115,7 @@ function MenuRowRun({ rows, positionOffset, setSize }: { rows: RowElement[]; pos
   const [typed, setTyped] = React.useState(-1)
   // 提交才換(useLatest):打字跳項拿畫面上的列號來找,重畫時就換的話,資料換到一半(還沒換上)時對不起來,跳不過去
   const rowsRef = useLatest(rows)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const menu = containerRef.current?.closest('[role="menu"]')
     if (!menu) return
     return typeaheadOf(menu).add({ rows: () => rowsRef.current, container: containerRef, draw: setTyped })

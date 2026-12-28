@@ -24,6 +24,7 @@
  * - **不認識 agent**。它只知道「保留這些節點」,誰是 agent 由呼叫端決定 —— DS 元件不被產品概念汙染。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { createPortal, flushSync } from 'react-dom'
 import { cn } from '@/lib/utils'
@@ -247,7 +248,7 @@ function CoexistenceMaskHostSegment({ keep, stageRef, className, attrs }: {
   const { strips } = useMaskShape(outerRef, keep, stageRef)
   // 登記「舞台那段 ↔ 宿主那段」:保留節點裡的遮罩,它的宿主那段也算保留(`withMaskHostSegments` / `logicalPath`)。layout effect 在
   // useOverlayCoexistence 的套用(effect 之後再等一個影格)之前跑完,所以同一次 commit 掛上的兩個並存浮層也認得到。
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const stage = stageRef.current, host = outerRef.current
     if (!stage || !host) return
     maskHostSegments.set(stage, host)
@@ -314,7 +315,7 @@ const EMPTY_STATE: MaskState = { shape: { kind: 'plain' }, strips: [] }
  */
 function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, keep: CoexistenceTargets, stageRef?: React.MutableRefObject<HTMLDivElement | null>): MaskState {
   const [state, setState] = React.useState<MaskState>(EMPTY_STATE)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     let frame = 0
     let lastKey = ''
     const compute = () => {

@@ -40,7 +40,7 @@
  * React Aria FocusScope 還焦點時同樣沿著「已不在 DOM 的節點 → 它的替代」走(https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/focus/FocusScope.tsx#L1060-L1071)。
  */
 
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest } from '@/design-system/hooks/effects'
 import * as React from 'react'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 import { type ComposableRef, useComposedRefs } from '@/design-system/lib/compose-refs'

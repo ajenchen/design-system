@@ -5,6 +5,7 @@
 // - tokens: [--layout-space-loose, --layout-space-tight]
 // - spec refs: [width-container.spec.md(版面規則), ../../tokens/layoutSpace/layoutSpace.spec.md(規則 1 的 B)]
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { WidthContainer } from './width-container'
 import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
@@ -17,7 +18,7 @@ type Geometry = { region: number; content: number; left: number; right: number; 
 
 function useGeometry(regionRef: React.RefObject<HTMLDivElement | null>) {
   const [g, setG] = React.useState<Geometry | null>(null)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const region = regionRef.current
     if (!region) return
     const read = () => {

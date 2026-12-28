@@ -1,4 +1,4 @@
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 
@@ -149,7 +149,7 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
 
   // timing 為 call-site 固定字面值(某 consumer 永遠同一值)→ 每個 component instance 每 render
   // 呼叫同一個 effect hook,符合 rules-of-hooks。
-  const useIsoEffect = timing === 'layoutEffect' ? React.useLayoutEffect : React.useEffect
+  const useIsoEffect = timing === 'layoutEffect' ? useLayoutEffect : React.useEffect
 
   const stop = () => { onRef.current?.stop(); onRef.current = null }
   const start = () => {

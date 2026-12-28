@@ -1,6 +1,6 @@
-// ESLint 只開九條規則:React hooks 兩條(2026-09-29,待辦總帳 N40)+ 未定義的 Tailwind utility 一條(2026-12-11,BL-431)
+// ESLint 只開十條規則:React hooks 兩條(2026-09-29,待辦總帳 N40)+ 未定義的 Tailwind utility 一條(2026-12-11,BL-431)
 // + 不准手寫 ref 轉交一條(2026-12-22,BL-295:手寫的會丟掉 React 19 callback ref 回傳的清理函式)、點得到卻不是按鈕一條(2026-12-22)
-// + 浮層不直接用 Radix 的 Portal 一條(2026-12-22)+ 不直接呼叫 CSS.escape 一條 + 腳本不用沒宣告的名字一條(no-undef,2026-12-26,BL-1394)+ 重畫當下不寫 ref 一條(2026-12-27,BL-1450)。
+// + 浮層不直接用 Radix 的 Portal 一條(2026-12-22)+ 不直接呼叫 CSS.escape 一條 + 不直接用 React.useLayoutEffect 一條 + 腳本不用沒宣告的名字一條(no-undef,2026-12-26,BL-1394)+ 重畫當下不寫 ref 一條(2026-12-27,BL-1450)。
 // 範圍刻意只到 DS 原始碼與 apps,只有 no-undef 是全部的 .mjs / .cjs / .js;其他規則不開(型別由 build:lib / tsc 守,格式由既有閘守)。
 // 為什麼要:exhaustive-deps 抓的是 effect / callback / memo 漏掉相依造成的過期閉包 —— 那種 bug 在畫面上是「有時候不更新」,
 // 沒有任何像素閘量得到。stale-closure 的修法要逐處判斷(補相依 / 改成 ref / 真的刻意只跑一次要寫理由),不准整批 disable。
@@ -112,7 +112,7 @@ export default [
   },
   {
     files: ['packages/design-system/src/**/*.{ts,tsx}'],
-    ignores: ['**/*.stories.tsx', '**/lib/compose-refs.ts'],
+    ignores: ['**/*.stories.tsx', '**/lib/compose-refs.ts', '**/hooks/effects.ts'],
     languageOptions,
     rules: {
       'no-restricted-syntax': ['error', {
@@ -127,6 +127,9 @@ export default [
       }, {
         selector: ":matches(MemberExpression[object.name='CSS'], MemberExpression[object.property.name='CSS'])[property.name='escape']",
         message: '選擇器裡的 id 一律用 lib/attr-value.ts 的 attrValue —— 產品單元測試的環境(jsdom)沒有 `CSS`,直接呼叫會報錯、整棵畫面被卸載。',
+      }, {
+        selector: ":matches(MemberExpression[object.name='React'], ImportDeclaration[source.value='react'] > ImportSpecifier):matches([property.name='useLayoutEffect'], [imported.name='useLayoutEffect'])",
+        message: '`useLayoutEffect` 一律從 hooks/effects.ts 拿 —— 直接用 React 的,產品在伺服器端先畫時,React 18 開發版每處印一次警告。',
       }],
     },
   },

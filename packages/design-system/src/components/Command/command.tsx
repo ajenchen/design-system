@@ -17,7 +17,7 @@ import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { OVERLAY_AVAILABLE_HEIGHT, OVERLAY_LIST_MAX_HEIGHT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { ProgressRing } from "@/design-system/components/CircularProgress/progress-ring"
 import { RowAvatarScope, RowSizeProvider, useRowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { dispatchRelayedKey, isRealPointerMove, markPointerGrab, useCursorMover } from "@/design-system/hooks/use-input-modality"
 import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
 import { cursorStaysReleased, startUpFromLastOption, useCursorReleaseOnDisabledPointer } from "./command-pointer-release"
@@ -248,7 +248,7 @@ function useCommandRootObserver(
 ) {
   const onActiveOptionChangeRef = useLatest(onActiveOptionChange)
   const keptRef = React.useRef<ReturnType<typeof rowPlace> | undefined>(undefined)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const root = rootRef.current
     if (!root) return
     let reported: CommandActiveOption | undefined

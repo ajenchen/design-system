@@ -14,6 +14,7 @@
 // - components/Command/command-empty-text、SelectMenu/select-menu-text：預設文字
 // - spec: components/SelectMenu/select-menu-load-error.spec.md
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import { Button } from '@/design-system/components/Button/button'
 import { useEmptyText } from '@/design-system/components/Command/command-empty-text'
@@ -82,7 +83,7 @@ export function SelectMenuLoadError({ error, size }: { error: SelectMenuOptionsE
   // 整句由 Command 根的播報區念一次(同「沒有選項」)
   useEmptyText(`${before}${retryLabel}${after}`)
   // 連結握著焦點時這一列被換掉(按了重試、或產品自己重抓成功)→ 焦點先回去。layout effect 的清理跑在節點移除之前;整個浮層收起時不搶(焦點由浮層還給觸發欄位)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const link = linkRef.current
     return () => {
       if (!link || link.ownerDocument.activeElement !== link) return

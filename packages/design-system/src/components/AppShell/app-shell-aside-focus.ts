@@ -3,6 +3,7 @@
  * 規則住 `./app-shell.spec.md`「Right panel」:還給開啟者,開啟者不在了 → `#app-shell-main`。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { captureFocusOrigin, persistentOpenerOf, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 
 type OpenerRef = React.MutableRefObject<HTMLElement | null>
@@ -19,7 +20,7 @@ const latestOpener = (openerRef: OpenerRef | undefined) => openerRef?.current
 
 /** 放在 `<aside>` 裡:面板拿掉之前還看得到焦點在不在裡面,拿掉之後才還。焦點在別處時不搬。 */
 export function AsideFocusReturn({ asideId, openerRef }: { asideId: string; openerRef: OpenerRef | undefined }) {
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const aside = document.getElementById(asideId)
     return () => {
       if (!aside?.contains(document.activeElement)) return

@@ -2,7 +2,7 @@
 // (scripts/gates/static/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 calendar.tsx 用。
 // 外殼與欄位在 ./calendar-event-detail.tsx;規格 calendar.spec.md「事件詳情浮層」。
 import * as React from 'react'
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { calendarSlotKey, calendarTabStop } from './calendar-grid-helpers'
@@ -132,7 +132,7 @@ export function useCalendarEventDetail({
   // 不在就留在原位(錨點回上一次量到的矩形,calendar-event-detail.tsx createDetailAnchor)
   // 依賴 = 會讓那一段 / 那一列換掉或消失的每一個來源:目標本身、這一筆的最新資料(events 換了)、清單開在哪一天(清單那一列)、
   // 事件版面(週、量到的 k、語系變了,方塊重排或收進「+N」)。其他重畫不會換掉 DOM,不必重查(2026-11-26 前無依賴 = 每次重畫都跑)。
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!detailTarget) return
     if (!detailNormalized) { setDetailTarget(null); return }
     if (detailTarget.opener.isConnected) return

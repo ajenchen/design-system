@@ -11,6 +11,7 @@
  * 或指標移到可選列。只認停用列,不認群組標題、列與列之間的空隙 —— 那些地方不清(BL-134 範圍;Radix 連那些地方也清)。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { dispatchRelayedKey, getLastUserInput, isRealPointerMove } from '@/design-system/hooks/use-input-modality'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 
@@ -33,11 +34,11 @@ export function useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChang
 }) {
   const releasedAtRef = React.useRef<object | null>(null)
   const [clearCursor, setClearCursor] = React.useState(false)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (clearCursor) setClearCursor(false)
   }, [clearCursor])
   const awayRef = React.useRef(false) // 整塊藏著(或正在打開、還沒輪到下面這一支)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     awayRef.current = false
     let raf = 0
     if (releasedAtRef.current) releasedAtRef.current = getLastUserInput()

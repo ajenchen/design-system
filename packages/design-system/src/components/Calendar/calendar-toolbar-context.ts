@@ -2,7 +2,7 @@
 // ./calendar-toolbar.tsx、./calendar-toolbar-overflow.tsx 與 ./calendar-props.tsx(型別)用,不從 index 匯出(公開的型別 CalendarView / CalendarViewOption 由 calendar.tsx 轉出口)。
 import * as React from 'react'
 import { useOverflowCollapse } from '@/design-system/hooks/use-overflow-items'
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest } from '@/design-system/hooks/effects'
 
 /** 四種檢視(calendar.spec.md「四種檢視」【C5】) */
 export type CalendarView = 'month' | 'week' | 'day' | 'agenda'

@@ -31,7 +31,7 @@
  * 只有最上層收 Esc(跨元件樹照樣成立);新的一層剛掛上、下面還沒重繪的空檔由 `lib/overlay-escape.ts` 在 `Esc` 交給各層之前請它們重判。
  */
 
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest } from '@/design-system/hooks/effects'
 import * as React from 'react'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { attachOverlayScrollHandoff } from '@/design-system/lib/overlay-scroll-handoff'

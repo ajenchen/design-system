@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { skipModified } from '@/design-system/lib/modifier-keys'
 import * as AccordionPrimitive from '@radix-ui/react-accordion'
@@ -107,7 +108,7 @@ AccordionTrigger.displayName = 'AccordionTrigger'
  */
 function useOpenAndSettled(ref: React.RefObject<HTMLDivElement | null>) {
   const [settled, setSettled] = React.useState(false)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
     const update = () => {

@@ -1,6 +1,7 @@
 // @internal — Calendar 內部的週 / 日時間格(calendar-views.spec.md「週 / 日檢視」;BL-018 由 calendar.tsx 拆出,內容逐字搬移);不從 index 匯出
 // (scripts/gates/static/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 calendar.tsx 用。
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { flushSync } from 'react-dom'
 import { addDays, format } from 'date-fns'
 import { cn } from '@/lib/utils'
@@ -162,7 +163,7 @@ export function TimeGridView({
   const scrollRef = React.useRef<HTMLDivElement | null>(null)
   const [column, setColumn] = React.useState<{ inner: number; outer: number } | null>(null)
   const [font, setFont] = React.useState<string | null>(null)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const body = bodyRef.current
     if (!body) return
     const measure = () => {
@@ -218,7 +219,7 @@ export function TimeGridView({
 
   // ── 一開始捲到 scrollTime(每次切進週 / 日)──
   const isNewView = useOncePer()
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const viewport = scrollRef.current?.querySelector<HTMLElement>('[data-radix-scroll-area-viewport]')
     if (!viewport) return
     // 藏著(`display: none`)時捲不動 → 先不算捲過,等它有版面的那一格、畫出來之前再捲
@@ -245,7 +246,7 @@ export function TimeGridView({
     : { iso: isos.includes(todayIso) ? todayIso : isos[0], row: scrollSlot as TimeRow }
   const focusKey = `${focus.iso}|${focus.row}`
   const pendingFocus = React.useRef<string | null>(null)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const key = pendingFocus.current
     if (key === null) return
     pendingFocus.current = null

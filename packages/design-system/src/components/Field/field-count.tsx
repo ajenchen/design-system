@@ -26,6 +26,7 @@
  *   · 播報區放在計數那一格**外面**(兄弟節點):放在裡面的話,`aria-describedby` 算描述時會把播報的字一起念進去(念兩次)。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cn } from '@/lib/utils'
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
 import { FIELD_TEXT_CLASS, useFieldContext } from './field-context'
@@ -150,7 +151,7 @@ export function useControlCharCount({ enabled, value, maxLength, controlId, disa
     [count, max, resolvedControlId, disabled, over],
   )
   // layout effect:計數跟著這一格畫面一起出現 / 更新,不先畫一格沒有計數的說明行
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!register || !countValue) return undefined
     register(countValue)
     return () => register(null)
@@ -194,7 +195,7 @@ export function useControlOverLimit({ count, maxLength, editable, controlRef }: 
   // 這一行的 id:Field 裡 = Field 的 errorId(那一行由 Field 畫;使用端的字勝出時同一個 id 指的是使用端那行),單獨用 = 自己那行
   const errorLineId = errorText == null ? undefined : register ? fieldCtx?.errorId : standaloneErrorId
   // layout effect:跟紅框同一格畫面出現,不先閃一格沒字的紅框(同 LinkInput)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!register || errorText == null) return undefined
     register(errorText)
     return () => register(null)
@@ -210,7 +211,7 @@ export function useControlOverLimit({ count, maxLength, editable, controlRef }: 
   React.useEffect(() => dropPending, [dropPending])
   // 離開欄位的那一下(與延後的那一筆)讀的是當下的字數,不是建立 handler 那一格的
   const overRef = React.useRef(over)
-  React.useLayoutEffect(() => { overRef.current = over }, [over])
+  useLayoutEffect(() => { overRef.current = over }, [over])
   const onBlur = React.useCallback(() => {
     dropPending()
     if (!isPointerPressed()) { setShown(overRef.current > 0); return }

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 
 /** 中間那一層(tint)的兩種寫法;直接上色的那幾塊要關掉 */
 const TINT = [['--dt-underlay-tint', 'none'], ['--dt-underlay-tint-color', 'transparent']] as const
@@ -52,7 +53,7 @@ function ownFrame(own: CSSStyleDeclaration, hold: string, fading: boolean): stri
  */
 export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>, frame: string): void {
   const paintRef = React.useRef<(() => void) | null>(null)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const root = rootRef.current
     // 沒有動畫功能的環境(產品單元測試的 jsdom)整段不做:裡面讀得到漸變才算得出顏色,直接呼叫會一掛上就報錯、整棵畫面被卸載(BL-1450)
     if (!root?.animate || !root.getAnimations || typeof ResizeObserver === 'undefined') return
@@ -194,5 +195,5 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>, f
     }
   }, [rootRef, frame])
   // 每次畫完、繪製前;平常沒有要寫的顏色就什麼都不做
-  React.useLayoutEffect(() => paintRef.current?.())
+  useLayoutEffect(() => paintRef.current?.())
 }

@@ -7,6 +7,7 @@
  * 規則 `../Combobox/combobox.spec.md`「單行溢出」;閘 `scripts/gates/browser/tag-overflow-room-invariant.mjs`(逐格畫面、兩種時序)。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { enterRoom, joinRoom, put, type Room, type RoomEntry } from '@/design-system/lib/hug-room'
 import { cn } from '@/lib/utils'
 import { Tag } from '@/design-system/components/Tag/tag'
@@ -236,7 +237,7 @@ function useOverflowCount({
   const sizedRef = React.useRef<HTMLElement | null>(null)
   const shownRef = React.useRef(false)
 
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const list = listRef.current, first = !shownRef.current
     shownRef.current = true
     if (fixedCount !== undefined) {
@@ -256,7 +257,7 @@ function useOverflowCount({
   }, [listRef, listId, totalCount, contentKey, enabled, fixedCount, roomOf, getReserveEl, visibleCountOverride])
 
   // 整條列不見了(清空):寬下限一起拿掉,不然欄位比一開始就沒有項目時寬(BL-1277)
-  React.useLayoutEffect(() => () => dropSizes(sizedRef.current), [])
+  useLayoutEffect(() => () => dropSizes(sizedRef.current), [])
 
   return { visibleCount, listId }
 }
@@ -327,7 +328,7 @@ export function OverflowTagList({ refit, items, size, wrap, renderTag, renderHid
   // 焦點還在、或已經在別處的不動。放回來的標籤裡沒有按鈕或頭像可以停 → 交給裝著它的欄位。不停在標籤本身:它截斷時才停得住,
   // 收著的時候量不到寬,剛放回來那一刻記的還是收起來前的樣子,重量完停點就拿掉、焦點又掉。
   // 例外:表格裡只能看的格,沒有欄位可以交 → 留在這一格放回來的第一顆上,不進 Tab 序(同 Tag 握著焦點時變寬),不跳去別列(BL-1298)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const list = listRef.current
     const from = list?.getAttribute(FOLDED_FOCUS_ATTR)
     if (!list || from == null) return

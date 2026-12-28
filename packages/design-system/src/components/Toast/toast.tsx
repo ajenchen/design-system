@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { Toaster as SonnerToaster, toast as sonnerToast } from 'sonner'
 import { Notice, useInverseTheme, type NoticeVariant } from '@/design-system/components/Notice/notice'
 import { Button } from '@/design-system/components/Button/button'
@@ -90,7 +91,7 @@ function ToastLiveRegions() {
   const separator = t('toast', 'announcementSeparator', '。')
 
   // layout effect:換頁時舊的朗讀區要先停聽,新頁一掛上發的通知才不會落到它身上
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     let unsubscribe: (() => void) | undefined
     const timer = window.setTimeout(() => {
       unsubscribe = subscribeToToastAnnouncements((announcement) => {

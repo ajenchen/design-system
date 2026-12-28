@@ -398,7 +398,7 @@ const MUTANTS = [
     what: '換頁時舊的朗讀區晚一步才停聽,新頁一掛上發的通知被它吃掉',
     file: 'components/Toast/toast.tsx',
     expectRed: ['T-early'],
-    apply: (src) => replaceOnce(src, /React\.useLayoutEffect\(\(\) => \{\n    let unsubscribe/, 'React.useEffect(() => {\n    let unsubscribe'),
+    apply: (src) => replaceOnce(src, /useLayoutEffect\(\(\) => \{\n    let unsubscribe/, 'React.useEffect(() => {\n    let unsubscribe'),
   },
   {
     id: 'errors-identity-memo', file: HOOK_FILE,

@@ -13,6 +13,7 @@
  */
 
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import {
   HOSTED_RADIOS_SELECTOR,
   TOOLBAR_MIN_CONTROLS,
@@ -80,7 +81,7 @@ export function useToolbarKeyboard<T extends HTMLElement>(): {
     }
   }, [])
   // 身分換了,分段跟著重畫一次、把每一項寫回 -1:停點要重給
-  React.useLayoutEffect(sync, [role, sync])
+  useLayoutEffect(sync, [role, sync])
   const ref = React.useCallback((el: T | null) => {
     stopRef.current?.()
     stopRef.current = null

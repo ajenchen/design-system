@@ -13,6 +13,7 @@
  * Group 內層 `role:"group"`),沒有參數可換。React 只在自己的值變了才寫回,這幾個值是常數,所以寫上去不會被蓋掉;新掛上的列由 observer 補。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { removeRovingControlsFromTabOrder, scopeRovingSelector, setRovingTabIndex } from '@/design-system/lib/roving-list-keyboard'
 
 // 不用 `:is()`:舊版 jsdom(單元測試)不認得
@@ -65,7 +66,7 @@ const REACHABLE_ROW_SELECTOR = '[cmdk-item]:not([aria-disabled="true"]), [cmdk-i
 export function useListTabStop(tabIndex: number | undefined, activeOptionOf: (list: HTMLElement) => HTMLElement | null) {
   const listRef = React.useRef<HTMLDivElement | null>(null)
   const [isStop, setIsStop] = React.useState(false)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const list = listRef.current
     if (!list) return
     const root = list.closest('[cmdk-root]') ?? list

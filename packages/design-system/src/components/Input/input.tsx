@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -100,7 +101,7 @@ export interface InputProps
 /** 唯讀、停用的值放不下時滑過看全文:字在原生輸入框裡,量的是輸入框自己;觸發點是外框,滑到內距、圖示上也出 */
 const LockedValueTip = ({ locked, text, input, frame, handlers }: { locked: boolean; text: string | null; input: React.RefObject<HTMLElement>; frame: React.RefObject<HTMLElement>; handlers: React.MutableRefObject<TipHandlers> }) => {
   const { ref, isTruncated } = useTruncated<HTMLElement>({ measure: (el) => locked && el.scrollWidth > el.clientWidth, deps: [locked && text] })
-  React.useLayoutEffect(() => { ref.current = input.current }) // `useTruncated` 在這之後才讀
+  useLayoutEffect(() => { ref.current = input.current }) // `useTruncated` 在這之後才讀
   return <ValueTip open={locked && isTruncated} text={text} anchor={frame} handlers={handlers} />
 }
 

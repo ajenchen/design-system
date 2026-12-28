@@ -11,6 +11,7 @@
  *   DS 自己判:Radix 分頁從 1.2.6 到 1.2.8 拿掉了一聚焦就切換(只剩方向鍵、Home、End 走過去才切),靠它的話刪完內容空白(BL-1450)。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { dsDevSubjectOf, dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { giveBack, isFocusLost, noteDetachingFocus, pointAtContent, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
@@ -181,7 +182,7 @@ export function useTabsDisabledFallback({ value, controlled, manual, select }: {
     },
   }), [select])
 
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (shownValue.current !== value) {
       const left = tabs.current.get(shownValue.current)
       shownValue.current = value

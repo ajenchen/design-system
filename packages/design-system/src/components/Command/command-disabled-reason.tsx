@@ -12,6 +12,7 @@
  * - 停用列長相:item-anatomy.spec.md「選中 × 互動疊加」的鍵盤框 + 停用不給滑過回饋(menu-item.spec.md「邊界案例」Disabled)
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { useCommandState } from 'cmdk'
 import { getCursorMover, isRelayedKey } from '@/design-system/hooks/use-input-modality'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
@@ -55,7 +56,7 @@ export function useExplainedDisabledOption(explained: boolean, reason: string | 
   const activeValue = useCommandState((state) => (explained ? state.value : ''))
   const [keyboardActive, setKeyboardActive] = React.useState(false)
   const [hoverOpen, setHoverOpen] = React.useState(false)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!explained) return
     setKeyboardActive(itemRef.current?.getAttribute('data-selected') === 'true' && getCursorMover() === 'keyboard')
   }, [explained, activeValue])

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { Upload as UploadIcon, X } from 'lucide-react'
 import { formatBytes } from '@/design-system/lib/format-bytes'
@@ -310,7 +311,7 @@ const FileUpload = /* @__PURE__ */ withStatics({
       : null
 
     // 列裡的按鈕一律不在 Tab 路上(-1;→ 才進得去)。每次 render 後同步一次:列增減、consumer 的 description 換內容都會 re-render。
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       const list = listRef.current
       if (!rowKeyboard || !list) return
       for (const row of getFileRows(list)) removeRovingControlsFromTabOrder(row.querySelectorAll<HTMLElement>(ROVING_CONTROL_SELECTOR))

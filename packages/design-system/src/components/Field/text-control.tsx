@@ -3,6 +3,7 @@
  * 兩顆只差在畫出來的元素與框;行為的規則在 field-controls.spec.md 與 form-validation.spec.md,這裡只放實作。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cn } from '@/lib/utils'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useControllable } from '@/design-system/hooks/use-controllable'
@@ -89,7 +90,7 @@ export function useTextControl<E extends TextElement>({
   // 單獨用時「超過上限」那一行一出現過,框外那一層就一直留著:之後開始編輯、那一行收掉時框不重掛(焦點留在輸入元素;同 LinkInput「這一層一律存在」)
   const { standaloneError } = overLimit
   const [keepColumn, setKeepColumn] = React.useState(false)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (standaloneError) setKeepColumn(true)
   }, [standaloneError])
   const ariaDescribedBy = [describedBy ?? fieldCtx?.descriptionId, charCount.countId, overLimit.errorLineId].filter(Boolean).join(' ') || undefined

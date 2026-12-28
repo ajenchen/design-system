@@ -2,7 +2,7 @@
 // (scripts/gates/static/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 calendar.tsx 用。
 // 規格:calendar.spec.md「A11y 預設」焦點那條;順序同 DateGrid(../DateGrid/date-grid.spec.md「顯示的月份被換掉時,焦點不掉出月曆」)。
 import * as React from 'react'
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { isFocusLost, relayRemovedFocus } from '@/design-system/lib/overlay-focus-return'
 import { agendaRowsAt, eventPieceIn, originSlotOf } from './calendar-detail-state'
@@ -61,9 +61,9 @@ export function useCalendarFocusKeep({
   const latest = useLatest({ landing, keep })
 
   // 本體重畫:同一次更新裡就接好。同一刻打開的對話框之後才記開啟者,記到的就是新的那一格
-  React.useLayoutEffect(() => latest.current.keep())
+  useLayoutEffect(() => latest.current.keep())
   // 只有時間格自己重排:看 DOM
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!gridRef.current) return
     const observer = new MutationObserver(() => latest.current.keep())
     observer.observe(gridRef.current, { childList: true, subtree: true })

@@ -1,6 +1,6 @@
 // code-quality-allow: file-size — foundational composite(TreeView owns tree logic + TreeItem + drag-drop + keyboard;拆 sub-component 會把 register/unregister 跨檔傳 ref 複雜化超過可讀性 gain)
 import * as React from 'react'
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
@@ -408,7 +408,7 @@ function createRowFocusStore(): RowFocusStore {
 function useRowFocus(store: RowFocusStore, id: string): { isFocused: boolean; isTabStop: boolean } {
   const [isFocused, setIsFocused] = React.useState(() => store.get().focusedId === id)
   const [isTabStop, setIsTabStop] = React.useState(() => store.get().tabStopId === id)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const sync = () => {
       const { focusedId, tabStopId } = store.get()
       setIsFocused(focusedId === id)
@@ -630,7 +630,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       })
       rowFocus.set({ focusedId, tabStopId: stop?.dataset.treeRow ?? null })
     }, [rowFocus])
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       setFocusedId(rowFocus.get().focusedId)
       // 相依 = 會改變「哪些列存在 / 在開著的分支裡 / aria-selected / aria-current / aria-disabled」的 render 輸入:
       // children(節點增刪 / disabled)、expandedIds(子樹掛載與開合)、selectedIds + selectionMode + stepNavigation(aria-selected / aria-current)。
@@ -1005,7 +1005,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       const row = treeRef.current?.querySelector<HTMLElement>(rowSelector(id))
       if (row) { row.focus({ preventScroll: true }); pendingFocusRef.current = null }
     }, [setFocusedId])
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       const pending = pendingFocusRef.current
       if (pending == null) return
       const row = treeRef.current?.querySelector<HTMLElement>(rowSelector(pending))
@@ -1789,7 +1789,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     // 卸載時通知 TreeView 重選 Tab 停靠點(總帳 B9;見 TreeView onRowUnmount)
     React.useEffect(() => () => onRowUnmount(id), [id, onRowUnmount])
     // 掛上 / 停用或選中改變時通知(見 TreeView onRowChange);layout 階段 = 畫面出來前就補好
-    React.useLayoutEffect(() => onRowChange(id, { selected: isSelected, disabled: Boolean(disabled) }), [id, disabled, isSelected, onRowChange])
+    useLayoutEffect(() => onRowChange(id, { selected: isSelected, disabled: Boolean(disabled) }), [id, disabled, isSelected, onRowChange])
 
     // ── Refs ──
     const itemRef = React.useRef<HTMLDivElement | null>(null)
@@ -1837,7 +1837,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     // 連同按鈕重掛 → 還給搬過去之後那一列的同一顆按鈕,沒有就那一列。Atlassian:「focus should move to the original trigger element whenever possible」
     //(https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines/ ;tree-view.spec.md「點得到的替代路徑」)。
     // 整棵樹一起卸載時樹與目標都已離線,focus() 是 no-op;產品在清空後另外畫空狀態的,自己把焦點放到空狀態的主要動作(下面「有人已經接走」不搶)。
-    React.useLayoutEffect(() => () => {
+    useLayoutEffect(() => () => {
       const row = rowRef.current
       const resting = row && restingFocusOf(document.activeElement, row)
       if (!row || !resting) return
@@ -1878,7 +1878,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     // 動作格裡每一個可聚焦的東西都設 tabIndex=-1,改由 → / ← 走到。用 DOM 設而不是逐一傳 prop:
     // inlineActionsSlot 是 consumer 的任意 ReactNode(選單觸發鈕、連結…),拿不到它們的 props;
     // MutationObserver 接住 slot 內容之後才掛上 / 自己改回 tabindex 的情況。
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       const cell = actionsRef.current
       if (!cell) return
       const enforce = () => {

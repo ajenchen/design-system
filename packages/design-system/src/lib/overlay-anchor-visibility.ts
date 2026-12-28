@@ -36,7 +36,7 @@
  * 使用者:PopoverContent(不蓋上時)/ DropdownMenuContent / HoverCardContent / TooltipContent(四個都帶 `hideWhenDetached`)。
  */
 
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import * as React from "react"
 import { coverAnchorHidden, type OverlayClipEdges, type OverlayRect, type OverlaySize } from "@/design-system/tokens/elevation/overlay-geometry"
 import { isKeyboardModalityKey } from "@/design-system/lib/pointer-focus-guard"
@@ -306,7 +306,7 @@ export function useAnchorVisibility<T extends HTMLElement>(family: OverlayFamily
   const watching = React.useRef<{ node: T; stop: () => void } | null>(null)
   React.useEffect(() => () => { watching.current?.stop(); watching.current = null }, [])
   // 開著的期間改成不判(例:PopoverContent 切到 coverAnchor)→ 當下拿掉記號,不等下一次捲動 / 定位
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const node = watching.current?.node
     if (node && !enabled) unmark(node)
   }, [enabled])

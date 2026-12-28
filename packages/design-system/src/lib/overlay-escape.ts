@@ -45,7 +45,7 @@
  *     window 捕獲監聽搬來 —— 全 DS 只准有一個「這一下 Esc 該不該關浮層」的判定點。
  */
 
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest } from '@/design-system/hooks/effects'
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { isImeComposing } from '@/design-system/lib/ime-composition'

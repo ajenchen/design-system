@@ -3,6 +3,7 @@
  * end-user app 直接 import 無 functioning UI;由 Tabs / ChipGroup 等 DS 元件 wrap 消費 hook + helper components。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { inStep, ownSizes } from '@/design-system/lib/in-step'
 import { watchChildSizes } from '@/design-system/lib/watch-child-sizes'
 import { smoothUnlessReduced } from '@/design-system/lib/scroll-behavior'
@@ -424,7 +425,7 @@ export interface OverflowScrollArrowProps {
  * 同 BulkActionBar 的 return-focus,沒有新 prop。
  */
 function useFocusRelay(ref: React.RefObject<HTMLButtonElement | null>) {
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current
     return () => {
       const active = document.activeElement

@@ -21,6 +21,7 @@
  */
 
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { flushSync } from 'react-dom'
 
 /** 列在整份清單裡的位置,由列自己讀出來掛到 DOM(使用端包一層自己的元件也收得到)。 */
@@ -232,7 +233,7 @@ export function WindowedRows({
     if (!enough) setRange([Math.max(0, from - OVERSCAN), Math.min(count - 1, to + OVERSCAN)])
   }, [heights, containerRef])
 
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const container = containerRef.current
     const viewport = scrollAreaOf(container)
     if (!container || !viewport) return
@@ -250,7 +251,7 @@ export function WindowedRows({
 
   // 每次畫完、繪製前:量新出現的列;位置因此變了,或捲動位置已經不在畫出來的範圍裡(清單換了內容)→ 同一幀再畫一次
   // 刻意每次畫完都跑;量過的列不再量、範圍夠了就不設,所以會停(2026-12-22 新增)
-  React.useLayoutEffect(() => follow(false))
+  useLayoutEffect(() => follow(false))
 
   const onFocus = (event: React.FocusEvent<HTMLDivElement>) => {
     // 子選單的內容 Portal 出去、在 React 樹裡也冒泡到這裡,只收真的在這一段裡的

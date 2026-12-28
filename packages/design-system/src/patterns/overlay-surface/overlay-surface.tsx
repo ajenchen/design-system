@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cn } from '@/lib/utils'; import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text' // 同一行:別處以行號引用本檔(見檔尾註)
 // W2 tabsSlot wrapper 契約 SSOT 在 header-canonical(跨家族 W-rule owner);SurfaceHeader 消費同一 const 不 hardcode。
 import { HEADER_TABS_SLOT_WRAPPER_CLASS, HeaderSizeRegion } from '@/design-system/patterns/header-canonical/chrome-header'; import { ButtonDivider } from '@/design-system/components/Button/button-group'; import { hasSlotContent } from '@/design-system/lib/slot-content'; import { named } from '@/design-system/lib/named-component'; import { useComposedRefs } from '@/design-system/lib/compose-refs'; import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'; import { watchScrollable } from '@/design-system/lib/watch-scrollable' // 同一行(見檔尾註)
@@ -324,7 +325,7 @@ export const EDITABLE_TITLE_HEADER_SLOT = '[--surface-chrome-slot-h:var(--field-
 const BODY_EFFECTS = ['transform', 'translate', 'scale', 'rotate', 'maskImage', 'clipPath'] as const
 function BodyFocusRing({ body }: { body: HTMLElement }) {
   const ringRef = React.useRef<HTMLSpanElement>(null)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (typeof ResizeObserver === "undefined") return
     const ring = ringRef.current
     const host = body.offsetParent
@@ -366,7 +367,7 @@ function BodyFocusRing({ body }: { body: HTMLElement }) {
  */
 function useScrollStop(ref: React.RefObject<HTMLElement | null>): 0 | undefined {
   const [stop, setStop] = React.useState(false)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const body = ref.current
     return watchScrollable(body, (scrolls) => setStop(scrolls && tabbableOrder(body!).length === 0), true)
   }, [ref])

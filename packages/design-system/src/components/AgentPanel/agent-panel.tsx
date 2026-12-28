@@ -34,7 +34,7 @@
  */
 import * as React from 'react'
 import { flushSync } from 'react-dom'
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { useOncePer } from '@/design-system/hooks/use-once-per'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
@@ -392,7 +392,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     const [edgeGap, setEdgeGap] = React.useState(0)
     const [selfVisible, setSelfVisible] = React.useState(false)
     const measureRef = React.useRef(() => {})
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       let host = resolveHostElement(rootRef.current)
       let ro: ResizeObserver | null = null
       let late = 0
@@ -1181,7 +1181,7 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
     // 上次在「面板看得見」時停在哪(使用者捲的、我們貼底貼的都算)—— 用來在面板從隱藏回來時把位置補回去(spec E 條「閱讀位置保存」),
     // 也用來分辨捲動事件是誰捲的。
     const savedTopRef = React.useRef(0)
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       const log = logRef.current
       const viewport = log?.closest<HTMLElement>('[data-radix-scroll-area-viewport]')
       if (!log || !viewport || typeof ResizeObserver === 'undefined') return
@@ -2031,7 +2031,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     const rootRef = React.useRef<HTMLDivElement | null>(null)
     useDecisionCardBounds(rootRef, step, className, props.style?.maxHeight) // 先於下面的聚焦:換題捲回頂端,聚焦再把落點捲進來
     const focusAfterBack = React.useRef<string | null>(null)
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       const id = focusAfterBack.current
       focusAfterBack.current = null
       if (id) document.getElementById(id)?.focus()
@@ -2054,7 +2054,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     // 輸入框比卡片晚出現(consumer 卡片顯示時不畫輸入框)→ 記下欠一次,輸入框一登記就接手(handOffFocusToComposer;2026-11-15 前這條掉到 body)。
     const composedRootRef = useComposedRefs<HTMLDivElement>(rootRef, ref)
     const composer = React.useContext(AgentComposerContext)
-    React.useLayoutEffect(
+    useLayoutEffect(
       () => () => handOffFocusToComposer(rootRef.current, composer),
       [composer],
     )

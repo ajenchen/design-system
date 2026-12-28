@@ -1,6 +1,7 @@
 // 公開元件(2026-12-03 BL-213 起;之前是 internal、只經 Select / Combobox / PeoplePicker):按鈕觸發的選值清單直接用它
 // (例:行事曆「來源」),欄位觸發的選值照舊用 Select / Combobox / PeoplePicker —— 何時用住 select-menu.spec.md「何時用」。
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useControllable } from '@/design-system/hooks/use-controllable'
@@ -527,7 +528,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   // 清單打開的那一刻,欄位裡已經出來的提示收掉(滑鼠停在標籤上不動、用鍵盤打開時,Radix 不會自己收,會蓋在清單上):
   // 送的是 Radix 自己「別的提示開了」的通知。通知是整頁的,所以欄位裡真的有提示開著才送,別處正在看的提示不動
   const { triggerRef } = popupKeys
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (open && triggerRef.current?.querySelector('[data-state$="-open"]')) document.dispatchEvent(new CustomEvent('tooltip.open'))
   }, [open, triggerRef])
 

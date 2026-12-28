@@ -10,7 +10,7 @@
  *
  * DS 內部模組:不從 `index.ts` 對外匯出;消費者用 `useAppShell()`(`app-shell.tsx`)。
  */
-import { useLatest } from '@/design-system/hooks/use-latest'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import * as React from 'react'
 import type { AppShellPanelId, PanelDisplay, PanelWidthRange } from './layout-model'
 
@@ -116,7 +116,7 @@ export function useAppShellPanel(
   const shownRef = React.useRef<AppShellPanelHandle | null>(null)
   const hiddenRef = React.useRef(false)
   const now = panels && panels[panel]
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     hiddenRef.current = false
     if (!registry || !stable) return
     const release = registry.registerWidth(panel, stable, callbacksRef)
@@ -125,7 +125,7 @@ export function useAppShellPanel(
       release()
     }
   }, [registry, panel, stable, callbacksRef])
-  React.useLayoutEffect(() => { shownRef.current = now })
+  useLayoutEffect(() => { shownRef.current = now })
   if (!registry) return null
   return hiddenRef.current ? shownRef.current : now
 }
@@ -138,7 +138,7 @@ export function useAppShellPanel(
  */
 export function useKeepWhileHidden(): (release: () => void) => () => void {
   const keptRef = React.useRef<Array<() => void> | null>(null)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const kept = keptRef.current
     keptRef.current = null
     kept?.forEach((release) => release())
@@ -154,7 +154,7 @@ export function useKeepWhileHidden(): (release: () => void) => () => void {
 export function useAppShellPanelOpen(panel: AppShellPanelId, open: boolean, setOpen: (open: boolean) => void): boolean {
   const registry = React.useContext(AppShellRegistryContext)
   const setOpenRef = useLatest(setOpen)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!registry) return
     return registry.registerOpen(panel, { open }, setOpenRef)
   }, [registry, panel, open, setOpenRef])
