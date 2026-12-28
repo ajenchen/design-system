@@ -481,7 +481,7 @@
  *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm / F-remove-table-own;選單關閉不問移除接力 → F-remove-menu / F-remove-table-own;對話框還焦點不問移除接力 → F-remove-confirm;
  *   內建接力晚一步才登記落點 → F-remove-table-dialog(DataTable)/ F-remove-tree-dialog(TreeView);登記的落點不看焦點已被接走 → F-remove-table-dialog-undo(連帶 F-alert-return);TreeView 的列搬到別層時不給落點 → F-move-tree-dialog;
  *   接力放焦點時不說是滑鼠造成的(共用那一支、DataTable、TreeView 各一個)→ F-remove-ring-mouse(共用那一支連帶 F-bulk-remove);鍵盤造成的也說不畫 → F-remove-ring-key;
- *   批次動作列拿掉時不還焦點、把從確認框回來當成進來 → F-bulk-return / F-bulk-remove;往回找選單是誰開的時不看打開那一刻記下的按鈕 → F-bulk-return / F-menu-closes-side;Alert 拿掉時不還焦點 → F-alert-return,連經過提示列的兩列;從對話框外面進來也照記、停在對話框外框、進來之前的那一顆拿掉後不從所在的浮層往回找(接力、落點各一個)、一般頁面不找它的下一站、整段換掉也找、不交給確認框關閉那一步 → F-alert-return;一打開就選好時只認表格 → F-bulk-return / F-bulk-remove,樹只認畫出來的列、認成旁邊勾著的篩選、還給樹的那一列時自己捲 → F-bulk-return;登記的那一顆還在就當成沒有落點、清單不認得它是一層、只在列先拆掉時才算得出來、表格不認得勾選框那一格、表格不管停在「全選」的焦點、把停用的「全選」當成接得住、在對話框裡把清單接好的焦點再搬走、一打開就選好時不拿它服務的那張表格頂替進來之前的那一顆、拿到旁邊沒選的那一張(服務的是表格、是自組清單都算;連帶 F-bulk-return)→ F-bulk-remove;
+ *   批次動作列拿掉時不還焦點、把從確認框回來當成進來 → F-bulk-return / F-bulk-remove;往回找選單是誰開的時不看打開那一刻記下的按鈕 → F-bulk-return / F-menu-closes-side;Alert 拿掉時不還焦點 → F-alert-return,連經過提示列的兩列;從對話框外面進來也照記、停在對話框外框、進來之前的那一顆拿掉後不從所在的浮層往回找(接力、落點各一個)、一般頁面不找它的下一站、整段換掉也找、不交給確認框關閉那一步 → F-alert-return;一打開就選好時只認表格 → F-bulk-return / F-bulk-remove,樹只認畫出來的列、認成旁邊勾著的篩選、還給樹的那一列時自己捲 → F-bulk-return;登記的那一顆還在就當成沒有落點、清單不認得它是一層、只在列先拆掉時才算得出來、表格不認得勾選框那一格、表格不管停在「全選」的焦點、把停用的「全選」當成接得住、把清單接好的焦點再搬走、一打開就選好時不拿它服務的那張表格頂替進來之前的那一顆、拿到旁邊沒選的那一張(服務的是表格、是自組清單都算;連帶 F-bulk-return)→ F-bulk-remove;
  *   錨點看不到時一律用 visibility 藏 / 虛擬捲動拆掉握著焦點的列 / 那一列用物件找不用列 id / 看不到的選單、名片照樣執行 Enter / 被刪時把畫面捲過去 → F-scroll-away;
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   背景判斷只看 aria-hidden → K-cmdb-live / K-cmddot-modal;把 Popover 當 modal → K-cmddot-popover;⌘. 不看 modal → K-cmddot-modal;沒有面板的頁也接 ⌘. → K-cmddot-none;右側面板不還焦點 → F-aside-*;
@@ -806,7 +806,8 @@ const MUTANTS = [
     what: '表格不先說好編輯結束的落點:找下一站的那一步比表格自己還焦點早,停在格裡重新畫出來的大頭貼、名片自己打開(2026-12-24 前)',
     file: 'components/DataTable/data-table.tsx',
     // E-table-cell-f2 連帶(BL-1275):選項、人員這幾種格再按一次 F2 = 收起浮層,走的是同一條收尾,一樣靠這個落點回到那一格
-    expectRed: ['F-datatable-person-landing', 'E-table-cell-f2'],
+    // F-datatable-edit-in-dialog 連帶(BL-1450):試算表打字按 Enter 送出,值一換表格就先接一次焦點,落點也照這裡說好的(表格本身);沒說好 → 停在那一格
+    expectRed: ['F-datatable-person-landing', 'E-table-cell-f2', 'F-datatable-edit-in-dialog'],
     apply: (src) => replaceOnce(src, /if \(el\) claimLanding\(el, home\)/, 'void el'),
   },
   {
@@ -2070,11 +2071,10 @@ const MUTANTS = [
   },
   {
     id: 'focus-layer-retakes-settled-focus',
-    what: '那一塊在對話框裡、清單的接力已經把焦點接好(下一列、清空後的表格本身),它還是照自己的退路再搬一次(→ 對話框裡第一個控件)',
+    what: '清單的接力已經把焦點接好(樹移除一列 → 下一列),那一塊還是照自己的退路再搬一次(→ 樹的第一列)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-bulk-remove'],
-    apply: (src) => replaceOnce(replaceOnce(src, /\n {4}if \(now !== overlay && !isFocusLost\(now, overlay\) && !resting\.layers\.some\(\(open\) => open\.contains\(now\)\)\) return null\n/, '\n    void now\n'),
-      /if \(to\) giveBack\(to\)/, 'if (to && isFocusLost(now, to)) giveBack(to)'),
+    apply: (src) => replaceOnce(src, /\n {4}if \(now !== overlay && !isFocusLost\(now, overlay\) && !resting\.layers\.some\(\(open\) => open\.contains\(now\)\)\) return null\n/, '\n    void now\n'),
   },
   {
     id: 'bulk-bar-dialog-unregistered',
@@ -2283,7 +2283,9 @@ const MUTANTS = [
     id: 'exit-second-return-off',
     what: '對話框收完時焦點還掉著也不再還一次(收起那一刻還過了,但同一下中鍵按壓把焦點又搬到頁面)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-mask-middle-press'],
+    // F-opener-gone 連帶(BL-1450):「按過的早就不見、程式打開、觸發鈕在」那兩種。打開時沒有任何一顆握著焦點,記不到開啟者;Radix 一關就拿掉觸發鈕的 `aria-controls`,
+    // 收起那一刻認不出觸發鈕 → 只剩收完再還這一次(少了它,焦點掉到頁面)
+    expectRed: ['F-mask-middle-press', 'F-opener-gone'],
     apply: (src) => replaceOnce(src, /if \(!\(latest\.current\.modal && lost\)\) \{/, 'if (true) {'),
   },
   {
@@ -2293,8 +2295,8 @@ const MUTANTS = [
     // F-menu-closes-host:「更多」從說明裡開出來、兩層一起收,焦點困在「更多」裡;不算困住,說明就不接手
     // F-return-loop 不再連帶(BL-1404 起):進 Alert 之前的那一顆在正在收起的對話框裡,停用的那一塊現在不算接得住焦點 → 第一次還就到下一站,用不到這一步
     // (證實:canTakeFocus 的 `[inert]` 那一條一起拿掉,這一列就紅回來、焦點掉到頁面)
-    // F-mask-middle-press 連帶:收完再還一次的那一步也拿掉了(單獨拿掉由 exit-second-return-off 守)
-    expectRed: ['F-confirm-close-parent', 'F-menu-delete-parent', 'F-menu-closes-host', 'F-mask-middle-press'],
+    // F-mask-middle-press、F-opener-gone 連帶:收完再還一次的那一步也拿掉了(單獨拿掉由 exit-second-return-off 守)
+    expectRed: ['F-confirm-close-parent', 'F-menu-delete-parent', 'F-menu-closes-host', 'F-mask-middle-press', 'F-opener-gone'],
     apply: (src) => replaceOnce(
       replaceOnce(src, /const strandedIn = closingAround && !returnsElsewhere\([^\n]+ \? closingAround : null/, 'const strandedIn: Element | null = null'),
       /if \(!\(latest\.current\.modal && lost\)\) \{/, 'if (true) {'),

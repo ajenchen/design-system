@@ -422,7 +422,7 @@ function returnFocusFromDetachingLayer(layer: HTMLElement): void {
       layerOpeners.delete(layer)
       return null
     }
-    // 「掉了沒」對著它所在的浮層問,不對著要去的那一顆問:清空後焦點在表格本身,表格也包著要去的那顆按鈕,會被當成掉了
+    // 「掉了沒」對著它所在的浮層問,不對著要去的那一顆問:焦點被放在一整塊本身(結果區)、那一塊也包著要去的那顆按鈕時,會被當成掉了
     const now = doc.activeElement
     if (now !== overlay && !isFocusLost(now, overlay) && !resting.layers.some((open) => open.contains(now))) return null
     const to = canTakeFocus(opener) ? opener : (takeRemovedOpenerReplacement(opener) ?? ((opener as Node).getRootNode() === layer.getRootNode() ? overlay : landingNear(opener)))
