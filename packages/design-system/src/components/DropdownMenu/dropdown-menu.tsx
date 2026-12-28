@@ -115,15 +115,15 @@ const stayed = (e: React.PointerEvent) => {
   leaveLater(e.currentTarget, to)
   return true
 }
-/** 那一次沒算離開,瀏覽器卻從此以為滑鼠在 `layer` 裡(那一層擺回去只改 transform,不重算):接著沒回到 `row`、也不是真的進了那一層,就把離開補給它 */
+/** 那一次沒算離開,瀏覽器卻從此以為滑鼠在 `layer` 裡(擺回左邊只改 transform,不重算)。滑鼠接著直接離開,收到離開的就是 `layer` 的那一列;`row` 的子選單還開著 → 把這次離開也給 `row` */
 function leaveLater(row: Element, layer: Element) {
   const done = new AbortController(), { signal } = done
-  document.addEventListener('pointerout', ({ relatedTarget, clientX, clientY }) => {
+  document.addEventListener('pointerout', ({ target, relatedTarget, clientX, clientY }) => {
     if (menuOf(relatedTarget) === layer) return
     done.abort()
-    if (row.matches('[data-state=open]') && !(relatedTarget instanceof Node && row.contains(relatedTarget))) row.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse', relatedTarget, clientX, clientY }))
+    if (menuOf(target) === layer && row.matches('[data-state=open]') && !(relatedTarget instanceof Node && row.contains(relatedTarget))) row.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse', relatedTarget, clientX, clientY }))
   }, { signal })
-  document.addEventListener('pointermove', () => done.abort(), { signal }) // 真的動了(比 pointerout 晚到):上面判完了,瀏覽器也重算過
+  document.addEventListener('pointermove', () => done.abort(), { signal }) // 滑鼠真的動過(比 pointerout 晚到),瀏覽器已經重算,不用補
 }
 const touchAsHover = (consumer: PointerHandler, byKeyboard?: boolean) => (e: React.PointerEvent<HTMLDivElement>) => { consumer?.(e); if (byKeyboard || stayed(e)) e.pointerType = 'pen'; treatTouchAsHover(e) }
 // 子選單觸發項補兩次(2026-12-20 tb2 規格核對 M1):Radix 的 MenuSubTrigger 把自己的 whenMouse(開子選單計時)組進 props 再交給 MenuItemImpl,MenuItemImpl 又組一層自己的 whenMouse(反白 + 聚焦)—— 同一顆 move / leave 讀兩次 pointerType(@radix-ui/react-menu 2.2.4 dist/index.mjs
