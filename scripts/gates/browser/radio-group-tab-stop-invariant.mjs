@@ -302,8 +302,8 @@ const inFieldLongValue = () => page.evaluate(() => [...document.querySelectorAll
   return { i, kept, over, lines }
 }))
 
-/** 表單欄位裡的唯讀單選(灰框裡只有選中的字):放不下的長字、中文長句(240px 寬)、「Approved」(32px 寬)→ 各佔幾行(取大的)、那一段字往灰框右邊超出幾 px。 */
-const inFieldReadonlyLines = () => page.evaluate(() => [...document.querySelectorAll('#storybook-root [data-field-slot="control"] > [role="group"][data-readonly]')].flatMap((frame) => {
+/** 表單欄位裡的唯讀單選(灰框裡只有選中的字;滑桿的唯讀也是灰框,照欄位名稱「付款方式」認):放不下的長字、中文長句(240px 寬)、「Approved」(32px 寬)→ 各佔幾行(取大的)、那一段字往灰框右邊超出幾 px。 */
+const inFieldReadonlyLines = () => page.evaluate(() => [...document.querySelectorAll('#storybook-root [data-field-slot="control"] > [role="group"][data-readonly]')].filter((e) => document.getElementById(e.getAttribute('aria-labelledby') ?? '')?.textContent === '付款方式').flatMap((frame) => {
   const text = [...frame.querySelectorAll('span')].filter((e) => !e.children.length && e.textContent.trim()).pop()
   if (!text) return []
   const slot = frame.parentElement, kept = text.textContent, width = slot.style.width
@@ -312,7 +312,7 @@ const inFieldReadonlyLines = () => page.evaluate(() => [...document.querySelecto
   const linesAt = (w, word) => {
     slot.style.width = w; text.textContent = word; range.selectNodeContents(text)
     if (w === '240px') over = Math.max(over, text.getBoundingClientRect().right - frame.getBoundingClientRect().right)
-    return range.getClientRects().length
+    return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size // 截斷的字會分成好幾塊,同一行只算一次
   }
   const lines = Math.max(linesAt('240px', 'QuarterlyRevenueByRegionAndProductLine2026Final'), linesAt('240px', '發布到公司內部網站,所有部門的同事都看得到,也會收到一封通知信'), linesAt('32px', 'Approved'))
   text.textContent = kept
