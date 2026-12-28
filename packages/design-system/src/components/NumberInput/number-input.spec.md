@@ -109,10 +109,11 @@ col.accessor('price', {
 - **Loading**:NumberInput 不提供 loading state(`NumberInputProps` 無 `loading` prop、無 `CircularProgress` / `aria-busy` 邏輯)。數值輸入為同步操作,無 async fetch 語意;若需 async 場景(如遠端校驗)請走外層 Field validation + `endSlot` 自訂 spinner。
 - **Empty(null / undefined / 空字串)**:view / readonly / disabled 畫半形 `-`(同「View」);edit 顯示 placeholder。
 - **Invalid input**(non-numeric):input 為 `type="text" inputMode="decimal"`,onChange 先去掉前後空白、再以 `Number(raw)` parse,讀不懂時去掉小數點前面這個 `locale` 的千分位符號再讀一次(`1,234` → 1234;出處見下方「千分位」),仍不是有限的數(NaN、`Infinity`、`1e999`)時忽略不觸發 `onChange`(value 維持原值);搭配 Field validation 渲 error variant(`aria-invalid="true"` + wrapper `border-error`(hover 時 `border-error-hover`)+ 下方 error message)。「維持原值」= 停在打這個字之前的值:直接蓋打 = 原本的數字;先刪光才打 = 刪光時已經送出的 `null`。
-- **千分位**:符號取自 `Intl.NumberFormat(locale).formatToParts`(預設 en-US 的 `,`;千分位是空白的語系,打一般空白也算),不寫死。編輯中的小數點一律是 `.`,所以千分位是 `.` 的語系(de-DE)不去,`1.5` 就是 1.5;小數點後面的千分位符號(`1.234,5`)、貨幣符號(`$1,200`)、全形數字照 Invalid input 忽略。對照三家,都是去掉千分位再讀:
+- **千分位**:符號取自 `Intl.NumberFormat(locale).formatToParts`(預設 en-US 的 `,`;千分位是空白的語系,打一般空白也算),不寫死。編輯中的小數點一律是 `.`,所以千分位是 `.` 的語系(de-DE)不去,`1.5` 就是 1.5;小數點後面的千分位符號(`1.234,5`)、貨幣符號(`$1,200`)照 Invalid input 忽略。對照三家,都是去掉千分位再讀:
   - rc input-number 1.8.1 `parsedStr.replace(/[^\w.-]+/g, '')`(https://unpkg.com/@rc-component/input-number@1.8.1/es/InputNumber.js 第 152 行)
   - React Aria 3.6.10 `fullySanitizedValue.replaceAll(this.symbols.group!, '')`(https://github.com/adobe/react-spectrum/blob/main/packages/%40internationalized/number/src/NumberParser.ts 第 177 行;套件 https://unpkg.com/@internationalized/number@3.6.10/src/NumberParser.ts)
   - Base UI 1.10.0「a group can't follow the decimal」(https://unpkg.com/@base-ui/react@1.10.0/number-field/utils/parse.js 第 238 行)
+- **全形**:打「１２３」「－１．５」當成半形讀,「。」當小數點;離開後框裡換成半形【AI 推導 2026-12-28】。DS 裡讓人直接打數字、日期的框同一條、同一支(`../../lib/half-width.ts`,別家的做法也在那裡)。
 - **輸入中間態**(`-`、`1.`、`0.0` 這類 parse 後會掉字的原字串):編輯中畫面顯示打的原字串(負號、尾點不會被回寫吃掉),parse 成功就即時 `onChange(parsed)`。
   - blur / Enter:清掉原字串、顯示回目前的 value,不合法的殘字自然還原。
   - Escape:丟掉還沒 parse 成功的字、顯示回目前的 value —— 每次合法輸入都已經 `onChange` 過,所以**不是**回到編輯前的原值(要回到編輯前得另存一份,屬 API 擴充)。

@@ -54,6 +54,7 @@ import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { afterFocusLands } from '@/design-system/lib/focus-landing'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
+import { toHalfWidth } from '@/design-system/lib/half-width'
 import { isOpenKey } from '@/design-system/lib/modifier-keys'
 import { DEFAULT_DATE_LOCALE, getDateTimeFormatter, resolveWeekStartsOn, type WeekStartsOn } from '@/design-system/lib/date-locale'
 import { FIELD_TRIGGER_OWN_CLICK, fieldClickToggles, keepFocusOnPointerPress, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
@@ -234,12 +235,12 @@ function typedFallbackDate(text: string): Date | null {
  *
  */
 function parseDateInput(input: string, opts: { allowTime: boolean; showSeconds: boolean; locale: string; formatOptions?: Intl.DateTimeFormatOptions }): { iso: string | null; valid: boolean } {
-  const trimmed = input.trim()
+  const trimmed = toHalfWidth(input.trim())
   if (trimmed === '') return { iso: null, valid: true }  // empty = no value, OK
   const isoOf = (date: Date) => (opts.allowTime ? combineDateAndTime(date, { hours: date.getHours(), minutes: date.getMinutes(), seconds: date.getSeconds() }) : dateToIso(date))
-  // 0. 欄位自己會寫的字(帶時間的欄位也收只有日期的)
-  for (const withTime of opts.allowTime ? [true, false] : [false]) {
-    const shown = parseShownDate(trimmed, getDateTimeFormatter(opts.locale, resolveDateRangeFormatOptions(withTime, opts.showSeconds, opts.formatOptions)))
+  // 0. 欄位自己會寫的字(帶時間的欄位也收只有日期的);原字也比一次:zh-TW 的星期自己就寫全形括號「（日）」
+  for (const withTime of opts.allowTime ? [true, false] : [false]) for (const text of new Set([input.trim(), trimmed])) {
+    const shown = parseShownDate(text, getDateTimeFormatter(opts.locale, resolveDateRangeFormatOptions(withTime, opts.showSeconds, opts.formatOptions)))
     if (shown) return { iso: isoOf(shown), valid: true }
   }
   // 1. ISO date YYYY-MM-DD or with separators / . /(可選時間段:24 小時 HH:MM[:SS],或這個語系的上下午 + 時:分)

@@ -1052,12 +1052,12 @@ const MEDIA_ROWS = [
   { id: 'viewer-zoom-typed', group: 'zoom-draft', show: 'viewer', what: '縮放框打字按 Enter:小數四捨五入(12.5% → 13%)、千分位與整數照讀、讀不懂的還原', run: async ({ page }) => {
     await viewerReady(page)
     const bad = []
-    for (const [typed, want] of [['12.5%', '13%'], ['150%', '150%'], ['.', '150%'], ['1,234', '400%']]) {
+    for (const [typed, want] of [['12.5%', '13%'], ['150%', '150%'], ['.', '150%'], ['1,234', '400%'], ['１２．５％', '13%']]) {
       await page.click('[role="dialog"] input'); await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type(typed); await page.keyboard.press('Enter')
       const { scale } = await viewerReady(page), shown = await page.locator('[role="dialog"] input').inputValue()
       if (shown !== want || Math.abs(scale - parseInt(want, 10)) > 1) bad.push(`打「${typed}」→ ${shown}(實際 ${scale}%),要 ${want}`)
     }
-    return [!bad.length, bad.join('、') || '4 種都對']
+    return [!bad.length, bad.join('、') || '5 種都對']
   } },
   { id: 'viewer-key-after-pinch', group: 'wheel', show: 'viewer', what: '直式的圖捏大到偏一邊,馬上按 0:停在 100%、回到中央(套件停下後的對齊不蓋掉置中)', run: async ({ page }) => {
     const a = await viewerPress(page, 'ArrowRight') // 直式:縮回 100% 比檢視區窄,置中途中會超出套件算的邊界,它的對齊才會動手
@@ -1534,6 +1534,8 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /if \(draftOf !== shown\) \{ setDraftOf\(shown\); setDraft\(shown\) \}/, 'React.useEffect(() => { setDraftOf(shown); setDraft(shown) }, [shown])') },
   { id: 'viewer-zoom-drops-dot', group: 'zoom-draft', what: '縮放框把小數點丟掉再讀(修前:12.5% 變成 125%)', file: VIEWER, red: ['viewer-zoom-typed'],
     apply: (s) => replaceOnce(s, /replace\(\/\[\^0-9\.\]\/g, ''\)/, "replace(/[^0-9]/g, '')") },
+  { id: 'viewer-zoom-half-width-only', group: 'zoom-draft', what: '縮放框不認全形(「１２．５％」被丟掉、還原成原本的)', file: VIEWER, red: ['viewer-zoom-typed'],
+    apply: (s) => replaceOnce(s, /toHalfWidth\(draft\)/, 'draft') },
   { id: 'viewer-sideways-frees-centering', group: 'wheel', what: '橫滑也當成停掉了置中', file: IMAGE, red: ['viewer-sideways-while-centering'],
     apply: (s) => replaceOnce(s, /(?=const pinch = e\.ctrlKey)/, 'centeringRef.current = null\n') },
   { id: 'viewer-leaves-halfway-wheel', group: 'wheel', what: '滾輪停下後套件自己的對齊蓋掉置中,沒有接著走完', file: IMAGE, red: ['viewer-key-after-pinch'],

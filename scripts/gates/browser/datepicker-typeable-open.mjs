@@ -157,9 +157,10 @@ const H_ROWS={
       const s=await h.state(); if(s.calls.length||s.invalid) bad.push(`「${shown}」→ ${JSON.stringify(s.calls)}${s.invalid?' 標錯':''}`)
     }
     return bad.join(';')||null }},
-  'H-typed-ok':{title:'年月日齊的字照收:YYYY/MM/DD、美式斜線、英文月名、帶時間',run:async(h)=>{
+  'H-typed-ok':{title:'年月日齊的字照收:YYYY/MM/DD、美式斜線、英文月名、帶時間、全形(欄位自己寫的全形括號照樣打得回去)',run:async(h)=>{
     const bad=[]
-    for(const [typed,want,props] of [['2026/08/09','2026-08-09'],['07/15/2026','2026-07-15'],['7/15/26','2026-07-15'],['Mar 12 2026','2026-03-12'],['Thu, 12 March 2026','2026-03-12'],['July 5, 2026, 2:30 PM','2026-07-05T14:30:00',{showTime:true,locale:'en-US'}]]){
+    for(const [typed,want,props] of [['2026/08/09','2026-08-09'],['07/15/2026','2026-07-15'],['7/15/26','2026-07-15'],['Mar 12 2026','2026-03-12'],['Thu, 12 March 2026','2026-03-12'],['July 5, 2026, 2:30 PM','2026-07-05T14:30:00',{showTime:true,locale:'en-US'}],
+      ['２０２６／０７／０５　下午２：３０','2026-07-05T14:30:00',{showTime:true,locale:'zh-TW'}],['2026。7。5','2026-07-05'],['2026/7/5（日）','2026-07-05',{locale:'zh-TW',formatOptions:{year:'numeric',month:'numeric',day:'numeric',weekday:'narrow'}}]]){
       const s=await h.typed(typed,props); if(JSON.stringify(s.calls)!==JSON.stringify([want])||s.invalid) bad.push(`「${typed}」→ ${JSON.stringify(s.calls)}${s.invalid?' 標錯':''},要 ${want}`)
     }
     return bad.join(';')||null }},
@@ -451,6 +452,8 @@ const H_MUTANTS=[
   {title:'日在前的語系也照美式讀(修前)',file:H_DP,red:['H-typed-locale-order'],run:['H-typed-spellings'],apply:(s)=>replaceOnce(s,/const dayFirst = [^\n]*/,'const dayFirst = false')},
   {title:'數字前面寫了「月」字仍照日在前讀(vi)',file:H_DP,red:['H-typed-locale-order'],run:['H-typed-own-text'],apply:(s)=>replaceOnce(s,/ && !endsWithMonthWord\([^\n]*/,'')},
   {title:'不先認欄位自己會寫的字',file:H_DP,red:['H-typed-own-text'],run:['H-typed-locale-order'],apply:(s)=>replaceOnce(s,/if \(shown\) return/,'if (shown && !trimmed) return')},
+  {title:'打的日期不認全形(修前)',file:H_DP,red:['H-typed-ok'],run:['H-typed-spellings'],apply:(s)=>replaceOnce(s,/toHalfWidth\(input\.trim\(\)\)/,'input.trim()')},
+  {title:'只拿換成半形的字比(zh-TW 自己寫的「（日）」認不得)',file:H_DP,red:['H-typed-ok'],run:['H-typed-spellings'],apply:(s)=>replaceOnce(s,/new Set\(\[input\.trim\(\), trimmed\]\)/,'[trimmed]')},
   {title:'兩位數的年不照瀏覽器那一條(落在別的世紀)',file:H_RF,red:['H-typed-own-text'],run:['H-typed-locale-order'],apply:(s)=>replaceOnce(s,/around = Math\.round\(/,'around = -CENTURY_DAYS + Math.round(')},
   {title:'佛曆年找不到就往前找到五百多年前',file:H_RF,red:['H-typed-locale-order'],run:['H-typed-own-text'],apply:(s)=>replaceOnce(s,/SHOWN_DAYS_AROUND = 300/,'SHOWN_DAYS_AROUND = 1000')},
   {title:'月份的字不照語系換(fi 11 月被瀏覽器當成 3 月)',file:H_DP,red:['H-typed-months'],run:['H-typed-spellings'],apply:(s)=>replaceOnce(s,/monthWordsToEnglish\(trimmed, opts\.locale, getDateTimeFormatter\)/,'trimmed')},

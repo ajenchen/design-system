@@ -58,6 +58,7 @@ import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { HIDE_AT_END_UNLESS_KEYBOARD } from "@/design-system/lib/focusable-disabled"
 import { fileExtension, fileTypeIcon } from "@/design-system/lib/file-type-icon"
 import { formatBytes } from "@/design-system/lib/format-bytes"
+import { toHalfWidth } from "@/design-system/lib/half-width"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { hasModifier } from "@/design-system/lib/modifier-keys"
 import { escapeLayerProps, isEscapeForControl, withOverlayEscape } from "@/design-system/lib/overlay-escape"
@@ -323,7 +324,7 @@ const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels })
   const typing = draft !== shown
 
   const commitDraft = () => {
-    const parsed = Math.round(parseFloat(draft.replace(/[^0-9.]/g, ''))) // 小數點留著再取整數:「12.5%」是 13,不是 125
+    const parsed = Math.round(parseFloat(toHalfWidth(draft).replace(/[^0-9.]/g, ''))) // 小數點留著再取整數:「12.5%」是 13,不是 125
     if (Number.isFinite(parsed) && parsed > 0) {
       // 限 10–400 範圍,對齊 ImageRenderer MIN_SCALE/MAX_SCALE
       const clamped = Math.min(400, Math.max(10, parsed))

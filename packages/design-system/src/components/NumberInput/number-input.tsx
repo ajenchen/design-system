@@ -11,6 +11,7 @@ import { FieldEndActions } from '@/design-system/components/Field/field-end-acti
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
+import { toHalfWidth } from '@/design-system/lib/half-width'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 // ── Format ──────────────────────────────────────────────────────────────────
@@ -210,7 +211,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
       setDraft(e.target.value)
       if (!onChange) return
       // 先去掉前後空白:Number(' ') 是 0,全選按空白會把值改成 0
-      const raw = e.target.value.trim()
+      const raw = toHalfWidth(e.target.value).trim()
       if (raw === '' || raw === '-') {
         onChange(null)
         return
