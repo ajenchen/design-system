@@ -33,8 +33,9 @@ import { maskShape, yieldStrips, type MaskHole, type MaskRect, type MaskShape } 
 import { attrValue } from '@/design-system/lib/attr-value'
 
 export type CoexistenceTargets = () => Element[]
-/** 此刻真的在畫面上的保留節點(使用端給的清單可能含還沒掛上或已卸下的) */
+/** 使用端給的保留節點,去掉還沒有的(含還沒掛上的) */
 const givenOf = (keep: CoexistenceTargets): Element[] => keep().filter((el) => !!el)
+/** 此刻真的在畫面上的保留節點(使用端給的清單可能含還沒掛上或已卸下的) */
 const mountedOf = (keep: CoexistenceTargets): Element[] => keep().filter((el) => el?.isConnected)
 
 /**

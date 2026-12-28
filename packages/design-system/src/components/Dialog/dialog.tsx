@@ -251,6 +251,7 @@ const DialogContent = React.forwardRef<
   // 所在區塊高與 `100svh` 取小、再扣上下 inset。為什麼是 `svh` 不是 `vh`(行動裝置網址列收合時 `100vh` 大於實際可視高度,
   // 底部主要動作鈕會被切掉;DS 其他填滿視窗的外框 `app-shell.tsx` 的 `h-svh`、`sidebar.tsx` 的 `100svh` 同一個選擇)、
   // 為什麼要與所在區塊高取小(傳 portalContainer 時上限以舞台算,2026-11-15)寫在那邊。
+  const availableH = MODAL_AVAILABLE_HEIGHT
   // 寬:width(檔位名或 px)> 預設 md。
   const tierPx = typeof width === 'string' ? DIALOG_WIDTH_TIERS[width] : undefined
   if (process.env.NODE_ENV !== 'production' && typeof width === 'string' && tierPx === undefined) {
@@ -260,7 +261,6 @@ const DialogContent = React.forwardRef<
   // 上限只有一條公式,兩種模式共吃 —— 這就是「高度都不會超過最大高度」(全 DS 同一支 capHeight,與錨定浮層共用)。
   // consumer 傳的值只能讓它更矮(`min`),傳再大也不會超過視窗;數字 = px,字串照原樣。
   // capHeight 在沒傳(undefined / null / 空字串)時回可用高本身,同 2026-11-24 前本檔自己寫的判斷。
-  const availableH = MODAL_AVAILABLE_HEIGHT
   const heightCap = capHeight(availableH, maxHeight)
 
   // fill 同時寫 height 與 maxHeight 不是冗餘:(a) 讓「兩種模式回報同一個上限」可被機械驗證;

@@ -111,14 +111,16 @@ interface Layer { image: string; position: string; size: string; composite: 'add
 const FULL = { position: '0px 0px', size: '100% 100%' } as const
 const SOLID = 'linear-gradient(#000 0 0)'
 
+/** 圓洞:`r` 以內 `inner`、以外 `outer`,邊緣 1px 過渡 */
+const radial = (r: number, cx: number, cy: number, inner: string, outer: string) =>
+  `radial-gradient(circle at ${n(cx)}px ${n(cy)}px, ${inner} ${n(Math.max(0, r - 0.5))}px, ${outer} ${n(r + 0.5)}px)`
+
 /**
  * 挖了洞的遮罩的 `mask-*` 樣式(遮罩像素 = mask 不透明的地方)。由上而下:
  *   圓洞各一層(放射漸層,洞裡透明;`intersect` = 跟下面的結果取交集)→ 整張不透明一層(`subtract` = 減去下面的)→ 非圓洞的拼塊(`add` = 聯集)。
  * 最底那一層的合成方式一律 `add`(底下沒有東西可合成)。只有一個圓洞時 = 一層放射漸層(BL-215 探針 F 格同形)。
  * 漸層邊緣 1px 過渡(半徑 ±0.5px),與 clip-path 的反鋸齒同寬。
  */
-const radial = (r: number, cx: number, cy: number, inner: string, outer: string) =>
-  `radial-gradient(circle at ${n(cx)}px ${n(cy)}px, ${inner} ${n(Math.max(0, r - 0.5))}px, ${outer} ${n(r + 0.5)}px)`
 function holePaint(holes: readonly MaskHole[]): MaskPaint {
   const circles: Layer[] = []
   const pieces: Layer[] = []
@@ -156,7 +158,7 @@ function holePaint(holes: readonly MaskHole[]): MaskPaint {
   }
   const layers = circles
   if (pieces.length > 0) layers.push({ image: SOLID, ...FULL, composite: 'subtract' }, ...pieces)
-  layers[layers.length - 1].composite = 'add'
+  layers[layers.length - 1] = { ...layers[layers.length - 1], composite: 'add' }
   const list = (key: keyof Layer) => layers.map((l) => l[key]).join(', ')
   return {
     maskImage: list('image'),
