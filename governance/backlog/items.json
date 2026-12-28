@@ -69672,7 +69672,9 @@
       "orderReason": "排 0.1.0-beta.168:使用者說「確認是不符合最佳實務的 bug 或漂移，全部這一版追根究柢修好，不要留到下一版；「產品沒用到」「上一版就這樣」不是不修的理由，不可能或不建議的用法才不管；真的試過收不了、有合理理由的才列暫緩。」(2026-12-28T09:07:52Z,uuid c4df1934-ac76-8d60-b923-2f16e7e70f3f;整則的前半)。這句是通則,他沒有單獨說過這一件,所以分診沒有標 ③",
       "evidence": [
         "2026-12-27 重現:刪掉 semantic.css 的 --surface-scroller 兩處宣告與 --scroller-surface 轉接名,跑 npm run test:token-creation。分類表那一列也刪 → C10 紅兩筆,說它是產品可讀(對到 --surface- 那一列);那一列留著 → C1 紅,說是死列。原因:rowOf 會查基準與工作樹的每一份分類表,任一份說產品可讀就算可讀",
-        "先前排下一版時寫的理由(現在改排這一版):① 使用者與產品看不到,是檢查判錯;② CI 不紅,只有真的刪那個變數時才會紅;③ 使用者沒有針對這件說過話,是 2026-12-27 試著刪一個變數時 AI 自己找到的"
+        "先前排下一版時寫的理由(現在改排這一版):① 使用者與產品看不到,是檢查判錯;② CI 不紅,只有真的刪那個變數時才會紅;③ 使用者沒有針對這件說過話,是 2026-12-27 試著刪一個變數時 AI 自己找到的",
+        "2026-12-28 修正已在樹裡:scripts/gates/static/token-creation-invariant.mjs 的 rowOf,這個基準自己的分類表有完全同名的一列就照那一列;其餘照舊取最保守",
+        "檢查:同一支的 --selftest 多六格;真的刪一次,修前 C10 紅兩筆,修後綠;那一列留著 C1 照舊紅"
       ],
       "verifiedAt": "c31c1d5e1"
     },
@@ -70403,7 +70405,9 @@
         "2026-12-28 只把 useAppShellPanelOpen 的 setOpenRef 改成重畫當下就寫,全部檢查照樣綠;AI 面板每次重畫都交一個新的函式給它(packages/design-system/src/components/AgentPanel/agent-panel.tsx 的 useAppShellPanelOpen),只有這一格保證拿到最新的",
         "現在只靠 control-value-invariant.mjs 的 pending-early 弄壞 useLatest 本身間接蓋到;有人不用 useLatest 改寫這一格,不會紅",
         "對應的規格:packages/design-system/src/components/Field/field-controls.spec.md「換到另一筆、還在載入時,改的是哪一筆?」",
-        "先前排下一版時寫的理由(現在改排這一版):① 使用者與產品看不到,產品現在是對的,缺的是一道弄壞對照;② CI 不紅;③ 使用者沒有針對這件說過話,是 2026-12-28 補別的弄壞時 AI 自己找到的"
+        "先前排下一版時寫的理由(現在改排這一版):① 使用者與產品看不到,產品現在是對的,缺的是一道弄壞對照;② CI 不紅;③ 使用者沒有針對這件說過話,是 2026-12-28 補別的弄壞時 AI 自己找到的",
+        "2026-12-28 修正已在樹裡:scripts/gates/browser/control-value-invariant.mjs 加一列 pending-agent:AI 面板蓋在主畫面上,換到另一筆、還在載入時,在面板裡點「看工作項」,版面關掉面板,通知的要是畫面上那一筆",
+        "檢查:同一支的弄壞 pending-agent-early(只打 setOpenRef)剛好紅這一列;pending-early 也紅到它"
       ],
       "verifiedAt": "c31c1d5e1"
     },
