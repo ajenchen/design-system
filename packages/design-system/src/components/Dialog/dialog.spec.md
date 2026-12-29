@@ -327,7 +327,7 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 - **這裡跟別家不同**,照實寫:Carbon「One modal should never trigger another modal.」(<https://carbondesignsystem.com/patterns/dialog-pattern/>)、Atlassian「Don't use dialogs to trigger other dialogs, as this is inaccessible and confusing.」(<https://atlassian.design/components/modal-dialog/usage>)都建議不要疊。
 - **建議:好幾步的流程在同一個對話框裡換步驟**,不要一步開一層 —— 使用者會看不出自己在第幾步。這講的是流程怎麼排,不是層數限制。
 - 每一層照「寬度檔位」選自己的寬,不因為疊著就換檔(確認框照樣 `sm`)【AI 推導】。
-- **DS 保證**(每一層都一樣,產品不用寫):Esc 與點外面只關最上面那一層;關掉後焦點回到下一層裡打開它的那一顆;每一層各有自己的遮罩,底下的層變暗、點不到、讀屏也讀不到(並存疊並存也一樣【AI 推導 2026-12-28】:下面那個本體自己鋪同一個遮罩色,壓在常駐區上面的部分也一起暗,疊幾個都只暗一次);整頁直到最後一層關掉才恢復捲動。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` 疊三層走一遍;並存疊並存是 O-stack-*。
+- **DS 保證**(每一層都一樣,產品不用寫):Esc 與點外面只關最上面那一層;關掉後焦點回到下一層裡打開它的那一顆;每一層各有自己的遮罩,底下的層變暗、點不到、讀屏也讀不到(並存疊並存也一樣【AI 推導 2026-12-28】:壓在常駐區上面的部分也一起暗,疊幾個都只暗一次,只有常駐區留著,見「並存」);整頁直到最後一層關掉才恢復捲動。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` 疊三層走一遍;並存疊並存是 O-stack-*。
 
 ---
 
@@ -336,19 +336,19 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 有自己 URL 的內容開著時,指定的常駐區域(代理面板、評論側欄)要**仍然可用**;它對宿主其餘部分仍然是 modal。沒有自己 URL 的對話框(確認框)不傳 `persistentElements`,維持一般 modal、蓋在常駐區域之上。由來:代理原則 v14 條 A / B(`governance/planning/2026-09-06-agent-principles-v14.md`)。
 
 - **怎麼開**:`<Dialog persistentElements={() => [panelEl]}>`。Root 自動走 Radix `modal={false}`(否則 Radix 的 `hideOthers` 會把常駐區域一起關掉),DS 再把其餘一切設成 `inert`(`lib/overlay-coexistence.ts` `inertOutside`)。寫成行內函式就好,不用自己固定參照。比它晚打開的浮層(確認框、下拉、側板)不管掛在哪裡都照常能用:整頁的外框、`portalContainer`、`body` 都一樣;產品自己掛的小層也是,只要不佔版面(`fixed`、`absolute`)或掛在 `body`。開著時頁面換了一塊(換頁、上面多一條橫幅),新的那一塊佔版面,跟著停用【AI 推導 2026-12-28】。頁面上不屬於任何控件的播報區 `[aria-live]`(Toast 區、DS 播報)保留、照常念;控件裡的播報區跟著被擋住的控件一起 inert。
-- **底下已經有一般對話框或側板時**(例:編輯訂單的側板上面再開「新增客戶」):這一次照一般對話框開 —— 掛在 `body`、`z-50`、同一種遮罩、只關它自己,`portalContainer` 不看【AI 推導 2026-12-28】。常駐區這時已經被底下那個擋住,沒有東西可以並存;照並存的層級開會整個被蓋住。看的是打開的那一刻(一進頁面就兩層都開著的,例如重新整理,也一樣):開著之後上面再疊確認框不改判,打開的同一下就跳出來的(「還原上次的草稿?」)也一樣 —— 先掛上的才算在底下。底下那個先關掉也不改判:上面這個照舊是一般對話框,常駐區等它關掉才能用【AI 推導 2026-12-29】;中途換成並存,內容要整個重掛,打到一半的字會不見。例外:一進頁面三層就都開著(側板或一般對話框、並存的這一個、並排寫在它後面的確認框)→ 並存的這一個蓋在確認框上面;確認框寫在它的 `DialogContent` 裡就在最上面。同一下把底下那個關掉、換這一個打開,照舊並存。`FileViewer` 同一條。做法 `lib/overlay-coexistence.ts` `useCoexistOpen`;`persistentElements` 只傳給 `DialogContent`、外層自己寫 `modal={false}` 的也一樣,但內容在畫出來之前會多掛一次,所以傳在 `Dialog`(Root)。
-- **底下已經有掛在 `body` 的並存對話框時**:這一次也掛 `body`,`portalContainer` 不看【AI 推導 2026-12-28】—— 那個容器在頁面裡,已經被底下那個蓋住、停用。兩個都傳了同一個 `portalContainer` 的照舊放在裡面。
+- **底下已經有照一般開著的對話框、側板或檢視器時**(例:編輯訂單的側板上面再開有自己網址的客戶資料):這一次照一般對話框開 —— 掛在 `body`、`z-50`、同一種遮罩、只關它自己,`portalContainer`、`maskContainer` 不看【AI 推導 2026-12-28】。常駐區這時已經被底下那個擋住,沒有東西可以並存;照並存的層級開會整個被蓋住。寫在還開著的小面板(`Popover`)裡的不算:照樣並存、常駐區能用,遮罩與本體升到小面板那一層 `z-50`(指定了 `portalContainer` 時本體仍在那個容器裡),關掉後小面板留著、焦點回打開它的那一顆;它上面再開的照一般開【AI 推導 2026-12-29】。看的是打開的那一刻,之後不改判【AI 推導 2026-12-29】:開著之後上面再疊確認框、打開的同一下就跳出來的(「還原上次的草稿?」)、底下那個先關掉都一樣,常駐區等它關掉才能用;中途換成並存,內容要整個重掛,打到一半的字會不見。一進頁面就好幾層都開著(例如重新整理),跟照頁面上寫的順序一個一個打開相同【AI 推導 2026-12-29】。同一下把底下那個關掉、換這一個打開,照舊並存。`FileViewer` 同一條。做法 `lib/overlay-coexistence.ts` `useCoexistOpen`、先後的名單 `lib/overlay-order.ts`;`persistentElements` 只傳給 `DialogContent`、外層自己寫 `modal={false}` 的也一樣,但內容在畫出來之前會多掛一次,所以傳在 `Dialog`(Root)。
+- **底下已經有並存的對話框或檢視器,這一個也傳了 `persistentElements` 時**(例:客戶資料上面再開一張附件):照樣並存 —— 常駐區不變暗、照樣能用;下面那個變暗、點不到、讀屏也讀不到,壓在常駐區上面的部分也一樣;關掉上面這個就回到下面那個【AI 推導 2026-12-28】。底下那個掛在 `body` 時,這一次也掛 `body`,`portalContainer` 不看【AI 推導 2026-12-28】—— 那個容器在頁面裡,已經被底下那個蓋住、停用;兩個都傳了同一個 `portalContainer` 的照舊放在裡面。上面這個沒傳 `persistentElements` → 一般對話框,蓋住常駐區。
 - **`persistentElements` 要一直傳**,AI 面板收著時也傳(回空陣列,或回一個一直都在的容器,`useAppShell().coexistence.persistentElements` 就是):打到一半才打開或收掉面板,字都留著,打開的面板馬上能用。不要寫成「面板開著才傳」:並不並存在打開那一刻定下來,沒傳就打開的,中途才傳 → 字留著,但常駐區要等下次打開才能用;傳了又變成沒傳 → 字留著,當作沒有東西要保留【AI 推導 2026-12-28】。
 - **遮罩**:Radix 在非模態不畫 Overlay,DS 自己畫 `CoexistenceMask`(`fixed inset-0`),在每個常駐節點的位置挖洞;洞裡沒有遮罩像素也沒有命中區,常駐區域照常可見可點;洞外點下去是「外部點擊」→ 關閉(modal 語意),所以遮罩自己不設 `inert`:設了會穿過它按到頁面,沒關的那一下焦點就掉到頁面。洞的座標以遮罩自己的盒子為原點(遮罩可能被傳送進帶 transform 的畫布)。
   - **洞只挖給「點得到或畫得出來」的盒子**:常駐節點底下 `display:contents` 的殼與 `pointer-events:none` 的定位圖層不算,往下找子節點;`<svg>` / `<img>` / `<canvas>` / `<video>` 即使 pointer-events:none 也算。否則與舞台等大的裁切圖層會被當成洞,整張遮罩被挖空(user 2026-09-09 問為何關閉 agent 之後,原本 dialog 該有的遮罩就消失了)。
   - **遮罩不得用 clip-path 挖洞**(2026-12-09,BL-215):洞用 `mask-image` 畫(圓洞一層放射漸層;圓角矩形、膠囊、直角的洞拼成多層 mask),命中區由遮罩裡一張不畫像素的 `<svg>` 接(外框與所有洞連成一筆畫的 evenodd path;遮罩本身不接指標),兩者都由 `../../lib/overlay-mask-geometry.ts` `maskShape` 算。為什麼:下游 owner 的 Chrome 156 在並存定位框裡把每一種 clip-path 挖洞都畫成全暗(user 原話逐字「a,b,c,d,e,x都是暗的」,X 是「沒有洞」的對照格),DS 的無頭 Chromium 卻畫對、量不到 —— 改這裡的畫法要以實機讀回驗收。閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS8、`scripts/tests/test-overlay-mask-geometry.mjs`(判定 `scripts/lib/clip-path-shape.mjs`)。
-- **層級**:並存遮罩 `z-30` < 並存 modal 內容 `z-40` < AI agent 浮層遮罩 `z-[42]` < AI agent 浮層 `z-[45]` < 一般 modal `z-50`(全 DS 層級表的一段;整張表與 user 原話的唯一住所 `../../tokens/elevation/elevation.spec.md`「疊放順序」)。對並存 modal 的兩個結果:
+- **層級**:並存遮罩 `z-30`(並存疊並存時,上面那張在 `z-40`、排在下面那個內容之後)< 並存 modal 內容 `z-40` < AI agent 浮層遮罩 `z-[42]` < AI agent 浮層 `z-[45]` < 一般 modal `z-50`(全 DS 層級表的一段;整張表與 user 原話的唯一住所 `../../tokens/elevation/elevation.spec.md`「疊放順序」)。對並存 modal 的兩個結果:
   - AI agent 浮層開著時,它自己的遮罩蓋住面板以外的一切,**含並存 modal**:modal 變暗、被抑制(`inert`),點在上面 = 點到代理遮罩 → 只關 AI agent,modal 留著、完整露出可操作。浮層左側留白處因此疊了兩張遮罩、暗兩次(刻意:那一帶既在 modal 外、也在面板外)。
   - 反過來,一般 modal(`z-50`)開著時視窗變窄、AI agent 變成浮層:modal 畫在浮層上面、不是被蓋住的宿主,照樣可操作(AI 推導;規則住 `../AgentPanel/agent-panel.spec.md`「疊在浮層上面的不是宿主」)。
 - **框外事件的守衛**(`lib/overlay-coexistence.ts` `createPersistentGuard`,Dialog 與 FileViewer 共用):非模態會把「指標按在框外 / 焦點跑到框外」當關閉訊號,並存時三種目標**不算框外**:
   1. 常駐節點子樹(含 AI agent 浮層的遮罩,連它蓋在 App Bar 上的那一段),否則把焦點移進代理面板就會把對話框關掉。焦點在常駐區域內時的 Esc 也不關對話框,留給那一區的控件;焦點回到這一層再按才關(`lib/overlay-escape.ts` `withOverlayEscape` 的第三個參數,FileViewer 同一條)。AI agent 的入口鈕除外:面板收起後焦點在它上面,按了照舊關這一層。
-  2. 常駐區**自己開出來的浮層**(入口鈕右鍵選單、面板裡的 Select / Popover;portal 到 body,用觸發器的 `aria-controls` / `aria-owns` 認回來),**含它關閉中的階段**(關閉中仍會收到一次焦點,認過的浮層 id 要記住)。打開這個對話框的那一顆就在常駐區裡時,對話框自己不算:在它裡面按 `Esc` 照樣關。
-  3. 疊在上面的另一個 dialog;**裝著它的外層 dialog 不算**(外層是宿主,點宿主空白照關)。兩個並存疊著時,下面那一層已經被上面那一層停用 → 按遮罩只關上面那一層(本檔「疊層」)。
+  2. 常駐區**自己開出來的浮層**(入口鈕右鍵選單、面板裡的 Select / Popover;portal 到 body,問同一份開著的浮層名單 `lib/overlay-order.ts`),**含它關閉中的階段**(關閉中仍會收到一次焦點;收起動畫播完才離開名單)。打開這個對話框的那一顆就在常駐區裡時,對話框自己不算:在它裡面按 `Esc` 照樣關。
+  3. 疊在上面的另一個 dialog;**裝著它的外層 dialog 不算**(外層是宿主,點宿主空白照關)。上面那一層的遮罩也算它的 → 按遮罩只關上面那一層(本檔「疊層」)。
 
   產品自己掛了 `onPointerDownOutside` / `onFocusOutside` / `onInteractOutside`(例:改過才擋關閉)→ 兩個都跑,產品的先;常駐區照樣不算框外【AI 推導 2026-12-28】。
 

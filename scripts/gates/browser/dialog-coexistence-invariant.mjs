@@ -463,7 +463,7 @@ if (CHECK) {
     const dialog = [...document.querySelectorAll('[role="dialog"]')].find((d) => !d.querySelector('[data-coexistence-mask]:not([data-agent-panel-scrim])')) || document.querySelector('[role="dialog"]')
     const panel = document.querySelector('[role="complementary"]') || document.querySelector('aside#coexist-aside, aside#fv-aside')
     if (!mask || !dialog || !panel) return { missing: { mask: !mask, dialog: !dialog, panel: !panel } }
-    const stage = mask.parentElement
+    const stage = mask.parentElement.closest(':not([data-overlay-host])') // 遮罩住在不佔版面的殼裡(lib/overlay-order.ts),舞台是殼的父節點
     const R = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom } }
     const D = R(dialog), M = R(mask), P = R(panel), S = R(stage)
     const intersects = !(D.r <= P.l + 0.5 || D.l >= P.r - 0.5 || D.b <= P.t + 0.5 || D.t >= P.b - 0.5)

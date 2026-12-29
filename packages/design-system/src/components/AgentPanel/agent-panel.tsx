@@ -55,7 +55,8 @@ import { cn } from '@/lib/utils'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
-import { suppressOutside, useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
+import { partsAbove, suppressOutside, useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
+import { AGENT_LEVEL, joinLayers, layersAbove, leaveLayers, topLayer, type OverlayLayer } from '@/design-system/lib/overlay-order'
 import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { getLastUserInput, useCursorMover } from '@/design-system/hooks/use-input-modality'
 import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
@@ -216,34 +217,6 @@ export interface AgentPanelProps extends React.HTMLAttributes<HTMLDivElement> {
    * 面板自己關不了(`open` 住在 `AgentPanelDock`),所以它沒有內建 fallback → 必填。機械閘:`scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs`。
    */
   onClose: () => void
-}
-
-/**
- * 元素在整頁疊放脈絡裡的層級:由內往外走,最外層「有定位、z-index 不是 auto」的祖先的 z-index(沒有 = 0)。
- * `../../tokens/elevation/elevation.spec.md`「疊放順序」的全域列就是在這一層比大小。
- */
-function rootStackLevel(el: Element): number {
-  let level = 0
-  const body = el.ownerDocument.body
-  for (let node: Element | null = el; node && node !== body; node = node.parentElement) {
-    const cs = getComputedStyle(node)
-    if (cs.position !== 'static' && cs.zIndex !== 'auto') level = Number(cs.zIndex) || 0
-  }
-  return level
-}
-
-/**
- * 浮層開始抑制宿主的那一刻,**已經開著、疊在 AI agent 浮層上面**的層(一般確認框、Menu 浮層 —— Sheet;層級表第 7 列 `z-50` > 第 6 列 `z-[45]`)。
- * 它們不是「被蓋住的宿主」,照樣要能操作(`../AppShell/app-shell.spec.md`「版面規則」§9 浮層可以同時存在多個,誰在上面照層級表;
- * `../Dialog/dialog.spec.md` 層級)。並存 modal(第 4 列 `z-40`)刻意在 AI agent 浮層與它的遮罩(第 5 列 `z-[42]`)底下(v14 推導第 4 題;BL-218),不在此列。
- * 由來(2026-10-14 審查抓到):Menu 浮層開著、或確認框開著時把視窗縮窄 → AI agent 變浮層 → 那一層被設成 inert:畫在最上面卻點不到、焦點掉到 body,
- * 滑鼠使用者卡住,只有 Esc 救得回來。
- */
-function openLayersAbove(panel: Element | null): Element[] {
-  if (!panel) return []
-  const panelLevel = rootStackLevel(panel)
-  return Array.from(panel.ownerDocument.querySelectorAll('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]'))
-    .filter((el) => !panel.contains(el) && rootStackLevel(el) > panelLevel)
 }
 
 /** 焦點進面板:輸入盒;沒有輸入盒就面板本身 */
@@ -511,17 +484,26 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     // **算出形態之前不要動手**:不知道是不是浮層時先抑制整頁,會讓同時開著的對話框帶著 inert 卡住(2026-09-08 實測)。
     // 關閉的那一次提交就放開主畫面(不等版面再算一輪),下面才還得了焦點
     const overlayActive = isOverlay && visible && effectiveOpen
-    // 抑制時另外保留「此刻已開著、疊在浮層上面的層」(上方 `openLayersAbove`);遮罩挖洞仍只看 keepPanel(上面那些層本來就畫在遮罩上方)
-    const keepForInert = React.useCallback(() => [...keepPanel(), ...openLayersAbove(rootRef.current)], [keepPanel])
-    useOverlayCoexistence(overlayActive, keepForInert)
+    // 浮層時也是一層,登記進全 DS 那一份先後(`lib/overlay-order.ts`):上面的(一般確認框、Menu 浮層 —— Sheet,連同它們的遮罩)照樣能操作,
+    // 底下的(並存 modal,不管先開後開)一起停用(`../AppShell/app-shell.spec.md`「版面規則」§9;`../Dialog/dialog.spec.md` 層級)
+    const [layer] = React.useState<OverlayLayer>(() => ({ level: AGENT_LEVEL, blocks: true, shown: true }))
+    useLayoutEffect(() => {
+      if (!overlayActive) return
+      layer.body = rootRef.current
+      layer.mask = scrimRef.current
+      joinLayers(layer)
+      return () => { leaveLayers(layer); layer.body = layer.mask = null }
+    }, [overlayActive, layer])
+    // 遮罩挖洞也看 keepPanel(上面那些層本來就畫在遮罩上方)
+    useOverlayCoexistence(overlayActive, keepPanel)
     // 上面那支等下一格才停用背後(等走 Portal、晚一拍才掛上的內容)。面板與遮罩此刻就在畫面上 → 先停用一格,不然看得到遮罩、背後還能操作;之後由它接手。
     // 留在 effect、不提早到 layout effect:下面同一輪 effect 還要讀焦點停在哪,先畫一格的話瀏覽器會把停用那一塊裡的焦點丟掉
     React.useEffect(() => {
       if (!overlayActive) return
-      const undo = suppressOutside(keepForInert)
+      const undo = suppressOutside(() => [...keepPanel(), ...partsAbove(rootRef.current)])
       const frame = window.requestAnimationFrame(() => undo?.())
       return () => { window.cancelAnimationFrame(frame); undo?.() }
-    }, [overlayActive, keepForInert])
+    }, [overlayActive, keepPanel])
 
     // Esc 的作用域封閉在焦點所在區(`agent-panel.spec.md`「Esc 與關閉語意」,2026-10-14 依形態分開):
     //   焦點在面板內、面板內開著浮層 → 關那個最內層浮層,面板不動
@@ -577,10 +559,10 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
         const at = captureFocusOrigin(), host = hostRef.current
         coveredFocusRef.current = (host && restingFocusOf(at, host)?.element) ?? persistentOpenerOf(at)
         // 焦點在沒被蓋住的地方(疊在浮層上面的對話框、宿主外常駐區)→ 不搬,那一層關掉時再接(下一段)
-        if (keepForInert().some((el) => el.contains(at))) return
+        if ([...keepPanel(), ...partsAbove(root)].some((el) => el.contains(at))) return
       }
       focusIntoPanel(root)
-    }, [visible, isOverlay, keepForInert])
+    }, [visible, isOverlay, keepPanel])
     // 疊在上面的那一層(對話框、下拉選單)收起時,要還的那一顆已經被蓋住、接不住 → 焦點進面板,不掉到 body。
     // 聽的就是它還焦點的那一步(FOCUS_RETURN_EVENTS),同一步跑完就看接住了沒:不等收起動畫,中間按的鍵不會不見
     React.useEffect(() => {
@@ -589,9 +571,9 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
       const off = new AbortController()
       const openedFromPage = !root.contains(coveredFocusRef.current)
       const listen = () => {
-        const layers = openLayersAbove(root)
-        for (const layer of layers) for (const type of FOCUS_RETURN_EVENTS) layer.addEventListener(type, returned, { signal: off.signal })
-        return layers.length
+        const above = layersAbove(layer).flatMap(({ body }) => body?.matches('[data-state="open"]') ? [body] : [])
+        for (const body of above) for (const type of FOCUS_RETURN_EVENTS) body.addEventListener(type, returned, { signal: off.signal })
+        return above.length
       }
       const returned = ({ currentTarget }: Event) => queueMicrotask(() => {
         const now = document.activeElement
@@ -603,11 +585,12 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
       })
       listen()
       return () => off.abort()
-    }, [overlayActive])
-    // 關掉浮層 → 焦點還給被蓋住時停的那一顆;它不在了、或沒有記到 → 照原本的(回入口鈕,`AgentPanelDock`)
+    }, [overlayActive, layer])
+    // 關掉浮層 → 焦點還給被蓋住時停的那一顆;它不在了、或沒有記到 → 底下還開著的對話框(面板浮著時才打開的,焦點還沒進去過);都沒有 → 照原本的(鍵盤關閉回入口鈕,`AgentPanelDock`)
     React.useEffect(() => {
-      const covered = coveredFocusRef.current
-      if (effectiveOpen || !covered) return
+      if (effectiveOpen) return
+      const covered = canTakeFocus(coveredFocusRef.current) ? coveredFocusRef.current : topLayer()?.body as HTMLElement | undefined
+      if (!covered) return
       coveredFocusRef.current = null
       if (!canTakeFocus(covered)) return
       const closing = new Event('ds.agentPanelCloseAutoFocus', { cancelable: true })

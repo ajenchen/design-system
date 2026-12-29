@@ -12,11 +12,12 @@
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#疊層(對話框再開對話框) 「整頁直到最後一層關掉才恢復捲動」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「比它晚打開的浮層(確認框、下拉、側板)不管掛在哪裡都照常能用」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「開著時頁面換了一塊(換頁、上面多一條橫幅),新的那一塊佔版面,跟著停用」
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「**底下已經有一般對話框或側板時**」
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「一進頁面就兩層都開著的,例如重新整理,也一樣」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「**底下已經有照一般開著的對話框、側板或檢視器時**」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「一進頁面就好幾層都開著(例如重新整理),跟照頁面上寫的順序一個一個打開相同」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「`persistentElements` 只傳給 `DialogContent`、外層自己寫 `modal={false}` 的也一樣」
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「打開的同一下就跳出來的(「還原上次的草稿?」)也一樣 —— 先掛上的才算在底下」
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「**底下已經有掛在 `body` 的並存對話框時**:這一次也掛 `body`」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「開著之後上面再疊確認框、打開的同一下就跳出來的(「還原上次的草稿?」)、底下那個先關掉都一樣」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「照樣並存 —— 常駐區不變暗、照樣能用;下面那個變暗、點不到、讀屏也讀不到,壓在常駐區上面的部分也一樣」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「底下那個掛在 `body` 時,這一次也掛 `body`,`portalContainer` 不看」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「字留著,當作沒有東西要保留」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「兩個都跑,產品的先;常駐區照樣不算框外」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#A11y 預設 「先問「要放棄修改?」再留下來 → 回到正在填的那一格,接著打」
@@ -74,17 +75,18 @@
  *                          O-agent-close-modal = 同上,底下還開著並存對話框:鍵盤收起後下一下 Esc 直接關對話框;
  *                          O-agent-close = AI 面板收成入口鈕,用什麼關焦點都回入口鈕,滑鼠、手指關的不畫鍵盤框、不跳提示;
  *                          O-mask-agent* = AI 面板浮層的遮罩同一條(接著 Esc 關得掉);O-press-document = 對 document 派按下不丟例外;O-press-no-point = 派沒有座標的按下照樣算點外面;
- *                          O-mask-blur = 左鍵:先離開正在填的那一格、再問要不要關,各一次;O-mask-back* = 問了又留下來,回到寫到一半的那一欄;O-mask-coexist* = 並存對話框、產品擋住點外面(遮罩分兩段時的外段也量);O-stack-* = 並存疊並存,一下只關上面那一層、下面那個變暗;
+ *                          O-mask-blur = 左鍵:先離開正在填的那一格、再問要不要關,各一次;O-mask-back* = 問了又留下來,回到寫到一半的那一欄;O-mask-coexist* = 並存對話框、產品擋住點外面(遮罩分兩段時的外段也量);
  *                          O-keep-* = 並存的保留區寫成行內函式、或保留的節點本身換掉,對話框不關、後來疊上來的層照常能用;-trigger = 打開它的那一顆在常駐區裡,Esc 照樣關得掉;
  *                          -page = 開著時頁面換了一塊,新的也停用;-own = 產品自己掛了點外面的回呼,常駐區照樣不算框外;
- *   O-over-*               底下已經有一般對話框或側板時才打開的並存對話框、檢視器 → 蓋在最上面、只關它自己;-swap = 同一下把底下那個關掉 → 照舊並存
+ *   O-stack-*              並存對話框上面再開一個並存的 → 下面那個變暗、只暗一次,上面那個與 AI 助理不暗,助理真的按得到、打得了字;只關它自己、焦點回到打開它的那一顆;上面那個沒傳 persistentElements 才蓋住 AI 助理。-apart 另量底下先關,-load 另量換頁過來
+ *   O-over-*               底下已經有照一般開著的對話框、側板或檢視器時才打開的並存對話框、檢視器 → 蓋在最上面、只關它自己;-swap = 同一下把底下那個關掉 → 照舊並存;-gone = 底下那個先關掉 → 不改判;-panel = 寫在還開著的小面板裡 → 照樣並存
  *   O-over-own             同 O-over-*,保留區只傳給 DialogContent、Dialog 自己寫 modal={false} → 照樣有自己的遮罩
  *   O-keep-given           `persistentElements` 一直傳:對話框打到一半才打開、收掉 AI 面板 → 字還在,面板馬上能用
  *   O-plain-open           沒有常駐區的一般對話框照舊:通知關掉時它已經關上;open 傳 null 就關上
  *   O-ask-frame            並存對話框開著,確認框掛在整頁的外框上(不是 body、不是同一個容器)→ 按得到;產品自己掛在同一個容器裡、外框上的小層也不停用
  *   O-area-flips           沒傳 open 的對話框,常駐區中途不見或才出現 → 觸發鈕照樣一下就打開、關掉後不會自己跳出來
- *   O-load-order           一進頁面就都開著的側板、並存對話框(與並排的確認框)→ 並存的在最上面,看得到的那層就是按得到的那層
- *   O-reopen-on-top        收起動畫還在播就再打開對話框、側板、檢視器 → 遮罩緊排在自己的本體前面,按得到本體
+ *   O-load-order           一進頁面就都開著的側板、並存對話框(與並排的確認框)→ 寫在最後的在最上面,看得到的那層就是按得到的那層
+ *   O-reopen-on-top        收起動畫還在播就再打開對話框、側板、檢視器 → 遮罩緊排在自己的本體前面,按得到本體;O-reopen-over = 收到一半、底下打開了另一個再打開 → 照一般開、在最上面
  *   O-ask-open             打開並存的那一個,同一下也打開確認框(寫在裡面、並排寫在前面或後面)→ 先掛上的在底下;確認框在上面時答得了,答完照舊並存、內容只掛一次
  *   O-late-*               按 Esc 之後、那一下還沒交給下一層之前產品打開另一層(舊的那層正在收;欄位自己收 Esc 時打開確認框)→ 後來那一層留著,下一下 Esc 才關它
  *   E-closing-<浮層>       對話框裡的那一層正在收起(收起動畫還在播,同一個工作裡派送,不靠時間)的那一刻按 Esc → 對話框關,不被正在收起的那一層吃掉;
@@ -425,7 +427,7 @@ const MUTANTS = [
     what: '並存對話框的守衛 (3) 把「自己以外的任何一個 dialog」都當成疊在上面的確認框(修前的寫法;裝著它的外層 dialog 也算)',
     file: 'lib/overlay-coexistence.ts',
     expectRed: ['C-beside-host-blank'],
-    apply: (src) => replaceOnce(src, /return !!other && other !== self && !\(self && other\.contains\(self\)\)/, 'return !!other && other !== self'),
+    apply: (src) => replaceOnce(src, /if \(keptBy\([^\n]*\) return true/, '$&\n    if (chain.some((el) => el !== self && el.matches(\'[role$="dialog"]\'))) return true'),
   },
   {
     id: 'stack-focus-dropped',
@@ -455,7 +457,7 @@ const MUTANTS = [
     what: '對話框不畫自己的遮罩(下面那一層沒有被蓋住,捲動也沒鎖)',
     file: 'components/Dialog/dialog.tsx',
     expectRed: ['T-nested-cover', 'T-flat-cover'],
-    apply: (src) => replaceOnce(src, /(maskContainer=\{maskContainer\} \/> : )<DialogOverlay ref=\{look\} \/>\}/, '$1null}'),
+    apply: (src) => replaceOnce(src, /(maskContainer=\{maskContainer\} \/> : )<DialogOverlay \/>\}/, '$1null}'),
   },
 ]
 
@@ -1704,7 +1706,7 @@ const FromPanel = () => { const [at, go] = React.useState(1); return <><Popover 
 const Swapped = ({ stack }: any) => { const [at, go] = React.useState(1); return <>{[['編輯事件', '刪除'], ['刪除事件?', '確認刪除']].map(([title, name], i) => <Dialog key={title} open={at === i + 1 || (stack && at === 2)} onOpenChange={() => go(3)}><DialogContent><DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader><DialogBody><button data-opens={i ? undefined : ''} style={{ width: '100%', height: 400 }} onClick={() => { if (i) hear('刪除')(); go(at + 1) }}>{name}</button></DialogBody></DialogContent></Dialog>)}</> }
 const Steps = () => { const [n, go] = React.useState(1); return <Dialog key={n} open onOpenChange={() => {}}><DialogContent><DialogHeader><DialogTitle>{'第 ' + n + ' 步'}</DialogTitle></DialogHeader><DialogBody><button data-opens="" style={{ width: '100%', height: 400 }} onClick={() => { hear('第 ' + (n + 1) + ' 步')(); go(n + 1) }}>下一步</button></DialogBody></DialogContent></Dialog> }
 const Tour = () => { const [n, go] = React.useState(1); w.__step = n; return <Coachmark key={n} open onOpenChange={() => {}} title={'第 ' + n + ' 步'} description="照著做一次" step={{ current: n, total: 9 }} onNext={() => go(n + 1)} /> }
-const Aside = ({ children }: any) => { const keep = React.useRef<HTMLDivElement>(null); return <><div ref={keep}><button data-ink="助理" style={{ padding: 8, background: '#fff' }}>AI 助理</button></div>{children(() => [keep.current!])}</> }
+const Aside = ({ children, talk }: any) => { const keep = React.useRef<HTMLDivElement>(null); return <><div ref={keep}><button data-ink="助理" style={{ padding: 8, background: '#fff' }}>AI 助理</button>{talk && <input aria-label="訊息" />}</div>{children(() => [keep.current!])}</> }
 // 打開並存對話框的那一顆(DialogTrigger)自己就在常駐區裡
 const KeptTrigger = () => { const keep = React.useRef<HTMLDivElement>(null), given = React.useCallback(() => [keep.current!], [])
   return <Dialog persistentElements={given}><div ref={keep}><DialogTrigger asChild><button data-open="常駐">編輯任務</button></DialogTrigger><input aria-label="訊息" /></div><DialogContent><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" /><Field /></DialogBody></DialogContent></Dialog> }
@@ -1728,13 +1730,15 @@ const Reopen = () => { const [at, go] = React.useState(''); const of = (kind: st
 const Later = ({ by }: any) => { const [first, setFirst] = React.useState(false), [then, setThen] = React.useState(false); w.__then = () => setThen(true)
   return <><Dialog open={first} onOpenChange={setFirst}><DialogTrigger asChild><button data-open="對話框">編輯任務</button></DialogTrigger><DialogContent data-layer="先開的"><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody>{by ? <div data-escape-layer="subtree"><input aria-label="標題" onKeyDown={(e) => { if (e.key === 'Escape') setThen(true) }} /></div> : <input aria-label="標題" />}</DialogBody></DialogContent></Dialog>
     <Dialog open={then} onOpenChange={setThen}><DialogContent data-layer="後來的"><DialogHeader><DialogTitle>接著新增下一筆?</DialogTitle></DialogHeader><DialogBody>剛才那一筆存好了。</DialogBody></DialogContent></Dialog></> }
-// 並存對話框上面再開一個並存對話框:nested = 寫在下面那一層裡、用 DialogTrigger 開;不然是分開寫的兩個,都放進同一個容器(同 AppShell 的舞台)
-// apart = 下面那個掛在 body、上面那個放進頁面裡的容器;outer = 反過來;load = 一進頁面就兩個都開著(重新整理)
-const Stacked = ({ nested, apart, outer, load }: any) => { const [open, setOpen] = React.useState(!!load), [upper, setUpper] = React.useState(!!load), [box, setBox] = React.useState<any>(null)
-  const body = (title: string, rest?: any) => <DialogContent height="hug" data-layer={title} portalContainer={nested || (apart && rest) || (outer && !rest) ? undefined : box}><DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader><DialogBody><input aria-label={title} />{rest}</DialogBody>{rest && <div style={{ padding: '80px 20px 20px' }}><button data-ink="下面" style={{ height: 40, padding: 12, background: '#0066ff' }}>儲存</button></div>}</DialogContent>
-  return <Aside>{(keep: any) => <><div ref={setBox} /><button data-open="下層" onClick={() => setOpen(true)}>編輯任務</button>
-    <Dialog open={open} onOpenChange={setOpen} persistentElements={keep}>{body('編輯任務', nested ? <Dialog persistentElements={keep}><DialogTrigger asChild><button data-open="上層">選範本</button></DialogTrigger>{body('選範本')}</Dialog> : <button data-open="上層" onClick={() => setUpper(true)}>選範本</button>)}</Dialog>
-    {!nested && <Dialog open={upper} onOpenChange={setUpper} persistentElements={keep}>{body('選範本')}</Dialog>}</>}</Aside> }
+// 並存對話框開著,上面再開一個對話框或檢視器(viewer):given = 上面也傳 persistentElements、portalContainer,不然什麼都不傳(對照);inside = 底下那個放在頁面裡的容器,不然掛 body;
+// nested = 寫在底下那一層裡、用 DialogTrigger 開;load = 一進頁面就兩個都開著(重新整理)。__under = 先關掉底下那個
+// 檢視器佔滿它的舞台:給它助理以外的右半邊
+const OverCoexist = ({ given, viewer, inside, outer, nested, load }: any) => { const [open, setOpen] = React.useState(!!load), [upper, setUpper] = React.useState(!!load), [box, setBox] = React.useState<any>(null); w.__under = () => setOpen(false)
+  const content = (title: string, at: any, rest?: any) => <DialogContent height="hug" data-layer={title} portalContainer={at}><DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader><DialogBody><input aria-label={title} />{rest}</DialogBody>{rest && <div style={{ padding: '80px 20px 20px' }}><button data-ink="下面" style={{ height: 40, padding: 12, background: '#0066ff' }}>儲存</button></div>}</DialogContent>
+  return <Aside talk>{(keep: any) => { const area = given ? keep : undefined, at = given && !outer ? box : undefined
+    return <><div ref={setBox} style={viewer && { position: 'fixed', inset: '0 0 0 50%', transform: 'translateZ(0)' }} /><button data-open="下層" onClick={() => setOpen(true)}>編輯任務</button>
+      <Dialog open={open} onOpenChange={setOpen} persistentElements={keep}>{content('編輯任務', inside ? box : undefined, nested ? <Dialog persistentElements={area}><DialogTrigger asChild><button data-open="上層">選範本</button></DialogTrigger>{content('選範本', at)}</Dialog> : <button data-open="上層" onClick={() => setUpper(true)}>選範本</button>)}</Dialog>
+      {nested ? null : viewer ? <FileViewer open={upper} onOpenChange={setUpper} files={NOTE} persistentElements={area} portalContainer={at} data-layer="選範本" /> : <Dialog open={upper} onOpenChange={setUpper} persistentElements={area}>{content('選範本', at)}</Dialog>}</> }}</Aside> }
 // 保留的節點本身會換掉(入口鈕 → 面板),外面沒有固定的殼;inline = 保留區寫成行內函式,外層一重畫就是新的,上面還有一個確認框放在同一個容器裡
 const KeepSwap = ({ inline }: any) => { const keep = React.useRef<any>(null), [panel, setPanel] = React.useState(false), given = React.useCallback(() => [keep.current], []), [box, setBox] = React.useState<any>(null); w.__swap = () => setPanel(true)
   return <>{panel ? <div ref={keep}><p>想問什麼?</p></div> : <button ref={keep} data-open="助理" onClick={() => setPanel(true)}>AI 助理</button>}
@@ -1746,10 +1750,15 @@ const KeepInline = () => { const [, again] = React.useState(0), [asking, setAski
     <Dialog open={asking} onOpenChange={setAsking}><DialogContent><DialogHeader><DialogTitle>刪除這一筆?</DialogTitle></DialogHeader><DialogBody><button data-stay onClick={() => setAsking(false)}>先不刪</button></DialogBody></DialogContent></Dialog></DialogBody></DialogContent></Dialog>}</Aside> }
 // 一般側板 / 對話框開著,上面再開並存的對話框 / 檢視器;swap = 同一下把底下那個關掉、換並存的打開;own = 保留區只傳給 DialogContent、Dialog 自己寫 modal={false}
 const NOTE = [{ id: 'a', name: '出貨單.txt', mimeType: 'text/plain', url: 'data:text/plain,1' }]
-const Over = ({ base: Base = Dialog, content: Content = DialogContent, viewer, swap, load, own }: any) => { const [open, setOpen] = React.useState(true), [upper, setUpper] = React.useState(!!load), [box, setBox] = React.useState<any>(null)
+const Over = ({ base: Base = Dialog, content: Content = DialogContent, viewer, swap, load, own }: any) => { const [open, setOpen] = React.useState(true), [upper, setUpper] = React.useState(!!load), [box, setBox] = React.useState<any>(null); w.__under = () => setOpen(false)
   return <Aside>{(keep: any) => <><div ref={setBox} /><Base open={open} onOpenChange={setOpen}><Content data-layer="編輯訂單"><DialogHeader><DialogTitle>編輯訂單</DialogTitle></DialogHeader><DialogBody><input aria-label="客戶" /><button data-open="上層" onClick={() => { if (swap) setOpen(false); setUpper(true) }}>新增客戶</button></DialogBody></Content></Base>
     {viewer ? <FileViewer open={upper} onOpenChange={setUpper} files={NOTE} persistentElements={keep} portalContainer={box} data-layer="上層" />
       : <Dialog open={upper} onOpenChange={setUpper} {...(own ? { modal: false } : { persistentElements: keep })}><DialogContent height="hug" data-layer="上層" portalContainer={box} persistentElements={own ? keep : undefined}><DialogHeader><DialogTitle>新增客戶</DialogTitle></DialogHeader><DialogBody><input aria-label="名稱" /></DialogBody></DialogContent></Dialog>}</>}</Aside> }
+// 三個並存的一個疊一個,越上面越矮:下面兩個都留一截露出來
+const Three = () => { const [n, setN] = React.useState(0), size = ['420px', '260px', '100px']; w.__layers = setN
+  return <Aside>{(keep: any) => size.map((height, i) => <Dialog key={i} open={n > i} onOpenChange={(open) => { if (!open) setN(i) }} persistentElements={keep}><DialogContent height="hug" data-layer={'第' + (i + 1)}><DialogHeader><DialogTitle>{'第' + (i + 1)}</DialogTitle></DialogHeader><div style={{ height, display: 'flex', alignItems: 'end', padding: '0 20px 20px' }}><button data-ink={'第' + (i + 1)} style={{ height: 40, padding: 12, background: '#0066ff' }}>儲存</button></div></DialogContent></Dialog>)}</Aside> }
+// 並存的對話框寫在還開著的小面板裡
+const InPanel = () => <Aside talk>{(keep: any) => <div style={{ paddingTop: 200, textAlign: 'center' }}><Popover><PopoverTrigger asChild><button data-open="小面板">篩選</button></PopoverTrigger><PopoverContent aria-label="篩選"><Dialog persistentElements={keep}><DialogTrigger asChild><button data-open="上層">客戶資料</button></DialogTrigger><DialogContent height="hug" data-layer="上層"><DialogHeader><DialogTitle>客戶資料</DialogTitle></DialogHeader><DialogBody><input aria-label="名稱" /></DialogBody></DialogContent></Dialog></PopoverContent></Popover></div>}</Aside>
 // 打開並存的那一個,同一下也打開確認框(「還原上次的草稿?」):寫在它裡面、一掛上就開;或並排寫在它前面(before)、後面
 const Ask = ({ open, set }: any) => <Dialog open={open} onOpenChange={set}><DialogContent width="sm" data-layer="確認"><DialogHeader><DialogTitle>還原上次的草稿?</DialogTitle></DialogHeader><DialogBody><button data-yes onClick={() => set(false)}>還原</button></DialogBody></DialogContent></Dialog>
 const AskInside = () => { const [ask, setAsk] = React.useState(true); React.useEffect(() => { w.__mounted += 1 }, []); return <><input aria-label="標題" /><Ask open={ask} set={setAsk} /></> }
@@ -1815,8 +1824,8 @@ const SCENES: any = {
   reopen: <Reopen />, 'load-stage': <LoadOrder inner />, 'load-three': <LoadOrder three />, 'load-three-stage': <LoadOrder three inner />,
   ...Object.fromEntries(AGAIN.flatMap((kind) => [['again-' + kind, <Again kind={kind} />], ['again-' + kind + '-two', <Again kind={kind} two />]])),
   ...Object.fromEntries(['對話框', '側板', '小面板', '選單', '檢視器'].map((kind) => ['outside-' + kind, <AskDiscard kind={kind} />])),
-  'keep-inline': <KeepInline />, 'keep-swap': <KeepSwap />, 'keep-swap-inline': <KeepSwap inline />, 'stack-nested': <Stacked nested />, 'stack-apart': <Stacked />, 'keep-trigger': <KeptTrigger />, 'keep-page': <PageTurn />, 'keep-page-inline': <PageTurn inline />, 'keep-own': <OwnOutside />, 'keep-own-viewer': <OwnOutside viewer />,
-  'over-sheet': <Over base={Sheet} content={SheetContent} />, 'over-dialog': <Over />, 'over-own': <Over own />, 'over-viewer': <Over viewer />, 'over-swap': <Over swap />, 'over-load': <Over load base={Sheet} content={SheetContent} />, 'over-load-viewer': <Over load viewer />, 'stack-body': <Stacked apart />, 'stack-outer': <Stacked outer />, 'keep-given': <Given />, 'keep-given-shell': <Given shell />, 'stack-load': <Stacked load />, 'keep-gone': <KeepGone />,
+  'keep-inline': <KeepInline />, 'keep-swap': <KeepSwap />, 'keep-swap-inline': <KeepSwap inline />, 'keep-trigger': <KeptTrigger />, 'keep-page': <PageTurn />, 'keep-page-inline': <PageTurn inline />, 'keep-own': <OwnOutside />, 'keep-own-viewer': <OwnOutside viewer />,
+  'in-panel': <InPanel />, 'three': <Three />, 'over-sheet': <Over base={Sheet} content={SheetContent} />, 'over-dialog': <Over />, 'over-own': <Over own />, 'over-viewer': <Over viewer />, 'over-swap': <Over swap />, 'over-load': <Over load base={Sheet} content={SheetContent} />, 'over-load-viewer': <Over load viewer />, 'keep-given': <Given />, 'keep-given-shell': <Given shell />, ...Object.fromEntries(Object.entries({ inside: { inside: true }, outer: { inside: true, outer: true }, body: {}, nested: { inside: true, nested: true }, viewer: { inside: true, viewer: true }, load: { load: true } } as any).flatMap(([id, how]: any) => [['both-' + id, <OverCoexist {...how} given />], ['both-' + id + '-plain', <OverCoexist {...how} />], ['both-' + id + '-turn', <OverCoexist {...how} given key="換頁" />]])), 'keep-gone': <KeepGone />,
   'plain-open': <PlainOpen />, 'ask-frame': <AskFrame />, 'ask-frame-same': <AskFrame same />, 'ask-inside': <AskOnOpen inside />, 'ask-inside-under': <AskOnOpen inside under />, 'ask-after': <AskOnOpen />, 'ask-after-under': <AskOnOpen under />, 'area-gone': <AreaFlips key="gone" from />, 'area-comes': <AreaFlips key="comes" from={false} />, 'ask-after-viewer': <AskOnOpen viewer />, 'ask-before-viewer': <AskOnOpen viewer before />,
   'mask-dialog': <Box><input aria-label="標題" /></Box>, 'mask-sheet': <Side><input aria-label="標題" /></Side>, 'mask-dirty': <Dirty><input aria-label="標題" /></Dirty>,
   'mask-back': <DirtyNote />, 'mask-back-sheet': <DirtyNote kind="側板" />, 'mask-back-coexist': <DirtyNote kind="並存" />,
@@ -2093,43 +2102,6 @@ const OPEN_ROWS = [
     } },
   ...['no-preference', 'reduce'].flatMap((motion) => ['對話框', '側板', '小面板', '選單', '檢視器'].map((kind) => outsideRow(motion, kind))), outsidePressRow,
   reopenRow,
-  ...[['O-stack-apart', 'stack-apart', '兩個分開寫'], ['O-stack-nested', 'stack-nested', '上面那個寫在下面那個裡、用 DialogTrigger 開']].map(([id, show, how]) => ({ id, group: 'mask', show, motion: 'no-preference', what: `並存對話框疊著(${how}),點暗掉的地方 → 只關上面那個、焦點回到打開它的那一顆;再點一下關掉下面那個,焦點不搬`,
-    run: async ({ page, d }) => {
-      const open = (n) => page.waitForFunction((want) => window.__openCount() === want, n, { timeout: WAIT_CAP_MS }).catch(() => {})
-      for (const [i, name] of ['下層', '上層'].entries()) { await d.settle(); await page.locator(`[data-open="${name}"]`).click(); await open(i + 1) }
-      const got = []
-      for (const left of [1, 0]) {
-        await d.settle()
-        await page.mouse.click(20, page.viewportSize().height - 20)
-        await open(left)
-        await d.settle()
-        got.push(await page.evaluate(() => `剩 ${window.__openCount()} 層、焦點在${document.activeElement === document.body ? '頁面' : document.activeElement.dataset.open ?? '別處'}`))
-      }
-      return [got.join(',') === '剩 1 層、焦點在上層,剩 0 層、焦點在頁面', got.join(' → ')]
-    } })),
-  { id: 'O-stack-dim', group: 'mask', show: 'stack-apart', motion: 'no-preference', what: '並存對話框疊著 → 下面那個整塊變暗、只暗一次,壓在 AI 助理上面的那一邊也一樣;上面那個、AI 助理的顏色不變;關掉上面那個就變回來(兩個都在容器裡、下面掛 body、上面掛 body)',
-    run: async ({ page, d }) => {
-      const got = [], near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 3), dim = (c) => c.map((v) => Math.round(v * 0.55)) // 0.55 = 1 − `--overlay` 的 45%(tokens/color/semantic.css)
-      for (const show of ['stack-apart', 'stack-body', 'stack-outer']) {
-        await page.evaluate((id) => window.__show(id), show); await d.settle()
-        const at = (sel) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return [Math.round(r.x + 4), Math.round(r.y + r.height / 2)] }, sel)
-        const ink = async ([x, y]) => [...PNG.sync.read(await page.screenshot({ clip: { x, y, width: 1, height: 1 } })).data.subarray(0, 3)]
-        await page.locator('[data-open="下層"]').click(); await page.locator('[data-ink="下面"]').waitFor({ timeout: WAIT_CAP_MS }); await d.settle()
-        await page.evaluate(() => { document.querySelector('[data-ink="助理"]').style.cssText += ';position:fixed;inset:0 50% 0 0;color:transparent' }) // AI 助理佔左半邊:下面那個對話框一半壓在它上面
-        await d.settle()
-        const where = { 按鈕: await at('[data-ink="下面"]'), ...await page.evaluate(() => { const r = document.querySelector('[data-layer]').getBoundingClientRect(), y = Math.round(document.querySelector('[data-ink="下面"]').getBoundingClientRect().y + 4); return { 右邊: [Math.round(r.right - 8), y], 邊框: [Math.round(r.x), y] } }) }, aside = [20, 20]
-        const seen = async () => { const out = { AI助理: await ink(aside) }; for (const k in where) out[k] = await ink(where[k]); return out }
-        const alone = await seen()
-        await page.locator('[data-open="上層"]').click(); await page.locator('[data-layer="選範本"]').waitFor({ timeout: WAIT_CAP_MS }); await d.settle()
-        const both = await seen(), top = await ink(await at('[data-layer="選範本"] [data-slot="surface-header"]')), clear = await page.evaluate(() => document.querySelector('[data-ink="下面"]').getBoundingClientRect().top > document.querySelector('[data-layer="選範本"]').getBoundingClientRect().bottom)
-        await page.keyboard.press('Escape'); await d.settle(300); const back = await seen()
-        const bad = Object.keys(where).filter((k) => !near(both[k], dim(alone[k]))).map((k) => `${k} ${alone[k]} → ${both[k]}(要 ${dim(alone[k])})`)
-        if (!near(both.AI助理, alone.AI助理)) bad.push(`AI 助理也暗了 ${both.AI助理}`); if (!near(top, [255, 255, 255])) bad.push(`上面那個也暗了 ${top}`)
-        if (!Object.keys(where).every((k) => near(back[k], alone[k]))) bad.push('關掉上面那個還是暗的'); if (!clear) bad.push('前提不成立:按鈕被上面那個蓋住,量不到')
-        got.push([show, bad])
-      }
-      return [got.every(([, bad]) => !bad.length), got.map(([show, bad]) => `${show}:${bad.join('、') || '對'}`).join(';')]
-    } },
   { id: 'O-keep-given', group: 'mask', show: 'keep-given', motion: 'no-preference', what: '`persistentElements` 一直傳(面板收著時回空陣列,或回一直都在的容器):對話框打到一半才打開 AI 面板 → 字還在、面板馬上能打字;收掉面板 → 字還在',
     run: async ({ page, d }) => {
       const got = []
@@ -2164,10 +2136,10 @@ const OPEN_ROWS = [
       const left = await page.evaluate(() => `剩 ${window.__openCount()} 層、焦點在${document.activeElement.dataset.open ?? document.activeElement.tagName}`)
       return [masks === 2 && left === '剩 1 層、焦點在上層', `遮罩 ${masks} 張;點暗處後${left}`]
     } },
-  { id: 'O-over-load', group: 'mask', show: 'over-load', motion: 'no-preference', what: '一進頁面就兩層都開著(重新整理):一般側板、對話框上面的並存對話框、檢視器,並存疊並存 → 上面那個在最上面、焦點在裡面;按 Esc 只關它',
+  { id: 'O-over-load', group: 'mask', show: 'over-load', motion: 'no-preference', what: '一進頁面就兩層都開著(重新整理):一般側板、對話框上面的並存對話框、檢視器 → 上面那個在最上面、焦點在裡面;按 Esc 只關它',
     run: async ({ page, d }) => {
       const got = []
-      for (const [name, show, layer] of [['側板上的對話框', 'over-load', '上層'], ['對話框上的檢視器', 'over-load-viewer', '上層'], ['並存疊並存', 'stack-load', '選範本']]) {
+      for (const [name, show, layer] of [['側板上的對話框', 'over-load', '上層'], ['對話框上的檢視器', 'over-load-viewer', '上層']]) {
         await page.evaluate((id) => window.__show(id), show); await page.locator(`[data-layer="${layer}"]`).waitFor({ timeout: WAIT_CAP_MS }); await d.settle(300)
         const top = await topMost(page, layer), focus = await page.evaluate((id) => document.activeElement.closest('[data-layer]')?.dataset.layer === id ? '焦點在裡面' : '焦點不在裡面', layer)
         await page.keyboard.press('Escape'); await d.settle(300)
@@ -2175,6 +2147,59 @@ const OPEN_ROWS = [
       }
       return [got.every(([, ...rest]) => rest.join() === '在最上面,焦點在裡面,Esc 後剩 1 層'), got.map((r) => r.join(':')).join(';')]
     } },
+  ...[['O-stack-apart', 'both-inside', '下面那個放在頁面裡的容器', ['Esc', '點暗處', '×', '底下先關']], ['O-stack-body', 'both-body', '下面那個掛 body', ['Esc', '點暗處']], ['O-stack-outer', 'both-outer', '下面那個放在頁面裡的容器、上面那個掛 body', ['Esc', '點暗處']], ['O-stack-nested', 'both-nested', '上面那個寫在下面那個裡、用 DialogTrigger 開', ['Esc', '點暗處']],
+    ['O-stack-viewer', 'both-viewer', '上面那個是檢視器', ['Esc', '×']], ['O-stack-load', 'both-load', '一進頁面就兩個都開著:重新整理,或從開著對話框的那一頁換過來', ['Esc', '換頁過來、Esc']]].map(([id, show, how, ways]) => ({ id, group: 'mask', show, motion: 'no-preference', what: `並存對話框上面再開一個並存的(${how})→ 下面那個整塊變暗、只暗一次,上面那個與 AI 助理不暗,助理按得到、打得了字,兩個都還開著;${ways.join('、')} 只關該關的那一個,下面那個變回來、焦點回到打開它的那一顆${ways.includes('點暗處') ? ';再點一下收掉下面那個,焦點不搬' : ''}。上面那個沒傳 persistentElements → 照一般開、蓋住 AI 助理`,
+    run: async ({ page, d }) => {
+      const got = [], up = page.locator('[data-layer="選範本"]'), load = show === 'both-load', viewer = show === 'both-viewer', near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 3)
+      const BLUE = [0, 102, 255], WHITE = [255, 255, 255], dim = (c) => c.map((v) => Math.round(v * 0.55)) // 0.55 = 1 − `--overlay` 的 45%(tokens/color/semantic.css)
+      const state = () => page.evaluate(() => { const help = document.querySelector('[data-ink="助理"]'), r = help.getBoundingClientRect()
+        return `剩 ${window.__openCount()} 層、助理${help.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) && !help.closest('[inert], [aria-hidden="true"]') ? '能用' : '不能用'}` })
+      const open = async (one, turn) => {
+        // 重新整理 = 先回到沒有對話框的頁面;換頁 = 直接從上一個開著的換
+        if (load) { await page.evaluate((from) => window.__show(from), turn ? one : 'plain-open'); await d.settle(300) }
+        await page.mouse.move(1, 1); await page.evaluate((scene) => window.__show(scene), turn ? show + '-turn' : one); await d.settle()
+        if (!load) { await page.locator('[data-open="下層"]').click(); await page.locator('[data-layer="編輯任務"]').waitFor({ timeout: WAIT_CAP_MS }); await d.settle(); await page.locator('[data-open="上層"]').click() }
+        await up.waitFor({ timeout: WAIT_CAP_MS }); await d.settle(300)
+      }
+      await open(`${show}-plain`)
+      const plain = `${await topMost(page, '選範本')}、${await state()}`; got.push(['沒傳的', plain === '在最上面、剩 2 層、助理不能用' ? [] : [`${plain}(要在最上面、剩 2 層、助理不能用)`]])
+      for (const way of ways) {
+        await open(show, way.startsWith('換頁')); const bad = [], under = way === '底下先關'
+        const now = `${await topMost(page, '選範本')}、${await state()}`; if (now !== '在最上面、剩 2 層、助理能用') { got.push([way, [`${now}(要在最上面、剩 2 層、助理能用)`]]); continue }
+        // AI 助理佔左半邊:下面那個一半壓在它上面。只看畫面上的顏色,不管是誰把它弄暗的
+        await page.evaluate(() => { document.querySelector('[data-ink="助理"]').parentElement.style.cssText += ';position:fixed;inset:0 50% 0 0;background:#fff' }); await page.mouse.move(1, 1); await d.settle()
+        const spots = await page.evaluate(() => { const box = (sel) => document.querySelector(sel).getBoundingClientRect(), blue = box('[data-ink="下面"]'), low = box('[data-layer="編輯任務"]'), high = box('[data-layer="選範本"]'), head = document.querySelector('[data-layer="選範本"] [data-slot="surface-header"]')?.getBoundingClientRect()
+          return { 助理: [20, Math.round(innerHeight - 20)], 頁面: [innerWidth - 20, innerHeight - 20], 按鈕: [Math.round(blue.x + 4), Math.round(blue.y + blue.height / 2)], 右邊: [Math.round(low.right - 8), Math.round(blue.y + 4)], ...(head && { 上面: [Math.round(head.x + 4), Math.round(head.y + head.height / 2)] }), 露出: blue.top > high.bottom, 壓著: blue.x < innerWidth / 2 && low.right > innerWidth / 2 } })
+        if (!viewer && !(spots.露出 && spots.壓著 && spots.上面)) bad.push('前提不成立:下面那個沒有露出來、沒有一半壓在助理上,量不到')
+        const look = async (want) => { const shot = PNG.sync.read(await page.screenshot({ caret: 'hide' })); for (const [k, color] of Object.entries(want)) { const [x, y] = spots[k], at = [...shot.data.subarray((y * shot.width + x) * 4, (y * shot.width + x) * 4 + 3)]; if (!near(at, color)) bad.push(`${k} ${at}(要 ${color})`) } }
+        await look({ 助理: WHITE, ...(!viewer && { 按鈕: dim(BLUE), 右邊: dim(WHITE), 上面: WHITE, 頁面: dim(dim(WHITE)) }) })
+        // 真的按、真的打
+        await page.evaluate(() => { window.__asked = 0; document.querySelector('[data-ink="助理"]').addEventListener('click', () => { window.__asked++ }) })
+        await page.locator('[data-ink="助理"]').click({ timeout: 2000 }).catch(() => {}); await page.locator('[aria-label="訊息"]').click({ timeout: 2000 }).catch(() => {}); await page.keyboard.type('hi'); await d.settle(300)
+        const talk = await page.evaluate(() => `按到 ${window.__asked} 次、打了「${document.querySelector('[aria-label="訊息"]').value}」、剩 ${window.__openCount()} 層`); if (talk !== '按到 1 次、打了「hi」、剩 2 層') bad.push(`助理${talk}(要按到 1 次、打了「hi」、剩 2 層)`)
+        if (under) {
+          await up.locator('input').fill('打到一半', { timeout: 2000 }).catch(() => {}); await page.evaluate(() => window.__under()); await d.settle(300)
+          const left = `${await state()}、字「${await up.locator('input').inputValue({ timeout: 2000 }).catch(() => '沒了')}」`; if (left !== '剩 1 層、助理能用、字「打到一半」') bad.push(`底下關掉後${left}(要剩 1 層、助理能用、字還在)`)
+        }
+        // 從助理回到上面那個再收。檢視器替助理讓開過:滑鼠照真的移過去,觸控沒有移動、直接按下
+        const [cx, cy] = await up.evaluate((el) => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })
+        if (!viewer) await up.locator('input').click({ timeout: 2000 }).catch(() => {})
+        else if (way === '×') { const cdp = await page.context().newCDPSession(page); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await cdp.detach() }
+        else { await page.mouse.move(cx, cy, { steps: 3 }); await page.mouse.click(cx, cy) }
+        await d.settle(); if (await page.evaluate(() => window.__openCount()) !== (under ? 1 : 2)) bad.push(`從助理按回上面那個就關了,${await state()}`)
+        if (way === '點暗處') await page.mouse.click(page.viewportSize().width - 20, page.viewportSize().height - 20); else if (way === '×') { await page.mouse.move(cx, cy); await up.locator('[data-dismiss]').first().click({ timeout: 2000 }).catch(() => {}) } else await page.keyboard.press('Escape')
+        await page.mouse.move(1, 1); await d.settle(300)
+        // 一進頁面就開著的沒有人打開它、底下先關掉的那一顆也跟著不見:焦點不在這裡量
+        const free = load || under, after = `上面${await up.count() ? '還在' : '關了'}、${await state()}${free ? '' : `、焦點在${await page.evaluate(() => document.activeElement.dataset.open ?? document.activeElement.tagName)}`}`, end = `上面關了、剩 ${under ? 0 : 1} 層、助理能用${free ? '' : '、焦點在上層'}`
+        if (after !== end) bad.push(`之後${after}(要${end})`); else if (!under) await look({ 助理: WHITE, 按鈕: BLUE, 右邊: WHITE, ...(!viewer && { 頁面: dim(WHITE) }) })
+        if (way === '點暗處' && !bad.length) { // 下面那個是從頁面打開的:再點一下收掉它,焦點不搬
+          await page.mouse.click(page.viewportSize().width - 20, page.viewportSize().height - 20); await d.settle(300)
+          const last = `${await state()}、焦點在${await page.evaluate(() => document.activeElement === document.body ? '頁面' : document.activeElement.dataset.open ?? document.activeElement.tagName)}`; if (last !== '剩 0 層、助理能用、焦點在頁面') bad.push(`再點一下${last}(要剩 0 層、助理能用、焦點在頁面)`)
+        }
+        got.push([way, bad])
+      }
+      return [got.every(([, bad]) => !bad.length), got.map(([way, bad]) => `${way}:${bad.join('、') || '對'}`).join(';')]
+    } })),
   { id: 'O-ask-open', group: 'mask', show: 'ask-inside', motion: 'no-preference', what: '打開並存對話框、檢視器的同一下也打開確認框:寫在裡面、並排寫在後面的 → 確認框在最上面、按別處按到的是它的遮罩;答完照舊並存(AI 助理能用)、內容只掛一次。底下另有一般對話框的也一樣。並排寫在前面的先登記、在底下 → 檢視器在最上面',
     run: async ({ page, d }) => {
       const got = []
@@ -2236,7 +2261,26 @@ const OPEN_ROWS = [
       }
       return [!bad.length, bad.join(';') || `${measured} 種都按得到本體`]
     } },
-  { id: 'O-load-order', group: 'mask', show: 'load-stage', motion: 'no-preference', what: '一進頁面就都開著的側板、並存對話框(放在一開始就有的容器裡、或掛在 body),有沒有再加並排寫在最後的確認框 → 並存的那一個在最上面,看得到的最上面那層就是按得到的那層',
+  // 上面那個收到一半,底下打開了另一個,再把它打開 = 重新打開一次:底下現在有對話框了
+  { id: 'O-reopen-over', group: 'mask', show: 'again-並存對話框', motion: 'no-preference', what: '並存對話框、檢視器收到一半,另一個並存對話框打開了,再把它打開 → 它在最上面、按得到,AI 助理照樣能用;Esc 先關它、再關另一個',
+    run: async ({ page, d }) => {
+      const got = []
+      for (const kind of ['並存對話框', '並存檢視器']) for (const motion of ['no-preference', 'reduce']) {
+        await page.emulateMedia({ reducedMotion: motion }); await page.evaluate((id) => window.__show(id), `again-${kind}-two`); await d.settle()
+        await page.evaluate(() => window.__again(true, '上面')); await page.locator('[data-layer="上面"][data-state="open"]').waitFor({ timeout: WAIT_CAP_MS }); await d.settle()
+        await page.evaluate(() => new Promise((done) => { const frame = () => new Promise(requestAnimationFrame); window.__again(false, '上面'); frame().then(frame).then(() => { window.__again(true, '底下'); return frame().then(frame) }).then(() => { window.__again(true, '上面'); done() }) }))
+        await page.locator('[data-layer="上面"][data-state="open"]').waitFor({ timeout: WAIT_CAP_MS }); await d.settle(300)
+        const look = () => page.evaluate(() => {
+          const hit = (el) => { const box = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)) }, layers = [...document.querySelectorAll('[data-layer][data-state="open"]')]
+          return `${layers.filter(hit).map((el) => el.dataset.layer).join('、') || '沒有一層'}按得到,共 ${layers.length} 層,助理${document.querySelector('[data-open="助理"], [data-ink="助理"], aside button').closest('[inert], [aria-hidden="true"]') ? '停用了' : '能用'}`
+        })
+        const seen = [await look()]; for (let n = 0; n < 2; n++) { await page.keyboard.press('Escape'); await d.settle(400); seen.push(await look()) }
+        got.push([kind + (motion === 'reduce' ? '(減少動態)' : ''), seen.join(' → ')])
+      }
+      const want = '上面按得到,共 2 層,助理能用 → 底下按得到,共 1 層,助理能用 → 沒有一層按得到,共 0 層,助理能用'
+      return [got.every(([, one]) => one === want), got.map(([name, one]) => name + ':' + (one === want ? '對' : one)).join(';') + `(要 ${want})`]
+    } },
+  { id: 'O-load-order', group: 'mask', show: 'load-stage', motion: 'no-preference', what: '一進頁面就都開著的側板、並存對話框(放在一開始就有的容器裡、或掛在 body),有沒有再加並排寫在最後的確認框 → 寫在最後的那一個在最上面,看得到的最上面那層就是按得到的那層',
     run: async ({ page, d }) => {
       const got = []
       for (const [name, show] of [['側板、放容器裡', 'load-stage'], ['再加確認框', 'load-three'], ['再加確認框、放容器裡', 'load-three-stage']]) {
@@ -2246,7 +2290,7 @@ const OPEN_ROWS = [
           return seen.dataset.layer + (seen.closest('[inert]') || getComputedStyle(seen).pointerEvents === 'none' ? '按不到' : '按得到')
         })])
       }
-      return [got.every(([, one]) => one === '編輯任務按得到'), got.map((one) => one.join(':')).join(';') + '(要 編輯任務按得到)']
+      return [got.map(([, one]) => one).join() === '編輯任務按得到,確認按得到,確認按得到', got.map((one) => one.join(':')).join(';') + '(要 編輯任務、確認、確認,都按得到)']
     } },
   { id: 'O-ask-frame', group: 'mask', show: 'ask-frame', motion: 'no-preference', what: '並存對話框開著,確認框掛在整頁的外框上(後來跳出來、同一下就跳出來)→ 按得到、焦點在裡面;產品自己掛在同一個容器裡、外框上的小層也不停用',
     run: async ({ page, d }) => {
@@ -2265,19 +2309,6 @@ const OPEN_ROWS = [
       }
       return [got[0] === '小層能用、能用,焦點在確認,按「放棄」後剩 1 層' && got[1] === '焦點在確認,按「放棄」後剩 1 層', got.join(';')]
     } },
-  { id: 'O-stack-body', group: 'mask', show: 'stack-body', motion: 'no-preference', what: '並存疊並存,下面那個掛在 body、上面那個放進頁面裡的容器 → 上面那個在最上面、焦點在欄位裡;按 Esc、點暗處都只關它,焦點回到打開它的那一顆',
-    run: async ({ page, d }) => {
-      const got = []; await d.settle(); await page.locator('[data-open="下層"]').click(); await page.locator('[data-layer="編輯任務"]').waitFor({ timeout: WAIT_CAP_MS }); await d.settle()
-      for (const how of ['Esc', '點']) {
-        await page.locator('[data-open="上層"]').click(); await page.locator('[data-layer="選範本"]').waitFor({ timeout: WAIT_CAP_MS }); await d.settle()
-        const top = await topMost(page, '選範本'), focus = await page.evaluate(() => document.activeElement.getAttribute('aria-label') ?? document.activeElement.tagName)
-        if (how === '點') await page.mouse.click(20, page.viewportSize().height - 20); else await page.keyboard.press('Escape')
-        await d.settle(300)
-        got.push([how, top, `焦點在${focus}`, await page.evaluate(() => `剩 ${window.__openCount()} 層、焦點在${document.activeElement.dataset.open ?? document.activeElement.tagName}`)])
-        if (await page.evaluate(() => window.__openCount()) !== 1) break // 上面那個關不掉(或兩個一起關了)就按不到下一輪
-      }
-      return [got.every(([, ...rest]) => rest.join() === '在最上面,焦點在選範本,剩 1 層、焦點在上層'), got.map((r) => r.join(':')).join(';')]
-    } },
   { id: 'O-keep-gone', group: 'mask', show: 'keep-gone', motion: 'no-preference', what: '自己記開關的並存對話框開著、欄位打到一半,AI 面板收掉、不再傳保留區 → 對話框與打的字都留著、產品沒收到關閉;面板回來也一樣,Esc 關得掉',
     run: async ({ page, d }) => {
       await d.settle(); await page.locator('[data-open="對話框"]').click(); await page.locator('[role="dialog"]').waitFor({ timeout: WAIT_CAP_MS }); await d.settle()
@@ -2286,6 +2317,40 @@ const OPEN_ROWS = [
       await page.keyboard.press('Escape'); await d.settle(300)
       const left = await page.evaluate(() => window.__openCount()), told = await page.evaluate(() => window.__told.join('、'))
       return [got.every((r) => r === '1 層、結帳改版') && left === 0 && told === '開、關', `面板收掉剩 ${got[0]};回來剩 ${got[1]};Esc 後剩 ${left} 層,產品收到:${told}`]
+    } },
+  { id: 'O-stack-three', group: 'mask', show: 'three', motion: 'no-preference', what: '三個並存的對話框一個疊一個 → 下面兩個都只暗一次(疊幾個都一樣,壓在 AI 助理上面的那半邊也是),最上面那個與 AI 助理不暗;關掉一層,新的最上面變回來',
+    run: async ({ page, d }) => {
+      const got = [], near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 3), BLUE = [0, 102, 255], DIM = BLUE.map((v) => Math.round(v * 0.55))
+      await d.settle(); await page.evaluate(() => { document.querySelector('[data-ink="助理"]').parentElement.style.cssText += ';position:fixed;inset:0 50% 0 0;background:#fff' })
+      for (const n of [1, 2, 3, 2]) {
+        await page.evaluate((k) => window.__layers(k), n); await page.waitForFunction((k) => window.__openCount() === k, n, { timeout: WAIT_CAP_MS }).catch(() => {}); await page.mouse.move(1, 1); await d.settle(400)
+        const spots = await page.evaluate(() => [...document.querySelectorAll('[data-layer][data-state="open"]')].map((el) => { const r = el.querySelector('[data-ink]').getBoundingClientRect(), over = [...document.querySelectorAll('[data-layer][data-state="open"]')].some((other) => { const o = other.getBoundingClientRect(); return other !== el && o.height < el.getBoundingClientRect().height && o.bottom > r.y }); return { x: Math.round(r.x + 4), y: Math.round(r.y + r.height / 2), over, left: r.x < innerWidth / 2 } }))
+        if (spots.length !== n || spots.some((s) => s.over || !s.left)) { got.push(`${n} 層:前提不成立 ${JSON.stringify(spots)}`); continue }
+        const shot = PNG.sync.read(await page.screenshot({ caret: 'hide' })), at = (x, y) => [...shot.data.subarray((y * shot.width + x) * 4, (y * shot.width + x) * 4 + 3)]
+        const bad = spots.flatMap(({ x, y }, i) => { const want = i === n - 1 ? BLUE : DIM, ink = at(x, y); return near(ink, want) ? [] : [`第${i + 1}個 ${ink}(要 ${want})`] }), help = at(20, shot.height - 20)
+        if (!near(help, [255, 255, 255])) bad.push(`助理 ${help}`)
+        got.push(`${n} 層:${bad.join('、') || '對'}`)
+      }
+      return [got.every((one) => one.endsWith(':對')), got.join(';')]
+    } },
+  { id: 'O-over-panel', group: 'mask', show: 'in-panel', motion: 'no-preference', what: '並存的對話框寫在還開著的小面板裡 → 照樣並存:蓋在小面板上面,AI 助理按得到、打得了字;按 Esc 只關它,小面板還開著、焦點回到打開它的那一顆',
+    run: async ({ page, d }) => {
+      const up = page.locator('[data-layer="上層"]'), got = []
+      await d.settle(); await page.locator('[data-open="小面板"]').click(); await page.locator('[data-open="上層"]').click(); await up.waitFor({ timeout: WAIT_CAP_MS }); await d.settle(300)
+      got.push(await topMost(page, '上層'))
+      await page.locator('[aria-label="訊息"]').click({ timeout: 2000 }).catch(() => {}); await page.keyboard.type('hi'); await d.settle(300)
+      got.push(await page.evaluate(() => `打了「${document.querySelector('[aria-label="訊息"]').value}」、對話框${document.querySelector('[data-layer="上層"]') ? '還在' : '關了'}`))
+      await up.locator('input').click({ timeout: 2000 }).catch(() => {}); await page.keyboard.press('Escape'); await d.settle(400)
+      got.push(await page.evaluate(() => `對話框${document.querySelector('[data-layer="上層"]') ? '還在' : '關了'}、小面板${document.querySelector('[data-open="上層"]') ? '還在' : '關了'}、焦點在${document.activeElement.dataset.open ?? document.activeElement.tagName}`))
+      return [got.join() === '在最上面,打了「hi」、對話框還在,對話框關了、小面板還在、焦點在上層', got.join(' → ')]
+    } },
+  { id: 'O-over-gone', group: 'mask', show: 'over-dialog', motion: 'no-preference', what: '一般對話框上面開著並存的那一個、欄位打到一半,底下那個先關掉 → 不改判:字還在、AI 助理等它關掉才按得到;按 Esc 關它',
+    run: async ({ page, d }) => {
+      const up = page.locator('[data-layer="上層"]'), look = () => page.evaluate(() => { const help = document.querySelector('[data-ink="助理"]'), r = help.getBoundingClientRect(); return `剩 ${window.__openCount()} 層、助理${help.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) ? '按得到' : '按不到'}` }), got = []
+      await d.settle(); await page.locator('[data-open="上層"]').click(); await up.waitFor({ timeout: WAIT_CAP_MS }); await d.settle(300)
+      await up.locator('input').fill('打到一半'); await page.evaluate(() => window.__under()); await d.settle(400)
+      got.push(`${await look()}、字「${await up.locator('input').inputValue({ timeout: 2000 }).catch(() => '沒了')}」`); await page.keyboard.press('Escape'); await d.settle(400); got.push(await look())
+      return [got.join() === '剩 1 層、助理按不到、字「打到一半」,剩 0 層、助理按得到', got.join(' → ')]
     } },
   { id: 'O-over-swap', group: 'mask', show: 'over-swap', motion: 'no-preference', what: '同一下關掉一般對話框、打開並存的那一個 → 照舊並存:AI 助理按得到、按了不關',
     run: async ({ page, d }) => {
@@ -2537,93 +2602,101 @@ const OPEN_MUTANTS = [
   { id: 'outside-press-by-motion', group: 'outside', what: '用收起動畫播了多久來判:頁面忙、動畫還沒開始播的時候按外面還是叫', file: 'lib/outside-while-open.ts', red: ['O-outside-press'],
     apply: (src) => replaceOnce(src, /from\.timeStamp > turnedAt\.get\(node\)!/, 'event.timeStamp - from.timeStamp < (node.getAnimations?.().pop()?.currentTime as number)') },
   { id: 'keep-trigger-owns', group: 'mask', what: '打開它的那一顆在常駐區裡,就把這個對話框自己也當成常駐區開出來的浮層:裡面按 Esc 關不掉(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-trigger'],
-    apply: (src) => replaceOnce(src, /!chain\.includes\(self!\) && /, '') },
+    apply: (src) => replaceOnce(src, /, \.\.\.floats\], stay/, ', ...floats, ...(mountedOf(keep).slice(1).some((el) => el.querySelector(`[aria-controls="${body.id}"]`)) ? [body] : [])], stay') },
   { id: 'mask-focus-lost', group: 'mask', what: '按在遮罩上照瀏覽器預設:焦點掉到頁面本身(修前)', file: 'lib/press-run.ts', red: ['O-mask-dialog', 'O-mask-sheet', 'O-mask-popover', 'O-mask-dirty', 'O-mask-coexist', 'O-mask-coexist-outer', 'O-mask-back', 'O-mask-back-sheet', 'O-mask-back-coexist'],
     apply: (src) => replaceOnce(src, /if \(shell\)/, 'if (false)') },
   { id: 'mask-back-to-shell', group: 'mask', what: '點遮罩時焦點先到外框,問的那一框就認外框是打開它的:留下來回不到寫到一半的那一欄(修前)', file: 'lib/overlay-focus-return.ts', red: ['O-mask-back', 'O-mask-back-sheet', 'O-mask-back-coexist'],
     apply: (src) => replaceOnce(src, /!pressedIn\(el\) && el\?\.contains\(focus!\) \? focus! : el/, 'el') },
   { id: 'mask-back-any-press', group: 'mask', what: '不看按在框外還是框裡:按框裡別處離開那一欄再打開的,留下來也被送回那一欄', file: 'lib/overlay-focus-return.ts', red: ['O-mask-back', 'O-mask-back-sheet', 'O-mask-back-coexist'],
     apply: (src) => replaceOnce(src, /!pressedIn\(el\) && (?=el\?\.contains)/, '') },
-  { id: 'mask-coexist-inert', group: 'mask', what: '並存對話框自己的遮罩也被停用,按下去穿過它打到頁面(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-mask-coexist', 'O-mask-coexist-outer', 'O-stack-apart', 'O-stack-nested', 'O-stack-body'],
-    apply: (src) => replaceOnce(src, /, later = layers\.slice\(([^\n]*?)\)\n/, ', later = layers.slice(($1) + 1)\n') },
+  { id: 'mask-coexist-inert', group: 'mask', what: '並存對話框自己的遮罩也被停用,按下去穿過它打到頁面(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-mask-coexist', 'O-mask-coexist-outer'],
+    apply: (src) => replaceOnce(src, /\.\.\.\(self \? partsOf\(self\) : \[\]\), /, '') },
   // AI 面板的遮罩也被當成旁邊那個對話框的 → 先被接走、面板自己不處理,焦點沒到外框
   { id: 'mask-coexist-beside', group: 'mask', what: '並存的遮罩只找旁邊那一個,分兩段時外段旁邊不是對話框', file: 'lib/press-run.ts', red: ['O-mask-coexist-outer', 'O-mask-agent-over'],
-    apply: (src) => replaceOnce(src, /(target\.closest\?\.\('\[data-coexistence-mask\]'\)) && document\.querySelector\([^\n]*\)/, '$1?.nextElementSibling') },
-  { id: 'stack-below-bright', group: 'mask', what: '下面那個本體不自己變暗:遮罩在它下面一層,亮著卻按不到(修前)', file: 'styles/base.css', red: ['O-stack-dim'],
-    css: '[data-coexistence-covered]::after { content: none !important }' },
-  { id: 'stack-dim-by-mask', group: 'mask', what: '遮罩跟本體同一層、靠先後蓋住下面那個:沒壓在 AI 助理上的部分暗兩次', file: 'lib/overlay-coexistence.ts', red: ['O-stack-dim'],
-    apply: (src) => replaceOnce(src, /'fixed inset-0 z-30 bg-overlay'/, "'fixed inset-0 z-40 bg-overlay'") },
-  { id: 'stack-dim-sibling', group: 'mask', what: '下面那個放在頁面裡的容器時認不到上面還有一個(只有掛在 body 的會變暗)', file: 'lib/overlay-coexistence.ts', red: ['O-stack-dim'],
-    apply: (src) => replaceOnce(src, /(?<=const body = )mask\.nextElementSibling/, '(mask.parentNode === document.body ? mask.nextElementSibling : null)') },
-  { id: 'stack-dim-outer', group: 'mask', what: '只認同一個容器裡的:下面那個在頁面裡的容器、上面那個掛在 body 時不變暗', file: 'lib/overlay-coexistence.ts', red: ['O-stack-dim'],
-    apply: (src) => replaceOnce(src, /over\.parentNode === document\.body\)\)/, 'false))') },
+    apply: (src) => replaceOnce(src, /shell = layer\?\.host && layer\.body/, 'shell = mask?.matches(\'[data-coexistence-mask]\') ? mask.nextElementSibling : layer?.host && layer.body') },
   { id: 'keep-given-frozen', group: 'mask', what: '要保留的只在打開那一刻問一次:後來才出現的 AI 面板按不到', file: 'lib/overlay-coexistence.ts', red: ['O-keep-given'],
-    apply: (src) => replaceOnce(replaceOnce(src, /const kept = mountedOf\(keep\), last/, 'const kept = (applied.current as any)?.first ?? mountedOf(keep), last'), /applied\.current = \{ stay, /, 'applied.current = { ...{ first: kept }, stay, ') },
+    apply: (src) => replaceOnce(replaceOnce(src, /\[\.\.\.mountedOf\(keep\)\.slice\(1\)/, '[...((last as any)?.first ?? mountedOf(keep).slice(1))'), /applied\.current = \{ floats, /, 'applied.current = { ...{ first: (last as any)?.first ?? mountedOf(keep).slice(1) }, floats, ') },
   { id: 'keep-undo-first', group: 'mask', what: '重畫一次就先放開整頁、再停用一次:頁面大時打一個字就要整頁重算樣式', file: 'lib/overlay-coexistence.ts', red: ['O-keep-inline'],
     apply: (src) => replaceOnce(src, /const undo = suppressOutside\(\(\) => stay\)/, 'last?.undo(); const undo = suppressOutside(() => stay)') },
   // 後來疊上來的那一層被停用 → 「要放棄修改?」的「取消」被遮罩擋住;按 Esc 關不掉上面那層,下面那個就一直暗著;收到一半再打開,上面那層也按不到
-  { id: 'keep-late-off', group: 'mask', what: '重畫、換掉保留的節點時整頁重做,連後來疊上來的確認框、下拉也停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-inline', 'O-keep-swap', 'O-keep-page', 'O-stack-apart', 'O-stack-nested', 'O-over-load', 'O-ask-open', 'O-ask-frame', 'O-stack-body', 'O-mask-back-coexist', 'O-stack-dim', 'O-reopen-on-top'],
-    apply: (src) => replaceOnce(src, /, \.\.\.around\.filter\([^\n]*?\)\)\]/, ', ...later.slice(0, 1)]') },
+  { id: 'keep-late-off', group: 'mask', what: '重畫、換掉保留的節點時整頁重做,連後來疊上來的確認框、下拉也停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-inline', 'O-keep-swap', 'O-keep-page', 'O-ask-open', 'O-ask-frame', 'O-mask-back-coexist', 'O-reopen-on-top'],
+    apply: (src) => replaceOnce(src, /\.\.\.others\(\)\]/, '...(last ? mountedOf(keep).slice(1) : others())]') },
   { id: 'keep-late-frame', group: 'mask', what: '只認掛在 body、這個對話框容器裡的層,掛在整頁外框的確認框照樣停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-ask-frame'],
-    apply: (src) => replaceOnce(src, /, \.\.\.layers, \.\.\.shown\]/, ', ...layers.filter((el) => [document.body, kept[0]?.parentElement].includes(el.parentElement!)), ...shown]') },
+    apply: (src) => replaceOnce(src, /layersBeside\(self\)\.flatMap\(partsOf\)/, '$&.filter((el) => [document.body, body.parentElement?.parentElement].includes(el.parentElement!))') },
   { id: 'keep-page-shown', group: 'mask', what: '沒停用的地方新長出來的都當成浮層:換頁後那一塊沒停用', file: 'lib/overlay-coexistence.ts', red: ['O-keep-page'],
-    apply: (src) => replaceOnce(src, /el instanceof Element && \/\^\[af\]\/\.test\(getComputedStyle\(el\)\.position\)/, 'el instanceof Element') },
+    apply: (src) => replaceOnce(src, /\(target === document\.body \|\| isFloat\(el\)\) && /, '') },
   { id: 'keep-late-shown', group: 'mask', what: '產品自己掛在整頁外框上的小層當成新的頁面,跟著停用', file: 'lib/overlay-coexistence.ts', red: ['O-ask-frame'],
-    apply: (src) => replaceOnce(src, /, \.\.\.shown\]/, ']') },
+    apply: (src) => replaceOnce(src, /, \.\.\.floats\], stay/, '], stay') },
   { id: 'keep-page-late', group: 'mask', what: '外殼裡新長出來的頁面也當成後來疊上來的層:換頁後那一塊沒停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-page'],
-    apply: (src) => replaceOnce(src, /\[\.\.\.document\.body\.children, /, '[...ancestorsOf(kept[0]).flatMap((el) => [...el.children]), ') },
+    apply: (src) => replaceOnce(src, /\(target === document\.body \|\| isFloat\(el\)\)/, '(target.contains(now.stay[0]) || isFloat(el))') },
   { id: 'keep-page-unwatched', group: 'mask', what: '對話框自己沒重畫時不看頁面:換頁後新的那一塊沒停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-page', 'O-ask-frame'],
     apply: (src) => replaceOnce(src, /\n    watch\.observe\([^\n]*\n/, '\n') },
   { id: 'keep-own-replaces', group: 'mask', what: '產品自己掛的點外面回呼把常駐區那一道換掉:按 AI 助理就把對話框關掉(修前)', file: 'lib/press-run.ts', red: ['O-keep-own'],
     apply: (src) => replaceOnce(src, /if \(event\.defaultPrevented \|\| !keeps/, 'if (handler || event.defaultPrevented || !keeps') },
-  { id: 'over-modal-under', group: 'mask', what: '底下有一般對話框時照樣用並存的層級:上面那個整個被蓋住(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-over-modal', 'O-over-own', 'O-over-load', 'O-ask-open', 'O-load-order'],
-    apply: (src) => replaceOnce(src, /openAfter\(MODAL_MASK\) \? 2 : /, '') },
-  { id: 'over-modal-early', group: 'mask', what: '同一下關掉的一般對話框也算還在底下:並存的那一個變成一般對話框,AI 助理按不到', file: 'lib/overlay-coexistence.ts', red: ['O-over-swap', 'O-load-order'],
-    apply: (src) => replaceOnce(src, /\n  useLayoutEffect\(\(\) => \{ if \(fresh && over\)[^\n]*/, '') },
+  { id: 'over-modal-under', group: 'mask', what: '底下有一般對話框時照樣用並存的層級:上面那個整個被蓋住(修前)', file: 'lib/overlay-order.ts', red: ['O-over-modal', 'O-over-own', 'O-over-load', 'O-ask-open', 'O-load-order'],
+    apply: (src) => replaceOnce(src, /opensBelow\(layer\)\.some\(\(\{ level \}\) => level === MODAL_LEVEL\)/, 'false') },
+  { id: 'over-modal-early', group: 'mask', what: '同一下關掉的一般對話框也算還在底下:並存的那一個變成一般對話框,AI 助理按不到', file: 'lib/overlay-order.ts', red: ['O-over-swap', 'O-load-order'],
+    apply: (src) => replaceOnce(src, /opensBelow\(layer\)\.some\(\(\{ level \}\) => level === MODAL_LEVEL\)/, 'layers.slice(0, layers.indexOf(layer)).some((under) => !!under.host && under.level === MODAL_LEVEL)') },
   // 晚一次提交 → 所有「同一下打開兩層」的都反過來:一起再打開的、確認框掛在外框上的
   { id: 'ask-under-late', group: 'mask', what: '並存的那一個晚一次提交才開:同一下打開、並排寫在後面的確認框先掛上,反而被它蓋住', file: 'components/Dialog/dialog.tsx', red: ['O-ask-open', 'O-reopen-on-top', 'O-ask-frame'],
     apply: (src) => replaceOnce(replaceOnce(src, /  const seen = useCoexistOpen\(open, persistentElements\)/, '  const [late, setLate] = React.useState(false); React.useLayoutEffect(() => setLate(open), [open])\n$&'), /open=\{open\} onOpenChange=\{setOpen\}/, 'open={open && (late || !persistentElements)} onOpenChange={setOpen}') },
   { id: 'area-gives-back', group: 'mask', what: '並存區域不見就把開關交還給 Radix:它手上是舊的那一份,觸發鈕第一下打不開、關掉後自己跳出來', file: 'components/Dialog/dialog.tsx', red: ['O-area-flips', 'O-plain-open'],
     apply: (src) => replaceOnce(src, /open=\{open\} onOpenChange=\{setOpen\}/, 'open={persistentElements || seen.keep ? open : openProp} defaultOpen={defaultOpen} onOpenChange={setOpen}') },
   { id: 'parts-apart', group: 'mask', what: '遮罩、本體各自掛上各自拿掉(Radix 原樣):收到一半又打開,遮罩接在容器最後、蓋住自己的本體', file: 'lib/overlay-portal.tsx', red: ['O-over-own', 'O-reopen-on-top'],
-    apply: (src) => replaceOnce(src, /(<Portal \{\.\.\.props\}>)(<Layer layerRef=\{layerRef\}>)\{props\.children\}(<\/Layer>)/, '$1{Array.isArray(props.children) ? React.Children.map(props.children, (one) => one && $2{one}$3) : $2{props.children}$3}') },
-  { id: 'reopen-judged-again', group: 'mask', what: '收起動畫還在播就再打開時重判一次:一起再打開的上面那層算成在底下,底下那層換成一般對話框、蓋到上面', file: 'lib/overlay-coexistence.ts', red: ['O-reopen-on-top'],
-    apply: (src) => replaceOnce(replaceOnce(src, / && !body\.current\?\.deref\(\)\?\.isConnected/, ''), /if \(!next \|\| next === body\.current\?\.deref\(\)\) return/, 'if (!next) return') },
-  { id: 'over-in-place', group: 'mask', what: '掛上之後才改成一般對話框時只換內容、不換位置:Radix 記的先後跟畫面相反,看得到的那一層按不到', file: 'lib/overlay-coexistence.ts', red: ['O-load-order'],
-    apply: (src) => replaceOnce(src, /under > 1 \? n \+ 1 : n/, 'n') },
-  { id: 'container-early', group: 'mask', what: '指定了容器的早一輪掛上:一進頁面就兩層都開著時,寫在後面、放在容器裡的那一個反而在底下(修前)', file: 'lib/overlay-portal.tsx', red: ['O-load-order'],
-    apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /OverlayPortalLayer\(\{ layerRef,/, 'OverlayPortalLayer({ now, layerRef,'), /useState\(false\)/, 'useState(now)'), /<Layer (?=layerRef=\{layerRef\}>\{props\.children\})/, '<Layer {...{ now: !!props.container } as any} ') },
+    apply: (src) => replaceOnce(src, /(<Portal \{\.\.\.props\}>)(<Layer \{\.\.\.layerProps\}>)\{props\.children\}(<\/Layer>)/, '$1{Array.isArray(props.children) ? React.Children.map(props.children, (one) => one && $2{one}$3) : $2{props.children}$3}') },
+  { id: 'reopen-judged-again', group: 'mask', what: '開著時底下有變就重判一次:底下那個先關掉,上面這個就換成並存、打到一半的字不見', file: 'lib/overlay-coexistence.ts', red: ['O-over-gone'],
+    apply: (src) => replaceOnce(src, /    setHow\(\{ coexist: [^\n]*\n/, '$&    let last = forced; watchLayers(() => { const now = wants && hasModalBelow(layer); if (now === last) return; last = now; layer.level = now ? MODAL_LEVEL : COEXIST_LEVEL; setHow({ coexist: !!latest.current && !now, forced: now }) })\n') },
+  { id: 'container-early', group: 'mask', what: '指定了容器的排在最前面:一進頁面就兩層都開著時,寫在後面、放在容器裡的那一個反而在底下(修前)', file: 'lib/overlay-order.ts', red: ['O-load-order'],
+    apply: (src) => replaceOnce(src, /(layers = )(\[\.\.\.layers\.filter\(\(other\) => !later\.includes\(other\)\), layer, \.\.\.later\])/, '$1layer.container ? [layer, ...layers] : $2') },
   { id: 'plain-open-early', group: 'mask', what: '沒傳 open 時當場就通知,不等畫完:通知關掉時它還開著', file: 'lib/overlay-open-state.ts', red: ['O-plain-open'],
     apply: (src) => replaceOnce(src, /onChange \}\)\n(  return \[!!open, \(next: boolean\) =>) (setOpen\(\(was\) => next && !was\))/, 'onChange: prop === undefined ? undefined : onChange })\n$1 { if (prop === undefined) onChange?.(next); $2 }') },
   { id: 'plain-open-null', group: 'mask', what: 'open 傳 null 變成沒傳:產品沒接的那一下,觸發鈕自己把它打開', file: 'lib/overlay-open-state.ts', red: ['O-plain-open'],
     apply: (src) => replaceOnce(src, /\(\{ prop, /, '({ prop: prop ?? undefined, ') },
   { id: 'over-own-maskless', group: 'mask', what: '照一般對話框開的那一次,Dialog 寫 modal={false} 的照舊不是 modal:沒有遮罩,按一下兩層一起關(修前)', file: 'components/Dialog/dialog.tsx', red: ['O-over-own'],
-    apply: (src) => replaceOnce(src, /seen\.over === 2 \|\| \(modalProp \?\? true\)/, 'modalProp ?? true') },
+    apply: (src) => replaceOnce(src, /\(seen\.forced \|\| \(modalProp \?\? true\)\)/, '(modalProp ?? true)') },
   { id: 'over-load-late', group: 'mask', what: '只看打開的那一刻:一進頁面就兩層都開著時,底下那個還沒掛上,上面那個照並存開、被蓋住(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-over-own', 'O-over-load', 'O-ask-open', 'O-load-order'],
-    apply: (src) => replaceOnce(src, /if \(under\) see\([^\n]*/, 'void under') },
+    apply: (src) => replaceOnce(replaceOnce(src, /, opening = useOpening\(open\)\n/, ', opening = useOpening(open), atOpen = React.useMemo(() => !!document.querySelector(\'[data-overlay-host] [data-state="open"]\'), [open])\n'), /forced = wants && hasModalBelow/, 'forced = wants && atOpen && hasModalBelow') },
   // 同一下打開的都算底下 → 一起再打開的兩層也反過來
-  { id: 'ask-counts-below', group: 'mask', what: '頁面上有的對話框都算底下,不管誰先掛上:打開的同一下跳出來的確認框也算,並存的那一個變成一般對話框、蓋在確認框上面(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-ask-open', 'O-ask-frame', 'O-reopen-on-top'],
-    apply: (src) => replaceOnce(src, /(?<=const openAfter = \(mask: string\) => )mountedLayers\(\)/, '[...document.querySelectorAll(\'[role$="dialog"]\')]') },
+  { id: 'ask-counts-below', group: 'mask', what: '頁面上有的對話框都算底下,不管誰先掛上:打開的同一下跳出來的確認框也算,並存的那一個變成一般對話框、蓋在確認框上面(修前)', file: 'lib/overlay-order.ts', red: ['O-ask-open', 'O-ask-frame', 'O-reopen-on-top'],
+    apply: (src) => replaceOnce(src, /opensBelow\(layer\)\.some\(\(\{ level \}\) => level === MODAL_LEVEL\)/, 'layers.some((under) => under !== layer && !!under.host)') },
   { id: 'ask-mask-inert', group: 'mask', what: '同一下跳出來的確認框,前面那片遮罩沒有一起留著:按 AI 助理會穿過去(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-ask-open'],
-    apply: (src) => replaceOnce(src, /!later\.includes\(el\)/, '!later.includes(el) || el.hasAttribute(MODAL_MASK_ATTR)') },
+    apply: (src) => replaceOnce(src, /layersBeside\(self\)\.flatMap\(partsOf\)/, 'layersBeside(self).flatMap(({ body }) => body ?? [])') },
   // 遮罩不跟本體同一個傳送門 → 「遮罩緊排在本體前面」那一列也紅
   { id: 'viewer-mask-early', group: 'mask', what: '檢視器的並存遮罩自己一個傳送門、比本體早一輪掛上:並排寫在前面的確認框反而後登記,檢視器被它蓋住(修前)', file: 'components/FileViewer/file-viewer.tsx', red: ['O-ask-open', 'O-reopen-on-top'],
-    apply: (src) => replaceOnce(replaceOnce(src, /<CoexistenceMask ref=\{look\}[^\n]*\/>/, '<i hidden />'), /<ViewerPortal key=\{turn\} container=\{portalContainer \?\? undefined\}>/, '{persistentElements ? <ViewerPortal container={portalContainer ?? undefined}><CoexistenceMask ref={look} keep={persistentElements} maskContainer={maskContainer} data-theme="dark" /></ViewerPortal> : null}\n$&') },
+    apply: (src) => replaceOnce(replaceOnce(src, /<CoexistenceMask keep=[^\n]*\/>/, '<i hidden />'), /<ViewerPortal container=\{forced [^\n]*>/, '{persistentElements ? <ViewerPortal container={portalContainer}><CoexistenceMask keep={persistentElements} maskContainer={maskContainer} data-theme=\"dark\" /><i hidden /></ViewerPortal> : null}\n$&') },
   // 同一下打開的兩層互相停用 → 收到一半一起再打開的那幾格,上面那層也按不到
-  { id: 'stack-load-off', group: 'mask', what: '第一次停用時不管先後:一進頁面就疊著的兩個並存對話框互相停用,兩個都不能用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-over-load', 'O-ask-open', 'O-ask-frame', 'O-reopen-on-top'],
-    apply: (src) => replaceOnce(src, /around\.filter\(\(el\) => !later\.includes\(el\)\)/, 'around.filter((el) => el !== later[0])') },
-  // 上面那個跑進容器 → 掛在 body 的那個反而在它上面,當然不變暗
-  { id: 'stack-body-inside', group: 'mask', what: '底下那個掛在 body 時,上面那個照樣放進頁面裡的容器:被蓋住、停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-stack-body', 'O-stack-dim'],
-    apply: (src) => replaceOnce(src, /openAfter\(`body > \$\{COEXIST_MASK\}`\) \? 1 : 0/, '0') },
+  { id: 'stack-load-off', group: 'mask', what: '第一次停用時不管先後:一進頁面就疊著的兩個並存對話框互相停用,兩個都不能用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-over-load', 'O-stack-load', 'O-ask-open', 'O-ask-frame', 'O-reopen-on-top'],
+    apply: (src) => replaceOnce(src, /\.\.\.others\(\)\]/, '...(last ? others() : mountedOf(keep).slice(1))]') },
+  { id: 'stack-covers-agent', group: 'mask', what: '底下是並存的也算底下有一般對話框:上面那個照一般開、把 AI 助理蓋住', file: 'lib/overlay-order.ts', red: ['O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-nested', 'O-stack-viewer', 'O-stack-load', 'O-reopen-over'],
+    apply: (src) => replaceOnce(src, /opensBelow\(layer\)\.some\(\(\{ level \}\) => level === MODAL_LEVEL\)/, 'opensBelow(layer).length > 0') },
+  { id: 'stack-dim-each', group: 'mask', what: '疊三個時每一張並存遮罩都上色:最底下的暗兩次', file: 'lib/overlay-coexistence.ts', red: ['O-stack-three'],
+    apply: (src) => replaceOnce(src, /, shade = muted && 'bg-transparent'/, ", shade = muted && ''") },
+  { id: 'panel-under-mask', group: 'mask', what: '寫在小面板裡的並存對話框照並存的層級畫:被小面板蓋住', file: 'lib/overlay-coexistence.ts', red: ['O-over-panel'],
+    apply: (src) => replaceOnce(src, /wants && !forced && isInPanel\(layer\)/, 'false && isInPanel(layer)') },
+  { id: 'reopen-keeps-place', group: 'mask', what: '收到一半又打開都留在原位:中間打開的那一個蓋在它上面(修前)', file: 'lib/overlay-order.ts', red: ['O-reopen-over'],
+    apply: (src) => replaceOnce(src, /layer\.renew\?\.\(\)/, 'void 0') },
+  { id: 'stack-below-bright', group: 'mask', what: '上面那張遮罩留在下面那個底下一層:下面那個亮著卻按不到(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-nested', 'O-stack-load'],
+    apply: (src) => replaceOnce(src, /over && 'z-40'/, "over && 'z-30'") },
+  { id: 'stack-dim-hole', group: 'mask', what: '遮罩替 AI 助理挖的洞沒補回來:下面那個壓在 AI 助理上面的那半邊照樣亮著', file: 'lib/overlay-coexistence.ts', red: ['O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-nested', 'O-stack-load'],
+    apply: (src) => replaceOnce(src, /\.\.\.covers\.map\(/, '...covers.slice(0, 0).map(') },
+  { id: 'stack-dim-twice', group: 'mask', what: '補回來的那一塊沒有切在洞裡:下面那個沒壓在 AI 助理上的部分暗兩次', file: 'lib/overlay-coexistence.ts', red: ['O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-nested', 'O-stack-load'],
+    apply: (src) => replaceOnce(src, /Math\.min\(low\.r\.right, hole\.right\)/, 'low.r.right') },
+  { id: 'stack-dim-sibling', group: 'mask', what: '下面那個放在頁面裡的容器時認不到(只有掛在 body 的會變暗)', file: 'lib/overlay-order.ts', red: ['O-stack-apart', 'O-stack-outer', 'O-stack-nested'],
+    apply: (src) => replaceOnce(src, /level === COEXIST_LEVEL && body \?/, "level === COEXIST_LEVEL && body && !body.closest('#root') ?") },
+  { id: 'stack-dim-outer', group: 'mask', what: '只認同一個容器裡的:下面那個在頁面裡的容器、上面那個掛在 body 時不變暗', file: 'lib/overlay-order.ts', red: ['O-stack-outer'],
+    apply: (src) => replaceOnce(src, /opensBelow\(layer\)\.flatMap\(/, 'opensBelow(layer).filter((under) => under.host?.parentNode === layer.host?.parentNode).flatMap(') },
+  { id: 'stack-body-inside', group: 'mask', what: '底下那個掛在 body 時,上面那個照樣放進頁面裡的容器:被蓋住、停用(修前)', file: 'lib/overlay-order.ts', red: ['O-stack-body', 'O-stack-load'],
+    apply: (src) => replaceOnce(src, /\(under && !under\.body\?\.contains\(container\) \? under\.host\?\.parentNode : container\)/, '(container as ParentNode)') },
   { id: 'keep-gone-remount', group: 'mask', what: '保留區中途變成沒傳就換成一般對話框:內容整個重掛,打到一半的字不見(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-gone'],
     apply: (src) => replaceOnce(src, /keep \?\? NOTHING/, 'keep') },
   { id: 'keep-pressed-now', group: 'mask', what: '保留區照放開那時的清單認:按下的入口鈕已經換成面板,對話框跟著關(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-swap'],
-    apply: (src) => replaceOnce(src, /pressed\?\.kept\.get\(self\) \?\? \[\]/, '[]') },
-  { id: 'stack-closes-both', group: 'mask', what: '並存疊並存,下面那一層不知道自己已經被停用:按一下兩層一起關(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-stack-apart', 'O-stack-body'],
-    apply: (src) => replaceOnce(src, /if \(self\?\.closest\('\[inert\]'\)\) return true/, '') },
-  { id: 'stack-focus-lost', group: 'mask', what: '按遮罩關掉上面那一層,焦點掉到頁面、下面那一層還開著(修前)', file: 'lib/overlay-focus-return.ts', red: ['O-stack-apart', 'O-stack-nested', 'O-stack-body'],
+    apply: (src) => replaceOnce(src, /\(pressed \? pressed\.get\(self\) : keptNow\.get\(self\)\?\.\(\)\)/, 'keptNow.get(self)?.()') },
+  // 兩處一起:按在上面那張遮罩上,「疊在上面的那一層裡」與「上面還有一層」都認得出來,只弄壞一處另一處會接住
+  { id: 'stack-closes-both', group: 'mask', what: '並存疊並存,下面那一層不知道自己已經被停用:按一下兩層一起關(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-load'],
+    apply: (src) => replaceOnce(replaceOnce(src, /return !!layer && isBlocked\(layer\)/, 'return false'), /if \(keptBy\(keep, self, pressed\?\.kept\)/, "if (!chain.some((el) => el.matches('[data-coexistence-mask]')) && keptBy(keep, self, pressed?.kept)") },
+  { id: 'stack-focus-lost', group: 'mask', what: '按遮罩關掉上面那一層,焦點掉到頁面、下面那一層還開著(修前)', file: 'lib/overlay-focus-return.ts', red: ['O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-nested'],
     apply: (src) => replaceOnce(src, /const stacked = modal \|\| /, 'const stacked = modal || false && ') },
-  { id: 'stack-page-opener', group: 'mask', what: '不看打開它的那一顆在不在另一個對話框裡:從頁面開的按外面收起也搬焦點', file: 'lib/overlay-focus-return.ts', red: ['O-stack-apart', 'O-stack-nested'],
+  { id: 'stack-page-opener', group: 'mask', what: '不看打開它的那一顆在不在另一個對話框裡:從頁面開的按外面收起也搬焦點', file: 'lib/overlay-focus-return.ts', red: ['O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-nested'],
     apply: (src) => replaceOnce(src, / && \[opener, atOpen\]\.some\([^\n]*/, '') },
   { id: 'mask-agent-focus-lost', group: 'mask', what: 'AI 面板浮層的遮罩照瀏覽器預設:焦點掉到頁面本身,接著 Esc 關不掉(修前)', file: 'components/AgentPanel/agent-panel.tsx', red: ['O-mask-agent', 'O-mask-agent-split', 'O-mask-agent-over'],
     apply: (src) => replaceOnce(src, /if \(e\.defaultPrevented\) return\n\s*e\.preventDefault\(\)\n\s*rootRef\.current\?\.focus/, 'if (true) return\n              rootRef.current?.focus') },
@@ -2634,11 +2707,11 @@ const OPEN_MUTANTS = [
   { id: 'agent-close-tip', group: 'mask', what: 'AI 面板關掉後一律當成鍵盤走到入口鈕:滑鼠、手指關完冒出鍵盤框與提示', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close'],
     apply: (src) => replaceOnce(src, /else giveBack\(fab, true\)/, 'else fab.focus({ preventScroll: true, focusVisible: true } as FocusOptions)') },
   { id: 'press-document-throws', group: 'mask', what: '當成按到的一定是元素(對 document 派按下就丟例外)', file: 'lib/press-run.ts', red: ['O-press-document'],
-    apply: (src) => replaceOnce(src, /target\.matches\?\./, 'target.matches') },
+    apply: (src) => replaceOnce(src, /target\.closest\?\.(?=\('\[data-modal-mask\], \[data-coexistence-mask\]'\), layer)/, 'target.closest') },
   { id: 'press-needs-point', group: 'mask', what: '當成按下一定有座標(沒有座標的按下就丟例外,對話框關不掉)', file: 'lib/overlay-modal-mask.ts', red: ['O-press-no-point'],
     apply: (src) => replaceOnce(src, /clientX = -1, clientY = -1/, 'clientX, clientY') },
-  { id: 'mask-coexist-under', group: 'mask', what: '並存的遮罩只看自己有沒有停用、不看上層:按 AI 面板的遮罩,被它底下的對話框接走,焦點留在正在填的那一格', file: 'lib/press-run.ts', red: ['O-mask-agent-over'],
-    apply: (src) => replaceOnce(src, /:not\(\[inert\], \[inert\] \*\)/, ':not([inert])') },
+  { id: 'mask-coexist-under', group: 'mask', what: '不管那張遮罩是不是自己的:按 AI 面板的遮罩,被它底下的對話框接走,焦點留在正在填的那一格', file: 'lib/press-run.ts', red: ['O-mask-agent-over'],
+    apply: (src) => replaceOnce(src, /shell = layer\?\.host && layer\.body/, 'shell = layer?.host ? layer.body : mask && document.querySelector(\'[data-coexistence-mask]:not([inert]) + [data-state="open"]\')') },
   { id: 'mask-field-kept', group: 'mask', what: '只擋住瀏覽器的預設、焦點不動:問完要不要關才離開那一格,離開就存的來不及存', file: 'lib/press-run.ts',
     // 小面板開著的那一列連帶:按在外面收起的小面板不把焦點搶回觸發鈕(按下的那一刻就收的右鍵、中鍵也是),外框再不接,焦點就掉到頁面
     red: ['O-mask-blur', 'O-mask-coexist', 'O-mask-coexist-outer', 'O-mask-popover'],
@@ -2704,7 +2777,7 @@ function bodyShards(n) {
 }
 const BODY = SELFTEST && SHARD ? bodyShards(SHARD.n) : null
 /** 一列大約幾秒(2026-12-29 本機量的,沒寫的當 1 秒);只給分片排時間用,不影響判定 */
-const OPEN_SECS = { 'O-mask-popover': 2, 'O-mask-back': 6, 'O-mask-back-sheet': 6, 'O-mask-back-coexist': 6, 'O-keep-trigger': 3, 'O-outside-對話框': 3, 'O-outside-側板': 3, 'O-outside-小面板': 2, 'O-outside-選單': 2, 'O-outside-檢視器': 3, 'O-outside-對話框-減少動態': 2, 'O-outside-側板-減少動態': 2, 'O-outside-選單-減少動態': 2, 'O-outside-檢視器-減少動態': 2, 'O-outside-press': 2, 'O-reopen': 4, 'O-stack-apart': 2, 'O-stack-nested': 2, 'O-stack-dim': 7, 'O-keep-given': 2, 'O-over-modal': 6, 'O-over-own': 2, 'O-over-load': 3, 'O-ask-open': 8, 'O-plain-open': 2, 'O-area-flips': 4, 'O-reopen-on-top': 31, 'O-load-order': 2, 'O-ask-frame': 3, 'O-stack-body': 3, 'O-keep-gone': 2, 'O-keep-page': 4, 'O-keep-own': 3, 'O-keep-inline': 2, 'O-keep-swap': 2, 'O-agent-close': 6, 'O-agent-close-modal': 6, 'O-dbl-dialog': 4, 'O-dbl-under': 4, 'O-dbl-sheet': 4, 'O-dbl-coexist': 4, 'O-dbl-beside': 4, 'O-dbl-dirty': 4, 'O-dbl-next': 2, 'O-late-layer': 2, 'O-late-control': 2, 'O-dirty-gone': 2 }
+const OPEN_SECS = { 'O-mask-popover': 2, 'O-mask-back': 6, 'O-mask-back-sheet': 6, 'O-mask-back-coexist': 6, 'O-keep-trigger': 3, 'O-outside-對話框': 3, 'O-outside-側板': 3, 'O-outside-小面板': 2, 'O-outside-選單': 2, 'O-outside-檢視器': 3, 'O-outside-對話框-減少動態': 2, 'O-outside-側板-減少動態': 2, 'O-outside-選單-減少動態': 2, 'O-outside-檢視器-減少動態': 2, 'O-outside-press': 2, 'O-reopen': 4, 'O-stack-apart': 11, 'O-stack-outer': 6, 'O-stack-nested': 6, 'O-stack-viewer': 6, 'O-stack-load': 5, 'O-stack-three': 2, 'O-reopen-over': 5, 'O-over-panel': 3, 'O-keep-given': 2, 'O-over-modal': 6, 'O-over-own': 2, 'O-over-load': 3, 'O-ask-open': 8, 'O-plain-open': 2, 'O-area-flips': 4, 'O-reopen-on-top': 31, 'O-load-order': 2, 'O-ask-frame': 3, 'O-stack-body': 7, 'O-keep-gone': 2, 'O-keep-page': 4, 'O-keep-own': 3, 'O-keep-inline': 2, 'O-keep-swap': 2, 'O-agent-close': 6, 'O-agent-close-modal': 6, 'O-dbl-dialog': 4, 'O-dbl-under': 4, 'O-dbl-sheet': 4, 'O-dbl-coexist': 4, 'O-dbl-beside': 4, 'O-dbl-dirty': 4, 'O-dbl-next': 2, 'O-late-layer': 2, 'O-late-control': 2, 'O-dirty-gone': 2 }
 const openLaunch = () => launchBrowserOrSkip({ args: ['--disable-lcd-text'] }, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' })
 // 這一段的突變比 CI 的片數少:只分在前幾片(第 0 片跑現行原始碼,其餘每片至少一個突變),多出來的片明講不跑,其他段照跑。
 // 夾錯了照樣會紅:分到空的那一片 runSourceRows 報儀器失效

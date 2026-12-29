@@ -52,6 +52,7 @@ import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
 import { handBackToastFocus, inToastList } from '@/design-system/lib/toast-focus'
 import { attrValue } from '@/design-system/lib/attr-value'
 import { landingClaims } from '@/design-system/lib/landing-claims'
+import { isBlocked, layerOf as listedLayer } from '@/design-system/lib/overlay-order'
 
 /**
  * 「焦點掉了沒」的唯一判準(2026-11-27,workspace H 組 H16):元件裡握著焦點的東西卸載之後,要不要把焦點收回來。
@@ -652,7 +653,8 @@ function returnsElsewhere(stranded: Element, surface: Element | null, target: HT
 }
 
 /** 這一層打開時的最後一下。關掉時還是同一下 = 之後沒有人按過,是程式關的,那一下不是關掉它的(頁面上的選單選了一項、程式打開說明,之後程式又把說明關掉)。 */
-const inputAtOpen = new WeakMap<Element, ReturnType<typeof getLastUserInput>>()
+type UserInput = ReturnType<typeof getLastUserInput>
+const inputAtOpen = new WeakMap<Element, UserInput>()
 
 /** @internal 最近那一下按在這一層外面、焦點卻還在它裡面(同一下點擊,通知、導覽卡、提示先收掉、把焦點還了進來)→ 那一下不是把使用者帶走,收起時照「按在裡面」還。
  *  按下的那一刻就收的(右鍵、中鍵;Radix popover / dialog 1.3 以前連左鍵)不算:那一下還在派送,瀏覽器還沒把焦點移走,看起來一定還在裡面 */
@@ -910,13 +912,19 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
         if (!event.defaultPrevented) latest.current.radixDefault(event)
       })
     }
+    // 收起那一刻最後的輸入
+    let closedBy: UserInput | undefined
+    new MutationObserver(() => { if (node.dataset.state === 'closed') closedBy = getLastUserInput() }).observe(node, { attributeFilter: ['data-state'] })
     // 收起途中又打開:內容沒有重掛,Radix 不會再派一次打開 → 焦點由這裡放進來
     const reopened = () => {
+      const chain = layerOpeners.get(node)
       inputAtOpen.set(node, getLastUserInput())
       run('ds.openAutoFocusDuringExit', (event) => {
         latest.current.onOpenAutoFocus?.(event)
         if (!event.defaultPrevented) node.focus({ preventScroll: true })
       })
+      // 收到一半沒有人再按過 = 程式自己又打開(疊著的幾層一起重開),焦點這時已經退到頁面或常駐區 → 開啟者還是原本那一顆,不重記
+      if (chain && closedBy === getLastUserInput()) layerOpeners.set(node, chain)
     }
     // 右鍵選單的錨點只有 `aria-labelledby` 找得到,而且比它開在上面的那一項先拆掉
     const trigger = radixTriggerOf(node) ?? triggerByLabel(node)
@@ -934,7 +942,9 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
       if (closed && !handledRef.current && node.isConnected) {
         // 先 inert 再搬焦點(見上方說明:modal 的焦點鎖可能還掛著);inert 不會同步改 activeElement,下面的判斷照舊看得到焦點在內容裡
         node.inert = true
-        if (hiddenBefore) {
+        // 上面還疊著一個擋住整頁的 → 頁面照舊藏著,由它收的時候再放出來
+        const self = listedLayer(node)
+        if (hiddenBefore && !(self && isBlocked(self))) {
           revealed = [...doc.querySelectorAll('[data-aria-hidden][aria-hidden="true"]')]
             .filter((el) => !hiddenBefore.has(el) && !node.contains(el))
           for (const el of revealed) el.removeAttribute('aria-hidden')

@@ -11,6 +11,8 @@
  * `patterns/horizontal-overflow/horizontal-overflow.tsx` `useRevealSelected`(分頁、標籤列、縮圖列)、`components/Pagination/pagination.tsx`(頁碼)。
  */
 
+import { layerOfMask } from '@/design-system/lib/overlay-order'
+
 /**
  * 這一串連點的第一下按在哪、按下當時它在哪些東西裡;目前這一下是連點的後半段、而且按到的不是同一個東西 → 按到的那一個。
  * 「在不在裡面」問按下當時的路徑,不事後問:第一下按到的常當場被換掉(點字變成輸入框),那時它已經不在任何東西裡。
@@ -30,12 +32,11 @@ if (typeof window !== 'undefined') for (const type of ['mousedown', 'click', 'db
   // 不交給那一層:在視窗上攔,比裡面任何一個處理函式都早。只擋第二下的 click、dblclick,第三下起照算。
   // mousedown 每一下都攔:焦點留在原本的落點(落在遮罩會掉到 body、空白處會移到外框),檢視器的圖正在縮到符合視窗也不會停在半路
   if (intruding && (type === 'mousedown' || event.detail === 2)) { event.preventDefault(); event.stopPropagation() }
-  // 其餘按在遮罩上的(左、右、中鍵)當成按在對話框自己的空白處:照舊離開正在填的那一格,焦點到外框(遮罩的下一個兄弟)。
+  // 其餘按在遮罩上的(左、右、中鍵)當成按在對話框自己的空白處:照舊離開正在填的那一格,焦點到外框(那張遮罩是誰的,問 `lib/overlay-order.ts`;並存的遮罩可能分兩段,也都認得)。
   // 照瀏覽器預設會掉到 body,而這一下不一定會關:右鍵不關;產品可以擋、可以先問「要捨棄嗎」。
-  // 並存的遮罩可能分兩段,外段不在對話框旁邊,所以找此刻能用的那一張;AI 面板浮層的遮罩自己接(`agent-panel.tsx`):它開著時,底下對話框的遮罩連同上層都停用,找不到。`?.`:測試常對 `document` 派按下(`fireEvent.mouseDown(document)`),它沒有這兩支
+  // AI 面板浮層的遮罩自己接(`agent-panel.tsx`),它沒有自己的殼。`?.`:測試常對 `document` 派按下(`fireEvent.mouseDown(document)`),它沒有這兩支
   else if (type === 'mousedown') {
-    const shell = target.matches?.('[data-modal-mask]') ? target.nextElementSibling
-      : target.closest?.('[data-coexistence-mask]') && document.querySelector('[data-coexistence-mask]:not([inert], [inert] *) + [data-state="open"]')
+    const mask = target.closest?.('[data-modal-mask], [data-coexistence-mask]'), layer = mask && layerOfMask(mask), shell = layer?.host && layer.body
     if (shell) {
       event.preventDefault();
       (shell as HTMLElement).focus({ preventScroll: true })

@@ -27,6 +27,7 @@
       "dataTableRaise": "2026-12-25 只調 DataTable 這一格 313.5 → 315.2 kB:現值 315.10 kB 加約 100 位元組,不照現值 × 1.01 留空間。比上次調時的 310.35 多出來的,是修使用者看得到的錯,加上欄位並排的排法。逐模組(壓縮前 byte):表格本體 +3876(凍結欄外側不露字、拖欄放開不誤排序、虛擬捲動的列高跟著重量)、DropdownMenu 使用端自己的元素 +1724、lib/overlay-focus-return +1569(還焦點)、Tooltip 觸發鈕的名字 +1365、DataTable/lib/row-height-watch +1132、DataTable/lib/drag-auto-scroll +787(拖列往上緣拉照原速捲、拖欄時表不往上跑)、Field/field-columns +955、選中那一項的字 +648、TimePicker/time-columns +624、DataTable/lib/scroll-outrun +618、lib/radix-open-guard +546、DataTable/lib/row-cache-key +521;同時 DropdownMenu -4215、react-menu -3448、Tooltip -1643、Field -1545、header-canonical -1223。底層套件沒有換版;多的都是表格開著就要用的,拿不掉。其他十格都沒超,不動",
       "dsBundleLower": "2026-12-26 只調整包這一格,往下 86.9 → 60.4:這一格是只掛 TooltipProvider 的空白頁,原本連用不到的整支 Tooltip 都帶著;tooltip.tsx 補上「沒有副作用」的標記之後,現值 86.21 → 59.76 kB,上限跟著降成現值 × 1.01。之後 Tooltip 自己變大由 Button、Sidebar 等用到它的格看。",
       "dsCssLower": "2026-12-25 只調 DS CSS 這一格,往下 35.0 → 33.1:這一格不再算範例檔用到的樣式,同一棵樹拿掉前 36,185、拿掉後 34,259 位元組,差 1,926,上限跟著降 1.9(33.074 照本檔慣例進位到 0.1)。沒有放寬:之後註解裡寫到的 class 不再產生樣式,現值 33.04",
+      "dialogRaise": "2026-12-29 只調 Dialog 這一格 76.0 → 77.3 kB:現值 77.27 kB,進位到 0.1,不照現值 × 1.01 留空間。比修前 75.73 多 1.54 kB,換來的是「誰在上面」全設計系統只有一份答案:底下有一般對話框時照一般開、並存疊並存時下面那個整塊變暗(疊幾個都只暗一次)而常駐區照樣能用、收到一半又打開排到最上面、一進頁面就好幾層都開著時先後正確、寫在小面板裡的蓋得住小面板、底下那個先關掉時讀屏照樣讀不到背後、按 Esc 與點外面只關最上面那一層。逐模組(壓縮前 byte):lib/overlay-order +2367、lib/overlay-portal +970、lib/roving-list-keyboard +108、components/Dialog/dialog +71、lib/overlay-coexistence -757、lib/press-run -103、lib/overlay-held-key -60。lib/overlay-order 是新的一份先後名單,lib/overlay-portal 是每一層自己的殼。減過的:用觸發鈕屬性往回找是誰開的浮層、下面那個用樣式自己變暗、各處自己掃頁面找上層。再減就要拿掉行為,所以不再減;沒有誤打包",
       "appShellRaise": "2026-12-24 只調 AppShell 這一格(按 Esc 只關最上面一層的修正帶來的):現值 62.39 kB × 1.1 = 68.6。比 14696e86e 多 0.91 kB,全是修使用者看得到的錯。逐模組(壓縮前 byte):lib/overlay-escape +2485、lib/overlay-nesting +266、Tooltip +39、lib/overlay-portal +34,其餘 0。沒有誤打包;提示框淡出時要把 Esc 讓給下一層,靠的就是這一支,拿不掉"
     },
     "checks": [
@@ -141,7 +142,7 @@
       {
         "name": "Dialog(modal overlay)",
         "path": "packages/design-system/dist/components/Dialog/dialog.js",
-        "limit": "76.0 kB",
+        "limit": "77.3 kB",
         "gzip": true,
         "ignore": [
           "react",

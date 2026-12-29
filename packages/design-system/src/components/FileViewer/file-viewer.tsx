@@ -6,7 +6,7 @@ import { leaveBeforeRemoval, useExitStartFocusReturn, useTriggerlessFocusReturn 
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
-import { useOverlayCoexistence, CoexistenceMask, createPersistentGuard, useCoexistOpen } from '@/design-system/lib/overlay-coexistence'
+import { useOverlayCoexistence, CoexistenceMask, createPersistentGuard, focusInLaterFloat, useCoexistOpen } from '@/design-system/lib/overlay-coexistence'
 import {
   X as XIcon,
   Download,
@@ -1007,7 +1007,7 @@ export interface FileViewerProps
    * (`lib/overlay-coexistence.ts`)—— 因為 FileViewer **直接建 Radix Root/Portal**、
    * 不經 DS Dialog,只改 Dialog 會漏掉它(2026-09-08 跨模型審查指出)。
    *
-   * ⚠️ 傳了它,Root 會走 `modal={false}`,並擋掉來自常駐區域的 outside dismiss;打開時底下已經有一般對話框或側板的那一次除外(照一般檢視器開,同 `Dialog`)。
+   * ⚠️ 傳了它,Root 會走 `modal={false}`,並擋掉來自常駐區域的 outside dismiss;有一種情況照一般檢視器開,同 `Dialog`(dialog.spec.md「並存」)。
    */
   persistentElements?: () => Element[]
   /** Portal 目的地(同 Dialog):模擬瀏覽器畫布時傳入帶 transform 的容器。 */
@@ -1041,12 +1041,12 @@ export interface FileViewerProps
   labels?: FileViewerLabels
 }
 
-const ViewerPortal = createOverlayPortal(DialogPrimitive.Portal, ignoreHeldPress)
+const ViewerPortal = createOverlayPortal(DialogPrimitive.Portal, ignoreHeldPress, true)
 
 const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElement, FileViewerProps>(function FileViewer({
   files,
   persistentElements: persistentElementsProp,
-  portalContainer: portalContainerProp,
+  portalContainer,
   maskContainer,
   initialIndex = 0,
   open: openProp,
@@ -1082,9 +1082,8 @@ const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElem
   // 側欄內容畫兩份時,被 Menu 浮層蓋住的那一份當作沒開(lib/overlay-portal.tsx)。其他浮層只在畫出去那一步擋;這裡連 open 一起收,
   // 因為本元件還有跟著 open 走、不在 Portal 裡的行為:整頁按鍵(下方 keydown)與把檢視器以外設成 inert(useOverlayCoexistence)
   const covered = useCoveredCopy()
-  // 打開時底下已經有一般對話框 → 這一次照一般檢視器開
-  const { open, over, turn, keep, look } = useCoexistOpen(openState && !covered, persistentElementsProp)
-  const persistentElements = keep, portalContainer = over ? undefined : portalContainerProp
+  // 打開時底下已經有照一般開著的 → 這一次照一般檢視器開
+  const open = openState && !covered, { keep: persistentElements, forced, raised, onLayer, opening } = useCoexistOpen(open, persistentElementsProp)
   const contentRef = React.useRef<HTMLDivElement | null>(null)
   // 開啟當下握著焦點的元素(縮圖 / 「預覽」鈕 / 選單項…):關閉後還給它。FileViewer 由受控 `open` 開、沒有 Radix 觸發點,
   // Radix 沒有東西可還 → 2026-09-30 前關閉後焦點掉到 body(實測)。記 / 還都走 DialogContent / SheetContent 同一支預設
@@ -1100,7 +1099,7 @@ const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElem
     onOpenAutoFocus?.(event)
     if (event.defaultPrevented) return
     event.preventDefault()
-    contentRef.current?.focus({ preventScroll: true })
+    if (!focusInLaterFloat(contentRef.current)) contentRef.current?.focus({ preventScroll: true })
   }
   // 關閉 → 焦點還給開啟者(consumer 的 handler 先跑、擋了預設就不接;並存模式非 modal:按在常駐區收起不搶)
   const handleCloseAutoFocus = (event: Event) => {
@@ -1271,6 +1270,27 @@ const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElem
   )
   const keepInside = outsidePressGuard(insidePersistent)
 
+  // 替常駐區(收起的 AI 入口鈕)讓開:遮罩在那裡挖了洞,看得到就要按得到,而檢視器鋪滿整塊、疊在洞上面。指標底下沒有檢視器自己的東西
+  // (圖、按鈕、工具列)時,整塊先不接指標。不用 `clip-path` 挖:有的 Chrome 畫不對(lib/overlay-mask-geometry.ts)。觸控的 click 在放開時才找對象,按下時讓開來得及
+  React.useEffect(() => {
+    if (!open || !persistentElements) return
+    const yieldToKept = (event: PointerEvent) => {
+      const { type, pointerType, clientX: x, clientY: y } = event
+      const body = contentRef.current, stage = body?.querySelector('[data-file-stage]')
+      if (!body || !stage) return
+      const under = document.elementsFromPoint(x, y).find((el) => !(el.contains(stage) || (stage.contains(el) && !el.closest('button, a[href], [role="button"]') && !pressedOnFileContent(stage, x, y))))
+      // 不寫 `style`:那裡是 Radix 的,上面疊著對話框時它寫著停用
+      // 觸控這一下結束就收回:手指沒有「移過去」,下一下按在檢視器上時會穿過它、打到遮罩
+      const was = body.hasAttribute('data-yields'), over = pointerType === 'touch' && /^(click|pointercancel)$/.test(type)
+      const yields = body.toggleAttribute('data-yields', !over && !!under && persistentElements().some((el) => el.contains(under)))
+      // 按下才收回的(先用滑鼠按常駐區,再用手指按檢視器):這一下已經打在遮罩上,不算點外面
+      if (type === 'pointerdown' && was && !yields) event.stopPropagation()
+    }
+    const types = ['pointermove', 'pointerdown', 'click', 'pointercancel'] as const
+    for (const type of types) window.addEventListener(type, yieldToKept as EventListener, true)
+    return () => { for (const type of types) window.removeEventListener(type, yieldToKept as EventListener, true) }
+  }, [open, persistentElements])
+
   if (!file || !Renderer) return null // files 為空:不渲染
 
   const showFilmstripResolved = showFilmstrip && files.length > 1
@@ -1306,9 +1326,9 @@ const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElem
   // useControllable internal state 承載,Radix Esc / dismiss 經 setOpen 同步回 mirror。
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen} modal={!persistentElements}>
-      <ViewerPortal key={turn} container={portalContainer ?? undefined}>
+      <ViewerPortal container={forced ? undefined : portalContainer} onLayer={onLayer} opening={opening}>
         {/* 遮罩跟本體同一個 Portal(同 dialog.tsx):同一次掛上、在容器裡緊排在本體前面,跟本體同一個疊放脈絡、在本體之下。分成兩個 Portal 時遮罩早一輪掛上,
-            同一下打開的別的對話框會夾在中間,先後就記錯(lib/overlay-coexistence.ts `useCoexistOpen`)。
+            同一下打開的別的對話框會夾在中間,先後就記錯(lib/overlay-order.ts)。
             傳了 maskContainer(宿主比舞台大)時,舞台以外的宿主由 CoexistenceMask 自己的另一段蓋(2026-11-29 起分兩段,BL-080) */}
         {/* Overlay — FileViewer 固定深色氛圍,與 Dialog 共用 bg-overlay。
             **data-theme="dark"**(2026-04-30):Overlay 在 Portal 內、是 Content 的 sibling,
@@ -1317,12 +1337,11 @@ const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElem
             才語意一致。同 DropdownMenuContent Portal 處理(line 245)。 */}
         {persistentElements ? open && (
           // @theme-boundary-ok: 並存遮罩沒有文字,data-theme 只讓遮罩色解析成深色(兩段都帶;待辦 BL-080,components/AppShell/app-shell.spec.md 並存)
-          <CoexistenceMask ref={look} keep={persistentElements} maskContainer={maskContainer} data-theme="dark" />
+          <CoexistenceMask keep={persistentElements} maskContainer={maskContainer} data-theme="dark" />
         ) : (
           // @theme-boundary-ok: 遮罩沒有文字,data-theme 只讓 --overlay 解析成深色(components/FileViewer/file-viewer.spec.md;2026-12-28 複查)
           <DialogPrimitive.Overlay
             // 遮罩擋外部指標,畫在遮罩上面的(Toast、使用端疊在遮罩上的元素)照常可點,同 DialogOverlay(lib/overlay-modal-mask.ts;2026-12-16 BL-481)
-            ref={look}
             {...modalMaskProps}
             data-theme="dark"
             className={cn(
@@ -1351,7 +1370,8 @@ const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElem
             // 並存(有 persistentElements)降到並存 modal 的 z-40,與 Dialog 同一格(dialog.spec.md「並存」層級句):AI agent 浮層 z-[45]
             // 要蓋在它上面;一般(modal)維持 z-50。
             // 層級表 tokens/elevation/elevation.spec.md「疊放順序」第 4 / 6 列;閘 scripts/gates/browser/layer-order-invariant.mjs E(真建置量 z)。
-            persistentElements ? 'fixed inset-0 z-40 outline-none' : 'fixed inset-0 z-50 outline-none',
+            persistentElements ? 'fixed inset-0 z-40 outline-none data-[yields]:pointer-events-none' : 'fixed inset-0 z-50 outline-none',
+            raised,
             surfaceMotion,
             'data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0',
             'data-[state=closed]:zoom-out-95 not-data-[state=closed]:zoom-in-95',
@@ -1406,6 +1426,7 @@ const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElem
                 Arrows visibility = arrows(state)控制:mouse move 顯示 / 2.5s idle 隱藏 / mouse leave 立即隱藏 */}
             <div className="flex-1 min-h-0 flex">
               <div
+                data-file-stage=""
                 className="relative flex-1 min-w-0"
                 onMouseMove={handleViewportMouseMove}
                 onMouseLeave={handleViewportMouseLeave}

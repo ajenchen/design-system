@@ -23,15 +23,15 @@
  * - **不認識 agent**。它只知道「保留這些節點」,誰是 agent 由呼叫端決定 —— DS 元件不被產品概念汙染。
  */
 import * as React from 'react'
-import { useLayoutEffect } from '@/design-system/hooks/effects'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { createPortal, flushSync } from 'react-dom'
 import { cn } from '@/lib/utils'
 import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { maskShape, yieldStrips, type MaskHole, type MaskRect, type MaskShape } from './overlay-mask-geometry'
-import { attrValue } from '@/design-system/lib/attr-value'
-import { MODAL_MASK_ATTR } from '@/design-system/lib/overlay-modal-mask'
-import { mountedLayers } from '@/design-system/lib/overlay-held-key'
+import { ROVING_CONTROL_SELECTOR } from '@/design-system/lib/roving-list-keyboard'
+import { OverlayLayerContext, useOpening } from '@/design-system/lib/overlay-portal'
+import { COEXIST_LEVEL, coexistingBelow, hasModalBelow, isBlocked, isFloat, isInPanel, isLaterFloat, isListed, joinLayers, layerOf, layersAbove, layersBeside, leaveLayers, maskStageOf, MODAL_LEVEL, OWN_FLOAT, partsOf, watchLayers, type OverlayLayer } from '@/design-system/lib/overlay-order'
 
 export type CoexistenceTargets = () => Element[]
 /** 此刻真的在畫面上的保留節點(使用端給的清單可能含還沒掛上或已卸下的) */
@@ -55,7 +55,7 @@ const mountedOf = (keep: CoexistenceTargets): Element[] => keep().filter((el) =>
  * 保留的是播報區連同它到 body 的祖先鏈(鏈上其他兄弟照樣 inert)。
  * **但只保留不在任何控件裡的播報區**:`aria-hidden` 只影響讀屏,`inert` 還會擋鍵盤與指標 —— 保留一條祖先鏈就等於把鏈上每個節點
  * 都放出來,鏈上若有可操作的控件(例:可搜尋 Select 的欄位外框,裡面常駐「已移除『X』」播報區),那個被蓋住的控件就變回可聚焦,
- * 違反「被蓋住的宿主不得留下可聚焦控件」(scripts/agent-panel-invariants.mjs B;scripts/gates/browser/agent-url-registry-demo-invariant.mjs S9,2026-10-07 實測抓到)。
+ * 違反「被蓋住的宿主不得留下可聚焦控件」(scripts/gates/browser/app-shell-layout-invariant.mjs S10;scripts/gates/browser/agent-url-registry-demo-invariant.mjs S9,2026-10-07 實測抓到)。
  * 控件自己的播報區跟著控件一起被擋是對的:那個控件此刻不能操作,它的播報也沒有對象。
  * 播報區**自己裡面**的互動元素(例:Toast 的「復原」)保持可用,與一般 modal 下 Toast 仍可點的行為相同。
  *
@@ -66,7 +66,7 @@ const mountedOf = (keep: CoexistenceTargets): Element[] => keep().filter((el) =>
  * 回傳的解鎖函式**冪等**:呼叫第二次什麼都不做(不會把別的鎖的計數多減一次)。
  */
 /** 控件:鍵盤或指標可操作的元素。祖先鏈上有它的播報區屬於那個控件,不單獨保留(見 inertOutside「不屬於控件的播報區保留」)。 */
-const CONTROL_SELECTOR = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable=""], [contenteditable="true"], [role="button"], [role="link"], [role="combobox"], [role="textbox"], [role="searchbox"], [role="listbox"], [role="option"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="slider"], [role="spinbutton"], [role="gridcell"], [role="treeitem"]'
+const CONTROL_SELECTOR = `${ROVING_CONTROL_SELECTOR}, summary`
 function insideControl(el: Element, body: Element): boolean {
   const control = el.parentElement?.closest(CONTROL_SELECTOR)
   return !!control && !control.contains(body)
@@ -120,127 +120,108 @@ const unlocker = (locked: Element[]) => () => {
  *     同 React 事件穿過 portal 照元件樹冒泡。要在**按下當時**接:觸控時框外判定延到 click,那時代理遮罩(兩段)已經卸載、對應表已清掉。
  * 對應表由宿主那段登記(`CoexistenceMaskHostSegment`)。閘:scripts/gates/browser/dialog-coexistence-invariant.mjs AS9(滑鼠與觸控)。
  */
-const maskHostSegments = new WeakMap<Element, Element>()
-const maskStageOf = new WeakMap<Element, Element>()
 /** 傳遞路徑(由目標往外)經過遮罩宿主那段時,接上舞台那段與它的祖先鏈(接在路徑後面;路徑本身不動)。 */
-function logicalPath(path: readonly EventTarget[]): Element[] {
-  const out = path.filter((t): t is Element => t instanceof Element)
-  for (const t of [...out]) for (const el of ancestorsOf(maskStageOf.get(t) ?? null)) if (!out.includes(el)) out.push(el)
-  return out
-}
+const logicalPath = (path: readonly EventTarget[]) => path.flatMap((t) => t instanceof Element ? [t, ...ancestorsOf(maskStageOf.get(t) ?? null)] : [])
 function withMaskHostSegments(targets: Element[]): Element[] {
-  // 對應表的鍵只有舞台那段,所以節點自己直接查,不是遮罩就查不到
-  return targets.flatMap((target) => [target, ...target.querySelectorAll('[data-coexistence-mask]')])
-    .flatMap((stage) => [stage, maskHostSegments.get(stage)]).filter((el): el is Element => !!el?.isConnected)
+  return [...targets, ...[...document.querySelectorAll('[data-coexistence-mask-host]')].filter((part) => targets.some((el) => el.contains(maskStageOf.get(part) ?? null)))]
 }
-
 /** @internal 此刻就停用保留節點以外的一切,回傳解除(下方 hook 用;AgentPanel 的節點不必等掛上,自己先套一次)。各自記帳,跟別的鎖怎麼交錯都行。 */
 export function suppressOutside(keep: CoexistenceTargets): (() => void) | undefined {
   return inertOutside(withMaskHostSegments(mountedOf(keep)))
 }
 
-/** 每個開著的並存浮層(鍵 = 保留集合的第一個,它自己的內容)此刻另外保留的節點;按下那一刻抄一份,見 `recordPressPaths` */
-const keptNow = new Map<Element | null, Element[]>()
+/** 每個開著的並存浮層(鍵 = 保留集合的第一個,它自己的內容)另外能用的節點:常駐區、疊在上面的每一層、小面板。問的那一刻才算(小面板登記時本體還沒掛上);按下那一刻抄一份,見 `pressPaths` */
+const keptNow = new Map<Element | null, () => Element[]>()
 
 /**
  * @param active   浮層是否開著
- * @param keep     要保留可用的節點(回傳陣列的函式,在 effect 內才呼叫 —— ref 那時才有值)
+ * @param keep     要保留可用的節點(回傳陣列的函式,在 effect 內才呼叫 —— ref 那時才有值);第一個是浮層自己的內容
  */
 export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets | undefined) {
-  const applied = React.useRef<{ stay: Element[]; page: Element[]; undo: () => void } | undefined>(undefined)
-  /** 產品自己掛的浮層(不經 DS 的傳送門,名單上沒有) */
-  const [shown] = React.useState<Element[]>([])
+  /** 這一段開著期間:`stay` = 沒停用的,`floats` = 產品自己掛的浮層(名單 `lib/overlay-order.ts` 上沒有) */
+  const applied = React.useRef<{ floats: Set<Element>; stay: Element[]; undo: () => void } | undefined>(undefined)
   React.useEffect(() => {
     if (!active || !keep) return
+    // 產品自己接的浮層不在名單上 → 開著的這一段替它登記一筆,才分得出誰比它晚打開
+    let own: OverlayLayer | undefined
     // **等一個影格再套用**。保留集合通常含「浮層自己的 Content」,而 Content 走 Portal、
     // 又可能被 Radix 的 Presence 包住延後掛載 —— effect 跑的當下它不一定在 DOM 裡。
     // 少了它,`inertOutside` 就會把**浮層自己**一起 inert 掉:實測 Dialog 的
     // `role="dialog"` 節點自己帶上 inert=true,框內按鈕完全 focus 不進去(2026-09-08)。
     // rAF 之後版面已經 commit 完,保留集合才是完整的。
     const apply = () => {
-      const kept = mountedOf(keep), last = applied.current
-      // 比自己晚打開的每一層照樣留著,不管它掛在哪裡(body、這個對話框的容器、整頁外框):DS 的浮層打開時都登記在同一份名單、照先後排,遮罩與本體都在裡面。
-      // 從自己的遮罩算起 —— 自己的遮罩被停用的話,按下去會穿過它打到頁面(`lib/press-run.ts`)。沒登記的(就地畫的 AI 面板)= 此刻開著的都比它早,`>>> 0` 讓找不到變成一層都不算
-      const layers = mountedLayers().flatMap((body) => [body.matches(`:is(${MODAL_MASK}, ${COEXIST_MASK}) + *`) ? body.previousElementSibling! : body, body]), later = layers.slice(layers.indexOf(kept[0]?.previousElementSibling as Element) >>> 0)
-      // 產品自己掛的浮層不在名單上:第一次套用之後才在 body 出現的,也當成後來疊上來的;別處的看 `shown`,其餘新長出來的(換頁、上面多一條橫幅)是頁面,跟著停用
-      const around = [...document.body.children, ...layers, ...shown]
-      const page = last?.page ?? around.filter((el) => !later.includes(el)), stay = [...kept, ...around.filter((el) => !page.includes(el))]
+      const body = keep()[0], last = applied.current, self = layerOf(body) ?? own
+      // 本體已經拿掉、還沒輪到解鎖
+      if (!body?.isConnected) return
+      // 上面的每一層照樣留著,下面的跟著頁面停用;各自連同遮罩。自己的遮罩也留:停用的話,按下去會穿過它打到頁面(`lib/press-run.ts`)
+      const floats = last?.floats ?? new Set<Element>()
+      // 跟它同一下打開的(包括一進頁面就都開著):打開那一刻還不在頁面上、又不佔版面的
+      if (self?.opening) for (const el of document.querySelectorAll(OWN_FLOAT)) if (isLaterFloat(el, self)) floats.add(el)
+      const others = () => [...mountedOf(keep).slice(1), ...(self ? layersBeside(self).flatMap(partsOf) : []), ...floats], stay = [body, ...(self ? partsOf(self) : []), ...others()]
       // 先上新的、再解舊的:本來就停用的節點屬性不動,重做一次也不閃
       const undo = suppressOutside(() => stay)
       last?.undo()
-      keptNow.set(kept[0], kept.slice(1))
-      applied.current = { stay, page, undo: () => { undo?.(); keptNow.delete(kept[0]) } }
+      keptNow.set(body, others)
+      applied.current = { floats, stay, undo: () => { undo?.(); keptNow.delete(body) } }
     }
     // 開著時頁面換了一塊 → 再套一次;保留節點與疊上來的層裡面怎麼變(打字、捲動)都不管
     const changed = (rows: MutationRecord[]) => rows.filter(({ target, addedNodes }) => {
-      if (applied.current?.stay.some((el) => el.contains(target))) return false
-      // 沒停用的地方多出一塊不佔版面的(`fixed`、`absolute`)= 產品自己的浮層,照樣能用;佔版面的才是頁面。已經停用的那幾塊裡面長出來的不算(虛擬清單的列也是 `absolute`)
-      if (!(target as Element).closest('[inert]')) shown.push(...[...addedNodes as NodeListOf<Element>].filter((el) => el instanceof Element && /^[af]/.test(getComputedStyle(el).position)))
+      const now = applied.current
+      if (!now || now.stay.some((el) => el.contains(target))) return false
+      // 收掉的不留著,才收得回記憶體
+      for (const el of now.floats) if (!el.isConnected) now.floats.delete(el)
+      // 第一次套用之後,沒停用的地方多出一塊不佔版面的(`fixed`、`absolute`),或在 `body` 多出一塊 = 產品自己的浮層,照樣能用;其餘佔版面的(換頁、上面多一條橫幅)是頁面,跟著停用。
+      // 已經停用的那幾塊裡面長出來的不算(虛擬清單的列也是 `absolute`)
+      if (!(target as Element).closest('[inert]')) for (const el of addedNodes) if (el instanceof Element && el.isConnected && (target === document.body || isFloat(el)) && !isListed(el)) now.floats.add(el)
       return true
     }).length
-    const watch = new MutationObserver((rows) => { if (changed(rows) && applied.current) apply() })
+    const watch = new MutationObserver((rows) => { if (changed(rows)) apply() })
     watch.observe(document.body, { childList: true, subtree: true })
-    const frame = requestAnimationFrame(apply)
+    // 先後變了當場重套:新的一層要在搶焦點之前就分好停不停用
+    const unwatch = watchLayers(() => { if (applied.current) apply() })
+    const frame = requestAnimationFrame(() => {
+      const body = keep()[0]
+      if (body?.isConnected && !layerOf(body)) joinLayers(own = { level: MODAL_LEVEL, blocks: false, body, shown: true })
+      apply()
+    })
     // 保留節點寫成行內函式時,每次重畫都換一個觀察的:還沒處理的先收下,同一下出現的小層才不會漏
-    return () => { cancelAnimationFrame(frame); changed(watch.takeRecords()); watch.disconnect() }
-  }, [active, keep, shown])
+    return () => { cancelAnimationFrame(frame); changed(watch.takeRecords()); watch.disconnect(); unwatch(); if (own) leaveLayers(own) }
+  }, [active, keep])
   // 解鎖綁在開著的那一段(浮層關閉 / 卸載),而且只解自己上的鎖 —— 別人的鎖(Radix 的 aria-hidden、
   // 另一個並存浮層的 inert)不受解鎖順序影響(inertOutside 的說明)
   const on = active && !!keep
-  React.useEffect(() => () => { applied.current?.undo(); applied.current = undefined; shown.length = 0 }, [on, shown])
+  React.useEffect(() => () => { applied.current?.undo(); applied.current = undefined }, [on])
 }
 
-// 遮罩一定緊排在自己的本體前面(`lib/overlay-portal.tsx` `Layer`),所以選擇器用 `+` 認。並存遮罩的宿主那段不算:它後面接的是別人
-const MODAL_MASK = `[${MODAL_MASK_ATTR}]`, COEXIST_MASK = '[data-coexistence-mask]:not([data-coexistence-mask-host])'
-const openAfter = (mask: string) => mountedLayers().some((body) => body.matches(`${mask} + [data-state="open"]`))
-/** 已經掛上、還開著的裡面:有一般對話框或側板 → 2;只有掛在 `body` 的並存對話框 → 1;都沒有 → 0 */
-const below = () => (openAfter(MODAL_MASK) ? 2 : openAfter(`body > ${COEXIST_MASK}`) ? 1 : 0)
+/** @internal 疊在 `body` 這一層上面的(連同遮罩);不在名單上 → 沒有 */
+export const partsAbove = (body: Element | null) => { const layer = layerOf(body); return layer ? layersAbove(layer).flatMap(partsOf) : [] }
 
 /**
- * @internal 並存浮層(Dialog、FileViewer)打開的那一刻,底下已經有別的對話框時怎麼開(`dialog.spec.md`「並存」)。`over` =
- * - `2`(底下有一般對話框或側板)→ 這一次照一般對話框開。常駐區已經被底下那個擋住,沒有東西可以並存;照並存的層級(`z-40`)開,會整個被它(`z-50`)蓋住。
- * - `1`(只有掛在 `body` 的並存對話框)→ 照舊並存,但也掛 `body`、不看 `portalContainer`:那個容器在頁面裡,已經被底下那個蓋住、停用。
- * - `0` / `undefined` → 照自己寫的開(並存 / 一般)。
- * 一次打開只判一次,到收完為止不改判:後來在上面打開的確認框不算;收起動畫播到一半又打開的接著用同一個掛載單位(重判的話,跟它一起再打開的上面那層會被算成在底下);
- * `persistentElements` 中途變成沒傳(AI 面板收掉)當作沒有東西要保留,不換成一般對話框 —— 換了內容整個重掛,打到一半的字不見。
- * 回傳的 `keep` = 這一次照並存開時的保留節點;沒有 = 照一般的開。`open` = 交給 Radix 的開關。同一下把底下那個關掉、換這一個打開的:重畫時它還開著,所以內容掛上之前(還沒畫出來)再看一次,那時它已經在收了,當作沒有。
- * 打開本身不晚一次提交:晚的話,同一下打開、並排寫在後面的確認框會先掛上,反而被這一個蓋住;跟 AI 面板浮層同時打開時,掛上的先後也要照舊。一進頁面就兩層都開著的,底下那個這時還沒掛上 → `look`(給遮罩當 `ref`):自己掛上那一刻(還沒畫出來)再看一次。
- * 那一刻同一下打開的都已經在頁面裡了,要分誰先誰後:只認已經登記的(`mountedLayers`,每一層掛上時照先後登記)。寫在自己裡面、或並排在後面的確認框(打開就問「還原上次的草稿?」)還沒輪到,不算底下。
+ * @internal 並存浮層(Dialog、FileViewer)這一次怎麼開:輪到它掛上、內容還沒畫的時候判一次(`onLayer`),到收完為止不改(`dialog.spec.md`「並存」)。
+ * - 底下已經有照一般開著的對話框、側板、檢視器 → 照一般對話框開(`forced`):掛 `body`、蓋住常駐區,`portalContainer`、`maskContainer` 不看。
+ * - 底下是並存的 → 照樣並存,遮罩蓋住下面那個(`CoexistenceMask`)。
+ * - 寫在還開著的小面板裡 → 照樣並存,遮罩與本體都在小面板那一層(`raised`),蓋得住它。
+ * - 其餘照自己寫的。`keep` = 照並存開時的保留節點;`persistentElements` 中途變成沒傳(AI 面板收掉)當作沒有東西要保留,不換成一般對話框 ——
+ *   換了內容整個重掛,打到一半的字不見。底下那個先關掉也一樣不換。
  */
 export function useCoexistOpen(open: boolean, keep: CoexistenceTargets | undefined) {
-  // 上一次判的:開著嗎、`over`、掛上之後才改成一般對話框的次數(`turn`:內容反正要重掛,整個掛載單位跟著換、排到最後。
-  // 只換內容的話,Radix 記的先後跟畫面相反,看得到的那一層按不到)
-  const [[was, over, turn], see] = React.useState<[boolean, undefined | 0 | 1 | 2, number]>([false, undefined, 0])
-  // 不直接拿著節點:關掉後元件還掛著,本體與開它的那一塊(整張表)要收得回記憶體
-  const body = React.useRef<WeakRef<Element> | null>(null)
-  // 本體還掛著 = 收起動畫播到一半又打開:接著用同一個掛載單位,不重判
-  const fresh = open && !body.current?.deref()?.isConnected
-  const look = React.useCallback((mask: Element | null) => {
-    const next = mask?.nextElementSibling
-    if (!next || next === body.current?.deref()) return
-    body.current = new WeakRef(next)
-    const under = mask.hasAttribute(MODAL_MASK_ATTR) ? 0 : below()
-    if (under) see(([on, , n]) => [on, under, under > 1 ? n + 1 : n])
-  }, [])
-  if (open !== was) see([open, fresh ? keep && below() : over, turn])
-  // 內容還沒掛上(傳送門晚一輪):同一下被關掉的這時已經在收,再看一次
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在打開的那一次看;`over`、`turn` 放進來,開著的時候會再判一次(2026-12-28)
-  useLayoutEffect(() => { if (fresh && over) see([open, below(), turn]) }, [open])
-  return { open: was, over, turn, look, keep: over === undefined || over > 1 ? undefined : keep ?? NOTHING }
+  const [how, setHow] = React.useState<{ coexist?: boolean; forced?: boolean; raised?: boolean }>({})
+  const latest = useLatest(keep), opening = useOpening(open)
+  /** `own` = 保留節點只傳給內容的;`modal` = 不並存時有沒有遮罩 */
+  const onLayer = (layer: OverlayLayer, own?: CoexistenceTargets, modal = true) => {
+    const wants = !!(latest.current ?? own), forced = wants && hasModalBelow(layer), raised = wants && !forced && isInPanel(layer)
+    if (forced) layer.container = undefined
+    else if (wants && !raised) layer.level = COEXIST_LEVEL
+    layer.blocks = wants || modal
+    setHow({ coexist: !!latest.current && !forced, forced, raised })
+  }
+  return { keep: how.coexist ? keep ?? NOTHING : undefined, forced: how.forced, raised: how.raised && 'z-50', onLayer, opening }
 }
 const NOTHING: CoexistenceTargets = () => []
 
-/** 此刻掛著的並存遮罩(舞台那段) */
-const stages = new Set<Element>()
-/**
- * 並存疊並存時,被蓋住的本體寫上 `data-coexistence-covered`,樣式只認它、把本體整塊變暗(`styles/base.css`)。遮罩掛上、拿掉時各重算一次(還沒畫出來),平常不做事。
- * 上面還有一個 = 同一個容器裡排在後面的,或自己放在頁面裡的容器、另一個掛在 `body`(後開的那個一定也掛 `body`,見 `useCoexistOpen`)。
- */
-const markCovered = () => stages.forEach((mask) => {
-  const body = mask.nextElementSibling // 遮罩緊排在自己的本體前面;AI 面板浮層的遮罩後面不是對話框(沒有 `data-state`)
-  body?.toggleAttribute('data-coexistence-covered', body.matches('[data-state]') && [...stages].some((over) =>
-    over.parentNode === mask.parentNode ? mask.compareDocumentPosition(over) & 4 : over.parentNode === document.body))
-})
+/** 疊在別的並存浮層上面的遮罩。只有最上面那張上色,其餘照樣接指標:每張都蓋住底下全部的本體,都上色的話,疊三個時最底下那個會暗兩次。掛上、拿掉的那一刻就重算,不閃 */
+const stackedMasks = new Map<OverlayLayer, (muted: boolean) => void>()
+const muteLower = () => stackedMasks.forEach((setMuted, layer) => setMuted(layersAbove(layer).some((over) => stackedMasks.has(over))))
 
 /**
  * 並存遮罩 —— modal 開著時宿主要被遮住(它仍然是 modal),但保留節點不能被遮、也不能被擋住點擊。
@@ -259,38 +240,39 @@ const markCovered = () => stages.forEach((mask) => {
  * 為什麼不是一張:一個節點只活在一個疊放脈絡裡。0.1.0-beta.154 把一張遮罩傳到宿主:宿主與本體之間只要有一層帶 transform 的容器
  * (AppShell 的 Menu 浮層容器 —— 平台 App Bar 在 AppShell 左側時就是),遮罩 `z-30` 在宿主那一層跟**整個容器**比、疊到本體上(下游 workspace 實測)。
  * 省略 = 只有本節點(預設路徑一個位元不變);`null` = document.body。其餘屬性兩段都帶(例:FileViewer 的 `data-theme`)。
- * 層級:預設 `z-30`(全 DS 層級表第 3 列「並存遮罩」);呼叫端在 `className` 傳別的 z 值時兩段一起換(AI agent 浮層的遮罩,層級表「AI agent 浮層遮罩」那一列)。
- * 並存疊並存時,下面那個本體(`z-40`)在這張遮罩上面、蓋不到,由它自己整塊變暗(`styles/base.css`「並存對話框、檢視器疊著時」)。
+ * 層級:預設 `z-30`(全 DS 層級表第 3 列「並存遮罩」);底下也是並存的 → `z-40`(第 4 列,蓋得住下面那個);呼叫端在 `className` 傳別的 z 值時兩段一起換(AI agent 浮層的遮罩,層級表「AI agent 浮層遮罩」那一列)。
  */
 // forwardRef(2026-09-16):AI agent 浮層要把自家遮罩放進保留集合(讓它接住指標、不被設 inert),需要拿到節點;React 18 的函式元件不會把 ref 當 prop 傳。
 export const CoexistenceMask = /* @__PURE__ */ React.forwardRef<HTMLDivElement, { keep: CoexistenceTargets; maskContainer?: HTMLElement | null } & React.HTMLAttributes<HTMLDivElement>>(
-function CoexistenceMask({ keep, maskContainer, className, ...rest }, forwardedRef) {
+function CoexistenceMask({ keep, maskContainer, className: given, ...rest }, forwardedRef) {
   const selfRef = React.useRef<HTMLDivElement | null>(null)
   const composedRef = useComposedRefs<HTMLDivElement>(selfRef, forwardedRef)
-  const shape = useMaskShape(selfRef, keep)[0]?.shape
+  const layer = React.useContext(OverlayLayerContext)
+  // 底下也是並存的 → 跟本體同一層、排在下面那個之後,蓋得住它
+  const [over] = React.useState(() => !!layer && !!coexistingBelow(layer).length), className = cn(layer?.level === MODAL_LEVEL ? 'z-50' : over && 'z-40', given)
+  const [muted, setMuted] = React.useState(false), shade = muted && 'bg-transparent'
   useLayoutEffect(() => {
-    const mask = selfRef.current!
-    stages.add(mask)
-    markCovered()
-    return () => {
-      // 收起動畫還在播時遮罩已經拿掉:自己不再算被蓋住,底下那個也馬上亮回來
-      mask.nextElementSibling?.removeAttribute('data-coexistence-covered')
-      stages.delete(mask)
-      markCovered()
-    }
-  }, [])
+    if (!over) return
+    stackedMasks.set(layer!, setMuted)
+    muteLower()
+    return () => { stackedMasks.delete(layer!); muteLower() }
+  }, [over, layer])
+  const [piece, ...covers] = useMaskShape(selfRef, keep, undefined, layer), shape = piece?.shape
   // 本檔是 .ts(不是 .tsx),用 createElement 而不是 JSX
-  const stage = React.createElement('div', {
-    ref: composedRef,
+  const attrs = { ...rest, 'aria-hidden': true, 'data-coexistence-mask': '' }
+  const stage = React.createElement(React.Fragment, null, React.createElement('div', {
     'aria-hidden': true,
     'data-coexistence-mask': '',
-    className: cn('fixed inset-0 z-30 bg-overlay', className),
+    className: cn('fixed inset-0 z-30 bg-overlay', shade, className),
     style: maskStyle(shape),
     ...rest,
-  }, maskHitLayer(shape))
+    ref: composedRef,
+  }, maskHitLayer(shape)), ...covers.map((c) => React.createElement('div', {
+    ...attrs, key: `${c.x1},${c.y1}`, className: cn('pointer-events-auto fixed bg-overlay', shade, className), style: { left: c.x1, top: c.y1, width: c.x2 - c.x1, height: c.y2 - c.y1, borderRadius: c.corners },
+  })))
   if (maskContainer === undefined || typeof document === 'undefined') return stage
   return React.createElement(React.Fragment, null, stage,
-    createPortal(React.createElement(CoexistenceMaskHostSegment, { keep, stageRef: selfRef, className, attrs: rest }), maskContainer ?? document.body))
+    createPortal(React.createElement(CoexistenceMaskHostSegment, { keep, stageRef: selfRef, className, shade, attrs: rest }), maskContainer ?? document.body))
 })
 CoexistenceMask.displayName = 'CoexistenceMask'
 
@@ -310,21 +292,21 @@ function snapToDevicePixel(v: number): number {
  * 外層帶 `data-coexistence-mask`(別的遮罩算洞時跳過它、閘認得它)與 `data-coexistence-mask-host`(閘分辨兩段);每一條帶 `data-coexistence-mask-strip`。
  * 讓出的範圍在 layout effect 算(畫出來之前),跟著兩段的大小、常駐節點、視窗 resize、捲動、過渡 / 動畫結束更新。
  */
-function CoexistenceMaskHostSegment({ keep, stageRef, className, attrs }: {
+function CoexistenceMaskHostSegment({ keep, stageRef, className, shade, attrs }: {
+  shade: false | string
   keep: CoexistenceTargets
   stageRef: React.MutableRefObject<HTMLDivElement | null>
   className?: string
   attrs: React.HTMLAttributes<HTMLDivElement>
 }) {
   const outerRef = React.useRef<HTMLDivElement | null>(null)
-  const strips = useMaskShape(outerRef, keep, stageRef).filter((s) => s.shape.kind !== 'covered')
+  const strips = useMaskShape(outerRef, keep, stageRef).filter((s) => s.shape?.kind !== 'covered')
   // 登記「舞台那段 ↔ 宿主那段」:保留節點裡的遮罩,它的宿主那段也算保留(`withMaskHostSegments` / `logicalPath`)。layout effect 在
   // useOverlayCoexistence 的套用(effect 之後再等一個影格)之前跑完,所以同一次 commit 掛上的兩個並存浮層也認得到。
   useLayoutEffect(() => {
     const stage = stageRef.current, host = outerRef.current
     if (!stage || !host) return
     // 不必清:兩份都是 WeakMap,讀的地方只認還在頁面上的
-    maskHostSegments.set(stage, host)
     maskStageOf.set(host, stage)
   })
   // 呼叫端的其他屬性先放、這一段自己的定位後放(不被呼叫端的 style 蓋掉)
@@ -341,7 +323,7 @@ function CoexistenceMaskHostSegment({ keep, stageRef, className, attrs }: {
   }, ...strips.map((s) => React.createElement('div', {
     key: `${s.x1},${s.y1}`,
     'data-coexistence-mask-strip': '',
-    className: 'pointer-events-auto absolute bg-overlay',
+    className: cn('pointer-events-auto absolute bg-overlay', shade),
     style: { left: s.x1, top: s.y1, width: s.x2 - s.x1, height: s.y2 - s.y1, ...maskStyle(s.shape) },
   }, maskHitLayer(s.shape))))
 }
@@ -367,8 +349,8 @@ function maskHitLayer(shape?: MaskShape): React.ReactElement | null {
   }, React.createElement('path', { d: shape.hitPath, fill: 'none', fillRule: 'evenodd', pointerEvents: 'fill' }))
 }
 
-/** 宿主那段的一條:盒子(相對宿主那段外層)+ 它自己的挖洞形狀。 */
-type MaskPiece = MaskRect & { shape: MaskShape }
+/** 宿主那段的一條:盒子(相對宿主那段外層)+ 它自己的挖洞形狀。`corners` = 舞台那段補回來的一塊:下面那個並存的本體壓在常駐節點上的部分,洞會讓它亮著 */
+type MaskPiece = MaskRect & { shape?: MaskShape; corners?: string }
 
 /**
  * 遮罩的形狀(`CoexistenceMask` 兩段共用一支,形狀只從 `./overlay-mask-geometry.ts` `maskShape` 算):
@@ -378,7 +360,7 @@ type MaskPiece = MaskRect & { shape: MaskShape }
  * 跟著版面、捲動、保留節點的內容與動畫更新;在 layout effect 算(畫出來之前就有洞、有讓出,不閃一幀整張)。
  * 2026-12-03 前(BL-215)是 `useKeepHolesClipPath`(外框一段、每個洞各一段)+ 宿主那段另一支讓出 effect,合成這一支;2026-12-09 起洞改用 mask-image 畫。
  */
-function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, keep: CoexistenceTargets, stageRef?: React.MutableRefObject<HTMLDivElement | null>): MaskPiece[] {
+function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, keep: CoexistenceTargets, stageRef?: React.MutableRefObject<HTMLDivElement | null>, layer?: OverlayLayer | null): MaskPiece[] {
   const [state, setState] = React.useState<MaskPiece[]>([])
   useLayoutEffect(() => {
     let frame = 0
@@ -429,13 +411,19 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
       const bx = snapToDevicePixel(base.left), by = snapToDevicePixel(base.top)
       const next: MaskPiece[] = yieldStrips(base.width, base.height, r && { x1: snapToDevicePixel(r.left) - bx, y1: snapToDevicePixel(r.top) - by, x2: snapToDevicePixel(r.right) - bx, y2: snapToDevicePixel(r.bottom) - by })
         .map((s) => ({ ...s, shape: maskShape(s.x2 - s.x1, s.y2 - s.y1, holesAt(base.left + s.x1, base.top + s.y1)) }))
+      const under = layer ? coexistingBelow(layer) : []
+      for (const low of under.flatMap(boxes)) for (const { r: hole } of holesData) {
+        const [left, top, right, bottom] = [Math.max(low.r.left, hole.left), Math.max(low.r.top, hole.top), Math.min(low.r.right, hole.right), Math.min(low.r.bottom, hole.bottom)]
+        const corner = (i: number, x: number, y: number) => `${x === [low.r.left, low.r.right, low.r.right, low.r.left][i] && y === [low.r.top, low.r.top, low.r.bottom, low.r.bottom][i] ? low.radii[i] : 0}px`
+        if (right > left && bottom > top) next.push({ x1: left - base.left, y1: top - base.top, x2: right - base.left, y2: bottom - base.top, corners: [corner(0, left, top), corner(1, right, top), corner(2, right, bottom), corner(3, left, bottom)].join(' ') })
+      }
       // 形狀沒變就不重畫:宿主那段也在別的遮罩的保留集合裡(AI agent 浮層),它的樣式變動會叫醒觀察者;同形狀不 setState,不會互相叫醒
       const key = JSON.stringify(next)
       if (key !== lastKey) { lastKey = key; setState(next) }
       // 保留元素正在動畫 / 過渡(入口鈕拖放後 250ms 飛回家、貼邊形態過渡)時,洞要每幀跟著算到動畫結束;
       // 否則洞停在算的那一刻的位置(2026-09-09 user:「當我把 fab推到邊緣去變成小fab之後又再拖回原本的地方,會在遮罩上挖出另一個圓形的洞？」:
       // 實測洞心停在飛行途中 1364,766、鈕心已到 1387,847)。ResizeObserver / MutationObserver 都看不到位置過渡。
-      const animating = mountedOf(keep).some((el) => el.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running' && a.timeline === document.timeline)) // 捲動帶的動畫(DataTable 的捲軸)不會結束,不等
+      const animating = [...mountedOf(keep), ...under].some((el) => el.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running' && a.timeline === document.timeline)) // 捲動帶的動畫(DataTable 的捲軸)不會結束,不等
       if (animating) frame = requestAnimationFrame(compute)
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(compute) }
@@ -446,30 +434,32 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
     // 形狀上面已經算好,下一格才開始看:多半是在尺寸通知裡掛上的(整塊藏起來再出現),宿主那段比面板淺,當場看的話這一輪送不出去,
     // 瀏覽器會往頁面丟「ResizeObserver loop」錯誤,產品的錯誤監看會收到(同 DataTable/lib/row-height-watch.ts)
     const watching = requestAnimationFrame(() => {
-      for (const el of [...keep(), self, stageRef?.current]) if (el) ro?.observe(el)
+      for (const el of [...keep(), self, stageRef?.current, ...(layer ? coexistingBelow(layer) : [])]) if (el) ro?.observe(el)
     })
     // 常駐殼的**內容**換掉時(面板 → 入口鈕、入口鈕 → 面板)洞也要重算:殼本身是 display:contents,
     // ResizeObserver 觀察不到它;子樹增減走 MutationObserver。
     const mo = new MutationObserver(schedule)
     for (const el of keep()) if (el) mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] })
+    const unwatch = layer ? watchLayers(schedule) : undefined
     // 過渡 / 動畫結束再算最後一次(playState 掃描與結束事件互為保險)
     const off = new AbortController()
     for (const type of ['resize', 'scroll', 'transitionend', 'transitioncancel', 'animationend']) window.addEventListener(type, schedule, { capture: true, signal: off.signal })
     return () => {
       off.abort()
+      unwatch?.()
       cancelAnimationFrame(frame)
       cancelAnimationFrame(watching)
       ro?.disconnect()
       mo.disconnect()
     }
-  }, [keep, selfRef, stageRef])
+  }, [keep, selfRef, stageRef, layer])
   return state
 }
 
 /** 按下當時的傳遞路徑(並存守衛「按下當時」那一段的依據,見下方 createPersistentGuard);鍵是事件本身,事件被回收就跟著消失。 */
-const pressPaths = new WeakMap<Event, { path: readonly Element[]; kept: typeof keptNow }>()
+const pressPaths = new WeakMap<Event, { path: readonly Element[]; kept: Map<Element | null, Element[]> }>()
 // 全頁一支、不拆:每次 pointerdown 在 window 捕獲階段(最早,任何 handler 卸載節點之前)記下這次的傳遞路徑。
-if (typeof window !== 'undefined') window.addEventListener('pointerdown', (event) => { pressPaths.set(event, { path: logicalPath(event.composedPath()), kept: new Map(keptNow) }) }, true)
+if (typeof window !== 'undefined') window.addEventListener('pointerdown', (event) => { pressPaths.set(event, { path: logicalPath(event.composedPath()), kept: new Map([...keptNow].map(([self, now]) => [self, now()])) }) }, true)
 
 /** 由自己往外的祖先鏈(含自己) */
 function ancestorsOf(el: Element | null): Element[] {
@@ -478,25 +468,8 @@ function ancestorsOf(el: Element | null): Element[] {
   return chain
 }
 
-/** 祖先鏈上,保留區自己開出來的那個浮層(createPersistentGuard 第 2 條的三道認法;`confirmed` 記著認過的);沒有 → null */
-function createKeptOverlayFinder() {
-  const confirmed = new Set<string>()
-  return function find(chain: readonly Element[], kept: readonly Element[], seen = new Set<Element>()): Element | null {
-    for (const cur of chain) {
-      // 反向關係:Radix menu content 無條件寫 `aria-labelledby` = 觸發器 id(關閉中也還在),被指向者在保留區就算(Codex R21 對照)
-      const inKept = (el: Element | null) => kept.some((k) => k.contains(el))
-      const id = attrValue(cur.id)
-      const opener = id ? document.querySelector(`[aria-controls="${id}"], [aria-owns="${id}"]`) : null
-      if (cur.getAttribute('aria-labelledby')?.split(/\s+/).some((ref) => inKept(document.getElementById(ref)))
-        // 浮層裡再開的浮層(篩選面板裡的下拉)也算:開它的那一層是保留區開的
-        || (opener ? inKept(opener) || (!seen.has(opener) && find(ancestorsOf(opener), kept, seen.add(opener))) : confirmed.has(cur.id))) {
-        if (id) confirmed.add(cur.id)
-        return cur
-      }
-    }
-    return null
-  }
-}
+/** 此刻不算框外的:保留節點,加上疊在上面的、保留區自己開出來的浮層(`keptNow`) */
+const keptBy = (keep: CoexistenceTargets, self: Element | null, pressed?: Map<Element | null, Element[]>) => mountedOf(keep).concat((pressed ? pressed.get(self) : keptNow.get(self)?.()) ?? [])
 
 /**
  * @internal 只給 Dialog 用。
@@ -505,42 +478,24 @@ function createKeptOverlayFinder() {
  * 每次滾輪 / 觸控先在 window 捕獲階段當場認(浮層同並存守衛第 2 條),鎖在 document 冒泡階段讀 `current` 時就是它 ——
  * 不先存名單:入口鈕換成面板這種同一次更新就換掉的節點,存下來的是舊的,新的那塊會捲不動。
  */
-export function useKeptOverlayShard(active: boolean, keep: CoexistenceTargets | undefined): React.MutableRefObject<Element | null> {
-  const shard = React.useRef<Element | null>(null)
-  React.useEffect(() => {
-    if (!active || !keep) return
-    const findKeptOverlay = createKeptOverlayFinder()
-    const recognize = (event: Event) => {
-      const chain = event.composedPath().filter((t): t is Element => t instanceof Element)
-      const given = mountedOf(keep)
-      const kept = findKeptOverlay(chain, given)
-      // 鎖只在「滾到的地方 → shard」之間找捲得動的那一層;先認到的可能是捲動盒裡面的 listbox(搜尋框的 aria-controls 指著它),所以給浮層最外面的定位殼
-      shard.current = given.find((el) => chain.includes(el)) ?? kept?.closest('[data-radix-popper-content-wrapper]') ?? kept
-    }
-    const off = new AbortController()
-    for (const type of ['wheel', 'touchmove']) window.addEventListener(type, recognize, { capture: true, passive: true, signal: off.signal })
-    return () => {
-      off.abort()
-      shard.current = null
-    }
-  }, [active, keep])
-  return shard
+export function useKeptOverlayShard(self: Element | null, keep: CoexistenceTargets | undefined): { readonly current: Element | null } {
+  return React.useMemo(() => ({
+    // 鎖在 document 冒泡階段讀;那一刻瀏覽器的 `window.event` 就是這一下捲動。React 19 開發版記效能時也會讀,那一刻的事件不在頁面上(`target` 不是節點)→ 看傳遞路徑
+    get current() { return (keep && keptBy(keep, self).find((el) => window.event?.composedPath().includes(el))) ?? null },
+  }), [self, keep])
 }
 
 /**
  * 並存守衛 —— 判定一個「框外事件」(Radix `onPointerDownOutside` / `onFocusOutside` / `onInteractOutside`)的目標
- * 其實屬於保留區,不該關閉並存浮層。四種情況不算點外面(Dialog 與 FileViewer 共用這一份,不得各自再寫一套):
+ * 其實屬於保留區,不該關閉並存浮層。五種情況不算點外面(Dialog 與 FileViewer 共用這一份,不得各自再寫一套):
  *   (1) 目標在保留節點子樹裡;
  *   (2) 目標在保留區**自己開出來的浮層**裡 —— 入口鈕的右鍵選單、面板裡的 Select / Popover 都 portal 到 body,
- *       不在保留區子樹;用觸發器的 `aria-controls` / `aria-owns` 找回開它的元素(Radix menu / popover / select 都會寫),
- *       觸發器在保留區 → 這個浮層算保留區(2026-09-09 user:「為何在遮罩上的fab不管大小被右鍵點擊都無法正常反應？？？」)。
- *       **關閉中也算**:Radix 只在開著時寫 `aria-controls`;滑鼠點選單項 → 選單進入關閉態、屬性已拿掉、
- *       Radix 把焦點還給選單容器 → 那一次 focus-outside 認不出來,並存框當場關掉(2026-09-10 user:
- *       「點擊展開後的選單選項…會直接關閉當前開啟的 dialog」;鍵盤 Enter 不會,因為指標不在選單上、沒有那次還焦點)。
- *       所以三道認法:觸發器的 `aria-controls` / `aria-owns`(開著時)→ 浮層自己的 `aria-labelledby` 指回觸發器(Radix menu
- *       關閉中仍在)→ 認過一次的浮層 id 記憶(其他浮層的關閉階段)。屬性還在時以屬性為準(觸發器已不在保留區 → 不算)。
- *   (3) 目標在疊在上面的另一個 dialog 裡(沒有 URL 的確認框;v14 第 9 題「取消後兩邊恢復」)—— 裝著本浮層的外層 dialog 不算(它是宿主);
- *   (4) 本浮層自己已經被疊在上面的那一層停用 —— 這一下是上面那一層的「點外面」。
+ *       不在保留區子樹(2026-09-09 user:「為何在遮罩上的fab不管大小被右鍵點擊都無法正常反應？？？」)→ 問開著的浮層名單(`lib/overlay-order.ts`)。
+ *       **關閉中也算**:滑鼠點選單項 → 選單開始收 → Radix 把焦點還給選單容器(2026-09-10 user:「點擊展開後的選單選項…會直接關閉當前開啟的 dialog」)。
+ *       名單到收起動畫播完、真的拿掉才少一筆,所以不必另外記;
+ *   (3) 目標在疊在上面的任何一層裡(沒有 URL 的確認框;v14 第 9 題「取消後兩邊恢復」)—— 誰在上面問 `lib/overlay-order.ts`,不看角色;裝著本浮層的那一層在它下面,點它照關;
+ *   (4) 上面還有一層有遮罩的 —— 這一下是那一層的「點外面」;
+ *   (5) 右鍵(`dialog.spec.md`「A11y 預設」Overlay click:右鍵不關)。
  *
  * ── 前三條都以「按下當時」的目標判斷(2026-11-28 下游回報;閘 scripts/gates/browser/agent-url-registry-demo-invariant.mjs S16)──
  * 不變式:**按下當時在保留區裡的目標不算框外**。Radix 對觸控(`pointerType === 'touch'`)把框外判定延到 click 才發
@@ -555,7 +510,6 @@ export function useKeptOverlayShard(active: boolean, keep: CoexistenceTargets | 
  * @returns 判定函式:傳 Radix 框外事件的 `detail.originalEvent`(事件本身,不是 target);也接受節點(沒有按下路徑,照此刻判)
  */
 export function createPersistentGuard(keep: CoexistenceTargets, getSelf: () => Element | null) {
-  const findKeptOverlay = createKeptOverlayFinder()
   return (input: Event | EventTarget | null): boolean => {
     const event = input instanceof Event ? input : null
     const node = event ? event.target : input
@@ -565,19 +519,22 @@ export function createPersistentGuard(keep: CoexistenceTargets, getSelf: () => E
     // 兩者都是邏輯路徑:經過遮罩宿主那段時接上舞台那段的祖先鏈(`logicalPath`,BL-218)
     const pressed = event ? pressPaths.get(event) : undefined
     const chain: readonly Element[] = pressed?.path ?? logicalPath(ancestorsOf(node instanceof Element ? node : node.parentElement))
-    // 保留節點**本身**在這一下被換掉(入口鈕 → 面板)時,此刻的清單已經是新的那個,所以連按下當時抄的那份一起認
-    const kept = mountedOf(keep).concat(pressed?.kept.get(self) ?? [])
-    // (1) 保留節點在祖先鏈上 = 目標(按下當時)在保留節點子樹裡
-    if (kept.some((el) => chain.includes(el))) return true
-    // 打開本浮層的那一顆在保留區裡時,本浮層自己也是「保留區開出來的」→ 在它裡面的不算,不然裡面按 `Esc` 關不掉
-    if (!chain.includes(self!) && findKeptOverlay(chain, kept)) return true
-    // (3)「疊在上面的」另一個 dialog —— 裝著本浮層的外層 dialog 不算(2026-11-03):`portalContainer` 指到另一個 dialog 裡面的容器時,
-    // 外層 dialog 是本浮層的宿主,不是疊在上面的確認框;修前「自己以外的任何一個 dialog」連宿主也算,點宿主空白不關(與 SelectMenu
-    // 「任何一個 popper 殼」同一個形狀;閘 scripts/gates/browser/overlay-nested-dismiss-invariant.mjs C 列)
-    // 「最近的 dialog 祖先」從同一條祖先鏈找(= closest,但按下時已卸載的目標用按下當時的鏈)
-    const other = chain.find((el) => el.getAttribute('role') === 'dialog')
-    // (4) 自己已經被疊在上面的那一層停用(本檔 `inertOutside`)→ 這一下是上面那一層的「點外面」。寫在本浮層 JSX 裡的那一層 Radix 照元件樹就認得,分開寫的認不出來,兩層會一起關
-    if (self?.closest('[inert]')) return true
-    return !!other && other !== self && !(self && other.contains(self))
+    // (1)(2)(3) 在祖先鏈上 = 目標(按下當時)在保留節點、保留區開出來的浮層、疊在上面的那一層裡。
+    // 保留節點**本身**在這一下被換掉(入口鈕 → 面板)時,此刻的清單已經是新的那個,所以認按下當時抄的那份;焦點事件沒有按下,用此刻的
+    if (keptBy(keep, self, pressed?.kept).some((el) => chain.includes(el))) return true
+    // (3) 產品自己掛的浮層:打開的那一刻就把焦點搶過去時,還沒有人記下它
+    const layer = layerOf(self)
+    if (chain.some((el) => isLaterFloat(el, layer))) return true
+    // (5) 一般對話框由 Radix modal 那一支擋,並存走 `modal={false}`、沒有擋(Mac 的 Ctrl + 左鍵也是右鍵)
+    const { button, ctrlKey } = (event ?? {}) as Partial<PointerEvent>
+    if (button === 2 || (button === 0 && ctrlKey)) return true
+    // (4) 寫在本浮層 JSX 裡的那一層 Radix 照元件樹就認得,分開寫的認不出來,兩層會一起關
+    return !!layer && isBlocked(layer)
   }
+}
+
+/** @internal 同一下打開的、產品自己的浮層已經把焦點拿走了(它畫得比這一層早)→ 這一層打開時不搶回來 */
+export const focusInLaterFloat = (body: Element | null) => {
+  const float = document.activeElement?.closest(OWN_FLOAT), layer = layerOf(body)
+  return !!float && layer?.level === COEXIST_LEVEL && isLaterFloat(float, layer)
 }

@@ -13,7 +13,9 @@ import { withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mas
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { keepsFocusOnPress, leaveBeforeRemoval, useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
-import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
+import { createOverlayPortal, useOpening } from "@/design-system/lib/overlay-portal"
+import type { Opening } from "@/design-system/lib/overlay-order"
+import { useOpenState } from "@/design-system/lib/overlay-open-state"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { focusWithoutTooltip } from "@/design-system/components/Tooltip/tooltip"
 import { DescriptionPresenceContext, useDescriptionPresence } from "@/design-system/lib/overlay-description"
@@ -53,20 +55,24 @@ import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field
  */
 
 // Content 要知道自己是不是 modal(關閉後還焦點:modal 按遮罩收起也還、非 modal 點外面不搶;lib/overlay-focus-return.ts)。
-// Radix 沒有把 modal 暴露給 Content,由 Root 經 context 交下去(同 Dialog 的 DialogModalContext)。
-const SheetModalContext = React.createContext<boolean>(true)
-const Sheet = ({ modal, ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) => (
-  <SheetModalContext.Provider value={modal ?? true}>
-    <SheetPrimitive.Root modal={modal} {...props} />
-  </SheetModalContext.Provider>
-)
+// Radix 沒有把 modal 暴露給 Content,由 Root 經 context 交下去(同 Dialog 的 DialogRootContext)。
+const SheetRootContext = React.createContext<{ modal: boolean; opening?: Opening }>({ modal: true })
+// 開關由 DS 記(同 Dialog,lib/overlay-open-state.ts):收到一半又打開要算新的一次(lib/overlay-order.ts)
+const Sheet = ({ modal, open: openProp, defaultOpen, onOpenChange, ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) => {
+  const [open, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange), opening = useOpening(open)
+  return (
+    <SheetRootContext.Provider value={{ modal: modal ?? true, opening }}>
+      <SheetPrimitive.Root modal={modal} {...props} open={open} onOpenChange={setOpen} />
+    </SheetRootContext.Provider>
+  )
+}
 Sheet.displayName = 'Sheet'
 
 const SheetTrigger = SheetPrimitive.Trigger
 
 const SheetClose = SheetPrimitive.Close
 
-const SheetPortal = createOverlayPortal(SheetPrimitive.Portal, ignoreHeldPress)
+const SheetPortal = createOverlayPortal(SheetPrimitive.Portal, ignoreHeldPress, true)
 
 const SheetOverlay = ModalOverlay
 
@@ -142,7 +148,7 @@ const SheetContent = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<
     width != null && (side === "right" || side === "left") ? { width: `min(${width}px, 75%)`, maxWidth: "none" } : undefined
   // 關閉後焦點還給開啟者(2026-10-01 預設,待辦總帳 OE29;同 DialogContent):受控 `open`、沒有 SheetTrigger 開的側板,Radix 沒有東西可還。
   // 內容掛上時記下開啟者,關閉時找不到 Radix 觸發點就由全 DS 一支 lib/overlay-focus-return.ts 還;consumer 自己接了的(Sidebar 的 Menu 浮層)照舊先跑、擋了預設就不接。
-  const modal = React.useContext(SheetModalContext)
+  const { modal, opening } = React.useContext(SheetRootContext)
   const focusReturn = useTriggerlessFocusReturn(modal)
   // 沒有 SheetDescription 時不寫 aria-describedby —— Radix 預設指向一個不存在的 id(lib/overlay-description.ts;獨立驗證 OV-15)
   const descriptionPresence = useDescriptionPresence('aria-describedby' in props)
@@ -177,7 +183,7 @@ const SheetContent = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<
     attachExitFocus(node, !modal && leaveBeforeRemoval)
   }, [modal, attachExitFocus]), ref)
   return (
-    <SheetPortal container={portalContainer ?? undefined}>
+    <SheetPortal container={portalContainer} blocks={modal} opening={opening}>
       <SheetOverlay />
       <SheetPrimitive.Content
         ref={composedRef}

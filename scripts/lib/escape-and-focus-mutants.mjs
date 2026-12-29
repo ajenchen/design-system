@@ -2407,7 +2407,7 @@ export const MUTANTS = [
     file: 'lib/overlay-portal.tsx',
     // 接點拔掉 = 開與關兩半都沒人擋
     expectRed: ['F-open-held-key', 'F-close-held-key'],
-    apply: (src) => replaceOnce(src, /useComposedRefs\(ref, layerRef\)/, 'useComposedRefs(ref, undefined)'),
+    apply: (src) => replaceOnce(src, /useComposedRefs\(ref, layerRef, /, 'useComposedRefs(ref, undefined, '),
   },
   {
     id: 'held-key-submenu-unguarded',
@@ -3704,7 +3704,7 @@ export const MUTANTS = [
     what: 'FileViewer 在被蓋住的那一份裡照樣當作開著(整頁按鍵與 inert 各做兩次)',
     file: 'components/FileViewer/file-viewer.tsx',
     expectRed: ['L-menu-viewer-coexist'],
-    apply: (src) => replaceOnce(src, /useCoexistOpen\(openState && !covered, /, 'useCoexistOpen(openState, '),
+    apply: (src) => replaceOnce(src, /const open = openState && !covered, /, 'const open = openState, '),
   },
   {
     id: 'covered-ends-before-overlay-leaves',

@@ -13,27 +13,6 @@
  *   @import '@qijenchen/design-system/styles/base';
  */
 
-/* 並存對話框、檢視器疊著時,下面那一個整塊變暗(規格 `components/Dialog/dialog.spec.md`「疊層」「並存」;2026-12-28)。
-   並存遮罩在本體下面一層(`z-30` < `z-40`),而且替常駐區挖了洞,蓋不到下面那個本體 → 由下面那個自己鋪同一個遮罩色:
-   壓在常駐區(AI 助理)上面的部分也一起暗,常駐區照舊不暗;不管上面疊幾個,每個本體都只暗一次。
-   上面還有沒有一個,由打開、關閉的那一段寫成屬性(`lib/overlay-coexistence.ts` `markCovered`),這裡只認它。不寫成 `:has()`:
-   主體沒有 class 可以分桶,頁面任何一處增減節點都要整頁重算樣式,表格一捲就是 30 倍(2026-12-29;閘 `scripts/gates/browser/data-table-fast-scroll.mjs`)。
-   本體 `overflow-hidden` 會把鋪色裁在邊框裡面,邊框那 1px 用往內的外描邊補;檢視器沒有邊框,不補。
-   不放 `@layer`:要贏過本體的 `outline-none`。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` O-stack-dim。 */
-[data-coexistence-covered] {
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 20;
-    background: var(--overlay);
-  }
-  &:not([data-file-viewer]) {
-    outline: 1px solid var(--overlay);
-    outline-offset: -1px;
-  }
-}
-
 /* lucide 全域 stroke width — DS-wide icon 預設 1.75(比 lucide 原廠 2 輕一階的整體風格)。
    ⚠️ 必須限定 [stroke-width="2"](= 沒被 component 顯式覆寫的 icon):
    2026-06-12 修 — 原寫法 `.lucide { ... }` 無條件蓋掉所有 explicit strokeWidth prop
@@ -72,10 +51,10 @@
      「畫在遮罩上面的就能操作」,實作與世界級出處 `lib/overlay-modal-mask.ts`)。Radix modal 開著時把 body 設成 `pointer-events: none`
      (行內、沒有 important;DS 傳參數關不掉),這個屬性會繼承:畫在遮罩上面的 Toast 與使用端疊在遮罩上的元素跟著點不到、滑過不暫停倒數,
      開、關還各讓整頁每個元素重算一次樣式。DS 的 modal 遮罩(Dialog / Sheet / FileViewer,帶 `data-modal-mask`)蓋滿視窗、自己吃指標,
-     直接掛在 body 底下時把 body 固定成 auto:遮罩底下的照舊點不到、沒有 hover,畫在遮罩上面的照常可操作。
+     (連同自己的殼)掛在 body 底下時把 body 固定成 auto:遮罩底下的照舊點不到、沒有 hover,畫在遮罩上面的照常可操作。
      遮罩傳到別的容器(`portalContainer` 舞台)時不套 —— 遮罩只蓋舞台,舞台外照舊整頁點不到。不支援 `:has()` 的瀏覽器退回 Radix 原本的整頁點不到。
      閘:`scripts/gates/browser/layer-order-invariant.mjs` C3(--selftest 拿掉遮罩標記必紅)。 */
-  body:has(> [data-modal-mask]) {
+  body:has(> [data-overlay-host] > [data-modal-mask]) {
     pointer-events: auto !important;
   }
 
