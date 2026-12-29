@@ -301,7 +301,7 @@ Tabs 是 navigation container，不是 form control。field-height 的 scale（2
 
 **結果**:平常畫面(未聚焦)字、徽章、底線、action 的位置與長度跟沒有這 4px 時**一個像素都不差**;只有鍵盤聚焦時框離字 2px。框放不下時由元件改自己的尺寸,不另外發明框的畫法【AI 推導】;最接近的原文是 `focus-canonical.md`「那是設計問題不是幾何問題,單獨處理」。
 
-**為什麼框內緣要離字至少 2px**:WCAG 沒有「框不能壓到元件自己的字」這一條,依據是 user 2026-09-23 在日期格焦點框 C / D 兩案之間選 D 的理由:「我會想要選D,因為 c的白線幾乎要切到文字了，你覺得呢？」(`ds-canonical/references/focus-sources.md`「這條規則的來源總帳(M36)」逐字);D 案每邊淨空 2px,與全域焦點框的縫同一個 token `--stack-gap`。Atlassian 的分頁同樣是內距 + 底線貼字寬 + 整排往外借(8px,[來源](https://cdn.jsdelivr.net/npm/@atlaskit/tabs@21.3.1/dist/esm/components/tab-list.compiled.css));本 DS 只取框 2 + 縫 2 = 4px,因為往外借的寬度、捲動容器外推、滑過範圍多出的寬度都跟著它變大。【AI 推導】
+**為什麼框內緣要離字至少 2px**:WCAG 沒有「框不能壓到元件自己的字」這一條,依據是 user 2026-09-23 在日期格焦點框 C / D 兩案之間選 D 的理由:線不要貼到字(原話見 `ds-canonical/references/focus-sources.md`「這條規則的來源總帳(M36)」);D 案每邊淨空 2px,與全域焦點框的縫同一個 token `--stack-gap`。Atlassian 的分頁同樣是內距 + 底線貼字寬 + 整排往外借(8px,[來源](https://cdn.jsdelivr.net/npm/@atlaskit/tabs@21.3.1/dist/esm/components/tab-list.compiled.css));本 DS 只取框 2 + 縫 2 = 4px,因為往外借的寬度、捲動容器外推、滑過範圍多出的寬度都跟著它變大。【AI 推導】
 
 **來源**:user 2026-11-26 在畫面確認卡 E13 選了「A:零位移補內距(推薦)」;4px 的拆法、借位、溢出模式的外推與 `inlineAction` 退位是【AI 推導】。**閘**:`scripts/gates/browser/focus-indicator-invariants.mjs` F7(框內緣到字 ≥ `--stack-gap`、溢出模式第一個 tab 的框不被切、平常畫面不變)。
 
