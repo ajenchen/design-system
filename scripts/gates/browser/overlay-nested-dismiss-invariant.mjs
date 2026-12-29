@@ -21,7 +21,8 @@
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「兩個都跑,產品的先;常駐區照樣不算框外」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#A11y 預設 「先問「要放棄修改?」再留下來 → 回到正在填的那一格,接著打」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#A11y 預設 「**連點的後半段不算點外面**」
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「控件與頁面自己的處理照樣只收到一次;不收 `Esc` 的浮層(固定在角落的導覽卡片、產品自己寫的)不算一層」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「控件與頁面自己的處理照樣只收到一次」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「不收 `Esc` 的(產品自己寫的;固定在角落的導覽卡片,焦點在卡片裡時才收)」
  * @gate-contract
  *   保證: 欄位的彈出層(Select / 可搜尋的 Select / Combobox 兩種搜尋位置 / PeoplePicker 單選與多選 / DatePicker / TimePicker / DropdownMenu)
  *        放在**另一個浮層裡**(Popover 面板、Dialog、Sheet;DataTable 的排序面板與篩選面板)時,「點外面關閉」照樣成立 ——
