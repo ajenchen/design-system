@@ -2828,6 +2828,7 @@ const SOURCE_ROWS = [
         }
         if (keep) window.__keep = true
         press('pointerup', 0)
+        if (keep === 'bar') window.__keep = false // 直捲軸收尾的計時器在放開那一下就排好了;別的(虛擬化器「捲完了」補回上方的列)照跑
         return Math.round(back * 1000) / 10
       }, [stops, quick, keep])
       const fresh = async () => { await page.evaluate(() => window.__show('blank')); await d.settle(); await page.evaluate(() => window.__show('up-actions')); await d.settle() }, down = Array.from({ length: 20 }, (_, i) => (i + 1) / 20)
@@ -2843,11 +2844,11 @@ const SOURCE_ROWS = [
       const keepTimers = () => page.evaluate(() => { const real = window.setTimeout; window.__kept = []; window.setTimeout = (fn, ms, ...rest) => (ms === 150 && window.__keep ? window.__kept.push(() => fn(...rest)) : real(fn, ms, ...rest)); window.__unkeep = () => { window.__keep = false; window.setTimeout = real } })
       /** 過了「離上次帶動 150ms」再照順序全部叫一次(直捲軸收尾那一個是第一個,後面還有別的 150ms 計時器,只叫一個會叫錯);回傳留了幾個 */
       const letTimerGo = (hold = 400) => page.evaluate(async (hold) => { await new Promise((done) => setTimeout(done, hold)); const kept = window.__kept; window.__unkeep(); for (const fn of kept) fn(); return kept.length }, hold) // 固定等待:這時叫才算數,也讓該到的捲動事件先到
-      /** 拖到底後,等畫面裡的列真的畫出來(主執行緒忙時會晚到);等不到 = 沒有東西可以量,不是產品判定。計時器先留住了,等多久都不會先收尾 */
-      const rowsDrawn = (what) => page.waitForFunction(() => {
+      /** 拖到底後,等畫面裡的列真的畫出來(主執行緒忙時會晚到);等不到 = 沒有東西可以量,不是產品判定。計時器先留住了,等多久都不會先收尾。`over` = 還要有一列整個在盒頂上方 */
+      const rowsDrawn = (what, over = false) => page.waitForFunction((over) => {
         const box = document.querySelector('[data-datatable-hscroll]'), b = box?.getBoundingClientRect(), rows = box ? [...box.querySelectorAll('[data-row-index]')].map((row) => row.getBoundingClientRect()) : []
-        return rows.some((row) => row.top >= b.top + 60 && row.top < b.bottom) && rows.some((row) => row.bottom >= b.top + box.clientHeight - 1)
-      }, null, { timeout: WAIT_CAP_MS }).catch((error) => { throw new InstrumentError(`${what}:拖到底之後畫面裡的列一直沒有畫出來(${error?.name ?? error})`) })
+        return rows.some((row) => row.top >= b.top + 60 && row.top < b.bottom) && rows.some((row) => row.bottom >= b.top + box.clientHeight - 1) && (!over || rows.some((row) => row.bottom < b.top))
+      }, over, { timeout: WAIT_CAP_MS }).catch((error) => { throw new InstrumentError(`${what}:拖到底之後畫面裡的列一直沒有畫出來(${error?.name ?? error})`) })
       const early = async (rounds, by = 0, sink = false) => {
         await fresh(); await keepTimers()
         await drag(down, false, true); await rowsDrawn('放開後長高')
@@ -2872,24 +2873,26 @@ const SOURCE_ROWS = [
       const once = await early(1); await untilSettled(page, '計時器先到'); const late = await read()
       seen.push([`放開後計時器比長高的通知先到 離底 ${late.left}`, once.round === 1 && once.grew >= 100 && late.left <= 1])
       // 還沒放手,上面掛著的列與最後一列一起長高:虛擬化器替上面那一列補位置,那一筆不是使用者捲的
-      await fresh(); await keepTimers(); await drag(down, false, true); await rowsDrawn('上下的列一起長高'); const above = await page.evaluate(() => {
+      await fresh(); await keepTimers(); await drag(down, false, 'bar'); await rowsDrawn('上下的列一起長高', true); const above = await page.evaluate(() => {
         const box = document.querySelector('[data-datatable-hscroll]'), rows = [...box.querySelectorAll('[data-row-index]')].sort((a, b) => a.dataset.rowIndex - b.dataset.rowIndex), was = box.scrollHeight
         for (const [row, tall] of [[rows[0], 200], [rows.at(-1), 500]]) { const more = document.createElement('div'); more.style.height = `${tall}px`; (row.querySelector('[role="gridcell"]') ?? row).append(more) }
         return { grew: box.scrollHeight - was, over: rows[0].getBoundingClientRect().bottom < box.getBoundingClientRect().top }
       })
+      if (!above.over) throw new InstrumentError('上下的列一起長高:盒頂上方沒有掛著的列,量不到補位置')
       above.kept = await letTimerGo(); await untilSettled(page, '上面的列也長高'); const held = await read()
-      seen.push([`還沒放手時上下的列一起長高 離底 ${held.left}`, above.over && above.grew >= 100 && held.left <= 1])
+      seen.push([`還沒放手時上下的列一起長高 離底 ${held.left}`, above.grew >= 100 && held.left <= 1])
       // 放開後、捲動事件還沒到,產品自己把表捲到別處(例:「回到頂端」):計時器這時叫也不能拉回最底
       const away = await early(1, -600); await untilSettled(page, '產品捲到別處'); const kept = await read()
       seen.push([`放開後產品往上捲 600 離底 ${kept.left}`, away.round === 1 && kept.left >= 500])
       // 同一件事,但補位置時頁面還沒長高(長在畫面上方與中間,不頂到最底):瀏覽器把那一筆夾住,長高後虛擬化器再寫一次,也不是使用者捲的
-      await fresh(); await keepTimers(); await drag(down, false, true); await rowsDrawn('補位置先被夾住'); const clamped = await page.evaluate(() => {
+      await fresh(); await keepTimers(); await drag(down, false, 'bar'); await rowsDrawn('補位置先被夾住', true); const clamped = await page.evaluate(() => {
         const box = document.querySelector('[data-datatable-hscroll]'), top = box.getBoundingClientRect().top + 60, rows = [...box.querySelectorAll('[data-row-index]')].sort((a, b) => a.dataset.rowIndex - b.dataset.rowIndex), was = box.scrollHeight, seen = rows.find((row) => row.getBoundingClientRect().top >= top)
         for (const [row, tall] of [[rows[0], 200], [seen, 250]]) { const more = document.createElement('div'); more.style.height = `${tall}px`; (row.querySelector('[role="gridcell"]') ?? row).append(more) }
         return { grew: box.scrollHeight - was, over: rows[0].getBoundingClientRect().bottom < box.getBoundingClientRect().top }
       })
+      if (!clamped.over) throw new InstrumentError('補位置先被夾住:盒頂上方沒有掛著的列,量不到補位置')
       clamped.kept = await letTimerGo(); await untilSettled(page, '補位置先被夾住'); const again = await read()
-      seen.push([`還沒放手時補位置先被夾住 離底 ${again.left}`, clamped.over && again.left <= 1])
+      seen.push([`還沒放手時補位置先被夾住 離底 ${again.left}`, again.left <= 1])
       if (!mutated && clamped.grew >= 1) throw new InstrumentError(`沒有做出「先被夾住」:頁面當場就長高 ${clamped.grew}`)
       // 放開後內容先變矮(瀏覽器把位置夾低)再長高:一直貼在最底,不是有人捲走
       const sunk = await early(1, 0, true); await untilSettled(page, '先變矮再長高'); const regrown = await read()
@@ -2920,7 +2923,7 @@ const SOURCE_ROWS = [
       await page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'), from = box.scrollTop; window.__rolled = new Promise((done) => box.addEventListener('scroll', () => { if (box.scrollTop <= from - 300) requestAnimationFrame(() => requestAnimationFrame(done)) })) })
       await page.mouse.wheel(0, -600)
       const came = await page.evaluate(() => Promise.race([window.__rolled.then(() => true), new Promise((done) => setTimeout(done, 5000, false))])), waited = await letTimerGo()
-      if (!mutated && !(came && waited && above.kept && clamped.kept)) throw new InstrumentError('滾輪的捲動事件沒有到,或沒留住放開後的計時器')
+      if (!mutated && !(came && waited && above.kept === 1 && clamped.kept === 1)) throw new InstrumentError(`滾輪的捲動事件沒有到,或沒留住放開後的計時器(前兩步各該剛好留 1 個):${JSON.stringify({ came, waited, above: above.kept, clamped: clamped.kept })}`)
       await untilSettled(page, '放開後往上滾'); const rolled = await read()
       seen.push([`放開後往上滾 600 離底 ${rolled.left}`, rolled.left >= 500])
       await fresh(); await drag([0.1, 0.2, 0.3, 0.4]); await untilSettled(page, '拖到中間'); const mid = await read()
