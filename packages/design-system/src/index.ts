@@ -897,6 +897,7 @@ export type {
 //   - lib/collection-removal-focus.ts:focusableContainer(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/collection-removal-focus.ts:relayDetachingItem(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/collection-removal-focus.ts:removalRelayTarget(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/collection-removal-focus.ts:removeButtonOf(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:CompositeFieldParts(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:FIELD_KEYBOARD_OPEN_ATTR(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:FIELD_OPEN_ATTR(lib 沒有 subpath,只供 DS 內部相對 import)

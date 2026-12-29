@@ -52,6 +52,8 @@ export const COLLECTION_REMOVE_SELECTOR = '[data-collection-remove]'
 /** 列尾放不下時移除鈕收在「⋯」裡(還在 DOM,只是 `hidden`;patterns/action-bar/_plain-actions.tsx)→ 那一顆「⋯」替它當落點 */
 const standIn = (el: HTMLElement) => (el.hidden && el.parentElement?.querySelector<HTMLElement>(':scope > [data-row-actions-more]')) || el
 const allTargets = (container: Element, selector: string) => Array.from(container.querySelectorAll<HTMLElement>(selector), standIn)
+/** @internal 這一項的移除鈕(收在「⋯」裡時是「⋯」);沒有就是 null */
+export const removeButtonOf = (item: Element): HTMLElement | null => allTargets(item, COLLECTION_REMOVE_SELECTOR)[0] ?? null
 
 /**
  * @internal 唯一的接力順序(不進 root 出口;公開做法、浮層關閉時的延後接力、DataTable 內建、TreeView 的列共用):

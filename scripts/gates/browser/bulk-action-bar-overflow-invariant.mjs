@@ -1275,6 +1275,7 @@ const MUTANTS = [
   { id: 'first-group-line', what: '只看後面那一組收完沒,不看線的左邊', file: HOOK, apply: (s) => replaceOnce(s, /!before \|\| !here/, '!here'), redWhen: (id) => id === 'lines' },
   { id: 'line-width-kept', what: '藏掉的分隔線還算在要佔的寬裡', file: HOOK, apply: (s) => replaceOnce(s, /contentAt\.push\(content - linesW\(gone\)\)/, 'contentAt.push(content)'), redWhen: (id) => id === 'lines' },
   { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /\n {8}\{\.\.\.focusLayer\}/, '\n        ref={ref}'), redWhen: (id) => id === 'focus-back' },
+  { id: 'file-remove-ignores-more', what: '下一列的 × 收在「⋯」裡時不改找「⋯」(0.1.0-beta.168 途中的樣子)', file: 'lib/collection-removal-focus.ts', apply: (s) => replaceOnce(s, /(export const removeButtonOf = [^\n]*?=> )[^\n]*/, '$1item.querySelector<HTMLElement>(COLLECTION_REMOVE_SELECTOR)'), redWhen: (id) => ['file-list'].includes(id) },
   { id: 'file-no-collapse', what: '檔案卡的鈕不收(0.1.0-beta.167 起的樣子)', file: PLAIN, apply: (s) => replaceOnce(s, /return plain\.length > 1 \|\| [^\n]*/, 'return false'), redWhen: (id) => ['file-folds', 'file-name', 'file-menu', 'file-back', 'file-drag', 'file-focus', 'file-tab', 'file-list', 'fold-away'].includes(id) },
   { id: 'file-fixed-room', what: '檔案卡的文字固定留 4rem,不看大小有多寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /\{ maxWidth: description \? '4rem' : '2em', /, "{ [description ? 'minWidth' : 'maxWidth']: description ? '4rem' : '2em', "), redWhen: (id) => ['file-fits', 'file-folds', 'file-tab',
     'file-drag', // 拖到每一種寬該留幾顆是照「12 B」自己的寬算的;多留到 4rem,同一種寬就多收一顆
