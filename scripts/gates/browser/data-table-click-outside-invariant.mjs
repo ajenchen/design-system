@@ -2838,19 +2838,26 @@ const SOURCE_ROWS = [
       seen.push([`一口氣拖到底 離底 ${fast.left}`, fast.left <= 1])
       // 主執行緒忙:放開後的計時器比「內容長高了」的通知先到。先留住那個計時器,停住後讓最後一列長高,同一刻就叫它。
       // `rounds` > 1 = 內容一直在長:每長高一次就叫下一個計時器,看它幾輪後不再等(抓著不放的話永遠有下一個)
-      const early = async (rounds, by = 0) => {
+      const early = async (rounds, by = 0, sink = false) => {
         await fresh(); await page.evaluate(() => { const real = window.setTimeout; window.__kept = []; window.setTimeout = (fn, ms, ...rest) => (ms === 150 && window.__keep ? window.__kept.push(() => fn(...rest)) : real(fn, ms, ...rest)); window.__unkeep = () => { window.__keep = false; window.setTimeout = real } })
         await drag(down, false, true)
-        return page.evaluate(async ([rounds, by]) => {
+        return page.evaluate(async ([rounds, by, sink]) => {
           await new Promise((done) => setTimeout(done, 400)) // 固定等待:過了「離上次帶動 150ms」,那個計時器這時叫才算數
           const box = document.querySelector('[data-datatable-hscroll]'), row = [...box.querySelectorAll('[data-row-index]')].reduce((a, b) => (+b.dataset.rowIndex >= +a.dataset.rowIndex ? b : a)), more = document.createElement('div'), was = box.scrollHeight
           ;(row.querySelector('[role="gridcell"]') ?? row).append(more)
           if (by) box.scrollTop += by
+          let shrank = 0
+          if (sink) { // 先撐高、等表格跟上,再拿掉一截(寫回的 min-height 也清掉,量到的才會變矮),等總高真的變矮
+            const paint = async (until) => { for (let n = 0; n < 60 && !until(); n++) { await new Promise(requestAnimationFrame); await new Promise((done) => setTimeout(done, 0)) } }
+            more.style.height = '300px'; let frames = 0; await paint(() => frames++ > 20); const tall = box.scrollHeight
+            more.style.height = '200px'; for (const el of document.querySelectorAll(`[data-row-index="${row.dataset.rowIndex}"]`)) el.style.minHeight = ''
+            await paint(() => box.scrollHeight < tall); shrank = tall - box.scrollHeight; frames = 0; await paint(() => frames++ > 1)
+          }
           let round = 0
-          for (; round < rounds && window.__kept.length; round++) { if (!by) more.style.height = `${300 * (round + 1)}px`; const now = window.__kept.splice(0); if (round === rounds - 1) window.__unkeep(); for (const fn of now) fn() }
+          for (; round < rounds && window.__kept.length; round++) { if (!by) more.style.height = `${(sink ? 600 : 300) * (round + 1)}px`; const now = window.__kept.splice(0); if (round === rounds - 1) window.__unkeep(); for (const fn of now) fn() }
           const waiting = window.__kept.length; window.__unkeep()
-          return { round, waiting, grew: box.scrollHeight - was }
-        }, [rounds, by])
+          return { round, waiting, shrank, grew: box.scrollHeight - was }
+        }, [rounds, by, sink])
       }
       const once = await early(1); await untilSettled(page, '計時器先到'); const late = await read()
       seen.push([`放開後計時器比長高的通知先到 離底 ${late.left}`, once.round === 1 && once.grew >= 100 && late.left <= 1])
@@ -2874,6 +2881,10 @@ const SOURCE_ROWS = [
       await untilSettled(page, '補位置先被夾住'); const again = await read()
       seen.push([`還沒放手時補位置先被夾住 離底 ${again.left}`, clamped.over && again.left <= 1])
       if (!mutated && clamped.grew >= 1) throw new InstrumentError(`沒有做出「先被夾住」:頁面當場就長高 ${clamped.grew}`)
+      // 放開後內容先變矮(瀏覽器把位置夾低)再長高:一直貼在最底,不是有人捲走
+      const sunk = await early(1, 0, true); await untilSettled(page, '先變矮再長高'); const regrown = await read()
+      seen.push([`放開後內容先變矮再長高 離底 ${regrown.left}`, sunk.round === 1 && sunk.shrank >= 50 && regrown.left <= 1])
+      if (!mutated && sunk.shrank < 50) throw new InstrumentError(`沒有做出「先變矮」:只矮了 ${sunk.shrank}`)
       const long = await early(40)
       seen.push([`內容一直長 等 ${long.round} 輪${long.round < 40 ? '放手' : '還抓著'}`, long.round > 1 && long.round < 40])
       if (!mutated && (once.round !== 1 || once.grew < 100)) throw new InstrumentError(`沒有做出「計時器先到」:叫了 ${once.round} 個、長高 ${once.grew}`)
@@ -3520,6 +3531,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /\(withContent \|\| !instance\['scrollState'\]\)/, 'withContent') },
   { id: 'bar-pulls-back', group: 'jump', what: '貼回底之前不看位置是不是自己寫的:放開後產品捲到別處,捲動事件還沒到就被拉回最底(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, / \|\| \(overlayProxyStateRef\.current\.pressed !== 'y' && wrote[^\n]*\n/, ')\n') },
+  { id: 'bar-clamp-as-user', group: 'jump', what: '內容變矮時瀏覽器夾低位置,那一次捲動被當成有人捲走,再長高就停在半路(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
+    apply: (src) => replaceOnce(src, /\n +if \(vBarRef\.current\?\.end && [^\n]*\n/, '\n') },
   { id: 'bar-end-after-release', group: 'jump', what: '放開後使用者自己往上滾,還一直貼著底', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /\n +letGoOfBar\(true\)\n/, '\n') },
   { id: 'bar-held-by-other', group: 'jump', what: '剛放開直捲軸就按住橫捲軸:放開橫的不收尾,直捲軸一直停在按著時的總高,拇指跟表身對不上', file: DATA_TABLE, red: ['Q-bar-bottom'],

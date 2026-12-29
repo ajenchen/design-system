@@ -3298,12 +3298,12 @@ function DataTableInner<TData extends RowData>(
     setHasVOverflow(hasV)
     const vContent = Math.max(0, body.scrollHeight - hh)
     const bar = vBarRef.current
-    const wrote = syncedScrollRef.current.boxY
+    const wrote = syncedScrollRef.current.boxY, left = body.scrollHeight - body.clientHeight - body.scrollTop
     // 放開了(-1);按著時列數變了(捲到底載入更多);或手已經放開、位置不是我們最後寫的那個(產品捲到別處,捲動事件還沒到)—— 不貼回底
-    const letGo = bar && (bar.rows !== rowsRef.current.length || (overlayProxyStateRef.current.pressed !== 'y' && wrote != null && Math.abs(body.scrollTop - wrote) >= 1))
+    const letGo = bar && (bar.rows !== rowsRef.current.length || (overlayProxyStateRef.current.pressed !== 'y' && wrote != null && Math.abs(body.scrollTop - wrote) >= 1 && left >= 1))
     if (letGo) vBarRef.current = null
     if (bar && !letGo) {
-      if (bar.end && body.scrollHeight - body.clientHeight - body.scrollTop >= 1) {
+      if (bar.end && left >= 1) {
         body.scrollTop = body.scrollHeight
         syncedScrollRef.current.boxY = body.scrollTop
         shellRef.current.barDrivenAt = performance.now()
@@ -4390,6 +4390,8 @@ function DataTableInner<TData extends RowData>(
       scrollAnchorRef.current = readTopAnchor(virtualizerRef.current, cb)
       // 直向代理跟上(AG `gridBodyScrollFeature.ts` onVScroll 先同步代理捲軸,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L320-L338)
       // 這個位置是代理帶過來的就不寫回去:使用者還在拖,代理可能已經又往前了
+      // 還貼在最底就不是有人捲走:內容變矮時瀏覽器自己把位置夾低,不算,再長高時照樣跟到底(2026-12-29)
+      if (vBarRef.current?.end && cb.scrollHeight - cb.clientHeight - cb.scrollTop < 1) syncedScrollRef.current.boxY = cb.scrollTop
       if (!isOwnScroll('boxY', cb.scrollTop)) {
         letGoOfBar(true)
         if (!vBarRef.current) {
