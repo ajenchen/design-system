@@ -28,7 +28,7 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { createPortal, flushSync } from 'react-dom'
 import { cn } from '@/lib/utils'
 import { whenLaidOut } from '@/design-system/lib/when-laid-out'
-import { maskShape, yieldStrips, type MaskHole, type MaskRect, type MaskShape } from './overlay-mask-geometry'
+import { coverPath, maskShape, yieldStrips, type MaskHole, type MaskRect, type MaskShape } from './overlay-mask-geometry'
 import { ROVING_CONTROL_SELECTOR } from '@/design-system/lib/roving-list-keyboard'
 import { OverlayLayerContext, useOpening } from '@/design-system/lib/overlay-portal'
 import { COEXIST_LEVEL, coexistingBelow, hasModalBelow, isBlocked, isFloat, isInPanel, isLaterFloat, isListed, joinLayers, layerOf, layersAbove, layersBeside, leaveLayers, maskStageOf, MODAL_LEVEL, OWN_FLOAT, partsOf, watchLayers, type OverlayLayer } from '@/design-system/lib/overlay-order'
@@ -257,9 +257,8 @@ function CoexistenceMask({ keep, maskContainer, className: given, ...rest }, for
     muteLower()
     return () => { stackedMasks.delete(layer!); muteLower() }
   }, [over, layer])
-  const [piece, ...covers] = useMaskShape(selfRef, keep, undefined, layer), shape = piece?.shape
+  const [piece, cover] = useMaskShape(selfRef, keep, undefined, layer), shape = piece?.shape
   // 本檔是 .ts(不是 .tsx),用 createElement 而不是 JSX
-  const attrs = { ...rest, 'aria-hidden': true, 'data-coexistence-mask': '' }
   const stage = React.createElement(React.Fragment, null, React.createElement('div', {
     'aria-hidden': true,
     'data-coexistence-mask': '',
@@ -267,9 +266,9 @@ function CoexistenceMask({ keep, maskContainer, className: given, ...rest }, for
     style: maskStyle(shape),
     ...rest,
     ref: composedRef,
-  }, maskHitLayer(shape)), ...covers.map((c) => React.createElement('div', {
-    ...attrs, key: `${c.x1},${c.y1}`, className: cn('pointer-events-auto fixed bg-overlay', shade, className), style: { left: c.x1, top: c.y1, width: c.x2 - c.x1, height: c.y2 - c.y1, borderRadius: c.corners },
-  })))
+  }, maskHitLayer(shape)), cover && !muted && React.createElement('svg', {
+    ...rest as object, 'aria-hidden': true, 'data-coexistence-mask': '', className: cn('fixed inset-0 z-30 size-full fill-overlay', className, 'pointer-events-none'),
+  }, React.createElement('path', { d: cover.cover, pointerEvents: 'fill' })))
   if (maskContainer === undefined || typeof document === 'undefined') return stage
   return React.createElement(React.Fragment, null, stage,
     createPortal(React.createElement(CoexistenceMaskHostSegment, { keep, stageRef: selfRef, className, shade, attrs: rest }), maskContainer ?? document.body))
@@ -349,8 +348,8 @@ function maskHitLayer(shape?: MaskShape): React.ReactElement | null {
   }, React.createElement('path', { d: shape.hitPath, fill: 'none', fillRule: 'evenodd', pointerEvents: 'fill' }))
 }
 
-/** 宿主那段的一條:盒子(相對宿主那段外層)+ 它自己的挖洞形狀。`corners` = 舞台那段補回來的一塊:下面那個並存的本體壓在常駐節點上的部分,洞會讓它亮著 */
-type MaskPiece = MaskRect & { shape?: MaskShape; corners?: string }
+/** 宿主那段的一條:盒子(相對宿主那段外層)+ 它自己的挖洞形狀。`cover` = 舞台那段補回來的:下面每個並存的本體壓在常駐節點上的部分(洞會讓它亮著),合成一筆畫,疊幾個都只暗一次 */
+type MaskPiece = MaskRect & { shape?: MaskShape; cover?: string }
 
 /**
  * 遮罩的形狀(`CoexistenceMask` 兩段共用一支,形狀只從 `./overlay-mask-geometry.ts` `maskShape` 算):
@@ -412,11 +411,13 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
       const next: MaskPiece[] = yieldStrips(base.width, base.height, r && { x1: snapToDevicePixel(r.left) - bx, y1: snapToDevicePixel(r.top) - by, x2: snapToDevicePixel(r.right) - bx, y2: snapToDevicePixel(r.bottom) - by })
         .map((s) => ({ ...s, shape: maskShape(s.x2 - s.x1, s.y2 - s.y1, holesAt(base.left + s.x1, base.top + s.y1)) }))
       const under = layer ? coexistingBelow(layer) : []
-      for (const low of under.flatMap(boxes)) for (const { r: hole } of holesData) {
-        const [left, top, right, bottom] = [Math.max(low.r.left, hole.left), Math.max(low.r.top, hole.top), Math.min(low.r.right, hole.right), Math.min(low.r.bottom, hole.bottom)]
-        const corner = (i: number, x: number, y: number) => `${x === [low.r.left, low.r.right, low.r.right, low.r.left][i] && y === [low.r.top, low.r.top, low.r.bottom, low.r.bottom][i] ? low.radii[i] : 0}px`
-        if (right > left && bottom > top) next.push({ x1: left - base.left, y1: top - base.top, x2: right - base.left, y2: bottom - base.top, corners: [corner(0, left, top), corner(1, right, top), corner(2, right, bottom), corner(3, left, bottom)].join(' ') })
-      }
+      const cover = coverPath(base.width, base.height, under.flatMap(boxes).flatMap((low) => holesData.map(({ r: hole }) => {
+        const box = low.r, [left, top, right, bottom] = [Math.max(box.left, hole.left), Math.max(box.top, hole.top), Math.min(box.right, hole.right), Math.min(box.bottom, hole.bottom)]
+        // 圓角只留沒被切掉的那幾個
+        const radii = low.radii.map((radius, i) => (i % 3 ? right === box.right : left === box.left) && (i < 2 ? top === box.top : bottom === box.bottom) ? radius : 0) as [number, number, number, number]
+        return { x1: left - base.left, y1: top - base.top, x2: right - base.left, y2: bottom - base.top, radii }
+      })))
+      if (cover) next.push({ x1: 0, y1: 0, x2: 0, y2: 0, cover })
       // 形狀沒變就不重畫:宿主那段也在別的遮罩的保留集合裡(AI agent 浮層),它的樣式變動會叫醒觀察者;同形狀不 setState,不會互相叫醒
       const key = JSON.stringify(next)
       if (key !== lastKey) { lastKey = key; setState(next) }

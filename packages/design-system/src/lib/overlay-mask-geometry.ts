@@ -100,6 +100,12 @@ function keyholePathData(width: number, height: number, holes: readonly MaskHole
   return `M0 0H${n(width)}V${n(height)}H0${[...holes].sort((a, b) => b.y1 - a.y1).map(holeRing).join('')}Z`
 }
 
+/** 好幾塊合成一筆畫(同一個方向 + nonzero = 聯集):重疊的地方只上一次色。沒有一塊有面積 → 空字串 */
+export function coverPath(width: number, height: number, boxes: readonly MaskHole[]): string {
+  const rings = boxes.flatMap((box) => clampHole(width, height, box) ?? []).map(holeRing).join('')
+  return rings && `M0 0${rings}Z`
+}
+
 /** 一層 mask:圖、位置、大小、重複、合成(順序 = `MaskPaint` 的五個欄位);沒給位置大小 = 整張 */
 type Layer = [image: string, position: string, size: string, repeat: string, composite: string]
 const layer = (image: string, composite = 'add', position = '0px 0px', size = '100% 100%'): Layer => [image, position, size, 'no-repeat', composite]
