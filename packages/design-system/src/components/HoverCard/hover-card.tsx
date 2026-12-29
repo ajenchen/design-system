@@ -72,7 +72,7 @@ const HoverCard = ({ openDelay = MOTION_DELAY_RICH_MS, closeDelay = MOTION_DELAY
   return (
     <OverlayAnchorScope family="hover-card">
       <HoverCardPrimitive.Root openDelay={openDelay} closeDelay={closeDelay} open={open} onOpenChange={(next) => { if (!next || performance.now() - closedAt.current >= openDelay) setOpen(next) }} {...props}>
-        <HoverCardOpenedContext.Provider value={opened || !!open}>{children}</HoverCardOpenedContext.Provider>
+        <HoverCardOpenedContext.Provider value={opened}>{children}</HoverCardOpenedContext.Provider>
       </HoverCardPrimitive.Root>
     </OverlayAnchorScope>
   )
@@ -144,8 +144,13 @@ interface HoverCardContentProps extends Omit<React.ComponentPropsWithoutRef<type
   maxHeight?: number | string
 }
 
-// 擺放預設這一層與出口那一層都寫、讀同一組常數(同 TooltipContent 的兩層):擺放單一來源的檢查讀直接畫 Radix 內容的這一層,對外介面的檢查讀出口那一層
-const MountedHoverCardContent = React.forwardRef<
+/** 沒打開過就不掛(`HoverCardOpenedContext`)。套在外面,擺放的預設留在內容自己那一層:對外介面與擺放兩支檢查都從那裡讀 */
+const whenOpened = (Content: React.ForwardRefExoticComponent<HoverCardContentProps & React.RefAttributes<React.ElementRef<typeof HoverCardPrimitive.Content>>>) => {
+  Content.displayName = 'MountedHoverCardContent'
+  return React.forwardRef<React.ElementRef<typeof HoverCardPrimitive.Content>, HoverCardContentProps>((props, ref) => (React.useContext(HoverCardOpenedContext) || props.forceMount ? <Content {...props} ref={ref} /> : null))
+}
+
+const HoverCardContent = whenOpened(React.forwardRef<
   React.ElementRef<typeof HoverCardPrimitive.Content>,
   HoverCardContentProps
 >(({ className, style, maxHeight, side = OVERLAY_PREFERRED_PLACEMENT.hoverCard.side, align = OVERLAY_PREFERRED_PLACEMENT.hoverCard.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onPointerEnter, onPointerLeave, children, ...props }, ref) => {
@@ -235,18 +240,7 @@ const MountedHoverCardContent = React.forwardRef<
     </HoverCardPrimitive.Content>
   </HoverCardPortal>
   )
-})
-MountedHoverCardContent.displayName = 'MountedHoverCardContent'
-
-const HoverCardContent = React.forwardRef<
-  React.ElementRef<typeof HoverCardPrimitive.Content>,
-  HoverCardContentProps
->(({ side = OVERLAY_PREFERRED_PLACEMENT.hoverCard.side, align = OVERLAY_PREFERRED_PLACEMENT.hoverCard.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, ...props }, ref) => (
-  // 預設寫在出口這一層:對外介面的檢查(public-surface)讀這裡
-  React.useContext(HoverCardOpenedContext) || props.forceMount
-    ? <MountedHoverCardContent {...props} side={side} align={align} sideOffset={sideOffset} avoidCollisions={avoidCollisions} collisionPadding={collisionPadding} hideWhenDetached={hideWhenDetached} ref={ref} />
-    : null
-))
+}))
 HoverCardContent.displayName = HoverCardPrimitive.Content.displayName
 
 /** 懸浮卡片內容給沒寫 size 的欄位控件與按鈕的預設尺寸 = overlay-chrome-sizing.spec.md「Size canonical」表 HoverCard 列(body sm / footer sm);同 popover.tsx POPOVER_REGION_SIZE 一套 */

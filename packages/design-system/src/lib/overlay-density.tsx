@@ -91,11 +91,7 @@ const OverlayAnchorContexts: Record<OverlayFamily, React.Context<OverlayAnchorRe
 
 /** 包在各浮層 Root 裡:開一個登記處給這一組的 Trigger / Anchor / Content(只有同一種浮層的元件讀得到)。 */
 export function OverlayAnchorScope({ family, children }: { family: OverlayFamily; children?: React.ReactNode }) {
-  const trigger = React.useRef<HTMLElement | null>(null)
-  const anchor = React.useRef<HTMLElement | null>(null)
-  const virtualAnchor = React.useRef<VirtualAnchorRef | null>(null)
-  const coverContent = React.useRef<HTMLElement | null>(null)
-  const value = React.useMemo(() => ({ trigger, anchor, virtualAnchor, coverContent }), [])
+  const [value] = React.useState<OverlayAnchorRegistry>(() => ({ trigger: { current: null }, anchor: { current: null }, virtualAnchor: { current: null }, coverContent: { current: null } }))
   const Context = OverlayAnchorContexts[family]
   return <Context.Provider value={value}>{children}</Context.Provider>
 }

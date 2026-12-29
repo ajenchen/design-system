@@ -1780,7 +1780,7 @@ const SOURCE_MUTANTS = [
   { id: 'outer-always-asked', group: 'widen', what: '照樣全部放得下,外層每動一步還是重量有沒有空隙(修前)', file: OVERFLOW, red: ['people-restyled'],
     apply: (s) => replaceOnce(s, /!full && isRoomy\(edge!\)/, 'isRoomy(edge!)') },
   { id: 'card-always-mounted', group: 'cards', what: '沒打開過的名片也掛一整套內容(修前):多人欄很多的頁面打開慢約一成', file: 'components/HoverCard/hover-card.tsx', red: ['card-idle'],
-    apply: (s) => replaceOnce(s, /value=\{opened \|\| !!open\}/, 'value') },
+    apply: (s) => replaceOnce(s, /value=\{opened\}/, 'value') },
   { id: 'filler-once', group: 'widen', what: '墊片多寬只寫第一次、重新掛上也不還:換了字級、欄位尺寸,外框還照舊的寬', file: HUG_ROOM, red: ['tag-widen', 'people-restyled'],
     apply: (s) => replaceOnce(replaceOnce(s, /  put\(host, 'grid-template-columns', /, "  if (!host.style.gridTemplateColumns) put(host, 'grid-template-columns', "), /  host\.style\.removeProperty\('grid-template-columns'\)\n/, '') },
   { id: 'inside-unread', group: 'widen', what: '標籤自己變寬了,還照舊的寬算', file: HUG_ROOM, red: ['tag-widen'],
