@@ -81,7 +81,7 @@ export function SkeletonFilm({ cycle, height = `calc(100% + ${cycle}px)`, childr
   useLayoutEffect(() => {
     const el = ref.current!, box = el.closest<HTMLElement>('[data-datatable-hscroll]'), { ScrollTimeline } = window as Window & { ScrollTimeline?: Timeline }
     if (!box || !cycle) return
-    let run: Animation | undefined, over = false
+    let run: Animation | undefined, over = false, moving = false
     const write = () => { el.style.translate = `0 ${-(box.scrollTop % cycle)}px` }
     const stop = () => { run?.cancel(); run = undefined }
     const play = () => {
@@ -91,9 +91,11 @@ export function SkeletonFilm({ cycle, height = `calc(100% + ${cycle}px)`, childr
     }
     const off = new AbortController(), on = { passive: true, signal: off.signal }
     write()
-    box.addEventListener('scroll', () => { write(); if (!run) play() }, on)
-    box.addEventListener('scrollend', () => over || stop(), on)
+    box.addEventListener('scroll', () => { moving = true; write(); if (!run) play() }, on)
+    box.addEventListener('scrollend', () => { moving = false; if (!over) stop() }, on)
     box.addEventListener('touchstart', () => run || play(), on)
+    // 點一下、沒有捲:不會有 scrollend,手指離開就拿掉。放開後還在滑的由捲動事件掛著,停下來再拿
+    for (const end of ['touchend', 'touchcancel'] as const) box.addEventListener(end, (e) => e.touches.length || moving || over || stop(), on)
     box.addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch' && !e.buttons) { over = true; if (!run) play() } }, on)
     box.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { over = false; stop() } }, on)
     // 捲得動多遠變了,掛著的那一段要照新的重掛

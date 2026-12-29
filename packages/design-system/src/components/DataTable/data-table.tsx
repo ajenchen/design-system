@@ -7122,6 +7122,9 @@ function DataTableInner<TData extends RowData>(
     const bands: { key: string; top: number; height: number | string }[] = []
     // 一段連續的列一塊:分批補列(BL-905)與捲出範圍還留著的編輯列會讓中間空一截,整條蓋到底會把那一截的骨架也蓋掉、變成全空
     const mounted: { top: number; height: number }[] = []
+    // 目前看得到的那幾列底下再墊一塊不透明的板,自己一層:瀏覽器就跳過底下被擋住的骨架,每一張畫面少疊一層。
+    // 只墊看得到的那幾列:它們的磚是畫好了才換上來的;之後才捲進來的列,磚還沒畫好時照樣看得到骨架
+    let plate: { top: number; height: number } | undefined
     if (useVirtual && rowVirtualItems.length > 0) {
       const total = virtualizer.getTotalSize()
       rowVirtualItems.forEach((item, i) => {
@@ -7129,6 +7132,9 @@ function DataTableInner<TData extends RowData>(
         if (seg && rowVirtualItems[i - 1].index === item.index - 1) seg.height = item.start + item.size - seg.top
         else mounted.push({ top: item.start, height: item.size })
       })
+      const seen = virtualizer.range, inSight = seen ? rowVirtualItems.filter((item) => item.index >= seen.startIndex && item.index <= seen.endIndex) : []
+      const last = inSight[inSight.length - 1]
+      if (last && last.index - inSight[0].index === inSight.length - 1) plate = { top: inSight[0].start, height: last.start + last.size - inSight[0].start }
       bands.push({ key: 'under', top: agHeaderH, height: underSkeletonHeight(total, (virtualizer.scrollRect?.height ?? 0) - agHeaderH) })
       if (!('ScrollTimeline' in window)) bands.push({ key: 'all', top: 0, height: total })
     }
@@ -7174,6 +7180,7 @@ function DataTableInner<TData extends RowData>(
     const panelRows = (cols: typeof leftCols, out: Map<number, React.ReactNode>) => (
       <>
         {skeletonBands(cols)}
+        {plate && <div key="plate" aria-hidden="true" data-row-shell-plate="" className="dtMountedGround absolute inset-x-0" style={{ ...plate, pointerEvents: 'none', willChange: 'transform' }} />}
         {mounted.map((seg, i) => <div key={`cover-${i}`} aria-hidden="true" data-row-shell-cover="" className="dtMountedGround absolute isolate inset-x-px" style={{ ...seg, pointerEvents: 'none' }} />)}
         {[...out.values()]}
       </>

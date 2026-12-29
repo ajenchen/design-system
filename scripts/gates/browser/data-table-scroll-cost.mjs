@@ -23,6 +23,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一次捲 4 列、捲 24 步,骨架底重畫的磚 ≤ 40 塊,而且每個面板掛著的列底下都有一塊不透明的底剛好蓋住骨架底」 value:BED_TILE_BUDGET
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「截圖的表身不准有任何一帶(40px)露出底色」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「捲動時的骨架,色條長短每 7 列一輪」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「板子自己一層、整塊不透明,瀏覽器就跳過底下被擋住的骨架」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「移動的那一層是瀏覽器自己的一個圖層,不跟真列同一層。」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**直的那條浮動捲軸自己一個合成層**」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**捲動盒自己有不透明的純色底**(`data-table.css` `[data-datatable-hscroll]` 的 `background-color`;2026-12-23)」
@@ -64,7 +65,7 @@
  *        S7:一次捲 4 列、捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        兩個對照組(每一步改骨架底的高度、另鋪一份跟著內容捲的骨架)任一量不到超標 = 紅,--selftest 車道也紅。
  *        一次滾 6,000px,任何一張截圖的表身有一整帶(40px)露出底色 → 紅;沒捲到、沒有截圖 = 儀器失效(紅);
- *        對照組(藏掉墊底的骨架)看不到露底色 = 紅;掛著列的那一層整層不透明(還沒畫好的磚會被填成底色)= 紅,對照組(蓋住列的底蓋到邊)量不到 = 紅;--selftest 車道也紅。
+ *        對照組(藏掉墊底的骨架)看不到露底色 = 紅;掛著列的那一層整層不透明(還沒畫好的磚會被填成底色)= 紅,對照組(蓋住列的底蓋到邊)量不到 = 紅;看得到的列底下那塊板子不是自己一層、整塊不透明 = 紅,對照組(板子的底改成透明)量不到 = 紅;--selftest 車道也紅。
  *        一次跳 1–12 列(7 除外),只看骨架的截圖跟跳之前完全相同 → 紅;沒捲到位 = 儀器失效(紅);對照組(每一列改回一樣長)量不到相同 = 紅,--selftest 車道也紅。
  *        骨架那一層裡畫了底與線以外的東西(字、圖、圓角 = 真列混進來)、或根本沒有自己的層 → 紅;讀不到那一層的繪製 = 儀器失效(紅);對照組(骨架裡混進一格真列的字)有任一條量不到混在一起 = 紅,--selftest 車道也紅。
  *        S1:原本掛著的列裡有節點被增刪、或單次樣式重算超過 300 個元素、或新換進來的列掛上之後裡面又有節點被增刪(= 先畫輕量版、停下再換成完整版;
@@ -163,8 +164,8 @@ const WHEEL_TICKS = 6
 // 對照組:把修掉的東西加回去(根節點圓角 + 裁切)。這一版瀏覽器若不再用這個事件名,對照組會量到 0 → 紅(儀器失效),不會默默放行
 const ROUNDED_CLIP_CSS = '[data-data-table-outer]{border-radius:4px !important;overflow:hidden !important}'
 // 第二個對照組:拿掉直的浮動捲軸自己那一層(data-table.css;2026-12-23)與帶它走的動畫(`NO_FOLLOW`)。捲動中兩條浮動捲軸都接指標,併成一層就蓋住整個捲動盒,第二下起每次捲動開始都回主執行緒
-// 外框四條細邊各自的層(data-table.css `.dtFrameEdge`)拿掉(併成一片、又蓋滿整張表),小東西才併得進去;直捲軸、把手、直捲軸頂端那一塊三個對照組都要先拿掉它
-const RING_MERGED_CSS = '.dtFrameEdge{will-change:auto !important}'
+// 外框四條細邊與焦點框疊畫(data-table.css `.dtFrameEdge`、`[data-data-table-outer]::after`)各自的層一起拿掉(併成一片、又蓋滿整張表),小東西才併得進去;直捲軸、把手、直捲軸頂端那一塊三個對照組都要先拿掉它
+const RING_MERGED_CSS = '.dtFrameEdge,[data-data-table-outer]::after{will-change:auto !important}'
 // `overflow:hidden`:Chrome 159 起捲動盒一律自己一層,只拿掉 will-change 併不進去;不能捲才會併(147 兩種寫法都併)
 const VPROXY_MERGED_CSS = RING_MERGED_CSS + '[data-datatable-vscroll-proxy]{will-change:auto !important;overflow:hidden !important}'
 // S0d:產品在表格上面疊東西(排在表格後面、絕對定位、接指標)。表格自己的小東西各自一層擋不住這種;外框那一圈自己一層才擋得住
@@ -339,7 +340,7 @@ const judgedAt = (scale, name) => scale > 1 || name.startsWith('表格')
 const PLAIN_BUTTON_CSS = ':has(> [data-agent-fab-zone]){will-change:auto !important;visibility:hidden}:has(> [data-agent-fab-zone]) > *{will-change:auto !important;visibility:visible}'
 const PAGE_CONTROLS = [
   ['入口鈕外面的裁切框沒有自己的層(agent-panel-fab.tsx)', ':has(> [data-agent-fab-zone]),[data-agent-fab-zone] ~ *{will-change:auto !important}'],
-  ['表格外框四條細邊沒有各自的層(data-table.css `.dtFrameEdge`)', RING_MERGED_CSS],
+  ['表格外框四條細邊與焦點框疊畫沒有各自的層(data-table.css `.dtFrameEdge`、`::after`)', RING_MERGED_CSS],
   ['主欄的焦點框圖層平常看得見(app-shell.tsx `data-app-shell-main-column` 的 ::after)', '[data-app-shell-main-column]::after{visibility:visible !important}'],
 ]
 /** 頁面上每一個直向捲得動、滑鼠點得到的區塊 → [{ n, name, x, y }];順手在元素上記 data-scroll-probe */
@@ -456,7 +457,7 @@ const overlayHeldScroll = async (page, selector) => {
 const BED_STEPS = 24
 const BED_ROWS_PER_STEP = 4
 const BED_TILE_BUDGET = 40
-const BED_ONLY_CSS = '[data-datatable-rows] [data-row-index],[data-row-shell-cover]{visibility:hidden !important}'
+const BED_ONLY_CSS = '[data-datatable-rows] [data-row-index],[data-row-shell-cover],[data-row-shell-plate]{visibility:hidden !important}'
 const bedRasterProbe = async (page, browser, { wiggle = false, inContent = false } = {}) => {
   const style = await page.addStyleTag({ content: BED_ONLY_CSS })
   if (inContent) await page.evaluate(() => { for (const lane of document.querySelectorAll('[data-datatable-rows] > [data-datatable-panel]')) { const copy = lane.querySelector('[data-row-shell-band] svg').cloneNode(true); copy.dataset.probeInContent = ''; copy.style.cssText = `position:absolute;left:0;top:0;height:${lane.offsetHeight}px;container-type:normal`; lane.append(copy) } })
@@ -550,6 +551,8 @@ const leadingEdgeProbe = async (page, css = '') => {
 // 掛著列的那一層不能整層不透明(2026-12-29;data-table-scroll-performance.spec.md「骨架只有一塊」):整層不透明時,瀏覽器把還沒畫好的磚直接填成底色、不看底下,
 // 墊底的骨架就看不到。讀瀏覽器自己的判定(`contents_opaque`),與機器快慢無關;每個面板那一層用高度認(= 蓋住列的底一樣高)。對照組把底蓋到邊,必須量到整層不透明。
 const COVER_TO_EDGE_CSS = '[data-row-shell-cover]{left:0 !important;right:0 !important}'
+// 看得到的列底下那塊板子(`[data-row-shell-plate]`,2026-12-29)相反:要自己一層、整塊不透明,瀏覽器才會跳過底下被擋住的骨架。對照組把底改成透明,必須量到不是整塊不透明
+const PLATE_CLEAR_CSS = '[data-row-shell-plate]{background-color:transparent !important}'
 const solidLayers = async (page, browser, css = '') => {
   const style = css ? await page.addStyleTag({ content: css }) : null
   try {
@@ -560,8 +563,10 @@ const solidLayers = async (page, browser, css = '') => {
     const walk = (o) => { if (!o || typeof o !== 'object') return; if ('contents_opaque' in o && o.bounds) layers.push(o); Object.values(o).forEach(walk) }
     walk(events.filter((e) => e.ph === 'O' && /LayerTreeHostImpl/u.test(e.name)).at(-1)?.args)
     const tall = await page.evaluate(() => { const [cover] = document.querySelectorAll('[data-row-shell-cover]'); return cover.getBoundingClientRect().height * devicePixelRatio })
+    const plates = await page.evaluate(() => [...document.querySelectorAll('[data-row-shell-plate]')].map((p) => p.getBoundingClientRect()).map((r) => [r.width * devicePixelRatio, r.height * devicePixelRatio]))
+    const plated = plates.filter(([w, h]) => layers.some((l) => l.contents_opaque && Math.abs(l.bounds.width - w) <= 1 && Math.abs(l.bounds.height - h) <= 1)).length
     const rows = layers.filter((l) => Math.abs(l.bounds.height - tall) <= 1)
-    return { layers: rows.length, solid: rows.filter((l) => l.contents_opaque).length }
+    return { plates: plates.length, plated, layers: rows.length, solid: rows.filter((l) => l.contents_opaque).length }
   } finally { if (style) await style.evaluate((n) => n.remove()).catch(() => {}) }
 }
 // 骨架自己一層,不跟真列同一層(2026-12-29;data-table-scroll-performance.spec.md「骨架只有一塊」)。
@@ -1144,7 +1149,7 @@ try {
         const over = await scrollStartProbe(page, browser)
         const overOk = !over.error && over.moved === WHEEL_TICKS && over.begins >= WHEEL_TICKS && over.mainHitTests === 0
         if (!overOk) failed++
-        console.log(`${overOk ? '✓' : '✗'} ${short} S0d 表格上面疊一塊接指標的東西再捲:回主執行緒 ${over.error ?? over.mainHitTests} 次(要 0)${overOk ? '' : ';先看外框那一圈有沒有自己的合成層(data-table.css `[data-data-table-outer]::after` 的 will-change)'}`)
+        console.log(`${overOk ? '✓' : '✗'} ${short} S0d 表格上面疊一塊接指標的東西再捲:回主執行緒 ${over.error ?? over.mainHitTests} 次(要 0)${overOk ? '' : ';先看外框四條細邊有沒有各自的合成層(data-table.css `.dtFrameEdge` 的 will-change)'}`)
         const overCtrl = await scrollStartProbe(page, browser, { css: RING_MERGED_CSS })
         const overCtrlOk = !overCtrl.error && overCtrl.mainHitTests > 0
         console.log(`${overCtrlOk ? '✓' : '✗'} ${short} S0d 對照組(拿掉外框那一圈自己的層):回主執行緒 ${overCtrl.error ?? overCtrl.mainHitTests} 次(要 > 0;量不到 = 這條的綠燈不構成證據)`)
@@ -1236,6 +1241,15 @@ try {
         console.log(`${solid.solid ? '✗' : '✓'} S7 掛著列的那一層不是整層不透明(整層不透明時,還沒畫好的磚被填成底色):${solid.layers} 層裡 ${solid.solid} 層整層不透明(要 0)`)
         console.log(`${solidCtrl.solid ? '✓' : '✗'} S7 對照組(蓋住列的底蓋到邊):${solidCtrl.layers} 層裡 ${solidCtrl.solid} 層整層不透明(要 > 0;量不到 = 上一條的綠燈不構成證據)`)
         if (!solidCtrl.solid) { failed++; controlBad++ }
+      }
+      const plateCtrl = await solidLayers(page, browser, PLATE_CLEAR_CSS)
+      if (!plateCtrl.plates) instrument('S7', ':對照組裡找不到看得到的列底下那塊板子')
+      else {
+        const plateOk = solid.plates > 0 && solid.plated === solid.plates, plateCtrlOk = plateCtrl.plated < plateCtrl.plates
+        if (!plateOk) failed++
+        console.log(`${plateOk ? '✓' : '✗'} S7 看得到的列底下有一塊自己一層、整塊不透明的板,瀏覽器跳過被擋住的骨架:${solid.plates} 塊裡 ${solid.plated} 塊(要全部,而且至少 1 塊)`)
+        console.log(`${plateCtrlOk ? '✓' : '✗'} S7 對照組(板子的底改成透明):${plateCtrl.plates} 塊裡 ${plateCtrl.plated} 塊整塊不透明(要比上一條少;量不到 = 上一條的綠燈不構成證據)`)
+        if (!plateCtrlOk) { failed++; controlBad++ }
       }
       const bed = await bedLayerProbe(page), bedCtrl = await bedLayerProbe(page, { mixed: true })
       if (!bed.length || bed.some((b) => b.layers && !b.draws)) instrument('S7', `:骨架 ${bed.length} 條、讀到的繪製 ${bed.map((b) => b.draws).join(' / ')} 筆 —— 沒量到骨架那一層`)

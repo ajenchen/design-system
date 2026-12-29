@@ -479,10 +479,10 @@
   top: -20px;
 }
 .dtFrameEdge[data-edge='left']::before {
-  inset: -20px -20px -20px 0;
+  inset: -7px -20px -7px 0; /* 上下只伸到外框為止:超出去的話,外面剛好包住表格又會捲時會多出一條捲軸 */
 }
 .dtFrameEdge[data-edge='right']::before {
-  inset: -20px 0 -20px -20px;
+  inset: -7px 0 -7px -20px;
 }
 [data-data-table-outer][data-own-frame] > .dtFrameEdge {
   display: none;
