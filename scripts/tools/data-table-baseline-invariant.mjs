@@ -14,7 +14,7 @@
  * 宣告清單 = scripts/data/data-table-baseline-declared.json(預設空);每一個會改畫面的 commit 連同理由一起加筆數:
  *   { "schemaVersion": 1, "entries": [ { "key": "<組>|<範例 id 或夾具標籤>", "change": "<哪一件,例:BL-168 (1)>", "reason": "<為什麼會變、變多少>", "measured": { … } } ],
  *     "rewrites": [ { "attr": "class" | "style", "pattern": "<正規式>", "replacement": "<基準的寫法>", "change": "…", "reason": "…" } ],
- *     "added": [ { "selector": "[data-…]" | "[aria-hidden].<class>", "change": "…", "reason": "…" } ],
+ *     "added": [ { "selector": "[data-…]" | "[aria-hidden].<class>" | "[aria-hidden].<class>[data-…='…']", "change": "…", "reason": "…" } ],
  *     "unwrapped": [ { "child": "[data-…]", "wrapper": "^<外層整串 class 的正規式>$", "change": "…", "reason": "…" } ] }
  * rewrites(選填,2026-12-04)= 寫法換了、畫面不變的機械式替換:比 class / style 前先套在候選那一邊(加 "moved": "to-parent" = 那一段
  * 原封不動搬到爸爸身上,把基準的也搬過去再逐字比);added(選填,2026-12-26)= 候選新加、看不見的裝飾元素,對位置之前先略過,後面的元素才不會全部錯開一格(裡面只准是空的,或整塊透明、不接指標、裡面兩層以內的空 div);
@@ -266,7 +266,8 @@ if (SELFTEST) {
     ['moved 寫別的、pattern 沒從頭認起、replacement 有字 → 丟例外', [{ moved: 'to-child' }, { pattern: 'max-height: [^;]+;' }, { replacement: 'x' }].every((bad) => throwsOf(() => parseRewrites({ rewrites: [{ ...V(), ...bad }] }, 't')))],
     // 新加的裝飾元素(added)
     ['沒有 added → 空', parseAdded({ schemaVersion: 1, entries: [] }, 't').length === 0],
-    ['新元素只認一個 data 屬性、或 [aria-hidden] 加一個 class:寫 div、*、只寫 class → 丟例外', ['div', '*', '[data-a] *', '.x', '[aria-hidden]', '[aria-hidden].x *'].every((selector) => throwsOf(() => parseAdded({ added: [{ ...N(), selector }] }, 't')))],
+    ['新元素只認一個 data 屬性、或 [aria-hidden] 加一個 class:寫 div、*、只寫 class → 丟例外', ['div', '*', '[data-a] *', '.x', '[aria-hidden]', '[aria-hidden].x *', "[aria-hidden].x[data-a='']", "[aria-hidden].x[data-a='b'] *", "[aria-hidden].x[id='b']", "[data-a='b']"].every((selector) => throwsOf(() => parseAdded({ added: [{ ...N(), selector }] }, 't')))],
+    ['class 後面可以再指名一個 data 值(同一個爸爸底下有好幾個,一條認一個)', parseAdded({ added: [{ ...N(), selector: "[aria-hidden].x[data-a='b']" }] }, 't').length === 1],
     ['新元素少理由 → 丟例外', throwsOf(() => parseAdded({ added: [{ ...N(), reason: ' ' }] }, 't'))],
     ['基準已有同一種新元素 → 不生效;換一件改動 → 生效', activeAdded([N(), N('BL-201')], [N()]).map((a) => a.change).join() === 'BL-201'],
     // 拿掉的空外層(unwrapped)
@@ -730,6 +731,9 @@ if (SELF_CHECK) {
   const HIDDEN = '<i aria-hidden="true" data-check-added="" style="position:absolute"></i>'
   /** 裡面還有兩層空的 div、整塊透明(同捲軸底片);`inner` = 最裡面那一層的屬性,`own` = 外面那一塊另外的樣式 */
   const LAYERS = (inner = '', own = 'opacity:0;pointer-events:none') => HIDDEN.replace(/^<i/, '<div').replace('absolute"></i>', `absolute;${own}"><div tabindex="-1"><div${inner}></div></div></div>`)
+  /** 同一個爸爸底下好幾條、各用一個 data 值指名(同表格外框的四條細邊) */
+  const EDGE = (edge, own = 'position:absolute') => `<i aria-hidden="true" class="check-edge" data-edge="${edge}" style="${own}"></i>`
+  const EDGES = ['top', 'bottom'].map((edge) => `[aria-hidden].check-edge[data-edge='${edge}']`)
   const kinds = [
     ['④ 多一個裝飾元素、沒登記(應有變)', { inject: decor(HIDDEN) }, 1],
     ['⑤ 多一個裝飾元素、登記了(應 0)', { added: true, inject: decor(HIDDEN) }, 0],
@@ -758,12 +762,16 @@ if (SELF_CHECK) {
     ['㉘ 登記了、但裡面多出第三層(應有變)', { added: true, inject: decor(LAYERS().replace('<div></div>', '<div><div></div></div>')) }, 1],
     ['㉙ 登記了、但那一塊接得到指標(應有變)', { added: true, inject: decor(LAYERS('', 'opacity:0')) }, 1],
     ['㉚ 登記了、但裡面那一層 Tab 走得進去(應有變)', { added: true, inject: decor(LAYERS().replace('"-1"', '"0"')) }, 1],
+    ['㉛ 兩條各指名一個 data 值、都登記了(應 0)', { added: EDGES, inject: decor(EDGE('top') + EDGE('bottom')) }, 0],
+    ['㉜ 指名了、但同一個值多出第二條(應有變)', { added: EDGES, inject: decor(EDGE('top') + EDGE('top')) }, 1],
+    ['㉝ 指名了、但那一條佔位 1px(應有變)', { added: EDGES, inject: decor(EDGE('top') + EDGE('bottom', 'display:block;flex:none;width:1px;height:1px')) }, 1],
+    ['㉞ 指名的是別的值(應有變)', { added: EDGES, inject: decor(EDGE('left')) }, 1],
   ]
   let kindsBad = 0
   const mapped = REWRITES.class
   for (const [label, { added, moved, unwrapped, renamed, inject, injectA }, want] of kinds) {
     REWRITES.class = renamed ? [...mapped, { re: / check-new(?=\s|$)/g, to: '', id: 'check', hits: 0 }] : mapped
-    ADDED = added ? [{ selector: '[data-check-added]', id: 'check', hits: 0 }] : []
+    ADDED = added ? (Array.isArray(added) ? added : ['[data-check-added]']).map((selector) => ({ selector, id: 'check', hits: 0 })) : []
     MOVES.style = moved ? [{ re: /--dt-cover-top: [^;]+;/, to: '', id: 'check', hits: 0 }] : []
     UNWRAPPED = unwrapped ? [{ child: '[data-row-index]', wrapper: unwrapped, id: 'check', hits: 0 }] : []
     const r = await compareWithRetry(sb, sb, sample[0], { injectA, injectB: inject })
