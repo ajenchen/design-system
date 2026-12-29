@@ -386,7 +386,8 @@ export const MUTANTS = [
     // F-tab-removed 連帶:右鍵選單包在分頁外面,刪掉時跟分頁同一刻拆掉;產品沒叫公開做法的那一格,分頁只能從這份紀錄認出焦點原本在自己開的選單裡
     // F-remove-direct 連帶:不知道它是從哪一列開出來的,記下焦點停在哪也接不到那一列
     // N-esc-tab-modal 連帶(BL-1450):「程式打開」那幾格,收起那一刻只剩打開時記下的觸發鈕認得出來
-    expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away', 'F-tab-removed', 'F-remove-direct', 'N-esc-tab-modal', 'F-hovercard-focus', 'F-hovercard-row-gone'],
+    // F-remove-asked 連帶:「問過才刪最後一顆」要認出確認框是從哪一顆 × 打開的,認不出來就沒有替它留落點;F-fold-accordion 同理(從收起的那一段裡打開的確認框)
+    expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-remove-asked', 'F-fold-accordion', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away', 'F-tab-removed', 'F-remove-direct', 'N-esc-tab-modal', 'F-hovercard-focus', 'F-hovercard-row-gone'],
     apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /layerOpeners\.set\(content, chain\)/, 'Object.assign(content, { chain })'), /recordedOpener\(content\), atOpen/, 'openerNow((content as unknown as { chain?: OpenerChain } | null)?.chain), atOpen'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
   },
   {
@@ -714,7 +715,8 @@ export const MUTANTS = [
     id: 'fold-accordion-dialog',
     what: '手風琴收起時不替從裡面開的確認框留落點(確認框按「送出」同時收起,焦點到下一段的標題)',
     file: 'lib/collection-removal-focus.ts',
-    expectRed: ['F-fold-accordion'],
+    // F-remove-asked 連帶:檔案那一列「問過才刪最後一個」走同一句登記落點,拿掉後落到上傳區,不是上一顆 ×
+    expectRed: ['F-fold-accordion', 'F-remove-asked'],
     apply: (src) => replaceOnce(src, /else replaceRemovedOpener\(\[element, \.\.\.layers\], /, 'else void ((..._: unknown[]) => {})([element, ...layers], '),
   },
   {
@@ -868,7 +870,8 @@ export const MUTANTS = [
     // F-bulk-return、F-bulk-remove 不連帶(BL-1049):landingNear 往回問「進批次動作列之前是哪一顆」時,自己會問清單登記的接力
     // F-table-pager-gone 連帶(BL-1358):「N 筆/頁」清單開著時分頁列整條收掉,清單關閉那一步同樣靠這裡問到表格
     // F-remove-direct 連帶:清空那一步沒去問登記的落點,停在表格裡看不見的捲動停點
-    expectRed: ['F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-alert-return', 'F-remove-same-dialog', 'F-table-pager-gone', 'F-remove-direct'],
+    // F-remove-asked 連帶:「問過才刪最後一顆」的上一顆 × 是登記的落點,確認框關閉時不問就到不了;F-fold-accordion 同理(收起的那一段登記的落點是它的標題)
+    expectRed: ['F-remove-asked', 'F-fold-accordion', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-alert-return', 'F-remove-same-dialog', 'F-table-pager-gone', 'F-remove-direct'],
     apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener \? connected\(takeRemovedOpenerReplacement\(opener, surface\)\) : null\)\n/,
       "\n    ?? (opener && surface?.getAttribute('role') === 'menu' ? connected(takeRemovedOpenerReplacement(opener, surface)) : null)\n"),
   },
@@ -929,7 +932,8 @@ export const MUTANTS = [
     what: '登記的落點問過一次就刪:選單關閉時先問走了,接著對話框關閉就沒有落點(BL-1368 修前)',
     file: 'lib/overlay-focus-return.ts',
     // 其餘四列連帶(BL-1474):往回找「關完焦點會在哪一顆」時也先問一次登記的落點,之後關閉那一步再問就沒有了
-    expectRed: ['F-remove-same-dialog', 'F-alert-return', 'F-bulk-remove', 'F-remove-table-dialog', 'F-table-pager-gone'],
+    // F-remove-asked 連帶:× 登記的落點同樣先被問走,確認框關閉那一步拿不到(標籤、附件紅;檔案那一列只有拿掉後整列重新給一次時才紅)
+    expectRed: ['F-remove-same-dialog', 'F-remove-asked', 'F-alert-return', 'F-bulk-remove', 'F-remove-table-dialog', 'F-table-pager-gone'],
     apply: (src) => replaceOnce(src, /\n {4}const target = entry\.resolve\(\)\n/, '\n    for (const k of entry.keys) removedOpenerReplacements.delete(k)\n    const target = entry.resolve()\n'),
   },
   {
