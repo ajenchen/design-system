@@ -1502,14 +1502,21 @@ export const MUTANTS = [
     what: '單選的標籤只有編輯時由欄位出,唯讀、停用由標籤自己出',
     file: 'components/Select/select.tsx',
     expectRed: ['T-truncated-tag'],
-    apply: (src) => replaceOnce(src, /\(value \? label! : null\)/, '(value && selectedItemRenderer ? label! : null)'),
+    apply: (src) => replaceOnce(src, /\(value \? label! : whenDisabled \?\? null\)/, '(value ? (selectedItemRenderer ? label! : null) : whenDisabled ?? null)'),
   },
   {
     id: 'hint-tag-wraps',
     what: '標籤版的單選沒有值時自己畫一格不截斷的字:停用的提示字折行、跑出框外,滑過也沒有全文(修前)',
     file: 'components/Select/select.tsx',
     expectRed: ['T-hint-inside', 'T-hint-full'],
-    apply: (src) => replaceOnce(replaceOnce(src, /if \(isTextDisplay \|\| !value\) \{/, 'if (isTextDisplay) {'), /<Tag \{\.\.\.rendered\.slot\}[^\n]*<\/Tag>/, (tag) => `{value ? ${tag} : <span className={emptyColorCls}>{emptyDisplay}</span>}`),
+    apply: (src) => replaceOnce(src, /'flex-1 min-w-0 truncate', value \?/, "'flex-1 min-w-0', value ?"),
+  },
+  {
+    id: 'locked-empty-other-frame',
+    what: '唯讀的單選沒有值時改畫另一個外框:聚焦中值由空變有(或反過來),外框重掛、焦點掉到 body',
+    file: 'components/Select/select.tsx',
+    expectRed: ['F-locked-value-swap'],
+    apply: (src) => replaceOnce(src, /if \(isTextDisplay && !selectedItemRenderer\) \{/, 'if ((isTextDisplay && !selectedItemRenderer) || !value) {'),
   },
   {
     id: 'hint-input-not-measured',

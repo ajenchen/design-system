@@ -230,6 +230,7 @@
  *   T-truncated-tag    單選用標籤顯示,標籤的字放不下(編輯、唯讀、停用 × 三種尺寸):滑過框裡任何一處、鍵盤停上去 → 由整個欄位出全文、離外框 8px,標籤自己不出、不多一個 Tab 停點;清除 × 出它自己的;點標籤照樣開清單,清單開著時不出;放得下不出(BL-1450)
  *   T-tag-cursor       編輯中的單選、複選、選人的標籤:游標跟外框一樣是手指,欄位內可以打字的那一格是文字游標(BL-1450)
  *   T-tag-tip-side     複選的清單往上開時,標籤的全文出在下面、不蓋清單;換行、打字的地方在它下面 → 留在上面(BL-1450)
+ *   F-locked-value-swap 唯讀的欄位停著焦點,值由空變有、由有變空(單選的文字、標籤、自己畫的值,多選、數字、日期、日期區間、時間)→ 焦點還在原來那個外框(停用的不收焦點,只看外框沒有換掉)
  *   T-hint-inside      停用又沒有值、改畫自己的提示字(`showPlaceholderWhenDisabled`),字放不下:每一種單行欄位都只有一行、不超出框,框高照舊;Textarea 會折行
  *   T-hint-full        同上,滑過 → 由整個欄位出全文、離外框 8px(日期區間 = 兩端);放得下 → 不出。Textarea 折行、字都看得到,不出
  *   T-tag-tip-open     單選、複選的標籤:提示已經出來、滑鼠不動,按 Enter 或 ↓ 打開清單 → 提示收掉(BL-1450)
@@ -1339,6 +1340,19 @@ const HINT_FIELDS = {
   input: (p) => <Input {...p} />, link: (p) => <LinkInput {...p} />, number: (p) => <NumberInput {...p} />, select: (p) => <Select options={[]} {...p} />, 'select-tag': (p) => <Select display="tag" options={[]} {...p} />,
   combobox: (p) => <Combobox options={[]} value={[]} {...p} />, person: (p) => <PeoplePicker people={[]} {...p} />, people: (p) => <PeoplePicker multiple people={[]} value={[]} {...p} />,
   date: (p) => <DatePicker {...p} />, time: (p) => <TimePicker {...p} />, range: ({ placeholder, ...p }) => <DatePickerRange placeholder={[placeholder, placeholder]} {...p} />, textarea: (p) => <Textarea {...p} />,
+}
+// 聚焦中換值:沒有值與有值要是同一個外框
+const SWAP_OWN = (option) => <b>{option.label}</b>, SWAP_OPTIONS = [{ value: 'a', label: '驗收' }]
+const SWAP_FIELDS = {
+  select: (p, on) => <Select options={SWAP_OPTIONS} value={on ? 'a' : null} {...p} />, 'select-own': (p, on) => <Select options={SWAP_OPTIONS} selectedItemRenderer={SWAP_OWN} value={on ? 'a' : null} {...p} />,
+  tag: (p, on) => <Select display="tag" options={SWAP_OPTIONS} value={on ? 'a' : null} {...p} />, 'tag-own': (p, on) => <Select display="tag" options={SWAP_OPTIONS} selectedItemRenderer={SWAP_OWN} value={on ? 'a' : null} {...p} />,
+  combobox: (p, on) => <Combobox options={SWAP_OPTIONS} value={on ? ['a'] : []} {...p} />, number: (p, on) => <NumberInput value={on ? 12 : null} {...p} />, date: (p, on) => <DatePicker value={on ? '2026-12-29' : null} {...p} />,
+  range: (p, on) => <DatePickerRange value={on ? ['2026-12-29', '2026-12-30'] : [null, null]} {...p} />, time: (p, on) => <TimePicker value={on ? '09:30' : null} {...p} />,
+}
+function LockedSwapScene() {
+  const [on, setOn] = React.useState(false)
+  React.useEffect(() => { window.__swapValue = setOn }, [])
+  return <div style={{ margin: 80, display: 'grid', gridTemplateColumns: 'repeat(2, 240px)', gap: 16 }}>{Object.entries(SWAP_FIELDS).flatMap(([name, draw]) => ['readonly', 'disabled'].map((mode) => <div key={name + mode} data-host={'swap-' + mode + '-' + name}>{draw({ 'aria-label': '里程碑', mode, onChange: () => {} }, on)}</div>))}</div>
 }
 function DisabledHintScene() {
   const field = (name, draw, placeholder) => <div key={name} data-host={'hint-' + name} style={{ width: name === 'range' ? 220 : 160 }}>{draw({ 'aria-label': '里程碑', disabled: true, showPlaceholderWhenDisabled: true, placeholder, onChange: () => {} })}</div>
@@ -3786,6 +3800,7 @@ const SCENES = {
   truncatedFrames: () => <TruncatedFramesScene />,
   truncatedTag: () => <TruncatedTagScene />,
   disabledHint: () => <DisabledHintScene />,
+  lockedSwap: () => <LockedSwapScene />,
   truncatedCells: () => <TruncatedCellsScene />,
   popoverOpensDialog: () => <PopoverOpensDialogScene />,
   ...Object.fromEntries(['dialog', 'sheet', 'popover'].flatMap((kind) => ['auto', 'effect'].map((how) => ['selfFocus-' + kind + '-' + how, () => <SelfFocusScene kind={kind} how={how} />]))),
@@ -5750,6 +5765,26 @@ async function runChecks(page, only, claim = () => true) {
   // 按鍵之前提示沒出來 = 這一列紅,不是儀器失效:「標籤收不到滑鼠」那一種弄壞就是這樣(同 T-truncated-tag 的判法)
   needs(Object.values(openTip).every((seen) => seen.includes('、清單關 →')), 'T-tag-tip-open:按鍵之前清單已經開著', openTip)
   check('T-tag-tip-open', 'contract', '單選、複選的標籤:提示已經出來、滑鼠不動,按 Enter 或 ↓ 打開清單 → 提示收掉(修前:一直留著,清單往上開時蓋住 54px)', Object.values(openTip).every((seen) => seen === '提示 1、清單關 → 提示 0、清單開'), openTip)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-locked-value-swap ──(值由程式換,焦點停在唯讀的外框上)
+  await scene('lockedSwap')
+  const swapNames = await page.evaluate(() => [...document.querySelectorAll('[data-host^="swap-readonly-"]')].map((host) => host.dataset.host.slice(14))), swapped = {}
+  needs(swapNames.length === 9, 'lockedSwap:沒有九種欄位', swapNames)
+  for (const name of swapNames) for (const to of [true, false]) {
+    await page.evaluate((on) => window.__swapValue(on), !to); await d.settle()
+    await d.focus(`[data-host="swap-readonly-${name}"] [data-field-mode]`)
+    const before = await page.evaluate((name) => {
+      window.__swapFrames = ['readonly', 'disabled'].map((mode) => document.querySelector(`[data-host="swap-${mode}-${name}"] [data-field-mode]`))
+      return { on: document.activeElement === window.__swapFrames[0], text: window.__swapFrames[0].innerText }
+    }, name)
+    await page.evaluate((on) => window.__swapValue(on), to); await d.settle()
+    const after = await page.evaluate(() => ({ on: document.activeElement === window.__swapFrames[0], kept: window.__swapFrames.every((frame) => frame.isConnected), text: window.__swapFrames[0].innerText }))
+    needs(before.on && (!after.kept || before.text !== after.text), `lockedSwap:${name} 停不上去,或值沒有換`, { before, after })
+    swapped[`${name} ${to ? '空→有' : '有→空'}`] = [after.on ? '焦點還在' : '焦點掉了', after.kept ? '' : '外框換掉'].join(' ').trim()
+  }
+  check('F-locked-value-swap', 'contract', '唯讀的欄位停著焦點,值由空變有、由有變空 → 焦點還在原來那個外框;停用的外框也沒有換掉(修前:單選自己畫值的那一種換成另一個外框,焦點掉到 body)', Object.values(swapped).every((seen) => seen === '焦點還在'), swapped)
   })
 
   await part(STYLED, async () => {
