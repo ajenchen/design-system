@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url'
 import { countCallSites } from '../../lib/gate-reachability.mjs'
 import { attributeLongFrames, chunkKey, compareAttribution, cpuInLongFrames, invokerKey, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
 import { castDrawTimes } from '../../lib/cdp-trace-summary.mjs'
-import { DEFAULT_GESTURE_PX, confirmPending, confirmRoundFits, settleConfirm, graySpentMs, CONFIRM_TRIPS, CONFIRM_JOB_BUDGET_MS, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, contentAtOf, stillPictureStats, stillOnDrawnClock, takeStillFrom, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, lagFreshDecision, restyleDecision, pinnedRowStats, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
+import { DEFAULT_GESTURE_PX, confirmPending, confirmRoundFits, settleConfirm, graySpentMs, CONFIRM_TRIPS, CONFIRM_JOB_BUDGET_MS, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, FOLLOW_COST_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, contentAtOf, stillPictureStats, stillOnDrawnClock, takeStillFrom, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, lagFreshDecision, restyleDecision, pinnedRowStats, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const gateSrc0 = readFileSync(new URL('../../gates/browser/data-table-fast-scroll.mjs', import.meta.url), 'utf8')
 const BLANK_MS_LIMIT = 400 // CI 的 --assert-max-blank-ms
@@ -1523,10 +1523,12 @@ for (const row of CB_TABLE) { const got = cbFinal(row); const ok = got === row[4
 }
 
 // ── 結構換代時的上限(2026-12-18,BL-709 ①;lib `ratioLimitsFor`)──
-// 只有「參考是三容器舊結構(false)、受測是單一捲動盒(true)」的滑鼠滾輪快捲長工合計與推進幀距換成 1.6 / 1.6;其餘一律 1.25 / 1.5。
+// 只有「參考是三容器舊結構(false)、受測是單一捲動盒(true)」的滑鼠滾輪快捲長工合計與推進幀距換成 1.6 / 1.6;
+// 滑鼠滾輪快捲的推進幀距沒有換結構時是 1.5 / 1.5(跟手的代價,user 2026-12-29);其餘一律 1.25 / 1.5。
 // [名稱, [指標, 跑法, 參考各趟結構, 受測各趟結構], 期望「灰區線/硬上限」](true = 釘選面板在共用捲動盒裡;null = 讀不到)
 const SC_STRICT = `${BLANK_RATIO_LIMIT}/${RATIO_HARD_CAP}`
 const SC_WIDE = `${STRUCTURE_CHANGE_RATIO_CAP}/${STRUCTURE_CHANGE_RATIO_CAP}`
+const SC_FOLLOW = `${FOLLOW_COST_RATIO_CAP}/${FOLLOW_COST_RATIO_CAP}`
 const SC_TABLE = [
   ['舊結構 → 單一捲動盒|滑鼠滾輪快捲|長工合計 → 換線', ['longSum', 'mouse', [false], [true]], SC_WIDE],
   ['舊結構 → 單一捲動盒|滑鼠滾輪快捲|推進幀距 → 換線', ['frameGap', 'mouse', [false], [true]], SC_WIDE],
@@ -1536,11 +1538,16 @@ const SC_TABLE = [
   ['舊結構 → 單一捲動盒|滑鼠滾輪快捲|最長多久沒有新畫面 → 照舊(user 看過的讀數沒有這一項)', ['stillMax', 'mouse', [false], [true]], SC_STRICT],
   ['舊結構 → 單一捲動盒|釘選欄上滾輪|推進幀距 → 照舊', ['frameGap', 'pinned', [false], [true]], SC_STRICT],
   ['兩邊都是單一捲動盒(上 main 之後分支對 main)→ 照舊', ['longSum', 'mouse', [true], [true]], SC_STRICT],
-  ['兩邊都是舊結構 → 照舊', ['frameGap', 'mouse', [false], [false]], SC_STRICT],
+  ['兩邊都是舊結構|長工合計 → 照舊', ['longSum', 'mouse', [false], [false]], SC_STRICT],
+  ['兩邊都是單一捲動盒|滑鼠滾輪快捲|推進幀距 → 1.5(跟手的代價)', ['frameGap', 'mouse', [true], [true]], SC_FOLLOW],
+  ['兩邊都是單一捲動盒|釘選欄上滾輪|推進幀距 → 照舊(同意的只有滑鼠滾輪那一項)', ['frameGap', 'pinned', [true], [true]], SC_STRICT],
+  ['兩邊都是單一捲動盒|連續手勢|推進幀距 → 照舊', ['frameGap', 'gesture', [true], [true]], SC_STRICT],
+  ['兩邊都是單一捲動盒|滑鼠滾輪快捲|最長多久沒有新畫面 → 照舊', ['stillMax', 'mouse', [true], [true]], SC_STRICT],
   ['參考單一捲動盒、受測舊結構(退回結構的 PR)→ 照舊', ['longSum', 'mouse', [true], [false]], SC_STRICT],
   ['受測結構讀不到 → 照舊(不猜)', ['longSum', 'mouse', [false], [null]], SC_STRICT],
   ['參考各趟結構不一致 → 照舊', ['longSum', 'mouse', [false, true], [true]], SC_STRICT],
-  ['參考結構讀不到 → 照舊(讀不到不當成舊結構)', ['frameGap', 'mouse', [null], [true]], SC_STRICT],
+  ['參考結構讀不到|長工合計 → 照舊(讀不到不當成舊結構)', ['longSum', 'mouse', [null], [true]], SC_STRICT],
+  ['參考結構讀不到|推進幀距 → 1.5,不是 1.6(讀不到不當成舊結構)', ['frameGap', 'mouse', [null], [true]], SC_FOLLOW],
   ['受測一趟都沒有 → 照舊', ['longSum', 'mouse', [false], []], SC_STRICT],
 ]
 {
@@ -1551,6 +1558,7 @@ const SC_TABLE = [
   // 單一捲動盒 714 / 753 / 710 對 三容器 586 / 495 / 506 = 1.41×,3 對 3 完全分開。
   const wide = ratioLimitsFor({ checkKey: 'longSum', mode: 'mouse', refStructure: [false], mineStructure: [true] })
   const strict = ratioLimitsFor({ checkKey: 'longSum', mode: 'mouse', refStructure: [true], mineStructure: [true] })
+  const follow = ratioLimitsFor({ checkKey: 'frameGap', mode: 'mouse', refStructure: [true], mineStructure: [true] })
   const judge = (mine, ref, l, canAddMore = false) => refRatioDecision(mine, ref, { capNeedsNoiseSupport: true, canAddMore, limit: l.limit, cap: l.cap }).verdict
   const rows = [
     ['舊 → 單一捲動盒 1.41× 完全分開 → 過(在 user 看過的範圍內)', judge([714, 753, 710], [586, 495, 506], wide), 'pass'],
@@ -1559,6 +1567,12 @@ const SC_TABLE = [
     ['舊 → 單一捲動盒 1.7× 完全分開 → 紅', judge([850, 860, 845], [500, 505, 495], wide), 'fail-cap'],
     ['舊 → 單一捲動盒 1.7× 但兩邊重疊、不能加量 → 不指控(與原本超過硬上限同一條規則)', judge([850, 300, 900], [500, 880, 495], wide), 'within-noise'],
     ['舊 → 單一捲動盒 1.7× 但兩邊重疊、能加量 → 加量', judge([850, 300, 900], [500, 880, 495], wide, true), 'needs-more'],
+    // 跟手的代價:中央滑鼠實測中位 91 對 72(1.26×、完全分開)要過;1.5× 剛好過、再慢就紅;弄壞版(每次捲動多忙 80 毫秒,2.24×)要紅
+    ['跟手的代價 91 對 72(1.26×)完全分開 → 過', judge([89, 91, 95], [70, 72, 74], follow), 'pass'],
+    ['跟手的代價 剛好 1.5× → 過(上限含)', judge([148, 150, 152], [99, 100, 101], follow), 'pass'],
+    ['跟手的代價 1.55× 完全分開 → 紅', judge([153, 155, 157], [99, 100, 101], follow), 'fail-cap'],
+    ['弄壞版 178 對 80(2.24×)→ 紅', judge([175, 178, 181], [78, 80, 82], follow), 'fail-cap'],
+    ['同一組 91 對 72 換成別的項目 → 照 1.25 / 1.5 判紅', judge([89, 91, 95], [70, 72, 74], strict), 'fail-separated'],
     ['兩邊同結構 1.7× 完全分開 → 紅(原規則不變)', judge([850, 860, 845], [500, 505, 495], strict), 'fail-cap'],
     // 雲端 CI 的那一次紅(舊 mp45 4959b069,pixel gates (b) mouse 長工合計中位 1128 對 main 879 = 1.28×,灰區分得開):各趟數字沒有留在待辦裡,
     // 這裡用同一個中位數與完全分開的三趟重現判定

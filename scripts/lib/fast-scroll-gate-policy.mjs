@@ -136,7 +136,7 @@ export const RATIO_ALPHA = 0.05
  * 1.5 倍的線由您放寬)」)。題目列給 user 看的代價就是這兩項:2026-12-17 五輪 1.23–1.43 倍、2026-12-18 放上整合分支後 1.55 / 1.59 倍。
  * 上限取 user 看過的最大讀數(1.59)進位到 1.6 —— user 接受的是看過的那個代價,不是「以後多慢都可以」。
  *
- * 不動的:`BLANK_RATIO_LIMIT`(1.25)與 `RATIO_HARD_CAP`(1.5)兩條線照舊;其他跑法、其他指標、兩邊同結構(單一捲動盒上 main 之後
+ * 不動的:`BLANK_RATIO_LIMIT`(1.25)與 `RATIO_HARD_CAP`(1.5)兩條線照舊(滑鼠滾輪快捲的推進幀距另有自己的線,見下方 `FOLLOW_COST_RATIO_CAP`);其他跑法、其他指標、兩邊同結構(單一捲動盒上 main 之後
  * 分支對 main 都是單一捲動盒)、結構讀不到或同一份建置各趟不一致 → 全部照 1.25 / 1.5 判。A/A(同一份參考建置自己比)永遠是同結構,照 1.25。
  * 規格:data-table-scroll-performance.spec.md「結構換代時的地板」。判定表與突變:scripts/tests/lib/test-fast-scroll-gate-policy.mjs「結構換代」。
  */
@@ -146,16 +146,29 @@ export const STRUCTURE_CHANGE_RATIO_CAP = 1.6
 export const STRUCTURE_CHANGE_MODE = 'mouse'
 export const STRUCTURE_CHANGE_CHECKS = ['longSum', 'frameGap']
 /**
+ * 把手跟著手動、還沒畫好的地方先鋪骨架,這兩個效果的已知代價(2026-12-29,user 核准)。
+ *
+ * 只有**滑鼠滾輪快捲(mode = mouse)的畫面推進幀距**這一項:灰區線與硬上限都是 1.5×,≤ 1.5× 過,超過照原本「超過硬上限」的規則判。
+ * 兩個效果靠捲動時間軸的動畫,掛著時瀏覽器每一格都要重畫,晚到的滾輪要等下一格:這一版中位 91ms、上一版 72ms;把動畫關掉就追平。
+ * user 看過這兩個數字,問題寫明「在上一版的 1.5 倍以內算過,超過照樣擋」,選保留兩個效果(data-table-scroll-performance.spec.md「跟手的代價」)。
+ * 不動的:其他跑法、其他指標照 1.25 / 1.5;結構換代那一種照上面的 1.6。
+ */
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「滑鼠滾輪快捲的畫面推進幀距,灰區線與硬上限都是 1.5 倍」
+export const FOLLOW_COST_RATIO_CAP = 1.5
+export const FOLLOW_COST_MODE = 'mouse'
+export const FOLLOW_COST_CHECK = 'frameGap'
+/**
  * 這一項、這種跑法、這兩份建置該用哪兩條線。`refStructure` / `mineStructure` = 各趟結構讀數的集合
  * (true = 釘選面板在共用捲動盒裡 = 單一捲動盒;false = 釘選面板自己是盒子 = 三容器;null = 讀不到)。
- * @returns {{ limit: number, cap: number, structureChange: boolean }}
+ * @returns {{ limit: number, cap: number, structureChange: boolean, followCost: boolean }}
  */
 export function ratioLimitsFor({ checkKey, mode, refStructure, mineStructure } = {}) {
   const one = (xs) => (Array.isArray(xs) && xs.length === 1 && typeof xs[0] === 'boolean' ? xs[0] : null)
   const structureChange = mode === STRUCTURE_CHANGE_MODE && STRUCTURE_CHANGE_CHECKS.includes(checkKey) && one(refStructure) === false && one(mineStructure) === true
-  return structureChange
-    ? { limit: STRUCTURE_CHANGE_RATIO_CAP, cap: STRUCTURE_CHANGE_RATIO_CAP, structureChange }
-    : { limit: BLANK_RATIO_LIMIT, cap: RATIO_HARD_CAP, structureChange }
+  const followCost = !structureChange && mode === FOLLOW_COST_MODE && checkKey === FOLLOW_COST_CHECK
+  if (structureChange) return { limit: STRUCTURE_CHANGE_RATIO_CAP, cap: STRUCTURE_CHANGE_RATIO_CAP, structureChange, followCost }
+  if (followCost) return { limit: FOLLOW_COST_RATIO_CAP, cap: FOLLOW_COST_RATIO_CAP, structureChange, followCost }
+  return { limit: BLANK_RATIO_LIMIT, cap: RATIO_HARD_CAP, structureChange, followCost }
 }
 /**
  * 灰區加量的上限(2026-10-14 覆核後改):每種跑法最多再交錯量 `MAX_EXTRA_ROUNDS` 輪(每輪每個 build 一趟);
@@ -695,7 +708,8 @@ export function roundOrderOf(list, i) {
  *     mouse 1.19、1.29)**不是補畫幀造成,原因不明,本次不宣稱修好**;daae06da 的 mouse 幀距(163.5 / 182.1 / 190.4 對
  *     127.5 / 157.8 / 141.2 = 1.29×,3 對 3 完全分開)換了指標照樣紅。
  *
- * 判準:只算**捲動欄像素有變**的呈現幀 —— 捲動欄 = 中央捲動區最左邊 120px 的直條(roadmap story 的「標題」欄,
+ * 判準:只算**捲動位置真的換了**的呈現幀(2026-12-29 起;量的時候放的「位置條」亮度有變,`scrollPos`)。少任何一張的讀數,整趟退回原本的看法:
+ * 只算**捲動欄像素有變**的呈現幀 —— 捲動欄 = 中央捲動區最左邊 120px 的直條(roadmap story 的「標題」欄,
  * 每列文字不同);「+N」補畫(標籤欄)、頭像解碼(負責人 / 審核欄)、截圖串流重送同一張都碰不到它。`scrollSig` 由閘的
  * ANALYZE_FRAMES 對每張呈現幀算 FNV-1a(選這一條、不選整個中央區或釘選面板的實測理由寫在那裡)。
  * 定義與舊指標對齊:以第一張呈現幀為起點,平均 = (最後一張推進幀 − 第一張) ÷ 推進幀數 —— **每一張都推進時與
@@ -704,14 +718,21 @@ export function roundOrderOf(list, i) {
  *
  * @returns {{ advanced: number, advanceGapMean: number, advanceGapMax: number }}(沒有 scrollSig 時全 NaN)
  */
+/** 位置條的讀數差多少才算換了位置(單位 = 條上的階;捲 1px 約 0.013 階,這裡約 2px) */
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「差 0.025 階(約 2px)以上才算」
+export const SCROLL_POS_EPS = 0.025
 export function advanceGapStats(shots, windowEndTs = null) {
   if (!shots.length || shots.some((s) => s.scrollSig == null)) return { advanced: NaN, advanceGapMean: NaN, advanceGapMax: NaN }
   const t0 = shots[0].ts
+  // 有「位置條」就看捲動位置真的換了沒有(2026-12-29):只剩骨架時,位置沒動、骨架自己在原地換位置,捲動欄的像素一樣會變,不能算推進。
+  // 少任何一張的讀數 → 整趟退回看像素,不混著算
+  const byPos = shots.every((s) => Number.isFinite(s.scrollPos))
+  const same = (a, b) => (byPos ? Math.abs(a.scrollPos - b.scrollPos) < SCROLL_POS_EPS : a.scrollSig === b.scrollSig)
   let last = t0
   let advanced = 0
   let gapMax = 0
   for (let i = 1; i < shots.length; i++) {
-    if (shots[i].scrollSig === shots[i - 1].scrollSig) continue
+    if (same(shots[i], shots[i - 1])) continue
     gapMax = Math.max(gapMax, (shots[i].ts - last) * 1000)
     last = shots[i].ts
     advanced++

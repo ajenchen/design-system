@@ -520,7 +520,16 @@ const ANALYZE_SHOT = async ({ b64, band }) => {
 }
 
 // ── 頁內:呈現幀分析(screencast jpeg → canvas;中央捲動區每 40px 一帶,避開上下 4px 的分隔線帶)──
-const ANALYZE_FRAMES = async ({ list, band }) => {
+// 「位置條」(2026-12-29):中央區最左邊、本來就不算進任何一項的 8px 裡,放一條 3px 寬、從頂到底由黑到白、跟著內容捲的細條。截圖裡它多亮 = 真的捲到哪裡。
+// 每一份建置都一樣放;自己一層、只有 200px 高再拉長,不會有來不及畫的時候。3px 比空白判定的取樣間隔(8px)窄,不會把空白帶變成有內容。
+const SCROLL_RULER = () => {
+  const lane = document.querySelector('[data-datatable-panel="center"]'), tall = lane?.getBoundingClientRect().height ?? 0
+  if (!(tall > 200)) return false
+  const s = document.createElement('style')
+  s.textContent = `[data-datatable-panel="center"]::after{content:"";position:absolute;top:0;left:3px;width:3px;height:200px;z-index:60;transform-origin:top;transform:scaleY(${tall / 200});will-change:transform;pointer-events:none;background:linear-gradient(#000,#fff)}`
+  document.head.append(s); return true
+}
+const ANALYZE_FRAMES = async ({ list, band, ruler }) => {
   const cb = document.querySelector('[data-datatable-hscroll]'); const left = document.querySelector('[data-datatable-panel="left"]')
   // 中央量測區 = 看得見的列帶 ∩ 中央區;左面板 = 它 ∩ 列帶(2026-11-05 Q2b:捲動盒裡還有黏頂表頭與釘選面板,面板盒子是整份內容)
   const cb0 = cb.getBoundingClientRect(), lr0 = left ? left.getBoundingClientRect() : null
@@ -577,6 +586,8 @@ const ANALYZE_FRAMES = async ({ list, band }) => {
       for (let i = 0; i < d.length; i += 4) { hsh = Math.imul(hsh ^ d[i], 0x01000193); hsh = Math.imul(hsh ^ d[i + 1], 0x01000193); hsh = Math.imul(hsh ^ d[i + 2], 0x01000193) }
       return hsh >>> 0
     }
+    // 位置條的平均亮度:整個表身高,差 1px 也分得出來
+    const posAt = () => { const h = Math.round(r.height * k), d = ctx.getImageData(Math.round((r.left + 4) * k), Math.round(r.top * k), 1, h).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i]; return n / h }
     const bands = []
     for (let y = r.top; y + 40 <= r.bottom; y += 40) bands.push(contentRows(r.left, y + 4, r.width, 32))
     // 釘選區一帶是不是露白(2026-12-16,BL-011):整帶 40px、逐點取(1px 的列分隔線、3px 的圖示點每 2px 取一點會漏)。判準與中央區不同,理由是釘選區的骨架可能沒有色條
@@ -600,7 +611,7 @@ const ANALYZE_FRAMES = async ({ list, band }) => {
     }
     // null = 這一份建置沒有這一區
     const pinBlank = (pin) => { if (!pin) return null; let n = 0; for (let y = r.top; y + 40 <= r.bottom; y += 40) if (pinBandBlank(pin.left, y, pin.width, 40)) n++; return n }
-    out.push({ ts: f.ts, ...(f.drawnTs == null ? {} : { drawnTs: f.drawnTs }), bands: bands.length, blank: bands.filter((v) => v < 1).length, leftBlank: pinBlank(pinL), rightBlank: pinBlank(pinR), widths: [pinL ? Math.round(pinL.width) : 0, Math.round(r.width), pinR ? Math.round(pinR.width) : 0], centerInk: +ink(r.left, r.top, r.width, r.height).toFixed(4), leftInk: lr ? +ink(lr.left, lr.top, lr.width, lr.height).toFixed(4) : null, scrollSig: sig(r.left + 8, r.top, Math.max(1, Math.min(120, r.width - 8)), r.height) })
+    out.push({ ts: f.ts, ...(f.drawnTs == null ? {} : { drawnTs: f.drawnTs }), bands: bands.length, blank: bands.filter((v) => v < 1).length, leftBlank: pinBlank(pinL), rightBlank: pinBlank(pinR), widths: [pinL ? Math.round(pinL.width) : 0, Math.round(r.width), pinR ? Math.round(pinR.width) : 0], centerInk: +ink(r.left, r.top, r.width, r.height).toFixed(4), leftInk: lr ? +ink(lr.left, lr.top, lr.width, lr.height).toFixed(4) : null, scrollPos: ruler ? posAt() : null, scrollSig: sig(r.left + 8, r.top, Math.max(1, Math.min(120, r.width - 8)), r.height) })
   }
   return out
 }
@@ -646,9 +657,9 @@ const analyzeGesture = (shots, frames, gestureEndFallback, windowEndTs = null) =
     bodyUsable: { left: useL, right: useR, widths: W },
     shellFrames: shellFrames.length, shellMax, gestureEnd,
     centerInkMin: shots.reduce((m, s) => Math.min(m, s.centerInk), Infinity),
-    shots: shots.map((s) => ({ ts: s.ts, blank: s.blank, bands: s.bands, leftBlank: s.leftBlank ?? null, rightBlank: s.rightBlank ?? null, centerInk: s.centerInk, leftInk: s.leftInk, scrollSig: s.scrollSig, ...(s.drawnTs == null ? {} : { drawnTs: s.drawnTs }) })),
+    shots: shots.map((s) => ({ ts: s.ts, blank: s.blank, bands: s.bands, leftBlank: s.leftBlank ?? null, rightBlank: s.rightBlank ?? null, centerInk: s.centerInk, leftInk: s.leftInk, scrollPos: s.scrollPos ?? null, scrollSig: s.scrollSig, ...(s.drawnTs == null ? {} : { drawnTs: s.drawnTs }) })),
     windowEndTs,
-    // 畫面推進的幀(捲動欄像素有變):advanced 張、平均 / 最大間隔 —— 幀距判準(理由見 lib `advanceGapStats`)
+    // 畫面推進的幀(捲動位置真的換了):advanced 張、平均 / 最大間隔 —— 幀距判準(理由見 lib `advanceGapStats`)
     ...advanceGapStats(shots, windowEndTs),
     // 捲動中最長多久沒有新畫面、只剩骨架底多久(lib `stillPictureStats`)
     ...stillPictureStats(shots, windowEndTs),
@@ -675,10 +686,13 @@ const analyzeGestureSelfCheck = () => {
   const sg = (ts, scrollSig) => ({ ts, blank: 0, bands: 17, centerInk: 0.1, leftInk: 0.1, scrollSig })
   const f0 = [{ t: 0, st: 0, shells: 0 }, { t: 400, st: 400, shells: 0 }]
   const fixup = analyzeGesture([sg(0, 1), sg(0.1, 2), sg(0.15, 2), sg(0.2, 3), sg(0.25, 3), sg(0.3, 4), sg(0.35, 4)], f0, 0, 0.4)
+  // 位置沒換、骨架自己換位置(2026-12-29):像素每張都變,只有位置換的那幾張算
+  const jump = analyzeGesture([[0, 1], [0.1, 2], [0.15, 2], [0.2, 3], [0.25, 3]].map(([t, p], i) => ({ ...sg(t, i), scrollPos: p })), f0, 0, 0.3)
   const every = analyzeGesture([sg(0, 1), sg(0.1, 2), sg(0.2, 3), sg(0.3, 4)], f0, 0, 0.4)
   const frozen = analyzeGesture([sg(0, 1), sg(0.1, 1), sg(0.2, 1)], f0, 0, 1.0)
   checks.push(
     ['捲動幀 + 補畫幀交錯 → 推進 3 張、平均 100ms(全部呈現幀是 58ms)', fixup.advanced === 3 && Math.abs(fixup.advanceGapMean - 100) < 1e-6 && fixup.presentedGapMean < 60, `${fixup.advanced} 張 / ${fixup.advanceGapMean} / 全部 ${fixup.presentedGapMean.toFixed(1)}`],
+    ['位置沒換、只有骨架自己動 → 不算推進(2 張、平均 100ms)', jump.advanced === 2 && Math.abs(jump.advanceGapMean - 100) < 1e-6, `${jump.advanced} 張 / ${jump.advanceGapMean}`],
     ['每一張都推進 → 與 presentedGapMean 相同', Math.abs(every.advanceGapMean - every.presentedGapMean) < 1e-9, `${every.advanceGapMean} vs ${every.presentedGapMean}`],
     ['捲了卻一張推進幀都沒有(畫面凍住)→ 整個觀測窗 1000ms(不是 NaN)', frozen.advanced === 0 && Math.abs(frozen.advanceGapMean - 1000) < 1e-6, `${frozen.advanced} 張 / ${frozen.advanceGapMean}`],
   )
@@ -776,6 +790,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     if (profile) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 100 }) }
     const metrics = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]))
     const band = await page.evaluate(dtVisibleBand, 0)
+    const ruler = await page.evaluate(SCROLL_RULER)
     const setup = await page.evaluate(START_SAMPLER, { sabotage, startPx: START_PX, band })
     if (setup.crashed) return { crashed: true, errors }
     if (setup.noOverflow) return { noOverflow: true }
@@ -916,7 +931,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     const a = analyze(raw.frames)
     let g = null
     if (gesture) {
-      const shotsG = await page.evaluate(ANALYZE_FRAMES, { list: gesture.cast, band })
+      const shotsG = await page.evaluate(ANALYZE_FRAMES, { list: gesture.cast, band, ruler })
       // 非 gesture 模式沒有自量的結束點:用最後一次 wheel 事件當 fallback(`analyzeGesture` 內部仍會以
       // DOM 取樣裡最後一次 scrollTop 變動覆寫;這裡只是避免 null 傳進去)。
       const endFallback = gesture.gestureEnd ?? (raw.wheelTs.length ? raw.wheelTs[raw.wheelTs.length - 1].t : 0)
@@ -1024,7 +1039,7 @@ if (INJECT_RUNS) {
 // 同族三條(中央區最長連續空白 / 主執行緒長工合計 / 幀距平均)× 三種 CI 跑法全部經這裡,判準在 lib `refRatioDecision`:
 // ≤ 1.25× 過;中間灰區看單側 Mann–Whitney;> 1.5× 時,長工合計與幀距要秩檢定分得開、或對數 Welch t p ≤ 0.05、或兩邊都只有 1 趟才紅,
 // 否則走灰區同一條路(能加量就加、不能就不指控),空白則照舊直接紅(`capNeedsNoiseSupport`)。M10:同族一起換,不留「另一條不變」。
-// 幀距那條量「畫面推進的幀」(捲動欄像素有變),不再量合成器送出的全部呈現幀(理由見 lib `advanceGapStats`)。
+// 幀距那條量「畫面推進的幀」(捲動位置真的換了),不再量合成器送出的全部呈現幀(理由見 lib `advanceGapStats`)。
 const ASSERTING = ASSERT_BLANK_FRAMES !== '' || ASSERT_BLANK_MS !== '' || ASSERT_LONG_TASK_MS !== '' || ASSERT_FRAME_GAP_MS !== '' || ASSERT_SHELL_FRAMES !== ''
 const isUsable = (r) => classifyRun({ g: r.g, frames: r.frames, scrolled: r.scrolled, gesturePx: GESTURE_PX }).usable
 let runtimeDiffMemo = null
@@ -1121,7 +1136,7 @@ const ratioDecisionNow = (check, label, mode, usable, canAddMore) => {
   const mineVals = valsOf(usable.filter((r) => r.build === label && r.mode === mode), check.pick)
   if (!(refMedian > 0)) return { verdict: 'no-ref', refMedian, refVals, mineVals }
   if (!mineVals.length || !mineVals.every(Number.isFinite)) return { verdict: 'na' }
-  // 這一項用哪兩條線(lib `ratioLimitsFor`;BL-709 ①):預設 1.25 / 1.5;只有「參考是三容器舊結構、受測是單一捲動盒」的滑鼠滾輪快捲
+  // 這一項用哪兩條線(lib `ratioLimitsFor`;BL-709 ①):預設 1.25 / 1.5;滑鼠滾輪快捲的推進幀距 1.5 / 1.5(跟手的代價,user 2026-12-29);只有「參考是三容器舊結構、受測是單一捲動盒」的滑鼠滾輪快捲
   // 長工合計與推進幀距改以 user 選單一捲動盒時看過的最大讀數為上限。結構 = 每一趟開 story 時量到的 `setup.pinnedInScroller`
   // (不看 G-P 移過的指標:這裡問的是建置的結構,不是這一趟滾輪落在哪一種捲動機制上);讀不到 / 各趟不一致 → 照 1.25 / 1.5。
   const structureOf = (b) => [...new Set(usable.filter((r) => r.build === b && r.mode === mode).map((r) => (typeof r.setup?.pinnedInScroller === 'boolean' ? r.setup.pinnedInScroller : null)))]
@@ -1815,8 +1830,8 @@ if (ASSERTING) {
       const head = `${k}:${name}中位數 ${d.mineMedian.toFixed(0)}ms`
       const ref = `參考「${REF_LABEL}/${mode}」的 ${d.refMedian.toFixed(0)}ms`
       // 印的是這一項實際用的兩條線(lib ratioLimitsFor;空白 / 持續空白不經那一支,照 1.25 / 1.5)
-      const lim = d.limits ?? { limit: BLANK_RATIO_LIMIT, cap: RATIO_HARD_CAP, structureChange: false }
-      const structureNote = lim.structureChange ? `;參考「${REF_LABEL}」是三容器舊結構、${label} 是單一捲動盒 —— 這一項的上限是 user 選單一捲動盒時看過的最大讀數 ${lim.cap}×(BL-709;兩邊同結構時照 ${BLANK_RATIO_LIMIT} / ${RATIO_HARD_CAP})` : ''
+      const lim = d.limits ?? { limit: BLANK_RATIO_LIMIT, cap: RATIO_HARD_CAP, structureChange: false, followCost: false }
+      const structureNote = lim.structureChange ? `;參考「${REF_LABEL}」是三容器舊結構、${label} 是單一捲動盒 —— 這一項的上限是 user 選單一捲動盒時看過的最大讀數 ${lim.cap}×(BL-709;兩邊同結構時照 ${BLANK_RATIO_LIMIT} / ${RATIO_HARD_CAP})` : lim.followCost ? `;這一項的上限是 user 選「把手跟手、先鋪骨架」時同意的 ${lim.cap}×(其他跑法與指標照 ${BLANK_RATIO_LIMIT} / ${RATIO_HARD_CAP})` : ''
       const within = `${ref} × ${lim.limit}(= ${(d.refMedian * lim.limit).toFixed(0)}ms)`
       const runs = `${d.n.mine} 對 ${d.n.ref} 趟:${label} ${fmtVals(d.mineVals)};${REF_LABEL} ${fmtVals(d.refVals)}`
       const pText = Number.isFinite(d.p) ? `單側 Mann–Whitney p = ${d.p.toFixed(3)}` : ''
