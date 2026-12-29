@@ -1540,6 +1540,13 @@ export const MUTANTS = [
     apply: (src) => replaceOnce(src, /\.\.\.held, \.\.\.aria/, '...held'),
   },
   {
+    id: 'readonly-edit-stop-lost',
+    what: '連結、選人停著時從唯讀換成編輯,焦點沒有跟到編輯的停點,掉到 body(修前)',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['F-locked-value-swap'],
+    apply: (src) => replaceOnce(src, /last\.current === 'readonly' && mode === 'edit' && /, "last.current === 'readonly' && mode === 'view' && "),
+  },
+  {
     id: 'hint-input-not-measured',
     what: 'Input 只量值、不量停用時改畫的提示字:放不下時滑過沒有全文(修前)',
     file: 'components/Input/input.tsx',

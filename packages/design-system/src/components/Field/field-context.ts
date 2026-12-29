@@ -533,6 +533,17 @@ export function useHeldStop(ref: React.RefObject<HTMLElement>, canHold: boolean,
   return held && { tabIndex: 0, role: 'textbox', 'aria-readonly': true, 'aria-label': label, 'aria-labelledby': labelledBy }
 }
 
+/** 停著時從唯讀換成編輯,外殼整個換掉的欄位:焦點跟到編輯的停點(`to`),不掉到 body。`from` = 唯讀的外框 */
+export function useStopFollowsEdit(mode: FieldMode, from: React.RefObject<HTMLElement>, to: React.RefObject<HTMLElement>) {
+  const last = React.useRef(mode)
+  // 同 `useHeldStop`:舊的還在畫面上時看
+  const inside = last.current === 'readonly' && mode === 'edit' && from.current?.contains(document.activeElement)
+  useLayoutEffect(() => {
+    last.current = mode
+    if (inside && document.activeElement === document.body) to.current?.focus({ preventScroll: true })
+  })
+}
+
 /** 停用欄位裡的標籤(Select 單選、Combobox 多選同一份):底色與字色都換成停用的,不留選項自己的顏色(color.spec.md「兩種 disabled 策略」) */
 export const FIELD_DISABLED_TAG_CLASS = 'bg-disabled text-fg-disabled'
 

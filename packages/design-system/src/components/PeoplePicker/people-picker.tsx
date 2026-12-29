@@ -7,7 +7,7 @@ import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
 import { fieldWrapperStyles, ReadonlyFormValue, fieldWidthVariant, fieldWidthStyle, nakedCellRowModeAlign, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
-import { disabledPlaceholder, useHeldStop, useFieldContext, useFieldControlIdentity, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { disabledPlaceholder, useHeldStop, useStopFollowsEdit, useFieldContext, useFieldControlIdentity, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ValueTip, relayTip, type TipHandlers } from '@/design-system/components/Field/field-value-tip'
 import { useFieldFocusTruncated } from '@/design-system/hooks/use-truncated'
@@ -310,6 +310,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
   }, [stackId, stacks, stackOf, redo])
   // 唯讀的停點是頭像,值清空時它就不在了 → 由外框接著
   const held = useHeldStop(stackContainerRef, resolvedMode === 'readonly' && isEmpty, ariaLabel, labelledBy)
+  useStopFollowsEdit(resolvedMode, stackContainerRef, stackContainerRef)
   // Merge ref:forward to parent + capture for ResizeObserver
   // 唯讀、停用、只有一個人:名字放不下時滑過外框任何一處都由外框出全名(BL-1433);唯讀的頭像有自己的名片,滑到它那裡不出。
   // 停用時改畫的提示字也走這一條
@@ -432,7 +433,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
   if (!isMulti) {
     return (
       <Select
-        ref={ref as React.Ref<HTMLDivElement>}
+        ref={mergedStackRef}
         {...pickerProps}
         value={selectedKeys[0] ?? null}
         onChange={pickSole}
@@ -475,7 +476,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
   if (multiDisplay === 'pill') {
     return (
       <Combobox
-        ref={ref as React.Ref<HTMLDivElement>}
+        ref={mergedStackRef}
         {...multiProps}
         wrap={pillWrap}
         // codex P2 forward(see Select branch comment for type-cast rationale)

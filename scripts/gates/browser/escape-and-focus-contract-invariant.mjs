@@ -232,7 +232,7 @@
  *   T-tag-cursor       編輯中的單選、複選、選人的標籤:游標跟外框一樣是手指,欄位內可以打字的那一格是文字游標(BL-1450)
  *   T-tag-tip-side     複選的清單往上開時,標籤的全文出在下面、不蓋清單;換行、打字的地方在它下面 → 留在上面(BL-1450)
  *   F-locked-value-swap 唯讀的欄位停著焦點,值由空變有、由有變空(單選的文字、標籤、自己畫的值,多選、數字、日期、日期區間、時間)→ 焦點還在原來那個外框(停用的不收焦點,只看外框沒有換掉);
- *                      單行輸入、多行輸入、連結、選人沒有值時本來沒有停點 → 清空時停點留著、畫「-」,離開後就沒有停點,框高不變,按正下方的按鈕收到一次;停著時讀屏念得到欄位名字、說明、錯誤、必填,切成編輯時提示字是欄位自己寫的那句
+ *                      單行輸入、多行輸入、連結、選人沒有值時本來沒有停點 → 清空時停點留著、畫「-」,離開後就沒有停點,框高不變,按正下方的按鈕收到一次;停著時讀屏念得到欄位名字、說明、錯誤、必填,切成編輯時焦點還在欄位裡、提示字是欄位自己寫的那句
  *   T-hint-inside      停用又沒有值、改畫自己的提示字(`showPlaceholderWhenDisabled`),字放不下:每一種單行欄位都只有一行、不超出框,框高照舊;Textarea 會折行
  *   T-hint-full        同上,滑過 → 由整個欄位出全文、離外框 8px(日期區間 = 兩端);放得下 → 不出。Textarea 折行、字都看得到,不出
  *   T-tag-tip-open     單選、複選的標籤:提示已經出來、滑鼠不動,按 Enter 或 ↓ 打開清單 → 提示收掉(BL-1450)
@@ -5809,13 +5809,14 @@ async function runChecks(page, only, claim = () => true) {
     const named = await page.locator(`[data-host="held-${name}"]`).getByRole('textbox', { name: '里程碑', exact: true }).evaluateAll((all) => all.includes(document.activeElement))
     const said = await page.evaluate(() => { const el = document.activeElement, text = (attr) => (el.getAttribute(attr) ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' '); return [text('aria-describedby').includes('結案前要驗收') && '說明', el.getAttribute('aria-invalid') === 'true' && text('aria-errormessage').includes('還沒驗收') && '錯誤', el.getAttribute('aria-required') === 'true' && '必填'].filter(Boolean).join('、') })
     await page.evaluate(() => window.__heldMode('edit')); await d.settle()
+    const followed = (await look()).on
     const hint = await page.evaluate((name) => { const host = document.querySelector(`[data-host="held-${name}"]`); return host.querySelector('input:not([type=hidden]), textarea')?.placeholder || host.querySelector('[data-field-mode] [data-field-mode]')?.innerText.trim() }, name)
     await hold()
     const below = await (await page.$(`[data-held-below="${name}"]`)).boundingBox(), was = await page.evaluate(() => window.__heldPresses.current)
     await page.mouse.move(below.x + 10, below.y + below.height / 2); await page.mouse.down(); await d.settle(); await page.mouse.up(); await d.settle()
     const presses = await page.evaluate(() => window.__heldPresses.current) - was
-    const edges = { '讀屏念得到名字': named, '讀屏接到的': said, '切成編輯的提示字': hint, '按下面的按鈕收到幾次': presses }
-    swapped[`${name} 停著時`] = named && said === '說明、錯誤、必填' && hint === '寫下里程碑' && presses === 1 ? '焦點還在' : edges
+    const edges = { '讀屏念得到名字': named, '讀屏接到的': said, '切成編輯後焦點還在': followed, '切成編輯的提示字': hint, '按下面的按鈕收到幾次': presses }
+    swapped[`${name} 停著時`] = named && said === '說明、錯誤、必填' && followed && hint === '寫下里程碑' && presses === 1 ? '焦點還在' : edges
     swapped[`${name} 清空、填回、再清空`] = seen.every(Boolean) && left === 0 && held === after ? '焦點還在' : { 焦點還在而且字對: seen, 離開後的停點: left, '離開前後的高(不同 = 下面的東西在按下去時移走)': [held, after] }
   }
   check('F-locked-value-swap', 'contract', '唯讀的欄位停著焦點,值由空變有、由有變空 → 焦點還在原來那個外框;停用的外框也沒有換掉(修前:單選自己畫值的那一種換成另一個外框,焦點掉到 body)', Object.values(swapped).every((seen) => seen === '焦點還在'), swapped)
