@@ -1907,23 +1907,25 @@ export const EnglishLabelsOverride: Story = {
 }
 
 // 時間字的長短每種語言不同(test-only 夾具):`locale` 與時制由網址的 args 換,欄寬由閘設 —— scripts/gates/browser/calendar-month-invariant.mjs NT6 / NT7
-// 量「寫了時間,標題還看得到兩個字」與「時間字不比中文長的語言,135 起就寫」。
+// (`week` = 開週檢視,NW5 量表頭的星期與日期框)量「寫了時間,標題還看得到兩個字」與「時間字不比中文長的語言,135 起就寫」。
 const TIME_TEXT_EVENTS: CalendarEvent[] = [
   { id: 'tt1', title: '設計討論會議', start: `${thisMonth}-07T10:22`, end: `${thisMonth}-07T11:00`, color: 'blue' },
   { id: 'tt2', title: '上線前審查會議', start: `${thisMonth}-08T22:22`, end: `${thisMonth}-08T23:00`, color: 'green' },
 ]
-export const TimeTextByLanguage: StoryObj<{ language: string; hours: 'auto' | '12' | '24' }> = {
+export const TimeTextByLanguage: StoryObj<{ language: string; hours: 'auto' | '12' | '24'; week: boolean }> = {
   name: '時間字長短(各語言)',
   tags: ['test-only'],
   // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md「窄寬度(桌機 RWD)」的「寬度不夠時先留標題、拿掉時間」
-  args: { language: 'ko-KR', hours: 'auto' },
-  render: ({ language, hours }) => (
+  args: { language: 'ko-KR', hours: 'auto', week: false },
+  render: ({ language, hours, week }) => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
       <Calendar
         defaultReferenceDate={now}
         today={now}
         events={TIME_TEXT_EVENTS}
         locale={language}
+        views={week ? ['week', 'month'] : undefined}
+        defaultView={week ? 'week' : undefined}
         eventTimeFormat={hours === 'auto' ? undefined : { hour: 'numeric', minute: '2-digit', hour12: hours === '12' }}
         onDateClick={fn()}
         onEventClick={fn()}

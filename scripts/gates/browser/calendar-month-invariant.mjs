@@ -12,6 +12,7 @@
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「所以同一個月裡的 99 與 100 對齊同一條中線;兩位以內照舊 33。」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「= 格子內距 4 + 左右內距各 8 + 最長那個週數的字寬 + 格子內距 4 + 格線 1」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#每格筆數 「列高、日期框高 = 量到的日期那一列,瀏覽器字級 16 = 24、字級調大跟著變高」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#窄寬度(D24) 「「星期 + 日期框」超出這一欄時也縮,日期框不超出欄」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#窄寬度(桌機 RWD) 「長多少,134 就加多少,所以寫了時間時標題一樣看得到兩個字」
 /**
  * @gate-contract
@@ -121,7 +122,8 @@
  *           LD3 日期名稱不念筆數;LD4 點格內空白仍會開「新增事件」(onDateClick)。
  *         NW 窄寬度(展示「窄視窗(分割畫面)」:行事曆頁在 500 寬的模擬瀏覽器裡、貼邊不加框):NW1 視窗 500 時星期照寫、1 號「1」、讀屏名稱照舊;NW2 掃 40 個欄寬(51–90),
  *           每個寬度連看 6 幀狀態不變、星期一字 ⇔ 欄寬 ≤ 60、1 號寫月份 ⇔ 放得下畫面上最寬的那個 1 號,各只切一次;
- *           NW4-月 / NW4-週(firstDay 區塊)視窗 500 / 516 / 640 / 768 × 兩種密度 :1 號的日期框一行、字在框的內距裡、框在格子裡;NW3 掛載當下祖先在縮放(Dialog / Popover 開場 zoom-in-95):
+ *           NW4-月 / NW4-週(firstDay 區塊)視窗 500 / 516 / 640 / 768 × 兩種密度 :1 號的日期框一行、字在框的內距裡、框在格子裡;
+ *           NW5(firstDay 區塊)英文週檢視、瀏覽器字級 16 / 20、欄寬 57–80:表頭的星期與日期框不超出那一欄,≤ 60 與放不下時星期縮成一個字、最寬時寫三個字(BL-1490);NW3 掛載當下祖先在縮放(Dialog / Popover 開場 zoom-in-95):
  *           欄寬 62 在 scale(0.95) 下重新掛載(Storybook forceRemount),拿掉縮放後必須是寬版 —— 先量前提(真的重新掛載、掛載時比例 0.95、
  *           日期格畫面寬 ≤ 60),前提不成立 = 儀器失效。斷點看的是版面上的欄寬,不是畫面上被縮放後的寬。
  *         ML「+N」與當天清單(設計規格「狀態行為:「+N」清單開著」,年度使用者大會 7/22;calendar.spec.md「每格筆數與「+N」」「「+N」清單浮層」「焦點框」;
@@ -486,6 +488,8 @@ const MOUNT_SCALE = 0.95
 const MOUNT_SCALE_COL = NARROW_MAX + 2
 /** 瀏覽器字級 20 的情境:一列 = 24 × 20 / 16 = 30;格高從最小(4 + 30 + 4 + 30 + 4 + 1 = 73)掃到剛好放滿 7 列(277),每個整數列數的邊界前後各一;press = 真的按下去的那一個(固定 24 算時多算一列) */
 const ROOT_FONT = { px: 20, row: 30, press: 157, sweep: [73, 90, 106, 107, 125, 140, 141, 157, 174, 175, 208, 209, 230, 242, 243, 276, 277] }
+/** NW5 掃的欄寬:窄的門檻 60 前後、字級 20 時放不下的那一段(到約 65)、放得下的 */
+const WEEK_HEAD_COLS = [57, 60, 61, 63, 65, 67, 80]
 /** S5 的情境:把根節點壓到這個高度,週列一定落在最小高(工具列 + 星期列 + 5 × 61 遠大於它) */
 // @value-role: fixture — S5 情境把根節點壓到的高度(要讓週列一定落在最小高),是造情境的輸入
 const SQUEEZE_PX = 240
@@ -1776,6 +1780,33 @@ async function firstDayBoxes(mutate) {
     }
   } finally { if (back) await page.setViewportSize(back) }
   for (const view of ['月', '週']) check(`NW4-${view}`, !bad.some((b) => b.startsWith(view)), `${bad.filter((b) => b.startsWith(view)).join(';') || seen.filter((x) => x.startsWith(view)).join('、')}(規格:1 號放不下「7月1日」就只寫「1」,不折行、不切字)`)
+}
+
+/** NW5(firstDay 區塊):英文週檢視,字級 16 / 20、欄寬 57–80 → 表頭每一格的星期與日期框都在那一欄裡(BL-1490) */
+async function weekHeadFits(mutate) {
+  const bad = [], seen = []
+  for (const px of [16, ROOT_FONT.px]) {
+    if (!(await openCalendarView(STORY.timeText, { label: `週檢視表頭 字級 ${px}`, args: 'language:en-US;week:!true', mutate }))) return
+    await page.evaluate((f) => { document.documentElement.style.fontSize = `${f}px` }, px); await frames(6)
+    if (!(await page.evaluate(() => [...document.querySelectorAll('[role="columnheader"]')].every((h) => h.childElementCount === 2)))) { instrumentFails.push({ cell: 'NW5', detail: `字級 ${px}:表頭沒有日期框(不是週檢視?)` }); return }
+    const sweep = await page.evaluate(async (cols) => {
+      const g = document.querySelector('[role="grid"]'), root = g.parentElement, heads = () => [...g.querySelectorAll('[role="columnheader"]')], out = []
+      for (const target of cols) {
+        for (let turn = 0; turn < 2; turn++) { // 時間欄寬不跟欄寬變:第一次量出差多少,第二次設準
+          root.style.width = `${root.getBoundingClientRect().width + 7 * (target - heads()[0].getBoundingClientRect().width)}px`
+          for (let i = 0; i < 6; i++) await new Promise((r) => requestAnimationFrame(() => r()))
+        }
+        const cells = heads().map((h) => { const c = h.getBoundingClientRect(), first = h.firstElementChild.getBoundingClientRect(), last = h.lastElementChild.getBoundingClientRect(); return { word: h.firstElementChild.textContent, over: Math.max(c.left - first.left, last.right - c.right) } })
+        out.push({ target, col: heads()[0].getBoundingClientRect().width, words: [...new Set(cells.map((c) => c.word.length))], over: Math.max(...cells.map((c) => c.over)) })
+      }
+      return out
+    }, WEEK_HEAD_COLS)
+    if (sweep.some((w) => Math.abs(w.col - w.target) > 0.5)) { instrumentFails.push({ cell: 'NW5', detail: `字級 ${px}:欄寬沒照設定 ${sweep.map((w) => `${w.target}→${w.col.toFixed(1)}`).join('、')}` }); return }
+    for (const w of sweep) if (w.over > 0.5 || w.words.length !== 1) bad.push(`字級 ${px} 欄寬 ${w.target}:超出 ${w.over.toFixed(1)}、星期 ${w.words.join('/')} 個字`)
+    if (sweep[0].words[0] !== 1 || sweep.at(-1).words[0] !== 3) bad.push(`字級 ${px}:欄寬 ${sweep[0].target} 星期 ${sweep[0].words} 個字、${sweep.at(-1).target} ${sweep.at(-1).words} 個字`)
+    seen.push(`字級 ${px} 從 ${sweep.find((w) => w.words[0] === 3)?.target ?? '-'} 起寫三個字`)
+  }
+  check('NW5', bad.length === 0, `${bad.slice(0, 4).join(';') || seen.join('、')}(規格:星期與日期框不超出那一欄;放不下時星期縮成一個字)`)
 }
 
 /**
@@ -3244,7 +3275,7 @@ const BLOCKS = {
       `時間字「${t?.time?.text}」、名稱「${t?.name}」/「${b?.name}」(規格:eventTimeFormat 整份取代預設,畫面與名稱同一個格式;labels.event 覆寫生效)`)
   },
   // ── 視窗縮到桌機最窄時 1 號的日期框(NW4-月 / NW4-週)──
-  async firstDay(mutate) { await firstDayBoxes(mutate) },
+  async firstDay(mutate) { await firstDayBoxes(mutate); await weekHeadFits(mutate) },
   // ── 窄寬時拿掉時間(展示「窄視窗(分割畫面)」7/27「上線前審查」下午2:00)──
   // NT1 欄寬 ≤ 60:有色條、沒有時間,讀屏名稱照舊「上線前審查，下午2:00」;NT2 / NT3 把根節點一路加寬(檔頭 NT 段):單日事件 135 起才寫時間(對照:證明時間是被寬度拿掉的,不是本來就沒有)、跨三欄的長條 61 起就寫
   async narrowTime(mutate) {
@@ -4612,6 +4643,11 @@ const MUTANTS = [
   { name: '1 號寫月份但不折行(頂出格子)', block: 'firstDay', expect: ['NW4-月', 'NW4-週'], dom: () => {
     const wide = () => document.querySelectorAll('[data-calendar-day$="-01"], [role="columnheader"] > :last-child').forEach((d) => { if (d.textContent === '1') { d.textContent = '7月1日'; d.style.paddingInline = '8px' } })
     new MutationObserver(wide).observe(document.querySelector('#storybook-root'), { subtree: true, childList: true, characterData: true }); wide()
+  } },
+  { name: '星期只看欄寬 60、不看放不放得下(字級調大時日期框超出那一欄,修前)', block: 'firstDay', expect: ['NW5'], dom: () => {
+    const full = { S: 'Wed', M: 'Mon', T: 'Tue', W: 'Wed', F: 'Fri' }
+    const long = () => { for (const h of document.querySelectorAll('[role="columnheader"]')) { const s = h.firstElementChild; if (h.getBoundingClientRect().width > 60.5 && full[s?.textContent]) s.textContent = full[s.textContent] } }
+    new MutationObserver(long).observe(document.querySelector('#storybook-root'), { subtree: true, childList: true, characterData: true }); new ResizeObserver(long).observe(document.querySelector('[role="grid"]'))
   } },
   { name: '窄寬沒接上(星期字不縮、1 號照寫月份)', block: 'narrow', expect: ['NW1', 'NW2'], dom: () => {
     const g = document.querySelector('[role="grid"]')

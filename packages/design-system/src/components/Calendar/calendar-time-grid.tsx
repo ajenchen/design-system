@@ -27,6 +27,7 @@ import {
   calendarTextRuler,
   calendarTitleOnlyMaxPx,
   calendarTimeBlockBox,
+  calendarWeekdayMinPx,
 } from './calendar-geometry'
 import {
   CALENDAR_DAY_MINUTES,
@@ -153,7 +154,7 @@ export function TimeGridView(props: TimeGridViewProps) {
   // ── 量欄寬(並排上限依欄寬算,calendar-views.spec.md「重疊與「+N」」)與字型(「+N」寬 = 內容寬)──
   const bodyRef = React.useRef<HTMLDivElement | null>(null)
   const scrollRef = React.useRef<HTMLDivElement | null>(null)
-  const [column, setColumn] = React.useState<{ inner: number; outer: number } | null>(null)
+  const [column, setColumn] = React.useState<{ inner: number; outer: number; box: number } | null>(null)
   const [font, setFont] = React.useState<string | null>(null)
   useLayoutEffect(() => {
     const body = bodyRef.current
@@ -165,7 +166,9 @@ export function TimeGridView(props: TimeGridViewProps) {
       const outer = layoutBorderBox(cell).width
       if (outer === 0) return // 整塊藏著:留著原本的(同 calendar-month-measure.ts)
       const inner = outer - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth)
-      setColumn((prev) => (prev?.inner === inner && prev.outer === outer ? prev : { inner, outer }))
+      // 表頭日期框多高(瀏覽器字級調大時跟著變高):星期縮不縮成一個字要用
+      const box = layoutBorderBox(body.closest('[role="grid"]')!.querySelector('[role="columnheader"] > :last-child')!).height
+      setColumn((prev) => (prev?.inner === inner && prev.outer === outer && prev.box === box ? prev : { inner, outer, box }))
       setFont(calendarFontOf(cell)) // canvas 量字用同一個字型
     }
     measure()
@@ -176,6 +179,9 @@ export function TimeGridView(props: TimeGridViewProps) {
   }, [days.length])
   const narrow = column !== null && column.outer <= CALENDAR_NARROW_COLUMN_MAX_PX
   const monthDayMinPx = React.useMemo(() => calendarMonthDayMinPx(font, formatters.monthDay, days, days.map((day) => formatters.weekdayShort.format(day))), [font, formatters, days])
+  // 星期縮成一個字:窄,或「星期 + 日期框」超出這一欄(字級調大、語言的星期字長;calendar-views.spec.md「窄寬度」)
+  const weekdayMinPx = React.useMemo(() => calendarWeekdayMinPx(font, days.map((day) => formatters.weekdayShort.format(day)), column?.box ?? 0), [font, formatters, days, column?.box])
+  const shortWeekday = narrow || (column !== null && column.outer < weekdayMinPx)
   const showsMonth = !narrow && (column === null || column.outer >= monthDayMinPx)
   const titleOnlyMaxPx = React.useMemo(() => calendarTitleOnlyMaxPx(font, timeFormat), [font, timeFormat])
   const moreWidth = React.useMemo(() => {
@@ -416,7 +422,7 @@ export function TimeGridView(props: TimeGridViewProps) {
               className="flex items-center justify-center gap-[var(--calendar-gap)] min-w-0 p-[var(--calendar-gap)] overflow-hidden border-r border-transparent last:border-r-0"
             >
               <span aria-hidden className="font-medium whitespace-nowrap">
-                {narrow ? formatters.weekdayNarrow.format(day) : formatters.weekdayShort.format(day)}
+                {shortWeekday ? formatters.weekdayNarrow.format(day) : formatters.weekdayShort.format(day)}
               </span>
               {onGoToDay ? (
                 <button

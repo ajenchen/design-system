@@ -180,6 +180,15 @@ export function calendarMonthDayMinPx(font: string | null, monthDay: Intl.DateTi
 }
 
 /**
+ * 週檢視表頭「星期 + 日期框」要多寬的欄(calendar-views.spec.md「窄寬度」):不到就把星期縮成一個字,日期框才不會超出這一欄(BL-1490)。
+ * `boxHeightPx` = 量到的日期框高(跟著瀏覽器字級變);框最窄就是正方形,今天那一格放不下時也會縮到這麼窄。格子的左右內距不算:用到內距還沒有超出欄。
+ */
+export function calendarWeekdayMinPx(font: string | null, weekdays: readonly string[], boxHeightPx: number): number {
+  const width = calendarTextRuler(font?.replace(/^(\S+) \S+/, '$1 500') ?? null)
+  return Math.max(0, ...weekdays.map(width)) + CALENDAR_GAP_PX + boxHeightPx + CALENDAR_GRID_LINE_PX
+}
+
+/**
  * 量到的版面尺寸是 Chromium 的 LayoutUnit(1/64 px)取整後的值:高 117 的格子可能量成 116.984。
  * 每格列數取整數前加回這一點點,「剛好放滿」那一格才不會因為取整少一列(差距小於一個 LayoutUnit 不是真的放不下)。
  */
