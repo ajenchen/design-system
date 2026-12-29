@@ -1377,7 +1377,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 - 同段「實作(誰持有關鍵字、誰清)」句尾:「2026-09-30 初版把欄位內多選的清空放在 `packages/design-system/src/components/Combobox/combobox.tsx`(`handleMenuValueChange`),同一天收回本元件;2026-10-01 前「關閉清空」在受控時由 `packages/design-system/src/components/Select/select.tsx`、`packages/design-system/src/components/Combobox/combobox.tsx` 各寫一份 `useEffect(() => { if (!open) setSearch('') })`,連本元件未受控那份共三個住所(兩個持有者在掛載時還各對 consumer 多發一次 `onSearchChange('')`)—— 收成本元件一份。」
 - 「分組」分隔線段:「2026-09-08 修:原本 SelectMenu 手插 `<CommandSeparator>`,cmdk 在搜尋字非空時不渲 Separator → 搜尋時可見群組之間沒線。」
 - 「遠端搜尋」本機過濾規則:「2026-09-30 前這條規則在 `select.tsx` 與 `combobox.tsx` 各寫一份且已漂移(Select trim、Combobox 不 trim:「fu 」在 Combobox 得 0 筆),收回本元件一份,consumer 只傳完整 `options`。」
-- 「Empty state」歷史:「**歷史**(同一題四次換皮,錨在 `command.tsx#CommandEmpty`):2026-04-08 一行小字 → 04-10 撐 3 列 `minRows`(`field-types.ts:99`,當時只寫「視覺一致」)→ 04-16 改用 `Empty` 元件 → **09-08 訊息列**(本段)。」(世界級對照留在原處)
+- 「Empty state」歷史:「**歷史**(同一題四次換皮,錨在 `command.tsx#CommandEmpty`):2026-04-08 一行小字 → 04-10 撐 3 列 `minRows`(`field-types.ts:109`,當時只寫「視覺一致」)→ 04-16 改用 `Empty` 元件 → **09-08 訊息列**(本段)。」(世界級對照留在原處)
 - 「Loading」歷史:「**歷史**:2026-07-04 Q3 panel-center 48px + `py-6` → 2026-09-08 訊息列 + 搜尋列 / 觸發點兩處轉圈 → **2026-09-09 只在選單內 + 改名 `optionsLoading`**(本段)。」
 - 「禁止事項」分組少於 2 組那一條:「(b)(c) 2026-09-18 補:本條原文只列了 (a),照字面讀會把**當時就已經存在的**可建立列一起判違規」
 - 「A11y 預設」按清單以外的地方那張表之後:「2026-09-30 前:浮層開著時按 Tag × 焦點被搬到下一顆 ×(Chrome 按鈕在 mousedown 就拿到焦點),欄位內搜尋時按全選焦點停在按鈕上,之後打的字全部丟掉;鍵盤按一鍵清空後焦點落在 body;按 +N 浮出清單裡的 × —— Combobox 浮層內搜尋時焦點落到觸發區、PeoplePicker 落到 body(2026-09-30 實測)。」

@@ -353,6 +353,8 @@ DatePicker **不是**例外 —— footer 對齊日曆第一格,寫法見 `../..
 4. **header 維持全寬**,分欄從 body 才開始;× 留在這條標題列右端(`../../components/Dialog/dialog.spec.md`「關閉按鈕」)。
    依據:設定類 = 下方 C14 的 user 選擇;工作項詳情類 = 產品既有實作(`governance/planning/2026-07-10-dialog-split-body-proposal.md:52`),沒有對這一條的 user 原話【AI 推導】。
    同類先例:Salt 偏好設定對話框(頂端「Preferences」標題列與 × 跨全寬,下面左欄選單、右欄內容;<https://www.saltdesignsystem.com/salt/patterns/preferences-dialog>)。
+5. **視窗窄到放不下兩欄時怎麼排,由產品依自己的內容決定**(上下排、收掉一欄、換成分頁都可以);DS 不訂統一的窄版,範例只示範放得下的時候。
+   出處:user 2026-12-29 看過窄版示範後「消費者通常會再根據自己的情境和內容有一套rwd吧？」,同一則說這種範例太客製化、應該避免;讀成「不收窄版示範」= AI。
 
 **Archetype**(照抄結構,禁憑記憶手刻):DS 範例 `../../components/Dialog/dialog.stories.tsx#ExtraLargeTwoColumn`(「超大檔位:兩欄記錄詳情」);同構先例 `file-viewer.tsx` InfoPanel(`<aside class="w-80 shrink-0 flex-col border-l border-divider">`)。
 完整研究引文 → `governance/planning/2026-07-10-dialog-split-body-proposal.md`(元件化提案被 user 否決的紀錄)。
@@ -365,7 +367,7 @@ DatePicker **不是**例外 —— footer 對齊日曆第一格,寫法見 `../..
 **什麼時候用**:只影響自己、低頻的個人偏好(主題、語言、通知),照 `../../components/Sidebar/sidebar.spec.md`「A 和 C 並用」的分流(別種設定放哪也寫在那裡)。
 分類少、一排放得下時,也可以把分頁放進標題列(`../../components/Dialog/dialog.stories.tsx#WithTabsInHeader`「標頭內含分頁」);何時從分頁換成左欄沒有一手門檻,不另訂數字。
 
-上面四條照套,左導覽多出的部分:
+上面五條照套,左導覽多出的部分:
 
 - **標題列** = 既有 `DialogHeader`(標題 + ×),跨全寬 = 第 4 條。
 - **左欄 = 分類導覽**:照本檔「List-as-region in overlay body」(從 body 頂起,上下留白由清單自己的 py 給,列自帶 `px-loose`);

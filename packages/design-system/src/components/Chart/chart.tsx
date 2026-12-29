@@ -41,6 +41,9 @@ export type ChartConfig = {
 /** 提示的標題取哪一條軸的值,看圖表的方向(Recharts 3.11.3 `state/selectors/selectTooltipAxisType.js`) */
 const TITLE_AXIS = { horizontal: 'XAxis', vertical: 'YAxis', centric: 'PolarAngleAxis', radial: 'PolarRadiusAxis' }
 
+/** Recharts 每個元件都帶的名字。拿元件本身來比會把它整套帶進來:沒有座標軸的圓環圖也要多下載 7 kB */
+const nameOf = (node: React.ReactElement) => (node.type as { displayName?: string }).displayName
+
 /**
  * 圖表裡寫了 `dataKey` 的元件名,連成一串(`XAxis,Bar,…`)。標題那條軸不在裡面 = 沒寫,或沒有這條軸:Recharts 拿第幾筆當軸的值
  * (同版 `state/selectors/axisSelectors.js` computeDomainOfTypeCategory)
@@ -48,7 +51,7 @@ const TITLE_AXIS = { horizontal: 'XAxis', vertical: 'YAxis', centric: 'PolarAngl
 function keyedNames(node: unknown): string {
   if (Array.isArray(node)) return node.map(keyedNames).join()
   if (!React.isValidElement<{ dataKey?: unknown; children?: unknown }>(node)) return ''
-  return `${node.props.dataKey != null && (node.type as { displayName?: string }).displayName},${keyedNames(node.props.children)}`
+  return `${node.props.dataKey != null && nameOf(node)},${keyedNames(node.props.children)}`
 }
 
 type AxisTitle = { fill?: unknown; fontWeight?: unknown; style?: React.CSSProperties }
@@ -67,9 +70,9 @@ function markAxisTitles(node: unknown, inAxis = false): unknown {
     return next.some((child, i) => child !== node[i]) ? next : node
   }
   if (!React.isValidElement<AxisTitle & { label?: unknown; children?: React.ReactNode }>(node)) return node
-  if (inAxis && node.type === RechartsPrimitive.Label) return React.cloneElement(node, axisTitle(node.props) as object)
+  if (inAxis && nameOf(node) === 'Label') return React.cloneElement(node, axisTitle(node.props) as object)
   const { label, children } = node.props
-  const isAxis = node.type === RechartsPrimitive.XAxis || node.type === RechartsPrimitive.YAxis
+  const isAxis = nameOf(node) === 'XAxis' || nameOf(node) === 'YAxis'
   const marked = markAxisTitles(children, inAxis || isAxis)
   let title = label
   if (isAxis && React.isValidElement(label)) title = markAxisTitles(label, true)
