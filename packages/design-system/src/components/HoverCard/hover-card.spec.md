@@ -17,7 +17,7 @@ benchmark:
 
 Hover 觸發的**可互動浮層**，基於 Radix HoverCard —— 純行為 primitive，只提供觸發邏輯、定位、動畫，不含視覺樣式。
 
-**分類**：Internal primitive——不進 root barrel front-door、不裸用;DS 內由 Avatar(`hoverCard`)/ OverflowIndicator / ProfileCard 場景組合消費(`ds-canonical/rules/ui-development.md`「Root barrel front-door 排除」,internal ≠ 禁用)(frontmatter `isInternal`:root barrel 排除,storybook `Design System/Internal/HoverCard`)。
+**分類**：Internal primitive——不進 root barrel front-door;DS 內由 Avatar(`hoverCard`)/ OverflowIndicator / ProfileCard 場景組合消費。產品要做連結 / 文件預覽時從 subpath 取用,先包成自己的預覽卡再放進畫面(外殼用 `HOVER_CARD_SURFACE_CLASS`,範例「連結預覽卡」;`ds-canonical/rules/ui-development.md`「Internal primitive」,internal ≠ 禁用)(frontmatter `isInternal`:root barrel 排除,storybook `Design System/Internal/HoverCard`)。
 
 - **是**：hover 顯示可互動內容（按鈕、連結、可選取文字——**滑鼠互動**；鍵盤進不了卡片，見「A11y 預設」）的浮層容器，定位為滑鼠 / focus 使用者的補充閱讀 surface
 - **不是**：Tooltip（純文字提示、**內容不可互動**；指標可短暫移到浮層屬 WCAG 1.4.13 hoverable grace，非「立即消失」）；也不是鍵盤可操作的互動浮層（那是 Popover）
