@@ -255,7 +255,7 @@ export interface ToolbarItemProps {
 }
 
 /**
- * 一顆會收的項目。沒包的按鈕永遠不收(工具層)。工具列上的那一顆元素本身就是 hook 量、寫 `hidden` 的元素(不另包一層):
+ * 一顆會收的項目。沒包的按鈕永遠不收。工具列上的那一顆元素本身就是 hook 量、寫 `hidden` 的元素(不另包一層):
  * 換樣子時(只剩圖示多包 Tooltip)那一顆會重掛,hook 才能把焦點還給新的那一顆(use-overflow-items.ts registerItem「換樣子重掛」)。
  */
 export function ToolbarItem({ priority, menuItem, fallback, children }: ToolbarItemProps) {

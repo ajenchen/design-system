@@ -163,8 +163,8 @@ Ant Design(不宣告高度,超出時由外層 `-wrap` 的 `overflow: 'auto'` 捲
 - 範例:展示頁「標頭內含分頁:專案設定」(「一般」幾個欄位 = md,切到「成員」是六欄的資料表、lg 放不下 = xl)「超大檔位:兩欄記錄詳情」「個人設定」;確認框、一欄表單散在展示與設計原則頁。設定對話框(左分類導覽 + 右內容,標題列與 × 跨全寬)的版面規則不在本檔:見 `../../patterns/overlay-surface/overlay-surface.spec.md`「兩欄 dialog 組合 canonical」的「左導覽 + 右內容」。
 
 **最大寬、四邊 48、沒有下限**:檔位與數字都是**最大寬** —— 實際寬 = min(檔位或數字, 所在區塊寬 − 2 × `--layout-space-viewport-inset`(48))。窄了往內縮、四邊至少 48;**沒有下限**(過小值不擋,內容溢出走 body 捲動,由 consumer 自負)。所在區塊是誰、高度怎麼吃同一條留白,見「Viewport Inset」。
-- 開始內縮的視窗寬 = 檔位 + 96:sm < 496、md < 576、lg < 736、xl < 1056。例:1024 寬的筆電上 xl = 928(近乎滿版);375 寬時每一檔都是 279【AI 推導 2026-11-15,公式換算】。
-- 窄螢幕只照四邊 48 縮,不另搬 90vw、也不依斷點換形態(`../AppShell/app-shell.spec.md` 不依固定視窗寬切換形態)。
+- 開始內縮的視窗寬 = 檔位 + 96:sm < 496、md < 576、lg < 736、xl < 1056。例:1024 寬的筆電上 xl = 928(近乎滿版);視窗縮到 500 寬時 `sm` 仍是 400、其餘三檔都是 404【AI 推導 2026-11-15,公式換算】。
+- 視窗縮窄只照四邊 48 縮,不另搬 90vw、也不依斷點換形態(`../AppShell/app-shell.spec.md` 不依固定視窗寬切換形態)。
 
 **自訂寬(數字)**:`width={數字}`(px)給檔位不適用的產品特例 —— **不設上限、不擋、不警告**,只受上面那條留白夾住。`xl` 960 是建議上限:選了 `xl` 才有這個上限,不拿它去夾自訂寬。**先用檔位;比超大還大的內容,先考慮改成頁面或側板**。依據:
 - Primer xlarge:「Before using an extra large Dialog, consider whether or not the content would be more appropriate for a new page.」([primer.style/product/components/dialog](https://primer.style/product/components/dialog/),2026-11-15 讀)

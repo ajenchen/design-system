@@ -642,7 +642,7 @@ export const CollapseMeasureContract: Story = {
 /* ── 收合量測:末端溢出先收文字(test-only)── 議題清單頁的工具列:末端溢出(action-bar.spec.md 第六節)+ 空間不足時的降級
    第七節「末端溢出的操作列」第 1–4 條(2026-12-01 BL-144,量法同上方 useOverflowCollapse,項目多給 iconOnlyFallback):
    ① 低頻業務操作(封存已完成)priority 最低、不給 iconOnlyFallback → 最先收進「…」;
-   ② 工具操作(重新載入)本來就只有圖示、不註冊給 hook → 維持不變;
+   ② 重新載入不包 ToolbarItem = 一直留著的那一種(量測對照;產品的工具操作照樣要包,放不下時收進「…」);
    ③ 匯出 / 分享給 iconOnlyFallback(下載、分享的圖示本身認得出 = 第四節「Icon 的適用性」的脈絡無關那一類【AI 推導:示範】)
       → 依 priority 先收成只剩圖示(照 iconOnlyIndices 畫成 Button iconOnly + aria-label,自動 Tooltip,第四節),兩顆都收成圖示之後才收進「…」;
    ④ 主按鈕「新增議題」priority 最高、不給 iconOnlyFallback → 一直留著字,最後才收進「…」(第 3 條「主按鈕最後保留 label」)。
@@ -678,7 +678,7 @@ function LabelCollapsingIssueToolbar() {
             )}
           </ToolbarItem>
         ))}
-        {/* 工具操作本來就只有圖示、不包 ToolbarItem = 不收(第七節第 2 條) */}
+        {/* 刻意不包 ToolbarItem = 一直留著(上方 ②) */}
         <Button variant="text" size="sm" iconOnly startIcon={RefreshCw} aria-label="重新載入" onClick={done('已重新載入議題清單')} data-label-tool="" />
       </Toolbar>
     </ChromeHeader>

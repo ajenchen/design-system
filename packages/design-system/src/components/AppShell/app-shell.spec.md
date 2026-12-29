@@ -302,7 +302,7 @@ Main 與已決定並排面板的最小寬(+ 細列)合計超過視窗寬 → 各
 - 遮罩與關閉(規格沒寫,沿用 DS 既有):AI agent 浮層底下鋪遮罩(與並存遮罩同一支元件,層級自成一列 `z-[42]`)、**蓋住面板以外的一切 —— 含並存 modal 與 AppShell 外的 App Bar**(user 2026-09-16「且此時該agent panel底下會有滿版的遮罩」;2026-12-03 對「要不要連並存 modal 也一起蓋住」答「照你建議，目前應該只有螢幕太小的情況會收到影響，對嗎？」,BL-218)、點遮罩關閉 AI agent(並存 modal 留著)、底下其餘區域不可操作(`../AgentPanel/agent-panel.spec.md`「遮罩」);Menu 浮層沿用 Sidebar 現行的 Sheet 承載,點外面或 Esc 收回暫藏(第 3 點)。
 - 底色(沿用 DS 既有):兩種浮層都是遮蓋型浮層,底色 = `--surface-raised`(`../../tokens/color/semantic.css`:`--surface` 是非遮蓋型容器色,深色模式半透明;Sheet 預設、AI agent 浮層同一組)。機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs`(深色模式量浮層底色 alpha = 1)。
 - **疊在 AI agent 浮層上面的層照樣能操作**(AI 推導,依 D:27 與層級表):AI agent 浮層讓底下的宿主不能操作(遮罩 + inert),但「底下」只指層級表上比它低的 —— 視窗變窄、AI agent 變浮層的那一刻已經開著的 Menu 浮層、確認框(第 7 列 `z-50`)畫在它上面,不是被蓋住的宿主,照樣可點、可聚焦。並存 modal(第 4 列 `z-40`)照舊在它與它的遮罩(第 5 列 `z-[42]`)底下、暫時不能操作。判定 = 全 DS 共用的先後名單 `../../lib/overlay-order.ts`(層級先比、再比打開的先後);機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` S17、S18。
-- **浮層可以同時存在多個**,沒有「同時只能一個」(user U:81 問句;AI 建議,D:27 核准;DS 本來就允許疊、不限層數,`../Dialog/dialog.spec.md`「疊層」)。誰在上面照 `../../tokens/elevation/elevation.spec.md`「疊放順序」:AI agent 浮層第 6 列、Menu 浮層(Sheet)第 7 列 → 不論誰先開,Menu 浮層都在上(D:30 清單 K3;AI 推導);同一列時後掛上的在上。
+- **浮層可以同時存在多個**,沒有「同時只能一個」(user U:81 問句;AI 建議,D:27 核准;DS 本來就允許疊、不限層數,`../Dialog/dialog.spec.md`「疊層」)。誰在上面照 `../../tokens/elevation/elevation.spec.md`「疊放順序」:AI agent 浮層第 6 列、Menu 浮層(Sheet)第 7 列 → 不論誰先開,Menu 浮層都在上(D:30 清單 K3;AI 推導);同一列時後打開的在上。
 
 ### 10. 鍵盤、焦點、展開狀態
 

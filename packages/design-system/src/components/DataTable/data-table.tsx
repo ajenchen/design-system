@@ -220,7 +220,7 @@ function maxHeightToCss(maxHeight: number | string | undefined): string | undefi
 //   - `border-(color:--dt-outer-hold)` = 「產品沒有自己給框色」的記號(顏色同 `--divider`):產品用 className / style 改了框寬、框線、框色,
 //     `lib/use-table-underlay.ts` 認得出來,改由根節點自己畫(data-table.css `[data-own-frame]`)。
 const dataTableVariants = cva('bg-surface rounded-md min-w-0 min-h-0 flex flex-col isolate', {
-  // `--dt-outer-bw` = 外框寬:最上層那一圈(外框線 + 根節點焦點框的疊畫)對齊 border box 與畫線都讀它;寫在留外框位置的同一處,不會對不齊。
+  // `--dt-outer-bw` = 外框寬:四條細邊與根節點焦點框的疊畫對齊 border box 都讀它;寫在留外框位置的同一處,不會對不齊。
   variants: { bordered: { true: 'border border-(color:--dt-outer-hold) bg-clip-padding [--dt-outer-bw:1px]', false: 'overflow-hidden' } },
   defaultVariants: { bordered: true },
 })
@@ -2136,7 +2136,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
         left: styleAt.left,
         transform: 'translate(-50%, -50%)',
         // 自己一個圖層(2026-12-23;使用者:「我感覺我只要滑鼠停在會觸發反應的地方就幾乎捲不動」)。
-        // 沒有的話,瀏覽器會把這顆接指標的把手跟前面那一整片蓋住表格、不接指標的外框層(data-table.css `[data-data-table-outer]::after`)
+        // 沒有的話,瀏覽器會把這顆接指標的把手跟當時那一整片蓋住表格、不接指標的外框層(2026-12-29 起是四條細邊)
         // 併成同一個圖層 —— 範圍 = 整張表,「這裡要不要捲」就不確定,每一格滾輪都得等程式回答;使用者那台 Mac(1 倍螢幕、沒有顯示卡加速)
         // 上是整串滾輪不動(同一台 12 段對照:把手與外框層都在的 9 段全卡,拿掉其中一樣的都順)。
         // 有自己的圖層時範圍就是這 24px,其餘地方照瀏覽器自己的節奏捲。閘:`scripts/gates/browser/data-table-scroll-cost.mjs` S0b。
@@ -3595,30 +3595,9 @@ function DataTableInner<TData extends RowData>(
     const offsetNow = centerBodyRef.current?.scrollTop ?? 0
     const viewportHeight = scrollGeomRef.current.height
     const visibleRowCount = Math.max(1, Math.ceil(viewportHeight / Math.max(1, resolvedEstimate)))
-    // ── 預掛緩衝:機器付得起多少就給多少(2026-09-12)──
-    //
-    // 為什麼要動它:TanStack 的 `defaultRangeExtractor` 只渲染 `[start−overscan, end+overscan]`
-    // (virtual-core 3.20.0 `src/index.ts` 115-130;3.13.23 在 `dist/esm/index.js:7-14`),範圍外的列一 commit 就卸載,**沒有任何保留舊列的機制**。
-    // 我們原本的緩衝是 5 列 × 40px = 200px,而**一次普通滾輪就是 1000px** —— 結構上差 5 倍,
-    // 所以「捲得比掛得上快」在任何機器都會發生,只是快機器補得夠快、肉眼看到的空白比較短。
-    //
-    // 世界級怎麼處理:AG Grid 的 `rowBuffer` 預設 **每側 10 列**,文件逐字寫著理由 ——
-    // 「This is to act as a buffer as **on some slower machines and browsers, a blank space can be seen
-    // as the user scrolls**」(ag-grid.com/javascript-data-grid/dom-virtualisation)。
-    // 也就是說連 AG Grid 都不宣稱能消除空白,它是用**兩倍於我們**的緩衝把它壓到看不見。
-    //
-    // 我們比 AG Grid 多一樣東西:**實測的每列成本**。所以緩衝不必是固定值 ——
-    // 多掛的列會算進同一次 commit,成本 = 2 × overscan × costPerRow(上下各一側)。
-    // 給它 `OVERSCAN_BUDGET_MS` 的額度:快機器付得起就一路加到 AG Grid 的 10,慢機器自動縮回下限 5
-    // (慢機器落回下限 5;再加緩衝只會讓每次 commit 更長 —— 實測 4× 節流下固定 10 反而讓
-    //  最長連續空白從 451ms 惡化到 566ms)。
-    //
-    // 實測(6000px/s 手勢,1400×800):1× 從「30 幀空白 / 最長 67ms」變成 **0 / 0 / 1 幀**(三趟),
-    // 而 4× 維持在原本的分佈。
-    // 額度要大到「連初始種子(costPerRow 3)都算得起上限」,否則前幾次 commit 只給得起 6 列,
-    // 手勢一開始那幾幀照樣空白(實測:額度 40 時 1× 仍有 2–8 幀空白;60 時回到 0–1 幀)。
-    // 60 = 2 × 10 列 × 3ms 種子。慢機器一樣自動縮:4× 的 costPerRow 9.0 → 算得起 3 列 → 落回下限 5。
-
+    // ── 預掛緩衝:上下固定各 10 列 ──(data-table-scroll-performance.spec.md「預掛緩衝」;照機器快慢自動增減的做法已拿掉,理由在下面)
+    // 為什麼要有:TanStack 的 `defaultRangeExtractor` 只渲染 `[start−overscan, end+overscan]`
+    // (virtual-core 3.20.0 `src/index.ts` 115-130),範圍外的列一 commit 就卸載,**沒有任何保留舊列的機制**。
     const renderOffsetPrev = S.committedRenderOffset
     S.renderOffset = offsetNow
     // 「還在捲」= scrollTop 變了 **或** 虛擬化器仍在 isScrolling(最後一個 scroll 事件後 `SCROLL_END_MS` 內)。只比 scrollTop 不夠:長 commit 之後
@@ -7491,7 +7470,7 @@ function DataTableInner<TData extends RowData>(
       // 那還卡在:虛擬捲動下 activedescendant 目標必須真實存在、同一列在三面板各渲染一次
       // 故 IDREF 歸屬未定(`role=grid` 那個前提已於本日解除)。
       className={cn(
-        // `relative`:最上層那一圈(外框線 + 根節點焦點框的疊畫,data-table.css `[data-data-table-outer]::after`)以根節點為定位基準;根節點的直接子代只有 body-viewport(relative)、直捲軸頂端接指標的那一片(同樣以根節點定位)與互動層(fixed),定位基準不受影響
+        // `relative`:外框四條細邊(`.dtFrameEdge`)與根節點焦點框的疊畫(data-table.css `[data-data-table-outer]::after`)以根節點為定位基準;根節點的直接子代只有 body-viewport(relative)、直捲軸頂端接指標的那一片(同樣以根節點定位)與互動層(fixed),定位基準不受影響
         dataTableVariants({ bordered }), 'relative',
         // 在 Field 裡 = 整塊控件、寬 = 控件列寬(上方 fillsFieldControl;有分頁列時外層那一層也撐滿,見 composedContent)
         fillsFieldControl && 'w-full',
@@ -7826,8 +7805,8 @@ function DataTableInner<TData extends RowData>(
       {/* 看得見的外框那一圈:四條細邊(data-table.css `.dtFrameEdge`) */}
       {(['top', 'right', 'bottom', 'left'] as const).map((edge) => <div key={edge} aria-hidden data-edge={edge} className="dtFrameEdge rounded-[inherit]" />)}
       {/* 直捲軸頂端那一塊接指標的一片(透明,位置大小同那一塊):擋住底下被蓋住的表頭,滾輪轉給捲動盒。
-          疊在外框那一圈(z 4)之上、自己一個合成層(2026-12-23):由那一塊自己接時,螢幕倍率 0.9 / 1.1 / 1.33 / 1.5 會被瀏覽器併進蓋滿整張表、
-          不接指標的外框那一圈,判不出要捲哪一個盒,每次開始捲都要等主執行緒(同列首把手,`RowDragHandle`)。
+          疊在外框那一圈(z 4)之上、自己一個合成層(2026-12-23):由那一塊自己接時,螢幕倍率 0.9 / 1.1 / 1.33 / 1.5 會被瀏覽器併進當時蓋滿整張表、
+          不接指標的外框那一圈(2026-12-29 起是四條細邊),判不出要捲哪一個盒,每次開始捲都要等主執行緒(同列首把手,`RowDragHandle`)。
           有畫東西的那幾塊不能自成一層,也不能被它從中間隔開:分數倍率時會落到不同的裝置像素,畫面就變了,所以放在最上面。
           → data-table-scroll-performance.spec.md「捲動開始不回主執行緒」 */}
       {hasVOverflow && hScrollThickness > 0 && (

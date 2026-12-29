@@ -157,7 +157,7 @@ SegmentedControl 必須能塞進 `Field` 容器（就像 `Input` / `Button` / `S
 
 | 容器 | `width` | 例 | 原因 |
 |---|---|---|---|
-| **小容器 / 狹窄上下文** | `'fill'` | Mobile viewport、窄 Sidebar 面板、Dialog / Sheet 內、Field 表單 row(搭配 Field 容器寬度) | 它通常是該區塊的主要寬度元件,留白反而浪費 |
+| **小容器 / 狹窄上下文** | `'fill'` | 窄 Sidebar 面板、Dialog / Sheet 內、Field 表單 row(搭配 Field 容器寬度) | 它通常是該區塊的主要寬度元件,留白反而浪費 |
 | **寬容器 / toolbar / 跟其他 control 並排** | `'hug'`(預設) | Desktop 一般頁面 toolbar、Filter bar、Chart 上方 density 切換 | 撐滿會搶走同行其他元素的空間 |
 
 ### 常見誤解

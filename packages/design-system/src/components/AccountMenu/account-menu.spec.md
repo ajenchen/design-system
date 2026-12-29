@@ -14,7 +14,7 @@ benchmark:
 
 # AccountMenu 設計原則
 
-全域 chrome「自己的帳號入口」:24px avatar 觸發點 + 帳號選單(個人資料 / 設定 / 登出)。
+全域 chrome「自己的帳號入口」:24px avatar 觸發點 + 帳號選單(放什麼由產品決定;沒給 `children` 時 = 個人資料 / 設定 / 登出)。
 
 **實作基礎**:raw `<Avatar size={24}>` 觸發(`DropdownMenuTrigger asChild` 包 focusable button)+ 既有 `DropdownMenu`(Content / Group / Label / Item),不含新視覺 primitive。為什麼另外包成一個元件:app-shell.spec.md 與 sidebar.spec.md 都規定用它,跨 consumer 必須同構,不讓各產品手刻 avatar + dropdown 漂移。
 
@@ -47,7 +47,7 @@ benchmark:
 |------|------|------|
 | `ProfileCard` | 看**別人**的人員卡(hover 展開;預設動作 Chat / 通話 = 聯絡某人) | AccountMenu 是**自己**的 navigation 入口;兩者不互換 |
 | `UserFooter` 慣例(`SidebarFooter` 內) | `primary-sidebar` 派的帳號家 | 同為「自己」,但 placement 與型態(row vs chrome avatar)不同 mode 各有其家 |
-| `DropdownMenu` | 通用選單 primitive | AccountMenu 是其固定收斂消費者(identity trigger + canonical 集合) |
+| `DropdownMenu` | 通用選單 primitive | AccountMenu 是綁自己帳號的一種(identity trigger + 選單第一行的名字) |
 | `Avatar` | identity mark primitive | AccountMenu 的 trigger 消費 raw `<Avatar size={24}>`(header-canonical.spec.md 4.5) |
 
 ## API
@@ -71,7 +71,7 @@ benchmark:
 
 `ref` 指向 avatar trigger `<button>`(沒有額外 root DOM,它是唯一穩定、可聚焦的 host),不是 portal 內的選單。要操作選單內容用 controlled `open` / `onOpenChange`,不靠查找 portal DOM。
 
-**Default 選單集合**(owner = app-shell.spec.md「入口開什麼」段):Group 1 = Label(user.name)+ 個人資料 + 設定;Group 2 = 登出(結束工作階段,獨立分區、不用紅字)。
+**沒給 `children` 時的選單**(放什麼由產品決定,app-shell.spec.md「入口開什麼」段):Group 1 = Label(user.name)+ 個人資料 + 設定;Group 2 = 登出(結束工作階段,獨立分區、不用紅字)。
 
 ## 常見誤解
 

@@ -3,7 +3,7 @@
  *
  * ── 定位 ──
  * Primary-header 派 globalHeader 右側 / Menu 浮層(蓋住 globalHeader 時)SidebarHeader 右側的
- * 帳號入口成品元件:點 avatar 開「個人資料 / 設定 / 登出」navigation 選單。
+ * 帳號入口成品元件:點 avatar 開帳號選單,放什麼由產品決定(`children`)。
  * 是「自己」的入口,不是看「別人」的 ProfileCard(後者預設動作 Chat/通話,語義是聯絡某人)。
  * **Placement-agnostic**:哪個 mode 放哪裡是 consumer 職責,放置 canonical owner =
  * `../AppShell/app-shell.spec.md`「帳號入口(Account entry)放置 SSOT」(本元件不收 mode prop,
@@ -183,7 +183,7 @@ export const AccountMenu = React.forwardRef<HTMLButtonElement, AccountMenuProps>
             </>
           ) : (
             <>
-              {/* Default 選單集合 = app-shell.spec.md「入口開什麼」canonical(個人資料 / 設定 / 登出,
+              {/* 產品沒給 `children` 時的預設(放什麼由產品決定,app-shell.spec.md「入口開什麼」):個人資料 / 設定 / 登出,
                   登出獨立 group —— 登出會結束整個工作階段,跟個人資料 / 設定這類一般導覽項分區,避免順手誤點 */}
               <DropdownMenuGroup>
                 <DropdownMenuLabel>{user.name}</DropdownMenuLabel>

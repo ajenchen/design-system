@@ -112,7 +112,7 @@ function SingleRowDemo() {
                   動作群(放大/下載)── 群組分隔線 ── dismiss(關閉),buttons 全 size="sm"(chrome header canonical)。
                   分隔線唯一實作 = ButtonDivider,而且要住在自動高度的 ButtonGroup 裡(action-bar.spec.md「分隔線幾何」:
                   直接放在固定高度的 chrome header 會退化成容器高;禁用 Separator 畫 action region 群組線)。
-                  動作群不靠被擠(shrink-0);放大 / 下載是只有圖示的工具,不收進「…」(action-bar.spec.md 末端溢出第 2 條) */}
+                  動作群不靠被擠(shrink-0) */}
               <ButtonGroup className="shrink-0">
                 <Button
                   iconOnly
