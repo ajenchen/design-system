@@ -171,6 +171,19 @@ export function ratioLimitsFor({ checkKey, mode, refStructure, mineStructure } =
   return { limit: BLANK_RATIO_LIMIT, cap: RATIO_HARD_CAP, structureChange, followCost }
 }
 /**
+ * **滑鼠滾輪快捲固定量 9 趟,不看結果加跑**(2026-12-29)。受測、參考、A/A 三份一樣多,一開始就定好,量到的每一趟都算。
+ * 為什麼:3 趟的中位太抖。同一份建置對參考連跑 8 次、每次 3 趟,比值在 0.97–1.58 之間跳,超過 1.5 的那一次只是抽到。
+ * 看到結果不好才加跑也不行:等於多抽幾次籤,哪邊先停由結果決定。
+ * 為什麼是 9:拿那 8 次的每一趟重抽、用本檔的判定式判,抖動縮到 CI 的程度(一趟對一趟超過 1.25 倍佔 7.8%)。三種散布裡最差的:
+ * 真的是 1.33 倍時誤紅 3 趟 7.6%、9 趟 1.7%、13 趟 0.8%;真的是 1.8 倍時漏抓 6.9%、0.5%、0.2%。13 趟放不進時限的八成,9 是放得下的最大奇數。
+ * 9 趟最壞 = 準備 156 秒 + 27 趟 × 37.3 秒 = 19.4 分,所以自己一格(verify-browser-datatable-pinned 的 c 格)。
+ */
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「滑鼠滾輪快捲固定量 9 趟」
+export const FIXED_TRIPS = { mouse: 9 }
+/** 這種跑法准不准看了結果再加跑。固定趟數的一律不准。 */
+export const mayAddTrips = (mode) => !Object.hasOwn(FIXED_TRIPS, mode)
+
+/**
  * 灰區加量的上限(2026-10-14 覆核後改):每種跑法最多再交錯量 `MAX_EXTRA_ROUNDS` 輪(每輪每個 build 一趟);
  * 而且**整個 job** 的加量合計不超過 `EXTRA_ROUNDS_JOB_BUDGET_MS` —— 三種跑法是同一個 job 裡的三次呼叫,
  * 預算由它們共用(帳本在 `$RUNNER_TEMP`,見閘的 EXTRA_LEDGER),不是每次呼叫各算一份。
@@ -197,10 +210,11 @@ export function ratioLimitsFor({ checkKey, mode, refStructure, mineStructure } =
  * **同日 A25 覆核二修補**:pinned 的追蹤改成計分(持續空白,`checkerboardDecision`),2 趟 → 9 趟(三份 × 3 輪,不記帳、不加量)。pinned job 重估:
  * 期望 ≈ 11.8 分、最壞(全落慢峰、追蹤開銷每趟 10 秒)≈ 17.2 分 + 60 秒 ≈ 18.2 分,仍在 22 分線以下(ci.yml 該 job 檔頭)。
  * 2026-12-26 gesture / mouse 搬進 `verify-browser-datatable-pinned` 的 b 格(pinned = a 格):兩格各在自己的機器上,分帳跟原本兩個 job 時一樣。
+ * 2026-12-29 mouse 再搬到 c 格,固定趟數、不加量(`FIXED_TRIPS`);灰區加量只剩 pinned 與 gesture 用。
  */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「快的那一群一趟最慢 11 秒,一輪量兩份建置 = 22 秒,整個 job 的加量預算 60 秒放得下 2 輪(數字讀自程式註解的 CI 紀錄,沒有重量)」
 export const MAX_EXTRA_ROUNDS = 2
-// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:296 「兩格各自一份 60 秒預算」
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:296 「會加量的兩格(a、b)各自一份 60 秒預算」
 export const EXTRA_ROUNDS_JOB_BUDGET_MS = 60 * 1000
 
 /** 一輪加量的牆鐘估計 = 這種跑法目前最慢那一趟 × build 數(理由見上);沒有任何一趟的時間 → NaN(呼叫端不得開輪)。 */
@@ -249,13 +263,13 @@ export function nextExtraRound({ extra, pendingCount, anyFail, spentMs, estRound
  * 所以這一項用統計判紅、趟數又不到 `CONFIRM_TRIPS` 時,兩邊交錯量到各 9 趟,再用**同一個**判定式(同樣的 1.25 / 1.5 倍、同一個秩檢定)判一次。
  * 判綠的條件不變:沒判紅就不複量。只在量滿 9 趟時判一次,中途不看 —— 每一輪都看一次等於多抽幾次籤。
  * 量不滿(時間放不下、有一趟沒量到)→ 維持原本的紅,不當成過。別的項目也紅 → 不複量,反正是紅。
- * 只有 gesture / mouse:釘選欄那一格的時間放不下(最壞 17.2 分,見測試的 SLOWEST_MS)。
+ * 只有 gesture:釘選欄那一格的時間放不下(最壞 17.2 分,見測試的 SLOWEST_MS);滑鼠滾輪快捲一開始就固定量 9 趟(`FIXED_TRIPS`)。
  */
 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「長工合計判紅前先複量到兩邊各 9 趟」
 export const CONFIRM_TRIPS = 9
-export const CONFIRM_MODES = ['gesture', 'mouse']
+export const CONFIRM_MODES = ['gesture']
 export const CONFIRM_CHECK = 'longSum'
-// 一格兩種跑法共用,灰區加量花掉的也算進來;灰區自己的 60 秒另算(`graySpentMs`):那一格最壞 15 分 + 8 分 + 1 分 ≤ 25 分;CI 一趟落在慢的那群(約 38 秒)時,6 輪 × 2 份約 7.6 分,放得下。
+// 灰區加量花掉的也算進來;灰區自己的 60 秒另算(`graySpentMs`):那一格最壞 15 分 + 8 分 + 1 分 ≤ 25 分;CI 一趟落在慢的那群(約 38 秒)時,6 輪 × 2 份約 7.6 分,放得下。
 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「沒量滿(時間超過 8 分、有一趟沒量到)維持原本的紅」
 export const CONFIRM_JOB_BUDGET_MS = 8 * 60 * 1000
 /** 哪些要複量:`decisions` = 這種跑法每一項的判定;有任何一項不是「長工合計靠統計判紅」的紅、或量測期已記失敗 → 都不複量。 */

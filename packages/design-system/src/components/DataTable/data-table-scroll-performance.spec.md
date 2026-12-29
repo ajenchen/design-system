@@ -208,7 +208,7 @@ A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffe
 | fail-* | 不乾淨 | 分支對 `ref~aa` 也跑同一個 `refRatioDecision`:**兩份參考都判 fail → fail**;有一份沒判 fail → `aa-noisy`(不指控,照印兩個比值 / p / 每趟數字 / A/A;**是終判,不加量**) |
 | fail-* | A/A 那份一趟可用的都沒有,或兩份參考的捲動機制不同(見規則 G-P) | 照 R1d,並印「A/A 量不到」(沒量到不當乾淨,也不當放行理由) |
 
-**長工合計判紅前先複量到兩邊各 9 趟**(gesture / mouse;`confirmPending` / `settleConfirm`):這一項只算超過 50ms 的工作,同一份建置自己抽 3 對 3 就能差 1.56 倍,而 3 對 3 完全分開時秩檢定的 p 剛好 0.05。判紅時不當場定案,兩邊交錯量滿各 9 趟,再用同一組倍數與同一個檢定判一次,仍紅就是紅(只有 3 趟的 A/A 不再改判);沒量滿(時間超過 8 分、有一趟沒量到)維持原本的紅。判綠的條件不變,灰區加量的 60 秒另算、不被複量用掉;同一種跑法還有別項紅時不複量。
+**長工合計判紅前先複量到兩邊各 9 趟**(gesture;滑鼠滾輪快捲一開始就量 9 趟,見「跟手的代價」;`confirmPending` / `settleConfirm`):這一項只算超過 50ms 的工作,同一份建置自己抽 3 對 3 就能差 1.56 倍,而 3 對 3 完全分開時秩檢定的 p 剛好 0.05。判紅時不當場定案,兩邊交錯量滿各 9 趟,再用同一組倍數與同一個檢定判一次,仍紅就是紅(只有 3 趟的 A/A 不再改判);沒量滿(時間超過 8 分、有一趟沒量到)維持原本的紅。判綠的條件不變,灰區加量的 60 秒另算、不被複量用掉;同一種跑法還有別項紅時不複量。
 
 **加量輪只量 branch 與 ref**(`extraRoundPlan`;A/A 那份只用首輪),有沒有 A/A 加量輪數都一樣。第一版的三處錯(不乾淨時取絕對值會被標籤互換翻轉、A/A 把空白也降成不紅、`aa-noisy` 能加量而吃掉共用預算)當反例列進判定表,經過逐字住 `packages/design-system/ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。`½` 沿用 `AA_NOISE_SHARE`。判定表與突變測試(每個改壞的版本都讓判定表紅)在 `scripts/tests/lib/test-fast-scroll-gate-policy.mjs`。
 
@@ -295,9 +295,9 @@ pinned 跑法(指標停在左釘選欄上捲)在兩種結構裡走的是兩種�
 
 ### CI 證據(2026-11-16,A25 / A28)
 
-- 三個比值步驟都帶 `--json=tmp/datatable-fast-scroll/<跑法>.json`(每趟原始資料、A/A 欄、runner 指紋 —— nproc、CPU 型號、load average、Chromium 版本、單行程;`--inject-runs` 吃得下同一個檔,可原樣重算判定)。三步都在 `verify-browser-datatable-pinned`(兩格):pinned 在 a 格,證據在 artifact `datatable-fast-scroll-pinned`;gesture / mouse 與錯位閘在 b 格,證據在 artifact `datatable-fast-scroll`(都保留 14 天)。
+- 三個比值步驟都帶 `--json=tmp/datatable-fast-scroll/<跑法>.json`(每趟原始資料、A/A 欄、runner 指紋 —— nproc、CPU 型號、load average、Chromium 版本、單行程;`--inject-runs` 吃得下同一個檔,可原樣重算判定)。三步都在 `verify-browser-datatable-pinned`(三格):pinned 在 a 格,證據在 artifact `datatable-fast-scroll-pinned`;gesture 與錯位閘在 b 格,證據在 artifact `datatable-fast-scroll`;mouse 在 c 格,證據在 artifact `datatable-fast-scroll-mouse`(都保留 14 天)。
 - `--trace=tmp/datatable-fast-scroll/trace-pinned` **只留在 pinned**,而且在那一步**計分**(三份建置含 A/A 各 3 趟,checkerboard 次數判「持續空白」,見上一節;每條執行緒忙碌 / 合成幀 / EventLatency 與第一輪的 gzip 原始 trace、LayerTree 是診斷)。gesture / mouse 不帶追蹤,時間讓給 A/A(覆核二 SF-R3)。
-- **pinned 自己一格**(覆核二 SF-R3):跟 gesture / mouse 放在同一格會超過 22 分的拆 job 線(估算,推送後讀實際時長回頭驗);每格是各自的機器,兩格各自一份 60 秒預算。
+- **pinned 自己一格**(覆核二 SF-R3):跟 gesture / mouse 放在同一格會超過 22 分的拆 job 線(估算,推送後讀實際時長回頭驗);每格是各自的機器。會加量的兩格(a、b)各自一份 60 秒預算;c 格固定 9 趟、不加量,最壞 19.4 分(準備 156 秒 + 27 趟 × 37.3 秒),是 25 分上限的 78%。
 - 感知閘(`scripts/gates/browser/data-table-scroll-perception.mjs`)每次嘗試各存 `<out>/attempt-N/`,父行程寫 `<out>/attempts.json`(每次的擷取幀數、截圖時間戳、缺口分布、最長缺口的位置);artifact 是 `datatable-scroll-perception-controls` / `datatable-scroll-perception-dpr1`。兩支 `--selftest`(gesture / pinned)在 `verify-browser-datatable-dpr2`。
 - 追蹤摘要的判定式是 `scripts/lib/cdp-trace-summary.mjs`,判定表 + 三個突變對照組在 `scripts/tests/lib/test-cdp-trace-summary.mjs --selftest`(CI 與快速捲動判定表同一步)。
 
@@ -480,6 +480,7 @@ user 2026-12-17:「不要畫地自限覺得不比現在差就好應該要精益�
 - **跟手的代價(2026-12-29)**【user 2026-12-29:「照你建議」】:滑鼠滾輪快捲的畫面推進幀距,灰區線與硬上限都是 1.5 倍:不超過就過,超過照原本超過硬上限的規則判。
   - **為什麼慢**:把手跟著手動、還沒畫好的地方先鋪骨架,靠的是捲動時間軸的動畫(「捲軸把手不等主執行緒」)。掛著時每一格都要重畫,晚到的滾輪要等下一格。同一台機器交錯量,滑鼠滾輪快捲中位 91 毫秒、上一版 72 毫秒;把動畫關掉就跟上一版分不開。試過捲動中不改把手動畫的內容,速度分不開,沒有收。
   - **依據**:題目寫明「保留兩個效果,接受慢約 20 毫秒」與「滑鼠滾輪這一項在上一版的 1.5 倍以內算過,超過照樣擋」,user 回「照你建議」。
+  - **量幾趟**:滑鼠滾輪快捲固定量 9 趟,受測、參考、A/A 三份一樣多。一開始就定好,不看結果加跑,量到的每一趟都算。3 趟太抖:同一份建置連跑 8 次,比值在 0.97–1.58 倍之間跳。拿那 8 次的每一趟重抽,抖動縮到 CI 的程度(一趟對一趟超過 1.25 倍佔 7.8%),三種散布裡最差的那一種:真的是 1.33 倍時,3 趟誤紅 7.6%、9 趟 1.7%、13 趟 0.8%;真的是 1.8 倍時,漏抓 6.9%、0.5%、0.2%。13 趟放不進時限的八成,9 是放得下的最大奇數。1.6 倍仍約一成會漏;剛好 1.5 倍時約一半機率紅。這是推算,CI 上的實際比例還沒量。本機照 9 趟連跑 3 次,比值 1.11、1.09、1.10。
   - **怎麼算推進**:捲動位置真的換了才算一張。量的時候在每一份建置的表身左緣放一條由黑到白、跟著內容捲的細條,看它的亮度有沒有變,差 0.025 階(約 2px)以上才算。骨架是重複的花樣,位置沒動、骨架自己換位置時像素也會變,以前會多算,把上一版算快了。
   - **其他都不變**:其餘跑法與指標照灰區 1.25、硬上限 1.5;結構換代那一種照上一條的 1.6。追平 AG Grid 仍是目標(下一條)。
 - **目標**:每一項的目標 = 標竿頁與 main 兩者同一項較好的值(標竿較好的追標竿,main 較好的守 main)。標竿頁 = AG Grid Community 37.0.0(https://github.com/ag-grid/ag-grid/tree/release-37.0.0)的示範頁。五項:表身露白面積×時間、有缺圖的合成幀數、中央區最長連續空白、輸入延遲(EventLatency 中位數)、釘選區閃白張數;三種跑法:釘選欄上滾輪(64ms 一格)、連續手勢(6,000px/s)、滑鼠滾輪快捲。

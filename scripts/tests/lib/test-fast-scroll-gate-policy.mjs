@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url'
 import { countCallSites } from '../../lib/gate-reachability.mjs'
 import { attributeLongFrames, chunkKey, compareAttribution, cpuInLongFrames, invokerKey, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
 import { castDrawTimes } from '../../lib/cdp-trace-summary.mjs'
-import { DEFAULT_GESTURE_PX, confirmPending, confirmRoundFits, settleConfirm, graySpentMs, CONFIRM_TRIPS, CONFIRM_JOB_BUDGET_MS, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, FOLLOW_COST_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, contentAtOf, stillPictureStats, stillOnDrawnClock, takeStillFrom, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, lagFreshDecision, restyleDecision, pinnedRowStats, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
+import { DEFAULT_GESTURE_PX, FIXED_TRIPS, mayAddTrips, confirmPending, confirmRoundFits, settleConfirm, graySpentMs, CONFIRM_TRIPS, CONFIRM_JOB_BUDGET_MS, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, FOLLOW_COST_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, contentAtOf, stillPictureStats, stillOnDrawnClock, takeStillFrom, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, lagFreshDecision, restyleDecision, pinnedRowStats, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const gateSrc0 = readFileSync(new URL('../../gates/browser/data-table-fast-scroll.mjs', import.meta.url), 'utf8')
 const BLANK_MS_LIMIT = 400 // CI 的 --assert-max-blank-ms
@@ -291,18 +291,18 @@ for (const [name, mine, ref, canAddMore, want, opt] of DECISION_CASES) {
   // 上限直接讀 ci.yml 裡呼叫這支閘(帶 --ref 的比值步驟)的那幾個 job(有人調低上限,這條就紅)。
   //   · verify-browser-datatable-pinned:兩格取估得比較長的 a 格。a = 釘選區滾輪(CI 實測單步 9.2 分、整格 11.2 分,run 51877931432 還沒拆的時候);
   //     這裡用的是 2026-11-16 估的最壞值(準備 156 秒 + 量測 9 + 追蹤 9 + 開跑前判定 3 全落慢峰 37.3 秒 + 追蹤開銷 9 × 10 秒 ≈ 17.2 分),比實測寬、沿用。
-  //     b = gesture / mouse / 錯位(同一輪 6.7 + 1.2 分,加準備約 9 分)。它們還在 verify-browser-datatable 時記的 23.6 分含表格閘與兩支 selftest,那個組合已經不存在。
+  //     b = gesture / 錯位;c = mouse 固定 9 趟、不加量(最壞 19.4 分,下面「固定趟數」那一段另外對時限)。b 還有 mouse 時同一輪 6.7 + 1.2 分,加準備約 9 分。它們還在 verify-browser-datatable 時記的 23.6 分含表格閘與兩支 selftest,那個組合已經不存在。
   const SLOWEST_MS = { 'verify-browser-datatable-pinned': 17.2 * 60_000 }
   const ciYml = readFileSync(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8')
   const jobBlockOf = (id) => ciYml.split(/\n {2}(?=[a-z0-9-]+:\n)/).find((b) => b.startsWith(`${id}:\n`)) ?? ''
   const budgetRows = Object.entries(SLOWEST_MS).map(([id, slowest]) => {
     const block = jobBlockOf(id)
     const timeoutMin = Number(/\n {4}timeout-minutes: (\d+)/.exec(block)?.[1])
-    const callsGate = /data-table-fast-scroll\.mjs --mode=(?:gesture|mouse|pinned) --runs=3[^\n]*\\\n\s+--ref=main/.test(block)
+    const callsGate = /data-table-fast-scroll\.mjs --mode=(?:gesture|mouse|pinned) --runs=\d+[^\n]*\\\n\s+--ref=main/.test(block)
     return { id, slowest, timeoutMin, callsGate, ok: callsGate && Number.isFinite(timeoutMin) && slowest + EXTRA_ROUNDS_JOB_BUDGET_MS <= timeoutMin * 60_000 }
   })
   // 反過來:ci.yml 裡每一個呼叫比值步驟的 job 都要在上面那張表裡(新拆的 job 漏了估算就紅)
-  const callers = ciYml.split(/\n {2}(?=[a-z0-9-]+:\n)/).filter((b) => /data-table-fast-scroll\.mjs --mode=(?:gesture|mouse|pinned) --runs=3[^\n]*\\\n\s+--ref=main/.test(b)).map((b) => b.split(':\n')[0])
+  const callers = ciYml.split(/\n {2}(?=[a-z0-9-]+:\n)/).filter((b) => /data-table-fast-scroll\.mjs --mode=(?:gesture|mouse|pinned) --runs=\d+[^\n]*\\\n\s+--ref=main/.test(b)).map((b) => b.split(':\n')[0])
   const consts = RATIO_HARD_CAP > BLANK_RATIO_LIMIT && RATIO_ALPHA <= 0.05 && MAX_EXTRA_ROUNDS >= 1 && EXTRA_ROUNDS_JOB_BUDGET_MS > 0
     && budgetRows.every((r) => r.ok) && callers.length === budgetRows.length && callers.every((c) => c in SLOWEST_MS)
   if (!consts) fail++
@@ -337,7 +337,8 @@ for (const [name, mine, ref, canAddMore, want, opt] of DECISION_CASES) {
     ['只量到 8 趟、數字已經變好 → 維持原本的紅', settleConfirm(CI_A, judge(CALM9.slice(0, 8), REF9.slice(0, 8))).verdict, 'fail-separated'],
     ['一邊少一趟 → 維持原本的紅', settleConfirm(CI_A, judge(CALM9, REF9.slice(0, 8))).verdict, 'fail-separated'],
     ['量滿 9 趟仍紅,3 趟的 A/A 說不乾淨 → 照紅(合併後的判定是 aa-noisy)', [aaMerged.verdict, settleConfirm(aaFirst, aaMerged).verdict].join(), 'aa-noisy,fail-cap'],
-    ['gesture 複量花了 6 分鐘 → mouse 灰區照樣加量', nextExtraRound({ extra: 1, pendingCount: 1, anyFail: false, spentMs: graySpentMs(afterConfirm), estRoundMs: 22_000 }).go, true],
+    ['滑鼠滾輪固定趟數 → 不複量', pend({ mode: 'mouse' }), 0],
+    ['複量花了 6 分鐘 → 同一格的灰區照樣加量', nextExtraRound({ extra: 1, pendingCount: 1, anyFail: false, spentMs: graySpentMs(afterConfirm), estRoundMs: 22_000 }).go, true],
     ['灰區自己已經花 50 秒 → 照舊放不下', nextExtraRound({ extra: 1, pendingCount: 1, anyFail: false, spentMs: graySpentMs(chargeExtraLedger(afterConfirm, 'mouse', 50_000)), estRoundMs: 22_000 }).why, 'budget'],
     ['帳本壞掉 → 灰區仍不開', Number.isNaN(graySpentMs(readExtraLedger('{壞掉', 'K'))), true],
     ['時間:CI 慢的那群一趟 38 秒,第 6 輪還放得下', confirmRoundFits({ spentMs: 5 * 76_000, estRoundMs: 76_000 }), true],
@@ -345,13 +346,42 @@ for (const [name, mine, ref, canAddMore, want, opt] of DECISION_CASES) {
     ['時間:帳本讀不到、估不出來 → 不量', [confirmRoundFits({ spentMs: NaN, estRoundMs: 1 }), confirmRoundFits({ spentMs: 0, estRoundMs: NaN })].join(), 'false,false'],
   ]
   for (const [name, got, want] of cases) { const ok = got === want; if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 複量|${name} → ${got}(期望 ${want})`) }
-  // gesture / mouse 那一格:準備 156 秒 + 18 趟全落慢峰 37.3 秒 + 錯位 72 秒 = 15.0 分,加複量 8 分與灰區加量 60 秒要放得進 ci.yml 的上限
+  // gesture 那一格:準備 156 秒 + 9 趟全落慢峰 37.3 秒 + 錯位 72 秒 = 9.4 分,加複量 8 分與灰區加量 60 秒要放得進 ci.yml 的上限
   const ci = readFileSync(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8')
   const limitMin = Number(/\n {2}verify-browser-datatable-pinned:\n(?:(?!\n {2}[a-z]).)*?\n {4}timeout-minutes: (\d+)/s.exec(ci)?.[1])
-  const worst = 156_000 + 18 * 37_300 + 72_000 + CONFIRM_JOB_BUDGET_MS + EXTRA_ROUNDS_JOB_BUDGET_MS
+  const worst = 156_000 + 9 * 37_300 + 72_000 + CONFIRM_JOB_BUDGET_MS + EXTRA_ROUNDS_JOB_BUDGET_MS
   const fits = Number.isFinite(limitMin) && worst <= limitMin * 60_000
   if (!fits) fail++
   console.log(`${fits ? '✓' : '✗'} 複量|最壞 ${(worst / 60_000).toFixed(1)} 分 ≤ 上限 ${limitMin} 分;複量到各 ${CONFIRM_TRIPS} 趟`)
+}
+// ── 固定趟數(2026-12-29;lib FIXED_TRIPS / mayAddTrips)──────────────────────────────────────────────
+// 滑鼠滾輪一開始就量 9 趟、不看結果加跑。守四件事:ci.yml 真的給 9、閘真的跳過加跑、放得進時限的八成、9 趟的真實資料判得對(真的慢要紅)。
+{
+  const ci = readFileSync(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8')
+  const gate = readFileSync(new URL('../../gates/browser/data-table-fast-scroll.mjs', import.meta.url), 'utf8')
+  const ciOk = (yml) => {
+    const runs = [...yml.matchAll(/^ +node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=mouse --runs=(\d+) /gm)].map((m) => Number(m[1]))
+    const limitMin = Number(/\n {2}verify-browser-datatable-pinned:\n(?:(?!\n {2}[a-z]).)*?\n {4}timeout-minutes: (\d+)/s.exec(yml)?.[1])
+    return runs.length === 1 && runs[0] === FIXED_TRIPS.mouse && runs[0] % 2 === 1 && 156_000 + 3 * runs[0] * 37_300 <= limitMin * 60_000 * 0.8
+  }
+  // 整段加量與複量都在這一個條件底下
+  const gateOk = (src) => /if \(!SELFTEST && !INJECT_RUNS && ASSERTING && REF_LABEL && mayAddTrips\(mode\)\) \{\s+for \(let extra = 1;/.test(src)
+  // 本機實量:同一台機器輪流量,參考、A/A、受測各 9 趟的推進幀距(ms)
+  const REF = [64.6, 68.6, 64.0, 74.0, 53.3, 61.5, 70.0, 48.8, 49.5], AA = [82.1, 77.5, 77.4, 67.8, 74.3, 86.8, 63.4, 66.0, 61.3], MINE = [71.2, 104.4, 73.3, 99.8, 91.0, 64.5, 64.7, 47.0, 62.1]
+  const L = { limit: FOLLOW_COST_RATIO_CAP, cap: FOLLOW_COST_RATIO_CAP, capNeedsNoiseSupport: true }
+  const verdictOf = (mine) => combineWithAA(refRatioDecision(mine, REF, L), aaNoise(REF, AA, { capNeedsNoiseSupport: true }), { mineVals: mine, ...L }).verdict.startsWith('fail')
+  const times = (k) => { const med = (a) => [...a].sort((x, y) => x - y)[(a.length - 1) / 2]; const f = k * Math.max(med(REF), med(AA)) / med(MINE); return MINE.map((v) => v * f) }
+  const cases = [
+    ['ci.yml 給滑鼠滾輪 9 趟、放得進時限八成', ciOk(ci), true],
+    ['改壞:趟數改回 3', ciOk(ci.replace('--mode=mouse --runs=9 ', '--mode=mouse --runs=3 ')), false],
+    ['改壞:趟數加到 13(超過時限八成)', ciOk(ci.replace('--mode=mouse --runs=9 ', '--mode=mouse --runs=13 ')), false],
+    ['滑鼠滾輪不准加跑;手勢、釘選欄照舊', ['mouse', 'gesture', 'pinned'].map(mayAddTrips).join(), 'false,true,true'],
+    ['閘的加跑整段問過 mayAddTrips', gateOk(gate), true],
+    ['改壞:拿掉那個條件', gateOk(gate.replace(' && mayAddTrips(mode)', '')), false],
+    ['實量的 9 趟 → 不紅', verdictOf(MINE), false],
+    ['同一批資料放大到 1.8 倍 → 紅', verdictOf(times(1.8)), true],
+  ]
+  for (const [name, got, want] of cases) { const ok = got === want; if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 固定趟數|${name} → ${got}(期望 ${want})`) }
 }
 // ── 灰區加量:要不要再量一輪(2026-10-14 覆核;lib nextExtraRound / estimateRoundMs / 帳本)─────────────────────
 // 覆核抓到:原本這段迴圈寫在閘裡,第一輪不看預算、預算每次呼叫各算一份,而且把整段拿掉這支測試照樣全綠(M32)。

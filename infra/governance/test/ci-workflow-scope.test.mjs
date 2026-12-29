@@ -275,10 +275,12 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       for (const pattern of [/^npm run test:datatable-column-divider$/, /^node scripts\/gates\/browser\/data-table-scrollbar-visibility\.mjs --quick$/]) dt.onlyIn(pattern, 'a')
       // 不等參考建置:等了就晚三分多鐘才建立、排在最後才開始,整輪等它(ci.yml 該 job 檔頭)
       assert.ok(!dt.raw.needs.includes(REFERENCE_BUILD_JOB), 'verify-browser-datatable 用不到參考建置,不准等它')
-      const vsMain = splitJob('verify-browser-datatable-pinned')
+      // 2026-12-29:滑鼠滾輪固定量 9 趟,自己一格 c
+      const vsMain = splitJob('verify-browser-datatable-pinned', ['a', 'b', 'c'])
       vsMain.onlyIn(/^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=pinned --runs=3 /, 'a')
-      for (const pattern of [/^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=gesture --runs=3 /, /^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=mouse --runs=3 /, /^node scripts\/gates\/browser\/data-table-pinned-alignment\.mjs /]) vsMain.onlyIn(pattern, 'b')
-      assert.deepEqual(vsMain.raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => [s.if, s.with?.name]), [["always() && matrix.part == 'a'", 'datatable-fast-scroll-pinned'], ["always() && matrix.part == 'b'", 'datatable-fast-scroll']], 'verify-browser-datatable-pinned:兩格各傳各的證據、名字不同')
+      for (const pattern of [/^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=gesture --runs=3 /, /^node scripts\/gates\/browser\/data-table-pinned-alignment\.mjs /]) vsMain.onlyIn(pattern, 'b')
+      vsMain.onlyIn(/^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=mouse --runs=9 /, 'c')
+      assert.deepEqual(vsMain.raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => [s.if, s.with?.name]), [["always() && matrix.part == 'a'", 'datatable-fast-scroll-pinned'], ["always() && matrix.part == 'c'", 'datatable-fast-scroll-mouse'], ["always() && matrix.part == 'b'", 'datatable-fast-scroll']], 'verify-browser-datatable-pinned:三格各傳各的證據、名字不同')
     }
     // 2026-12-01(BL-046 第二輪):pkg/b158 最近四輪仍 ≥ 80% 的三個 job 同一做法拆兩格(逐支 / 逐步實測與切法記在 ci.yml 各 job 檔頭)。
     // 對照:任一支放錯格(切法跟實測對不上)或兩格都跑(一次 CI 跑兩次),onlyIn 指名那一支紅。
