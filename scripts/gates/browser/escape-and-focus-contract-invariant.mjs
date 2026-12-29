@@ -231,7 +231,7 @@
  *   T-truncated-tag    單選用標籤顯示,標籤的字放不下(編輯、唯讀、停用 × 三種尺寸):滑過框裡任何一處、鍵盤停上去 → 由整個欄位出全文、離外框 8px,標籤自己不出、不多一個 Tab 停點;清除 × 出它自己的;點標籤照樣開清單,清單開著時不出;放得下不出(BL-1450)
  *   T-tag-cursor       編輯中的單選、複選、選人的標籤:游標跟外框一樣是手指,欄位內可以打字的那一格是文字游標(BL-1450)
  *   T-tag-tip-side     複選的清單往上開時,標籤的全文出在下面、不蓋清單;換行、打字的地方在它下面 → 留在上面(BL-1450)
- *   F-locked-value-swap 唯讀的欄位停著焦點,值由空變有、由有變空(單選的文字、標籤、自己畫的值,多選、數字、日期、日期區間、時間)→ 焦點還在原來那個外框(停用的不收焦點,只看外框沒有換掉);這九種停著時切成編輯(有值、沒有值)→ 焦點在編輯的停點、面板沒有自己打開;
+ *   F-locked-value-swap 唯讀的欄位停著焦點,值由空變有、由有變空(單選的文字、標籤、自己畫的值,多選、數字、日期、日期區間、時間)→ 焦點還在原來那個外框(停用的不收焦點,只看外框沒有換掉);這九種停著時切成編輯(有值、沒有值)→ 焦點在編輯的停點、面板沒有自己打開;同一次更新裡前面多一顆按鈕、別人也換成編輯 → 還在自己這一格,整格拿掉 → 不交給遞補的;
  *                      單行輸入、多行輸入、連結、選人沒有值時本來沒有停點 → 清空時停點留著、畫「-」,離開後就沒有停點,框高不變,按正下方的按鈕收到一次;停著時讀屏念得到欄位名字、說明、錯誤、必填,切成編輯時(清空後、有值都量)焦點還在欄位裡、提示字是欄位自己寫的那句;切成停用時沒有停點,切回唯讀不搶焦點;多選拿掉停著的那個人,焦點到剩下的人
  *   T-hint-inside      停用又沒有值、改畫自己的提示字(`showPlaceholderWhenDisabled`),字放不下:每一種單行欄位都只有一行、不超出框,框高照舊;Textarea 會折行
  *   T-hint-full        同上,滑過 → 由整個欄位出全文、離外框 8px(日期區間 = 兩端);放得下 → 不出。Textarea 折行、字都看得到,不出
@@ -1358,10 +1358,23 @@ const HELD_FIELDS = {
   input: (p, on) => <Input value={on ? '驗收' : null} {...p} />, textarea: (p, on) => <Textarea showCount maxLength={50} value={on ? '驗收' : null} {...p} />, link: (p, on) => <LinkInput value={on ? 'https://example.com' : ''} {...p} />,
   people: (p, on) => <PeoplePicker people={[]} value={on ? { name: '王小明' } : null} {...p} />, 'people-multi': (p, on) => <PeoplePicker multiple people={[]} value={on === 'fewer' ? [{ name: '陳怡君' }] : on ? [{ name: '王小明' }, { name: '陳怡君' }] : []} {...p} />,
 }
+// 換成編輯的同一次更新裡旁邊也在變:焦點只認自己那一格。旁邊的東西包在 data-other 裡
+const BESIDE_KINDS = {
+  '前面多一顆按鈕': (mine, step) => <>{step && <button data-other type="button">刪除</button>}<React.Fragment key="mine">{mine}</React.Fragment><i data-other><NumberInput aria-label="別人" value={7} onChange={() => {}} /></i></>,
+  '整格拿掉、位置有人遞補': (mine, step) => <>{!step && <React.Fragment key="mine">{mine}</React.Fragment>}<button data-other type="button">刪除</button><i data-other><NumberInput aria-label="別人" value={step ? 8 : 7} onChange={() => {}} /></i></>,
+  '只有別人換成編輯': (mine, step) => <><i data-other><NumberInput aria-label="別人" mode={step ? 'edit' : 'readonly'} value={7} onChange={() => {}} /></i>{mine}</>,
+  '兩格同時換成編輯': (mine, step) => <><i data-other><NumberInput aria-label="別人" mode={step ? 'edit' : 'readonly'} value={7} onChange={() => {}} /></i>{mine}<i data-other><Select aria-label="別人" options={SWAP_OPTIONS} value="a" mode={step ? 'edit' : 'readonly'} onChange={() => {}} /></i></>,
+}
+function BesideScene() {
+  const [{ name, kind, step }, show] = React.useState({ name: 'select', kind: '前面多一顆按鈕', step: false })
+  React.useEffect(() => { window.__beside = (next) => show((now) => ({ ...now, ...next })) }, [])
+  const mode = step && kind !== '只有別人換成編輯' ? 'edit' : 'readonly'
+  return <div key={name + kind} data-host="beside" style={{ width: 240 }}>{BESIDE_KINDS[kind]({ ...SWAP_FIELDS, link: HELD_FIELDS.link, people: HELD_FIELDS.people }[name]({ 'aria-label': '里程碑', mode, onChange: () => {} }, true), step)}</div>
+}
 function LockedSwapScene() {
   const [on, setOn] = React.useState(false), [heldMode, setHeldMode] = React.useState('readonly'), presses = React.useRef(0)
   React.useEffect(() => { window.__swapValue = setOn; window.__heldMode = setHeldMode; window.__heldPresses = presses }, [])
-  return <div style={{ margin: 80, display: 'grid', gridTemplateColumns: 'repeat(2, 240px)', gap: 16 }}>{Object.entries(SWAP_FIELDS).flatMap(([name, draw]) => ['readonly', 'disabled'].map((mode) => <div key={name + mode} data-host={'swap-' + mode + '-' + name}>{draw({ 'aria-label': '里程碑', mode: mode === 'disabled' ? mode : heldMode, onChange: () => {} }, on)}</div>))}{Object.entries(HELD_FIELDS).map(([name, draw]) => <div key={name}><div data-host={'held-' + name}><Field required invalid><FieldLabel>里程碑</FieldLabel>{draw({ mode: heldMode, placeholder: '寫下里程碑', onChange: () => {} }, on)}<FieldDescription>結案前要驗收</FieldDescription><FieldError>還沒驗收</FieldError></Field></div><button type="button" data-held-below={name} style={{ display: 'block', height: 28 }} onClick={() => { presses.current += 1 }}>下一步</button></div>)}</div>
+  return <div style={{ margin: 80, display: 'grid', gridTemplateColumns: 'repeat(2, 240px)', gap: 16 }}>{Object.entries(SWAP_FIELDS).flatMap(([name, draw]) => ['readonly', 'disabled'].map((mode) => <div key={name + mode} data-host={'swap-' + mode + '-' + name}>{draw({ 'aria-label': '里程碑', mode: mode === 'disabled' ? mode : heldMode, onChange: () => {} }, on)}</div>))}{Object.entries(HELD_FIELDS).map(([name, draw]) => <div key={name}><div data-host={'held-' + name}><Field required invalid><FieldLabel>里程碑</FieldLabel>{draw({ mode: heldMode, placeholder: '寫下里程碑', onChange: () => {} }, on)}<FieldDescription>結案前要驗收</FieldDescription><FieldError>還沒驗收</FieldError></Field></div><button type="button" data-held-below={name} style={{ display: 'block', height: 28 }} onClick={() => { presses.current += 1 }}>下一步</button></div>)}<BesideScene /></div>
 }
 function DisabledHintScene() {
   const field = (name, draw, placeholder) => <div key={name} data-host={'hint-' + name} style={{ width: name === 'range' ? 220 : 160 }}>{draw({ 'aria-label': '里程碑', disabled: true, showPlaceholderWhenDisabled: true, placeholder, onChange: () => {} })}</div>
@@ -5799,6 +5812,15 @@ async function runChecks(page, only, claim = () => true) {
     swapped[`${name} ${to ? '有值' : '沒有值'}時切成編輯`] = !edit.on ? '焦點掉了' : edit.panel ? '面板自己打開' : '焦點還在'
     await page.evaluate(() => { document.activeElement?.blur?.(); window.__heldMode('readonly') }); await d.settle()
   }
+  for (const name of [...swapNames, 'link', 'people']) for (const kind of ['前面多一顆按鈕', '整格拿掉、位置有人遞補', '只有別人換成編輯', '兩格同時換成編輯']) {
+    await page.evaluate(([name, kind]) => { document.activeElement?.blur?.(); window.__beside({ name, kind, step: false }) }, [name, kind]); await d.settle()
+    const look = () => page.evaluate(() => { const on = document.activeElement, host = document.querySelector('[data-host="beside"]'); return on === document.body ? '沒有焦點' : !host.contains(on) || on.closest('[data-other]') ? `別人:${on.getAttribute('aria-label') ?? on.textContent}` : '自己' })
+    await page.evaluate(() => { const own = [...document.querySelectorAll('[data-host="beside"] [data-field-mode="readonly"]')].find((frame) => !frame.closest('[data-other]')); const stops = '[tabindex="0"], a[href]'; (own.matches(stops) ? own : own.querySelector(stops)).focus() })
+    const before = await look(); needs(before === '自己', `lockedSwap:${name} ${kind} 停不上去`, before)
+    await page.evaluate(() => window.__beside({ step: true })); await d.settle()
+    const now = await look()
+    swapped[`${name} ${kind}`] = now === (kind.startsWith('整格') ? '沒有焦點' : '自己') ? '焦點還在' : now
+  }
   for (const name of ['input', 'textarea', 'link', 'people', 'people-multi']) {
     const STOPS = 'input:not([type=hidden]):not([aria-hidden]), textarea, a[href], [tabindex="0"]'
     const look = () => page.evaluate(([name, stops]) => { const host = document.querySelector(`[data-host="held-${name}"]`); const native = host.querySelector('input:not([type=hidden]), textarea'); return { on: host.contains(document.activeElement), shown: native ? native.value || native.placeholder : host.querySelector('[data-field-mode] [data-field-mode]').innerText.trim(), stops: host.querySelectorAll(stops).length } }, [name, STOPS])
@@ -5836,7 +5858,7 @@ async function runChecks(page, only, claim = () => true) {
     swapped[`${name} 停著時`] = named && said === '說明、錯誤、必填' && followed && valued && off === 0 && !stolen && fewer && hint === '寫下里程碑' && presses === 1 ? '焦點還在' : edges
     swapped[`${name} 清空、填回、再清空`] = seen.every(Boolean) && left === 0 && held === after ? '焦點還在' : { 焦點還在而且字對: seen, 離開後的停點: left, '離開前後的高(不同 = 下面的東西在按下去時移走)': [held, after] }
   }
-  check('F-locked-value-swap', 'contract', '唯讀的欄位停著焦點,值由空變有、由有變空 → 焦點還在原來那個外框;停用的外框也沒有換掉(修前:單選自己畫值的那一種換成另一個外框,焦點掉到 body);停著時從唯讀換成編輯 → 焦點在編輯的停點上', Object.values(swapped).every((seen) => seen === '焦點還在'), swapped)
+  check('F-locked-value-swap', 'contract', '唯讀的欄位停著焦點,值由空變有、由有變空 → 焦點還在原來那個外框;停用的外框也沒有換掉(修前:單選自己畫值的那一種換成另一個外框,焦點掉到 body);停著時從唯讀換成編輯 → 焦點在編輯的停點上,旁邊同時增減、別人也換、整格拿掉都不交給別人', Object.values(swapped).every((seen) => seen === '焦點還在'), swapped)
   })
 
   await part(STYLED, async () => {

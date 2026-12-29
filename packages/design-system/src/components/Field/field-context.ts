@@ -535,19 +535,18 @@ export function useHeldStop(ref: React.RefObject<HTMLElement>, canStay: boolean,
 }
 
 /**
- * 停在唯讀的外框裡、停著的東西被換掉,焦點不掉到 body:換成編輯 → 同一個位置的新外框的停點;還是唯讀(多選拿掉停著的那個人)→ 框裡剩下的第一個。
- * 以位置認,不靠 id:沒放在 Field 裡、使用端也沒給 id 的控件不自動給 id(DOM 不變)。
+ * 停在唯讀的外框裡、停著的東西被換掉,焦點不掉到 body:換成編輯 → 新外框的停點;還是唯讀(多選拿掉停著的那個人)→ 框裡剩下的第一個。
+ * `own` = 這個欄位自己的外框,唯讀與編輯掛同一個 ref(編輯的外框掛不上時,`to` 給編輯的停點)。只認自己的:旁邊的東西同一次更新裡增減、
+ * 欄位整個拿掉,都不會交到別人身上。不靠 id:使用端沒給 id 的控件不自動給(DOM 不變)。
  */
-export function useStopFollows(mode: FieldMode) {
+export function useStopFollows(mode: FieldMode, own: React.RefObject<HTMLElement>, to = own) {
   // 要在舊的還在畫面上時看,所以在 render 裡讀
-  const frame = typeof document === 'object' && /edit|only/.test(mode) && document.activeElement?.closest('[data-field-mode="readonly"]')
-  const siblings = frame && frame.parentElement?.children
-  const at = siblings ? Array.from(siblings).indexOf(frame) : -1
+  const inside = own.current?.dataset.fieldMode === 'readonly' && own.current.contains(document.activeElement)
   useLayoutEffect(() => {
-    if (!siblings || document.activeElement !== document.body) return
-    const now = frame.isConnected ? frame : siblings[at]
+    const now = mode === 'edit' ? to.current : mode === 'readonly' && own.current
+    if (!inside || !now || document.activeElement !== document.body) return
     const stops = '[tabindex="0"],input:enabled,button'
-    ;(now?.matches(stops) ? now as HTMLElement : now?.querySelector<HTMLElement>(stops))?.focus({ preventScroll: true })
+    ;(now.matches(stops) ? now : now.querySelector<HTMLElement>(stops))?.focus({ preventScroll: true })
   })
 }
 

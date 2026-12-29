@@ -1548,10 +1548,17 @@ export const MUTANTS = [
   },
   {
     id: 'readonly-edit-stop-lost',
-    what: '停著時從唯讀換成編輯,焦點沒有跟到同一個位置的新外框:數字、單選、多選、日期、日期區間、時間、連結、選人都掉到 body(修前)',
+    what: '停著時從唯讀換成編輯,焦點沒有跟到新外框:數字、單選、多選、日期、日期區間、時間、連結、選人都掉到 body(修前)',
     file: 'components/Field/field-context.ts',
     expectRed: ['F-locked-value-swap'],
-    apply: (src) => replaceOnce(src, /isConnected \? frame : siblings\[at\]/, 'isConnected ? frame : null'),
+    apply: (src) => replaceOnce(src, /mode === 'edit' \? to\.current : /, "mode === 'edit' ? null : "),
+  },
+  {
+    id: 'readonly-stop-taken-by-other',
+    what: '不管停著的外框是不是自己的都去接:停著的欄位整格拿掉,焦點跑到旁邊正好重繪的欄位(修前)',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['F-locked-value-swap'],
+    apply: (src) => replaceOnce(src, /const inside = own\.current\?\.dataset\.fieldMode === 'readonly' && own\.current\.contains\(document\.activeElement\)/, "const inside = typeof document === 'object' && !!document.activeElement?.closest('[data-field-mode=\"readonly\"]')"),
   },
   {
     id: 'readonly-edit-button-stop-lost',
@@ -1565,7 +1572,7 @@ export const MUTANTS = [
     what: '唯讀的多選選人拿掉停著的那個人,焦點沒有到剩下的人,掉到 body(修前)',
     file: 'components/Field/field-context.ts',
     expectRed: ['F-locked-value-swap'],
-    apply: (src) => replaceOnce(src, /frame\.isConnected \? frame : /, 'frame.isConnected ? null : '),
+    apply: (src) => replaceOnce(src, /mode === 'readonly' && own\.current/, "mode === 'view' && own.current"),
   },
   {
     id: 'hint-input-not-measured',

@@ -398,7 +398,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     const linkTip = useRenderedValueTip<HTMLSpanElement>((isEditable || resolvedMode === 'readonly') && value && isLinkable(value) ? linkDisplayText(value, label) : null)
     const linkFrame = { ref: linkTip.frame, ...linkTip.frameProps({ onFocus: (e: React.FocusEvent<HTMLElement>) => { if (!pencilRef.current?.contains(e.target)) markFocusWithin(e) } }) }
     // 唯讀的停點是連結,值清空時它就不在了 → 由外框接著
-    useStopFollows(resolvedMode)
+    useStopFollows(resolvedMode, linkTip.frame, inputRef)
     const held = useHeldStop(linkTip.frame, resolvedMode === 'readonly', !value, props['aria-label'], labelledBy)
     // 草稿跟外部值同步、鍵盤結算後焦點去哪(use-link-draft-sync.ts)
     const hasValidValue = !!value && toWebUrl(value) != null

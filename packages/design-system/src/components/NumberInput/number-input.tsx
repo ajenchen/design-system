@@ -156,7 +156,8 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > Field 的 view / readonly / disabled > readOnly > 'edit';Field 的 edit 不蓋 readOnly,BL-364)
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
-    useStopFollows(resolvedMode)
+    const frameRef = React.useRef<HTMLDivElement>(null)
+    useStopFollows(resolvedMode, frameRef)
     const emptyDisplay = useFieldEmptyDisplay(disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, props.placeholder))
 
     // 2026-07-05 D4 draft state:controlled value 回寫會吃掉輸入中間態('-'、'1.'、'0.0' 等
@@ -190,6 +191,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           )}
           host={(text) => (
         <div
+          ref={frameRef}
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, size, width: fieldWidthVariant(width) }), className)}
           style={fieldWidthStyle(width)}
           data-field-mode={resolvedMode}
@@ -231,6 +233,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
 
     return (
       <div
+        ref={frameRef}
         className={cn(
           fieldWrapperStyles({ mode: 'edit', variant: variant, size, error, width: fieldWidthVariant(width) }),
           // 整個外框都是輸入處:文字游標 + 點內距 / 邊框就聚焦 input(同 Input;待辦總帳 N53③,

@@ -659,7 +659,6 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const error = useResolvedFieldInvalid(errorProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode;修 <Field mode="view"> 漏 cascade
     const resolvedMode = useResolvedFieldMode({ mode, disabled: useResolvedFieldDisabled(disabledProp) })
-    useStopFollows(resolvedMode)
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
     const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: ariaLabelProp, ariaLabelledBy: ariaLabelledByProp }, resolvedMode !== 'view')
     const emptyDisplay = useFieldEmptyDisplay(disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, placeholder))
@@ -803,6 +802,8 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // 焦點搬進日曆不算離開;從欄位離開、從日曆直接離開(開著點空白處 / 點下一格)都算,consumer 的 onBlur 只跑一次(2026-10-21 r1b fields F1:
     // 修前只掛在觸發欄位,從日曆直接離開時收不到 blur)。兩邊都掛:觸發欄位經 PopoverTrigger、日曆經 PopoverContent。hook 必在下方 early return 之前
     const fieldTriggerRef = React.useRef<HTMLButtonElement>(null) // 型別跟 PopoverTrigger(Radix Trigger 的 ref 型別);asChild 時拿到的是欄位的 div(同 select-menu-keyboard.ts triggerRef)
+    useStopFollows(resolvedMode, fieldTriggerRef)
+    const readonlyFrameRef = useComposedRefs<HTMLDivElement>(fieldTriggerRef as React.RefObject<HTMLElement> as React.RefObject<HTMLDivElement>, ref)
     const fieldFocus = useCompositeFieldBlur<React.FocusEvent<HTMLDivElement>>({
       onBlur: onBlurProp, popupId, triggerRef: fieldTriggerRef,
     })
@@ -845,7 +846,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       return (
         <TruncatedText className={cn('flex-1', resolvedMode === 'disabled' && 'text-fg-disabled')} host={(text) => (
         <div
-          ref={ref}
+          ref={readonlyFrameRef}
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, width: fieldWidthVariant(width), size }), className)}
           data-field-mode={resolvedMode}
           aria-disabled={resolvedMode === 'disabled' ? true : undefined}
@@ -1321,10 +1322,10 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     const error = useResolvedFieldInvalid(errorProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode;修 <Field mode="view"> 漏 cascade
     const resolvedMode = useResolvedFieldMode({ mode, disabled: useResolvedFieldDisabled(disabledProp) })
-    useStopFollows(resolvedMode)
     // 起訖兩顆鈕 + 日曆浮層 = 同一個欄位,consumer 的 onBlur 一次離開只跑一次(同單日版 fieldFocus;lib/composite-field-focus.ts)
     const popupId = React.useId()
     const fieldFrameRef = React.useRef<HTMLDivElement>(null)
+    useStopFollows(resolvedMode, fieldFrameRef)
     const fieldFocus = useCompositeFieldBlur<React.FocusEvent<HTMLDivElement>>({ onBlur: onBlurProp, popupId, triggerRef: fieldFrameRef })
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
     const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
@@ -1399,7 +1400,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     const { ref: endTruncationRef, isTruncated: endTruncated } = useTruncated<HTMLSpanElement>()
     // 唯讀、停用:欄位是一個停點、裡面兩段字 → 鍵盤停在欄位上、滑過外框任何一處,都由欄位出起到訖整段(BL-1432)
     const readonlyText = useFieldFocusTruncated<HTMLDivElement>(!isEditable, [startText, endText])
-    const readonlyRef = useComposedRefs<HTMLDivElement>(readonlyText.ref, ref), readonlyTip = React.useRef<TipHandlers>({})
+    const readonlyRef = useComposedRefs<HTMLDivElement>(readonlyText.ref, fieldFrameRef, ref), readonlyTip = React.useRef<TipHandlers>({})
     const startTip = React.useRef<TipHandlers>({}), endTip = React.useRef<TipHandlers>({})
 
     const panelRange = needConfirm ? draft : picked

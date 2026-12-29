@@ -21,6 +21,7 @@ import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { Popover, PopoverTrigger, PlainPopoverContent as PopoverContent } from '@/design-system/components/Popover/popover'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { OVERLAY_PREFERRED_PLACEMENT } from '@/design-system/tokens/elevation/overlay-geometry'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { disabledPlaceholder, useFieldContext, useStopFollows, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { Button } from '@/design-system/components/Button/button'
 import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
@@ -232,7 +233,6 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const popupId = React.useId()
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode;修 <Field mode="view"> 漏 cascade
     const resolvedMode = useResolvedFieldMode({ mode, disabled: useResolvedFieldDisabled(disabledProp) })
-    useStopFollows(resolvedMode)
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
     const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
     const emptyDisplay = useFieldEmptyDisplay(disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, placeholder))
@@ -262,6 +262,8 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     // (開著點空白處 / 點下一格)都算,consumer 的 onBlur 只跑一次(2026-10-21 r1b fields F1:修前只掛在觸發欄位,從面板直接離開時收不到 blur)。
     // 兩邊都掛:觸發欄位經 PopoverTrigger、面板經 PopoverContent。hook 必在下方 early return 之前
     const fieldTriggerRef = React.useRef<HTMLButtonElement>(null) // 型別跟 PopoverTrigger(Radix Trigger 的 ref 型別);asChild 時拿到的是欄位的 div(同 select-menu-keyboard.ts triggerRef)
+    useStopFollows(resolvedMode, fieldTriggerRef)
+    const readonlyFrameRef = useComposedRefs<HTMLDivElement>(fieldTriggerRef as React.RefObject<HTMLElement> as React.RefObject<HTMLDivElement>, ref)
     const fieldFocus = useCompositeFieldBlur<React.FocusEvent<HTMLDivElement>>({
       onBlur: onBlurProp, popupId, triggerRef: fieldTriggerRef,
     })
@@ -359,7 +361,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
         <div
           // 2026-07-16 DA3 fix:非-edit 分支補 ref 轉發(forwardRef<HTMLDivElement> 原本只有 edit
           // 與 bare-span view 接 ref,readonly/disabled 及 endIcon-view div 靜默丟失 — 同 view props 漏接)。
-          ref={ref}
+          ref={readonlyFrameRef}
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, size, width: fieldWidthVariant(width) }), className)}
           data-field-mode={resolvedMode}
           aria-disabled={resolvedMode === 'disabled' ? true : undefined}

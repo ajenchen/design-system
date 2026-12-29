@@ -310,7 +310,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
   }, [stackId, stacks, stackOf, redo])
   // 唯讀的停點是頭像,值清空時它就不在了 → 由外框接著
   const held = useHeldStop(stackContainerRef, resolvedMode === 'readonly', isEmpty, ariaLabel, labelledBy)
-  useStopFollows(resolvedMode)
+  useStopFollows(resolvedMode, stackContainerRef)
   // Merge ref:forward to parent + capture for ResizeObserver
   // 唯讀、停用、只有一個人:名字放不下時滑過外框任何一處都由外框出全名(BL-1433);唯讀的頭像有自己的名片,滑到它那裡不出。
   // 停用時改畫的提示字也走這一條

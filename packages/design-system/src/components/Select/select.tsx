@@ -467,7 +467,7 @@ CustomSelectTriggerContent.displayName = 'CustomSelectTriggerContent'
 const viewTagTextMaxClass = '[&>[data-tag-text]]:max-w-[calc(9.5rem-2px)]'
 
 function ReadonlyDisplay({
-  mode, variant: variantProp, width, size, options, value, display, startIcon: StartIcon, className, showDisplayEndIcon, selectedItemRenderer, ariaLabel, labelledBy, id, aria, name, form, disabled, whenDisabled,
+  mode, variant: variantProp, width, size, options, value, display, startIcon: StartIcon, className, showDisplayEndIcon, selectedItemRenderer, ariaLabel, labelledBy, id, aria, name, form, disabled, whenDisabled, frameRef,
 }: Pick<SelectProps, 'name' | 'form' | 'mode' | 'width' | 'size' | 'options' | 'value' | 'display' | 'startIcon' | 'className' | 'showDisplayEndIcon' | 'selectedItemRenderer'> & {
   /** @internal 2026-07-14 API 策展 E:內部 render helper 吃 FieldVariantInternal(naked 由 cell-registry 通道傳入)*/
   variant?: FieldVariantInternal
@@ -483,6 +483,8 @@ function ReadonlyDisplay({
   whenDisabled: string | undefined
   /** 唯讀外殼念的說明、錯誤、必填(Select 本體算好) */
   aria?: ReadonlyFieldAria
+  /** 與編輯態的觸發欄位同一個(`useStopFollows`) */
+  frameRef: React.Ref<HTMLDivElement>
 }) {
   const resolvedMode = mode ?? 'readonly'
   // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段);view / disabled 只帶 id
@@ -498,6 +500,7 @@ function ReadonlyDisplay({
   const label = selectedOpt?.label ?? value
   // 唯讀、停用時也由整個欄位出全文(同編輯);檢視沒有框,由字自己出(檢視與純文字那幾段不接 `rendered`)
   const rendered = useRenderedValueTip<ValueSlotElement>(value ? label! : whenDisabled ?? null)
+  const fieldRef = useComposedRefs<HTMLDivElement>(rendered.frame, frameRef)
   const isDisabled = resolvedMode === 'disabled'
   const iconColor = isDisabled ? 'text-fg-disabled' : 'text-fg-muted'
   const isTextDisplay = display !== 'tag'
@@ -604,7 +607,7 @@ function ReadonlyDisplay({
   const isTag = !isTextDisplay && !ownValue && !!value
   return (
     // 停用:Tag 自帶 cursor-text,指到 tag 上會蓋掉外框的 cursor-not-allowed(2026-09-29 全站掃出)→ 整塊釘成禁止符號(同 Combobox 非 edit 分支)
-    <div ref={rendered.frame} className={cn(frameClass, isTag && cn(tagPadding[sz], isDisabled && '[&_*]:cursor-not-allowed'), className)} style={fieldWidthStyle(width, isTag ? { paddingRight: 'var(--field-px)' } : undefined)} data-field-mode={resolvedMode} aria-disabled={isDisabled || undefined} {...readonlyStop}{...rendered.frameProps({})}>
+    <div ref={fieldRef} className={cn(frameClass, isTag && cn(tagPadding[sz], isDisabled && '[&_*]:cursor-not-allowed'), className)} style={fieldWidthStyle(width, isTag ? { paddingRight: 'var(--field-px)' } : undefined)} data-field-mode={resolvedMode} aria-disabled={isDisabled || undefined} {...readonlyStop}{...rendered.frameProps({})}>
       {(isTextDisplay || ownValue) && startPrefix}
       {isTextDisplay && !ownValue && valuePrefix}
       {isTag ? (
@@ -635,7 +638,6 @@ const createSelect = (Menu: typeof SelectMenu) => named('Select', React.forwardR
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode(prop > 有效 disabled > fieldCtx.mode > 'edit');修 <Field mode="view"> 漏 cascade
     const disabled = useResolvedFieldDisabled(disabledProp)
     const resolvedMode = useResolvedFieldMode({ mode, disabled })
-    useStopFollows(resolvedMode)
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
     const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel }, resolvedMode !== 'view')
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
@@ -692,7 +694,9 @@ const createSelect = (Menu: typeof SelectMenu) => named('Select', React.forwardR
     // 都由整個欄位出全文、離外框 8px,裡面的字與標籤自己不出;清單開著時不出(truncated-text.spec.md「消費者變異點」)。
     // hook 必在下方 resolvedMode early return 之前(React #310 hook-count 鐵律,見上方註解)。
     const rendered = useRenderedValueTip<ValueSlotElement>(value ? selectedLabel : null, open)
-    const triggerRef = useComposedRefs<HTMLDivElement>(ref, rendered.frame)
+    const frameRef = React.useRef<HTMLDivElement>(null)
+    const triggerRef = useComposedRefs<HTMLDivElement>(ref, rendered.frame, frameRef)
+    useStopFollows(resolvedMode, frameRef)
     // 過濾選項:搜尋字在觸發欄位時由 SelectMenu 依受控 `search` 過濾(名稱或說明含關鍵字、去頭尾空白;2026-09-30 自本檔與 combobox.tsx
     // 兩份收回 SelectMenu 一份,「不限」列同一條 —— select-menu-search.ts matchesSearch),這裡只轉換。
     // ── 轉換 SelectOption → SelectMenuOption(必在 early return 前) ──
@@ -721,7 +725,7 @@ const createSelect = (Menu: typeof SelectMenu) => named('Select', React.forwardR
 
     // Early return AFTER all hooks(disabled / readonly / view mode 走 ReadonlyDisplay)
     if (resolvedMode !== 'edit') {
-      return <ReadonlyDisplay mode={resolvedMode} disabled={disabled} whenDisabled={disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, placeholder)} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} display={display} startIcon={StartIcon} className={className} showDisplayEndIcon={showDisplayEndIcon} selectedItemRenderer={selectedItemRenderer} ariaLabel={ariaLabel} labelledBy={labelledBy} id={controlId} aria={readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error, required })} name={name} form={form} />
+      return <ReadonlyDisplay frameRef={frameRef} mode={resolvedMode} disabled={disabled} whenDisabled={disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, placeholder)} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} display={display} startIcon={StartIcon} className={className} showDisplayEndIcon={showDisplayEndIcon} selectedItemRenderer={selectedItemRenderer} ariaLabel={ariaLabel} labelledBy={labelledBy} id={controlId} aria={readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error, required })} name={name} form={form} />
     }
 
     // 2026-05-21 D3 Phase B codex 抓:Custom clear 用 setValue 不直接 onChange,uncontrolled clear 才能真清 internal state。

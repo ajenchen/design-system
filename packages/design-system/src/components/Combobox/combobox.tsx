@@ -382,7 +382,7 @@ const getIconSize = (size: string) => ICON_SIZE[size as 'sm' | 'md' | 'lg']
 function ReadonlyMultiSelect({
   mode: resolvedMode, variant, width, size: sz, options, value, wrap, className, showDisplayEndIcon,
   unrestricted, unrestrictedLabel, unrestrictedValue,
-  ariaLabel, labelledBy, id, aria, tagRenderer, renderHiddenTag, whenDisabled,
+  ariaLabel, labelledBy, id, aria, tagRenderer, renderHiddenTag, whenDisabled, frameRef,
 }: Required<Pick<ComboboxProps, 'mode' | 'size' | 'value'>> & Pick<ComboboxProps, 'width' | 'options' | 'wrap' | 'className' | 'showDisplayEndIcon' | 'unrestricted' | 'unrestrictedValue' | 'tagRenderer' | 'renderHiddenTag'> & {
   /** 「不限」的字:唯一呼叫端 CustomCombobox 已解析好(prop → I18nProvider `combobox.unrestrictedLabel` → 預設)才傳進來 */
   unrestrictedLabel: string
@@ -398,6 +398,8 @@ function ReadonlyMultiSelect({
   whenDisabled: string | undefined
   /** 唯讀外殼念的說明、錯誤、必填(CustomCombobox 算好) */
   aria?: ReadonlyFieldAria
+  /** 與編輯態的觸發欄位同一個(`useStopFollows`) */
+  frameRef: React.Ref<HTMLDivElement>
 }) {
   // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段);view / disabled 只帶 id
   const readonlyStop = readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel, labelledBy, id, aria })
@@ -457,6 +459,7 @@ function ReadonlyMultiSelect({
   // 唯讀時焦點停在外框:「不限」與停用的提示字放不下時由外框當提示的觸發點(TruncatedText `host`)
   const frame = (plainText?: React.ReactElement) => (
     <div
+      ref={frameRef}
       className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), hasTags && tagPadding[sz],
         hasTags && !wrap && TAG_ROW_CONTAINER_CLASS,
         // 2026-05-18 #6A Round 1 Step 1/4(per user 拍板決策 6 選 a + codex M31 Step 5 verdict 引的是當時 combobox.tsx 第 451 行):
@@ -567,7 +570,8 @@ function CustomCombobox({
   const disabled = useResolvedFieldDisabled(disabledProp)
   // 2026-06-08 SSOT:mode 經 useResolvedFieldMode;修 <Field mode="view"> 漏 cascade
   const resolvedMode = useResolvedFieldMode({ mode, disabled })
-  useStopFollows(resolvedMode)
+  const frameRef = React.useRef<HTMLDivElement>(null)
+  useStopFollows(resolvedMode, frameRef)
   // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
   const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel }, resolvedMode !== 'view')
   const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
@@ -649,7 +653,7 @@ function CustomCombobox({
   // 可以選「不限」的,值換走時只關起來、不拿掉:滑鼠停著不動、又換回「不限」時,提示要自己回來
   const tipHere = !!yieldedTagText || isUnrestrictedOnly
   const sole = useRenderedValueTip<HTMLDivElement>(yieldedTagText ?? (unrestricted ? unrestrictedLabel : null), open || !tipHere)
-  const setFieldRef = useComposedRefs<HTMLDivElement>(fieldRef, sole.frame, __triggerRef)
+  const setFieldRef = useComposedRefs<HTMLDivElement>(fieldRef, sole.frame, frameRef, __triggerRef)
   // 唯讀 / 檢視 / 停用分支只拿得到 options:把已選但不在 options 裡的項補上
   const optionsForDisplay = React.useMemo(() => {
     const missing = value.map(v => (options.some(o => o.value === v) ? undefined : (suggestions?.find(o => o.value === v) ?? findKnown(v)))).filter((o): o is ComboboxOption => !!o)
@@ -674,7 +678,7 @@ function CustomCombobox({
   )
 
   if (resolvedMode !== 'edit') {
-    return <ReadonlyMultiSelect mode={resolvedMode} whenDisabled={disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, placeholderProp)} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} wrap={wrap} className={className} showDisplayEndIcon={showDisplayEndIcon} unrestricted={unrestricted} unrestrictedLabel={unrestrictedLabel} unrestrictedValue={unrestrictedValue} ariaLabel={ariaLabel} labelledBy={labelledBy} id={controlId} aria={readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error })} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
+    return <ReadonlyMultiSelect frameRef={frameRef} mode={resolvedMode} whenDisabled={disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, placeholderProp)} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} wrap={wrap} className={className} showDisplayEndIcon={showDisplayEndIcon} unrestricted={unrestricted} unrestrictedLabel={unrestrictedLabel} unrestrictedValue={unrestrictedValue} ariaLabel={ariaLabel} labelledBy={labelledBy} id={controlId} aria={readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error })} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
   }
 
   // 欄位上值的顯示狀態(2026-10-07 待辦總帳 K4,ComboboxTagRenderState):欄位內搜尋框開著時,值裡用文字畫的部分讓位給搜尋框
