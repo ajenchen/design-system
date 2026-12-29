@@ -141,6 +141,7 @@ export function createOverlayPortal<P extends PortalProps>(Portal: React.Compone
   }
   const OverlayPortal: React.FC<P & SurfaceProps> = ({ blocks, onLayer, opening, ...rest }) => {
     const [host, setHost] = React.useState(surface && newHost), [renew] = React.useState(() => () => setHost(newHost))
+    // 型別斷言(2026-12-29):`rest` 就是 P 去掉這一層自己的三個參數,TypeScript 對泛型的 Omit 推不回 P
     const props = (host ? { ...rest, container: host } : rest) as unknown as P, layerProps = { layerRef, host, container: rest.container, blocks, onLayer, opening, renew }
     const covered = React.useContext(CoveredCopyContext)
     const CopyPortal = React.useContext(CopyPortalContext)
