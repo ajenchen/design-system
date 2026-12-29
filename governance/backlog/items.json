@@ -14877,7 +14877,7 @@
               "anchor": "detailWidth: 344"
             }
           ],
-          "reason": "「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」:user 嫌 288 太窄、要一個合適的寬 → 寬改 360(值住 calendar-geometry.ts,詳情 PopoverContent 讀它;Popover 預設 288 不動);規格「事件詳情浮層」寬引原話;月曆閘 DT-width 規格 360、突變「回到 288」→ DT-width 紅;截圖 calshort-shots/detail-width-before-288-*.png / detail-width-after-360-*.png",
+          "reason": "「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」:user 嫌 288 太窄、要一個合適的寬 → 寬改 360(值住 calendar-geometry.ts,詳情 PopoverContent 讀它;Popover 預設 288 不動);規格「事件詳情浮層」寬引原話;月曆閘 DT-width 規格 360、突變「回到 288」→ DT-width 紅;截圖 calshort-shots/detail-width-before-288-*.png / detail-width-after-360-*.png;2026-12-29 他同意改成 344(BL-1497)",
           "review": {
             "verdict": "做到",
             "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 11 列(規格核對,2026-12-10,work/calshort 9477e4d4)"
@@ -14901,7 +14901,7 @@
               "anchor": "寬 = 344(開始、結束各一列"
             }
           ],
-          "reason": "「還是詳情先選360？」:問句;協調者回同意、轉為指示 → 決策總帳 DT-WIDTH-360(定)(取代 DT-SPLIT(定)「寬回到 Popover 預設 288」這半句,DT-SPLIT 其餘不變);設計規格「事件詳情開著」說明跟著改",
+          "reason": "「還是詳情先選360？」:問句;協調者回同意、轉為指示 → 決策總帳 DT-WIDTH-360(定)(取代 DT-SPLIT(定)「寬回到 Popover 預設 288」這半句,DT-SPLIT 其餘不變);設計規格「事件詳情開著」說明跟著改;2026-12-29 他同意改成 344(BL-1497)",
           "review": {
             "verdict": "做到",
             "by": "notes/b162/reports/review-calshort-r2.md「第一張表:BL-356 逐句覆蓋表逐列判定」第 12 列(規格核對,2026-12-10,work/calshort 9477e4d4);落地做到,記錄 M-b(sourceAdd 出處改寫成另一則訊息)已在草稿修正、合回點核對過"
@@ -71168,6 +71168,173 @@
       ],
       "verifiedAt": "c31c1d5e1",
       "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-1497",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "valueGate": "③",
+      "title": "行事曆事件詳情的間距改用一般規則,浮層寬 360 改 344",
+      "rootCause": "calendar-detail-spacing-custom-over-general-rule",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.168(③:使用者 2026-12-29「我覺得符合我們ds一致的設計語言就可以照你建議」,source[0])",
+      "suggestion": "拿掉事件詳情自己的大間距;標題到第一欄、欄與欄、底部都用 loose;寬 344",
+      "evidence": [
+        "2026-12-29 他看過現在、欄距 tight、欄距 loose 三張並排,與寬 344、320 兩張並排才同意",
+        "取代他先前定的兩件:2026-11-27、28 的大間距與欄距 tight,2026-12-09 的寬 360",
+        "不用 320:英文 12 小時制時,內建的欄位名 Description 會被拆成兩行;344 放得下"
+      ],
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168",
+      "source": [
+        {
+          "date": "2026-12-29",
+          "quote": "我覺得符合我們ds一致的設計語言就可以照你建議，此外我好奇我們就地編輯hover到可以輸入的區塊是有灰底的嗎？確認有沒有而已",
+          "ref": "轉述自協調者對話 2026-12-29T13:50Z 左右;「你建議」= 事件詳情間距用 loose、浮層寬 344,拿掉原本的大間距",
+          "goal": {
+            "notTaken": "只同意這一件;帶條件「符合我們ds一致的設計語言」;不是同意發版"
+          }
+        },
+        {
+          "date": "2026-12-29",
+          "quote": "確保相關規格SSOT 沒有漂移",
+          "ref": "轉述自協調者對話 2026-12-29T13:58Z 左右,整則的中段;前面是他貼回的說明,後面講的是做事方式"
+        },
+        {
+          "date": "2026-12-29",
+          "quote": "話說這個行事曆詳情的 header 是否應該跟 popover 的 header是同一個ssot只是沒有下底線且標題距離第一個欄位是如我們所定義的loose?",
+          "ref": "轉述自協調者對話 2026-12-29T14:20Z 左右"
+        },
+        {
+          "date": "2026-12-29",
+          "quote": "左邊視覺上看起來好像比較好？因為沒有下底線的話可能用比較大的字比較能區分主次？",
+          "ref": "轉述自協調者對話 2026-12-29T14:22Z 左右;「左邊」= 標題 16"
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "我覺得符合我們ds一致的設計語言就可以照你建議，此外我好奇我們就地編輯hover到可以輸入的區塊是有灰底的嗎？",
+          "state": "split",
+          "parts": [
+            {
+              "text": "我覺得符合我們ds一致的設計語言就可以照你建議，",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/Calendar/calendar.spec.md:366",
+                  "anchor": "**最後一欄 → 底 = `loose`(16)**"
+                },
+                {
+                  "at": "packages/design-system/src/components/Calendar/calendar.spec.md:400",
+                  "anchor": "**寬** = 344("
+                }
+              ],
+              "reason": "「符合我們ds一致的設計語言就可以照你建議」:有條件的同意。間距全用共用的 tight / loose,欄與欄回到一般表單的通則,條件成立"
+            },
+            {
+              "text": "此外我好奇我們就地編輯hover到可以輸入的區塊是有灰底的嗎？",
+              "state": "landed",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/InlineEdit/inline-edit.spec.md:37",
+                  "anchor": "**灰色底色 `bg-neutral-hover`"
+                }
+              ],
+              "reason": "「就地編輯hover到可以輸入的區塊是有灰底的嗎」:有,規格寫明滑過是灰底"
+            }
+          ],
+          "reason": "一個同意、一個問句,分開寫",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的兩個核對者,2026-12-29:一個實量間距與寬、跑行事曆詳情的檢查與弄壞對照,一個從零掃規格漂移;規則登記補判後都必修 0。沒跑版面間距全量與行事曆其他區"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "確認有沒有而已",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/InlineEdit/inline-edit.spec.md:37",
+              "anchor": "**灰色底色 `bg-neutral-hover`"
+            }
+          ],
+          "reason": "「確認有沒有而已」:只要回答,不改東西",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的兩個核對者,2026-12-29:一個實量間距與寬、跑行事曆詳情的檢查與弄壞對照,一個從零掃規格漂移;規則登記補判後都必修 0。沒跑版面間距全量與行事曆其他區"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "確保相關規格SSOT 沒有漂移",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:138",
+              "anchor": "| DT-WIDTH-344(定) |"
+            }
+          ],
+          "reason": "「確保相關規格SSOT 沒有漂移」:沒參與的人從零掃過,規格、決定帳本、範例、檢查與規則登記都跟上;舊值只留在標明已取代的列",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的兩個核對者,2026-12-29:一個實量間距與寬、跑行事曆詳情的檢查與弄壞對照,一個從零掃規格漂移;規則登記補判後都必修 0。沒跑版面間距全量與行事曆其他區"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "話說這個行事曆詳情的 header 是否應該跟 popover 的 header是同一個ssot只是沒有下底線且標題距離第一個欄位是如我們所定義的loose?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:369",
+              "anchor": "標題字 16(`text-body-lg font-medium`,同 Dialog / Sheet 標題"
+            }
+          ],
+          "reason": "「header是同一個ssot只是沒有下底線且標題距離第一個欄位是如我們所定義的loose」:是同一個標題列;另外多一個差別,標題 16",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的兩個核對者,2026-12-29:一個實量間距與寬、跑行事曆詳情的檢查與弄壞對照,一個從零掃規格漂移;規則登記補判後都必修 0。沒跑版面間距全量與行事曆其他區"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "左邊視覺上看起來好像比較好？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:369",
+              "anchor": "標題字 16(`text-body-lg font-medium`,同 Dialog / Sheet 標題"
+            }
+          ],
+          "reason": "「左邊視覺上看起來好像比較好？」:問句,沒有要改;標題維持 16",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的兩個核對者,2026-12-29:一個實量間距與寬、跑行事曆詳情的檢查與弄壞對照,一個從零掃規格漂移;規則登記補判後都必修 0。沒跑版面間距全量與行事曆其他區"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "因為沒有下底線的話可能用比較大的字比較能區分主次？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:369",
+              "anchor": "標題字 16(`text-body-lg font-medium`,同 Dialog / Sheet 標題"
+            }
+          ],
+          "reason": "「因為沒有下底線的話可能用比較大的字比較能區分主次？」:問句,沒有要改;標題維持 16",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的兩個核對者,2026-12-29:一個實量間距與寬、跑行事曆詳情的檢查與弄壞對照,一個從零掃規格漂移;規則登記補判後都必修 0。沒跑版面間距全量與行事曆其他區"
+          }
+        }
+      ]
     }
   ],
   "nonTaskPrompts": [
