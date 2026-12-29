@@ -167,7 +167,9 @@ const ROUNDED_CLIP_CSS = '[data-data-table-outer]{border-radius:4px !important;o
 // 外框四條細邊與焦點框疊畫(data-table.css `.dtFrameEdge`、`[data-data-table-outer]::after`)各自的層一起拿掉(併成一片、又蓋滿整張表),小東西才併得進去;直捲軸、把手、直捲軸頂端那一塊三個對照組都要先拿掉它
 const RING_MERGED_CSS = '.dtFrameEdge,[data-data-table-outer]::after{will-change:auto !important}'
 // `overflow:hidden`:Chrome 159 起捲動盒一律自己一層,只拿掉 will-change 併不進去;不能捲才會併(147 兩種寫法都併)
-const VPROXY_MERGED_CSS = RING_MERGED_CSS + '[data-datatable-vscroll-proxy]{will-change:auto !important;overflow:hidden !important}'
+// 外框改回蓋滿整張表的一整片:四條細邊沒有東西蓋住整張表,直捲軸只會併進旁邊的小東西,判得出來(2026-12-29 四條細邊起,只拿掉各自的層已經弄不壞)
+const RING_WHOLE_CSS = '.dtFrameEdge{display:none !important}[data-data-table-outer]::after{box-shadow:inset 0 0 0 1px var(--divider) !important}'
+const VPROXY_MERGED_CSS = RING_MERGED_CSS + RING_WHOLE_CSS + '[data-datatable-vscroll-proxy]{will-change:auto !important;overflow:hidden !important}'
 // S0d:產品在表格上面疊東西(排在表格後面、絕對定位、接指標)。表格自己的小東西各自一層擋不住這種;外框那一圈自己一層才擋得住
 const PRODUCT_OVERLAY = (on) => {
   document.querySelector('[data-s0d-overlay]')?.remove()
@@ -1143,7 +1145,7 @@ try {
         if (!ctrlOk) { failed++; controlBad++ }
         const merged = await scrollStartProbe(page, browser, { css: VPROXY_MERGED_CSS, follow: false })
         const mergedOk = !merged.error && merged.moved === WHEEL_TICKS && merged.mainHitTests > 0
-        console.log(`${mergedOk ? '✓' : '✗'} ${short} S0 對照組(拿掉直的浮動捲軸自己那一層):回主執行緒 ${merged.error ?? merged.mainHitTests} 次(要 > 0;量不到 = 這條的綠燈不構成證據)`)
+        console.log(`${mergedOk ? '✓' : '✗'} ${short} S0 對照組(外框改回一整片、又拿掉直的浮動捲軸自己那一層):回主執行緒 ${merged.error ?? merged.mainHitTests} 次(要 > 0;量不到 = 這條的綠燈不構成證據)`)
         if (!mergedOk) { failed++; controlBad++ }
         await page.evaluate(PRODUCT_OVERLAY, true)
         const over = await scrollStartProbe(page, browser)
