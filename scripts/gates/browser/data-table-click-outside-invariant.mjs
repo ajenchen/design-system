@@ -304,10 +304,10 @@ const MUTANTS = [
   },
   {
     id: 'kept-row-keeps-old-top',
-    what: '沿用的列不跟著換位置:上面的列長高,下面的列停在原處被壓住(只弄列高不會變的表;會變的表一打開就疊在一起,別的列量不成)',
+    what: '沿用的列不跟著換位置、量到真高時也不當場推開(placeGrownRows 會把它補回來):上面的列長高,下面的列停在原處被壓住(只弄列高不會變的表;會變的表一打開就疊在一起,別的列量不成)',
     file: 'components/DataTable/data-table.tsx',
     expectRed: ['W-rows-stay-stacked'],
-    apply: (src) => replaceOnce(src, /!sameDeps\(kept\.place, place\)/, '!sameDeps(rowsMayGrow ? kept.place : kept.place?.slice(1), rowsMayGrow ? place : place.slice(1))'),
+    apply: (src) => replaceOnce(replaceOnce(src, /!sameDeps\(kept\.place, place\)/, '!sameDeps(rowsMayGrow ? kept.place : kept.place?.slice(1), rowsMayGrow ? place : place.slice(1))'), /(!shellRef\.current\.resized \|\| !useVirtual)\) return/, '$1 || !rowsMayGrow) return'),
   },
   {
     id: 'virtual-starts-empty',
