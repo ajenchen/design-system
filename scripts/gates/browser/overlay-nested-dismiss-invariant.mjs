@@ -2630,7 +2630,8 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /!pressedIn\(el\) && el\?\.contains\(focus!\) \? focus! : el/, 'el') },
   { id: 'mask-back-any-press', group: 'mask', what: '不看按在框外還是框裡:按框裡別處離開那一欄再打開的,留下來也被送回那一欄', file: 'lib/overlay-focus-return.ts', red: ['O-mask-back', 'O-mask-back-sheet', 'O-mask-back-coexist'],
     apply: (src) => replaceOnce(src, /!pressedIn\(el\) && (?=el\?\.contains)/, '') },
-  { id: 'mask-coexist-inert', group: 'mask', what: '並存對話框自己的遮罩也被停用,按下去穿過它打到頁面(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-mask-coexist', 'O-mask-coexist-outer'],
+  // 疊兩個時點暗處也一樣:那一下穿過上面那張遮罩打到頁面,上面那個關了、焦點卻掉到頁面,沒有回到打開它的那一顆
+  { id: 'mask-coexist-inert', group: 'mask', what: '並存對話框自己的遮罩也被停用,按下去穿過它打到頁面(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-mask-coexist', 'O-mask-coexist-outer', 'O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-nested'],
     apply: (src) => replaceOnce(src, /\.\.\.\(self \? partsOf\(self\) : \[\]\), /, '') },
   // AI 面板的遮罩也被當成旁邊那個對話框的 → 先被接走、面板自己不處理,焦點沒到外框
   { id: 'mask-coexist-beside', group: 'mask', what: '並存的遮罩只找旁邊那一個,分兩段時外段旁邊不是對話框', file: 'lib/press-run.ts', red: ['O-mask-coexist-outer', 'O-mask-agent-over'],
@@ -2680,17 +2681,20 @@ const OPEN_MUTANTS = [
   { id: 'over-load-late', group: 'mask', what: '只看打開的那一刻:一進頁面就兩層都開著時,底下那個還沒掛上,上面那個照並存開、被蓋住(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-over-own', 'O-over-load', 'O-ask-open', 'O-load-order'],
     apply: (src) => replaceOnce(replaceOnce(src, /, opening = useOpening\(open\)\n/, ', opening = useOpening(open), atOpen = React.useMemo(() => !!document.querySelector(\'[data-overlay-host] [data-state="open"]\'), [open])\n'), /forced = wants && hasModalBelow/, 'forced = wants && atOpen && hasModalBelow') },
   // 同一下打開的都算底下 → 一起再打開的兩層也反過來
-  { id: 'ask-counts-below', group: 'mask', what: '頁面上有的對話框都算底下,不管誰先掛上:打開的同一下跳出來的確認框也算,並存的那一個變成一般對話框、蓋在確認框上面(修前)', file: 'lib/overlay-order.ts', red: ['O-ask-open', 'O-ask-frame', 'O-reopen-on-top', 'O-stack-three'],
-    apply: (src) => replaceOnce(src, /opensBelow\(layer\)\.some\(\(\{ level \}\) => level === MODAL_LEVEL\)/, 'layers.some((under) => under !== layer && !!under.host)') },
+  // 現在一個掛好才輪到下一個,判的那一刻後面的還沒登記,名單上看不到 → 改記同一下打開了幾個,才回到修前。並存的疊在一起(一進頁面就開著、一起重開)是同一個原因
+  { id: 'ask-counts-below', group: 'mask', what: '同一下打開的都算底下,不管誰先掛上:跳出來的確認框、疊在上面的那一個也算,並存的那一個變成一般對話框,AI 助理按不到(修前)', file: 'lib/overlay-order.ts', red: ['O-ask-open', 'O-stack-load', 'O-reopen-both'],
+    apply: (src) => replaceOnce(replaceOnce(src, /some\(\(\{ level \}\) => level === MODAL_LEVEL\)/, '$& || sameTurn.get(layer.opening?.at as object)! > 1'), /  opening\.at = now[^\n]*\n/, '$&  sameTurn.set(now!, (sameTurn.get(now!) ?? 0) + 1)\n').replace('let turns = 0', 'const sameTurn = new WeakMap<object, number>()\nlet turns = 0') },
   { id: 'ask-mask-inert', group: 'mask', what: '同一下跳出來的確認框,前面那片遮罩沒有一起留著:按 AI 助理會穿過去(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-ask-open'],
     apply: (src) => replaceOnce(src, /layersBeside\(self\)\.flatMap\(partsOf\)/, 'layersBeside(self).flatMap(({ body }) => body ?? [])') },
   // 遮罩不跟本體同一個傳送門 → 「遮罩緊排在本體前面」那一列也紅
   { id: 'viewer-mask-early', group: 'mask', what: '檢視器的並存遮罩自己一個傳送門、比本體早一輪掛上:並排寫在前面的確認框反而後登記,檢視器被它蓋住(修前)', file: 'components/FileViewer/file-viewer.tsx', red: ['O-ask-open', 'O-reopen-on-top'],
     apply: (src) => replaceOnce(replaceOnce(src, /<CoexistenceMask keep=[^\n]*\/>/, '<i hidden />'), /<ViewerPortal container=\{forced [^\n]*>/, '{persistentElements ? <ViewerPortal container={portalContainer}><CoexistenceMask keep={persistentElements} maskContainer={maskContainer} data-theme=\"dark\" /><i hidden /></ViewerPortal> : null}\n$&') },
   // 同一下打開的兩層互相停用 → 收到一半一起再打開的那幾格,上面那層也按不到
-  { id: 'stack-load-off', group: 'mask', what: '第一次停用時不管先後:一進頁面就疊著的兩個並存對話框互相停用,兩個都不能用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-over-load', 'O-stack-load', 'O-ask-open', 'O-ask-frame', 'O-reopen-on-top'],
-    apply: (src) => replaceOnce(src, /\.\.\.others\(\)\]/, '...(last ? others() : mountedOf(keep).slice(1))]') },
-  { id: 'stack-covers-agent', group: 'mask', what: '底下是並存的也算底下有一般對話框:上面那個照一般開、把 AI 助理蓋住', file: 'lib/overlay-order.ts', red: ['O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-nested', 'O-stack-viewer', 'O-stack-load', 'O-reopen-over', 'O-stack-three'],
+  // 底下是一般對話框的(`O-over-load`)不在這裡:上面那個照一般開,兩個都不停用別人;那一列由 `over-modal-under` 弄紅
+  { id: 'stack-load-off', group: 'mask', what: '同一下打開的不管先後:一進頁面就疊著的兩個並存對話框、同一下跳出來的確認框,上面那個被下面那個停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-stack-load', 'O-ask-open', 'O-ask-frame', 'O-reopen-on-top', 'O-reopen-both'],
+    apply: (src) => replaceOnce(src, /\.\.\.others\(\)\]/, '...others().filter((el) => !self || !layersAbove(self).some((over) => over.opening?.at && over.opening.at === self.opening?.at && partsOf(over).includes(el)))]') },
+  // 兩個並存的一起重開也是疊著的 → 上面那個照一般開,AI 助理停用
+  { id: 'stack-covers-agent', group: 'mask', what: '底下是並存的也算底下有一般對話框:上面那個照一般開、把 AI 助理蓋住', file: 'lib/overlay-order.ts', red: ['O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-nested', 'O-stack-viewer', 'O-stack-load', 'O-reopen-over', 'O-reopen-both', 'O-stack-three'],
     apply: (src) => replaceOnce(src, /opensBelow\(layer\)\.some\(\(\{ level \}\) => level === MODAL_LEVEL\)/, 'opensBelow(layer).length > 0') },
   { id: 'stack-dim-each', group: 'mask', what: '疊三個時每一張並存遮罩都上色:最底下的暗兩次', file: 'lib/overlay-coexistence.ts', red: ['O-stack-three'],
     apply: (src) => replaceOnce(src, /, shade = muted && 'bg-transparent'/, ", shade = muted && ''") },
