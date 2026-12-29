@@ -2540,6 +2540,8 @@
         {"paths":["packages/design-system/src/components/WidthContainer/width-container.stories.tsx","packages/design-system/src/components/WidthContainer/width-container.principles.stories.tsx","packages/design-system/ds-story-manifest.json"],"reason":"WidthContainer 範例:新增 1 則只給量測閘的 test-only 範例(超大對話框裡比較窄的一頁),使用指引寫清楚浮層分成幾頁、寬窄不同時每一頁各自選寬;範例清單跟著重生。元件畫面與 API 由同一版 updated 那一條交代,這幾個檔本身不改任何元件。","backlog":["BL-630"]},
         {"backlog":["BL-1037"],"reason":"只拿掉兩則只給檢查用的範例,規格補一句理由;元件與公開範例的畫面不變。"},
         {"paths":["packages/design-system/src/components/DataTable/data-table.tsx","packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md"],"backlog":["BL-1500"],"reason":"按住直捲軸快速拖動時,拖的過程看得到字。這是這一版中途改成單一捲動區帶出來的退步,發布前修好;0.1.0-beta.167 本來就有字,升版不用改。"},
+        {"paths":["packages/design-system/src/components/DataTable/data-table.tsx"],"backlog":["BL-1502"],"reason":"有換行欄、列很多的表,拖直捲軸或按 PageDown 時,新出現的列不再有一瞬間疊在一起。升版不用改。"},
+        {"paths":["packages/design-system/src/components/DataTable/data-table.tsx"],"backlog":["BL-1504"],"reason":"焦點在表格本身、不在列裡時,按住 PageDown、或很快連按兩次跳很遠的鍵,不再先看到多數列是灰條。焦點在列裡(例如剛勾過勾選框、正在編輯一格)、瀏覽器開著平滑捲動時,還是會有一段灰條。升版不用改。"},
         {"backlog":["BL-902"],"reason":"這一版中途改成單一捲動盒帶出來的退步,發布前都修好了;跟上一版相比看得到的差別,已經寫在 DataTable.single-scroll-box、DataTable.firefox-native-scrollbar-color、DataTable.wheel-over-drag-handle、DataTable.horizontal-overscroll-chains 四條。這一條只登記待辦做完。"},
         {"backlog":["BL-862"],"reason":"AI 推的畫面改動逐件給使用者看過,清單清到 0;這是交件與合回的紀錄,元件、範例與畫面都沒有動。"},
         {"backlog":["BL-1041"],"reason":"只改範例的一句說明,元件與畫面都沒有變"},
