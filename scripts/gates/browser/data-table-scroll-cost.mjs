@@ -551,7 +551,7 @@ const leadingEdgeProbe = async (page, css = '') => {
   } finally { await cdp.detach().catch(() => {}); if (style) await style.evaluate((n) => n.remove()).catch(() => {}) }
 }
 // 掛著列的那一層不能整層不透明(2026-12-29;data-table-scroll-performance.spec.md「骨架只有一塊」):整層不透明時,瀏覽器把還沒畫好的磚直接填成底色、不看底下,
-// 墊底的骨架就看不到。讀瀏覽器自己的判定(`contents_opaque`),與機器快慢無關;每個面板那一層用高度認(= 蓋住列的底一樣高)。對照組把底蓋到邊,必須量到整層不透明。
+// 墊底的骨架就看不到。讀瀏覽器自己的判定(`contents_opaque`),與機器快慢無關;用高度認(= 蓋住列的底一樣高)= 中間那一層;釘選欄的那一層從最頂鋪到底、底只蓋掛著的那一段,不可能整層不透明。對照組把底蓋到邊,必須量到整層不透明。
 const COVER_TO_EDGE_CSS = '[data-row-shell-cover]{left:0 !important;right:0 !important}'
 // 看得到的列底下那塊板子(`[data-row-shell-plate]`,2026-12-29)相反:要自己一層、整塊不透明,瀏覽器才會跳過底下被擋住的骨架。對照組把底改成透明,必須量到不是整塊不透明
 const PLATE_CLEAR_CSS = '[data-row-shell-plate]{background-color:transparent !important}'
@@ -601,6 +601,27 @@ const bedLayerProbe = async (page, { mixed: mix = false } = {}) => {
     }
     return bands
   } finally { await cdp.detach().catch(() => {}); if (mix) await page.evaluate(() => { for (const w of document.querySelectorAll('[data-probe-word]')) w.remove() }).catch(() => {}) }
+}
+// 釘選欄的列那一層從最頂鋪到底(2026-12-29;data-table-scroll-performance.spec.md「骨架只有一塊」):只包住掛著的列時,每換一批列起點就移、整層的磚重畫,
+// 釘選欄比中間慢一步、露出骨架。讀瀏覽器實際分的那一層多高(與機器快慢無關);對照組把撐開它的那條線拿掉,必須量到只剩掛著的列那麼高。
+const SPAN_OFF_CSS = '[data-row-shell-span]{display:none !important}'
+const pinnedLayerSpans = async (page, css = '') => {
+  const style = css ? await page.addStyleTag({ content: css }) : null, cdp = await page.context().newCDPSession(page)
+  let layers = []
+  cdp.on('LayerTree.layerTreeDidChange', (e) => { if (e.layers?.length) layers = e.layers })
+  try {
+    await cdp.send('DOM.enable'); await cdp.send('LayerTree.enable')
+    await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop += 400 }); await untilSettled(page)
+    const { root } = await cdp.send('DOM.getDocument', { depth: 0 }), out = []
+    const whole = await page.evaluate(() => document.querySelector('[data-datatable-rows]').getBoundingClientRect().height)
+    for (const side of ['left', 'right']) {
+      const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: `[data-datatable-panel="${side}"] > :is([data-row-shell-span],[data-row-shell-cover],[data-row-index])` })
+      const owners = new Set(); for (const nodeId of nodeIds) owners.add((await cdp.send('DOM.describeNode', { nodeId })).node.backendNodeId)
+      const own = layers.filter((l) => l.drawsContent && owners.has(l.backendNodeId))
+      if (nodeIds.length) out.push({ side, layers: own.length, tall: Math.min(...own.map((l) => l.height)), whole })
+    }
+    return out
+  } finally { await cdp.detach().catch(() => {}); if (style) await style.evaluate((n) => n.remove()).catch(() => {}) }
 }
 /** 已掛載的列底下那一塊不透明的底:每個面板各一塊,上下緣 = 掛著的第一列 / 最後一列,疊在骨架底上面、列下面 */
 const FILL_MIN_WIDTH = 20000 // 40 欄 × 500px
@@ -1252,6 +1273,15 @@ try {
         console.log(`${plateOk ? '✓' : '✗'} S7 看得到的列底下有一塊自己一層、整塊不透明的板,瀏覽器跳過被擋住的骨架:${solid.plates} 塊裡 ${solid.plated} 塊(要全部,而且至少 1 塊)`)
         console.log(`${plateCtrlOk ? '✓' : '✗'} S7 對照組(板子的底改成透明):${plateCtrl.plates} 塊裡 ${plateCtrl.plated} 塊整塊不透明(要比上一條少;量不到 = 上一條的綠燈不構成證據)`)
         if (!plateCtrlOk) { failed++; controlBad++ }
+      }
+      const spans = await pinnedLayerSpans(page), spansCtrl = await pinnedLayerSpans(page, SPAN_OFF_CSS)
+      if (!spans.length || [...spans, ...spansCtrl].some((s) => !s.layers)) instrument('S7', `:釘選欄 ${spans.length} 個、讀到的層 ${[...spans, ...spansCtrl].map((s) => s.layers).join(' / ')} —— 沒量到釘選欄的列那一層`)
+      else {
+        const short = spans.filter((s) => Math.abs(s.tall - s.whole) > 1), ctrlOk = spansCtrl.every((s) => s.tall < s.whole / 2)
+        if (short.length) failed++
+        console.log(`${short.length ? '✗' : '✓'} S7 釘選欄的列那一層從最頂鋪到底,換列時磚留得住:${spans.map((s) => `${s.side} ${Math.round(s.tall)} / ${Math.round(s.whole)}px`).join('、')}(要相等)`)
+        console.log(`${ctrlOk ? '✓' : '✗'} S7 對照組(拿掉撐開那一層的線):${spansCtrl.map((s) => `${s.side} ${Math.round(s.tall)}px`).join('、')}(要不到一半;量不到 = 上一條的綠燈不構成證據)`)
+        if (!ctrlOk) { failed++; controlBad++ }
       }
       const bed = await bedLayerProbe(page), bedCtrl = await bedLayerProbe(page, { mixed: true })
       if (!bed.length || bed.some((b) => b.layers && !b.draws)) instrument('S7', `:骨架 ${bed.length} 條、讀到的繪製 ${bed.map((b) => b.draws).join(' / ')} 筆 —— 沒量到骨架那一層`)

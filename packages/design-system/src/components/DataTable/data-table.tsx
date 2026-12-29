@@ -7181,6 +7181,9 @@ function DataTableInner<TData extends RowData>(
       <>
         {skeletonBands(cols)}
         {plate && <div key="plate" aria-hidden="true" data-row-shell-plate="" className="dtMountedGround absolute inset-x-0" style={{ ...plate, pointerEvents: 'none', willChange: 'transform' }} />}
+        {/* 釘選欄的列那一層從最頂鋪到底:只包住掛著的列時,每換一批列起點就移,整層的磚重畫,左右兩區比中間慢一步、露出骨架。
+            瀏覽器照畫得到的範圍決定那一層多大,所以左緣要有一條真的會畫、看不出來的線。中間那一層很寬,撐高反而讓捲動變慢,不加 */}
+        {cols !== centerCols && mounted.length > 0 && <div key="span" aria-hidden="true" data-row-shell-span="" className="absolute inset-0" style={{ borderLeft: '1px solid color-mix(in srgb, var(--canvas) 1%, transparent)', pointerEvents: 'none' }} />}
         {mounted.map((seg, i) => <div key={`cover-${i}`} aria-hidden="true" data-row-shell-cover="" className="dtMountedGround absolute isolate inset-x-px" style={{ ...seg, pointerEvents: 'none' }} />)}
         {[...out.values()]}
       </>
