@@ -3298,9 +3298,12 @@ function DataTableInner<TData extends RowData>(
     setHasVOverflow(hasV)
     const vContent = Math.max(0, body.scrollHeight - hh)
     const bar = vBarRef.current
-    const wrote = syncedScrollRef.current.boxY, left = body.scrollHeight - body.clientHeight - body.scrollTop
+    const left = body.scrollHeight - body.clientHeight - body.scrollTop
+    // 內容變矮、瀏覽器把位置夾低,捲動事件還沒到:還貼在最底就先記成我們的,不然下一刻又長高會被當成有人捲走(2026-12-29)
+    if (bar?.end && left < 1) syncedScrollRef.current.boxY = body.scrollTop
+    const wrote = syncedScrollRef.current.boxY
     // 放開了(-1);按著時列數變了(捲到底載入更多);或手已經放開、位置不是我們最後寫的那個(產品捲到別處,捲動事件還沒到)—— 不貼回底
-    const letGo = bar && (bar.rows !== rowsRef.current.length || (overlayProxyStateRef.current.pressed !== 'y' && wrote != null && Math.abs(body.scrollTop - wrote) >= 1 && left >= 1))
+    const letGo = bar && (bar.rows !== rowsRef.current.length || (overlayProxyStateRef.current.pressed !== 'y' && wrote != null && Math.abs(body.scrollTop - wrote) >= 1))
     if (letGo) vBarRef.current = null
     if (bar && !letGo) {
       if (bar.end && left >= 1) {

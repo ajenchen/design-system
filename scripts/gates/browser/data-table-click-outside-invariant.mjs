@@ -2889,6 +2889,23 @@ const SOURCE_ROWS = [
       const sunk = await early(1, 0, true); await untilSettled(page, '先變矮再長高'); const regrown = await read()
       seen.push([`放開後內容先變矮再長高 離底 ${regrown.left}`, sunk.round === 1 && sunk.shrank >= 50 && regrown.left <= 1])
       if (!mutated && sunk.shrank < 50) throw new InstrumentError(`沒有做出「先變矮」:只矮了 ${sunk.shrank}`)
+      // 同一件事,但捲動事件還沒派送:在畫面更新前縮列容器(事件要到下一格才送),這一格的尺寸通知先量到「已夾低」;`wait` = 等事件到了才長高
+      const sag = async (wait) => {
+        await fresh(); await keepTimers(); await drag(down, false, true)
+        const got = await page.evaluate(async (wait) => {
+          await new Promise((done) => setTimeout(done, 400)) // 固定等待:讓拖到底的捲動事件與重畫都過完
+          const box = document.querySelector('[data-datatable-hscroll]'), inner = box.querySelector(':scope > div:not([role="presentation"])'), task = () => new Promise((done) => { const pipe = new MessageChannel(); pipe.port1.onmessage = done; pipe.port2.postMessage(0) }), frame = () => new Promise(requestAnimationFrame)
+          inner.style.overflow = 'clip'; const full = inner.offsetHeight, was = box.scrollTop; let events = 0; box.addEventListener('scroll', () => events++)
+          await frame(); inner.style.height = `${full - 100}px`; const sank = was - (box.scrollHeight - box.clientHeight), low = was - box.scrollTop, early = events
+          await task(); if (wait) { await frame(); await task() }
+          const seen = events; inner.style.height = `${full + 300}px`; await frame(); await frame()
+          return { sank, low, early, seen, kept: window.__kept.length }
+        }, wait)
+        await letTimerGo(); await untilSettled(page, '夾低後長高'); const end = await read()
+        if (!mutated && !(got.low >= 50 && got.low === got.sank && got.early === 0 && got.seen === (wait ? 1 : 0) && got.kept)) throw new InstrumentError(`沒有做出「夾低了、捲動事件${wait ? '到了' : '還沒到'}」:${JSON.stringify(got)}`)
+        return end.left
+      }
+      for (const wait of [true, false]) { const left = await sag(wait); seen.push([`夾低後捲動事件${wait ? '到了' : '還沒到'}就長高 離底 ${left}`, left <= 1]) }
       const long = await early(40)
       seen.push([`內容一直長 等 ${long.round} 輪${long.round < 40 ? '放手' : '還抓著'}`, long.round > 1 && long.round < 40])
       if (!mutated && (once.round !== 1 || once.grew < 100)) throw new InstrumentError(`沒有做出「計時器先到」:叫了 ${once.round} 個、長高 ${once.grew}`)
@@ -3544,6 +3561,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, / \|\| \(overlayProxyStateRef\.current\.pressed !== 'y' && wrote[^\n]*\n/, ')\n') },
   { id: 'bar-clamp-as-user', group: 'jump', what: '內容變矮時瀏覽器夾低位置,那一次捲動被當成有人捲走,再長高就停在半路(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /\n +if \(vBarRef\.current\?\.end && [^\n]*\n/, '\n') },
+  { id: 'bar-clamp-before-event', group: 'jump', what: '瀏覽器夾低位置後、捲動事件還沒到就量:被當成有人捲走,再長高就停在半路(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
+    apply: (src) => replaceOnce(src, /\n +if \(bar\?\.end && left < 1\) [^\n]*\n/, '\n') },
   { id: 'bar-end-after-release', group: 'jump', what: '放開後使用者自己往上滾,還一直貼著底', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /\n +letGoOfBar\(true\)\n/, '\n') },
   { id: 'bar-held-by-other', group: 'jump', what: '剛放開直捲軸就按住橫捲軸:放開橫的不收尾,直捲軸一直停在按著時的總高,拇指跟表身對不上', file: DATA_TABLE, red: ['Q-bar-bottom'],
