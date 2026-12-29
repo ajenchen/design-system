@@ -41,6 +41,8 @@
  *      漸層底而產品沒有宣告:沒有單一顏色可墊,要跟放在頁面上一模一樣(data-table.spec.md「Header」底色那段;透出漸層會讓黏住的部分透明)
  *
  *   S7 暗色主題,容器底色漸變的途中(2026-12-26):每換一次顏色,瀏覽器重算樣式的元素不到整張表的四分之一。讀瀏覽器自己的紀錄(每次重算幾個元素),不看時間。
+ *      只算漸變往前走那一段(2026-12-29):S6 量底色時橫捲過一次,表格停下後會補掛捲動用的列(5 → 10 列,規格 data-table-scroll-performance.spec.md),
+ *      那一趟重算整張表,晚 0.2–0.4 秒才來,有時落在錄的這一段裡 → 時紅時綠。所以先等那批列真的掛上,再錄;錄到的也只算記號之後的。
  *      修前顏色寫成根節點上會往下繼承的變數,每一格整張表重算:1,000 列 × 16 欄的表 400 毫秒的漸變只換了 7 階、落後容器四成,0.1.0-beta.167 沒有這個問題
  *
  *   S8 同一段漸變:每走一步,捲動盒的底與最外那一圈外框線底下的顏色都要是同一個(那一圈是偽元素,另外寫;漏掉時整段停在舊顏色,走完才一次跳過去)
@@ -264,6 +266,14 @@ const GROUND_SABOTAGE = {
   庚: { css: '[data-data-table-outer]{--dt-underlay:#8a3f5f !important}', only: '漸層底,產品沒有宣告' },
 }
 
+const mountedRows = (page) => page.evaluate(() => document.querySelectorAll('[data-datatable-panel="center"] > [data-row-index]').length)
+/** 橫捲停下之後補掛的那批列真的掛上了(掛著的列比捲動前多),再等其他動畫停、過兩格。等的是列本身,不是一段時間;等不到 = 儀器失效 */
+async function untilRowsFilled(page, before) {
+  await page.waitForFunction((n) => document.querySelectorAll('[data-datatable-panel="center"] > [data-row-index]').length > n, before, { timeout: 10_000 })
+    .catch(() => { throw new StoryRenderInstrumentError({ storyId: STORY, kind: 'wait-for-timeout', reason: `S7:橫捲停下 10 秒後,掛著的列還是捲動前的 ${before} 列(停下後不再補掛列了?照新的行為改這個等待)` }) })
+  await othersSettled(page)
+}
+
 /** 錄下 `act` 那一段的重算紀錄。`startTracing` 回來時頁面那邊可能還沒開始錄:`act` 的第一行先放一個記號(MARK),錄到記號才算有錄到整段;
  * 沒有就 `undo` 還原後重錄。看的只是有沒有開始錄,不看量到幾趟。沒有記號時開頭那一趟會漏掉:1 趟讀成 0 趟,該紅的 2 趟也會讀成 1 趟(2026-12-29) */
 const MARK = 'recording-from-here'
@@ -302,7 +312,8 @@ async function walkFading(browser, page, broken) {
     if (broken === 'onRoot') root.style.removeProperty('--dt-underlay')
     return { total: root.querySelectorAll('*').length, colors: seen.size, behind }
   }, [broken, MARK]))
-  const counts = traceEvents.filter((e) => e.name === 'UpdateLayoutTree' && e.args?.elementCount).map((e) => e.args.elementCount)
+  const from = traceEvents.find((e) => e.name === MARK).ts // 記號之前的重算不是漸變引起的
+  const counts = traceEvents.filter((e) => e.name === 'UpdateLayoutTree' && e.args?.elementCount && e.ts >= from).map((e) => e.args.elementCount)
   // 顏色真的一路在換、也真的讀到重算紀錄,才算量到
   if (colors < 3 || !counts.length) throw new StoryRenderInstrumentError({ storyId: STORY, kind: 'wait-for-timeout', reason: `S7:漸變往前走六步,表格只換了 ${colors} 種顏色、讀到 ${counts.length} 筆重算紀錄` })
   const most = Math.max(...counts), light = most * 4 < total
@@ -585,6 +596,7 @@ async function measureGrounds({ grounds = GROUNDS, blockRun = false, sabotage = 
         }
       })
       const put = (key, shot) => results[key].push({ id: ground.id, ...judgeGround(ground, at, shot, want) })
+      const rowsBefore = await mountedRows(page)
       const now = await shootGround(page, quiet)
       const want = await withCss(page, BARE_CSS + (ground.pageLike ? `html ${HOLDER}{background:none !important}` : ''), '拿掉實底', async () => PNG.sync.read(await page.screenshot()), quiet)
       put('now', now)
@@ -592,6 +604,7 @@ async function measureGrounds({ grounds = GROUNDS, blockRun = false, sabotage = 
         if (!only || only === ground.id) put(name, await withCss(page, css, `對照組 ${name}`, () => shootGround(page, quiet), quiet))
       }
       if (ground.fade && !blockRun) {
+        await untilRowsFilled(page, rowsBefore)
         results.fading.push(...await walkFading(browser, page))
         if (SELFTEST) {
           results.辛.push(...await walkFading(browser, page, 'onRoot'))
