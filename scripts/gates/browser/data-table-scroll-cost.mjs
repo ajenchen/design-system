@@ -23,6 +23,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一列一列捲 24 步,骨架底重畫的磚 ≤ 40 塊,而且每個面板掛著的列底下都有一塊不透明的底剛好蓋住骨架底」 value:BED_TILE_BUDGET
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「截圖的表身不准有任何一帶(40px)露出底色」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「捲動時的骨架,色條長短每 7 列一輪」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「跟著內容捲的每一帶都要是瀏覽器自己的一個圖層(`will-change: transform`),不跟真列同一層」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**直的那條浮動捲軸自己一個合成層**」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**捲動盒自己有不透明的純色底**(`data-table.css` `[data-datatable-hscroll]` 的 `background-color`;2026-12-23)」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**外框那一圈自己一個合成層**」
@@ -65,6 +66,7 @@
  *        一次滾 6,000px,任何一張截圖的表身有一整帶(40px)露出底色 → 紅;沒捲到、沒有截圖 = 儀器失效(紅);
  *        兩個對照組(藏掉墊底的骨架、上面那幾帶的底蓋到邊)任一個看不到露底色 = 紅,--selftest 車道也紅。
  *        一次跳 1–12 列(7 除外),只看骨架的截圖跟跳之前完全相同 → 紅;沒捲到位 = 儀器失效(紅);對照組(每一列改回一樣長)量不到相同 = 紅,--selftest 車道也紅。
+ *        跟著內容捲的骨架,那一層裡畫了底與線以外的東西(字、圖、圓角 = 真列混進來)、或根本沒有自己的層 → 紅;讀不到那一層的繪製 = 儀器失效(紅);對照組(拿掉那一層的宣告)有任一條量不到混在一起 = 紅,--selftest 車道也紅。
  *        S1:原本掛著的列裡有節點被增刪、或單次樣式重算超過 300 個元素、或新換進來的列掛上之後裡面又有節點被增刪(= 先畫輕量版、停下再換成完整版;
  *        2026-12-19 加)→ 紅;捲動盒沒動 / 沒看到新節點 / 追蹤裡沒有樣式重算 = 儀器失效(紅);
  *        S1 三個對照組(根節點加回 :has() 規則必須量到超標;捲動時在舊列裡加減一個節點必須數得到;把「慢速捲動新列直接畫完整版」關掉必須數得到新列被換)
@@ -541,6 +543,38 @@ const leadingEdgeProbe = async (page, css = '') => {
       return out
     }, { shots, band })
     return { moved, shots: shots.length, bare: bare.filter((n) => n > 0).length, worst: Math.max(0, ...bare) }
+  } finally { await cdp.detach().catch(() => {}); if (style) await style.evaluate((n) => n.remove()).catch(() => {}) }
+}
+// 骨架自己一層,不跟真列同一層(2026-12-29;data-table-scroll-performance.spec.md「骨架自己一層」)。
+// 同一層時,列的磚每次重畫都要把被蓋住、看不見的骨架一起重畫;沒有顯示卡加速的電腦,一張畫面因此貴好幾倍。
+// 讀的是性質本身(與機器快慢無關):把瀏覽器替骨架分的那一層實際畫了什麼一筆一筆讀出來,只准有底與線;出現字、圖、圓角 = 真列混在同一層。
+// 只看「骨架有沒有自己的層」分不出來:混在一起的那一層,瀏覽器一樣掛在骨架名下。對照組拿掉那一層的宣告,必須每一條都量到混在一起。
+const BED_MERGED_CSS = '[data-row-shell-band]:not([data-row-shell-band="under"]){will-change:auto !important}'
+const BED_DRAWS = /^(save|restore|translate|scale|concat|concat44|setMatrix|clipRect|drawPaint|drawRect|drawPath|drawLine|drawPoints)$/u
+const bedLayerProbe = async (page, css = '') => {
+  const style = css ? await page.addStyleTag({ content: css }) : null
+  const cdp = await page.context().newCDPSession(page)
+  let layers = []
+  cdp.on('LayerTree.layerTreeDidChange', (e) => { if (e.layers?.length) layers = e.layers })
+  try {
+    await cdp.send('DOM.enable'); await cdp.send('LayerTree.enable')
+    // 捲一列讓瀏覽器重新送一次圖層
+    await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop += 40 })
+    await untilSettled(page)
+    const { root } = await cdp.send('DOM.getDocument', { depth: 0 })
+    const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-row-shell-band]:not([data-row-shell-band="under"]):not([data-row-shell-band="loading"])' })
+    const bands = []
+    for (const nodeId of nodeIds) {
+      const { backendNodeId } = (await cdp.send('DOM.describeNode', { nodeId })).node
+      const own = layers.filter((l) => l.drawsContent && l.backendNodeId === backendNodeId), mixed = new Set(); let draws = 0
+      for (const { layerId } of own) {
+        const { snapshotId } = await cdp.send('LayerTree.makeSnapshot', { layerId })
+        const { commandLog } = await cdp.send('LayerTree.snapshotCommandLog', { snapshotId })
+        for (const { method } of commandLog) { draws++; if (!BED_DRAWS.test(method)) mixed.add(method) }
+      }
+      bands.push({ layers: own.length, draws, mixed: [...mixed] })
+    }
+    return bands
   } finally { await cdp.detach().catch(() => {}); if (style) await style.evaluate((n) => n.remove()).catch(() => {}) }
 }
 /** 已掛載的列底下那一塊不透明的底:每個面板各一塊,上下緣 = 掛著的第一列 / 最後一列,疊在骨架底上面、列下面 */
@@ -1174,6 +1208,15 @@ try {
           console.log(`${ctrl.bare ? '✓' : '✗'} S7 對照組(${what}):${ctrl.shots} 張截圖裡露出底色 ${ctrl.bare} 張(要 > 0;量不到 = 上一條的綠燈不構成證據)`)
           if (!ctrl.bare) { failed++; controlBad++ }
         }
+      }
+      const bed = await bedLayerProbe(page), bedCtrl = await bedLayerProbe(page, BED_MERGED_CSS)
+      if (!bed.length || bed.some((b) => b.layers && !b.draws)) instrument('S7', `:骨架 ${bed.length} 條、讀到的繪製 ${bed.map((b) => b.draws).join(' / ')} 筆 —— 沒量到骨架那一層`)
+      else {
+        const bad = bed.filter((b) => !b.layers || b.mixed.length), ctrlOk = bedCtrl.length > 0 && bedCtrl.every((b) => !b.layers || b.mixed.length)
+        if (bad.length) failed++
+        console.log(`${bad.length ? '✗' : '✓'} S7 骨架自己一層,不跟真列同一層:${bed.length} 條裡 ${bad.length} 條混了別的東西(要 0)${bad.map((b) => `;${b.layers ? `同一層裡還畫了 ${b.mixed.join('、')}` : '沒有自己的層'}`).join('')}`)
+        console.log(`${ctrlOk ? '✓' : '✗'} S7 對照組(拿掉那一層的宣告):${bedCtrl.filter((b) => !b.layers || b.mixed.length).length} / ${bedCtrl.length} 條跟真列同一層(要全部;量不到 = 上一條的綠燈不構成證據)`)
+        if (!ctrlOk) { failed++; controlBad++ }
       }
       const bad = lanes.filter((l) => l.why)
       if (bad.length || !lanes.length) failed++
