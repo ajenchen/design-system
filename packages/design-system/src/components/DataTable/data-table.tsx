@@ -3298,8 +3298,9 @@ function DataTableInner<TData extends RowData>(
     setHasVOverflow(hasV)
     const vContent = Math.max(0, body.scrollHeight - hh)
     const bar = vBarRef.current
-    // 放開了(-1),或按著時列數變了(捲到底載入更多)
-    const letGo = bar && bar.rows !== rowsRef.current.length
+    const wrote = syncedScrollRef.current.boxY
+    // 放開了(-1);按著時列數變了(捲到底載入更多);或手已經放開、位置不是我們最後寫的那個(產品捲到別處,捲動事件還沒到)—— 不貼回底
+    const letGo = bar && (bar.rows !== rowsRef.current.length || (overlayProxyStateRef.current.pressed !== 'y' && wrote != null && Math.abs(body.scrollTop - wrote) >= 1))
     if (letGo) vBarRef.current = null
     if (bar && !letGo) {
       if (bar.end && body.scrollHeight - body.clientHeight - body.scrollTop >= 1) {
@@ -4324,7 +4325,8 @@ function DataTableInner<TData extends RowData>(
   /**
    * 放開直捲軸:等它停了(按軌道是平滑捲一頁)、貼著底的列也量完了,才換回真的高;使用者自己又捲了表身(`now`)就不等。
    * 放手前先量一次,還沒貼著底就貼回去再等:主執行緒忙的時候,這個計時器可能搶在「內容長高了」的通知之前,不量就停在半路(2026-12-29)。
-   * 內容一直在長的表等 20 輪就放手,不會一直抓著。
+   * 內容一直在長的表等 20 輪(每輪 150ms,最少 3 秒)就放手,不會一直抓著。【AI 推導】沒有外部出處:放慢 10 倍時量到一次重畫最久約 2 秒,3 秒蓋得過;
+   * 主執行緒忙的時候計時器不會跑,輪數不會白白用掉。再久,拇指就一直停在按著時的比例,跟表身對不上。
    */
   const letGoOfBar = React.useCallback((now?: boolean) => {
     const bar = vBarRef.current

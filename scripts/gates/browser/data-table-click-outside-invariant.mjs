@@ -2838,18 +2838,19 @@ const SOURCE_ROWS = [
       seen.push([`一口氣拖到底 離底 ${fast.left}`, fast.left <= 1])
       // 主執行緒忙:放開後的計時器比「內容長高了」的通知先到。先留住那個計時器,停住後讓最後一列長高,同一刻就叫它。
       // `rounds` > 1 = 內容一直在長:每長高一次就叫下一個計時器,看它幾輪後不再等(抓著不放的話永遠有下一個)
-      const early = async (rounds) => {
+      const early = async (rounds, by = 0) => {
         await fresh(); await page.evaluate(() => { const real = window.setTimeout; window.__kept = []; window.setTimeout = (fn, ms, ...rest) => (ms === 150 && window.__keep ? window.__kept.push(() => fn(...rest)) : real(fn, ms, ...rest)); window.__unkeep = () => { window.__keep = false; window.setTimeout = real } })
         await drag(down, false, true)
-        return page.evaluate(async (rounds) => {
+        return page.evaluate(async ([rounds, by]) => {
           await new Promise((done) => setTimeout(done, 400)) // 固定等待:過了「離上次帶動 150ms」,那個計時器這時叫才算數
           const box = document.querySelector('[data-datatable-hscroll]'), row = [...box.querySelectorAll('[data-row-index]')].reduce((a, b) => (+b.dataset.rowIndex >= +a.dataset.rowIndex ? b : a)), more = document.createElement('div'), was = box.scrollHeight
           ;(row.querySelector('[role="gridcell"]') ?? row).append(more)
+          if (by) box.scrollTop += by
           let round = 0
-          for (; round < rounds && window.__kept.length; round++) { more.style.height = `${300 * (round + 1)}px`; const now = window.__kept.splice(0); if (round === rounds - 1) window.__unkeep(); for (const fn of now) fn() }
+          for (; round < rounds && window.__kept.length; round++) { if (!by) more.style.height = `${300 * (round + 1)}px`; const now = window.__kept.splice(0); if (round === rounds - 1) window.__unkeep(); for (const fn of now) fn() }
           const waiting = window.__kept.length; window.__unkeep()
           return { round, waiting, grew: box.scrollHeight - was }
-        }, rounds)
+        }, [rounds, by])
       }
       const once = await early(1); await untilSettled(page, '計時器先到'); const late = await read()
       seen.push([`放開後計時器比長高的通知先到 離底 ${late.left}`, once.round === 1 && once.grew >= 100 && late.left <= 1])
@@ -2861,6 +2862,9 @@ const SOURCE_ROWS = [
       })
       await untilSettled(page, '上面的列也長高'); const held = await read()
       seen.push([`還沒放手時上下的列一起長高 離底 ${held.left}`, above.over && above.grew >= 100 && held.left <= 1])
+      // 放開後、捲動事件還沒到,產品自己把表捲到別處(例:「回到頂端」):計時器這時叫也不能拉回最底
+      const away = await early(1, -600); await untilSettled(page, '產品捲到別處'); const kept = await read()
+      seen.push([`放開後產品往上捲 600 離底 ${kept.left}`, away.round === 1 && kept.left >= 500])
       const long = await early(40)
       seen.push([`內容一直長 等 ${long.round} 輪${long.round < 40 ? '放手' : '還抓著'}`, long.round > 1 && long.round < 40])
       if (!mutated && (once.round !== 1 || once.grew < 100)) throw new InstrumentError(`沒有做出「計時器先到」:叫了 ${once.round} 個、長高 ${once.grew}`)
@@ -3503,6 +3507,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, / && \(bar\.waits = \(bar\.waits \?\? 0\) \+ 1\) < 20\)/, ')') },
   { id: 'bar-content-as-user', group: 'jump', what: '還沒放手時,虛擬化器替上面長高的列補位置,被當成使用者自己捲:提早放手,停在離底幾百(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /\n +if \(vBarRef\.current && synced\.boxY[^\n]*\n/, '\n') },
+  { id: 'bar-pulls-back', group: 'jump', what: '貼回底之前不看位置是不是自己寫的:放開後產品捲到別處,捲動事件還沒到就被拉回最底(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
+    apply: (src) => replaceOnce(src, / \|\| \(overlayProxyStateRef\.current\.pressed !== 'y' && wrote[^\n]*\n/, ')\n') },
   { id: 'bar-end-after-release', group: 'jump', what: '放開後使用者自己往上滾,還一直貼著底', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /\n +letGoOfBar\(true\)\n/, '\n') },
   { id: 'bar-held-by-other', group: 'jump', what: '剛放開直捲軸就按住橫捲軸:放開橫的不收尾,直捲軸一直停在按著時的總高,拇指跟表身對不上', file: DATA_TABLE, red: ['Q-bar-bottom'],
