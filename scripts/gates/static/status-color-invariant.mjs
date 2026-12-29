@@ -19,12 +19,12 @@
 // @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#狀態圖示 「DS 的元件都從這一份拿」
 // @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#狀態圖示 「**實心告訴你結果,線框可以按或看說明**」
 // @gate-contract
-//   保證: ① ProgressBar / CircularProgress / Steps / Calendar 八個檔的每一行(註解行也算)都沒有 --primary 家族的狀態填色寫法
+//   保證: ① ProgressBar / CircularProgress / Steps / Calendar 九個檔的每一行(註解行也算)都沒有 --primary 家族的狀態填色寫法
 //         (bg- / text- / border- / ring-primary、var(--primary…)、--primary-hover / --primary-active);寫了 status-color-allow: 的行除外。
 //         ② DS 原始碼與範本裡,從 lucide 拿的線框狀態圖示(圈起來的勾 / 叉 / 驚嘆號、三角驚嘆號、i,含 lucide 的別名)只當按得到的東西的
 //         `startIcon` / `endIcon`;其餘只有 OUTLINE_OK 登記的地方(處數 + 理由)。緊接在「完成 / 成功 / 失敗」前面的圖示是實心那一顆
 //         (單獨的 Check / X 也不行);規格與規則檔的範例碼同一條。
-//   紅: ① 有任一處、或八個檔有一個讀不到;② 線框圖示當狀態、結果字前面不是實心圖示、OUTLINE_OK 登記的處數對不上(多一處或過期)、
+//   紅: ① 有任一處、或九個檔有一個讀不到;② 線框圖示當狀態、結果字前面不是實心圖示、OUTLINE_OK 登記的處數對不上(多一處或過期)、
 //         status-icon.tsx 找不到四顆圖示 → 印出檔名:行號並 exit 1;配對測試在 progress-bar.tsx 末尾加一行含 bg-primary 的註解、
 //         再把它的圖示換回線框,本閘兩次都必須紅
 //   綠: 都乾淨時 exit 0;不讀時間,重複跑結果相同。看不到的:自己用 SVG 畫的線框狀態圖示、產品 repo 的程式
@@ -41,6 +41,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const GUARDED = [
   'packages/design-system/src/components/ProgressBar/progress-bar.tsx',
   'packages/design-system/src/components/CircularProgress/circular-progress.tsx',
+  'packages/design-system/src/components/CircularProgress/progress-ring.tsx', // 2026-12-26 那一圈(進度色)搬到這裡
   'packages/design-system/src/components/Steps/steps.tsx',
   'packages/design-system/src/components/Calendar/calendar.tsx',
   // 2026-12-03 BL-018:Calendar 本體拆檔,「今天」的填色(--info)與事件方塊逐字搬到下列檔 —— 一起守

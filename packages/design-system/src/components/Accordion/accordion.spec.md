@@ -74,7 +74,7 @@ Accordion 是**垂直堆疊、可收合的多區塊容器**——每個 item 由
 - **Content 文字**:次要閱讀色—— 主資訊在 trigger,展開內容是補充
 - **焦點框**:鍵盤 focus 畫內描邊(`focus-visible:focus-ring-inset`,往內 2px)—— trigger 撐滿標題列高,往外 +2px 會壓到下方內容區;幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」
 - **焦點框不壓字**:trigger 左右各補一個焦點框的位置 = 框寬 2px + `--stack-gap` 2px = 4px,再以同寬的負外距借回(`accordion.tsx` `ACCORDION_TRIGGER_FOCUS_ROOM_CLASS`)。結果:框內緣離字與箭頭 **2px**;平常畫面字的左緣仍對齊項目底線左端、箭頭右緣仍對齊底線右端,**零位移**,只有鍵盤聚焦時框落在字外 2px、左右比底線各寬出 4px
-  - 依據:user 2026-09-23 在日期格焦點框選 D 的理由「我會想要選D,因為 c的白線幾乎要切到文字了，你覺得呢？」(`ds-canonical/references/focus-sources.md`「這條規則的來源總帳(M36)」段逐字);手風琴標題照做 = user 2026-11-26 選「A:零位移補內距(推薦)」;4px 的拆法與負外距借回是 AI 推導。與分頁同一條(`../Tabs/tabs.spec.md`「焦點框不壓字」)
+  - 依據:user 2026-09-23 在日期格焦點框選 D 的理由:線不要貼到字(原話見 `ds-canonical/references/focus-sources.md`「這條規則的來源總帳(M36)」);手風琴標題照做 = user 2026-11-26 選「A:零位移補內距(推薦)」;4px 的拆法與負外距借回是 AI 推導。與分頁同一條(`../Tabs/tabs.spec.md`「焦點框不壓字」)
   - 閘:`scripts/gates/browser/focus-indicator-invariants.mjs` F7(框內緣到字 ≥ `--stack-gap`、字左緣 / 箭頭右緣 = 項目兩端;對照組 `--selftest-focus-room`)
 
 **為什麼 hover 不用底線**:shadcn 預設 trigger 帶 `hover:underline`(<https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/accordion.tsx#L37>),但 trigger 是就地展開本頁區塊、不是跳轉,不借用連結的底線訊號。改用文字色 tint 弱化仍保留可點擊提示 —— 完全不變色會讓使用者不確定能否點擊,「失去可點擊提示」的風險大於「被誤以為是 link」。
@@ -96,9 +96,9 @@ Accordion 是**垂直堆疊、可收合的多區塊容器**——每個 item 由
 ## A11y 預設
 
 Radix Accordion 自動處理:
-- **鍵盤**：Tab 到 trigger → Enter/Space 切換;ArrowUp/Down 在 trigger 間移動
+- **鍵盤**：Tab 到 trigger → Enter/Space 切換;ArrowUp/Down 在 trigger 間移動。只有上下疊:收到 `orientation="horizontal"` 也當直的,排法與方向鍵都不變【AI 推導 2026-12-28】
 - **ARIA**：trigger `aria-expanded` / `aria-controls` 自動設置,content `role="region"` + `aria-labelledby`
-- **焦點**：收合時焦點停在 trigger,不會跳到隱藏 content 內
+- **焦點**：收合時焦點停在 trigger,不會跳到隱藏 content 內。產品把焦點所在的那一段收起(例:按「存這一段」就收),焦點接到那一段的 trigger、捲進畫面;trigger 停用 → 它的下一站;整段拿掉、或產品自己把焦點搬走 → 不動
 
 Consumer 無需額外處理,保留 Radix `data-state` 屬性即可。
 
@@ -119,7 +119,7 @@ Consumer 無需額外處理,保留 Radix `data-state` 屬性即可。
 **Disabled**(Accordion 是 composite 家族,**非 Field 家族**——disabled 行為由 Radix Accordion 提供,不走 field-controls SSOT):
 
 - **Root `disabled`**:停用整個 accordion,所有 trigger 皆不可展開 / 聚焦。
-- **AccordionItem `disabled`**:停用單一 item——Radix 將 `disabled` 設在原生 `<button>` trigger 上,故該 trigger 鍵盤 Tab / ArrowUp/Down 會**略過**(原生 disabled 不可聚焦),點擊亦無反應;視覺上 trigger 文字 + chevron 切語義 `text-fg-disabled`(非降透明度,對齊 Button variant=text)。範例:設計規格「元件檢閱器」裡停用的那一段。
+- **AccordionItem `disabled`**:停用單一 item——Radix 將 `disabled` 設在原生 `<button>` trigger 上,故該 trigger 鍵盤 Tab / ArrowUp/Down 會**略過**(原生 disabled 不可聚焦),點擊亦無反應;視覺上 trigger 文字 + chevron 切語義 `text-fg-disabled`(非降透明度,對齊 Button variant=text)。正停在那個標題上時被停用:焦點留著、按了不展開,離開後才略過(`../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」);Root 停用照瀏覽器原生失去焦點。範例:設計規格「元件檢閱器」裡停用的那一段。
 
 **固定 anatomy(不支援 `asChild`)**:`AccordionTrigger` 恆渲染 `children + ChevronDown` 兩個子節點,`AccordionContent` 恆以內層 `<div className="pb-4">` 包住 children——兩者的型別皆已 `Omit<..., 'asChild'>`,**不對外開放 `asChild`**。理由:傳入會讓 Radix Slot 觸發 `React.Children.only` runtime 錯(Trigger 多子節點),或 consumer 元素無法成為 Content host(只 clone 內層 div)。需替換 host 結構時改自組 Radix Accordion。
 

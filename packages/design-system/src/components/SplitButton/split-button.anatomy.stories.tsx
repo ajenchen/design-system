@@ -161,6 +161,7 @@ export const Overview: Story = {
               ['size', "'xs' | 'sm' | 'md' | 'lg'", "'md'", '沒有傳時，先跟著所在的欄位或區域'],
               ['disabled', 'boolean', 'false', '兩半一起停用，不能只停一半'],
               ['disabledReason', 'string', '—', '停用的原因，滑過任一半都看得到'],
+              ['align', "'start' | 'end'", "'start'", '選單對齊整組的哪一邊。整組放在標題列或工具列的右側時傳 end'],
               ['open / defaultOpen', 'boolean', '—', '由外部控制選單開關，或一開始就打開。都不傳時元件自己管'],
               ['onOpenChange', '(open: boolean) => void', '—', '選單打開或關上時呼叫'],
             ].map(([p, t, d, desc]) => (

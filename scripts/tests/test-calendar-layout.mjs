@@ -763,11 +763,13 @@ const MIDNIGHT_BOXES = [
   [[1435, 1465, 1410, false], [25, MIDNIGHT_SPEC.slot - 2 * MIDNIGHT_SPEC.gap - MIDNIGHT_SPEC.line]],
   [[1435, 1465, 1410, true], [25, MIDNIGHT_SPEC.slot - 2 * MIDNIGHT_SPEC.gap - MIDNIGHT_SPEC.line]],
 ]
-const K_TABLE = [[40, 1], [61, 1], [88, 1], [89, 2], [116.96875, 2], [116.984375, 3], [117, 3], [157, 4], [228, 6], [229, 7]]
+// 第三個 = 量到的一列多高(不寫 = 24,瀏覽器字級 16);字級 20 時是 30:1 列 = 73、2 列 = 107、3 列 = 141
+const K_TABLE = [[40, 1], [61, 1], [88, 1], [89, 2], [116.96875, 2], [116.984375, 3], [117, 3], [157, 4], [228, 6], [229, 7],
+  [73, 1, 30], [106, 1, 30], [107, 2, 30], [140, 2, 30], [141, 3, 30], [157, 3, 30]]
 const K_ROWS = [
   ['M1', '格高 → 每格放得下幾列(含格最小高 61 = 1 列、剛好放滿、LayoutUnit 取整的邊界)', (geo) => {
     const b = []
-    expectEq(b, 'calendarRowsThatFit', K_TABLE.map(([h]) => geo.calendarRowsThatFit(h)), K_TABLE.map(([, k]) => k))
+    expectEq(b, 'calendarRowsThatFit', K_TABLE.map(([h, , row = 24]) => geo.calendarRowsThatFit(h, row)), K_TABLE.map(([, k]) => k))
     return b
   }],
   // 24:00 那一邊【MIDNIGHT-EXTEND(定)】(calendar-views.spec.md「事件方塊」位置):期望值照規格逐格手寫 —— 一格 30 分 = 29px、上下各離線 2、格線 1
@@ -795,9 +797,10 @@ function checkKWiring(src) {
   const bad = []
   const code = stripComments(src)
   const writes = code.match(/setMaxRows\(/g) ?? []
-  const fromHeight = /setMaxRows\(calendarRowsThatFit\((\w+)\.height\)\)/.exec(code)
-  if (writes.length !== 1 || !fromHeight) bad.push(`[M2] maxRows 的寫入點不是剛好一個「setMaxRows(calendarRowsThatFit(<量到的尺寸>.height))」(找到 ${writes.length} 個寫入點)`)
+  const fromHeight = /setMaxRows\(calendarRowsThatFit\((\w+)\.height, (\w+)\.height\)\)/.exec(code)
+  if (writes.length !== 1 || !fromHeight) bad.push(`[M2] maxRows 的寫入點不是剛好一個「setMaxRows(calendarRowsThatFit(<量到的格子>.height, <量到的日期列>.height))」(找到 ${writes.length} 個寫入點)`)
   else if (!new RegExp(`const ${fromHeight[1]} = layoutBorderBox\\(`).test(code)) bad.push(`[M2] 交給 calendarRowsThatFit 的 ${fromHeight[1]}.height 不是 layoutBorderBox(lib/layout-box.ts)量到的版面尺寸`)
+  else if (!new RegExp(`const ${fromHeight[2]} = layoutBorderBox\\(cell\\.firstElementChild`).test(code)) bad.push(`[M2] 交給 calendarRowsThatFit 的列高 ${fromHeight[2]}.height 不是量日期那一列得到的(瀏覽器字級調大時列會變高)`)
   if (!/const \[maxRows, setMaxRows\] = React\.useState/.test(code)) bad.push('[M3] 找不到 maxRows 狀態(const [maxRows, setMaxRows] = React.useState)')
   const call = /layoutMonth\(\{([^}]*)\}\)/.exec(code)
   if (!call || !/(^|[\s,{])maxRows(\s*[,}]|\s*$)/.test(call[1])) bad.push(`[M3] layoutMonth 收的 maxRows 不是那個狀態原樣:${call ? call[1].trim() : '找不到 layoutMonth({ … }) 呼叫'}`)
@@ -845,6 +848,9 @@ function checkTimeWiring(src, geo) {
   const count = (needle) => code.split(needle).length - 1
   const want = [['算 pastMidnightPx', PAST_MIDNIGHT], ['捲動區底下留那個高', PAST_MIDNIGHT_PAD], ['有超出時最後一格照畫底線', PAST_MIDNIGHT_LINE], ['方塊下緣不再把外框當 24:00 線', PAST_MIDNIGHT_BOX]]
   for (const [what, needle] of want) if (count(needle) !== 1) bad.push(`[W15] 時間格的 24:00 底邊沒有照 calendarPastMidnightPx(${what}:要剛好一處「${needle.replace(/\n\s*/g, ' ')}」,實得 ${count(needle)})`)
+  // W16:同一筆的起訖字算過就記住(量完欄寬重畫、每分鐘更新都會再問同一批;每次重算時,打開週檢視約慢 15%)
+  if (count('const text = known.get(key) ?? (') !== 1) bad.push('[W16] 時間區間字沒有記住算過的:timeRangeTextOf 每次重畫都把每一筆重算一遍')
+  if (count('const timeRangeText = React.useMemo(() => timeRangeTextOf(eventFormatters.time), [eventFormatters.time])') !== 1) bad.push('[W16] Calendar 本體沒有把 timeRangeTextOf 留著用(每次重畫換一支新的 = 記住的全丟)')
   if (count('calendarTimeBlockBox(') !== 1) bad.push(`[W15] calendarTimeBlockBox 呼叫不只一處(實得 ${count('calendarTimeBlockBox(')}):每一處都要讀 pastMidnightPx`)
   return bad
 }
@@ -1070,8 +1076,8 @@ if (!SELFTEST) {
   if (wiringBad.length === 0) console.log('✓ M2 / M3 靜態:calendar.tsx 的 maxRows 只有一個寫入點 = calendarRowsThatFit(layoutBorderBox 量到的格高),原樣交給 layoutMonth')
   else { console.log('✗ M2 / M3 靜態'); for (const x of wiringBad) console.log(`   - ${x}`); fail += wiringBad.length }
   const timeWiringBad = checkTimeWiring(calendarSource, geometrySource)
-  if (timeWiringBad.length === 0) console.log('✓ W12 / W13 / W15 靜態:時間格一道最窄 = CALENDAR_NARROW_COLUMN_MAX_PX(60)、欄寬 = 量到的那一欄、最短長度 = CALENDAR_TIME_EVENT_MIN_MINUTES = 一格 30 分,原樣交給 layoutTimeDay;每一塊至少一行;24:00 底下多留的高只讀 calendarPastMidnightPx(留高、24:00 線、方塊下緣三處)')
-  else { console.log('✗ W12 / W13 / W15 靜態'); for (const x of timeWiringBad) console.log(`   - ${x}`); fail += timeWiringBad.length }
+  if (timeWiringBad.length === 0) console.log('✓ W12 / W13 / W15 / W16 靜態:時間格一道最窄 = CALENDAR_NARROW_COLUMN_MAX_PX(60)、欄寬 = 量到的那一欄、最短長度 = CALENDAR_TIME_EVENT_MIN_MINUTES = 一格 30 分,原樣交給 layoutTimeDay;每一塊至少一行;24:00 底下多留的高只讀 calendarPastMidnightPx(留高、24:00 線、方塊下緣三處)')
+  else { console.log('✗ W12 / W13 / W15 / W16 靜態'); for (const x of timeWiringBad) console.log(`   - ${x}`); fail += timeWiringBad.length }
   const routeWiringBad = checkRouteWiring(calendarSource)
   if (routeWiringBad.length === 0) console.log('✓ R6 靜態:calendar.tsx 每一筆都點得開,開不開內建詳情只問 calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail);唯讀只接在詳情能不能改(detailEditable)')
   else { console.log('✗ R6 靜態'); for (const x of routeWiringBad) console.log(`   - ${x}`); fail += routeWiringBad.length }
@@ -1136,8 +1142,8 @@ const MUTANTS = [
   ['一端只有日期就推斷全天(「都」改成「任一」)', (s) => replaceOnce(s, '(isDateOnlyString(event.start) && isDateOnlyString(event.end))', '(isDateOnlyString(event.start) || isDateOnlyString(event.end))', '任一'), ['B2']],
   ['只有日期改走原生解析(UTC 午夜)', (s) => replaceOnce(s, 'if (dateOnly) return new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))', 'if (dateOnly) return new Date(value)', '原生解析'), ['A1']],
   ['不帶 offset 的時刻當 UTC', (s) => replaceOnce(s, '  const local = LOCAL_DATE_TIME.exec(value)\n', "  const local = null; if (LOCAL_DATE_TIME.test(value)) return new Date(value + 'Z')\n", '本地當 UTC'), ['A2', 'A3']],
-  ['車道一律往下疊(不找最低空車道)', (s) => replaceOnce(s, '    if (free) return lane\n', '', '往下疊'), ['F1']],
-  ['車道只看最後一天空不空', (s) => replaceOnce(s, '    for (let col = from; col <= to; col++) {\n      if (row[col]) {', '    for (let col = to; col <= to; col++) {\n      if (row[col]) {', '只看最後一天'), ['F2']],
+  ['車道一律往下疊(不找最低空車道)', (s) => replaceOnce(s, 'while (occupied[lane]?.slice(from, to + 1).some(Boolean)) lane++', 'while (occupied[lane]) lane++', '往下疊'), ['F1']],
+  ['車道只看最後一天空不空', (s) => replaceOnce(s, 'occupied[lane]?.slice(from, to + 1)', 'occupied[lane]?.slice(to, to + 1)', '只看最後一天'), ['F2']],
   ['每一天各自從 0 往下排(舊的逐日分桶)', (s) => replaceFunction(s, 'placeWeek', PER_DAY_STACKING, '逐日分桶'), ['F1', 'F3']],
   ['只落在被藏日子的事件夾到旁邊那一格', (s) => replaceOnce(s, '    if (from > to) continue\n', '    if (from > to) to = from\n', '夾到旁邊'), ['G2']],
   ['被藏的日子不切段(看得見的欄相鄰就連成一段)', (s) => replaceOnce(s, 'col > 0 && differenceInCalendarDays(day, days[col - 1]) === 1', 'col > 0', '不切段'), ['G2']],
@@ -1167,7 +1173,7 @@ MUTANTS.push(
   ['時間格:撐到最短長度後壓回 24:00(2026-12-09 前)', (s) => replaceOnce(s, 'const end = Math.max(rawEnd, start + options.minMinutes)', 'const end = Math.min(CALENDAR_DAY_MINUTES, Math.max(rawEnd, start + options.minMinutes))', '壓回'), ['W9', 'W14']],
   ['時間格:長條也進時間格', (s) => replaceOnce(s, "    if (entry.kind !== 'timed') continue\n", '', '長條'), ['W10']],
   ['詳情改開始:結束不跟著移(只改開始那一端)', (s) => replaceOnce(s, "  return { start: minuteString(nextStartAt), end: `${dayString(endDay)}T${hh}:${mm}`, allDay: false }", '  return { start: minuteString(nextStartAt), end: range[1], allDay: false }', '結束不跟'), ['T6']],
-  ['詳情改開始:長度用毫秒差(日光節約那天差一小時)', (s) => replaceOnce(s, 'const length = differenceInCalendarDays(end, start) * MINUTES_PER_DAY + minutesOfDay(end) - minutesOfDay(start)', 'const length = Math.round((end.getTime() - start.getTime()) / 60000)', '毫秒差'), ['T6']],
+  ['詳情改開始:長度用毫秒差(日光節約那天差一小時)', (s) => replaceOnce(s, 'const length = differenceInCalendarDays(end, start) * CALENDAR_DAY_MINUTES + wallMinute(end) - wallMinute(start)', 'const length = Math.round((end.getTime() - start.getTime()) / 60000)', '毫秒差'), ['T6']],
   ['詳情改結束:早於開始照樣交回', (s) => replaceOnce(s, 'return end.getTime() < start.getTime() ? null : ', 'return ', '早於開始'), ['T7']],
   ['點事件的去向:沒有 eventDetail 也開內建詳情', (s) => replaceOnce(s, '  if (!hasDetail) return false\n', '  if (!hasDetail) return true\n', '沒有詳情'), ['R1']],
   ['點事件的去向:沒傳 shouldOpenDetail 時預設不開', (s) => replaceOnce(s, 'shouldOpenDetail ? shouldOpenDetail(event) : true', 'shouldOpenDetail ? shouldOpenDetail(event) : false', '預設不開'), ['R2']],
@@ -1255,9 +1261,10 @@ for (const [i, [name, , expectRed]] of K_MUTANTS.entries()) {
 }
 if (checkKWiring(calendarSource).length) instrumentFail(`calendar.tsx 的 k 接線未突變時本身就紅:${checkKWiring(calendarSource).join(' / ')}`)
 const K_WIRING_MUTANTS = [
-  ['maxRows 寫死 3(不看格高)', (s) => replaceOnce(s, 'setMaxRows(calendarRowsThatFit(size.height))', 'setMaxRows(3)', '寫死 3'), /\[M2\]/],
+  ['maxRows 寫死 3(不看格高)', (s) => replaceOnce(s, 'setMaxRows(calendarRowsThatFit(size.height, dateRow.height))', 'setMaxRows(3)', '寫死 3'), /\[M2\]/],
+  ['列高寫死 24(不看量到的)', (s) => replaceOnce(s, 'calendarRowsThatFit(size.height, dateRow.height)', 'calendarRowsThatFit(size.height, 24)', '列高寫死'), /\[M2\]/],
   ['layoutMonth 收常數(不收量到的那個 k)', (s) => replaceOnce(s, 'events: normalizedEvents, maxRows, locale', 'events: normalizedEvents, maxRows: 3, locale', '收常數'), /\[M3\]/],
-  ['量格寬當格高', (s) => replaceOnce(s, 'calendarRowsThatFit(size.height)', 'calendarRowsThatFit(size.width)', '寬當高'), /\[M2\]/],
+  ['量格寬當格高', (s) => replaceOnce(s, 'calendarRowsThatFit(size.height, ', 'calendarRowsThatFit(size.width, ', '寬當高'), /\[M2\]/],
 ]
 for (const [name, mutate, pattern] of K_WIRING_MUTANTS) {
   const bad = checkKWiring(mutate(calendarSource))
@@ -1280,6 +1287,8 @@ const TIME_WIRING_MUTANTS = [
   ['有超出時 24:00 線照樣不畫(最後一格不看有沒有超出)', (s, g) => [replaceOnce(s, PAST_MIDNIGHT_LINE, "framed && lastRow && 'border-b-0',", '不畫線'), g], /\[W15\]/],
   ['方塊下緣照樣把外框當 24:00 線(有超出時 24:00 那一塊多 1)', (s, g) => [replaceOnce(s, PAST_MIDNIGHT_BOX, 'calendarTimeBlockBox(start, end, from, framed)', '外框當線'), g], /\[W15\]/],
   ['只看事件方塊、不看「+N」(收進「+N」的近午夜事件不多留)', (s, g) => [replaceOnce(s, '[...layout.pieces, ...layout.more]', '[...layout.pieces]', '不看 +N'), g], /\[W15\]/],
+  ['時間區間字每次重畫都重算', (s, g) => [replaceOnce(s, 'const text = known.get(key) ?? (', 'const text = (', '不記住'), g], /\[W16\]/],
+  ['每次重畫換一支新的時間區間字', (s, g) => [replaceOnce(s, 'React.useMemo(() => timeRangeTextOf(eventFormatters.time), [eventFormatters.time])', 'timeRangeTextOf(eventFormatters.time)', '換一支'), g], /\[W16\]/],
 ]
 for (const [name, mutate, pattern] of TIME_WIRING_MUTANTS) {
   const bad = checkTimeWiring(...mutate(calendarSource, geometrySource))

@@ -73,13 +73,19 @@
  *      `### N. \`key\` — …` ↔ 各列 `retain`,三方一致(保留分類原本住兩處、腳本另內建一份,`--brand` 因此被當孤兒)。
  *   C10 產品可讀的名字不得悄悄消失(2026-11-15;理由 = 決策權:產品可讀名字的退場由 user 逐字決定):對照基準(與 main 的分岔點、HEAD),分類表登記產品可讀(product 不是 no)的
  *      名字、或指向這種名字的 Tailwind 轉接名,在基準有宣告、工作樹不再宣告 → 紅;除非它登記在分類表 `retired`
- *      (user 原話逐字、日期;改名加 renamedTo 且新名字要有宣告)。基準沒有分類表時用工作樹的。
+ *      (user 原話逐字、日期;改名加 renamedTo 且新名字要有宣告)。這個基準的分類表有完全同名的一列 → 照那一列;沒有(只對到「開頭」列、
+ *      或基準沒有分類表)→ 每一份分類表都查,任一份說產品可讀就算可讀。
  *      要不要「先保留一版」讀相容政策 scripts/lib/compat-policy.mjs(2026-11-15 user:「我認為還是 beta 的狀況下都不要再顧及所有向後相容的部分」):
  *      0.x / 預發布版同一版刪、不要求版本欄;1.0 以後的正式版 deprecatedIn / removedIn 必填且不同。讀不到政策 = 紅。
  *      user 原話(2026-11-15):「沒人用只是因為現在你的視角看不到消費者，但這個 token 真的是沒有意義的存在？」
  *   C11 用詞(2026-11-15):顏色的稱呼只在 `tokens/color/color.spec.md`「用詞」定義;那一段「不用的說法」行裡反引號的字
  *      (主題色 / 主操作色 / brand swap …)在設計系統原始碼與規格(`packages/design-system/src`、`packages/design-system/ds-canonical`,
  *      退役封存除外)出現就紅 —— 清單只讀那一行,本檔不另存一份;讀不到清單也紅。
+ *   C12 樣式不認行內樣式(2026-12-27,BL-1410):樣式檔與程式裡的字串不准有 `[style…]` 選擇器。頁面上只要有一條,每改一次行內樣式
+ *      瀏覽器就多查一遍(一般頁面約 3 倍;寫成 `[style*=…] > x` 還會往下找遍整棵子樹),用不到那條規則的頁面也一樣。0.1.0-beta.167 一條都沒有,
+ *      0.1.0-beta.168 期間進來四處(圖表座標字、`--field-block`、`--field-hidden-gap`、伺服器先畫的那一格),兩處正是拿它認「這個元素上寫了某個 CSS 變數」。
+ *      要傳「有沒有寫」就同時掛一個記號屬性(`data-*`),選擇器認記號。放行:`@media (forced-colors: active)` 裡的(平常不生效;4,500 個元素的表格拖外框一格 0.084ms,167 0.087ms)、
+ *      `querySelector*` / `matches` / `closest` 的參數(不是規則,叫到才查)、登記在 INLINE_STYLE_SELECTORS 的(寫明理由;數目不符或已經沒有了也紅)。
  * 三件跨條的事:拿不到 main → **紅**(INSTRUMENT-FAIL,不是跳過);讀者一律去掉註解(程式檔用 TypeScript 語法樹只取字串);
  * 已知名單「只能變短」= 比 main 的那份多一筆就紅、修好了還留著也紅。
  *
@@ -113,6 +119,10 @@ function loadCompatPolicy() {
 // 分類表的位置與查法住 scripts/lib/token-registry-lookup.mjs(只查名字的腳本不必 import 整支閘;BL-340「閘的輸入縮到真的讀的」),這裡照舊匯出
 export { DS_ROOT, REGISTRY_PATH, isPrefixRow, lookup }
 const AGGREGATOR = 'styles/tokens.css'
+/** C12 登記:檔 → 幾個選擇器、為什麼可以 */
+export const INLINE_STYLE_SELECTORS = {
+  'components/Chart/chart.tsx': { count: 3, why: '套件把座標字的灰寫在行內樣式上,只有看它才分得出是不是產品自己給的色;跟著圖表放,沒有圖表的頁面不受影響(寫在樣式檔時,4,500 個元素的表格拖外框一格 0.09 → 0.17ms)' },
+}
 /** 主人規格的點名句開頭(C7 丙;寫法定義住 token-system.spec.md「誰可以讀」) */
 export const NAMED = '主人規格點名・產品可讀'
 
@@ -241,6 +251,10 @@ function blockOf(stack) {
   return { scope: 'global', block, selector: sel }
 }
 
+/** `[style*=…]`、`[style^=…]`、`[style]`;不含 `[style-x]` */
+const INLINE_STYLE = /\[\s*style\s*(?:[*^$~|]?=|\])/i
+const DOM_QUERY = new Set(['querySelector', 'querySelectorAll', 'matches', 'closest'])
+
 function scanCss(text) {
   const src = maskComments(text, { kind: 'css' })
   const lineAt = (i) => src.slice(0, i).split('\n').length
@@ -250,13 +264,22 @@ function scanCss(text) {
   for (const m of src.matchAll(/@utility\s+([\w-]+)\s*\{([^}]*)\}/g)) {
     utilities.set(m[1], [...m[2].matchAll(new RegExp(`var\\(\\s*(${NAME})`, 'g'))].map((x) => x[1]))
   }
-  const stack = []
+  const stack = [], styleSelectors = []
+  // 只有「強制高對比開著」那一種平常不生效;`none`、`not`、逗號接別的條件平常照樣生效
+  const noteStyle = (from, to) => {
+    const seg = src.slice(from, to), head = seg.trim()
+    if (INLINE_STYLE.test(head) && !stack.some((x) => /^@media\s*\(\s*forced-colors\s*:\s*active\s*\)$/.test(x))) styleSelectors.push({ line: lineAt(from + seg.search(/\S/)), text: head.replace(/\s+/g, ' ') })
+  }
   let start = 0
   for (let i = 0; i < src.length; i++) {
     const c = src[i]
-    if (c === '{') { stack.push(src.slice(start, i).trim()); start = i + 1; continue }
+    if (c === '{') {
+      noteStyle(start, i)
+      stack.push(src.slice(start, i).trim()); start = i + 1; continue
+    }
     if (c !== ';' && c !== '}') continue
     const seg = src.slice(start, i)
+    if (/^\s*@/.test(seg)) noteStyle(start, i) // 分號結尾的:`@custom-variant x (&[style…])`、`@apply`、`@source inline(…)`
     const m = seg.match(new RegExp(`^\\s*(${NAME})\\s*:([\\s\\S]*)$`))
     if (m) {
       const b = blockOf(stack)
@@ -271,7 +294,7 @@ function scanCss(text) {
     if (c === '}') stack.pop()
     start = i + 1
   }
-  return { decls, reads, utilities, words: new Set(), imports: cssImports(src), prefixReads: [] }
+  return { decls, reads, utilities, words: new Set(), imports: cssImports(src), prefixReads: [], styleSelectors }
 }
 function cssImports(src) {
   return [...src.matchAll(/@import\s+(?:url\()?\s*['"]([^'"]+\.css)['"]/g)].map((m) => m[1])
@@ -280,10 +303,14 @@ function cssImports(src) {
 /** 程式檔:用 TypeScript 語法樹只取字串(註解自然被排除),在字串裡找讀取 / 宣告 / class 名。 */
 function scanCode(text, path) {
   const sf = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
-  const decls = [], reads = [], words = new Set(), imports = [], prefixReads = []
+  const decls = [], reads = [], words = new Set(), imports = [], prefixReads = [], styleSelectors = []
   const lineOf = (node) => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
   const up = (n) => { let p = n.parent; while (p && (ts.isAsExpression(p) || ts.isParenthesizedExpression(p) || ts.isSatisfiesExpression?.(p))) { n = p; p = p.parent } return { node: n, parent: p } }
   const onLiteral = (node, t) => {
+    if (INLINE_STYLE.test(t)) {
+      const { parent } = up(node)
+      if (!(parent && ts.isCallExpression(parent) && ts.isPropertyAccessExpression(parent.expression) && DOM_QUERY.has(parent.expression.name.text))) styleSelectors.push({ line: lineOf(node), text: t.trim().replace(/\s+/g, ' ') })
+    }
     // 字串拼出來的名字只拿得到開頭(`var(--table-row-${size})`、`'--table-row-' + size`):不算任何一個名字的讀者,
     // 但記下開頭 —— C9(丙)判「沒有任何讀者」時,開頭吻合的名字算有人讀(2026-11-15)
     for (const m of t.matchAll(new RegExp(`var\\(\\s*(${NAME})`, 'g'))) if (/[-_]$/.test(m[1])) prefixReads.push(m[1])
@@ -333,7 +360,7 @@ function scanCode(text, path) {
       namedImports.push({ spec: st.moduleSpecifier.text, names: st.importClause.namedBindings.elements.map((x) => (x.propertyName ?? x.name).text) })
     }
   }
-  return { decls, reads, utilities: new Map(), words, imports, prefixReads, constSpans, namedImports }
+  return { decls, reads, utilities: new Map(), words, imports, prefixReads, constSpans, namedImports, styleSelectors }
 }
 
 // ── 模型 ─────────────────────────────────────────────────────────────────
@@ -430,7 +457,7 @@ export function specCovers(spec, name) {
  * @returns {{ problems: Record<string,string[]>, info: object }}
  */
 export function runChecks(ctx) {
-  const P = { C1: [], C2: [], C3: [], C4: [], C5: [], C6: [], C7: [], C9: [], C10: [], C11: [] }
+  const P = { C1: [], C2: [], C3: [], C4: [], C5: [], C6: [], C7: [], C9: [], C10: [], C11: [], C12: [] }
   const reg = ctx.registry
   const rows = Array.isArray(reg?.rows) ? reg.rows : []
   const known = reg?.known ?? {}
@@ -684,6 +711,14 @@ export function runChecks(ctx) {
     if (!importedBy.has(p)) P.C6.push(`${dsRel(p)} 沒進 ${AGGREGATOR},也沒有任何設計系統程式匯入它 —— 產品拿不到(2026-05-26 事故);跑 node scripts/gates/static/gen-figma-make-artifacts.mjs 或在元件程式 import`)
   }
 
+  // C12
+  for (const e of m.entries) {
+    const ok = e.isDs ? INLINE_STYLE_SELECTORS[dsRel(e.path)] : undefined, found = e.styleSelectors.reduce((sum, x) => sum + x.text.match(new RegExp(INLINE_STYLE, 'gi')).length, 0)
+    if (ok && found !== ok.count) P.C12.push(`${dsRel(e.path)} 登記 ${ok.count} 個認行內樣式的選擇器,實際 ${found} 個 —— ${found < ok.count ? '拿掉了就把 INLINE_STYLE_SELECTORS 那一筆改掉' : '多的那個改認記號屬性'}`)
+    else if (!ok) for (const x of e.styleSelectors) P.C12.push(`${e.isDs ? dsRel(e.path) : e.path}:${x.line} 選擇器認行內樣式「${x.text.slice(0, 120)}」—— 頁面上每改一次行內樣式瀏覽器都要多查一遍,用不到的頁面也一樣;寫行內樣式時同時掛一個 data-* 記號,選擇器認記號`)
+  }
+  for (const p of Object.keys(INLINE_STYLE_SELECTORS)) if (!ctx.files.has(`${DS_ROOT}/${p}`)) P.C12.push(`INLINE_STYLE_SELECTORS 登記的 ${p} 不存在`)
+
   // C7
   const productRead = [], productWrite = [], dsRaw = []
   const productDeclared = new Set(m.entries.filter((e) => !e.isDs).flatMap((e) => e.decls.map((d) => d.name)))
@@ -885,9 +920,14 @@ export function runChecks(ctx) {
     const bm = buildModel(base.files)
     // 查「產品可讀嗎」:每一份拿得到的分類表(這個基準、其他基準、工作樹)都查,任一份說產品可讀就算可讀(取最保守)。
     // 2026-11-15 審查:只用工作樹的分類表時,把名字連同分類表那一列一起刪(或改成 product: no)就會被放行。
+    // 這個基準自己就有完全同名的一列時照那一列(2026-12-28):工作樹把那一列一起刪掉之後,名字只剩更短的「開頭」列可對
+    // (--surface-scroller 對到 --surface-),原本因此把產品不讀的名字判成產品可讀;那一列留著又是 C1 的死列,刪不刪都紅。
+    // 只認這個基準自己的:名字宣告在先、`product: no` 的那一列後來才加的,對較早的那個基準照舊取最保守。
     // 剩下的洞:所有基準都沒有分類表、工作樹又刪了那一列 —— 只發生在分類表第一次進 main 的這個 PR;本機跑時 HEAD 有分類表擋得住。
     const allRowSets = [base.registry?.rows, ...(ctx.bases ?? []).map((b) => b.registry?.rows), rows].filter(Array.isArray)
     const rowOf = (n) => {
+      const own = base.registry?.rows?.find((r) => r.match === n)
+      if (own) return own
       const hits = allRowSets.map((rs) => lookup(rs, n)).filter((h) => h.length === 1).map((h) => h[0])
       return hits.find((h) => real(h) && h.product !== 'no') ?? hits[0] ?? null
     }
@@ -909,20 +949,36 @@ export function runChecks(ctx) {
     const banned = termBanned(specT)
     if (!banned.length) P.C11.push(`讀不到 ${dsRel(TERM_SPEC)}「用詞」段「不用的說法」那一行的反引號字 —— 沒有清單就不能判(INSTRUMENT,不是放行)`)
     for (const [p, text] of ctx.termFiles) {
-      let inTerm = false
-      text.split('\n').forEach((line, i) => {
-        if (p === TERM_SPEC && /^## /.test(line)) inTerm = TERM_SECTION.test(line)
-        if (inTerm) return
-        // 「…」裡是別人的原話(user 原話、外部文件引文),一律逐字(M36(a)),不算 DS 自己的用詞(2026-11-15 審查)
-        const low = line.replace(/「[^」]*」/g, ' ').toLowerCase()
-        for (const w of banned) {
-          if (low.includes(w.toLowerCase())) P.C11.push(`${p}:${i + 1} 用了「${w}」—— 品牌色(--brand)、互動色(--primary)、主題(亮 / 暗)是三件事,照 ${dsRel(TERM_SPEC)}「用詞」改寫`)
-        }
-      })
+      for (const [line, w] of termHits(text, banned, p === TERM_SPEC)) {
+        P.C11.push(`${p}:${line} 用了「${w}」—— 品牌色(--brand)、互動色(--primary)、主題(亮 / 暗)是三件事,照 ${dsRel(TERM_SPEC)}「用詞」改寫`)
+      }
     }
   }
 
   return { problems: P, info: { need, model: m, missingSpec, missingRestore: [...new Set(missingRestore)], productReads: [...new Set(productRead)], productWrites: [...new Set(productWrite)], dsRawColorReads: [...new Set(dsRaw)], unread } }
+}
+
+/**
+ * 一份內容裡用了「不用的說法」的地方:[行號, 字]。isTermSpec = 這一份就是寫清單的那支規格(略過它的「用詞」段)。
+ * 結果只看內容、清單與 isTermSpec,同一份內容只掃一次:--selftest 每一格都拿整個設計系統來判,內容幾乎都一樣,原本七成時間在重掃(2026-12-27)。
+ */
+const termScanned = new Map()
+function termHits(text, banned, isTermSpec) {
+  const key = JSON.stringify([isTermSpec, banned])
+  if (!termScanned.has(key)) termScanned.set(key, new Map())
+  const byText = termScanned.get(key)
+  if (byText.has(text)) return byText.get(text)
+  const hits = []
+  let inTerm = false
+  text.split('\n').forEach((line, i) => {
+    if (isTermSpec && /^## /.test(line)) inTerm = TERM_SECTION.test(line)
+    if (inTerm) return
+    // 「…」裡是別人的原話(user 原話、外部文件引文),一律逐字(M36(a)),不算 DS 自己的用詞(2026-11-15 審查)
+    const low = line.replace(/「[^」]*」/g, ' ').toLowerCase()
+    for (const w of banned) if (low.includes(w.toLowerCase())) hits.push([i + 1, w])
+  })
+  byText.set(text, hits)
+  return hits
 }
 
 /** 已知名單:現況違規 ⊆ 名單;名單裡的都還是違規(修好就刪);main 有分類表時,名單不得比 main 多。 */
@@ -967,6 +1023,7 @@ const LABEL = {
   C7: 'C7 誰可以讀(產品讀 / 產品不寫 / 設計系統讀原料 / 元件的值主人規格點名 ↔ 分類表)',
   C9: 'C9 不該有全系統的名字:只有主人自己在讀、主人以外沒有人寫、又不切換(含甲:唯一讀者只在程式裡量值)/ 只當同檔公式的中間值卻沒寫明(乙)/ 沒有任何讀者(丙;寫了保留類別 retain 的不算)',
   C10: 'C10 產品可讀的名字(含它的 Tailwind 轉接名)不得悄悄消失:不再宣告就要在分類表 retired 登記 user 原話(版本欄看相容政策)',
+  C12: 'C12 樣式不認行內樣式(`[style*=…]`);要認就同時掛記號屬性',
   C11: 'C11 用詞:品牌色 / 互動色 / 主題不混用(清單住 color.spec.md「用詞」)',
 }
 
@@ -1079,6 +1136,19 @@ function selftest() {
     ['C6', true, 'components/FixtureOrphan/orphan.css', '只在彙總檔的註解裡寫了路徑(舊 hook 用字串比對,這種會放行)', () => run({ files: withFiles({ [`${DS_ROOT}/components/FixtureOrphan/orphan.css`]: '.x { color: red; }\n', [AGG_FILE]: `${files.get(AGG_FILE)}\n/* @import './../components/FixtureOrphan/orphan.css'; */\n` }) })],
     ['C6', false, 'components/FixtureOrphan/', '樣式檔被另一支樣式檔 @import,那一支在彙總檔裡(串接)', () => run({ files: withFiles({ [`${DS_ROOT}/components/FixtureOrphan/sub.css`]: '.x { color: red; }\n', [`${DS_ROOT}/components/FixtureOrphan/index.css`]: "@import './sub.css';\n", [AGG_FILE]: `${files.get(AGG_FILE)}\n@import './../components/FixtureOrphan/index.css';\n` }) })],
     ['C6', true, 'components/FixtureOrphan/index.css', '同一條串接,串頭沒進彙總檔 → 串頭紅', () => run({ files: withFiles({ [`${DS_ROOT}/components/FixtureOrphan/sub.css`]: '.x { color: red; }\n', [`${DS_ROOT}/components/FixtureOrphan/index.css`]: "@import './sub.css';\n" }) })],
+    // C12
+    ['C12', true, 'components/Field/fixture.css', '樣式檔拿行內樣式認「寫了某個變數」(--field-block 的形狀)', () => run({ files: withFiles({ [`${DS_ROOT}/components/Field/fixture.css`]: ".flex-wrap[style*='--field-block:']:has(> .w-fit) { max-width: 1px; }\n" }) })],
+    ['C12', true, 'components/Field/fixture.css', '同上,包在 @layer 與 @utility 裡、選擇器換行', () => run({ files: withFiles({ [`${DS_ROOT}/components/Field/fixture.css`]: "@layer base {\n  @utility fixture-x {\n    & .a,\n    & .b[style*=\"rgb(1, 2, 3)\"] > tspan { fill: red; }\n  }\n}\n" }) })],
+    ['C12', true, 'components/Field/fixture.tsx', 'class 字串裡的任意選擇器', () => run({ files: withFiles({ [`${DS_ROOT}/components/Field/fixture.tsx`]: "export const c = '[&[style*=width]]:hidden'\n" }) })],
+    ['C12', true, 'components/Chart/chart.tsx 登記 3 個', '登記過的檔又多一條', () => run({ files: withFiles({ [`${DS_ROOT}/components/Chart/chart.tsx`]: `${files.get(`${DS_ROOT}/components/Chart/chart.tsx`)}\nexport const more = '.x[style*="a"]{color:red}'\n` }) })],
+    ['C12', true, 'components/Chart/chart.tsx 登記 3 個', '登記過的那一條裡多接一個選擇器', () => run({ files: withFiles({ [`${DS_ROOT}/components/Chart/chart.tsx`]: files.get(`${DS_ROOT}/components/Chart/chart.tsx`).replace(':where(.chart-recharts) :where(.recharts-cartesian', '.extra[style*="x"],\n:where(.chart-recharts) :where(.recharts-cartesian') }) })],
+    // 平常也生效、卻長得像高對比的;分號結尾、沒有大括號的(複查時量到繞得過)
+    ...[
+      ['高對比關著的條件', "@media (forced-colors: none) { .a[style*='x'] { color: red; } }"], ['高對比前面加 not', "@media not (forced-colors: active) { .a[style*='x'] { color: red; } }"], ['高對比之外還接別的條件', "@media (forced-colors: active), screen { .a[style*='x'] { color: red; } }"],
+      ['`@custom-variant` 短寫', "@custom-variant sized (&[style*='width']);"], ['`@apply` 的任意選擇器', '.a { @apply [&[style*=width]]:hidden; }'], ['`@source inline`', '@source inline("[&[style*=width]]:hidden");'],
+    ].map(([label, css]) => ['C12', true, 'components/Field/fixture.css', label, () => run({ files: withFiles({ [`${DS_ROOT}/components/Field/fixture.css`]: `${css}\n` }) })]),
+    ['C12', true, 'components/Chart/chart.tsx 登記 3 個', '登記過的拿掉了,登記沒有跟著拿掉', () => run({ files: withFiles({ [`${DS_ROOT}/components/Chart/chart.tsx`]: 'export const none = 1\n' }) })],
+    ['C12', false, 'components/Field/fixture', '認記號屬性、只在註解裡提到、強制高對比裡的、用 querySelectorAll 找的', () => run({ files: withFiles({ [`${DS_ROOT}/components/Field/fixture.css`]: "/* 不寫 [style*='--x'] */\n[data-field-block]:has(> .w-fit) { max-width: 1px; }\n@media (forced-colors: active) {\n  @layer base { [style*='background-color']:empty { forced-color-adjust: none; } }\n}\n", [`${DS_ROOT}/components/Field/fixture.tsx`]: "// 不寫 [style*=…]\nexport const f = (el: Element) => el.querySelectorAll('[style*=\"--field-min\"]')\n" }) })],
     ['C6', false, 'components/FixtureOrphan/sub.css', '同上,被串頭 @import 的那支不重複報', () => run({ files: withFiles({ [`${DS_ROOT}/components/FixtureOrphan/sub.css`]: '.x { color: red; }\n', [`${DS_ROOT}/components/FixtureOrphan/index.css`]: "@import './sub.css';\n" }) })],
     // C7(審查案例 C:按鈕裡寫 --color-teal-6)
     ['C7', true, '--color-teal-6', '產品讀原料色', () => run({ files: withFiles({ 'apps/template/src/fixture-read.tsx': "export const c = 'text-[var(--color-teal-6)]'\n" }) })],
@@ -1206,6 +1276,10 @@ function selftest() {
       renamedFiles.set(SEM, `${noBrandBoth.get(SEM)}\n:root { --brand-renamed: #df3232; }\n`)
       const withRetired = (list) => { const r = clone(registry); r.retired = list; return r }
       const regEdit = (fn) => { const r = clone(registry); fn(r); return r }
+      const baseOf = (label, reg) => ({ label: `對照基準(${label})`, files, registry: reg })
+      const brandNo = regEdit((r) => { r.rows.find((x) => x.match === '--brand').product = 'no' })
+      const noScroller = withFiles({ [SEM]: drop(files.get(SEM), SEM, /^[ \t]*--(?:surface-scroller|scroller-surface):[^\n]*\n/gm) })
+      const noScrollerRow = regEdit((r) => { r.rows = r.rows.filter((x) => x.match !== '--surface-scroller') })
       const ORPHAN = `${DS_ROOT}/tokens/orphan-tokens.spec.md`
       const withTerm = (extra) => { const t = new Map(termFiles); for (const [k, v] of Object.entries(extra)) t.set(k, v); return t }
       return [
@@ -1216,6 +1290,13 @@ function selftest() {
         ['C10', true, '--spacing-tree-indent-md', '刪掉樹狀縮排的轉接名(本尊 --tree-indent-* 產品可讀)', () => run({ files: dropDecl(UI, '--spacing-tree-indent-md') })],
         ['C10', true, '--radius-sm', '刪掉產品可讀的圓角刻度(@theme 裡直接給值的那種)', () => run({ files: dropDecl(RAD, '--radius-sm') })],
         ['C10', true, '--motion-duration-surface', '刪掉產品可讀的動畫時長(產品自己的動效讀它)', () => run({ files: dropDecl(MO, '--motion-duration-surface') })],
+        // 名字自己那一列說產品不讀、對得到的「開頭」列說可讀(--surface-scroller ↔ --surface-):照自己那一列
+        ['C10', false, '--surface-scroller', '刪掉產品不讀的名字與它的轉接名,分類表那一列一起刪 → 不算產品可讀的「--surface-」', () => run({ files: noScroller, registry: noScrollerRow })],
+        ['C1', false, '--surface-scroller', '同上:那一列一起刪 → 沒有死列', () => run({ files: noScroller, registry: noScrollerRow })],
+        ['C1', true, '--surface-scroller', '名字刪了、分類表那一列留著 → 死列', () => run({ files: noScroller })],
+        ['C10', true, '--surface-scroller', '基準沒有它自己那一列(只對到產品可讀的「--surface-」),工作樹才補上 product: no 就刪 → 照樣紅', () => run({ files: noScroller, bases: [baseOf('較早', noScrollerRow)] })],
+        ['C10', true, '--surface-scroller', '同上,那一列先在 HEAD 補好、再刪名字 → 較早的基準照樣紅', () => run({ files: noScroller, bases: [baseOf('較早', noScrollerRow), baseOf('HEAD', registry)] })],
+        ['C10', true, '--brand', '先在 HEAD 把自己那一列改成 product: no、再刪名字 → 較早的基準照樣紅', () => run({ files: noBrand, registry: brandNo, bases: [baseOf('較早', registry), baseOf('HEAD', brandNo)] })],
         ['C10', false, '--field-border-width', '刪掉 product: no 的欄位框線寬(產品不讀,刪是設計系統內部的事)', () => run({ files: dropDecl(UI, '--field-border-width') })],
         // 相容政策(scripts/lib/compat-policy.mjs):0.x 同一版刪、不要求版本欄;1.0 以後兩個版本必填且不同
         ['C10', false, '--brand', '0.x:同樣刪掉兩顆,分類表 retired 登記了原話(不要求版本欄,同一版刪)', () => run({ files: noBrandBoth, registry: withRetired([entry('--brand'), entry('--color-brand')]) })],

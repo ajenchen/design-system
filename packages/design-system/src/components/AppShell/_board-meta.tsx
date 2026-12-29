@@ -67,7 +67,7 @@ export function statusCategoryVisual(category: StatusCategory): StatusVisual {
 export function StatusIndicator({ status, className, compact = false }: { status: Status; className?: string; compact?: boolean }) {
   const visual = statusVisual(status)
   const Icon = visual.icon
-  const iconGap = compact ? 'gap-1' : 'gap-2' // @layout-space-magic-ok: 圖示 → 字是列內微距(預設 8 = item-anatomy;看板卡片 4 = 下游 Tasks 照抄,2026-12-05)
+  const iconGap = compact ? 'gap-1' : 'gap-2' // @layout-space-magic-ok: 圖示 → 字是列內微距(預設 8 = item-anatomy;看板卡片 4 = 下游 Tasks 照抄,2026-12-05);4 與 8 都沒有同值的間距 token,最接近的 --layout-space-tight 是 12 / 16
   return (
     <span className={`inline-flex min-w-0 items-center ${iconGap} ${className ?? ''}`}>
       <Icon aria-hidden size={16} className={`shrink-0 ${visual.colorClass}`} />

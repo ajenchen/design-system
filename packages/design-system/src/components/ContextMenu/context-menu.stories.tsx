@@ -3,7 +3,7 @@
 // 三則都照 context-menu.spec.md「禁止事項」第一條:同一份項目另有看得到的入口(列尾 ⋯ / 表格 rowActions / 分頁 inlineAction),項目寫成一個元件、兩個選單共用。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useRef, useState } from 'react'
-import { Archive, Copy, ExternalLink, Link, MoreVertical, Pencil, Trash2, Upload } from 'lucide-react'
+import { Archive, Copy, ExternalLink, Folder, Link, MoreVertical, Pencil, Trash2, Upload } from 'lucide-react'
 import { fireEvent, within } from 'storybook/test'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from './context-menu'
 import {
@@ -13,6 +13,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { DataTable, type DataTableColumnDef } from '@/design-system/components/DataTable/data-table'
+import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
@@ -157,12 +158,10 @@ function OrderMenuItems({ order, onArchive }: { order: Order | null; onArchive: 
 function TableRowsDemo() {
   const [orders, setOrders] = useState(ORDERS)
   const [target, setTarget] = useState<Order | null>(null)
-  const ordersRef = useRef(orders)
-  ordersRef.current = orders
   const archive = (id: string) => setOrders((all) => all.filter((o) => o.id !== id))
   const pick = (event: React.SyntheticEvent) => {
     const row = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-row-index]') : null
-    const order = row ? ordersRef.current[Number(row.dataset.rowIndex)] : undefined
+    const order = row ? orders[Number(row.dataset.rowIndex)] : undefined
     if (!order) { event.preventDefault(); return }
     setTarget(order)
   }
@@ -303,4 +302,47 @@ export const OpenSnapshot: Story = {
     const r = row.getBoundingClientRect()
     fireEvent.contextMenu(row, { clientX: r.left + 120, clientY: r.top + r.height / 2, button: 2 })
   },
+}
+
+// 只給量測閘用(test-only):側欄列的動作鈕畫在列鈕外面(同層兄弟),在它上面按右鍵要開列的右鍵選單
+// (context-menu.spec.md「結構」;scripts/gates/browser/context-menu-invariant.mjs SX)。
+export const SidebarRowActionProbe: Story = {
+  name: '側欄列的動作鈕右鍵(量測用)',
+  tags: ['test-only'],
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <SidebarProvider>
+      <Sidebar aria-label="專案">
+        <SidebarContent>
+          <SidebarMenu aria-label="專案清單">
+            <SidebarMenuItem>
+              <ContextMenu>
+                <ContextMenuTrigger asChild>
+                  <SidebarMenuButton
+                    startIcon={Folder}
+                    data-probe="sidebar-row"
+                    inlineActionsSlot={
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <ItemInlineActionButton icon={MoreVertical} aria-label="「Q3 設計改版」的更多動作" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start">
+                          <DropdownMenuItem startIcon={Pencil}>重新命名</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    }
+                  >
+                    Q3 設計改版
+                  </SidebarMenuButton>
+                </ContextMenuTrigger>
+                <ContextMenuContent>
+                  <DropdownMenuItem startIcon={Pencil}>重新命名</DropdownMenuItem>
+                </ContextMenuContent>
+              </ContextMenu>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarContent>
+      </Sidebar>
+    </SidebarProvider>
+  ),
 }

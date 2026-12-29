@@ -6,7 +6,7 @@
   "additionalProperties": false,
   "required": ["$schema", "schemaVersion", "generated", "policy", "providers"],
   "properties": {
-    "$schema": { "const": "../../../governance/canonical/schemas/provider-hook-coverage.schema.json" },
+    "$schema": { "const": "../../packages/governance/canonical/schemas/provider-hook-coverage.schema.json" },
     "schemaVersion": { "const": 2 },
     "generated": {
       "type": "object",

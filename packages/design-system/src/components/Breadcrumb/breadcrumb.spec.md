@@ -152,6 +152,10 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 
 **自動折疊**:用 `items` 或手寫子項都一樣 —— `maxItems`(**default 4**,user-tuned)+ `itemsBeforeCollapse`(default 1)+ `itemsAfterCollapse`(default 1)。折疊保留 root 與目前位置兩端，中段點 ⋯ 展開。要自己控制折哪幾項時才手放 `<BreadcrumbEllipsis>`,外包 `<DropdownMenuTrigger asChild>`。
 
+**收進 ⋯ 的那一層,做的事跟展開時一樣**(2026-12-27):`BreadcrumbLink`(或 `asChild` 的連結元素)收到的事件與屬性整包帶進選單項 —— `onClick`、`target`、`preventDefault`、按著 Ctrl / ⌘ 開新分頁都照舊,選單跟著收起;產品自己包一層的連結(`<BreadcrumbItem><ProjectCrumb /></BreadcrumbItem>`)、外面多一層標籤的(`<span><BreadcrumbLink … /></span>`)也一樣,由選單項按裡面那一顆,滑鼠與 Enter 都是。只有麵包屑自己的樣子(`className`)不帶。展開時點不了的層(沒有 `href` 也沒有 `onClick`)在選單裡跟其他層長得一樣,點了只收起選單,跟展開時一樣不另外畫(「邊界案例」中段項無 `href`)。
+- 同 Primer:選單項拿 `Breadcrumbs.Item` 的全部屬性([Breadcrumbs.js](https://cdn.jsdelivr.net/npm/@primer/react@38.50.0/dist/Breadcrumbs/Breadcrumbs.js))。Atlassian 逐一抄 `href`、`target`、`onClick` 三樣([ellipsis-popup.js](https://cdn.jsdelivr.net/npm/@atlaskit/breadcrumbs@17.8.6/dist/es2019/components/internal/ellipsis-popup.js)),其他的會漏,不跟。兩家都沒有點不了的層的專門畫法。
+- 閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` S-breadcrumb-collapsed
+
 ```tsx
 <BreadcrumbList
   items={[
@@ -177,9 +181,11 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 | `ellipsis`(BreadcrumbEllipsis 包裝)| **0** | 永遠完整顯示 ⋯ |
 | `BreadcrumbSeparator` | **0** | 永遠完整(否則 path 視覺斷裂)|
 
-**Compositional 手動 ellipsis 注意**:compositional path 按位置自動分派 role(first=root / last=current / 其餘=middle,`breadcrumb.tsx` `cloneWithRole` 尊重顯式 role),手動 `<BreadcrumbItem><BreadcrumbEllipsis/></BreadcrumbItem>` 需顯式傳 `role="ellipsis"` 才拿到 shrink:0(否則按位置拿 middle / shrink:2);declarative `items` 與自動收合路徑由元件自動標 `role="ellipsis"`。
+**Compositional 手動 ellipsis 注意**:compositional path 按位置自動分派 role(first=root / last=current / 其餘=middle,`breadcrumb.tsx` `BreadcrumbList` 尊重顯式 role),手動 `<BreadcrumbItem><BreadcrumbEllipsis/></BreadcrumbItem>` 需顯式傳 `role="ellipsis"` 才拿到 shrink:0(否則按位置拿 middle / shrink:2);declarative `items` 與自動收合路徑由元件自動標 `role="ellipsis"`。
 
 **為何 flex-shrink hierarchy 不用 fixed max-width**:容器寬或項目少時各項照自然寬,**不浪費剩餘空間**;容器窄時照上表的先後縮(`root` 也會截斷,不是 `shrink-0`)。每項最窄 24px(1.5rem),放不下的字截斷 + Tooltip 補完整文字。
+
+**跟別的東西排在一起**(跟標題同一排、靠右、置中、直排靠一側):整條照分到的寬截斷、不凸出外層(每一層都縮到 24px 還放不下時除外)。同一排誰先讓照 `../../patterns/action-bar/action-bar.spec.md`「七、空間不足時的降級」的「自己會收的一排」那一列。要麵包屑填滿剩下的寬,`Breadcrumb` 寫 `flex-1`、旁邊的標題就不要也撐開【AI 推導 2026-12-27】。閘 `scripts/gates/browser/overflow-reveal-selected-invariant.mjs`(`beside` 組)。
 
 **Truncate-on-overflow + tooltip canonical**(消費 Tooltip「資訊補救」canonical,見 `tooltip.principles.stories.tsx`):
 - 每 BreadcrumbLink / BreadcrumbPage 內部 wrap `<TruncatedText>`(`../../patterns/element-anatomy/truncated-text.spec.md`)— 與 DataTable 格、Tag 的截斷同一個 primitive(偵測機制詳 `breadcrumb.tsx`)

@@ -60,8 +60,8 @@
 //      裡的每一則都要在、標籤恰好是 test-only。範本的頁不開文件頁,匯入檢查頁的元件數要取自實際匯出。
 //      同頁範例同名或僅改名複製、展示頁重放規格矩陣、以隱藏測試充當公開範例。
 //   6. Literal Markdown in JSX canvas: **emphasis** and `code` backticks on every story page —— the canvas shows them as-is
-//   7. 複製到剪貼簿的 Toast 用了 success(2026-11-26):toast.spec.md 變體表 neutral 那一列的例子就是「已複製到剪貼簿」,
-//      toast.stories.tsx 檔頭「複製類一律 neutral」。範圍 = story 檔 + stories-helpers(範例共用的 done / DemoMenu 也會畫進 story)。
+//   7. 複製到剪貼簿的 Toast 用了 success(2026-11-26):toast.spec.md 變體表 neutral 那一列的例子就是「已複製到剪貼簿」。
+//      範圍 = story 檔 + stories-helpers(範例共用的 done / DemoMenu 也會畫進 story)。
 //      認三種寫法:toast({ variant: 'success', title }) / done(title)(stories-helpers/examples/demo-actions.tsx 的 done 預設 success,
 //      第二個參數不是 neutral 等其他變體就算)/ DemoMenu 選單項 { done: title }(沒給 doneVariant 或給 success)。
 //      「複製類」= 標題提到剪貼簿,或「複製 / 拷貝」連同「連結 / 網址」—— 只認讀者在 Toast 上看得到的那句話;
@@ -1441,7 +1441,7 @@ if (violations.retiredDensityWording.length > 0) {
 }
 
 if (violations.copyToastSuccess.length > 0) {
-  console.log(`\n[P0] 複製到剪貼簿的 Toast 用了 success(toast.spec.md 變體表 neutral 例「已複製到剪貼簿」;toast.stories.tsx「複製類一律 neutral」): ${violations.copyToastSuccess.length}`);
+  console.log(`\n[P0] 複製到剪貼簿的 Toast 用了 success(toast.spec.md 變體表 neutral 例「已複製到剪貼簿」): ${violations.copyToastSuccess.length}`);
   console.log(`  改成 variant: 'neutral' / done(title, 'neutral') / DemoMenu 項加 doneVariant: 'neutral'`);
   violations.copyToastSuccess.slice(0, 20).forEach(v => console.log(`  • ${v.file}:${v.line} ${v.how}「${v.title}」`));
 }

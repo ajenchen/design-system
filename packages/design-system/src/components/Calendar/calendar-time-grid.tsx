@@ -1,12 +1,14 @@
 // @internal — Calendar 內部的週 / 日時間格(calendar-views.spec.md「週 / 日檢視」;BL-018 由 calendar.tsx 拆出,內容逐字搬移);不從 index 匯出
 // (scripts/gates/static/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 calendar.tsx 用。
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
+import { flushSync } from 'react-dom'
 import { addDays, format } from 'date-fns'
 import { cn } from '@/lib/utils'
-import { isEscapeForControl } from '@/design-system/lib/overlay-escape'
-import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
+import { useOncePer } from '@/design-system/hooks/use-once-per'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
+import { isLaidOut } from '@/design-system/lib/when-laid-out'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
-import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import {
@@ -22,11 +24,11 @@ import {
   calendarMoreBlockWidth,
   calendarPastMidnightPx,
   calendarTextRuler,
+  calendarTitleOnlyMaxPx,
   calendarTimeBlockBox,
 } from './calendar-geometry'
 import {
   CALENDAR_DAY_MINUTES,
-  layoutDay,
   layoutMonth,
   layoutTimeDay,
   parseEventDate,
@@ -34,10 +36,10 @@ import {
   type CalendarLayoutPiece,
   type NormalizedCalendarEvent,
 } from './calendar-layout'
-import { CalendarMoreList } from './calendar-more-list'
-import { MonthEventPiece, type EventPieceMode } from './calendar-event-piece'
-import { CALENDAR_OWN_CLICK, calendarSlotKey, cellAtPoint, nearestShownDay, closeOtherMoreList } from './calendar-grid-helpers'
-import { DATE_BOX_LAYOUT } from './calendar-month-grid'
+import { CalendarMoreList, moreListProps } from './calendar-more-list'
+import { MonthEventPiece, eventListItem, type EventLook } from './calendar-event-piece'
+import { CALENDAR_OWN_CLICK, calendarSlotKey, cellAtPoint, dayWidgets, inCellKeyTarget, nearestShownDay } from './calendar-grid-helpers'
+import { DATE_BOX_LAYOUT, dayEvents } from './calendar-month-grid'
 import type { CalendarEvent, CalendarLabels } from './calendar-props'
 
 /**
@@ -96,20 +98,15 @@ interface TimeGridViewProps {
   timeFormat: Intl.DateTimeFormat
   timeRangeText: (start: Date, end: Date) => string
   formatters: { weekdayShort: Intl.DateTimeFormat; weekdayNarrow: Intl.DateTimeFormat; monthDay: Intl.DateTimeFormat; fullDate: Intl.DateTimeFormat; listTitle: Intl.DateTimeFormat }
-  /** 全天列長條的時間字與讀屏名稱(Calendar 本體的 eventText,同月格;`columnWidth` = 這裡量到的欄寬,放不放得下時間同一支判斷) */
-  barText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null, columnWidth?: number | null) => { time: string | null; name: string }
+  /** 全天列長條的時間字與讀屏名稱(Calendar 本體的 eventText,同月格;`columnWidth`、`titleOnlyMax` = 這裡量到的欄寬與門檻,放不放得下時間同一支判斷) */
+  barText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null, columnWidth?: number | null, titleOnlyMax?: number) => { time: string | null; name: string }
   moreLabel: (count: number) => string
   /** 「+N」清單開在哪(Calendar 本體同一個狀態;全天列 = 那一天 yyyy-MM-dd,時間格 = 「yyyy-MM-ddTHH:mm」那一組的開始) */
   moreListKey: string | null
   /** 收更新函式(按下「+N」時 ./calendar-grid-helpers.ts closeOtherMoreList 先關別一份) */
   onMoreListKeyChange: React.Dispatch<React.SetStateAction<string | null>>
   moreListMaxHeight?: number | string
-  eventModeOf: (event: CalendarEvent) => EventPieceMode
-  /** 這一筆畫出來的顏色(事件自己的 > 來源的 > blue;Calendar 本體的 eventColorOf 一支判斷) */
-  eventColorOf: (event: CalendarEvent) => CategoricalColor
-  /** 色條的顏色與有底色的長相畫不畫(Calendar 本體的 barOf 一支判斷,CLICKUP-BAR) */
-  barOf: (event: CalendarEvent) => { color: CategoricalColor; onFill: boolean }
-  renderEventTile?: (event: CalendarEvent, segment: CalendarEventSegment) => React.ReactNode
+  look: EventLook
   detailOpenIn: (host: 'grid' | 'list', id: string) => boolean
 }
 
@@ -122,41 +119,42 @@ function TimeColumnSizer({ texts }: { texts: readonly string[] }) {
   )
 }
 
-export function TimeGridView({
-  gridRef, entrySlotRef: entryRef, view, days, todayMs, nowMs, events, locale, labels, gridName, framed, loading, onDateActivate, onGoToDay, onNavigate,
-  isShown, focusResetKey, scrollTime, eventTimeFormat, timeFormat, timeRangeText, formatters, barText, moreLabel,
-  moreListKey, onMoreListKeyChange, moreListMaxHeight, eventModeOf, eventColorOf, barOf, renderEventTile, detailOpenIn,
-}: TimeGridViewProps) {
+export function TimeGridView(props: TimeGridViewProps) {
+  const {
+    gridRef, entrySlotRef: entryRef, view, days, todayMs, nowMs, events, locale, labels, gridName, framed, loading, onDateActivate, onGoToDay, onNavigate,
+    isShown, focusResetKey, scrollTime, eventTimeFormat, timeFormat, timeRangeText, formatters, barText, moreLabel,
+    look, detailOpenIn,
+  } = props
+  const { eventColorOf, barOf, eventModeOf, renderEventTile } = look
   const isoOf = (date: Date) => format(date, 'yyyy-MM-dd')
   const isos = days.map(isoOf)
+  const slotOf = (key: string) => gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${key}"]`) ?? null
+  /** 讀屏的那一天:今天多一個前綴 */
+  const dayName = (iso: string, day: Date) => `${iso === todayIso ? labels.todayPrefix : ''}${formatters.fullDate.format(day)}`
   const todayIso = format(todayMs, 'yyyy-MM-dd')
   // 一開始捲到 / 預設停靠的那一格(scrollTime "HH:mm";讀不懂就 07:00)
   const scrollSlot = React.useMemo(() => {
-    const match = /^(\d{1,2}):(\d{2})$/.exec(scrollTime) ?? /^(\d{1,2}):(\d{2})$/.exec(CALENDAR_DEFAULT_SCROLL_TIME)
-    const minutes = match ? Number(match[1]) * 60 + Number(match[2]) : 0
-    return Math.min(CALENDAR_SLOTS_PER_DAY - 1, Math.max(0, Math.floor(minutes / CALENDAR_SLOT_MINUTES)))
+    const [hour, minute] = (/^\d{1,2}:\d{2}$/.test(scrollTime) ? scrollTime : CALENDAR_DEFAULT_SCROLL_TIME).split(':').map(Number)
+    return Math.min(CALENDAR_SLOTS_PER_DAY - 1, Math.floor((hour * 60 + minute) / CALENDAR_SLOT_MINUTES))
   }, [scrollTime])
   const gridTemplateColumns = `max-content repeat(${days.length}, minmax(0, 1fr))`
 
   // 時間欄刻度:整點、Intl { hour: 'numeric' }(zh-TW「上午9時」);eventTimeFormat 指定的 12 / 24 一起套用(D8)【AI 推導】
-  const hourFormat = React.useMemo(() => {
-    const options: Intl.DateTimeFormatOptions = { hour: 'numeric' }
-    if (eventTimeFormat.hour12 !== undefined) options.hour12 = eventTimeFormat.hour12
-    if (eventTimeFormat.hourCycle !== undefined) options.hourCycle = eventTimeFormat.hourCycle
-    return new Intl.DateTimeFormat(locale, options)
-  }, [locale, eventTimeFormat.hour12, eventTimeFormat.hourCycle])
+  const { hour12, hourCycle } = eventTimeFormat
+  const hourFormat = React.useMemo(() => new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12, hourCycle }), [locale, hour12, hourCycle])
   const hourLabels = React.useMemo(() => Array.from({ length: 24 }, (_, hour) => hourFormat.format(new Date(2026, 0, 1, hour))), [hourFormat])
   // 最寬字只算看得見的刻度字:0 時不寫字【HOUR-LABEL-ON-LINE(定)】
   const sizerTexts = React.useMemo(() => [...new Set([...hourLabels.slice(1), labels.allDay])], [hourLabels, labels.allDay])
-  const slotStart = (day: Date, slot: number) =>
-    new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(slot / 2), (slot % 2) * CALENDAR_SLOT_MINUTES)
+  /** 這一天的第幾分鐘(牆上時刻) */
+  const minuteOf = (day: Date, minute: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minute)
+  const slotStart = (day: Date, slot: number) => minuteOf(day, slot * CALENDAR_SLOT_MINUTES)
 
   // ── 量欄寬(並排上限依欄寬算,calendar-views.spec.md「重疊與「+N」」)與字型(「+N」寬 = 內容寬)──
   const bodyRef = React.useRef<HTMLDivElement | null>(null)
   const scrollRef = React.useRef<HTMLDivElement | null>(null)
   const [column, setColumn] = React.useState<{ inner: number; outer: number } | null>(null)
   const [font, setFont] = React.useState<string | null>(null)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const body = bodyRef.current
     if (!body) return
     const measure = () => {
@@ -164,16 +162,19 @@ export function TimeGridView({
       if (!cell) return
       const style = getComputedStyle(cell)
       const outer = layoutBorderBox(cell).width
-      setColumn({ inner: outer - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth), outer })
+      if (outer === 0) return // 整塊藏著:留著原本的(同 calendar-month-measure.ts)
+      const inner = outer - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth)
+      setColumn((prev) => (prev?.inner === inner && prev.outer === outer ? prev : { inner, outer }))
       setFont(calendarFontOf(cell)) // canvas 量字用同一個字型
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
+    const observer = new ResizeObserver(() => flushSync(measure))
     observer.observe(body)
     return () => observer.disconnect()
   }, [days.length])
   const narrow = column !== null && column.outer <= CALENDAR_NARROW_COLUMN_MAX_PX
+  const titleOnlyMaxPx = React.useMemo(() => calendarTitleOnlyMaxPx(font, timeFormat), [font, timeFormat])
   const moreWidth = React.useMemo(() => {
     const width = calendarTextRuler(font)
     return (count: number) => calendarMoreBlockWidth(width(moreLabel(count)))
@@ -208,12 +209,20 @@ export function TimeGridView({
   )
 
   // ── 一開始捲到 scrollTime(每次切進週 / 日)──
-  React.useLayoutEffect(() => {
+  const isNewView = useOncePer()
+  useLayoutEffect(() => {
     const viewport = scrollRef.current?.querySelector<HTMLElement>('[data-radix-scroll-area-viewport]')
-    if (viewport) viewport.scrollTop = scrollSlot * CALENDAR_SLOT_HEIGHT_PX
-    // 只在切檢視時捲;換週 / 換天保留位置(使用者正在看的時段)
+    if (!viewport) return
+    // 藏著(`display: none`)時捲不動 → 先不算捲過,等它有版面的那一格、畫出來之前再捲
+    const toStart = () => { if (isLaidOut(viewport) && isNewView(view)) viewport.scrollTop = scrollSlot * CALENDAR_SLOT_HEIGHT_PX }
+    toStart()
+    if (typeof ResizeObserver === 'undefined') return
+    const shown = new ResizeObserver(toStart)
+    shown.observe(viewport)
+    return () => shown.disconnect()
+    // 只在切檢視時捲;換週 / 換天、整塊藏起再打開都保留位置(使用者正在看的時段)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 只看 view(2026-11-29 新增;calendar-views.spec.md「週 / 日檢視」一開始捲到 scrollTime)
-  }, [view])
+  }, [view, isNewView])
 
   // ── 鍵盤停靠點(roving tabindex;calendar-views.spec.md「鍵盤」【VIEW-KB(定)】)──
   const rows: TimeRow[] = React.useMemo(
@@ -221,17 +230,18 @@ export function TimeGridView({
     [onGoToDay],
   )
   const [focusState, setFocusState] = React.useState<{ iso: string; row: TimeRow } | null>(null)
-  React.useEffect(() => { setFocusState(null) }, [focusResetKey])
+  const isNewReset = useOncePer()
+  React.useEffect(() => { if (isNewReset(focusResetKey)) setFocusState(null) }, [focusResetKey, isNewReset])
   const focus = focusState && isos.includes(focusState.iso) && rows.includes(focusState.row)
     ? focusState
     : { iso: isos.includes(todayIso) ? todayIso : isos[0], row: scrollSlot as TimeRow }
   const focusKey = `${focus.iso}|${focus.row}`
   const pendingFocus = React.useRef<string | null>(null)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const key = pendingFocus.current
     if (key === null) return
     pendingFocus.current = null
-    gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${key}"]`)?.focus()
+    slotOf(key)?.focus()
   })
   const moveTo = (iso: string, row: TimeRow) => {
     setFocusState({ iso, row })
@@ -242,14 +252,9 @@ export function TimeGridView({
   const widgetsOf = (iso: string, row: TimeRow): HTMLElement[] => {
     const grid = gridRef.current
     if (!grid || row === 'head') return []
-    if (row === 'allday') {
-      const tiles = Array.from(grid.querySelectorAll<HTMLElement>(`[data-calendar-tile][data-calendar-covers~="${iso}"]:not([data-calendar-start])`))
-        .sort((a, b) => Number(a.dataset.calendarLane) - Number(b.dataset.calendarLane))
-      const more = grid.querySelector<HTMLElement>(`[data-calendar-more="${iso}"]`)
-      return more ? [...tiles, more] : tiles
-    }
-    return Array.from(grid.querySelectorAll<HTMLElement>(`[data-calendar-tile][data-calendar-covers~="${iso}"][data-calendar-start], [data-calendar-more-day="${iso}"]`))
-      .sort((a, b) => Number(a.dataset.calendarStart) - Number(b.dataset.calendarStart) || Number(a.dataset.calendarLane) - Number(b.dataset.calendarLane))
+    return row === 'allday'
+      ? dayWidgets(grid, iso, ':not([data-calendar-start])')
+      : dayWidgets(grid, iso, `[data-calendar-start], [data-calendar-more-day="${iso}"]`, false)
   }
   const enterCell = (iso: string, row: TimeRow) => {
     const widgets = widgetsOf(iso, row)
@@ -269,7 +274,7 @@ export function TimeGridView({
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement | null
-    if (!target) return
+    if (!target || hasModifier(event)) return
     // ── 格內模式(焦點在方塊或「+N」上;同月格格內模式)──
     const widget = target.closest<HTMLElement>('[data-calendar-tile], [data-calendar-more], [data-calendar-more-day]')
     if (widget) {
@@ -281,30 +286,8 @@ export function TimeGridView({
       if (entry === null) return
       const [iso, rowText] = entry.split('|')
       const widgets = widgetsOf(iso, parseTimeRow(rowText))
-      const index = widgets.indexOf(widget)
-      const exit = () => gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${entry}"]`) ?? null
-      let next: HTMLElement | null | undefined
-      switch (event.key) {
-        case 'Escape':
-          if (!isEscapeForControl(event)) return
-          next = exit()
-          entryRef.current = null
-          break
-        case 'F2':
-          next = exit()
-          entryRef.current = null
-          break
-        case 'ArrowDown':
-        case 'ArrowRight':
-          next = widgets[Math.min(index + 1, widgets.length - 1)]
-          break
-        case 'ArrowUp':
-        case 'ArrowLeft':
-          next = widgets[Math.max(index - 1, 0)]
-          break
-        default:
-          return
-      }
+      const next = inCellKeyTarget(event, widgets, widget, () => slotOf(entry), entryRef)
+      if (next === undefined) return
       event.preventDefault()
       event.stopPropagation()
       next?.focus()
@@ -386,6 +369,7 @@ export function TimeGridView({
     onDateActivate(date, allDay)
   }
   // 現在的牆上分鐘(同格子的刻度;日光節約那天也畫在時鐘上的那個時刻)
+  const cellWidth = column && column.outer
   const now = new Date(nowMs)
   const nowMinute = now.getHours() * 60 + now.getMinutes()
 
@@ -425,7 +409,7 @@ export function TimeGridView({
             <div
               key={iso}
               role="columnheader"
-              aria-label={`${isToday ? labels.todayPrefix : ''}${fullDate}`}
+              aria-label={dayName(isos[col], day)}
               className="flex items-center justify-center gap-[var(--calendar-gap)] min-w-0 p-[var(--calendar-gap)] overflow-hidden border-r border-transparent last:border-r-0"
             >
               <span aria-hidden className="font-medium whitespace-nowrap">
@@ -459,9 +443,8 @@ export function TimeGridView({
         {days.map((day, col) => {
           const iso = isos[col]
           const cell = allDayLayout.cells[col]
-          const ownPieces = allDayLayout.pieces.filter((piece) => piece.startCol === col)
           const rowsShown = Math.max(1, cell.moreCount > 0 ? CALENDAR_ALL_DAY_MAX_ROWS : cell.rowsNeeded)
-          const fullDate = `${iso === todayIso ? labels.todayPrefix : ''}${formatters.fullDate.format(day)}`
+          const fullDate = dayName(iso, day)
           return (
             <div
               key={iso}
@@ -474,58 +457,11 @@ export function TimeGridView({
               )}
             >
               <span className="sr-only">{labels.allDayCell(fullDate, loading ? 0 : cell.pieces.length + cell.moreCount)}</span>
-              <div
-                className="grid gap-y-[var(--calendar-gap)] shrink-0"
-                style={{ gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateRows: `repeat(${rowsShown}, var(--tag-height-md))` }}
-              >
-                {loading ? <Skeleton aria-hidden className="h-[var(--tag-height-md)] w-full" /> : <>
-                  {ownPieces.map((piece) => {
-                    const { time, name } = barText(piece.entry, piece.segment, piece.span, column?.outer ?? null)
-                    return (
-                      <MonthEventPiece
-                        key={`${piece.entry.event.id}@${piece.startCol}`}
-                        entry={piece.entry}
-                        segment={piece.segment}
-                        grid={{
-                          lane: piece.lane,
-                          covers: Array.from({ length: piece.span }, (_, i) => isos[piece.startCol + i]).join(' '),
-                          span: piece.span,
-                          endsAtLastColumn: piece.startCol + piece.span === days.length,
-                        }}
-                        color={eventColorOf(piece.entry.event)} bar={barOf(piece.entry.event)}
-                        time={time}
-                        name={name}
-                        mode={eventModeOf(piece.entry.event)}
-                        renderEventTile={renderEventTile}
-                        detailOpen={detailOpenIn('grid', piece.entry.event.id)}
-                      />
-                    )
-                  })}
-                  {(cell.moreCount > 0 || moreListKey === iso) && (
-                    <CalendarMoreList
-                      day={iso}
-                      open={moreListKey === iso}
-                      onOpenChange={(next) => onMoreListKeyChange(next ? iso : null)}
-                      onTriggerPress={() => onMoreListKeyChange(closeOtherMoreList(iso))}
-                      trigger={cell.moreCount > 0 ? { text: moreLabel(cell.moreCount), name: labels.more(fullDate, cell.moreCount), gridRow: CALENDAR_ALL_DAY_MAX_ROWS } : null}
-                      title={formatters.listTitle.format(day)}
-                      closeLabel={labels.moreListClose}
-                      cellWidth={column ? column.outer : null}
-                      maxHeight={moreListMaxHeight}
-                      fallbackFocus={() => gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${iso}|allday"]`) ?? null}
-                      renderRows={() => layoutDay({ day, events: barEvents, locale }).map(({ entry, segment }) => {
-                        const { time, name } = barText(entry, segment, null)
-                        return (
-                          <div key={entry.event.id} role="listitem">
-                            <MonthEventPiece entry={entry} segment={segment} grid={null} color={eventColorOf(entry.event)} bar={barOf(entry.event)} time={time} name={name}
-                              mode={eventModeOf(entry.event)} renderEventTile={renderEventTile} detailOpen={detailOpenIn('list', entry.event.id)} />
-                          </div>
-                        )
-                      })}
-                    />
-                  )}
-                </>}
-              </div>
+              {dayEvents(props, {
+                day, iso, col, week: allDayLayout, isos, rows: rowsShown, maxRows: CALENDAR_ALL_DAY_MAX_ROWS, fullDate, cellWidth,
+                events: barEvents, eventText: (entry, segment, columns) => barText(entry, segment, columns, cellWidth, titleOnlyMaxPx),
+                fallbackFocus: () => slotOf(`${iso}|allday`),
+              })}
             </div>
           )
         })}
@@ -561,8 +497,9 @@ export function TimeGridView({
                   const iso = isos[col]
                   const from = slot * CALENDAR_SLOT_MINUTES
                   const layout = dayLayouts[col]
-                  const pieces = loading ? [] : layout.pieces.filter((piece) => piece.startMinute >= from && piece.startMinute < from + CALENDAR_SLOT_MINUTES)
-                  const mores = loading ? [] : layout.more.filter((m) => m.startMinute >= from && m.startMinute < from + CALENDAR_SLOT_MINUTES)
+                  const inSlot = (minute: number) => minute >= from && minute < from + CALENDAR_SLOT_MINUTES
+                  const pieces = loading ? [] : layout.pieces.filter((piece) => inSlot(piece.startMinute))
+                  const mores = loading ? [] : layout.more.filter((more) => inSlot(more.startMinute))
                   const isToday = iso === todayIso
                   const date = slotStart(day, slot)
                   // 一塊的上緣與高:四邊各離線 2【SLOT-29(定)】(calendar-views.spec.md「事件方塊」位置;算式只住 calendar-geometry.ts calendarTimeBlockBox)
@@ -580,7 +517,7 @@ export function TimeGridView({
                         onDateActivate && 'cursor-pointer',
                       )}
                     >
-                      <span className="sr-only">{labels.slot(`${isToday ? labels.todayPrefix : ''}${formatters.fullDate.format(day)}`, timeFormat.format(date))}</span>
+                      <span className="sr-only">{labels.slot(dayName(iso, day), timeFormat.format(date))}</span>
                       {pieces.map((piece) => {
                         const rangeText = timeRangeText(piece.entry.start, piece.entry.end)
                         const minutes = piece.endMinute - piece.startMinute
@@ -590,6 +527,9 @@ export function TimeGridView({
                             key={piece.entry.event.id}
                             entry={piece.entry}
                             segment={piece.segment}
+                            color={eventColorOf(piece.entry.event)} bar={barOf(piece.entry.event)}
+                            mode={eventModeOf(piece.entry.event)}
+                            renderEventTile={renderEventTile}
                             grid={null}
                             block={{
                               placement: {
@@ -609,28 +549,23 @@ export function TimeGridView({
                               startText: timeFormat.format(piece.entry.start),
                               rangeText,
                             }}
-                            color={eventColorOf(piece.entry.event)} bar={barOf(piece.entry.event)}
                             time={null}
                             name={labels.event(piece.entry.event.title, rangeText, false)}
-                            mode={eventModeOf(piece.entry.event)}
-                            renderEventTile={renderEventTile}
                             detailOpen={detailOpenIn('grid', piece.entry.event.id)}
                           />
                         )
                       })}
                       {mores.map((more) => {
-                        const startDate = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, more.startMinute)
+                        const startDate = minuteOf(day, more.startMinute)
                         // 名稱寫這一天裡的時段:畫過 24:00 的那一段(撐到最短長度)寫到 24:00 為止,不寫成隔天的時刻
-                        const endDate = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, Math.min(more.endMinute, CALENDAR_DAY_MINUTES))
+                        const endDate = minuteOf(day, Math.min(more.endMinute, CALENDAR_DAY_MINUTES))
                         // 清單開在哪一組:那一天 + 那一組的開始時刻(同一天兩組「+N」各自一個)
                         const key = `${iso}T${format(startDate, 'HH:mm')}`
                         return (
                           <CalendarMoreList
                             key={key}
                             day={key}
-                            open={moreListKey === key}
-                            onOpenChange={(next) => onMoreListKeyChange(next ? key : null)}
-                            onTriggerPress={() => onMoreListKeyChange(closeOtherMoreList(key))}
+                            {...moreListProps(props, cellWidth)}
                             trigger={{
                               text: moreLabel(more.entries.length),
                               name: labels.more(`${formatters.fullDate.format(day)} ${timeRangeText(startDate, endDate)}`, more.entries.length),
@@ -646,26 +581,16 @@ export function TimeGridView({
                               },
                             }}
                             title={formatters.listTitle.format(day)}
-                            closeLabel={labels.moreListClose}
-                            cellWidth={column ? column.outer : null}
-                            maxHeight={moreListMaxHeight}
-                            fallbackFocus={() => gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${iso}|${slot}"]`) ?? null}
-                            renderRows={() => more.entries.map((entry) => {
-                              const rangeText = timeRangeText(entry.start, entry.end)
-                              return (
-                                <div key={entry.event.id} role="listitem">
-                                  <MonthEventPiece entry={entry} segment={{ isStart: true, isEnd: true, continuesBefore: false, continuesAfter: false, isSegmentRepeat: false }}
-                                    grid={null} color={eventColorOf(entry.event)} bar={barOf(entry.event)} time={timeFormat.format(entry.start)}
-                                    name={labels.event(entry.event.title, rangeText, false)} mode={eventModeOf(entry.event)}
-                                    renderEventTile={renderEventTile} detailOpen={detailOpenIn('list', entry.event.id)} />
-                                </div>
-                              )
-                            })}
+                            fallbackFocus={() => slotOf(`${iso}|${slot}`)}
+                            renderRows={() => more.entries.map((entry) => eventListItem(entry,
+                              { isStart: true, isEnd: true, continuesBefore: false, continuesAfter: false, isSegmentRepeat: false },
+                              { time: timeFormat.format(entry.start), name: labels.event(entry.event.title, timeRangeText(entry.start, entry.end), false) },
+                              detailOpenIn('list', entry.event.id), look))}
                           />
                         )
                       })}
                       {/* 現在時間線(D9):今天那一欄、現在的時刻;--info、粗 2;不擋點擊 */}
-                      {isToday && nowMinute >= from && nowMinute < from + CALENDAR_SLOT_MINUTES && (
+                      {isToday && inSlot(nowMinute) && (
                         <div
                           aria-hidden
                           data-calendar-now=""

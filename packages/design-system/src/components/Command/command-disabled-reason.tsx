@@ -12,6 +12,7 @@
  * - 停用列長相:item-anatomy.spec.md「選中 × 互動疊加」的鍵盤框 + 停用不給滑過回饋(menu-item.spec.md「邊界案例」Disabled)
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { useCommandState } from 'cmdk'
 import { getCursorMover, isRelayedKey } from '@/design-system/hooks/use-input-modality'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
@@ -27,6 +28,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/compone
 // Enter 落在它上面不做事;SelectMenu 的 Tab / 空白鍵選定本來就排除停用項(select-menu.tsx resolveOptionValue)。
 // DS 自己代發的 Home(command.tsx `moveCursorToFirstOption`:游標弄丟、打字後放回第一項)不算 —— 程式落點不落在停用項上。
 const EXPLAINED_DISABLED_OPTION = '[cmdk-item][data-disabled-reason][aria-disabled="true"]'
+// 反白停著的那一項後來變成停用(沒有原因的):cmdk 在可選的裡面找不到「現在這一項」,↓ 變成第一項、↑ 不動 → 一次走一項的鍵把它也算進去,從它的位置往下、往上找。
+// 去頭尾的鍵不算:不然頭尾那一項停用時會停在它上面。
+const HELD_DISABLED_OPTION = '[cmdk-item][data-selected="true"][aria-disabled="true"]'
 const NAVIGATION_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End'])
 
 /** Command 根的 onKeyDown 呼叫(在 cmdk 自己的方向鍵處理之前)。 */
@@ -35,7 +39,8 @@ export function letNavigationReachExplainedDisabled(event: React.KeyboardEvent<H
   const vim = event.ctrlKey && ['n', 'j', 'p', 'k'].includes(event.key)
   if (!vim && !NAVIGATION_KEYS.has(event.key)) return
   if (event.key === 'Home' && isRelayedKey(event.nativeEvent)) return
-  const options = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(EXPLAINED_DISABLED_OPTION))
+  const toEnd = event.metaKey || event.key === 'Home' || event.key === 'End'
+  const options = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(toEnd ? EXPLAINED_DISABLED_OPTION : `${EXPLAINED_DISABLED_OPTION},${HELD_DISABLED_OPTION}`))
   if (options.length === 0) return
   options.forEach((el) => el.setAttribute('aria-disabled', 'false'))
   queueMicrotask(() => options.forEach((el) => el.setAttribute('aria-disabled', 'true')))
@@ -55,7 +60,7 @@ export function useExplainedDisabledOption(explained: boolean, reason: string | 
   const activeValue = useCommandState((state) => (explained ? state.value : ''))
   const [keyboardActive, setKeyboardActive] = React.useState(false)
   const [hoverOpen, setHoverOpen] = React.useState(false)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!explained) return
     setKeyboardActive(itemRef.current?.getAttribute('data-selected') === 'true' && getCursorMover() === 'keyboard')
   }, [explained, activeValue])

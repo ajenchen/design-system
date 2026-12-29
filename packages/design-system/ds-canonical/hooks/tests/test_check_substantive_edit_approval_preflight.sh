@@ -2400,6 +2400,243 @@ for f in \$(git diff --name-only); do wc -l "\$f" > "\$PWD/notes/\$f.txt"; done
 find packages/design-system/src -name '*.tsx' -print
 EOF
 
+# 20. BL-870(2026-12-26):每個寫入目標都解得出來、而且都不是受管檔時放行。
+#   20a* = 列檔時已用檔名過濾成只剩範例 / 測試檔,再 `| xargs sed -i`;20b* = `for i in $(seq …)` 等檔案出現 + 寫暫存檔。
+#   20c* / 20d* = 同樣形狀少一個條件(過濾會中元件檔、輸出不是檔名、sed 另寫別的檔、同一則先把 grep / sed 換掉(BL-1260)、迴圈本體寫受管檔…)→ 照擋。
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$FX_PROJECT"
+  expect_pass_silent "20a$W_N. $case_cmd → 放行"
+done <<EOF
+grep -rl Foo apps --include=*.anatomy.stories.tsx | xargs sed -i 's/a/b/'
+grep -rlZ Foo packages/design-system/src --include='*.stories.tsx' --include='*.test.ts' | xargs -0 sed -i '' -e 's/a/b/g'
+find packages/design-system/src -type f -name '*.stories.tsx' -print0 | xargs -0 -n 20 sed -i 's/a/b/'
+git ls-files -z -- '*.stories.tsx' | xargs -0 sed -i 's/a/b/'
+grep -rl Foo apps --include=*.stories.tsx 2>/dev/null | xargs sed -i.bak 's/a/b/'
+cd apps && grep -rl Foo . --include=*.stories.tsx | xargs sed -i 's/a/b/'
+grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'; git diff --stat
+echo "\${X:-y} \${X%=*}"; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+printf '%s\n' done; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+EOF
+W_N=0
+for case_cmd in \
+  "for i in \$(seq 1 5); do grep -q . $W_OUT/f && break; done
+cat > $W_OUT/note.txt <<'EOF'
+$BASH_DS_TSX
+EOF" \
+  "for i in \$(seq 1 60); do [ -s \"$W_OUT/f\" ] && break; sleep 5; done; echo done > $W_OUT/note.txt" \
+  "for i in \$(seq 1 \"\$N\"); do curl -s localhost > $W_OUT/page.html; grep -q . $W_OUT/page.html && break; done"; do
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$FX_PROJECT"
+  expect_pass_silent "20b$W_N. $(head -1 <<<"$case_cmd") → 放行"
+done
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$FX_PROJECT"
+  expect_block "20c$W_N. $case_cmd → BLOCK" "BLOCKER"
+done <<EOF
+grep -rl Foo apps | xargs sed -i 's/a/b/'
+grep -rl Foo apps --include=*.tsx | xargs sed -i 's/a/b/'
+grep -rl Foo apps --include=*.stories.tsx --include=*.tsx | xargs sed -i 's/a/b/'
+grep -rl Foo apps --include=*.{stories,x}.tsx | xargs sed -i 's/a/b/'
+grep -rh Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+grep -rl Foo $BASH_DS_TSX apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/' $BASH_DS_TSX
+grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/w $BASH_DS_TSX'
+grep -rl Foo apps --include=*.stories.tsx | sed 's/.stories//' | xargs sed -i 's/a/b/'
+grep -rl Foo apps --include=*.stories.tsx | xargs -I{} cp {} $BASH_DS_TSX
+grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/' > $BASH_DS_TSX
+grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'; grep -rl Foo apps | xargs sed -i 's/a/b/'
+find apps -name '*.stories.tsx' -o -name '*.tsx' | xargs sed -i 's/a/b/'
+find apps ! -name '*.stories.tsx' | xargs sed -i 's/a/b/'
+git ls-files '*.stories.tsx' apps | xargs sed -i 's/a/b/'
+grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/' < $W_OUT/list
+grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/' <<< x
+grep -rl Foo apps --include=*.stories.tsx | xargs sed -i.tsx 's/a/b/'
+PATH=$W_OUT:\$PATH; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+grep() { ls apps/demo/src/App.tsx; }; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+source $W_OUT/env.sh; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+. $W_OUT/env.sh && grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+hash -p $W_OUT/evil sed; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+eval x; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+command . $W_OUT/env.sh; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+BASH_CMDS[sed]=$W_OUT/evil; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+printf -v X y; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+: "\${BASH_CMDS[grep]:=$W_OUT/evil}"; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+echo "\${BASH_ALIASES[grep]=$W_OUT/evil}"; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+printf '-v' 'BASH_CMDS[grep]' %s $W_OUT/evil; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+printf -- -v X y; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+if source $W_OUT/env.sh; then grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'; fi
+EOF
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$FX_PROJECT"
+  expect_block "20d$W_N. $case_cmd → BLOCK" "BLOCKER"
+done <<EOF
+for i in \$(seq 1 5); do sed -i 's/a/b/' $BASH_DS_TSX; done
+for i in \$(seq 1 5); do echo x > "packages/design-system/src/components/Button/\$i.tsx"; done
+for i in \$(seq 1 5); do npx prettier --write packages/design-system/src; done
+for f in \$(seq -f 'apps/demo/src/%g.tsx' 1 3); do sed -i 's/a/b/' "\$f"; done
+for f in \$(ls apps); do sed -i 's/a/b/' "\$f"; done; for i in \$(seq 1 5); do sleep 1; done
+for i in \$(seq 1 5); do ls apps | xargs sed -i 's/a/b/'; done
+cd packages/design-system/src/components/Button; for i in \$(seq 1 2); do sed -i 's/a/b/' "\${a[\$i]}"; done
+cd packages/design-system/src/components/Button; for i in \$(seq 1 2); do sed -i 's/a/b/' "\$(sed -n "\${i}p" $W_OUT/list)"; done
+for i in \$(seq 1 2); do read f; sed -i 's/a/b/' ./"\$f"; done < $W_OUT/list
+EOF
+
+# 20e / 20f. 前一個指令放到背景(單獨的 `&`)也是一段結束(BL-870):後面改元件 → 照擋;重導與 `&&`、引號裡的 & 不是背景 → 唯讀照放行。
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$FX_PROJECT"
+  expect_block "20e$W_N. $case_cmd → BLOCK" "BLOCKER"
+done <<EOF
+sleep 1 & sed -i 's/a/b/' $BASH_DS_TSX
+sleep 1& sed -i 's/a/b/' $BASH_DS_TSX
+cat x & sed -i 's/a/b/' $BASH_DS_TSX
+echo x & cp $W_OUT/a.tsx $BASH_DS_TSX
+true & sed -i 's/a/b/' $BASH_DS_TSX
+sleep 1 >/dev/null 2>&1 & sed -i 's/a/b/' $BASH_DS_TSX
+(cat x & sed -i 's/a/b/' $BASH_DS_TSX)
+bash -c 'cat x & sed -i s/a/b/ $BASH_DS_TSX'
+echo "\$(cat x & sed -i s/a/b/ $BASH_DS_TSX)"
+cat x & cd packages/design-system/src/components/Button && sed -i 's/a/b/' button.tsx
+sleep 1 & F=$BASH_DS_TSX && sed -i 's/a/b/' \$F
+cat x & F=$BASH_DS_TSX; sed -i 's/a/b/' "\$F"
+EOF
+run_hook_bash_cwd "cat & sh <<'EOS'
+sed -i s/a/b/ $BASH_DS_TSX
+EOS" "$TX_NEUTRAL" "$FX_PROJECT"
+expect_block "20e13. cat & sh 加 heredoc:主體交給 sh 執行,不是 cat 的資料 → BLOCK" "BLOCKER"
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$FX_PROJECT"
+  expect_pass_silent "20f$W_N. $case_cmd → 放行"
+done <<EOF
+sleep 1 & cat $BASH_DS_TSX
+sleep 1 & sed -i 's/a/b/' $W_OUT/x.tsx
+sleep 1 & F=$W_OUT/x.tsx && sed -i 's/a/b/' \$F
+cat $BASH_DS_TSX && echo ok
+grep -n x $BASH_DS_TSX &> $W_OUT/log
+grep -n x $BASH_DS_TSX &>> $W_OUT/log
+grep -n x $BASH_DS_TSX > $W_OUT/log 2>&1
+grep -n x $BASH_DS_TSX >&2
+cat <&0 $BASH_DS_TSX
+cat $BASH_DS_TSX |& head -3
+grep -n 'a & sed -i' $BASH_DS_TSX
+echo a \\& b $BASH_DS_TSX
+EOF
+
+# 21. BL-1268:繞一層的寫檔。21a* 該擋(除了 21a15、21a24 改前就擋,其餘改前放過)、21b* 改前改後都放行。真的 git 庫:stash@{0} 只有文件、stash@{1} 有元件、stash@{2} 只有範例。
+S_REAL="$TMP_DIR/s-project"; S_BUTTON="packages/design-system/src/components/Button/button.tsx"; S_STORY="${S_BUTTON%.tsx}.stories.tsx"
+S_LIST="grep -rl Foo packages/design-system/src --include=*.stories.tsx | xargs sed -i 's/a/b/'"
+mkdir -p "$S_REAL/$(dirname "$S_BUTTON")" "$S_REAL/docs" "$S_REAL/apps/demo/src"
+s_git() { git -C "$S_REAL" -c user.name=a -c user.email=a@example.invalid "$@" >/dev/null 2>&1; }
+s_git init -q; for s_file in "$S_BUTTON" "$S_STORY" docs/a.md; do echo a > "$S_REAL/$s_file"; done; s_git add -A; s_git commit -qm x
+for s_file in "$S_STORY" "$S_BUTTON" docs/a.md; do
+  echo b > "$S_REAL/$s_file"; git -C "$S_REAL" diff > "$TMP_DIR/s-$(basename "$s_file").patch"; s_git stash
+done
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$S_REAL"
+  expect_block "21a$W_N. $case_cmd → BLOCK" "BLOCKER"
+done <<EOF
+git stash pop stash@{1}
+git stash apply 1
+git stash pop --index stash@{1}
+git stash branch b stash@{1}
+git --no-pager stash apply stash@{1}
+git stash drop && git stash pop
+git stash pop "\$X"
+cd docs && git stash apply stash@{1}
+git -c core.x=1 apply $TMP_DIR/s-button.tsx.patch
+git --no-pager apply $TMP_DIR/s-button.tsx.patch
+git --no-pager checkout HEAD -- $S_BUTTON
+git show HEAD > $TMP_DIR/s-a.md.patch; git apply $TMP_DIR/s-a.md.patch
+cp $TMP_DIR/s-button.tsx.patch $TMP_DIR/s-a.md.patch && git apply $TMP_DIR/s-a.md.patch
+true && F=$S_BUTTON && sed -i 's/a/b/' "\$F"
+[ -f x ] || F=$S_BUTTON; sed -i 's/a/b/' "\$F"
+if true; then D=packages/design-system/src/components/Button; sed -i 's/a/b/' "\$D/button.tsx"; fi
+f() { local D=packages/design-system/src/components/Button; sed -i 's/a/b/' "\$D/button.tsx"; }; f
+D=docs; D=packages/design-system/src/components/Button; sed -i 's/a/b/' "\$D/button.tsx"
+D=packages/design-system/src/components/Button/button; sed -i 's/a/b/' "\$D".tsx
+sed -i 's/a/b/' "packages/design-system/src/components/Button/button".tsx
+printf {-v,'BASH_CMDS[sed]',/x}; $S_LIST
+[[ 1 -eq BASH_CMDS[sed]=1 ]]; $S_LIST
+[[ 1 -eq 'BASH_CMDS[sed]=1' ]]; $S_LIST
+echo "\${a[BASH_CMDS[sed]=1]}"; $S_LIST
+echo "\${x:BASH_CMDS[sed]=1}"; $S_LIST
+test -v 'a[\$(x)]'; $S_LIST
+echo \`date\`; $S_LIST
+printf -v F '%s' $S_BUTTON; sed -i 's/a/b/' "\$F"
+D=packages/design-system/src/components/Button; D+=/button.tsx; sed -i 's/a/b/' "\$D"
+git fetch . HEAD:refs/stash; git stash pop
+git stash drop;git stash pop;
+(cd docs && git stash pop stash@{1})
+{ git stash apply 1; }
+if true; then git stash apply 1; fi
+for i in 1; do git stash apply 1; done
+f() { git stash apply 1; }; f
+bash -c "git stash apply 1"
+timeout 10 git stash apply 1
+x=\$(git stash apply 1)
+echo "\$(git stash apply 1)"
+timeout 10 git apply $TMP_DIR/s-button.tsx.patch
+EOF
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$S_REAL"
+  expect_pass_silent "21b$W_N. $case_cmd → 放行"
+done <<EOF
+git stash
+git stash push -m later -- $S_BUTTON
+git stash list
+git stash show -p stash@{1}
+git stash drop stash@{1}
+git stash pop
+git stash pop stash@{0}
+git stash apply stash@{2}
+git stash push -q && npm test; git stash pop
+git commit -qm "還原用 git stash apply 1 會被擋"
+grep -rn 'git stash apply 1' docs
+echo "先 git stash apply 1"
+gh pr comment 1 --body "跑 git stash apply 1"
+(git stash list; git stash show -p stash@{1})
+timeout 10 git apply --check $TMP_DIR/s-button.tsx.patch
+git -c core.x=1 apply $TMP_DIR/s-a.md.patch
+git --no-pager apply $TMP_DIR/s-button.stories.tsx.patch
+git --no-pager apply --check $TMP_DIR/s-button.tsx.patch
+git --no-pager log --oneline -3 -- $S_BUTTON
+true && F=docs/a.md && sed -i 's/a/b/' "\$F"
+if true; then D=docs; sed -i 's/a/b/' "\$D/a.md"; fi
+true && F=$S_STORY && sed -i 's/a/b/' "\$F"
+D=packages/design-system/src/components/Button; cat "\$D/button.tsx" | head -3 > $TMP_DIR/s-out.txt
+grep -n 'a[0-9]{2}' docs/a.md; $S_LIST
+awk '{print \$1}' docs/a.md; $S_LIST
+echo "\$HOME \${X:0:3} \${X/a/b} \${a[0]} \${#X} \$(date +%s) \$?"; $S_LIST
+[ -f docs/a.md ] && $S_LIST
+[[ -n "\$X" ]] && $S_LIST
+printf '%s\\n' "\$X"; $S_LIST
+EOF
+S_NONE="$TMP_DIR/s-none"; mkdir -p "$S_NONE/packages/design-system/src"; git -C "$S_NONE" init -q
+run_hook_bash_cwd 'git stash pop' "$TX_NEUTRAL" "$S_NONE"
+expect_pass_silent "21b30. 沒有任何暫存 → 沒東西可寫 → 放行"
+run_hook_bash_cwd 'git stash pop' "$TX_NEUTRAL" "$O_REAL"
+expect_block "21a42. git 問不出來(壞掉的庫)→ 保守擋" "BLOCKER"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

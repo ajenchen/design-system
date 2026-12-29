@@ -12,6 +12,7 @@ import { captureClosedGitHubToken, runClosedGh, runClosedGit } from '../lib/clos
 import { LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, RELEASE_BODY_HARD_MAX, STORY_MOVES_REPO_PATH, releaseNotesMissingFromText, renderReleaseNotes } from '../../packages/design-system/tools/changes/ledger.mjs'
 import { inspectReleaseSet } from './release-set.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { releaseTagCommitSteps } from '../lib/release-tag-commit.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../lib/git-output-cap.mjs'
 
 const sleep = milliseconds => new Promise(done => setTimeout(done, milliseconds))
@@ -79,26 +80,10 @@ function viewRelease(ghContext, repository, tag) {
 }
 
 function resolveTagCommit(ghContext, repository, tag) {
-  const encoded = tag.split('/').map(encodeURIComponent).join('/')
-  const path = `repos/${repository}/git/ref/tags/${encoded}`
-  const reference = ghJson(ghContext, ['api', path])
-  let commit
-  if (reference?.object?.type === 'commit') {
-    commit = reference.object.sha
-  } else if (reference?.object?.type === 'tag' && OBJECT_ID.test(reference.object.sha || '')) {
-    const tagObject = ghJson(ghContext, ['api', `repos/${repository}/git/tags/${reference.object.sha}`])
-    if (tagObject?.tag !== tag || tagObject?.object?.type !== 'commit') {
-      throw new Error(`release tag ${tag} does not directly target a commit`)
-    }
-    commit = tagObject.object.sha
-  } else {
-    throw new Error(`release tag ${tag} has an unsupported Git object type`)
-  }
-  const confirmed = ghJson(ghContext, ['api', path])
-  if (confirmed?.object?.type !== reference.object.type || confirmed?.object?.sha !== reference.object.sha) {
-    throw new Error(`release tag ${tag} moved during remote verification`)
-  }
-  return commit
+  const steps = releaseTagCommitSteps(repository, tag)
+  let step = steps.next()
+  while (!step.done) step = steps.next(ghJson(ghContext, ['api', step.value]))
+  return step.value
 }
 
 function recheckRemoteTag(ghContext, expected) {

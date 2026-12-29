@@ -20,6 +20,7 @@ export const UsageGuidance: Story = {
           <li>確認框、每一欄高度都固定的短表單，或<StoryLink kind="Design System/Components/Dialog/展示" name="長內容">項目固定的清單</StoryLink>用 <code>hug</code> 貼合內容。超過可用高度時只捲動中間區域。</li>
           <li>按鈕管整個對話框時放頁尾，例如<StoryLink kind="Design System/Components/Dialog/展示" name="表單">建立專案</StoryLink>。能單獨關掉的那一欄也有自己的頁尾，例如<StoryLink kind="Design System/Components/Dialog/展示" name="並排編輯面板:任務類型設定">編輯任務狀態</StoryLink>。內容很短時可以不放頁尾，把按鈕接在內容下方、靠左。</li>
           <li>只管其中一頁的按鈕接在那一頁的欄位下方，例如<StoryLink kind="Design System/Components/Dialog/展示" name="標頭內含分頁:專案設定">專案設定</StoryLink>的「一般」。改了就生效的不放按鈕，用右上角的 × 關閉，例如<StoryLink kind="Design System/Patterns/Item Anatomy" name="分享名單:角色選擇器與移除確認">分享名單</StoryLink>。</li>
+          <li>有好幾個欄位或要打一大段字的表單，改過還沒儲存就按 ×、Esc 或點外面，先問要不要放棄。沒改過、按「取消」，或整個對話框只有一個短欄位時直接關閉。例如在<StoryLink kind="Design System/Components/Dialog/展示" name="表單">建立專案</StoryLink>填了名稱再按 ×。</li>
           <li>頁尾右側放主要動作，左側放「取消」，按鈕寫出按下去的結果。<StoryLink kind="Design System/Components/Dialog/展示" name="表單">建立專案</StoryLink>用「建立」，<StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">刪除專案</StoryLink>用紅色的「刪除」。送出鈕什麼時候停用，看 Field 的<StoryLink kind="Design System/Components/Field/展示" name="建立與更新時的表單驗證">表單驗證</StoryLink>。</li>
           <li>確認刪除也用 Dialog，寬度用 <code>sm</code>，沒有另外的確認框元件。</li>
           <li>對話框裡可以再開對話框，例如<StoryLink kind="Design System/Components/Dialog/展示" name="標頭內含分頁:專案設定">專案設定</StoryLink>的「新增成員」，DS 不限制疊幾層。每一層做完或按 Esc，都回到下面那一層。流程有好幾步時，在同一個對話框裡換步驟，不要一步開一個。</li>

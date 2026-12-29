@@ -11,6 +11,7 @@
 //   --update-baseline:只有 render error(其餘供參,不讓結束碼變 1,所以也不印成 error)。
 // 不變式(判定表在 scripts/tests/test-visual-baseline-review.mjs):「有指名行」⇔「結束碼 1」,而且指名行數 = 結束碼看的那幾個計數相加
 // (超過上限時 = 列出的 + 彙總行裡的「另有 N 項」)。只在環境變數 GITHUB_ACTIONS=true 時印(本機輸出不變)。
+import { PIXEL_DIFF_BLOCK_BUDGET } from './visual-audit-exit-policy.mjs'
 
 // GitHub 每一步每種註解只存前 10 則(runner `_maxCountPerIssueType`;出處在 ci-tail-keep-annotations.mjs 檔頭「長度與則數」),第 11 則起直接不見。
 // 所以彙總那一則也要算在裡面:超過 10 項 = 指名 9 項 + 一則「另有 N 項」。夜間 harness(run-gate-meta-tests.mjs)讀同一個數。
@@ -61,7 +62,7 @@ export function visualAuditFailureItems(results, { updateBaseline = false, judge
     if (updateBaseline === true) continue
     for (const v of r?.geometryViolations ?? []) items.push({ name: `${id} ${v.assertion}`, kind: `geometry:${v.type}`, value: geometryValue(v) })
     for (const v of r?.contrast?.violations ?? []) items.push({ name: id, kind: 'contrast', value: `ratio=${fmt(v.ratio)} threshold=${fmt(v.threshold)}` })
-    if (r?.diff?.exceedBudget) items.push({ name: id, kind: 'pixel-diff', value: `${fmt(r.diff.pct)}% > ${fmt(budgetPct)}% diffPixels=${r.diff.diffPixels}` })
+    if (r?.diff?.exceedBudget) items.push({ name: id, kind: 'pixel-diff', value: r.diff.pct > budgetPct ? `${fmt(r.diff.pct)}% > ${fmt(budgetPct)}% diffPixels=${r.diff.diffPixels}` : `largestBlock=${r.diff.largestBlock} > ${PIXEL_DIFF_BLOCK_BUDGET} diffPixels=${r.diff.diffPixels}` })
     if (r?.diff?.error) items.push({ name: id, kind: 'diff-error', value: /baseline missing/.test(r.diff.error) ? 'baseline-missing' : (r.diff.error.match(/\d+×\d+/g) ?? ['error']).join(' vs ') })
   }
   if (judge === 'all') return items

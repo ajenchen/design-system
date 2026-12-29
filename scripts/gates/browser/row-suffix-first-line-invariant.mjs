@@ -9,15 +9,6 @@
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「字級掛在裝字的那一層、不掛那一格(格子的一行高仍是名字那一行,對中線不變)」
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「行尾和列尾不以不同的基準同時出現」
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列後面的東西:三個位置 「列尾自己比 24px 高、又有說明時,這條線就是兩行字中間」
- *   「有說明 + (前綴 > 24 或列尾最高那一樣 > 24)」時取兩行字中間(measureSlots 的 rowEndPx / bigBy),判定表加「沒有前綴的兩行列,
- *   32 的下拉對第一行 = 紅 / 對兩行中間 = 綠」兩格,「列後面的三個位置」那一則加通知設定三列並要求量到 ≥ 3 處(minTallRowEnd)。
- *   item-anatomy.spec.md「24px 閾值對齊規則」核心原則同步一句(列尾大也照「> 24px」兩列算),公式與文字塊中心那句未改。
- *   MenuItem 那條加「有第二行行尾的列」怎麼排,DropdownMenu `badge` 改放第一行行尾,「尚未提供」只剩成組切換;本檔宣告實作的三句一字未改,判定不用改。
- *   量測跟著加:位置段加 Command「跳到對話」(名字後面 × 2 / 第一行行尾 × 5 / 第二行行尾 × 3)、DropdownMenu「大頭像選項的 Badge」(2026-12-22 起:成員數 + 未讀數分在第一 / 第二行行尾 × 1、沒有說明時合在第一行 × 1、列尾 × 3;
- *   修前 badge 組進列尾 → 這一則第一行行尾 0 個 = 儀器失效)、MenuItem 探針第五 / 六列;水平段加「跳到對話」的行尾(兩條排法都量)
- *   (`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 的大頭像 + 說明列走成組切換)、「一條限制」倒數第二列拿掉「尚未提供」;menu-item.spec.md
- *   「後綴的位置與對齊」第一條末尾加同一句例外、「仍未提供」改成成組切換的寫法;本檔宣告實作的句子一字未改,
- *   本檔量的範例沒有滑過才出現的列尾,判定不用改。成組切換本身由 hover-reveal-no-reserve-invariant 的 swap 表面量(滑過 / 鍵盤,對照組 --control-swap)
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 名字後面 | `<ItemContent labelEndContent>` | `labelEndContent`(同名轉給 ItemContent;0.1.0-beta.168) |」
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第一行行尾 | `<ItemContent labelLineEndContent>` | `tag`(DropdownMenu 的 `badge` 跟 `tag` 同時有、又沒有說明時也在這裡」
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 第二行行尾 | `<ItemContent descriptionLineEndContent>`(要有 `description`) | `descriptionLineEndContent`(同名轉給 ItemContent,要有 `description`;0.1.0-beta.168);DropdownMenu 的 `badge` 跟 `tag`、`description` 同時有時自動放這裡 |」
@@ -29,35 +20,18 @@
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「圖示不改顏色:直接傳進來的圖示照名字的顏色,不跟著變弱化色。沒寫顏色的元素跟著弱化色」
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「圖示不改顏色(直接傳的圖示照名字的顏色);沒寫顏色的元素跟著弱化色」
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「這是預設,傳入的元素自帶字級 / 顏色時照它自己」
- *   判定跟著加:行尾字級段(measureLineEndFont / judgeLineEndFont,對照組 t / u / v 與判定表 w)。本檔其餘宣告的「怎麼寫」句子一字未改;位置段的 pieces 攤平 display:contents
- *   (行尾的字現在包在一層 contents 裡,不攤平就量不到行尾裡的每一樣東西),量的東西不變
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「| `labelEndContent` | 名字後面 | 名字那一行;緊接名字,」
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「| `descriptionLineEndContent` | 第二行行尾(要有 `description`) | 說明的第一行 |」
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「- 名字後面、第二行行尾(0.1.0-beta.168,BL-370):同名轉給 `ItemContent`。」
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「有第二行行尾的列,`tag`(與照第 1 題排在它右邊的操作)也由 `ItemContent` 排,兩個行尾右緣對成一直線;大頭像 + 說明的列這時不放列尾,`endContent` / 開關排在第一行行尾最右邊(不論有沒有 `tag`)。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 佈局 「`badge` 右邊只有它時在列尾」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Suffix 模式 「大頭像 + 說明的列對兩行字中間」
- *   講的是直式 DescriptionList 的值(收法住 description-list.spec.md、由 description-item-first-line-invariant 量),不是清單列;本檔宣告實作的三句一字未改,判定不用改。
  * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#列的右端後綴與內容的最小距離 「與內容(字 / 說明)之間的最小距離 = **該列自己的右內距**」
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「label + gap + description 文字塊的垂直中心」
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「沒有說明的那幾列一樣跟著頭像長高、名字對頭像中間」
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#24px 閾值對齊規則 「混著用,每一列文字的起點會左右錯開」
- *   本檔量的是第一行中線、列尾位置與文字起點,宣告的三句一字未改,判定不用改。
- *   放在 Sidebar 裡的 TreeView 與主內容區不繼承;本檔量的是第一行中線、列尾位置與文字起點,宣告的三句一字未改,判定不用改。
- *   判定跟著改:前綴段加 uniform(同一個名單容器頭像一樣大、文字起點同一個 x)、test-only「勾選挑人:有的列沒有說明」一則、對照組 (q),(p) 加勾選列群組閱讀那一份;對齊的兩句一字未改
- *   判定跟著改:水平段加頁面列表列(列距 gap-3)三則、A 在列給 0 時改量外面給留白的那一層、對照組 (f) 打回修前的預期值改成該列的列距(gap-2 的列照舊 8)
  * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Suffix 24px 閾值 「列尾不跟著靠上」
- *   新增位置段(名字後面 / 行尾 / 列尾 / 擇一)與對照組 (i)–(n);垂直段原本量的每一處都在「沒有大前綴或沒有說明」的列上,新規則下列尾仍對第一行,判定不用改;
- *   「24px 閾值對齊規則」段改寫了核心原則一句、公式表補「掃描式 lg 為 body × 1.3」,前綴段量的仍是「label + gap + description 文字塊的垂直中心」;
- *   「列的右端後綴與內容的最小距離」段補一句「沒有列尾時行尾算最右端」,水平段量的那批列尾不變
- *   判定跟著改:位置段加 FileItem 三則(豐富樣式 / 上傳管理器 / 已上傳)× 兩種密度;縮圖在內容外一層 → 這幾則往上找前綴(outerPrefix);判定表加修前 / 修後兩列。
- *   垂直段「圖示能不能點、用哪種按鈕」的第一列就是 FileItem 大縮圖版 + 說明:不再拿它對第一行(下限 8 → 5),整則加進位置段。其餘各段量的東西與判定不變
- *   「建議放」欄、限制表、各種列的表都改成由題號推出;「擇一」兩個字拿掉,限制本身(不以不同的基準同時出現)一字未改;
- *   一句話的「屬於某一行 / 屬於整列的東西」改成「放在某一行 / 放在列尾的東西」(對齊看的是位置:排在第一行行尾的操作對那一行)。判定跟著改:
- *   MenuItem 大頭像 + 說明的列同時有 tag 與箭頭 → 箭頭由「tag 併進列尾、對頭像那條線」改成「排在第一行行尾」(探針第三列改量第一行);
- *   「列後面的三個位置」加通知列表三列(時間 + 更多,都在第一行行尾),第一行行尾下限 4 → 10。紅的說明文字跟著改;其餘各段量的東西與判定不變
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#前綴比兩行字高:字對前綴置中 「文字欄 minHeight = 頭像直徑 + 置中,前綴與列尾的對齊盒 = max(兩行字高, 頭像直徑)」
- *   判定跟著加:行尾字級段的顏色探針(沒寫顏色 → 弱化色、自帶顏色 → 照它自己、圖示 → 照名字,對照組 v / vc / vi)。本檔其餘宣告的句子一字未改,判定不用改。
  * @gate-contract
  *   保證(行尾字級段,2026-12-20 BL-754): 第一行行尾裝字的那一層([data-line-end-text])字級 = 這一列說明的字級(期望值由名字字級與字的種類推)、
  *         裡面沒寫字級的元素繼承那一級、自帶字級的元素照它自己、直接裝的字是弱化色;有字卻沒有那一層 = 紅。對照組 t / u / v 各自必紅。
@@ -1602,6 +1576,45 @@ const Z_JUDGE_TABLE = [
   ['名字的盒蓋到行尾(放大後壓字)', { slotLeft: 560, slotRight: 600, slotMid: 20, labelRight: 580, rowRight: 608, firstMid: 20 }, false],
   ['行尾掉到名字第二行(放大後名字換行、行尾沒跟第一行)', { slotLeft: 560, slotRight: 600, slotMid: 30, labelRight: 540, rowRight: 608, firstMid: 20 }, false],
 ]
+/**
+ * 列尾高度跟著變段(BL-1333):列尾最高的那一樣過 24px 之後只因內距、或包在沒有盒子的那一層裡變高變矮 → 列尾要跟著換對齊(ROW_END_BLOCK_WHEN_DESCRIBED)。
+ * 量法:取一顆列尾,把它裡面的東西換成一塊 20px 的(直接放 / 外面包一層 display: contents),再改高度,看外框的類名有沒有跟著換。
+ * 對照組 (tf):觀察者只看內容寬、收不到列尾外框與包裝裡面的(= 修前)→ 兩步「變高」都必須紅、其餘照綠。
+ */
+const TALL_FOLLOW = { story: 'design-system-patterns-item-anatomy--row-end-positions', deaf: 'row-end-deaf', className: ' [[data-item-desc=scanning]~&]:h-' }
+async function runTallFollow(page, sv, query = '') {
+  const rows = [], instrument = []
+  try {
+    await openStory(page, `${sv.origin}/iframe.html?id=${encodeURIComponent(TALL_FOLLOW.story)}&viewMode=story${query}`, { settleFrames: 10, notFound: sv.notFound, waitFor: '[data-item-slot="row-end"]' })
+  } catch (error) {
+    if (!(error instanceof StoryRenderInstrumentError)) throw error
+    return { rows, instrument: [`${TALL_FOLLOW.story}:${error.message}`] }
+  }
+  const steps = await page.evaluate(async (token) => {
+    const settle = () => new Promise((done) => { let n = 0; const tick = () => (++n > 10 ? done() : requestAnimationFrame(tick)); tick() })
+    const end = document.querySelector('[data-item-slot="row-end"]')
+    const out = []
+    const step = async (what, act, want) => { act(); await settle(); out.push({ what, want, height: block.offsetHeight, tall: end.className.includes(token) }) }
+    let block = document.createElement('span')
+    const wrap = document.createElement('span')
+    block.style.cssText = 'display:block;width:20px;height:20px;box-sizing:content-box'
+    wrap.style.display = 'contents'
+    await step('換成 20 高的', () => end.replaceChildren(block), false)
+    await step('只有內距變:20 → 28', () => { block.style.paddingTop = '8px' }, true)
+    await step('內距拿掉:28 → 20', () => { block.style.paddingTop = '' }, false)
+    // 換一塊新的:同一塊搬進包裝裡,先前掛在它身上的監看還跟著
+    await step('外面包一層沒有盒子的,仍是 20', () => { block = block.cloneNode(); wrap.append(block); end.replaceChildren(wrap) }, false)
+    await step('包裝裡的變高:20 → 28', () => { block.style.height = '28px' }, true)
+    await step('包裝裡的變矮:28 → 20', () => { block.style.height = '20px' }, false)
+    return out
+  }, TALL_FOLLOW.className)
+  for (const m of steps) {
+    if ((m.height > 24) !== m.want) instrument.push(`列尾高度跟著變「${m.what}」:高 ${m.height},不是要量的情況`)
+    rows.push({ label: m.what, up: m.want, ok: m.tall === m.want, why: `高 ${m.height},列尾${m.tall ? '照兩行字中間' : '照第一行'}` })
+  }
+  return { rows, instrument }
+}
+
 async function runZoom(page, sv, sabotage) {
   const rows = []
   const instrument = []
@@ -1715,6 +1728,7 @@ const rBase = await runReading(page, sv, null)
 const fontRuns = await runFont(page, sv, SELFTEST)
 const fBase = fontRuns.get(null)
 const zBase = await runZoom(page, sv, null)
+const tBase = await runTallFollow(page, sv)
 if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ vertical: base.rows, horizontal: hBase.rows, prefix: pBase.rows, slots: sBase.rows, reading: rBase.rows, lineEndFont: fBase.rows, zoom200: zBase.rows }, null, 1))
 if (SELFTEST) {
   for (const [name, p, expectOk] of H_JUDGE_TABLE) {
@@ -1744,6 +1758,7 @@ if (!SELFTEST) {
   for (const r of rBase.rows) console.log(`${r.ok ? '✓' : '✗'} [讀屏] ${r.label}:${r.why}`)
   for (const r of fBase.rows) console.log(`${r.ok ? '✓' : '✗'} [行尾字級] ${r.label}:${r.why}`)
   for (const r of zBase.rows) console.log(`${r.ok ? '✓' : '✗'} [200%] ${r.label}:${r.why}`)
+  for (const r of tBase.rows) console.log(`${r.ok ? '✓' : '✗'} [列尾跟著變] ${r.label}:${r.why}`)
 }
 const bad = base.rows.filter((r) => !r.ok)
 if (bad.length) problems.push(`${bad.length} 處圖示中線沒有對齊第一行文字:\n    ${bad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
@@ -1753,14 +1768,16 @@ const pBad = pBase.rows.filter((r) => !r.ok)
 if (pBad.length) problems.push(`${pBad.length} 處列首頭像沒有照 24px 閾值對齊(> 24px + 說明 → 文字塊中心;其餘 → 第一行):\n    ${pBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 const sBad = sBase.rows.filter((r) => !r.ok)
 if (sBad.length) problems.push(`${sBad.length} 處沒有照「列後面的東西:三個位置」(名字後面 / 行尾對自己那一行,列尾跟前綴同一條線,大前綴 + 說明的列行尾和列尾不同時出現):\n    ${sBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
+const tBad = tBase.rows.filter((r) => !r.ok)
+if (tBad.length) problems.push(`${tBad.length} 處列尾變高變矮之後沒有跟著換對齊(BL-1333):\n    ${tBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 const zBad = zBase.rows.filter((r) => !r.ok)
 if (zBad.length) problems.push(`${zBad.length} 處放大 200% 時第一行行尾溢出、壓到名字或不對第一行中線(BL-754「驗 200% 放大」;WCAG 1.4.4):\n    ${zBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 const fBad = fBase.rows.filter((r) => !r.ok)
 if (fBad.length) problems.push(`${fBad.length} 處第一行行尾的字級 / 顏色沒有照 row-suffix.spec.md「怎麼寫」行尾的純文字那一條(字級同這一列的說明、自帶字級照它自己、純文字弱化色):\n    ${fBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 const rBad = rBase.rows.filter((r) => !r.ok)
 if (rBad.length) problems.push(`${rBad.length} 處選項的讀屏順序與畫面不符、或位置盒裡有停得下的東西(row-suffix.spec.md「怎麼寫」讀屏念選項的順序):\n    ${rBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
-if (base.instrument.length || hBase.instrument.length || pBase.instrument.length || sBase.instrument.length || rBase.instrument.length || fBase.instrument.length || zBase.instrument.length) {
-  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${[...base.instrument, ...hBase.instrument, ...pBase.instrument, ...sBase.instrument, ...rBase.instrument, ...fBase.instrument, ...zBase.instrument].join('\n  ')}`)
+if (base.instrument.length || hBase.instrument.length || pBase.instrument.length || sBase.instrument.length || rBase.instrument.length || fBase.instrument.length || zBase.instrument.length || tBase.instrument.length) {
+  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${[...base.instrument, ...hBase.instrument, ...pBase.instrument, ...sBase.instrument, ...rBase.instrument, ...fBase.instrument, ...zBase.instrument, ...tBase.instrument].join('\n  ')}`)
   if (problems.length) console.log(`\n✗ 列上圖示對齊第一行文字:\n  ${problems.join('\n  ')}`)
   await finish(1)
 }
@@ -1770,6 +1787,16 @@ if (SELFTEST) {
     console.log(`\n✗ 列上圖示對齊第一行文字:\n  ${problems.join('\n  ')}`)
     await finish(1)
   }
+  await page.addInitScript((flag) => {
+    if (!location.search.includes(flag)) return
+    const size = ResizeObserver.prototype.observe
+    ResizeObserver.prototype.observe = function (el) { if (!el.matches('[data-item-slot="row-end"]') && getComputedStyle(el.parentElement ?? el).display !== 'contents') size.call(this, el) }
+  }, TALL_FOLLOW.deaf)
+  const tRun = await runTallFollow(page, sv, `&${TALL_FOLLOW.deaf}`)
+  if (tRun.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 tf):\n  ${tRun.instrument.join('\n  ')}`); await finish(1) }
+  const tOff = tRun.rows.filter((r) => r.ok === r.up)
+  if (tRun.rows.length === tBase.rows.length && tOff.length === 0) console.log(`✓ 對照組 (tf)「觀察者只看內容寬、收不到包裝裡面的(BL-1333 修前)」→ 變高的 ${tRun.rows.filter((r) => r.up).length} 步全紅、其餘照綠`)
+  else problems.push(`對照組 (tf) 沒有剛好讓變高的每一步紅 —— 量具無效;不符的:${tOff.map((r) => `${r.label}(${r.why})`).join(' / ')}`)
   for (const [name, sabotage, isRed, explain] of PAGE_SABOTAGE) {
     const run = await runPages(page, sv, sabotage)
     if (run.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組「${name}」):\n  ${run.instrument.join('\n  ')}`); await finish(1) }

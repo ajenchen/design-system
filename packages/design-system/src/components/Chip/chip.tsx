@@ -7,10 +7,11 @@ import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/des
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
 import { useOwnFieldLabelId } from '@/design-system/components/Field/field-context'
+import { usePick } from '@/design-system/hooks/use-pick'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
-import { blockActivation, stripActivationHandlers } from '@/design-system/lib/focusable-disabled'
+import { blockedProps, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -30,11 +31,17 @@ import {
   OverflowMenuTriggerButton,
   type HorizontalOverflowLabels,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
+import { sharedSizes } from '@/design-system/lib/in-step'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { formatCount } from '@/design-system/lib/format-count'
+import { rovingGroup } from '@/design-system/lib/roving-group-entry'
+
+// 三種 layout 的最外層都要:`min-w-0`(橫排裡)、`max-w-full`(直排靠一側時)瀏覽器才准這一排比自己的內容窄;
+// 沒有的話跟標題放同一排時,換行的照最長的標籤排、捲動的照全部標籤排,整排凸出外層。
+const CHIP_ROW_FITS = 'min-w-0 max-w-full'
 
 // 「選到就露出來」(horizontal-overflow.spec.md):Chip 的項目與選中屬性。scroll / menu 兩模式共用,只差兩側箭頭預留寬。
-const CHIP_REVEAL = { itemSelector: '[data-slot="chip"]', selectedAttribute: { name: 'data-state', value: 'on' } } as const
+const CHIP_REVEAL = { itemSelector: '[data-slot="chip"]', selectedAttribute: { name: 'data-state', value: 'on' }, sizesOf: sharedSizes } as const
 
 /**
  * Chip — Material Design Chips(filter + assist 兩分支)
@@ -67,7 +74,8 @@ const chipVariants = cva(
   [
     'inline-flex items-center justify-center',
     // 最寬 = 所在容器(BL-146,2026-12-01):長標籤不撐破容器(訊息泡泡、窄欄),放不下的那段由標籤截斷(下方 Chip 的 labelRef)
-    'max-w-full',
+    // `min-w-0`:單獨擺在一排裡時,瀏覽器才准它比標籤窄;沒有的話照整段字的寬排、凸出外層
+    'min-w-0 max-w-full',
     'h-field-sm px-3 gap-1',
     'rounded-full border border-border',
     // 預設文字: text-fg-secondary (neutral-8) — 對齊 SegmentedControl / Tabs 未選狀態
@@ -145,6 +153,10 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
     // 不走 TruncatedText;patterns/element-anatomy/truncated-text.tsx 檔頭)。沒截斷時 open={false},畫面與行為不變。
     const { ref: labelRef, isTruncated } = useTruncated<HTMLSpanElement>()
     const reasonId = React.useId()
+    // 停用但說明原因只有 assist 有(型別擋掉 filter);其餘停用的,握著焦點時焦點留著(lib/focusable-disabled.ts)
+    const { disabledReason, ...chipProps } = props as Omit<ChipAssistProps, 'variant'>
+    const explained = Boolean(props.disabled && disabledReason)
+    const held = useFocusableDisabled({ ...chipProps, disabled: props.disabled && !explained }, ref)
     const inner = (
       <>
         {StartIcon && <StartIcon size={16} aria-hidden className="shrink-0" />}
@@ -167,23 +179,17 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
       </Tooltip>
     )
     if (variant === 'assist') {
-      const { disabled, disabledReason, ...buttonProps } = props as Omit<ChipAssistProps, 'variant'>
-      const explained = Boolean(disabled && disabledReason)
       if (explained) {
         // 停用但說明原因:Tooltip 恆可開、內容 = 原因(截斷時先補完整標籤);擋觸發同 Button(lib/focusable-disabled.ts)
         return (
           <Tooltip>
             <TooltipTrigger asChild>
               <button
-                ref={ref}
                 type="button"
                 className={cn(chipVariants(), className)}
-                {...stripActivationHandlers(buttonProps)}
-                aria-disabled
+                {...blockedProps(held)}
                 data-disabled-focusable=""
-                aria-describedby={[buttonProps['aria-describedby'], reasonId].filter(Boolean).join(' ')}
-                onClick={blockActivation}
-                onDoubleClick={blockActivation}
+                aria-describedby={[held['aria-describedby'], reasonId].filter(Boolean).join(' ')}
               >
                 {inner}
                 {/* 讀屏用的原因(hidden = display:none,不佔版面、不算進名稱;同 Button / SegmentedControl) */}
@@ -203,11 +209,9 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
       }
       return withTruncationTooltip(
         <button
-          ref={ref}
           type="button"
           className={cn(chipVariants(), className)}
-          disabled={disabled}
-          {...buttonProps}
+          {...held}
         >
           {inner}
         </button>
@@ -216,9 +220,8 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
     // 項目丟掉 Tooltip 合併進來的 data-state,選中記號只認 Toggle 的 on / off(lib/toggle-under-tooltip.tsx;修前選中與未選同色)
     return withTruncationTooltip(
       <ToggleGroupItemUnderTooltip
-        ref={ref}
         className={cn(chipVariants(), className)}
-        {...(props as React.ComponentPropsWithoutRef<typeof ToggleGroupPrimitive.Item>)}
+        {...(held as React.ComponentPropsWithRef<typeof ToggleGroupPrimitive.Item>)}
         // 「選到就露出來」認項目的記號(scroll / menu 模式的 useRevealSelected itemSelector;horizontal-overflow.spec.md)。
         // 寫在 props 展開**之後**:consumer 傳同名 data-slot 不得蓋掉它,否則置中靜默失效(2026-11-12 審查)。
         data-slot="chip"
@@ -261,7 +264,8 @@ const ChipGroup = React.forwardRef<HTMLDivElement, ChipGroupProps>(
   ({ layout = 'wrap', className, children, labels: labelsProp, ...rest }, ref) => {
     // 群組不能用 <label for> 命名 → 放在 Field 裡時接 Field 的標籤;使用端自己給了名稱就不接(同 SegmentedControl / RadioGroup)
     const fieldLabelId = useOwnFieldLabelId()
-    const props = { ...rest, 'aria-labelledby': rest['aria-labelledby'] ?? (rest['aria-label'] ? undefined : fieldLabelId) }
+    // 只照 layout 排:orientation 不往下傳,傳了 Radix 只認一軸的方向鍵(chip.spec.md「A11y 預設」)
+    const props = { ...rest, ...rovingGroup(rest), orientation: undefined, 'aria-labelledby': rest['aria-labelledby'] ?? (rest['aria-label'] ? undefined : fieldLabelId) }
     // 只有 scroll / menu 有工具鈕;wrap 也照樣解析(hook 不能放在條件裡),不畫就不用
     const labels = useHorizontalOverflowLabels('chip', CHIP_GROUP_DEFAULT_LABELS, labelsProp)
     if (layout === 'scroll') {
@@ -282,7 +286,7 @@ const ChipGroup = React.forwardRef<HTMLDivElement, ChipGroupProps>(
     return (
       <ToggleGroupPrimitive.Root
         ref={ref}
-        className={cn('flex flex-wrap gap-2', className)}
+        className={cn('flex flex-wrap gap-2', CHIP_ROW_FITS, className)}
         {...props}
       >
         {children}
@@ -317,7 +321,7 @@ const ScrollChipGroup = React.forwardRef<
   })
 
   return (
-    <div className="relative">
+    <div className={cn('relative', CHIP_ROW_FITS)}>
       <div
         ref={scrollRef}
         className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -389,6 +393,7 @@ const MenuChipGroup = React.forwardRef<
   const groupOnValueChange = (
     props as { onValueChange?: (value: string | string[]) => void }
   ).onValueChange
+  const pick = usePick<string | string[] | undefined>(groupValue, groupOnValueChange as (value?: string | string[]) => void)
 
   // code-quality-allow: long-function — helper fn 結構緊密,拆 sub-fn 會跨 fn 傳 state 反而複雜
   const isSelected = React.useCallback(
@@ -420,15 +425,15 @@ const MenuChipGroup = React.forwardRef<
           : [...current, chipValue]
         ;(groupOnValueChange as (v: string[]) => void)(next)
       } else {
-        ;(groupOnValueChange as (v: string) => void)(chipValue)
+        pick(chipValue) // 再點已選的不取消,也就沒有變
       }
       // 不在這裡捲:選中狀態一改,useRevealSelected 就把這顆 chip 置中(與直接點、方向鍵同一條)
     },
-    [groupType, groupValue, groupOnValueChange]
+    [groupType, groupValue, groupOnValueChange, pick]
   )
 
   return (
-    <div className="flex items-center">
+    <div className={cn('flex items-center', CHIP_ROW_FITS)}>
       <div
         ref={scrollRef}
         className="flex-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -436,8 +441,10 @@ const MenuChipGroup = React.forwardRef<
       >
         <ToggleGroupPrimitive.Root
           ref={ref}
-          className={cn('flex flex-nowrap gap-2 w-fit', canScroll && 'pr-2', className)}
+          className={cn('flex flex-nowrap gap-2 w-fit', className)}
           {...props}
+          {...(groupOnValueChange && { onValueChange: pick })}
+          data-end-room={canScroll ? 'chip' : undefined}
         >
           {children}
         </ToggleGroupPrimitive.Root>

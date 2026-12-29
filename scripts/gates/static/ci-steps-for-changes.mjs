@@ -4,8 +4,6 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI → 交件前本機只跑便宜而且只碰本包的」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「不算過也不默默略過」
- *   「有 CI → 交件前本機只跑便宜而且只碰本包的」(--package 照 lib/check-placement.mjs 從實測算)、「無 CI → 本機跑完整檢查」(不帶 --package),
- *   加「量不到 ≠ 通過」(本檔 instrumentFailure / UNMEASURED、AUTO_PREP)與「前置它自己跑」;hook 那一句一字未改(判定不用改)
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「儀器失效(缺前置、缺瀏覽器、沙箱、高負載逾時)量不到的,交件列「沒量到」」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「前置它自己跑」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「輸入是全庫的靜態檢查,只先跑划算的:預期省下的 CI 時間多過自己花的(含前置建置)才在本機跑、不因跨包交 CI,其餘交 CI,一支都沒有就不用先跑」

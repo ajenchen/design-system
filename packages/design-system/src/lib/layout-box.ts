@@ -15,43 +15,50 @@
  * `patterns/horizontal-overflow/horizontal-overflow.tsx` 量的是「捲到哪裡」(畫面座標差),已自己除回縮放比,不在這一族。
  */
 
-const px = (v: string): number => parseFloat(v) || 0
+/** 算出來的樣式值(`12px`)取數字;`normal`、`auto` 算 0 */
+export const px = (v: string): number => parseFloat(v) || 0
 
-/** 元素的版面外框寬與高(border-box,CSS px、含小數),不受祖先 transform 影響 */
-export function layoutBorderBox(el: Element): { width: number; height: number } {
-  const cs = getComputedStyle(el)
-  const width = parseFloat(cs.width)
-  const height = parseFloat(cs.height)
-  const html = el instanceof HTMLElement ? el : null
-  const contentBox = cs.boxSizing !== 'border-box'
-  return {
-    width: !Number.isFinite(width) ? (html?.offsetWidth ?? 0)
-      : contentBox ? width + px(cs.paddingLeft) + px(cs.paddingRight) + px(cs.borderLeftWidth) + px(cs.borderRightWidth) : width,
-    height: !Number.isFinite(height) ? (html?.offsetHeight ?? 0)
-      : contentBox ? height + px(cs.paddingTop) + px(cs.paddingBottom) + px(cs.borderTopWidth) + px(cs.borderBottomWidth) : height,
-  }
+/**
+ * 「放不放得下」比寬度時的容差(px)。版面的寬是 1/64px 的倍數,同一段內容「照內容算」與「寫死」各自取整會差一格,幾個加起來差幾格;
+ * 讀出來又只到小數三位,加上去再減掉也回不到原來的數(106 變成 105.99999)。剛好放得下的不能因此被收起來;0.1px 看不出來。
+ * 字寬是小數的機器(Mac)才踩得到,CI 的 Linux 字寬多半是整數。全 DS 一份,不要各寫各的。
+ */
+export const FIT_EPSILON_PX = 0.1
+
+const EDGES = {
+  width: ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'],
+  height: ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'],
+} as const
+/** 加上(1)或扣掉(-1)那個方向的內距與框線 */
+const withEdges = (size: number, cs: CSSStyleDeclaration, side: keyof typeof EDGES, sign: 1 | -1) => EDGES[side].reduce((sum, edge) => sum + sign * px(cs[edge]), size)
+/** 一個方向的外框。只讀要用的那一個方向:一次拖很多列的寬時,連高一起讀就多花一倍 */
+const outer = (el: Element, side: keyof typeof EDGES, cs = getComputedStyle(el)): number => {
+  const size = parseFloat(cs[side])
+  if (!Number.isFinite(size)) return el instanceof HTMLElement ? el[side === 'width' ? 'offsetWidth' : 'offsetHeight'] : 0
+  return cs.boxSizing === 'border-box' ? size : withEdges(size, cs, side, 1)
 }
+/** 扣掉那個方向的內距與框線 */
+const inner = (el: Element, side: keyof typeof EDGES, cs = getComputedStyle(el)) => withEdges(outer(el, side, cs), cs, side, -1)
+
+/** 只要外框寬時用這支 */
+export const layoutInlineSize = (el: Element): number => outer(el, 'width')
+/** 元素的版面外框寬與高(border-box,CSS px、含小數),不受祖先 transform 影響 */
+export const layoutBorderBox = (el: Element): { width: number; height: number } => ({ width: outer(el, 'width'), height: outer(el, 'height') })
 
 /** 元素連左右外距的版面寬(小數 px):工具列分隔線兩端的 4px 是外距(`ButtonDivider` `mx-1`) */
 export function layoutOuterInlineSize(el: Element): number {
   const cs = getComputedStyle(el)
-  return layoutBorderBox(el).width + px(cs.marginLeft) + px(cs.marginRight)
+  return outer(el, 'width', cs) + px(cs.marginLeft) + px(cs.marginRight)
 }
 
 /** 容器的版面內容寬(小數 px):外框寬扣掉左右內距與邊框 */
-export function layoutContentInlineSize(el: Element): number {
-  const cs = getComputedStyle(el)
-  return layoutBorderBox(el).width - px(cs.paddingLeft) - px(cs.paddingRight) - px(cs.borderLeftWidth) - px(cs.borderRightWidth)
-}
+export const layoutContentInlineSize = (el: Element): number => inner(el, 'width')
 
 /** 元素連上下外距的版面高(小數 px):`layoutOuterInlineSize` 的直向版 */
 export function layoutOuterBlockSize(el: Element): number {
   const cs = getComputedStyle(el)
-  return layoutBorderBox(el).height + px(cs.marginTop) + px(cs.marginBottom)
+  return outer(el, 'height', cs) + px(cs.marginTop) + px(cs.marginBottom)
 }
 
 /** 容器的版面內容高(小數 px):外框高扣掉上下內距與邊框 */
-export function layoutContentBlockSize(el: Element): number {
-  const cs = getComputedStyle(el)
-  return layoutBorderBox(el).height - px(cs.paddingTop) - px(cs.paddingBottom) - px(cs.borderTopWidth) - px(cs.borderBottomWidth)
-}
+export const layoutContentBlockSize = (el: Element): number => inner(el, 'height')

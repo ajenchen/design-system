@@ -62,7 +62,7 @@ Coachmark 照 Popover 那一欄,不同的地方(焦點、捲動、固定在右�
   - **說明**:選填,放標題下方;只放跟標題緊密相關的一句短資訊(例:編號 · 指派、最後編輯時間),較長的寫進內文;`text-body text-fg-secondary`、距標題 `--item-gap-label-desc-reading-lg`(`DialogDescription` / `SheetDescription`);換行照 `patterns/element-anatomy/item-anatomy.spec.md`「兩種閱讀模式」的閱讀模式,自然換行、不截斷。出處:user 2026-11-06 回「照你建議」,選定 AI 提的說明位置乙(說明留在標題區但只放一句短資訊、不跟小標同時用)。
   - **×**:固定在 header 頂部,佔位 = 標題一行高(`CHROME_UNBOUNDED_SLOT` 把 × 縮成標題行高、`[data-dismiss]` 靠上),小標、說明出現與否都不移動;沒有小標時 × 中線 = 標題中線。方向出自 user 2026-10-29「但 strap line本身是 optional 的 如果因為其的出現與否而讓 x 距離 header 頂部的距離變來變去不是非常奇怪嗎？」;佔位取標題行而非小標行 = AI 推導(沿用既有 slot = 標題行高)。閘 `scripts/gates/browser/overlay-header-title-area-invariant.mjs`。× 的錨線 = 標題一行 `--surface-chrome-slot-h`;原則正本(含兩個例外、程式兩層寫法)= `../element-anatomy/element-anatomy.spec.md`「第一行中線」。
 - **右側按鈕位**(`actions` / `dismiss`,Dialog / Sheet / Popover 的 Header 與 DataTable 狀態面板共用):consumer 只傳按鈕 —— 標題列操作放 `actions`,× 由 DialogHeader / SheetHeader / PopoverHeader 內建(raw SurfaceHeader 放 `dismiss`);SurfaceHeader 排成〔操作 …〕〔分隔線〕〔×〕,兩者都有時**自動**放分隔線、只有一方時不放。
-  - **按鈕長相**:尺寸一律 `sm`(`../header-canonical/header-canonical.spec.md` §4);預設 `variant="text"`(不撐高標題列),放有外框的按鈕時標題列自然長高、按鈕與標題同一條中線。
+  - **按鈕長相**:尺寸一律 `sm`(`../header-canonical/header-canonical.spec.md` §4);預設 `variant="text"`(不撐高標題列),放有外框的按鈕時標題列自然長高、按鈕與標題那一行同一條中線,有說明時也一樣(BL-1450)。
   - **排序與分隔線**:照 `../action-bar/action-bar.spec.md`「三、Variant 與排序」「五、分隔線規則」第 3 條(誤觸保護)與「分隔線幾何」(兩側各 12;線長 = 按鈕原生高 − 8,sm 20 / 寬鬆 24 —— 縮位由整個操作區承擔、區內按鈕保持原生高,見 `./overlay-chrome-sizing.spec.md`「覆蓋範圍」)。
   - **禁**在 children 自刻右側操作區或分隔線、或 `hideClose` 後自己塞 ×。閘 `scripts/gates/browser/overlay-header-actions-invariant.mjs`(靜態 + 幾何,返回鈕位同一支)。
 - **標題前的返回鈕位**(`back`,2026-11-30,待辦 BL-038):子頁的返回鈕放在標題同一列、最前面,接著是標題;鈕 = `Button variant="text" size="sm" iconOnly`(左箭頭)。
@@ -76,8 +76,8 @@ Coachmark 照 Popover 那一欄,不同的地方(焦點、捲動、固定在右�
 - **永遠套 `flex-1 min-h-0 overflow-y-auto`**(viewport-aware scroll;`overlay-surface.tsx#SurfaceBody` 恆套):視窗太小時 body 內捲動;非 flex-col parent 內 flex-1/min-h-0 不起作用,放在任何容器都安全。這是 primitive 自己的捲動底線,不是給使用端照抄的寫法 —— 使用端不自寫 overflow(BL-318),依浮層類型:
   - **Popover**:多數 bare consume,padding 即是總 padding
   - **Dialog / Sheet**:consumer **不直接 wrap SurfaceBody**——走 ScrollArea canonical(下節),padding 搬到 ScrollArea viewport 內層 div
-- **Focus ownership**:SurfaceBody 不預設 `tabIndex`——短內容時它不是 scroll region,一律塞進 sequential focus order 會製造多餘 tab stop。bare SurfaceBody 在定高 / viewport 壓縮下**實際 overflow**、**而且裡面沒有可 Tab 的東西**時,consumer 必須傳 `tabIndex={0}` + `role="region"` + 語意明確的 `aria-label`(焦點框是 SurfaceBody 自帶的 inset DS focus ring);test-only 的 `BodyScrollKeyboard` story 以 play 機械驗證該具名節點確實 overflow 且可聚焦。
-- **捲到邊緣時框會缺一段**(BL-510):框畫在 SurfaceBody 自己身上,捲到上下緣的有定位的內容(勾選框、`relative` 的列)畫在框上面、蓋住那一段;跟 0.1.0-beta.167 一樣,還沒補。要整圈都看得到時,內文改放 ScrollArea。
+- **Focus ownership**:內文**真的放不下**(差 1px 以內當放得下)、**而且裡面沒有可 Tab 的東西**時,SurfaceBody 自己掛 `tabIndex={0}`,鍵盤停得到、捲得到底(BL-1450,`overlay-surface.tsx` `useScrollStop`;焦點框是它自帶的 inset DS focus ring);放得下、或裡面已經有可 Tab 的東西時不掛 —— 短內容不是捲動區,不多一個 Tab 停點。放在滑過開的卡裡時一律不是停點,由卡自己移出 Tab 順序(`../../components/HoverCard/hover-card.spec.md`「A11y 預設」)。放不下才停這一條跟 Chrome 對捲動區的預設一樣(依據住 `../../components/ScrollArea/scroll-area.spec.md`「A11y 預設」鍵盤捲動那條),要自己掛是因為浮層裡的 Tab 圈只認 `tabIndex`、Safari 沒有這一站。使用端明傳 `tabIndex` 照傳的值。要讀屏念得出這一塊是什麼時,使用端給 `role="region"` + 語意明確的 `aria-label`;test-only 的 `BodyScrollKeyboard` story 以 play 機械驗證該具名節點確實 overflow 且可聚焦。
+- **框整圈都看得到**(BL-1126):內文有焦點時,在 SurfaceBody 前面放一個跟它同位置、同大小的框元素(`overlay-surface.tsx` `BodyFocusRing`),疊在 z 1 以內的內容上面;捲到上下緣的有定位的內容(勾選框、`relative` 的列)蓋不到框。沒有焦點時不多一個元素;不包 SurfaceBody、不佔它的 `::before` / `::after`,使用端寫在它身上的 class 照舊落在它身上;只有靠「我是第一個」判斷的寫法(例 `first:`)在聚焦那段時間會不成立,前面多了一個元素。**例外**(只剩它自己的框,捲到邊緣仍會缺一段;要整圈就把內文改放 ScrollArea):SurfaceBody 外面還隔著另一個捲得動、沒有定位的區域;使用端讓 SurfaceBody 自己變形、半透明、遮罩或裁切。
 - **裡面要最大寬時**(BL-630):SurfaceBody 與 Dialog / Sheet 的 ScrollArea 內層(`DialogBody` / `SheetBody`)已給兩側 loose,一併把 `--width-container-px` 設成 0 —— 裡面的 `WidthContainer` 不再加自己的 loose,窄時兩側仍只有 body 那一個。何時包、公式與量法只住 `../../components/WidthContainer/width-container.spec.md`「版面規則」浮層 body 那一條,本檔不重述。
 - **邊界**:空 children → 不渲染 placeholder、無最小高度(定高浮層內仍被 `flex-1` 撐滿剩餘空間);viewport 極小 → 見「Viewport-aware scroll chain invariant」節(body 內捲動);loading / error / empty 屬 consumer 內容層職責,非本 structural pattern(見 `dialog.spec.md`「狀態處理的職責邊界」)
 
@@ -106,7 +106,9 @@ Coachmark 照 Popover 那一欄,不同的地方(焦點、捲動、固定在右�
 - Padding 搬進 ScrollArea viewport 內的 inner div(因 ScrollArea Root 自己是 `overflow-hidden`,padding 應在捲動內容上;不只 Dialog / Sheet 主體,所有捲動區的通用規則 → `../../components/ScrollArea/scroll-area.spec.md`「捲動區撐到邊界」)
 - 上下內距由容器自己給(`data-layout-body`;`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4「容器自己判」):Dialog / Sheet 擋住頁面 = `fill`(「大容器底部多一拍」= 規則 4 第 1 列);SurfaceBody(Popover 等)= `hug`,同層後面接 SurfaceFooter 時一般元素也照第 1 列。底依最後一個東西的值只住規則 4 表,本規格不寫底距的值
 
-**Popover 例外**:Popover 無 viewport-fill、內容預期短,PopoverBody 直接消費 SurfaceBody bare;長內容照樣用 PopoverBody 捲,不另包 ScrollArea;body 裡沒有可 Tab 的東西時照「Focus ownership」補 `tabIndex` 與名稱。
+**頁面忙的時候照樣捲得動**【AI 推導 2026-12-28,依同機實測】:浮層(對話框、側板、小面板、選單、導覽卡)裡的 `ScrollArea` 一律自己一層(`will-change: scroll-position`);檢視器滿版、字是次像素,改給它自己的捲動區(資訊欄、看不到內容時的說明)跟面板同色的不透明底(`--surface-raised`),產品自己放進檢視器的捲動區不碰(要一樣捲得動,自己給捲動的那一層不透明的底)。都寫在 `../../styles/base.css` 一處。螢幕倍率不到 1.5 時(Windows 的 100%、125%),Chromium 為了保住字的次像素平滑,沒有把握整塊底不透明時,就把捲動留給跑頁面程式的主執行緒,主執行緒一忙就捲不動;宣告「這塊會捲」後才交給合成執行緒([`paint_artifact_compositor.cc`](https://chromium.googlesource.com/chromium/src/+/refs/tags/156.0.8078.159/third_party/blink/renderer/platform/graphics/compositing/paint_artifact_compositor.cc#327)),頁面卡住 0.6 秒,畫面從動 0 次變 29–32 次。其他浮層不補底色:字本來就是灰階,補了不透明的底會變成次像素,圓角邊緣也會變。代價(1 倍與 1.25 倍;2 倍沒有差):半透明底的列(滑過或已選)與漸層差 1–2 階(共 255 階),導覽卡的圖示邊緣最多差 20 階;檢視器捲到最底時字從灰階變次像素(跟其他位置一致);圓角邊緣有 4–8 個像素差 6–20 階(滑過的那一列貼到選單下緣、對話框裡自己放的左欄有底色),圓形頭像的邊緣最多差 45 階。都是疊圖的捨入。頁面上的捲動區(側欄、AI 面板、看板)不給:那裡的字可能是次像素,給了會變灰階。`SurfaceBody` 自己捲的那一塊本來就捲得動,不用給。檢查 `scripts/gates/browser/data-table-scroll-cost.mjs` S0i。
+
+**Popover 例外**:Popover 無 viewport-fill、內容預期短,PopoverBody 直接消費 SurfaceBody bare;長內容照樣用 PopoverBody 捲,不另包 ScrollArea;body 裡沒有可 Tab 的東西時它自己是 Tab 停點,不用另外補(「Focus ownership」)。
 
 **Coachmark**:不是 PopoverBody 自己捲 —— 內容區 = Media + Body 兩塊一起捲,所以外面包 `<ScrollArea className="flex-1 min-h-0">`,標題列與底部固定;高度與 Tab 停點的規則住 `../../components/Coachmark/coachmark.spec.md`「高度與捲動」。
 
@@ -244,7 +246,7 @@ item 沒有底色時只驗第 2 題(content 對齊 header title);沒有底色**�
 | 典型內容 | 有邊界的按鈕(取消 / 儲存 / 今天 / 確定 / **全選 / 重設 / 套用**) | 一整列(Sidebar 的帳號入口、選單的常駐列) |
 | 左右內距 | 對齊內容左邊界:預設 `px-[var(--layout-space-loose)]`;**裝在選單裡(內容左邊界由列定義)覆寫成 `px-[var(--item-px,var(--field-px))]`**(見下方) | **0** |
 | 上下內距 | `py-[var(--layout-space-tight)]` | `py-2`(= `MenuGroup` 節奏) |
-| 排版 | `flex items-center justify-end gap-2`(單側時用 `justify-between`,先例 `components/Coachmark/coachmark.tsx`)| 直排全寬 |
+| 排版 | `flex items-center justify-end gap-2`;左右兩側都有東西時加 `justify-between`(先例 `components/Coachmark/coachmark.tsx`)或左邊那顆加 `mr-auto`(先例 `components/TimePicker/now-button.tsx`),只有左側時加 `justify-start`(先例 `components/SelectMenu/select-menu.tsx`)| 直排全寬 |
 | 實作 | 本檔 `SurfaceFooter`(Dialog / Sheet / Popover footer 全是純轉發)| `components/Sidebar/sidebar.tsx` 的 `SidebarFooter`、`components/Menu/menu-item.tsx` 的 `MenuFooter` |
 
 **選取類浮層的 footer 內容順序**(2026-09-17 AI 提的方案 A、user 選定〔UD-H15〕,原話(逐字)「選A,然後不用計數，因為field control 內可以一目了然數目」,登記簿 UD-H15,對話紀錄 b1e3fe19 訊息 04099c97):左側依序放**操作選取**的按鈕(全選 / 取消全選、重設),
@@ -291,6 +293,7 @@ DatePicker **不是**例外 —— footer 對齊日曆第一格,寫法見 `../..
 - `border-t border-divider`
 - `px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]`
 - `flex items-center justify-end gap-2 shrink-0`(右對齊按鈕列,不被壓縮)。**按鈕照內容寬、不撐滿**(不寫 `flex-1` / `width="fill"`;Button 撐滿只用在直排 `ButtonGroup`,`../../components/Button/button.spec.md`「垂直排列」);主要按鈕(提交)是最右一顆、貼 footer 內容右緣,選取類浮層的操作選取按鈕靠左、最左一顆貼內容左緣(上方「選取類浮層的 footer 內容順序」;沒有提交鈕 → 只在左,例:DataTable 欄位顯示面板底部「顯示全部 / 全部隱藏」= 全選 / 取消全選同一種【AI 推導 2026-11-28:它是對整份顯示 / 隱藏狀態全開 / 全關的雙態鈕】)
+- **頁尾不換行、高度不變**:視窗縮窄或按鈕字長、放不下時由產品自己安排(對話框選寬一點的一檔、按鈕字寫短、窄視窗時把次要動作移出頁尾)。user 2026-12-28 逐字「電腦版的話，消費者要自己想辦法rwd 吧？但我不建議用會改變footer高度的方式」;括號裡三種做法是例子【AI 推導】。
 - **左右內距照上方「要對齊誰」**;要覆寫就照抄列在用的那一行 `px-[var(--item-px,var(--field-px))]`,**不要直接寫 `--field-px`** —— 那是 form-field 的 gutter(uiSize 家族),`--item-px` 才是列的 gutter token(owner:`../element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」),只是預設值回退到它;footer 與列從此吃同一個來源
 
 ---
@@ -345,7 +348,7 @@ DatePicker **不是**例外 —— footer 對齊日曆第一格,寫法見 `../..
 3. **欄底 footer(如 comment composer)釘在所屬欄內**(欄內 `SurfaceFooter` chrome),
    非 dialog 全寬 footer——對齊 Atlassian 官方兩欄範例把 ModalFooter 巢狀進左欄([101-full-height-illustration.tsx#L88-L106](https://github.com/pioug/atlassian-frontend-mirror/blob/cee82aa5ac9c07849d00ae757b15b07214cae59b/design-system/modal-dialog/examples/101-full-height-illustration.tsx#L88-L106))。
    - **留言框常駐在原地**:留言 / 回覆輸入框一直顯示在原地(輸入框 + 送出鈕),不做「收起的留言框、點了才展開成編輯器」,不論放在對話框欄底、側欄或頁面(範例 `../../components/Dialog/dialog.stories.tsx` ExtraLargeTwoColumn)。出處:user 2026-11-26 決策卡 D1「我們沒有收起的設計，那不是應該就是一個常駐在原地的輸入框嗎？」(問句,判讀為不做收合 = AI)。
-   - **多行留言框的高度上限**:會隨打字長高的多行留言框,**預設最大高度 160px**(與 AI 面板輸入盒同值),超過在框內捲動,框外的版面不再被往下推;**產品可以調整**:用 Textarea 的 `autoSize={{ maxRows }}` 以行數設上限(`../../components/Textarea/textarea.tsx`),或自己給別的上限值。
+   - **多行留言框的高度上限**:會隨打字長高的多行留言框,**預設最高約 160px**(與 AI 面板輸入盒同值),超過在框內捲動,框外的版面不再被往下推。寫法是 Textarea 的 `autoSize={{ maxRows: 7 }}`(標準密度 158px、寬鬆 162px;`../../components/Textarea/textarea.tsx`)—— 只寫 `autoSize` 沒有上限,會一直長高(BL-1450)。**產品可以調整**:改行數,或自己給別的上限值。
      單行的留言框(`Input`)不長高,不適用。依據:user 2026-11-27 決策卡 H24b「最大高度可以設一個預設，但應該還是可以被消費者調整才對吧？然後高度可以照你建議」(建議 = 「統一 160px,跟 AI 面板輸入盒同值,超過就在框裡捲動」,選項文字由 AI 擬;前半句是問句,讀成「要可調」= AI 判讀)。
 4. **header 維持全寬**,分欄從 body 才開始;× 留在這條標題列右端(`../../components/Dialog/dialog.spec.md`「關閉按鈕」)。
    依據:設定類 = 下方 C14 的 user 選擇;工作項詳情類 = 產品既有實作(`governance/planning/2026-07-10-dialog-split-body-proposal.md:52`),沒有對這一條的 user 原話【AI 推導】。
@@ -412,7 +415,8 @@ overlay-surface 是 **layout pattern**,不持有互動行為;以下是各浮層�
   - **選單類浮層 Tab = 收起並往下走**(DropdownMenu、單選下拉;規則住 `ds-canonical/references/keyboard-model-canonical.md`「彈出框開著時的 Tab 與 Esc」)
   - HoverCard 焦點不進卡片(Radix 把卡片內可 Tab 節點設 `tabindex="-1"`),Tab 從觸發元素照頁面順序走
   - 關閉後焦點還給誰:同上 keyboard-model「關了之後焦點去哪」
-- **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)。浮層疊浮層時點外面與 Esc 一樣一層一層關,差在一下能關幾層:**Esc** 一次只關最上層(跨元件樹也成立;新的一層剛開、下面還沒重繪時由 `../../lib/overlay-escape.ts` 交給它;**正在收起的那一層不算**,這一下交給下一層,不等收起動畫播完);**點外面**是每一層各問一次「這裡算不算我的外面」,算的都關 —— 點在上層外、下層裡只關上層,兩層都算外面(例:點頁面空白)就一起關。算不算某一層的外面,由上往下取第一個符合的:
+- **按住 Enter 或空白鍵打開、關掉**:焦點換了地方之後,同一次按住的重複按鍵不算數,放開才照常 —— 打開時不按到裡面第一個控件;用 ×、取消、選單的一項關掉時,不把它又打開。一般按鈕按住會連按、文字框裡按住 Enter 連續換行、按住方向鍵打開選單接著往下走,都照瀏覽器原樣。全部浮層同一支(`../../lib/overlay-held-key.ts`),元件不各自擋。React Aria 的按壓一律不理重複(<https://unpkg.com/react-aria@3.54.0/dist/private/interactions/usePress.mjs> 第 257 行),Ant Design 的下拉鎖到放開(<https://unpkg.com/rc-select@14.16.8/es/BaseSelect/index.js> 第 270、312–316、333 行)【AI 推導,2026-12-27 BL-1450】
+- **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)。浮層疊浮層時點外面與 Esc 一樣一層一層關,差在一下能關幾層:**Esc** 一次只關最上層(哪些不算一層、剛打開時怎麼判 → `ds-canonical/references/keyboard-model-canonical.md`「`Esc` 一次只關最內層」);**點外面**是每一層各問一次「這裡算不算我的外面」,算的都關 —— 點在上層外、下層裡只關上層,兩層都算外面(例:點頁面空白)就一起關。算不算某一層的外面,由上往下取第一個符合的:
 
   | 按在哪裡 | 關不關這一層 | 怎麼認 |
   |---|---|---|
@@ -421,6 +425,8 @@ overlay-surface 是 **layout pattern**,不持有互動行為;以下是各浮層�
   | 畫在遮罩上面、不屬於這一層的東西(Toast、使用端疊在遮罩上的元素)—— 只有 modal 有這一列 | 不關 | 按下那一點**遮罩在目標底下**(`../../lib/overlay-modal-mask.ts`),不以「按在哪一種元件上」代替;規則與出處 → `../../tokens/elevation/elevation.spec.md`「疊放順序」的「畫在遮罩上面的就能操作」 |
   | 其他:裝著它的外層面板、同一個外層裡的另一個欄位(連同那個欄位掛在另一層的零件)、錨在別處的浮層、遮罩本身、頁面 | 關 | 錨在別處的浮層一打開、焦點搬進去就關,不等使用者點它 |
 
+  - **產品的三個「框外」回呼只在這一層開著時叫**(`onPointerDownOutside`、`onFocusOutside`、`onInteractOutside`;Dialog、Sheet、Popover、DropdownMenu、ContextMenu、FileViewer 同一支 `../../lib/outside-while-open.ts`)【AI 推導 2026-12-28】:已經在關就不叫,收起途中按外面、移焦點也不叫。關閉那一刻焦點就還給開啟者,那不是使用者跑到框外;產品在這裡問「要放棄修改嗎?」的話,填完按「完成」也會跳出來。按下的以按下時為準:再按一次觸發鈕關掉的那一下,按下時還開著,照叫一次。React Aria 同樣只在開著時才接(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/overlays/useOverlay.ts#L142-L146>)。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` O-outside 列。
+  - **收起途中再按打開它的那顆鈕 = 重新打開**【AI 推導 2026-12-28】:留著開,焦點照第一次打開那樣進去。元件的觸發鈕、產品自己的普通按鈕都一樣(同一支 `outside-while-open.ts`)。擋頁面的那幾種收起途中遮罩還蓋著,按不到底下的鈕,不在此限。同一支閘 O-reopen。
   - **不得放寬**成「按在任何一層浮層裡」或「按在不裝著它的那一層」(2026-11-03 SelectMenu / InlineEdit 修前就是前一種,面板裡的選單點外不關)。第二列也不能只看一半:只看錨點,一個先開著、後來被改錨到這一層某一列的浮層會被誤認;只看先後,一個晚開但錨在頁面別處的浮層會被誤認。
   - **「按在哪一層」照按下那一刻認**(2026-12-03 BL-214):Radix popover 1.3 起把點外關閉延到 click 才判,到那時第三層選單可能已經選完關掉,照判的那一刻認會認不到、清單被關。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` N 列(對照組:不認、放寬成任何一層、只看錨點、只看先後、只認一層、照判的那一刻認,各自紅;最後一種只在延後判的 Radix 上分得出來,CI 以範圍內最新版那棵樹跑)。
   - **延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層(例:AgentPanel 歷史列的刪除鈕開刪除對話框),Radix 會把等著 click 的點外關閉丟掉、這一層永遠不關 → PopoverContent 只補「弄丟」的那一種、照 Radix 本來的順序處理(`../../components/Popover/popover.tsx` `useDroppedOutsidePress`;閘 `scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs` A-rename / A-delete)。

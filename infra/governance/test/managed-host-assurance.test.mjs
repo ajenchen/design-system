@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { generateKeyPairSync, randomBytes, sign } from 'node:crypto'
 import { spawn, spawnSync } from 'node:child_process'
-import { chmodSync, cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { chmodSync, chownSync, cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, relative, resolve, sep } from 'node:path'
 import test from 'node:test'
@@ -26,6 +26,21 @@ import {
   validateManagedHostAssuranceModel,
   verifyManagedHostAssurance,
 } from '../lib/managed-host-assurance.mjs'
+
+// 這一檔驗的是「一般帳號擁有的檔不可信」「唯讀的快照寫不進去」;最高權限帳號擁有的就是可信的、唯讀位也擋不住它,前提不成立。
+// 以最高權限跑時(雲端容器)先換成一般帳號,每一條照跑。暫存夾先開好交給它:上層的暫存夾可能只有最高權限進得去。
+if (process.getuid?.() === 0) {
+  const ORDINARY = 65534 // nobody / nogroup
+  const home = mkdtempSync('/tmp/managed-host-ordinary-')
+  // 工作樹仍是最高權限帳號的:git 只對這一棵放行(寫在這個暫存的家目錄,不動機器設定)
+  writeFileSync(resolve(home, '.gitconfig'), `[safe]\n\tdirectory = ${resolve(dirname(fileURLToPath(import.meta.url)), '../../..')}\n`)
+  chownSync(home, ORDINARY, ORDINARY)
+  Object.assign(process.env, { HOME: home, TMPDIR: home, GIT_CONFIG_GLOBAL: resolve(home, '.gitconfig') })
+  process.setgroups([])
+  process.setgid(ORDINARY)
+  process.setuid(ORDINARY)
+  process.on('exit', () => rmSync(home, { recursive: true, force: true }))
+}
 
 const GOVERNANCE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const REPO_ROOT = resolve(GOVERNANCE_ROOT, '../..')

@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「捲動區完整在裁切框內、捲軸外側一半的像素真的是捲軸、slot 縮 1–3px 後不溢出」
- *   量法跟著改:直向代理也量,盒子那一軸在同一張表裡有代理時不量那一軸的厚度 / 遮蓋 / 像素(不歸它畫),裁切照量(AXES)
  * @gate-contract
  *   保證: 每支 DataTable story 裡每個有溢出的捲動區,在 Windows 傳統捲軸幾何下完整落在每層裁切祖先內、捲軸沒被蓋住、外側半條像素是捲軸色;
  *         而且每則 story 量到的捲動區不少於覆蓋清單 scripts/data/data-table-scrollbar-visibility-inventory.json(由本閘從建置量出來寫入)
@@ -19,7 +18,7 @@
  *   2. 用不帶方向偽類的根規則 `::-webkit-scrollbar{width/height:N}` 建立佔版面的自繪捲軸
  *      (Chromium 在 `scrollbar-width`/`scrollbar-color` 非 auto 時忽略 webkit 規則,所以一併蓋回 auto);
  *   3. N = 17(Windows 傳統預設)與 11(`thin` = 2/3,Blink `kThinProportion = 2.f/3.f`),DPR 1 / 1.25 / 1.5;
- *   4. 另跑一組**原生 CSS**(DS 現行 `thin` + `scrollbar-color`、不強制任何 webkit 規則):Linux CI 的原生
+ *   4. 另跑一組**原生 CSS**(DS 現行:Chromium 走瀏覽器預設的寬與顏色,不強制任何 webkit 規則):Linux CI 的原生
  *      傳統捲軸會有厚度、macOS 覆蓋式為 0 → 後者明報「未覆蓋」而不是假綠。
  *
  * 斷言(每支 DataTable story、每個真的有溢出的捲動區,且在頂/中/底三個捲動位置各驗一次):
@@ -66,7 +65,7 @@ import { tmpdir } from 'node:os'
 import { join, dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -154,7 +153,7 @@ async function openPage(dpr) {
       await installPendingTimerLedger(page)
       return { b, page }
     }
-    catch (e) { last = e; await b.close().catch(() => {}) }
+    catch (e) { last = e; await closeBrowserBetweenRounds(b).catch(() => {}) }
   }
   throw last
 }
@@ -384,7 +383,7 @@ for (const geo of MATRIX) {
       selftest.inventoryDetail = `改之前量到 ${before} 個、改之後 ${after} 個,清單記 ${recorded[id] ?? 0} 個;${named ? `點名 ${id}:${named.skips.map((k) => `#${k.index} ${k.why}`).join(';')}` : '沒有點名'}`
     }
   }
-  await b.close()
+  await closeBrowserBetweenRounds(b)
 }
 await server.stop()
 

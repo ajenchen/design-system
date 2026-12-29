@@ -6,7 +6,8 @@ import { Avatar, AVATAR_STACK_CLASS, AVATAR_STACK_ITEM_CLASS, avatarStackItemSty
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 import { samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { DEMO_PERSON_PHOTO, type DemoPersonName } from '@/design-system/stories-helpers/data/people'
-import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
+import { Field, FieldLabel } from '@/design-system/components/Field/field'
 
 /** Person avatar hover canonical helper — 對齊 avatar.spec.md DS-wide rule:
  *  person avatar 必 hover → ProfileCard,必含 status / statusMessage / fields / actions / onViewMore
@@ -48,21 +49,20 @@ export const ComboboxTagOverflow: Story = {
   name: 'Combobox 標籤溢出',
   tags: ['test-only'],
   render: () => (
-    <ExampleGroup className="max-w-sm">
-      <ExampleCaption>任務標籤</ExampleCaption>
+    // 名稱是真的欄位標籤(唯讀欄位),不是圖說:圖說長得像欄位名稱,貼在欄位上會被當成欄位設計(story-rules.md「範例最高準則」)
+    <Field mode="readonly" className="max-w-sm">
+      <FieldLabel>任務標籤</FieldLabel>
       {/* 消費真的 Combobox(唯讀單行):欄位外框、Tag 內距(tag.spec.md「圓角與間距」fieldTagInsetX/Y)與
           放不下就折成 +N 的量測都由元件負責(combobox.tsx 單行模式內建 OverflowIndicator),不手排。
           w-40 = 側欄窄欄位,5 個 label 放得下前 2 個 → +3。 */}
       <div className="w-40">
         <Combobox
-          mode="readonly"
           size="sm"
           options={labelTags}
           value={labelTags.map((t) => t.value)}
-          aria-label="任務標籤"
         />
       </div>
-    </ExampleGroup>
+    </Field>
   ),
 }
 
@@ -84,33 +84,35 @@ const reviewers = [
 export const AvatarStackOverflow: Story = {
   name: '人員頭像疊合與 +N',
   render: () => (
-    <ExampleGroup className="max-w-sm">
-      <ExampleCaption>程式碼審查人員</ExampleCaption>
-      {/* 頭像堆疊消費 Avatar 的堆疊 SSOT(avatar.spec.md「頭像堆疊(疊在一起時)」):每項一層 item、
-          第一顆在最上面、+N 是最後一項;疊在一起的地方挖空,不手刻負 margin / 外圈。 */}
-      <div className={`flex items-center ${AVATAR_STACK_CLASS}`}>
-        {reviewers.slice(0, 3).map((p, i) => (
-          <span key={p.name} className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(i, 4)}>
-            <Avatar src={p.avatarUrl} alt={p.name} color={p.color} size={24} stacked hoverCard={personHoverCard(p)} />
+    // 「程式碼審查人員」是這個值的名稱 → DescriptionList(名稱 + 值),不用圖說
+    <DescriptionList className="max-w-sm">
+      <DescriptionItem label="程式碼審查人員">
+        {/* 頭像堆疊消費 Avatar 的堆疊 SSOT(avatar.spec.md「頭像堆疊(疊在一起時)」):每項一層 item、
+            第一顆在最上面、+N 是最後一項;疊在一起的地方挖空,不手刻負 margin / 外圈。 */}
+        <div className={`flex items-center ${AVATAR_STACK_CLASS}`}>
+          {reviewers.slice(0, 3).map((p, i) => (
+            <span key={p.name} className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(i, 4)}>
+              <Avatar src={p.avatarUrl} alt={p.name} color={p.color} size={24} stacked hoverCard={personHoverCard(p)} />
+            </span>
+          ))}
+          <span className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(3, 4)}>
+            <OverflowIndicator count={reviewers.length - 3} shape="circle" size="md">
+              {/* 每人一列(頭像 + 名字,頭像接名片);浮層家族範例契約 R15「深色溢出清單每人一列」量的就是這一則 */}
+              {/* @layout-space-magic-ok: +N 浮層內人員列之間 4px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
+              <div className="flex flex-col gap-1 min-w-[160px] text-caption">
+                {reviewers.slice(3).map((p) => (
+                  // @layout-space-magic-ok: 人員列內 頭像 ↔ 姓名 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d))
+                  <div key={p.name} className="flex items-center gap-2">
+                    <Avatar src={p.avatarUrl} alt={p.name} color={p.color} size={20} hoverCard={personHoverCard(p)} />
+                    <span>{p.name}</span>
+                  </div>
+                ))}
+              </div>
+            </OverflowIndicator>
           </span>
-        ))}
-        <span className={AVATAR_STACK_ITEM_CLASS} style={avatarStackItemStyle(3, 4)}>
-          <OverflowIndicator count={reviewers.length - 3} shape="circle" size="md">
-            {/* 每人一列(頭像 + 名字,頭像接名片);浮層家族範例契約 R15「深色溢出清單每人一列」量的就是這一則 */}
-            {/* @layout-space-magic-ok: +N 浮層內人員列之間 4px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
-            <div className="flex flex-col gap-1 min-w-[160px] text-caption">
-              {reviewers.slice(3).map((p) => (
-                // @layout-space-magic-ok: 人員列內 頭像 ↔ 姓名 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d))
-                <div key={p.name} className="flex items-center gap-2">
-                  <Avatar src={p.avatarUrl} alt={p.name} color={p.color} size={20} hoverCard={personHoverCard(p)} />
-                  <span>{p.name}</span>
-                </div>
-              ))}
-            </div>
-          </OverflowIndicator>
-        </span>
-      </div>
-    </ExampleGroup>
+        </div>
+      </DescriptionItem>
+    </DescriptionList>
   ),
 }
 

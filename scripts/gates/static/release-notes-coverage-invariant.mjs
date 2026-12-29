@@ -455,6 +455,8 @@ function selftest() {
     expect(cut.length <= RELEASE_NOTES_MAX_CHARS && releaseNotesLengthProblem(cut) === null && releaseNotesMissingFromText(long, V, cut).length === 0 && renderedNotesProblems(long, V).length === 0,
       `長度綠:縮短後 ${cut.length} 字元,每個條目 id 與補登的 id 都還在`)
     expect(cut.includes('完整清單見套件內的帳本 [`ds-changes.json`](https://github.com/') && cut.includes(`/blob/v${V}/`), '縮短時寫明完整清單在哪、附連結')
+    long.releases[V].noVisibleChange.push({ backlog: ['BL-998', 'BL-999', 'BL-1000', 'BL-1002', 'BL-1003'], reason: '內部整理。' })
+    expect(renderReleaseNotes(long, V).includes('\n\nBL-001、BL-100–BL-499、BL-998–BL-1000、BL-1002、BL-1003\n'), '縮短時待辦編號:三個以上連號寫成一段、頭尾都在,只有兩個或不連號的分開寫')
     const hopeless = many(900, '畫面說明'.repeat(40) + '。')
     expect(renderedNotesProblems(hopeless, V).some((x) => x.includes('發版說明太長')), '長度紅:縮到底還是太長 → 擋')
     const short = many(3, '畫面改了。'); short.releases[V].noVisibleChange.length = 3

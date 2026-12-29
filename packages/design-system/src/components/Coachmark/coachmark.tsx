@@ -1,4 +1,6 @@
 import * as React from 'react'
+import { useControllable } from '@/design-system/hooks/use-controllable'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cn } from '@/lib/utils'
 import {
   Popover,
@@ -14,14 +16,18 @@ import { Button } from '@/design-system/components/Button/button'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import {
-  OVERLAY_PREFERRED_PLACEMENT, OVERLAY_SIDE_OFFSET,
+  OVERLAY_COLLISION_PADDING, OVERLAY_PREFERRED_PLACEMENT, OVERLAY_SIDE_OFFSET,
   VIEWPORT_CORNER_NARROW_QUERY,
   VIEWPORT_CORNER_OFFSET,
   viewportCornerAvailableHeight,
 } from '@/design-system/tokens/elevation/overlay-geometry'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { useOncePer } from '@/design-system/hooks/use-once-per'
+import { isOutOfSight } from '@/design-system/lib/overlay-anchor-visibility'
+import { useOverlayAnchorRegistry } from '@/design-system/lib/overlay-density'
 import { useEscapeRegion } from '@/design-system/lib/overlay-escape'
-import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { isFocusLost, openerFrom, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { viewportOf } from '@/design-system/lib/overlay-placement'
 import { useI18n, resolveI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { formatCount } from '@/design-system/lib/format-count'
 
@@ -223,6 +229,34 @@ function cornerCardName(surface: HTMLElement): string {
   return parts.length ? parts.join(':') : (surface.getAttribute('aria-label') ?? '')
 }
 
+/**
+ * 打開時目標不在畫面上 → 先把它捲進來(spec「目標在畫面外」)。不捲的話卡片跟著看不到的目標藏起來、收不到焦點,畫面上什麼都沒有。
+ * 要排在卡片判斷「藏不藏」之前(內容根元素掛上 ref 的那一刻),所以是卡片裡面的一個子元件:React 先跑子元件的 layout effect,才掛外層的 ref。
+ * 一次到位(`instant`,不吃產品的 `scroll-behavior: smooth`):慢慢捲的那段時間卡片還藏著,焦點一樣收不到。
+ */
+function RevealAnchor({ side, id }: { side: NonNullable<CoachmarkProps['side']>; id?: string }) {
+  const trigger = useOverlayAnchorRegistry('popover')?.trigger
+  const sideRef = React.useRef(side), cardId = React.useRef(id) // 只看打開那一刻:開著時使用者自己捲走不追
+  const isNewCard = useOncePer()
+  useLayoutEffect(() => {
+    const anchor = trigger?.current
+    // 沒有版面(display: none)捲了也沒用
+    if (!anchor?.getClientRects().length || !isNewCard(trigger) || !isOutOfSight(anchor, OVERLAY_COLLISION_PADDING)) return
+    anchor.scrollIntoView?.({ block: 'center', behavior: 'instant' })
+    const card = anchor.ownerDocument.getElementById(cardId.current ?? anchor.getAttribute('aria-controls') ?? '') // 產品給卡片自己的 id 時,目標的 aria-controls 對不上
+    if (!card || (sideRef.current !== 'top' && sideRef.current !== 'bottom')) return
+    // 置中後卡片在上下都放不下 → 由裝得下「目標加卡片」的那一層多捲剛好缺的量。矮的捲動區不替卡片讓位:卡片畫在它外面,讓了目標會跑到黏住的表頭底下
+    const need = card.offsetHeight + OVERLAY_SIDE_OFFSET + OVERLAY_COLLISION_PADDING
+    for (let el = anchor.parentElement; el; el = el.parentElement) {
+      const { top, bottom, height } = anchor.getBoundingClientRect()
+      const above = need - top, below = need - (viewportOf(anchor).height - bottom)
+      if (above <= 0 || below <= 0) return
+      if (el.clientHeight >= height + need) el.scrollBy({ top: sideRef.current === 'top' ? -above : below, behavior: 'instant' })
+    }
+  }, [trigger, isNewCard])
+  return null
+}
+
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
   (
@@ -247,6 +281,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
       align = OVERLAY_PREFERRED_PLACEMENT.popover.align,
       sideOffset = OVERLAY_SIDE_OFFSET,
       className,
+      id,
       ...props
     },
     ref,
@@ -282,20 +317,12 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
     // ── 不指定錨點 = 固定在畫面右下角(檔頭「不指定錨點」)──
     // 沒有觸發點,開關狀態自己記(受控 `open` / 非受控 `defaultOpen` 同錨定時的語意),卡片的 data-state、熱鍵、播報、焦點歸還都讀它
     const isCorner = children == null
-    const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen ?? false)
-    const cornerOpen = open ?? uncontrolledOpen
-    const setCornerOpen = React.useCallback(
-      (next: boolean) => {
-        if (open === undefined) setUncontrolledOpen(next)
-        onOpenChange?.(next)
-      },
-      [open, onOpenChange],
-    )
+    const [cornerOpen, setCornerOpen] = useControllable({ value: open ?? undefined, defaultValue: defaultOpen ?? false, onChange: onOpenChange })
     const cornerOffset = useViewportCornerOffset()
     const surfaceRef = React.useRef<HTMLDivElement | null>(null)
     const setSurface = useComposedRefs<HTMLDivElement>(surfaceRef, ref)
     /** 焦點進卡片之前在哪(熱鍵 / Tab 進來時記;同 sonner 通知清單的 lastFocusedElementRef):關閉時還給它 */
-    const openerRef = React.useRef<HTMLElement | null>(null)
+    const openerRef = React.useRef<ReturnType<typeof openerFrom>>(null)
 
     // ③ Esc:只有焦點在卡片裡才關(全 DS 唯一的「這一下 Esc 關不關」判定點;IME 組字中不關、卡片裡的控件還有一層先給控件)。
     // 不用 Radix 的關閉層:它在 document 捕獲階段收 Esc、只看是不是最上層、不看焦點 —— 會搶走 Dialog 的 Esc,也會在頁面裡按 Esc 時被關掉
@@ -324,13 +351,13 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
     // 判斷交給全 DS 唯一一支 returnFocusToOpener(焦點已被別處接走不搶、指標按在外面收起不搶);
     // 它讀 `event.currentTarget` = 正在關的浮層,所以照 Radix FocusScope 卸載還焦點的做法在卡片上派一個可取消的事件
     const wasCornerOpen = React.useRef(cornerOpen)
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       const was = wasCornerOpen.current
       wasCornerOpen.current = cornerOpen
       const surface = surfaceRef.current
       if (!isCorner || !was || cornerOpen || !surface) return
       const event = new CustomEvent('coachmark.autoFocusOnClose', { cancelable: true })
-      surface.addEventListener(event.type, (e) => returnFocusToOpener(e, openerRef.current, { noTrigger: true }), { once: true })
+      surface.addEventListener(event.type, (e) => returnFocusToOpener(e, openerRef.current?.(), { noTrigger: true }), { once: true })
       surface.dispatchEvent(event)
       openerRef.current = null
     }, [isCorner, cornerOpen])
@@ -348,6 +375,15 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
       }, CORNER_ANNOUNCE_DELAY_MS)
       return () => window.clearTimeout(timer)
     }, [isCorner, cornerOpen])
+
+    // 按「上一步」回到第一步,那顆鈕跟著不見 → 焦點交給卡片本身(同打開時的落點),不掉到 body(keyboard-model-canonical.md「焦點不可因 DOM unmount 掉到 body」)
+    const wentBackOn = React.useRef<HTMLElement | null>(null)
+    const hasPrev = Boolean(onPrev)
+    useLayoutEffect(() => {
+      const surface = wentBackOn.current
+      wentBackOn.current = null
+      if (!hasPrev && surface && isFocusLost(document.activeElement, null)) surface.focus({ preventScroll: true })
+    }, [hasPrev])
 
     // 卡片本身:錨定與角落是同一份(檔頭「不指定錨點」—— 只換外層,長相、內容、按鈕、× 規則不分兩套)
     const card = (
@@ -409,7 +445,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
             )}
             <div className="flex items-center gap-2">
               {onPrev && (
-                <Button variant="tertiary" size="sm" onClick={onPrev}>
+                <Button variant="tertiary" size="sm" onClick={(e) => { wentBackOn.current = e.currentTarget.closest('[role="dialog"]'); onPrev() }}>
                   {labels.previous}
                 </Button>
               )}
@@ -444,12 +480,11 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
               className={cn('w-80 p-0 overflow-hidden', className)}
               aria-labelledby={bodyTitleLabelledBy}
               aria-label={headerTitle || title ? undefined : labels.ariaLabel}
+              id={id}
               {...surfaceProps}
               onFocus={(e) => {
                 // 從卡片外面進來(熱鍵 / Tab / 點):記下從哪裡來,關閉時還給它
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                  openerRef.current = e.relatedTarget instanceof HTMLElement ? e.relatedTarget : null
-                }
+                openerRef.current = openerFrom(e.relatedTarget, e.currentTarget) ?? openerRef.current
                 onFocus?.(e)
               }}
               style={{
@@ -492,8 +527,10 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
           }}
           aria-labelledby={bodyTitleLabelledBy}
           aria-label={headerTitle || title ? undefined : labels.ariaLabel}
+          {...(id !== undefined && { id })} // 沒傳就留 Radix 自己的 id:傳 undefined 會蓋掉它,目標的 aria-controls 就指不到卡片
           {...props}
         >
+          <RevealAnchor side={side} id={id} />
           {card}
         </PopoverContent>
       </Popover>

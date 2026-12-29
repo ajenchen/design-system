@@ -5179,7 +5179,11 @@ const dsWorkaroundMarkerRest = (line) => {
   return null
 }
 const DS_WORKAROUND_FORM = /^\s+(BL-\d{3,}):\s*(\S.*)$/
-const WAITING_ON_DS_TEXT = /等上游|等\s*DS|等設計系統|waiting (?:on|for) (?:the )?(?:upstream|design[ -]?system|DS)\b/i
+const WAITING_ON_DS_TEXT = /等上游|等\s*DS|等設計系統|waiting (?:on|for) (?:the )?(?:upstream|design[ -]?system|DS)\b/gi
+// 緊接在前面的否定(「不再等上游」「no longer waiting on upstream」)= 已經不等了(BL-1074)。逐處判:同一段字別處還說在等,照擋。
+const NOT_WAITING_LEAD = /(?:不再|不用|已經?不(?:用|必|需要?)?)(?:再|繼續)?\s*$|(?:\bno longer|\bnot|n['’]t)\s+$/i
+const saysWaitingOnDs = (value) => typeof value === 'string'
+  && [...value.matchAll(WAITING_ON_DS_TEXT)].some((hit) => !NOT_WAITING_LEAD.test(value.slice(0, hit.index)))
 const productBacklogFile = join(repo, PRODUCT_BACKLOG_PATH)
 // 升版逐條交代的紀錄(寫的人 = 套件 tools/codemods/accounting.mjs `account`;格式的唯一住處 = consumer-governance.md「Accounting for an upgrade」)。
 // 形狀不對 = 待辦檔形狀不對(GOV-BACKLOG-001);答案沒寫完由下面的 GOV-DS-UPGRADE-001 擋,不是形狀問題。
@@ -5406,7 +5410,7 @@ for (const item of productBacklogItems) {
   if (!PRODUCT_BACKLOG_UNRESOLVED.has(item.status) || item.dsBacklog?.length) continue
   if (item.status === 'waiting-upstream') {
     add('GOV-DS-WORKAROUND-003', 'BLOCKER', `${PRODUCT_BACKLOG_PATH} ${item.id} is waiting-upstream without dsBacklog; name the design-system backlog ids it waits on (dsBacklog: ["BL-123"])`)
-  } else if ([item.title, item.blockedReason, item.notes].some((value) => typeof value === 'string' && WAITING_ON_DS_TEXT.test(value))) {
+  } else if ([item.title, item.blockedReason, item.notes].some(saysWaitingOnDs)) {
     add('GOV-DS-WORKAROUND-003', 'BLOCKER', `${PRODUCT_BACKLOG_PATH} ${item.id} says it waits on the design system but has no dsBacklog; set status waiting-upstream and dsBacklog: ["BL-123"]`)
   }
 }

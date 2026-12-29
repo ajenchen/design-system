@@ -104,7 +104,7 @@ export const BoardCard = forwardRef(function BoardCard(
         </span>
         {assignees.length > 0 && (
           // 疊在點擊範圍上面(滑過才出得了名片);行高 = 頭像高(頭像堆疊外框預設是一行字高 21)
-          <span className="relative z-[1] flex shrink-0 cursor-pointer" style={AVATAR_SLOT_STYLE} onClick={onOpen ? openFromAvatar : undefined}>
+          <span className="relative z-1 flex shrink-0 cursor-pointer" style={AVATAR_SLOT_STYLE} onClick={onOpen ? openFromAvatar : undefined}>
             <CardAssignees assignees={assignees} />
           </span>
         )}

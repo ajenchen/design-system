@@ -26,6 +26,7 @@
 // **格式化 read 鐵律**:renderRead 要顯示 Tag/日期/label,**渲染對應控件的 `mode="view"`**
 //   (如 `<Select mode="view" display="tag">`),不可自刻 —— 格式化 SSOT 住在該控件的 view mode。
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cn } from '@/lib/utils'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { afterFocusLands } from '@/design-system/lib/focus-landing'
@@ -35,11 +36,13 @@ import { Textarea } from '@/design-system/components/Textarea/textarea'
 import type { FieldSize } from '@/design-system/components/Field/field-context'
 import { useFieldContext, useResolvedFieldSize, useRegisterFieldPreferredSize, useFieldEmptyDisplay, fieldEmptyColorClass, FieldSurfaceProvider } from '@/design-system/components/Field/field-context'
 import { fieldDisplayTextClass, fieldViewGeometry } from '@/design-system/components/Field/field-wrapper'
-import { editSettleKeyProps } from '@/design-system/components/Field/field-edit-keys'
+import { focusAtEnd, editSettleKeyProps, isDraftChanged } from '@/design-system/components/Field/field-edit-keys'
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl } from '@/design-system/lib/overlay-escape'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'
-import { useTruncated } from '@/design-system/hooks/use-truncated'
+import { markFocusWithin } from '@/design-system/lib/radix-open-guard'
+import { named, withStatics } from '@/design-system/lib/named-component'
+import { isCut, useTruncated, watchTruncateInside } from '@/design-system/hooks/use-truncated'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 
@@ -103,10 +106,30 @@ export interface InlineEditProps<T = string> {
   size?: FieldSize
   /** view 態語意標籤(標題場景傳 'h1'/'h2' 維持文件大綱;預設 'span') */
   as?: ReadTag
-  /** view 態文字樣式(如標題 `text-h4 font-bold`) */
+  /** view 態文字樣式(如標題的字級與粗細) */
   readClassName?: string
   /** 外層容器 className */
   className?: string
+}
+
+/** 委派檢視裡此刻被截的那幾段字(委派控件截斷元素皆帶 truncate class:Tag 內層 span / TruncatedText span / Select view span) */
+const clippedParts = (view: HTMLElement) =>
+  Array.from(view.querySelectorAll<HTMLElement>('.truncate')).filter(isCut)
+
+/**
+ * 委派檢視的提示內容 = 被截的那幾段字,一段一行。值可能不是字串(string[] / PersonValue),從畫面上讀;不讀整塊,頭像的字母與「+N」不是值。
+ * 只在提示開著時掛上,畫完才讀、畫面變了再讀:在畫的當下讀,換值時還是上一個值,從編輯回來時那一格還沒掛上(空的)。
+ */
+function DelegatedText({ view }: { view: React.RefObject<HTMLDivElement | null> }) {
+  const [text, setText] = React.useState('')
+  useLayoutEffect(() => {
+    const el = view.current
+    if (!el) return undefined
+    const read = () => setText(clippedParts(el).map((node) => node.textContent).join('\n'))
+    read()
+    return watchTruncateInside(el, read)
+  }, [view])
+  return text.split('\n').map((line, i) => <span key={i} className="block">{line}</span>)
 }
 
 /**
@@ -158,6 +181,8 @@ function InlineEditImpl<T = string>(
   const [draft, setDraft] = React.useState<T>(value)
   // draft 最新值 ref —— commit 從事件 handler 呼叫時避免 stale closure
   const draftRef = React.useRef(draft)
+  // 上次從外面換進草稿的值;草稿跟它一樣 = 使用者還沒改
+  const baseRef = React.useRef(value)
   // 單次結算 guard —— Enter/Esc 已結算後,unmount 觸發的 onBlur 不再重複 commit
   const finalizedRef = React.useRef(false)
   // 鍵盤結算後把 focus 送回 view 按鈕(a11y:焦點不遺失);滑鼠 blur 不送回(不搶焦)
@@ -177,9 +202,17 @@ function InlineEditImpl<T = string>(
 
   const enterEdit = React.useCallback(() => {
     finalizedRef.current = false
+    baseRef.current = value
     setDraftValue(value)
     setEditing(true)
   }, [value, setDraftValue])
+
+  // 編輯中外面換了值、使用者還沒改 → 草稿跟著換;不換的話,沒改就離開也會把進編輯時的舊值送出去、蓋掉新的
+  React.useEffect(() => {
+    if (!editing || draftRef.current !== baseRef.current) return
+    baseRef.current = value
+    setDraftValue(value)
+  }, [editing, value, setDraftValue])
 
   // commit(returnFocus):鍵盤結算傳 true(焦點回 view 按鈕);滑鼠 blur 傳 false(不搶焦、純 view)
   const commit = React.useCallback(
@@ -189,7 +222,7 @@ function InlineEditImpl<T = string>(
       returnFocusRef.current = returnFocus
       // `next` = 失焦時焦點要去的元素:輸入框等它拿到焦點才卸載(lib/focus-landing.ts)
       afterFocusLands(next, () => setEditing(false))
-      if (draftRef.current !== value) onCommit(draftRef.current)
+      if (isDraftChanged(draftRef.current, baseRef.current, value)) onCommit(draftRef.current)
     },
     [value, onCommit],
   )
@@ -200,6 +233,9 @@ function InlineEditImpl<T = string>(
     returnFocusRef.current = true // Esc = 鍵盤路徑,焦點回 view 按鈕
     setEditing(false)
   }, [])
+
+  // 編輯中變成不能改 → 當下放棄草稿(spec「退出 edit 態」)。畫出來之前就結算,下面卸載時提交、點外面那兩支才不會送出去
+  useLayoutEffect(() => { if (editing && !editable) cancel() }, [editing, editable, cancel])
 
   // ── Exit-on-blur SSOT(2026-07-17 root cause 修:blur 後 chrome 殘留)──────────────
   // InlineEdit **保證**任何 edit 控件(預設 Input + 自訂 renderEdit 的 Select/DatePicker/Combobox…)
@@ -262,25 +298,20 @@ function InlineEditImpl<T = string>(
   // tooltip 永不開(2026-07-28 user 實測抓到)。truncated-text.spec 對「trigger 需自控」場景
   // 的指定解 = 直接消費 public useTruncated 自組;DataTable cell 無疊層所以能用 primitive。
   const singleLinePlainView = !renderRead && !multiline
-  const { ref: truncationRef, isTruncated } = useTruncated<HTMLSpanElement>({
-    deps: [singleLinePlainView && !isEmpty ? String(value) : ''],
-  })
+  const { ref: truncationRef, isTruncated } = useTruncated<HTMLSpanElement>()
   const plainTruncationActive = singleLinePlainView && !isEmpty && isTruncated
 
   // 委派 view(renderRead)同規則(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」,截斷才顯):委派控件
   // 自帶的截斷 tooltip(Input <TruncatedText> / Tag)trigger 在內層,editable 時同樣被透明
-  // Pressable 吞掉 hover → 永不開,故外層容器 Tooltip 一併服務委派路徑。量測 = use-truncated
-  // options.measure 自訂策略(檔頭明載 Tag「observe root、量測內層」即同款開口):走訪 wrapper
-  // 子樹,任一 `.truncate` 後代溢出即視為截斷(委派控件截斷元素皆帶 truncate class:Tag 內層
-  // span / TruncatedText span / Select view span)。editable=false 不渲染 Pressable → 控件自身
+  // Pressable 吞掉 hover → 永不開,故外層容器 Tooltip 一併服務委派路徑。字是委派控件畫的,掛不到
+  // ref → 看與量都是 wrapper 裡的每一個 `.truncate`(`watchTruncateInside`),任一格溢出即視為截斷;只看 wrapper 的話,
+  // 控件裡多了圖示把字擠短時外框沒變,不會重量(2026-12-26)。editable=false 不渲染 Pressable → 控件自身
   // tooltip 可達,外層讓位避免雙重顯示。
   const delegatedView = !!renderRead
   const { ref: delegatedViewRef, isTruncated: delegatedTruncated } = useTruncated<HTMLDivElement>({
-    measure: (el) =>
-      Array.from(el.querySelectorAll<HTMLElement>('.truncate')).some(
-        (node) => node.scrollWidth > node.clientWidth,
-      ),
-    deps: [delegatedView && editable && !isEmpty ? value : null],
+    measure: (el) => clippedParts(el).length > 0,
+    watch: watchTruncateInside,
+    deps: [delegatedView && editable && !isEmpty ? value : null, editing],
   })
   const delegatedTruncationActive = delegatedView && editable && !isEmpty && delegatedTruncated
   const truncationTooltipActive = plainTruncationActive || delegatedTruncationActive
@@ -305,7 +336,7 @@ function InlineEditImpl<T = string>(
   //   點外面那一支稍後才到的 setTimeout 也被它擋,不重複提交。
   // deps 只放 editing:consumer 每次重繪傳一支新的 onCommit,不能因此提早結算 → cleanup 讀最新的 commit。
   const latestCommitRef = React.useRef(commit)
-  latestCommitRef.current = commit
+  React.useInsertionEffect(() => { latestCommitRef.current = commit })
   React.useEffect(() => {
     if (!editing) return undefined
     return () => {
@@ -376,7 +407,7 @@ function InlineEditImpl<T = string>(
     // string-only 預設路徑;非 string 值必傳 renderEdit。
     const defaultEditNode = multiline ? (
       <Textarea
-        autoFocus
+        ref={focusAtEnd}
         mode="edit"
         // view 態高度由內容決定,edit 態必須同源,否則 read↔edit 之間跳高(DataTable cell 早就是
         // 內容驅動,standalone InlineEdit 原本卡在 rows=3)。consumer 要上限就傳 editMaxRows。
@@ -468,8 +499,10 @@ function InlineEditImpl<T = string>(
     // 截斷 tooltip:trigger = 整個 view 容器(隱形 Pressable 吞掉內層 hover,故不能掛在值 span);
     // 純值路徑量內層值 span、委派路徑量 wrapper 子樹(見上方兩段 useTruncated 註解);
     // 恆 wrap 保 DOM 生命週期穩定(truncated-text 檔頭 always-wrap 教訓),未截斷時 open={false} 靜默。
+    // 鍵盤焦點停在裡面的隱形 Pressable、不在容器身上 → markFocusWithin 讓它一樣看得到全文(同 <TruncatedText>;BL-1324)。
+    // 只認 Pressable:值裡面自己停得住的(頭像)有自己的名片,一起開會疊在一起。
     <Tooltip open={truncationTooltipActive ? undefined : false}>
-      <TooltipTrigger asChild>
+      <TooltipTrigger asChild onFocus={(event) => { if (event.target === readButtonRef.current) markFocusWithin(event) }}>
         <div
           ref={ref}
           data-editing={false}
@@ -511,9 +544,7 @@ function InlineEditImpl<T = string>(
       </TooltipTrigger>
       <TooltipContent>
         {delegatedTruncationActive
-          ? // 委派路徑內容 = wrapper 子樹當下 DOM 的 textContent(完整格式化文字;
-            // 非 string T 不可 String(value) —— 如 string[] / PersonValue)
-            delegatedViewRef.current?.textContent
+          ? <DelegatedText view={delegatedViewRef} />
           : plainTruncationActive
             ? String(value)
             : null}
@@ -523,13 +554,11 @@ function InlineEditImpl<T = string>(
 }
 
 // 泛型 forwardRef:forwardRef 不原生支援泛型,以 cast 還原公開型別(標準 workaround)。
-const InlineEdit = React.forwardRef(InlineEditImpl) as (<T = string>(
+// `fieldPreferredSize` = 靜態偏好尺寸:外層 `<Field>` render 時讀 `child.type.fieldPreferredSize` → Field.size 未顯式指定時收 sm
+//   (對齊 detectControlLayout 讀 fieldLayout 的機制;InlineEdit view 態無邊框,md 過大會讓版面鬆散)。
+const InlineEdit = /* @__PURE__ */ withStatics({ fieldPreferredSize: 'sm' }, /* @__PURE__ */ named('InlineEdit', /* @__PURE__ */ React.forwardRef(InlineEditImpl))) as (<T = string>(
   props: InlineEditProps<T> & { ref?: React.Ref<HTMLDivElement> },
 ) => React.ReactElement) & { displayName?: string; fieldPreferredSize?: FieldSize }
-InlineEdit.displayName = 'InlineEdit'
-// 靜態偏好尺寸:外層 `<Field>` render 時讀 `child.type.fieldPreferredSize` → Field.size 未顯式指定時收 sm
-//   (對齊 detectControlLayout 讀 fieldLayout 的機制;InlineEdit view 態無邊框,md 過大會讓版面鬆散)。
-InlineEdit.fieldPreferredSize = 'sm'
 
 // Story auto-compile metadata — canonical migration(2026-08-01)
 // Geometry and size belong to Field controls; InlineEdit owns only the

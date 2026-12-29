@@ -98,6 +98,7 @@ Field 若需要次要 action（如「重設」「全選」「從範本帶入」�
 | 元素 | Token / 值 |
 |---|---|
 | FieldLabel（一般） | `text-body`（14px）/ `text-foreground`（neutral-9）;閱讀情境 `text-fg-secondary`(見「閱讀情境」) |
+| FieldLabel 的長字 | 沒有空白的長字在字中間斷,不撐開表單、不蓋到控件;標籤在上、在左、在不在 `FieldGroup` 裡都一樣。一般的字不斷開。換行與軟連字號見 `./field-group.spec.md`「標籤欄寬」 |
 | FieldLabel（disabled） | `text-body` / `text-fg-disabled`（neutral-6） |
 | FieldLabel 的 required `*` | `text-fg-muted`（neutral-7），**貼齊 label 文字無 gap**，disabled 時 `text-fg-disabled` |
 | FieldDescription（一般） | `text-body`（14px）/ `text-fg-secondary`（neutral-8）;字數計數（同一行的右端）同字級同色 + `tabular-nums`、說明 ↔ 計數 `gap-x-3`（`./field-controls.spec.md`「字數計數」） |
@@ -157,7 +158,7 @@ Label 在左、control + description + error 在右欄垂直堆疊。Label 與 c
 
 ## Control area:Inline vs Block
 
-Field 的 control area 有兩種佈局模型,涵蓋所有 control 類型。**核心原則:無論哪一種,「control 第一行內容的中線」都錨在 `field-height/2`**——這是維持 FieldGroup 垂直韻律的關鍵錨點,也讓 horizontal 模式的 label 公式對 inline / block 都成立。
+Field 的 control area 有兩種佈局模型,涵蓋所有 control 類型。**核心原則:無論哪一種,「control 第一行內容的中線」都錨在 `field-height/2`**——這是維持 FieldGroup 垂直韻律的關鍵錨點(好幾個 Field 並排時落在同一條線上),也讓 horizontal 模式的 label 公式對 inline / block 都成立。
 
 | Layout | Control area 樣式 | 適用 control |
 |---|---|---|
@@ -167,23 +168,21 @@ Field 的 control area 有兩種佈局模型,涵蓋所有 control 類型。**核
 - **block 對齊第一行,不整組垂直置中**:整組置中會讓第一個選項往下掉、跟標籤第一行錯開,FieldGroup 裡 inline / block 並排時節奏也斷掉;後續選項從第一行往下流,標籤的錨點就不隨選項數量改變。
 - **primitive 不為了表單自己變高**:Checkbox / Switch / RadioGroupItem 保持原生尺寸(16–20px),高度節奏由 Field 容器的 min-h 提供 —— 同一顆 primitive 在 table cell、toolbar、menu 裡才不受表單高度影響,也在任何 size / density 自動對齊。
 
-### 水平排列 Field 時的垂直對齊
-
-多個 Field 並排時,不論 inline 還是 block,**「控件第一行中線」都落在同一條線上**(同上方核心原則)。
-
 ## 如何宣告 block primitive(程式化機制)
 
 block / inline 是**元件固有性質**(RadioGroup 永遠 block,Input 永遠 inline),由 primitive 自我宣告:
 
 ```tsx
-;(RadioGroup as unknown as { fieldLayout: 'block' }).fieldLayout = 'block'
+const RadioGroup = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @__PURE__ */ named('RadioGroup', …))
 ```
+
+包起來寫、不另外寫一行指派:那一行打包工具當成有副作用,用不到的元件也會整支留在產品的包裡(`lib/named-component.ts`)。偏好尺寸 `fieldPreferredSize` 同一種寫法。
 
 Field render 時迭代**全部** control child 的 `type.fieldLayout`,**任一**宣告為 `'block'` 即整個 area 切 block(first-block-wins);全部缺宣告則 `'inline'`。同一個元件依 variant 排法不同時,`fieldLayout` 寫成函式 `(props) => 'block' | 'inline'`,Field 拿該 child 的 props 求值(FileUpload:拖放區 block、按鈕 inline)。Consumer 完全無感(`<Field><RadioGroup>...</RadioGroup></Field>` 自動切 block)。
 
 **為什麼這機制**:Consumer 傳 prop 易忘 → 歪;Field 內寫死白名單 → 跟 primitive 名稱耦合。Primitive 自宣告 = Field 0 耦合,新增 block primitive 只在自己檔案加 1 行。**逃生艙**:`Field controlLayout="inline"|"block"` prop 覆寫(consumer 手寫 JSX 當 control 無法偵測時用)。
 
-**第一行對齊責任**:Field 的 block control area **不加 paddingTop**(避免跟 RadioGroup 自帶的 `py = calc((field-height - 1lh) / 2)` 加兩次);需要標籤對齊的 block primitive 自己保證第一行位置(RadioGroup / CheckboxGroup 自帶;FileUpload 拖放區、產品自己的區塊自管)。**已宣告 block**:`RadioGroup`、`CheckboxGroup`、`DataTable`(各自檔尾的 `fieldLayout = 'block'` 宣告);`FileUpload` 的 `variant="dropzone"`(預設;檔尾以函式依 variant 宣告,`variant="button"` 是行內觸發鈕、維持 inline)。新增區塊類控件照同模式加 `fieldLayout = 'block'`。
+**第一行對齊責任**:Field 的 block control area **不加 paddingTop**(避免跟 RadioGroup 自帶的 `py = calc((field-height - 1lh) / 2)` 加兩次);需要標籤對齊的 block primitive 自己保證第一行位置(RadioGroup / CheckboxGroup 自帶;FileUpload 拖放區、產品自己的區塊自管)。**已宣告 block**:`RadioGroup`、`CheckboxGroup`、`DataTable`(各自宣告處的 `fieldLayout: 'block'`);`FileUpload` 的 `variant="dropzone"`(預設;以函式依 variant 宣告,`variant="button"` 是行內觸發鈕、維持 inline)。新增區塊類控件照同一種寫法。
 
 ## FieldContext — 子元件如何讀 Field 狀態
 
@@ -212,10 +211,11 @@ Field 透過 Context 暴露下表的狀態;DS 控件用 `useFieldContext()` 讀(
 
 ### 一個 Field 放一組控件
 
-國碼 + 電話、證號 + 上傳按鈕、開店 + 打烊時間這類「同一個欄位、好幾個控件」(接合成一框 = `../FieldControlGroup/field-control-group.spec.md`)。DS 控件自動處理,規則如下【AI 推導 2026-12-22:依本檔「FieldContext」表的 `id` 列與 `./field-controls.spec.md`「Focus 行為」的「`id` 照帶」】。做法:DS 控件一律走 `field-context.ts` `useFieldControlIdentity`。閘:`scripts/gates/browser/form-validation-contract-invariant.mjs`(G- 六列)、`scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)。
+國碼 + 電話、證號 + 上傳按鈕、開店 + 打烊時間這類「同一個欄位、好幾個控件」(接合成一框 = `../FieldControlGroup/field-control-group.spec.md`)。DS 控件自動處理,規則如下【AI 推導 2026-12-22:依本檔「FieldContext」表的 `id` 列與 `./field-controls.spec.md`「Focus 行為」的「`id` 照帶」】。做法:DS 控件一律走 `field-context.ts` `useFieldControlIdentity`。閘:`scripts/gates/browser/form-validation-contract-invariant.mjs`(G- 各列)、`scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)。
 
 - Field 的 `id` 只給第一個控件;其餘用自己的 id,名字由 `aria-labelledby` 接欄位標籤。點標籤、錯誤摘要連結都到第一個。第一個 = 畫面上排最前面的,後來才出現、重掛、換位置都照這條;它卸載時由下一個接手。
 - **點標籤,焦點到第一個控件,不分它是不是原生元素**:瀏覽器只替原生的輸入框與按鈕交焦點,Select / Combobox / PeoplePicker / DatePicker / TimePicker 的觸發欄位、日期區間由 `FieldLabel` 代交 —— 只給焦點,不打開選單、不切換;停用的不給;算滑鼠點(`../../../ds-canonical/references/focus-canonical.md`「什麼時候畫(真焦點)」)。`id` 掛的元素自己不收焦點(日期區間的外框)→ 給裡面第一個按鈕或輸入框。產品自己寫的控件同一條;產品給標籤的 `onClick` 先跑,擋了預設就不交【AI 推導 2026-12-23;使用者 2026-12-23 授權照建議】。
+- 使用端自己給 `id` 的控件不領 Field 的 `id`:它是第一個控件時,標籤指它的 `id`,點標籤一樣到它;`id` 換掉、控件重掛都跟著。`FieldLabel` 自己寫了 `htmlFor` 照寫的。這時錯誤摘要的連結要寫控件的那個 `id`,寫 Field 的到不了它【AI 推導 2026-12-27:依上面「點標籤,焦點到第一個控件」】。
 - 使用端自己給的 `id`、`aria-label`、`aria-labelledby` 一律優先;原生控件(輸入框、勾選框、開關)有自己的原生 `<label>`(`htmlFor` 指到它或包住它)時也以那個標籤為準。例外:Select、Combobox、Slider 與編輯中的 PeoplePicker 不收 `aria-labelledby`,要自己命名就給 `aria-label`;FileUpload 的 `variant="button"` 收到的 `id` 與 `aria-label` 都落在包著按鈕的那一層,那一層沒有角色,讀屏不保證念得到、不要靠它命名;按鈕的名稱固定是欄位標籤 + 按鈕上的字(`../FileUpload/file-upload.spec.md`「放進 Field」)。同一格的控件只接欄位標籤會同名(兩個都念「營業時段」)→ 每個給自己的 `aria-label`(「開店時間」「打烊時間」)。
 - 表格放在 Field 裡時,格子裡的控件不算這個 Field 的控件(自己寫的 `cell`、表頭、列操作同一條):不拿它的 `id`,點標籤不會跳進格子;內建型別的格子由表格給名稱。
 - 從 Field 裡打開的浮層(Popover、Dialog、Sheet、HoverCard、選單)、放在 Field 裡的排序清單(SortableList)的列,裡面的控件也不算;Field 自己沒有控件時,裡面第一個仍拿它的 `id`。
@@ -392,7 +392,7 @@ Button 的 height 與 `field-height` 共用同一組 token,放進 inline control
 - ❌ Horizontal 模式下不得對 FieldLabel 自訂 `padding-top`——會打破公式對齊
 - ❌ 不得把**與此欄位 value 無關的 action**(form submit/cancel、頁面導覽、刪除整筆資料)放進 control area——Field 是資料輸入容器,不是 action container。Button 是否能當 control,看上一節的判斷標準
 - ❌ 不得在 block control area 自訂 `min-height` 或改 `items-start`——會打破第一行對齊公式
-- ❌ 不得在 block primitive 的 `.tsx` 漏掉 `fieldLayout = 'block'` 宣告——Field 會誤判成 inline 導致 layout 歪掉
+- ❌ 不得在 block primitive 的 `.tsx` 漏掉 `fieldLayout: 'block'` 宣告——Field 會誤判成 inline 導致 layout 歪掉
 
 ## Field Controls 共用設計原則
 

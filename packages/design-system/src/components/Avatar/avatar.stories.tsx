@@ -36,7 +36,7 @@ export const InContext = {
   name: '成員選單',
   render: () => (
     <ExampleSection title="成員選單" description="選單會依文字行數自動調整頭像大小。">
-      <div className="flex gap-[var(--layout-space-loose)]">
+      <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
         <ExampleGroup>
           <ExampleCaption>只列姓名</ExampleCaption>
           <div className="w-[280px] border border-divider rounded-md bg-surface">

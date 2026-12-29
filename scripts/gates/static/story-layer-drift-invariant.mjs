@@ -20,6 +20,7 @@
  *         每檔每條規則的命中數(含兩種放行標記本身)不得高於 scripts/data/story-layer-drift-baseline.json(棘輪);
  *         (e) 列裡有頭像 / 名字零件的列不寫死上下留白、左右不借欄位的 --field-px(不進棘輪、標記不放行);
  *         (d) 也看範例共用小工具(stories-helpers/**\/*.tsx),同樣不進棘輪;
+ *         給讀者看的範例用到的私有檔(元件夾裡 `_` 開頭的 .tsx)跟展示層同一套,一樣進棘輪;
  *         (g) 給讀者看的範例不以極端狀況為題、同一個側欄不混兩種徽章、「+N」不單獨擺(不進棘輪、標記不放行);
  *         (h) 框住示範的外框不寫死內距(不進棘輪;@layout-space-magic-ok 有理由才放行)。
  *   紅: 任一檔任一規則比基準多、新檔有命中、基準比 merge-base 實測寬或格式不合、CI 裡數字變少卻沒收緊基準、有任何一處 (e)、(h) 或小工具的 (d) → 指名 file:line 並 exit 1;
@@ -67,7 +68,7 @@
  *       `@story-counter-example:` 搬到展示層 / 設計規格層、理由太短、與命中行之間隔了一行非註解 → 仍紅並說明;
  *       2026-10-01 掃除前的真檔(a89b6610 的 command.principles / hover-card.anatomy,fixture 以 git blob id 驗明正身)
  *       在原本那幾行紅((b) :21 :25 :39 :60 + (d) :74;(c) :38 :96),對已提交的基準比都是新增;
- *       `@story-counter-example` 綁的兩句 canonical 原文(story-rules.md「三層定位」表第 3 列、category-templates.md「跟 anatomy / showcase 分權」的「禁止」句:do/don't 只住 principles;以原文比對,見 COUNTER_EXAMPLE_SOURCES)
+ *       `@story-counter-example` 綁的兩句 canonical 原文(story-rules.md「三層定位」表第 3 列、category-templates.md「正反例放在哪裡」的「正反例只在設計原則頁並列」;以原文比對,見 COUNTER_EXAMPLE_SOURCES)
  *       任一句不見了 → 儀器失效;helper 的 `<div 標題字級 加粗>{title}</div>{children}` → (c) 紅(後面接 `{note}` 文字 → 0 筆)。
  *   綠細則: 命中數不高於基準時綠(數字變少允許,會提示收緊基準);乾淨的合成檔(用 token、h1–h6、hook 送出狀態、合法註記、
  *        側欄 chrome 的 workspace brand span(sidebar.spec.md「Chrome 內的 text element:統一 typography」)、列裡的名稱 + 說明、截斷的列標籤、批次操作鈕)0 筆;
@@ -105,6 +106,10 @@
 //     整層不收時寫死了 200 多處,密度換了也不變。收的是「上下排(flex-col、單欄 grid)的 gap、gap-y、space-y、上下外距」而且比一般密度的
 //     loose 大的固定值(值讀 layoutSpace.css);並排的 gap、矩陣列之間的小距離照舊是範例自己的排法。帶小標的區塊上下疊由 (f) 指到 ExampleStack。
 //   · Tokens / Patterns 只有單檔展示(story-rules.md「Title 命名與顯示」),它們就是展示層,在範圍內。
+//   · 範例用的私有檔(元件 / patterns / tokens 夾裡 `_` 開頭的 .tsx,2026-12-28 起):讀者看到的範例由它畫出來,規則跟展示層同一套、一樣進棘輪。
+//     以前只掃 *.stories.tsx:同一段 `gap-[13px]` 寫在範例檔會紅,搬進旁邊的 `_x-demo.tsx` 就是綠的。
+//     收不收看「誰用它」、不看檔名(lib/story-private-files.mjs 從每個範例檔給讀者看的部分追匯入):只被 test-only 範例用到的量測夾具不收
+//     (同下一條),只被元件自己的程式用到的是出貨元件、不是範例,也不收。
 //   · 標 tags:['test-only'] 的 story 不在範圍(連同只被它們用到的模組層小元件):story-rules.md「Technical probe visibility」
 //     說它們只服務自動化、不進側欄與 Autodocs —— 讀者看不到、消費者不會照抄,掃進來只會逼閘的夾具去貼豁免(2026-10-01 收斂)。
 //   · `@story-counter-example:` 為什麼只在設計原則層有效:只有原則層的本分是對照「❌ 錯的寫法」;展示層與規格層的範例會被照抄,
@@ -229,6 +234,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { documentTextHits } from '../../lib/document-text-hits.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
+import { isPrivateFile, storyPrivateFiles } from '../../lib/story-private-files.mjs'
 import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
 import { rowPartIssues, utilityBase } from '../../lint-ds-internal-imports.mjs'
 
@@ -394,8 +400,9 @@ export const LAYERS = Object.freeze({
   showcase: Object.freeze({ label: '展示層', rules: RULE_IDS, counterExample: false }),
   principles: Object.freeze({ label: '設計原則層', rules: RULE_IDS, counterExample: true }),
   anatomy: Object.freeze({ label: '設計規格層', rules: RULE_IDS, stackSpacingOnly: true, counterExample: false }),
+  private: Object.freeze({ label: '範例用的私有檔', rules: RULE_IDS, counterExample: false, readsAs: 'showcase' }),
 })
-export const layerOf = (rel) => (/\.anatomy\.stories\.tsx$/.test(rel) ? 'anatomy' : /\.principles\.stories\.tsx$/.test(rel) ? 'principles' : 'showcase')
+export const layerOf = (rel) => (isPrivateFile(rel) ? 'private' : /\.anatomy\.stories\.tsx$/.test(rel) ? 'anatomy' : /\.principles\.stories\.tsx$/.test(rel) ? 'principles' : 'showcase')
 export const ruleApplies = (rel, rule) => LAYERS[layerOf(rel)].rules.includes(rule)
 /** tokens/ 與 patterns/ 的單檔頁:整頁就是說明,(f) 跟設計規格頁同一套 */
 export const isDocumentPage = (rel) => /\/src\/(?:tokens|patterns)\//.test(rel)
@@ -1211,7 +1218,7 @@ function collect(rel, text, instruments) {
   }
   for (const st of styleTextLiterals(sf, excluded)) hit('unknown-typography', st.line, st.token)
   // (f) 頁面自己寫說明文字的樣式
-  for (const d of documentTextHits(sf, { layer, documentPage: isDocumentPage(rel), excluded })) hit('document-text', lineStartingAt(sf, d.pos), d.token, d.note ?? `改用 <${d.use}>`)
+  for (const d of documentTextHits(sf, { layer: LAYERS[layer].readsAs ?? layer, documentPage: isDocumentPage(rel), excluded })) hit('document-text', lineStartingAt(sf, d.pos), d.token, d.note ?? `改用 <${d.use}>`)
   for (const st of styleSpacing) {
     if (stackSpacingOnly && !isStackDistance(st.token, looseMdPx)) continue
     stats.styleSpacing++
@@ -1307,8 +1314,20 @@ export function loadInstruments(repo = REPO) {
   return { typography: loadTypography(repo), micro: loadMicroPolicy(repo), classify: microClassifier(repo), looseMdPx: loadLooseMd(repo) }
 }
 
+const PRIVATE_GLOB = 'packages/design-system/src/**/_*{,/**/*}.{ts,tsx}'
+/** 範例用的私有檔(元件夾裡 `_` 開頭):給讀者看的範例用到的才收;只給 test-only 範例或元件自己用的列在 hidden。追不到檔 = 儀器失效 */
+export function privateFilesOf(tree) {
+  const found = storyPrivateFiles(tree, testOnlyRanges)
+  if (found.unresolved.length) throw new InstrumentError(`範例匯入的私有檔解析不到:${found.unresolved.join('、')} —— 沒量到不是通過(M37)`)
+  if (found.hidden.length && !found.visible.length) throw new InstrumentError(`${found.hidden.length} 個 \`_\` 開頭的檔沒有一個被範例用到 —— 追匯入的方法可能壞了(M37)`)
+  return found
+}
+export function listPrivateFiles(repo = REPO) {
+  const files = [...new Set([SCOPE_GLOB, HELPER_GLOB, PRIVATE_GLOB].flatMap((g) => globSync(g, { cwd: repo })))].map((f) => f.split('\\').join('/')).sort()
+  return privateFilesOf({ files, has: (rel) => { const at = join(repo, rel); return existsSync(at) && statSync(at).isFile() }, read: (rel) => readFileSync(join(repo, rel), 'utf8') })
+}
 export function listScope(repo = REPO) {
-  return globSync(SCOPE_GLOB, { cwd: repo }).map((f) => f.split('\\').join('/')).sort()
+  return [...globSync(SCOPE_GLOB, { cwd: repo }).map((f) => f.split('\\').join('/')), ...listPrivateFiles(repo).visible].sort()
 }
 
 export function listHelpers(repo = REPO) {
@@ -1381,7 +1400,7 @@ export function buildBaseline(perFile, counterPerFile = new Map(), escapePerFile
   return {
     note: 'story 漂移棘輪(scripts/gates/static/story-layer-drift-invariant.mjs)的基準。每檔每條規則的 count 只准往下:高於這裡 = 新增漂移 → 紅;新檔 = 0。hits 是每筆命中的指紋,只用來指出「哪一行是新的」。數字變少後由人在本機跑 --write-baseline 收緊;CI 永遠不跑 --write-baseline。2026-09-30 首次建閘只收展示層;2026-10-01 全 DS 掃除後範圍擴到設計原則層(四條)與設計規格層((a)(c)(d)),同時收緊到掃除後的現況 —— 剩下的數字全在當時另有工作進行、留待下一輪的 Field / Rating / TreeView / Steps / AgentPanel / Dialog / Sheet / Toast / Button 九個資料夾,逐條清單用 --list 看,修法排在待辦總帳。',
     generatedBy: `node ${SELF} --write-baseline`,
-    scope: `${SCOPE_GLOB}(展示層 / 設計原則層:每一條;設計規格層 *.anatomy.stories.tsx:(b) 只收上下疊的大距離;標 test-only 的 story 不收)`,
+    scope: `${SCOPE_GLOB}(展示層 / 設計原則層:每一條;設計規格層 *.anatomy.stories.tsx:(b) 只收上下疊的大距離;標 test-only 的 story 不收)+ 給讀者看的範例用到的私有檔(${PRIVATE_GLOB};跟展示層同一套)`,
     rules: RULE_IDS,
     counterExamples: `${COUNTER_KEY}:設計原則層放行的 ❌ 反例標記(只准往下;新增一個要隨基準檔一起送審)`,
     escapes: `${ESCAPE_KEY}:被 @layout-space-magic-ok 逃生口放行的寫死間距(每個字一筆;分類器本來就放行的 micro 不算;只准往下,新增要隨基準檔一起送審)`,
@@ -1495,7 +1514,7 @@ function typographyFix(typography, token = '') {
 }
 const describeHit = (h, typography) => {
   const fix = RULES[h.rule].fix ?? typographyFix(typography, h.token)
-  const helper = !/\.stories\.tsx$/.test(h.file)
+  const helper = h.file.startsWith('packages/design-system/src/stories-helpers/') && !/\.stories\.tsx$/.test(h.file)
   const layer = layerOf(h.file)
   const counter = !helper && LAYERS[layer].counterExample
     ? '\n      反例:這一行若正是本則要示範的 ❌ 寫法本身,在該行正上方寫 {/* @story-counter-example: 理由 */}(只在設計原則層有效)'
@@ -1639,6 +1658,36 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   const expect = (cond, msg) => { if (!cond) problems.push(msg) }
   const { typography, classify } = instruments
   const keysOf = (hits) => hits.map((h) => `${h.rule}@${h.line}:${h.token}`)
+
+  // 範例用的私有檔(2026-12-28):同一段漂移寫在 `_x-demo.tsx` 跟寫在展示層一樣紅;收不收看誰用它,不看檔名
+  const demoDir = 'packages/design-system/src/components/SelftestPrivate/'
+  const demoDrift = 'export const Part = () => <div className="flex items-center gap-[13px] p-[7px]"><b>a</b></div>\n'
+  for (const at of [`${demoDir}_part-demo.tsx`, `${demoDir}part.stories.tsx`]) {
+    const got = keysOf(analyzeSource(at, demoDrift, instruments).hits).join(' / ')
+    expect(got === 'hardcoded-spacing@1:gap-[13px] / hardcoded-spacing@1:p-[7px]', `${at} 寫死的間距應剛好 2 筆,實得 ${got || '0 筆'}`)
+  }
+  const demoTree = {
+    'a.stories.tsx': "import { Seen } from './_seen-demo'\nimport { Probe } from './_probe'\nimport type { T } from './_type-only'\nexport const A = { render: () => <Seen /> }\nexport const P = { tags: ['test-only'], render: () => <Probe /> }\n",
+    '_seen-demo.tsx': "import { model } from './_model'\nexport const Seen = () => <i>{model}</i>\n",
+    '_model.ts': "export { Deep as model } from '@/design-system/stories-helpers/selftest-bridge'\n",
+    '../../stories-helpers/selftest-bridge.ts': "export * from './selftest-bridge-2'\n",
+    '../../stories-helpers/selftest-bridge-2.ts': "export * from '@/design-system/components/SelftestPrivate/_deep-demo'\nexport const lazy = () => import(`../components/SelftestPrivate/_parts/lazy-demo`)\n",
+    '_parts/lazy-demo.tsx': "export { Row as Lazy } from './row-demo'\n", '_parts/row-demo.tsx': 'export const Row = 1\n',
+    '_deep-demo.tsx': 'export const Deep = 1\n', '_probe.tsx': 'export const Probe = () => null\n', '_type-only.tsx': 'export type T = 1\n',
+    'a.tsx': "import { Own } from './_own-part'\nexport const Comp = Own\n", '_own-part.tsx': 'export const Own = 1\n',
+  }
+  const demoSplit = (tree) => {
+    const texts = new Map(Object.entries(tree).map(([name, text]) => [name.startsWith('../../') ? `packages/design-system/src/${name.slice(6)}` : demoDir + name, text]))
+    return storyPrivateFiles({ files: [...texts.keys()].filter((f) => f !== `${demoDir}a.tsx`), has: (f) => texts.has(f), read: (f) => texts.get(f) }, testOnlyRanges)
+  }
+  const namesIn = (list) => list.map((f) => f.slice(demoDir.length)).join(' ')
+  const split = demoSplit(demoTree)
+  expect(namesIn(split.visible) === '_deep-demo.tsx _parts/lazy-demo.tsx _parts/row-demo.tsx _seen-demo.tsx', `給讀者看的範例用到的(含隔著 .ts、共用小工具、動態載入與底線資料夾的)才收,實得 ${namesIn(split.visible)}`)
+  expect(namesIn(split.hidden) === '_own-part.tsx _probe.tsx _type-only.tsx', `只給 test-only 範例、只匯入型別、只給元件自己用的不收,實得 ${namesIn(split.hidden)}`)
+  const promoted = demoSplit({ ...demoTree, 'a.stories.tsx': demoTree['a.stories.tsx'].replace("tags: ['test-only'], ", '') })
+  expect(namesIn(promoted.visible).includes('_probe.tsx'), '同一個夾具改給讀者看的範例用 → 應收進來')
+  const gone = demoSplit({ 'a.stories.tsx': demoTree['a.stories.tsx'] })
+  expect(gone.unresolved.length === 1, `範例匯入的私有檔不見 → 應列成解析不到,實得 ${gone.unresolved.length}`)
 
   // 0. 儀器本身兩面:字級集合讀得到且分得出標題級;分類器「放行 micro、留下 macro」兩面都看得到
   expect(typography.allowed.has('text-body') && typography.allowed.has('text-caption'), `字級集合應含 text-body / text-caption,實得 ${[...typography.allowed]}`)
@@ -2344,6 +2393,7 @@ export function selftest(log = console.log, repo = REPO, instruments = loadInstr
   log('  · (d) 2026-10-20 擴充兩面:text-fg-primary / border-border-muted、text-[11px]、leading-none、tracking-wider 在三層與 stories-helpers 都紅(2026-12-22 起含設計規格層);text-[var(--x)]、text-fg-muted、bg-primary/10、border-t、leading-compact、tracking-shortcut、以資料寫的 token="text-[10px]" 0 筆;be2f1324 tabs.principles 的 text-fg-primary 在 :62 :91 :92 :93 紅')
   log('  · 兩面對照:(a) 批次操作鈕 0 筆 / 加 type=submit、包 <form>、讀控件 value 各 1 筆;(c) 名稱 + 說明、span、truncate 0 筆 / 後接元件、<section> 開頭各 1 筆;test-only 0 筆 / 拿掉標記、被給人看的 story 共用 各 4 筆')
   log('  · 棘輪:變少綠、手改基準拒收(含替設計規格層記反例標記)、同檔多一筆只指出新的那行;空範圍 = 儀器失效;分層計數照檔名分')
+  log('  · 範例用的私有檔兩面:同一段寫死的間距在 _x-demo.tsx 與展示層一樣紅;給讀者看的範例用到(含隔著 .ts 與共用小工具的)→ 收;只給 test-only 範例、只匯入型別、只給元件自己用 → 不收;檔不見 → 解析不到')
   log('  · 分層兩面:同一段漂移在設計原則層四條紅、在設計規格層紅 (a)(c)(d) 與 (f)(同一行的 <p> 是頁面自己寫的說明);對基準比各是 4 條新增')
   log('  · 設計規格層的 (b):上下疊的大距離(互動檢視、窄畫面疊起來的兩欄、cn() 分兩段寫、space-y / 上外距 / rowGap)→ 紅;並排、小距離、token → 0 筆')
   log('  · 反例標記:原則層合法 → 4 筆全放行;搬到展示層 / 規格層、理由太短、隔一行非註解 → 仍紅並說明;同一行 → 放行')
@@ -2407,11 +2457,12 @@ export function resolveBase(repo, argv, env) {
     + '先 `git fetch origin +refs/heads/main:refs/remotes/origin/main`,或用 --base=<ref> 明確指定')
 }
 
-/** 某個 commit 那棵樹裡、範圍內的 story(路徑 + 原文);一次 git cat-file --batch 讀完。 */
+/** 某個 commit 那棵樹裡、範圍內的 story 與範例用的私有檔(路徑 + 原文);一次 git cat-file --batch 讀完。 */
 export function treeAtCommit(repo, commit) {
   const ls = git(repo, ['ls-tree', '-r', '-z', '--name-only', commit, '--', 'packages/design-system/src'])
   if (!ls.ok) throw new InstrumentError(`讀不到 ${commit} 的檔案清單:${ls.err.trim().slice(0, 160)}`)
-  const files = splitNulPaths(ls.out).filter((f) => /\.stories\.tsx$/.test(f)).sort()
+  const all = new Set(splitNulPaths(ls.out))
+  const files = [...all].filter((f) => /\.stories\.tsx$/.test(f) || isPrivateFile(f) || /\/stories-helpers\/.*\.tsx?$/.test(f)).sort()
   const batch = spawnSync('git', ['cat-file', '--batch'], { cwd: repo, input: files.map((f) => `${commit}:${f}`).join('\n') + '\n', maxBuffer: 256 * 1024 * 1024 })
   if (batch.error || batch.status !== 0) throw new InstrumentError(`讀不到 ${commit} 的 story 原文(git cat-file --batch)`)
   const buf = batch.stdout
@@ -2429,7 +2480,9 @@ export function treeAtCommit(repo, commit) {
   // 會判成「本次變更引入它、沒有更早的基準可比」,基準不得比 base 寬那一道整個略過(M37:搬走了 ≠ 新增)。查不出來 = 儀器失效
   let hasGate
   try { hasGate = createGitPathReader({ root: repo }).pathAt(commit, SELF) !== null } catch (error) { throw new InstrumentError(`查 ${commit} 有沒有這支閘(${SELF})失敗:${error.message}`) }
-  return { files, read: (rel) => texts.get(rel), hasGate }
+  const read = (rel) => texts.get(rel)
+  const scope = [...files.filter((f) => /\.stories\.tsx$/.test(f)), ...privateFilesOf({ files, has: (f) => all.has(f), read }).visible].sort()
+  return { files: scope, read, hasGate }
 }
 
 // ── CLI ───────────────────────────────────────────────────────────────────────
@@ -2451,7 +2504,9 @@ export function runCli({ repo = REPO, argv = [], env = process.env, out = consol
     const instruments = loadInstruments(repo)
     const scope = listScope(repo)
     const { perFile, counterPerFile, escapePerFile, stats } = scanTree({ repo, instruments, files: scope })
-    const emptyLayers = Object.entries(stats.layers).filter(([, n]) => n === 0).map(([l]) => LAYERS[l].label)
+    const { hidden: hiddenPrivate } = listPrivateFiles(repo)
+    // 私有檔 0 個由 privateFilesOf 判,這裡只看範例三層
+    const emptyLayers = Object.entries(stats.layers).filter(([l, n]) => n === 0 && l !== 'private').map(([l]) => LAYERS[l].label)
     if (stats.files === 0 || emptyLayers.length || stats.buttons === 0 || stats.classStrings === 0) {
       throw new InstrumentError(`掃到 ${stats.files} 個 story(${layerSummary(stats)})、${stats.buttons} 顆 Button、${stats.classStrings} 段 class 字串${emptyLayers.length ? `;${emptyLayers.join(' / ')} 0 檔` : ''} —— 沒量到不是通過(M37)`)
     }
@@ -2497,7 +2552,7 @@ export function runCli({ repo = REPO, argv = [], env = process.env, out = consol
       let baseRules
       try { baseRules = JSON.parse(git(repo, ['show', `${base.mergeBase}:${BASELINE_PATH}`]).out).rules } catch (error) { throw new InstrumentError(`讀不到 base ${base.ref}(${base.mergeBase.slice(0, 8)})的 ${BASELINE_PATH}:${error.message}`) }
       const audit = auditBaselineAgainstBase(baseline, measured, baseRules)
-      baseLine = `基準對 base ${base.ref}(${base.mergeBase.slice(0, 8)},同一支儀器實測 ${measured.stats.files} 個 story)沒有放寬`
+      baseLine = `基準對 base ${base.ref}(${base.mergeBase.slice(0, 8)},同一支儀器實測 ${measured.stats.files} 個檔)沒有放寬`
       for (const [rule, n] of audit.introduced) out(`\n⚠ ${RULES[rule].label}:base 還沒有這條規則 —— 本次變更引入它,以這次提交的 ${n} 筆當起點;合併後只准往下`)
       if (audit.review.length) {
         out(`\n⚠ ${audit.review.length} 格「被標記放行」的數字比 base 多(已隨基準檔更新;請審查這幾行是否真是本則要示範的 ❌ / 真是刻意固定的值):`)
@@ -2510,7 +2565,7 @@ export function runCli({ repo = REPO, argv = [], env = process.env, out = consol
       }
     }
     const { increases, decreases } = compareWithBaseline(perFile, baseline, counterPerFile, escapePerFile)
-    out(`=== story 漂移棘輪 ===  掃了 ${stats.files} 個 story(${layerSummary(stats)})/ ${stats.buttons} 顆 Button / ${stats.classStrings} 段 class 字串(${stats.classWords} 個字)/ ${stats.styleSpacing} 個 inline style 間距;略過 ${stats.testOnlyRanges} 段 test-only;放行 ${stats.counterExamples} 處設計原則層反例、${stats.escapes} 個逃生口放行的字`)
+    out(`=== story 漂移棘輪 ===  掃了 ${stats.files} 個檔(${layerSummary(stats)};另有 ${hiddenPrivate.length} 個私有檔只給自動量測或元件自己用、不收)/ ${stats.buttons} 顆 Button / ${stats.classStrings} 段 class 字串(${stats.classWords} 個字)/ ${stats.styleSpacing} 個 inline style 間距;略過 ${stats.testOnlyRanges} 段 test-only;放行 ${stats.counterExamples} 處設計原則層反例、${stats.escapes} 個逃生口放行的字`)
     for (const rule of RULE_IDS) out(`  ${RULES[rule].label}:目前 ${totals[rule]} / 基準 ${baseline.totals[rule]}`)
     out(`  ${keyLabel(COUNTER_KEY)}:目前 ${counterTotal} / 基準 ${baseline.totals[COUNTER_KEY] ?? 0}`)
     out(`  ${keyLabel(ESCAPE_KEY)}:目前 ${escapeTotal} / 基準 ${baseline.totals[ESCAPE_KEY] ?? 0}`)

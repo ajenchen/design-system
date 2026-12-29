@@ -11,7 +11,7 @@
 // 量法(問的是「誰畫在上面」,elementFromPoint):
 //   1. 頁面層的「列拖曳重排(含釘選欄)」,指標移到第 1 列 → 等把手淡入完成(opacity 1)
 //   2. 把手中心 elementFromPoint = 把手本身(在表格內容之上)
-//   3. 在 body 末端注入一張遮罩,用建置裡同一組 utility `fixed inset-0 z-30`(= CoexistenceMask 的層級,lib/overlay-coexistence.ts),
+//   3. 在 body 末端注入一張遮罩,用建置裡同一組 utility `fixed inset-0 z-30`(= CoexistenceMask 舞台以外那段的層級,lib/overlay-coexistence.ts;舞台那段 z-40 更高,低於 z-30 就一起成立),
 //      先讀回 computed z-index = 30、position = fixed(讀不回 = 儀器失效);把手中心 elementFromPoint = 遮罩(把手在第 3 列之下)
 //   4. 觸控點一下列(點完沒有 pointerleave,把手留著)→ 表格所在的樹設 inert(= 並存浮層打開時宿主以外的樹)→ 把手收起(opacity 0)
 // `--selftest`:把手行內改回 `z-index: 50`(修前的值),第 3 步必紅 —— 紅不了 = 量具沒在量層級,exit 1。

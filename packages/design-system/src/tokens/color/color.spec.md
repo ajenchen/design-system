@@ -208,7 +208,6 @@ Semantic token 按**畫的是什麼**分家,**不同家的 token 不能互借**,
 | **Background**(背景) | `--surface` 等「底」、`--muted`、`--secondary`、`--bg-*`、各色 `-subtle` | 填充 |
 | **Border**(邊框 / 分隔)| `--border`、`--border-hover`、`--divider` | 分隔線、容器邊框;灰階停用時的中層填充也用 `bg-border` |
 | **Ring**(聚焦環)| `--ring` | `focus-visible` 的聚焦環 |
-| **接縫**(不是顏色,跟著主題切換)| `--seam-yield` | 相連的兩格共用一條線時,被蓋住的那格裁掉多寬。深色的 `--surface` 與 `--border` 半透明,兩格各畫一條會疊亮,所以深色 = 一個欄位框寬;淺色不透明、蓋得住,沒有值(不裁)。只有 FieldControlGroup 與 SegmentedControl 用(`../../styles/base.css` `seam-yield-left` / `seam-yield-right`),產品不讀 |
 | **會捲的框的底**(顏色 = `--surface`,跟著主題換畫法)| `--surface-scroller` | 元素自己會捲又用 `--surface` 當底時怎麼畫:淺色不透明 → 一般底色;深色半透明 → 同一個顏色的底圖。為什麼 → `../../components/ScrollArea/scroll-area.spec.md`「邊界案例」。只經 `bg-scroller-surface` 用(`semantic.css`),產品寫 class、不讀這顆 |
 
 - **沒有合適的 token 就新增語意名字,不要借**。例:Slider 停用時的填充段用 `bg-border`,不用剛好同樣灰的 `bg-fg-disabled` —— 後者是停用文字的顏色,哪天為了好讀而調深,不是文字的填充段會被連帶改到。
@@ -367,7 +366,7 @@ Semantic token 按**畫的是什麼**分家,**不同家的 token 不能互借**,
 
 **實心底字色原則**:step-6 實心底上,白字對比**不低於綠色** → `--on-emphasis`;低於綠色 → `--on-emphasis-dark`;淺色、深色兩個模式各自比。這是已定案的原則,原話與不得重問的範圍見「已定案(禁再問):類別色實心底的前景以綠色為基準」;逐色實測表、換桶與改原則的權限住 `../categorical-color.ts`「實心底字色原則」。
 
-- **只管類別色,不外推到中性灰底**(user 2026-12-23:「你把多選人員輸入框內的avatar stack 的avatar右上角的那個delete的x改成黑色的有問過我嗎？」)。PeoplePicker 頭像的移除鈕是淺灰底配 `--foreground`,不屬於這裡的實心底。
+- **只管類別色,不外推到中性灰底**(user 2026-12-23:「你把多選人員輸入框內的avatar stack 的avatar右上角的那個delete的x改成黑色的有問過我嗎？」)。PeoplePicker 頭像的移除鈕走中性實心底配 `--inverse-fg`(見「`--inverse-*` namespace」),不屬於這裡的類別色實心底。
 - 為什麼不直接用 `--foreground`:它是中性底的主文字,淺色時是深色,放在飽和底上不會變白。
 - 做成一對而不是一個固定的白,同 Material 的 `on-primary`([深色](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-sys-color.scss#L34)、[淺色](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-sys-color.scss#L93))、Polaris `color-text-brand-on-bg-fill`([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-tokens/src/themes/base/color.ts#L747))。
 - ❌ 淡底(step-1)上不用這一對,用 `--foreground` 或 `--color-{hue}-7`。
@@ -376,7 +375,7 @@ Semantic token 按**畫的是什麼**分家,**不同家的 token 不能互借**,
 
 ### `--inverse-*` namespace：inverse surface 上的內容色
 
-反相底 = 中性實心 `--color-neutral-9`(淺色是深的,深色自動變白);Tag / Avatar 的中性實心款用它當底。上面的內容用這一組,值都 = 對應的那顆在**另一個主題**的值:
+反相底 = 中性實心 `--color-neutral-9`(淺色是深的,深色自動變白);Tag / Avatar 的中性實心款用它當底;PeoplePicker 頭像的移除鈕疊在頭像邊緣上,用同色的實色版 `--color-neutral-9-opaque`,底下的東西才不會混進來。上面的內容用這一組,值都 = 對應的那顆在**另一個主題**的值:
 
 | Token | 對應 | 淺色 | 深色 | 用途 |
 |-------|------|------|------|------|
@@ -423,9 +422,12 @@ Semantic token 按**畫的是什麼**分家,**不同家的 token 不能互借**,
 
 **色階原則:號碼 = 離所在底色多遠** —— 淺色號碼越大越深,深色號碼越大越亮,兩個主題同一個意思。user 2026-09-26:「色階本來就是以其與背景的對比程度在升級的吧？換言之在深色模式，越大的色階通常就是越亮越白，這樣對比才是越來越高吧？」。同一派:[Spectrum](https://spectrum.adobe.com/page/color-fundamentals/)、[Radix](https://cdn.jsdelivr.net/npm/@radix-ui/colors@3.0.0/red-dark.css)、[Ant Design](https://ant.design/docs/spec/dark)、[Primer](https://primer.style/foundations/color/base-scales)。號碼代表絕對深淺、深色主題另挑號碼的那一派([Material 3](https://github.com/material-components/material-web/blob/c6e9a66360b1fdac82970dfa5e168a9817b89a93/tokens/versions/v0_192/_md-ref-palette.scss#L68-L80)、[Carbon](https://carbondesignsystem.com/elements/color/overview/)、[Tailwind](https://tailwindcss.com/docs/colors))本 DS 不採。
 
+**每一階的公式**:每個主題寫一份、12 個色相共用,住 `primitives.css`:`--_c1`、`--_c2`、`--_c3`、`--_c4`、`--_c5`、`--_c7`、`--_c8`、`--_c9`、`--_c10`(第 6 階是基底色,沒有公式);深色只換公式與第 6 階。不替單一色相另寫公式,公式的數字只寫在 `primitives.css`【AI 推導】:
+
 ```css
-/* primitives.css 深色的第 1–4 階(淡底區):K = 0.12 / 0.18 / 0.24 / 0.30 */
---color-{hue}-{n}: oklch(from var(--color-{hue}-6) l c h / calc(K / l));
+--color-{hue}-{n}: oklch(from var(--color-{hue}-6) var(--_c{n}));
+/* 深色的第 1–4 階(淡底區):K = 0.12 / 0.18 / 0.24 / 0.30 */
+--_c{n}: l c h / calc(K / l);
 ```
 
 - **為什麼深色用半透明**:深色有頁面、卡片、浮層、滑過中的格四種底,只有半透明能在每一種上都保持「號碼越大離底越遠」。淺色的底只有白一種,第 1–4 階是不透明色票。
@@ -579,13 +581,13 @@ Semantic token 按**畫的是什麼**分家,**不同家的 token 不能互借**,
 |---|---|---|
 | 透明 | `--neutral-hover`(neutral-1) | `--neutral-active`(neutral-2) |
 | 「底」`--canvas` / `--surface` / `--surface-raised` | 不換色,疊 `bg-interaction-hover` —— FileItem 大卡片(有 `onClick` 時)、輪播疊在照片上的箭頭 | 疊 `bg-interaction-active` —— 輪播疊在照片上的箭頭;列與卡片按下不深一階 |
-| `--secondary`(neutral-3) | `--secondary-hover`(neutral-4)—— FileItem 小膠囊(有 `onClick` 時);PeoplePicker 頭像移除鈕(墊在 `--surface-raised` 上,不透出底下的照片) | `--secondary-active`(neutral-5)—— 目前無使用者,保留 |
+| `--secondary`(neutral-3) | `--secondary-hover`(neutral-4)—— FileItem 小膠囊(有 `onClick` 時) | `--secondary-active`(neutral-5)—— 目前無使用者,保留 |
 | `--neutral-selected`(neutral-2) | `--neutral-selected-hover`(neutral-3) | `--neutral-selected-active`(neutral-4) |
 | 狀態色的淡底 `--info-subtle` 這一組(step-1) | 還沒有。要整列可點時照上方「填色需要的配對還不存在」新增 `--info-subtle-hover` = 同色階 step-2,不用另寫深色值;Button 已按下的淡底只換字色 | 無 |
 | `--border`(neutral-5) | `--border-hover`(neutral-6) | 無 |
 | `--scrollbar-thumb`(= `--border`) | `--scrollbar-thumb-hover`(= `--border-hover`) | 無 —— 只有 ScrollArea 的拇指用 |
 | `--surface-strong`(neutral-6-opaque) | `--surface-strong-hover`(neutral-7-opaque;淺 `#BFBFBF` → `#8C8C8C`、深 `#737373` → `#A6A6A6`) | 無 —— DS 元件沒有在用,值留給產品 |
-| 反相底上的透明子元素 | `--inverse-neutral-hover` | `--inverse-neutral-active` |
+| 反相底上的透明子元素 | `--inverse-neutral-hover` —— Tag 中性實心款與 PeoplePicker 頭像的移除鈕 | `--inverse-neutral-active` |
 | `--primary` / `--info` / `--error` / `--success` / `--warning` | `--{名}-hover` | `--{名}-active` |
 | 12 色相實心底 `--color-{hue}-6` | `--{hue}-hover` | `--{hue}-active` |
 | 12 色相淡底 `--color-{hue}-1` | `--color-{hue}-2` —— 月曆全天 / 跨日長條(有時段事件是透明列,走第一列) | 無 |
@@ -628,13 +630,13 @@ muted / secondary 的唯一住所。兩顆都是**平常就在**的淡灰底,差
 
 | Token | 還沒準備好 / 不可操作? | 語意 | 登記的使用者 |
 |---|---|---|---|
-| `bg-muted`(neutral-2) | **是** | **靜態、不能互動的面** —— 佔位、退化、鎖住 | Skeleton `components/Skeleton/skeleton.tsx#Skeleton`;DataTable 表頭 `components/DataTable/data-table.tsx#HEADER_PANEL`、`components/DataTable/data-table.css#--dt-header-panel-tint`、捲動時還沒載入的列 `components/DataTable/data-table.tsx#unmountedSkeletonStyle`、篩選條件群組 `components/DataTable/data-table-filter-group.tsx#GroupBlock`;Alert 中性款 `components/Alert/alert.tsx#SUBTLE_CONTAINER`;Coachmark 媒體區佔位 `components/Coachmark/coachmark.tsx#Coachmark`;ProfileCard 狀態列 `components/ProfileCard/profile-card.tsx#ProfileCard`;FileViewer 縮圖的佔位層 `components/FileViewer/file-viewer.tsx#Filmstrip`;Steps 還沒解鎖那一步的圓 `components/Steps/steps.tsx#MdLgIndicator`;Avatar 中性淡底 `components/Avatar/avatar.tsx#COLOR_MAP`;捲軸軌道 `tokens/color/semantic.css#--scrollbar-track`;說明頁的行內程式碼、程式碼區塊、表頭 `stories-helpers/document.css#document-code`、`stories-helpers/document.css#document-pre-frame`、`stories-helpers/document.css#document-table`;Notice 示範的中性容器 `stories-helpers/data/notice-containers.ts#SUBTLE_CONTAINER` |
-| `bg-secondary`(neutral-3) | **否** | **正常存在,只是退後一級** —— 淡但認得出來 | Tag 中性款 `components/Tag/tag.tsx#tagVariants`;「+N」圓形 `components/OverflowIndicator/overflow-indicator.tsx#OverflowIndicator`、標籤形 `components/OverflowIndicator/overflow-indicator.tsx#triggerClassName`(都可 Tab 聚焦、滑過開名單);Slider 軌道 `components/Slider/slider.tsx#Slider`;FileItem 小膠囊 `components/FileItem/file-item.tsx#FileItem`;AgentPanel 訊息氣泡 `components/AgentPanel/agent-panel.tsx#AgentMessage`、決策卡的選項 `components/AgentPanel/agent-panel.tsx#AgentDecisionCard`;Badge low `components/Badge/badge.tsx#badgeVariants`;進度的軌道 `components/CircularProgress/circular-progress.tsx#CircularProgress`、`components/ProgressBar/progress-bar.tsx#ProgressBar`;Steps 非線性流程的圓 `components/Steps/steps.tsx#MdLgIndicator`;月曆中性事件長條 `tokens/categorical-color.ts#CAT_EVENT_NEUTRAL`;PeoplePicker 頭像移除鈕 `components/PeoplePicker/person-display.tsx#AvatarDismissOverlay` |
+| `bg-muted`(neutral-2) | **是** | **靜態、不能互動的面** —— 佔位、退化、鎖住 | Skeleton `components/Skeleton/skeleton.tsx#Skeleton`;DataTable 表頭 `components/DataTable/data-table.tsx#HEADER_PANEL`、`components/DataTable/data-table.css#--dt-header-panel-tint`、捲動時還沒載入的列 `components/DataTable/data-table.tsx#unmountedSkeletonStyle`、篩選條件群組 `components/DataTable/data-table-filter-group.tsx#GroupBlock`;Alert 中性款 `components/Alert/alert.tsx#SUBTLE_CONTAINER`;Coachmark 媒體區佔位 `components/Coachmark/coachmark.tsx#Coachmark`;ProfileCard 狀態列 `components/ProfileCard/profile-card.tsx#ProfileCard`;FileViewer 縮圖的佔位層 `components/FileViewer/file-viewer.tsx#Filmstrip`;Steps 還沒解鎖那一步的圓 `components/Steps/steps.tsx#MdLgIndicator`;Avatar 中性淡底 `components/Avatar/avatar.tsx#COLOR_MAP`;說明頁的行內程式碼、程式碼區塊、表頭 `stories-helpers/document.css#document-code`、`stories-helpers/document.css#document-pre-frame`、`stories-helpers/document.css#document-table`;Notice 示範的中性容器 `stories-helpers/data/notice-containers.ts#SUBTLE_CONTAINER` |
+| `bg-secondary`(neutral-3) | **否** | **正常存在,只是退後一級** —— 淡但認得出來 | Tag 中性款 `components/Tag/tag.tsx#tagVariants`;「+N」圓形 `components/OverflowIndicator/overflow-indicator.tsx#CircleFace`、標籤形 `components/OverflowIndicator/overflow-indicator.tsx#triggerClassName`(都可 Tab 聚焦、滑過開名單);Slider 軌道 `components/Slider/slider.tsx#Slider`;FileItem 小膠囊 `components/FileItem/file-item.tsx#FileItem`;AgentPanel 訊息氣泡 `components/AgentPanel/agent-panel.tsx#AgentMessage`、決策卡的選項 `components/AgentPanel/agent-panel.tsx#AgentDecisionCard`;Badge low `components/Badge/badge.tsx#badgeVariants`;進度的軌道 `components/CircularProgress/progress-ring.tsx#ProgressRing`、`components/ProgressBar/progress-bar.tsx#ProgressBar`;Steps 非線性流程的圓 `components/Steps/steps.tsx#MdLgIndicator`;月曆中性事件長條 `tokens/categorical-color.ts#CAT_EVENT_NEUTRAL` |
 
 - **登記簿**:「登記的使用者」那一格以 `檔案#頂層宣告`(元件 / 函式 / 常數名;CSS 用變數名或 `@utility` 的樣式名)登記,不用行號;閘 `scripts/gates/static/owner-claims-invariant.mjs` C1 讀這兩格:登記的宣告找不到、宣告裡沒用到該列 token、DS 原始碼(story 除外)用了卻沒登記,都紅。
 - **為什麼不能反過來**:Skeleton 用 `bg-secondary` 太深,會搶走真正內容出現時的落差;Tag 的中性款用 `bg-muted` 太淡,小面積認不出來。
 - **常駐色 vs 狀態色**:這兩顆沒有互動時也是這個顏色;`bg-neutral-hover` / `bg-neutral-active` 只在滑過、按住時出現,而且只給平常是透明底的元素用。
-- **可以點的東西站在 `bg-secondary` 上**:滑過要換底色就換 `--secondary-hover`(可點的小膠囊、月曆中性長條、頭像移除鈕);「+N」點了沒有作用、決策卡的選項由圓圈 / 方框回應,底色都不變。`bg-muted` 不當可互動元素的靜止底,所以沒有滑過配對。FileViewer 的縮圖鈕可以點,所以 `bg-muted` 掛在佔位層,不掛在鈕上。
+- **可以點的東西站在 `bg-secondary` 上**:滑過要換底色就換 `--secondary-hover`(可點的小膠囊、月曆中性長條);「+N」點了沒有作用、決策卡的選項由圓圈 / 方框回應,底色都不變。`bg-muted` 不當可互動元素的靜止底,所以沒有滑過配對。FileViewer 的縮圖鈕可以點,所以 `bg-muted` 掛在佔位層,不掛在鈕上。
 - **邊界:停用與唯讀的控件不用 `bg-muted`**。停用用 `--bg-disabled`;唯讀用 `--bg-readonly`(唯讀仍可聚焦、選取、送出,只是不能改值,不是停用;同 Carbon,[read-only states](https://github.com/carbon-design-system/carbon-website/blob/5e9cd1da43c32d3d3b991dc947b427f674da61a8/src/pages/patterns/read-only-states-pattern/index.mdx?plain=1#L322-L325))。三顆目前同為 neutral-2,分開才能各自調整。
 
 ## 邊框 / 分隔
@@ -648,6 +650,29 @@ muted / secondary 的唯一住所。兩顆都是**平常就在**的淡灰底,差
 | `border-[var(--border-on-disabled)]` | 淺 neutral-5 不透明 / 深 neutral-5 | 停用灰底上的框,產品不讀。用在哪、兩個主題的值為什麼不同 → `../../components/FieldControlGroup/field-control-group.spec.md`「停用的那一格」 |
 
 持續選中的框線與文字用語意本體(`border-primary text-primary`),不用 hover 階:持續的狀態用最穩定的那一階,一閃而過的才用 hover 階,兩者才分得開【AI 推導】。例外:Steps 目前那一步的外環與 sm 的空心圈一直都用 hover 階(例:`--info-hover`),不是滑過的回饋;哪種狀態用哪一顆 → `../../components/Steps/steps-state-visuals.spec.md`「Focus marker — Outer ring」【AI 推導:照現在的畫面維持】。
+
+### 相連兩格共用的那條線
+
+SegmentedControl 與 FieldControlGroup 的相鄰兩格重疊 1px,兩格的框疊成一條線。這條線跟畫它的那一格的外框同色,深淺色都是;誰疊在上面住各自的規格。
+
+- **淺色**:`--surface` 不透明,上面那格蓋住下面那條,不用調(三顆都沒有值,照用那一格自己的框色與圓角)。
+- **深色**:`--surface`(8% 白)與框都半透明,兩格各畫一條會疊亮(灰階 138 對 85)。所以**一條線只有一個主人**(同 [MUI ToggleButtonGroup](https://github.com/mui/material-ui/blob/3321b0b4f6b633c0b37969957f379583490c123e/packages/mui-material/src/ToggleButtonGroup/ToggleButtonGroup.js#L119-L122):後一格的左框固定透明):
+  - 平常由右邊那格的左框畫,左邊那格的右框不畫。那一點的底疊了兩次,所以框畫淡一點抵掉,看起來剛好等於外框。
+  - 顯眼的格(選中、滑過、聚焦、開著、錯誤、主色框)自己四邊都畫,旁邊那格讓它。它的框色不另外補:滑過的灰框線比外框亮 9 到 10 階(以前亮 38 階);實色的框被蓋在下面時線上多一層 8% 的底,跟它自己的外框最多差 18 階(實量;以前最多差 71 階)。兩格都顯眼時兩條都畫。
+  - **已知限制**:滑過的格旁邊是錯誤的格時,兩條疊在一起,線是紅與灰疊亮的顏色,跟 0.1.0-beta.167 相同,沒有修(BL-814)。
+  - 旁邊沒有框的格(唯讀、按下的切換鈕)不參加共用線:那條線照舊由有框的那格自己畫;兩格都沒有框就沒有線。
+
+| Token | 深色 | 怎麼來 |
+|---|---|---|
+| `--border-seam` | 18.48% 白 | 右邊那格的左框。1 − (1 − 框 25%) ÷ (1 − 底 8%) |
+| `--border-seam-off` | 透明 | 讓線的那一邊 |
+| `--border-seam-corner` | 一個框寬 | 相接的角各圓掉多少(下一條)|
+
+- **線的兩端為什麼要圓掉一個框寬**【AI 推導】:線的兩端是兩格的上框、下框也疊到的那一點。框線一邊只能一個顏色,沒辦法只在那一點調淡;把相接的角各圓掉一個框寬,那一點兩格都只蓋住一部分,疊完才接近外框。正有鍵盤焦點的那一格不圓:焦點框照著圓角走,會跟著變形。顯眼的格也不圓。端點比兩格的上框亮 5 以內不算亮點(以前亮 52 階);滑過的那格不圓,端點最多亮 25 階(以前亮 38 階);有鍵盤焦點的那格不圓,端點最多亮 13 階(以前亮 52 階)。這三個數字是 1 倍螢幕、旁邊是一般灰框時量的;1.25、2 倍螢幕上圓角只抵掉一部分,靜止時最多亮 27、15 階(以前 54),旁邊有鍵盤焦點時 47、39 階(以前 54)。
+- 全是白色疊加,結果跟後面是頁面、卡片還是對話框無關。`--border`、`--surface` 的深色值改了,百分比照上面的算式重算;閘 `scripts/gates/browser/split-button-invariant.mjs` 量畫面像素,沒跟著改會紅。
+- Windows 高對比時三顆都沒有值:框色由系統統一給,疊幾次都同色。
+- 只經 `styles/base.css` 的 `seam-row` 用,產品不讀。SplitButton 不用這組:它的主鈕不畫那一邊的框。
+- **不用的做法**:兩格各畫淡一點、疊起來等於外框(螢幕 125% 時兩條常落在相鄰兩排、沒有疊到,只剩淡的一條);遮罩裁掉 1px(有遮罩的元素裡面,瀏覽器一律用灰階平滑畫字,字變細);整圈改 `--border-opaque`(比旁邊單獨的欄位暗一截)。
 
 ### T-junction connectivity 原則(2026-05-04 升 SSOT)
 
@@ -681,7 +706,7 @@ muted / secondary 的唯一住所。兩顆都是**平常就在**的淡灰底,差
 
 ## 主題
 
-整頁主題 = `<html data-theme>`(`light` / `dark`;一塊區域另換主題見下節「Nested Theme」)。初始值寫在 `index.html`;執行中切換**只有一個寫入者** —— `setDocumentTheme(theme)`(`document-theme.ts`;根出口與子路徑 `@qijenchen/design-system/tokens/color/document-theme`)。產品的主題設定與 Storybook 共用 decorator(`@qijenchen/storybook-config` 工具列「主題」)都呼叫它,不各自 `setAttribute` —— 兩個寫入者會互相蓋掉。「跟著系統」由產品讀 `prefers-color-scheme` 算成 `light` / `dark` 再傳進來。
+整頁主題 = `<html data-theme>`(`light` / `dark`;一塊區域另換主題見下節「Nested Theme」)。初始值寫在 `index.html`;執行中切換**只有一個寫入者** —— `setDocumentTheme(theme)`(`document-theme.ts`;根出口與子路徑 `@qijenchen/design-system/tokens/color/document-theme`)。產品的主題設定與 Storybook 共用 decorator(`@qijenchen/storybook-config` 工具列「主題」)都呼叫它,不各自 `setAttribute` —— 兩個寫入者會互相蓋掉。「跟著系統」由產品讀 `prefers-color-scheme` 算成 `light` / `dark` 再傳進來。Windows 強制高對比不是主題,狀態怎麼畫見 `forced-colors.spec.md`。
 
 **切換當下不做顏色過場**:換的那一刻暫停全頁 transition、下一幀恢復,整頁的語意色在同一幀換成新主題的值,不會有的元件 150ms 淡過去、其餘立即換(owner 原話:「為何有時候切換主題，反應的速度會很慢？沒有辦法馬上變色？」)。值沒變就不動。同樣「換主題時插一段 `transition: none !important`、換完拿掉」的有:[next-themes](https://github.com/pacocoursey/next-themes/blob/3a43743798db3008a0fc59e8bcc9d6e1bb5d4752/next-themes/src/index.tsx#L225-L245)、[Chakra UI](https://github.com/chakra-ui/chakra-ui/blob/57cb707593b56292c7f61825ac9f1be82c280c3f/packages/components/color-mode/src/color-mode.utils.ts#L48-L67)、[Mantine](https://github.com/mantinedev/mantine/blob/6c7b84b6c46173397789f9f0ea1e2e05734ea6ed/packages/@mantine/core/src/core/MantineProvider/use-mantine-color-scheme/use-mantine-color-scheme.ts#L7-L40)。
 
@@ -752,6 +777,7 @@ muted / secondary 的唯一住所。兩顆都是**平常就在**的淡灰底,差
 - `description-list.spec.md`
 - `file-item.spec.md`
 - `notice.spec.md`
+- `select.spec.md`
 - `separator.spec.md`
 - `skeleton.spec.md`
 - `slider.spec.md`

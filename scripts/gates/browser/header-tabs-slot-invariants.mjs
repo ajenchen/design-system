@@ -3,8 +3,12 @@
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「**捲動區撐到邊、兩端內距放進捲動內容**」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「menu 模式的捲動區左邊撐到容器邊」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「右邊撐到 ⌄ / 尾端插槽的左緣」
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#內部結構 「分頁露出一半,action 也露出一半,露出來的部分點得到」
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#內部結構 「分頁被推開就跟著走(別的分頁變寬、增減、換順序,或間距跟著密度換,BL-1307)」
+// @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Hook re-export 「容器或內容的寬變了就重算」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「與最後一個分頁的字相距 `--layout-space-loose`(md 16 / lg 24,同分頁之間的字距)」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「menu 模式那一份 loose 放在捲動內容尾端、捲動區撐到鈕的左緣」
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W3 「整列含底線也是這個高:分頁蓋住底線那 1px,跟旁邊的外框標頭同高、底線同一條線(BL-1450)」
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm 「**B 家族**:`h-[var(--chrome-header-height)]`(md=48px / lg=56px)+ `items-center`;**總高含 1px 底線**(相鄰頁首 / Sidebar 頂列的底線因此在同一條線上),底線佔掉的 1px 由上方 `pt-px` 抵回 —— 置中的那一格 = 總高 − 2(md 46 / lg 54,偶數),控制項中線離頁首頂 = 總高 ÷ 2,跟 `tabsSlot` 模式第一列同一條線,偶數高的控制項落在整數像素(md 28px 的鈕上緣 = 10;BL-634)」
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(元件現況) 「**`leadingRail` 左格 —— 右邊線跟鈕同高,不撐滿頁首**」
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(元件現況) 「左格高 = 鈕高(md 28 / lg 32)、中線 = 總高 ÷ 2」
@@ -43,7 +47,7 @@
 //   A「灰線畫回遮罩內」—— 注入 CSS 把 [data-tabs-baseline] 藏起來、把灰線顏色還給捲動容器裡的 TabsList border
 //     (= 修法前的根因:線畫在帶 mask-image 的捲動容器裡)→ scroll / menu 兩則的 W1-連續都必須變紅(印出斷開範圍)。
 //   B「灰線蓋到選中底線上」—— 注入 CSS 把 [data-tabs-baseline] 的 z-index 拉高 → scroll / menu 兩則的 W1-選中底線都必須變紅。
-//   W3「清空 overlay」(見 W3 段)→ W3 兩條都必須變紅。
+//   W3「清空 overlay」(見 W3 段)→ W3-a / W3-b 都必須變紅;「觀察者收不到鄰居的變化」(BL-1307 修前)→ W3-跟著移動 每一條都必須變紅;「尺寸只看內容寬」→ 只有「前一個分頁多了自己的小鈕」變紅;「在外層視窗外把小鈕拿掉」(BL-1319 修前)→ W3-外層裁切 三條都必須變紅。
 //   W4 尾端插槽(2026-11-29;見 W4 段):E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報 各自必須變紅。
 //   D「內距搬回 tablist」(2026-11-29;見 W2-溢出 段)→ scroll / menu 兩則的 W2-溢出 都必須變紅。
 //   任一組沒有如期變紅 = 那一段的綠燈不算證據,exit 1。
@@ -52,8 +56,8 @@
 //   md / lg 各量;對照組 H(--selftest)注入 header{padding-top:0} = 修前 → H1 每個有底線的框紅、H2 兩種密度各至少一對紅(見 H 段)。
 //   (H4)leadingRail 左格跟鈕同高、右邊線不碰頁首頂與底線,跟收合後的側欄右邊線同一欄(BL-691);
 //   對照組 H4 注入「左格撐滿頁首」→ 兩種密度的 H4-左格、H4-線段都紅;注入「左格多寬 3px」→ H4-同一欄 紅(見 H 段)。
-// (X)2026-12-19 BL-710 第三輪:右側面板窄的時候 × 仍在面板內、右邊留 loose(最窄 240 / 320 × 操作 0–3 顆);
-//   對照組 X 注入「標題下限固定 160」= 第二輪的寫法 → 窄面板帶操作的四格都紅(見 X 段)。
+// (X)2026-12-19 BL-710:右側面板窄的時候 × 仍在面板內、右邊留 loose(最窄 240 / 320 × 操作 0–3 顆);
+//   對照組 X 注入「標題下限固定 160」→ 窄面板帶操作的四格都紅(見 X 段)。
 // (能力等價)2026-12-11 BL-427:header-canonical.spec.md「可裝任意內容的容器:標頭與底部能力等價」能力表 ↔ Sheet / Dialog / AppShellAside 的型別逐格對
 //   (不需要 Storybook,最先跑;`--parity-only` 只跑這段),右側面板的分頁列另在 STORIES 量 W1 / W2(分頁列必須在面板自己的標頭裡)。
 //
@@ -331,6 +335,9 @@ const STORIES = [
 const fmt = (v) => (v == null ? 'null' : typeof v === 'number' ? v.toFixed(2) : String(v))
 /** `--selftest`:只跑對照組(檔頭 A / B + W3),每一組都必須如期變紅;正常量測是不帶旗標的那一趟 */
 const SELFTEST = process.argv.includes('--selftest')
+
+/** W3-跟著移動 的對照組:網址帶哪一個,那一次載入就套哪一種(見 W3 段) */
+const W3_CONTROLS = { DEAF: 'tabs-row-deaf', CONTENT_BOX: 'tabs-content-box' }
 
 /** W2 + W1-寬(輔助)+ 結構檢查。story 已由呼叫端載入。 */
 async function measureLayout(story) {
@@ -711,16 +718,17 @@ const INSET_CONTROL = {
 
 /**
  * `--selftest` 的對照組 G(2026-12-17 BL-632):menu 模式的捲動區退回修前(左邊只推焦點框位置、⌄ / 尾端插槽左邊一份 loose、tablist 尾端不留)
- * → menu 那一則的 W2-溢出「撐到頁首邊 / 撐到 ⌄」與 W4 menu 格的 W4-距離 都必須紅。選擇器:menu 模式的捲動容器是分頁列那一層的直接子層、直接包著 tablist
- * (scroll 模式中間多一層箭頭定位框,選不到)。
+ * → menu 那一則的 W2-溢出「撐到頁首邊 / 撐到 ⌄」與 W4 menu 格的 W4-距離 都必須紅。選擇器:分頁列那一層 > 會縮的外框 > 捲動容器 > tablist;
+ * scroll 模式的外框同時是箭頭的定位框(`relative`),用它排除掉 —— 不排除的話,scroll 格先紅就看不出 menu 格沒紅。
  */
-const MENU_EDGE_SCROLLER = '[data-tabs-inset]>div:has(>[data-slot="tabs-list"])'
+const MENU_EDGE_FRAME = '[data-tabs-inset]>div:not(.relative):has(>div>[data-slot="tabs-list"])'
+const MENU_EDGE_SCROLLER = `${MENU_EDGE_FRAME}>div`
 const menuEdgeControlMisses = []
 const MENU_EDGE_CONTROL = {
   tag: '〔對照 G:捲動區退回修前〕',
   css: `${MENU_EDGE_SCROLLER}{margin-left:calc(-1*var(--tab-focus-room))!important;padding-left:var(--tab-focus-room)!important}`
     + `${MENU_EDGE_SCROLLER}>[data-slot="tabs-list"]{padding-right:0!important}`
-    + `${MENU_EDGE_SCROLLER}~div{padding-left:var(--layout-space-loose)!important}`,
+    + `${MENU_EDGE_FRAME}~div{padding-left:var(--layout-space-loose)!important}`,
 }
 
 await cjkFontPrecondition()
@@ -805,6 +813,90 @@ if (!SELFTEST) {
       a.rightAligned != null && Math.abs(a.rightAligned) <= 1 && a.insideTab === true,
       `右緣差 ${fmt(a.rightAligned)}px / 垂直在內=${fmt(a.insideTab)}`)
   }
+
+  // W3-跟著移動(BL-1307):小鈕的位置是量出來的,分頁自己的尺寸沒變、只是被推開時也要重量;⌄ 出不出現同理(內容變寬、容器沒變)。
+  // 修前只看自己的尺寸:前一個分頁的計數變長,小鈕留在舊位置、壓到字(差 15.7px)。
+  // 對照組(`--selftest`):DEAF = 觀察者收不到鄰居、分頁列與密度的變化(= 修前)→ 每一條都必須紅;
+  // CONTENT_BOX = 尺寸只看內容寬(拿掉 border-box)→ 只有「前一個分頁多了自己的小鈕」必須紅。
+  if (SELFTEST) await page.addInitScript(({ DEAF, CONTENT_BOX }) => {
+    if (location.search.includes(CONTENT_BOX)) {
+      const size = ResizeObserver.prototype.observe
+      ResizeObserver.prototype.observe = function (el) { size.call(this, el) }
+    }
+    if (!location.search.includes(DEAF)) return
+    const inRow = (el) => el instanceof Element && (el.matches('[data-slot="tabs-list"]') || (el.matches('[role="tab"]') && !el.style.paddingRight))
+    const size = ResizeObserver.prototype.observe, tree = MutationObserver.prototype.observe
+    ResizeObserver.prototype.observe = function (el, options) { if (!inRow(el)) size.call(this, el, options) }
+    MutationObserver.prototype.observe = function (el, options) { if (!inRow(el) && !options.attributeFilter?.includes('data-layout-space')) tree.call(this, el, options) }
+  }, W3_CONTROLS)
+  // W3-外層裁切(BL-1319):分頁列在外層捲動區的視窗外、後來露出來,小鈕要在;露出一半時小鈕跟著分頁被切,露出的部分點得到、切掉的點不到。
+  // 修前程式替外層也算「看不看得到」、算完存著:看不到就拿掉,露出來時沒有人通知就一直不在;外層捲 1px 也整顆拿掉。
+  // 對照組(`--selftest`):在視窗外那一刻把小鈕拿掉(= 修前的可觀測狀態)→ 三條都必須紅。
+  // 外層要在分頁掛上之前就是捲動區(掛上時才認外層),所以樣式在文件一開始就放。
+  const OUTER = 'tabs-outer-scroller'
+  await page.addInitScript((flag) => {
+    if (!location.search.includes(flag)) return
+    const add = () => {
+      if (!document.head || document.getElementById(flag)) return
+      const style = document.createElement('style')
+      style.id = flag
+      style.textContent = '#storybook-root{margin-top:40px!important;height:300px!important;overflow:auto!important}#storybook-root::before{content:"";display:block;height:var(--above,500px)}#storybook-root::after{content:"";display:block;height:900px}'
+      document.head.append(style)
+    }
+    new MutationObserver(add).observe(document, { childList: true, subtree: true })
+  }, OUTER)
+  if (await loadStory(story.id, `${story.label} 外層裁切`, { query: `&${OUTER}` })) {
+    const c = await page.evaluate(async ({ sel, selftest }) => {
+      const settle = () => new Promise((done) => { let n = 0; const tick = () => (++n > 10 ? done() : requestAnimationFrame(tick)); tick() })
+      const outer = document.querySelector('#storybook-root')
+      const button = () => document.querySelector(`${sel} button`)
+      const host = [...document.querySelectorAll('[role="tab"]')].find((t) => t.style.paddingRight)
+      const top = outer.getBoundingClientRect().top
+      const hidden = host.getBoundingClientRect().top > outer.getBoundingClientRect().bottom
+      if (selftest) document.querySelector(sel).replaceChildren()
+      outer.style.setProperty('--above', '20px'); await settle()
+      const shown = host.getBoundingClientRect().top >= top && !!button()
+      outer.scrollTop = host.getBoundingClientRect().top - top + host.offsetHeight / 2; await settle()
+      const b = button()?.getBoundingClientRect(), hit = (y) => b && !!document.elementFromPoint(b.left + b.width / 2, y)?.closest('button:not([role="tab"])')
+      return { hidden, shown, cut: b ? Math.min(b.bottom, top) - b.top : null, inside: hit(top + 2) ?? null, outside: hit(top - 2) ?? null }
+    }, { sel: OVERLAY, selftest: SELFTEST })
+    if (!c.hidden) instrumentFailures.push('✗ W3-外層裁切 | 分頁列一開始沒有在外層視窗外,量不到')
+    record('W3-外層裁切', '分頁列從外層視窗外露出來 → 小鈕在', c.shown, '露出來了,小鈕不在')
+    record('W3-外層裁切', '外層切到一半 → 小鈕跟著分頁被切', c.cut > 0, `小鈕被切掉 ${fmt(c.cut)}px(null = 整顆不在)`)
+    record('W3-外層裁切', '露出的部分點得到、切掉的點不到', c.inside === true && c.outside === false, `露出的點得到=${fmt(c.inside)}、切掉的點得到=${fmt(c.outside)}`)
+  }
+  for (const control of SELFTEST ? Object.values(W3_CONTROLS) : ['']) {
+    const tag = control && `〔對照 ${control}〕`
+    if (!await loadStory(story.id, `${story.label} 跟著移動${tag}`, { query: control && `&${control}` })) continue
+    const steps = await page.evaluate(async (sel) => {
+      const settle = () => new Promise((done) => { let n = 0; const tick = () => (++n > 10 ? done() : requestAnimationFrame(tick)); tick() })
+      const list = document.querySelector('[data-slot="tabs-list"]')
+      const host = [...list.children].find((t) => t.style.paddingRight)
+      const off = () => { const act = document.querySelector(`${sel} button`); return act ? host.getBoundingClientRect().right - parseFloat(getComputedStyle(host).paddingLeft) - act.getBoundingClientRect().right : null }
+      const out = []
+      const step = async (what, change) => {
+        const from = host.getBoundingClientRect(); change(); await settle(); const to = host.getBoundingClientRect()
+        out.push({ what, moved: to.left - from.left, grew: to.width - from.width, off: off() })
+      }
+      const text = document.createTreeWalker(list.children[1], NodeFilter.SHOW_TEXT)
+      while (text.nextNode() && !/^\d+$/.test(text.currentNode.data));
+      await step('前一個分頁的計數 12 → 1,248', () => { text.currentNode.data = '1,248' })
+      await step('前一個分頁多了自己的小鈕(留位的右內距)', () => { list.children[1].style.paddingRight = '32px' })
+      await step('前面多一個分頁', () => list.prepend(list.children[0].cloneNode(true)))
+      await step('換到最前面', () => list.prepend(host))
+      await step('換回最後面', () => list.append(host))
+      await step('只有分頁間距換成寬鬆', () => document.documentElement.setAttribute('data-layout-space', 'lg'))
+      const wide = document.head.appendChild(document.createElement('style'))
+      const menu = () => !!document.querySelector('[data-tabs-baseline]').parentElement.querySelector('button[aria-haspopup="menu"]')
+      const before = menu(); wide.textContent = '[data-slot="tabs-list"]{column-gap:400px!important}'; await settle(); const during = menu(); wide.textContent = ''; await settle()
+      return { out, menu: { before, during, after: menu() } }
+    }, OVERLAY)
+    for (const m of steps.out) {
+      if (Math.abs(m.moved) < 2 || Math.abs(m.grew) > 0.5) instrumentFailures.push(`✗ W3-跟著移動 | ${m.what}:分頁移了 ${fmt(m.moved)}px、自己寬變了 ${fmt(m.grew)}px(要移動而且自己的寬不變才量得到)`)
+      record('W3-跟著移動', `${m.what}${tag}`, m.off != null && Math.abs(m.off) <= 1, `分頁移了 ${fmt(m.moved)}px,小鈕離該在的位置 ${fmt(m.off)}px`)
+    }
+    record('W3-跟著移動', `內容變寬到放不下 / 又放得下(容器寬沒變)→ ⌄ 出現 / 收掉${tag}`, !steps.menu.before && steps.menu.during && !steps.menu.after, `之前 ${steps.menu.before}、放不下 ${steps.menu.during}、放得下 ${steps.menu.after}`)
+  }
 }
 
 // ── W4:尾端插槽(endContent)與 ⌄ 同幾何、灰線延伸、overflowing 照實、[插槽][⌄](2026-11-29,0.1.0-beta.154)────────
@@ -822,7 +914,8 @@ if (!SELFTEST) {
 //   W1-連續 / W1-選中底線(scope = 該格)灰線延伸到插槽底下、右端達外框
 // 對照組(--selftest):E1 插槽外框左內距歸 0 → W4-距離 紅;E2 插槽排到 ⌄ 後面(order)→ W4-順序 紅;E3 拿掉灰線 → W1-連續 紅;
 //   G menu 捲動區退回修前 → W4-距離 紅(同一組也讓 W2-溢出 menu 那一則紅);
-//   E4 頁面在 React 之前把 scrollWidth 換成 clientWidth(DS 量到的「放不下」恆假;幾何照常)→ W4-溢出回報 紅。
+//   E4 頁面在 React 之前讓 clientWidth、scrollWidth 都量成很寬(DS 量到的「放不下」恆假;幾何照常)→ W4-溢出回報 紅;
+//   E5 觀察者收不到插槽(BL-1333 修前)→ W4-溢出回報「插槽變寬到放不下」紅。
 const GEOMETRY_STORY_ID = 'design-system-components-tabs-展示--trailing-slot-geometry'
 const GEOMETRY_CASES = [
   { id: 'menu-fit', overflowing: false, hasMenu: false, hasEnd: true },
@@ -967,6 +1060,31 @@ async function runEndSlotRound(tag = '', beforeSettle = null) {
   }
 }
 
+/** W4-溢出回報(跟著變):none 模式的尾端插槽只有自己變寬、又變窄(列與分頁列的尺寸都沒變,例:字型晚到)→ 放不下要跟著改判(BL-1333)。
+ *  對照組 SLOT_DEAF(`--selftest`):觀察者收不到插槽的變化(= 修前)→ 判定停在「放得下」,變寬那一條必須紅(變回來那一條本來就對)。 */
+const SLOT_DEAF = 'tabs-end-slot-deaf'
+async function measureEndSlotFollow(tag = '') {
+  const L = `Tabs×尾端插槽 none-fit-md${tag}`
+  if (!await loadStory(GEOMETRY_STORY_ID, `${L} 跟著變`, { query: tag && `&${SLOT_DEAF}` })) return
+  const steps = await page.evaluate(async () => {
+    const settle = () => new Promise((done) => { let n = 0; const tick = () => (++n > 10 ? done() : requestAnimationFrame(tick)); tick() })
+    const sec = document.querySelector('[data-geometry-case="none-fit-md"]')
+    const button = sec?.querySelector('[data-tabs-end] button')
+    if (!button) return null
+    const row = button.closest('[data-tabs-end]').parentElement, list = row.querySelector('[data-slot="tabs-list"]')
+    const sizes = () => [row, list].map((el) => { const r = el.getBoundingClientRect(); return `${r.width}×${r.height}` }).join('/')
+    const before = sizes(), out = []
+    for (const [what, width] of [['插槽變寬到放不下', `${row.clientWidth}px`], ['插槽變回來', '']]) {
+      button.style.minWidth = width
+      await settle()
+      out.push({ what, same: sizes() === before, fits: button.getBoundingClientRect().right <= row.getBoundingClientRect().right + 1, reported: button.getAttribute('data-reported-overflowing') })
+    }
+    return out
+  })
+  if (!steps || !steps.every((m) => m.same) || steps[0].fits || !steps[1].fits) { instrumentFailures.push(`✗ ${L} | 跟著變的量測前提(只有插槽變、先放不下再放得下):${JSON.stringify(steps)}`); return }
+  for (const m of steps) record('W4-溢出回報', `${L} ${m.what} → overflowing 跟著變`, m.reported === String(!m.fits), `reported=${m.reported} 幾何=${!m.fits}`)
+}
+
 /** W4 對照組:每一組指定哪一條必須變紅 */
 const W4_CONTROLS = [
   { tag: '〔對照 E1:插槽外框左內距歸 0〕', css: '[data-tabs-end]{padding-left:0!important}', expectRed: 'W4-距離' },
@@ -980,6 +1098,7 @@ let w4Numbers = null
 
 if (!SELFTEST) {
   w4Numbers = await runEndSlotRound()
+  await measureEndSlotFollow()
 } else {
   for (const control of W4_CONTROLS) {
     const before = failures.length
@@ -987,7 +1106,7 @@ if (!SELFTEST) {
     const reds = failures.slice(before).filter((f) => f.startsWith(`✗ ${control.expectRed} |`) && f.includes(control.tag))
     if (reds.length === 0) w4ControlMisses.push(`${control.expectRed} | ${control.tag}`)
   }
-  // E4:頁面上把 scrollWidth 換成 clientWidth(DS 的 useScrollEdges / useRowOverflowing 之後量到的一律「放得下」),再把每一格加寬 1px
+  // E4:頁面上讓每個元素的 clientWidth 都量成很寬、scrollWidth 跟它一樣(DS 判放不放得下時,容器的寬只讀這兩個 → 一律「放得下」),再把每一格加寬 1px
   // 讓它們重新量一次(ResizeObserver);幾何量法用 getBoundingClientRect,不受影響,放不下的格仍放不下。
   // 不另開分頁:沙箱裡瀏覽器是單一程序(--single-process),開第二頁會整個崩掉(2026-11-29 實測 SIGTRAP);
   // 也不用 addInitScript(會留在這一頁,之後的 W3 也會被它影響)。下一次 loadStory 換文件,原型上的改動跟著消失。
@@ -996,7 +1115,7 @@ if (!SELFTEST) {
   const original = page.viewportSize()
   await page.setViewportSize(W4_VIEWPORT)
   const patch = (p) => p.evaluate(() => {
-    Object.defineProperty(Element.prototype, 'scrollWidth', { configurable: true, get() { return this.clientWidth } })
+    for (const name of ['scrollWidth', 'clientWidth']) Object.defineProperty(Element.prototype, name, { configurable: true, get: () => 100000 })
     for (const sec of document.querySelectorAll('[data-geometry-case]')) sec.style.width = `${sec.getBoundingClientRect().width + 1}px`
   })
   if (await loadStory(GEOMETRY_STORY_ID, `Tabs×尾端插槽${tagE4}`, { beforeSettle: patch })) await measureEndSlotGeometry(tagE4)
@@ -1004,6 +1123,15 @@ if (!SELFTEST) {
   // DS 不再掛遮罩、不畫 ⌄,前提(幾何的放不下 = 設計)照樣成立;會紅的是 W4-溢出回報
   const reds = failures.slice(before).filter((f) => f.startsWith('✗ W4-溢出回報 |') && f.includes(tagE4))
   if (reds.length === 0) w4ControlMisses.push(`W4-溢出回報 | ${tagE4}`)
+  await page.addInitScript((flag) => {
+    if (!location.search.includes(flag)) return
+    const size = ResizeObserver.prototype.observe
+    ResizeObserver.prototype.observe = function (el, options) { if (!el.matches('[data-tabs-end]')) size.call(this, el, options) }
+  }, SLOT_DEAF)
+  const tagDeaf = '〔對照 E5:觀察者收不到插槽〕'
+  await measureEndSlotFollow(tagDeaf)
+  const follow = (list) => list.filter((x) => x.includes(tagDeaf) && x.includes('跟著變')).length
+  if (follow(failures) !== 1 || follow(passes) !== 1) w4ControlMisses.push(`W4-溢出回報 跟著變 | ${tagDeaf}(紅 ${follow(failures)}、綠 ${follow(passes)},應各 1)`)
 }
 
 // ── H:頁首控制項的中線 = 頁首中線、字與圖示的墨水中線不隨位置變(2026-12-17,BL-634)──────────────────────────────
@@ -1290,15 +1418,15 @@ if (!SELFTEST) {
   }
 }
 
-// ── X:右側面板窄的時候 × 仍在面板內、右邊留 loose(2026-12-19,BL-710 第三輪)──────────────────────────────
+// ── X:右側面板窄的時候 × 仍在面板內、右邊留 loose(2026-12-19,BL-710)──────────────────────────────
 // 要保證的性質(逐字,app-shell.spec.md「API skeleton」段 AppShellAside 的「標題下限」;檔頭 @implements):「右側整組 + 3 × loose ≤ widthRange.min 時,面板在 widthRange 裡任一寬,右側整組都不被擠出面板、× 右邊留標頭內距 loose」。
 // 前提外那一格(寬鬆密度 lg 最窄 240 + 三顆:169 + 72 > 240,下限算到 0、× 擠進右內距 1px)規格寫明交消費端,不量;X 段 10 格都是標準密度 md、都在前提內。
-// 起因:第二輪把標題下限固定成 160 後,帶操作的面板窄時 × 被擠出面板、點不到(BL-710 規格核對,commit d0a066cd5);第三輪改成由面板最窄寬推導。
+// 起因:標題下限固定成 160 時,帶操作的面板窄時 × 被擠出面板、點不到(BL-710 規格核對,commit d0a066cd5),所以由面板最窄寬推導。
 // 量法:AppShell 設計規格「狀態行為」(LayoutRuleDemo)用 URL args 把 Right panel 定在指定寬(rightMin / rightInitial),標頭右側操作 0–3 顆
 //(rightActions;app-shell.spec.md「API skeleton」段 AppShellAside 的舉例);最窄 240(DS 預設)與 320(展示頁 ISSUE_DETAIL_WIDTH.min),另加最窄 240、開在 280。
 // 每格量:面板寬 = 指定寬、操作顆數 = 指定顆數(不是 → 儀器失效,沒量到要保證的那一格)、× 右緣到面板右緣 = 解析後的 loose ±0.5、
 // × 中心點 elementFromPoint 打得到 ×。
-// 對照組(--selftest):標題下限改回固定 160(第二輪的寫法)→ 240/240 三顆、240/280 兩顆與三顆、320/320 三顆都必紅。
+// 對照組(--selftest):標題下限改回固定 160 → 240/240 三顆、240/280 兩顆與三顆、320/320 三顆都必紅。
 const X_STORY = 'design-system-components-appshell-設計規格--state-behavior'
 const X_CASES = [
   ...[0, 1, 2, 3].map((n) => ({ min: 240, initial: 240, actions: n })),
@@ -1356,6 +1484,39 @@ if (!SELFTEST) {
   }
 }
 
+// ── W3 大分頁的整列高(BL-1450)────────────────────────────────────────────
+// 契約:header-canonical.spec.md W3 —— lg 分頁取代外框標頭,整列**含底線** = --chrome-header-height(md 48 / lg 56),分頁自己也是這個高,
+// 選中底線的底 = 整列的底。量設計原則那一則的 lg 分頁。修前分頁 48 + 線 1 = 49。
+// 對照組(--selftest):分頁不蓋住那 1px 線(margin-bottom 0)= 修前 → 兩種密度的整列高都紅。
+const LG_ROW_STORY = 'design-system-components-tabs-設計原則--usage-guidance'
+const lgRowControlMisses = []
+async function runLgRowRound(tag = '', beforeSettle = null) {
+  for (const [density, want] of [['md', 48], ['lg', 56]]) {
+    const label = `Tabs lg ${density}${tag}`
+    if (!(await loadStory(LG_ROW_STORY, label, { query: density === 'lg' ? '&globals=density:lg' : '', beforeSettle }))) continue
+    const d = await page.evaluate(() => {
+      const probe = document.createElement('div')
+      probe.style.cssText = 'position:absolute;visibility:hidden;height:var(--tab-height-lg)'
+      document.body.appendChild(probe)
+      const token = probe.getBoundingClientRect().height
+      probe.remove()
+      const tab = [...document.querySelectorAll('[data-slot="tabs-list"] [role="tab"][data-state="active"]')].find((t) => Math.abs(t.getBoundingClientRect().height - token) < 0.1)
+      if (!tab) return { error: `找不到高 ${token} 的 lg 分頁` }
+      const list = tab.closest('[data-slot="tabs-list"]').getBoundingClientRect(), t = tab.getBoundingClientRect()
+      return { row: list.height, tab: t.height, lineGap: list.bottom - (t.bottom - parseFloat(getComputedStyle(tab, '::after').bottom)) }
+    })
+    if (d.error) { instrumentFailures.push(`✗ W3-整列高 | ${label} | ${d.error}`); continue }
+    record('W3-整列高', `${label} 整列含底線 = ${want}`, Math.abs(d.row - want) <= 0.1, `整列 ${fmt(d.row)}、分頁 ${fmt(d.tab)}`)
+    record('W3-選中線', `${label} 選中底線的底 = 整列的底`, Math.abs(d.lineGap) <= 0.1, `差 ${fmt(d.lineGap)}`)
+  }
+}
+if (!SELFTEST) await runLgRowRound()
+else {
+  const tag = '〔對照:分頁不蓋住底線那 1px〕'
+  await runLgRowRound(tag, (p) => p.addStyleTag({ content: '[data-slot="tabs-list"] [role="tab"]{margin-bottom:0!important}' }))
+  for (const density of ['md', 'lg']) if (!failures.some((f) => f.startsWith(`✗ W3-整列高 | Tabs lg ${density}${tag}`))) lgRowControlMisses.push(`W3-整列高 | ${density}${tag}(沒紅)`)
+}
+
 // ── Output ──
 console.log(`\n=== Header tabsSlot W1 / W2 / W3 Invariants Test ===`)
 console.log(`PASS: ${passes.length}`)
@@ -1408,15 +1569,22 @@ if (SELFTEST) {
     const key = `W2-溢出 | ${story.label}${INSET_CONTROL.tag}`
     if (!failures.some((f) => f.startsWith(`✗ ${key}`))) missing.push(key)
   }
-  const w3 = failures.filter((f) => f.includes('W3-'))
+  const w3 = failures.filter((f) => /W3-[ab]/.test(f))
   if (w3.length < 2) missing.push(`W3-a / W3-b | 清空 overlay(只紅了 ${w3.length} 條)`)
+  const w3Clip = failures.filter((f) => f.includes('W3-外層裁切'))
+  if (w3Clip.length !== 3) missing.push(`W3-外層裁切 | 在視窗外把小鈕拿掉(只紅了 ${w3Clip.length} / 3 條)`)
+  const w3Move = (list, control) => list.filter((x) => x.includes('W3-跟著移動') && x.includes(control))
+  const deafGreen = w3Move(passes, W3_CONTROLS.DEAF), boxRed = w3Move(failures, W3_CONTROLS.CONTENT_BOX)
+  if (deafGreen.length > 0 || w3Move(failures, W3_CONTROLS.DEAF).length === 0) missing.push(`W3-跟著移動 | 觀察者收不到鄰居的變化(還綠 ${deafGreen.length} 條:${deafGreen.join(';')})`)
+  if (boxRed.length !== 1 || !boxRed[0].includes('多了自己的小鈕')) missing.push(`W3-跟著移動 | 尺寸只看內容寬(應該只紅「多了自己的小鈕」,紅了 ${boxRed.length} 條:${boxRed.join(';')})`)
   missing.push(...w4ControlMisses)
   missing.push(...menuEdgeControlMisses)
   missing.push(...hControlMisses)
   missing.push(...xControlMisses)
+  missing.push(...lgRowControlMisses)
   if (!PARITY_OK) missing.push('能力等價 | 對照組(見上方 ✗ selftest 能力等價)')
   if (missing.length === 0) {
-    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;menu 捲動區退回修前 → W2-溢出 撐到邊兩條與 W4 menu 格都紅;清空 overlay → W3 兩條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅;拿掉抵回底線的 1px → H1 每個有底線的頁首框、H2 兩種密度都紅;左格撐滿頁首 → H4-左格、H4-線段(展開與收合)兩種密度都紅;左格多寬 3px → H4-同一欄 兩種密度都紅;左格記號拿掉 → H4-左格 兩種密度都記儀器失效;右側面板標題下限改回固定 160 → X 窄面板帶操作的四格都紅 —— 儀器有效`)
+    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;menu 捲動區退回修前 → W2-溢出 撐到邊兩條與 W4 menu 格都紅;清空 overlay → W3 兩條都紅;觀察者收不到鄰居的變化 → W3-跟著移動 每一條都紅;尺寸只看內容寬 → 只紅「多了自己的小鈕」;在外層視窗外把小鈕拿掉 → W3-外層裁切 三條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅;拿掉抵回底線的 1px → H1 每個有底線的頁首框、H2 兩種密度都紅;左格撐滿頁首 → H4-左格、H4-線段(展開與收合)兩種密度都紅;左格多寬 3px → H4-同一欄 兩種密度都紅;左格記號拿掉 → H4-左格 兩種密度都記儀器失效;右側面板標題下限改回固定 160 → X 窄面板帶操作的四格都紅;大分頁不蓋住底線那 1px → W3-整列高 兩種密度都紅 —— 儀器有效`)
     process.exit(0)
   }
   console.log(`\n✗ selftest:下列對照組該紅卻沒紅 —— 那一段的綠燈不算證據:\n  ${missing.join('\n  ')}`)

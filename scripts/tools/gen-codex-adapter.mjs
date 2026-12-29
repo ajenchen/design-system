@@ -1025,7 +1025,7 @@ export function buildProviderHookCoverage({ registry = PROVIDER_REGISTRY, source
   )
   const schema = contractJson(coverageSchemaPath, 'provider hook coverage schema', sourceRoot)
   const document = {
-    $schema: '../../../governance/canonical/schemas/provider-hook-coverage.schema.json',
+    $schema: '../../packages/governance/canonical/schemas/provider-hook-coverage.schema.json',
     schemaVersion: 2,
     generated: {
       generator: 'scripts/tools/gen-codex-adapter.mjs',
@@ -1388,11 +1388,6 @@ export function writeClaudePluginHookView({ registry = PROVIDER_REGISTRY, source
   })
   return result.path
 }
-
-// Compatibility exports retained for the fork builder. They now derive from the neutral registry.
-const legacyCodexProviderId = PROVIDER_REGISTRY.canonical.compatibilityProjections.legacyCodexCorpus.providerId
-const codexProjection = buildProviderHookView({ providerId: legacyCodexProviderId })
-export const PROJECTED = [...new Set(codexProjection.projected.map((item) => item.hook).filter((item) => !item.includes(' ')))].sort().map((hook) => ({ hook }))
 
 function treeTargets({ sourceRoot, outputRoot, canonicalDirectory, outputDirectory, excludes = [] }) {
   const sourceDirectory = resolveContained(sourceRoot, canonicalDirectory, 'canonical managed tree')

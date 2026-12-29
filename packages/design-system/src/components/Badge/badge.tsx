@@ -23,10 +23,6 @@ import { cn } from '@/lib/utils'
 // 規則：count default low, escalate with reason。見 badge.spec.md「選 level 的流程」+「Dot 變體」。
 
 const badgeVariants = cva(
-  // 2026-05-23 Path B revert:icon-as-text / numeric-in-circle 用 leading-none canonical(行高 = 字級,圓裡的數字 / 圖示才會上下置中,不被行高多出的上下空白推偏)。
-  // 視覺等效驗證:Badge container 顯式 `h-4 (16px)` + `flex items-center` 主導,text 被 items-center 置中,line-height 1.0 vs 1.3 視覺零差別。
-  // user 2026-05-23 反問要不要乾脆不分、並同意 AI 建議的 path B(原話已不可考,此為轉述):統一 leading-none,不分。
-  // 廢除 2026-05-21 F1 fix 的 leading-compact migration(那次 anchor「不影響高度的話就改」core constraint 是高度不變,Path B 同樣滿足且更簡單)。
   'inline-flex items-center justify-center rounded-full',
   {
     variants: {
@@ -38,8 +34,8 @@ const badgeVariants = cva(
       },
       dot: {
         true: 'w-1.5 h-1.5',
-        // leading-none 要寫在字級後面:tailwind-merge 多數版本會把字級前面的 leading-* 刪掉(3.7.1 例外),寫在前面行高就看安裝到哪一版。
-        false: 'min-w-4 h-4 px-1 text-[10px] leading-none font-medium', // @token-registry-ok: 數字徽章 10px(badge.spec.md「字體例外」)
+        // 不寫 leading-*:行高跟著外層,理由見 badge.spec.md「字體例外」。
+        false: 'min-w-4 h-4 px-1 text-[10px] font-medium', // @token-registry-ok: 數字徽章 10px(badge.spec.md「字體例外」)
       },
     },
     defaultVariants: {

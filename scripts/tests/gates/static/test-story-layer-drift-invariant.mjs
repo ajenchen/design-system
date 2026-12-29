@@ -51,6 +51,7 @@ import {
   readBaseline,
   LAYERS,
   layerOf,
+  listPrivateFiles,
   resolveBase,
   ruleApplies,
   scanTree,
@@ -92,7 +93,8 @@ check('已提交的基準格式合法,全樹對它沒有新增漂移,而且真�
   const { perFile, counterPerFile, escapePerFile, stats } = scanTree({ instruments })
   // 下限取 2026-10-01 實測(213 檔:展示 81 / 原則 66 / 規格 66)往下留餘裕;glob 或分層壞掉時會掉到遠低於這裡
   assert.ok(stats.files >= 180 && stats.buttons >= 300 && stats.classStrings >= 2000, `掃描量太少,儀器可能壞了:${JSON.stringify(stats)}`)
-  for (const [layer, n] of Object.entries(stats.layers)) assert.ok(n >= 50, `${LAYERS[layer].label}只掃到 ${n} 檔,範圍可能壞了:${JSON.stringify(stats.layers)}`)
+  // 私有檔 2026-12-28 實測收 12 個、不收 8 個;三層照舊各 ≥ 50
+  for (const [layer, n] of Object.entries(stats.layers)) assert.ok(n >= (layer === 'private' ? 8 : 50), `${LAYERS[layer].label}只掃到 ${n} 檔,範圍可能壞了:${JSON.stringify(stats.layers)}`)
   for (const [rel, hits] of perFile) for (const h of hits) assert.ok(LAYERS[layerOf(rel)].rules.includes(h.rule), `${rel}:${h.line} ${h.rule} 不在 ${LAYERS[layerOf(rel)].label}的範圍,卻被算成命中`)
   const { increases, decreases } = compareWithBaseline(perFile, baseline, counterPerFile, escapePerFile)
   assert.deepEqual(increases.map((i) => `${i.file} ${i.rule} ${i.before}→${i.after}`), [])
@@ -216,18 +218,17 @@ check('突變:真檔 description-list 展示的 h3 標題改回 div → (c) 在�
   assert.deepEqual(keys(analyzeSource(HEADING_REAL, lines.join('\n'), instruments).hits), [`div-heading@${at}`])
 })
 
-const ratingNow = readFileSync(join(REPO, RATING_STORY), 'utf8')
-// 2026-11-17 起(規格第三列「需要填的欄位只有一個」)真檔的送出鈕接 hook 的 submitDisabled(soleRequiredField 算沒給分);
-// 突變仍是「手寫 rating === 0」—— 同樣是給分前停用,但不是 hook 算的 = 第二份規則,照紅
-const SUBMIT = '<Button type="submit" variant="primary" disabled={form.submitDisabled}>送出評分</Button>'
-check('突變:重建後的 Rating 把送出鈕改回手寫的「給分前停用」→ 在那一行紅;hook 自己的 submitDisabled(現行真檔)→ 不紅', () => {
-  const at = ratingNow.split('\n').findIndex((l) => l.includes(SUBMIT)) + 1
-  assert.ok(at > 0, `重建後的 Rating 找不到送出鈕 ${SUBMIT}(被改寫了?請更新本突變的錨點)`)
-  const reverted = ratingNow.replace(SUBMIT, '<Button type="submit" variant="primary" disabled={form.values.rating === 0}>送出評分</Button>')
-  const hits = analyzeSource(RATING_STORY, reverted, instruments).hits.filter((h) => h.rule === 'primary-submit-disabled')
-  assert.deepEqual(keys(hits), [`primary-submit-disabled@${at}`])
-  const hookState = ratingNow.replace(SUBMIT, '<Button type="submit" variant="primary" disabled={form.submitDisabled}>送出評分</Button>')
-  assert.deepEqual(analyzeSource(RATING_STORY, hookState, instruments).hits.filter((h) => h.rule === 'primary-submit-disabled'), [])
+// 需要填的欄位只有一個時,真檔的送出鈕接 hook 的 submitDisabled(soleRequiredField 算沒填);
+// 突變 = 手寫「沒填就停用」—— 同樣是填之前停用,但不是 hook 算的 = 第二份規則,照紅
+const SOLE_FORM_STORY = 'packages/design-system/src/components/Dialog/dialog.stories.tsx'
+const soleForm = readFileSync(join(REPO, SOLE_FORM_STORY), 'utf8')
+const SUBMIT = '<Button type="submit" form={formId} variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting}>新增</Button>'
+check('突變:「新增成員」把送出鈕改成手寫的「選人前停用」→ 在那一行紅;hook 自己的 submitDisabled(現行真檔)→ 不紅', () => {
+  const at = soleForm.split('\n').findIndex((l) => l.includes(SUBMIT)) + 1
+  assert.ok(at > 0, `「新增成員」找不到送出鈕 ${SUBMIT}(被改寫了?請更新本突變的錨點)`)
+  const submitHits = (src) => analyzeSource(SOLE_FORM_STORY, src, instruments).hits.filter((h) => h.rule === 'primary-submit-disabled')
+  assert.deepEqual(keys(submitHits(soleForm.replace(SUBMIT, SUBMIT.replace('form.submitDisabled', 'form.values.people.length === 0')))), [`primary-submit-disabled@${at}`])
+  assert.deepEqual(submitHits(soleForm), [])
 })
 
 check('規則出處仍在(原句被改掉,閘的說明就會指錯地方)', () => {
@@ -308,6 +309,9 @@ const FIXTURE_FILES = [
   'scripts/lib/git-nul-paths.mjs',
   // (f) 頁面自己寫說明文字的樣式:判斷式(2026-12-22)
   'scripts/lib/document-text-hits.mjs',
+  // 範例用的私有檔:誰用它(2026-12-28)與它借的匯入解析
+  'scripts/lib/story-private-files.mjs',
+  'scripts/lib/story-import-reach.mjs',
   // 它切 class 變體用的那一份(document-text-hits.mjs import)
   'scripts/lib/class-token.mjs',
   // 自組列的留白判定住在 lint-ds-internal-imports.mjs(rowPartIssues),它的相依也要帶
@@ -401,6 +405,14 @@ const fxEdit = (dir, rel, from, to) => {
   assert.ok(text.includes(from), `夾具 ${rel} 找不到「${from}」`)
   writeFileSync(join(dir, rel), text.replace(from, to))
 }
+
+check('真樹:每個 `_` 開頭的檔只落在一邊;滑桿的示範小工具收、入口鈕點擊探針與選單自己的零件不收', () => {
+  const { visible, hidden } = listPrivateFiles()
+  const has = (list, name) => list.some((f) => f.endsWith(`/${name}`))
+  assert.ok(has(visible, '_slider-demo.tsx') && has(visible, '_board-card.tsx'), `給讀者看的範例用到的應收(含隔一層):${visible.join(' ')}`)
+  assert.ok(has(hidden, '_fab-click-probe.tsx') && has(hidden, '_disabled-parts.tsx'), `量測探針與元件自己的零件不收:${hidden.join(' ')}`)
+  assert.equal(visible.filter((f) => hidden.includes(f)).length, 0)
+})
 
 const fixture = createFixtureRepo()
 try {
@@ -535,6 +547,35 @@ try {
     const tightened = fxRun(fixture, ['--base=HEAD'], { CI: 'true' })
     assert.equal(tightened.code, 0, tightened.text)
     fxReset(fixture)
+  })
+
+  // 2026-12-28:以前只掃 *.stories.tsx,同一段寫死的間距搬進旁邊的 `_x-demo.tsx` 就看不到
+  check('CLI 接線:寫死的間距放在範例用的私有檔 → 1 並點名;改給 test-only 範例用 → 0;base 已經有的不算新增;私有檔不見 → 2', () => {
+    const start = fxGit(fixture, 'rev-parse', 'HEAD').trim()
+    const demo = join(fixture, 'packages/design-system/src/components/Demo')
+    const story = (tags) => `import { Part } from './_part-demo'\nimport { Probe } from './_probe'\nexport const Use = { ${tags}render: () => <Part /> }\nexport const Keep = { render: () => <Seen /> }\nimport { Seen } from './_seen-demo'\nexport const P = { tags: ['test-only'], render: () => <Probe /> }\n`
+    const drift = 'export const Part = () => <div className="flex items-center gap-[13px]"><b>a</b></div>\n'
+    writeFileSync(join(demo, 'use.stories.tsx'), story(''))
+    writeFileSync(join(demo, '_part-demo.tsx'), drift)
+    writeFileSync(join(demo, '_probe.tsx'), drift.replace('Part', 'Probe'))
+    writeFileSync(join(demo, '_seen-demo.tsx'), 'export const Seen = () => <i>a</i>\n')
+    const red = fxRun(fixture, ['--base=HEAD'])
+    for (const token of ['_part-demo.tsx:1  [範例用的私有檔] (b)', 'gap-[13px]']) assert.ok(red.code === 1 && red.text.includes(token), `私有檔裡寫死的間距應紅並點名「${token}」:\n${red.text}`)
+    assert.ok(!red.text.includes('_probe.tsx'), `只給 test-only 範例用的夾具不收:\n${red.text}`)
+    writeFileSync(join(demo, 'use.stories.tsx'), story("tags: ['test-only'], "))
+    assert.equal(fxRun(fixture, ['--base=HEAD']).code, 0, '只給 test-only 範例用 → 不收')
+    writeFileSync(join(demo, 'use.stories.tsx'), story(''))
+    assert.equal(fxRun(fixture, ['--write-baseline']).code, 0)
+    const reserved = fxRun(fixture, ['--base=HEAD'])
+    assert.ok(reserved.code === 1 && reserved.text.includes('基準卻記 1 筆'), `替新的私有檔加額度應被 base 實測擋下:\n${reserved.text}`)
+    fxGit(fixture, 'add', '-A')
+    fxGit(fixture, 'commit', '-q', '-m', 'private file on base')
+    assert.equal(fxRun(fixture, ['--base=HEAD']).code, 0, 'base 那棵樹的私有檔也要量到')
+    unlinkSync(join(demo, '_part-demo.tsx'))
+    const gone = fxRun(fixture, ['--base=HEAD'])
+    assert.ok(gone.code === 2 && gone.text.includes('_part-demo'), `範例匯入的私有檔不見應儀器失效:\n${gone.text}`)
+    fxReset(fixture)
+    fxGit(fixture, 'reset', '-q', '--hard', start)
   })
 
   check('CLI 接線:新增一個逃生口放行 → 1(逃生口進棘輪);--write-baseline 隨 PR 送審後 → 0 並列進 review', () => {

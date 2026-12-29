@@ -45,7 +45,7 @@
 # @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Prefix 垂直對齊 「或 `<ItemPrefix>`,不手刻 wrapper」
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group N — State precedence + chain invariants(2026-05-04 新增,M24/M25 codify) 「| 39 | **Row-layout slot primitive consumption**(M1+M17)| 禁自刻 `<span h-[1lh] shrink-0 flex items-center>` 或 `<span line-slot shrink-0>` slot wrapper(item-anatomy / field-wrapper 外),必消費 `<ItemPrefix>` / `<ItemSuffix>`。`line-slot-[…]`(帶錨線的家族預設)與沒有 `shrink-0` 的撐寬格子不算(正本 `element-anatomy.spec.md` 第一行中線)」
 # @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在直接包住它的那個外層寫上下內距 / 外距 / 高度 / 置中」
-#   「消費端不寫上下 class」那幾條一字未改,C.8 的三條判定不用改(上方有別的內容的那一塊 Empty 不是第一個子元素,本來就在看不到的範圍,由量測閘 header-first-gap 的範例目標守);錯誤訊息補一行對照
+#   C.8 的 (2)(3) 只看得到第一個子元素:上方有別的內容的 Empty 看不到,由量測閘 header-first-gap-invariant.mjs 的 BELOW_CONTENT_CASES 量
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 

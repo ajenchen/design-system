@@ -9,7 +9,7 @@
  *        產品範本出貨的鎖檔裡,DS 直接依賴的版本也 = 根目錄鎖檔的版本(BL-911):DS 測的就是範本裝的。
  *   紅: lane 任一支閘紅 / 儀器失效 / 逾時(每支上限預設 600 秒,砍掉記紅)→ exit 1 並指名那一支;用到 harness 的新閘不在 lane 也不在
  *        NOT_IN_LANE、或 lane 裡的閘不認 `--root=`(`--check` 與 `--run` 都在安裝前驗)→ exit 1 並指名檔名;DS 某個依賴的範圍下緣不是鎖檔版本(同樣在安裝前驗)→ exit 1 並指名套件與兩個版本;產品範本的鎖檔與根目錄鎖檔對不上(同樣在安裝前驗)→ exit 1 並指名套件與兩個版本;`npm install` /
- *        `npm audit signatures`(拿不到金鑰那一類隔 5 秒重試一次後仍失敗;簽章不符與其他錯不重試,BL-344 檔中 auditSignaturesWithRetry)/ `npm audit --audit-level=high` 任一失敗、或解析不到關鍵套件(Radix popover / popper / dismissable-layer、
+ *        `npm audit signatures`(拿不到金鑰那一類隔 5 秒、再隔 60 秒各重試一次後仍失敗;簽章不符與其他錯不重試,BL-344 檔中 auditSignaturesWithRetry)/ `npm audit --audit-level=high` 任一失敗、或解析不到關鍵套件(Radix popover / popper / dismissable-layer、
  *        floating-ui)→ exit 1。兩面對照(2026-12-03 本機,規格核對報告 select-calendar-review.md):同一棵範圍內最新樹換成修前原始碼
  *        (b70c5f2d5)→ overlay-cover-anchor 只紅 V-clip-top-row、calendar-outside-dismiss 紅 7 列;歸類檢查拿複製的 scripts 加一支沒歸類的
  *        harness 閘 → 指名那一支。
@@ -43,9 +43,9 @@
  *
  * 用法:
  *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir>                 造樹(dir 必須不存在或是空的)
- *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir> --run [--part=normal|strict] [--jobs=<n>] [--gate-timeout=<秒>]   造樹,接著在這棵樹上跑整條 lane(同時跑 n 支,預設 2;
+ *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir> --run [--part=normal|strict-1|strict-2] [--jobs=<n>] [--gate-timeout=<秒>]   造樹,接著在這棵樹上跑整條 lane(同時跑 n 支,預設 2;
  *        每支上限預設 600 秒,逾時砍掉、記紅 —— 2026-12-03 本機實測 field-label-binding 在 React 19 的樹上印完 PASS 卻不結束,
- *        沒有每支上限時整條 lane 卡到 job 逾時、看不出是哪一支)。--part 只跑一半:normal = 每支平常那一趟、strict = 使用端開發模式那幾趟;CI 兩格各跑一半,合起來 = 整條(--selftest 驗)
+ *        沒有每支上限時整條 lane 卡到 job 逾時、看不出是哪一支)。--part 只跑一份:normal = 每支平常那一趟、strict-1 / strict-2 = 使用端開發模式那幾趟照順序輪流分成兩份;CI 三格各跑一份,合起來 = 整條(--selftest 驗)
  *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir> --pin=<名稱@版本>,…   造樹,但某些套件釘在指定版本(本機兩面對照用:例 --pin=@radix-ui/react-popover@1.1.15)
  *   node scripts/gates/static/ds-range-latest-root.mjs --check                     只驗 lane 的歸類、範圍下緣與兩邊鎖檔(不造樹、不連網)
  * 結束碼:0 = 造好(--run:lane 全綠);1 = 參數錯 / lane 歸類不全 / 安裝失敗 / 簽章或弱點稽核失敗 / 解析不到關鍵套件 / lane 有閘紅或儀器失效
@@ -58,6 +58,9 @@ import { spawn, spawnSync } from 'node:child_process'
 import { GOVERNANCE_DEPENDENCY_REGISTRY } from '../../lib/governance-dependency-bootstrap.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { scriptPathsByName } from '../../lib/script-placement.mjs'
+import { INSTRUMENT_FAIL_MARKER } from '../../lib/browser-gate-markers.mjs'
+import { sourceRowShards } from '../../lib/ds-source-rows.mjs'
+import { createMemberTerminator } from '../../lib/member-process.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 
@@ -72,7 +75,7 @@ export const KEY_PACKAGES = ['@radix-ui/react-popover', '@radix-ui/react-popper'
 const CSS_ONLY = '量的是畫好之後的樣式,同一組 class 重掛一次長得一樣'
 const SERVER_RENDER = 'node 端靜態渲染(react-dom/server),沒有掛載這一步,StrictMode 不重放'
 /**
- * 在範圍內最新依賴的樹上跑的閘(判定;args 是額外參數,`--root=` 由本檔補)。
+ * 在範圍內最新依賴的樹上跑的閘(判定;args 是額外參數,`--root=` 由本檔補)。`shards: n` = 一趟太長,拆成 n 趟各量一部分的列(平常與使用端開發模式都拆),片號由 splitRuns 展開。
  * overlay-nested-dismiss 與 inner-click-outside-dismiss 跑「基準 + 版本相依突變」:基準就是一趟完整判定,版本相依突變(nesting-judged-at-click /
  * popover-dropped-press-unguarded,後者 2026-12-05 BL-261)只在延到 click 才判點外的 Radix 上分得出來 —— 鎖檔樹上的完整 selftest 證不到它會紅,這裡證。
  */
@@ -80,37 +83,59 @@ export const RANGE_LATEST_LANE = [
   { gate: 'calendar-outside-dismiss-invariant.mjs', args: [], strict: true },
   { gate: 'inner-click-outside-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent'], strict: true },
   { gate: 'overlay-cover-anchor-invariant.mjs', args: [], strict: true },
+  { gate: 'overlay-follow-anchor-invariant.mjs', args: [], strict: true },
   { gate: 'overlay-placement-invariant.mjs', args: [], strict: true },
   // 基準 + 三個版本相依突變,各走全部列:兩條 lane 在 CI 要 569 秒(2026-12-24,每支上限 600),四條一輪走完
   { gate: 'overlay-nested-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent', '--lanes=4'], strict: true },
-  { gate: 'data-table-click-outside-invariant.mjs', args: [], strict: true },
+  // 2026-12-27 CI:使用端開發模式那一趟跑滿 600 秒被砍,前一次 570 秒剛好過;一列一列量、幾乎都在等畫面靜止,拆開才有餘裕
+  { gate: 'data-table-click-outside-invariant.mjs', args: [], strict: true, shards: 3 },
   { gate: 'bulk-action-bar-overflow-invariant.mjs', args: [], strict: true },
   { gate: 'data-table-panel-reset-clear-invariant.mjs', args: [], strict: true },
-  { gate: 'escape-and-focus-contract-invariant.mjs', args: [], strict: true },
+  // 2026-12-28 CI:平常那一趟 572 秒、使用端開發模式那一趟跑滿 600 秒被砍;列一直在加,分兩份才有餘裕
+  { gate: 'escape-and-focus-contract-invariant.mjs', args: [], strict: true, shards: 2 },
   { gate: 'form-validation-contract-invariant.mjs', args: [], strict: true },
   { gate: 'datepicker-range-active-underline-invariant.mjs', args: [], strict: CSS_ONLY },
   { gate: 'date-segment-format-invariant.mjs', args: [], strict: SERVER_RENDER },
   { gate: 'drag-announcement-invariant.mjs', args: [], strict: SERVER_RENDER },
   { gate: 'field-label-binding-invariant.mjs', args: [], strict: SERVER_RENDER },
   { gate: 'field-view-font-size-invariant.mjs', args: [], strict: CSS_ONLY },
+  { gate: 'control-value-invariant.mjs', args: [], strict: true },
+  { gate: 'no-change-no-notify-invariant.mjs', args: [], strict: true },
+  { gate: 'command-highlight-gone-invariant.mjs', args: [], strict: true },
+  { gate: 'picker-open-invariant.mjs', args: [], strict: true },
+  // 滑桿、手風琴、選單鈕靠 Radix 的 composeEventHandlers 看 defaultPrevented 才不接按著修飾鍵的那一下;日期格的按鍵是 react-day-picker 給的(2026-12-27)
+  { gate: 'modifier-keys-invariant.mjs', args: [], strict: true },
+  { gate: 'unit-test-dom-invariant.mjs', args: [], strict: '判的是拿掉的功能有沒有人直接呼叫;StrictMode 把同一段 effect 多跑一次,會不會呼叫到不變' },
+  // 藏起再打開時自己重捲、重建的是 cmdk、embla、react-zoom-pan-pinch,DS 照它們的時序放回來;新版換了時序這裡先紅(2026-12-27)
+  { gate: 'hidden-return-invariant.mjs', args: [], strict: '自己就把一般模式與嚴格模式各量一趟(React 19 開發版)' },
+  { gate: 'hidden-return-views-invariant.mjs', args: [], strict: '同上' },
+  { gate: 'field-group-columns-invariant.mjs', args: [], strict: CSS_ONLY },
   { gate: 'i18n-en-us-labels-invariant.mjs', args: [], strict: SERVER_RENDER },
   { gate: 'i18n-labels-override-invariant.mjs', args: [], strict: '判的是每一句文案換不換得掉;字直接從參數畫出來,不靠 ref 或掛載 effect 記的東西' },
   // 防護靠掛上後的 effect 才打開過渡,開發模式多跑一輪 effect(2026-12-22 實測:effect 裡不等影格就打開,只有這一趟會滑)
   { gate: 'app-shell-first-mount-width-invariant.mjs', args: [], strict: true },
   // 主段要 storybook 建置,這裡只跑它們打包原始碼的那一段(2026-12-22):開關浮層、換日、拖曳與鍵盤都靠 Radix / react-day-picker / @dnd-kit / embla
+  // 原始碼段量工具列放在欄位旁、寬由內容決定的地方:收進「⋯」的選單是 Radix 的,最窄寬在掛上後的 effect 裡量,開發模式多跑一輪(2026-12-27)
+  { gate: 'action-bar-toolbar-invariant.mjs', args: ['--source'], strict: true },
   { gate: 'datepicker-typeable-open.mjs', args: ['--source'], strict: true },
   { gate: 'drag-runtime-contract.mjs', args: ['--sortable-only'], strict: true },
   { gate: 'overlay-shortcut-scope-invariant.mjs', args: ['--source'], strict: true },
   { gate: 'people-picker-sole-person-parity-invariant.mjs', args: ['--source'], strict: true },
   // 原始碼段(G)量 ScrollArea 裡的層蓋不蓋得過右側面板、捲軸在不在黏頂列上面:捲動區與捲軸的定位樣式是 Radix 給的(2026-12-25)
   { gate: 'layer-order-invariant.mjs', args: ['--source'], strict: true },
+  // 原始碼段量停著的那一項被停用時焦點留不留得住:方向鍵從哪一項走起、停用給不給原生屬性,是 Radix 的 roving-focus、radio、accordion 決定的(2026-12-28)
+  { gate: 'disabled-reason-invariant.mjs', args: ['--source'], strict: true },
 ]
 /** 用到 ds-source-harness、但不在 lane 裡的檔(理由必填) */
 export const NOT_IN_LANE = {
+  'tree-view-keyboard-route-invariant.mjs': '主段要 storybook 建置;原始碼段(D 組)量的是 TreeView 自己看不看停用、停用列哪一段接滑鼠、勾選框多大,按鍵表也是 DS 自己的(lib/roving-list-keyboard.ts),不經任何依賴的版本行為',
   'ds-range-latest-root.mjs': '本檔(造樹與跑 lane 的工具,不是閘)',
   'test-audit-consumer-a11y.mjs': '借 ds-source-harness 把元件原始碼打包成靜態 HTML,對「已接受對比」清單的選擇器還對不對得到;看的是 DS 自己寫的標籤與 class,不經依賴的版本行為,也不認 --root',
+  'tag-overflow-room-invariant.mjs': '主段要 storybook 建置;原始碼段(2026-12-26)只數 DS 自己的 Tag 列掛上時逼瀏覽器排版幾次,不經任何依賴的版本相關行為,也不認 --root',
   'section-gap-invariant.mjs': '要 storybook 建置(讀 storybook-static/index.json 找範例),不是只讀原始碼就能量的閘',
   // 2026-12-08(0.1.0-beta.162 合回點 4):BL-351 新閘沒歸類 → CI 48010296584 verify-static「Focused governance and release SSOT checks」與 verify-browser-range-latest 同紅
+  'data-table-invariants.mjs': '主段量 storybook-static(要先 build-storybook);只有 I37 填滿高度那幾列用 ds-source-harness 打包本 repo 的原始碼,不認 --root',
+  'overlay-story-contract-invariant.mjs': '主段量真建置(--build,預設 storybook-static);打包原始碼的只有 R29 的 alreadySaid 那一段,量的是 DS 自己的字串判斷,不經依賴的版本行為',
   'calendar-detail-viewport-invariant.mjs': '判定量 storybook-static(要先 build-storybook);只有 --selftest 用 ds-source-harness 把原始碼打包成對照組的基準頁,不認 --root',
   // 2026-12-10(0.1.0-beta.162 field 包,BL-364 / BL-381):Check 3 的 mode / size 判定表改成真的打包原始碼做 SSR 探針 → 開始 import ds-source-harness
   'check-field-cascade-resolve.mjs': '判的是 DS 自己的 Field context 解析順序(field-context.ts 的 useResolvedFieldMode / useResolvedFieldSize 與各控件有沒有呼叫它),不經任何依賴的版本相依行為;ds-source-harness 只用來把原始碼打包成 node SSR 探針,不開瀏覽器、不認 --root',
@@ -119,28 +144,70 @@ export const NOT_IN_LANE = {
   // 2026-12-20(0.1.0-beta.168 avdot 包,BL-758):新閘歸類
   'avatar-presence-dot-position-invariant.mjs': '判的是 Avatar 狀態點的定位算式(avatar-presence.tsx presenceDotInsetOnAvatar)與點 / 挖空遮罩在頁面上的落點;絕對定位與遮罩是 DS 自己的 CSS,量的路徑不經任何第三方依賴(Avatar 本體不用 Radix、不開 HoverCard),依賴版本不同量到的一樣',
   // 2026-12-22(0.1.0-beta.168 b168-ci2 包):七支閘開始借 ds-source-harness(原始碼段)卻沒歸類 → CI run 50999554373 在造樹前就紅
+  'app-shell-layout-invariant.mjs': '主段量 storybook-static(要先 build-storybook),不認 --root;打包原始碼的只有「藏起再打開」那一段,量的是 AppShell 與 AgentPanel 自己的登記與量測在 React 收掉 layout effect 時怎麼算,不經任何第三方依賴',
   'agent-panel-reopen-state.mjs': '主段要 storybook 建置(從 ds-source-harness 只借 replaceOnce 與 InstrumentError);原始碼段(W 列)量的是 AgentPanel 自己的拖曳調寬與寬度過渡,不經任何第三方依賴',
-  'overflow-reveal-selected-invariant.mjs': '主段要 storybook 建置;原始碼段量的是 DS 自己呼叫 scrollTo 時選哪一種 behavior(減少動態),不經任何第三方依賴',
+  'overflow-reveal-selected-invariant.mjs': '主段要 storybook 建置;原始碼段量的是 DS 自己呼叫 scrollTo 時選哪一種 behavior(減少動態)、尺寸與間距變了會不會重量,不經任何浮層依賴',
+  'data-table-scrollbar-color.mjs': '主段量 storybook-static(要先 build-storybook),不認 --root;打包原始碼的只有 S10(釘選欄拿掉後記憶體放不放得掉),量的是 DataTable 自己的 lib/use-table-underlay.ts,不經任何第三方浮層',
   'pagination-narrow-ladder-invariant.mjs': '主段要 storybook 建置;打包原始碼的那一段量的是 Pagination 自己的收合門檻(資料後到),不經任何第三方依賴',
   'dropdown-menu-keyboard-invariant.mjs': '主段要 storybook 建置,不認 --root,所以這條 lane 跑不到它。原始碼段(O1–O4)的樣子是 DS 自己的;按一次選一次靠 Radix 選單項怎麼看 defaultPrevented,換新版 Radix 時這裡量不到,只有鎖檔版本由一般那一趟量',
+  'data-table-hover-exclusivity-invariant.mjs': '主段量 storybook-static(要先 build-storybook),不認 --root;打包原始碼的只有「同頁兩張表」,量的是 DataTable 自己認哪一列亮,不經任何第三方浮層',
+  // 2026-12-27(BL-359):1px 線那一段開始借 ds-source-harness
+  'dialog-coexistence-invariant.mjs': '主段量 storybook-static(要先 build-storybook),不認 --root,所以這條 lane 跑不到它。打包原始碼的只有 1px 線那一段(分隔線、選單、指令清單、按鈕群組、側欄分組、步驟在縮放時的粗細),量的是 DS 自己寫的邊框,不經任何依賴的版本相依行為;對話框並存的行為由鎖檔版本那一趟量,新版的這裡量不到',
+  // 2026-12-27(BL-1406):M8 開始借 ds-source-harness
+  'motion-ssot-invariant.mjs': '讀的是 DS 自己的原始碼與規格;打包原始碼的只有 M8(沒有 document 的環境載入整包),守的是 DS 自己的檔載入時不碰 document。依賴自己在那種環境載入會不會丟錯,由鎖檔版本那一趟量,新版的這裡量不到',
+  // 2026-12-26:列拖曳把手的檢查加了 P6c 對照,開始借 ds-source-harness
+  'data-table-handle-clip-invariant.mjs': 'P6c 以外的判定都量 storybook-static(要先 build-storybook),不認 --root,所以這條 lane 跑不到它。借 ds-source-harness 的只有 P6c:只有 React 的小元件,量 React 排程器讓不讓得出空檔,不經 DS 元件也不經 Radix。P6 的空檔露不露得出來跟 Radix tooltip 的版本有關(檔頭 P6),換新版時這裡量不到,只有鎖檔版本由一般那一趟量',
   'test-line-anchor-utilities.mjs': 'node 端靜態渲染,只看 DS 自己合出來的 style(textarea.tsx 換底色時收掉底圖),不經任何依賴的版本相依行為;不認 --root',
+  // 2026-12-28(BL-905)
+  'data-table-scrollbar-follows.mjs': '量的是 DS 自己的捲軸把手與墊底骨架有沒有交給瀏覽器的捲動時間軸(lib/scrollbar-film.tsx),跟著走的是瀏覽器,不經任何第三方依賴的版本行為;不認 --root',
+  // 2026-12-28(BL-1472)
+  'test-repo-scratch.mjs': '量的是 bundleDsHarness 自己:指定的地方沒裝那個大版號時講不講得清楚;套件是現做的假包,不經任何依賴的版本行為,也不認 --root',
 }
 
 /** 只跟「對照組怎麼跑」有關的參數:使用端開發模式那一趟不帶 */
 const SELFTEST_ARGS = new Set(['--selftest', '--version-dependent', '--lanes=4'])
 /** 使用端開發模式那一趟。選段參數(`--source` / `--sortable-only`)要照帶 —— 少了它,閘會去跑要 storybook 建置的主段(CI run 51017998333 四支 MISSING-BUILD) */
 export const strictRuns = (lane = RANGE_LATEST_LANE) => lane.filter((g) => g.strict === true)
-  .map(({ gate, args }) => ({ gate, args: [...args.filter((a) => !SELFTEST_ARGS.has(a)), '--react19-strict'] }))
+  .map(({ gate, args, shards }) => ({ gate, args: [...args.filter((a) => !SELFTEST_ARGS.has(a)), '--react19-strict'], shards }))
 
-/** 這一格要跑的趟:part = normal(每支一趟)/ strict(使用端開發模式那幾趟);沒給 = 兩者都跑。認不得回 null,不默默跑全部 */
+/** `shards: n` 的那幾支,一趟展開成 n 趟(`--shard=0/n` … `--shard=<n−1>/n`);其他照一趟 */
+export const splitRuns = (runs) => runs.flatMap(({ gate, args, shards = 1 }) => Array.from({ length: shards }, (_, k) => ({ gate, args: shards === 1 ? args : [...args, `--shard=${k}/${shards}`] })))
+/** 該跑的片少了或重複(空陣列 = 每一支剛好 0 … n−1 各一趟):少一片 = 那幾列沒人量、其他趟照樣綠 */
+export function shardProblems(runs, lane = RANGE_LATEST_LANE) {
+  return lane.filter((g) => g.shards).flatMap(({ gate, strict, shards }) => {
+    const want = Array.from({ length: shards }, (_, k) => `--shard=${k}/${shards}`)
+    return (strict === true ? [false, true] : [false]).flatMap((dev) => {
+      const got = runs.filter((r) => r.gate === gate && r.args.includes('--react19-strict') === dev).map((r) => r.args.find((a) => a.startsWith('--shard=')) ?? '沒有分片')
+      return got.sort().join() === want.sort().join() ? [] : [`${gate}${dev ? ' --react19-strict' : ''} 要跑 ${want.join('、')},實得 ${got.join('、') || '一趟都沒有'}`]
+    })
+  })
+}
+/** 一趟輸出裡紅的那幾行,原樣:每一行 ✗(不論縮排),接著的「實得」也帶上。只印最後 40 行時,紅的列在中間就看不到(2026-12-29 CI) */
+export const redLines = (text) => { const lines = text.split('\n'); return lines.filter((line, i) => /^\s*(?:✗|❌)/.test(line) || (/^\s*實得[::]/.test(line) && /^\s*(?:✗|❌)/.test(lines[i - 1] ?? ''))) }
+/** 這一片有沒有真的量到列(每列一行 `  ✓ 列名`)。閘在某一片自己提早結束、結束碼 0 → 那幾列沒人量,不准算綠 */
+export const measuredRows = (text) => /^ {2}[✓✗] \S/m.test(text)
+
+/** 這一格要跑的趟:part = normal(每支一趟)/ strict-1、strict-2(使用端開發模式那幾趟,照順序輪流分:長的不會擠在同一格);沒給 = 全部都跑。認不得回 null,不默默跑全部 */
 export function laneRuns(part = null, lane = RANGE_LATEST_LANE) {
-  const parts = { normal: lane, strict: strictRuns(lane) }
-  if (part === null) return [...parts.normal, ...parts.strict]
+  const normal = splitRuns(lane), strict = splitRuns(strictRuns(lane))
+  if (part === null) return [...normal, ...strict]
+  const parts = { normal, 'strict-1': strict.filter((_, i) => i % 2 === 0), 'strict-2': strict.filter((_, i) => i % 2 === 1) }
   return Object.hasOwn(parts, part) ? parts[part] : null
 }
 
-/** 只借共用常數、不打包原始碼的 import 名字:依賴換版本也不影響這支閘,不用歸類(以前逐支補理由,2026-12-07 起同一種紅出現三次) */
-const HARNESS_CONSTANTS = new Set(['WAIT_CAP_MS'])
+/** `--part` 收的名字;CI 一格一個(ci.yml verify-browser-range-latest) */
+export const LANE_PARTS = ['normal', 'strict-1', 'strict-2']
+/** 各份合起來要剛好 = 整條 lane(每一趟剛好一次)、每一份都不空 */
+const partProblems = (parts) => {
+  const names = (runs) => runs.map((r) => [r.gate, ...r.args].join(' ')).sort()
+  return [
+    ...(parts.some((runs) => !runs?.length) ? ['--part 有一份是空的'] : []),
+    ...(JSON.stringify(names(parts.flatMap((runs) => runs ?? []))) === JSON.stringify(names(laneRuns())) ? [] : [`--part=${LANE_PARTS.join('、')} 合起來要剛好 = 整條 lane(每一趟剛好一次)`]),
+  ]
+}
+
+/** 只借共用常數、讀參數的(shardFromArgs)、不打包原始碼的 import 名字:依賴換版本也不影響這支閘,不用歸類(以前逐支補理由,2026-12-07 起同一種紅出現三次) */
+const HARNESS_CONSTANTS = new Set(['WAIT_CAP_MS', 'shardFromArgs'])
 /** 這份原始碼有沒有用到 ds-source-harness 打包 / 掛載原始碼的部分(整包 import、認不出寫法都算有) */
 export function bundlesDsSource(source) {
   return [...source.matchAll(/^(?:import|export)\s+(\{[^{}]*\}|[^\n{}]+)\s+from '(?:\.\/|(?:\.\.\/)+)lib\/ds-source-harness\.mjs'/gm)].some(([, what]) => {
@@ -153,7 +220,9 @@ export function bundlesDsSource(source) {
 // 閘住 scripts/ 哪個子資料夾都行(身分 = 檔名;scripts/lib/script-placement.mjs 的 scriptPathsByName)
 export function laneClassificationProblems(byName = scriptPathsByName(REPO_ROOT), lane = RANGE_LATEST_LANE) {
   const problems = []
-  for (const { gate, strict } of lane) {
+  for (const { gate, args, strict, shards } of lane) {
+    if (args.some((a) => a.startsWith('--shard'))) problems.push(`${gate} 的片號手寫在 args:改寫 shards: n,由 splitRuns 展開`)
+    if (shards !== undefined && !(Number.isInteger(shards) && shards >= 2)) problems.push(`${gate} 的 shards 要是 2 以上的整數,實得 ${JSON.stringify(shards)}`)
     if (strict !== true && !(typeof strict === 'string' && strict.trim())) problems.push(`${gate} 沒寫 strict:要不要在使用端開發模式(--react19-strict)再跑一趟 —— true 或一句不用的理由`)
   }
   const harnessUsers = [...byName].filter(([f]) => f.endsWith('.mjs'))
@@ -171,6 +240,7 @@ export function laneClassificationProblems(byName = scriptPathsByName(REPO_ROOT)
     if (!/\b(?:resolveSourceRoot|runSourceRows)\(/.test(readFileSync(p, 'utf8'))) problems.push(`${gate} 不認 --root(沒呼叫 resolveSourceRoot / runSourceRows):在這棵樹上跑等於量本 repo 的鎖檔版本`)
   }
   for (const f of Object.keys(NOT_IN_LANE)) if (inLane.has(f)) problems.push(`${f} 同時在 lane 與 NOT_IN_LANE`)
+  problems.push(...shardProblems(laneRuns(null, lane), lane))
   return problems
 }
 
@@ -222,7 +292,7 @@ const repoTemplateLockProblems = () => {
 
 /**
  * `npm audit signatures` 失敗的分類與唯一一種重試(BL-344,2026-12-08)。
- * 可以重試一次的只有「拿不到金鑰」這一類(儀器取不到資料,不是套件簽章壞了),兩種形狀:
+ * 可以重試的只有「拿不到金鑰」這一類(儀器取不到資料,不是套件簽章壞了),兩種形狀:
  *   (1) EMISSINGSIGNATUREKEY(「<套件> has attestations but no corresponding public key(s) can be found」):0.1.0-beta.161 第 23 輪
  *       check run 146665980740 的 @radix-ui/react-separator@1.2.2;同版本前一輪綠、本機 npm 11.9.0 / 11.19.0 驗過 8 個套件全過;最近 62 次這個 job 只出現這 1 次。
  *   (2) 取金鑰時的網路錯:TUF_REFRESH_METADATA_ERROR / TUF_DOWNLOAD_TARGET_ERROR,或網路錯(ECONNRESET / ETIMEDOUT / EAI_AGAIN / socket hang up / 5xx …)
@@ -232,7 +302,9 @@ const repoTemplateLockProblems = () => {
  *   只有 TUF_FIND_TARGET_ERROR 才退回 registry 的 /-/npm/v1/keys(走 npm-registry-fetch 的 HTTP 快取),其他 TUF 錯與 keys API 的網路錯一律丟出、整次失敗。
  *   金鑰清單是空的(退回的 keys API 回 400 / 404)或沒有證明用的 keyid → pacote 對有證明的套件丟 EMISSINGSIGNATUREKEY。
  *   重試加 --prefer-online:TUF 本來每次都線上更新,這個旗標只影響退回的 keys API 與套件資料 / 證明的 HTTP 快取 —— 不採用快取裡可能過期的回應;判準不變。
- * 重試:隔 5 秒、同一棵樹、重試一次;仍要每個簽章與證明都對得上。簽章 / 證明對不上(invalid / missing registry signature、invalid attestation、
+ * 重試:同一棵樹,隔 5 秒、再隔 60 秒各一次;仍要每個簽章與證明都對得上。原本只隔 5 秒試一次:2026-12-25 job 160315047405 的 @radix-ui/react-arrow@1.1.22
+ *   (上架約半小時)8 秒內兩次都拿不到,本機幾分鐘後同一版連驗三次都過。還是拿不到就印 INSTRUMENT-FAIL、照樣紅,由 ci-instrument-rerun.yml 換一台重跑一次。
+ *   簽章 / 證明對不上(invalid / missing registry signature、invalid attestation、
  * EINTEGRITYSIGNATURE、EATTESTATIONVERIFY、EEXPIREDSIGNATUREKEY)與其他錯一律照紅、不重試;重試後仍紅照紅。
  * 訊息分「拿不到金鑰(儀器失效)」「簽章 / 證明對不上(真紅)」「其他錯誤」三種。兩面對照組在 --selftest(verify-static 每個 PR 跑)。
  */
@@ -241,7 +313,7 @@ const KEY_FETCH_TUF = /\bTUF_(?:REFRESH_METADATA|DOWNLOAD_TARGET)_ERROR\b/
 const NETWORK_ERROR = /\b(?:ECONNRESET|ETIMEDOUT|ESOCKETTIMEDOUT|EAI_AGAIN|ENOTFOUND|ECONNREFUSED|EPIPE|E50[0234])\b|socket hang up|request to \S+ failed/
 const KEY_ENDPOINT = /\/-\/npm\/v1\/keys\b|tuf-repo-cdn\.sigstore\.dev/
 const SIGNATURE_VERDICT = /\b(?:invalid|missing) registry signatures?\b|\binvalid attestations?\b|\b(?:EINTEGRITYSIGNATURE|EATTESTATIONVERIFY|EEXPIREDSIGNATUREKEY)\b/
-/** 'missing-key'(拿不到金鑰,可重試一次)/ 'signature'(簽章 / 證明對不上)/ 'other'(其他錯誤)。簽章判定優先:同一份輸出兩者都有就照真紅。 */
+/** 'missing-key'(拿不到金鑰,可重試)/ 'signature'(簽章 / 證明對不上)/ 'other'(其他錯誤)。簽章判定優先:同一份輸出兩者都有就照真紅。 */
 export function classifyAuditSignaturesFailure(output = '') {
   if (SIGNATURE_VERDICT.test(output)) return 'signature'
   if (MISSING_KEY.test(output)) return 'missing-key'
@@ -249,22 +321,25 @@ export function classifyAuditSignaturesFailure(output = '') {
   return 'other'
 }
 const FAILURE_MESSAGE = {
-  'missing-key': (status, again) => `✗ npm audit signatures ${again ? '重試後仍' : ''}拿不到驗證用的金鑰(EMISSINGSIGNATUREKEY 或取金鑰網路錯;結束碼 ${status})—— 儀器失效,紅,不放行`,
+  'missing-key': (status, again) => `✗ ${INSTRUMENT_FAIL_MARKER} npm audit signatures ${again ? '重試後仍' : ''}拿不到驗證用的金鑰(EMISSINGSIGNATUREKEY 或取金鑰網路錯;結束碼 ${status})—— 儀器失效,紅,不放行`,
   signature: (status) => `✗ npm audit signatures 簽章 / 證明對不上(結束碼 ${status})—— 真紅,不重試`,
   other: (status) => `✗ npm audit signatures 失敗(結束碼 ${status}):不是簽章判定、也不是取金鑰 —— 照紅、不重試(看上面 npm 的錯誤碼)`,
 }
+/** 第 n 次拿不到金鑰之後隔幾秒再試;用完 = 紅 */
+const RETRY_WAIT_SECONDS = [5, 60]
 export function auditSignaturesWithRetry(run, { wait = () => {} } = {}) {
-  const first = run({ attempt: 1 })
-  if (first.status === 0) return { ok: true, attempts: 1, kind: null, message: null }
-  const firstKind = classifyAuditSignaturesFailure(first.output ?? '')
-  if (firstKind !== 'missing-key') return { ok: false, attempts: 1, kind: firstKind, message: FAILURE_MESSAGE[firstKind](first.status, false) }
-  wait()
-  const second = run({ attempt: 2 })
-  if (second.status === 0) {
-    return { ok: true, attempts: 2, kind: 'missing-key', message: '⚠ npm audit signatures 第一次拿不到驗證用的金鑰(EMISSINGSIGNATUREKEY 或取金鑰網路錯,儀器當下取不到資料);隔 5 秒以 --prefer-online 重試,全部簽章與證明驗過' }
+  for (let attempt = 1; ; attempt += 1) {
+    const { status, output } = run({ attempt })
+    if (status === 0) {
+      return attempt === 1
+        ? { ok: true, attempts: 1, kind: null, message: null }
+        : { ok: true, attempts: attempt, kind: 'missing-key', message: `⚠ npm audit signatures 前 ${attempt - 1} 次拿不到驗證用的金鑰(EMISSINGSIGNATUREKEY 或取金鑰網路錯,儀器當下取不到資料);以 --prefer-online 重試,全部簽章與證明驗過` }
+    }
+    const kind = classifyAuditSignaturesFailure(output ?? '')
+    const seconds = RETRY_WAIT_SECONDS[attempt - 1]
+    if (kind !== 'missing-key' || seconds === undefined) return { ok: false, attempts: attempt, kind, message: FAILURE_MESSAGE[kind](status, attempt > 1) }
+    wait(seconds)
   }
-  const kind = classifyAuditSignaturesFailure(second.output ?? '')
-  return { ok: false, attempts: 2, kind, message: FAILURE_MESSAGE[kind](second.status, true) }
 }
 
 /** --selftest:範圍下緣的兩面對照。回失敗清單。 */
@@ -318,8 +393,9 @@ export function auditSignaturesSelftest() {
     ['取金鑰網路錯(keys API socket hang up)→ 重試一次後綠', [{ status: 1, output: KEYS_API_NET }, { status: 0, output: '' }], { ok: true, attempts: 2, kind: 'missing-key' }],
     ['取金鑰網路錯(TUF 中繼資料更新失敗)→ 重試一次後綠', [{ status: 1, output: TUF_NET }, { status: 0, output: '' }], { ok: true, attempts: 2, kind: 'missing-key' }],
     ['簽章不符 → 照紅(真紅)、不重試', [{ status: 1, output: MISMATCH }], { ok: false, attempts: 1, kind: 'signature' }],
-    ['拿不到公鑰兩次 → 紅(儀器失效)', [{ status: 1, output: MISSING }, { status: 1, output: MISSING }], { ok: false, attempts: 2, kind: 'missing-key' }],
-    ['取金鑰網路錯兩次 → 紅(儀器失效)', [{ status: 1, output: KEYS_API_NET }, { status: 1, output: KEYS_API_NET }], { ok: false, attempts: 2, kind: 'missing-key' }],
+    ['拿不到公鑰兩次、第三次綠 → 綠', [{ status: 1, output: MISSING }, { status: 1, output: MISSING }, { status: 0, output: '' }], { ok: true, attempts: 3, kind: 'missing-key' }],
+    ['拿不到公鑰三次 → 紅(儀器失效)', [{ status: 1, output: MISSING }, { status: 1, output: MISSING }, { status: 1, output: MISSING }], { ok: false, attempts: 3, kind: 'missing-key' }],
+    ['取金鑰網路錯三次 → 紅(儀器失效)', [{ status: 1, output: KEYS_API_NET }, { status: 1, output: KEYS_API_NET }, { status: 1, output: KEYS_API_NET }], { ok: false, attempts: 3, kind: 'missing-key' }],
     ['拿不到公鑰、重試變簽章不符 → 紅(真紅)', [{ status: 1, output: MISSING }, { status: 1, output: MISMATCH }], { ok: false, attempts: 2, kind: 'signature' }],
     ['簽章不符又帶網路字樣 → 照真紅、不重試(簽章判定優先)', [{ status: 1, output: `${MISMATCH}\n${KEYS_API_NET}` }], { ok: false, attempts: 1, kind: 'signature' }],
     ['取套件資料的網路錯(不是取金鑰)→ 其他錯誤、照紅不重試', [{ status: 1, output: PACKUMENT_NET }], { ok: false, attempts: 1, kind: 'other' }],
@@ -327,11 +403,13 @@ export function auditSignaturesSelftest() {
   const problems = []
   for (const [label, results, want] of cases) {
     const fake = seq(...results)
-    let waited = 0
-    const got = auditSignaturesWithRetry(fake.run, { wait: () => { waited += 1 } })
+    const waited = []
+    const got = auditSignaturesWithRetry(fake.run, { wait: (seconds) => { waited.push(seconds) } })
     for (const [key, value] of Object.entries(want)) if (got[key] !== value) problems.push(`${label}:${key} 得 ${got[key]}、要 ${value}`)
     if (fake.calls.length !== got.attempts) problems.push(`${label}:實際呼叫 ${fake.calls.length} 次、回報 ${got.attempts} 次`)
-    if (waited !== (got.attempts === 2 ? 1 : 0)) problems.push(`${label}:重試前等待 ${waited} 次`)
+    if (waited.join() !== RETRY_WAIT_SECONDS.slice(0, got.attempts - 1).join()) problems.push(`${label}:重試前等待 ${waited.join('、') || '沒有'} 秒`)
+    // 換一台重跑只認這個標記:拿不到金鑰一定要有,簽章不符與其他錯一定不能有
+    if (!got.ok && (got.message ?? '').includes(INSTRUMENT_FAIL_MARKER) !== (got.kind === 'missing-key')) problems.push(`${label}:${INSTRUMENT_FAIL_MARKER} 標記跟分類對不上(${got.message})`)
     if (!got.ok && !/儀器失效|真紅|其他錯誤|不是簽章判定/.test(got.message ?? '')) problems.push(`${label}:紅的訊息沒分類(${got.message})`)
   }
   // 對照組:「什麼錯都重試」的寫法會把第二次碰巧過的簽章不符放行 —— 證明上面那格「簽章不符不重試」量得出差別
@@ -346,6 +424,7 @@ function bundlesSelftest() {
   const from = "from '../../lib/ds-source-harness.mjs'"
   return [
     [`import { WAIT_CAP_MS } ${from} // 同值只留一份`, false],
+    [`import { WAIT_CAP_MS, shardFromArgs } ${from}`, false],
     [`import { WAIT_CAP_MS, bundleDsHarness } ${from}`, true],
     [`import {\n  InstrumentError,\n  replaceOnce,\n} ${from}`, true],
     [`import * as harness ${from}`, true],
@@ -365,9 +444,34 @@ function strictColumnSelftest() {
   return [
     ...(now.length ? [`現在的表就有沒寫 strict 的:${now.join(' / ')}`] : []),
     ...(JSON.stringify(strictCase) === JSON.stringify([['--source', '--react19-strict'], ['--react19-strict']]) ? [] : [`使用端開發模式那一趟要帶選段參數、不帶對照組參數、跳過沒標 true 的,得 ${JSON.stringify(strictCase)}`]),
-    ...(JSON.stringify([...laneRuns('normal'), ...laneRuns('strict')]) === JSON.stringify(laneRuns()) && laneRuns('normal').length && laneRuns('strict').length ? [] : ['--part=normal 與 --part=strict 合起來要剛好 = 整條 lane、兩份都不空']),
+    ...partProblems(LANE_PARTS.map((p) => laneRuns(p))),
+    ...(partProblems(LANE_PARTS.slice(0, -1).map((p) => laneRuns(p))).length ? [] : ['少一份應該紅']),
+    ...(laneRuns('strict') === null ? [] : ['--part=strict 已經分成兩份,舊名字要認不得(回 null),不得只跑其中一份']),
     ...(laneRuns('strcit') === null ? [] : ['--part 寫錯要認得出來(回 null),不得默默跑全部']),
     ...(dropped.length === 1 && dropped[0].startsWith(RANGE_LATEST_LANE[0].gate) ? [] : [`拿掉 ${RANGE_LATEST_LANE[0].gate} 的 strict 應該剛好紅那一支,得 ${JSON.stringify(dropped)}`]),
+  ]
+}
+
+/** 拆成幾趟的兩面:現在的表剛好湊滿;少一片、重複一片都紅。分列的那一支(ds-source-rows.mjs sourceRowShards)每一列剛好在一片裡,寫了不存在的列要丟錯 */
+function shardSelftest() {
+  const runs = laneRuns(), split = runs.filter((r) => r.args.some((a) => a.startsWith('--shard=')))
+  const rows = Array.from({ length: 23 }, (_, i) => ({ id: `r${i}` })), secs = { r0: 40, r7: 9, r22: 5 }
+  const bad = [2, 3, 5].filter((n) => {
+    const placed = sourceRowShards(rows, n, secs, [30]), seen = Array.from({ length: n }, (_, k) => rows.filter((row) => placed.get(row) === k))
+    return seen.flat().length !== rows.length || new Set(seen.flat()).size !== rows.length || seen.some((part, k) => k > 0 && !part.length) // 第 0 片另外有 30 秒的事,可以一列都不分
+  })
+  let refused = false
+  try { sourceRowShards(rows, 2, { gone: 3 }) } catch { refused = true }
+  return [
+    ...shardProblems(runs),
+    ...(split.length ? [] : ['沒有任何一支拆片,這一段什麼都沒驗到(shards 拿掉了就連同這一段一起拿掉)']),
+    ...split.filter((r) => shardProblems(runs.filter((x) => x !== r)).length !== 1).map((r) => `拿掉 ${r.gate} ${r.args.join(' ')} 應該剛好紅一條`),
+    ...(split.length && shardProblems([...runs, split[0]]).length !== 1 ? ['同一片跑兩次應該紅'] : []),
+    ...(laneClassificationProblems(undefined, RANGE_LATEST_LANE.map((g, i) => (i === 0 ? { ...g, args: ['--shard=0/2'] } : g))).length === 1 ? [] : ['片號手寫在 args 應該剛好紅一條']),
+    ...bad.map((n) => `分列:切 ${n} 片時有列漏掉、重複,或有一片是空的`),
+    ...(refused ? [] : ['分列:秒數寫了不存在的列應該丟錯']),
+    ...(JSON.stringify(redLines(['── 原始碼 ──', '  ✓ A-row 綠', '  ✗ B-row 紅', '      實得:{"open":1}', '  ✓ C-row 綠', '      實得:不該帶上', '  ✗ D-row 紅 | 開了 2 層', ...Array(60).fill('  ✓ 後面還很長'), '✗ 1 條不符'].join('\n'))) === JSON.stringify(['  ✗ B-row 紅', '      實得:{"open":1}', '  ✗ D-row 紅 | 開了 2 層', '✗ 1 條不符']) ? [] : ['紅的那幾行要原樣挑出來,不管後面還有多長']),
+    ...(measuredRows('── 原始碼 ──\n  ✓ A-row   說明') && !measuredRows('· 分片 0/3 不跑\n✓ 沒有列') ? [] : ['一列都沒量的那一片要認得出來']),
   ]
 }
 
@@ -378,6 +482,9 @@ if (isMain && process.argv.includes('--selftest')) {
   const strictProblems = strictColumnSelftest()
   if (strictProblems.length) { console.error(`✗ lane 的 strict 欄對照組失敗:\n  - ${strictProblems.join('\n  - ')}`); process.exit(1) }
   console.log('✓ lane 的 strict 欄:現在的表每支都有寫;拿掉一支 → 指名那一支')
+  const shards = shardSelftest()
+  if (shards.length) { console.error(`✗ 拆成幾趟的對照組失敗:\n  - ${shards.join('\n  - ')}`); process.exit(1) }
+  console.log('✓ 拆成幾趟:每一片剛好一趟、每一列剛好在一片裡;少一片、重複一片、手寫片號、一片一列都沒量都紅')
   const lane = bundlesSelftest()
   if (lane.length) { console.error(`✗ 要不要歸類的對照組失敗:\n  - ${lane.join('\n  - ')}`); process.exit(1) }
   console.log('✓ 要不要歸類:只借共用常數不用;打包原始碼或整包 import 都要')
@@ -389,7 +496,7 @@ if (isMain && process.argv.includes('--selftest')) {
   const templates = templateLockSelftest()
   if (templates.length) { console.error(`✗ 兩邊鎖檔判定的對照組失敗:\n  - ${templates.join('\n  - ')}`); process.exit(1) }
   console.log('✓ 兩邊鎖檔:同一版才綠;只推任一邊、缺一個、過期豁免都紅')
-  console.log('✓ npm audit signatures 重試分類:只有拿不到金鑰(EMISSINGSIGNATUREKEY / 取金鑰網路錯)重試一次;簽章不符與其他錯照紅;對照組(什麼錯都重試)會放行簽章不符')
+  console.log('✓ npm audit signatures 重試分類:只有拿不到金鑰(EMISSINGSIGNATUREKEY / 取金鑰網路錯)重試;簽章不符與其他錯照紅;對照組(什麼錯都重試)會放行簽章不符')
   process.exit(0)
 }
 
@@ -423,7 +530,7 @@ if (isMain) {
   const JOBS = Math.max(1, Number(arg('jobs') ?? 2) || 2)
   const PART = arg('part') ?? null
   const runs = laneRuns(PART)
-  if (!runs) { console.error(`✗ --part=${PART} 認不得(只收 normal / strict)`); process.exit(1) }
+  if (!runs) { console.error(`✗ --part=${PART} 認不得(只收 ${LANE_PARTS.join(' / ')})`); process.exit(1) }
   const GATE_TIMEOUT_S = Math.max(1, Number(arg('gate-timeout') ?? 600) || 600)
   if (existsSync(resolve(process.cwd(), outArg)) && readdirSync(resolve(process.cwd(), outArg)).length) {
     console.error(`✗ ${resolve(process.cwd(), outArg)} 不是空的(怕蓋掉別的東西,請給新的目錄)`)
@@ -464,7 +571,7 @@ if (isMain) {
       process.stderr.write(r.stderr ?? '')
       return { status: r.status ?? 1, output: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? r.error.message : ''}` }
     }
-    const result = auditSignaturesWithRetry(run, { wait: () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000) })
+    const result = auditSignaturesWithRetry(run, { wait: (seconds) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000) })
     if (result.message) console.error(result.message)
     if (!result.ok) process.exit(1)
   }
@@ -493,20 +600,23 @@ if (isMain) {
       let text = ''
       // 逾時 = 紅(不是略過):程序掛住不結束本身就是這棵樹上的問題,或量具的問題 —— 兩者都不准讀成綠
       let timedOut = false
-      const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL') }, GATE_TIMEOUT_S * 1000)
+      // 閘開的 Chromium 自成行程群組:頁面卡住時只砍閘,它會留著吃 CPU、拖慢同時在跑的另外幾支
+      const timer = setTimeout(() => { timedOut = true; createMemberTerminator(child).terminate('SIGKILL') }, GATE_TIMEOUT_S * 1000)
       child.stdout.on('data', (d) => { text += d })
       child.stderr.on('data', (d) => { text += d })
       child.on('close', (exitCode) => {
         clearTimeout(timer)
         const code = timedOut ? 124 : exitCode
+        const empty = code === 0 && args.some((a) => a.startsWith('--shard=')) && !measuredRows(text)
+        if (empty) text += '\n✗ 這一片結束碼 0、卻一列都沒量:拆片的閘每一片都要量到列'
         if (timedOut) text += `\n✗ 逾時:${GATE_TIMEOUT_S} 秒內沒有結束(已砍掉;--gate-timeout 可調)`
         const label = [gate, ...args].join(' ')
         writeFileSync(join(logDir, `${label.replace(/[^\w.-]+/g, '_')}.log`), text)
-        done({ label, code, secs: Math.round((Date.now() - started) / 1000), text })
+        done({ label, code: empty ? 1 : code, secs: Math.round((Date.now() - started) / 1000), text })
       })
     })
     const strictCount = runs.filter((r) => r.args.includes('--react19-strict')).length
-    console.log(`\n── 在這棵樹上跑 ${runs.length} 趟:平常模式 ${runs.length - strictCount} 支、使用端開發模式(--react19-strict)${strictCount} 支${PART ? `(--part=${PART};另一半在另一格)` : ''}(同時 ${JOBS} 支;每支完整輸出在 ${logDir}) ──`)
+    console.log(`\n── 在這棵樹上跑 ${runs.length} 趟:平常模式 ${runs.length - strictCount} 支、使用端開發模式(--react19-strict)${strictCount} 支${PART ? `(--part=${PART};其他趟在別格)` : ''}(同時 ${JOBS} 支;每支完整輸出在 ${logDir}) ──`)
     const results = []
     let next = 0
     await Promise.all(Array.from({ length: Math.min(JOBS, runs.length) }, async () => {
@@ -517,6 +627,7 @@ if (isMain) {
       }
     }))
     const failed = results.filter((r) => r.code !== 0)
+    for (const r of failed) console.log(`\n──── ${r.label} 紅的行 ────\n${redLines(r.text).join('\n') || '(沒有 ✗ 行)'}`)
     for (const r of failed) console.log(`\n──── ${r.label} 輸出最後 40 行 ────\n${r.text.split('\n').slice(-40).join('\n')}`)
     if (failed.length) {
       console.log(`\n✗ 範圍內最新依賴:${failed.length} / ${results.length} 趟不過(${failed.map((r) => r.label).join(' / ')})—— 消費端照範圍裝到的版本上 DS 的行為不符規格`)

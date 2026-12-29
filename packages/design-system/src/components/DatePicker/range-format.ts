@@ -23,7 +23,7 @@
  *   (`resolveTimePanelFormat`:欄位寫法交給 Intl、讀回 hourCycle);MUI TimePicker `ampm` 預設 = `adapter.is12HourCycleInCurrentLocale()`
  *   (https://mui.com/x/api/date-pickers/time-picker/);rc-picker TimePanelBody 12 小時制才畫上下午欄、排在最後
  *   (https://github.com/react-component/picker/blob/master/src/PickerPanel/TimePanel/TimePanelBody/index.tsx)
- * - 語系預設與 formatter 快取: 由呼叫端傳入(`lib/date-locale.ts` `DEFAULT_DATE_LOCALE`、`date-picker.tsx` `getDateTimeFormatter`);
+ * - 語系預設與 formatter 快取: 由呼叫端傳入(`lib/date-locale.ts` `DEFAULT_DATE_LOCALE`、同一檔的 `getDateTimeFormatter`);
  *   本檔不 import 任何模組,Node 可直接讀、判定表不必經過 React
  * - 產品給的日期段寫法(函式,`DateFormatOptions.format`;BL-095 2026-12-01): 下方「產品給的日期段寫法」段 —— 只換日期段,
  *   時間段、日期與時間之間的字、區間連接字照 Intl 跟語系(date-picker.spec.md「格式化」日期段寫法函式)
@@ -85,7 +85,7 @@ export function resolveTimeFormatOptions(showSeconds: boolean): Intl.DateTimeFor
   return { ...DEFAULT_TIME_FORMAT_OPTIONS, ...(showSeconds ? { second: '2-digit' as const } : {}) }
 }
 
-const TIME_FIELDS = ['hour', 'minute', 'second', 'fractionalSecondDigits', 'dayPeriod', 'timeStyle'] as const
+export const TIME_FIELDS = ['hour', 'minute', 'second', 'fractionalSecondDigits', 'dayPeriod', 'timeStyle'] as const
 
 /**
  * 實際交給 Intl 的選項(合併顯示、退回兩段的每一端、DatePicker 帶時間的顯示共用這一支)。日期段 = consumer 的 `formatOptions`(沒傳用預設);
@@ -308,10 +308,13 @@ function dayPeriodHours(locale: string, getFormatter: DateRangeFormatterFactory)
   return table
 }
 
+/** 任何語系都收的上下午字:英文 AM / PM */
+const ANY_LOCALE_PERIODS = 'en-US'
+
 /**
  * 打字解析的時間段(DatePicker `typeable` 的輸入框:顯示跟語系之後,框裡是「下午2:30」「2:30 PM」這種寫法)【AI 推導 2026-11-26】:
  * - 沒有上下午的字 → 24 小時(0–23),與改前相同(「14:30」照舊打得進去);
- * - 有上下午的字 → 只認這個語系 12 小時制寫得出來的字(大小寫不分),時必須是那個字底下真的會出現的值(「下午13:00」不收);
+ * - 有上下午的字 → 只認這個語系 12 小時制寫得出來的字、與英文的 AM / PM(大小寫不分;en-CA 自己寫「p.m.」,打「2:30 pm」一樣要收),時必須是那個字底下真的會出現的值(「下午13:00」不收);
  * - 分、秒 0–59;認不得的字、前後都有字 → `null`(呼叫端標 aria-invalid)。
  */
 export function parseTimeText(text: string, locale: string, getFormatter: DateRangeFormatterFactory = defaultFactory): TimeOfDay | null {
@@ -325,8 +328,129 @@ export function parseTimeText(text: string, locale: string, getFormatter: DateRa
   if (minutes > 59 || seconds > 59) return null
   const shownHour = Number(hourText)
   if (markers.length === 0) return shownHour <= 23 ? { hours: shownHour, minutes, seconds } : null
-  const hours = dayPeriodHours(locale, getFormatter).get(`${markers[0].toLocaleLowerCase(locale)}|${shownHour}`)
+  const key = `${markers[0].toLocaleLowerCase(locale)}|${shownHour}`
+  const hours = dayPeriodHours(locale, getFormatter).get(key) ?? dayPeriodHours(ANY_LOCALE_PERIODS, getFormatter).get(key)
   return hours === undefined ? null : { hours, minutes, seconds }
+}
+
+// ── 打字的日期照語系讀(BL-1435)──────────────────────────────────────────────────────────────────
+
+/** 這個語系的數字日期,日寫在月前面(en-GB「05/07/2026」是 7 月 5 日) */
+export function isDayFirst(formatter: Intl.DateTimeFormat): boolean {
+  const order = formatter.formatToParts(0).map((part) => part.type)
+  return order.indexOf('day') < order.indexOf('month')
+}
+
+/**
+ * 只打月和日時,日是不是寫在月前面 —— 跟框裡看到的同一個先後:欄位自己只寫月和日(`own` = 產品的 `formatOptions`)→ 照它;年寫在最後的 → 照完整日期
+ *(mt-MT 框裡是「01/07/2026」,只寫月日的格式卻是「07-01」);年寫在最前的看不出來 → 照這個語系只寫月日的寫法(sv-SE「2026-07-01」,只寫月日是「1/7」= 7 月 1 日)。
+ */
+export function isDayFirstNoYear(locale: string, own?: Intl.DateTimeFormatOptions, getFormatter: DateRangeFormatterFactory = defaultFactory): boolean {
+  const full = getFormatter(locale, DATE_RANGE_DEFAULT_DATE_OPTIONS)
+  if (own?.day && !own.year) return isDayFirst(getFormatter(locale, own))
+  return isDayFirst(full.formatToParts(0)[0].type === 'year' ? getFormatter(locale, { month: '2-digit', day: '2-digit' }) : full)
+}
+
+/**
+ * 這個語系的月份字(長、短寫)換成英文前三個字母,交給瀏覽器讀才不會認錯:它只看前三個字母,fi「marraskuuta」(11 月)會變成 3 月。
+ * 月份帶數字的(zh「7月」)、不是西曆的、年寫在前面的(hu:兩位數的「26. máj. 20.」分不出哪個是年)不換。
+ */
+export function monthWordsToEnglish(text: string, locale: string, getFormatter: DateRangeFormatterFactory = defaultFactory): string {
+  const english = new Map<string, string>()
+  for (const month of ['long', 'short'] as const) {
+    const formatter = getFormatter(locale, { year: 'numeric', month, day: 'numeric' })
+    const order = formatter.formatToParts(0).map(({ type }) => type)
+    if (formatter.resolvedOptions().calendar !== 'gregory' || order.indexOf('year') < order.indexOf('day')) return text
+    ENGLISH_MONTHS.forEach((key, i) => {
+      const name = formatter.formatToParts(new Date(2026, i, 15)).find(({ type }) => type === 'month')?.value.toLowerCase().replace(/\.$/, '') ?? ''
+      if (/^[\p{L}\p{M}]+$/u.test(name)) english.set(name, key)
+    })
+  }
+  return text.replace(/[\p{L}\p{M}]+/gu, (word) => english.get(word.toLowerCase()) ?? word)
+}
+const ENGLISH_MONTHS: readonly string[] = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+
+/** 打的月份(數字、「7月」、英文月份字)是第幾個月;不是月份 = 0 */
+export const typedMonth = (text: string): number => parseInt(text) || ENGLISH_MONTHS.indexOf(text.slice(0, 3).toLowerCase()) + 1
+
+/** 只有兩段字(數字或月份字,數字後面可以帶「月」「日」),再來沒有字、或只接時間 */
+const TYPED_NO_YEAR = /^(\d+(?!\d)月?|\p{L}+)[\s,./'-]*(\d+(?!\d)|\p{L}+)[日\s,.-]*(?=$|\D*\d+:)/u
+
+/**
+ * 只打月和日 → 補**今年**(`year` = 改補那一年),排成「年/月/日 時間」;其他的字原樣。哪一段是月:寫成字的、帶「月」的那一段,兩個都是數字就照語系的先後。
+ * 只排順序、不驗:沒有那個月、那一天(2/30、平年的 2/29)由讀的人標錯。
+ * 出處:Excel「first attempts to resolve the entry as a Day/Month entry in the current year」
+ * https://learn.microsoft.com/en-us/troubleshoot/microsoft-365-apps/excel/two-digit-year-numbers ;
+ * 其他家與要求打年的見 date-picker.spec.md「認得哪些寫法」
+ */
+export function withThisYear(text: string, dayFirst: boolean, year?: string): string {
+  return text.replace(TYPED_NO_YEAR, (_, month: string, day: string) => {
+    if (!+day || (dayFirst && +month)) [month, day] = [day, month]
+    return `${year || new Date().getFullYear()}/${typedMonth(month)}/${day} `
+  })
+}
+
+/** 數字前面緊接著這個語系的「月」字(vi「tháng 1」「thg 1」):那個數字就是月,不看日月順序。字從月份名稱去掉數字取得;沒打聲調(「thang」)、多打句點(「thg.」)也算 */
+export function endsWithMonthWord(text: string, locale: string, getFormatter: DateRangeFormatterFactory = defaultFactory): boolean {
+  const bare = (word: string) => word.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\.$/, '')
+  return (['long', 'short'] as const).some((month) => {
+    const word = /^(\D+)\d+$/.exec(getFormatter(locale, { month, day: 'numeric' }).formatToParts(0).find(({ type }) => type === 'month')?.value ?? '')?.[1]
+    return !!word && bare(text).endsWith(bare(word))
+  })
+}
+
+const SHOWN_NUMBERS: ReadonlySet<string> = new Set(['year', 'month', 'day', 'hour', 'minute', 'second'])
+/** 只找前後 300 年:欄位寫佛曆 2569、打的卻是西元 2026 時,寧可標錯,不存成五百多年前(佛曆 2026 = 西元 1483) */
+const SHOWN_DAYS_AROUND = 300 * 366
+/** 一百年的天數;年只寫兩位數的格式,隔一百年寫出來一樣 */
+const CENTURY_DAYS = 36525
+
+/**
+ * 把這支格式寫出來的字讀回那一天(連時間段):先定出年,再在那一年裡找「哪一天寫出來就是這串字」。日月誰在前、月份寫成字、星期、上下午、
+ * 「14.30」、佛曆年、阿拉伯數字都由 Intl 決定,不逐語系列規則。打的字空白多寡、大小寫、補不補零不計。
+ * 兩位數的年跟瀏覽器同一條(00–49 = 20xx、50–99 = 19xx)。不是它寫的字、沒有那一天(02/30)、好幾天寫出來都一樣(月份只寫 J)→ null。
+ */
+export function parseShownDate(text: string, formatter: Intl.DateTimeFormat): Date | null {
+  const { locale, numberingSystem } = formatter.resolvedOptions()
+  const digits = Array.from(new Intl.NumberFormat(locale, { numberingSystem, useGrouping: false }).format(9876543210)).reverse()
+  const plain = (shown: string) => shown
+    .replace(/\p{Nd}/gu, (digit) => (digits.includes(digit) ? String(digits.indexOf(digit)) : digit))
+    .replace(/[\u200e\u200f]/g, '').replace(/\s+/g, ' ').replace(/(^|\D)0+(?=\d)/g, '$1').trim().toLowerCase()
+  const now = new Date()
+  const dayAt = (offset: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12)
+  const parts = formatter.formatToParts(dayAt(0))
+  const order = parts.filter(({ type, value }) => SHOWN_NUMBERS.has(type) && /\d/.test(plain(value))).map(({ type }) => type)
+  const wanted = plain(text)
+  // 有些語系的星期帶數字(vi「Th 2」),不算在年月日裡
+  const weekdays = parts.some(({ type }) => type === 'weekday')
+    ? Array.from({ length: 7 }, (_, i) => plain(formatter.formatToParts(dayAt(i)).find(({ type }) => type === 'weekday')?.value ?? '')).filter((name) => /\d/.test(name))
+    : []
+  const typed = weekdays.reduce((rest, name) => rest.replace(name, ''), wanted).match(/\d+/g) ?? []
+  if (typed.length !== order.length || !order.includes('year') || !order.includes('day') || !parts.some(({ type }) => type === 'month')) return null
+  const numberOf = (type: Intl.DateTimeFormatPartTypes) => (order.includes(type) ? Number(typed[order.indexOf(type)]) : 0)
+  const year = numberOf('year')
+  const yearAt = (offset: number) => Number(/\d+/.exec(plain(formatter.formatToParts(dayAt(offset)).find(({ type }) => type === 'year')?.value ?? ''))?.[0])
+  let around = 0
+  if (yearAt(CENTURY_DAYS) === yearAt(0)) {
+    around = Math.round((((year - yearAt(0)) % 100 + 100) % 100) * 365.25)
+    if (dayAt(around).getFullYear() > 2049) around -= CENTURY_DAYS
+  } else {
+    // 每次照差幾年移過去,差距很快歸零(一年不是 365 天的曆法多移幾次)
+    for (let i = 0; i < 12 && Math.abs(around) <= SHOWN_DAYS_AROUND && yearAt(around) !== year; i++) around += (year - yearAt(around)) * 365
+    if (Math.abs(around) > SHOWN_DAYS_AROUND) return null
+  }
+  const hour = numberOf('hour')
+  // 12 小時制的時對到上午、下午兩個時刻,寫出來一樣的才是
+  for (const hours of new Set([hour, hour % 12, (hour % 12) + 12])) {
+    const found: Date[] = []
+    for (let offset = around - 390; offset <= around + 390; offset++) {
+      const date = dayAt(offset)
+      date.setHours(hours, numberOf('minute'), numberOf('second'), 0)
+      if (plain(formatter.format(date)) === wanted) found.push(date)
+    }
+    if (found.length > 0) return found.length === 1 ? found[0] : null
+  }
+  return null
 }
 
 // ── 下拉時間面板的 12 / 24 小時(TIME-12H-PANEL(定)2026-11-26)────────────────────────────────────

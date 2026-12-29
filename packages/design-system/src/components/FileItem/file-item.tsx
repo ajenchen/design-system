@@ -8,6 +8,8 @@ import { ItemContent, ItemPrefix, ItemSuffix, ROW_END_BLOCK_WHEN_DESCRIBED } fro
 import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
+import { RowActions, canCollapseActions } from '@/design-system/patterns/action-bar/_plain-actions'
 import { ROW_OWN_CLICK, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { fileTypeIcon } from '@/design-system/lib/file-type-icon'
 
@@ -45,6 +47,29 @@ const PROGRESS_STATUS_MAP = {
 const AVATAR_SIZE = 48
 const ICON_PX = 16
 
+/** 收得起來的列:文字一欄(最窄 = KeepWide 那一格)、列尾一欄(先拿到全寬,不夠時縮) */
+const KEEP_ROOM_COLUMNS = { gridTemplateColumns: 'minmax(min-content, 1fr) minmax(0, max-content)' } // 只有這裡用,寫在行內(省一條全站樣式)
+/**
+ * 文字那一欄最窄留多寬:一串看不見的字(說明一行的寬、最多 4rem;沒有說明 = 檔名、最多 2em),疊在文字那一格、高 0。
+ * 字用 CSS 畫,不進 DOM 文字(讀屏、測試找字只看到真的那一個;同 data-table-filter-group.tsx 的 fit)。
+ * 說明不是純文字時讀不到有多寬 → 用一串一定超過上限的字 = 留滿 4rem。
+ * `justifySelf`:這一格自己的寬就是要留的寬(不寫會被撐到 4rem)。列尾那一排拿它算放得下幾顆(`_plain-actions.tsx` `roomOf`)。
+ */
+const KeepWide = ({ text, description }: { text: React.ReactNode; description: boolean }) => (
+  <span
+    aria-hidden
+    className={cn('invisible col-start-1 row-start-1 h-0 overflow-hidden whitespace-nowrap before:content-[attr(data-fit)]', description && 'text-[length:var(--font-caption-size)]')}
+    style={{ maxWidth: description ? '4rem' : '2em', justifySelf: 'start' }}
+    data-fit={typeof text === 'string' || typeof text === 'number' ? text : 'M'.repeat(16)}
+  />
+)
+/**
+ * 卡片最外層:收掉的那幾顆有多寬就補多寬,整張卡要的寬一直是全部攤開那麼寬 —— 不補的話,放在依內容決定寬度的容器裡,收了就跟著變窄,外面再放寬也放不回來。
+ * 墊片跟工具列同一條(styles/base.css `data-action-bar-room`),寬由列尾那一排改寫,起點 0;間隔 = 這一層的 gap-2。
+ */
+const KEEP_FOLDED_ROOM = { 'data-action-bar-room': '' }
+const KEEP_FOLDED_STYLE = { '--action-bar-room': '0px', '--action-bar-gap': '0.5rem' } as React.CSSProperties
+
 export interface FileItemProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   name: string
   /**
@@ -69,6 +94,10 @@ export interface FileItemProps extends Omit<React.HTMLAttributes<HTMLDivElement>
   /** rich mode: 檔案大小、狀態訊息。compact: 只有 error 才顯示。 ReactNode 支援 inline clickable link(如「查看紀錄」)。 */
   description?: React.ReactNode
   thumbnailSrc?: string
+  /**
+   * 列尾的動作鈕:直接給 `<Button variant="text" size="xs" iconOnly>`(可包 Fragment)。放不下時從最後一顆起收進末端「⋯」;
+   * 外面包了一層、或不是 `<Button>` 的照原樣畫、不收(file-item.spec.md「Actions」)。
+   */
   actions?: React.ReactNode
   onClick?: () => void
   /** 整列 primary action 的 accessible name；沒傳 → I18nProvider `file-item.actionAriaLabel(name)` → 預設 `開啟 {name}`。 */
@@ -190,7 +219,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // → 只有傳了 onClick 的列 / 卡才有滑過底色;沒傳就沒有(✓→下載鈕的換位照舊,那顆鈕有自己的滑過色)。
     // 換上什麼色依「平常底色」配對(tokens/color/color.spec.md「Hover 換色配對總則」),直接寫在下方各 mode 的 cn() 裡、
     // 跟靜止底同一次呼叫 —— scripts/gates/static/hover-own-pair-invariant.mjs 才看得到這一對:
-    //   rich + form 卡片 bg-surface(「底」)→ 底不換,疊一層 bg-interaction-hover
+    //   rich + form 卡片 bg-surface(「底」)→ 底不換,疊一層「bg-interaction-hover」
     //   compact 小膠囊 bg-secondary → 換成自己的下一階 「bg-secondary-hover」
     //   透明的列(compact 有進度條、upload-manager 的列)→ 換成 bg-neutral-hover
     // 不加按住(active:)那一階:列按下不深一階(user 2026-09-25「不用吧？通常只有按鈕才這樣做吧？」,待辦總帳 N4;規則在 file-item.spec.md「滑過」)。
@@ -234,33 +263,38 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
       status === 'completed' && onDownload ? { icon: Download, onClick: onDownload, label: t('file-item', 'download', (fileName: string) => `下載 ${fileName}`)(name) } :
       status === 'error' && onRetry        ? { icon: RotateCw, onClick: onRetry,    label: t('file-item', 'retry', (fileName: string) => `重試 ${fileName}`)(name) } :
       null
+    // 用鍵盤按了、狀態跟著換掉(重試 → 傳送中):鈕留在原處當「可聚焦的停用」,焦點離開才收(file-item.spec.md「用鍵盤按重試」)
+    const [pressed, setPressed] = React.useState<typeof hoverAction>(null)
+    const slotAction = hoverAction ?? pressed
 
-    const statusSlot = statusConfig ? (
+    const statusSlot = statusConfig || slotAction ? (
       <span
         className="relative inline-flex items-center justify-center shrink-0"
         style={{ width: slotHw, height: slotHw }}
       >
         {/* Passive 狀態 icon:預設可見;若有 hover-swap,row-hover 時瞬間隱藏、換上操作鈕(不淡出;
             tokens/motion/motion.spec.md「hover 回饋不做過渡」,2026-09-26 延伸到滑過才出現的按鈕,待辦總帳 L9 / N4(3)) */}
-        <statusConfig.icon
+        {statusConfig && <statusConfig.icon
           size={ICON_PX}
           className={cn(
             'shrink-0',
             statusConfig.color,
             // 2026-07-05 D4:鍵盤 focus 同步觸發 swap(:has(:focus-visible),對齊 item-anatomy SUFFIX_HOVER_REVEAL_BY_GROUP SSOT)
-            hoverAction && 'group-hover/row:opacity-0 group-has-[:focus-visible]/row:opacity-0',
+            slotAction && 'group-hover/row:opacity-0 group-has-[:focus-visible]/row:opacity-0',
           )}
           aria-hidden
-        />
+        />}
         {/* Active action:row-hover 時瞬間出現(不淡入,同上;rich + compact 同 Button xs 統一) */}
-        {hoverAction && (
+        {slotAction && (
           <Button
             variant="text"
             size="xs"
             iconOnly
-            startIcon={hoverAction.icon}
-            aria-label={hoverAction.label}
-            onClick={() => hoverAction.onClick()}
+            startIcon={slotAction.icon}
+            aria-label={slotAction.label}
+            disabled={!hoverAction}
+            onClick={(e) => { setPressed(e.currentTarget.matches(':focus-visible') ? slotAction : null); slotAction.onClick() }}
+            onBlur={() => setPressed(null)}
             className="absolute inset-0 opacity-0 group-hover/row:opacity-100 group-has-[:focus-visible]/row:opacity-100"
           />
         )}
@@ -273,6 +307,13 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // ItemContent 是 flex-1,已把 suffix 推到右緣)→ 像素相等。hoverReveal 預設 false,
     // 不干擾本檔自有的 statusSlot hover-swap 機制(group-hover/row 系)。
     // 2026-12-09:rich + 有說明時對齊盒改成兩行字的高(下方 ROW_END_BLOCK_WHEN_DESCRIBED);其餘仍是一行高。
+    // 列尾的動作鈕放不下時收進末端「⋯」(file-item.spec.md「Actions」的「放不下時收進「⋯」」;哪些收、選單項照什麼 = bulk-action-bar.spec.md「寬度邊界」同一份)。
+    // 「放不下」= 檔名底下那行(檔案大小)要折行了:文字欄的下限 = 說明一行的寬、最多 4rem(長句照舊折行),檔名不算在內(照舊先縮)。
+    // 沒有那一行時改看檔名:至少留 2em = 一個字加刪節號。
+    // 沒有收得起來的鈕(產品外面包了一層、只有一顆圖示鈕)→ 原樣畫,列尾照舊不縮。
+    // 動作那一格最窄留一顆「⋯」的寬:寬是 0 時收合量不到,會整排留著。
+    const actionNodes = flattenChildren(actions)
+    const collapses = canCollapseActions(actionNodes)
     const suffix = (
       <ItemSuffix
         // 列的右端後綴:與檔名 / 說明的最小距離 = 列的右內距(2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)。
@@ -287,6 +328,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           // 緊貼進度條的那一行 → 列尾每一顆鈕的焦點框往內(見上方 rowEndAboveBar;外層元件承擔往內的決定,
           // 鈕本身維持預設往外 —— focus-canonical.md「同一個底層元件被另一個元件放進貼邊的位置」,寫法同 tag.tsx 頭像槽)
           rowEndAboveBar && '[&_*:focus-visible]:focus-ring-inset',
+          collapses && 'm-0 min-w-0',
         )}
       >
         {status === 'uploading' && isRich && (
@@ -302,7 +344,9 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
             看的是「點到什麼」、不是「點在 `actions` 那一層」:`{progress}%`、被動狀態圖示、`actions` 裡的字都是唯讀 metadata,
             item-anatomy「suffix 可以塞什麼」表明寫「不搶 row click target」= 點它仍該開整列。
             ItemSuffix 是一行高格子(styles/base.css `line-slot`),24 高的鈕在格子裡置中溢出、不撐高 compact 列。 */}
-        {actions && (
+        {collapses ? (
+          <RowActions nodes={actionNodes} data-file-item-actions="" className="inline-flex min-w-[var(--field-height-xs)] items-center gap-2" />
+        ) : actions && (
           <span
             data-file-item-actions=""
             className="inline-flex items-center gap-2"
@@ -318,21 +362,25 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // typography:scanning mode(file-item.spec.md「Typography」)—— label body(14/1.3) + desc caption(12/1.3);
     // row 本身加 `leading-compact` 配合 scanning idiom(同 MenuItem row)。
     const contentRow = (
-      <div className="flex items-start gap-2">
+      // 收得起來的列用格線分開兩件事(只有 max-width 做不到,2026-12-27):
+      //   「最窄留多寬」= KeepWide 那一串看不見的字(說明一行的寬、最多 4rem;沒有說明 = 檔名、最多 2em),高 0、不佔位;
+      //   「自己要多寬」= 檔名與說明的全寬(ItemContent 裡那一欄 minmax(0,1fr):算最窄時是 0、算自己要多寬時是整串字)加按鈕全寬 —— 放在依內容決定寬度的容器裡時照這個寬。
+      <div className={cn('gap-2 items-start', collapses ? 'grid' : 'flex')} style={collapses ? KEEP_ROOM_COLUMNS : undefined}>
         <ItemContent
+          className={collapses ? 'col-start-1 row-start-1 grid grid-cols-[minmax(0,1fr)]' : undefined}
           label={name}
           description={showDesc ? description : undefined}
           mode="scanning"
           descriptionTone={status === 'error' ? 'error' : 'secondary'}
         />
         {suffix}
+        {collapses && <KeepWide text={showDesc ? description : name} description={showDesc} />}
       </div>
     )
 
     // a11y nested-interactive contract:row 含 hover-swap / trailing action buttons，故 row
     // 本身不可設 role=button + tabIndex。Primary keyboard path 由下方 sibling native button
     // 承接；mouse 仍由 row onClick 承接，兩者皆呼叫同一 callback。
-    const rowA11y = {}
     // 整列的點擊:portal 冒上來的不算、落在列裡的控件上的不算(那些自己做事;BL-214 起它們不擋冒泡)
     const handleRowClick = onClick
       ? (e: React.MouseEvent<HTMLElement>) => { if (pressLandedInDom(e) && !pressLandedOnInner(e, ROW_OWN_CLICK)) onClick() }
@@ -408,9 +456,9 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
             className,
           )}
           // 外面的 style 先放、列自己的內距後放:左右內距與列尾後綴的最小距離同一個來源(fileItemRowPadX),不讓外面蓋掉
-          style={{ ...style, paddingInline: fileItemRowPadX(surface) }}
+          style={{ ...style, ...(collapses && KEEP_FOLDED_STYLE), paddingInline: fileItemRowPadX(surface) }}
           onClick={handleRowClick}
-          {...rowA11y}
+          {...(collapses && KEEP_FOLDED_ROOM)}
           {...props}
         >
           {keyboardPrimaryAction}
@@ -479,9 +527,9 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           className,
         )}
         // 外面的 style 先放、列自己的版面後放:內距與進度條的左右 / 底、焦點框的挖空是同一組數字(compactBarInset),外面蓋掉其中一個就對不齊
-        style={{ ...style, paddingInline: compactPadX, ...compactPadBlock, ...ringCutout }}
+        style={{ ...style, ...(collapses && KEEP_FOLDED_STYLE), paddingInline: compactPadX, ...compactPadBlock, ...ringCutout }}
         onClick={handleRowClick}
-        {...rowA11y}
+        {...(collapses && KEEP_FOLDED_ROOM)}
         {...props}
       >
         {keyboardPrimaryAction}

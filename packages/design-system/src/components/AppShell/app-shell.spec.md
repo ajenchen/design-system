@@ -234,6 +234,8 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 | 顯示方式 | 系統每次現算 | 並排 / 浮層 / 暫藏(只有 Menu)/ 關閉(`layout-model.ts` `PanelDisplay`;U:9、U:20-26) |
 | 寬度紀錄 | 只有使用者調整寬度 | 每個面板、每種內容類型一份(第 7 點;U:66-67、D:19) |
 
+**藏起再打開 ≠ 關閉**:整個 AppShell 或單一面板被 React `Activity` 藏起、或因 `Suspense` 換成載入中,再出現時是同一個面板 —— 內容(打到一半的字)、捲動、寬、開著的 Menu 浮層都照藏之前,不重新掛載。藏著時產品改了開關、拿掉面板,照改過的算。
+
 ### 3. 誰並排 —— 放得下就並排,沒有任何固定門檻
 
 視窗寬度、面板開關或顯示內容改變時,依 **Right panel → AI agent → Menu** 安排已開啟的面板(U:20)。每一步:視窗寬 − Main 最小寬 − 已決定並排面板的最小寬 ≥ 這個面板的最小寬 → 並排;**只看最小寬,不看初始寬或使用者設的寬**(U:21)。
@@ -286,7 +288,7 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 ### 8. 水平捲動
 
 Main 與已決定並排面板的最小寬(+ 細列)合計超過視窗寬 → 各自維持最小寬,**整個殼水平捲動**;捲動延伸出的空間**不**增加判斷並排時的可用寬(U:27)。Main 永遠不被壓到最小寬以下(U:5)。殼**裡面**並排的幾塊放不下時換到下一列,另住 `../Columns/columns.spec.md`(BL-724;看那一區自己的寬,本節只管四區)。
-- 捲動住在 AppShell 根節點裡唯一一層捲動容器(水平可捲、垂直不捲;根節點本身不捲,是浮層與遮罩的定位基準);body 不捲;垂直捲動照舊在各區自己裡面 —— 不會出現兩條垂直捲軸(AI 推導,見下方「Main slot」捲動歸屬)。浮層與遮罩釘在看得到的視窗範圍,不跟著捲走(AI 推導:浮層上限以視窗寬計,U:59)。
+- 捲動住在 AppShell 根節點裡唯一一層捲動容器(水平可捲、垂直不捲;根節點本身不捲,是浮層與遮罩的定位基準;根節點連程式也捲不動,用 `overflow-clip`、不用 `overflow-hidden`,表單驗證把欄位捲進畫面時頁首才不會被捲走,AI 推導 2026-12-27);body 不捲;垂直捲動照舊在各區自己裡面 —— 不會出現兩條垂直捲軸(AI 推導,見下方「Main slot」捲動歸屬)。浮層與遮罩釘在看得到的視窗範圍,不跟著捲走(AI 推導:浮層上限以視窗寬計,U:59)。
 - **使用者要求的 Right 一定端到眼前**(AI 推導,依原則 D:31;user 規格沒寫):Right 放不下仍並排,殼水平捲時新開的 Right 可能落在看得到的範圍右邊、只露出一截(連 × 都看不到)。所以使用者**主動要求** Right 顯示內容(打開它、`requestAside`;第 4 點)之後,若它沒有整個在看得到的範圍裡,AppShell 把自己的捲動容器捲到 Right 整個看得到(右緣對齊看得到的右緣;只捲 AppShell 的捲動容器,不連帶捲頁面)。視窗變化、內容自己變不算要求,不捲。機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` S19(800、只開 Menu,按「顯示詳情」→ Right 右緣 ≤ 視窗右緣)。
 - **消費者指引**(user D:8 原話「消費者在設定各個元素的最小寬度時,其實應該盡量設定得讓水平捲軸在 desktop web 幾乎不會出現」):照本節規則,只有「Right 放不下仍並排」與「視窗比 Main 最小寬(+ 細列)還窄」兩種情況會捲(AI agent、Menu 放不下時變浮層或暫藏,不會撐出捲動),所以只要 **Main 最小寬 + 細列寬 + 每一種 Right 內容的最小寬 ≤ 產品要支援的最窄 desktop 版面寬**,就不會捲(AI 由規則推導)。例:user 例子 Main 600 + Right 250 → 版面寬 < 850 才會捲。
 
@@ -347,7 +349,7 @@ Main 與已決定並排面板的最小寬(+ 細列)合計超過視窗寬 → 各
 - 只有並排一種形態(第 3 點)。`primary-sidebar`:右側頂天立地(同 Sidebar 對稱);`primary-header`:在 Header 下方(不 underlap header,跟 sidebar 同高)。
 - 參數(標題、寬度、分頁、右側操作、底部區、body 內距)見「API skeleton」;可拖寬(左緣 `ResizeHandle`)。
 - **Scroll ownership**:body 包 `<ScrollArea>` + `min-h-0`,自己捲;整頁不捲(「Main slot」同名條)。
-- 收起時焦點在面板裡(×、面板裡按 ⌘.)→ 還給開啟它的元素;開啟者不在了 → 後備 `#app-shell-main`(全 DS 一支 `../../lib/overlay-focus-return.ts`,WCAG 2.4.3)。焦點在面板外時不搬。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-aside-return / F-aside-fallback。
+- 收起時焦點在面板裡(×、面板裡按 ⌘.)→ 還給開啟它的元素(從小面板、選單裡打開的:那一層還開著 → 裡面那一顆,收了 → 它的觸發鈕);開啟者不在了 → 後備 `#app-shell-main`(全 DS 一支 `../../lib/overlay-focus-return.ts`,WCAG 2.4.3)。焦點在面板外時不搬。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-aside-return / F-aside-fallback。
 
 ---
 
@@ -399,7 +401,7 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 | **Skip-to-main link** | `Tab` 第一站 focus 「跳到主要內容」連結 → `main`(見下) | A11y WCAG 2.4.1 bypass blocks;對齊 Atlassian Layout skip-link([來源](https://atlassian.design/components/page-layout/examples)) |
 
 - **`⌘B`** 由 Sidebar 自己接,AppShell **不重複 register**;住在 AppShell 裡的 `<Sidebar>` 把版面的開關處理登記回 `SidebarProvider`,所以照「版面規則」§3 走。
-- **`⌘.`** 由 AppShell 自己接。輸入法組字中、modal 開著時不接,與 ⌘B 同兩條;例外也相同:焦點在自己的 Menu 浮層裡時照接,Right panel 開著就收起、關著就打開(`../Sidebar/sidebar.spec.md`「持久化與快捷鍵」;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` K-cmddot-modal、K-cmddot-menu);焦點在輸入框裡仍會觸發(跟 ⌘B 不同)。
+- **`⌘.`** 由 AppShell 自己接。輸入法組字中、modal 開著時不接,與 ⌘B 同兩條;例外也相同:焦點在自己的 Menu 浮層裡時照接,Right panel 開著就收起、關著就打開(`../Sidebar/sidebar.spec.md`「持久化與快捷鍵」;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` K-cmddot-modal、K-cmddot-menu);焦點在輸入框裡仍會觸發(跟 ⌘B 不同)。這一頁沒有給 `aside` 就不接、不攔:接了畫面沒有反應,開關卻記成開,換到有面板的頁時面板自己打開(K-cmddot-none)。
 - **「跳到主要內容」要是整頁的第一站**:AppShell 外還有可聚焦的東西排在前面(平台 App Bar 在左側 / 上方)時,產品傳 `skipToMain={false}`、把根出口的 `<SkipToMain />` 放在那些東西之前(2026-12-01,BL-140;GOV.UK Design System Skip link「Usually, you should place the skip link immediately after the opening `<body>` tag.」[來源](https://design-system.service.gov.uk/components/skip-link/);閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS7)。
 
 ---

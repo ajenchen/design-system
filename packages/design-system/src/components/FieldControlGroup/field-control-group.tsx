@@ -15,7 +15,7 @@ import type { SizingMode } from '@/design-system/components/Field/field-types'
  *
  * **Naming rationale**(2026-05-04):
  * - Taxonomic 一致:FieldGroup(多 Field 堆疊)/ FieldControlGroup(多 control 接合)— scope 區分
- * - 命名 idiom 一致:與 ButtonGroup 共享 <X>Group 命名(X = field control);但**機制不同** — ButtonGroup 是 gap 分離群組(flex gap-2),本元件才是 「border-collapse」 接合(負 margin 重疊 border)
+ * - 命名 idiom 一致:與 ButtonGroup 共享 <X>Group 命名(X = field control);但**機制不同** — ButtonGroup 是 gap 分離群組(flex gap-2),本元件才是 「邊框相接」 接合(負 margin 重疊 border)
  * - 不撞 RadioGroup/CheckboxGroup(那是 1-question 多 options semantic group)
  *
  * **Behavior canonical**(出處見 field-control-group.spec.md):
@@ -28,7 +28,7 @@ import type { SizingMode } from '@/design-system/components/Field/field-types'
  *   (2026-11-15 前叫 `block`;「尺寸:甲」起全 DS 的撐滿只叫 `width="fill"`,`block` 已移除)
  *
  * **Size**(FCG 不擁有 size API；不傳遞 size 給 children,無 Context Provider / 無 cloneElement;見 spec「Size」段):
- * - children 尺寸完全由 child 自己決定;FCG 只負責 「border-collapse」 接合(border / radius / z-index)
+ * - children 尺寸完全由 child 自己決定;FCG 只負責 「邊框相接」 接合(border / radius / z-index)
  * - Mode A:整個 FieldControlGroup 包進 Field 當 control slot,children 各自讀外層 `<Field>` 的 context size(是 Field 的 context,不是 FCG 的)
  * - Mode B:standalone 用,逐一給每個 child 設 `size`
  *
@@ -100,29 +100,18 @@ const FieldControlGroup = React.forwardRef<HTMLDivElement, FieldControlGroupProp
           // (聚焦那條 → 滑過那條 → 開著那條;2026-11-13 拿 repo 裝的 tailwindcss 4.2.2 編這幾個 class 實看)—— 只寫上一行的話,
           // 聚焦又被滑過的那一格會被滑過那條蓋回 3。下面兩條多帶一個條件、權重較高,不看排序。
           '[&>*:focus-within:hover]:z-[4] [&>*[data-field-open]:hover]:z-[4]',
-          // 停用 = 0,滑過也不抬;認誰、為什麼 → field-control-group.spec.md「停用的那一格」。只看成員自己,不往成員裡面找。
-          // 多帶自己的 `[data-field-control-group]`:權重才高過上面滑過 / 聚焦那幾條,不看樣式表排序。
-          '[&[data-field-control-group]>:is([data-field-mode=disabled],:disabled,[data-disabled-focusable]:not(:focus))]:z-0',
+          // 停用的那一格:最底層、補框、鄰居畫共用的那條線(樣式 → styles/base.css;認誰、為什麼 → field-control-group.spec.md「停用的那一格」)
+          'field-group-disabled',
           // 驗證錯誤的成員,那一圈畫在紅框裡面:鄰居緊貼著,四周沒有空間(focus-canonical.md「問題二」;什麼時候畫 → field.spec.md「Error × focus 疊加 canonical」)
           '[&>[aria-invalid=true]:focus-visible:not([data-pointer-focus]):not(:read-write)]:focus-ring-inset-in-border [&>[aria-invalid=true][data-field-open][data-field-keyboard-open]]:focus-ring-inset-in-border',
           // border overlap(重疊一個欄位框寬,讀 --field-border-width;2026-11-25 前寫死 -ml-px,值不變)
           '[&>*+*]:-ml-[var(--field-border-width)]',
-          // 共用的那條線只畫一次(field-control-group.spec.md「共用的那條線只畫一次」):線由疊在上面的那一格畫(層級 = 上面那幾條 z-index),
-          // 被蓋住的那一格把自己那 1px 整欄裁掉(`seam-yield-*`,styles/base.css;框與底一起,底色、框色、大小都不碰)。只有深色會裁:淺色的底不透明,上面那格本來就蓋得住。兩邊都要有看得見的框才裁 —— `framed-control` 記號不夠:唯讀欄位、主要按鈕(text-on-emphasis)、按下的切換鈕
-          // 有記號但框是透明的(停用時例外:下面 K12 那條補上框);aria-disabled 的按鈕整顆變淡,線會跟著淡掉。停用的在最底層:被滑過也不算抬高,旁邊沒停用的那格在它上面。
-          // 左邊那格讓右欄(右邊疊在上面;左邊被滑過 / 聚焦 / 開著、或右邊停用時換左邊在上面,除非右邊正聚焦 / 開著)
-          '[&>.framed-control:not([data-field-mode=readonly],:is(.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):not(:disabled,[data-disabled-focusable])):has(+.framed-control:not([data-field-mode=readonly],:is(.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):not(:disabled,[data-disabled-focusable]))):not(:is(:hover,:focus-within,[data-field-open],:has(+:is([data-field-mode=disabled],:disabled,[data-disabled-focusable]))):not([data-field-mode=disabled],:disabled,[data-disabled-focusable]:not(:focus)):not(:has(+:is(:focus-within,[data-field-open]))))]:seam-yield-right',
-          // 右邊那格讓左欄(左邊疊在上面)
-          '[&>.framed-control:not([data-field-mode=readonly],:is(.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):not(:disabled,[data-disabled-focusable])):is(:hover,:focus-within,[data-field-open],:has(+:is([data-field-mode=disabled],:disabled,[data-disabled-focusable]))):not([data-field-mode=disabled],:disabled,[data-disabled-focusable]:not(:focus))+.framed-control:not([data-field-mode=readonly],:is(.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):not(:disabled,[data-disabled-focusable])):not(:is(:focus-within,[data-field-open]))]:seam-yield-left',
           // border radius — 中間 0,首/尾保留外側 radii
           '[&>*:not(:first-child):not(:last-child)]:rounded-none',
           '[&>*:first-child:not(:last-child)]:rounded-r-none',
           '[&>*:last-child:not(:first-child)]:rounded-l-none',
-          // 停用格的框(K12);為什麼補、兩個主題的顏色為什麼不同 → field-control-group.spec.md「停用的那一格」。灰底照全域 `bg-disabled`,不動。
-          // 認 `framed-control` 記號 = 平常就沒有框的文字鈕不補;多帶自己的屬性 = 權重高過 Button 自己「停用又被滑過 / 按住」的框色
-          '[&[data-field-control-group]>:is([data-field-mode=disabled],button.framed-control:is(:disabled,[data-disabled-focusable]))]:border-[var(--border-on-disabled)]',
-          // 停用的次要、三級按鈕留著平常的底(Button 自己停用時底是透明的,深色的框少疊那一層就比旁邊暗)→ 同一段。按下的切換鈕停用時照 Button 自己的底
-          '[&[data-field-control-group]>button.framed-control:is(:disabled,[data-disabled-focusable]):not(.text-on-emphasis,[aria-pressed=true],[data-state=on])]:bg-surface',
+          // 兩格共用的那條線:深色只由一格畫,跟外框同色(field-control-group.spec.md「共用的那條線」;樣式 → styles/base.css)
+          'seam-row',
           className,
         )}
         data-field-control-group=""
@@ -137,7 +126,7 @@ FieldControlGroup.displayName = 'FieldControlGroup'
 
 // Story auto-compile metadata — Phase 4 migration(2026-05-10 #12 task complete)
 // Per scripts/gates/static/compile-stories.mjs --check。FieldControlGroup is self-contained
-// structural wrapper(「border-collapse」 pattern for Field controls)。
+// structural wrapper(「邊框相接」 pattern for Field controls)。
 // **No own sizes** — 不暴露 size prop(不傳遞給 children,無 Context Provider /
 // 無 cloneElement;children 尺寸自管,見上方 docblock「Size」段),
 // so sizes:{} matches spec frontmatter (no sizes declared)。

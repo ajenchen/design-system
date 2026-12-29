@@ -3,11 +3,17 @@
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「外層帶原物那一區的主題與密度兩軸,拖影長相與修前就地渲染時相同」
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#Collision canonical 「**線畫在哪裡,放開就換到哪裡;沒有線,放開就不換。**」
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**無意圖不得 commit**：沒有合法 target、仍在 source、等價相鄰位置或未跨越 column midpoint」
+// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「提起句照這一趟怎麼提起的念:用鍵盤提起才教移動與放下的鍵;用指標提起,只念放開放下、Esc 取消(拖著的時候那些鍵沒有作用)。」
+// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「後兩種只有指標拖曳,永遠是後者;`'grab'` 兩種都行,由呼叫端用 `pickedUpByPointer` 告訴它」
+// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「一個 `DndContext` 只有一份操作說明:裡面有只能用指標拖的把手(DataTable 的列)時,那顆把手不掛操作說明。」
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**讀屏播報念名稱 + 位置;沒有名稱只念種類 + 位置;永不念內部 id**」
 // @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「`draggable` prop 啟用後整列可拖(無 grip handle,整列就是把手),`PointerSensor` 移動超過 `lib/drag-visual.ts` 的 `DRAG_ACTIVATION_DISTANCE_PX` 才算拖曳,區分 click / drag。」
 // @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「**落點 = 指標底下、看得見的那一列**:被捲動容器裁掉的列不當落點(拖到容器外放開 = 不搬);指標不在任何一列上時看拖影蓋到哪一列,一樣要看得見」
 // @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「位置隨指標每一步重算,指示線、播報、`onDragEnd` 三者同一個目標(BL-178)」
+// @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「**拖到一半、來源那一項被刪掉了**(別人刪了它)→ 不搬:不發事件、念「未變更順序」,拖影與指示線跟著收(同 `SortableList`、DataTable)。只是它的資料夾收起來(停住自動展開了別的、產品又一次只開一個)不算,照樣搬」
 // @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#A11y 預設 「| 空白鍵 / `Enter` | 把手 | 提起(抓取模式)→ `↑` `↓` 按一下移一格(要捲動才到得了的也是;跳過鎖定的列)→ 空白鍵 / `Enter` 放下;`Esc` 取消(drag-canonical.md invariant 7「小型可排序清單的把手」列) |」
+// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**拖曳中的 `Esc` 只取消拖曳,不關外層浮層、不動容器自己的 `Esc`**」
+// @implements packages/design-system/src/patterns/resize-handle/resize-handle.spec.md#a11y 「拖到一半按 `Esc` = 取消:回到開始拖的尺寸、不發 `onValueCommit`,外層浮層不關;放開前再移也不動」
 // ═══════════════════════════════════════════════════════════════════════════
 // 拖曳的執行期契約 —— 真滑鼠、真播報
 // ═══════════════════════════════════════════════════════════════════════════
@@ -53,12 +59,23 @@
 //        不看 storybook-static:DS 原始碼現場打包(scripts/lib/ds-source-harness.mjs)。同一趟帶對照組(SORTABLE_MUTANTS:感測器不給座標函式
 //        = 修前 dnd-kit 一下 25px、捲動時不擋瀏覽器預設、原位不算一格、鎖定的列也當落點)—— 各自必須紅,否則這一段的綠燈是零證據。
 //
+//   (C9) **提起句照這一趟怎麼提起的念**(2026-12-28;drag-canonical.md「共同 invariant」第 7 點):用滑鼠提起念「拖到要放的位置後放開」,用鍵盤提起才教方向鍵、空白鍵、Enter。
+//        修前用滑鼠拖列、欄、清單、樹都教鍵盤的鍵,拖著的時候那些鍵沒有作用;列的把手還掛著「按空白鍵或 Enter 提起」,按了沒有反應。
+//        量表格的列與欄、可排序清單、樹,中英各一次;同一趟帶對照組(PICKUP_MUTANTS),各自剛好紅它的格。同 C3b 用 DS 原始碼現場打包。
+//
+//   (C10) **拖到一半、來源那一列被拿掉 → 不搬**(tree-view.spec.md「Drag and Drop」):別人刪了它、放開時還通知產品搬一筆不存在的,拖影也改寫成內部編號。
+//        修前樹兩樣都有;SortableList 與 DataTable 本來就不搬。真滑鼠拖樹的一列、從外面拿掉它、放開,看送出什麼、念什麼、拖影與落點線收了沒;
+//        同一趟帶「來源還在」與「只是資料夾收起來」(照樣搬一次)那幾格,以及對照組(GONE_MUTANTS)。同 C3b 用 DS 原始碼現場打包。
+//
 //   (C2b) **拖進另一個資料夾要念那個資料夾**(2026-12-03,BL-184):TreeView 最外層的一項拖進展開的資料夾,
-//        放下句 =「已移動項目『Settings』到『Docs』底下,第 3 項,共 3 項」(DragOutcome.destination 的 `{ parent }`;tree-view.tsx treeDropDestination;
+//        放下句 =「已移動項目『Settings』到『Docs』底下，第 3 項，共 3 項」(DragOutcome.destination 的 `{ parent }`;tree-view.tsx treeDropDestination;
 //        2026-12-06 BL-250 乙起與鍵盤移入 / 移出、DataTable 樹狀搬移同一句 movedToParent,修前念「到『Docs』」)。
 //
 //   (C8) **取消之後才放開的那一下不算點擊**(2026-12-25;drag-canonical.md「共同 invariant」第 8 點):拖一列、Esc、隔 200ms 放開,那一列不被選取、不開合。
 //        修前(0.1.0-beta.167 也是)會被選取。
+//   (C10) **拖到一半按 `Esc` 只取消拖曳**(2026-12-28,BL-1450;drag-canonical.md「共同 invariant」第 8 點):不經拖曳套件、自己追指標的
+//        調寬把手(欄寬、側板、AI 面板)與入口鈕,加上走套件的搬欄、分頁、樹、清單。修前調寬不理 Esc、外面的對話框或面板卻關掉;其餘是兩個一起。
+//        焦點一律留在拖曳的東西外面(把手不接焦點;Safari 點按鈕也不移焦點,這裡擋掉 mousedown 的預設動作來模擬)。對照組在同一趟。
 //   (C7) **TreeView 的落點 = 指標底下、看得見的那一列**(BL-178;drag-canonical.md「共同 invariant」第 5 條):
 //        (a) 樹放在會捲動的容器裡,拖到容器下緣外放開 → 沒有落點、順序不變(修前落在被裁掉、看不到的那一列,指示線也畫在容器外);
 //        (b) 由上往下拖到資料夾列的正中 → 放進去(修前只在換列那一刻算一次位置,往下進來永遠停在「之前」);
@@ -84,12 +101,97 @@
 //      `--sortable-only [--root=<dir>]`:只跑 (C3b),不需要 storybook 建置(本機改 SortableList / lib/drag-sortable-list.ts 時用;
 //      範圍內最新依賴的 lane 用 `--root` 量那棵樹;CI 另跑完整的)
 //      `--columns-only [--root=<dir>]`:只跑 (C5b),同樣不需要 storybook 建置(本機改欄拖曳時用)
+//      `--escape-only [--root=<dir>]`:只跑 (C10),同樣不需要 storybook 建置(本機改調寬把手、入口鈕、Esc 時用)
+//      `--pickup-only [--root=<dir>]`:只跑 (C9),同樣不需要 storybook 建置(本機改播報時用)
 
-import { statSync } from 'node:fs'
 import { join } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { launchBrowserOrSkip, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, INSTRUMENT_FAIL_MARKER, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowserOrSkip, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, INSTRUMENT_FAIL_MARKER, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { InstrumentError, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
+import { runSourceRows } from '../../lib/ds-source-rows.mjs'
+
+// ── (C10) 拖到一半按 Esc 只取消拖曳(見檔頭)──
+const ESCAPE_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { AgentPanel } from '@/design-system/components/AgentPanel/agent-panel'
+import { AgentFabDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
+import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app-shell'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
+import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
+import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
+import { TreeItem, TreeView } from '@/design-system/components/TreeView/tree-view'
+const w = window as any
+const say = (what: string) => (...args: any[]) => { w.__told.push([what, ...args.filter((v) => typeof v !== 'object')].join(' ')) }
+const COLS: any = ['工單', '負責人', '狀態'].map((h, i) => ({ id: 'c' + i, accessorKey: 'c' + i, header: h, size: 160 }))
+const ROWS = [0, 1, 2].map((r) => ({ id: 'r' + r, c0: '工單' + r, c1: '陳小美', c2: '進行中' }))
+const rowId = (r: any) => r.id
+const table = () => <DataTable columns={COLS} data={ROWS} getRowId={rowId} enableColumnResize onColumnResize={say('欄寬')} />
+const rowNameOfId = (id: string) => id
+const buttonsOutside = () => [...document.querySelectorAll('[data-case] button')] as HTMLElement[]
+const In = ({ children }: any) => { const [open, set] = React.useState(true); return <Dialog open={open} onOpenChange={(v) => { say('關對話框')(); set(v) }}><DialogContent persistentElements={buttonsOutside} onEscapeKeyDown={say('對話框收到 Esc')}><DialogHeader><DialogTitle>編輯工單</DialogTitle></DialogHeader><DialogBody><input data-focus aria-label="名稱" />{children}</DialogBody></DialogContent></Dialog> }
+const CASES: any = {
+  column: () => <In>{table()}</In>,
+  page: table,
+  move: () => <In><DataTable columns={COLS} data={ROWS} getRowId={rowId} enableColumnReorder onColumnReorder={say('搬欄')} /></In>,
+  tabs: () => <In><Tabs defaultValue="全部"><TabsList aria-label="檢視" enableReorder onReorder={say('換分頁')}>{['全部', '進行中', '已結案'].map((v) => <TabsTrigger key={v} value={v}>{v}</TabsTrigger>)}</TabsList></Tabs></In>,
+  tree: () => <In><TreeView aria-label="專案文件" draggable onDragEnd={say('搬項目')}>{['需求', '設計', '上線'].map((v) => <TreeItem key={v} id={v} label={v} />)}</TreeView></In>,
+  list: () => <In><SortableList items={['任務', '狀態', '期限']} onReorder={say('換序')} getItemName={rowNameOfId} itemKind="column">{['任務', '狀態', '期限'].map((v) => <SortableListItem key={v} id={v} dragHandleLabel={'重排' + v}>{v}</SortableListItem>)}</SortableList></In>,
+  panel: () => <div style={{ position: 'relative', display: 'flex', width: 500, height: 600 }}><div style={{ flex: 1 }}>工單清單</div><AgentPanel hostMinWidth={400} onWidthCommit={say('面板寬')} onClose={say('關面板')}><input data-focus aria-label="問助理" /></AgentPanel></div>,
+  aside: () => <div style={{ width: 1200, height: 600 }}><AppShell mainMinWidth={400} asideOpen onAsideOpenChange={say('關側板')} aside={<AppShellAside title="工單細節" onWidthCommit={say('側板寬')}><input data-focus aria-label="備註" /></AppShellAside>}>工單清單</AppShell></div>,
+  fab: () => <div style={{ position: 'fixed', inset: 0 }}><AgentFabDock onPlacementChange={say('入口鈕換位置')} onClick={say('開面板')} /><In /></div>,
+}
+const root = createRoot(document.getElementById('root')!)
+let n = 0
+w.__show = (id: string) => { w.__told = []; root.render(<TooltipProvider key={n++}><div data-case={id}>{CASES[id]()}</div></TooltipProvider>) }
+root.render(<p data-harness-ready="">ready</p>)
+`
+const HANDLE = '[role="separator"][aria-valuenow]', DIALOG_ESCAPE = ['對話框收到 Esc', '關對話框']
+const ESCAPE_ROWS = [
+  { id: 'column', what: '對話框裡拖欄寬', at: HANDLE, by: [60, 0], next: DIALOG_ESCAPE },
+  { id: 'page', what: '頁面上拖欄寬', at: HANDLE, by: [60, 0], next: [], back: true },
+  { id: 'panel', what: '蓋在頁面上的 AI 面板拖寬', at: HANDLE, by: [-40, 0], next: ['關面板'] },
+  { id: 'aside', what: '側板拖寬', at: HANDLE, by: [-60, 0], next: [] },
+  { id: 'fab', what: '對話框開著,拖 AI 入口鈕', at: '[data-case] button[aria-haspopup="menu"]', by: [-160, -160], next: DIALOG_ESCAPE },
+  { id: 'move', what: '對話框裡搬欄', at: '[role="columnheader"][data-column-id="c0"]', by: [200, 0], next: DIALOG_ESCAPE },
+  { id: 'tabs', what: '對話框裡搬分頁', at: '[role="tab"]', by: [60, 0], next: DIALOG_ESCAPE },
+  { id: 'tree', what: '對話框裡搬樹的項目', at: '[data-tree-row]', by: [0, 40], next: DIALOG_ESCAPE },
+  { id: 'list', what: '對話框裡搬清單的列', at: '[data-sortable-list-handle]', by: [0, 40], next: DIALOG_ESCAPE },
+].map(({ id, what, at, by, next, back }) => ({ id, group: ['move', 'tabs', 'tree', 'list'].includes(id) ? 'drag' : 'size', show: id, what: `${what}到一半按 Esc → 回到原來的樣子、不通知,外面不關;放開前再移也不動;再按一次才輪到外面${back ? ';拖回原點放開也不通知' : ''}`,
+  run: async ({ page, d }) => {
+    const focus = page.locator('[data-focus]'), read = () => page.evaluate((at) => { const el = document.querySelector(at), r = el?.getBoundingClientRect(); return { is: el ? `${el.getAttribute('aria-valuenow')} ${Math.round(r.x)},${Math.round(r.y)}` : '不見了', told: window.__told.splice(0) } }, at)
+    await d.settle(); if (await focus.count()) await focus.focus()
+    await page.evaluate(() => { document.onmousedown = (e) => { if (!e.target.closest('input')) e.preventDefault() } })
+    const was = await read(), box = await page.locator(at).first().boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2, bad = []
+    const to = async (part) => { await page.mouse.move(x + by[0] * part, y + by[1] * part, { steps: 6 }); await d.settle() }
+    const same = async (when, told = []) => { const now = await read(); if (now.is !== was.is || now.told.join() !== told.join()) bad.push(`${when}:${now.is}(原本 ${was.is})、收到「${now.told.join('、')}」`) }
+    await page.mouse.move(x, y); await page.mouse.down(); await to(1)
+    if ((await read()).is === was.is && !await page.evaluate(() => /已提起|移到|可放置/.test([...document.querySelectorAll('[data-drag-live-region]')].map((el) => el.textContent).join('')))) throw new InstrumentError(`${what}沒有拖動`)
+    await page.keyboard.press('Escape'); await d.settle(); await same('按 Esc')
+    await to(1.5); await same('再移')
+    await page.mouse.up(); await d.settle(); await same('放開')
+    await page.mouse.move(2, 2); await d.settle()
+    if (back) { await page.mouse.move(x, y); await page.mouse.down(); await to(1); await to(0); await page.mouse.up(); await d.settle(); await same('拖回原點放開') }
+    await page.keyboard.press('Escape'); await d.settle()
+    const told = await page.evaluate(() => window.__told.splice(0)); if (told.join() !== next.join()) bad.push(`第二次 Esc 收到「${told.join('、')}」`)
+    return [!bad.length, bad.join(' | ') || '都對']
+  } }))
+const RESIZE = 'patterns/resize-handle/resize-handle.tsx', ESCAPE = 'lib/overlay-escape.ts'
+const ESCAPE_MUTANTS = [
+  { id: 'drag-no-hold', group: 'drag', what: '走套件的拖曳不收下 Esc(修前:焦點在容器外就找不到)', file: 'lib/drag-announcements.ts', red: ['move', 'tabs', 'tree', 'list'], apply: (s) => replaceOnce(s, /dragging \? holdEscapeForDrag\(\) : undefined/, 'undefined') },
+  { id: 'resize-ignores-escape', group: 'size', what: '調寬把手不理 Esc(修前)', file: RESIZE, red: ['column', 'page', 'panel', 'aside'], apply: (s) => replaceOnce(s, /const release = holdEscapeForDrag\(\(\) => \{/, 'const release = () => {}; void (() => {') },
+  { id: 'resize-moves-on', group: 'size', what: '取消之後放開前再移,尺寸又跟著動', file: RESIZE, red: ['column', 'page', 'panel', 'aside'], apply: (s) => replaceOnce(s, / \|\| cancelled\) return\n/, ') return\n') },
+  { id: 'never-released', group: 'size', what: '拖完還一直收著 Esc,對話框再也關不掉', file: RESIZE, red: ['column', 'page', 'panel', 'fab'], apply: (s) => replaceOnce(s, /release\(\); setDragging\(false\)/, 'setDragging(false)') },
+  { id: 'table-keeps-width', group: 'size', what: '欄寬回到原點卻多記一筆,通知一次(修前拖回原點就會)', file: 'components/DataTable/data-table.tsx', red: ['column', 'page'], apply: (s) => replaceOnce(s, /if \(before && liveColumnResizeRef\.current\) table\.setColumnSizing\(before\)/, '') },
+  { id: 'fab-own-key', group: 'size', what: '入口鈕自己聽 Esc、沒有收下(修前)', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['fab'], apply: (s) => replaceOnce(s, /release = holdEscapeForDrag\(onEscape\)/, "window.addEventListener('keydown', onEscape, { once: true })") },
+  { id: 'dialog-told', group: 'size', what: '拖曳用掉的那一下,對話框還是通知產品', file: ESCAPE, red: ['column', 'fab'], apply: (s) => replaceOnce(s, /\n {4}if \(notEscapeForLayers\(event\)\) return\n {4}const content/, '\n    const content') },
+  { id: 'panel-takes-it', group: 'size', what: 'AI 面板比拖曳先收到 Esc、把自己關掉', file: ESCAPE, red: ['panel'], apply: (s) => replaceOnce(s, /if \(notEscapeForLayers\(event\)\) return\n {6}const region/, "if (event.key !== 'Escape') return\n      const region") },
+]
+const escapeCode = process.argv.some((a) => ['--sortable-only', '--columns-only', '--pickup-only'].includes(a)) ? 0
+  : await runSourceRows({ name: 'drag-escape', harness: ESCAPE_HARNESS, rows: ESCAPE_ROWS, mutants: ESCAPE_MUTANTS, selftest: true, lanes: 2 })
+if (process.argv.includes('--escape-only')) process.exit(escapeCode)
 
 // ── (C3b) 小型可排序清單:按一下 = 移一格(見檔頭)──
 const SORTABLE_HARNESS = `
@@ -97,6 +199,9 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
+import { TreeItem, TreeView } from '@/design-system/components/TreeView/tree-view'
+import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
+import { EN_US_LABELS } from '@/design-system/lib/i18n/en-us'
 import * as tabsStories from '@/design-system/components/Tabs/tabs.stories'
 import * as tableStories from '@/design-system/components/DataTable/data-table.stories'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
@@ -148,6 +253,28 @@ const PINNED_LEFT = ['number', 'task']
 const NO_PINS = []
 const PINNED_ROWS = [{ number: 'T-1', task: '確認需求', owner: '陳小美', status: '進行中', due: '2026-12-31', priority: '高', hours: '8', team: '產品', updated: '2026-12-01', note: '待確認' }]
 function StoryScene({ story }) { return story.render() }
+// 提起句(C9):同一張表列、欄都能拖
+const PICKUP_ROWS = ['確認需求', '畫設計稿', '串接付款'].map((task, i) => ({ id: 'row_' + i, number: 'T-' + (i + 1), task, owner: '陳小美', status: '進行中', due: '2026-12-31' }))
+const PICKUP_COLUMNS = PINNED_TABLE_IDS.map((id) => ({ id, accessorKey: id, header: id, meta: { width: 160 } }))
+const rowIdOf = (row) => row.id, rowNameOf = (row) => row.original?.task ?? row.task
+const noop = () => {}
+// 拖到一半、來源那一列被拿掉(C10):window.__remove 從外面拿掉一列
+function GoneTree() {
+  const [names, setNames] = React.useState(['需求', '設計', '上線', '驗收'])
+  window.__remove = (name) => setNames((prev) => prev.filter((n) => n !== name))
+  return <div style={{ width: 280 }}><TreeView aria-label="專案文件" draggable onDragEnd={(e) => window.__reorders.push(e.sourceId + ' ' + e.position + ' ' + e.targetId)}>{names.map((name) => <TreeItem key={name} id={'node_' + name} label={name} />)}</TreeView></div>
+}
+// 同上,來源在資料夾裡。one = 一次只開一個資料夾(停住自動展開「設計」,「規格」就收起來);window.__fold 從外面收起一個
+function GoneFolders({ one }) {
+  const [open, setOpen] = React.useState(() => new Set(one ? ['node_規格'] : ['node_規格', 'node_設計']))
+  const [names, setNames] = React.useState(['需求規格', '測試計畫'])
+  window.__remove = (name) => setNames((prev) => prev.filter((n) => n !== name))
+  window.__fold = (name) => setOpen((prev) => new Set([...prev].filter((id) => id !== 'node_' + name)))
+  return <div style={{ width: 280 }}><TreeView aria-label="專案文件" draggable expandedIds={open} onExpandedChange={(ids) => setOpen(one ? new Set([...ids].slice(-1)) : ids)} onDragEnd={(e) => window.__reorders.push(e.sourceId + ' ' + e.position + ' ' + e.targetId)}>
+    <TreeItem id="node_設計" label="設計"><TreeItem id="node_首頁稿" label="首頁稿" /></TreeItem>
+    <TreeItem id="node_規格" label="規格">{names.map((name) => <TreeItem key={name} id={'node_' + name} label={name} />)}</TreeItem>
+  </TreeView></div>
+}
 const SCENES = {
   list: () => <Fields names={NAMES} />,
   locked: () => <Fields names={NAMES} locked={['編號']} />,
@@ -163,12 +290,20 @@ const SCENES = {
   'mid-both': () => <SmallTable initial={PINNED_TABLE_IDS} initialPins={['task']} initialEndPins={['status']} />,
   'pins-own-order': () => <SmallTable initial={PINNED_TABLE_IDS} initialPins={['status', 'number']} />,
   'wide-source': () => <div style={{ width: 1000 }}><SmallTable initial={PINNED_TABLE_IDS} initialPins={NO_PINS} widths={WIDE_FIRST} /></div>,
+  'pickup-table': () => <div style={{ paddingLeft: 40 }}><DataTable columns={PICKUP_COLUMNS} data={PICKUP_ROWS} getRowId={rowIdOf} getRowName={rowNameOf} enableRowDrag onRowReorder={noop} enableColumnReorder onColumnReorder={noop} /></div>,
+  'pickup-tree': () => <div style={{ width: 280 }}><TreeView aria-label="專案文件" draggable onDragEnd={noop}>{['需求', '設計', '上線'].map((name) => <TreeItem key={name} id={'node_' + name} label={name} />)}</TreeView></div>,
+  'gone-tree': () => <GoneTree />,
+  'gone-folders': () => <GoneFolders />,
+  'gone-one-open': () => <GoneFolders one />,
   wide: () => <div style={{ width: 600 }}><SmallTable initial={WIDE_TABLE_IDS} initialPins={NO_PINS} /></div>,
 }
 function Root() {
   const [scene, setScene] = React.useState(null)
+  const [english, setEnglish] = React.useState(false)
   window.__scene = setScene
-  return <main id="ready" style={{ minHeight: 1 }}>{scene ? <div id="stage" key={scene}>{SCENES[scene]()}</div> : null}</main>
+  window.__english = setEnglish
+  const stage = <main id="ready" style={{ minHeight: 1 }}>{scene ? <div id="stage" key={scene}>{SCENES[scene]()}</div> : null}</main>
+  return english ? <I18nProvider labels={EN_US_LABELS}>{stage}</I18nProvider> : stage
 }
 createRoot(document.getElementById('root')).render(<TooltipProvider><Root /></TooltipProvider>)
 `
@@ -295,7 +430,7 @@ const COLUMN_ROWS = [
 ]
 const COLUMN_LIB = 'components/DataTable/lib/column-drop.ts'
 /** 方向鍵不擋瀏覽器預設:小型清單與表格的欄吃同一處,C3b 與 C5b 各拿它當對照組 */
-const makeNativeScroll = () => mutantFor(SORTABLE_ROOT, 'lib/drag-visual.ts', (src) => replaceOnce(src, /if \(!axis\) return\n    event\.preventDefault\(\)/, 'if (!axis) return'))
+const makeNativeScroll = () => mutantFor(SORTABLE_ROOT, 'lib/drag-visual.ts', (src) => replaceOnce(src, /if \(!axis \|\| hasModifier\(event\)\) return\n    event\.preventDefault\(\)/, 'if (!axis || hasModifier(event)) return'))
 const COLUMN_MUTANTS = [
   { id: 'native-scroll', what: '方向鍵不擋瀏覽器預設(表格自己又橫捲 40px,快按時打斷換欄)', rows: ['key-fast-30'], make: makeNativeScroll },
   { id: 'smooth-scroll', what: '平滑捲過去(還沒停就再按,從半路算下一格)', rows: ['key-fast-120', 'key-fast-30'],
@@ -319,7 +454,7 @@ const COLUMN_MUTANTS = [
   { id: 'walk-column-order', what: '試算表的方向鍵、選取範圍照欄序、不照畫面', rows: ['walk-left', 'walk-right'],
     make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => src.replaceAll('const allCols = columnsOnScreen(table)', 'const allCols = table.getVisibleLeafColumns()')) },
   { id: 'line-elsewhere', what: '線畫在另一側(線與放開對不上)', rows: ['left-past', 'right-past'],
-    make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /side: columnDropSide\(reorderableColumnIdsRef\.current, String\(active\.id\), String\(over\.id\)\)/, 'side: columnDropSide(reorderableColumnIdsRef.current, String(over.id), String(active.id))')) },
+    make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /side: columnDropSide\(reorderableColumnIdsRef\.current, sourceId, targetId\)/, 'side: columnDropSide(reorderableColumnIdsRef.current, targetId, sourceId)')) },
 ]
 /** 跑指定的格,回 [{ id, what, got: { line, order }, pass }] */
 async function runColumns(page, css, mutate, only) {
@@ -394,15 +529,144 @@ async function runColumns(page, css, mutate, only) {
       const sent = await page.evaluate(() => window.__reorders)
       const sentOk = !row.scene || sent.length === (row.line === null ? 0 : 1)
       // 換了位:放下那句念的「第幾項」= 它現在在畫面上第幾欄
-      const said = await page.evaluate(() => [...document.querySelectorAll('[aria-live]')].map((el) => /第 (\d+) 項,共 (\d+) 項/.exec(el.textContent)).find(Boolean)?.slice(1).join('/') ?? null)
+      const said = await page.evaluate(() => [...document.querySelectorAll('[aria-live]')].map((el) => /第 (\d+) 項，共 (\d+) 項/.exec(el.textContent)).find(Boolean)?.slice(1).join('/') ?? null)
       const saidOk = !moved || said === `${order.indexOf(row.source) + 1}/${order.length}`
       results.push({ ...row, got: { line: drawn, order, sent, said }, pass: sentOk && saidOk && drawn === row.line && moved === (drawn !== null) && order.join() === (row.want ?? initial).join() })
     }
   } finally { dispose() }
   return results
 }
+// ── (C9) 提起句照這一趟怎麼提起的念(見檔頭)──
+/** 每格:場景、拖哪一個、用鍵盤還是滑鼠、念的名字。滑鼠 → 不教任何鍵;鍵盤 → 教方向鍵、空白鍵、Enter */
+const PICKUP_ROWS = [
+  { id: 'row-mouse', what: '表格的列,滑鼠', scene: 'pickup-table', hover: '#stage [data-cell-id="row_0:task"]', at: '[data-row-drag-handle][data-hover-row-index="0"]', says: { zh: '列『確認需求』', en: 'row 確認需求' } },
+  { id: 'column-mouse', what: '表格的欄,滑鼠', scene: 'pickup-table', at: '#stage [role="columnheader"][data-column-id="owner"]', says: { zh: '欄位『owner』', en: 'column owner' } },
+  { id: 'column-key', what: '表格的欄,鍵盤', scene: 'pickup-table', key: true, at: '#stage [role="columnheader"][data-column-id="owner"]', says: { zh: '欄位『owner』', en: 'column owner' } },
+  { id: 'list-mouse', what: '可排序清單,滑鼠', scene: 'list', at: '#stage [data-sortable-list-handle]', says: { zh: '欄位『任務』', en: 'column 任務' } },
+  { id: 'list-key', what: '可排序清單,鍵盤', scene: 'list', key: true, at: '#stage [data-sortable-list-handle]', says: { zh: '欄位『任務』', en: 'column 任務' } },
+  { id: 'tree-mouse', what: '樹,滑鼠', scene: 'pickup-tree', at: '#stage [role="row"]', says: { zh: '項目『需求』', en: 'item 需求' } },
+]
+const PICKUP_SENTENCE = {
+  zh: { mouse: (what) => `已提起${what}，拖到要放的位置後放開，按 Esc 取消`, key: (what) => `已提起${what}，用方向鍵移動，按空白鍵或 Enter 放下，按 Esc 取消` },
+  en: { mouse: (what) => `Picked up ${what}. Release to drop, or press Escape to cancel.`, key: (what) => `Picked up ${what}. Use the arrow keys to move, press Space or Enter to drop, or press Escape to cancel.` },
+}
+const TABLE_SOURCE = 'components/DataTable/data-table.tsx', LIST_SOURCE = 'components/SortableList/sortable-list.tsx', TREE_SOURCE = 'components/TreeView/tree-view.tsx'
+const pickupMutant = (file, find, replacement) => () => mutantFor(SORTABLE_ROOT, file, (src) => replaceOnce(src, find, replacement))
+const PICKUP_MUTANTS = [
+  { id: 'table-teaches-keys', what: '表格用滑鼠提起也教鍵盤的鍵(修前)', rows: ['row-mouse', 'column-mouse'], make: pickupMutant(TABLE_SOURCE, /pickedUpByPointer: \(\) => pointerDragRef\.current/, 'pickedUpByPointer: () => false') },
+  { id: 'table-never-teaches', what: '表格的欄用鍵盤提起也不教鍵', rows: ['column-key'], make: pickupMutant(TABLE_SOURCE, /pickedUpByPointer: \(\) => pointerDragRef\.current/, 'pickedUpByPointer: () => true') },
+  { id: 'list-teaches-keys', what: '清單用滑鼠提起也教鍵盤的鍵(修前)', rows: ['list-mouse'], make: pickupMutant(LIST_SOURCE, /pickedUpByPointer: \(\) => byPointerRef\.current/, 'pickedUpByPointer: () => false') },
+  { id: 'list-never-teaches', what: '清單用鍵盤提起也不教鍵', rows: ['list-key'], make: pickupMutant(LIST_SOURCE, /pickedUpByPointer: \(\) => byPointerRef\.current/, 'pickedUpByPointer: () => true') },
+  { id: 'tree-teaches-keys', what: '樹用滑鼠提起也教鍵盤的鍵(修前)', rows: ['tree-mouse'], make: pickupMutant(TREE_SOURCE, /kind: 'item', keyboard: 'none'/, "kind: 'item'") },
+  { id: 'row-handle-describes-keys', what: '列的把手掛著教鍵盤的操作說明(修前)', rows: ['row-mouse'], make: pickupMutant(TABLE_SOURCE, /, 'aria-describedby': undefined \}/, ' }') },
+]
+/** 跑指定的格,回 [{ id, what, got, want, pass }] */
+async function runPickup(page, css, mutate, only) {
+  const code = await bundleDsHarness({ root: SORTABLE_ROOT, harness: SORTABLE_HARNESS, harnessName: 'pickup-harness.tsx', mutate })
+  mutate?.assertApplied()
+  const { dispose } = await mountHarness(page, code, '#ready')
+  const drive = makeDriver(page)
+  const results = []
+  try {
+    await page.addStyleTag({ content: css })
+    for (const row of PICKUP_ROWS.filter((r) => !only || only.includes(r.id))) for (const lang of mutate ? ['zh'] : ['zh', 'en']) {
+      await page.evaluate((english) => { window.__scene(null); window.__english(english) }, lang === 'en')
+      await page.waitForSelector('#stage', { state: 'detached' })
+      await page.evaluate((scene) => window.__scene(scene), row.scene)
+      await page.waitForSelector('#stage', { timeout: 10_000 })
+      await drive.settle()
+      // 提起句之後很快就換成「移到…」:每一句都記
+      await page.evaluate(() => {
+        const region = document.querySelector('[data-drag-live-region]')
+        window.__said = []
+        new MutationObserver(() => window.__said.push(region.textContent)).observe(region, { childList: true, characterData: true, subtree: true })
+      })
+      if (row.hover) await page.hover(row.hover)
+      await drive.settle()
+      const target = page.locator(row.at).first()
+      // 把手上的操作說明:列的把手按鍵沒有反應,不能掛教鍵盤的那一份
+      const described = await target.evaluate((el) => (el.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).map((id) => document.getElementById(id)?.textContent ?? '').join(' '))
+      if (row.key) { await target.focus(); await drive.press('Space') } else {
+        const box = await target.boundingBox()
+        if (!box) throw new InstrumentError(`${row.id}:找不到要拖的東西`)
+        const x = box.x + Math.min(box.width / 2, 40), y = box.y + box.height / 2
+        // 按下去的那一點要真的是它:滑過才出現的把手藏著時也有位置,點會落到底下的列
+        await target.evaluate((el, at) => { window.__grab = { el, ...at } }, { x, y })
+        await drive.waitFor(() => { const { el, x, y } = window.__grab; return el.contains(document.elementFromPoint(x, y)) }, `${row.id}:要拖的東西露出來、按得到`)
+        await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 4, y + 12, { steps: 6 })
+      }
+      await drive.settle()
+      const said = (await page.evaluate(() => window.__said))[0] ?? null
+      if (!said) throw new InstrumentError(`${row.id}:沒有念任何一句,拖曳沒有啟動`)
+      await page.keyboard.press('Escape'); if (!row.key) await page.mouse.up()
+      await drive.settle()
+      const want = PICKUP_SENTENCE[lang][row.key ? 'key' : 'mouse'](row.says[lang])
+      const taught = row.id === 'row-mouse' && /空白鍵|Space/.test(described)
+      results.push({ ...row, what: `${row.what}(${lang === 'zh' ? '中文' : '英文'})`, got: `${said}${taught ? ` + 把手掛著「${described}」` : ''}`, want, pass: said === want && !taught })
+    }
+  } finally { dispose() }
+  return results
+}
+// ── (C10) 拖到一半、來源那一列被拿掉(見檔頭)──
+/** 每格:拖哪一列、拖到哪一列、什麼時候拿掉、拿掉之後指標再不再動;放開後送出什麼、念什麼 */
+const GONE_ROWS = [
+  { id: 'gone-control', what: '來源還在', from: '需求', to: '上線', sent: ['node_需求 after node_上線'], said: '已移動項目『需求』，第 3 項，共 4 項' },
+  { id: 'gone-row-changes', what: '來源不見,底下的列往上補', from: '需求', to: '上線', gone: true },
+  { id: 'gone-same-row', what: '來源不見,底下還是同一列、指標沒動', from: '驗收', to: '需求', gone: true, held: true },
+  { id: 'gone-then-move', what: '來源不見之後指標又動了', from: '驗收', to: '需求', gone: true, move: true },
+  { id: 'gone-in-folder', what: '來源不見,它的資料夾還開著', scene: 'gone-folders', from: '需求規格', to: '首頁稿', gone: true, move: true },
+  // 收起來 ≠ 不見:它還在資料裡,照樣搬
+  { id: 'fold-auto', what: '停住自動展開「設計」、一次只開一個資料夾 → 來源的資料夾收起來', scene: 'gone-one-open', from: '需求規格', to: '設計', inside: true, fold: 'auto', sent: ['node_需求規格 inside node_設計'], said: '已移動項目『需求規格』到『設計』底下，第 2 項，共 2 項' },
+  { id: 'fold-outside', what: '來源的資料夾從外面收起來,指標又動了', scene: 'gone-folders', from: '需求規格', to: '首頁稿', fold: 'outside', move: true, sent: ['node_需求規格 after node_首頁稿'], said: '已移動項目『需求規格』到『設計』底下，第 2 項，共 2 項' },
+]
+const GONE_MUTANTS = [
+  { id: 'end-ignores-gone', what: '放開時不看來源還在不在', rows: ['gone-same-row'], make: pickupMutant(TREE_SOURCE, /if \(over && getDragInfo\(sourceId\) && /, 'if (over && ') },
+  { id: 'over-ignores-gone', what: '拖著時不看來源還在不在(指標一動又畫出落點線)', rows: ['gone-then-move', 'gone-in-folder'], make: pickupMutant(TREE_SOURCE, /if \(!over \|\| !getDragInfo\(sourceId\) \|\| /, 'if (!over || ') },
+  { id: 'ghost-shows-id', what: '拖影留著、改寫成內部編號(修前)', rows: ['gone-row-changes', 'gone-then-move', 'gone-in-folder'], make: pickupMutant(TREE_SOURCE, /const info = getDragInfo\(draggingId\)\n\s*if \(!info\) return null/, 'const info: Partial<NodeInfo> = getDragInfo(draggingId) ?? {}') },
+  { id: 'folded-is-gone', what: '收起來也當成不見', rows: ['fold-auto', 'fold-outside'], make: pickupMutant(TREE_SOURCE, /return nearest && !expandedIds\.has\(nearest\.id\) \? picked : undefined/, 'return undefined') },
+  { id: 'gone-is-folded', what: '資料夾開著卻沒有它,也當成只是收起來', rows: ['gone-in-folder'], make: pickupMutant(TREE_SOURCE, /return nearest && !expandedIds\.has\(nearest\.id\) \? picked : undefined/, 'return nearest ? picked : undefined') },
+]
+/** 跑指定的格,回 [{ id, what, got, pass }] */
+async function runGone(page, css, mutate) {
+  const code = await bundleDsHarness({ root: SORTABLE_ROOT, harness: SORTABLE_HARNESS, harnessName: 'gone-harness.tsx', mutate })
+  mutate?.assertApplied()
+  const { dispose } = await mountHarness(page, code, '#ready')
+  const drive = makeDriver(page)
+  const results = []
+  const rowOf = (name) => page.locator(`#stage [data-tree-row="node_${name}"]`)
+  // 拖影(掛在 body)寫的字、樹上畫了幾條落點線
+  const drawn = () => page.evaluate(() => ({ ghost: document.querySelector('[data-drag-overlay-portal]')?.textContent.trim() ?? '', lines: document.querySelectorAll('#stage [role="treegrid"] .bg-primary').length }))
+  try {
+    await page.addStyleTag({ content: css })
+    for (const row of GONE_ROWS) {
+      await page.evaluate(() => { window.__reorders = []; window.__scene(null) })
+      await page.waitForSelector('#stage', { state: 'detached' })
+      await page.evaluate((scene) => window.__scene(scene), row.scene ?? 'gone-tree')
+      await page.waitForSelector('#stage', { timeout: 10_000 })
+      await drive.settle()
+      const from = await rowOf(row.from).boundingBox(), to = await rowOf(row.to).boundingBox()
+      const x = (row.inside ? to : from).x + 40, y = row.inside ? to.y + to.height / 2 : to.y + to.height - 3
+      await page.mouse.move(x, from.y + from.height / 2); await page.mouse.down()
+      await page.mouse.move(x, y, { steps: 8 }); await drive.settle()
+      const before = await drawn()
+      if (before.ghost !== row.from || before.lines !== (row.inside ? 0 : 1)) throw new InstrumentError(`${row.id}:拖曳沒有啟動,或沒有畫落點線(${JSON.stringify(before)})`)
+      if (row.fold === 'outside') await page.evaluate(() => window.__fold('規格'))
+      if (row.fold) { await rowOf(row.from).waitFor({ state: 'detached' }); await drive.settle() }
+      if (row.gone) { await page.evaluate((name) => window.__remove(name), row.from); await rowOf(row.from).waitFor({ state: 'detached' }); await drive.settle() }
+      if (row.move) { await page.mouse.move(x + 3, y - 1, { steps: 2 }); await drive.settle() }
+      const after = await drawn()
+      await page.mouse.up(); await drive.settle()
+      const sent = await page.evaluate(() => window.__reorders)
+      const said = await page.evaluate(() => document.querySelector('[data-drag-live-region]')?.textContent.trim() ?? '')
+      // 指標停著、底下那一列也沒換 → 沒有新的一步可以重算,拖影與線留到下一步;放開照樣不搬
+      const cleared = row.held || (row.gone ? after.ghost === '' && after.lines === 0 : after.ghost === row.from)
+      results.push({ ...row, got: { sent, said, ...after }, pass: cleared && sent.join() === (row.sent ?? []).join() && said === (row.said ?? '未變更順序') })
+    }
+  } finally { dispose() }
+  return results
+}
 /** @returns {Promise<{ lines: string[], failed: number, instrument: string|null }>} */
-async function sourceBuiltChecks({ sortable, columns }) {
+async function sourceBuiltChecks({ sortable, columns, pickup, gone }) {
   const lines = []
   let failed = 0
   // 自己開、自己關一個瀏覽器:`--single-process`(launch-browser.mjs SANDBOX_ARGS)下一個瀏覽器只開得起一個 context,
@@ -433,16 +697,41 @@ async function sourceBuiltChecks({ sortable, columns }) {
         lines.push(`${green.length ? '✗' : '✓'} C5b 對照組「${mutant.what}」→ ${mutant.rows.join(' / ')} 必須紅${green.length ? ` | 還是綠:${green.join(' / ')}` : ''}`)
       }
     }
+    if (pickup) {
+      for (const r of await runPickup(page, css, undefined)) {
+        if (!r.pass) failed++
+        lines.push(`${r.pass ? '✓' : '✗'} C9 ${r.what}提起 | 念「${r.got}」${r.pass ? '' : `(應「${r.want}」)`}`)
+      }
+      for (const mutant of PICKUP_MUTANTS) {
+        const red = (await runPickup(page, css, mutant.make())).filter((r) => !r.pass).map((r) => r.id)
+        const exact = red.join() === PICKUP_ROWS.map((r) => r.id).filter((id) => mutant.rows.includes(id)).join()
+        if (!exact) failed++
+        lines.push(`${exact ? '✓' : '✗'} C9 對照組「${mutant.what}」→ 只有 ${mutant.rows.join(' / ')} 紅${exact ? '' : ` | 實際紅:${red.join(' / ') || '沒有'}`}`)
+      }
+    }
+    if (gone) {
+      for (const r of await runGone(page, css, undefined)) {
+        if (!r.pass) failed++
+        lines.push(`${r.pass ? '✓' : '✗'} C10 樹,${r.what} | 送出 ${r.got.sent.join(' / ') || '沒有'},念「${r.got.said}」,放開前拖影「${r.got.ghost}」、落點線 ${r.got.lines} 條`)
+      }
+      for (const mutant of GONE_MUTANTS) {
+        const red = (await runGone(page, css, mutant.make())).filter((r) => !r.pass).map((r) => r.id)
+        const exact = red.join() === mutant.rows.join()
+        if (!exact) failed++
+        lines.push(`${exact ? '✓' : '✗'} C10 對照組「${mutant.what}」→ 只有 ${mutant.rows.join(' / ')} 紅${exact ? '' : ` | 實際紅:${red.join(' / ') || '沒有'}`}`)
+      }
+    }
     return { lines, failed, instrument: null }
   } catch (error) {
     if (!(error instanceof InstrumentError)) throw error
     return { lines, failed, instrument: error.message }
-  } finally { await browser.close() }
+  } finally { await closeBrowserBetweenRounds(browser) }
 }
-const onlyFlag = ['--sortable-only', '--columns-only'].find((flag) => process.argv.includes(flag))
+const ONLY_PARTS = { '--sortable-only': 'C3b', '--columns-only': 'C5b', '--pickup-only': 'C9', '--gone-only': 'C10' }
+const onlyFlag = Object.keys(ONLY_PARTS).find((flag) => process.argv.includes(flag))
 if (onlyFlag) {
-  const part = onlyFlag === '--sortable-only' ? 'C3b' : 'C5b'
-  const { lines, failed, instrument } = await sourceBuiltChecks({ sortable: part === 'C3b', columns: part === 'C5b' })
+  const part = ONLY_PARTS[onlyFlag]
+  const { lines, failed, instrument } = await sourceBuiltChecks({ sortable: part === 'C3b', columns: part === 'C5b', pickup: part === 'C9', gone: part === 'C10' })
   console.log(lines.join('\n'))
   if (instrument) console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER} ${part}:${instrument}`)
   console.log(failed || instrument ? `\n✗ ${part} ${failed} 項未通過` : `\n✓ ${part} 全部通過(${onlyFlag}:其餘各項沒有量)`)
@@ -473,10 +762,10 @@ const SETTLE_FRAMES = 10
 let instrumentFailure = null
 try {
   {
-    const sortable = await sourceBuiltChecks({ sortable: true, columns: true })
+    const sortable = await sourceBuiltChecks({ sortable: true, columns: true, pickup: true, gone: true })
     out.push(...sortable.lines)
     fail += sortable.failed
-    if (sortable.instrument) { fail++; out.push(`✗ ${INSTRUMENT_FAIL_MARKER} C3b / C5b:${sortable.instrument}`) }
+    if (sortable.instrument) { fail++; out.push(`✗ ${INSTRUMENT_FAIL_MARKER} C3b / C5b / C9 / C10:${sortable.instrument}`) }
   }
   const pg=await br.newPage({viewport:{width:1600,height:1000}})
   await installPendingTimerLedger(pg, { currentDocument: true })
@@ -675,7 +964,7 @@ try {
   }
 
   // ── C2b:TreeView 指標拖進另一個資料夾 → 放下句念那個資料夾(2026-12-03,BL-184;lib/drag-announcements.ts DragOutcome.destination)──
-  // 「Settings」(最外層)拖到「Docs」(展開的資料夾)列的正中 = 放進去,接在 2 個子項之後:第 3 項,共 3 項
+  // 「Settings」(最外層)拖到「Docs」(展開的資料夾)列的正中 = 放進去,接在 2 個子項之後:第 3 項，共 3 項
   {
     await open('design-system-components-treeview-展示--drag-and-drop', '[data-tree-row]')
     const rowBox = (text) => pg.evaluate((text) => {
@@ -693,7 +982,7 @@ try {
       for (const f of [0.05, 0.3, 0.6, 0.9, 1]) { await pg.mouse.move(from.x, from.y + (to.y - from.y) * f, { steps: 4 }); await untilSettled(pg) }
       await pg.mouse.up(); await untilSettled(pg)
       const end = await live()
-      ck('C2b TreeView 拖進資料夾 → 放下句念「到『Docs』底下」與位置', end.some(x => x.t === '已移動項目『Settings』到『Docs』底下,第 3 項,共 3 項'), JSON.stringify(end).slice(0, 160))
+      ck('C2b TreeView 拖進資料夾 → 放下句念「到『Docs』底下」與位置', end.some(x => x.t === '已移動項目『Settings』到『Docs』底下，第 3 項，共 3 項'), JSON.stringify(end).slice(0, 160))
     }
   }
 
@@ -789,7 +1078,7 @@ try {
   if (!(e instanceof StoryRenderInstrumentError)) { report404(); throw e }
   instrumentFailure = e
 }
-finally { await br.close(); await server.stop() }
+finally { await closeBrowserBetweenRounds(br); await server.stop() }
 
 console.log(out.join('\n'))
 // 儀器失效優先於任何判定:沒渲染出來的 story 不是「通過」也不是「產品不符」
@@ -799,6 +1088,7 @@ if (instrumentFailure) {
   console.error(`  上面 ${out.length} 行是停下之前量到的;其後各項沒有量。`)
   process.exit(1)
 }
+if (escapeCode) fail++
 console.log(fail?`\n✗ ${fail} 項未通過`:'\n✓ 全部通過')
 if(fail) report404()
 process.exit(fail?1:0)

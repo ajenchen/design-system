@@ -25,6 +25,8 @@
  * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#禁止事項 「❌ Status section 的狀態點不要自訂色或自畫——走 `PresenceDot`(`--status-online/busy/away/offline` presence token,請勿打擾沿用 busy),與 Avatar status 同一份畫法,改色或另畫會跨元件漂移」
  * @implements packages/design-system/src/components/AccountMenu/account-menu.spec.md#A11y 預設 「狀態五組字沿用 ProfileCard 的 I18nProvider 鍵(`profile-card.statusOnline` / `.statusBusy` / `.statusDoNotDisturb` / `.statusAway` / `.statusOffline`,換語言時兩處一起換)」
  * @implements packages/design-system/src/components/AccountMenu/account-menu.spec.md#A11y 預設 「兩段之間的接字 = `account-menu.triggerWithStatus(label, status)`」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#三種內容模式 「取完整的字,emoji、罕用字不切成半個」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#三種內容模式 「國旗與組合 emoji 只取第一個部件」
  * @gate-contract
  *   保證: 在線狀態點(畫法 `packages/design-system/src/components/Avatar/avatar-presence.tsx` PresenceDotShape,BL-425;
  *         公開零件 `avatar-presence-dot.tsx` PresenceDot,BL-426)
@@ -39,11 +41,13 @@
  *         (6) DS 原始碼(不含範例)裡讀 `var(--status-*)` 畫點的只有 avatar-presence.tsx(沒有第二份畫法)。
  *         (8) 公開零件 PresenceDot:外框 = 圖示格 ICON_SIZE[列尺寸](sm / md 16、lg 20)、aria-hidden,裡面的點 = 圖示格 − 2(14 / 18)
  *             且內容逐字等於 PresenceDotShape;不傳 size 跟 RowSizeProvider,沒有 provider = md。
- *         (7) 狀態文字:ProfileCard 狀態列的字 = 規格表那組(線上 / 忙碌 / 請勿打擾 / 離開 / 離線),AccountMenu 觸發鈕名稱 = 「帳號與設定,<那組字>」;
+ *         (7) 狀態文字:ProfileCard 狀態列的字 = 規格表那組(線上 / 忙碌 / 請勿打擾 / 離開 / 離線),AccountMenu 觸發鈕名稱 = 「帳號與設定，<那組字>」;
  *             I18nProvider 給 `profile-card.status*` 之後兩處一起換(AccountMenu 沿用 ProfileCard 的鍵,不另開)。
+ *         (9) 頭像的首字是完整的一個字:emoji、罕用字開頭的名字不畫半個字(壞字);國旗與組合 emoji 取第一個部件;英文字首照樣大寫。
  *   紅: 對照組 —— 改前的畫法(五種都是一個實心圓、只差顏色;Avatar 是 `<span class="rounded-full">` 不是 PresenceDot)必須被 (2)(3)(5) 指名;
  *       請勿打擾拿掉橫槓 / 離線填色 / 時鐘改白色 / semantic.css 把 online 改指 blue-6 / Avatar 點改大小 / 原始碼多一份畫法 /
  *       名片狀態列仍是 10 / 大選單的點仍是 14 / 公開零件沒跟 RowSizeProvider / fill 仍固定 10 /
+ *       首字切成半個字 /
  *       請勿打擾沒接上 I18nProvider 鍵 / AccountMenu 觸發鈕名稱漏了狀態 → 各自被指名;
  *       現行原始碼任一條不成立 → 該題失敗、exit 1。
  *   綠: node --test 全過。純靜態(esbuild + react-dom/server 渲染),不開瀏覽器、不讀時間;重跑結果逐字相同。
@@ -74,10 +78,12 @@ export const PROFILE_CARD_CELL = ICON_CELL.md
 export const PROFILE_CARD_DOT = inlineDot('md')
 /** 量的公開零件情境 → 預期的列尺寸(none = 不傳、不在 provider 裡 → md;ctx-lg = 不傳、包在 RowSizeProvider lg 裡;ctx-lg-md = provider lg 但明寫 md) */
 export const INLINE_CASES = { sm: 'sm', md: 'md', lg: 'lg', none: 'md', 'ctx-lg': 'lg', 'ctx-lg-md': 'md' }
-/** 狀態文字(DS 預設)與 I18nProvider 鍵:avatar.spec.md「Status 形狀(五態)」表的「文字」欄;AccountMenu 觸發鈕名稱 = 「帳號與設定」+「,」+ 這組字(account-menu.spec.md「A11y 預設」) */
+/** 狀態文字(DS 預設)與 I18nProvider 鍵:avatar.spec.md「Status 形狀(五態)」表的「文字」欄;AccountMenu 觸發鈕名稱 = 「帳號與設定」+「，」+ 這組字(account-menu.spec.md「A11y 預設」) */
 export const DEFAULT_LABELS = { online: '線上', busy: '忙碌', 'do-not-disturb': '請勿打擾', away: '離開', offline: '離線' }
 export const LABEL_KEYS = { online: 'statusOnline', busy: 'statusBusy', 'do-not-disturb': 'statusDoNotDisturb', away: 'statusAway', offline: 'statusOffline' }
 export const TRIGGER_LABEL = '帳號與設定'
+/** (9) 名字 → 首字 */
+export const INITIALS = { 'ada chen': 'A', '🐼 小圓': '🐼', '𠮷田 直樹': '𠮷', '  王小明': '王', '🇹🇼 台灣團隊': '🇹', '👩‍💻 值班': '👩' }
 
 const PROBE = `
 import * as React from 'react'
@@ -115,6 +121,7 @@ for (const s of PRESENCE_STATUSES) {
   out.profileCardI18n[s] = renderToStaticMarkup(<I18nProvider labels={I18N}><TooltipProvider><ProfileCard name="Ada Chen" status={s} /></TooltipProvider></I18nProvider>)
   out.accountMenuI18n[s] = renderToStaticMarkup(<I18nProvider labels={I18N}>{menu}</I18nProvider>)
 }
+out.initials = Object.fromEntries(${JSON.stringify(Object.keys(INITIALS))}.map((name) => [name, renderToStaticMarkup(<Avatar alt={name} />)]))
 export { out }
 `
 
@@ -297,17 +304,21 @@ export function judge(m, { css, sources }) {
     const row = statusRowText(m.profileCard?.[s] ?? '')
     if (row !== want) fails.push(`(7) ProfileCard status=${s}:狀態列的字應為「${want}」,實際 ${row === null ? '(找不到狀態列)' : `「${row}」`}`)
     const name = triggerName(m.accountMenu?.[s] ?? '')
-    if (name !== `${TRIGGER_LABEL},${want}`) fails.push(`(7) AccountMenu status=${s}:觸發鈕名稱應為「${TRIGGER_LABEL},${want}」,實際 ${name === null ? '(找不到觸發鈕)' : `「${name}」`}`)
+    if (name !== `${TRIGGER_LABEL}，${want}`) fails.push(`(7) AccountMenu status=${s}:觸發鈕名稱應為「${TRIGGER_LABEL}，${want}」,實際 ${name === null ? '(找不到觸發鈕)' : `「${name}」`}`)
     const key = `P:${s}`
     const rowI18n = statusRowText(m.profileCardI18n?.[s] ?? '')
     if (rowI18n !== key) fails.push(`(7) ProfileCard status=${s}:I18nProvider 給 profile-card.${LABEL_KEYS[s]} 後狀態列應換成「${key}」,實際 ${rowI18n === null ? '(找不到)' : `「${rowI18n}」`} —— 沒接上鍵`)
     const nameI18n = triggerName(m.accountMenuI18n?.[s] ?? '')
-    if (nameI18n !== `${TRIGGER_LABEL},${key}`) fails.push(`(7) AccountMenu status=${s}:I18nProvider 給 profile-card.${LABEL_KEYS[s]} 後觸發鈕名稱應換成「${TRIGGER_LABEL},${key}」,實際 ${nameI18n === null ? '(找不到)' : `「${nameI18n}」`} —— 沒沿用 ProfileCard 的鍵`)
+    if (nameI18n !== `${TRIGGER_LABEL}，${key}`) fails.push(`(7) AccountMenu status=${s}:I18nProvider 給 profile-card.${LABEL_KEYS[s]} 後觸發鈕名稱應換成「${TRIGGER_LABEL}，${key}」,實際 ${nameI18n === null ? '(找不到)' : `「${nameI18n}」`} —— 沒沿用 ProfileCard 的鍵`)
   }
   // (6) 沒有第二份畫法
   for (const [file, text] of Object.entries(sources)) {
     if (file === PRESENCE_FILE) continue
     if (/var\(--status-(?:online|busy|away|offline)\)/.test(text)) fails.push(`(6) ${file} 自己讀 var(--status-*) —— 狀態點只准 ${PRESENCE_FILE} 畫(Avatar 用 PresenceDotShape,字前面那一格用公開零件 PresenceDot)`)
+  }
+  for (const [name, want] of Object.entries(INITIALS)) {
+    const got = m.initials?.[name]?.match(/>([^<]+)<\/span>/)?.[1]
+    if (got !== want) fails.push(`(9) Avatar「${name}」的首字 ${JSON.stringify(got)}(應「${want}」)`)
   }
   return fails
 }
@@ -383,9 +394,11 @@ test('對照組:各弄壞一處,只指名那一處', () => {
   const dndUnwired = { ...measured, profileCardI18n: { ...measured.profileCardI18n, 'do-not-disturb': measured.profileCard['do-not-disturb'] }, accountMenuI18n: { ...measured.accountMenuI18n, 'do-not-disturb': measured.accountMenu['do-not-disturb'] } }
   const unwired = judge(dndUnwired, { css, sources })
   assert.ok(unwired.some((f) => f.startsWith('(7) ProfileCard status=do-not-disturb:I18nProvider')) && unwired.some((f) => f.startsWith('(7) AccountMenu status=do-not-disturb:I18nProvider')), `請勿打擾沒接上 I18nProvider 鍵應紅:\n${unwired.join('\n')}`)
-  const menuMissing = { ...measured, accountMenu: { ...measured.accountMenu, 'do-not-disturb': measured.accountMenu['do-not-disturb'].replace(`${TRIGGER_LABEL},請勿打擾`, TRIGGER_LABEL) } }
-  assert.notEqual(menuMissing.accountMenu['do-not-disturb'], measured.accountMenu['do-not-disturb'], '對照組前提:觸發鈕名稱含「帳號與設定,請勿打擾」')
+  const menuMissing = { ...measured, accountMenu: { ...measured.accountMenu, 'do-not-disturb': measured.accountMenu['do-not-disturb'].replace(`${TRIGGER_LABEL}，請勿打擾`, TRIGGER_LABEL) } }
+  assert.notEqual(menuMissing.accountMenu['do-not-disturb'], measured.accountMenu['do-not-disturb'], '對照組前提:觸發鈕名稱含「帳號與設定，請勿打擾」')
   assert.ok(judge(menuMissing, { css, sources }).some((f) => f.startsWith('(7) AccountMenu status=do-not-disturb:觸發鈕名稱')), '觸發鈕名稱漏了狀態應紅')
+  const half = { ...measured, initials: { ...measured.initials, '🐼 小圓': measured.initials['🐼 小圓'].replace('>🐼<', '>\ud83d<') } }
+  assert.deepEqual(judge(half, { css, sources }).map((f) => f.slice(0, 3)), ['(9)'], '首字切成半個應紅,而且只紅這一條')
   // BL-426:名片仍 10(改前)/ 大選單仍 14(沒照圖示格 − 2)/ 公開零件沒跟 RowSizeProvider / fill 仍固定 10
   const card10 = { ...measured, profileCard: { ...measured.profileCard, online: measured.profileCard.online.replace(/(<svg\b[^>]*?)width="14" height="14"/, '$1width="10" height="10"') } }
   assert.notEqual(card10.profileCard.online, measured.profileCard.online, '對照組前提:名片狀態列的點是 14×14')

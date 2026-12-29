@@ -172,8 +172,15 @@ SubTrigger 的 ChevronRight 由元件自動渲染，不需手動加。子選單�
 | 間距 | 觸發距離與碰撞邊距只住 `../../tokens/elevation/elevation.spec.md`「浮層間距（sideOffset）」(值、出處、例外),本表不重述 |
 | Align | 跟隨 trigger 位置,規則住 `../../tokens/elevation/elevation.spec.md`「擺放」第 2 條(左右兩側都放不下:第 3 條,子選單也照) |
 | 最小寬度 | 主選單 `max(180px, 觸發元件寬度, minWidth)`:窄觸發元件吃 180px 地板;`minWidth` prop **只能把下限往上拉**,傳得比預設小照預設畫(規則住 `../../../ds-canonical/references/props-naming.md`「尺寸參數」第 8 條,跟表格三個工具面板同一套)。子選單只有 180px 地板 |
+| 最大寬度 | 視窗寬 − 2rem(`../../tokens/elevation/overlay-geometry.ts` `OVERLAY_VIEWPORT_MAX_WIDTH`,與 SelectMenu 同一個),主選單與子選單都照,沒有參數。字比這還長就在列內截斷,滑過看得到全文(`../../patterns/element-anatomy/item-anatomy.spec.md`「單行截斷 → tooltip」)。跟下限衝突時下限優先(CSS `min-width` 勝過 `max-width`)。閘 `scripts/gates/browser/overlay-height-cap-invariant.mjs` W 列 |
 
-SubContent 使用相同規格，包括 sideOffset,以及高度上限與捲動(夾到觸發點那一側的可用高、超過就在選單內捲動;公式與常數 → `../../tokens/elevation/elevation.spec.md`「浮層高度上限」)。只有最小寬不同:子選單不看上一層那一項有多寬;`minWidth` / `maxHeight` 也只有 `DropdownMenuContent` 收。
+SubContent 使用相同規格，包括 sideOffset,以及最大寬度、高度上限與捲動(夾到觸發點那一側的可用高、超過就在選單內捲動;公式與常數 → `../../tokens/elevation/elevation.spec.md`「浮層高度上限」)。只有最小寬不同:子選單不看上一層那一項有多寬;`minWidth` / `maxHeight` 也只有 `DropdownMenuContent` 收。
+
+**開著時變矮**(縮小視窗、手機鍵盤升起):目前那一項變矮前看得到,變矮後也看得到;自己把它捲走的不拉回來。用鍵盤走時滑鼠停在選單上也一樣:清單自己捲了、滑鼠底下換了一列,反白還是同一項,滑鼠真的移到別列才換。子選單開著時,上一層的目前那一項 = 開它的那一項(位置要有依據)。主選單、子選單、右鍵選單都一樣。【AI 推導 2026-12-27,BL-1450:鍵盤焦點停在看不到的地方,按 `Enter` 會選到看不見的項目】
+
+**滑鼠停著不動、子選單自己變寬變窄,不算移開**:子選單開在左側、滑鼠停在開它的那一項上,子選單的內容載入完、換了一批項目 → 子選單照樣開著,反白的還是開它的那一項。滑鼠真的移開、或用滾輪把那一項捲走,才照平常收起。【AI 推導 2026-12-28,BL-1450:使用者沒有動,他打開的東西不該自己關掉】
+
+**滑鼠只是經過,子選單不留著**:子選單剛冒出來的那一刻滑鼠就移到別項、或移出選單 → 子選單關掉,跟晚一點才移開一樣【AI 推導】。
 
 **動作選單為什麼是 180、不跟 SelectMenu 一樣 240**【AI 推導 2026-12-11,BL-380 L-21】:動作選單常只有兩三個短動詞項目(「重新命名 / 刪除」),觸發點又常是 ⋯ 這種小鈕,沒有地板時選單會窄到跟觸發鈕差不多、列內的圖示 + 字 + 快捷鍵擠在一起;SelectMenu 裝的是值,常帶搜尋框與說明(它那一筆住 `../SelectMenu/select-menu.spec.md`「視覺 vs 語意」)。兩者裝的東西不同,所以分開記、不共用常數,改一個不帶動另一個。180 當初的決定紀錄查不到,值不動。程式只有一個值:`dropdown-menu.tsx` 的 `DROPDOWN_MENU_MIN_WIDTH_PX`(主選單、子選單共用)。
 
@@ -273,6 +280,7 @@ user 附條件同意的三句原話、逐家出處,與「Radix 按 `Tab` 不動�
   - **有子選單的項目不停用** —— 停用的是子選單裡的項目,`DropdownMenuSubTrigger` 型別不收 `disabled`。
   - consumer 自己傳的 `onClick` / `onFocus` / `aria-describedby` 照留(接在 DS 的前面 / 合併 id)。
   - Command / SelectMenu 同一套,做法差異(焦點留在搜尋框、cmdk 寫死跳過停用項)住 `../Command/command.spec.md`「邊界案例」Disabled item。機械 `scripts/gates/browser/disabled-reason-invariant.mjs` MENU-*。
+- **打開選單的那一下放開,不選項目、選單留著**:選單在觸發鈕按下時就打開;寬選單四側都放不下時會蓋住觸發鈕,放開就落在某一項上。按住拖到某一項再放開照樣選那一項。判準同右鍵選單(`../ContextMenu/context-menu.spec.md`「邊界案例」打開選單的那一下放開),同一支程式。【AI 判斷 2026-12-27】
 - **Loading(子選單或項目還在抓)**:DropdownMenu 沒有 loading 參數,consumer 二選一:在 `<DropdownMenuSub>` 裡條件性渲一列 `<DropdownMenuItem disabled>`(轉圈 + 「載入中…」),或抓資料前先停用整個觸發鈕。整份清單換成載入列的做法屬 SelectMenu。
 - **Empty(沒有項目)**:consumer 渲一列 `<DropdownMenuItem disabled>` 寫「無可用動作」,不渲空選單。
 - **Dark mode / density**:走 MenuItem + Popover SSOT 自動 adapt;density 不鎖、跟觸發點那一區(2026-11-11 user「浮層密度:跟按鈕」;鎖 md 會讓項目高對不上 lg 的觸發點;經 Portal 掛到 body 仍讀得到區塊的密度 —— `lib/overlay-density.tsx`),SSOT 見 `tokens/density/density.spec.md`。
@@ -318,6 +326,7 @@ user 附條件同意的三句原話、逐家出處,與「Radix 按 `Tab` 不動�
 
 - **預設非 modal**:焦點不鎖在選單裡,開著時點外面的第一下同時收起選單、也點到那個目標。理由:選單是浮層,不是對話框(user 2026-09-10「為何該選單打開後點擊其他 tab 沒有反應?要再點第二下才有反應…這個是 popover 類型的互動的東西不是 dialog 類型的互動的東西欸」,`governance/planning/2026-09-06-focus-and-drag-remediation.md` AD80)。要擋住背景互動的情境才傳 `modal`。
 - **打開時焦點落在哪,看怎麼打開的**:鍵盤(`Enter` / `Space` / `↓`)→ 第一項;指標(點觸發鈕)→ 選單本身、不反白任何一項,方向鍵按下去才從第一項開始。理由:反白是這裡唯一的游標,指標打開就反白第一項 = 畫出一個使用者沒移動過的游標。依據:W3C APG 選單鈕只規定鍵盤那一半「Enter: opens the menu and places focus on the first menu item.」(<https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/>,2026-12-10 讀);Radix 同一個做法,「only focus first item when using keyboard」「when opening, explicitly focus the content area only」(<https://github.com/radix-ui/primitives/blob/main/packages/react/menu/src/menu.tsx>,2026-12-10 讀)。
+- **開著時少了一項**:焦點停著的那一項被拿掉 → 下一項,沒有就上一項,一項都沒有就停在選單本身。用樣式藏起來的一樣;變成停用的還停在那一項,沒有說明原因的也一樣,`↑` / `↓` 從那裡往上、往下找(傳了 `loop` 才繞回另一頭)。子選單、右鍵選單、工具列的「⋯」同一套(規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」)。閘:`scripts/gates/browser/dropdown-menu-keyboard-invariant.mjs` RM。 選單開著時外層重畫過也一樣(產品把 `onOpenChange` 當場寫成函式很常見)【AI 推導】。
 - **關閉後焦點去哪**:見「鍵盤操作」。還的時機 = 關閉的那一刻,不等收起動畫;每次打開都是全新的一份內容,收起中又被打開也照上一條(規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「什麼時候還」)。
 - **反白長什麼樣子**:見「StateBehavior」。
 - **觸發鈕的框**:走全域 `:focus-visible` 外描邊(`styles/base.css`),`asChild` 時由子元件畫。**滑鼠收起不畫框**:點觸發鈕收起、滑鼠點選項收起 → 焦點照樣回觸發鈕,但不畫鍵盤焦點框;`Esc` / 鍵盤選項收起照畫(BL-444;`../../lib/pointer-focus-guard.ts` `pointerFocusGuard`、`../../lib/overlay-focus-return.ts` `returnFocusToOpener`)。

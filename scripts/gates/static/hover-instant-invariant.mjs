@@ -18,7 +18,7 @@
  *       `transition-[width]` 旁的 hover 底色、hover 微放大與陰影升級)、目標不同(分頁底線 `after:transition-colors` 旁的
  *       `hover:text-*`)—— 都必須 0 命中;純靜態讀檔,重複跑結果相同
  *   不涵蓋(靜態掃不到或不在同意範圍,由元件規格與實測負責):
- *       (1) hover 由 JS 狀態驅動、class 裡看不到 hover 字樣的淡入(例 `opacity: visible ? 1 : 0`、`armVisible ? 'opacity-100' : …`);
+ *       (1) hover 由 JS 狀態驅動、class 裡看不到 hover 字樣的淡入(例 `opacity: visible ? 1 : 0`、`arrows === 'shown' ? 'opacity-100' : …`);
  *       (2) hover 造成的形變與高度(`hover:scale-*`、`hover:shadow-*` 陰影升級)—— 2026-09-26 同意的範圍只到顏色、外框與淡入;
  *       (3) `.css` 檔(DS 目前 0 條 `transition` 宣告,2026-09-26 grep)。
  */

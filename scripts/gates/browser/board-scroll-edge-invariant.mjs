@@ -22,7 +22,8 @@
 //   捲動區底離主區底 loose,橫向捲軸畫在捲動區底緣、下面再空一條 loose。
 //
 // 量(真瀏覽器、真捲軸:拿掉 headless 預設的 --hide-scrollbars;md / lg 兩種密度;視窗 1024×640 讓看板一定橫向放不下、欄一定撐到上限):
-//   A. 不分泳道:捲動區(看板 ScrollArea 根)底 = 主區(#app-shell-main)底;指標移進看板後出現的橫向捲軸底 = 主區底;
+//   A. 不分泳道:捲動區(看板 ScrollArea 根)底 = 主區(#app-shell-main)底;指標移進看板後出現的橫向捲軸底 = 主區底,
+//      捲到最右時它的左緣與底邊都不動(B 同);
 //      最高的欄底 = 主區底 − loose(至少一欄撐到上限、欄裡自己在捲);看板那一塊不能上下捲(欄的最大高有扣掉底部 loose);主區本身不捲。
 //   B. 分泳道:捲動區底 = 主區底;橫向捲軸底 = 主區底;捲到最底時最後一個泳道底 = 主區底 − loose;主區本身不捲。
 //      黏頂的欄頭列每 8px 取一點,點到的要是欄頭列自己;點到**這個捲動區自己的捲軸**不算被卡片蓋到(另計 headerUnderBar,只印):
@@ -49,14 +50,16 @@
 //      距離 ≥ 2px 紅:正的 = 邊界外先空一段全透明才接淡出(修前 md 箭頭 28px、遮罩卻預留寫死的 32 → 4px);負的 = 箭頭底下 / 容器外看得到內容。
 //      目標:ChipGroup scroll / menu、Tabs scroll / menu(單獨使用與頁首裡各一)、FileViewer 縮圖列(視窗 400 寬才溢出)。
 //      ChipGroup menu 另量捲到底時最後一顆 chip 右緣到 ⌄ 左緣 = chip 之間的間距(column-gap 實際值;留白搬進捲動內容後,捲到底的位置照舊)。
-// 判定是純函式 judge / judgeEdge / judgeMaskEdge;`--selftest` 跑判定表(修前實量的形狀、欄最大高沒扣 loose、泳道底少了 loose、空狀態多出捲動區、
+//   F. 分泳道拖卡片往上捲(BL-1212):欄頭列黏在捲動盒頂端,拖到離它下緣「觸發區的 0.75」要往上捲,拖到 1.3 要停(觸發區 = 盒高的 20%,跟 dnd-kit
+//      往下的範圍一樣大;lib/drag-auto-scroll.ts)。往下拖到離盒底「觸發區的 0.9」也要捲:往下的範圍不准因為扣掉欄頭列而變小。只看有沒有捲,等到捲動真的發生,不量速度、不靠固定時間。
+// 判定是純函式 judge / judgeEdge / judgeMaskEdge / judgeDrag;`--selftest` 跑判定表(修前實量的形狀、欄最大高沒扣 loose、泳道底少了 loose、空狀態多出捲動區、
 //   縮圖列修前左右各空一份 loose 必紅;E 段修前 md 箭頭外 4px 全透明、箭頭底下看得到內容必紅;量不到 = 儀器失效)。
 //
 // Run: `node scripts/gates/browser/board-scroll-edge-invariant.mjs [--selftest] [--static=<storybook 建置>] [--shots=<資料夾> --shot-prefix=<字首>]`
 //   --static 指定別的建置(修前 / 修後對照);--shots 把 md 密度三種畫面各存一張(捲軸浮出時)。
 //
 // @gate-contract
-//   保證: 看板範例不分泳道 / 分泳道兩種,捲動區底與橫向捲軸底都貼主區底,欄(泳道)最低到離主區底 loose;不分泳道時看板整塊不上下捲;
+//   保證: 看板範例不分泳道 / 分泳道兩種,捲動區底與橫向捲軸底都貼主區底(捲到最右、分泳道捲到底時也一樣),欄(泳道)最低到離主區底 loose;不分泳道時看板整塊不上下捲;
 //         分泳道深色往下捲時,黏在上面的欄頭列那一條的像素不變(不透出底下的卡片),沒捲時它的底跟頁面底同色(看起來是空隙);
 //         空狀態沒有捲動區、整頁那一層的底內距照舊 loose。量的是元素位置本身(getBoundingClientRect)與捲動距離,不讀 class。
 //   紅: 對照組 = 修前建置(83582e3e):不分泳道兩種密度的捲動區底與橫向捲軸底離主區底 loose,紅並指名「橫向捲軸懸空」;
@@ -65,6 +68,7 @@
 //       E 段對照組 = 本段修前建置(d676e6ea0,遮罩預留寫死 32):md 的 ChipGroup scroll / Tabs scroll / 縮圖列兩端各 4px、Tabs 選單模式的 ⌄ 前 4px 與
 //       頁首邊 4px 紅並指名「先空一段全透明」;lg(箭頭 32 = 寫死的值)綠;
 //       B 段深色對照組 = BL-885 修前建置(14696e86e):兩種密度的欄頭列都透出卡片、底也比頁面亮,紅並指名「底下的卡片透上來」與「跟頁面底不同色」;
+//       F 段對照組 = 自動捲動整個交回 dnd-kit(BL-1212 修前):兩種密度都不捲,紅並指名「往上拖不會捲」;
 //       --selftest 判定表(修前實量形狀 / 欄最大高沒扣 loose / 泳道底少了 loose / 空狀態多出捲動區 必紅),
 //       現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 修後建置必綠;看板沒有橫向放不下、捲軸沒浮出、沒有一欄撐到上限、泳道捲不動、空狀態沒出現 = 儀器失效(exit 2,不讀成綠);
@@ -108,6 +112,9 @@ export function judge(m) {
   if (!m.bar) instrument.push(`${at}:指標移進看板後橫向捲軸沒浮出`)
   if (off(m.scrollerBottom, m.mainBottom)) bad.push(`${at}:捲動區底 ${r1(m.scrollerBottom)} ≠ 主區底 ${r1(m.mainBottom)}(差 ${r1(m.mainBottom - m.scrollerBottom)}):捲動區沒到邊`)
   if (m.bar && off(m.bar.bottom, m.mainBottom)) bad.push(`${at}:橫向捲軸懸空 —— 捲軸 ${r1(m.bar.top)}–${r1(m.bar.bottom)},主區底 ${r1(m.mainBottom)}(下面空 ${r1(m.mainBottom - m.bar.bottom)})`)
+  if (m.bar && !(m.barSide?.scrolled > 1)) instrument.push(`${at}:看板往右捲不動(捲了 ${m.barSide?.scrolled}px),量不到橫向捲軸有沒有跟著跑`)
+  if (m.bar && off(m.barSide?.moved ?? 0, 0)) bad.push(`${at}:捲到最右時橫向捲軸跟著內容跑了 ${r1(m.barSide.moved)}px(看板捲了 ${r1(m.barSide.scrolled)}px)—— 捲軸要留在捲動區底邊原位`)
+  if (m.barSide && off(m.barSide.dropped, 0)) bad.push(`${at}:捲到最右時橫向捲軸的底邊移了 ${r1(m.barSide.dropped)}px —— 捲軸要留在捲動區底邊原位`)
   const want = m.mainBottom - m.loose
   if (m.mode === 'status') {
     if (!(m.capped > 0)) instrument.push(`${at}:沒有一欄撐到最大高(欄裡都沒在捲),量不到「欄最高到哪」`)
@@ -142,6 +149,24 @@ export function judgeEdge(m) {
   }
   return { bad, instrument }
 }
+/** F 段:分泳道拖卡片往上。m.near = 觸發區裡有沒有往上捲、m.far = 觸發區外有沒有停 */
+export function judgeDrag(m) {
+  const at = `分泳道拖卡片往上 @${m?.density}`
+  if (!m || m.missing) return { bad: [], instrument: [`${at}:${m?.missing ?? '量不到'}`] }
+  const bad = []
+  if (!m.scrolledNear) bad.push(`${at}:往上拖不會捲 —— 卡片離欄頭列下緣 ${r1(m.near)}px(觸發區 ${r1(m.zone)}px 裡),看板沒有往上捲:上緣的觸發區被黏住的欄頭列佔掉`)
+  if (m.scrolledFar) bad.push(`${at}:離欄頭列下緣 ${r1(m.far)}px(觸發區 ${r1(m.zone)}px 外)還在捲`)
+  if (!m.scrolledDown) bad.push(`${at}:往下的範圍變小了 —— 離盒底 ${r1(m.down)}px(觸發區 ${r1(m.zone)}px 裡)沒有往下捲`)
+  return { bad, instrument: [] }
+}
+const DRAG_OK = { density: 'md', zone: 101, near: 76, far: 132, down: 91, scrolledNear: true, scrolledFar: false, scrolledDown: true }
+const DRAG_TABLE = [
+  ['拖卡片往上:修後形狀', DRAG_OK, 'green'],
+  ['拖卡片往上:修前形狀(觸發區被欄頭列佔掉)', { ...DRAG_OK, scrolledNear: false }, 'red'],
+  ['拖卡片往上:離開觸發區還在捲', { ...DRAG_OK, scrolledFar: true }, 'red'],
+  ['拖卡片往下:範圍扣掉欄頭列而變小', { ...DRAG_OK, scrolledDown: false }, 'red'],
+  ['拖卡片往上:沒拖起來 = 量不到', { ...DRAG_OK, missing: '卡片沒拖起來' }, 'instrument'],
+]
 /** E 段:底色紅與沒紅兩張逐欄相減(三個色版差的和)到這個值以上 = 這一欄看得到內容(淡出第一欄約 3% 不透明:白底差約 16、深底約 8) */
 export const MASK_VISIBLE_DIFF = 4
 /**
@@ -194,8 +219,8 @@ const EDGE_TABLE = [
 ]
 
 // 判定表:修前實量(0.1.0-beta.162 83582e3e 建置、md、視窗 1024×640)與它的變形
-const STATUS_OK = { mode: 'status', density: 'md', loose: 16, mainBottom: 640, mainOverflow: 0, hOverflow: 300, bar: { top: 630, bottom: 640 }, scrollerBottom: 640, capped: 2, colMaxBottom: 624, vOverflow: 0 }
-const LANES_OK = { mode: 'lanes', density: 'md', loose: 16, mainBottom: 640, mainOverflow: 0, hOverflow: 300, bar: { top: 630, bottom: 640 }, scrollerBottom: 640, vScrollable: 500, lastLaneBottom: 624, headerTop: 133, viewportTop: 133, headerPoints: 600, headerCovered: 0, headerUnderBar: 7, headerControlCovered: 27 }
+const STATUS_OK = { mode: 'status', density: 'md', loose: 16, mainBottom: 640, mainOverflow: 0, hOverflow: 300, bar: { top: 630, bottom: 640 }, barSide: { scrolled: 300, moved: 0, dropped: 0 }, scrollerBottom: 640, capped: 2, colMaxBottom: 624, vOverflow: 0 }
+const LANES_OK = { mode: 'lanes', density: 'md', loose: 16, mainBottom: 640, mainOverflow: 0, hOverflow: 300, bar: { top: 630, bottom: 640 }, barSide: { scrolled: 300, moved: 0, dropped: 0 }, scrollerBottom: 640, vScrollable: 500, lastLaneBottom: 624, headerTop: 133, viewportTop: 133, headerPoints: 600, headerCovered: 0, headerUnderBar: 7, headerControlCovered: 27 }
 const DARK_OK = { mode: 'lanes-dark', density: 'md', headerPixels: 39936, seeThrough: 0, seeThroughControl: 38728, stripPixels: 992, stripOff: 0, stripControl: 992 }
 const EMPTY_OK = { mode: 'empty', density: 'md', loose: 16, mainOverflow: 0, emptyVisible: true, scroller: false, bar: false, framePadBottom: 16 }
 const TABLE = [
@@ -206,10 +231,14 @@ const TABLE = [
   ['不分泳道:主區本身捲得動', { ...STATUS_OK, mainOverflow: 16 }, 'red'],
   ['不分泳道:沒有一欄撐到上限 = 量不到', { ...STATUS_OK, capped: 0 }, 'instrument'],
   ['不分泳道:捲軸沒浮出 = 量不到', { ...STATUS_OK, bar: null }, 'instrument'],
+  ['不分泳道:捲到最右時橫向捲軸跟著內容跑(2026-12-27 實量)', { ...STATUS_OK, barSide: { scrolled: 272, moved: -272, dropped: 0 } }, 'red'],
+  ['不分泳道:捲到最右時橫向捲軸離開底邊', { ...STATUS_OK, barSide: { scrolled: 272, moved: 0, dropped: -40 } }, 'red'],
+  ['不分泳道:往右捲不動 = 量不到', { ...STATUS_OK, barSide: { scrolled: 0, moved: 0, dropped: 0 } }, 'instrument'],
   ['不分泳道:看板沒有橫向放不下 = 量不到', { ...STATUS_OK, hOverflow: 0 }, 'instrument'],
   ['分泳道:修後(= 修前)形狀', LANES_OK, 'green'],
   ['分泳道:底部 loose 不見了(最後一個泳道貼主區底)', { ...LANES_OK, lastLaneBottom: 640 }, 'red'],
   ['分泳道:loose 改寫在捲動區外(同不分泳道修前)', { ...LANES_OK, scrollerBottom: 624, bar: { top: 614, bottom: 624 }, lastLaneBottom: 608 }, 'red'],
+  ['分泳道:橫向捲軸跟著內容跑(2026-12-27 實量:捲到底時懸空、捲到最右時跑走)', { ...LANES_OK, bar: { top: 189, bottom: 199 }, barSide: { scrolled: 272, moved: -272, dropped: 0 } }, 'red'],
   ['分泳道:捲不動 = 量不到', { ...LANES_OK, vScrollable: 0 }, 'instrument'],
   ['分泳道:卡片上的頭像(z-index 1)畫在欄頭列上面(修前實量 md 27 / 672 點)', { ...LANES_OK, headerCovered: 2 }, 'red'],
   ['分泳道:欄頭列跟著捲走(主區自己捲、看板沒在捲的形狀)', { ...LANES_OK, headerTop: -266 }, 'red'],
@@ -230,7 +259,7 @@ const TABLE = [
 ]
 function selftest() {
   let f = 0
-  for (const [name, m, want, fn = judge] of [...TABLE, ...EDGE_TABLE.map((row) => [...row, judgeEdge]), ...MASK_TABLE.map((row) => [...row, judgeMaskEdge])]) {
+  for (const [name, m, want, fn = judge] of [...TABLE, ...EDGE_TABLE.map((row) => [...row, judgeEdge]), ...MASK_TABLE.map((row) => [...row, judgeMaskEdge]), ...DRAG_TABLE.map((row) => [...row, judgeDrag])]) {
     const { bad, instrument } = fn(m)
     const got = instrument.length ? 'instrument' : bad.length ? 'red' : 'green'
     if (got !== want) f++
@@ -371,7 +400,7 @@ const maskPreparePage = ({ nth, start, end, red }) => {
   sc.setAttribute('data-mask-edge-probe', '')
   st.textContent = `[data-mask-edge-probe] * { visibility: hidden !important }${red ? ' [data-mask-edge-probe] { background: rgb(255, 0, 0) !important }' : ''}`
   const r = sc.getBoundingClientRect()
-  const host = sc.parentElement
+  const host = sc.closest('[data-tabs-inset]') ?? sc.parentElement // 同時裝著捲動區與 ⌄ 的那一列
   const at = (kind, side) => {
     if (kind === 'arrow') {
       const b = host.querySelector(`[data-overflow-arrow="${side}"] button`)?.getBoundingClientRect()
@@ -409,7 +438,7 @@ const maskEndSpacingPage = (nth) => {
   const sc = document.querySelectorAll('[data-overflow-scroller]')[nth]
   const list = sc?.firstElementChild
   const last = list?.lastElementChild
-  const menu = sc && [...sc.parentElement.querySelectorAll('button[aria-haspopup]')].find((x) => !sc.contains(x))
+  const menu = sc && [...(sc.closest('[data-tabs-inset]') ?? sc.parentElement).querySelectorAll('button[aria-haspopup]')].find((x) => !sc.contains(x))
   if (!sc || !last || !menu) return { gap: NaN, expect: NaN }
   if (sc.scrollLeft < sc.scrollWidth - sc.clientWidth - 1) return { gap: NaN, expect: NaN }
   return { gap: menu.getBoundingClientRect().left - last.getBoundingClientRect().right, expect: parseFloat(getComputedStyle(list).columnGap) }
@@ -440,12 +469,20 @@ const measurePage = (mode) => {
   const mainOverflow = main.scrollHeight - main.clientHeight
   const vp = region.querySelector('[data-radix-scroll-area-viewport]')
   const root = vp?.parentElement ?? null
-  // 橫向捲軸:範例把 <ScrollBar orientation="horizontal" /> 當 children 傳進去,Radix 把它畫在 viewport 裡(絕對定位、對齊根);
+  // 橫向捲軸:範例把 <ScrollBar orientation="horizontal" /> 當 children 傳進去,ScrollBar 把它畫到外框上(絕對定位、對齊根);
   // 認法 = 這個捲動區自己的(最近的 viewport 是外層這一個,或直接掛在根上)、data-orientation="horizontal" 而且帶 data-state 的那一條
   const barEl = root ? [...root.querySelectorAll('[data-orientation="horizontal"][data-state]')]
     .find((c) => c.parentElement === root || c.closest('[data-radix-scroll-area-viewport]') === vp) : null
   const barRect = barEl?.getBoundingClientRect()
   const bar = barRect && barRect.height > 0 ? { top: barRect.top, bottom: barRect.bottom } : null
+  // 捲到最右再量一次左緣與底邊:捲軸若跟著內容跑,左緣會移走(只看底邊的話,沒有上下捲的看板量不出來)。量完還原
+  let barSide = null
+  if (bar) {
+    const before = vp.scrollLeft
+    vp.scrollLeft = vp.scrollWidth
+    barSide = { scrolled: vp.scrollLeft - before, moved: barEl.getBoundingClientRect().left - barRect.left, dropped: barEl.getBoundingClientRect().bottom - barRect.bottom }
+    vp.scrollLeft = before
+  }
   if (mode === 'empty') {
     const frame = region.firstElementChild
     return {
@@ -455,7 +492,7 @@ const measurePage = (mode) => {
     }
   }
   if (!vp) return { missing: '找不到看板的捲動區' }
-  const out = { loose, mainBottom, mainOverflow, bar, scrollerBottom: root.getBoundingClientRect().bottom, hOverflow: vp.scrollWidth - vp.clientWidth }
+  const out = { loose, mainBottom, mainOverflow, bar, barSide, scrollerBottom: root.getBoundingClientRect().bottom, hOverflow: vp.scrollWidth - vp.clientWidth }
   if (mode === 'status') {
     const content = vp.firstElementChild?.firstElementChild
     const cols = content ? [...content.children] : []
@@ -549,6 +586,60 @@ async function measureMaskEdge(t, density) {
   } finally {
     if (t.viewport) await pg.setViewportSize({ width: 1024, height: 640 })
   }
+}
+/** F 段:分泳道捲到一半,拖起畫面中間那張卡往上,分別停在觸發區裡與外 */
+async function measureDragUp() {
+  const found = await pg.evaluateHandle((sel) => {
+    const vp = document.querySelector(sel)?.querySelector('[data-radix-scroll-area-viewport]')
+    return { vp, header: [...(vp?.firstElementChild?.firstElementChild?.children ?? [])].find((c) => getComputedStyle(c).position === 'sticky') ?? null }
+  }, REGION)
+  const box = await found.evaluate(({ vp, header }) => {
+    if (!vp || !header) return null
+    vp.scrollTop = (vp.scrollHeight - vp.clientHeight) / 2
+    return { top: header.getBoundingClientRect().bottom, bottom: vp.getBoundingClientRect().bottom, height: vp.getBoundingClientRect().height, half: vp.scrollTop }
+  })
+  if (!box) return { missing: '找不到黏在上面的欄頭列' }
+  if (!(box.half > 50)) return { missing: `看板只能捲 ${box.half * 2}px,量不到往上捲` }
+  await settleAfterInteraction(pg, { frames: 6 })
+  const zone = box.height * 0.2, near = zone * 0.75, far = zone * 1.3, down = zone * 0.9
+  const card = await pg.evaluate(({ top, bottom }) => {
+    const all = [...document.querySelectorAll('[data-work-item-card]')].map((e) => e.getBoundingClientRect()).filter((r) => r.left >= 0 && r.right <= innerWidth)
+      .map((r) => ({ x: r.left + 8, y: r.top + r.height / 2 })).filter((p) => p.y > top && p.y < bottom)
+    return all.sort((a, b) => Math.abs(a.y - (top + bottom) / 2) - Math.abs(b.y - (top + bottom) / 2))[0] ?? null
+  }, box)
+  if (!card) return { missing: '畫面中間沒有卡片可以拖' }
+  const top = () => found.evaluate(({ vp }) => vp.scrollTop)
+  // 拖起來時原位換成空白的卡片(沒有這個屬性)→ 少一張
+  const cards = () => pg.evaluate(() => document.querySelectorAll('[data-work-item-card]').length)
+  const atRest = await cards()
+  await pg.mouse.move(card.x, card.y)
+  await pg.mouse.down()
+  try {
+    // 先往下再往上:從哪裡拖起都算「往上移過」;兩步都超過起拖距離
+    await pg.mouse.move(card.x, card.y + 12, { steps: 3 })
+    await pg.mouse.move(card.x, box.top + far, { steps: 5 })
+    await settleAfterInteraction(pg, { frames: 6 })
+    if ((await cards()) !== atRest - 1) return { missing: '卡片沒拖起來' }
+    const before = await top()
+    await settleAfterInteraction(pg, { frames: 10 })
+    const scrolledFar = Math.abs((await top()) - before) > 1
+    const start = await top()
+    await pg.mouse.move(card.x, box.top + near, { steps: 5 })
+    // 等到真的往那邊捲了;8 秒都沒動 = 不會捲
+    const scrolls = (from, sign) => found.evaluate(({ vp }, { from, sign }) => new Promise((done) => {
+      const until = performance.now() + 8000
+      const look = () => (vp.scrollTop - from) * sign > 1 ? done(true) : performance.now() > until ? done(false) : requestAnimationFrame(look)
+      look()
+    }), { from, sign })
+    const scrolledNear = await scrolls(start, -1)
+    await pg.mouse.move(card.x, box.top + far, { steps: 5 })
+    await settleAfterInteraction(pg, { frames: 6 })
+    await found.evaluate(({ vp }, half) => { vp.scrollTop = half }, box.half)
+    await settleAfterInteraction(pg, { frames: 6 })
+    await pg.mouse.move(card.x, box.bottom - down, { steps: 5 })
+    const scrolledDown = await scrolls(box.half, 1)
+    return { zone, near, far, down, scrolledNear, scrolledFar, scrolledDown }
+  } finally { await pg.keyboard.press('Escape'); await pg.mouse.up() }
 }
 /** B 段深色:欄頭列往下捲這幾段距離(px),每一段都跟沒捲時逐像素比;色版差超過這個值才算不同(留給算圖的抖色) */
 const HEADER_SCROLL_STEPS = [40, 90, 140], HEADER_PIXEL_DELTA = 2
@@ -649,6 +740,7 @@ try {
       const m = { mode: run.mode, density, ...(await pg.evaluate(measurePage, run.mode)) }
       results.push(m)
       if (SHOTS && density === 'md') await pg.screenshot({ path: join(SHOTS, `${SHOT_PREFIX}-${run.mode}.png`) })
+      if (run.mode === 'lanes') results.push({ mode: 'drag', density, ...(await measureDragUp()) })
     }
     // D 段:捲動區到邊(等捲動元素本身出現,再等版面靜止;不靠固定睡眠)
     for (const t of EDGE_TARGETS) {
@@ -675,7 +767,7 @@ await br.close(); await sv.stop()
 
 let red = 0, inst = 0
 for (const m of results) {
-  const { bad, instrument } = m.mode === 'edge' ? judgeEdge(m) : m.mode === 'mask' ? judgeMaskEdge(m) : judge(m)
+  const { bad, instrument } = m.mode === 'edge' ? judgeEdge(m) : m.mode === 'mask' ? judgeMaskEdge(m) : m.mode === 'drag' ? judgeDrag(m) : judge(m)
   // 數字照實印(D 段的 sides 是兩層:端 → { gap, boundary })
   const round = (v) => typeof v === 'number' ? r1(v) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, round(x)])) : v
   const nums = round(m)

@@ -578,7 +578,7 @@ export const BadgeOnAvatarRowsOpen: StoryObj = {
 // ── ItemHover(視覺稽核用 — 互動狀態 pilot)──
 // defaultOpen 建立 Portal；visual-audit 的真實 Playwright pointer 負責
 // 第一個 item 的 CSS :hover，截圖同時保留相鄰未 hover item 作對照。
-// 詳見 .claude/skills/visual-audit/SKILL.md 的「Layer A interactive state coverage」。
+// 詳見 ds-canonical/skills/visual-audit/references/audit-architecture.md「Layer A interactive state coverage canonical」。
 
 export const ItemHover: StoryObj = {
   name: '選項懸停高亮',

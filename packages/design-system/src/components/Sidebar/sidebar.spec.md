@@ -115,7 +115,7 @@ SidebarProvider              ← 全域 context（open 狀態、cookie、快捷�
 </SidebarProvider>
 ```
 
-**個別覆寫**（少見）：若某個 button 特別需要不同 size，可在 `SidebarMenuButton` 傳 `size` prop 覆寫 context 值。
+**個別覆寫**（少見）：若某個 button 特別需要不同 size，可在 `SidebarMenuButton` 傳 `size` prop 覆寫 context 值。這一列的列高、字級、圖示、頭像與列尾動作一起換。
 
 **Row geometry 對齊 item-layout**：sm/md/lg 三個 size 的 row height / text size / icon size 跟 `TreeView` / `MenuItem` 完全一致——跨元件視覺無縫。
 
@@ -127,7 +127,7 @@ SidebarProvider              ← 全域 context（open 狀態、cookie、快捷�
 
 **SidebarFooter 屬「列式 footer」**:`border-t` + `py-2` + **左右內距 0**(左右留白由列自己帶),高度隨內容、不是固定高。判準住 `../../patterns/overlay-surface/overlay-surface.spec.md`「底部區域:按鈕列 vs 列式」:底部內容要**鋪滿容器兩側**用這個,底部放**按鈕**則用 `SurfaceFooter`。
 
-**SidebarFooter user 區必單行**:名字單行截斷。它就是一列 `SidebarMenuButton`,字級與粗細跟那一列走(預設 14,`size="lg"` 才 16:`../../tokens/uiSize/uiSize.spec.md`「Icon 尺寸 Tier」的字體欄;粗細:`../../patterns/element-anatomy/item-anatomy.spec.md`「Row primitives 必須共用的規格」),不另外寫【AI 推導】。footer user 行 = **帳號入口**,點開**帳號選單(`DropdownMenu`)**;職稱/email/員工編號等身份資訊歸帳號選單頂部 `DropdownMenuLabel` 第二行(`text-caption`)。**自己的 avatar 不掛 ProfileCard hoverCard**(`../AppShell/app-shell.spec.md`「帳號入口(Account entry)放置 SSOT」的「入口開什麼」段)。shadcn nav-user 的「name + email `text-xs` 兩行」([nav-user.tsx#L58-L59](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/blocks/sidebar-07/components/nav-user.tsx#L58-L59))是 demo 慣例,本 DS 不採;registry antiPattern `sidebar-footer-two-line` 機械攔。
+**SidebarFooter user 區必單行**:名字單行截斷。它就是一列 `SidebarMenuButton`,字級與粗細跟那一列走(預設 14,`size="lg"` 才 16:`../../tokens/uiSize/uiSize.spec.md`「Icon 尺寸 Tier」的字體欄;粗細:`../../patterns/element-anatomy/item-anatomy.spec.md`「Row primitives 必須共用的規格」),不另外寫【AI 推導】。footer user 行 = **帳號入口**,點開**帳號選單(`DropdownMenu`)**;職稱/email/員工編號等身份資訊歸帳號選單頂部 `DropdownMenuLabel` 第二行(`text-caption`)。寫法:`DropdownMenuLabel` 裡放一個 `ItemContent`(`label` = 名字、`description` = 身份資訊、`mode="scanning"`、`descriptionClassName="font-normal"`);直接放進去的幾個元素會左右並排,分成兩個元素寫會擠在同一行。**自己的 avatar 不掛 ProfileCard hoverCard**(`../AppShell/app-shell.spec.md`「帳號入口(Account entry)放置 SSOT」的「入口開什麼」段)。shadcn nav-user 的「name + email `text-xs` 兩行」([nav-user.tsx#L58-L59](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/blocks/sidebar-07/components/nav-user.tsx#L58-L59))是 demo 慣例,本 DS 不採;registry antiPattern `sidebar-footer-two-line` 機械攔。
 
 **SidebarHeader brand 必單行**:Avatar 24 + 名稱單行,**無副標 slot** —— 固定高度的標頭長不高;plan / org 等第二行資訊歸 workspace switcher 的選單列(要看時點開才看)。shadcn TeamSwitcher demo 的兩行([team-switcher.tsx#L51-L52](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/blocks/sidebar-07/components/team-switcher.tsx#L51-L52))是 demo 慣例,本 DS 不採;registry antiPattern `sidebar-header-subtitle-second-line` 機械攔。
 
@@ -282,13 +282,17 @@ Modal header 不走這個:它可能多一行小標 / 說明,固定高度會切�
 
 ### 規則 2：純分組 header 不可用 SidebarMenuItem
 
-只是用來分組下方 children（沒有自己的頁面）的項目，**必須用 SidebarGroup + SidebarGroupLabel**。`SidebarGroupLabel` 在 icon 模式自動隱藏，子 items 照常顯示；`SidebarMenuItem` 則會變成死 icon。
+只是用來分組下方 children（沒有自己的頁面）的項目，**必須用 SidebarGroup + SidebarGroupLabel**。`SidebarGroupLabel` 在 icon 模式自動隱藏，子 items 照常顯示:不論使用者把那一組收起或展開,收起的紀錄不動,側欄展開後仍是收起的。`SidebarMenuItem` 則會變成死 icon。
 
 **標題太長 → 截成一行,滑過看全文**,可收合與不可收合同一種。不可收合的標題裡放了圖示、徽章或按鈕時不截,照列距並排(`ml-auto` 靠右照常);要加操作優先用 `SidebarGroupAction`。【AI 推導:`../../patterns/element-anatomy/item-anatomy.spec.md`「單行截斷 → tooltip(截斷才顯;2026-07-28)」】標題仍要盡量短:觸控裝置沒有滑過。
 
 ### 規則 3：TreeView 在 icon 模式整個隱藏
 
-不做 icon 化、不做 flyout、不做 popover。Tree 無法壓縮成單排 icon，所以 icon 模式下整段隱藏 —— **由產品做**:外層 `SidebarGroup` 加 `className="group-data-[collapsible=icon]:hidden"`,不加就照畫。
+不做 icon 化、不做 flyout、不做 popover。Tree 無法壓縮成單排 icon，所以 icon 模式下整段隱藏 —— **側欄自己做**,產品不用加 class。
+
+- 那一組除了樹沒有別的帶圖示的列(例:只有樹、樹加一列「查看更多」)→ 連標題、分隔線、留白一起收,不留空位;還有別的帶圖示的列 → 只藏樹,那幾列照規則 2 留著。
+- 群組收起或展開都一樣。Menu 浮層裡的、`offcanvas` 的、不在側欄裡的樹不受影響。
+- **焦點停在會被藏起來的東西上時收成細列**(樹、標題的鈕、列尾動作):交給細列上還看得到的列 —— 同一列 → 下一列 → 上一列,一列都沒有就側欄開關,不掉到頁面【AI 推導:`../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」】。
 
 ### 規則 4：重新看階層資料的唯一路徑 = 展開 sidebar
 
@@ -548,6 +552,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 | Icon 顏色 | `fg-muted` → `fg-secondary` on hover/active |
 | 多個 action 間距 | `gap-2`(8px) |
 | 出現時機 | 預設永遠顯示;`actionsReveal="hover"` → 滑過這一列、或鍵盤焦點在這一列(列或它的動作鈕)時才出現,**瞬間出現、不淡入**(`../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」;user:「確定這樣才是一致設計語言就做」);**沒出現不佔位**:列鈕只在出現時讓出右內距,收起時字用滿整列(BL-221,`../../patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」) |
+| 同列還有 `SidebarMenuBadge` | 滑過才出現的動作跟徽章互換,常駐的動作跟徽章並排;`inlineActions` / `inlineActionsSlot` / `SidebarMenuAction` 同一條。這是預設,由產品決定。怎麼換、誰左誰右、間距、要兩個同時看得到怎麼寫:`../../patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」的「側欄列的徽章與動作」 |
 | Icon 模式 | 整個 suffix 隱藏 |
 | Host disabled 時 | 不渲染(遵守宿主 disabled 規則) |
 
@@ -559,6 +564,8 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 - **`SidebarMenuAction` 必須排在 `SidebarMenuButton` 後面**(樣式靠「後面兄弟被指著」的選擇器;內建 suffix 自動如此)。
 - `showOnHover` 動作鈕放在當前項旁時靜止是 `foreground`,滑過 / 按下**維持** `foreground`:已在色階頂端,不往回降(`inline-action.spec.md`「Icon 色彩」)。
 - 閘 `scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs` S9。
+
+**在動作鈕上按右鍵**(`inlineActions` / `inlineActionsSlot`):列包了右鍵選單時,開的是列的右鍵選單,同按在列上(規則住 `../ContextMenu/context-menu.spec.md`「結構」)【AI 推導】。`SidebarMenuAction` 是另外放的零件,要一起包到就把 `ContextMenuTrigger` 合在 `SidebarMenuItem` 上。
 
 ### 鍵盤:一串 `SidebarMenu` = 一個 Tab 停靠點(2026-09-25)
 
@@ -709,7 +716,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 
 ## 邊界案例
 
-- **Disabled item**:SidebarMenuButton `disabled` prop 走 native button disabled(`text-fg-disabled` + 不觸發 onClick + 不可聚焦,`↑` `↓` / `Home` `End` 自動跳過、不會成為這一串的 Tab 停靠點);**不自動設 `aria-disabled`**——cva 另備 `aria-disabled:` 樣式,consumer 自傳 `aria-disabled`(如 asChild 非 button host)時同樣式生效。
+- **Disabled item**:SidebarMenuButton `disabled` prop 走 native button disabled(`text-fg-disabled` + 不觸發 onClick + 不可聚焦,`↑` `↓` / `Home` `End` 自動跳過、不會成為這一串的 Tab 停靠點);正停在那一列(或它的行內動作)時被停用 → 焦點留在那一列,`↑` `↓` 從它往兩邊走,離開後才照上面(`../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」)。其餘時候**不自動設 `aria-disabled`**——cva 另備 `aria-disabled:` 樣式,consumer 自傳 `aria-disabled`(如 asChild 非 button host)時同樣式生效。
 - **第一次掛上不滑開**(2026-12-01,BL-145):展開 / 收合的寬度過渡(`transition-[width] 200ms`)只給掛上之後的寬度改變(按開關、⌘B、版面切換);第一次定寬那幾格不過渡 —— 載入時不讓 shell 改形,同下一條。閘 `scripts/gates/static/app-shell-first-mount-width-invariant.mjs`。
 - **Loading(nav data-fetch)**:async nav tree fetch 時 consumer 應在對應 group 內渲 3–5 條 `SidebarMenuSkeleton`(列高跟著側欄尺寸)而非 Empty + spinner — Sidebar 是持續存在的 chrome 不是 panel，skeleton 能保留導覽列的空間與節奏，不讓內容載入時整個 shell 改形。
 - **Empty(no nav items)**:罕見場景(用戶無權限 / 全空 workspace)。若整個 group 無 item,consumer 應 conditional 不渲該 group(不渲空 group label);若整個 sidebar 無 item,可能該 hide sidebar(走 layout context 不渲)。不渲空白 sidebar。

@@ -214,51 +214,67 @@ export const DATE_RELATIVE_DEFAULT_LABELS: DateRelativeLabels = {
 
 const L = DATE_RELATIVE_DEFAULT_LABELS
 
+/** 一個相對日期選項:預設中文從 DATE_RELATIVE_DEFAULT_LABELS 取(不另寫字面) */
+const option = <V extends string, K extends keyof DateRelativeLabels, G extends string>(value: V, labelKey: K, group: G): Readonly<{ value: V; labelKey: K; label: string; group: G }> =>
+  ({ value, labelKey, label: L[labelKey], group })
+
 export const DATE_RELATIVE_GROUPS = [
-  { key: 'past',    labelKey: 'relativeDateGroupPast',    label: L.relativeDateGroupPast },
+  { key: 'past',    labelKey: 'relativeDateGroupPast', label: L.relativeDateGroupPast },
   { key: 'current', labelKey: 'relativeDateGroupCurrent', label: L.relativeDateGroupCurrent },
-  { key: 'future',  labelKey: 'relativeDateGroupFuture',  label: L.relativeDateGroupFuture },
+  { key: 'future',  labelKey: 'relativeDateGroupFuture', label: L.relativeDateGroupFuture },
 ] as const
 
 export const DATE_RELATIVE_OPTIONS = [
   // Past
-  { value: 'past_30_days',  labelKey: 'relativeDatePast30Days', label: L.relativeDatePast30Days, group: 'past' },
-  { value: 'past_7_days',   labelKey: 'relativeDatePast7Days',  label: L.relativeDatePast7Days,  group: 'past' },
-  { value: 'last_month',    labelKey: 'relativeDateLastMonth',  label: L.relativeDateLastMonth,  group: 'past' },
-  { value: 'last_week',     labelKey: 'relativeDateLastWeek',   label: L.relativeDateLastWeek,   group: 'past' },
-  { value: 'yesterday',     labelKey: 'relativeDateYesterday',  label: L.relativeDateYesterday,  group: 'past' },
+  option('past_30_days',  'relativeDatePast30Days', 'past'),
+  option('past_7_days',   'relativeDatePast7Days', 'past'),
+  option('last_month',    'relativeDateLastMonth', 'past'),
+  option('last_week',     'relativeDateLastWeek', 'past'),
+  option('yesterday',     'relativeDateYesterday', 'past'),
   // Current
-  { value: 'today',         labelKey: 'relativeDateToday',      label: L.relativeDateToday,      group: 'current' },
-  { value: 'this_week',     labelKey: 'relativeDateThisWeek',   label: L.relativeDateThisWeek,   group: 'current' },
-  { value: 'this_month',    labelKey: 'relativeDateThisMonth',  label: L.relativeDateThisMonth,  group: 'current' },
+  option('today',         'relativeDateToday', 'current'),
+  option('this_week',     'relativeDateThisWeek', 'current'),
+  option('this_month',    'relativeDateThisMonth', 'current'),
   // Future
-  { value: 'tomorrow',      labelKey: 'relativeDateTomorrow',   label: L.relativeDateTomorrow,   group: 'future' },
-  { value: 'next_week',     labelKey: 'relativeDateNextWeek',   label: L.relativeDateNextWeek,   group: 'future' },
-  { value: 'next_month',    labelKey: 'relativeDateNextMonth',  label: L.relativeDateNextMonth,  group: 'future' },
-  { value: 'next_7_days',   labelKey: 'relativeDateNext7Days',  label: L.relativeDateNext7Days,  group: 'future' },
-  { value: 'next_30_days',  labelKey: 'relativeDateNext30Days', label: L.relativeDateNext30Days, group: 'future' },
+  option('tomorrow',      'relativeDateTomorrow', 'future'),
+  option('next_week',     'relativeDateNextWeek', 'future'),
+  option('next_month',    'relativeDateNextMonth', 'future'),
+  option('next_7_days',   'relativeDateNext7Days', 'future'),
+  option('next_30_days',  'relativeDateNext30Days', 'future'),
 ] as const
 
 // ── Per-columnType op definitions ───────────────────────────────────────
 
-const STRING_OPS: OperatorSpec[] = [
-  spec('contains',         'operatorContains',       'text'),
-  spec('does_not_contain', 'operatorDoesNotContain', 'text'),
-  spec('is',               'operatorTextIs',         'text'),
-  spec('is_not',           'operatorTextIsNot',      'text'),
+/** 有沒有值(人員以外的欄共用) */
+const HAS_VALUE_OPS: OperatorSpec[] = [
   spec('is_set',           'operatorIsSet',          'none'),
   spec('is_not_set',       'operatorIsNotSet',       'none'),
 ]
 
-const URL_OPS: OperatorSpec[] = [
+/** 有沒有指派(人員欄) */
+const ASSIGNED_OPS: OperatorSpec[] = [
+  spec('is_set',           'operatorIsAssigned',     'none'),
+  spec('is_not_set',       'operatorIsNotAssigned',  'none'),
+]
+
+/** 文字與網址共用的四種比法 */
+const TEXT_OPS: OperatorSpec[] = [
   spec('contains',         'operatorContains',       'text'),
   spec('does_not_contain', 'operatorDoesNotContain', 'text'),
   spec('is',               'operatorTextIs',         'text'),
   spec('is_not',           'operatorTextIsNot',      'text'),
+]
+
+const STRING_OPS: OperatorSpec[] = [
+  ...TEXT_OPS,
+  ...HAS_VALUE_OPS,
+]
+
+const URL_OPS: OperatorSpec[] = [
+  ...TEXT_OPS,
   spec('starts_with',      'operatorStartsWith',     'text'),
   spec('ends_with',        'operatorEndsWith',       'text'),
-  spec('is_set',           'operatorIsSet',          'none'),
-  spec('is_not_set',       'operatorIsNotSet',       'none'),
+  ...HAS_VALUE_OPS,
 ]
 
 const NUMBER_OPS: OperatorSpec[] = [
@@ -268,8 +284,7 @@ const NUMBER_OPS: OperatorSpec[] = [
   spec('gte',              'operatorGte',            'number'),
   spec('lt',               'operatorLt',             'number'),
   spec('lte',              'operatorLte',            'number'),
-  spec('is_set',           'operatorIsSet',          'none'),
-  spec('is_not_set',       'operatorIsNotSet',       'none'),
+  ...HAS_VALUE_OPS,
 ]
 
 const DATE_OPS: OperatorSpec[] = [
@@ -280,38 +295,33 @@ const DATE_OPS: OperatorSpec[] = [
   spec('is_on_or_after',   'operatorIsOnOrAfter',    'date_single'),
   spec('is_between',       'operatorIsBetween',      'date_range'),
   spec('is_relative',      'operatorIsRelative',     'date_relative'),
-  spec('is_set',           'operatorIsSet',          'none'),
-  spec('is_not_set',       'operatorIsNotSet',       'none'),
+  ...HAS_VALUE_OPS,
 ]
 
 const SELECT_OPS: OperatorSpec[] = [
   spec('is',               'operatorIs',             'select_multi'),
   spec('is_not',           'operatorIsNot',          'select_multi'),
-  spec('is_set',           'operatorIsSet',          'none'),
-  spec('is_not_set',       'operatorIsNotSet',       'none'),
+  ...HAS_VALUE_OPS,
 ]
 
 const MULTI_SELECT_OPS: OperatorSpec[] = [
   spec('has_any_of',       'operatorHasAnyOf',       'select_multi'),
   spec('has_all_of',       'operatorHasAllOf',       'select_multi'),
   spec('has_none_of',      'operatorHasNoneOf',      'select_multi'),
-  spec('is_set',           'operatorIsSet',          'none'),
-  spec('is_not_set',       'operatorIsNotSet',       'none'),
+  ...HAS_VALUE_OPS,
 ]
 
 const PERSON_OPS: OperatorSpec[] = [
   spec('is',               'operatorIs',             'person_multi'),
   spec('is_not',           'operatorIsNot',          'person_multi'),
-  spec('is_set',           'operatorIsAssigned',     'none'),
-  spec('is_not_set',       'operatorIsNotAssigned',  'none'),
+  ...ASSIGNED_OPS,
 ]
 
 const MULTI_PERSON_OPS: OperatorSpec[] = [
   spec('has_any_of',       'operatorHasAnyOf',       'person_multi'),
   spec('has_all_of',       'operatorHasAllOf',       'person_multi'),
   spec('has_none_of',      'operatorHasNoneOf',      'person_multi'),
-  spec('is_set',           'operatorIsAssigned',     'none'),
-  spec('is_not_set',       'operatorIsNotAssigned',  'none'),
+  ...ASSIGNED_OPS,
 ]
 
 const BOOLEAN_OPS: OperatorSpec[] = [
