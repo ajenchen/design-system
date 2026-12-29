@@ -107,15 +107,18 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
       const results = []
       let next = 0, shown = 0, broken = null
       await Promise.all(on.map(async (page) => {
-        let dispose
+        let dispose, at = '掛載'
+        const seen = [], left = () => seen.push('換過頁'), crashed = () => seen.push('當掉')
         try {
           const mounted = await mountHarness(page, code, '[data-harness-ready]'), { pageErrors } = mounted
           dispose = mounted.dispose
+          page.on('framenavigated', left).on('crash', crashed)
           await page.addStyleTag({ content: sheet })
           await page.setViewportSize(viewport)
           const d = makeDriver(page)
           while (next < targets.length && !broken) {
             const i = next++, row = targets[i]
+            at = row.id
             await page.mouse.move(0, 0)
             await page.setViewportSize(viewport)
             await page.emulateMedia({ reducedMotion: row.motion ?? 'reduce' })
@@ -127,7 +130,11 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
             results[i] = { id: row.id, ok, line: `  ${ok ? '✓' : '✗'} ${row.id.padEnd(24)} ${row.what} | ${detail}` }
             while (results[shown]) print(results[shown++].line)
           }
-        } catch (error) { broken ??= error } finally { dispose?.() }
+        } catch (error) {
+          // 當下就印、不進 print:沒跑完的那一趟不會印,而且丟錯結束時還沒送出去的輸出會不見。Playwright 對多數通訊錯誤都寫「because of a navigation」,頁面有沒有換過要自己記
+          console.log(`✗ ${label} 停在 ${at},沒有裁決(頁面${seen.join('、') || '沒有換過、也沒有當掉'}):${String(error?.message ?? error).split('\n')[0]}`)
+          broken ??= error
+        } finally { dispose?.(); page.off('framenavigated', left).off('crash', crashed) }
       }))
       if (broken) throw broken
       return results.filter((r) => !r.ok).map((r) => r.id)
