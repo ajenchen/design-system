@@ -366,7 +366,7 @@ interface CalendarEvent {
   - **最後一欄 → 底 = `loose`(16)**,跟左右一樣:最後一欄點開就有框,框對容器的框 = `loose`(`../../tokens/layoutSpace/layoutSpace.spec.md` 總原則 ③ 第 5 條)。容器自己只認平常就有框的控件,就地編輯平常沒有框,所以由本元件寫定;只能看時也用同一個值,換事件時底不變。
   - 原話見 `./calendar-decision-ledger.spec.md` DT-CUSTOM(定) 列。
 - **標題列**【DT-TITLE(定)】:跟一般浮層一樣 —— 標準 `PopoverHeader` + `PopoverTitle` 放**事件名稱**,可改與只能看都一樣,不在標題列就地編輯(兩輪討論的原話見總帳 DT-TITLE)。
-  - **本元件客製**【DT-CUSTOM(定)】:標題字 16(`text-body-lg font-medium`,同 Dialog / Sheet 標題;通則 `../Popover/popover.spec.md`「Title typography canonical」14 不動);右側按鈕佔位跟著改成標題那一行的高 24(`../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「可編輯標題的標題列」「slot = 標題那一行的高」,= Dialog 那一級)→ ⋯ / × 中線 = 標題中線(閘 DT-center);標題列**不畫底線**(原話見決策總帳 DT-CUSTOM(定) 列)。標題列高 = 上 `tight` 12 + 一行標題 24 + 下 `loose` 16 = 52,兩種密度相同。
+  - **本元件客製**【DT-CUSTOM(定)】:標題字 16(`text-body-lg font-medium`,同 Dialog / Sheet 標題;通則 `../Popover/popover.spec.md`「Title typography canonical」14 不動)—— 標題列沒有底線,第一欄的值又是同樣 14、同樣字色,標題靠大一級的字分出主次;只適用事件詳情,有底線的浮層與「+N」清單照通則 14【範圍為 AI 推導】;右側按鈕佔位跟著改成標題那一行的高 24(`../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「可編輯標題的標題列」「slot = 標題那一行的高」,= Dialog 那一級)→ ⋯ / × 中線 = 標題中線(閘 DT-center);標題列**不畫底線**(原話見決策總帳 DT-CUSTOM(定) 列)。標題列高 = 上 `tight` 12 + 一行標題 24 + 下 `loose` 16 = 52,兩種密度相同。
   - 浮層的名字 = 事件名稱(`PopoverTitle` 自動接 `aria-labelledby`)。可改時改名字的地方是內文第一欄「標題」(見下表),**提交後**標題列與浮層名字才換成新名稱;編輯中照舊顯示已存的名稱【AI 推導】。代價:可改時名稱會出現兩次(標題列 + 「標題」欄),已告知 user。標題清空後提交 = 還原原值。
   - 標題列操作位(〔操作〕〔分隔線〕〔×〕)放 `eventDetail.actions(event)` 的內容,元件不強制放什麼【DT-DELETE(定)】。刪除這類破壞性動作預設收進「⋯」選單(`../../patterns/action-bar/action-bar.spec.md`「業務操作」「danger 可見性」),刪除後給復原(Toast 的 action,`../Toast/toast.spec.md`「何時用」)—— 範例的示範殼這樣做。沒有「儲存」鈕、沒有 footer(每個欄位自己提交)。
 

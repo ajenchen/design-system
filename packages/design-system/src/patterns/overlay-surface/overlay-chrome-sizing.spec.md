@@ -30,6 +30,8 @@ Overlay family 的 header title typography 依「modal vs non-modal」分級,**�
 
 **禁止**:consumer 自刻 `<h2 className="text-body-lg">` 繞 `PopoverTitle` — 若需要大 title 代表該用 Dialog 而非 Popover(選錯元件)。
 
+**元件自己的例外**:行事曆事件詳情的標題是 16,理由與範圍見 `../../components/Calendar/calendar.spec.md`「事件詳情浮層」標題列。
+
 **分級的主人是上表**;元件規格只寫自己套哪一檔(`components/Popover/popover.spec.md`「Title typography canonical」、`components/Dialog/dialog.spec.md`「Title」)。
 
 ---
