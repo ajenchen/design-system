@@ -2540,7 +2540,7 @@ const OPEN_MUTANTS = [
   { id: 'parts-apart', group: 'mask', what: '遮罩、本體各自掛上各自拿掉(Radix 原樣):收到一半又打開,遮罩接在容器最後、蓋住自己的本體', file: 'lib/overlay-portal.tsx', red: ['O-over-own', 'O-reopen-on-top'],
     apply: (src) => replaceOnce(src, /(<Portal \{\.\.\.props\}>)(<Layer layerRef=\{layerRef\}>)\{props\.children\}(<\/Layer>)/, '$1{Array.isArray(props.children) ? React.Children.map(props.children, (one) => one && $2{one}$3) : $2{props.children}$3}') },
   { id: 'reopen-judged-again', group: 'mask', what: '收起動畫還在播就再打開時重判一次:一起再打開的上面那層算成在底下,底下那層換成一般對話框、蓋到上面', file: 'lib/overlay-coexistence.ts', red: ['O-reopen-on-top'],
-    apply: (src) => replaceOnce(replaceOnce(src, / && !body\.current\?\.isConnected/, ''), /if \(!next \|\| next === body\.current\) return/, 'if (!next) return') },
+    apply: (src) => replaceOnce(replaceOnce(src, / && !body\.current\?\.deref\(\)\?\.isConnected/, ''), /if \(!next \|\| next === body\.current\?\.deref\(\)\) return/, 'if (!next) return') },
   { id: 'over-in-place', group: 'mask', what: '掛上之後才改成一般對話框時只換內容、不換位置:Radix 記的先後跟畫面相反,看得到的那一層按不到', file: 'lib/overlay-coexistence.ts', red: ['O-load-order'],
     apply: (src) => replaceOnce(src, /under > 1 \? n \+ 1 : n/, 'n') },
   { id: 'container-early', group: 'mask', what: '指定了容器的早一輪掛上:一進頁面就兩層都開著時,寫在後面、放在容器裡的那一個反而在底下(修前)', file: 'lib/overlay-portal.tsx', red: ['O-load-order'],
@@ -2623,12 +2623,17 @@ const OPEN_MUTANTS = [
   { id: 'open-focus-not-back', group: 'focus', what: '上一層剛拿掉、焦點還在頁面本身時,就把這一下交給下面那層', file: 'lib/overlay-escape.ts', red: ['O-dirty-menu', 'O-dirty-gone'],
     apply: (src) => replaceOnce(src, /if \(event\.isTrusted && doc\.activeElement === doc\.body/, 'if (false && doc.activeElement === doc.body') },
 ]
+/**
+ * 這一段的瀏覽器把字一律畫成灰階平滑(2026-12-29)。`topMost` 拿「藏起別層前後兩張圖完全一樣」判誰在最上面,而字型設定開了子像素平滑的機器(CI 就是)上,
+ * 底下是檢視器時確認框的標題帶彩邊,藏起檢視器就變灰階:1488 點不同、最多差 104,明明在最上面也判成被蓋住。關掉它,兩張的字才是同一種畫法;判準照舊一點都不能差。
+ */
+const openLaunch = () => launchBrowserOrSkip({ args: ['--disable-lcd-text'] }, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' })
 // 這一段的突變比 CI 的片數少:只分在前幾片(第 0 片跑現行原始碼,其餘每片至少一個突變),多出來的片明講不跑,其他段照跑。
 // 夾錯了照樣會紅:分到空的那一片 runSourceRows 報儀器失效
 const OPEN_SHARD = SHARD && { k: SHARD.k, n: Math.min(SHARD.n, OPEN_MUTANTS.length + 1) }
 const OPEN_HERE = !OPEN_SHARD || OPEN_SHARD.k < OPEN_SHARD.n
 if (!OPEN_HERE) console.log(`· overlay-nested-dismiss 剛打開就按 Esc:分片 ${SHARD.k}/${SHARD.n} 不跑這一段(${OPEN_MUTANTS.length} 個突變只分在第 0–${OPEN_SHARD.n - 1} 片)`)
-if (!ONLY && !VERSION_DEPENDENT && OPEN_HERE && await runSourceRows({ name: 'overlay-nested-dismiss 剛打開就按 Esc', harness: OPEN_HARNESS, rows: OPEN_ROWS, mutants: OPEN_MUTANTS, selftest: SELFTEST, shard: OPEN_SHARD })) process.exitCode = 1
+if (!ONLY && !VERSION_DEPENDENT && OPEN_HERE && await runSourceRows({ name: 'overlay-nested-dismiss 剛打開就按 Esc', harness: OPEN_HARNESS, rows: OPEN_ROWS, mutants: OPEN_MUTANTS, selftest: SELFTEST, shard: OPEN_SHARD, launch: openLaunch })) process.exitCode = 1
 
 let browser
 const laneBrowsers = []
