@@ -175,7 +175,7 @@ function runtimeSourceDiffers(ref) {
 }
 import { attributeLongFrames, compareAttribution, cpuInLongFrames, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
 import { pinnedMechanismPlan, pinnedComparable, gpPointerLabels, aaMechanismCheck, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, lagFreshDecision, LAG_FRESH_ROWS, restyleDecision, RESTYLE_RATIO_LIMIT } from '../../lib/fast-scroll-gate-policy.mjs'
-import { DEFAULT_GESTURE_PX, classifyRun, mayAddTrips, confirmPending, confirmRoundFits, settleConfirm, graySpentMs, CONFIRM_TRIPS, CONFIRM_JOB_BUDGET_MS, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, contentAtOf, stillPictureStats, stillOnDrawnClock, takeStillFrom, STILL_RETRIES, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
+import { DEFAULT_GESTURE_PX, classifyRun, mayAddTrips, mixedAdvanceBasis, confirmPending, confirmRoundFits, settleConfirm, graySpentMs, CONFIRM_TRIPS, CONFIRM_JOB_BUDGET_MS, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, contentAtOf, stillPictureStats, stillOnDrawnClock, takeStillFrom, STILL_RETRIES, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (name, def) => { const hit = process.argv.find((a) => a.startsWith(`--${name}=`)); return hit ? hit.slice(name.length + 3) : def }
@@ -1101,6 +1101,8 @@ const ratioDecision = (check, label, mode, usable, canAddMore) => {
   const first = check.key === 'longSum' ? confirming.get(`${mode}|${label}`) : null
   return first ? settleConfirm(first, now) : now
 }
+// 這一種跑法裡,要互比的幾份建置(受測、參考、A/A)推進幀距是不是用同一種量法算的(lib mixedAdvanceBasis);不是 → 幀距那一項不比,判定段以儀器失效紅
+const advanceMix = (label, mode, usable) => mixedAdvanceBasis(Object.fromEntries([label, REF_LABEL, AA_LABEL].filter(Boolean).map((b) => [b, usable.filter((r) => r.build === b && r.mode === mode).map((r) => r.g?.advanceBasis)])))
 const ratioDecisionNow = (check, label, mode, usable, canAddMore) => {
   // 規則 G-P(2026-11-16,lib `pinnedComparable`;【AI 推導 2026-11-16】):pinned 模式只比**同一種捲動機制**。
   // 每一趟的實際機制 = 釘選面板在共用捲動盒裡(原生捲動,2026-11-05 Q2b 起)或指標被 G-P 移到中央欄(原生)→ 原生;否則元件轉發。
@@ -1135,6 +1137,7 @@ const ratioDecisionNow = (check, label, mode, usable, canAddMore) => {
       aa: p ? counts(p.runs) : null, aaBlockedWhy: p?.blockedWhy ?? null,
     })
   }
+  if (check.key === 'frameGap' && advanceMix(label, mode, usable)) return { verdict: 'na' }
   const refVals = valsOf(usable.filter((r) => r.build === REF_LABEL && r.mode === mode), check.pick).filter(Number.isFinite)
   const refMedian = refVals.length ? median(refVals) : NaN
   const mineVals = valsOf(usable.filter((r) => r.build === label && r.mode === mode), check.pick)
@@ -1706,6 +1709,14 @@ if (ASSERTING) {
     const miss = rs.filter((r) => r.g?.stillBasis === 'cast').length
     if (miss) { console.log(`✗ ${k}:捲動中最長多久沒有新畫面 —— **儀器失效**:${rs.length} 趟裡 ${miss} 趟拿不到合成器畫出的時刻,重量也沒有;沒量到,不是這個 build 變慢。(${INSTRUMENT_FAIL_MARKER})`); failed++ }
   }
+  // 位置條放不上去、或有一張讀不到 → 那一趟的推進換回看捲動欄像素(lib advanceGapStats)。換回幾趟一律印;要互比的幾份不是同一種量法 = 儀器失效紅
+  for (const [k, rs] of groups) {
+    const [label, mode] = k.split('/')
+    const old = rs.filter((r) => r.g?.advanceBasis === 'pixels').length
+    if (old) console.log(`·  ${k}:${rs.length} 趟裡 ${old} 趟的位置條放不上去或讀不到,推進的幀距換回舊量法(看捲動欄像素有沒有變;位置沒動、骨架自己換位置也會算進去)`)
+    const mix = ASSERT_FRAME_GAP_MS !== '' && REF_LABEL && isTested(label) && runtimeDiffers() ? advanceMix(label, mode, usableResults) : null
+    if (mix) { console.log(`✗ ${k}:畫面推進的幀距 —— **儀器失效**:換回舊量法的趟數不一致(${mix}),兩種量法的數字不能比;沒有比,不是這個 build 變慢。(${INSTRUMENT_FAIL_MARKER})`); failed++ }
+  }
   // (d) 主執行緒送出的每一幀,可視範圍都有列(lib uncoveredMainFrames):與機器快慢無關,逐趟判、0 幀才過。參考建置只是基準,不判。
   for (const [k, rs] of groups) {
     const [label, mode] = k.split('/')
@@ -1800,7 +1811,7 @@ if (ASSERTING) {
         if (!absoluteFallback(refText, false)) console.log(`   (參考「${REF_LABEL}/${mode}」的${name}是 ${refText},無法當分母;這一項沒有給絕對門檻 → **這一跑沒有判這一項**(照實印,不是通過))`)
         continue
       }
-      if (d.verdict === 'na') { console.log(`↷ ${k}:${name}——${check.key === 'stillMax' && rs.some((r) => r.g?.stillBasis === 'cast') ? '有一趟沒量到(上面的儀器失效),不比' : '這個模式沒有這項量測,不適用'}`); continue }
+      if (d.verdict === 'na') { console.log(`↷ ${k}:${name}——${check.key === 'stillMax' && rs.some((r) => r.g?.stillBasis === 'cast') ? '有一趟沒量到(上面的儀器失效),不比' : check.key === 'frameGap' && advanceMix(label, mode, usableResults) ? '兩邊的量法不同(上面的儀器失效),不比' : '這個模式沒有這項量測,不適用'}`); continue }
       const mt = (x) => (x === true ? '原生捲動' : x === false ? '元件轉發(主執行緒寫 scrollTop)' : '讀不到 / 各趟不一致')
       if (d.verdict === 'mechanism-differs') { console.log(`↷ ${k}:${name}——參考「${REF_LABEL}」的釘選欄滾輪是${mt(d.ref)}、受測是${mt(d.mine)},機制不同不比(規則 G-P:參考原生、受測轉發這一側沒有同機制路徑可對;不當通過也不當失敗)`); continue }
       if (d.verdict === 'mechanism-unmeasured') {

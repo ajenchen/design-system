@@ -482,6 +482,11 @@ const presentedMean = (seq) => (seq[seq.length - 1][0] - seq[0][0]) / (seq.lengt
   console.log(`${ok ? '✓' : '✗'} 畫面推進|同一跑真實序列:全部呈現幀 main ${SEQ_MAIN.length} / branch ${SEQ_BRANCH.length} 張 → 幀距比 ${oldRatio.toFixed(2)}×(舊指標,把 main 的補畫幀當順暢度);`
     + `畫面推進 main ${m.advanced} / branch ${b.advanced} 張 → ${newRatio.toFixed(2)}×`)
   // 每一張都推進時與舊指標(presentedGapMean)相同 —— 換指標不是換尺度
+  // 用哪一種量法照實回(BL-1491):每一張都讀得到位置條才看位置,少一張整趟換回像素
+  const at = (pos) => advanceGapStats(pos.map((p, i) => ({ ts: i / 10, scrollSig: i, scrollPos: p }))).advanceBasis
+  const basisOk = at([1, 2, 3]) === 'position' && at([1, null, 3]) === 'pixels' && at([null, null, null]) === 'pixels'
+  if (!basisOk) fail++
+  console.log(`${basisOk ? '✓' : '✗'} 畫面推進|量法:都讀得到 → ${at([1, 2, 3])};少一張 → ${at([1, null, 3])}`)
   const every = advanceGapStats(toShots(SEQ_BRANCH.map(([ms]) => [ms, 1])))
   const same = Math.abs(every.advanceGapMean - presentedMean(SEQ_BRANCH)) < 1e-9
   if (!same) fail++
@@ -930,6 +935,15 @@ const CB = {
       (r) => ran(r) && r.status === 1 && /不一樣大[^\n]*INSTRUMENT-FAIL/.test(r.out), '兩版量的不是同一塊時,比值不得當證據'],
     ['兩份建置量的中央區一樣大 → 照常判,綠', gapRuns([100, 100, 100], [100, 100, 100]).map((r) => ({ ...r, setup: { H: 690 }, g: { ...r.g, bodyUsable: { left: true, right: true, widths: [140, 1178, 48] } } })),
       (r) => ran(r) && r.status === 0 && !/不一樣大/.test(r.out), '同一塊時不得誤紅'],
+  )
+  // 位置條放不上去的那幾趟換回舊量法(BL-1491):兩邊一樣 → 照比、報告寫明;只有一邊 → 儀器失效,那一項不比
+  const byBasis = (mine, ref) => gapRuns([100, 100, 100], [100, 100, 100]).map((r, i) => ({ ...r, g: { ...r.g, advanceBasis: (r.build === 'branch' ? mine : ref)[i % 3] } }))
+  const [bar, old] = [['position', 'position', 'position'], ['pixels', 'pixels', 'pixels']]
+  gapCases.push(
+    ['兩份都看位置條 → 綠,不印換回舊量法', byBasis(bar, bar), (r) => ran(r) && r.status === 0 && !/舊量法/.test(r.out), '同一種量法不得誤紅'],
+    ['兩份都換回舊量法 → 照比、綠,兩份各印一行', byBasis(old, old), (r) => ran(r) && r.status === 0 && (r.out.match(/3 趟裡 3 趟的位置條放不上去或讀不到/g) ?? []).length === 2, '換回舊量法不得不出聲'],
+    ['只有參考換回舊量法 → 儀器失效紅,幀距不比', byBasis(bar, old), (r) => !ran(r) && r.status === 1 && /換回舊量法的趟數不一致[^\n]*INSTRUMENT-FAIL/.test(r.out) && /兩邊的量法不同/.test(r.out), '兩種量法的數字不得相比'],
+    ['受測只有一趟換回 → 一樣儀器失效紅', byBasis(['position', 'pixels', 'position'], bar), (r) => !ran(r) && r.status === 1 && /branch 3 趟裡 1 趟/.test(r.out), '混一趟也是兩種量法'],
   )
   for (const [name, runs, want, why] of gapCases) {
     const r = runGate(runs, GAP_ARGS)

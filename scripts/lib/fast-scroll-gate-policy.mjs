@@ -730,17 +730,20 @@ export function roundOrderOf(list, i) {
  * `presentedGapMean` 逐位元相同**。一張推進幀都沒有(捲了卻沒畫出來 = 畫面凍住)→ 整個觀測窗當一格(不是 NaN:
  * 「沒看到推進」不得被讀成「不適用」而放行);閘另外檢查「DOM 捲了、捲動欄卻沒變」並以偵測器失效的名義紅。
  *
- * @returns {{ advanced: number, advanceGapMean: number, advanceGapMax: number }}(沒有 scrollSig 時全 NaN)
+ * `advanceBasis`:'position' = 看位置條;'pixels' = 這一趟換回看捲動欄像素。兩種量法的數字不能互比(下方 `mixedAdvanceBasis`)。
+ *
+ * @returns {{ advanced: number, advanceGapMean: number, advanceGapMax: number, advanceBasis: 'position' | 'pixels' | null }}(沒有 scrollSig 時全 NaN、量法 null)
  */
 /** 位置條的讀數差多少才算換了位置(單位 = 條上的階;捲 1px 約 0.013 階,這裡約 2px) */
 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「差 0.025 階(約 2px)以上才算」
 export const SCROLL_POS_EPS = 0.025
 export function advanceGapStats(shots, windowEndTs = null) {
-  if (!shots.length || shots.some((s) => s.scrollSig == null)) return { advanced: NaN, advanceGapMean: NaN, advanceGapMax: NaN }
+  if (!shots.length || shots.some((s) => s.scrollSig == null)) return { advanced: NaN, advanceGapMean: NaN, advanceGapMax: NaN, advanceBasis: null }
   const t0 = shots[0].ts
   // 有「位置條」就看捲動位置真的換了沒有(2026-12-29):只剩骨架時,位置沒動、骨架自己在原地換位置,捲動欄的像素一樣會變,不能算推進。
   // 少任何一張的讀數 → 整趟退回看像素,不混著算
   const byPos = shots.every((s) => Number.isFinite(s.scrollPos))
+  const advanceBasis = byPos ? 'position' : 'pixels'
   const same = (a, b) => (byPos ? Math.abs(a.scrollPos - b.scrollPos) < SCROLL_POS_EPS : a.scrollSig === b.scrollSig)
   let last = t0
   let advanced = 0
@@ -753,9 +756,20 @@ export function advanceGapStats(shots, windowEndTs = null) {
   }
   if (!advanced) {
     const whole = windowEndTs != null ? Math.max(0, (windowEndTs - t0) * 1000) : NaN
-    return { advanced: 0, advanceGapMean: whole, advanceGapMax: whole }
+    return { advanced: 0, advanceGapMean: whole, advanceGapMax: whole, advanceBasis }
   }
-  return { advanced, advanceGapMean: ((last - t0) * 1000) / advanced, advanceGapMax: gapMax }
+  return { advanced, advanceGapMean: ((last - t0) * 1000) / advanced, advanceGapMax: gapMax, advanceBasis }
+}
+
+/**
+ * 要拿來比的幾份建置(受測、參考、A/A),每一趟的推進是不是用同一種量法算的。有兩種 → 回每一份各幾趟換回舊量法,呼叫端以儀器失效紅、那一項不比。
+ * 全部同一種(包括全部換回)→ null。舊資料沒有記量法的趟不算。
+ * @param {Record<string, Array<'position' | 'pixels' | null | undefined>>} byBuild 建置名 → 各趟的 `advanceBasis`
+ */
+export function mixedAdvanceBasis(byBuild) {
+  const known = Object.entries(byBuild).map(([build, all]) => [build, all.filter(Boolean)]).filter(([, all]) => all.length)
+  if (new Set(known.flatMap(([, all]) => all)).size < 2) return null
+  return known.map(([build, all]) => `${build} ${all.length} 趟裡 ${all.filter((b) => b === 'pixels').length} 趟`).join('、')
 }
 
 /**
