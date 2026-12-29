@@ -128,7 +128,9 @@ const MUTATIONS = [
   { name: 'submenu', what: 'DropdownMenuSubContent 拿掉 maxHeight(修前的缺口)', re: /(minWidth: DROPDOWN_MENU_MIN_WIDTH_PX\d*), maxHeight: capHeight\d*\(OVERLAY_AVAILABLE_HEIGHT\d*\)/g, /* 2026-12-11 BL-380 L-21:子選單的 180 收成常數 DROPDOWN_MENU_MIN_WIDTH_PX(打包後同名,可能帶數字尾碼) */ to: '$1', mustFail: ['S-available'] },
   { name: 'overflow-names-scroll', what: '「+N」名單拿掉捲動區(修前:超出卡片的被裁掉)', re: /ScrollArea\d*, (\{ ref: namesRef, fillX: true, viewportTabIndex: -1, )/g, to: '"div", $1', mustFail: ['N-overflow-long'] },
   { name: 'overflow-names-keys', what: '「+N」觸發點不捲名單(只有滑鼠捲得到)', re: /onKeyDown: scrollNames/g, to: 'onKeyDown: undefined', mustFail: ['N-overflow-long'] },
-  { name: 'overflow-names-tab-stop', what: '「+N」名單的捲動區自己當 Tab 停點(名單自己寫的 -1 與名片那一層的 `useNoTabStops` 都拿掉;只拿掉一層,另一層還擋得住)', re: /(ref: namesRef, fillX: true, )viewportTabIndex: -1, |attachNoTabStops\d*\(node\d*\);/g, places: 2, to: '$1', mustFail: ['N-overflow-long'] },
+  // 三層各自擋得住,要一起拿掉才弄得壞:名單自己寫的 -1、名片的 `useNoTabStops`、Radix 每次重畫把可 Tab 的改成 -1(內容掛好後 `lib/overlay-portal.tsx` 多畫一次,量到放不下才補的捲動區也輪得到)。
+  // Radix 那一層只放過捲動區:整個拿掉的話名字自己也可能停得到,紅的就不是這一件
+  { name: 'overflow-names-tab-stop', what: '「+N」名單的捲動區自己當 Tab 停點(名單自己寫的 -1、名片那一層的 `useNoTabStops`、Radix 重畫時改 -1 的那一步都不管它;少拿掉一層,剩下的還擋得住)', re: /(ref: namesRef, fillX: true, )viewportTabIndex: -1, |attachNoTabStops\d*\(node\d*\);|(tabbables\d*\.forEach\(\((tabbable\d*)\) => )(\3\.setAttribute\("tabindex", "-1"\)\))/g, places: 3, to: (_, names = '', each, el, set) => each ? `${each}${el}.hasAttribute("data-radix-scroll-area-viewport") || ${set}` : names, mustFail: ['N-overflow-long'] },
   { name: 'select-menu-width', what: 'SelectMenu 面板拿掉 maxWidth(修前:沒有視窗上限)', re: /(: "max\(var\(--radix-popover-trigger-width\), 15rem\)"),\s*maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH\d*/g, to: '$1', mustFail: ['W-select-menu-narrow'] },
   { name: 'dropdown-width', what: 'DropdownMenuContent 拿掉 maxWidth(修前)', re: /maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH\d*,(\s*(?:\/\/[^\n]*\n\s*)*maxHeight: capHeight\d*\(OVERLAY_AVAILABLE_HEIGHT\d*, maxHeight\))/g, to: '$1', mustFail: ['W-dropdown-narrow'] },
   { name: 'submenu-width', what: 'DropdownMenuSubContent 拿掉 maxWidth(修前)', re: /(maxHeight: capHeight\d*\(OVERLAY_AVAILABLE_HEIGHT\d*\)), maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH\d*/g, to: '$1', mustFail: ['W-submenu-narrow'] },
@@ -353,7 +355,7 @@ try {
       const { rows, rewrites } = await runAll(mutation)
       const red = rows.filter((r) => !r.ok).map((r) => r.id)
       const missed = mutation.mustFail.filter((id) => !red.includes(id))
-      const applied = rewrites === (mutation.places ?? 1) // 兩層都擋得住的那道要一次改兩處,多改、少改都算沒套上
+      const applied = rewrites === (mutation.places ?? 1) // 好幾層都擋得住的那道要一次全改,多改、少改都算沒套上
       verdicts.push({ mutation, red, missed, applied })
       console.log(`${applied && !missed.length ? '✓' : '✗'} 破法 ${mutation.name}(${mutation.what}):改寫 ${rewrites} 處;紅 ${red.length} 格 [${red.join(', ')}]${missed.length ? `;該紅沒紅:${missed.join(', ')}` : ''}`)
     }
