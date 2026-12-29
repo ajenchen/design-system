@@ -11,7 +11,8 @@
 //   保證: closeBrowsersAtExit 在瀏覽器關不掉時於 capMs 附近結束行程,判定行與全部輸出都送達、exitCode 原樣;全部關得掉時不強制結束;
 //         呼叫它的閘最外層 catch 不往外丟例外(否則 process.exit 吞掉例外 = exit 0 假綠);
 //         closeBrowserBetweenRounds 每一輪最多等 capMs、不結束行程,還沒關掉的就強制結束它、行程不被撐住;關得掉時馬上往下、不留計時器;close() 的錯照樣往外丟
-//   紅: 改回依序 await close() → 收尾 ≈ 個數 × 卡住時間(對照組);結束前沒等 stdout 寫完 → 結束前一刻寫出的 20MB 少行、判定行不見;exit(0) 寫死 → exitCode 1 變 0;
+//         丟錯結束時印過的輸出也全部送達
+//   紅: 拿掉 launch-browser.mjs 的 setBlocking → 丟錯結束時少行;改回依序 await close() → 收尾 ≈ 個數 × 卡住時間(對照組);結束前沒等 stdout 寫完 → 結束前一刻寫出的 20MB 少行、判定行不見;exit(0) 寫死 → exitCode 1 變 0;
 //       閘的最外層 catch 又寫回 `throw error` → 靜態掃描指名該檔
 //   綠: 現行實作在時限內結束、3000 行 + 判定行全到、exitCode 1 / 未設各自原樣;對照組(依序 close)≥ 3 × 卡住時間;
 //       對照組(catch 往外丟 + 收尾結束行程)exit 0 —— 證明量具看得到「吞例外」
@@ -92,6 +93,13 @@ else if (mode === 'catch-print') {
 const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'close-browsers-at-exit-'))
 const fixture = join(dir, 'fixture.mjs')
 writeFileSync(fixture, FIXTURE)
+/** 大量印完馬上丟錯(瀏覽器閘沒有裁決時就是這樣結束);`lib` = 有沒有 import launch-browser.mjs */
+const linesBeforeThrow = (lib) => {
+  writeFileSync(join(dir, 'throws.mjs'), `${lib ? `import ${JSON.stringify(LIB)}\n` : ''}for (let i = 0; i < ${LINES}; i += 1) console.log('line ' + i + ' ' + 'x'.repeat(60))\nthrow new Error('boom')\n`)
+  // 中間隔一個晚點才讀的程式:跟 CI 一樣接管線,而且讀得慢
+  const r = spawnSync('bash', ['-c', `"${process.execPath}" throws.mjs 2>/dev/null | (sleep 0.5; cat)`], { cwd: dir, encoding: 'utf8', timeout: 60_000, maxBuffer: 64 * 1024 * 1024 })
+  return r.stdout.split('\n').filter((l) => l.startsWith('line ')).length
+}
 const run = (mode, code = 'unset') => {
   const r = spawnSync(process.execPath, ['--', 'fixture.mjs', mode, code], { cwd: dir, encoding: 'utf8', timeout: 60_000, maxBuffer: 64 * 1024 * 1024 })
   const elapsed = Number(/ELAPSED (\d+)/.exec(r.stderr)?.[1])
@@ -130,6 +138,10 @@ try {
     assert.ok(sequential.elapsed >= 3 * HANG_MS * 0.9, `依序 close 只花 ${sequential.elapsed}ms,假瀏覽器沒有撐住行程 —— 量具失效`)
     assert.equal(sequential.status, 1)
   })
+
+  const kept = linesBeforeThrow(true), lost = linesBeforeThrow(false)
+  check(`丟錯結束:印過的 ${LINES} 行全部送達(實得 ${kept})`, () => assert.equal(kept, LINES))
+  check(`對照組(沒有 import launch-browser.mjs):丟錯結束會少行(實得 ${lost} / ${LINES})—— 量具看得到`, () => assert.ok(lost < LINES))
 
   const fast = run('helper-fast', 'unset')
   check('現行:全部在時限內關掉 → 回傳 closed、不印收尾說明、照常自然結束', () => {
