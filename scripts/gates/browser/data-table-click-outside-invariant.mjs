@@ -3639,6 +3639,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /by\.back = target/, 'Object.assign(giveBack, { by, target })') },
   { id: 'closed-keeps-opener', group: 'close-each', what: '開啟它的那一顆記在一直掛著的元件上(修前):確認框關掉後,開它的整張表收不回來', file: 'lib/overlay-focus-return.ts', red: ['M-close-frees-each'],
     apply: (src) => replaceOnce(replaceOnce(src, /return \{\n {4}\/\/ FocusScope 派發/, 'const kept = React.useRef<unknown>(null)\n  $&'), /recordOpener\(layerOf\(event\), captureFocusOrigin\(\)\)/, 'recordOpener(layerOf(event), (kept.current = captureFocusOrigin()) as HTMLElement | null)') },
+  { id: 'closed-keeps-coexist-body', group: 'close-each', what: '判斷底下有沒有別的對話框的那一支直接拿著本體(0.1.0-beta.168 途中的樣子)', file: 'lib/overlay-coexistence.ts', red: ['M-close-frees-each'],
+    apply: (src) => replaceOnce(src, /new WeakRef\(next\)/, '{ deref: () => next } as unknown as WeakRef<Element>') },
   { id: 'closed-keeps-exit-node', group: 'close-each', what: '看收起那一刻的那一支直接拿著節點(修前)', file: 'lib/overlay-focus-return.ts', red: ['M-close-frees-each'],
     apply: (src) => replaceOnce(src, /new WeakSet<HTMLElement>\(\)/, 'new Set<HTMLElement>()') },
   { id: 'closed-still-untold', group: 'close-each', what: '減少動態時不多留那一格(修前):內容當場拿掉,還焦點的那一步來不及,產品收不到 onBlur,React 也一直記著那個輸入框', file: 'tokens/motion/overlay-motion.ts', red: ['M-close-frees-each', 'M-close-tells-left', 'M-close-late-tab', 'M-close-still-hidden'],

@@ -211,13 +211,14 @@ export function useCoexistOpen(open: boolean, keep: CoexistenceTargets | undefin
   // 上一次判的:開著嗎、`over`、掛上之後才改成一般對話框的次數(`turn`:內容反正要重掛,整個掛載單位跟著換、排到最後。
   // 只換內容的話,Radix 記的先後跟畫面相反,看得到的那一層按不到)
   const [[was, over, turn], see] = React.useState<[boolean, undefined | 0 | 1 | 2, number]>([false, undefined, 0])
-  const body = React.useRef<Element | null>(null)
+  // 不直接拿著節點:關掉後元件還掛著,本體與開它的那一塊(整張表)要收得回記憶體
+  const body = React.useRef<WeakRef<Element> | null>(null)
   // 本體還掛著 = 收起動畫播到一半又打開:接著用同一個掛載單位,不重判
-  const fresh = open && !body.current?.isConnected
+  const fresh = open && !body.current?.deref()?.isConnected
   const look = React.useCallback((mask: Element | null) => {
     const next = mask?.nextElementSibling
-    if (!next || next === body.current) return
-    body.current = next
+    if (!next || next === body.current?.deref()) return
+    body.current = new WeakRef(next)
     const under = mask.hasAttribute(MODAL_MASK_ATTR) ? 0 : below()
     if (under) see(([on, , n]) => [on, under, under > 1 ? n + 1 : n])
   }, [])
