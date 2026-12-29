@@ -34,6 +34,7 @@
  * - 減動作:光圈屬常駐位移 loop → prefers-reduced-motion 全停(標誌內部自回靜止)。
  */
 import * as React from 'react'
+import { giveBack } from '@/design-system/lib/overlay-focus-return'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cn } from '@/lib/utils'
@@ -814,20 +815,16 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
     // 非受控位置**住在這裡**,不能住在 AgentFabDock —— 面板開著時那顆會被卸載,state 會跟著消失,
     // 使用者收到邊、開面板、關面板後鈕就跑回右下角(2026-09-03 稽核抓到)。
     const [placement, setPlacement] = useControllable({ value: placementProp ?? undefined, defaultValue: defaultPlacement, onChange: onPlacementChange })
-    // 使用者用**鍵盤**關閉(浮層時 Esc、焦點在 × 上按 Enter / 空白鍵)→ 入口鈕重掛後把焦點交給它(agent-panel.spec.md「Esc 與關閉語意」
-    // 焦點段:入口鈕在面板開著時卸載、關閉時重掛,要還給新掛上的那一顆;WCAG 2.4.3 管的是鍵盤順序)。
-    // 指標關閉(點 ×、點遮罩)不搬:搬過去會讓入口鈕的提示在點完之後自己彈出來(Radix Tooltip 被程式聚焦就開),
-    // 指標使用者不需要焦點接力(機械閘 scripts/gates/browser/overlay-detached-anchor-invariant.mjs A)。
+    // 使用者關閉面板(×、遮罩、浮層時 Esc;滑鼠、手指、鍵盤都一樣)→ 入口鈕重掛後把焦點交給它(agent-panel.spec.md「Esc 與關閉語意」
+    // 焦點段:入口鈕在面板開著時卸載、關閉時重掛,要還給新掛上的那一顆)。用 `giveBack`:滑鼠、手指關的不畫鍵盤框、不跳提示
+    //(閘 scripts/gates/browser/overlay-nested-dismiss-invariant.mjs O-agent-close)。
     // 版面造成的關閉(AppShell §4 連帶關閉)走 `link.setOpen`,不搬焦點 —— 那由 AppShell 的後備處理(焦點回 Main,K7)。
     const focusFabAfterCloseRef = React.useRef(false)
     const fabShellRef = React.useRef<HTMLDivElement | null>(null)
     const composedShellRef = useComposedRefs<HTMLDivElement>(fabShellRef, ref)
     const panelWrapRef = React.useRef<HTMLDivElement | null>(null)
     const close = React.useCallback(() => {
-      // 「這次是不是鍵盤關的」讀最近一次使用者輸入。浮層時的 Esc 由 `useEscapeRegion`(window 捕獲)當場呼叫這裡,
-      // 那一下 Esc 必須已經被記下來 —— 記錄的監聽掛在 window 捕獲、模組載入即掛,結構上先於它(hooks/use-input-modality.ts 檔頭;
-      // 2026-10-14 前掛在 document,讀到的是上一次輸入:滑鼠點進面板再按 Esc,焦點掉到 body)
-      focusFabAfterCloseRef.current = getLastUserInput().kind === 'keyboard'
+      focusFabAfterCloseRef.current = getLastUserInput().kind !== null // 還沒有任何一次輸入 = 程式派的點擊(測試、腳本):不搬,免得入口鈕自己跳提示
       setOpen(false)
     }, [setOpen])
     React.useEffect(() => {
@@ -836,7 +833,8 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
       const active = document.activeElement
       // 焦點已被別的東西接走(不在 body、也不在剛藏起來的面板裡 —— display:none 之後瀏覽器要到下一次畫面更新才把焦點移走)→ 不搶
       if (active && active !== document.body && !panelWrapRef.current?.contains(active)) return
-      fabShellRef.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
+      const fab = fabShellRef.current?.querySelector<HTMLButtonElement>('button')
+      if (fab) giveBack(fab, true)
     }, [open])
     const link = React.useMemo<AgentPanelDockLink>(() => ({ open, setOpen }), [open, setOpen])
     // v14 條 F 的最後半句「**以及原分頁離開宿主後返回**,均重新初始化為關閉的新對話」(2026-09-29,待辦總帳 OE2):
