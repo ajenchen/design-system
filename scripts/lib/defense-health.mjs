@@ -1138,7 +1138,7 @@ export function hookLoadOf(merge) {
 /** 這一版沒載入 hook 的合回點 → release:status 那一行(純函式;沒有 = 不印)。 */
 export function formatHookLoadLines(merges, version) {
   const absent = (merges ?? []).filter((merge) => merge?.version === version && hookLoadOf(merge) === 'absent').map((merge) => merge.id)
-  return absent.length ? [`   ⚠️ 沒載入 hook 的合回點 ${absent.length} 筆(${absent.length > 2 ? `${absent[0]} … ${absent.at(-1)}` : absent.join('、')}):那幾段的「擋下 0 次」是沒有 hook 在跑,不是沒犯;要有 hook,用只接這一個 repo 的新工作階段開工`] : []
+  return absent.length ? [`   ⚠️ 沒載入 hook 的合回點 ${absent.length} 筆(${absent.length > 2 ? `${absent[0]} … ${absent.at(-1)}` : absent.join('、')}):那幾段的「擋下 0 次」是沒有 hook 在跑,不是沒犯;要有 hook,用只接這一個 repo、不在 project 裡的新工作階段開工`] : []
 }
 /** 現在這個工作階段有沒有載入 hook(I/O;找不到紀錄 = null)。 */
 export function readSessionHookLoad(options = {}) {
@@ -3650,7 +3650,7 @@ export function readLocalHookLatency({ env = process.env, now = new Date() } = {
 
 export function formatHookLatencyLines(reading) {
   if (reading === undefined) return []
-  const session = reading?.session === undefined ? [] : [{ loaded: `   ⓘ 這個工作階段有載入本 repo 的 hook(結束前檢查跑過 ${reading.session?.stopRuns} 次)`, absent: '   ⚠️ 這個工作階段沒載入本 repo 的 hook(起點資料夾沒有掛):下面的擋下、延遲讀數不含這一段;要有 hook,用只接這一個 repo 的新工作階段開工' }[reading.session?.state]
+  const session = reading?.session === undefined ? [] : [{ loaded: `   ⓘ 這個工作階段有載入本 repo 的 hook(結束前檢查跑過 ${reading.session?.stopRuns} 次)`, absent: '   ⚠️ 這個工作階段沒載入本 repo 的 hook(起點資料夾沒有掛):下面的擋下、延遲讀數不含這一段;要有 hook,用只接這一個 repo、不在 project 裡的新工作階段開工' }[reading.session?.state]
     ?? `   ⚠️ 這個工作階段有沒有載入 hook:量不到(${reading.session ? '起點有掛或讀不到,還沒看到結束前檢查跑過' : '找不到這個工作階段的對話紀錄'})`]
   if (!reading?.ok) return [...session, `   ⚠️ hook 延遲(BL-526):儀器量不到(${reading?.reason || '沒有讀回'})`]
   const n = (value) => (Number.isFinite(value) ? Math.round(value).toLocaleString('en-US') : '量不到')

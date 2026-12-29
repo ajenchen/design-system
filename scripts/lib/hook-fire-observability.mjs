@@ -144,7 +144,7 @@ export function registeredHookNames(registrations, event = null) {
  * (governance_control_plane.sh、record_release_consent.sh、stop_repository_text_checks.sh)從來不寫紀錄。
  * Python 的 hook 不能 source 那支 shell,自己把 `os.path.basename(__file__)` 寫進 `hook-fires-per-hook.jsonl`(block_prototype_imports.py),也認。
  * 刻意只認這一種:縮排(在函式或分支裡)、帶別的名字、只 source 不呼叫、只出現在註解裡,一律判「沒裝」。
- * 判錯也只會錯在「零筆時不提名退場」那一邊,不會把一支其實沒在錄的 hook 判成 dead。
+ * shell 那一種判錯也只會錯在「零筆時不提名退場」那一邊,不會把一支其實沒在錄的 hook 判成 dead;Python 那一種只看字,寫在不會跑到的分支裡也會認,新增 Python hook 要自己看一次。
  */
 const FIRE_LOG_CALL = /^source\s+.*\/_log-fire\.sh["']?\s+(?:2>\s*\/dev\/null\s+)?&&\s*log_hook_fire$/
 

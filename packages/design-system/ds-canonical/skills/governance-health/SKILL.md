@@ -114,9 +114,9 @@ def qname: "\(. / 4 | floor)Q\(. % 4 + 1)";
 
 - **新版本與官方頁**:每一條問「它有沒有給我們哪一道 harness 更便宜的做法(例:hook 的 `if` 過濾與 `async`、skill 的 `disable-model-invocation`、新的成本觀測指令),或說我們哪一種做法不再需要」。有 → 候選一列:來源(版本號 / 網址)、我們現況(檔:行)、省什麼。
 - **context 成本**:讀 `governance/merge-points/ledger.json` 每個合回點的 `contextCost`。
-  - 比法(用指令從帳本算):每項取**這一版所有合回點的中位數**,對**上一版所有合回點的中位數**(上一版不到 5 個就往前補到 5 個或補完)。不拿單點對單點:相鄰合回點本來就會擺動超過 10%。取中位數前先整理:`coordinator.since` 是空的那幾筆從對話開頭累計,同一個 `coordinator.session` 只留最後一筆(每一筆都算,等於最長的那段對話說了算);跟 hook 有關的兩項再拿掉沒載入 hook 的合回點(`scripts/lib/defense-health.mjs` `hookLoadOf` = `absent`)。整理完不到 5 筆 = 量不到。
+  - 比法(用指令從帳本算):每項取**這一版所有合回點的中位數**,對**上一版所有合回點的中位數**(上一版不到 5 個就往前補到 5 個或補完)。不拿單點對單點:相鄰合回點本來就會擺動超過 10%。取中位數前先整理:`coordinator.since` 是空的那幾筆從對話開頭累計,同一個 `coordinator.session` 只留最後一筆(每一筆都算,等於最長的那段對話說了算);跟 hook 有關的兩項再拿掉沒載入 hook 的合回點(`scripts/lib/defense-health.mjs` `hookLoadOf` = `absent`)。每一項把該項的篩選全部做完才數筆數(hook 延遲含下面的樣本 20 筆以上),兩側各要 5 筆以上;任一側不到 5 筆 = 量不到,不觸發,報告附上剩下幾筆與它們的中位數。
   - 候選:固定載入 token 漲超過 10%,或其餘四項(超過 30 萬的 context 佔比 / 子代理佔比 / hook 注入字元 ÷ 工具呼叫次數 / hook 延遲 p90)漲超過 25%。漲幅一律算相對值(40% → 47% = 漲 17.5%),不算百分點。附兩版數字。門檻是 AI 推導,回放在 BL-500 證據。
-  - hook 延遲 p90 只取樣本 20 筆以上的合回點(少於 20 筆是有偏樣本,BL-498),一筆都沒有 = 量不到。上一版沒記 = 量不到,不觸發、也不寫成沒漲。
+  - hook 延遲 p90 只取樣本 20 筆以上的合回點(少於 20 筆是有偏樣本,BL-498);筆數門檻照比法那一條。上一版沒記 = 量不到,不觸發、也不寫成沒漲。
   - 主資料夾落後 origin/main > 0 天 → 列出(session 的 hook 跑舊程式)。
 - **新模型上線**(models overview / CHANGELOG 出現新模型):照 `/knowledge-prune` 的 `references/prune-dimensions-d5-d10.md`「新模型上線:同任務對照」排一次。
 - 候選一律交 `/knowledge-prune` 判,**不自動刪**;源自 user 原話的規則要退場先問 user(保護到哪裡照 `/knowledge-prune` 的 `references/scope-and-proof.md`「使用者原話與已拍板的規則」)。
