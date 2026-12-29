@@ -416,7 +416,7 @@ export const CoexistenceContract: Story = {
               portalContainer={stage}
             />
           </div>
-          <aside ref={asideRef} id="fv-aside" aria-label="評論" className="flex w-[300px] shrink-0 flex-col gap-[var(--layout-space-loose)] border-l border-divider bg-surface p-[var(--layout-space-loose)]">
+          <aside ref={asideRef} id="fv-aside" aria-label="評論" className="flex w-[300px] shrink-0 flex-col gap-[var(--layout-space-loose)] border-l border-divider bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
             <h2 className="text-body-lg font-medium">評論</h2>
             <ul className="flex flex-col gap-1">
               {comments.map((c, i) => <li key={i} className="text-body">{c}</li>)}
@@ -489,7 +489,7 @@ registerFileRenderer({
     React.useEffect(() => { onCapabilitiesChange({ zoom: false }) }, [onCapabilitiesChange])
     return (
       <div className="flex h-full items-center justify-center">
-        <article data-file-content="" className="w-[320px] bg-surface p-[var(--layout-space-loose)] text-body text-foreground">第一條 甲方應於簽約後七日內付款。</article>
+        <article data-file-content="" className="w-[320px] bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] text-body text-foreground">第一條 甲方應於簽約後七日內付款。</article>
       </div>
     )
   },

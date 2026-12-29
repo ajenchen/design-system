@@ -100,7 +100,7 @@ export const Fixed = {
         <h2 className="flex-1 truncate text-body-lg font-medium text-foreground"><TruncatedText display="block">專案設定</TruncatedText></h2>
       </ChromeHeader>
       <Alert variant="info" placement="fixed" title="系統維護中" description="設定暫時無法變更，預計凌晨 4 點恢復。" />
-      <div className="p-[var(--layout-space-loose)] text-fg-muted text-caption">調整此專案的權限與通知偏好。變更會立刻套用到所有成員。</div>
+      <div className="px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] text-fg-muted text-caption">調整此專案的權限與通知偏好。變更會立刻套用到所有成員。</div>
     </div>
   ),
 }
