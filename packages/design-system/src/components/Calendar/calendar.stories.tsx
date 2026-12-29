@@ -1478,8 +1478,8 @@ function TicketTile({ event }: { event: CalendarEvent }) {
       <TooltipTrigger asChild>
         {/* @layout-space-magic-ok: 事件方塊內部的微間距(元件內部不對外的微幾何,layoutSpace.spec.md「刻意固定值 OK」micro 列);4 = 內建事件方塊的間距與左右內距 */}
         <span className="flex h-full w-full min-w-0 items-center gap-1 rounded-[inherit] px-1 text-body hover:bg-neutral-hover">
-          {/* 優先度不縮;工單編號與標題是同一行文字,一起截斷、省略號在行尾(同內建事件方塊的時間與標題) */}
-          {ticket && <span className="shrink-0"><Tag size="sm" color={TICKET_PRIORITY_COLOR[ticket.priority]}>{ticket.priority}</Tag></span>}
+          {/* 優先度不縮,外層用 flex 才置中(行內排會跟著文字基線往下偏);工單編號與標題是同一行文字,一起截斷、省略號在行尾(同內建事件方塊的時間與標題) */}
+          {ticket && <span className="flex shrink-0"><Tag size="sm" color={TICKET_PRIORITY_COLOR[ticket.priority]}>{ticket.priority}</Tag></span>}
           <span ref={textRef} className="min-w-0 truncate text-foreground">{key && <span className="text-fg-secondary tabular-nums">{key}</span>}{key ? event.title.slice(key.length) : event.title}</span>
         </span>
       </TooltipTrigger>
