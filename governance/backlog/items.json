@@ -70669,6 +70669,29 @@
         "2026-12-28 遇到:一顆只動檢查的提交,說明裡同類元件那一行寫成「檔名:1109(換行)1781」、後面引文是空的,`--commits-only` 照樣過;疊進樹時已換成有引文的那一份"
       ],
       "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1482",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "表格捲動時,瀏覽器把整頁的樣式都重算一遍(0.1.0-beta.168 才有)",
+      "rootCause": "page-wide-has-selector-restyles-on-scroll",
+      "valueGate": "①",
+      "suggestion": "並存對話框疊著時「下面那個變暗」改成打開、關掉時在本體上標一個記號,樣式只認那個記號,不用 `:has()` 從整頁往下找;畫面照舊變暗",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.168(這一版做完)。①:範例「DataTable 的專案排程全功能整合」捲動,頁面上沒有開對話框也會多算;這一版自己帶來的退步,擋發版",
+      "evidence": [
+        "根因:styles/base.css 給並存對話框疊著變暗用的選擇器含 `:has(~ …)` 與 `body:has(> …) > * *`(提交 3a1d93017)。捲動一直換列,瀏覽器每次都要重驗整頁",
+        "2026-12-28 雲端量(9d6d10727):滑鼠停在釘選欄上捲時重算樣式的元素數中位 120738 個,main 是 3912 個,30.86 倍(上限 1.5 倍);三趟都一樣",
+        "2026-12-28 同一輪:試算表用鍵盤捲一列,單次重算最多 1187 個元素(上限 300)。另有一支檢查的對照組因為原樣就已經這麼多,分不出好壞",
+        "還沒證實同一個原因:同一輪手勢捲動最久 130 毫秒沒有新畫面,main 是 62 毫秒(上限 1.5 倍)。改好後重量,還超過就另外查",
+        "做完的標準:scripts/gates/browser/data-table-fast-scroll.mjs --mode=pinned 的比值回到 1.5 倍以內、鍵盤捲一列回到 300 個以內,疊著變暗的檢查(overlay-nested-dismiss-invariant.mjs O-stack-dim)照舊綠"
+      ],
+      "verifiedAt": "c31c1d5e1"
     }
   ],
   "nonTaskPrompts": [
