@@ -474,23 +474,18 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.match(raw.steps.map((s) => s.run ?? '').join('\n'), /^\s*node scripts\/gates\/browser\/overlay-placement-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
     assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /overlay-placement-invariant\.mjs/.test(line)).length, 1, 'ci.yml 只准 verify-browser-overlay-placement 那一行跑浮層擺放閘')
   }
-  // 2026-12-01(BL-046):verify-browser-escape-focus-control 三格 → 四格(第 0 格多一趟基準,三格時一直是最慢的一格:pkg/b158 四輪 84–87%)。
-  // 2026-12-06(BL-046,0.1.0-beta.161)四格 → 六格:突變長到 71 個,第 0 格八輪 92–98%、第 1–3 格 75–84%。
-  // 0.1.0-beta.168 六格 → 十格:突變長到 84 個,三格跑滿 25 分被切掉(run 50984931553);同一版每個突變改成只走相關的段,收回三格。
-  // 2026-12-24 三格 → 五格:新加的批次動作列、提示列兩段有約 55 個突變要走,三格估 27 / 20 / 21 分、上限 25(估法記在 ci.yml 該 job 檔頭)。
-  // 同一天五格 → 十二格:突變長到 197 個,第 0 格跑滿 25 分被切掉、其餘 20–24 分(run 51637615587)。
-  // 2026-12-26 十二格 → 十四格:257 個突變時實測 17.8–21.8 分(run 51914374237),突變長到 267 個,留餘裕。
-  // 同一天十四格 → 二十格:289 個突變時實測 18.3–20.7 分(加準備已過上限的八成),突變長到 297 個。
-  // 同一天二十格 → 二十六格:316 個突變時實測 19–21.5 分(run 52000244043);基準同時改由 4 條 lane 分著走,不然帶基準的那幾格不會變短。
-  // 2026-12-27 二十六格 → 三十六格:398 個突變時實測 20.7–25.2 分(第 0、2 格除外),最長一格跑滿 25 分被切掉;估法與為什麼不是三十四格記在 ci.yml 該 job 檔頭。
-  // 2026-12-28 三十六格 → 四十四格:441 個突變時最久一格 24.1 分(run 52227339949);為什麼不是四十二、也不能四十五以上,記在同一處。
-  // 同一天四十四格 → 四十八格:分法從照列數改成照秒數,量測與估法記在同一處。
-  // 2026-12-29 四十八格 → 八十四格:501 個突變時最久一格 23.8 分(run 52444210142);秒數表重量過,估法記在同一處。
+  // 2026-12-29 八十四格 → 十九格:PR 上每個突變只量自己該紅的列,連鄰居一起量的那一種每晚輪七分之一(a11y-and-size.yml);估法記在 ci.yml 該 job 檔頭。
   {
     const raw = loadYaml(source).jobs['verify-browser-escape-focus-control']
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: Array.from({ length: 84 }, (_, k) => `${k}/84`) } })
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: Array.from({ length: 19 }, (_, k) => `${k}/19`) } })
     assert.match(raw.steps.map((s) => s.run ?? '').join('\n'), /^\s*node scripts\/gates\/browser\/escape-and-focus-contract-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
     assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
+    const nightly = loadYaml(readWorkflow('a11y-and-size.yml')).jobs['escape-focus-neighbours']
+    const nightlyRun = nightly.steps.map((s) => s.run ?? '').join('\n')
+    const [, perNight, total] = /SHARD="\$\(\(\$\(date -u \+%w\) \* (\d+) \+ SLOT\)\)\/(\d+)"/.exec(nightlyRun).map(Number)
+    assert.deepEqual(nightly.strategy, { 'fail-fast': false, matrix: { slot: Array.from({ length: perNight }, (_, k) => k) } })
+    assert.equal(perNight * 7, total, '七晚剛好跑完每一片')
+    assert.match(nightlyRun, /^\s*node scripts\/gates\/browser\/escape-and-focus-contract-invariant\.mjs --selftest --neighbours --shard="\$SHARD"\s*$/m, 'PR 上不量的那一種(連鄰居)要輪著跑')
   }
   // 2026-12-14(0.1.0-beta.164,BL-514 / BL-516;規格核對必修 (1)):verify-fresh-consumer 拆成共用安裝驗證的 matrix。
   // 形狀:mode 恰好是 registry-install-verification.mjs MODE_IDS、round 恰好是 ROUNDS、fail-fast 關、每格上限 ≤ 25;

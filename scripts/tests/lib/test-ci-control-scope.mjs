@@ -12,8 +12,9 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { parse } from 'yaml'
 import { importClosure } from '../../gates/static/ci-steps-for-changes.mjs'
-import { CONTROL_SCOPE_ENV, commandToRun, commandsOfLine, controlScope, rewriteControls, scopeFromEnv } from '../../lib/ci-control-scope.mjs'
+import { CONTROL_SCOPE_ENV, commandToRun, commandsOfLine, controlScope, rewriteControls, scopeFromEnv, wideScope } from '../../lib/ci-control-scope.mjs'
 import { controlTargets, DS_SOURCE, pageImports, pageSources } from '../../lib/ci-control-targets.mjs'
+import { changedMutants } from '../../lib/mutant-list-changes.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -51,6 +52,37 @@ check('只改說明文件 → 不看頁面,照樣可以略過', () => assert.dee
   const page = (code, gate) => pageSources(code, { gate, root: '', exists: (f) => f.slice(DS_SOURCE.length + 1) in strange, read: (f) => strange[f.slice(DS_SOURCE.length + 1)] })
   check('頁面用到的元件:一路跟著 import(型別、動態也算)', () => assert.deepEqual([...page("import { A } from './components/A/a'\nimport x from './helper.mjs'")].map((f) => f.slice(DS_SOURCE.length + 1)).sort(), Object.keys(files).sort()))
   for (const [why, code, gate] of [['沒寫到任何元件', 'const x = 1'], ['檔名是算出來的', "`import x from '@/design-system/components/${name}'`"], ['找不到檔', "import '@/design-system/components/Zzz/zzz'"], ['`@/` 後面認不得', "import '@/design-system/lib/c'; import '@/app/main'"], ['用到的檔裡面再 import 認不得的 `@/`', "import '@/lib/e'"], ['開的是建好的 Storybook', "import '@/design-system/lib/c'", "goto(`${base}/iframe.html?id=x`)"]]) check(`頁面用到的元件:${why} → null`, () => assert.equal(page(code, gate), null))
+}
+{
+  // 只有突變名單改了:只跑定義有變的那幾個。C 的檢查認得 --changed、名單在另一支檔
+  const C = 'scripts/gates/browser/c.mjs', LIST = 'scripts/lib/c-mutants.mjs', SHARED = 'scripts/lib/m.mjs'
+  const narrow = (over = {}) => controlScope({ mode: 'selective', run: ['c'], files: [LIST], doc: { jobs: { c: { steps: [{ run: `node ${C} --selftest --shard="$SHARD"` }] } } }, scripts,
+    closureOf: () => [C, LIST, SHARED], readText: (f) => ({ [C]: over.gate ?? "argv '--changed='", [LIST]: "file: 'components/Tag/tag.tsx'", [SHARED]: '' })[f] ?? '', targetsOf: () => null, changedOf: () => ['a', 'b'], pageOf: () => new Set([PRODUCT]), ...over })[C]
+  check('只改突變名單 → 只跑定義有變的', () => assert.equal(narrow(), 'changed:a,b'))
+  check('名單改了但沒有突變要跑(只改註解、拿掉一個)→ 只跑基準與靜態覆蓋', () => assert.equal(narrow({ changedOf: () => [] }), 'changed:'))
+  for (const [why, over] of [['說不出是哪幾個', { changedOf: () => null }], ['檢查本身也改了', { files: [LIST, C] }], ['共用程式也改了', { files: [LIST, SHARED] }], ['頁面用得到的元件也改了', { files: [LIST, PRODUCT] }],
+    ['要改壞的檔也改了', { files: [LIST, 'packages/design-system/src/components/Tag/tag.tsx'] }], ['頁面用到哪些元件不知道', { files: [LIST, `${DS_SOURCE}/components/Zzz/zzz.tsx`], pageOf: () => null }], ['檢查不認得 --changed', { gate: '' }], ['mode=pre-merge', { mode: 'pre-merge' }]]) {
+    check(`改了突變名單,可是${why} → 整支照跑`, () => assert.equal(narrow(over), undefined))
+  }
+  check('改寫:原來的參數留著、後面接 --changed', () => {
+    const line = `node ${C} --selftest --shard="$SHARD"`
+    assert.deepEqual(JSON.parse(Buffer.from(/--instead=(\S+)/.exec(rewriteControls(line, { [C]: 'changed:a,b' }, scripts))[1], 'base64url').toString('utf8')), { skipped: [], keep: [`${line} --changed=a,b`] })
+  })
+  const wide = (over = {}) => wideScope({ run: ['c'], files: [LIST], doc: { jobs: { c: { steps: [{ run: `node ${C} --selftest --shard="$SHARD"` }] } } }, scripts, closureOf: () => [C, LIST], readText: () => "argv '--wide='", changedOf: () => ['a', 'b'], ...over })
+  check('合併前:定義跟 main 不同的那幾個加量', () => assert.deepEqual(wide(), { [C]: 'wide:a,b' }))
+  for (const [why, over] of [['名單沒改', { files: [C] }], ['說不出是哪幾個', { changedOf: () => null }], ['沒有突變變了', { changedOf: () => [] }], ['檢查不認得 --wide', { readText: () => '' }], ['那個 job 這一輪沒選到', { run: [] }]]) check(`合併前:${why} → 照原文跑`, () => assert.deepEqual(wide(over), {}))
+  check('改寫:合併前是原來整支加 --wide,不略過', () => {
+    const line = `node ${C} --selftest --shard="$SHARD"`
+    assert.deepEqual(JSON.parse(Buffer.from(/--instead=(\S+)/.exec(rewriteControls(line, { [C]: 'wide:a,b' }, scripts))[1], 'base64url').toString('utf8')), { skipped: [], keep: [`${line} --wide=a,b`] })
+  })
+  const list = (body, rest = '') => `import { r } from './x.mjs'\n${rest}export const MUTANTS = [\n${body}\n]\n`
+  const one = "  { id: 'one', expectRed: ['A'], apply: (s) => r(s, /a b/, 'x') },", two = "  { id: 'two', expectRed: ['B'] },", many = "  ...['p'].map((id) => ({ id, expectRed: ['C'] })),"
+  const was = list(`${one}\n${two}\n${many}`)
+  for (const [why, now, want] of [
+    ['沒變', was, []], ['改該紅的列', was.replace("['A']", "['A', 'B']"), ['one']], ['改正規式裡的空白', was.replace('/a b/', '/a  b/'), ['one']], ['新增一個', was.replace(two, `${two}\n  { id: 'three', expectRed: ['B'] },`), ['three']],
+    ['拿掉一個', was.replace(two, ''), []], ['只改註解與排版', was.replace(two, `  // 說明\n  { id: 'two',\n    expectRed: ['B'] },`), []], ['改名', was.replace("'two'", "'2'"), ['2']],
+    ['改展開寫的那幾個', was.replace("['C']", "['D']"), null], ['改名單以外的程式', list(`${one}\n${two}\n${many}`, 'const z = 1\n'), null], ['id 重複', was.replace("'two'", "'one'"), null], ['名單不見了', 'export const X = []', null],
+  ]) check(`名單新舊比對:${why} → ${JSON.stringify(want)}`, () => assert.deepEqual(changedMutants(was, now), want))
 }
 check('推不出突變目標檔 → 照跑', () => assert.deepEqual(scope({ targetsOf: (g) => (g === A ? null : targets[g]) }), { [B]: 'judge' }))
 for (const file of ['package.json', 'package-lock.json', '.github/workflows/ci.yml', '.storybook/preview.tsx', 'packages/design-system/package.json']) check(`改到 ${file} → 一支都不略過`, () => assert.deepEqual(scope({ files: [PRODUCT, file] }), {}))

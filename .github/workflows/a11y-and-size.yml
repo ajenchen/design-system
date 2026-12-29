@@ -84,3 +84,35 @@ jobs:
         run: npm run build 2>&1 | tail -10
       - name: Run size-limit
         run: npx --no-install size-limit 2>&1 | tail -60
+
+  # 焦點與 Esc 的對照組,連「鄰居」該紅的列一起量:改壞 A,會不會連帶紅到不在它名單上的列。PR 那一輪(ci.yml verify-browser-escape-focus-control)
+  # 平常只量每個突變自己該紅的列;哪一輪量什麼、最晚多久抓到,寫在腳本檔頭。
+  # 切四十二片,每晚跑六片(照 UTC 星期幾取),七晚一輪。日期只決定跑哪幾片,不影響判定;要一次量完,在本機逐片跑 --neighbours --shard=<k>/42。
+  # 片數用腳本的 `--plan=<n> --neighbours` 算:每片估最長 27 分,乘 1.1 加準備約 31 分。
+  escape-focus-neighbours:
+    name: Escape and focus control group with neighbours(${{ matrix.slot }})
+    needs: [request-gate]
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: [0, 1, 2, 3, 4, 5]
+    env:
+      GOVERNANCE_BROWSER_REQUIRED: '1'
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version-file: .node-version, cache: 'npm' }
+      - run: npm run --silent setup:dependencies
+      - name: Escape and focus contract — control group with neighbours (browser)
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/gates/static/ci-install-cjk-font.mjs
+          SHARD="$(($(date -u +%w) * 6 + SLOT))/42"
+          node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --selftest --neighbours --shard="$SHARD"
+        env:
+          SLOT: ${{ matrix.slot }}

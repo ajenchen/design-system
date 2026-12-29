@@ -553,9 +553,19 @@
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs                  判定(現行原始碼;段分給 --lanes=<n> 個瀏覽器同時走,預設 4)
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --selftest       對照組(全部單一根因突變,個數見 MUTANTS)
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --selftest --shard=<k>/<n>   只跑第 k 片突變(CI matrix 平行;覆蓋率靜態驗)
- *   新增一列、或替某道突變補 expectRed 時:每道突變連「鄰居」(改同一支檔,或有共用的 expectRed)該紅的列一起量(rowsFor),所以會有別道突變開始量到這一列;
- *     分片也會重排。先把量得到這一列的突變全掃過(不是只跑自己那一道),漏掉的會在 CI 一片一片紅
- *   … --selftest --full     突變也走全部段(平常只走相關的段,見 rowsFor;改這支閘的結構時用它對照)
+ *   … --selftest --neighbours   突變連「鄰居」該紅的列一起量(見 rowsFor)
+ *   … --selftest --full     突變走全部段(改這支閘的結構時用它對照)
+ *   … --selftest --changed=<id>[,<id>…]   只跑這幾個突變(連鄰居一起量),加上跟它們共用該紅列的;基準與靜態覆蓋照跑(草稿那一輪只改了突變名單時,ci-control-scope.mjs 帶進來)
+ *   … --selftest --wide=<id>[,<id>…]   全部突變照跑,這幾個連鄰居一起量(合併前那一輪,ci-control-scope.mjs 帶進來)
+ *   … --plan=<n>            不開瀏覽器,印切 n 片時每片估幾分(可加 --neighbours);重算片數用它
+ *
+ * 哪一輪量什麼:
+ *   PR 與 main(ci.yml):每個突變量「自己該紅的列 + 固定抽樣列」,紅的必須剛好是該紅的那幾列。量不到的:改壞 A,連帶紅到不在它名單上的列。
+ *   合併前(ci.yml,相對 main):同上,另外定義跟 main 不同的那幾個連鄰居該紅的列一起量(--wide)。
+ *   每晚(a11y-and-size.yml 的 escape-focus-neighbours):連鄰居一起量,每晚輪七分之一,七晚一輪。
+ *   所以該紅的列少寫一列、或改壞 A 會連帶紅到不在名單上的列:改的是名單 → 草稿或合併前當場紅;改的是元件 → 最晚七天(那一晚沒跑成就再加七天)。
+ *   合併前認不出來、一樣最晚七天的:改到用展開寫出來的那幾個、名單檔裡突變以外的程式、一次改超過 100 個(連鄰居量會超過時限;檢查會印出來)。
+ *     → 改突變的 expectRed 之後,交出去之前先用 --neighbours --only= 跑一次。
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --root=<dir>     改量另一棵原始碼(例:git archive 出來的修改前基準樹)
  */
 import {
@@ -601,11 +611,15 @@ const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.
  * verify-browser-escape-focus-control 的 matrix;2026-10-21 加 B-leave / N-esc-tab 之後整趟估 1.3–1.5 倍,單一 job 會貼到 25 分上限):
  * 各片各自驗「每個突變剛好紅它的 expectRed」;覆蓋率改成靜態驗 —— 每一條契約列都必須出現在某個突變的 expectRed(各片都證明了自己的突變
  * 剛好紅 expectRed,所有片合起來 = 動態覆蓋;靜態覆蓋只在第 0 片驗)。
- * 基準 = 一趟完整判定,只在第 0 片跑(2026-11-26:每片都跑 = 同一趟判定一次 CI 跑 n 次);其他片的每個突變那一趟量它與鄰居突變該紅的列加固定抽樣列(見下方 rowsFor)、紅的列必須剛好等於 expectRed,所以現行原始碼哪一列退步,那幾片照樣紅,第 0 片的基準另印判定那一行。CI 不另跑判定(2026-11-26 拿掉 verify-browser-overlay 那一趟:它與這裡的基準是同一個 runVariant、同一個分頁設定)。
+ * 基準 = 一趟完整判定,只在第 0 片跑(2026-11-26:每片都跑 = 同一趟判定一次 CI 跑 n 次);其他片的每個突變那一趟量它該紅的列加固定抽樣列(見下方 rowsFor)、紅的列必須剛好等於 expectRed,所以現行原始碼哪一列退步,那幾片照樣紅,第 0 片的基準另印判定那一行。CI 不另跑判定(2026-11-26 拿掉 verify-browser-overlay 那一趟:它與這裡的基準是同一個 runVariant、同一個分頁設定)。
  * 不帶 --selftest 時:判定那一趟只量第 k 份的列(verdictShard)。
  * 不給 = 一片跑全部(本機 `npm run test:escape-and-focus-contract`、meta-test)。
  */
 const SHARD = shardFromArgs()
+/** `--changed=<id>[,<id>…]`(selftest):只跑這幾個突變與跟它們共用該紅列的;空字串 = 沒有突變要跑,只跑基準與靜態覆蓋 */
+const CHANGED = process.argv.find((a) => a.startsWith('--changed='))?.slice('--changed='.length).split(',').filter(Boolean) ?? null
+/** `--wide=<id>[,<id>…]`(selftest):全部突變照跑,這幾個連鄰居該紅的列一起量 */
+const WIDE = process.argv.find((a) => a.startsWith('--wide='))?.slice('--wide='.length).split(',').filter(Boolean) ?? []
 
 // ─── harness(打包進空白頁)──────────────────────────────────────────────────
 // 一次只掛一個場景(window.__scene(name)):每個場景一個浮層、一顆開啟鈕,Esc 的層數才數得清。
@@ -4010,15 +4024,21 @@ const DIALOG = '#scene-dialog'
 
 /**
  * 對照組的每個突變只走這幾段(2026-12-22;之前每個突變都把全部的列走一遍,本機一趟 367 秒、打包只占 0.6 秒,時間幾乎都花在跟這個突變無關的列):
- *   (1) 量得到這個突變 expectRed 的段;(2) 鄰居突變該紅的段 —— 鄰居 = **改同一支檔**,或**有一條共用的 expectRed**(同一個行為常由兩支檔接力:
- *       清單接力 lib/collection-removal-focus.ts 與選單關閉 dropdown-menu-keyboard.ts,只看同一支檔會漏量連帶紅的 F-unfavorite-focus);
- *   (3) 固定抽樣(對照列 + 最常共用的 Esc 規則)。
+ *   (1) 量得到這個突變 expectRed 的段;(2) 固定抽樣(對照列 + 最常共用的 Esc 規則);(3) 帶 `--neighbours` 時再加鄰居突變該紅的段 —— 鄰居 = **改同一支檔**,或**有一條共用的 expectRed**(同一個行為常由兩支檔接力:
+ *       清單接力 lib/collection-removal-focus.ts 與選單關閉 dropdown-menu-keyboard.ts,只看同一支檔會漏量連帶紅的 F-unfavorite-focus)。
+ * 2026-12-29 前 PR 上每個突變都量 (3),佔整套檢查機器時間的一半;現在每晚輪著量(檔頭「哪一輪量什麼」)。
  * 走到的每一列都照舊判:紅的列必須剛好等於 expectRed。判定模式、第 0 片的基準與依賴環境的乾淨基準照走全部段;`--full` = 突變也走全部段(改這支閘的結構時用它對照)。
  */
 const SAMPLE_ROWS = ['CTRL-clean', 'CTRL-button', 'E-link-edit', 'F-enter-commit', 'E-inline-edit']
 const FULL = process.argv.includes('--full')
 const neighboursOf = (m) => MUTANTS.filter((o) => o.file === m.file || o.expectRed.some((id) => m.expectRed.includes(id)))
-const rowsFor = (m) => FULL ? null : new Set([...SAMPLE_ROWS, ...neighboursOf(m).flatMap((o) => o.expectRed)])
+const NEIGHBOURS = process.argv.includes('--neighbours')
+/** 定義剛改過的連鄰居一起量:該紅的列少寫一列時,只量名單上的列看不出來。改太多個就照平常的量(一百個時每片多約 10 分,再多會超過時限),由每晚那一輪接手 */
+// @value-source: .github/workflows/ci.yml 「一次最多 100 個弄壞項連鄰居一起量」
+const WIDE_CAP = 100
+const wanted = [...new Set([...(CHANGED ?? []), ...WIDE])]
+const wideIds = new Set(wanted.length <= WIDE_CAP ? wanted : [])
+const rowsFor = (m) => FULL ? null : new Set([...SAMPLE_ROWS, ...(NEIGHBOURS || wideIds.has(m.id) ? neighboursOf(m) : [m]).flatMap((o) => o.expectRed)])
 /**
  * 一段大約幾秒(2026-12-29 本機 4 條 lane 量的;鍵 = 那一段的第一列,沒寫的平均約 2.5 秒)。只給分片排時間用,不影響判定;秒數舊了只是分得不夠平均。
  * 拿它回頭算四十四格那一輪,每片跟實測差一分以內(相關 0.99)。
@@ -4037,13 +4057,13 @@ const secsOf = (m) => { if (!SECS.has(m)) SECS.set(m, 1 + total(partSecs(rowsFor
  * 為什麼不照索引輪流(2026-12-25 前):改同一支檔的突變要量的列多、又寫在一起,輪流分的結果第 11 片 22.6 分、輕的只有它的六成(run 51783001560,上限 25)。
  * 為什麼不照列數(2026-12-28 前):一段走進去就整段走完,一列 80 秒跟一列 1 秒算成一樣重;四十四格實測 9.7–21.8 分,帶基準的第 0 片被當成最重、其實最輕,格數再多它就分不到突變。
  */
-const shardOf = (n) => {
+const shardOf = (n, mutants = MUTANTS) => {
   const gone = Object.keys(PART_SECS).filter((row) => !PARTS.some((part) => part[0] === row))
   if (gone.length) throw new InstrumentError(`分片用的秒數寫了不是任何一段第一列的 ${gone.join(' / ')}`)
   const whole = total(partSecs(null))
   const shards = Array.from({ length: n }, (_, k) => ({ k, load: k === 0 ? whole : 0, envs: new Set() }))
   const picked = new Map()
-  for (const m of [...MUTANTS].sort((a, b) => Number(!!b.env) - Number(!!a.env) || secsOf(b) - secsOf(a))) {
+  for (const m of [...mutants].sort((a, b) => Number(!!b.env) - Number(!!a.env) || secsOf(b) - secsOf(a))) {
     const loadWith = (shard) => shard.load + secsOf(m) + (m.env && !shard.envs.has(m.env) ? whole : 0)
     const lightest = shards.reduce((best, shard) => (loadWith(shard) < loadWith(best) ? shard : best))
     lightest.load = loadWith(lightest)
@@ -9389,6 +9409,20 @@ async function runChecks(page, only, claim = () => true) {
 /** 有哪些段、每一段量哪幾列;一段都不走,不碰頁面 */
 const { parts: PARTS } = await runChecks({}, null, () => false)
 
+const PLAN = Number(process.argv.find((a) => a.startsWith('--plan='))?.slice('--plan='.length))
+if (PLAN) {
+  const picked = shardOf(PLAN)
+  const whole = lanesTime(partSecs(null))
+  const mins = Array.from({ length: PLAN }, (_, k) => {
+    const run = MUTANTS.filter((m) => picked.get(m) === k).sort((a, b) => secsOf(b) - secsOf(a))
+    const count = sharedCount(run)
+    return ((k === 0 ? 1 : 0) + new Set(run.map((m) => m.env).filter(Boolean)).size) * whole
+      + total(run.slice(0, count).map((m) => 1 + lanesTime(partSecs(rowsFor(m))))) + lanesTime(run.slice(count).map(secsOf))
+  }).map((secs) => secs / 60)
+  console.log(`切 ${PLAN} 片、${MUTANTS.length} 個突變${NEIGHBOURS ? '(連鄰居)' : ''}:每片估 ${mins.map((m) => m.toFixed(1)).join(' / ')} 分;最長 ${Math.max(...mins).toFixed(1)}、合計 ${total(mins).toFixed(0)}(不含準備;基準一趟 ${(whole / 60).toFixed(1)})`)
+  process.exit(0)
+}
+
 /** B-overflow / F-look 量長相用的樣式:同一棵樹(SOURCE_ROOT)的 DS 樣式用 tailwindcss 原始碼編出來(突變只動 .tsx 的邏輯,不動 class,所以整趟共用一份) */
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 const VIEWPORT = { width: 1100, height: 800 }
@@ -9477,14 +9511,20 @@ try {
     // 基準只在不分片或第 0 片跑(見 SHARD 的說明);其他片 contractIds = null,靜態覆蓋也由第 0 片驗
     let contractIds = null
     const withBaseline = !SHARD || SHARD.k === 0
-    if (!withBaseline) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟量它與鄰居突變該紅的列加固定抽樣列,紅的列必須剛好等於 expectRed`)
+    if (!withBaseline) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟量它${NEIGHBOURS ? '與鄰居突變' : ''}該紅的列加固定抽樣列,紅的列必須剛好等於 expectRed`)
     const covered = new Set()
-    const picked = SHARD && shardOf(SHARD.n)
-    const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : MUTANTS)
+    const strange = wanted.filter((id) => !MUTANTS.some((m) => m.id === id))
+    if (strange.length) throw new InstrumentError(`--changed / --wide 指名的突變不存在:${strange.join(', ')}`)
+    if (wanted.length) console.log(wideIds.size ? `\n· 定義有變的 ${wideIds.size} 個連鄰居一起量` : `\n· 定義有變的有 ${wanted.length} 個,超過 ${WIDE_CAP} 個,這一輪沒有連鄰居量;每晚那一輪會量到`)
+    const changedRows = new Set(MUTANTS.filter((m) => CHANGED?.includes(m.id)).flatMap((m) => m.expectRed))
+    const pool = CHANGED ? MUTANTS.filter((m) => m.expectRed.some((row) => changedRows.has(row))) : MUTANTS
+    if (CHANGED) console.log(`\n· 只改了突變名單:定義有變的 ${CHANGED.length} 個,加上跟它們共用該紅列的,共 ${pool.length} / ${MUTANTS.length} 個;合併前與 main 照跑全部`)
+    const picked = SHARD && shardOf(SHARD.n, pool)
+    const RUN = (ONLY ? pool.filter((m) => ONLY.includes(m.id)) : pool)
       .filter((m) => !picked || picked.get(m) === SHARD.k)
       // 久的先跑,免得最長的那一個留到最後、其他 lane 空等
       .sort((a, b) => secsOf(b) - secsOf(a))
-    if (!RUN.length) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
+    if (!RUN.length && !CHANGED) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
     if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
     // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)
     const envs = [...new Set(RUN.map((m) => m.env).filter(Boolean))]
@@ -9509,7 +9549,7 @@ try {
     }
     // 排在最前面、最久的那幾個也由全部 lane 分著走(sharedCount)
     const shared = whole.length + sharedCount(RUN)
-    const lanePages = await openLanes(LANES)
+    const lanePages = await openLanes(queue.length ? LANES : 1)
     for (const [i, { title, m, env }] of queue.slice(0, shared).entries()) {
       results[i] = await timed(m?.id ?? title, () => runWhole(lanePages, title, env, m && mutantFor(SOURCE_ROOT, m.file, m.apply), m && rowsFor(m))).catch((error) => {
         if (error instanceof InstrumentError) error.message = `${m ? `突變 ${m.id}` : title}:${error.message}`
@@ -9562,7 +9602,7 @@ try {
       if (unclaimed.length) problems.push(`契約列 ${unclaimed.join(' / ')} 不在任何突變的 expectRed —— 它的綠燈是零證據`)
     }
     if (ONLY) problems.push(`只跑了 --only 指名的 ${RUN.length} 個突變(除錯用):這一趟不算 selftest 通過`)
-    else if (!SHARD) {
+    else if (!SHARD && !CHANGED) {
       const uncovered = contractIds.filter((id) => !covered.has(id))
       if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     }
@@ -9573,7 +9613,7 @@ try {
     } else {
       console.log(SHARD
         ? `\n✓ selftest 第 ${SHARD.k + 1} / ${SHARD.n} 片:${RUN.length} 個根因突變各自剛好紅了該紅的列,對照列全程綠(${contractIds ? `全部 ${MUTANTS.length} 個突變的 expectRed 涵蓋契約 ${contractIds.length} 條` : '基準與契約覆蓋在第 0 片驗'};其餘片在 CI 同一個 matrix 的另一格跑)`
-        : `\n✓ selftest:${MUTANTS.length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條全被覆蓋),對照列全程綠 —— 量具會紅`)
+        : `\n✓ selftest:${RUN.length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條${CHANGED ? '都有突變宣告' : '全被覆蓋'}),對照列全程綠 —— 量具會紅`)
     }
   }
 } catch (error) {
