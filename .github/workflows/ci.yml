@@ -1107,13 +1107,21 @@ jobs:
   verify-browser-datatable-perception:
     # DataTable 的 hover / 預掛緩衝 / 感知閘。自己一個 job:跟 verify-browser-datatable 放一起會撞 25 分上限(8b1137c7 被砍過)。
     # 不需要參考建置(main):所有斷言都是絕對門檻或自帶對照組,不做「同 job 交錯比 main」。
-    # 主步驟 14.9 分(run 51074009080,2026-12-22 改成同時跑之前)。兩支「按預算放」的對照組(虛擬游標模態、useFormValidation 契約)
+    # 兩格照秒數分,上限 25 不調高,不夠就再拆(BL-046)。2026-12-29 拆:合在一格時主步驟一輪比一輪久(876 → 1111 → 1415 秒),跑滿 25 分被切掉
+    #(run 52524548811:量時間的七條依序跑了約 17 分,後面同時跑的還沒完)。量時間 / 量影格的在兩格都一條一條單獨跑,只是分兩台。
+    #   a = 列 hover 延遲約 115 秒 + 捲軸把手約 650 + 內容感知約 40,加準備約 70 = 14.6 分(秒數都是那一輪 CI 的);
+    #   b = 預掛緩衝約 182 秒,再同時跑不量時間的(網址欄那支那一輪 445 秒還沒完;判定與對照組改分兩行同時跑,免得拖住整格),估約 11–14 分。
+    # 兩支「按預算放」的對照組(虛擬游標模態、useFormValidation 契約)
     # 在 verify-browser-control-groups:放在這裡時 p90 23.0 分,佔上限 92%(2026-10-14,待辦總帳 G10)。
     name: Verify browser(DataTable perception gates)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-perception')
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1141,27 +1149,37 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      - name: DataTable perception + handle gates (browser)
+      - name: Install Chromium + pinned CJK font
         run: |
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
-          # 量時間 / 量影格的先一支一支單獨跑(同機並行會改變它們量的東西);其餘不量時間,標記之後同時跑三支(規則:scripts/lib/ci-parallel-lines.mjs)。
+
+      - name: DataTable perception + handle gates (browser)
+        if: matrix.part == 'a'
+        run: |
+          # 量時間 / 量影格的,一支一支單獨跑:同機並行會改變它們量的東西,這一步不要加 ci-parallel。
           # 列 hover 的反應延遲:先跑對照組證明儀器會紅,再跑正式判定。
           node scripts/gates/browser/data-table-hover-latency.mjs --rows=8 --selftest
           node scripts/gates/browser/data-table-hover-latency.mjs --rows=10 --assert=on --assert-median=60 --assert-max=600
-          # 預掛緩衝固定 max(consumer overscan, 10)(BL-011,照 AG Grid 每側 10 列):固定 5 列 = 200px 而一次滾輪 1000px,結構上差 5 倍。
-          #「按每列成本自適應」的舊公式在新結構上兩面量測反而較差,2026-12-14 退場(檔名保留);驗哪幾條、對照組怎麼弄壞見腳本檔頭。
-          node scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs --selftest
-          node scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs
           # 主執行緒卡住 600 毫秒時,捲軸把手與墊底的骨架照樣跟著手走(數那段期間動了幾次,跟機器快慢無關);先對照組再判定。
           node scripts/gates/browser/data-table-scrollbar-follows.mjs --selftest
           node scripts/gates/browser/data-table-scrollbar-follows.mjs
           # 「內容到了沒」與「還看得見的淡出把手」要跟幀節奏分開判。
           node scripts/tests/gates/browser/test-data-table-scroll-perception.mjs --out=tmp/datatable-content-controls
+
+      - name: DataTable overscan, link cell and row hover gates (browser)
+        if: matrix.part == 'b'
+        run: |
+          # 預掛緩衝固定 max(consumer overscan, 10)(BL-011,照 AG Grid 每側 10 列):固定 5 列 = 200px 而一次滾輪 1000px,結構上差 5 倍。
+          #「按每列成本自適應」的舊公式在新結構上兩面量測反而較差,2026-12-14 退場(檔名保留);驗哪幾條、對照組怎麼弄壞見腳本檔頭。
+          node scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs --selftest
+          node scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs
+          # 標記以上量影格,一條一條單獨跑;以下各行互不相關、不量時間,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
           # ci-parallel: 3
           # 網址欄 / 表格連結格(2026-10-13 user 拍板乙「照你建議做到完美並自行驗證到完美」,待辦總帳 Q3a–Q3f):連結只有網址文字那麼寬、四個點擊區、
           # Enter / F2 / Esc 進出格、編輯結束的焦點、鉛筆與不合法網址;逐條與對照組見腳本檔頭。照時間預算放在這個 job(判定與對照組同在)。
-          npm run test:data-table-link-cell
+          node scripts/gates/browser/data-table-link-cell-invariant.mjs --selftest
+          node scripts/gates/browser/data-table-link-cell-invariant.mjs
           # 「指標底下那一列永遠有 hover 反應」(2026-09-11;user:「游標明明到了,table row 的反應卻要等好一陣子」)。根因與量法見腳本檔頭;先對照組再判定。
           node scripts/gates/browser/data-table-row-under-pointer-invariant.mjs --selftest
           node scripts/gates/browser/data-table-row-under-pointer-invariant.mjs
@@ -1170,7 +1188,7 @@ jobs:
           npm run test:data-table-hover-exclusivity
 
       - name: Preserve DataTable scroll perception evidence
-        if: always()
+        if: always() && matrix.part == 'a'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           # 不能跟 verify-browser-datatable-handles 的 artifact 同名(第二個上傳失敗或互蓋)

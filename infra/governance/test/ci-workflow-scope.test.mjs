@@ -239,6 +239,33 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       [["always() && matrix.part == 'a'", 'datatable-scroll-perception-dpr1'], ["always() && matrix.part == 'b'", 'datatable-handle-evidence']],
       'verify-browser-datatable-handles:兩格各傳各的 artifact、名字不同(感知證據照舊叫 datatable-scroll-perception-dpr1,data-table-scroll-performance.spec.md 寫的那個)',
     )
+    // 2026-12-29:合在一格時跑滿 25 分被切掉(run 52524548811)→ 照秒數分兩格。每一行剛好一次:少一行 = 沒人跑,兩格都有 = 跑兩次
+    const perception = splitJob('verify-browser-datatable-perception')
+    const gatePair = (gate) => [' --selftest', ''].map((args) => `node scripts/gates/browser/${gate}.mjs${args}`)
+    const beforeMarker = {
+      a: [
+        ...[' --rows=8 --selftest', ' --rows=10 --assert=on --assert-median=60 --assert-max=600'].map((args) => `node scripts/gates/browser/data-table-hover-latency.mjs${args}`),
+        ...gatePair('data-table-scrollbar-follows'),
+        'node scripts/tests/gates/browser/test-data-table-scroll-perception.mjs --out=tmp/datatable-content-controls',
+      ],
+      b: gatePair('data-table-overscan-adaptive-invariant'),
+    }
+    const together = [...gatePair('data-table-link-cell-invariant'), ...gatePair('data-table-row-under-pointer-invariant'), 'npm run test:data-table-hover-exclusivity']
+    assert.deepEqual(perception.commands, { a: beforeMarker.a, b: [...beforeMarker.b, ...together] }, 'verify-browser-datatable-perception:每一條在它那一格、各剛好一次')
+    // 量時間 / 量影格的一條一條單獨跑:只有 b 格有「同時跑」的標記,而且排在預掛緩衝兩條後面
+    assert.deepEqual(
+      perception.raw.steps.filter((s) => s.if?.startsWith('matrix.part')).map((s) => {
+        const [alone, ...rest] = s.run.split(/^\s*# ci-parallel: \d+$/m)
+        return [s.if, alone.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#')), rest.length]
+      }),
+      [["matrix.part == 'a'", beforeMarker.a, 0], ["matrix.part == 'b'", beforeMarker.b, 1]],
+      'verify-browser-datatable-perception:量時間 / 量影格的不准同時跑',
+    )
+    assert.deepEqual(
+      perception.raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => [s.if, s.with?.name]),
+      [["always() && matrix.part == 'a'", 'datatable-scroll-perception-controls']],
+      'verify-browser-datatable-perception:證據只由 a 格上傳(兩格同名,第二個會失敗)',
+    )
     const fieldDialogSteps = splitJob('verify-browser-field-dialog-steps', ['a', 'b', 'c', 'd'])
     fieldDialogSteps.onlyIn(/^node scripts\/gates\/browser\/visual-audit\.mjs /, 'b')
     for (const alias of ['tag-field-inset', 'open-story', 'static-route-fallback', 'field-view-font-size', 'control-value', 'no-change-no-notify', 'command-highlight-gone', 'picker-open', 'field-group-columns']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
@@ -389,7 +416,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['focus-indicator-invariants', 'datepicker-range-preview', 'link-input-clear', 'link-input-error-text', 'textarea-fill-height']) focusInputs.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     for (const alias of ['scroll-area-tab-stop', 'inline-edit-empty-delegated', 'context-menu', 'hover-reveal-open-menu', 'hover-reveal-no-reserve', 'pointer-focus-ring', 'app-shell-first-mount-width', 'board-scroll-edge', 'tabs-reorder', 'agent-message-overflow', 'app-shell-aside-footer']) focusInputs.onlyIn(new RegExp(`^npm run test:${alias}$`), 'c')
     // 三個 job 拆完不得留下不帶 if 的閘步驟(只有 Chromium 安裝與準備步驟兩格共用):帶 run 又沒有 if 的步驟只准是準備 / 安裝
-    for (const id of ['verify-browser-interaction', 'verify-browser-control-groups', 'verify-browser-searchable-fields', 'verify-browser-agent', 'verify-browser-doc-headings', 'verify-browser-footer-gutter', 'verify-browser-tree-navigation', 'verify-browser-focus-inputs']) {
+    for (const id of ['verify-browser-interaction', 'verify-browser-datatable-perception', 'verify-browser-control-groups', 'verify-browser-searchable-fields', 'verify-browser-agent', 'verify-browser-doc-headings', 'verify-browser-footer-gutter', 'verify-browser-tree-navigation', 'verify-browser-focus-inputs']) {
       const shared = loadYaml(source).jobs[id].steps.filter((s) => s.run && !s.if).map((s) => s.run.trim())
       assert.deepEqual(shared, ['npm run --silent setup:dependencies', BROWSER_BUILD_RESTORE_RUN, CHROMIUM_INSTALL_RUN], `${id}:兩格共用的步驟只有準備(安裝、還原共用建置)與 Chromium 安裝(閘步驟一律帶 matrix.part 的 if)`)
     }
