@@ -151,7 +151,7 @@ interface HoverCardContentProps extends Omit<React.ComponentPropsWithoutRef<type
 /** 沒打開過就不掛(`HoverCardOpenedContext`)。套在外面,擺放的預設留在內容自己那一層:對外介面與擺放兩支檢查都從那裡讀 */
 const whenOpened = (Content: React.ForwardRefExoticComponent<HoverCardContentProps & React.RefAttributes<React.ElementRef<typeof HoverCardPrimitive.Content>>>) => {
   Content.displayName = 'MountedHoverCardContent'
-  return React.forwardRef<React.ElementRef<typeof HoverCardPrimitive.Content>, HoverCardContentProps>((props, ref) => (React.useContext(HoverCardOpenedContext) || props.forceMount ? <Content {...props} ref={ref} /> : null))
+  return React.forwardRef<React.ElementRef<typeof HoverCardPrimitive.Content>, HoverCardContentProps>((props, ref) => (React.useContext(HoverCardOpenedContext) ? <Content {...props} ref={ref} /> : null))
 }
 
 const HoverCardContent = whenOpened(React.forwardRef<

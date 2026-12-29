@@ -12,7 +12,7 @@
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#D. 多人 length≥2 trigger SSOT(avatar stack 視覺) 「那顆的移除 × 現身,跟自己與右邊那一項之間都留縫」
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「照自己分到的寬收,不看旁邊放了什麼」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#寬度軸(width: fill / hug) 「一排怎麼分寬由使用端決定,欄位只保證給它多寬就完整顯示多少」
- * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#邊界案例 / 空值 「**沒打開過**:不掛內容」
+ * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#邊界案例 / 空值 「**沒打開過**:連卡片的元件都不建」
  * @gate-contract
  *   保證: PeoplePicker「多人只選 1 位」降階成單人樣子,**互動也跟單人一樣** —— 編輯態滑過頭像只出名片、沒有移除 ×
  *         (people-picker.spec.md §C「互動」列、§E「互動」列;BL-098。user 2026-11-30 逐字:「為何這個 people picker 明明只有顯示一個人，

@@ -3624,7 +3624,7 @@ export const MUTANTS = [
     what: '東西換到沒動的滑鼠底下也算滑過(2026-12-26 前:點多人欄的大頭貼進編輯,手不動,名片自己打開蓋住名單)',
     file: 'components/HoverCard/hover-card.tsx',
     expectRed: ['F-datatable-person-card-still'],
-    apply: (src) => replaceOnce(src, /if \(appearedUnderPointer\(event\)\) hideFromRadixOpen\(event\)\n\s*else treatTouchAsHover\(event\)/, 'treatTouchAsHover(event)'),
+    apply: (src) => replaceOnce(src, / \|\| appearedUnderPointer\(event\)\) hideFromRadixOpen\(event\)/, ') hideFromRadixOpen(event)'),
   },
   {
     id: 'hovercard-never-after-act',

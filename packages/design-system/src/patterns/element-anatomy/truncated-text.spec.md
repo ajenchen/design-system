@@ -120,6 +120,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 - `calendar.spec.md`
 - `date-picker.spec.md`
 - `dialog.spec.md`
+- `field-controls.spec.md`
 - `inline-edit.spec.md`
 - `input.spec.md`
 - `link-input.spec.md`
