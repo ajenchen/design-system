@@ -150,7 +150,6 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 | `components/AgentPanel/agent-panel-fab.tsx` | `TooltipContent` | `side="top"` | `SHAPES.home`:浮動鈕在視窗右下角,下方沒有空間 → 提示開上方(= Tooltip 首選) |
 | `components/AgentPanel/agent-panel-fab.tsx` | `TooltipContent` | `side="left"` | `SHAPES.dock`:收成貼在視窗右緣的把手,右側沒有空間 → 提示開左側 |
 | `components/AgentPanel/agent-panel.tsx` | `PopoverContent` | `align="start"` | 對話紀錄的觸發點是面板頁首左側的標題 → 第 2 條「左側 / 左上」 |
-| `components/AppShell/_board-toolbar.tsx` | `PopoverContent` | `align="end"` ×2 | 篩選、排序在看板工具列右側 → 第 2 條「右側 / 右上」 |
 | `components/AppShell/_demo-helpers.tsx` | `DropdownMenuContent` | `align="start"` | 帳號選單的觸發點在側欄底部(畫面左側)→ 第 2 條「左側 / 左上」 |
 | `components/Breadcrumb/breadcrumb.tsx` | `DropdownMenuContent` | `align="start"` | 收合的 … 在頁首左側的麵包屑裡 → 第 2 條「左側 / 左上」 |
 | `components/Calendar/_calendar-demo.tsx` | `DropdownMenuContent` | `align="end"` | 事件詳情頁首右側的更多動作 → 第 2 條「右側 / 右上」 |

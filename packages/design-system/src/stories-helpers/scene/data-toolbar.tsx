@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 import type { LucideIcon } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger, type PopoverContentProps } from '@/design-system/components/Popover/popover'
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
 
@@ -65,13 +65,15 @@ export function DataToolbar({ search, children, className, ...rest }: DataToolba
   )
 }
 
-export interface ToolbarPanelItemProps extends Pick<PopoverContentProps, 'width'> {
+export interface ToolbarPanelItemProps extends Pick<React.ComponentProps<typeof PopoverContent>, 'width'> {
   /** 誰先收:數字越小越早收進「⋯」 */
   priority: number
   icon: LucideIcon
   label: string
   /** 已套用條件:按鈕維持按下的樣子,收進「⋯」時選單項的圖示同色、讀屏念「已套用」 */
   active?: boolean
+  /** 收進「⋯」且已套用時,讀屏在名字後面念的字;頁面不是中文時才需要給 */
+  activeLabel?: string
   open: boolean
   onOpenChange: (open: boolean) => void
   /** 面板內容 */
@@ -82,13 +84,13 @@ export interface ToolbarPanelItemProps extends Pick<PopoverContentProps, 'width'
  * 工具列上「按了開面板」的一顆(篩選、排序、欄位顯示):攤開時是只有圖示的按鈕,面板貼著它;收進「⋯」時是選單項,同一個面板貼著「⋯」。
  * 關掉後焦點回打開它的那一顆,不必自己寫(keyboard-model-canonical.md「關了之後焦點去哪」:從選單項開的 → 那個選單的觸發鈕)。
  */
-export function ToolbarPanelItem({ priority, icon, label, active, ...panel }: ToolbarPanelItemProps) {
+export function ToolbarPanelItem({ priority, icon, label, active, activeLabel = '已套用', ...panel }: ToolbarPanelItemProps) {
   return (
     <ToolbarItem
       priority={priority}
       menuItem={
         <DropdownMenuItem startIcon={icon} startIconClassName={active ? 'text-primary' : undefined} textValue={label} onSelect={() => panel.onOpenChange(true)}>
-          {label}{active && <span className="sr-only">,已套用</span>}
+          {label}{active && <span className="sr-only">, {activeLabel}</span>}
         </DropdownMenuItem>
       }
     >
@@ -98,7 +100,7 @@ export function ToolbarPanelItem({ priority, icon, label, active, ...panel }: To
 }
 
 /** 收起的那一顆是 `hidden`、量不到位置也接不到焦點 → 另開一個沒有觸發鈕、錨在「⋯」上的 Popover;兩個同時只開一個 */
-function PanelButton({ itemProps: { ref, ...itemProps }, icon, label, active, open, onOpenChange, width, children }: Omit<ToolbarPanelItemProps, 'priority'> & {
+function PanelButton({ itemProps: { ref, ...itemProps }, icon, label, active, open, onOpenChange, width, children }: Omit<ToolbarPanelItemProps, 'priority' | 'activeLabel'> & {
   itemProps: { ref: (el: HTMLElement | null) => void } & Record<`data-${string}`, string>
 }) {
   const buttonRef = React.useRef<HTMLButtonElement | null>(null)

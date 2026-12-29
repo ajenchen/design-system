@@ -35,7 +35,7 @@
  *     <ToolbarGroup overflow?>                一組(不畫 DOM;第二組起前面自動一條分隔線)。overflow = 這組自己的收合鈕
  *       <ToolbarItem priority menuItem>       一顆會收的項目(element 子項 = 直接接上;函式子項 = 拿到 iconOnly / menu 與 itemProps 自己接)
  *     <ToolbarOverflowMenu>                   末端「⋯」放固定項目時才需要放(放了 = 常駐);沒放 = 末端溢出模式下 Toolbar 自己接一顆,收了東西才出現
- * 沒包 ToolbarItem 的按鈕永遠不收(第七節「工具操作已是 icon-only,維持不變」:工具層不註冊給 hook)。
+ * 沒包 ToolbarItem 的按鈕永遠不收 = 只給一直要在的那幾顆(帶字的主按鈕);只有圖示的工具沒有字可以先收,照樣要包(第七節「末端溢出的操作列」第 2 條:放不下時依先後收進「…」)。
  * 工具列裡有自己要用 ← → 的控件(輸入框、滑桿、單選鈕、頁籤、膠囊群組…)= `role="group"`、每顆一站;能不放就不放:W3C APG Toolbar「Avoid including controls whose operation requires the pair of
  * arrow keys used for toolbar navigation.」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)—— 搜尋框放工具列外面(action-bar.spec.md 第七節「搜尋框 / 標題」)。
  *

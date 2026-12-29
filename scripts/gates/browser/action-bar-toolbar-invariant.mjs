@@ -61,7 +61,7 @@
  *       而且這種格子至少要量到一格,否則 (5) 從沒被執行過(沒量到 ≠ 沒問題)。
  *   (6) 兩則資料表整頁示範(2026-12-29):連下限都放不下時次要的收進末端「⋯」—— 看得見的最後一顆不凸出、這一列與整頁都不左右捲、
  *       帶字的主按鈕一直都在、搜尋框縮到下限之前不收;320 與 360 兩格一定要量到有收。對照組:操作群外層 `flex-shrink: 0`(2026-12-29 前的寫法)→ (6) 紅;
- *   (7) 收進「⋯」的篩選 / 排序 / 欄位顯示,選了打開同一個面板、右緣對齊「⋯」、在它下面、按 Esc 焦點回「⋯」。對照組:打開前拿掉「⋯」的記號 → 每一次都紅。
+ *   (7) 收進「⋯」的篩選 / 排序 / 欄位顯示,選了打開同一個面板、右緣對齊「⋯」、在它下面、按 Esc 焦點回「⋯」;看板工具列(篩選、排序)把那一列壓到 220 量同一條,並驗那一列不溢出。對照組:打開前拿掉「⋯」的記號 → 每一次都紅。
  * 空間夠(內容寬 ≥ 下限 + gap + 操作群寬)時 (1)(2)(3)(4) 全部必成立;空間連下限都放不下時(操作鈕多的列在極窄寬度)
  * 只驗 (3) 下限守住與 (4) 不超過上限,並把該格印成「已知極窄極限」(不算失敗、也不靜默 —— action-bar.spec.md 七:本輪不收合搜尋框)。
  * 對照組(--selftest,三組各跑一輪、各自必紅;第三組 = 操作群外層不准縮 → (6)):
@@ -1795,19 +1795,32 @@ async function measurePass(sabotage) {
   }
   return cells
 }
+/** 看板工具列:沒有用 DataToolbar;主內容區最窄 600、平常放得下,所以把那一列壓到 220(搜尋框下限 + 間距 + 「⋯」= 204)才量得到兩顆都收 */
+const BOARD = { id: Object.values(index.entries).find((e) => e.type === 'story' && /appshell-展示--board-view-by-status$/u.test(e.id))?.id, bar: '[data-toolbar][aria-label="Board view actions"]', labels: ['Filter', 'Sort'], titles: { Filter: 'Filters' }, squeeze: 220 }
+const PANELS = [...STORIES.filter(FOLDS).map((id) => ({ id, bar: '[data-toolbar-actions] [data-toolbar]', labels: ['篩選', '排序', '欄位顯示'] })), BOARD]
+const PANEL_CELLS = PANELS.reduce((sum, p) => sum + p.labels.length, 0)
 /** (7) 收進「⋯」的篩選 / 排序 / 欄位顯示:選了打開同一個面板、貼著「⋯」、按 Esc 焦點回「⋯」。`broken` = 打開前拿掉「⋯」的記號(面板找不到要貼哪一顆) */
 async function measurePanels(broken = false) {
   const out = []
-  for (const id of STORIES.filter(FOLDS)) {
+  for (const { id, bar, labels, titles, squeeze } of PANELS) {
+    if (!id) { instrumentFails.push({ cell: '看板工具列的面板', detail: '找不到示範 story' }); continue }
     const name = id.replace(/^design-system-components-/u, '')
     try {
-      await page.setViewportSize({ width: 360, height: 900 })
-      await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, { waitFor: TOOLBAR_READY, settleFrames: 10, notFound: server.notFound })
-      const more = await page.evaluateHandle(() => document.querySelector('[data-toolbar-search]').parentElement.querySelector('[data-toolbar-trigger]'))
+      await page.setViewportSize({ width: squeeze ? 1280 : 360, height: 900 })
+      await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, { waitFor: `${bar} [data-toolbar-trigger]`, settleFrames: 10, notFound: server.notFound })
+      const more = await page.evaluateHandle((b) => document.querySelector(`${b} [data-toolbar-trigger]`), bar)
+      // 一定要真的收了:沒收的話選單裡沒有這幾項,下面按不到
+      const squeezed = squeeze ? await page.evaluate(async ([b, w]) => {
+        const el = document.querySelector(b), row = el.parentElement
+        // 靠右壓:「⋯」留在平常的位置,左邊才有地方放面板(靠左壓的話面板會被視窗左緣推開)
+        Object.assign(row.style, { width: `${w}px`, marginLeft: 'auto' })
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+        return row.scrollWidth <= row.clientWidth + 1
+      }, [bar, squeeze]) : true
       if (broken) await more.evaluate((el) => el.removeAttribute('data-toolbar-trigger'))
-      for (const label of ['篩選', '排序', '欄位顯示']) {
+      for (const label of labels) {
         await more.click()
-        await page.getByRole('menuitem', { name: label }).click()
+        await page.getByRole('menuitem', { name: label, exact: true }).click()
         await page.waitForSelector('[role="menu"]', { state: 'detached' })
         await settleAfterInteraction(page, { frames: 10 })
         const at = await more.evaluate((el) => {
@@ -1819,7 +1832,7 @@ async function measurePanels(broken = false) {
         await page.keyboard.press('Escape')
         await settleAfterInteraction(page, { frames: 10 })
         const back = await more.evaluate((el) => document.activeElement === el && !document.querySelector('[role="dialog"]'))
-        out.push({ label: `${name}「${label}」`, ok: Boolean(at) && at.name === label && Math.abs(at.right) <= 1 && at.below >= 0 && at.below <= 16 && back, detail: `面板 ${JSON.stringify(at)}、焦點${back ? '回' : '沒回'}「⋯」` })
+        out.push({ label: `${name}「${label}」`, ok: squeezed && Boolean(at) && at.name === (titles?.[label] ?? label) && Math.abs(at.right) <= 1 && at.below >= 0 && at.below <= 16 && back, detail: `面板 ${JSON.stringify(at)}、焦點${back ? '回' : '沒回'}「⋯」${squeezed ? '' : '、那一列溢出'}` })
       }
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError) && !/Timeout/u.test(String(error))) throw error
@@ -1981,7 +1994,7 @@ if (SELFTEST) {
   for (const [k, s] of (mine('搜尋框') ? SABOTAGES : []).entries()) {
     console.log(reds[k] >= 1 ? `✓ selftest:對照組「${s.name}」讓 ${reds[k]} 格 ${s.expect} 紅,量具會紅` : `✗ selftest:對照組「${s.name}」沒有任何一格 ${s.expect} 紅 —— 量具無效`)
   }
-  if (mine('搜尋框')) console.log(panelReds.length === 6 ? '✓ selftest:對照組「面板找不到⋯」讓 6 次打開都 (7) 紅,量具會紅' : `✗ selftest:對照組「面板找不到⋯」應讓 6 次打開都 (7) 紅,量到 ${panelReds.length} 次 —— 量具無效`)
+  if (mine('搜尋框')) console.log(panelReds.length === PANEL_CELLS ? `✓ selftest:對照組「面板找不到⋯」讓 ${PANEL_CELLS} 次打開都 (7) 紅,量具會紅` : `✗ selftest:對照組「面板找不到⋯」應讓 ${PANEL_CELLS} 次打開都 (7) 紅,量到 ${panelReds.length} 次 —— 量具無效`)
   for (const [n, patch] of (mine('收合') ? COLLAPSE_PATCHES : []).entries()) {
     console.log(collapseReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${collapseReds[n]} 格 ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.expect} 紅 —— 量具無效`)
   }
@@ -2003,7 +2016,7 @@ if (SELFTEST) {
   for (const [n, patch] of (mine('直向') ? VERTICAL_PATCHES : []).entries()) {
     console.log(verticalReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${verticalReds[n]} 格 ${patch.kind} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.kind} 紅 —— 量具無效`)
   }
-  process.exit(verticalReds.every((n) => n >= 1) && reds.every((n) => n >= 1) && (!mine('搜尋框') || panelReds.length === 6) && collapseReds.every((n) => n >= 1) && (!mine('縮放') || (scaleReds >= 1 && samplingReds >= 1)) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!mine('斷點') || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
+  process.exit(verticalReds.every((n) => n >= 1) && reds.every((n) => n >= 1) && (!mine('搜尋框') || panelReds.length === PANEL_CELLS) && collapseReds.every((n) => n >= 1) && (!mine('縮放') || (scaleReds >= 1 && samplingReds >= 1)) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!mine('斷點') || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
 }
 const cells = await measurePass(null)
 const panels = await measurePanels()
@@ -2150,7 +2163,7 @@ const wantFolded = STORIES.filter(FOLDS).flatMap((id) => [320, 360].map((w) => `
 const unfolded = wantFolded.filter((l) => !folded.has(l))
 rec(wantFolded.length === 4 && unfolded.length === 0, `連下限都放不下時次要的收進「⋯」:兩則 × 320 / 360 都量到有收${unfolded.length ? `(沒收:${unfolded.join('、')})` : ''}`)
 for (const c of panels) rec(c.ok, `收進「⋯」的 ${c.label}:打開同一個面板、貼著「⋯」、Esc 後焦點回「⋯」 | ${c.detail}`)
-rec(panels.length === 6, `面板:量到 ${panels.length} 次(需 2 則 × 3 顆 = 6)`)
+rec(panels.length === PANEL_CELLS, `面板:量到 ${panels.length} 次(資料表兩則各 3 顆 + 看板 2 顆 = ${PANEL_CELLS})`)
 if (tight) console.log(`  · ${tight} 格是空間連下限都放不下的極窄組合(只驗下限守住、不超過上限;action-bar.spec.md 七:本輪不收合搜尋框)`)
 console.log(failed || instrumentFails.length ? `✗ action-bar-toolbar ${failed} 條失敗、${instrumentFails.length} 格沒量到(SSOT:action-bar.spec.md 七「搜尋框 / 標題」「群組溢出的操作列」)` : `✅ action-bar-toolbar PASS(${cells.length} 格,上限 ${CAP}px 讀自規格;收合 ${collapse.cells?.length ?? 0} 格;收文字 ${label.cells?.length ?? 0} 格;標題列 ${titleRow.cells?.length ?? 0} 格;標題列斷點案 ${titleBp.cells?.length ?? 0} 格;會縮的子項 ${shrinkRow.cells?.length ?? 0} 格;StrictMode ${strictMode.cells?.length ?? 0} 格)`)
 process.exit(failed || instrumentFails.length ? 1 : 0)
