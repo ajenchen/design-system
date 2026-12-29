@@ -2202,7 +2202,7 @@ const OPEN_ROWS = [
       return [got.every(([, ...rest]) => rest.join() === '在最上面,焦點在裡面,Esc 後剩 1 層'), got.map((r) => r.join(':')).join(';')]
     } },
   ...[['O-stack-apart', 'both-inside', '下面那個放在頁面裡的容器', ['Esc', '點暗處', '×', '底下先關']], ['O-stack-body', 'both-body', '下面那個掛 body', ['Esc', '點暗處']], ['O-stack-outer', 'both-outer', '下面那個放在頁面裡的容器、上面那個掛 body', ['Esc', '點暗處']], ['O-stack-nested', 'both-nested', '上面那個寫在下面那個裡、用 DialogTrigger 開', ['Esc', '點暗處']],
-    ['O-stack-viewer', 'both-viewer', '上面那個是檢視器', ['Esc', '×']], ['O-stack-load', 'both-load', '一進頁面就兩個都開著:重新整理,或從開著對話框的那一頁換過來', ['Esc', '點暗處', '換頁過來、Esc']]].map(([id, show, how, ways]) => ({ id, group: 'mask', show, motion: 'no-preference', what: `並存對話框上面再開一個並存的(${how})→ 下面那個整塊變暗、只暗一次,上面那個與 AI 助理不暗,助理按得到、打得了字,兩個都還開著;${ways.join('、')} 只關該關的那一個,下面那個變回來、焦點回到打開它的那一顆${ways.includes('點暗處') ? ';再點一下收掉下面那個,焦點不搬' : ''}。上面那個沒傳 persistentElements → 照一般開、蓋住 AI 助理`,
+    ['O-stack-viewer', 'both-viewer', '上面那個是檢視器', ['Esc', '×']], ['O-stack-load', 'both-load', '一進頁面就兩個都開著:重新整理,或從開著對話框的那一頁換過來', ['Esc', '點暗處', '換頁過來、Esc']]].map(([id, show, how, ways]) => ({ id, group: 'mask', show, motion: 'no-preference', what: `並存對話框上面再開一個並存的(${how})→ 下面那個整塊變暗、只暗一次,上面那個與 AI 助理不暗,助理按得到、打得了字,兩個都還開著;${ways.join('、')} 只關該關的那一個,下面那個變回來、焦點回到打開它的那一顆${ways.includes('點暗處') ? `;再點一下收掉下面那個${show === 'both-load' ? '' : ',焦點不搬'}` : ''}。上面那個沒傳 persistentElements → 照一般開、蓋住 AI 助理`,
     run: async ({ page, d }) => {
       const got = [], up = page.locator('[data-layer="選範本"]'), load = show === 'both-load', viewer = show === 'both-viewer', near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 3)
       const BLUE = [0, 102, 255], WHITE = [255, 255, 255], dim = (c) => c.map((v) => Math.round(v * 0.55)) // 0.55 = 1 − `--overlay` 的 45%(tokens/color/semantic.css)
@@ -2246,12 +2246,13 @@ const OPEN_ROWS = [
         await d.settle(); if (await page.evaluate(() => window.__openCount()) !== (under ? 1 : 2)) bad.push(`從助理按回上面那個就關了,${await state()}`)
         if (way === '點暗處') await page.mouse.click(page.viewportSize().width - 20, page.viewportSize().height - 20); else if (way === '×') { await page.mouse.move(cx, cy); await up.locator('[data-dismiss]').first().click({ timeout: 2000 }).catch(() => {}) } else await page.keyboard.press('Escape')
         await page.mouse.move(1, 1); await d.settle(300)
-        // 一進頁面就開著的沒有人打開它、底下先關掉的那一顆也跟著不見:焦點不在這裡量
+        // 一進頁面就開著的沒有人打開它、底下先關掉的那一顆也跟著不見:焦點不在這裡量。
+        // 一進頁面就開著的:打開時焦點在裡面由 O-over-load 量,收掉後落在哪由 data-table-click-outside 的 M-close-at-load 量
         const free = load || under, after = `上面${await up.count() ? '還在' : '關了'}、${await state()}${free ? '' : `、焦點在${await page.evaluate(() => document.activeElement.dataset.open ?? document.activeElement.tagName)}`}`, end = `上面關了、剩 ${under ? 0 : 1} 層、助理能用${free ? '' : '、焦點在上層'}`
         if (after !== end) bad.push(`之後${after}(要${end})`); else if (!under) await look({ 助理: WHITE, 按鈕: BLUE, 右邊: WHITE, ...(!viewer && { 頁面: dim(WHITE) }) })
-        if (way === '點暗處' && !bad.length) { // 下面那個是從頁面打開的:再點一下收掉它,焦點不搬
+        if (way === '點暗處' && !bad.length) { // 下面那個是從頁面打開的:再點一下收掉它,焦點不搬(一進頁面就開著的同上,焦點不量)
           await page.mouse.click(page.viewportSize().width - 20, page.viewportSize().height - 20); await d.settle(300)
-          const last = `${await state()}、焦點在${await page.evaluate(() => document.activeElement === document.body ? '頁面' : document.activeElement.dataset.open ?? document.activeElement.tagName)}`; if (last !== '剩 0 層、助理能用、焦點在頁面') bad.push(`再點一下${last}(要剩 0 層、助理能用、焦點在頁面)`)
+          const where = load ? '' : '、焦點在頁面', last = `${await state()}${load ? '' : `、焦點在${await page.evaluate(() => document.activeElement === document.body ? '頁面' : document.activeElement.dataset.open ?? document.activeElement.tagName)}`}`; if (last !== '剩 0 層、助理能用' + where) bad.push(`再點一下${last}(要剩 0 層、助理能用${where})`)
         }
         got.push([way, bad])
       }
@@ -2338,32 +2339,51 @@ const OPEN_ROWS = [
       return [got.every(([, one]) => one === want), got.map(([name, one]) => name + ':' + (one === want ? '對' : one)).join(';') + `(要 ${want})`]
     } },
   { id: 'O-reopen-both', group: 'mask', show: 'both-對話框>對話框', motion: 'no-preference', what: '兩個並存的(對話框、檢視器)由程式一次全關、收到一半又一次全開 → 兩個都開著、沒有誰自己叫關;焦點在上面那個,下面那個停用、只暗一次',
-    run: async ({ page, d }) => {
-      const got = [], WANT = '開著 下面、上面;自己叫關 沒有;焦點在上面;停用 下面;AI 助理能用'
-      for (const pair of ['對話框>對話框', '對話框>檢視器', '檢視器>檢視器']) for (const [motion, gap, early] of [...['no-preference', 'reduce'].flatMap((motion) => [0, 50, 100].map((gap) => [motion, gap])), ['reduce', 100, true]]) {
+    run: async ({ page, d, mutated }) => {
+      const got = [], missed = [], WANT = '開著 下面、上面;自己叫關 沒有;焦點在上面;停用 下面;AI 助理能用'
+      for (const pair of ['對話框>對話框', '對話框>檢視器', '檢視器>檢視器']) for (const [motion, gap, turn] of [...['no-preference', 'reduce'].flatMap((motion) => [0, 50, 100].map((gap) => [motion, gap])), ['reduce', 100, '分兩口氣'], ['reduce', 100, '一口氣']]) {
         await page.emulateMedia({ reducedMotion: motion }); await page.evaluate((id) => window.__show(id), 'both-' + pair); await d.settle()
         for (const layer of ['下面', '上面']) { await page.evaluate((l) => window.__both(true, l), layer); await page.locator(`[data-layer="${layer}"][data-state="open"]`).waitFor({ timeout: WAIT_CAP_MS }); await d.settle(300) }
         const ink = async () => { if (pair !== '對話框>對話框') return ''; if (!await page.locator('[data-ink="下面"]').count()) return ';下面的顏色 不在了'; const { x, y } = await page.locator('[data-ink="下面"]').evaluate((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x + 4), y: Math.round(r.y + r.height / 2) } }), shot = PNG.sync.read(await page.screenshot({ caret: 'hide' })); return ';下面的顏色 ' + [...shot.data.subarray((y * shot.width + x) * 4, (y * shot.width + x) * 4 + 3)] }
         const before = await ink()
-        // early = 重開時下一格比上面那個掛上還早到(電腦忙的時候;要不要等它掛上只有這時候看得出來)。照時間等不一定碰得到,所以由這裡讓那一格先到
-        await page.evaluate(([ms, early]) => new Promise((done) => {
+        // turn = 兩個怎麼掛上,兩種各有弄壞只在那一種看得出來:React 的排程器一輪不到 5 毫秒就接著把上面那個也掛完(scheduler `frameInterval`),快的機器多半一口氣、慢的多半分兩口氣。
+        // 照時間等不一定碰得到,所以由這裡撥它看的時鐘:凍住 = 一口氣掛完;每要一格就往前撥 = 下面掛上後讓出來,而且下一格比上面那個還早到(要不要等它掛上只有這時候看得出來)。真的照那一種掛了才算量過
+        const met = await page.evaluate(([ms, turn, cap]) => new Promise((done) => {
           window.__both(false, '下面', '上面')
           setTimeout(() => {
-            const { requestAnimationFrame: ask, cancelAnimationFrame: drop } = window, due = new Set()
-            if (early) {
-              window.requestAnimationFrame = (run) => { const one = {}; due.add(one); queueMicrotask(() => { if (due.delete(one)) run(performance.now()) }); return one }
+            if (!turn) { window.__both(true, '下面', '上面'); setTimeout(() => done(true)); return }
+            const { requestAnimationFrame: ask, cancelAnimationFrame: drop } = window, due = new Set(), clock = performance.now.bind(performance), start = clock()
+            const on = (layer) => !!document.querySelector(`[data-layer="${layer}"][data-state="open"]`)
+            // 一口氣掛完的,兩個在同一批。看掛上過沒有、不看開著沒有:弄壞的可能一掛上就自己關掉
+            const came = new Set(), holds = (node, layer) => node instanceof Element && (node.matches(`[data-layer="${layer}"]`) || !!node.querySelector(`[data-layer="${layer}"]`))
+            let ahead = 0, met
+            const watch = new MutationObserver((rows) => {
+              const now = ['下面', '上面'].filter((layer) => rows.some(({ addedNodes }) => [...addedNodes].some((node) => holds(node, layer))))
+              if (turn === '一口氣') met ||= now.length === 2
+              for (const layer of now) came.add(layer)
+            })
+            watch.observe(document.body, { childList: true, subtree: true })
+            if (turn === '一口氣') performance.now = () => start
+            else {
+              performance.now = () => clock() + ahead
+              window.requestAnimationFrame = (run) => { const one = {}, under = on('下面'); due.add(one); ahead += 10; queueMicrotask(() => { if (due.delete(one)) { met ||= under && !on('上面'); run(performance.now()) } }); return one }
               window.cancelAnimationFrame = (one) => { if (!due.delete(one)) drop.call(window, one) }
             }
-            window.__both(true, '下面', '上面'); setTimeout(() => { Object.assign(window, { requestAnimationFrame: ask, cancelAnimationFrame: drop }); done() }, early ? 100 : 0)
+            window.__both(true, '下面', '上面')
+            const look = () => { if (came.size < 2 && clock() < start + cap) { setTimeout(look, 10); return } watch.disconnect(); Object.assign(window, { requestAnimationFrame: ask, cancelAnimationFrame: drop }); delete performance.now; done(!!met) }
+            setTimeout(look, 10)
           }, ms)
-        }), [gap, early]); await d.settle(500)
+        }), [gap, turn, WAIT_CAP_MS]); await d.settle(500)
+        // 弄壞的可能連掛上的先後都換了(例:下面那個晚一步才開),那時照樣判、只在明細說一聲;真的漏抓會報「該紅沒紅」
+        if (!met && !mutated) throw new InstrumentError(`${pair}:重開時兩個不是${turn}掛上的,量不到這一種`)
+        if (!met) missed.push(`${pair}不是${turn}掛上的`)
         const seen = await page.evaluate(() => {
           const open = [...document.querySelectorAll('[data-layer][data-state="open"]')], names = (list) => list.map((el) => el.dataset.layer).join('、') || '沒有', off = (el) => !!el.closest('[inert], [aria-hidden="true"]')
           return `開著 ${names(open)};自己叫關 ${window.__told.join('、') || '沒有'};焦點在${document.activeElement.closest('[data-layer]')?.dataset.layer ?? '頁面'};停用 ${names(open.filter(off))};AI 助理${off(document.querySelector('[data-ink="助理"]')) ? '停用了' : '能用'}`
         }) + await ink()
-        if (seen !== WANT + before || (before && before !== ';下面的顏色 0,56,140')) got.push(`${pair}${motion === 'reduce' ? '(減少動態)' : ''}隔 ${gap} 毫秒${early ? '、下一格先到' : ''}:${seen}${before ? `(重開前${before})` : ''}`)
+        if (seen !== WANT + before || (before && before !== ';下面的顏色 0,56,140')) got.push(`${pair}${motion === 'reduce' ? '(減少動態)' : ''}隔 ${gap} 毫秒${turn ? '、' + turn : ''}:${seen}${before ? `(重開前${before})` : ''}`)
       }
-      return [!got.length, got.join(' / ') || '21 種都對']
+      return [!got.length, [got.join(' / ') || '24 種都對', ...missed].join(';')]
     } },
   { id: 'O-load-order', group: 'mask', show: 'load-stage', motion: 'no-preference', what: '一進頁面就都開著的側板、並存對話框(放在一開始就有的容器裡、或掛在 body),有沒有再加並排寫在最後的確認框 → 寫在最後的那一個在最上面,看得到的最上面那層就是按得到的那層',
     run: async ({ page, d }) => {
@@ -2924,7 +2944,7 @@ function bodyShards(n) {
 }
 const BODY = SELFTEST && SHARD ? bodyShards(SHARD.n) : null
 /** 一列大約幾秒(2026-12-29 本機量的,沒寫的當 1 秒);只給分片排時間用,不影響判定 */
-const OPEN_SECS = { 'O-mask-popover': 2, 'O-mask-back': 6, 'O-mask-back-sheet': 6, 'O-mask-back-coexist': 6, 'O-keep-trigger': 3, 'O-outside-對話框': 3, 'O-outside-側板': 3, 'O-outside-小面板': 2, 'O-outside-選單': 2, 'O-outside-檢視器': 3, 'O-outside-對話框-減少動態': 2, 'O-outside-側板-減少動態': 2, 'O-outside-選單-減少動態': 2, 'O-outside-檢視器-減少動態': 2, 'O-outside-press': 2, 'O-reopen': 4, 'O-stack-apart': 11, 'O-stack-outer': 6, 'O-stack-nested': 6, 'O-stack-viewer': 6, 'O-stack-load': 5, 'O-stack-three': 2, 'O-stack-clear': 5, 'O-own-host': 2, 'O-reopen-over': 5, 'O-reopen-both': 25, 'O-keep-given': 2, 'O-over-modal': 6, 'O-over-own': 2, 'O-over-load': 3, 'O-ask-open': 8, 'O-plain-open': 2, 'O-area-flips': 4, 'O-reopen-on-top': 31, 'O-load-order': 2, 'O-ask-frame': 3, 'O-stack-body': 7, 'O-keep-gone': 2, 'O-keep-page': 4, 'O-keep-own': 3, 'O-keep-inline': 2, 'O-keep-swap': 2, 'O-agent-close': 6, 'O-agent-close-modal': 12, 'O-dbl-dialog': 4, 'O-dbl-under': 4, 'O-dbl-sheet': 4, 'O-dbl-coexist': 4, 'O-dbl-beside': 4, 'O-dbl-dirty': 4, 'O-dbl-next': 2, 'O-late-layer': 2, 'O-late-control': 2, 'O-dirty-gone': 2 }
+const OPEN_SECS = { 'O-mask-popover': 2, 'O-mask-back': 6, 'O-mask-back-sheet': 6, 'O-mask-back-coexist': 6, 'O-keep-trigger': 3, 'O-outside-對話框': 3, 'O-outside-側板': 3, 'O-outside-小面板': 2, 'O-outside-選單': 2, 'O-outside-檢視器': 3, 'O-outside-對話框-減少動態': 2, 'O-outside-側板-減少動態': 2, 'O-outside-選單-減少動態': 2, 'O-outside-檢視器-減少動態': 2, 'O-outside-press': 2, 'O-reopen': 4, 'O-stack-apart': 11, 'O-stack-outer': 6, 'O-stack-nested': 6, 'O-stack-viewer': 6, 'O-stack-load': 5, 'O-stack-three': 2, 'O-stack-clear': 5, 'O-own-host': 2, 'O-reopen-over': 5, 'O-reopen-both': 28, 'O-keep-given': 2, 'O-over-modal': 6, 'O-over-own': 2, 'O-over-load': 3, 'O-ask-open': 8, 'O-plain-open': 2, 'O-area-flips': 4, 'O-reopen-on-top': 31, 'O-load-order': 2, 'O-ask-frame': 3, 'O-stack-body': 7, 'O-keep-gone': 2, 'O-keep-page': 4, 'O-keep-own': 3, 'O-keep-inline': 2, 'O-keep-swap': 2, 'O-agent-close': 6, 'O-agent-close-modal': 12, 'O-dbl-dialog': 4, 'O-dbl-under': 4, 'O-dbl-sheet': 4, 'O-dbl-coexist': 4, 'O-dbl-beside': 4, 'O-dbl-dirty': 4, 'O-dbl-next': 2, 'O-late-layer': 2, 'O-late-control': 2, 'O-dirty-gone': 2 }
 /** 剛打開那一段的固定對照:每一組各一兩列,別的突變也該綠(同 SAMPLE_ROWS) */
 const OPEN_SAMPLE = ['O-mask-popover', 'O-plain-open', 'O-over-gone', 'O-outside-press', 'O-dbl-word', 'O-dbl-inside', 'O-next-key-kept', 'O-dirty-menu', 'O-dialog-menu']
 const openLaunch = () => launchBrowserOrSkip({ args: ['--disable-lcd-text'] }, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' })
