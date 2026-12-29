@@ -138,7 +138,7 @@ export const Overview = {
             <tbody>
               {[
                 ['value', 'string', '(required)', 'RadioGroup 內的唯一值'],
-                ['size', "'sm'|'md'|'lg'", "'md'", '控件尺寸（sm/md = 16px, lg = 20px）'],
+                ['size', "'sm'|'md'|'lg'", "'md'", '控件尺寸（sm/md = 16px, lg = 20px）；沒有傳時，先跟著所在的欄位或區域'],
                 ['disabled', 'boolean', 'false', '不可互動，移除互動色'],
                 ['label', 'ReactNode', '—', '選項名稱，點擊可選取'],
                 ['description', 'ReactNode', '—', '次要說明文字（須與 label 搭配）'],

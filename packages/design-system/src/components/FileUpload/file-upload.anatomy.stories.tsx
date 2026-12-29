@@ -75,7 +75,7 @@ export const Overview: Story = {
                 ['multiple', 'boolean', 'false', '單檔模式只取第一個通過檢查的檔案。'],
                 ['accept', 'string', '—', '可使用副檔名或 MIME 類型，例如 .pdf、image/*。'],
                 ['maxSize', 'number', '—', '單檔上限，單位為位元組。'],
-                ['disabled', 'boolean', 'false', '停用選檔及拖曳操作，清單上的檔案也不能移除。'],
+                ['disabled', 'boolean', 'false', '停用選檔及拖曳操作，清單上的檔案也不能移除。沒有傳時，跟著所在的欄位。'],
                 ['variant', "'dropzone' | 'button'", "'dropzone'", '拖放區支援拖曳或點擊，按鈕只支援選檔。'],
                 ['buttonLabel', 'string', "'選擇檔案'", <>按鈕文字，也可透過 <StoryLink kind="Design System/Components/Pagination/展示" name="換成其他語言">I18nProvider</StoryLink> 設定。</>],
                 ['title', 'string', "'拖曳檔案到這裡，或點擊選取'", '拖放區的主標題，也可透過 I18nProvider 設定。'],
