@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:a75a6f4bfe6c0c5d650447c1a1456f49472a26034b63356d6cecf7ae08847f31",
+      "hash": "sha256:630114f0e8b93fd7089f2f94c423f493fa378a97d5de621e7d2b59b853026d0e",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2ad31b6609b5fc6eae628abd5f58259189b095619f535ee36cd6218797a63625",
+      "hash": "sha256:3ba978ed2dd30604aa1f4c61f5b536399e03d8bf800a7b5300ea55740b6d8654",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132576,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:52ab198dd4809b06bc233d3bd0d6a64f792678041d570d66b1bf23d0ae5de1b7",
+  "inputDigest": "sha256:41eb2d75ca119a11f161b1acfbb225e4eaeaeb5f5b4c7200cef704cf18dedb52",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:16010c3b4fe24a15ff2434f7200747d3bf042ae2e7c39698b59b9d9649e1b7fb",
+  "snapshotDigest": "sha256:fe5efbc4410280deb50d986c5f11d13b68245de033342c2af9fbba09394e7cf8",
   "sources": [
     {
       "hash": "sha256:774f12db2475c59a34118156c55e667dc658d01cd5341f53434871627b872337",
@@ -667,7 +667,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:0ae16527d49a8f85a197838e57ca86a3e5a126c734aeb21d2ba096e3104a7b9d",
+      "hash": "sha256:746e414f002a803298cb55b241111db193ba66038896a8dfb52c7cf3907318fd",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2000,7 +2000,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 17,
-      "hash": "sha256:d3ef88c0685b3779aba49da29d188ca23ab48279317e5bec9a9dd1bc402b77d6",
+      "hash": "sha256:b6717353f4f0ebeb7c8317d87c521548562a742eefc38493a39f3cbf71fdabaa",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
