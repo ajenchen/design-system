@@ -144,12 +144,11 @@ interface HoverCardContentProps extends Omit<React.ComponentPropsWithoutRef<type
   maxHeight?: number | string
 }
 
-type HoverCardPlacementProps = 'side' | 'align' | 'sideOffset' | 'avoidCollisions' | 'collisionPadding' | 'hideWhenDetached'
-
+// 擺放預設這一層與出口那一層都寫、讀同一組常數(同 TooltipContent 的兩層):擺放單一來源的檢查讀直接畫 Radix 內容的這一層,對外介面的檢查讀出口那一層
 const MountedHoverCardContent = React.forwardRef<
   React.ElementRef<typeof HoverCardPrimitive.Content>,
-  HoverCardContentProps & Required<Pick<HoverCardContentProps, HoverCardPlacementProps>>
->(({ className, style, maxHeight, side, align, sideOffset, avoidCollisions, collisionPadding, hideWhenDetached, onPointerEnter, onPointerLeave, children, ...props }, ref) => {
+  HoverCardContentProps
+>(({ className, style, maxHeight, side = OVERLAY_PREFERRED_PLACEMENT.hoverCard.side, align = OVERLAY_PREFERRED_PLACEMENT.hoverCard.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onPointerEnter, onPointerLeave, children, ...props }, ref) => {
   // 登記進浮層疊(lib/overlay-nesting.ts):卡片是從觸發點開出來的一層 —— 觸發點住在另一層浮層裡時(清單旁的詳情裡的頭像),點卡片不關那一層
   const anchorRegistry = useOverlayAnchorRegistry("hover-card")
   const layerRef = useOverlayLayer<React.ElementRef<typeof HoverCardPrimitive.Content>>(() => regionSourceNode(anchorRegistry), ref)

@@ -3800,7 +3800,7 @@ function useRoadmapColumns() {
   const col = createDataTableColumnHelper<RoadmapItem>()
   return React.useMemo(
     () => [
-      col.accessor('id', { header: 'ID', meta: { type: 'string', width: 160 } }),
+      col.accessor('id', { header: 'ID', meta: { type: 'string', width: 100 } }),
       col.accessor('title', { header: '標題', meta: { type: 'string', editable: true, width: 240 } }),
       col.accessor('status', { header: '狀態', meta: { type: 'select', options: STATUS_OPTIONS, getRowOptions: statusOptionsForRow, editable: true, width: 130 } }),
       col.accessor('priority', { header: '優先級', meta: { type: 'select', options: PRIORITY_OPTIONS, editable: true, width: 100 } }),
