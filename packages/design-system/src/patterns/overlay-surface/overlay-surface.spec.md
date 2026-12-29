@@ -246,7 +246,7 @@ item 沒有底色時只驗第 2 題(content 對齊 header title);沒有底色**�
 | 典型內容 | 有邊界的按鈕(取消 / 儲存 / 今天 / 確定 / **全選 / 重設 / 套用**) | 一整列(Sidebar 的帳號入口、選單的常駐列) |
 | 左右內距 | 對齊內容左邊界:預設 `px-[var(--layout-space-loose)]`;**裝在選單裡(內容左邊界由列定義)覆寫成 `px-[var(--item-px,var(--field-px))]`**(見下方) | **0** |
 | 上下內距 | `py-[var(--layout-space-tight)]` | `py-2`(= `MenuGroup` 節奏) |
-| 排版 | `flex items-center justify-end gap-2`(單側時用 `justify-between`,先例 `components/Coachmark/coachmark.tsx`)| 直排全寬 |
+| 排版 | `flex items-center justify-end gap-2`;左右兩側都有東西時加 `justify-between`(先例 `components/Coachmark/coachmark.tsx`)或左邊那顆加 `mr-auto`(先例 `components/TimePicker/now-button.tsx`),只有左側時加 `justify-start`(先例 `components/SelectMenu/select-menu.tsx`)| 直排全寬 |
 | 實作 | 本檔 `SurfaceFooter`(Dialog / Sheet / Popover footer 全是純轉發)| `components/Sidebar/sidebar.tsx` 的 `SidebarFooter`、`components/Menu/menu-item.tsx` 的 `MenuFooter` |
 
 **選取類浮層的 footer 內容順序**(2026-09-17 AI 提的方案 A、user 選定〔UD-H15〕,原話(逐字)「選A,然後不用計數，因為field control 內可以一目了然數目」,登記簿 UD-H15,對話紀錄 b1e3fe19 訊息 04099c97):左側依序放**操作選取**的按鈕(全選 / 取消全選、重設),
