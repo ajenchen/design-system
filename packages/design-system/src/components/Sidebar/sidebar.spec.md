@@ -628,7 +628,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 - **同一份內容、畫兩份**:浮層開著時,Sidebar 的 children 同時畫在版面上的細列(被浮層蓋住,版面不跳)與浮層裡。
   - **兩份共用的**:選取(`activeId`)、可收合群組的展開(`SidebarGroup` `value`)都住在 `SidebarProvider`。**consumer 放進 Menu 的其他有狀態元件必須受控**(狀態放在 Menu 外,例:TreeView 的 `expandedIds` + `onExpandedChange`、搜尋框的 `value`),否則兩份各記各的 —— 浮層裡展開的樹節點,回到並排時又是收起的。
   - **只該出現在其中一份的東西,讀這一份自己的 `useSidebarSurface()`**(`"flow"` 版面上 / `"overlay"` 浮層裡;單獨使用、`collapsible="none"` 一律 `"flow"`)—— 例:浮層頂排補回的品牌與帳號。讀整個 Menu 的 `useAppShell().display.menu` 會讓兩份同時成立,細列那一份也長出標頭。
-  - **被蓋住的那一份不畫浮層**(2026-12-22):放進 Menu 的 Dialog、Sheet、FileViewer、Popover、選單、Tooltip 等只會打開一份;Menu 浮層收回時(例:手機轉橫向、放寬成並排)還開著的,換成版面上那一份接著畫,欄位裡還沒交給 `value` 的字不保留。實作 = DS 每個畫到頁面最外層的浮層都經 `../../lib/overlay-portal.tsx`(閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` L-*)。產品直接拿第三方套件做、會畫到頁面最外層的浮層不經這一層 → 寫在 `<Sidebar>` 外。
+  - **被蓋住的那一份不畫浮層**(2026-12-22):放進 Menu 的 Dialog、Sheet、FileViewer、Popover、選單、Tooltip 等只會打開一份;Menu 浮層收回時(例:視窗拉寬、放寬成並排)還開著的,換成版面上那一份接著畫,欄位裡還沒交給 `value` 的字不保留。實作 = DS 每個畫到頁面最外層的浮層都經 `../../lib/overlay-portal.tsx`(閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` L-*)。產品直接拿第三方套件做、會畫到頁面最外層的浮層不經這一層 → 寫在 `<Sidebar>` 外。
 - **寬 0 時沒有分隔線**:容器的分隔線(左側 `border-r`、右側 `border-l`)只在這一欄看得到寬(展開 / 細列)而且右緣沒有拖寬把手時畫(可拖時線由把手畫,一條線一個 owner)(BL-103;閘 `scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs` offcanvas 收起 border 0 / 細列 ≥ 1)。
 - **寬 0 時不可操作**:沒有細列(`collapsible="offcanvas"`)的 Menu 收掉(關閉、暫藏,或浮層開著時版面上那一份;單獨使用時同一條)時,裡面的選單項設 `inert` + `aria-hidden`,不留在 Tab 順序與無障礙樹(WCAG 2.4.3 / 2.4.7)。有細列時細列看得到,照常可操作。
 - `collapsible="none"` 不能用在 AppShell 的 Menu 位置(「版面規則」§12)。不在 AppShell 裡單獨使用時,Sidebar 一律並排(AI 建議,user 以 D:10 核准;user 規格只管 AppShell)。

@@ -209,7 +209,7 @@ export const ShowTimePopoverOpen: Story = {
   argTypes: { minuteStep: { options: [1, 15], control: 'inline-radio' } },
   parameters: {
     controls: { include: ['minuteStep', 'clearable'] },
-    docs: { description: { story: '選好日期和時間，再按「確定」套用。按「此刻」會填入現在的日期和時間，仍要按「確定」。欄位還是空的時候，只選日期會帶入 00:00。手機寬度下，時間欄排在月曆下面。若每 15 分鐘接受一次預約，把 minuteStep 設為 15。' } },
+    docs: { description: { story: '選好日期和時間，再按「確定」套用。按「此刻」會填入現在的日期和時間，仍要按「確定」。欄位還是空的時候，只選日期會帶入 00:00。視窗縮窄時，時間欄排在月曆下面。若每 15 分鐘接受一次預約，把 minuteStep 設為 15。' } },
   },
   render: ({ minuteStep, clearable }, { viewMode }) => (
     // @layout-space-magic-ok: 畫布沿用 ec7466f5 的 480px 留白，讓展開的月曆下緣留在畫面內。文件頁不會展開月曆，不留白。

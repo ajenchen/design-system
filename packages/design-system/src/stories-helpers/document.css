@@ -244,7 +244,7 @@
 @utility document-table-cell-start {
   padding-inline-start: var(--table-cell-px) !important;
 }
-/* 表格自帶一顆浮在右上角的圖示鈕(參數表的「還原」)。手機寬時表格已縮到最窄,鈕會蓋到表頭最後一格的字 → 放到表格上面那一行(一顆小按鈕高)。
+/* 表格自帶一顆浮在右上角的圖示鈕(參數表的「還原」)。視窗窄時表格已縮到最窄,鈕會蓋到表頭最後一格的字 → 放到表格上面那一行(一顆小按鈕高)。
    inset 抵掉那顆鈕自帶的 -4px 外距,讓它剛好放在這一行裡。寬一點就碰不到,不動 */
 @utility document-table-action-row {
   @variant max-sm {
@@ -261,7 +261,7 @@
   inline-size: fit-content;
   min-inline-size: min(100%, var(--document-measure));
   max-inline-size: 100%;
-  /* 手機寬:表格照內容要的寬排(最多到說明文字的行寬),放不下就在框裡橫向捲;不先把說明欄壓到一行三四個字。短表照舊剛好放滿 */
+  /* 視窗窄:表格照內容要的寬排(最多到說明文字的行寬),放不下就在框裡橫向捲;不先把說明欄壓到一行三四個字。短表照舊剛好放滿 */
   @variant max-md {
     & .document-table {
       inline-size: max-content;

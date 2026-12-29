@@ -28,6 +28,10 @@ const kindOf = (step) => STEP_KINDS.find((k) => Object.hasOwn(step ?? {}, k)) ??
 export const sha256Of = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
 /** 一筆拍圖工作寫得對不對(純函式)。空陣列 = 對。 */
+/** 拍給 user 看的畫面,視窗最窄 500:桌機瀏覽器的視窗大約最小就這麼寬。產品畫面同一條(產品用的就是這套元件)。
+ * @implements packages/design-system/ds-canonical/rules/ui-development.md#以桌機為準,不為手機另做 「最窄做到視窗寬 500」
+ * @value-source: packages/design-system/ds-canonical/rules/ui-development.md 「最窄做到視窗寬 500」 */
+export const NARROWEST_DESKTOP = 500
 export function jobProblems(job) {
   const out = []
   if (!/^[a-z0-9][a-z0-9._-]*$/i.test(job?.name ?? '')) out.push(`名字「${job?.name ?? ''}」只能用英數、點、底線、連字號(拿來當檔名)`)
@@ -35,6 +39,7 @@ export function jobProblems(job) {
   if (Boolean(job?.story) === Boolean(job?.screen)) out.push(`${at}要寫 story(範例 id)或 screen(哪個產品畫面)其中一個`)
   if (job?.forcedColors !== undefined && job.forcedColors !== true) out.push(`${at}的 forcedColors 只寫 true(開 Windows 高對比);不開就不寫`)
   if (job?.screen && !String(job.path ?? '').startsWith('/')) out.push(`${at}拍產品畫面要寫 path(從 / 開始)`)
+  if (job?.view?.[0] < NARROWEST_DESKTOP) out.push(`${at}的視窗寬 ${job.view[0]} 是手機的寬度 —— DS 以桌機為準(ds-canonical/rules/ui-development.md「以桌機為準,不為手機另做」),最窄拍 ${NARROWEST_DESKTOP};只有更窄才看得到的,不拿給 user 看`)
   for (const [i, step] of (job?.steps ?? []).entries()) {
     const kinds = Object.keys(step ?? {}).filter((k) => STEP_KINDS.includes(k))
     if (kinds.length !== 1) out.push(`${at}第 ${i + 1} 步只收一種操作(${STEP_KINDS.join('、')}),實得 ${JSON.stringify(step)}`)

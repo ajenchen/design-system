@@ -913,7 +913,7 @@ export const ProductComposedToolbar: Story = {
   ),
   // 先開「篩選」再開「…」(M15 浮層要截得到):截圖停在「…」打開 —— 看得到產品固定放在裡面的匯出與行事曆設定
   play: async ({ canvasElement }) => {
-    // 手機寬時「篩選」已經收進「…」,就只開「…」;它在橫向捲動區外面,先捲到看得見(觸發鈕看不見時選單不顯示)
+    // 視窗縮到最窄時「篩選」已經收進「…」,就只開「…」;它在橫向捲動區外面,先捲到看得見(觸發鈕看不見時選單不顯示)
     const filter = within(canvasElement).queryByRole('button', { name: '篩選' })
     if (filter) {
       await userEvent.click(filter)

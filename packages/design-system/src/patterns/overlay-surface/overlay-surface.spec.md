@@ -34,7 +34,7 @@ Dialog、Sheet、Popover 等浮層的**結構化 sub-components 共用 primitive
 | 內文太長 | `ScrollArea` | `SurfaceBody` 自己捲 | 自己把 flex 鏈接到捲動區 | 本檔「Body overflow canonical」「Viewport-aware scroll chain invariant」 |
 | 怎麼關 | ×、Esc、按遮罩 | ×、Esc、點外面 | 滑開、Esc(沒有 ×) | 本檔「A11y 預設」 |
 | 焦點 | 移進浮層、Tab 在裡面繞圈;關閉還給開啟者 | 同左,但點外面可離開 | 留在觸發點,鍵盤進不了卡片 | 本檔「A11y 預設」 |
-| 手機、窄視窗 | Dialog 往內縮、四邊照留 48;Sheet 最寬到視窗的 75% | 寬夾在視窗內 | 手指按住超過開啟延遲 = 滑鼠停住 | `../../components/Dialog/dialog.spec.md`「寬度檔位」、`../../components/Sheet/sheet.spec.md`「API 補充」、`../../components/Popover/popover.spec.md`「邊界案例」、`../../components/Tooltip/tooltip.spec.md`「出現時機」 |
+| 視窗縮窄 | Dialog 往內縮、四邊照留 48;Sheet 最寬到視窗的 75% | 寬夾在視窗內 | 手指按住超過開啟延遲 = 滑鼠停住 | `../../components/Dialog/dialog.spec.md`「寬度檔位」、`../../components/Sheet/sheet.spec.md`「API 補充」、`../../components/Popover/popover.spec.md`「邊界案例」、`../../components/Tooltip/tooltip.spec.md`「出現時機」 |
 | 進出場動畫 | 250ms | 150ms | 150ms;停 0.7 秒才開、離開 0.2 秒才收 | `../../tokens/motion/motion.spec.md` |
 
 Coachmark 照 Popover 那一欄,不同的地方(焦點、捲動、固定在右下角)住 `../../components/Coachmark/coachmark.spec.md`。欄位的下拉面板(SelectMenu / DatePicker / TimePicker)也是 Popover,底部的左右內距照下方「要對齊誰」。選單(DropdownMenu)與純文字提示(Tooltip)不用這三個零件,照各自的規格。

@@ -3,6 +3,7 @@
  * 拍給 user 看的圖,拍的當下寫下這張圖從哪裡拍的(BL-889)。
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「圖只用 `scripts/tools/shoot-review-pictures.mjs` 拍」
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「它把範例、哪一版、做了什麼操作、圖的雜湊寫成紀錄」
+ * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「這裡的手機是他看這一頁的裝置:圖裡拍的設計系統與產品畫面一律是桌機,視窗最窄 500(拍圖工具擋更窄的)。」
  *
  * 為什麼要有這一支:2026-12-24 有一題的圖是手排的畫面,頁上卻寫成正式範例;另一題的「現在」沒操作過就寫,寫錯。
  * 圖由這一支開建置裡的範例、照步驟操作、裁好再存,同時把範例 id、建置的提交、步驟、看到什麼、圖的 sha256 寫進圖旁邊的 shots.json;
@@ -13,7 +14,7 @@
  *   node scripts/tools/shoot-review-pictures.mjs --check-pictures=<圖,…> --records=<shots.json,…>                            送進對話之前:每張圖印出從哪裡拍的,沒有紀錄 → exit 1
  *   node scripts/tools/shoot-review-pictures.mjs --selftest [--storybook=<建置目錄>](沒給建置只跑純函式那一半)
  *
- * jobs.json = [{ name, story, args?: { 參數: 值 }, theme?: 'dark', forcedColors?: true, view?: [寬, 高](預設 1440×900), scale?: 2, steps?: [...], clip?, picture?: false }]
+ * jobs.json = [{ name, story, args?: { 參數: 值 }, theme?: 'dark', forcedColors?: true, view?: [寬, 高](預設 1440×900;寬最窄 500), scale?: 2, steps?: [...], clip?, picture?: false }]
  *   forcedColors: true = 開著 Windows 高對比拍(瀏覽器模擬,不是真的 Windows;theme: 'dark' 用黑底那一組,不寫用白底)。紀錄會寫,圖說沒寫「高對比」就不出頁
  *   (產品畫面:story 換成 screen「哪個畫面、怎麼打開」+ path)
  *   steps 一步一種,照順序做:{ click|rightClick|hover: 目標 }、{ press: 'Escape', times?: 2 }、{ type: '字' }、{ drag: 目標, by: [x, y] }、
@@ -189,6 +190,7 @@ async function selftest(storybook) {
   eq(noFigureProblem('平台和首頁的圓形', '正式範例拍不到'), null, '寫拍不到的原因 → 綠')
   eq([jobProblems({ name: 'a', story: 's', steps: [{ evaluate: 'document.body.innerHTML = ""' }] }).length, jobProblems({ name: 'a', story: 's', steps: [{ click: 'x' }] }).length], [1, 0], '不收任意程式')
   eq([jobProblems({ name: 'a', story: 's', picture: false }).length, jobProblems({ name: 'a', story: 's', screen: 'x' }).length], [1, 2], '只操作不拍要記看到什麼;範例與產品畫面只能一個')
+  eq([[390, 844], [499, 800], [500, 800], undefined].map((view) => jobProblems({ name: 'a', story: 's', view }).length), [1, 1, 0, 0], '手機寬的圖不拍')
   eq(['yes', false, true].map((forcedColors) => jobProblems({ name: 'a', story: 's', forcedColors }).length), [1, 1, 0], '高對比只收 true')
   eq([{ theme: 'dark' }, { theme: 'light' }, {}].map((o, i) => /高對比\((黑底|白底),瀏覽器模擬\)/.exec(recordLine({ ...base, ...o, forcedColors: i < 2 }))?.[1] ?? null), ['黑底', '白底', null], '紀錄印出是哪一組')
   assert.throws(() => mergeRecords([{ file: 'x.json', json: { shots: [] } }]), /不是拍圖紀錄/, '別的 JSON 不收')

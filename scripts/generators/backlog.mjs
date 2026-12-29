@@ -340,11 +340,20 @@ export const TRIAGE_DONE_AFTER_ID = 1438
 const BROKE_RE = /②\s*[:\uFF1A]\s*\S.{3,}/u
 const SEEN_AT_RE = /①\s*[:\uFF1A]\s*(?:產品|範例)「[^」]{2,}」/u
 const SPEC_AT_RE = /①\s*[:\uFF1A]\s*規格\s*([^\s「]+)\s*「([^「」]{8,})」/u
+// 拿手機當理由的工程項要寫桌機哪個寬度會遇到(ds-canonical/rules/ui-development.md「以桌機為準,不為手機另做」)。起因:規則 2026-12-23 就有,
+// 之後照樣有「手機寬(390)」的項排進版本、拍手機寬的圖給 user 看;派工照這裡的標題與排序理由,所以在這裡擋。③ 有他自己的原話,不擋。
+// 抓不到(照實寫):只寫「窄視窗」沒講寬度的、寫了桌機寬度但其實沒量過的,由規格核對看。起始號 = 規則上線時正本最大號。
+// @implements packages/design-system/ds-canonical/rules/ui-development.md#以桌機為準,不為手機另做 「只有比 500 窄才會壞的,不列待辦、不為它改」
+export const DESKTOP_REASON_AFTER_ID = 1482
+const PHONE_RE = /手機|觸控(?!板)|行動裝置|(?<![\d.,-])(?:360|375|390|393|412|414)(?=\s*(?:px|寬|[)×)]))/u
+const DESKTOP_AT_RE = /桌機[^。;;]{0,20}?(?<!\d)(?:[5-9]\d{2}|[1-4]\d{3})(?!\d)/u
 const SPEC_FILE_RE = /\.spec\.md$|^packages\/design-system\/ds-canonical\/(?:rules|references)\/.+\.md$/
 export function triageDoneProblems(doc) {
   const errors = []
   for (const item of doc.items) {
     if (USER_KINDS.has(item.kind) || item.status === 'dropped' || !(idNumber(item.id) > TRIAGE_DONE_AFTER_ID)) continue
+    const why = `${item.title}\n${item.orderReason ?? ''}`
+    if (['①', '②'].includes(item.valueGate) && idNumber(item.id) > DESKTOP_REASON_AFTER_ID && PHONE_RE.test(why) && !DESKTOP_AT_RE.test(why)) fail(errors, `${item.id}: 標題或排序理由拿手機當理由,沒寫桌機哪個寬度會遇到 —— DS 以桌機為準,不為手機另做。桌機縮窄(500 以上)也遇得到,就寫「桌機 <寬度> 寬…」;只有手機遇得到就不排`)
     if (item.valueGate === 'recordOnly' && item.status === 'done') fail(errors, `${item.id}: valueGate 是 recordOnly(只記錄)卻標 done —— 只記錄的這一版不做(AGENTS.md「分診與預算」)。真的該做就先改標 ① 看得到的錯(orderReason 寫「①:產品「…」」、「①:範例「…」」或「①:規格 <檔:行>「…」」)/ ② CI 紅或弄壞既有(寫「②:<依據>」)/ ③ user 要求(原話登記進 source)再結案;都不是就不做,留著未結`)
     if (item.valueGate === '①' && ![SEEN_AT_RE, SPEC_AT_RE].some((re) => re.test(item.orderReason ?? ''))) fail(errors, `${item.id}: 標 ① 看得到的錯,orderReason 卻沒寫在哪裡看得到 —— 寫「①:產品「<哪個產品的哪一頁>」…」、「①:範例「<哪個元件的哪一則>」…」,產品還沒用到就寫「①:規格 <檔:行>「<那一句,至少 8 個字>」…」;三種都指不出來才不是 ①,改標 ② / ③ 或 recordOnly`)
     if (item.valueGate === '②' && item.status === 'done' && !BROKE_RE.test(item.orderReason ?? '')) fail(errors, `${item.id}: 標 ② CI 紅或弄壞既有,做完了 orderReason 卻沒寫依據 —— 寫「②:<哪一輪 CI 紅,或哪個版本好、哪個版本壞>」;寫不出來就不是 ②`)
@@ -1961,6 +1970,9 @@ function selftest(root = ROOT) {
     expect('弄壞:下游回報項標只記錄卻做完', judge({ kind: 'consumer-report', valueGate: 'recordOnly' }), true)
     expect('弄壞:標 ① 只寫分診依據、沒寫在哪裡看得到', judge(at('①:捲動後把手留在別列')), true)
     expect('對照:標 ① 寫出哪則範例看得到', judge(at('①:範例「DataTable 列拖曳」捲動後把手留在別列')), false)
+    expect('弄壞:拿手機寬當理由、沒寫桌機哪個寬度', judge({ ...at('①:範例「DataTable 篩選」填不了值'), title: '手機寬(390)時篩選面板填不了值' }), true)
+    expect('對照:桌機縮窄也遇得到,寫了寬度', judge({ ...at('①:範例「DataTable 篩選」桌機縮到 500 寬填不了值'), title: '手機寬(390)時篩選面板填不了值' }), false)
+    expect('對照:觸控板是電腦的,不算手機', judge({ ...at('①:範例「FileViewer 圖片」捏合放大不了'), title: '看檔時觸控板捏合放大不了' }), false)
     expect('對照:標 ① 寫出哪個產品看得到', judge(at('①:產品「workspace 議題清單」捲動後把手留在別列')), false)
     const cited = (basis, text = '# 規格\n\n- 換密度時停的位置當場重算。\n') => {
       const item = { ...structuredClone(sample), id: unusedBacklogId(doc.items), quoteCoverage: undefined, source: undefined, ...at(basis) }

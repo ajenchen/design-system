@@ -45735,7 +45735,7 @@
       "kind": "engineering",
       "status": "done",
       "valueGate": "①",
-      "title": "手機寬度下,從側欄選單浮層裡打開的對話框、面板、檔案檢視器、Popover 會同時開兩份:字打不進去、關掉後焦點不見,Popover 一打開就自己關",
+      "title": "桌機視窗縮到 768 以下時,從側欄選單浮層裡打開的對話框、面板、檔案檢視器、Popover 會同時開兩份:字打不進去、關掉後焦點不見,Popover 一打開就自己關",
       "rootCause": "covered-sidebar-copy-also-opens-portaled-layers",
       "orderReason": "排 0.1.0-beta.168(①:使用者在手機寬度當場遇得到;產品照規格把開關狀態放在側欄外就會壞,產品端改不掉)",
       "suggestion": "在 DS 共用的「畫到頁面最外層」那一層擋:被蓋住的那一份內容不畫新的浮層,新增浮層元件不必記得補",
@@ -46368,7 +46368,7 @@
         "block": "quality",
         "component": "quality-classes"
       },
-      "title": "手機寬看說明表格:有些欄被擠到一行只剩三四個字,外框明明可以左右捲",
+      "title": "視窗縮窄看說明表格:有些欄被擠到一行只剩三四個字,外框明明可以左右捲",
       "orderReason": "排 0.1.0-beta.168。①:用手機看說明頁的人看得到;該做的項照排程規則排這一版",
       "suggestion": "做法已經試完:DocTable 本來就能橫向捲,只是手機寬時表格跟外框一樣窄,說明欄先被壓扁。讓表格照內容要的寬排、最多 760(typography.spec.md「表格至少這麼寬」),放不下在框裡捲;390 寬 27 則剩 2 則(Field、FileViewer 總覽,型別欄太長,要另定),桌機 571 頁不變。同一筆也把 Calendar「近午夜的短事件」改成維持最小寬 480、橫向捲,並把手機寬兩格加進 scroll-area-tab-stop 閘(修前建置會紅)。成品在 workspace 交件夾 next/phone-tables.bundle,那裡還有一處寫死 48rem 要改成 max-md。另把「窄畫面並排改上下、不能縮的示範用 WideFigure」寫進範例規則;Pagination 兩則在手機寬會收起每頁筆數選單,一起看",
       "evidence": [
@@ -46579,7 +46579,7 @@
         "block": "quality",
         "component": "quality-design"
       },
-      "title": "手機寬度下,帶時間的日期面板右邊被切掉,「上午 / 下午」和「確定」都按不到",
+      "title": "視窗縮窄時,帶時間的日期面板右邊被切掉,「上午 / 下午」和「確定」都按不到",
       "orderReason": "排 0.1.0-beta.168(協調者 2026-12-22 派工,這一版做完;①:手機上這個功能等於不能用)",
       "suggestion": "視窗窄於 640 時時間欄排到月曆下面、與月曆同寬,放不下就在面板裡捲,底部按鈕列固定",
       "evidence": [
@@ -58955,7 +58955,7 @@
     {
       "id": "BL-1054",
       "oldIds": [],
-      "title": "手機寬(390)時,自動「文件」頁參數表右上角的還原圖示蓋到「Control」這個字",
+      "title": "視窗縮窄時,自動「文件」頁參數表右上角的還原圖示蓋到「Control」這個字",
       "kind": "engineering",
       "status": "done",
       "valueGate": "recordOnly",
@@ -60169,7 +60169,7 @@
     {
       "id": "BL-1071",
       "oldIds": [],
-      "title": "手機寬(390)時,有五則公開範例整頁會左右捲:分頁一則、行事曆三則、單選清單一則",
+      "title": "視窗縮窄時,有五則公開範例整頁會左右捲:分頁一則、行事曆三則、單選清單一則",
       "kind": "engineering",
       "status": "done",
       "valueGate": "recordOnly",
@@ -60178,7 +60178,7 @@
         "none": "範例頁的小缺口;八塊量的是治理與檢查本身,沒有這個組成"
       },
       "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
-      "suggestion": "規則:packages/design-system/ds-canonical/rules/story-rules.md「手機寬（390）時整頁不橫向捲」。分頁那一則寬度本身就是示範,照規則包進 WideFigure,只讓那一塊捲(跟 BL-1064 改的是同一則,一起做)。其餘四則先查是範例外框寫死寬度,還是元件自己在窄的時候放不下:前者改範例,後者先看規格怎麼寫再決定。改完在寬 390 逐則量,整頁不橫捲",
+      "suggestion": "規則:packages/design-system/ds-canonical/rules/story-rules.md「禁止自製控制項」。分頁那一則寬度本身就是示範,照規則包進 WideFigure,只讓那一塊捲(跟 BL-1064 改的是同一則,一起做)。其餘四則先查是範例外框寫死寬度,還是元件自己在窄的時候放不下:前者改範例,後者先看規格怎麼寫再決定。改完在寬 390 逐則量,整頁不橫捲",
       "evidence": [
         "2026-12-24 範例檢閱(R 台,沒有參與實作;看 c74f93017 的 64 個範例檔,改到的 153 則都用瀏覽器開過,必修 0)在寬 390 量到整頁的寬:分頁設計規格「容器變窄時先收什麼」656(ec309c884 是 616,4f83d1a5f 把最寬一格改成 640);行事曆展示「團隊行事曆:切換日、週、月、議程」414、「工具列由產品自己組:任務篩選與更多」400、「多個來源:會議、任務與公司活動」502;單選清單設計規格「元件檢閱器」413。後四則跟 ec309c884 一樣寬。0.1.0-beta.167 沒有量",
         "根因:固定寬的示範沒包框;行事曆工具列收到底仍放不下,規格寫明由頁面決定怎麼捲;並排的頭像不換行",
@@ -65323,7 +65323,7 @@
       "goalLink": {
         "none": "範例頁的小缺口;八塊量的是治理與檢查本身,沒有這個組成"
       },
-      "title": "手機寬(390)時,還有 12 則公開範例整頁會左右捲",
+      "title": "視窗縮窄時,還有 12 則公開範例整頁會左右捲",
       "rootCause": "story-fixed-width-demo-not-framed-round-two",
       "suggestion": "比照 BL-1071:固定寬的示範包進會捲的框,或讓那一排換行;scroll-area-tab-stop-invariant.mjs 的手機寬那一段把這 12 則加進去",
       "status": "done",
@@ -65331,7 +65331,7 @@
       "evidence": [
         "2026-12-26 複查 BL-1071 時掃 390 寬找到,做的人自己列的也是同樣 12 則",
         "根因:12 則範例的外框寫死寬度,寬 390 時整頁被撐寬 28–522px;不是元件的錯",
-        "做完:六支範例檔改成跟著容器縮,照 story-rules.md「手機寬(390)時整頁不橫向捲」;元件沒動",
+        "做完:六支範例檔改成跟著容器縮,照 story-rules.md「禁止自製控制項」;元件沒動",
         "檢查:scripts/gates/browser/scroll-area-tab-stop-invariant.mjs 加了這 12 則:修前 12 則都紅,修後全綠"
       ],
       "verifiedAt": "2f991b841",
@@ -66140,7 +66140,7 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "title": "說明頁的結構圖在手機寬被切掉、也捲不到(十頁檢閱器)",
+      "title": "說明頁的結構圖在視窗縮窄時被切掉、也捲不到(十頁檢閱器)",
       "rootCause": "combobox-inspector-diagram-clipped-narrow",
       "valueGate": "recordOnly",
       "suggestion": "結構圖放進會捲的框,或窄的時候換行",
