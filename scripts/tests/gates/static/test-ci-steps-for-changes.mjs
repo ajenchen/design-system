@@ -2596,8 +2596,11 @@ for (const k of ['spawn', 'spawnSync', 'execFile', 'execFileSync']) { const f = 
 syncBuiltinESMExports()
 `)
     // 逐支啟動約 150 支:同時跑 4 支
-    const run = (command, args, options) => new Promise((done) => {
-      const child = spawn(command, args, options)
+    // 要追的腳本由固定的這支載入:開子行程的那一行寫得出跑的是誰(infra/governance/lib/harness-source-inventory.mjs 逐行審)
+    const starter = join(work, 'start.mjs')
+    writeFileSync(starter, "import { pathToFileURL } from 'node:url'\nimport { resolve } from 'node:path'\nprocess.argv.splice(1, 2, resolve(process.argv[2]))\nawait import(pathToFileURL(process.argv[1]))\n")
+    const runTraced = (args, out) => new Promise((done) => {
+      const child = spawn(process.execPath, ['--', starter, ...args], { cwd: ROOT, stdio: 'ignore', timeout: 20_000, killSignal: 'SIGKILL', env: { ...process.env, SPEC_READS_OUT: out, NODE_OPTIONS: `--import ${tracer}` } })
       child.on('error', (error) => done({ error, status: null }))
       child.on('close', (status, signal) => done({ status, signal }))
     })
@@ -2608,7 +2611,7 @@ syncBuiltinESMExports()
     }
     const readsOf = async (args, out) => {
       writeFileSync(out, '')
-      const r = await run(process.execPath, args, { cwd: ROOT, stdio: 'ignore', timeout: 20_000, killSignal: 'SIGKILL', env: { ...process.env, SPEC_READS_OUT: out, NODE_OPTIONS: `--import ${tracer}` } })
+      const r = await runTraced(args, out)
       assert.ok(!r.error && (r.status !== null || r.signal === 'SIGKILL'), `${args[0]} 沒跑起來:${r.error ?? r.signal}`)
       return [...new Set(readFileSync(out, 'utf8').split('\n').filter(Boolean).map((p) => resolve(ROOT, p).slice(ROOT.length + 1)))].filter((p) => SPEC_FILE.test(p))
     }
