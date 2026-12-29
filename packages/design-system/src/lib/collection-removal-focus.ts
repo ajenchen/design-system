@@ -68,6 +68,27 @@ export function removalRelayTarget(all: readonly (HTMLElement | null)[], index: 
 }
 
 /**
+ * @internal 原本的每一項都不在了(產品把整份清單重新給一次,每一項換了編號)→ 新的清單裡排在同一個位置的那一項,沒有就前一項。
+ * `now` = 新清單每一項的落點,`at` = 握著焦點的那一項原本排第幾。規則見 keyboard-model-canonical.md「鍵盤移除接力」第 4 條。
+ */
+export const renewedRelayTarget = (now: readonly (HTMLElement | null)[], at: number): HTMLElement | null =>
+  at < 0 ? null : removalRelayTarget([...now.slice(0, at), null, ...now.slice(at)], at, null)
+
+const orders = new WeakMap<Element, readonly HTMLElement[]>()
+/**
+ * @internal 這次更新開始拆之前,`host` 裡的每一項照什麼順序排。React 一項一項拆:輪到握著焦點的那一項時,前面的已經不在文件裡,那時才數會排錯位置。
+ * **每一項**要拆掉的那一刻都要呼叫(不管焦點在不在它裡面),第一個呼叫的替大家記下來;這次更新做完就丟掉。
+ */
+export function orderBeforeRemoval(host: Element, item: HTMLElement, read: () => readonly HTMLElement[]): () => readonly HTMLElement[] {
+  if (!orders.has(host)) {
+    orders.set(host, read())
+    queueMicrotask(() => orders.delete(host))
+  }
+  const order = orders.get(host)!
+  return () => (order.includes(item) ? order : read()) // 同一刻接連更新兩次、第二次才有的那一項 → 現在數
+}
+
+/**
  * @internal 清單清空、焦點落在清單容器本身時用(DataTable 的表格根、TreeView 的樹):容器平常不可聚焦,只在這一下補 `tabindex="-1"`、焦點離開時拿掉;
  * 本來就有 tabindex 的不動。
  */
@@ -81,13 +102,16 @@ export function focusableContainer(container: HTMLElement): HTMLElement {
 
 /**
  * @internal 不是自己按的、從外面被拿掉(別人刪了它):那一項**正要拆掉、節點還在**的那一刻呼叫(layout effect 的 cleanup,位置還算得出來),拆完才搬焦點。
- * 焦點在它裡面、或在從它打開的浮層裡才動,預設不捲動(拿掉它的不是使用者);`all` = 每一項的落點(`item` 是第 `at` 個),`host` = 收回焦點的那個元件,拆完還在畫面上的那一塊。
+ * 焦點在它裡面、或在從它打開的浮層裡才動,預設不捲動(拿掉它的不是使用者);`read` = 此刻的每一項,`spotOf` = 一項的落點(預設那一項本身),
+ * `host` = 收回焦點的那個元件,拆完還在畫面上的那一塊。
  */
-export function relayDetachingItem(item: HTMLElement, all: readonly HTMLElement[], host: HTMLElement, fallback: () => HTMLElement | null, options: FocusOptions = { preventScroll: true }, at = all.indexOf(item)): void {
+export function relayDetachingItem(item: HTMLElement, read: () => readonly HTMLElement[], host: HTMLElement, fallback: () => HTMLElement | null, options: FocusOptions = { preventScroll: true }, spotOf: (item: HTMLElement) => HTMLElement | null = (el) => el): void {
+  const order = orderBeforeRemoval(host, item, read)
   const held = restingFocusOf(item.ownerDocument.activeElement, item)
   if (!held) return
   const { element, layers } = held
-  const landing = () => removalRelayTarget(all, at, null) ?? fallback()
+  const all = order(), at = all.indexOf(item)
+  const landing = () => removalRelayTarget(all.map(spotOf), at, null) ?? renewedRelayTarget(read().map(spotOf), at) ?? fallback()
   if (layers.length === 0) noteDetachingFocus(element)
   else replaceRemovedOpener([element, ...layers], () => {
     const now = host.ownerDocument.activeElement
@@ -110,7 +134,7 @@ export function FoldedBody(props: React.HTMLAttributes<HTMLDivElement>) {
     // 手風琴的內容指得到自己的標題;思考塊沒有指,標題是那一塊的第一顆按鈕
     const trigger = host && (document.getElementById(content.getAttribute('aria-labelledby') ?? '') ?? host.querySelector('button'))
     if (!body || !trigger) return
-    relayDetachingItem(body, [], host, () => (canTakeFocus(trigger) ? trigger : focusTargetOutside(trigger)), {}) // 標題可能在畫面外(收起很長的一段)→ 要捲進來,看得到焦點在哪
+    relayDetachingItem(body, () => [], host, () => (canTakeFocus(trigger) ? trigger : focusTargetOutside(trigger)), {}) // 標題可能在畫面外(收起很長的一段)→ 要捲進來,看得到焦點在哪
   }, [])
   return React.createElement('div', { ...props, ref })
 }
@@ -129,8 +153,7 @@ export class RemoveButtonRelay extends React.Component<{ row: () => HTMLElement 
     const all = allTargets(row!, COLLECTION_REMOVE_SELECTOR), at = all.indexOf(held.element)
     const landing = () => {
       if (held.element.isConnected) return null
-      const now = at < 0 ? [] : allTargets(row!, COLLECTION_REMOVE_SELECTOR).filter(canTakeFocus) // 整列都換了節點 → 照原本排第幾找
-      return removalRelayTarget(all, at, now[at] ?? now[now.length - 1] ?? this.props.fallback())
+      return removalRelayTarget(all, at, null) ?? renewedRelayTarget(allTargets(row!, COLLECTION_REMOVE_SELECTOR), at) ?? this.props.fallback()
     }
     if (held.layers.length) replaceRemovedOpener([held.element, ...held.layers], landing, 'builtin')
     return landing

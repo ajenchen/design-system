@@ -14,7 +14,7 @@
 import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { dsDevSubjectOf, dsDevWarn } from '@/design-system/lib/dev-warnings'
-import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
+import { orderBeforeRemoval, removalRelayTarget, renewedRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { giveBack, isFocusLost, noteDetachingFocus, pointAtContent, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 
 interface RegisteredTab {
@@ -116,10 +116,12 @@ const holds = ({ el, action }: RegisteredTab, it: Node | null) => el.contains(it
  */
 function relayRemoved(tab: RegisteredTab): void {
   const { el } = tab, list = el.closest('[role="tablist"]')
+  if (!list) return
+  const read = () => [...list.querySelectorAll<HTMLElement>('[role="tab"]')], order = orderBeforeRemoval(list, el, read)
   const held = restingFocusOf(document.activeElement, { contains: (it) => holds(tab, it) || !!panelOf(tab)?.contains(it) })
-  if (!list || !held) return
-  const all = [...list.querySelectorAll<HTMLElement>('[role="tab"]')]
-  const next = () => removalRelayTarget(all, all.indexOf(el), null)
+  if (!held) return
+  const all = order(), at = all.indexOf(el)
+  const next = () => removalRelayTarget(all, at, null) ?? renewedRelayTarget(read(), at)
   // 選單、對話框還開著 → 由它關閉那一步接
   if (held.layers[0]) return replaceRemovedOpener([held.element, ...held.layers], next, 'builtin')
   noteDetachingFocus(held.element)

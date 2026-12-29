@@ -756,7 +756,7 @@ const MUTANTS = [
     what: '拿掉的是別條也搬焦點',
     file: PANEL_REMOVAL,
     expectRed: ['filter-gone-other', 'filter-nested-remove-next', 'filter-remove-group-next', 'filter-remove-skips-tags', 'sort-reset-click-focus'],
-    apply: (src) => replaceOnce(src, /relayDetachingItem\(item, \[\], body, (\(\) => \{[\s\S]*?\n {6}\}), \{ preventScroll: !onRemove \}\)/, 'const landing = $1; queueMicrotask(() => landing()?.focus())'),
+    apply: (src) => replaceOnce(src, /relayDetachingItem\(item, \(\) => \[\], body, (\(\) => \{[\s\S]*?\n {6}\}), \{ preventScroll: !onRemove \}\)/, 'const landing = $1; queueMicrotask(() => landing()?.focus())'),
   },
   {
     id: 'panel-gone-lands-on-conjunction',

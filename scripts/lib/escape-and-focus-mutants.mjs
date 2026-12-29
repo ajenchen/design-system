@@ -643,9 +643,30 @@ export const MUTANTS = [
     id: 'remove-renewed-row',
     what: '整列都換了節點時不照原本排第幾找(拿掉一個附件、產品重新給一次 → 跑到輸入框)',
     file: 'lib/collection-removal-focus.ts',
-    expectRed: ['F-remove-asked'],
-    apply: (src) => replaceOnce(src, /now\[at\] \?\? now\[now\.length - 1\] \?\? /, ''),
+    expectRed: ['F-remove-asked', 'F-renewed-list'],
+    apply: (src) => replaceOnce(src, /at < 0 \? null : removalRelayTarget\(\[/, 'true ? null : removalRelayTarget(['),
   },
+  {
+    id: 'renewed-order-late',
+    what: '輪到握著焦點的那一項才數排第幾(前面的已經拆掉):整份清單換編號,接到前面的項',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-remove-asked', 'F-renewed-list'],
+    apply: (src) => replaceOnce(src, /const order = orders\.get\(host\)!/, 'const order = read()'),
+  },
+  // 每一個接的地方各拿掉一次:少接一處,那一種清單就落到退路(分頁沒有退路,掉到頁面)
+  ...[
+    ['chips', '標籤、附件的那一列', 'lib/collection-removal-focus.ts', / \?\? renewedRelayTarget\(allTargets\([^\n]*?, at\)/, ['F-remove-asked']],
+    ['items', '檔案列、可拖曳的清單', 'lib/collection-removal-focus.ts', / \?\? renewedRelayTarget\(read\(\)[^\n]*?, at\)/, ['F-remove-asked', 'F-renewed-list']],
+    ['tree', 'TreeView 的列', 'components/TreeView/tree-view.tsx', / \?\? renewedRelayTarget\([^\n]*?, index\)/, ['F-renewed-list']],
+    ['table', 'DataTable 的列', 'components/DataTable/data-table-removal-focus.ts', / \?\? renewedRelayTarget\([^\n]*?, index\)/, ['F-renewed-list']],
+    ['tabs', '分頁', 'components/Tabs/tabs-disabled-fallback.ts', / \?\? renewedRelayTarget\(read\(\), at\)/, ['F-renewed-list']],
+  ].map(([id, name, file, at, expectRed]) => ({
+    id: `renewed-${id}-not-found`,
+    what: `${name}:整份清單換了編號時不照原本排第幾找(修前)`,
+    file,
+    expectRed,
+    apply: (src) => replaceOnce(src, at, ''),
+  })),
   // ── 不是按 ×、從外面被拿掉的標籤 / 人員 / 附件 ──
   {
     id: 'remove-outside-dropped',
@@ -732,7 +753,7 @@ export const MUTANTS = [
     // 順序判斷只有一支(removalRelayTarget):浮層關閉的延後接力與 DataTable 內建同一個根因連帶紅(2026-11-29 --only 實跑)
     // F-tab-removed 連帶:分頁刪掉後接哪一顆也問這一支,中間那顆被刪會接到上一顆
     // F-remove-direct 連帶:同一支算落點,移除中間那一列接到上一列
-    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-late', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-bulk-remove', 'F-remove-same-dialog', 'F-inner-still-open', 'F-tab-removed', 'F-remove-direct', 'F-remove-outside'],
+    expectRed: ['F-remove-asked', 'F-renewed-list', 'F-remove-list-mid', 'F-remove-menu', 'F-remove-late', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-bulk-remove', 'F-remove-same-dialog', 'F-inner-still-open', 'F-tab-removed', 'F-remove-direct', 'F-remove-outside'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = prev ?? next ?? fallback'),
   },
   {
@@ -856,7 +877,7 @@ export const MUTANTS = [
     // F-scroll-away:捲走後那一列被別人刪掉,接到別列靠的就是這一步(BL-1234)。
     // F-remove-ring-* 不連帶(BL-1083):從 ⋯ 選單移除時,選單關閉那一步自己會找「原來位置的下一站」,焦點不掉、框也照輸入方式
     // F-remove-direct 連帶:表格的列沒有接力,落到下一列的「編輯」
-    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-remove-table-dialog', 'F-alert-return', 'F-bulk-remove', 'F-scroll-away', 'F-remove-same-dialog', 'F-table-fold', 'F-table-page-back', 'F-remove-direct'],
+    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-remove-table-dialog', 'F-alert-return', 'F-bulk-remove', 'F-scroll-away', 'F-remove-same-dialog', 'F-table-fold', 'F-table-page-back', 'F-remove-direct', 'F-renewed-list'],
     apply: (src) => replaceOnce(src, /\n {14}relayFocusFromDetachingRow\(gone, [^\n]*\n/, '\n'),
   },
   {
@@ -1041,7 +1062,7 @@ export const MUTANTS = [
     file: 'components/DataTable/data-table-removal-focus.ts',
     // F-remove-direct 連帶:清空那一步同一個原因
     expectRed: ['F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-remove-direct'],
-    apply: (src) => replaceOnce(src, /(const target = \(\) => removalRelayTarget\(rows\.map\(.*\), index, )root\)/, '$1null)'),
+    apply: (src) => replaceOnce(src, /(const target = \(\) => removalRelayTarget\(rows\.map\(spotOf\), index, null\)[^\n]*?) \?\? root\n/, "$1\n"),
   },
   {
     id: 'table-relay-forgets-table',

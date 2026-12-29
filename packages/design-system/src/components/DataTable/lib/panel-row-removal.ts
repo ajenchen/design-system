@@ -32,7 +32,7 @@ export function usePanelRemovalRelay(ref: React.RefObject<HTMLElement | null>): 
         }
       }
       const inBox = box && spotIn(box, item, ROW), inBody = spotIn(body, box ?? item, body.querySelector(BOX) ? GROUP : ROW)
-      relayDetachingItem(item, [], body, () => {
+      relayDetachingItem(item, () => [], body, () => {
         const list = box?.isConnected ? box.lastElementChild : body.querySelector('[data-panel-add-row]')
         const remove = (box?.isConnected ? inBox : inBody)?.()
         const field = !onRemove && remove?.parentElement?.querySelector<HTMLElement>(remove.matches(ROW) ? ':scope > :not([data-panel-conjunction]) [role="combobox"]' : 'button:not(:disabled)')

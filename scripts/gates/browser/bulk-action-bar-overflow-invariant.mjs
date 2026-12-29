@@ -76,7 +76,7 @@
  *          file-focus  焦點停在一顆上、拖窄把它收掉 → 焦點交給「⋯」;選單開著時拖寬到全部放得下 → 選單關掉、焦點交給放回來的第一顆;
  *          file-as-is  外面包了一層的、只有一顆圖示鈕的(兩顆、產品藏了一顆也算;收了也不省寬)→ 原樣畫、沒有「⋯」,一顆的不替大小留寬、不凸出;
  *          file-tab    列尾沒有工具列身分,看得見的每一顆照舊各是一個 Tab 停點;
- *          file-list   FileUpload 清單:↓ 換列、→ 走得到「⋯」,從選單移除 → 焦點到下一列的「⋯」(它的移除鈕也收在裡面);
+ *          file-list   FileUpload 清單:↓ 換列、→ 走得到「⋯」,從選單移除 → 焦點到下一列的「⋯」(它的移除鈕也收在裡面),產品把整份清單重新給、每一列換了編號也一樣;
  *        keys        兩個 Fragment 並排攤平後 key 不重複(lib/flatten-children.ts)。
  *   紅: 任一格不符 → 逐格點名 exit 1。`--selftest`:現行原始碼先全綠,再在 DS 原始碼上造單一根因突變(MUTANTS),每個突變必須剛好紅它負責的格
  *        (redWhen 由規則推出),而且每一格都被某個突變弄紅過。`--root=<修改前的整棵原始碼>` = 天然對照組(放不下的格紅)。
@@ -307,7 +307,7 @@ const fileActions = (names, off) => names.map((name) => <Button key={name} hidde
 const TAILS = { 跨斷點: <Button key="tail" variant="text" size="xs" startIcon={Archive} aria-label="封存"><span className="hidden xl:inline">封存到季度資料夾</span></Button>, 外層換屬性: <Button key="tail" variant="text" size="xs" startIcon={Archive} className="group-data-[editing]/files:px-10">封存</Button>, 外層藏掉裡面的字: <Button key="tail" variant="text" size="xs" startIcon={Archive} aria-label="封存"><span className="hidden group-data-[editing]/files:inline">封存到季度資料夾</span></Button> }
 function Files({ file: { cards = 1, tail, editing, w, hug, size, progress = 45, mode = 'rich', names = FILE_ACTIONS, off, status, wrap, list, name = 'checkout-api-timeout-trend.png' } }) {
   const [files, setFiles] = React.useState(['a', 'b', 'c'].map((id) => ({ id, name: 'checkout-api-timeout-trend-' + id + '.png', status: 'completed', description: size })))
-  const card = list ? <FileUpload files={files} fileListMode="rich" fileActions={() => <>{fileActions(['預覽', '下載', '複製連結'])}</>} onRemove={(id) => setFiles((all) => all.filter((f) => f.id !== id))} />
+  const card = list ? <FileUpload files={files} fileListMode="rich" fileActions={() => <>{fileActions(['預覽', '下載', '複製連結'])}</>} onRemove={(id) => setFiles((all) => all.filter((f) => f.id !== id).map((f) => (list === 'renew' ? { ...f, id: f.id + '2' } : f)))} />
           : <FileItem mode={mode} name={name} description={size} status={status} progress={progress} onClick={() => window.__hits.push({ name: '整列' })} actions={wrap ? <span className="inline-flex gap-1">{fileActions(names)}</span> : <>{fileActions(names, off)}{TAILS[tail]}</>} />
   return (
     <TooltipProvider>
@@ -1178,15 +1178,20 @@ async function runVariant(page, label, mutate) {
     add('file-as-is', same(kept.map((x) => x.buttons.map((b) => b.name)), [FILE_ACTIONS, ['下載'], ['下載']]) && kept.slice(1).every((x) => x.outside <= TOL), kept.map((x) => `${x.buttons.map((b) => b.name).join('、')}(凸出 ${Math.round(x.outside)}px)`).join(';'))
     const tabs = [await file({ w: cardFor(SHORT, 4), size: SHORT }), await file({ w: cardFor(SHORT, 2), size: SHORT }), await file({ w: 206, size: '檔案太大', mode: 'compact', status: 'error' })]
     add('file-tab', tabs[0].buttons.length === 4 && tabs[1].buttons.length === 2 && tabs.every((x, i) => !x.role && x.buttons.every((b) => b.tab === 0) && x.buttons.some((b) => b.name === MORE) === i > 0), tabs.map((x) => `${x.buttons.map((b) => `${b.name}${b.tab}`).join('、')} role=${x.role}`).join(';'))
-    await file({ w: cardFor(LONG, 2), size: LONG, list: true })
     const fileAt = () => page.evaluate(() => { const a = document.activeElement; return a === document.body ? 'body' : a.getAttribute('data-file-upload-row') ?? a.getAttribute('aria-label') ?? a.textContent })
-    await d.focus('[data-file-upload-row="a"]')
-    const walkedFiles = []
-    for (const key of ['ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight']) { await d.press(key); walkedFiles.push(await fileAt()) }
-    const reached = walkedFiles.at(-1) === MORE
-    if (reached) { await d.press('Enter'); await d.press('End'); await d.press('Enter') }
-    const [left, next] = await page.evaluate(() => [[...document.querySelectorAll('[data-file-upload-row]')].map((e) => e.getAttribute('data-file-upload-row')), document.activeElement.closest('[data-file-upload-row]')?.getAttribute('data-file-upload-row')])
-    add('file-list', reached && walkedFiles[0] === 'b' && same(left, ['a', 'c']) && next === 'c', `${walkedFiles.join(' → ')};選單最後一項 → 剩 ${left.join('、')}、焦點在 ${next ?? 'body'} 那一列的 ${await fileAt()}`)
+    const fileLists = []
+    for (const [list, rest] of [[true, ['a', 'c']], ['renew', ['a2', 'c2']]]) {
+      await file({ w: cardFor(LONG, 2), size: LONG, list })
+      await d.focus('[data-file-upload-row="a"]')
+      const walked = []
+      for (const key of ['ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight']) { await d.press(key); walked.push(await fileAt()) }
+      const reached = walked.at(-1) === MORE
+      if (reached) { await d.press('Enter'); await d.press('End'); await d.press('Enter'); await d.settle() }
+      const [left, next] = await page.evaluate(() => [[...document.querySelectorAll('[data-file-upload-row]')].map((e) => e.getAttribute('data-file-upload-row')), document.activeElement.closest('[data-file-upload-row]')?.getAttribute('data-file-upload-row')])
+      const on = await fileAt()
+      fileLists.push({ ok: reached && walked[0] === 'b' && same(left, rest) && next === rest[1] && on === MORE, said: `${list === 'renew' ? '整份換編號:' : ''}${walked.join(' → ')};選單最後一項 → 剩 ${left.join('、')}、焦點在 ${next ?? 'body'} 那一列的 ${on}` })
+    }
+    add('file-list', fileLists.every((x) => x.ok), fileLists.map((x) => x.said).join(';'))
     const keys = await page.evaluate(() => window.__keys)
     add('keys', keys && new Set(keys).size === keys.length, keys ? keys.join(' ') : '沒有 lib/flatten-children.ts')
     if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)

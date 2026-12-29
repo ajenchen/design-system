@@ -205,7 +205,7 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
     // 焦點在這一列裡、它從外面被拿掉 → 下一列(→ 上一列)的第一顆,不是同一顆後綴:使用者沒有要對下一列做什麼(spec「行為」)
     useLayoutEffect(() => () => {
       const row = rowRef.current, list = row?.parentElement
-      if (row && list) relayDetachingItem(row, Array.from(list.children, (el) => (el === row ? row : el.querySelector('button')) as HTMLElement), list, () => focusableContainer(list))
+      if (row && list) relayDetachingItem(row, () => Array.from(list.children) as HTMLElement[], list, () => focusableContainer(list), undefined, (el) => el.querySelector('button'))
     }, [])
     const selectable = onSelect !== undefined
     const { t } = useI18n()

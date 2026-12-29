@@ -21,6 +21,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「資料重抓、前面插了列,照列 id 認得同一列;那一列在畫面外被拿掉時,焦點照「刪除一列後焦點去哪」接到別列,畫面不捲」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九、Row Actions 「焦點在子列時,產品從外面把上層收起、或那一列被移到收著的列底下 → 收起的那一列的同一個控件」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鍵盤移除接力 > 規則 「樹狀表:焦點在子列,產品從外面把上層收起,或把那一列移到收著的列底下」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鍵盤移除接力 > 規則 「產品把整份清單重新給一次、每一項都換了編號(原本的一項都不剩)→ 接到新清單裡排在同一個位置的那一項,沒有就前一項」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「看不到時按其他鍵只把觸發點捲回畫面、那一下不執行(不能讓人執行看不到的東西)」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「焦點在裡面時留在裡面(BL-1234):捲回來接著用,`Esc` 照常收起、還給觸發點」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#焦點離開網頁也收 「焦點不在面板裡時,從頁面第一格按 Shift+Tab、從最後一格按 Tab 走到瀏覽器的工具列,浮層跟著收起,不留在畫面上(DS 覆寫,BL-911)」
@@ -234,6 +235,7 @@
  *   F-fold-accordion   手風琴裡焦點所在的那一段被產品收起 → 那一段的標題(從裡面開的確認框按「送出」同時收起也算;一般與減少動態各一次);代理的思考塊回覆完自己收起同一條
  *   F-remove-outside   焦點在標籤 / 人員 / 附件的 × 上,那一項從外面被拿掉 → 照同一條順序接到下一顆 ×、清空回欄位(FileUpload 的檔案列在 overlay-shortcut-scope-invariant.mjs)
  *   F-remove-asked     按標籤 / 附件 / 檔案的 ×,產品先問、按了取消,或不讓刪 → 焦點留在原本那顆 ×;問過才刪最後一顆 → 上一顆;拿掉後整列重新給一次 → 原來的位置
+ *   F-renewed-list     產品把整份清單重新給一次、每一項都換了編號 → 焦點接在原來的位置(檔案列、可拖曳的清單、樹、表格的列、分頁)
  *   F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(2026-11-29,下游工作區 H15 / H19)產品自組清單
  *                      (ul 三列、列尾 DS Button × 掛 data-collection-remove、列後面一份量寬用的隱形 ×,退路 fallback = 上方「新增成員」輸入框)用公開做法
  *                      focusAfterCollectionRemoval:中間那列 Enter → 下一列的 × / 最後一列 Enter → 上一列的 ×(隱形那一份不算)/ 從第一列連按三下 →
@@ -651,6 +653,7 @@ import { ChipGroup, Chip } from '@/design-system/components/Chip/chip'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
+import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
@@ -1969,15 +1972,31 @@ function OutsideScene() {
 // F-remove-asked:按 × 之後產品先問(問過才拿掉)、不讓刪、或拿掉後整列重新給一次
 function AskRemoveScene() {
   const [ids, setIds] = React.useState(['a', 'b', 'c']), [round, setRound] = React.useState(0), [asking, setAsking] = React.useState(null)
-  const remove = (next) => { if (window.__how === 'ask') setAsking(next); else if (window.__how === 'renew') { setIds(next); setRound((n) => n + 1) } }
+  const remove = (next) => { if (window.__how.startsWith('ask')) setAsking(next); else if (window.__how === 'renew') { setIds(next); setRound((n) => n + 1) } }
   const names = { a: 'Alpha', b: 'Beta', c: 'Gamma' }, without = (id) => ids.filter((one) => one !== id)
   return (
     <div style={{ width: 400 }}>
       <div data-host="tags"><Combobox aria-label="標籤" options={Object.entries(names).map(([value, label]) => ({ value, label }))} value={ids} onChange={remove} /></div>
       <div data-host="files"><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} attachments={ids.map((id) => ({ id: id + round, label: names[id] }))} onRemoveAttachment={(one) => remove(without(one.id[0]))} onAddAttachment={() => {}} /></div>
-      <div data-host="uploads"><FileUpload files={ids.map((id) => ({ id, name: names[id], status: 'completed' }))} onRemove={(id) => remove(without(id))} /></div>
+      <div data-host="uploads"><FileUpload files={ids.map((id) => ({ id: id + round, name: names[id], status: 'completed' }))} onRemove={(id) => remove(without(id[0]))} /></div>
       <Dialog open={!!asking} onOpenChange={() => setAsking(null)}><DialogContent aria-describedby={undefined}><DialogTitle>要移除嗎?</DialogTitle>
-        <button type="button" data-no onClick={() => setAsking(null)}>取消</button><button type="button" data-yes onClick={() => { setIds(asking); setAsking(null) }}>移除</button></DialogContent></Dialog>
+        <button type="button" data-no onClick={() => setAsking(null)}>取消</button><button type="button" data-yes onClick={() => { setIds(asking); setAsking(null); if (window.__how === 'askRenew') setRound((n) => n + 1) }}>移除</button></DialogContent></Dialog>
+    </div>
+  )
+}
+// F-renewed-list:從外面把整份清單重新給一次,每一項都換了編號(window.__renew(留下哪幾項))
+function RenewedListScene() {
+  const [ids, setIds] = React.useState(['a', 'b', 'c']), [round, setRound] = React.useState(0), kind = window.__kind
+  React.useEffect(() => { window.__renew = (next) => { setIds(next); setRound((n) => n + 1) } }, [])
+  const names = { a: 'Alpha', b: 'Beta', c: 'Gamma' }, rows = ids.map((id) => ({ id: id + round, name: names[id] }))
+  return (
+    <div style={{ width: 400 }}>
+      {kind === 'uploads' && <FileUpload files={rows.map((r) => ({ ...r, status: 'completed' }))} onRemove={() => {}} />}
+      {kind === 'sortable' && <SortableList items={rows.map((r) => r.id)} onReorder={() => {}} getItemName={(id) => names[id[0]]} itemKind="欄位">{rows.map((r) => <SortableListItem key={r.id} id={r.id} dragHandleLabel={'移動 ' + r.name}>{r.name}</SortableListItem>)}</SortableList>}
+      {kind === 'tree' && <TreeView aria-label="檔案">{rows.map((r) => <TreeItem key={r.id} id={r.id} label={r.name} />)}</TreeView>}
+      {kind === 'table' && <DataTable aria-label="訂單" data={rows} columns={[{ accessorKey: 'name', header: '名稱', meta: { type: 'string' } }]} getRowId={(r) => r.id} maxHeight={360} rowActions={(r) => <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={'移除 ' + r.name} />} />}
+      {kind === 'tabs' && <Tabs value={rows[0].id} onValueChange={() => {}} activationMode="manual"><TabsList aria-label="檢視">{rows.map((r) => <TabsTrigger key={r.id} value={r.id}>{r.name}</TabsTrigger>)}</TabsList></Tabs>}
+      <button type="button" data-after>之後</button>
     </div>
   )
 }
@@ -3775,6 +3794,7 @@ const SCENES = {
   composer: () => <ComposerScene />,
   outside: () => <OutsideScene />,
   askRemove: () => <AskRemoveScene />,
+  renewedList: () => <RenewedListScene />,
   foldAccordion: () => <FoldScene />,
   foldThinking: () => <ThinkingFoldScene />,
   rename: () => <RenameScene />,
@@ -5698,7 +5718,7 @@ async function runChecks(page, only, claim = () => true) {
   // 每一格:在哪、按哪一顆 ×、產品怎麼做、確認框裡按哪一顆、焦點該到哪
   const cells = [
     ...['tags', 'files', 'uploads'].flatMap((host) => [[host, 'Beta', 'ask', 'no', '移除 Beta'], [host, 'Gamma', 'ask', 'yes', '移除 Beta'], [host, 'Beta', 'refuse', null, '移除 Beta']]),
-    ['files', 'Alpha', 'renew', null, '移除 Beta'],
+    ...['files', 'uploads'].flatMap((host) => [[host, 'Alpha', 'renew', null, '移除 Beta'], [host, 'Beta', 'renew', null, '移除 Gamma'], [host, 'Gamma', 'renew', null, '移除 Beta'], [host, 'Beta', 'askRenew', 'yes', '移除 Gamma']]),
   ]
   const landed = []
   for (const [host, from, how, answer, want] of cells) {
@@ -5710,6 +5730,22 @@ async function runChecks(page, only, claim = () => true) {
     landed.push({ host, from, how, answer, want: `${host} ${want}`, at: await page.evaluate(() => { const el = document.activeElement; return `${el.closest('[data-host]')?.dataset.host} ${el.getAttribute('aria-label') ?? el.tagName}` }) })
   }
   check('F-remove-asked', 'contract', '按標籤 / 附件 / 檔案的 ×,產品先問再刪、按「取消」,或不讓刪 → 焦點還在原本那顆 ×(修前:已經跑到下一顆,再按 Enter 刪到別的);問過才刪最後一顆 → 上一顆;拿掉後整列重新給一次 → 接在原來的位置',
+    landed.every((c) => c.at === c.want), landed)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-renewed-list ──
+  const spots = { uploads: '[data-file-upload-list] [role="row"]', sortable: '[aria-label^="移動 "]', tree: '[role="treegrid"] [role="row"]', table: '[data-row-actions] [aria-label^="移除 "]', tabs: '[role="tab"]' }
+  const landed = []
+  for (const [kind, spot] of Object.entries(spots)) for (const [from, left, want] of [['Beta', ['a', 'c'], 'Gamma'], ['Beta', ['a', 'b', 'c'], 'Beta'], ['Gamma', ['a', 'b'], 'Beta'], [null, ['a', 'c'], '之後']]) {
+    await page.evaluate((kind) => { window.__kind = kind }, kind); await scene('renewedList'); await page.waitForSelector(spot, { timeout: WAIT_CAP_MS }); await d.settle()
+    const before = await page.evaluateHandle(([spot, from]) => { const el = from ? [...document.querySelectorAll(spot)].find((one) => `${one.getAttribute('aria-label')} ${one.textContent}`.includes(from)) : document.querySelector('[data-after]'); el.focus(); return el }, [spot, from])
+    needs(await before.evaluate((el) => el === document.activeElement), `焦點沒有停在 ${kind} 的「${from}」`, {})
+    await page.evaluate((left) => window.__renew(left), left); await d.settle(); await d.focusStable()
+    needs(await before.evaluate((el, from) => el.isConnected === !from, from), `${kind}:清單沒有整份換新`, {})
+    landed.push({ kind, from, left, want, at: await page.evaluate((spot) => { const el = document.activeElement; if (el.matches('[data-after]')) return '之後'; return el.matches(spot) ? ['Alpha', 'Beta', 'Gamma'].find((name) => `${el.getAttribute('aria-label')} ${el.textContent}`.includes(name)) : window.__describe(el) }, spot) })
+  }
+  check('F-renewed-list', 'contract', '產品把整份清單重新給一次、每一項都換了編號(少一項或一項不少)→ 焦點接在原來的位置,不是退路、不掉到頁面;焦點在別處不動',
     landed.every((c) => c.at === c.want), landed)
   })
 

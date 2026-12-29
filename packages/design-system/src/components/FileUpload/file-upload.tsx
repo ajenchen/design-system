@@ -152,8 +152,8 @@ function FileRow({ as: Tag = 'div', ...props }: React.HTMLAttributes<HTMLElement
   useLayoutEffect(() => () => {
     const row = ref.current, list = row?.parentElement, root = list?.parentElement
     if (!row || !list || !root) return
-    const owner = root.querySelector<HTMLElement>('[data-file-upload-owner]'), mine = asked === row, rows = getFileRows(list)
-    relayDetachingItem(row, mine ? rows.map((el) => removeButtonOf(el) ?? el) : rows, root, () => (canTakeFocus(owner) ? owner : focusableContainer(root)), mine ? {} : undefined, rows.indexOf(row))
+    const owner = root.querySelector<HTMLElement>('[data-file-upload-owner]'), mine = asked === row
+    relayDetachingItem(row, () => getFileRows(list), root, () => (canTakeFocus(owner) ? owner : focusableContainer(root)), mine ? {} : undefined, mine ? (el) => removeButtonOf(el) ?? el : undefined)
   }, [])
   return <Tag ref={ref as React.Ref<never>} {...props} />
 }
@@ -450,7 +450,7 @@ const FileUpload = /* @__PURE__ */ withStatics({
                 ringCutout
                   ? ['relative', FILE_ITEM_RING_LAYER_CLASS, 'focus-visible:before:focus-ring-inset']
                   : 'focus-visible:focus-ring-inset',
-                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:456
+                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:451
                 ringCutout && 'focus-visible:outline-none',
               )}
               style={ringCutout}

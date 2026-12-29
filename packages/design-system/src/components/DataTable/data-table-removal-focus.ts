@@ -25,7 +25,7 @@
  * (https://unpkg.com/@mui/x-data-grid@9.18.0/hooks/features/focus/useGridFocus.mjs)、react-stately 3.51.0 `useGridState`
  * (https://unpkg.com/react-stately@3.51.0/dist/private/grid/useGridState.mjs)。
  */
-import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
+import { focusableContainer, orderBeforeRemoval, removalRelayTarget, renewedRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { isOutOfSight } from '@/design-system/lib/overlay-anchor-visibility'
 import { canTakeFocus, claimedLanding, handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, noteDetachingFocus, relayRemovedFocus, replaceRemovedOpener, restingFocusOf, standInFor } from '@/design-system/lib/overlay-focus-return'
 import { attrValue } from '@/design-system/lib/attr-value'
@@ -42,7 +42,7 @@ function controlIn(row: Element, slotSelector: string, index: number): HTMLEleme
 }
 
 /** 與 `row` 同一區(左釘選 / 中間 / 右釘選)的每一列:列直接放在面板裡,同一區的就是兄弟(面板裡還有骨架帶,不算) */
-const sameRegionRows = (row: HTMLElement) => [...row.parentElement!.children].filter((el): el is HTMLElement => el.matches('[data-row-index]'))
+const sameRegionRows = (region: Element) => [...region.children].filter((el): el is HTMLElement => el.matches('[data-row-index]')).sort((a, b) => Number(a.dataset.rowIndex) - Number(b.dataset.rowIndex))
 
 /** 焦點在從表頭「全選」進去的批次動作列 / 確認框裡 → 登記落點 = 表格本身;關閉那一步只在「全選」接不住焦點(列清空、它停用了)時才用到,還能用就還給它。 */
 function relayFocusFromHeader(row: HTMLElement, root: HTMLElement, isRowGone: () => unknown): void {
@@ -148,6 +148,7 @@ interface FoldableTable { getCoreRowModel: () => { rowsById: Record<string, Fold
  */
 export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement | null, table: FoldableTable, id: string): void {
   if (!root) return
+  const region = row.parentElement!, order = orderBeforeRemoval(region, row, () => sameRegionRows(region))
   /** 這一列為什麼被拆:資料不在了 = `true`;上層收起來了 = 收起的那一列此刻的 `data-row-index`;都不是(捲出虛擬範圍、換頁、篩掉)= 空的。拆列當下與 commit 之後都答得對:表格在這次 render 就拿到新資料 */
   const isRowGone = () => {
     const record = table.getCoreRowModel().rowsById[id]
@@ -164,12 +165,12 @@ export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement |
   const slotIndex = anchor === cell ? -1 : Array.from(cell.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)).indexOf(anchor)
   if (anchor !== cell && slotIndex < 0) return
   // 同一區的列,照畫面順序(data-row-index);沒有控件的列照樣佔位、落點是 null
-  const rows = sameRegionRows(row)
-    .sort((a, b) => Number(a.dataset.rowIndex) - Number(b.dataset.rowIndex))
+  const rows = order()
   const index = rows.indexOf(row)
   if (index < 0) return
   // 要還的那一刻才找:欄位定義換了,每一格都重新掛上,現在記的節點那時已經拆掉
-  const target = () => removalRelayTarget(rows.map((r) => (r === row ? anchor : controlIn(r, slotSelector, slotIndex))), index, root)
+  const spotOf = (r: HTMLElement) => (r === row ? anchor : controlIn(r, slotSelector, slotIndex))
+  const target = () => removalRelayTarget(rows.map(spotOf), index, null) ?? renewedRelayTarget(sameRegionRows(region).map(spotOf), index) ?? root
   const landing = () => {
     const at = isRowGone()
     // 收起的那一列在左 / 中 / 右各有一段,展開鈕可能在另一區;格子裡的另一張表不算
