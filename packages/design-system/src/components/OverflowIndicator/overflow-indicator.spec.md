@@ -25,7 +25,7 @@ OverflowIndicator 是 **`+N` 溢出指示器 + HoverCard 顯示隱藏內容**:�
 
 ## 何時用 / 何時不用
 
-**OverflowIndicator 是 internal primitive**——不進 root barrel front-door、不裸用；由需要「+N」的元件消費（`ds-canonical/rules/ui-development.md`「Root barrel front-door 排除」，internal ≠ 禁用）。
+**OverflowIndicator 是 internal primitive**——不進 root barrel front-door；由需要「+N」的元件消費，產品自己做清單時從 subpath 取用、包在自己的清單元件裡（`ds-canonical/rules/ui-development.md`「Internal primitive」，internal ≠ 禁用）。
 
 | 場景 | 正確做法 |
 |------|---------|
@@ -33,7 +33,7 @@ OverflowIndicator 是 **`+N` 溢出指示器 + HoverCard 顯示隱藏內容**:�
 | 人員選擇器 +N（多人時是頭像堆疊）| `PeoplePicker`（`PersonDisplay`）內部消費 OverflowIndicator |
 | AI 面板的附件列 +N | `AgentPanel` 內部消費 |
 | Tabs / 水平 chip 列溢出 | 橫向捲動,不用 OverflowIndicator(判準與理由見上方連結) |
-| 直接在 JSX 用 `<OverflowIndicator>` | 僅當消費者是自訂 list / custom overflow pattern 時 |
+| 產品自訂的清單 / 溢出做法 | 從 subpath 取用 `<OverflowIndicator>`，包在自己的清單元件裡 |
 
 ---
 
