@@ -3919,7 +3919,7 @@
     {
       "schemaVersion": 1,
       "file": "references/story-baseline-registry.json",
-      "sha256": "d2638e6fcf587010cf5d6d0726531d46b67c392218ba359f1e9826f698bb9d36",
+      "sha256": "cf144e7e76426f923b44e1a0c736473edd53e4d6a9e09fb1ef39717d05a48105",
       "source": "packages/design-system/ds-canonical/references/story-baseline-registry.json",
       "classification": null,
       "destination": null
