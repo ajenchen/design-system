@@ -112,7 +112,7 @@ const config = {
 | Legend 文字 | `text-fg-secondary` |
 | Cartesian grid line | `stroke-divider` |
 | Axis tick（含雷達、放射圖的半徑刻度） | `text-fg-secondary`（填 `fill-fg-secondary`;產品在 `tick` 傳了 `fill` 或 `style.fill`、給軸 `stroke`、或用 class 給色,就照產品的） |
-| 軸標題(`<XAxis>`、`<YAxis>` 的 `label`) | `text-foreground` + `font-medium`(user 2026-12-29 定案,見下節);產品給了 `fill` 或 `fontWeight`,那一項就照產品的 |
+| 軸標題(`<XAxis>`、`<YAxis>` 的 `label`) | `text-foreground` + `font-medium`(見下節)【AI 建議,user 2026-12-29 同意】;產品給了 `fill` 或 `fontWeight`,那一項就照產品的 |
 | 參考線的字、圓環圖中央的字(`<Label>`)、雷達圖外圈的分類字 | 同 Axis tick:中性底上的結構標籤(`../../tokens/color/color.spec.md`「這是什麼」對照表);產品給了 `fill` 就照產品的 |
 | 資料標籤(`ChartLabelList`):站在長條、扇形、漏斗上 | 那個色塊的配對字色:白字 `--on-emphasis`,黃色用 `--on-emphasis-dark`(`../../tokens/color/color.spec.md`「文字與圖示」對照表的飽和實心底,跟主要按鈕同一條) |
 | 資料標籤(`ChartLabelList`):在色塊旁邊 | `text-foreground`(資料的值,同 Tooltip 值文字)【AI 推導】 |
@@ -123,7 +123,7 @@ const config = {
 
 ### 軸標題
 
-軸標題說的是「這一排數字是什麼」,是整條軸的小標:字級跟刻度一樣是 `text-caption`,用主要文字色加 `font-medium` 分出來(小標的寫法:`../../tokens/typography/typography.spec.md`)。刻度數字是次要文字色。軸標題的字色、字重,與字級維持一樣大,user 2026-12-29 看過淺色、深色的圖後定案。
+軸標題說的是「這一排數字是什麼」,是整條軸的小標:字級跟刻度一樣是 `text-caption`,用主要文字色加 `font-medium` 分出來(小標的寫法:`../../tokens/typography/typography.spec.md`)。刻度數字是次要文字色。字色、字重、字級一樣大這三項:【AI 建議,user 2026-12-29 看過淺色與深色的圖同意】。
 
 - 作法相同的:Carbon Charts 標題 `font-weight: 600`、`$text-primary`,刻度 `$text-secondary`([來源](https://unpkg.com/@carbon/charts@1.27.28/scss/components/_axis.scss));AntV G2 標題不透明度 0.9、刻度 0.45,字重都是一般([來源](https://unpkg.com/@antv/g2@5.4.9/lib/theme/create.js))。
 - 作法不同的:MUI X Charts 9.20 兩者同色、標題 14px 比刻度 12px 大([來源](https://unpkg.com/@mui/x-charts@9.20.0/internals/components/AxisSharedComponents.js));ECharts 6.1 兩者同色([來源](https://unpkg.com/echarts@6.1.0/lib/visual/tokens.js));Highcharts 13.1 標題反而比刻度淡([來源](https://unpkg.com/highcharts@13.1.1/css/highcharts.css))。
