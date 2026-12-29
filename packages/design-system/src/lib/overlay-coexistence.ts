@@ -400,11 +400,12 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
         // 遮罩不是洞(2026-09-16):另一層的並存遮罩(AI agent 浮層自家的遮罩住在常駐殼裡、與面板同級)雖然有盒子、
         // 也接住指標(它要把點擊擋在自己身上,不讓點擊穿到底下的 modal / 宿主),但它是「遮住」不是「保留」——
         // 把它當洞會讓本遮罩整張被挖空;它自己算洞時更不能把自己挖掉。
-        if (el.hasAttribute('data-coexistence-mask')) return []
+        // 檢視器的換檔箭頭也不算:平常淡出、看不到
+        if (el.matches('[data-coexistence-mask], [data-step-arrow]')) return []
         const r = el.getBoundingClientRect()
         const cs = getComputedStyle(el)
-        // 沒有大小,或不接指標、自己又不畫東西 → 往裡面找
-        if (r.width <= 0 || r.height <= 0 || (cs.pointerEvents === 'none' && !el.matches('svg, img, canvas, video'))) return [...el.children].flatMap(boxes)
+        // 沒有大小,或不接指標、自己又不畫東西 → 往裡面找。檢視器(標了內容在哪 `data-file-content`)也是:內容以外的預覽區是透明的,常駐節點在那裡看得到也按得到,不算被它壓著
+        if (el.querySelector('[data-file-content]') || r.width <= 0 || r.height <= 0 || (cs.pointerEvents === 'none' && !el.matches('svg, img, canvas, video'))) return [...el.children].flatMap(boxes)
         const radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius]
           .map((v) => radiusPx(v, r.width)) as [number, number, number, number]
         return [{ r, radii }]
@@ -418,12 +419,13 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
       const next: MaskPiece[] = yieldStrips(base.width, base.height, r && { x1: snapToDevicePixel(r.left) - bx, y1: snapToDevicePixel(r.top) - by, x2: snapToDevicePixel(r.right) - bx, y2: snapToDevicePixel(r.bottom) - by })
         .map((s) => ({ ...s, shape: maskShape(s.x2 - s.x1, s.y2 - s.y1, holesAt(base.left + s.x1, base.top + s.y1)) }))
       const under = layer ? coexistingBelow(layer) : []
-      const cover = coverPath(base.width, base.height, under.flatMap(boxes).flatMap((low) => holesData.map(({ r: hole }) => {
-        const box = low.r, [left, top, right, bottom] = [Math.max(box.left, hole.left), Math.max(box.top, hole.top), Math.min(box.right, hole.right), Math.min(box.bottom, hole.bottom)]
+      const cover = coverPath(base.width, base.height, under.flatMap((el) => boxes(el).flatMap((low) => holesData.map((hole) => {
+        // 放大的圖比檢視器大,超出本體的部分沒有畫出來,切掉
+        const box = low.r, cut = [el.getBoundingClientRect(), hole.r, box], x1 = Math.max(...cut.map((b) => b.left)), y1 = Math.max(...cut.map((b) => b.top)), x2 = Math.min(...cut.map((b) => b.right)), y2 = Math.min(...cut.map((b) => b.bottom))
         // 圓角只留沒被切掉的那幾個
-        const radii = low.radii.map((radius, i) => (i % 3 ? right === box.right : left === box.left) && (i < 2 ? top === box.top : bottom === box.bottom) ? radius : 0) as [number, number, number, number]
-        return { x1: left - base.left, y1: top - base.top, x2: right - base.left, y2: bottom - base.top, radii }
-      })))
+        const radii = low.radii.map((radius, i) => (i % 3 ? x2 === box.right : x1 === box.left) && (i < 2 ? y1 === box.top : y2 === box.bottom) ? radius : 0) as [number, number, number, number]
+        return { x1: x1 - base.left, y1: y1 - base.top, x2: x2 - base.left, y2: y2 - base.top, radii }
+      }))))
       if (cover) next.push({ x1: 0, y1: 0, x2: 0, y2: 0, cover })
       // 形狀沒變就不重畫:宿主那段也在別的遮罩的保留集合裡(AI agent 浮層),它的樣式變動會叫醒觀察者;同形狀不 setState,不會互相叫醒
       const key = JSON.stringify(next)
@@ -439,15 +441,17 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
     // 平常排到下一格算;藏起來再出現的那一次當場算完,第一格就有遮罩。已經排著的那一格先取消:留著的話多一條,保留元素在動時每切一次就多重算一輪
     const self = selfRef.current! // 兩段都一定畫出自己的盒子
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(whenLaidOut(self, schedule, () => { cancelAnimationFrame(frame); flushSync(compute) })) : null
+    const mo = new MutationObserver(schedule), content = { childList: true, subtree: true, attributeFilter: ['style', 'class'] }
     // 形狀上面已經算好,下一格才開始看:多半是在尺寸通知裡掛上的(整塊藏起來再出現),宿主那段比面板淺,當場看的話這一輪送不出去,
     // 瀏覽器會往頁面丟「ResizeObserver loop」錯誤,產品的錯誤監看會收到(同 DataTable/lib/row-height-watch.ts)
     const watching = requestAnimationFrame(() => {
-      for (const el of [...keep(), self, stageRef?.current, ...(layer ? coexistingBelow(layer) : [])]) if (el) ro?.observe(el)
+      for (const el of [...keep(), self, stageRef?.current]) if (el) ro?.observe(el)
+      // 下面那個的內容也看:檢視器的圖晚載入、縮放,畫到哪裡就變了
+      if (layer) for (const el of coexistingBelow(layer)) { ro?.observe(el); mo.observe(el, content) }
     })
     // 常駐殼的**內容**換掉時(面板 → 入口鈕、入口鈕 → 面板)洞也要重算:殼本身是 display:contents,
     // ResizeObserver 觀察不到它;子樹增減走 MutationObserver。
-    const mo = new MutationObserver(schedule)
-    for (const el of keep()) if (el) mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] })
+    for (const el of keep()) if (el) mo.observe(el, content)
     const unwatch = layer ? watchLayers(schedule) : undefined
     // 過渡 / 動畫結束再算最後一次(playState 掃描與結束事件互為保險)
     const off = new AbortController()
