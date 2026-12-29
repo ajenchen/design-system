@@ -21,7 +21,7 @@ import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { Popover, PopoverTrigger, PlainPopoverContent as PopoverContent } from '@/design-system/components/Popover/popover'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { OVERLAY_PREFERRED_PLACEMENT } from '@/design-system/tokens/elevation/overlay-geometry'
-import { disabledPlaceholder, useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { disabledPlaceholder, useFieldContext, useStopFollows, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { Button } from '@/design-system/components/Button/button'
 import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { NowButton } from '@/design-system/components/TimePicker/now-button'
@@ -232,6 +232,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const popupId = React.useId()
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode;修 <Field mode="view"> 漏 cascade
     const resolvedMode = useResolvedFieldMode({ mode, disabled: useResolvedFieldDisabled(disabledProp) })
+    useStopFollows(resolvedMode)
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
     const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
     const emptyDisplay = useFieldEmptyDisplay(disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, placeholder))

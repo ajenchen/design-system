@@ -518,11 +518,11 @@ export function fieldEmptyColorClass(resolvedMode: FieldMode): string {
  * 唯讀的欄位沒有值時裡面沒有停點。焦點還停在裡面、值就被清空時,停點留到焦點離開為止,不然焦點掉到 body、鍵盤要從頁首再來
  * (field-controls.spec.md「Focus 行為」)。`ref` = 原本的停點,或裝著它的外框;值清空後指到畫「-」的那個外框,由它接著;回傳的屬性掛在那個外框上。
  */
-export function useHeldStop(ref: React.RefObject<HTMLElement>, readonly: boolean, empty: boolean, label?: string, labelledBy?: string) {
+export function useHeldStop(ref: React.RefObject<HTMLElement>, canStay: boolean, canHold: boolean, label?: string, labelledBy?: string) {
   const [held, setHeld] = React.useState(false)
   // 要在舊的停點還在畫面上時看,所以在 render 裡讀;畫完再看它已經不在了
-  // 停用、檢視沒有停點,編輯的停點由 `useFieldControlIdentity` 接 → 離開唯讀就放掉
-  if (readonly ? empty && !held && ref.current?.contains(document.activeElement) : held) setHeld(readonly)
+  // 停用、檢視沒有停點 → 放掉
+  if (canStay ? canHold && !held && ref.current?.contains(document.activeElement) : held) setHeld(canStay)
   useLayoutEffect(() => {
     const stop = held && ref.current
     if (stop) {
@@ -530,18 +530,24 @@ export function useHeldStop(ref: React.RefObject<HTMLElement>, readonly: boolean
       stop.onblur = () => setHeld(document.activeElement === stop)
       stop.focus({ preventScroll: true })
     }
-  }, [held, empty, ref]) // 值填回來時外框可能換成原生輸入元素,焦點跟過去
+  }, [held, canHold, ref]) // 值填回來時外框可能換成原生輸入元素,焦點跟過去
   return held && { tabIndex: 0, role: 'textbox', 'aria-readonly': true, 'aria-label': label, 'aria-labelledby': labelledBy }
 }
 
-/** 停在唯讀的外框(`from`)裡、停著的東西被換掉:換成編輯 → 焦點跟到編輯的停點(`to`);還是唯讀(多選拿掉停著的那個人)→ 框裡剩下的第一個停點。都不掉到 body */
-export function useStopFollows(mode: FieldMode, from: React.RefObject<HTMLElement>, to: React.RefObject<HTMLElement>) {
-  const last = React.useRef(mode)
-  // 同 `useHeldStop`:舊的還在畫面上時看
-  const inside = last.current === 'readonly' && from.current?.contains(document.activeElement)
+/**
+ * 停在唯讀的外框裡、停著的東西被換掉,焦點不掉到 body:換成編輯 → 同一個位置的新外框的停點;還是唯讀(多選拿掉停著的那個人)→ 框裡剩下的第一個。
+ * 以位置認,不靠 id:沒放在 Field 裡、使用端也沒給 id 的控件不自動給 id(DOM 不變)。
+ */
+export function useStopFollows(mode: FieldMode) {
+  // 要在舊的還在畫面上時看,所以在 render 裡讀
+  const frame = typeof document === 'object' && /edit|only/.test(mode) && document.activeElement?.closest('[data-field-mode="readonly"]')
+  const siblings = frame && frame.parentElement?.children
+  const at = siblings ? Array.from(siblings).indexOf(frame) : -1
   useLayoutEffect(() => {
-    last.current = mode
-    if (inside && document.activeElement === document.body) (mode === 'edit' ? to.current : mode === 'readonly' ? from.current?.querySelector<HTMLElement>('[tabindex="0"]') : null)?.focus({ preventScroll: true })
+    if (!siblings || document.activeElement !== document.body) return
+    const now = frame.isConnected ? frame : siblings[at]
+    const stops = '[tabindex="0"],input:enabled,button'
+    ;(now?.matches(stops) ? now as HTMLElement : now?.querySelector<HTMLElement>(stops))?.focus({ preventScroll: true })
   })
 }
 
@@ -616,7 +622,7 @@ export function useFieldFillHeight(active: boolean = true): void {
 export function useFieldControlIdentity(
   own: { id?: string; ariaLabel?: string; ariaLabelledBy?: string },
   claims: boolean = true,
-): { id: string; labelledBy: string | undefined; inputLabelledBy: string | undefined } {
+): { id: string | undefined; labelledBy: string | undefined; inputLabelledBy: string | undefined } {
   const ctx = React.useContext(FieldContext)
   const layer = useFieldInnerLayer()
   const fallbackId = React.useId()
@@ -630,9 +636,7 @@ export function useFieldControlIdentity(
   useLayoutEffect(() => (ownId ? registerOwn?.(ownId) : undefined), [registerOwn, ownId])
   const settle = ownId || (claim && taken) ? field?.settleControlId : undefined
   useLayoutEffect(() => settle?.())
-  const id = own.id ?? (field && !(claim && taken) ? field.id : fallbackId)
-  // 停在唯讀的停點時換成編輯,外殼整個換掉:焦點交給同一個 id 的新停點,不掉到 body。要在舊的還在畫面上時看,所以在 render 裡讀
-  const follows = typeof document === 'object' && document.activeElement?.id === id && document.activeElement.ariaReadOnly
+  const id = own.id ?? (field ? (claim && taken ? fallbackId : field.id) : undefined)
   const labelledBy = own.ariaLabelledBy ?? (own.ariaLabel ? undefined : ctx?.labelId)
   // `aria-labelledby` 比原生標籤優先,接了就蓋掉它 → 掛上後看元素自己有沒有標籤(沒有才接;不是原生表單元素的沒有 `labels`)
   const [ownLabel, setOwnLabel] = React.useState(false)
@@ -640,8 +644,7 @@ export function useFieldControlIdentity(
   const fieldLabelId = field && !layer && !named && labelledBy === field.labelId ? labelledBy : undefined
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 每次重繪都看:標籤是 DOM 上的事,出現或拿掉時 id 不變;只寫 true / false,同值不再重繪(2026-12-24 新增)
   useLayoutEffect(() => {
-    if (follows && document.activeElement === document.body) document.getElementById(id)?.focus({ preventScroll: true })
-    if (!fieldLabelId) return
+    if (!id || !fieldLabelId) return
     const labels = (document.getElementById(id) as HTMLInputElement | null)?.labels
     setOwnLabel(!!labels && Array.from(labels).some((label) => label.id !== fieldLabelId))
   })

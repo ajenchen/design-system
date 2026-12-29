@@ -5,7 +5,7 @@ import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, Disable
 import type { InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { readonlyTabStopProps, readonlyFieldAria, ReadonlyFormValue, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
 import { disabledPlaceholder, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
-import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useStopFollows, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
 import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FieldEndActions } from '@/design-system/components/Field/field-end-actions'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
@@ -156,6 +156,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > Field 的 view / readonly / disabled > readOnly > 'edit';Field 的 edit 不蓋 readOnly,BL-364)
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
+    useStopFollows(resolvedMode)
     const emptyDisplay = useFieldEmptyDisplay(disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, props.placeholder))
 
     // 2026-07-05 D4 draft state:controlled value 回寫會吃掉輸入中間態('-'、'1.'、'0.0' 等

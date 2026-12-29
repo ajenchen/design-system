@@ -64,7 +64,7 @@ export function useTextControl<E extends TextElement>({
   const displayValue = resolved != null && resolved !== '' ? String(resolved) : null
   // innerRef 供 useFormReset 問它在哪張表單,同時轉發 forwardRef ref
   const innerRef = React.useRef<E>(null)
-  const emptyReadonly = mode === 'readonly' && displayValue == null, held = useHeldStop(innerRef, mode === 'readonly', displayValue == null, props['aria-label'], labelledBy)
+  const emptyReadonly = mode === 'readonly' && displayValue == null, held = useHeldStop(innerRef, mode === 'readonly' || mode === 'edit', emptyReadonly, props['aria-label'], labelledBy)
   const displayOnly = mode === 'view' || emptyReadonly
 
   useFormReset(innerRef, value !== undefined ? null : () => { putBack(defaultValue) }, displayOnly)
@@ -115,7 +115,8 @@ export function useTextControl<E extends TextElement>({
     /** 放在使用端 `{...props}` 前面 */
     before: {
       ref: setRef,
-      id: inputId,
+      // 開了計數又沒有 id(單獨用、使用端沒給)時,計數 hook 自動給一個(播報以 id 找輸入元素);其餘 = inputId
+      id: charCount.controlId,
       'aria-labelledby': inputLabelledBy,
       value: resolved,
       // 上限:預設交給原生(打到上限擋住);可以超打時不交給原生,超過由 overLimit 報錯
