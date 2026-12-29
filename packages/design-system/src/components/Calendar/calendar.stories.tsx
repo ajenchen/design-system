@@ -1466,7 +1466,8 @@ const ticketEvents: CalendarEvent[] = [
  * 照規格鋪滿外層、只佔一列、自己畫滑過(calendar.spec.md「renderEventTile 的滑過責任歸屬」)。
  */
 function TicketTile({ event }: { event: CalendarEvent }) {
-  const ticket = event.metadata as TicketMeta
+  // 剛新增的工單還沒有編號與優先度 → 只寫標題
+  const ticket = event.metadata as TicketMeta | undefined
   const { ref: textRef, isTruncated } = useTruncated<HTMLSpanElement>()
   return (
     // 放不下時,滑過整個方塊就出編號加完整標題(同內建事件方塊)
@@ -1475,11 +1476,11 @@ function TicketTile({ event }: { event: CalendarEvent }) {
         {/* @layout-space-magic-ok: 事件方塊內部的微間距(元件內部不對外的微幾何,layoutSpace.spec.md「刻意固定值 OK」micro 列);4 = 內建事件方塊的間距與左右內距 */}
         <span className="flex h-full w-full min-w-0 items-center gap-1 rounded-[inherit] px-1 text-body hover:bg-neutral-hover">
           {/* 優先度不縮;工單編號與標題是同一行文字,一起截斷、省略號在行尾(同內建事件方塊的時間與標題) */}
-          <span className="shrink-0"><Tag size="sm" color={TICKET_PRIORITY_COLOR[ticket.priority]}>{ticket.priority}</Tag></span>
-          <span ref={textRef} className="min-w-0 truncate text-foreground"><span className="text-fg-secondary tabular-nums">{ticket.key}</span> {event.title}</span>
+          {ticket && <span className="shrink-0"><Tag size="sm" color={TICKET_PRIORITY_COLOR[ticket.priority]}>{ticket.priority}</Tag></span>}
+          <span ref={textRef} className="min-w-0 truncate text-foreground">{ticket && <><span className="text-fg-secondary tabular-nums">{ticket.key}</span> </>}{event.title}</span>
         </span>
       </TooltipTrigger>
-      <TooltipContent>{ticket.key} {event.title}</TooltipContent>
+      <TooltipContent>{ticket && `${ticket.key} `}{event.title}</TooltipContent>
     </Tooltip>
   )
 }
