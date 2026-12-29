@@ -114,7 +114,7 @@ const config = {
 | Axis tick（含雷達、放射圖的半徑刻度） | `text-fg-secondary`（填 `fill-fg-secondary`;產品在 `tick` 傳了 `fill` 或 `style.fill`、給軸 `stroke`、或用 class 給色,就照產品的） |
 | 軸標題(`<XAxis>`、`<YAxis>` 的 `label`) | `text-foreground` + `font-medium`(見下節)【AI 建議,user 2026-12-29 同意】;產品給了 `fill` 或 `fontWeight`,那一項就照產品的 |
 | 參考線的字、圓環圖中央的字(`<Label>`)、雷達圖外圈的分類字 | 同 Axis tick:中性底上的結構標籤(`../../tokens/color/color.spec.md`「這是什麼」對照表);產品給了 `fill` 就照產品的 |
-| 資料標籤(`ChartLabelList`):站在長條、扇形、漏斗上 | 那個色塊的配對字色:白字 `--on-emphasis`,黃色用 `--on-emphasis-dark`(`../../tokens/color/color.spec.md`「文字與圖示」對照表的飽和實心底,跟主要按鈕同一條) |
+| 資料標籤(`ChartLabelList`):站在長條、扇形、漏斗上 | 那個色塊的配對字色:白字 `--on-emphasis`,yellow、amber、lime 與 `--warning` 用 `--on-emphasis-dark`(`../../tokens/color/color.spec.md`「文字與圖示」對照表的飽和實心底,跟主要按鈕同一條) |
 | 資料標籤(`ChartLabelList`):在色塊旁邊 | `text-foreground`(資料的值,同 Tooltip 值文字)【AI 推導】 |
 | Dot fill | 依 series color |
 | 面積圖填色 / 外框線 | `fillOpacity` 0.3 / `strokeWidth` 2(user 2026-10-21 09:25 回覆:甲案符合設計規格就用甲;展示與設計規格兩層共用 `_chart-style.ts`) |
@@ -135,7 +135,7 @@ const config = {
 長條、扇形、漏斗上要直接標數字時用 `ChartLabelList`,用法與 Recharts 的 `LabelList` 相同。
 
 - 在色塊上還是旁邊看 `position`,由 Recharts 判;字色照上表。自己給了 `fill` 或 `content` 就照自己的。
-- 認得的色塊顏色:`--chart-1` ~ `--chart-5`、類別色的實心那一階、`--warning`(深字)。類別色的淺階與其他自訂色一律白字,淺色的要自己給 `fill`。
+- 認得的色塊顏色:`--chart-1` ~ `--chart-5`、類別色的實心那一階、`--warning`(深字)。類別色只看色相、不分深淺階:yellow、amber、lime 用深字,其他用白字;認不出的自訂色一律白字。其他色相的淺階與淺色的自訂色要自己給 `fill`。
 - 逐條換色:把顏色寫在資料列的 `fill`,標籤的字色與提示框的色點都跟著那一條;疊起來的長條,同一列的每一段會一起換。
 - 不建議用 `<Cell fill>`:`<Bar>` 自己沒寫 `fill` 時,長條裡的字不會配那一條的顏色,一律主要文字色;`<Bar>` 有寫 `fill` 時,用它弄成空心的那一條會留著白字,淺色底上看不到 —— 空心也寫在資料列(`fill: 'none'`);長條與散佈的提示框色點也不會跟著換(Recharts 3.11.3 沒有把它交給標籤與提示框)。Recharts 已把 `<Cell>` 標成過時、4.0 會拿掉([來源](https://unpkg.com/recharts@3.11.3/types/component/Cell.d.ts))。
 - 用 `shape` 自己畫的看不到顏色,要自己給 `fill`。

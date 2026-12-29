@@ -78,7 +78,7 @@ export const Range: Story = {
     return (
       <Card
         title="營收報表時段"
-        desc="比較相鄰兩個月，選出要納入營收的起訖日。"
+        desc="這是日期選擇器打開後的月曆，選出要納入營收的起訖日。"
       >
         <DateGrid
           mode="range"

@@ -653,7 +653,7 @@ muted / secondary 的唯一住所。兩顆都是**平常就在**的淡灰底,差
 
 ### 相連兩格共用的那條線
 
-SegmentedControl 與 FieldControlGroup 的相鄰兩格重疊 1px,兩格的框疊成一條線。這條線跟畫它的那一格的外框同色,深淺色都是;誰疊在上面住各自的規格。
+SegmentedControl 與 FieldControlGroup 的相鄰兩格重疊 1px,兩格的框疊成一條線。這條線跟畫它的那一格的外框同色,深淺色都是(旁邊是唯讀欄位時例外 → `../../components/FieldControlGroup/field-control-group.spec.md`「States」);誰疊在上面住各自的規格。
 
 - **淺色**:`--surface` 不透明,上面那格蓋住下面那條,不用調(三顆都沒有值,照用那一格自己的框色與圓角)。
 - **深色**:`--surface`(8% 白)與框都半透明,兩格各畫一條會疊亮(灰階 138 對 85)。所以**一條線只有一個主人**(同 [MUI ToggleButtonGroup](https://github.com/mui/material-ui/blob/3321b0b4f6b633c0b37969957f379583490c123e/packages/mui-material/src/ToggleButtonGroup/ToggleButtonGroup.js#L119-L122):後一格的左框固定透明):
