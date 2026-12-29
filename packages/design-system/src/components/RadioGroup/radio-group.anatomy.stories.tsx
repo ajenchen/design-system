@@ -4,6 +4,7 @@ import { RadioGroup, RadioGroupItem } from './radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
@@ -184,41 +185,43 @@ const InspectorInner = () => {
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">Checked</SpecLabel>
-          <SegmentedControl size="sm" aria-label="Checked" value={checked} onValueChange={(v) => setChecked(v as CheckedKey)}>
-            {CHECKED_STATES.map((c) => <SegmentedControlItem key={c} value={c}>{c}</SegmentedControlItem>)}
-          </SegmentedControl>
+      <WideFigure aria-label="檢閱器的切換">
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Checked</SpecLabel>
+            <SegmentedControl size="sm" aria-label="Checked" value={checked} onValueChange={(v) => setChecked(v as CheckedKey)}>
+              {CHECKED_STATES.map((c) => <SegmentedControlItem key={c} value={c}>{c}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">State</SpecLabel>
+            <SegmentedControl size="sm" aria-label="State" value={state} onValueChange={(v) => setState(v as StateKey)}>
+              {STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Mode</SpecLabel>
+            <SegmentedControl size="sm" aria-label="Mode" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
+              {MODES.map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
+            </SegmentedControl>
+            <SpecLabel className="shrink-0">整組一起套用</SpecLabel>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
+            <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
+              {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Description</SpecLabel>
+            <SegmentedControl size="sm" aria-label="Description" value={withDescription ? 'on' : 'off'} onValueChange={(v) => setWithDescription(v === 'on')}>
+              <SegmentedControlItem value="off">off</SegmentedControlItem>
+              <SegmentedControlItem value="on">on</SegmentedControlItem>
+            </SegmentedControl>
+            <SpecLabel className="shrink-0">label 下方的次要說明</SpecLabel>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">State</SpecLabel>
-          <SegmentedControl size="sm" aria-label="State" value={state} onValueChange={(v) => setState(v as StateKey)}>
-            {STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
-          </SegmentedControl>
-        </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">Mode</SpecLabel>
-          <SegmentedControl size="sm" aria-label="Mode" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
-            {MODES.map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
-          </SegmentedControl>
-          <SpecLabel>整組一起套用</SpecLabel>
-        </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
-          <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
-            {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
-          </SegmentedControl>
-        </div>
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-16 shrink-0">Description</SpecLabel>
-          <SegmentedControl size="sm" aria-label="Description" value={withDescription ? 'on' : 'off'} onValueChange={(v) => setWithDescription(v === 'on')}>
-            <SegmentedControlItem value="off">off</SegmentedControlItem>
-            <SegmentedControlItem value="on">on</SegmentedControlItem>
-          </SegmentedControl>
-          <SpecLabel>label 下方的次要說明</SpecLabel>
-        </div>
-      </div>
+      </WideFigure>
 
       {/* Preview + Panel */}
       <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">

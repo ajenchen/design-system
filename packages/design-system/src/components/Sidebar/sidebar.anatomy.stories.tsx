@@ -212,7 +212,7 @@ export const Overview: Story = {
               <Td mono>SidebarGroup</Td>
               <Td>Container</Td>
               <Td>—</Td>
-              <Td>py-2 + [&+&]:before: 自動分隔線</Td>
+              <Td>py-2;兩組相鄰時自動畫分隔線</Td>
             </tr>
             <tr>
               <Td mono>SidebarGroupLabel</Td>

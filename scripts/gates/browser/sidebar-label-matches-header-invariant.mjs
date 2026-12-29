@@ -35,7 +35,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, requireStorybookBuild, StoryRenderInstrumentError,
+  closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, requireStorybookBuild, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
@@ -401,7 +401,7 @@ async function fixtureCheck(expect) {
     })
     const stale = await accountIssues(page, '報表').then((issues) => `讀成打開 ${JSON.stringify(issues)}`, (error) => error.name)
     expect(stale === 'TimeoutError', `只有收起中的選單時應等不到打開,實得 ${stale}`)
-  } finally { await browser.close() }
+  } finally { await closeBrowserBetweenRounds(browser) }
   return true
 }
 
@@ -436,7 +436,7 @@ async function realBuildCheck(expect) {
     await crumb('Inbox')
     const wrong = await verdictNow()
     expect(wrong[0]?.verdict === 'mismatch', `真建置麵包屑前一層改成 Inbox 應紅,實得 ${JSON.stringify(wrong)}`)
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
 }
 
 async function selftest() {
@@ -553,7 +553,7 @@ async function measure() {
       }
       if (id === STARTER && !checkedAccount) throw new Error(`${INSTRUMENT_FAIL_MARKER}:${id} 未切離首頁,未驗帳號選單`)
     }
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
   return { results, coverage: { files, compared, clicked }, inventory, notClicked }
 }
 

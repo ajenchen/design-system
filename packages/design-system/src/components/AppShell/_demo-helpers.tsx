@@ -91,7 +91,7 @@ export const ACME_PROJECTS: DemoProject[] = [
   { id: 'proj-mobile', label: '行動版 App 3.0' },
 ]
 
-// ── WorkspaceBrand(對齊 sidebar.stories.tsx)────────────────────────────
+// ── WorkspaceBrand(側欄與 AppShell 的範例共用這一份)──────────────────────
 
 // 2026-05-21 v15 — Chrome header avatar SSOT, semantic-correct revise(per user 抓 v14
 // RowSizeProvider hijack 是 semantic 漂移 + 「想辦法在語言正確下修到正確」directive):
@@ -110,7 +110,13 @@ export const ACME_PROJECTS: DemoProject[] = [
 // SSOT 鎖定:頭像尺寸讀 CHROME_HEADER_AVATAR_PX(patterns/header-canonical/chrome-header-avatar.ts),
 // 它與 `--chrome-header-avatar-size: 1.5rem` token(`header-canonical.css`)由 scripts/tools/token-twin-invariant.mjs 鎖住相等
 // (2026-11-15 前是字面值 24 + 註解同步,稽核 P03);canonical 見 `header-canonical.spec.md` 4.5「24px raw Avatar」。
+//
+// @canonical-pattern: chrome-header-brand
+// Avatar 方塊 + workspace 名稱,放進 SidebarHeader / GlobalHeader;不加 padding(標頭已用 loose token 給水平 padding)。
+// 字級 `text-body-lg font-medium`(16px),跟 page title 同級。
+// Per header-canonical.spec.md「跨家族共同視覺契約」與 sidebar.spec.md「Chrome 內容的約束」。
 export const WorkspaceBrand = () => (
+  // @layout-space-magic-ok: WorkspaceBrand:Avatar ↔ 工作區名稱 8px —— 規格沒寫 8 這個值(layoutSpace.spec.md「刻意固定值 OK」表只把這類列為 micro / 控件內部間距,sidebar.spec.md「Chrome 內的 text element」只定字級),不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
   <div className="flex items-center gap-2 min-w-0">
     {/* 24 per header-canonical.spec.md 4.5 chrome header avatar canonical */}
     {/* Workspace brand = 組織識別(非人)→ 首字 letter mark;2026-07-08 人像真實化 sweep 刻意保留,
@@ -256,14 +262,14 @@ export function AcmeSidebar({
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
-          {/* 細列沒地方放展開的清單 → 細列時整組不顯示(同 Sidebar IconCollapse baseline 的 Projects 群組) */}
+          {/* 專案樹在細列上由側欄自己整組藏(sidebar.spec.md「規則 3」) */}
           {projects ? (
-            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroup>
               <SidebarGroupLabel>{projects.label}</SidebarGroupLabel>
               {projectItems(projects.label, projects.items)}
             </SidebarGroup>
           ) : includeProjects && (
-            <SidebarGroup collapsible value="projects" defaultOpen={false} className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroup collapsible value="projects" defaultOpen={false}>
               <SidebarGroupLabel>專案</SidebarGroupLabel>
               {projectItems('專案', ACME_PROJECTS)}
             </SidebarGroup>
@@ -281,16 +287,15 @@ export function AcmeSidebar({
   )
 }
 
-// ── AccountMenuItems(帳號選單內容;header AccountMenu + footer UserFooter 共用,M17 SSOT)──
+// ── AccountMenuItems(帳號選單內容;header AccountMenu + footer UserFooter 共用,M17 SSOT;Sidebar 展示的帳號列也用它)──
 // DropdownMenuLabel 兩行 = 名字 + 身份資訊(text-caption)——per sidebar.spec.md
 // 「SidebarFooter user 區必單行」:身份資訊歸帳號選單頂部,不佔 footer 行第二行。
-function AccountMenuItems() {
+export function AccountMenuItems() {
   return (
     <>
       <DropdownMenuGroup>
         <DropdownMenuLabel>
-          <span className="block truncate">Alan Chen</span>
-          <span className="block truncate text-caption font-normal text-fg-secondary">Design｜D-0042｜EMP-1001</span>
+          <ItemContent mode="scanning" label="Alan Chen" description="Design｜D-0042｜EMP-1001" descriptionClassName="font-normal" />
         </DropdownMenuLabel>
         <DropdownMenuItem startIcon={User}>個人資料</DropdownMenuItem>
         <DropdownMenuItem startIcon={Settings}>設定</DropdownMenuItem>
@@ -349,7 +354,7 @@ export function GlobalHeader({ rightSlot }: { rightSlot?: React.ReactNode } = {}
  */
 export function PlatformAppBar() {
   return (
-    <div className="flex-shrink-0" data-demo-app-bar="">
+    <div className="shrink-0" data-demo-app-bar="">
       <ChromeHeader className="bg-surface">
         <TruncatedText display="block" className="text-body-lg font-medium">Acme 工作平台</TruncatedText>
       </ChromeHeader>

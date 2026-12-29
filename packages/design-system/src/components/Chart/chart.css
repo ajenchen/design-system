@@ -1,0 +1,33 @@
+/* Recharts 內部預設樣式的覆寫(給名字而不逐條寫成任意值:任意值會在樣式檔裡把整串寫兩次)。
+   只換 Recharts 寫死的預設值(看屬性值),consumer 自己傳的樣式不蓋。用它的地方:chart.tsx。 */
+@utility chart-recharts {
+  & .recharts-cartesian-grid line,
+  & .recharts-polar-grid [stroke="#ccc"],
+  & .recharts-reference-line [stroke="#ccc"] {
+    stroke: var(--divider);
+  }
+  /* 座標軸、半徑刻度與套件預設灰字的顏色不在這裡,跟著圖表放:chart.tsx `AXIS_TEXT` */
+  & .recharts-dot[stroke="#fff"],
+  & .recharts-sector[stroke="#fff"] {
+    stroke: transparent;
+  }
+  /* 滑過指示(Recharts 叫 tooltip cursor):Recharts 3.11.3 寫死成 #ccc,而且帶與線都同時有 fill 與 stroke(Cursor.tsx:57-60),
+     深色主題下是一條亮灰直條,不是 DS 的顏色。分帶與線看形狀:長條圖的帶是 .recharts-rectangle,其他都是線。
+     帶 = 資料表格列的滑過色 --neutral-hover(半透明,疊在圖表所在的底上,兩個主題方向都對),不描邊;
+     線 = --border,比網格線 --divider 高一階,才看得出「這條是滑過指示、不是網格」。
+     為什麼可以有這條帶 → hit-area-canonical.md「滑過原則」三-2 例外清單②;顏色與實測 → chart.spec.md「滑過指示」。 */
+  & .recharts-tooltip-cursor[fill="#ccc"] {
+    fill: var(--neutral-hover);
+  }
+  & .recharts-tooltip-cursor[stroke="#ccc"] {
+    stroke: var(--border);
+    &.recharts-rectangle {
+      stroke: none;
+    }
+  }
+  /* @focus-suppress N — 不適用(不可操作 → 問題一);承擔者:SVG 內層 group 與扇形都不是 tab stop(tab stop 是 .recharts-surface) */
+  & .recharts-layer,
+  & .recharts-sector {
+    outline-style: none;
+  }
+}

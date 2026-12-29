@@ -117,7 +117,7 @@ Chip **只有一個 size** = `h-field-sm`(md density 28px / lg density 32px),不
 | **Hover**(未選)| `hover:border-border-hover hover:text-foreground`(border 加深一階,同 Input / SegmentedControl)|
 | **Selected** | `border-primary text-primary`,底色維持 `bg-surface`(同 SegmentedControl)|
 | **Hover(選中之上)** | `border-primary-hover text-primary-hover` —— 同色相升 hover 階,**不用** neutral 灰底([Ant 同派](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tag/style/index.ts#L99-L104))【AI 推導,BL-269】 |
-| **Disabled** | `cursor-not-allowed text-fg-disabled`,border 維持 `border-border` |
+| **Disabled** | `cursor-not-allowed text-fg-disabled`,border 維持 `border-border`。正停在上面的那一個被停用:焦點留著(`../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」) |
 | **Disabled × Selected** | disabled 全滅:`border-border text-fg-disabled`(M24 state > emphasis,同 Checkbox 已勾 + 停用)|
 | **Disabled + 原因**(assist,`disabledReason`)| 長相同 Disabled;不轉原生 `disabled`:Tab 停得到、按了不做事、滑過或聚焦出 Tooltip 說原因(標籤截斷時完整標籤一行、原因一行)、讀屏念原因。規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「單獨的按鈕與 assist chip」;filter 分支不適用 |
 
@@ -155,6 +155,8 @@ Chip 的 overflow 處理有三種模式(細節見「Overflow 三種模式」;該
 | `wrap` ★default | 塞不下時換到下一排 | 大多數情況（filter panel / tag cloud） |
 | `scroll` | 單行、水平滾動，邊緣 fade mask 指示還有內容 | Toolbar / header filter 必須單行 |
 | `menu` | 單行水平捲動;dropdown(`ChevronDown` trigger)永遠列出全部 chip(show-all navigator)| 單行且需要完整選項可見（ListView toolbar）|
+
+**跟別的東西排在一起**(跟標題同一排、靠右、置中、直排靠一側):三種 layout 與單獨的 assist chip 都一樣,分到多寬就在那個寬裡換行、捲動、收進選單或截斷,不凸出外層。同一排誰先讓照 `../../patterns/action-bar/action-bar.spec.md`「七、空間不足時的降級」的「自己會收的一排」那一列,單獨一顆也是【AI 推導 2026-12-27】。閘 `scripts/gates/browser/overflow-reveal-selected-invariant.mjs`(`beside` 組)。
 
 **`scroll` / `menu` 放進有內距的容器**:容器左右那一份內距改由 ChipGroup 的 `className` 帶 —— `className` 加在被捲的內容上(`chip.tsx` ScrollChipGroup / MenuChipGroup);`menu` 右邊接 ⌄,只搬左邊。容器怎麼讓出那一份、為什麼 → `../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界(留白放進捲動內容)」。
 
@@ -201,15 +203,15 @@ Chip 的 overflow 處理有三種模式(細節見「Overflow 三種模式」;該
 
 一次給好幾個可點的動作、又不是訊息附件時(例:文件頁上方給智慧代理的快捷建議「摘要這份報告 / 列出待辦事項 / 草擬回覆 / 翻成英文」),一排 assist chip 照附件列同一套寫:
 
-- **會換行的一排**:寬度不夠就換到下一排(`flex flex-wrap`),同附件列;不水平捲動、不收進選單(`wrap` / `scroll` / `menu` 是 ChipGroup 的 layout,assist 不進 ChipGroup)。
+- **會換行的一排**:寬度不夠就換到下一排(`flex flex-wrap`),同附件列;最長的一顆也不凸出外層(`ul` 帶 `min-w-0 max-w-full`、`li` 帶 `max-w-full`,放不下時照上面「長標籤」截斷);不水平捲動、不收進選單(`wrap` / `scroll` / `menu` 是 ChipGroup 的 layout,assist 不進 ChipGroup)。
 - **間距 4(`gap-1`),上下左右同值**:與 AgentMessage 附件列同一個值,主人是 `../AgentPanel/agent-panel.spec.md`「4. AgentMessage(訊息)」附件列那一句(2026-09-02 user 拍板,原話見該句);不是 ChipGroup filter 的 `gap-2`。
 - **語意清單**:`<ul role="list">`,每顆 chip 一個 `<li>`,讀屏先念出這是幾個項目的清單【AI 推導:依 E2 判定建議的做法(乙)】。`role="list"` 要明寫:Tailwind Preflight 拿掉清單符號後,VoiceOver 不把它當清單念(Tailwind 文件「Unstyled lists are not announced as lists by VoiceOver.」[來源](https://tailwindcss.com/docs/preflight#lists-are-unstyled))。
 - **不新增容器元件**:直接寫 `ul` / `li` 包 `<Chip variant="assist">`。AgentMessage 附件列本身的結構不在這次範圍,不改。
 
 ```tsx
-<ul role="list" className="flex flex-wrap gap-1">
+<ul role="list" className="flex min-w-0 max-w-full flex-wrap gap-1">
   {suggestions.map((suggestion) => (
-    <li key={suggestion.id}>
+    <li key={suggestion.id} className="max-w-full">
       <Chip variant="assist" onClick={() => askAgent(suggestion.prompt)}>{suggestion.label}</Chip>
     </li>
   ))}
@@ -254,6 +256,7 @@ Chip 的決策維度 = selection type(`single` / `multiple`)× layout(`wrap` / `
 
 - Tab — 進入整組 chip（整組只有一個 Tab 停留點）
 - ←/→、↑/↓ — 在組內 chip 之間移動焦點
+- 怎麼排只看 `layout`:收到 `orientation` 當沒收到,排法與方向鍵都不變【AI 推導 2026-12-28】
 - Tab（再按一次）— 離開整組
 - Enter / Space — 切換選取
 

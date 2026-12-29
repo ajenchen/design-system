@@ -7,6 +7,7 @@
 // - lib/slot-content.ts hasSlotContent:標籤是空值(null / undefined / false)就算沒有字,改顯示值本身
 // - spec refs: components/Field/field-controls.spec.md「Mode — 表單三態」(唯讀 / 純顯示時顯示選中那一項的字)
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 /** 有值 = 在純顯示 / 唯讀裡。`report` = 選中的那一項把字交給外層,回傳收回的函式 */
@@ -21,7 +22,7 @@ export function SelectedItemText({ selected, children }: { selected: string; chi
     return () => setText((current) => (current === next ? null : current))
   }, [])
   // 子項的 layout effect 先跑:到這裡時選中的那一項已經報過了,換上字或值本身都在瀏覽器畫出來之前
-  React.useLayoutEffect(() => setChecked(true), [])
+  useLayoutEffect(() => setChecked(true), [])
   const ctx = React.useMemo(() => ({ selected, report }), [selected, report])
   return (
     <>
@@ -39,6 +40,6 @@ export function ReportSelectedItemText({ value, text }: { value: unknown; text: 
   const display = React.useContext(SelectedItemContext)
   const selected = display?.selected === value && hasSlotContent(text)
   const report = display?.report
-  React.useLayoutEffect(() => (selected ? report?.(text) : undefined), [selected, report, text])
+  useLayoutEffect(() => (selected ? report?.(text) : undefined), [selected, report, text])
   return null
 }

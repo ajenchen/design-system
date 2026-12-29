@@ -84,7 +84,7 @@
      表頭列的高在 data-table.tsx headerRowHeight)。
    - 這一列的分隔線寬 --table-row-divider:每張表的根元素 = 0;帶 data-row-divider 旗標的列 = 線寬。同一個旗標同時畫列的下分隔線
      (下方 [role="row"][data-row-divider])—— 畫了線就一定扣、扣了就一定有線,只有一個開關。旗標只由 data-table.tsx `rowDividerAttr` 寫:
-     真的列、快速捲動時的列殼、試算表浮層的編輯框宿主(data-table-interaction-layer.tsx ActiveEditorHost,帶它所在那一列的旗標,
+     真的列、試算表浮層的編輯框宿主(data-table-interaction-layer.tsx ActiveEditorHost,帶它所在那一列的旗標,
      編輯框的內距才跟格子同一個值、進編輯不位移)。
    - 線寬 --table-row-divider-width:只在這裡寫一次;表頭的下分隔線(本檔 .dtHeaderRowGroup::after 的高、表頭列留給它的下內距)讀同一個值。
    這些都是元件內變數(token-system.spec.md 開頭分類段:只在主人自己的元素上設值、只有主人自己讀,不是 token、不登記、不在 :root 宣告)。
@@ -149,55 +149,25 @@
   --table-cell-py: calc((var(--table-row-height) - var(--table-first-line) - var(--table-row-divider)) / 2);
 }
 
+/* 換行的可開啟標題(唯讀;LinkInput `data-link-wrap`)自帶的上下透明框只為了靠上的列第一行對齊。置中的列沒有第一行要對,
+   留著只會讓換成兩行的那一列白白高 2 × 框寬,所以拿掉。用子代選擇器一層一層指到這一列自己的格,格子裡的表格照它自己那一列。 */
+[data-row-align="middle"] > * > [data-dt-cell-box] > [data-link-wrap],
+[data-row-align="middle"] > * > [data-dt-cell-box] > [data-dt-wrap] > [data-link-wrap] {
+  border-block-width: 0;
+}
+
 /* ────────────────────────────────────────────────────────────
-   DataTable scrollbar canonical(2026-09-04 改寫;原 2026-05-07 v15.13 的 webkit 客製整段移除)
+   DataTable 的捲軸:瀏覽器原生捲軸,不自己畫、不上色
    ────────────────────────────────────────────────────────────
-   **原始目標**(2026-05-07):Windows 原生 V scrollbar (~17px) 配上圓角 outer wrapper 會被圓角
-   裁掉一半;V/H 交叉的 corner 用瀏覽器預設灰,跟 table surface 不一致。做法是走
-   **原生捲軸 + CSS 客製**(不是 ScrollArea 的自繪 overlay 捲軸)—— 這條路線本身是對的,
-   AG Grid / MUI DataGrid / Polaris IndexTable 都是這一派。
-
-   **但那套 `::-webkit-scrollbar` 從來沒有生效過**(2026-09-04 逐條隔離實測):
-
-     ::-webkit-scrollbar:horizontal { height: 10px }   →  實際 15px(無效)
-     ::-webkit-scrollbar:vertical   { width: 10px }    →  實際 15px(無效)
-     ::-webkit-scrollbar            { width/height:10px } →  實際 10px(有效)
-
-   機制(2026-09-08 Codex R4 對 Blink 原始碼的訂正):Chromium 要先有**不帶方向偽類的根規則**
-   `::-webkit-scrollbar { … }` 才會建立 CustomScrollbar(`HasCustomScrollbarStyle()`);建立之後帶
-   `:horizontal` / `:vertical` 的尺寸規則其實可以生效(`custom_scrollbar.cc`)。舊 CSS 少了根規則,
-   所以整組尺寸都沒掛上;但 `::-webkit-scrollbar-corner` 走獨立路徑,不受此限 —— 「整套從沒生效」
-   是過度概括,精確說法是「尺寸沒生效、corner 有」。
-   2026-04-30 之所以拆成兩條偽類,是要躲「`display:block` 讓沒溢出的軸也冒出捲軸」——
-   但實測不帶偽類、且不寫 `display` 時**不會**誤顯(只有水平溢出時 v=0;完全不溢出時 0/0),
-   當初要躲的是 `display:block`,不是不帶偽類。所以那次修正躲掉了 bug,也順手把整組尺寸關掉了。
-   (ledger 缺陷 H 原本記載的「`@supports` 重新宣告標準屬性導致 Chrome 忽略偽元素」也是錯的 ——
-    把那個組合隔離重現出來是 10px,正常。)
-
-   **現在的選擇:只留 W3C 標準屬性,webkit 那一整套刪除。** 兩個可行修法各自的代價:
-   - 讓 webkit 那套真的生效(10px + themed track / thumb / corner / hover):控制最完整,
-     但 `::-webkit-scrollbar` 會**把 overlay 捲軸的機器強制變成佔版面的捲軸**(macOS 預設
-     「自動依滑鼠顯示」的使用者,會從沒有捲軸變成永遠留 10px)。為了 corner 與 hover 兩項
-     webkit-only 的加值,付這個代價不划算。
-   - 只留 `scrollbar-width: thin` + `scrollbar-color`(本段採用):W3C 標準、Firefox 也吃、
-     **不改變任何人現有的捲軸行為模式**(overlay 的還是 overlay、classic 的變細)。
-     實測 Chrome / macOS classic 由 15px → 11px。失去的是 corner 上色與 thumb hover
-     (Firefox 本來就沒有 hover,所以那是 webkit 專屬加值,不是既有承諾)。
+   寬照瀏覽器預設(Firefox 用 `thin`),顏色跟著 `color-scheme`。不寫 `::-webkit-scrollbar` 客製:它會讓平常不佔版面的捲軸變成佔版面。
+   試過細捲軸加自訂色又撤回的經過 → governance/planning/2026-09-06-focus-and-drag-remediation.md「AD27」;還沒結的捲軸問題 → data-table-known-defects.spec.md。
 
    **跟 ScrollArea 的關係**:機制上不可能共用 —— ScrollArea 是 Radix 自繪的 DOM 拇指(不吃版面寬),
    這裡是瀏覽器原生捲軸(吃版面寬),沒有共同的樣式表面。顏色也不共用:ScrollArea 吃 `--scrollbar-thumb` / `--scrollbar-thumb-hover`,
    這裡一律交給瀏覽器(`scrollbar-color: auto`,2026-12-23)。
 
-   實際寬度**不寫死在任何地方**:`measureScrollbarGutters` 每次量,所以 15 → 11 的變化
-   由量測自動流過去,補償邏輯不需要改。
+   實際寬度**不寫死在任何地方**:`measureScrollbarGutters` 每次量。
 */
-/* 2026-09-08 撤回 0374642a 對 Chromium 的改法(user 實測:GitHub 上的 main 在 Windows Chrome 正常,本分支同一支
-   範例的中間捲動區水平/垂直捲軸各有一半看不到、捲動明顯更慢;釘選面板下的裝飾槽反而正常)。
-   已確認的事實(本機 A/B,`git archive origin/main` 另建 storybook):main 在 Chromium 是 auto/auto(原生 15px),
-   0374642a 刪掉下方那段 `@supports` 重設,讓 Chromium 改吃 thin + 自訂色(11px)。這裡回復中央捲軸的既有設定,
-   裝飾槽(分支新增,main 沒有)共用同一組規則。**Windows 上「各半」的繪製/裁切機制與變慢的原因仍待 exact-version
-   實機驗證**(Codex R5 2026-09-08 以 Blink/cc 原始碼反證了我原本寫的「NativeThemeWin 內距 / 主執行緒重繪」推論,
-   已撤回;AD27 有兩組最小實機實驗清單)。上面 2026-09-04 那段「現在的選擇:只留 W3C 標準屬性」自此為歷史,不再是有效 CSS 的說明。 */
 /* 單盒結構(照 AG Grid 37.0.0):表身捲動盒([data-datatable-hscroll])直 / 橫都原生捲,但它自己的捲軸藏起來
    (AG `.ag-grid-viewport` 同一招:https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/theming/core/css/_general.css#L93-L117);
    使用者看得到的兩條捲軸是原生代理([data-datatable-hscroll-proxy] 橫、[data-datatable-vscroll-proxy] 直)。
@@ -209,7 +179,7 @@
 [data-datatable-hscroll]::-webkit-scrollbar {
   display: none;
 }
-/* 捲動盒自己要有不透明的底(2026-12-23):Chromium 在螢幕倍率 1.5 以下(多數 Windows)為了保住文字的次像素平滑,底色透明的捲動盒不交給合成器捲 ——
+/* 捲動盒自己要有不透明的底(2026-12-23):Chromium 在螢幕倍率不到 1.5(多數 Windows)為了保住文字的次像素平滑,底色透明的捲動盒不交給合成器捲 ——
    每一格滾輪都要等主執行緒,頁面一忙就完全不動。實測把主執行緒卡住再滾:透明底畫面 0 變化,有底色照樣捲。
    疊出來是表格根節點在這裡看起來的同一個顏色(同下方 `.dtStickyLane` 那三層),畫面不變;拆成兩個盒子是因為**兩層都只能用純色**:
    - 實底寫在捲動盒的 background-color —— 只寫在內容盒上不算(實測每一格仍要等主執行緒);
@@ -233,7 +203,7 @@
 }
 .dtScrollBackdrop {
   min-height: 100%;
-  background-color: var(--dt-surface);
+  background-color: var(--surface);
   box-shadow: inset 0 0 0 100000px var(--dt-underlay-tint-color, transparent);
 }
 [data-datatable-hscroll-proxy],
@@ -251,7 +221,6 @@
   [data-datatable-scroll-corner],
   .dtScrollbarProbe {
     scrollbar-width: auto;
-    scrollbar-color: auto;
   }
 }
 /* 捲軸厚度探針:隱形、不佔版面、不接指標(data-table.tsx measureScrollbarGutters 讀 offsetHeight − clientHeight)。 */
@@ -278,6 +247,29 @@
 [data-datatable-vscroll-proxy][data-overlay] {
   will-change: transform;
 }
+/* 捲動中的把手由瀏覽器帶(lib/scrollbar-film.tsx;data-table-scroll-performance.spec.md「捲軸把手不等主執行緒」):疊在代理上面的一段底片。平常看不見,也不接指標。 */
+.dtBarFilm {
+  position: absolute;
+  bottom: 0;
+  overflow: clip;
+  opacity: 0;
+  pointer-events: none;
+}
+.dtBarFilm[data-axis='x'] {
+  left: 0;
+}
+.dtBarFilm > div {
+  width: 100%;
+  height: 100%;
+  overflow: hidden scroll;
+}
+.dtBarFilm[data-axis='x'] > div {
+  overflow: scroll hidden;
+}
+.dtBarFilm > div > div {
+  width: 1px;
+  height: 1px;
+}
 /* 主要用手指操作的裝置(手機 / 平板):捲動中也不接 —— 那裡的捲軸只是指示,手指落在邊緣是要捲內容;接了的話,捲完馬上從邊緣往另一個方向滑,
    會落在只捲得動一軸的代理上、表格不動(2026-12-23,瀏覽器自己的自動隱藏捲軸同樣不接手指)。
    這是早就有的例外,不當先例(ds-canonical/rules/ui-development.md「以桌機為準,不為手機另做」)。 */
@@ -299,7 +291,7 @@
    同樣由那一層宣告、往下繼承,最近的一層勝(不透明底那兩條把它歸零成 `none`);表格根節點自己的 `bg-surface` 不算(那一層由下面的 `--surface` 疊)。
    沒有中間那一層時是 `none`(不多畫一層透明底圖),實底上仍只有一層 `--surface`。
    `--dt-underlay-tint-color` = 同一層寫成顏色(沒有時 transparent),給畫不了底圖的地方用(根節點最上層那一圈的 box-shadow,見下方 `::after`);兩個恆一起宣告。
-   這幾條推不出來的(灰底 `bg-muted`、卡片包卡片、產品自訂底色)由 `lib/use-table-underlay.ts` 在根節點覆蓋成實際疊出來的顏色。 */
+   這幾條推不出來的(灰底 `bg-muted`、卡片包卡片、產品自訂底色)由 `lib/use-table-underlay.ts` 把實際疊出來的顏色直接寫在這幾塊上。 */
 .bg-canvas {
   --dt-underlay: var(--canvas);
   --dt-underlay-tint: none;
@@ -318,18 +310,30 @@
    但瀏覽器對**每一個**目標都套,包括自己就黏在那條邊上的 —— 表頭裡的按鈕永遠在「被蓋住」的那一段裡,於是一路往回捲到最上面;
    Tab 到釘選欄的控件則把橫向捲走。黏住的東西捲到哪都在原位,所以用同寬的負 `scroll-margin` 抵掉它那一條邊的 `scroll-padding`
    (兩者都只影響「捲進畫面」要對齊的框,不影響版面:https://www.w3.org/TR/css-scroll-snap-1/#scroll-margin )。
-   scroll-margin 不繼承,要寫在會拿到焦點的元素上。 */
+   scroll-margin 不繼承,要寫在會拿到焦點的元素上。輸入框不吃這一招,編輯中另外處理(data-table.tsx `editingLane`)。
+   上緣那個高掛上後才量得到(0 → 表頭高),所以註冊成不往下繼承:會繼承的話,量到那一下整張表每一格都要再算一次樣式(BL-1410)。
+   表頭裡的控件要讀的,另外寫在表頭那一塊上(`--dt-header-cover`)。 */
+@property --dt-cover-top {
+  syntax: '*';
+  inherits: false;
+}
 [data-covered-edges] {
   scroll-padding: var(--dt-cover-top) var(--dt-cover-right) 0 var(--dt-cover-left);
 }
 [data-covered-edges] [data-datatable-header-panel] :is(a, button, input, select, textarea, [tabindex]) {
-  scroll-margin-top: calc(-1 * var(--dt-cover-top));
+  scroll-margin-top: calc(-1 * var(--dt-header-cover));
 }
 [data-covered-edges] :is([data-datatable-panel="left"], [data-datatable-header-panel="left"]) :is(a, button, input, select, textarea, [tabindex]) {
   scroll-margin-left: calc(-1 * var(--dt-cover-left));
 }
 [data-covered-edges] :is([data-datatable-panel="right"], [data-datatable-header-panel="right"]) :is(a, button, input, select, textarea, [tabindex]) {
   scroll-margin-right: calc(-1 * var(--dt-cover-right));
+}
+/* 產品換掉的表格底色,由 lib/use-table-underlay.ts 只寫在墊實底的那幾塊上;沒寫就是 `--surface`。
+   註冊成不往下繼承:會繼承的話,換主題時表頭與釘選欄裡每一格的樣式都要跟著重算(BL-1340)。 */
+@property --dt-surface {
+  syntax: '*';
+  inherits: false;
 }
 /* 佔版面的直捲軸疊在捲動盒最右那一條上,中間區橫捲時從它底下過去,所以它自己要墊實底:軌道不透不透明由瀏覽器決定(Chromium 畫實心;
    Safari 的傳統捲軸軌道是透明的),沒有實底就透出底下的內容(2026-12-23 使用者回報)。
@@ -338,14 +342,14 @@
 .dtHeaderBand,
 .dtStickyLane {
   background-color: var(--dt-underlay, var(--canvas));
-  background-image: linear-gradient(var(--dt-surface), var(--dt-surface)), var(--dt-underlay-tint, none);
+  background-image: linear-gradient(var(--dt-surface, var(--surface)), var(--dt-surface, var(--surface))), var(--dt-underlay-tint, none);
 }
-[data-datatable-header-panel].dtStickyLane,
+.dtHeaderRowGroup > .dtStickyLane,
 [data-datatable-vscroll-start] {
   /* 表頭面板的 `bg-muted` 那一層(color.spec.md「Static Subtle Background」登記的就是這個自訂屬性;值與原本直接寫在 background-image 裡的同一條漸層,畫面不變) */
   --dt-header-panel-tint: linear-gradient(var(--muted), var(--muted));
   background-color: var(--dt-underlay, var(--canvas));
-  background-image: var(--dt-header-panel-tint), linear-gradient(var(--dt-surface), var(--dt-surface)), var(--dt-underlay-tint, none);
+  background-image: var(--dt-header-panel-tint), linear-gradient(var(--dt-surface, var(--surface)), var(--dt-surface, var(--surface))), var(--dt-underlay-tint, none);
 }
 /* 列區的兩塊釘選面板畫的是同樣那幾層,只是換一種畫法(2026-12-19,BL-011):實底照舊用 background-color,
    上面兩層(`--surface`、中間那層 `--dt-underlay-tint-color`)改用鋪滿整個盒子的內陰影實心填,不用同色漸層。
@@ -367,7 +371,7 @@
 .dtMountedGround {
   background-image: none;
   box-shadow:
-    inset 0 0 0 100000px var(--dt-surface),
+    inset 0 0 0 100000px var(--dt-surface, var(--surface)),
     inset 0 0 0 100000px var(--dt-underlay-tint-color, transparent);
 }
 /* 表格根節點的焦點框(試算表模式沒有格游標時由根節點畫 `focus-ring-inset`,data-table.spec.md「試算表模式」)要四邊完整 2px。
@@ -381,19 +385,24 @@
    內緣 = 內容盒的圓角),由下往上疊四層:`--dt-underlay` 實底 → `--dt-underlay-tint-color` → `--surface` → `--divider`。
    前三層 = 表格底下原本的底(與上方 `.dtStickyLane` 同一套,只是寫成顏色),把壓到弧線的內容角蓋回去;最上面那層是外框線
    (色 = `--divider`,與列分隔線同一顆,color.spec.md「T-junction connectivity」)。
-   根節點自己的 border 透明、底色只畫到外框內緣(`bg-clip-padding`):這一圈只由這一層畫一次,半透明色不會疊深。
+   根節點自己的 border 不畫(下方 `border-image`)、底色只畫到外框內緣(`bg-clip-padding`):這一圈只由這一層畫一次,半透明色不會疊深。
    沒有外框(`bordered={false}`)時 `--dt-outer-bw` 沒有值,這一圈寬 0、什麼都不畫。 */
 [data-data-table-outer] {
-  /* 表格自己的底色與「產品沒給框色」的記號;兩個都由 lib/use-table-underlay.ts 在產品改了外觀時覆蓋 */
-  --dt-surface: var(--surface);
-  --dt-outer-hold: rgb(255 255 255 / 0);
+  /* 「產品沒給框色」的記號:顏色同 --divider,只是讀回來的寫法不同,產品自己寫 `border-divider` 跟沒寫,`ownFrame` 才分得出來 */
+  --dt-outer-hold: color-mix(in oklab, var(--divider) 100%, transparent);
   --dt-outer-inset: initial; /* 格子裡的表格不繼承外層那張的框寬 */
+}
+/* 沒改外框時,那一圈由最上層畫,根節點自己的不畫:換成一張寬 0 的空圖。框色照舊是真的那一個,產品加的漸變才跟一般元素一樣從看得見的框色起步(BL-1159)。
+   沒有外框(`bordered={false}`)時 `--dt-outer-bw` 沒有值,這一條不成立,產品自己加的框照畫。
+   高對比模式不換:內陰影在那裡不畫,看得到的外框就是根節點這一條。 */
+@media (forced-colors: none) {
+  [data-data-table-outer]:not([data-own-frame]) {
+    border-image: linear-gradient(transparent, transparent) 1 / calc(0 * var(--dt-outer-bw));
+  }
 }
 /* 產品自己改了外框(框寬、框線、框色、比 `rounded-md` 大的圓角):外框由根節點自己畫,內容照圓角裁切,最上層那一圈只留焦點框。
    有圓角時捲動開始會回主執行緒問一次,同 `bordered={false}`(data-table-scroll-performance.spec.md「捲動開始不回主執行緒」)。 */
 [data-data-table-outer][data-own-frame] {
-  /* 顏色同 --divider,只是讀回來的寫法不同:產品自己寫 `border-divider` 跟沒寫,`frameLook` 才分得出來 */
-  --dt-outer-hold: color-mix(in oklab, var(--divider) 100%, transparent);
   overflow: hidden;
   background-clip: border-box;
 }
@@ -406,9 +415,11 @@
   border-radius: inherit;
   box-shadow:
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--divider),
-    inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-surface),
+    inset 0 0 0 var(--dt-outer-bw, 0px) var(--surface),
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-underlay-tint-color, transparent),
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-underlay, var(--canvas));
+  border-color: var(--dt-outer-hold); /* 框寬 0、不畫;只給 lib/use-table-underlay.ts 讀「產品沒給框色」此刻是哪個值 */
+  column-rule-color: var(--surface); /* 沒有分欄、不畫;只給同一支讀 `--surface` 此刻是哪個顏色 */
   outline: inherit;
   outline-offset: inherit;
   /* 自己一個合成層:這一圈蓋滿整張表、不接指標,瀏覽器會把相鄰的小東西併進來;併進來的只要接指標,合成執行緒就判不出要捲哪一個盒,
@@ -431,23 +442,10 @@
 .dtScrollStopRing[data-visible] {
   visibility: visible;
 }
-/* V/H 交會方塊:**刻意不宣告**(2026-09-14 移除)。
-   這條規則當初(軌道也吃 `scrollbar-color: var(--scrollbar-track)` 的年代)是對的:兩邊同一個 token。
-   但上面那段 `@supports` 把 Chromium/Safari 的 `scrollbar-color` 重設回 `auto` 之後,**軌道改由瀏覽器
-   依 `color-scheme` 畫、交會方塊卻還是 `var(--muted)`** —— 兩個東西換成不同的人畫,結構上不可能一致。
-   使用者 2026-09-14 回報的就是這塊方塊跟軌道不同色。
-
-   拿掉之後,整個原生捲軸(軌道 / 滑塊 / 交會方塊)只剩**一個** owner:`tokens/color/semantic.css` 的
-   `color-scheme`(:root 為 light、`[data-theme="dark"]` 為 dark)。跨平台、跨主題恆一致,沒有第二個
-   值可以漂移。這也是世界級一致的作法:
-     - MDN `color-scheme`:UA 依 color scheme 改變「捲軸與其他互動 UI 的**預設顏色**」
-       https://developer.mozilla.org/en-US/docs/Web/CSS/color-scheme
-     - MDN `::-webkit-scrollbar`:明確 non-standard,「不建議在正式環境使用」,並附無障礙警告
-       「作者應避免自訂捲軸樣式,會破壞外部一致性」https://developer.mozilla.org/en-US/docs/Web/CSS/::-webkit-scrollbar
-     - web.dev:暗色模式要拿到正確的原生捲軸,用 `color-scheme`,不是自訂捲軸樣式
-       https://web.dev/articles/color-scheme
-   機械防線 = `scripts/gates/browser/color-scheme-invariant.mjs` 的 C3(禁止「軌道原生 + 交會方塊 token」的混合擁有)。
-   2026-12-23 起 Firefox 也走這條(上面 `scrollbar-color: auto`),它原本是唯一還吃 `--scrollbar-*` 的漏網分支。 */
+/* 兩條捲軸的交會方塊不寫 `::-webkit-scrollbar-corner`:它是一個空的原生捲動元素(上面的 `[data-datatable-scroll-corner]`),
+   跟軌道一樣由瀏覽器依 `color-scheme` 畫,兩邊才會同色。軌道交給瀏覽器、方塊自己上色,就會不同色(2026-09-14 修過)。
+   出處:https://developer.mozilla.org/en-US/docs/Web/CSS/color-scheme 、https://web.dev/articles/color-scheme
+   檢查:color-scheme-invariant.mjs C3、data-table-scrollbar-color.mjs S2。 */
 
 /* ────────────────────────────────────────────────────────────
    Cell grid geometry(Phase 9 Issue 8 fix,2026-05-10)
@@ -489,7 +487,14 @@
    下瀏覽器對「陰影」與「背景色盒」的柵格化取整不同,同規格的線會出現 1 vs 2 實體像素、上下接不起來。
    這正是 spec「全表 1px 線一律元素/border 機制、禁用陰影」那條鐵律要防的情形(2026-08-20 立)。
    機制與 `.dtLeftBoundary::before` / `.dtHeaderRowGroup::after` 完全同型。 */
-.dtCellGrid {
+.dtCellGrid,
+.dtHeaderColDivider,
+[data-datatable-vscroll-start],
+.dtPanelBoundaryRight,
+.dtPanelBoundaryLeft,
+.dtLeftBoundary,
+.dtRightBoundary,
+.dtHeaderRowGroup {
   position: relative;
 }
 
@@ -520,10 +525,6 @@
    有自己的 early-return 分支、到不了畫線那一段**(與可不可調寬無關)。2026-09-24 補選取欄的線時我一度直接套
    `.dtCellGrid`(列身的全高畫法),實測表頭出現 30px 全高線、隔壁欄是 21px 短線,同一列兩種長度
    —— 正是本規格要避免的。 */
-.dtHeaderColDivider {
-  position: relative;
-}
-
 .dtHeaderColDivider::after {
   content: '';
   position: absolute;
@@ -636,10 +637,6 @@
    一條線橫貫整表,也天生涵蓋讓給垂直捲軸的那條 strip,不會有分段接縫。
    線寬 = 列的下分隔線同一個值 --table-row-divider-width(2026-12-12 BL-447,本檔「格子的上下內距」段);
    表頭列在底部留同一個寬給它(data-table.tsx 表頭列的下內距),表頭格在留下來的那一塊裡置中 = 看得到的區域置中,跟資料列同一條規則。 */
-.dtHeaderRowGroup {
-  position: relative;
-}
-
 .dtHeaderRowGroup::after {
   content: '';
   position: absolute;
@@ -656,10 +653,6 @@
 
 /* 直捲軸上面那一格(單盒結構:直向代理從表頭下緣開始,這一格疊在捲動盒右上角、蓋住表頭列群組最右那一段):
    自己補上同一條表頭下分隔線,線才橫貫到整表最右(同上一條:1px 偽元素,不佔盒模型、不用陰影)。 */
-[data-datatable-vscroll-start] {
-  position: relative;
-}
-
 [data-datatable-vscroll-start]::after {
   content: '';
   position: absolute;
@@ -674,10 +667,6 @@
 /* ── 凍結邊界線 ──
    表頭段畫在 header panel 上(panel 高度就是 40,沒有捲軸帶要跨,`bottom:0` 即到底);
    列區段畫在**列區外層** `.dtLeftBoundary` / `.dtRightBoundary` 上(見下)。 */
-.dtPanelBoundaryRight {
-  position: relative;
-}
-
 .dtPanelBoundaryRight::after {
   content: '';
   position: absolute;
@@ -687,10 +676,6 @@
   width: 1px;
   background: var(--divider);
   pointer-events: none;
-}
-
-.dtPanelBoundaryLeft {
-  position: relative;
 }
 
 .dtPanelBoundaryLeft::after {
@@ -712,11 +697,6 @@
    外層不裁切也不捲動,高度就是三個面板的 border-box 高,線因此真的從頂到底。
    `--table-pinned-left-w` / `--table-pinned-right-w` 由 tsx 寫上,與釘選面板寬同一個 state,線與面板邊緣必然同一像素。
    (元件內變數用主人開頭 --table-;2026-11-15 前叫 --dt-left-w / --dt-right-w,稽核 P20 反查。) */
-.dtLeftBoundary,
-.dtRightBoundary {
-  position: relative;
-}
-
 .dtLeftBoundary::before {
   content: '';
   position: absolute;
@@ -754,4 +734,33 @@
 [data-dt-select-first] [data-link-stretch]::before,
 [data-dt-select-first] [data-bool-stretch]::before {
   display: none;
+}
+
+/* 填滿高度、放在直排裡:表格這一盒先縮,旁邊沒寫 shrink-0 的也不會被壓扁(data-table.tsx「填滿高度(isFillHeight)的上限」) */
+:is([data-dt-fill-height], [data-dt-paged])[data-dt-yield] {
+  flex-shrink: 9999 !important;
+}
+/* 分頁列不在時,外面那一層只包著表格(data-table.tsx composedContent):它沒有盒子,撐滿、對齊、合併外距都跟沒有這一層一樣(BL-1370)。
+   產品的 class 與外層寫給子元素的規則(`space-y-*`、`[&>*]:mb-4`)在那一層上比先後,表格整份照比出來的結果;
+   只有底色、框色、焦點框照表格自己的 class(看得到這幾樣的只有表格)。產品沒放進 @layer 的樣式與 style 照樣最優先。 */
+:where([data-dt-solo] > *) {
+  all: inherit;
+  display: revert-layer;
+  background: revert-layer;
+  border-color: revert-layer;
+  outline: revert-layer;
+  outline-offset: revert-layer;
+}
+@layer base {
+  [data-dt-solo] {
+    display: contents;
+  }
+  /* 上面那幾樣,表格自己沒寫時還是照那一層(`bordered={false}` 的分隔線顏色、外層給的外框線) */
+  [data-dt-solo] > * {
+    all: inherit;
+  }
+}
+/* 產品 class 裡的 `md:block` 只管表格,不讓這一層長出盒子;外層的 class 有藏子元素的寫法(`[&>*]:hidden`)時讓它藏得到 */
+:where(:not([class*='*'][class*=':hidden']) > [data-dt-solo]) {
+  display: contents;
 }

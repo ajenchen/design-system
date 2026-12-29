@@ -408,11 +408,20 @@ function literalText(node) {
 /** 預設值參數(解構預設)可以是字面值或指向常數的名字(`size = DEFAULT_SIZE`、`x = Foo.md`) */
 const defaultText = (node) => literalText(node) ?? (node && (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) ? node.getText() : null)
 
-function functionOfComponent(init) {
+/** 同檔的元件工廠(`const createX = (…) => forwardRef(…)`):回傳的那個式子 —— `const X = createX(…)` 的預設值寫在那裡面 */
+function returnedByFactory(callee, checker) {
+  const decl = ts.isIdentifier(callee) ? checker.getSymbolAtLocation(callee)?.valueDeclaration : null
+  const fn = decl && ts.isVariableDeclaration(decl) && decl.initializer ? decl.initializer : decl
+  if (!fn || !(ts.isArrowFunction(fn) || ts.isFunctionExpression(fn) || ts.isFunctionDeclaration(fn)) || !fn.body) return null
+  if (!ts.isBlock(fn.body)) return fn.body
+  return fn.body.statements.findLast((s) => ts.isReturnStatement(s))?.expression ?? null
+}
+
+function functionOfComponent(init, checker) {
   let n = init
-  for (let guard = 0; n && guard < 4; guard += 1) {
+  for (let guard = 0; n && guard < 5; guard += 1) {
     if (ts.isArrowFunction(n) || ts.isFunctionExpression(n)) return n
-    if (ts.isCallExpression(n) && n.arguments.length) { n = n.arguments.find((a) => ts.isArrowFunction(a) || ts.isFunctionExpression(a) || ts.isCallExpression(a)) ?? null; continue }
+    if (ts.isCallExpression(n) && n.arguments.length) { n = n.arguments.find((a) => ts.isArrowFunction(a) || ts.isFunctionExpression(a) || ts.isCallExpression(a)) ?? returnedByFactory(n.expression, checker); continue }
     if (ts.isAsExpression(n) || ts.isParenthesizedExpression(n) || ts.isSatisfiesExpression(n)) { n = n.expression; continue }
     return null
   }
@@ -475,7 +484,7 @@ function collectDefaults(checker, program, srcDir, exportEntries) {
     if (symbol.flags & ts.SymbolFlags.Alias) { try { target = checker.getAliasedSymbol(symbol) } catch { target = symbol } }
     const decl = target.valueDeclaration
     if (!decl || !/^[A-Z]/.test(name)) continue
-    const fn = ts.isFunctionDeclaration(decl) ? decl : ts.isVariableDeclaration(decl) && decl.initializer ? functionOfComponent(decl.initializer) : null
+    const fn = ts.isFunctionDeclaration(decl) ? decl : ts.isVariableDeclaration(decl) && decl.initializer ? functionOfComponent(decl.initializer, checker) : null
     const param = fn?.parameters?.[0]
     if (!param || !ts.isObjectBindingPattern(param.name)) continue
     const sf = decl.getSourceFile()

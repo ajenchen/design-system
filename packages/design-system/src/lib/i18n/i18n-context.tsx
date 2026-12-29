@@ -159,10 +159,12 @@ function makeTranslate(labels: I18nLabels | null): I18nTranslate {
     const value = labels?.[componentKey]?.[labelKey]
     if (value === undefined) return fallback
     if (typeof value !== typeof fallback) {
-      const id = `${componentKey}.${labelKey}`
-      if (process.env.NODE_ENV !== 'production' && !warnedMismatch.has(id)) {
-        warnedMismatch.add(id)
-        dsDevWarn('i18n/label-type-mismatch', `[I18nProvider] ${id} 要的是${typeof fallback === 'function' ? '函式(帶參數的句子)' : '字串'},字表給的是${typeof value === 'function' ? '函式' : '字串'} —— 不採用,用 DS 預設`)
+      if (process.env.NODE_ENV !== 'production') {
+        const id = `${componentKey}.${labelKey}`
+        if (!warnedMismatch.has(id)) {
+          warnedMismatch.add(id)
+          dsDevWarn('i18n/label-type-mismatch', `[I18nProvider] ${id} 要的是${typeof fallback === 'function' ? '函式(帶參數的句子)' : '字串'},字表給的是${typeof value === 'function' ? '函式' : '字串'} —— 不採用,用 DS 預設`)
+        }
       }
       return fallback
     }

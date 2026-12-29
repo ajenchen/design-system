@@ -1,0 +1,20 @@
+/* 浮層頁首:比標題一行高的鈕上下往外溢出,標題列高度不變(給名字而不寫成任意值:任意值會在樣式檔裡把整串寫兩次)。
+   溢出的式子只有 styles/base.css `line-bleed` 那一份;理由住 overlay-surface.tsx 的 CHROME_UNBOUNDED_SLOT / ACTIONS_GROUP_SLOT。 */
+@utility surface-unbounded-slot {
+  & [data-unbounded]:not([data-slot="surface-header-actions"] *) {
+    @apply line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))];
+  }
+}
+/* 操作區有外框按鈕(比標題一行高)、標題下面還有說明時,標題那一行跟按鈕同一條中線(BL-1450):
+   標題區靠上,標題與返回鈕往下讓 (鈕高 − 標題一行高) ÷ 2。只有標題一行的照舊置中,本來就對齊 */
+@utility surface-beside-bounded {
+  &:is(:has(> :is(h1, h2, h3):first-child ~ *), :has(~ * > :is(h1, h2, h3):first-child ~ *)):has(~ [data-slot="surface-header-actions"] button:not([data-unbounded])) {
+    align-self: flex-start;
+    margin-top: calc((var(--field-height-sm) - var(--surface-chrome-slot-h, calc(var(--font-body-lg-size) * 1.5))) / 2);
+  }
+}
+@utility surface-actions-slot {
+  &:not(:has(button:not([data-unbounded]))) {
+    @apply line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))];
+  }
+}

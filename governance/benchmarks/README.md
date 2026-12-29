@@ -25,7 +25,7 @@ Provider-neutral external-signal configuration for `/governance-health`(月度�
 
 **怎麼跑**:
 
-1. 用 `git archive HEAD` 解一份乾淨副本,拿掉 `.claude/settings.json`(不帶 hook)、圖檔、**這份題庫與寫著答案的舊紀錄**(`governance/planning/2026-12-15-bl496-release-section-and-ab-designs.md`);留著的話,答題的人搜得到標準答案,那一次不算。
+1. 用 `git archive HEAD` 解一份乾淨副本,拿掉 `.claude/settings.json`(不帶 hook)、圖檔、**這份題庫與寫著答案的舊紀錄**(`governance/planning/2026-12-15-bl496-release-section-and-ab-designs.md` 整份;`governance/backlog/items.json` 裡 BL-496、BL-500 的內文與 BL-1382 講「不附規則」的那一行換成「(略)」,行號不動);留著的話,答題的人搜得到標準答案,那一次不算(2026-12-27 有兩份就是從待辦正本讀到的,作廢重答)。答完查每一份讀過哪些檔。
 2. **每次載入的規則檔原文直接附在開場**(`AGENTS.md`、`CLAUDE.md`、沒有 `paths` 的規則),不靠工具自己載入(2026-12-24 實測:在暫存資料夾新開的代理一個字都沒載,也不會說)。先問一題只有規則裡才有答案的(例:「盤誰在讀一個欄位時 `rg` 要加哪個參數」),答不出來 = 規則沒載到,那一輪不算。
 3. 每一題開一個全新、只能讀檔的代理,在副本裡答;每題 2 次。`answer` 給 `ask` 加 `suffix`;`review` 給 `ask` 加標題與差異。題號、規則名、判分標準都不給。
 4. 判分另開代理,只看題目、判分標準、回答。跑的人自己抽讀 4 份,判錯就連同那一題改判並寫進 `note`。

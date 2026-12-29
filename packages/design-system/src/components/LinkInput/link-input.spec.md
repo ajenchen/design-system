@@ -54,7 +54,7 @@ LinkInput 是 **URL 的**輸入與顯示元件。外觀基於 Input，但 value 
 - **連結盒子 = 網址文字本身**：連結只有文字那麼寬，太長時縮到欄寬並截斷；不撐滿整行(所有模式;由連結自己保證,`link-input.tsx` `renderLinkAnchor` 的 `inline-block max-w-full align-top`,不靠外層排版)。**點擊範圍 = 框裡 Pencil 以外全部**(user 2026-11-06 原話「照①乙②b」,回覆決策頁 n8;user 10-29 原則原話「…框內非按鈕或是連結的地方到底點擊後該觸發什麼 我認為應該是最常被用的功能 然後link input類的東西應該是開啟連結」):
   - **能不能編輯都一樣**:框裡不是按鈕的地方(網址文字、右側空白、內距)點了都開連結 —— 編輯模式的連結狀態(外殼含看得見的 1px 邊框)、readonly、view(有沒有 `viewEditAction` 都一樣;裸 view 是那一行)、DataTable 網址格(整格;試算表模式沒選中的格第一下仍只選格,`../DataTable/data-table.spec.md`「Navigate-valued cell 通用類別」第 1 條)
   - **滑過有變化的範圍 = 點擊範圍**:滑過整框就出網址底線 + 手形(`../../../ds-canonical/references/hit-area-canonical.md`「一-4 細則:控件的懸停回饋形狀 ≡ 命中區」)。編輯模式外框滑過變深是 Field 家族共用外觀,照留(變色的地方都點得開);DataTable 網址格**能編輯**的滑過出淺框(`../Field/field.spec.md` L4,意思 = 這格可以編輯),**不能編輯**的不出(同 readonly)(2026-11-10 user「表格跟輸入框難道不應該是類似的邏輯嗎？hover連結表格難道不應該出現更深顏色的框嗎？然後同時在非筆的地方都是會開啟最常用的功能（開啟連結）？這樣做有什麼問題？這樣不是跟輸入框一致？」)
-  - **做法 = 延伸連結**:連結自己的 `::before` 鋪滿最近的定位祖先(`renderLinkAnchor` 的 `stretch` + `data-link-stretch`;框是 `relative`,表格由 `linkHitAreaFromHost` 交給格),所以中鍵 / Ctrl+點 / 右鍵選單都是真的連結(同 Bootstrap `.stretched-link`:https://github.com/twbs/bootstrap/blob/v5.3.3/scss/helpers/_stretched-link.scss#L1-L15;它用 ::after,我們用 ::before,文字那一層才照順序畫在上面)
+  - **做法 = 延伸連結**:連結自己的 `::before` 鋪滿最近的定位祖先(`renderLinkAnchor` 的 `data-link-stretch`;框是 `relative`,表格由 `linkHitAreaFromHost` 交給格),所以中鍵 / Ctrl+點 / 右鍵選單都是真的連結(同 Bootstrap `.stretched-link`:https://github.com/twbs/bootstrap/blob/v5.3.3/scss/helpers/_stretched-link.scss#L1-L15;它用 ::after,我們用 ::before,文字那一層才照順序畫在上面)
   - **能編輯的地方,Pencil = 滑鼠唯一的編輯入口**(畫在延伸區上面);鍵盤照「A11y 預設」段,不變
   - **沒有合法網址就沒有連結可開**:編輯模式空值 / 不合法 = 直接是輸入框(「Input 狀態」),點框 = 打字;DataTable 可編輯的網址格空值 / 不是網址 = 照其他可編輯格(滑過淺框、點格進編輯);readonly / view 的空值與一般文字沒有反應。同一條 user 原則推得:框裡沒有連結時,最常用的就是填網址【AI 推導】
 - 在框裡按下後拖動 = 拖連結(瀏覽器原生),不開連結、不進編輯
@@ -77,7 +77,7 @@ LinkInput 是 **URL 的**輸入與顯示元件。外觀基於 Input，但 value 
 `mode="view"` 預設（`showDisplayEndIcon=false`）渲染**裸 anchor / span**:不包 `fieldWrapperStyles`,沒有 h-field 高度;左側 0,與 `../Field/field-controls.spec.md` 共享 contract (d) 結果相同;字級仍走 contract (e)(`fieldDisplayTextClass`)。預設不包,是因為檢視態只顯示值,跟表格 2026-07-08 A 案同一方向(user 2026-11-17 採 AI 建議甲「維持預設不畫」,見 `../Field/field-controls.spec.md`「LinkInput / PeoplePicker 預設 view 路徑不包 wrapper」)。
 
 - **要跟表格的編輯格像素對齊** → `showDisplayEndIcon=true`,由 Field naked wrapper 包住連結。
-- 表格格(`variant="naked"`)裡的這一支也帶上下各一條 `--field-border-width` 的透明框(`nakedCellViewBorderY`,與 Field 檢視外殼同一份;左右不畫),表格的第一行盒公式才成立 —— 換行的標題兩行時第一行跟同列別格同高(`../DataTable/data-table.spec.md`「四、行高模式」第一行盒那一段;0.1.0-beta.168 BL-755)。
+- 表格格(`variant="naked"`)裡的這一支也帶上下各一條 `--field-border-width` 的透明框(`nakedCellViewBorderY`,與 Field 檢視外殼同一份;左右不畫),表格的第一行盒公式才成立 —— 換行的標題兩行時第一行跟同列別格同高;置中的列沒有第一行要對,表格把換行標題的這兩條框拿掉(`../DataTable/data-table.spec.md`「四、行高模式」第一行盒那一段;0.1.0-beta.168 BL-755)。
 - **檢視態的編輯入口(`viewEditAction`,目前只有 DataTable 可編輯的連結格用)**:給了才在右側槽(`ItemSuffix`)畫一顆 Button `iconOnly` `variant="text"` `size="xs"`「編輯連結」(24、無框;以後加複製放同一個槽、多顆 `gap-2`)。欄位編輯態的鉛筆是行內小按鈕 `ItemInlineAction`,表格格(naked × view)才是這顆 —— 由本元件依模式換,表格不另外畫(`../../patterns/element-anatomy/inline-action.spec.md` 實例表「DataTable body cell internal — 檢視態滑過才出現的動作」;user 2026-10-28「Q4用乙'」)。
   - **給了 `revealGroup`** = 只在那個群組滑過 / 鍵盤焦點時出現(瞬間、不淡入);沒出現時寬 0、網址用滿整格(`../../patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」)。在表格格裡(`revealGroup: 'cell'`)出現時**浮在字上、不讓位**,被蓋住的字尾淡出(同檔「格內滑過才出現的鈕」)。
   - 鈕帶 `data-link-edit`、不擋冒泡(擋了,別的浮層「點外面關閉」會失效;宿主的點擊規則認它略過)。按下呼叫 `onClick`,怎麼進編輯由宿主決定;外層帶 `data-link-edit-entry`,宿主找它做編輯結束的焦點歸還。
@@ -92,6 +92,8 @@ LinkInput 是 **URL 的**輸入與顯示元件。外觀基於 Input，但 value 
 2. **開始打字時清除 error**——輸入任一字元即移除錯誤狀態(Escape 還原原值亦清除);單純重新 focus 不清除
 3. **Enter 提交**——結算草稿(等同離開 field 的驗證):合法 → 提交、切回連結狀態,焦點給鉛筆;網址無效 → 紅框、**焦點留在輸入框**;清空 → 清值、留在輸入框。走 `../Field/field-edit-keys.ts` `editSettleKeyProps`(全 DS 就地編輯鍵盤結算 SSOT:IME guard + preventDefault —— 不擋預設,同一下 Enter 的 keypress 會落到剛聚焦的鉛筆上把編輯重開),焦點在 commit 之後、只在真的掉了才搬;網址無效那一下沒有離開編輯,之後使用者自己點去別處就照他點的,不把焦點拉回鉛筆
 4. **Escape 取消編輯**——回復原值，不觸發驗證;焦點給鉛筆(同 `../InlineEdit/inline-edit.spec.md`「退出 edit 態(focus 分流)」)。**正在編輯、或有打了還沒存的字,是焦點所在控件自己的一層**(`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」):放在 Dialog / Sheet 裡第一下 Esc 只取消、浮層不關,第二下才關;consumer 自己接在 `onKeyDown` 的 Esc 也排在它後面,下一下才輪到
+5. **打字途中產品換了 `value`**(晚存完、別人改了)【AI 推導 2026-12-26】——正在打的字留著、輸入框不換成連結,離開時提交打完的那一份;沒有要改就換成新值,不提交(見第 6 點)。規則同 `../DatePicker/date-picker.spec.md`「Typed input」
+6. **沒有要改就離開,不提交**(同 `../InlineEdit/inline-edit.spec.md`「草稿有變更才觸發 `onCommit`」):沒打字、改了又改回來、只多了空白、打成同一個網址,離開或 Enter 都不呼叫 `onChange`;存著沒寫 `https://` 的網址也不會被補寫。比的是上次提交的字,不是目前的值:提交後產品還沒換值,這時清掉照樣提交。例外:產品沒存成功(目前的值還不是上次提交的那個)時,重打同一個網址再離開照樣提交一次;沒碰字就離開不提交
 
 **接不上 `useFormValidation` 的 `getInputProps`**:連結狀態不渲 `<input>`,帶進來的 `name`、Esc 層與 handler 到不了 —— 後果與待辦見 `../Field/form-validation.spec.md`「v1 邊界」(a)。另外,打字狀態被表單回復成合法網址時,輸入框會卸載、焦點掉到對話框殼。
 
@@ -136,7 +138,7 @@ URL 格式要求：`http://` 或 `https://` 開頭的網址;**沒寫協定、但
 ## 極長 URL（邊界）
 
 - **顯示文字 = hostname**:link 狀態預設只顯示 hostname（去 `www.`,如 `https://github.com/org/repo` → `github.com`）,非完整 URL;`label` prop 可覆寫顯示文字。完整 URL 載於 `href`
-- **單行 truncate**:link / readonly / view / disabled 狀態超寬時 ellipsis 截斷,不換行;截斷時 hover 顯 tooltip 顯完整文字(僅實際截斷才顯——rule owner `components/Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容。」;anchor 內與停用的灰字都消費 `<TruncatedText>`,那段字自身即 hover 目標,SSOT `patterns/element-anatomy/truncated-text.spec.md`)
+- **單行 truncate**:link / readonly / view / disabled 狀態超寬時 ellipsis 截斷,不換行;截斷時 hover 顯 tooltip 顯完整文字(僅實際截斷才顯——rule owner `components/Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容。」;都消費 `<TruncatedText>`;觸發點:連結 = 連結自己,停用與唯讀但不是連結的值 = 整個外框(同 NumberInput / DatePicker / Select),檢視但不是連結的值 = 那段字,SSOT `patterns/element-anatomy/truncated-text.spec.md`)
 - **編輯態**:原生 input 水平捲動,無長度上限
 
 ---
@@ -153,7 +155,7 @@ URL 格式要求：`http://` 或 `https://` 開頭的網址;**沒寫協定、但
   - **值不是網址**(畫成一般文字的 readonly / view / 表格格):照畫,跟字同為一般文字色 —— 值還在,它的圖示就在【AI 推導 2026-11-27】
   - **空值**:不畫【AI 推導】
   - **打字狀態**(按 Pencil 後、空值、網址不合法):不畫 —— 框裡是正在改的完整網址、不是值的顯示,進編輯時字往左移一個圖示 + 間距(user 在 152 決策頁第 14 題選「甲 打字狀態不畫圖示」)。**同族都照這一句**:Input / Textarea 的 `startContent`、DataTable 標題欄的前置節點(`../DataTable/data-table.spec.md`「前置節點」)、Select 的值圖示與值節點 —— 打字狀態一律不畫;閘 `scripts/tools/link-input-url-display-invariant.mjs` 打字狀態那一組
-- **截斷**:字截斷、圖示不縮(`ItemPrefix` `shrink-0`;同 `../DataTable/data-table.spec.md`「十一、Cell 單行截斷原則」Person「avatar 不縮 name truncate」);截斷提示照舊在字上(`TruncatedText`)【AI 推導:沿用該條既有規則,不是 user 這次的原話】
+- **截斷**:字截斷、圖示不縮(`ItemPrefix` `shrink-0`;同 `../DataTable/data-table.spec.md`「十一、Cell 單行截斷原則」Person「avatar 不縮 name truncate」);提示的觸發點不因圖示改變(見上「單行 truncate」)【AI 推導:沿用該條既有規則,不是 user 這次的原話】
 - **讀屏**:圖示 `aria-hidden`,連結的名字仍是顯示的字(`label` 或主機名)加下方「新分頁預告」,不因加圖示改變(同 `../Field/field-controls.spec.md`「startIcon」的 `aria-hidden` —— 圖示不另帶意思,意思在字上)
 - **範例**:展示頁「可清除」;閘 `scripts/tools/link-input-url-display-invariant.mjs`(各模式 × 各種值:圖示在不在連結裡、讀屏略過、名字不變;靜態)+ `scripts/gates/browser/data-table-link-cell-invariant.mjs` L11(圖示在連結裡、顏色 = 字色、滑過圖示 = 滑過連結、圖示 ↔ 字 8、截斷不縮、停用同色;瀏覽器)
 
@@ -161,9 +163,9 @@ URL 格式要求：`http://` 或 `https://` 開頭的網址;**沒寫協定、但
 
 2026-11-27 起。依據:user 在 152 決策頁第 11 題「網址欄的連結會開新分頁,要不要預告」選「甲 只給讀屏預告」。
 
-- **連結一律開新分頁**(`target="_blank"`,`rel="noopener noreferrer"`),**讀屏要先知道**:連結的名字 = 顯示的字 + 空格 +「(在新分頁開啟)」(`aria-label`;名字以看得到的字開頭,WCAG 2.5.3 label in name)。GOV.UK Design System「Opening links in a new tab」:「If you need a link to open in a new tab, include the words ‘opens in new tab’ as part of the link.」(https://design-system.service.gov.uk/styles/links/;範圍:GOV.UK 預設把這幾個字放在看得到的連結文字裡,同一處列出很多連結時才建議改成只給讀屏的隱藏字 —— 本 DS 只給讀屏是 user 選甲,見上方依據);W3C G201:「The name or label that describes a control can include the warning about opening in a new window.」(https://www.w3.org/WAI/WCAG22/Techniques/general/G201)
+- **連結一律開新分頁**(`target="_blank"`,`rel="noopener noreferrer"`),**讀屏要先知道**:連結的名字 = 顯示的字 + 空格 +「（在新分頁開啟）」(`aria-label`;名字以看得到的字開頭,WCAG 2.5.3 label in name)。GOV.UK Design System「Opening links in a new tab」:「If you need a link to open in a new tab, include the words ‘opens in new tab’ as part of the link.」(https://design-system.service.gov.uk/styles/links/;範圍:GOV.UK 預設把這幾個字放在看得到的連結文字裡,同一處列出很多連結時才建議改成只給讀屏的隱藏字 —— 本 DS 只給讀屏是 user 選甲,見上方依據);W3C G201:「The name or label that describes a control can include the warning about opening in a new window.」(https://www.w3.org/WAI/WCAG22/Techniques/general/G201)
 - **畫面不變**:不加外開圖示、不加看得到的字(甲;乙「讀屏預告 + 外開圖示」沒有選)
-- **換語言**:`I18nProvider` 的 `link-input.opensInNewTab`(`../../lib/i18n/README.md`「全部可換的鍵」);沒包時是 DS 預設「(在新分頁開啟)」
+- **換語言**:`I18nProvider` 的 `link-input.opensInNewTab`(`../../lib/i18n/README.md`「全部可換的鍵」);沒包時是 DS 預設「（在新分頁開啟）」
 - **哪些地方**:畫成連結的每一處 —— 編輯模式的連結狀態、readonly、view(裸 / 外殼)、DataTable 網址格(同一支 `link-input.tsx` `LinkAnchor`);不是連結的值(一般文字、停用)沒有預告
 - **閘**:`scripts/tools/link-input-url-display-invariant.mjs`(每個連結的名字 = 顯示的字 + 預告;換語言後的字照用;靜態)
 

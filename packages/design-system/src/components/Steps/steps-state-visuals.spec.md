@@ -116,7 +116,7 @@ Description 在 error state 下維持 `text-fg-secondary`:為什麼出錯寫在 
 
 ## Connector 路徑色
 
-連接 `stepA → stepB` 的 connector:**當且僅當 stepA 是 completed 時,該 connector 為藍色**(`bg-info`),其他一律灰(`bg-border`)。connector 是一條 `w-px`(vertical)/ `h-px`(horizontal)的有底色 div line,故用 `bg-*` 而非 `border-*`。
+連接 `stepA → stepB` 的 connector:**當且僅當 stepA 是 completed 時,該 connector 為藍色**(`bg-info`),其他一律灰(`bg-border`)。connector 是一條有底色的 1px div line,故用 `bg-*` 而非 `border-*`;1px 用透明邊框撐,縮放時才不會有的粗有的細(`../Separator/separator.spec.md`「邊界案例」)。強制高對比時邊框也會畫出來:完成的那段是系統的選取色,其他是系統的字色(`../../tokens/color/forced-colors.spec.md`「強制高對比(forced-colors)」)。
 
 ### 為什麼藍色只跟 completedValues 走,不跟 value 走
 

@@ -57,6 +57,8 @@ user 2026-12-23 原話(逐字):「不是說過不要管手機了嗎？我們的�
 3. 建新 UI 前查 pattern
 4. 用 `cn()`(`@/lib/utils`)合併 Tailwind class
 
+**要讓內容能縮,只改「最窄可以多窄」**(`min-w-0`、`min-w-*`)【AI 推導 2026-12-27】。不把內容的寬或最寬設成 0、固定值,或「目前畫出來那幾個」的寬:「自然多寬」會一起變小,放在寬由內容決定的容器(`w-fit`、格線的 `auto` 欄)裡,明明有空間卻截字或收成「+N」。一定要設時,自然寬要由別的東西補回來(現成做法:`packages/design-system/src/lib/hug-room.ts` 的墊片)。改完在這種容器裡跟上一個已發布版比一次寬。錨例 → historical-bugs.md「M32 儀器錨例」
+
 **做到這些事時再讀**:
 - slot 幾何、padding 該放哪一層、icon 尺寸從哪來、小 icon 線條補粗 → `packages/design-system/ds-canonical/references/ui-dev-rules.md`
 - 新的列元件,或改既有列的內距與滑過樣式 → `packages/design-system/ds-canonical/references/item-anatomy-recipe.md`
@@ -67,7 +69,7 @@ user 2026-12-23 原話(逐字):「不是說過不要管手機了嗎？我們的�
 ## Tailwind 5 條核心(每條過真實 bug,詳 `packages/design-system/ds-canonical/references/tailwind-gotchas.md`)
 
 1. **CSS variable 必 `var()` 包覆** — `w-[var(--foo)]` 而非 `w-[--foo]`(v4 silent 失效)
-2. **自訂 utility 必在 `lib/utils.ts` 註冊 group** — 否則 tailwind-merge 誤判 strip
+2. **自訂 utility 必在 `lib/utils.ts` 註冊 group**(單純的顏色不用,預設就當顏色)— 否則 tailwind-merge 誤判 strip
 3. **禁 `shadow-sm/md/lg` / `text-xs/sm/base` / 硬寫色值**(`shadow-xl`、`text-lg` 等其他檔位一樣)— 依用途選:頁面內容層 `shadow-[var(--elevation-100)]`、浮層 `shadow-[var(--elevation-200)]`(`elevation.spec.md`「層級」);字級照 `typography.spec.md`「Token 表」的用途欄
 4. **禁 shadcn compat alias**(`bg-popover` / `text-muted-foreground` / `bg-accent` 等)— 這些名稱在本系統沒有值:寫了沒有顏色,深色模式也不聯動;依用途查 `color.spec.md` 用途表選語意色
 5. **禁 primitive 色名作 utility**(`bg-neutral-3` / `text-blue-6`)— 依用途選語意色;也不要換成 `bg-[var(--color-blue-6)]` 讀原料(`color.spec.md`「禁止事項」;只有 Tag / Avatar / Calendar 的類別色例外)

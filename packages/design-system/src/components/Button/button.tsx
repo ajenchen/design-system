@@ -2,14 +2,14 @@
 import * as React from 'react'
 import { Slot } from '@radix-ui/react-slot'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
+import { ProgressRing } from '@/design-system/components/CircularProgress/progress-ring'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { fieldFramelessActionProps, useFieldContext, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
 import type { SizingMode } from '@/design-system/components/Field/field-types'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
-import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
+import { blockActivation, blockedProps, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useLinkPlacementCheck } from './link-placement-measure'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
@@ -215,13 +215,14 @@ const buttonVariants = cva(
         lg: 'h-field-lg px-3 min-w-20 text-body-lg leading-compact gap-1',
       },
     },
+    // danger 三組只寫跟變體自己不同的那幾條;一樣的(primary 的白字、text 的灰底、底層的透明框)照變體
     compoundVariants: [
       // primary + danger → 紅底白字（立即不可逆操作）
       {
         variant: 'primary',
         danger: true,
         class: [
-          'bg-error text-on-emphasis border-transparent',
+          'bg-error',
           'hover:bg-error-hover',
           'active:bg-error-active',
           // 開啟中 = 自己的 hover(同 primary 分支,2026-09-29 C13)
@@ -235,7 +236,7 @@ const buttonVariants = cva(
         variant: 'secondary',
         danger: true,
         class: [
-          'bg-surface text-error border-error',
+          'text-error border-error',
           'hover:text-error-hover hover:border-error-hover',
           'active:text-error-active active:border-error-active',
           // 開啟中 = 自己的 hover(error-hover),不是 secondary 的 primary-hover(inline-action.spec.md「互動狀態」表 overlay 開啟列;
@@ -251,35 +252,29 @@ const buttonVariants = cva(
         danger: true,
         class: [
           'text-error',
-          'hover:bg-neutral-hover hover:text-error-hover',
-          'active:bg-neutral-active active:text-error-active',
+          'hover:text-error-hover',
+          'active:text-error-active',
           // 開啟中 = 自己的 hover 配對:底色沿用 text 的 data-[state=open]:bg-neutral-hover,字補上 error-hover(同 secondary+danger 註解)
           'data-[state=open]:text-error-hover',
           'aria-disabled:not-aria-pressed:hover:text-error aria-disabled:not-aria-pressed:active:text-error',
         ],
       },
       // ── 2026-05-21 v12 Toggle pressed(variant × pressedTone)──────────────────
-      // 視覺由 data-[state=on] + aria-pressed(Radix overlay trigger fallback)觸發
+      // 只認 `aria-pressed`,不認 `data-state=on`(2026-12-26 起;原本兩套逐條相同):兩個是同一行一起寫上去的,而當浮層觸發鈕時
+      // Radix 會把 `data-state` 改寫成開 / 關、`aria-pressed` 不會動 —— 只有它在每一種情形都對。
       //
       // emphasis tone:藍底(primary-subtle / primary 字)— functional toggle
       {
         variant: ['secondary', 'tertiary', 'text'],
         pressedTone: 'emphasis',
         class: [
-          'data-[state=on]:bg-primary-subtle data-[state=on]:text-primary data-[state=on]:border-transparent',
+          'aria-pressed:bg-primary-subtle aria-pressed:text-primary aria-pressed:border-transparent',
           // 按下的 hover / active 只換字(primary-hover / -active),底色與邊框顯式釘住 —— 照 sidebar.tsx
           // `data-[active=true]:hover:bg-neutral-selected` 寫法,釘住 (0,3,0) > variant 的 hover / active (0,2,0)。
           // 之前底色只是靠 CSS 產出順序(data-* 排在 hover 之後)才沒被 text 的 neutral-hover 換掉(button.spec.md「狀態疊加」表 pressed × hover / active 列)
-          'data-[state=on]:hover:bg-primary-subtle data-[state=on]:hover:border-transparent data-[state=on]:hover:text-primary-hover',
-          'data-[state=on]:active:bg-primary-subtle data-[state=on]:active:border-transparent data-[state=on]:active:text-primary-active',
-          'data-[state=on]:disabled:bg-disabled data-[state=on]:disabled:text-fg-disabled data-[state=on]:disabled:border-transparent',
-          'data-[state=on]:disabled:hover:bg-disabled data-[state=on]:disabled:hover:text-fg-disabled data-[state=on]:disabled:hover:border-transparent data-[state=on]:disabled:active:bg-disabled data-[state=on]:disabled:active:text-fg-disabled data-[state=on]:disabled:active:border-transparent',
-          // aria-pressed fallback(Radix overlay trigger override data-state 時仍生效)—— 逐條鏡像上方 data-[state=on] 分支
-          'aria-pressed:bg-primary-subtle aria-pressed:text-primary aria-pressed:border-transparent',
           'aria-pressed:hover:bg-primary-subtle aria-pressed:hover:border-transparent aria-pressed:hover:text-primary-hover',
-          // 2026-07-07 補齊第三階:fallback 分支與 data-[state=on] 分支同拼寫(選中之上按壓 = active 階)
           'aria-pressed:active:bg-primary-subtle aria-pressed:active:border-transparent aria-pressed:active:text-primary-active',
-          // pressed + disabled:disabled 視覺優先(button.spec.md「狀態 › disabled」pressed + disabled 條);fallback 分支原本缺這條,鏡像 data-[state=on]:disabled
+          // pressed + disabled:disabled 視覺優先(button.spec.md「狀態 › disabled」pressed + disabled 條)
           'aria-pressed:disabled:bg-disabled aria-pressed:disabled:text-fg-disabled aria-pressed:disabled:border-transparent',
           'aria-pressed:disabled:hover:bg-disabled aria-pressed:disabled:hover:text-fg-disabled aria-pressed:disabled:hover:border-transparent aria-pressed:disabled:active:bg-disabled aria-pressed:disabled:active:text-fg-disabled aria-pressed:disabled:active:border-transparent',
           // 按下的觸發鈕開啟中 = 按下自己的 hover(底色與邊框不動、字 primary-hover),不是 variant 的開啟樣式
@@ -287,7 +282,6 @@ const buttonVariants = cva(
           // Radix 會把 data-state 改寫成 open,所以只走 aria-pressed;(0,3,0) > variant 的 data-[state=open] (0,2,0)
           'aria-pressed:data-[state=open]:bg-primary-subtle aria-pressed:data-[state=open]:border-transparent aria-pressed:data-[state=open]:text-primary-hover',
           // 按下 + aria-disabled:hover / active 釘在按下的靜止字色(底色與邊框已由上方釘住)
-          'data-[state=on]:aria-disabled:hover:text-primary data-[state=on]:aria-disabled:active:text-primary',
           'aria-pressed:aria-disabled:hover:text-primary aria-pressed:aria-disabled:active:text-primary',
         ],
       },
@@ -300,27 +294,19 @@ const buttonVariants = cva(
         variant: ['tertiary', 'text'],
         pressedTone: 'neutral',
         class: [
-          'data-[state=on]:bg-neutral-selected data-[state=on]:text-foreground data-[state=on]:border-transparent',
           // 字與邊框在 hover / active 顯式釘住(secondary / tertiary 的 hover 會把字與框轉 primary;同 emphasis 分支註解)
-          'data-[state=on]:hover:bg-neutral-selected-hover data-[state=on]:hover:text-foreground data-[state=on]:hover:border-transparent',
-          'data-[state=on]:active:bg-neutral-selected-active data-[state=on]:active:text-foreground data-[state=on]:active:border-transparent',
-          'data-[state=on]:disabled:bg-transparent data-[state=on]:disabled:text-fg-disabled',
-          'data-[state=on]:disabled:hover:bg-transparent data-[state=on]:disabled:hover:text-fg-disabled data-[state=on]:disabled:active:bg-transparent data-[state=on]:disabled:active:text-fg-disabled',
-          // aria-pressed fallback —— 逐條鏡像上方 data-[state=on] 分支
           'aria-pressed:bg-neutral-selected aria-pressed:text-foreground aria-pressed:border-transparent',
           'aria-pressed:hover:bg-neutral-selected-hover aria-pressed:hover:text-foreground aria-pressed:hover:border-transparent',
-          // 補齊第三階(按壓):fallback 原本缺,data-[state=on] 分支與 emphasis 分支都有(同 emphasis 2026-07-07 註解)
           'aria-pressed:active:bg-neutral-selected-active aria-pressed:active:text-foreground aria-pressed:active:border-transparent',
           'aria-pressed:disabled:bg-transparent aria-pressed:disabled:text-fg-disabled',
           'aria-pressed:disabled:hover:bg-transparent aria-pressed:disabled:hover:text-fg-disabled aria-pressed:disabled:active:bg-transparent aria-pressed:disabled:active:text-fg-disabled',
           // 按下的觸發鈕開啟中 = 按下自己的 hover(neutral-selected-hover),不是 variant 的 neutral-hover / primary-hover(同 emphasis 分支註解)
           'aria-pressed:data-[state=open]:bg-neutral-selected-hover aria-pressed:data-[state=open]:text-foreground aria-pressed:data-[state=open]:border-transparent',
           // 按下 + aria-disabled:hover / active 釘在按下的靜止底色
-          'data-[state=on]:aria-disabled:hover:bg-neutral-selected data-[state=on]:aria-disabled:active:bg-neutral-selected',
           'aria-pressed:aria-disabled:hover:bg-neutral-selected aria-pressed:aria-disabled:active:bg-neutral-selected',
         ],
       },
-      // secondary(白底)× neutral:底留 `bg-surface`,已按下三階用疊層 utility(semantic.css `bg-interaction-selected` 家族 =
+      // secondary(白底)× neutral:底留 `bg-surface`,已按下三階用疊層 utility(semantic.css 「bg-interaction-selected」家族 =
       // 把 --neutral-selected / -hover / -active 畫成 background-image,在底色之上、內容之下;配對總則第 2 列「底不換,疊一層」)。
       // 淺色疊層結果與換底相同(#F5F5F5 / #F0F0F0 / #E8E8E8),深色才分得出來(#303030 / #37 / #3D)。逐條鏡像上一組;
       // 停用態拿掉疊層(「bg-none」)而不是把底換成透明 —— 白底鈕停用仍是白底。
@@ -329,18 +315,12 @@ const buttonVariants = cva(
         pressedTone: 'neutral',
         class: [
           // 底寫明 `bg-surface`(與 variant 相同,不換底):疊層是疊在「底」上,hover-own-pair 閘據此判定,不必去別的 compound 找靜止底
-          'data-[state=on]:bg-surface data-[state=on]:bg-interaction-selected data-[state=on]:text-foreground data-[state=on]:border-transparent',
-          'data-[state=on]:hover:bg-interaction-selected-hover data-[state=on]:hover:text-foreground data-[state=on]:hover:border-transparent',
-          'data-[state=on]:active:bg-interaction-selected-active data-[state=on]:active:text-foreground data-[state=on]:active:border-transparent',
-          'data-[state=on]:disabled:bg-none data-[state=on]:disabled:text-fg-disabled',
-          'data-[state=on]:disabled:hover:bg-none data-[state=on]:disabled:hover:text-fg-disabled data-[state=on]:disabled:active:bg-none data-[state=on]:disabled:active:text-fg-disabled',
           'aria-pressed:bg-surface aria-pressed:bg-interaction-selected aria-pressed:text-foreground aria-pressed:border-transparent',
           'aria-pressed:hover:bg-interaction-selected-hover aria-pressed:hover:text-foreground aria-pressed:hover:border-transparent',
           'aria-pressed:active:bg-interaction-selected-active aria-pressed:active:text-foreground aria-pressed:active:border-transparent',
           'aria-pressed:disabled:bg-none aria-pressed:disabled:text-fg-disabled',
           'aria-pressed:disabled:hover:bg-none aria-pressed:disabled:hover:text-fg-disabled aria-pressed:disabled:active:bg-none aria-pressed:disabled:active:text-fg-disabled',
           'aria-pressed:data-[state=open]:bg-interaction-selected-hover aria-pressed:data-[state=open]:text-foreground aria-pressed:data-[state=open]:border-transparent',
-          'data-[state=on]:aria-disabled:hover:bg-interaction-selected data-[state=on]:aria-disabled:active:bg-interaction-selected',
           'aria-pressed:aria-disabled:hover:bg-interaction-selected aria-pressed:aria-disabled:active:bg-interaction-selected',
         ],
       },
@@ -500,7 +480,7 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 // 誰勝由產出順序決定 —— 2026-10-07 前只拿掉了不透明度,滑過 / 按住的填色釘子仍在,忙碌鈕與存檔後的送出鈕一滑過就變成互動色藍底配 25% 黑字
 // (獨立驗證抓到;Tailwind 4.2 實測:覆寫 `aria-disabled` 變體會把它註冊成新的靜態變體、整組從 aria-* 那一段搬到 data-* 之後產出,所以也不改 CSS)。
 // 擋觸發與 consumer handler 的取捨:`lib/focusable-disabled.ts` `blockActivation` / `stripActivationHandlers`。
-/** 可聚焦的停用時拿掉 `aria-disabled:` 那一整組長相(含 `data-[state=on]:aria-disabled:…` 這類疊在後面的),只剩原生停用那一組(見上方「長相」段)。 */
+/** 可聚焦的停用時拿掉 `aria-disabled:` 那一整組長相(含 `aria-pressed:aria-disabled:…` 這類疊在後面的),只剩原生停用那一組(見上方「長相」段)。 */
 const withoutAriaDisabledLook = (classes: string) => classes.split(/\s+/).filter((c) => !/(^|:)aria-disabled:/.test(c)).join(' ')
 
 // ── asChild 的 label 層(button.spec.md「間距機制」label 兩側隱性 `px-1`;「選元素」asChild 包 `<a href>`「外觀與三種一致」)──
@@ -510,32 +490,24 @@ const withoutAriaDisabledLook = (classes: string) => classes.split(/\s+/).filter
 // 圖示大小跟原生相同時才等於原生的 startIcon / endIcon(`<a><Download size={16} />下載報表</a>` 與 `startIcon={Download}` 同一個 DOM 形狀、同幾何;
 // 前面的圖示 = 下方 iconSize:xs / sm / md 16、lg 20;尾端箭頭 = DISCLOSURE_INDICATOR_SIZE 10 / 12 + DISCLOSURE_INDICATOR_STROKE_PX + absoluteStrokeWidth)。
 // 大小不同(例 lucide 預設 24)時圖示照它自己的大小排,字跟著右移 —— 本函式不改使用端圖示的大小。
-// 只有空白的那段不包(flex 容器本來就不畫它)。沒有字可包 → 原樣交回同一個值,呼叫端不 clone。
-// 子節點不是 ReactNode 陣列 / 字(例:render-prop 函式)也原樣交回。
-const LABEL_SPAN_CLASS = 'px-1'
-function wrapAsChildLabel(content: React.ReactNode): React.ReactNode {
-  if (typeof content === 'string' || typeof content === 'number') {
-    return String(content).trim() === '' ? content : <span className={LABEL_SPAN_CLASS} data-button-label="">{content}</span>
-  }
-  if (!Array.isArray(content)) return content
-  const flat: React.ReactNode[] = []
-  const flatten = (node: React.ReactNode) => { if (Array.isArray(node)) node.forEach(flatten); else flat.push(node) }
-  flatten(content)
+// 只有空白的那段不包(flex 容器本來就不畫它)。沒有字可包(含子節點是 render-prop 函式)→ 交回 null,呼叫端不 clone。
+const labelSpan = (content: React.ReactNode, key?: string) => <span key={key} className="px-1" data-button-label="">{content}</span>
+function wrapAsChildLabel(content: React.ReactNode): React.ReactNode[] | null {
   const out: React.ReactNode[] = []
   let run: Array<string | number> = []
   let wrapped = false
   const flush = () => {
     if (run.length === 0) return
     if (run.join('').trim() === '') out.push(...run)
-    else { out.push(<span key={`button-label-${out.length}`} className={LABEL_SPAN_CLASS} data-button-label="">{run}</span>); wrapped = true }
+    else { out.push(labelSpan(run, `button-label-${out.length}`)); wrapped = true }
     run = []
   }
-  for (const node of flat) {
+  for (const node of [content].flat(Infinity) as React.ReactNode[]) {
     if (typeof node === 'string' || typeof node === 'number') run.push(node)
     else { flush(); out.push(node) }
   }
   flush()
-  return wrapped ? out : content
+  return wrapped ? out : null
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
@@ -579,6 +551,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // 跟 Inline Action dismiss 視覺一致。詳見 button.spec.md「Dismiss 視覺類」。
     // 沒有盒子的連結沒有「只有圖示 / 關閉鈕」這兩型(不收 iconOnly / dismiss,見下方警告)
     const resolvedIconOnly = (iconOnly || dismiss) && !textLink
+    const hasVisibleLabel = hasSlotContent(children) && children !== ''
 
     // ── Dev-mode warning:overlayBadge 只適用 iconOnly ──
     // 有 label 的 Button 傳入 overlayBadge 會被忽略(只 render icon / 不渲染 overlay slot),
@@ -603,7 +576,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     }
     // 2026-11-28 user 核准甲(待辦 BL-043「工具列箭頭照你建議」):下拉箭頭只畫在有字的鈕上;只有圖示、會開選單的鈕(含 ⋯、群組收合 ∨)不畫,
     // 改 iconOnly + aria-label(button.spec.md「iconOnly 的邊界」)。畫面上沒有字卻傳了 endIcon = 舊的「圖示 + 下拉指示」寫法。
-    if (process.env.NODE_ENV !== 'production' && !iconOnly && EndIcon !== undefined && (children == null || children === false || children === '')) {
+    if (process.env.NODE_ENV !== 'production' && !iconOnly && EndIcon !== undefined && !hasVisibleLabel) {
       dsDevWarn(
         'button/end-icon-without-label',
         '[DS Button] 下拉箭頭(`endIcon`)只畫在有字的鈕上;只有圖示、會開選單的鈕請改 `iconOnly` + `aria-label`,不傳 `endIcon`。SSOT:button.spec.md「iconOnly 的邊界」。'
@@ -658,18 +631,11 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // 停用但說明原因(`disabledReason`,BL-185):不轉原生 disabled,改 aria-disabled + 擋觸發 + Tooltip;長相走 aria-disabled 那一組(不加 data-disabled-focusable)
     const explained = Boolean(disabled && disabledReason && !asChild)
     const reasonId = React.useId()
-    const focusable = useFocusableDisabled({ disabled: !!disabled && !explained, busy: loading, enabled: !asChild })
-    const focusableDisabled = focusable.focusableDisabled
-    // 擋觸發:可聚焦的停用(忙碌 / 握著焦點時被停用)或停用但說明原因
-    const blocked = focusableDisabled || explained
-
-    const Comp = asChild ? Slot : 'button'
     const iconSize = resolvedSize === 'lg' ? 20 : 16
 
     // 連結擺錯位置的開發提醒(button.spec.md「連結的三種樣子」的「擺錯位置時的開發提醒」,BL-432):三種樣子之一才量,
     // 非正式建置掛載後量一次、擺錯經 dsDevWarn 提醒;正式建置原樣交回 ref(./link-placement-measure.ts)。量的結果不改排版。
     const linkShape = inline ? 'inline' : standalone ? 'standalone' : resolvedVariant === 'link' ? 'button' : null
-    const elementRef = useLinkPlacementCheck(ref, linkShape)
 
     // loading 行為：spinner 永遠在 prefix 位置
     //   有 prefix icon → icon 換成 spinner（同位置，零 layout shift）
@@ -678,10 +644,12 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     // icon-only 自動 tooltip：從 props 提取 aria-label，同時保留在 DOM
     const { 'aria-label': ariaLabel, ...restProps } = props
+    const { ref: elementRef, ...held } = useFocusableDisabled({ ...restProps, disabled: !!disabled && !explained }, useLinkPlacementCheck(ref, linkShape), { enabled: !asChild, busy: loading })
+    const focusableDisabled = held['data-disabled-focusable'] === ''
 
     // Toggle 狀態：pressed 定義時自動寫入 aria-pressed + data-state。
     // 未定義時不寫入任何 toggle 屬性（按鈕為一般 action button）。
-    // 樣式由 cva data-[state=on] compoundVariants（variant × pressedTone）套用——
+    // 樣式由 cva aria-pressed compoundVariants（variant × pressedTone）套用——
     // secondary/tertiary/text 預設 pressedTone='emphasis' 走 primary-subtle，
     // pressedTone='neutral' 才走 neutral-selected family；primary/link 不定義 on 分支，傳入無效果。
     // 沒有盒子的連結不收 pressed(見上方警告),不寫 toggle 屬性
@@ -716,7 +684,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const nativeChildren = textLink ? children : (
       <>
         {loading ? (
-          <CircularProgress size={iconSize} className="text-current" />
+          <ProgressRing sizePx={iconSize} className="text-current" />
         ) : StartIcon ? (
           resolvedIconOnly && overlayBadge ? (
             // Overlay badge canonical:wrapper 貼 icon 尺寸,badge 中心對齊 icon top-right corner,
@@ -739,7 +707,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             <StartIcon size={iconSize} aria-hidden />
           )
         ) : null}
-        {hasSlotContent(children) && <span className={LABEL_SPAN_CLASS} data-button-label="">{children}</span>}
+        {hasSlotContent(children) && labelSpan(children)}
         {hasSuffix && (
           <span className="inline-flex items-center gap-1">
             {badge}
@@ -763,6 +731,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         // 「不小於自己內容」的自動下限,沒有這一條,放進橫排的按鈕會被擠到 min-width、字跑出按鈕。只有圖示的鈕(`min-w-0`)同樣不擠。
         // fill 不加:橫排兩顆 fill 靠收縮各分一半。排在 consumer className 前面 —— consumer 明寫 `shrink` / `flex-1` / `flex-auto` 照舊勝出(twMerge:`shrink` 與 `shrink-0` 同組後者勝;`flex-*` 是另一組但與 shrink 組衝突,一樣拿掉 `shrink-0`)。
         resolvedWidth === 'hug' && 'shrink-0',
+        // 直排群組裡明寫 hug:群組把每一顆拉滿(items-stretch),寬寫成 fit-content 才跟內容(button.spec.md「垂直排列」;BL-1450)
+        resolvedWidth === 'hug' && groupCtx.width === 'fill' && 'w-fit',
         className,
         // iconOnly 鐵律:padding-free + aspect-square + flex-center
         // 0 magic-number 0 公式自動正方形。詳 ICON_ONLY_BASE rationale。
@@ -784,58 +754,45 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // asChild 的 label 層放進 consumer child 裡面(wrapAsChildLabel):字的位置、整顆寬與原生相同(button.spec.md「選元素」asChild「外觀與三種一致」)。
     // 原生不包 label 的兩種這裡也不包:只有圖示(iconOnly / dismiss,ICON_ONLY_BASE 無內距)、沒有盒子的連結(inline / standalone,見上方 nativeChildren)。
     // 沒有字可包時不 clone,consumer child 原樣交給 Slot。
-    const slotLabel = asChild && !textLink && !resolvedIconOnly && React.isValidElement<{ children?: React.ReactNode }>(children)
-      ? wrapAsChildLabel(children.props.children)
-      : undefined
-    const slotChild = slotLabel !== undefined && React.isValidElement<{ children?: React.ReactNode }>(children) && slotLabel !== children.props.children
-      ? React.cloneElement(children, undefined, ...(Array.isArray(slotLabel) ? slotLabel : [slotLabel]))
-      : children
+    let slotChild = children
+    if (asChild && !textLink && !resolvedIconOnly && React.isValidElement<{ children?: React.ReactNode }>(children)) {
+      const label = wrapAsChildLabel(children.props.children)
+      if (label) slotChild = React.cloneElement(children, undefined, ...label)
+    }
+    // 兩種元素(使用端的 / 原生 button)都掛的那一份;各自的 disabled、onClick 規則不同,寫在各自那裡、排在這一份後面
+    const sharedProps = {
+      className: sharedClassName,
+      ref: elementRef,
+      'aria-label': ariaLabel,
+      'aria-busy': loading || undefined,
+      ...toggleAttrs,
+      ...unboundedAttr,
+      ...framelessActionAttr,
+    }
     const buttonEl = asChild ? (
       // Slot 分支:children 必為單一 consumer element(React.Children.only),
       // 內部 slot(loading/startIcon/badge)不渲染;不硬塞 type/disabled(consumer child 可能是 <a>)。
-      <Comp
-        className={sharedClassName}
-        ref={elementRef}
-        aria-label={ariaLabel}
-        aria-busy={loading || undefined}
+      <Slot
+        {...sharedProps}
         aria-disabled={disabled || loading || undefined}
-        onClick={disabled || loading
-          ? (e: React.MouseEvent<HTMLElement>) => { e.preventDefault(); e.stopPropagation() }
-          : slotConsumerOnClick}
-        {...toggleAttrs}
-        {...unboundedAttr}
-        {...framelessActionAttr}
+        onClick={disabled || loading ? blockActivation : slotConsumerOnClick}
         {...slotRest}
       >
         {slotChild}
-      </Comp>
+      </Slot>
     ) : (
-      <Comp
-        className={sharedClassName}
-        ref={elementRef}
+      <button
         type="button"
-        // 可聚焦的停用(見檔頭):忙碌一律、disabled 在握有焦點時 → 不轉原生 disabled;其餘照舊原生
-        disabled={focusable.nativeDisabled}
-        aria-busy={loading || undefined}
-        aria-disabled={blocked || undefined}
-        data-disabled-focusable={focusableDisabled ? '' : undefined}
-        aria-label={ariaLabel}
-        {...toggleAttrs}
-        {...unboundedAttr}
-        {...framelessActionAttr}
-        {...(blocked ? stripActivationHandlers(restProps) : restProps)}
+        {...sharedProps}
+        // 可聚焦的停用(見檔頭):忙碌一律、disabled 在握有焦點時 → 不轉原生 disabled;其餘照舊原生。停用但說明原因:一樣停得到、擋觸發
+        {...(explained ? blockedProps(held) : held)}
         // 停用但說明原因:讀屏固定念原因(consumer 自己的描述排前面)
         aria-describedby={explained ? [restProps['aria-describedby'], reasonId].filter(Boolean).join(' ') : restProps['aria-describedby']}
-        // 握有焦點與否的追蹤只在這兩個事件(consumer 的同名 handler 已在上方 spread,這裡接著呼叫)
-        onFocus={(e) => { focusable.onFocus(); restProps.onFocus?.(e) }}
-        onBlur={(e) => { focusable.onBlur(); restProps.onBlur?.(e) }}
-        // 擋掉觸發:consumer 的 onClick 已被 stripActivationHandlers 拿掉;Enter / 空白合成的 click 與表單隱含送出派來的 click 都走這一條
-        {...(blocked ? { onClick: blockActivation, onDoubleClick: blockActivation } : null)}
       >
         {nativeChildren}
         {/* 讀屏用的原因:放在按鈕裡面(hidden = display:none,不佔版面、不算進按鈕自己的名稱;同 SegmentedControl) */}
         {explained && <span id={reasonId} hidden>{disabledReason}</span>}
-      </Comp>
+      </button>
     )
 
     // 沒有文字的按鈕 + aria-label → 自動包 Tooltip（tooltip 是元件保證的行為）:icon-only,以及任何沒有字、帶 aria-label 的鈕
@@ -844,34 +801,22 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // 2026-10-28 前只看 iconOnly,圖示 + 下拉指示沒有 tooltip,稽核 L118)。
     // 不建立獨立 TooltipProvider——依賴全域 Provider，
     // 這樣所有 tooltip 共享同一組 delay 參數和 warm-up 機制
-    const hasVisibleLabel = children != null && children !== false && children !== ''
-    // 停用但說明原因:Tooltip 說原因;沒有字的鈕名稱本來就只在 Tooltip 裡,同一顆先寫名稱、下一行寫原因(同 SegmentedControl 只有圖示的停用項)
-    if (explained) {
-      const nameInTooltip = (resolvedIconOnly || !hasVisibleLabel) && typeof ariaLabel === 'string'
-      return (
-        <Tooltip>
-          <TooltipTrigger asChild>{buttonEl}</TooltipTrigger>
-          <TooltipContent>
-            {nameInTooltip ? (
-              <>
-                <span className="block">{ariaLabel}</span>
-                <span className="block">{disabledReason}</span>
-              </>
-            ) : disabledReason}
-          </TooltipContent>
-        </Tooltip>
-      )
-    }
-    if ((resolvedIconOnly || !hasVisibleLabel) && typeof ariaLabel === 'string' && !asChild) {
-      return (
-        <Tooltip>
-          <TooltipTrigger asChild>{buttonEl}</TooltipTrigger>
-          <TooltipContent>{ariaLabel}</TooltipContent>
-        </Tooltip>
-      )
-    }
-
-    return buttonEl
+    const nameInTooltip = (resolvedIconOnly || !hasVisibleLabel) && typeof ariaLabel === 'string' && !asChild
+    if (!explained && !nameInTooltip) return buttonEl
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>{buttonEl}</TooltipTrigger>
+        <TooltipContent>
+          {/* 停用但說明原因:Tooltip 說原因;沒有字的鈕名稱本來就只在 Tooltip 裡,同一顆先寫名稱、下一行寫原因(同 SegmentedControl 只有圖示的停用項) */}
+          {!explained ? ariaLabel : nameInTooltip ? (
+            <>
+              <span className="block">{ariaLabel}</span>
+              <span className="block">{disabledReason}</span>
+            </>
+          ) : disabledReason}
+        </TooltipContent>
+      </Tooltip>
+    )
   }
 )
 Button.displayName = 'Button'
@@ -900,7 +845,7 @@ export const buttonMeta = {
     md: { fieldHeight: 32, iconSize: 16, typography: 'body' },
     lg: { fieldHeight: 36, iconSize: 20, typography: 'body-lg' },
   },
-  // 'pressed' = toggle on 持續態(data-[state=on],emphasis 淡藍底/neutral 灰底;2026-07-07 meta 詞彙統一補列)
+  // 'pressed' = toggle on 持續態(aria-pressed,emphasis 淡藍底/neutral 灰底;2026-07-07 meta 詞彙統一補列)
   // 'loading' = CircularProgress spinner 取代 startIcon + aria-busy + click guard(2026-07-14 deep-audit
   // 補列,原漏 → auto-compile 生成矩陣缺 loading;對齊 anatomy StateBehavior Loading 行 + tsx loading 分支)
   states: ['default', 'hover', 'active', 'pressed', 'loading', 'focus-visible', 'disabled'],

@@ -1,5 +1,5 @@
 # 多包 / 多步工作流程
-> **v35(2026-12-25)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
+> **v37(2026-12-27)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走,只寫在這裡。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
 
 ## 適用
 
@@ -15,8 +15,8 @@
 
 - 本機只跑「本機檢查」列的(有 CI 時要瀏覽器的交 CI)。
 - 不用 `rm`、寫完整路徑;被 hook、分類器或沙箱擋就停下回報,不繞過。
-- 途中新發現預設只記錄、排下一版;排這一版要在 orderReason 寫分診依據(AGENTS.md「分診與預算」)。
-- 模型不高於協調者,投入程度照工作內容寫明:重跑檢查、拍圖、收檔 = 低到中;規格寫清楚的實作 = 高;找根因、規格衝突、user 看得到的畫面、核對 = 同協調者。
+- 途中新發現預設只記錄、排下一版;排這一版要在 orderReason 寫分診依據(AGENTS.md「分診與預算」)。同一個錯的同類不算新發現,一起修。
+- 模型不高於協調者,投入程度照工作內容寫明:重跑檢查、拍圖、收檔 = 低到中,只讀、不找根因的派不載規則的代理(如 Explore);規格寫清楚的實作 = 高;找根因、規格衝突、user 看得到的畫面、核對 = 同協調者。
 - 交件前記花費(DS repo 專用):`scripts/tools/agent-token-readback.mjs --usage-for=<草稿或報告> --since=<開工> --until=<交件>`。
 - 派工單或協調者訊息跟本檔衝突 → 先回報,不照做。
 
@@ -52,7 +52,7 @@
 
 ## 合回點
 
-本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前跑一次 `--merge-point --cheap-static --run`,它照「本機檢查」挑划算的先跑,印「這次不用先在本機跑」就直接推送)→ 推送 → 讀回 CI。上一輪 CI 還沒讀完不推新版,後面的包先在本機合好、收成下一次推送。全套只在 CI 跑:草稿 PR 依改動選 job,合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)與發版同意,本機全套抓得到的 CI 都抓得到(見「依據」)。CI 紅:先找根因 → 修 → 再驗 → 只推修正、不夾下一包(新紅才不會被延續的紅淹沒)。推最後一輪前先清空 `npm run release:status` 的 pr-checks(含升版號)。本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)。
+本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前跑一次 `--merge-point --cheap-static --run`,它照「本機檢查」挑划算的先跑,印「這次不用先在本機跑」就直接推送)→ 推送 → 讀回 CI。上一輪 CI 還沒讀完不推新版,後面的包先在本機合好、收成下一次推送。全套只在 CI 跑:草稿 PR 依改動選 job,合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)與發版同意。CI 紅:先找根因 → 修 → 再驗 → 只推修正、不夾下一包(新紅才不會被延續的紅淹沒)。推最後一輪前先清空 `npm run release:status` 的 pr-checks(含升版號)。本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)。
 
 發版說明的登記照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。
 
@@ -76,7 +76,7 @@ DS repo 專用。對使用者說了完成時間就當場記帳(`scripts/tools/ag
 
 ## 依據
 
-歷次量測(輕做法對重流程、本機對 CI)→ historical-bugs.md「多包 / 多步工作流程的依據與舊版本列」;首版 `governance/planning/2026-11-20-work-process-evidence.md`(DS repo 專用)。
+歷次量測:historical-bugs.md「多包 / 多步工作流程的依據與舊版本列」;首版 `governance/planning/2026-11-20-work-process-evidence.md`(DS repo 專用)。
 
 ## 迭代
 
@@ -88,4 +88,4 @@ DS repo 專用。對使用者說了完成時間就當場記帳(`scripts/tools/ag
 
 | 版本 | 日期 | 改了什麼 | 證據 |
 |---|---|---|---|
-| v35 | 2026-12-25 | 逐狀態對照在本機拍 | `governance/planning/2026-12-25-work-process-evidence-v35.md` |
+| v37 | 2026-12-27 | 同類不算新發現 | `governance/planning/2026-12-27-work-process-evidence-v37.md` |

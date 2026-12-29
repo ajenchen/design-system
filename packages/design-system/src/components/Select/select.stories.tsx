@@ -127,7 +127,7 @@ export const HugWidth: Story = {
       <ExampleStack className="max-w-md">{/* width-container-allow: 有說明文字的範例排版欄 —— 用 ExampleStack 疊標題旁、篩選列、表單三段範例,欄寬是文件排版,不是表單的最大寬 */}
         <ExampleSection title="標題旁，貼合內容">
           <div className="flex items-center justify-between gap-[var(--layout-space-tight)]">
-            <h4 className="text-body-lg font-medium text-foreground">商品清單</h4>
+            <h4 className="shrink-0 text-body-lg font-medium text-foreground">商品清單</h4>
             <Select width="hug" size="sm" options={statusOptions} value={view} onChange={setView} aria-label="顯示的庫存狀態" />
           </div>
         </ExampleSection>

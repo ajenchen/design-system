@@ -10,7 +10,7 @@
  *   - 第六節「判斷標準」:沒有任何一組給 `overflow` = **末端溢出**(預設):整條一顆「⋯」在最末端,選單裡依群組用分隔線分段;
  *     任一組給了 `overflow` = **群組溢出**:各組收進自己的觸發鈕(圖示表達那一群、讀屏名稱帶群組名),⋯ 不出現(「不與末端溢出混用」)。
  *   - 第五節:群組之間自動放 `ButtonDivider`(理由 1 群組溢出右側 / 理由 2 兩側同類;產品分的群就是功能分群,理由 4 的兩個功能域 = 兩組各自的內容)。
- *     沒有觸發鈕的組整組收起時,它前面那條線一起藏(`registerDivider`,不留孤立的線)。
+ *     收到線的左邊、或它後面那一組沒有看得見的東西時,那條線一起藏(`registerDivider`,不留孤立的線;「⋯」不算)。
  *   - 第七節「量法」:收合只有一份 = `hooks/use-overflow-items.ts` `useOverflowCollapse`(本檔只是把它接好;priority / 群組代表 /
  *     常駐觸發鈕 / 只剩圖示 / 換成下拉鈕 / 收完仍放不下全部是那支 hook 的既有行為)。
  * ChromeHeader 不收合(header-canonical.spec.md「Layer 3」`contentRowRef` 那段的界線):標題列要收合 = 把 `<Toolbar>` 放進 ChromeHeader 的 children。
@@ -31,7 +31,7 @@
  * (3) 資料形狀不同:頁首是固定插槽(標題 / 分頁 / 左格),工具列是「一串有分群與先後的項目 + 收起時的選單項」。
  *
  * ── API(照 Calendar 工具列零件的既有寫法:`CalendarToolbarItem` priority / menuItem、`CalendarOverflowMenu` 固定項目 = 常駐)──
- *   <Toolbar aria-label>                      工具列本身(ButtonGroup + role="toolbar" / 不足 3 顆 "group";寬由外面給,自己 flex-1 min-w-0)
+ *   <Toolbar aria-label>                      工具列本身(ButtonGroup + role="toolbar" / 不足 3 顆 "group";寬由外面給,自己 flex-1,最窄見下方 `Toolbar`)
  *     <ToolbarGroup overflow?>                一組(不畫 DOM;第二組起前面自動一條分隔線)。overflow = 這組自己的收合鈕
  *       <ToolbarItem priority menuItem>       一顆會收的項目(element 子項 = 直接接上;函式子項 = 拿到 iconOnly / menu 與 itemProps 自己接)
  *     <ToolbarOverflowMenu>                   末端「⋯」放固定項目時才需要放(放了 = 常駐);沒放 = 末端溢出模式下 Toolbar 自己接一顆,收了東西才出現
@@ -48,13 +48,14 @@
  * - Overflow 圖示 = MoreVertical(ui-development.md「Icon canonical」Overflow)
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { Slot } from '@radix-ui/react-slot'
 import { MoreVertical, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider, ButtonGroup } from '@/design-system/components/Button/button-group'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { useOverflowCollapse, type UseOverflowCollapseResult } from '@/design-system/hooks/use-overflow-items'
+import { useOverflowCollapse, useOverflowMenuOpen, type UseOverflowCollapseResult } from '@/design-system/hooks/use-overflow-items'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
@@ -117,13 +118,17 @@ export type ToolbarProps = Omit<React.HTMLAttributes<HTMLDivElement>, 'role' | '
 /**
  * 工具列本身。名稱必給,型別層二擇一 —— W3C APG Toolbar:有看得見的標題時「it is referenced by aria-labelledby on the toolbar element」,
  * 否則「the toolbar element has a label provided by aria-label」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。
- * 寬不能由內容決定(收合要量「給它多寬」):本身 `flex-1 min-w-0`,放在 ChromeHeader / 任何橫排裡會拿剩下的寬。
+ * 收合量的是「外面給它多寬」:本身 `flex-1`,放在 ChromeHeader / 任何橫排裡會拿剩下的寬;外層依內容寬時,跟外層要的一直是全部攤開那麼寬(action-bar.spec.md 七);
+ * 同一排有會縮、寫了下限的(標題、搜尋框的 `flex-1 min-w-*`、下拉的 `min-w-*`)時,它們先縮到下限,按鈕才收;沒寫下限的照瀏覽器對半分。
+ * 最窄 = 收到底還留著的那幾顆加起來(`--action-bar-min-size`,`useOverflowCollapse` 量好寫上來;還沒量到時先照一顆的寬):旁邊的欄位、搜尋框起始寬
+ * 加起來已經滿的時候,由它們讓。最窄是 0 會分到 0 寬、收合量不到,按鈕直排疊到外面。容器比這還窄時不超過容器(`min(100%, …)`);
+ * 最窄寬寫 min-content 也不行:不折行的那種(BulkActionBar)會變成全部按鈕加起來,一顆都收不了。
  */
 export const Toolbar = React.forwardRef<HTMLDivElement, ToolbarProps>(function Toolbar(
   { children, className, size = 'sm', labels: labelsOverride, onKeyDownCapture, onFocusCapture, ...props },
   ref,
 ) {
-  const collapse = useOverflowCollapse<HTMLDivElement>()
+  const collapse = useOverflowCollapse<HTMLDivElement>({ hiddenByProductOnly: true })
   const labels = useI18nLabels('toolbar', TOOLBAR_DEFAULT_LABELS, labelsOverride)
   // 攤平 Fragment:要看到直屬的 ToolbarGroup / ToolbarOverflowMenu 才能放線、判模式
   const flat = flattenChildren(children)
@@ -143,10 +148,10 @@ export const Toolbar = React.forwardRef<HTMLDivElement, ToolbarProps>(function T
     keyboardRef(el)
   }, [containerRef, keyboardRef]), ref)
 
-  let ordinal = 0
+  let groupIndex = 0
   const content = flat.map((child, i) => {
     if (!isGroup(child)) return child
-    const value = ordinal++
+    const value = groupIndex++
     return <ToolbarGroupOrdinalContext.Provider key={child.key ?? `g${i}`} value={value}>{child}</ToolbarGroupOrdinalContext.Provider>
   })
 
@@ -158,7 +163,7 @@ export const Toolbar = React.forwardRef<HTMLDivElement, ToolbarProps>(function T
         data-toolbar=""
         data-toolbar-mode={mode}
         data-toolbar-overflowing={collapse.overflowsAfterCollapse ? '' : undefined}
-        className={cn('flex-1 min-w-0', className)}
+        className={cn('flex-1', size === 'md' ? 'min-w-[min(100%,var(--action-bar-min-size,var(--field-height-md)))]' : 'min-w-[min(100%,var(--action-bar-min-size,var(--field-height-sm)))]', className)}
         onKeyDownCapture={(e) => { onKeyDownCapture?.(e); keyboard.onKeyDownCapture(e) }}
         onFocusCapture={(e) => { onFocusCapture?.(e); keyboard.onFocusCapture(e) }}
         {...props}
@@ -166,7 +171,7 @@ export const Toolbar = React.forwardRef<HTMLDivElement, ToolbarProps>(function T
         {/* 裡面的單選分段(SegmentedControl)改當工具列的控件(W3C APG Toolbar 範例的 radio group https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/ ;ToolbarRadiosContext) */}
         <ToolbarRadiosContext.Provider value={keyboard.role}>
           {content}
-          {mode === 'end' && !hasProductMenu && <EndOverflowMenu />}
+          {mode === 'end' && !hasProductMenu && <OverflowMenu />}
         </ToolbarRadiosContext.Provider>
       </ButtonGroup>
     </ToolbarContext.Provider>
@@ -199,22 +204,22 @@ export interface ToolbarGroupProps {
 /** 一組。不畫 DOM(項目要是工具列的直屬子項,hook 才量得到);第二組起前面自動一條 ButtonDivider */
 export function ToolbarGroup({ overflow, children }: ToolbarGroupProps) {
   const ctx = useToolbarContext('ToolbarGroup')
-  const ordinal = React.useContext(ToolbarGroupOrdinalContext)
+  const groupIndex = React.useContext(ToolbarGroupOrdinalContext)
   const id = React.useId()
-  const group = ctx.mode === 'group' ? `g${ordinal}${id}` : END_GROUP
-  const value = React.useMemo(() => ({ group, section: ordinal }), [group, ordinal])
-  // 沒有觸發鈕的組(群組溢出模式):整組收起時前面那條線一起藏 —— 有觸發鈕的組有群組代表、永遠不會整組收起
-  const registersDivider = ctx.mode === 'group' && overflow == null
+  const group = ctx.mode === 'group' ? `g${groupIndex}${id}` : END_GROUP
+  const value = React.useMemo(() => ({ group, section: groupIndex }), [group, groupIndex])
+  // 前面那條線交給收合程式:左邊、或這一組收到沒有看得見的東西時一起藏(末端溢出全部的組共用一個群組名,線要有自己的名字)
+  const line = ctx.mode === 'group' ? group : `${groupIndex}${id}`
   return (
     <ToolbarGroupContext.Provider value={value}>
-      {ordinal > 0 && (
+      {groupIndex > 0 && (
         <ButtonDivider
-          ref={registersDivider ? ctx.collapse.registerDivider(group) : undefined}
-          data-toolbar-divider={registersDivider ? group : undefined}
+          ref={ctx.collapse.registerDivider(line)}
+          data-toolbar-divider={line}
         />
       )}
       {children}
-      {overflow && <GroupOverflowMenu group={group} overflow={overflow} />}
+      {overflow && <OverflowMenu group={group} overflow={overflow} />}
     </ToolbarGroupContext.Provider>
   )
 }
@@ -244,7 +249,7 @@ export interface ToolbarItemProps {
   fallback?: 'iconOnly' | 'menu'
   /**
    * 一個元素(直接接上,例 `<Button …/>`),或函式(拿到此刻的樣子與 itemProps,自己接到真正的元素上)。
-   * 暫時不要這一顆:元素子項在它身上寫 `hidden`;函式子項就整個 `ToolbarItem` 不畫(從外面看不到它裡面的 `hidden`)。
+   * 暫時不要這一顆:在它身上寫 `hidden`,或整個 `ToolbarItem` 不畫。
    */
   children: React.ReactElement | ((state: ToolbarItemRenderState) => React.ReactNode)
 }
@@ -259,14 +264,12 @@ export function ToolbarItem({ priority, menuItem, fallback, children }: ToolbarI
   const [index] = React.useState(ctx.allocate)
   const register = ctx.collapse.registerItem(index, { priority, group, iconOnlyFallback: fallback === 'iconOnly', menuFallback: fallback === 'menu' })
   const elRef = React.useRef<HTMLElement | null>(null)
-  // 產品自己寫了 hidden 的不登記:收起時 hook 也寫 hidden,先收起、產品才藏的話,從 DOM 分不出是誰藏的,變寬時會把它打開
-  const hiddenByProduct = React.isValidElement<{ hidden?: boolean }>(children) && Boolean(children.props.hidden)
   const ref = React.useCallback((el: HTMLElement | null) => {
     elRef.current = el
-    if (!hiddenByProduct) register(el)
-  }, [register, hiddenByProduct])
+    register(el)
+  }, [register])
   // 每次畫完把最新的 menuItem 交給選單(開著時通知它重畫);卸下時拿掉 —— 同 CalendarToolbarItem
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     ctx.entries.map.set(index, { el: elRef.current, menuItem, group, section })
     for (const notify of ctx.entries.listeners) notify()
     return () => { ctx.entries.map.delete(index) }
@@ -288,8 +291,9 @@ export function ToolbarItem({ priority, menuItem, fallback, children }: ToolbarI
 function OverflowMenuBody({ group, fixed, pinned }: { group: string; fixed: React.ReactNode; pinned: boolean }) {
   const ctx = useToolbarContext('Toolbar')
   const [, rerender] = React.useReducer((n: number) => n + 1, 0)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     ctx.entries.listeners.add(rerender)
+    rerender() // 選單開著時整塊藏起再打開(React `Activity`):每一顆藏起時拿掉、打開時比這裡先交回來 → 補看一次,不然選單是空的
     return () => { ctx.entries.listeners.delete(rerender) }
   }, [ctx.entries])
   const collapsed = ctx.collapse.overflowIndicesOf(group)
@@ -312,52 +316,29 @@ function OverflowMenuBody({ group, fixed, pinned }: { group: string; fixed: Reac
   )
 }
 
+/** 收合鈕與它的選單:群組溢出(給 `overflow`)與末端「⋯」(產品放的 ToolbarOverflowMenu、Toolbar 自己接上的)同一份 */
 // @overlay-open-skip: 收合鈕的選單只在有收起時才有內容;打開的樣子由 dropdown-menu.stories.tsx 負責
-function GroupOverflowMenu({ group, overflow }: { group: string; overflow: ToolbarGroupOverflow }) {
-  const ctx = useToolbarContext('ToolbarGroup')
-  const pinned = flattenChildren(overflow.children).length > 0
+function OverflowMenu({ group = END_GROUP, overflow, fixed = overflow?.children }: { group?: string; overflow?: ToolbarGroupOverflow; fixed?: React.ReactNode }) {
+  const ctx = useToolbarContext('ToolbarOverflowMenu')
+  const pinned = flattenChildren(fixed).length > 0
+  const menu = useOverflowMenuOpen(!pinned && ctx.collapse.overflowIndicesOf(group).length === 0)
   return (
-    <DropdownMenu>
+    <DropdownMenu {...menu}>
       <DropdownMenuTrigger asChild>
         <Button
           ref={ctx.collapse.registerTrigger(group, { pinned })}
           variant="text"
           size={ctx.size}
           iconOnly
-          startIcon={overflow.icon}
-          aria-label={overflow.label}
+          startIcon={overflow?.icon ?? MoreVertical}
+          aria-label={overflow?.label ?? ctx.labels.more}
           data-toolbar-trigger={group}
           data-toolbar-pinned={pinned ? '' : undefined}
         />
       </DropdownMenuTrigger>
       {/* 群組溢出接在那一群後面:選單往起點對齊(同 action-bar.stories.tsx「群組溢出」範例 align="start") */}
-      <DropdownMenuContent align="start">
-        <OverflowMenuBody group={group} fixed={overflow.children} pinned={pinned} />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-/** 末端「⋯」(產品放的 ToolbarOverflowMenu 與 Toolbar 自己接上的同一份) */
-function EndOverflowMenu({ fixed }: { fixed?: React.ReactNode }) {
-  const ctx = useToolbarContext('ToolbarOverflowMenu')
-  const pinned = flattenChildren(fixed).length > 0
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          ref={ctx.collapse.registerTrigger(END_GROUP, { pinned })}
-          variant="text"
-          size={ctx.size}
-          iconOnly
-          startIcon={MoreVertical}
-          aria-label={ctx.labels.more}
-          data-toolbar-trigger={END_GROUP}
-          data-toolbar-pinned={pinned ? '' : undefined}
-        />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <OverflowMenuBody group={END_GROUP} fixed={fixed} pinned={pinned} />
+      <DropdownMenuContent align={overflow ? 'start' : 'end'}>
+        <OverflowMenuBody group={group} fixed={fixed} pinned={pinned} />
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -373,5 +354,5 @@ export interface ToolbarOverflowMenuProps {
 
 /** 末端「⋯」(第六節「末端溢出」:一個溢出按鈕,在操作列絕對末端)。放在 Toolbar 的最後一個;放了 Toolbar 就不接自己的,一列只有一顆 */
 export function ToolbarOverflowMenu({ children }: ToolbarOverflowMenuProps) {
-  return <EndOverflowMenu fixed={children} />
+  return <OverflowMenu fixed={children} />
 }

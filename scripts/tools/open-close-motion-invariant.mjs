@@ -2,6 +2,7 @@
 /**
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**怎麼收尾 —— 關閉後的樣子由 CSS 保持**」
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**何時播 —— 只在 `motion-safe:` 底下宣告動畫**」
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「畫面照樣是直接消失:一關就透明而且 `visibility: hidden`(讀屏讀不到、點不到、拿不到焦點),沒有東西在動。」
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#展開箭頭跟它打開的東西同步 「**規則**:會跟著開合狀態旋轉的箭頭,旋轉的**時長與曲線**跟它打開的那個東西相同,兩者一起開始、一起停。」
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:開著的浮層換尺寸 「外框在 `--motion-duration-surface` 250ms 內從舊寬滑到新寬,曲線 `--motion-easing-standard`(兩頭緩:開始慢、中間快、結束慢),中心不動、左右同時長 / 收。只宣告在 `motion-safe:` 底下」
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:開著的浮層換尺寸 「寬度不另外過渡(打開時不會從 0 寬長出來)」
@@ -24,7 +25,7 @@
  *   紅: --selftest 對每個成員注入舊形狀 —— 把關閉狀態的填充模式強制改回 none(= 終態只靠 JS 補丁,待辦總帳 T6 修前)、
  *       在減少動態底下用更高權重重新宣告動畫(= T7 修前「守衛輸給 data-[state=…] 權重」)、把進場 keyframe 換成空的(= 進場有跑但看不出來,
  *       T10 修前幾何判準對不上的樣子)、箭頭過渡改成 0.5s、減少動態下讓箭頭轉 —— E1 / E2 / R1 / N1 / C1 / C2 / R2 各自必須紅,少一條沒紅 → exit 1;
- *       換寬那一則另注入(只在那一則的頁面):曲線改 linear(W1)、置中改成只往右長(translate 0 -50%,W1b)、減少動態下宣告寬度過渡(W2)、
+ *       換寬那一則另注入(只在那一則的頁面):曲線改 linear(W1)、置中改成只往右長(左外距固定,W1b)、減少動態下宣告寬度過渡(W2)、
  *       `@starting-style` 把寬設 0(打開那一下從 0 寬長出來,W3)—— W1 / W1b / W2 / W3 各自必須紅;
  *       修前的建置(68d7860d)直接跑本閘:E1 / E2 / R1 全紅(證據見待辦總帳 T6 / T7 列);1ef86547 的建置:E0[Popover]、N1[Tooltip ×2]、
  *       C1 / C2(箭頭時長或曲線與內容不同)紅
@@ -50,6 +51,8 @@
  *   E2 從動畫結束到目標被卸載 / 隱藏,每一個 rAF 取樣都看不見(且至少取到一格,否則儀器失效)
  *   R0 前提:matchMedia('(prefers-reduced-motion: reduce)') 為真;開與關都完成(目標出現、之後被卸載或隱藏)
  *   R1 整個開 → 關的過程,目標元素上沒有任何開合動畫(overlay-enter / overlay-exit / collapsible-* / accordion-*)開始
+ *   R3 (浮層)減少動態時收起後多留的那一格(overlay-hold,BL-1473)真的有,而且那一格已經看不見 —— 看得見就是閃一下。
+ *      成員寫了 `lingers: false`(名片)就反過來:關閉當下就拿掉,一格都不留(motion.spec.md「浮層收起後多留看不見的一格才卸載」)
  *   R2 (有箭頭的成員)開與關之間箭頭的角度確實換了(前提),而且箭頭上沒有任何旋轉過渡開始(transitionrun)
  *   E0 關閉後目標被卸載 / 隱藏之前,每個目標都播了收起動畫(收起動畫數 ≥ 成員宣告的 exits);沒播就卸載 = 紅(產品裁決)
  *   N0 前提:目標打開了,而且(有指定時)打開狀態就是要量的那一種(例 Tooltip `delayed-open`);一次都沒開過 = 儀器失效。
@@ -64,9 +67,9 @@
  *
  * Run: `node scripts/tools/open-close-motion-invariant.mjs`(讀 `<cwd>/storybook-static`;`--build=<dir>` 換建置;`--selftest` 跑對照組)
  */
-import { join, dirname, resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, exitOnBrowserLaunchFailure } from '../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, exitOnBrowserLaunchFailure } from '../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -88,7 +91,7 @@ const DS = 'packages/design-system/src'
 requireFreshStorybookBuild(BUILD, [
   `${DS}/tokens/motion`, `${DS}/styles/base.css`, `${DS}/styles/tokens.css`, `${DS}/lib/utils.ts`,
   `${DS}/components/TreeView/tree-view.tsx`, `${DS}/components/Accordion/accordion.tsx`, `${DS}/components/AgentPanel/agent-panel.tsx`,
-  `${DS}/components/Dialog/dialog.tsx`, `${DS}/components/Dialog/dialog.stories.tsx`, `${DS}/components/Sheet/sheet.tsx`, `${DS}/components/FileViewer/file-viewer.tsx`,
+  `${DS}/components/Dialog/dialog.tsx`, `${DS}/components/Dialog/dialog.stories.tsx`, `${DS}/components/Sheet/sheet.tsx`, `${DS}/lib/modal-parts.tsx`, `${DS}/components/FileViewer/file-viewer.tsx`,
   `${DS}/components/Popover/popover.tsx`, `${DS}/components/Tooltip/tooltip.tsx`, `${DS}/components/HoverCard/hover-card.tsx`,
   `${DS}/components/DropdownMenu/dropdown-menu.tsx`, `${DS}/components/Select/select.tsx`,
 ])
@@ -105,6 +108,7 @@ async function tagChevron(page, trigger) {
   await trigger.locator('svg').last().evaluate((el) => { el.setAttribute('data-motion-probe-chevron', ''); el.setAttribute('data-motion-probe-angle', getComputedStyle(el).rotate) })
   return trigger
 }
+const isOverlay = (m) => m.target === PORTALED || m.target === POPPER
 const MEMBERS = [
   {
     key: 'TreeView', story: 'design-system-components-treeview-展示--file-browser', target: '[data-tree-children]', exits: 1,
@@ -169,7 +173,7 @@ const MEMBERS = [
       // 同一格、但「同一次派送裡排下的第二個同長計時器晚 LATE_TIMER_MS 才跑」(2026-11-29,BL-076):慢的 CI runner 上兩個同時到期的計時器
       // 之間會插進一次 React 繪製 —— 外層 Tooltip 先開、內容掛上,沒截斷的 Tag 自己那顆(open={false})的計時器才到期,它派送的 tooltip.open
       // 把外層關掉(db85ff22 / 768b77b5 的「8 秒內找不到開著的目標」)。本機快的時候兩個計時器連著跑、碰不到,這一格把那個順序固定下來,
-      // 與機器快慢無關(M32 第四問)。修前(tooltip.tsx 沒有 TooltipSuppressedContext):打開後被關掉 → N0 紅(產品裁決);修後只剩外層一個計時器 → 綠。
+      // 與機器快慢無關(M32 第四問)。修前(tooltip.tsx 不分壓住的提示):打開後被關掉 → N0 紅(產品裁決);修後只剩外層一個計時器 → 綠。
       { label: 'delayed-open・計時器晚到', state: 'delayed-open', story: 'design-system-components-tooltip-展示--non-button-trigger', lateTimers: true,
         open: (p) => p.locator('#storybook-root [data-tag-root][data-state]').first().hover() },
       // 焦點打開 → instant-open(先 Esc 收掉預設開著的那一個,再把焦點放到觸發點上)
@@ -179,7 +183,7 @@ const MEMBERS = [
     ],
   },
   {
-    key: 'HoverCard', story: 'design-system-internal-hovercard-展示--link-preview', target: POPPER, exits: 1,
+    key: 'HoverCard', story: 'design-system-internal-hovercard-展示--link-preview', target: POPPER, exits: 1, lingers: false,
     // 鍵盤聚焦觸發點 → 等開啟延遲後打開(Radix HoverCard 聚焦即排程開啟)
     prepare: async (p) => { await p.locator('a[data-state]').first().focus() },
     close: (p) => p.keyboard.press('Escape'),
@@ -265,7 +269,7 @@ const INSTRUMENT = () => {
     const area = +(w * h).toFixed(1)
     return { gone: false, area, opacity: +opacity.toFixed(3), height: +r.height.toFixed(2), visible: area > 1 && opacity > 0.01 }
   }
-  const state = { armed: false, target: '', starts: [], ends: [], tracked: [], enters: [], chevronRuns: [], opened: [], lateTimers: [] }
+  const state = { armed: false, target: '', starts: [], ends: [], tracked: [], enters: [], holds: [], chevronRuns: [], opened: [], lateTimers: [] }
   window.__motionProbe = state
   const matches = (el) => !!state.target && el instanceof Element && el.matches(state.target)
   // 目標「曾經開過」的帳(2026-11-29,BL-076):開了又在下一次輪詢前被關掉 / 卸載,輪詢看不到 —— 那不是「沒打開」(儀器失效),
@@ -304,6 +308,7 @@ const INSTRUMENT = () => {
     }
   }
   orig.call(window, 'animationstart', (e) => {
+    if (state.armed && e.animationName === 'overlay-hold' && matches(e.target)) state.holds.push(visibility(e.target))
     if (!state.armed || !FAMILY.test(e.animationName) || !matches(e.target)) return
     const rec = { name: e.animationName, tag: e.target.tagName, state: e.target.getAttribute('data-state'), t: +performance.now().toFixed(1),
       timing: animTiming(e.target, e.animationName), chevron: chevronTiming() }
@@ -375,6 +380,7 @@ const INSTRUMENT = () => {
   window.__motionProbeReport = () => ({
     reduce: matchMedia('(prefers-reduced-motion: reduce)').matches,
     starts: state.starts,
+    holds: state.holds,
     ends: state.ends.map(({ el, ...rest }) => ({ ...rest, visibleSamples: rest.samples.filter((s) => s.visible).length, sampleCount: rest.samples.length, maxHeight: Math.max(0, ...rest.samples.map((s) => s.height)), maxOpacity: Math.max(0, ...rest.samples.map((s) => s.opacity)), samples: undefined })),
     // 進場:第一格 vs 現在(呼叫時已停下來)的樣子
     enters: state.enters.map(({ el, ...rest }) => ({ ...rest, rest: el.isConnected ? look(el) : null })),
@@ -434,7 +440,7 @@ const BREAK_RESIZE = ({ story }) => {
     const style = document.createElement('style')
     style.id = '__selftest_resize'
     style.textContent = `@media (prefers-reduced-motion: no-preference){
-  body > [role="dialog"]{transition-timing-function:linear !important;translate:0 -50% !important}
+  body > [role="dialog"]{transition-timing-function:linear !important;margin-left:50% !important;margin-right:0 !important}
 }
 @media (prefers-reduced-motion: reduce){
   body > [role="dialog"]{transition:max-width .25s linear !important}
@@ -549,6 +555,13 @@ async function runMember(m, mode) {
     if (!closed) return instrument.push(`${tag} R0 關閉之後 8 秒內目標仍開著(開關沒完成)`)
     ck(`R1${tag} 減少動態:開與關都沒有播任何開合動畫`, rep.starts.length === 0,
       rep.starts.length ? rep.starts.map((s) => `${s.name}@${s.state}`).join(', ') : '0 個')
+    if (m.lingers === false) {
+      const kept = [...rep.holds.map(() => 'overlay-hold'), ...rep.starts.filter((s) => s.state === 'closed').map((s) => s.name)]
+      ck(`R3${tag} 減少動態:關閉當下就拿掉,一格都不留`, kept.length === 0, kept.length ? `收起後還在播 ${kept.join(', ')}` : '0 格')
+    } else if (isOverlay(m)) {
+      const seen = rep.holds.filter((v) => v.visible).length
+      ck(`R3${tag} 減少動態:收起後多留的那一格已經看不見`, rep.holds.length >= m.exits && !seen, `${rep.holds.length} 格(應至少 ${m.exits}),看得見的 ${seen} 格`)
+    }
     if (m.chevron) {
       // 關的那一下標記的箭頭:點之前(開著)與之後(關了)的角度必須不同,否則根本沒量到「換角度」
       const [angleOpen, angleClosed] = await page.evaluate(() => { const el = document.querySelector('[data-motion-probe-chevron]'); return el ? [el.getAttribute('data-motion-probe-angle'), getComputedStyle(el).rotate] : [null, null] })
@@ -702,7 +715,7 @@ try {
   }
 } finally {
   await page?.close().catch(() => null)
-  await browser.close().catch(() => null)
+  await closeBrowserBetweenRounds(browser).catch(() => null)
   await Promise.race([server.stop(), new Promise((r) => setTimeout(r, 3_000).unref?.())]).catch(() => null)
 }
 
@@ -716,7 +729,7 @@ const members = MEMBERS.filter((m) => !ONLY || m.key.includes(ONLY))
 if (SELFTEST) {
   const missed = []
   for (const m of members) {
-    const ids = ['E1', 'E2', 'R1', ...(m.chevron ? ['C1', 'R2'] : [])]
+    const ids = ['E1', 'E2', 'R1', ...(m.chevron ? ['C1', 'R2'] : []), ...(isOverlay(m) ? ['R3'] : [])]
     for (const id of ids) {
       const r = results.find((x) => x.名.startsWith(`${id}[${m.key}]`))
       if (!r || r.通過) missed.push(`${id}[${m.key}]`)
@@ -735,7 +748,7 @@ if (SELFTEST) {
       if (red < want) missed.push(`${id}[${RESIZE.key}](${red}/${want} 紅)`)
     }
   }
-  if (missed.length === 0) { console.log(`\n✓ selftest:舊形狀讓 ${members.length} 個成員的 E1 / E2 / R1 / N1(每種打開方式)全紅,有箭頭的成員 C1 / C2 / R2 也紅,換寬的 W1 / W1b / W2 / W3 也紅,量具會紅`); process.exit(0) }
+  if (missed.length === 0) { console.log(`\n✓ selftest:舊形狀讓 ${members.length} 個成員的 E1 / E2 / R1 / N1(每種打開方式)全紅,浮層的 R3、有箭頭的成員 C1 / C2 / R2 也紅,換寬的 W1 / W1b / W2 / W3 也紅,量具會紅`); process.exit(0) }
   console.log(`\n✗ selftest:${missed.join(', ')} 沒有紅 —— 那幾條量具沒在量它宣稱的東西,綠燈不能當證據`)
   process.exit(1)
 }

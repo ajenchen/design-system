@@ -259,18 +259,9 @@ interface Placement<E extends CalendarLayoutEvent> {
 
 /** 最低的空車道:這條車道在 from…to 每一欄都還空著(calendar.spec.md「跨日長條」車道分配那條) */
 function lowestFreeLane(occupied: boolean[][], from: number, to: number): number {
-  for (let lane = 0; ; lane++) {
-    const row = occupied[lane]
-    if (row === undefined) return lane
-    let free = true
-    for (let col = from; col <= to; col++) {
-      if (row[col]) {
-        free = false
-        break
-      }
-    }
-    if (free) return lane
-  }
+  let lane = 0
+  while (occupied[lane]?.slice(from, to + 1).some(Boolean)) lane++
+  return lane
 }
 
 /**
@@ -359,16 +350,12 @@ export function layoutMonth<E extends CalendarLayoutEvent>(options: {
     for (const p of placements) {
       let runStart = -1
       for (let col = p.from; col <= p.to; col++) {
-        if (!isDrawn(col, p.lane)) {
-          if (runStart !== -1) emit(p, runStart, col - 1)
-          runStart = -1
-          continue
-        }
-        if (runStart !== -1 && !joinsPrevious[col]) {
+        const drawn = isDrawn(col, p.lane)
+        if (runStart !== -1 && !(drawn && joinsPrevious[col])) {
           emit(p, runStart, col - 1)
           runStart = -1
         }
-        if (runStart === -1) runStart = col
+        if (drawn && runStart === -1) runStart = col
       }
       if (runStart !== -1) emit(p, runStart, p.to)
     }
@@ -494,20 +481,11 @@ export function layoutTimeDay<E extends CalendarLayoutEvent>(options: {
     seg.lane = lane
   }
 
-  // 連鎖重疊成一組(依開始時間掃:開始早於這一組目前的結束 = 同一組;只相接 = 新的一組)
-  const clusters: Seg[][] = []
-  let clusterEnd = -1
-  for (const seg of segs) {
-    if (clusters.length > 0 && seg.start < clusterEnd) clusters[clusters.length - 1].push(seg)
-    else clusters.push([seg])
-    clusterEnd = Math.max(seg.start < clusterEnd ? clusterEnd : 0, seg.end)
-  }
-
-  /** 被收起的依重疊連鎖併組(只相接不併) */
-  const groupHidden = (hidden: Seg[]) => {
+  /** 連鎖重疊成一組(依開始時間掃:開始早於這一組目前的結束 = 同一組;只相接 = 新的一組);整天的與被收起的都用這一支分 */
+  const groupOverlapping = (sorted: Seg[]) => {
     const groups: Seg[][] = []
     let end = -1
-    for (const seg of hidden) {
+    for (const seg of sorted) {
       if (groups.length > 0 && seg.start < end) groups[groups.length - 1].push(seg)
       else groups.push([seg])
       end = Math.max(groups[groups.length - 1].length > 1 ? end : 0, seg.end)
@@ -518,28 +496,30 @@ export function layoutTimeDay<E extends CalendarLayoutEvent>(options: {
 
   const pieces: CalendarTimePiece<E>[] = []
   const more: CalendarTimeMore<E>[] = []
-  for (const cluster of clusters) {
+  const place = (seg: (typeof segs)[number], lanes: number, reserve: number) =>
+    pieces.push({ entry: seg.entry, startMinute: seg.start, endMinute: seg.end, lane: seg.lane, lanes, reserve, segment: seg.segment })
+  for (const cluster of groupOverlapping(segs)) {
     const need = Math.max(...cluster.map((seg) => seg.lane)) + 1
     if (!(Number.isFinite(options.columnWidth)) || need <= fits(options.columnWidth)) {
-      for (const seg of cluster) pieces.push({ entry: seg.entry, startMinute: seg.start, endMinute: seg.end, lane: seg.lane, lanes: need, reserve: 0, segment: seg.segment })
+      for (const seg of cluster) place(seg, need, 0)
       continue
     }
     // 讓出的那一道寬 = 「+N」的內容寬;先用這一組最多可能收起的筆數估,算出上限後再用實際的「+N」重算,上限變大就再收一次(至多三輪,寬只會變窄)
     let reserve = options.moreWidth(cluster.length - 1)
     let cap = fits(options.columnWidth - reserve)
-    let groups = groupHidden(cluster.filter((seg) => seg.lane >= cap))
+    let groups = groupOverlapping(cluster.filter((seg) => seg.lane >= cap))
     for (let round = 0; round < 3; round++) {
       const actual = Math.max(...groups.map((group) => options.moreWidth(group.length)))
       const nextCap = fits(options.columnWidth - actual)
       reserve = actual
       if (nextCap <= cap) break
       cap = Math.min(nextCap, need)
-      groups = groupHidden(cluster.filter((seg) => seg.lane >= cap))
+      groups = groupOverlapping(cluster.filter((seg) => seg.lane >= cap))
       if (groups.length === 0) { reserve = 0; break }
     }
     const lanes = Math.min(cap, need)
     for (const seg of cluster) {
-      if (seg.lane < cap) pieces.push({ entry: seg.entry, startMinute: seg.start, endMinute: seg.end, lane: seg.lane, lanes, reserve, segment: seg.segment })
+      if (seg.lane < cap) place(seg, lanes, reserve)
     }
     for (const group of groups) {
       more.push({
@@ -634,9 +614,6 @@ export function rangeToTimePatch(range: CalendarDetailRange, allDay: boolean): C
 // - 改結束 = 只改結束【AI 推導】;早於開始 = 回 null(不交回;詳情用它判斷「留在編輯中、結束欄標錯」,calendar-event-detail.tsx;結束欄的日曆另把開始日之前畫成不可選)。
 // 長度用牆上時間算(日曆日 + 一天裡的分鐘),不用毫秒差 —— 日光節約那天也是原本的幾點到幾點(本檔「逐日計算一律用日曆日」)。
 
-const minutesOfDay = (date: Date) => date.getHours() * 60 + date.getMinutes()
-const MINUTES_PER_DAY = 24 * 60
-
 /** 詳情「開始」欄改完 → 寫回的時間欄位:整筆移到新的開始、長度不變(全天:天數不變;有時段:牆上時間的長度不變) */
 export function startChangePatch(range: CalendarDetailRange, allDay: boolean, nextStart: string): CalendarTimePatch {
   if (allDay) {
@@ -648,10 +625,10 @@ export function startChangePatch(range: CalendarDetailRange, allDay: boolean, ne
   const start = parseEventDate(range[0])
   const end = parseEventDate(range[1])
   const nextStartAt = parseEventDate(nextStart)
-  const length = differenceInCalendarDays(end, start) * MINUTES_PER_DAY + minutesOfDay(end) - minutesOfDay(start)
-  const total = minutesOfDay(nextStartAt) + length
-  const endDay = addDays(parseEventDate(dayString(nextStartAt)), Math.floor(total / MINUTES_PER_DAY))
-  const endMinutes = ((total % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY
+  const length = differenceInCalendarDays(end, start) * CALENDAR_DAY_MINUTES + wallMinute(end) - wallMinute(start)
+  const total = wallMinute(nextStartAt) + length
+  const endDay = addDays(parseEventDate(dayString(nextStartAt)), Math.floor(total / CALENDAR_DAY_MINUTES))
+  const endMinutes = ((total % CALENDAR_DAY_MINUTES) + CALENDAR_DAY_MINUTES) % CALENDAR_DAY_MINUTES
   const hh = String(Math.floor(endMinutes / 60)).padStart(2, '0')
   const mm = String(endMinutes % 60).padStart(2, '0')
   return { start: minuteString(nextStartAt), end: `${dayString(endDay)}T${hh}:${mm}`, allDay: false }

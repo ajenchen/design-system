@@ -1,7 +1,7 @@
 {
   "_comment": "Structural-keep orphan token baseline — SSOT for audit-orphan-tokens.mjs gate. 新 token 落 structural-keep 卻不在 tokens[] → --check fail,逼人 justify 後跑 --update 刷新。Cite: tokens/orphan-tokens.spec.md。",
-  "generatedAt": "2026-12-24T02:06:12.514Z",
-  "count": 94,
+  "generatedAt": "2026-12-27T05:19:25.393Z",
+  "count": 93,
   "tokens": [
     "--black-a02",
     "--black-a04",
@@ -61,7 +61,6 @@
     "--color-neutral-7-opaque",
     "--color-neutral-8",
     "--color-neutral-8-opaque",
-    "--color-neutral-9-opaque",
     "--color-orange-10",
     "--color-orange-3",
     "--color-orange-4",

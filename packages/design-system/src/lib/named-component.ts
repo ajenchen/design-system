@@ -9,3 +9,12 @@ export function named<T extends { displayName?: string }>(displayName: string, c
   component.displayName = displayName
   return component
 }
+
+/**
+ * @internal
+ * 給元件掛上 Field 會讀的靜態屬性(`fieldLayout`、`fieldPreferredSize`)。理由同 `named`:分開寫一行 `X.fieldLayout = …` 也算副作用。
+ * 呼叫端標 `@__PURE__`。
+ */
+export function withStatics<T extends object>(statics: object, component: T): T {
+  return Object.assign(component, statics)
+}

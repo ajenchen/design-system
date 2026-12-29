@@ -39,6 +39,7 @@
  * (https://mui.com/x/react-data-grid/components/toolbar/)。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -249,7 +250,7 @@ export function CalendarToolbarItem({ priority, menuItem, children }: CalendarTo
     register(el)
   }, [register])
   // 每次畫完把最新的 menuItem 交給「…」(選單開著時通知它重畫:例 篩選打勾,子選單裡的勾跟著變);卸下時拿掉
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     toolbarItems.entries.set(index, { el: elRef.current, menuItem })
     for (const notify of toolbarItems.listeners) notify()
     return () => { toolbarItems.entries.delete(index) }

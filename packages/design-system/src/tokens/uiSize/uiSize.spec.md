@@ -223,7 +223,7 @@ Form-context field 控件的左右水平內距。**固定 12px,不隨 size / den
 | 品牌標誌(產品與 AI 助理的標誌) | `components/AgentPanel/agent-panel.spec.md`「2. AgentPanelHeader(標題列)」 | 照各自的規格(標題列與入口鈕 24) | 標誌是品牌識別,不算一般圖示 |
 | Empty illustration | `components/Empty/empty.tsx`(LucideIcon 分支包 `<Avatar size={48}>`) | Avatar 48 wrap → icon 28(Avatar formula derived)| Empty-state canonical |
 | FileViewer thumb | `components/FileViewer/file-viewer.tsx#Filmstrip`(`THUMB_SIZE` 與 `THUMB_ICON_SIZE`) | thumb 64 → icon 20,固定,不照上面 Avatar 的比例 | user 2026-12-24(原話住 `components/FileViewer/file-viewer.spec.md`「Filmstrip 規則」) |
-| CircularProgress | `components/CircularProgress/circular-progress.tsx#strokeWidth` | `strokeWidth = max(2, round(size/10))` stroke ring 厚度非 icon | Geometric scaling |
+| CircularProgress | `components/CircularProgress/progress-ring.tsx#strokeWidth` | `strokeWidth = max(2, round(size/10))` stroke ring 厚度非 icon | Geometric scaling |
 | Steps indicator icon | `components/Steps/steps.tsx#INDICATOR_ICON_SIZE` | `INDICATOR_ICON_SIZE {sm:0, md:16, lg:20}`(sm 因圓圈 8px 太小)| Indicator-internal |
 | 有字按鈕的下拉箭頭 | `components/Button/button.spec.md`「下拉箭頭的尺寸」 | xs / sm / md 10、lg 12 | user 2026-11-28 核准(原話住該段) |
 | Slider thumb/track | `components/Slider/slider.spec.md`「視覺規格(單一組,不隨 size 變)」 | thumb 16 / track 4px 固定不隨 size 變(視覺 single tier)| Material 3 / iOS / Ant / Radix 固定 thumb | <!-- @benchmark-unverified -->

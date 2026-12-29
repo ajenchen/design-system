@@ -109,9 +109,9 @@ Tooltip 最大寬度 **280px**（見 `.tsx` 的 `max-w-[280px]`）——超過�
   - **反過來也只出一個**(BL-846):放不下的值包住整個欄位、滑鼠直接落在裡面有自己提示的按鈕上(選單、日期、多選欄位的清除 ×)時,只出按鈕那一個
 - **外層沒有 `TooltipProvider`**(2026-12-22,BL-816):提示照樣能用、畫面不壞。`Tooltip` 在外層一份都沒有時就地補一份,時間參數跟 DS 預設相同;外層有就一律用外層的,不另包(自包會蓋掉應用層的設定,`../../../ds-canonical/rules/ui-development.md`「元件不得自包全域 Provider」)。補的那一份只管那一個提示,掃描窗口不共用:逐一滑過一排圖示鈕時每一顆都重新等初始延遲,所以應用層最外層仍要包一次(`README.md`「App-level Provider」)。只認 DS 匯出的 `TooltipProvider`,直接用 Radix 原生的不算有包
 - **Loading**:Tooltip API 無 loading prop 或內建 async state；content 的資料生命週期由 consumer own。
-- **鍵盤聚焦帶來的捲動**:聚焦之後緊接著的那一段捲動(焦點仍在觸發點、離聚焦或上一個被放過的捲動不到 150ms、總長不超過 1 秒)不關提示;之後使用者自己捲動、Esc、點擊、失焦、指標離開、別的提示打開,一律照 Radix 關閉
+- **鍵盤聚焦帶來的捲動**:聚焦之後緊接著的那一段捲動(焦點仍在觸發點或它裡面的同一個元素【AI 推導 2026-12-27:焦點在欄位裡的連結上,跟焦點在欄位自己上是同一件事】、離聚焦或上一個被放過的捲動不到 150ms、總長不超過 1 秒)不關提示;之後使用者自己捲動、Esc、點擊、失焦、指標離開、別的提示打開,一律照 Radix 關閉
   - 為什麼:Tab 到捲動容器裡看不見的觸發點時,瀏覽器會捲到看得見它,而 Radix 對任何「包含觸發點」的祖先捲動一律關閉([radix-ui/primitives tooltip.tsx#L546-L552](https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/tooltip/src/tooltip.tsx#L546-L552))→ Tab 到的那顆永遠看不到提示,違反 [WCAG 2.2 SC 1.4.13](https://www.w3.org/TR/WCAG22/#content-on-hover-or-focus)「Persistent」。React Aria 對 input / textarea 的捲動也有同類例外([useCloseOnScroll.ts#L52-L57](https://github.com/adobe/react-spectrum/blob/360e35170568dfc99a2baaa78e6b7bdd36458d91/packages/react-aria/src/overlays/useCloseOnScroll.ts#L52-L57))
-  - 實作 `tooltip.tsx`「聚焦帶來的捲動不關提示」;閘 `scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs` R3k
+  - 實作 `tooltip.tsx`「聚焦帶來的捲動不關提示」;閘 `scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs` R3k、`escape-and-focus-contract-invariant.mjs` `T-truncated-gap`(焦點在欄位裡面的)
 - **錨點失去版面**:觸發點被藏起來(`display:none` 祖先 / keep-mounted 收起 / 隱藏的 docs 分頁 / 虛擬捲動回收)或卸載時,**浮層不得被畫出來**。內容 portal 到 body,不會跟著被藏,而錨點量出來是 0×0 → Radix 會把它畫到視窗左上角(2026-09-16 user 回報)。DS 預設開 `hideWhenDetached`(SSOT:`tokens/elevation/overlay-geometry.ts` `OVERLAY_HIDE_WHEN_DETACHED`;Popover / HoverCard / DropdownMenu 同一顆常數),錯位的那一幀不可能被畫出來。整列連浮層一起卸下的(虛擬捲動),捲回來是重新掛上的:自己記開關的浮層是關著的,要留著就把 `open` 放在列外面受控【AI 推導】。機械閘:`scripts/gates/browser/overlay-detached-anchor-invariant.mjs`
 
 ## 受控開關(open / defaultOpen / onOpenChange)
@@ -162,18 +162,19 @@ Tooltip 是**單一職責 hover 提示 primitive**(一句話補充),刻意無變
 
 **ARIA / Pattern**:繼承 Radix `tooltip` primitive a11y 預設(role / aria-* / 鍵盤導覽)。詳 [Radix Accessibility docs](https://www.radix-ui.com/primitives/docs/components/tooltip#accessibility)。
 
-**說明跟觸發點的讀屏名稱同字時不掛描述**(2026-11-28;觸發點是輸入框時,跟它的值同字也不掛,2026-12-22):圖示鈕(`aria-label` = 提示字)、`InfoTooltip`(讀屏名稱 = 說明)這類觸發點,讀屏念完名稱會再把同一句當描述念一次。
+**說明跟觸發點的讀屏名稱同字時不掛描述**(2026-11-28;觸發點是輸入框時,跟它的值同字也不掛,2026-12-22;角色是輸入框、下拉欄位的那一格,值 = 裡面的字,提示就是全部、或就是其中截斷的那一段時不掛,例:人員欄位的頭像 + 名字,2026-12-26):圖示鈕(`aria-label` = 提示字)、`InfoTooltip`(讀屏名稱 = 說明)這類觸發點,讀屏念完名稱會再把同一句當描述念一次。
 
-- **規則**:提示給讀屏的那一份字與觸發點的讀屏名稱同字 → 觸發點不掛 `aria-describedby`;不同字(截斷字的全文 vs 欄位名稱、有補充的說明)照掛;consumer 自己傳的 `aria-describedby` 一律照留。
-- **「同字」** = 兩邊都把連續空白(含換行、不換行空白、全形空白)併成一個半形空白、去掉頭尾後逐字相等(大小寫、標點不同算不同字)。
-- **讀屏名稱**照 accname 的先後取 `aria-labelledby` → `aria-label` → 按鈕 / 連結等「名稱取自內容」角色自己的文字(略過 `aria-hidden` 與沒畫出來的子孫)→ `title`,沒有角色的 `<span>` / `<div>` 不算有名稱。
-- **依據**:APG 把提示定為觸發點的描述(<https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/>);HTML 原生 `title` 用來當名稱就不再當描述(HTML-AAM「Accessible Description Computation」,<https://www.w3.org/TR/html-aam-1.0/#accdesc-computation>);MUI Tooltip 同一句話只擔一個角色(<https://mui.com/material-ui/react-tooltip/>)。
+- **規則**【AI 推導】:讀屏停在觸發點上,本來就會念出提示的整句(在名稱、值、或觸發點自己常駐的描述裡)→ 觸發點不掛 `aria-describedby`;念不到的(截斷字的全文 vs 欄位名稱、有補充的說明)照掛;consumer 自己傳的 `aria-describedby` 一律照留。例:截斷的 Tag(名稱「全文 移除 全文」)、新分頁的連結(「標題 （在新分頁開啟）」)、行事曆事件(「標題，時間」)、停用原因(常駐的描述就是原因)。
+- **「同字」** = 兩邊都把連續空白(含換行、不換行空白、全形空白)併成一個半形空白、去掉頭尾後,提示整句一字不差(大小寫、標點不同算不同字),前後沒有還接著的字或數字(值「12」、提示「2」是兩回事,「1,200」裡也沒有「200」)。
+- **讀屏名稱**照 accname 的先後取 `aria-labelledby` → `aria-label` → 按鈕 / 連結等「名稱取自內容」角色自己的文字(略過 `aria-hidden` 與沒畫出來的子孫)→ `title`。沒有角色的 `<span>` / `<div>`:停得到焦點的(Tag)也取自己的文字,鍵盤停上去時瀏覽器就是這樣給名稱;停不到的不算有名稱。`<article>`、`<figure>` 等有自己角色的元素,加了 `tabindex` 瀏覽器也不給名稱,同樣不算;`<li>` 給不給要看外層清單的角色,也不算(判不準時寧可多念,不能沒人念)。
+- **依據**:APG 把提示定為觸發點的描述(<https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/>);HTML 原生 `title` 用來當名稱就不再當描述(HTML-AAM「Accessible Description Computation」,<https://www.w3.org/TR/html-aam-1.0/#accdesc-computation>);MUI Tooltip 同一句話只擔一個角色(<https://mui.com/material-ui/react-tooltip/>);Atlassian Tooltip 提示字跟觸發點一樣時關掉給讀屏的那一份,免得念兩次(`isScreenReaderAnnouncementDisabled`,<https://cdn.jsdelivr.net/npm/@atlaskit/tooltip@24.4.11/dist/types/types.d.ts>);Fluent Tooltip 提示字別處已經念得到時不掛(`relationship="inaccessible"`,<https://cdn.jsdelivr.net/npm/@fluentui/react-tooltip@9.10.9/dist/index.d.ts>)。
 - **實作**:Radix 一律替觸發點掛 `aria-describedby`、傳值蓋不掉,所以 DS 在 Radix 的觸發點底下多包一層、最後才寫(`tooltip.tsx`「說明跟觸發點的讀屏名稱同字時不掛描述」);機械閘:`scripts/gates/browser/overlay-story-contract-invariant.mjs` R26。
 
 **Keyboard 行為**:
 
 - Tab — focus trigger 時顯示(立刻,不等初始延遲;選單項因滑過而得到的焦點照滑過的延遲)
 - Esc — 關閉
+- **浮層打開時的第一個焦點不顯示**(Dialog、Sheet、Popover 的開啟落點,`../Dialog/dialog.spec.md`「A11y 預設」)【AI 推導 2026-12-27,BL-1450】:用鍵盤打開、停在圖示鈕上時提示會蓋住剛打開的內容,還要多按一次 Esc 才關得掉。使用者按 Tab 離開再回來照常顯示。實作 `tooltip.tsx` `focusWithoutTooltip`;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-open-landing-quiet。
 - **程式搬來的焦點不顯示**(2026-11-26):聚焦時只有焦點是 `:focus-visible`(鍵盤 Tab、鍵盤 Esc 關浮層後還回來的焦點)才顯示;用滑鼠關掉浮層後由程式還給觸發點的焦點(`lib/overlay-focus-return.ts`)、指標給的焦點(點欄位標籤,`data-pointer-focus`;2026-12-23)都不帶出提示 —— 不是使用者聚焦到它。滑過照常顯示。由 DS `TooltipTrigger` 統一擋(`tooltip.tsx`「程式搬來的焦點不開提示」;被擋的那一下不動到「出現時機」的初始延遲),全 DS 的提示(含截斷提示)同一條,元件不各自另寫。世界級:React Aria 聚焦時只在 `isFocusVisible()` 才顯示([useTooltipTrigger.ts#L118-L124](https://github.com/adobe/react-spectrum/blob/6dec77beccf0545a04318e6a01b8eb9cbe2dccc6/packages/react-aria/src/tooltip/useTooltipTrigger.ts#L118-L124))。機械閘:`scripts/gates/browser/calendar-month-invariant.mjs` DT-tip、DT-tip-delay。
 
 **Focus**:non-modal hover/focus surface — focus 開啟 surface,**不 trap**,focus 仍在 trigger,Esc 關閉。Visible focus ring 由 trigger 元件自身的 focus-visible 樣式提供(Tooltip 本體不另加焦點框)。

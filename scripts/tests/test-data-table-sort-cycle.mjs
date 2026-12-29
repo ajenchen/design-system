@@ -270,13 +270,13 @@ function runTables(impl, { quiet = false } = {}) {
   const ANNOUNCE = [
     ['一欄 / 沒有排序 → 點標題', '', 'title', ACT(false), '已依 標題 升冪排序'],
     ['一欄 / 翻方向', 'title↑', 'title', ACT(false), '已依 標題 降冪排序'],
-    ['一般點擊沒排序的欄 → 取代全部', 'title↑ status↓', 'priority', ACT(false), '已依 優先級 升冪排序,其他欄的排序已清除'],
-    ['多重排序翻中間欄', 'title↑ status↑ priority↑', 'status', ACT(false), '已依 狀態 降冪排序,共 3 欄排序:1 標題 升冪,2 狀態 降冪,3 優先級 升冪'],
-    ['Shift 加入第三欄', 'title↑ status↓', 'priority', ACT(true), '已依 優先級 升冪排序,共 3 欄排序:1 標題 升冪,2 狀態 降冪,3 優先級 升冪'],
-    ['選單取消中間欄 → 剩兩欄', 'title↑ status↓ priority↑', 'status', REMOVE, '已取消 狀態 的排序,共 2 欄排序:1 標題 升冪,2 優先級 升冪'],
-    ['選單取消第 1 欄 → 剩一欄', 'title↑ status↓', 'title', REMOVE, '已取消 標題 的排序,目前依 狀態 降冪排序'],
-    ['選單取消唯一一欄 → 沒有排序', 'title↑', 'title', REMOVE, '已取消 標題 的排序,目前沒有排序'],
-    ['選單在沒排序的欄選降冪 → 取代全部', 'title↑ status↓ priority↑', 'owner', SET('desc'), '已依 負責人 降冪排序,其他欄的排序已清除'],
+    ['一般點擊沒排序的欄 → 取代全部', 'title↑ status↓', 'priority', ACT(false), '已依 優先級 升冪排序，其他欄的排序已清除'],
+    ['多重排序翻中間欄', 'title↑ status↑ priority↑', 'status', ACT(false), '已依 狀態 降冪排序，共 3 欄排序：1 標題 升冪，2 狀態 降冪，3 優先級 升冪'],
+    ['Shift 加入第三欄', 'title↑ status↓', 'priority', ACT(true), '已依 優先級 升冪排序，共 3 欄排序：1 標題 升冪，2 狀態 降冪，3 優先級 升冪'],
+    ['選單取消中間欄 → 剩兩欄', 'title↑ status↓ priority↑', 'status', REMOVE, '已取消 狀態 的排序，共 2 欄排序：1 標題 升冪，2 優先級 升冪'],
+    ['選單取消第 1 欄 → 剩一欄', 'title↑ status↓', 'title', REMOVE, '已取消 標題 的排序，目前依 狀態 降冪排序'],
+    ['選單取消唯一一欄 → 沒有排序', 'title↑', 'title', REMOVE, '已取消 標題 的排序，目前沒有排序'],
+    ['選單在沒排序的欄選降冪 → 取代全部', 'title↑ status↓ priority↑', 'owner', SET('desc'), '已依 負責人 降冪排序，其他欄的排序已清除'],
   ]
   for (const [name, from, col, action, want] of ANNOUNCE) {
     const previous = S(from)

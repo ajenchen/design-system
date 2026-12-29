@@ -360,6 +360,14 @@ Consumer 自行組合。兩種 mode 都用 **Button iconOnly `size="xs"`**(24 �
 
 **可點的檔案列**:點 `actions` 裡的鈕只做那顆鈕的事;旁邊的字、鈕之間的空隙照樣開檔(`../../patterns/element-anatomy/item-anatomy.spec.md`「suffix 可以塞什麼」)。
 
+**放不下時收進「⋯」**(使用者 2026-12-27 指示:照工具列同一套邏輯收進「⋯」,不要換行):檔名底下那行(檔案大小)放不下一行時,`actions` 裡的 `<Button>` 從最後一顆起收進末端「⋯」;放得下時一顆都不收、沒有「⋯」。兩種 mode 相同。
+- **哪些收、選單項照什麼、按下做什麼**:跟批次操作列同一份,見 `../BulkActionBar/bulk-action-bar.spec.md`「結構」的「寬度邊界」(直接給 `<Button>`,可包 Fragment)。外面包了一層 `<span>` / `<div>` 或自訂元件 → 照原樣畫、不收。
+- **什麼時候算放不下**:看那行字實際多寬,最多算 4rem —— 錯誤說明這種長句照舊折行。檔名不算在內,照舊先縮成刪節號。`%` 與狀態圖示不收。沒有那一行時(compact 平常就沒有,rich 沒給說明也是),檔名留不到一個字加刪節號(2em)才收【AI 推導】。
+- **自己要多寬**:檔名全寬加按鈕全寬。放在依內容決定寬度的容器(直排靠左、`w-fit`、表格)裡,地方夠時檔名不截、一顆都不收;拖窄收起來之後再放寬,照樣放回來。上一條的寬只管最窄留多少。
+- **只有一顆、又只有圖示的不收**:換成「⋯」一樣寬。
+- **鍵盤不變**:列尾不是工具列,看得見的每一顆照舊各是一個 Tab 停點;FileUpload 清單裡照清單自己的方向鍵,→ 走得到「⋯」。從「⋯」裡移除一個檔案,焦點到下一列的「⋯」。
+- 守著的檢查:`scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs`(`file-` 開頭那幾格)。
+
 **FileUpload 內建清單也走這個插槽**:`FileUpload` 的 `fileActions(file)`(產品自己的預覽 / 下載 / 複製連結)與移除鈕一起放進這裡,產品動作在前、移除鈕在最尾端,不另畫一份列尾(`../FileUpload/file-upload.spec.md`「檔案列的產品動作」)。
 
 **Trash/Delete 不是 dismiss 語意**:它是 `onRemove`(從集合移除一個 item,見 `ds-canonical/rules/ui-development.md`「元件 Props 命名」),**不套 Button `dismiss` prop**(`../Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」),用一般的 Button `variant="text"`(兩 mode 同)。
@@ -379,6 +387,8 @@ Consumer 自行組合。兩種 mode 都用 **Button iconOnly `size="xs"`**(24 �
 **幾何一致性(row action ≤ 24 cap)**:status slot 容器大小 **= consumer 的 delete action 尺寸**,兩 mode 都是 `var(--field-height-xs)`(24 固定,與 Button xs iconOnly 同)。compact 的鈕放在列尾一行高格子(ItemSuffix 的 `line-slot`)裡置中溢出,不撐高 row,視覺與命中區仍 24(命中 ≡ 可視,owner = `ds-canonical/references/hit-area-canonical.md`)。Passive status icon 置中於這個容器,hover 時 active action 填滿同一容器 —— 兩格同尺寸,flex gap 才如實呈現,不被 hover bg 吃掉(`ds-canonical/references/ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」)。
 
 **沒有動作就不給可點的樣子**:consumer 沒傳 `onDownload` / `onRetry` 時,status icon 保持 passive(不響應 hover)—— 按下去沒有事會發生,就不該看起來能按。
+
+**用鍵盤按「重試」,列變成傳送中**:那顆鈕留在原處(停用的樣子),焦點離開才收;又失敗時同一顆再按一次就好,傳完就換成「下載」。滑鼠按的照舊當場收掉。【AI 推導 2026-12-28】規則 = `../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」。
 
 ```tsx
 <FileItem
@@ -446,6 +456,7 @@ rich 的縮圖靠上見上方「Rich Avatar 對齊的明文例外」;列尾不�
 ## 邊界案例
 
 - **超長檔名**:label 經 `ItemContent` 預設 `truncate` 單行截斷(ellipsis),不換行。
+- **卡片很窄、列尾有好幾顆鈕**:鈕收進「⋯」,見「Actions」的「放不下時收進「⋯」」。窄到縮圖、檔案大小與一顆「⋯」都放不下(約 160px 以下;有狀態圖示約 192px、上傳中有 `%` 約 200px)時,「⋯」會凸出去;要更窄,由放它的版面換排法。
 - **過長 description**:自由換行不截斷(FileItem 未傳 `descriptionClamp`);rich 多行 desc 時 progress bar 隨內容下移並保 8px min gap(見 Rich layout invariant)。
 - **progress 精度**:傳入值直接顯示(rich 的 `%` 文字與 bar 同源),元件不四捨五入;`completed` 強制 100。
 - **RTL**:不支援；全域 LTR-only compatibility contract 見 `packages/design-system/README.md#compatibility-matrix`。compact progress offset 維持 physical direction。

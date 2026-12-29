@@ -5,7 +5,7 @@
 // DialogHeader / SheetHeader / PopoverHeader 等 wrapper,不直接 import;
 // 本頁給 DS contributor 看「overlay 三段式結構 + padding / 分隔線契約」長什麼樣。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 import * as React from 'react'
 import type { ReactNode } from 'react'
 import { X, ChevronUp, ChevronDown, Link2, MoreVertical, RotateCcw, Trash2 } from 'lucide-react'
@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { SurfaceHeader, SurfaceBody, SurfaceFooter, SurfaceEyebrow, COMPACT_HEADER_SLOT } from './overlay-surface'
 import { Button } from '@/design-system/components/Button/button'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose, DialogPaneHeader, DialogPaneTitle } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogBody, DialogFooter, DialogClose, DialogPaneHeader, DialogPaneTitle } from '@/design-system/components/Dialog/dialog'
 import { Sheet, SheetHeader, SheetTitle } from '@/design-system/components/Sheet/sheet'
 import { ValueTruncationTooltipProbe } from '@/design-system/components/Field/_field-contract-probes'
 import { Popover, PopoverHeader, PopoverTitle } from '@/design-system/components/Popover/popover'
@@ -103,7 +103,7 @@ function BodyScrollDialog() {
   return (
     <>
       <Toaster />
-      <ExampleSection description="標題與操作列留在原位，各自帶一條分隔線，內容區不必再加線。打開後用 Tab 移到條款，按方向鍵捲動。">
+      <ExampleSection description="標題與操作列留在原位，各自帶一條分隔線，內容區不必再加線。打開後按三次 Tab（或一次 Shift + Tab）移到條款，再按方向鍵捲動。">
         <Dialog>
           <DialogTrigger asChild>
             <Button variant="tertiary">查看服務條款更新</Button>
@@ -137,7 +137,7 @@ function BodyScrollDialog() {
   )
 }
 
-// 測試專用的骨架:直接用 SurfaceBody,驗它自己接得到 tabIndex 與具名區域(Dialog 的內文走 DialogBody,量不到這件事)。
+// 測試專用的骨架:直接用 SurfaceBody,驗放不下時它自己是 Tab 停點、接得到具名區域(Dialog 的內文走 DialogBody,量不到這件事)。
 // Shell 需 flex flex-col(viewport-aware scroll chain:中間 wrapper 斷鏈 = body 不捲);標題列與頁尾 inert。
 function BodyScrollFixture() {
   return (
@@ -147,7 +147,6 @@ function BodyScrollFixture() {
         <Button iconOnly dismiss size="sm" startIcon={X} aria-label="關閉" />
       </SurfaceHeader>
       <SurfaceBody
-        tabIndex={0}
         role="region"
         aria-label="服務條款更新內容"
       >
@@ -187,7 +186,7 @@ export const BodyScrollKeyboard: Story = {
     })
 
     await expect(scrollRegion.scrollHeight).toBeGreaterThan(scrollRegion.clientHeight)
-    await expect(scrollRegion).toHaveAttribute('tabindex', '0')
+    await waitFor(() => expect(scrollRegion).toHaveAttribute('tabindex', '0'))
     scrollRegion.focus()
     await expect(scrollRegion).toHaveFocus()
   },
@@ -274,6 +273,10 @@ export const HeaderActions: Story = {
       </ActionsCase>
       <ActionsCase name="dialog-header" expect="actions,dismiss">
         <Dialog><DialogHeader actions={<>{prev}{next}</>}><DialogTitle>WM-142 結帳流程改版</DialogTitle></DialogHeader></Dialog>
+      </ActionsCase>
+      {/* 有外框按鈕 + 說明:按鈕對標題那一行,不對整塊標題區的正中(BL-1450) */}
+      <ActionsCase name="dialog-header-bounded-description" expect="actions,dismiss,bounded">
+        <Dialog><DialogHeader actions={<Button variant="tertiary" startIcon={Link2}>複製連結</Button>}><DialogTitle data-header-part="title">WM-142 結帳流程改版</DialogTitle><DialogDescription>指派給陳大明 · 昨天更新</DialogDescription></DialogHeader></Dialog>
       </ActionsCase>
       <ActionsCase name="sheet-header" expect="actions,dismiss">
         <Sheet><SheetHeader actions={<Button variant="text" iconOnly size="sm" startIcon={MoreVertical} aria-label="更多操作" />}><SheetTitle>修復付款流程 bug</SheetTitle></SheetHeader></Sheet>

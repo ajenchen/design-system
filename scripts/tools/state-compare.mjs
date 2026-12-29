@@ -12,7 +12,7 @@
  *       沒寫原因;寫了原因 → 0 處沒寫原因;一邊少一格 → missing;整塊底色 245 → 255、1px 線 208 → 255 → 各自紅,差 1 階 → 0;
  *       (2) 有 --storybook 時:同一份建置拍兩次 → 0 差異(儀器穩定);視窗以下同樣那兩種低對比改動 → 靜止格紅;
  *       第二次注入「滑過時底色變」的 CSS → 只有滑過那幾格紅、靜止格不紅;注入改 aria-label → 讀屏樹紅;拿掉第一個停點 → 焦點落點紅;
- *       換掉提示的底色 → 滑過格紅(延後才開的提示真的有拍到);
+ *       換掉提示的底色 → 滑過格紅(延後才開的提示真的有拍到);圖、檢視器的程式片段故意晚到 → 等到才拍、0 差異,拿掉那一步等待 → 點開那一格紅;
  *       (3) 有 --source 時(不用建置):產品寫法同一棵樹拍兩次 → 0 差異;元件佔掉產品自己的 `after:` → 只有那一種組法紅。
  *   綠: 同一份建置拍兩次、或兩份建置真的看不出差,0 差異;每一處差異都寫了原因 → unexplained 0。
  */
@@ -33,7 +33,7 @@
 //
 // 格的命名:static / hover-c<欄> / click-c<欄> / tab-<第幾下>;有 `[role=row][data-row-index=0]` 的範例滑過 / 點擊第 0 列的格,
 // 其他範例滑過 / 點擊根節點內前幾個看得見的可互動元素。截圖前把文字游標設成透明、指標停到左上角、等版面靜止而且沒有排隊中的短計時器
-// (settleAfterInteraction 的 pendingTimers;滑過要等 500 毫秒才開的提示與名片也拍得到)、一直轉的動畫停在第 0 秒(prepareStableScreenshot)。
+// (settleAfterInteraction 的 pendingTimers;滑過要等 500 毫秒才開的提示與名片也拍得到)、畫面裡的圖與路上的程式片段都到(waitForImages;等不到 = 這一格沒量到)、一直轉的動畫停在第 0 秒(prepareStableScreenshot)。
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { createRequire } from 'node:module'
@@ -143,8 +143,8 @@ export function receiptProblems(receipt, { release = currentRelease() } = {}) {
 const VIEW = { width: 1280, height: 800 }
 const SHOT_CSS = '*,*::before,*::after{caret-color:transparent!important}'
 
-export async function shoot({ storybook, out, filter = [], themes = ['light', 'dark'], staticOnly = false, jobs = 1, cells = 6, tabs = 5, injectCss = '', injectJs = '', log = console.log }) {
-  const { launchBrowser, openStory, settleAfterInteraction, parkPointer, prepareStableScreenshot } = await import('../lib/launch-browser.mjs')
+export async function shoot({ storybook, out, filter = [], themes = ['light', 'dark'], staticOnly = false, jobs = 1, cells = 6, tabs = 5, injectCss = '', injectJs = '', late = null, waitForLoads = true, log = console.log }) {
+  const { closeBrowserBetweenRounds, launchBrowser, openStory, settleAfterInteraction, parkPointer, prepareStableScreenshot, trackImageRequests, waitForImages } = await import('../lib/launch-browser.mjs')
   const { startA11yStaticServer } = await import('../lib/a11y-static-server.mjs')
   mkdirSync(out, { recursive: true })
   const idx = JSON.parse(readFileSync(join(storybook, 'index.json'), 'utf8')).entries
@@ -166,8 +166,14 @@ export async function shoot({ storybook, out, filter = [], themes = ['light', 'd
       const page = await ctx.newPage()
       // pendingTimers:提示、名片滑過後要等 500 毫秒才開,只等幾個影格永遠拍不到。等不到靜止 = 這一格沒量到(記進 states 的 error),不當成拍到
       let unsettled = null
+      // 圖與程式片段也要載好:第一次打開檔案檢視器要先下載片段、再等圖,那段時間畫面不動,也還沒有 <img> 可以等,只等靜止會拍到空的(2026-12-26 同一份建置拍兩次差一格)
+      let images = null
       const settle = async (frames = 6) => {
-        const r = await settleAfterInteraction(page, { frames, pendingTimers: true })
+        if (waitForLoads) {
+          unsettled = await waitForImages(page, { ledger: images, settleFrames: frames, pendingTimers: true }).then(() => null, (e) => `沒有載好或沒有靜止:${String(e.message).slice(0, 160)}`)
+          return
+        }
+        const r = await settleAfterInteraction(page, { frames, pendingTimers: true, code: false })
         unsettled = r.ok ? null : `版面沒有靜止${r.pendingTimers?.length ? `(還有 ${r.pendingTimers.join(' / ')} 毫秒的計時器在排隊)` : ''}`
       }
       // 整頁都要比到:把視窗拉到內容那麼高再拍。不用 fullPage —— 它在截圖那一刻臨時改視窗大小,浮層會當成觸發鈕離開畫面而先藏起來,焦點掉到 body,焦點框拍不拍得到看運氣
@@ -190,7 +196,7 @@ export async function shoot({ storybook, out, filter = [], themes = ['light', 'd
         if (!unsettled) await fitPage()
         if (unsettled) { states[key] = { error: unsettled }; return }
         // 一直轉的動畫(轉圈、骨架)停在第 0 秒、清掉光柵快取再拍:同一份建置拍兩次才會逐像素相同,比對就不用替雜訊放寬容差
-        try { await prepareStableScreenshot(page, { label: key }) } catch (e) { states[key] = { error: `畫面沒有穩定:${String(e.message).slice(0, 80)}` }; return }
+        try { await prepareStableScreenshot(page, { label: key, code: waitForLoads }) } catch (e) { states[key] = { error: `畫面沒有穩定:${String(e.message).slice(0, 80)}` }; return }
         const focus = await focusSpot()
         await page.screenshot({ path: join(out, file) })
         let aria
@@ -204,8 +210,12 @@ export async function shoot({ storybook, out, filter = [], themes = ['light', 'd
         if (after !== focus) { states[key] = { shot: file, error: `拍圖時焦點自己跑掉(${focus} → ${after}):這一格沒量到` }; return }
         states[key] = { shot: file, aria, focus }
       }
+      if (late) await page.route(late.url, async (route) => { await new Promise((done) => setTimeout(done, late.ms)); await route.fallback() }) // 固定等待:自測故意讓檔案晚到的時間,不是在等畫面
       const open = async (id, theme) => {
         await page.setViewportSize(VIEW)
+        // 每次開頁換一本圖的帳:上一則載不到的圖不算到這一則頭上
+        images?.dispose()
+        images = trackImageRequests(page)
         await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:${theme}`, { timeout: 20000, notFound: server.notFound, settleFrames: 10, pendingTimers: true })
         await page.evaluate((t) => { document.documentElement.dataset.theme = t }, theme)
         await page.addStyleTag({ content: SHOT_CSS + injectCss })
@@ -252,7 +262,7 @@ export async function shoot({ storybook, out, filter = [], themes = ['light', 'd
         }
         log(`  ${id}(${themes.join('/')})`)
       }
-    } finally { await browser.close() }
+    } finally { await closeBrowserBetweenRounds(browser) }
   }
   await Promise.all(Array.from({ length: Math.max(1, Math.min(jobs, stories.length)) }, worker))
   writeFileSync(join(out, 'states.json'), JSON.stringify({ storybook: resolve(storybook), commit: info.commit ?? null, dirty: info.dirty ?? [], themes, stories, storyFiles, states }, null, 1))
@@ -270,7 +280,7 @@ function sourceInfo(source) {
 const FIND_SCROLLER = `[...document.querySelectorAll('[data-t], [data-t] *, [role=dialog] *')].find((e) => e.scrollHeight > e.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(e).overflowY)) ?? null`
 
 export async function shootSource({ source, out, filter = [], themes = ['light', 'dark'], jobs = 3, dpr = 1, injectCss = '', mutate, log = console.log }) {
-  const { launchBrowser, installPendingTimerLedger, settleAfterInteraction, prepareStableScreenshot } = await import('../lib/launch-browser.mjs')
+  const { closeBrowserBetweenRounds, launchBrowser, installPendingTimerLedger, settleAfterInteraction, prepareStableScreenshot } = await import('../lib/launch-browser.mjs')
   const { bundleDsHarness, compileDsCss } = await import('../lib/ds-source-harness.mjs')
   const { compositions, COMPOSITION_HARNESS, COMPOSITION_CSS, COMPOSITION_CSS_SOURCES, COMPOSITION_HTML } = await import('../lib/product-compositions.mjs')
   mkdirSync(out, { recursive: true })
@@ -316,7 +326,7 @@ export async function shootSource({ source, out, filter = [], themes = ['light',
         if (!await page.evaluate(`(() => { const e = ${FIND_SCROLLER}; e.scrollTop = 0; e.focus({ preventScroll: true }); return document.activeElement === e })()`)) continue
         await record('tab-1')
       }
-    } finally { await browser.close() }
+    } finally { await closeBrowserBetweenRounds(browser) }
   }
   await Promise.all(Array.from({ length: Math.max(1, Math.min(jobs, queue.length)) }, worker))
   writeFileSync(join(out, 'states.json'), JSON.stringify({ source: resolve(source), ...sourceInfo(source), themes, stories: picked.map((c) => c.id), storyFiles: {}, states }, null, 1))
@@ -488,6 +498,23 @@ async function selftest() {
     await shoot({ ...opt, out: join(tmp, 'g'), injectCss: '[role=tooltip][data-side]{background:rgb(255,0,0)!important}' })
     const d = diffDirs({ base: join(tmp, 'a'), head: join(tmp, 'g') })
     expect(d.diffs.some((x) => /\|hover-c0\|pixel$/.test(x.key)) && !d.diffs.some((x) => x.key.includes('|static|')), '換掉提示的底色 → 滑過格紅、靜止格不紅')
+  }
+  // (3b) 圖與程式片段故意晚到 1.5 秒:等 → 跟準時到的那一次 0 差異;拿掉那一步等待 → 點開那一格紅(證明真的晚到、也證明是那一步在擋)
+  if (sb) {
+    const tmp = mkdtempSync(join(tmpdir(), 'state-compare-late-'))
+    if (!existsSync(tmp)) throw new Error('mktemp 失敗')
+    const opt = { storybook: sb, filter: ['design-system-components-fileviewer-展示--gmail-attachment-preview'], themes: ['light'], cells: 1, tabs: 1, log: () => {} }
+    // 點下去才掛上的同站圖片(示範圖在請求送出前就換成本機的,攔不到、晚不了)
+    const addImage = "document.addEventListener('click', () => { const i = new Image(); i.src = 'favicon.svg?late'; i.style.cssText = 'position:fixed;left:0;bottom:0;width:80px;height:80px;z-index:99999'; document.body.append(i) }, { once: true, capture: true })"
+    for (const [name, what, extra, url] of [['chunk', '檢視器的程式片段', {}, '**/assets/image-renderer-*.js'], ['image', '圖', { injectJs: addImage }, /favicon\.svg\?late/]]) {
+      const late = { url, ms: 1500 }
+      await shoot({ ...opt, ...extra, out: join(tmp, name) })
+      await shoot({ ...opt, ...extra, late, out: join(tmp, `${name}-late`) })
+      await shoot({ ...opt, ...extra, late, waitForLoads: false, out: join(tmp, `${name}-early`) })
+      const [waited, early] = ['late', 'early'].map((how) => diffDirs({ base: join(tmp, name), head: join(tmp, `${name}-${how}`) }))
+      expect(waited.counts.shots === 4 && !waited.diffs.length && !waited.missing.length, `${what}晚到 → 等到才拍,0 差異(${waited.diffs[0]?.key ?? waited.missing[0]?.why ?? `${waited.counts.shots} 格`})`)
+      expect(early.diffs.some((x) => x.key.endsWith('|click-c0|pixel')) && early.diffs.every((x) => x.key.includes('|click-c0|')), `${what}晚到、拿掉等待 → 只有點開那一格紅(${early.diffs.map((x) => x.key.split('|').slice(2).join(' ')).join('、') || '0 差異'})`)
+    }
   }
   // (4) 產品寫法:同一棵樹拍兩次 → 0 差異;元件的框圖層佔掉產品自己的 `after:`(0.1.0-beta.168 真的壞過,公開範例一張都不變)→ 只有自己寫 `after:` 的那一種靜止格紅
   if (flag('source')) {

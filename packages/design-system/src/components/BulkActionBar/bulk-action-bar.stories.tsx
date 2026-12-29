@@ -1,7 +1,7 @@
 // @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#WithBulkActions(「表格的批次操作」的表格照它:勾選欄 + 受控 selection,批次操作列接在表格下面)
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { Archive, Download, FolderInput, Tag, Trash2, UserPlus } from 'lucide-react'
 import { BulkActionBar } from './bulk-action-bar'
 import { Button } from '@/design-system/components/Button/button'
@@ -55,7 +55,15 @@ export const CollapsesWhenNarrow: Story = {
       setSelection([])
     }
     return (
-      <div className={tableWidth === 'wide' ? 'flex flex-col w-full max-w-[960px]' : 'flex flex-col w-full max-w-[400px]'}>
+      // 表格與操作列的共同外層接 Esc:焦點在操作列上也能清除選取。已經被表格或浮層用掉的那一下略過(bulk-action-bar.spec.md「a11y 預設」)
+      <div
+        className={tableWidth === 'wide' ? 'flex flex-col w-full max-w-[960px]' : 'flex flex-col w-full max-w-[400px]'}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || event.defaultPrevented || selection.length === 0) return
+          event.preventDefault()
+          setSelection([])
+        }}
+      >
         {/* 表格左右與底部各留 loose,操作列橫跨整寬(layoutSpace.spec.md「Page 情境」) */}
         <div className="mx-[var(--layout-space-loose)] mb-[var(--layout-space-loose)]">
           <DataTable data={ISSUES} columns={ISSUE_COLUMNS} getRowId={(row) => row.id} selectable selection={{ mode: 'include', ids: selection }} onSelectionChange={(next) => setSelection(next.mode === 'include' ? next.ids : ISSUES.map((issue) => issue.id).filter((id) => !next.excluded.includes(id)))} maxHeight="none" />
@@ -77,6 +85,23 @@ export const CollapsesWhenNarrow: Story = {
         <Toaster />
       </div>
     )
+  },
+}
+
+// 只供檢查:焦點在操作列上按 Esc → 清除選取、整條收掉
+export const EscapeClearsSelection: Story = {
+  ...CollapsesWhenNarrow,
+  name: '在操作列上用鍵盤清除選取',
+  tags: ['test-only'],
+  parameters: { ...CollapsesWhenNarrow.parameters, demoFocus: 'keep' }, // play 用鍵盤:焦點留在原地(story-rules.md「示範時的焦點」)
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    canvas.getByRole('button', { name: '清除選取' }).focus()
+    // 一下只收一層:按鈕的提示開著時先收提示,所以按到收掉為止
+    await waitFor(async () => {
+      await userEvent.keyboard('{Escape}')
+      await expect(canvas.queryByRole('button', { name: '清除選取' })).toBeNull()
+    })
   },
 }
 

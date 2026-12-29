@@ -19,7 +19,7 @@ import {
   X,
 } from 'lucide-react'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
 import { Field, FieldLabel, FieldError, FieldGroup, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { Select } from '@/design-system/components/Select/select'
@@ -36,6 +36,7 @@ import {
 import { TutorialPage, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { TITLE_ROW_TITLE_GAP, TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
 import { cn } from '@/lib/utils'
+import { DiscardChangesDialog } from '@/design-system/stories-helpers/scene/discard-changes-dialog'
 
 const meta: Meta = {
   title: 'Design System/Patterns/Header Anatomy',
@@ -210,6 +211,7 @@ const VISIBILITY_OPTIONS = [
 // 更新既有資料 → intent 'update',沒改時「儲存」停用(form-validation.spec.md「Submit Button 狀態」)。每一欄都是單行 → height="hug"
 function EditProjectDialog() {
   const [open, setOpen] = React.useState(false)
+  const [discardOpen, setDiscardOpen] = React.useState(false)
   const [savedName, setSavedName] = React.useState('Acme 品牌改版專案：官網、行銷素材與元件庫第二季同步上線')
   const form = useFormValidation({
     intent: 'update',
@@ -221,8 +223,13 @@ function EditProjectDialog() {
       setOpen(false)
     },
   })
+  const handleOpenChange = (next: boolean) => {
+    if (next) form.reset()
+    else if (form.isDirty) return setDiscardOpen(true) // 還沒存就關 → 先問(dialog.spec.md「還沒存就關」)
+    setOpen(next)
+  }
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (next) form.reset(); setOpen(next) }}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button variant="tertiary">編輯專案</Button>
       </DialogTrigger>
@@ -244,11 +251,12 @@ function EditProjectDialog() {
           </FieldGroup>
         </DialogBody>
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="tertiary">取消</Button>
-          </DialogClose>
+          <Button variant="tertiary" onClick={() => setOpen(false)}>取消</Button>
           <Button variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>儲存</Button>
         </DialogFooter>
+        <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onConfirm={() => setOpen(false)}>
+          「{savedName}」的修改還沒儲存,關閉會遺失這些修改。
+        </DiscardChangesDialog>
       </DialogContent>
     </Dialog>
   )

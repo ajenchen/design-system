@@ -7,8 +7,8 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { maxLinesClass } from '@/lib/max-lines-class'
 import { cn } from '@/lib/utils'
-import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
-import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, useRowAvatarScope } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { DataAvatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
+import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_VARIANTS, type RowTextKind, useRowAvatarScope } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { ReportSelectedItemText, useShowsSelectedText } from './selected-item-text'
 
@@ -34,14 +34,8 @@ import { ReportSelectedItemText, useShowsSelectedText } from './selected-item-te
 export const selectionItemStyles = cva(
   'group/selection-item flex items-start gap-2',
   {
-    variants: {
-      // py 公式的唯一住所 = field-wrapper.tsx `fieldRowPaddingY`(Switch 自帶標題的設定列同一份)
-      readingMode: { scanning: '', reading: '' },
-      size: { sm: '', md: '', lg: '' },
-    },
-    compoundVariants: (['scanning', 'reading'] as const).flatMap((readingMode) =>
-      (['sm', 'md', 'lg'] as const).map((size) => ({ readingMode, size, class: ROW_TEXT_PADDING[readingMode][size] })),
-    ),
+    // py 公式的唯一住所 = field-wrapper.tsx `fieldRowPaddingY`(Switch 自帶標題的設定列同一份)
+    ...ROW_TEXT_VARIANTS,
     defaultVariants: {
       readingMode: 'reading',
       size: 'md',
@@ -51,17 +45,22 @@ export const selectionItemStyles = cva(
 
 // ── Selection Group 版面(CheckboxGroup / RadioGroup 共用)──
 // 規格唯一住所 = checkbox.spec.md「Orientation」(該檔「Radio 共用本規格」):
-//   vertical(預設)= `grid`,零外部間距 —— 列距由每列 SelectionItem 的 py 獨家擁有(「Canonical 鐵律:零外部 gap」)
+//   vertical(預設)= `grid grid-cols-[100%]`(欄寬 = 這一組的寬,長網址在框裡折行;不用 `grid-cols-1`:那會讓整組的最小寬變成 0,跟長文字並排時被擠成一個字母一行)
+//                     加上最大寬 = 所在的框、至少 8rem(表單欄位裡這一組的寬照內容,不限就被長網址撐出欄位;只寫 100% 的話,欄位被旁邊的長文字擠窄時一般的字也會一個字母一行),零外部間距 —— 列距由每列 SelectionItem 的 py 獨家擁有(「Canonical 鐵律:零外部 gap」)
 //   horizontal      = `flex flex-wrap gap-4` —— 列的 py 不往左右擴散,並排才需要顯式間距
 // 兩個群組元件都呼叫這一支,不各自寫字串:2026-11-26 前 RadioGroup 根節點寫死 `grid`,
 // orientation="horizontal" 只交給 Radix 改方向鍵與 aria-orientation、版面照樣直排(DS 自家範例因此手寫 gap-4 加豁免)。
 // 機械閘 scripts/gates/browser/radio-group-tab-stop-invariant.mjs 量 Radio 橫排同一列、間距 = Checkbox 橫排實量值,直排列距 = 0。
 export type SelectionGroupOrientation = 'vertical' | 'horizontal'
 export function selectionGroupLayoutClass(orientation: SelectionGroupOrientation | undefined = 'vertical'): string {
-  return orientation === 'horizontal' ? 'flex flex-wrap gap-4' : 'grid'
+  return orientation === 'horizontal' ? 'flex flex-wrap gap-4' : 'grid max-w-[max(100%,8rem)] grid-cols-[100%]'
 }
 
 type SizeKey = 'sm' | 'md' | 'lg'
+
+// 控件停用、這一列自己沒寫 `disabled`(整組停用、或只寫在控件上):文字與圖示照控件的停用記號變,跟唯讀同一種做法。
+// 只認「自己前面那一格控件」:字與圖示的父層緊跟在 `data-selection-control` 後面。說明裡再放一列時,內外兩列各看各的控件(寫成 group 的話,外層停用會連裡面可用的那一列一起變灰)。
+const DISABLED_BY_CONTROL_TEXT = '[[data-selection-control]:has([data-disabled])~*>&]:text-fg-disabled'
 
 // Avatar 尺寸 + Icon 尺寸從 item-layout module 共用,不在此 re-declare(避免漂移)
 // AVATAR_SIZE / ICON_SIZE 都是 item-layout 的 canonical 常數。
@@ -150,12 +149,13 @@ function PrefixSlot({ icon: Icon, avatar, sizeKey, alignClass, avatarPx, disable
       {Icon && (
         <Icon
           size={ICON_SIZE[sizeKey]}
-          className={cn('shrink-0', disabled && 'text-fg-disabled')}
+          // 自己帶字色(跟標籤同一個):不寫就繼承外面,放在停用那一列的說明裡會跟著變灰
+          className={cn('shrink-0', disabled ? 'text-fg-disabled' : cn('text-foreground', DISABLED_BY_CONTROL_TEXT))}
           aria-hidden
         />
       )}
       {!Icon && avatar && (
-        <Avatar src={avatar.src} alt={avatar.alt} color={avatar.color} hoverCard={avatar.hoverCard} size={avatarPx} />
+        <DataAvatar src={avatar.src} alt={avatar.alt} color={avatar.color} hoverCard={avatar.hoverCard} size={avatarPx} />
       )}
     </div>
   )
@@ -180,21 +180,24 @@ const DESC_FONT: Record<RowTextKind, Record<SizeKey, string>> = {
   scanning: { sm: 'var(--font-caption-size)', md: 'var(--font-caption-size)', lg: 'var(--font-body-size)' },
 }
 function ContentSlot({ mode, htmlFor, disabled, label, description, sizeKey, labelClampClass, descClampClass }: ContentSlotProps) {
+  // 沒有控件可以點(CheckboxGroup 的檢視模式):名稱是一般文字,不是 <label>,也不是手形
+  const Name = (htmlFor ? 'label' : 'span') as 'label'
   return (
     <div className="min-w-0 flex-1">
-      <label
+      <Name
         htmlFor={htmlFor}
         // 2026-06-10 a11y:styled-disabled label 明告 inactive(WCAG 1.4.3 豁免可機判;對齊 FieldLabel 同修;a11y 補強不動 SSOT = AUTO 分權,user 要求所有任務都做到完美完整)
         aria-disabled={disabled || undefined}
         className={cn(
           'block break-words',
           labelClampClass,
-          // 唯讀點了不會變,游標是一般箭頭(selection-item.spec.md「唯讀」)。唯讀記號在控件上(整組唯讀由 RadioGroup 往下傳),這裡看它,不用每個使用端再說一次
-          disabled ? 'text-fg-disabled cursor-not-allowed' : 'text-foreground cursor-pointer group-has-[[data-readonly=true]]/selection-item:cursor-default',
+          // 唯讀點了不會變,游標是一般箭頭(selection-item.spec.md「唯讀」)。唯讀記號在控件上(整組唯讀由 RadioGroup 往下傳),這裡看它,不用每個使用端再說一次;唯讀的組裡停用的那一項是禁止符號,所以唯讀那條要排除停用
+          disabled ? 'text-fg-disabled cursor-not-allowed' : !htmlFor ? 'text-foreground' : 'text-foreground cursor-pointer [[data-selection-control]:has([data-readonly=true]):not(:has([data-disabled]))~*>&]:cursor-default [[data-selection-control]:has([data-disabled])~*>&]:cursor-not-allowed',
+          !disabled && DISABLED_BY_CONTROL_TEXT,
         )}
       >
         {label}
-      </label>
+      </Name>
       {description && (
         <p
           // 2026-09-29 a11y(待辦總帳 OE21):與上方 label 同一條理由 —— 說明文字跟著降成 fg-disabled 時也要明告 inactive,
@@ -206,7 +209,7 @@ function ContentSlot({ mode, htmlFor, disabled, label, description, sizeKey, lab
               : (sizeKey === 'lg' ? 'mt-[var(--item-gap-label-desc-reading-lg)]' : 'mt-[var(--item-gap-label-desc-reading)]'),
             'break-words',
             descClampClass,
-            disabled ? 'text-fg-disabled' : 'text-fg-secondary',
+            disabled ? 'text-fg-disabled' : cn('text-fg-secondary', DISABLED_BY_CONTROL_TEXT),
           )}
           style={{ fontSize: DESC_FONT[mode][sizeKey] }} // @token-registry-ok: 值就是字級 token;寫成 class 會被 tailwind-merge 跟文字色 class 判成同一組而吃掉(見本檔 ContentSlot 註解;2026-12-22)
         >
@@ -262,7 +265,7 @@ const SelectionItem = React.forwardRef<HTMLDivElement, SelectionItemProps>(
         style={{ '--item-row-min-h': `${rowMinH}px`, ...style } as React.CSSProperties}
         {...props}
       >
-        <div className={alignClass}>{control}</div>
+        <div data-selection-control="" className={alignClass}>{control}</div>
         <PrefixSlot icon={Icon} avatar={avatar} sizeKey={sizeKey} alignClass={alignClass} avatarPx={avatarPx} disabled={disabled} />
         <ContentSlot
           mode={readingMode}

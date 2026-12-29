@@ -262,27 +262,23 @@ export const MultiInlineSearch: Story = {
   render: () => <InlineSearchAttendees />,
 }
 
-/* ── hug 寬度 × 多人頭像串 ────────────────────────────────────────────────
-   為什麼需要這個 story:`width='hug'` 的欄位是 `w-fit max-w-full`(寬度由內容決定),
-   而頭像串「畫幾顆」也是量出來的 —— 兩者互為因果就會形成單向棘輪:
-   少畫一顆 → 欄位變窄 → 量到更窄 → 再少畫一顆,空間還回來也回不去。
-   (2026-09-07 修:量測改成「容器內容寬 − 欄位外框開銷」,兩個減數同幀量、內容影響互相抵消。)
-
-   讀法:容器 720px 寬、六個人。hug 欄位應該長到放得下的長度,而不是縮成「1 顆 + +5」。
-   `width="hug"` 的欄位寬度由內容決定,頭像串可畫幾顆則由「容器還剩多少」決定 —— 兩者不可互為因果,否則會一路縮到只剩一顆。
-   驗證用(不是讀者看的情境)→ test-only(story-rules.md「Technical probe visibility」)。 */
+/* ── 外層貼齊內容 × 多人頭像串 ────────────────────────────────────────────
+   多人欄位不收 `width="hug"`,但放在貼齊內容的外層(`w-fit`)時,欄位多寬仍由內容決定,而頭像畫幾顆又看欄位多寬。
+   兩者不可互為因果,否則少畫一顆 → 欄位變窄 → 再少畫一顆,一路縮到只剩一顆。
+   讀法:容器 720px、六個人,第一個跟第二個露的一樣多。驗證用 → test-only(story-rules.md「Technical probe visibility」)。 */
 export const HugWidthMultiStack: Story = {
-  name: '寬度貼合內容 × 多人',
+  name: '外層貼齊內容 × 多人',
   tags: ['test-only'],
   render: () => (
     <div style={{ width: 720 }}>
       <div className="flex flex-col gap-[var(--layout-space-loose)]">
-        <PeoplePicker
-          width="hug"
-          mode="readonly"
-          value={samplePeople.slice(0, 6)}
-          aria-label="協作者(hug 寬度)"
-        />
+        <div className="w-fit max-w-full">
+          <PeoplePicker
+            mode="readonly"
+            value={samplePeople.slice(0, 6)}
+            aria-label="協作者(外層 hug 內容)"
+          />
+        </div>
         <PeoplePicker
           width="fill"
           mode="readonly"

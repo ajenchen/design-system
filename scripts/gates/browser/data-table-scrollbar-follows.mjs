@@ -1,0 +1,101 @@
+#!/usr/bin/env node
+/**
+ * 主執行緒忙的時候,捲軸把手與墊底的骨架照樣跟著手走。
+ *
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲軸把手不等主執行緒 「頁面忙著的時候,把手照樣跟著手走」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲軸把手不等主執行緒 「墊底的骨架跟著內容往上移」
+ *
+ * @gate-contract
+ *   保證: 手勢捲 1.2 秒,第 0.3 秒把主執行緒卡住 600ms;卡住期間瀏覽器送出的畫面,看的那一塊跟前一張不一樣至少 MIN_MOVES 次(= 瀏覽器自己帶著走)。
+ *         四格:佔版面的直捲軸、橫捲軸、浮動的直捲軸(Mac 預設;無頭瀏覽器不畫它的把手,塗一段色塊代替)、墊底的骨架(把列與其他骨架藏起來只看它)。
+ *         卡住是自己造的,數次數不比毫秒,跟機器快慢無關。
+ *   紅: 位置由程式寫,主執行緒一忙就停在原地(0.1.0-beta.168 收這顆之前就是:0 次);`--selftest` 拿掉瀏覽器的捲動時間軸,四格都必須量到沒動。
+ *   綠: 四格都至少動 MIN_MOVES 次。
+ *   缺前置: 沒有 Chromium → 略過(launchBrowserOrSkip;CI 一定有)。不需要 storybook 建置。
+ *   儀器失效(exit 2): 卡住期間拍到的畫面不到 MIN_SHOTS 張、對照組量到有在動。
+ */
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { bundleDsHarness, compileDsCss } from '../../lib/ds-source-harness.mjs'
+import { installPendingTimerLedger, launchBrowserOrSkip, untilSettled } from '../../lib/launch-browser.mjs'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
+const MIN_MOVES = 5
+const MIN_SHOTS = 10
+const HOLD_FROM = 300
+const HOLD_MS = 600
+
+const HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
+const keys = Array.from({ length: 16 }, (_, i) => 'c' + i)
+const data = Array.from({ length: 300 }, (_, i) => ({ id: 'r' + i, ...Object.fromEntries(keys.map((k, j) => [k, '工作項目 ' + i + '-' + j])) }))
+const columns: any = keys.map((k, j) => ({ accessorKey: k, header: '欄 ' + j, meta: { type: 'string', width: 300 } }))
+createRoot(document.getElementById('root')!).render(<TooltipProvider><div style={{ width: 800 }}><DataTable columns={columns} data={data} getRowId={(r: any) => r.id} maxHeight={560} /></div></TooltipProvider>)
+`
+const NO_ROWS = '[data-datatable-rows] [data-row-index],[data-row-shell-cover]{visibility:hidden}'
+const CELLS = [
+  { name: '佔版面的直捲軸', look: '[data-datatable-vscroll-proxy]', axis: 'y' },
+  { name: '佔版面的橫捲軸', look: '[data-datatable-hscroll-proxy]', axis: 'x' },
+  { name: '浮動的直捲軸', look: '[data-datatable-vscroll-proxy]', axis: 'y', floating: true, css: `${NO_ROWS}[data-row-shell-band]{visibility:hidden}[data-datatable-vscroll-proxy]{background:linear-gradient(#777 40px,transparent 0)}` },
+  { name: '墊底的骨架', look: '[data-datatable-hscroll]', axis: 'y', css: `${NO_ROWS}[data-row-shell-band]:not([data-row-shell-band="under"]){visibility:hidden}` },
+]
+const css = await compileDsCss({ root: ROOT, extraSources: [HARNESS] })
+const code = await bundleDsHarness({ root: ROOT, harness: HARNESS, harnessName: 'data-table-scrollbar-follows.tsx' })
+
+const measure = async (cell, broken) => {
+  const browser = await launchBrowserOrSkip(cell.floating ? {} : { ignoreDefaultArgs: ['--hide-scrollbars'] }, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1000, height: 700 } })
+    await page.setContent('<!doctype html><html data-theme="light"><body style="margin:0;padding:20px"><div id="root"></div></body></html>')
+    await installPendingTimerLedger(page, { currentDocument: true })
+    await page.addStyleTag({ content: css + (cell.css ?? '') })
+    if (broken) await page.evaluate(() => { delete window.ScrollTimeline })
+    await page.addScriptTag({ content: code })
+    await page.waitForSelector('[data-row-index]', { state: 'attached' })
+    await untilSettled(page, '打開表格')
+    const at = await page.evaluate((look) => { const r = document.querySelector(look).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }, cell.look)
+    // 整個表身太大:骨架只看中間一條(避開黏頂的表頭)
+    const clip = cell.name === '墊底的骨架' ? { x: at.x + 100, y: at.y + 60, w: 60, h: at.h - 80 } : at
+    const cdp = await page.context().newCDPSession(page), frames = []
+    cdp.on('Page.screencastFrame', (f) => { frames.push([f.metadata.timestamp * 1000, f.data]); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}) })
+    await page.mouse.move(300, 300)
+    await untilSettled(page, '滑鼠進到內容')
+    await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 })
+    await page.evaluate(([from, hold]) => { setTimeout(() => { const t = Date.now(); window.__held = [t, t + hold]; while (Date.now() - t < hold); }, from) }, [HOLD_FROM, HOLD_MS])
+    await cdp.send('Input.synthesizeScrollGesture', { x: 300, y: 300, [cell.axis === 'y' ? 'yDistance' : 'xDistance']: -3600, speed: 3000, preventFling: true, gestureSourceType: 'mouse' })
+    await untilSettled(page, '捲完')
+    await cdp.send('Page.stopScreencast')
+    const [from, to] = await page.evaluate(() => window.__held)
+    // 卡住前送進去的那一張可能晚一點才送出:開頭讓 40ms
+    const held = frames.filter(([t]) => t > from + 40 && t < to).map(([, data]) => data)
+    const moves = await page.evaluate(async ([shots, clip]) => {
+      let last = null, moved = 0
+      for (const data of shots) {
+        const im = new Image(); im.src = `data:image/png;base64,${data}`; await im.decode()
+        const c = Object.assign(document.createElement('canvas'), { width: Math.round(clip.w), height: Math.round(clip.h) }), g = c.getContext('2d')
+        g.drawImage(im, -clip.x, -clip.y)
+        const px = g.getImageData(0, 0, c.width, c.height).data
+        if (last && px.some((v, i) => Math.abs(v - last[i]) > 3)) moved++
+        last = px
+      }
+      return moved
+    }, [held, clip])
+    return { shots: held.length, moves }
+  } finally { await browser.close() }
+}
+
+const selftest = process.argv.includes('--selftest')
+let rc = 0
+for (const cell of CELLS) {
+  const { shots, moves } = await measure(cell, selftest)
+  const follows = moves >= MIN_MOVES
+  const seen = shots >= MIN_SHOTS
+  if (!seen) rc = 2
+  else if (selftest ? follows : !follows) rc ||= selftest ? 2 : 1
+  console.log(`${seen && follows !== selftest ? '✓' : '✗'} ${selftest ? '[對照:沒有捲動時間軸] ' : ''}${cell.name}:主執行緒卡住 ${HOLD_MS}ms 的期間拍到 ${shots} 張,動了 ${moves} 次(${selftest ? '必須少於' : '要至少'} ${MIN_MOVES} 次)${seen ? '' : ` —— 畫面不到 ${MIN_SHOTS} 張,量不到`}`)
+}
+console.log(rc === 0 ? '✓ 通過' : rc === 1 ? '✗ 主執行緒一忙就不跟著手走' : '✗ 量具不可信')
+process.exit(rc)

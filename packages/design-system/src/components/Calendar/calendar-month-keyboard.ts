@@ -4,11 +4,12 @@
 // 跨元件規則:ds-canonical/references/keyboard-model-canonical.md「焦點放在格上還是格裡的控件上,以及進格用什麼鍵」Calendar 列、
 // 「焦點所在的控件自己那一層也算一層」(lib/overlay-escape.ts)。
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { addDays, addMonths, endOfWeek, format, isSameMonth, startOfDay, startOfMonth, startOfWeek } from 'date-fns'
-import { isEscapeForControl } from '@/design-system/lib/overlay-escape'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
 import { parseEventDate } from './calendar-layout'
-import { cellAtPoint, nearestShownDay, shownDayNearToday } from './calendar-grid-helpers'
+import { cellAtPoint, dayWidgets, inCellKeyTarget, nearestShownDay, shownDayNearToday } from './calendar-grid-helpers'
 
 /**
  * 月格陣的鍵盤狀態與處理(Calendar 本體呼叫一次;週 / 日時間格的鍵盤在 ./calendar-time-grid.tsx TimeGridView 自己那一份)。
@@ -100,7 +101,7 @@ export function useCalendarMonthKeyboard({
   const focusedWeek = weeksInteractive && focusedWeekState !== null && isRendered(parseEventDate(focusedWeekState)) ? focusedWeekState : null
 
   // 換月那一步的目標鈕是下一次 render 才存在,所以焦點在 render 後、paint 前補上。
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const selector = pendingFocus.current
     if (selector === null) return
     pendingFocus.current = null
@@ -140,11 +141,7 @@ export function useCalendarMonthKeyboard({
   // 「+N」帶 data-calendar-more = 它那一天,不帶 data-calendar-covers —— 它不是一段事件,不算進格子的事件裡)。
   const widgetsOfDay = (iso: string | null) => {
     const grid = gridRef.current
-    if (!grid || iso === null) return []
-    const tiles = Array.from(grid.querySelectorAll<HTMLElement>(`[data-calendar-tile][data-calendar-covers~="${iso}"]`))
-      .sort((a, b) => Number(a.dataset.calendarLane) - Number(b.dataset.calendarLane))
-    const more = grid.querySelector<HTMLElement>(`[data-calendar-more="${iso}"]`)
-    return more ? [...tiles, more] : tiles
+    return grid && iso !== null ? dayWidgets(grid, iso) : []
   }
   // 某一天的日期停靠點(日期格可點 = 日期鈕、唯讀 = 格子本身;兩者都帶 data-calendar-day)
   const dayStopByIso = (iso: string) => gridRef.current?.querySelector<HTMLElement>(`[data-calendar-day="${iso}"]`) ?? null
@@ -158,6 +155,7 @@ export function useCalendarMonthKeyboard({
   const entryDayRef = React.useRef<string | null>(null)
 
   const handleGridKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (hasModifier(event)) return
     const target = event.target as HTMLElement | null
     // ── 週數鈕(週數欄是格陣裡的一欄;user 2026-12-04 選「方向鍵走得到」,calendar.spec.md「A11y 預設」按鍵表)──
     // → / Home = 這一週第一個看得見的日子、End = 最後一個(Home / End 仍只落在日子上);↑ ↓ = 上 / 下一週的週數;
@@ -207,33 +205,10 @@ export function useCalendarMonthKeyboard({
       const entry = entryDayRef.current
       const day = entry !== null && covers.includes(entry) ? entry : covers[0] ?? null
       const tiles = widgetsOfDay(day)
-      const index = tiles.indexOf(tile)
       // 出格:回進格那一天的停靠點(那一天沒畫出來 —— 例:進格後換了月 —— 才退回方塊所在那一格)
       const exitTo = () => (day !== null ? dayStopByIso(day) : null) ?? dayStopOf(cell)
-      let nextNode: HTMLElement | null | undefined
-      switch (event.key) {
-        case 'Escape':
-          // 格內模式是焦點所在控件自己的一層(方塊帶 data-escape-layer):放在 Dialog 裡第一下 Esc 只出格、不關對話框;
-          // 這一下若已被 Radix 用來關掉別的浮層就不動(lib/overlay-escape.ts)
-          if (!isEscapeForControl(event)) return
-          nextNode = exitTo()
-          entryDayRef.current = null
-          break
-        case 'F2':
-          nextNode = exitTo()
-          entryDayRef.current = null
-          break
-        case 'ArrowDown':
-        case 'ArrowRight':
-          nextNode = tiles[Math.min(index + 1, tiles.length - 1)]
-          break
-        case 'ArrowUp':
-        case 'ArrowLeft':
-          nextNode = tiles[Math.max(index - 1, 0)]
-          break
-        default:
-          return
-      }
+      const nextNode = inCellKeyTarget(event, tiles, tile, exitTo, entryDayRef)
+      if (nextNode === undefined) return
       event.preventDefault()
       event.stopPropagation()
       nextNode?.focus()

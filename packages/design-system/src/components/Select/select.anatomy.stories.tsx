@@ -8,6 +8,7 @@ import { Select, type SelectOption } from './select'
 import { CATEGORICAL_HUES, CAT_SUBTLE_TOKENS, type CategoricalColor, type CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -145,7 +146,7 @@ export const Overview = {
                 ['display', "'plain'|'tag'", "'plain'", '顯示模式——plain 純文字，tag 用 Tag 元件呈現'],
                 ['size', "'sm'|'md'|'lg'", "'md'", '尺寸，與 Button 同 size 並排高度一致'],
                 ['options', 'SelectOption[]', '—', '選項列表 { value, label }'],
-                ['groups', 'SelectGroupConfig[]', '—', '分組顯示(option.group 對應 groups[].key)'],
+                ['groups', 'SelectGroupConfig[]', '—', '分組顯示。每組寫 key 和 label（組名），選項的 group 填同一個 key'],
                 ['value', 'string | null', '—', 'controlled 選中值'],
                 ['defaultValue', 'string | null', '—', 'uncontrolled 初始值(同時傳 value 走 controlled)'],
                 ['onChange', '(value: string) => void', '—', '值變更回呼'],
@@ -294,7 +295,7 @@ const InspectorInner = () => {
             {!isTag ? (
               /* ── text mode blueprint ── */
               <>
-                <SpecLabel as="div" className="flex items-center gap-4">
+                <SpecLabel as="div" className="flex items-center gap-4 flex-wrap">
                   {[
                     { c: Z.pad, l: '左右內距' },
                     ...(hasStartIcon ? [{ c: Z.icon, l: 'startIcon' }] : []),
@@ -310,31 +311,33 @@ const InspectorInner = () => {
                     </span>
                   ))}
                 </SpecLabel>
-                <div className="flex items-center">
-                  <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
-                    <BpZone w={44} color={Z.pad} label={s.pxToken} sub={s.px} />
-                    {hasStartIcon && <BpZone w={44} color={Z.icon} label={`${s.icon}px`} sub="startIcon" />}
-                    {hasStartIcon && <BpZone w={32} color={Z.gap} label={s.gapToken} sub={s.gap} />}
-                    <BpZone w={80} color={Z.select} label="flex-1" sub="select 文字" />
-                    {clearable && value && <BpZone w={36} color={Z.action} label={`${s.icon}px`} sub="clear" />}
-                    {showLoading && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="loading" />}
-                    {mode !== 'readonly' && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="chevron" />}
-                    <BpZone w={44} color={Z.pad} label={s.pxToken} sub={s.px} />
+                <WideFigure aria-label="尺寸示意圖">
+                  <div className="flex w-max items-center">
+                    <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
+                      <BpZone w={44} color={Z.pad} label={s.pxToken} sub={s.px} />
+                      {hasStartIcon && <BpZone w={44} color={Z.icon} label={`${s.icon}px`} sub="startIcon" />}
+                      {hasStartIcon && <BpZone w={32} color={Z.gap} label={s.gapToken} sub={s.gap} />}
+                      <BpZone w={80} color={Z.select} label="flex-1" sub="select 文字" />
+                      {clearable && value && <BpZone w={36} color={Z.action} label={`${s.icon}px`} sub="clear" />}
+                      {showLoading && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="loading" />}
+                      {mode !== 'readonly' && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="chevron" />}
+                      <BpZone w={44} color={Z.pad} label={s.pxToken} sub={s.px} />
+                    </div>
+                    <div className="ml-3 flex shrink-0 items-center" style={{ height: 52 }}>
+                      <svg width="10" height="52" className="shrink-0">
+                        <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
+                        <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
+                        <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
+                      </svg>
+                      <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
+                    </div>
                   </div>
-                  <div className="ml-3 flex items-center" style={{ height: 52 }}>
-                    <svg width="10" height="52" className="shrink-0">
-                      <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
-                      <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
-                      <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
-                    </svg>
-                    <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
-                  </div>
-                </div>
+                </WideFigure>
               </>
             ) : (
               /* ── tag mode blueprint ── */
               <>
-                <SpecLabel as="div" className="flex items-center gap-4">
+                <SpecLabel as="div" className="flex items-center gap-4 flex-wrap">
                   {[
                     { c: Z.pad, l: 'tagPadding' },
                     { c: Z.tag, l: 'Tag' },
@@ -350,26 +353,28 @@ const InspectorInner = () => {
                     </span>
                   ))}
                 </SpecLabel>
-                <div className="flex items-center">
-                  <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
-                    <BpZone w={44} color={Z.pad} label="tagPad" sub="calc()" />
-                    <BpZone w={56} color={Z.tag} label="Tag" sub={s.tagHeight} />
-                    <BpZone w={40} color={Z.select} label="select" sub="hidden" />
-                    <BpZone w={36} color={Z.gap} label="flex-1" sub="spacer" />
-                    {clearable && value && <BpZone w={36} color={Z.action} label={`${s.icon}px`} sub="clear" />}
-                    {showLoading && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="loading" />}
-                    {mode !== 'readonly' && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="chevron" />}
-                    <BpZone w={44} color={Z.pad} label="12px" sub="pR fixed" />
+                <WideFigure aria-label="尺寸示意圖">
+                  <div className="flex w-max items-center">
+                    <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
+                      <BpZone w={44} color={Z.pad} label="tagPad" sub="calc()" />
+                      <BpZone w={56} color={Z.tag} label="Tag" sub={s.tagHeight} />
+                      <BpZone w={40} color={Z.select} label="select" sub="hidden" />
+                      <BpZone w={36} color={Z.gap} label="flex-1" sub="spacer" />
+                      {clearable && value && <BpZone w={36} color={Z.action} label={`${s.icon}px`} sub="clear" />}
+                      {showLoading && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="loading" />}
+                      {mode !== 'readonly' && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="chevron" />}
+                      <BpZone w={44} color={Z.pad} label="12px" sub="pR fixed" />
+                    </div>
+                    <div className="ml-3 flex shrink-0 items-center" style={{ height: 52 }}>
+                      <svg width="10" height="52" className="shrink-0">
+                        <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
+                        <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
+                        <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
+                      </svg>
+                      <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
+                    </div>
                   </div>
-                  <div className="ml-3 flex items-center" style={{ height: 52 }}>
-                    <svg width="10" height="52" className="shrink-0">
-                      <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
-                      <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
-                      <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
-                    </svg>
-                    <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
-                  </div>
-                </div>
+                </WideFigure>
               </>
             )}
             <ExampleCaption>寬度為示意比例，實際由內容決定</ExampleCaption>

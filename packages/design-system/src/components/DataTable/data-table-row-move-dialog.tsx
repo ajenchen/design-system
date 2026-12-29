@@ -13,7 +13,8 @@
 import * as React from 'react'
 import { MoreVertical } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
+// 這個對話框從不跟常駐區並存(沒有 persistentElements)→ 用不帶並存那一套的主體,表格的包就不必帶它(dialog.tsx `PlainDialogContent`)
+import { Dialog, PlainDialogContent as DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'

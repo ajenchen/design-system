@@ -13,7 +13,12 @@ import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-radios-context'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { useControllable } from '@/design-system/hooks/use-controllable'
+import { useFormReset } from '@/design-system/hooks/use-form-reset'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
+import { rovingGroup } from '@/design-system/lib/roving-group-entry'
+import { useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
 
 /**
  * SegmentedControl — 互斥多選一的 value 選擇器
@@ -62,7 +67,8 @@ const SegmentedControlContext = React.createContext<SegmentedControlContextValue
 
 // ── Root ──
 const segmentedControlVariants = cva(
-  'flex items-stretch rounded-md',
+  // seam-row / seam-cell:兩項共用的那條線,深色跟外框同色(segmented-control.spec.md「Item 連體手法」;樣式 → styles/base.css)
+  'seam-row flex items-stretch rounded-md',
   {
     variants: {
       width: {
@@ -121,8 +127,9 @@ const SegmentedControl = React.forwardRef<
 
     // 2026-07-04:恆 controlled mirror(見下方 onValueChange 註解)— uncontrolled consumer 的
     // defaultValue 收進 internal state,Radix 永遠拿 controlled value → deselect 空值可攔。
-    const [internalValue, setInternalValue] = React.useState(defaultValue ?? '')  // '' = controlled 無選取(恆 controlled 從 mount 起,避免 un→controlled 切換)
-    const resolvedValue = value !== undefined ? value : internalValue
+    // '' = controlled 無選取(恆 controlled 從 mount 起,避免 un→controlled 切換),不通知使用端
+    const [resolvedValue, setResolvedValue, putBack] = useControllable<string>({ value, defaultValue: defaultValue ?? '', onChange: (v) => { if (v) onValueChange?.(v) } })
+    const innerRef = React.useRef<HTMLDivElement | null>(null)
 
     // Memoize provider value(2026-04-22 D3 perf audit):避免每次父 render 重建 4-field object
     // 讓 children SegmentedControlItem 不必要 re-render
@@ -138,6 +145,8 @@ const SegmentedControl = React.forwardRef<
 
     // 純顯示 / 唯讀的欄位裡只顯示選中的文字(segmented-control.spec.md「狀態」)
     const mode = useResolvedFieldMode({ mode: undefined, disabled })
+    useFormReset(innerRef, value !== undefined ? null : () => { putBack(defaultValue ?? '') }, mode)
+    const setRef = useComposedRefs<HTMLDivElement>(innerRef, ref)
     if (mode === 'view' || mode === 'readonly') {
       // 直接寫的選項從 children 就讀得到字;包在產品自己的元件裡的由選項自己交上來(SelectedItemText)
       const own = flattenChildren(children).find((child): child is React.ReactElement<SegmentedControlItemProps> =>
@@ -152,7 +161,7 @@ const SegmentedControl = React.forwardRef<
     return (
       <SegmentedControlContext.Provider value={ctxValue}>
         <ToggleGroupPrimitive.Root
-          ref={ref}
+          ref={setRef}
           type="single"
           value={resolvedValue}
           onValueChange={(v) => {
@@ -160,16 +169,17 @@ const SegmentedControl = React.forwardRef<
             // SegmentedControl 是 radio 語意，不允許空值——忽略 deselect。
             // 2026-07-04 修:原 uncontrolled(只傳 defaultValue)時 Radix 內部 state 直通,
             // 點已選中項照樣 deselect 成空值(spec:236「恆有一值」失守)→ wrapper 恆 controlled
-            // (internalValue mirror),空字串一律不進 state 也不呼叫 consumer callback。
+            // (值由這一層記),空字串一律不進 state 也不呼叫 consumer callback。
             if (!v) return
-            if (value === undefined) setInternalValue(v)
-            onValueChange?.(v)
+            setResolvedValue(v)
           }}
           disabled={resolvedDisabled}
           data-toolbar-radios={toolbarRole === 'toolbar' ? '' : toolbarRole ?? undefined}
           {...(toolbarRole === 'toolbar' ? { tabIndex: undefined } : {})}
           className={cn(segmentedControlVariants({ width }), className)}
           {...props}
+          {...rovingGroup(props)}
+          orientation={undefined} // 只有橫的:傳了 Radix 只認一軸的方向鍵(segmented-control.spec.md「A11y 預設」)
           aria-labelledby={labelledBy}
         >
           {children}
@@ -198,7 +208,7 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 
 const itemVariants = cva(
   [
-    'relative inline-flex items-center justify-center',
+    'seam-cell relative inline-flex items-center justify-center',
     'whitespace-nowrap font-medium',
     'border border-border bg-surface text-fg-secondary',
     // 不寫 transition-colors:hover 的外框與字色一律瞬間(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 由底色延伸到字色與外框,待辦總帳 L9 / N4(3))。
@@ -233,10 +243,6 @@ const itemVariants = cva(
     // item 連體：除第一個外，-ml-px 讓相鄰 border 重疊
     'first:rounded-l-md last:rounded-r-md',
     '[&:not(:first-child)]:-ml-px',
-    // 共用的那條線只畫一次(segmented-control.spec.md「Item 連體」):線由選中 > 滑過 > 右邊那一項畫(聚焦的 z-20 只為了焦點框,框色沒變;深色不換人畫,淺色底不透明、由聚焦那項蓋住),
-    //   被蓋住的那一項把自己那 1px 整欄裁掉(框與底一起)。只有深色會裁,理由住 styles/base.css `seam-yield-*`
-    '[&:not(:last-child,:hover,[data-state=on])]:seam-yield-right [&:not([data-state=on]):has(+button[data-state=on])]:seam-yield-right',
-    '[button[data-state=on]+&]:seam-yield-left [button:hover+&:not([data-state=on])]:seam-yield-left',
   ],
   {
     variants: {
@@ -301,7 +307,7 @@ const SegmentedControlButton = React.forwardRef<
   React.ElementRef<typeof ToggleGroupPrimitive.Item>,
   SegmentedControlItemProps
 >(({ className, startIcon: StartIcon, badge, children, 'aria-label': ariaLabel, disabled, disabledReason, onClick, 'aria-describedby': describedByProp, ...restProps }, ref) => {
-  const { size, width, iconOnly: groupIconOnly, disabled: groupDisabled } = React.useContext(SegmentedControlContext)
+  const { size, width, iconOnly, disabled: groupDisabled } = React.useContext(SegmentedControlContext)
   // 在工具列裡:停點由工具列給(先全部 -1,工具列的宿主挑一顆改 0);不在工具列裡由 Radix roving 管,連 tabIndex 這個鍵都不帶 ——
   // 帶 `tabIndex: undefined` 會在 Radix Slot 合併時蓋掉 roving 給的 -1(子元件的 props 後蓋),每一項都變成 Tab 停點
   const inToolbar = React.useContext(ToolbarRadiosContext) === 'toolbar'
@@ -309,6 +315,13 @@ const SegmentedControlButton = React.forwardRef<
   const reasonId = React.useId()
   // 有原因的停用項:這一項停用、給了原因、整組沒停用(整組停用沒有原因可說,照舊全組跳過)
   const explained = Boolean(disabled && disabledReason && !groupDisabled)
+  // 停著的這一項被停用:焦點留著、方向鍵照樣往兩邊走;說明原因的多包一層提示、整顆重新掛上,也接回來(lib/focusable-disabled.ts)
+  const held = useFocusableDisabled({
+    ...toolbarTabIndex,
+    ...restProps,
+    disabled: disabled && !explained,
+    onClick: explained ? (event: React.MouseEvent<HTMLButtonElement>) => { onClick?.(event); blockExplainedSelect(event) } : onClick,
+  }, ref)
   // 2026-05-18 改 per user 指出沒機械化導致偏移、並要求做完(對齊 Button xs / uiSize Icon Tier):
   // 原 xs=14 跟 Button xs=16 不一致,xs/sm/md 統一 16 對齊 uiSize.spec.md(xs/sm/md→16, lg→20)。
   // 2026-05-18 改 import ICON_SIZE SSOT(per user『做完』approval,消除 M17 違反 7+ 重複 ternary)
@@ -317,7 +330,7 @@ const SegmentedControlButton = React.forwardRef<
   const hasSuffix = hasSlotContent(badge)
 
   // Dev-mode 語意契約檢查：group iconOnly = true 時，item 必須有 startIcon + aria-label
-  if (process.env.NODE_ENV !== 'production' && groupIconOnly) {
+  if (process.env.NODE_ENV !== 'production' && iconOnly) {
     if (!StartIcon) {
       dsDevWarn(
         'segmented-control/icon-only-item-missing-icon',
@@ -332,31 +345,25 @@ const SegmentedControlButton = React.forwardRef<
     }
   }
 
-  const effectiveIconOnly = groupIconOnly
-
   // 項目丟掉 Tooltip 合併進來的 data-state(純圖示款恆包 Tooltip):選中記號只認 Toggle 的 on / off(lib/toggle-under-tooltip.tsx;
   // 修前純圖示款選中那顆是 data-state="closed"、字色同未選)
   const itemEl = (
     <ToggleGroupItemUnderTooltip
-      ref={ref}
       className={cn(
         itemVariants({ size, width }),
-        effectiveIconOnly && ICON_ONLY_BASE,
+        iconOnly && ICON_ONLY_BASE,
         className,
       )}
       aria-label={ariaLabel}
-      {...toolbarTabIndex}
-      {...restProps}
-      disabled={explained ? false : disabled}
+      {...held}
       aria-describedby={explained ? (describedByProp ? `${describedByProp} ${reasonId}` : reasonId) : describedByProp}
-      onClick={explained ? (event) => { onClick?.(event); blockExplainedSelect(event) } : onClick}
       {...(explained ? { 'aria-disabled': true, 'data-disabled': '' } : {})}
     >
       {StartIcon && <StartIcon size={iconSize} aria-hidden />}
-      {!effectiveIconOnly && hasSlotContent(children) && <span className="px-1">{children}</span>}
+      {!iconOnly && hasSlotContent(children) && <span className="px-1">{children}</span>}
       {/* suffix wrapper：即使目前只有 badge，wrapper 從第一天就存在，
           未來若開放 endIcon，直接加入此 span 內 gap-1 自動生效 */}
-      {hasSuffix && !effectiveIconOnly && (
+      {hasSuffix && !iconOnly && (
         <span className="inline-flex items-center gap-1">{badge}</span>
       )}
       {/* 讀屏用的原因(aria-describedby 指向它):放在項目裡面而不是旁邊 —— 旁邊多一個節點,最後一項就不再是 :last-child(右圓角掉了);
@@ -365,35 +372,23 @@ const SegmentedControlButton = React.forwardRef<
     </ToggleGroupItemUnderTooltip>
   )
 
-  // 有原因的停用項:Tooltip 說原因(預設上方 —— 分段是橫排,上下不蓋相鄰選項;選單直排才改側邊)+ 讀屏用的隱藏原因。
-  // 只有圖示時,圖示鈕的名稱本來就只在 Tooltip 裡(spec「iconOnly」),同一顆 Tooltip 先寫名稱、下一行寫原因,兩件都不能少【AI 推導,research-158 BL-096 第 10 條】。
-  if (explained) {
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>{itemEl}</TooltipTrigger>
-        <TooltipContent>
-          {effectiveIconOnly && typeof ariaLabel === 'string' ? (
-            <>
-              <span className="block">{ariaLabel}</span>
-              <span className="block">{disabledReason}</span>
-            </>
-          ) : disabledReason}
-        </TooltipContent>
-      </Tooltip>
-    )
-  }
-
-  // icon-only 自動包 Tooltip（與 Button icon-only 一致）
-  if (effectiveIconOnly && typeof ariaLabel === 'string') {
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>{itemEl}</TooltipTrigger>
-        <TooltipContent>{ariaLabel}</TooltipContent>
-      </Tooltip>
-    )
-  }
-
-  return itemEl
+  // 只有圖示的項目自動包 Tooltip 說名稱(與 Button icon-only 一致);有原因的停用項說原因(預設上方 —— 分段是橫排,上下不蓋相鄰選項;選單直排才改側邊)。
+  // 只有圖示又有原因時,圖示鈕的名稱本來就只在 Tooltip 裡(spec「iconOnly」),同一顆 Tooltip 先寫名稱、下一行寫原因,兩件都不能少【AI 推導,research-158 BL-096 第 10 條】。
+  const name = iconOnly && typeof ariaLabel === 'string' ? ariaLabel : undefined
+  if (name === undefined && !explained) return itemEl
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{itemEl}</TooltipTrigger>
+      <TooltipContent>
+        {explained && name !== undefined ? (
+          <>
+            <span className="block">{name}</span>
+            <span className="block">{disabledReason}</span>
+          </>
+        ) : name ?? disabledReason}
+      </TooltipContent>
+    </Tooltip>
+  )
 })
 SegmentedControlButton.displayName = 'SegmentedControlButton'
 

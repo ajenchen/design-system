@@ -1,4 +1,6 @@
 import * as React from 'react'
+import { useControllable } from '@/design-system/hooks/use-controllable'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import {
   startOfMonth,
   endOfMonth,
@@ -7,7 +9,6 @@ import {
   eachDayOfInterval,
   addDays,
   addMonths,
-  subMonths,
   startOfDay,
   getWeek,
   addWeeks,
@@ -47,6 +48,7 @@ import {
   CALENDAR_NARROW_COLUMN_MAX_PX,
   CALENDAR_TITLE_MIN_WIDTH_PX,
   calendarFitsTime,
+  calendarTitleOnlyMaxPx,
 } from './calendar-geometry'
 import { CalendarToolbarOverflowMenu } from './calendar-toolbar-overflow'
 import {
@@ -70,9 +72,10 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { useCalendarLabels, type CalendarEvent, type CalendarLabels, type CalendarProps } from './calendar-props'
 import { resolveEventColor, type EventPieceMode } from './calendar-event-piece'
 import { shownDayNearToday } from './calendar-grid-helpers'
-import { formatRangeText, useCalendarFormatters } from './calendar-formatters'
+import { dayRangeText, formatRangeText, timeRangeTextOf, useCalendarFormatters } from './calendar-formatters'
 import { useCalendarMonthKeyboard } from './calendar-month-keyboard'
 import { useCalendarEventDetail } from './calendar-detail-state'
+import { useCalendarFocusKeep } from './calendar-focus-keep'
 import { useCalendarMonthMeasure } from './calendar-month-measure'
 import { CalendarMonthGrid } from './calendar-month-grid'
 import { TimeGridView, alwaysShown } from './calendar-time-grid'
@@ -114,7 +117,7 @@ import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-radios-context
  *   header-canonical.spec.md「選哪個 header」「3. Vertical rhythm」「4. Dismiss icon button」;tag.spec.md「尺寸」;focus-canonical.md「問題二」;
  *   lib/date-locale.ts(週起始日 resolveWeekStartsOn、週末 resolveWeekend、第一週天數 resolveFirstWeekMinDays);週數 = date-fns getWeek
  * - 讀屏字串: `labels`(CalendarLabels,./calendar-props.tsx「讀屏字串」段;寫法同 BulkActionBar / AgentDecisionCard 的 `labels`);
- *   日期停靠點名稱 = Intl `dateStyle: 'full'` + 筆數(calendar.spec.md「A11y 預設」),今天加 aria-current="date" 與前綴(同 DateGrid「今天,」)
+ *   日期停靠點名稱 = Intl `dateStyle: 'full'` + 筆數(calendar.spec.md「A11y 預設」),今天加 aria-current="date" 與前綴(同 DateGrid「今天，」)
  * - 滑過與命中: color.spec.md「Hover 換色配對總則」(事件列 / 長條 /「+N」自己的滑過)、hit-area-canonical.md「一、可以操作的東西」
  *   第 1 條(滑過有樣式變化的位置,按下去必須觸發它)、第 2 條(點得到的地方不一定要有樣式變化)、第 3 條(點得到 → 手形游標)、
  *   motion.spec.md「hover 回饋不做過渡」;日期格滑過不變色、只有手形游標(calendar.spec.md「Cell 規則」滑過條【CELL-HOVER(定)】)
@@ -324,17 +327,9 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     !calendarEventIsReadOnly(event, eventSourceOf(event)) && (eventDetail?.isEditable?.(event) ?? true)
   const resolvedToday = todayProp ?? new Date()
   // Controlled / uncontrolled refDate
-  const [internalRef, setInternalRef] = React.useState<Date>(
-    () => new Date((defaultReferenceDate ?? resolvedToday).getTime()),
-  )
-  const refDate = referenceDateProp ?? internalRef
-  const setRefDate = React.useCallback(
-    (next: Date) => {
-      if (referenceDateProp === undefined) setInternalRef(next)
-      onReferenceDateChange?.(next)
-    },
-    [referenceDateProp, onReferenceDateChange],
-  )
+  const [refDate, setRefDate] = useControllable({
+    value: referenceDateProp ?? undefined, defaultValue: new Date(defaultReferenceDate ?? resolvedToday), onChange: onReferenceDateChange,
+  })
 
   // 週起始日:有傳就用,沒傳從語系推(CLDR;lib/date-locale.ts 唯一實作,同 DatePicker / DateGrid)。
   // 格陣起訖、Home / End、星期列都讀這一個解析後的值,不各自再判一次。
@@ -412,7 +407,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const gridTemplateColumns = `${showWeekNumbers ? 'var(--calendar-week-number-w) ' : ''}repeat(${weekdays.length}, minmax(0, 1fr))`
 
   // 量欄寬與格高(窄寬旗標、每格放得下幾列 k):ResizeObserver 掛在週列格陣上,量法與理由見 ./calendar-month-measure.ts(BL-018 拆出)
-  const { weeksGridRef, columnWidth, maxRows } = useCalendarMonthMeasure(gridTemplateColumns, weekCount, view)
+  const { weeksGridRef, columnWidth, font, maxRows } = useCalendarMonthMeasure(gridTemplateColumns, weekCount, view)
+  const titleOnlyMaxPx = React.useMemo(() => calendarTitleOnlyMaxPx(font, eventFormatters.time), [font, eventFormatters.time])
   // 窄:星期縮一字、1 號只顯示「1」。有時段的事件拿掉時間更早開始(下方 eventText)。還沒量到(SSR / 第一次 render)= 寬版。
   const narrow = columnWidth !== null && columnWidth <= CALENDAR_NARROW_COLUMN_MAX_PX
 
@@ -426,14 +422,12 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   //   名稱 = labels.event(標題, when, 全天):有時段 when = 開始時間(與畫面同一個格式),長條 when = 起訖日期(畫出來的第一天 – 最後一天,一天就一個日期);
   //   窄寬不影響名稱(同日期停靠點,讀屏名稱照舊)。
   //   「+N」清單裡(columns = null)不看欄寬:清單寬 ≥ Popover 預設寬,窄寬只影響格陣裡的列。
-  //   週 / 日的全天列傳自己量到的欄寬(width),同一支判斷。
-  const eventText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null = null, width: number | null = columnWidth) => {
+  //   週 / 日的全天列傳自己量到的欄寬與門檻(width、titleOnlyMax),同一支判斷。
+  const eventText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null = null, width: number | null = columnWidth, titleOnlyMax: number = titleOnlyMaxPx) => {
     const startTime = eventFormatters.time.format(entry.start)
     const hasTime = entry.kind === 'timed' || (!entry.allDay && segment.isStart)
-    const first = eventFormatters.date.format(entry.firstDay)
-    const last = eventFormatters.date.format(entry.lastDay)
-    const when = entry.kind === 'timed' ? startTime : first === last ? first : `${first} – ${last}`
-    return { time: hasTime && calendarFitsTime(width, columns) ? startTime : null, name: labels.event(entry.event.title, when, entry.allDay) }
+    const when = entry.kind === 'timed' ? startTime : dayRangeText(eventFormatters.date, entry)
+    return { time: hasTime && calendarFitsTime(width, columns, titleOnlyMax) ? startTime : null, name: labels.event(entry.event.title, when, entry.allDay) }
   }
 
   // ── 事件版面(calendar.spec.md「資料語意」「跨日長條」「格內排序」「每格筆數與「+N」」;唯一實作 calendar-layout.ts)──────────
@@ -466,15 +460,17 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
 
   // ── 事件詳情浮層(calendar.spec.md「事件詳情浮層」;狀態住 ./calendar-detail-state.ts,外殼與欄位 ./calendar-event-detail.tsx)──
   const entrySlotRef = React.useRef<string | null>(null)
-  const { openDetail, pressDetailOpener, isSwitchPress, closeDetail, detailTarget, detailEntry, handleDetailCloseAutoFocus, handleDetailChange, handleToggleAllDay, detailOpenIn } = useCalendarEventDetail({
-    normalizedEvents, eventDetail, moreListDay, monthLayout, gridRef, entryDayRef, entrySlotRef, dayStopByIso,
+  const { openDetail, pressDetailOpener, isSwitchPress, closeDetail, detailTarget, detailEntry, handleDetailCloseAutoFocus, handleDetailChange, handleToggleAllDay, detailOpenIn, isDetailOpener } = useCalendarEventDetail({
+    normalizedEvents, eventDetail, isEditable: detailEditable, moreListDay, monthLayout, gridRef, entryDayRef, entrySlotRef, dayStopByIso,
   })
+  // 握著焦點的那一格被換掉(從外面換月 / 週 / 日 / 檢視、事件被拿掉)→ 新畫面的停靠點,不掉到 body(./calendar-focus-keep.ts)
+  const focusKeep = useCalendarFocusKeep({ view, gridRef, entryDayRef, entrySlotRef, dayStopByIso, isDetailOpener })
 
   // 「今天」:跳到今天所在的月,鍵盤停靠點也搬到今天(calendar.spec.md「工具列」‹ › 與「今天」條)。
   // 只搬 roving tabindex 的停靠點、不搶 DOM 焦點(焦點留在「今天」鈕,下一次 Tab 進格陣才停在今天)。
   // 2026-11-25 前只換月:停靠點只有「舊值掉出格陣」才回落今天,舊值若仍畫在今天那個月的格陣裡(含溢出日),按了「今天」停靠點還在舊日子。
   const handleToday = () => {
-    setRefDate(new Date(resolvedToday.getTime()))
+    setRefDate(new Date(resolvedToday))
     // 今天被藏(隱藏週末)時停在同一週下一個看得見的日子、沒有就前一個,同 Tab 進來的規則(shownDayNearToday)
     setFocusedDateState(shownDayNearToday(startOfDay(resolvedToday), isShown, resolvedWeekStartsOn))
     // 週 / 日的停靠點由 TimeGridView 自己記;換一個號碼 = 回到預設(今天那一欄的 scrollTime 那一格)
@@ -482,7 +478,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   }
   // ‹ ›(calendar-views.spec.md「工具列」‹ ›,D3):月 ±1 個月、週 ±1 週、日 ±1 天、議程 ±agendaDays 天
   const stepPeriod = (direction: 1 | -1) => {
-    if (view === 'month') setRefDate(direction === 1 ? addMonths(refDate, 1) : subMonths(refDate, 1))
+    if (view === 'month') setRefDate(addMonths(refDate, direction))
     else if (view === 'week') setRefDate(addWeeks(refDate, direction))
     else setRefDate(addDays(refDate, direction * (view === 'agenda' ? agendaDays : 1)))
   }
@@ -543,16 +539,15 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const [clockMs, setClockMs] = React.useState(() => Date.now())
   const timeView = view === 'week' || view === 'day'
   // 切進週 / 日先取一次:月 / 議程檢視不計時,clockMs 還停在上次的時刻;layout effect = 畫上去之前就換好,線不會先畫在舊位置
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (todayProp || !timeView) return
     setClockMs(Date.now())
     const id = setInterval(() => setClockMs(Date.now()), 60 * 1000)
     return () => clearInterval(id)
   }, [todayProp, timeView])
   const nowMs = todayProp ? todayProp.getTime() : clockMs
-  // 事件的時間區間字(週 / 日方塊第二行、議程、讀屏名稱):formatRange + eventTimeFormat;零長度只寫一個時刻
-  const timeRangeText = (start: Date, end: Date) =>
-    end.getTime() === start.getTime() ? eventFormatters.time.format(start) : formatRangeText(eventFormatters.time, start, end)
+  // 事件的時間區間字(週 / 日方塊第二行、議程、讀屏名稱)
+  const timeRangeText = React.useMemo(() => timeRangeTextOf(eventFormatters.time), [eventFormatters.time])
   // 議程一列的時間字與讀屏名稱(calendar-views.spec.md「議程」事件列,D17):有時段寫起訖、全天寫「全天」、滿 24 小時的有時段長條寫起訖日期時刻
   // (與詳情開始 / 結束兩欄同一份寫法與語系:eventDateFormat 有傳就一起換,calendar.spec.md「事件詳情浮層」開始 / 結束兩欄)
   const hasDetailDateFormat = detailDateFormat !== undefined
@@ -561,18 +556,17 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     [detailLocale, detailReadFormat, hasDetailDateFormat],
   )
   const agendaRowText = (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => {
-    const { title } = entry.event
-    if (entry.kind === 'timed') {
-      const range = timeRangeText(entry.start, entry.end)
-      return { time: range, name: labels.event(title, range, false) }
-    }
-    if (entry.allDay) {
-      const first = eventFormatters.date.format(entry.firstDay)
-      const last = eventFormatters.date.format(entry.lastDay)
-      return { time: labels.allDay, name: labels.event(title, first === last ? first : `${first} – ${last}`, true) }
-    }
-    const range = formatRangeText(agendaDateTime, entry.start, entry.end, detailDateFormat)
-    return { time: range, name: labels.event(title, range, false) }
+    const { allDay } = entry // kind 'timed' 一定不是全天(calendar-layout.ts classifyEvent)
+    const range = entry.kind === 'timed' ? timeRangeText(entry.start, entry.end)
+      : allDay ? dayRangeText(eventFormatters.date, entry)
+      : formatRangeText(agendaDateTime, entry.start, entry.end, detailDateFormat)
+    return { time: allDay ? labels.allDay : range, name: labels.event(entry.event.title, range, allDay) }
+  }
+  /** 三種檢視共用的參數 */
+  const viewProps = {
+    gridRef, framed, loading, labels, locale, formatters, moreLabel, moreListMaxHeight, detailOpenIn,
+    moreListKey: moreListDay, onMoreListKeyChange: setMoreListDay,
+    look: { eventColorOf, barOf, eventModeOf, renderEventTile },
   }
 
   return (
@@ -584,6 +578,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       // 裁掉會把頭尾兩顆鈕的焦點框裁掉(捲動與裁切由格子區自己做)。
       className={cn('flex flex-col w-full h-full gap-[var(--layout-space-tight)]', className)}
       {...props}
+      onFocusCapture={(e) => { props.onFocusCapture?.(e); focusKeep.onFocusCapture(e) }}
+      onBlurCapture={(e) => { props.onBlurCapture?.(e); focusKeep.onBlurCapture(e) }}
       // 幾何常數設成元件內變數(--calendar-*,全部住 calendar-geometry.ts CALENDAR_GEOMETRY_STYLE)。
       // consumer 傳的 style 照併進來;這些名字只有 Calendar 自己讀(元件內變數,不是 token)。
       style={{ ...CALENDAR_GEOMETRY_STYLE, ...style }}
@@ -642,12 +638,9 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           月格陣的 JSX 住 ./calendar-month-grid.tsx(BL-018 拆檔),狀態與接線留在這裡。 */}
       {view === 'month' ? (
         <CalendarMonthGrid
-          gridRef={gridRef}
+          {...viewProps}
           weeksGridRef={weeksGridRef}
-          framed={framed}
-          loading={loading}
           monthTitle={monthTitle}
-          labels={labels}
           onGridKeyDown={handleGridKeyDown}
           onGridPointerDown={handleGridPointerDown}
           gridTemplateColumns={gridTemplateColumns}
@@ -660,7 +653,6 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           refDate={refDate}
           today={resolvedToday}
           dayLabel={dayLabel}
-          formatters={formatters}
           focusedDate={focusedDate}
           onDayFocus={setFocusedDateState}
           focusedWeek={focusedWeek}
@@ -670,52 +662,29 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           dayStopOf={dayStopOf}
           dayStopByIso={dayStopByIso}
           eventText={eventText}
-          eventModeOf={eventModeOf}
-          eventColorOf={eventColorOf}
-          barOf={barOf}
-          renderEventTile={renderEventTile}
-          detailOpenIn={detailOpenIn}
-          moreListDay={moreListDay}
-          setMoreListDay={setMoreListDay}
-          moreLabel={moreLabel}
           columnWidth={columnWidth}
-          moreListMaxHeight={moreListMaxHeight}
           normalizedEvents={normalizedEvents}
-          locale={locale}
         />
       ) : view === 'agenda' ? (
         <AgendaView
-          gridRef={gridRef}
+          {...viewProps}
           days={periodDays}
           events={normalizedEvents}
-          locale={locale}
-          labels={labels}
           listName={labels.agenda(periodTitle)}
-          framed={framed}
-          loading={loading}
           todayMs={todayDayMs}
           dayTitle={formatters.listTitle}
           rowText={agendaRowText}
-          eventModeOf={eventModeOf}
-          eventColorOf={eventColorOf}
-          barOf={barOf}
-          renderEventTile={renderEventTile}
-          detailOpenIn={detailOpenIn}
         />
       ) : (
         <TimeGridView
-          gridRef={gridRef}
+          {...viewProps}
           entrySlotRef={entrySlotRef}
           view={view}
           days={periodDays}
           todayMs={todayDayMs}
           nowMs={nowMs}
           events={normalizedEvents}
-          locale={locale}
-          labels={labels}
           gridName={view === 'week' ? labels.weekGrid(periodTitle) : labels.dayGrid(periodTitle)}
-          framed={framed}
-          loading={loading}
           onDateActivate={datesInteractive ? (date, allDay) => onDateClick(date, { allDay }) : null}
           onGoToDay={goToDay}
           onNavigate={(date) => setRefDate(startOfDay(date))}
@@ -725,17 +694,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           eventTimeFormat={JSON.parse(eventTimeFormatKey) as Intl.DateTimeFormatOptions}
           timeFormat={eventFormatters.time}
           timeRangeText={timeRangeText}
-          formatters={formatters}
           barText={eventText}
-          moreLabel={moreLabel}
-          moreListKey={moreListDay}
-          onMoreListKeyChange={setMoreListDay}
-          moreListMaxHeight={moreListMaxHeight}
-          eventModeOf={eventModeOf}
-          eventColorOf={eventColorOf}
-          barOf={barOf}
-          renderEventTile={renderEventTile}
-          detailOpenIn={detailOpenIn}
         />
       )}
 

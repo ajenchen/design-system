@@ -82,13 +82,13 @@
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 一般 import:這支是 harness 測試套件成員,harness 來源清單禁止 createRequire(harness-source-inventory.mjs forbiddenOriginName)
 import yaml from 'yaml'
-import { addedFailureLines, CHEAP_NONE_RAN, NOT_WORTH, localFirstLines, localFirstOf, ARTIFACT_TRANSPORT, argProblems, buildReceipt, receiptPlacement, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut, FOREIGN_TREE_PROGRAM, readsOfLine, mergePointPlan, MERGE_POINT_REASON, MERGE_POINT_TO_CI, PACKAGE_TO_CI, SHELL_LINE, lineCrossKind, CROSS_KIND, MERGE_POINT_KINDS, ciOnlyEnvRefs, mergePointLinesOf, mergePointLineKey, mergePointPart, mergePointSteps, reapDeadTickets, baseRerunner, ticketOwnerAlive, ticketPid, isToolTicket, CHEAP_ONLY_WHY } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { addedFailureLines, CHEAP_NONE_RAN, NOT_WORTH, localFirstLines, localFirstOf, ARTIFACT_TRANSPORT, argProblems, buildReceipt, receiptPlacement, buildUpstreams, CHANGE_DRIVEN, ciSteps, lineCross, runsOnPullRequest, SHARED_DRAFT_INPUTS, stepPrep, WHOLE_TREE_PREP, directScriptsOf, envFactLabel, envPrereqNeeds, envPrereqSkip, probeLocalEnvironment, stderrOnlyTrustNoise, commandLines, footprint, footprintHit, globLiteralRegExp, plan, PREP, RECEIPT_TOOL, runnerUnits, runSummary, runUnits, treeFingerprint, acquireLock, HIGH_LOAD_FACTOR, HIGH_LOAD_TIMEOUT_LABEL, INSTRUMENT_TAIL, instrumentFailure, isHighLoad, timedOut, FOREIGN_TREE_PROGRAM, readsOfLine, mergePointPlan, MERGE_POINT_REASON, MERGE_POINT_TO_CI, PACKAGE_TO_CI, lineCrossKind, CROSS_KIND, MERGE_POINT_KINDS, ciOnlyEnvRefs, mergePointLinesOf, mergePointLineKey, mergePointPart, mergePointSteps, reapDeadTickets, baseRerunner, ticketOwnerAlive, ticketPid, isToolTicket, CHEAP_ONLY_WHY } from '../../../gates/static/ci-steps-for-changes.mjs'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { classifyStep, GITHUB, LEDGER_FIELD, ledgerCiRound, LOCAL, localSamples, localSecondsProblems, measurementsOf, PLACEMENT_BLIND, PLACEMENT_LEDGER, PLACEMENT_UNMEASURED_KEY, placementCoverageProblems, placementFindings, receiptSeconds, stepKey, mergePointBudget, mergePointSelection, MERGE_POINT_BUDGET_MIN, MERGE_POINT_BUDGET_WINDOW, localFirstSelection, prepKey, timeVerdicts } from '../../../lib/check-placement.mjs'
 import { draftShapeProblems, SHARED_DRAFT_FILES } from '../../../gates/static/merge-point.mjs'
@@ -97,11 +97,12 @@ import { PRECOMMIT_HANDOFFS, precommitHandoffProblems } from '../../../gates/sta
 import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, isHookSuiteLine, localCommand, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nodeTestGlobFiles, resolveExtensionless, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scannableSource, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
+import { maskComments } from '../../../lib/source-comments.mjs'
 import { isGateMember } from '../../../lib/gate-meta-test-inventory.mjs'
 import { gateMetaCommandTargets } from '../../../lib/script-placement.mjs'
 import { runNodeWherePermissionBitsBind } from '../../../lib/permission-bits.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
-import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyOnlyRemainder, nightlyParts, nightlyPartsToRerun, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness, spawnedScripts } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
+import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyHarnessShards, nightlyOnlyRemainder, nightlyParts, nightlyPartsToRerun, prepareNightlyHarnessEnvironment, recordSeconds, runNightlyHarnessMember, SECONDS, selectNightlyHarness, spawnedScripts, UNRECORDED_SECONDS } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 
@@ -1294,7 +1295,7 @@ for (const [list, bad] of [
     assert.deepEqual(nightlyHarnessCandidates({ inventory: inv, nightlyOnlyPairs: [], ciCommandText: '' }), [])
     assert.deepEqual(nightlyOnlyRemainder({ inventory: inv, nightlyOnlyPairs: [], ciCommandText: '', exclusions: [] }).map((r) => r.path), [OWN])
   })
-  check('成員是閘自己:經共用跑法跑;結束碼 0 但沒印出對照組的結果 → FAIL(全部閘走同一條指令,它默默不跑不能一起算通過);同樣沉默的測試檔照舊只看結束碼', () => {
+  const ownMember = await (async () => {
     const root = mkdtempSync(join(tmpdir(), 'nightly-gate-member-'))
     try {
       mkdirSync(join(root, 'scripts/lib'), { recursive: true })
@@ -1303,17 +1304,20 @@ for (const [list, bad] of [
       writeFileSync(join(root, OWN), "throw new Error('閘要經共用跑法跑,不是直接跑')\n")
       writeFileSync(join(root, 'scripts/test-quiet.mjs'), '')
       writeFileSync(join(root, SHARED), "console.log('✓ 對照組被抓到:' + process.argv.slice(2).join(' '))\n")
-      const ran = run(OWN)
-      assert.equal(ran.status, 'OK', ran.output)
-      assert.equal(ran.output, `✓ 對照組被抓到:${OWN}\n`)
+      const ran = await run(OWN)
       writeFileSync(join(root, SHARED), '')
-      const silent = run(OWN)
-      assert.deepEqual([silent.status, silent.exit], ['FAIL', 0])
-      assert.match(silent.output, /沒印出對照組的結果/)
-      assert.equal(run('scripts/test-quiet.mjs').status, 'OK')
+      return { ran, silent: await run(OWN), quiet: await run('scripts/test-quiet.mjs') }
     } finally {
       rmSync(root, { recursive: true, force: true })
     }
+  })()
+  check('成員是閘自己:經共用跑法跑;結束碼 0 但沒印出對照組的結果 → FAIL(全部閘走同一條指令,它默默不跑不能一起算通過);同樣沉默的測試檔照舊只看結束碼', () => {
+    const { ran, silent, quiet } = ownMember
+    assert.equal(ran.status, 'OK', ran.output)
+    assert.equal(ran.output, `✓ 對照組被抓到:${OWN}\n`)
+    assert.deepEqual([silent.status, silent.exit], ['FAIL', 0])
+    assert.match(silent.output, /沒印出對照組的結果/)
+    assert.equal(quiet.status, 'OK')
   })
   check('共用跑法的指令點名閘:宣告必需瀏覽器的那一行照閘讀的範圍選跑;沒宣告的那一行只看閘的檔本身', () => {
     const gate = 'scripts/gates/static/bulk-select-hint-invariant.mjs'
@@ -1504,6 +1508,52 @@ for (const [list, bad] of [
     assert.equal(none.status, 0, none.stderr)
     assert.doesNotMatch(none.stdout, /::warning|留夜間/)
   })
+  // 分格照 CI 量過的秒數平分:以前照檔名輪流發,重的全落在同一格,撞到 job 上限被取消,最後三支沒跑
+  {
+    const ciJob = ciDoc.jobs['verify-nightly-harness-for-changes']
+    const cells = ciJob.strategy.matrix.shard.length
+    const seconds = JSON.parse(readFileSync(join(ROOT, SECONDS), 'utf8')).seconds
+    // 每格開跑前的準備(取碼、裝依賴、建 lib、裝 Chromium)約 4.5 分,量法見 ci.yml 那個 job 的註解;估時要留三成給機器變慢
+    const PREP_SECONDS = 270
+    const room = ciJob['timeout-minutes'] * 60 * 0.7 - PREP_SECONDS
+    /** 不是剛好出現在一格裡的那幾支 */
+    const notOnce = (all, shards) => all.filter((path) => shards.flat().filter((p) => p === path).length !== 1)
+    const loadOf = (paths, secs) => paths.reduce((sum, path) => sum + (secs[path] ?? Infinity), 0)
+    check('分格:每一格照 CLI 印的名單合起來 = 全部候選,每支剛好一次;對照組:少一支、同一支兩格都有 → 指名它', () => {
+      const listed = (args) => { const r = cli(['--all', '--list', ...args]); assert.equal(r.status, 0, r.stderr); return r.stdout.split('\n').flatMap((l) => /^ {2}▸ (\S+?)〔/.exec(l)?.[1] ?? []) }
+      const all = listed([]), shards = Array.from({ length: cells }, (_, k) => listed([`--shard=${k}/${cells}`]))
+      assert.equal(all.length, realCands.length)
+      assert.deepEqual(notOnce(all, shards), [])
+      assert.ok(shards.every((shard) => shard.length), '有一格是空的')
+      const { shardOf } = nightlyHarnessShards(realCands, cells, seconds)
+      assert.deepEqual(shards, shards.map((_s, k) => realCands.filter((c) => shardOf.get(c) === k).map((c) => c.path)), 'CLI 跑的不是照秒數平分的那一份')
+      const [first, ...rest] = shards
+      assert.deepEqual(notOnce(all, [first.slice(1), ...rest]), [first[0]], '對照組:少一支')
+      assert.deepEqual(notOnce(all, [first, [...rest[0], first[0]], ...rest.slice(1)]), [first[0]], '對照組:兩格都有')
+    })
+    check('分格:一次挑到全部候選,最重的一格加準備也在 job 上限的七成以內;對照組:照檔名輪流發、最久的那一支再慢三成 → 超過', () => {
+      const { shardOf, load } = nightlyHarnessShards(realCands, cells, seconds)
+      assert.equal(shardOf.size, realCands.length)
+      assert.ok(Math.max(...load) <= room, `最重的一格約 ${Math.max(...load)} 秒,放得下的是 ${room} 秒 —— 加格數,或把最久的那一支變快`)
+      const byTurn = Array.from({ length: cells }, (_, k) => loadOf(realCands.filter((_c, i) => i % cells === k).map((c) => c.path), Object.fromEntries(realCands.map((c) => [c.path, seconds[c.path] ?? 0]))))
+      assert.ok(Math.max(...byTurn) > room, `對照組:照檔名輪流發最重的一格 ${Math.max(...byTurn)} 秒,竟然放得下`)
+      const [longest, value] = Object.entries(seconds).sort((a, b) => b[1] - a[1])[0]
+      assert.ok(Math.max(...nightlyHarnessShards(realCands, cells, { ...seconds, [longest]: value * 1.3 }).load) > room, `對照組:${longest} 再慢三成竟然放得下`)
+    })
+    check('分格:每格各自算,同一份候選與秒數得到同一個分法;沒有紀錄的當最久的那一批,不當 0 秒', () => {
+      const of = (n) => [...nightlyHarnessShards(realCands, n, seconds).shardOf].map(([c, k]) => `${c.path}@${k}`)
+      assert.deepEqual(of(cells), of(cells))
+      const { load } = nightlyHarnessShards([{ path: 'new-a.mjs' }, { path: 'new-b.mjs' }, { path: 'light.mjs' }], 2, { 'light.mjs': 1 })
+      assert.deepEqual(load, [UNRECORDED_SECONDS + 1, UNRECORDED_SECONDS])
+    })
+    check('秒數檔:只有現在的候選,每支都是正數;--record 的讀法:同一支取最久的、沒過的不算、不是候選的拿掉、一行都沒有就丟錯', () => {
+      const known = new Set(realCands.map((c) => c.path))
+      assert.deepEqual(Object.entries(seconds).filter(([path, value]) => !known.has(path) || !(value > 0)), [], '過期或不是正數的;重跑 --record')
+      const log = (n) => `2026-01-01T00:00:00Z OK   [1/3] a.mjs(${n}s,exit 0)\nFAIL [2/3] b.mjs(999s,exit 1)\nOK   [3/3] gone.mjs(5s,exit 0)`
+      assert.deepEqual(recordSeconds([log(12.2), log(30.1), log(7)], { 'a.mjs': 80, 'b.mjs': 4, 'old.mjs': 9 }, [{ path: 'a.mjs' }, { path: 'b.mjs' }]), { 'a.mjs': 31, 'b.mjs': 4 })
+      assert.throws(() => recordSeconds(['什麼都沒有'], {}, realCands), /沒有任何一行/)
+    })
+  }
   check('CLI --list 印哪幾段要重跑、哪幾段可以引用:只改待辦 → 瀏覽器段在可以引用那一行;改元件 → 在要重跑那一行、沒有可以引用的', () => {
     const line = (file, head) => { const r = cli([`--files=${file}`, '--list']); assert.equal(r.status, 0, r.stderr); return r.stdout.split('\n').filter((l) => l.startsWith(`  ${head}`)).join('\n') }
     assert.match(line('governance/backlog/items.json', '可以引用'), /browser-1/)
@@ -1563,8 +1613,28 @@ for (const [list, bad] of [
     let fixed
     let plain
     let grandchildAlive = null
+    // 逾時的那支:中間一層(= 閘)開了自成一組的孫行程(= Playwright 的 Chromium),只砍成員自己的群組收不到它
+    const escapeePid = join(probeDir, 'escapee.pid')
+    const middle = join(probeDir, 'middle.mjs')
+    const stuck = join(probeDir, 'member-stuck.mjs')
+    writeFileSync(middle, [
+      "import { spawn } from 'node:child_process'",
+      "import { writeFileSync } from 'node:fs'",
+      "const child = spawn(process.execPath, ['-e', 'for (;;) {}'], { stdio: 'ignore', detached: true })",
+      `writeFileSync(${JSON.stringify(escapeePid)}, String(child.pid))`,
+      'setInterval(() => {}, 1000)',
+    ].join('\n'))
+    writeFileSync(stuck, `import { spawnSync } from 'node:child_process'\nspawnSync(process.execPath, [${JSON.stringify(middle)}], { stdio: 'inherit' })`)
+    const aliveNow = (pid) => /^[^Z\s]/.test(spawnSync('ps', ['-o', 'stat=', '-p', String(pid)], { encoding: 'utf8' }).stdout.trim())
+    let timedOut
+    let escapeeAlive = null
     try {
-      fixed = runNightlyHarnessMember(member, { harnessEnv, removeHome: removeTreeRepairingOwnerPermissions })
+      timedOut = await runNightlyHarnessMember({ path: stuck, timeoutMs: 1_500, suiteMember: false }, { harnessEnv, removeHome: removeTreeRepairingOwnerPermissions })
+      const escapee = Number(readFileSync(escapeePid, 'utf8'))
+      await new Promise((done) => setTimeout(done, 200))
+      escapeeAlive = aliveNow(escapee)
+      if (escapeeAlive) process.kill(escapee, 'SIGKILL')
+      fixed = await runNightlyHarnessMember(member, { harnessEnv, removeHome: removeTreeRepairingOwnerPermissions })
       const grandchild = Number(readFileSync(pidFile, 'utf8'))
       await new Promise((done) => setTimeout(done, 200))
       // 已收掉、只等 1 號行程回收的殭屍(Z)也收得到 kill -0(雲端容器的 1 號行程約隔 1 秒以上才回收):看行程狀態,不看訊號送不送得到
@@ -1572,7 +1642,7 @@ for (const [list, bad] of [
       if (grandchildAlive) process.kill(grandchild, 'SIGKILL')
       // 對照組:舊寫法的刪法(不補權限)→ 清不掉,但 runner 記成這一支 FAIL、不崩潰。
       // 刪在「權限位元擋得住」的行程裡做:root 會略過 0500,原本以 root 跑時這一格只能印沒量到
-      plain = runNightlyHarnessMember(member, { harnessEnv, removeHome: (home) => {
+      plain = await runNightlyHarnessMember(member, { harnessEnv, removeHome: (home) => {
         const removal = runNodeWherePermissionBitsBind({ command: process.execPath, args: ['--', fileURLToPath(import.meta.url), REMOVE_WITHOUT_REPAIR, home] })
         if (removal.status !== 0) throw new Error(removal.stderr.trim())
         return { removed: true }
@@ -1581,10 +1651,15 @@ for (const [list, bad] of [
       for (const home of homes) removeTreeRepairingOwnerPermissions(home)
       rmSync(probeDir, { recursive: true, force: true })
     }
+    check('逾時的成員:另開群組、吃滿 CPU 的孫行程(= 卡住的 Chromium)一起收掉,並印得出收了哪一組', () => {
+      assert.deepEqual([timedOut.status, timedOut.timedOut], ['FAIL', true], timedOut.output)
+      assert.equal(escapeeAlive, false, '另開群組的孫行程在成員逾時後還活著,後面的測試會被它拖慢')
+      assert.equal(timedOut.escaped.groups.length, 1)
+    })
     check('成員收尾照夜間執行器:乾淨結束後背景孫行程也收掉、唯讀殘留的隔離 HOME 補權限刪掉 → OK', () => {
       assert.equal(fixed.status, 'OK', fixed.output)
       assert.equal(grandchildAlive, false, '背景孫行程在成員結束後還活著(沒有整組收掉)')
-      assert.equal(existsSync(homes[0]), false, '隔離 HOME 沒刪掉')
+      assert.deepEqual(homes.slice(0, 2).filter((home) => existsSync(home)), [], '隔離 HOME 沒刪掉')
     })
     check('對照組:不補權限的刪法清不掉唯讀殘留 → 這一支記 FAIL 並寫「隔離 HOME 清不掉」,runner 不崩潰', () => {
       assert.equal(plain.status, 'FAIL')
@@ -1609,9 +1684,24 @@ for (const [list, bad] of [
     const two = wf(['0/2', '1/2']); two.jobs.b = { strategy: { matrix: { shard: ['0/3', '1/3', '2/3'] } }, steps: [{ run: 'node scripts/g.mjs --shard="$SHARD"' }] }
     assert.throws(() => shardCountFromWorkflow(two, 'scripts/g.mjs'), /切法不同/)
   })
-  check('真 ci.yml:四支夜間只跑第 0 片的 meta-test 讀得到分母(4 / 7 / 12 / 7)', () => {
-    assert.deepEqual(['calendar-month-invariant', 'data-table-panel-reset-clear-invariant', 'escape-and-focus-contract-invariant', 'overlay-nested-dismiss-invariant']
-      .map((g) => shardCountFromWorkflow(ciDoc, `scripts/gates/browser/${g}.mjs`)), [4, 7, 12, 7])
+  check('真 ci.yml:照片數判斷自己那一片的閘讀得到分母(4 / 17 / 17 / 48 / 17 / 4 / 2 / 2 / 4)', () => {
+    assert.deepEqual(['calendar-month-invariant', 'data-table-click-outside-invariant', 'data-table-panel-reset-clear-invariant', 'escape-and-focus-contract-invariant', 'overlay-nested-dismiss-invariant', 'bulk-action-bar-overflow-invariant', 'datepicker-typeable-open', 'data-table-invariants', 'action-bar-toolbar-invariant']
+      .map((g) => shardCountFromWorkflow(ciDoc, `scripts/gates/browser/${g}.mjs`)), [4, 17, 17, 48, 17, 4, 2, 2, 4])
+  })
+  // 夜間只跑一片的,其餘那幾片只有 PR 會跑;那一行不見了要在 PR 就紅,不是等夜間讀片數時才丟錯(BL-055)
+  const shardedGates = () => [...new Set(['scripts/gates/browser', 'scripts/tests/gates/browser'].flatMap((dir) => readdirSync(join(ROOT, dir)).filter((f) => f.endsWith('.mjs')).flatMap((f) => {
+    const src = maskComments(readFileSync(join(ROOT, dir, f), 'utf8'), { path: f })
+    return [...src.matchAll(/\bciShardCount\(\s*(?:'([^']+)'|GATE)/g)].map((m) => m[1] ?? /const GATE = '([^']+)'/.exec(src)?.[1] ?? assert.fail(`${dir}/${f}:認不出它讀哪一支的片數`))
+  })))].sort()
+  check('每一支照片數跑的檢查,真 ci.yml 都有它那一行;拿掉任何一支的 → 丟錯', () => {
+    const gates = shardedGates()
+    assert.ok(gates.length >= 15, `只找到 ${gates.length} 支(判式沒走到)`)
+    for (const gate of gates) {
+      assert.ok(shardCountFromWorkflow(ciDoc, gate) >= 2, gate)
+      const without = structuredClone(ciDoc)
+      for (const job of Object.values(without.jobs)) for (const step of job.steps ?? []) if (step.run) step.run = step.run.split('\n').filter((line) => !line.includes(gate)).join('\n')
+      assert.throws(() => shardCountFromWorkflow(without, gate), /沒有任何一步/, gate)
+    }
   })
 }
 
@@ -1668,9 +1758,9 @@ for (const [list, bad] of [
     assert.deepEqual(picks('template/ds-product-template/src/app/page.tsx'), ['verify-browser-overlay'])
     // 會逐支讀 scripts 底下程式內容的三支(overlay 契約找 DialogContent 帶已移除的高度屬性、range-latest 的 lane 歸類、openStory 找寫基準圖的程式):改任一支 .mjs 照選
     assert.deepEqual(picks('scripts/tools/release-orchestrator.mjs').sort(), ['verify-browser-control-groups', 'verify-browser-field-dialog-steps', 'verify-browser-range-latest'])
-    // DataTable 的閘本身(跑它的三個 job)與參考建置用的候選程式(--root 那一行的 import 閉包;它在 build-reference-artifact,等它的 DataTable 三個 job 都要選到)
-    for (const job of ['verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-dpr2']) assert.ok(picks('scripts/gates/browser/data-table-fast-scroll.mjs').includes(job), job)
-    for (const job of ['verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-baseline']) {
+    // DataTable 的閘本身(跑它的兩個 job)與參考建置用的候選程式(--root 那一行的 import 閉包;它在 build-reference-artifact,等它的 DataTable 兩個 job 都要選到)
+    for (const job of ['verify-browser-datatable-pinned', 'verify-browser-datatable-dpr2']) assert.ok(picks('scripts/gates/browser/data-table-fast-scroll.mjs').includes(job), job)
+    for (const job of ['verify-browser-datatable-pinned', 'verify-browser-datatable-baseline']) {
       assert.ok(sel(['infra/governance/lib/harness-registry.mjs']).reasons[job]?.some((w) => /腳本本身或它 import 的 infra\/governance\/lib\/harness-registry\.mjs/.test(w)), `${job}:--root 那一行的程式閉包照算`)
     }
   })
@@ -1795,7 +1885,7 @@ for (const [list, bad] of [
   check('真 ci.yml(BL-499):還原共用建置的 job 都等 build-browser-artifact、都是可略過的瀏覽器 job;建置 job 自己沒有 needs / if、不裝瀏覽器', () => {
     assert.ok(consumers.length >= 29, `還原共用建置的 job 只有 ${consumers.length} 個 —— 量具沒拿到資料`)
     for (const key of consumers) {
-      assert.deepEqual(buildUpstreams(ciDoc, ciDoc.jobs[key]), ['verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-baseline'].includes(key) ? [BUILD_JOB, 'build-reference-artifact'] : [BUILD_JOB], key)
+      assert.deepEqual(buildUpstreams(ciDoc, ciDoc.jobs[key]), ['verify-browser-datatable-pinned', 'verify-browser-datatable-baseline'].includes(key) ? [BUILD_JOB, 'build-reference-artifact'] : [BUILD_JOB], key)
       assert.ok(selectable.includes(key), `${key} 不是可略過的瀏覽器 job`)
       // 候選自己的建置行(整行就是 npm run build:lib / build-storybook);參考(main)建置在 tmp/ref-src 裡 `(cd … && npm run build:lib …)`,不算
       assert.ok(!(ciDoc.jobs[key].steps ?? []).some((step) => commandLines(step.run).some((line) => /^npm run (build:lib|build-storybook)$/.test(line))), `${key} 還自己建置`)

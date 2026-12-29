@@ -5,11 +5,11 @@
 // Why:deep-audit backlog 清單會過期(anchor:2026-07-07 C1 十筆殘項考古半小時,
 // 9 筆早已修好)。每筆 finding 出生時附 verifyCmd(+ fixedSignal),對帳 = 跑本 runner 30 秒。
 //
-// 輸入格式(JSON array 或 JSONL,每筆):
+// 輸入 = 待辦正本({ items: [...] }),或一個 JSON array,每筆:
 //   { "id": "C1-3", "desc": "TimePicker handleNow 邊界", "verifyCmd": "grep -n alignToStep packages/.../time-picker.tsx",
 //     "fixedSignal": "alignToStep" }   // 輸出含 fixedSignal = RESOLVED;省略 fixedSignal → exit 0 = RESOLVED
 //
-// 用法:node scripts/tools/verify-backlog.mjs <backlog.json|jsonl>
+// 用法:node scripts/tools/verify-backlog.mjs <backlog.json>
 // 輸出:有附重跑指令的每筆 RESOLVED / OPEN + 總結;其中有 OPEN、或指令沒跑成 → exit 1(對帳即紅綠燈,非散文)。
 //      正本裡沒附的不重跑、不算紅,但筆數與編號照印 —— 那些是「沒有驗」,不是「驗過了」。
 //
@@ -22,7 +22,7 @@ import { execSync } from 'node:child_process'
 
 const file = process.argv[2]
 if (!file) {
-  console.error('用法: node scripts/tools/verify-backlog.mjs <backlog.json|jsonl>')
+  console.error('用法: node scripts/tools/verify-backlog.mjs <backlog.json>')
   process.exit(1)
 }
 const raw = readFileSync(file, 'utf8').trim()
@@ -31,9 +31,7 @@ const raw = readFileSync(file, 'utf8').trim()
 const canonical = raw.startsWith('{')
 const items = canonical
   ? JSON.parse(raw).items.filter((it) => ['open', 'in-progress', 'blocked'].includes(it.status)).map((it) => ({ ...it, desc: it.desc ?? it.title }))
-  : raw.startsWith('[')
-    ? JSON.parse(raw)
-    : raw.split('\n').filter(Boolean).map((l) => JSON.parse(l))
+  : JSON.parse(raw)
 
 const unverified = canonical ? items.filter((it) => !it.verifyCmd) : []
 const checked = items.filter((it) => !unverified.includes(it))

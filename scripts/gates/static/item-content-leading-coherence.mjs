@@ -55,11 +55,11 @@ export function checkSource(src, relPath) {
 // 判定(TypeScript AST,只看真的 JSX,註解裡的字不算):
 //   兩行 = 一個 JSX 元素(flex-col,或 div 裡兩個以上 div / p)至少兩個子元素:第一個是名字那一行(不是頭像 / 圖示 / 前綴、也不是說明字樣),
 //          後面某一個是說明字樣(text-caption / text-footnote / text-fg-secondary / text-fg-muted;條件式 `{x && <span …>}` 也算);
-//   是列的內容 = 同一層排在它前面有前綴(ItemPrefix / ItemAvatar / ItemIcon / Avatar / 名字以 Icon 結尾的元件 / CircularProgress / Spinner / img / svg,
+//   是列的內容 = 同一層排在它前面有前綴(ItemPrefix / ItemAvatar / ItemIcon / Avatar(資料型的列是 DataAvatar)/ 名字以 Icon 結尾的元件 / CircularProgress(DS 元件裡是它的那一圈 ProgressRing)/ Spinner / img / svg,
 //          或只包著其中一個的外層),或它在 `<DataTableCellContent>` 裡。卡片標頭、說明圖的標註前面沒有前綴 → 不在範圍(item-anatomy「現有用法回跑」);
 //   過 = 那兩行的外層或說明那一行用了間距 token(mt / gap / gap-y / pt-[var(--item-gap-label-desc-…)]),或上方三行內有 `@item-gap-exempt: <理由>;<指標或日期>`(指標 / 日期由 exemption-expiry-invariant 判)。
 // 定義源 item-anatomy.tsx 排除(ItemContent 本身就是那一份)。
-const PREFIX_TAG = /^(ItemPrefix|ItemAvatar|ItemIcon|Avatar|AvatarGroup|CircularProgress|Spinner|img|svg|[A-Z][A-Za-z0-9]*Icon)$/
+const PREFIX_TAG = /^(ItemPrefix|ItemAvatar|ItemIcon|Avatar|AvatarGroup|DataAvatar|CircularProgress|ProgressRing|Spinner|img|svg|[A-Z][A-Za-z0-9]*Icon)$/
 const DESC_CLASS = /(^|[\s'"`])(text-caption|text-footnote|text-fg-secondary|text-fg-muted)(?=[\s'"`]|$)/
 const GAP_TOKEN = /(^|[\s'"`:])(mt|gap|gap-y|pt)-\[var\(--item-gap-label-desc-(reading|scanning)(-lg)?\)\]/
 const EXEMPT = /@item-gap-exempt:\s*(?!\*\/)\S/ // 冒號後要有理由(緊接註解結尾 = 沒寫)
@@ -185,6 +185,10 @@ function selftest() {
       src: `<div><div><H3>Anatomy</H3><div className="flex gap-3"><CircularProgress /><span className="text-caption">x</span></div></div><div><H3>Props</H3><div className="overflow-x-auto"><table /></div><p className="text-footnote text-fg-muted mt-3">註</p></div></div>` },
     { name: '只包著一個頭像的外層也是前綴 = 該抓', expect: 1,
       src: `<div className="flex gap-2"><span className="shrink-0"><Avatar size={24} /></span><div className="flex flex-col"><span>Alan</span><span className="text-caption text-fg-secondary">alan@acme.com</span></div></div>` },
+    { name: '選單列的頭像(DataAvatar)也是前綴 = 該抓', expect: 1,
+      src: `<div className="flex gap-2"><DataAvatar size={24} alt="Alan" /><div className="flex flex-col"><span>Alan</span><span className="text-caption text-fg-secondary">alan@acme.com</span></div></div>` },
+    { name: 'DS 元件自己的轉圈(ProgressRing)也是前綴 = 該抓', expect: 1,
+      src: `<div className="flex gap-2"><ProgressRing sizePx={16} /><div className="flex flex-col"><span>Alan</span><span className="text-caption text-fg-secondary">alan@acme.com</span></div></div>` },
     { name: '註解裡的寫法不算', expect: 0,
       src: `<div className="flex gap-2"><Avatar />{/* <div className="flex flex-col"><span>a</span><span className="text-caption">b</span></div> */}</div>` },
   ]

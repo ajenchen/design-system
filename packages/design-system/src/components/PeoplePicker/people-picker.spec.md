@@ -46,7 +46,7 @@ PeoplePicker 是**人員選擇器**——專為「從人員清單中選一個或
 |------|------|------|
 | 在留言 / 文章的文字裡打 @ 叫人 | 目前沒有對應元件 | PeoplePicker 是一個欄位，值留在欄位裡，不會插進文字 |
 | 選的不是人（狀態 / 類別 / 專案 / 部門）| 一個用 `Select`、多個用 `Combobox` | PeoplePicker 靠頭像辨識,非人員沒有頭像可認;五個元件之間怎麼選見 `../Select/select.spec.md`「何時不用」 |
-| 只顯示單一人員（不需選擇）| `PersonDisplay`（頭像加名字）| PeoplePicker 是選擇器；完整資料由滑過頭像才出現的 `ProfileCard` 顯示 |
+| 只顯示單一人員（不需選擇）| `PersonDisplay`（頭像加名字）| PeoplePicker 是選擇器；完整資料由滑過頭像才出現的 `ProfileCard` 顯示。沒有欄位名、只當標記用的頭像不在此限（例：看板卡片右上角），名字在滑過出現的名片裡【AI 推導】 |
 | 顯示整個 team 成員列表 | `MultiPersonDisplay`(頭像堆疊)/ 自訂 list | PeoplePicker 是「選人」介面，不是「展示 team」 |
 
 ---
@@ -171,7 +171,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 名字讓位給搜尋框時(open + inline-search):
 
 - 只畫頭像、名字的位置空出來,搜尋框剛好從原本名字那條線開始(Combobox `tagRenderer` 第三個參數 `searchActive` → `PersonDisplay` 的 `nameYielded`)。
-- **讓位不改欄寬**:名字原本的寬(連同後面那個插入點)併進搜尋框那一格(Combobox `yieldedTagText`,看不見的量尺)—— 依內容寬(`width="hug"`)的欄位打開、打的字沒超過名字之前欄寬都不變(與「不限」同一條,`../SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」)。
+- **讓位不改欄寬**:名字原本的寬(連同後面那個插入點)併進搜尋框那一格(Combobox `yieldedTagText`,看不見的量尺)—— 外層貼齊內容時,欄位打開、打的字沒超過名字之前欄寬都不變(與「不限」同一條,`../SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」)。
 - 閘 `scripts/gates/browser/searchable-field-keys-invariant.mjs`。
 
 #### D. 多人 length≥2 trigger SSOT(avatar stack 視覺)
@@ -182,7 +182,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 | open + inline-search、**未選**(length=0)| input cursor + placeholder「請選擇人員」(trigger empty placeholder,**不**用「搜尋…」)|
 | open + inline-search、**已選**(length≥2)| **avatar stack + 圓形 +N + input cursor 在 +N 的右側**(空的搜尋框只佔一個插入點寬,stack 跟 +N 不動;打的字放不下時頭像收進 +N 讓出打字的位置,`../Combobox/combobox.spec.md`「欄位內搜尋框的寬度」;empty search 不顯 placeholder,純 cursor)|
 | open + panel-search、已選 | avatar stack + 圓形 +N(searchbox 在 panel 內,trigger 視覺不變)|
-| 互動(編輯態,各 state 皆同) | **滑過 / 鍵盤聚焦頭像**:那顆的移除 × 現身,停一下出名片(延遲住 `../HoverCard/hover-card.spec.md`)。**點頭像 = 點欄位**(`../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」一):關著就打開清單,焦點隨之離開頭像、名片不出來。**點 ×** = 移除那一位,清單開關不變。**觸控**:點一下頭像同樣是打開清單、名片不出來,那顆的 × 現身、留到點別處;按住頭像超過同一段延遲才出名片,抬手收起(`../Tooltip/tooltip.spec.md`「出現時機」的「觸控」)。單人與多人剩 1 位時除了沒有 ×,其餘相同。【照程式讀(`../../lib/touch-hover.ts`、`../SelectMenu/select-menu.tsx` `handleTriggerClick`),這個組合未在觸控上量過】|
+| 互動(編輯態,各 state 皆同) | **滑過 / 鍵盤聚焦頭像**:那顆的移除 × 現身,跟自己與右邊那一項之間都留縫(`../Avatar/avatar.spec.md`「編輯態人員標籤的移除 ×」),停一下出名片(延遲住 `../HoverCard/hover-card.spec.md`)。**點頭像 = 點欄位**(`../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」一):關著就打開清單,焦點隨之離開頭像、名片不出來。**點 ×** = 移除那一位,清單開關不變。**觸控**:點一下頭像同樣是打開清單、名片不出來,那顆的 × 現身、留到點別處;按住頭像超過同一段延遲才出名片,抬手收起(`../Tooltip/tooltip.spec.md`「出現時機」的「觸控」)。單人與多人剩 1 位時除了沒有 ×,其餘相同。【照程式讀(`../../lib/touch-hover.ts`、`../SelectMenu/select-menu.tsx` `handleTriggerClick`),這個組合未在觸控上量過】|
 
 `MultiPersonDisplay`(頭像疊)放在 PeoplePicker 以外、直接放進一段文字的行框裡時(例:水平 DescriptionList 的值),整個頭像疊靠行頂、佔滿第一行、不撐高那一行(`person-display.tsx` 根元素 `align-top`;規則見 `../DescriptionList/description-list.spec.md`「標籤與值的對齊」做法第 2 點)。
 
@@ -193,7 +193,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 | Avatar 左 inset | 本 spec「Avatar 左 inset SSOT」段 |
 | Avatar+人名視覺 | `person-display.tsx` `PersonDisplay`(共享 renderer:單選 `selectedItemRenderer`、多人 1 位 `tagRenderer`、`MultiPersonDisplay` 剩 1 人的回退都畫它)|
 | 互動:滑過 / 聚焦頭像只出名片,**不出移除 ×** | 單人那一份 —— `person-display.tsx` `PersonDisplay` **型別上不收 `onRemove`**(再傳進去 `npm run build:lib` 紅;型別對照組 = `people-picker.stories.tsx` 的 `@ts-expect-error`);瀏覽器閘 `scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs`(編輯態滑過頭像,單人 vs 多人 1 位:兩格都沒有移除鈕、頭像那一塊逐像素相同;對照組 = 在多人 1 位那格放回 × 必紅)|
-| 人名按空間 ellipsis,放不下時滑過看全名 | `person-display.tsx` `PersonDisplay` 名字那一格 `TruncatedText` |
+| 人名按空間 ellipsis,放不下時滑過看全名;有框時滑過整個外框都看得到(頭像出名片的那一塊除外) | `person-display.tsx` `PersonDisplay` 名字那一格 `TruncatedText`;有框 = 整個欄位(`truncated-text.spec.md`「觸發欄位裡的純文字值」),唯讀、停用在 `people-picker.tsx` 的 `ValueTip` |
 | Placeholder ellipsis(inline-search active 時)| `field-wrapper.tsx#bareInputStyles` 含 `truncate` |
 | Empty-state inline-search placeholder(未選時 → trigger empty placeholder) | `select.tsx` `triggerEmptyPlaceholder`(`placeholder`,沒給才用搜尋框預設提示字)/ `combobox.tsx` 欄位內搜尋框(空值也渲染,`placeholder` 屬性顯示同一句)|
 
@@ -317,7 +317,7 @@ PeoplePicker 是 **composite 元件**(包 `<Select>` / `<Combobox>`),主 API 是
 - **選單浮層的最小寬度(`minWidth`)**:只能把下限往上拉(有效下限 = max(觸發欄位寬, 15rem, minWidth)),住 `../SelectMenu/select-menu.spec.md`「視覺 vs 語意」。
 - **分組(`groups`)不收**:人員資料(`PersonData`)沒有 `group` 欄位,要分組得先定人員資料的分組欄位。
 - **放入表單(`useFormValidation`)**:`<PeoplePicker {...form.getInputProps('reviewers')} />` 單選與多選都支援(`../Field/form-validation.spec.md`「v1 邊界」(a))。
-  - **單選要在展開之後蓋上 value**:`<PeoplePicker {...form.getInputProps('owner')} value={form.values.owner[0] ?? null} />` —— 單選 / 多選由 `value` 是不是陣列決定,而表單裡的值與 onChange 一律是陣列(`people-picker.tsx` 的 `isMulti` 與 `handleSingleChange`)。
+  - **單選要在展開之後蓋上 value**:`<PeoplePicker {...form.getInputProps('owner')} value={form.values.owner[0] ?? null} />` —— 單選 / 多選由 `value` 是不是陣列決定,而表單裡的值與 onChange 一律是陣列(`people-picker.tsx` 的 `isMulti` 與 `pickSole`)。
   - `name` 只轉給編輯中的 Select / Combobox(規則 8 靠它找到要聚焦的欄位);檢視 / 唯讀 / 停用不掛(沒有可聚焦的欄位)。其餘(value / onChange / onBlur / onKeyDown / data-*)原樣轉下去,所以規則 2 / 4 / 8 走的是 Select / Combobox 那一條。
   - 閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` 的 B-popup(單選、多選打開彈出層不提早報錯)與 C-people-focus(送出失敗焦點落在第一個錯誤欄位),對照組 `people-picker-drops-name`。
 - **Disabled**:不包 Select / Combobox,直接畫靜態的 `MultiPersonDisplay` / `PersonDisplay` + ChevronDown 類型身份 indicator(disabled 保留 chevron、readonly 不顯示;naked variant 依 `showDisplayEndIcon`),無 dismiss X、無搜尋框。token 走 M24 state precedence(`text-fg-disabled`,含 chevron)。
@@ -330,7 +330,8 @@ PeoplePicker 是 **composite 元件**(包 `<Select>` / `<Combobox>`),主 API 是
 - **Empty(no value selected)**:trigger 顯 placeholder「請選擇人員」(多選 `value=[]` 同,不畫頭像堆疊);詳「Trigger display SSOT canonical table」B-D 段。
 - **`people` 清單變動(async fetch 後更新)**:已選 value 顯示不依賴 `people` 查找 — display 路徑直接渲染 value 自帶資料;edit 路徑回查 `people` 與 `suggestions`(兩邊都有 `id` 比 `id`,否則比姓名),查不到就用值自己帶的資料(頭像加名字;沒有照片用姓名縮寫),不報錯(`people-picker-helpers.ts#indexPeople`)。在名單裡出現過的人照 `id` 記住:選了他之後,清單清空、換成別人或換成同名的另一位,欄位都是他本人的名字與頭像。同一位的名字在值與名單(或記住的)不同時,欄位、表單與移除播報照值,值沒寫的頭像等用名單的補;選單那一列照名單、照樣打勾,點它就換成名單那一筆。選單選項即時跟隨 props 重渲。
 - **同名的人**:名單裡有兩位以上同名時,每一位都要給 `PersonData.id`,才選得到、也才標得出已選的是哪一位;沒給 `id` 的同名項目無法分辨(比姓名,取第一位)。只有同名的那幾位改用 `id` 當選項的識別值,`name` 表單送出的也是它;其他人照舊是姓名。`id` 管的是選得到;讓人看得出是哪一位,清單裡靠 `description`(名字下的部門、職稱)、欄位上靠 `avatarUrl`【AI 推導】。依據(顯示的字會重複時,由使用端給唯一的識別值):[MUI Autocomplete](https://github.com/mui/material-ui/blob/b38a4ad20d69ca9ab4a9f9e8630eb5fbe33000f8/packages/mui-material/src/useAutocomplete/useAutocomplete.d.ts#L197-L198)「This can be useful when the labels of options are not unique (since labels are used as keys by default).」;[Fluent UI Option](https://github.com/microsoft/fluentui/blob/5c5f85992e8ceef8187f985a5d7fe58bd1ddc024/packages/react-components/react-combobox/library/src/components/Option/Option.types.ts#L23-L25)「Defines a unique identifier for the option.」「Defaults to `text` if not provided.」;[cmdk](https://github.com/pacocoursey/cmdk/blob/dd2250ed608443e8f32bafc5fa2d1d07a3746aa3/README.md#L214)「You should provide a unique `value` for each item」。(user 沒有拍板過這一條。)閘:`scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs` 原始碼段。
-- **頭像堆疊放得下幾顆**:量的是頭像那一格分到的寬 —— 父層的內距、同排的標籤都已扣掉,`+N` 一定完整留在欄位裡;依內容寬(`width="hug"`)時改算容器分得給它的寬(`avatar-stack-overflow.ts` `measureStackAvailablePx`)。
+- **多選不收 `width="hug"`**:只收填滿與數字;單選三種都收(`../Field/field-controls.spec.md`「寬度軸」)。
+- **頭像堆疊放得下幾顆**:欄位分到多寬就畫幾顆,其餘收進 `+N`;頭像與 `+N` 不切半,可以用掉箭頭前那段空隙,不壓到後面的圖示(轉圈、清除鈕、箭頭),後面沒有東西時到外框內緣為止;欄寬帶小數時照外框取整的寬算,差不到半 px 就放得下的不為它多收一顆【AI 推導 2026-12-27】(`avatar-stack-overflow.ts` `stackRoom`;標題怎麼寫:`../Field/field-controls.spec.md`「寬度軸」)。欄位開好之後裡面才多出或少掉東西(轉圈、停用的箭頭),這一格的寬變了就重算:少畫一顆讓出位置,東西不見了再放回來,跟一開始就那樣相同(BL-1312)。一頁很多份填滿寬的一起掛上、一起改寬時,一起量、一起重畫,瀏覽器排版幾次不隨份數變(BL-1297)。
 - **RTL**:不支援；全域 LTR-only compatibility contract 見 `packages/design-system/README.md#compatibility-matrix`。avatar overlap / inset 不在本檔另立支援決策。
 - **Dark mode / density**:Avatar 12px inset 固定不隨 density 漂移(PeoplePicker own,見「Trigger display SSOT canonical table」§E + Avatar 左 inset SSOT 段);其他走 Field + SelectMenu SSOT。
 

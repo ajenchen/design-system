@@ -3,6 +3,7 @@
 // @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `secondary` + `danger` | 還會再跳確認，而且產品想在按下去之前就提醒」
 // @implements packages/design-system/src/components/Button/button.spec.md#Button 設計原則 「- ❌ `danger` 僅支援 `primary`、`secondary`、`text`——`tertiary` + danger 無對應 compoundVariant,會靜默渲染成一般 tertiary」
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「| **Standalone / labeled** sole state carrier(toolbar 外 / 單獨 filter UI 非 DataTable context) | `tertiary` + pressed |」
+// @implements packages/design-system/src/components/Button/button.spec.md#垂直排列 「按鈕上明寫的 `width` 勝過群組」
 // @font-independent: R8 用 Range 取「查看全部」與上一段內文的字左緣、比盒寬與字寬;兩者都靠左排、盒寬跟著字縮,字多寬左緣都不變、盒寬差都是 0;拿掉 w-fit text-start 的對照組只要字寬大於 0 就被撐滿置中而差出幾百 px,不依賴中文字寬
 /**
  * @gate-contract
@@ -21,6 +22,8 @@
  *         R9(`--browser`,同一頁):擺錯位置的開發提醒真的接上 —— esbuild 把同一份夾具打包成開發 / 正式兩份注入頁面,開發那份逐格對
  *         (審核意見下方的按鈕型連結、句中 standalone、自己一行的 inline、句中按鈕型連結各報一則;改成 standalone、跟按鈕排一組、句中 inline、
  *         標題列 flex 裡的 standalone、整寬的都不報),正式那份 0 則、打包裡沒有提醒字句。
+ *         R10(`--browser`,R9 同一頁、同一份開發打包):直排 ButtonGroup 裡沒寫寬的按鈕撐滿、明寫 `width="hug"` 的跟內容一樣寬(= 群組外單獨一顆的寬,±0.5px;
+ *         一般、只有圖示、asChild 三種),橫排群組裡寫不寫 hug 一樣寬(BL-1450)。每次同時量一份拿掉 w-fit 的複本,三種都必須變寬,看不到 = INSTRUMENT-FAIL。
  *   紅: --selftest 用內建錯誤片段(確認框 danger 吃預設、footer「儲存」吃預設、ProfileCard 箭頭直接撥出、SegmentedControl「釘選」修前那一行
  *       與工具列外單獨一顆帶字的 text + pressed 篩選鈕)跑同一套解析,每條規則都必須指名該行並紅;正式跑任一顆違規 → 印檔:行、exit 1。
  *       R6:--selftest 把 link-placement.ts 逐一改壞(容差、拿「有縮排」當代理、不看同行按鈕、置中也報、只看前面的字、句中判定反了、拿掉 d…),
@@ -491,6 +494,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import { Button } from '@/design-system/components/Button/button'
+import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { DS_DEV_WARNING_COLLECTOR_KEY } from '@/design-system/lib/dev-warnings'
 declare const R9_MODE: string
 const p = (text: string) => <p style={{ margin: 0 }}>{text}</p>
@@ -526,8 +530,25 @@ const cases = [
     const el = document.getElementById(id)
     return !!el && !!el.parentElement && el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top > 10
   })
+  // R10:群組外單獨一顆 = 答案;直排、橫排各放同樣三種
+  const kinds = {
+    一般: (width?: 'hug') => <Button key="t" variant="tertiary" width={width}>取消</Button>,
+    只有圖示: (width?: 'hug') => <Button key="i" variant="tertiary" width={width} iconOnly aria-label="關閉">×</Button>,
+    asChild: (width?: 'hug') => <Button key="a" variant="tertiary" width={width} asChild><a href="#rules">查看規則</a></Button>,
+  }
+  const names = Object.keys(kinds) as (keyof typeof kinds)[]
+  flushSync(() => root.render(<div style={{ width: 300 }}>
+    <div data-g="alone" style={{ display: 'flex' }}>{names.map((k) => kinds[k]('hug'))}</div>
+    <ButtonGroup data-g="vertical" orientation="vertical">{names.map((k) => kinds[k]('hug'))}</ButtonGroup>
+    <ButtonGroup data-g="verticalDefault" orientation="vertical">{names.map((k) => kinds[k]())}</ButtonGroup>
+    <ButtonGroup data-g="row">{names.map((k) => kinds[k]('hug'))}</ButtonGroup>
+  </div>))
+  const widths = (g: string) => Object.fromEntries([...host.querySelectorAll('[data-g="' + g + '"] > *')].map((el, i) => [names[i], Math.round(el.getBoundingClientRect().width * 100) / 100]))
+  const group: Record<string, unknown> = { alone: widths('alone'), vertical: widths('vertical'), verticalDefault: widths('verticalDefault'), row: widths('row') }
+  host.querySelectorAll('[data-g="vertical"] > *').forEach((el) => el.classList.remove('w-fit'))
+  group.broken = widths('vertical')
   root.unmount(); host.remove()
-  ;(window as unknown as Record<string, unknown>).__R9_RESULT__ = { mode: R9_MODE, records, rendered, wrapped }
+  ;(window as unknown as Record<string, unknown>).__R9_RESULT__ = { mode: R9_MODE, records, rendered, wrapped, group }
 })()
 `
 export function judgeLinkPlacementDevBuild(m) {
@@ -580,6 +601,32 @@ function linkPlacementDevSelftest() {
   if (!judgeLinkPlacementDevBuild({ ...R9_OK(), dev: { ...R9_OK().dev, records: [] } }).some((b) => b.startsWith('INSTRUMENT'))) problems.push('R9 開發一則都沒記到沒有判成儀器失效')
   return problems
 }
+// ── R10(瀏覽器,R9 同一頁):直排群組裡明寫的 width 勝過群組(button.spec.md「垂直排列」;BL-1450)──
+/** 純函式:一份寬度量測 → 不符的格 */
+export function judgeGroupWidth(g) {
+  const kinds = Object.keys(g?.alone ?? {})
+  if (kinds.length !== 3 || kinds.some((k) => !(g.alone[k] > 0) || g.alone[k] > 200)) return ['INSTRUMENT:群組外的三種按鈕沒量到(或已經撐滿,當不了答案)']
+  if (kinds.some((k) => !(g.broken?.[k] > g.alone[k] + 0.5))) return [`INSTRUMENT:拿掉 w-fit 的複本沒有變寬(${JSON.stringify(g.broken)})—— 看不出有沒有撐滿`]
+  const near = (a, b) => typeof a === 'number' && Math.abs(a - b) <= 0.5, bad = []
+  for (const k of kinds) {
+    if (!near(g.vertical?.[k], g.alone[k])) bad.push(`直排群組裡寫 width="hug" 的「${k}」寬 ${g.vertical?.[k]},應跟內容一樣寬 ${g.alone[k]}`)
+    if (!near(g.row?.[k], g.alone[k])) bad.push(`橫排群組裡的「${k}」寬 ${g.row?.[k]},應是 ${g.alone[k]}`)
+  }
+  if (!near(g.verticalDefault?.一般, 300)) bad.push(`直排群組裡沒寫寬的按鈕寬 ${g.verticalDefault?.一般},應撐滿 300`)
+  return bad
+}
+const R10_OK = () => ({ alone: { 一般: 64, 只有圖示: 32, asChild: 82 }, vertical: { 一般: 64, 只有圖示: 32, asChild: 82 }, verticalDefault: { 一般: 300, 只有圖示: 300, asChild: 300 }, row: { 一般: 64, 只有圖示: 32, asChild: 82 }, broken: { 一般: 300, 只有圖示: 300, asChild: 300 } })
+const R10_TABLE = [
+  ['現行', R10_OK(), true],
+  ['寫了 hug 仍撐滿(0.1.0-beta.167)', { ...R10_OK(), vertical: { 一般: 300, 只有圖示: 300, asChild: 300 } }, false],
+  ['只有 asChild 仍撐滿', { ...R10_OK(), vertical: { ...R10_OK().vertical, asChild: 300 } }, false],
+  ['沒寫寬的不撐滿了', { ...R10_OK(), verticalDefault: { ...R10_OK().verticalDefault, 一般: 64 } }, false],
+  ['橫排跟著變寬', { ...R10_OK(), row: { ...R10_OK().row, 一般: 120 } }, false],
+  ['拿掉修法也不變寬 = 儀器失效', { ...R10_OK(), broken: R10_OK().alone }, false],
+  ['沒量到 = 儀器失效', undefined, false],
+]
+const groupWidthSelftest = () => R10_TABLE.filter(([, g, want]) => (judgeGroupWidth(g).length === 0) !== want).map(([name, , want]) => `R10 判定表「${name}」判錯(應${want ? '綠' : '紅'})`)
+
 /** esbuild 把夾具打包成瀏覽器格式(mode = development / production);回 JS 字串 */
 async function buildLinkPlacementFixture(mode) {
   const { spawnSync } = await import('node:child_process')
@@ -613,6 +660,8 @@ if (process.argv.includes('--browser')) {
   if (r8Table.length) { console.log('✗ INSTRUMENT-FAIL R8 判定表\n' + r8Table.join('\n')); process.exit(2) }
   const r9Table = linkPlacementDevSelftest()
   if (r9Table.length) { console.log('✗ INSTRUMENT-FAIL R9 判定表\n' + r9Table.join('\n')); process.exit(2) }
+  const r10Table = groupWidthSelftest()
+  if (r10Table.length) { console.log('✗ INSTRUMENT-FAIL R10 判定表\n' + r10Table.join('\n')); process.exit(2) }
   const r9Bundles = { development: await buildLinkPlacementFixture('development'), production: await buildLinkPlacementFixture('production') }
   const { join: joinPath } = await import('node:path')
   const { startA11yStaticServer } = await import('../../lib/a11y-static-server.mjs')
@@ -672,7 +721,10 @@ if (process.argv.includes('--browser')) {
   const r9Bad = judgeLinkPlacementDevBuild(r9)
   for (const b of r9Bad) console.log(`✗ R9 ${b}`)
   console.log(r9Bad.length ? `\n✗ R9 ${r9Bad.length} 項未通過` : `\n✓ R9 開發模式建置:${LINK_PLACEMENT_DEV_CASES.length} 種擺法逐格對(要報的各一則 ${LINK_PLACEMENT_DEV_CASES.filter(([, , w]) => w).length} 則、其餘 0 則、夾具以外 0 則);正式建置同一份夾具 0 則、打包裡沒有提醒字句`)
-  const all = [...bad, ...r9Bad]
+  const r10Bad = judgeGroupWidth(r9.dev?.group)
+  for (const b of r10Bad) console.log(`✗ R10 ${b}`)
+  console.log(r10Bad.length ? `\n✗ R10 ${r10Bad.length} 項未通過` : `\n✓ R10 直排群組裡明寫 hug 的三種按鈕跟內容一樣寬、沒寫的撐滿、橫排不變(拿掉 w-fit 的複本變成 ${Object.values(r9.dev.group.broken).join(' / ')})`)
+  const all = [...bad, ...r9Bad, ...r10Bad]
   process.exit(all.some((b) => b.startsWith('INSTRUMENT')) ? 2 : all.length ? 1 : 0)
 }
 
@@ -762,6 +814,9 @@ if (SELFTEST) {
   if (r8Problems.length) { console.log('✗ selftest R8\n' + r8Problems.join('\n')); process.exit(1) }
   const r9Problems = linkPlacementDevSelftest()
   if (r9Problems.length) { console.log('✗ selftest R9\n' + r9Problems.join('\n')); process.exit(1) }
+  const r10Problems = groupWidthSelftest()
+  if (r10Problems.length) { console.log('✗ selftest R10\n' + r10Problems.join('\n')); process.exit(1) }
+  console.log(`✓ selftest R10:${R10_TABLE.length} 格判定表照判定全對(仍撐滿 / 只有 asChild 撐滿 / 沒寫的不撐滿 / 橫排變寬 / 儀器失效都紅)`)
   console.log(`✓ selftest R9:${R9_TABLE.length} 格判定表照判定全對(漏報 / 改成 standalone 仍報 / 報兩次 / 誤報 / 正式也報 / 正式打包留著字句 / 開發 0 則 / 正式沒畫出都紅)`)
   console.log(`✓ selftest R8:${BOX_TABLE.length} 格判定表照判定全對(撐滿 / 字置中 / 差 1.5px / 量不到都紅,差 1px 不報);對照組判讀兩面都對`)
   console.log('✓ selftest R7:真的渲染照判定全對、inline / standalone 底線分得開、asChild 的根是 <a>;10 種錯的形狀與空結果都被抓到')

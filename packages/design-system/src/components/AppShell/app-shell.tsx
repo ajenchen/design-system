@@ -21,12 +21,15 @@
  */
 
 import * as React from 'react'
+import { useControllable } from '@/design-system/hooks/use-controllable'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { ChromeHeader, ChromeHeaderDefaultRoleContext } from '@/design-system/patterns/header-canonical/chrome-header'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { cn } from '@/lib/utils'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
-import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { dsDevWarn, useDevEffect } from '@/design-system/lib/dev-warnings'
+import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { CONTENT_BLOCK_WIDTH_MIN } from '@/design-system/lib/content-block-width'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import {
@@ -48,6 +51,7 @@ import {
   AppShellPanelsContext,
   AppShellRegistryContext,
   useAppShellPanel,
+  useKeepWhileHidden,
   type AppShellPanelHandle, type AppShellRegistry, type PanelWidthCallbacks, type PanelWidthRegistration,
 } from './app-shell-context'
 import { AppShellAgentHost, AppShellCoexistenceFrame, useAppShellCoexistence, type AppShellCoexistence } from './app-shell-coexistence'
@@ -239,9 +243,6 @@ const guessAvailableWidth = () => (typeof window === 'undefined' ? 1440 : window
 
 const PANEL_SELECTOR = (panel: AppShellPanelId) => `[data-app-shell-panel="${panel}"]`
 
-/** K7 焦點後備等 Main 脫離 inert 的上限(影格);同 agent-panel.stories.tsx `focusWhenOperable` 的 10 格。 */
-const FOCUS_MAIN_RETRY_FRAMES = 10
-
 /** 焦點此刻在哪一區(K7 焦點後備要知道「被收掉的面板裡是不是正握著焦點」)。 */
 function focusedPanel(): AppShellPanelId | 'main' | null {
   const active = typeof document === 'undefined' ? null : document.activeElement
@@ -260,6 +261,24 @@ function focusedPanel(): AppShellPanelId | 'main' | null {
  */
 const LAYOUT_CAUSED: ReadonlySet<LayoutAction['type']> = new Set(['resize', 'set-main-min-width', 'set-content-type', 'request-right', 'navigate-main-from-agent'])
 
+/** 收回登記:還是自己登記的那一筆才拿掉(已經換人就不動) */
+function unregister<P extends string, T>(
+  ref: React.MutableRefObject<Partial<Record<P, T>>>,
+  setState: React.Dispatch<React.SetStateAction<Partial<Record<P, T>>>>,
+  panel: P,
+  entry: T,
+) {
+  const without = (all: Partial<Record<P, T>>) => {
+    if (all[panel] !== entry) return all
+    const rest = { ...all }
+    delete rest[panel]
+    return rest
+  }
+  if (ref.current[panel] !== entry) return
+  ref.current = without(ref.current)
+  setState(without)
+}
+
 function useAppShellLayoutEngine(options: {
   mainMinWidth: number
   asideOpen: boolean
@@ -276,12 +295,10 @@ function useAppShellLayoutEngine(options: {
   const [live, setLive] = React.useState<{ panel: AppShellPanelId; width: number } | null>(null)
   const [dragging, setDragging] = React.useState<AppShellPanelId | null>(null)
 
+  // 這兩份只由登記與收回的那一刻寫(同一刻也改 state),重畫不寫:重畫寫會把剛收回的又放回去
   const widthRegsRef = React.useRef(widthRegs)
-  widthRegsRef.current = widthRegs
   const openOwnersRef = React.useRef(openOwners)
-  openOwnersRef.current = openOwners
-  const setAsideOpenOwnerRef = React.useRef(setAsideOpenOwner)
-  setAsideOpenOwnerRef.current = setAsideOpenOwner
+  const setAsideOpenOwnerRef = useLatest(setAsideOpenOwner)
 
   // ── 這一格的模型狀態:模型自己的欄位 + 開關(讀各自的主人)+ 量到的寬 ──
   const records = React.useMemo(() => {
@@ -308,15 +325,14 @@ function useAppShellLayoutEngine(options: {
     records,
     menuOverlayActive: model.menuOverlayActive,
   }
-  const stateRef = React.useRef(state)
-  stateRef.current = state
+  const stateRef = useLatest(state)
   const layout: LayoutResult = deriveLayout(state)
 
   // ── 動作:一律經 reduceLayout;開關的變化交還給各自的主人 ──
   // K7 焦點後備在**動作當下**判定(用模型算出的下一個狀態):開關的主人要再 render 一次才回報新開關,等 render 後再看會看到舊的。
   // 記的是「焦點原本在哪一區」,搬的時候才分得出焦點還在那一區(該搬)還是已經被別的東西接走(不搶)
   const focusMainFromRef = React.useRef<AppShellPanelId | null>(null)
-  const asideOpenerRef = React.useRef<HTMLElement | null>(null)
+  const asideOpenerRef = React.useRef<(() => HTMLElement | null) | null>(null)
   const dispatch = React.useCallback((action: LayoutAction) => {
     if (action.type === 'request-right') recordAsideOpener(asideOpenerRef)
     const before = stateRef.current
@@ -328,57 +344,58 @@ function useAppShellLayoutEngine(options: {
         focusMainFromRef.current = focused
       }
     }
-    setModel((m) => ({
-      ...m,
+    setModel({
       availableWidth: next.availableWidth,
       contentType: next.contentType,
       widthConfig: next.widthConfig,
       records: next.records,
       menuOverlayActive: next.menuOverlayActive,
-    }))
+    })
     if (next.open.menu !== before.open.menu) openOwnersRef.current.menu?.setOpen.current(next.open.menu)
     if (next.open.agent !== before.open.agent) openOwnersRef.current.agent?.setOpen.current(next.open.agent)
     if (next.open.right !== before.open.right) setAsideOpenOwnerRef.current(next.open.right)
     return next
-  }, [])
+  }, [setAsideOpenOwnerRef, stateRef])
 
   // K7:AppShell 把焦點所在的面板收掉了 → 回 #app-shell-main(lib/overlay-focus-return.ts 的同一個後備)。
   // 收起的是 AI agent 浮層時,Main 身上的 inert 要等 AgentPanel 的並存 effect 清理才拿掉 —— 而 AI agent 的開關由 Dock 經 layout effect
   // 登記回來,AppShell 要再一次 commit 才算出「關閉」,那之前 Main 仍是 inert、focus() 會落空(2026-10-14 實測:點 AI agent 裡的連結,焦點掉到 body)。
-  // 所以 Main 還在 inert 底下時,下一個影格再試(最多 FOCUS_MAIN_RETRY_FRAMES 格;那一次 commit 在同一個 task 裡就會跑完)。
-  // 焦點此刻已經不在 body、也不在被收掉的那一區(例:從 AI agent 導向的目標是 modal,Dialog 開啟時自己聚焦)→ 不搶。
-  const focusMainFrameRef = React.useRef(0)
+  // 所以 Main 還在 inert 底下時,等解除的那一刻(看那個屬性,不數影格:產品晚一點才真的關掉面板,也等得到;BL-1390)。
+  // 解除時焦點在 body、還在被收掉的那一區 → 搬;在別的地方(例:從 AI agent 導向的目標是 modal,Dialog 開啟時自己聚焦)→ 不搶。
+  const focusMainWaitRef = React.useRef<MutationObserver | null>(null)
   React.useEffect(() => {
     const from = focusMainFromRef.current
     if (!from) return
     focusMainFromRef.current = null
-    if (focusMainFrameRef.current) cancelAnimationFrame(focusMainFrameRef.current)
-    let tries = 0
+    focusMainWaitRef.current?.disconnect()
     const attempt = () => {
-      focusMainFrameRef.current = 0
+      focusMainWaitRef.current?.disconnect()
       const main = document.getElementById('app-shell-main')
       if (!main) return
       const active = document.activeElement
       const stillThere = Array.from(document.querySelectorAll(PANEL_SELECTOR(from))).some((el) => el.contains(active))
       if (active && active !== document.body && active !== main && !stillThere) return
-      if (main.closest('[inert]')) {
-        if (tries++ < FOCUS_MAIN_RETRY_FRAMES) focusMainFrameRef.current = requestAnimationFrame(attempt)
+      const covered = main.closest('[inert]')
+      if (!covered) {
+        // 產品攔下來沒關面板,之後版面變寬、面板變回並排也會解除 → 面板還看得到就不搬
+        const { display } = deriveLayout(stateRef.current)
+        if (resolveFocusAfterLayoutChange({ focusedPanel: from, displayAfter: display }) === 'main') main.focus({ preventScroll: true })
         return
       }
-      main.focus({ preventScroll: true })
+      focusMainWaitRef.current = new MutationObserver(attempt)
+      focusMainWaitRef.current.observe(covered, { attributeFilter: ['inert'] })
     }
     attempt()
   })
-  React.useEffect(() => () => { if (focusMainFrameRef.current) cancelAnimationFrame(focusMainFrameRef.current) }, [])
+  React.useEffect(() => () => focusMainWaitRef.current?.disconnect(), [])
 
   // ── 量:版面寬(ResizeObserver 量 AppShell 根節點看得到的寬,不量 window、不含水平捲出去的部分;§1)與 token 實際寬 ──
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const root = rootRef.current
     const probe = probeRef.current
-    if (!root) return
+    if (!root || typeof ResizeObserver === 'undefined') return
     const measureRoot = () => {
-      const w = root.clientWidth
-      // 沒有版面時量到的 0 不代表任何事(同 AgentPanel / AgentConversation 的守衛)
+      const w = root.clientWidth // 沒有版面時量到的 0 不代表任何事(同 AgentPanel / AgentConversation 的守衛)
       if (w > 0 && w !== stateRef.current.availableWidth) dispatch({ type: 'resize', availableWidth: w })
     }
     const measureTokens = () => {
@@ -393,20 +410,20 @@ function useAppShellLayoutEngine(options: {
     }
     measureTokens()
     measureRoot()
-    const ro = new ResizeObserver((entries) => {
+    const ro = new ResizeObserver(whenLaidOut(root, (entries: ResizeObserverEntry[]) => {
       if (entries.some((e) => e.target === root)) measureRoot()
       if (entries.some((e) => e.target !== root)) measureTokens()
-    })
+    }))
     ro.observe(root)
     // token 隨密度變,細列寬還隨側欄的 size 變(48 / 52 / 64 / 68,sidebar.spec.md「尺寸規範」):探針的尺寸一變就重量
     if (probe) for (const el of Array.from(probe.children)) ro.observe(el)
     return () => ro.disconnect()
-  }, [dispatch])
+  }, [dispatch, stateRef])
 
   // Main 最小寬換了(例:換頁)= 系統重排:模型讀的是 props(每次 render 現讀),這裡只為了讓 K7 焦點後備跑一次
   //(焦點所在的面板因此被暫藏時回 Main;動作經 reduceLayout,判定表 `set-main-min-width`)
   const prevMainMinWidthRef = React.useRef(mainMinWidth)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (prevMainMinWidthRef.current === mainMinWidth) return
     prevMainMinWidthRef.current = mainMinWidth
     dispatch({ type: 'set-main-min-width', mainMinWidth })
@@ -417,11 +434,12 @@ function useAppShellLayoutEngine(options: {
   /** 使用者剛要求 Right 顯示內容:這次排好之後,若它被水平捲出看得到的範圍,捲到看得到(§8 末條,AI 推導;原則 D:31)。 */
   const revealRightRef = React.useRef(false)
   const prevAsideOpenRef = React.useRef(asideOpen)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const was = prevAsideOpenRef.current
     prevAsideOpenRef.current = asideOpen
-    if (asideOpen && !was) revealRightRef.current = true
-    if (asideOpen && !was && widthRegsRef.current.right) {
+    if (!asideOpen || was) return
+    revealRightRef.current = true
+    if (widthRegsRef.current.right) {
       pendingRequestRef.current = null
       dispatch({ type: 'request-right', contentType: widthRegsRef.current.right.registration.contentType })
     }
@@ -434,7 +452,7 @@ function useAppShellLayoutEngine(options: {
   // 等到下一個影格才量:這次要求在同一輪可能還會連帶排版(§4 關 AI agent、換內容類型後重新登記寬度),要量排完的樣子。
   // 之後 Menu 的寬度過渡讓內容變窄時,瀏覽器把捲動位置夾回最大值,Right 仍貼右緣(放不下時 Menu 只會變窄,不會變寬)。
   const revealFrameRef = React.useRef(0)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!revealRightRef.current) return
     if (!asideOpen) { revealRightRef.current = false; return }
     if (revealFrameRef.current) return
@@ -456,6 +474,7 @@ function useAppShellLayoutEngine(options: {
   })
   React.useEffect(() => () => { if (revealFrameRef.current) cancelAnimationFrame(revealFrameRef.current) }, [])
 
+  const untilRemoved = useKeepWhileHidden()
   const registry = React.useMemo<AppShellRegistry>(() => ({
     asideOpenerRef,
     registerWidth: (panel, registration, callbacks) => {
@@ -468,41 +487,28 @@ function useAppShellLayoutEngine(options: {
       widthRegsRef.current = { ...widthRegsRef.current, [panel]: entry }
       setWidthRegs((prev) => ({ ...prev, [panel]: entry }))
       // 設定併進模型(累積:換回舊類型時仍查得到它的最小寬)+ 產品自存的紀錄當成這種類型的紀錄(還沒有時)
-      const s = stateRef.current
-      const widthConfig = { ...s.widthConfig, [panel]: { ...s.widthConfig[panel], [registration.contentType]: registration.widthRange } }
-      const seeded = registration.defaultWidth !== undefined && s.records[panel][registration.contentType] === undefined
-      const recordsNext = seeded
-        ? { ...s.records, [panel]: { ...s.records[panel], [registration.contentType]: registration.defaultWidth as number } }
-        : s.records
-      stateRef.current = { ...s, widthConfig, records: recordsNext }
-      setModel((m) => ({
+      const { contentType, widthRange, defaultWidth } = registration
+      const seeded = defaultWidth !== undefined && stateRef.current.records[panel][contentType] === undefined
+      const add = <T extends Pick<ModelOwned, 'widthConfig' | 'records'>>(m: T): T => ({
         ...m,
-        widthConfig: { ...m.widthConfig, [panel]: { ...m.widthConfig[panel], [registration.contentType]: registration.widthRange } },
-        records: seeded ? { ...m.records, [panel]: { ...m.records[panel], [registration.contentType]: registration.defaultWidth as number } } : m.records,
-      }))
+        widthConfig: { ...m.widthConfig, [panel]: { ...m.widthConfig[panel], [contentType]: widthRange } },
+        records: seeded ? { ...m.records, [panel]: { ...m.records[panel], [contentType]: defaultWidth } } : m.records,
+      })
+      stateRef.current = add(stateRef.current)
+      setModel(add)
       // 內容類型換了:使用者在同一個事件裡要求過這種內容 → 走 §4;沒有 → 內容自己變的(U:11)
-      if (stateRef.current.contentType[panel] !== registration.contentType) {
-        const requested = panel === 'right' && pendingRequestRef.current === registration.contentType && stateRef.current.open.right
+      if (stateRef.current.contentType[panel] !== contentType) {
+        const requested = panel === 'right' && pendingRequestRef.current === contentType && stateRef.current.open.right
         if (requested) {
           pendingRequestRef.current = null
-          dispatch({ type: 'request-right', contentType: registration.contentType })
+          dispatch({ type: 'request-right', contentType })
         } else {
-          dispatch({ type: 'set-content-type', panel, contentType: registration.contentType })
+          dispatch({ type: 'set-content-type', panel, contentType })
         }
       }
-      return () => {
-        if (widthRegsRef.current[panel] !== entry) return
-        const { [panel]: _gone, ...rest } = widthRegsRef.current
-        widthRegsRef.current = rest
-        setWidthRegs((prev) => {
-          if (prev[panel] !== entry) return prev
-          const { [panel]: _removed, ...others } = prev
-          return others
-        })
-      }
+      return untilRemoved(() => unregister(widthRegsRef, setWidthRegs, panel, entry))
     },
     registerOpen: (panel, registration, setOpen) => {
-      if (panel === 'right') return () => {}
       const owner: OpenOwner = { open: registration.open, setOpen }
       openOwnersRef.current = { ...openOwnersRef.current, [panel]: owner }
       const s = { ...stateRef.current, open: { ...stateRef.current.open, [panel]: registration.open } }
@@ -514,21 +520,9 @@ function useAppShellLayoutEngine(options: {
         stateRef.current = { ...s, menuOverlayActive: false }
         setModel((m) => ({ ...m, menuOverlayActive: false }))
       }
-      return () => {
-        if (openOwnersRef.current[panel] !== owner) return
-        const { [panel]: _gone, ...rest } = openOwnersRef.current
-        openOwnersRef.current = rest
-        setOpenOwners((prev) => {
-          if (prev[panel] !== owner) return prev
-          const { [panel]: _removed, ...others } = prev
-          return others
-        })
-      }
+      return untilRemoved(() => unregister(openOwnersRef, setOpenOwners, panel, owner))
     },
-    registerMenuRail: (hasRail) => {
-      setMenuHasRail(hasRail)
-      return () => setMenuHasRail(false)
-    },
+    registerMenuRail: setMenuHasRail, // 不用收回:Menu 沒有登記寬度時不看它(state.railWidth)
     toggleMenu: () => {
       if (!widthRegsRef.current.menu) return
       dispatch({ type: 'toggle-menu' })
@@ -537,7 +531,7 @@ function useAppShellLayoutEngine(options: {
     railWidth: tokens.rail,
     // 初始 / 最大 = 量到的 --sidebar-width(rem)與最小寬取大:瀏覽器字級小於 16px 時 15rem < 240,範圍不合法(layout-model `defaultMenuWidthRange`)
     menuDefaultRange: defaultMenuWidthRange(tokens.sidebarInitial, PANEL_WIDTH_MIN_DEFAULT),
-  }), [dispatch, tokens])
+  }), [dispatch, tokens, untilRemoved, stateRef])
 
   const requestAside = React.useCallback((contentType?: string) => {
     const right = widthRegsRef.current.right
@@ -554,7 +548,7 @@ function useAppShellLayoutEngine(options: {
       // 新內容類型的設定要等 AppShellAside 以那種類型登記時才查得到 —— 到時候(同一個事件的 commit 裡)走 §4
       pendingRequestRef.current = contentType
     }
-  }, [asideOpen, dispatch])
+  }, [asideOpen, dispatch, setAsideOpenOwnerRef])
 
   // §4 末條(D:23):AI agent 浮層時從 agent 導向 Main → AI agent 收起;並排時不動(判斷在模型 `navigate-main-from-agent`)
   const navigateFromAgent = React.useCallback(() => { dispatch({ type: 'navigate-main-from-agent' }) }, [dispatch])
@@ -575,7 +569,7 @@ function useAppShellLayoutEngine(options: {
       const range = display === 'side-by-side'
         ? { min: config.min, max: layout.caps[panel] as number }
         : display === 'overlay'
-          ? { min: (layout.overlayRanges[panel] as { min: number }).min, max: (layout.overlayRanges[panel] as { max: number }).max }
+          ? layout.overlayRanges[panel]
           : undefined
       let width = layout.widths[panel]
       if (range && live?.panel === panel) width = resolveDisplayedWidth(live.width, range)
@@ -627,22 +621,12 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
     },
     ref
   ) => {
-    React.useEffect(() => {
+    useDevEffect(() => {
       if (process.env.NODE_ENV !== 'production' && !(Number.isFinite(mainMinWidth) && mainMinWidth > 0)) {
         dsDevWarn('app-shell/main-min-width-invalid', `[AppShell] mainMinWidth 必須是正數(「版面規則」§1),收到 ${String(mainMinWidth)}`)
       }
     }, [mainMinWidth])
-    const [asideOpenInternal, setAsideOpenInternal] = React.useState(false)
-    const isControlled = asideOpenProp !== undefined
-    const asideOpen = isControlled ? asideOpenProp : asideOpenInternal
-
-    const setAsideOpenOwner = React.useCallback(
-      (open: boolean) => {
-        if (!isControlled) setAsideOpenInternal(open)
-        onAsideOpenChange?.(open)
-      },
-      [isControlled, onAsideOpenChange]
-    )
+    const [asideOpen, setAsideOpenOwner] = useControllable({ value: asideOpenProp, defaultValue: false, onChange: onAsideOpenChange })
 
     const engine = useAppShellLayoutEngine({ mainMinWidth, asideOpen, setAsideOpenOwner })
     const { layout: result, registry: engineRegistry, panels, requestAside, navigateFromAgent, rootRef, probeRef } = engine
@@ -661,7 +645,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
 
     // ── Keyboard: cmd+. toggle Right panel(打開算使用者主動要求,走 §4)──
     // ⌘B Menu toggle by Sidebar SSOT(本 component 不重覆 register)
-    useAsideShortcut(rootRef, asideOpen, setAsideOpen)
+    useAsideShortcut(rootRef, hasSlotContent(aside), asideOpen, setAsideOpen)
 
     const ctxValue = React.useMemo<AppShellContextValue>(() => ({ layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, display: result.display, coexistence }),
       [layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, result.display, coexistence])
@@ -670,7 +654,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
 
     // 水平捲動(§8):Main 與並排面板的最小寬(+ 細列)合計超過版面寬 → 各自維持最小寬、整個殼水平捲。
     // 列的最小寬 = 那個合計(模型的 horizontalOverflow + 版面寬);不超過時不設,Main 照常填滿。
-    const rowMinWidth = result.horizontalOverflow > 0 ? engine.availableWidth + result.horizontalOverflow : undefined
+    const rowStyle = result.horizontalOverflow > 0 ? { minWidth: engine.availableWidth + result.horizontalOverflow } : undefined
 
     // Main 欄:最小寬 = mainMinWidth(U:5「始終保留最小寬度」;2026-10-14 前是 min-w-0,會被壓到 0)。版面是兩列格線(Header auto + Main 填滿;2026-12-16 BL-510 前是 flex 直欄),只為了讓焦點框圖層(::after;focus-canonical.md「框怎麼畫」捲動區列)與 Main 疊在同一格 —— Header 有無、多高都不必量;Main 仍是這一欄的直接子代(`[data-app-shell-main-column] > main` 的規則照舊生效)。Main 被程式聚焦(跳到主內容、面板收起後的後備)而且 :focus-visible 時,圖層畫 `focus-ring-inset`,z 20(局部列的上限)在 Main 的捲動內容上面 —— 框只畫在 Main 自己身上時,貼邊的內容會蓋掉一段。Main 自己不 `isolate`:圈住的話,放在 Main 裡的全螢幕層出不去,會被右側面板與 AI 入口鈕壓住(elevation.spec.md「疊放順序」)
     const mainColumn = (
@@ -693,7 +677,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
     // 版面列:[Menu][Main 欄][Right panel][AI agent]。列**不設定位**(static):AI agent 浮層與它的遮罩以根節點定位,不跟著水平捲走、也不被捲動容器裁掉(§8「浮層與遮罩釘在看得到的視窗範圍」)。
     // AI agent 包一層 display:contents 的常駐殼(並存 modal 的 persistentElements;沒有盒子,版面不變)
     const row = (
-      <div className="flex min-h-0 w-full flex-1" style={rowMinWidth ? { minWidth: rowMinWidth } : undefined} data-app-shell-row="">
+      <div className="flex min-h-0 w-full flex-1" style={rowStyle} data-app-shell-row="">
         {sidebar}
         {mainColumn}
         {aside}
@@ -708,7 +692,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
             <div
               ref={setRootRef}
               // 根節點:定位脈絡(浮層、遮罩、AI agent 入口鈕以它為準)+ 不捲;不設 z-index(spec「Dialog / Sheet / Popover 互動」)
-              className={cn('relative h-svh w-full overflow-hidden bg-canvas', className)}
+              className={cn('relative h-svh min-h-0 w-full min-w-0 overflow-clip bg-canvas', className)}
               style={style}
               data-app-shell=""
               {...props}
@@ -718,7 +702,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
               <div className="flex h-full w-full flex-col overflow-x-auto overflow-y-hidden" /* @native-overflow-ok: 整個版面的水平原生捲動區(app-shell.spec.md「Scroll ownership」水平那列) */ data-app-shell-scroll="">
                 {layout === 'primary-header' && globalHeader && (
                   // Row 1:Global header(account / workspace switcher / notifications);跟著整個殼一起水平捲;data-app-shell-header 同上一欄
-                  <div className="flex-shrink-0" style={rowMinWidth ? { minWidth: rowMinWidth } : undefined} data-app-shell-header="global">{globalHeader}</div>
+                  <div className="shrink-0" style={rowStyle} data-app-shell-header="global">{globalHeader}</div>
                 )}
                 {row}
               </div>

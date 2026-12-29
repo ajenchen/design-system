@@ -138,6 +138,9 @@ function verifiedRuntime(root, {
   }
 }
 
+// 真的 npm 帶 --include-attestations 回的形狀:verified = 每個宣告有證明的套件與它的證明
+const signatureAudit = (verified = []) => ({ status: 0, stdout: JSON.stringify({ invalid: [], missing: [], verified }), stderr: '' })
+
 test('candidate dependency install applies and verifies the exact runtime overlay before overlay-aware audit', async () => {
   const { workspace, trusted, candidate } = fixture()
   const calls = []
@@ -285,7 +288,7 @@ test('candidate dependency install applies and verifies the exact runtime overla
       events.push(npmArgs.join(' '))
       return npmArgs[0] === 'audit' && npmArgs[1] === '--audit-level=high'
         ? { status: 1, stdout: auditReport, stderr: '' }
-        : { status: 0 }
+        : npmArgs[1] === 'signatures' ? signatureAudit() : { status: 0 }
     },
   })
   assert.equal(result.npm, '11.19.0')
@@ -303,13 +306,13 @@ test('candidate dependency install applies and verifies the exact runtime overla
     'ci --legacy-peer-deps --ignore-scripts --registry=https://registry.npmjs.org/',
     'apply-overlay',
     'verify-overlay',
-    'audit signatures --registry=https://registry.npmjs.org/',
+    'audit signatures --json --include-attestations --registry=https://registry.npmjs.org/',
     'audit --audit-level=high --json --registry=https://registry.npmjs.org/',
     'audit --audit-level=high --json --registry=https://registry.npmjs.org/',
   ])
   assert.deepEqual(calls.map(({ args }) => npmArgv(args)), [
     ['ci', '--legacy-peer-deps', '--ignore-scripts', '--registry=https://registry.npmjs.org/'],
-    ['audit', 'signatures', '--registry=https://registry.npmjs.org/'],
+    ['audit', 'signatures', '--json', '--include-attestations', '--registry=https://registry.npmjs.org/'],
     ['audit', '--audit-level=high', '--json', '--registry=https://registry.npmjs.org/'],
     ['audit', '--audit-level=high', '--json', '--registry=https://registry.npmjs.org/'],
   ])
@@ -968,7 +971,7 @@ const advisoryReport = (findings) => JSON.stringify({
 const LODASH = ['lodash', 'high', '<4.17.21', [[1096305, 'https://github.com/advisories/GHSA-35jh-r3h4-6jhm', '<4.17.21']]]
 const MINIMIST = ['minimist', 'critical', '<1.2.6', [[1096466, 'https://github.com/advisories/GHSA-xvch-5gv4-984h', '<1.2.6']]]
 
-function differentialFixture({ baseReport, candidateReport }) {
+function differentialFixture({ baseReport, candidateReport, attested = [] }) {
   const { workspace, trusted, candidate } = fixture()
   const trustedReal = realpathSync(trusted)
   const candidateReal = realpathSync(candidate)
@@ -979,8 +982,10 @@ function differentialFixture({ baseReport, candidateReport }) {
     candidatePath: 'candidate',
     environment: { PATH: process.env.PATH, GITHUB_WORKSPACE: workspace },
     runtimeFactory: async () => verifiedRuntime(trusted),
+    attestationRequest: async () => { throw new Error('offline fixture') },
     runner(command, args, options) {
       const npmArgs = npmArgv(args)
+      if (npmArgs[1] === 'signatures') return signatureAudit(attested)
       if (npmArgs[0] !== 'audit' || npmArgs[1] !== '--audit-level=high') return { status: 0 }
       const side = options.cwd === trustedReal ? 'base' : options.cwd === candidateReal ? 'candidate' : 'unknown'
       audits.push(side)
@@ -1006,6 +1011,22 @@ test('differential audit blocks a new advisory on a package protected main alrea
   const lodashBoth = ['lodash', 'high', '<4.17.21', [[1000001, 'https://github.com/advisories/GHSA-p6mc-m468-83gw', '<4.17.19'], [1096305, 'https://github.com/advisories/GHSA-35jh-r3h4-6jhm', '<4.17.21']]]
   const { run } = differentialFixture({ baseReport: advisoryReport([lodashOld]), candidateReport: advisoryReport([lodashBoth]) })
   await assert.rejects(run(), /lodash high <4\.17\.21\(new-advisory\)← https:\/\/github\.com\/advisories\/GHSA-35jh-r3h4-6jhm$/m)
+})
+
+// BL-1294:鎖定的 npm 對「宣告有證明卻一份都沒回」照樣結束碼 0,由這支擋;只少發布證明 → 照過(列出來)
+test('BL-1294: a candidate package that declares attestations but has none returned is rejected and named; one that only lacks the publish attestation passes', async () => {
+  const report = advisoryReport([LODASH])
+  const attestation = (predicateType, keyid) => ({ predicateType, bundle: { dsseEnvelope: { signatures: [{ keyid, sig: 'c2ln' }] } } })
+  const provenance = attestation('https://slsa.dev/provenance/v1', '')
+  const publish = attestation('https://github.com/npm/attestation/tree/main/specs/publish/v0.1', 'SHA256:k')
+  const install = (attestationBundles, name = '@radix-ui/react-arrow') => differentialFixture({ baseReport: report, candidateReport: report, attested: [{ name, version: '1.1.22', attestationBundles }] })
+  assert.equal((await install([publish, provenance]).run()).status, 'passed')
+  assert.equal((await install([provenance]).run()).status, 'passed')
+  assert.equal((await install([provenance], '@qijenchen/design-system').run()).status, 'passed')
+  await assert.rejects(install([publish], '@qijenchen/design-system').run(), /returned no build provenance/)
+  const none = install([])
+  await assert.rejects(none.run(), /GOV-CANDIDATE-DEPS-001:GOV-NPM-REGISTRY-004: 1 package\(s\) declare npm attestations but the registry returned none.*@radix-ui\/react-arrow@1\.1\.22/)
+  assert.deepEqual(none.audits, [], '擋在弱點稽核之前')
 })
 
 test('differential audit passes when protected main has the same findings, and when the candidate fixed one', async () => {

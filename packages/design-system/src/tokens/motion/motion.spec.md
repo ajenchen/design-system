@@ -104,7 +104,7 @@ benchmark:
 | `--motion-easing-exit` | `cubic-bezier(0.3,0,1,1)` | 出場(加速) | Material standard-accelerate([來源](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-sys-motion.scss#L49-L50)) |
 | `--motion-easing-standard` | `cubic-bezier(0.2,0,0,1)` | 開始與結束都在畫面上的變化(兩頭緩);有哪些見兩段「在畫面上變化」 | Material standard「Easing used for utility focused animations that begin and end on screen.」([來源](https://github.com/material-components/material-components-android/blob/66b0eeb53afeb6025ffbbd37734b08e5bce197ed/docs/theming/Motion.md#L122-L124)) |
 
-**滑入距離與縮放不開 token**(2026-11-15):滑入 8px(`slide-in-from-*-2`)、縮放 95%(`zoom-in-95`)由各浮層的幾何 class 帶,數值照 shadcn([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/popover.tsx#L32))。原本的 `--motion-enter-distance` / `--motion-enter-scale` 沒有任何讀者、改了什麼都不會變,所以退場;不改成讓 7 個浮層讀 token,因為要動 7 個元件的動畫 class,靜態量測又驗不到動畫中間格【AI 推導】。
+**滑入距離與縮放不開 token**(2026-11-15):滑入 8px(`slide-in-from-*-2`)、縮放 95%(`zoom-in-95`)由各浮層的幾何 class 帶(貼在錨點旁的四種輕量浮層共用 `anchored-geometry.ts` 一份),數值照 shadcn([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/popover.tsx#L32))。原本的 `--motion-enter-distance` / `--motion-enter-scale` 沒有任何讀者、改了什麼都不會變,所以退場;不改成讓 7 個浮層讀 token,因為要動 7 個元件的動畫 class,靜態量測又驗不到動畫中間格【AI 推導】。
 
 **幾何原型分層(正當差異,不強行抹平)**:新的浮層看它屬於哪一種,照那一列:
 
@@ -132,7 +132,9 @@ benchmark:
 
 **不在此族**:Sidebar 可收合群組(沒有動畫,收起當下就隱藏)、Steps 內容與 DataTable 巢狀列(條件渲染)、AgentPanel 面板與訊息的進場(只有進場、沒有 data-state,播下面的 `overlay-enter`,用 `motion-reduce:animate-none` 關掉)、Skeleton 脈動、CircularProgress 旋轉(減少動態時怎麼做,看各自規格)。
 
-**何時播 —— 只在 `motion-safe:` 底下宣告動畫**。不寫「無條件宣告動畫 + `motion-reduce:animate-none` 守衛」:`data-[state=…]` 變體的權重多一級,守衛一定輸。只宣告在 `motion-safe:` 時,要求減少動態的人根本沒有這個動畫,Radix 關閉當下就卸載,開與關照常完成。
+**何時播 —— 只在 `motion-safe:` 底下宣告動畫**。不寫「無條件宣告動畫 + `motion-reduce:animate-none` 守衛」:`data-[state=…]` 變體的權重多一級,守衛一定輸。只宣告在 `motion-safe:` 時,要求減少動態的人根本沒有這個動畫,開與關照常完成。
+
+**減少動態時,浮層收起後多留看不見的一格才卸載**(`overlay-exit-hold`,BL-1473)【AI 推導】。畫面照樣是直接消失:一關就透明而且 `visibility: hidden`(讀屏讀不到、點不到、拿不到焦點),沒有東西在動。沒有這一格的話,Radix 在關閉的同一個工作裡就把內容拿掉,還焦點的那一步來不及;React 對跟著內容一起拿掉的欄位不發 `onBlur`,「離開才檢查、才存」的欄位就不會跑。名片(`HoverCard`)拿掉那一刻才還焦點,多留一格的話瀏覽器會先把焦點收走,所以不留;原地展開收合不搬焦點,不需要。這兩種關閉當下就卸載。不是 modal 的對話框、側板、檢視器一般動態下焦點留在裡面到動畫播完,看不見的那一格留不住焦點 → 先讓欄位收到「離開」,同一刻就卸載;鍵盤關的也同一刻還焦點,接著按 `Tab`、`Shift+Tab` 從打開它的那一顆往後、往前走。
 
 **怎麼收尾 —— 關閉後的樣子由 CSS 保持**(`closed-end-state.ts` 的 `holdClosedEndState` = `data-[state=closed]:fill-mode-forwards`,三份 SSOT 都帶)。收起動畫播完到 React 把內容卸載之間還隔著一段 JS,而 tw-animate-css 預設不保留最後一格:JS 慢一步,內容就會整段長回來閃一下。關閉狀態宣告 forwards,最後一格(高度 0 / 透明 / 滑出畫面)就一直保持到卸載。只掛在 closed:打開也 forwards 的話,高度會鎖在量到的像素,內容之後變高就長不出來。
 別家同樣不把收合終態交給「最後一格 + JS」:MUI Collapse 收完寫 inline 高度再 `visibility: hidden`(<https://github.com/mui/material-ui/blob/d544fdd3e0995405751acba7cb4db574338c4427/packages/mui-material/src/Collapse/Collapse.js#L283>)、Ant 把收合目標值寫在 inline style(<https://github.com/ant-design/ant-design/blob/bde03c864b2e9feb7f86f86d8a4b4451f8aefa6a/components/_util/motion.ts#L11-L14>)、PatternFly TreeView 等淡出結束才切 `visibility: hidden`(<https://github.com/patternfly/patternfly/blob/b704123859d43181df66d6ca11b0bf339b5b3a6a/src/patternfly/components/TreeView/tree-view.scss#L383-L407>)、Primer TreeView 收合當下卸載(<https://github.com/primer/react/blob/c4189aa896eaf53b7ce41a71150df10d757732f1/packages/react/src/TreeView/TreeView.tsx#L626-L628>)。
@@ -169,8 +171,8 @@ benchmark:
 
 | 箭頭打開的是 | 箭頭常數 | 時長 | 曲線 | 消費者 |
 |---|---|---|---|---|
-| 原地展開(內容在原處長出來 / 收起來) | `disclosureIndicatorMotion`(`disclosure-motion.ts`;與 `disclosureMotion` 共用 `DISCLOSURE_TIMING`) | `--motion-duration-disclosure` 200ms | `--motion-easing-standard`(兩頭緩) | TreeView 子項(`components/TreeView/tree-view.tsx#TreeItem`)、Accordion 標題(`components/Accordion/accordion.tsx#AccordionTrigger`)、AgentPanel 思考塊(`components/AgentPanel/agent-panel.tsx#AgentThinking`)、Sidebar 可收合群組(`components/Sidebar/sidebar.tsx#SidebarGroupLabel`)、DataTable 展開列(`components/DataTable/data-table.tsx#DataTableInner`)、看板範例的泳道收合鈕(`components/AppShell/_board-view.tsx#LaneToggleChevron`) |
-| 浮層(打開 Popover 的觸發點) | `overlayIndicatorMotion(open)`(`overlay-motion.ts`;常數 `OVERLAY_INDICATOR_OPEN` / `OVERLAY_INDICATOR_CLOSED`) | `--motion-duration-overlay` 150ms | 打開 `--motion-easing-enter`、收起 `--motion-easing-exit` | Select(`components/Select/select.tsx#Select`)、Combobox(`components/Combobox/combobox.tsx#CustomCombobox`)、AgentPanel 歷史(`components/AgentPanel/agent-panel.tsx#AgentPanelHeader`) |
+| 原地展開(內容在原處長出來 / 收起來) | `disclosureIndicatorMotion`(`disclosure-indicator-motion.ts`;與 `disclosureMotion` 共用 `DISCLOSURE_TIMING`) | `--motion-duration-disclosure` 200ms | `--motion-easing-standard`(兩頭緩) | TreeView 子項(`components/TreeView/tree-view.tsx#TreeItem`)、Accordion 標題(`components/Accordion/accordion.tsx#AccordionTrigger`)、AgentPanel 思考塊(`components/AgentPanel/agent-panel.tsx#AgentThinking`)、Sidebar 可收合群組(`components/Sidebar/sidebar.tsx#SidebarGroupLabel`)、DataTable 展開列(`components/DataTable/data-table.tsx#DataTableInner`)、看板範例的泳道收合鈕(`components/AppShell/_board-view.tsx#LaneToggleChevron`) |
+| 浮層(打開 Popover 的觸發點) | `overlayIndicatorMotion(open)`(`overlay-motion.ts`;常數 `OVERLAY_INDICATOR_OPEN` / `OVERLAY_INDICATOR_CLOSED`) | `--motion-duration-overlay` 150ms | 打開 `--motion-easing-enter`、收起 `--motion-easing-exit` | Select(`components/Select/select.tsx#createSelect`)、Combobox(`components/Combobox/combobox.tsx#CustomCombobox`)、AgentPanel 歷史(`components/AgentPanel/agent-panel.tsx#AgentPanelHeader`) |
 
 - **新增會轉的箭頭,先在這張表登記**:這張表是閘的登記簿(`motion-ssot-invariant` M6e 直接讀),每處以 **`檔案#它所在的頂層宣告`** 對應到一列,必須用該列的箭頭常數;同一檔有兩種箭頭靠宣告名分開。沒登記、用了另一組、登記了卻找不到箭頭、用行號登記(行號一改檔就過期),閘都紅。
 - **內容沒有高度動畫,箭頭照樣吃原地展開這一檔**:Sidebar 群組與 DataTable 展開列收起當下就隱藏,箭頭仍是 200ms。一個 DS 裡原地展開的箭頭只有一種手感(選項原文「側欄群組、表格展開列會從 150 變 200」)。
@@ -211,7 +213,7 @@ benchmark:
 |---|---|---|
 | 對話框開著換寬 | `--motion-duration-surface` 250ms | `overlay-motion.ts` 的 `surfaceResizeMotion`(上一段) |
 | 側欄收合 / 展開的寬度與標頭內距(細列與 offcanvas 是同一個外框) | 200ms(元件值:只有側欄讀,照 `../token-system.spec.md` 判斷流程第 0 題不開 token) | `components/Sidebar/sidebar.tsx` 的 `Sidebar` 外框、`SidebarHeader` |
-| 原地展開的內容高度與箭頭(TreeView / Accordion / AgentPanel 思考塊 / Sidebar 群組箭頭 / DataTable 展開列箭頭) | `--motion-duration-disclosure` 200ms | `disclosure-motion.ts` 的 `DISCLOSURE_TIMING` |
+| 原地展開的內容高度與箭頭(TreeView / Accordion / AgentPanel 思考塊 / Sidebar 群組箭頭 / DataTable 展開列箭頭) | `--motion-duration-disclosure` 200ms | `disclosure-indicator-motion.ts` 的 `DISCLOSURE_TIMING` |
 | 輪播指示點寬度 | 150ms(元件值) | `components/Carousel/carousel.tsx` 的 `CarouselDots` |
 
 **來源**:

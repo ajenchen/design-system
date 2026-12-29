@@ -57,7 +57,7 @@
 ### Submit 驗證
 
 7. **Submit 驗證全部**——點擊 submit 時對所有欄位執行驗證(不依賴個別 field 的 blur 狀態)。**控件自己驗出的錯也算**:Input / Textarea 字數超過上限時,「超過上限 N 字」畫在欄位下方、焦點跳過去(規則 8);`validate` 已報錯的欄位以 `validate` 為準。什麼算超過、平常何時顯示、不用 hook 的表單怎麼自己比,住 `./field-controls.spec.md`「字數計數」
-8. **Anchor 到第一個錯誤**——若有任何欄位出錯,scroll 並 focus 到**被送出的那張表單裡**的第一個錯誤欄位。「第一個」看畫面(DOM)順序,不看 `validate` 裡的宣告順序(同瀏覽器原生 `reportValidity`);同頁另一張表單的同名欄位不算;哪些控件定位得到見下方「v1 邊界」(b)。多次 submit 重試時,每次都先清掉這張表單上一次的錯誤(格式、字數、業務三種),再重新驗證全部欄位並重新計算「第一個錯誤」(rule 7 的自然結果),不保持上次 anchor 位置
+8. **Anchor 到第一個錯誤**——若有任何欄位出錯,scroll 並 focus 到**被送出的那張表單裡**的第一個錯誤欄位。「第一個」看畫面(DOM)順序,不看 `validate` 裡的宣告順序(同瀏覽器原生 `reportValidity`);同頁另一張表單的同名欄位不算;哪些控件定位得到見下方「v1 邊界」(b)。多次 submit 重試時,每次都先清掉這張表單上一次的錯誤(格式、字數、業務三種),再重新驗證全部欄位並重新計算「第一個錯誤」(rule 7 的自然結果),不保持上次 anchor 位置。捲動是平滑的;系統設「減少動態」時直接到位(`../../lib/scroll-behavior.ts`)
 9. **Async / cross-field 驗證 defer 到 submit**——某些驗證無法在 blur 當下完成(如「名稱是否重複」需要 API 查詢、跨欄位邏輯如「結束日不得早於開始日」),這些在 submit 時統一判斷。若有錯誤,同樣 anchor 到第一個出錯欄位。
 
 **停用、唯讀的欄位不驗**【AI 推導】:使用者改不了的欄位不能擋住送出。字數超過上限本來就只算可以編輯的框(`./field-controls.spec.md`「字數計數」);`validate` 由產品照同一條寫 —— hook 不知道畫面上哪一欄鎖著,`validate` 寫了的每一欄都會跑,所以鎖著的時候那一欄回 `undefined`:
@@ -171,7 +171,7 @@ Form validation 的 ARIA / 鍵盤行為(對齊 WCAG 3.3.1 Error Identification +
   - **讀屏**:由 `<Toaster />` 的 polite 朗讀區念(toast.spec.md「DS 自帶完整 announcer」),表單裡**不**自建 `role="status"`
   - **文案**:「名詞 + 已 + 動詞」,例「專案設定已儲存」「專案已建立」(Polaris "noun + verb",<https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris.shopify.com/content/components/internal-only/toast.mdx#L81-L88>;Carbon success notification "Confirm a task was completed as expected",<https://github.com/carbon-design-system/carbon-website/blob/5e9cd1da43c32d3d3b991dc947b427f674da61a8/src/pages/components/notification/usage.mdx#L169>)
   - **送出成功就關閉的浮層表單**:先 `toast()` 再關。欄位等下次**打開**那一刻才 `reset()` —— 建立表單回到空白,更新表單回到最後存下的值;不在關閉當下清,收起動畫期間欄位才不會先閃掉【AI 推導】
-  - **範例**:`field.stories.tsx` UpdateProjectSettingsForm / CreateProjectForm、`../Rating/rating.stories.tsx`「包在 Field 內」;送出就關閉的 `../Dialog/dialog.stories.tsx`「表單」、`../Sheet/sheet.stories.tsx`「建立新專案」「編輯成員詳情」、`../AgentPanel/agent-panel.stories.tsx` UrlRegistryDemo 的任務對話框
+  - **範例**:`field.stories.tsx` UpdateProjectSettingsForm / CreateProjectForm;送出就關閉的 `../Dialog/dialog.stories.tsx`「表單」、`../Sheet/sheet.stories.tsx`「建立新專案」「編輯成員詳情」、`../AgentPanel/agent-panel.stories.tsx` UrlRegistryDemo 的任務對話框
 - **必填**:星號對讀屏隱藏,必填由控件的 `aria-required` 說(`./field.spec.md`「Required 星號」;角色不准用的例外見同檔「產品自己寫的控件怎麼接 aria-*」)
 - **不只靠顏色**(WCAG 1.4.1):紅框之外一定有 `<FieldError>` 的字;輸入框裡**不**放錯誤圖示(`field-controls.spec.md`「禁止事項」)
 

@@ -1,5 +1,6 @@
 // @story-baseline-allow: 說明頁自己的排版小工具(標題、說明、表格、規格標註),不是產品元件,沒有可對照的範例;樣子的正本是 stories-helpers/document.css(複查 2026-12-22)
 import React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cn } from '@/lib/utils'
 
 export { DocDetails, DocPre, DocText, DocTable, Td, Th } from '../examples/document'
@@ -95,7 +96,7 @@ export const PropGroupTitle = ({ children }: { children: React.ReactNode }) => (
 export const LivePx = ({ length }: { length: string }) => {
   const probe = React.useRef<HTMLSpanElement>(null)
   const [px, setPx] = React.useState<number>()
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const el = probe.current
     if (!el) return
     const measure = () => setPx(Math.round(el.getBoundingClientRect().width))

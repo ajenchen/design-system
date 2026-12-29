@@ -223,13 +223,13 @@ export function buildUiGeometryContract() {
       const fields = read(src.paddingFrom).match(/^export const fieldRowPaddingY\b[^=]*=\s*\{([^{}]+)\}/m)
       if (!fields) throw new ContractSourceError(`${where}:讀不到 ${src.paddingFrom} fieldRowPaddingY`)
       const padding = [...fields[1].matchAll(/\b(\w+)\s*:\s*(['"])(py-\[[^\s'"]+\])\2/g)]
+      requireMarker({ file: src.sizesFrom.file, text: 'size: ROW_PADDING_BY_SIZE,' }, where)
       const tiers = Object.keys(meta.meta.sizes).map((size) => {
         const token = `--${src.tierTokenFamily}-${size}`
         requireTokenDefined(token, where)
         const matches = padding.filter(([, key]) => key === size)
         const paddingClass = matches[0]?.[3]
         if (matches.length !== 1) throw new ContractSourceError(`${where}:fieldRowPaddingY.${size} 需要唯一的列內距 class`)
-        requireMarker({ file: src.sizesFrom.file, text: `${size}: ROW_PADDING_BY_SIZE.${size}` }, where)
         requireMarker({ file: 'packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx', text: `fieldRowPaddingY.${size}` }, where)
         return { size, token, paddingClass }
       })

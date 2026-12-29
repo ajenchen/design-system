@@ -298,18 +298,20 @@ Chevron 是**展開/收合控件**,不是 prefix icon。箭頭本身就是共用
 | `Home` / `End` | 第一個 / 最後一個可見、未停用的列 |
 | `→` | 收著的資料夾 → 展開(焦點不動);已展開的資料夾或葉節點 → 進**這一列**的第一顆按鈕;沒有按鈕 → 不動 |
 | `←` | 展開的資料夾 → 收合;收著的資料夾或葉節點 → 回上一層;最外層 → 不動 |
-| `Enter` / `Space` | 選取 =「到那一步」,不開合(`expandOnSelect` 連帶的展開與開合僅限指標點擊)。步驟導覽樹裡沒有自己頁面的大步驟會到第一個子步驟,見「步驟導覽樹 → 鍵盤」 |
+| `Enter` / `Space` | 選取 =「到那一步」,不開合(`expandOnSelect` 連帶的展開與開合僅限指標點擊)。停用的上一層用 `←` 走得到,按了沒有反應。步驟導覽樹裡沒有自己頁面的大步驟會到第一個子步驟,見「步驟導覽樹 → 鍵盤」 |
 | `Tab` / `Shift+Tab` | **一下就離開整棵樹**(別列、本列的按鈕都不在 Tab 路上) |
 | 打字(可見字元) | **打字跳位**,見下 |
 | `Cmd/Ctrl+Shift+方向鍵` | 重排(僅 `draggable` 時;見「Drag and Drop → 鍵盤重排」) |
 
 **打字跳位**:焦點移到**下一個**名字以該字開頭的可見列(從目前這一列的下一列往後找,到底繞回第一列;折疊大小寫)。1 秒內連打多個字 = 以整串比對(「fr」→ Frontend);連打同一個字母而沒有名字以「bb」開頭時,退回在同字母的列之間輪流。`Space` 不算(它是選取)。依據 W3C APG Tree View(<https://www.w3.org/WAI/ARIA/apg/patterns/treeview/>)與 `ds-canonical/references/keyboard-model-canonical.md` 五條判準第 2 條;1 秒的累積窗與同字母退回是 AI 推導。
 
-**列被刪掉時焦點接力**:consumer 從資料裡拿掉節點時,焦點若在那一列、它的按鈕、或從它打開的 ⋯ 選單 / 確認框裡,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」,以畫面順序的可見列計(下一個可能是頂層節點、上一個可能就是父節點)。一次少掉好幾列(整個父節點不見、這一列與下一列同時不見)→ 從原本那一列往下找第一個還在的,往下都沒有才往上找。收合中的分支不算候選(整段子樹一起卸載,落點是收合的那個父節點)。刪到一個不剩 → 落在樹本身;產品清空後另外畫空狀態的,自己把焦點放到空狀態的主要動作,樹不搶。**不接到下一列的兩種**:那一列只是搬到別層(⋯ 選單的移入 / 移出、產品自己的「移到…」對話框)→ 回到搬過去之後那一列的同一顆按鈕(見「點得到的替代路徑」);產品自己用 `focusAfterCollectionRemoval` 指定了落點 → 照產品的。驗證 = `tree-view.stories.tsx`「刪除後焦點接力」(測試專用)。
+**列被刪掉時焦點接力**:consumer 從資料裡拿掉節點時,焦點若在那一列、它的按鈕、或從它打開的 ⋯ 選單 / 確認框裡,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」,以畫面順序的可見列計(下一個可能是頂層節點、上一個可能就是父節點)。一次少掉好幾列(整個父節點不見、這一列與下一列同時不見)→ 從原本那一列往下找第一個還在的,往下都沒有才往上找。收合中的分支不算候選(整段子樹一起卸載,落點是收合的那個父節點;好幾層一起收 = 最外面那一層,閘 `scripts/gates/browser/tree-view-keyboard-route-invariant.mjs` `D-fold`)。刪到一個不剩 → 落在樹本身;產品清空後另外畫空狀態的,自己把焦點放到空狀態的主要動作,樹不搶。**不接到下一列的兩種**:那一列只是搬到別層(⋯ 選單的移入 / 移出、產品自己的「移到…」對話框)→ 回到搬過去之後那一列的同一顆按鈕(見「點得到的替代路徑」);產品自己用 `focusAfterCollectionRemoval` 指定了落點 → 照產品的。驗證 = `tree-view.stories.tsx`「刪除後焦點接力」(測試專用)。
 
 焦點在**列上的按鈕**上:`→` / `←` 換下一顆 / 上一顆(最後一顆再按 `→` 不動,第一顆再按 `←` 回到這一列);`↑` / `↓` 回到上 / 下一列、`Home` / `End` 到第一 / 最後一列,會開選單的按鈕也一樣(開選單用 `Enter` / `Space`);`Enter` / `Space` = 按鈕自己的動作;`Tab` / `Shift+Tab` 一下就離開整棵樹。跟側欄、檔案清單同一張表,正本與決定來源 = `../../../ds-canonical/references/keyboard-model-canonical.md`「列上有小按鈕的一串」(user 2026-09-25 拍板)。
 
 跟 W3C 樹狀表格原文不同的一格(**AI 推導**):`←` 在收著的資料夾 / 葉節點上回上一層 —— 樹的語意,Adobe 同([useGridListItem.ts#L501-L519](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/gridlist/useGridListItem.ts#L501-L519));W3C 在這兩種列上是「不動」。
+
+焦點在**列上的輸入框**上:鍵都歸它自己,插入點在字尾按 `→` 才走到後面那一個(`../../../ds-canonical/references/keyboard-model-canonical.md`「列上有小按鈕的一串」)。
 
 實作 = `../../lib/roving-list-keyboard.ts`(與 Sidebar / FileUpload / Command 同一份),本元件只讀樹自己的狀態(哪一列、展開與否、上一層)與重排。鍵盤處理掛在捕獲階段,所以選單鈕自己的 `↓` 搶不到。
 
@@ -380,7 +382,7 @@ Sidebar 是頁面級容器,padding 應該跟其他頁面區塊的間距一致(�
 
 當 TreeView 住在 `context="sidebar"` 且外層 Sidebar 處於 `collapsible="icon"` 的收合狀態時,**整個 TreeView 區塊必須隱藏**(不 icon 化、不做 flyout / popover):tree 是任意深度的遞迴結構,壓不成單排 icon,要看 tree 就先展開 sidebar(`sidebar.spec.md`「規則 3」)。
 
-Sidebar 不會自動辨識任意 tree 容器；consumer 必須在承載 TreeView／可收合 tree group 的 wrapper 傳 `className="group-data-[collapsible=icon]:hidden"`。TreeView 本身不改變資料或互動模式。
+由 Sidebar 自己藏(同一條規則),consumer 不用傳 class。TreeView 本身不改變資料或互動模式。
 
 ### 為什麼 menu 用 px-3
 
@@ -418,6 +420,7 @@ TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]`
 - **X 軸只在 Y 軸判成 `after` 時再看一次**(滑鼠 X 相對 tree 左邊界 / `indentStep` = level):收子項的列,指標 ≤ 它的深度 → 維持 `after`,> 它的深度 → 改成 `inside`;不收子項的列,指標比它淺 → 升到 parent 的 `after`
 - **落點 = 指標底下、看得見的那一列**:被捲動容器裁掉的列不當落點(拖到容器外放開 = 不搬);指標不在任何一列上時看拖影蓋到哪一列,一樣要看得見。位置隨指標每一步重算,指示線、播報、`onDragEnd` 三者同一個目標(BL-178)
 - **放開後還在原位的落點不算落點**:不畫指示線、不發事件、念「未變更順序」(`../../../ds-canonical/references/drag-canonical.md`「共同 invariant」第 2 條,同 DataTable 樹狀搬移)
+- **拖到一半、來源那一項被刪掉了**(別人刪了它)→ 不搬:不發事件、念「未變更順序」,拖影與指示線跟著收(同 `SortableList`、DataTable)。只是它的資料夾收起來(停住自動展開了別的、產品又一次只開一個)不算,照樣搬
 - **不能放進自己的子樹**:落在被拖 node 自己的子樹內 = 無效目標,不發事件(`isInSubtree`;鍵盤重排同一個判斷)。否則 consumer 按 remove→insert 實作時整個子樹會靜默消失
 - **Auto-expand**:拖曳停留收合 folder 500ms → 自動展開(拖到深層不必先放手去展開);離開或結束取消計時
 - **依賴**:`@dnd-kit/core`;感測器、拖影掛到 `body` 等跨元件共用的規則見 `../../../ds-canonical/references/drag-canonical.md`「共同 invariant」。state 由 consumer `onDragEnd({sourceId, targetId, position})` callback 自行更新
@@ -441,8 +444,8 @@ TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]`
 - **視覺**:節點真實移動即回饋——**不用** dropIndicator / DragOverlay(那是「預覽中」的視覺語言,用在已 commit 的操作上會說謊);移動後焦點還給被移動的那一列(React 搬動或重掛該列時瀏覽器會把焦點丟到 body),並 `scrollIntoView`。
 - **互斥**:pointer 拖曳進行中忽略鍵盤重排;`draggable` 未啟用時整組鍵位 no-op(不落入導覽)。
 - **SR 播報**:TreeView 自有 sr-only `role="status"` polite live region(單一節點覆寫式更新,快速連按只播最新),另有 sr-only 操作說明 `instructions`(tree 容器 `aria-describedby` 指向);兩者僅 `draggable` 時渲染、皆在 `role="treegrid"` 之外(樹狀表格的合法 children 只有 row / rowgroup)。
-  - 同層重排念「已將『X』移到『Y』之後,第 n 項,共 m 項」;到邊界念原因(「已在最上方」等)。
-  - **換了上層(移入、移出、指標拖進或拖出資料夾)一律念同一句** `../../lib/drag-announcements.ts` `movedToParent`「已移動項目『X』到『Y』底下 / 到最上層,第 n 項,共 m 項」,與 DataTable 樹狀搬移同一句、不分指標或鍵盤(2026-12-06 BL-250 乙,user「可以，TreeView 和 drag-announcements 的 BL-250 照乙進 160」)。
+  - 同層重排念「已將『X』移到『Y』之後，第 n 項，共 m 項」;到邊界念原因(「已在最上方」等)。
+  - **換了上層(移入、移出、指標拖進或拖出資料夾)一律念同一句** `../../lib/drag-announcements.ts` `movedToParent`「已移動項目『X』到『Y』底下 / 到最上層，第 n 項，共 m 項」,與 DataTable 樹狀搬移同一句、不分指標或鍵盤(2026-12-06 BL-250 乙,user「可以，TreeView 和 drag-announcements 的 BL-250 照乙進 160」)。
   - 移入原本收合的 folder 時序數不可知,省略序數;那一列沒有任何字時不念 id、改念「項目」(AI 推導)。播報為 optimistic(事件發出即播,假設 consumer 依約 reorder)。
   - 文案 zh-TW 預設;`reorderAnnouncements` prop per-key 覆寫,沒給的鍵看 I18nProvider `tree-view.<鍵>`。
 
@@ -456,7 +459,7 @@ TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]`
 |---|---|---|
 | 上移(`up`) | `Cmd/Ctrl+Shift+↑` | 已在最上方 |
 | 下移(`down`) | `Cmd/Ctrl+Shift+↓` | 已在最下方 |
-| 移入上一個資料夾(`inside`) | `Cmd/Ctrl+Shift+→` | 「無法移入:『X』不是資料夾」;上面沒有可用的項時「無法移入」 |
+| 移入上一個資料夾(`inside`) | `Cmd/Ctrl+Shift+→` | 「無法移入：『X』不是資料夾」;上面沒有可用的項時「無法移入」 |
 | 移出到上一層(`out`) | `Cmd/Ctrl+Shift+←` | 已在最外層 |
 
 - 選了 = 發同一個 `onDragEnd`、播同一句;停用項照 `../DropdownMenu/dropdown-menu.spec.md` 的 `disabledReason`(方向鍵停得到、滑過出原因、讀屏念),一律帶原因。選單打開時判斷每一項(讀當下畫出來的樹),選定那一刻再判斷一次才搬。
@@ -480,7 +483,7 @@ TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]`
 [indent][chevron][checkbox?][indicator|icon?][label][suffix?]
 ```
 
-Checkbox 位於 chevron 之後、indicator / icon / label 之前（`tree-view.tsx` render 順序:chevron → checkbox → indicator / icon → label,見 tsx 內「Checkbox 在 icon 前」註解）。對齊 SelectMenu 多選 checkbox 慣例。
+Checkbox 位於 chevron 之後、indicator / icon / label 之前（`tree-view.tsx` render 順序:chevron → checkbox → indicator / icon → label,見 tsx 內「Checkbox 在 icon 前」註解）。對齊 SelectMenu 多選 checkbox 慣例;尺寸跟著樹的 `size`(lg = 20)。
 
 
 ---
@@ -503,7 +506,7 @@ TreeItem props slots(consumer 決定 node 視覺):
 | `actionsReveal` | `false \| "hover"` | 預設 `"hover"`,`false` 常駐 |
 | `inlineActionsSlot` | `ReactNode` | 右側動作要自己組時(例:掛選單);與 `inlineActions` 都給時用它 |
 | `checkbox` | `ReactNode` | 換掉多選樹內建的勾選框,見「Checkbox(多選模式)」 |
-| `disabled` | `boolean` | 停用這一列 |
+| `disabled` | `boolean` | 停用這一列:滑鼠與鍵盤都選不到,名稱被截斷時滑過仍出完整名稱;產品掛在這一列上的滑鼠、指標事件不會叫 |
 | `id` | `string`(必填) | 這一列的識別;選取、展開、拖曳都用它 |
 | `indicator` | `ReactNode` | 取代 **icon** 位置(chevron 永存),consumer 自訂的前方記號。**步驟結果不走這裡**,用下面的 `status` |
 | `acceptsChildren` | `boolean`(預設 `false`)| 沒有 `children` 的列也收子項(空資料夾);不畫展開箭頭 |
@@ -583,3 +586,4 @@ TreeItem props slots(consumer 決定 node 視覺):
 - `data-table.spec.md`
 - `file-item.spec.md`
 - `sidebar.spec.md`
+- `time-picker.spec.md`

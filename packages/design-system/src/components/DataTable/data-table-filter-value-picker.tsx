@@ -18,6 +18,7 @@ import { DatePicker, DatePickerRange } from '@/design-system/components/DatePick
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 import type { PersonValue } from '@/design-system/components/PeoplePicker/person-display'
+import type { dateFilterFormat } from './lib/date-format'
 import {
   DATE_RELATIVE_OPTIONS,
   DATE_RELATIVE_GROUPS,
@@ -40,6 +41,8 @@ export interface FilterValuePickerColInfo {
   people?: Array<{ name: string; avatarUrl?: string; description?: string }>
   /** date 欄的週起始日(同一欄的「本週」篩選用同一個值;panel 的 extractColumns 已解析) */
   weekStartsOn?: WeekStartsOn
+  /** date 欄的日期寫法、語言、含不含時間(`lib/date-format.ts`;同上,panel 算好) */
+  dateFormat?: (value: unknown) => ReturnType<typeof dateFilterFormat>
 }
 
 export interface FilterValuePickerProps {
@@ -103,6 +106,7 @@ export function FilterValuePicker({
       return (
         <DatePicker
           size="sm"
+          {...colInfo?.dateFormat?.(value)}
           weekStartsOn={colInfo?.weekStartsOn}
           value={typeof value === 'string' ? value : null}
           onChange={(v) => onChange(v ?? '')}
@@ -115,6 +119,7 @@ export function FilterValuePicker({
       return (
         <DatePickerRange
           size="sm"
+          {...colInfo?.dateFormat?.(value)}
           weekStartsOn={colInfo?.weekStartsOn}
           value={Array.isArray(value) && value.length === 2
             ? (value as [string | null, string | null])
@@ -193,6 +198,7 @@ export function FilterValuePicker({
       return (
         <DatePicker
           size="sm"
+          {...colInfo?.dateFormat?.(value)}
           showTime
           weekStartsOn={colInfo?.weekStartsOn}
           value={typeof value === 'string' ? value : null}
@@ -206,6 +212,7 @@ export function FilterValuePicker({
       return (
         <DatePickerRange
           size="sm"
+          {...colInfo?.dateFormat?.(value)}
           showTime
           weekStartsOn={colInfo?.weekStartsOn}
           value={Array.isArray(value) && value.length === 2
@@ -221,31 +228,15 @@ export function FilterValuePicker({
     // colInfo.people 來自 column meta.people。Filter value:
     //   - person_single:存 PersonValue | null(picker emit array,我們取 [0])
     //   - person_multi:存 PersonValue[]
-    case 'person_single': {
-      const v = value as PersonValue | null | undefined
-      return (
-        <PeoplePicker
-          size="sm"
-          value={v ?? null}
-          people={colInfo?.people ?? []}
-          onChange={(next) => onChange(next[0] ?? null)}
-          placeholder={labels.peoplePlaceholder}
-          searchPlaceholder={labels.peopleSearchPlaceholder}
-          searchAriaLabel={labels.peopleSearchAriaLabel}
-          emptyText={labels.peopleEmptyText}
-          aria-label={ariaLabel}
-          className={className}
-        />
-      )
-    }
+    case 'person_single':
     case 'person_multi': {
-      const v = Array.isArray(value) ? (value as PersonValue[]) : []
+      const single = shape === 'person_single'
       return (
         <PeoplePicker
           size="sm"
-          value={v}
+          value={single ? (value as PersonValue | null | undefined) ?? null : Array.isArray(value) ? (value as PersonValue[]) : []}
           people={colInfo?.people ?? []}
-          onChange={(next) => onChange(next)}
+          onChange={(next) => onChange(single ? next[0] ?? null : next)}
           placeholder={labels.peoplePlaceholder}
           searchPlaceholder={labels.peopleSearchPlaceholder}
           searchAriaLabel={labels.peopleSearchAriaLabel}
