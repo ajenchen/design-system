@@ -3,7 +3,6 @@
 // 規格:calendar.spec.md「A11y 預設」焦點那條;順序同 DateGrid(../DateGrid/date-grid.spec.md「顯示的月份被換掉時,焦點不掉出月曆」)。
 import * as React from 'react'
 import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
-import { focusableContainer } from '@/design-system/lib/collection-removal-focus'
 import { isFocusLost, relayRemovedFocus } from '@/design-system/lib/overlay-focus-return'
 import { agendaRowsAt, agendaSpot, eventPieceIn, originSlotOf } from './calendar-detail-state'
 import { calendarTabStop } from './calendar-grid-helpers'
@@ -36,7 +35,7 @@ export function useCalendarFocusKeep({
   /** 格子區裡最後一個握著焦點的;`left` = 焦點已經離開它 */
   const heldRef = React.useRef<{ el: HTMLElement; agendaRows: ReturnType<typeof agendaRowsAt>; left: boolean } | null>(null)
 
-  const landing = (grid: HTMLElement, { el, agendaRows }: NonNullable<typeof heldRef.current>): HTMLElement => {
+  const landing = (grid: HTMLElement, { el, agendaRows }: NonNullable<typeof heldRef.current>): HTMLElement | null => {
     const stop = calendarTabStop(grid)
     const slotAt = (key: string) => grid.querySelector<HTMLElement>(`[data-calendar-slot="${key}"]`)
     // 事件 / 「+N」:同一筆還畫著 → 它;不在 → 進格那一格(同詳情關閉時的順序,./calendar-detail-state.ts handleDetailCloseAutoFocus)
@@ -52,8 +51,6 @@ export function useCalendarFocusKeep({
       ?? (day ? dayStopByIso(day) : null)
       ?? stop
       ?? agendaSpot(grid, agendaRows, period)
-      ?? grid.querySelector<HTMLElement>('button[data-calendar-list-row]')
-      ?? focusableContainer(grid)
   }
   const keep = () => {
     const held = heldRef.current, grid = gridRef.current

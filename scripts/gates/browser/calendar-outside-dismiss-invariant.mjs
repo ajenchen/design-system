@@ -45,6 +45,7 @@
  *   P-month / -today / P-week / P-day / P-view     從外面換月 / 週 / 日 / 檢視,握著焦點的那一格不見 → 新畫面的停靠點(週 / 日留在同一個時刻)(BL-1354)
  *   F-agenda-renew / P-agenda-renew / -renew-turn  議程:事件整份換了編號 → 原來位置那一列;同時換了日期 → 新的第一列
  *   P-agenda / -empty / P-tile / P-tile-week       議程換日期 → 還在的下一列 / 議程本身;握著焦點的事件被拿掉 → 它那一格
+ *   P-detail-agenda                                議程詳情開著時從外面換日期,原本的列都不在了,關掉之後 → 新的第一列
  *   P-list / P-detail                              「+N」清單 / 詳情開著時從外面換月,關掉之後 → 新畫面的停靠點
  *   P-dialog / -week / -same / -program / P-no-scroll 從格子打開的產品對話框開著時、或打開的同一次更新裡換段,關掉之後 → 同上;頁面捲走以後接上,頁面不捲動
  *   P-outside / P-left                             焦點已經到外面 / 已經在頁面本身 → 不搶
@@ -121,6 +122,7 @@ const TURN_ROWS = {
   'P-tile-week': { view: 'week', at: '[data-calendar-event-id="e1"]', gone: 'e1', expect: '[data-calendar-slot="2026-03-12|18"]', title: '週檢視:握著焦點的事件被拿掉 → 它那一格(9:00)' },
   'P-list': { view: 'month', at: '[data-calendar-more="2026-03-12"]', open: true, act: { date: [2026, 6, 15] }, expect: '[data-calendar-day="2026-07-01"]', title: '「+N」清單開著,從外面換到 7 月 → 1 號' },
   'P-detail': { view: 'month', at: '[data-calendar-event-id="e1"]', open: true, act: { date: [2026, 6, 15] }, then: 'Escape', expect: '[data-calendar-day="2026-07-01"]', title: '詳情開著,從外面換到 7 月再按 Esc → 1 號' },
+  'P-detail-agenda': { view: 'agenda', at: 'button[data-calendar-event-id="e1"]', open: true, act: { date: [2026, 2, 19] }, then: 'Escape', expect: 'button[data-calendar-event-id="ro"]', title: '議程:詳情開著,從外面換到原本的列都不在的日期再按 Esc → 新的第一列' },
   'P-dialog': { view: 'month', at: '[data-calendar-day="2026-03-12"]', open: true, act: { date: [2026, 6, 15] }, then: 'Escape', expect: '[data-calendar-day="2026-07-01"]', title: '從日期打開產品的對話框,開著時換到 7 月,關掉 → 1 號' },
   'P-dialog-week': { view: 'week', at: '[data-calendar-slot="2026-03-12|28"]', open: true, act: { date: [2026, 6, 15] }, then: 'Escape', expect: '[data-calendar-slot="2026-07-12|28"]', title: '從時段打開對話框,開著時換週,關掉 → 第一天的同一個時刻' },
   'P-dialog-same': { view: 'month', at: '[data-calendar-day="2026-03-12"]', open: true, jump: [2026, 6, 15], then: 'Escape', expect: '[data-calendar-day="2026-07-01"]', title: '按日期,同一次更新裡打開對話框又換到 7 月,關掉 → 1 號' },
@@ -211,7 +213,7 @@ const MUTANTS = [
   {
     id: 'agenda-renew-lost',
     block: 'focus',
-    what: '議程的事件整份換了編號時不照原本排第幾找(修前:詳情關閉到議程本身、列到第一列)',
+    what: '議程的事件整份換了編號時不照原本排第幾找(修前:都到第一列)',
     file: 'components/Calendar/calendar-detail-state.ts',
     expectRed: ['F-agenda-renew'],
     apply: (src) => replaceOnce(src, /, period === now \? \(\) => agendaRowsIn\(grid\) : undefined/, ''),
@@ -231,6 +233,14 @@ const MUTANTS = [
     file: 'components/Calendar/calendar-detail-state.ts',
     expectRed: ['P-agenda-renew-turn'],
     apply: (src) => replaceOnce(src, /period === now \? \(\) =>/, 'true ? () =>'),
+  },
+  {
+    id: 'agenda-detail-skips-first',
+    block: 'turn',
+    what: '詳情關閉時不看換日期後的新列,直接到議程本身(修前)',
+    file: 'components/Calendar/calendar-detail-state.ts',
+    expectRed: ['P-detail-agenda'],
+    apply: (src) => replaceOnce(src, /\? agendaSpot\(gridRef\.current, target\.agendaRows, period\)/, '? removalRelayTarget(target.agendaRows.rows, target.agendaRows.index, gridRef.current)'),
   },
   {
     id: 'turn-nobody-takes',

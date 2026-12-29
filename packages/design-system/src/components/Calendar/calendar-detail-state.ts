@@ -3,7 +3,7 @@
 // 外殼與欄位在 ./calendar-event-detail.tsx;規格 calendar.spec.md「事件詳情浮層」。
 import * as React from 'react'
 import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
-import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
+import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { calendarSlotKey, calendarTabStop } from './calendar-grid-helpers'
 import {
@@ -32,9 +32,12 @@ export const agendaRowsAt = (grid: HTMLElement | null, opener: HTMLElement, peri
   return { rows, index: rows.indexOf(opener), period }
 }
 
-/** 議程那一列不在了 → 下一列 → 上一列;原本的一列都不剩:同一段日期 = 事件整份換了編號 → 新的裡面同一個位置,換了日期 → 沒有落點(由呼叫端決定) */
-export const agendaSpot = (grid: HTMLElement | null, { rows, index, period }: ReturnType<typeof agendaRowsAt>, now: string) =>
-  removalRelayTarget(rows, index, null, period === now ? () => agendaRowsIn(grid) : undefined)
+/**
+ * 議程那一列不在了 → 下一列 → 上一列;原本的一列都不剩:同一段日期 = 事件整份換了編號 → 新的裡面同一個位置,換了日期 → 新的第一列;沒有事件 → 議程本身。
+ * 列本身握著焦點(./calendar-focus-keep.ts)、詳情關閉都用這一支,呼叫端不自己再接退路(calendar-views.spec.md「議程」)
+ */
+export const agendaSpot = (grid: HTMLElement, { rows, index, period }: ReturnType<typeof agendaRowsAt>, now: string) =>
+  removalRelayTarget(rows, index, () => agendaRowsIn(grid)[0] ?? focusableContainer(grid), period === now ? () => agendaRowsIn(grid) : undefined)
 
 /** 事件此刻在格子區裡可點的那一段 / 那一列 */
 export const eventPieceIn = (grid: HTMLElement | null, eventId: string) =>
@@ -43,17 +46,6 @@ export const eventPieceIn = (grid: HTMLElement | null, eventId: string) =>
 /** 詳情目標裡跟著「被點的那一個元素」走的部分:錨點、議程第幾列、在清單還是格陣(打開時與那個元素換新時各組一次) */
 const openerPart = (grid: HTMLElement | null, opener: HTMLElement, list: HTMLElement | null, period: string) =>
   ({ opener, anchor: createDetailAnchor(opener, list), agendaRows: agendaRowsAt(grid, opener, period), host: list ? 'list' as const : 'grid' as const })
-
-/** 議程那一列不在了:下一列 → 上一列 → 議程本身(清空時;平常不可聚焦,只在這一下補 tabindex、離開就拿掉,同 DataTable 清空) */
-function agendaRelay(grid: HTMLElement | null, at: ReturnType<typeof agendaRowsAt>, period: string): HTMLElement | null {
-  if (!grid || at.index < 0) return null
-  const target = agendaSpot(grid, at, period) ?? grid
-  if (target === grid) {
-    grid.tabIndex = -1
-    grid.addEventListener('blur', () => grid.removeAttribute('tabindex'), { once: true })
-  }
-  return target
-}
 
 /** 打開詳情的那一段原本在時間格的哪一格(= Esc 出格會回的那一格);「+N」清單 = 那一組「+N」開始的那一格 */
 export function originSlotOf(anchor: HTMLElement, list: HTMLElement | null, entrySlot: string | null): string | null {
@@ -177,8 +169,7 @@ export function useCalendarEventDetail({
   }
   const isSwitchPress = (press: Event) => press === switchPressRef.current
   // 焦點歸還(calendar.spec.md「事件詳情浮層」Esc / 點外面):回打開它的那一列 / 那一段;它不在了 → 事件新位置的方塊,再不在 → 原日期的停靠點,那一天也不在畫面上(開著時從外面換月)→ 新畫面的停靠點。
-  // 週 / 日的停靠點是半小時一格 / 全天格(data-calendar-slot);議程沒有日期停靠點,照清單的移除接力:下一列 → 上一列 → 清單本身
-  //(keyboard-model-canonical.md「鍵盤移除接力」)。
+  // 週 / 日的停靠點是半小時一格 / 全天格(data-calendar-slot);議程沒有日期停靠點,照 agendaSpot。
   // 指標在外面關的不搶焦點(returnFocusToOpener 的非 modal 規則)。
   const handleDetailCloseAutoFocus = (e: Event) => {
     const target = lastDetailTargetRef.current
@@ -190,7 +181,7 @@ export function useCalendarEventDetail({
         ?? (target.originSlot ? gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${target.originSlot}"]`) : null)
         ?? (target.originIso ? dayStopByIso(target.originIso) : null)
         ?? calendarTabStop(gridRef.current)
-        ?? agendaRelay(gridRef.current, target.agendaRows, period),
+        ?? (gridRef.current ? agendaSpot(gridRef.current, target.agendaRows, period) : null),
     })
   }
   const handleDetailChange = (patch: CalendarEventPatch) => {
