@@ -1890,6 +1890,7 @@ const SCENES: any = {
   // 收起時換成入口鈕;800 寬、主畫面至少 560 → 浮層,300 → 並排
   ...Object.fromEntries([['agent-over', 560], ['agent-beside', 300]].map(([id, min]: any) => [id, <div style={{ position: 'fixed', left: 0, top: 0, width: 800, height: 600 }}><AgentPanelDock defaultOpen>{({ close }: any) => <AgentPanel hostMinWidth={min} onClose={close}><button onClick={close}>收起</button><input aria-label="訊息" /></AgentPanel>}</AgentPanelDock></div>])),
   'agent-over-modal': <AgentShell agent={<AgentPanelDock defaultOpen>{({ close }: any) => <AgentPanel onClose={close}><button onClick={close}>收起</button><input aria-label="訊息" /></AgentPanel>}</AgentPanelDock>}><Under /></AgentShell>,
+  'agent-over-popover': <AgentShell agent={<AgentPanelDock defaultOpen>{({ close }: any) => <AgentPanel onClose={close}><button onClick={close}>收起</button><input aria-label="訊息" /></AgentPanel>}</AgentPanelDock>}><Popover defaultOpen><PopoverAnchor asChild><button>⋯</button></PopoverAnchor><PopoverContent aria-label="事件" onInteractOutside={(e: any) => e.preventDefault()}><button>刪除</button></PopoverContent></Popover></AgentShell>,
   'mask-agent': <div style={{ position: 'fixed', left: 0, top: 0, width: 700, height: 600 }}><AgentBox hostMinWidth={560} /></div>, 'mask-agent-split': <AgentShell />, 'mask-agent-over': <AgentShell><Under /></AgentShell>,
   later: <Later />, 'later-control': <Later by="control" />, unclaimed: <Unclaimed />, 'dirty-menu': <Dirty><Menu /></Dirty>, 'dirty-gone': <Dirty><Gone /></Dirty>,
   'dialog-code-popover': <Box><ByCode>{(open: any, setOpen: any) => <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button>篩選</button></PopoverTrigger><PopoverContent onEscapeKeyDown={hear('面板')}>負責人</PopoverContent></Popover>}</ByCode></Box>,
@@ -2553,11 +2554,11 @@ const OPEN_ROWS = [
       }
       return [got.every(([, one]) => one === '入口鈕'), got.map((r) => r.join(':')).join(';')]
     } },
-  { id: 'O-agent-close-modal', group: 'mask', show: 'agent-over-modal', motion: 'no-preference', what: 'AI 面板浮層底下還開著並存對話框:用 Esc、鍵盤按 × 收起面板,對話框留著、入口鈕不跳提示;再一下 Esc 就關對話框',
+  { id: 'O-agent-close-modal', group: 'mask', show: 'agent-over-modal', motion: 'no-preference', what: 'AI 面板浮層底下還開著並存對話框、點外面不關的小面板:用 Esc、鍵盤按 × 收起面板,底下那個留著、入口鈕不跳提示;再一下 Esc 就關它',
     run: async ({ page, d }) => {
       const got = [], look = () => page.evaluate(() => ({ panel: document.querySelector('[data-agent-panel-mode="overlay"]')?.checkVisibility() ?? false, dialog: !!document.querySelector('[role=dialog][data-state=open]'), tip: !!document.querySelector('[role="tooltip"]') }))
-      for (const how of ['Esc', '鍵盤 ×']) {
-        await page.evaluate((id) => window.__show(id), 'agent-over-modal'); await d.settle()
+      for (const [under, show] of [['對話框', 'agent-over-modal'], ['小面板', 'agent-over-popover']]) for (const how of ['Esc', '鍵盤 ×']) {
+        await page.evaluate((id) => window.__show(id), show); await d.settle()
         const was = await look()
         if (!was.panel || !was.dialog) return [false, `情境沒造出來 ${JSON.stringify(was)}`]
         const x = page.getByRole('button', { name: '收起', exact: true })
@@ -2566,7 +2567,7 @@ const OPEN_ROWS = [
         const one = await look()
         await page.keyboard.press('Escape'); await page.locator('[role=dialog][data-state=open]').waitFor({ state: 'hidden', timeout: CLOSE_GRACE_MS }).catch(() => {})
         const two = await look()
-        got.push([how, !one.panel && one.dialog && !one.tip && !two.dialog, `第一下 ${one.panel ? '面板還開著' : '面板收起'}、${one.dialog ? '對話框留著' : '對話框也關了'}${one.tip ? '、跳出提示' : ''};第二下 ${two.dialog ? '對話框沒關' : '對話框關了'}`])
+        got.push([`${under} ${how}`, !one.panel && one.dialog && !one.tip && !two.dialog, `第一下 ${one.panel ? '面板還開著' : '面板收起'}、${under}${one.dialog ? '留著' : '也關了'}${one.tip ? '、跳出提示' : ''};第二下 ${under}${two.dialog ? '沒關' : '關了'}`])
       }
       return [got.every((r) => r[1]), got.map((r) => `${r[0]}:${r[2]}`).join(';')]
     } },
@@ -2821,9 +2822,12 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(e\.defaultPrevented\) return\n\s*e\.preventDefault\(\)\n\s*rootRef\.current\?\.focus/, 'if (true) return\n              rootRef.current?.focus') },
   { id: 'agent-close-key-only', group: 'mask', what: 'AI 面板只有鍵盤關才還焦點:滑鼠、手指關掉後焦點掉到頁面(修前)', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close'],
     apply: (src) => replaceOnce(src, /returnToFabRef\.current = kind !== null/, "returnToFabRef.current = kind === 'keyboard'") },
-  // 兩處一起:面板自己先把焦點還給底下的對話框,入口鈕看到焦點有人接就不搶;只弄壞還回去的那一支碰不到
-  { id: 'agent-close-tip-eats-esc', group: 'mask', what: 'AI 面板用鍵盤收起時,底下還有對話框也照樣把焦點搶回入口鈕、跳提示:下一下 Esc 只收提示,對話框沒關(修前)', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close-modal'],
-    apply: (src) => replaceOnce(replaceOnce(src, /focusWithoutTooltip\(fab, \{ preventScroll: true \}\)/, 'giveBack(fab, true)'), /if \(active && active !== document\.body && !panelWrapRef\.current\?\.contains\(active\)\) return/, "if (active && active !== document.body && !panelWrapRef.current?.contains(active) && !active.matches('[role$=\"dialog\"]')) return") },
+  // 小面板沒有遮罩,面板不把焦點還給它 → 焦點回入口鈕,不跳提示的是這一行
+  { id: 'agent-close-tip-eats-esc', group: 'mask', what: 'AI 面板用鍵盤收起時,底下還有小面板也照樣跳提示:下一下 Esc 只收提示,小面板沒關(修前)', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close-modal'],
+    apply: (src) => replaceOnce(src, /focusWithoutTooltip\(fab, \{ preventScroll: true \}\)/, 'giveBack(fab, true)') },
+  // 底下是對話框:面板已經把焦點還給它,入口鈕看到有人接就不搶
+  { id: 'agent-close-steals-esc', group: 'mask', what: 'AI 面板用鍵盤收起時,把已經還給底下對話框的焦點搶回入口鈕、跳提示:下一下 Esc 只收提示,對話框沒關', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close-modal'],
+    apply: (src) => replaceOnce(src, /(if \(active && active !== document\.body && !panelWrapRef\.current\?\.contains\(active\)\)) return/, '$1 { const taken = fabShellRef.current?.querySelector<HTMLButtonElement>(\'button\'); if (taken && active.matches(\'[role$="dialog"]\')) giveBack(taken, true); return }') },
   { id: 'agent-close-tip', group: 'mask', what: 'AI 面板關掉後一律當成鍵盤走到入口鈕:滑鼠、手指關完冒出鍵盤框與提示', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close'],
     apply: (src) => replaceOnce(src, /else giveBack\(fab, true\)/, 'else fab.focus({ preventScroll: true, focusVisible: true } as FocusOptions)') },
   { id: 'press-document-throws', group: 'mask', what: '當成按到的一定是元素(對 document 派按下就丟例外)', file: 'lib/press-run.ts', red: ['O-press-document'],
@@ -2910,7 +2914,7 @@ function bodyShards(n) {
 }
 const BODY = SELFTEST && SHARD ? bodyShards(SHARD.n) : null
 /** 一列大約幾秒(2026-12-29 本機量的,沒寫的當 1 秒);只給分片排時間用,不影響判定 */
-const OPEN_SECS = { 'O-mask-popover': 2, 'O-mask-back': 6, 'O-mask-back-sheet': 6, 'O-mask-back-coexist': 6, 'O-keep-trigger': 3, 'O-outside-對話框': 3, 'O-outside-側板': 3, 'O-outside-小面板': 2, 'O-outside-選單': 2, 'O-outside-檢視器': 3, 'O-outside-對話框-減少動態': 2, 'O-outside-側板-減少動態': 2, 'O-outside-選單-減少動態': 2, 'O-outside-檢視器-減少動態': 2, 'O-outside-press': 2, 'O-reopen': 4, 'O-stack-apart': 11, 'O-stack-outer': 6, 'O-stack-nested': 6, 'O-stack-viewer': 6, 'O-stack-load': 5, 'O-stack-three': 2, 'O-stack-clear': 5, 'O-reopen-over': 5, 'O-reopen-both': 25, 'O-keep-given': 2, 'O-over-modal': 6, 'O-over-own': 2, 'O-over-load': 3, 'O-ask-open': 8, 'O-plain-open': 2, 'O-area-flips': 4, 'O-reopen-on-top': 31, 'O-load-order': 2, 'O-ask-frame': 3, 'O-stack-body': 7, 'O-keep-gone': 2, 'O-keep-page': 4, 'O-keep-own': 3, 'O-keep-inline': 2, 'O-keep-swap': 2, 'O-agent-close': 6, 'O-agent-close-modal': 6, 'O-dbl-dialog': 4, 'O-dbl-under': 4, 'O-dbl-sheet': 4, 'O-dbl-coexist': 4, 'O-dbl-beside': 4, 'O-dbl-dirty': 4, 'O-dbl-next': 2, 'O-late-layer': 2, 'O-late-control': 2, 'O-dirty-gone': 2 }
+const OPEN_SECS = { 'O-mask-popover': 2, 'O-mask-back': 6, 'O-mask-back-sheet': 6, 'O-mask-back-coexist': 6, 'O-keep-trigger': 3, 'O-outside-對話框': 3, 'O-outside-側板': 3, 'O-outside-小面板': 2, 'O-outside-選單': 2, 'O-outside-檢視器': 3, 'O-outside-對話框-減少動態': 2, 'O-outside-側板-減少動態': 2, 'O-outside-選單-減少動態': 2, 'O-outside-檢視器-減少動態': 2, 'O-outside-press': 2, 'O-reopen': 4, 'O-stack-apart': 11, 'O-stack-outer': 6, 'O-stack-nested': 6, 'O-stack-viewer': 6, 'O-stack-load': 5, 'O-stack-three': 2, 'O-stack-clear': 5, 'O-reopen-over': 5, 'O-reopen-both': 25, 'O-keep-given': 2, 'O-over-modal': 6, 'O-over-own': 2, 'O-over-load': 3, 'O-ask-open': 8, 'O-plain-open': 2, 'O-area-flips': 4, 'O-reopen-on-top': 31, 'O-load-order': 2, 'O-ask-frame': 3, 'O-stack-body': 7, 'O-keep-gone': 2, 'O-keep-page': 4, 'O-keep-own': 3, 'O-keep-inline': 2, 'O-keep-swap': 2, 'O-agent-close': 6, 'O-agent-close-modal': 12, 'O-dbl-dialog': 4, 'O-dbl-under': 4, 'O-dbl-sheet': 4, 'O-dbl-coexist': 4, 'O-dbl-beside': 4, 'O-dbl-dirty': 4, 'O-dbl-next': 2, 'O-late-layer': 2, 'O-late-control': 2, 'O-dirty-gone': 2 }
 /** 剛打開那一段的固定對照:每一組各一兩列,別的突變也該綠(同 SAMPLE_ROWS) */
 const OPEN_SAMPLE = ['O-mask-popover', 'O-plain-open', 'O-over-gone', 'O-outside-press', 'O-dbl-word', 'O-dbl-inside', 'O-next-key-kept', 'O-dirty-menu', 'O-dialog-menu']
 const openLaunch = () => launchBrowserOrSkip({ args: ['--disable-lcd-text'] }, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' })
