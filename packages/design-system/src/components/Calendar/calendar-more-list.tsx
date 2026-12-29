@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverAnchor, PopoverBody, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { halfRowCap, OVERLAY_LIST_ROWS } from '@/design-system/tokens/elevation/overlay-geometry'
 import { CALENDAR_GEOMETRY_STYLE } from './calendar-geometry'
 import { calendarTabStop, closeOtherMoreList } from './calendar-grid-helpers'
@@ -12,6 +13,7 @@ import { calendarTabStop, closeOtherMoreList } from './calendar-grid-helpers'
  * - components: [Popover(PopoverTrigger / PopoverAnchor virtualRef / PopoverContent coverAnchor + maxHeight / PopoverHeader closeAriaLabel / PopoverTitle / PopoverBody)]
  * - tokens: [--tag-height-md(「+N」高、清單列高), --neutral-hover(「+N」滑過,透明底的配對), --fg-secondary(「+N」字色),
  *   --layout-space-tight(標題列上下內距、清單底部 12 由 hug 規則給), --font-body-size(標題列行高 = 字級 × 1.5)]
+ * - lib: lib/overlay-escape.ts escapeLayerProps(「+N」跟事件方塊一樣是格內的一層)
  * - 幾何: ./calendar-geometry.ts(列距 / 文字內距 --calendar-gap / --calendar-text-inset;浮層畫在 Calendar 根節點外,變數要另設一次);
  *   tokens/elevation/overlay-geometry.ts `halfRowCap`(半列原則)、PopoverContent `maxHeight` 經 `capHeight`(只能往更矮調)
  * - spec refs: calendar.spec.md「每格筆數與「+N」」「「+N」清單浮層」(內容 / 外殼 / 位置 / 標題列與內距 / 列距 / 高度與捲動 / 鍵盤與焦點)、
@@ -128,6 +130,7 @@ export function CalendarMoreList({ day, openKey, onOpenKeyChange, trigger, title
             type="button"
             tabIndex={-1}
             data-calendar-more={day}
+            {...escapeLayerProps(true)}
             data-calendar-more-day={block.day}
             data-calendar-start={block.startMinute}
             data-calendar-end={block.endMinute}
@@ -158,6 +161,7 @@ export function CalendarMoreList({ day, openKey, onOpenKeyChange, trigger, title
             type="button"
             tabIndex={-1}
             data-calendar-more={day}
+            {...escapeLayerProps(true)}
             aria-label={trigger.name}
             style={{ gridRow: trigger.gridRow }}
             onPointerDown={handleTriggerPointerDown}

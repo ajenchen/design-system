@@ -38,7 +38,7 @@ export function inCellKeyTarget(
   switch (event.key) {
     case 'Escape':
     case 'F2':
-      // 格內模式是焦點所在控件自己的一層(方塊帶 data-escape-layer):放在 Dialog 裡第一下 Esc 只出格、不關對話框;
+      // 格內模式是焦點所在控件自己的一層(方塊與「+N」帶 data-escape-layer):放在 Dialog 裡第一下 Esc 只出格、不關對話框;
       // 這一下若已被 Radix 用來關掉別的浮層就不動(lib/overlay-escape.ts)
       if (event.key === 'Escape' && !isEscapeForControl(event)) return undefined
       entryRef.current = null

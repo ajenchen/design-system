@@ -131,6 +131,13 @@ export const MUTANTS = [
     expectRed: ['E-calendar-tile'],
     apply: (src) => src.split('{...escapeLayerProps(true)}').join(''),
   },
+  ...[['row', '那一列', /\{\.\.\.escapeLayerProps\(true\)\}\n(\s*aria-label)/], ['block', '時間格那一塊', /\{\.\.\.escapeLayerProps\(true\)\}\n(\s*data-calendar-more-day)/]].map(([id, name, at]) => ({
+    id: `calendar-more-${id}-no-layer`,
+    what: `Calendar「+N」(${name})不宣告格內那一層:對話框裡按一下 Esc 整個關掉(修前)`,
+    file: 'components/Calendar/calendar-more-list.tsx',
+    expectRed: ['E-calendar-tile'],
+    apply: (src) => replaceOnce(src, at, '$1'),
+  })),
   {
     // 2026-11-25 前的寫法:出格回焦點所在那一格的停靠點 —— 跨日長條的 DOM 在起點那一天,從第 2 天進格、Esc 回到第 1 天
     id: 'calendar-tile-exit-dom-cell',

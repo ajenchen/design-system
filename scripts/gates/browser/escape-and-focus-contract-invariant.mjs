@@ -181,7 +181,8 @@
  *                      改了又改回來再離開 = 換成新的、不送(2026-12-26 BL-1080 同族;修前一律蓋掉)
  *   E-viewer-zoom      FileViewer 工具列的縮放比例打了數字、還沒按 Enter → Esc 回到目前的比例、焦點留在輸入框、檢視器不關 → 第 2 下關
  *   E-datatable-cursor Dialog 裡試算表模式的 DataTable:點格(格游標)→ Esc 清游標、焦點留在表格 → 第 2 下關
- *   E-calendar-tile    Dialog 裡的 Calendar:從跨日長條的第 2 天 F2 進格內(焦點在長條;DOM 在第 1 天那格)→ Esc 出格回第 2 天的日期鈕 → 第 2 下關
+ *   E-calendar-tile    Dialog 裡的 Calendar:從跨日長條的第 2 天 F2 進格內(焦點在長條;DOM 在第 1 天那格)→ Esc 出格回第 2 天的日期鈕 → 第 2 下關;
+ *                      同一天事件太多時走到「+N」(月檢視、週檢視的整天列與時間格),一樣先出格再關;在「+N」上打開清單,Esc 只關清單、焦點回「+N」
  *   E-drag             Popover 裡的排序面板:焦點在拖曳把手按空白鍵提起 → ↓ → Esc 只取消拖曳(播報「已取消」)、面板不關 → 第 2 下關
  *   E-drag-pointer     接上題,但焦點留在清單外的「加排序」(點按鈕不移焦點)時指標拖曳 → Esc 只取消拖曳、面板不關、焦點不動 → 第 2 下關
  *                      (2026-12-04 BL-078 規格核對:Esc 層一度只掛在清單上,E-drag 照樣綠)
@@ -492,7 +493,7 @@
  *   InlineEdit 自訂編輯容器不宣告 Esc 層 → E-inline-edit-custom / E-inline-edit-custom-date / F-inline-edit-enter-focus / F-inline-edit-click-open / F-read-keyboard;進編輯不把焦點補進編輯容器 → F-inline-edit-enter-focus / F-read-tip-text / F-read-keyboard;
  *   Calendar 詳情開始欄的 DatePicker 不傳 defaultOpen → F-inline-edit-click-open;
  *   編輯容器不看就近的那一層 / 不看 Radix 已用掉 → E-inline-edit-custom-date(各紅一段);編輯容器只看不認領 → E-inline-edit-custom / -date / F-inline-edit-enter-focus / F-inline-edit-click-open
- *   DataTable 根不宣告 self 層 → E-datatable-cursor / E-datatable-hidden-col / E-datatable-cell-widget(它的第二下就是這一層);Calendar 方塊不宣告 → E-calendar-tile;
+ *   DataTable 根不宣告 self 層 → E-datatable-cursor / E-datatable-hidden-col / E-datatable-cell-widget(它的第二下就是這一層);Calendar 方塊、兩種「+N」不宣告 → E-calendar-tile;
  *   Calendar 出格回長條 DOM 所在那一天(2026-11-25 前的 dayStopOf(焦點所在那一格))→ E-calendar-tile
  *   DataTable 連結格 / 開關格不宣告格內那一層 → E-datatable-cell-widget
  *   「焦點掉了」只認 body(lib/overlay-focus-return.ts isFocusLost 不認外殼;= 2026-11-27 前 DataTable 的寫法)→ F-datatable-edit-in-dialog
@@ -895,14 +896,19 @@ function CellF2Scene({ sheet = false }) {
   return <DataTable aria-label="工作項目" columns={F2_COLS} data={[row]} getRowId={(r) => r.id} maxHeight="none" spreadsheetMode={sheet}
     onCellCommit={(_, colId, v) => { count('cellF2'); setRow((r) => ({ ...r, [colId]: v })) }} />
 }
-function CalendarScene() {
+// 3/18 整天與 10:00 各擠 8 筆:月檢視、週檢視的整天列與時間格都有「+N」
+const CROWDED = Array.from({ length: 8 }, (_, i) => [{ id: 'a' + i, title: '出差 ' + (i + 1), start: '2026-03-18', end: '2026-03-19', allDay: true }, { id: 't' + i, title: '面試 ' + (i + 1), start: '2026-03-18T10:00', end: '2026-03-18T11:00' }]).flat()
+function CalendarScene({ view = 'month' }) {
   return (
     <Shell title="月曆">
-      <Calendar aria-label="團隊行事曆" referenceDate={new Date(2026, 2, 1)} today={new Date(2026, 2, 1)}
+      {/* 這一頁沒有版面樣式,一天的欄寬 = 外框:400 放不下 8 道 */}
+      <div style={{ width: view === 'week' ? 400 : undefined }}>
+      <Calendar aria-label="團隊行事曆" views={['month', 'week']} defaultView={view} referenceDate={new Date(2026, 2, view === 'week' ? 18 : 1)} today={new Date(2026, 2, 1)}
         // 全天兩天 3/12–3/13:end 不含 → 3/14(calendar.spec.md「資料語意」;寫同一天 = 零長度 + 開發期警告)。
         // 跨日長條的 DOM 在 3/12 那格;E-calendar-tile 從第 2 天(3/13)進格,出格要回 3/13(calendar.spec.md「A11y 預設」格內那段)
-        events={[{ id: 'e1', title: 'Sprint review', start: '2026-03-12', end: '2026-03-14', allDay: true }]}
+        events={[{ id: 'e1', title: 'Sprint review', start: '2026-03-12', end: '2026-03-14', allDay: true }, ...CROWDED]}
         onCreateEvent={() => count('create')} onEventClick={() => count('event')} />
+      </div>
     </Shell>
   )
 }
@@ -3698,6 +3704,7 @@ const SCENES = {
   tablePeople: () => <TableEditScene sheet={false} people />,
   tablePeopleSheet: () => <TableEditScene sheet people />,
   calendar: () => <CalendarScene />,
+  calendarWeek: () => <CalendarScene view="week" />,
   calendarDetail: () => <CalendarDetailScene />,
   calendarDelete: () => <CalendarDeleteScene />,
   innerTitled: () => <InnerStillOpenScene titled />,
@@ -3918,6 +3925,7 @@ window.__extra = {
       tile: document.activeElement?.hasAttribute?.('data-calendar-tile') ?? false, calls: window.__calls.calDetail ?? 0 }
   },
   cal: () => ({ tile: document.activeElement?.hasAttribute('data-calendar-tile') ?? false, day: document.activeElement?.hasAttribute('data-calendar-day') ?? false,
+    more: document.activeElement?.hasAttribute('data-calendar-more') ?? false, list: !!q('[data-calendar-more-list][data-state="open"]'), slot: document.activeElement?.getAttribute('data-calendar-slot') ?? null,
     dayIso: document.activeElement?.getAttribute('data-calendar-day') ?? null }),
   rowDrag: () => ({ live: q('[data-drag-live-region]')?.textContent ?? '', onHandle: document.activeElement?.hasAttribute('data-row-drag-handle') ?? false, ring: document.activeElement?.matches(':focus-visible') ?? false,
     order: Array.from(document.querySelectorAll('#scene-dialog [role="row"][data-row-index]')).map((r) => r.textContent).join('|') }),
@@ -4915,8 +4923,24 @@ async function runChecks(page, only, claim = () => true) {
   before = await snap('cal')
   needs(before.tile, 'F2 沒進格內', before)
   steps = await escapeUntilClosed('cal')
-  check('E-calendar-tile', 'contract', 'Dialog 裡的 Calendar:從長條的第 2 天 F2 進格內(焦點在事件方塊)→ 第一下 Esc 出格回進格那一天的日期鈕、對話框不關 → 第二下關',
-    steps.length === 2 && steps[0].dialog && steps[0].day && steps[0].dayIso === '2026-03-13' && !steps[1].dialog && neverBody(steps), steps)
+  // 「+N」:月檢視(先打開清單再一層一層退)、週檢視的整天列與時間格那一塊
+  const more = {}
+  for (const [name, view, from] of [['月', 'calendar', '[data-calendar-day="2026-03-18"]'], ['週整天', 'calendarWeek', '[data-calendar-slot="2026-03-18|allday"]'], ['週時間', 'calendarWeek', '[data-calendar-slot="2026-03-18|20"]']]) {
+    await scene(view); await openDialog()
+    await d.focus(`#scene-dialog ${from}`)
+    await d.press('F2')
+    for (let i = 0; i < 12 && !(await snap('cal')).more; i += 1) await d.press('ArrowDown')
+    needs((await snap('cal')).more, `${name}:方向鍵沒走到「+N」`, await snap('cal'))
+    if (name === '月') { await d.press('Enter'); await waitSel('[data-calendar-more-list][data-state="open"]', '「+N」清單沒開') }
+    more[name] = await escapeUntilClosed('cal')
+  }
+  const home = { 月: (at) => at.dayIso === '2026-03-18', 週整天: (at) => at.slot === '2026-03-18|allday', 週時間: (at) => at.slot === '2026-03-18|20' }
+  const moreOk = Object.entries(more).every(([name, all]) => {
+    const [out, closed] = all.slice(-2)
+    return all.length === (name === '月' ? 3 : 2) && out.dialog && home[name](out) && !closed.dialog && neverBody(all)
+  }) && more.月[0].dialog && more.月[0].more && !more.月[0].list
+  check('E-calendar-tile', 'contract', 'Dialog 裡的 Calendar:從長條的第 2 天 F2 進格內(焦點在事件方塊)→ 第一下 Esc 出格回進格那一天的日期鈕、對話框不關 → 第二下關;走到「+N」(月、週的整天列與時間格)也一樣,「+N」的清單開著時先只關清單',
+    steps.length === 2 && steps[0].dialog && steps[0].day && steps[0].dayIso === '2026-03-13' && !steps[1].dialog && neverBody(steps) && moreOk, { steps, more })
   })
 
   await part(async () => {
