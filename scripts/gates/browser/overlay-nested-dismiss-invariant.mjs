@@ -2702,8 +2702,8 @@ const OPEN_MUTANTS = [
   // 疊兩個時點暗處也一樣:那一下穿過上面那張遮罩打到頁面,上面那個關了、焦點卻掉到頁面,沒有回到打開它的那一顆
   { id: 'mask-coexist-inert', group: 'mask', what: '並存對話框自己的遮罩也被停用,按下去穿過它打到頁面(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-mask-coexist', 'O-mask-coexist-outer', 'O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-nested'],
     apply: (src) => replaceOnce(src, /\.\.\.\(self \? partsOf\(self\) : \[\]\), /, '') },
-  // AI 面板的遮罩也被當成旁邊那個對話框的 → 先被接走、面板自己不處理,焦點沒到外框
-  { id: 'mask-coexist-beside', group: 'mask', what: '並存的遮罩只找旁邊那一個,分兩段時外段旁邊不是對話框', file: 'lib/press-run.ts', red: ['O-mask-coexist-outer', 'O-mask-agent-over'],
+  // AI 面板那一列不歸這道:對話框一定住在自己的殼裡,面板的遮罩旁邊不會是對話框,只找旁邊認不錯。被底下的對話框接走由 `mask-coexist-under` 守
+  { id: 'mask-coexist-beside', group: 'mask', what: '並存的遮罩只找旁邊那一個,分兩段時外段旁邊不是對話框', file: 'lib/press-run.ts', red: ['O-mask-coexist-outer'],
     apply: (src) => replaceOnce(src, /shell = layer\?\.host && layer\.body/, 'shell = mask?.matches(\'[data-coexistence-mask]\') ? mask.nextElementSibling : layer?.host && layer.body') },
   { id: 'keep-given-frozen', group: 'mask', what: '要保留的只在打開那一刻問一次:後來才出現的 AI 面板按不到', file: 'lib/overlay-coexistence.ts', red: ['O-keep-given'],
     apply: (src) => replaceOnce(replaceOnce(src, /\[\.\.\.mountedOf\(keep\)\.slice\(1\)/, '[...((last as any)?.first ?? mountedOf(keep).slice(1))'), /applied\.current = \{ floats, /, 'applied.current = { ...{ first: (last as any)?.first ?? mountedOf(keep).slice(1) }, floats, ') },
@@ -2743,7 +2743,8 @@ const OPEN_MUTANTS = [
     apply: (src) => `import { createPortal as sendApart } from 'react-dom'\n${replaceOnce(src, /value=\{layer\}>\{parts\}/, 'value={layer}>{host && sendApart(parts, host)}')}` },
   { id: 'reopen-judged-again', group: 'mask', what: '開著時底下有變就重判一次:底下那個先關掉,上面這個就換成並存、打到一半的字不見', file: 'lib/overlay-coexistence.ts', red: ['O-over-gone'],
     apply: (src) => replaceOnce(src, /    setHow\(\{ coexist: [^\n]*\n/, '$&    let last = forced; watchLayers(() => { const now = wants && hasModalBelow(layer); if (now === last) return; last = now; layer.level = now ? MODAL_LEVEL : COEXIST_LEVEL; setHow({ coexist: !!latest.current && !now, forced: now }) })\n') },
-  { id: 'container-early', group: 'mask', what: '指定了容器的排在最前面:一進頁面就兩層都開著時,寫在後面、放在容器裡的那一個反而在底下(修前)', file: 'lib/overlay-order.ts', red: ['O-load-order'],
+  // 一個一個打開也一樣:後開、指定了容器的那一層排到底下,被先開的蓋住(疊在一般的、並存的上面都是)
+  { id: 'container-early', group: 'mask', what: '指定了容器的排在最前面:一進頁面就兩層都開著時,寫在後面、放在容器裡的那一個反而在底下(修前)', file: 'lib/overlay-order.ts', red: ['O-load-order', 'O-over-modal', 'O-over-own', 'O-over-gone', 'O-stack-apart', 'O-stack-body', 'O-stack-nested', 'O-stack-viewer'],
     apply: (src) => replaceOnce(src, /(layers = )(\[\.\.\.layers\.filter\(\(other\) => !later\.includes\(other\)\), layer, \.\.\.later\])/, '$1layer.container ? [layer, ...layers] : $2') },
   { id: 'plain-open-early', group: 'mask', what: '沒傳 open 時當場就通知,不等畫完:通知關掉時它還開著', file: 'lib/overlay-open-state.ts', red: ['O-plain-open'],
     apply: (src) => replaceOnce(src, /onChange \}\)\n(  return \[!!open, \(next: boolean\) =>) (setOpen\(\(was\) => next && !was\))/, 'onChange: prop === undefined ? undefined : onChange })\n$1 { if (prop === undefined) onChange?.(next); $2 }') },
