@@ -3,9 +3,10 @@
     "generatedAt": "2026-12-22",
     "rule": "total 與 top-8 entry 各設現值 +10% budget;蓄意增大 → 重跑 --init + commit message 說明",
     "commentsStripped": "2026-12-26 往下調:出貨的 JS 不再帶註解(vite-strip-comments.mjs),總量 2514.7 → 2198.8 KB。總量上限跟著降成現值 × 1.01;八支各減掉自己少掉的那幾 KB,跟現值的距離不變。",
-    "jsxMarksDropped": "2026-12-27 只調總量,往下 2220.8 → 2213.8:出貨的 JS 不再替每一塊 jsx(…) 帶「沒用到可以丟」的標記(vite.config.ts 的 esbuild.jsxSideEffects),同一棵樹 2229.9 → 2191.9 KB,上限照本檔慣例設成現值 × 1.01。拿掉之前會超過,是因為上次設定之後又修了一批使用者看得到的錯(+25 KB,上次設定那一版跟拿掉前各建一次比)。"
+    "jsxMarksDropped": "2026-12-27 只調總量,往下 2220.8 → 2213.8:出貨的 JS 不再替每一塊 jsx(…) 帶「沒用到可以丟」的標記(vite.config.ts 的 esbuild.jsxSideEffects),同一棵樹 2229.9 → 2191.9 KB,上限照本檔慣例設成現值 × 1.01。拿掉之前會超過,是因為上次設定之後又修了一批使用者看得到的錯(+25 KB,上次設定那一版跟拿掉前各建一次比)。",
+    "keyboardAndScrollRaise": "2026-12-29 只調總量 2213.8 → 2238.1:現值 2215.9 KB × 1.01。比 12-27 那次多 24.8 KB,全是修使用者看得到的錯,套件沒有自己長大。逐檔(byte,兩版各建一次比):hooks/use-overflow-items +11716(放不下就收的那幾排,收起與展開時焦點、選取都留得住)、lib/collection-removal-focus +5260(刪掉一項後焦點落在旁邊那一項)、DataTable/lib/scrollbar-film +5128 與 keep-place +4237(捲動時捲軸與內容一起動、上面的列增減時看得到的列留在原處)、lib/overlay-focus-return +4368(關閉浮層後焦點回到原處)、Field/text-control +4024(Input 與 Textarea 共用的部分搬到這裡,兩支各少約 3200)、Command +3492、Tabs/tabs-disabled-fallback +2718、SelectionControl/boolean-value +2269、DataTable/data-table-removal-focus +1994;TreeView -6164、Calendar/calendar-time-grid -5344、DatePicker -3121,其餘各在 2300 以內。沒有誤打包,八支單檔上限都沒超、不動。"
   },
-  "totalKB": 2213.8,
+  "totalKB": 2238.1,
   "entriesKB": {
     "components/DataTable/data-table.js": 239.5,
     "components/AgentPanel/agent-panel.js": 68.9,
