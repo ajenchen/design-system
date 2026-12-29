@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @font-independent: Range 只取框裡第一行字的上緣,行高是樣式給的、字框矮的已補回半個行距;字多寬、換哪個字型都不改上緣,不依賴中文字寬(BL-276)
 /**
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「容器底邊這一段跟規則 2 的頂部一樣,同一段距離只由一層給:容器給內距,元件不再加外距去推容器」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Layout 「- **Body 垂直 padding**:由容器自己給,本規格不寫值 —— DialogBody 宣告 `data-layout-body="fill"`(對話框擋住頁面 = `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4 第 1 列那種容器):上依第一個東西、底依最後一個東西,值只住規則 4 表(本規格不重述;有沒有 footer 都是第 1 列 —— 沒有 footer 的對話框維持 48 = user 2026-11-27 T7 甲,出處在規則 4 表後;有完整外框的表格靠邊緣標記 `data-layout-region="bounded"`,DataTable 已帶;最後是撐滿剩下高度的欄位(Textarea `height="fill"`、產品控件呼叫 `useFieldFillHeight`)時底給 `loose`、不收尾,Field 根自己帶記號 `data-field-fill`(0.1.0-beta.168 BL-775);實作 `layoutSpace.css`)。」

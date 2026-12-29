@@ -315,7 +315,8 @@
       "components/Carousel/carousel.anatomy.stories.tsx#StateBehavior": "components/Carousel/carousel.anatomy.stories.tsx#Inspector",
       "components/Notice/notice.anatomy.stories.tsx#StateBehavior": "components/Notice/notice.anatomy.stories.tsx#Inspector",
       "components/Pagination/pagination.anatomy.stories.tsx#StateBehavior": "components/Pagination/pagination.anatomy.stories.tsx#Inspector",
-      "components/AppShell/app-shell.anatomy.stories.tsx#LayoutModeDiagram": "components/AppShell/app-shell.anatomy.stories.tsx#Overview"
+      "components/AppShell/app-shell.anatomy.stories.tsx#LayoutModeDiagram": "components/AppShell/app-shell.anatomy.stories.tsx#Overview",
+      "components/FileViewer/file-viewer.stories.tsx#CoexistenceContract": "components/FileViewer/file-viewer.stories.tsx#OpenSnapshot"
     }
   }
 }
