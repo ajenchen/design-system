@@ -546,6 +546,7 @@
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --selftest --shard=<k>/<n>   只跑第 k 片突變(CI matrix 平行;覆蓋率靜態驗)
  *   新增一列、或替某道突變補 expectRed 時:每道突變連「鄰居」(改同一支檔,或有共用的 expectRed)該紅的列一起量(rowsFor),所以會有別道突變開始量到這一列;
  *     分片也會重排。先把量得到這一列的突變全掃過(不是只跑自己那一道),漏掉的會在 CI 一片一片紅
+ *   … --selftest --untouched=<id>[,<id>…]  點到的那幾項不跑、照留下來的重新分片(草稿 PR 依改動那一輪用;名單由 scripts/lib/ci-control-scope.mjs 算)
  *   … --selftest --full     突變也走全部段(平常只走相關的段,見 rowsFor;改這支閘的結構時用它對照)
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --root=<dir>     改量另一棵原始碼(例:git archive 出來的修改前基準樹)
  */
@@ -569,6 +570,7 @@ import {
   mutantFor,
   resolveSourceRoot,
   shardFromArgs,
+  untouchedFromArgs,
 } from '../../lib/ds-source-harness.mjs'
 import { MUTANTS } from '../../lib/escape-and-focus-mutants.mjs'
 import { spreadBySeconds } from '../../lib/spread-by-seconds.mjs'
@@ -597,6 +599,9 @@ const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.
  * 不給 = 一片跑全部(本機 `npm run test:escape-and-focus-contract`、meta-test)。
  */
 const SHARD = shardFromArgs()
+/** 草稿 PR 那一輪只跑這次改動碰得到的那幾項(`--untouched=`);null = 全部 */
+const UNTOUCHED = untouchedFromArgs(MUTANTS.map((m) => m.id))
+const MINE = UNTOUCHED ? MUTANTS.filter((m) => !UNTOUCHED.has(m.id)) : MUTANTS
 
 // ─── harness(打包進空白頁)──────────────────────────────────────────────────
 // 一次只掛一個場景(window.__scene(name)):每個場景一個浮層、一顆開啟鈕,Esc 的層數才數得清。
@@ -4023,7 +4028,7 @@ const shardOf = (n) => {
   const whole = total(partSecs(null))
   const shards = Array.from({ length: n }, (_, k) => ({ k, load: k === 0 ? whole : 0, envs: new Set() }))
   const picked = new Map()
-  for (const m of [...MUTANTS].sort((a, b) => Number(!!b.env) - Number(!!a.env) || secsOf(b) - secsOf(a))) {
+  for (const m of [...MINE].sort((a, b) => Number(!!b.env) - Number(!!a.env) || secsOf(b) - secsOf(a))) {
     const loadWith = (shard) => shard.load + secsOf(m) + (m.env && !shard.envs.has(m.env) ? whole : 0)
     const lightest = shards.reduce((best, shard) => (loadWith(shard) < loadWith(best) ? shard : best))
     lightest.load = loadWith(lightest)
@@ -9381,11 +9386,12 @@ try {
     if (!withBaseline) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟量它與鄰居突變該紅的列加固定抽樣列,紅的列必須剛好等於 expectRed`)
     const covered = new Set()
     const picked = SHARD && shardOf(SHARD.n)
-    const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : MUTANTS)
+    const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : MINE)
       .filter((m) => !picked || picked.get(m) === SHARD.k)
       // 久的先跑,免得最長的那一個留到最後、其他 lane 空等
       .sort((a, b) => secsOf(b) - secsOf(a))
-    if (!RUN.length) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
+    if (UNTOUCHED) console.log(`· 這一輪只跑改動碰得到的 ${MINE.length} / ${MUTANTS.length} 個突變,這一片 ${RUN.length} 個(合併前與夜間照跑全部)`)
+    if (!RUN.length && !(UNTOUCHED && SHARD)) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
     if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
     // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)
     const envs = [...new Set(RUN.map((m) => m.env).filter(Boolean))]
@@ -9463,7 +9469,7 @@ try {
       if (unclaimed.length) problems.push(`契約列 ${unclaimed.join(' / ')} 不在任何突變的 expectRed —— 它的綠燈是零證據`)
     }
     if (ONLY) problems.push(`只跑了 --only 指名的 ${RUN.length} 個突變(除錯用):這一趟不算 selftest 通過`)
-    else if (!SHARD) {
+    else if (!SHARD && !UNTOUCHED) {
       const uncovered = contractIds.filter((id) => !covered.has(id))
       if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     }

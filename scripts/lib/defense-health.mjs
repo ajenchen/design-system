@@ -2027,7 +2027,7 @@ export function formatDefenseHealthLines(health) {
   lines.push(...formatCheckLedgerLines(health?.checkLedger, health))
   lines.push(...formatAdapterFailureLines(health?.adapterFailures), ...formatConsumerReportLines(health?.consumerReports), ...formatUserFollowupLines(health?.userFollowups))
   lines.push(...formatContextCostLines(health?.contextCost), ...formatMainFolderLagLines(health?.mainFolderLag))
-  lines.push(...formatCiCostLines(health?.ciCost), ...formatVerdictLines(health?.verdicts), ...formatHookLatencyLines(health?.hookLatency), ...formatHookDebtLines(health?.hookDebt), ...formatHandinLines(health?.handins), ...formatCiRedUnreadLines(health?.ciRedUnread))
+  lines.push(...formatCiCostLines(health?.ciCost), ...formatPrCiCostLines(health?.ciCostPr), ...formatVerdictLines(health?.verdicts), ...formatHookLatencyLines(health?.hookLatency), ...formatHookDebtLines(health?.hookDebt), ...formatHandinLines(health?.handins), ...formatCiRedUnreadLines(health?.ciRedUnread))
   const findings = Array.isArray(health?.findings) ? health.findings : null
   if (!findings) lines.push('   🚫 發現清單:沒有讀回 —— release:auto 不合併(證明不了每一項發現都有人點名)')
   else {
@@ -2372,6 +2372,7 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   health.checkTotal = readCheckTotal({ git, tags: tagDates, ciWorkflowFile })
   // BL-526 ①:CI 各檢查的成本(main 最近幾輪跑完的 CI;擋下次數 = 上面零捕獲那一份,同一次讀回)
   try { health.ciCost = readCiCost({ repository, ciWorkflowFile, githubBatch, git, catches: health.zeroCatch, readCiDocsAt }) } catch (error) { health.ciCost = { ok: false, reason: error instanceof Error ? error.message : String(error) } }
+  try { health.ciCostPr = readPrCiCost({ repository, ciWorkflowFile, githubBatch, git, main: health.ciCost, readCiDocsAt }) } catch (error) { health.ciCostPr = { ok: false, reason: error instanceof Error ? error.message : String(error) } }
   // S4(BL-490 (1)):/knowledge-prune 判過「留」、被判的那一段定義也沒變的候選不再列(零捕獲 / 檢查重疊 / CI 貴又零捕獲;判定紀錄 DEFENSE_VERDICTS_FILE)
   {
     let record = null
@@ -2961,6 +2962,16 @@ export function readCheckTotal({ git, tags, ciWorkflowFile = 'ci.yml', loadYaml 
  * 到期與否看零捕獲與「貴」(中位數以上),不看這個數;3 輪 = 一版的發版合併加前兩版,與零捕獲的 3 個 PR 窗同一個量級。
  */
 export const CI_COST_MAIN_RUNS = 3
+/**
+ * 正在做的這個 PR 也讀最近幾輪(BL-526;只讀 main 時,一版做到一半變慢要等合併後才看得到)。AI 推導:跟 main 取一樣多輪。
+ * 拿其中最慢的那一輪比,不取中位數:草稿 PR 的一輪會依改動少跑,幾輪少跑的就把完整那一輪蓋掉,最後要合併時跑的還是完整的。
+ */
+export const CI_COST_PR_RUNS = CI_COST_MAIN_RUNS
+/**
+ * 這個 PR 的一輪比 main 長到幾倍才列到期。AI 推導,不是 user 定的值:main 上相鄰兩版的一輪差不到一成
+ *(ci.yml「verify-browser-datatable」註記 run 51877931432 = 34.8 分,之後的 main 中位數 36.2 分),1.5 倍不會是機器忙閒造成的。
+ */
+export const CI_COST_PR_RATIO = 1.5
 const median = (values) => { const sorted = values.filter(Number.isFinite).sort((a, b) => a - b); if (!sorted.length) return null; const mid = Math.floor(sorted.length / 2); return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2 }
 const minutesBetween = (from, to) => (to - from) / 60000
 
@@ -2976,11 +2987,11 @@ const minutesBetween = (from, to) => (to - from) / 60000
  * 跑完不夠次數判不了的(量不到)都不列到期。中位數是 AI 推導的切法:不寫死分鐘數,job 變多變少都跟著走。
  * 排序 = 牆鐘影響為主(離最長路徑近的在前 → 排隊久的在前)、機器分鐘為輔。讀不到 → { ok: false, reason }(不當成沒有貴的)。
  */
-export function ciJobCost({ runs, catches, minOpportunities = ZERO_CATCH_MIN_OPPORTUNITIES }) {
+export function ciJobCost({ runs, catches, minOpportunities = ZERO_CATCH_MIN_OPPORTUNITIES, whose = 'main' }) {
   // 擋下次數量不到(零捕獲那一份 ok: false)時成本照算、每一列的擋下記「量不到」、不列到期 —— 量不到已由 unmeasured/zero-catch 點名,這裡不重複
   const catchesUnmeasured = catches?.ok && Array.isArray(catches.rows) ? null : (catches?.reason || '零捕獲那一份沒有每一步的次數')
   const usable = (runs || []).filter((run) => Array.isArray(run?.jobs) && run.jobs.length && run.doc?.jobs)
-  if (!usable.length) return { ok: false, reason: `main 最近跑完的 CI 一輪都讀不到(job 清單或那一版 ci.yml)—— 不當成沒有貴的檢查` }
+  if (!usable.length) return { ok: false, reason: `${whose} 最近跑完的 CI 一輪都讀不到(job 清單或那一版 ci.yml)—— 不當成沒有貴的檢查` }
   const perKey = new Map()
   const summaries = []
   for (const run of usable) {
@@ -3014,7 +3025,7 @@ export function ciJobCost({ runs, catches, minOpportunities = ZERO_CATCH_MIN_OPP
       perKey.set(key, entry)
     }
   }
-  if (!summaries.length) return { ok: false, reason: 'main 最近跑完的 CI 沒有一個 job 有起訖時間 —— 量了 0 個,不當成沒有貴的' }
+  if (!summaries.length) return { ok: false, reason: `${whose} 最近跑完的 CI 沒有一個 job 有起訖時間 —— 量了 0 個,不當成沒有貴的` }
   const caughtOf = new Map()
   for (const row of catchesUnmeasured ? [] : catches.rows) {
     const at = String(row.key).indexOf(STEP_SEPARATOR)
@@ -3049,6 +3060,62 @@ export function ciJobCost({ runs, catches, minOpportunities = ZERO_CATCH_MIN_OPP
   }
 }
 
+/**
+ * 這個 PR 最近幾輪比 main 慢多少(純函式)。main = readCiCost 的結果(幾輪中位數);rounds = 這個 PR 每一輪各自的 ciJobCost,拿最慢的那一輪比。
+ * grew = 兩邊都有的 job 機器分鐘多最多的在前,另記幾格、最久那一格;onlyPr = main 那幾輪沒有的 job。牆鐘或機器分鐘任一個到 ratio 倍 → over。
+ * 任一邊讀不到 → ok: false(不當成沒變慢);main 那一邊讀不到已由 unmeasured/ci-cost 點名(mainUnread),不再出一項發現。
+ */
+export function ciCostAgainstMain(main, rounds, ratio = CI_COST_PR_RATIO) {
+  if (!main?.ok) return { ok: false, mainUnread: true, reason: `main 那一邊量不到(${main?.reason || '沒有讀回'}),沒有東西可以比` }
+  if (!(main.wallMinutes > 0) || !(main.machineMinutes > 0)) return { ok: false, reason: 'main 那一邊的時間是 0,比不出倍數' }
+  const unread = rounds.find((round) => !round.ok)
+  if (unread || !rounds.length) return { ok: false, reason: unread?.reason || '這個 PR 的 CI 沒有讀回' }
+  const ratios = (round) => [round.wallMinutes / main.wallMinutes, round.machineMinutes / main.machineMinutes]
+  const pr = rounds.reduce((worst, round) => (Math.max(...ratios(round)) > Math.max(...ratios(worst)) ? round : worst))
+  const [wallRatio, machineRatio] = ratios(pr)
+  const mainOf = new Map(main.rows.map((row) => [row.key, row]))
+  const rows = pr.rows.map((row) => ({ key: row.key, cells: row.cells, machineMinutes: row.machineMinutes, longestCellMinutes: row.longestCellMinutes, main: mainOf.get(row.key) ?? null }))
+  return {
+    ok: true, ratio, over: Math.max(wallRatio, machineRatio) >= ratio, wallRatio, machineRatio, runId: pr.runs[0].id, rounds: rounds.length,
+    wallMinutes: pr.wallMinutes, machineMinutes: pr.machineMinutes, mainWallMinutes: main.wallMinutes, mainMachineMinutes: main.machineMinutes,
+    grew: rows.filter((row) => row.main && row.machineMinutes > row.main.machineMinutes).map((row) => ({ ...row, delta: row.machineMinutes - row.main.machineMinutes })).sort((a, b) => b.delta - a.delta || a.key.localeCompare(b.key)),
+    onlyPr: rows.filter((row) => !row.main).sort((a, b) => b.machineMinutes - a.machineMinutes),
+  }
+}
+
+/**
+ * 讀這條分支的 PR 最近幾輪跑完的 CI(I/O),跟 main 比。紅的也算 —— 做到一半的版本多半是紅的,只拿綠的就永遠讀不到;
+ * 被取消的不算(時間是被切斷的)。不在分支上、在 main 上、這條分支沒有 PR 的 CI → null(沒有東西要比,不出發現)。
+ */
+export function readPrCiCost({ repository, ciWorkflowFile = 'ci.yml', githubBatch, git, main, readCiDocsAt = null }) {
+  const read = git(['rev-parse', '--abbrev-ref', 'HEAD'])
+  const branch = read?.ok ? String(read.stdout).trim() : ''
+  if (!branch || branch === 'HEAD' || branch === 'main') return null
+  const response = githubBatch([`repos/${repository}/actions/workflows/${encodeURIComponent(ciWorkflowFile)}/runs?branch=${encodeURIComponent(branch)}&event=pull_request&status=completed&per_page=20`])[0]
+  const listed = response?.ok ? parseJson(response)?.workflow_runs : null
+  if (!Array.isArray(listed)) return { ok: false, reason: `讀不到 ${branch} 的 PR CI(HTTP ${response?.code ?? '?'})` }
+  if (!listed.every((run) => run.event === 'pull_request' && run.head_branch === branch && lower(run.status) === 'completed')) return { ok: false, reason: `${branch} 的 PR CI 查詢回了別的 run(篩選沒生效)` }
+  if (!listed.length) return null
+  const picked = listed.filter((run) => ['success', 'failure'].includes(lower(run.conclusion))).slice(0, CI_COST_PR_RUNS)
+  if (!picked.length) return { ok: false, reason: `${branch} 最近 ${listed.length} 輪 PR CI 都沒跑完 —— 拿不到完整一輪的時間` }
+  const runs = readRunsForCost({ picked, label: ' PR CI ', repository, ciWorkflowFile, githubBatch, git, readCiDocsAt })
+  return runs.ok ? ciCostAgainstMain(main, runs.runs.map((run) => ciJobCost({ runs: [run], catches: null, whose: `這個 PR(run ${run.id})` }))) : runs
+}
+
+/** 挑好的幾輪 → 逐輪讀 job 與那一版 ci.yml,成 ciJobCost 收的形狀(I/O) */
+function readRunsForCost({ picked, label, repository, ciWorkflowFile, githubBatch, git, readCiDocsAt }) {
+  const pages = readJobPages(picked.map((run) => `repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`), githubBatch)
+  const unread = []
+  const jobsOf = picked.map((run, index) => { const problem = jobListProblem(pages[index], run.id); if (problem) unread.push({ runId: run.id, problem }); return problem ? null : parseJson(pages[index]).jobs })
+  if (unread.length) return { ok: false, reason: describeUnreadJobLists(unread, label) }
+  const shas = [...new Set(picked.map((run) => String(run.head_sha)))]
+  let docs
+  try { docs = readCiDocsAt ? readCiDocsAt(shas) : readCiDocsAtSha({ shas, git, githubBatch, repository, file: ciWorkflowFile }) } catch { docs = new Map() }
+  const noDoc = picked.filter((run) => !docs.get(String(run.head_sha))?.jobs)
+  if (noDoc.length) return { ok: false, reason: `${label.trim()} ${noDoc.map((run) => `run ${run.id}`).join('、')} 那一版 ci.yml 讀不到,job 鍵還原不了` }
+  return { ok: true, runs: picked.map((run, index) => ({ id: run.id, headSha: run.head_sha, jobs: jobsOf[index], doc: docs.get(String(run.head_sha)) })) }
+}
+
 /** 讀 main 最近幾輪跑完的 CI 量成本(I/O;githubBatch / git 注入)。擋下次數 = 同一次讀回的零捕獲那一份(catches)。 */
 export function readCiCost({ repository, ciWorkflowFile = 'ci.yml', githubBatch, git, catches, readCiDocsAt = null }) {
   const response = githubBatch([`repos/${repository}/actions/workflows/${encodeURIComponent(ciWorkflowFile)}/runs?branch=main&event=push&status=completed&per_page=20`])[0]
@@ -3058,16 +3125,8 @@ export function readCiCost({ repository, ciWorkflowFile = 'ci.yml', githubBatch,
   // 只拿綠的那幾輪量:紅的那一輪有 job 提早停或沒跑,時間不代表這個 job 平常要多久
   const picked = listed.filter((run) => lower(run.conclusion) === 'success').slice(0, CI_COST_MAIN_RUNS)
   if (!picked.length) return { ok: false, reason: `main 最近 ${listed.length} 輪跑完的 CI 沒有一輪綠 —— 拿不到完整一輪的時間` }
-  const pages = readJobPages(picked.map((run) => `repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`), githubBatch)
-  const unread = []
-  const jobsOf = picked.map((run, index) => { const problem = jobListProblem(pages[index], run.id); if (problem) unread.push({ runId: run.id, problem }); return problem ? null : parseJson(pages[index]).jobs })
-  if (unread.length) return { ok: false, reason: describeUnreadJobLists(unread, ' main CI ') }
-  const shas = [...new Set(picked.map((run) => String(run.head_sha)))]
-  let docs
-  try { docs = readCiDocsAt ? readCiDocsAt(shas) : readCiDocsAtSha({ shas, git, githubBatch, repository, file: ciWorkflowFile }) } catch { docs = new Map() }
-  const noDoc = picked.filter((run) => !docs.get(String(run.head_sha))?.jobs)
-  if (noDoc.length) return { ok: false, reason: `main CI ${noDoc.map((run) => `run ${run.id}`).join('、')} 那一版 ci.yml 讀不到,job 鍵還原不了` }
-  return ciJobCost({ runs: picked.map((run, index) => ({ id: run.id, headSha: run.head_sha, jobs: jobsOf[index], doc: docs.get(String(run.head_sha)) })), catches })
+  const runs = readRunsForCost({ picked, label: ' main CI ', repository, ciWorkflowFile, githubBatch, git, readCiDocsAt })
+  return runs.ok ? ciJobCost({ runs: runs.runs, catches }) : runs
 }
 
 /**
@@ -3401,6 +3460,7 @@ export function recordDefenseVerdict({ repoRoot, kind, key, verdict, reason, prs
 
 /**
  * 三個讀數 → 防線健康的發現(純函式;defenseFindings 收,沒有未結待辦點名 → 合併前停)。欄位沒有(沒讀)= 不出發現;讀了量不到 = unmeasured。
+ *   ci-cost-pr:這個 PR 的一輪比 main 長到 CI_COST_PR_RATIO 倍以上(ciCostAgainstMain;鍵不帶數字);
  *   ci-cost:貴又零捕獲(ciJobCost due;一個鍵、明細列 job,同 zero-catch —— 判「留」之後怎麼記是 BL-490 的結構缺口,不另開鍵);hook-latency/<群組>:比基準慢 regressionRatio 倍以上;hook-latency 樣本不足的群組 = unmeasured/hook-latency/<群組>;
  *   ci-red-unread/<run id>:這條分支最新一次推送的 CI 紅了沒人讀(ciRedUnread)。鍵不帶讀數(BL-348:帶數字的鍵每次讀數一變就要重登記)。
  */
@@ -3411,6 +3471,11 @@ export function governanceCostFindings(health) {
   if (cost !== undefined) {
     if (!cost?.ok) out.push({ kind: 'unmeasured', key: U('ci-cost'), detail: `CI 各檢查的成本:${cost?.reason || '沒有讀回'}` })
     else if (cost.due.length) out.push({ kind: 'ci-cost', key: `${FINDING_KEY_PREFIX}ci-cost`, detail: `CI 貴又零捕獲 ${cost.due.length} 個 job(交 /knowledge-prune D6 判;依牆鐘影響):${cost.due.map((row) => `${row.key} 機器 ${row.machineMinutes.toFixed(1)} 分 / 離最長路徑 ${row.slackMinutes.toFixed(1)} 分`).join('、')}` })
+  }
+  const pr = health?.ciCostPr
+  if (pr) {
+    if (!pr.ok) { if (!pr.mainUnread) out.push({ kind: 'unmeasured', key: U('ci-cost-pr'), detail: `這個 PR 的 CI 比 main 慢多少:${pr.reason}` }) }
+    else if (pr.over) out.push({ kind: 'ci-cost-pr', key: `${FINDING_KEY_PREFIX}ci-cost-pr`, detail: prCostText(pr) })
   }
   const hooks = health?.hookLatency
   if (hooks !== undefined) {
@@ -3437,6 +3502,19 @@ export function governanceTimeText(health) {
   const stop = hooks?.ok ? hooks.rows.find((row) => row.group === 'Stop') : null
   const hook = hooks === undefined ? 'hook 延遲沒讀' : !hooks?.ok ? 'hook 延遲儀器量不到' : stop && stop.state !== 'unmeasured' ? `每次 Stop 等 hook p50 ${Math.round(stop.p50).toLocaleString('en-US')} / p90 ${Math.round(stop.p90).toLocaleString('en-US')} ms(${stop.n} 次${hooks.incompleteStops ? `,另 ${hooks.incompleteStops} 次量不到` : ''})` : 'Stop 等待樣本不足、量不到'
   return `${ci};${hook}`
+}
+
+/** 這個 PR 的一輪比 main 長多少、長在哪幾格(純函式;發現的明細與防線健康那一行共用) */
+function prCostText(pr) {
+  const m = (value) => value.toFixed(1)
+  const shape = (row) => `${row.cells} 格、最久一格 ${m(row.longestCellMinutes)} 分`
+  return `這個 PR 最近 ${pr.rounds} 輪最慢的一輪(run ${pr.runId})牆鐘 ${m(pr.wallMinutes)} 分,main ${m(pr.mainWallMinutes)} 分 = ${pr.wallRatio.toFixed(2)} 倍;機器 ${m(pr.machineMinutes)} 分,main ${m(pr.mainMachineMinutes)} 分 = ${pr.machineRatio.toFixed(2)} 倍(${pr.ratio} 倍列到期)。變長最多:` +
+    (pr.grew.slice(0, 5).map((row) => `${row.key} 多 ${m(row.delta)} 分(main ${shape(row.main)} → 這個 PR ${shape(row)})`).join('、') || '沒有') +
+    (pr.onlyPr.length ? `;main 沒有的:${pr.onlyPr.slice(0, 5).map((row) => `${row.key} ${m(row.machineMinutes)} 分`).join('、')}` : '')
+}
+export function formatPrCiCostLines(pr) {
+  if (!pr) return []
+  return pr.ok ? [`   ${pr.over ? '🔴' : 'ⓘ'} ${prCostText(pr)}`] : [`   ⚠️ 這個 PR 的 CI 比 main 慢多少(BL-526):量不到(${pr.reason})`]
 }
 
 /** CI 成本那幾行(純函式)。 */

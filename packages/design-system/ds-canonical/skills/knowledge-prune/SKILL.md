@@ -27,6 +27,7 @@ description: Prune governance sprawl across provider-neutral instructions / spec
   - 列出檢查重疊候選時(鍵 `defense-health/overlap/<步驟>`):兩道檢查在驗同一件事。
   - 檢查的總量比上一個發布點多時(鍵 `defense-health/check-total/<對象>/<現在的數>`):scripts 下 `.mjs` 支數、`ci.yml` 頂層 job 數、規則檔的段數,多 1 個就列;判新加的有沒有既有的可併或該退場。
   - 列出 CI 貴又零捕獲的 job 時(鍵 `defense-health/ci-cost`):機器分鐘在所有 job 的中位數以上、而且零捕獲;依牆鐘影響排序(BL-526)。
+  - 列出這個 PR 的 CI 比 main 慢時(鍵 `defense-health/ci-cost-pr`;倍數與出處住 `scripts/lib/defense-health.mjs` 的 `CI_COST_PR_RATIO`):只判那一行列出來的 job,先加速(拆格、去掉空等、草稿輪少跑),再判合併或退場。
   - 判完每一支記一列:`node scripts/lib/defense-health.mjs --record-verdict=<zero-catch|overlap|ci-cost> --key=<鍵> --verdict=<keep|merge|retire|move|remind> --reason=<理由> --prs=<窗的 PR 數> --runs=<窗的 run 數>`(寫進 `governance/defense-verdicts/verdicts.json`,commit 與指令指紋由程式算;BL-490 (1));判 keep 而指令沒變的,下次不再列。
 - **D1、D4,只回報不處置**:`/design-system-audit` 沒帶 `--deep` 時 Phase 4.5 串來的。
 - **只跑對到的那一維**:這次動了 Meta-Pattern → D3;hook 六個月 0 fire → D2(先過「遙測前提」);這次新增稽核項、或 `audit-prompts.md` 沒涵蓋全部維度 → D1;待處理的糾正超過 10 筆 → 先跑 `/codify-corrections`(這是 prune 進行中的門檻;平常開場的門檻見 `codify-corrections` SKILL「When to run」)【觸發條件原本就有,對到哪一維是 AI 推導 2026-12-23】。

@@ -2219,10 +2219,10 @@ export const MUTANTS = [
     expectRed: ['F-open-landing-info-only'],
     apply: (src) => replaceOnce(src, /if \(kind !== 'info' && el\.matches\(OPEN_FOCUS_INFO\)\) continue/, 'if (el.matches(OPEN_FOCUS_INFO)) continue'),
   },
-  ...[['Dialog', 'firstFooterButton', "'\\[data-dialog-body\\]'"], ['Sheet', 'firstFooterButton', "'\\[data-sheet-body\\]'"], ['Popover', 'firstBareTarget', 'null']].map(([name, next, region]) => ({
+  ...[['Dialog', 'components/Dialog/dialog.tsx', 'firstFooterButton', "'\\[data-dialog-body\\]'"], ['Sheet', 'components/Sheet/sheet.tsx', 'firstFooterButton', "'\\[data-sheet-body\\]'"], ['Popover', 'components/Popover/popover.tsx', 'firstBareTarget', 'null']].map(([name, file, next, region]) => ({
     id: `open-focus-info-before-footer-${name.toLowerCase()}`,
     what: `${name} 的說明圖示 ⓘ 排在頁尾按鈕前面:確認句後面有 ⓘ 就停在它上面,鍵盤打開時提示自己跳出來`,
-    file: `components/${name}/${name.toLowerCase()}.tsx`,
+    file,
     // Popover 多紅 F-open-landing:沒有 PopoverBody 的浮出面板,欄位跟頁尾在同一步(整個浮層)找,ⓘ 排到這一步前面就也搶在欄位前面
     expectRed: name === 'Popover' ? ['F-open-landing', 'F-open-landing-info-only'] : ['F-open-landing-info-only'],
     apply: (src) => replaceOnce(src, new RegExp(`\\?\\? (${next}) \\?\\? (firstOpenFocusTarget\\(content, ${region}, 'info'\\))`), '?? $2 ?? $1'),

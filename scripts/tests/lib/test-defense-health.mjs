@@ -29,6 +29,7 @@ import {
   alignmentRowLines, mergePointCounts, formatMergePointCounts, promiseReadings, PROMISE_NOTICE_MINUTES, currentSessionFile, formatHookLoadLines, formatVersionProgressLines, readReleaseCadence, hookLoadOf, hookLoadState, startLoadsHooks, versionProgress,
   ciJobCost, ciRedUnread, claudeProjectTranscriptDir, describeUnreadJobLists, formatCiCostLines, formatCiRedUnreadLines, formatHookLatencyLines, governanceCostFindings, governanceTimeText,
   hookLatencyReading, hookLatencySamplesFromText, jobListProblem, onlyAdvisoryRed, readCiRedUnread, readHookLatency, readJobPages,
+  CI_COST_PR_RATIO, CI_COST_PR_RUNS, ciCostAgainstMain, formatPrCiCostLines, readCiCost, readPrCiCost,
   ciCostDelta, ciCostSnapshot, localVsCiSteps, readRunJobCost,
   applyDefenseVerdicts, formatPreToolStopLine, preToolStopReading, ciJobFingerprint, DEFENSE_VERDICTS_FILE, formatVerdictLines, judgeByVerdicts, recordDefenseVerdict, verdictFingerprint, verdictRecordProblems,
 } from '../../lib/defense-health.mjs'
@@ -2319,6 +2320,67 @@ test('S4 判定紀錄:判過 keep 且被判的定義沒變 → 不再列、發�
     assert.throws(() => recordDefenseVerdict({ repoRoot: dir, kind: 'ci-cost', key: 'slow', verdict: 'maybe', reason: 'x', prs: 3, runs: 1, git, readDoc: () => COST_DOC }), /verdict 要是/)
     assert.throws(() => recordDefenseVerdict({ repoRoot: dir, kind: 'false-red', key: 'slow', verdict: 'keep', reason: 'x', prs: 3, runs: 1, git, readDoc: () => COST_DOC }), /--record-verdict 要是/)
   } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+// ── BL-526:只讀 main 時,做到一半的這一版變慢要等合併後才看得到 ──
+test('這個 PR 的 CI 比 main:82 分對 33 分 → 到期、指名長在哪個 job 幾格;一樣快 → 不列;拿最慢的一輪比;讀不到 / 沒有 PR 各兩面', () => {
+  // slow 從 2 格變 4 格、最久一格 80 分;另外多一個 main 沒有的 job
+  const doc = { jobs: { ...COST_DOC.jobs, slow: { ...COST_DOC.jobs.slow, strategy: { matrix: { part: ['a', 'b', 'c', 'd'] } } }, extra: { name: 'Extra', steps: [] } } }
+  const slowRun = [cell('CI scope', 0, 1), ...['a', 'b', 'c', 'd'].map((part) => cell(`Slow browser (${part})`, 1, 81)), cell('Cheap lint', 1, 3), cell('Catcher', 1, 20), cell('Fresh gate', 1, 25), cell('Extra', 1, 6), cell('Verify', 81, 82)]
+  const branch = 'claude/topic'
+  const api = ({ pr, main = [{ id: 1 }], jobsOf = () => costRun(0).jobs }) => (paths) => paths.map((path) => {
+    const run = (row, event, head_branch) => ({ status: 'completed', conclusion: 'success', event, head_branch, head_sha: `s${row.id}`, ...row })
+    if (path.includes('/runs?branch=main&event=push')) return ok({ workflow_runs: main.map((row) => run(row, 'push', 'main')) })
+    if (path.includes(`/runs?branch=${encodeURIComponent(branch)}&event=pull_request`)) return pr ? ok({ workflow_runs: pr.map((row) => run(row, 'pull_request', branch)) }) : { ok: false, code: 500, text: '' }
+    const id = Number(/runs\/(\d+)\/jobs/.exec(path)?.[1])
+    const jobs = jobsOf(id).map((job, index) => ({ ...job, id: index + 1, run_id: id }))
+    return ok({ total_count: jobs.length, jobs })
+  })
+  const read = (setup, head = branch) => {
+    const args = { repository: 'o/r', githubBatch: api(setup), git: () => ({ ok: true, stdout: `${head}\n` }), readCiDocsAt: (shas) => new Map(shas.map((sha) => [sha, sha === 's1' ? COST_DOC : doc])) }
+    const main = readCiCost({ ...args, catches: catchRows(1) })
+    assert.equal(main.ok, true, JSON.stringify(main))
+    return readPrCiCost({ ...args, main })
+  }
+  const jobsOf = (id) => (id === 9 ? slowRun : costRun(0).jobs)
+  const keys = (ciCostPr) => governanceCostFindings({ ciCostPr }).map((item) => item.key)
+
+  // 該列的:紅的那一輪也算;另外兩輪是少跑的草稿輪,不能把它蓋掉
+  const over = read({ pr: [{ id: 11 }, { id: 9, conclusion: 'failure' }, { id: 12 }], jobsOf })
+  assert.deepEqual([over.over, over.runId, over.rounds, over.wallMinutes, over.mainWallMinutes], [true, 9, CI_COST_PR_RUNS, 82, 33])
+  assert.deepEqual(over.grew.map((row) => [row.key, row.delta]), [['slow', 320 - 59]])
+  assert.deepEqual(over.onlyPr.map((row) => row.key), ['extra'])
+  assert.deepEqual(keys(over), ['defense-health/ci-cost-pr'], '鍵不帶讀數')
+  const text = formatPrCiCostLines(over).join('\n')
+  assert.match(text, /🔴 .*run 9.*牆鐘 82\.0 分,main 33\.0 分 = 2\.48 倍.*slow 多 261\.0 分\(main 2 格、最久一格 30\.0 分 → 這個 PR 4 格、最久一格 80\.0 分\).*main 沒有的:extra 5\.0 分/)
+  assert.equal(defenseMergeStop({ findings: defenseFindings({ ...fullHealth(), ciCostPr: over }, items) }).stop, true, '沒有待辦點名 → 合併前停')
+
+  // 不該列的:一樣快;慢的那一輪在窗外或被取消(時間是被切斷的)
+  for (const pr of [[{ id: 11 }], [{ id: 11 }, { id: 12 }, { id: 13 }, { id: 9 }], [{ id: 9, conclusion: 'cancelled' }, { id: 11 }]]) {
+    const same = read({ pr, jobsOf })
+    assert.deepEqual([same.ok, same.over, same.grew.length], [true, false, 0], JSON.stringify(pr))
+    assert.deepEqual(keys(same), [])
+    assert.match(formatPrCiCostLines(same)[0], /ⓘ/)
+  }
+  // 門檻兩側:剛好到倍數 → 列;差一點 → 不列
+  const base = { ok: true, wallMinutes: 100, machineMinutes: 100, rows: [], runs: [{ id: 1 }] }
+  const at = (wallMinutes, machineMinutes = 100) => ciCostAgainstMain(base, [{ ...base, wallMinutes, machineMinutes }]).over
+  assert.deepEqual([at(100 * CI_COST_PR_RATIO), at(100 * CI_COST_PR_RATIO - 0.1), at(100, 100 * CI_COST_PR_RATIO)], [true, false, true])
+
+  // 沒有東西要比 → 不出聲
+  for (const [setup, head] of [[{ pr: [{ id: 9 }], jobsOf }, 'main'], [{ pr: [{ id: 9 }], jobsOf }, 'HEAD'], [{ pr: [] }]]) assert.equal(read(setup, head), null)
+  assert.deepEqual(keys(null), [])
+  // 讀不到 → 量不到,不當成沒變慢
+  for (const [setup, reason] of [[{ pr: null }, /HTTP 500/], [{ pr: [{ id: 9, conclusion: 'cancelled' }] }, /都沒跑完/], [{ pr: [{ id: 9, head_branch: 'other' }] }, /篩選沒生效/], [{ pr: [{ id: 9 }], jobsOf: (id) => (id === 9 ? [] : costRun(0).jobs) }, /這個 PR\(run 9\).*一輪都讀不到/]]) {
+    const unread = read(setup)
+    assert.equal(unread.ok, false, JSON.stringify(setup))
+    assert.match(unread.reason, reason)
+    assert.deepEqual(keys(unread), ['defense-health/unmeasured/ci-cost-pr'])
+  }
+  // main 那一邊讀不到:已由 unmeasured/ci-cost 點名,這裡印出來、不再出一項
+  const noMain = ciCostAgainstMain({ ok: false, reason: 'x' }, [base])
+  assert.deepEqual([noMain.ok, keys(noMain)], [false, []])
+  assert.match(formatPrCiCostLines(noMain)[0], /量不到/)
 })
 
 // ── 0.1.0-beta.167 S5:合回點的 CI 成本(合回前後每個 job 的機器分鐘、本機對 CI 同一步)──

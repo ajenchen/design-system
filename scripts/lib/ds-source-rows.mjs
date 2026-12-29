@@ -71,7 +71,7 @@ export function sourceMutantShards(rows, mutants, n, secs = {}, ahead = []) {
   return spreadBySeconds(mutants, weight, Array.from({ length: n }, (_, k) => (k === 0 ? secsOf(rows) : 0) + (ahead[k] ?? 0)))
 }
 
-export async function runSourceRows({ name, harness, rows, mutants, selftest, resolveFrom, reactMode = {}, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1, shard = null, secs, ahead, launch = () => launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' }) }) {
+export async function runSourceRows({ name, harness, rows, mutants, all = mutants, selftest, resolveFrom, reactMode = {}, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1, shard = null, secs, ahead, launch = () => launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' }) }) {
   const root = resolveSourceRoot()
   const browsers = []
   try {
@@ -174,12 +174,12 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
     }))
     for (const lines of printed) for (const line of lines ?? []) console.log(line)
     if (broken) throw broken
-    // 分片:別片的突變這裡看不到,改看「有沒有突變宣告會讓它紅」,只在第 0 片驗;宣告的跟實際紅的相同由各片自己那幾個驗
-    const reds = shard ? new Set(mutants.flatMap((m) => m.red)) : covered
+    // 分片、或只跑點到的那幾項(`all` = 整份名單):別的突變這裡看不到,改看「有沒有突變宣告會讓它紅」,只在第 0 片驗;宣告的跟實際紅的相同由各片自己那幾個驗
+    const reds = shard || all !== mutants ? new Set(all.flatMap((m) => m.red)) : covered
     const uncovered = withBase ? rows.filter((r) => !r.control && !reds.has(r.id)).map((r) => r.id) : []
     if (uncovered.length) problems.push(`${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) console.log(`\n✗ ${name} 原始碼段 selftest:\n${problems.map((p) => `  - ${p}`).join('\n')}`)
-    else console.log(`\n✓ ${name} 原始碼段 selftest${shard ? ` 第 ${shard.k}/${shard.n} 片` : ''}:${mine.length} 個突變(還原成修前)各自剛好紅了該紅的列${shard ? `(全部 ${mutants.length} 個,其餘在別片)` : ''}`)
+    else console.log(`\n✓ ${name} 原始碼段 selftest${shard ? ` 第 ${shard.k}/${shard.n} 片` : ''}:${mine.length} 個突變(還原成修前)各自剛好紅了該紅的列${shard ? `(${all === mutants ? '全部' : '這一輪點到'} ${mutants.length} 個,其餘在別片)` : ''}`)
     return problems.length ? 1 : 0
   } catch (error) {
     if (!(error instanceof InstrumentError)) throw error
