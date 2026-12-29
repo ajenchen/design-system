@@ -153,7 +153,6 @@ Loading **不是第四個 mode**,是 `edit` 的子狀態:**仍可輸入** ——
 ## Error — 正交於 mode
 
 Error 是 boolean prop，獨立於 mode。只在 `edit` 模式下有視覺效果（`border-error`）。
-
 - Error 視覺在 Field（input）層級：紅色邊框 + `aria-invalid`
 - Error 訊息在 Form 層級：help text 顯示在 input 下方
 - Field 不在尾部放狀態 icon（如 ⚠️）——邊框顏色已經傳達了 error 狀態
@@ -292,7 +291,6 @@ Field 內的具體套用：
 ## startIcon
 
 左側靜態 icon，輔助使用者理解 input 的用途（如 Search icon）。屬於 input 的視覺提示，不屬於 value。
-
 - 顏色 `fg-muted`（disabled 時 `fg-disabled`）
 - `aria-hidden`——純裝飾
 - 命名與 Button 的 `startIcon` 一致
