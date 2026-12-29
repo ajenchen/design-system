@@ -3137,11 +3137,11 @@ function DataTableInner<TData extends RowData>(
   /** 單盒結構:直向代理捲軸(AG `fakeVScrollComp`,aria-hidden)。 */
   const vProxyRef = React.useRef<HTMLDivElement | null>(null)
   /**
-   * 按著直捲軸的這一趟(`rows` = 按下時有幾列;`from` = 按下時的位置;`at` = 上次讀到的位置;`end` = 在最底),放開、停下來才清掉。
+   * 按著直捲軸的這一趟(`rows` = 按下時有幾列;`from` = 按下時的位置;`at` = 上次讀到的位置;`end` = 在最底;`waits` = 放開後等了幾輪),放開、停下來才清掉。
    * 換行表的列畫出來才量得到真高,內容越捲越長:內層高跟著變,拇指就在滑鼠底下往回縮,拖到軌道底了表還在半路。
    * 所以這一趟內層高不動,拇指剩下的路對到表剩下的內容,到了最底就一直貼著底;清掉時才換回真的高。
    */
-  const vBarRef = React.useRef<{ rows: number; from: number; at: number; end?: boolean } | null>(null)
+  const vBarRef = React.useRef<{ rows: number; from: number; at: number; end?: boolean; waits?: number } | null>(null)
   /** 兩條代理捲軸與捲動盒:我們上次替那一邊寫的位置(讀回的實際值);使用者把那一邊捲到別處之後 = null(判法見下方 `isOwnScroll`)。 */
   const syncedScrollRef = React.useRef<Record<'proxyX' | 'proxyY' | 'boxY', number | null>>({ proxyX: null, proxyY: null, boxY: null })
   /** 單盒結構:捲動區的 Tab 停點(Tab 順序與焦點框同 main:表頭控件 → 列勾選框 → 捲動區)。 */
@@ -4057,6 +4057,9 @@ function DataTableInner<TData extends RowData>(
       // 帶 behavior 的是有人叫它捲到某一列,照算
       if (withContent) {
         const S = shellRef.current, to = instance.scrollElement?.scrollTop ?? 0, moved = to - from
+        // 還沒放開直捲軸:這一筆不是使用者捲的,照自己寫的記,不然捲動事件一到就當成使用者接手、停在半路(2026-12-29)。補之前位置已經不是我們寫的 = 使用者真的捲了,不記
+        const synced = syncedScrollRef.current
+        if (vBarRef.current && synced.boxY != null && Math.abs(from - synced.boxY) < 1) synced.boxY = to
         // 緊接著整張表就藏起來的話,瀏覽器挪的這一段不會再通知;不記,打開時會當成產品自己捲過
         if (!isAway()) awayRef.current.seen = to
         if (S.renderOffset != null) S.renderOffset += moved
@@ -4322,11 +4325,18 @@ function DataTableInner<TData extends RowData>(
     overlayProxyStateRef.current.hovered = e.type === 'pointerenter' ? e.currentTarget : null
     syncOverlayProxy(axis)
   }
-  /** 放開直捲軸:等它停了(按軌道是平滑捲一頁)、貼著底的列也量完了,才換回真的高;使用者自己又捲了表身(`now`)就不等 */
+  /**
+   * 放開直捲軸:等它停了(按軌道是平滑捲一頁)、貼著底的列也量完了,才換回真的高;使用者自己又捲了表身(`now`)就不等。
+   * 放手前先量一次,還沒貼著底就貼回去再等:主執行緒忙的時候,這個計時器可能搶在「內容長高了」的通知之前,不量就停在半路(2026-12-29)。
+   * 內容一直在長的表等 20 輪就放手,不會一直抓著。
+   */
   const letGoOfBar = React.useCallback((now?: boolean) => {
-    if (!vBarRef.current || overlayProxyStateRef.current.pressed) return
-    if (!now && performance.now() - shellRef.current.barDrivenAt < SCROLL_END_MS) { window.setTimeout(letGoOfBar, SCROLL_END_MS); return }
-    vBarRef.current.rows = -1
+    const bar = vBarRef.current
+    if (!bar || overlayProxyStateRef.current.pressed) return
+    const moving = () => performance.now() - shellRef.current.barDrivenAt < SCROLL_END_MS
+    if (!now && !moving()) measureScrollbarGutters()
+    if (!now && moving() && (bar.waits = (bar.waits ?? 0) + 1) < 20) { window.setTimeout(letGoOfBar, SCROLL_END_MS); return }
+    bar.rows = -1
     measureScrollbarGutters()
   }, [measureScrollbarGutters])
   // 按著代理拖:放開(pointerup / pointercancel)或下一次沒按鍵的指標移動才算結束 —— 原生捲軸拖曳時瀏覽器不一定把放開送給頁面,

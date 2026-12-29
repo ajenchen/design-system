@@ -2812,11 +2812,11 @@ const SOURCE_ROWS = [
       return [seen.every(([, ok]) => ok), seen.map(([text]) => text).join('、')]
     } },
   { id: 'Q-bar-bottom', group: 'jump', show: 'up-actions', motion: 'no-preference', what: '有換行欄的長表拖直捲軸:拖到軌道最底一次就看得到最後一列、拇指不往回縮、放開後停在最底,放開後馬上往上滾不被拉回去;停一下再一口氣拖到底馬上放開也一樣;拖回最頂 = 第一列;按一下軌道剛好捲一頁',
-    run: async ({ page, d }) => {
+    run: async ({ page, d, mutated }) => {
       await installPendingTimerLedger(page, { currentDocument: true })
       const seen = [], read = () => page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'), bar = document.querySelector('[data-datatable-vscroll-proxy]'); return { at: box.scrollTop, left: Math.round(box.scrollHeight - box.clientHeight - box.scrollTop), off: Math.round(bar.scrollTop - box.scrollTop) } })
       // 真的拇指:指標在軌道的幾成,捲軸就在當下總高的幾成。`quick` = 最後一步不等捲動事件就放開
-      const drag = (stops, quick = false) => page.evaluate(async ([stops, quick]) => {
+      const drag = (stops, quick = false, keep = false) => page.evaluate(async ([stops, quick, keep]) => {
         const bar = document.querySelector('[data-datatable-vscroll-proxy]'), room = () => bar.scrollHeight - bar.clientHeight, press = (type, buttons) => bar.dispatchEvent(new PointerEvent(type, { bubbles: true, buttons }))
         let back = 0
         press('pointerdown', 1)
@@ -2825,9 +2825,10 @@ const SOURCE_ROWS = [
           if (quick && i === stops.length - 1) break
           await new Promise((done) => requestAnimationFrame(() => setTimeout(done, quick ? 200 : 0))); back = Math.max(back, part - bar.scrollTop / room()) // 固定等待:快拖那一種模擬手停 0.2 秒再往下拖,等的是使用者的停頓,不是等畫面
         }
+        if (keep) window.__keep = true
         press('pointerup', 0)
         return Math.round(back * 1000) / 10
-      }, [stops, quick])
+      }, [stops, quick, keep])
       const fresh = async () => { await page.evaluate(() => window.__show('blank')); await d.settle(); await page.evaluate(() => window.__show('up-actions')); await d.settle() }, down = Array.from({ length: 20 }, (_, i) => (i + 1) / 20)
       await fresh(); const back = await drag(down); await untilSettled(page, '拖到底'); const low = await read()
       seen.push([`拖到底 離底 ${low.left}、拇指往回 ${back}%、放開後捲軸差 ${low.off}`, low.left <= 1 && back < 0.5 && Math.abs(low.off) <= 1])
@@ -2835,6 +2836,34 @@ const SOURCE_ROWS = [
       seen.push([`拖回頂 ${top.at}`, top.at === 0])
       await fresh(); await drag([0.2, 0.6, 1], true); await untilSettled(page, '一口氣拖到底'); const fast = await read()
       seen.push([`一口氣拖到底 離底 ${fast.left}`, fast.left <= 1])
+      // 主執行緒忙:放開後的計時器比「內容長高了」的通知先到。先留住那個計時器,停住後讓最後一列長高,同一刻就叫它。
+      // `rounds` > 1 = 內容一直在長:每長高一次就叫下一個計時器,看它幾輪後不再等(抓著不放的話永遠有下一個)
+      const early = async (rounds) => {
+        await fresh(); await page.evaluate(() => { const real = window.setTimeout; window.__kept = []; window.setTimeout = (fn, ms, ...rest) => (ms === 150 && window.__keep ? window.__kept.push(() => fn(...rest)) : real(fn, ms, ...rest)); window.__unkeep = () => { window.__keep = false; window.setTimeout = real } })
+        await drag(down, false, true)
+        return page.evaluate(async (rounds) => {
+          await new Promise((done) => setTimeout(done, 400)) // 固定等待:過了「離上次帶動 150ms」,那個計時器這時叫才算數
+          const box = document.querySelector('[data-datatable-hscroll]'), row = [...box.querySelectorAll('[data-row-index]')].reduce((a, b) => (+b.dataset.rowIndex >= +a.dataset.rowIndex ? b : a)), more = document.createElement('div'), was = box.scrollHeight
+          ;(row.querySelector('[role="gridcell"]') ?? row).append(more)
+          let round = 0
+          for (; round < rounds && window.__kept.length; round++) { more.style.height = `${300 * (round + 1)}px`; const now = window.__kept.splice(0); if (round === rounds - 1) window.__unkeep(); for (const fn of now) fn() }
+          const waiting = window.__kept.length; window.__unkeep()
+          return { round, waiting, grew: box.scrollHeight - was }
+        }, rounds)
+      }
+      const once = await early(1); await untilSettled(page, '計時器先到'); const late = await read()
+      seen.push([`放開後計時器比長高的通知先到 離底 ${late.left}`, once.round === 1 && once.grew >= 100 && late.left <= 1])
+      // 還沒放手,上面掛著的列與最後一列一起長高:虛擬化器替上面那一列補位置,那一筆不是使用者捲的
+      await fresh(); await drag(down); const above = await page.evaluate(() => {
+        const box = document.querySelector('[data-datatable-hscroll]'), rows = [...box.querySelectorAll('[data-row-index]')].sort((a, b) => a.dataset.rowIndex - b.dataset.rowIndex), was = box.scrollHeight
+        for (const [row, tall] of [[rows[0], 200], [rows.at(-1), 500]]) { const more = document.createElement('div'); more.style.height = `${tall}px`; (row.querySelector('[role="gridcell"]') ?? row).append(more) }
+        return { grew: box.scrollHeight - was, over: rows[0].getBoundingClientRect().bottom < box.getBoundingClientRect().top }
+      })
+      await untilSettled(page, '上面的列也長高'); const held = await read()
+      seen.push([`還沒放手時上下的列一起長高 離底 ${held.left}`, above.over && above.grew >= 100 && held.left <= 1])
+      const long = await early(40)
+      seen.push([`內容一直長 等 ${long.round} 輪${long.round < 40 ? '放手' : '還抓著'}`, long.round > 1 && long.round < 40])
+      if (!mutated && (once.round !== 1 || once.grew < 100)) throw new InstrumentError(`沒有做出「計時器先到」:叫了 ${once.round} 個、長高 ${once.grew}`)
       await fresh(); await drag(down); const box = await page.locator('[data-datatable-hscroll]').boundingBox(); await page.mouse.move(box.x + 40, box.y + 120); await page.mouse.wheel(0, -600); await untilSettled(page, '放開後往上滾'); const rolled = await read()
       seen.push([`放開後往上滾 600 離底 ${rolled.left}`, rolled.left >= 500])
       await fresh(); await drag([0.1, 0.2, 0.3, 0.4]); await untilSettled(page, '拖到中間'); const mid = await read()
@@ -3468,6 +3497,12 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /Math\.abs\(y - bar\.from\) <= p\.clientHeight \? 1 : /, '') },
   { id: 'bar-last-move-lost', group: 'jump', what: '放開時不看最後那一下:捲動事件還沒到就放開,拇指跳回前一步', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /\n +if \(axis === 'y'\) onVProxyScroll\(\) \/\/ 放開前[^\n]*\n/, '\n') },
+  { id: 'bar-let-go-unread', group: 'jump', what: '放手前沒有再量一次:計時器比「內容長高了」的通知先到,停在離底幾百(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
+    apply: (src) => replaceOnce(src, /\n +if \(!now && !moving\(\)\) measureScrollbarGutters\(\)\n/, '\n') },
+  { id: 'bar-held-while-growing', group: 'jump', what: '放開後沒有等的上限:內容一直在長的表永遠抓著,捲軸的高跟內容對不上', file: DATA_TABLE, red: ['Q-bar-bottom'],
+    apply: (src) => replaceOnce(src, / && \(bar\.waits = \(bar\.waits \?\? 0\) \+ 1\) < 20\)/, ')') },
+  { id: 'bar-content-as-user', group: 'jump', what: '還沒放手時,虛擬化器替上面長高的列補位置,被當成使用者自己捲:提早放手,停在離底幾百(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
+    apply: (src) => replaceOnce(src, /\n +if \(vBarRef\.current && synced\.boxY[^\n]*\n/, '\n') },
   { id: 'bar-end-after-release', group: 'jump', what: '放開後使用者自己往上滾,還一直貼著底', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /\n +letGoOfBar\(true\)\n/, '\n') },
   { id: 'bar-held-by-other', group: 'jump', what: '剛放開直捲軸就按住橫捲軸:放開橫的不收尾,直捲軸一直停在按著時的總高,拇指跟表身對不上', file: DATA_TABLE, red: ['Q-bar-bottom'],
