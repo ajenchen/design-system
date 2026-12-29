@@ -78,8 +78,10 @@ export function stackRoom({ slot, stack, total, avatarPx, mirror, show }: { slot
   /** 欄位外框;檢視沒有 */
   const edge = slot.parentElement?.matches('[data-field-mode]:not([data-field-orientation])') ? slot.parentElement : null
   let roomy = false
-  return { slot, stack, show, outer: edge && !slot.closest('[data-column-id]') ? edge.parentElement : null, turned: () => isRoomy(edge!) !== roomy, start: () => {
-    let typed = 0, spare = 0, full = false, chrome: number | null = null
+  /** 上一次全部露得出來、也沒借右邊的空隙:外層怎麼變答案都一樣,不必再量(很多欄一起拖時每一步、每一欄都會問) */
+  let full = false
+  return { slot, stack, show, outer: edge && !slot.closest('[data-column-id]') ? edge.parentElement : null, turned: () => !full && isRoomy(edge!) !== roomy, start: () => {
+    let typed = 0, spare = 0, chrome: number | null = null
     /** 欄寬帶小數(兩欄平分、百分比寬)時照外框取整的寬算:差不到半 px 就放得下的,不為它多收一顆。沒有外框(檢視)照實際的寬 */
     const nearest = (px: number) => (chrome === null ? px : Math.max(px, Math.round(px + chrome) - chrome))
     const needs = (count: number) => typed + circlesPx(avatarPx, count < total ? count + 1 : total)

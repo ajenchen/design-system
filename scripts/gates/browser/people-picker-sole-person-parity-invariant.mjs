@@ -12,6 +12,7 @@
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#D. 多人 length≥2 trigger SSOT(avatar stack 視覺) 「那顆的移除 × 現身,跟自己與右邊那一項之間都留縫」
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「照自己分到的寬收,不看旁邊放了什麼」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#寬度軸(width: fill / hug) 「一排怎麼分寬由使用端決定,欄位只保證給它多寬就完整顯示多少」
+ * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#邊界案例 / 空值 「**沒打開過**:不掛內容」
  * @gate-contract
  *   保證: PeoplePicker「多人只選 1 位」降階成單人樣子,**互動也跟單人一樣** —— 編輯態滑過頭像只出名片、沒有移除 ×
  *         (people-picker.spec.md §C「互動」列、§E「互動」列;BL-098。user 2026-11-30 逐字:「為何這個 people picker 明明只有顯示一個人，
@@ -57,6 +58,7 @@
  *         多人欄位在欄位內搜尋打字:放得下時頭像都在,打再長欄位都是那個寬;還露著頭像時字沒被切掉(BL-1408)。
  *         窄的時候,標籤樣式下拉的提示字與唯讀的時間只有一行(BL-1378)。
  *         標籤欄位原地換模式、換尺寸:每個零件的位置跟一開始就那樣相同,0 次「ResizeObserver loop」錯誤(BL-1431)。
+ *         頭像的名片沒打開過時不掛內容,滑過去照樣打開、移開照樣收掉;多人欄位全部放得下時一起拖寬,一次樣式都不讀(BL-1479)。
  *         開著、或藏著掛上再打開之後,整頁換字距或使用者調瀏覽器字級讓標籤自己變寬變窄:跟一開始就那樣打開相同(BL-1428),頁面收到 0 次「ResizeObserver loop」錯誤(BL-1429)。
  *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
@@ -1251,7 +1253,7 @@ const tagWidenRow = { id: 'tag-widen', group: 'widen', show: 'late-inside', what
  * 只是變寬變窄、照樣全部放得下時,不重算也不重讀樣式(拖欄寬時每一步、每一列都讀,執行時間多一倍)。
  * 間隔、內外距真的會變的(換密度、主題、瀏覽器字級、欄位尺寸),就算跟變窄同一刻發生,也要跟一開始就那樣打開相同
  */
-const peopleRestyledRow = { id: 'people-restyled', group: 'widen', show: 'late-inside', what: '多人欄位全部放得下時一起變窄:每一步每格最多讀 1 次樣式;變窄的同一刻換密度、主題、瀏覽器字級、欄位尺寸:外框與每一顆的位置、高度都跟一開始就那樣打開相同', run: async ({ page }) => {
+const peopleRestyledRow = { id: 'people-restyled', group: 'widen', show: 'late-inside', what: '多人欄位全部放得下時一起變窄:一次樣式都不讀;變窄的同一刻換密度、主題、瀏覽器字級、欄位尺寸:外框與每一顆的位置、高度都跟一開始就那樣打開相同', run: async ({ page }) => {
   const { bad, cells, moved, reads } = await page.evaluate(async () => {
     const root = document.documentElement, settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }
     const boxes = () => [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')]
@@ -1280,10 +1282,26 @@ const peopleRestyledRow = { id: 'people-restyled', group: 'widen', show: 'late-i
     return { bad, cells: list.length, moved, reads }
   })
   if (moved.密度 < cells / 2 || moved.字級 < cells / 2 || moved.欄位尺寸 < cells / 2) throw new InstrumentError(`people-restyled:${cells} 格裡,換了之後會變的太少(${JSON.stringify(moved)}),量不到`)
-  // 每一步每格最多 1 次:有外框的還要看外層有沒有空隙可以借(0.1.0-beta.167 就有);重讀間隔與內外距是再多 3 次
-  const most = cells * 10
-  if (reads > most) bad.unshift(`${cells} 格一起拖 10 步,讀了 ${reads} 次樣式(最多 ${most} 次)`)
+  // 全部放得下就不必知道外層有沒有空隙、間隔與內外距多少:一次都不讀
+  if (reads) bad.unshift(`${cells} 格一起拖 10 步,讀了 ${reads} 次樣式(該是 0 次)`)
   return [!bad.length, bad.length ? `${bad.length} 處:${bad.slice(0, 4).join(';')}` : `${cells} 格拖 10 步讀 ${reads} 次樣式;密度、主題、字級、欄位尺寸都相同(會變的 ${JSON.stringify(moved)})`]
+} }
+
+/** 沒打開過的名片不掛內容:一頁幾百顆頭像,每顆都掛一整套的話,打開那一頁要多花的時間比排版還多。開過一次之後照掛,收起動畫才播得完 */
+const cardIdleRow = { id: 'card-idle', group: 'cards', show: 'late-inside', what: '頭像的名片沒打開過時一份內容都不掛;滑過去照樣打開,移開照樣收掉', run: async ({ page }) => {
+  const held = () => page.evaluate(() => {
+    const box = document.getElementById('root'), key = Object.keys(box).find((k) => k.startsWith('__reactContainer')); let held = 0
+    const walk = (f) => { for (; f; f = f.sibling) { if (f.type?.displayName === 'MountedHoverCardContent') held++; walk(f.child) } }
+    walk(box[key].stateNode.current.child); return { cards: box.querySelectorAll('[data-avatar-size]').length, held }
+  })
+  await page.evaluate(async () => { window.__mix([['sized', 2, 'edit', false, 'fill', 'md']].map((one) => ({ mode: 'edit', width: 640, f: [one] })), true); for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) })
+  const idle = await held()
+  if (!idle.cards) throw new InstrumentError('card-idle:找不到頭像')
+  await page.mouse.move(1, 1); await page.hover('[data-case="mix"] [data-avatar-size]')
+  const card = '[data-radix-popper-content-wrapper]', opened = await page.waitForSelector(card, { timeout: 5000 }).then(() => true, () => false), open = await held()
+  await page.mouse.move(1, 1); const closed = await page.waitForSelector(card, { state: 'detached', timeout: 5000 }).then(() => true, () => false)
+  await page.evaluate(() => window.__show('late-inside'))
+  return [!idle.held && opened && open.held === 1 && closed, `${idle.cards} 顆頭像:沒打開過掛了 ${idle.held} 份;滑過去${opened ? `打開、掛 ${open.held} 份` : '沒有打開'};移開${closed ? '收掉' : '沒有收掉'}`]
 } }
 
 /** 收到的是裡面的標籤變寬,重算後收起、放回來的跟它一樣深:那一輪瀏覽器送不出去。最後一種把欄寬壓在「多 0.05px 就到頂」:這一格只變 0.05px,瀏覽器照樣通知(對照 widen-tolerant 看著) */
@@ -1651,7 +1669,7 @@ const SOURCE_ROWS = [
   ownLimitsRow,
   plusWholeRow,
   swapRow,
-  tagWidenRow, peopleRestyledRow,
+  tagWidenRow, peopleRestyledRow, cardIdleRow,
   widenQuietRow,
   viewOneRow,
   oneTagRoomRow,
@@ -1759,6 +1777,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /  stale\.forEach\(watch\).*\n/, '') },
   { id: 'drag-rereads', group: 'widen', what: '照樣全部放得下,每一步還是重讀一次間隔與內外距(修前):拖寬時執行時間多一倍', file: HUG_ROOM, red: ['people-restyled'],
     apply: (s) => replaceOnce(s, /if \(own && entry\.room\?\.keeps\?\.\(width\)\) return/, 'if (own && entry.room?.keeps?.(width) && spacingOf(entry).own === entry.own) return') },
+  { id: 'outer-always-asked', group: 'widen', what: '照樣全部放得下,外層每動一步還是重量有沒有空隙(修前)', file: OVERFLOW, red: ['people-restyled'],
+    apply: (s) => replaceOnce(s, /!full && isRoomy\(edge!\)/, 'isRoomy(edge!)') },
+  { id: 'card-always-mounted', group: 'cards', what: '沒打開過的名片也掛一整套內容(修前):多人欄很多的頁面打開慢約一成', file: 'components/HoverCard/hover-card.tsx', red: ['card-idle'],
+    apply: (s) => replaceOnce(s, /value=\{opened \|\| !!open\}/, 'value') },
   { id: 'filler-once', group: 'widen', what: '墊片多寬只寫第一次、重新掛上也不還:換了字級、欄位尺寸,外框還照舊的寬', file: HUG_ROOM, red: ['tag-widen', 'people-restyled'],
     apply: (s) => replaceOnce(replaceOnce(s, /  put\(host, 'grid-template-columns', /, "  if (!host.style.gridTemplateColumns) put(host, 'grid-template-columns', "), /  host\.style\.removeProperty\('grid-template-columns'\)\n/, '') },
   { id: 'inside-unread', group: 'widen', what: '標籤自己變寬了,還照舊的寬算', file: HUG_ROOM, red: ['tag-widen'],

@@ -325,12 +325,13 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
     : isMulti
       ? <MultiPersonDisplay key={key} value={value as PersonValue[]} size={size} measured {...props} />
       : <PersonDisplay value={value as PersonValue} size={size} {...props} />
-  const frameProps = {
+  // 只有自己畫外框時才算:編輯中的外框由內層的 Select / Combobox 畫
+  const frameProps = () => ({
     ref: mergedStackRef,
     className: cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, width: fieldWidthVariant(width), size }), className),
     'data-field-mode': resolvedMode,
     'aria-label': ariaLabel,
-  }
+  })
   const endIcon = (tone: string) => (
     <ItemSuffix className="pointer-events-none">
       <ChevronDown size={ICON_SIZE[size as 'sm' | 'md' | 'lg']} className={cn('shrink-0', tone)} aria-hidden />
@@ -364,7 +365,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
       <div
         // 2026-07-17 Dim 9 修:D-path view root 補 ref / aria-label / {...rest} 轉發(原只套 className,
         // 遺失 root props;對齊 readonly/disabled 分支與 spec root props 契約)。
-        {...frameProps}
+        {...frameProps()}
         {...rest}
         style={fieldWidthStyle(width, rest.style)}
       >
@@ -383,7 +384,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
     const groupAria = ariaLabel || labelledBy ? { 'aria-describedby': fieldCtx?.descriptionId, 'aria-invalid': fieldCtx?.invalid || undefined, 'aria-errormessage': fieldCtx?.invalid ? fieldCtx.errorId : undefined } : undefined
     return (
       <div
-        {...frameProps}
+        {...frameProps()}
         id={controlId}
         aria-disabled={resolvedMode === 'disabled' ? true : undefined}
         // 外框自己不收焦點、裡面是頭像與人名:有名字時是帶名字的群組(同 RadioGroup 唯讀灰框),讀屏念「負責人 群組 王小明」。

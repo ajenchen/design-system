@@ -57,16 +57,23 @@ export const HOVER_CARD_TOOLTIP_SURFACE_CLASS = 'bg-tooltip text-foreground roun
 // (rich 700ms open / close 200ms)— 對齊 tooltip.tsx 同 pattern(2026-05-18 起;當時記為 user 拍板、查無原話【AI 推導】)。
 // 原裸用 Radix 預設 open 700 / close 300:open 巧合同值、close 300 ≠ canonical 200(drift)。
 // Consumer 仍可 per-instance override(Avatar 同值傳入、OverflowIndicator 傳 plain)。
+/** 這一張開過沒有。沒開過就不掛內容(頭像每顆都帶名片,一頁幾百顆);開過之後照掛,收起動畫才播得完 */
+const HoverCardOpenedContext = React.createContext(true)
+
 // 觸發點登記處:Content 從觸發點那一區讀密度(lib/overlay-density.tsx;density.spec.md「浮層跟觸發點」)
-const HoverCard = ({ openDelay = MOTION_DELAY_RICH_MS, closeDelay = MOTION_DELAY_CLOSE_MS, open: openProp, defaultOpen = false, onOpenChange, ...props }: React.ComponentProps<typeof HoverCardPrimitive.Root>) => {
+const HoverCard = ({ openDelay = MOTION_DELAY_RICH_MS, closeDelay = MOTION_DELAY_CLOSE_MS, open: openProp, defaultOpen = false, onOpenChange, children, ...props }: React.ComponentProps<typeof HoverCardPrimitive.Root>) => {
   const [open, setOpen] = useControllable({ value: openProp, defaultValue: defaultOpen, onChange: onOpenChange })
+  const [opened, setOpened] = React.useState(open)
+  if (open && !opened) setOpened(true)
   // 收起之前排的「打開」不算數:開著時移進卡片、移回觸發點,Radix 都再排一次(react-hover-card handleOpen),收起時不取消 → 按 Esc 收起,0.7 秒內又自己打開。
   // 「打開」一律晚 `openDelay` 才送來,所以離收起不到那麼久 = 收起之前排的
   const closedAt = React.useRef(0)
   useLayoutEffect(() => { if (!open) closedAt.current = performance.now() }, [open])
   return (
     <OverlayAnchorScope family="hover-card">
-      <HoverCardPrimitive.Root openDelay={openDelay} closeDelay={closeDelay} open={open} onOpenChange={(next) => { if (!next || performance.now() - closedAt.current >= openDelay) setOpen(next) }} {...props} />
+      <HoverCardPrimitive.Root openDelay={openDelay} closeDelay={closeDelay} open={open} onOpenChange={(next) => { if (!next || performance.now() - closedAt.current >= openDelay) setOpen(next) }} {...props}>
+        <HoverCardOpenedContext.Provider value={opened || !!open}>{children}</HoverCardOpenedContext.Provider>
+      </HoverCardPrimitive.Root>
     </OverlayAnchorScope>
   )
 }
@@ -137,7 +144,7 @@ interface HoverCardContentProps extends Omit<React.ComponentPropsWithoutRef<type
   maxHeight?: number | string
 }
 
-const HoverCardContent = React.forwardRef<
+const MountedHoverCardContent = React.forwardRef<
   React.ElementRef<typeof HoverCardPrimitive.Content>,
   HoverCardContentProps
 >(({ className, style, maxHeight, side = OVERLAY_PREFERRED_PLACEMENT.hoverCard.side, align = OVERLAY_PREFERRED_PLACEMENT.hoverCard.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onPointerEnter, onPointerLeave, children, ...props }, ref) => {
@@ -228,6 +235,12 @@ const HoverCardContent = React.forwardRef<
   </HoverCardPortal>
   )
 })
+MountedHoverCardContent.displayName = 'MountedHoverCardContent'
+
+const HoverCardContent = React.forwardRef<
+  React.ElementRef<typeof HoverCardPrimitive.Content>,
+  HoverCardContentProps
+>((props, ref) => (React.useContext(HoverCardOpenedContext) || props.forceMount ? <MountedHoverCardContent {...props} ref={ref} /> : null))
 HoverCardContent.displayName = HoverCardPrimitive.Content.displayName
 
 /** 懸浮卡片內容給沒寫 size 的欄位控件與按鈕的預設尺寸 = overlay-chrome-sizing.spec.md「Size canonical」表 HoverCard 列(body sm / footer sm);同 popover.tsx POPOVER_REGION_SIZE 一套 */
