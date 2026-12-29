@@ -463,7 +463,7 @@ variant=meta 把這三件事做成結構性保證:樣式自動退、selection �
 </SidebarProvider>
 ```
 
-**為什麼結構性強制**:選取狀態內建在 Provider、按鈕接 `id` 就自動接好,consumer **無法**寫出「看起來能點、點了卻永遠不會選中」的啞 item;沒傳 id 就沒有選取能力,一眼看得出來。
+**為什麼結構性強制**:選取狀態內建在 Provider、按鈕接 `id` 就自動接好,consumer **無法**寫出「看起來能點、點了卻永遠不會選中」的啞 item;沒傳 id 就沒有選取能力,一眼看得出來。選單觸發鈕(`DropdownMenuTrigger asChild`)包在列外面時會自己塞一個 DOM id,那個不算:打開帳號選單,「目前頁」不動,也不發 `onActiveChange`【AI 推導】。
 
 **禁止**:
 

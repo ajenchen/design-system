@@ -1757,7 +1757,7 @@ const SidebarMenuButton = React.forwardRef<
   (
     {
       asChild = false,
-      id,
+      id: idProp,
       isActive: isActiveProp,
       size: sizeProp,
       variant = "default",
@@ -1784,6 +1784,10 @@ const SidebarMenuButton = React.forwardRef<
     // 這一顆畫在哪一份裡(版面上的細列 / 展開,或 Menu 浮層裡);沒有 Sidebar 包著時退回 Provider 的畫面狀態
     const surface = React.useContext(SidebarSurfaceContext) ?? { state: providerState, surface: "flow" as const }
     const size = sizeProp ?? contextSize
+
+    // 選單觸發鈕包在外面時,Radix 把自己的 DOM id 塞進來(useId 一律以 radix- 開頭):那不是頁面,不參與選取,留給 DOM(選單的名稱指著它)
+    const isTriggerId = idProp?.startsWith("radix-") ?? false
+    const id = isTriggerId ? undefined : idProp
 
     // Meta variant 永不參與 single-selection,即使誤傳 id / isActive
     const isMeta = variant === "meta"
@@ -1905,6 +1909,8 @@ const SidebarMenuButton = React.forwardRef<
 
     const button = (
       <Comp
+        // 沒有就整個不寫:寫 undefined 會蓋掉裡面那顆觸發鈕自己的 id
+        {...(isTriggerId && { id: idProp })}
         data-sidebar="menu-button"
         data-active={isActive}
         // 2026-09-24:先前這裡**只有** data-active 這個純樣式 attribute,螢幕閱讀器讀不到

@@ -15,6 +15,7 @@
 // 網址參數 `?scene=rows`:同一個側欄多放兩條骨架列(有圖示 / 沒圖示;閘的 R9)與兩組收起的群組(元件自己記的、產品給 `open` 的;閘的 R10)、
 // 兩列自己改尺寸(側欄 lg 放 md 列,其餘放 lg 列;一列帶 `inlineActions`、一列帶 `SidebarMenuAction`;閘的 R11)。
 // `?scene=trees`:四組只有樹的群組(收起 / 展開 × 元件自己記 / 產品給 `open`,都沒有加隱藏用的 class)、一組樹加一列有圖示的、一組排在主導覽上面的(閘的 R12)。
+// `?scene=menus`:兩列選單觸發鈕,DropdownMenuTrigger 包在列外面 / 裡面各一(閘的 R14);切頁通知記在 `window.__pages`。
 // 夾具自己的版面用行內樣式:這個檔不在 Tailwind 的 @source 範圍裡,寫 class 不會產生樣式;DS 元件的樣式來自元件本身。
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
@@ -32,6 +33,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from '@/design-system/components/Sidebar/sidebar'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { TreeItem, TreeView } from '@/design-system/components/TreeView/tree-view'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { MAIN_NAV } from '@/design-system/stories-helpers/data/sidebar-nav'
@@ -72,6 +74,29 @@ function TreeGroup({ name, open, own, row }: { name: string; open: boolean; own?
   )
 }
 
+/** 兩列選單觸發鈕:Trigger 包在列外面、包在裡面 */
+function MenuRows() {
+  const items = <DropdownMenuContent><DropdownMenuItem>設定</DropdownMenuItem></DropdownMenuContent>
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem data-r14="外面">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><SidebarMenuButton startIcon={FIRST.icon}>林雅婷</SidebarMenuButton></DropdownMenuTrigger>
+          {items}
+        </DropdownMenu>
+      </SidebarMenuItem>
+      <SidebarMenuItem data-r14="裡面">
+        <DropdownMenu>
+          <SidebarMenuButton asChild>
+            <DropdownMenuTrigger asChild><button type="button"><span data-sidebar="menu-label">陳志明</span></button></DropdownMenuTrigger>
+          </SidebarMenuButton>
+          {items}
+        </DropdownMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  )
+}
+
 /** 收起的群組;`open` 給了 = 產品自己管(受控)。產品收到幾次開合通知記在 `window.__groupChanges` */
 function ClosedGroup({ name, open, items }: { name: string; open?: boolean; items: typeof MAIN_NAV }) {
   return (
@@ -91,7 +116,7 @@ function ClosedGroup({ name, open, items }: { name: string; open?: boolean; item
 function Fixture() {
   return (
     // data-fixture-size:給人看頁面時辨認用;閘不讀這個屬性,它確認「這一頁真的是要量的那個 size」靠量畫出來的圖示寬
-    <SidebarProvider size={size} defaultActiveId="dashboard" data-fixture-size={size}>
+    <SidebarProvider size={size} defaultActiveId={query.get('scene') === 'menus' ? FIRST.id : 'dashboard'} onActiveChange={(id) => { Object.assign(window, { __pages: [...(Reflect.get(window, '__pages') ?? []), id] }) }} data-fixture-size={size}>
       <Sidebar collapsible="icon">
         <SidebarContent>
           {query.get('scene') === 'trees' && <TreeGroup name="最上面" own open />}
@@ -117,6 +142,7 @@ function Fixture() {
               <ClosedGroup name="報表" open={false} items={MAIN_NAV.slice(2, 4)} />
             </>
           )}
+          {query.get('scene') === 'menus' && <MenuRows />}
           {query.get('scene') === 'trees' && (
             <>
               <TreeGroup name="自己記、展開" own open />

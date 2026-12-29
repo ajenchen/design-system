@@ -9,6 +9,7 @@
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#規則 3：TreeView 在 icon 模式整個隱藏 「群組收起或展開都一樣。」
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#規則 3：TreeView 在 icon 模式整個隱藏 「交給細列上還看得到的列 —— 同一列 → 下一列 → 上一列」
  * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Sidebar icon 模式下 TreeView 的行為 「**整個 TreeView 區塊必須隱藏**(不 icon 化、不做 flyout / popover)」
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#Single selection（整個 sidebar 同時只有一個 active item） 「打開帳號選單,「目前頁」不動,也不發 `onActiveChange`」
  * @gate-contract
  *   保證: 不在 AppShell 裡、單獨使用的 Sidebar,按開關(SidebarTrigger)真的收起來 —— `collapsible="icon"` 收起後外框寬 = `--sidebar-width-icon`、
  *         細列上第一個選單項點得到(不 inert、不 aria-hidden、命中測試打得到它);`collapsible="offcanvas"` 收起後外框寬 0、裡面的選單項 inert +
@@ -58,6 +59,8 @@
  *         細列上的樹(R12;夾具 `?scene=trees`,側欄 md × 兩種密度;四組只有樹的群組:收起 / 展開 × 元件自己記 / 產品給 `open`,都沒加 class;sidebar.spec.md「規則 3」):
  *           R12a 每一組的樹看不到、讀屏讀不到、從第一站一路按 Tab 停不到;R12b 只有樹的那一組不佔高(排在最上面的那一組,下面那一組頂端也不留線),樹加一列有圖示的那一組只剩那一列;
  *           R12c 焦點停在樹上時收成細列,焦點到還看得到的列;R12d 側欄再展開,開著的樹回來、收起的仍收起。
+ *         列本身是選單觸發鈕(R14;夾具 `?scene=menus`,Trigger 包在列外面 / 裡面;sidebar.spec.md「Single selection」):
+ *           R14a 打開選單,目前頁不動、不發切頁通知;R14b 選單的讀屏名稱 = 那一列的字。
  *   紅: 任一則 story 收起後寬度不符、細列選單項點不到、offcanvas 收起後選單項仍可聚焦、展開後選單項不可操作、R1–R6 任一格不符,或靜態段找到違規 → exit 1。
  *       `--selftest` 兩種對照組:(a) 靜態:把 2026-10-14 那段 Sidebar 寫法(逐字)與同一陷阱的 8 種其他寫法(cva / cn 變數 / peer / 疊加變體 /
  *           具名 group / clsx / 樣板字串;2026-10-20 r1b 複核 D5)餵給掃描器都必須被抓到,6 種乾淨寫法不得誤報;
@@ -82,6 +85,7 @@
  *           R11 三種:列鈕的圖示、`SidebarMenuAction` 照側欄的尺寸畫(= 修前)→ R11a 紅;置中公式讀別的圖示寬 → R11b 紅。
  *           R13 一種:大寫的 B 當作沒按(= 修前)→ R13 紅。
  *           R12 四種:樹與它的群組照畫(= 產品沒加 class 時的修前)→ R12a 四組都紅;只藏樹、群組留著 → R12b 紅;下面那一組的線留著 → R12b 紅;列接不到焦點 → R12c 紅。
+ *           R14 兩種:點了觸發列就把目前頁搬過去(= 修前)→ R14a 紅;觸發列的 DOM id 不見(= 修前)→ R14b 紅。
  *           另有 R8 判定表(純計算):前 6 列取自 2026-11-13 修前 / 修後建置的實量(修前 size lg 的兩列是夾具量的 = 這次的程式配修前的樣式),
  *           第 7、8 列是同日審查實測的 F3 / F4 破法數字,最後 4 列是邊界情境(設想的數字);
  *           修前寬鬆密度 × size md(展開 32 / 收合 34 / 外框 68)、修前標準密度 × size lg(26 / 24 / 48)與審查實測的兩列(34 / 32 / 64、26 / 24 / 48)必紅,其餘實量列必綠。
@@ -1069,6 +1073,31 @@ async function treeCells(page, c) {
   ]
 }
 
+const MENU_CASE = { size: 'md', density: 'md', scene: 'menus' }
+/** R14:列本身是選單觸發鈕,打開它不是切頁 */
+async function menuCells(page) {
+  const out = []
+  for (const where of ['外面', '裡面']) {
+    const prefix = `夾具(選單)Trigger 包在列${where}`
+    const row = page.locator(`[data-r14="${where}"] [data-sidebar="menu-button"]`), menu = page.getByRole('menu')
+    const text = (await row.innerText()).trim()
+    const pages = () => page.evaluate(() => ({ current: [...document.querySelectorAll('[aria-current="page"], [data-sidebar="menu-button"][data-active="true"]')].map((el) => el.textContent.trim()).join('、'), sent: (window.__pages ?? []).length }))
+    const before = await pages()
+    if (!before.current) throw new RailInstrumentError(`${prefix}:一開始沒有目前頁`)
+    await row.click()
+    if (!(await menu.waitFor({ timeout: 5000 }).then(() => true, () => false))) throw new RailInstrumentError(`${prefix}:選單沒打開`)
+    const after = await pages()
+    const named = await page.getByRole('menu', { name: text, exact: true }).count()
+    out.push(
+      { ok: after.current === before.current && after.sent === before.sent, label: `${prefix}:R14a 打開選單,目前頁不動、不發切頁通知`, detail: `目前頁 ${before.current} → ${after.current || '沒有'};通知 ${after.sent - before.sent} 次` },
+      { ok: named === 1, label: `${prefix}:R14b 選單的讀屏名稱 = 那一列的字`, detail: `叫「${text}」的選單 ${named} 個` },
+    )
+    await page.keyboard.press('Escape')
+    await menu.waitFor({ state: 'detached', timeout: 5000 })
+  }
+  return out
+}
+
 async function runPages(page, sv, sabotage, only = null) {
   const results = []
   const open = async (id, query = '') => {
@@ -1166,6 +1195,10 @@ async function runPages(page, sv, sabotage, only = null) {
       if (only && !only.rows) continue
       if (!(await openFixture(c))) return { instrumentFail: true, results }
       results.push(...await rowsCells(page, c))
+    }
+    if (!only || only.menus) {
+      if (!(await openFixture(MENU_CASE))) return { instrumentFail: true, results }
+      results.push(...await menuCells(page))
     }
     for (const c of TREE_CASES) {
       if (only && !only.trees) continue
@@ -1308,6 +1341,9 @@ const PAGE_SABOTAGE = [
   ['細列上只藏樹、只有樹的群組留著', { css: '[data-side][data-collapsible="icon"] [data-sidebar="group"]{display:flex!important}' }, { trees: true }, (res) => treesRed(res, 'R12b')],
   ['樹那一組收掉、下面那一組的線還在', { css: '[data-side][data-collapsible="icon"] [data-sidebar="group"]:not([data-r12])::before{display:block!important}' }, { trees: true }, (res) => treesRed(res, 'R12b')],
   ['細列上的列接不到焦點', { script: `const focus = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function (...args) { if (!this.matches('[data-sidebar="menu-button"]')) focus.apply(this, args) }` }, { trees: true }, (res) => treesRed(res, 'R12c')],
+  // R14:修前觸發鈕的 DOM id 被當成頁面,底色與 aria-current 跟著搬到那一列
+  ['打開選單就把目前頁搬到觸發列(修前)', { script: `document.addEventListener('pointerdown', (e) => { const row = e.target.closest('[data-r14] [data-sidebar="menu-button"]'); if (!row) return; document.querySelector('[aria-current="page"]').removeAttribute('aria-current'); row.setAttribute('aria-current', 'page') }, true)` }, { menus: true }, (res) => ['外面', '裡面'].every((w) => redAt(res, new RegExp(`${w}:R14a `)))],
+  ['觸發列的 DOM id 不見(修前)', { script: `document.querySelectorAll('[data-r14] [data-sidebar="menu-button"]').forEach((el) => el.removeAttribute('id'))` }, { menus: true }, (res) => ['外面', '裡面'].every((w) => redAt(res, new RegExp(`${w}:R14b `)))],
 ]
 
 // ── 跑 ──

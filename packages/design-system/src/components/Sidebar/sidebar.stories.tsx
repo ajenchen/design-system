@@ -69,7 +69,7 @@ type Story = StoryObj
  */
 // a11y(2026-07-30 帳號選單 rewrite;取代 2026-04-25 <div role='group'> + Avatar hoverCard 結構):
 // SidebarMenuButton asChild → DropdownMenuTrigger asChild → 單一 <button type="button">
-// Trigger 的 DOM id 必須留在按鈕，不能交給 SidebarMenuButton 當成切換頁面的 id。
+// Trigger 的 DOM id 留在按鈕；包反了(Trigger 在外)也不會被當成頁面(sidebar.spec.md「Single selection」)。
 // = 整行唯一 interactive element,無 nested-interactive;aria-expanded / keyboard 由 Radix DropdownMenu 提供。
 // @canonical-pattern: sidebar-menu-button-with-avatar
 // Consumer 抄此 pattern 用於 SidebarMenuButton 含 Avatar prefix 時必走 asChild + <button type="button"> wrap
