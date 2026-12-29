@@ -2628,7 +2628,7 @@ const OPEN_MUTANTS = [
   { id: 'mask-agent-focus-lost', group: 'mask', what: 'AI 面板浮層的遮罩照瀏覽器預設:焦點掉到頁面本身,接著 Esc 關不掉(修前)', file: 'components/AgentPanel/agent-panel.tsx', red: ['O-mask-agent', 'O-mask-agent-split', 'O-mask-agent-over'],
     apply: (src) => replaceOnce(src, /if \(e\.defaultPrevented\) return\n\s*e\.preventDefault\(\)\n\s*rootRef\.current\?\.focus/, 'if (true) return\n              rootRef.current?.focus') },
   { id: 'agent-close-key-only', group: 'mask', what: 'AI 面板只有鍵盤關才還焦點:滑鼠、手指關掉後焦點掉到頁面(修前)', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close'],
-    apply: (src) => replaceOnce(src, /returnToRef\.current = kind && 'fab'/, "returnToRef.current = kind === 'keyboard' ? 'fab' : null") },
+    apply: (src) => replaceOnce(src, /returnToFabRef\.current = kind !== null/, "returnToFabRef.current = kind === 'keyboard'") },
   { id: 'agent-close-tip-eats-esc', group: 'mask', what: 'AI 面板用鍵盤收起時,底下還有對話框也照樣跳提示:下一下 Esc 只收提示,對話框沒關(修前)', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close-modal'],
     apply: (src) => replaceOnce(src, /focusWithoutTooltip\(fab, \{ preventScroll: true \}\)/, 'giveBack(fab, true)') },
   { id: 'agent-close-tip', group: 'mask', what: 'AI 面板關掉後一律當成鍵盤走到入口鈕:滑鼠、手指關完冒出鍵盤框與提示', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close'],

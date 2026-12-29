@@ -340,9 +340,7 @@ function useAppShellLayoutEngine(options: {
     stateRef.current = next
     if (LAYOUT_CAUSED.has(action.type)) {
       const focused = focusedPanel()
-      if (focused && focused !== 'main' && resolveFocusAfterLayoutChange({ focusedPanel: focused, displayAfter: deriveLayout(next).display }) === 'main') {
-        focusMainFromRef.current = focused
-      }
+      if (focused && focused !== 'main' && resolveFocusAfterLayoutChange({ focusedPanel: focused, displayAfter: deriveLayout(next).display }) === 'main') focusMainFromRef.current = focused
     }
     setModel({
       availableWidth: next.availableWidth,
@@ -360,8 +358,8 @@ function useAppShellLayoutEngine(options: {
   // K7:AppShell 把焦點所在的面板收掉了 → 回 #app-shell-main(lib/overlay-focus-return.ts 的同一個後備)。
   // 收起的是 AI agent 浮層時,Main 身上的 inert 要等 AgentPanel 的並存 effect 清理才拿掉 —— 而 AI agent 的開關由 Dock 經 layout effect
   // 登記回來,AppShell 要再一次 commit 才算出「關閉」,那之前 Main 仍是 inert、focus() 會落空(2026-10-14 實測:點 AI agent 裡的連結,焦點掉到 body)。
-  // 所以 Main 還在 inert 底下時,等解除的那一刻(看那個屬性,不數影格:產品晚一點才真的關掉面板,也等得到;BL-1390)。
-  // 解除時焦點在 body、還在被收掉的那一區 → 搬;在別的地方(例:從 AI agent 導向的目標是 modal,Dialog 開啟時自己聚焦)→ 不搶。
+  // 所以 Main 還在 inert 底下時,等解除的那一刻(看那個屬性,不數影格:產品晚一點才真的關掉面板,也等得到;BL-1390);還在等 = Main 上有 `data-focus-awaited`,
+  // 入口鈕(AgentPanelDock)看它決定接不接焦點。解除時焦點在 body、還在被收掉的那一區 → 搬;在別的地方(例:目標是 modal,Dialog 開啟時自己聚焦)→ 不搶。
   const focusMainWaitRef = React.useRef<MutationObserver | null>(null)
   React.useEffect(() => {
     const from = focusMainFromRef.current
@@ -372,6 +370,7 @@ function useAppShellLayoutEngine(options: {
       focusMainWaitRef.current?.disconnect()
       const main = document.getElementById('app-shell-main')
       if (!main) return
+      delete main.dataset.focusAwaited
       const active = document.activeElement
       const stillThere = Array.from(document.querySelectorAll(PANEL_SELECTOR(from))).some((el) => el.contains(active))
       if (active && active !== document.body && active !== main && !stillThere) return
@@ -382,6 +381,7 @@ function useAppShellLayoutEngine(options: {
         if (resolveFocusAfterLayoutChange({ focusedPanel: from, displayAfter: display }) === 'main') main.focus({ preventScroll: true })
         return
       }
+      main.dataset.focusAwaited = ''
       focusMainWaitRef.current = new MutationObserver(attempt)
       focusMainWaitRef.current.observe(covered, { attributeFilter: ['inert'] })
     }
