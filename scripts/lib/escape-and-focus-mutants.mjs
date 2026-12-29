@@ -1073,28 +1073,32 @@ export const MUTANTS = [
     id: 'shell-main-no-wait',
     what: '主內容還停用著就放棄,不等解除(產品晚一點才關掉 AI agent 面板,焦點掉到 body;BL-1390)',
     file: 'components/AppShell/app-shell.tsx',
-    expectRed: ['F-shell-main-late'],
+    // F-agent-nav-cancelled 連帶:不等了,產品攔下來之後再點遮罩,主內容不接、入口鈕也不接 → 掉到 body
+    expectRed: ['F-shell-main-late', 'F-agent-nav-cancelled'],
     apply: (src) => replaceOnce(src, /focusMainWaitRef\.current\.observe\(covered, [^\n]*/, ''),
   },
   {
     id: 'shell-main-steals-later',
     what: '等主內容解除的期間焦點已經被別的東西接走,照樣搬回主內容(BL-1390)',
     file: 'components/AppShell/app-shell.tsx',
-    expectRed: ['F-shell-main-late'],
+    // F-agent-nav-cancelled 連帶:按 ×、Esc 收起時焦點已經回入口鈕,又被搬去主內容
+    expectRed: ['F-shell-main-late', 'F-agent-nav-cancelled'],
     apply: (src) => replaceOnce(src, /if \(active && active !== document\.body && active !== main && !stillThere\) return/, ''),
   },
   {
     id: 'shell-main-stale-wait',
     what: '產品攔下來沒關面板,之後版面變寬、主內容解除停用,照樣把焦點搬去主內容(在輸入盒打的字不見;BL-1390)',
     file: 'components/AppShell/app-shell.tsx',
-    expectRed: ['F-shell-main-late'],
+    // F-agent-nav-cancelled 連帶:版面變寬那一次就搬去主內容,之後變窄再點遮罩不回入口鈕
+    expectRed: ['F-shell-main-late', 'F-agent-nav-cancelled'],
     apply: (src) => replaceOnce(src, /if \(resolveFocusAfterLayoutChange\(\{ focusedPanel: from, displayAfter: display \}\) === 'main'\) main\.focus/, 'main.focus'),
   },
   {
     id: 'shell-main-press-gives-up',
     what: '等主內容解除的期間使用者按過任何鍵或滑鼠就不搬(焦點沒有被接走,卻掉到 body;BL-1390)',
     file: 'components/AppShell/app-shell.tsx',
-    expectRed: ['F-shell-main-late'],
+    // F-agent-nav-cancelled 連帶:點遮罩也算按過滑鼠,主內容不接、入口鈕也不接 → 掉到 body
+    expectRed: ['F-shell-main-late', 'F-agent-nav-cancelled'],
     apply: (src) => replaceOnce(src, /( {4}const attempt = \(\) => \{\n)( {6}focusMainWaitRef\.current\?\.disconnect\(\)\n)/, "    let pressed = false\n    for (const type of ['keydown', 'pointerdown']) window.addEventListener(type, () => { pressed = true }, { once: true })\n$1$2      if (pressed) return\n"),
   },
   {
