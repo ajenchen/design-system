@@ -101,7 +101,7 @@ interface TimeGridViewProps {
   timeRangeText: (start: Date, end: Date) => string
   formatters: { weekdayShort: Intl.DateTimeFormat; weekdayNarrow: Intl.DateTimeFormat; monthDay: Intl.DateTimeFormat; fullDate: Intl.DateTimeFormat; listTitle: Intl.DateTimeFormat }
   /** 全天列長條的時間字與讀屏名稱(Calendar 本體的 eventText,同月格;`columnWidth`、`titleOnlyMax` = 這裡量到的欄寬與門檻,放不放得下時間同一支判斷) */
-  barText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null, columnWidth?: number | null, titleOnlyMax?: number) => { time: string | null; name: string }
+  barText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null, columnWidth?: number | null, titleOnlyMax?: number) => { time: string | null; nameOf: (title: string) => string }
   moreLabel: (count: number) => string
   /** 「+N」清單開在哪(Calendar 本體同一個狀態;全天列 = 那一天 yyyy-MM-dd,時間格 = 「yyyy-MM-ddTHH:mm」那一組的開始) */
   moreListKey: string | null
@@ -562,7 +562,7 @@ export function TimeGridView(props: TimeGridViewProps) {
                               rangeText,
                             }}
                             time={null}
-                            name={labels.event(piece.entry.event.title, rangeText, false)}
+                            nameOf={(title) => labels.event(title, rangeText, false)}
                             detailOpen={detailOpenIn('grid', piece.entry.event.id)}
                           />
                         )
@@ -596,7 +596,7 @@ export function TimeGridView(props: TimeGridViewProps) {
                             fallbackFocus={() => slotOf(`${iso}|${slot}`)}
                             renderRows={() => more.entries.map((entry) => eventListItem(entry,
                               { isStart: true, isEnd: true, continuesBefore: false, continuesAfter: false, isSegmentRepeat: false },
-                              { time: timeFormat.format(entry.start), name: labels.event(entry.event.title, timeRangeText(entry.start, entry.end), false) },
+                              { time: timeFormat.format(entry.start), nameOf: (title) => labels.event(title, timeRangeText(entry.start, entry.end), false) },
                               detailOpenIn('list', entry.event.id), look))}
                           />
                         )

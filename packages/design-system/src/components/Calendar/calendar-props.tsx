@@ -201,7 +201,7 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   weekNumber: (week: number) => string
   /**
    * 可點的事件列 / 長條(含 `renderEventTile` 的外層)的讀屏名稱(calendar.spec.md「A11y 預設」事件列那條「{標題}，{開始時間 或 起訖日期}{，全天}」【AI 推導】)。
-   * 收到事件標題、`when` 與是否全天:`when` 在有時段(未滿 24 小時)的事件 = 開始時間(與畫面上的時間同一個格式,依 `locale` / `eventTimeFormat`,
+   * 收到事件標題(自訂方塊 = 方塊上看得到的字)、`when` 與是否全天:`when` 在有時段(未滿 24 小時)的事件 = 開始時間(與畫面上的時間同一個格式,依 `locale` / `eventTimeFormat`,
    * zh-TW「上午10:00」);在長條(全天,或有時段且滿 24 小時)= 起訖日期(Intl `{ month: 'long', day: 'numeric' }`,一天 =「7月3日」、多天 =「7月20日 – 7月22日」,
    * 結束日是畫出來的最後一天)。
    */

@@ -37,7 +37,7 @@ interface AgendaViewProps {
   loading: boolean
   todayMs: number
   dayTitle: Intl.DateTimeFormat
-  rowText: (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => { time: string; name: string }
+  rowText: (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => { time: string; nameOf: (title: string) => string }
   look: EventLook
   detailOpenIn: (host: 'grid' | 'list', id: string) => boolean
 }

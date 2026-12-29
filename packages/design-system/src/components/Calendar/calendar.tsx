@@ -439,7 +439,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     const startTime = eventFormatters.time.format(entry.start)
     const hasTime = entry.kind === 'timed' || (!entry.allDay && segment.isStart)
     const when = entry.kind === 'timed' ? startTime : dayRangeText(eventFormatters.date, entry)
-    return { time: hasTime && calendarFitsTime(width, columns, titleOnlyMax) ? startTime : null, name: labels.event(entry.event.title, when, entry.allDay) }
+    return { time: hasTime && calendarFitsTime(width, columns, titleOnlyMax) ? startTime : null, nameOf: (title: string) => labels.event(title, when, entry.allDay) }
   }
 
   // ── 事件版面(calendar.spec.md「資料語意」「跨日長條」「格內排序」「每格筆數與「+N」」;唯一實作 calendar-layout.ts)──────────
@@ -574,7 +574,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     const range = entry.kind === 'timed' ? timeRangeText(entry.start, entry.end)
       : allDay ? dayRangeText(eventFormatters.date, entry)
       : formatRangeText(agendaDateTime, entry.start, entry.end, detailDateFormat)
-    return { time: allDay ? labels.allDay : range, name: labels.event(entry.event.title, range, allDay) }
+    return { time: allDay ? labels.allDay : range, nameOf: (title: string) => labels.event(title, range, allDay) }
   }
   /** 三種檢視共用的參數 */
   const viewProps = {

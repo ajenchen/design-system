@@ -214,6 +214,33 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
   )
 })
 
+const collapseSpaces = (text: string) => text.replace(/\s+/gu, ' ').trim()
+
+/**
+ * 自訂方塊(renderEventTile)的外層:讀屏名稱裡標題那一段換成方塊上看得到的字(calendar.spec.md「A11y 預設」事件列那條【AI 推導】)。
+ * 按鈕的 aria-label 會蓋掉裡面的字,產品多畫的編號、優先度不放進名稱就念不到、語音也叫不到
+ *(WCAG 2.5.3 Label in Name,https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html)。
+ * 方塊沒寫出完整標題(只有圖、只寫編號)時後面補上標題。用 innerText 不用 textContent:分開排的兩段字中間才有空白,藏起來的字也不算。
+ * 不用 aria-labelledby 接「內容 + 時間」:瀏覽器在兩段中間一定插一個空格,而且從 labels.event(產品可換掉的整句)拆不出時間那一段。
+ * 內容自己更新(產品元件的 state)不經過這裡的 render,所以看 DOM 變動。
+ */
+function CustomEventPieceShell({ nameOf, event, children, ...shell }: Omit<MonthEventPieceShellProps, 'name'> & { nameOf: (title: string) => string }) {
+  const ref = React.useRef<HTMLElement>(null)
+  const [text, setText] = React.useState('')
+  React.useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const read = () => setText(collapseSpaces(el.innerText ?? ''))
+    read()
+    const observer = new MutationObserver(read)
+    observer.observe(el, { subtree: true, childList: true, characterData: true })
+    return () => observer.disconnect()
+  }, [])
+  const title = collapseSpaces(event.title)
+  const label = !text ? event.title : text.includes(title) ? text : `${text} ${title}`
+  return <MonthEventPieceShell ref={ref} {...shell} event={event} name={nameOf(label)}>{children}</MonthEventPieceShell>
+}
+
 /**
  * 一段事件:預設長相或 renderEventTile 自訂內容,外層都是 MonthEventPieceShell。預設長相分兩種(calendar.spec.md「事件的兩種長相」【C2】):
  *   長條(全天,或有時段且滿 24 小時;版面 kind 'bar')= 類別淡底 + 標題(滿 24 小時的有時段長條在含真起點的那一段標題前加開始時間);
@@ -228,7 +255,7 @@ export function MonthEventPiece({
   color,
   bar,
   time,
-  name,
+  nameOf,
   mode,
   renderEventTile,
   detailOpen = false,
@@ -258,8 +285,8 @@ export function MonthEventPiece({
   bar: { color: CategoricalColor; onFill: boolean }
   /** 畫在標題前的開始時間(已依 locale / eventTimeFormat 格式化);null = 這一段不畫時間(全天、長條的非起點段、窄寬) */
   time: string | null
-  /** 讀屏名稱(labels.event) */
-  name: string
+  /** 讀屏名稱:收到標題那一段的字,回 labels.event 組好的整句(時間那一段由呼叫端先帶好) */
+  nameOf: (title: string) => string
   mode: EventPieceMode
   renderEventTile?: (event: CalendarEvent, segment: CalendarEventSegment) => React.ReactNode
   /** 詳情從這一段 / 這一列開、還開著:維持自己的滑過色(CAT_EVENT_OPEN / CAT_EVENT_NEUTRAL.open / 透明列 --neutral-hover) */
@@ -273,7 +300,7 @@ export function MonthEventPiece({
     segment,
     placement: block ? block.placement : grid ? { lane: grid.lane, covers: grid.covers, width: calendarPieceWidth(grid.span, grid.endsAtLastColumn) } : null,
     mode,
-    name,
+    name: nameOf(event.title),
     detailOpen,
   }
   // 「詳情開著」的記號也掛在畫顏色的內層(Tailwind data-[detail-open]: 看元素自己);自訂內容只有外層帶,由 consumer 自己畫
@@ -348,7 +375,7 @@ export function MonthEventPiece({
     // 用 clip 不用 hidden:只裁不捲,外層不會變成捲動容器。外層自己的焦點框(全域 :focus-visible 的 outline)畫在外框外面,不受自己的 overflow 影響。
     // 只加在自訂內容這一支:預設長相的內層與外層同大小、同圓角,本來就不會畫出去;加了反而在圓角上再裁一次、四角各 2–3 個畫素變淡
     //(實測團隊行事曆角落畫素差最多 55 / 255),所以預設長相不加 —— 量測 scripts/gates/browser/calendar-month-invariant.mjs CT1–CT3。
-    return <MonthEventPieceShell {...shell} underlay={false} className="overflow-clip">{renderEventTile(event, segment)}</MonthEventPieceShell>
+    return <CustomEventPieceShell {...shell} nameOf={nameOf} underlay={false} className="overflow-clip">{renderEventTile(event, segment)}</CustomEventPieceShell>
   }
   // 預設長相:事件列 = Tag md(calendar.spec.md「間距」【SPACING(定)】)—— text-body 14px font-normal,字左緣離列左緣 8(兩種長相同一條線)。
   // 被「+N」切開或換週切開的片段一樣畫標題【AI 推導:只剩色塊沒有標題的片段讀不出是哪件事;calendar-layout.ts CalendarEventSegment】。
@@ -403,7 +430,7 @@ export interface EventLook {
 export function eventListItem(
   entry: React.ComponentProps<typeof MonthEventPiece>['entry'],
   segment: CalendarEventSegment,
-  text: { time: string | null; name: string },
+  text: { time: string | null; nameOf: (title: string) => string },
   detailOpen: boolean,
   { eventColorOf, barOf, eventModeOf, renderEventTile }: EventLook,
 ) {

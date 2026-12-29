@@ -92,6 +92,8 @@
  *         CR 時間字與標題在透明列 / 滑過底上的對比 ≥ 4.5,淺色與深色各量(畫面合成後的畫素)。
  *         CT renderEventTile 回傳過大的內容裁在這一段的外層裡(格子不裁左右,由外層裁;「唯讀日期 × 自訂事件方塊」的 Tag 撐成 60 高、400 寬、不換行):
  *           CT1 外層下一列的位置點不到這個方塊、沒畫到;CT2 隔壁格點不到、沒畫到;CT3 F2 進方塊後外層自己的焦點框照樣畫在外面(外 3px 兩點聚焦前後變色)。
+ *         CN 自訂方塊的讀屏名稱 = 方塊上看得到的字 + 時間(掛元件原始碼,全天與有時段;月 / 週 / 日 / 議程 /「+N」清單):CN1 方塊寫了編號與標題;
+ *           CN2 方塊裡只有圖 → 標題 + 時間;CN3 方塊沒寫出標題 → 看得到的字 + 標題 + 時間,內容自己更新後跟著變。
  *         N 讀屏名稱(calendar.spec.md「A11y 預設」;名稱用瀏覽器算好的無障礙樹 CDP Accessibility 與 Playwright getByRole({ name }),不讀屬性):
  *           N1 日期格可點時,日期鈕名稱 = Intl dateStyle full + 筆數(「2026年7月13日 星期一，2 個事件」),今天前面加「今天，」;1 號(畫面「7月1日」)
  *              與溢出日照同一格式;沒有任何日期鈕還是舊念法「2026-07-15,N 個事件」。
@@ -253,6 +255,7 @@ import { fileURLToPath } from 'node:url'
 import { AxeBuilder } from '@axe-core/playwright'
 import { PNG } from 'pngjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
+import { bundleDsHarness, compileDsCss, mountHarness, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 
@@ -292,8 +295,9 @@ const SHARD = (() => {
 // 2026-12-22 讀回 CI run 51091757939:三片的步驟是 4.5 / 6.4 / 11.9 分,第 2 片超過 10 分 → 把它的 weekNumbers、moreList、viewShell、sourceStrip 拆成第 3 片(⏱ 合計約 370 秒)。
 // 2026-12-29 新區塊 weekNumberCustom(產品自己數的週數;3 個突變)放第 3 片(weekNumbers 旁);秒數見回報的 ⏱。
 // 2026-12-29 新區塊 firstDay(視窗縮到 500 時 1 號的日期框;2 個突變)放第 0 片(12-22 讀回時最短的一片);秒數見回報的 ⏱。
+// 2026-12-29 新區塊 customTileName(自訂方塊的讀屏名稱;2 個突變)放第 0 片(customTile 旁);秒數見回報的 ⏱。
 const CALENDAR_MONTH_SHARDS = [
-  ['squeeze', 'namesReadOnly', 'hideWeekends', 'bars', 'rowsFit', 'rootFont', 'underlay', 'customTile', 'readOnlyOpen', 'timeFormat', 'detail@0/3', 'weekdayHead', 'midnight', 'firstDay'],
+  ['squeeze', 'namesReadOnly', 'hideWeekends', 'bars', 'rowsFit', 'rootFont', 'underlay', 'customTile', 'customTileName', 'readOnlyOpen', 'timeFormat', 'detail@0/3', 'weekdayHead', 'midnight', 'firstDay'],
   ['scroll', 'keyboardStop', 'inspector', 'namesEnglish', 'loading', 'interaction', 'matrix', 'detail@1/3', 'views', 'dateFormat', 'titleEllipsis', 'todayFirst'],
   ['layout', 'axe', 'namesClickable', 'narrow', 'scrollbar', 'segments', 'looks', 'narrowTime', 'narrowReadOnly', 'contrast', 'detail@2/3'],
   ['weekNumbers', 'weekNumberCustom', 'moreList', 'viewShell', 'sourceStrip', 'detailLang', 'timeLang'],
@@ -1874,6 +1878,39 @@ async function moreSwitch(cell, mutate) {
   await closeAll()
 }
 
+/** customTileName 的頁面:同一批事件,`custom` 切換自訂 / 內建方塊(四筆 = 編號 + 標題的全天與有時段、只有圖、只寫「急件」) */
+const CUSTOM_TILE_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Tag } from '@/design-system/components/Tag/tag'
+import { Calendar } from '@/design-system/components/Calendar/calendar'
+const EVENTS = [
+  { id: 'full', title: '資料庫遷移', start: '2026-07-15', end: '2026-07-16', allDay: true },
+  { id: 'timed', title: '憑證到期更換', start: '2026-07-15T10:00', end: '2026-07-15T11:00' },
+  { id: 'icon', title: '說明中心校對', start: '2026-07-15T12:00', end: '2026-07-15T13:00' },
+  { id: 'part', title: '退款爭議', start: '2026-07-15T14:00', end: '2026-07-15T15:00' },
+]
+function Relabel() { const [text, setText] = React.useState('急件'); window.__relabel = setText; return <span>{text}</span> }
+const TILE = {
+  full: <span className="flex gap-1"><Tag size="sm">P1</Tag><span className="truncate"><span>OPS-142</span> 資料庫遷移</span></span>,
+  timed: <span className="flex gap-1"><Tag size="sm">P2</Tag><span className="truncate"><span>OPS-151</span> 憑證到期更換</span></span>,
+  icon: <svg width="16" height="16" aria-hidden="true" />,
+  part: <Relabel />,
+}
+function Scene() {
+  const [s, setS] = React.useState(null)
+  window.__scene = (x) => setS((now) => ({ ...x, key: (now?.key ?? 0) + 1 }))
+  if (!s) return <p>待命</p>
+  return (
+    <div style={{ height: s.height, width: 1200, display: 'flex' }}>
+      <Calendar key={s.key} aria-label="團隊行事曆" views={['day', 'week', 'month', 'agenda']} defaultView={s.view} defaultReferenceDate={new Date(2026, 6, 15)} today={new Date(2026, 6, 15)}
+        locale="zh-TW" scrollTime="09:00" events={EVENTS} onEventClick={() => {}} renderEventTile={s.custom ? (event) => TILE[event.id] : undefined} />
+    </div>
+  )
+}
+createRoot(document.getElementById('root')).render(<TooltipProvider><main id="ready"><Scene /></main></TooltipProvider>)
+`
 const BLOCKS = {
   async layout(mutate) {
     for (const density of ['md', 'lg']) {
@@ -2833,6 +2870,65 @@ const BLOCKS = {
       const d = Math.max(diff(inBar.line, inBar.left), diff(inBar.line, inBar.right))
       check(`B7-${theme}`, d <= 2, `${theme} 長條裡格線那一 px ${inBar.line}、左右 3px ${inBar.left} / ${inBar.right}(差 ${d});長條下方格線 ${below.line} vs 格子底 ${below.left}(規格:長條蓋住格線,差 ≤ 2)`)
     }
+  },
+  // ── 自訂方塊的讀屏名稱(calendar.spec.md「A11y 預設」事件列那條;WCAG 2.5.3)──
+  // 掛元件原始碼量(CUSTOM_TILE_HARNESS;展示的自訂方塊只開月檢視)。名稱讀瀏覽器的無障礙樹;時間那一段的期望值 = 同一筆事件用內建方塊時的名稱扣掉標題。
+  async customTileName(mutate) {
+    const root = resolveSourceRoot()
+    const [code, css] = await Promise.all([bundleDsHarness({ root, harness: CUSTOM_TILE_HARNESS, harnessName: 'calendar-custom-tile-harness.tsx' }), compileDsCss({ root, extraSources: [CUSTOM_TILE_HARNESS] })])
+    const own = await context.newPage()
+    try {
+      await mountHarness(own, code, '#ready')
+      await own.addStyleTag({ content: css })
+      const client = await context.newCDPSession(own)
+      await client.send('Accessibility.enable')
+      const still = () => own.evaluate(() => new Promise((res) => { let i = 0; const f = () => (++i >= 8 ? res() : requestAnimationFrame(f)); requestAnimationFrame(f) }))
+      const axNames = async (scope) => {
+        const names = {}
+        for (const id of ['full', 'timed', 'icon', 'part']) {
+          const { result } = await client.send('Runtime.evaluate', { expression: `document.querySelector(${JSON.stringify(`${scope} [data-calendar-event-id="${id}"]`)})` })
+          if (result.objectId) names[id] = (await client.send('Accessibility.getPartialAXTree', { objectId: result.objectId, fetchRelatives: false })).nodes[0]?.name?.value ?? ''
+        }
+        return names
+      }
+      const scene = async (view, custom) => {
+        await own.evaluate((x) => window.__scene(x), { view: view === 'more' ? 'month' : view, custom, height: view === 'more' ? 420 : 900 })
+        await still()
+        let scope = '#ready'
+        if (view === 'more') {
+          await own.locator('[data-calendar-more="2026-07-15"]').click()
+          scope = '[data-calendar-more-list]'
+          await own.waitForSelector(`${scope}[data-state="open"]`, { timeout: 5000 })
+          await still()
+        }
+        if (custom && mutate?.dom) await own.evaluate(mutate.dom)
+        return axNames(scope)
+      }
+      const TITLE = { full: '資料庫遷移', timed: '憑證到期更換', icon: '說明中心校對', part: '退款爭議' }
+      const LABEL = { full: 'P1 OPS-142 資料庫遷移', timed: 'P2 OPS-151 憑證到期更換', icon: '說明中心校對', part: '急件 退款爭議' }
+      const bad = { full: [], timed: [], icon: [], part: [] }, seen = []
+      const VIEWS = { month: '月', week: '週', day: '日', agenda: '議程', more: '「+N」清單' }
+      const compare = (where, builtIn, got, labels, ids) => {
+        for (const id of ids) {
+          if (!builtIn[id]?.startsWith(`${TITLE[id]}，`)) { instrumentFails.push({ cell: 'CN', detail: `${where}:內建方塊「${TITLE[id]}」的名稱是「${builtIn[id]}」,推不出時間那一段` }); continue }
+          const want = labels[id] + builtIn[id].slice(TITLE[id].length)
+          seen.push(want)
+          if (got[id] !== want) bad[id].push(`${where}「${got[id]}」(應為「${want}」)`)
+        }
+      }
+      for (const [view, where] of Object.entries(VIEWS)) {
+        const builtIn = await scene(view, false), got = await scene(view, true)
+        compare(where, builtIn, got, LABEL, Object.keys(TITLE))
+        if (view !== 'month') continue
+        // 內容自己更新(產品元件的 state,Calendar 沒有重畫)→ 名稱跟著變
+        await own.evaluate(() => window.__relabel('已結案')); await still()
+        if (mutate?.dom) await own.evaluate(mutate.dom)
+        compare('月,內容自己更新後', builtIn, await axNames('#ready'), { part: '已結案 退款爭議' }, ['part'])
+      }
+      check('CN1', bad.full.length + bad.timed.length === 0, [...bad.full, ...bad.timed].join(';') || `月 / 週 / 日 / 議程 /「+N」清單的名稱 = 方塊上的字 + 時間,例「${seen[0]}」「${seen[1]}」`)
+      check('CN2', bad.icon.length === 0, bad.icon.join(';') || '方塊只有圖:五個地方都是「標題，時間」')
+      check('CN3', bad.part.length === 0, bad.part.join(';') || '方塊沒寫出標題:五個地方都是「看得到的字 標題，時間」,內容自己更新後名稱跟著變')
+    } finally { await own.close() }
   },
   // ── renderEventTile 回傳過大的內容(calendar.tsx MonthEventPieceShell 的 overflow-clip;2026-11-25 規格核對必修)──
   // 格子只裁上下、不裁左右(讓長條畫過去),所以「一段事件不畫出自己的外形」由外層負責。情境(不是突變,正式跑與 selftest 一樣套):
@@ -4781,6 +4877,9 @@ const MUTANTS = [
   { name: '一段事件的外層不裁內容(自訂內容畫到下一列與隔壁格)', block: 'customTile', expect: ['CT1', 'CT2'], css: '[data-calendar-covers] { overflow: visible !important; }' },
   // 裁切連焦點框一起裁掉(clip-path 會裁到元素自己的 outline;overflow 不會)
   { name: '外層的裁切連焦點框一起裁掉', block: 'customTile', expect: ['CT3'], css: '[data-calendar-covers] { clip-path: inset(0) !important; }' },
+  // 自訂方塊的名稱(CN):改回只有標題與時間(2026-12-29 前)→ 方塊上的優先度、編號念不到
+  { name: '自訂方塊的名稱只有標題與時間', block: 'customTileName', expect: ['CN1', 'CN3'], dom: () => { for (const el of document.querySelectorAll('[data-calendar-event-id][aria-label]')) el.setAttribute('aria-label', el.getAttribute('aria-label').replace(/^(P\d OPS-\d+|急件|已結案) /u, '')) } },
+  { name: '自訂方塊只有圖時名稱沒有標題', block: 'customTileName', expect: ['CN2'], dom: () => { for (const el of document.querySelectorAll('[data-calendar-event-id="icon"]')) el.setAttribute('aria-label', el.getAttribute('aria-label').replace('說明中心校對', '')) } },
   // 事件的兩種長相(AP / MX / NE / RO / TF / NT / CR;2026-11-25 事件長相那一包)
   { name: '全天長條帶回左側 3px 色條(2026-11-25 前的長相)', block: 'looks', expect: ['AP1'], css: '[data-calendar-covers] > :first-child:not(:has([data-calendar-accent])) { border-left: 3px solid var(--color-yellow-6) !important; }' },
   { name: '有時段列有底(改回淡底)', block: 'looks', expect: ['AP2'], css: '[data-calendar-covers] > :first-child:has([data-calendar-accent]) { background-color: var(--color-blue-1) !important; }' },

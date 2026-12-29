@@ -73,7 +73,7 @@ interface CalendarMonthGridProps {
   dayStopOf: (cell: HTMLElement) => HTMLElement | null
   dayStopByIso: (iso: string) => HTMLElement | null
   /** columns = 這一段橫跨幾欄(寬夠不夠寫時間);「+N」清單裡 = null,不看欄寬 */
-  eventText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null) => { time: string | null; name: string }
+  eventText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null) => { time: string | null; nameOf: (title: string) => string }
   look: EventLook
   detailOpenIn: (host: 'grid' | 'list', id: string) => boolean
   /** 「+N」清單開在哪一天(狀態在 Calendar 本體,理由見 calendar.tsx moreListDay) */
