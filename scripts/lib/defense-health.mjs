@@ -2971,6 +2971,7 @@ export const CI_COST_PR_RUNS = CI_COST_MAIN_RUNS
  * 這個 PR 的一輪比 main 長到幾倍才列到期。AI 推導,不是 user 定的值:main 上相鄰兩版的一輪差不到一成
  *(ci.yml「verify-browser-datatable」註記 run 51877931432 = 34.8 分,之後的 main 中位數 36.2 分),1.5 倍不會是機器忙閒造成的。
  */
+// @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md 「這個 PR 最慢的一輪到 main 的 1.5 倍就列」
 export const CI_COST_PR_RATIO = 1.5
 const median = (values) => { const sorted = values.filter(Number.isFinite).sort((a, b) => a - b); if (!sorted.length) return null; const mid = Math.floor(sorted.length / 2); return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2 }
 const minutesBetween = (from, to) => (to - from) / 60000

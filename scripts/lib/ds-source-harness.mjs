@@ -39,20 +39,6 @@ export function shardFromArgs(argv = process.argv) {
   return { k, n }
 }
 
-/**
- * `--untouched=<弄壞項 id>[,<id>…]`(只跟 --selftest 用):草稿 PR 那一輪這次改動碰不到、不用跑的那幾項(名單由 scripts/lib/ci-control-scope.mjs 算)。
- * 沒點到名的都跑,判定照舊:每一項都要剛好紅該紅的列;分片照留下來的那幾項重新分。沒給 → null = 全部跑。
- */
-export function untouchedFromArgs(known, argv = process.argv) {
-  const raw = argv.find((a) => a.startsWith('--untouched='))?.slice('--untouched='.length)
-  if (raw == null) return null
-  const ids = raw.split(',')
-  const gone = ids.filter((id) => !known.includes(id))
-  const alone = argv.includes('--selftest') && !argv.some((a) => a.startsWith('--only=') || a === '--version-dependent')
-  if (gone.length || !alone) { console.error(`✗ --untouched 不能這樣用:${gone.length ? `名單裡沒有 ${gone.join(' / ') || '(空的)'}` : '要跟 --selftest 一起,不能跟 --only / --version-dependent 一起'}`); process.exit(2) }
-  return new Set(ids)
-}
-
 /** 等證據的天花板(不是「已發生」的代理):超過就是儀器失效 */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限取 10000 毫秒」
 export const WAIT_CAP_MS = 10_000

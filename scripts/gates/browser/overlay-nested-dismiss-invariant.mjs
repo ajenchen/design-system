@@ -159,7 +159,6 @@ import {
   replaceOnce,
   resolveSourceRoot,
   shardFromArgs,
-  untouchedFromArgs,
 } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 import { holdForKey, listenNow, mustBeHeld } from '../../lib/key-in-gap.mjs'
@@ -2479,7 +2478,7 @@ const OPEN_ROWS = [
   openRow('O-dialog-code-popover', 'dialog-code-popover', '對話框裡由程式打開的面板剛掛上就按 Esc', ['程式'], ['面板']),
   openRow('O-dialog-date', 'dialog-date', '對話框裡的日期剛打開就按 Esc', ['欄位'], []),
 ].map(blockedIsRed)
-const NOT_REJUDGED = MUTANTS.find((m) => m.id === 'esc-layers-not-rejudged')
+const NOT_REJUDGED = (({ file, apply }) => ({ file, apply }))(MUTANTS.find((m) => m.id === 'esc-layers-not-rejudged'))
 const OPEN_MUTANTS = [
   { id: 'outside-after-close', group: 'outside', what: '已經在關,產品的「框外」回呼還是照叫:送出後跳出「要放棄修改嗎?」(修前)', file: 'lib/outside-while-open.ts', red: [...['no-preference', 'reduce'].flatMap((motion) => ['對話框', '側板', '小面板', '選單', '檢視器'].map((kind) => outsideRow(motion, kind).id)), 'O-outside-press'],
     apply: (src) => replaceOnce(src, /if \(node\?\.dataset\.state === 'closed' && /, 'if (false && ') },
@@ -2622,7 +2621,7 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /stray = target !== first && target/, 'stray = !target.contains(first!) && target') },
   { id: 'dbl-asked-late', group: 'dbl', what: '第一下在不在這一層裡,到第二下才問(點字變輸入框之後問不到,對話框裡點兩下選不到字)', file: 'lib/press-run.ts', red: ['O-dbl-word'],
     apply: (src) => replaceOnce(src, /!path\.includes\(layer\)/, '!layer.contains(first!)') },
-  { id: 'open-layers-not-rejudged', group: 'open', what: 'Esc 交給各層之前不請它們重判誰是最上層(修前:剛打開那一刻上下兩層同時在聽)', file: 'lib/overlay-escape.ts', apply: NOT_REJUDGED.apply, red: OPEN_ROWS.filter((row) => row.group === 'open').map((row) => row.id) },
+  { id: 'open-layers-not-rejudged', group: 'open', what: 'Esc 交給各層之前不請它們重判誰是最上層(修前:剛打開那一刻上下兩層同時在聽)', ...NOT_REJUDGED, red: OPEN_ROWS.filter((row) => row.group === 'open').map((row) => row.id) },
   { id: 'open-next-key-eaten', group: 'next', what: '只給浮層的那支一次性監聽不認是不是同一下', file: 'lib/overlay-escape.ts', red: ['O-next-key-kept'],
     apply: (src) => replaceOnce(src, /if \(again === event\) again\.stopPropagation\(\)/, 'again.stopPropagation()') },
   { id: 'late-layer-closed', group: 'next', what: '補派的那一下不看按下時開著哪幾層:後來才打開的那一層被關掉(修前)', file: 'lib/overlay-escape.ts', red: ['O-late-layer', 'O-late-control'],
@@ -2637,15 +2636,10 @@ const OPEN_MUTANTS = [
 const openLaunch = () => launchBrowserOrSkip({ args: ['--disable-lcd-text'] }, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' })
 // 這一段的突變比 CI 的片數少:只分在前幾片(第 0 片跑現行原始碼,其餘每片至少一個突變),多出來的片明講不跑,其他段照跑。
 // 夾錯了照樣會紅:分到空的那一片 runSourceRows 報儀器失效
-/** 草稿 PR 那一輪只跑這次改動碰得到的那幾項(`--untouched=`,兩份名單合在一起點);null = 全部 */
-const UNTOUCHED = untouchedFromArgs([...MUTANTS, ...OPEN_MUTANTS].map((m) => m.id))
-const MINE = UNTOUCHED ? MUTANTS.filter((m) => !UNTOUCHED.has(m.id)) : MUTANTS
-const OPEN_MINE = UNTOUCHED ? OPEN_MUTANTS.filter((m) => !UNTOUCHED.has(m.id)) : OPEN_MUTANTS
-if (UNTOUCHED) console.log(`· 這一輪只跑改動碰得到的 ${MINE.length + OPEN_MINE.length} / ${MUTANTS.length + OPEN_MUTANTS.length} 個突變(合併前與夜間照跑全部)`)
-const OPEN_SHARD = SHARD && { k: SHARD.k, n: Math.min(SHARD.n, OPEN_MINE.length + 1) }
+const OPEN_SHARD = SHARD && { k: SHARD.k, n: Math.min(SHARD.n, OPEN_MUTANTS.length + 1) }
 const OPEN_HERE = !OPEN_SHARD || OPEN_SHARD.k < OPEN_SHARD.n
-if (!OPEN_HERE) console.log(`· overlay-nested-dismiss 剛打開就按 Esc:分片 ${SHARD.k}/${SHARD.n} 不跑這一段(${OPEN_MINE.length} 個突變只分在第 0–${OPEN_SHARD.n - 1} 片)`)
-if (!ONLY && !VERSION_DEPENDENT && OPEN_HERE && await runSourceRows({ name: 'overlay-nested-dismiss 剛打開就按 Esc', harness: OPEN_HARNESS, rows: OPEN_ROWS, mutants: OPEN_MINE, all: OPEN_MUTANTS, selftest: SELFTEST, shard: OPEN_SHARD, launch: openLaunch })) process.exitCode = 1
+if (!OPEN_HERE) console.log(`· overlay-nested-dismiss 剛打開就按 Esc:分片 ${SHARD.k}/${SHARD.n} 不跑這一段(${OPEN_MUTANTS.length} 個突變只分在第 0–${OPEN_SHARD.n - 1} 片)`)
+if (!ONLY && !VERSION_DEPENDENT && OPEN_HERE && await runSourceRows({ name: 'overlay-nested-dismiss 剛打開就按 Esc', harness: OPEN_HARNESS, rows: OPEN_ROWS, mutants: OPEN_MUTANTS, selftest: SELFTEST, shard: OPEN_SHARD, launch: openLaunch })) process.exitCode = 1
 
 let browser
 const laneBrowsers = []
@@ -2672,10 +2666,10 @@ try {
     const withBaseline = !SHARD || SHARD.k === 0
     if (!withBaseline) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟仍量全部列,紅的列必須剛好等於 expectRed`)
     const covered = new Set()
-    const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : VERSION_DEPENDENT ? MUTANTS.filter((m) => m.versionDependent) : MINE)
+    const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : VERSION_DEPENDENT ? MUTANTS.filter((m) => m.versionDependent) : MUTANTS)
       // 從最後一片往前分:除不盡多出來的突變落在後面幾片,不落在還要跑基準的第 0 片
-      .filter((m) => !SHARD || (ONLY ? MUTANTS : MINE).indexOf(m) % SHARD.n === SHARD.n - 1 - SHARD.k)
-    if (!RUN.length && !(UNTOUCHED && SHARD)) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
+      .filter((m) => !SHARD || MUTANTS.indexOf(m) % SHARD.n === SHARD.n - 1 - SHARD.k)
+    if (!RUN.length) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
     if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
     // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)
     const envs = [...new Set(RUN.map((m) => m.env).filter(Boolean))]
@@ -2739,7 +2733,7 @@ try {
       if (phantom.length) problems.push(`突變的 expectRed 寫了不是契約列的 ${phantom.join(' / ')}(列名改了沒跟上,或把對照列當契約)`)
     }
     if (ONLY) problems.push(`只跑了 --only 指名的 ${RUN.length} 個突變(除錯用):這一趟不算 selftest 通過`)
-    else if (!SHARD && !VERSION_DEPENDENT && !UNTOUCHED) {
+    else if (!SHARD && !VERSION_DEPENDENT) {
       const uncovered = contractIds.filter((id) => !covered.has(id))
       if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     }

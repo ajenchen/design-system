@@ -11,8 +11,8 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
 import { importClosure } from '../../gates/static/ci-steps-for-changes.mjs'
-import { CONTROL_SCOPE_ENV, commandToRun, commandsOfLine, controlScope, rewriteControls, scopeFromEnv, untouchedItems } from '../../lib/ci-control-scope.mjs'
-import { bundledSources, controlItems, controlTargets, DS_SOURCE } from '../../lib/ci-control-targets.mjs'
+import { CONTROL_SCOPE_ENV, commandToRun, commandsOfLine, controlScope, rewriteControls, scopeFromEnv } from '../../lib/ci-control-scope.mjs'
+import { controlTargets, DS_SOURCE } from '../../lib/ci-control-targets.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const A = 'scripts/gates/browser/a.mjs'
@@ -40,60 +40,6 @@ check('宣告的突變目標檔改了 → 照跑(檔名沒出現在程式碼也�
 check('推不出突變目標檔 → 照跑', () => assert.deepEqual(scope({ targetsOf: (g) => (g === A ? null : targets[g]) }), { [B]: 'judge' }))
 for (const file of ['package.json', 'package-lock.json', '.github/workflows/ci.yml', '.storybook/preview.tsx', 'packages/design-system/package.json']) check(`改到 ${file} → 一支都不略過`, () => assert.deepEqual(scope({ files: [PRODUCT, file] }), {}))
 check('讀不到閉包 → 照跑', () => assert.deepEqual(scope({ closureOf: () => [] }), {}))
-// ── 逐項判:名單很長的檢查只跑這次改動碰得到的那幾項 ──
-const src = (name) => `${DS_SOURCE}/${name}`
-const LIST = [
-  { id: 'tag-own', files: [src('components/Tag/tag.tsx')], rows: ['T1'] },
-  { id: 'tag-relay', files: [src('lib/relay.ts')], rows: ['T1', 'R1'] },
-  { id: 'card-own', files: [src('components/Card/card.tsx')], rows: ['C1'] },
-  { id: 'menu-own', files: [src('components/Menu/menu.tsx')], rows: ['M1'] },
-]
-const all = new Set([...LIST.flatMap((item) => item.files), src('lib/shared.ts'), src('components/Card/card-look.ts'), src('components/Rating/rating.tsx')])
-const untouched = (...names) => untouchedItems(LIST, names.map(src), all)
-check('逐項:改到的檔自己那幾項、跟它們有同一列該紅的都跑,其餘不跑', () => assert.deepEqual(untouched('components/Tag/tag.tsx'), ['card-own', 'menu-own']))
-check('逐項:改兩檔 → 兩邊碰得到的合起來', () => assert.deepEqual(untouched('components/Tag/tag.tsx', 'components/Card/card.tsx'), ['menu-own']))
-check('逐項:沒有一項宣告它、同一個元件資料夾有 → 用那幾項', () => assert.deepEqual(untouched('components/Card/card-look.ts'), ['tag-own', 'tag-relay', 'menu-own']))
-for (const name of ['lib/shared.ts', 'components/Rating/rating.tsx', 'styles/base.css']) check(`逐項:包進頁面、名單推不出誰碰得到的 ${name} → null(整支照跑)`, () => assert.equal(untouched(name), null))
-check('逐項:沒包進頁面的元件、文件 → 全部碰不到', () => assert.equal(untouched('components/Zzz/zzz.tsx', 'components/Tag/tag.spec.md').length, LIST.length))
-check('逐項:不知道包了什麼 → 沒宣告的一律 null', () => assert.equal(untouchedItems(LIST, [src('components/Zzz/zzz.tsx')], null), null))
-check('逐項:改哪一檔、該紅哪幾列讀不出來的 → 永遠跑;改到的那一項讀不出該紅哪幾列 → null', () => {
-  const odd = [...LIST, { id: 'no-file', files: null, rows: ['X1'] }, { id: 'no-rows', files: [src('components/Pop/pop.tsx')], rows: null }, { id: null, files: [src('components/Menu/menu.tsx')], rows: ['M1'] }]
-  assert.deepEqual(untouchedItems(odd, [src('components/Card/card.tsx')], all), ['tag-own', 'tag-relay', 'menu-own'])
-  assert.equal(untouchedItems(odd, [src('components/Pop/pop.tsx')], all), null)
-})
-{
-  const aware = 'const u = untouchedFromArgs(ids)'
-  const itemScope = (files, over = {}) => scope({ files, targetsOf: () => null, itemsOf: () => ({ items: LIST, spans: [], bundled: all }), readText: (f) => (f.startsWith('scripts/') ? { ...texts, [B]: aware, ...over.texts }[f] : over.gone ? undefined : ''), ...over.scope })
-  check('逐項:清單寫不用跑的那幾項;檢查自己讀不懂 --untouched= 的不逐項判', () => assert.deepEqual(itemScope([src('components/Tag/tag.tsx')]), { [B]: { untouched: ['card-own', 'menu-own'] } }))
-  check('逐項:全部碰不到 → 跟整支略過同一個做法', () => assert.deepEqual(itemScope([src('components/Zzz/zzz.tsx')]), { [B]: 'judge' }))
-  check('逐項:檢查或它 import 的程式改了、改到的檔刪掉了 → 整支照跑', () => {
-    assert.deepEqual(itemScope(['scripts/lib/m.mjs']), {})
-    assert.deepEqual(itemScope([src('components/Tag/tag.tsx')], { gone: true }), {})
-  })
-  check('逐項:名單以外的程式碼寫到改動的檔名 → 整支照跑', () => assert.deepEqual(itemScope([src('components/Tag/tag.tsx')], { texts: { [B]: `${aware}; read('tag.tsx')` } }), {}))
-  for (const mode of ['full', 'pre-merge']) check(`逐項:mode=${mode} 一項都不略過`, () => assert.deepEqual(itemScope([src('components/Tag/tag.tsx')], { scope: { mode } }), {}))
-}
-check('逐項:改寫後的指令留著原本的參數,接上不跑的那幾項', () => {
-  const { keep, skipped, partial } = JSON.parse(Buffer.from(/--instead=(\S+)/.exec(rewriteControls(`node ${B} --selftest --shard="$SHARD"`, { [B]: { untouched: ['a', 'b-c'] } }, scripts))[1], 'base64url').toString('utf8'))
-  assert.deepEqual([keep, skipped, partial.length], [[`node ${B} --selftest --shard="$SHARD" --untouched=a,b-c`], [], 1])
-})
-check('讀名單:import 進來的名單、map 展開的、三元的該紅列都讀得到;讀不懂的欄是 null', () => {
-  const files = { '/r/scripts/lib/x-mutants.mjs': "export const MUTANTS = [{ id: 'a', file: 'a.tsx', expectRed: ['A'] }, ...[['b', 'b.tsx']].map(([id, file]) => ({ id, file, expectRed: ['B'] })), { id: 'c', file: 'c.tsx', expectRed: k ? ['C'] : ['D'] }, { id: 'd', file: pick(), expectRed: ROWS }]" }
-  const gate = "import { MUTANTS } from '../../lib/x-mutants.mjs'\nmutantFor(r, m.file, f)"
-  const opts = { root: '/r', file: A, exists: () => true, read: (path) => { if (!(path in files)) throw new Error('ENOENT'); return files[path] } }
-  const read = controlItems(gate, opts)
-  assert.deepEqual(read.items, [{ id: 'a', files: [src('a.tsx')], rows: ['A'] }, { id: null, files: [src('b.tsx')], rows: ['B'] }, { id: 'c', files: [src('c.tsx')], rows: ['C', 'D'] }, { id: 'd', files: null, rows: null }])
-  assert.equal(read.spans[0].file, 'scripts/lib/x-mutants.mjs')
-  assert.equal(controlItems(gate.replace('x-mutants', 'gone'), opts), null)
-  assert.equal(controlTargets("import { MUTANTS } from '../../lib/x-mutants.mjs'"), null)
-})
-check('包進頁面的原始碼:一路跟著 import;找不到檔 → null', () => {
-  const files = { [src('a.tsx')]: "import { b } from './b' // from './none'", [src('b.ts')]: "export * from '@/design-system/c'", [src('c.ts')]: '' }
-  const opts = { root: '', exists: (path) => path in files, read: (path) => files[path] }
-  assert.deepEqual([...bundledSources("import x from '@/design-system/a'", opts)].sort(), Object.keys(files).sort())
-  assert.equal(bundledSources("import x from '@/design-system/gone'", opts), null)
-})
-
 check('npm 別名展開、參數接在最後一支', () => assert.deepEqual(commandsOfLine('npm run test:a -- --shard=0/2', scripts), [`node ${A}`, `node ${A} --selftest --shard=0/2`]))
 
 const decode = (line) => JSON.parse(Buffer.from(/--instead=(\S+)/.exec(line)[1], 'base64url').toString('utf8'))
@@ -173,38 +119,6 @@ for (const [why, text] of [
   check(`真 ci.yml:${byTarget.size} 個突變目標檔逐個改,宣告它的那幾支都照跑`, () => {
     const leaks = [...byTarget].flatMap(([file, owners]) => { const skipped = real([file]); return owners.filter((gate) => skipped[gate]).map((gate) => `${gate} ← ${file}`) })
     assert.deepEqual(leaks, [])
-  })
-  // 逐項判的兩支,拿真的名單比:每一支原始碼改了,宣告它的、跟它們同一列該紅的,一項都不准漏
-  const names = ['escape-and-focus-contract', 'overlay-nested-dismiss'].map((name) => `scripts/gates/browser/${name}-invariant.mjs`)
-  const itemsOf = (gate) => once(`i:${gate}`, () => controlItems(readText(gate), { root: ROOT, file: gate }))
-  const { MUTANTS } = await import('../../lib/escape-and-focus-mutants.mjs')
-  check(`真的焦點名單:逐項讀到的 ${itemsOf(names[0]).items.length} 筆跟執行時的 ${MUTANTS.length} 個對得上(檔、該紅的列)`, () => {
-    const read = new Map(itemsOf(names[0]).items.filter((item) => item.id).map((item) => [item.id, item]))
-    const wrong = MUTANTS.filter((m) => read.has(m.id) && (!read.get(m.id).files?.includes(src(m.file)) || m.expectRed.some((row) => !read.get(m.id).rows?.includes(row))))
-    assert.deepEqual(wrong.map((m) => m.id), [])
-    // 沒讀到 id 的(map 展開)永遠跑;它們改的檔也要在名單裡
-    const known = new Set(itemsOf(names[0]).items.flatMap((item) => item.files ?? []))
-    assert.deepEqual(MUTANTS.filter((m) => !known.has(src(m.file))).map((m) => m.id), [])
-    assert.ok(read.size > MUTANTS.length * 0.9, `${read.size} / ${MUTANTS.length}`)
-  })
-  const leaksOf = (pick) => [...new Set(MUTANTS.map((m) => m.file))].flatMap((file) => {
-    const skipped = new Set(pick(itemsOf(names[0]).items, [src(file)], itemsOf(names[0]).bundled) ?? [])
-    const rows = new Set(MUTANTS.filter((m) => m.file === file).flatMap((m) => m.expectRed))
-    return MUTANTS.filter((m) => skipped.has(m.id) && (m.file === file || m.expectRed.some((row) => rows.has(row)))).map((m) => `${m.id} ← ${file}`)
-  })
-  check('真的焦點名單:每一個目標檔逐個改,該跑的一項都沒漏', () => assert.deepEqual(leaksOf(untouchedItems), []))
-  check('對照:判法漏掉「同一列該紅的別項」、或漏掉自己那一檔的一項 → 上面那條會紅', () => {
-    const ownOnly = (items, files) => items.filter((item) => item.id && !item.files?.includes(files[0])).map((item) => item.id)
-    assert.ok(leaksOf(ownOnly).length > 0)
-    const oneLess = (items, files, bundled) => { const skip = untouchedItems(items, files, bundled); return skip && files[0] === src('components/Dialog/dialog.tsx') ? [...skip, items.find((item) => item.id && item.files?.includes(files[0])).id] : skip }
-    assert.equal(leaksOf(oneLess).length, 1)
-  })
-  check('真 ci.yml:只改 Dialog 或 DataTable,焦點那支真的少跑、沒整支略過;不相干的檔兩支都不跑弄壞項;改名單或共用工具兩支都照跑全部', () => {
-    const items = (files) => controlScope({ mode: 'selective', run: Object.keys(ci.jobs), files, doc: ci, scripts: aliases, closureOf, readText, targetsOf, itemsOf })
-    for (const file of ['components/Dialog/dialog.tsx', 'components/DataTable/data-table.tsx']) assert.ok(items([src(file)])[names[0]].untouched.length > MUTANTS.length / 2, file)
-    assert.ok(items([src('components/Dialog/dialog.tsx')])[names[1]].untouched.length > 0)
-    for (const file of ['scripts/lib/ds-source-harness.mjs', 'scripts/lib/escape-and-focus-mutants.mjs']) assert.equal(items([file])[names[0]], undefined, file)
-    assert.equal(items(['scripts/lib/ds-source-harness.mjs'])[names[1]], undefined)
   })
   for (const [gate, file] of [['link-input-clear', 'components/LinkInput/link-input.tsx'], ['dialog-width', 'components/Dialog/dialog.tsx'], ['overlay-height-cap', 'tokens/elevation/overlay-geometry.ts'], ['textarea-fill-height', 'components/Textarea/textarea.tsx']]) {
     check(`改打包後的檔的 ${gate}:改 ${file.split('/').pop()} 照跑`, () => {

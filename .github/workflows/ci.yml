@@ -54,7 +54,7 @@ jobs:
       verified-base: ${{ steps.select.outputs.verified-base }}
       prior: ${{ steps.select.outputs.prior }}
       skip-names: ${{ steps.select.outputs.skip-names }}
-      # 草稿依改動那一輪可以不跑的對照組,整支或其中幾項(scripts/lib/ci-control-scope.mjs);其他輪次是空物件
+      # 草稿依改動那一輪可以不跑的對照組(scripts/lib/ci-control-scope.mjs);其他輪次是空物件
       controls: ${{ steps.select.outputs.controls }}
     steps:
       - name: Checkout reviewed source
