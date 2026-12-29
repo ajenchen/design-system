@@ -68613,8 +68613,8 @@
       "title": "長條與散佈圖用 Cell 逐條換色時,提示框的色點跟圖上不同色",
       "rootCause": "chart-tooltip-dot-ignores-cell-fill",
       "valueGate": "recordOnly",
-      "status": "done",
-      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-29 說該修的修完再發版,所以這一版再試一次,收掉了",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.168(只記)。這一版已修好,紀錄先留著,開下一版的第一步改排。原本排 0.1.0-beta.169,當時試過兩種都收不了;這一版換一種做法收掉了",
       "suggestion": "packages/design-system/src/components/Chart/chart.tsx 的 markChart 與 ChartTooltipContent",
       "evidence": [
         "2026-12-26 找同一種寫法時找到",
@@ -68625,8 +68625,7 @@
         "照系列色的還有兩種:花紋(url)畫不進色點;把圖形包進自己的元件,看不到裡面的 Cell。都跟 0.1.0-beta.167 一樣",
         "體積:Chart 上限沒有動"
       ],
-      "verifiedAt": "c31c1d5e1",
-      "doneRef": "0.1.0-beta.168"
+      "verifiedAt": "c31c1d5e1"
     },
     {
       "id": "BL-1402",
