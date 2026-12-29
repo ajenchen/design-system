@@ -7,7 +7,7 @@
       "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md(元件與範例的母集)",
       "產品端:@qijenchen/design-system/ds-story-manifest.json(範本 README「Before composing a DS component」)"
     ],
-    "generatedAt": "2026-12-29T09:56:36.391Z"
+    "generatedAt": "2026-12-29T11:04:14.142Z"
   },
   "components": {
     "accordion": {
@@ -912,6 +912,7 @@
           "design-system-components-field-展示--label-action-geometry",
           "design-system-components-field-展示--state-cascade",
           "design-system-components-field-展示--value-instead-of-control",
+          "design-system-components-field-展示--disabled-placeholder",
           "design-system-components-field-展示--horizontal",
           "design-system-components-field-展示--horizontal-label-alignment",
           "design-system-components-field-展示--mixed-control-alignment",
@@ -1952,5 +1953,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1003
+  "totalStories": 1004
 }

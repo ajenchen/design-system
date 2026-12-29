@@ -196,13 +196,13 @@ The upgrade transaction does not edit product files. Make these changes in the u
 1. **Move `vite` to 6.4.6.** Until then `npm run setup:all` stops with `npm audit contains an unremediated critical finding:vite` and prints the command for your repository. It has to cover the root and every app that declares `vite` at once, for example `npm install --save-exact --save-dev --workspace=apps/template --workspace=apps/<app> --include-workspace-root vite@6.4.6`. Do not follow npm's own suggestion to run `npm audit fix --force`: it changes the npm version that the design system pins, and `setup:all` then stops.
 2. **Add the third-party notices plugin** to each app's `vite.config.ts` ("Check the product build after an upgrade" below). Without it `audit:a11y` fails with `third-party-notices`.
 3. **Make truncated header titles readable.** `lint:imports` reports `truncated-label` for a header title that has `truncate` and no way to read the full text. Import `TruncatedText` from `@qijenchen/design-system`, replace `truncate` with a minimum width, and wrap the text: `<h1 className="text-body-lg font-medium flex-1 min-w-40"><TruncatedText display="block">{title}</TruncatedText></h1>`. Without the minimum width the title pushes the header wider instead of being shortened.
-4. **Add 18 labels and remove 1 if you maintain a complete label catalog**, that is, an object that ends with `satisfies I18nLabelCatalog`. Products that use `EN_US_LABELS`, the built-in Traditional Chinese, or only a few labels (`I18nLabels`) change nothing. Delete `close` from `date-picker`. TypeScript reports the missing labels in two rounds: first the ones that belong to eight existing components, then `slider`, `sortable-list`, `split-button`, and `toolbar`. Copy your language from the block below and merge each entry into the component of the same name.
+4. **Add 20 labels and remove 1 if you maintain a complete label catalog**, that is, an object that ends with `satisfies I18nLabelCatalog`. Products that use `EN_US_LABELS`, the built-in Traditional Chinese, or only a few labels (`I18nLabels`) change nothing. Delete `close` from `date-picker`. TypeScript reports the missing labels in two rounds: first the ones that belong to eight existing components, then `slider`, `sortable-list`, `split-button`, and `toolbar`. Copy your language from the block below and merge each entry into the component of the same name.
 5. **Update tests that find an upload button by its full accessible name.** Inside a `Field`, the name of `FileUpload` is now the field label followed by the button text, for example `CSV file Choose file`.
 
 ```ts
 export const zhHant = {
   'boolean-value': { mixed: '部分勾選' },
-  calendar: { toolbar: '行事曆工具列' },
+  calendar: { toolbar: '行事曆工具列', toolbarMoreApplied: (label, applied) => `${label}（已套用：${applied.join('、')}）` },
   'data-table': { cellErrorCount: (count) => `${count} 格有錯`, rowLevel: (level) => `第 ${level} 層` },
   'date-picker': { today: '今天' },
   'file-viewer': { imageLoadFailed: '圖片載入失敗。請下載後檢視。', imageLoadFailedNoDownload: '圖片載入失敗。', previewUnavailableNoDownload: (mimeType) => `無法在瀏覽器中預覽此檔案類型（${mimeType}）。` },
@@ -212,12 +212,12 @@ export const zhHant = {
   'sortable-list': { locked: '已鎖定' },
   'split-button': { more: '更多選項' },
   'time-picker': { nowDisabledReason: '現在的時間不可選' },
-  toolbar: { more: '更多操作' },
+  toolbar: { more: '更多操作', moreApplied: (label, applied) => `${label}（已套用：${applied.join('、')}）` },
 }
 
 export const zhHans = {
   'boolean-value': { mixed: '部分选中' },
-  calendar: { toolbar: '日历工具栏' },
+  calendar: { toolbar: '日历工具栏', toolbarMoreApplied: (label, applied) => `${label}（已应用：${applied.join('、')}）` },
   'data-table': { cellErrorCount: (count) => `${count} 个单元格有错误`, rowLevel: (level) => `第 ${level} 层` },
   'date-picker': { today: '今天' },
   'file-viewer': { imageLoadFailed: '图片加载失败。请下载后查看。', imageLoadFailedNoDownload: '图片加载失败。', previewUnavailableNoDownload: (mimeType) => `无法在浏览器中预览此文件类型（${mimeType}）。` },
@@ -227,12 +227,12 @@ export const zhHans = {
   'sortable-list': { locked: '已锁定' },
   'split-button': { more: '更多选项' },
   'time-picker': { nowDisabledReason: '当前时间不可选' },
-  toolbar: { more: '更多操作' },
+  toolbar: { more: '更多操作', moreApplied: (label, applied) => `${label}（已应用：${applied.join('、')}）` },
 }
 
 export const ja = {
   'boolean-value': { mixed: '一部選択' },
-  calendar: { toolbar: '予定表のツールバー' },
+  calendar: { toolbar: '予定表のツールバー', toolbarMoreApplied: (label, applied) => `${label}（適用中：${applied.join('、')}）` },
   'data-table': { cellErrorCount: (count) => `${count} 個のセルにエラーがあります`, rowLevel: (level) => `レベル ${level}` },
   'date-picker': { today: '今日' },
   'file-viewer': { imageLoadFailed: '画像を読み込めませんでした。ダウンロードして表示してください。', imageLoadFailedNoDownload: '画像を読み込めませんでした。', previewUnavailableNoDownload: (mimeType) => `このファイルの種類（${mimeType}）はブラウザーでプレビューできません。` },
@@ -242,12 +242,12 @@ export const ja = {
   'sortable-list': { locked: 'ロック済み' },
   'split-button': { more: 'その他のオプション' },
   'time-picker': { nowDisabledReason: '現在の時刻は選択できません' },
-  toolbar: { more: 'その他の操作' },
+  toolbar: { more: 'その他の操作', moreApplied: (label, applied) => `${label}（適用中：${applied.join('、')}）` },
 }
 
 export const de = {
   'boolean-value': { mixed: 'Teilweise ausgewählt' },
-  calendar: { toolbar: 'Kalendersymbolleiste' },
+  calendar: { toolbar: 'Kalendersymbolleiste', toolbarMoreApplied: (label, applied) => `${label} (angewendet: ${applied.join(', ')})` },
   'data-table': { cellErrorCount: (count) => (count === 1 ? '1 Zelle enthält einen Fehler' : `${count} Zellen enthalten Fehler`), rowLevel: (level) => `Ebene ${level}` },
   'date-picker': { today: 'Heute' },
   'file-viewer': { imageLoadFailed: 'Das Bild konnte nicht geladen werden. Zum Ansehen herunterladen.', imageLoadFailedNoDownload: 'Das Bild konnte nicht geladen werden.', previewUnavailableNoDownload: (mimeType) => `Für diesen Dateityp (${mimeType}) ist im Browser keine Vorschau möglich.` },
@@ -257,7 +257,7 @@ export const de = {
   'sortable-list': { locked: 'Gesperrt' },
   'split-button': { more: 'Weitere Optionen' },
   'time-picker': { nowDisabledReason: 'Die aktuelle Uhrzeit ist nicht verfügbar' },
-  toolbar: { more: 'Weitere Aktionen' },
+  toolbar: { more: 'Weitere Aktionen', moreApplied: (label, applied) => `${label} (angewendet: ${applied.join(', ')})` },
 }
 ```
 

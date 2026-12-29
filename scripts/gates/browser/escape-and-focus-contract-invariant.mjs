@@ -9557,7 +9557,8 @@ try {
       .filter((m) => !picked || picked.get(m) === SHARD.k)
       // 久的先跑,免得最長的那一個留到最後、其他 lane 空等
       .sort((a, b) => secsOf(b) - secsOf(a))
-    if (!RUN.length && !CHANGED) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
+    // 第 0 片帶一趟完整判定,片數多時那一趟就占滿它的時間、分不到突變:照樣量得到東西
+    if (!RUN.length && !CHANGED && SHARD?.k !== 0) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
     if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
     // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)
     const envs = [...new Set(RUN.map((m) => m.env).filter(Boolean))]
