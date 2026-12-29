@@ -34112,6 +34112,19 @@
           "at": "2026-12-29T03:24:32.113Z"
         },
         {
+          "pkg": "bugs168z",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"pkg":"bugs168v","decision":"點旁邊問「要放棄修改?」、選留下來,焦點回到剛才在寫的那一欄","shown":"看過:成品頁第 102 件「寫到一半不小心點到旁邊」的前後對照圖","quote":"可以","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T03:31:54Z(comment ae7a364a-3aa7-4223-b32c-e0f0ed6c357f,整則;留在第 102 件的圖上)"},{"pkg":"bugs168v","decision":"按標籤或附件的 × 後先問、選取消,焦點留在原本那顆 ×","shown":"看過:成品頁第 103 件「按 × 之後又選取消」的前後對照圖","quote":"可以","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T03:32:53Z(comment 68cfcd61-e71c-4df3-a918-3ef19c3a266b,整則;留在第 103 件的圖上)"},{"decision":"刪掉一項後產品把整份清單重新給一次、每一項都換了編號,焦點接到同一個位置的那一項","shown":"還沒:以前焦點跑到上傳區、清單外框或頁面最前面","item":"BL-1450","ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md 「新清單也沒有接得住的才用退路【AI 推導】」"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":1},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只補登推導與待辦的證據,沒有核對報告)"},
+          "at": "2026-12-29T04:45:20.365Z"
+        },
+        {
           "pkg": "bulkbar",
           "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"滿足","G7":"滿足","G8":"滿足","G9":"滿足","G10":"不適用","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"滿足","G16":"滿足","G17":"不適用","G18":"滿足"},
           "items": {},
