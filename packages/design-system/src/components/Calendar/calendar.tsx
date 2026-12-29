@@ -532,6 +532,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     viewSwitchMenuName: labels.viewSwitchMenu(viewName[view]),
     titleMinWidth,
     moreLabel: labels.toolbarMore,
+    moreAppliedLabel: labels.toolbarMoreApplied,
   }
   // 週檢視星期列的日期鈕:有開日檢視(而且沒停用,BL-096)才是按鈕,點了切到那一天的日檢視(D19)
   const goToDay = view === 'week' && enabledViews.includes('day')

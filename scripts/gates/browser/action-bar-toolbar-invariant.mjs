@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「可壓縮的項目一律**先縮到下限,操作群的按鈕才收**;按鈕收到第幾階只看列寬,與項目內容(標題、下拉的值)長短無關」
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「只要有任何一項套用著,收合鈕就用跟那一項攤開時同一個按下的樣子」
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**全部放得下時不出觸發鈕、不替它留位**」
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**每一顆能收成圖示的都收成圖示之後**,才把它們依 `priority` 收進「…」」
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**預設接口 = `./toolbar.tsx` `Toolbar`(2026-12-19 BL-633)**:產品只給「有哪些按鈕(`ToolbarGroup` 分群、`ToolbarItem`)、誰先收(`priority`)、收起時在選單裡顯示什麼(`menuItem`)」,下面這一段的量法、觸發鈕、選單、群組之間的分隔線(第五節)、沒有觸發鈕的組整組收起時那條線一起藏、整條一個 Tab 停點(`keyboard-model-canonical.md`「工具列:整條一站 + ← →」)都由它做,不新訂行為;末端 / 群組溢出照第六節「判斷標準」由「有沒有任何一組給 `overflow`」決定。」
@@ -62,6 +63,7 @@
  *   (6) 兩則資料表整頁示範(2026-12-29):連下限都放不下時次要的收進末端「⋯」—— 看得見的按鈕一行不折行、離搜尋框至少一個 loose、最後一顆不凸出、這一列與整頁都不左右捲、
  *       帶字的主按鈕一直都在、搜尋框縮到下限之前不收;320 與 360 兩格一定要量到有收。對照組:操作群外層 `flex-shrink: 0`(2026-12-29 前的寫法)→ (6) 紅;
  *   (7) 收進「⋯」的篩選 / 排序 / 欄位顯示,選了打開同一個面板、右緣對齊「⋯」、在它下面、按 Esc 焦點回「⋯」;看板工具列(篩選、排序)把那一列壓到 220 量同一條,並驗那一列不溢出。對照組:打開前拿掉「⋯」的記號 → 每一次都紅。
+ *   (8) 收進「⋯」的排序套用了,「⋯」變成按下的樣子、名稱說出「排序」;沒套用、或放寬到排序回到列上時是平常的樣子。對照組:套用後拿掉按下的樣子 → 紅
  * 空間夠(內容寬 ≥ 下限 + gap + 操作群寬)時 (1)(2)(3)(4) 全部必成立;空間連下限都放不下時(操作鈕多的列在極窄寬度)
  * 只驗 (3) 下限守住與 (4) 不超過上限,並把該格印成「已知極窄極限」(不算失敗、也不靜默 —— action-bar.spec.md 七:本輪不收合搜尋框)。
  * 對照組(--selftest,四組各跑一輪、各自必紅;第三組 = 操作群外層不准縮 → (6)、第四組 = 操作群折成兩行 → (6)):
@@ -1862,6 +1864,34 @@ async function measurePanels(broken = false) {
   }
   return out
 }
+const MARK_CELLS = 3
+/** (8) 收進「⋯」的排序套用了 →「⋯」變成按下的樣子、名稱說出「排序」;沒套用、或排序回到列上 → 平常的樣子。`broken` = 套用後把按下的樣子拿掉 */
+async function measureMark(broken = false) {
+  const id = STORIES.find((s) => /--with-bulk-actions$/u.test(s)), out = []
+  if (!id) { instrumentFails.push({ cell: '「⋯」的已套用標示', detail: '找不到示範 story' }); return out }
+  const bar = '[data-toolbar-actions] [data-toolbar]'
+  const PLAIN = '更多操作|null', MARKED = '更多操作(已套用:排序)|true'
+  const read = (b) => { const more = document.querySelector(`${b} [data-toolbar-trigger]`); return `${more?.getAttribute('aria-label')}|${more?.getAttribute('aria-pressed')}` }
+  const step = async (label, width, want) => {
+    await page.setViewportSize({ width, height: 900 })
+    await settleAfterInteraction(page, { frames: 10 })
+    if (broken) await page.evaluate((b) => document.querySelector(`${b} [data-toolbar-trigger]`)?.removeAttribute('aria-pressed'), bar)
+    const got = await page.evaluate(read, bar)
+    out.push({ label: `「⋯」的已套用標示:${label}`, ok: got === want, detail: `量到 ${got}(應為 ${want})` })
+  }
+  try {
+    await page.setViewportSize({ width: 360, height: 900 })
+    await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, { waitFor: `${bar} [data-toolbar-trigger]`, settleFrames: 10, notFound: server.notFound })
+    await step('收起、沒套用', 360, PLAIN)
+    await page.getByRole('columnheader', { name: /SKU/u }).first().click()
+    await step('收起、排序套用中', 360, MARKED)
+    await step('放寬、排序回到列上', 1000, PLAIN)
+  } catch (error) {
+    if (!(error instanceof StoryRenderInstrumentError) && !/Timeout/u.test(String(error))) throw error
+    instrumentFails.push({ cell: '「⋯」的已套用標示', detail: String(error.message ?? error).split('\n')[0] })
+  }
+  return out
+}
 // 對照組各自「紅」的定義 = 它要證明會紅的那幾條(與 SABOTAGES 同序)
 const SABOTAGE_RED = [(c) => c.fits && !(c.noOverflow && c.aligned), (c) => !c.capHeld, (c) => c.foldBad.length > 0, (c) => c.foldBad.some((why) => why.includes('兩行'))]
 if (SELFTEST) {
@@ -1878,6 +1908,8 @@ if (SELFTEST) {
   }
   const panelReds = mine('搜尋框') ? (await measurePanels(true)).filter((c) => !c.ok) : []
   for (const c of panelReds) console.log(`  · 面板 ${c.label}:紅(對照組預期)| ${c.detail}`)
+  const markReds = mine('搜尋框') ? (await measureMark(true)).filter((c) => !c.ok) : []
+  for (const c of markReds) console.log(`  · ${c.label}:紅(對照組預期)| ${c.detail}`)
   // 「收合」段的對照組:每一個各改掉一處修正(COLLAPSE_PATCHES)→ 各自必有格子在它要證明的那一條紅
   const collapseReds = []
   for (const patch of mine('收合') ? COLLAPSE_PATCHES : []) {
@@ -2015,6 +2047,7 @@ if (SELFTEST) {
   for (const [k, s] of (mine('搜尋框') ? SABOTAGES : []).entries()) {
     console.log(reds[k] >= 1 ? `✓ selftest:對照組「${s.name}」讓 ${reds[k]} 格 ${s.expect} 紅,量具會紅` : `✗ selftest:對照組「${s.name}」沒有任何一格 ${s.expect} 紅 —— 量具無效`)
   }
+  if (mine('搜尋框')) console.log(markReds.length === 1 ? '✓ selftest:對照組「套用了,⋯ 沒有按下的樣子」(8) 紅' : `✗ selftest:對照組「套用了,⋯ 沒有按下的樣子」應紅 1 格,量到 ${markReds.length}`)
   if (mine('搜尋框')) console.log(panelReds.length === PANEL_CELLS ? `✓ selftest:對照組「面板找不到⋯」讓 ${PANEL_CELLS} 次打開都 (7) 紅,量具會紅` : `✗ selftest:對照組「面板找不到⋯」應讓 ${PANEL_CELLS} 次打開都 (7) 紅,量到 ${panelReds.length} 次 —— 量具無效`)
   for (const [n, patch] of (mine('收合') ? COLLAPSE_PATCHES : []).entries()) {
     console.log(collapseReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${collapseReds[n]} 格 ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.expect} 紅 —— 量具無效`)
@@ -2037,10 +2070,11 @@ if (SELFTEST) {
   for (const [n, patch] of (mine('直向') ? VERTICAL_PATCHES : []).entries()) {
     console.log(verticalReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${verticalReds[n]} 格 ${patch.kind} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.kind} 紅 —— 量具無效`)
   }
-  process.exit(verticalReds.every((n) => n >= 1) && reds.every((n) => n >= 1) && (!mine('搜尋框') || panelReds.length === PANEL_CELLS) && collapseReds.every((n) => n >= 1) && (!mine('縮放') || (scaleReds >= 1 && samplingReds >= 1)) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!mine('斷點') || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
+  process.exit(verticalReds.every((n) => n >= 1) && reds.every((n) => n >= 1) && (!mine('搜尋框') || (panelReds.length === PANEL_CELLS && markReds.length === 1)) && collapseReds.every((n) => n >= 1) && (!mine('縮放') || (scaleReds >= 1 && samplingReds >= 1)) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!mine('斷點') || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
 }
 const cells = await measurePass(null)
 const panels = await measurePanels()
+const marks = await measureMark()
 const collapse = await measureCollapse(null)
 // C8:祖先縮放中掛載的收起數 = 不縮放掛載(取樣寬由這一輪掃描的門檻決定)
 const scaleMount = collapse.instrument ? null : await measureScaleMount(page, scaleSampleWidths(collapse.cells))
@@ -2184,6 +2218,8 @@ const wantFolded = STORIES.filter(FOLDS).flatMap((id) => [320, 360].map((w) => `
 const unfolded = wantFolded.filter((l) => !folded.has(l))
 rec(wantFolded.length === 4 && unfolded.length === 0, `連下限都放不下時次要的收進「⋯」:兩則 × 320 / 360 都量到有收${unfolded.length ? `(沒收:${unfolded.join('、')})` : ''}`)
 for (const c of panels) rec(c.ok, `收進「⋯」的 ${c.label}:打開同一個面板、貼著「⋯」、Esc 後焦點回「⋯」 | ${c.detail}`)
+for (const c of marks) rec(c.ok, `${c.label} | ${c.detail}`)
+rec(marks.length === MARK_CELLS, `「⋯」的已套用標示:量到 ${marks.length} 格(收起沒套用、收起有套用、放回來 = ${MARK_CELLS})`)
 rec(panels.length === PANEL_CELLS, `面板:量到 ${panels.length} 次(資料表兩則各 3 顆 + 看板 2 顆 = ${PANEL_CELLS})`)
 if (tight) console.log(`  · ${tight} 格是空間連下限都放不下的極窄組合(只驗下限守住、不超過上限;action-bar.spec.md 七:本輪不收合搜尋框)`)
 console.log(failed || instrumentFails.length ? `✗ action-bar-toolbar ${failed} 條失敗、${instrumentFails.length} 格沒量到(SSOT:action-bar.spec.md 七「搜尋框 / 標題」「群組溢出的操作列」)` : `✅ action-bar-toolbar PASS(${cells.length} 格,上限 ${CAP}px 讀自規格;收合 ${collapse.cells?.length ?? 0} 格;收文字 ${label.cells?.length ?? 0} 格;標題列 ${titleRow.cells?.length ?? 0} 格;標題列斷點案 ${titleBp.cells?.length ?? 0} 格;會縮的子項 ${shrinkRow.cells?.length ?? 0} 格;StrictMode ${strictMode.cells?.length ?? 0} 格)`)

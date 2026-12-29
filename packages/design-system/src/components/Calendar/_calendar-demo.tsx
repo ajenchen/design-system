@@ -130,6 +130,7 @@ export const ENGLISH_CALENDAR_LABELS: CalendarLabels = {
   agendaEmpty: 'No events',
   viewSwitchMenu: (viewName) => `${viewName}, View`,
   toolbarMore: 'More actions',
+  toolbarMoreApplied: (label, applied) => `${label} (applied: ${applied.join(', ')})`,
   toolbar: 'Calendar toolbar',
 }
 

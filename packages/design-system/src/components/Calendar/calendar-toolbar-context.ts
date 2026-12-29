@@ -66,6 +66,8 @@ export interface CalendarToolbarContextValue extends CalendarToolbarCollapseValu
   titleMinWidth: number
   /** 末端「…」的讀屏名稱(`labels.toolbarMore`) */
   moreLabel: string
+  /** 收進「…」的項目裡有套用中的:它的名稱(`labels.toolbarMoreApplied`) */
+  moreAppliedLabel: (label: string, applied: string[]) => string
 }
 
 /**
@@ -105,6 +107,8 @@ export const DEFAULT_CREATE_PRIORITY = 1
 export interface CalendarToolbarItemEntry {
   el: HTMLElement | null
   menuItem: React.ReactNode
+  /** 套用中時的名字(`CalendarToolbarItem` 的 `applied`) */
+  applied?: string
 }
 export interface CalendarToolbarItemRegistry {
   entries: Map<number, CalendarToolbarItemEntry>

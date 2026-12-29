@@ -18,8 +18,8 @@ DS 給各自的標準零件和一組預設排法;預設排法不合用,產品就
 | `CalendarTitle` | 期間標題 `text-body-lg font-medium`、截斷才出提示、層級 `titleAs`;**撐開中間**(後面的零件因此靠右)、列裡唯一可壓縮,下限 `titleMinWidth`(預設 128),與右邊零件之間 loose(`./calendar.spec.md`「工具列」標題條) | 月 / 週 / 日 / 議程各自的標題;`titleMinWidth` |
 | `CalendarViewSwitch` | 寬 = `SegmentedControl sm`;工具列放不下時 = 寫著目前檢視的下拉鈕(`Button tertiary sm` + `ChevronDown`,`DropdownMenu` 單選;`./calendar.spec.md`「工具列」窄寬那條),寬回來變回分段、永遠不進「…」;`views` 只有一項時不畫(停用的也算一項,見下方「檢視先開一種」)。選填 `priority`(換成下拉鈕的先後,預設 0;見下方「窄寬時誰先收」) | `views` / `view` / `labels.viewSwitch` / `labels.viewSwitchMenu` |
 | `CalendarCreateButton` | `Button primary sm` + Plus「新事件」;最窄時收進工具列末端的「…」(保留字、不收成圖示)。選填 `priority`(預設 1) | 按了呼叫 `onCreateEvent`;明示 `hideCreate` 時不畫 |
-| `CalendarToolbarItem` | 包住產品自己的一顆按鈕(或包著它的 `DropdownMenu`)、外面一層不加間距的 `<div>`;放不下時整顆收起,改在「…」裡顯示 `menuItem`。`priority` 必填、`menuItem` 必填;**沒包的產品按鈕永遠不收** | 不讀字串(按鈕與選單項都由產品畫) |
-| `CalendarOverflowMenu` | 末端「…」(`Button text sm` 圖示鈕 `MoreVertical`),放在 `toolbar` 最後;children = 產品固定放在裡面的項目 —— 給了就常駐,選單 = 固定項目 → 分隔線 → 收起的項目;沒給 = 只有收了東西才出現 | 讀屏名稱 `labels.toolbarMore` |
+| `CalendarToolbarItem` | 包住產品自己的一顆按鈕(或包著它的 `DropdownMenu`)、外面一層不加間距的 `<div>`;放不下時整顆收起,改在「…」裡顯示 `menuItem`。`priority` 必填、`menuItem` 必填;有東西套用著時給 `applied`(那一項的名字),收起後「…」才看得出來(`../../patterns/action-bar/action-bar.spec.md` 第七節「收起來的項目有套用中的條件」);**沒包的產品按鈕永遠不收** | 不讀字串(按鈕與選單項都由產品畫) |
+| `CalendarOverflowMenu` | 末端「…」(`Button text sm` 圖示鈕 `MoreVertical`),放在 `toolbar` 最後;children = 產品固定放在裡面的項目 —— 給了就常駐,選單 = 固定項目 → 分隔線 → 收起的項目;沒給 = 只有收了東西才出現 | 讀屏名稱 `labels.toolbarMore`;收起的項目有套用中時 `labels.toolbarMoreApplied` |
 
 - **預設排法 = 拆零件前的長相,不另訂排法**:不傳 `toolbar` 時 Calendar 畫 左〔今天〕〔‹〕〔›〕(`./calendar.spec.md`「工具列」排法)+ 標題,右〔檢視切換〕〔+ 新事件〕(`../../patterns/action-bar/action-bar.spec.md`「二、標準結構」「對齊方向的決定」標題在左、按鈕靠右;同檔「業務操作」「全局排序」primary 在業務層最右)。
 - **產品自己組 = 傳 `toolbar`**:整列換成產品組的內容,容器照舊由 Calendar 給(一列 sm、子項 `gap-2`、對齊格子區兩緣、貼邊時左右 loose,見「工具列」「外殼」)—— 產品只決定放哪些零件、加哪些自己的按鈕(篩選、⋮、來源…)、拿掉哪些。範例 `calendar.stories.tsx`「工具列由產品自己組:任務篩選與更多」。

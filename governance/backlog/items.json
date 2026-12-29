@@ -70712,22 +70712,24 @@
       "id": "BL-1483",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
-      "valueGate": "recordOnly",
+      "status": "done",
+      "valueGate": "①",
       "title": "工具列收起時,「⋯」看不出裡面有正在套用的篩選或排序,要打開才知道",
       "rootCause": "toolbar-overflow-trigger-hides-applied-state",
       "goalLink": {
         "block": "quality",
         "component": "quality-design"
       },
-      "orderReason": "排 0.1.0-beta.168(只記,這一版先不做,是 AI 的判斷,使用者沒有單獨說過這一件)。規格沒寫「⋯」要不要標示;桌機把視窗縮到最窄(500 寬)時,標準密度的兩則表格示範都不會收,篩選、排序照常在外面",
+      "orderReason": "排 0.1.0-beta.168(這一版做完)。①:範例「工具列由產品自己組」篩選打勾後把視窗縮窄,篩選收進「…」,外面看不出事件已經被篩過;原本只記,2026-12-29 使用者看過比較圖後選「收起來的項目有套用時,「⋯」也變成按下的樣子」",
       "suggestion": "先查三家以上怎麼標(同一顆「更多」裡有已套用的條件時),再決定標不標、怎麼標;這會多一個看得到的記號,做之前先給使用者看。定了寫進 patterns/action-bar/action-bar.spec.md 第七節「末端溢出的操作列」,所有會收合的工具列一起照做",
       "evidence": [
         "2026-12-29 打開「⋯」之後看得到:已套用的那一項圖示同按鈕的主色、右邊標「已套用」(packages/design-system/src/stories-helpers/scene/data-toolbar.tsx 的 ToolbarPanelItem);沒打開時,「⋯」的樣子與名稱跟沒套用時一樣",
         "2026-12-29 量視窗寬 500(瀏覽器模擬):DataTable 批次操作示範標準密度全部攤開、寬鬆密度收 1 顆(欄位顯示);專案排程示範兩種密度都全部攤開。要更窄,篩選、排序才會收進去",
-        "重開條件:有產品的表格工具列在桌機寬度就會把篩選或排序收進「⋯」"
+        "做完:`Toolbar` 與行事曆工具列都做;`ToolbarItem`、`CalendarToolbarItem` 給 `applied`,收起時「⋯」用按下的樣子、名稱說出是哪幾項(packages/design-system/src/patterns/action-bar/_collapsed-applied.ts),規格在 patterns/action-bar/action-bar.spec.md 第七節",
+        "檢查:scripts/gates/browser/action-bar-toolbar-invariant.mjs (8)、scripts/gates/browser/calendar-toolbar-parts-invariant.mjs PO1-mark"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1484",

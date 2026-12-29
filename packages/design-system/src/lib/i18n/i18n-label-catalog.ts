@@ -129,6 +129,7 @@ export interface I18nLabelCatalog {
     todayPrefix: string
     toolbar: string
     toolbarMore: string
+    toolbarMoreApplied: (label: string, applied: string[]) => string
     viewAgenda: string
     viewDay: string
     viewMonth: string

@@ -231,6 +231,8 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   viewSwitchMenu: (viewName: string) => string
   /** 工具列末端「…」的讀屏名稱(窄到「新事件」收進去時才出現;2026-12-04) */
   toolbarMore: string
+  /** 收進「…」的項目裡有套用中的(`CalendarToolbarItem` 的 `applied`)時,「…」的名稱;`label` = `toolbarMore`(同 `Toolbar` 的 `labels.moreApplied`) */
+  toolbarMoreApplied: (label: string, applied: string[]) => string
   /**
    * 工具列(`role="toolbar"`:整條一個 Tab 停點、← → 換控件;2026-12-19 BL-633,calendar.spec.md「A11y 預設」)的讀屏名稱。
    * W3C APG Toolbar:沒有看得見的標題時「the toolbar element has a label provided by aria-label」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
@@ -303,6 +305,7 @@ const DEFAULT_LABELS: CalendarLabels = {
   // 2026-12-04 加(窄寬:檢視切換換成下拉鈕、「新事件」收進「…」)【字串 AI 推導;「更多操作」同 action-bar.stories.tsx 標題列的「…」】
   viewSwitchMenu: (viewName) => `${viewName}，檢視`,
   toolbarMore: '更多操作',
+  toolbarMoreApplied: (label, applied) => `${label}(已套用:${applied.join('、')})`,
   // 2026-12-19 加(工具列 role="toolbar",BL-633)【字串 AI 推導;同導覽區「行事曆月份導覽」的「行事曆」開頭】
   toolbar: '行事曆工具列',
   weekPrev: '上一週',

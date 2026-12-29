@@ -861,6 +861,7 @@ function ProjectTasksCalendar({ filterPriority = 0 }: { filterPriority?: number 
           {/* 可配置的資料操作:text + pressed(套用了就維持按下的樣子;action-bar.spec.md「可配置資料操作」),同 DataTable 工具列的篩選鈕 */}
           <CalendarToolbarItem
             priority={filterPriority}
+            applied={mineOnly ? '篩選' : undefined}
             menuItem={
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger startIcon={Filter}>篩選</DropdownMenuSubTrigger>

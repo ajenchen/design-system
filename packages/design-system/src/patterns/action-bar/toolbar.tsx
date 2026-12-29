@@ -61,6 +61,7 @@ import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
 import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-radios-context'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
+import { byToolbarOrder, useCollapsedApplied } from './_collapsed-applied'
 
 // ── i18n ──
 // code-quality-allow: dead-export — public API(consumer i18n override,同 BulkActionBarLabels);2026-12-20 複查:src/index.ts 仍匯出 ToolbarLabels,理由成立
@@ -101,12 +102,6 @@ function useToolbarContext(part: string): ToolbarContextValue {
   const ctx = React.useContext(ToolbarContext)
   if (!ctx) throw new Error(`<${part}> must be rendered inside <Toolbar>`)
   return ctx
-}
-
-/** 選單項依它在工具列上的先後排(DOM 順序;量不到元素的排最後)—— 同 calendar-toolbar-overflow.tsx byToolbarOrder */
-function byToolbarOrder(a: ToolbarEntry, b: ToolbarEntry) {
-  if (!a.el || !b.el) return a.el ? -1 : b.el ? 1 : 0
-  return a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
 }
 
 type ToolbarLabelProps =
@@ -326,30 +321,12 @@ function OverflowMenuBody({ group, fixed, pinned }: { group: string; fixed: Reac
   )
 }
 
-/** 收進這一組的項目裡,套用中的那幾項的名字(工具列上的先後)。項目每次畫完都會通知;名字沒變就不重畫 */
-function useCollapsedApplied(group: string): string[] {
-  const { entries, collapse } = useToolbarContext('Toolbar')
-  const { overflowIndicesOf } = collapse
-  const [key, setKey] = React.useState('')
-  useLayoutEffect(() => {
-    const read = () => setKey(overflowIndicesOf(group)
-      .flatMap((i) => entries.map.get(i) ?? [])
-      .sort(byToolbarOrder)
-      .flatMap((entry) => entry.applied ?? [])
-      .join('\n'))
-    entries.listeners.add(read)
-    read()
-    return () => { entries.listeners.delete(read) }
-  }, [entries, overflowIndicesOf, group])
-  return key ? key.split('\n') : []
-}
-
 /** 收合鈕與它的選單:群組溢出(給 `overflow`)與末端「⋯」(產品放的 ToolbarOverflowMenu、Toolbar 自己接上的)同一份 */
 // @overlay-open-skip: 收合鈕的選單只在有收起時才有內容;打開的樣子由 dropdown-menu.stories.tsx 負責
 function OverflowMenu({ group = END_GROUP, overflow, fixed = overflow?.children }: { group?: string; overflow?: ToolbarGroupOverflow; fixed?: React.ReactNode }) {
   const ctx = useToolbarContext('ToolbarOverflowMenu')
   const pinned = flattenChildren(fixed).length > 0
-  const applied = useCollapsedApplied(group)
+  const applied = useCollapsedApplied(ctx.entries.map, ctx.entries.listeners, ctx.collapse.overflowIndicesOf(group))
   const label = overflow?.label ?? ctx.labels.more
   const menu = useOverflowMenuOpen(!pinned && ctx.collapse.overflowIndicesOf(group).length === 0)
   return (

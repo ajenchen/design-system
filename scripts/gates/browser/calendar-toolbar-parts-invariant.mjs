@@ -3,6 +3,7 @@
 // @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **預設排法 = 拆零件前的長相,不另訂排法**」
 // @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **產品自己組 = 傳 `toolbar`**:整列換成產品組的內容,容器照舊由 Calendar 給(一列 sm、子項 `gap-2`、對齊格子區兩緣、貼邊時左右 loose」
 // @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **鍵盤 = 工具列的**(2026-12-19 BL-633):工具列容器是 `role="toolbar"`(名稱 `labels.toolbar`,預設「行事曆工具列」),按鍵見 `./calendar.spec.md`「A11y 預設」—— 產品放進來的按鈕、`CalendarToolbarItem` 包的按鈕一樣自動接上,不必另寫。」
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「只要有任何一項套用著,收合鈕就用跟那一項攤開時同一個按下的樣子」
 // @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **單選分段(`SegmentedControl`)放在工具列裡**」
 /**
  * @gate-contract
@@ -39,10 +40,12 @@
  *             匯出成 .ics / 行事曆設定 / 分隔線 / 篩選(子選單裡有「只看指派給我的」),新增也收起時 = 同上再接「新增任務」(照列上的先後)。
  *             NW8 / NW9 / PO1-menu 讀的一律是「這一次點開、開著的那一份」(openMenuFrom:先關掉 play 留著的選單、等卸載,
  *             點了等鈕 aria-expanded=true 與 data-state=open 的選單;收起動畫中還掛著的不算 —— 2026-12-12 cifix10)。
+ *         PO1-mark 收起的篩選打勾後,「…」變成按下的樣子、名稱說出「篩選」;還沒打勾、放寬到篩選回到列上時是平常的樣子(action-bar.spec.md 第七節「收起來的項目有套用中的條件」)。
  *         PR1 同一則把篩選的 priority 換成 2(test-only 量測頁):收的先後跟著變成 檢視切換 → 「新增任務」→ 篩選,且與上面那一則不同。
  *   紅: --selftest 逐一造壞(各自點名的格必須紅):改一處預設排法(新事件搬到檢視切換前面)、子項間距改 12、標題不再撐開、
  *       標題下限被壓成 40、檢視切換多出 40 的左外距(hook 量不到)、下拉選單少一項、「…」選單空了;
  *       收起的產品項仍留在列上(外框 hidden 被行內樣式蓋掉)、「…」選單裡少了收起的篩選、篩選的子選單少了「只看指派給我的」;
+ *       收起的篩選套用了、「…」看不出來(PO1-mark);
  *       工具列鍵盤:改前的每顆一站(每顆 tabindex 0、方向鍵不到工具列)→ TB2 / TB3;分段上的 ← → 不到工具列(第一版:分段自己管 ← →)→ TB3;
  *       分段上 ↑ ↓ 不到工具列 → TB4;
  *       另以判定表(純函式 judgeNarrow / judgeFocusRoundtrip / judgeProductCollapse,拿正式量到的資料改一格)證明 NW3 / NW4 / NW5 / NW11 會紅,
@@ -158,6 +161,13 @@ const MUTANTS = [
       const drop = () => { for (const el of document.querySelectorAll('[role="menuitemcheckbox"]')) if (el.textContent?.trim() === name) el.remove() }
       drop()
       new MutationObserver(drop).observe(document.body, { childList: true, subtree: true })
+    } },
+  { name: '收起的篩選套用了、「…」看不出來', expect: ['PO1-mark'], productMenu: true,
+    markDom: () => {
+      const more = document.querySelector('[data-calendar-toolbar-more]')
+      const plain = () => { if (more.hasAttribute('aria-pressed')) more.removeAttribute('aria-pressed') }
+      plain()
+      new MutationObserver(plain).observe(more, { attributes: true })
     } },
 ]
 
@@ -562,6 +572,7 @@ async function main() {
         await page.keyboard.press('ArrowRight')
         subOk = Boolean(await page.waitForFunction(({ sel, name }) => [...document.querySelectorAll(`${sel} [role="menuitemcheckbox"]`)].some((el) => el.textContent?.trim() === name), { sel: OPEN_MENU, name: PRODUCT_ITEM_OPTION }, { timeout: 3000 }).catch(() => null))
         subDetail = `;子選單${subOk ? `有「${PRODUCT_ITEM_OPTION}」` : `沒有「${PRODUCT_ITEM_OPTION}」`}`
+        if (subOk) results.push(await checkAppliedMark(page, mutant))
         await page.keyboard.press('Escape')
       }
       await page.keyboard.press('Escape')
@@ -570,6 +581,27 @@ async function main() {
         `實得 ${items ? items.join(' / ') : '(選單沒開)'};應為 ${c.expect.join(' / ')}${subDetail}`)
     }
     return results
+  }
+
+  /** PO1-mark:子選單開著時打勾 → 「…」看得出已套用;放寬到篩選回到列上 → 平常的樣子 */
+  async function checkAppliedMark(page, mutant) {
+    if (mutant?.markDom) await page.evaluate(mutant.markDom)
+    const read = () => page.evaluate(() => {
+      const more = document.querySelector('[data-calendar-toolbar-more]')
+      return `${more?.getAttribute('aria-label')}|${more?.getAttribute('aria-pressed')}`
+    })
+    const until = async (want) => { await page.waitForFunction((w) => {
+      const more = document.querySelector('[data-calendar-toolbar-more]')
+      return `${more?.getAttribute('aria-label')}|${more?.getAttribute('aria-pressed')}` === w
+    }, want, { timeout: 3000 }).catch(() => null); return read() }
+    const PLAIN = '更多操作|null', MARKED = `更多操作(已套用:${PRODUCT_ITEM})|true`
+    const before = await read()
+    await page.locator(OPEN_MENU).getByRole('menuitemcheckbox', { name: PRODUCT_ITEM_OPTION }).focus()
+    await page.keyboard.press('Enter')
+    const applied = await until(MARKED)
+    await page.evaluate(setWidthInPage, SWEEP_WIDE)
+    const back = await until(PLAIN)
+    return { id: 'PO1-mark 收起的篩選打勾後「…」看得出已套用,回到列上就恢復', ok: before === PLAIN && applied === MARKED && back === PLAIN, detail: `打勾前 ${before}、打勾後 ${applied}、放寬後 ${back}` }
   }
 
   /** NW11:鍵盤焦點來回。等「條件成立」而不是固定睡(M32 第四問):每一步最多等 3 秒,等不到就照當下的焦點判 */
