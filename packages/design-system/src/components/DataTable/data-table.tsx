@@ -3310,6 +3310,9 @@ function DataTableInner<TData extends RowData>(
         body.scrollTop = body.scrollHeight
         syncedScrollRef.current.boxY = body.scrollTop
         shellRef.current.barDrivenAt = performance.now()
+        // 這裡在「量到尺寸變了」的通知裡,這個畫面更新的捲動事件已經派完:不補一筆,這一格最底下那幾列是空的(同 onVProxyScroll)。
+        // 量測也會在 React 提交途中跑,那時不能當場重畫,所以排在這一段跑完、畫出來之前
+        queueMicrotask(() => { if (body.isConnected) body.dispatchEvent(new Event('scroll')) })
       }
     } else if (letGo || vContent !== vScrollContentHRef.current) {
       vScrollContentHRef.current = vContent
@@ -3659,7 +3662,7 @@ function DataTableInner<TData extends RowData>(
       // 閘用開關(2026-12-25;data-table-fast-scroll.mjs (d) 的對照組;正常執行沒有這個物件):設了 = 落後時照舊整窗重畫,用來證明那條檢查會紅
       const batchOff = renderStats()?.noScrollBatch === true
       S.batchNext = nextScrollBatch(S.batch, {
-        // 拖直捲軸時表格由主執行緒帶著走,列畫好才動,整窗重畫一定落在畫面上 —— 不分批
+        // 拖直捲軸時位置由主執行緒寫,同一次處理裡就把列換好(onVProxyScroll),整窗重畫一定落在畫面上 —— 不分批
         scrolling: rolling && !S.batchStop && !batchOff && now - S.barDrivenAt > SCROLL_END_MS,
         movedPx: sampled ? moved : 0, speed: S.speedNext, rowMs: S.rowMsNext, visibleRows: visibleRowCount, viewportPx: viewportHeight,
       })
@@ -4434,8 +4437,14 @@ function DataTableInner<TData extends RowData>(
       else if (y) to = now + by * (Math.abs(y - bar.from) <= p.clientHeight ? 1 : by > 0 ? (bodyMax - now) / (max - bar.at) : now / bar.at)
       bar.at = y
     }
+    const was = cb.scrollTop
     writeScroll(cb, 'y', to)
     syncedScrollRef.current.boxY = cb.scrollTop
+    // 列在同一次處理裡就照新位置換好(2026-12-29):這裡已經在派送捲動事件,表身自己的那一筆 Chrome 159 要到下一個畫面更新才給
+    // (Chromium 147 同一個就給),那時捲軸又往前拖了 —— 每次送出的都是「新位置、上一個位置的列」,拖多久就多久只看得到骨架底。AG Grid 37.0.0 同樣寫完位置就在同一個畫面更新裡換列
+    // (`gridBodyScrollFeature.ts` onVScroll,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L313-L337)。
+    // 瀏覽器自己那一筆照樣會到,位置相同,不會再換一次列
+    if (cb.scrollTop !== was) cb.dispatchEvent(new Event('scroll'))
   }, [writeScroll, isOwnScroll])
   /**
    * 滑鼠停在捲軸上滾**另一個方向**:代理是捲動盒的兄弟、只捲得動自己那一軸,另一軸瀏覽器會往上找祖先,找不到這張表 —— 不帶就是完全不動

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「每次替那一邊寫位置都記住寫完讀回的值,事件到時停在那個值 = 自己寫的,不傳回去;不在那個值才帶動另一邊」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「拖直捲軸時,寫完表身位置就在同一次處理裡換列」
 // @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「指標進到那段字之前不量截斷、不掛提示的觸發層」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「內建的文字、數字格只有一層截斷提示」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 固定 10 列 「停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5),第一次捲動停下的那次重畫才把兩側補到 10」
@@ -130,15 +131,16 @@ const STATIC = process.env.DT_STATIC || join(REPO, 'storybook-static')
 const SELFTEST = process.argv.includes('--selftest')
 const KEY_SCROLL_STYLE_BUDGET = 300
 const BUDGET = SELFTEST
-  ? { attrPerRow: 0, nodesPerRow: 0, nodesBase: 0, commits: 0, gbcrFine: 0, touchedOld: 0, renderedHeader: 0, rowOpFresh: 0, commitHeader: -1, keyScrollStyle: 0, dndRuns: -1, scrollLost: -1, truncReads: -1, nestedTrunc: -1, restBuffer: 0, dragFresh: -1, dragRuns: 0, dragRunsPinned: 0 }
+  ? { attrPerRow: 0, nodesPerRow: 0, nodesBase: 0, commits: 0, gbcrFine: 0, touchedOld: 0, renderedHeader: 0, rowOpFresh: 0, commitHeader: -1, keyScrollStyle: 0, dndRuns: -1, scrollLost: -1, barGap: -1, truncReads: -1, nestedTrunc: -1, restBuffer: 0, dragFresh: -1, dragRuns: 0, dragRunsPinned: 0 }
   // 修後實測值 × 餘裕,見檔尾記錄。commits 是「固定版本的回歸預算」(Codex R6):實測 6.0–6.15/步 = 1 次虛擬捲動
   // + 5 次新列掛載副作用鏈(Radix Tooltip 觸發器 ref-state / Radix Checkbox button ref + useSize / RowDragHandle
   // portal / dnd droppable 註冊 + Popper anchor + Tag 摺疊量測 / Avatar 圖片載入),全部只碰新列,不是整表。
   // rowOpFresh(R6)= 一列的段數(左釘選 / 中間 / 右釘選):單列操作只准那一列的元素重算
   // commitHeader(R6)= 送出一格編輯時表頭重畫的元件數:修後 0,修前每次把每個欄頭都重畫一遍
   // keyScrollStyle(S1)= 鍵盤捲一列時單次樣式重算的元素數上限:修後實測最多 55(換進來的那一列),修前每次 1532 以上(整張表)
-  : { attrPerRow: 2, nodesPerRow: 400, nodesBase: 8, commits: 8, gbcrFine: 12, touchedOld: 12, renderedHeader: 4, rowOpFresh: 3, commitHeader: 0, keyScrollStyle: KEY_SCROLL_STYLE_BUDGET, dndRuns: 0, scrollLost: 1, truncReads: 0, nestedTrunc: 0, restBuffer: 6, dragFresh: 0, dragRuns: 1.25, dragRunsPinned: 2.25 }
+  : { attrPerRow: 2, nodesPerRow: 400, nodesBase: 8, commits: 8, gbcrFine: 12, touchedOld: 12, renderedHeader: 4, rowOpFresh: 3, commitHeader: 0, keyScrollStyle: KEY_SCROLL_STYLE_BUDGET, dndRuns: 0, scrollLost: 1, barGap: 2, truncReads: 0, nestedTrunc: 0, restBuffer: 6, dragFresh: 0, dragRuns: 1.25, dragRunsPinned: 2.25 }
 // scrollLost(S5)= 送進去的捲動距離與真的捲到的差(px);1 = 捲動位置的取整
+// barGap(S5)= 拖直捲軸途中,送出的畫面裡可視範圍沒有列的比例(%);2 = 列高與盒高的捨入
 // truncReads / nestedTrunc(S6)= 沒有人滑過時讀文字格寬度的次數、包兩層截斷提示的文字格數
 // restBuffer(S4)= 停住沒捲過時可視窗下方多掛的列:元件預設 overscan 5 + 1(列高估算的捨入);dragFresh / dragRuns = 拖欄寬中重算的列元素 / 每步元件函式跑幾次(拖釘選欄多一次:中段可用寬真的變了)
 const SCROLL_BUFFER = 10 // 捲過之後每一側的緩衝(data-table.tsx AG_GRID_ROW_BUFFER)
@@ -875,6 +877,42 @@ const scrollRace = (page, { axis, from }) => page.evaluate(async ({ axis, from }
   src.removeEventListener('scroll', go)
   return { want: step * 6, box: box[key], proxy: proxy[key] }
 }, { axis, from })
+
+// 拖直捲軸:每個畫面更新把把手往下帶一大段,看**真的送出去的那一張**(rAF 之後的第一個工作,版面與繪製都做完了)可視範圍有多少比例沒有列。
+// 不靠機器快慢:位置比列先到的寫法,每一張都整片沒有列。`late` = 對照組,擋掉表格自己補發的捲動事件(= 等瀏覽器那一筆)。
+// **照新版瀏覽器的派送時機**(2026-12-29,同一份建置兩版對照):捲動事件處理途中寫了別的捲動盒,鎖定的 Chromium 147 在同一個畫面更新裡就派送那一盒的事件,
+// Chrome 159 要到下一個。鎖定版因此看不到缺列;這裡把瀏覽器給表身的那一筆留到畫面送出之後再給,兩版量到的才一樣。
+const barDrag = (page, { late = false } = {}) => page.evaluate(async (late) => {
+  // 有的範例有好幾張表,取捲得動的那一張
+  const box = [...document.querySelectorAll('[data-datatable-hscroll]')].find((b) => b.scrollHeight - b.clientHeight > 200)
+  const bar = box?.closest('[role="table"], [role="grid"], [role="treegrid"]')?.querySelector('[data-datatable-vscroll-proxy]')
+  if (!box || !bar) return null
+  const wait = (n) => new Promise((done) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : done()); f() })
+  const given = new WeakSet(); let held = false
+  const hold = (e) => {
+    if (e.target !== box || given.has(e)) return
+    if (e.isTrusted) held = true
+    if (e.isTrusted || late) e.stopImmediatePropagation()
+  }
+  const give = () => { if (!held) return; held = false; const e = new Event('scroll'); given.add(e); box.dispatchEvent(e) }
+  const press = (type, buttons) => bar.dispatchEvent(new PointerEvent(type, { bubbles: true, buttons }))
+  const gap = () => {
+    const b = box.getBoundingClientRect(), top = box.querySelector('[role="columnheader"]').getBoundingClientRect().bottom, bottom = b.top + box.clientHeight
+    const seen = new Map()
+    for (const row of box.querySelectorAll('[data-row-index]')) { const r = row.getBoundingClientRect(), h = Math.min(r.bottom, bottom) - Math.max(r.top, top); if (h > 0) seen.set(row.dataset.rowIndex, h) }
+    return Math.round(100 * (1 - [...seen.values()].reduce((a, h) => a + h, 0) / (bottom - top)))
+  }
+  bar.scrollTop = 0; await wait(30)
+  window.addEventListener('scroll', hold, true)
+  const seen = [], channel = new MessageChannel(), painted = () => new Promise((done) => requestAnimationFrame(() => { channel.port1.onmessage = done; channel.port2.postMessage(0) }))
+  press('pointerdown', 1)
+  for (let i = 1; i <= 8; i++) { bar.scrollTop = (bar.scrollHeight - bar.clientHeight) * i / 8; await painted(); seen.push([Math.round(box.scrollTop), gap()]); give() }
+  // 拖到最底之後:列量到真高、總高變長、貼回最底的那幾張也要有列
+  for (let i = 0; i < 6; i++) { await painted(); seen.push([Math.round(box.scrollTop), gap()]); give() }
+  window.removeEventListener('scroll', hold, true)
+  press('pointerup', 0); await wait(30)
+  return { moved: new Set(seen.map(([at]) => at)).size, worst: Math.max(...seen.map(([, g]) => g)), empty: seen.filter(([, g]) => g > 2).length, of: seen.length, far: box.scrollHeight / box.clientHeight }
+}, late)
 
 const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
 const BASE = server.origin
@@ -1700,6 +1738,16 @@ try {
         console.log(`${ok ? '✓' : '✗'} ${short} S5 ${name},事件到之前又捲了一步(共 6 步):要到 ${m.want},內容在 ${m.box}、捲軸在 ${m.proxy}`)
         if (!ok) failed++
       }
+      const bar = await barDrag(page)
+      if (!bar || bar.moved < 6 || bar.far < 8) instrument(REST_STORY, `:S5 拖直捲軸的途中:位置只變了 ${bar?.moved} 次、總高只有可視高的 ${bar?.far?.toFixed(1)} 倍 —— 沒量到一次拖過好幾個視窗高`)
+      else {
+        const ok = bar.worst <= BUDGET.barGap
+        console.log(`${ok ? '✓' : '✗'} ${short} S5 拖直捲軸的途中:送出 ${bar.of} 張,最空的一張 ${bar.worst}% 沒有列、${bar.empty} 張缺列(≤ ${BUDGET.barGap}%)`)
+        if (!ok) failed++
+        const late = await barDrag(page, { late: true }); const lateOk = !!late && late.worst > 50
+        console.log(`${lateOk ? '✓' : '✗'} ${short} S5 拖直捲軸的對照組(等瀏覽器自己的捲動事件才換列):最空的一張 ${late?.worst}% 沒有列(必須 > 50%)`)
+        if (!lateOk) { failed++; controlBad++ }
+      }
       // 對照組:加回「事件到時拿兩邊現在的值比、不同就寫回」,同一個搶跑必須量到少捲(量不到 = 上面的綠燈不構成證據)
       await page.evaluate(() => {
         const box = document.querySelector('[data-datatable-hscroll]'); const proxy = document.querySelector('[data-datatable-vscroll-proxy]')
@@ -1782,6 +1830,15 @@ try {
       else {
         const lost = Math.abs(m.proxy - m.box); const ok = lost <= BUDGET.scrollLost
         console.log(`${ok ? '✓' : '✗'} ${short} S5 換行欄一次捲到底(內容邊捲邊長了 ${m.grew}px):內容在 ${m.box}、捲軸在 ${m.proxy}(差 ≤ ${BUDGET.scrollLost}px)`)
+        if (!ok) failed++
+      }
+    }
+    if (opened) {
+      const bar = await barDrag(page)
+      if (!bar) instrument(GROW_STORY, ':S5 換行欄拖直捲軸:沒有捲得動的表')
+      else {
+        const ok = bar.worst <= BUDGET.barGap
+        console.log(`${ok ? '✓' : '✗'} ${short} S5 換行欄拖直捲軸的途中:最空的一張 ${bar.worst}% 沒有列、${bar.of} 張裡 ${bar.empty} 張缺列(≤ ${BUDGET.barGap}%)`)
         if (!ok) failed++
       }
     }
