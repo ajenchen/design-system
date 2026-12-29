@@ -71115,10 +71115,12 @@
         "block": "quality",
         "component": "quality-design"
       },
-      "orderReason": "排 0.1.0-beta.168(只記,這一版先不做,是 AI 的判斷,使用者沒有單獨說過這一件)。是規格自己前後不一致,元件沒有壞。要留哪一邊會改變產品能不能直接用它,要先由使用者定,所以不自己改",
-      "suggestion": "二選一請使用者定:一,產品可以直接用來做連結與內容預覽,規格拿掉「不裸用」並開對外入口;二,維持只在內部用,「何時用」與範例拿掉連結預覽,並寫明產品要做時改用什麼(現在沒有替代的元件可以指過去)",
+      "orderReason": "排 0.1.0-beta.168(只記)。這一版已修好,紀錄先留著,開下一版的第一步改排。原本的理由:是規格自己前後不一致,元件沒有壞。要留哪一邊會改變產品能不能直接用它,要先由使用者定,所以不自己改",
+      "suggestion": "不用再改;下一版只收這筆紀錄",
       "evidence": [
-        "2026-12-29 對規格與公開頁時看到:packages/design-system/src/components/HoverCard/hover-card.spec.md「分類」寫不進對外入口、不裸用;同檔「何時用」列了「內容預覽:連結 / 文件」;packages/design-system/src/components/HoverCard/hover-card.stories.tsx 有「連結預覽卡」"
+        "2026-12-29 對規格與公開頁時看到:packages/design-system/src/components/HoverCard/hover-card.spec.md「分類」寫不進對外入口、不裸用;同檔「何時用」列了「內容預覽:連結 / 文件」;packages/design-system/src/components/HoverCard/hover-card.stories.tsx 有「連結預覽卡」",
+        "2026-12-29 修好:照共用規則「Internal primitive」改寫:不從根入口匯出,產品要用就從 subpath 取用、包成自己的元件。HoverCard 與有同一種矛盾的 OverflowIndicator 都改;MenuItem 本來就寫對。不改元件,產品能怎麼用沒有變",
+        "複查:沒參與的人,2026-12-29,第一次必修 1(漏了 OverflowIndicator),補上後必修 0"
       ],
       "verifiedAt": "c31c1d5e1"
     },
