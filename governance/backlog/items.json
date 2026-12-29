@@ -58724,29 +58724,30 @@
       "id": "BL-1045",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "blocked",
+      "status": "dropped",
       "valueGate": "recordOnly",
       "title": "選單裡沒有「可以換行、帶送出鈕」的輸入列:CommandInput 只有一行,前面固定放大鏡",
       "rootCause": "command-input-single-line-only",
       "goalLink": {
         "none": "產品提的元件需求;八塊量的是治理與檢查本身,沒有這個組成"
       },
-      "orderReason": "排 0.1.0-beta.169(版號只是照登記的格式寫,他同意的是先放)。使用者 2026-12-29T17:37:09Z 對「前三件排到下一版做，後六件照我的判斷先放，可以嗎？」回「可以」(userHold)。原本是 AI 判斷先不做:現有的元件沒有錯,產品自己組了一列頂著",
+      "orderReason": "排 0.1.0-beta.168(這一版決定不做,版號只是照登記的格式寫)。不是使用者要的:是產品端提的元件需求(UP-72),產品已經自己組了一列在用",
       "suggestion": "CommandInput 加多行與尾端動作,或另出一列「選單裡用的指示輸入」。鍵盤與 aria-activedescendant 照本庫可打字的選單。看得到的樣子先給使用者看再做;做完通知產品換回來",
       "evidence": [
         "產品端需求(下游資料,不是使用者原話)(產品 UP-72):共用富文字編輯器的「Edit with AI」選單,最上面是給 AI 的指示、可以換行,下面的選項照打的字篩。產品照 CommandInput 那一列的尺寸與 AgentPromptInput 的送出鈕自己組",
-        "packages/design-system/src/components/Command/command.tsx:439 的放大鏡寫死,輸入框只有一行"
+        "packages/design-system/src/components/Command/command.tsx:439 的放大鏡寫死,輸入框只有一行",
+        "2026-12-29T17:57Z 左右 使用者說沒有要做這一件(userHold)。同一天 17:37Z 他對六件「先放」回過「可以」,那是同意不做,不是要做"
       ],
       "verifiedAt": "2f991b841",
       "userHold": {
         "date": "2026-12-29",
-        "quote": "可以",
-        "ref": "轉述自檢視頁留言 2026-12-29T17:37:09Z(整則);題目是頁上最後一句「前三件排到下一版做，後六件照我的判斷先放，可以嗎？」,這一件是後六件之一,頁上寫了會怎樣與為什麼先放",
+        "quote": "沒有這個待辦，你哪裡聽來的，我何時有說我要做這個",
+        "ref": "轉述自協調者對話 2026-12-29T17:57Z 左右;前面引的是協調者寫的「直式分頁、可換行的輸入列：還沒設計。」,這一件是其中之一",
         "goal": {
-          "notTaken": "同意六件先放,不是長期目標"
+          "notTaken": "說的是這兩件不是他要的,不是長期目標"
         }
       },
-      "blockedReason": "使用者 2026-12-29T17:37:09Z 同意先放(userHold)。重開條件:要開始做,或又有產品需要;樣子先給使用者看"
+      "droppedReason": "不是使用者要的:是產品端提的元件需求(UP-72),產品已經自己組了一列在用。重開條件:產品端再提一次"
     },
     {
       "id": "BL-1046",
@@ -70048,22 +70049,23 @@
       "rootCause": "tabs-vertical-not-implemented",
       "valueGate": "recordOnly",
       "suggestion": "型別不動、不標停用;執行時一律當橫的(畫面、讀屏、方向鍵一致),規格寫「直式還沒做,收到也當橫的」。直式的長相要做時,由使用者先定",
-      "status": "blocked",
-      "orderReason": "排 0.1.0-beta.169(版號只是照登記的格式寫,他同意的是先放)。使用者 2026-12-29T17:37:09Z 對「前三件排到下一版做，後六件照我的判斷先放，可以嗎？」回「可以」(userHold)。原本是 AI 判斷先不做:還沒做的功能,不是壞掉的功能;收到直的,畫面、讀屏、方向鍵都跟橫的一樣(tabs.spec.md 寫明)",
+      "status": "dropped",
+      "orderReason": "排 0.1.0-beta.168(這一版決定不做,版號只是照登記的格式寫)。不是使用者要的:是我們自己量的時候記下的新功能。規格已寫明直式還沒做、收到也當橫的",
       "evidence": [
         "2026-12-27 量:傳 orientation=\"vertical\",分頁照樣排成橫的,讀屏說是直的,方向鍵也不對;0.1.0-beta.167 一樣。這一版先把規格改成「直式還沒做,目前只有橫的」",
-        "2026-12-28 錯的那一半修好:packages/design-system/src/components/Tabs/tabs.tsx 固定當橫的,讀屏與方向鍵對得上畫面;檢查:scripts/gates/browser/modifier-keys-invariant.mjs 的 tabs-turned。剩下的是直式的長相,新功能"
+        "2026-12-28 錯的那一半修好:packages/design-system/src/components/Tabs/tabs.tsx 固定當橫的,讀屏與方向鍵對得上畫面;檢查:scripts/gates/browser/modifier-keys-invariant.mjs 的 tabs-turned。剩下的是直式的長相,新功能",
+        "2026-12-29T17:57Z 左右 使用者說沒有要做這一件(userHold)。同一天 17:37Z 他對六件「先放」回過「可以」,那是同意不做,不是要做"
       ],
       "verifiedAt": "c31c1d5e1",
       "userHold": {
         "date": "2026-12-29",
-        "quote": "可以",
-        "ref": "轉述自檢視頁留言 2026-12-29T17:37:09Z(整則);題目是頁上最後一句「前三件排到下一版做，後六件照我的判斷先放，可以嗎？」,這一件是後六件之一,頁上寫了會怎樣與為什麼先放",
+        "quote": "沒有這個待辦，你哪裡聽來的，我何時有說我要做這個",
+        "ref": "轉述自協調者對話 2026-12-29T17:57Z 左右;前面引的是協調者寫的「直式分頁、可換行的輸入列：還沒設計。」,這一件是其中之一",
         "goal": {
-          "notTaken": "同意六件先放,不是長期目標"
+          "notTaken": "說的是這兩件不是他要的,不是長期目標"
         }
       },
-      "blockedReason": "使用者 2026-12-29T17:37:09Z 同意先放(userHold)。重開條件:有產品要用直式分頁;長相先由使用者定"
+      "droppedReason": "不是使用者要的:是我們自己量的時候記下的新功能。規格已寫明直式還沒做、收到也當橫的。重開條件:有產品真的要用直式分頁"
     },
     {
       "id": "BL-1455",
