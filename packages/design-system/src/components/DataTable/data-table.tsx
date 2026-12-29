@@ -8183,7 +8183,8 @@ function DataTableInner<TData extends RowData>(
       const headerEl = headerScope.querySelector<HTMLElement>(`[role="columnheader"][data-column-id="${colId}"]`)
       if (headerEl) {
         const clone = headerEl.cloneNode(true) as HTMLElement
-        Object.assign(clone.style, { position: 'static', transform: 'none', transition: 'none', opacity: '1', zIndex: '', width: `${headerEl.offsetWidth}px` })
+        Object.assign(clone.style, { position: 'static', transform: 'none', transition: 'none', opacity: '1', width: `${headerEl.offsetWidth}px` })
+        clone.style.zIndex = ''
         // Strip resize handle clone(避免重複疊在 overlay 上)
         clone.querySelectorAll('[role="separator"][aria-orientation="vertical"]').forEach(n => n.remove())
         setDragOverlay({ html: clone.outerHTML, width: headerEl.offsetWidth })
