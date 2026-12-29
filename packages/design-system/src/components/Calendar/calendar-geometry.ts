@@ -114,21 +114,22 @@ export function calendarFitsTime(columnWidthPx: number | null, columns: number |
 export const CALENDAR_TITLE_MIN_WIDTH_PX = 128
 
 /**
- * 事件詳情浮層的寬(PopoverContent `width` 數字;calendar.spec.md「事件詳情浮層」寬【DT-WIDTH-360(定)】)。
- * user 2026-12-09 看了起訖拆兩列後 Popover 預設 288 的詳情:「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」,再問「還是詳情先選360？」(問句;協調者回同意、轉為指示)。
+ * 事件詳情浮層的寬(PopoverContent `width` 數字;calendar.spec.md「事件詳情浮層」寬【DT-WIDTH-344(定)】)。
+ * 左右內距 24 → 16 後,寬跟著收 16(360 → 344),內容寬照舊 310:欄位看起來一樣寬、日期加時間照樣放得下。
  * 只在本元件傳,Popover 的預設 288 與寬度檔位不動;視窗太窄時照 Popover 夾在 OVERLAY_VIEWPORT_MAX_WIDTH 內。
- * 沿革:同名常數 2026-12-08 前是 432(為了一列的 DatePicker.Range showTime 兩端不被裁),BL-353 起訖拆兩列後刪掉、改用 Popover 預設 288;
- * 2026-12-09 以 360 加回。開始 / 結束進編輯不被裁由 scripts/gates/browser/calendar-month-invariant.mjs DT-time-fit 讀回,寬由 DT-width 讀回(閘不 import 本常數)。
+ * 沿革:2026-12-08 前是 432(為了一列的 DatePicker.Range showTime 兩端不被裁);BL-353 起訖拆兩列後改用 Popover 預設 288,
+ * user 2026-12-09「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」→ 360;0.1.0-beta.168 起 344。
+ * 開始 / 結束進編輯不被裁由 scripts/gates/browser/calendar-month-invariant.mjs DT-time-fit 讀回,寬由 DT-width 讀回(閘不 import 本常數)。
  */
-export const CALENDAR_EVENT_DETAIL_WIDTH_PX = 360
+export const CALENDAR_EVENT_DETAIL_WIDTH_PX = 344
 
 /**
  * 事件詳情的標籤欄最寬多少(calendar.spec.md「事件詳情浮層」「標籤欄多寬」;更長就換行;BL-1056):編輯中的日期加時間不被切 ——
- * 內容寬(浮層寬 − 框線 2 − 左右內距 48)− 標籤與值的距離 12 − 編輯框(框線 2 + 左右內距 24 + 間距 8 + 圖示 16 + 字),取整數往下(半個 px 不擠掉字)。
+ * 內容寬(浮層寬 − 框線 2 − 左右內距 32)− 標籤與值的距離 12 − 編輯框(框線 2 + 左右內距 24 + 間距 8 + 圖示 16 + 字),取整數往下(半個 px 不擠掉字)。
  * 字寬由 Calendar 量當下語言最寬的那一串(`calendarWidestTimePx`),換語言、換時制不用改數字。
  */
 export function calendarDetailLabelMaxPx(dateTimeTextPx: number): number {
-  return CALENDAR_EVENT_DETAIL_WIDTH_PX - 2 - 48 - 12 - (2 + 24 + 8 + 16) - Math.ceil(dateTimeTextPx)
+  return CALENDAR_EVENT_DETAIL_WIDTH_PX - 2 - 32 - 12 - (2 + 24 + 8 + 16) - Math.ceil(dateTimeTextPx)
 }
 
 /** canvas 量字要的字型字串:不用 `font` 簡寫(有的瀏覽器取不到簡寫的計算值),自己組 */

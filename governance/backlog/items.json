@@ -14862,11 +14862,11 @@
           "landed": [
             {
               "at": "packages/design-system/src/components/Calendar/calendar.spec.md:383",
-              "anchor": "**寬** = 360(`PopoverContent` 的 `width` 數字 = 常數 `CALENDAR_EVENT_DETAIL_WIDTH_PX`"
+              "anchor": "**寬** = 344(`PopoverContent` 的 `width` 數字 = 常數 `CALENDAR_EVENT_DETAIL_WIDTH_PX`"
             },
             {
               "at": "packages/design-system/src/components/Calendar/calendar-geometry.ts:100",
-              "anchor": "export const CALENDAR_EVENT_DETAIL_WIDTH_PX = 360"
+              "anchor": "export const CALENDAR_EVENT_DETAIL_WIDTH_PX = 344"
             },
             {
               "at": "packages/design-system/src/components/Calendar/calendar-event-detail.tsx:213",
@@ -14874,7 +14874,7 @@
             },
             {
               "at": "scripts/gates/browser/calendar-month-invariant.mjs:364",
-              "anchor": "detailWidth: 360"
+              "anchor": "detailWidth: 344"
             }
           ],
           "reason": "「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」:user 嫌 288 太窄、要一個合適的寬 → 寬改 360(值住 calendar-geometry.ts,詳情 PopoverContent 讀它;Popover 預設 288 不動);規格「事件詳情浮層」寬引原話;月曆閘 DT-width 規格 360、突變「回到 288」→ DT-width 紅;截圖 calshort-shots/detail-width-before-288-*.png / detail-width-after-360-*.png",
@@ -14890,15 +14890,15 @@
           "landed": [
             {
               "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:130",
-              "anchor": "| DT-WIDTH-360(定) |"
+              "anchor": "| DT-WIDTH-360(定)("
             },
             {
-              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:383",
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:139",
               "anchor": "再問「還是詳情先選360？」"
             },
             {
               "at": "packages/design-system/src/components/Calendar/calendar.anatomy.stories.tsx:476",
-              "anchor": "寬 = 360(版面間距用大檔"
+              "anchor": "寬 = 344(開始、結束各一列"
             }
           ],
           "reason": "「還是詳情先選360？」:問句;協調者回同意、轉為指示 → 決策總帳 DT-WIDTH-360(定)(取代 DT-SPLIT(定)「寬回到 Popover 預設 288」這半句,DT-SPLIT 其餘不變);設計規格「事件詳情開著」說明跟著改",
@@ -43008,7 +43008,7 @@
           "landed": [
             {
               "at": "packages/design-system/src/components/Calendar/calendar.spec.md:362",
-              "anchor": "寬見下方「寬」(360)"
+              "anchor": "寬見下方「寬」(344)"
             },
             {
               "at": "packages/design-system/src/components/Dialog/dialog.spec.md:161",

@@ -135,11 +135,11 @@
  *           (規格沒寫,期望 = 升版前鎖檔實測,BL-233 依賴升版回歸)。期望值由規格與 token 現算(tight 讀浮層上的 --layout-space-tight),不 import 元件常數。
  *         DT 事件詳情浮層(設計規格「狀態行為:事件詳情開著」「狀態行為:從清單開詳情」;calendar.spec.md「事件詳情浮層」;標準 / 寬鬆密度各一趟):
  *           DT-name 浮層名稱 = 事件標題本身(PopoverTitle 自動接 aria-labelledby);DT-head 標題列 = PopoverTitle 一行 16px 標題(--font-body-lg-size × 1.5)、
- *           上 tight 下 loose、不畫底線、版面間距大檔(兩種密度都 16 + 24 + 24)、× 原生高 = 頁面 sm 欄位高(控制項大小不跟著放大)
- *           【DT-TITLE(定)+ 2026-11-27 事件詳情客製;修前 14px 標題、上下 tight + 底線】;DT-center 標題中線 = 標題列每一顆鈕(⋯ / ×)中線;DT-width 寬 = 360【DT-WIDTH-360(定)】(2026-12-09 前是 Popover 預設 288、2026-12-08 前 432);
+ *           上 tight 下 loose、不畫底線、版面間距鎖標準(兩種密度都 12 + 24 + 16)、× 原生高 = 頁面 sm 欄位高(控制項大小不跟著放大)
+ *           【DT-TITLE(定)+ 2026-11-27 事件詳情客製;修前 14px 標題、上下 tight + 底線】;DT-center 標題中線 = 標題列每一顆鈕(⋯ / ×)中線;DT-width 寬 = 344【DT-WIDTH-344(定)】(之前是 360);
  *           DT-side / DT-side-right / DT-side-flip 子選單擺法【DT-DIRECTION(定)】先開右、放不下翻左:左半邊的事件往右開、隔 8、頂端對齊;
  *           右半邊(7/24,右邊數來第二欄)但右側放得下(情境:Calendar 根元素收窄,右邊留出空位)也往右開;同一筆在原版面右側放不下 → 翻到左側、隔 8;
- *           DT-time-fit「開始」「結束」各自進編輯 → 那一個 DatePicker showTime 的字不被裁(scrollWidth ≤ clientWidth;起訖拆兩列、一列一端的前提,寬 360,
+ *           DT-time-fit「開始」「結束」各自進編輯 → 那一個 DatePicker showTime 的字不被裁(scrollWidth ≤ clientWidth;起訖拆兩列、一列一端的前提,寬 344,
  *           訊息印要的寬 / 分到的寬 = 實量);DT-end-error 結束早於開始:留在編輯中、aria-invalid、看得見的錯誤說明接上 aria-errormessage,Esc 回原值(2026-12-08 規格核對 M7);
  *           DT-split 起訖兩列(2026-12-08 BL-353):有時段 / 全天跨日 / 有時段過夜三筆,「開始」「結束」各自一個 Field、
  *           開始在上、結束在下、左緣對齊,字 = 那一端(全天的結束日含);DT-fields 挑欄位:任務只列挑中的內建欄位、截止日 / 負責人 / 狀態在同一個 FieldGroup,
@@ -149,7 +149,7 @@
  *           DT-lang-*(detailLang 區塊,每種語言一格:中 / 英 / 日 / 德 × 會議 / 任務(產品加的 Field 不寫排列方向)/ 只能看 / 欄位名特別長):line 每一列的值同一條左線、
  *           width 標籤欄整組同寬 = 最長的標籤(太長時停在行事曆定的上限)、cut 標籤完整(不截短也不蓋到值)、wrap 比標籤欄長的名稱換行、其他列不動、內建欄位的名稱都是一行、mid 標籤第一行與值第一行同中線、
  *           time 開始 / 結束編輯中的日期加時間不被切、max 標籤欄最寬時日期加時間剛好放得下(上限太大會切、太小會多留空白;量性質,不重寫上限的數字)、error 結束早於開始的那一句在值那一欄、不蓋到控件與下一列;
- *           DT-horizontal 欄位水平排(標籤在左、值在右,同一列);DT-label 標籤 = fg-secondary(閱讀情境);DT-gap 標題字底 → 第一欄標籤頂 = loose、欄與欄 = tight、最後一欄 → 底 = tight;
+ *           DT-horizontal 欄位水平排(標籤在左、值在右,同一列);DT-label 標籤 = fg-secondary(閱讀情境);DT-gap 標題字底 → 第一欄標籤頂 = 欄與欄 = 最後一欄 → 底 = 左右 = loose(兩種密度都 16);
  *           DT-mark 打開詳情的那一段帶 data-detail-open;DT-esc Esc 關詳情、焦點回那一段;DT-outside 減少動態下改地點、點外面 = 先提交再關(再打開看得到新值);
  *           DT-commit 改標題 → 月格跟著換;DT-blank 清空提交 = 還原原值;
  *           DT-list 從清單開:清單不關、詳情左緣 − 清單右緣 = 8、上緣對齊那一列;DT-esc-layers 第一下 Esc 只關詳情(焦點回那一列)、第二下關清單(焦點回「+N」)。
@@ -398,15 +398,15 @@ const MORE_DAY = '2026-07-22'
 const MORE_DAY_ORDER = ['大會週', '場地布置(場館排定)', '來賓報到', '開幕致詞', '主題演講:下一代工作流程', '產品新功能展示', '午餐交流', '分組 A:自動化實戰', '分組 B:資料治理', '客戶座談', '合作夥伴論壇', '閉幕', '晚宴']
 
 // DT-side-right / DT-side-flip(事件詳情開向,子選單擺法):gap / edge = elevation.spec.md「浮層間距（sideOffset）」與 popover.spec.md「Viewport 邊距 canonical」(collisionPadding)(不 import overlay-geometry.ts);
-// roomWidth = 情境「月曆右邊留出空位」時 Calendar 根元素的寬 —— 1280 寬的視窗裡,7/24 那一欄的事件右側留得下詳情(寬 360,DT-WIDTH-360(定);前提在量測時現算,不成立 = 儀器失效)
+// roomWidth = 情境「月曆右邊留出空位」時 Calendar 根元素的寬 —— 1280 寬的視窗裡,7/24 那一欄的事件右側留得下詳情(寬 344,DT-WIDTH-344(定);前提在量測時現算,不成立 = 儀器失效)
 const DETAIL_SIDE = { gap: 8, edge: 8, roomWidth: 720, eventId: 'd3' }
 
 // 規格值(calendar.spec.md「間距」等,逐值出處見下列;原本的 toolbar 48 / 56 出自 header-canonical.spec.md「3. Vertical rhythm」B 家族,工具列不再是 ChromeHeader 後已拿掉);1 號的字是規格寫的 zh-TW 例子
 // 格最小高 61 = 上內距 4 + 日期框 24 + 4 + 一列 24 + 下內距 4 + 格線 1(格子 border-box,底線在格高裡;calendar.spec.md「每一週等高」)
 // moreListRows = 「+N」清單完整看得到幾列(半列原則的 N,calendar.spec.md「「+N」清單浮層」高度與捲動;刻意不 import 元件常數)
 // line = 格線 1(Tailwind `border` 預設寬;週數欄寬「4 + 框 + 4 + 格線」的格線,calendar.spec.md「間距」週數欄寬列)
-// detailWidth = 事件詳情寬 360(calendar.spec.md「事件詳情浮層」寬【DT-WIDTH-360(定)】,2026-12-09;之前是 Popover 預設 288、2026-12-08 前 432)
-const SPEC = { accentW: 2, accentInset: 2, gap: 4, row: 24, inset: 8, header: 32, cellMin: 61, line: 1, insetY: 2, slot: 29, navName: '行事曆月份導覽', moreListRows: 9, detailWidth: 360 }
+// detailWidth = 事件詳情寬 344(calendar.spec.md「事件詳情浮層」寬【DT-WIDTH-344(定)】;之前是 360、再之前 Popover 預設 288)
+const SPEC = { accentW: 2, accentInset: 2, gap: 4, row: 24, inset: 8, header: 32, cellMin: 61, line: 1, insetY: 2, slot: 29, navName: '行事曆月份導覽', moreListRows: 9, detailWidth: 344 }
 // 窄寬度門檻(calendar-geometry.ts CALENDAR_NARROW_COLUMN_MAX_PX;calendar.spec.md「窄寬度」):欄寬 ≤ 60 = 窄。值照規格回寫的數字逐字寫,不 import 元件常數
 // @value-source: packages/design-system/src/components/Calendar/calendar.spec.md 「**欄寬 ≤ 60 = 窄**」
 const NARROW_MAX = 60
@@ -3624,7 +3624,7 @@ const BLOCKS = {
         if (!d || !tile) return null
         const header = d.querySelector('[data-slot="surface-header"]')
         const body = d.querySelector('[data-popover-body]')
-        // token 在標題列那一層量(2026-11-27 起詳情外殼裡一層 data-layout-space="lg",浮層根元素本身仍鎖 md —— 量在根元素上會拿到 md 的值)
+        // token 在標題列那一層量(標題列的內距就是照那一層的值)
         const host = header?.parentElement ?? d
         const probe = (css) => { const el = document.createElement('div'); el.style.cssText = `position:absolute;visibility:hidden;${css}`; host.append(el); const v = el.getBoundingClientRect().height; el.remove(); return v }
         const tight = probe('height: var(--layout-space-tight)')
@@ -3657,25 +3657,26 @@ const BLOCKS = {
           titleToFirst: ttr && rows[0] ? rows[0].labelTop - ttr.bottom : NaN,
           fieldGaps: rows.slice(1).map((row, i) => row.top - rows[i].bottom),
           bottomGap: last && br ? br.bottom - last.bottom : NaN,
+          sideGap: last && br ? last.left - br.left : NaN,
           tileOpen: tile.hasAttribute('data-detail-open'),
         }
       }, detailSel)
       if (!g) { instrumentFails.push({ cell: `DT ${tag}`, detail: '找不到詳情浮層或「設計審查」那一段' }); continue }
       // DT-head【DT-TITLE(定)+ 2026-11-27 事件詳情客製】:標題列 = PopoverTitle 一行 16px 標題,上 tight、下 loose(標題 → 第一欄的 loose 只由標題列下內距給)、
-      // 不畫底線;版面間距大檔(兩種密度都是 16 + 24 + 24 = 64),控制項大小照頁面密度(× 原生高 = 頁面的 sm 欄位高)。
+      // 不畫底線;版面間距鎖標準(兩種密度都是 12 + 24 + 16 = 52),控制項大小照頁面密度(× 原生高 = 頁面的 sm 欄位高)。
       // 2026-11-27 前:14px 標題、上下 tight + 分隔線 1(45 + 1)
-      check(`DT-head${tag}`, near(g.headerH, g.tight + g.titleLine + g.loose) && g.headerLine === 0 && near(g.titleFont, 16) && near(g.loose, 24) && near(g.dismissH, g.smOut),
+      check(`DT-head${tag}`, near(g.headerH, g.tight + g.titleLine + g.loose) && g.headerLine === 0 && near(g.titleFont, 16) && near(g.tight, 12) && near(g.loose, 16) && near(g.dismissH, g.smOut),
         `標題列高 ${fmtPx(g.headerH)}(規格 上 ${g.tight} + 一行標題 ${g.titleLine} + 下 ${g.loose})、底線 ${g.headerLine}(規格 0)、標題字 ${g.titleFont}px(規格 16)、` +
-        `詳情裡 loose ${g.loose}(版面間距大檔 24)、× 高 ${fmtPx(g.dismissH)}(頁面 sm 欄位高 ${g.smOut})`)
+        `詳情裡 tight ${g.tight} / loose ${g.loose}(版面間距鎖標準 12 / 16)、× 高 ${fmtPx(g.dismissH)}(頁面 sm 欄位高 ${g.smOut})`)
       // DT-center(2026-11-27 user「這個變大的標題會與右邊的操作項目垂直置中嗎？」→「1. 照你建議」):標題中線 = 標題列每一顆鈕(⋯ / ×)的中線
       // (按鈕佔位 = 標題那一行的高 24,overlay-chrome-sizing.spec.md「可編輯標題的標題列」「slot = 標題那一行的高」)
       const offMid = g.buttonMids.filter((m) => !near(m, g.titleMid))
       check(`DT-center${tag}`, g.buttonMids.length >= 1 && offMid.length === 0,
         `標題中線 ${fmtPx(g.titleMid)};標題列 ${g.buttonMids.length} 顆鈕中線 ${g.buttonMids.map(fmtPx).join(' / ')}(規格:全部 = 標題中線)`)
-      // DT-width:寬 = 360(DT-WIDTH-360(定),2026-12-09 user 定;calendar.spec.md「事件詳情浮層」寬;之前是 Popover 預設 288)
+      // DT-width:寬 = 344(DT-WIDTH-344(定);calendar.spec.md「事件詳情浮層」寬;之前是 360)
       check(`DT-width${tag}`, near(g.detail.width, SPEC.detailWidth), `詳情寬 ${fmtPx(g.detail.width)}(規格 ${SPEC.detailWidth})`)
       // DT-side:7/7 在星期的左半邊 → 先開右側、與事件隔 8、頂端對齊(calendar.spec.md「事件詳情浮層」位置【DT-DIRECTION(定)】子選單擺法);
-      // 下方放不下時由 Popover 的碰撞往上推、底貼視窗留 collisionPadding(同 DT-side-right 的 topOk;2026-11-27 版面間距大檔後寬鬆密度的詳情變高,
+      // 下方放不下時由 Popover 的碰撞往上推、底貼視窗留 collisionPadding(同 DT-side-right 的 topOk;寬鬆密度的詳情較高,
       // 在 900 高的視窗裡會被推上去幾 px —— 那是碰撞規則,不是擺法錯)
       const sideTopOk = near(g.detail.top, g.tile.top) || (g.detail.top < g.tile.top && near(g.detail.bottom, g.vh - DETAIL_SIDE.edge))
       check(`DT-side${tag}`, near(g.detail.left - g.tile.right, 8) && sideTopOk,
@@ -3686,11 +3687,11 @@ const BLOCKS = {
       // DT-label:閱讀情境的標籤 = fg-secondary(../Field/field.spec.md「閱讀情境」)
       const wrongColor = g.rows.filter((row) => row.color !== g.secondary)
       check(`DT-label${tag}`, wrongColor.length === 0, `標籤色 ${[...new Set(g.rows.map((row) => row.color))].join(' / ')}(fg-secondary ${g.secondary})`)
-      // DT-gap(2026-11-27 事件詳情客製,calendar.spec.md「事件詳情浮層」內距):標題字底 → 第一欄標籤頂 = loose(user「詳情感覺可以照你建議」)、
-      // 欄與欄 = tight、最後一欄 → 底 = tight(版面間距大檔:24 / 16 / 16)
-      const offGaps = g.fieldGaps.filter((x) => !near(x, g.tight))
-      check(`DT-gap${tag}`, near(g.titleToFirst, g.loose) && g.fieldGaps.length >= 3 && offGaps.length === 0 && near(g.bottomGap, g.tight),
-        `標題字底 → 第一欄標籤頂 ${fmtPx(g.titleToFirst)}(規格 loose ${g.loose})、欄與欄 ${g.fieldGaps.map(fmtPx).join(' / ')}(規格 tight ${g.tight})、最後一欄 → 底 ${fmtPx(g.bottomGap)}(規格 tight ${g.tight})`)
+      // DT-gap(2026-11-27 事件詳情客製,calendar.spec.md「事件詳情浮層」內距):標題字底 → 第一欄標籤頂 = loose、
+      // 欄與欄 = 最後一欄 → 底 = 左右 = loose(16)
+      const offGaps = g.fieldGaps.filter((x) => !near(x, g.loose))
+      check(`DT-gap${tag}`, near(g.titleToFirst, g.loose) && g.fieldGaps.length >= 3 && offGaps.length === 0 && near(g.bottomGap, g.loose) && near(g.sideGap, g.loose),
+        `標題字底 → 第一欄標籤頂 ${fmtPx(g.titleToFirst)}(規格 loose ${g.loose})、欄與欄 ${g.fieldGaps.map(fmtPx).join(' / ')}(規格 loose ${g.loose})、最後一欄 → 底 ${fmtPx(g.bottomGap)}、左 ${fmtPx(g.sideGap)}(規格 loose ${g.loose})`)
       // DT-mark:打開詳情的那一段帶 data-detail-open(維持滑過色)
       check(`DT-mark${tag}`, g.tileOpen, `「設計審查」那一段${g.tileOpen ? '' : '沒有'}帶 data-detail-open`)
       // DT-esc:Esc 關詳情、焦點回打開它的那一段
@@ -3745,7 +3746,7 @@ const BLOCKS = {
       if (sf && !(sf.rightHalf && !sf.fitsRight)) instrumentFails.push({ cell: `DT-side-flip${tag}`, detail: `情境沒成立:第 ${sf.col + 1} / ${sf.cols} 欄、右側${sf.fitsRight ? '放得下' : '放不下'}(要在右半邊且右側放不下)` })
       else if (sf) check(`DT-side-flip${tag}`, near(sf.tile.left - sf.detail.right, DETAIL_SIDE.gap) && sf.detail.left >= DETAIL_SIDE.edge - 0.5 && sf.topOk,
         `右半邊(第 ${sf.col + 1} / ${sf.cols} 欄)右側放不下:事件左緣 − 詳情右緣 ${fmtPx(sf.tile.left - sf.detail.right)}(規格 8,翻到左側)、詳情左緣 ${fmtPx(sf.detail.left)}(≥ 8)、詳情上緣 ${fmtPx(sf.detail.top)} / 事件上緣 ${fmtPx(sf.tile.top)}`)
-      // DT-time-fit(calendar.spec.md「事件詳情浮層」寬:起訖拆兩列、一列一端的前提,2026-12-08 BL-353;寬 2026-12-09 起 360):
+      // DT-time-fit(calendar.spec.md「事件詳情浮層」寬:起訖拆兩列、一列一端的前提,2026-12-08 BL-353;寬 344):
       // 「設計審查」的「開始」「結束」各自進編輯 → 那一個 DatePicker showTime 的字(預設 zh-TW「2026/07/07 上午10:00」)不被裁。
       // 判準與截斷提示同一個(hooks/use-truncated.ts 預設:text-overflow: ellipsis 的元素 scrollWidth > clientWidth 才算被裁);訊息印要的寬 / 分到的寬 = 實量。
       // 對照組(timeFit)把詳情壓到 200 → 這一格紅(證明量得到「被裁」)。
@@ -4951,8 +4952,9 @@ const MUTANTS = [
   // 事件詳情客製(2026-11-27,calendar.spec.md「事件詳情浮層」):排在 detail 突變的最後,既有突變的分片歸屬不動
   { name: '標題列按鈕佔位回到 14px 標題那一行(21)—— 16px 標題與 ⋯ / × 錯開', block: 'detail', expect: ['DT-center@md', 'DT-center@lg'], css: '[data-calendar-event-detail] [data-slot="surface-header"] { --surface-chrome-slot-h: calc(var(--font-body-size) * 1.5) !important; }' },
   { name: '標題列畫回底線', block: 'detail', expect: ['DT-head@md', 'DT-head@lg'], css: '[data-calendar-event-detail] [data-slot="surface-header"] { border-bottom-width: 1px !important; }' },
-  { name: '詳情外殼沒開版面間距大檔', block: 'detail', expect: ['DT-head@md', 'DT-head@lg'], detailDom: () => document.querySelector('[data-calendar-event-detail] [data-layout-space="lg"]')?.removeAttribute('data-layout-space') },
-  { name: '欄與欄改回 FieldGroup 通則 loose', block: 'detail', expect: ['DT-gap@md', 'DT-gap@lg'], css: '[data-calendar-event-detail] [data-field-group] { row-gap: var(--layout-space-loose) !important; }' },
+  { name: '詳情又開版面間距大檔', block: 'detail', expect: ['DT-head@md', 'DT-head@lg'], detailDom: () => document.querySelector('[data-calendar-event-detail]')?.setAttribute('data-layout-space', 'lg') },
+  { name: '最後一欄 → 底改回 tight', block: 'detail', expect: ['DT-gap@md', 'DT-gap@lg'], css: '[data-calendar-event-detail] [data-popover-body] { padding-bottom: var(--layout-space-tight) !important; }' },
+  { name: '欄與欄改回 tight', block: 'detail', expect: ['DT-gap@md', 'DT-gap@lg'], css: '[data-calendar-event-detail] [data-field-group] { row-gap: var(--layout-space-tight) !important; }' },
   // 2026-12-08 BL-353 起訖拆兩列 / 挑欄位(DT-split / DT-fields 的兩面對照)
   { name: '結束早於開始時只有紅框、沒有錯誤說明', block: 'detail', expect: ['DT-end-error'], endErrorCss: true, css: '[data-calendar-event-detail] [data-calendar-detail-field="end"] [data-field-slot="error"] { display: none !important; }' },
   { name: '起訖:結束排到開始上面', block: 'detail', expect: ['DT-split'], splitCss: '[data-calendar-event-detail] [data-calendar-detail-field="end"] { order: -1 !important; }' },
@@ -4962,7 +4964,7 @@ const MUTANTS = [
   { name: '類別:編輯時沒有清除鈕(2026-12-22 前)', block: 'detail', expect: ['DT-clear'], clearNoButton: true },
   { name: '類別:清空後長條還是原來的類別色(只清 categoryId)', block: 'detail', expect: ['DT-clear'], clearKeepColor: true },
   { name: '詳情寬回到 432(2026-12-08 起訖拆兩列之前)', block: 'detail', expect: ['DT-width@md', 'DT-width@lg'], css: '[data-calendar-event-detail] { width: 432px !important; }' },
-  { name: '詳情寬回到 Popover 預設 288(2026-12-09 DT-WIDTH-360 之前)', block: 'detail', expect: ['DT-width@md', 'DT-width@lg'], css: '[data-calendar-event-detail] { width: 288px !important; }' },
+  { name: '詳情寬回到 Popover 預設 288', block: 'detail', expect: ['DT-width@md', 'DT-width@lg'], css: '[data-calendar-event-detail] { width: 288px !important; }' },
   // BL-174 兩面對照組(同 DT-nest 的 nestSlowClose):日期浮層 / 詳情 / 清單的收起動畫拖到 1.5 秒(= 機器慢)—— 四層 Esc 固定睡 350ms 的舊判法
   // 看到日期浮層還在(DT-esc4-sleep 紅),等元素本身的判法四層照樣綠。排在 detail 突變的最後,既有突變的分片歸屬不動
   { name: '收起動畫拖到 1.5 秒(慢機器):四層 Esc 固定睡的舊判法誤紅、等元素本身的判法照樣綠', block: 'detail', expect: ['DT-esc4-sleep'], expectGreen: ['DT-esc4-L1', 'DT-esc4-L2', 'DT-esc4-L3', 'DT-esc4-L4'], escSlowClose: true,

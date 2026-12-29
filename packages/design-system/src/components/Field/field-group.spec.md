@@ -22,7 +22,6 @@
 - **為什麼是 loose**:`tokens/layoutSpace/layoutSpace.spec.md`「親疏 3 級」表把「**form fields stack(parallel inputs)**」列為「跨範疇 + parallel / independent」的例子 → 規則 3。
 - **想鬆一點或緊一點** → 整塊區域的密度一起調。表單間距是系統級設定,不是每個表單各自挑一檔(AI 建議,user 2026-09-12 採納:「照你建議並確保整個 ds 都有 ssot,不要有任何偏移」)。
 - **閱讀情境(組裡有就地編輯)也是 `loose`**,沒有例外。user 2026-11-28 否定過「就地編輯改 tight」:「這個是 field 欸，我哪有說要動這個原則？這個按照我們SSOT不是本來就是 loose嗎？為何這裡有特例？」。
-- **行事曆事件詳情的欄與欄是 `tight`,但不是本條的例外**:那是 Calendar 自己的客製(`../Calendar/calendar.spec.md`「事件詳情浮層」外殼;那裡另開版面間距大檔),不套回 FieldGroup。user 2026-11-28(逐字節錄):「…目前這樣的設計是針對行事曆詳情內容去設計的，且該內容還有套上客製化的layout space 模式，因此不是一個通用的範例，行事曆詳情確實是我確認也覺得沒問題的…」。
 
 **退役紀錄**:`gap?: 'compact' | 'normal' | 'loose'` 已在 2026-09-12 拿掉,不要加回來 —— 三檔是寫死的數字、不跟著密度變,全庫 33 個用法只有 2 個傳過;shadcn 的 `FieldGroup` 也沒有這個參數,間距由元件固定([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/field.tsx#L44))。盤點、出處更正與撤回 tight 的經過逐字住 `governance/archive/2026-12-23-spec-moved/field-group.md`。
 

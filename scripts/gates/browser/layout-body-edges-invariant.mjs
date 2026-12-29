@@ -120,7 +120,7 @@
  *         η 絕對定位的進度條算最後一個內容(FileItem 上傳管理面板精簡列:底 = 頂),對照組藏起進度條 → 量到說明字、紅(A104);
  *         θ 標頭的分隔線被元件規格拿掉(Calendar「+N」清單)→ 頂從標頭內容的底量(layoutSpace.spec.md 規則 2「量法三點」(2))、頂 = 底、綠;
  *           對照組畫回分隔線 → 改量標頭外框、紅「與頂部同值」;決策卡(body 後面還有一樣拿掉線的 footer)照舊量標頭外框、綠;
- *         ι 就地編輯的框(InlineEdit 根 data-field-reading)算一個欄位、量框外框(Calendar 事件詳情,最後一欄是就地編輯):頂 = 底 = tight、綠;
+ *         ι 就地編輯的框(InlineEdit 根 data-field-reading)算一個欄位、量框外框(Calendar 事件詳情,最後一欄是就地編輯):頂 = 底 = loose、綠;
  *           對照組拿掉 data-field-reading → 量到框裡的 Tag / 字、紅(field.spec.md「閱讀情境」表「就地編輯的框」;2026-11-26);
  *         κ Calendar 格子區的邊緣標記(calendar.spec.md「外殼」;2026-11-26,2026-11-27 起框與標記只在格子區、根節點沒有標記 → 容器穿過根節點這一層看到它):
  *           範例外層改成 data-layout-body="fill" 的容器、月曆是最後一塊
@@ -2240,23 +2240,22 @@ async function selftestBrowser(browser, server, ex) {
       if (!ok) problems.push(`θ @${density}:Calendar「+N」清單應從標頭內容底量、頂 = 底 = ${want}、綠;畫回分隔線應改量標頭外框、紅「與頂部同值」;決策卡應照舊量標頭外框、綠;實得 ${JSON.stringify(now.map((r) => ({ topFrom: r.topFrom, top: r.top, bottom: r.bottom })))} ${JSON.stringify(nowRed)} / 畫回線 ${JSON.stringify(lined.map((r) => ({ topFrom: r.topFrom, top: r.top, bottom: r.bottom })))} ${JSON.stringify(lRed)} / 決策卡 ${JSON.stringify(card.map((r) => ({ topFrom: r.topFrom, top: r.top, bottom: r.bottom })))} ${JSON.stringify(cardRed)}`)
       else out(`  ✓ θ @${density}:Calendar「+N」清單標頭沒有分隔線 → 從標頭內容底量,頂 ${now[0].top} = 底 ${now[0].bottom};畫回分隔線 → 量標頭外框、頂 ${lined[0].top}、紅「與頂部同值」;決策卡(後面還有 footer)照舊量標頭外框,頂 ${card[0].top} / 底 ${card[0].bottom}、綠`)
     }
-    // ι(2026-11-26):就地編輯的框算一個欄位(Calendar 事件詳情,最後一欄是就地編輯的類別 Tag;play 打開)→ 量框外框、底 = tight、綠;
+    // ι(2026-11-26):就地編輯的框算一個欄位(Calendar 事件詳情,最後一欄是就地編輯的類別 Tag;play 打開)→ 量框外框、底 = loose、綠;
     // 對照組拿掉 InlineEdit 根的 data-field-reading(= 不認得框)→ 量到框裡的 Tag / 字、紅。
-    // 2026-11-27 起事件詳情客製(calendar.spec.md「事件詳情浮層」):標題列無底線、標題 → 第一欄 = loose(頂量到 loose)、底 = tight ——
-    // 與「hug 底 = 頂」不同,登記在例外帳 calendar-event-detail-bottom-tight(帶 user 原話);底照樣量框外框 = tight。
+    // 2026-11-27 起事件詳情客製(calendar.spec.md「事件詳情浮層」):標題列無底線、標題 → 第一欄 = 底 = loose,照 hug「底 = 頂」。
     for (const density of DENSITIES) {
       const pick = (got) => got.rows.filter((r) => /data-slot=surface-body/.test(r.containerDesc ?? '') && (r.headerText ?? '') === INLINE_FRAME_HEADER)
       const now = pick(await measureStory(page, server.origin, server.notFound, INLINE_FRAME_STORY, density, { exSel, triggers: false, explore: false }))
       const nowRed = now.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
-      const want = now[0]?.tight ?? NaN
+      const want = now[0]?.loose ?? NaN
       const bare = pick(await measureStory(page, server.origin, server.notFound, INLINE_FRAME_STORY, density, {
         exSel, triggers: false, explore: false, beforeMeasure: (p) => p.evaluate(() => document.querySelectorAll('[data-field-reading]').forEach((el) => el.removeAttribute('data-field-reading'))),
       }))
       const bRed = bare.flatMap((r) => judgeRow(r, ex).failures)
-      const wantTop = now[0]?.loose ?? NaN
+      const wantTop = want
       const ok = now.length === 1 && Math.abs(now[0].bottom - want) <= TOL && Math.abs(now[0].top - wantTop) <= TOL && !nowRed.length && bare.length === 1 && bRed.length > 0
-      if (!ok) problems.push(`ι @${density}:Calendar 詳情最後一欄是就地編輯 → 應量框外框、頂 = ${wantTop}(事件詳情客製 loose)、底 = ${want}、綠(例外帳登記);拿掉 data-field-reading 應紅;實得 ${JSON.stringify(now.map((r) => ({ top: r.top, bottom: r.bottom, last: r.lastDesc })))} ${JSON.stringify(nowRed)} / 拿掉 ${JSON.stringify(bare.map((r) => ({ bottom: r.bottom, last: r.lastDesc })))} ${JSON.stringify(bRed)}`)
-      else out(`  ✓ ι @${density}:Calendar 詳情最後一欄是就地編輯 → 量框外框,頂 ${now[0].top}(loose)、底 ${now[0].bottom}(tight);拿掉 data-field-reading → 底 ${bare[0].bottom}、紅`)
+      if (!ok) problems.push(`ι @${density}:Calendar 詳情最後一欄是就地編輯 → 應量框外框、頂 = ${wantTop}、底 = ${want}(loose)、綠;拿掉 data-field-reading 應紅;實得 ${JSON.stringify(now.map((r) => ({ top: r.top, bottom: r.bottom, last: r.lastDesc })))} ${JSON.stringify(nowRed)} / 拿掉 ${JSON.stringify(bare.map((r) => ({ bottom: r.bottom, last: r.lastDesc })))} ${JSON.stringify(bRed)}`)
+      else out(`  ✓ ι @${density}:Calendar 詳情最後一欄是就地編輯 → 量框外框,頂 ${now[0].top}、底 ${now[0].bottom}(loose);拿掉 data-field-reading → 底 ${bare[0].bottom}、紅`)
     }
     // κ(2026-11-26):Calendar 根節點的邊緣標記(calendar.spec.md「外殼」;layoutSpace.spec.md 規則 4「元件根部宣告自己的邊緣」)。2026-11-29 起範例外層本來就宣告 data-layout-body="fill"(BL-073);
     // 這裡照舊把「產品上線週」的外層 div 釘成那種容器(拿掉範例自己的 p-*、宣告 data-layout-body="fill";月曆固定 600 高,下方留空白 = 撐滿的容器),
