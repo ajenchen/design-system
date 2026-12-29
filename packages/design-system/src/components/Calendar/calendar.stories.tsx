@@ -1450,6 +1450,7 @@ export const ViewsComingSoon: Story = {
 // 工單(客服 / 維運排程):事件方塊自己畫 —— 優先度 + 工單編號 + 標題,一列、鋪滿外層。
 // 編號寫在事件標題的開頭:按鈕的讀屏名稱是「標題、日期」,方塊上看得到編號,名稱裡就要有(calendar.spec.md「自訂方塊多畫的識別字」)
 const TICKET_PRIORITY_COLOR = { P1: 'red', P2: 'orange', P3: 'blue' } as const
+const TICKET_PRIORITY_OPTIONS: SelectOption[] = Object.entries(TICKET_PRIORITY_COLOR).map(([value, tagVariant]) => ({ value, label: value, tagVariant }))
 type TicketMeta = { key: string; priority: keyof typeof TICKET_PRIORITY_COLOR }
 const ticketEvents: CalendarEvent[] = [
   { id: 'tk1', title: 'OPS-142 資料庫遷移', start: `${thisMonth}-07`, end: `${thisMonth}-08`, allDay: true, color: 'neutral', metadata: { key: 'OPS-142', priority: 'P1' } satisfies TicketMeta },
@@ -1509,11 +1510,17 @@ export const TicketTiles: Story = {
         locale={LOCALE}
         noun="工單"
         renderEventTile={(event) => <TicketTile event={event} />}
-        // 系統給的編號不能改;標題裡的編號跟著標題走
+        // 詳情補的是標題沒講的優先度(編號已經在標題裡);分派時定的,這裡只能看
         renderExtra={(event) => (
           <Field>
-            <FieldLabel>工單編號</FieldLabel>
-            <InlineEdit value={(event.metadata as TicketMeta | undefined)?.key ?? ''} label="工單編號" editable={false} onCommit={() => {}} />
+            <FieldLabel>優先度</FieldLabel>
+            <InlineEdit<string>
+              value={(event.metadata as TicketMeta | undefined)?.priority ?? ''}
+              label="優先度"
+              editable={false}
+              onCommit={() => {}}
+              renderRead={(value) => <Select mode="view" display="tag" size="sm" value={value} options={TICKET_PRIORITY_OPTIONS} />}
+            />
           </Field>
         )}
       />
