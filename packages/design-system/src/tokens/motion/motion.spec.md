@@ -153,7 +153,7 @@ benchmark:
 
 **關閉之後才量東西的瀏覽器閘**,一律等真正的終態(`document.getAnimations()` 跑完、目標卸載),不得放寬門檻。
 
-**鍵盤面**:收起動畫只改畫面,**不延後焦點歸還**;例外 = 不是 modal 的對話框、側板,內容拿掉時才還(規則與各浮層的路徑住 `ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」的「什麼時候還」)。
+**鍵盤面**:收起動畫只改畫面,**不延後焦點歸還**;例外 = 不是 modal 的對話框、側板與並存(`persistentElements`)的檔案檢視器,內容拿掉時才還(規則與各浮層的路徑住 `ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」的「什麼時候還」)。
 
 **機械強制**:`scripts/tools/motion-ssot-invariant.mjs` M1–M5(靜態:宣告住處、`motion-safe:`、打開判準、收尾、時長綁 token、規格寫的毫秒數與 token 同值)+ `scripts/tools/open-close-motion-invariant.mjs`(瀏覽器:打開與關閉真的播、收尾晚到 200ms 的每一格、減少動態)。
 
