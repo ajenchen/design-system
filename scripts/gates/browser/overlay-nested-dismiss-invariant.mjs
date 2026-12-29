@@ -23,6 +23,7 @@
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#A11y 預設 「**連點的後半段不算點外面**」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「控件與頁面自己的處理照樣只收到一次」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「不收 `Esc` 的(產品自己寫的;固定在角落的導覽卡片,焦點在卡片裡時才收)」
+ * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**關閉後焦點回入口鈕**(×、遮罩、浮層時 Esc;滑鼠、手指、鍵盤都一樣)」
  * @gate-contract
  *   保證: 欄位的彈出層(Select / 可搜尋的 Select / Combobox 兩種搜尋位置 / PeoplePicker 單選與多選 / DatePicker / TimePicker / DropdownMenu)
  *        放在**另一個浮層裡**(Popover 面板、Dialog、Sheet;DataTable 的排序面板與篩選面板)時,「點外面關閉」照樣成立 ——
@@ -2606,7 +2607,7 @@ const OPEN_MUTANTS = [
   { id: 'mask-agent-focus-lost', group: 'mask', what: 'AI 面板浮層的遮罩照瀏覽器預設:焦點掉到頁面本身,接著 Esc 關不掉(修前)', file: 'components/AgentPanel/agent-panel.tsx', red: ['O-mask-agent', 'O-mask-agent-split', 'O-mask-agent-over'],
     apply: (src) => replaceOnce(src, /if \(e\.defaultPrevented\) return\n\s*e\.preventDefault\(\)\n\s*rootRef\.current\?\.focus/, 'if (true) return\n              rootRef.current?.focus') },
   { id: 'agent-close-key-only', group: 'mask', what: 'AI 面板只有鍵盤關才還焦點:滑鼠、手指關掉後焦點掉到頁面(修前)', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close'],
-    apply: (src) => replaceOnce(src, /(?<=focusFabAfterCloseRef\.current = getLastUserInput\(\)\.kind) !== null/, " === 'keyboard'") },
+    apply: (src) => replaceOnce(src, /returnToRef\.current = kind && 'fab'/, "returnToRef.current = kind === 'keyboard' ? 'fab' : null") },
   { id: 'agent-close-tip', group: 'mask', what: 'AI 面板關掉後一律當成鍵盤走到入口鈕:滑鼠、手指關完冒出鍵盤框與提示', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close'],
     apply: (src) => replaceOnce(src, /giveBack\(fab, true\)/, 'fab.focus({ preventScroll: true, focusVisible: true } as FocusOptions)') },
   { id: 'press-document-throws', group: 'mask', what: '當成按到的一定是元素(對 document 派按下就丟例外)', file: 'lib/press-run.ts', red: ['O-press-document'],

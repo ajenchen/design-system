@@ -115,6 +115,7 @@
  * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#5. AgentThinking(思考塊) 「回覆完自動收合時焦點還在步驟的連結上 → 標題」
  * @implements packages/design-system/src/components/Alert/alert.spec.md#A11y 預設 「同一下關掉 Alert 又開對話框也一樣:對話框關閉後,焦點回進 Alert 之前的那一顆」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「檢視跟編輯同一種寫法,都是日期加時間」
+ * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「從面板導向主內容、產品還沒收起面板時:點遮罩,焦點照舊給主內容;按 × 或 Esc 是明確要關面板」
  * @font-independent: 量字寬的只有 F-tag-late-remove 一列:標籤是英數字「Q3 supplier 2026」,框的寬照當下量到的字現算,再多一顆移除鈕看有沒有重判;不靠中文字寬(BL-276)。
  * @gate-contract
  *   保證: 「這一下 Esc 由誰處理」與「焦點不掉到 body」兩條跨元件規則(ds-canonical/references/keyboard-model-canonical.md
@@ -486,6 +487,7 @@
  *   F-aside-return     右側面板收起(× 按 Enter / 面板裡按 ⌘. / 滑鼠點 ×)→ 焦點回開啟它的那顆鈕(滑鼠不畫鍵盤框;從浮層裡的按鈕打開的 → 開那個浮層的鈕,浮層沒有觸發鈕也是);焦點在面板外時按 ⌘. 不搬
  *   F-aside-fallback   開啟它的那顆鈕已不在 → 焦點到 #app-shell-main(app-shell.spec.md「Right panel」;修前都掉到 body)
  *   F-decision-short   決策卡比面板高(視窗高 360):題目、×、按鈕留在面板裡、選項區捲得到最後一格;放得下時(高 800)高度與不設上限時相同
+ *   F-agent-nav-cancelled 從 AI agent 導向主內容被產品攔下(問要不要離開,留下來)→ 之後按 ×、Esc 收起面板,焦點回入口鈕;× 也被攔下、再導向一次 → 主內容
  *   F-unfavorite-page / F-unfavorite-focus  Sidebar「混合內容」範例取消收藏:目前頁面被拿掉 → 換到鄰近那一項(清空 → Inbox)、焦點接到同一條順序(sidebar.spec.md「列由產品刪除時焦點去哪」)
  *   CTRL-cmdb(對照)   對話框關著、焦點在頁面上按 ⌘B → 頁面側欄收起、寫 cookie、攔下(量具看得到切換 / cookie / 攔截)
  *   CTRL-scene-swap(對照,量具自己)上一個場景的對話框放慢收起 → 換場景等它真的從頁面拿掉才換(2026-12-24:原本只等「不是開著」,收起動畫還在跑
@@ -2660,7 +2662,7 @@ function CoveredMainScene() {
     <Button data-stay>通知</Button>
     <div style={{ position: 'relative', width: narrow ? 420 : 1060, height: 560 }}>
       <AppShell mainMinWidth={300} agent={<AgentPanelDock open={agent} onOpenChange={close}>{({ close: hide }) => (
-        <AgentPanel data-covering resizable={!window.__fixed} persistentElements={() => [...document.querySelectorAll('[data-stay]')]} onClose={hide}><CoveredOwn /><CoveredNav /><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} /></AgentPanel>)}</AgentPanelDock>}>
+        <AgentPanel data-covering resizable={!window.__fixed} persistentElements={() => [...document.querySelectorAll('[data-stay]')]} onClose={hide}><CoveredOwn /><CoveredNav /><button type="button" data-x onClick={hide}>關閉</button><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} /></AgentPanel>)}</AgentPanelDock>}>
         <input aria-label="搜尋工單" /><Popover><PopoverTrigger asChild><Button data-filter>篩選</Button></PopoverTrigger><PopoverContent aria-label="篩選"><button type="button">只看我的</button></PopoverContent></Popover><div ref={(el) => { el?.toggleAttribute('inert', busy) }}>{!gone && <Button data-open onClick={() => setAsking(true)}>刪除草稿</Button>}</div><Button>匯出</Button>
       </AppShell>
       <Dialog open={asking} onOpenChange={setAsking}><DialogContent id="scene-dialog" height="hug" width={400}><DialogHeader><DialogTitle>刪除草稿?</DialogTitle></DialogHeader><DialogBody>刪除後無法復原。</DialogBody></DialogContent></Dialog>
@@ -6613,7 +6615,7 @@ async function runChecks(page, only, claim = () => true) {
     Object.values(landed).every((at) => at === '匯出'), landed)
   })
 
-  // ── F-covered-landing、F-shell-main-late(BL-1389、BL-1390)──
+  // ── F-covered-landing、F-shell-main-late(BL-1389、BL-1390)、F-agent-nav-cancelled ──
   await part(STYLED, async () => {
   const covered = async (act, late = 0, fixed = false) => {
     await page.evaluate(([ms, on, plain]) => { window.__late = ms; window.__fixed = on; window.__plain = plain }, [late, fixed, act === 'first'])
@@ -6633,13 +6635,18 @@ async function runChecks(page, only, claim = () => true) {
       await d.focus('[data-nav]'); await page.keyboard.press('Enter')
       if (act === 'press') { await page.keyboard.press('Tab'); await page.mouse.click(VIEWPORT.width - 10, VIEWPORT.height - 10) }
       if (act === 'taken') await page.click('[data-stay]')
+      // 產品攔下導向(late < 0:沒有收起面板),之後使用者自己按 ×、Esc;× 也被攔下、再導向一次
+      if (act === 'x' || act === 'xEsc' || act === 'again') await page.evaluate(() => { window.__late = 0 })
+      if (act === 'x') await page.click('[data-x]')
+      if (act === 'xEsc') { await page.focus('[data-covering] textarea'); await page.keyboard.press('Escape') }
+      if (act === 'again') { await page.evaluate(() => { window.__late = -1 }); await page.click('[data-x]'); await page.evaluate(() => { window.__late = 0 }); await d.focus('[data-nav]'); await page.keyboard.press('Enter') }
       if (act === 'kept') { await page.focus('[data-covering] textarea'); await page.keyboard.press('a') }
-      if (late && !(await page.evaluate(() => !!document.querySelector('#app-shell-main').closest('[inert]')))) throw new InstrumentError('還沒按完,產品就關掉面板了')
+      if (late > 0 && !(await page.evaluate(() => !!document.querySelector('#app-shell-main').closest('[inert]')))) throw new InstrumentError('還沒按完,產品就關掉面板了')
       if (act === 'kept') await page.evaluate(() => window.__narrow(false))
       await page.waitForFunction(() => !document.querySelector('#app-shell-main').closest('[inert]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('產品關掉面板之後主內容還停用著') })
     }
     await d.settle(); await d.focusStable()
-    return page.evaluate(() => { const at = document.activeElement; return at.matches('[data-covering] textarea') ? '輸入盒' : at.id === 'app-shell-main' ? '主內容' : at.getAttribute('role') === 'separator' ? '寬度把手' : at.tagName === 'BUTTON' ? at.textContent : window.__describe(at) })
+    return page.evaluate(() => { const at = document.activeElement; return at.matches('[data-covering] textarea') ? '輸入盒' : at.id === 'app-shell-main' ? '主內容' : at.matches('[data-escape-pass]') ? '入口鈕' : at.getAttribute('role') === 'separator' ? '寬度把手' : at.tagName === 'BUTTON' ? at.textContent : window.__describe(at) })
   }
   const landed = { '面板蓋著': await covered('dialog'), '面板蓋著、不能調寬': await covered('dialog', 0, true), '從面板自己打開的': await covered('own', 0, true), '篩選還開著,使用者自己點面板的第一顆': await covered('first', 0, true), '沒有面板蓋著,產品自己把那一塊停用': await covered('busy') }
   check('F-covered-landing', 'contract', '對話框開著時 AI agent 面板變成浮層蓋住主畫面,打開對話框的那一顆又跟著不見 → 對話框收起後焦點進面板的輸入盒(修前停在面板的寬度把手);從面板自己打開的照舊回那一顆、使用者自己點的就停在那一顆;沒有面板蓋著、是產品自己把那一塊停用 → 照舊到下一站',
@@ -6648,6 +6655,9 @@ async function runChecks(page, only, claim = () => true) {
   const main = { '當下就關': await covered('nav'), '晚 400 毫秒才關': await covered('nav', 400), '晚 400 毫秒才關,中間按 Tab 又點頁面空白處': await covered('press', 400), '晚 400 毫秒才關,中間點了「通知」': await covered('taken', 400), '沒關面板,在輸入盒打字,之後變寬': await covered('kept', -1) }
   check('F-shell-main-late', 'contract', '從浮層的 AI agent 導向主內容 → 焦點到主內容,產品晚一點才真的關掉面板也一樣(修前等 10 格就放棄,掉到 body);等的期間焦點被別的東西接走、或產品沒關面板之後變寬 → 不搶',
     JSON.stringify(main) === JSON.stringify({ '當下就關': '主內容', '晚 400 毫秒才關': '主內容', '晚 400 毫秒才關,中間按 Tab 又點頁面空白處': '主內容', '晚 400 毫秒才關,中間點了「通知」': '通知', '沒關面板,在輸入盒打字,之後變寬': '輸入盒' }), main)
+  const cancelled = { '再按 ×': await covered('x', -1), '再按 Esc': await covered('xEsc', -1), '按 × 也被攔下,再導向一次': await covered('again', -1) }
+  check('F-agent-nav-cancelled', 'contract', '從浮層的 AI agent 導向主內容,產品攔下來沒收面板 → 之後按 ×、Esc 收起,焦點回入口鈕;× 也被攔下、再導向一次 → 主內容',
+    JSON.stringify(cancelled) === JSON.stringify({ '再按 ×': '入口鈕', '再按 Esc': '入口鈕', '按 × 也被攔下,再導向一次': '主內容' }), cancelled)
   })
 
   await part(async () => {

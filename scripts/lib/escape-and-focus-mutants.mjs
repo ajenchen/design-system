@@ -125,6 +125,27 @@ export const MUTANTS = [
       '\n'),
   },
   {
+    id: 'agent-close-over-navigation',
+    what: '從 AI agent 導向主內容、面板還沒收起時點了遮罩:焦點改給入口鈕,不給主內容',
+    file: 'components/AgentPanel/agent-panel-fab.tsx',
+    expectRed: ['F-shell-main-late'],
+    apply: (src) => replaceOnce(src, /returnToRef\.current !== 'main' \|\| /, 'true || '),
+  },
+  {
+    id: 'agent-close-nav-sticks',
+    what: '導向被產品攔下之後,按 ×、Esc 收起面板也當成還在導向:焦點給主內容,不回入口鈕',
+    file: 'components/AgentPanel/agent-panel-fab.tsx',
+    expectRed: ['F-agent-nav-cancelled'],
+    apply: (src) => replaceOnce(src, /returnToRef\.current !== 'main' \|\| !path\.some\([^\n]*?\)\)\) /, "returnToRef.current !== 'main') "),
+  },
+  {
+    id: 'agent-close-refused-sticks',
+    what: '按 × 被產品攔下之後再導向主內容,還記得那次 ×:焦點給入口鈕,不給主內容',
+    file: 'components/AgentPanel/agent-panel-fab.tsx',
+    expectRed: ['F-agent-nav-cancelled'],
+    apply: (src) => replaceOnce(src, /returnToRef\.current = (?=next \? null)/, 'returnToRef.current ??= '),
+  },
+  {
     id: 'calendar-tile-no-layer',
     what: 'Calendar 事件方塊不宣告格內那一層',
     file: 'components/Calendar/calendar-event-piece.tsx', // 2026-12-03 BL-018 由 calendar.tsx 逐字拆出

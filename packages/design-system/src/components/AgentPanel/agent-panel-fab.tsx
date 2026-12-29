@@ -815,31 +815,31 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
     // 非受控位置**住在這裡**,不能住在 AgentFabDock —— 面板開著時那顆會被卸載,state 會跟著消失,
     // 使用者收到邊、開面板、關面板後鈕就跑回右下角(2026-09-03 稽核抓到)。
     const [placement, setPlacement] = useControllable({ value: placementProp ?? undefined, defaultValue: defaultPlacement, onChange: onPlacementChange })
-    // 使用者關閉面板(×、遮罩、浮層時 Esc;滑鼠、手指、鍵盤都一樣)→ 入口鈕重掛後把焦點交給它(agent-panel.spec.md「Esc 與關閉語意」
-    // 焦點段:入口鈕在面板開著時卸載、關閉時重掛,要還給新掛上的那一顆)。用 `giveBack`:滑鼠、手指關的不畫鍵盤框、不跳提示
-    //(閘 scripts/gates/browser/overlay-nested-dismiss-invariant.mjs O-agent-close)。
-    // 版面造成的關閉(AppShell §4 連帶關閉)走 `link.setOpen`,不搬焦點 —— 那由 AppShell 的後備處理(焦點回 Main,K7)。
-    const focusFabAfterCloseRef = React.useRef(false)
+    // 收起後焦點給誰(agent-panel.spec.md「Esc 與關閉語意」):使用者關的(×、遮罩、浮層時 Esc)→ 重新掛上的那顆入口鈕,用 `giveBack`:滑鼠、手指關的
+    // 不畫鍵盤框、不跳提示。AppShell 收的(導向主內容、版面放不下;走 `link.setOpen`)→ 不搬,由它的後備給主內容(K7):產品還沒真的收起、這段時間又點遮罩
+    // 照舊;按 ×、Esc 是明確要關,那次導向不算數。閘:overlay-nested-dismiss O-agent-close、escape-and-focus-contract F-shell-main-late / F-agent-nav-cancelled。
+    const returnToRef = React.useRef<'fab' | 'main' | null>(null)
     const fabShellRef = React.useRef<HTMLDivElement | null>(null)
     const composedShellRef = useComposedRefs<HTMLDivElement>(fabShellRef, ref)
     const panelWrapRef = React.useRef<HTMLDivElement | null>(null)
     const close = React.useCallback(() => {
-      focusFabAfterCloseRef.current = getLastUserInput().kind !== null // 還沒有任何一次輸入 = 程式派的點擊(測試、腳本):不搬,免得入口鈕自己跳提示
+      const { kind, path } = getLastUserInput() // kind 是 null = 還沒有任何一次輸入,程式派的點擊(測試、腳本):不搬,免得入口鈕自己跳提示
+      if (returnToRef.current !== 'main' || !path.some(({ el }) => el.matches('[data-agent-panel-scrim]'))) returnToRef.current = kind && 'fab'
       setOpen(false)
     }, [setOpen])
     React.useEffect(() => {
-      if (open || !focusFabAfterCloseRef.current) return
-      focusFabAfterCloseRef.current = false
+      const returnTo = returnToRef.current
+      returnToRef.current = null
+      if (open || returnTo !== 'fab') return
       const active = document.activeElement
       // 焦點已被別的東西接走(不在 body、也不在剛藏起來的面板裡 —— display:none 之後瀏覽器要到下一次畫面更新才把焦點移走)→ 不搶
       if (active && active !== document.body && !panelWrapRef.current?.contains(active)) return
       const fab = fabShellRef.current?.querySelector<HTMLButtonElement>('button')
       if (fab) giveBack(fab, true)
     }, [open])
-    const link = React.useMemo<AgentPanelDockLink>(() => ({ open, setOpen }), [open, setOpen])
-    // v14 條 F 的最後半句「**以及原分頁離開宿主後返回**,均重新初始化為關閉的新對話」(2026-09-29,待辦總帳 OE2):
-    // 從網址列離開宿主再按上一頁回來,瀏覽器可能直接從 back/forward cache 還原整個舊畫面 —— JS 堆疊原封不動、
-    // 元件不會重新掛載,`defaultOpen = false` 那條路不會再走一次,面板就帶著離開前的狀態繼續開著。
+    const link = React.useMemo<AgentPanelDockLink>(() => ({ open, setOpen: (next) => { returnToRef.current = next ? null : 'main'; setOpen(next) } }), [open, setOpen])
+    // v14 條 F 的最後半句「**以及原分頁離開宿主後返回**,均重新初始化為關閉的新對話」(2026-09-29,待辦總帳 OE2):離開宿主再按上一頁回來,
+    // 瀏覽器可能直接還原整個舊畫面(back/forward cache),元件不重新掛載、`defaultOpen = false` 不會再走一次,面板就照離開前的樣子開著。
     // 唯一的訊號是 `pageshow` 且 `event.persisted === true`(一般載入的 pageshow 是 persisted:false,不動)。
     // 「關閉」由本元件做(它是開關的 owner;受控時走 onOpenChange(false) 交給消費端);「新對話」那半句是宿主的
     // (面板不知道對話),宿主聽同一個事件重設,與它自己的「重新整理」同一段(示範 agent-panel.stories.tsx UrlRegistryScene)。
