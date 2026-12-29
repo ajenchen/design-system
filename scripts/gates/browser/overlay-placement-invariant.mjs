@@ -477,7 +477,7 @@ const MUTANTS = [
     what: 'HoverCard 碰撞邊距改回 12(BL-352 前的值)',
     file: 'components/HoverCard/hover-card.tsx',
     expectRed: ['E-hovercard-edge'],
-    apply: (src) => replaceOnce(src, /collisionPadding = OVERLAY_COLLISION_PADDING(?=, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, \.\.\.props \})/, 'collisionPadding = 12'),
+    apply: (src) => replaceOnce(src, /avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached/, 'avoidCollisions = true, collisionPadding = 12, hideWhenDetached'),
   },
   {
     id: 'submenu-padding-zero',
