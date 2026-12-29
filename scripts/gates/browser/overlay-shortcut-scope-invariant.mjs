@@ -1659,7 +1659,7 @@ const MEDIA_MUTANTS = [
   { id: 'chart-keyboard-late-step', group: 'chart-tooltip-keys', what: '圖表把按鍵延後時,沒走成的那一步不取消,換完資料自己多走一格', file: CHART, red: ['chart-keyboard-data'],
     apply: (s) => replaceOnce(s, /\n {8}press\(tip, ''\)/, '') },
   { id: 'chart-keyboard-reopens', group: 'chart-tooltip-keys', what: '不看提示有沒有開著就走那兩步', file: CHART, red: ['chart-keyboard-data'],
-    apply: (s) => replaceOnce(s, /(?<=const tip = [^\n]*)\(SHOWN\)/, "('.recharts-tooltip-wrapper')") },
+    apply: (s) => replaceOnce(s, /(?<=const tip = )shownTip\(ref\.current\)/, "ref.current?.querySelector('.recharts-tooltip-wrapper')") },
   { id: 'chart-tooltip-keys-touch-stale', group: 'chart-tooltip-keys', what: '手指點開的當成已經交給鍵盤,換資料後不照滑鼠的位置重算', file: CHART, red: ['chart-tooltip-keys-touch'],
     apply: (s) => replaceOnce(s, /\n {8}if \(mouse\.last\) sendMouse\([^\n]*/, '') },
   { id: 'chart-tooltip-keys-shortcut', group: 'chart-tooltip-keys', what: '不分有沒有按著 Alt、Ctrl、⌘', file: CHART, red: ['chart-tooltip-keys-only'],

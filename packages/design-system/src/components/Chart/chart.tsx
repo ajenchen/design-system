@@ -129,7 +129,7 @@ type Chart = React.ReactElement<{ onMouseEnter?: Heard; onMouseLeave?: Heard }> 
 type Mouse = { ref: React.RefObject<HTMLDivElement | null>; last?: MouseEvent; left: MouseEvent | null; on?: Element | null; drawn: Chart }
 
 /** 正在顯示的提示 */
-const SHOWN = '.recharts-tooltip-wrapper[style*="visibility: visible"]'
+const shownTip = (host: Element | null) => host && host.querySelector('.recharts-tooltip-wrapper[style*="visibility: visible"]')
 
 /** 自己送的事件的記號:真的 mouseout、keydown 的 `detail` 是 0 */
 const OWN = { bubbles: true, detail: -1 }
@@ -215,7 +215,7 @@ function useTooltipFollows(ref: React.RefObject<HTMLDivElement | null>, chart: C
     if (mouse.last && mouse.last !== mouse.left) sendMouse(mouse, true)
     // 等這一輪畫完再走:新的資料要先寫進提示,才分得出那一步有沒有換格
     else queueMicrotask(() => {
-      const tip = ref.current?.querySelector(SHOWN)
+      const tip = shownTip(ref.current)
       if (!tip) return
       if (press(tip, 'Left')) press(tip, 'Right')
       else if (press(tip, 'Right')) press(tip, 'Left')
@@ -238,7 +238,7 @@ function useTooltipFollows(ref: React.RefObject<HTMLDivElement | null>, chart: C
     onKeyDown?.(e)
     if (!mouse.last || hasModifier(e) || !/w[LR]/.test(e.key)) return
     flushSync(() => sendMouse(mouse, false))
-    const shown = ref.current!.querySelector(SHOWN)
+    const shown = shownTip(ref.current)
     mouse.left = shown && mouse.last
     if (!shown) sendMouse(mouse, true, true)
   }
