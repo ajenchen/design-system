@@ -3244,6 +3244,14 @@ function parseCronField(field, [min, max]) {
   return values
 }
 
+/** 每一條 cron 前後兩次都隔一週以上、而且只有一條;算不出 → false(照平常的次數判) */
+export function runsWeeklyOrLess(crons) {
+  if (crons.length !== 1) return false
+  const first = nextCronFire(crons[0], new Date())
+  const second = first && nextCronFire(crons[0], first)
+  return Boolean(second) && second - first >= 7 * 24 * 60 * 60 * 1000
+}
+
 /**
  * 一條 cron(POSIX 五欄、UTC —— GitHub Actions schedule 的語法)在 `after` 之後的下一次觸發時間。
  * 只支援數字、`*`、範圍、清單、間隔;其餘寫法(名稱、`@daily` 等)回 null,呼叫端一律講「算不出」,不猜。
@@ -3397,6 +3405,7 @@ export function classifyScheduledMonitor({ workflow, runs, queryProven = null, g
   const base = {
     verdict: 'unknown', kind: null, detail: '', url: null, latest: null, inProgress: null, lastGreen: null,
     nonGreenStreak: null, nonGreenStreakIsLowerBound: false, nextDue: null, overdue: null, failedJobs: null, jobs: null,
+    weekly: runsWeeklyOrLess(crons),
   }
   const metaReadable = meta && (meta.code === 404 || (meta.code >= 200 && meta.code < 300))
   const notRegistered = 'GitHub 上沒有這支 workflow(本地有;排程只在預設分支生效,可能還沒合併進去)'
@@ -3762,7 +3771,7 @@ export function formatScheduledMonitorLines(readout) {
   const monitors = Object.values(readout?.monitors || {})
   const tally = { green: 0, red: 0, unknown: 0 }
   for (const item of monitors) tally[Object.hasOwn(tally, item.verdict) ? item.verdict : 'unknown'] += 1
-  const lines = [`   排程監看(紅一次不擋;連續 2 次沒綠又沒有未結待辦點名 → release:auto 合併前停,見下方防線健康;清單由 .github/workflows 裡宣告 schedule 的 workflow 機械列出,共 ${monitors.length} 支):` +
+  const lines = [`   排程監看(紅一次不擋,一週以上才跑一次的除外;連續 2 次沒綠又沒有未結待辦點名 → release:auto 合併前停,見下方防線健康;清單由 .github/workflows 裡宣告 schedule 的 workflow 機械列出,共 ${monitors.length} 支):` +
     `🔴 ${tally.red} 紅 · ⚠️ ${tally.unknown} 不明 · ⓘ ${tally.green} 綠`]
   if (!listing.ok) lines.push(`   ⚠️ 監看清單不完整(量具):${listing.reason}`)
   else if (!monitors.length) lines.push(`   ⓘ 掃了 ${listing.scanned} 支 workflow,沒有任何一支宣告 schedule(原文也沒有 cron:)`)

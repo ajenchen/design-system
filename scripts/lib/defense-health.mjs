@@ -102,6 +102,8 @@ export { parseCandidateRecord } from './consumer-exemptions.mjs'
 
 /** 排程連續幾次沒綠就升級成必處理。@value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md:151 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)」 */
 export const DEFENSE_ESCALATE_NON_GREEN_STREAK = 2
+/** 一週以上才跑一次的排程,幾次沒綠就升級。@value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md 「一週以上才跑一次的排程,1 次沒綠就算」 */
+export const DEFENSE_ESCALATE_WEEKLY_STREAK = 1
 /** 排程連續幾次沒綠起,只點名那支 workflow 不夠,要點名「最近一次」紅在哪(scheduleCauses)。 */
 // @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md 「連續 3 次排程沒綠起,點名還要對得上最近一次紅在哪」
 export const DEFENSE_CAUSE_NON_GREEN_STREAK = 3
@@ -212,19 +214,20 @@ export function scheduleCauses(monitor) {
 }
 
 /**
- * 排程升級(T3):連續沒綠 ≥ 2 次 → 必處理。這裡的 trackedBy(提到 workflow 檔名的未結待辦)只是舊的顯示欄位,
+ * 排程升級(T3):連續沒綠 ≥ 2 次(一週以上才跑一次的 ≥ 1 次)→ 必處理。這裡的 trackedBy(提到 workflow 檔名的未結待辦)只是舊的顯示欄位,
  * readDefenseHealth 最後會改成停點的判法:未結待辦的 evidence 有一條整條等於 `defense-health/schedule/<檔名>` 才算有人在處理
  *(openItemsNaming;只寫檔名、寫在 title 或敘述裡都不算),否則 release:auto 合併前停。
  * 連續 ≥ 3 次另外列最近一次的紅因(causes);每個紅因各要有未結待辦點名,見 scheduleCauses。
  * monitors = release-orchestrator readScheduledMonitors 的 monitors 值(每支 { file, name, verdict, kind, nonGreenStreak, nonGreenStreakIsLowerBound })。
  * backlogItems = null 代表讀不到待辦 —— 升級照列,這裡不說沒人處理;是否停由 defenseFindings / defenseMergeStop 判(讀不到 = 停,BL-313)。
  */
-export function escalateScheduledMonitors({ monitors, backlogItems, threshold = DEFENSE_ESCALATE_NON_GREEN_STREAK }) {
+export function escalateScheduledMonitors({ monitors, backlogItems }) {
   const escalated = []
   const unmeasured = []
   for (const monitor of Object.values(monitors || {})) {
     if (!monitor?.file) continue
     if (UNMEASURED_MONITOR_KINDS.has(monitor.kind)) { unmeasured.push({ file: monitor.file, reason: monitor.detail || monitor.kind }); continue }
+    const threshold = monitor.weekly ? DEFENSE_ESCALATE_WEEKLY_STREAK : DEFENSE_ESCALATE_NON_GREEN_STREAK
     if (!(Number.isInteger(monitor.nonGreenStreak) && monitor.nonGreenStreak >= threshold)) continue
     const trackedBy = backlogItems ? openItemsMentioning(backlogItems, monitor.file) : null
     escalated.push({ file: monitor.file, name: monitor.name || monitor.file, streak: monitor.nonGreenStreak, lowerBound: Boolean(monitor.nonGreenStreakIsLowerBound), causes: monitor.nonGreenStreak >= DEFENSE_CAUSE_NON_GREEN_STREAK ? scheduleCauses(monitor) : [], trackedBy })
@@ -1906,7 +1909,7 @@ export function formatDefenseHealthLines(health) {
   const schedule = health?.schedules
   if (!schedule) lines.push('   ⚠️ 排程升級:量不到(排程監看沒有讀回)')
   else {
-    if (!schedule.escalated.length) lines.push(`   ⓘ 排程升級:沒有連續 ${DEFENSE_ESCALATE_NON_GREEN_STREAK} 次以上沒綠的排程`)
+    if (!schedule.escalated.length) lines.push(`   ⓘ 排程升級:沒有連續 ${DEFENSE_ESCALATE_NON_GREEN_STREAK} 次以上沒綠的排程(一週以上才跑一次的,${DEFENSE_ESCALATE_WEEKLY_STREAK} 次就算)`)
     for (const item of schedule.escalated) {
       const tracked = !Array.isArray(item.trackedBy) ? '待辦讀不到,量不到有沒有人在處理'
         : item.trackedBy.length ? `處理中:${item.trackedBy.join('、')}` : '沒有任何未結待辦點名它 —— release:auto 不合併,在未結待辦的 evidence 寫一條整條等於它的鍵(見下方)或修好'

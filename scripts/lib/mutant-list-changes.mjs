@@ -37,3 +37,25 @@ export function changedMutants(before, after) {
   if (!was || !now || was.fixed !== now.fixed) return null
   return [...now.byId].filter(([id, text]) => was.byId.get(id) !== text).map(([id]) => id)
 }
+
+/**
+ * 檢查檔新舊兩版:哪幾列是新加的、或它所在的那一段(`part(…)` 一次呼叫)改了。註解與空白不算;一段裡改到一行,整段的列都算。
+ * 段以外的共用函式改了看不出來(整支每一列都可能受影響,由每週那一輪量)。讀不懂、或任一版沒有段 → null。
+ * @returns {string[] | null}
+ */
+export function changedRows(before, after) {
+  const ts = createRequire(import.meta.url)('typescript')
+  const read = (text) => {
+    const source = ts.createSourceFile('gate.mjs', maskComments(text), ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
+    const parts = new Map()
+    const visit = (node) => {
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'part') parts.set(plain(ts, node, source), node.getText(source))
+      ts.forEachChild(node, visit)
+    }
+    visit(source)
+    return source.parseDiagnostics.length || !parts.size ? null : parts
+  }
+  const [was, now] = [read(before), read(after)]
+  if (!was || !now) return null
+  return [...new Set([...now].filter(([key]) => !was.has(key)).flatMap(([, text]) => [...text.matchAll(/\bcheck\('([^']+)'/g)].map((m) => m[1])))].sort()
+}

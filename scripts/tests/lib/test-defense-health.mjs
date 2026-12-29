@@ -52,6 +52,11 @@ test('排程升級:連續 2 次沒綠、沒有未結待辦點名 → blocking �
   assert.deepEqual(out.escalated.map((item) => [item.file, item.trackedBy]), [['a11y-and-size.yml', []], ['governance-harnesses.yml', ['BL-1']]])
 })
 
+test('一週以上才跑一次的排程:1 次沒綠就升級;每晚的 1 次不升級', () => {
+  const out = escalateScheduledMonitors({ monitors: { a: monitor('weekly.yml', 1, { weekly: true }), b: monitor('nightly.yml', 1), c: monitor('weekly-green.yml', 0, { weekly: true }) }, backlogItems: [] })
+  assert.deepEqual(out.blocking, ['weekly.yml'])
+})
+
 // 排程紅因(T3「連續 3 次」):只點名 workflow 檔不夠,最近一次紅在哪要有人接手;紅因換了,舊點名對不上 → 再停
 test('排程紅因:連 3 次沒綠、最近一次的紅因沒人點名 → 停;點名了 → 只印不停;紅因換了 → 再停;連 2 次不要求紅因;讀不到 job → 停', () => {
   const failed = (name, failedStep, conclusion = 'failure') => ({ name, failedStep, conclusion })

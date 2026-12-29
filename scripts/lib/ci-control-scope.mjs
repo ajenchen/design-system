@@ -16,7 +16,7 @@
  * 改到的是突變名單那支檔(import 閉包裡叫 `*-mutants.mjs` 的)、而且說得出是哪幾個突變的定義變了(mutant-list-changes.mjs)→ 'changed:<id,…>':
  * 對照組只跑那幾個與跟它們共用該紅列的(檢查自己的 `--changed=`)。同一輪另外改到的檔照上面幾條判,有一條不成立就整支照跑;
  * 檢查本身、別的共用程式、名單檔裡突變以外的東西改了,也是整支照跑。
- * 合併前那一輪(wideScope):一支都不略過、每個突變都跑,只是定義跟 main 不同的那幾個加上 `--wide=`,連鄰居該紅的列一起量。
+ * 合併前那一輪(wideScope):一支都不略過、每個突變都跑,只是定義跟 main 不同的那幾個加上 `--wide=`,連鄰居該紅的列一起量;檢查檔裡新加或改過的列加上 `--rows=`,鄰居突變也量。
  * 突變與列都寫在檢查自己檔裡、認得 `--wide=all` 的:那支檔跟 main 不同 → 整支每個突變都量全部的列。
  * 不只加量定義變了的那幾個:新加一列時,早就在的突變該跟著寫的那一列漏掉了,它的定義正好沒變。
  *
@@ -37,6 +37,7 @@ const SELFTEST = /(?:^|\s)--selftest(?=\s|$)/
 const MUTANT_LIST = /-mutants\.mjs$/
 const CHANGED_FLAG = '--changed='
 const WIDE_FLAG = '--wide='
+const ROWS_FLAG = '--rows='
 /** 突變與列都寫在檢查自己檔裡的,認得這個 = 每個突變都量全部的列 */
 const WIDE_ALL = `${WIDE_FLAG}all`
 /** 改到這些以外的檔 → 一支都不略過 */
@@ -106,10 +107,10 @@ export function controlScope({ mode, run, files, doc, scripts, closureOf, readTe
 }
 
 /**
- * 合併前那一輪:突變名單的定義跟 main 不同的那幾個 → 'wide:<id,…>';名單在檢查自己檔裡而那支檔改了 → 'wide:all'。只加量、不略過任何東西,所以不影響那一輪算不算合併前全套。
- * CI 設定改了、整套都跑的那一輪也照加。說不出是哪幾個(changedOf 回 null;main 還沒有這份名單檔也算)→ 不加,由每晚那一輪接手。
+ * 合併前那一輪:突變名單的定義跟 main 不同的那幾個、檢查檔裡新加或改過的列 → 'wide:<id,…>|<列,…>';名單在檢查自己檔裡而那支檔改了 → 'wide:all'。只加量、不略過任何東西,所以不影響那一輪算不算合併前全套。
+ * CI 設定改了、整套都跑的那一輪也照加。說不出是哪幾個(changedOf / rowsOf 回 null;main 還沒有這份名單檔也算)→ 那一半不加,由排程那一輪接手。
  */
-export function wideScope({ run, files, doc, scripts, closureOf, readText, changedOf }) {
+export function wideScope({ run, files, doc, scripts, closureOf, readText, changedOf, rowsOf = () => null }) {
   const scope = {}
   const lines = run.flatMap((job) => (doc?.jobs?.[job]?.steps ?? []).flatMap((step) => String(step.run ?? '').split('\n')))
   for (const hit of lines.flatMap((line) => commandsOfLine(line, scripts) ?? []).map(gateOf)) {
@@ -117,7 +118,8 @@ export function wideScope({ run, files, doc, scripts, closureOf, readText, chang
     if (readText(hit.gate).includes(WIDE_ALL)) { if (files.includes(hit.gate)) scope[hit.gate] = 'wide:all'; continue }
     const lists = [...closureOf(hit.gate)].filter((file) => MUTANT_LIST.test(file) && files.includes(file))
     const ids = lists.length === 1 ? changedOf(lists[0]) : null
-    if (ids?.length) scope[hit.gate] = `wide:${ids.join(',')}`
+    const rows = files.includes(hit.gate) && readText(hit.gate).includes(ROWS_FLAG) ? rowsOf(hit.gate) : null
+    if (ids?.length || rows?.length) scope[hit.gate] = `wide:${(ids ?? []).join(',')}${rows?.length ? `|${rows.join(',')}` : ''}`
   }
   return scope
 }
@@ -135,7 +137,12 @@ export function rewriteControls(script, scope, scripts) {
       const verdict = hit?.control ? scope[hit.gate] : null
       if (!verdict) { keep.push(command); continue }
       const [kind, ids] = verdict.split(':')
-      if (ids !== undefined) { keep.push(`${command} ${kind === 'wide' ? WIDE_FLAG : CHANGED_FLAG}${ids}`); narrowed = true; continue }
+      if (ids !== undefined) {
+        const [mutants, rows] = ids.split('|')
+        keep.push([command, kind === 'changed' ? CHANGED_FLAG + mutants : mutants && WIDE_FLAG + mutants, rows && ROWS_FLAG + rows].filter(Boolean).join(' '))
+        narrowed = true
+        continue
+      }
       skipped.push(command)
       // 分片的對照組:正式判定是一整趟,只在第 0 片跑一次(片號讀不到 → 照跑)
       if (verdict === 'judge') keep.push(/\s--shard=/.test(command) ? { command: `node ${hit.gate}`, shardOf: command } : `node ${hit.gate}`)

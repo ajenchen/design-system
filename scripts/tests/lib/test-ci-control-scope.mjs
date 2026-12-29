@@ -14,7 +14,7 @@ import { parse } from 'yaml'
 import { importClosure } from '../../gates/static/ci-steps-for-changes.mjs'
 import { CONTROL_SCOPE_ENV, commandToRun, commandsOfLine, controlScope, rewriteControls, scopeFromEnv, wideScope } from '../../lib/ci-control-scope.mjs'
 import { controlTargets, DS_SOURCE, pageImports, pageSources } from '../../lib/ci-control-targets.mjs'
-import { changedMutants } from '../../lib/mutant-list-changes.mjs'
+import { changedMutants, changedRows } from '../../lib/mutant-list-changes.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -87,6 +87,15 @@ check('只改說明文件 → 不看頁面,照樣可以略過', () => assert.dee
     const line = `node ${C} --selftest --shard="$SHARD"`
     assert.deepEqual(JSON.parse(Buffer.from(/--instead=(\S+)/.exec(rewriteControls(line, { [C]: 'wide:a,b' }, scripts))[1], 'base64url').toString('utf8')), { skipped: [], keep: [`${line} --wide=a,b`] })
   })
+  check('合併前:檢查檔裡新加或改過的列 → 鄰居突變也量', () => assert.deepEqual(wide({ files: [C], readText: () => "'--wide=' '--rows='", rowsOf: () => ['R1', 'R2'] }), { [C]: 'wide:|R1,R2' }))
+  check('改寫:突變與列各接各的;只有列時不接空的 --wide', () => {
+    const line = `node ${C} --selftest --shard="$SHARD"`
+    const kept = (verdict) => JSON.parse(Buffer.from(/--instead=(\S+)/.exec(rewriteControls(line, { [C]: verdict }, scripts))[1], 'base64url').toString('utf8')).keep
+    assert.deepEqual([kept('wide:a|R1,R2'), kept('wide:|R1')], [[`${line} --wide=a --rows=R1,R2`], [`${line} --rows=R1`]])
+  })
+  const gate = (one, two, rest = '') => `${rest}await part(async () => { check('R1', ${one}) })\nawait part(async () => { check('R2', ${two}); check('R3', 1) })\n`
+  for (const [why, now, want] of [['沒變', gate(1, 1), []], ['只改註解', gate(1, 1).replace("check('R1'", "/* 說明 */ check('R1'"), []], ['改一段', gate(1, 2), ['R2', 'R3']], ['新加一段', `${gate(1, 1)}await part(async () => { check('R4', 1) })`, ['R4']],
+    ['段以外的程式改了', gate(1, 1, 'const z = 1\n'), []], ['沒有段', 'const x = 1', null]]) check(`列新舊比對:${why} → ${JSON.stringify(want)}`, () => assert.deepEqual(changedRows(gate(1, 1), now), want))
   const list = (body, rest = '') => `import { r } from './x.mjs'\n${rest}export const MUTANTS = [\n${body}\n]\n`
   const one = "  { id: 'one', expectRed: ['A'], apply: (s) => r(s, /a b/, 'x') },", two = "  { id: 'two', expectRed: ['B'] },", many = "  ...['p'].map((id) => ({ id, expectRed: ['C'] })),"
   const was = list(`${one}\n${two}\n${many}`)

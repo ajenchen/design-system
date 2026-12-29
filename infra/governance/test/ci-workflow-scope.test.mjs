@@ -474,18 +474,18 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.match(raw.steps.map((s) => s.run ?? '').join('\n'), /^\s*node scripts\/gates\/browser\/overlay-placement-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
     assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /overlay-placement-invariant\.mjs/.test(line)).length, 1, 'ci.yml 只准 verify-browser-overlay-placement 那一行跑浮層擺放閘')
   }
-  // 2026-12-29 八十四格 → 十九格:PR 上每個突變只量自己該紅的列,連鄰居一起量的那一種每晚輪七分之一(a11y-and-size.yml);估法記在 ci.yml 該 job 檔頭。
+  // 2026-12-29 八十四格 → 十九格:PR 上每個突變只量自己該紅的列,連鄰居一起量的那一種每週跑一次(escape-focus-neighbours.yml);估法記在 ci.yml 該 job 檔頭。
   {
     const raw = loadYaml(source).jobs['verify-browser-escape-focus-control']
     assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: Array.from({ length: 19 }, (_, k) => `${k}/19`) } })
     assert.match(raw.steps.map((s) => s.run ?? '').join('\n'), /^\s*node scripts\/gates\/browser\/escape-and-focus-contract-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
     assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
-    const nightly = loadYaml(readWorkflow('a11y-and-size.yml')).jobs['escape-focus-neighbours']
-    const nightlyRun = nightly.steps.map((s) => s.run ?? '').join('\n')
-    const [, perNight, total] = /SHARD="\$\(\(\$\(date -u \+%w\) \* (\d+) \+ SLOT\)\)\/(\d+)"/.exec(nightlyRun).map(Number)
-    assert.deepEqual(nightly.strategy, { 'fail-fast': false, matrix: { slot: Array.from({ length: perNight }, (_, k) => k) } })
-    assert.equal(perNight * 7, total, '七晚剛好跑完每一片')
-    assert.match(nightlyRun, /^\s*node scripts\/gates\/browser\/escape-and-focus-contract-invariant\.mjs --selftest --neighbours --shard="\$SHARD"\s*$/m, 'PR 上不量的那一種(連鄰居)要輪著跑')
+    const weekly = loadYaml(readWorkflow('escape-focus-neighbours.yml'))
+    const neighbours = weekly.jobs['escape-focus-neighbours']
+    const weeklyRun = neighbours.steps.map((s) => s.run ?? '').join('\n')
+    assert.deepEqual(neighbours.strategy, { 'fail-fast': false, 'max-parallel': 6, matrix: { shard: Array.from({ length: 42 }, (_, k) => `${k}/42`) } }, '一次跑完每一片')
+    assert.deepEqual(Object.keys(weekly.jobs), [REQUEST_GATE_JOB, 'escape-focus-neighbours'], '自己一支:別的監看紅著、有待辦點名時,不能把這裡的紅一起蓋掉')
+    assert.match(weeklyRun, /^\s*node scripts\/gates\/browser\/escape-and-focus-contract-invariant\.mjs --selftest --neighbours --shard="\$SHARD"\s*$/m, 'PR 上不量的那一種(連鄰居)每週要跑')
   }
   // 2026-12-14(0.1.0-beta.164,BL-514 / BL-516;規格核對必修 (1)):verify-fresh-consumer 拆成共用安裝驗證的 matrix。
   // 形狀:mode 恰好是 registry-install-verification.mjs MODE_IDS、round 恰好是 ROUNDS、fail-fast 關、每格上限 ≤ 25;
@@ -2904,7 +2904,7 @@ const ANNOTATE_SHELL = `node ${ANNOTATE_SCRIPT} --shell {0}`
 const PLAIN_SHELL = 'bash -eo pipefail {0}'
 // 前 6 支原本就是 bash -eo pipefail {0}(換成註解 shell 語意不變);第 7、8 支原本沒寫 shell(bash -e),每一步都是單一指令、沒有管線
 // 發布後的兩個驗證 job 都簽出根目錄。只有不簽出程式碼的回報 job 使用 bash。
-const ANNOTATED_WORKFLOWS = ['ci.yml', 'focus-deep-gates.yml', 'story-screenshots.yml', 'composition-fidelity.yml', 'a11y-and-size.yml', 'visual-regression.yml', 'governance-harnesses.yml', 'packaging-canary.yml', 'verify-published-consumer.yml']
+const ANNOTATED_WORKFLOWS = ['ci.yml', 'escape-focus-neighbours.yml', 'focus-deep-gates.yml', 'story-screenshots.yml', 'composition-fidelity.yml', 'a11y-and-size.yml', 'visual-regression.yml', 'governance-harnesses.yml', 'packaging-canary.yml', 'verify-published-consumer.yml']
 // 退回 bash 的 job(理由寫在各 job 的註解;下面的判定也驗「理由仍成立」—— 簽到完整 repo 根了就得拿掉)
 // BL-340(2026-12-09):verify 改成簽出 repo 跑 --fan-in,不再退回 bash(走預設的註解 shell)
 // 2026-12-19(0.1.0-beta.168 sched 包):四支排程 workflow 的 request-gate 同 rebake-gate,只稀疏簽出請求檔與判定腳本

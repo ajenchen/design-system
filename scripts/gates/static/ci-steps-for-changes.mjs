@@ -110,7 +110,7 @@ import { dirname, join, normalize, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { baseEvidenceVerdict, expectedCiJobNames, readBaseCiEvidence, skippableJobs } from '../../lib/ci-full-suite.mjs'
 import { CONTROL_SCOPE_ENV, controlScope, wideScope } from '../../lib/ci-control-scope.mjs'
-import { changedMutants } from '../../lib/mutant-list-changes.mjs'
+import { changedMutants, changedRows } from '../../lib/mutant-list-changes.mjs'
 import { controlTargets, pageSources } from '../../lib/ci-control-targets.mjs'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib/ci-job-names.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
@@ -361,17 +361,17 @@ export function commandLines(run) {
 }
 
 /** 某個版本的檔(ref = null → 工作樹);讀不到回 null */
-/** 突變名單跟每一組比較基準(舊版)比,定義變了的突變 id 合起來;有一組沒有舊版可比、或說不出是哪幾個 → null(整支照跑) */
-function changedMutantsSince(groups, list) {
-  const now = readFileSync(join(ROOT, list), 'utf8')
+/** 一支檔跟每一組比較基準(舊版)比,`compare`(舊, 新)說出來的 id 合起來;有一組沒有舊版可比、或說不出是哪幾個 → null */
+function changedSince(groups, file, compare) {
+  const now = readFileSync(join(ROOT, file), 'utf8')
   const ids = new Set()
   for (const { files, oldRefs } of groups) {
-    if (!files.includes(list)) continue
+    if (!files.includes(file)) continue
     if (!oldRefs.length) return null
     for (const ref of oldRefs) {
       let before
-      try { before = readAt(ref, list) } catch { return null }
-      const changed = before && changedMutants(before, now)
+      try { before = readAt(ref, file) } catch { return null }
+      const changed = before && compare(before, now)
       if (!changed) return null
       for (const id of changed) ids.add(id)
     }
@@ -2613,11 +2613,11 @@ cli: if (isDirectRun(import.meta.url)) {
       else sel = selectForGroups({ groups: [], doc, full: ['展不出依改動略過的 job 在 GitHub 上的名字(合併前要拿 main 那一輪的同名 job 當等價證據)'] })
     }
     // 草稿依改動那一輪:改動碰不到的對照組不跑(ci-control-scope.mjs)。只要略過一支,這一輪就不是全套 —— mode 一定是 selective,名字不會是必過檢查
-    const scopeInput = { run: sel.run, files: sel.files.filter((f) => !sel.versionOnly.includes(f) && !sel.regenerated.includes(f)), doc, scripts: pkgScripts, closureOf: (gate) => importClosure(gate), readText: (file) => readFileSync(join(ROOT, file), 'utf8'), targetsOf: (gate) => controlTargets(readFileSync(join(ROOT, gate), 'utf8'), { root: ROOT }), changedOf: (list) => changedMutantsSince(input.groups, list), pageOf: (gate, code) => pageSources(code, { gate: maskComments(readFileSync(join(ROOT, gate), 'utf8')), root: ROOT }) }
+    const scopeInput = { run: sel.run, files: sel.files.filter((f) => !sel.versionOnly.includes(f) && !sel.regenerated.includes(f)), doc, scripts: pkgScripts, closureOf: (gate) => importClosure(gate), readText: (file) => readFileSync(join(ROOT, file), 'utf8'), targetsOf: (gate) => controlTargets(readFileSync(join(ROOT, gate), 'utf8'), { root: ROOT }), changedOf: (list) => changedSince(input.groups, list, changedMutants), rowsOf: (gate) => changedSince(input.groups, gate, changedRows), pageOf: (gate, code) => pageSources(code, { gate: maskComments(readFileSync(join(ROOT, gate), 'utf8')), root: ROOT }) }
     const controls = input.premerge ? wideScope(scopeInput) : sel.fullReasons.length ? {} : controlScope({ mode: 'selective', ...scopeInput })
     if (Object.keys(controls).length && !input.premerge) sel = { ...sel, mode: 'selective' }
     const report = scopeReport(sel, input.groups.map((g) => `${g.jobs ? `${g.jobs.length} 個 job ` : '其餘 '}跟${g.basis}比(改到 ${g.files.length} 個檔)`).join(';') || null)
-    if (input.premerge) for (const [gate, wide] of Object.entries(controls)) report.push(wide === 'wide:all' ? `${gate} 跟 main 不同:每個突變都量全部的列` : `${gate} 的突變名單跟 main 不同:${wide.split(',').length} 個連鄰居該紅的列一起量`)
+    if (input.premerge) for (const [gate, wide] of Object.entries(controls)) report.push(wide === 'wide:all' ? `${gate} 跟 main 不同:每個突變都量全部的列` : `${gate} 跟 main 不同:${wide.slice('wide:'.length).split('|')[0].split(',').filter(Boolean).length} 個突變連鄰居該紅的列一起量、${(wide.split('|')[1] ?? '').split(',').filter(Boolean).length} 列讓鄰居突變也量`)
     else if (Object.keys(controls).length) report.push(`對照組這一輪不跑 ${Object.values(controls).filter((v) => !v.startsWith('changed:')).length} 支(改動碰不到;合併前與夜間照跑),其中 ${Object.values(controls).filter((v) => v === 'judge').length} 支改跑正式判定;另有 ${Object.values(controls).filter((v) => v.startsWith('changed:')).length} 支只跑定義有變的突變`)
     const output = process.env.GITHUB_OUTPUT
     if (args.includes('--ci') && output) {

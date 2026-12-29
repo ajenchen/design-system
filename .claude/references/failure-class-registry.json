@@ -222,6 +222,13 @@
    "retire": "改動範圍沒碰到焦點 / 浮層元件時整段略過;全矩陣部分若連續一季零捕獲且 ci.yml 已守同一組元件 → 併入 ci.yml"
   },
   {
+   "id": "workflow:escape-focus-neighbours.yml",
+   "trigger": "scheduled",
+   "reason": "T4",
+   "postSubmitWhy": "516 個弄壞項連鄰居該紅的列一起量,合計約 1,066 機器分(--plan=42 --neighbours),佔整套檢查的一半,PR 裝不下;PR 上量每一項自己該紅的列,名單或列有改的合併前加量",
+   "retire": "弄壞項不再手寫該紅的列(改成量出來再比對)時退場;或連續兩季零捕獲,交 /knowledge-prune 判"
+  },
+  {
    "id": "workflow:ci-instrument-rerun.yml",
    "trigger": "pr-ci",
    "reason": "T4",
@@ -2926,7 +2933,7 @@
   {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group D — Story layer (designer-facing, P1 priority)","sha":"27efcf2ce849","rest":true,"reason":"第 11 列寫明誰判「由 `node scripts/gates/static/check-three-layer-stories.mjs --check` 與」scripts/gates/static/category-classification-invariant.mjs 判,接上這個分支先前拿掉的「搭配 classification-invariant(放對地方)」;類別與三層的要求沒變"},
   {"ref":"packages/design-system/ds-canonical/references/spec-rules.md#SSOT 結構規則","sha":"02ef65629f11","quote":"Own 方寫深度 section","reason":"AI 仍要做:寫 own 方規格的人把規則寫完整;add-reciprocal-pointers.mjs 只判被指方有沒有回指那一行,讀不出那一段寫得夠不夠深"},
   {"ref":"packages/design-system/ds-canonical/references/spec-rules.md#SSOT 結構規則","sha":"02ef65629f11","rest":true,"reason":"add-reciprocal-pointers.mjs:2026-12-20: 移除「本專案目前的 SSOT anchors」手抄清單，改由現有規格標題查詢，雙向引用的必要條件與被引用段的產生方式不變。"},
-  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級:每一道防線什麼時候跑、誰叫它跑(T1–T6,本節是唯一住處)","sha":"7b51226d5300","rest":true,"reason":"「兩條補充」改成三條,加第 3 條「兩個 AI 得出同一個答案也不算機械證據」(T5 的推論);五條長句前面各加一句「你要做的」,原句一字沒動,所以列出的實作都不用改;規則出處那條補上既有規則檔的名單在哪。「只靠 AI 看自己的程式判斷自己對錯的,不收」放回來;「已有對應待辦的補鍵,沒有的才開一項」,原句會重複開。各工作流程與 failure-class-registry.json 的登記沒變。"},
+  {"ref":"packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級:每一道防線什麼時候跑、誰叫它跑(T1–T6,本節是唯一住處)","sha":"28e7e5017646","rest":true,"reason":"加「一週以上才跑一次的排程,1 次沒綠就算:等到第二次,已經又過了一週以上。」講到沒綠幾次才停的實作都看過:defense-health.mjs 照間隔分兩個門檻並加測試;每週跑的 visual-regression、packaging-canary 檔頭改成 1 次;每晚跑的 a11y-and-size、governance-harnesses、verify-published-consumer 仍是 2 次,不用改;其餘實作不講次數。"},
   {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑","sha":"0dcfb6500930","rest":true,"reason":"5af0a46760af338d51fd0f7950675f8e97f7d2f09386b8818fcd7a58e6654e75.blob:2026-12-20: 「須由 `openStory` 檢查渲染錯誤」保留原本對 play 失敗的偵測。 / test-open-story.mjs:2026-12-20: 「畫面出現不能證明互動測試通過」仍由渲染錯誤的反例驗證。;2026-12-25 多一條:打開浮層之後斷言角色與名稱,要斷言看得見就用 waitFor 只包那一句;DS 自己的範例照舊由 openStory 驗 play 有沒有失敗"},
   {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項","sha":"716cf2dad82e","rest":true,"reason":"「手機寬（390）時整頁不橫向捲。」改成桌機視窗縮到最窄;原本的 390 是 AI 推的,跟以桌機為準的規則打架。scripts/gates/browser/scroll-area-tab-stop-invariant.mjs 改在視窗 500 量;audit-content-quality.mjs、audit-a11y.mjs、check_story_invariants.sh 量控制項與可及名稱,量的句子沒動。"},
   {"ref":"packages/design-system/ds-canonical/rules/story-rules.md#示範時的焦點","sha":"561e4416f6ea","rest":true,"reason":"story-demo-focus-invariant.mjs:2026-12-20: 舊節「示範 = 滑鼠使用者」改為「以滑鼠看範例時」說明操作結果，保留鍵盤示範與收尾等待條件。 / story-demo-focus-invariant.mjs:2026-12-20: inspectStory 把當前 id 傳給 settledStamp，openStory 等候它吻合才讀焦點。"},

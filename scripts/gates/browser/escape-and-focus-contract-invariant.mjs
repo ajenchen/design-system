@@ -557,14 +557,17 @@
  *   … --selftest --full     突變走全部段(改這支閘的結構時用它對照)
  *   … --selftest --changed=<id>[,<id>…]   只跑這幾個突變(連鄰居一起量),加上跟它們共用該紅列的;基準與靜態覆蓋照跑(草稿那一輪只改了突變名單時,ci-control-scope.mjs 帶進來)
  *   … --selftest --wide=<id>[,<id>…]   全部突變照跑,這幾個連鄰居一起量(合併前那一輪,ci-control-scope.mjs 帶進來)
+ *   … --selftest --rows=<列>[,<列>…]   全部突變照跑,這幾列讓鄰居突變也量(同上)
  *   … --plan=<n>            不開瀏覽器,印切 n 片時每片估幾分(可加 --neighbours);重算片數用它
  *
  * 哪一輪量什麼:
  *   PR 與 main(ci.yml):每個突變量「自己該紅的列 + 固定抽樣列」,紅的必須剛好是該紅的那幾列。量不到的:改壞 A,連帶紅到不在它名單上的列。
- *   合併前(ci.yml,相對 main):同上,另外定義跟 main 不同的那幾個連鄰居該紅的列一起量(--wide)。
- *   每晚(a11y-and-size.yml 的 escape-focus-neighbours):連鄰居一起量,每晚輪七分之一,七晚一輪。
- *   所以該紅的列少寫一列、或改壞 A 會連帶紅到不在名單上的列:改的是名單 → 草稿或合併前當場紅;改的是元件 → 最晚七天(那一晚沒跑成就再加七天)。
- *   合併前認不出來、一樣最晚七天的:改到用展開寫出來的那幾個、名單檔裡突變以外的程式、一次改超過 100 個(連鄰居量會超過時限;檢查會印出來)。
+ *   合併前(ci.yml,相對 main):同上,另外加量兩種 —— 定義跟 main 不同的突變,連鄰居該紅的列一起量(--wide);
+ *     這支檢查裡新加或改過的列,鄰居突變也量(--rows;突變沒動、只多了一列時,該寫沒寫的就靠這個抓)。
+ *   每週(escape-focus-neighbours.yml):全部突變連鄰居一起量。紅一次,沒有未結待辦點名就停在合併前(rule-placement.md「觸發層級」T3)。
+ *   所以該紅的列少寫一列、或改壞 A 會連帶紅到不在名單上的列:改的是名單或列 → 合併前紅;改的是元件 → 最晚七天。
+ *   合併前認不出來、一樣最晚七天的:改到用展開寫出來的那幾個、名單檔裡突變以外的程式、這支檔裡一段以外的共用函式,
+ *     還有加量以後最長一片會超過 15 分的那些(先加量快的;放不下幾個會印出來)。
  *     → 改突變的 expectRed 之後,交出去之前先用 --neighbours --only= 跑一次。
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --root=<dir>     改量另一棵原始碼(例:git archive 出來的修改前基準樹)
  */
@@ -620,6 +623,8 @@ const SHARD = shardFromArgs()
 const CHANGED = process.argv.find((a) => a.startsWith('--changed='))?.slice('--changed='.length).split(',').filter(Boolean) ?? null
 /** `--wide=<id>[,<id>…]`(selftest):全部突變照跑,這幾個連鄰居該紅的列一起量 */
 const WIDE = process.argv.find((a) => a.startsWith('--wide='))?.slice('--wide='.length).split(',').filter(Boolean) ?? []
+/** `--rows=<列>[,<列>…]`(selftest):全部突變照跑,這幾列讓鄰居突變也量 */
+const ROWS = process.argv.find((a) => a.startsWith('--rows='))?.slice('--rows='.length).split(',').filter(Boolean) ?? []
 
 // ─── harness(打包進空白頁)──────────────────────────────────────────────────
 // 一次只掛一個場景(window.__scene(name)):每個場景一個浮層、一顆開啟鈕,Esc 的層數才數得清。
@@ -4033,12 +4038,9 @@ const SAMPLE_ROWS = ['CTRL-clean', 'CTRL-button', 'E-link-edit', 'F-enter-commit
 const FULL = process.argv.includes('--full')
 const neighboursOf = (m) => MUTANTS.filter((o) => o.file === m.file || o.expectRed.some((id) => m.expectRed.includes(id)))
 const NEIGHBOURS = process.argv.includes('--neighbours')
-/** 定義剛改過的連鄰居一起量:該紅的列少寫一列時,只量名單上的列看不出來。改太多個就照平常的量(一百個時每片多約 10 分,再多會超過時限),由每晚那一輪接手 */
-// @value-source: .github/workflows/ci.yml 「一次最多 100 個弄壞項連鄰居一起量」
-const WIDE_CAP = 100
-const wanted = [...new Set([...(CHANGED ?? []), ...WIDE])]
-const wideIds = new Set(wanted.length <= WIDE_CAP ? wanted : [])
-const rowsFor = (m) => FULL ? null : new Set([...SAMPLE_ROWS, ...(NEIGHBOURS || wideIds.has(m.id) ? neighboursOf(m) : [m]).flatMap((o) => o.expectRed)])
+/** 這個突變除了自己該紅的列還要加量哪些(planExtra 填);放不下的不在裡面 */
+const EXTRA = new Map()
+const rowsFor = (m) => FULL ? null : new Set([...SAMPLE_ROWS, ...(NEIGHBOURS ? neighboursOf(m) : [m]).flatMap((o) => o.expectRed), ...(EXTRA.get(m) ?? [])])
 /**
  * 一段大約幾秒(2026-12-29 本機 4 條 lane 量的;鍵 = 那一段的第一列,沒寫的平均約 2.5 秒)。只給分片排時間用,不影響判定;秒數舊了只是分得不夠平均。
  * 拿它回頭算四十四格那一輪,每片跟實測差一分以內(相關 0.99)。
@@ -4090,6 +4092,44 @@ const verdictShard = ({ k, n }) => {
 const sharedCount = (run) => [0, 1, 2, 3].filter((count) => count <= run.length)
   .map((count) => ({ count, secs: total(run.slice(0, count).map((m) => 1 + lanesTime(partSecs(rowsFor(m))))) + lanesTime(run.slice(count).map(secsOf)) }))
   .reduce((best, one) => (one.secs < best.secs ? one : best)).count
+/** 切 n 片,每片估幾分(不含準備) */
+const shardMins = (n, pool) => {
+  const picked = shardOf(n, pool)
+  const whole = lanesTime(partSecs(null))
+  return Array.from({ length: n }, (_, k) => {
+    const run = pool.filter((m) => picked.get(m) === k).sort((a, b) => secsOf(b) - secsOf(a))
+    const count = sharedCount(run)
+    return ((k === 0 ? 1 : 0) + new Set(run.map((m) => m.env).filter(Boolean)).size) * whole
+      + total(run.slice(0, count).map((m) => 1 + lanesTime(partSecs(rowsFor(m))))) + lanesTime(run.slice(count).map(secsOf))
+  }).map((secs) => secs / 60)
+}
+// @value-source: .github/workflows/ci.yml 「加量以後最長一片不超過 15 分」
+const EXTRA_LIMIT_MIN = 15
+/**
+ * 加量:定義剛改過的突變(--changed / --wide)連鄰居該紅的列一起量,新加或改過的列(--rows)讓鄰居突變也量 —— 少寫一列時,只量名單上的列看不出來。
+ * 照估時放,先放快的,放到最長一片換算成 CI 的時間(乘 1.1 加準備 1 分)到上限為止;本機不分片時全放。每一片各自算,輸入一樣、結果就一樣。
+ * 回 { asked: 要加量的突變數, taken: 放得下的 }。
+ */
+const planExtra = (n, pool) => {
+  const wanted = new Set([...(CHANGED ?? []), ...WIDE])
+  const strange = [...[...wanted].filter((id) => !MUTANTS.some((m) => m.id === id)), ...ROWS.filter((row) => !PARTS.flat().includes(row))]
+  if (strange.length) throw new InstrumentError(`--changed / --wide / --rows 指名的突變或列不存在:${strange.join(', ')}`)
+  const asked = FULL || NEIGHBOURS ? [] : pool.map((m) => {
+    const near = neighboursOf(m).flatMap((o) => o.expectRed)
+    const rows = (wanted.has(m.id) ? near : near.filter((row) => ROWS.includes(row))).filter((row) => !m.expectRed.includes(row))
+    return { m, rows, secs: total(partSecs(new Set([...SAMPLE_ROWS, ...m.expectRed, ...rows]))) - total(partSecs(rowsFor(m))) }
+  }).filter((one) => one.rows.length).sort((a, b) => a.secs - b.secs)
+  const take = (count) => { EXTRA.clear(); SECS.clear(); for (const { m, rows } of asked.slice(0, count)) EXTRA.set(m, rows) }
+  let [low, high] = [0, asked.length]
+  while (n && low < high) {
+    const middle = Math.ceil((low + high) / 2)
+    take(middle)
+    if (Math.max(...shardMins(n, pool)) * 1.1 + 1 <= EXTRA_LIMIT_MIN) low = middle
+    else high = middle - 1
+  }
+  take(n ? low : high)
+  return { asked: asked.length, taken: EXTRA.size }
+}
 /** `part` 的第一個參數:這一段要真的 DS 樣式(量長相、版面、收起動畫),量完拿掉 */
 const STYLED = { styled: true }
 
@@ -9411,15 +9451,9 @@ const { parts: PARTS } = await runChecks({}, null, () => false)
 
 const PLAN = Number(process.argv.find((a) => a.startsWith('--plan='))?.slice('--plan='.length))
 if (PLAN) {
-  const picked = shardOf(PLAN)
-  const whole = lanesTime(partSecs(null))
-  const mins = Array.from({ length: PLAN }, (_, k) => {
-    const run = MUTANTS.filter((m) => picked.get(m) === k).sort((a, b) => secsOf(b) - secsOf(a))
-    const count = sharedCount(run)
-    return ((k === 0 ? 1 : 0) + new Set(run.map((m) => m.env).filter(Boolean)).size) * whole
-      + total(run.slice(0, count).map((m) => 1 + lanesTime(partSecs(rowsFor(m))))) + lanesTime(run.slice(count).map(secsOf))
-  }).map((secs) => secs / 60)
-  console.log(`切 ${PLAN} 片、${MUTANTS.length} 個突變${NEIGHBOURS ? '(連鄰居)' : ''}:每片估 ${mins.map((m) => m.toFixed(1)).join(' / ')} 分;最長 ${Math.max(...mins).toFixed(1)}、合計 ${total(mins).toFixed(0)}(不含準備;基準一趟 ${(whole / 60).toFixed(1)})`)
+  const extra = planExtra(PLAN, MUTANTS)
+  const mins = shardMins(PLAN, MUTANTS)
+  console.log(`切 ${PLAN} 片、${MUTANTS.length} 個突變${NEIGHBOURS ? '(連鄰居)' : ''}:每片估 ${mins.map((m) => m.toFixed(1)).join(' / ')} 分;最長 ${Math.max(...mins).toFixed(1)}、合計 ${total(mins).toFixed(0)}(不含準備;基準一趟 ${(lanesTime(partSecs(null)) / 60).toFixed(1)})${extra.asked ? `;要加量的突變 ${extra.asked} 個,放得下 ${extra.taken} 個` : ''}`)
   process.exit(0)
 }
 
@@ -9513,12 +9547,11 @@ try {
     const withBaseline = !SHARD || SHARD.k === 0
     if (!withBaseline) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟量它${NEIGHBOURS ? '與鄰居突變' : ''}該紅的列加固定抽樣列,紅的列必須剛好等於 expectRed`)
     const covered = new Set()
-    const strange = wanted.filter((id) => !MUTANTS.some((m) => m.id === id))
-    if (strange.length) throw new InstrumentError(`--changed / --wide 指名的突變不存在:${strange.join(', ')}`)
-    if (wanted.length) console.log(wideIds.size ? `\n· 定義有變的 ${wideIds.size} 個連鄰居一起量` : `\n· 定義有變的有 ${wanted.length} 個,超過 ${WIDE_CAP} 個,這一輪沒有連鄰居量;每晚那一輪會量到`)
     const changedRows = new Set(MUTANTS.filter((m) => CHANGED?.includes(m.id)).flatMap((m) => m.expectRed))
     const pool = CHANGED ? MUTANTS.filter((m) => m.expectRed.some((row) => changedRows.has(row))) : MUTANTS
     if (CHANGED) console.log(`\n· 只改了突變名單:定義有變的 ${CHANGED.length} 個,加上跟它們共用該紅列的,共 ${pool.length} / ${MUTANTS.length} 個;合併前與 main 照跑全部`)
+    const extra = planExtra(SHARD?.n, pool)
+    if (extra.asked) console.log(`\n· 名單或列有改:${extra.asked} 個突變要加量,這一輪加了 ${extra.taken} 個${extra.taken < extra.asked ? `;其餘 ${extra.asked - extra.taken} 個放進去最長一片會超過 ${EXTRA_LIMIT_MIN} 分,由每週那一輪量` : ''}`)
     const picked = SHARD && shardOf(SHARD.n, pool)
     const RUN = (ONLY ? pool.filter((m) => ONLY.includes(m.id)) : pool)
       .filter((m) => !picked || picked.get(m) === SHARD.k)
