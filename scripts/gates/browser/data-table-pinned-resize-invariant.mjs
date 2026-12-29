@@ -56,7 +56,11 @@ try {
   await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, {
     waitFor: '[data-datatable-hscroll] [role="row"]', settleFrames: 10, notFound: server.notFound,
   })
-  if (SELFTEST) await page.addStyleTag({ content: '[data-datatable-header-panel="left"]{width:140px!important}[data-datatable-panel="left"]{width:140px!important}' })
+  // 面板寬凍住:凍在當下量到的寬,範例改欄寬時起始(R0)才照樣對得上。寫進樣式表,不寫在元素上(React 改欄寬時會蓋掉)
+  if (SELFTEST) {
+    const width = await page.evaluate(() => document.querySelector('[data-datatable-panel="left"]').getBoundingClientRect().width)
+    await page.addStyleTag({ content: `[data-datatable-header-panel="left"],[data-datatable-panel="left"]{width:${width}px!important}` })
+  }
   // R4 對照組:把把手線的底色凍成透明 → 拖拉中量不到主色,R4 必須紅(儀器要先證明它會紅)
   if (SELFTEST) await page.addStyleTag({ content: '[data-datatable-header-panel="left"] [role="separator"]>span{background-color:transparent!important}' })
   const lineColor = () => page.evaluate(() => {

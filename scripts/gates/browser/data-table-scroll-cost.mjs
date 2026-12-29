@@ -239,13 +239,23 @@ const scrollStartProbe = async (page, browser, { css = null, follow = true } = {
 // 對照組:把把手併回外框那一層(will-change:auto)必須量得到;量不到 = 這條的綠燈不構成證據(紅,--selftest 車道也紅)。
 const HANDLE_MERGED_CSS = RING_MERGED_CSS + '[data-hover-row-index]{will-change:auto !important}'
 const HOVER_ROUNDS = 4
-/** 滑到捲動盒中段一列上、等把手亮了,把滑鼠移到把手上;回把手中心。找不到可拖曳的列 / 把手沒亮 → null */
+// 滑鼠停在哪裡:捲動盒中段一列可拖曳的列,第一個整格看得到的日期格。日期不會截斷、沒有提示也沒有人員卡片;浮層開著時開始捲也會回主執行緒
+// (spec 同一節「已知限制」),那不是這幾條要守的事。只認一欄或停在捲動盒正中央都不行:範例改一個欄寬,停點就換到別格(2026-12-29 ID 欄 100 → 160,
+// 正中央變成負責人的名字、截止日被推出可視範圍)。
+const dateCellSpot = () => {
+  const b = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect()
+  for (const cell of document.querySelectorAll('[data-datatable-panel="center"] [data-row-drag-source] :is([data-column-id="startDate"],[data-column-id="dueDate"])')) {
+    const r = cell.getBoundingClientRect()
+    if (r.top > b.top + b.height / 3 && r.bottom < b.bottom - 40 && r.left > b.left && r.right < b.right) return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+  }
+  return null
+}
+const NO_SPOT = '捲動盒中段找不到可以拖曳的列的日期格'
+const floatingOpen = (target) => target.evaluate(() => !!document.querySelector('[data-radix-popper-content-wrapper]'))
+const FLOATING_OPEN = '滑鼠停的那一格跳出了提示或卡片(浮層開著時開始捲本來就會回主執行緒,量到的不是這條要守的事)'
+/** 滑到捲動盒中段一列的日期格上、等把手亮了,把滑鼠移到把手上;回把手中心。找不到可拖曳的列 / 把手沒亮 → null */
 const dragHandlePoint = async (page) => {
-  const at = await page.evaluate(() => {
-    const b = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect()
-    for (const row of document.querySelectorAll('[data-datatable-panel="center"] [data-row-drag-source]')) { const r = row.getBoundingClientRect(); if (r.top > b.top + b.height / 3 && r.bottom < b.bottom - 40) return { x: b.left + b.width / 2, y: r.top + r.height / 2 } }
-    return null
-  })
+  const at = await page.evaluate(dateCellSpot)
   if (!at) return null
   await page.mouse.move(at.x - 6, at.y); await page.mouse.move(at.x, at.y)
   const box = await page.waitForFunction(() => { for (const e of document.querySelectorAll('[data-hover-row-index]')) if (getComputedStyle(e).opacity === '1') { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } } return null }, null, { timeout: 5000, polling: 'raf' }).then((h) => h.jsonValue()).catch(() => null)
@@ -258,19 +268,14 @@ const hoverScrollStartProbe = async (page, frame, browser, { css = null } = {}) 
   let shown = 0, moved = 0, begins = 0, mainHitTests = 0
   try {
     const host = await (await frame.frameElement()).boundingBox()
-    const at = await frame.evaluate(() => {
-      const box = document.querySelector('[data-datatable-hscroll]'); box.scrollTop = 0
-      const b = box.getBoundingClientRect()
-      for (const row of document.querySelectorAll('[data-datatable-panel="center"] [data-row-drag-source]')) {
-        const r = row.getBoundingClientRect()
-        if (r.top > b.top + b.height / 3 && r.bottom < b.bottom - 40) return { x: b.left + b.width / 2, y: r.top + r.height / 2 }
-      }
-      return null
-    })
-    if (!at) return { error: '捲動盒中段找不到可以拖曳的列' }
+    await frame.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop = 0 })
+    const at = await frame.evaluate(dateCellSpot)
+    if (!at) return { error: NO_SPOT }
     for (let i = 0; i < HOVER_ROUNDS; i++) {
       await page.mouse.move(host.x + at.x - 6 - i, host.y + at.y); await page.mouse.move(host.x + at.x + i, host.y + at.y)
       if (await frame.waitForFunction(() => [...document.querySelectorAll('[data-hover-row-index]')].some((e) => getComputedStyle(e).opacity === '1'), null, { timeout: 5000, polling: 'raf' }).then(() => true).catch(() => false)) shown++
+      await untilSettled(frame)
+      if (await floatingOpen(frame)) return { error: FLOATING_OPEN }
       const before = await frame.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollTop)
       const tracer = await startTrace(browser, { categories: ['input', 'cc', 'latencyInfo'] })
       await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: host.x + at.x + i, y: host.y + at.y, deltaX: 0, deltaY: i % 2 ? -120 : 120 })
@@ -296,7 +301,7 @@ const hoverScrollStartProbe = async (page, frame, browser, { css = null } = {}) 
 // ── S0c 各種螢幕倍率下,停在列上開始捲也不回主執行緒(2026-12-23;同一節)──
 // 會不會把小東西併進外框那一圈,跟著螢幕倍率變:只量 1 倍時,0.9 / 1.1 / 1.33 / 1.5 倍全壞也看不到(直捲軸頂端那一塊 15px 寬的底被併進去)。
 // 倍率要用啟動參數給(`--force-device-scale-factor`,不設視窗模擬):Playwright 的 deviceScaleFactor 是模擬,同一份壞掉的建置量到 0 次。
-// 停在日期格:字不會截斷、不跳提示。提示開著時開始捲也會回主執行緒(spec 同一節「已知限制」),那不是這條要守的事。
+// 停在哪裡見 `dateCellSpot`。
 // 捲軸要佔寬(拿掉 `--hide-scrollbars`):那一塊只有佔寬的捲軸才接指標。樣式用頁內 evaluate 塞,不用 addStyleTag。
 const SCALE_FACTORS = [0.9, 1, 1.1, 1.33, 1.5]
 const SCALE_CONTROL = [0.9, 1.1, 1.33, 1.5]
@@ -307,16 +312,12 @@ const scaledScrollStart = async (page, browser) => {
   let shown = 0, moved = 0, begins = 0, mainHitTests = 0
   try {
     for (let i = 0; i < SCALE_ROUNDS; i++) {
-      const at = await page.evaluate(() => {
-        const b = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect()
-        for (const cell of document.querySelectorAll('[data-datatable-panel="center"] [data-row-drag-source] [data-column-id="dueDate"]')) { const r = cell.getBoundingClientRect(); if (r.top > b.top + b.height / 3 && r.bottom < b.bottom - 40 && r.right < b.right) return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }
-        return null
-      })
-      if (!at) return { error: '捲動盒中段找不到可以拖曳的列的日期格' }
+      const at = await page.evaluate(dateCellSpot)
+      if (!at) return { error: NO_SPOT }
       await page.mouse.move(at.x - 12 - i, at.y); await page.mouse.move(at.x + i, at.y)
       if (await page.waitForFunction(() => [...document.querySelectorAll('[data-hover-row-index]')].some((e) => getComputedStyle(e).opacity === '1'), null, { timeout: 5000, polling: 'raf' }).then(() => true).catch(() => false)) shown++
       await untilSettled(page)
-      if (await page.evaluate(() => !!document.querySelector('[data-radix-popper-content-wrapper]'))) return { error: '滑鼠停的那一格跳出了提示(提示開著時開始捲本來就會回主執行緒,量到的不是這條要守的事)' }
+      if (await floatingOpen(page)) return { error: FLOATING_OPEN }
       const before = await page.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollTop)
       const tracer = await startTrace(browser, { categories: ['input', 'cc', 'latencyInfo'] })
       await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.x + i, y: at.y, deltaX: 0, deltaY: 120 })
