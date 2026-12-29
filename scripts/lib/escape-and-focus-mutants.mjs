@@ -1618,7 +1618,7 @@ export const MUTANTS = [
   },
   {
     id: 'truncated-name-in-value-said-twice',
-    what: '欄位的值前面有頭像,縮寫跟名字黏成一段,提示又當說明念一次(BL-1336 帶出來的)',
+    what: '標籤前面有頭像,頭像的名字跟標籤的字黏成一段,提示又當說明念一次(BL-1336 帶出來的;有框欄位的提示不掛說明,量不到)',
     file: 'components/Tooltip/tooltip-trigger-name.ts',
     expectRed: ['T-truncated-stops'],
     apply: (src) => replaceOnce(src, /\}\)\.join\(""\)/, '}).join("").replace(/\\s/g, "")'),

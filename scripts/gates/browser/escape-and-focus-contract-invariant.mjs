@@ -226,7 +226,7 @@
  *   T-truncated-inner-link  交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 一樣顯示全文(BL-1241)
  *   T-truncated-host   反過來,焦點停在包著字的那一個上(連結欄位、麵包屑、表格的網址格與標題格):Tab 停上去 → 提示顯示全文(BL-1336)
  *   T-truncated-host-own  同上,產品寫在連結上的 onPointerMoveCapture / onFocusCapture 第一次滑過、第一次拿到焦點就收得到,不被量測的處理蓋掉(BL-1336)
- *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、前面有頭像的選單、日期、日期區間、數字的唯讀,時間、日期、日期區間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
+ *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、前面有頭像的選單、前面有頭像的標籤、日期、日期區間、數字的唯讀,時間、日期、日期區間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
  *   T-truncated-gap    有框的欄位(單選自己畫的值、人員編輯、有框的連結、日期區間兩端)放不下時,全文離外框 8px:滑過、鍵盤(含 Tab 到畫面外、頁面跟著捲的)、翻到下面都一樣;滑到頭像只出名片(BL-1450)
  *   T-truncated-tag    單選用標籤顯示,標籤的字放不下(編輯、唯讀、停用 × 三種尺寸):滑過框裡任何一處、鍵盤停上去 → 由整個欄位出全文、離外框 8px,標籤自己不出、不多一個 Tab 停點;清除 × 出它自己的;點標籤照樣開清單,清單開著時不出;放得下不出(BL-1450)
  *   T-tag-cursor       編輯中的單選、複選、選人的標籤:游標跟外框一樣是手指,欄位內可以打字的那一格是文字游標(BL-1450)
@@ -1250,6 +1250,7 @@ function TruncatedStopsScene() {
       <button data-host-before>前</button>
       {box('select', <Select mode="readonly" aria-label="客戶" value="a" options={[{ value: 'a', label: LONG_LINK }]} />)}
       {box('avatar', <Select mode="readonly" aria-label="供應商" value="a" options={[{ value: 'a', label: LONG_LINK, startContent: <Avatar size={16} alt="恆昌" /> }]} />)}
+      {box('tag', <Tag avatar={<Avatar size={16} alt="恆昌" />}>{LONG_LINK}</Tag>)}
       {box('date', <DatePicker mode="readonly" aria-label="交期" value="2026-06-10" />, 70)}
       {box('range', <DatePickerRange mode="readonly" aria-label="期間" value={['2026-06-10', '2026-06-20']} />, 120)}
       {box('number', <NumberInput mode="readonly" aria-label="金額" value={123456789012} />, 70)}
@@ -5617,7 +5618,7 @@ async function runChecks(page, only, claim = () => true) {
     if (stop.end) break
     if (stop.at && (stop.clipped || stop.at === 'fits')) stops[stop.at] ??= stop
   }
-  needs(Object.keys(stops).join() === 'select,avatar,date,range,number,time,dateEdit,rangeEdit,header,squeezed,agent,fits' && !stops.fits.clipped && !squeezedBefore, 'truncatedStops:沒有依序停到十二個欄位,或字的長短不是預期的', { squeezedBefore, stops })
+  needs(Object.keys(stops).join() === 'select,avatar,tag,date,range,number,time,dateEdit,rangeEdit,header,squeezed,agent,fits' && !stops.fits.clipped && !squeezedBefore, 'truncatedStops:沒有依序停到十三個欄位,或字的長短不是預期的', { squeezedBefore, stops })
   const { fits: fitsStop, range: rangeStop, ...cutStops } = stops
   // 文字欄位:左內距、圖示、字、右內距各滑一次;每次從外面進來
   const overInput = {}
