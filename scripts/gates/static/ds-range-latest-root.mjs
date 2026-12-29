@@ -76,6 +76,7 @@ const CSS_ONLY = '量的是畫好之後的樣式,同一組 class 重掛一次長
 const SERVER_RENDER = 'node 端靜態渲染(react-dom/server),沒有掛載這一步,StrictMode 不重放'
 /**
  * 在範圍內最新依賴的樹上跑的閘(判定;args 是額外參數,`--root=` 由本檔補)。`shards: n` = 一趟太長,拆成 n 趟各量一部分的列(平常與使用端開發模式都拆),片號由 splitRuns 展開。
+ * `strictShards: n` = 只拆使用端開發模式那一趟(平常那一趟帶 `--version-dependent`,不能跟 `--shard` 併用)。
  * overlay-nested-dismiss 與 inner-click-outside-dismiss 跑「基準 + 版本相依突變」:基準就是一趟完整判定,版本相依突變(nesting-judged-at-click /
  * popover-dropped-press-unguarded,後者 2026-12-05 BL-261)只在延到 click 才判點外的 Radix 上分得出來 —— 鎖檔樹上的完整 selftest 證不到它會紅,這裡證。
  */
@@ -86,7 +87,7 @@ export const RANGE_LATEST_LANE = [
   { gate: 'overlay-follow-anchor-invariant.mjs', args: [], strict: true },
   { gate: 'overlay-placement-invariant.mjs', args: [], strict: true },
   // 基準 + 三個版本相依突變,各走全部列:兩條 lane 在 CI 要 569 秒(2026-12-24,每支上限 600),四條一輪走完
-  { gate: 'overlay-nested-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent', '--lanes=4'], strict: true },
+  { gate: 'overlay-nested-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent', '--lanes=4'], strict: true, strictShards: 2 }, // 使用端開發模式那一趟只有一條 lane,2026-12-29 CI 跑滿 600 秒被砍
   // 2026-12-27 CI:使用端開發模式那一趟跑滿 600 秒被砍,前一次 570 秒剛好過;一列一列量、幾乎都在等畫面靜止,拆開才有餘裕
   { gate: 'data-table-click-outside-invariant.mjs', args: [], strict: true, shards: 3 },
   { gate: 'bulk-action-bar-overflow-invariant.mjs', args: [], strict: true },
@@ -166,17 +167,20 @@ export const NOT_IN_LANE = {
 
 /** 只跟「對照組怎麼跑」有關的參數:使用端開發模式那一趟不帶 */
 const SELFTEST_ARGS = new Set(['--selftest', '--version-dependent', '--lanes=4'])
+/** 這一支要拆成幾片(`dev` = 使用端開發模式那一趟);沒拆 = undefined */
+const shardsOf = ({ shards, strictShards }, dev) => (dev ? strictShards ?? shards : shards)
 /** 使用端開發模式那一趟。選段參數(`--source` / `--sortable-only`)要照帶 —— 少了它,閘會去跑要 storybook 建置的主段(CI run 51017998333 四支 MISSING-BUILD) */
 export const strictRuns = (lane = RANGE_LATEST_LANE) => lane.filter((g) => g.strict === true)
-  .map(({ gate, args, shards }) => ({ gate, args: [...args.filter((a) => !SELFTEST_ARGS.has(a)), '--react19-strict'], shards }))
+  .map((g) => ({ gate: g.gate, args: [...g.args.filter((a) => !SELFTEST_ARGS.has(a)), '--react19-strict'], shards: shardsOf(g, true) }))
 
 /** `shards: n` 的那幾支,一趟展開成 n 趟(`--shard=0/n` … `--shard=<n−1>/n`);其他照一趟 */
 export const splitRuns = (runs) => runs.flatMap(({ gate, args, shards = 1 }) => Array.from({ length: shards }, (_, k) => ({ gate, args: shards === 1 ? args : [...args, `--shard=${k}/${shards}`] })))
 /** 該跑的片少了或重複(空陣列 = 每一支剛好 0 … n−1 各一趟):少一片 = 那幾列沒人量、其他趟照樣綠 */
 export function shardProblems(runs, lane = RANGE_LATEST_LANE) {
-  return lane.filter((g) => g.shards).flatMap(({ gate, strict, shards }) => {
-    const want = Array.from({ length: shards }, (_, k) => `--shard=${k}/${shards}`)
-    return (strict === true ? [false, true] : [false]).flatMap((dev) => {
+  return lane.flatMap((g) => {
+    const { gate, strict } = g
+    return (strict === true ? [false, true] : [false]).filter((dev) => shardsOf(g, dev)).flatMap((dev) => {
+      const shards = shardsOf(g, dev), want = Array.from({ length: shards }, (_, k) => `--shard=${k}/${shards}`)
       const got = runs.filter((r) => r.gate === gate && r.args.includes('--react19-strict') === dev).map((r) => r.args.find((a) => a.startsWith('--shard=')) ?? '沒有分片')
       return got.sort().join() === want.sort().join() ? [] : [`${gate}${dev ? ' --react19-strict' : ''} 要跑 ${want.join('、')},實得 ${got.join('、') || '一趟都沒有'}`]
     })
@@ -220,9 +224,10 @@ export function bundlesDsSource(source) {
 // 閘住 scripts/ 哪個子資料夾都行(身分 = 檔名;scripts/lib/script-placement.mjs 的 scriptPathsByName)
 export function laneClassificationProblems(byName = scriptPathsByName(REPO_ROOT), lane = RANGE_LATEST_LANE) {
   const problems = []
-  for (const { gate, args, strict, shards } of lane) {
+  for (const { gate, args, strict, shards, strictShards } of lane) {
     if (args.some((a) => a.startsWith('--shard'))) problems.push(`${gate} 的片號手寫在 args:改寫 shards: n,由 splitRuns 展開`)
     if (shards !== undefined && !(Number.isInteger(shards) && shards >= 2)) problems.push(`${gate} 的 shards 要是 2 以上的整數,實得 ${JSON.stringify(shards)}`)
+    if (strictShards !== undefined && !(Number.isInteger(strictShards) && strictShards >= 2 && strict === true && shards === undefined)) problems.push(`${gate} 的 strictShards 要是 2 以上的整數,只給 strict: true、又沒寫 shards 的,實得 ${JSON.stringify(strictShards)}`)
     if (strict !== true && !(typeof strict === 'string' && strict.trim())) problems.push(`${gate} 沒寫 strict:要不要在使用端開發模式(--react19-strict)再跑一趟 —— true 或一句不用的理由`)
   }
   const harnessUsers = [...byName].filter(([f]) => f.endsWith('.mjs'))
@@ -468,6 +473,8 @@ function shardSelftest() {
     ...split.filter((r) => shardProblems(runs.filter((x) => x !== r)).length !== 1).map((r) => `拿掉 ${r.gate} ${r.args.join(' ')} 應該剛好紅一條`),
     ...(split.length && shardProblems([...runs, split[0]]).length !== 1 ? ['同一片跑兩次應該紅'] : []),
     ...(laneClassificationProblems(undefined, RANGE_LATEST_LANE.map((g, i) => (i === 0 ? { ...g, args: ['--shard=0/2'] } : g))).length === 1 ? [] : ['片號手寫在 args 應該剛好紅一條']),
+    ...[{ strictShards: 1 }, { strictShards: 2, strict: '理由' }, { strictShards: 2, shards: 2 }].filter((bad) => !laneClassificationProblems(undefined, [{ ...RANGE_LATEST_LANE[0], ...bad }]).some((p) => p.includes('的 strictShards 要是'))).map((bad) => `strictShards 寫成 ${JSON.stringify(bad)} 應該紅`),
+    ...(splitRuns([{ gate: 'a', args: [], strictShards: 2 }]).length === 1 && splitRuns(strictRuns([{ gate: 'a', args: [], strict: true, strictShards: 2 }])).length === 2 ? [] : ['strictShards 只拆使用端開發模式那一趟']),
     ...bad.map((n) => `分列:切 ${n} 片時有列漏掉、重複,或有一片是空的`),
     ...(refused ? [] : ['分列:秒數寫了不存在的列應該丟錯']),
     ...(JSON.stringify(redLines(['── 原始碼 ──', '  ✓ A-row 綠', '  ✗ B-row 紅', '      實得:{"open":1}', '  ✓ C-row 綠', '      實得:不該帶上', '  ✗ D-row 紅 | 開了 2 層', ...Array(60).fill('  ✓ 後面還很長'), '✗ 1 條不符'].join('\n'))) === JSON.stringify(['  ✗ B-row 紅', '      實得:{"open":1}', '  ✗ D-row 紅 | 開了 2 層', '✗ 1 條不符']) ? [] : ['紅的那幾行要原樣挑出來,不管後面還有多長']),

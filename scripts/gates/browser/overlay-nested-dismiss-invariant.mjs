@@ -141,6 +141,7 @@
  *   node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --selftest --lanes=<n>       突變分 n 條 lane 並行(每條一個瀏覽器;預設 2)
  *   node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --selftest --full            寬量法:每個突變也走全部的列(平常只走它該紅的列與固定對照,見 rowsFor);夜間跑,這支檔跟 main 不同時合併前那一輪也這樣跑(`--wide=all`)
  *   node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --selftest --only=<id>[,<id>]  除錯:只跑這幾個突變(不算 selftest 通過)
+ *   node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --shard=<k>/<n>                判定只量第 k 片的列(各片合起來 = 全部的列;依賴範圍最新那條 lane 的使用端開發模式用)
  *   node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --selftest --version-dependent --root=<樹>  基準 + 只跑「該紅哪幾列取決於這棵樹的 Radix 版本」的突變
  *        (versionDependent;CI verify-browser-range-latest 在範圍內最新依賴的樹上跑:鎖檔樹上它們一列都不紅,完整 selftest 證不到它們會紅)
  *   node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --root=<dir>   改量另一棵原始碼(例:git archive 出來的修改前基準樹)
@@ -172,6 +173,7 @@ import {
   shardFromArgs,
 } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
+import { spreadBySeconds } from '../../lib/spread-by-seconds.mjs'
 import { holdForKey, listenNow, mustBeHeld } from '../../lib/key-in-gap.mjs'
 
 const { PNG } = createRequire(import.meta.url)('pngjs')
@@ -2092,6 +2094,7 @@ const outsidePressRow = { id: 'O-outside-press', group: 'outside', show: 'outsid
     const got = [], opener = page.locator('[data-open="開"]'), slow = await page.addStyleTag({ content: '[role="dialog"][data-state="closed"] { animation-duration: 3s !important }' })
     const isOpen = (n) => page.waitForFunction((n) => window.__openCount() === n, n, { timeout: WAIT_CAP_MS })
     const heard = async (name) => { await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))); got.push(`${name}:${await page.evaluate(() => { const names = window.__outside.map((one) => one.slice(2, -7)).join('、'); window.__outside = []; return names || '沒有' })},剩 ${await page.evaluate(() => window.__openCount())} 層`) }
+    await page.evaluate(() => { window.__outside = [] }) // 前一列叫過的不算(拆片時前一列是誰會變)
     await opener.click(); await isOpen(1); await d.settle(); await opener.click(); await isOpen(0); await heard('再按觸發鈕')
     await page.waitForFunction(() => document.querySelector('[role="dialog"]').getAnimations().pop().currentTime > 50, null, { timeout: WAIT_CAP_MS })
     await page.mouse.click(20, 580); await heard('收起途中按外面')
@@ -2928,6 +2931,8 @@ const rowsFor = (m) => FULL ? null : new Set([...SAMPLE_ROWS, ...m.expectRed, ..
 const BASE_CUTS = [/^D-(dialog|sheet)-/, /^[DE]-popover-(?!.*-esc-at-open$)/, /^E-/]
 const partOf = (id) => { const k = BASE_CUTS.findIndex((cut) => cut.test(id)); return k < 0 ? BASE_CUTS.length : k }
 const BASE_PARTS = Array.from({ length: BASE_CUTS.length + 1 }, (_, k) => ({ has: (id) => partOf(id) === k }))
+/** BASE_PARTS 每一份大約幾秒;只給判定的分片排時間用 */
+const BASE_PART_SECS = [60, 60, 100, 60]
 /** 一列大約幾秒(本機量的,沒寫的當 2 秒)、每一趟的準備(打包、掛上)、整張表一趟;只給分片排時間用,不影響判定 */
 const BODY_ROW_SECS = { 'E-page-handover': 45, 'E-page-keycode': 45, 'I-popover-blank': 4, 'I-dialog-blank': 4, 'I-sheet-blank': 4, 'N-esc': 4, 'N-detail-focus': 4, 'N-detail-click': 4, 'T-nested-esc': 6, 'T-nested-cover': 6, 'T-nested-outside': 6, 'T-flat-esc': 6, 'T-flat-cover': 6, 'T-flat-outside': 6 }, PREP_SECS = 4, TABLE_SECS = 250
 /**
@@ -2949,7 +2954,15 @@ function bodyShards(n) {
   }
   return { of, secs }
 }
-const BODY = SELFTEST && SHARD ? bodyShards(SHARD.n) : null
+/**
+ * 判定(沒有 `--selftest`)的分片:點外關閉這張表照 BASE_PARTS 整份分,剛打開那一段的列補到輕的那幾片(runSourceRows 的 `ahead`)。
+ * 每一列剛好在一份裡(partOf),每一份剛好在一片裡;量到不是自己那幾份的列 = 切在一段的中間,當儀器失效(見下面判定那一趟)。
+ */
+function judgeShards(n) {
+  const secs = new Array(n).fill(0), of = spreadBySeconds(BASE_PARTS, (part) => BASE_PART_SECS[BASE_PARTS.indexOf(part)], secs)
+  return { of, secs }
+}
+const BODY = SHARD ? (SELFTEST ? bodyShards : judgeShards)(SHARD.n) : null
 /** 一列大約幾秒(2026-12-29 本機量的,沒寫的當 1 秒);只給分片排時間用,不影響判定 */
 const OPEN_SECS = { 'O-mask-popover': 2, 'O-mask-back': 6, 'O-mask-back-sheet': 6, 'O-mask-back-coexist': 6, 'O-keep-trigger': 3, 'O-outside-對話框': 3, 'O-outside-側板': 3, 'O-outside-小面板': 2, 'O-outside-選單': 2, 'O-outside-檢視器': 3, 'O-outside-對話框-減少動態': 2, 'O-outside-側板-減少動態': 2, 'O-outside-選單-減少動態': 2, 'O-outside-檢視器-減少動態': 2, 'O-outside-press': 2, 'O-reopen': 4, 'O-stack-apart': 11, 'O-stack-outer': 6, 'O-stack-nested': 6, 'O-stack-viewer': 6, 'O-stack-load': 5, 'O-stack-three': 2, 'O-stack-clear': 5, 'O-own-host': 2, 'O-reopen-over': 5, 'O-reopen-both': 28, 'O-keep-given': 2, 'O-over-modal': 6, 'O-over-own': 2, 'O-over-load': 3, 'O-ask-open': 8, 'O-plain-open': 2, 'O-area-flips': 4, 'O-reopen-on-top': 31, 'O-load-order': 2, 'O-ask-frame': 3, 'O-stack-body': 7, 'O-keep-gone': 2, 'O-keep-page': 4, 'O-keep-own': 3, 'O-keep-inline': 2, 'O-keep-swap': 2, 'O-agent-close': 6, 'O-agent-close-modal': 12, 'O-dbl-dialog': 4, 'O-dbl-under': 4, 'O-dbl-sheet': 4, 'O-dbl-coexist': 4, 'O-dbl-beside': 4, 'O-dbl-dirty': 4, 'O-dbl-next': 2, 'O-late-layer': 2, 'O-late-control': 2, 'O-dirty-gone': 2 }
 /** 剛打開那一段的固定對照:每一組各一兩列,別的突變也該綠(同 SAMPLE_ROWS) */
@@ -2957,7 +2970,7 @@ const OPEN_SAMPLE = ['O-mask-popover', 'O-plain-open', 'O-over-gone', 'O-outside
 const openLaunch = () => launchBrowserOrSkip({ args: ['--disable-lcd-text'] }, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' })
 // 這一段的突變比 CI 的片數少:只分在前幾片(第 0 片跑現行原始碼,其餘每片至少一個突變),多出來的片明講不跑,其他段照跑。
 // 夾錯了照樣會紅:分到空的那一片 runSourceRows 報儀器失效
-const OPEN_SHARD = SHARD && { k: SHARD.k, n: Math.min(SHARD.n, OPEN_MUTANTS.length + 1) }
+const OPEN_SHARD = SHARD && { k: SHARD.k, n: SELFTEST ? Math.min(SHARD.n, OPEN_MUTANTS.length + 1) : SHARD.n }
 const OPEN_HERE = !OPEN_SHARD || OPEN_SHARD.k < OPEN_SHARD.n
 if (!OPEN_HERE) console.log(`· overlay-nested-dismiss 剛打開就按 Esc:分片 ${SHARD.k}/${SHARD.n} 不跑這一段(${OPEN_MUTANTS.length} 個突變只分在第 0–${OPEN_SHARD.n - 1} 片)`)
 if (!ONLY && !VERSION_DEPENDENT && OPEN_HERE && await runSourceRows({ name: 'overlay-nested-dismiss 剛打開就按 Esc', harness: OPEN_HARNESS, rows: OPEN_ROWS, mutants: OPEN_MUTANTS, selftest: SELFTEST, shard: OPEN_SHARD, secs: OPEN_SECS, sample: FULL ? undefined : OPEN_SAMPLE, ahead: BODY?.secs, launch: openLaunch })) process.exitCode = 1
@@ -2966,7 +2979,7 @@ if (!ONLY && !VERSION_DEPENDENT && OPEN_HERE && await runSourceRows({ name: 'ove
 const NOT_HERE = SELFTEST ? onlyNotRunning({ only: ONLY, ids: MUTANTS.map((m) => m.id), shard: BODY && SHARD, shardOf: (id) => BODY.of.get(MUTANTS.find((m) => m.id === id)) }) : null
 if (NOT_HERE) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${NOT_HERE} —— 不是產品裁決,但這一趟不能算通過`); process.exit(1) }
 if (BODY && !BODY.secs[SHARD.k]) {
-  console.log(`· overlay-nested-dismiss 點外關閉:分片 ${SHARD.k}/${SHARD.n} 不跑這一段(${MUTANTS.length} 個突變集中在 ${BODY.secs.filter(Boolean).length} 片)`)
+  console.log(`· overlay-nested-dismiss 點外關閉:分片 ${SHARD.k}/${SHARD.n} 不跑這一段(${SELFTEST ? `${MUTANTS.length} 個突變` : '全部的列'}集中在 ${BODY.secs.filter(Boolean).length} 片)`)
   process.exit(process.exitCode ?? 0)
 }
 
@@ -2979,7 +2992,10 @@ try {
   if (RADIX.deferOutside == null) throw new InstrumentError(`這棵樹解析不到 @radix-ui/react-popover 的發行檔(${RADIX.popover ?? '沒有'}),判不出點外關閉何時判`)
   const rootLabel = `${SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT}(@radix-ui/react-popover ${RADIX.popover} / react-dismissable-layer ${RADIX.layer};點外關閉${RADIX.deferOutside ? '延到 click 才判' : '按下當下判'})`
   if (!SELFTEST) {
-    const result = await runVariant(page, `原始碼 = ${rootLabel}`, null)
+    const parts = BODY && BASE_PARTS.filter((part) => BODY.of.get(part) === SHARD.k), mine = parts && { has: (id) => parts.some((part) => part.has(id)) }
+    const result = await runVariant(page, `原始碼 = ${rootLabel}${mine ? `;第 ${SHARD.k}/${SHARD.n} 片` : ''}`, null, undefined, mine)
+    const strays = mine ? result.checks.filter((c) => !mine.has(c.id)).map((c) => c.id) : []
+    if (strays.length || !result.checks.length) throw new InstrumentError(`第 ${SHARD?.k}/${SHARD?.n} 片${strays.length ? `量到別片的列 ${strays.join(' / ')}(BASE_CUTS 切在一段的中間)` : '一列都沒量到'}`)
     report(result)
     const red = redIds(result.checks)
     if (red.length) {
