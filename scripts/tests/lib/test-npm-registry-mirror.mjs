@@ -33,6 +33,8 @@ import {
   NPM_ATTESTATION_NON_JSON_RULE,
   attestationResponseDiagnosis,
   attestationUrlFromNpmError,
+  confirmMissingPublishAttestations,
+  readVerifiedAttestations,
   checkNpmAttestationBundles,
   createIsolatedGovernanceNpmEnvironment,
   npmPackagePurl,
@@ -135,7 +137,7 @@ test('the policy is read only from the committed file: absent = official (byte-i
   // 沒設定時的三步與修前逐字相同
   assert.deepEqual(GOVERNANCE_DEPENDENCY_NPM_STEPS, [
     ['ci', '--legacy-peer-deps', '--ignore-scripts', '--registry=https://registry.npmjs.org/'],
-    ['audit', 'signatures', '--registry=https://registry.npmjs.org/'],
+    ['audit', 'signatures', '--json', '--include-attestations', '--registry=https://registry.npmjs.org/'],
     ['audit', '--audit-level=high', '--json', '--registry=https://registry.npmjs.org/'],
   ])
   const policy = mirrorPolicy()
@@ -370,15 +372,64 @@ test('provenance readback: mirror first, official when the mirror does not forwa
 // ── 必修 4(2026-12-03 規格核對):鏡像不轉送公鑰時,attestation 照驗(與 npm audit signatures 同一組檢查)──
 // 真網路的兩面(vite@6.4.5 真 bundle:原樣 → 綠、DSSE 簽章改一個字 → sigstore「tlog entry signature mismatch」紅、
 // subject sha512 改掉 → 本行程紅)記在實作報告;這裡是不連網的部分:資料比對逐條兩面,sigstore 那一步以替身驗接線。
-const attestationFixture = ({ name = '@s/b', version = '2.0.0', text = 'b', keyid = null, subjectName, digest, integratedTime = 1_700_000_000 } = {}) => {
+const NPM_PUBLISH = 'https://github.com/npm/attestation/tree/main/specs/publish/v0.1'
+const attestationFixture = ({ name = '@s/b', version = '2.0.0', text = 'b', keyid = 'SHA256:k', predicateType = NPM_PUBLISH, subjectName, digest, integratedTime = 1_700_000_000 } = {}) => {
   const integrity = `sha512-${createHash('sha512').update(text).digest('base64')}`
   const statement = { subject: [{ name: subjectName ?? npmPackagePurl(name, version), digest: { sha512: digest ?? createHash('sha512').update(text).digest('hex') } }] }
   const bundle = {
-    dsseEnvelope: { payload: Buffer.from(JSON.stringify(statement)).toString('base64'), signatures: [{ keyid: keyid ?? '', sig: 'c2ln' }] },
+    dsseEnvelope: { payload: Buffer.from(JSON.stringify(statement)).toString('base64'), signatures: [{ keyid, sig: 'c2ln' }] },
     verificationMaterial: { tlogEntries: [{ integratedTime: String(integratedTime) }] },
   }
-  return { name, version, integrity, body: { attestations: [{ predicateType: 'https://slsa.dev/provenance/v1', bundle }] } }
+  return { name, version, integrity, body: { attestations: [{ predicateType, bundle }] } }
 }
+
+// BL-1294:鎖定的 npm 只驗回來的那幾份,少了什麼都不說 → 一份都沒回要擋,只少發布證明要列出來、不擋(CDN 存了發布後幾秒的回應,重跑不會好)。
+test('BL-1294: a declared package with no attestation at all is rejected; one that only lacks the publish attestation is named, not blocked, on both paths', async () => {
+  const key = { keyid: 'SHA256:k', key: 'AAAA', expires: null }
+  const publish = attestationFixture()
+  const [entry] = publish.body.attestations
+  const provenance = attestationFixture({ keyid: '', predicateType: 'https://slsa.dev/provenance/v1' }).body.attestations[0]
+  const unsignedPublish = attestationFixture({ keyid: '' }).body.attestations[0]
+  const viaNpm = (attestationBundles) => readVerifiedAttestations(JSON.stringify({ invalid: [], missing: [], verified: [{ name: '@s/b', version: '2.0.0', attestationBundles }] }))
+  const reported = []
+  const inProcess = (attestations) => verifyLockRegistryAttestations({
+    packages: [{ ...publish, body: undefined, attestations: { url: `${CANONICAL_NPM_REGISTRY}-/npm/v1/attestations/@s%2fb@2.0.0` } }],
+    policy: mirrorPolicy(), keys: [key], cli: stubNpmRuntime(), root: scratch(), childEnvironment: { ...process.env, STUB_TUF_DOWN: '0' },
+    request: async () => ({ body: Buffer.from(JSON.stringify({ attestations })) }), report: (line) => reported.push(line),
+  })
+  assert.deepEqual(viaNpm([entry, provenance]).lackingPublish, [])
+  assert.deepEqual(await inProcess([entry, provenance]), { verified: 1, bundles: 2 })
+  assert.deepEqual(reported.splice(0), [], '兩份都在 → 不多話')
+  for (const lacking of [[provenance], [provenance, unsignedPublish]]) {
+    assert.deepEqual(viaNpm(lacking).lackingPublish.map(({ id }) => id), ['@s/b@2.0.0'])
+    assert.equal((await inProcess(lacking)).verified, 1)
+    assert.match(reported.splice(0).join('\n'), /GOV-NPM-REGISTRY-004: .*no publish attestation for 1 package\(s\): @s\/b@2\.0\.0\. Not blocked/)
+  }
+  // 說「少了」之前換網址再問:另一種網址有、而且內容雜湊相符 → 不算少;雜湊不符、問不到 → 還是少;我們自己的仍少 → 擋
+  const asked = []
+  const answer = (attestations) => async (url) => { asked.push(url.slice(url.indexOf('attestations/') + 13)); if (!attestations) throw new Error('HTTP 502'); return { body: Buffer.from(JSON.stringify({ attestations })) } }
+  const lackingOne = [{ id: '@s/b@2.0.0', attestations: [provenance] }]
+  assert.deepEqual(await confirmMissingPublishAttestations(lackingOne, { request: answer([entry, provenance]) }), [])
+  assert.deepEqual(asked.splice(0), ['@s/b@2.0.0'])
+  const otherContent = attestationFixture({ digest: '0'.repeat(128) }).body.attestations[0]
+  for (const attestations of [[otherContent], [provenance], null]) assert.deepEqual(await confirmMissingPublishAttestations(lackingOne, { request: answer(attestations) }), ['@s/b@2.0.0'])
+  assert.deepEqual([...new Set(asked.splice(0))], ['@s/b@2.0.0'])
+  assert.deepEqual(await confirmMissingPublishAttestations([{ id: 'caniuse-lite@1.0.0', attestations: [provenance] }], { request: answer([entry]) }), ['caniuse-lite@1.0.0'])
+  assert.deepEqual(asked, [], '沒有 scope 的只有一種網址,不重問')
+// 我們自己的套件:少了建置來源 → 兩條路都擋;只少發布證明 → 跟別人一樣只列名
+  const ownNpm = (attestationBundles) => readVerifiedAttestations(JSON.stringify({ invalid: [], missing: [], verified: [{ name: '@qijenchen/design-system', version: '9.9.9', attestationBundles }] }))
+  assert.deepEqual(ownNpm([provenance]).lackingPublish.map(({ id }) => id), ['@qijenchen/design-system@9.9.9'])
+  assert.throws(() => ownNpm([entry]), /GOV-NPM-REGISTRY-004: @qijenchen\/design-system@9\.9\.9 declares npm attestations but the registry returned no build provenance/)
+  const ownFixture = (more) => attestationFixture({ name: '@qijenchen/design-system', version: '9.9.9', ...more })
+  assert.match(checkNpmAttestationBundles({ ...ownFixture(), keys: [key] }).failures.join(), /returned no build provenance/)
+  assert.deepEqual(checkNpmAttestationBundles({ ...ownFixture({ keyid: '', predicateType: 'https://slsa.dev/provenance/v1' }), keys: [key] }).failures, [])
+  assert.deepEqual(viaNpm([entry]).lackingPublish, [], '別的套件不受這一條影響')
+  assert.throws(() => viaNpm([]), /GOV-NPM-REGISTRY-004: 1 package\(s\) declare npm attestations but the registry returned none.*@s\/b@2\.0\.0/)
+  await assert.rejects(inProcess([]), /lists no attestation/)
+  // 看不到證明清單(參數被拿掉、輸出讀不懂)不得當成都有
+  for (const output of ['', 'audited 3 packages', JSON.stringify({ invalid: [], missing: [] })]) assert.throws(() => readVerifiedAttestations(output), /did not report the attestations it verified; verification is never skipped/)
+  assert.ok(['--json', '--include-attestations'].every((flag) => governanceDependencyNpmSteps()[1].includes(flag)))
+})
 
 test('attestation data checks (pacote algorithm): subject name / sha512 / keyid / key expiry each fail closed, a matching bundle is passed on', () => {
   const key = { keyid: 'SHA256:k', key: 'AAAA', expires: null }

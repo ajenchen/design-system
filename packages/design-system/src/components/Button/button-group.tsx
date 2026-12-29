@@ -32,7 +32,7 @@ import { ButtonGroupContext } from './button'
 interface ButtonGroupProps extends React.HTMLAttributes<HTMLDivElement> {
   /** 排列方向，預設 horizontal */
   orientation?: 'horizontal' | 'vertical'
-  /** 水平對齊，預設 start */
+  /** 橫排時整排靠哪邊，預設 start；直排不適用（每一顆撐滿,自己寫 `width="hug"` 的靠起始邊） */
   align?: 'start' | 'center' | 'end'
 }
 
@@ -122,7 +122,7 @@ const ButtonDivider = /* @__PURE__ */ named('ButtonDivider', /* @__PURE__ */ Rea
         data-action-divider=""
         className={cn(
           'flex shrink-0 self-stretch',
-          isVertical ? 'w-px mx-1 items-center' : 'h-px my-1 justify-center',
+          isVertical ? 'w-fit mx-1 items-center' : 'h-fit my-1 justify-center', // 佔位跟著裡面那條線的粗細,縮放時兩側的空一樣大
           className,
         )}
         {...props}
@@ -131,8 +131,8 @@ const ButtonDivider = /* @__PURE__ */ named('ButtonDivider', /* @__PURE__ */ Rea
           className={cn(
             'bg-divider [--button-divider-inset:0.5rem]', // 8px,兩端各 4px
             isVertical
-              ? 'w-px h-[calc(100%-var(--button-divider-inset))] min-h-[calc(var(--field-height-xs)-var(--button-divider-inset))]'
-              : 'h-px w-[calc(100%-var(--button-divider-inset))] min-w-[calc(var(--field-height-xs)-var(--button-divider-inset))]',
+              ? 'w-0 border-l border-l-transparent h-[calc(100%-var(--button-divider-inset))] min-h-[calc(var(--field-height-xs)-var(--button-divider-inset))]'
+              : 'h-0 border-t border-t-transparent w-[calc(100%-var(--button-divider-inset))] min-w-[calc(var(--field-height-xs)-var(--button-divider-inset))]',
           )}
         />
       </div>

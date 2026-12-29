@@ -37,7 +37,7 @@ import { DataTableRowMoveItems } from './data-table-row-move'
 import { Field, FieldLabel, FieldDescription, FieldError, useFormValidation } from '@/design-system/components/Field/field'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
+import { DataToolbar, ToolbarPanelItem } from '@/design-system/stories-helpers/scene/data-toolbar'
 import { Toolbar, ToolbarOverflowMenu } from '@/design-system/patterns/action-bar/toolbar'
 import { DocText, ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
@@ -210,7 +210,7 @@ function ConfirmDeleteDialog({ open, onOpenChange, title, confirmLabel = '刪除
   )
 }
 
-/** 商品列的「編輯 / 刪除 / ⋯」:編輯開表單改名稱、刪除先確認、⋯ 列出收進去的動作(複製 SKU、刪除)。回傳的 dialogs 放在 story 裡任何位置 */
+/** 商品列的「編輯 / 刪除 / ⋯」:編輯開表單改名稱、刪除先確認、⋯ 列出全部操作(編輯、複製 SKU、刪除)。回傳的 dialogs 放在 story 裡任何位置 */
 function useProductRowActions(initial: Product[]) {
   const [rows, setRows] = React.useState(initial)
   const [editing, setEditing] = React.useState<Product | null>(null)
@@ -223,6 +223,7 @@ function useProductRowActions(initial: Product[]) {
         <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label="更多操作" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuItem startIcon={Pencil} onClick={() => setEditing(row)}>編輯</DropdownMenuItem>
         <DropdownMenuItem startIcon={Copy} onClick={() => { void navigator.clipboard?.writeText(row.sku).catch(() => {}); toast({ title: `已複製 SKU ${row.sku}` }) }}>複製 SKU</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem startIcon={Trash2} className="text-error" onClick={() => setDeleting(row)}>刪除</DropdownMenuItem>
@@ -671,7 +672,7 @@ const EXPENSE_CLAIMS: ExpenseClaim[] = [
 export const RowHeightMiddleWrapExpenses: Story = {
   name: '費用報銷（換行後仍置中）',
   parameters: {
-    docs: { description: { story: '有換行欄的表，每一列都一定一樣高時，才設 `verticalAlign="middle"` 置中。這裡報銷事由最多兩行，申請人資料固定三行，事由再長也撐不高那一列。列高會跟著內容變的表，保留預設的靠上對齊。只要有一欄可以編輯，整張表就一律靠上，設了 `middle` 也不會置中。' } },
+    docs: { description: { story: '有換行欄的表，每一列都一定一樣高時，才設 `verticalAlign="middle"` 置中。這裡用 `maxLines: 2` 讓報銷事由最多兩行，申請人資料固定三行，事由再長也撐不高那一列。列高會跟著內容變的表，保留預設的靠上對齊。只要有一欄可以編輯，整張表就一律靠上，設了 `middle` 也不會置中。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<ExpenseClaim>[] = [
@@ -999,6 +1000,20 @@ export const RowActions: Story = {
         {more.dialogs}
       </>
     )
+  },
+}
+
+/** 量「⋯ 選單裡放所有操作」:外面已經有的「編輯」選單裡也有。讀者看「列操作」。 */
+export const RowActionsMenuHasAll: Story = {
+  ...RowActions,
+  name: '列操作:⋯ 選單有全部操作',
+  tags: ['test-only'],
+  parameters: { demoFocus: 'keep' }, // play 用鍵盤:焦點留在原地(story-rules.md「示範時的焦點」)
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getAllByRole('button', { name: '更多操作' })[0])
+    const menu = within(await within(document.body).findByRole('menu'))
+    await expect(menu.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['編輯', '複製 SKU', '刪除'])
+    await userEvent.keyboard('{Escape}')
   },
 }
 
@@ -2350,6 +2365,22 @@ export const VirtualScroll: Story = {
  *  (沒傳 defaultColumnOrder = columns 順序;2026-11-15 前靠 `resettable`、只還原顯示)。 */
 const PRODUCT_DEFAULT_ALL_VISIBLE: Record<string, boolean> = {}
 
+/** 「選取 + 批次操作」的整份商品:第一頁是 sampleData,其餘 5,364 筆在別頁(編號接著排) */
+const createProductDataset = (): Product[] => [
+  ...sampleData,
+  ...generateLargeData(5364).map((p, i) => ({ ...p, sku: `PRD-${String(i + sampleData.length + 1).padStart(3, '0')}` })),
+]
+
+/** 最大的編號再加一:移除過再新增也不會撞號 */
+const nextProductSku = (rows: Product[]) => `PRD-${String(rows.reduce((max, r) => Math.max(max, Number(r.sku.slice(4))), 0) + 1).padStart(3, '0')}`
+
+/** Esc 清除選取:浮層、格編輯、表格自己已經用掉這一下(defaultPrevented)就略過,一下只收一層 */
+const clearOnEscape = (active: boolean, clear: () => void) => (e: React.KeyboardEvent) => {
+  if (e.key !== 'Escape' || e.defaultPrevented || !active) return
+  e.preventDefault()
+  clear()
+}
+
 export const WithBulkActions: Story = {
   name: '選取 + 批次操作',
   parameters: {
@@ -2370,26 +2401,33 @@ export const WithBulkActions: Story = {
     const [filterPrefilledId, setFilterPrefilledId] = React.useState<string | undefined>(undefined)
     const [filterOpen, setFilterOpen] = React.useState(false)
     const [sortOpen, setSortOpen] = React.useState(false)
-    // 「新增商品」「移除」真的會改資料(之前這幾顆鈕都沒有 onClick)
-    const [products, setProducts] = React.useState<Product[]>(sampleData)
+    const [columnsOpen, setColumnsOpen] = React.useState(false)
+    // 整份商品:表格只顯示一頁,搜尋與篩選走整份,所以「全部」的筆數跟著變(data-table.spec.md「Selection × filter / sort 互動」)。
+    // 「新增商品」「移除」真的會改資料
+    const [products, setProducts] = React.useState<Product[]>(createProductDataset)
     const [creating, setCreating] = React.useState(false)
     const [removing, setRemoving] = React.useState(false)
-    const TOTAL = 5370
-    const filteredData = React.useMemo(
-      () => search ? products.filter(p => p.name.toLowerCase().includes(search.toLowerCase()) || p.sku.toLowerCase().includes(search.toLowerCase())) : products,
-      [search, products]
-    )
-    const VISIBLE = filteredData.length
-    // 反向選取(inverted)showcase:include 全可見已選且 dataset 更大 → offer「選取全部 M」;
-    // all 模式 → 顯示「已選取全部 M(排除 K)」。count = M − excluded(consumer 端計算)。
+    const matching = React.useMemo(() => {
+      const keyword = search.toLowerCase()
+      const filtering = isFilterTreeActive(filterTree)
+      return products.filter((p) =>
+        (p.name.toLowerCase().includes(keyword) || p.sku.toLowerCase().includes(keyword)) &&
+        (!filtering || evaluateTree(filterTree, p, baseColumns)))
+    }, [search, filterTree, products])
+    const pageRows = React.useMemo(() => matching.slice(0, sampleData.length), [matching])
+    const total = matching.length
+    // 反向選取(inverted)showcase:這一頁全選了、其他頁還有 → 「點此選取全部」;
+    // all 模式 → 「已選取全部(排除 K 個)」。被篩掉的 excluded 不扣,回到原本的條件時仍排除。
     const isAll = selection.mode === 'all'
-    const visibleIds = filteredData.map((p) => p.sku)
-    const selectedCount = isAll ? TOTAL - selection.excluded.length : selection.ids.length
+    const excludedCount = isAll ? matching.filter((p) => selection.excluded.includes(p.sku)).length : 0
+    const visibleIds = pageRows.map((p) => p.sku)
+    const selectedCount = isAll ? total - excludedCount : selection.ids.length
     const visibleSelectedIds = isAll
       ? visibleIds.filter((id) => !selection.excluded.includes(id))
       : selection.ids.filter((id) => visibleIds.includes(id))
-    const allVisibleSelected = VISIBLE > 0 && visibleSelectedIds.length === VISIBLE
-    const showHint = isAll || (allVisibleSelected && TOTAL > VISIBLE)
+    const allVisibleSelected = pageRows.length > 0 && visibleSelectedIds.length === pageRows.length
+    const clearSelection = () => setSelection({ mode: 'include', ids: [] })
+    const showHint = isAll || (allVisibleSelected && total > pageRows.length)
 
     return (
       // 撐滿 parent(layout=fullscreen);
@@ -2409,70 +2447,55 @@ export const WithBulkActions: Story = {
         >
           {/* 操作群 = Toolbar(patterns/action-bar/toolbar.tsx;BL-633):整條一個 Tab 停點、← → / Home / End 在裡面走
               (ds-canonical/references/keyboard-model-canonical.md「工具列:整條一站 + ← →」),末端「⋯」= ToolbarOverflowMenu。
-              這一列沒有會收的項目(ToolbarItem):篩選 / 排序 / 欄位顯示是只有圖示的工具、主按鈕保留字(action-bar.spec.md 第七節「末端溢出的操作列」第 2、3 條),
-              空間不夠時只有搜尋框縮到下限(同節「搜尋框 / 標題」表「空間連下限都放不下」)。 */}
+              空間不夠時搜尋框先縮到下限,再依 priority 把欄位顯示 → 排序 → 篩選收進「⋯」;主按鈕不包 ToolbarItem、保留字、一直都在
+              (action-bar.spec.md 第七節「末端溢出的操作列」)。 */}
           <Toolbar aria-label="商品操作">
             {/* L3 Filter:global panel(flat conditions MVP)
                 pressed prop:套用條件後 trigger 維持 active 視覺(toggle pressed,Button 設計準則) */}
-            <Popover open={filterOpen} onOpenChange={setFilterOpen}>
-              <PopoverTrigger asChild>
-                <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={isFilterTreeActive(filterTree)} />
-              </PopoverTrigger>
-              <PopoverContent align="end" width="hug" className="p-0">
-                <DataTableFilterPanel
-                  columns={baseColumns}
-                  value={filterTree}
-                  onChange={setFilterTree}
-                  prefilledColumnId={filterPrefilledId}
-                  onPrefillConsumed={() => setFilterPrefilledId(undefined)}
-                  onClose={() => setFilterOpen(false)}
-                />
-              </PopoverContent>
-            </Popover>
+            <ToolbarPanelItem priority={3} icon={Filter} label="篩選" active={isFilterTreeActive(filterTree)} open={filterOpen} onOpenChange={setFilterOpen} width="hug">
+              <DataTableFilterPanel
+                columns={baseColumns}
+                value={filterTree}
+                onChange={setFilterTree}
+                prefilledColumnId={filterPrefilledId}
+                onPrefillConsumed={() => setFilterPrefilledId(undefined)}
+                onClose={() => setFilterOpen(false)}
+              />
+            </ToolbarPanelItem>
             {/* L3 Sort:global panel(多欄條件)
                 pressed prop:套用條件後 trigger 維持 active 視覺 */}
-            <Popover open={sortOpen} onOpenChange={setSortOpen}>
-              <PopoverTrigger asChild>
-                <Button variant="text" size="sm" iconOnly startIcon={ArrowUpDown} aria-label="排序" pressed={sorting.length > 0} />
-              </PopoverTrigger>
-              <PopoverContent align="end" width="hug" className="p-0">
-                {/* 這個後台沒有存預設排序 → 不傳 defaultSorting(標題列不出現「恢復預設」);「清除全部」在加排序那一排最右(clearable 預設開) */}
-                <DataTableSortManager
-                  columns={baseColumns}
-                  sorting={sorting}
-                  onSortingChange={setSorting}
-                  onClose={() => setSortOpen(false)}
-                />
-              </PopoverContent>
-            </Popover>
+            <ToolbarPanelItem priority={2} icon={ArrowUpDown} label="排序" active={sorting.length > 0} open={sortOpen} onOpenChange={setSortOpen} width="hug">
+              {/* 這個後台沒有存預設排序 → 不傳 defaultSorting(標題列不出現「恢復預設」);「清除全部」在加排序那一排最右(clearable 預設開) */}
+              <DataTableSortManager
+                columns={baseColumns}
+                sorting={sorting}
+                onSortingChange={setSorting}
+                onClose={() => setSortOpen(false)}
+              />
+            </ToolbarPanelItem>
             {/* L3 column visibility:Popover panel
                 標題 / search input / column list with Checkbox / Show all
                 drag-reorder 留 A.4(跟 column reorder 一起做)*/}
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="text" size="sm" iconOnly startIcon={Eye} aria-label="欄位顯示" />
-              </PopoverTrigger>
-              <PopoverContent align="end" className="p-0">
-                {/* Issue 3(2026-05-10):從 inline 149-line panel 改用 SSOT primitive
-                    `<DataTableColumnVisibilityPanel>`(搜尋 + DnD reorder 是固定零件、恆在;恢復預設給 defaultVisibility 才有;
-                    columnOrder / onColumnOrderChange 必填)。SKU 永遠鎖在第一位 = `lockedIds=['sku']`。 */}
-                <DataTableColumnVisibilityPanel
-                  columns={baseColumns.map((c) => ({
-                    id: ((c as any).accessorKey ?? (c as any).id) as string,
-                    label: typeof (c as any).header === 'string' ? (c as any).header : ((c as any).accessorKey ?? (c as any).id),
-                  }))}
-                  visibility={columnVisibility}
-                  onVisibilityChange={setColumnVisibility}
-                  columnOrder={columnOrder}
-                  onColumnOrderChange={setColumnOrder}
-                  lockedIds={['sku']}
-                  defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE}
-                />
-              </PopoverContent>
-            </Popover>
+            <ToolbarPanelItem priority={1} icon={Eye} label="欄位顯示" open={columnsOpen} onOpenChange={setColumnsOpen}>
+              {/* Issue 3(2026-05-10):從 inline 149-line panel 改用 SSOT primitive
+                  `<DataTableColumnVisibilityPanel>`(搜尋 + DnD reorder 是固定零件、恆在;恢復預設給 defaultVisibility 才有;
+                  columnOrder / onColumnOrderChange 必填)。SKU 永遠鎖在第一位 = `lockedIds=['sku']`。 */}
+              <DataTableColumnVisibilityPanel
+                columns={baseColumns.map((c) => ({
+                  id: ((c as any).accessorKey ?? (c as any).id) as string,
+                  label: typeof (c as any).header === 'string' ? (c as any).header : ((c as any).accessorKey ?? (c as any).id),
+                }))}
+                visibility={columnVisibility}
+                onVisibilityChange={setColumnVisibility}
+                columnOrder={columnOrder}
+                onColumnOrderChange={setColumnOrder}
+                lockedIds={['sku']}
+                defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE}
+              />
+            </ToolbarPanelItem>
             <Button variant="primary" size="sm" startIcon={Plus} onClick={() => setCreating(true)}>新增商品</Button>
             <ToolbarOverflowMenu>
-              <ToolbarExportItem exportCount={filteredData.length} />
+              <ToolbarExportItem exportCount={total} />
             </ToolbarOverflowMenu>
           </Toolbar>
         </DataToolbar>
@@ -2480,10 +2503,12 @@ export const WithBulkActions: Story = {
         {/* DataTable — bordered=true(height 約束 = 垂直滾動 trigger,per spec line 150)
             mx-loose:水平 padding(規則 1)
             mb-loose:fw → 容器底 / viewport 底 / 底部 chrome 都是 loose(規則 4)— 永遠保留底部呼吸,不貼邊 */}
+        {/* 表格與批次操作列的共同外層:焦點在批次操作列上按 Esc 由這裡清除選取(bulk-action-bar.spec.md「a11y 預設」) */}
+        <div className="flex flex-1 min-h-0 flex-col" onKeyDown={clearOnEscape(selectedCount > 0, clearSelection)}>
         <div className="flex-1 min-h-0 mx-[var(--layout-space-loose)] mb-[var(--layout-space-loose)]">
           <DataTable
             columns={baseColumns}
-            data={filteredData}
+            data={pageRows}
             maxHeight="100%"
             selectable
             selection={selection}
@@ -2525,10 +2550,10 @@ export const WithBulkActions: Story = {
                 // 兩種狀態共用同一顆連結(換字、不換顆):按「點此選取全部」後焦點留在它身上
                 <>
                   {isAll
-                    ? <>已選取全部 {TOTAL.toLocaleString('zh-TW')} 個項目{selection.excluded.length > 0 ? `(排除 ${selection.excluded.length} 個)` : ''}。</>
+                    ? <>已選取全部 {total.toLocaleString('zh-TW')} 個項目{excludedCount > 0 ? `(排除 ${excludedCount} 個)` : ''}。</>
                     : <>已選取本頁全部 {selectedCount} 個。</>}{' '}
                   <Button variant="link" inline onClick={() => setSelection(isAll ? { mode: 'include', ids: [] } : { mode: 'all', excluded: [] })}>
-                    {isAll ? '清除選取項目' : <>點此選取全部 {TOTAL.toLocaleString('zh-TW')} 個項目</>}
+                    {isAll ? '清除選取項目' : <>點此選取全部 {total.toLocaleString('zh-TW')} 個項目</>}
                   </Button>
                 </>
               }
@@ -2537,19 +2562,20 @@ export const WithBulkActions: Story = {
           <BulkActionBar
             selection={visibleSelectedIds}
             totalSelected={selectedCount}
-            onClearSelection={() => setSelection({ mode: 'include', ids: [] })}
+            onClearSelection={clearSelection}
             actions={
               <>
                 {/* BulkActionBar 本身與這兩顆鈕的長相不動(user 2026-10-21「bulkactionbar原本就是正確正常的，你他媽不要給我改壞喔」);只接上反應:
                     下載 = 跳通知並清除選取;移除 = 先確認,確認後拿掉那幾列、清除選取 */}
                 <Button variant="tertiary" size="md" startIcon={Download} onClick={() => {
-                  toast({ title: `已開始下載 ${selectedCount} 個商品的資料` })
+                  toast({ title: `已開始下載 ${selectedCount.toLocaleString('zh-TW')} 個商品的資料` })
                   setSelection({ mode: 'include', ids: [] })
                 }}>下載</Button>
                 <Button variant="tertiary" size="md" startIcon={Trash2} onClick={() => setRemoving(true)}>移除</Button>
               </>
             }
           />
+        </div>
         </div>
         <Toaster />
         <NameFormDialog
@@ -2560,24 +2586,51 @@ export const WithBulkActions: Story = {
           placeholder="例:無線藍牙耳機"
           submitLabel="新增"
           onSubmit={(name) => {
-            setProducts((ps) => [...ps, { ...sampleData[0], sku: `PRD-${String(ps.length + 101).padStart(3, '0')}`, name }])
+            setProducts((ps) => [{ ...sampleData[0], sku: nextProductSku(ps), name }, ...ps])
             toast({ variant: 'success', title: '已新增商品' })
           }}
         />
         <ConfirmDeleteDialog
           open={removing}
           onOpenChange={setRemoving}
-          title={`移除 ${visibleSelectedIds.length} 個商品?`}
+          title={`移除 ${selectedCount.toLocaleString('zh-TW')} 個商品?`}
           confirmLabel="移除"
           onConfirm={() => {
-            const ids = new Set(visibleSelectedIds)
+            const ids = new Set(isAll ? matching.map((p) => p.sku).filter((id) => !selection.excluded.includes(id)) : selection.ids)
             setProducts((ps) => ps.filter((p) => !ids.has(p.sku)))
             setSelection({ mode: 'include', ids: [] })
-            toast({ variant: 'success', title: `已移除 ${ids.size} 個商品` })
+            toast({ variant: 'success', title: `已移除 ${ids.size.toLocaleString('zh-TW')} 個商品` })
           }}
         />
       </div>
     )
+  },
+}
+
+/** 量「總數跟著搜尋與篩選」「Esc 清除選取」「⋯ 選單有全部操作」;讀者看上面那一則與「列操作」。 */
+export const WithBulkActionsContract: Story = {
+  ...WithBulkActions,
+  name: '選取 + 批次操作:總數與清除',
+  tags: ['test-only'],
+  parameters: { ...WithBulkActions.parameters, demoFocus: 'keep' }, // play 用鍵盤:焦點留在原地(story-rules.md「示範時的焦點」)
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const headerCheckbox = () => canvas.getAllByRole('checkbox')[0]
+    const bar = () => canvas.queryByRole('group', { name: '批次操作' }) ?? canvas.queryByRole('toolbar', { name: '批次操作' })
+    await userEvent.click(headerCheckbox())
+    await userEvent.click(await canvas.findByRole('button', { name: '點此選取全部 5,370 個項目' }))
+    await expect(bar()).toHaveTextContent('5,370')
+    // 擴選後再搜尋:總數 = 符合搜尋的筆數,不再停在 5,370
+    await userEvent.type(canvas.getByPlaceholderText('搜尋商品 / SKU'), 'PRD-00')
+    await waitFor(() => expect(canvas.getByText(/已選取全部 9 個項目/)).toBeVisible())
+    await expect(bar()).toHaveTextContent('9')
+    // 焦點在批次操作列上按 Esc → 清除選取
+    canvas.getByRole('button', { name: '清除選取' }).focus()
+    // 一下只收一層:按鈕的提示開著時先收提示,所以按到收掉為止
+    await waitFor(async () => {
+      await userEvent.keyboard('{Escape}')
+      await expect(bar()).toBeNull()
+    })
   },
 }
 
@@ -3369,7 +3422,7 @@ export const RowDragHandleInstant: Story = {
 }
 
 // 列拖曳把手在 DS Dialog 裡(test-only,2026-11-26,workspace F 組 F3):給 `scripts/gates/browser/data-table-handle-clip-invariant.mjs` P5 量
-// 「把手中心 = 表格外框左緣、列中心」。Dialog 置中靠 `-translate-x/y-1/2`(獨立的 translate 屬性)→ fixed 把手的定位基準換成 Dialog,
+// 「把手中心 = 表格外框左緣、列中心」。Dialog 進場動畫期間帶 transform(2026-12-27 前連置中也靠 `translate`,一直帶著)→ fixed 把手的定位基準換成 Dialog,
 // 修前把手偏出 Dialog 的原點。設定照 workspace 回報的那一組(enableRowDrag、size="sm"、當時的 rowHeight="hug";0.1.0-beta.160 起列高只有這一種、參數已移除)。
 // SKU / 商品名換行(BL-168 (2) 逐欄換行):columnsWithPrice 也給其他表用,照 codemod 的指示另開一份、只在這張表標 wrap: true。
 const columnsWithPriceWrapped = [
@@ -3829,6 +3882,7 @@ export const RoadmapAllInOne: Story = {
     const [filterTree, setFilterTree] = React.useState<FilterTree>(() => createEmptyFilterTree('flat'))
     const [filterOpen, setFilterOpen] = React.useState(false)
     const [sortOpen, setSortOpen] = React.useState(false)
+    const [columnsOpen, setColumnsOpen] = React.useState(false)
     // Issue 7:nested row expansion state(預設展開前 2 個 top-row 的 sub-tasks)
     const [expanded, setExpanded] = React.useState<Record<string, boolean>>({ 'RDM-100': true, 'RDM-101': true })
     // Issue 7:column order(enableColumnReorder 用 controlled state,DnD 後 setColumnOrder)
@@ -3934,59 +3988,44 @@ export const RoadmapAllInOne: Story = {
             />
           }
         >
-          {/* 操作群 = Toolbar(同 WithBulkActions;BL-633):整條一站 + ← →、末端「⋯」= ToolbarOverflowMenu,這一列沒有會收的項目 */}
+          {/* 操作群 = Toolbar(同 WithBulkActions;BL-633):整條一站 + ← →、末端「⋯」= ToolbarOverflowMenu,放不下時依 priority 收進去 */}
           <Toolbar aria-label="排程操作">
-            <Popover open={filterOpen} onOpenChange={setFilterOpen}>
-              <PopoverTrigger asChild>
-                <Button variant="text" size="sm" iconOnly startIcon={Filter} aria-label="篩選" pressed={isFilterTreeActive(filterTree)} />
-              </PopoverTrigger>
-              <PopoverContent align="end" width="hug" className="p-0">
-                <DataTableFilterPanel
-                  columns={columns}
-                  value={filterTree}
-                  onChange={setFilterTree}
-                  onClose={() => setFilterOpen(false)}
-                />
-              </PopoverContent>
-            </Popover>
-            <Popover open={sortOpen} onOpenChange={setSortOpen}>
-              <PopoverTrigger asChild>
-                <Button variant="text" size="sm" iconOnly startIcon={ArrowUpDown} aria-label="排序" pressed={sorting.length > 0} />
-              </PopoverTrigger>
-              <PopoverContent align="end" width="hug" className="p-0">
-                {/* 沒有存預設排序 → 不傳 defaultSorting;「清除全部」在加排序那一排最右 */}
-                <DataTableSortManager
-                  columns={columns}
-                  sorting={sorting}
-                  onSortingChange={setSorting}
-                  onClose={() => setSortOpen(false)}
-                />
-              </PopoverContent>
-            </Popover>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="text" size="sm" iconOnly startIcon={Eye} aria-label="欄位顯示" />
-              </PopoverTrigger>
-              <PopoverContent align="end" className="p-0">
-                {/* Issue 3(2026-05-10)+ F1 fix(2026-05-10):primitive
-                    `<DataTableColumnVisibilityPanel>` + columnOrder/onColumnOrderChange wired
-                    →  panel 內啟 drag handle(per user 抓:為什麼還會有偏移?為什麼沒 drag?(轉述))。
-                    Roadmap 跟 WithBulkActions(L1050+ 設計準則)現在對齊 — panel 內 drag 是
-                    primary reorder UX,DataTable header drag handle 是 secondary parallel
-                    affordance。 */}
-                <DataTableColumnVisibilityPanel
-                  columns={columns.map((c) => ({
-                    id: ((c as any).accessorKey ?? (c as any).id) as string,
-                    label: typeof (c as any).header === 'string' ? (c as any).header : ((c as any).accessorKey ?? (c as any).id),
-                  }))}
-                  visibility={columnVisibility}
-                  onVisibilityChange={setColumnVisibility}
-                  columnOrder={columnOrder.length > 0 ? columnOrder : columns.map((c) => ((c as any).accessorKey ?? (c as any).id) as string)}
-                  onColumnOrderChange={setColumnOrder}
-                  defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE}
-                />
-              </PopoverContent>
-            </Popover>
+            <ToolbarPanelItem priority={3} icon={Filter} label="篩選" active={isFilterTreeActive(filterTree)} open={filterOpen} onOpenChange={setFilterOpen} width="hug">
+              <DataTableFilterPanel
+                columns={columns}
+                value={filterTree}
+                onChange={setFilterTree}
+                onClose={() => setFilterOpen(false)}
+              />
+            </ToolbarPanelItem>
+            <ToolbarPanelItem priority={2} icon={ArrowUpDown} label="排序" active={sorting.length > 0} open={sortOpen} onOpenChange={setSortOpen} width="hug">
+              {/* 沒有存預設排序 → 不傳 defaultSorting;「清除全部」在加排序那一排最右 */}
+              <DataTableSortManager
+                columns={columns}
+                sorting={sorting}
+                onSortingChange={setSorting}
+                onClose={() => setSortOpen(false)}
+              />
+            </ToolbarPanelItem>
+            <ToolbarPanelItem priority={1} icon={Eye} label="欄位顯示" open={columnsOpen} onOpenChange={setColumnsOpen}>
+              {/* Issue 3(2026-05-10)+ F1 fix(2026-05-10):primitive
+                  `<DataTableColumnVisibilityPanel>` + columnOrder/onColumnOrderChange wired
+                  →  panel 內啟 drag handle(per user 抓:為什麼還會有偏移?為什麼沒 drag?(轉述))。
+                  Roadmap 跟 WithBulkActions(L1050+ 設計準則)現在對齊 — panel 內 drag 是
+                  primary reorder UX,DataTable header drag handle 是 secondary parallel
+                  affordance。 */}
+              <DataTableColumnVisibilityPanel
+                columns={columns.map((c) => ({
+                  id: ((c as any).accessorKey ?? (c as any).id) as string,
+                  label: typeof (c as any).header === 'string' ? (c as any).header : ((c as any).accessorKey ?? (c as any).id),
+                }))}
+                visibility={columnVisibility}
+                onVisibilityChange={setColumnVisibility}
+                columnOrder={columnOrder.length > 0 ? columnOrder : columns.map((c) => ((c as any).accessorKey ?? (c as any).id) as string)}
+                onColumnOrderChange={setColumnOrder}
+                defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE}
+              />
+            </ToolbarPanelItem>
             <Button variant="primary" size="sm" startIcon={Plus} onClick={() => setCreating(true)}>新增</Button>
             <ToolbarOverflowMenu>
               <ToolbarExportItem exportCount={filteredData.length} />
@@ -3995,6 +4034,8 @@ export const RoadmapAllInOne: Story = {
         </DataToolbar>
 
         {/* DataTable container — flex-1 min-h-0(撐滿 toolbar 跟 footer 之間 space) */}
+        {/* 共同外層:焦點在批次操作列上按 Esc 清除選取(同「選取 + 批次操作」) */}
+        <div className="flex flex-1 min-h-0 flex-col" onKeyDown={clearOnEscape(selection.length > 0, () => setSelection([]))}>
         <div className="flex-1 min-h-0 mx-[var(--layout-space-loose)] mb-[var(--layout-space-loose)] flex flex-col">
           <DataTable
             columns={columns}
@@ -4055,6 +4096,7 @@ export const RoadmapAllInOne: Story = {
             </>
           }
         />
+        </div>
         <Toaster />
         <NameFormDialog
           open={creating}

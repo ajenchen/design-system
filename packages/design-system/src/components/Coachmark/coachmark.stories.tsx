@@ -2,7 +2,7 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Sparkles, Bot, Users, FolderPlus, Keyboard, MousePointer2, Command, Save } from 'lucide-react'
 import { Coachmark } from './coachmark'
-import { MediaGradient, WORKSPACE_MEDIA } from './coachmark-story-helpers'
+import { MediaGradient, WORKSPACE_MEDIA } from './_coachmark-story-helpers'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
@@ -193,7 +193,7 @@ function SwimlaneIllustration() {
       {...INERT_SPREAD}
       aria-hidden
       className="flex h-full w-full items-center justify-center p-[var(--layout-space-loose)]"
-      style={{ background: 'linear-gradient(135deg, var(--color-blue-6) 0%, var(--color-indigo-6) 100%)' }} // @primitive-color-allow: 圖區示意的風格配色可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖;同 coachmark-story-helpers.tsx MediaGradient 的漸層)
+      style={{ background: 'linear-gradient(135deg, var(--color-blue-6) 0%, var(--color-indigo-6) 100%)' }} // @primitive-color-allow: 圖區示意的風格配色可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖;同 _coachmark-story-helpers.tsx MediaGradient 的漸層)
     >
       {/* @layout-space-magic-ok: 圖區示意縮圖(看板泳道縮小畫成一張圖,inert + aria-hidden)內部的間距照縮圖比例固定、不隨密度 —— 規格沒寫這個值、不由 AI 補進規格(F-S7);2026-12-01 新增(0.1.0-beta.158,BL-120) */}
       <div className="flex w-full flex-col gap-2 rounded-md bg-surface-raised p-2 shadow-[var(--elevation-100)]">

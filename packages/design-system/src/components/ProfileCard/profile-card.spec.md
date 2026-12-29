@@ -132,7 +132,7 @@ DS 預設文案的語言照 `../../lib/i18n/README.md`「Fallback chain」:1 con
 ## 邊界案例
 
 - **Name / Subtitle 超長**:自然換行撐高 header,不截斷(text column 最小高度對齊 avatar,見「Profile Header」)
-- **欄位值超長**:值在自己那一欄內斷行,不畫進旁邊那一欄;有空白的值(「Engineering / Platform」)只在空白處斷,沒有空白的長字串(email / URL)放不下時才在字中斷 —— 值外包 `break-words`(`overflow-wrap: break-word`),不用 `break-all`(它會讓多字值從字中間斷)。依據 `../DescriptionList/description-list.spec.md`「無障礙」長值換行的直式兩條;閘 `scripts/gates/browser/overlay-story-contract-invariant.mjs` R13 / R14
+- **欄位值超長**(狀態訊息同一條):值在自己那一欄內斷行,不畫進旁邊那一欄;有空白的值(「Engineering / Platform」)只在空白處斷,沒有空白的長字串(email / URL)放不下時才在字中斷 —— 值外包 `break-words`(`overflow-wrap: break-word`),不用 `break-all`(它會讓多字值從字中間斷)。依據 `../DescriptionList/description-list.spec.md`「無障礙」長值換行的直式兩條;閘 `scripts/gates/browser/overlay-story-contract-invariant.mjs` R13 / R14
 - **Status 缺值**:整塊隱藏(「結構」)。有狀態、沒有狀態訊息時,「狀態訊息」那一列照畫,值顯 `-`(同下一條的 placeholder)。ProfileCard **無整卡 loading prop**,資料未到時整張卡怎麼呈現由 consumer 決定;用骨架的,等同一個人的姓名、職稱、頭像到齊再換成 ProfileCard(`../Skeleton/skeleton.spec.md`「何時用」),只有在線狀態可以晚到【AI 推導】
 - **Info fields 缺值**:default fields 永遠 render,缺資料(沒給、`null` 或空字串;consumer `fields` 的值同一個判斷)顯半形 `-` placeholder(`text-foreground`——對齊 DS 空值顯示 canonical:不可編輯供檢視的空值同 readonly 值色;section 結構不收合);consumer `fields` label 撞 default 時 consumer 值 win(dedup canonical,詳 `profile-card.tsx`)
 - **內容過長**:超過可用高度時 Body 以 ScrollArea 捲動,不 clamp 行數

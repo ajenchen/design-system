@@ -1,8 +1,13 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
+import { FoldedBody } from '@/design-system/lib/collection-removal-focus'
+import { skipModified } from '@/design-system/lib/modifier-keys'
 import * as AccordionPrimitive from '@radix-ui/react-accordion'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
 
 /**
@@ -23,7 +28,9 @@ import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tok
  * 自組 toggle),Accordion 是「多個 item 可互斥或獨立收合」的 pattern。
  */
 
-const Accordion = AccordionPrimitive.Root
+/** 只有上下疊:收到 orientation="horizontal" 也當直的,↑ ↓ 才走得動(accordion.spec.md「A11y 預設」) */
+const Accordion: typeof AccordionPrimitive.Root = React.forwardRef((props, ref) => <AccordionPrimitive.Root {...props} ref={ref} orientation="vertical" />)
+Accordion.displayName = 'Accordion'
 
 /**
  * 標題列左右的焦點框位置(2026-11-27,E13 A「零位移補內距」;SSOT = accordion.spec.md「視覺規則」焦點框那一條)。
@@ -34,15 +41,20 @@ const Accordion = AccordionPrimitive.Root
  */
 const ACCORDION_TRIGGER_FOCUS_ROOM_CLASS = '-mx-[calc(var(--stack-gap)_+_2px)] px-[calc(var(--stack-gap)_+_2px)]'
 
+/** 這一段自己停用(整組停用不算:照瀏覽器原生);標題握著焦點時被停用要靠它留住焦點 */
+const AccordionItemDisabledContext = React.createContext(false)
+
 const AccordionItem = React.forwardRef<
   React.ElementRef<typeof AccordionPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof AccordionPrimitive.Item>
 >(({ className, ...props }, ref) => (
-  <AccordionPrimitive.Item
-    ref={ref}
-    className={cn('border-b border-divider', className)}
-    {...props}
-  />
+  <AccordionItemDisabledContext.Provider value={!!props.disabled}>
+    <AccordionPrimitive.Item
+      ref={ref}
+      className={cn('border-b border-divider', className)}
+      {...props}
+    />
+  </AccordionItemDisabledContext.Provider>
 ))
 AccordionItem.displayName = 'AccordionItem'
 
@@ -52,10 +64,13 @@ const AccordionTrigger = React.forwardRef<
   // 會讓 Radix Slot 觸發 React.Children.only runtime 錯(見 CLAUDE.md 失敗記憶索引
   // 「asChild 分支內部仍渲染多 children」)。固定 anatomy 見 accordion.spec.md「邊界狀態」。
   Omit<React.ComponentPropsWithoutRef<typeof AccordionPrimitive.Trigger>, 'asChild'>
->(({ className, children, ...props }, ref) => (
+>(({ className, children, onKeyDown, ...props }, ref) => {
+  const itemDisabled = React.useContext(AccordionItemDisabledContext) || !!props.disabled
+  // 停著的這一段被停用:焦點留著、↑ ↓ 照樣往兩邊走(lib/focusable-disabled.ts)。沒停用時不帶 disabled,整組停用照舊由 Radix 給
+  const { disabled, ...held } = useFocusableDisabled({ ...props, disabled: itemDisabled }, ref)
+  return (
   <AccordionPrimitive.Header className="flex">
     <AccordionPrimitive.Trigger
-      ref={ref}
       className={cn(
         'flex flex-1 items-center justify-between gap-2',
         'py-4 text-body font-medium text-foreground text-left',
@@ -71,24 +86,29 @@ const AccordionTrigger = React.forwardRef<
         // pointer-events-none 讓 cursor 由外層決定、永遠是箭頭(hit-area-canonical.md 滑過原則一-3「停用的用禁止符號」;
         // 2026-09-29 全站掃出:停用的手風琴標題游標是箭頭)。滑過的字色變化改由 disabled:hover 釘住。
         'disabled:text-fg-disabled disabled:cursor-not-allowed disabled:hover:text-fg-disabled',
-        // 2026-05-31 M24:disabled 時 chevron(icon 載體)亦降 text-fg-disabled,不停留 text-fg-muted
-        //（muted=neutral-7 比 disabled=neutral-6 深 → 層級顛倒)。覆寫 chevron 自身 text-fg-muted。
-        'disabled:[&>svg]:text-fg-disabled',
         className,
       )}
-      {...props}
+      onKeyDown={skipModified(onKeyDown)}
+      {...held}
+      {...(itemDisabled && { disabled })}
     >
       {children}
       {/* 旋轉寫在箭頭本身(父層打開時轉 180°),時長與曲線跟內容的高度動畫同一份(disclosureIndicatorMotion;
           motion.spec.md「展開箭頭跟它打開的東西同步」)—— 會轉的元素自己帶過渡,閘 motion-ssot-invariant M6 才看得到它 */}
-      <ChevronDown
-        size={16}
-        className={cn('shrink-0 text-fg-muted', disclosureIndicatorMotion, '[[data-state=open]>&]:rotate-180')}
-        aria-hidden
-      />
+      {/* 停用時箭頭一起降成 text-fg-disabled,不停在 text-fg-muted(neutral-7 比 disabled 的 neutral-6 深,層級會顛倒;2026-05-31 M24) */}
+      {/* 列尾格子(一行高)+ 靠頂:標題換行時箭頭留在第一行(element-anatomy.spec.md「第一行中線」);
+          靠右由標題列的 justify-between 給,格子自己的 ml-auto 拿掉,標題裡放兩塊時中間那塊才不會跑位 */}
+      <ItemSuffix className="ml-0 self-start">
+        <ChevronDown
+          size={16}
+          className={cn('text-fg-muted', disclosureIndicatorMotion, '[[data-state=open]>*>&]:rotate-180', '[:is(:disabled,[data-disabled-focusable])>*>&]:text-fg-disabled')}
+          aria-hidden
+        />
+      </ItemSuffix>
     </AccordionPrimitive.Trigger>
   </AccordionPrimitive.Header>
-))
+  )
+})
 AccordionTrigger.displayName = 'AccordionTrigger'
 
 /**
@@ -102,7 +122,7 @@ AccordionTrigger.displayName = 'AccordionTrigger'
  */
 function useOpenAndSettled(ref: React.RefObject<HTMLDivElement | null>) {
   const [settled, setSettled] = React.useState(false)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
     const update = () => {
@@ -144,7 +164,8 @@ const AccordionContent = React.forwardRef<
       className={cn(disclosureMotion, 'data-[disclosure-settled]:overflow-visible text-body text-fg-secondary')}
       {...props}
     >
-      <div className={cn('pb-4', className)}>{children}</div>
+      {/* 產品把這一段收起(按「存這一段」就收、從外面收)時焦點還在裡面 → 接到這一段的標題鈕(accordion.spec.md「A11y 預設」) */}
+      <FoldedBody className={cn('pb-4', className)}>{children}</FoldedBody>
     </AccordionPrimitive.Content>
   )
 })

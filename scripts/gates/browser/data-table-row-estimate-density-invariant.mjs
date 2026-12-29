@@ -37,7 +37,7 @@
  *       (修前 = c78b35e1 之前只盯最近一個帶 data-density 的祖先,X + Y 合起來就是它);破法讀回「標記到 0 個觀察器 / 該紅的那一趟丟掉 0 筆」
  *       = 產品換了機制、對照組不成立 → 自測失敗;破法 Z 攔掉產品換算之後補發的那次 scroll 事件(isTrusted 為 false 的那一筆)→
  *       只斷言每一趟都攔到 ≥ 1 筆(建置裡每一次換算都真的補發了)、二十趟結果照印,不斷言紅(只攔這一筆的紅不穩定,理由見 blockSyntheticScrollInPage);
- *       破法 A 把表身的 overflow-anchor 蓋回 auto(= 拿掉產品關掉瀏覽器捲動錨定的那一行)→ 跟內容長 / 固定列高每種表各至少一趟紅;
+ *       破法 A 把表身的 overflow-anchor 蓋回 auto(= 拿掉產品關掉瀏覽器捲動錨定的那一行),並讓瀏覽器挑不到墊在列底下的不透明板 → 跟內容長 / 固定列高每種表各至少一趟紅;
  *       判定表另含跟內容長那幾趟每一種紅 / 綠 / 量不到,與原始碼規則式七個突變(拿掉補發、錨點改回在 effect 裡當場算、觀察者不用 scroll 事件當下的錨點、
  *       scroll 事件不記錨點、觀察者改回「位置有沒有被動過」、scroll 事件不歸零補償旗標、scrollToFn 不記補償)都必須不成立;
  *       (a2) 機制層對照(tanstackStaleOffsetCheck,不開瀏覽器):拿 @tanstack/virtual-core 的 Virtualizer + 假捲動元素重演「補償幾波 → 換算 → 再一次列高變動」,
@@ -82,11 +82,8 @@ const STATIC = path.resolve(staticArg ? staticArg.slice('--static='.length) : pa
 const STORY = 'design-system-components-datatable-展示--virtual-scroll'
 const STORY_SOURCE = 'packages/design-system/src/components/DataTable/data-table.stories.tsx'
 const STORY_EXPORT = 'VirtualScroll'
-// 虛擬列 = 最外層帶 data-index 的元素(同一群的父元素就是虛擬高度那一層)。2026-12-14(BL-011 照 AG 37):每列一個列元素
-// (role=presentation、帶 data-index)裝左 / 中 / 右三條 lane,中間 lane 裡的列也帶 data-index —— 只取最外層,
-// 否則每列各在自己的 lane 裡、父元素各不相同(規格核對 B-2 的第二個同族點);兩容器 / 三容器只有中間面板的列帶 data-index,取到的是同一批。
-// 2026-12-18(BL-673)每一側一整塊面板:左 / 中 / 右面板裡每列各有一個帶 data-index 的定位外層,父元素是各自的面板 ——
-// 只取不在左右面板裡的(中面板那一份;量高也只掛在它身上),同一個索引只算一次、父元素是同一個。
+// 虛擬列 = 最外層帶 data-index 的元素。左 / 中 / 右三個面板裡的列都帶(父元素 = 各自的面板)—— 只取不在左右面板裡的(中面板那一份;
+// 量高也只掛在它身上),同一個索引只算一次、父元素是同一個。
 const ROW = '#storybook-root [data-index]:not([data-index] [data-index]):not([data-datatable-panel="left"] *):not([data-datatable-panel="right"] *)'
 const REGION = '#storybook-root'
 const SOURCES = [
@@ -130,7 +127,7 @@ const SABOTAGES = {
   x: { what: '訂了密度屬性的觀察器收不到 data-ui-size 的變動', red: 'C' },
   y: { what: '訂了密度屬性的觀察器收不到 html 以外元素的 data-density 變動', red: 'D' },
   z: { what: '攔掉產品換算之後補發的那次 scroll 事件(表身中央區、isTrusted 為 false 的那一筆)' },
-  a: { what: '表身的 overflow-anchor 蓋回瀏覽器預設 auto' },
+  a: { what: '表身的 overflow-anchor 蓋回瀏覽器預設 auto,墊在列底下的板不當錨點' },
 }
 
 // ── 跟內容長的虛擬表,捲到中段才切密度(2026-12-02 第六輪,BL-180)───────────────────────────────────────────
@@ -147,7 +144,7 @@ const SABOTAGES = {
 // 儀器(不成立 = 儀器失效):是虛擬捲動、沒有全部掛上;切之前 scrollTop > 0;有比標準列高高 4px 以上的列;整頁密度照網址套上 / 切到了;
 //   密度真的變了(切之前頂端那一列的高度前後不同;那一列切完沒掛著時改看標準列高)。
 // 修前(f4ad3f4c)實量:S-rah 標準 → 寬鬆 頂端列 18 → 24;S-pin 19 → 23、寬鬆 → 標準 16 → 17;S-hug「不讀版面」兩趟綠(BL-172 帶來的改善,這裡守住)。
-// 靜止多等幾格(20 格 ≈ 333ms):捲動之後虛擬化器 250ms(isScrollingResetDelay)才把捲動中旗標放下、列殼補成真列,10 格(166ms)可能在那之前就判靜止。
+// 靜止多等幾格(20 格 ≈ 333ms):捲動之後虛擬化器 250ms(isScrollingResetDelay)才把捲動中旗標放下、捲動中掛上的列補成完整版,10 格(166ms)可能在那之前就判靜止。
 const RAH_STORY = 'design-system-components-datatable-展示--row-auto-height'
 const FIXTURE_STORY = 'design-system-components-datatable-展示--first-line-matrix'
 const HUG_FIXTURE = { size: 'md', hug: true, cols: ['t_wrap', 'c_span', 't_number'], rows: 'mixed', rowCount: 60, maxHeight: 300 }
@@ -391,10 +388,10 @@ export function sourceRuleProblem(source) {
   // BL-181:最後一次 scroll 事件之後虛擬化器補償過捲動位置(同一次 React 重畫裡被補償推過)→ 用 scroll 事件當下記的錨點;
   // 只看「位置有沒有被動過」不行 —— 程式捲動也會動,切完會跳回程式捲動之前那一列(規格核對 M2)
   if (!/atEvent && compensatedSinceScrollRef\.current \? atEvent : readTopAnchor\(/.test(code.slice(mo, moEnd))) return '密度觀察者沒有只在「scroll 事件之後虛擬化器補償過」時改用最後一次 scroll 事件當下記的錨點(BL-181)'
-  // 記旗標與照預設寫之間不准夾別的敘述(例如提早 return) —— 見 SOURCE_MUTANTS 最後一項。
+  // 記旗標與照預設寫之間只准先讀值(`const x = …`),不准夾別的敘述(例如提早 return);不寫的條件逐字比:補償一律寫,換資料那一次挪不動也要寫(BL-1450) —— 見 SOURCE_MUTANTS 最後三項。
   const vz = code.indexOf('const virtualizer = useVirtualizer({')
   const vzEnd = vz >= 0 ? code.indexOf('\n  })', vz) : -1
-  if (vz < 0 || vzEnd < 0 || !/scrollToFn: \(offset, options, instance\) => \{\s*if \(options\.adjustments !== undefined\) compensatedSinceScrollRef\.current = true\s*elementScroll\(offset, options, instance\)/.test(code.slice(vz, vzEnd))) return 'useVirtualizer 的 scrollToFn 沒有在補償(adjustments 有值)時記旗標、再照預設 elementScroll 寫(BL-181)'
+  if (vz < 0 || vzEnd < 0 || !/scrollToFn: \(offset, options, instance\) => \{\s*if \(options\.adjustments !== undefined\) compensatedSinceScrollRef\.current = true(?:\s*const \w+ = [^;\n]+)*\s*if \(!withContent \|\| options\.adjustments !== undefined \|\| !scrollWithContent\(instance\.scrollElement!, offset\)\) elementScroll\(offset, options, instance\)\n/.test(code.slice(vz, vzEnd))) return 'useVirtualizer 的 scrollToFn 沒有在補償(adjustments 有值)時記旗標、再照預設 elementScroll 寫(只有換資料那一次、而且 scrollWithContent 說挪到了才不寫;BL-181)'
   const onScroll = code.indexOf('const onCenterBodyScroll = React.useCallback(() => {')
   const onScrollEnd = onScroll >= 0 ? code.indexOf('}, [', onScroll) : -1
   if (onScroll < 0 || onScrollEnd < 0 || !/scrollAnchorRef\.current = readTopAnchor\(virtualizerRef\.current, cb\)/.test(code.slice(onScroll, onScrollEnd))) return 'center body 的 scroll 事件沒有記視窗頂端錨點(scrollAnchorRef.current = readTopAnchor(…);BL-181)'
@@ -523,7 +520,9 @@ const SOURCE_MUTANTS = [
   ['觀察者改回「位置有沒有被動過」(e765cb7fd;程式捲動也被當成補償)', (s) => s.replace('atEvent && compensatedSinceScrollRef.current ? atEvent', 'atEvent && atEvent.top !== body.scrollTop ? atEvent')],
   ['scroll 事件不歸零補償旗標', (s) => s.replace('compensatedSinceScrollRef.current = false\n', '')],
   ['scrollToFn 不記補償', (s) => s.replace('if (options.adjustments !== undefined) compensatedSinceScrollRef.current = true', 'void options.adjustments')],
-  ['scrollToFn 記了旗標卻在照預設寫之前提早結束(中間夾了別的敘述)', (s) => s.replace('compensatedSinceScrollRef.current = true\n      elementScroll(offset, options, instance)', 'compensatedSinceScrollRef.current = true\n      if (scrollingNow) return\n      elementScroll(offset, options, instance)')],
+  ['scrollToFn 記了旗標卻在照預設寫之前提早結束(中間夾了別的敘述)', (s) => s.replace('\n      if (!withContent || ', '\n      if (scrollingNow) return\n      if (!withContent || ')],
+  ['scrollToFn 列高補償也走換資料那條不寫的路', (s) => s.replace('!withContent || options.adjustments !== undefined || !scrollWithContent', '!withContent || !scrollWithContent')],
+  ['scrollToFn 換資料那一次沒看有沒有挪到就不寫', (s) => s.replace(' || !scrollWithContent(instance.scrollElement!, offset)) elementScroll', ') elementScroll')],
 ]
 
 // ── 頁面函式(以 page.evaluate / waitForFunction / addInitScript 序列化傳入,不得引用外部變數)──────────────
@@ -633,10 +632,15 @@ const sabotageInPage = (mode) => {
   }
 }
 
-/** init script(--selftest 破法 a):把表身的 overflow-anchor 蓋回瀏覽器預設 auto(= 產品沒有關掉瀏覽器的捲動錨定)。 */
+/**
+ * init script(--selftest 破法 a):把表身的 overflow-anchor 蓋回瀏覽器預設 auto(= 產品沒有關掉瀏覽器的捲動錨定)。
+ * 看得到的列底下那塊不透明板(`data-row-shell-plate`,2026-12-28 起)跟著列一起移:瀏覽器挑它當錨點時多推的量多半剛好抵銷,
+ * 二十趟只剩三趟紅。所以另外讓瀏覽器挑不到它(二十趟全紅;產品的保護還在時加這條仍全綠)。只關這一塊:
+ * 掛著的列底下那塊底(`data-row-shell-cover`)一起關,會退回兩趟紅。判準與容許差沒有動。
+ */
 const browserAnchorOnInPage = () => {
   window.__rowEstimateAnchorOn = true
-  document.addEventListener('DOMContentLoaded', () => { document.head.appendChild(document.createElement('style')).textContent = '[data-datatable-hscroll] { overflow-anchor: auto !important }' })
+  document.addEventListener('DOMContentLoaded', () => { document.head.appendChild(document.createElement('style')).textContent = '[data-datatable-hscroll] { overflow-anchor: auto !important } [data-row-shell-plate] { overflow-anchor: none !important }' })
 }
 
 /**

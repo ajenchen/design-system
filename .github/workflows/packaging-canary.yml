@@ -4,8 +4,8 @@ name: Packaging canary
 
 # Scheduled/manual monitor for upstream drift between releases(tar 上游修正、DS 鎖檔落後、豁免標記到期):
 # 沒有任何 commit 也會變壞的檢查才住這裡(rule-placement.md「觸發層級」T3)。It is outside
-# the required PR graph: one red run does not block release; 2 consecutive non-green runs with no open backlog
-# item naming this file stop release:auto before merge (BL-279 rule-placement.md「觸發層級」T3).
+# the required PR graph: it runs weekly, so 1 non-green run with no open backlog
+# item naming this file stops release:auto before merge (BL-279 rule-placement.md「觸發層級」T3).
 
 on:
   schedule:
@@ -36,7 +36,7 @@ jobs:
   # 一律觸發時也會跑),這一格判它是不是給這條分支的請求 —— 請求檔的 branch = 這次推送的分支才跑;已刪 / 別條分支 → 其他 job 略過、不紅;
   # 形狀不合格 → 紅(M37;判法與 visual-regression.yml 的 rebake-gate 同一套,scripts/gates/static/scheduled-run-request.mjs 檔頭)。
   # 只稀疏簽出請求檔、判定腳本(與它 import 的 visual-rebake-request.mjs)與 Node 版本正本,不裝依賴 —— 簽不到 ci-tail-keep-annotations.mjs,
-  # 所以退回 bash(infra/governance/test/ci-workflow-scope.test.mjs 退回名單)。四支排程 workflow 的這一格除了檔名逐字相同(同一支測試斷言)。
+  # 所以退回 bash(infra/governance/test/ci-workflow-scope.test.mjs 退回名單)。各支排程 workflow 的這一格除了檔名逐字相同(同一支測試斷言)。
   request-gate:
     name: Scheduled-run request gate
     if: ${{ github.event_name == 'push' }}
@@ -65,8 +65,8 @@ jobs:
 
   # 2026-12-06(BL-279 (d))原本第一個 job「Monitor packaging integrity(dims 85/88)」整支退場:它剩下的四步
   #(governance-build-graph --check、audit / test:workflow-security、check-dangling-infra-ref --check、check-skill-deadref --check)
-  # 每一條都逐字在 ci.yml verify-static 必過(2026-12-13 起 verify-static 拆 a / b 兩格 matrix,四條都在第 a 格、那兩步只帶 if: matrix.part == 'a',
-  # 第 a 格每個 PR 都跑;fan-in 讀兩格合起來的結果),而且都只隨 commit 變 —— 沒有任何 commit 時不會變壞,
+  # 每一條都逐字在 ci.yml verify-static 必過(verify-static 分格跑,四條都在第 d 格、那兩步只帶 if: matrix.part == 'd',
+  # 第 d 格每個 PR 都跑;fan-in 讀每一格合起來的結果),而且都只隨 commit 變 —— 沒有任何 commit 時不會變壞,
   # 每週再跑一次 = rule-placement.md「觸發層級」T6(不該存在)。本檔只留下真的會「沒 commit 也變壞」的(T3:上游 / registry / 到期日)。
 
   # tar 通報限期接受到 TAR_ADVISORY_DISPOSITIONS 的 expiresOn(BL-193):每週查上游有沒有可能的真修

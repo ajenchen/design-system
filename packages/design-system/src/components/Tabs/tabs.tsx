@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — foundational composite(Tabs + TabsList 三種 overflow 模式 + TabsTrigger 的 inlineAction portal 量測 + TabsContent,共用 size / value / overlay 三個 context 與焦點框位置常數);2026-11-29 已把尾端插槽與 ⌄ 面板拆到 tabs-trailing.tsx、inlineAction 幾何在 tabs-inline-action-geometry.ts,三種模式的列再拆要跨檔傳 context 與 class 常數
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { createPortal } from 'react-dom'
 import * as TabsPrimitive from '@radix-ui/react-tabs'
@@ -31,26 +32,31 @@ import {
   type TabsOverflowMenuItem,
   type TabsOverflowMenuRenderProps,
 } from './tabs-trailing'
-import { TabsRegistryContext, initialTabValue, useTabsDisabledFallback } from './tabs-disabled-fallback'
+import { TabsBeforeSwap, TabsRegistryContext, initialTabValue, useTabsDisabledFallback } from './tabs-disabled-fallback'
 import { TabsReorder, TabsReorderContext, useTabsSortableTrigger, type TabsReorderState, type TabsSortableTrigger } from './tabs-reorder'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { sharedSizes } from '@/design-system/lib/in-step'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 // 「選到就露出來」(horizontal-overflow.spec.md):Tabs 的項目與選中屬性。scroll / menu 兩模式共用,只差兩側箭頭預留寬。
-const TABS_REVEAL = { itemSelector: '[role="tab"]', selectedAttribute: { name: 'aria-selected', value: 'true' } } as const
+const TABS_REVEAL = { itemSelector: '[role="tab"]', selectedAttribute: { name: 'aria-selected', value: 'true' }, sizesOf: sharedSizes } as const
 import { ICON_SIZE, DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
 import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react'
 /** endIcon 是「下拉 / 方向箭頭」的那幾顆(Lucide 別名 ChevronDownIcon 等是同一個元件,參照相等)—— 只有它們走下拉箭頭尺寸 */
 const TABS_DISCLOSURE_ARROWS: ReadonlySet<LucideIcon> = new Set([ChevronDown, ChevronUp, ChevronLeft, ChevronRight])
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useControllable } from '@/design-system/hooks/use-controllable'
-import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
+import { usePick } from '@/design-system/hooks/use-pick'
+import { isHandedOver } from '@/design-system/lib/overlay-focus-return'
+import { pointerFocusGuard, pointerPressActive } from '@/design-system/lib/pointer-focus-guard'
+import { relayContextMenu } from '@/design-system/lib/context-menu-relay'
+import { rovingGroup } from '@/design-system/lib/roving-group-entry'
 import {
   getTabsInlineActionPaddingRight,
   mergeTabsInlineActionStyle,
   resolveTabsInlineActionPosition,
-  type TabsInlineActionClipRect,
 } from './tabs-inline-action-geometry'
+import { followTabsRow } from './tabs-inline-action-row'
 
 /**
  * Tabs — 基於 Radix Tabs，橋接設計系統 token
@@ -92,6 +98,8 @@ import {
 const TABS_FOCUS_RING_WIDTH_PX = 2 // = styles/base.css `@utility focus-ring-inset` 的線寬(outline: 2px)
 const TABS_FOCUS_ROOM_PX = TABS_FOCUS_RING_WIDTH_PX + STACK_GAP_PX
 const TABS_FOCUS_ROOM_STYLE = { '--tab-focus-room': `${TABS_FOCUS_ROOM_PX}px` } as React.CSSProperties
+// lg:分頁蓋在底線那 1px 列上(tabsTriggerVariants lg 的 -mb-px),⌄ 與尾端插槽就不再讓那 1px(tabs-trailing.tsx),中線才跟字同一條
+const TABS_LG_ROW_STYLE = { ...TABS_FOCUS_ROOM_STYLE, '--tab-line-row': '0px' } as React.CSSProperties
 // 溢出模式的捲動容器:裁切邊往外推一個焦點框的位置,內容(tablist)用等量內距推回原位
 const TABS_SCROLLER_FOCUS_ROOM_CLASS = '-mx-[var(--tab-focus-room,0px)] px-[var(--tab-focus-room,0px)]'
 // 選單模式(menu)的捲動容器(BL-632;scroll-area.spec.md「捲動區撐到邊界」做法 4「負外距把內距搬進內容」):
@@ -101,8 +109,8 @@ const TABS_SCROLLER_FOCUS_ROOM_CLASS = '-mx-[var(--tab-focus-room,0px)] px-[var(
 // 捲動模式(scroll)不用這個:左右箭頭蓋在捲動區兩端,箭頭就是邊界(捲動內容在箭頭底下淡出),箭頭照頁首內容列對齊、離邊一份 loose。
 const TABS_MENU_SCROLLER_ROOM_CLASS =
   'ml-[calc(-1_*_max(var(--tab-focus-room,0px),var(--tab-inset,0px)))] pl-[max(var(--tab-focus-room,0px),var(--tab-inset,0px))] -mr-[var(--tab-focus-room,0px)] pr-[var(--tab-focus-room,0px)]'
-// 選單模式後面接著 ⌄ / 尾端插槽時,最後一個字到它的那一份 loose 放進捲動內容(tablist 尾端):扣掉鈕左邊留的焦點框位置,合起來 = 一份 loose
-const TABS_LIST_END_BEFORE_TRAILING = 'pr-[calc(var(--layout-space-loose)_-_var(--tab-focus-room,0px))]'
+// 選單模式後面接著 ⌄ / 尾端插槽時,最後一個字到它的那一份 loose 放進捲動內容(tablist 尾端):扣掉鈕左邊留的焦點框位置,合起來 = 一份 loose。這裡是 `data-end-room` 的值,留多寬寫在 tabs.css
+const TABS_LIST_END_BEFORE_TRAILING = 'tabs'
 // 遮罩兩端整段全透明的寬(= 捲動區的裁切邊到「該露字的邊界」的距離;horizontal-overflow buildFadeMask,2026-12-17 BL-632 同族):
 //   捲動模式:捲動容器外推一個焦點框位置 + 箭頭實際寬(跟著密度,ARROW_BUTTON_WIDTH_CSS)→ 淡出從箭頭內緣開始。
 //   選單模式起始端:捲動容器外推的「焦點框位置與 --tab-inset 較大者」裡,超出容器邊的那一段 = max(0, 焦點框位置 − --tab-inset)
@@ -128,37 +136,6 @@ const TabsContext = React.createContext<TabsContextValue>({ size: 'md' })
 // aria-owns 不可行:axe required-children 計 DOM-owned 子代,不因 aria-owns 排除。
 // 代價(user 2026-07-18 接受):鍵盤 Tab 序 = 全部 tab 後才到 action(action 現為 overlay 內獨立 tab stop)。
 const TabsActionOverlayContext = React.createContext<HTMLDivElement | null>(null)
-
-const TABS_ACTION_CLIPPING_OVERFLOW = new Set(['auto', 'scroll', 'hidden', 'clip', 'overlay'])
-
-function getTabsActionClippingAncestors(triggerEl: HTMLElement): HTMLElement[] {
-  const ancestors: HTMLElement[] = []
-  let current = triggerEl.parentElement
-  while (current) {
-    const style = window.getComputedStyle(current)
-    if (
-      TABS_ACTION_CLIPPING_OVERFLOW.has(style.overflowX) ||
-      TABS_ACTION_CLIPPING_OVERFLOW.has(style.overflowY)
-    ) {
-      ancestors.push(current)
-    }
-    current = current.parentElement
-  }
-  return ancestors
-}
-
-function toTabsActionClipRect(element: HTMLElement): TabsInlineActionClipRect {
-  const rect = element.getBoundingClientRect()
-  const style = window.getComputedStyle(element)
-  return {
-    left: rect.left,
-    right: rect.right,
-    top: rect.top,
-    bottom: rect.bottom,
-    clipX: TABS_ACTION_CLIPPING_OVERFLOW.has(style.overflowX),
-    clipY: TABS_ACTION_CLIPPING_OVERFLOW.has(style.overflowY),
-  }
-}
 
 // ── Root ──
 // Wrap Radix Tabs 以支援 value/onValueChange 的 context pass-through
@@ -192,7 +169,8 @@ const Tabs = React.forwardRef<
     defaultValue: initialValue,
     onChange: onValueChange,
   })
-  const registry = useTabsDisabledFallback({ value: currentValue, controlled: value !== undefined, select: setCurrentValue })
+  const pick = usePick<string>(currentValue, setCurrentValue)
+  const registry = useTabsDisabledFallback({ value: currentValue, controlled: value !== undefined, manual: props.activationMode === 'manual', select: pick })
   // 一開始就換過頁也要讓產品知道現在是哪一頁;只通知一次
   const initialChange = React.useRef(value === undefined && initialValue !== (defaultValue ?? '') ? initialValue : null)
   React.useEffect(() => {
@@ -203,18 +181,22 @@ const Tabs = React.forwardRef<
   }, [onValueChange])
 
   const valueContext = React.useMemo(
-    () => ({ value: currentValue, onValueChange: setCurrentValue }),
-    [currentValue, setCurrentValue]
+    () => ({ value: currentValue, onValueChange: pick }),
+    [currentValue, pick]
   )
 
   return (
     <TabsRegistryContext.Provider value={registry}>
       <TabsValueContext.Provider value={valueContext}>
+        <TabsBeforeSwap value={currentValue} swap={registry.swap} />
         <TabsPrimitive.Root
           ref={ref}
           value={currentValue}
-          onValueChange={setCurrentValue}
+          onValueChange={registry.pick}
           {...props}
+          {...rovingGroup(props, '[data-slot="tabs-list"]')}
+          // 直式還沒做:收到也當橫的,讀屏與方向鍵才對得上畫面(tabs.spec.md「內部結構」)
+          orientation="horizontal"
           // Root 本來是裸 Radix(`display: block`),在「高度受限的 flex column 容器」裡會**斷鏈**:
           // Dialog / Sheet 的契約是 header/footer `shrink-0` + Body `flex-1 min-h-0` → 空間不夠時 body 內捲
           // (`dialog.spec.md`「父層契約」:「內容溢出走 body 捲動」)。但只要中間夾一層 `display: block` 且
@@ -222,10 +204,7 @@ const Tabs = React.forwardRef<
           // 「dialog body 內容超出容器」正是這個:Tabs Root 在 204px 的 dialog 裡撐到 271px。
           // Root 自己成為可收縮的 flex column 之後,這條鏈在任何容器裡都自然接上,consumer 不需要背咒語。
           // 不受限的容器裡 `flex: 0 1 auto` 的 basis 仍是內容高,所以一般用法幾何完全不變(已逐 story 比對 Δ=0)。
-          className={cn(
-            'flex min-h-0 data-[orientation=horizontal]:flex-col data-[orientation=vertical]:flex-row',
-            props.className
-          )}
+          className={cn('flex min-h-0 flex-col', props.className)}
         >
           {children}
         </TabsPrimitive.Root>
@@ -283,7 +262,7 @@ function TabsOverflowBaseline() {
     <div
       aria-hidden
       data-tabs-baseline
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-divider"
+      className="pointer-events-none absolute inset-x-0 bottom-0 border-b border-divider"
     />
   )
 }
@@ -418,7 +397,7 @@ const TabsList = React.forwardRef<
     <TabsContext.Provider value={tabsSizeContext}>
       <TabsActionOverlayContext.Provider value={overlayEl}>
         {/* --tab-focus-room 的唯一宣告處(值 = TABS_FOCUS_ROOM_PX);tablist、捲動容器、每個 trigger 都在它底下 */}
-        <div className="relative" style={TABS_FOCUS_ROOM_STYLE}>
+        <div className="relative" style={size === 'lg' ? TABS_LG_ROW_STYLE : TABS_FOCUS_ROOM_STYLE}>
           {listNode}
           {/* inline-action overlay:sibling of tablist(非其 DOM 子代)→ 修 axe aria-required-children */}
           <div ref={setOverlayEl} className="pointer-events-none absolute inset-0 z-10" />
@@ -429,15 +408,39 @@ const TabsList = React.forwardRef<
 })
 TabsList.displayName = 'TabsList'
 
-// ── 溢出模式捲動區的樣式(scroll / menu 共用)──
+// 會捲的兩種模式:一欄 `minmax(0, 1fr)` 的格線,最寬仍是全部分頁、最窄算 0,整組才准比全部分頁窄(跟標題同一排時不凸出外層)。
+// 寫在這一層、不在最外層寫 `min-w-0`:`none` 不會捲,最外層一縮,分頁就超出自己的框、蓋到旁邊的鈕(tabs.spec.md「內部結構」)
+const TABS_SCROLLER_FITS_CLASS = 'grid min-w-0 grid-cols-1'
+const TABS_ARROW_LAYER_CLASS = '[&>[data-overflow-arrow]]:will-change-[opacity]'
+
+// ── 溢出模式的捲動區(scroll / menu 共用;`roomClass` = 兩側外推多少)──
 // 有遮罩 = 捲得動 → 捲動區同時自己一層(BL-907):沒有的話,每次開始捲都要等主執行緒。疊在上面、會接指標的箭頭也要(TABS_ARROW_LAYER_CLASS)。
 // 只在有遮罩時給:遮罩底下的字本來就是灰階,自己一層不會改字的邊緣;沒有遮罩時字可能是次像素的,給了會變灰階。
-const tabsScrollerStyle = (maskImage: string | undefined): React.CSSProperties => ({
-  maskImage,
-  WebkitMaskImage: maskImage,
-  willChange: maskImage ? 'scroll-position' : undefined,
-})
-const TABS_ARROW_LAYER_CLASS = '[&>[data-overflow-arrow]]:will-change-[opacity]'
+function TabsScroller({ scrollRef, roomClass, maskImage, listRef, className, ...list }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.List> & {
+  scrollRef: React.Ref<HTMLDivElement>
+  roomClass: string
+  maskImage: string | undefined
+  listRef: React.ForwardedRef<React.ElementRef<typeof TabsPrimitive.List>>
+  'data-end-room'?: string
+}) {
+  return (
+    <div
+      ref={scrollRef}
+      className={cn('overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', roomClass)}
+      style={{ maskImage, WebkitMaskImage: maskImage, willChange: maskImage ? 'scroll-position' : undefined }}
+    >
+      <TabsPrimitive.List ref={listRef} data-slot="tabs-list" className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, className)} {...list} />
+    </div>
+  )
+}
+
+/** 灰線由外框畫的那一列(scroll / menu / none+尾端插槽 共用):灰線排在最前面 = 先畫,捲動容器(mask 自成疊放層)與箭頭蓋在它上面,選中底線不被灰線蓋 */
+const TabsRow = ({ rowRef, children }: { rowRef?: React.Ref<HTMLDivElement>; children: React.ReactNode }) => (
+  <div ref={rowRef} {...TABS_INSET_ATTR} className="relative flex items-stretch">
+    <TabsOverflowBaseline />
+    {children}
+  </div>
+)
 
 // ── Scroll mode ──
 //
@@ -464,14 +467,14 @@ const TABS_ARROW_LAYER_CLASS = '[&>[data-overflow-arrow]]:will-change-[opacity]'
 interface TabsListModeProps extends React.ComponentPropsWithoutRef<typeof TabsPrimitive.List> {
   endContent?: TabsListEndContent
   /** 有傳 endContent(看 prop 有沒有給,不看這一次畫不畫;見 TabsList 註解) */
-  hasEnd?: boolean
-  labels?: TabsListLabels
+  hasEnd: boolean
+  labels: TabsListLabels
 }
 
 const ScrollTabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   TabsListModeProps
->(({ className, children, endContent, hasEnd = false, labels = TABS_LIST_DEFAULT_LABELS, ...props }, ref) => {
+>(({ className, endContent, hasEnd, labels, ...props }, ref) => {
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
   // 捲動容器兩側各外推一個焦點框的位置(TABS_SCROLLER_FOCUS_ROOM_CLASS)→ 預留寬 = 箭頭實際寬 + 同一個數字,淡出從箭頭內緣開始
@@ -496,21 +499,8 @@ const ScrollTabsList = React.forwardRef<
     // 2026-11-29 有尾端插槽時:捲動區(含兩側箭頭)跟著內容寬、放不下才縮(flex 0 1 auto),插槽緊接在它後面;沒有時撐滿(flex-1)。
     //   灰線一律由外面那一列畫(延伸到插槽底下);那一列也是吃容器內距的那一層(TABS_INSET_ATTR):內距在這裡(箭頭的定位框)外面,
     //   箭頭貼捲動區的邊、不貼頁首的邊 —— 2026-11-29 前沒有尾端插槽時這裡就是最外層,頁首內距只能注入在 tablist(跟著內容捲走)。
-    <div className={cn('relative min-w-0', hasEnd ? 'flex-[0_1_auto]' : 'flex-1', TABS_ARROW_LAYER_CLASS)}>
-      <div
-        ref={scrollRef}
-        className={cn('overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_SCROLLER_FOCUS_ROOM_CLASS)}
-        style={tabsScrollerStyle(maskImage)}
-      >
-        <TabsPrimitive.List
-          ref={ref}
-          data-slot="tabs-list"
-          className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, className)}
-          {...props}
-        >
-          {children}
-        </TabsPrimitive.List>
-      </div>
+    <div className={cn('relative', TABS_SCROLLER_FITS_CLASS, hasEnd ? 'flex-initial' : 'flex-1', TABS_ARROW_LAYER_CLASS)}>
+      <TabsScroller scrollRef={scrollRef} roomClass={TABS_SCROLLER_FOCUS_ROOM_CLASS} maskImage={maskImage} listRef={ref} className={className} {...props} />
       {!atStart && canScroll && (
         <OverflowScrollArrow direction="left" aria-label={labels.scrollLeft} onClick={() => scrollByPage('left')} />
       )}
@@ -520,12 +510,10 @@ const ScrollTabsList = React.forwardRef<
     </div>
   )
   return (
-    <div {...TABS_INSET_ATTR} className="relative flex items-stretch">
-      {/* 排在捲動區前面 = 先畫;捲動容器(mask 自成疊放層)與箭頭蓋在它上面,選中底線不被灰線蓋 */}
-      <TabsOverflowBaseline />
+    <TabsRow>
       {scrollArea}
       {hasEnd && <TabsEndSlot endContent={endContent} overflowing={canScroll} />}
-    </div>
+    </TabsRow>
   )
 })
 ScrollTabsList.displayName = 'ScrollTabsList'
@@ -536,23 +524,15 @@ ScrollTabsList.displayName = 'ScrollTabsList'
 // 不處理溢出(none 的定義),放不下就照樣超出;overflowing 量這一列有沒有超出(useRowOverflowing)。
 const NoneTabsListWithEnd = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
-  TabsListModeProps
->(({ className, children, endContent, ...props }, ref) => {
+  Omit<TabsListModeProps, 'hasEnd' | 'labels'>
+>(({ className, endContent, ...props }, ref) => {
   const [rowEl, setRowEl] = React.useState<HTMLDivElement | null>(null)
   const overflowing = useRowOverflowing(rowEl)
   return (
-    <div ref={setRowEl} {...TABS_INSET_ATTR} className="relative flex items-stretch">
-      <TabsOverflowBaseline />
-      <TabsPrimitive.List
-        ref={ref}
-        data-slot="tabs-list"
-        className={cn(TABS_LIST_BASE, 'border-transparent', className)}
-        {...props}
-      >
-        {children}
-      </TabsPrimitive.List>
+    <TabsRow rowRef={setRowEl}>
+      <TabsPrimitive.List ref={ref} data-slot="tabs-list" className={cn(TABS_LIST_BASE, 'border-transparent', className)} {...props} />
       <TabsEndSlot endContent={endContent} overflowing={overflowing} />
-    </div>
+    </TabsRow>
   )
 })
 NoneTabsListWithEnd.displayName = 'NoneTabsListWithEnd'
@@ -574,7 +554,7 @@ NoneTabsListWithEnd.displayName = 'NoneTabsListWithEnd'
 const MenuTabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   TabsListModeProps & { renderOverflowMenu?: (props: TabsOverflowMenuRenderProps) => React.ReactNode }
->(({ className, children, endContent, hasEnd = false, labels = TABS_LIST_DEFAULT_LABELS, renderOverflowMenu, ...props }, ref) => {
+>(({ className, children, endContent, hasEnd, labels, renderOverflowMenu, ...props }, ref) => {
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const { onValueChange, value: activeValue } = React.useContext(TabsValueContext)
   // 不用 useOverflowIndices:menu 永遠顯示全部,不需要動態 overflow 計算。
@@ -604,23 +584,14 @@ const MenuTabsList = React.forwardRef<
     // 2026-11-29 這一列也是吃容器內距的那一層(TABS_INSET_ATTR):⌄ 右緣離頁首邊一份 loose。
     // 2026-12-17(BL-632)捲動區撐到邊:左邊推回頁首邊(TABS_MENU_SCROLLER_ROOM_CLASS)、右邊貼 ⌄ / 尾端插槽,兩份 loose 都放進捲動內容
     //   (左 = 捲動容器的等量內距,右 = tablist 尾端 TABS_LIST_END_BEFORE_TRAILING)—— 修前捲動中的分頁在頁首邊內 16px、⌄ 左邊 12px 就被切掉。
-    <div {...TABS_INSET_ATTR} className="relative flex items-stretch">
-      {/* 排在捲動容器前面 = 先畫;捲動容器(mask 自成疊放層)蓋在它上面,選中底線不被灰線蓋 */}
-      <TabsOverflowBaseline />
+    <TabsRow>
       {/* 有尾端插槽時捲動區跟著內容寬、放不下才縮(flex 0 1 auto),插槽才緊接最後一個分頁;沒有時照舊撐滿(flex-1) */}
-      <div
-        ref={scrollRef}
-        className={cn(hasEnd ? 'flex-[0_1_auto]' : 'flex-1', 'min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_MENU_SCROLLER_ROOM_CLASS)}
-        style={tabsScrollerStyle(maskImage)}
-      >
-        <TabsPrimitive.List
-          ref={ref}
-          data-slot="tabs-list"
-          className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, (endShown || canScroll) && TABS_LIST_END_BEFORE_TRAILING, className)}
-          {...props}
+      <div className={cn(TABS_SCROLLER_FITS_CLASS, hasEnd ? 'flex-initial' : 'flex-1')}>
+        <TabsScroller scrollRef={scrollRef} roomClass={TABS_MENU_SCROLLER_ROOM_CLASS} maskImage={maskImage} listRef={ref} className={className} {...props}
+          data-end-room={endShown || canScroll ? TABS_LIST_END_BEFORE_TRAILING : undefined}
         >
           {children}
-        </TabsPrimitive.List>
+        </TabsScroller>
       </div>
       {/* 兩顆同時出現時 [尾端插槽][⌄](user 2026-11-29「按照規則擺在下拉箭頭左側」);外框同一個常數 = 同幾何 */}
       {hasEnd && <TabsEndSlot endContent={endContent} overflowing={canScroll} afterScroller />}
@@ -636,7 +607,7 @@ const MenuTabsList = React.forwardRef<
           />
         </div>
       )}
-    </div>
+    </TabsRow>
   )
 })
 MenuTabsList.displayName = 'MenuTabsList'
@@ -684,6 +655,12 @@ const tabsTriggerVariants = cva(
     // 選中又停用(整排都停用、或產品自己控制時):字與底線都變灰,底線留著才看得出在哪一頁(tabs.spec.md「目前的分頁被停用時」)。
     // 少了字色那一段,同特異度、排在後面的 `data-[state=active]:text-foreground` 會蓋掉停用色 —— 字不變灰,滑過才變灰
     'disabled:data-[state=active]:text-fg-disabled disabled:data-[state=active]:after:bg-border',
+    // 灰底線的下半疊在整排的灰線上,兩條都半透明,疊起來比上半重(深色灰階 99 對 71、淺色 197 對 217;主色不透明,看不出來)。
+    // 下半 1px 改用下框畫、畫淡一點,疊完等於上半(tabs.spec.md「Underline 與 TabsList border 的視覺關係」)。45% = 兩個主題算出來的值取中間:
+    // (--border − --divider) ÷ (1 − --divider) ÷ --border,淺 43.9%、深 47.1%;實量跟上半最多差 1 階。
+    // 用下框、不用漸層:瀏覽器縮放時跟 TabsList 的 1px 灰線一起取整。框色平常就給(框寬 0 看不到),停用那一下才不會先閃一條字色
+    'after:border-b-[color-mix(in_oklab,var(--border)_45%,transparent)]',
+    'disabled:data-[state=active]:after:border-b disabled:data-[state=active]:after:bg-clip-padding',
   ],
   {
     variants: {
@@ -691,7 +668,9 @@ const tabsTriggerVariants = cva(
         // leading-compact：trigger 是單行文字容器，使用 1.3 行高避免 text-body/body-lg 預設 1.5 造成垂直偏移
         sm: 'h-[var(--tab-height-sm)] text-body leading-compact',
         md: 'h-[var(--tab-height-md)] text-body leading-compact',
-        lg: 'h-[var(--tab-height-lg)] text-body-lg leading-compact',
+        // lg 取代外框標頭,整列含底線 = 標頭高(header-canonical.spec.md「B 家族」總高含底線):分頁往下蓋住那 1px 線的列(-mb-px),
+        // 選中底線因此貼分頁自己的底(after:bottom-0)。尾端工具鈕同步不讓那 1px(TABS_LG_ROW_STYLE)
+        lg: 'h-[var(--tab-height-lg)] -mb-px after:bottom-0 text-body-lg leading-compact',
       },
     },
     defaultVariants: {
@@ -775,6 +754,7 @@ const TabsTriggerBase = React.forwardRef<
 
   // 量測 trigger 位置(viewport-relative,涵蓋 none/scroll/menu 三模式),同步 overlay 內 action 座標。
   const triggerElRef = React.useRef<HTMLButtonElement | null>(null)
+  const action = React.useRef<HTMLSpanElement | null>(null)
   // 拖曳排序開著時,分頁本身就是被拖的那一項(dnd-kit 的節點 = 這個 trigger)
   const setSortableNodeRef = sortable?.setNodeRef
   const setTriggerRef = useComposedRefs<HTMLButtonElement>(React.useCallback((el: HTMLButtonElement | null) => {
@@ -784,17 +764,15 @@ const TabsTriggerBase = React.forwardRef<
   // 登記給 Tabs:目前這一頁停用時要換到哪一頁(tabs-disabled-fallback.ts)
   const registry = React.useContext(TabsRegistryContext)
   const { value: tabValue, disabled = false } = props
-  const wasDisabled = React.useRef(disabled)
+  // 瀏覽器一停用就拿掉焦點 → 重畫時先看、真的換上畫面才記(那一遍可能不會換上);停用之後的重畫不改它
   const focusedBeforeDisable = React.useRef(false)
-  if (wasDisabled.current !== disabled) {
-    wasDisabled.current = disabled
-    focusedBeforeDisable.current = disabled && triggerElRef.current?.matches(':focus') === true
-  }
-  React.useLayoutEffect(() => {
+  const focused = disabled && triggerElRef.current?.matches(':focus') === true
+  React.useInsertionEffect(() => { if (focused || !disabled) focusedBeforeDisable.current = focused })
+  useLayoutEffect(() => {
     const el = triggerElRef.current
-    return el && registry ? registry.register(tabValue, { el, disabled, hadFocus: focusedBeforeDisable.current }) : undefined
+    return el && registry ? registry.register(tabValue, { el, action, disabled, hadFocus: focusedBeforeDisable.current }) : undefined
   }, [registry, tabValue, disabled])
-  // 拖曳中分頁以 transform 移動(ResizeObserver / scroll 都量不到)→ 位移一變就重算 inlineAction 位置,action 跟著分頁走
+  // 拖曳中分頁以 transform 移動(整列的監看 tabs-inline-action-row.ts 量不到)→ 位移一變就重擺 inlineAction,action 跟著分頁走
   const sortableTransform = sortable?.style.transform
   const [actionPos, setActionPos] = React.useState<{ left: number; top: number; height: number } | null>(null)
 
@@ -811,6 +789,7 @@ const TabsTriggerBase = React.forwardRef<
   const [actionWrapEl, setActionWrapEl] = React.useState<HTMLSpanElement | null>(null)
   React.useEffect(() => {
     if (!actionWrapEl) return
+    action.current = actionWrapEl
     const enter = () => triggerElRef.current?.setAttribute('data-action-hover', '')
     const leave = () => triggerElRef.current?.removeAttribute('data-action-hover')
     actionWrapEl.addEventListener('mouseenter', enter)
@@ -822,35 +801,15 @@ const TabsTriggerBase = React.forwardRef<
     }
   }, [actionWrapEl])
 
-  React.useLayoutEffect(() => {
-    if (!hasAction || !overlayEl) return
-    const el = triggerElRef.current
-    if (!el) return
-    const clippingAncestors = getTabsActionClippingAncestors(el)
-    const compute = () => {
-      const t = triggerElRef.current?.getBoundingClientRect()
-      const o = overlayEl.getBoundingClientRect()
-      if (!t) return
-      setActionPos(resolveTabsInlineActionPosition({
-        trigger: t,
-        overlay: o,
-        clips: clippingAncestors.map(toTabsActionClipRect),
-        actionWidth: iconSize,
-        endInset: TABS_FOCUS_ROOM_PX,
-      }))
-    }
-    compute()
-    const ro = new ResizeObserver(compute)
-    ro.observe(el)
-    ro.observe(overlayEl)
-    for (const clippingAncestor of clippingAncestors) ro.observe(clippingAncestor)
-    window.addEventListener('resize', compute)
-    window.addEventListener('scroll', compute, true) // capture:含 scroll-mode 捲動容器內部捲動
-    return () => {
-      ro.disconnect()
-      window.removeEventListener('resize', compute)
-      window.removeEventListener('scroll', compute, true)
-    }
+  useLayoutEffect(() => {
+    const list = triggerElRef.current?.closest<HTMLElement>('[data-slot="tabs-list"]')
+    if (!hasAction || !overlayEl || !list) return
+    return followTabsRow(overlayEl, list, ({ overlay, clips }) => {
+      const trigger = triggerElRef.current?.getBoundingClientRect()
+      if (!trigger) return
+      const next = resolveTabsInlineActionPosition({ trigger, overlay, clips, actionWidth: iconSize, endInset: TABS_FOCUS_ROOM_PX })
+      setActionPos((prev) => (prev?.left === next?.left && prev?.top === next?.top && prev?.height === next?.height ? prev : next))
+    })
   }, [hasAction, iconSize, overlayEl, sortableTransform])
 
   const trigger = (
@@ -863,7 +822,14 @@ const TabsTriggerBase = React.forwardRef<
       // 指標按下時聚焦的分頁不畫鍵盤焦點框(focus-canonical.md「鍵盤游標只由鍵盤移動;滑鼠只上色」;lib/pointer-focus-guard.ts 第三個差異,BL-106)。
       // 消費端的同名事件先跑,再交給拖曳排序(開著時)與守衛;鍵盤(Tab / 方向鍵)聚焦照瀏覽器畫框
       onPointerDown={(e) => { props.onPointerDown?.(e); sortable?.onPointerDown?.(e); pointerFocusGuard.onPointerDown(e) }}
-      onFocus={(e) => { props.onFocus?.(e); pointerFocusGuard.onFocus(e) }}
+      onFocus={(e) => {
+        props.onFocus?.(e)
+        pointerFocusGuard.onFocus(e)
+        // 舊版 Radix(1.2.6)一聚焦就切換。右鍵選單、從它開的對話框關掉時還回來的焦點,與刪掉隔壁那一顆後接過來的焦點,都不是使用者走過來的 → 不切換,Tab 停點也留在選中的那一顆(tabs.spec.md「A11y 預設」)。
+        // 選中的那一顆被刪掉要選哪一顆,不靠焦點,由 tabs-disabled-fallback.ts 選;`focused` 只在整排清空過、沒有選中的時,讓走到的那一顆被選
+        // 滑鼠按下的那一下由 Radix 的 onMouseDown 選;舊版接著聚焦又選一次,`onValueChange` 會通知兩次
+        if (registry?.focused(tabValue) && (isHandedOver(e.currentTarget) || pointerPressActive(document))) e.preventDefault()
+      }}
       onKeyDown={(e) => { props.onKeyDown?.(e); sortable?.onKeyDown(e); pointerFocusGuard.onKeyDown(e) }}
       onBlur={(e) => { props.onBlur?.(e); pointerFocusGuard.onBlur(e) }}
       style={sortable ? { ...mergeTabsInlineActionStyle(style, actionPaddingRight), ...sortable.style } : mergeTabsInlineActionStyle(style, actionPaddingRight)}
@@ -899,8 +865,10 @@ const TabsTriggerBase = React.forwardRef<
           // 所以 span 自己不接指標、只有 action 接([&>*]:pointer-events-auto):上下兩塊落回底下的 trigger(那是 trigger
           // 右緣預留的 paddingRight 區,tabs.spec.md `inlineAction` 條),點了切分頁、滑過由 trigger 自己的 :hover 變色。
           // 原生 mouseenter/leave 仍在指標進出 action 時送到 span(事件依 DOM 樹傳給祖先,與 pointer-events 無關),巢狀滑過照常。
+          // 在 action 上按右鍵 = 在這個分頁上按右鍵(tabs.spec.md `inlineAction` 條)。
           <span
             ref={setActionWrapEl}
+            {...relayContextMenu(props.onContextMenu, triggerElRef)}
             className="pointer-events-none [&>*]:pointer-events-auto absolute inline-flex -translate-x-full items-center"
             style={{ left: actionPos.left, top: actionPos.top, height: actionPos.height }}
           >
@@ -917,9 +885,14 @@ TabsTriggerBase.displayName = 'TabsTriggerBase'
 const TabsContent = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.Content
-    ref={ref}
+>(({ className, ...props }, ref) => {
+  const { value, id } = props
+  const registry = React.useContext(TabsRegistryContext)
+  const contentRef = React.useRef<HTMLDivElement | null>(null)
+  const setRef = useComposedRefs<HTMLDivElement>(contentRef, ref)
+  useLayoutEffect(() => { if (contentRef.current) registry?.registerPanel(value, contentRef.current) }, [registry, value, id])
+  return <TabsPrimitive.Content
+    ref={setRef}
     className={cn(
       // 與 TabsList 的間距 canonical(2026-06-12 user 拍板):--layout-space-tight(md 12px,
       // density 連動)。依 layoutSpace.spec「親疏 3 級」:Tabs↔Content 同 bundle(第一級,
@@ -936,7 +909,7 @@ const TabsContent = React.forwardRef<
     )}
     {...props}
   />
-))
+})
 TabsContent.displayName = 'TabsContent'
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)

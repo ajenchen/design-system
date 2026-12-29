@@ -48,7 +48,7 @@ jobs:
   # 一律觸發時也會跑),這一格判它是不是給這條分支的請求 —— 請求檔的 branch = 這次推送的分支才跑;已刪 / 別條分支 → 其他 job 略過、不紅;
   # 形狀不合格 → 紅(M37;判法與 visual-regression.yml 的 rebake-gate 同一套,scripts/gates/static/scheduled-run-request.mjs 檔頭)。
   # 只稀疏簽出請求檔、判定腳本(與它 import 的 visual-rebake-request.mjs)與 Node 版本正本,不裝依賴 —— 簽不到 ci-tail-keep-annotations.mjs,
-  # 所以退回 bash(infra/governance/test/ci-workflow-scope.test.mjs 退回名單)。四支排程 workflow 的這一格除了檔名逐字相同(同一支測試斷言)。
+  # 所以退回 bash(infra/governance/test/ci-workflow-scope.test.mjs 退回名單)。各支排程 workflow 的這一格除了檔名逐字相同(同一支測試斷言)。
   request-gate:
     name: Scheduled-run request gate
     if: ${{ github.event_name == 'push' }}

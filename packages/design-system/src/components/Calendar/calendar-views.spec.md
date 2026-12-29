@@ -43,8 +43,8 @@
   | 用在 | 鍵(預設字) |
   |---|---|
   | 檢視名 | `viewMonth` / `viewWeek` / `viewDay` / `viewAgenda`(「月 / 週 / 日 / 議程」,`../SegmentedControl/segmented-control.spec.md`「何時用」) |
-  | 檢視切換 | 切換鈕組名 `viewSwitch`;窄時下拉鈕 `viewSwitchMenu`(收檢視名,預設「日,檢視」) |
-  | 工具列 | 工具列本身 `toolbar`(「行事曆工具列」,`role="toolbar"`);末端「…」 `toolbarMore`(「更多操作」) |
+  | 檢視切換 | 切換鈕組名 `viewSwitch`;窄時下拉鈕 `viewSwitchMenu`(收檢視名,預設「日，檢視」) |
+  | 工具列 | 工具列本身 `toolbar`(「行事曆工具列」,`role="toolbar"`);末端「…」 `toolbarMore`(「更多操作」),收起的項目有套用中時 `toolbarMoreApplied`(「更多操作(已套用:篩選)」) |
   | ‹ › | `weekPrev` / `weekNext` / `dayPrev` / `dayNext` / `agendaPrev` / `agendaNext`;導覽區 `viewNav`。月檢視照舊用參數 `prevAriaLabel` / `nextAriaLabel` |
   | 格陣與清單 | `weekGrid` / `dayGrid` / `agenda`;時段 `slot`;全天列 `allDay` / `allDayCell`;時間格的「+N」沿用 `more`(日期段多帶時間範圍) |
   | 日期與週數鈕 | 欄頭日期鈕 `goToDay`;月檢視週數鈕 `goToWeek` |
@@ -106,7 +106,7 @@
 - **時間格**:
   - 一格 = 半小時、高 29 = 上縫 2 + 事件列 24 + 下縫 2 + 格線 1(一小時 58)【SLOT-29(定)】—— 由事件推出:半小時事件方塊 = 月格事件列 24。**29 是下限**(user 2026-12-08 澄清:不小於 29 都可接受),現行取 29、不因短事件加高(短事件的字由【SHORT-30(定)】解決,見「事件方塊」位置)。
   - 整點線 = `border-divider` 實線,半點線 = 同色虛線(研究 Q6 乙;BL-004「整點線 + 半點淡虛線」先照建議做)【AI 推導】;欄與欄之間一條格線,最後一欄不畫右線、最後一格不畫底線(外框當那一條,同月格);有方塊畫過 24:00 時那一條照畫、底下多留一段(見「事件方塊」位置)【MIDNIGHT-EXTEND(定)】。上班時段不上色(D20)。
-  - 每次切進週 / 日檢視時捲到 `scrollTime`(預設 07:00,研究 D21);按 ‹ › 換週 / 換天、按「今天」都維持目前的捲動位置。
+  - 每次切進週 / 日檢視時捲到 `scrollTime`(預設 07:00,研究 D21);按 ‹ › 換週 / 換天、按「今天」都維持目前的捲動位置;整塊藏起來再打開(分頁內容用 React `Activity` 藏著、重新載入時換成載入中)也留在原處,鍵盤停的那一格也是;一開始就藏著、或藏著時才切檢視的,打開那一刻才捲【AI 推導】。
 - **空白時段**:滑過不變色、只有手形(研究 Q7 甲;BL-004 AI 直接定,同月格【CELL-HOVER(定)】)【AI 推導】;點了 `onDateClick(那一格的開始時刻, { allDay: false })`,也把鍵盤停靠點帶過來(同月格「點格內空白處也把鍵盤位置帶過來」)。點到事件、「+N」不新增(格子略過,同月格「命中區」;不擋冒泡)。
 
 ### 事件方塊【WEEK-LOOK(定)】
@@ -173,6 +173,8 @@
 
 詳情開著時事件被移走(`calendar.spec.md`「事件詳情浮層」點外面那條「再不在就給原日期的停靠點」):週 / 日的停靠點 = 進格那一格(同 `Esc` 出格),不是那天的第一格【AI 推導】。
 
+**從外面換週 / 換日,握著焦點的那一格不見了**(`calendar.spec.md`「握著焦點的那一格不見了,焦點不掉出格子區」):焦點到新的一段裡今天(不在就第一天)的**同一列** —— 停在 14:00 就還是 14:00。換段保留捲動位置,跳回 `scrollTime` 那一列會離開正在看的時段(BL-1354)【AI 推導】。
+
 格內:`↓` / `→` 下一個、`↑` / `←` 上一個(不繞回);`Esc` / `F2` 回進格那一格;事件 `Enter` / `Space` 開詳情;「+N」開清單(同月格格內模式,`data-escape-layer`)【進格的落點與順序 AI 推導】。世界級:Mantine「The weekdays row, all-day slots row and time slots grid each have only their first element in the tab order. All other elements can be reached with arrow keys.」(<https://mantine.dev/schedule/week-view/>)、Syncfusion「Arrow | Moves to the next available cell in the required direction.」(<https://help.syncfusion.com/scheduler-sdk/react/schedule/accessibility>);APG Grid(<https://www.w3.org/WAI/ARIA/apg/patterns/grid/>)。
 
 ### A11y 預設【AI 推導】
@@ -184,7 +186,7 @@
 
 ### 窄寬度(D24)
 
-縮內容不換版面:欄寬 ≤ 60 時星期縮一字、1 號只寫「1」(同月格門檻);事件方塊照「內容」那條寫一行或兩行、截斷(每一塊至少一行,不因欄窄或事件短而不寫字【SHORT-30(定)】);並排上限本來就依欄寬。
+縮內容不換版面:欄寬 ≤ 60 時星期縮一字、1 號放不下時只寫「1」(同月格,前面的星期一起算);事件方塊照「內容」那條寫一行或兩行、截斷(每一塊至少一行,不因欄窄或事件短而不寫字【SHORT-30(定)】);並排上限本來就依欄寬。
 
 ## 議程【AGENDA(定)】
 
@@ -206,7 +208,8 @@
   - 貼邊:沒有框、撐滿容器、最後一天畫底線收尾。月 / 週 / 日照舊撐滿(月格各週平分高度;時間格 48 格本來就比容器高)。
   - 依據:user(2026-11-29,問句,逐字)「這個是否可以跟表格那種是類似的設計？當筆數沒有溢出時外框就是跟著內容內容長？你應該知道我的意思吧？這是有SSOT的？」—— DS 最接近的同類(M23(d))是 DataTable:「表格永遠跟著資料長高,這個參數只決定上限」(`../DataTable/data-table.spec.md`「二、高度模式」`maxHeight` 那段,原文兩處加粗)【AI 推導:照它落地;議程沒有高度參數,上限 = 容器剩下的高】。
 - **A11y**:整塊 `role="list"`(名稱 `labels.agenda`,收工具列標題),每一天一個 `listitem`,裡面的事件再一個 `role="list"`;日期是文字。
-- **詳情開著時事件被移走**:還在這一段 → 焦點給它的新列;不在 → 議程沒有日期停靠點,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」給下一列 → 上一列 → 議程本身(清空時)。依據(先下一個、沒有才上一個、清空給容器):[Angular Material chips](https://github.com/angular/components/blob/12166c2e95ccc6f9b855a3518ebeb53d13032cc6/src/material/chips/chip-set.ts#L310-L334)「Finds the next appropriate chip to move focus to」,取同一個位置、超過就取最後一個,一個都不剩時 `this.focus()`(容器自己);[React Aria](https://github.com/adobe/react-spectrum/blob/881262e6fd6c425207965b4f2d5d30388049db94/packages/react-stately/src/list/useListState.ts#L117-L130)「Walk forward in the old collection to find the next key that still exists」「If no such key exists, walk backward」;[Primer 焦點指引](https://github.com/primer/design/blob/87f799f202ec95df15c99f473c9c0c803da8e6b3/content/guides/accessibility/focus-management.mdx#L58)「the menu of the next comment. If there is no other comment, use the previous comment」。
+- **從外面換日期,握著焦點的那一列不見了**:下一列 → 上一列(還畫著的)→ 新的第一列 → 議程本身(沒有事件時)。日期沒換、只是事件整份換了編號 → 原來位置的那一列(「鍵盤移除接力」第 4 條)(BL-1354)【AI 推導,同下一條】。
+- **詳情開著時事件被移走**:還在這一段 → 焦點給它的新列;不在 → 議程沒有日期停靠點,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」給下一列 → 上一列 → 議程本身(清空時);詳情開著時從外面換了日期、那些列都不在了 → 新的第一列(同上一條)。依據(先下一個、沒有才上一個、清空給容器):[Angular Material chips](https://github.com/angular/components/blob/12166c2e95ccc6f9b855a3518ebeb53d13032cc6/src/material/chips/chip-set.ts#L310-L334)「Finds the next appropriate chip to move focus to」,取同一個位置、超過就取最後一個,一個都不剩時 `this.focus()`(容器自己);[React Aria](https://github.com/adobe/react-spectrum/blob/881262e6fd6c425207965b4f2d5d30388049db94/packages/react-stately/src/list/useListState.ts#L117-L130)「Walk forward in the old collection to find the next key that still exists」「If no such key exists, walk backward」;[Primer 焦點指引](https://github.com/primer/design/blob/87f799f202ec95df15c99f473c9c0c803da8e6b3/content/guides/accessibility/focus-management.mdx#L58)「the menu of the next comment. If there is no other comment, use the previous comment」。
 
 ## 選取與拖拉
 
@@ -218,5 +221,6 @@
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
+- `action-bar.spec.md`
 - `calendar-decision-ledger.spec.md`
 - `calendar.spec.md`

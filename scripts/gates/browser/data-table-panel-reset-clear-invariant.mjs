@@ -5,10 +5,14 @@
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「跟 `width="hug"` 一起用 = 跟內容、但至少這麼寬」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#v3 變動 changelog 「**`time` 欄不進篩選面板的欄位清單**」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「**鍵盤刪掉一條後焦點**(篩選面板、排序面板同一條;順序的 owner = `ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」):下一條的刪除鈕 → 上一條的 → 刪光 =「加篩選 / 加排序」;巢狀只在同一個群組裡接,群組刪光 = 那個群組的「加入巢狀篩選」;移除空群組 = 下一個群組(→ 上一個)的第一顆刪除鈕 →「加入篩選器」。」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「不是使用者自己刪的(套用存好的檢視、產品改了條件)也照這個順序,但焦點原本在欄位上就落在那一條的欄位,不落在刪除鈕」
+ * @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#行為 「焦點到下一列的第一顆(可點的列 = 鍵盤控件,其他 = 把手),沒有下一列就上一列,整份清空 = 清單本身」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「篩選值的標籤 × 不是落點」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「每一條用同一組寬,上下對齊;換條件時整個面板只變一次,焦點留在條件那一格」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「多選、多人清空後的值是 `[]`,跟從沒填過一樣 —— `is_not_set` 找得到、`is_set` 不列出」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「條件的值選了又全部取消(`[]`)= 沒填,照本段第一條 pass-through」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「**空白的數字格不是 0**:`equals` / `gt` / `gte` / `lt` / `lte` 都不列出它」
+ * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「條件裡兩種都認得,面板兩種都顯示欄名。排序面板交出來的是表格認的那一個(表格才會排),存過的 `owner.name` 也認得出是哪一欄;兩個都存過 → 只列表格真的在排的 `owner_name`」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「這一列在面板第一次畫出來時就在,打開的焦點落在它的「篩選欄位」」
  * @gate-contract
  *   保證: DataTable 排序面板(`DataTableSortManager`)與篩選面板(`DataTableFilterPanel`)的「恢復預設」與「清除全部」照
@@ -45,26 +49,32 @@
  *            比下限窄 → 照下限(排序 25rem / 篩選 35rem / 欄位顯示 15.5rem),而且在下限寬裡沒有元素凸出面板右緣;maxWidth 壓得下、minWidth 撐得開;
  *            篩選巢狀 = width + 120。375px 寬時外層浮層、面板、× 全在視窗內、寬 ≤ 視窗 − 2rem(+ 邊框)。PopoverContent `width`:數字照給、
  *            375px 夾在視窗內;篩選面板另量 390px:每一種欄型 × 每一個運算子的條件列(平鋪、巢狀)值欄 ≥ 7.5rem、捲到底時值欄與刪除鈕點得到;
- *            視窗放得下下限時,列不設最窄寬。`"hug"` = 跟裡面的面板一樣寬(本閘的外層浮層 2026-11-15 起就用它,取代 className="w-auto")。
+ *            三格的寬(2026-12-26):面板裡沒有「介於」= 0.1.0-beta.167 的寬(「且 / 或」80、欄位 160、條件 120);換成「介於」時整個面板只換一次、焦點留在條件;有「介於」時,預設寬(平鋪、巢狀 × 標準、寬鬆密度 × 中文、英文的「且 / 或」)日期「介於」兩個日期、多選預設的「含其中之一」、「且 / 或」都沒被截;
+ *            每一條的「且 / 或」欄與欄位、條件同一組左緣與寬,格子接著、排滿整排;
+ *            視窗放得下下限時,列不設最窄寬;要左右捲時只有條件列捲,標題與「加篩選 / 清除全部」不動,鍵盤停到的控件連同焦點框都露完、滑鼠點不會左右跳(BL-927)。`"hug"` = 跟裡面的面板一樣寬(本閘的外層浮層 2026-11-15 起就用它,取代 className="w-auto")。
  *            PopoverContent `minWidth`(2026-12-02,BL-198;popover.spec.md「邊界案例」最小寬):`width="hug"` + `minWidth={240}` 裝窄內容 → 外層 240;
  *            對照格:同一份窄內容不傳 minWidth → 外層 < 240(證明內容本身比下限窄,上一格不是剛好量到內容寬)。
- *        (7) 打開時焦點落點(2026-12-10,BL-386;popover.spec.md「A11y 預設」開啟焦點 = body 第一個表單控件,不落標題列):
- *            欄位顯示面板 → 常駐搜尋框(釘在清單上方、不在 PopoverBody 裡,那一區標 data-popover-body);排序 / 篩選面板(有「恢復預設」)→ body 第一個控件
- *            (排序 = 第一列拖曳把手、篩選 = 第一列欄位下拉),不是標題列。量 document.activeElement。
+ *        (7) 打開時焦點落點(2026-12-10,BL-386;popover.spec.md「A11y 預設」開啟焦點 = body 第一個可以填的欄位,沒有才第一個控件,不落標題列):
+ *            欄位顯示面板 → 常駐搜尋框(釘在清單上方、不在 PopoverBody 裡,那一區標 data-popover-body);排序 / 篩選面板(有「恢復預設」)→ 第一列的欄位下拉
+ *            (排序的下拉前面有拖曳把手,可以填的優先,BL-1450;一條都沒有 = 「加排序」),不是標題列。量 document.activeElement。
  *            修前:欄位顯示面板落清單第一列的拖曳把手、排序 / 篩選落標題列「恢復預設」(面板用裸 SurfaceBody,Popover 找不到 body、改按全內容順序挑)——
- *            三個突變(vis-search-outside-body / sort-body-unmarked / filter-body-unmarked)各把一處改回修前,剛好紅它那一列。
+ *            突變 vis-search-outside-body、sort-body-unmarked 各把一處改回修前(後者紅「一條都沒有」那一列:有欄位時,整個浮層找也先找到欄位),
+ *            open-focus-dropdown-not-field 弄壞共用的「可以填的優先」,紅排序、篩選兩列與窄視窗那一列(一打開就往右捲)。
  *            篩選面板沒有條件時第一次打開(2026-12-23;平面、進階分組、由儲存格帶入欄位):焦點 = 自動補上的第一列的「篩選欄位」,而且只對外送出一次 onChange
- *            (帶入欄位另有一次)、值剛好一條條件。修前補那一列晚一輪才畫,焦點落在「加篩選」(突變 filter-first-row-late);只改補列、不改帶入欄位,
+ *            (帶入欄位也是一次:不先補空白列再換掉,突變 filter-prefill-after-blank)、值剛好一條條件。修前補那一列晚一輪才畫,焦點落在「加篩選」(突變 filter-first-row-late);只改補列、不改帶入欄位,
  *            焦點會落在馬上被換掉的那一列(突變 filter-prefill-late)。
  *        (8) 刪掉**一條**(2026-12-22;data-table.spec.md L4「Trash / 刪除」,順序的 owner = keyboard-model-canonical.md「鍵盤移除接力」):鍵盤按一條的刪除鈕 →
  *            焦點 = 下一條的刪除鈕 → 沒有下一條 = 上一條的 → 刪光 = 「加排序 / 加篩選」(按下那一刻停用也一樣);巢狀:只在同一個群組裡接,群組刪光 =
  *            那個群組的「加入巢狀篩選」;移除空群組 → 下一個群組的刪除鈕(空群組 = 「移除空群組」)→ 上一個 → 「加入群組」。都不是 body。
+ *            不是使用者自己刪的(套用存好的檢視、產品改了條件,`*-gone-*`):同一條順序,焦點原本在欄位上就落在欄位、不是刪除鈕;前一條拿掉、只有「且 / 或」不見也算;整份換了編號(`filter-renew-*`)→ 原來的位置。欄位顯示面板(`vis-gone-*`)→ 下一列的把手
  *        (9) 篩選求值的空值(2026-12-22;filter-operators.spec.md 第 8 節):同一份 `evaluateTree` 原始碼 —— 空陣列 = 沒有設定;空白的數字格不是 0,
  *            「等於 / 大於 / 大於等於 / 小於 / 小於等於」都不命中(「不等於」未定案、不判);選了又全部取消的值([])= 沒填,不參與求值。
  *            條件沒帶 `datePrecision`(產品自己組的、以前存的)時,有給欄定義的日期欄「等於 / 不等於」照當天比,跟「當天或之前」同一個答案;
  *            文字欄一律比字串,同一天不同時刻的兩個 ISO 字串不相等。只有日期的值照當地那一天讀(在美洲時區量)。
  *        (10) 只有時間的欄不進篩選的欄位清單(filter-operators.spec.md「2026-05-02 v3 datetime 拍板」第 13 項;套日期的條件必定 0 筆);
  *            關掉篩選的欄(`enableColumnFilter: false` / `meta.filterable: false`)也不進,但存下來的條件用到它時,那一列照樣顯示欄名與值。
+ *        (11) 巢狀路徑沒給 id 的欄(`accessorKey: 'owner.name'`,表格認 `owner_name`;同檔第 8 節):條件裡兩種欄名都顯示「負責人」;欄頭選單帶進來的
+ *            `owner_name` 照樣帶得入,交出去的是 `owner.name`;排序面板新加的、改方向的都交 `owner_name`,存過的 `owner.name` 照樣顯示欄名;兩個都存過時只列一次,方向 = 表格在排的 `owner_name` 那一筆。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS,含修前寫法:排序面板以 onReset 有無當「重置」渲染閘、
  *        兩個面板都沒有「清除全部」、欄位顯示面板以 resettable 開關 + 有隱藏欄當渲染閘、按下 = 全部顯示、只比也只還原顯示不管順序、
  *        按下不還原順序、搜尋要另外開才有、拖曳要另外開才有、拖曳在 consumer 的 columnOrder 上找位置、沒寫到的欄不列出來),
@@ -98,7 +108,9 @@ import {
   replaceOnce,
   resolveSourceRoot,
   shardFromArgs,
+  wideTestFont,
 } from '../../lib/ds-source-harness.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 /**
@@ -115,8 +127,8 @@ const FILTER = 'components/DataTable/data-table-filter-panel.tsx'
 const HOOK = 'components/DataTable/lib/panel-bulk-action.tsx'
 const VIS = 'components/DataTable/data-table-column-visibility-panel.tsx'
 const WIDTH_LIB = 'components/DataTable/lib/panel-width.ts'
-const FILTER_FIRST_ROW = /(const initialMountDoneRef = React\.useRef\(false\)\n  )React\.useLayoutEffect(\(\(\) => \{)/
-const FILTER_PREFILL = /(\/\/ Prefill from cell [^\n]*\n  )React\.useLayoutEffect(\(\(\) => \{)/
+const FILTER_FIRST_ROW = /(打開一次通知兩次\)\n  )useLayoutEffect(\(\(\) => \{)/
+const FILTER_PREFILL = /(\/\/ Prefill from cell [^\n]*\n  )useLayoutEffect(\(\(\) => \{)/
 const FILTER_ROW_MIN = /return `min\(\$\{panelFloor\} - 2 \* var\(--layout-space-loose\), max\(0px, .*?\* 9999\)\)`/
 const POPOVER = 'components/Popover/popover.tsx'
 // 2026-12-04(BL-078)起欄位顯示面板的每一列 = 公開的 SortableListItem:拖曳把手與鎖定欄分支住在這支(排序面板同一份)
@@ -124,10 +136,8 @@ const SORTABLE = 'components/SortableList/sortable-list.tsx'
 /** (8) 單條刪除的焦點接力 / (9) 篩選求值的空值 */
 const TREE = 'components/DataTable/filter-tree.ts'
 const FILTER_GROUP = 'components/DataTable/data-table-filter-group.tsx'
-const SORT_RELAY = /focusAfterPanelRowRemoval\(listRef\.current, trigger, addRef\.current\)/
-const FILTER_FLAT_RELAY = /focusAfterPanelRowRemoval\(bodyRef\.current, trigger, addRef\.current\)/
-const FILTER_GROUP_COND_RELAY = /focusAfterPanelRowRemoval\(groupRef\.current, trigger, addRef\.current\)/
-const FILTER_GROUP_RELAY = /focusAfterPanelGroupRemoval\(bodyRef\.current, trigger, addRef\.current\)/
+const PANEL_REMOVAL = 'components/DataTable/lib/panel-row-removal.ts'
+const FILTER_CELLS_NARROW = /layout\.narrow && NARROW\[mode\]\.cells/
 const EMPTY_CELL = /return value === null \|\| value === undefined \|\| value === '' \|\| \(Array\.isArray\(value\) && value\.length === 0\)/
 const CELL_NUMBER = /return isEmptyValue\(value\) \|\| \(typeof value === 'string' && value\.trim\(\) === ''\) \? NaN : Number\(value\)/
 const COMPLETE_VALUE = /return !isEmptyValue\(c\.value\)/
@@ -248,7 +258,7 @@ const MUTANTS = [
     id: 'filter-pre-fix-no-clear',
     what: '篩選面板修前:沒有「清除全部」',
     file: FILTER,
-    expectRed: ['filter-clear-shown', 'filter-clear-right', 'filter-clear-click-value', 'filter-clear-click-focus', 'filter-clear-click-announce', 'filter-clear-edit-silences'],
+    expectRed: ['filter-clear-shown', 'filter-clear-right', 'filter-clear-click-value', 'filter-clear-click-focus', 'filter-clear-click-announce', 'filter-clear-edit-silences', 'filter-w-rows-scroll-only'],
     apply: (src) => replaceOnce(src, FILTER_CLEAR, 'const showClearAll = false'),
   },
   {
@@ -290,7 +300,7 @@ const MUTANTS = [
     id: 'filter-add-row-left',
     what: '篩選面板加篩選那一排不推兩端',
     file: FILTER,
-    expectRed: ['filter-clear-right'],
+    expectRed: ['filter-clear-right', 'filter-w-rows-scroll-only'],
     apply: (src) => replaceOnce(src, ADD_ROW, 'className="flex items-center gap-2" data-panel-add-row=""'),
   },
   {
@@ -361,7 +371,7 @@ const MUTANTS = [
     file: SORTABLE,
     // 沒有把手 → [] 場景也拖不動(把手該在卻不在 = 產品紅)
     // labels 場景(5b):把手該在卻不在 → 每一列把手的讀屏名稱與不傳 labels 那一格都量不到
-    expectRed: ['vis-row-handles', 'vis-order-empty-drag', 'vis-labels-drag', 'vis-labels-defaults'],
+    expectRed: ['vis-gone-next', 'vis-gone-prev', 'vis-labels-defaults', 'vis-labels-drag', 'vis-order-empty-drag', 'vis-row-handles'],
     apply: (src) => replaceOnce(src, VIS_GRIP, '<>{false ? ($&) : null}</>'),
   },
   {
@@ -490,7 +500,8 @@ const MUTANTS = [
     id: 'width-param-ignored',
     what: '三個面板共用的寬度算式不理產品給的 width(畫成預設寬)',
     file: WIDTH_LIB,
-    expectRed: ['sort-w-param', 'sort-w-floor', 'sort-w-max', 'filter-w-param', 'filter-w-nested-param', 'filter-w-floor', 'filter-w-max', 'vis-w-param', 'vis-w-floor', 'vis-w-max'],
+    // 三格的寬那一列有一段量「產品把面板設成最窄的 560」:寬度不理就畫成 640,條件列不會讓到底
+    expectRed: ['sort-w-param', 'sort-w-floor', 'sort-w-max', 'filter-w-param', 'filter-w-nested-param', 'filter-w-floor', 'filter-w-max', 'filter-cells-range-fits', 'vis-w-param', 'vis-w-floor', 'vis-w-max'],
     apply: (src) => replaceOnce(src, /if \(width != null\) style\.width = /, 'if (false) style.width = '),
   },
   {
@@ -504,15 +515,58 @@ const MUTANTS = [
     id: 'width-no-viewport-clamp',
     what: '沒有視窗夾限(修前排序面板的病:375px 寬時面板 480、× 出畫面;篩選面板的下限也不再讓位給視窗)',
     file: WIDTH_LIB,
-    expectRed: ['sort-w-375', 'filter-w-375', 'vis-w-375', 'filter-w-390-rows', 'filter-w-390-nested-rows'],
+    expectRed: ['sort-w-375', 'filter-w-375', 'vis-w-375', 'filter-w-390-rows', 'filter-w-390-nested-rows', 'filter-w-narrow', 'filter-w-narrow-nested', 'filter-w-narrow-focus', 'filter-w-rows-scroll-only'],
     apply: (src) => replaceOnce(src, /const vp = OVERLAY_VIEWPORT_MAX_WIDTH/, "const vp = '100000px'"),
   },
   {
     id: 'filter-row-no-min',
     what: '修前:視窗比下限窄時條件列跟著面板縮(值欄壓到 0、刪除鈕蓋在下拉上面,捲到底也按不到)',
     file: WIDTH_LIB,
-    expectRed: ['filter-w-390-rows', 'filter-w-390-nested-rows'],
+    expectRed: ['filter-w-390-rows', 'filter-w-390-nested-rows', 'filter-w-rows-scroll-only'],
     apply: (src) => replaceOnce(src, FILTER_ROW_MIN, "return '0px'"),
+  },
+  {
+    id: 'filter-cells-no-narrow',
+    what: '視窗比下限窄時三格不照順序讓(欄位、條件停在 160 / 120,值被壓到 7.5rem 以下)',
+    file: FILTER_GROUP,
+    // 第三列也要紅:值那一格剩 26px,輸入框寬 0,滑鼠沒有東西可點
+    expectRed: ['filter-w-narrow', 'filter-w-narrow-nested', 'filter-w-narrow-focus', 'filter-w-rows-scroll-only'],
+    apply: (src) => replaceOnce(src, FILTER_CELLS_NARROW, 'false'),
+  },
+  {
+    id: 'filter-body-scrolls',
+    what: '修前:左右捲的是整個面板主體,「加篩選 / 清除全部」跟著被捲走、不對齊',
+    file: FILTER,
+    expectRed: ['filter-w-rows-scroll-only'],
+    apply: (src) => replaceOnce(src, /<ScrollArea\n[\s\S]*?<\/ScrollArea>/, '<div data-panel-rows="" ref={(root) => { viewportRef.current = root?.closest<HTMLElement>(\'[data-slot="surface-body"]\') ?? null }} className="flex flex-col gap-[var(--layout-space-tight)]">{children}</div>'),
+  },
+  {
+    id: 'filter-rows-scroll-down',
+    what: '量字寬的那一格不裁,往下凸 6px:條件列那一層自己能上下捲、冒出直捲軸',
+    file: FILTER_GROUP,
+    expectRed: ['filter-w-rows-scroll-only'],
+    apply: (src) => replaceOnce(src, /invisible h-0 overflow-clip/, 'invisible h-0'),
+  },
+  {
+    id: 'filter-focus-not-revealed',
+    what: '修前:窄視窗要左右捲時,鍵盤停到只露一截的控件不捲過去(刪除鈕只剩 1–25px)',
+    file: FILTER,
+    expectRed: ['filter-w-narrow-focus'],
+    apply: (src) => replaceOnce(src, /useRevealSelected\(viewportRef, REVEAL_FOCUSED\)/, 'void REVEAL_FOCUSED'),
+  },
+  {
+    id: 'filter-focus-ring-cut',
+    what: '捲到底時刪除鈕貼著邊,焦點框右邊被切',
+    file: FILTER_GROUP,
+    expectRed: ['filter-w-narrow-focus', 'filter-w-rows-scroll-only'],
+    apply: (src) => replaceOnce(src, /className="relative after:pointer-events-none [^"]*"/, 'className="relative"'),
+  },
+  {
+    id: 'filter-click-scrolls',
+    what: '用滑鼠點輸入框也當成鍵盤焦點:一按下去整排就左右跳',
+    file: 'patterns/horizontal-overflow/horizontal-overflow.tsx',
+    expectRed: ['filter-w-narrow-focus'],
+    apply: (src) => replaceOnce(src, / && !pointerPressActive\(page\)/, ''),
   },
   {
     id: 'filter-row-min-always',
@@ -539,7 +593,7 @@ const MUTANTS = [
     id: 'width-default-is-floor',
     what: '不傳 width 時把下限當寬寫上去(預設寬變了 = 畫面變了)',
     file: WIDTH_LIB,
-    expectRed: ['sort-w-default', 'filter-w-default', 'filter-w-nested-default', 'vis-w-default'],
+    expectRed: ['sort-w-default', 'filter-w-default', 'filter-w-nested-default', 'vis-w-default', 'filter-cells-range-fits'],
     apply: (src) => replaceOnce(src, /\n {2}return style\n/, '\n  if (width == null) style.width = base\n  return style\n'),
   },
   {
@@ -560,7 +614,8 @@ const MUTANTS = [
     id: 'filter-pre-fix-width',
     what: '篩選面板修前:只有預設 class 的 640 / 760(有視窗夾限),沒有寬度參數',
     file: FILTER,
-    expectRed: ['filter-w-param', 'filter-w-nested-param', 'filter-w-floor', 'filter-w-max', 'filter-w-min'],
+    // 三格的寬那一列同上:最窄 560 那一段畫成 640
+    expectRed: ['filter-w-param', 'filter-w-nested-param', 'filter-w-floor', 'filter-w-max', 'filter-w-min', 'filter-cells-range-fits'],
     apply: (src) => replaceOnce(src, /style=\{\{ \.\.\.panelWidthStyle\(\{ width, minWidth, maxWidth \}, widthFloor, .*?, \.\.\.style \}\}/, 'style={style}'),
   },
   {
@@ -598,7 +653,7 @@ const MUTANTS = [
     what: 'PopoverContent width="hug" 不作用(停在預設 18rem,面板被外層裁掉)',
     file: POPOVER,
     // minWidth 兩格也站在 hug 上:不跟內容 → 停在 18rem,240 那格與「內容比 240 窄」的對照格一起紅;390 寬的篩選面板也停在 18rem,條件列捲不到
-    expectRed: ['popover-w-hug', 'popover-w-min', 'popover-w-min-control', 'filter-w-390-rows', 'filter-w-390-nested-rows'],
+    expectRed: ['popover-w-hug', 'popover-w-min', 'popover-w-min-control', 'filter-w-390-rows', 'filter-w-390-nested-rows', 'filter-w-narrow', 'filter-w-narrow-nested'],
     apply: (src) => replaceOnce(src, /width === "hug" && "w-auto",/, 'false,'),
   },
   // ── 打開時焦點落點(7,2026-12-10 BL-386):各把一處改回修前 ──
@@ -611,9 +666,10 @@ const MUTANTS = [
   },
   {
     id: 'sort-body-unmarked',
-    what: '排序面板修前:body 是裸 SurfaceBody(沒有 data-popover-body)→ 打開落在標題列「恢復預設」',
+    what: '排序面板修前:body 是裸 SurfaceBody(沒有 data-popover-body)→ 一條都沒有時打開落在標題列「恢復預設」',
     file: SORT,
-    expectRed: ['sort-open-landing'],
+    // 有條件列時不紅:可以填的欄位優先(BL-1450),整個浮層找也先找到「排序欄位」
+    expectRed: ['sort-empty-landing', 'sort-gone-all', 'sort-gone-field-prev', 'sort-gone-next', 'sort-gone-open', 'sort-remove-last-one', 'sort-remove-next', 'sort-remove-prev'],
     apply: (src) => replaceOnce(src, PANEL_BODY_OPEN, '<PopoverBody$1 data-popover-body={undefined} className="flex flex-col gap-[var(--layout-space-tight)]">'),
   },
   {
@@ -631,53 +687,118 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, FILTER_PREFILL, '$1React.useEffect$2'),
   },
   {
-    id: 'filter-body-unmarked',
-    what: '篩選面板修前:body 是裸 SurfaceBody(沒有 data-popover-body)→ 打開落在標題列「恢復預設」',
+    id: 'filter-prefill-after-blank',
+    what: '修前:帶入欄位時先補一條空白的、再換成帶入的那一條 → 打開一次通知兩次',
     file: FILTER,
-    expectRed: ['filter-open-landing'],
-    apply: (src) => replaceOnce(src, PANEL_BODY_OPEN, '<PopoverBody$1 data-popover-body={undefined} className="flex flex-col gap-[var(--layout-space-tight)]">'),
+    expectRed: ['filter-first-prefill-landing'],
+    apply: (src) => replaceOnce(src, /initialMountDoneRef\.current = true\n(\s*const cond)/, '$1'),
+  },
+  {
+    // 取代「篩選面板 body 沒標 data-popover-body」:可以填的欄位優先之後(BL-1450),整個浮層找也先找到第一列的欄位下拉,拿掉標記落點不變;這個面板打開時一定有一列條件,沒有「一條都沒有」的情境
+    id: 'open-focus-dropdown-not-field',
+    what: '共用的開啟落點不把下拉當成可以填的欄位:排序面板停在拖曳把手,篩選面板越過「篩選欄位」停到後面的值輸入框',
+    file: 'lib/focus-after-trigger.ts',
+    // filter-w-narrow-focus 連帶:一打開就停在後面的值輸入框,窄視窗下整排為了露出它先往右捲
+    expectRed: ['filter-open-landing', 'filter-w-narrow-focus', 'sort-open-landing'],
+    apply: (src) => replaceOnce(src, /(const OPEN_FOCUS_FIELDS = 'input,textarea,select),\[role="combobox"\]/, '$1'),
   },
   {
     id: 'sort-remove-no-relay',
     what: '排序面板修前:刪一條不管焦點(握著焦點的那顆跟著那一條消失 → body)',
     file: SORT,
-    expectRed: ['sort-remove-next', 'sort-remove-prev', 'sort-remove-last-one'],
-    apply: (src) => replaceOnce(src, SORT_RELAY, 'void trigger'),
+    expectRed: ['sort-gone-all', 'sort-gone-field-prev', 'sort-gone-next', 'sort-gone-open', 'sort-remove-last-one', 'sort-remove-next', 'sort-remove-prev'],
+    apply: (src) => replaceOnce(src, /\n {2}usePanelRemovalRelay\(ref\)/, ''),
   },
   {
     id: 'filter-remove-no-relay',
-    what: '篩選面板(平鋪)修前:刪一條不管焦點',
-    file: FILTER,
-    expectRed: ['filter-remove-next', 'filter-remove-prev', 'filter-remove-last-one', 'filter-remove-cap', 'filter-remove-skips-tags'],
-    apply: (src) => replaceOnce(src, FILTER_FLAT_RELAY, 'void trigger'),
+    what: '篩選面板修前:一條條件不見時不管焦點(平鋪與群組裡同一個元件)',
+    file: FILTER_GROUP,
+    expectRed: ['filter-gone-all', 'filter-gone-field', 'filter-gone-field-prev', 'filter-gone-in-group', 'filter-gone-last-in-group', 'filter-gone-next', 'filter-nested-remove-last-in-group', 'filter-nested-remove-next', 'filter-nested-remove-stays-in-group', 'filter-remove-cap', 'filter-remove-last-one', 'filter-remove-next', 'filter-remove-prev', 'filter-remove-skips-tags', 'filter-renew-next', 'filter-renew-same'],
+    apply: (src) => replaceOnce(src, /usePanelRemovalRelay\(ref\)(\n {2}const colInfo)/, '$1'),
   },
   {
     id: 'filter-remove-lands-on-tag',
     what: '刪一條用 DS 預設的移除記號找落點(下一條的篩選值是標籤時,落到標籤的 × 上)',
-    file: 'components/DataTable/lib/panel-row-removal.ts',
+    file: PANEL_REMOVAL,
     expectRed: ['filter-remove-skips-tags'],
-    apply: (src) => replaceOnce(src, /selector: '\[data-panel-row-remove\]'/, "selector: '[data-panel-row-remove], [data-collection-remove]'"),
+    apply: (src) => replaceOnce(src, /const ROW = '\[data-panel-row-remove\]'/, "const ROW = '[data-panel-row-remove], [data-collection-remove]'"),
   },
   {
     id: 'filter-group-remove-no-relay',
-    what: '篩選面板(巢狀)修前:刪群組裡的一條不管焦點',
-    file: FILTER_GROUP,
-    expectRed: ['filter-nested-remove-next', 'filter-nested-remove-stays-in-group', 'filter-nested-remove-last-in-group'],
-    apply: (src) => replaceOnce(src, FILTER_GROUP_COND_RELAY, 'void trigger'),
+    what: '群組裡少一條時不找同群組的下一條,直接落在「加入巢狀篩選」',
+    file: PANEL_REMOVAL,
+    expectRed: ['filter-gone-in-group', 'filter-nested-remove-next', 'filter-nested-remove-stays-in-group'],
+    apply: (src) => replaceOnce(src, /box && spotIn\(box, item, ROW\)/, 'null'),
   },
   {
     id: 'filter-group-remove-crosses-group',
     what: '群組裡刪掉最後一條時跳到下一個群組(接力的範圍寫成整個面板)',
-    file: FILTER_GROUP,
-    expectRed: ['filter-nested-remove-stays-in-group', 'filter-nested-remove-last-in-group'],
-    apply: (src) => replaceOnce(src, FILTER_GROUP_COND_RELAY, "focusAfterPanelRowRemoval(document.querySelector('[data-popover-body]'), trigger, addRef.current)"),
+    file: PANEL_REMOVAL,
+    expectRed: ['filter-gone-in-group', 'filter-gone-last-in-group', 'filter-nested-remove-last-in-group', 'filter-nested-remove-stays-in-group'],
+    apply: (src) => replaceOnce(src, /spotIn\(box, item, ROW\)/, 'spotIn(body, item, ROW)'),
   },
   {
     id: 'filter-remove-group-no-relay',
-    what: '篩選面板修前:移除空群組不管焦點',
-    file: FILTER,
+    what: '篩選面板修前:一個群組不見時不管焦點',
+    file: FILTER_GROUP,
     expectRed: ['filter-remove-group-next', 'filter-remove-group-prev', 'filter-remove-group-last-one'],
-    apply: (src) => replaceOnce(src, FILTER_GROUP_RELAY, 'void trigger'),
+    apply: (src) => replaceOnce(src, /usePanelRemovalRelay\(ref\)(\n {2}return \(\n)/, '$1'),
+  },
+  {
+    id: 'panel-gone-no-relay',
+    what: '修前:一條、一個群組從外面拿掉時不管焦點',
+    file: PANEL_REMOVAL,
+    expectRed: ['filter-gone-all', 'filter-gone-conjunction', 'filter-gone-field', 'filter-gone-field-prev', 'filter-gone-group', 'filter-gone-group-conjunction', 'filter-gone-group-prev', 'filter-gone-groups', 'filter-gone-in-group', 'filter-gone-last-in-group', 'filter-gone-next', 'filter-gone-next-empty-group', 'filter-nested-remove-last-in-group', 'filter-nested-remove-next', 'filter-nested-remove-stays-in-group', 'filter-remove-cap', 'filter-remove-group-last-one', 'filter-remove-group-next', 'filter-remove-group-prev', 'filter-remove-last-one', 'filter-remove-next', 'filter-remove-prev', 'filter-remove-skips-tags', 'filter-renew-group', 'filter-renew-next', 'filter-renew-same', 'sort-gone-all', 'sort-gone-field-prev', 'sort-gone-next', 'sort-gone-open', 'sort-remove-last-one', 'sort-remove-next', 'sort-remove-prev'],
+    apply: (src) => replaceOnce(src, /if \(!item \|\| !body\) return/, 'if (item) return'),
+  },
+  {
+    id: 'panel-gone-lands-on-remove',
+    what: '從外面拿掉時一律落在刪除鈕(使用者在欄位上,再按一下就刪錯)',
+    file: PANEL_REMOVAL,
+    expectRed: ['filter-gone-conjunction', 'filter-gone-field', 'filter-gone-field-prev', 'filter-gone-group', 'filter-gone-group-conjunction', 'filter-gone-in-group', 'filter-gone-next-empty-group', 'filter-renew-same', 'sort-gone-field-prev', 'sort-gone-open'],
+    apply: (src) => replaceOnce(src, /const field = !onRemove && /, 'const field = false && '),
+  },
+  {
+    id: 'panel-gone-crosses-group',
+    what: '面板裡不分群組:一律在整個面板裡找下一條的垃圾桶',
+    file: PANEL_REMOVAL,
+    expectRed: ['filter-gone-group-prev', 'filter-gone-in-group', 'filter-gone-last-in-group', 'filter-gone-next-empty-group', 'filter-nested-remove-last-in-group', 'filter-nested-remove-stays-in-group', 'filter-remove-group-prev'],
+    apply: (src) => replaceOnce(replaceOnce(src, /const box = item\.closest<HTMLElement>\(BOX\)/, 'const box = null'), /body\.querySelector\(BOX\) \? GROUP : ROW/, 'ROW'),
+  },
+  {
+    id: 'panel-gone-steals-focus',
+    what: '拿掉的是別條也搬焦點',
+    file: PANEL_REMOVAL,
+    expectRed: ['filter-gone-other', 'filter-nested-remove-next', 'filter-remove-group-next', 'filter-remove-skips-tags', 'filter-renew-next', 'sort-reset-click-focus'],
+    apply: (src) => replaceOnce(src, /relayDetachingItem\(item, \(\) => \[\], body, (\(\) => \{[\s\S]*?\n {6}\}), \{ preventScroll: !onRemove \}\)/, 'const landing = $1; queueMicrotask(() => landing()?.focus())'),
+  },
+  {
+    id: 'panel-renew-lands-first',
+    what: '整份換了編號、原本的一條都不剩時接到第一條(修前)',
+    file: PANEL_REMOVAL,
+    expectRed: ['filter-renew-group', 'filter-renew-next', 'filter-renew-same'],
+    apply: (src) => replaceOnce(src, /order\.some\(\(el\) => el\.isConnected\) \? (before\.filter\(\(el\) => el\.isConnected\)\.length) : before\.length/, '$1'),
+  },
+  {
+    id: 'panel-gone-lands-on-conjunction',
+    what: '落點把「且 / 或」當成那一條的欄位',
+    file: PANEL_REMOVAL,
+    expectRed: ['filter-gone-field-prev'],
+    apply: (src) => replaceOnce(src, / > :not\(\[data-panel-conjunction\]\)/, ''),
+  },
+  {
+    id: 'panel-gone-conjunction-lost',
+    what: '第一條從外面拿掉、第二條的「且 / 或」跟著不見時不管焦點',
+    file: FILTER_GROUP,
+    expectRed: ['filter-gone-conjunction', 'filter-gone-group-conjunction'],
+    apply: (src) => replaceOnce(src, /usePanelRemovalRelay\(ref\)(\n  return <div ref=\{ref\} \{\.\.\.props\})/, '$1'),
+  },
+  {
+    id: 'vis-gone-no-relay',
+    what: '修前:可排序清單的一列從外面拿掉時不管焦點',
+    file: 'components/SortableList/sortable-list.tsx',
+    expectRed: ['vis-gone-all', 'vis-gone-next', 'vis-gone-prev'],
+    apply: (src) => replaceOnce(src, /if \(row && list\) relayDetachingItem/, 'if (row && !list) relayDetachingItem'),
   },
   {
     id: 'eval-empty-array-is-value',
@@ -698,7 +819,7 @@ const MUTANTS = [
     what: '修前:條件沒帶 datePrecision 就比字串,不看欄定義',
     file: TREE,
     expectRed: ['eval-date-no-precision'],
-    apply: (src) => replaceOnce(src, /const c = columns \? withColumnDateFields\(child, columns\) : child/, 'const c = child'),
+    apply: (src) => replaceOnce(src, /const c = known \? known\.filled : child/, 'const c = child'),
   },
   {
     id: 'eval-date-by-looks',
@@ -713,6 +834,77 @@ const MUTANTS = [
     file: 'components/DataTable/lib/column-sorting.ts',
     expectRed: ['eval-date-local-day'],
     apply: (src) => replaceOnce(src, /new Date\(\/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\/\.test\(value\) \? `\$\{value\}T00:00:00` : value\)/, 'new Date(value)'),
+  },
+  {
+    id: 'filter-cells-fixed',
+    what: '修前:欄位 160 不讓,值不夠寬,「介於」的兩個日期被截',
+    file: FILTER_GROUP,
+    expectRed: ['filter-cells-range-fits', 'filter-w-narrow', 'filter-w-narrow-nested'],
+    apply: (src) => replaceOnce(src, /const FIELD_MIN = '6\.625rem'/, "const FIELD_MIN = '10rem'"),
+  },
+  {
+    id: 'filter-operator-keeps-width',
+    what: '條件 120 不讓:最窄的面板裡,值少 4px',
+    file: FILTER_GROUP,
+    expectRed: ['filter-cells-range-fits', 'filter-w-narrow', 'filter-w-narrow-nested'],
+    apply: (src) => replaceOnce(src, /const OPERATOR_MIN = '7\.25rem'/, "const OPERATOR_MIN = '7.5rem'"),
+  },
+  {
+    id: 'filter-value-fit-too-wide',
+    what: '值照日期區間間距 12 時的 258 拿:寬鬆密度的英文「Due date」差 3px 被截',
+    file: FILTER_GROUP,
+    expectRed: ['filter-cells-range-fits'],
+    apply: (src) => replaceOnce(src, /const VALUE_FIT = '15\.375rem'/, "const VALUE_FIT = '16.125rem'"),
+  },
+  {
+    id: 'filter-conjunction-fixed-width',
+    what: '修前:「且 / 或」那一欄固定 80',
+    file: FILTER_GROUP,
+    expectRed: ['filter-cells-range-fits'],
+    apply: (src) => replaceOnce(src, /\{ maxWidth: '5rem', /, "{ width: '5rem', "),
+  },
+  {
+    id: 'filter-conjunction-own-text',
+    what: '「且 / 或」那一欄照自己那一列的字寬:每一列不一樣寬',
+    file: FILTER_GROUP,
+    expectRed: ['filter-cells-aligned', 'filter-cells-switch', 'filter-w-narrow', 'filter-w-narrow-nested', 'filter-w-rows-scroll-only'],
+    apply: (src) => replaceOnce(src, /data-fit=\{[^}]*\}\\n\$\{[^}]*\}`\}/, "data-fit=\"\""),
+  },
+  {
+    id: 'filter-where-stretches-column',
+    what: '「當」的字也撐開那一欄:換成較寬的字時第一列不齊',
+    file: FILTER_GROUP,
+    expectRed: ['filter-cells-aligned'],
+    apply: (src) => replaceOnce(src, /className="w-0 whitespace-nowrap"/, 'className="whitespace-nowrap"'),
+  },
+  {
+    id: 'filter-cells-by-condition',
+    what: '只有「介於」那一條讓寬:各條對不齊,換條件欄位就跳',
+    file: FILTER_GROUP,
+    expectRed: ['filter-cells-aligned', 'filter-cells-switch'],
+    apply: (src) => replaceOnce(src, /\['--filter-tracks' as string\]: layout\[/, "['--filter-tracks' as string]: filterRowLayout([condition], filterableColumns)["),
+  },
+  {
+    id: 'filter-cells-always-range',
+    what: '沒有「介於」也換排法:平常的欄位名跟著變窄',
+    file: FILTER_GROUP,
+    expectRed: ['filter-cells-plain', 'filter-cells-switch', 'filter-w-narrow', 'filter-w-narrow-nested'],
+    apply: (src) => replaceOnce(src, /\? RANGE_LAYOUT : PLAIN_LAYOUT/, '? RANGE_LAYOUT : RANGE_LAYOUT'),
+  },
+  {
+    id: 'filter-cells-switch-remounts',
+    what: '換排法時整組重新掛上,焦點掉了',
+    file: FILTER_GROUP,
+    expectRed: ['filter-cells-switch'],
+    apply: (src) => replaceOnce(src, /<FieldControlGroup width="fill"/, '<FieldControlGroup key={layout.tracks} width="fill"'),
+  },
+  {
+    id: 'filter-cells-gap',
+    what: '格子沒有撐滿軌道:往左疊框線後右邊空 1px',
+    file: FILTER_GROUP,
+    // 每一列的條件與值都少 1px:量寬的四列都看得到,剛好放得下的「含其中之一」也被截
+    expectRed: ['filter-cells-aligned', 'filter-cells-plain', 'filter-cells-range-fits', 'filter-cells-switch', 'filter-w-narrow', 'filter-w-narrow-nested'],
+    apply: (src) => replaceOnce(src, /const CELL = '!w-auto !min-w-0'/, "const CELL = '!min-w-0'"),
   },
   {
     id: 'filter-time-column-listed',
@@ -749,6 +941,41 @@ const MUTANTS = [
     expectRed: ['eval-empty-list-value'],
     apply: (src) => replaceOnce(src, COMPLETE_VALUE, "return c.value !== '' && c.value !== null && c.value !== undefined"),
   },
+  {
+    id: 'path-filter-one-name',
+    what: '修前:篩選面板只認自己交出來的欄名,表格的 owner_name 顯示空白、帶不進來',
+    file: FILTER_GROUP,
+    expectRed: ['path-filter-saved', 'path-filter-prefill'],
+    apply: (src) => replaceOnce(src, / \?\? columns\.find\(\(c\) => c\.tableId === field\)/, ''),
+  },
+  {
+    id: 'path-prefill-renames',
+    what: '欄頭選單帶進來的欄名原樣交出去(同一欄有時叫 owner.name、有時叫 owner_name)',
+    file: FILTER,
+    expectRed: ['path-filter-prefill'],
+    apply: (src) => replaceOnce(src, /field: colInfo\.id,/, 'field: prefilledColumnId,'),
+  },
+  {
+    id: 'path-sort-unknown-id',
+    what: '修前:排序面板交出 owner.name,表格不認、按了不會排',
+    file: SORT,
+    expectRed: ['path-sort-ids', 'path-sort-both'], // 面板只認 owner.name:存過的 owner_name 變成認不出的第二列
+    apply: (src) => replaceOnce(src, /const id = getTableColumnId\(col\)/, 'const id = (void getTableColumnId, getColumnId(col))'),
+  },
+  {
+    id: 'path-sort-saved-blank',
+    what: '存過的 owner.name 在排序面板認不出是哪一欄',
+    file: SORT,
+    expectRed: ['path-sort-saved', 'path-sort-both'],
+    apply: (src) => replaceOnce(src, /if \(sorting\.every\(\(s\) => known\(s\.id\)\)\) return sorting/, 'if (sorting.length) return sorting'),
+  },
+  {
+    id: 'path-sort-twice',
+    what: '同一欄的兩個名字都存過時,排序面板列出兩個「負責人」',
+    file: SORT,
+    expectRed: ['path-sort-both'],
+    apply: (src) => replaceOnce(src, /id !== s\.id && sorting\.some\(\(other\) => other\.id === id\) \? \[\] : /, ''),
+  },
 ]
 
 const HARNESS = `
@@ -768,6 +995,9 @@ const SORT_COLS = [
   { accessorKey: 'dueDate', header: '到期日' },
   { accessorKey: 'updatedAt', header: '更新時間' },
 ]
+// 巢狀路徑沒給 id:面板與欄定義寫 owner.name,表格認 owner_name
+const PATH_COLS = [{ accessorKey: 'name', header: '名稱', meta: { type: 'string', filterable: true } }, { accessorKey: 'owner.name', header: '負責人', meta: { type: 'string', filterable: true } }]
+const PATH_COND = (id, field) => ({ kind: 'cond', id, field, op: 'contains', value: '林' })
 const SAVED_SORT = [{ id: 'priority', desc: true }, { id: 'dueDate', desc: false }]
 const FILTER_COLS = [
   { accessorKey: 'name', header: '名稱', meta: { type: 'string', filterable: true } },
@@ -786,10 +1016,14 @@ const NESTED_FILTER = { mode: 'nested', conjunction: 'and', children: [{ kind: '
 const NAME_COND = (id) => ({ kind: 'cond', id, field: 'name', op: 'contains', value: id })
 const FLAT = (...ids) => ({ mode: 'flat', conjunction: 'and', children: ids.map(NAME_COND) })
 const NESTED = (...groups) => ({ mode: 'nested', conjunction: 'and', children: groups.map((ids, i) => ({ kind: 'group', id: 'g' + i, conjunction: 'or', children: ids.map(NAME_COND) })) })
-// (6) 手機寬:每一種欄型 × 每一個運算子各一條(日期另有含時間的一欄);值留空 = 剛選好欄位、還沒填
+// (6) 視窗縮窄:每一種欄型 × 每一個運算子各一條(日期另有含時間的一欄);值留空 = 剛選好欄位、還沒填
 const EVERY_OP_COLS = [...Object.keys(OPERATOR_REGISTRY).map((type) => ({ accessorKey: type, header: type, meta: { type, filterable: true } })),
   { accessorKey: 'datetime', header: 'datetime', meta: { type: 'date', includeTime: true, filterable: true } }]
 const EVERY_OP = EVERY_OP_COLS.flatMap(({ accessorKey, meta }) => OPERATOR_REGISTRY[meta.type].map(({ op }) => ({ kind: 'cond', id: accessorKey + ':' + op, field: accessorKey, op, value: '' })))
+const RANGE = [{ kind: 'cond', id: 'r1', field: 'date', op: 'is_between', value: ['2020-02-02', '2020-02-02'] }, { kind: 'cond', id: 'r2', field: 'multiSelect', op: 'has_any_of', value: [] }]
+const NAME_LIKE = { kind: 'cond', id: 'r3', field: 'string', op: 'contains', value: '客訴' }
+const EN_COLS = EVERY_OP_COLS.map((c) => (c.accessorKey === 'date' ? { ...c, header: 'Due date' } : c))
+const EN_CONJUNCTION = { where: 'Where', and: 'And', or: 'Or', operatorLabels: { is_between: 'is between' } }
 // (9) 篩選求值:回傳命中的列名
 window.__matched = (tree, rows, meta) => { const columns = meta && [{ id: 'v', meta }]; return rows.filter((row) => evaluateTree(tree, row, columns)).map((row) => row.row) }
 window.__everyOp = EVERY_OP.map((c) => c.id)
@@ -828,6 +1062,11 @@ const SCENES = {
   'filter-first':         { panel: 'filter', value: EMPTY_FILTER },
   'filter-first-nested':  { panel: 'filter', value: { ...EMPTY_FILTER, mode: 'nested' } },
   'filter-first-prefill': { panel: 'filter', value: EMPTY_FILTER, prefill: 'category' },
+  'path-filter':  { panel: 'filter', cols: PATH_COLS, value: { mode: 'flat', conjunction: 'and', children: [PATH_COND('p1', 'owner.name'), PATH_COND('p2', 'owner_name')] } },
+  'path-prefill': { panel: 'filter', cols: PATH_COLS, value: { mode: 'flat', conjunction: 'and', children: [PATH_COND('p1', 'name')] }, prefill: 'owner_name' },
+  'path-sort':    { panel: 'sort', cols: PATH_COLS, value: [{ id: 'owner.name', desc: false }] },
+  'path-sort-both': { panel: 'sort', cols: PATH_COLS, value: [{ id: 'owner.name', desc: false }, { id: 'name', desc: false }, { id: 'owner_name', desc: true }] },
+  'path-sort-new': { panel: 'sort', cols: PATH_COLS.slice(1), value: [] },
   // 之前存下來、用了只有時間的欄的條件
   'filter-saved-time': { panel: 'filter', value: { mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: 'c0', field: 'standup', op: 'is_set', value: '' }] } },
   // 之前存下來的條件用了後來關掉篩選的欄;第三條用一般的欄,量它的欄位清單
@@ -885,6 +1124,20 @@ const SCENES = {
   'filter-w-min':            { panel: 'filter', value: MODIFIED_FILTER, w: { minWidth: 700 } },
   'filter-w-every-op':        { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: EVERY_OP } },
   'filter-w-every-op-nested': { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'or', children: EVERY_OP }] } },
+  // 日期「介於」兩端都填好(2020-02-02 = 2020–2030 最寬的一天)+ 多選的預設條件;-en = 「且 / 或」換成英文
+  // 每一種運算子,拿掉兩個日期的那兩個 = 平常的寬
+  'filter-w-plain':        { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: EVERY_OP.filter((c) => c.op !== 'is_between') } },
+  'filter-w-plain-nested': { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'or', children: EVERY_OP.filter((c) => c.op !== 'is_between') }] } },
+  // 兩個群組,日期那一條在第二個
+  'filter-switch': { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'nested', conjunction: 'and', children: [
+    { kind: 'group', id: 'g1', conjunction: 'and', children: [NAME_COND('甲')] }, { kind: 'group', id: 'g2', conjunction: 'and', children: [{ kind: 'cond', id: 'd', field: 'date', op: 'is', value: '2026-03-12' }, NAME_COND('乙')] }] } },
+  'filter-range':           { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: RANGE } },
+  'filter-range-narrow':    { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: RANGE }, w: { width: 560 } },
+  'filter-range-nested':    { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'and', children: RANGE }] } },
+  'filter-range-en':        { panel: 'filter', cols: EN_COLS, value: { mode: 'flat', conjunction: 'and', children: RANGE }, labels: EN_CONJUNCTION },
+  'filter-range-nested-en': { panel: 'filter', cols: EN_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'and', children: RANGE }] }, labels: EN_CONJUNCTION },
+  // 第一列的「當」換成比「且 / 或」寬的字(三條:「當」、下拉、唯讀的「且」)
+  'filter-range-wide-where': { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: [...RANGE, NAME_LIKE] }, labels: { where: '符合條件' } },
   'vis-w-default': { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS },
   'vis-w-param':   { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS, w: { width: 360 } },
   'vis-w-floor':   { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS, w: { width: 120 } },
@@ -905,8 +1158,12 @@ function Panel({ scene }) {
   // 欄位顯示面板:columnOrder + onColumnOrderChange 必填 → 一律接上(場景沒寫 = columns 定義順序)
   const [order, setOrder] = React.useState(s.order ?? (s.cols || VIS_COLS).map((c) => c.id))
   window.__value = () => JSON.stringify(value)
+  // 從外面拿掉(存好的檢視、別人改的):不經過面板自己的刪除鈕
+  window.__gone = (ids, renew) => setValue((v) => { const keep = (list) => list.filter((x) => !ids.includes(x.id)).map((x) => ({ ...x, id: renew ? '2-' + x.id : x.id, ...(x.children && { children: keep(x.children) }) })); return Array.isArray(v) ? keep(v) : { ...v, children: keep(v.children) } })
   window.__order = () => JSON.stringify(order)
   const [prefill, setPrefill] = React.useState(s.prefill)
+  const [visCols, setVisCols] = React.useState(s.cols || VIS_COLS)
+  window.__dropCols = (ids) => setVisCols((cols) => cols.filter((c) => !ids.includes(c.id)))
   const sent = React.useRef(0)
   window.__sent = () => sent.current
   const extra = { ...(s.clearable === false ? { clearable: false } : {}), ...(s.w || {}) }
@@ -924,11 +1181,11 @@ function Panel({ scene }) {
     return <PopoverBody><p data-scene-ready>團隊會議</p><p>公司活動</p></PopoverBody>
   }
   if (s.panel === 'vis') {
-    return <DataTableColumnVisibilityPanel className="w-72" columns={s.cols || VIS_COLS} visibility={value} onVisibilityChange={setValue}
+    return <DataTableColumnVisibilityPanel className="w-72" columns={visCols} visibility={value} onVisibilityChange={setValue}
       columnOrder={order} onColumnOrderChange={setOrder} defaultVisibility={s.def} defaultColumnOrder={s.defOrder} lockedIds={s.locked} labels={s.labels} {...(s.w || {})} />
   }
-  if (s.panel === 'sort') return <DataTableSortManager columns={SORT_COLS} sorting={value} onSortingChange={setValue} defaultSorting={s.def} labels={s.labels} {...extra} />
-  return <DataTableFilterPanel columns={s.cols || FILTER_COLS} value={value} onChange={(next) => { sent.current += 1; setValue(next) }} defaultValue={s.def} maxConditions={s.maxConditions}
+  if (s.panel === 'sort') return <DataTableSortManager columns={s.cols || SORT_COLS} sorting={value} onSortingChange={setValue} defaultSorting={s.def} labels={s.labels} {...extra} />
+  return <DataTableFilterPanel labels={s.labels} columns={s.cols || FILTER_COLS} value={value} onChange={(next) => { sent.current += 1; setValue(next) }} defaultValue={s.def} maxConditions={s.maxConditions}
     prefilledColumnId={prefill} onPrefillConsumed={() => setPrefill(undefined)} {...extra} />
 }
 
@@ -987,12 +1244,48 @@ window.__probeWidth = () => {
     flexCell: flexCell == null ? null : r2(flexCell),
   }
 }
+/** (6) 三格的寬:「且 / 或」欄的寬;每一條的格子左緣(從那一排的左緣算起)與寬、格子之間差多少(共用一道框線 = -1)、最後一格離那一排右緣多少;texts = 會截字的每一層 */
+window.__probeCells = () => [...document.querySelectorAll('#scene-host [data-panel-row-remove]')].map((remove) => {
+  const r2 = (n) => Math.round(n * 100) / 100
+  const line = remove.previousElementSibling, label = line.previousElementSibling
+  const b = line.getBoundingClientRect(), cells = [...line.children].map((el) => el.getBoundingClientRect())
+  return {
+    cells: cells.map((c) => [r2(c.left - b.left), r2(c.width)]),
+    seams: cells.slice(1).map((c, i) => r2(c.left - cells[i].right)),
+    rest: r2(b.right - cells.at(-1).right),
+    label: r2(label.getBoundingClientRect().width),
+    labelHeight: r2(Math.max(0, ...[...label.querySelectorAll('span:not([aria-hidden])')].filter((el) => el.textContent.trim() && !el.querySelector('*')).map((el) => el.getBoundingClientRect().height))),
+    texts: [...label.querySelectorAll('*'), ...line.querySelectorAll('*')].filter((el) => getComputedStyle(el).textOverflow === 'ellipsis').map((el) => { const range = document.createRange(); range.selectNodeContents(el); return { text: el.textContent, has: r2(el.getBoundingClientRect().width), needs: r2(range.getBoundingClientRect().width) } }),
+  }
+})
+/** 篩選面板誰在左右捲:條件列自己的那一層;沒有那一層(弄壞對照)= 面板主體 */
+window.__rowsScroller = () => { const body = document.querySelector('#scene-host [data-slot="surface-body"]'); return body?.querySelector('[data-panel-rows]')?.closest('[data-radix-scroll-area-viewport]') ?? body }
+/** 條件列捲在 to 的時候:標題、×、「加篩選 / 清除全部」的左右與上下位置,那一排貼不貼齊主體內距、離最後一條多遠 */
+window.__probeRowsFixed = async (to) => {
+  const host = document.getElementById('scene-host'), body = host.querySelector('[data-slot="surface-body"]'), scroller = window.__rowsScroller()
+  body.scrollTop = body.scrollHeight
+  scroller.scrollLeft = to
+  scroller.scrollTop = 1e4
+  for (let i = 0; i < 2; i++) await new Promise((next) => requestAnimationFrame(next))
+  const r = (n) => Math.round(n * 100) / 100, box = (el) => { const b = el.getBoundingClientRect(); return [r(b.left), r(b.right), r(b.top)] }
+  const cs = getComputedStyle(body), edge = body.getBoundingClientRect(), buttons = [...host.querySelectorAll('[data-panel-add-row] button')], last = [...body.querySelectorAll('[data-panel-row-remove]')].at(-1)
+  const group = last.closest('[data-panel-filter-group]') ?? last
+  return {
+    at: r(scroller.scrollLeft), room: scroller.scrollWidth - scroller.clientWidth, bodyRoom: body.scrollWidth - body.clientWidth, down: scroller === body ? 0 : Math.max(scroller.scrollTop, scroller.scrollHeight - scroller.clientHeight), stop: scroller.hasAttribute('tabindex'),
+    fixed: [...host.querySelectorAll('[data-slot="surface-header"] :is(h1, h2, h3, button)'), ...buttons].map(box),
+    left: r(buttons[0].getBoundingClientRect().left - edge.left - body.clientLeft - parseFloat(cs.paddingLeft)),
+    right: r(edge.left + body.clientLeft + body.clientWidth - parseFloat(cs.paddingRight) - buttons.at(-1).getBoundingClientRect().right),
+    rowsRight: r(buttons.at(-1).getBoundingClientRect().right - group.getBoundingClientRect().right),
+    gap: r(buttons[0].getBoundingClientRect().top - group.getBoundingClientRect().bottom), tight: parseFloat(cs.rowGap),
+  }
+}
 /** 篩選面板的每一條條件:捲到最右、把那一列捲進畫面,量值欄多寬、值欄與刪除鈕的正中間點到的是不是自己、刪除鈕有沒有跑出群組的灰底 */
 window.__probeFilterRows = () => {
   const host = document.getElementById('scene-host')
   // 不靠 data-popover-body 找:有一個突變就是拿掉那個標記(filter-body-unmarked),靠它會變成量不到、不是紅
   const body = host?.querySelector('[data-slot="surface-body"]')
   if (!body) return null
+  const scroller = window.__rowsScroller()
   const hitsSelf = (el) => {
     const b = el.getBoundingClientRect()
     const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
@@ -1001,7 +1294,8 @@ window.__probeFilterRows = () => {
   return [...body.querySelectorAll('[data-panel-row-remove]')].map((remove) => {
     const row = remove.parentElement
     const cells = [...remove.previousElementSibling.children]
-    body.scrollTo(body.scrollWidth, body.scrollTop + row.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientHeight / 2)
+    body.scrollTop += row.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientHeight / 2
+    scroller.scrollLeft = scroller.scrollWidth
     const group = remove.closest('[data-panel-filter-group]')
     return {
       cells: cells.length,
@@ -1010,8 +1304,18 @@ window.__probeFilterRows = () => {
       removeHit: hitsSelf(remove),
       outsideGroup: group ? remove.getBoundingClientRect().right > group.getBoundingClientRect().right : false,
       rowMin: getComputedStyle(group ? group.parentElement : row).minWidth,
+      widths: [row.firstElementChild, ...cells].map((el) => Math.round(el.getBoundingClientRect().width * 100) / 100),
+      sideways: scroller.scrollWidth - scroller.clientWidth,
     }
   })
+}
+/** 篩選面板主體:焦點停著的控件連同焦點框(外擴 2 + 線寬 2),左右各被切掉幾 px;焦點不在主體裡 = null */
+window.__probeFocusCut = async () => {
+  const body = window.__rowsScroller(), el = document.activeElement
+  if (!body?.contains(el) || el === body) return null
+  for (let last = NaN, same = 0; same < 4; last = body.scrollLeft) { await new Promise((next) => requestAnimationFrame(next)); same = body.scrollLeft === last ? same + 1 : 0 }
+  const left = body.getBoundingClientRect().left + body.clientLeft, b = el.getBoundingClientRect(), ring = getComputedStyle(el).outlineStyle === 'none' ? 0 : 4
+  return { who: el.getAttribute('aria-label') ?? el.textContent.slice(0, 12), remove: el.hasAttribute('data-panel-row-remove'), cut: Math.round(Math.max(0, left - b.left + ring, b.right + ring - left - body.clientWidth) * 100) / 100 }
 }
 window.__probe = () => {
   const host = document.getElementById('scene-host')
@@ -1054,16 +1358,22 @@ window.__probe = () => {
 }
 /** (8) 面板裡每一顆刪除鈕(垃圾桶圖示:每一條的、「移除空群組」),由上到下 */
 const removers = () => [...document.querySelectorAll('#scene-host button')].filter((b) => hasIcon(b, /lucide-trash/))
+const rowField = (remove) => [...remove.parentElement.querySelectorAll('[role="combobox"]')].find((el) => !el.closest('[data-panel-conjunction]'))
+const conjunctions = () => [...document.querySelectorAll('#scene-host [data-panel-conjunction] [role="combobox"]')]
+/** 第 i 顆「且 / 或」下拉 */
+window.__markConjunction = (i) => { const el = conjunctions()[i]; if (!el) return false; el.setAttribute('data-press-target', ''); return true }
+/** 第 i 條的欄位下拉(__markRemover 是刪除鈕) */
+window.__markField = (i) => { const el = removers()[i]; if (!el) return false; rowField(el).setAttribute('data-press-target', ''); return true }
 window.__markRemover = (i) => { const el = removers()[i]; if (!el) return false; el.setAttribute('data-press-target', ''); return true }
 window.__removal = () => {
   const active = document.activeElement
   const host = document.getElementById('scene-host')
-  const at = removers().indexOf(active)
+  const at = removers().indexOf(active), field = removers().findIndex((remove) => active && rowField(remove) === active)
   const groups = [...host.querySelectorAll('[data-panel-filter-group]')]
   const group = groups.findIndex((g) => g.contains(active))
   return {
     count: removers().length,
-    focus: !active || active === document.body ? 'body' : at >= 0 ? 'remover ' + at
+    focus: !active || active === document.body ? 'body' : at >= 0 ? 'remover ' + at : field >= 0 ? 'field ' + field
       : active === host.querySelector('[data-panel-add-row] button') ? 'add'
       : group >= 0 && hasIcon(active, /lucide-plus/) ? 'group-add ' + group : (active.getAttribute('aria-label') || active.textContent || active.tagName).slice(0, 20),
   }
@@ -1101,9 +1411,10 @@ window.__probeLanding = () => {
   const search = host.querySelector('input')
   const tabbable = (el) => el.tabIndex >= 0 && !el.disabled && el.getAttribute('aria-disabled') !== 'true' && el.getClientRects().length > 0
   const firstBody = body ? [...body.querySelectorAll('button, input, select, textarea, [role="combobox"]')].find(tabbable) || null : null
+  const firstField = body ? [...body.querySelectorAll('input, select, textarea, [role="combobox"]')].find(tabbable) || null : null
   const name = (el) => (el ? (el.getAttribute('aria-label') || (el.textContent || '').trim() || el.tagName).slice(0, 20) : null)
   return {
-    where: !a || a === document.body ? 'document-body' : header && header.contains(a) ? 'header' : a === search ? 'search' : a === firstBody ? 'body-first' : host.contains(a) ? 'other' : 'outside',
+    where: !a || a === document.body ? 'document-body' : header && header.contains(a) ? 'header' : a === search ? 'search' : a === firstBody ? 'body-first' : a === firstField ? 'body-field' : host.contains(a) ? 'other' : 'outside',
     active: name(a), firstBody: name(firstBody),
   }
 }
@@ -1569,9 +1880,88 @@ async function runChecks(page) {
     if (!rows?.length) throw new InstrumentError(`寬度場景 ${name}:量不到條件列`)
     return rows
   }
-  const roomy = [...await filterRows('filter-w-floor'), ...await filterRows('filter-w-nested-default')]
+  // 兩種排法都量:有「介於」的(every-op)與平常的
+  const roomy = [...await filterRows('filter-w-floor'), ...await filterRows('filter-w-nested-default'), ...await filterRows('filter-w-every-op'), ...await filterRows('filter-w-every-op-nested')]
   check('filter-w-row-free', 'contract', '視窗放得下篩選面板的下限時,條件列與群組不設最窄寬', roomy.every((r) => r.rowMin === '0px'), roomy.map((r) => r.rowMin))
-  // 390px 寬(手機):面板跟著視窗縮、條件列不縮,在面板裡左右捲
+  // 「含其中之一」、「且 / 或」放不放得下看中文字寬:先確認中文真的由中文字型畫(BL-276)
+  const font = await probeCjkFont(page)
+  if (!font.ok) throw new InstrumentError(describeCjkFont(font))
+  // 三格的寬:值先拿夠,每一條同一組寬
+  const cellsOf = async (name) => { await scene(name); return page.evaluate(() => window.__probeCells()) }
+  // 英數字的字寬隨機器裝的字型變(DS 不帶字型):CI 的預設字型比設計用的寬,「Due date」就放不下 —— 那是機器的字型,不是版面。
+  // 這一段自己掛固定的字型檔,字寬不取整,每台機器都一樣;數字與字母各自縮放到設計用的那組寬(「三格的寬」:一個日期 82、「Due date」60、「is between」71、「And」27 以內)
+  const latin = await page.evaluate(async (data) => {
+    const faces = [['U+2F-39', '109%'], ['U+20-2E,U+3A-7E', '102.5%']].map(([unicodeRange, sizeAdjust]) => new FontFace('Roboto', `url(data:font/woff2;base64,${data})`, { weight: '100 900', unicodeRange, sizeAdjust }))
+    for (const face of faces) document.fonts.add(await face.load())
+    const style = document.createElement('style')
+    style.textContent = '*{text-rendering:geometricPrecision!important}'
+    document.head.append(style)
+    window.__fixedLatinOff = () => { for (const face of faces) document.fonts.delete(face); style.remove() }
+    const width = (text) => { const el = document.createElement('span'); el.className = 'text-body'; el.style.cssText = 'position:absolute;white-space:nowrap'; el.textContent = text; document.body.append(el); const w = el.getBoundingClientRect().width; el.remove(); return Math.round(w * 100) / 100 }
+    return Object.fromEntries(['2020/02/02', 'Due date', 'is between', 'And'].map((text) => [text, width(text)]))
+  }, wideTestFont())
+  const LATIN = { '2020/02/02': 81.84, 'Due date': 58.6, 'is between': 70.42, And: 26.99 }
+  if (Object.entries(LATIN).some(([text, w]) => Math.abs(latin[text] - w) > 0.3)) throw new InstrumentError(`固定的英數字型沒有套上:要 ${JSON.stringify(LATIN)},量到 ${JSON.stringify(latin)}`)
+  const cut = []
+  try {
+    for (const density of ['md', 'lg']) {
+      await page.evaluate((d) => document.documentElement.setAttribute('data-density', d), density)
+      for (const [name, words] of [['filter-range', ['且', '含其中之一']], ['filter-range-nested', ['且', '含其中之一']], ['filter-range-en', ['And']], ['filter-range-nested-en', ['And']]]) {
+        const rows = await cellsOf(name)
+        const want = ['2020/02/02', ...words, ...(name.endsWith('-en') ? ['Due date', 'is between'] : [])]
+        const seen = rows.flatMap((r) => r.texts).filter((x) => want.includes(x.text))
+        if (want.some((t) => !seen.some((x) => x.text === t))) throw new InstrumentError(`寬度場景 ${name}(${density}):要量到 ${want.join('、')},實得 ${JSON.stringify(rows.map((r) => r.texts))}`)
+        // 比小數:整數的 clientWidth / scrollWidth 看不出半個像素
+        for (const x of seen) if (x.needs > x.has + 0.1) cut.push({ name, density, ...x, cells: rows[0].cells })
+      }
+      // 最窄的面板放不下兩個日期:「且 / 或」縮到剛好(比平常的 80 窄),欄位、條件都讓到底(106、116),剩下的全給值
+      const [{ label, cells: [field, operator] }] = await cellsOf('filter-range-narrow')
+      if (label > 79 || !near(field[1], 106) || !near(operator[1], 116)) cut.push({ name: 'filter-range-narrow', density, text: '「且 / 或」要比 80 窄,欄位、條件要是 106、116', label, cells: [field, operator] })
+    }
+  } finally {
+    await page.evaluate(() => { document.documentElement.removeAttribute('data-density'); window.__fixedLatinOff() })
+  }
+  check('filter-cells-range-fits', 'contract', '面板預設寬(平鋪、巢狀 × 標準、寬鬆密度 × 中文、英文的「且 / 或」):日期「介於」的兩個日期、「含其中之一」、「且 / 或」、「Due date」、「is between」都沒被截;最窄 560 時「且 / 或」縮到剛好、欄位 106、條件 116,其餘給值', cut.length === 0, cut.slice(0, 4))
+  const uneven = []
+  for (const sc of ['filter-w-every-op', 'filter-w-every-op-nested', 'filter-range-wide-where']) {
+    const rows = await cellsOf(sc)
+    if ((sc !== 'filter-range-wide-where' && !rows.some((r) => r.cells.length === 2)) || !rows.some((r) => r.cells.length === 3)) throw new InstrumentError(`寬度場景 ${sc}:要有值與沒有值的條件都有,量到 ${rows.length} 條`)
+    const { cells: [field, operator], label } = rows.find((r) => r.cells.length === 3)
+    const same = (a, b) => near(a[0], b[0]) && near(a[1], b[1])
+    rows.forEach((r, i) => {
+      const ok = near(r.label, label) && near(r.labelHeight, rows[1].labelHeight) && same(r.cells[0], field) && near(r.cells[1][0], operator[0]) && (r.cells.length === 2 || same(r.cells[1], operator)) && r.seams.every((x) => near(x, -1)) && near(r.rest, 0)
+      if (!ok) uneven.push({ sc, i, want: [field, operator, label], ...r, texts: undefined })
+    })
+  }
+  check('filter-cells-aligned', 'contract', '每一種欄型 × 每一個運算子(平鋪、巢狀):「且 / 或」欄、欄位、條件的左緣與寬都一樣,格子接著、排滿整排;沒有值的條件由條件那一格補滿;「當」換成較寬的字也對齊、不折行', uneven.length === 0, uneven.slice(0, 3))
+  // 平常(沒有「介於」):0.1.0-beta.167 的寬,每一條都是
+  const PLAIN = { label: 80, field: [0, 160], operator: [159, 120] }
+  const isPlain = (r) => near(r.label, PLAIN.label) && near(r.cells[0][0], 0) && near(r.cells[0][1], PLAIN.field[1]) && near(r.cells[1][0], PLAIN.operator[0]) && (r.cells.length === 2 || near(r.cells[1][1], PLAIN.operator[1])) && r.seams.every((x) => near(x, -1)) && near(r.rest, 0)
+  const changed = []
+  for (const sc of ['filter-w-plain', 'filter-w-plain-nested']) (await cellsOf(sc)).forEach((r, i) => { if (!isPlain(r)) changed.push({ sc, i, ...r, texts: undefined }) })
+  check('filter-cells-plain', 'contract', '面板裡沒有「介於」:每一種欄型 × 其餘每一個運算子(平鋪、巢狀)都是「且 / 或」80、欄位 160、條件 120,值拿剩下的(同 0.1.0-beta.167)', changed.length === 0, changed.slice(0, 3))
+  // 換成「介於」:每一格畫面記一次整個面板的寬
+  const before = await cellsOf('filter-switch')
+  await page.evaluate(() => {
+    window.__widths = []
+    const snap = () => { const w = JSON.stringify(window.__probeCells().map((r) => [r.label, r.cells[0][1], r.cells[1][1]])); if (window.__widths.at(-1) !== w) window.__widths.push(w); if (window.__widths) window.__raf = requestAnimationFrame(snap) }
+    snap()
+    document.querySelectorAll('#scene-host [data-panel-row-remove]')[1].previousElementSibling.children[1].setAttribute('data-switch-op', '')
+  })
+  await d.focus('[data-switch-op]')
+  await d.press('Enter')
+  await page.waitForSelector('[role="option"]')
+  const at = await page.evaluate(() => [...document.querySelectorAll('[role="option"]')].findIndex((o) => o.textContent.trim() === '介於'))
+  if (at < 0) throw new InstrumentError('(6) 日期欄的條件清單裡找不到「介於」')
+  await d.press('Home')
+  for (let i = 0; i < at; i++) await d.press('ArrowDown')
+  await d.press('Enter')
+  await page.waitForFunction(() => !document.querySelector('[role="option"]'))
+  const switched = await page.evaluate(() => { cancelAnimationFrame(window.__raf); return { widths: window.__widths.map((w) => JSON.parse(w)), focus: document.activeElement?.hasAttribute('data-switch-op') ?? false, op: JSON.parse(window.__value()).children[1].children[0].op } })
+  if (switched.op !== 'is_between') throw new InstrumentError(`(6) 沒換成「介於」,停在 ${switched.op}`)
+  const oneSet = (w) => w.every((x) => x.every((n, k) => near(n, w[0][k])))
+  check('filter-cells-switch', 'contract', '巢狀兩個群組,把其中一條換成「介於」→ 整個面板每一列同時換一次寬(中間沒有第三種),焦點留在條件下拉', before.every(isPlain) && switched.widths.length === 2 && switched.widths.every(oneSet) && switched.focus, switched)
+  // 桌機把視窗縮到 390px:面板跟著視窗縮、條件列不縮,在面板裡左右捲
   await page.setViewportSize({ width: 390, height: 800 })
   try {
     const { rootPx, everyOp } = await page.evaluate(() => ({ rootPx: parseFloat(getComputedStyle(document.documentElement).fontSize), everyOp: window.__everyOp }))
@@ -1584,10 +1974,87 @@ async function runChecks(page) {
       const bad = rows.map((r, i) => ({ op: everyOp[i], ...r })).filter((r) => !r.removeHit || r.outsideGroup || (r.value != null && (r.value < 7.5 * rootPx - 1 || !r.valueHit)))
       check(id, 'contract', `390px 寬,${title},每一種欄型 × 每一個運算子:值欄 ≥ 7.5rem(同下限的算式),捲到底時值欄與刪除鈕都點得到`, bad.length === 0, { rows: rows.length, bad: bad.length, sample: bad.slice(0, 4) })
     }
+    // 516、600:讓完還差 2、6px。2026-12-29 前這幾 px 吃進主體的右內距(跟「清除全部」不對齊),現在留住內距、可以捲那幾 px
+    // 沒有「介於」、視窗比面板下限窄:「且 / 或」縮到剛好 → 欄位讓到 106 → 條件讓到 116,值留 126,再不夠才左右捲(BL-927)
+    for (const [sc, id, title, all] of [
+      ['filter-w-plain', 'filter-w-narrow', '平鋪', { 390: 1, 492: 1, 516: 1, 524: 0, 540: 0, 572: 0, 591: 0 }],
+      ['filter-w-plain-nested', 'filter-w-narrow-nested', '巢狀', { 492: 1, 572: 1, 600: 1, 612: 0, 640: 0, 711: 0 }],
+    ]) {
+      const bad = []
+      for (const [width, mayScroll] of Object.entries(all)) {
+        await page.setViewportSize({ width: Number(width), height: 800 })
+        const rows = await filterRows(sc)
+        const three = rows.filter((r) => r.widths.length === 4).map((r) => r.widths)
+        const [label, field, operator, value] = three[0]
+        const ordered = value >= 126 - TOL && field >= 106 - TOL && operator >= 116 - TOL && label < 80 && (field > 106 + TOL || value <= 126 + TOL) && (field <= 106 + TOL || near(operator, 120)) && (value <= 126 + TOL || near(field, 160))
+        const aligned = rows.every((r) => near(r.widths[0], label) && near(r.widths[1], field)) && three.every((w) => w.every((n, i) => near(n, three[0][i])))
+        const scrolls = rows[0].sideways
+        if (!ordered || !aligned || rows.some((r) => !r.removeHit) || (scrolls > 0 && (!mayScroll || field > 106 + TOL || operator > 116 + TOL))) bad.push({ width, cells: three[0], ordered, aligned, scrolls })
+      }
+      check(id, 'contract', `視窗 ${Object.keys(all).join('、')}px,${title},沒有「介於」:三格照順序讓(欄位 160 → 106、條件 120 → 116、值留 126),讓完還不夠才左右捲,每一條上下對齊`, bad.length === 0, bad)
+    }
+    // 要左右捲時:鍵盤停到的控件連同焦點框都露完(瀏覽器對已經露出一截的不會捲);滑鼠點只露一截的輸入框,整排不動(BL-927)
+    const cut = []
+    let stops = 0, removes = 0
+    for (const [sc, width] of [['filter-w-plain', 390], ['filter-w-plain', 492], ['filter-w-plain-nested', 390], ['filter-w-plain-nested', 492], ['filter-w-every-op', 560]]) {
+      await page.setViewportSize({ width, height: 800 })
+      await scene(sc)
+      await d.focus('#scene-host [data-slot="surface-body"] [role="combobox"]')
+      const first = await page.evaluate(async () => ({ ...(await window.__probeFocusCut()), left: window.__rowsScroller().scrollLeft }))
+      if (first.left) cut.push({ sc, width, key: '第一格本來就看得完整,卻捲了', ...first })
+      for (const key of [...Array(9).fill('Tab'), ...Array(7).fill('Shift+Tab')]) {
+        await d.press(key)
+        const at = await page.evaluate(() => window.__probeFocusCut())
+        if (!at) throw new InstrumentError(`(6) ${sc} ${width}px:按 ${key} 之後焦點不在條件列裡`)
+        stops++
+        if (at.remove) removes++
+        if (at.cut > TOL) cut.push({ sc, width, key, ...at })
+      }
+    }
+    if (!removes) throw new InstrumentError('(6) 鍵盤沒有停到刪除鈕')
+    await page.setViewportSize({ width: 390, height: 800 })
+    await scene('filter-w-plain')
+    const half = await page.evaluate(() => {
+      const body = window.__rowsScroller(), input = [...body.querySelectorAll('[data-panel-row-remove]')].map((remove) => remove.previousElementSibling.children[2]?.querySelector('input:not([tabindex="-1"])')).find((el) => el?.getClientRects().length)
+      // 看得到的範圍 = 面板與外面每一層裁切的交集(面板可能比外層寬);捲到剛好露一半,點露出來那一截的正中間
+      const clips = [], b0 = input.getBoundingClientRect()
+      for (let el = input.parentElement; el; el = el.parentElement) if (getComputedStyle(el).overflowX !== 'visible') { const left = el.getBoundingClientRect().left + el.clientLeft; clips.push([left, left + el.clientWidth]) }
+      const left = Math.max(0, ...clips.map((c) => c[0])), right = Math.min(innerWidth, ...clips.map((c) => c[1]))
+      body.scrollLeft += Math.round(b0.left + b0.width / 2 - right)
+      const b = input.getBoundingClientRect(), from = Math.max(left, b.left), to = Math.min(right, b.right), x = (from + to) / 2, y = b.top + b.height / 2
+      return { x, y, wide: b.width, shown: to - from, cut: b.right - right, was: body.scrollLeft, hit: document.elementFromPoint(x, y) === input }
+    })
+    // 捲不出一半、或露出來的那一截點到的不是它 = 使用者點不到這個輸入框,這一列就是紅
+    const reachable = half.cut > TOL && half.shown > TOL && half.shown >= half.wide / 4 && half.hit
+    let jumped = null
+    if (reachable) {
+      await page.mouse.move(half.x, half.y)
+      await page.mouse.down()
+      jumped = await page.evaluate(async () => { for (let i = 0; i < 12; i++) await new Promise((next) => requestAnimationFrame(next)); return { left: window.__rowsScroller().scrollLeft, focus: document.activeElement?.tagName } })
+      await page.mouse.up()
+    }
+    check('filter-w-narrow-focus', 'contract', `窄視窗要左右捲時:鍵盤停到的每一個控件連同焦點框都露完(平鋪、巢狀、有「介於」,${stops} 站、刪除鈕 ${removes} 站);滑鼠點只露一截的輸入框,整排不動、焦點在輸入框`, cut.length === 0 && reachable && jumped?.focus === 'INPUT' && jumped.left === half.was, { cut: cut.slice(0, 4), half, jumped })
+    // 左右捲的只有條件列:標題與「加篩選 / 清除全部」那一排的位置跟沒捲時一樣,貼齊主體內距,離最後一條照原本的縫
+    const moved = []
+    for (const [sc, width] of [['filter-w-plain', 492], ['filter-w-plain', 516], ['filter-w-plain-nested', 492], ['filter-w-plain-nested', 540], ['filter-w-every-op', 540], ['filter-w-every-op-nested', 640]]) {
+      await page.setViewportSize({ width, height: 800 })
+      await scene(sc)
+      const rest = await page.evaluate(() => window.__probeRowsFixed(0)), end = await page.evaluate(() => window.__probeRowsFixed(1e4))
+      const same = JSON.stringify(rest.fixed) === JSON.stringify(end.fixed)
+      if (rest.at !== 0 || !(end.at > TOL) || !same || rest.down || end.down || end.bodyRoom || end.stop || Math.abs(rest.left) > TOL || Math.abs(rest.right) > TOL || Math.abs(end.rowsRight) > TOL || !near(rest.gap, rest.tight)) moved.push({ sc, width, rest, end })
+    }
+    // 條件列那一層只左右捲:直向是面板主體的事。放得下的寬也一樣(「介於」量字寬的那一格曾經往下凸 6px)
+    for (const [sc, width] of [['filter-w-plain', 1280], ['filter-w-every-op', 1280], ['filter-w-every-op-nested', 1280]]) {
+      await page.setViewportSize({ width, height: 800 })
+      await scene(sc)
+      const rest = await page.evaluate(() => window.__probeRowsFixed(0))
+      if (rest.down) moved.push({ sc, width, rest })
+    }
+    check('filter-w-rows-scroll-only', 'contract', '桌機把視窗縮窄到條件列放不下(平鋪 492 / 516,巢狀 492 / 540,有「介於」平鋪 540、巢狀 640):捲到最右時,標題、×、「加篩選 / 清除全部」跟沒捲時同一個位置;那一排左右貼齊主體內距、離最後一條照原本的縫,條件列(巢狀 = 群組框)右緣跟「清除全部」對齊;不多一個 Tab 停靠點;條件列那一層直向捲不動(含 1280 寬)', moved.length === 0, moved.slice(0, 2))
   } finally {
     await page.setViewportSize(VIEWPORT)
   }
-  // 375px 寬(手機):外層浮層、面板、標題列 × 全在視窗內,寬不超過「視窗 − 2rem」(+ 外層左右邊框)
+  // 視窗 375px 寬:外層浮層、面板、標題列 × 全在視窗內,寬不超過「視窗 − 2rem」(+ 外層左右邊框)
   await page.setViewportSize({ width: 375, height: 800 })
   try {
     for (const [sc, id, title] of [
@@ -1607,7 +2074,8 @@ async function runChecks(page) {
   // ── (7) 打開時焦點落點(2026-12-10,BL-386;popover.spec.md「A11y 預設」開啟焦點)──
   for (const [sc, id, want, title] of [
     ['vis-modified', 'vis-open-landing', 'search', '欄位顯示面板(有「恢復預設」)打開 → 焦點在常駐搜尋框(修前落清單第一列的拖曳把手)'],
-    ['sort-modified', 'sort-open-landing', 'body-first', '排序面板(有「恢復預設」)打開 → 焦點在 body 第一個控件(第一列拖曳把手),不在標題列'],
+    ['sort-modified', 'sort-open-landing', 'body-field', '排序面板(有「恢復預設」)打開 → 焦點在第一列的「排序欄位」(可以填的欄位優先,BL-1450),不停在它前面的拖曳把手、標題列'],
+    ['sort-empty', 'sort-empty-landing', 'body-first', '排序面板一條都沒有(有「恢復預設」)打開 → 沒有欄位可停,焦點在 body 的「加排序」,不在標題列'],
     ['filter-modified', 'filter-open-landing', 'body-first', '篩選面板(有「恢復預設」)打開 → 焦點在 body 第一個控件(第一列欄位下拉),不在標題列'],
   ]) {
     const ready = await scene(sc)
@@ -1620,7 +2088,7 @@ async function runChecks(page) {
   for (const [sc, id, sends, fields, title] of [
     ['filter-first', 'filter-first-landing', 1, [''], '篩選面板沒有條件、第一次打開 → 焦點在自動補上的第一列「篩選欄位」(修前落在「加篩選」)'],
     ['filter-first-nested', 'filter-first-nested-landing', 1, [''], '進階分組沒有條件、第一次打開 → 焦點在第一個群組第一列的「篩選欄位」'],
-    ['filter-first-prefill', 'filter-first-prefill-landing', 2, ['category'], '由儲存格帶入欄位、第一次打開 → 焦點在帶入的那一列「篩選欄位」'],
+    ['filter-first-prefill', 'filter-first-prefill-landing', 1, ['category'], '由儲存格帶入欄位、第一次打開 → 焦點在帶入的那一列「篩選欄位」,只送一次'],
   ]) {
     await scene(sc)
     const landing = await page.evaluate(() => window.__probeLanding())
@@ -1654,6 +2122,29 @@ async function runChecks(page) {
     const open = await page.evaluate(() => [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent.trim()))
     check('filter-no-closed-column', 'contract', '別的條件的欄位清單沒有關掉篩選的「代號」「備註」', open.includes('名稱') && open.includes('類別') && !open.includes('代號') && !open.includes('備註'), { open })
   }
+  // ── (11) 巢狀路徑沒給 id 的欄:面板交出 owner.name、表格認 owner_name ──
+  {
+    const fields = () => page.evaluate(() => [...document.querySelectorAll('[role="combobox"][aria-label="篩選欄位"]')].map((c) => c.textContent.trim()))
+    const sorted = () => page.evaluate(() => [...document.querySelectorAll('[role="combobox"]')].map((c) => c.textContent.trim())) // 照位置讀(欄位、方向),不靠讀屏名稱:名稱放錯由 sort-labels-* 守
+    const value = () => page.evaluate(() => JSON.parse(window.__value()))
+    await scene('path-filter')
+    const both = await fields()
+    check('path-filter-saved', 'contract', '條件裡寫 owner.name 或 owner_name → 兩條都顯示「負責人」', JSON.stringify(both) === JSON.stringify(['負責人', '負責人']), { both })
+    await scene('path-prefill')
+    const filled = { fields: await fields(), sent: (await value()).children.map((c) => c.field) }
+    check('path-filter-prefill', 'contract', '欄頭選單帶進 owner_name → 多一條「負責人」,交出去的欄名是 owner.name', JSON.stringify(filled) === JSON.stringify({ fields: ['名稱', '負責人'], sent: ['name', 'owner.name'] }), filled)
+    await scene('path-sort')
+    const stored = await sorted()
+    check('path-sort-saved', 'contract', '存過的排序寫 owner.name → 排序面板照樣顯示「負責人」', JSON.stringify(stored) === JSON.stringify(['負責人', '升冪']), { stored })
+    await scene('path-sort-both')
+    const once = await sorted()
+    check('path-sort-both', 'contract', '存過的排序同一欄兩個名字都有 → 只列一個「負責人」,方向 = 表格在排的那一筆(降冪)', JSON.stringify(once) === JSON.stringify(['名稱', '升冪', '負責人', '降冪']), { once })
+    await scene('path-sort-new')
+    await d.focus('[data-panel-add-row] button')
+    await d.press('Enter')
+    const added = await value()
+    check('path-sort-ids', 'contract', '排序面板加「負責人」→ 交出表格認得的 owner_name', JSON.stringify(added) === JSON.stringify([{ id: 'owner_name', desc: false }]), { added })
+  }
   // ── (8) 刪掉一條:焦點接到下一條 → 上一條 → 加條件鈕 ──
   for (const [sc, index, id, count, want, title] of [
     ['sort-cap', 1, 'sort-remove-next', 2, 'remover 1', '排序面板三條刪中間 → 焦點在下一條的刪除鈕'],
@@ -1680,6 +2171,57 @@ async function runChecks(page) {
     const after = await page.evaluate(() => window.__removal())
     if (after.count !== count) throw new InstrumentError(`(8) 場景 ${sc}:按了第 ${index + 1} 顆刪除鈕之後剩 ${after.count} 顆,應該 ${count} —— 沒刪到或刪錯,量不到焦點接力`)
     check(id, 'contract', title, after.focus === want, { want, ...after })
+  }
+  // 不是使用者自己刪的(套用存好的檢視、產品改了條件):同一條順序。焦點在欄位上就落在欄位 —— 沒有要刪,再按一下會刪錯
+  for (const [sc, from, index, gone, id, count, want, title, renew] of [
+    ['sort-cap', 'remover', 1, ['dueDate'], 'sort-gone-next', 2, 'remover 1', '排序面板:焦點在第二條的刪除鈕,那一條從外面拿掉 → 下一條的刪除鈕'],
+    ['sort-cap', 'field', 2, ['updatedAt'], 'sort-gone-field-prev', 2, 'field 1', '排序面板:焦點在最後一條的欄位,那一條從外面拿掉 → 上一條的欄位,不是刪除鈕'],
+    ['sort-cap', 'open', 0, ['priority'], 'sort-gone-open', 2, 'field 0', '排序面板:第一條的欄位下拉開著,那一條從外面拿掉 → 下一條的欄位'],
+    ['sort-cap', 'field', 1, ['priority', 'dueDate', 'updatedAt'], 'sort-gone-all', 0, 'add', '排序面板:整份從外面清空 → 「加排序」'],
+    ['filter-remove', 'remover', 1, ['乙'], 'filter-gone-next', 2, 'remover 1', '篩選面板:焦點在第二條的刪除鈕,那一條從外面拿掉 → 下一條的刪除鈕'],
+    ['filter-remove', 'field', 1, ['甲', '乙'], 'filter-gone-field', 1, 'field 0', '篩選面板:焦點在第二條的欄位,前兩條一起拿掉 → 留下那一條的欄位'],
+    ['filter-remove', 'field', 1, ['甲', '乙', '丙'], 'filter-gone-all', 0, 'add', '篩選面板:整份從外面清空 → 「加篩選」'],
+    ['filter-remove', 'field', 2, ['丙'], 'filter-gone-field-prev', 2, 'field 1', '篩選面板:焦點在最後一條的欄位,那一條從外面拿掉 → 上一條的欄位,不是它前面的「且 / 或」'],
+    ['filter-remove', 'field', 0, ['丙'], 'filter-gone-other', 2, 'field 0', '篩選面板:拿掉的是別條 → 焦點留在原來那一條'],
+    ['filter-remove', 'conjunction', 0, ['甲'], 'filter-gone-conjunction', 2, 'field 0', '篩選面板:焦點在第二條的「且 / 或」,第一條從外面拿掉(它變成第一條,那顆下拉不見)→ 同一條的欄位'],
+    ['filter-remove', 'remover', 1, ['乙'], 'filter-renew-next', 2, 'remover 1', '篩選面板:焦點在第二條的刪除鈕,那一條拿掉、其他每一條換了編號 → 原來位置那一條的刪除鈕', true],
+    ['filter-remove', 'field', 2, [], 'filter-renew-same', 3, 'field 2', '篩選面板:焦點在第三條的欄位,一條不少、每一條換了編號 → 還是第三條的欄位', true],
+    ['filter-remove-nested', 'remover', 2, [], 'filter-renew-group', 3, 'remover 2', '巢狀:焦點在第二個群組的刪除鈕,每一個群組換了編號 → 還是第二個群組', true],
+    ['filter-remove-nested', 'conjunction', 1, ['g0'], 'filter-gone-group-conjunction', 1, 'field 0', '巢狀:焦點在第二個群組的「且 / 或」,第一個群組從外面拿掉 → 留下那個群組第一條的欄位'],
+    ['filter-remove-nested', 'field', 1, ['乙'], 'filter-gone-in-group', 2, 'field 0', '巢狀:群組的第二條從外面拿掉 → 同一群組上一條,不跳到下一個群組'],
+    ['filter-remove-nested', 'field', 2, ['丙'], 'filter-gone-last-in-group', 3, 'group-add 1', '巢狀:群組唯一一條從外面拿掉 → 那個群組的「加入巢狀篩選」'],
+    ['filter-remove-nested', 'field', 1, ['g0'], 'filter-gone-group', 1, 'field 0', '巢狀:整個群組從外面拿掉 → 下一個群組第一條的欄位'],
+    ['filter-remove-nested', 'remover', 2, ['g1'], 'filter-gone-group-prev', 2, 'remover 0', '巢狀:最後一個群組從外面拿掉,焦點在它的刪除鈕 → 上一個群組第一條的刪除鈕'],
+    ['filter-remove-group', 'field', 1, ['g1'], 'filter-gone-next-empty-group', 2, 'group-add 1', '巢狀:下一個群組是空的 → 它的「加入巢狀篩選」,不是「移除空群組」'],
+    ['filter-remove-nested', 'field', 0, ['g0', 'g1'], 'filter-gone-groups', 0, 'add', '巢狀:群組全部從外面清空 → 「加入群組」'],
+  ]) {
+    await scene(sc)
+    if (!(await page.evaluate(([f, i]) => window[{ remover: '__markRemover', conjunction: '__markConjunction' }[f] ?? '__markField'](i), [from, index]))) throw new InstrumentError(`(8) 場景 ${sc} 找不到第 ${index + 1} 條`)
+    await d.focus('[data-press-target]')
+    await page.evaluate(() => document.querySelector('[data-press-target]')?.removeAttribute('data-press-target'))
+    if (from === 'open') { await d.press('Enter'); await page.waitForSelector('[role="listbox"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`(8) 場景 ${sc}:欄位下拉沒打開`) }) }
+    await page.evaluate(([ids, renew]) => window.__gone(ids, renew), [gone, renew])
+    await d.settle()
+    const after = await page.evaluate(() => window.__removal())
+    if (after.count !== count) throw new InstrumentError(`(8) 場景 ${sc}:從外面拿掉之後剩 ${after.count} 顆刪除鈕,應該 ${count}`)
+    check(id, 'contract', title, after.focus === want, { want, ...after })
+  }
+
+  // 欄位顯示面板:產品換了欄位,焦點所在的那一列不見(SortableListItem 接;sortable-list.spec.md「行為」)
+  for (const [gone, id, want, title] of [
+    [['summary'], 'vis-gone-next', '狀態', '下一列的把手'],
+    [['summary', 'status', 'dueDate', 'updatedAt'], 'vis-gone-prev', '鍵值', '上一列的把手'],
+    [['key', 'summary', 'status', 'dueDate', 'updatedAt'], 'vis-gone-all', '清單', '清單本身'],
+  ]) {
+    await scene('vis-nodefault')
+    const row = () => page.evaluate((sel) => { const el = document.activeElement, li = el.closest('[role="presentation"]'); return el === document.body ? 'body' : el.querySelector(':scope > [aria-live]') || !li ? '清單' : `${li.textContent.trim()}${el.matches(sel) ? ':眼睛' : ''}` }, 'button[aria-label="隱藏此欄"], button[aria-label="顯示此欄"]')
+    await page.evaluate(() => { [...document.querySelectorAll('#scene-host button[aria-label="隱藏此欄"]')][1].setAttribute('data-press-target', '') })
+    await d.focus('[data-press-target]')
+    if (await row() !== '摘要:眼睛') throw new InstrumentError(`(8) 欄位顯示面板:焦點沒停在「摘要」的眼睛鈕(${await row()})`)
+    await page.evaluate((ids) => window.__dropCols(ids), gone)
+    await d.settle()
+    const at = await row()
+    check(id, 'contract', `欄位顯示面板:焦點在「摘要」的眼睛鈕,那一欄從外面拿掉 → ${title}`, at === want, { want, at })
   }
 
   // ── (9) 篩選求值的空值(filter-operators.spec.md 第 8 節)──

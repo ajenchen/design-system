@@ -91,9 +91,9 @@ traits:
   **不在 AppShell 裡單獨使用時**:AgentPanel 只算自己 —— 用同一支 `../AppShell/layout-model.ts`(`computeStandaloneAgentLayout`)、只排 AI agent 這一區(放得下就並排、放不下變浮層,沒有固定門檻);AI 建議,在 user 以 D:10 核准的 D:30 清單(新增項 N14)。宿主那一側的最小寬由 `hostMinWidth` 傳入(省略 = 0 = 只要放得下面板自己的最小寬就並排;工程決定);在 AppShell 裡不用這個 prop。
 
   **浮層時抑制的是宿主**(`lib/overlay-coexistence.ts` 的 `inertOutside`:保留節點以外設 `inert`,body portal 的浮層也被抑制;頁面上不屬於任何控件的播報區 `[aria-live]`(Toast 區、DS 播報)照常保留)。宿主之外仍要可用的節點(瀏覽器 chrome:網址列、上一頁 / 下一頁、重新整理)由消費端以 `persistentElements` 傳入,與 Dialog 同一份契約。
-  **疊在浮層上面的不是宿主**(AI 推導,2026-10-14):變成浮層那一刻**已經開著**、層級比面板高的層(一般確認框、AppShell 的 Menu 浮層;`../../tokens/elevation/elevation.spec.md`「疊放順序」第 7 列)也留在保留集合裡,照樣可點、可聚焦;並存 modal(第 4 列)在面板與遮罩底下、被抑制。判定 = `agent-panel.tsx` `openLayersAbove`(開著的 `role="dialog"` / `alertdialog`、不在面板裡、層級高於面板);遮罩挖洞仍只看面板 + 遮罩 + `persistentElements`(上面那些層本來就畫在遮罩上方)。之後才開的層(例:面板裡開的改名對話框)本來就不在抑制範圍裡(`inertOutside` 只盤點開始那一刻)。
+  **疊在浮層上面的不是宿主**(AI 推導,2026-10-14):變成浮層那一刻**已經開著**、層級比面板高的層(一般確認框、AppShell 的 Menu 浮層;`../../tokens/elevation/elevation.spec.md`「疊放順序」第 7 列)也留在保留集合裡,照樣可點、可聚焦;並存 modal(第 4 列)在面板與遮罩底下、被抑制。判定 = 全 DS 共用的先後名單 `../../lib/overlay-order.ts`(面板變成浮層時也登記一筆,層級先比、再比打開的先後);遮罩挖洞仍只看面板 + 遮罩 + `persistentElements`(上面那些層本來就畫在遮罩上方)。之後才開的層(例:面板裡開的改名對話框)照樣可用;開著時頁面換了一塊(換頁、上面多一條橫幅),新的那一塊跟著被抑制(`../Dialog/dialog.spec.md`「並存」)。
 
-  - **遮罩** = `lib/overlay-coexistence.ts` 的 `CoexistenceMask`(與並存 Dialog 同一支、同一顆 `--overlay`、同樣替 `persistentElements` 挖洞),**點它關閉面板**(2026-09-17 user 裁示),與 `../Dialog/dialog.spec.md`「A11y 預設」的 Overlay click 同一個語意。
+  - **遮罩** = `lib/overlay-coexistence.ts` 的 `CoexistenceMask`(與並存 Dialog 同一支、同一顆 `--overlay`、同樣替 `persistentElements` 挖洞),**點它關閉面板**(2026-09-17 user 裁示),與 `../Dialog/dialog.spec.md`「A11y 預設」的 Overlay click 同一個語意。按下時焦點到面板外框,不掉到頁面:沒關的(右鍵)接著按 Esc 仍關得掉(閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` O-mask-agent)。
     由來:user 2026-09-16(逐字)「讓 agent panel 最左邊與視窗左邊維持一定的邊距(該邊距應該同滿版 modal 距離視窗的最小邊距,應該是 48px?),且此時該 agent panel 底下會有滿版的遮罩,若點擊到該遮罩不會有任何反應故點擊遮罩不會關閉 agent panel,其單純只是用來讓使用者知道 agent panel 底下還有東西」;其中「點擊遮罩不會關閉」那半句 2026-09-17 由 user 改成點擊關閉(原話逐字見 `governance/planning/2026-09-06-agent-principles-v14.md`「來源總帳(2026-09-17)」)。各家預設也是點遮罩就關:[MDC dialog](https://github.com/material-components/material-components-web/blob/master/packages/mdc-dialog/README.md) `scrimClickAction` 預設 `close`、[Ant Design Drawer](https://github.com/ant-design/ant-design/blob/master/components/drawer/index.en-US.md) `maskClosable` 預設 `true`。
   - **遮罩的層級** `z-[42]`:並存 modal(`z-40`)之上、面板(`z-[45]`)之下,**蓋住面板以外的一切 —— 含並存 modal 與 AppShell 外的 App Bar**;整張表與 user 2026-12-03 的決定住 `../../tokens/elevation/elevation.spec.md`「疊放順序」第 5 列。它是面板根節點的**兄弟**(面板 `z-[45]` 自成疊放脈絡,放進去就只在面板裡比)。
   - **遮罩的範圍**:在 AppShell 裡 = **並存的宿主**(`../AppShell/app-shell.spec.md`「API skeleton」`coexistence.maskContainer`,與並存 Dialog / FileViewer 同一份值,不另開參數)—— 平台 App Bar 在 AppShell 外(左側)時一起蓋住、點它同樣關閉面板;遮罩分兩段(AppShell 根節點那段 + 宿主其餘部分那段,`CoexistenceMask` 的 `maskContainer`),保留遮罩就連宿主那段一起保留,滑鼠與觸控點 App Bar 上的遮罩都只關面板(`withMaskHostSegments` / `logicalPath`)。單獨使用(不在 AppShell 裡)只蓋宿主。閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS6、AS9。
@@ -116,7 +116,7 @@ traits:
 - **標題維持 16、不取 14**(2026-09-02 user 問「我覺得 ai agent 的 overlay header 的字體大小可以客製化選用14px那個，你看到底要用哪一個比較好」→ 判定維持 16):14 是 non-modal 浮層(Popover / Coachmark / Tooltip)的專屬檔(`popover.spec.md` Modal / Non-modal 字級表);面板是與 AppShell aside 同級的常駐面板,改 14 會與相鄰 aside 標題不同級,標誌 24 / 箭頭 20 也是照 16 字配的。
 - Anatomy:`[AgentLogo 24][gap-2][標題+chevron 複合觸發]…[新對話 +][ButtonDivider][關閉 ×]`。
   - 標誌+標題=側欄品牌區前例(gap-2 + 24 標誌);標誌隨代理狀態動畫(思考=think 態)。
-  - **標題+chevron 是同一顆觸發**(原生 button,`gap-2`、零 padding、無懸停底;focus-visible ring 同 AgentThinking 標題列):點標題或 chevron 都開歷史浮層。標題 `text-body-lg font-medium` 單行截斷(消費 `<TruncatedText>`:截斷時才顯 tooltip 補全,`tooltip.spec.md`「何時用」截斷文字那一條、`truncated-text.spec.md`;禁手刻 truncate span)。禁用 Button 殼 —— 會多出左 9 / 右 5 內距與 28 高懸停底,破壞品牌區間距。
+  - **標題+chevron 是同一顆觸發**(原生 button,`gap-2`、零 padding、無懸停底;focus-visible ring 同 AgentThinking 標題列):點標題或 chevron 都開歷史浮層。標題 `text-body-lg font-medium` 單行截斷,截斷時才出提示補全;提示的觸發點是這顆鈕(鍵盤停上來也看得到全文),量的是裡面的字(`tooltip.spec.md`「何時用」截斷文字那一條、`truncated-text.spec.md`「兩層架構(對齊世界級聯集)」);歷史浮層開著時不出。禁用 Button 殼 —— 會多出左 9 / 右 5 內距與 28 高懸停底,破壞品牌區間距。
   - chevron 只是指示,與 Select 觸發器同款:色 `text-fg-muted`(`../Field/field-controls.spec.md` icon 純指示方向)、線粗同全域 1.75、尺寸走「字級↔icon tier」= `ICON_SIZE.lg` 20(對應標題 text-body-lg)、開啟時 `rotate-180`(與歷史浮層同一份時長與曲線 = `overlayIndicatorMotion`,見「動畫總表」)。
   - 關閉=`<Button dismiss size="sm">`(header 專屬 sm);新對話=Button text sm iconOnly。
   - **固定 anatomy 恆渲染**:標題觸發、新對話 +、關閉 × 不因缺 callback 而消失 —— 以 callback 有無決定渲染,同一個面板在不同頁就長得不一樣:`onNewConversation`/`onClose` 為必填 prop;歷史相關 callback 可省略但列仍顯示。
@@ -132,15 +132,18 @@ traits:
 - **用 Fragment 包起來的訊息逐則算**:最後一則照樣是最後一則(`lib/flatten-children.ts`)。
 - **常駐判定 = 本元件**:直接子 `AgentMessage` 中最後一則 `role="agent"` 的工具列常駐(在流內佔位),
   其餘懸停/鍵盤聚焦時瞬間出現(絕對定位,零推擠);consumer 不設 `pinned`(SSOT,各 agent 一致)。
-- **自動捲到最新**:掛載時、以及內容變高時(新訊息、同一則回覆串流變長)都捲到底;使用者往上捲離底部 > 40px 時不搶捲(往上捲 = 正在讀舊訊息,不把人拉走);由本元件實作,consumer 不自接。
+- **自動捲到最新**:掛載時、內容變高時(新訊息、同一則回覆串流變長)、對話區變矮時(輸入框長成多行、面板或視窗變矮)都捲到底;使用者往上捲離底部 > 40px 時不搶捲(往上捲 = 正在讀舊訊息,不把人拉走),還在往上捲的時候也不貼底(慢慢捲、按 ↑ 都離得開);由本元件實作,consumer 不自接。
+  **自己送出一則就捲到最新**,正在讀舊訊息時也一樣【AI 建議,user 2026-12-28 同意】:送出就表示不再讀舊的,不捲的話看不到剛送的和回覆。只認自己送出;代理的訊息、回覆變長、補載更早的訊息照舊不搶捲。同款:[assistant-ui](https://www.assistant-ui.com/docs/primitives/thread)(`scrollToBottomOnRunStart` 預設開)、[MUI X Chat](https://mui.com/x/react-chat/behavior/scrolling/)(送出後一律捲到底)、[Stream Chat](https://getstream.io/chat/docs/sdk/react/component-reference/message-list/virtualizedmessagelist/)(往上捲著時自己送出也會捲到那一則)。
+  **換到另一段對話 = 跟剛打開一樣,停在最新**:判準是上次畫出來的訊息一則都沒留下,所以每則訊息的 `key` 用訊息自己的 id,不用順序(用順序的話,換了對話看不出來,補載更早的訊息還會被當成自己送出)。不然會停在上一段對話捲到的高度,跟這一段無關【AI 推導 2026-12-28:掛載時就捲到底,換對話對使用者來說是同一件事】。
 - A11y:`role="log"` + `aria-live="polite"`。
 
 ### 4. AgentMessage(訊息)
 
 - 我方:氣泡 `bg-secondary`、`rounded-md`、內距 8/12、max-width 85%、靠右;
   進場=淡入+從下方 8px 往上滑到定位、0.15s。代理:無氣泡、全寬、text-body;內文連結由代理層樣式提供(`text-primary` / hover `text-primary-hover` + 底線,長文閱讀需要底線可掃描),**不是** Button link variant。
-- 附件列(氣泡內文字上方):**`<Chip variant="assist">`**(按鈕語意;位置距氣泡緣左 12 / 上 8、與文字距 8;**chip 相互垂直/水平間距 4** = 與 Combobox 內 Tag 區一致,不是 ChipGroup filter 的 gap-2 —— 2026-09-02 user 拍板,原話(逐字)「我認為bubble內的附件chip之間的垂直與水平間距可以改成4px」「跟 combobox 內的 tag 的間距一致」(原文兩行),對話紀錄 b1e3fe19 第 54454 行)。A11y:`aria-label="附件:{檔名}"`。
+- 附件列(氣泡內文字上方):**`<Chip variant="assist">`**(按鈕語意;位置距氣泡緣左 12 / 上 8、與文字距 8;**chip 相互垂直/水平間距 4** = 與 Combobox 內 Tag 區一致,不是 ChipGroup filter 的 gap-2 —— 2026-09-02 user 拍板,原話(逐字)「我認為bubble內的附件chip之間的垂直與水平間距可以改成4px」「跟 combobox 內的 tag 的間距一致」(原文兩行),對話紀錄 b1e3fe19 第 54454 行)。A11y:`aria-label="附件：{檔名}"`。
 - **長內容不撐破**(2026-12-01,BL-146;下游 workspace 回報):氣泡與代理回覆內文 `break-words`(長網址 / 長字串在最寬處斷行,同 InlineEdit 多行 view);附件長檔名照 Chip 的「長標籤」:chip 最寬 = 附件列(= 氣泡內寬)、標籤截斷、截斷了才用 Tooltip 補全(`../Chip/chip.spec.md`「長標籤」)。閘 `scripts/gates/browser/agent-message-overflow-invariant.mjs`(test-only 範例「長網址與長檔名:泡泡不撐破」)。
+- **我方的字照原樣**(BL-1450)【AI 推導 2026-12-27】:換行、空行、行首縮排、連續空格都照輸入盒裡打的顯示(`whitespace-pre-wrap`,同 Textarea / InlineEdit 多行 view),選取複製出來也帶換行。打字、貼上、載回來的舊訊息同一條;代理那一側是排好版的內文,不套。頭尾的空白與空行氣泡不另外收:要不要收由產品送出時決定。三家都保留換行、氣泡都不收頭尾:Ant Design X([pre-wrap](https://unpkg.com/@ant-design/x@2.10.0/es/bubble/style/bubble.js)、[送出原字串](https://unpkg.com/@ant-design/x@2.10.0/es/sender/Sender.js))、CopilotKit([pre-wrap](https://unpkg.com/@copilotkit/react-ui@1.93.2/src/css/messages.css))、assistant-ui([pre-line,連續空格會併](https://unpkg.com/@assistant-ui/react@0.16.0/src/primitives/message/MessageParts.tsx)、[只拿去頭尾後的字判斷是不是空的,送出仍是原字串](https://unpkg.com/@assistant-ui/core@0.3.47/src/runtime/base/base-composer-runtime-core.ts));取 pre-wrap 是因為貼上的清單與程式碼靠縮排辨認。閘同上一條(K 段)。
 - **代理回覆的內文**(2026-11-26 立):產品把回覆直接放成**不加 class** 的 `p` / `ul` / `ol` / `blockquote`(markdown 轉出來的樣子),當代理那一則的**直接子節點**;間距、項目符號、引用線由代理那一側給,產品不自己加。外面多包一層 `div` 時只有段距會消失,項目符號與引用線還在(見下方「範圍」)。由來:user 2026-11-26 第六輪決策卡 E1 選「A:AgentMessage 代理那一側自帶內文樣式,產品直接放不加 class 的 p / ul / ol / blockquot」(回覆紀錄只存到這裡;選項文字由 AI 撰寫),附意見(逐字)「要確認樣式符合 ds 一致的設計語言且不違背世界級的設計」。下表的值是 AI 依這句意見查 DS 既有值與世界級對照後定的【AI 推導 2026-11-26】,對照與判讀見下一條。
 
   | 項目 | 值 | 消費的 SSOT |
@@ -166,7 +169,7 @@ traits:
   一輪 2s linear,值住 `agent-panel.css`);色階=基 fg-muted、亮帶 neutral-6(同一條中性階梯);
   reduced-motion 自停。**完成步驟靜態、色 `text-fg-secondary`**(次要層級,非 muted)。
 - 開合=Radix Collapsible + `disclosureMotion`(`tokens/motion/disclosure-motion.ts`,與 TreeView / Accordion 同一份);收起後保持高度 0 直到卸載;減少動態不播。
-- A11y:標題=button + `aria-expanded`;內文不另設 aria-live(容器已是 live region)。
+- A11y:標題=button + `aria-expanded`;內文不另設 aria-live(容器已是 live region)。回覆完自動收合時焦點還在步驟的連結上 → 標題(同 `../Accordion/accordion.spec.md`「A11y 預設」)。
 
 ### 6. AgentToolbar(訊息工具列)
 
@@ -182,16 +185,17 @@ traits:
   hover 一階 border-hover、focus-within 主色;radius 4 —— 單行欄位 / Textarea / 本輸入盒三種宿主同一份)。
   禁自刻(2026-09-02 user 問「此外為何 prompt input的互動跟 text area 不一樣？」→ 收斂為單一住所)。
 - 內距=欄位家族:上 `--field-control-py-md`、左右 `--field-px`、text-body;
-  單行=32 等高鐵律。總高驗算:1+28(附件列)+32+40(工具列)+1=102=稿。打的字變多就跟著長高,最高 160(`max-h-40`),再多在框內捲。
+  單行連上下框線 = 32 等高鐵律(字那一段自己 30)。總高驗算(標準密度):1+28(附件列)+30+40(工具列)+1=100;沒有附件 72。打的字變多就跟著長高,最高 160(`max-h-40`),再多在框內捲。
 - 附件列=**Tag md 恆帶 ×**(`onRemoveAttachment` 必填;相互間距 4、距內緣 4;恆帶 × 是【AI 推導,BL-269】,最接近的是 user 2026-09-02 問句「prompt input的附件tag都應該要有x吧?」,對話紀錄 b1e3fe19 第 55233 行);單列不換行,
   超寬=`../OverflowIndicator/overflow-tag-list.tsx` `OverflowTagList`(+N,浮層列出被藏 Tag)—— 與 Combobox 多選的 Tag 列同一份量測(規則 `../Combobox/combobox.spec.md`「單行溢出」)。
   分工:輸入中 Tag(可 dismiss)、送出後 Chip assist —— 送出後用 Chip 有 user 2026-09-02 原話「我就是要用chip在此」(登記簿 UD-I08);輸入中用 Tag 是 AI 推導(BL-269)。
 - 鍵盤:`Enter` 送出、`Shift+Enter` 換行;**輸入法組字中的 `Enter` 是選字,不送出**(判準全 DS 一支 `../../lib/ime-composition.ts` `isImeComposing`,不能只看 `isComposing`:Safari 用注音按 Enter 選字的那一顆 `isComposing` 已是 false、只剩 `keyCode` 229)。
 - 工具列高 40、鈕 xs、內距 8;`+`(`onAddAttachment` 必填)恆渲染;送出=Button primary xs;
   **送出↔停止**:代理進行中同鈕同位換實心正方,0.15s 淡切;停止態 `aria-label="停止生成"`。
+  **按「送出」不會順手停掉回覆**:同位換鈕,所以同一次連點的後面幾下(照系統算的連點次數)、在鈕上按住 Enter 的重複都會落在「停止」上 —— 這些還是在按「送出」,不算停止;重新按一次才停【AI 推導 2026-12-28】。反過來也一樣:按「停止」時框裡有草稿,同一次連點、按住 Enter 都不會把草稿送出去;重新按一次才送【AI 推導 2026-12-28】。
   實心正方=**12/24 grid 自繪**(8px @ icon 16;= Material Symbols `stop` 480/960 比例,https://fonts.google.com/icons?icon.query=stop):lucide Square 填滿為 20/24 = 13.3px,較 ArrowUp/Plus 線稿(14/24)視覺偏重,2026-09-02 user 抓「太巨大」。
 - textarea `aria-label="訊息"`。
-- **焦點**(OE30):textarea 握著焦點時用滑鼠按附件 ×、+、送出、停止、「+N」卡裡的 × —— 焦點與正在打的字都留在輸入盒,click 照常(判準全 DS 一支 `../../lib/pointer-press.ts` `keepFocusOnPointerPress`,外框與 +N 卡各掛一次,同 Combobox 觸發欄位)。不這樣做,Chrome 在按下時就把焦點交給那顆 ×、移除後掉到 body,接著打的字不見。鍵盤移除(焦點在 × 上按 Enter / 空白)照 `../Combobox/combobox.spec.md`「Tag 操作 › 個別移除」的接力:下一顆 × → 前一顆 → textarea;+N 卡裡的 × → 直接回 textarea(`../../lib/collection-removal-focus.ts`)。
+- **焦點**(OE30):textarea 握著焦點時用滑鼠按附件 ×、+、送出、停止、「+N」卡裡的 × —— 焦點與正在打的字都留在輸入盒,click 照常(判準全 DS 一支 `../../lib/pointer-press.ts` `keepFocusOnPointerPress`,外框與 +N 卡各掛一次,同 Combobox 觸發欄位)。不這樣做,Chrome 在按下時就把焦點交給那顆 ×、移除後掉到 body,接著打的字不見。鍵盤移除(焦點在 × 上按 Enter / 空白)照 `../Combobox/combobox.spec.md`「Tag 操作 › 個別移除」的接力:下一顆 × → 前一顆 → textarea;+N 卡裡的 × → 直接回 textarea,產品先問再刪也一樣(按「取消」→ 停在「+N」,同一條;`../../lib/collection-removal-focus.ts`)。
 
 ### 8. AgentDecisionCard(決策卡)→ `agent-decision-card.spec.md`(2026-09-27 抽出,獨立 SSOT)
 
@@ -250,6 +254,8 @@ traits:
 | 輸入框邊框(滑過、聚焦) | 瞬間(同 Field 家族;滑過造成的變化不做過渡,`tokens/motion/motion.spec.md`「hover 回饋不做過渡」) | 0 |
 | 減動作 | 互動觸發必可停;常駐 loop 全停、淡入停 | 見 AgentLogo 節 |
 
+**進場只在打開、變成浮層(遮罩)、新訊息進來時播**:外層把整塊藏起來再切回來(分頁、收合的區塊),面板、遮罩、標誌、訊息都直接在定位,不重播;使用者關掉再打開照樣滑入。別家也是進場過了就不再算進場中:[Base UI](https://unpkg.com/@base-ui/react@1.10.0/internals/useTransitionStatus.js)、[Headless UI](https://unpkg.com/@headlessui/react@2.2.10/dist/hooks/use-transition.js)。【AI 推導】
+
 ## 關閉不等於卸載(2026-09-07 G2)
 
 **`AgentPanelDock` 裡的面板關閉時仍然渲染,只是 `display:none`。** 視覺上仍與入口鈕互斥(關著只看得到入口鈕),但捲到哪、展開了哪些、面板內部的狀態全部留著 —— 這是 E 條「閱讀位置保存」與 F 條「初始化為關閉」能成立的前提。不用 Dock、直接給 `<AgentPanel open={false}>` 則整個不渲染、狀態不留。
@@ -285,10 +291,11 @@ traits:
 
 **焦點**(WCAG 2.4.3):
 
-- **開啟時焦點進面板**(同 Dialog / Sheet;落在輸入盒),並排與浮層、鍵盤與指標同一條 —— 入口鈕在面板開著時卸載,不搬的話焦點掉到 body([W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/) 要求畫面上一定有看得到的焦點)。
+- **開啟時焦點進面板**(同 Dialog / Sheet;落在輸入盒),並排與浮層、鍵盤與指標同一條 —— 入口鈕在面板開著時卸載,不搬的話焦點掉到 body([W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/) 要求畫面上一定有看得到的焦點)。**一載入就是浮層也一樣**:主畫面與底下壓著的對話框都不能操作,焦點留在那裡會掉到 body;疊在面板上面的對話框照舊握著焦點。
 - 並排只認**從關到開**那一次:掛上時就開著(例:頁面載入)、或版面讓它重新露出來,不搶焦點;藏著時被打開、之後才露出來的也不搶(露出來那一刻使用者可能已經在做別的事)。先例:[CopilotKit](https://github.com/CopilotKit/CopilotKit/blob/e90f955786dc4445dd7c4dc4f79f30b4bcf20e5b/packages/react-core/src/v2/components/chat/CopilotChatInput.tsx#L286-L295) 只在從關到開那一次搬、[EUI](https://github.com/elastic/eui/blob/c7619e027f78a9745271226cd85e73e0af360c06/packages/eui/src/components/flyout/flyout.component.tsx#L1330-L1344) 回到前景不補搬。【掛上時就開著不搶:AI 推導,各家不一致】
+- **已開著、因版面變窄由並排變成浮層 → 焦點也進面板**(同開啟時,落在輸入盒):主畫面這一刻才被蓋住、不能操作,留在那裡的焦點會掉到 body。焦點在沒被蓋住的地方(疊在上面的對話框、下拉選單)不搬;那一層關掉時,開它的那一顆已經被蓋住、接不住 → 這時才進面板。之後關掉浮層(鍵盤或指標)→ 焦點還給主畫面原本那一顆,它不在了照下面兩條;由浮層變回並排不搬、也不再記著。【AI 推導:`ds-canonical/references/keyboard-model-canonical.md`「焦點不可因 DOM unmount 掉到 `body`」的同一個後果;[EUI](https://github.com/elastic/eui/blob/f771bb22acff1cd37247979ec68f557ebf0b6a20/packages/eui/src/components/flyout/flyout.component.tsx#L1346-L1372) 由推擠變回蓋住時同第一次開啟、把焦點帶進去,變回推擠不搶;[MUI](https://github.com/mui/material-ui/blob/aa71dfeb7895988236e493b8cc24b9dbe0ce9aed/packages/mui-material/src/Unstable_TrapFocus/FocusTrap.tsx#L166-L224) 蓋住主畫面的抽屜一掛上就帶進焦點、收掉還回去;[Vaadin](https://github.com/vaadin/web-components/blob/b0f60ab9d8176d473ee5f8729aee0565ea2c60d0/packages/app-layout/src/vaadin-app-layout-mixin.js#L356-L373) 改成先收起抽屜,也不讓主畫面在焦點還在時被蓋住】
 - **產品程式打開並排面板、焦點正在頁面的文字欄位裡 → 不搶**,接著打的字留在原欄位。使用者自己打開的(入口鈕、快捷鍵,含從欄位裡按快捷鍵)照上面移到輸入盒;浮層一律移,底下的欄位已經不能用。【AI 推導:焦點仍在看得到的欄位上,不搬也符合 WCAG 2.4.3】
-- **用鍵盤關閉**(浮層時 Esc、焦點在 × 上按 Enter / 空白鍵)後焦點回入口鈕 —— 還給關閉時重新掛上的那一顆(`AgentPanelDock`)。用指標關閉(點 ×、點遮罩)不搬焦點:被程式聚焦的入口鈕會自己彈出提示,點完 × 冒出一個提示不是使用者要的(閘 `scripts/gates/browser/overlay-detached-anchor-invariant.mjs` A)。
+- **關閉後焦點回入口鈕**(×、遮罩、浮層時 Esc;滑鼠、手指、鍵盤都一樣)—— 還給關閉時重新掛上的那一顆(`AgentPanelDock`)。用滑鼠、手指關的,入口鈕不畫鍵盤框、不跳提示,同其他浮層(`../../lib/overlay-focus-return.ts` `giveBack`;閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` O-agent-close)。【AI 推導,2026-12-29 使用者看過前後對照後同意】程式派的點擊(還沒有任何一次使用者輸入)不搬;從面板導向主內容、產品還沒收起面板時:點遮罩,焦點照舊給主內容(AppShell 已經不等了,例:這段時間版面變寬過 → 回入口鈕);按 × 或 Esc 是明確要關面板(例:產品問「要離開嗎」,使用者留下來了),那次導向不算數,回入口鈕。用鍵盤收起、底下露出還開著的對話框時,入口鈕不跳提示,下一下 Esc 直接關那個對話框(上表;閘 O-agent-close-modal)。【AI 推導】
 - 因版面被連帶關閉(「版面規則」§4)時焦點回 Main(同檔 §10)。
 
 **機制只有一個判定點**:「這一下 Esc 該不該關浮層」全 DS 一支 `../../lib/overlay-escape.ts` —— 面板的分區判定 = `useEscapeRegion(rootRef)`(含 Tooltip 特例;留住的那一下記成「已交給控件」,面板裡改過的欄位才讀得到這一下是給它的),浮層守門 = `withOverlayEscape`(「焦點所在的控件自己那一層也算一層」,`ds-canonical/references/keyboard-model-canonical.md`)。面板不自己另掛 Esc 監聽。

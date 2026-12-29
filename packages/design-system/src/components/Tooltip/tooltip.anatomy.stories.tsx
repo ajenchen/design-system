@@ -8,6 +8,7 @@ import { Settings } from 'lucide-react'
 import { fn } from 'storybook/test'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 import { Button } from '../Button/button'
+import { Separator } from '../Separator/separator'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, DocText, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
@@ -59,7 +60,7 @@ export const Overview = {
           {/* sideOffset */}
           <div className="flex flex-col items-center py-1">
             <SpecLabel mono>sideOffset 8px</SpecLabel>
-            <div className="w-px h-3 bg-divider" />
+            <Separator orientation="vertical" className="h-3" />
           </div>
           {/* Trigger */}
           <ExampleGroup align="center">

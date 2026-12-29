@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名 「- ReactNode 插槽判「有沒有東西要畫」(要不要包容器 / 分隔線 / 預留空間 / 換版面模式)一律 `hasSlotContent`(`packages/design-system/src/lib/slot-content.ts`):`null` / `undefined` / `false` 都算沒有,`badge={n > 0 && <Badge/>}` 傳 false 的 DOM = 沒傳;不另寫只跟 `null` 或 `undefined` 比的判斷(閘 `scripts/tests/test-slot-content-false.mjs`(DS repo 專用;消費端寫自己的元件時同樣用 `hasSlotContent` 判);BL-766)」
- * @implements packages/design-system/src/components/Carousel/carousel.spec.md#邊界狀態 「- **條件渲染的圖**(`{cond && <CarouselItem>}`):沒畫出來的不算進「第 N 張,共 M 張」;用 Fragment 包起來的逐張算(同 Steps)。」
+ * @implements packages/design-system/src/components/Carousel/carousel.spec.md#邊界狀態 「- **條件渲染的圖**(`{cond && <CarouselItem>}`):沒畫出來的不算進「第 N 張，共 M 張」;用 Fragment 包起來的逐張算(同 Steps)。」
  * @implements packages/design-system/src/components/Steps/steps.spec.md#邊界案例 「- **條件渲染的步驟**(`{cond && <StepItem>}`):沒畫出來的不佔序號、不算進總數,最後一個畫出來的步驟後面沒有連接線;用 Fragment 包起來的步驟逐一算(同 Tabs、Toolbar 攤平子項)。」
  * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#邊界案例 「**Info fields 缺值**:default fields 永遠 render,缺資料(沒給、`null` 或空字串;consumer `fields` 的值同一個判斷)顯半形 `-` placeholder(`text-foreground`——對齊 DS 空值顯示 canonical:不可編輯供檢視的空值同 readonly 值色;section 結構不收合);consumer `fields` label 撞 default 時 consumer 值 win(dedup canonical,詳 `profile-card.tsx`)」
- * @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值(2026-07-08 user 拍板 — 半形 hyphen + editable × surface 分流) 「| 不可編輯 — 停用 | mode='disabled' | **半形 `-` + `text-fg-disabled`**,欄位寫了提示字也不畫 |」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值(2026-07-08 user 拍板 — 半形 hyphen + editable × surface 分流) 「| 不可編輯 — 停用 | mode='disabled' | **半形 `-` + `text-fg-disabled`**,欄位寫了提示字也不畫」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值(2026-07-08 user 拍板 — 半形 hyphen + editable × surface 分流) 「打開後,停用又沒有值時畫欄位自己寫的 `placeholder`、`text-fg-disabled`,不畫「-」;`DatePicker.Range` 空的那一端各畫自己的。唯讀、檢視、表格格不變。」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值(2026-07-08 user 拍板 — 半形 hyphen + editable × surface 分流) 「沒寫 `placeholder` 照舊畫「-」,不拿元件的預設字(「選擇…」「YYYY/MM/DD」)來用【AI 推導】」
  * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#Single-line + Overflow / 長路徑處理(2026-05-10 升級) 「- 一項裡並排兩塊以上、其中有標籤時(例:`<span>#12</span><span>北區</span>`)不自動包:它們是連結的直接子元素,中間 8px(`gap-2`)由連結給;要截斷就在連結裡自己放 `<TruncatedText>`。`items` 寫法照舊包。」
  * @gate-contract
  *   保證: DS 元件判「這個位置有沒有東西要畫」時,傳 `false` 跟沒傳一樣(`packages/design-system/src/lib/slot-content.ts` hasSlotContent;
@@ -18,6 +20,7 @@
  *             ChipGroup 溢出選單、RadioGroup 檢視文字、AgentConversation 最後一則、Field 的標籤與說明、一個步驟的名稱 / 說明 / 內容:用 Fragment 包起來跟直接寫一樣;
  *             工具列的收合鈕與「⋯」、行事曆的「…」:固定項目是 Fragment 包著沒成立的條件時跟沒給一樣(不常駐);
  *             Select 檢視 / 唯讀沒有值時,以及每一種欄位停用又沒有值時,有沒有寫 placeholder 都畫「-」。
+ *             打開 `showPlaceholderWhenDisabled` 時,每一種欄位都畫自己寫的提示字(停用的淡色)、不畫「-」;沒寫提示字、唯讀、檢視都跟沒打開逐字相同。
  *             Steps / Carousel 的條件步驟、條件圖片同樣逐字相同(序號與總數不數空位;包在 Fragment 裡的攤平來數)。
  *         (B) 型別掃描:DS 原始碼(不含範例)裡每一個 `x != null` / `x !== undefined` / `x == null` / `x === undefined`,
  *             x 的型別同時可以是 `false` 與 ReactElement(= ReactNode 位置)的,只准三種:同一串 && / || 裡同一個 x 也排掉了 false / boolean;
@@ -26,6 +29,7 @@
  *             呼叫清理函式、不再給 null,DS 自己那份 ref 照樣收 null;沒有清理函式時照舊收 null。手寫轉交由 eslint.config.mjs 擋(check:react-hooks)。
  *         (D) 麵包屑的一項(連結、目前頁、asChild)並排兩塊標籤時,兩塊仍是那個元素的直接子元素,不多包一層;單一標籤、字加數字照舊包截斷層,`items` 的 asChild 項照舊包。
  *   紅: 對照組 —— 麵包屑只看「是不是純文字」(CRUMB_MUTANT)時 (D) 並排那幾格逐一紅;把 hasSlotContent 改回 `node != null`(突變 SELFTEST_MUTANT)時 (A) 的 badge / label / 插槽格逐一紅;
+ *       停用時的提示字一律不畫、或唯讀與檢視也畫(HINT_MUTANTS)時,打開的那幾格逐一紅;
  *       Steps / Carousel 改回「連空位一起數」(COUNT_MUTANT)時它們那幾格逐一紅;
  *       (B) 在掃描輸入多塞一行 `badge != null` 的假檔必紅;ALLOW 裡有一格在原始碼找不到(行被改掉了)→ 紅(表不准放著過期)。
  *       ProfileCard 不把空字串當缺值、Select / Input / Textarea 檢視、停用畫提示字(FIELD_MUTANT)時它們那幾格逐一紅;攤平看不進 Fragment(FRAGMENT_MUTANT)時 Fragment 那幾格逐一紅;
@@ -215,6 +219,13 @@ const VISIBLE = {
 }
 // 停用但有值:不帶「-」那個提示字(畫面看不出來,讀屏會多念;2026-12-22 逐狀態對照抓到)
 const FILLED = { Input: html(<Input disabled aria-label="專案名稱" value="付款改版" onChange={noop} />), Textarea: html(<Textarea disabled aria-label="說明" value="補充背景" onChange={noop} />) }
+// 打開 showPlaceholderWhenDisabled:要看得到的提示字(區間只填一端時,只有空的那一端)
+const HINTS = DISABLED_EMPTY.map(([name, draw, placeholder]) => {
+  const on = { placeholder, showPlaceholderWhenDisabled: true }
+  const want = [placeholder].flat().filter((_, i) => !(name.includes('只有開始') && i === 0) && !(name.includes('只有結束') && i === 1))
+  const locked = ['readonly', 'view'].map((mode) => ({ mode, off: html(draw({ disabled: false, mode, placeholder })), on: html(draw({ disabled: false, mode, ...on })) }))
+  return { name, want, shown: html(draw(on)), dash: html(draw({})), noText: html(draw({ showPlaceholderWhenDisabled: true })), locked }
+})
 // (D) 麵包屑的一項:[畫法, 要不要多包一層]
 const NO = <span>#12</span>, AREA = <span>北區</span>
 const crumb = (item) => <Breadcrumb><BreadcrumbList><BreadcrumbItem>{item}</BreadcrumbItem></BreadcrumbList></Breadcrumb>
@@ -228,7 +239,7 @@ const CRUMBS = {
   '連結是字加數字': [crumb(<BreadcrumbLink href="#">專案 ({12})</BreadcrumbLink>), true],
   'items 的 asChild 並排兩塊': [<Breadcrumb><BreadcrumbList items={[{ label: <a href="#">{NO}{AREA}</a>, asChild: true }, { label: '訂單' }]} /></Breadcrumb>, true],
 }
-const out = { crumbs: Object.entries(CRUMBS).map(([name, [el, wraps]]) => ({ name, wraps, html: html(el) })), visible: VISIBLE, filled: FILLED, cases: CASES.map(([name, a, b]) => ({ name, absent: html(a), falsy: html(b) })), sense: { name: SENSE[0], absent: html(SENSE[1]), present: html(SENSE[2]) } }
+const out = { crumbs: Object.entries(CRUMBS).map(([name, [el, wraps]]) => ({ name, wraps, html: html(el) })), visible: VISIBLE, filled: FILLED, hints: HINTS, cases: CASES.map(([name, a, b]) => ({ name, absent: html(a), falsy: html(b) })), sense: { name: SENSE[0], absent: html(SENSE[1]), present: html(SENSE[2]) } }
 export { out }
 `
 
@@ -259,11 +270,19 @@ export const FIELD_MUTANT = [
   { filter: /ProfileCard[\\/]profile-card\.tsx$/, swaps: [["(value: React.ReactNode) => value == null || value === ''", '(value: React.ReactNode) => value == null'],
     ['f.value === FIELD_PLACEHOLDER || isMissingFieldValue(f.value)', 'f.value === FIELD_PLACEHOLDER']] },
   { filter: /Select[\\/]select\.tsx$/, swaps: [['function ReadonlyDisplay({', 'function ReadonlyDisplay({ placeholder,'], ['<ReadonlyDisplay mode=', '<ReadonlyDisplay placeholder={placeholder} mode='],
-    ['const emptyDisplay = useFieldEmptyDisplay()', 'const dash = useFieldEmptyDisplay(), emptyDisplay = placeholder ?? dash']] },
-  ...['Input[\\\\/]input', 'Textarea[\\\\/]textarea'].map((file) => ({ filter: new RegExp(`[\\\\/]${file}\\.tsx$`), swaps: [["resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder", 'props.placeholder']] })),
-  { filter: /DatePicker[\\/]date-picker\.tsx$/, swaps: [['{ formatOptions, locale, format }) : emptyDisplay}\n              </TruncatedText>\n              <ArrowRight', '{ formatOptions, locale, format }) : resolvedPlaceholder[0]}\n              </TruncatedText>\n              <ArrowRight'],
-    ['{endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : emptyDisplay}', '{endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : resolvedPlaceholder[1]}']] },
+    ['const emptyDisplay = useFieldEmptyDisplay(whenDisabled)', 'const dash = useFieldEmptyDisplay(whenDisabled), emptyDisplay = placeholder ?? dash']] },
+  // Input 與 Textarea 的提示字同一處,一處改壞兩個元件的那幾格都要紅
+  { filter: /Field[\\/]text-control\.tsx$/, swaps: [['disabled && displayValue == null ? emptyDisplay : props.placeholder', 'props.placeholder']] },
+  { filter: /DatePicker[\\/]date-picker\.tsx$/, swaps: [['{startIso ? startText : startEmpty}</span>\n              <ArrowRight', '{startIso ? startText : resolvedPlaceholder[0]}</span>\n              <ArrowRight'],
+    ['{endIso ? endText : endEmpty}</span>\n            </>', '{endIso ? endText : resolvedPlaceholder[1]}</span>\n            </>']] },
 ]
+
+/** 停用時的提示字:一律不畫 / 唯讀與檢視也畫,兩種改壞(對照組;所有欄位同一支 disabledPlaceholder) */
+const HINT_RULE = "return mode === 'disabled' && show ? placeholder || undefined : undefined"
+export const HINT_MUTANTS = {
+  hintNever: [{ filter: /Field[\\/]field-context\.ts$/, swaps: [[HINT_RULE, 'return undefined']] }],
+  hintLocked: [{ filter: /Field[\\/]field-context\.ts$/, swaps: [[HINT_RULE, 'return show ? placeholder || undefined : undefined']] }],
+}
 
 /** 選單項的 badge 與 tag 改回只看 hasSlotContent(0 與空字串算有東西)的突變(對照組) */
 export const BADGE_MUTANT = [
@@ -275,11 +294,11 @@ export const TAG_MUTANTS = {
   tagZero: [{ filter: /Menu[\\/]menu-item\.tsx$/, swaps: [['!!revealSuffix && (!!tag || lineEndsInContent)', '!!revealSuffix && (hasSlotContent(tag) || lineEndsInContent)']] }],
 }
 
-/** mutate:false = 現行;true = SELFTEST_MUTANT;'count' = COUNT_MUTANT;'field' = FIELD_MUTANT;'fragment' = FRAGMENT_MUTANT;'crumb' = CRUMB_MUTANT;'badge' = BADGE_MUTANT;'tagEmpty' / 'tagZero' = TAG_MUTANTS */
-const SWAPS = { field: FIELD_MUTANT, count: COUNT_MUTANT, fragment: FRAGMENT_MUTANT, crumb: CRUMB_MUTANT, badge: BADGE_MUTANT, ...TAG_MUTANTS }
+/** mutate:false = 現行;true = SELFTEST_MUTANT;'count' = COUNT_MUTANT;'field' = FIELD_MUTANT;'fragment' = FRAGMENT_MUTANT;'crumb' = CRUMB_MUTANT;'badge' = BADGE_MUTANT;'tagEmpty' / 'tagZero' = TAG_MUTANTS;'hintNever' / 'hintLocked' = HINT_MUTANTS */
+const SWAPS = { field: FIELD_MUTANT, count: COUNT_MUTANT, fragment: FRAGMENT_MUTANT, crumb: CRUMB_MUTANT, badge: BADGE_MUTANT, ...TAG_MUTANTS, ...HINT_MUTANTS }
 export async function measure({ mutate = false } = {}) {
   mkdirSync(join(ROOT, 'scripts/.gate-bundles'), { recursive: true })
-  // 浮層的 Portal 在靜態渲染下不畫(要 document):換成就地畫的 div(只換 Portal 與 Root,其餘匯出照真的套件,它多匯出什麼都跟著有);浮層「打開的那一輪先不畫」(overlay-portal.tsx NextPass)在只跑一輪的靜態渲染下永遠不畫,換成第一輪就畫;右側面板的寬要瀏覽器量,換成固定值。這些替身都不碰被測的插槽判斷。
+  // 浮層的 Portal 在靜態渲染下不畫(要 document):換成就地畫的 div(只換 Portal 與 Root,其餘匯出照真的套件,它多匯出什麼都跟著有);浮層「打開的那一輪先不畫」(overlay-portal.tsx Layer)在只跑一輪的靜態渲染下永遠不畫,換成第一輪就畫;右側面板的寬要瀏覽器量,換成固定值。這些替身都不碰被測的插槽判斷。
   const inPlace = {
     name: 'render-in-place',
     setup(b) {
@@ -293,7 +312,7 @@ export async function measure({ mutate = false } = {}) {
         const { readFileSync } = await import('node:fs')
         const src = readFileSync(args.path, 'utf8')
         const wait = 'const [ready, setReady] = React.useState(false)'
-        if (src.split(wait).length !== 2) throw new Error('替身點找不到(儀器失效):overlay-portal.tsx 的 NextPass 已改寫')
+        if (src.split(wait).length !== 2) throw new Error('替身點找不到(儀器失效):overlay-portal.tsx 的 Layer 已改寫')
         return { contents: src.replace(wait, wait.replace('false', 'true')), loader: 'tsx' }
       })
       // ChipGroup 的溢出選單鈕要量得到捲動才畫:固定成「放不下」
@@ -320,7 +339,7 @@ export async function measure({ mutate = false } = {}) {
         const { readFileSync } = await import('node:fs')
         let src = readFileSync(args.path, 'utf8')
         for (const [from, to] of swaps) {
-          if (src.split(from).length !== 2) throw new Error(`突變點找不到(儀器失效):${args.path} 的「${from.trim()}」,更新 COUNT_MUTANT / FIELD_MUTANT / FRAGMENT_MUTANT / CRUMB_MUTANT / BADGE_MUTANT / TAG_MUTANTS`)
+          if (src.split(from).length !== 2) throw new Error(`突變點找不到(儀器失效):${args.path} 的「${from.trim()}」,更新 COUNT_MUTANT / FIELD_MUTANT / FRAGMENT_MUTANT / CRUMB_MUTANT / BADGE_MUTANT / TAG_MUTANTS / HINT_MUTANTS`)
           src = src.replace(from, () => to)
         }
         return { contents: src, loader: args.path.endsWith('.ts') ? 'ts' : 'tsx' }
@@ -338,7 +357,7 @@ export async function measure({ mutate = false } = {}) {
       })
     },
   }] : [inPlace]
-  const outName = mutate === 'crumb' ? 'slot-content-false-probe-crumb-mutant.mjs' : mutate === 'tagEmpty' ? 'slot-content-false-probe-tag-empty-mutant.mjs' : mutate === 'tagZero' ? 'slot-content-false-probe-tag-zero-mutant.mjs' : mutate === 'badge' ? 'slot-content-false-probe-badge-mutant.mjs' : mutate === 'fragment' ? 'slot-content-false-probe-fragment-mutant.mjs' : mutate === 'field' ? 'slot-content-false-probe-field-mutant.mjs' : mutate === 'count' ? 'slot-content-false-probe-count-mutant.mjs' : mutate ? 'slot-content-false-probe-mutant.mjs' : 'slot-content-false-probe.mjs'
+  const outName = mutate === 'hintNever' ? 'slot-content-false-probe-hint-never-mutant.mjs' : mutate === 'hintLocked' ? 'slot-content-false-probe-hint-locked-mutant.mjs' : mutate === 'crumb' ? 'slot-content-false-probe-crumb-mutant.mjs' : mutate === 'tagEmpty' ? 'slot-content-false-probe-tag-empty-mutant.mjs' : mutate === 'tagZero' ? 'slot-content-false-probe-tag-zero-mutant.mjs' : mutate === 'badge' ? 'slot-content-false-probe-badge-mutant.mjs' : mutate === 'fragment' ? 'slot-content-false-probe-fragment-mutant.mjs' : mutate === 'field' ? 'slot-content-false-probe-field-mutant.mjs' : mutate === 'count' ? 'slot-content-false-probe-count-mutant.mjs' : mutate ? 'slot-content-false-probe-mutant.mjs' : 'slot-content-false-probe.mjs'
   let built
   try {
     built = await build({
@@ -356,7 +375,7 @@ export async function measure({ mutate = false } = {}) {
   const foreign = foreignModulesInMeta(built.metafile, { cwd: ROOT })
   if (foreign.length) throw new Error(`前提不成立(儀器失效):探針打包進 repo 以外的 node_modules 檔 ${foreign.length} 個(例 ${foreign.slice(0, 3).join('、')})`)
   // import() 只准字面字串(scripts/.gate-bundles/README.md)
-  const mod = mutate === 'crumb' ? await import('../.gate-bundles/slot-content-false-probe-crumb-mutant.mjs') : mutate === 'tagEmpty' ? await import('../.gate-bundles/slot-content-false-probe-tag-empty-mutant.mjs') : mutate === 'tagZero' ? await import('../.gate-bundles/slot-content-false-probe-tag-zero-mutant.mjs') : mutate === 'badge' ? await import('../.gate-bundles/slot-content-false-probe-badge-mutant.mjs') : mutate === 'fragment' ? await import('../.gate-bundles/slot-content-false-probe-fragment-mutant.mjs') : mutate === 'field' ? await import('../.gate-bundles/slot-content-false-probe-field-mutant.mjs') : mutate === 'count' ? await import('../.gate-bundles/slot-content-false-probe-count-mutant.mjs') : mutate ? await import('../.gate-bundles/slot-content-false-probe-mutant.mjs') : await import('../.gate-bundles/slot-content-false-probe.mjs')
+  const mod = mutate === 'hintNever' ? await import('../.gate-bundles/slot-content-false-probe-hint-never-mutant.mjs') : mutate === 'hintLocked' ? await import('../.gate-bundles/slot-content-false-probe-hint-locked-mutant.mjs') : mutate === 'crumb' ? await import('../.gate-bundles/slot-content-false-probe-crumb-mutant.mjs') : mutate === 'tagEmpty' ? await import('../.gate-bundles/slot-content-false-probe-tag-empty-mutant.mjs') : mutate === 'tagZero' ? await import('../.gate-bundles/slot-content-false-probe-tag-zero-mutant.mjs') : mutate === 'badge' ? await import('../.gate-bundles/slot-content-false-probe-badge-mutant.mjs') : mutate === 'fragment' ? await import('../.gate-bundles/slot-content-false-probe-fragment-mutant.mjs') : mutate === 'field' ? await import('../.gate-bundles/slot-content-false-probe-field-mutant.mjs') : mutate === 'count' ? await import('../.gate-bundles/slot-content-false-probe-count-mutant.mjs') : mutate ? await import('../.gate-bundles/slot-content-false-probe-mutant.mjs') : await import('../.gate-bundles/slot-content-false-probe.mjs')
   if (!mod.out || !Array.isArray(mod.out.cases)) throw new Error('探針沒有輸出(儀器失效)')
   return JSON.parse(JSON.stringify(mod.out))
 }
@@ -370,6 +389,24 @@ export function caseProblems(out) {
     else if (c.absent !== c.falsy) problems.push({ name: c.name, problem: '傳 false 的 DOM 跟不傳不同' })
   }
   return problems
+}
+
+/** 停用時的提示字(純函式):回 { shown: 該畫沒畫(或顏色不對、還留著「-」)的欄位, extra: 不該受影響卻變了的「欄位 · 情況」 } */
+export function hintProblems(out) {
+  const shown = [], extra = []
+  for (const { name, want, shown: on, dash, noText, locked } of out.hints) {
+    const htmls = [on, dash, noText, ...locked.flatMap((l) => [l.off, l.on])]
+    const broken = htmls.find((h) => h.startsWith('RENDER_ERROR'))
+    if (broken) throw new Error(`渲染失敗(儀器失效):${name} ${broken}`)
+    // 「-」= 原生輸入元素的提示字,或某一段字剛好只有「-」
+    const hasDash = (h) => /placeholder="-"|>-</u.test(h)
+    if (!hasDash(dash)) throw new Error(`沒打開時找不到「-」(儀器失效):${name} ${dash}`)
+    const drawn = (text) => [...on.matchAll(/<[^>]+>[^<]*/gu)].some(([tag]) => tag.includes(`placeholder="${text}"`) ? /placeholder:text-fg-disabled/u.test(tag) : tag.endsWith(`>${text}`) && /[" ]text-fg-disabled[" ]/u.test(tag))
+    if (!want.length || !want.every(drawn) || hasDash(on)) shown.push(name)
+    if (noText !== dash) extra.push(`${name} · 沒寫提示字`)
+    for (const { mode, off, on: opened } of locked) if (off !== opened) extra.push(`${name} · ${mode}`)
+  }
+  return { shown, extra }
 }
 
 /** (D) 判定(純函式):那一項裡的內容外面有沒有多一層截斷用的 span,跟該不該有對不上的名字 */
@@ -389,11 +426,8 @@ export function crumbProblems(out) {
 export const ALLOW = [
   { file: 'packages/design-system/src/components/Breadcrumb/breadcrumb.tsx', expr: 'node.props.children == null', why: '取連結的純文字(plainTextOf);false 子節點在下一層 plainTextOf 本來就回空字串,不決定畫不畫' },
   { file: 'packages/design-system/src/components/Breadcrumb/breadcrumb.tsx', expr: 'content == null', why: 'items 寫法的 asChild 項取純文字決定要不要包截斷層;連結一定有字,false 不是可用的連結內容' },
-  { file: 'packages/design-system/src/components/Breadcrumb/breadcrumb.tsx', expr: 'grand != null', why: '收合選單項的文字後備:有值才換,false 照樣畫不出東西,不多包容器' },
-  { file: 'packages/design-system/src/components/Breadcrumb/breadcrumb.tsx', expr: 'c.props.children != null', why: '同上一格(href 連結的文字後備)' },
   { file: 'packages/design-system/src/components/Button/button.tsx', expr: 'v !== undefined', why: '開發期提醒列出「沒有盒子的連結」會忽略哪些參數,不決定畫面' },
   { file: 'packages/design-system/src/components/Button/button.tsx', expr: 'v !== null', why: '同上一格' },
-  { file: 'packages/design-system/src/components/Button/button.tsx', expr: 'slotLabel !== undefined', why: 'asChild 有沒有算出要包的字(wrapAsChildLabel 的回傳),不是產品傳的位置' },
   { file: 'packages/design-system/src/components/ProfileCard/profile-card.tsx', expr: 'value == null', why: '預設欄位的值有沒有填(開發期列出缺漏的鍵),不決定畫不畫位置' },
   { file: 'packages/design-system/src/components/Tabs/tabs-trailing.tsx', expr: 'endContent === undefined', why: '尾端插槽:沒傳才回 null,傳了再經下一行 typeof boolean 排掉(resolveTabsEndContent)' },
   { file: 'packages/design-system/src/components/Tabs/tabs-trailing.tsx', expr: 'node === null', why: 'resolveTabsEndContent 的回傳(已排掉 boolean / 空字串)' },
@@ -479,6 +513,22 @@ if (isMain || process.env.NODE_TEST_CONTEXT) {
       assert.ok(out.filled[name].includes(value), `停用有值的 ${name} 沒畫出值(儀器失效):${out.filled[name]}`)
       assert.ok(!out.filled[name].includes('placeholder='), `停用有值的 ${name} 不該帶提示字:${out.filled[name]}`)
     }
+  })
+
+  test('(A) 停用時打開提示字:每一種欄位都畫自己寫的那一句,其他情況不變', async () => {
+    const out = await measure()
+    assert.equal(out.hints.length, 24, `欄位格數 ${out.hints.length}(應 24)`)
+    assert.deepEqual(hintProblems(out), { shown: [], extra: [] })
+  })
+
+  test('(A) 對照組:提示字一律不畫時每一格紅;唯讀、檢視也畫時逐一紅', async () => {
+    const never = await measure({ mutate: 'hintNever' })
+    assert.deepEqual(hintProblems(never), { shown: never.hints.map((h) => h.name), extra: [] })
+    const { shown, extra } = hintProblems(await measure({ mutate: 'hintLocked' }))
+    assert.deepEqual(shown, [])
+    for (const { name } of never.hints) assert.ok(extra.includes(`${name} · readonly`), `對照組沒紅:${name} 唯讀(量具看不到差別)`)
+    // 檢視:LinkInput / Combobox / DatePicker.Range 的檢視那一支不讀提示字,改壞了也不變;其餘都要紅
+    for (const { name } of never.hints.filter((h) => !/^(LinkInput|Combobox|DatePicker\.Range)/.test(h.name))) assert.ok(extra.includes(`${name} · view`), `對照組沒紅:${name} 檢視(量具看不到差別)`)
   })
 
   test('(A) 對照組:hasSlotContent 改回 != null 時 badge / 字 / 插槽格逐一紅', async () => {

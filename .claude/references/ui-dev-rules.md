@@ -91,3 +91,11 @@ fill-only shape(Rating Star `stroke="none"`、Radio dot `fill-current`、狀態�
 **世界級對照**:SF Symbols(WWDC19 #206)與 Material Symbols(<https://developers.google.com/fonts/docs/material_symbols>)縮小時線條都相對加粗;Carbon 平常等比縮,只為 16px 的勾與箭頭另外重畫(github.com/carbon-design-system/carbon 的 icons 原始碼)。
 
 **值的 SSOT**:`checkbox-box.tsx` `checkStrokeWidth {sm:3, md:3, lg:2.5}`(2026-05-18 user 視覺證拍板;當時補粗還沒生效,2026-06-12 修好後才真的畫出來);Switch `SPECS.checkStroke` / Steps `strokeWidth={2.5}` / PeoplePicker dismiss X 對齊此表。改值先改 checkbox-box.tsx 再同步全家族(M17)。
+
+## 單元測試的環境(jsdom)也要掛得上
+
+(2026-12-27 BL-1450,AI 判斷)產品的單元測試通常在 jsdom 裡跑,那裡沒有排版,也沒有 `CSS`、`getAnimations`、`elementFromPoint`、`scrollTo`、`scrollIntoView` 這些瀏覽器功能。每個公開元件在沒有這些功能的環境裡掛得上、改得了、拿得掉:用到時先看有沒有(`el.scrollTo?.(…)`、沒有 `el.getAnimations` 就不做),沒有就當作沒有那個效果,不報錯。
+
+- 選擇器裡的 id 一律用 `lib/attr-value.ts`,不用 `CSS.escape`(eslint 擋)。
+- 第三方套件自己要的,產品的測試自己補:`Carousel` 要 `IntersectionObserver`(embla);有清單的(`Select`、`Combobox` 等,cmdk)與鍵盤拖曳(dnd-kit)要 `scrollIntoView`;Radix 的元件要 `ResizeObserver` 與指標捕獲。
+- 閘:`scripts/gates/browser/unit-test-dom-invariant.mjs`(`npm run test:unit-test-dom`),每個元件一列。

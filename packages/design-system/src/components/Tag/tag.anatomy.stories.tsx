@@ -18,6 +18,7 @@ import {
   type CategoricalHue,
 } from '@/design-system/tokens/categorical-color'
 import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -267,25 +268,27 @@ const InspectorInner = () => {
                 </span>
               ))}
             </SpecLabel>
-            <div className="flex items-center">
-              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 48, outline: `2px solid ${Z.dim.outline}` }}>
-                <BpZone w={28} color={Z.pad} label="px-1" sub={`${s.tagPxVal}px`} />
-                {withIcon && <BpZone w={40} color={Z.icon} label={`${s.icon}px`} sub="icon" />}
-                <BpZone w={28} color={Z.textPx} label="px-1" sub={`${s.textPxVal}px`} />
-                <BpZone w={48} color={Z.label} label="Label" sub={s.fontToken} />
-                <BpZone w={28} color={Z.textPx} label="px-1" sub={`${s.textPxVal}px`} />
-                {withDismiss && <BpZone w={40} color={Z.dismiss} label="16px" sub="dismiss" />}
-                <BpZone w={28} color={Z.pad} label="px-1" sub={`${s.tagPxVal}px`} />
+            <WideFigure aria-label="尺寸示意圖">
+              <div className="flex w-max items-center">
+                <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 48, outline: `2px solid ${Z.dim.outline}` }}>
+                  <BpZone w={28} color={Z.pad} label="px-1" sub={`${s.tagPxVal}px`} />
+                  {withIcon && <BpZone w={40} color={Z.icon} label={`${s.icon}px`} sub="icon" />}
+                  <BpZone w={28} color={Z.textPx} label="px-1" sub={`${s.textPxVal}px`} />
+                  <BpZone w={48} color={Z.label} label="Label" sub={s.fontToken} />
+                  <BpZone w={28} color={Z.textPx} label="px-1" sub={`${s.textPxVal}px`} />
+                  {withDismiss && <BpZone w={40} color={Z.dismiss} label="16px" sub="dismiss" />}
+                  <BpZone w={28} color={Z.pad} label="px-1" sub={`${s.tagPxVal}px`} />
+                </div>
+                <div className="ml-3 flex shrink-0 items-center" style={{ height: 48 }}>
+                  <svg width="10" height="48" className="shrink-0">
+                    <line x1="5" y1="2" x2="5" y2="46" stroke={Z.dim.text} strokeWidth="1" />
+                    <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
+                    <line x1="1" y1="46" x2="9" y2="46" stroke={Z.dim.text} strokeWidth="1.5" />
+                  </svg>
+                  <div className="ml-1.5"><TkVal token={`--tag-height-${size}`} value={s.height} /></div>
+                </div>
               </div>
-              <div className="ml-3 flex items-center" style={{ height: 48 }}>
-                <svg width="10" height="48" className="shrink-0">
-                  <line x1="5" y1="2" x2="5" y2="46" stroke={Z.dim.text} strokeWidth="1" />
-                  <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
-                  <line x1="1" y1="46" x2="9" y2="46" stroke={Z.dim.text} strokeWidth="1.5" />
-                </svg>
-                <div className="ml-1.5"><TkVal token={`--tag-height-${size}`} value={s.height} /></div>
-              </div>
-            </div>
+            </WideFigure>
             <ExampleCaption>寬度依內容決定。文字兩側內距隔開圖示與移除鈕。</ExampleCaption>
           </div>
         </div>

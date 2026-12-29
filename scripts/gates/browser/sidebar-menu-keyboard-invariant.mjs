@@ -9,9 +9,9 @@
  *   紅: 任一串多於 / 少於一站、viewport 或動作鈕進了 Tab 路、任一按鍵結果不符 → 印出該條與實際焦點並 exit 1;
  *        --selftest 在 document capture 吞掉 keydown 並把每顆都改回 tabindex=0(舊的每項一站),S1/S2/S3 必紅;
  *        並把動作鈕容器改回接指標(2026-09-26 前的形狀),S9 必紅;再把窄視窗的隱形外擴帶打回去(2026-09-24 前的形狀),S10 必紅;
- *        帳號列的讀屏名稱改回只寫用途(2026-12-24 前的形狀),S11 在三則有帳號列的 story 都必紅。
+ *        帳號列的讀屏名稱改回只寫用途(2026-12-24 前的形狀),S11 在兩則有帳號列的 story 都必紅。
  *        story 開不起來 = 儀器失效 exit 1(不是產品裁決)。
- *   綠: 四則 story(混合內容 / 完整佈局 / 動作懸停 / AppShell 主側欄)全部斷言成立,且至少量到一串 SidebarMenu。
+ *   綠: 三則 story(完整佈局 / 動作懸停 / AppShell 主側欄)全部斷言成立,且至少量到一串 SidebarMenu。
  *
  * sidebar-menu-keyboard-invariant.mjs — 側欄「一串 SidebarMenu = 一個 Tab 停靠點」鍵盤不變條件(2026-09-25)
  *
@@ -33,7 +33,7 @@
  *   S9(指標,2026-09-26 待辦總帳 N53 ①)兩顆動作鈕之間的空隙歸列:命中列鈕、點下去列成為當前頁;對照點(按鈕懸停底色內)命中按鈕。
  *   S10(指標,2026-09-29 待辦總帳 N13 ②)SidebarMenuAction 外面沒有隱形帶:400px 視窗(那圈帶只在 <md 生效)鈕盒四面外 +4px 都不是
  *      menu-action;對照點鈕盒中心必須是 menu-action。對照組把 2026-09-24 拿掉的那圈帶(`::after{inset:-8px}`)用 CSS 打回去,S10 必紅。
- *   S11 Tab 路上每一列的讀屏名稱以那一列看得到的字開頭(WCAG 2.5.3);有帳號列的三則(混合內容 / 收成細列 / AppShell 主側欄)帳號列一定要量到。
+ *   S11 Tab 路上每一列的讀屏名稱以那一列看得到的字開頭(WCAG 2.5.3);有帳號列的兩則(完整佈局 / AppShell 主側欄)帳號列一定要量到。
  *
  * 對照組(--selftest):在 document 的 capture 階段吞掉 keydown(React 收不到方向鍵),並把每串所有列與動作鈕
  * 改回 tabindex=0(= 舊的「每項一站」)→ S1 / S2 / S3 必須紅;帳號列的 aria-label 改回「帳號與設定」→ S11 必須紅。
@@ -50,7 +50,6 @@ import { settleAfterInteraction } from '../../lib/launch-browser.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
 export const STORY_IDS = {
-  mixed: 'design-system-components-sidebar-展示--mixed-content',
   iconCollapse: 'design-system-components-sidebar-展示--icon-collapse',
   actionHover: 'design-system-components-sidebar-展示--action-hover-state',
   appShellPrimarySidebar: 'design-system-components-appshell-展示--primary-sidebar',
@@ -147,7 +146,7 @@ export async function walkStops(page, { scopeSelector = '[data-sidebar="sidebar"
 }
 
 /**
- * 在已渲染好的頁面上跑全部檢查。`story` 決定跑哪幾條(mixed / iconCollapse / actionHover / appShell)。
+ * 在已渲染好的頁面上跑全部檢查。`story` 決定跑哪幾條(iconCollapse / actionHover / appShell)。
  * 回傳 { results: [{ ok, id, msg }], metrics }。
  */
 export async function runSidebarKeyboardChecks(page, story) {
@@ -227,74 +226,74 @@ export async function runSidebarKeyboardChecks(page, story) {
   }
 
   // 收藏列 2026-11-05 起是真實專案名(A-M095:原本 alpha / beta / gamma / delta 是佔位符),⋯ 是真的 DropdownMenu(插槽),＋ 照舊
-  if (story === 'mixed') {
-    // 找「我的最愛」那一串:Tab 走到首項是 結帳流程改版 的那一串
+  if (story === 'iconCollapse') {
+    // 找「收藏」那一串:Tab 走到首項是 結帳流程改版 的那一串
     await focusDocumentStart(page)
     let d = { kind: 'none' }
     for (let i = 0; i < 20; i++) { d = await press(page, 'Tab'); if (d.kind === 'row' && d.rowLabel === '結帳流程改版') break }
-    rec(d.rowLabel === '結帳流程改版', 'S5', `mixed:Tab 進「我的最愛」落在第一項 結帳流程改版(實得「${d.label}」)`)
+    rec(d.rowLabel === '結帳流程改版', 'S5', `iconCollapse:Tab 進「收藏」落在第一項 結帳流程改版(實得「${d.label}」)`)
     const favIndex = d.menuIndex
     const revealed = await page.waitForFunction(() => {
       const li = document.activeElement?.closest('li'); const r = li?.querySelector('[data-sidebar="menu-inline-actions"]')
       return r && getComputedStyle(r).opacity === '1'
     }, null, { timeout: 2000 }).then(() => true, () => false)
-    rec(revealed, 'S6', 'mixed:焦點在 結帳流程改版 列 → 它的滑過才出現鈕 opacity 1')
+    rec(revealed, 'S6', 'iconCollapse:焦點在 結帳流程改版 列 → 它的滑過才出現鈕 opacity 1')
 
     d = await press(page, 'ArrowRight')
-    rec(d.kind === 'action' && d.label === '更多動作' && d.rowLabel === '結帳流程改版', 'S3', `mixed:→ 進 結帳流程改版 的第一顆動作鈕「更多動作」(實得 ${d.kind}「${d.label}」/列「${d.rowLabel}」)`)
+    rec(d.kind === 'action' && d.label === '更多動作' && d.rowLabel === '結帳流程改版', 'S3', `iconCollapse:→ 進 結帳流程改版 的第一顆動作鈕「更多動作」(實得 ${d.kind}「${d.label}」/列「${d.rowLabel}」)`)
     const revealedOnAction = await page.waitForFunction(() => {
       const li = document.activeElement?.closest('li'); const r = li?.querySelector('[data-sidebar="menu-inline-actions"]')
       return r && getComputedStyle(r).opacity === '1'
     }, null, { timeout: 2000 }).then(() => true, () => false)
-    rec(revealedOnAction, 'S6', 'mixed:焦點在動作鈕上 → 同列的滑過才出現鈕仍 opacity 1')
+    rec(revealedOnAction, 'S6', 'iconCollapse:焦點在動作鈕上 → 同列的滑過才出現鈕仍 opacity 1')
     d = await press(page, 'ArrowRight')
-    rec(d.label === '新增' && d.rowLabel === '結帳流程改版', 'S3', `mixed:再 → 到「新增」(實得「${d.label}」)`)
+    rec(d.label === '新增' && d.rowLabel === '結帳流程改版', 'S3', `iconCollapse:再 → 到「新增」(實得「${d.label}」)`)
     d = await press(page, 'ArrowRight')
-    rec(d.label === '新增' && d.rowLabel === '結帳流程改版', 'S3', `mixed:最後一顆再 → 停住(實得「${d.label}」)`)
+    rec(d.label === '新增' && d.rowLabel === '結帳流程改版', 'S3', `iconCollapse:最後一顆再 → 停住(實得「${d.label}」)`)
     d = await press(page, 'ArrowLeft')
-    rec(d.label === '更多動作', 'S3', `mixed:← 回上一顆「更多動作」(實得「${d.label}」)`)
+    rec(d.label === '更多動作', 'S3', `iconCollapse:← 回上一顆「更多動作」(實得「${d.label}」)`)
     d = await press(page, 'ArrowLeft')
-    rec(d.kind === 'row' && d.rowLabel === '結帳流程改版', 'S3', `mixed:第一顆 ← 回到列 結帳流程改版(實得 ${d.kind}「${d.label}」)`)
+    rec(d.kind === 'row' && d.rowLabel === '結帳流程改版', 'S3', `iconCollapse:第一顆 ← 回到列 結帳流程改版(實得 ${d.kind}「${d.label}」)`)
 
     d = await press(page, 'ArrowDown')
-    rec(d.kind === 'row' && d.rowLabel === '對帳批次', 'S2', `mixed:↓ → 對帳批次(實得「${d.label}」)`)
+    rec(d.kind === 'row' && d.rowLabel === '對帳批次', 'S2', `iconCollapse:↓ → 對帳批次(實得「${d.label}」)`)
     d = await press(page, 'ArrowDown')
-    rec(d.rowLabel === '支付失敗通知', 'S2', `mixed:↓ → 支付失敗通知(實得「${d.label}」)`)
+    rec(d.rowLabel === '支付失敗通知', 'S2', `iconCollapse:↓ → 支付失敗通知(實得「${d.label}」)`)
     d = await press(page, 'ArrowDown')
-    rec(d.rowLabel === '支付失敗通知', 'S2', `mixed:最後一個可用項再 ↓ 停住(發票寄送(已封存) = disabled 被跳過、不繞回;實得「${d.label}」)`)
+    rec(d.rowLabel === '支付失敗通知', 'S2', `iconCollapse:最後一個可用項再 ↓ 停住(發票寄送(已封存) = disabled 被跳過、不繞回;實得「${d.label}」)`)
     d = await press(page, 'Home')
-    rec(d.rowLabel === '結帳流程改版', 'S2', `mixed:Home → 結帳流程改版(實得「${d.label}」)`)
+    rec(d.rowLabel === '結帳流程改版', 'S2', `iconCollapse:Home → 結帳流程改版(實得「${d.label}」)`)
     d = await press(page, 'ArrowUp')
-    rec(d.rowLabel === '結帳流程改版', 'S2', `mixed:第一項再 ↑ 停住(實得「${d.label}」)`)
+    rec(d.rowLabel === '結帳流程改版', 'S2', `iconCollapse:第一項再 ↑ 停住(實得「${d.label}」)`)
     d = await press(page, 'End')
-    rec(d.rowLabel === '支付失敗通知', 'S2', `mixed:End → 支付失敗通知(實得「${d.label}」)`)
+    rec(d.rowLabel === '支付失敗通知', 'S2', `iconCollapse:End → 支付失敗通知(實得「${d.label}」)`)
     d = await press(page, 'ArrowUp')
-    rec(d.rowLabel === '對帳批次', 'S2', `mixed:↑ → 對帳批次(實得「${d.label}」)`)
+    rec(d.rowLabel === '對帳批次', 'S2', `iconCollapse:↑ → 對帳批次(實得「${d.label}」)`)
 
     d = await press(page, 'ArrowRight')
     d = await press(page, 'ArrowDown')
-    rec(d.kind === 'row' && d.rowLabel === '支付失敗通知', 'S4', `mixed:對帳批次 的動作鈕上 ↓ → 支付失敗通知 列(實得 ${d.kind}「${d.label}」)`)
+    rec(d.kind === 'row' && d.rowLabel === '支付失敗通知', 'S4', `iconCollapse:對帳批次 的動作鈕上 ↓ → 支付失敗通知 列(實得 ${d.kind}「${d.label}」)`)
     d = await press(page, 'ArrowRight')
     d = await press(page, 'ArrowUp')
-    rec(d.kind === 'row' && d.rowLabel === '對帳批次', 'S4', `mixed:支付失敗通知 的動作鈕上 ↑ → 對帳批次 列(實得 ${d.kind}「${d.label}」)`)
+    rec(d.kind === 'row' && d.rowLabel === '對帳批次', 'S4', `iconCollapse:支付失敗通知 的動作鈕上 ↑ → 對帳批次 列(實得 ${d.kind}「${d.label}」)`)
 
     // S5:從動作鈕 Tab 一下離開這一串;Shift+Tab 回來落在上次那一項(對帳批次)
     d = await press(page, 'ArrowRight')
     d = await press(page, 'Tab')
-    rec(d.menuIndex !== favIndex, 'S5', `mixed:動作鈕上 Tab 一下離開「我的最愛」(落在「${d.label}」)`)
+    rec(d.menuIndex !== favIndex, 'S5', `iconCollapse:動作鈕上 Tab 一下離開「收藏」(落在「${d.label}」)`)
     d = await press(page, 'Shift+Tab')
-    rec(d.menuIndex === favIndex && d.kind === 'row' && d.rowLabel === '對帳批次', 'S5', `mixed:Shift+Tab 回來落在上次那一項 對帳批次(實得 ${d.kind}「${d.label}」)`)
+    rec(d.menuIndex === favIndex && d.kind === 'row' && d.rowLabel === '對帳批次', 'S5', `iconCollapse:Shift+Tab 回來落在上次那一項 對帳批次(實得 ${d.kind}「${d.label}」)`)
     d = await press(page, 'ArrowRight')
     d = await press(page, 'Shift+Tab')
-    rec(d.menuIndex !== favIndex, 'S5', `mixed:動作鈕上 Shift+Tab 一下往前離開「我的最愛」(落在「${d.label}」)`)
+    rec(d.menuIndex !== favIndex, 'S5', `iconCollapse:動作鈕上 Shift+Tab 一下往前離開「收藏」(落在「${d.label}」)`)
     d = await press(page, 'Tab')
-    rec(d.menuIndex === favIndex && d.rowLabel === '對帳批次', 'S5', `mixed:再 Tab 回來仍是 對帳批次(實得「${d.label}」)`)
+    rec(d.menuIndex === favIndex && d.rowLabel === '對帳批次', 'S5', `iconCollapse:再 Tab 回來仍是 對帳批次(實得「${d.label}」)`)
     d = await press(page, 'Tab')
-    rec(d.menuIndex !== favIndex, 'S5', `mixed:列上 Tab 一下離開「我的最愛」(落在「${d.label}」)`)
+    rec(d.menuIndex !== favIndex, 'S5', `iconCollapse:列上 Tab 一下離開「收藏」(落在「${d.label}」)`)
 
-    // S8:帳號列 = DropdownMenuTrigger asChild。上一步 Tab 離開「我的最愛」後正好落在它(若不是,走到它為止)
+    // S8:帳號列 = DropdownMenuTrigger asChild。上一步 Tab 離開「收藏」後正好落在它(若不是,走到它為止)
     for (let i = 0; i < 5 && !d.inFooter; i++) d = await press(page, 'Tab')
-    if (!d.inFooter) rec(false, 'S8', `mixed:走不到帳號列(實得「${d.label}」)`)
+    if (!d.inFooter) rec(false, 'S8', `iconCollapse:走不到帳號列(實得「${d.label}」)`)
     else {
       d = await press(page, 'ArrowDown')
       // 負向主張「↓ 不開選單」的觀測窗(2026-09-27,M37;取代固定睡 400ms):選單若開,是 keydown 同步 setState → 下一次 commit
@@ -303,11 +302,11 @@ export async function runSidebarKeyboardChecks(page, story) {
       // 等不到靜止 = 儀器失效,不是「沒開」。
       const settledAfterDown = await settleAfterInteraction(page, { frames: 10 })
       const menusAfterDown = await page.evaluate(() => [...document.querySelectorAll('[role="menu"]')].filter((m) => m.getClientRects().length > 0).length)
-      if (!settledAfterDown.ok) rec(false, 'S8', `mixed:帳號列上 ↓ 之後版面 ${settledAfterDown.framesWaited} 格內沒有靜止(變動 ${settledAfterDown.lateChanges} 次)—— 儀器失效,不是通過`)
-      else rec(menusAfterDown === 0 && d.kind === 'row' && d.inFooter, 'S8', `mixed:帳號列上 ↓ 不開選單、焦點不動(版面靜止後開著的選單 ${menusAfterDown} 個,焦點「${d.label}」)`)
+      if (!settledAfterDown.ok) rec(false, 'S8', `iconCollapse:帳號列上 ↓ 之後版面 ${settledAfterDown.framesWaited} 格內沒有靜止(變動 ${settledAfterDown.lateChanges} 次)—— 儀器失效,不是通過`)
+      else rec(menusAfterDown === 0 && d.kind === 'row' && d.inFooter, 'S8', `iconCollapse:帳號列上 ↓ 不開選單、焦點不動(版面靜止後開著的選單 ${menusAfterDown} 個,焦點「${d.label}」)`)
       await page.keyboard.press('Enter')
       const opened = await page.waitForSelector('[role="menu"][data-state="open"]', { state: 'visible', timeout: 3000 }).then(() => true, () => false)
-      rec(opened, 'S8', 'mixed:帳號列上 Enter 開得了選單(同一個觀測器看得到選單)')
+      rec(opened, 'S8', 'iconCollapse:帳號列上 Enter 開得了選單(同一個觀測器看得到選單)')
       await page.keyboard.press('Escape')
       await page.waitForSelector('[role="menu"]', { state: 'detached', timeout: 3000 }).catch(() => {})
     }
@@ -331,7 +330,7 @@ export async function runSidebarKeyboardChecks(page, story) {
       const a = acts[0].getBoundingClientRect(); const b = acts[1].getBoundingClientRect()
       return { x: (a.right + b.left) / 2, y: (a.top + a.bottom) / 2, inBtnX: a.right, gapWidth: b.left - a.right }
     })
-    if (!gap || !(gap.gapWidth > 2)) rec(false, 'S9', `mixed:量不到 結帳流程改版 兩顆動作鈕之間的空隙(${JSON.stringify(gap)})—— 儀器失效,不是通過`)
+    if (!gap || !(gap.gapWidth > 2)) rec(false, 'S9', `iconCollapse:量不到 結帳流程改版 兩顆動作鈕之間的空隙(${JSON.stringify(gap)})—— 儀器失效,不是通過`)
     else {
       await page.mouse.move(gap.x, gap.y)
       const hit = await page.evaluate(({ x, y, inBtnX }) => {
@@ -342,7 +341,7 @@ export async function runSidebarKeyboardChecks(page, story) {
       await page.mouse.click(gap.x, gap.y)
       const active = await page.evaluate(() => [...document.querySelectorAll('[data-sidebar="menu-button"]')].find((b) => b.textContent?.trim() === '結帳流程改版')?.getAttribute('aria-current'))
       rec(hit.gap === 'row:結帳流程改版' && hit.control === 'action:更多動作' && active === 'page', 'S9',
-        `mixed:結帳流程改版 兩顆動作鈕之間的空隙點下去 = 列(命中 ${hit.gap};對照點按鈕底色內 → ${hit.control};點後 aria-current=${active})`)
+        `iconCollapse:結帳流程改版 兩顆動作鈕之間的空隙點下去 = 列(命中 ${hit.gap};對照點按鈕底色內 → ${hit.control};點後 aria-current=${active})`)
       await page.mouse.move(0, 0)
     }
   }
@@ -365,7 +364,7 @@ async function main() {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 })).newPage()
   const all = []
   const instrumentFails = []
-  for (const [story, id] of Object.entries({ mixed: STORY_IDS.mixed, iconCollapse: STORY_IDS.iconCollapse, actionHover: STORY_IDS.actionHover, appShell: STORY_IDS.appShellPrimarySidebar })) {
+  for (const [story, id] of Object.entries({ iconCollapse: STORY_IDS.iconCollapse, actionHover: STORY_IDS.actionHover, appShell: STORY_IDS.appShellPrimarySidebar })) {
     try {
       await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, {
         waitFor: 'ul[data-sidebar="menu"] [data-sidebar="menu-button"]', settleFrames: 5, navigationTimeoutMs: 90000, notFound: server.notFound,
@@ -390,9 +389,9 @@ async function main() {
   for (const r of all) { console.log(`${r.ok ? '✓' : '✗'} ${r.id} ${r.msg}`); if (!r.ok) failed++ }
   if (SELFTEST) {
     const red = new Set(all.filter((r) => !r.ok).map((r) => r.id))
-    const nameRed = all.filter((r) => r.id === 'S11' && !r.ok).length // 三則各一條帳號列,多一條少一條都不對
-    const ok = ['S1', 'S2', 'S3', 'S9', 'S10'].every((id) => red.has(id)) && nameRed === 3
-    console.log(ok ? `✓ selftest:對照組讓 S1/S2/S3/S9/S10 都紅、S11 紅 3 條(共 ${failed} 條),量具會紅` : `✗ selftest:對照組沒讓 S1/S2/S3/S9/S10 全紅,或 S11 不是剛好 3 條(紅了:${[...red].join(',') || '無'};S11 ${nameRed} 條)—— 量具無效`)
+    const nameRed = all.filter((r) => r.id === 'S11' && !r.ok).length // 有帳號列的兩則各一條,多一條少一條都不對
+    const ok = ['S1', 'S2', 'S3', 'S9', 'S10'].every((id) => red.has(id)) && nameRed === 2
+    console.log(ok ? `✓ selftest:對照組讓 S1/S2/S3/S9/S10 都紅、S11 紅 2 條(共 ${failed} 條),量具會紅` : `✗ selftest:對照組沒讓 S1/S2/S3/S9/S10 全紅,或 S11 不是剛好 2 條(紅了:${[...red].join(',') || '無'};S11 ${nameRed} 條)—— 量具無效`)
     process.exit(ok ? 0 : 1)
   }
   console.log(failed ? `✗ sidebar-menu-keyboard-invariant ${failed} 條失敗` : `✅ sidebar-menu-keyboard-invariant PASS(${all.length} 條)`)

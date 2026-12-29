@@ -74,6 +74,21 @@ export type WeekStartsOn = 0 | 1 | 2 | 3 | 4 | 5 | 6
 /** DS 日期元件(Calendar / DatePicker / TimePicker)沒傳 `locale` 時用的語系。 */
 export const DEFAULT_DATE_LOCALE = 'zh-TW'
 
+const dtfCache = new Map<string, Intl.DateTimeFormat>()
+/**
+ * 日期與時間文字用的 `Intl.DateTimeFormat`,同樣的語系與選項只建一次(DatePicker / TimePicker 共用)。建一次很貴,DataTable 的日期、
+ * 時間欄每一格、每次重畫都會要一份;它沒有狀態,可以安全重用。
+ */
+export function getDateTimeFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = locale + '|' + JSON.stringify(options)
+  let fmt = dtfCache.get(key)
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(locale, options)
+    dtfCache.set(key, fmt)
+  }
+  return fmt
+}
+
 // CLDR 週資料(supplemental weekData `firstDay`):地區沒列 = 世界預設(001)= 週一,所以表只列不是週一的地區。
 // 由 Node 24.14.0 / ICU 78.2 / CLDR 48.0 的 `new Intl.Locale('und-' + 地區).getWeekInfo()` 逐一產生(AA–ZZ,略過別名);
 // 執行環境的 CLDR 改了,scripts/tests/test-week-start.mjs 的逐地區比對會紅,照它印的差異更新這裡。

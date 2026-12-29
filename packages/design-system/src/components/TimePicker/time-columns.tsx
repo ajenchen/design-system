@@ -27,6 +27,7 @@ import * as React from 'react'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { smoothUnlessReduced } from '@/design-system/lib/scroll-behavior'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 import { cn } from '@/lib/utils'
 import {
   clockHourLabel,
@@ -35,6 +36,7 @@ import {
   periodOfHour,
   type TwelveHourClock,
 } from '@/design-system/components/DatePicker/range-format'
+import { isStrayRepeat } from '@/design-system/lib/press-run'
 
 // ── Types ───────────────────────────────────────────────────────────────
 
@@ -89,8 +91,8 @@ function buildRange(max: number, step: number): number[] {
 
 /** 「此刻」的分 / 秒對齊步進;進位到 60 時退回最後一格(不跨小時),值才一定落在欄裡列出來的那一格 */
 export function alignTimeToStep(raw: number, step: number): number {
-  const rounded = Math.round(raw / step) * step
-  return rounded > 59 ? Math.floor(59 / step) * step : rounded
+  const aligned = Math.round(raw / step) * step
+  return aligned > 59 ? Math.floor(59 / step) * step : aligned
 }
 
 /** 現在的時刻,對齊步進;沒有秒欄時秒 = 0(TimePicker 與 DatePicker showTime 的「此刻」同一支) */
@@ -192,7 +194,8 @@ function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivide
   // 只捲這一欄自己的捲動區(Radix ScrollArea = Viewport > inner-div > content,所以往上找 viewport)。不用 scrollIntoView:
   // 它連外層能捲的一起捲 —— 窄畫面時間欄排在月曆下面,點一個時整個面板就跳到底、月曆被捲走(390 × 560 量到跳 97)。
   // mount 用 'auto' 避免開啟瞬間出現飄移,後續 user 操作走 'smooth'(同 Tabs/Chip/FileViewer canonical)。
-  const isFirstRunRef = React.useRef(true)
+  // 整塊藏起再打開(React `Activity`)也會重跑:捲過這一格就不再捲,留在使用者捲到的地方。
+  const shownAtRef = React.useRef<number | undefined>(undefined)
   React.useEffect(() => {
     const list = listRef.current
     if (!list) return
@@ -203,9 +206,11 @@ function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivide
     const viewport = list.closest<HTMLElement>('[data-radix-scroll-area-viewport]')
     if (!viewport) return
     // offsetTop 不受開啟動畫的縮放影響;list 是捲動內容的第一個元素,兩個 offsetTop 相減 = 在內容裡的位置
-    const top = item.offsetTop - list.offsetTop - (viewport.clientHeight - item.offsetHeight) / 2
-    viewport.scrollTo({ top, behavior: isFirstRunRef.current ? 'auto' : smoothUnlessReduced() })
-    isFirstRunRef.current = false
+    const at = item.offsetTop - list.offsetTop
+    if (at === shownAtRef.current) return
+    const top = at - (viewport.clientHeight - item.offsetHeight) / 2
+    viewport.scrollTo?.({ top, behavior: shownAtRef.current === undefined ? 'auto' : smoothUnlessReduced() })
+    shownAtRef.current = at
   }, [values, selected])
 
   // a11y:穩定 id 前綴,讓 listbox `aria-activedescendant` 指向目前 active(= selected)option。
@@ -216,6 +221,7 @@ function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivide
   // WAI-ARIA listbox keyboard pattern:ArrowUp/Down 切 option / Home / End 跳邊界。
   // Tab 跳離 listbox(走預設行為,不 stopPropagation)。
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (hasModifier(e)) return
     // 比數值、不比格子的位置:目前的值可能不在步進上(分 = 37、步進 15),↓ 要到 45、↑ 到 30(欄內的值一律由小到大)
     if (e.key === 'ArrowDown') {
       e.preventDefault()
@@ -281,7 +287,8 @@ function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivide
               // 點選後把 DOM 焦點還給 listbox:tabIndex=-1 的 button 被點時會拿到焦點,接著用方向鍵,
               // 瀏覽器會把 :focus-visible 的外描邊畫在**那顆停留的舊按鈕**上(游標其實已經走了)。
               // 焦點回到 listbox,框就跟著 aria-activedescendant 走;程式化 focus 不會觸發 :focus-visible(滑鼠模態)。
-              onClick={() => { onSelect(v); listRef.current?.focus({ preventScroll: true }) }}
+              // 連點的第二下以後不選(time-picker.spec.md「連點只算一下」):選了這一格會捲到中間,滑鼠底下換成別格
+              onClick={(e) => { if (!isStrayRepeat(e.nativeEvent, e.currentTarget)) onSelect(v); listRef.current?.focus({ preventScroll: true }) }}
               className={cn(
                 'w-full h-field-sm text-body tabular-nums',
                 'flex items-center justify-center',

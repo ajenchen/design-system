@@ -8,9 +8,17 @@
  *   - 改到的檔不在這支檢查的 import 閉包裡;
  *   - 每一個突變要改壞哪個原始碼檔都宣告得出來(ci-control-targets.mjs 讀突變清單的 `file:`),而且這次沒改到那些檔。
  *     推不出來(改打包後的檔、改頁面樣式或 DOM、沒寫 `file:`)→ 不知道它碰不碰得到,照跑;
- *   - 改到的檔名(例 calendar.tsx)沒有出現在閉包的程式碼裡(夾具、範例引用到的也算)。
+ *   - 改到的檔名(例 calendar.tsx)沒有出現在閉包的程式碼裡(夾具、範例引用到的也算);
+ *   - 檢查的頁面用不到改到的元件原始碼,間接 import 的也算(pageSources)。用不用得到不知道、改到樣式檔、或那個檔刪掉了 → 照跑。
  * 正式判定不會跟著不見:這一輪選到的 job 裡有同一支不帶 --selftest 的指令 → 'drop'(只略過對照組);
  * 沒有(基準判定只寫在 --selftest 裡)→ 'judge'(改跑同一支的正式判定;分片的只在第 0 片跑一次)。
+ *
+ * 改到的是突變名單那支檔(import 閉包裡叫 `*-mutants.mjs` 的)、而且說得出是哪幾個突變的定義變了(mutant-list-changes.mjs)→ 'changed:<id,…>':
+ * 對照組只跑那幾個與跟它們共用該紅列的(檢查自己的 `--changed=`)。同一輪另外改到的檔照上面幾條判,有一條不成立就整支照跑;
+ * 檢查本身、別的共用程式、名單檔裡突變以外的東西改了,也是整支照跑。
+ * 合併前那一輪(wideScope):一支都不略過、每個突變都跑,只是定義跟 main 不同的那幾個加上 `--wide=`,連鄰居該紅的列一起量;檢查檔裡新加或改過的列加上 `--rows=`,鄰居突變也量。
+ * 突變與列都寫在檢查自己檔裡、認得 `--wide=all` 的:那支檔跟 main 不同 → 整支每個突變都量全部的列。
+ * 不只加量定義變了的那幾個:新加一列時,早就在的突變該跟著寫的那一列漏掉了,它的定義正好沒變。
  *
  * 接線:ci-scope 把清單放進輸出 controls,瀏覽器 job 用環境變數 CI_CONTROL_SCOPE 帶進來,步驟的 shell(ci-tail-keep-annotations)
  * 在跑之前改寫那幾行(rewriteControls)。沒有這個變數、讀不懂 → 照原文跑。ci.yml 的指令一個字都不用改。
@@ -19,12 +27,19 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from './direct-run.mjs'
+import { DS_SOURCE } from './ci-control-targets.mjs'
 import { maskComments } from './source-comments.mjs'
 
 export const CONTROL_SCOPE_ENV = 'CI_CONTROL_SCOPE'
 const SELF = 'scripts/lib/ci-control-scope.mjs'
 const GATE_COMMAND = /^node (scripts\/gates\/browser\/[\w./-]+\.mjs)((?:\s+[^\s;&|<>`]+)*)$/
 const SELFTEST = /(?:^|\s)--selftest(?=\s|$)/
+const MUTANT_LIST = /-mutants\.mjs$/
+const CHANGED_FLAG = '--changed='
+const WIDE_FLAG = '--wide='
+const ROWS_FLAG = '--rows='
+/** 突變與列都寫在檢查自己檔裡的,認得這個 = 每個突變都量全部的列 */
+const WIDE_ALL = `${WIDE_FLAG}all`
 /** 改到這些以外的檔 → 一支都不略過 */
 const UNDERSTOOD = [/^packages\/design-system\/src\//, /^packages\/design-system\/(?:ds-changes|ds-story-manifest)\.json$/, /^packages\/design-system\/(?:ds-canonical|product-template)\//, /^governance\//, /^infra\/governance\//, /^docs\//, /^\.claude\//, /^scripts\//, /\.md$/]
 
@@ -47,10 +62,10 @@ const gateOf = (command) => {
 }
 
 /**
- * @param {{ mode: string, run: string[], files: string[], doc: object, scripts: Record<string, string>, closureOf: (gate: string) => Iterable<string>, readText: (file: string) => string, targetsOf: (gate: string) => string[] | null }} input
- * @returns {Record<string, 'drop' | 'judge'>} 可以略過對照組的檢查
+ * @param {{ mode: string, run: string[], files: string[], doc: object, scripts: Record<string, string>, closureOf: (gate: string) => Iterable<string>, readText: (file: string) => string, targetsOf: (gate: string) => string[] | null, changedOf?: (list: string) => string[] | null, pageOf?: (gate: string, code: string) => Set<string> | null }} input
+ * @returns {Record<string, string>} 可以略過對照組的檢查
  */
-export function controlScope({ mode, run, files, doc, scripts, closureOf, readText, targetsOf }) {
+export function controlScope({ mode, run, files, doc, scripts, closureOf, readText, targetsOf, changedOf = () => null, pageOf = () => null }) {
   if (mode !== 'selective' || !files.length || files.some((file) => !UNDERSTOOD.some((re) => re.test(file)))) return {}
   const controls = new Set()
   const judged = new Set()
@@ -64,16 +79,47 @@ export function controlScope({ mode, run, files, doc, scripts, closureOf, readTe
       }
     }
   }
-  const names = files.map((file) => file.split('/').pop())
+  // 會進頁面的改動:說明文件不會;樣式檔編進每一頁、刪掉的檔看不出誰用過 → 一律當成用得到
+  const product = files.filter((file) => file.startsWith(`${DS_SOURCE}/`) && !file.endsWith('.md'))
+  const readable = (file) => { try { return typeof readText(file) === 'string' } catch { return false } }
+  const everywhere = product.some((file) => !/\.tsx?$/.test(file) || !readable(file))
   const scope = {}
   for (const gate of [...controls].sort()) {
     const closure = [...closureOf(gate)]
-    if (!closure.length || files.some((file) => closure.includes(file))) continue
+    if (!closure.length) continue
+    const inside = files.filter((file) => closure.includes(file))
+    // 只有突變名單改了:那一支不算「檢查本身改了」,其餘改到的檔照判
+    const changed = inside.length === 1 && MUTANT_LIST.test(inside[0]) && readText(gate).includes(CHANGED_FLAG) ? changedOf(inside[0]) : null
+    if (inside.length && !changed) continue
+    const names = files.filter((file) => !inside.includes(file)).map((file) => file.split('/').pop())
     const code = closure.filter((file) => /\.(?:mjs|cjs|js)$/.test(file)).map((file) => maskComments(readText(file))).join('\n')
     if (names.some((name) => code.includes(name))) continue
-    const targets = targetsOf(gate)
-    if (!targets?.length || files.some((file) => targets.includes(file))) continue
-    scope[gate] = judged.has(gate) ? 'drop' : 'judge'
+    // 突變名單在閉包裡,每一個要改壞的檔名都寫在上面那份程式碼裡,已經比過
+    const targets = changed ? [] : targetsOf(gate)
+    if ((!changed && !targets?.length) || files.some((file) => targets.includes(file))) continue
+    if (product.length) {
+      const page = everywhere ? null : pageOf(gate, code)
+      if (!page || product.some((file) => page.has(file))) continue
+    }
+    scope[gate] = changed ? `changed:${changed.join(',')}` : judged.has(gate) ? 'drop' : 'judge'
+  }
+  return scope
+}
+
+/**
+ * 合併前那一輪:突變名單的定義跟 main 不同的那幾個、檢查檔裡新加或改過的列 → 'wide:<id,…>|<列,…>';名單在檢查自己檔裡而那支檔改了 → 'wide:all'。只加量、不略過任何東西,所以不影響那一輪算不算合併前全套。
+ * CI 設定改了、整套都跑的那一輪也照加。說不出是哪幾個(changedOf / rowsOf 回 null;main 還沒有這份名單檔也算)→ 那一半不加,由排程那一輪接手。
+ */
+export function wideScope({ run, files, doc, scripts, closureOf, readText, changedOf, rowsOf = () => null }) {
+  const scope = {}
+  const lines = run.flatMap((job) => (doc?.jobs?.[job]?.steps ?? []).flatMap((step) => String(step.run ?? '').split('\n')))
+  for (const hit of lines.flatMap((line) => commandsOfLine(line, scripts) ?? []).map(gateOf)) {
+    if (!hit?.control || !readText(hit.gate).includes(WIDE_FLAG)) continue
+    if (readText(hit.gate).includes(WIDE_ALL)) { if (files.includes(hit.gate)) scope[hit.gate] = 'wide:all'; continue }
+    const lists = [...closureOf(hit.gate)].filter((file) => MUTANT_LIST.test(file) && files.includes(file))
+    const ids = lists.length === 1 ? changedOf(lists[0]) : null
+    const rows = files.includes(hit.gate) && readText(hit.gate).includes(ROWS_FLAG) ? rowsOf(hit.gate) : null
+    if (ids?.length || rows?.length) scope[hit.gate] = `wide:${(ids ?? []).join(',')}${rows?.length ? `|${rows.join(',')}` : ''}`
   }
   return scope
 }
@@ -85,15 +131,23 @@ export function rewriteControls(script, scope, scripts) {
     if (!commands || !commands.every((command) => /^node [^;&|<>`]+$/.test(command))) return line
     const keep = []
     const skipped = []
+    let narrowed = false
     for (const command of commands) {
       const hit = gateOf(command)
       const verdict = hit?.control ? scope[hit.gate] : null
       if (!verdict) { keep.push(command); continue }
+      const [kind, ids] = verdict.split(':')
+      if (ids !== undefined) {
+        const [mutants, rows] = ids.split('|')
+        keep.push([command, kind === 'changed' ? CHANGED_FLAG + mutants : mutants && WIDE_FLAG + mutants, rows && ROWS_FLAG + rows].filter(Boolean).join(' '))
+        narrowed = true
+        continue
+      }
       skipped.push(command)
       // 分片的對照組:正式判定是一整趟,只在第 0 片跑一次(片號讀不到 → 照跑)
       if (verdict === 'judge') keep.push(/\s--shard=/.test(command) ? { command: `node ${hit.gate}`, shardOf: command } : `node ${hit.gate}`)
     }
-    if (!skipped.length) return line
+    if (!skipped.length && !narrowed) return line
     return `${/^\s*/.exec(line)[0]}node ${SELF} --instead=${Buffer.from(JSON.stringify({ skipped, keep })).toString('base64url')}`
   }).join('\n')
 }

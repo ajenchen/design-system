@@ -3,7 +3,7 @@ import { useCompositeFieldBlur, useOwnTreeEvents, fieldOpenProps } from '@/desig
 import { Clock } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
+import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
 import {
   readonlyTabStopProps, readonlyFieldAria,
   fieldWrapperStyles,
@@ -15,10 +15,13 @@ import {
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
-import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
+import { ValueTip, relayTip, type TipHandlers } from '@/design-system/components/Field/field-value-tip'
+import { useControllable } from '@/design-system/hooks/use-controllable'
+import { useTruncated } from '@/design-system/hooks/use-truncated'
+import { Popover, PopoverTrigger, PlainPopoverContent as PopoverContent } from '@/design-system/components/Popover/popover'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { OVERLAY_PREFERRED_PLACEMENT } from '@/design-system/tokens/elevation/overlay-geometry'
-import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { disabledPlaceholder, useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { Button } from '@/design-system/components/Button/button'
 import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { NowButton } from '@/design-system/components/TimePicker/now-button'
@@ -34,9 +37,11 @@ import {
   type TimeStep,
   type TimeColumnsDisabled,
 } from '@/design-system/components/TimePicker/time-columns'
+import { useLatePick } from '@/design-system/components/TimePicker/use-late-pick'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
-import { DEFAULT_DATE_LOCALE } from '@/design-system/lib/date-locale'
+import { DEFAULT_DATE_LOCALE, getDateTimeFormatter } from '@/design-system/lib/date-locale'
 import { FIELD_TRIGGER_OWN_CLICK, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { isOpenKey } from '@/design-system/lib/modifier-keys'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 // 顯示的預設時間寫法(12 / 24 跟語系)與 DatePicker / Calendar 同一份(DATE-TIME(定)2026-11-26;time-picker.spec.md「顯示格式化」);
 // 面板的 12 / 24 小時與空白提示字也從同一份推(TIME-12H-PANEL(定)2026-11-26)
@@ -90,21 +95,6 @@ export interface TimeFormatOptions {
   locale?: string
 }
 
-// 2026-07-06 D3 perf:Intl.DateTimeFormat 是標準庫最貴 constructor 之一(locale data
-// resolution)。formatTime 無 cheap path,view/readonly/edit 每 render 必建;DataTable time 欄
-// 轉發 config 時每 cell × 每次表格 re-render 重建。module-level cache 重用實例(DateTimeFormat
-// 無狀態可安全重用),key = locale|JSON.stringify(options)。行為 Δ=0。
-const dtfCache = new Map<string, Intl.DateTimeFormat>()
-function getDateTimeFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  const key = locale + '|' + JSON.stringify(options)
-  let fmt = dtfCache.get(key)
-  if (!fmt) {
-    fmt = new Intl.DateTimeFormat(locale, options)
-    dtfCache.set(key, fmt)
-  }
-  return fmt
-}
-
 /**
  * 顯示用的時間文字。沒傳 `formatOptions` = 預設時間寫法(range-format.ts `resolveTimeFormatOptions`:12 / 24 跟語系,有秒才寫秒)——
  * DATE-TIME(定)2026-11-26「時間跟語系(12 / 24)」;改前預設寫死 24 小時、而且 `showSeconds` 也不寫秒(與本檔 `showSeconds` 註解的
@@ -124,6 +114,9 @@ function formatTime(
   // 今天是日光節約切換日時,那天不存在的時刻(例紐約 02:30)會被往後推一小時
   return getDateTimeFormatter(locale, formatOptions).format(new Date(2000, 0, 1, parts.hours, parts.minutes, parts.seconds))
 }
+
+// 同一個時刻的兩種寫法(有沒有寫秒)算同一個
+const timeKeyOf = (showSeconds: boolean) => (iso: string) => { const parts = isoToTimeParts(iso); return parts ? timePartsToString(parts, showSeconds) : iso }
 
 // ── Disabled time callback ──────────────────────────────────────────────────
 // `Step` / `buildRange` / `TimeColumn`(內部欄位實作)拔掉,改 import `TimeColumns` primitive。
@@ -145,7 +138,7 @@ export interface TimePickerProps
       // rationale」),不支援 uncontrolled 初始值 — 若不 Omit,HTMLAttributes 會讓 defaultValue
       // 通過型別卻靜默無效(不初始化 draft),與 spec contract 矛盾。
       'onChange' | 'placeholder' | 'defaultValue'
-    > {
+    >, DisabledPlaceholderProps {
   mode?: FieldMode
   /** 表單欄位名稱(`useFormValidation` 規則 8 以它定位、聚焦;掛在可聚焦的觸發欄位上)。 */
   name?: string
@@ -205,6 +198,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
       value,
       onChange,
       placeholder,
+      showPlaceholderWhenDisabled,
       width,
       className,
       disabled: disabledProp,
@@ -240,13 +234,19 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const resolvedMode = useResolvedFieldMode({ mode, disabled: useResolvedFieldDisabled(disabledProp) })
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
     const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
-    const emptyDisplay = useFieldEmptyDisplay()
+    const emptyDisplay = useFieldEmptyDisplay(disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, placeholder))
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
     const isEditable = resolvedMode === 'edit'
     // 2026-05-18 改 import ICON_SIZE SSOT(per user『做完』approval,消除 M17 違反 7+ 重複 ternary)
   const iconSize = ICON_SIZE[size as 'sm' | 'md' | 'lg']
     const EndIconCmp: LucideIcon | null =
       endIcon === null ? null : (endIcon ?? Clock)
+    // 尾端圖示(可編輯與唯讀兩種外框共用)
+    const endIconNode = EndIconCmp && (
+      <ItemSuffix className="pointer-events-none">
+        <EndIconCmp size={iconSize} className="text-fg-muted" aria-hidden />
+      </ItemSuffix>
+    )
     // 面板的時間寫法:欄位寫法(沒傳 = 預設時間寫法)交給 Intl 讀回 12 / 24 —— 與欄位裡的字同一份判斷(TIME-12H-PANEL(定)2026-11-26)。
     // 12 小時制:面板多一欄上下午、時欄寫 12 / 01…11;空白提示字也照語系寫(zh-TW「上午/下午HH:MM」【AI 推導】);24 小時制照舊 HH:MM
     const panelFormat = React.useMemo(
@@ -256,8 +256,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const defaultPlaceholder = timePlaceholder(panelFormat, showSeconds, getDateTimeFormatter)
     const resolvedPlaceholder = placeholder ?? defaultPlaceholder
     const showClear = clearable && !!value && isEditable
-    const [open, setOpenState] = React.useState(defaultOpen)
-    const setOpen = React.useCallback((next: boolean) => { setOpenState(next); onOpenChange?.(next) }, [onOpenChange])
+    const [open, , setOpen] = useControllable<boolean>({ defaultValue: defaultOpen, onChange: onOpenChange }) // 跟現在不同才設、才通知(同 select.tsx)
     // 觸發欄位 + 它的面板 = 同一個欄位(lib/composite-field-focus.ts,待辦總帳 N83):焦點搬進面板不算離開;從欄位離開、從面板直接離開
     // (開著點空白處 / 點下一格)都算,consumer 的 onBlur 只跑一次(2026-10-21 r1b fields F1:修前只掛在觸發欄位,從面板直接離開時收不到 blur)。
     // 兩邊都掛:觸發欄位經 PopoverTrigger、面板經 PopoverContent。hook 必在下方 early return 之前
@@ -269,7 +268,9 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     // × 隨清空卸載,Radix 到 click 才判點外面時找不到它、會當成外面而關 —— 修前「按 × 會關」是這樣來的。現在由 × 自己照規則收起(下方 onClear)
     const ownTree = useOwnTreeEvents()
 
-    const currentParts = React.useMemo(() => isoToTimeParts(value), [value])
+    // 面板照這個值畫:選了就送出,產品還沒存完時接著最後選的那個改(use-late-pick.ts)
+    const [latest, pick] = useLatePick(value ?? '', open, timeKeyOf(showSeconds), onChange)
+    const currentParts = React.useMemo(() => isoToTimeParts(latest), [latest])
     // 停用清單:`disabledTime` 給的,加上「選了也沒有時刻可用」的那一格(time-columns.tsx withEmptySlotsDisabled)
     const disabledAt = React.useMemo(() => {
       const none = (): TimeColumnsDisabled => ({})
@@ -284,20 +285,9 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
       const zero = { hours: 0, minutes: 0, seconds: 0 }
       return toEnabledTime(zero, disabledAt, { minuteStep, secondStep, showSeconds }) ?? zero
     }
-    // 給下方「打開時初始化」讀最新的起點:停用規則在開著時換了,不該把使用者的草稿重設,所以不進依賴
-    const emptyStartRef = React.useRef(emptyStart)
-    emptyStartRef.current = emptyStart
-    // draft = panel 開啟期間的暫存:供 eager commit(每次欄選 commitDraft 即 commit)+ disabledTime 重算;OK 按鈕只 setOpen(false) 關 Panel,不做 commit
-    const [draft, setDraft] = React.useState<TimeParts>(
-      () => currentParts ?? emptyStart(),
-    )
-
-    // 每次 popover 開啟時以當前 value 初始化 draft
-    React.useEffect(() => {
-      if (open) {
-        setDraft(currentParts ?? emptyStartRef.current())
-      }
-    }, [open, currentParts])
+    // 每次打開、或值變回空的時候定一次:停用規則在開著時換了,不把面板的起點換掉,所以停用規則不進依賴
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只看打開與值,停用規則不進依賴(2026-12-26 新增;time-picker.spec.md「驗證時機」)
+    const draft = React.useMemo<TimeParts>(() => currentParts ?? emptyStart(), [open, currentParts])
 
     const disabledForColumns: TimeColumnsDisabled | undefined = React.useMemo(() => {
       if (!disabledTime) return undefined
@@ -309,8 +299,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const commitDraft = (picked: TimeParts) => {
       const next = toEnabledTime(picked, disabledAt, { minuteStep, secondStep, showSeconds, from: draft })
       if (!next) return
-      setDraft(next)
-      onChange?.(timePartsToString(next, showSeconds))
+      pick(timePartsToString(next, showSeconds))
     }
 
     // 「此刻」= 現在的時刻、對齊步進(time-columns.tsx nowTimeParts,DatePicker 同一支);落在 `disabledTime` 停用的時刻時按不得
@@ -323,6 +312,12 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
       commitDraft(next)
       setOpen(false)
     }
+
+    // 截斷提示的觸發點 = 整個欄位(焦點停在它身上),量的是裡面的字;包法同 date-picker.tsx 的 triggerTruncationRef。面板開著時不出
+    const valueText = value ? formatTime(value, { formatOptions, locale, showSeconds }) : ''
+    const { ref: valueTextRef, isTruncated: valueTruncated } = useTruncated<HTMLSpanElement>()
+    const tipHandlers = React.useRef<TipHandlers>({})
+    const valueTipActive = !!value && valueTruncated && !open
 
     // mode='view'(Phase B2 2026-05-05):純內容輸出 — 對齊原 TimePickerDisplay sub-component(retired)。
     //   Default(showDisplayEndIcon=false):無 Field wrapper / 無 Clock icon —— 裸 span(理由:檢視態只顯示值,見 prop docblock)。
@@ -351,11 +346,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           <TruncatedText className={cn(bareInputStyles, 'flex-1 min-w-0 tabular-nums', !value && fieldEmptyColorClass(resolvedMode))}>
             {value ? formatTime(value, { formatOptions, locale, showSeconds }) : emptyDisplay}
           </TruncatedText>
-          {EndIconCmp && (
-            <ItemSuffix className="pointer-events-none">
-              <EndIconCmp size={iconSize} className="text-fg-muted" aria-hidden />
-            </ItemSuffix>
-          )}
+          {endIconNode}
         </div>
       )
     }
@@ -363,6 +354,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     // readonly / disabled
     if (!isEditable) {
       return (
+        <TruncatedText className={cn('flex-1 tabular-nums', resolvedMode === 'disabled' && 'text-fg-disabled')} host={(text) => (
         <div
           // 2026-07-16 DA3 fix:非-edit 分支補 ref 轉發(forwardRef<HTMLDivElement> 原本只有 edit
           // 與 bare-span view 接 ref,readonly/disabled 及 endIcon-view div 靜默丟失 — 同 view props 漏接)。
@@ -375,17 +367,8 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           {...(props as React.HTMLAttributes<HTMLDivElement>)}
           style={fieldWidthStyle(width, props.style)}
         >
-          <span
-            className={cn(
-              'flex-1 min-w-0 tabular-nums',
-              resolvedMode === 'disabled' && 'text-fg-disabled',
-            )}
-          >
-            {value
-              ? formatTime(value, { formatOptions, locale, showSeconds })
-              : <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
-            }
-          </span>
+          {/* 截斷必附 tooltip(tooltip.spec.md:30)— 唯讀 / 停用打不開面板,tooltip 是唯一看得到全文的路(同 date-picker.tsx 這一段) */}
+          {text}
           {/* 2026-06-26 類型身份 indicator:edit 顯示 / readonly 不顯示 / disabled 保留(fg-disabled);naked cell 依 showDisplayEndIcon=isEditable(修 disabled cell 漏顯 bug)*/}
           {EndIconCmp && (variant === 'naked' ? showDisplayEndIcon : resolvedMode === 'disabled') && (
             <ItemSuffix className="pointer-events-none">
@@ -397,11 +380,16 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             </ItemSuffix>
           )}
         </div>
+        )}>
+          {value
+            ? formatTime(value, { formatOptions, locale, showSeconds })
+            : <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>}
+        </TruncatedText>
       )
     }
 
     const displayText = value
-      ? formatTime(value, { formatOptions, locale, showSeconds })
+      ? valueText
       : <span className="text-fg-muted">{resolvedPlaceholder}</span>
 
     return (
@@ -443,6 +431,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             // consumer 的 data-* 等先 spread;元件自己的 handler 列在後面、在 handler 內先呼叫 consumer 的
             // (2026-10-01 前 `{...props}` 在後 → `useFormValidation` getInputProps 帶來的 onKeyDown 整支蓋掉元件的,鍵盤打不開面板)
             {...props}
+            {...relayTip(props, tipHandlers)}
             style={fieldWidthStyle(width, props.style)}
             // 表單欄位名稱掛在可聚焦的觸發欄位(規則 8 以 name 定位、聚焦)
             // 轉型:div 的型別沒有 name(規則 8 = form-validation.spec.md;68d7860d 加,2026-10-14 複查)
@@ -458,7 +447,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
               // trigger 鍵盤邏輯只在事件源自 trigger div 本身時執行。
               if (e.target !== e.currentTarget) return
               // Enter / Space / ArrowDown / Alt+ArrowDown → 開 panel(Select canonical)
-              if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+              if (e.key === 'Enter' || e.key === ' ' || isOpenKey(e)) {
                 e.preventDefault()
                 setOpen(true)
               }
@@ -466,12 +455,10 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
               if (e.key === 'Escape') setOpen(false)
             }}
           >
-            {/* 截斷必附 tooltip(tooltip.spec.md:30)— trigger div 自身是 hover 目標、無疊層,
-                值 span 直接消費 TruncatedText(對照 date-picker Range edit trigger 同型) */}
             {/* 值的數字等寬(tabular-nums):同下拉時間欄 time-columns.tsx 的欄內 item(time-picker.spec.md「顯示格式化」) */}
-            <TruncatedText className={cn(bareInputStyles, 'tabular-nums', !value && 'text-fg-muted')}>
+            <span ref={valueTextRef} className={cn(bareInputStyles, 'truncate tabular-nums', !value && 'text-fg-muted')}>
               {displayText}
-            </TruncatedText>
+            </span>
             {showClear && (
               <FieldClearButton
                 size={size ?? 'md'}
@@ -480,16 +467,13 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
                 // 交接 = field-wrapper.tsx keepFieldFocusBeforeUnmount;2026-09-30 前實測落在 body)
                 focusOwner={(button) => button.closest<HTMLElement>('[role="combobox"]')}
                 // 清完一律收起(2026-12-09 dptype;單一值欄位,規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
-                onClear={() => { onChange?.(''); if (open) setOpen(false) }}
+                onClear={() => { pick(''); if (open) setOpen(false) }}
               />
             )}
-            {EndIconCmp && (
-              <ItemSuffix className="pointer-events-none">
-                <EndIconCmp size={iconSize} className="text-fg-muted" aria-hidden />
-              </ItemSuffix>
-            )}
+            {endIconNode}
           </div>
         </PopoverTrigger>
+        <ValueTip open={valueTipActive} text={valueTipActive ? valueText : null} anchor={fieldTriggerRef} handlers={tipHandlers} />
         {/* a11y(2026-07-14 dim-10):Radix PopoverContent 輸出 role="dialog",無 title 需
             accessible name(WAI-ARIA dialog required);對齊 date-picker.tsx#DatePickerRange「日期區間選擇」同款 DS default。 */}
         {/* 欄位類選單:日曆比欄位寬、欄位在容器右三分之一 → 右緣對齊欄位(lib/overlay-placement.ts;elevation.spec.md「擺放」第 2 條) */}

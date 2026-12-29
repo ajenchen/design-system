@@ -294,8 +294,8 @@ datatable/middle-row-height-varies | Approvals | Owner chose centered rows; tall
 "Which one" is the name the warning records (for DataTable: the table's `aria-label`, else its
 `aria-labelledby` text, else its `id`; `-` when it has none). A claimed warning prints and passes; claiming a
 misuse code or a code the DS does not register blocks; a claim that did not fire this run only prints (the
-warning usually depends on data the build does not contain). Residual: the audit sees only the entry page
-of each app, not other routes or states that need interaction.
+warning usually depends on data the build does not contain). Residual: the collector sees each app's
+entry page and the pages listed in `audit-pages.json` as they first open, not other routes or states that need interaction.
 
 ## Reasoned exemptions
 

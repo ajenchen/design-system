@@ -39,6 +39,7 @@
  * (https://mui.com/x/react-data-grid/components/toolbar/)。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -225,6 +226,8 @@ export interface CalendarToolbarItemProps {
    * 會開選單的按鈕(例:篩選)給 `DropdownMenuSub`(子選單裡放同一份選項)。
    */
   menuItem: React.ReactNode
+  /** 這一項現在有東西套用著(例:篩選有條件)時給它的名字,沒套用就不給:收進「…」後,「…」跟著變成按下的樣子、名稱說出是哪幾項(同 `ToolbarItem` 的 `applied`) */
+  applied?: string
   /** 工具列上的那一顆(產品自己的按鈕,或包著它的 `DropdownMenu`) */
   children: React.ReactNode
 }
@@ -239,7 +242,7 @@ export interface CalendarToolbarItemProps {
  * Carbon `PageHeaderContentPageActionItem` 每一項同時給按鈕 `body` 與選單項 `menuItem`
  * (https://raw.githubusercontent.com/carbon-design-system/carbon/86071e15ded0f81d21bb26d59de13da1e663098c/packages/react/src/components/PageHeader/PageHeaderContentPageActions.tsx)。
  */
-export function CalendarToolbarItem({ priority, menuItem, children }: CalendarToolbarItemProps) {
+export function CalendarToolbarItem({ priority, menuItem, applied, children }: CalendarToolbarItemProps) {
   const { allocateToolbarItemIndex, registerToolbarItem, toolbarItems } = useCalendarToolbar('CalendarToolbarItem')
   const [index] = React.useState(allocateToolbarItemIndex)
   const register = registerToolbarItem(index, priority)
@@ -249,8 +252,8 @@ export function CalendarToolbarItem({ priority, menuItem, children }: CalendarTo
     register(el)
   }, [register])
   // 每次畫完把最新的 menuItem 交給「…」(選單開著時通知它重畫:例 篩選打勾,子選單裡的勾跟著變);卸下時拿掉
-  React.useLayoutEffect(() => {
-    toolbarItems.entries.set(index, { el: elRef.current, menuItem })
+  useLayoutEffect(() => {
+    toolbarItems.entries.set(index, { el: elRef.current, menuItem, applied })
     for (const notify of toolbarItems.listeners) notify()
     return () => { toolbarItems.entries.delete(index) }
   })

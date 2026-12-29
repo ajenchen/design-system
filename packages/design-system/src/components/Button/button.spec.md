@@ -333,6 +333,8 @@ icon-only 不是獨立尺寸——加上 `iconOnly` prop 讓任何尺寸變正�
 
 `pressed` 只描述「這個按鈕自己的功能是否開啟」,再點一次就關掉;多選一不用它(見「何時不用」)。設定時自動寫入 `aria-pressed` + `data-state`。**僅 `secondary` / `tertiary` / `text` 有視覺；primary / link 無效果**。
 
+例外:工具列的收合鈕裡收著套用中的項目時,也用這個樣子(再點是打開選單,不是關掉)→ `../../patterns/action-bar/action-bar.spec.md` 第七節。
+
 | `pressedTone` | 視覺 | 情境 |
 |---|---|---|
 | `'emphasis'` ★ | 淡藍底 / primary 字 | toolbar 的功能切換鈕、篩選、面板開關(按下去改變畫面狀態、需要一眼看出「開著」的鈕)|
@@ -416,7 +418,7 @@ Button 在 `<Field>` 裡、沒有框(`text` / `link`)且不是只有圖示時另
 
 ### 垂直排列
 
-所有按鈕撐滿容器寬度（`width="fill"`;直排的 `<ButtonGroup orientation="vertical">` 自動套用,按鈕上明寫的 `width` 勝過群組）。**最希望被點擊的按鈕放最上方**——視覺動線由上往下。
+所有按鈕撐滿容器寬度（`width="fill"`;直排的 `<ButtonGroup orientation="vertical">` 自動套用,按鈕上明寫的 `width` 勝過群組,寫 `hug` 的那一顆跟內容一樣寬、靠起始邊）。**最希望被點擊的按鈕放最上方**——視覺動線由上往下。
 
 **寬度參數**(2026-11-15,user 2026-11-11 決策頁「尺寸:甲」):`width` = `'hug'`(預設,跟內容)/ `'fill'`(撐滿父容器);舊名 `fullWidth` 已移除。Button 不收數字寬 —— 按鈕寬度交給內容或版面【AI 推導 2026-11-15:user 原話沒有點名 Button】(全 DS 規則 `ds-canonical/references/props-naming.md`「尺寸參數」)。
 

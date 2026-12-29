@@ -2,6 +2,7 @@
 // (scripts/gates/static/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 Calendar 資料夾裡的檔用。
 import { addDays, isSameWeek } from 'date-fns'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
+import { isEscapeForControl } from '@/design-system/lib/overlay-escape'
 import { CALENDAR_SLOT_MINUTES } from './calendar-geometry'
 
 /**
@@ -22,9 +23,44 @@ export const CALENDAR_OWN_CLICK = 'button, [role="button"], [data-calendar-cover
 export const closeOtherMoreList = (key: string) => (current: string | null): string | null =>
   current !== null && current !== key ? null : current
 
+/**
+ * 格內模式的按鍵(月格與時間格同一份):方向鍵在這一格的 widget 之間走;Escape / F2 = 出格(焦點去 `exitTo`,忘掉從哪裡進格的)。
+ * 回傳焦點要去的地方(沒有 = null);undefined = 這個鍵不歸格內模式管。
+ */
+export function inCellKeyTarget(
+  event: React.KeyboardEvent,
+  widgets: HTMLElement[],
+  widget: HTMLElement,
+  exitTo: () => HTMLElement | null,
+  entryRef: React.MutableRefObject<string | null>,
+): HTMLElement | null | undefined {
+  const index = widgets.indexOf(widget)
+  switch (event.key) {
+    case 'Escape':
+    case 'F2':
+      // 格內模式是焦點所在控件自己的一層(方塊與「+N」帶 data-escape-layer):放在 Dialog 裡第一下 Esc 只出格、不關對話框;
+      // 這一下若已被 Radix 用來關掉別的浮層就不動(lib/overlay-escape.ts)
+      if (event.key === 'Escape' && !isEscapeForControl(event)) return undefined
+      entryRef.current = null
+      return exitTo()
+    case 'ArrowDown':
+    case 'ArrowRight':
+      return widgets[Math.min(index + 1, widgets.length - 1)] ?? null
+    case 'ArrowUp':
+    case 'ArrowLeft':
+      return widgets[Math.max(index - 1, 0)] ?? null
+    default:
+      return undefined
+  }
+}
+
 /** 時間格一格的停靠點鍵(`data-calendar-slot`):有開始分鐘 = 那半小時一格,沒有 = 那天的全天格 */
 export const calendarSlotKey = (iso: string, startMinute: number | undefined): string =>
   `${iso}|${startMinute === undefined ? 'allday' : Math.floor(startMinute / CALENDAR_SLOT_MINUTES)}`
+
+/** 格陣此刻唯一的 Tab 停靠點:月格 = 日期 / 週數鈕,週 / 日 = 一格;議程沒有(每一列各一個)= null */
+export const calendarTabStop = (root: HTMLElement | null): HTMLElement | null =>
+  root?.querySelector<HTMLElement>(':is([data-calendar-day], [data-calendar-week], [data-calendar-slot])[tabindex="0"]') ?? null
 
 /**
  * 從 `date` 起往 `step` 方向找第一個看得見的日子(含 `date` 自己)。逐日用 date-fns `addDays`(日曆日,不用固定毫秒)。
@@ -36,6 +72,18 @@ export function nearestShownDay(date: Date, step: 1 | -1, isShown: (day: Date) =
   return day
 }
 
+/**
+ * 某一天的格內 widget(月格的一天、時間格的全天列與時間格共用):涵蓋那一天的事件段,`filter` 再縮小或加別的;先比開始、再比第幾道
+ *(月格與全天列的段沒有開始 = NaN,只比第幾道)。`moreLast` = 那一天的「+N」排最後;時間格的「+N」一塊一個,由 `filter` 選進來一起排、全天列那一顆不算。
+ */
+export function dayWidgets(grid: HTMLElement, iso: string, filter = '', moreLast = true): HTMLElement[] {
+  const start = (el: HTMLElement) => Number(el.dataset.calendarStart), lane = (el: HTMLElement) => Number(el.dataset.calendarLane)
+  const tiles = Array.from(grid.querySelectorAll<HTMLElement>(`[data-calendar-tile][data-calendar-covers~="${iso}"]${filter}`))
+    .sort((a, b) => start(a) - start(b) || lane(a) - lane(b))
+  const more = moreLast && grid.querySelector<HTMLElement>(`[data-calendar-more="${iso}"]`)
+  return more ? [...tiles, more] : tiles
+}
+
 // ── 指標底下是哪一格(滑鼠點長條時的「進格那一天」)───────────────────────────────────────────
 // 長條的 DOM 在它這一週第一個看得見的日子(calendar.spec.md「跨日長條」實作備註),所以「指標底下那一格」不能從 DOM 祖先找:
 // 用 document.elementsFromPoint 取指標所在點由上到下的元素,長條蓋在格子上、它底下第一個 gridcell 就是指標所在那一格。
@@ -45,7 +93,7 @@ export function nearestShownDay(date: Date, step: 1 | -1, isShown: (day: Date) =
 
 /** 指標所在點底下的那一格(不論可不可點):由上到下的命中元素裡,第一個屬於這個格陣的格子;沒有 = null */
 export function cellAtPoint(grid: HTMLElement, x: number, y: number): HTMLElement | null {
-  for (const el of grid.ownerDocument.elementsFromPoint(x, y)) {
+  for (const el of grid.ownerDocument.elementsFromPoint?.(x, y) ?? []) {
     if (el instanceof HTMLElement && el.getAttribute('role') === 'gridcell' && grid.contains(el)) return el
   }
   return null

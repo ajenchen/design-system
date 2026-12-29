@@ -1134,7 +1134,7 @@
         "path": "eslint.config.mjs",
         "kind": "file",
         "category": "root-config",
-        "accepts": "react-hooks 閘的 ESLint flat config"
+        "accepts": "ESLint flat config(check:react-hooks 用;開了哪些規則見檔頭)"
       },
       {
         "path": "index.html",

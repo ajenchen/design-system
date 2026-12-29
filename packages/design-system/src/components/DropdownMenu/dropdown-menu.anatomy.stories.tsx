@@ -82,7 +82,7 @@ const ITEM_TYPE_DESC: Record<ItemTypeKey, string> = {
   radio: '從一組選項中選一個（排序方式），放在 RadioGroup 裡',
   subTrigger: '展開下一層選單，自動附加 ChevronRight',
   label: '群組標題，不可互動',
-  separator: '視覺分隔線，my-2 h-px',
+  separator: '視覺分隔線，my-2 h-0 border-t',
 }
 
 const TokenValue = ({ value }: { value: string }) => (
@@ -203,6 +203,7 @@ export const Overview = {
                 ['Item', 'shortcut', 'string', '—', '列尾快捷鍵提示，按鍵行為由應用程式處理'],
                 ['Item / CheckboxItem / RadioItem', 'disabled', 'boolean', 'false', '不能選。沒有寫原因時，方向鍵會跳過'],
                 ['Item / CheckboxItem / RadioItem', 'disabledReason', 'string', '—', '停用的原因。滑過或用方向鍵停到該項時顯示，按 Enter 不會執行'],
+                ['Item', 'asChild', 'boolean', 'false', <>選單項本身是連結時用，把 <code>{'<a href="/settings">設定</a>'}</code> 包進來。長相和一般選單項相同</>],
                 ['Item', 'selected', 'boolean', '—', '標示目前的選項，選完就關。要讓選單開著繼續改選，用 RadioItem'],
                 ['SubTrigger', 'value', 'string', '—', '子選單目前狀態文字（如 "深色"）'],
                 ['SubTrigger', 'badge', 'ReactNode', '—', '子選單狀態 badge'],
@@ -299,7 +300,7 @@ const InspectorInner = () => {
             <SegmentedControl size="sm" aria-label="State" value={state} onValueChange={(v) => setState(v as StateKey)}>
               {STATES.map((st) => <SegmentedControlItem key={st} value={st} disabled={st === 'disabled' && !canDisable}>{st}</SegmentedControlItem>)}
             </SegmentedControl>
-            {!canDisable && <SpecLabel>有子選單的項目不停用</SpecLabel>}
+            {!canDisable && <SpecLabel className="shrink-0">active/selected 是子選單開著的樣子。有子選單的項目不停用</SpecLabel>}
           </div>
         </div>
       </WideFigure>
@@ -362,29 +363,31 @@ const InspectorInner = () => {
                 </span>
               ))}
             </SpecLabel>
-            <div className="flex items-center">
-              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
-                <BpZone w={44} color={Z.pad} label="px-3" sub="12px" />
-                <BpZone w={44} color={Z.icon} label={`${s.icon}px`} sub={itemMode === 'checkbox' ? 'checkbox' : 'icon'} />
-                <BpZone w={32} color={Z.gap} label="gap-2" sub="8px" />
-                <BpZone w={56} color={Z.label} label="Label" sub={s.fontToken} />
-                {itemMode !== 'checkbox' && (
-                  <>
-                    <BpZone w={24} color={Z.gap} label="auto" sub="ml-auto" />
-                    <BpZone w={56} color={Z.suffix} label={suffixGapToken} sub={`${suffixGapPx} ${suffixContent}`} />
-                  </>
-                )}
-                <BpZone w={44} color={Z.pad} label="px-3" sub="12px" />
+            <WideFigure aria-label="尺寸示意圖">
+              <div className="flex w-max items-center">
+                <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
+                  <BpZone w={44} color={Z.pad} label="px-3" sub="12px" />
+                  <BpZone w={44} color={Z.icon} label={`${s.icon}px`} sub={itemMode === 'checkbox' ? 'checkbox' : 'icon'} />
+                  <BpZone w={32} color={Z.gap} label="gap-2" sub="8px" />
+                  <BpZone w={56} color={Z.label} label="Label" sub={s.fontToken} />
+                  {itemMode !== 'checkbox' && (
+                    <>
+                      <BpZone w={24} color={Z.gap} label="auto" sub="ml-auto" />
+                      <BpZone w={56} color={Z.suffix} label={suffixGapToken} sub={`${suffixGapPx} ${suffixContent}`} />
+                    </>
+                  )}
+                  <BpZone w={44} color={Z.pad} label="px-3" sub="12px" />
+                </div>
+                <div className="ml-3 flex shrink-0 items-center" style={{ height: 52 }}>
+                  <svg width="10" height="52" className="shrink-0">
+                    <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
+                    <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
+                    <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
+                  </svg>
+                  <div className="ml-1.5"><TkVal token={s.heightToken} value={<LivePx length={s.heightToken} />} /></div>
+                </div>
               </div>
-              <div className="ml-3 flex items-center" style={{ height: 52 }}>
-                <svg width="10" height="52" className="shrink-0">
-                  <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
-                  <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
-                  <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
-                </svg>
-                <div className="ml-1.5"><TkVal token={s.heightToken} value={<LivePx length={s.heightToken} />} /></div>
-              </div>
-            </div>
+            </WideFigure>
             <ExampleCaption>
               py = (field-height − 一行文字高度) / 2 — 單行時總高度等於同 size 的 Button / Input
             </ExampleCaption>
@@ -595,7 +598,7 @@ export const SizeMatrix = {
                 ['容器內距', 'py-2', '上下各 8px'],
                 ['圓角', 'rounded-lg', '8px'],
                 ['邊框', 'border', '1px'],
-                ['分隔線', 'my-2 h-px', '上下各留 8px，粗 1px'],
+                ['分隔線', 'my-2 h-0 border-t', '上下各留 8px，粗 1px'],
               ].map(([attr, token, val]) => (
                 <tr key={attr}><Td>{attr}</Td><Td mono>{token}</Td><Td>{val}</Td></tr>
               ))}

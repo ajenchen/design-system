@@ -60,16 +60,26 @@ function compareBasic(a: unknown, b: unknown): number {
   return sortFn_basic(valueRow(a), valueRow(b), '')
 }
 
+const isBlank = (v: unknown) => v === null || v === undefined || v === ''
+/** 有一邊空:空的排前面;兩邊都有值才照 compare 比 */
+const blankFirst = (aEmpty: boolean, bEmpty: boolean, compare: () => number): number =>
+  aEmpty || bEmpty ? Number(bEmpty) - Number(aEmpty) : compare()
+/** 一項一項比,前面都一樣就短的在前 */
+function compareLists<T>(a: readonly T[], b: readonly T[], compare: (x: T, y: T) => number): number {
+  for (let i = 0; i < Math.min(a.length, b.length); i += 1) {
+    const c = compare(a[i], b[i])
+    if (c !== 0) return c
+  }
+  return a.length - b.length
+}
+
 /**
  * 數字 / 金額 / 布林:`null` / 空字串先當最小,其餘照 `basic`。
  * 不能直接用 `basic`:它對 `null` 與數字互比恆回 -1(`null > 0`、`0 > null` 都是 false),比較不對稱 ——
  * 空值會夾在負數與正數之間,而且結果隨原始順序變(`[null,0,5]` → 0,null,5;`[0,null,5]` → null,0,5)。
  */
 function compareScalar(a: unknown, b: unknown): number {
-  const aEmpty = a === null || a === undefined || a === ''
-  const bEmpty = b === null || b === undefined || b === ''
-  if (aEmpty || bEmpty) return aEmpty === bEmpty ? 0 : aEmpty ? -1 : 1
-  return compareBasic(a, b)
+  return blankFirst(isBlank(a), isBlank(b), () => compareBasic(a, b))
 }
 
 /** 人員值的排序鍵 = 名字(與 PeoplePicker `resolvePerson` 同一個規則:字串就是名字、物件取 `name`);空值 = '' */
@@ -88,12 +98,7 @@ export function multiPersonSortKey(value: unknown): string[] {
 
 /** 名字陣列逐項比(比法同文字欄);前面都相同時短的在前 */
 function compareNameLists(a: string[], b: string[]): number {
-  const n = Math.min(a.length, b.length)
-  for (let i = 0; i < n; i += 1) {
-    const c = compareAlphanumeric(a[i], b[i])
-    if (c !== 0) return c
-  }
-  return a.length - b.length
+  return compareLists(a, b, compareAlphanumeric)
 }
 
 /**
@@ -111,10 +116,7 @@ export function dateSortKey(value: unknown): number {
 function compareDates(a: unknown, b: unknown): number {
   const ta = dateSortKey(a)
   const tb = dateSortKey(b)
-  const aEmpty = Number.isNaN(ta)
-  const bEmpty = Number.isNaN(tb)
-  if (aEmpty || bEmpty) return aEmpty === bEmpty ? 0 : aEmpty ? -1 : 1
-  return ta === tb ? 0 : ta > tb ? 1 : -1
+  return blankFirst(Number.isNaN(ta), Number.isNaN(tb), () => Math.sign(ta - tb))
 }
 
 /** 選項的排序鍵 = 值在 `options` 裡的位置;不在裡面 = `options.length`(排在所有選項之後) */
@@ -125,23 +127,13 @@ export function optionRank(options: ReadonlyArray<{ value: unknown }> | undefine
 
 /** select:空值最小;其餘照選項位置,同位置(都不在選項裡)照原始值文字比 */
 function compareOption(options: ReadonlyArray<{ value: unknown }> | undefined, a: unknown, b: unknown): number {
-  const aEmpty = a === null || a === undefined || a === ''
-  const bEmpty = b === null || b === undefined || b === ''
-  if (aEmpty || bEmpty) return aEmpty === bEmpty ? 0 : aEmpty ? -1 : 1
-  const d = optionRank(options, a) - optionRank(options, b)
-  return d !== 0 ? d : compareAlphanumeric(a, b)
+  return blankFirst(isBlank(a), isBlank(b), () => optionRank(options, a) - optionRank(options, b) || compareAlphanumeric(a, b))
 }
 
 /** multiSelect:依格上順序逐項比選項位置;前面都相同時項目少的在前;不是陣列 = 空 */
 function compareOptionLists(options: ReadonlyArray<{ value: unknown }> | undefined, a: unknown, b: unknown): number {
-  const la = Array.isArray(a) ? a : []
-  const lb = Array.isArray(b) ? b : []
-  const n = Math.min(la.length, lb.length)
-  for (let i = 0; i < n; i += 1) {
-    const c = compareOption(options, la[i], lb[i])
-    if (c !== 0) return c
-  }
-  return la.length - lb.length
+  const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
+  return compareLists(listOf(a), listOf(b), (x, y) => compareOption(options, x, y))
 }
 
 /**

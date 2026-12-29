@@ -119,7 +119,7 @@ export const Overview = {
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['size', "'sm'|'md'|'lg'", "'md'", '方框大小與標籤列高'],
+                ['size', "'sm'|'md'|'lg'", "'md'", '方框大小與標籤列高；沒有傳時，先跟著所在的欄位或區域'],
                 ['checked', "boolean | 'indeterminate'", '—', '受控值，部分勾選用 indeterminate'],
                 ['defaultChecked', "boolean | 'indeterminate'", 'false', '非受控模式的初始選取狀態'],
                 ['onCheckedChange', "(checked: boolean | 'indeterminate') => void", '—', '勾選變更時回傳新狀態'],

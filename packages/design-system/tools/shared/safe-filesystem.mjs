@@ -81,14 +81,6 @@ export function isContained(root, target, { allowRoot = true } = {}) {
   return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel)
 }
 
-export function relativeInside(root, value, label, fail, { allowRoot = false } = {}) {
-  const absolute = resolve(root, value)
-  if (!isContained(root, absolute, { allowRoot })) fail(`${label} escapes the repository root`)
-  const rel = relative(root, absolute).split(sep).join('/')
-  if (!rel && allowRoot) return '.'
-  return portablePath(rel, label, fail)
-}
-
 export function assertSafeExistingPath(root, absolute, label, fail, { kind = null, hardlinkSafe = true } = {}) {
   if (!isContained(root, absolute)) fail(`${label} escapes its authority root`)
   let cursor = root

@@ -104,6 +104,7 @@ export const Overview = {
                 ['endSlot', 'ReactNode', '—', '自訂尾端內容，優先於 endAction'],
                 ['loading', 'boolean', 'false', '載入指示取代尾端操作，仍可輸入文字'],
                 ['width', "'fill' | 'hug' | number", "'fill'", '撐滿、跟隨內容或指定像素寬度'],
+                ['showPlaceholderWhenDisabled', 'boolean', 'false', '停用又沒有值時顯示自己寫的 placeholder，不顯示「-」。提示字要說明為什麼還不能填，並在程式碼寫下理由'],
                 ['maxLength', 'number', '—', '字數上限，預設達上限就停止輸入'],
                 ['showCount', 'boolean', 'false', '顯示字數，檢視模式隱藏'],
                 ['allowOverLimit', 'boolean', 'false', '允許超過上限，離開欄位或送出時顯示錯誤'],
@@ -234,33 +235,35 @@ const InspectorInner = () => {
                 </span>
               ))}
             </SpecLabel>
-            <div className="flex items-center">
-              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
-                <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
-                {hasStartIcon && (
-                  <>
-                    <BpZone w={44} color={Z.icon} label={`${s.icon}px`} sub="icon" />
-                    <BpZone w={32} color={Z.gap} label={s.gapToken} sub={`${s.gap}px`} />
-                  </>
-                )}
-                <BpZone w={80} color={Z.input} label="flex-1" sub="input" />
-                {(showEndAction || showLoading) && (
-                  <>
-                    <BpZone w={32} color={Z.gap} label={s.gapToken} sub={`${s.gap}px`} />
-                    <BpZone w={44} color={Z.action} label={`${s.icon}px`} sub={showLoading ? 'loading' : 'action'} />
-                  </>
-                )}
-                <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
+            <WideFigure aria-label="尺寸示意圖">
+              <div className="flex w-max items-center">
+                <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
+                  <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
+                  {hasStartIcon && (
+                    <>
+                      <BpZone w={44} color={Z.icon} label={`${s.icon}px`} sub="icon" />
+                      <BpZone w={32} color={Z.gap} label={s.gapToken} sub={`${s.gap}px`} />
+                    </>
+                  )}
+                  <BpZone w={80} color={Z.input} label="flex-1" sub="input" />
+                  {(showEndAction || showLoading) && (
+                    <>
+                      <BpZone w={32} color={Z.gap} label={s.gapToken} sub={`${s.gap}px`} />
+                      <BpZone w={44} color={Z.action} label={`${s.icon}px`} sub={showLoading ? 'loading' : 'action'} />
+                    </>
+                  )}
+                  <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
+                </div>
+                <div className="ml-3 flex shrink-0 items-center" style={{ height: 52 }}>
+                  <svg width="10" height="52" className="shrink-0">
+                    <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
+                    <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
+                    <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
+                  </svg>
+                  <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
+                </div>
               </div>
-              <div className="ml-3 flex items-center" style={{ height: 52 }}>
-                <svg width="10" height="52" className="shrink-0">
-                  <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
-                  <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
-                  <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
-                </svg>
-                <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
-              </div>
-            </div>
+            </WideFigure>
             <ExampleCaption>寬度為示意比例，input 實際 flex-1 填滿剩餘空間</ExampleCaption>
           </div>
         </div>

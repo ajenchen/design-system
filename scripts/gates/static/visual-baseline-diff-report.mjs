@@ -5,7 +5,7 @@
  * @gate-contract
  *   保證: 重拍後的每一張 curated baseline 與參考 commit 在**同一個渲染器**下的差異都有名字(identical / within-budget /
  *        approved-change-candidate + commit / suspicious / unmapped / new-scenario / missing-new),沒有一張可以默默被接受。
- *   紅: --selftest 在 200×200 的合成圖上驗門檻兩面:201 個差異像素(> 0.5%)必判 content-change、199 個必判 within-budget;
+ *   紅: --selftest 在 200×200 的合成圖上驗門檻兩面:201 個散開的差異像素(> 0.5%)必判 content-change、199 個必判 within-budget;一塊 17 個必判 content-change、16 個必判 within-budget;
  *       尺寸不同必判 dimension-mismatch;story title → 元件目錄的對應五格(精確 / 最長前綴 / 對不到回 null)任一格錯即 throw。
  *       「只有說明字變」的證明(BL-1033):元件差 1/255、變高或左右移 1 像素、多一塊少一塊、兩塊上下對調、兩塊之間的距離沒來由變了、色樣變了、
  *       看不到的那一段骨架不同、量測不是這張圖的 —— 每一種必須證不出來。
@@ -27,11 +27,11 @@
  *   old = 參考 commit(預設 8/5 最後一次週跑綠的那個,那天 CI 證明 baseline 與內容相符)在**同一個容器**重拍的圖
  *   new = HEAD 在同一個容器重拍的圖
  *
- * 分類(門檻沿用 visual-audit 的 0.5%,不另訂):
+ * 分類(門檻沿用 visual-audit 的兩個:佔整張 0.5%、最大一塊 16 像素;不另訂):
  *   identical                 0 差異像素
- *   within-budget             有差異但 ≤ 0.5%(同渲染器下的殘餘噪音,例如動畫時序)
- *   approved-change-candidate > 0.5%,且該元件源碼在 since-ref..HEAD 有 commit → 附 commit,給人看圖拍板
- *   suspicious                > 0.5%,但該元件源碼沒改(共用層可能改了)→ 先查出原因,查不出不接受
+ *   within-budget             有差異但 ≤ 0.5%、最大一塊也 ≤ 16 像素(同渲染器下的殘餘噪音,例如動畫時序)
+ *   approved-change-candidate 超過其中一個,且該元件源碼在 since-ref..HEAD 有 commit → 附 commit,給人看圖拍板
+ *   suspicious                超過其中一個,但該元件源碼沒改(共用層可能改了)→ 先查出原因,查不出不接受
  *   unmapped                  story id 對不到元件目錄 → 列出來,不得默默歸類
  *   new-scenario / missing-new 參考沒有這張 / 新圖缺
  *
@@ -52,7 +52,7 @@ import pixelmatch from 'pixelmatch'
 import { runClosedGit } from '../../../packages/governance/src/closed-tool-execution.mjs'
 import { resolveRuntimeEvidencePath } from '../../lib/governance-runtime-evidence.mjs'
 import { EXAMPLE_BLOCKS_KIND, proveCaptionOnly } from '../../lib/caption-only-change.mjs'
-import { PIXEL_DIFF_PCT_BUDGET } from '../../lib/visual-audit-exit-policy.mjs'
+import { largestDiffBlock, pixelDiffExceedsBudget, PIXEL_DIFF_BLOCK_BUDGET, PIXEL_DIFF_PCT_BUDGET } from '../../lib/visual-audit-exit-policy.mjs'
 
 // 用 fileURLToPath,不用 URL.pathname:本 repo 路徑含中文,pathname 會留著百分號編碼(2026-09-22 實測 ENOENT)
 const ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)))
@@ -138,17 +138,21 @@ export function captionOnlyOf(file, old, head) {
   return proveCaptionOnly({ png: old.png, measure: old.blocks[file] }, { png: head.png, measure: head.blocks[file] })
 }
 
-/** 純函式:兩張同尺寸 PNG 的差異比例與分類(不含 git,好測)。同渲染器前提下,> 門檻 = 內容變了。 */
+/**
+ * 純函式:兩張同尺寸 PNG 的差異比例與分類(不含 git,好測)。同渲染器前提下,破預算(佔整張的百分比,或最大一塊)= 內容變了。
+ * `diff` 用找最大一塊的那個細門檻畫:很淡的一塊(骨架、滑過底色)也看得到。
+ */
 export function classifyDiff(oldPng, newPng, budget = PIXEL_DIFF_PCT_BUDGET) {
   if (oldPng.width !== newPng.width || oldPng.height !== newPng.height) {
-    return { pct: null, diffPixels: null, verdict: 'dimension-mismatch', diff: null }
+    return { pct: null, diffPixels: null, largestBlock: null, verdict: 'dimension-mismatch', diff: null }
   }
   const { width, height } = oldPng
   const diff = new PNG({ width, height })
-  const diffPixels = pixelmatch(oldPng.data, newPng.data, diff.data, width, height, { threshold: PIXELMATCH_THRESHOLD })
+  const diffPixels = pixelmatch(oldPng.data, newPng.data, null, width, height, { threshold: PIXELMATCH_THRESHOLD })
+  const largestBlock = largestDiffBlock(oldPng, newPng, pixelmatch, diff.data)
   const pct = Number(((diffPixels / (width * height)) * 100).toFixed(3))
-  if (diffPixels === 0) return { pct: 0, diffPixels: 0, verdict: 'identical', diff }
-  return { pct, diffPixels, verdict: pct > budget ? 'content-change' : 'within-budget', diff }
+  const verdict = pixelDiffExceedsBudget({ pct, largestBlock }, budget) ? 'content-change' : diffPixels === 0 ? 'identical' : 'within-budget'
+  return { pct, diffPixels, largestBlock, verdict, diff }
 }
 
 /**
@@ -303,13 +307,22 @@ function selftest() {
   const mk = (paint) => { const p = new PNG({ width: 200, height: 200 }); p.data.fill(255); paint?.(p); return p }
   const ink = (p, x, y) => { const i = (y * 200 + x) * 4; p.data[i] = p.data[i + 1] = p.data[i + 2] = 0 }
   const base = mk()
-  // 門檻兩面:0.5% of 40000 = 200 像素。199 → within-budget;201 → content-change
-  const under = mk((p) => { for (let k = 0; k < 199; k++) ink(p, k % 200, (k / 200 | 0) + 10) })
-  const over = mk((p) => { for (let k = 0; k < 201; k++) ink(p, k % 200, (k / 200 | 0) + 10) })
+  // 門檻兩面:0.5% of 40000 = 200 像素。199 → within-budget;201 → content-change(兩點一組、隔 16px 散開:一塊都不超過,只有百分比在動)
+  const scatter = (n) => mk((p) => { for (let k = 0; k < n; k++) { const g = k >> 1; ink(p, (g % 12) * 16 + (k & 1), (g / 12 | 0) * 16) } })
+  const under = scatter(199), over = scatter(201)
   const u = classifyDiff(base, under), o = classifyDiff(base, over)
   if (u.verdict !== 'within-budget' || u.pct > 0.5) throw new Error(`selftest:199 像素應 within-budget,得到 ${u.verdict} ${u.pct}%`)
   if (o.verdict !== 'content-change' || o.pct <= 0.5) throw new Error(`selftest:201 像素應 content-change,得到 ${o.verdict} ${o.pct}%`)
   if (classifyDiff(base, mk()).verdict !== 'identical') throw new Error('selftest:相同圖應判 identical')
+  // 最大一塊兩面:百分比都遠低於 0.5%。16 → within-budget;17 → content-change;整塊很淡(#f5f5f5,感知門檻 0.1 看不到)→ content-change,而且差異圖畫得出那一塊
+  const block = (n) => mk((p) => { for (let k = 0; k < n; k++) ink(p, 50 + (k % 6), 50 + (k / 6 | 0)) })
+  const pale = mk((p) => { for (let y = 60; y < 72; y++) for (let x = 60; x < 72; x++) { const i = (y * 200 + x) * 4; p.data[i] = p.data[i + 1] = p.data[i + 2] = 0xf5 } })
+  for (const [name, png, want] of [['一塊 16 像素', block(16), 'within-budget'], ['一塊 17 像素', block(17), 'content-change'], ['很淡的一塊 12×12', pale, 'content-change']]) {
+    const got = classifyDiff(base, png)
+    if (got.verdict !== want || got.pct > 0.5) throw new Error(`selftest:${name}應 ${want},得到 ${got.verdict} ${got.pct}%`)
+  }
+  const drawn = classifyDiff(base, pale).diff.data, at = (66 * 200 + 66) * 4
+  if (drawn[at] !== 255 || drawn[at + 1] !== 0) throw new Error('selftest:很淡的那一塊在差異圖上要標紅')
   // 感知門檻下 0 ≠ 逐像素 0:一個像素只差 8/255,pixelmatch 0.1 判 identical,逐像素數必須是 1、指紋必須不同
   const faint = mk((p) => { p.data[0] = 247 })
   if (classifyDiff(base, faint).verdict !== 'identical') throw new Error('selftest:8/255 的單一像素應落在感知門檻下(identical)—— 對照組失效')
@@ -335,7 +348,7 @@ function selftest() {
   ]
   for (const [id, want] of cases) { const got = componentDirForStoryId(id, index); if (got !== want) throw new Error(`selftest:${id} 應對到 ${want},得到 ${got}`) }
   const captionFaces = selftestCaptionOnly()
-  console.log(`✓ visual-baseline-diff-report selftest:門檻兩面(199/201 像素) / identical / mismatch / 門檻下有變 ≠ 逐像素相同(逐像素數 + 指紋)/ title 對應五面 / 只有說明字變 ${captionFaces} 面`)
+  console.log(`✓ visual-baseline-diff-report selftest:門檻兩面(199/201 像素;一塊 16/17 像素、很淡的一塊)/ identical / mismatch / 門檻下有變 ≠ 逐像素相同(逐像素數 + 指紋)/ title 對應五面 / 只有說明字變 ${captionFaces} 面`)
 }
 
 function main() {
@@ -372,15 +385,15 @@ function main() {
     const changed = exactChangedPixels(oldPng, newPng)
     // 逐像素相同的那張沒有東西要證
     const captionOnly = changed === 0 ? null : captionOnlyOf(scenario.file, { bytes: oldBuf, png: oldPng, blocks: oldBlocks }, { bytes: newBuf, png: newPng, blocks: newBlocks })
-    rows.push({ file: scenario.file, id: scenario.id, verdict, pct: c.pct, exactChangedPixels: changed, oldRgbaSha256: rgbaDigest(oldPng), newRgbaSha256: rgbaDigest(newPng), captionOnly, componentDir: dir, sinceRef: SINCE_REF, baselineDate, componentCommits: componentCommits.slice(0, 8), sharedLayerCommits: sharedCommits.slice(0, 8) })
+    rows.push({ file: scenario.file, id: scenario.id, verdict, pct: c.pct, largestBlock: c.largestBlock, exactChangedPixels: changed, oldRgbaSha256: rgbaDigest(oldPng), newRgbaSha256: rgbaDigest(newPng), captionOnly, componentDir: dir, sinceRef: SINCE_REF, baselineDate, componentCommits: componentCommits.slice(0, 8), sharedLayerCommits: sharedCommits.slice(0, 8) })
   }
   const counts = rows.reduce((acc, r) => { acc[r.verdict] = (acc[r.verdict] || 0) + 1; return acc }, {})
-  const report = { generatedAt: new Date().toISOString(), oldSource: OLD_DIR || OLD_REF, sinceRef: SINCE_REF, budgetPct: PIXEL_DIFF_PCT_BUDGET, counts, scenarios: rows }
+  const report = { generatedAt: new Date().toISOString(), oldSource: OLD_DIR || OLD_REF, sinceRef: SINCE_REF, budgetPct: PIXEL_DIFF_PCT_BUDGET, budgetBlock: PIXEL_DIFF_BLOCK_BUDGET, counts, scenarios: rows }
   writeFileSync(join(OUT, 'report.json'), JSON.stringify(report, null, 2) + '\n')
-  const md = ['# 視覺 baseline 重拍歸因(同渲染器:參考 commit 重拍 vs HEAD 重拍)', '', `舊圖來源:\`${OLD_DIR || OLD_REF}\`;歸因區間:\`${SINCE_REF ? SINCE_REF + '..HEAD' : '依舊圖日期'}\`;門檻 ${PIXEL_DIFF_PCT_BUDGET}%;統計:${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(' / ')}`, '',
-    '| 分類 | 圖 | 差異% | 元件 | 元件 commit(區間內) | 共用層 commit(區間內) |', '|---|---|---|---|---|---|',
+  const md = ['# 視覺 baseline 重拍歸因(同渲染器:參考 commit 重拍 vs HEAD 重拍)', '', `舊圖來源:\`${OLD_DIR || OLD_REF}\`;歸因區間:\`${SINCE_REF ? SINCE_REF + '..HEAD' : '依舊圖日期'}\`;門檻 ${PIXEL_DIFF_PCT_BUDGET}% 或一塊 ${PIXEL_DIFF_BLOCK_BUDGET} 像素;統計:${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(' / ')}`, '',
+    '| 分類 | 圖 | 差異% | 最大一塊 | 元件 | 元件 commit(區間內) | 共用層 commit(區間內) |', '|---|---|---|---|---|---|---|',
     ...rows.filter((r) => r.verdict !== 'identical').sort((a, b) => (b.pct || 0) - (a.pct || 0)).map((r) =>
-      `| ${r.verdict} | ${r.file} | ${r.pct ?? '-'} | ${r.componentDir || '(對不到)'} | ${(r.componentCommits || []).length ? r.componentCommits.map((c) => `\`${c.slice(0, 8)}\``).join(' ') : '(無)'} | ${(r.sharedLayerCommits || []).length ? r.sharedLayerCommits.map((c) => `\`${c.slice(0, 8)}\``).join(' ') : '(無)'} |`)]
+      `| ${r.verdict} | ${r.file} | ${r.pct ?? '-'} | ${r.largestBlock ?? '-'} | ${r.componentDir || '(對不到)'} | ${(r.componentCommits || []).length ? r.componentCommits.map((c) => `\`${c.slice(0, 8)}\``).join(' ') : '(無)'} | ${(r.sharedLayerCommits || []).length ? r.sharedLayerCommits.map((c) => `\`${c.slice(0, 8)}\``).join(' ') : '(無)'} |`)]
   const captions = rows.filter((r) => r.captionOnly?.proven)
   md.push('', `只有說明字變、元件逐像素沒變(AI 自己看過就換,核准清單寫 captionOnly: true):${captions.length ? captions.map((r) => r.file).join('、') : '沒有'}`)
   writeFileSync(join(OUT, 'summary.md'), md.join('\n') + '\n')

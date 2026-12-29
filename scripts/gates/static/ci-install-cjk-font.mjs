@@ -40,7 +40,8 @@
  *   紅: 每個來源下載到的檔大小或 sha256 都對不上、sudo dpkg -i 出現鎖以外的錯誤(鎖最多等 6 次)、fc-list :lang=zh-tw 看不到該字族
  *         (等寬的 WenQuanYi Zen Hei Mono 不算)、在 GitHub Actions 上平台卻不是 Linux → exit 1 並指名卡在哪一關。
  *         infra/governance/test/ci-workflow-scope.test.mjs 用合成位元組、fc-list 輸出與平台組合逐格證明 verifyDeb / fcListHasFamily / decide
- *         該紅的紅、該綠的綠,另有突變(不比雜湊、等寬族也算、Actions 上非 Linux 也略過)各紅在該紅處。
+ *         該紅的紅、該綠的綠,另有突變(不比雜湊、等寬族也算、Actions 上非 Linux 也略過)各紅在該紅處;
+ *         同一支測試用假來源證明 download:一個卡住就改用另一個、第一個夠快就不多問、都不對就紅並寫出每個來源的理由。
  *   綠: 寫死那一份下載、比對、安裝成功且 fc-list 看得到才印「✓ 中文字型 … 已裝」;已裝同一版只重驗 fontconfig。
  *         結論只取決於檔案雜湊與 fc-list 的輸出,不看時序或睡眠,同一台機器重跑結論相同(不是抽籤)。
  */
@@ -49,6 +50,7 @@ import { spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
 export const PINNED = Object.freeze({
@@ -59,7 +61,7 @@ export const PINNED = Object.freeze({
   family: 'WenQuanYi Zen Hei',
   lang: 'zh-tw',
   fontFile: 'usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',
-  // 先走 runner 自己 apt 設定的 Azure 鏡像(同一個資料中心),再退到 Launchpad;來源只影響快慢,內容一律逐位元比對雜湊
+  // 先走 runner 自己 apt 設定的 Azure 鏡像(同一個資料中心),它卡住或失敗才問 Launchpad(download);來源只影響快慢,內容一律逐位元比對雜湊
   urls: Object.freeze([
     'http://azure.archive.ubuntu.com/ubuntu/pool/universe/f/fonts-wqy-zenhei/fonts-wqy-zenhei_0.9.45-8_all.deb',
     'https://launchpad.net/ubuntu/+archive/primary/+files/fonts-wqy-zenhei_0.9.45-8_all.deb',
@@ -94,25 +96,49 @@ export function decide({ platform, githubActions, installedVersion }, pinned = P
 
 const seconds = (since) => ((Date.now() - since) / 1000).toFixed(1)
 
-async function download(pinned) {
-  const problems = []
-  for (const url of pinned.urls) {
-    for (let attempt = 1; attempt <= 3; attempt += 1) {
-      try {
-        const res = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(120_000) })
-        if (!res.ok) { problems.push(`${url} 第 ${attempt} 次:HTTP ${res.status}`); continue }
-        const bytes = Buffer.from(await res.arrayBuffer())
-        const check = verifyDeb(bytes, pinned)
-        // 內容不對不重試同一個來源(不是網路抖動),換下一個來源;全部不對 = 紅
-        if (!check.ok) { problems.push(`${url}:${check.problem}`); break }
-        return { bytes, url }
-      } catch (error) {
-        problems.push(`${url} 第 ${attempt} 次:${error.message}`)
-      }
-      await new Promise((resolve) => setTimeout(resolve, 2000 * attempt))
+/** 前一個來源這麼久還沒給完,就同時問下一個。平常 0.3–0.8 秒就下載完(CI run 52000244043),十秒已經是卡住 */
+const HEAD_START_MS = 10_000
+
+/** 一個來源最多試 3 次;`stop` = 別的來源已經給出對得上的內容 */
+async function fromSource(url, pinned, { fetchImpl, retryMs, stop, problems }) {
+  for (let attempt = 1; attempt <= 3 && !stop.aborted; attempt += 1) {
+    try {
+      const res = await fetchImpl(url, { redirect: 'follow', signal: AbortSignal.any([stop, AbortSignal.timeout(120_000)]) })
+      if (!res.ok) { problems.push(`${url} 第 ${attempt} 次:HTTP ${res.status}`); continue }
+      const bytes = Buffer.from(await res.arrayBuffer())
+      const check = verifyDeb(bytes, pinned)
+      // 內容不對不重試同一個來源(不是網路抖動),換下一個來源;全部不對 = 紅
+      if (!check.ok) { problems.push(`${url}:${check.problem}`); break }
+      return { bytes, url }
+    } catch (error) {
+      problems.push(`${url} 第 ${attempt} 次:${error.message}`)
     }
+    await sleep(retryMs * attempt, null, { signal: stop }).catch(() => null)
   }
-  throw new Error(`下載不到內容對得上的 ${pinned.package} ${pinned.version}:\n  ${problems.join('\n  ')}`)
+  throw new Error(url)
+}
+
+/**
+ * 照順序問每個來源,誰先給出對得上的內容就用誰。前一個放棄了、或 HEAD_START_MS 還沒給完,就問下一個;卡住的那個照樣等著,後來好了也算數。
+ * 為什麼不等前一個試完才換(2026-12-26 前):連線卡住時要等滿 120 秒才算失敗,一個來源試 3 次就是 6 分鐘;
+ * run 52000244043 有一格光下載字型花了 224 秒,25 分的格子跑到 24.7 分。
+ */
+export async function download(pinned, { fetchImpl = fetch, headStartMs = HEAD_START_MS, retryMs = 2000 } = {}) {
+  const problems = []
+  const done = new AbortController()
+  const running = []
+  try {
+    for (const url of pinned.urls) {
+      running.push(fromSource(url, pinned, { fetchImpl, retryMs, stop: done.signal, problems }))
+      const got = await Promise.race([Promise.any(running).catch(() => null), sleep(headStartMs, null, { signal: done.signal }).catch(() => null)])
+      if (got) return got
+    }
+    return await Promise.any(running).catch(() => {
+      throw new Error(`下載不到內容對得上的 ${pinned.package} ${pinned.version}:\n  ${problems.join('\n  ')}`)
+    })
+  } finally {
+    done.abort()
+  }
 }
 
 function dpkgInstall(file) {

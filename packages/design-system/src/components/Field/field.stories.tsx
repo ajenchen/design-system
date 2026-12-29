@@ -15,6 +15,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/design-system/componen
 import { Slider } from '@/design-system/components/Slider/slider'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'
 import { Select } from '@/design-system/components/Select/select'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Rating } from '@/design-system/components/Rating/rating'
@@ -386,7 +387,7 @@ function FieldsInMode({ mode }: { mode: (typeof FIELD_MODES)[number]['mode'] }) 
 
 export const ValueInsteadOfControl: Story = {
   name: '四種模式怎麼選',
-  parameters: { docs: { description: { story: '四段是同一組欄位，往下對照同一格的變化。唯讀和檢視時，勾選與開關改用圖示表示，單選、[滑桿](?path=/story/design-system-components-slider-設計原則--usage-guidance)和分段控制只顯示選到的值。評分顯示一顆星和分數，唯讀時也沒有灰底。除了編輯，沒有值的欄位都顯示短橫線。' } } },
+  parameters: { docs: { description: { story: '四段是同一組欄位，往下對照同一格的變化。唯讀和檢視時，勾選與開關改用圖示表示，單選、[滑桿](?path=/story/design-system-components-slider-設計原則--usage-guidance)和分段控制只顯示選到的值。評分顯示一顆星和分數，唯讀時也沒有灰底。除了編輯，沒有值的欄位預設都顯示短橫線。' } } },
   render: () => (
     <ExampleStack>
       {FIELD_MODES.map(({ mode, title, use }) => (
@@ -406,6 +407,55 @@ export const ValueInsteadOfControl: Story = {
       await expect(row(mode).querySelectorAll('[tabindex="0"]').length, `${mode} 的停點`).toBe(mode === 'readonly' ? 3 : 0)
     }
   },
+}
+
+// ── 停用時顯示提示字(`showPlaceholderWhenDisabled`;field-controls.spec.md「例外表」)────────────
+// 情境:專案管理工具的「建立議題」—— 里程碑與負責人都跟著專案走,沒選專案之前沒有東西可選。
+
+const ISSUE_PROJECTS = [
+  { value: 'checkout', label: '結帳流程改版' },
+  { value: 'mobile', label: '行動版會員中心' },
+]
+const PROJECT_MILESTONES: Record<string, { value: string; label: string }[]> = {
+  checkout: [{ value: 'beta', label: '內部測試' }, { value: 'launch', label: '正式上線' }],
+  mobile: [{ value: 'design', label: '設計定稿' }, { value: 'pilot', label: '小量開放' }],
+}
+const PROJECT_MEMBERS: Record<string, string[]> = { checkout: ['林雅婷', '陳冠宇'], mobile: ['王小明', '張詠晴'] }
+
+function IssueFormWithDependentFields() {
+  const [project, setProject] = React.useState<string | null>(null)
+  const [milestone, setMilestone] = React.useState<string | null>(null)
+  const [owner, setOwner] = React.useState<React.ComponentProps<typeof PeoplePicker>['value']>(null)
+  const chooseProject = (next: string) => { setProject(next); setMilestone(null); setOwner(null) }
+  return (
+    <WidthContainer maxWidth={384} data-layout-body="hug">
+      <FieldGroup>
+        <Field>
+          <FieldLabel>專案</FieldLabel>
+          <Select options={ISSUE_PROJECTS} value={project} onChange={chooseProject} placeholder="選擇專案" />
+        </Field>
+        <Field disabled={!project}>
+          <FieldLabel>里程碑</FieldLabel>
+          {/* @ds-misuse-allow: 里程碑屬於專案,沒選專案前要讓人知道先選哪一欄(field-controls.spec.md「例外表」) */}
+          <Select showPlaceholderWhenDisabled options={project ? PROJECT_MILESTONES[project] : []} value={milestone} onChange={setMilestone} placeholder={project ? '選擇里程碑' : '請先選擇專案'} />
+        </Field>
+        <Field disabled={!project}>
+          <FieldLabel>負責人</FieldLabel>
+          {/* @ds-misuse-allow: 只能指派給專案成員,沒選專案前要讓人知道先選哪一欄(field-controls.spec.md「例外表」) */}
+          <PeoplePicker showPlaceholderWhenDisabled people={project ? PROJECT_MEMBERS[project] : []} value={owner} onChange={(next) => setOwner(next[0] ?? null)} placeholder={project ? '選擇負責人' : '請先選擇專案'} />
+        </Field>
+      </FieldGroup>
+    </WidthContainer>
+  )
+}
+
+export const DisabledPlaceholder: Story = {
+  name: '停用時說明下一步',
+  parameters: {
+    layout: 'fullscreen',
+    docs: { description: { story: '停用的欄位沒有值時，預設顯示短橫線。要先填別的欄位才能填這一欄時，可以改成顯示提示字，說明下一步。選了專案，里程碑和負責人就能填。' } },
+  },
+  render: () => <IssueFormWithDependentFields />,
 }
 
 // ── 水平(測試專用)──────────────────────────────────────────────────────

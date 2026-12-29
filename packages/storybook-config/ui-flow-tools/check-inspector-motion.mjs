@@ -76,18 +76,22 @@ export async function testInspectorMotion(img, point) {
           host.isConnected &&
           frame.isConnected &&
           stage.dataset.ready === 'true', '原型消失或被替換')
-        const edge = stage.querySelector('.uf-frame-border')
-        require(visible(edge), '缺少檢閱外框')
-        const css = getComputedStyle(edge)
-        require(css.outlineStyle === 'solid' &&
-          css.outlineWidth === '2px' &&
-          css.pointerEvents === 'none', '檢閱外框未顯示或攔截操作')
-        const border = rect(edge)
-        for (const prop of ['x', 'y', 'width', 'height']) {
+        for (const prop of ['x', 'y', 'width', 'height'])
           require(Math.abs(box[prop] - spec.rect[prop]) < 1, '選框偏移 ' + prop)
-          require(Math.abs(r[prop] - border[prop]) < 1, '檢閱外框偏移 ' + prop)
-        }
       }
+      const edge = image.closest('.uf-frame').querySelector('.uf-edge')
+      require(visible(edge), '缺少畫面外框')
+      const css = getComputedStyle(edge)
+      // The mark belongs to the element that was picked. The screen around it stays plain.
+      require(css.outlineStyle === 'solid' &&
+        css.outlineWidth === '1px' &&
+        css.pointerEvents === 'none', '檢閱元素時，畫面外框不是 1 px 灰線，或攔截操作')
+      const border = rect(edge)
+      for (const prop of ['x', 'y', 'width', 'height'])
+        require(Math.abs(r[prop] - border[prop]) < 1, '畫面外框偏移 ' + prop)
+      // On the move the line may lag a tenth behind the zoom. It never swells with it.
+      const line = border.width / edge.offsetWidth
+      require(Math.abs(line - 1) < 0.125, '畫面外框在螢幕上是 ' + line + ' px')
       for (const prop of ['x', 'y', 'width', 'height'])
         require(Math.abs(r[prop] - b[prop]) < 1, '原型未對準縮圖 ' + prop)
       const scale = r.width / host.offsetWidth

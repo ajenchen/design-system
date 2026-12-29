@@ -66,7 +66,7 @@ const SELFTEST = process.argv.includes('--selftest')
 const STEP = { checkbox: 8, radio: 12 }
 const CARD = '[class~="group/agent-option"]'
 const CONTROL = '[role="checkbox"], [role="radio"]'
-const OTHER_INPUT = 'input[aria-label="其他(自由輸入)"]'
+const OTHER_INPUT = 'input[aria-label="其他（自由輸入）"]'
 
 // 建置存在、且不比被驗的原始碼舊:lib/launch-browser.mjs requireFreshStorybookBuild(全部瀏覽器閘同一份;2026-09-27,待辦總帳 C5)。
 // 列的是這支量到的行為的原始碼:選項卡的點擊歸屬(agent-panel.tsx pressOptionCard)、「容器裡自有行為的東西」判準(pointer-press.ts)、

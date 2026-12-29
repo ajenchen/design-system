@@ -19,7 +19,6 @@ traits:
 ## 定位
 
 Field Controls 是資料輸入與顯示的基礎元件。每種資料類型（text、number、date、select...）對應一個元件，同時服務 Form 和 DataTable：
-
 - **Form**：用 Field Controls 的 edit / readonly / disabled 三態（在 Field 容器內）
 - **DataTable**:以 Field Controls 的 `mode="view"` 渲染 cell
 
@@ -56,7 +55,7 @@ Field Controls 是資料輸入與顯示的基礎元件。每種資料類型（te
 | 檢視(`view`) | 沒有底色與看得見的框,值齊標籤左緣;只有值,不是停點 | 「軸一 `view` mode」 |
 | 表格格子裡 | `variant="naked"`,只有 edit / view 兩態;框與內距由格子給,字在格內 `--table-cell-px` | 「軸一 `mode`(4)× 軸二 `variant`(2)」 |
 | 錯誤 | 只在可編輯時:邊框 `--error`,聚焦、浮層開著都不變;看不到游標的欄位,鍵盤停上來時外面多一圈焦點框;不放狀態圖示,說明畫在框下 | 「Error」、`field.spec.md`「Error × focus 疊加 canonical」 |
-| 沒有值 | 可編輯 = 提示字;唯讀 / 檢視 =「-」`foreground`;停用 =「-」`fg-disabled`;可以編輯的表格格 = 空白 | 「null / undefined 值」 |
+| 沒有值 | 可編輯 = 提示字;唯讀 / 檢視 =「-」`foreground`;停用 =「-」`fg-disabled`(產品有理由時可改畫自己的提示字);可以編輯的表格格 = 空白 | 「null / undefined 值」 |
 | 清除 × | 有值或框裡有字才出現,在型別圖示左邊;唯讀 / 停用不出 | 「下拉箭頭」clearable 列、`field-interaction.spec.md` |
 | 沒有輸入框的(開關、單選、滑桿) | 唯讀 = 灰框 + 只顯示值,檢視 = 同一個值、沒有框 | 「Boolean / 單選控件的 readonly」 |
 
@@ -110,6 +109,8 @@ Field 家族 = **一個 `fieldWrapperStyles` cva + 兩條正交軸**;`InlineEdit
 | RadioGroup / SegmentedControl | 選中項的文字(同 Select readonly) |
 | Slider | 數值 |
 | Rating(**例外:不包灰框**) | 精簡版「★ 4.7 (12,843)」:一顆實心星 + 數值 + 選填評論數,`role="img"`(user 2026-09-26「唯讀直接一律給精簡版」,`../Rating/rating.spec.md`「整顆與精簡版」規則 2) |
+
+**改到一半變成不能編輯(停用、唯讀、檢視)**:打了還沒送出的字、面板裡還沒按「確定」的選擇當下放棄,不代替使用者送出;鎖著時畫的是真的值,恢復後看到的也是它【AI 推導 2026-12-28:草稿只活在編輯中。這時輸入框換成另一個元素,瀏覽器不送失焦,「離開就送出」不會跑】。自己留草稿的都照這條:DatePicker(單日、區間)、NumberInput、LinkInput、FileViewer 的說明、InlineEdit(`../InlineEdit/inline-edit.spec.md`「退出 edit 態」);Input / Textarea 邊打邊送,沒有草稿。閘 `scripts/gates/browser/datepicker-typeable-open.mjs` H-lock-draft、H-lock-inline。
 
 **原生表單送出**:可以改的時候送得出值的控件(給了 `name`),唯讀時照舊送同一個值;停用的不送【AI 推導:HTML 的 `readonly` 照送、`disabled` 不送,<https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-the-form-data-set>】。沒勾的勾選框與開關、沒選的單選不送,跟可以改時一樣。唯讀時原本的輸入框換成一塊文字,由 `field-wrapper.tsx` `ReadonlyFormValue` 補一個看不見的;DatePicker、TimePicker、Combobox、LinkInput、多選的 PeoplePicker 可以改時就不隨原生表單送,唯讀也不送。
 
@@ -165,7 +166,7 @@ Field 經 context 給的 key 是 `invalid`(**非 `error`**);各控件以 `useRes
 
 | 流下的狀態 | Resolver hook | Precedence |
 |---|---|---|
-| size | `useResolvedFieldSize(prop, fallback?)` | prop > Field 明確指定的 size(寫了 `size`、Field 解析出控件偏好尺寸,或 Field 收了所在區域的預設尺寸)> 所在區域的預設尺寸(哪幾種區域、各給哪一檔只住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」;控件在那一區的 Field 裡時,Field 已先收了它)> 控件傳的 fallback > Field 預設 md > 表格 surface size(沒有 Field 時)> `'md'`(傳了 fallback 就不接表格尺寸:Switch / Checkbox / SegmentedControl / Slider 傳 `'md'`;區域排在 fallback 之前,所以 Button 這類傳 `'md'` 的在區域裡也收區域給的那一檔) |
+| size | `useResolvedFieldSize(prop, fallback?)` | prop > Field 明確指定的 size(寫了 `size`、Field 解析出控件偏好尺寸,或 Field 收了所在區域的預設尺寸)> 所在區域的預設尺寸(哪幾種區域、各給哪一檔只住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」;控件在那一區的 Field 裡時,Field 已先收了它)> 控件傳的 fallback > Field 預設 md > 表格 surface size(沒有 Field 時;內建型別的格與產品自己寫的 cell 都有)> `'md'`(傳了 fallback 就不接表格尺寸:Switch / Checkbox / SegmentedControl / Slider 傳 `'md'`;區域排在 fallback 之前,所以 Button 這類傳 `'md'` 的在區域裡也收區域給的那一檔) |
 | disabled | `useResolvedFieldDisabled(prop)` | prop > fieldCtx.disabled > false |
 | mode | `useResolvedFieldMode({ mode, disabled, readOnly })` | 顯式 mode prop(勾選框與開關明寫 `edit` 時例外)> 有效 disabled→`'disabled'` > fieldCtx.mode 是 view / readonly / disabled > readOnly > `'edit'`(Field 的 `edit` 不蓋控件的 readOnly,見「原生屬性與 mode」) |
 | variant | `useResolvedFieldVariant(prop)` | prop > fieldCtx.variant > `'default'` |
@@ -202,8 +203,8 @@ Field 家族 wrapper 的寬度軸,與 mode / variant / size / error 全部正交
 
 | width | 行為 | 何時用 |
 |-------|------|--------|
-| `fill`(default)| `w-full` 填滿容器 — 原行為,零回歸 | form 表單直欄(欄位左緣對齊)、DataTable cell |
-| `hug` | `w-fit max-w-full` 依內容收縮 | 一行裡看得到框的下拉(工具列、標題旁的狀態);平常像純文字、點了才變輸入框 → `InlineEdit`,撐滿,見 `../InlineEdit/inline-edit.spec.md`【分界為 AI 推導 2026-12-22】 |
+| `fill`(default)| `w-full` 填滿容器 — 原行為,零回歸 | 表單一律用它,標題在上或在左都是【AI 推導 2026-12-27】;DataTable cell |
+| `hug` | `w-fit max-w-full` 依內容收縮 | 跟別的東西排在同一行、值很短、不需要跟上下的欄位對齊時(例:標題下方那一排的類型與狀態、工具列的版本選擇)【AI 推導 2026-12-27】;平常像純文字、點了才變輸入框 → `InlineEdit`,撐滿,見 `../InlineEdit/inline-edit.spec.md`【分界為 AI 推導 2026-12-22】 |
 | 數字(px)| 固定寬:行內 `width: Npx` + `max-w-full`(cva `fixed`,窄容器裡仍不超出容器) | 工具列 / 篩選列 / 併排欄位組(FieldControlGroup)裡「要固定寬」的那一格,例如國碼下拉 88、篩選欄位 160 |
 
 **定義(user verbatim)**:hug 寬 = value 寬 + 其中各元素寬 + 彼此間距 + field 內部 padding —— **框線、互動、樣式全部不變,只有寬度變**(就是一般 field 把寬度改 hug)。`max-w-full` 保證窄容器不溢出(`min-w-0` + truncate 照常)。
@@ -212,14 +213,29 @@ Field 家族 wrapper 的寬度軸,與 mode / variant / size / error 全部正交
 
 | 控件 | `width` 收什麼 |
 |---|---|
-| Input / Select / Combobox / PeoplePicker / DatePicker / DatePicker.Range / TimePicker | `FieldWidth` = `'fill'` / `'hug'` / 數字(TimePicker 也收 `width` 是【AI 推導 2026-11-15】) |
+| Input / Select / PeoplePicker 單選 / DatePicker / DatePicker.Range / TimePicker | `FieldWidth` = `'fill'` / `'hug'` / 數字(TimePicker 也收 `width` 是【AI 推導 2026-11-15】) |
+| Combobox / PeoplePicker 多選 | `'fill'` / 數字(一次放好幾個值,見下方「裝好幾個值的欄位不收 `hug`」) |
 | NumberInput / LinkInput | `'fill'` / 數字(依內容寬會隨輸入跳動、目前沒有情境,不開【AI 推導 2026-11-15】) |
 | Textarea | 不收(多行輸入一律撐滿) |
 
 - **實作只有一份**:所有收 `width` 的控件一律經 `field-wrapper.tsx` 的 `fieldWidthVariant` / `fieldWidthStyle`。Input / NumberInput / LinkInput 的 HTML 原生 `width` / `height` 已從型別拿掉(對文字輸入沒有作用,寫了不報錯也不生效)。這兩支沒有公開出口:產品自己寫的控件,寬度由產品給在自己的外框上。
-- **`hug` 何時不用**:form 直欄(fill 對齊)、DataTable cell(naked 已 `!h-full` 滿格,cell 寬由 column 管)
+- **裝好幾個值的欄位不收 `hug`**(Combobox、PeoplePicker 多選)【AI 推導 2026-12-27;Element Plus 的 Select 從 2.5.0 起預設也是整排寬 <https://element-plus.org/en-US/component/select>】:值有幾個會變,放不下又要收成「+N」,依內容寬就有時貼齊內容、有時不貼齊。寫 `width="hug"` 型別會報錯;執行時還是拿到(JavaScript、繞過型別)就當 `fill`。工具列、並排時給數字;要靠內容決定寬的那一塊,欄位照樣寫 `fill`,由外層收縮。
+- **`hug` 何時不用**:表單(上表 `fill`)、DataTable cell(naked 已 `!h-full` 滿格,cell 寬由 column 管)
 - **欄位內搜尋讓位不改欄寬**:可搜尋欄位打開時,用文字畫的值讓位給搜尋框,原本的寬留在那一格 —— hug 欄位打開前後、打的字沒超過那段值之前欄寬不變,打的字比值寬才跟著長。單選、多選(只選「不限」、PeoplePicker 多人只選 1 位的名字)同一條(規則 `../SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」、`../PeoplePicker/people-picker.spec.md` §C;單選實作 `../Select/select.tsx` `CustomSelectTriggerContent`;閘 `scripts/gates/browser/searchable-field-keys-invariant.mjs`)。
-- **多選文字標籤不縮成只剩「+N」**:可見數量的是「全部攤開」那一刻的寬,不受上一次決定影響 —— 三顆放得下就三顆都在,容器(`max-w-full`)真的放不下才收進「+N」;父層再變寬就放回去(規則 `../Combobox/combobox.spec.md`「單行溢出」;閘 `scripts/gates/browser/tag-overflow-room-invariant.mjs`)。
+- **一排怎麼分寬由使用端決定,欄位只保證給它多寬就完整顯示多少**【AI 推導 2026-12-27】:欄位不看旁邊放了什麼。標籤與多人欄只跟外層說「最少放得下最寬的一個加『+N』」;外層寫了 `min-w-0` 就照外層,可以壓得更窄。分到的寬裡,標籤與頭像放不下的收成「+N」,不切半、不壓箭頭(`../Combobox/combobox.spec.md`「單行溢出」);收了幾個都一樣跟外層要「全部露出來」的寬,露幾個不會回頭改分到的寬。使用端怎麼寫:
+  - 標題預設先縮到 160px;標題本來就比 160px 短時,留它自己的寬,欄位先把標籤收進「+N」(AI 建議、user 2026-12-26 看過圖採納,原話「這兩件都可以嗎？可以」)。最小寬由使用端照 `../../patterns/action-bar/action-bar.spec.md`「搜尋框 / 標題」的「下限」寫:越小越好,縮到那個寬還看得懂就好,每個地方可以不同;沒有特別理由用預設的 160(`flex-1 min-w-40`)。
+    - 已知很短的標題 → 寫它自己的短下限,或 `shrink-0` 照自己的字寬;不要照抄 `min-w-40`(會被撐到 160px)。
+    - 沒寫的標題,元件不替它保寬(0.1.0-beta.167 也是)。
+    - 照這幾條寫、裝欄位的那一排也寫 `min-w-0`(下一條;標題跟欄位放同一組時看再下一條),整排超過 300px 時箭頭都留在框內;更窄時,標題留住最小寬(量的是 160)之後剩的寬放不下欄位,箭頭仍可能跑出外框(0.1.0-beta.167 也會),沒照寫的也一樣【AI 推導 2026-12-27】。
+  - 標題旁邊放一小排欄位 → 標題照上面寫,裝欄位的那一排寫 `min-w-0`、不寫 `flex-1`:標題先讓到自己的下限,欄位才收,整排不凸出。**兩邊要一起寫**:只寫小排的 `min-w-0`、標題只有 `min-w-0 truncate`,標題會被壓得比 0.1.0-beta.167 窄,右邊還空一塊。那一排寫了 `flex-1` 就跟標題平分,標題還有得讓時欄位已經收成「+N」;多選給數字寬最穩【AI 推導 2026-12-27】。
+    - 要欄位盡量不收 → 標題照寫 `flex-1`,最小寬寫到這個情境還看得懂的最短,不得是 0(`../../patterns/action-bar/action-bar.spec.md`「搜尋框 / 標題」的「下限」):標題縮到那裡,欄位才收;有空位時標題佔掉空位,欄位靠到右邊。
+    - 標題只有 `min-w-0 truncate`、那一排什麼都沒寫 → 瀏覽器讓兩邊照比例一起縮,標題還有得讓,欄位就先收成「+N」【AI 推導 2026-12-27】。
+  - 標題跟欄位放同一組、旁邊還有另一組欄位 → 裝標題的那一組**不寫 `min-w-0`**(可以寫 `flex-1`),另一組照寫 `min-w-0`。裝標題的那一組寫了 `min-w-0`,窄的時候會被壓到比裡面的東西還窄,疊到旁邊那一組上:標題照上面寫、兩組都寫 `min-w-0`,整排 320–400px 疊 8–44px(0.1.0-beta.167 不疊);不寫時量 320–900px,兩組不疊、整排不凸出【AI 推導 2026-12-27】。
+  - 旁邊有填滿寬的欄位時,固定寬那一欄 → 一起寫 `shrink-0`;只寫 `width={160}` 會被壓到 114(0.1.0-beta.167 也一樣)【AI 推導 2026-12-27】。
+  - 兩組檢視的標籤或人員並排 → 各自外面包一層、給寬;兩組會平分寬,不給寬時放得下也可能收成「+N」【AI 推導 2026-12-27】。
+  - 並排的水平表單欄 → 每一欄都寫 `flex-1 min-w-0`。都不寫寬時,寬由內容決定,多選欄會比 0.1.0-beta.167 少露 1–2 個;寫了之後量 2,160 格,沒有一格變少【AI 推導 2026-12-27】。
+  - 裝欄位的外層 → 不要寫 `shrink-0`;用 `w-fit` 時加 `max-w-full`,最大寬不要比整排還寬。欄位最少要放得下最寬的一個加「+N」,外層不准縮就會凸出去【AI 推導 2026-12-27】。
+  - 外層的寬由內容決定(自動寬的表格、`auto` 或沒寫 `minmax(0, …)` 的格線、`w-fit` 的一塊)→ 給欄位數字寬,或給外層寬度(格線寫 `minmax(0, 1fr)`);不給的話,放不下時會比看起來的空間早收成「+N」【AI 推導 2026-12-27】。
 - Benchmark(M22):shadcn v4 SelectTrigger 預設 `w-fit`(https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/select.tsx#L39)/ Radix Select Trigger intrinsic sizing(https://www.radix-ui.com/primitives/docs/components/select)
 
 ## Focus 行為
@@ -254,6 +270,7 @@ Field 內部所有不會觸發獨立 action 的元素必須 `pointer-events-none
 可點擊的元素必須有明確的 cursor 變化：
 - endAction、dismiss button → `cursor-pointer`
 - input / select → `cursor-text` / `cursor-pointer`（原生行為）
+- 編輯中的下拉(Select、Combobox、選人)裡的標籤 → 跟外框一樣 `cursor-pointer`:按下去是開關清單。欄位內可以打字的那一格照舊 `cursor-text`;產品用 `tagRenderer` 自己畫的標籤由產品寫【AI 推導 2026-12-27】
 - disabled → `cursor-not-allowed`
 
 ### 點欄位開關浮層、清除 ×、打開時焦點去哪 → `field-interaction.spec.md`(2026-12-12 抽出,獨立 SSOT)
@@ -265,7 +282,6 @@ Field 內部所有不會觸發獨立 action 的元素必須 `pointer-events-none
 跨元件統一規則（詳見 `item-anatomy.spec.md`）：**icon 代表內容/類別 → 與 label 同色；icon 純指示方向 → fg-muted（neutral-7）。**
 
 Field 內的具體套用：
-
 - **startIcon**（Search、Calendar）：`fg-muted`——指示 field 用途，不是 value
 - **ChevronDown 下拉箭頭**：`fg-muted`——指示可下拉
 - **Search 後綴**(字打在欄位裡的欄位打開時取代箭頭,見下方「下拉箭頭」段):`fg-muted`——指示欄位現在是搜尋框
@@ -370,7 +386,7 @@ View 的消費者:
 |---|---|---|---|
 | 不可編輯 — standalone view / readonly | mode ∈ {view, readonly} 且非可編輯 table cell | **半形 `-` + `text-foreground`** | 唯讀資料「此欄無值」明示;Ant ProTable `columnEmptyText` 預設 `'-'`(https://github.com/ant-design/pro-components/blob/master/src/table/Table.tsx)|
 | 不可編輯 — table cell(readonly cell)| `surface==='table-cell'` 且 `isEditable===false` | **半形 `-`** | 同上;非可編欄位視同唯讀資料 |
-| 不可編輯 — 停用 | mode='disabled' | **半形 `-` + `text-fg-disabled`**,欄位寫了提示字也不畫 | 2026-12-22 user 拍板,verbatim「停用一律畫橫線」;提示字是給填寫的人看的,停用時不能填。Input / Textarea 停用時仍是原生輸入元素(框高、行數、字數計數不變),「-」畫在提示字的位置;`DatePicker.Range` 只填一端時,空的那一端也是 |
+| 不可編輯 — 停用 | mode='disabled' | **半形 `-` + `text-fg-disabled`**,欄位寫了提示字也不畫;例外只有下面「停用時顯示提示字」 | 2026-12-22 user 拍板,verbatim「停用一律畫橫線」;提示字是給填寫的人看的,停用時不能填。Input / Textarea 停用時仍是原生輸入元素(框高、行數、字數計數不變),「-」畫在提示字的位置;`DatePicker.Range` 只填一端時,空的那一端也是 |
 | **可編輯** — table cell view 靜止態 | `surface==='table-cell'` 且 `isEditable===true` 且 mode='view' | **全空白 `''`** | 可編輯格空著就是空著(MUI X 同:值為 null 時 `valueToRender?.toString()` 得 undefined、格子不放字,[GridCell.tsx#L322](https://github.com/mui/mui-x/blob/7d387072c89002693bd423eef0b3ab6db87837f9/packages/x-data-grid/src/components/cell/GridCell.tsx#L322)、[#L644-L647](https://github.com/mui/mui-x/blob/7d387072c89002693bd423eef0b3ab6db87837f9/packages/x-data-grid/src/components/cell/GridCell.tsx#L644-L647));表格密集時「-」海 = 視覺噪音。空 editable cell 的 affordance = hover outline(field.spec.md L4),非佔位符 |
 | **可編輯** — form / panel edit 輸入框 | mode='edit' 且非 table cell | **native placeholder** | 標準表單輸入提示;「hover 才顯 placeholder」十路查證零家採用,**禁** |
 | **可編輯** — table cell edit / focus | `surface==='table-cell'` 且 mode='edit' | **全空白**(DataTable cell 不接 placeholder)| 與上一列「可編輯格空著就是空著」同一條:編輯中的格子也不放提示字 |
@@ -379,7 +395,7 @@ View 的消費者:
 
 **readonly native input 兩派統一**(2026-07-08):Input / Textarea 的 readonly **空值** 走 view-span 顯 `-`;readonly **有值** 仍走 native input 保留選取/複製語意;Input 的值放不下時滑過顯示全文(2026-12-22 user「要，滑過顯示全文」,編輯中不出)。NumberInput 非 edit 一律走 span(readonly 的 span 外框照「Focus 行為」仍是 tab stop:`field-wrapper.tsx#readonlyTabStopProps`)。
 
-**「有值」怎麼判**:uncontrolled(只傳 `defaultValue`)同樣算有值 —— 以 `useControllable` 的 resolved value 為準(打字會寫回,`form.reset()` 歸位 `defaultValue`),切 view / readonly 後跟畫面上原本的值一致;controlled 照傳進來的值。
+**「有值」怎麼判**:uncontrolled(只傳 `defaultValue`)同樣算有值 —— 以 `useControllable` 的 resolved value 為準(打字會寫回,`form.reset()` 歸位**現在的** `defaultValue`:切過檢視、換過 `defaultValue`、或在換畫面的同一次更新裡送都算;被取消的 reset 不算),切 view / readonly 後跟畫面上原本的值一致;controlled 照傳進來的值。
 
 **空值符號顏色**(2026-07-09 user 拍板〔UD-J02〕verbatim「「-」代表的是不可編輯只拿來供檢視的值所以應該跟readonly 的value同樣顏色吧」):不可編輯「-」= `text-foreground`(同 readonly value 色,非 placeholder 提示的裝飾語意);disabled → `text-fg-disabled`(M24)。SSOT helper = `field-context.ts` `fieldEmptyColorClass(resolvedMode)`,全 Field family view/readonly/disabled 空值 span 消費(禁散寫 `text-fg-muted`)。
 
@@ -387,6 +403,7 @@ View 的消費者:
 - **boolean** → 可改時是沒勾的控件;檢視 / 唯讀 = 叉圖示(上方「Boolean / 單選控件的 readonly」)
 - **Rating 未評分** → 唯讀「★ 0」(`../Rating/rating.spec.md`「邊界案例」)
 - **可以改的 InlineEdit 檢視態** → placeholder,沒給就空白(`../InlineEdit/inline-edit.spec.md`「空值」)
+- **停用時顯示提示字** → `showPlaceholderWhenDisabled`,有提示字的欄位都有,預設關(user 2026-12-29「我覺得應該要讓消費者有合理理由是可以客製化placeholder」)。打開後,停用又沒有值時畫欄位自己寫的 `placeholder`、`text-fg-disabled`,不畫「-」;`DatePicker.Range` 空的那一端各畫自己的。唯讀、檢視、表格格不變。提示字說得出為什麼還不能填才打開(「請先選擇專案」);「選擇里程碑」這種只教人怎麼填的照舊畫「-」【AI 推導】。沒寫 `placeholder` 照舊畫「-」,不拿元件的預設字(「選擇…」「YYYY/MM/DD」)來用【AI 推導】。**打開的那一處寫一句理由**(`@ds-misuse-allow: <理由>`,同一行或緊接的上一行),沒寫時產品的檢查會擋(`check_consumer_app_invariants.sh` C38)。
 
 ### DataTable 整合
 
@@ -439,7 +456,7 @@ Input / Textarea 開 `showCount` 時顯示字數(`../Input/input.spec.md`、`../
     那一行在 Field 裡畫在 Field 的錯誤區(使用端自己的 `<FieldError>` 有字時只畫使用端那行),單獨用畫在計數那一行下面;純顯示與表格格不報(表格格的錯誤由表格顯示)。不用 `useFormValidation` 的表單自己比 `value.length > maxLength`。【AI 推導 2026-12-01;錯誤句與讀屏句的字 AI 擬】
 - **數法**:值的 `.length`(UTF-16 碼元)—— 與原生 maxLength 擋字的數法同一種,計數與擋字永遠一致(一個表情符號可能算 2)。
 - **開關預設關**:只設 `maxLength` 不會自動出現計數,要 `showCount`【AI 推導 2026-11-26:上面的 Carbon、Polaris 與 Ant(<https://ant.design/components/input>)也要另外打開;Material Web 設了上限就自動出現】。
-- **讀屏**:輸入元素的 `aria-describedby` 依序接說明、計數(那一格的 id = FieldContext `countId`)、「超過上限」那一行(出現時;同時是 `aria-errormessage`)。看得見的「12 / 100」對讀屏隱藏,念整句「已輸入 12 字,上限 100 字」,超過上限時念「已輸入 120 字,超過上限 20 字」。字數變了、停下來 1 秒而且焦點還在這個輸入元素上,才以禮貌模式念一次;播報區(sr-only + `role="status"` + `aria-live="polite"`)一直掛著只換字,放在計數那一格**外面**(放裡面描述會連播報一起念兩次)。單獨用又沒給 `id` 時,開了計數的控件自動給輸入元素一個 id。【AI 推導 2026-11-26:停頓 1 秒取自 Carbon TextArea、只在聚焦時念同 Polaris,原始碼連結同上】
+- **讀屏**:輸入元素的 `aria-describedby` 依序接說明、計數(那一格的 id = FieldContext `countId`)、「超過上限」那一行(出現時;同時是 `aria-errormessage`)。看得見的「12 / 100」對讀屏隱藏,念整句「已輸入 12 字，上限 100 字」,超過上限時念「已輸入 120 字，超過上限 20 字」。字數變了、停下來 1 秒而且焦點還在這個輸入元素上,才以禮貌模式念一次;播報區(sr-only + `role="status"` + `aria-live="polite"`)一直掛著只換字,放在計數那一格**外面**(放裡面描述會連播報一起念兩次)。單獨用又沒給 `id` 時,開了計數的控件自動給輸入元素一個 id。【AI 推導 2026-11-26:停頓 1 秒取自 Carbon TextArea、只在聚焦時念同 Polaris,原始碼連結同上】
 - **機制**:控件經 FieldContext `registerControlCount` / `registerControlError` 把字數與「超過上限」那一行交給 Field 畫;送出時的判斷靠輸入元素掛的 `data-over-limit`(值 = 那一句),`useFormValidation` 讀它。實作 `./field-count.tsx`(`useControlCharCount` / `useControlOverLimit`)。沒開計數的 Field,DOM 與畫面都不變。
 - **閘**:`scripts/gates/browser/link-input-error-text-invariant.mjs` C 組(C1–C10 各量什麼看檔頭)。範例:`../Textarea/textarea.stories.tsx`「多行輸入與字數限制」(有說明 + 計數、沒有說明只有計數、「分享摘要」先貼再刪 = `allowOverLimit`)。
 
@@ -454,7 +471,7 @@ Input / Textarea 開 `showCount` 時顯示字數(`../Input/input.spec.md`、`../
 
 ## 選值控件的狀態 API 共同理由(Dim 26)
 
-**分開判斷誰保存選值、誰控制浮層。** 需要把值交給表單，並不表示表單也要接管開關。先分辨外層要持續指定狀態、只給初始值，還是只需要收到通知。收到變更通知本身不代表擁有狀態。
+**分開判斷誰保存選值、誰控制浮層。** 需要把值交給表單，並不表示表單也要接管開關。先分辨外層要持續指定狀態、只給初始值，還是只需要收到通知。收到變更通知本身不代表擁有狀態。NumberInput、LinkInput、InlineEdit、PeoplePicker 的值同樣由外層持有(沒有 `defaultValue`);前三個各自另外的理由寫在自己的規格。
 
 | 情境 | 選值 `value` | 浮層 `open` |
 |---|---|---|
@@ -463,9 +480,10 @@ Input / Textarea 開 `showCount` 時顯示字數(`../Input/input.spec.md`、`../
 | Select | 可由外層持有，也可用 `defaultValue` 初始化 | 同第一列 |
 | SelectMenu | 外層持有，回呼名為 `onValueChange` | 可傳 `open` 控制，也可只給 `defaultOpen`，兩種都能接 `onOpenChange` |
 
-NumberInput、LinkInput、InlineEdit、PeoplePicker 的值同樣由外層持有(沒有 `defaultValue`);前三個各自另外的理由寫在自己的規格。
-
 - **誰保存選值？** 只有外層持有時（controlled-only），表單或應用程式保存唯一的選取結果，控件只需管理搜尋、草稿等暫態，不用跟第二份選值雙向同步。這幾個控件的 `value` 與回呼在型別上都能省略，省略時仍然不提供 `defaultValue` 後備值。Select 的例外及兩種值同傳時的優先順序見 `../Select/select.spec.md`「Controlled / Uncontrolled dual-mode」。
+- **`onOpenChange` 什麼時候通知？** 用滑鼠、鍵盤或打字打開都通知一次,收起也一次;沒有真的開關就不通知,例:關著按 Esc。產品靠它在打開時才去抓選項,少一種打開法,用鍵盤的人就看到「沒有選項」。對照:Ant 跟現在不同才通知(`@rc-component/picker` 1.18.0 [`useDelayState.mjs` 第 18 行](https://unpkg.com/@rc-component/picker@1.18.0/es/PickerInput/hooks/useDelayState.mjs))、MUI X 開著才理 Esc(`@mui/x-date-pickers` 9.20.0 [`PickerPopper.mjs` 第 251 行](https://unpkg.com/@mui/x-date-pickers@9.20.0/internals/components/PickerPopper/PickerPopper.mjs))。閘 `scripts/gates/browser/picker-open-invariant.mjs` told 各列。
+- **換到另一筆、還在載入時,改的是哪一筆？**【AI 推導 2026-12-27】**畫面上那一筆**。產品用 `startTransition` 換到另一筆、新的還沒到時,畫面上照樣是原來那一筆,而且可以操作:改值、重設、離開欄位、拖寬、關閉浮層,都通知原來那一筆的回呼。元件留給事件用的值與回呼,換上畫面才記(`../../hooks/effects.ts`),不在重畫當下記(React:重畫當下不寫 ref,見 [useRef](https://react.dev/reference/react/useRef))。閘 `scripts/gates/browser/control-value-invariant.mjs`(`pending-*` 各列)。
+- **重選目前這一項要不要通知？**【AI 推導 2026-12-28】**不通知**:值沒有變。清單、日曆照樣收起,焦點照樣還。單選都一樣:Select、PeoplePicker 單選（值的名字跟名單不同時，點名單那一列是換成名單那一筆，照送）、DatePicker、TimePicker、Rating、Pagination 的頁碼、Tabs 與 ChipGroup 的 ⌄;RadioGroup、SegmentedControl 本來就這樣。例外:**按鈕開的清單每次都通知**,值由使用端自己管,要不要比由它決定。選單裡的單選(DropdownMenuRadioGroup)選完就拆掉,再打開認不出是哪一組、剛送出過什麼,寧可多通知一次,不吃掉使用者最後選的那一下;直接用的 SelectMenu 是同一類。少了它,產品接在通知後面的事會白做一次,例:篩選面板重選同一個欄位,已經填的值被清空。同一個值看畫面上的樣子,不看是不是同一份:只選日期的比那一天,不顯示秒的比到分,區間比兩端 —— 產品存的時間、秒不會被洗掉。產品還沒把上一次的換上時不算「目前」,換回原來那一項照送;選完就拆掉的表格格子也一樣。多選不受影響;再點一次就取消的(單選的 ChipGroup、選填的 Rating)值有變,照送。Calendar 點已選的那天也照送:那是「前往那天」。對照:Radix 跟現在不同才通知(`@radix-ui/react-use-controllable-state` 1.3.4 `setValue`)。實作 `../../hooks/use-pick.ts`;閘 `scripts/gates/browser/no-change-no-notify-invariant.mjs` same-*
 - **何時只要收到開關通知？** 只要初始展開（Storybook OpenSnapshot、visual-audit M15）就用 `defaultOpen`。DataTable 在進入編輯時掛載編輯器並直接展開，再用 `onOpenChange(false)` 退出編輯（`../DataTable/cell-registry.tsx`），不用自己重演鍵盤、取消與確認流程。搜尋或草稿如何重設，見各欄位的「Open-pair」段。
 - **何時擴充狀態 API？** Radix Popover([radix-ui.com/primitives/docs/components/popover](https://www.radix-ui.com/primitives/docs/components/popover))/ Ant Select([ant.design/components/select](https://ant.design/components/select))/ MUI Select([mui.com/material-ui/api/select](https://mui.com/material-ui/api/select/))都提供受控 `open` 供外部協調。DS 欄位依實際需求決定是否開放控制權（Rule-of-3）。將上述任一單一模式擴為雙模式是重大 API 擴充。確有此需求時，沿用 `hooks/use-controllable.ts` 的 `useControllable`（Select 的值、SelectMenu 的開關已有先例），並驗證受控與非受控之間的切換。
 

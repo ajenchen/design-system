@@ -197,7 +197,7 @@ async function closeDetail(page) {
 // @value-role: fixture — 對照組情境的前提要離翻轉多遠才算造出來(只決定情境算不算數,V / P / S / N 判定不讀它;改它不會放寬判定)
 const PREMISE_MARGIN = 8
 const SELFTEST_ROWS = [
-  { id: 'R0', view: 'month', vw: 1440, vh: 700, title: '設計審查', kinds: ['P'], premise: { side: 'right', fits: true }, what: '右側放得下 → 右側、隔 8(改前就這樣)' },
+  { id: 'R0', view: 'month', vw: 1440, vh: 1000, title: '設計審查', kinds: ['P'], premise: { side: 'right', fits: true }, what: '右側放得下(下方也放得下)→ 右側、隔 8(改前就這樣)' },
   { id: 'R1', view: 'week', vw: 1440, vh: 700, title: 'v2.0 發布週', kinds: ['V', 'P', 'N'], named: true, premise: { side: 'bottom', fits: true }, what: 'user 點名的整週長條:左右放不下 → 下方' },
   { id: 'R2', view: 'day', vw: 1440, vh: 900, props: { scrollTime: '05:00' }, title: 'Q3 規劃工作坊', kinds: ['V', 'P'], premise: { side: 'top', fits: true }, what: '整欄寬的時段方塊(捲到 05:00、方塊落在下半):左右、下方放不下 → 上方' },
   { id: 'R3', view: 'week', vw: 900, vh: 340, title: 'v2.0 發布週', kinds: ['V', 'P', 'S'], premise: { side: 'bottom', fits: false }, what: '矮視窗:四側都放不下 → 空間最大的下方、推回;內文捲' },
@@ -233,21 +233,21 @@ const MUTANTS = [
     what: '拿掉整條改擺(sideFallbackPlacement 永遠回 null)= 修前:只剩 Radix 的翻對側',
     file: GEOMETRY,
     expectRed: ['V:R1', 'P:R1', 'N:R1', 'V:R2', 'P:R2', 'V:R3', 'P:R3', 'V:R4'],
-    apply: (src) => replaceOnce(src, /if \(side !== 'left' && side !== 'right'\) return null/, 'return null'),
+    apply: (src) => replaceOnce(src, /if \(!horizontal\(side\)\) return null/, 'return null'),
   },
   {
     id: 'push-preferred-side',
     what: '左右都放不下就把首選側推回視窗內(BL-351 原建議的寫法:會蓋住被點的那一段,不試上下)',
     file: GEOMETRY,
     expectRed: ['P:R1', 'N:R1', 'P:R2', 'P:R3'],
-    apply: (src) => replaceOnce(src, /(\n\s*)const align = anchorAlign\(anchor, container \?\? \{ left: 0, top: 0, \.\.\.viewport \}\)/, (m, nl) => `${nl}return { side, align: preferredAlign, sideOffset: Math.floor(side === 'right' ? viewport.width - padding - Math.min(size.width, viewport.width - padding * 2) - right : anchor.left - Math.min(size.width, viewport.width - padding * 2) - padding) }${m}`),
+    apply: (src) => replaceOnce(src, /(\n\s*)const align = anchorAlign\(anchor, container \?\? \{ left: 0, top: 0, \.\.\.viewport \}\)/, (m, nl) => `${nl}return { side, align: preferredAlign, sideOffset: Math.floor(side === 'right' ? viewport.width - padding - Math.min(size.width, viewport.width - padding * 2) - anchor.left - anchor.width : anchor.left - Math.min(size.width, viewport.width - padding * 2) - padding) }${m}`),
   },
   {
     id: 'push-no-padding',
     what: '四側都放不下時推回貼死視窗邊(不留 collisionPadding)',
     file: GEOMETRY,
     expectRed: ['V:R4'],
-    apply: (src) => replaceOnce(src, /right: viewport\.width - padding - length - right,/, 'right: viewport.width - length - right,'),
+    apply: (src) => replaceOnce(src, /Math\.floor\(space\[best\] \+ sideOffset - length\)/, "Math.floor(space[best] + sideOffset - length + (best === 'right' ? padding : 0))"),
   },
   {
     id: 'vertical-no-gap',
@@ -261,7 +261,7 @@ const MUTANTS = [
     what: '下方放不下就直接推回(不試上方)',
     file: GEOMETRY,
     expectRed: ['P:R2'],
-    apply: (src) => replaceOnce(src, /for \(const s of \['bottom', 'top'\] as const\)/, "for (const s of ['bottom'] as const)"),
+    apply: (src) => replaceOnce(replaceOnce(src, /for \(const s of \['bottom', 'top'\] as const\)/, "for (const s of ['bottom'] as const)"), /\[side, opposite, 'bottom', 'top'\]/, "[side, opposite, 'bottom']"),
   },
   {
     id: 'fallback-when-fits',
@@ -447,6 +447,11 @@ async function runStorybook() {
         } catch (e) {
           if (e instanceof StoryRenderInstrumentError) { instrumentFails.push({ cell: tag, detail: e.message }); continue }
           throw e
+        }
+        // 手機寬時這一則只有行事曆那一塊橫向捲(BL-1071):點名的長條先捲進來再挑;本來就整條看得見的視窗不會動
+        if (view === NAMED.view) {
+          await page.evaluate((title) => [...document.querySelectorAll('[role="grid"] [role="button"]')].find((e) => e.textContent.includes(title))?.scrollIntoView({ block: 'nearest', inline: 'center' }), NAMED.title)
+          await settleAfterInteraction(page, { frames: 5 })
         }
         const tiles = await page.evaluate(listTiles)
         if (!tiles.length) { instrumentFails.push({ cell: tag, detail: '挑不到任何看得見的事件方塊' }); continue }

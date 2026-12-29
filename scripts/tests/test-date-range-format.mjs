@@ -3,6 +3,7 @@
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#區間檢視合併 「合併時拿 `formatRangeToParts` 的每一段,選項要求兩位數的月 / 日若被寫成一位數就前面補 0 再接起來」
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#格式化 「數字日期一律兩位數月日,不給補零開關」
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「上下午的字從 Intl `formatToParts` 反推、不寫死任何語言」
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「**只打月和日 → 補今年**」
  * @gate-contract
  *   保證: DatePicker 的日期時間文字只有一份判定(packages/design-system/src/components/DatePicker/range-format.ts),而且照
  *        date-picker.spec.md「區間檢視合併(formatRange)」「格式化」「Typed input」與 DATE-TIME(定)2026-11-26
@@ -22,6 +23,7 @@
  *        (c) 打字解析的時間段(parseTimeText):zh-TW「下午2:30」「上午12:00」「下午12:30」、en-US「2:30 PM」「12:05 am」、
  *            en-GB「2:30 pm」、沒有上下午的 24 小時「14:30」、帶秒各得對的時刻;「下午13:00」、認不得的字、前後都有字、24:00、
  *            分 61 各回 null;三個語系 × 0–23 點,預設時間寫法寫出來的字打回去都認得回同一個時刻(往返)。
+ *            只打月和日(withThisYear)補今年:時鐘撥到 2031 年,各種寫法、日在前的語系、接時間各得 2031/7/15(Q23);不是只有月和日的字原樣(Q24);指名補哪一年就補那一年(Q25);日月誰在前(Q26、Q27)。
  *        (d) 下拉時間面板的 12 / 24 小時(TIME-12H-PANEL(定)2026-11-26:user 第三輪決策卡點選「A:12 小時語系時,面板加一欄「上午 / 下午」,
  *            時欄改成 1–12;面板標題和空白提示字也用 12 小時」;24 小時語系不變):resolveTimePanelFormat 在 zh-TW / en-US 是 12 小時(上下午的字
  *            取語系)、en-GB 是 24 小時、zh-TW 傳 hourCycle: 'h23' 變 24、en-GB 傳 h12 變 12、ja-JP 傳 hour12 是 h11、DatePicker 的欄位寫法
@@ -97,7 +99,7 @@ async function bundle(file, sources) {
   writeFileSync(join(ROOT, 'scripts/.gate-bundles', file), result.outputFiles[0].text)
 }
 const EXPORTS = [
-  'formatDateRange', 'formatDateRangeEndpoint', 'resolveDateRangeFormatOptions', 'resolveTimeFormatOptions', 'padRangeDateParts', 'matchRangeDayPeriods', 'parseTimeText',
+  'formatDateRange', 'formatDateRangeEndpoint', 'resolveDateRangeFormatOptions', 'resolveTimeFormatOptions', 'padRangeDateParts', 'matchRangeDayPeriods', 'parseTimeText', 'parseShownDate', 'monthWordsToEnglish', 'endsWithMonthWord', 'withThisYear', 'isDayFirst', 'isDayFirstNoYear',
   'resolveTimePanelFormat', 'periodOfHour', 'clockHourValues', 'clockHourLabel', 'hourWithPeriod', 'formatPanelTime', 'timePlaceholder',
 ]
 const assertExports = (lib, label) => {
@@ -138,6 +140,28 @@ function roundTrip(lib) {
     }
   }
   return JSON.stringify(bad)
+}
+
+/** 日期往返:各種曆法、數字、順序的語系 × 月份四種寫法 × 年兩種 × 有沒有星期,寫出來的字讀回去要是同一天;回不一致的那幾筆 */
+const SHOWN_LOCALES = ['zh-TW', 'en-US', 'en-GB', 'de-DE', 'hu-HU', 'vi-VN', 'th-TH', 'ar-EG', 'fa-IR', 'fi-FI']
+function shownRoundTrip(lib) {
+  const bad = []
+  for (const locale of SHOWN_LOCALES) for (const month of ['short', 'long', 'numeric', '2-digit']) for (const year of ['numeric', '2-digit']) for (const weekday of [undefined, 'short']) {
+    const f = new Intl.DateTimeFormat(locale, { year, month, day: 'numeric', ...(weekday ? { weekday } : { hour: 'numeric', minute: '2-digit' }) })
+    const date = weekday ? d(1999, 11, 9) : d(2026, 7, 5, 14, 30)
+    const text = f.format(date), back = lib.parseShownDate(text, f)
+    if (!back || f.format(back) !== text || back.getFullYear() !== date.getFullYear() || back.getMonth() !== date.getMonth() || back.getDate() !== date.getDate()) bad.push(`${locale}「${text}」→ ${back}`)
+  }
+  return JSON.stringify(bad)
+}
+/** 讀不回一天的字:[字, 語系, 選項] */
+const shownDay = (lib, text, locale, options) => { const at = lib.parseShownDate(text, new Intl.DateTimeFormat(locale, options)); return at && `${at.getFullYear()}/${at.getMonth() + 1}/${at.getDate()}` }
+const YMD = { year: 'numeric', month: '2-digit', day: '2-digit' }
+/** 補今年:時鐘撥到 2031 年再讀(年份從「現在」來,不是寫死的);[字, 日在月前, 指名補哪一年] */
+function noYear(lib, cases) {
+  const RealDate = Date
+  globalThis.Date = class extends RealDate { constructor(...args) { if (args.length) super(...args); else super(2031, 5, 1) } }
+  try { return cases.map(([text, dayFirst = false, year]) => lib.withThisYear(text, dayFirst, year)).join('|') } finally { globalThis.Date = RealDate }
 }
 
 // [id, 說明, (lib) => 實得, 應得]
@@ -267,6 +291,20 @@ const ROWS = [
   ['Q13', 'en-US「2:61 PM」→ null(分 0–59)', (lib) => parsed(lib, '2:61 PM', 'en-US'), null],
   ['Q14', 'zh-TW 帶秒「下午2:30:15」→ 14:30:15', (lib) => parsed(lib, '下午2:30:15', 'zh-TW'), '14:30:15'],
   ['Q15', '往返:zh-TW / en-US / en-GB × 0–23 點,預設時間寫法寫出來的字打回去認得回同一個時刻', (lib) => roundTrip(lib), '[]'],
+  ['Q22', '英文 AM / PM 任何語系都收:en-CA(自己寫 p.m.)、zh-TW「2:30 pm」→ 14:30;「13:00 PM」→ null', (lib) => [parsed(lib, '2:30 pm', 'en-CA'), parsed(lib, '2:30 PM', 'zh-TW'), parsed(lib, '13:00 PM', 'zh-TW')].join(), '14:30:0,14:30:0,'],
+  // 打字的日期照語系讀(BL-1435)
+  ['Q16', '日期往返:10 個語系 × 月份四種寫法 × 年兩種 × 有沒有星期,寫出來的字打回去是同一天', (lib) => shownRoundTrip(lib), '[]'],
+  ['Q17', '月份只寫一個字母(J 是 1、6、7 月)→ null,不挑一個', (lib) => shownDay(lib, 'J 5, 2026', 'en-US', { year: 'numeric', month: 'narrow', day: 'numeric' }), null],
+  ['Q18', '沒有那一天「2026/02/30」、不是這支格式寫的「2026-07-05」→ null', (lib) => [shownDay(lib, '2026/02/30', 'zh-TW', YMD), shownDay(lib, '2026-07-05', 'zh-TW', YMD)].join(), ','],
+  ['Q19', '佛曆欄位「05/07/2569」是西元 2026;打西元「05/07/2026」→ null,不存成 1483 年', (lib) => [shownDay(lib, '05/07/2569', 'th-TH', YMD), shownDay(lib, '05/07/2026', 'th-TH', YMD)].join(), '2026/7/5,'],
+  ['Q20', '月份的字換成英文:fi 11 月、de 5 月;hu(年在前)、英文、帶數字的不動', (lib) => [['9. marraskuuta 1999', 'fi-FI'], ['5. Mai 2026', 'de-DE'], ['26. máj. 20.', 'hu-HU'], ['May 5 2026', 'de-DE'], ['7月5日', 'zh-TW']].map(([text, locale]) => lib.monthWordsToEnglish(text, locale)).join('|'), '9. nov 1999|5. may 2026|26. máj. 20.|May 5 2026|7月5日'],
+  ['Q21', '數字前面緊接「月」字:vi 長、短寫認得(沒打聲調、加句點也算);星期、空字、別的語系不算', (lib) => [['tháng ', 'vi-VN'], ['Thứ Hai, THG ', 'vi-VN'], ['thang ', 'vi-VN'], ['thg. ', 'vi-VN'], ['Thứ Hai, ', 'vi-VN'], ['', 'vi-VN'], ['Wed ', 'en-GB'], ['', 'de-DE']].map(([text, locale]) => lib.endsWithMonthWord(text, locale)).join(), 'true,true,true,true,false,false,false,false'],
+  // 只打月和日補今年
+  ['Q23', '只打月和日 → 補今年:分隔、「月」「日」、英文月份在前在後、接時間都收;兩個數字照語系的先後,寫了月份字或「月」的看字', (lib) => noYear(lib, [['7/15'], ['7-15'], ['7. 15.'], ['7月15日'], ['Jul 15'], ['15 July'], ['7/15 下午2:30'], ['Jul 15, 2:30 PM'], ['15/7', true], ['7月15日', true], ['jul 15', true]]), '2031/7/15 |2031/7/15 |2031/7/15 |2031/7/15 |2031/7/15 |2031/7/15 |2031/7/15 下午2:30|2031/7/15 2:30 PM|2031/7/15 |2031/7/15 |2031/7/15 '],
+  ['Q24', '不是只有月和日的字原樣:一段、年月、三段、只有時間、打錯的時間', (lib) => noYear(lib, [['5'], ['12'], ['2026/05/20'], ['7/15/26'], ['7/15/2026'], ['Jul 15 2026 14:30'], ['14:30'], ['7/15:30']]), '5|12|2026/05/20|7/15/26|7/15/2026|Jul 15 2026 14:30|14:30|7/15:30'],
+  ['Q25', '指名補哪一年(框裡沒寫出年的欄位 = 原值那一年)→ 補那一年;字裡自己有年照字', (lib) => noYear(lib, [['7/15', false, '2025'], ['2/29', false, '2024'], ['15/7', true, '2025'], ['2026/05/20', false, '2025']]), '2025/7/15 |2024/2/29 |2025/7/15 |2026/05/20'],
+  ['Q26', '只打月和日誰在前:年在後的語系照完整日期(mt-MT 只寫月日時相反),年在最前的看只寫月日時的寫法(sv-SE、en-ZA 日在前,ja-JP 月在前)', (lib) => ['zh-TW', 'ja-JP', 'en-US', 'en-GB', 'sv-SE', 'en-ZA', 'mt-MT', 'es-PR'].map((l) => `${l}:${lib.isDayFirstNoYear(l) ? '日' : '月'}`).join(' '), 'zh-TW:月 ja-JP:月 en-US:月 en-GB:日 sv-SE:日 en-ZA:日 mt-MT:日 es-PR:月'],
+  ['Q27', '欄位自己只寫月和日 → 照它寫的先後(en-ZA 補零「01/07」、不補零「07/01」);有寫年(es-PR「1 de julio de 2026」,數字日期卻是月在前)、沒寫日的不算', (lib) => [['en-ZA', { month: '2-digit', day: '2-digit' }], ['en-ZA', { month: 'numeric', day: 'numeric' }], ['mt-MT', { month: '2-digit', day: '2-digit' }], ['es-PR', { year: 'numeric', month: 'long', day: 'numeric' }], ['zh-TW', { month: 'long' }]].map(([l, own]) => (lib.isDayFirstNoYear(l, own) ? '日' : '月')).join(''), '日月月月月'],
   // 下拉時間面板的 12 / 24 小時(TIME-12H-PANEL(定)2026-11-26)
   ['K1', 'zh-TW 預設時間寫法 → 12 小時面板,上下午字取語系「上午 / 下午」', (lib) => clockOf(lib, 'zh-TW', lib.resolveTimeFormatOptions(false)), JSON.stringify({ hourCycle: 'h12', periodLabels: ['上午', '下午'] })],
   ['K2', 'en-US 預設時間寫法 → 12 小時面板「AM / PM」', (lib) => clockOf(lib, 'en-US', lib.resolveTimeFormatOptions(false)), JSON.stringify({ hourCycle: 'h12', periodLabels: ['AM', 'PM'] })],
@@ -450,7 +488,8 @@ function checkStatic(src, indexSrc) {
 }
 /** 從 date-picker.tsx 切出 DatePickerRange 的 view 分支(到 readonly / disabled 那段為止) */
 function rangeViewBranch(picker) {
-  const at = picker.indexOf('const DatePickerRange = React.forwardRef')
+  // 宣告前可以有「沒有副作用」的標記(`/* @__PURE__ */`)
+  const at = picker.search(/^const DatePickerRange = (?:\/\* @__PURE__ \*\/ )?React\.forwardRef/m)
   if (at === -1) return null
   const from = picker.indexOf("if (resolvedMode === 'view') {", at)
   const to = picker.indexOf('// readonly / disabled view', from)
@@ -485,11 +524,13 @@ function checkWiring(picker) {
   const dateOnly = functionBody(picker, 'formatDate') ?? ''
   if (!/options\.formatOptions \?\? DATE_RANGE_DEFAULT_DATE_OPTIONS/.test(dateOnly) || /month: '2-digit'/.test(dateOnly)) bad.push('[W10] formatDate 的 Intl 預設沒讀 DATE_RANGE_DEFAULT_DATE_OPTIONS(另寫了一份字面)')
   const parse = functionBody(picker, 'parseDateInput') ?? ''
-  if (!/parseTimeText\(timeText, opts\.locale, getDateTimeFormatter\)/.test(parse) || !/parseDateInput\(raw, \{ allowTime: showTime, locale: locale \?\? DEFAULT_DATE_LOCALE \}\)/.test(picker)) bad.push('[W11] 打字解析沒有帶語系呼叫 parseTimeText(輸入框顯示的上下午打不回去)')
-  // showTime 面板的 12 / 24(TIME-12H-PANEL):單日與 Range 都從欄位寫法算面板格式,面板(標題 + 欄)與佔位(寬)都拿到同一份
-  const panelFromField = (picker.match(/resolveTimePanelFormat\(locale \?\? DEFAULT_DATE_LOCALE, resolveDateRangeFormatOptions\(true, showSeconds, formatOptions\), showSeconds, getDateTimeFormatter\)/g) ?? []).length
+  if (!/parseTimeText\(timeText, opts\.locale, getDateTimeFormatter\)/.test(parse) || !/parseDateInput\(raw, \{ allowTime: showTime, showSeconds, locale: locale \?\? DEFAULT_DATE_LOCALE, formatOptions, year \}\)/.test(picker)) bad.push('[W11] 打字解析沒有帶語系呼叫 parseTimeText(輸入框顯示的上下午打不回去)')
+  // showTime 面板的 12 / 24(TIME-12H-PANEL):欄位寫法 → 面板格式只在 useTimePanelFormat 算一次,單日與 Range 都叫它;面板(標題 + 欄)與佔位(寬)都拿到同一份
+  const panelResolved = (picker.match(/resolveTimePanelFormat\(/g) ?? []).length
+  const panelShared = /const useTimePanelFormat = \([^\n]*\) => React\.useMemo\(\n\s*\(\) => resolveTimePanelFormat\(locale \?\? DEFAULT_DATE_LOCALE, resolveDateRangeFormatOptions\(true, showSeconds, formatOptions\), showSeconds, getDateTimeFormatter\),/.test(picker)
+  const panelFromField = (picker.match(/const timePanelFormat = useTimePanelFormat\(locale, showSeconds, formatOptions\)/g) ?? []).length
   const panelPassed = (picker.match(/panelFormat=\{timePanelFormat\}/g) ?? []).length
-  if (panelFromField !== 2 || panelPassed !== 4) bad.push(`[W12] 單日與 Range 沒有都從欄位寫法算面板格式、傳給面板與佔位(算 ${panelFromField} 處應 2;傳 ${panelPassed} 處應 4)`)
+  if (!panelShared || panelResolved !== 1 || panelFromField !== 2 || panelPassed !== 4) bad.push(`[W12] 單日與 Range 沒有都從欄位寫法算面板格式、傳給面板與佔位(useTimePanelFormat 照欄位寫法算 ${panelShared ? '是' : '否'};整檔算 ${panelResolved} 處應 1;叫它 ${panelFromField} 處應 2;傳 ${panelPassed} 處應 4)`)
   const side = functionBody(picker, 'TimePickerSidePanel') ?? ''
   const container = functionBody(picker, 'CalendarTimeContainer') ?? ''
   if (!/formatPanelTime\(value, panelFormat, getDateTimeFormatter\)/.test(side) || !/clock=\{panelFormat\.clock\}/.test(side)
@@ -603,6 +644,26 @@ const MUTANTS = [
   ['上下午的字大小寫要相同', (s, n) => replaceOnce(s, '${markers[0].toLocaleLowerCase(locale)}', '${markers[0]}', n), ['Q5', 'Q15']],
   ['沒有上下午時不限 0–23', (s, n) => replaceOnce(s, 'shownHour <= 23 ?', 'true ?', n), ['Q12']],
   ['認不得的上下午字照數字收', (s, n) => replaceOnce(s, '  return hours === undefined ? null : { hours, minutes, seconds }\n', '  return { hours: hours ?? shownHour, minutes, seconds }\n', n), ['Q9', 'Q10']],
+  ['兩位數的年照四位數的找法(落在別的世紀)', (s, n) => replaceOnce(s, 'if (yearAt(CENTURY_DAYS) === yearAt(0)) {', 'if (yearAt(0) < 0) {', n), ['Q16']],
+  ['星期帶的數字也算進年月日(vi)', (s, n) => replaceOnce(s, "rest.replace(name, '')", 'rest', n), ['Q16']],
+  ['好幾天寫出來一樣時挑第一天', (s, n) => replaceOnce(s, 'found.length === 1 ? found[0] : null', 'found[0]', n), ['Q17']],
+  ['前後找到一千年', (s, n) => replaceOnce(s, 'SHOWN_DAYS_AROUND = 300', 'SHOWN_DAYS_AROUND = 1000', n), ['Q19']],
+  ['英文 AM / PM 只有英文語系收', (s, n) => replaceOnce(s, ' ?? dayPeriodHours(ANY_LOCALE_PERIODS, getFormatter).get(key)', '', n), ['Q22']],
+  ['「月」字要打對聲調才認(vi「thang」漏掉)', (s, n) => replaceOnce(s, ".normalize('NFD').replace(/\\p{M}/gu, '')", '', n), ['Q21']],
+  ['「月」字後面不能有句點(vi「thg.」漏掉)', (s, n) => replaceOnce(s, ".toLowerCase().trim().replace(/\\.$/, '')", '.toLowerCase().trim()', n), ['Q21']],
+  ['「月」字只認長寫(vi「thg」漏掉)', (s, n) => replaceOnce(s, "return (['long', 'short'] as const).some(", "return (['long'] as const).some(", n), ['Q21']],
+  ['月份的字不分年在前的語系都換', (s, n) => replaceOnce(s, " || order.indexOf('year') < order.indexOf('day')", '', n), ['Q20']],
+  ['只打月和日補去年', (s, n) => replaceOnce(s, 'year || new Date().getFullYear()}/', 'year || new Date().getFullYear() - 1}/', n), ['Q23']],
+  ['只打月和日補 2001(瀏覽器自己補的年)', (s, n) => replaceOnce(s, 'year || new Date().getFullYear()}/', 'year || new Date(`${month}/${day}`).getFullYear()}/', n), ['Q23']],
+  ['補的年寫死', (s, n) => replaceOnce(s, 'year || new Date().getFullYear()}/', 'year || 2026}/', n), ['Q23']],
+  ['指名補哪一年也不聽,一律今年', (s, n) => replaceOnce(s, '${year || new', '${new', n), ['Q25']],
+  ['只打月和日一律照完整日期的先後', (s, n) => replaceOnce(s, "full.formatToParts(0)[0].type === 'year' ? getFormatter(locale, { month: '2-digit', day: '2-digit' }) : full", 'full', n), ['Q26']],
+  ['只打月和日一律照只寫月日的先後', (s, n) => replaceOnce(s, "full.formatToParts(0)[0].type === 'year' ? ", 'true ? ', n), ['Q26', 'Q27']],
+  ['欄位自己只寫月日也不照它', (s, n) => replaceOnce(s, '  if (own?.day && !own.year) return isDayFirst(getFormatter(locale, own))\n', '', n), ['Q27']],
+  ['欄位有寫年也照它的先後', (s, n) => replaceOnce(s, 'own?.day && !own.year', 'own?.day', n), ['Q27']],
+  ['只打月和日不看語系的先後', (s, n) => replaceOnce(s, 'if (!+day || (dayFirst && +month))', 'if (!+day)', n), ['Q23']],
+  ['兩位數讀一半就算(「7/15:30」變 7/1 5:30)', (s, n) => replaceOnce(s, "*(\\d+(?!\\d)|", '*(\\d+|', n), ['Q24']],
+  ['後面還有年也補', (s, n) => replaceOnce(s, '(?=$|\\D*\\d+:)/u', '/u', n), ['Q24']],
   ['前後都有字也收', (s, n) => replaceOnce(s, '  if (markers.length > 1) return null\n', '', n), ['Q11']],
   ['分秒不驗 0–59', (s, n) => replaceOnce(s, '  if (minutes > 59 || seconds > 59) return null\n', '', n), ['Q13']],
   // 下拉面板的 12 / 24(TIME-12H-PANEL)
@@ -622,7 +683,7 @@ const STATIC_MUTANTS = [
   ['import 語系模組', (s) => `import { DEFAULT_DATE_LOCALE } from '../../lib/date-locale'\n${s}`, /\[S3\]/],
   ['開 timeZone 參數', (s) => s.replace('  locale: string\n  getFormatter?', '  locale: string\n  timeZone?: string\n  getFormatter?'), /\[S4\]/],
 ]
-const RANGE_IMPORT = "import { formatDateRange, formatDateRangeEndpoint, DATE_RANGE_DEFAULT_DATE_OPTIONS, resolveDateRangeFormatOptions, parseTimeText, resolveTimePanelFormat, formatPanelTime, timePlaceholder, type TimePanelFormat } from './range-format'\n"
+const RANGE_IMPORT = "import { formatDateRange, formatDateRangeEndpoint, DATE_RANGE_DEFAULT_DATE_OPTIONS, resolveDateRangeFormatOptions, parseTimeText, parseShownDate, isDayFirst, isDayFirstNoYear, monthWordsToEnglish, endsWithMonthWord, typedMonth, withThisYear, resolveTimePanelFormat, formatPanelTime, timePlaceholder, type TimePanelFormat } from './range-format'\n"
 const WIRING_MUTANTS = [
   ['date-picker.tsx 拿掉 import', (p) => p.replace(RANGE_IMPORT, ''), /\[W1\]/],
   ['view 分支不呼叫(永遠兩段)', (p) => p.replace('const mergedText = formatRange\n        ? formatDateRange({', 'const mergedText = false\n        ? formatDateRange({'), /\[W2\]/],
@@ -635,8 +696,9 @@ const WIRING_MUTANTS = [
   ['合併不帶共用選項(自己另寫一份)', (p) => p.replace('            ...rangeTextOptions,\n          })', "            showTime,\n            showSeconds,\n            formatOptions,\n            locale: 'zh-TW',\n          })"), /\[W8\]/],
   ['帶時間的顯示改回接 24 小時 HH:MM(修正前)', (p) => p.replace('resolveDateRangeFormatOptions(true, showSeconds, options.formatOptions),\n  ).format(date)', 'resolveDateRangeFormatOptions(true, showSeconds, options.formatOptions),\n  ).format(date) + timePartsToString({ hours: 0, minutes: 0, seconds: 0 })'), /\[W9\]/],
   ['只有日期的 Intl 預設另寫字面', (p) => p.replace('options.formatOptions ?? DATE_RANGE_DEFAULT_DATE_OPTIONS', "options.formatOptions ?? { year: 'numeric', month: '2-digit', day: '2-digit' }"), /\[W10\]/],
-  ['打字解析不帶語系', (p) => p.replace('parseDateInput(raw, { allowTime: showTime, locale: locale ?? DEFAULT_DATE_LOCALE })', "parseDateInput(raw, { allowTime: showTime, locale: 'zh-TW' })"), /\[W11\]/],
-  ['單日面板不從欄位寫法算(另寫一份)', (p) => p.replace('resolveTimePanelFormat(locale ?? DEFAULT_DATE_LOCALE, resolveDateRangeFormatOptions(true, showSeconds, formatOptions), showSeconds, getDateTimeFormatter)', "resolveTimePanelFormat('zh-TW', {}, showSeconds, getDateTimeFormatter)"), /\[W12\]/],
+  ['打字解析不帶語系', (p) => p.replace('parseDateInput(raw, { allowTime: showTime, showSeconds, locale: locale ?? DEFAULT_DATE_LOCALE, formatOptions, year })', "parseDateInput(raw, { allowTime: showTime, showSeconds, locale: 'zh-TW', formatOptions, year })"), /\[W11\]/],
+  ['共用的面板格式不從欄位寫法算(另寫一份)', (p) => p.replace('resolveTimePanelFormat(locale ?? DEFAULT_DATE_LOCALE, resolveDateRangeFormatOptions(true, showSeconds, formatOptions), showSeconds, getDateTimeFormatter)', "resolveTimePanelFormat('zh-TW', {}, showSeconds, getDateTimeFormatter)"), /\[W12\]/],
+  ['單日不叫共用的面板格式(自己另算一份)', (p) => p.replace('const timePanelFormat = useTimePanelFormat(locale, showSeconds, formatOptions)', "const timePanelFormat = resolveTimePanelFormat('zh-TW', {}, showSeconds, getDateTimeFormatter)"), /\[W12\]/],
   ['Range 的佔位沒拿到面板格式', (p) => p.replace('              panelFormat={timePanelFormat}\n              calendar={', '              calendar={'), /\[W12\]/],
   ['面板標題寫回 24 小時', (p) => p.replace('(formatPanelTime(value, panelFormat, getDateTimeFormatter) ?? timePartsToString(value, showSeconds))', 'timePartsToString(value, showSeconds)'), /\[W13\]/],
   ['面板佔位寬寫死兩檔(不看上下午欄)', (p) => p.replace('const panelWidth = timeColumnsWidthClass(showSeconds, panelFormat.clock)', "const panelWidth = showSeconds ? 'w-60' : 'w-40'"), /\[W13\]/],

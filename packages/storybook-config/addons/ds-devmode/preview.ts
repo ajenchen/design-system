@@ -531,7 +531,12 @@ function guard(e: Event) {
   e.stopPropagation()
   if (e.cancelable) e.preventDefault()
   if (!(e instanceof PointerEvent) || !e.isPrimary) return
-  if (e.type === 'pointerdown') pressed = e.button === 0 && isLayer(e.target) ? e.target : null
+  if (e.type === 'pointerdown') {
+    // Cancelling pointerdown also cancels the iframe's normal keyboard focus. Give it back on every press,
+    // empty space included: the panel's mode menu closes when focus leaves it.
+    if (e.isTrusted && !document.hasFocus()) window.focus()
+    pressed = e.button === 0 && isLayer(e.target) ? e.target : null
+  }
   if (e.type === 'pointerup') {
     if (pressed && pressed === e.target && pressed.closest(':disabled')) selectAt(pressed, e)
     pressed = null
@@ -539,8 +544,6 @@ function guard(e: Event) {
 }
 
 function selectAt(el: Element, e: MouseEvent) {
-  // Cancelling pointerdown also cancels the iframe's normal keyboard focus.
-  if (e.isTrusted && !document.hasFocus()) window.focus()
   channel.emit(EVENTS.REVEAL)
   const selected = pick(el, pickMode, e)
   const host = pick(el, 'component')

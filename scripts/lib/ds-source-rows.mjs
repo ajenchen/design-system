@@ -2,16 +2,27 @@
  * 瀏覽器閘的「原始碼段」共用跑法:DS 原始碼打包進空白頁(ds-source-harness.mjs),一列一列量。
  *
  * 呼叫端給:harness(要掛 `window.__show(<案例>)`,每次換一棵新的樹並把 `<div data-case="<案例>">` 畫出來;載入時先畫一個看得見的 `data-harness-ready`)、rows、mutants。
- *   row    { id, group, show, what, control?, motion?, run({ page, d }) → [成立, 量到什麼] };control = 對照列,任何突變下都必須綠。
+ *   row    { id, group, show, what, control?, motion?, run({ page, d, mutated }) → [成立, 量到什麼] };control = 對照列,任何突變下都必須綠。
+ *          mutated = 這一趟量的是弄壞過的程式:一列分幾種情形量的,已經有一種不成立就可以停(判定不會再變)。
  *          motion = 系統的「減少動態」設定('reduce' 預設 / 'no-preference')。
  *   mutant { id, group, what, file, apply, red: [列 id] };只重跑同 group 的列,必須剛好紅 `red` 那幾列。改樣式的突變給 `css`(接在 `styles` 檔尾)、換回套件舊行為的給 `depEnv`(ds-source-harness.mjs 的依賴環境)代替 file / apply。
- *   lanes = selftest 同時跑幾個突變(預設 1;每條線一個自己的瀏覽器,各印各的、照名單順序印)。量時間、逐格位移的不要開:線之間會搶 CPU。
+ *   lanes = 同時開幾個瀏覽器(預設 1):「現行原始碼」那一趟一條線領一列,突變一條線領一個;照名單順序印。量時間、逐格位移的不要開:線之間會搶 CPU。
+ *   shard = `shardFromArgs()` 的 { k, n }(CI 用)。判定那一趟:列照要量幾秒平分給各片(sourceRowShards),每一列剛好在一片裡。
+ *          selftest:第 0 片跑「現行原始碼」那一整趟,突變照要量幾秒平分給各片(sourceMutantShards),
+ *          每個突變照樣量同 group 的全部列(給了 `sample` 的見下)。每一條非對照列至少有一個突變宣告會讓它紅,由第 0 片驗(分片時各片只看得到自己那幾個)。
+ *   secs = { 列 id: 大約幾秒 }(沒寫的當 1 秒);只給分片排時間用,不影響判定。寫了不存在的列 = 儀器失效(改名沒跟著改)。
+ *   ahead = [第 0 片, 第 1 片, …] 各片在這一段以外還要花大約幾秒(同一個 job 的本體、別段的對照組;沒寫的當 0);只給分片排時間用,不影響判定。
+ *   sample = [列 id]:突變只量它該紅的 + 同 group 裡的這幾列(固定對照),不走同 group 的全部列。給它的閘自己留一個走全部列的旗標(`--full`),連帶弄壞沒走到的列由那一趟抓。
  *   styles = 樣式從哪一支編起(相對 repo 根;預設 DS 自己的樣式)。畫 story 裡的範例要給 `.storybook/storybook.css`,範例頁自己的樣式才在。
+ *   resolveFrom = 指定的套件改從別處解析(同 bundleDsHarness;要量只有 React 19 才有的行為時給 `REACT19_TEMPLATE`)。不給 = 鎖定版。
+ *   reactMode = harness 自己掛一般 / 嚴格模式對照時給 `{ depEnv: REACT_DEV_ENV, ownsReactMode: true }`(同 bundleDsHarness;嚴格模式多跑一次 effect 只在 React 開發版)。
+ *   launch = 怎麼開瀏覽器(回 null = 開不了、已印判定);整支只有原始碼段的閘自己給,檔案裡才看得出它開瀏覽器(script-placement.mjs 判定第 4 條)。
  * selftest 另外要求:現行原始碼全綠、每一條非對照列至少被一個突變打紅過(沒有的話它的綠燈是零證據)。
  * 量不到(打包失敗、頁面例外、等不到)= 儀器失效,不讀成通過。回傳結束碼 0 / 1。
  */
 import { InstrumentError, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, resolveSourceRoot } from './ds-source-harness.mjs'
 import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, installPendingTimerLedger } from './launch-browser.mjs'
+import { spreadBySeconds } from './spread-by-seconds.mjs'
 
 /**
  * 做一個動作,逐格記下某個位置('left' = 畫面上的左緣,或 'scrollLeft' / 'scrollTop'),等它動過而且連續 12 格不變。
@@ -41,14 +52,48 @@ export const motionRows = ({ id, group, show, what, move }) => ['reduce', 'no-pr
   },
 }))
 
-export async function runSourceRows({ name, harness, rows, mutants, selftest, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1 }) {
+/** 一列大約幾秒(沒寫的當 1 秒);寫了不存在的列 = 儀器失效 */
+function rowSeconds(rows, secs) {
+  const gone = Object.keys(secs).filter((id) => !rows.some((row) => row.id === id))
+  if (gone.length) throw new InstrumentError(`分片用的秒數寫了不存在的列:${gone.join(' / ')}`)
+  return (row) => secs[row.id] ?? 1
+}
+/** 判定那一趟:每一列分到第幾片 → Map(列 → 片號)。`ahead` = 各片在這一段以外要做的事幾秒 */
+export function sourceRowShards(rows, n, secs = {}, ahead = []) {
+  return spreadBySeconds(rows, rowSeconds(rows, secs), Array.from({ length: n }, (_, k) => ahead[k] ?? 0))
+}
+/** 這個突變要量哪幾列(見檔頭 `sample`) */
+export const rowsOfMutant = (rows, m, sample) => rows.filter((row) => row.group === m.group && (!sample || m.red.includes(row.id) || sample.includes(row.id)))
+/**
+ * 每個突變分到第幾片 → Map(突變 → 片號)。
+ * 一個突變的輕重 = 重新打包 1 秒 + 它要量的那一組列合起來幾秒;第 0 片先算進「現行原始碼」那一整趟,`ahead` 是各片另外要做的事幾秒。
+ */
+export function sourceMutantShards(rows, mutants, n, secs = {}, ahead = [], sample) {
+  const secsOfRow = rowSeconds(rows, secs), secsOf = (list) => list.reduce((sum, row) => sum + secsOfRow(row), 0)
+  const weight = (m) => 1 + secsOf(rowsOfMutant(rows, m, sample))
+  return spreadBySeconds(mutants, weight, Array.from({ length: n }, (_, k) => (k === 0 ? secsOf(rows) : 0) + (ahead[k] ?? 0)))
+}
+
+export async function runSourceRows({ name, harness, rows, mutants, selftest, resolveFrom, reactMode = {}, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1, shard = null, secs, ahead, sample, launch = () => launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' }) }) {
   const root = resolveSourceRoot()
   const browsers = []
   try {
+    const gone = (sample ?? []).filter((id) => !rows.some((row) => row.id === id))
+    if (gone.length) throw new InstrumentError(`固定對照寫了不存在的列:${gone.join(' / ')}`)
+    const placed = shard && !selftest ? sourceRowShards(rows, shard.n, secs, ahead) : null
+    const here = placed ? rows.filter((row) => placed.get(row) === shard.k) : rows
+    if (placed && !here.length) {
+      if (!ahead?.[shard.k]) throw new InstrumentError(`第 ${shard.k}/${shard.n} 片沒有分到任何列(片數比列多)—— 不得讀成通過`)
+      console.log(`· ${name} 原始碼段:第 ${shard.k}/${shard.n} 片在這一段以外的事已經夠久,${rows.length} 列都在別片`)
+      return 0
+    }
+    const picked = shard && selftest ? sourceMutantShards(rows, mutants, shard.n, secs, ahead, sample) : null
+    const mine = picked ? mutants.filter((m) => picked.get(m) === shard.k) : mutants
+    const withBase = !selftest || !shard || shard.k === 0
     const compileCss = (appendCss) => compileDsCss({ root, extraSources: [harness], entry: styles, appendCss })
     const css = await compileCss()
     const openPage = async () => {
-      const browser = await launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' })
+      const browser = await launch()
       if (!browser) return null
       browsers.push(browser)
       const page = await (await browser.newContext({ viewport, reducedMotion: 'reduce' })).newPage()
@@ -59,35 +104,62 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, vi
     const first = await openPage()
     if (!first) return 0 // launchBrowserOrSkip 已印判定
 
-    const measure = async (label, targets, mutate, sheet = css, depEnv, page = first, print = console.log) => {
-      const code = await bundleDsHarness({ root, harness, harnessName: `${name}-source-rows.tsx`, mutate, depEnv })
+    // `on` = 哪幾頁一起走這一趟:各頁都掛同一份程式,領下一列;前面的列都好了就照名單順序印
+    const measure = async (label, targets, mutate, sheet = css, depEnv, on = [first], print = console.log) => {
+      const code = await bundleDsHarness({ root, harness, harnessName: `${name}-source-rows.tsx`, mutate, resolveFrom, ...reactMode, depEnv: [reactMode.depEnv, depEnv].flat().filter(Boolean) })
       mutate?.assertApplied()
-      const { pageErrors, dispose } = await mountHarness(page, code, '[data-harness-ready]')
+      print(`\n── ${label} ──`)
       const results = []
-      try {
-        await page.addStyleTag({ content: sheet })
-        await page.setViewportSize(viewport)
-        const d = makeDriver(page)
-        print(`\n── ${label} ──`)
-        for (const row of targets) {
-          await page.mouse.move(0, 0)
+      let next = 0, shown = 0, broken = null
+      await Promise.all(on.map(async (page) => {
+        let dispose, at = '掛載'
+        const seen = new Set(), left = () => seen.add('換過頁'), gone = () => seen.add('當掉或被關掉')
+        try {
+          const mounted = await mountHarness(page, code, '[data-harness-ready]'), { pageErrors } = mounted
+          dispose = mounted.dispose
+          page.on('framenavigated', left).on('crash', gone).on('close', gone)
+          await page.addStyleTag({ content: sheet })
           await page.setViewportSize(viewport)
-          await page.emulateMedia({ reducedMotion: row.motion ?? 'reduce' })
-          await page.evaluate((id) => window.__show(id), row.show)
-          await page.waitForSelector(`[data-case="${row.show}"]`, { state: 'attached', timeout: 10_000 }).catch(() => { throw new InstrumentError(`案例 ${row.show} 沒有渲染出來`) })
-          await d.settle()
-          const [ok, detail] = await row.run({ page, d })
-          if (pageErrors.length) throw new InstrumentError(`${row.id} 頁面例外:${pageErrors.join(' | ')}`)
-          print(`  ${ok ? '✓' : '✗'} ${row.id.padEnd(24)} ${row.what} | ${detail}`)
-          results.push({ id: row.id, ok })
-        }
-      } finally { dispose() }
+          const d = makeDriver(page)
+          while (next < targets.length && !broken) {
+            const i = next++, row = targets[i]
+            at = row.id
+            await page.mouse.move(0, 0)
+            await page.setViewportSize(viewport)
+            await page.emulateMedia({ reducedMotion: row.motion ?? 'reduce' })
+            await page.evaluate((id) => window.__show(id), row.show)
+            await page.waitForSelector(`[data-case="${row.show}"]`, { state: 'attached', timeout: 10_000 }).catch(() => { throw new InstrumentError(`案例 ${row.show} 沒有渲染出來`) })
+            await d.settle()
+            const [ok, detail] = await row.run({ page, d, mutated: Boolean(mutate || depEnv || sheet !== css) })
+            if (pageErrors.length) throw new InstrumentError(`${row.id} 頁面例外:${pageErrors.join(' | ')}`)
+            results[i] = { id: row.id, ok, line: `  ${ok ? '✓' : '✗'} ${row.id.padEnd(24)} ${row.what} | ${detail}` }
+            while (results[shown]) print(results[shown++].line)
+          }
+        } catch (error) {
+          // 當下就印、不進 print:沒跑完的那一趟不會印,而且丟錯結束時還沒送出去的輸出會不見。Playwright 對多數通訊錯誤都寫「because of a navigation」,頁面有沒有換過要自己記
+          broken ??= error
+          // 換頁、關掉的通知比錯誤晚到:等到其中一個,最多半秒;沒等到只說沒收到,不說沒發生
+          if (page.isClosed()) gone()
+          for (let i = 0; i < 25 && !seen.size; i++) await new Promise((done) => setTimeout(done, 20))
+          console.log(`✗ ${label} 停在 ${at},沒有裁決(${seen.size ? `頁面${[...seen].join('、')}` : '沒收到頁面換過或關掉的通知'}):${String(error?.message ?? error).split('\n')[0]}`)
+        } finally { dispose?.(); page.off('framenavigated', left).off('crash', gone).off('close', gone) }
+      }))
+      if (broken) throw broken
       return results.filter((r) => !r.ok).map((r) => r.id)
     }
 
-    const base = await measure('原始碼段:現行原始碼', rows)
+    if (!mine.length && !withBase) {
+      if (!ahead?.[shard.k]) throw new InstrumentError(`第 ${shard.k}/${shard.n} 片沒有分到任何突變(片數比突變多)—— 不得讀成通過`)
+      console.log(`· ${name} 原始碼段:第 ${shard.k}/${shard.n} 片在這一段以外的事已經夠久,${mutants.length} 個突變都在別片`)
+      return 0
+    }
+    if (!withBase) console.log(`· ${name} 原始碼段:分片 ${shard.k}/${shard.n},${mine.length} 個突變;現行原始碼那一趟與靜態覆蓋在第 0 片跑`)
+    const pages = [first]
+    while (pages.length < Math.min(lanes, Math.max(withBase ? here.length : 0, selftest ? mine.length : 0))) { const page = await openPage(); if (!page) break; pages.push(page) }
+    const base = withBase ? await measure('原始碼段:現行原始碼', here, undefined, css, undefined, pages) : []
     if (!selftest) {
-      console.log(base.length ? `\n✗ ${name} 原始碼段:${base.length} 列不符(${base.join(' / ')})` : `\n✓ ${name} 原始碼段:${rows.length} 列全部符合`)
+      const part = placed ? ` 第 ${shard.k}/${shard.n} 片` : ''
+      console.log(base.length ? `\n✗ ${name} 原始碼段${part}:${base.length} 列不符(${base.join(' / ')})` : `\n✓ ${name} 原始碼段${part}:${here.length} 列全部符合${placed ? `(全部 ${rows.length} 列,其餘在別片)` : ''}`)
       return base.length ? 1 : 0
     }
     const problems = base.length ? [`現行原始碼本身就紅(${base.join(' / ')}),突變的紅燈無法歸因`] : []
@@ -95,9 +167,9 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, vi
     const judge = async (m, page) => {
       const lines = []
       const print = lanes > 1 ? (line) => lines.push(line) : console.log
-      const targets = rows.filter((r) => r.group === m.group)
+      const targets = rowsOfMutant(rows, m, sample)
       const label = `突變 ${m.id}:${m.what}`
-      const red = m.css ? await measure(label, targets, undefined, await compileCss(m.css), undefined, page, print) : m.depEnv ? await measure(label, targets, undefined, css, m.depEnv, page, print) : await measure(label, targets, mutantFor(root, m.file, m.apply), css, undefined, page, print)
+      const red = m.css ? await measure(label, targets, undefined, await compileCss(m.css), undefined, [page], print) : m.depEnv ? await measure(label, targets, undefined, css, m.depEnv, [page], print) : await measure(label, targets, mutantFor(root, m.file, m.apply), css, undefined, [page], print)
       const extra = red.filter((id) => !m.red.includes(id))
       const lack = m.red.filter((id) => !red.includes(id))
       if (extra.length || lack.length) problems.push(`${m.id}:多紅 ${extra.join(', ') || '無'};該紅沒紅 ${lack.join(', ') || '無'}`)
@@ -106,25 +178,27 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, vi
       return lines
     }
     // 每條線領下一個突變;一條線儀器失效就都不再領新的,手上的跑完再把失效丟出去(不當通過)
-    const pages = [first]
-    while (pages.length < Math.min(lanes, mutants.length)) { const page = await openPage(); if (!page) break; pages.push(page) }
     const printed = []
     let next = 0, broken = null
+    const size = (m) => rowsOfMutant(rows, m, sample).length, order = mine.map((_, i) => i).sort((a, b) => size(mine[b]) - size(mine[a])) // 要量最多列的先發:排在最後才發,別條線都在等它
     await Promise.all(pages.map(async (page) => {
-      while (next < mutants.length && !broken) { const i = next++; try { printed[i] = await judge(mutants[i], page) } catch (error) { broken ??= error } }
+      while (next < order.length && !broken) { const i = order[next++]; try { printed[i] = await judge(mine[i], page) } catch (error) { broken ??= error } }
     }))
     for (const lines of printed) for (const line of lines ?? []) console.log(line)
     if (broken) throw broken
-    const uncovered = rows.filter((r) => !r.control && !covered.has(r.id)).map((r) => r.id)
+    // 分片:別片的突變這裡看不到,改看「有沒有突變宣告會讓它紅」,只在第 0 片驗;宣告的跟實際紅的相同由各片自己那幾個驗
+    const reds = shard ? new Set(mutants.flatMap((m) => m.red)) : covered
+    const uncovered = withBase ? rows.filter((r) => !r.control && !reds.has(r.id)).map((r) => r.id) : []
     if (uncovered.length) problems.push(`${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) console.log(`\n✗ ${name} 原始碼段 selftest:\n${problems.map((p) => `  - ${p}`).join('\n')}`)
-    else console.log(`\n✓ ${name} 原始碼段 selftest:${mutants.length} 個突變(還原成修前)各自剛好紅了該紅的列`)
+    else console.log(`\n✓ ${name} 原始碼段 selftest${shard ? ` 第 ${shard.k}/${shard.n} 片` : ''}:${mine.length} 個突變(還原成修前)各自剛好紅了該紅的列${shard ? `(全部 ${mutants.length} 個,其餘在別片)` : ''}`)
     return problems.length ? 1 : 0
   } catch (error) {
     if (!(error instanceof InstrumentError)) throw error
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     return 1
   } finally {
-    for (const browser of browsers) await closeBrowserBetweenRounds(browser)
+    // 不等它們關完:判定已經印了,下一段開自己的瀏覽器。關不掉的在時限到時各自被強制結束 → 整支最多多等一次時限,不是「段數 × 個數 × 時限」
+    for (const browser of browsers) void closeBrowserBetweenRounds(browser)
   }
 }

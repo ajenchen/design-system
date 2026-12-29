@@ -1,8 +1,12 @@
 // code-quality-allow: file-size — composite 拼裝(Toolbar / ZoomInput / InfoPanel / Filmstrip + Dialog shell + renderer registry);拆檔會把 useState/useEffect/key handler 跨檔同步過於複雜
 import * as React from 'react'
+// 排在最前面:名片(HoverCard)也用這一支、比這裡早載入;照原來的位置,壓縮後這個入口多 0.3 kB
+import { outsideWhileOpen } from "@/design-system/lib/outside-while-open"
+import { leaveBeforeRemoval, useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
-import { useOverlayCoexistence, CoexistenceMask, createPersistentGuard } from '@/design-system/lib/overlay-coexistence'
+import { useOverlayCoexistence, CoexistenceMask, createPersistentGuard, focusInLaterFloat, useCoexistOpen } from '@/design-system/lib/overlay-coexistence'
 import {
   X as XIcon,
   Download,
@@ -32,17 +36,18 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
-  DropdownMenuItem,
+  PlainDropdownMenuItem as DropdownMenuItem, // 這裡的選單從不放頭像 → 不帶頭像與名片那一套
   DropdownMenuSeparator,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ARROW_BUTTON_WIDTH_CSS,
-  useScrollEdges,
+  useOverlaidScrollEdges,
   useScrollByPage,
   useRevealSelected,
   buildFadeMask,
   OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
   OverflowScrollArrow,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
+import { useOncePer } from '@/design-system/hooks/use-once-per'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { canRenderImage } from './can-render-image'
@@ -55,12 +60,16 @@ import type {
 import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { HIDE_AT_END_UNLESS_KEYBOARD } from "@/design-system/lib/focusable-disabled"
 import { fileExtension, fileTypeIcon } from "@/design-system/lib/file-type-icon"
+import { formatBytes } from "@/design-system/lib/format-bytes"
+import { toHalfWidth } from "@/design-system/lib/half-width"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
+import { hasModifier } from "@/design-system/lib/modifier-keys"
 import { escapeLayerProps, isEscapeForControl, withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { pressLandedInDom } from "@/design-system/lib/pointer-press"
 import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
-import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
+import { outsidePressGuard } from "@/design-system/lib/press-run"
+import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { createOverlayPortal, useCoveredCopy } from "@/design-system/lib/overlay-portal"
 import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
 
@@ -97,6 +106,7 @@ import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field
 const FileViewerLabelsContext = React.createContext<Required<FileViewerLabels> | null>(null)
 /** 有沒有下載鈕(`allowDownload`);兜底畫面用它決定要不要叫人下載 */
 const FileViewerAllowDownloadContext = React.createContext(true)
+const clampIndex = (index: number, files: readonly unknown[]) => Math.max(0, Math.min(files.length - 1, index))
 /** 第幾個、共幾個、哪一個檔案:縮圖鈕的讀屏名稱與換檔時的播報用同一句 */
 const filePositionLabel = (index: number, total: number, name: string): string => `${index + 1} / ${total}:${name}`
 
@@ -145,7 +155,7 @@ const FileNotice: React.FC<Pick<FileRendererProps, 'file' | 'onCapabilitiesChang
   // 捲動區照 ScrollArea 預設:放不下時才是 Tab 停點(鍵盤捲得到),放得下時不多這一站(同 DialogBody;BL-042,scroll-area.spec.md「鍵盤捲動」)。
   return (
     // 看不到內容 → 整塊檢視區是不透明的內容,點哪裡都不關(file-viewer.spec.md「內容範圍」)
-    <ScrollArea fillX fillY data-file-content="" className="w-full h-full bg-surface-raised">
+    <ScrollArea fillX fillY data-file-content="" data-file-scroll="" className="w-full h-full bg-surface-raised">
       {/* @empty-placement-ok: p-8 是舞台四邊同值的內距(有框置中、上下同值,不改上下位置;empty.spec.md「垂直定位」有框那一列寫明 FileViewer 四邊 p-8) */}
       <Empty
         placement="framed"
@@ -157,6 +167,13 @@ const FileNotice: React.FC<Pick<FileRendererProps, 'file' | 'onCapabilitiesChang
     </ScrollArea>
   )
 }
+
+/** 那個位置上是哪一顆換檔箭頭(淡出、收起來的也算) */
+const stepArrowAt = (stage: Element, x: number, y: number): HTMLButtonElement | undefined =>
+  Array.from(stage.querySelectorAll<HTMLButtonElement>('[data-step-arrow] > button')).find((el) => {
+    const r = el.getBoundingClientRect()
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+  })
 
 /** Fallback renderer — 無 renderer 能處理時兜底。 */
 const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesChange }) => {
@@ -179,10 +196,8 @@ const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesCha
  * 用座標、不用 `closest`:縮放套件在圖片上面蓋了一層收拖曳,事件目標永遠不是 <img>。
  */
 function pressedOnFileContent(stage: Element, x: number, y: number): boolean {
-  const rects = Array.from(stage.querySelectorAll('[data-file-content]'), (el) => el.getBoundingClientRect())
-  if (rects.length === 0) return true
-  return x >= Math.min(...rects.map((r) => r.left)) && x <= Math.max(...rects.map((r) => r.right))
-    && y >= Math.min(...rects.map((r) => r.top)) && y <= Math.max(...rects.map((r) => r.bottom))
+  const rects = Array.from(stage.querySelectorAll('[data-file-content]')).map((el) => el.getBoundingClientRect())
+  return !rects.length || (rects.some((r) => x >= r.left) && rects.some((r) => x <= r.right) && rects.some((r) => y >= r.top) && rects.some((r) => y <= r.bottom))
 }
 
 const fallbackRenderer: FileRenderer = {
@@ -199,6 +214,14 @@ const LazyImageRenderer = React.lazy(() =>
   import('./image-renderer').then((m) => ({ default: m.ImageRenderer })),
 )
 
+/** 失敗的圖,整塊藏起再打開(React `Activity`、重新載入):失敗的樣子留著,背景再抓一次,抓得到才換成圖 —— 直接重新載入會先閃一張破圖。回傳取消 */
+const retryBehind = (url: string, loaded: () => void) => {
+  const img = new Image()
+  img.onload = loaded
+  img.src = url
+  return () => { img.onload = null }
+}
+
 /** 圖片載入失敗 → 換成 FileNotice(file-viewer.spec.md「狀態處理的職責邊界」);縮放控制跟著收掉。切到別的檔再切回來會重新載入 */
 const ImageOrFailure: React.FC<FileRendererProps> = (props) => {
   const { file, onCapabilitiesChange } = props
@@ -206,7 +229,15 @@ const ImageOrFailure: React.FC<FileRendererProps> = (props) => {
   const allowDownload = React.useContext(FileViewerAllowDownloadContext)
   const [failedUrl, setFailedUrl] = React.useState<string | null>(null)
   // 要用 layout effect:內嵌或已失效的本機網址失敗得很快,一般 effect 比它晚跑,會把剛記下的失敗清掉、留一張破圖
-  React.useLayoutEffect(() => setFailedUrl(null), [file.id, file.url])
+  // 沒有失敗就不動:開發模式掛上時多跑一次,那時的失敗是這一張剛記下、還沒畫出來的
+  useLayoutEffect(() => {
+    if (!failedUrl) return
+    const clear = () => setFailedUrl(null)
+    if (failedUrl !== file.url) return clear()
+    // 檔案沒換又跑一次 = 整塊藏起再打開
+    return retryBehind(file.url, clear)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 2026-12-27 只看換檔與再打開;加上 failedUrl 會一失敗就再抓
+  }, [file.id, file.url])
   if (failedUrl !== file.url) return <LazyImageRenderer {...props} onLoadError={() => setFailedUrl(file.url)} />
   return (
     <FileNotice
@@ -239,11 +270,7 @@ export function registerFileRenderer(renderer: FileRenderer): void {
 
 function resolveRenderer(file: FileInfo): FileRenderer {
   // 先查 user registered,再 built-in,最後 fallback
-  for (const r of userRegistered) {
-    if (r.canRender(file)) return r
-  }
-  if (imageRenderer.canRender(file)) return imageRenderer
-  return fallbackRenderer
+  return [...userRegistered, imageRenderer].find((r) => r.canRender(file)) ?? fallbackRenderer
 }
 
 // ─── Zoom presets ─────────────────────────────────────────────────────────────
@@ -258,18 +285,8 @@ const ZOOM_FIT_OPTIONS: { value: ZoomFit; labelKey: 'fitWidth' | 'fitPage' }[] =
   { value: 'fit-page', labelKey: 'fitPage' },
 ]
 
-function nextZoomIn(current: number): number {
-  for (const p of ZOOM_PRESETS) {
-    if (p > current) return p
-  }
-  return ZOOM_PRESETS[ZOOM_PRESETS.length - 1]
-}
-function nextZoomOut(current: number): number {
-  for (let i = ZOOM_PRESETS.length - 1; i >= 0; i--) {
-    if (ZOOM_PRESETS[i] < current) return ZOOM_PRESETS[i]
-  }
-  return ZOOM_PRESETS[0]
-}
+const nextZoomIn = (current: number): number => ZOOM_PRESETS.find((p) => p > current) ?? ZOOM_PRESETS[ZOOM_PRESETS.length - 1]
+const nextZoomOut = (current: number): number => ZOOM_PRESETS.filter((p) => p < current).pop() ?? ZOOM_PRESETS[0]
 
 // ─── ZoomInput ────────────────────────────────────────────────────────────────
 
@@ -296,17 +313,16 @@ interface ZoomInputProps {
  * primitive 時,再依「建立前必查既有 pattern」原則從 FileViewer 抽出升級。
  */
 const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels }) => {
-  const [draft, setDraft] = React.useState<string>(`${value}%`)
-  const [menuOpen, setMenuOpen] = React.useState(false)
   const shown = `${value}%`
+  const [draft, setDraft] = React.useState(shown)
+  const [draftOf, setDraftOf] = React.useState(shown)
+  // 縮放變了:畫的當下就換,不用 effect 抄(那會先用舊數字畫一次,縮放每一下都多畫一次)
+  if (draftOf !== shown) { setDraftOf(shown); setDraft(shown) }
+  const [menuOpen, setMenuOpen] = React.useState(false)
   const typing = draft !== shown
 
-  React.useEffect(() => {
-    setDraft(`${value}%`)
-  }, [value])
-
   const commitDraft = () => {
-    const parsed = parseInt(draft.replace(/[^0-9]/g, ''), 10)
+    const parsed = Math.round(parseFloat(toHalfWidth(draft).replace(/[^0-9.]/g, ''))) // 小數點留著再取整數:「12.5%」是 13,不是 125
     if (Number.isFinite(parsed) && parsed > 0) {
       // 限 10–400 範圍,對齊 ImageRenderer MIN_SCALE/MAX_SCALE
       const clamped = Math.min(400, Math.max(10, parsed))
@@ -453,6 +469,48 @@ interface ToolbarProps {
   labels: Required<FileViewerLabels>
 }
 
+/** 縮放時不會變的那幾顆:連續縮放每一下都換百分比,不讓它們跟著重畫(同 InfoPanel、Filmstrip) */
+const ToolbarActions = React.memo(function ToolbarActions({ infoOpen, onInfoToggle, onDownload, allowDownload, onClose, labels }: Pick<ToolbarProps, 'infoOpen' | 'onInfoToggle' | 'onDownload' | 'allowDownload' | 'onClose' | 'labels'>) {
+  return (
+    <>
+      <Button
+        variant="text"
+        size="sm"
+        iconOnly
+        startIcon={Info}
+        aria-label={infoOpen ? labels.infoToggleCollapse : labels.infoToggleExpand}
+        pressed={infoOpen}
+        onClick={onInfoToggle}
+      />
+      {allowDownload && (
+        <Button
+          variant="text"
+          size="sm"
+          iconOnly
+          startIcon={Download}
+          aria-label={labels.download}
+          onClick={onDownload}
+        />
+      )}
+      {/* action-bar canonical:dismiss 前加分隔線跟其他動作分群(info/download = action group,
+          close = dismiss group)。幾何同上,由 ButtonDivider 自動算。*/}
+      <ButtonDivider />
+      {/* Close X 走 dismiss canonical(`<Button iconOnly dismiss />`)——對齊 CLAUDE.md
+          `button.spec.md`「Dismiss 視覺類」+ `patterns/element-anatomy/item-anatomy.spec.md`
+          「Dismiss canonical」:chrome corner close X = Button dismiss,不是 Inline Action。 */}
+      <Button
+        iconOnly
+        dismiss
+        size="sm"
+        data-dismiss
+        startIcon={XIcon}
+        aria-label={labels.close}
+        onClick={onClose}
+      />
+    </>
+  )
+})
+
 const Toolbar: React.FC<ToolbarProps> = ({
   file,
   capabilities,
@@ -501,7 +559,7 @@ const Toolbar: React.FC<ToolbarProps> = ({
 
           ── gap-2 canonical(2026-04-21 follow-up)──
           按鈕間距 **8px**(gap-2),對齊 Dialog footer `gap-2` / CLAUDE 按鈕間距 SSOT。
-          zoom group(ZoomInput)內部同樣是 gap-2(見 `ZoomInput` L197),
+          zoom group(ZoomInput)內部同樣是 gap-2(見 `ZoomInput`),
           與這裡 action-group-to-action-group 的 gap-2 一致。 */}
       <div className="flex items-center gap-2 shrink-0">
         {capabilities.zoom && (
@@ -514,40 +572,7 @@ const Toolbar: React.FC<ToolbarProps> = ({
             <ButtonDivider />
           </>
         )}
-        <Button
-          variant="text"
-          size="sm"
-          iconOnly
-          startIcon={Info}
-          aria-label={infoOpen ? labels.infoToggleCollapse : labels.infoToggleExpand}
-          pressed={infoOpen}
-          onClick={onInfoToggle}
-        />
-        {allowDownload && (
-          <Button
-            variant="text"
-            size="sm"
-            iconOnly
-            startIcon={Download}
-            aria-label={labels.download}
-            onClick={onDownload}
-          />
-        )}
-        {/* action-bar canonical:dismiss 前加分隔線跟其他動作分群(info/download = action group,
-            close = dismiss group)。幾何同上,由 ButtonDivider 自動算。*/}
-        <ButtonDivider />
-        {/* Close X 走 dismiss canonical(`<Button iconOnly dismiss />`)——對齊 CLAUDE.md
-            `button.spec.md`「Dismiss 視覺類」+ `patterns/element-anatomy/item-anatomy.spec.md`
-            「Dismiss canonical」:chrome corner close X = Button dismiss,不是 Inline Action。 */}
-        <Button
-          iconOnly
-          dismiss
-          size="sm"
-          data-dismiss
-          startIcon={XIcon}
-          aria-label={labels.close}
-          onClick={onClose}
-        />
+        <ToolbarActions infoOpen={infoOpen} onInfoToggle={onInfoToggle} onDownload={onDownload} allowDownload={allowDownload} onClose={onClose} labels={labels} />
       </div>
     </ChromeHeader>
   )
@@ -563,14 +588,6 @@ interface InfoPanelProps {
   labels: Required<FileViewerLabels>
 }
 
-function formatBytes(bytes: number | undefined): string | undefined {
-  if (bytes == null) return undefined
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`
-}
-
 // React.memo(2026-07-06 D3):同 Filmstrip——wheel-zoom 每 tick 全 chrome re-render,InfoPanel
 // 開啟時(Field/Textarea/DescriptionList subtree)白付。onClose 走 shell handleInfoClose
 // useCallback;file(files[activeIndex] identity 穩定)/readOnly/onDescriptionChange/labels 本已穩定。
@@ -581,27 +598,42 @@ const InfoPanel = React.memo(function InfoPanel({
   onClose,
   labels,
 }: InfoPanelProps) {
-  const [draft, setDraft] = React.useState(file.description ?? '')
-
-  React.useEffect(() => {
-    setDraft(file.description ?? '')
-  }, [file.id, file.description])
-
   const saved = file.description ?? ''
+  const [draft, setDraft] = React.useState(saved)
+  const [draftOf, setDraftOf] = React.useState(file.id)
+  if (draftOf !== file.id) { setDraftOf(file.id); setDraft(saved) } // 換檔:畫的當下就換,不先用上一個檔的說明畫一次
+  const inputRef = React.useRef<HTMLTextAreaElement>(null)
+  // base = 上次換進框裡、或上次送出的說明;held = 使用者正在改時到的新說明還沒換進框裡(做法同 DatePicker 可打字的那一格)
+  const sync = React.useRef({ id: file.id, base: saved, held: false })
+
+  // 存著的說明變了 → 框裡跟著換;同一個檔、使用者正在改時先不換,不然打到一半的字被晚存完的那一份蓋掉。
+  // 變成唯讀 → 沒存的字放棄,一樣換成存著的那一份(Field/field-controls.spec.md「Mode — 表單三態」)
+  React.useEffect(() => {
+    const { id, base } = sync.current
+    const typing = !readOnly && id === file.id && inputRef.current?.value !== base && document.activeElement === inputRef.current
+    sync.current = { id: file.id, base: typing ? base : saved, held: typing }
+    if (!typing) setDraft(saved)
+  }, [file.id, saved, readOnly])
+
   const dirty = !readOnly && draft !== saved
 
   const commit = () => {
-    if (dirty) onDescriptionChange?.(file.id, draft)
+    const { base, held } = sync.current
+    sync.current = { id: file.id, base: draft, held: false }
+    // 改了又改回來 = 沒有要改:換成等著的那一份,不送
+    if (held && draft === base) { sync.current.base = saved; setDraft(saved) }
+    else if (dirty) onDescriptionChange?.(file.id, draft)
   }
 
   // 改過還沒存的說明是輸入框自己的一層:第一下 Esc 回到存著的那一份、檢視器不關,第二下才關
   //(keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」)。組字中的 Esc 是取消選字,不還原。
   const restoreOnEscape = (e: React.KeyboardEvent) => {
     if (e.key !== 'Escape' || !dirty || isImeComposing(e) || !isEscapeForControl(e)) return
+    sync.current = { id: file.id, base: saved, held: false }
     setDraft(saved)
   }
 
-  const sizeText = formatBytes(file.size)
+  const sizeText = file.size == null ? undefined : formatBytes(file.size)
 
   return (
     <aside
@@ -637,7 +669,7 @@ const InfoPanel = React.memo(function InfoPanel({
           說明 ↔ 檔案資訊 = 區塊 ↔ 區塊:一條隱形分隔線的位置,上下各 loose(合計 loose × 2;layoutSpace.spec.md 規則 3「組 ↔ 組」,
           user 2026-11-06 #18「照你建議」= 乙)。區塊感夠(兩塊各有標題)→ 不畫線;只有 loose 時「檔案資訊」標題離上一塊(16)
           比離自己的清單還近,看起來黏在上面那塊。 */}
-      <ScrollArea className="flex-1 min-h-0">
+      <ScrollArea className="flex-1 min-h-0" data-file-scroll="">
         <div data-layout-body="fill" className={cn(
           'flex flex-col gap-[calc(var(--layout-space-loose)*2)]',
           'px-[var(--layout-space-loose)]',
@@ -647,6 +679,7 @@ const InfoPanel = React.memo(function InfoPanel({
         <Field>
           <FieldLabel>{labels.descriptionLabel}</FieldLabel>
           <Textarea
+            ref={inputRef}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commit}
@@ -711,13 +744,17 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
   const [loadedUrls, setLoadedUrls] = React.useState<ReadonlySet<string>>(() => new Set())
   // 選到的那張重新載入,跟大圖一致(網路恢復後切回來,大圖與縮圖一起好);用 layout effect 的理由同 ImageOrFailure
   const activeSrc = thumbSource(files[activeIndex]) ?? ''
-  React.useLayoutEffect(() => {
-    setLoads((all) => {
+  const isNewPick = useOncePer()
+  useLayoutEffect(() => {
+    const reload = () => setLoads((all) => {
       const last = all.get(activeSrc)
       return last?.failed ? new Map(all).set(activeSrc, { failed: false, retries: last.retries + 1 }) : all
     })
+    if (isNewPick(activeIndex, activeSrc)) return reload()
+    if (loads.get(activeSrc)?.failed) return retryBehind(activeSrc, reload)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 2026-12-27 只看選到哪張與再打開;加上 loads 會一失敗就再抓
   }, [activeIndex, activeSrc])
-  const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
+  const { scrollRef, atStart, atEnd, canScroll } = useOverlaidScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
   const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS })  // 箭頭實際寬(跟著密度;horizontal-overflow 單一來源,2026-12-17 起不再寫死 32)
 
@@ -751,7 +788,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
         className={cn(
           'flex items-center',
           // 刻意隱藏 native scrollbar + 用 fade-mask(horizontal-overflow pattern)
-          'scrollbar-none overflow-x-auto overflow-y-hidden h-full py-2',
+          '[scrollbar-width:none] overflow-x-auto overflow-y-hidden h-full py-2',
           'w-full',
         )}
         style={{
@@ -785,7 +822,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
               // 檔案本身(原圖)載入失敗才說;給的縮圖載不出來等於沒有縮圖,檔案照樣打得開
               aria-label={`${filePositionLabel(i, files.length, file.name)}${failed && src === file.url ? `, ${labels.imageLoadFailedNoDownload}` : ''}`}
               data-thumb-index={i}
-              onClick={() => onSelect(i)}
+              onClick={(e) => e.defaultPrevented || onSelect(i)} // 連點的後半段已取消(useRevealSelected)
               className={cn(
                 // 底色不掛在按鈕上:`bg-muted` 是「靜態非互動 surface」(color.spec.md「能不能當可互動元素的靜止底」:
                 // `--muted` 不可以),縮圖鈕是可點的;它只當**佔位層**(沒有預覽圖時的檔案圖示 + 副檔名)的底,
@@ -953,7 +990,7 @@ const DEFAULT_LABELS: Required<FileViewerLabels> = {
   fileTypeLabel: '類型',
   fileSizeLabel: '大小',
   extensionFallback: '檔',
-  dialogTitle: (fileName) => `檔案檢視器:${fileName}`,
+  dialogTitle: (fileName) => `檔案檢視器：${fileName}`,
 }
 
 export interface FileViewerProps
@@ -970,7 +1007,7 @@ export interface FileViewerProps
    * (`lib/overlay-coexistence.ts`)—— 因為 FileViewer **直接建 Radix Root/Portal**、
    * 不經 DS Dialog,只改 Dialog 會漏掉它(2026-09-08 跨模型審查指出)。
    *
-   * ⚠️ 傳了它,Root 會走 `modal={false}`,並擋掉來自常駐區域的 outside dismiss。
+   * ⚠️ 傳了它,Root 會走 `modal={false}`,並擋掉來自常駐區域的 outside dismiss;有一種情況照一般檢視器開,同 `Dialog`(dialog.spec.md「並存」)。
    */
   persistentElements?: () => Element[]
   /** Portal 目的地(同 Dialog):模擬瀏覽器畫布時傳入帶 transform 的容器。 */
@@ -1004,11 +1041,13 @@ export interface FileViewerProps
   labels?: FileViewerLabels
 }
 
-const ViewerPortal = createOverlayPortal(DialogPrimitive.Portal)
+const ViewerPortal = createOverlayPortal(DialogPrimitive.Portal, ignoreHeldPress, true)
+/** 使用者按在檢視器上、瀏覽器卻認成按在遮罩上的那幾下(檢視器替常駐區讓開著);鍵是事件本身,用完就跟著消失 */
+const pressedOnViewer = new WeakSet<Event>()
 
-const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function FileViewer({
+const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElement, FileViewerProps>(function FileViewer({
   files,
-  persistentElements,
+  persistentElements: persistentElementsProp,
   portalContainer,
   maskContainer,
   initialIndex = 0,
@@ -1045,7 +1084,8 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   // 側欄內容畫兩份時,被 Menu 浮層蓋住的那一份當作沒開(lib/overlay-portal.tsx)。其他浮層只在畫出去那一步擋;這裡連 open 一起收,
   // 因為本元件還有跟著 open 走、不在 Portal 裡的行為:整頁按鍵(下方 keydown)與把檢視器以外設成 inert(useOverlayCoexistence)
   const covered = useCoveredCopy()
-  const open = openState && !covered
+  // 打開時底下已經有照一般開著的 → 這一次照一般檢視器開
+  const open = openState && !covered, { keep: persistentElements, forced, raised, onLayer, opening } = useCoexistOpen(open, persistentElementsProp)
   const contentRef = React.useRef<HTMLDivElement | null>(null)
   // 開啟當下握著焦點的元素(縮圖 / 「預覽」鈕 / 選單項…):關閉後還給它。FileViewer 由受控 `open` 開、沒有 Radix 觸發點,
   // Radix 沒有東西可還 → 2026-09-30 前關閉後焦點掉到 body(實測)。記 / 還都走 DialogContent / SheetContent 同一支預設
@@ -1061,7 +1101,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
     onOpenAutoFocus?.(event)
     if (event.defaultPrevented) return
     event.preventDefault()
-    contentRef.current?.focus({ preventScroll: true })
+    if (!focusInLaterFloat(contentRef.current)) contentRef.current?.focus({ preventScroll: true })
   }
   // 關閉 → 焦點還給開啟者(consumer 的 handler 先跑、擋了預設就不接;並存模式非 modal:按在常駐區收起不搶)
   const handleCloseAutoFocus = (event: Event) => {
@@ -1069,44 +1109,52 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
     focusReturn.onCloseAutoFocus(event)
   }
   // 還焦點的時機 = 關閉的那一刻,不等收起動畫(keyboard-model-canonical.md「關了之後焦點去哪」;待辦總帳 R1b-FN1b),跟 DialogContent /
-  // SheetContent 接同一支(lib/overlay-focus-return.ts useExitStartFocusReturn `modal: true`):等動畫播完才還的話,
+  // SheetContent 接同一支(lib/overlay-focus-return.ts useExitStartFocusReturn):等動畫播完才還的話,
   // 這段期間按的 Tab 會被吃掉;同一支也撤掉這次開啟加上的 aria-hidden、淡出中的內容 inert。
-  // 只接 Radix modal:並存(persistentElements → Root 走 modal={false})的宿主 inert 綁在內容卸載(lib/overlay-coexistence.ts),
+  // 關閉那一刻的還只接 Radix modal(不是 modal 的只在拿掉前一刻離開;減少動態時當場拿掉、還焦點):並存(persistentElements → Root 走 modal={false})的宿主 inert 綁在內容卸載(lib/overlay-coexistence.ts),
   // 提早還會還進 inert 的區域 → 照舊卸載時還(同 DialogContent)。radixDefault 同 DialogContent;FileViewer 由受控 open 開、沒有 Radix 觸發點,
   // 這一步什麼都不做,開啟者由 focusReturn 還。
   const isModal = !persistentElements
   const exitFocus = useExitStartFocusReturn({
     onCloseAutoFocus: handleCloseAutoFocus,
     onOpenAutoFocus: handleOpenAutoFocus,
-    radixDefault: (event) => { radixTriggerOf(event.currentTarget instanceof Element ? event.currentTarget : null)?.focus() },
-    modal: true,
+    modal: isModal,
   })
   // 先取出 ref 再用(同 PopoverContent 的 attachExitFocus;理由見 DialogContent 同一段)
   const attachExitFocus = exitFocus.ref
   const setContentRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
       contentRef.current = node
-      if (isModal) attachExitFocus(node)
+      attachExitFocus(node, !isModal && leaveBeforeRemoval)
     }, [isModal, attachExitFocus]), ref)
 
-  // Index:uncontrolled fallback
-  const [internalIndex, setInternalIndex] = React.useState(initialIndex)
-  const activeIndex = indexProp ?? internalIndex
+  // Index:uncontrolled fallback。連同當時的清單一起記:開著時清單變了 → 跟著正在看的那個檔;它被拿掉 → 留在同一個位置、後面沒有了就往前一個;
+  // 舊的一個都不剩(整份換掉、資料晚到)→ initialIndex(file-viewer.spec.md「開著時清單變了」;跟著同一個檔同 lightGallery `updateSlides`)
+  const [at, setAt] = React.useState({ files, index: initialIndex })
+  const seenId = at.files[at.index]?.id
+  const kept = files[at.index]?.id === seenId ? at.index : files.findIndex((f) => f.id === seenId)
+  const activeIndex = clampIndex(indexProp ?? (kept >= 0 ? kept : files.some((f) => at.files.some((old) => old.id === f.id)) ? at.index : initialIndex), files)
+  const file = files[activeIndex]
 
   const setIndex = React.useCallback(
     (next: number) => {
-      const clamped = Math.max(0, Math.min(files.length - 1, next))
-      if (indexProp === undefined) setInternalIndex(clamped)
-      onIndexChange?.(clamped)
+      const index = clampIndex(next, files)
+      if (indexProp === undefined) setAt({ files, index })
+      onIndexChange?.(index)
     },
-    [files.length, indexProp, onIndexChange],
+    [files, indexProp, onIndexChange],
   )
 
-  // 開啟時若 uncontrolled,重置為 initialIndex
+  // 開啟時重置為 initialIndex(controlled 用不到);開著時位置被清單帶著變了 → 通知(controlled 只有超出清單時,同一處只通知一次)
+  const isNewOpen = useOncePer(), isNewSpot = useOncePer()
   React.useEffect(() => {
-    if (open && indexProp === undefined) {
-      setInternalIndex(Math.max(0, Math.min(files.length - 1, initialIndex)))
-    }
-  }, [open, initialIndex, files.length, indexProp])
+    const from = indexProp ?? at.index
+    const opened = isNewOpen(open, initialIndex)
+    const moved = isNewSpot(from, activeIndex, files.length) && activeIndex !== from
+    if (!open) return
+    if (opened) setAt({ files, index: initialIndex })
+    else if (file && moved) setIndex(activeIndex)
+    else if (file && indexProp === undefined && at.files !== files) setAt({ files, index: activeIndex })
+  }, [open, initialIndex, files, file, indexProp, at, activeIndex, seenId, setIndex, isNewOpen, isNewSpot])
 
   // Info panel open state(shell own)
   const [infoOpen, setInfoOpen] = React.useState(false)
@@ -1114,6 +1162,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   // inline arrow 每 render 新 identity 會打穿 memo shallow-compare。
   const handleInfoToggle = React.useCallback(() => setInfoOpen((o) => !o), [])
   const handleInfoClose = React.useCallback(() => setInfoOpen(false), [])
+  const handleClose = React.useCallback(() => setOpen(false), [setOpen])
 
   // Zoom state(shell own,renderer 消費 + 回報)
   const [zoom, setZoom] = React.useState(100)
@@ -1130,8 +1179,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   })
 
 
-  const file = files[activeIndex]
-  const Renderer = file ? resolveRenderer(file) : null
+  const Renderer = file && resolveRenderer(file)
 
   // Fit-to-* 下指令給 renderer,renderer 算 container/image 比例後透過 onZoomChange 回報
   const handleFit = React.useCallback((fit: ZoomFit) => {
@@ -1141,10 +1189,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   // Download handler
   const handleDownload = React.useCallback(() => {
     if (!file) return
-    if (onDownload) {
-      onDownload(file)
-      return
-    }
+    if (onDownload) return onDownload(file)
     // 預設:anchor download(同源檔案有效;跨域由 consumer 提供 onDownload)
     const a = document.createElement('a')
     a.href = file.url
@@ -1170,75 +1215,50 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
     if (!open) return
     const handler = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null
-      const tag = target?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable) return
-      const content = contentRef.current
-      const insideViewer = !!content && !!target && (content === target || content.contains(target))
-      const nothingFocused = !document.activeElement || document.activeElement === document.body
-      if (!insideViewer && !nothingFocused) return
+      if (/^(INPUT|TEXTAREA)$/.test(target?.tagName ?? '') || target?.isContentEditable) return
+      if (!contentRef.current?.contains(target) && (document.activeElement ?? document.body) !== document.body) return
       // 帶修飾鍵的組合留給瀏覽器與應用程式(尋找、縮放頁面、上一頁);Shift 不擋,多數鍵盤的 `+` 要按它
-      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (hasModifier(e)) return
 
-      if (e.key === 'ArrowLeft' && files.length > 1) {
-        e.preventDefault()
-        setIndex(activeIndex - 1)
-      } else if (e.key === 'ArrowRight' && files.length > 1) {
-        e.preventDefault()
-        setIndex(activeIndex + 1)
-      } else if (e.key === '+' || e.key === '=') {
-        if (capabilities.zoom) {
-          e.preventDefault()
-          setZoom((z) => nextZoomIn(z))
-        }
-      } else if (e.key === '-') {
-        if (capabilities.zoom) {
-          e.preventDefault()
-          setZoom((z) => nextZoomOut(z))
-        }
-      } else if (e.key === '0') {
-        if (capabilities.zoom) {
-          e.preventDefault()
-          setZoom(100)
-        }
-      } else if (e.key === 'f' || e.key === 'F') {
-        if (capabilities.zoom) {
-          e.preventDefault()
-          handleFit('fit-page')
-        }
-      } else if (e.key === 'i' || e.key === 'I') {
-        e.preventDefault()
-        setInfoOpen((o) => !o)
+      const acts: Record<string, () => void> = {
+        ...(files.length > 1 && { ArrowLeft: () => setIndex(activeIndex - 1), ArrowRight: () => setIndex(activeIndex + 1) }),
+        ...(capabilities.zoom && { '+': () => setZoom(nextZoomIn), '=': () => setZoom(nextZoomIn), '-': () => setZoom(nextZoomOut), 0: () => setZoom(100), f: () => handleFit('fit-page') }),
+        i: handleInfoToggle,
       }
+      const act = acts[e.key.length > 1 ? e.key : e.key.toLowerCase()]
+      if (act) { e.preventDefault(); act() }
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [open, activeIndex, files.length, setIndex, capabilities.zoom, handleFit])
+  }, [open, activeIndex, files.length, setIndex, capabilities.zoom, handleFit, handleInfoToggle])
 
   // 這一下是不是從預覽內容上按下的(下方 backdrop click-to-close 用)
   const pressStartedOnContentRef = React.useRef(false)
+  // 這一下是按在哪一顆淡出的箭頭上。按下當時記:觸控送 click 前會先補一個 mousemove,箭頭又顯示了;拖著圖在箭頭上放開也不算
+  const pressStartedOnFadedArrowRef = React.useRef<HTMLButtonElement | undefined>(undefined)
 
   // Arrows idle auto-hide
-  // 滑鼠移入 viewport → 顯示箭頭;持續 2.5 秒無 mouse move → 自動淡出(對齊世界級行為)
-  const [armVisible, setArmVisible] = React.useState(false)
-  const idleTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  // 滑鼠移入 viewport → 顯示箭頭;持續 2.5 秒無 mouse move → 自動淡出(對齊世界級行為)。
+  // 淡出後指標一動就會顯示,所以沒動就按 = 還按在剛才那一顆上:照樣換檔(下方 onClick)
+  const [arrows, setArrows] = React.useState<'shown' | 'faded' | 'away'>('away')
+  const idleTimerRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const handleViewportMouseMove = React.useCallback(() => {
-    setArmVisible(true)
-    if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
-    idleTimerRef.current = setTimeout(() => setArmVisible(false), 2500)
+    setArrows('shown')
+    clearTimeout(idleTimerRef.current)
+    idleTimerRef.current = setTimeout(() => setArrows('faded'), 2500)
   }, [])
   const handleViewportMouseLeave = React.useCallback(() => {
-    setArmVisible(false)
-    if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
+    setArrows('away')
+    clearTimeout(idleTimerRef.current)
   }, [])
-  React.useEffect(() => () => {
-    if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
-  }, [])
+  React.useEffect(() => () => clearTimeout(idleTimerRef.current), [])
 
   // 並存:保留集合 = 這個檢視器的 Content + 呼叫端指定的常駐區域。
   // 與 Dialog 走同一支 primitive,不各寫一份。
   const keepCoexist = React.useMemo(
     () => (persistentElements
-      ? () => [contentRef.current, ...persistentElements()].filter((el): el is Element => !!el)
+      // 還沒掛上時第一個就是 null,不濾掉:濾掉的話常駐區排到第一個,被當成本體,檢視器自己反而停用
+      ? () => [contentRef.current!, ...persistentElements()]
       : undefined),
     [persistentElements],
   )
@@ -1251,67 +1271,103 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
     () => (persistentElements ? createPersistentGuard(persistentElements, () => contentRef.current) : () => false),
     [persistentElements],
   )
-  const coexistGuards = persistentElements
-    ? {
-        onPointerDownOutside: (e: CustomEvent<{ originalEvent: PointerEvent }>) => {
-          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
-        },
-        onFocusOutside: (e: CustomEvent<{ originalEvent: FocusEvent }>) => {
-          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
-        },
-        onInteractOutside: (e: CustomEvent<{ originalEvent: Event }>) => {
-          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
-        },
-      }
-    : {}
+  const guardOutside = outsidePressGuard(insidePersistent)
+  // 按在檢視器自己身上的(`pressedOnViewer`)不是點外面:不關,也不告訴使用端
+  const keepInside: typeof guardOutside = (handler) => (event) => pressedOnViewer.has(event.detail.originalEvent) ? event.preventDefault() : guardOutside(handler)(event)
 
-  if (!file || !Renderer) {
-    // files 為空或 index 超界 — 不渲染
-    return null
-  }
+  // 替常駐區(收起的 AI 入口鈕)讓開:遮罩在那裡挖了洞,看得到就要按得到,而檢視器鋪滿整塊、疊在洞上面。指標底下沒有檢視器自己的東西
+  // (圖、按鈕、工具列)時,整塊先不接指標。不用 `clip-path` 挖:有的 Chrome 畫不對(lib/overlay-mask-geometry.ts)。觸控的 click 在放開時才找對象,按下時讓開來得及
+  React.useEffect(() => {
+    if (!open || !persistentElements) return
+    const yieldToKept = (event: PointerEvent) => {
+      const { type, pointerType, clientX: x, clientY: y } = event
+      const body = contentRef.current, stage = body?.querySelector('[data-file-stage]')
+      if (!body || !stage) return
+      const under = document.elementsFromPoint(x, y).find((el) => !(el.contains(stage) || (stage.contains(el) && !el.closest('button, a[href], [role="button"]') && !pressedOnFileContent(stage, x, y))))
+      // 不寫 `style`:那裡是 Radix 的,上面疊著對話框時它寫著停用
+      // 觸控這一下結束就收回:手指沒有「移過去」,下一下按在檢視器上時會穿過它、打到遮罩
+      const was = body.hasAttribute('data-yields'), over = pointerType === 'touch' && /^(click|pointercancel)$/.test(type)
+      const yields = body.toggleAttribute('data-yields', !over && !!under && persistentElements().some((el) => el.contains(under)))
+      // 按下才收回的(先用滑鼠按常駐區,再用手指按檢視器):這一下已經打在遮罩上,記下來給 `keepInside` 認。不擋冒泡:頁面上別的浮層要靠它收(item-anatomy.spec.md)
+      if (type === 'pointerdown' && was && !yields) pressedOnViewer.add(event)
+    }
+    const types = ['pointermove', 'pointerdown', 'click', 'pointercancel'] as const
+    for (const type of types) window.addEventListener(type, yieldToKept as EventListener, true)
+    return () => { for (const type of types) window.removeEventListener(type, yieldToKept as EventListener, true) }
+  }, [open, persistentElements])
+
+  if (!file || !Renderer) return null // files 為空:不渲染
 
   const showFilmstripResolved = showFilmstrip && files.length > 1
-  const showArrows = files.length > 1
+  /** 上一個 / 下一個檔案的箭頭,左右只差位置、圖示、字與到底的那一端 */
+  const stepArrow = (place: string, startIcon: typeof ChevronLeft, label: string, step: 1 | -1) => files.length > 1 && (
+    <div
+      data-step-arrow=""
+      className={cn(
+        place,
+        'top-1/2 -translate-y-1/2 z-10',
+        'transition-opacity duration-150 motion-reduce:duration-0',
+        // arrows state 控制,或鍵盤聚焦時 a11y 強制顯示 —— 用 has-[:focus-visible] 不用 focus-within:
+        // 滑鼠點箭頭 focus-within 就成立,2.5 秒沒動滑鼠也不淡出(file-viewer.spec.md「Prev/Next 檔案切換」;理由的住所 = item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc)
+        arrows === 'shown' ? 'opacity-100' : 'opacity-0 pointer-events-none',
+        'has-[:focus-visible]:opacity-100 has-[:focus-visible]:pointer-events-auto',
+        // 到端點那一顆停用而不是拿掉:鍵盤按到底時焦點留在它身上、看得到框;滑鼠按到底立刻收起(同 Carousel)
+        HIDE_AT_END_UNLESS_KEYBOARD,
+      )}
+    >
+      <Button
+        variant="text"
+        size="md"
+        iconOnly
+        startIcon={startIcon}
+        aria-label={label}
+        disabled={step < 0 ? activeIndex <= 0 : activeIndex >= files.length - 1}
+        onClick={() => setIndex(activeIndex + step)}
+      />
+    </div>
+  )
 
   // Root 永遠餵 mirror(Radix 視角 controlled);uncontrolled 的 defaultOpen 由
   // useControllable internal state 承載,Radix Esc / dismiss 經 setOpen 同步回 mirror。
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen} modal={!persistentElements}>
-      {/* 並存遮罩自己一個 Portal,容器一律 = 本體的容器(先掛、所以在容器裡排在本體前面,跟本體同一個疊放脈絡、在本體之下);
-          傳了 maskContainer(宿主比舞台大)時,舞台以外的宿主由 CoexistenceMask 自己的另一段蓋(同 dialog.tsx;2026-11-29 起分兩段,BL-080) */}
-      {persistentElements ? (
-        <ViewerPortal container={portalContainer ?? undefined}>
-          {/* @theme-boundary-ok: 並存遮罩沒有文字,data-theme 只讓遮罩色解析成深色(兩段都帶;待辦 BL-080,components/AppShell/app-shell.spec.md 並存) */}
-          <CoexistenceMask keep={persistentElements} maskContainer={maskContainer} data-theme="dark" />
-        </ViewerPortal>
-      ) : null}
-      <ViewerPortal container={portalContainer ?? undefined}>
+      <ViewerPortal container={forced ? undefined : portalContainer} onLayer={onLayer} opening={opening}>
+        {/* 遮罩跟本體同一個 Portal(同 dialog.tsx):同一次掛上、在容器裡緊排在本體前面,跟本體同一個疊放脈絡、在本體之下。分成兩個 Portal 時遮罩早一輪掛上,
+            同一下打開的別的對話框會夾在中間,先後就記錯(lib/overlay-order.ts)。
+            傳了 maskContainer(宿主比舞台大)時,舞台以外的宿主由 CoexistenceMask 自己的另一段蓋(2026-11-29 起分兩段,BL-080) */}
         {/* Overlay — FileViewer 固定深色氛圍,與 Dialog 共用 bg-overlay。
             **data-theme="dark"**(2026-04-30):Overlay 在 Portal 內、是 Content 的 sibling,
             不繼承 Content 內層的 dark 主題 → `--overlay` 默認 resolve 成 light theme α45 黑。
             FileViewer 永遠 dark(line 899 outer),mask 也須 dark token = α65 黑(更深)
             才語意一致。同 DropdownMenuContent Portal 處理(line 245)。 */}
-        {/* @theme-boundary-ok: 遮罩沒有文字,data-theme 只讓 --overlay 解析成深色 */}
-        <DialogPrimitive.Overlay
-          // 遮罩擋外部指標,畫在遮罩上面的(Toast、使用端疊在遮罩上的元素)照常可點,同 DialogOverlay(lib/overlay-modal-mask.ts;2026-12-16 BL-481)
-          {...modalMaskProps}
-          data-theme="dark"
-          className={cn(
-            'fixed inset-0 z-50 bg-overlay',
-            surfaceMotion,
-            'data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0',
-          )}
-        />
+        {persistentElements ? open && (
+          // @theme-boundary-ok: 並存遮罩沒有文字,data-theme 只讓遮罩色解析成深色(兩段都帶;待辦 BL-080,components/AppShell/app-shell.spec.md 並存)
+          <CoexistenceMask keep={persistentElements} maskContainer={maskContainer} data-theme="dark" />
+        ) : (
+          // @theme-boundary-ok: 遮罩沒有文字,data-theme 只讓 --overlay 解析成深色(components/FileViewer/file-viewer.spec.md;2026-12-28 複查)
+          <DialogPrimitive.Overlay
+            // 遮罩擋外部指標,畫在遮罩上面的(Toast、使用端疊在遮罩上的元素)照常可點,同 DialogOverlay(lib/overlay-modal-mask.ts;2026-12-16 BL-481)
+            {...modalMaskProps}
+            data-theme="dark"
+            className={cn(
+              'fixed inset-0 z-50 bg-overlay',
+              surfaceMotion,
+              'data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0',
+            )}
+          />
+        )}
         <DialogPrimitive.Content
-          {...coexistGuards}
+          data-file-viewer="" // styles/base.css 浮層裡的捲動區
           ref={setContentRef}
           // 檢視器沒有說明元件(只有 sr-only 標題)→ 不寫 aria-describedby;Radix 預設會指向一個不存在的 id
           // (lib/overlay-description.ts;獨立驗證 OV-15)。consumer 自己傳了就照 consumer 的(下方 {...props} 蓋過)
           aria-describedby={undefined}
           {...props}
-          // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。並存走上方 coexistGuards,
+          // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。並存:使用端的先跑、常駐區接著由上方 keepInside 判,
           // 通知由 withToastInteraction 接(lib/toast-focus.ts,同 DialogContent):點它、焦點進去都不關
-          {...(isModal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : { onInteractOutside: withToastInteraction(props.onInteractOutside ?? coexistGuards.onInteractOutside) })}
+          onFocusOutside={keepInside(props.onFocusOutside)}
+          {...(isModal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) }
+            : { onPointerDownOutside: keepInside(props.onPointerDownOutside), onInteractOutside: withToastInteraction(keepInside(props.onInteractOutside)) })}
           tabIndex={-1}
           className={cn(
             // Edge-to-edge fullscreen,無 inset / 無 radius(與一般 Dialog 差別的所在)
@@ -1319,15 +1375,17 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
             // 並存(有 persistentElements)降到並存 modal 的 z-40,與 Dialog 同一格(dialog.spec.md「並存」層級句):AI agent 浮層 z-[45]
             // 要蓋在它上面;一般(modal)維持 z-50。
             // 層級表 tokens/elevation/elevation.spec.md「疊放順序」第 4 / 6 列;閘 scripts/gates/browser/layer-order-invariant.mjs E(真建置量 z)。
-            persistentElements ? 'fixed inset-0 z-40 outline-none' : 'fixed inset-0 z-50 outline-none',
+            persistentElements ? 'fixed inset-0 z-40 outline-none data-[yields]:pointer-events-none' : 'fixed inset-0 z-50 outline-none',
+            raised,
             surfaceMotion,
             'data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0',
             'data-[state=closed]:zoom-out-95 not-data-[state=closed]:zoom-in-95',
             className,
           )}
           // 開啟落點 / 關閉還焦點見上方 handleOpenAutoFocus / handleCloseAutoFocus / exitFocus
+          onFocusCapture={focusReturn.recordOnFocusEntry(props.onFocusCapture)}
           onOpenAutoFocus={handleOpenAutoFocus}
-          onCloseAutoFocus={isModal ? exitFocus.onCloseAutoFocus : handleCloseAutoFocus}
+          onCloseAutoFocus={exitFocus.onCloseAutoFocus}
           // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):縮放比例輸入框用輸入法組字中不關;
           // 焦點所在控件宣告了自己還有一層且在這一層裡面 → 留給控件;並存時焦點在常駐區 → 不是這一層的、不關;其餘照舊關閉
           {...withOverlayEscape(onEscapeKeyDown, () => contentRef.current, insidePersistent)}
@@ -1365,54 +1423,41 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
               onInfoToggle={handleInfoToggle}
               onDownload={handleDownload}
               allowDownload={allowDownload}
-              onClose={() => setOpen(false)}
+              onClose={handleClose}
               labels={labels}
             />
 
             {/* 主區:Viewport + 可選 InfoPanel(右側)
-                Arrows visibility = armVisible(state)控制:mouse move 顯示 / 2.5s idle 隱藏 / mouse leave 立即隱藏 */}
+                Arrows visibility = arrows(state)控制:mouse move 顯示 / 2.5s idle 隱藏 / mouse leave 立即隱藏 */}
             <div className="flex-1 min-h-0 flex">
               <div
+                data-file-stage=""
                 className="relative flex-1 min-w-0"
                 onMouseMove={handleViewportMouseMove}
                 onMouseLeave={handleViewportMouseLeave}
                 // Backdrop click-to-close:點預覽內容以外的暗色處關閉,跟 modal mask 同 idiom。內容在哪由預覽元件標(pressedOnFileContent)。
                 // 按下時在內容上、放開時在外面(拖選文字、拖曳放大的圖)也不關 —— 瀏覽器仍會送 click,所以按下那一刻就記
-                onPointerDownCapture={(e) => { pressStartedOnContentRef.current = pressedOnFileContent(e.currentTarget, e.clientX, e.clientY) }}
+                onPointerDownCapture={(e) => {
+                  pressStartedOnContentRef.current = pressedOnFileContent(e.currentTarget, e.clientX, e.clientY)
+                  pressStartedOnFadedArrowRef.current = arrows === 'faded' ? stepArrowAt(e.currentTarget, e.clientX, e.clientY) : undefined
+                }}
                 onClick={(e) => {
                   // 預覽元件自己的浮層(portal)照元件樹冒上來的點擊不算點這裡
                   if (!pressLandedInDom(e)) return
                   // 互動元素(side arrows / chrome buttons 透過冒泡)→ 不關
                   if ((e.target as HTMLElement).closest('button, a[href], [role="button"]')) return
+                  // 箭頭那一塊不是空白:淡出的那一顆代按、再顯示出來(不改成擋點擊,底下的圖照樣能滾輪縮放、拖曳);到底收起的那一顆不動作
+                  const arrow = stepArrowAt(e.currentTarget, e.clientX, e.clientY)
+                  if (arrow) {
+                    if (pressStartedOnFadedArrowRef.current === arrow) { arrow.click(); handleViewportMouseMove() }
+                    return
+                  }
                   if (pressStartedOnContentRef.current || pressedOnFileContent(e.currentTarget, e.clientX, e.clientY)) return
                   // 否則 = 點到 backdrop(outer 不設 bg,半透明 bg-overlay 透出 — 見 Q1 註解)→ close
                   setOpen(false)
                 }}
               >
-                {showArrows && (
-                  <div
-                    className={cn(
-                      'absolute left-[var(--layout-space-loose)] top-1/2 -translate-y-1/2 z-10',
-                      'transition-opacity duration-150 motion-reduce:duration-0',
-                      // armVisible state 控制,或鍵盤聚焦時 a11y 強制顯示 —— 用 has-[:focus-visible] 不用 focus-within:
-                      // 滑鼠點箭頭 focus-within 就成立,2.5 秒沒動滑鼠也不淡出(file-viewer.spec.md「Prev/Next 檔案切換」;理由的住所 = item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc)
-                      armVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
-                      'has-[:focus-visible]:opacity-100 has-[:focus-visible]:pointer-events-auto',
-                      // 到端點那一顆停用而不是拿掉:鍵盤按到底時焦點留在它身上、看得到框;滑鼠按到底立刻收起(同 Carousel)
-                      HIDE_AT_END_UNLESS_KEYBOARD,
-                    )}
-                  >
-                    <Button
-                      variant="text"
-                      size="md"
-                      iconOnly
-                      startIcon={ChevronLeft}
-                      aria-label={labels.previousFile}
-                      disabled={activeIndex <= 0}
-                      onClick={() => setIndex(activeIndex - 1)}
-                    />
-                  </div>
-                )}
+                {stepArrow('absolute left-[var(--layout-space-loose)]', ChevronLeft, labels.previousFile, -1)}
                 <div className="w-full h-full">
                   {/* Suspense 兜 React.lazy renderer(ImageRenderer)chunk 載入。fallback=null
                       = 既有 loading 行為——spec「Loading」段:shell 不提供全頁 loading state,
@@ -1431,28 +1476,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                     </FileViewerLabelsContext.Provider>
                   </React.Suspense>
                 </div>
-                {showArrows && (
-                  <div
-                    className={cn(
-                      'absolute right-[var(--layout-space-loose)] top-1/2 -translate-y-1/2 z-10',
-                      'transition-opacity duration-150 motion-reduce:duration-0',
-                      armVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
-                      'has-[:focus-visible]:opacity-100 has-[:focus-visible]:pointer-events-auto',
-                      // 到端點那一顆停用而不是拿掉:鍵盤按到底時焦點留在它身上、看得到框;滑鼠按到底立刻收起(同 Carousel)
-                      HIDE_AT_END_UNLESS_KEYBOARD,
-                    )}
-                  >
-                    <Button
-                      variant="text"
-                      size="md"
-                      iconOnly
-                      startIcon={ChevronRight}
-                      aria-label={labels.nextFile}
-                      disabled={activeIndex >= files.length - 1}
-                      onClick={() => setIndex(activeIndex + 1)}
-                    />
-                  </div>
-                )}
+                {stepArrow('absolute right-[var(--layout-space-loose)]', ChevronRight, labels.nextFile, 1)}
               </div>
               {infoOpen && (
                 <InfoPanel
@@ -1479,7 +1503,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
       </ViewerPortal>
     </DialogPrimitive.Root>
   )
-})
+}))
 FileViewer.displayName = 'FileViewer'
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)

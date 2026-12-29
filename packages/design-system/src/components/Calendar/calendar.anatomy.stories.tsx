@@ -2,11 +2,11 @@
 // @anatomy-rationale:
 //   SizeMatrix N/A — Calendar 是看事件的頁面畫布(月 / 週 / 日 / 議程四種檢視),沒有 size 參數(密度只經 token 影響,calendar.spec.md「Anatomy N/A rationale」)。
 import { Fragment } from 'react'
+import { differenceInCalendarDays } from 'date-fns'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { Calendar, type CalendarEvent, type CalendarEventDetail, type CalendarProps } from './calendar'
 import { CalendarDemo, ENGLISH_CALENDAR_LABELS } from './_calendar-demo'
-import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 import { CATEGORICAL_HUES, type CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -77,7 +77,7 @@ const WEEK_START_OPTIONS = [0, 1, 2, 3, 4, 5, 6]
 const OVERVIEW_PARTS: [string, string][] = [
   ['工具列', '左側換月，右側切換檢視或新增事件。工具列與月曆之間用緊密間距。'],
   ['星期', '名稱置中，只畫底線。空間不足時縮成一個字。'],
-  ['週數', '可選的左欄寬 33px，週數與日期同樣放在 24px 方框內。'],
+  ['週數', '可選的左欄寬 33px，週數與日期同樣放在 24px 方框內。週數到三位以上時，左欄跟著變寬。'],
   ['日期', '左上角的方框為 24 × 24px。今天有實心底，每月首日加上月份。'],
   ['全天事件', '跨日長條使用淡底，換週時切開，切口保留直角。'],
   ['時段事件', '依序顯示類別色條、灰色開始時間和標題，不填底色。'],
@@ -93,6 +93,7 @@ const OVERVIEW_PROPS: [string, string][] = [
   ['renderEventTile', '自訂事件外觀，高度維持一列。'],
   ['loading', '載入時在格內顯示骨架，預設關閉。'],
   ['hideWeekends / showWeekNumbers', '隱藏週末或顯示左側週數，兩者預設都關閉。'],
+  ['getWeekNumber', '週數預設每年重新算。公司週要一路累計時傳這個，收到那一週的第一天，回傳要寫的週數。'],
   ['moreListMaxHeight', '「+N」清單最多顯示九列半，只能調低。'],
   ['defaultReferenceDate / referenceDate / onReferenceDateChange', '一開始停在哪個月，預設今天。要跟側欄小月曆同步時，改由外部控制。'],
   ['locale / weekStartsOn', '語系預設為 zh-TW，決定月份、星期與日期的寫法。每週第一天依語系決定，也可單獨指定。'],
@@ -146,6 +147,9 @@ const TOOLBAR_WORDS: Record<string, Pick<CalendarProps, 'todayLabel' | 'createLa
 }
 /** 平台規定每個語系都寫 2026/07/15(給 DatePicker 的同一份 `format`) */
 const PLATFORM_DATE = { format: (date: Date) => `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}` }
+/** 工廠的公司週:2020/7/27 開工那一週是第 1 週,一路累計、每年不歸零(2026/7/15 是第 312 週) */
+const OPENED_ON = new Date(2020, 6, 27)
+const weeksSinceOpening = (firstDay: Date) => Math.ceil(differenceInCalendarDays(firstDay, OPENED_ON) / 7) + 1
 const TIME_24H: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
 
 // readOnly 不是 Calendar 的參數(唯讀寫在每一筆事件或它的來源上),是這一則自己的開關:打開 = 每一筆都標 readOnly。
@@ -192,6 +196,7 @@ export const Inspector: StoryObj<InspectorArgs> = {
     eventDateFormat: { control: { type: 'radio', labels: { platform: '一律 2026/07/15' } }, options: ['platform'], mapping: { platform: PLATFORM_DATE } },
     hideWeekends: { control: 'boolean' },
     showWeekNumbers: { control: 'boolean' },
+    getWeekNumber: { control: { type: 'radio', labels: { sinceOpening: '工廠從開工那一週起累計' } }, options: ['sinceOpening'], mapping: { sinceOpening: weeksSinceOpening }, if: { arg: 'showWeekNumbers' } },
     loading: { control: 'boolean' },
     titleAs: { control: 'radio', options: ['h1', 'h2', 'h3'] },
     events: { control: 'object' },
@@ -225,6 +230,7 @@ export const Inspector: StoryObj<InspectorArgs> = {
         titleAs={args.titleAs}
         hideWeekends={args.hideWeekends}
         showWeekNumbers={args.showWeekNumbers}
+        getWeekNumber={args.getWeekNumber}
         loading={args.loading}
         flush={args.flush}
       />
@@ -322,7 +328,7 @@ export const ColorMatrix: Story = {
                 <tr>
                   <Td>週數欄（showWeekNumbers）</Td>
                   <Td mono><TokenLines lines={['p-[var(--calendar-gap)]', 'h-[var(--tag-height-md)]', 'min-w-[var(--tag-height-md)]', 'text-body font-normal', 'text-fg-secondary tabular-nums']} /></Td>
-                  <Td>左側的窄欄。欄寬 33 = 內距 4 + 週數框 24 + 內距 4 + 格線 1（<code>--calendar-grid-line</code>）。週數在框裡置中，欄頭寫「週」。每格是 <code>rowheader</code>。開啟週檢視後，週數變成按鈕，點整格或按 Enter 切到那一週，滑過不變色。</Td>
+                  <Td>左側的窄欄。欄寬 33 = 內距 4 + 週數框 24 + 內距 4 + 格線 1（<code>--calendar-grid-line</code>）。週數在框裡置中，欄頭寫「週」。這個月有三位以上的週數（<code>getWeekNumber</code>）時，整欄變寬：內距 4 + 左右各 8 + 數字 + 內距 4 + 格線 1。每格是 <code>rowheader</code>。開啟週檢視後，週數變成按鈕，點整格或按 Enter 切到那一週，滑過不變色。</Td>
                 </tr>
                 <tr>
                   <Td>載入中（loading）</Td>
@@ -332,7 +338,7 @@ export const ColorMatrix: Story = {
                 <tr>
                   <Td>窄寬度</Td>
                   <Td mono><TokenLines lines={['CALENDAR_TITLE_ONLY_COLUMN_MAX_PX', 'CALENDAR_NARROW_COLUMN_MAX_PX']} /></Td>
-                  <Td>欄寬 134 以下時，有時段的事件不寫開始時間，只留色條與標題。欄寬 60 以下時，星期再縮成一個字（zh-TW「日」），每月 1 號只寫「1」。只看欄寬，不看視窗寬。</Td>
+                  <Td>欄寬 134 以下時，有時段的事件不寫開始時間，只留色條與標題。欄寬 60 以下時，星期再縮成一個字（zh-TW「日」）。每月 1 號放不下「7月1日」時只寫「1」。只看欄寬，不看視窗寬。</Td>
                 </tr>
               </tbody>
             </DocTable>
@@ -425,8 +431,8 @@ export const MonthNavigation: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    // 今天的日期鈕:名稱 = 「今天,」+ 完整日期 + 筆數(calendar.spec.md「A11y 預設」),帶 aria-current="date"、實心底
-    const today = canvas.getByRole('button', { name: /^今天,2026年7月15日 星期三,/ })
+    // 今天的日期鈕:名稱 = 「今天，」+ 完整日期 + 筆數(calendar.spec.md「A11y 預設」),帶 aria-current="date"、實心底
+    const today = canvas.getByRole('button', { name: /^今天，2026年7月15日 星期三，/ })
     await expect(today).toHaveClass('bg-info')
     await expect(today).toHaveAttribute('aria-current', 'date')
     await userEvent.click(canvas.getByRole('button', { name: '下個月' }))
@@ -488,7 +494,7 @@ export const MoreListOpen: Story = {
       await expect(button?.isConnected).toBe(true)
       await userEvent.click(button as HTMLElement)
       await expect(document.querySelector(opened)).not.toBeNull()
-    })
+    }, { timeout: 2_000 }) // 每一輪都要重抓、點、等清單掛上;預設 1 秒在電腦又慢又擠時走不完一輪。超過 2 秒才打開照樣報錯
     // 清單 = role=dialog(Popover),名稱 = 標題日期;列數 = 當天全部 13 筆(大會週 + 場地布置 + 11 場)。
     // 期望名稱在瀏覽器裡用規格的同一組 Intl 選項現算(calendar.spec.md「「+N」清單浮層」外殼):月日與星期之間有沒有空白隨 ICU 版本變
     //(Node ICU 78.2「7月22日週三」、Chromium 1217「7月22日 週三」),寫死字串會讓這則範例在另一個 ICU 上丟錯。
@@ -539,7 +545,7 @@ export const DetailOpen: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const tile = within(canvasElement).getByRole('button', { name: /^設計審查,/ })
+    const tile = within(canvasElement).getByRole('button', { name: /^設計審查，/ })
     await userEvent.click(tile)
     // 浮層的名字 = 事件標題本身(標題列 PopoverTitle 自動接 aria-labelledby)
     const detail = await within(document.body).findByRole('dialog', { name: '設計審查' })
@@ -607,10 +613,10 @@ export const DetailFromMoreList: Story = {
       await expect(button?.isConnected).toBe(true)
       await userEvent.click(button as HTMLElement)
       await expect(document.querySelector(opened)).not.toBeNull()
-    })
+    }, { timeout: 2_000 }) // 理由同上一則
     const list = document.querySelector<HTMLElement>(opened) as HTMLElement
     // 點捲在頂端就看得到的那一列(清單上限 9 列 + 半列)
-    const row = within(list).getByRole('button', { name: /^開幕致詞,/ })
+    const row = within(list).getByRole('button', { name: /^開幕致詞，/ })
     await userEvent.click(row)
     await within(document.body).findByRole('dialog', { name: '開幕致詞' })
     // 清單還在
@@ -645,24 +651,19 @@ export const LateNightShortEvents: Story = {
     defaultView: { control: 'radio', options: ['week', 'day'] },
   },
   render: (args) => (
-    // 工具列收到底仍放不下時由產品決定(calendar.spec.md「窄寬」)。這裡照整頁版面的規則:維持最小寬、改橫向捲
-    //(app-shell.spec.md「版面規則」§8)。最小寬 = 收到底的工具列 + 左右內距,寬鬆密度也放得下【AI 推導】
-    <ScrollArea fillX aria-label="行事曆" className="h-screen">
-      <div data-layout-body="fill" className={args.flush ? 'h-screen min-w-[30rem] bg-surface' : 'h-screen min-w-[30rem] px-[var(--layout-space-loose)] bg-canvas'}>
-        <CalendarDemo
-          key={args.defaultView}
-          events={lateNightEvents}
-          defaultReferenceDate={now}
-          today={now}
-          locale={LOCALE}
-          views={['day', 'week']}
-          defaultView={args.defaultView === 'day' ? 'day' : 'week'}
-          scrollTime="22:00"
-          flush={args.flush}
-        />
-      </div>
-      <ScrollBar orientation="horizontal" />
-    </ScrollArea>
+    <div data-layout-body="fill" className={args.flush ? 'h-screen bg-surface' : 'h-screen px-[var(--layout-space-loose)] bg-canvas'}>
+      <CalendarDemo
+        key={args.defaultView}
+        events={lateNightEvents}
+        defaultReferenceDate={now}
+        today={now}
+        locale={LOCALE}
+        views={['day', 'week']}
+        defaultView={args.defaultView === 'day' ? 'day' : 'week'}
+        scrollTime="22:00"
+        flush={args.flush}
+      />
+    </div>
   ),
 }
 

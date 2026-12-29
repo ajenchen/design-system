@@ -54,6 +54,7 @@ import {
 } from '@/design-system/stories-helpers/scene/agent-demo'
 import { ORDER_ROWS, orderColumns } from '@/design-system/stories-helpers/data/order-table'
 import { openOverlayDocsStory } from '@/design-system/stories-helpers/overlay/open-overlay-docs'
+import { DiscardChangesDialog } from '@/design-system/stories-helpers/scene/discard-changes-dialog'
 
 const meta: Meta<typeof AgentPanel> = {
   title: 'Design System/Components/AgentPanel/展示',
@@ -274,9 +275,9 @@ function AttachmentsScene({ fileDeleted, ratingOff }: { fileDeleted: boolean; ra
           <AgentPanelHeader {...demo.header} onClose={close} />
           {demo.messages.some((message) => message.attachments?.length) ? (
             <AgentConversation>
-              {demo.messages.map((message, index) => (
+              {demo.messages.map((message) => (
                 <AgentMessage
-                  key={index}
+                  key={message.id}
                   role={message.role}
                   attachments={message.attachments}
                   onAttachmentClick={(attachment) => toast({ title: `開啟「${attachment.label}」` })}
@@ -347,9 +348,9 @@ export const DisabledWithReason: Story = {
             <AgentPanelHeader {...demo.header} onClose={close} />
             {demo.empty ? <DemoConversation messages={demo.messages} /> : (
               <AgentConversation>
-                {demo.messages.map((message, index) => (
+                {demo.messages.map((message) => (
                   <AgentMessage
-                    key={index}
+                    key={message.id}
                     role={message.role}
                     attachments={message.attachments}
                     onAttachmentClick={(attachment) => toast({ title: `開啟「${attachment.label}」` })}
@@ -629,7 +630,7 @@ export const DecisionCardErrors: Story = {
     const canvas = within(canvasElement)
     // 只在決策卡裡找(輸入盒也有一顆「送出」):卡片根 = 標題列 ×(名字「取消」,整張卡唯一一顆)所在的 role="group"
     const card = () => within(canvas.getByRole('button', { name: '取消' }).closest('[role="group"]') as HTMLElement)
-    const otherInput = () => card().getByRole('textbox', { name: '其他(自由輸入)' })
+    const otherInput = () => card().getByRole('textbox', { name: '其他（自由輸入）' })
     // 錯誤訊息要「看得見」:等元素本身變成看得見,不在單一時間點斷言(M32 第四題)。面板與卡片進場都是 fade-in-0(第 0 格 opacity 0),
     // 機器忙、第一個影格還沒畫出來時 play 已經走到這裡 → 祖先 opacity 還是 0,單點斷言假紅(CI 24408a62 layout-body-edges 第 0 片 @lg;
     // 動畫停在第 0 格可穩定重現同一句「Received element is not visible」)。上限只是「等不到」的界線,動畫一直不動照樣紅
@@ -958,9 +959,11 @@ function TaskListView({ tab, tasks, onOpen, onCreate }: {
  * (dialog.spec.md「Header actions slot」:`<Button variant="text" iconOnly>`;button.spec.md「danger prop」=
  * 按下去還會再跳確認 → 預設黑字);body 照 DS 表單版面放四個 Field;footer 只有取消(tertiary)與儲存(primary)。
  */
-function TaskDialog({ task, portalContainer, persistentElements, onSave, onCancel, onDelete, onCloseAutoFocus, onDirtyChange, initialDraft }: {
+function TaskDialog({ task, portalContainer, confirmContainer, persistentElements, onSave, onCancel, onDelete, onCloseAutoFocus, onDirtyChange, initialDraft }: {
   task: Task | null
   portalContainer: HTMLElement
+  /** 確認框傳送到畫布:蓋住一切含代理(同 ConfirmLeaveDialog) */
+  confirmContainer: HTMLElement | null
   persistentElements: () => Element[]
   onSave: (draft: TaskDraft) => void
   onCancel: () => void
@@ -976,6 +979,7 @@ function TaskDialog({ task, portalContainer, persistentElements, onSave, onCance
   // 表單走 useFormValidation(2026-10-01;form-validation.spec.md 可執行層):改過的欄位第一下 Esc 回復、第二下才關對話框
   //(keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」;2026-10-01 前一下就關、打到一半的標題跟著丟掉)。
   // 比對基準 = 已儲存的內容(saved);OpenSnapshot 帶進來的未儲存修改(initialDraft)掛上後逐格寫入,所以一開就是 dirty。
+  const [discardOpen, setDiscardOpen] = React.useState(false)
   const form = useFormValidation({
     initialValues: saved,
     intent: task ? 'update' : 'create',
@@ -996,7 +1000,7 @@ function TaskDialog({ task, portalContainer, persistentElements, onSave, onCance
   React.useEffect(() => { onDirtyChange(dirty) }, [dirty, onDirtyChange])
   React.useEffect(() => () => onDirtyChange(false), [onDirtyChange])
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onCancel() }} persistentElements={persistentElements}>
+    <Dialog open onOpenChange={(open) => { if (open) return; if (dirty) setDiscardOpen(true); else onCancel() }} persistentElements={persistentElements}>
       {/* 寬 = 預設 md:四個欄位疊成一欄(dialog.spec.md「寬度檔位」) */}
       <DialogContent height="hug" portalContainer={portalContainer} aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader
@@ -1033,6 +1037,9 @@ function TaskDialog({ task, portalContainer, persistentElements, onSave, onCance
               送出走 hook 的 handleSubmit(規則 7 / 8)。2026-10-07 起這裡寫成「標題空白就停用」並附一句「漂移棘輪已記這一筆」—— 棘輪其實沒有這一筆(稽核 H10) */}
           <Button id="demo-task-save" variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>儲存</Button>
         </DialogFooter>
+        <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onConfirm={onCancel} portalContainer={confirmContainer}>
+          {task ? `${taskLabel(task)} 的修改還沒儲存,關閉會遺失這些修改。` : '「新增任務」填的內容還沒儲存,關閉會遺失這些內容。'}
+        </DiscardChangesDialog>
       </DialogContent>
     </Dialog>
   )
@@ -1135,13 +1142,22 @@ function AgentColumn({ hostRef, open, onOpenChange, onModeChange, demo, persiste
 }
 
 /**
- * 等節點脫離 inert 再聚焦(最多等 10 影格)。代理收成入口鈕的那一刻,宿主還在浮層的抑制裡
+ * 等目標出現、脫離 inert 再聚焦。代理收成入口鈕的那一刻,宿主還在浮層的抑制裡
  * (解除要跨一次 ResizeObserver 與 effect),這時 Dialog 的掛載自動聚焦與 `main.focus()` 都會落空。
+ * 看 `inert` 解除的那一刻,不數影格:晚一點才真的關掉面板(先存檔、等伺服器回覆)也等得到。
+ * 焦點停著的那一顆還看得到(已經被別的東西接走、或面板沒關、之後變寬並排)→ 不搶。
  */
-function focusWhenOperable(resolve: () => HTMLElement | null, frames = 10) {
-  const el = resolve()
-  if (el && !el.closest('[inert]') && !el.hasAttribute('inert')) { el.focus(); return }
-  if (frames > 0) requestAnimationFrame(() => focusWhenOperable(resolve, frames - 1))
+function focusWhenOperable(resolve: () => HTMLElement | null) {
+  const attempt = () => {
+    const el = resolve()
+    if (!el || el.closest('[inert]')) return
+    observer.disconnect()
+    const at = document.activeElement
+    if (!at || at === document.body || el.contains(at) || !at.getClientRects().length) el.focus()
+  }
+  const observer = new MutationObserver(attempt)
+  observer.observe(document.body, { subtree: true, childList: true, attributeFilter: ['inert'] })
+  attempt()
 }
 
 /** 從代理發起、被「未存檔的修改」攔下來等確認的導航(v14 推導表:導航等待確認;取消留下、確認才走)。 */
@@ -1165,11 +1181,11 @@ function UrlRegistryScene({ initial }: { initial?: SceneInitial }) {
   /** 面板形態(並排 / 浮層),由 AgentPanel `onModeChange` 回報;量到之前是 null。 */
   const [agentMode, setAgentMode] = React.useState<AgentPanelMode | null>(null)
   const agentModeRef = React.useRef(agentMode)
-  agentModeRef.current = agentMode
+  React.useInsertionEffect(() => { agentModeRef.current = agentMode })
   // 歷史堆疊合成一個 state,`go` 才是穩定的 callback(代理回覆裡的連結閉包會抓住它)
   const [nav, setNav] = React.useState<{ entries: Location[]; index: number }>({ entries: [initial?.location ?? { url: ALL_TASKS.url }], index: 0 })
   const navRef = React.useRef(nav)
-  navRef.current = nav
+  React.useInsertionEffect(() => { navRef.current = nav })
   const go = React.useCallback((next: Location) => setNav((n) => ({ entries: [...n.entries.slice(0, n.index + 1), next], index: n.index + 1 })), [])
   const back = React.useCallback(() => setNav((n) => ({ ...n, index: Math.max(0, n.index - 1) })), [])
   const forward = React.useCallback(() => setNav((n) => ({ ...n, index: Math.min(n.entries.length - 1, n.index + 1) })), [])
@@ -1201,7 +1217,7 @@ function UrlRegistryScene({ initial }: { initial?: SceneInitial }) {
    * 目標是 modal → Dialog 開啟時自己聚焦。面板不知道連結,所以這段住在宿主,不在 DS(agent-panel.spec「浮層時從代理導向 Main」)。
    */
   const stageRef = React.useRef<HTMLDivElement | null>(null)
-  stageRef.current = stage
+  React.useInsertionEffect(() => { stageRef.current = stage })
   const runFromAgent = React.useCallback((navigate: () => void, target: 'page' | 'modal') => {
     navigate()
     if (agentModeRef.current !== 'overlay') return
@@ -1272,7 +1288,7 @@ function UrlRegistryScene({ initial }: { initial?: SceneInitial }) {
   // 宿主畫面原封不動(來源頁、對話框、tab 都還在),代理仍要回到關閉的新對話。「關閉」AgentPanelDock 自己做
   // (它是開關的 owner,會發 onOpenChange(false));「新對話」是宿主的,這裡只重設 session(同 reload 的後半)。
   const resetSessionsRef = React.useRef(demo.reset)
-  resetSessionsRef.current = demo.reset
+  React.useInsertionEffect(() => { resetSessionsRef.current = demo.reset })
   React.useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) resetSessionsRef.current() }
     window.addEventListener('pageshow', onPageShow)
@@ -1324,6 +1340,7 @@ function UrlRegistryScene({ initial }: { initial?: SceneInitial }) {
                 key={cur.url}
                 task={openTaskModal}
                 portalContainer={stage}
+                confirmContainer={canvas}
                 persistentElements={keepForDialog}
                 onCloseAutoFocus={returnFocus}
                 onDirtyChange={onDirtyChange}

@@ -8,6 +8,7 @@
  * 量時間、量影格的閘不要用(同機並行會改變它量的東西)。
  */
 import { availableParallelism } from 'node:os'
+import { closeBrowserBetweenRounds } from './launch-browser.mjs'
 
 /** 預設幾條:每個瀏覽器自己就會用掉一核多一點,4 核的 CI 機器開 4 條;核少的機器跟著少。 */
 export const DEFAULT_BROWSER_LANES = Math.max(1, Math.min(4, availableParallelism()))
@@ -75,7 +76,10 @@ export async function runLanes({ items, lanes = DEFAULT_BROWSER_LANES, openLane,
   return results
 }
 
-/** runLanes 的 openLane / closeLane:每條一個自己的瀏覽器與分頁。openPage 收瀏覽器、回分頁(呼叫端決定視窗大小等)。 */
+/**
+ * runLanes 的 openLane / closeLane:每條一個自己的瀏覽器與分頁。openPage 收瀏覽器、回分頁(呼叫端決定視窗大小等)。
+ * 關的時候最多等 5 秒(BL-1259):CI 的機器上有的瀏覽器不理關閉指令,直接等 close() 一次就是 30 秒。
+ */
 export function pageLanes({ launch, openPage }) {
   return {
     async openLane() {
@@ -83,10 +87,35 @@ export function pageLanes({ launch, openPage }) {
       try {
         return { browser, page: await openPage(browser) }
       } catch (error) {
-        await browser.close().catch(() => {})
+        await closeBrowserBetweenRounds(browser).catch(() => {})
         throw error
       }
     },
-    closeLane: ({ browser }) => browser.close(),
+    closeLane: ({ browser }) => closeBrowserBetweenRounds(browser),
   }
+}
+
+/**
+ * 回傳一個函式:把頁面停下來,說出停在哪幾個函式(由裡往外)。
+ * 頁面卡在停不下來的迴圈時,`page.evaluate` 沒有上限、永遠不回來,整支等到外層逾時被砍,連是哪一件都沒印(2026-12-26 夜間的 overlay-cover-anchor)。
+ * 除錯通道要在卡住**之前**接好(開頁就叫這支):卡住之後才接,它也等不到回應。
+ */
+export async function stuckLocator(page) {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Debugger.enable')
+  return async (capMs = 3_000) => {
+    let timer
+    const paused = new Promise((resolve) => cdp.once('Debugger.paused', ({ callFrames }) => resolve(callFrames.slice(0, 12).map((f) => f.functionName || '(匿名)').join(' < '))))
+    cdp.send('Debugger.pause').catch(() => {})
+    const silent = new Promise((resolve) => { timer = setTimeout(() => resolve('說不出來(沒有程式在跑,或除錯通道也不回應)'), capMs) })
+    // 問到就終止那段程式:卡在算版面的頁面收到關閉指令也不理,關瀏覽器要等滿 30 秒
+    return Promise.race([paused, silent]).finally(() => { clearTimeout(timer); for (const method of ['Runtime.terminateExecution', 'Debugger.resume']) cdp.send(method).catch(() => {}) })
+  }
+}
+
+/** 一件工作最多做 `capMs`;超過 → 丟 `fail(停在哪)`。`where` = `stuckLocator` 回的那個 */
+export async function finishWithin(work, { capMs, where, fail }) {
+  let timer
+  const cap = new Promise((_, reject) => { timer = setTimeout(() => { where().then((at) => reject(fail(at)), reject) }, capMs) })
+  try { return await Promise.race([work(), cap]) } finally { clearTimeout(timer) }
 }

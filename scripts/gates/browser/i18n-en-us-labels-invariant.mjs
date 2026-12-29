@@ -12,6 +12,7 @@
  *         (V) 取值 —— 把 en-us.ts 用 esbuild 打包後**實際取值**:字串不是空字串、不含中日韓文字;函式依它的參數型別(字表型別印出來的簽名)造樣本呼叫
  *             (string → 'Acme Corp'、number → 3 與 1(複數兩面)、boolean → true / false、字面值聯集 → 每個值、可選參數 → 給與不給,
  *             物件參數逐欄同法),每一次回傳都是非空字串、不含中日韓文字;型別錯(該給函式卻給字串,或反過來)也紅。
+ *             週數三個鍵另用 1024 呼叫:是編號,不加千分位逗號(V-id)。
  *         (R) 端對端 —— 用 lib/ds-source-harness.mjs 把 DS **原始碼**打包(node CJS,同 i18n-labels-override-invariant 量法)、react-dom/server 渲染一批元件
  *             (Pagination 完整形態、可移除的 Tag、Carousel、Coachmark、AgentDecisionCard、FileUpload、DataTable 英文小表、Calendar 月檢視 + `locale="en-US"`、
  *             BulkActionBar、Steps),測試資料全英文、包在 `<I18nProvider labels={EN_US_LABELS}>` 裡 → 畫面上的字與 aria-* / title / placeholder / alt
@@ -33,7 +34,7 @@
  *   node scripts/gates/browser/i18n-en-us-labels-invariant.mjs --selftest   對照組(單一根因突變;基準 = 一趟完整判定)
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { build } from 'esbuild'
@@ -128,7 +129,7 @@ function sourceCatalog(root) {
 }
 
 // 字表型別印出來的簽名(scripts/lib/i18n-catalog.mjs printType)的極小剖析器:
-//   型別 := 原子 (' | ' 原子)*;原子 := string | number | boolean | undefined | null | true | false | '字面值' | 數字 | { 名?: 型別; … } | (參數) => string
+//   型別 := 陣列 (' | ' 陣列)*;陣列 := (原子 | '(' 型別 ')') '[]'*;原子 := string | number | boolean | undefined | null | true | false | '字面值' | 數字 | { 名?: 型別; … } | (參數) => string
 function parseSignature(text) {
   let i = 0
   const peek = (s) => text.startsWith(s, i)
@@ -160,7 +161,14 @@ function parseSignature(text) {
     if (word === 'true' || word === 'false') return { kind: 'lit', value: word === 'true' }
     throw new InstrumentError(`簽名剖析失敗(不認得「${word}」):${text}`)
   }
-  const union = () => { const parts = [atom()]; while (peek(' | ')) { i += 3; parts.push(atom()) } return parts.length === 1 ? parts[0] : { kind: 'union', parts } }
+  // 括號開頭有兩種:函式 `(a: …) => …`、括起來的聯集 `('a' | 'b')[]`;看括號後面是不是「名稱:」或空參數
+  const arrayOf = () => {
+    let t
+    if (peek('(') && !/^\((?:\)|[A-Za-z_$][\w$]*\??: )/.test(text.slice(i))) { eat('('); t = union(); eat(')') } else t = atom()
+    while (peek('[]')) { i += 2; t = { kind: 'array', element: t } }
+    return t
+  }
+  const union = () => { const parts = [arrayOf()]; while (peek(' | ')) { i += 3; parts.push(arrayOf()) } return parts.length === 1 ? parts[0] : { kind: 'union', parts } }
   const t = atom()
   if (t.kind !== 'fn') throw new InstrumentError(`不是函式簽名:${text}`)
   return t.params
@@ -176,6 +184,7 @@ function samples(type) {
     case 'null': return [null]
     case 'lit': return [type.value]
     case 'union': return [...new Set(type.parts.flatMap(samples))]
+    case 'array': { const v = samples(type.element); return [[v[0]], [v[0], v.at(-1)]] }
     case 'object': {
       const base = Object.fromEntries(type.props.map((p) => [p.name, samples(p.type)[0]]))
       const out = [base]
@@ -199,6 +208,9 @@ function argSets(params) {
   })
   return sets
 }
+
+/** 週數是編號不是數量,四位數不加千分位(lib/i18n/README.md「帶參數的句子 = 函式」) */
+const WEEK_NUMBER_KEYS = [['calendar', 'weekNumber'], ['calendar', 'goToWeek'], ['date-grid', 'weekNumber']]
 
 /** (C) 與 (V):回傳 { red: { 列: [細節] }, counts } */
 function checkLabels(table, { labels }) {
@@ -228,6 +240,10 @@ function checkLabels(table, { labels }) {
         else if (CJK_RE.test(out)) add('V-fn', `${ck}.${key}(${args.map((a) => JSON.stringify(a)).join(', ')}) 含中文:${JSON.stringify(out)}`)
       }
     }
+  }
+  for (const [ck, key] of WEEK_NUMBER_KEYS) {
+    const out = labels[ck]?.[key]?.(1024)
+    if (typeof out !== 'string' || !/\b1024\b/u.test(out)) add('V-id', `${ck}.${key}(1024) 回 ${JSON.stringify(out)}(要寫 1024,不加逗號)`)
   }
   for (const [ck, group] of Object.entries(labels)) {
     for (const key of Object.keys(group ?? {})) if (!srcKeys.get(ck)?.has(key)) add('C-extra', `${ck}.${key} 原始碼沒有這個鍵(多寫的或鍵改名了)`)
@@ -337,15 +353,15 @@ function cjkHits(html) {
  * 量測墊片(不是突變;判定與每個突變都套):Radix 的 Portal 在伺服器端渲染時不輸出任何東西(掛上之後才建 portal),
  * Coachmark 的卡片(PopoverSurface)因此量不到。打包時把 popover.tsx 的 `PopoverPrimitive.Portal` 換成原地渲染的元件 ——
  * 只改「卡片掛在哪裡」,不改卡片裡的字與屬性。命中 0 處 = popover.tsx 改了寫法,墊片沒套上(儀器失效)。
- * DS 的浮層另外「打開的那一輪先不畫」(lib/overlay-portal.tsx NextPass,BL-911),等 layout effect 才畫;伺服器端渲染只跑一輪、不跑 effect,
- * 永遠畫不出來 → 換成第一輪就畫。找不到那一行 = NextPass 改了寫法(儀器失效)。
+ * DS 的浮層另外「打開的那一輪先不畫」(lib/overlay-portal.tsx Layer,BL-911),等 layout effect 才畫;伺服器端渲染只跑一輪、不跑 effect,
+ * 永遠畫不出來 → 換成第一輪就畫。找不到那一行 = Layer 改了寫法(儀器失效)。
  */
 const POPOVER = `${path.sep}components${path.sep}Popover${path.sep}popover.tsx`
 const OVERLAY_PORTAL = `${path.sep}lib${path.sep}overlay-portal.tsx`
 const NEXT_PASS_WAIT = 'const [ready, setReady] = React.useState(false)'
 function portalShim(p, src) {
   if (p.endsWith(OVERLAY_PORTAL)) {
-    if (src.split(NEXT_PASS_WAIT).length !== 2) throw new InstrumentError(`${SELFTEST_STALE_MARKER} overlay-portal.tsx 找不到 NextPass 的等待狀態 —— 量測墊片沒套上,Coachmark 量不到`)
+    if (src.split(NEXT_PASS_WAIT).length !== 2) throw new InstrumentError(`${SELFTEST_STALE_MARKER} overlay-portal.tsx 找不到 Layer 的等待狀態 —— 量測墊片沒套上,Coachmark 量不到`)
     return src.replace(NEXT_PASS_WAIT, NEXT_PASS_WAIT.replace('false', 'true'))
   }
   if (!p.endsWith(POPOVER)) return src
@@ -358,9 +374,12 @@ async function render(root, mutate) {
   const code = await bundleDsHarness({ root, harness: PROBE, harnessName: 'i18n-en-us-labels-probe.tsx', mutate: withShim, platform: 'node', format: 'cjs' })
   const dir = mkdtempSync(path.join(tmpdir(), 'i18n-en-us-labels-'))
   if (!dir || !existsSync(dir)) throw new InstrumentError('mkdtemp 失敗(回空)')
-  const file = path.join(dir, 'probe.cjs')
-  writeFileSync(file, code)
-  const run = spawnSync(process.execPath, [file], { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, NODE_PATH: path.join(REPO_ROOT, 'node_modules') } })
+  let run
+  try {
+    const file = path.join(dir, 'probe.cjs')
+    writeFileSync(file, code)
+    run = spawnSync(process.execPath, [file], { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, NODE_PATH: path.join(REPO_ROOT, 'node_modules') } })
+  } finally { rmSync(dir, { recursive: true, force: true }) }
   if (run.status !== 0) throw new InstrumentError(`探針執行失敗:${String(run.stderr).split('\n').find((l) => l.trim()) ?? '(沒有輸出)'}`)
   let out
   try { out = JSON.parse(run.stdout.trim()) } catch { throw new InstrumentError('探針沒有輸出 JSON') }
@@ -390,6 +409,7 @@ const ROWS = {
   'C-extra': '英文字表沒有原始碼不存在的鍵',
   'OP-AG': `篩選運算子英文 = 覆蓋表(${OP_TABLE})= 記錄的 AG Grid release-36.3.0 原文;AG Grid 沒有、DS 自補的只准 ${EXPECTED_OPERATOR_EXCEPTIONS.join(' / ')}`,
   'V-string': '字串鍵:非空、不含中文、型別對(字串)',
+  'V-id': '週數的鍵:四位數照寫 1024,不加千分位逗號(編號不是數量)',
   'V-fn': '函式鍵:依參數型別造樣本呼叫(複數兩面、可選參數給與不給)→ 非空字串、不含中文、型別對(函式)',
   'R-en': '包 <I18nProvider labels={EN_US_LABELS}> 渲染一批元件(英文資料)→ 畫面字與 aria-* / title / placeholder / alt 沒有中文(對照組不包 → 每個場景都有中文)',
 }
@@ -424,6 +444,7 @@ const MUTANTS = [
   { name: '運算子英文改一個字(不再是 AG Grid 原文)', mustRed: ['OP-AG'], make: enMut((s) => replaceOnce(s, /operatorStartsWith: 'begins with',/, "operatorStartsWith: 'starts with',")) },
   { name: '覆蓋表多一個沒核可的例外', mustRed: ['OP-AG'], make: opMut((s) => replaceOnce(s, /"text": "contains", "exception": null/, '"text": "contains", "exception": "AG Grid 沒有,DS 自己的字"')) },
   { name: '覆蓋表的字跟記錄的 AG Grid 原文不符', mustRed: ['OP-AG'], make: opMut((s) => replaceOnce(s, /"text": "is between", "exception": null/, '"text": "is in range", "exception": null')) },
+  { name: '週數多了千分位逗號', mustRed: ['V-id'], make: enMut((s) => replaceOnce(s, /goToWeek: \(week\) => `Week \$\{String\(week\)\}/, 'goToWeek: (week) => `Week ${n(week)}')) },
   { name: '複數那一面(n === 1)回中文', mustRed: ['V-fn'], make: enMut((s) => replaceOnce(s, /count === 1 \? 'tab' : 'tabs'/, "count === 1 ? '個' : 'tabs'")) },
   { name: '可選參數不給時回中文', mustRed: ['V-fn'], make: enMut((s) => replaceOnce(s, /\(name \? `Remove \$\{name\}` : 'Remove'\)/, "(name ? `Remove ${name}` : '移除')")) },
   {

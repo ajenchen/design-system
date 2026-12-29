@@ -66,6 +66,7 @@ ScrollArea 用 Radix 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、
 - **`vertical`**(預設)——垂直捲動(長清單、Sheet body)
 - **`horizontal`**——水平捲動(寬表格、Tag 溢出列)
 - **同時垂直 + 水平**——大型寬內容雙向(例:寬表格類 demo;wrapper `<ScrollArea>` 已內建一個 vertical `<ScrollBar>`,consumer 只需再渲染一個 `<ScrollBar orientation="horizontal">`)
+- **捲軸貼在外框的邊,捲動時不動(AI 推導,2026-12-27)**:`<ScrollBar>` 寫在內容的哪裡都一樣(直接放、包在 Fragment 或別的元件裡),一律畫到最近那一個 ScrollArea 的外框上,跟內建的直向捲軸並排;右到左的版面與直橫兩條同時在的角落照 Radix 讓開。
 
 ## 捲動區撐到邊界(留白放進捲動內容)
 
@@ -118,6 +119,7 @@ Radix primitive + 本 DS a11y 橋接:
   - `{0}`:要「不論捲不捲得動都是停點」。
   - `{-1}`:內容已有自帶 focusable + 鍵盤處理的元素(如 TimePicker `role="listbox"` `tabIndex={0}`)→ 消除「Viewport+內容雙 tab stop、焦點落 Viewport 時方向鍵觸發原生捲動非元件行為」;axe 由內部 focusable 內容滿足。
   - `{null}`:ScrollArea 被 `role="menu"` 等 ARIA composite 當純結構 wrapper、鍵盤與 focus 由其 item family own → 完全省略 viewport `tabindex`;`-1` 仍會留下 `div[tabindex]`,不能滿足 composite 的 required-children 結構。
+  - 放在滑過開的卡裡時不用傳:卡裡一律沒有 Tab 停點,由卡自己處理(`../HoverCard/hover-card.spec.md`「A11y 預設」)。
   - 依據:W3C ACT 規則「Scrollable content can be reached with sequential focus navigation」只適用捲動距離 > 0 的元素(<https://www.w3.org/WAI/standards-guidelines/act/rules/0ssw9k/> Applicability:「the element has a vertical scroll distance greater than the computed top or bottom padding of the element」);Chrome 132 起捲動容器在沒有可聚焦子元素時自動可聚焦(<https://developer.chrome.com/blog/keyboard-focusable-scrollers>:「scrollers are keyboard focusable by default if they have no keyboard focusable children」);Adrian Roselli 指出寫死的 tabindex 在區域還不會捲時就生效、讀屏多一段說明(<https://adrianroselli.com/2022/06/keyboard-only-scrolling-areas.html>)。
 - **Focus 可見**:聚焦的 Viewport 顯示 DS 焦點框(`focus-visible:focus-ring-inset`,往內 2px),非瀏覽器原生 focus ring(`scroll-area.tsx` Viewport 的 class)。框另在 Root 上疊一層與 Viewport 同形同大的框圖層(Root 裡的一個元素,Viewport 有焦點時才放進來,z 1,疊在 z 1 以內的捲動內容上面;不佔 Root 的 `::after`,使用端自己寫的 `after:` 照寫的位置畫;Viewport 自己不 `isolate`,放在捲動區裡的全螢幕層才蓋得過旁邊的面板),內容的 z 值在 1 以內時四邊每一點都畫得出來 —— 框只畫在 Viewport 自己身上時,捲動內容裡有定位的東西(DataTable 的格與黏頂表頭、`relative` 的列)畫在它上面,框缺一段(2026-12-16 BL-510;幾何不變,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」)。ScrollArea 本身有內距時,框圖層跟 Viewport 一樣退在內距裡,只看得到一圈
 - **Scrollbar 非 tab stop**:scrollbar thumb 不搶焦點,使用鍵盤的使用者透過 viewport 捲動(Radix 內建)
@@ -131,9 +133,11 @@ Radix primitive + 本 DS a11y 橋接:
 
 ## 邊界案例
 
+**外框不跟著捲(AI 推導,2026-12-27)**:捲動盒(Viewport)自己是定位基準(`relative`),內容裡絕對定位的東西都由它框住、跟著內容捲,Root 裡沒有東西可以捲。少了這一格,絕對定位的隱藏文字會算在 Root 的範圍裡,而 Root 的 `overflow-hidden` 使用者捲不動、程式捲得動:表單驗證把欄位捲進畫面會連外框一起捲走,標題列跟著不見。不改用 `overflow-clip`:捲在外面的字會被無障礙檢查當成看得到、判不出對比。
+
 - **Dark mode**:`--scrollbar-thumb` / `--scrollbar-thumb-hover`(resolves to `--border` / `--border-hover`)自動由 semantic token 切換,無自訂 palette,詳見 `color.spec.md`
-- **但 DataTable 的原生捲軸不吃這組 token(2026-09-12 釐清)**:`data-table.css` 在 Chromium 上把
-  `scrollbar-color` 重設回 `auto`,所以 Chrome / Edge 的捲軸配色**完全由 `color-scheme` 決定**。
+- **但 DataTable 的原生捲軸不吃這組 token(2026-09-12 釐清)**:`data-table.css` 的
+  `scrollbar-color` 一律是 `auto`,所以 Chrome / Edge 的捲軸配色**完全由 `color-scheme` 決定**。
   Firefox 原本還吃這組 token(深色滑塊灰階 100、軌道半透明),2026-12-23 起同樣是 `auto`(使用者:「我看mac上的dark mode thumb 是白的，但你的成品是黑的」),
   閘 `scripts/gates/browser/data-table-scrollbar-color.mjs` S4 / S5。
   `tokens/color/semantic.css` 在 `:root, [data-theme]` 宣告 `color-scheme: light`、

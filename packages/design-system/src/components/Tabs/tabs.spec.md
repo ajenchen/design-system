@@ -83,7 +83,9 @@ Tabs 用於在**同一個上下文底下切換平行的視圖**——每個 tab 
 
 ## 內部結構
 
-**Root 是可收縮的 flex container**(2026-09-12):`Tabs` Root 帶 `flex min-h-0 data-[orientation=horizontal]:flex-col data-[orientation=vertical]:flex-row`。Dialog / Sheet 這種高度受限的容器靠「header/footer `shrink-0` + Body `flex-1 min-h-0`」讓 body 內捲(`dialog.spec.md`「內容溢出走 body 捲動」),中間只要夾一層不能收縮的 wrapper,內容就會整包頂出容器;Root 自己可收縮,consumer 不必加 class。不受限的容器裡幾何不變(basis 仍是內容高度)。
+**Root 是可收縮的 flex container**(2026-09-12):`Tabs` Root 帶 `flex min-h-0`,分頁列在上、內容在下(直式還沒做,收到 `orientation="vertical"` 也當橫的:畫面、讀屏說的方向、方向鍵都跟橫的一樣【AI 推導 2026-12-28】)。Dialog / Sheet 這種高度受限的容器靠「header/footer `shrink-0` + Body `flex-1 min-h-0`」讓 body 內捲(`dialog.spec.md`「內容溢出走 body 捲動」),中間只要夾一層不能收縮的 wrapper,內容就會整包頂出容器;Root 自己可收縮,consumer 不必加 class。不受限的容器裡幾何不變(basis 仍是內容高度)。
+
+**跟別的東西排在一起**(跟標題同一排、靠右、置中、直排靠一側、格線):`scroll` / `menu` 整組照分到的寬排、不凸出外層,放不下就捲動或收進選單;`none`(預設)不會捲,整組維持全部分頁的寬,放不下照「Overflow 模式」不處理 —— 會跟別的東西同一排、可能放不下時用 `scroll` 或 `menu`。底下的內容比較寬時(例:寬表),整組最窄照內容:要它跟著縮,會捲的兩種在 `Tabs` 寫 `min-w-0 max-w-full`,寬的內容自己捲;`none` 不要這樣寫,分頁會蓋到旁邊。同一排誰先讓照 `../../patterns/action-bar/action-bar.spec.md`「七、空間不足時的降級」:旁邊寫 `flex-1` 加下限的(標題、搜尋框)先縮到下限,分頁才讓;依內容寬的跟分頁照比例一起讓。要分頁填滿剩下的寬,`Tabs` 寫 `flex-1`、旁邊的標題就不要也撐開;兩邊都撐開會平分這一排,分頁會提早要捲【AI 推導 2026-12-27】。閘 `scripts/gates/browser/overflow-reveal-selected-invariant.mjs`(`beside` 組)。
 
 ```
 TabsList ─┬─ [role=tablist] ─┬─ TabsTrigger  [startIcon?] [label] [suffix?: badge? + endIcon?]
@@ -104,9 +106,10 @@ TabsContent ← 對應被選中的 trigger
 
 `inlineAction` 的規則:
 
-- **放在 tablist 外**:portal 到 `TabsList` 的 overlay 層(`role=tablist` 之外的 sibling),照 trigger 的量測座標定位在 trigger 右緣預留的 paddingRight 區(none / scroll / menu 都一樣);原因是下面的 ARIA 鐵律。代價:鍵盤 Tab 序 = 全部 tab 之後才到 action【AI 推導】。
-- **看得到整顆才畫**:可視範圍 = overlay 與 trigger 所有 overflow-clipping ancestors 的交集。trigger 完全不相交時不 render action；部分相交時僅在 canonical trailing action slot 完整可見才 render。**禁 clamp** action 到 viewport 內，否則會侵入 label/suffix 並破壞 8px content→action gap。consumer `style` 可合併其他 key,不可覆寫那段 padding 預留。
+- **放在 tablist 外**:portal 到 `TabsList` 的 overlay 層(`role=tablist` 之外的 sibling),照 trigger 的量測座標定位在 trigger 右緣預留的 paddingRight 區(none / scroll / menu 都一樣);分頁被推開就跟著走(別的分頁變寬、增減、換順序,或間距跟著密度換,BL-1307);原因是下面的 ARIA 鐵律。代價:鍵盤 Tab 序 = 全部 tab 之後才到 action【AI 推導】。
+- **看得到整顆才畫**:可視範圍 = overlay 與分頁列自己的捲動容器(scroll / menu 模式)的交集。更外層的容器(頁面主內容區的捲動等)不算:action 就畫在它們裡面,由瀏覽器連分頁一起裁切 —— 分頁露出一半,action 也露出一半,露出來的部分點得到【AI 推導】(BL-1319;原本連外層一起算,外層捲 1px 就整顆消失,分頁列從視窗外露出來也不會回來)。在分頁列自己的捲動容器裡,trigger 完全不相交時不 render action；部分相交時僅在 canonical trailing action slot 完整可見才 render。**禁 clamp** action 到 viewport 內，否則會侵入 label/suffix 並破壞 8px content→action gap。consumer `style` 可合併其他 key,不可覆寫那段 padding 預留。
 - **指標在 `inlineAction` 上時,分頁保留自己的 hover 字色(`foreground`)、action 再亮自己那一層**;停用的分頁仍是 `fg-disabled`。依據:user 2026-09-25 對可點卡片裡的按鈕選『卡片保留、按鈕再亮一層 (Recommended)』,套到 Tabs 是【AI 推導】。
+- **分頁包了右鍵選單時,在 action 上按右鍵也開分頁的右鍵選單**,位置同按在分頁上(規則住 `../ContextMenu/context-menu.spec.md`「結構」)【AI 推導】。
 - **只有 action 本身接指標**:action 只有 icon 高、外層 span 與 trigger 同高,span `pointer-events-none`、action `pointer-events-auto`。上下多出的兩塊落回 trigger,點了切分頁,不會「看到亮起來卻點不到」(`../../../ds-canonical/references/hit-area-canonical.md`)。
 
 **⚠️ ARIA required-children 鐵律(所有 composite widget 適用)**:`role=tablist` / `listbox` / `menu` / `radiogroup` / `tree` 只能擁有規定的子角色(例:`tablist` 只允許 `tab`,[來源](https://github.com/w3c/aria/blob/f894ef467d1b68b5879fd7b92d362e233843e7c8/index.html#L1177-L1182)、[來源](https://github.com/w3c/aria/blob/f894ef467d1b68b5879fd7b92d362e233843e7c8/index.html#L10496-L10497))。要在「格子」旁塞獨立互動元素(action / dropdown trigger)時,**必 portal 出容器 DOM 子樹 + 量測定位**;`aria-owns` 不可行(axe 計 DOM-owned 子代)。
@@ -124,6 +127,25 @@ Tabs trigger = **item-layout 橫向變體 + Button 高度系統**。對標 item-
 
 ---
 
+## 切走再切回,內容留不留
+
+**由產品決定,預設不留**:切走的那一頁會卸掉,切回來從頭開始(捲到最上面、沒存的輸入不見)。要留就在那一個 `TabsContent` 寫 `forceMount` 加 `data-[state=inactive]:hidden`:內容還在、只是藏起來,捲到哪、打到一半的字都在。
+
+**例外:裡面有圖表或滑桿**,藏法改成 `content-visibility: hidden` 加 `visibility: hidden`,並留著原本的寬、不佔位(例:`position: absolute`、左右貼齊,疊在同一個位置)【AI 推導 2026-12-27】。`hidden` 就是 `display: none`,裡面每一個東西的大小會變成 0,切回來要再量一次:圖表從頭長一次、滑桿的握把第一格偏 2px;換成這個寫法,切回來第一格就跟切走前一樣(2026-12-27 在瀏覽器裡逐格量)。web.dev 把單頁 app 切換畫面列為這個寫法的用途(<https://web.dev/articles/content-visibility>),MDN 同樣說它會保留畫面狀態(<https://developer.mozilla.org/en-US/docs/Web/CSS/content-visibility>)。
+
+| 留 | 不留(預設) |
+|---|---|
+| app 的主分頁、長清單、填到一半的表單 | 內容每次都要重抓的 |
+
+適用情境是【AI 推導】。留著的每一頁會一直在背景(照樣重畫、照樣佔記憶體),所以逐頁決定,不要整組都留。
+
+別家的預設分兩邊:
+
+- **不留**:Radix(DS 用的底層;<https://unpkg.com/@radix-ui/react-tabs@1.2.6/dist/index.mjs>,L184)、MUI Lab(<https://unpkg.com/@mui/lab@9.0.0-beta.11/TabPanel/TabPanel.js>,L56)、Base UI(<https://unpkg.com/@base-ui/react@1.10.0/tabs/panel/TabsPanel.d.ts>,L34)
+- **留**:Ant(<https://unpkg.com/@rc-component/tabs@2.1.0/es/TabPanelList/index.js>,L47)、Mantine(<https://unpkg.com/@mantine/core@9.9.2/lib/components/Tabs/Tabs.d.ts>,L38)
+
+DS 跟底層一樣:沒說要留就卸掉,不會有看不見的頁一直在背景跑【AI 推導】。
+
 ## Variant
 
 **Tabs 目前只有一種視覺**：底線標示型（underline indicator）。
@@ -139,8 +161,8 @@ Tabs 有三種尺寸,**高度由 `--tab-height-*` token 控制**,隨 `data-densi
 | Size | md density | lg density | 字體 | 何時用 | 世界級對照 |
 |------|-----------|-----------|------|--------|-----------|
 | `sm` ★ cva default(2026-05-17 從 md 改 sm)| 32 | 40 | `text-body` (14) | **預設 use case**:所有 header 內 tabs(overlay header / chrome header / Dialog / Sidebar / dense toolbar),以及主內容區裡的 tabs(user 2026-12-22「10-019主內容預設用sm」)| Ant Design verbatim:「**small size could be used in Modal**」(`ant.design/components/tabs`)|
-| `md` | 40 | 48 | `text-body` (14) | **Future tier — 目前無 recommended use case**;新 consumer 必先諮詢 DS owner | 保留這一檔、不作新用例預設(user 2026-11-17 留言「我認為要保留，md有可能會用在主內容區內吧？」:保留是定案,主內容區 2026-12-22 定為用 `sm`,不是 `md` 的用途;出處見 `../../patterns/header-canonical/header-canonical.spec.md` Rule W5) |
-| `lg` | 48 | 56 | `text-body-lg` (16) | **獨立 tabs 直接取代 chrome header 用**(tab 高度 = `--chrome-header-height` 像素相等,48/56)— page-level workspace 主導覽 | Ant verbatim:「**Large size tabs are usually used in page header**」(`ant.design/components/tabs`)|
+| `md` | 40 | 48 | `text-body` (14) | **Future tier — 目前無 recommended use case**;新 consumer 必先諮詢 DS owner | 保留這一檔、不作新用例預設;主內容區用 `sm`,不是 `md` 的用途。依據與原話 → `../../patterns/header-canonical/header-canonical.spec.md` Rule W5「保留 md」 |
+| `lg` | 48 | 56 | `text-body-lg` (16) | **獨立 tabs 直接取代 chrome header 用**(tab 高度 = `--chrome-header-height` 像素相等,48/56;整列含底線也是這個高)— page-level workspace 主導覽 | Ant verbatim:「**Large size tabs are usually used in page header**」(`ant.design/components/tabs`)|
 
 lg 為什麼等於標頭高、md 為什麼留著不用、預設為什麼是 sm → `patterns/header-canonical/header-canonical.spec.md` W3 / W5 / W6,這裡只列表。
 
@@ -202,10 +224,10 @@ Tabs 是 navigation container，不是 form control。field-height 的 scale（2
 | 與捲動區的距離 | 與最後一個分頁的字相距 `--layout-space-loose`(md 16 / lg 24,同分頁之間的字距),在 header `tabsSlot` 裡也一樣(`header-canonical.spec.md` W2)。menu 模式那一份 loose 放在捲動內容尾端、捲動區撐到鈕的左緣(下方「溢出模式的捲動區撐到邊」);scroll / none 模式鈕離捲動區(none = tablist)一份 loose |
 | 尺寸 | 建議 `Button variant="text" size="sm" iconOnly`(⌄ 那一顆;內容是產品的,DS 不強制) |
 | 最少右留白 | 右邊不另加留白;scroll / menu 放不下、留在右端時右緣 = 分頁列的內容邊(同 ⌄):獨立使用 = 父容器的內距邊;在 header `tabsSlot` 裡 = header 邊往內 `--layout-space-loose`(md 16 / lg 24),不貼 header 邊 |
-| 垂直 | 讓出最底那 1px 分隔線列,與分頁文字同一條中線(同 ⌄) |
+| 垂直 | 讓出最底那 1px 分隔線列,與分頁文字同一條中線(同 ⌄);`lg` 的分頁蓋在那一列上,所以不讓 |
 | 分隔線 | 延伸到它底下、右端達邊緣(「TabsList 容器寬度」);有尾端插槽時三種模式的灰線都由 `TabsOverflowBaseline` 畫,TabsList border 只留透明列給選中底線 |
 
-**溢出狀態**:`endContent` 寫成函式時拿到 `{ overflowing }` —— scroll / menu = 捲動區可捲(左右箭頭 / ⌄ 出現的同一個條件),none = 分頁列(含插槽)超出 TabsList 的寬。放不下時要不要收起由產品決定,**DS 不寫死互斥**;DS 範例照下游產品的設計(放得下「+」、放不下只剩 ⌄,⌄ 面板底部另有新增入口)。兩顆同時出現時順序 **[尾端插槽][⌄]**(user 同一則:「add 其實就是跟下拉箭頭類似樣式的操作然後按照規則擺在下拉箭頭左側」)。回傳 null 就整個不畫(外框的左邊留白不會單獨留著)。
+**溢出狀態**:`endContent` 寫成函式時拿到 `{ overflowing }` —— scroll / menu = 捲動區可捲(左右箭頭 / ⌄ 出現的同一個條件),none = 分頁列(含插槽)超出 TabsList 的寬。三種都照「放得下」的樣子(沒有 ⌄、插槽照畫)判,跟現在畫了什麼無關:同一個寬只有一種結果,收掉插槽不會讓它又變成放得下(BL-1335)。放不下時要不要收起由產品決定,**DS 不寫死互斥**;DS 範例照下游產品的設計(放得下「+」、放不下只剩 ⌄,⌄ 面板底部另有新增入口)。兩顆同時出現時順序 **[尾端插槽][⌄]**(user 同一則:「add 其實就是跟下拉箭頭類似樣式的操作然後按照規則擺在下拉箭頭左側」)。回傳 null 就整個不畫(外框的左邊留白不會單獨留著)。
 
 **收放不跳動**【AI 推導】:收起時換上的 ⌄ 與它同寬,捲動區可用寬不變,不會在放得下 / 放不下之間來回;內容比 ⌄ 寬的插槽收放會在臨界寬度來回跳,所以建議同一個樣式。none 模式沒有 ⌄ 接手,收放必然來回跳 —— 要收放請用 menu 模式。
 
@@ -230,8 +252,8 @@ Tabs 是 navigation container，不是 form control。field-height 的 scale（2
 | 拖哪裡 | 整個分頁(沒有把手;同 TreeView 整列可拖、游標照舊手形)。按下就選中(Radix 在按下時切分頁),移動 8px(`DRAG_ACTIVATION_DISTANCE_PX`)才算開始拖曳 —— 點一下照舊只切分頁 |
 | 放下位置提示 | 其他分頁即時讓出位置(`horizontalListSortingStrategy`),被拖的分頁跟著指標、半透明(`dragSourceStyle`);同 DataTable 工具面板的可排序清單 |
 | 鍵盤 | 焦點在分頁上按 **Ctrl+Shift+Page Up** 往左移一格、**Ctrl+Shift+Page Down** 往右移一格,每按一下立即生效(反向鍵即 undo;到頭不動),焦點與選中留在被搬的分頁。兩種 `activationMode` 同一組鍵。Enter / 空白鍵留給分頁的啟用(APG「Space or Enter: Activates the tab if it was not activated automatically on focus.」,[tabs-pattern.html](https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/tabs/tabs-pattern.html#L82)),所以不用 dnd-kit 的抓取模式,同 TreeView 走自建鍵盤分支(`drag-canonical.md`「情境 → 鍵位」分頁列) |
-| 讀屏 | 每個可拖的分頁多一段操作說明「按 Ctrl+Shift+Page Up 把分頁往左移,按 Ctrl+Shift+Page Down 往右移。」(`aria-describedby`,字經 I18nProvider `drag-announcements.tabListInstructions`;分頁的 `role="tab"` 與 roving tabindex 不動 —— dnd-kit 的 `role="button"` / `aria-roledescription` 不掛);每次移動念「已移動分頁『名稱』,第 n 項,共 m 項」,指標拖起念「已提起分頁『名稱』,拖到要放的位置後放開,按 Esc 取消」(分頁列沒有鍵盤抓取模式,不教方向鍵 / 空白鍵 / Enter;`drag-announcements.pickedUpPointer`),經過別的分頁念「移到『名稱』之前 / 之後」,永不念 `value`(`lib/drag-announcements.ts`,種類 `'tab'`、`sortable`、`keyboard: 'tab-list'`) |
-| Esc | 指標拖曳中只取消拖曳(外層 Dialog / Popover 不關;`useDragAccessibility().escapeLayer`) |
+| 讀屏 | 每個可拖的分頁多一段操作說明「按 Ctrl+Shift+Page Up 把分頁往左移，按 Ctrl+Shift+Page Down 往右移。」(`aria-describedby`,字經 I18nProvider `drag-announcements.tabListInstructions`;分頁的 `role="tab"` 與 roving tabindex 不動 —— dnd-kit 的 `role="button"` / `aria-roledescription` 不掛);每次移動念「已移動分頁『名稱』，第 n 項，共 m 項」,指標拖起念「已提起分頁『名稱』，拖到要放的位置後放開，按 Esc 取消」(分頁列沒有鍵盤抓取模式,不教方向鍵 / 空白鍵 / Enter;`drag-announcements.pickedUpPointer`),經過別的分頁念「移到『名稱』之前 / 之後」,永不念 `value`(`lib/drag-announcements.ts`,種類 `'tab'`、`sortable`、`keyboard: 'tab-list'`) |
+| Esc | 指標拖曳中只取消拖曳(外層 Dialog / Popover 不關) |
 | 停用的分頁 | 不能拖、沒有操作說明;其他分頁可以排到它前後 |
 | 溢出(scroll / menu) | 指標拖到捲動區邊緣,捲動區自己捲(dnd-kit `DndContext` 內建 `autoScroll`:指標進到捲動容器邊緣 20% 就捲);鍵盤移動後被搬的分頁捲到看得見 |
 | `inlineAction` | 跟著分頁移動(位移一變就重算位置) |
@@ -279,7 +301,7 @@ Tabs 是 navigation container，不是 form control。field-height 的 scale（2
 
 **結果**:平常畫面(未聚焦)字、徽章、底線、action 的位置與長度跟沒有這 4px 時**一個像素都不差**;只有鍵盤聚焦時框離字 2px。框放不下時由元件改自己的尺寸,不另外發明框的畫法【AI 推導】;最接近的原文是 `focus-canonical.md`「那是設計問題不是幾何問題,單獨處理」。
 
-**為什麼框內緣要離字至少 2px**:WCAG 沒有「框不能壓到元件自己的字」這一條,依據是 user 2026-09-23 在日期格焦點框 C / D 兩案之間選 D 的理由:「我會想要選D,因為 c的白線幾乎要切到文字了，你覺得呢？」(`ds-canonical/references/focus-sources.md`「這條規則的來源總帳(M36)」逐字);D 案每邊淨空 2px,與全域焦點框的縫同一個 token `--stack-gap`。Atlassian 的分頁同樣是內距 + 底線貼字寬 + 整排往外借(8px,[來源](https://cdn.jsdelivr.net/npm/@atlaskit/tabs@21.3.1/dist/esm/components/tab-list.compiled.css));本 DS 只取框 2 + 縫 2 = 4px,因為往外借的寬度、捲動容器外推、滑過範圍多出的寬度都跟著它變大。【AI 推導】
+**為什麼框內緣要離字至少 2px**:WCAG 沒有「框不能壓到元件自己的字」這一條,依據是 user 2026-09-23 在日期格焦點框 C / D 兩案之間選 D 的理由:線不要貼到字(原話見 `ds-canonical/references/focus-sources.md`「這條規則的來源總帳(M36)」);D 案每邊淨空 2px,與全域焦點框的縫同一個 token `--stack-gap`。Atlassian 的分頁同樣是內距 + 底線貼字寬 + 整排往外借(8px,[來源](https://cdn.jsdelivr.net/npm/@atlaskit/tabs@21.3.1/dist/esm/components/tab-list.compiled.css));本 DS 只取框 2 + 縫 2 = 4px,因為往外借的寬度、捲動容器外推、滑過範圍多出的寬度都跟著它變大。【AI 推導】
 
 **來源**:user 2026-11-26 在畫面確認卡 E13 選了「A:零位移補內距(推薦)」;4px 的拆法、借位、溢出模式的外推與 `inlineAction` 退位是【AI 推導】。**閘**:`scripts/gates/browser/focus-indicator-invariants.mjs` F7(框內緣到字 ≥ `--stack-gap`、溢出模式第一個 tab 的框不被切、平常畫面不變)。
 
@@ -329,6 +351,8 @@ TabsList 底部有 1px gray border(`border-divider`,neutral-4),selected trigger 
 
 **溢出模式同一條原則、灰線換人畫**(2026-11-17):scroll / menu 模式的灰線由捲動容器外那一條畫(理由見「TabsList 容器寬度」段),選中底線疊在 TabsList 那 1px 透明列上、繪製順序在灰線之後,2px 主色不會被蓋掉下半。閘:`scripts/gates/browser/header-tabs-slot-invariants.mjs` W1-選中底線。
 
+**停用又選中的灰底線上下同色**(2026-12-27【AI 推導】):這條底線是半透明的 `--border`,下半疊在 1px 灰線上會比上半重(深色灰階 99 對 71、淺色 197 對 217;主色不透明,沒有這個問題)。下半 1px 畫淡一點,疊完等於上半 —— 跟 SegmentedControl、FieldControlGroup 共用的那條線同一種做法:只調顏色,不用遮罩、不換成不透明的 `--border-opaque`(在卡片上會比別的框暗)。算法見 `tabs.tsx`;閘:`scripts/gates/browser/agent-message-overflow-invariant.mjs` J 段。
+
 **色 token = `--divider`(neutral-4)而非 `--border`(neutral-5)**(2026-05-18 改 per user verbatim「我認為應該把 tabs 的下底線統一改成是 divider 色吧?」+「做」approval):tabs 進 header 時底線就是 chrome separator,要跟 Dialog / Sheet / Popover / Sidebar header 的 `border-b border-divider` 同色,不同會視覺斷裂(`color.spec.md`「T-junction connectivity 原則」);2px primary 疊在 1px divider 上對比仍清楚。
 
 ---
@@ -368,7 +392,7 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 - **被換掉那一頁的內容會卸載**,正在填的東西會消失。內容不能丟的情境請由產品自己控制(傳 `value`),先存或先問再換。
 - **焦點**:原本在停用的那個分頁、在它的內容、或在內容打開而跟著收掉的浮層裡 → 移到換到的分頁,讀屏會念它(分頁放在對話框、側板裡也一樣);焦點在別處 → 不搶,也不另外播報。產品自己控制時,產品換了 `value` 才照同一條接;沒換的不動。
 - **不會自己換回去**:原本那一頁恢復可用後,停在換到的那一頁。
-- **不在範圍**:沒給 `defaultValue` 照舊什麼都沒選;目前的分頁整個被移除時照舊,DS 不替產品選。
+- **不在範圍**:沒給 `defaultValue` 照舊什麼都沒選;目前的分頁整個被移除,見「A11y 預設」的「刪掉分頁」。
 - 分頁包在產品自己的元件裡一樣會換;但一開始就停用時,停用那一頁的內容會先掛載再卸載(畫面看不到,它的 effect 會跑)。
 
 **出處**(各家發佈的 npm 套件原始碼;[W3C APG Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) 沒有寫這個情況):
@@ -376,19 +400,20 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 | 誰 | 一開始就停用 | 選中之後才停用 |
 |---|---|---|
 | WordPress `TabPanel`([@wordpress/components 45.2.1 原始碼](https://unpkg.com/@wordpress/components@45.2.1/src/tab-panel/index.tsx),註解「Handle the currently selected tab becoming disabled.」那一段) | 換到第一個可用的 | **換到第一個可用的**,會通知產品 |
+| Base UI([@base-ui/react 1.10.0 原始碼](https://unpkg.com/@base-ui/react@1.10.0/tabs/root/TabsRoot.mjs)第 143–213 行) | 指定的預設頁停用時刻意留著(註解「An explicit defaultValue can intentionally point at a disabled tab on mount.」);沒指定預設頁時,選第一個可用的 | **換到第一個可用的**,會通知產品;受控時不替產品選 |
 | WordPress `Tabs`(同一個套件,較新) | 沒指定預設頁時,選第一個可用的 | 不換。[27.6.0 的原始碼](https://unpkg.com/@wordpress/components@27.6.0/src/tabs/index.tsx)有同一句註解那一段:會換,受控時不替產品選;45.2.1 已拿掉 |
 | React Stately 3.52.0 [`useTabListState` 原始碼](https://unpkg.com/react-stately@3.52.0/dist/private/tabs/useTabListState.js) | 沒指定預設頁時,選第一個可用的 | 不換 |
 | Ariakit 0.4.19 [`tab-store` 原始碼](https://unpkg.com/@ariakit/core@0.4.19/esm/tab/tab-store.js) | 沒指定預設頁時,選第一個可用的 | 不換 |
 | Radix Tabs(本元件的底) | 不處理 | 不換 |
 
-「選中之後才停用就換」查到的只有 WordPress 一家,不是各家一致;採用它的依據是上面那三點。
+「選中之後才停用就換」查到 WordPress `TabPanel` 與 Base UI([原始碼](https://unpkg.com/@base-ui/react@1.10.0/tabs/root/TabsRoot.mjs))兩家,不是各家一致;指定的預設頁一開始就停用時,Base UI 刻意留著,跟本元件不同。採用的依據是上面那三點。
 
 **同類元件**:
 
 | 哪裡 | 有沒有同樣的問題 |
 |---|---|
 | ⌄ 面板、尾端插槽、AppShell 右側面板與 Dialog 標頭裡的分頁 | 都是這一個元件,一起修好 |
-| 直式分頁(`orientation="vertical"`) | 同一個元件,一起修好 |
+| 直式分頁 | 還沒做,收到也當橫的(「內部結構」) |
 | Calendar 的檢視切換 | 沒有:`view` 停用時 Calendar 自己改畫預設檢視,並提醒 |
 | SegmentedControl | 不自動換:它的值會進表單或篩選條件,替使用者改值會送出沒選過的東西。要切整塊畫面用 Tabs |
 | AI agent 面板、DataTable | 沒有自己的分頁;產品放進去的是 Tabs |
@@ -460,6 +485,14 @@ Tabs anatomy 採 DS 標準結構:
 - 開了拖曳排序(`enableReorder`)時:Ctrl+Shift+Page Up / Page Down — 把焦點所在的分頁往左 / 往右移一格(上面幾個鍵不變;見「拖曳排序」)
 
 **Focus**:Tabs 為內嵌導覽,不困住焦點(無 focus trap);Radix `tabs` primitive 以 roving tabindex 管理 tab 之間的鍵盤移動(整組 tabs 為單一 tab stop)。選中 tab 與 TabsContent 各有 focus-visible 焦點框(tab 內描邊 `focus-ring-inset`,TabsContent 走全域外描邊;幾何見 `focus-canonical.md`「框怎麼畫」;2026-09-09 兩處訂正的舊寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
+
+**浮層關掉還回來的焦點不切換分頁**【AI 推導】:在沒選中的分頁上按右鍵,用 `Esc`、選單項或捲動關掉,或關掉從選單開的對話框,焦點照規則還給那顆分頁(`../ContextMenu/context-menu.spec.md`「A11y 預設」),選中的不變、不發 `onValueChange`。之後從那顆分頁開始,`←` / `→` 照平常切換,`Enter` / 空白鍵選它;`Tab` 離開再回來停在選中的那一顆(滑鼠點過分頁或它開的選單之後也一樣)。刪掉的是**沒選中的**分頁(從選單、「✕」,或關掉選單後按 `Delete`),焦點接到隔壁,選中的一樣不變;刪掉的正是選中的那一顆,照下一段。
+
+**刪掉分頁**【AI 推導】:
+- **選中的換到哪**:選中的分頁原本在、後來被拿掉,產品沒有同時改選別的 → 選隔壁(下一顆能用的,沒有就上一顆;整批換成另一組分頁、隔壁也不在了,就選第一顆能用的),不管焦點在哪,手動切換(`activationMode="manual"`)也一樣,內容不會空白。`onValueChange` 通知一次;產品自己控制(傳 `value`)時換不換由產品。拿掉的是沒選中的 → 不換。**產品在自己的 effect 裡才改選別頁**:最後照產品的,但會先通知一次隔壁。要省掉那一次,在拿掉它的同一次更新裡改 `value`。
+- **不選的兩種**:當時一顆都不剩(整排清空再填回來,例:重新載入)、選中的那一顆還沒載入。
+- **焦點**:分頁被拿掉時焦點在它、它的 `inlineAction`(「⋯」、「✕」)、它的內容,或從這些地方開的浮層裡 → 接到下一顆分頁,沒有下一顆就上一顆(`../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」);在別處 → 不搶。晚一點才拿掉(等伺服器回應)也一樣,產品不用自己叫 `focusAfterCollectionRemoval`;同一刻拿掉而且叫了,就照它的落點。
+- **前例**:React Aria([Tabs](https://react-aria.adobe.com/Tabs))的 `useTabListState` 在選中的那一顆從清單裡不見時也自己選別的、不看焦點([@react-stately/tabs 3.8.0 原始碼](https://unpkg.com/@react-stately/tabs@3.8.0/src/useTabListState.ts)第 43–52 行,註解「Ensure a tab is always selected (in case no selected key was specified or if selected item was deleted from collection)」)。不同的兩點:它選第一個能用的,這裡選隔壁(跟焦點接到同一顆);它受控時不替產品選,這裡會通知。
 
 **驗證**:Tabs 元件**自身結構** axe 0 critical(nested-interactive + aria-required-children 皆已修,2026-07-18 實測);逐一 activate 每個 trigger 後,其 `aria-controls` 必解析到同 value 的已掛載 `TabsContent` panel。
 **非-Tabs-結構例外**:story 內 demo 內容的 color-contrast / DataTable 巢狀(appshell story)非 Tabs 元件 own,屬各自 owner;trigger ↔ panel 的 IDREF 完整性則是 Tabs composition contract,不得列為外部例外。

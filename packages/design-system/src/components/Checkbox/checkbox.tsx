@@ -1,22 +1,54 @@
 import * as React from "react"
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox"
-import type { VariantProps } from "class-variance-authority"
+import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 import type { FieldMode, FieldVariant } from "@/design-system/components/Field/field-types"
-import { fieldFramelessValueProps, useFieldContext, useFieldControlIdentity, useFieldSurface, useOwnFieldLabelId, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
-import { useControllable } from "@/design-system/hooks/use-controllable"
-import { fieldWrapperStyles, ReadonlyFormValue } from "@/design-system/components/Field/field-wrapper"
+import { fieldFramelessValueProps, fieldStateAria, lockClick, useFieldContext, useFieldControlIdentity, useFieldSurface, useOwnFieldLabelId, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
 import { SelectionItem } from "@/design-system/components/SelectionControl/selection-item"
 import type { RowTextKind } from "@/design-system/patterns/element-anatomy/item-anatomy"
-import { BooleanValueIcon, useBooleanValueLabel } from "@/design-system/components/SelectionControl/boolean-value"
+import { booleanViewValue, readonlyBooleanField, useBooleanControl, useBooleanValueLabel } from "@/design-system/components/SelectionControl/boolean-value"
 import type { LucideIcon } from "lucide-react"
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { CheckboxGroupContext } from "./checkbox-group"
 import type { CategoricalHue } from "@/design-system/tokens/categorical-color"
-import { CHECKBOX_INDICATOR_CLASS, CheckboxGlyphs, checkboxBoxClass, checkboxVariants, coloredCheckboxVars } from "./checkbox-box"
-import { useComposedRefs } from "@/design-system/lib/compose-refs"
+import { CHECKBOX_BOX_CLASS, CHECKBOX_BOX_SIZE, CHECKBOX_INDICATOR_CLASS, COLORED_CHECKBOX_CLASS, CheckboxGlyphs, coloredCheckboxVars } from "./checkbox-box"
 import { hasSlotContent } from '@/design-system/lib/slot-content'
+
+// ── Variants ────────────────────────────────────────────────────────────────
+// 靜止與停用住 `checkbox-box.tsx`(選單列裡的狀態指示共用);這裡加上只有真的勾選框會遇到的滑過與唯讀。
+
+const checkboxVariants = cva(
+  [
+    ...CHECKBOX_BOX_CLASS,
+    'hover:border-border-hover',
+    'data-[state=checked]:hover:bg-primary-hover data-[state=checked]:hover:border-primary-hover',
+    'data-[state=indeterminate]:hover:bg-primary-hover data-[state=indeterminate]:hover:border-primary-hover',
+    'disabled:hover:border-transparent',
+    // readOnly：鎖定互動但維持 checked/unchecked 視覺
+    'data-[readonly=true]:pointer-events-none data-[readonly=true]:cursor-default',
+    // readOnly × hover:每個勾選狀態釘在**自己的**靜止值,不升 hover 階(checkbox.spec.md「狀態」表 readonly 列)。
+    // pointer-events-none 擋不住:指標停在 SelectionItem 的 <label for> 上時,HTML 讓被標記的控件一起進入 :hover。
+    // 原本只有一條 「data-[readonly=true]:hover:border-border」:bg 沒釘、已勾選的框與它同特異度且排在後面 → 滑過 label
+    // 仍轉 primary-hover;而且 border-border 是「未勾選」的靜止值,就算贏了也會把已勾選的框變灰。
+    // 寫法同本檔 disabled 守衛(`disabled:hover:border-transparent`)與 switch.tsx 的 `disabled:data-[state=…]:hover:`。
+    // `enabled:`:readOnly 與 disabled 同時成立時靜止外觀本來就是 disabled,hover 交給 disabled 自己的規則,這裡不搶。
+    'data-[readonly=true]:enabled:data-[state=unchecked]:hover:border-border',
+    'data-[readonly=true]:enabled:data-[state=checked]:hover:border-primary',
+    'data-[readonly=true]:enabled:data-[state=indeterminate]:hover:border-primary',
+  ],
+  { variants: { size: CHECKBOX_BOX_SIZE }, defaultVariants: { size: 'md' } }
+)
+
+/** 類別色的滑過與唯讀(靜止那幾條 = `COLORED_CHECKBOX_CLASS`;說明見該檔「類別色」段) */
+const COLORED_CHECKBOX_LIVE_CLASS = [
+  'hover:border-[color:var(--checkbox-accent-hover)]',
+  'data-[state=checked]:hover:bg-[var(--checkbox-accent-hover)] data-[state=checked]:hover:border-[color:var(--checkbox-accent-hover)]',
+  'data-[state=indeterminate]:hover:bg-[var(--checkbox-accent-hover)] data-[state=indeterminate]:hover:border-[color:var(--checkbox-accent-hover)]',
+  'data-[readonly=true]:enabled:data-[state=unchecked]:hover:border-[color:var(--checkbox-accent)]',
+  'data-[readonly=true]:enabled:data-[state=checked]:hover:bg-[var(--checkbox-accent)] data-[readonly=true]:enabled:data-[state=checked]:hover:border-[color:var(--checkbox-accent)]',
+  'data-[readonly=true]:enabled:data-[state=indeterminate]:hover:bg-[var(--checkbox-accent)] data-[readonly=true]:enabled:data-[state=indeterminate]:hover:border-[color:var(--checkbox-accent)]',
+]
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -61,7 +93,7 @@ export interface CheckboxProps
   /**
    * Field mode(2026-05-05 Phase B3 align):
    *   edit     — 一般可互動 checkbox(預設)
-   *   view     — **純展示**:渲染 Check / X icon(true=勾 / false=叉,無互動 primitive、無 input chrome);
+   *   view     — **純展示**:渲染 Check / X icon(true=勾 / false=叉,無互動 primitive、無 input chrome),CheckboxGroup 裡連選項名稱一起畫;
    *              DataTable boolean cell 同一場景。取代既有 BooleanDisplay。
    *   readonly — 同 readOnly prop:checkbox 視覺保留 + 鎖互動 + a11y readonly signal
    *   disabled — 同 disabled prop:降色 + 鎖互動
@@ -150,22 +182,18 @@ const Checkbox = React.forwardRef<
     //      solo in Field(binary toggle)才沿用 Field 的 id 讓 FieldLabel htmlFor 生效(同一格的第二個控件用自己的,見下方 inputId)。
     const generatedId = React.useId()
 
-    // Field 的錯誤與必填(field.spec.md「驗證與 aria 屬性」)。只在成立時帶 key:明寫 undefined 會蓋掉 Radix 由 required 算出的 aria-required。
     // 群組裡的選項不帶必填 —— 必填是整組的,每格各帶會變成「每一項都要勾」(同 agent-panel.tsx 複選題)
-    const fieldStateAria: React.AriaAttributes = {
-      ...(fieldCtx?.invalid ? { 'aria-invalid': true, 'aria-errormessage': fieldCtx.errorId } : {}),
-      ...(fieldCtx?.required && !insideGroup ? { 'aria-required': true } : {}),
-    }
+    const stateAria = fieldStateAria(fieldCtx, !insideGroup && fieldCtx?.required)
 
     // 2026-06-08 SSOT cascade:disabled + mode 經 resolver hook(原 raw prop → <Field disabled>/<Field mode="view"> 漏 cascade)
     const resolvedDisabled = useResolvedFieldDisabled(disabled)
     const resolvedMode = useResolvedFieldMode({ mode, disabled, readOnly })
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
-    const identity = useFieldControlIdentity({ id: idProp ?? (insideGroup ? generatedId : undefined), ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
+    const identity = useFieldControlIdentity({ id: idProp ?? (insideGroup ? generatedId : undefined), ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view' && !insideGroup)
     const inputId = identity.id ?? generatedId
     // mode='disabled'(如 DataTable disabled cell 直傳)必須落到真 disabled chrome —
     // 2026-06-12 修:原本只看 resolvedDisabled(prop/fieldCtx),mode='disabled' 無人消費
-    // → disabled boolean cell 渲出可 focus 的正常外觀 checkbox(違 field-controls.spec L286)
+    // → disabled boolean cell 渲出可 focus 的正常外觀 checkbox(停用要看得出來、停不住焦點)
     const effectiveDisabled = resolvedDisabled || resolvedMode === 'disabled'
     // 明寫 mode="edit" 又寫 readOnly / disabled:照窄的那個鎖住(field-controls.spec.md「原生屬性與 mode」);兩個都寫是停用。
     const effectiveReadOnly = resolvedMode === 'readonly' || (readOnly && resolvedMode === 'edit' && !effectiveDisabled)
@@ -186,96 +214,61 @@ const Checkbox = React.forwardRef<
 
     // ── Resolved checked SSOT(controlled / uncontrolled dual-mode,2026-07-17 d26i0)──────────
     // 對齊 Input / Textarea 既有做法(useControllable 內部
-    // resolved value + form.reset bridge)。修 view / readonly 分支原各自讀 raw prop 導致「uncontrolled
+    // resolved value + useFormReset)。修 view / readonly 分支原各自讀 raw prop 導致「uncontrolled
     // 切 mode 丟失目前值」的 dual-mode 缺口。controlled(傳 checked)時 useControllable 純 passthrough,
     // edit 行為 Δ=0。
-    const isControlled = checkedProp !== undefined
     // view 態的讀屏字(是 / 否)經 I18nProvider `boolean-value`(hook 必在 view early return 之前)
     const booleanValueLabel = useBooleanValueLabel()
-    const [resolvedChecked, setResolvedChecked] = useControllable<boolean | 'indeterminate'>({
-      value: checkedProp,
-      defaultValue: defaultCheckedProp ?? false,
-    })
+    const { value: resolvedChecked, change, ref: setRef } = useBooleanControl<boolean | 'indeterminate'>({ checked: checkedProp, defaultChecked: defaultCheckedProp ?? false, onCheckedChange, mode: resolvedMode, form, ref })
 
-    // form.reset() bridge(uncontrolled only):wrapper 取得 controllable 主導後,HTML 標準 reset 不發
-    // 變更事件 → 手動把 resolvedChecked 歸位 defaultChecked(對齊 input.tsx 同名 bridge)。keyed on
-    // resolvedMode:切回 edit 重掛 native Root 時 effect 重跑補掛 listener;view / readonly(Root
-    // unmount)時 innerRef 為 null → early return 不掛。
-    const innerRef = React.useRef<HTMLButtonElement | null>(null)
-    React.useEffect(() => {
-      if (isControlled) return
-      const form = innerRef.current?.form
-      if (!form) return
-      const handleReset = () => setResolvedChecked(defaultCheckedProp ?? false)
-      form.addEventListener('reset', handleReset)
-      return () => form.removeEventListener('reset', handleReset)
-    }, [isControlled, resolvedMode, defaultCheckedProp, setResolvedChecked])
-    // innerRef 供 reset bridge 取 form,同時轉發 forwardRef ref。
-    const setRef = useComposedRefs<HTMLButtonElement>(innerRef, ref)
+    // 帶名稱的那一列:可以改、唯讀、停用、群組裡的檢視都是這一份,只換前面那一格。檢視沒有控件可以點,不給 controlId
+    const optionRow = (control: React.ReactNode, name: React.ReactNode, controlId?: string) => (
+      <SelectionItem
+        control={control}
+        label={name}
+        description={effectiveDescription}
+        icon={icon}
+        avatar={avatar}
+        readingMode={readingMode}
+        htmlFor={controlId}
+        disabled={controlId !== undefined && effectiveDisabled}
+        size={sizeKey}
+      />
+    )
 
     // ── mode='view'(下移至所有 hooks 之後,per #35 Rules of Hooks)──────────
     // 純展示模式:無互動 primitive、渲染 Check / X / Minus icon(true=勾 / false=叉 / 部分勾選=橫槓,中性 foreground 色)。
     // boolean 值展示符號 SSOT = SelectionControl/boolean-value.tsx(勾/叉 icon + 中性色 + M22 世界級對照)。取代 BooleanDisplay。
     if (resolvedMode === 'view') {
-      // a11y(2026-07-17 d10i2):BooleanValueIcon 帶 aria-hidden → 裸 span 在 a11y tree 無名,
-      // 布林值對螢幕閱讀器完全消失。給 view 容器 role="img" + aria-label 承載值語意;consumer 若自帶 aria-label 則優先。
-      const consumerLabel = (restDomProps as { 'aria-label'?: string })['aria-label']
-      const viewAriaLabel = consumerLabel ?? booleanValueLabel(resolvedChecked)
-      // Field 裡:欄位標籤 + 值(aria-labelledby 指回自己 = 接上自己的 aria-label)→「已同意條款 是」。
-      // 群組裡的選項不接:欄位標籤是整組的名字,已由群組帶
-      const namedByField = shouldSuppressLabel && consumerLabel == null && ownFieldLabelId != null
-      const viewId = idProp ?? (namedByField ? generatedId : undefined)
-      return (
-        <span
-          {...(namedByField ? { 'aria-labelledby': `${ownFieldLabelId} ${viewId}` } : {})}
-          {...restDomProps}
-          id={viewId}
-          // 沒有框的值:單獨放進 Field 時掛記號,水平排閱讀情境由 Field 內縮到框內字線(field.spec.md「閱讀情境」);
-          // CheckboxGroup 裡的選項不掛(那是一組選項列,不是這一欄的值)
-          {...fieldFramelessValueProps(framelessInField)}
-          ref={ref as React.Ref<HTMLSpanElement>}
-          role="img"
-          aria-label={viewAriaLabel}
-          className="inline-flex"
-        >
-          <BooleanValueIcon checked={resolvedChecked} size={sizeKey} />
-        </span>
-      )
+      const viewLabel = booleanValueLabel(resolvedChecked)
+      // 群組裡的選項連名稱一起畫(checkbox.spec.md「`mode` prop」);值接在名稱後面念(「電子郵件 是」),圖示自己不念,名稱才不會念兩次
+      const namedOption = insideGroup && hasSlotContent(effectiveLabel)
+      const valueInName = namedOption && restDomProps['aria-label'] == null
+      const valueEl = booleanViewValue({
+        checked: resolvedChecked,
+        size: sizeKey,
+        rest: restDomProps,
+        label: viewLabel,
+        id: idProp,
+        ownId: generatedId,
+        // 群組裡的選項不接:欄位標籤是整組的名字,已由群組帶
+        fieldLabelId: shouldSuppressLabel ? ownFieldLabelId : null,
+        // CheckboxGroup 裡的選項不掛(那是一組選項列,不是這一欄的值)
+        frameless: framelessInField,
+        valueInName,
+        ref: ref as React.Ref<HTMLSpanElement>,
+        // 群組裡:格子跟方框一樣大、圖示置中,圖示與名稱就跟唯讀的方框與名稱同一個位置
+        className: cn(namedOption && ['items-center justify-center', CHECKBOX_BOX_SIZE[sizeKey]]),
+      })
+      if (!namedOption) return valueEl
+      return optionRow(valueEl, valueInName ? <>{effectiveLabel}<span className="sr-only"> {viewLabel}</span></> : effectiveLabel)
     }
 
-    // ── mode='readonly' in Field(2026-06-12 起「灰框 + 勾/叉」,AI 推導;2026-07-09 ✓/— glyph → Check/X icon)─
-    // Field 內 readonly boolean = readonly 灰框 chrome + view 同款值語言(勾/叉 icon)。
-    // 灰框消費 fieldWrapperStyles 同一 cva = 與 Input readonly 字面同源(SSOT,改一處全動)。
-    // 理由:同一張 readonly 表單裡文字控件有 bg-readonly 灰框鎖定訊號,boolean 保留全彩
-    // 控件會誤導「仍可操作」。
+    // ── mode='readonly' in Field:灰框 + 勾/叉(SelectionControl/boolean-value.tsx readonlyBooleanField)──
     // Scope:僅 Field 內且無 inline label(FieldLabel 接管 label 的表單欄位場景);
     // standalone readOnly(settings list / SelectionItem row)維持原樣鎖互動不變。
     if (effectiveReadOnly && insideField && !hasSlotContent(effectiveLabel)) {
-      const boxSize = sizeKey
-      return (
-        <div
-          {...fieldStateAria}
-          aria-describedby={fieldCtx?.descriptionId}
-          {...(restDomProps as React.HTMLAttributes<HTMLDivElement>)}
-          ref={ref as React.Ref<HTMLDivElement>}
-          id={inputId}
-          role="checkbox"
-          aria-checked={resolvedChecked === 'indeterminate' ? 'mixed' : resolvedChecked}
-          aria-readonly="true"
-          aria-labelledby={identity.labelledBy}
-          data-readonly="true"
-          // Field 家族控件宿主標記(同 Input / Select 等 wrapper):唯讀焦點只認鍵盤的判斷靠它認出「這是唯讀欄位」(lib/pointer-focus-guard.ts isInReadonlyField)
-          data-field-mode="readonly"
-          tabIndex={0}
-          className={cn(
-            fieldWrapperStyles({ size: boxSize, mode: 'readonly', variant: 'default' }),
-            className,
-          )}
-        >
-          <BooleanValueIcon checked={resolvedChecked} size={boxSize} />
-          {resolvedChecked === true && <ReadonlyFormValue mode="readonly" disabled={effectiveDisabled} name={name} form={form} value={String(value ?? 'on')} />}
-        </div>
-      )
+      return readonlyBooleanField({ role: 'checkbox', checked: resolvedChecked, size: sizeKey, rest: { ...stateAria, ...restDomProps }, describedBy: fieldCtx?.descriptionId, ref: ref as React.Ref<HTMLDivElement>, id: inputId, 'aria-labelledby': identity.labelledBy, className, disabled: effectiveDisabled, name, form, value })
     }
 
     const rootEl = (
@@ -288,35 +281,21 @@ const Checkbox = React.forwardRef<
         // defaultChecked)toggle 後切 mode(view / readonly)仍保留目前值。controlled(傳 checked)
         // 時 useControllable 純 passthrough,edit 行為 Δ=0。
         checked={resolvedChecked}
-        onCheckedChange={(next) => {
-          setResolvedChecked(next)
-          onCheckedChange?.(next)
-        }}
+        onCheckedChange={change}
         aria-readonly={effectiveReadOnly || undefined}
         data-readonly={effectiveReadOnly || undefined}
         tabIndex={effectiveReadOnly ? -1 : undefined}
         // 群組裡的選項不接欄位標籤:它是整組的名字,已由群組帶
         aria-labelledby={insideGroup ? undefined : identity.inputLabelledBy}
         aria-describedby={fieldCtx?.descriptionId}
-        {...fieldStateAria}
-        className={cn(checkboxBoxClass(sizeKey, color), className)}
+        {...stateAria}
+        className={cn(checkboxVariants({ size: sizeKey }), color && [COLORED_CHECKBOX_CLASS, COLORED_CHECKBOX_LIVE_CLASS], className)}
         // 沒有框的值:單獨放進 Field 時掛記號(同上方 view 分支;CheckboxGroup 裡的選項不掛)
         {...fieldFramelessValueProps(framelessInField)}
         {...props}
         // 類別色的三個變數(consumer 自己的 style 照併、排在後面)
         style={color ? { ...coloredCheckboxVars(color), ...props.style } : props.style}
-        // 2026-07-05 D4 修:readOnly 鎖互動補 label 繞道 — <label htmlFor> 的 synthetic click
-        // 不是 pointer event,cva pointer-events-none 攔不到,點 label 文字仍 toggle。
-        // preventDefault 讓 Radix composeEventHandlers(checkForDefaultPrevented)跳過內部 toggle;
-        // 必列在 {...props} 之後才不被 consumer onClick 覆蓋(readOnly 時 consumer onClick 一併鎖,
-        // 與 pointer-events-none 擋直接點擊的行為一致)。
-        onClick={(event) => {
-          if (effectiveReadOnly) {
-            event.preventDefault()
-            return
-          }
-          props.onClick?.(event)
-        }}
+        onClick={lockClick(effectiveReadOnly, props.onClick)}
       >
         {/* 圖示切換走 Radix data-state(CSS),非 props.checked(JS)—— uncontrolled
             defaultChecked="indeterminate" 時 props.checked=undefined,JS 判斷會錯渲 Check;
@@ -331,19 +310,7 @@ const Checkbox = React.forwardRef<
     if (!hasSlotContent(effectiveLabel)) return rootEl
 
     // 有 label → 透過 SelectionItem 包裝（control 在左、label+description 在右）
-    return (
-      <SelectionItem
-        control={rootEl}
-        label={effectiveLabel}
-        description={effectiveDescription}
-        icon={icon}
-        avatar={avatar}
-        readingMode={readingMode}
-        htmlFor={inputId}
-        disabled={effectiveDisabled}
-        size={sizeKey}
-      />
-    )
+    return optionRow(rootEl, effectiveLabel, inputId)
   }
 )
 Checkbox.displayName = CheckboxPrimitive.Root.displayName

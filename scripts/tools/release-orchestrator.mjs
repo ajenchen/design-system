@@ -1046,6 +1046,9 @@ export function consentedPreviewCommit({ statuses, recordedAt, pullRequestNumber
     : { sha: null, noPreviewBeforeConsent: true, reason: `PR #${pullRequestNumber} 在你說「發版」(${recordedAt})之前沒有成功的預覽 —— 那時看不到這份工作` }
 }
 
+/** 說話當下 = 對過紀錄的那一則的時間(手動落地的記下時間可能晚很多,BL-698);沒有就用記下時間。兩者取早的 */
+const consentSaidAt = (pending) => Date.parse(pending.promptProvenance?.at) < Date.parse(pending.recordedAt) ? pending.promptProvenance.at : pending.recordedAt
+
 /** 純函式:把待綁定收據綁成 current.json 的內容。回 { bound, receipt | reason }。 */
 export function bindPendingReleaseConsent({ pending, pullRequest, branch = null, statuses, preview, digestFor = productContentDigest, now = new Date() } = {}) {
   if (!pending || pending.binding !== 'pending') return { bound: false, reason: '沒有待綁定的同意' }
@@ -1056,10 +1059,7 @@ export function bindPendingReleaseConsent({ pending, pullRequest, branch = null,
   const provenance = consentProvenanceGate(pending)
   if (!provenance.ok) return { bound: false, reason: provenance.reason }
   if (!pullRequest?.number || pullRequest.state !== 'OPEN') return { bound: false, reason: '讀不到這份工作唯一的開啟中 PR' }
-  // 說話當下 = 對過紀錄的那一則的時間(手動落地的記下時間可能晚很多,BL-698);沒有就用記下時間。兩者取早的
-  const matchedAt = pending.promptProvenance?.at
-  const saidAt = Date.parse(matchedAt) < Date.parse(pending.recordedAt) ? matchedAt : pending.recordedAt
-  let selection = consentedPreviewCommit({ statuses, recordedAt: saidAt, pullRequestNumber: pullRequest.number, preview })
+  let selection = consentedPreviewCommit({ statuses, recordedAt: consentSaidAt(pending), pullRequestNumber: pullRequest.number, preview })
   let consentBase = 'preview'
   // BL-458 規格核對必修 2:user 在 main 上事先說「發版」、那時這份工作還沒有成功的預覽 → 綁說話當下 main 的內容
   // (待綁定收據落地時記下的 mainHeadSha)。改前這一格回「不綁」,事先同意永遠綁不上;改後同意那一版 = 那時 main 的內容,
@@ -1110,20 +1110,33 @@ export function applyBoundReleaseConsent(receipt) {
   return receipt
 }
 
-/** 讀這個 PR 所有 commit 的狀態歷史(綁定才需要;status 唯讀報告不呼叫)。讀不到 → throw,由呼叫端當成綁不上。 */
-function pullRequestPreviewStatuses(repository, number) {
-  const commits = []
-  for (let page = 1; page <= 3; page += 1) {
-    const rows = ghJson(['api', `repos/${repository}/pulls/${number}/commits?per_page=100&page=${page}`])
+/**
+ * 讀這個 PR 的 commit 的狀態歷史(綁定才需要;status 唯讀報告不呼叫)。讀不到 → throw,由呼叫端當成綁不上。
+ * GitHub 列 PR 的 commit 只給最早的 250 個(https://docs.github.com/en/rest/pulls/pulls#list-commits-on-a-pull-request);
+ * 超過的改用本機 git 列,從最新的往回讀,讀到使用者說話當下的那一版(`found`)就停 —— 只看最早的 250 個會綁到使用者沒在看的舊版(BL-1075)。
+ */
+export function pullRequestPreviewStatuses({ repository, number, found, readJson = path => ghJson(['api', path]), readShas = localCommitShas }) {
+  const pull = readJson(`repos/${repository}/pulls/${number}`), total = Number(pull?.commits)
+  invariant(Number.isInteger(total), `cannot read the commit count of ${repository}#${number}`)
+  const overCap = total > GITHUB_SQUASH_DEFAULT_COMMIT_CAP
+  let commits = []
+  if (overCap) {
+    const read = readShas({ baseSha: pull.base?.sha, headSha: pull.head?.sha, repository })
+    invariant(read.ok, `PR 有 ${total} 個 commit,GitHub 只列得出最早的 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個,要用本機 git 列,但讀不到:${read.reason}`)
+    invariant(read.shas.length === total, `本機列出 ${read.shas.length} 個 commit,PR 有 ${total} 個,對不上`)
+    commits = read.shas
+  } else for (let page = 1; page <= 3; page += 1) {
+    const rows = readJson(`repos/${repository}/pulls/${number}/commits?per_page=100&page=${page}`)
     invariant(Array.isArray(rows), `cannot read commits of ${repository}#${number}`)
     commits.push(...rows.map(row => row?.sha).filter(Boolean))
     if (rows.length < 100) break
   }
   const statuses = []
   for (const sha of commits) {
-    const rows = ghJson(['api', `repos/${repository}/commits/${sha}/statuses?per_page=100`])
+    const rows = readJson(`repos/${repository}/commits/${sha}/statuses?per_page=100`)
     invariant(Array.isArray(rows), `cannot read commit statuses of ${sha}`)
     for (const row of rows) statuses.push({ sha, context: row?.context, state: row?.state, created_at: row?.created_at, target_url: row?.target_url })
+    if (overCap && found(statuses)) break
   }
   return statuses
 }
@@ -1133,7 +1146,11 @@ function bindPendingConsentForObservation(workflow, observation) {
   if (!pending) return { bound: false, reason: '沒有待綁定的同意' }
   let statuses
   try {
-    statuses = pullRequestPreviewStatuses(observation.repository, observation.pullRequest?.number)
+    const number = observation.pullRequest?.number
+    statuses = pullRequestPreviewStatuses({
+      repository: observation.repository, number,
+      found: rows => consentedPreviewCommit({ statuses: rows, recordedAt: consentSaidAt(pending), pullRequestNumber: number, preview: workflow.automation?.preview }).sha,
+    })
   } catch (error) {
     if (error instanceof HumanBoundaryError) throw error
     return { bound: false, reason: `讀不到 PR 的預覽狀態(${error instanceof Error ? error.message : error})—— 不綁` }
@@ -2159,10 +2176,10 @@ export function squashMessageFor(pull, headSha, readCommitMessages, repository =
   const skips = read.ok && read.messages.some((message) => withoutSkipMarkers(message) !== message)
   // 沒超過上限也只有 repo 設定是 COMMIT_MESSAGES 時 GitHub 才會串;設定被改成別的(BLANK / PR_BODY)就自己串(BL-476)。設定讀不到(沒有權限)= 照 GitHub 預設。
   // 說明裡有「跳過」的字樣也自己串(GitHub 會原樣帶進主線);本機讀不到說明(別的 repo 的 PR)就照 GitHub 預設
-  if (!overCap && !skips && (!setting || setting === 'COMMIT_MESSAGES')) return { ok: true, fields: {} }
+  if (!overCap && !skips && (!setting || setting === 'COMMIT_MESSAGES')) return { ok: true, fields: {}, ...(read.ok ? {} : { unchecked: read.reason }) }
   const why = overCap ? `超過 GitHub squash 說明的 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個上限`
     : skips ? '有 commit 說明帶著「跳過 CI / 部署」的字樣' : `repo 的 squash 說明設定是 ${setting}、不是 COMMIT_MESSAGES`
-  if (!read.ok) return { ok: false, reason: `PR 有 ${total} 個 commit,${why},要用本機 git 串出完整說明,但讀不到:${read.reason} —— 不合併` }
+  if (!read.ok) return { ok: false, reason: `PR 有 ${total} 個 commit,${why},要用本機 git 串出完整說明,但讀不到:${read.reason}${overCap ? `;或把 PR 拆到 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個 commit 以下` : ''} —— 不合併` }
   if (read.messages.length !== total) return { ok: false, reason: `本機串出 ${read.messages.length} 則 commit 說明,PR 有 ${total} 個 commit,對不上 —— 不合併` }
   const messages = read.messages.map((message) => withoutSkipMarkers(message).trimEnd())
   const every = messages.map((message) => `* ${message}`).join('\n\n')
@@ -2188,14 +2205,25 @@ export function squashMessageFor(pull, headSha, readCommitMessages, repository =
  * 下游範本 / workspace 的鏈式 PR 也走 gh-shim pr merge,它們的 commit 本機 git 讀不到,git fetch 也補不到,
  * 所以先比 repo、直接說清楚,不叫人去 fetch(2026-12-13 PR 192 規格核對非必修 ⑥)。
  */
-export function localCommitMessages({ baseSha, headSha, repository = null, cwd = ROOT, localRepository = releaseRepository() }) {
+export function localCommitMessages(range) {
+  const read = localCommitLog(['--reverse', '--format=%B%x00'], range)
+  return read.ok ? { ok: true, messages: read.text.split('\0').map((message) => message.trim()).filter(Boolean) } : read
+}
+
+/** 本機 git 列 base..head 的 commit 編號,由新到舊;讀不到的理由同上 */
+export function localCommitShas(range) {
+  const read = localCommitLog(['--format=%H'], range)
+  return read.ok ? { ok: true, shas: read.text.split('\n').filter(Boolean) } : read
+}
+
+function localCommitLog(args, { baseSha, headSha, repository = null, cwd = ROOT, localRepository = releaseRepository() }) {
   if (!/^[0-9a-f]{40}$/.test(String(baseSha)) || !/^[0-9a-f]{40}$/.test(String(headSha))) return { ok: false, reason: `base / head 不是 40 碼 commit(${baseSha} / ${headSha})` }
   if (repository && localRepository && repository.toLowerCase() !== localRepository.toLowerCase()) {
-    return { ok: false, reason: `這個 PR 在 ${repository},本機這份 git 是 ${localRepository} 的 clone,讀不到別的 repo 的 commit(git fetch 也補不到);要在 ${repository} 的 clone 裡串說明,或把 PR 拆到 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個 commit 以下` }
+    return { ok: false, reason: `這個 PR 在 ${repository},本機這份 git 是 ${localRepository} 的 clone,讀不到別的 repo 的 commit(git fetch 也補不到);要在 ${repository} 的 clone 裡跑` }
   }
-  const result = spawnSync('git', ['log', '--reverse', '--format=%B%x00', `${baseSha}..${headSha}`], { cwd, encoding: 'utf8', maxBuffer: GIT_OUTPUT_MAX_BYTES })
+  const result = spawnSync('git', ['log', ...args, `${baseSha}..${headSha}`], { cwd, encoding: 'utf8', maxBuffer: GIT_OUTPUT_MAX_BYTES })
   if (result.status !== 0) return { ok: false, reason: `${(result.stderr || `git log 結束碼 ${result.status}`).trim().split('\n')[0]}(本機缺這段 commit:先 git fetch 再重跑)` }
-  return { ok: true, messages: result.stdout.split('\0').map((message) => message.trim()).filter(Boolean) }
+  return { ok: true, text: result.stdout }
 }
 
 /**
@@ -2385,6 +2413,8 @@ export function ghShim(args, { allowFailure = false, input = null, transport = c
     if (repo && !setting) process.stderr.write(`讀不到 ${repository} 的合併說明設定,當成 GitHub 預設(帶全部 commit 說明)合併;合併後讀回說明有沒有齊\n`)
     const squash = squashMessageFor(pull, matchHead || pull.head?.sha, readCommitMessages, repository, setting)
     if (!squash.ok) throw new Error(`${label}: ${squash.reason}`)
+    // 讀不到說明就照 GitHub 預設合併,帶著「跳過」字樣也看不出來 → 照實印出來(BL-1075)
+    if (squash.unchecked) process.stderr.write(`沒檢查「跳過 CI / 部署」的字樣:讀不到 commit 說明(${squash.unchecked})。照 GitHub 預設合併;說明裡有這種字樣的話,主線的 CI 或部署會整次不跑\n`)
     // 草稿 PR 是 pr-checks 步驟的常態(canonical:建立／更新唯一 PR **draft**,user 看過預覽說「發版」才合併),
     // 所以合併前先轉正式。REST 沒有這個端點,只有 GraphQL mutation(gh pr ready 走的也是它)。
     // 2026-09-16 錨:user 說「發版」、receipt 已落地,merge 卻被 HTTP 405「Pull Request is still a draft」擋住。
@@ -3214,6 +3244,14 @@ function parseCronField(field, [min, max]) {
   return values
 }
 
+/** 每一條 cron 前後兩次都隔一週以上、而且只有一條;算不出 → false(照平常的次數判) */
+export function runsWeeklyOrLess(crons) {
+  if (crons.length !== 1) return false
+  const first = nextCronFire(crons[0], new Date())
+  const second = first && nextCronFire(crons[0], first)
+  return Boolean(second) && second - first >= 7 * 24 * 60 * 60 * 1000
+}
+
 /**
  * 一條 cron(POSIX 五欄、UTC —— GitHub Actions schedule 的語法)在 `after` 之後的下一次觸發時間。
  * 只支援數字、`*`、範圍、清單、間隔;其餘寫法(名稱、`@daily` 等)回 null,呼叫端一律講「算不出」,不猜。
@@ -3367,6 +3405,7 @@ export function classifyScheduledMonitor({ workflow, runs, queryProven = null, g
   const base = {
     verdict: 'unknown', kind: null, detail: '', url: null, latest: null, inProgress: null, lastGreen: null,
     nonGreenStreak: null, nonGreenStreakIsLowerBound: false, nextDue: null, overdue: null, failedJobs: null, jobs: null,
+    weekly: runsWeeklyOrLess(crons),
   }
   const metaReadable = meta && (meta.code === 404 || (meta.code >= 200 && meta.code < 300))
   const notRegistered = 'GitHub 上沒有這支 workflow(本地有;排程只在預設分支生效,可能還沒合併進去)'
@@ -3732,7 +3771,7 @@ export function formatScheduledMonitorLines(readout) {
   const monitors = Object.values(readout?.monitors || {})
   const tally = { green: 0, red: 0, unknown: 0 }
   for (const item of monitors) tally[Object.hasOwn(tally, item.verdict) ? item.verdict : 'unknown'] += 1
-  const lines = [`   排程監看(紅一次不擋;連續 2 次沒綠又沒有未結待辦點名 → release:auto 合併前停,見下方防線健康;清單由 .github/workflows 裡宣告 schedule 的 workflow 機械列出,共 ${monitors.length} 支):` +
+  const lines = [`   排程監看(紅一次不擋,一週以上才跑一次的除外;連續 2 次沒綠又沒有未結待辦點名 → release:auto 合併前停,見下方防線健康;清單由 .github/workflows 裡宣告 schedule 的 workflow 機械列出,共 ${monitors.length} 支):` +
     `🔴 ${tally.red} 紅 · ⚠️ ${tally.unknown} 不明 · ⓘ ${tally.green} 綠`]
   if (!listing.ok) lines.push(`   ⚠️ 監看清單不完整(量具):${listing.reason}`)
   else if (!monitors.length) lines.push(`   ⓘ 掃了 ${listing.scanned} 支 workflow,沒有任何一支宣告 schedule(原文也沒有 cron:)`)

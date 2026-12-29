@@ -5,8 +5,13 @@ import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useRes
 import { fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { useControllable } from '@/design-system/hooks/use-controllable'
+import { usePick } from '@/design-system/hooks/use-pick'
+import { useFormReset } from '@/design-system/hooks/use-form-reset'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { formatCount } from '@/design-system/lib/format-count'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 
 /**
  * Rating — 星星評分元件
@@ -108,7 +113,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     }
     const fieldCtx = useFieldContext()  // 保留:aria-labelledby 用 fieldCtx.labelId
     const { t } = useI18n()
-    const valueText = t('rating', 'valueText', (value: number, max: number) => `${formatCount(value)} 星,共 ${formatCount(max)} 星`)
+    const valueText = t('rating', 'valueText', (value: number, max: number) => `${formatCount(value)} 星，共 ${formatCount(max)} 星`)
     // 2026-06-08 SSOT:<Field disabled> cascade(原 isInteractive 只看 local disabled prop)
     const disabled = useResolvedFieldDisabled(disabledProp)
     // <Field mode="readonly" / "view"> cascade(view 2026-12-22 補):Rating 兩種的呈現 = 唯讀精簡版「★ 數值」
@@ -122,17 +127,23 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     // Rating 在表格格子裡要跟表格(rating.spec.md「Size」:使用時機 = 跟所在容器)。閘 scripts/tools/rating-field-size-invariant.mjs(meta test scripts/tests/tools/test-rating-field-size-invariant.mjs)。
     // size="xs" 2026-09-27 退役,型別不收;執行期轉 sm 的相容映射 2026-11-15 拿掉(0.x 相容政策,props-naming.md「相容政策」)。
     const size = useResolvedFieldSize<RatingSize>(sizeProp)
-    const [internalValue, setInternalValue] = React.useState(defaultValue)
+    const [currentValue, putValue, putBack] = useControllable<number>({ value, defaultValue, onChange })
+    const setValue = usePick<number>(currentValue, putValue)
+    const innerRef = React.useRef<HTMLDivElement | null>(null)
+    useFormReset(innerRef, value !== undefined ? null : () => { putBack(defaultValue) }, readOnly)
+    const setRef = useComposedRefs<HTMLDivElement>(innerRef, ref)
     const [hoverValue, setHoverValue] = React.useState<number | null>(null)
     const valueTextId = React.useId()
-    const isControlled = value !== undefined
-    const currentValue = isControlled ? value : internalValue
     // 可以點的評分只有整顆:外部給小數時四捨五入成整顆,畫面、鍵盤起點、讀屏念的值三者同一個數
     // (否則 4.7 按 ← 會變 3.7、讀屏念 3.7 卻畫 4 顆)
     const wholeValue = Math.max(0, Math.min(max, Math.round(currentValue)))
     const displayValue = hoverValue ?? wholeValue
     const iconPx = SIZE_PX[size]
     const isInteractive = !readOnly && !disabled && !loading
+    // 不能點了就沒有預覽(唯讀那一支沒有接「滑鼠離開」,留著的話之後變回可以點,滑鼠不在也畫舊的那一顆)
+    if (!isInteractive && hoverValue !== null) setHoverValue(null)
+    // 剛用點的清回沒評:滑鼠還在那一顆上動,也不把預覽畫回來,才看得到空星
+    const justCleared = React.useRef(false)
 
     // ── 唯讀 = 精簡版「★ 4.7 (12,843)」────────────────────────────────────────
     // 世界級:Fluent 2 把唯讀拆成 RatingDisplay,`compact`「Renders a single filled star, with the value
@@ -146,7 +157,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
       const shown = Math.max(0, Math.min(max, currentValue))
       return (
         <div
-          ref={ref}
+          ref={setRef}
           role="img"
           data-size={size}
           // Field 內:名稱 = 欄位標籤 + 數值(role=img 的子內容讀屏不念,只指標籤會只聽到「滿意度」聽不到分數);
@@ -175,33 +186,26 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
       )
     }
 
-    const setValue = (v: number) => {
-      if (!isControlled) setInternalValue(v)
-      onChange?.(v)
-    }
-
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (!isInteractive) return
+      if (!isInteractive || hasModifier(e)) return
       // 必填的評過就不能退回沒評,最低停在 1;選填可以退到 0
       const lowest = fieldCtx?.required && wholeValue > 0 ? 1 : 0
       const step = 1 // 只有整顆(rating.spec.md「Interactive vs ReadOnly」)
-      // Full ARIA slider pattern(WAI-ARIA):Arrow / Home / End 支援 — D4 UX audit 2026-04-22
-      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      // 滑鼠停在星上時按鍵:最後一次操作的說了算,收掉滑鼠的預覽;滑鼠再動才畫回來(rating.spec.md「邊界案例」)
+      const setByKey = (next: number) => {
         e.preventDefault()
-        setValue(Math.min(max, wholeValue + step))
-      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
-        e.preventDefault()
-        setValue(Math.max(lowest, wholeValue - step))
-      } else if (e.key === 'Home') {
-        e.preventDefault()
-        setValue(lowest)
-      } else if (e.key === 'End') {
-        e.preventDefault()
-        setValue(max)
+        justCleared.current = false
+        setHoverValue(null)
+        setValue(next)
       }
+      // Full ARIA slider pattern(WAI-ARIA):Arrow / Home / End 支援 — D4 UX audit 2026-04-22
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') setByKey(Math.min(max, wholeValue + step))
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') setByKey(Math.max(lowest, wholeValue - step))
+      else if (e.key === 'Home') setByKey(lowest)
+      else if (e.key === 'End') setByKey(max)
     }
 
-    // 停用 / 載入是 role=img,沒有 aria-valuetext,分數只能放進名稱;欄位標籤 + 指回自己 = 「滿意度 3 星,共 5 星」。
+    // 停用 / 載入是 role=img,沒有 aria-valuetext,分數只能放進名稱;欄位標籤 + 指回自己 = 「滿意度 3 星，共 5 星」。
     // standalone 有給 aria-label 的照 consumer 的({...props} 在後)
     const staticId = props.id ?? valueTextId
     const nameProps = isInteractive
@@ -214,7 +218,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
 
     return (
       <div
-        ref={ref}
+        ref={setRef}
         role={isInteractive ? 'slider' : 'img'}
         data-size={size}
         // 星列的標記與星高(rating.spec.md「Size」放進一段文字的行框裡那一段,BL-609):星列沒有字、比一行字高時(md / lg 星 24)
@@ -293,12 +297,16 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
               // 只有整顆:displayValue 已是整數(wholeValue 四捨五入,同 Zag rating-group 沒開半顆時 `Math.round`)
               filled={displayValue >= starValue}
               interactive={isInteractive}
-              onHover={() => { if (isInteractive) setHoverValue(starValue) }}
+              onHover={(entering) => {
+                if (entering) justCleared.current = false
+                if (isInteractive && !justCleared.current) setHoverValue(starValue)
+              }}
               // 選填:再點目前那一顆 = 清回沒評,預覽一起收掉才看得到結果;Field 標了必填就不清(rating.spec.md「清除」)
               onClick={() => {
                 if (!isInteractive) return
                 if (starValue !== wholeValue) return setValue(starValue)
                 if (fieldCtx?.required) return
+                justCleared.current = true
                 setHoverValue(null)
                 setValue(0)
               }}
@@ -318,7 +326,7 @@ interface StarIconProps {
   sizePx: number
   filled: boolean
   interactive: boolean
-  onHover: () => void
+  onHover: (entering: boolean) => void
   onClick: () => void
 }
 
@@ -338,7 +346,8 @@ function StarIcon({ Icon, sizePx, filled, interactive, onHover, onClick }: StarI
   return (
     <span
       role="presentation"
-      onMouseEnter={interactive ? onHover : undefined}
+      onMouseEnter={interactive ? () => onHover(true) : undefined}
+      onMouseMove={interactive ? () => onHover(false) : undefined}
       onClick={interactive ? onClick : undefined}
       className={cn(
         'inline-flex',

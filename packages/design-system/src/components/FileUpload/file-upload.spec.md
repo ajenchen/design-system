@@ -58,6 +58,8 @@ FileUpload 是**拖放 / 點擊上傳區塊**——可拖曳檔案進入或點�
 
 **尺寸**:寬填滿容器、高由內容決定(不寫死);外框 2px dashed,四邊內距 `--layout-space-loose`。
 
+**拖曳的外框**:拖著時才變成停用或載入中的,離開或放開之後照樣算結束,恢復後外框不會一直亮著。【AI 推導 2026-12-28】
+
 **停用與載入中不加 `pointer-events-none`**:加了游標樣式就不會生效;互動由 `isBlocked` guard 擋。
 
 **邊框變色瞬間切換、不過渡**(`../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」,2026-09-26 延伸到外框)。
@@ -113,13 +115,14 @@ FileUpload 是**拖放 / 點擊上傳區塊**——可拖曳檔案進入或點�
 - `multiple`: 預設 `false`(單檔);若 `false` 且使用者拖多檔,**只取第一個**交給 `onUpload`(不拋錯,符合 Ant Design 慣例:底層 rc-upload `if (multiple === false) acceptFiles = files.slice(0, 1)`,https://github.com/react-component/upload/blob/2de7bbe4a8cfe7d722670cebb7e71ca9a961dd80/src/AjaxUploader.tsx#L100-L112)
 - `accept`: MIME filter,同時支援副檔名(`.pdf`)、通配(`image/*`)、完整 MIME(`application/pdf`)
 - `maxSize`: 單檔最大 bytes;超過靜默忽略(consumer 若要錯誤訊息,監聽 `onReject`)
-- `disabled`: 完全停用(見「四狀態視覺」)
+- `disabled`: 完全停用(見「四狀態視覺」):不能加檔案,清單也沒有移除鈕;`fileActions`(下載、預覽)照舊
 - `files`: uploaded / uploading 檔案清單(`FileUploadStatus[]`:id / name / size? / progress? / status? / description? / thumbnailSrc?)。傳入 → drop zone 下方渲染列表,每項經 `FileItem`(status 對應:uploading = progress bar / completed = 已上傳的靜態樣式,跟不傳 status 一樣 / error = ✗;`../FileItem/file-item.spec.md`「`surface="form"`」);不傳 → 不顯示。consumer 持 state(progress / status),FileUpload 只負責渲染
 - `fileListMode`: 清單每項顯示模式;預設 `'compact'`(單行),`'rich'` 含 thumbnail / size / progress bar
 - `onRemove(id)`: 清單移除 callback;有值 → 每項右側顯示 X 移除鈕(ARIA label 由 `removeAriaLabel` 模板客製,預設「移除 {name}」),無 → view-only。圖示跟 FileItem 範例的刪除(垃圾桶,`../FileItem/file-item.spec.md`「Actions」)不同,是刻意維持、不統一(user 2026-12-23:「2.維持垃圾桶」,題目是兩邊要不要統一)
 - `fileActions(file)`: 清單每一列的產品動作(預覽 / 下載 / 複製連結…),排在移除鈕前面;回傳 `null` = 這一列沒有。見「檔案列的產品動作」段
 - `openRef`: 產品自己的按鈕打開同一個選檔視窗(`openRef.current?.()`);停用 / 載入中不開。見「從產品自己的按鈕開檔」段
 - 移除焦點:照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」;本元件的退路 = 上傳鈕或拖放區。移除鈕不在 Tab 路上(見「A11y 預設」檔案清單鍵盤),但仍可由程式聚焦;焦點接力到哪一列,清單的 Tab 停靠點就跟到哪一列(2026-09-25 待辦總帳 B9)。
+  不是按 ×、從外面被拿掉的(別人刪了它),焦點接到**下一列本身**,不是它的移除鈕:使用者沒有要刪,停在 × 上再按 Enter 會刪錯檔【AI 推導】。清空而沒有退路時(唯讀)落在元件外框。
 - `variant` / `buttonLabel`: 見「兩種觸發外觀」段
 
 ### 從產品自己的按鈕開檔(`openRef`)
@@ -136,7 +139,7 @@ const openRef = React.useRef<(() => void) | null>(null)
 - **一個開檔入口**:拖放區的點擊與 Enter / Space、`variant="button"` 的按鈕、`openRef` 走同一支開檔函式 —— `disabled` 或 `loading` 時呼叫不開(與拖放區相同);選到的檔照樣經 `accept` / `maxSize` / `multiple` 過濾後交給 `onUpload` / `onReject`,沒有第二條路。
 - **同步呼叫**:瀏覽器只在使用者剛操作的短暫時間內允許開選檔視窗,要在 click / keydown(含選單項 `onSelect`)的處理函式裡直接呼叫,不能等 `await` 之後([react-dropzone](https://github.com/react-dropzone/react-dropzone/blob/68715174280418b92d3d52ed38744a7857203a84/README.md#L394):「`open()` must run synchronously in the same event that the user triggered」)。
 - **拖放區 children 裡不另放開檔鈕**:整塊拖放區就是開檔觸發,裡面的按鈕被點會冒泡到拖放區、再開一次(react-dropzone 文件同一個提醒:「it will trigger a click on the root element too, resulting in the file dialog opening twice」,[README.md#L372](https://github.com/react-dropzone/react-dropzone/blob/68715174280418b92d3d52ed38744a7857203a84/README.md#L372))。
-- **張數上限**:FileUpload 沒有張數上限參數;要限張數由產品在 `onUpload` 處理,滿了就把自己的開檔鈕與 FileUpload 一起停用(【AI 推導 2026-11-29】,沒有新增參數)。
+- **張數上限**:FileUpload 沒有張數上限參數;要限張數由產品在 `onUpload` 處理,滿了**不停用**附件欄:多的檔不收,用 `<FieldError>` 說明為什麼,刪一個就能再加(停用就沒有移除鈕,刪不掉也換不了;【AI 推導 2026-12-27】,沒有新增參數)。
 - **另開一個 ref、不改 `ref`**【AI 推導 2026-11-29】:DS 元件的 `ref` 都指 DOM 元素;`openRef` 裡放一支函式,同 Calendar 範例的 `createRef`(`../Calendar/_calendar-demo.tsx`)。同名同形的先例:[Mantine Dropzone](https://github.com/mantinedev/mantine/blob/49e2bcbfe10f2b231370cd7761d7e777dcca5f16/packages/@mantine/dropzone/src/Dropzone.tsx#L116-L117)、[Yamada UI Dropzone](https://github.com/yamada-ui/yamada-ui/blob/b8d886d016e62b7043079f989c963d8e7d53d09c/packages/react/src/components/dropzone/use-dropzone.ts#L91-L93)。不採 [Polaris](https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/DropZone/DropZone.tsx#L84-L105) 的受控布林 `openFileDialog`:選檔視窗是系統畫的,受控布林要另配關閉回呼才能歸位,產品只要「打開一次」。
 
 ### 檔案列的產品動作(`fileActions`)
@@ -207,7 +210,7 @@ const openRef = React.useRef<(() => void) | null>(null)
 ### 檔案清單鍵盤(`files` + `onRemove` 或 `fileActions`)= 一個 Tab 停靠點
 
 規則、一手依據與 user 的決定住 `../../../ds-canonical/references/keyboard-model-canonical.md`「列上有小按鈕的一串」;本段只列本元件的按鍵表。
-判定與執行 = `../../lib/roving-list-keyboard.ts`(與 Sidebar / TreeView / Command 同一份;判定表 `scripts/tests/test-roving-list-keyboard.mjs`),本元件只提供「誰是列、列裡有哪些東西」;鍵盤處理掛在捕獲階段,所以 `description` 裡放進來的選單鈕按 `↓` 也是換列。列裡若有輸入框,它的方向鍵與空白鍵屬於它自己,`Tab` 仍一下離開。
+判定與執行 = `../../lib/roving-list-keyboard.ts`(與 Sidebar / TreeView / Command 同一份;判定表 `scripts/tests/test-roving-list-keyboard.mjs`),本元件只提供「誰是列、列裡有哪些東西」;鍵盤處理掛在捕獲階段,所以 `description` 裡放進來的選單鈕按 `↓` 也是換列。列裡若有輸入框,它的方向鍵與空白鍵屬於它自己,插入點在字尾按 `→` 才走到後面那一個(條件見鍵盤總表),`Tab` 仍一下離開。
 
 | 鍵 | 焦點在列上 | 焦點在這一列的按鈕上(`fileActions` 的產品動作、移除鈕,或 `description` 裡的連結) |
 |---|---|---|
@@ -222,6 +225,7 @@ const openRef = React.useRef<(() => void) | null>(null)
 - 身分:容器 `role="grid"`(`aria-label="已上傳的檔案"`)、每列 `role="row"`(可聚焦,焦點框 = 內描邊 `focus-visible:focus-ring-inset`,同 FileItem 整列焦點框的幾何,`focus-canonical.md`「框怎麼畫」;**compact 清單裡有進度條的列**(傳送中 / 失敗,進度條貼列底)框改畫在列自己的 `::before` 框圖層、在進度條那一段連同兩端各 2px 的縫挖空,列本身不畫全域外描邊 —— 框圖層與遮罩都由 FileItem 提供(`FILE_ITEM_RING_LAYER_CLASS` / `fileItemRingCutoutStyle`,挖的位置與進度條同源),規則與理由見 `../FileItem/file-item.spec.md`「焦點框 × 貼著列底的進度條」)、列的唯一子元素 FileItem `role="gridcell"`。
 - 為什麼是 grid / row / gridcell:W3C listbox 模式明說選項裡不能互動,「To present a list of interactive elements, see the Grid Pattern」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/listbox/listbox-pattern.html#L31-L33>);列上多動作的清單這樣標:Fluent List「the list item roles should be `grid`, and `row` … each direct child of the `ListItem` component has a role `gridcell`」(<https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-list/stories/src/List/ListDescription.md#L58>)。容器與列用 `div`,不用 `ul` / `li`:它們不准換成這些角色(W3C ARIA in HTML,<https://www.w3.org/TR/html-aria/#el-ul>、<https://www.w3.org/TR/html-aria/#el-li>)。
 - **沒有 `onRemove`、也沒有任何一列有產品動作(`fileActions` 全部回傳 `null` 或沒傳)的唯讀清單維持純 `ul` / `li`,不是焦點站**:列上沒有可操作的東西(`focus-canonical.md`「問題一」:不可操作 → 不可聚焦)。只有 `fileActions`、沒有 `onRemove` 時,清單照上表是一個停靠點。
+- **焦點在清單裡時整欄被停用**:移除鈕收走,焦點留在原本那一列,焦點離開後清單才變成不能停的。【AI 推導 2026-12-28】
 - 誰定的:按鈕上的 `↑` `↓` = AI 推導、user 2026-09-26 整批同意(`../../../ds-canonical/references/keyboard-model-sources.md`);「先回到本列再離開」、唯讀清單不收成一站 =【AI 推導】。`Esc` 不規定(`keyboard-model-canonical.md`「列上有小按鈕的一串」)。
 - 驗證:`file-upload.stories.tsx`「檔案清單鍵盤走法驗證」與「頁首開檔與列上動作驗證」。
 

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { User } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -11,6 +12,7 @@ import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { PresenceDotShape, presenceDotInsetOnAvatar, presenceDotSizeOnAvatar, type PresenceStatus } from './avatar-presence'
 import { formatCount } from '@/design-system/lib/format-count'
+import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 
 /**
  * Avatar — 頭像元件
@@ -55,9 +57,9 @@ function getIconSize(avatarSize: number): number {
   return Math.round((avatarSize * 0.6) / 2) * 2
 }
 
-// ── Text fallback: first character ──
+// ── Text fallback: first character(取完整的字:charAt 會把 emoji、罕用字切成半個,畫成壞字)──
 function getInitial(text: string): string {
-  return text.trim().charAt(0).toUpperCase()
+  return Array.from(text.trim())[0]?.toUpperCase() ?? ''
 }
 
 // DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— 未讀數走 `badgeAriaLabel` → I18nProvider `avatar.badgeAriaLabel`、
@@ -149,12 +151,12 @@ export const AVATAR_STACK_GAP_PX = STACK_GAP_PX
 // 合成順序由下往上(CSS Masking 1 §「mask-composite」:每一層與它下面所有層的合成結果做運算)。
 // 堆疊的挖空(`--avatar-stack-cutout`)另由結構選擇器決定要不要掛,所以分成兩個 class 字串:
 // 只有自己的挖空 / 堆疊 + 自己的挖空(後者選擇器命中時蓋過前者)。
-/** @internal 移除 × 的幾何(person-display.tsx AvatarDismissOverlay 用同一組畫 ×,這裡用來挖它底下的洞)。 */
+/** @internal 移除 × 的幾何(person-display.tsx AvatarDismissOverlay 用同一組畫 ×,這裡用來挖它底下的洞:自己那顆與緊鄰的下一項)。 */
 export const AVATAR_DISMISS_OVERLAY_PX = { top: -1, right: -4, size: 12 } as const
 /**
  * @internal 自己的挖空(狀態圓點 / 徽章 / 移除 ×)的 class。移除 × 的洞平常半徑為 0(看不出來),
  * 標籤被滑過或鍵盤焦點在標籤內時(`group/avatar`,與 × 本身顯示的條件相同)才打開 —— 洞的半徑經
- * `--avatar-dismiss-on`(0 / 1)乘進去,半徑本身寫在 style(`--avatar-dismiss-r`),class 裡不寫數字。
+ * `--avatar-dismiss-on`(0 / 1)乘進去(`dismissCutoutCircle`),class 裡不寫數字。
  * 鍵盤那一條用 `group-has-[:focus-visible]`,不用 focus-within:滑鼠點過頭像也會讓 focus-within 成立,洞會一直開著直到焦點離開
  * (與 PeoplePicker `person-display.tsx` AvatarDismissOverlay 的 × 成對;規則同 item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP`)。
  */
@@ -162,7 +164,7 @@ export const AVATAR_OWN_CUTOUT_CLASS =
   '[mask-image:var(--avatar-own-cutout)] [mask-composite:var(--avatar-own-composite)] [--avatar-dismiss-on:0] group-hover/avatar:[--avatar-dismiss-on:1] group-has-[:focus-visible]/avatar:[--avatar-dismiss-on:1]'
 /** @internal 堆疊 + 自己的挖空(結構選擇器同 `AVATAR_STACK_CUTOUT_CLASS`)。 */
 export const AVATAR_STACK_OWN_CUTOUT_CLASS =
-  '[:has(>[data-avatar-stack]:not([data-overflow-indicator])):not([hidden])~*>[data-avatar-stack]>&]:[mask-image:var(--avatar-stack-cutout),var(--avatar-own-cutout)] [:has(>[data-avatar-stack]:not([data-overflow-indicator])):not([hidden])~*>[data-avatar-stack]>&]:[mask-composite:intersect,var(--avatar-own-composite)]'
+  'avatar-stack-own-cutout'
 
 /** 圓外保留(圓內透明);±0.25px 過渡 = 邊緣反鋸齒,不改變縫寬。 */
 const keepOutsideCircle = (cx: string, cy: string, r: string) =>
@@ -170,6 +172,11 @@ const keepOutsideCircle = (cx: string, cy: string, r: string) =>
 /** 圓內為洞(圓內不透明、圓外透明);給 subtract 用。 */
 const holeCircle = (cx: string, cy: string, r: string) =>
   `radial-gradient(circle at ${cx} ${cy}, #000 calc(${r} - 0.25px), transparent calc(${r} + 0.25px))`
+
+/** 移除 × 的洞:× 的圓 + 通用縫。`cx` = 圓心離這一層左緣多遠。自己那顆與緊鄰的下一項挖同一個圓,只差從哪一顆的左緣算、怎麼開關。 */
+const AVATAR_DISMISS_HOLE_R = `${AVATAR_DISMISS_OVERLAY_PX.size / 2 + STACK_GAP_PX}px`
+const dismissCutoutCircle = (cx: string, r: string) =>
+  keepOutsideCircle(cx, `${AVATAR_DISMISS_OVERLAY_PX.top + AVATAR_DISMISS_OVERLAY_PX.size / 2}px`, r)
 
 /**
  * @internal
@@ -191,8 +198,8 @@ export function avatarOverlayCutout({ dot, dismiss, badge }: {
     keeps.push(keepOutsideCircle(c, c, `${dot.sizePx / 2 + dot.gapPx}px`))
   }
   if (dismiss) {
-    const { top, right, size } = AVATAR_DISMISS_OVERLAY_PX
-    keeps.push(keepOutsideCircle(`calc(100% - ${right}px - ${size / 2}px)`, `${top + size / 2}px`, 'calc(var(--avatar-dismiss-r) * var(--avatar-dismiss-on))'))
+    const { right, size } = AVATAR_DISMISS_OVERLAY_PX
+    keeps.push(dismissCutoutCircle(`calc(100% - ${right}px - ${size / 2}px)`, `calc(${AVATAR_DISMISS_HOLE_R} * var(--avatar-dismiss-on))`))
   }
   const layers = [...keeps]
   const ops = keeps.map(() => 'intersect')
@@ -227,16 +234,39 @@ export function avatarStackCutoutImage(sizePx: number): string {
  * @internal
  * 被挖那一層(圓)的 className + style。className 是字面值(Tailwind 要能掃到),
  * 幾何只從上方兩個常數來(經 CSS 變數 `--avatar-stack-cutout` 傳入),不在 class 字串裡重寫數字。
+ * 選擇器與遮罩宣告住 avatar.css(有名字的 utility:寫成任意值時整串會在樣式檔裡寫兩次)。
  * `-webkit-mask-image` 由 Tailwind v4 的 Lightning CSS 自動補(建置產物實測兩個屬性都在)。
  * 前面那一項裡要是**頭像**才挖,不能是另一顆 +N:+N 一定是堆疊的最後一項(上方結構契約),所以既有堆疊都不受影響;
  * 不加這一條的話,好幾顆單獨的 +N 各放在相鄰的格子裡(例:表格一列),第二顆起會被當成接在前一顆後面而挖掉一塊
  * (overflow-indicator.spec.md「單獨出現的 circle `+N` 不挖」)。
  */
 export const AVATAR_STACK_CUTOUT_CLASS =
-  '[:has(>[data-avatar-stack]:not([data-overflow-indicator])):not([hidden])~*>[data-avatar-stack]>&]:[mask-image:var(--avatar-stack-cutout)]'
-/** @internal 被挖那一層的 style(`--avatar-stack-cutout`),搭配 `AVATAR_STACK_CUTOUT_CLASS`。 */
+  'avatar-stack-cutout [mask-composite:var(--avatar-stack-composite,add)]'
+/**
+ * @internal
+ * 前一項的移除 × 顯示時,這一項也讓出它的縫:× 凸出自己那顆 4px、壓到這一項,只從自己那顆挖的話這兩樣東西貼在一起
+ *(規則與出處:avatar.spec.md「編輯態人員標籤的移除 ×」)。由結構決定:前一項裡有 ×(`data-collection-remove`),
+ * 而且被滑過或鍵盤焦點在裡面(與 × 自己顯示的條件成對:person-display.tsx AvatarDismissOverlay、`AVATAR_OWN_CUTOUT_CLASS`)。
+ * 收進 +N 的那幾位 `hidden` 排在最後一顆與 +N 之間 → 後半條:後面接著 hidden 時,看得見的下一項就是 +N。
+ * 平常不加這一層:多疊一層遮罩會讓圓的邊緣反鋸齒差一點點,沒滑過時一個像素都不能變。
+ * `--avatar-stack-cutout` 的後備值 = 整張留著:疊在圓上面的字(`AVATAR_STACK_LABEL_CUTOUT_CLASS`)沒有左邊那顆的洞,只剩 × 的。
+ */
+export const AVATAR_STACK_PREV_DISMISS_CLASS =
+  'avatar-stack-prev-dismiss'
+/**
+ * @internal
+ * 疊在圓上面的字(「+N」)那一層:只讓前一項的 ×,不讓左邊那顆頭像的縫 —— 字置中時最寬的「9+」左緣剛好碰到那道縫,一起挖會缺一欄。
+ * 跟圓那一層是兄弟、同大;平常沒有遮罩。搭配 `AVATAR_STACK_PREV_DISMISS_CLASS` 與 `AVATAR_STACK_LABEL_CUTOUT_STYLE`。
+ */
+export const AVATAR_STACK_LABEL_CUTOUT_CLASS =
+  '[mask-image:var(--avatar-stack-mask,none)] [mask-composite:var(--avatar-stack-composite,add)]'
+/** @internal 字那一層的 style:只有左邊那顆的 × 這一個洞(圓心從左邊那顆的右緣換算成從這一項的左緣算,這一項往左疊了 AVATAR_STACK_OVERLAP_PX)。 */
+export const AVATAR_STACK_LABEL_CUTOUT_STYLE = {
+  '--avatar-prev-dismiss-cutout': dismissCutoutCircle(`${AVATAR_STACK_OVERLAP_PX - AVATAR_DISMISS_OVERLAY_PX.right - AVATAR_DISMISS_OVERLAY_PX.size / 2}px`, AVATAR_DISMISS_HOLE_R),
+} as React.CSSProperties
+/** @internal 圓那一層的 style(兩個洞:左邊那顆、左邊那顆的 ×),搭配 `AVATAR_STACK_CUTOUT_CLASS` 與 `AVATAR_STACK_PREV_DISMISS_CLASS`。 */
 export function avatarStackCutoutStyle(sizePx: number): React.CSSProperties {
-  return { ['--avatar-stack-cutout' as string]: avatarStackCutoutImage(sizePx) }
+  return { ['--avatar-stack-cutout' as string]: avatarStackCutoutImage(sizePx), ...AVATAR_STACK_LABEL_CUTOUT_STYLE }
 }
 
 /**
@@ -321,14 +351,137 @@ export interface AvatarProps extends React.HTMLAttributes<HTMLDivElement> {
   dismissCutout?: boolean
 }
 
+// ── 疊在頭像上的東西:在線點、計數徽章、移除 × 的洞 ──
+// 頭像的主體(createAvatar)只有一份,疊什麼由呼叫端給的 hook 決定:公開的 Avatar 給 `useAvatarOverlays`;
+// 選單列那種只收 AvatarData(圖、名字、顏色、滑過卡)的頭像給 `useNoOverlays`,打包時就不會把徽章與狀態點一起帶進去(BL-1365)。
+/** 疊在圓上面的節點(沒有 = 最外層不必當定位的基準)、未讀數的讀屏字、圓那一層要挖的洞(class 與變數) */
+type AvatarOverlays = [nodes?: React.ReactNode, badgeName?: string | false, cutoutClass?: (string | false)[] | null, cutoutStyle?: React.CSSProperties | null]
+
+type UseOverlays = (
+  props: AvatarProps, shape: 'circle' | 'square', isFill: boolean, numSize: number, isStackItem: boolean, circleRef: React.RefObject<HTMLDivElement | null>, wrapped: boolean,
+) => AvatarOverlays
+
+const NO_ELEMENT: React.RefObject<HTMLElement | null> = { current: null }
+/**
+ * 量一個元素的外框,大小變了再量;沒有元素 = null。`redo` / `wrapped` 變了就重新掛:元素可能換了一顆 ——
+ * 名片晚到、表格開始或停止捲動時,最外層在「包著 HoverCard」與「沒包」之間切換,React 會整棵換新,觀察器留在舊節點上就再也不會動。
+ */
+function useMeasured(ref: React.RefObject<HTMLElement | null>, wrapped: boolean, redo?: unknown) {
+  const [box, setBox] = React.useState<{ widthPx: number; heightPx: number } | null>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') { setBox(null); return }
+    const measure = () => {
+      // 先讀好再存:更新函式 React 可能晚點才執行,那時元素已經被換掉或藏起來,會讀到 0
+      const next = { widthPx: el.offsetWidth, heightPx: el.offsetHeight }
+      setBox((prev) => prev && prev.widthPx === next.widthPx && prev.heightPx === next.heightPx ? prev : next)
+    }
+    measure()
+    // 整塊藏起來時不量,留著藏之前的:不然切回來第一格先照 0 畫 —— 點變小、位置跑掉,徽章的挖空不見(BL-1373 同族)
+    const obs = new ResizeObserver(whenLaidOut(el, measure))
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [ref, wrapped, redo])
+  return box
+}
+
+const useAvatarOverlays: UseOverlays = ({ status, badgeCount, badgeAriaLabel, dismissCutout }, shape, isFill, numSize, isStackItem, circleRef, wrapped) => {
+  // 讀屏字:prop → I18nProvider `avatar.*` → DS 預設
+  const { t } = useI18n()
+  // Status dot 尺寸 = 頭像 × 0.28 夾 8–28(avatar.spec.md「Status dot 尺寸與比例」;算法只住 avatar-presence.tsx presenceDotSizeOnAvatar)。
+  // fill 模式的直徑由父容器決定、render 時不知道:量圓那一層的寬再套同一條(同下方計數徽章用 ResizeObserver 量盒子);
+  // 量到之前(伺服器渲染、第一次 layout 前)照 fill 的基準 numSize 算。
+  const circleBox = useMeasured(isFill && status ? circleRef : NO_ELEMENT, wrapped)
+  const dotAvatarPx = (isFill && circleBox?.widthPx) || numSize
+  const dotSize = presenceDotSizeOnAvatar(dotAvatarPx)
+  // 點放在哪(外框離右 / 下緣幾 px):圓形頭像中心在圓周 45°、方形貼右下直角(avatar.spec.md「Status dot 尺寸與比例」**位置**;
+  // 算法只住 avatar-presence.tsx presenceDotInsetOnAvatar)。點與下方挖空遮罩讀同一個值。fill 用量到的直徑(同上)。
+  const dotInset = presenceDotInsetOnAvatar(dotAvatarPx, dotSize, shape)
+  // 圓點與頭像之間的縫 = DS 通用縫;dotSize ≥ 12 時多 1px 保持視覺比例(avatar.spec.md「Status dot 尺寸與比例」)。
+  // 縫是**挖空**露出真正的底,不是畫一圈(上方「疊在頭像上的東西」段)。
+  const dotGap = dotSize >= 12 ? STACK_GAP_PX + 1 : STACK_GAP_PX
+  // 計數徽章是膠囊、寬度隨字數變 —— 量它的盒子才知道要挖多大的洞
+  const hasBadge = typeof badgeCount === 'number' // 0 也算有:不畫徽章,但最外層照樣當定位的基準
+  const showBadge = hasBadge && badgeCount > 0
+  const badgeName = showBadge && (badgeAriaLabel ?? t('avatar', 'badgeAriaLabel', defaultBadgeLabel)(badgeCount))
+  const badgeRef = React.useRef<HTMLSpanElement>(null)
+  const badgeBox = useMeasured(badgeRef, wrapped, showBadge && badgeCount)
+  const ownCutout = avatarOverlayCutout({
+    dot: status && { sizePx: dotSize, gapPx: dotGap, insetPx: dotInset },
+    dismiss: dismissCutout,
+    badge: showBadge ? badgeBox : null,
+  })
+
+  return [
+    status || hasBadge ? (
+      <>
+        {/* Status dot:bottom-right,中心落在 circle avatar 圓周 45° / square avatar 貼右下直角(right / bottom = dotInset,
+            只從 avatar-presence.tsx presenceDotInsetOnAvatar 來);
+            五種形狀畫在 `./avatar-presence.tsx`(avatar.spec.md「Status 形狀(五態)」)。
+            與頭像之間的縫是從圓上挖出來的(上方「疊在頭像上的東西」段),圓點本身不畫外圈 —— 離線的空心圈中間因此露出真正的頁面底。
+            a11y:`aria-hidden`,狀態由 consumer 寫進 `alt`(avatar.spec.md「A11y 預設」),
+            避免多 `role="status"` 造成 screen reader 洪水 */}
+        {status && (
+          <PresenceDotShape status={status} sizePx={dotSize} className="absolute" style={{ right: dotInset, bottom: dotInset }} />
+        )}
+        {/* Count badge:top-right(chat 未讀 / 通知計數)。消費 DS Badge(critical variant);
+            與頭像之間的縫同樣從圓上挖出來(外層 span 供 ResizeObserver 量膠囊的寬高) */}
+        {showBadge && (
+          <span ref={badgeRef} className="absolute -top-1 -right-1 inline-flex">
+            <Badge
+              variant="critical"
+              count={badgeCount}
+              max={99}
+              aria-label={badgeName as string}
+            />
+          </span>
+        )}
+      </>
+    ) : null,
+    badgeName,
+    ownCutout && [AVATAR_OWN_CUTOUT_CLASS, isStackItem && AVATAR_STACK_OWN_CUTOUT_CLASS],
+    ownCutout && { ['--avatar-own-cutout' as string]: ownCutout.image, ['--avatar-own-composite' as string]: ownCutout.composite },
+  ]
+}
+
+const useNoOverlays: UseOverlays = () => []
+
+/** 把頭像包進「滑過開的卡片」。單獨一支,由 createAvatar 的呼叫端給:從不帶卡片的頭像不給它,打包時就不會把整套滑過卡帶進去(BL-1365) */
+type InCard = (avatar: React.ReactElement, card: React.ReactNode, appTheme: ReturnType<typeof useDocumentTheme>) => React.ReactElement
+const inHoverCard: InCard = (avatar, card, appTheme) => (
+  <HoverCard openDelay={MOTION_DELAY_RICH_MS} closeDelay={MOTION_DELAY_CLOSE_MS}>
+    <HoverCardTrigger asChild>
+      {avatar}
+    </HoverCardTrigger>
+    {/* HoverCardContent canonical(2026-04-23):
+        - 無 inner padding(consumer ProfileCard 自帶 `px-4 py-3` chrome)
+        - `overflow-hidden` + `rounded-lg` → child(ProfileCard)圓角裁切
+        - **這裡不另設 max-height**:HoverCardContent 本身已夾到可用高,ProfileCard 也自己讀同一個
+          `OVERLAY_AVAILABLE_HEIGHT`(tokens/elevation/overlay-geometry.ts)自約束高度 + 內部 ScrollArea 處理捲動
+        - `data-theme={appTheme}`:ProfileCard 永遠跟隨 **app-level theme**(從 `<html data-theme>`
+          動態讀),不受 trigger subtree theme 污染。範例:Avatar 位於 OverflowIndicator 的 dark
+          tooltip 內,其 Portal 會繼承該 subtree dark theme → ProfileCard 變全黑。顯式設回 app theme
+          確保 ProfileCard 永遠 light-in-light-app / dark-in-dark-app。
+        - 外殼 = hover-card.tsx `HOVER_CARD_SURFACE_CLASS`(亮色卡片殼的唯一住所;含字色 —— 換了 data-theme 的那一層要重新解析 color,
+          同 alert.tsx「data-theme 必須搭配 text-foreground」;裁切圓角由 HoverCardContent 本身的 overflow-hidden 負責)。 */}
+    <HoverCardContent
+      data-theme={appTheme ?? undefined}
+      className={HOVER_CARD_SURFACE_CLASS}
+    >
+      {card}
+    </HoverCardContent>
+  </HoverCard>
+)
+
 // 2026-05-13 (a) perf fix part-2(per codex Layer C Roadmap rich-cell dominant + user 拍 Path (a)):
 // `React.memo` wrap forwardRef Avatar — Roadmap 13 columns 含 person/multiPerson,每 row 多 avatar
 // × HoverCard subtree + useDocumentTheme observer = 重渲染 hotspot。memo shallow-equal props,
 // HoverCard / themeRef stable across scroll 時 skip re-render。對齊 codex Profile Plan step 5
 // (filter Avatar/PeoplePicker/FieldSurfaceProvider remounts)。
-// code-quality-allow: long-function — size × shape × color × solid × status × badgeCount × hoverCard × img-fallback 多軸 prop 組合,拆 sub-fn 會跨 fn 傳 imgError state + isTableScrolling observer 結果(2026-11-21 複查仍成立:AvatarInner 約 240 行,各軸的契約見 avatar.spec.md)
-const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
-  ({ size = 32, shape = 'circle', src, alt, icon: Icon, color = 'neutral', solid = false, status, badgeCount, badgeAriaLabel, hoverCard, stacked = false, dismissCutout = false, className, style, ...props }, ref) => {
+// code-quality-allow: long-function — size × shape × color × solid × status × badgeCount × hoverCard × img-fallback 多軸 prop 組合,拆 sub-fn 會跨 fn 傳 imgError state + isTableScrolling observer 結果(2026-11-21 複查仍成立:主體約 170 行,各軸的契約見 avatar.spec.md)
+function createAvatar<P extends AvatarProps>(useOverlays: UseOverlays, inCard: InCard | null) {
+  const AvatarInner = React.forwardRef<HTMLDivElement, P>((avatarProps, ref) => {
+    const { size = 32, shape = 'circle', src, alt, icon: Icon, color = 'neutral', solid = false, status: _status, badgeCount: _badgeCount, badgeAriaLabel: _badgeAriaLabel, hoverCard, stacked = false, dismissCutout: _dismissCutout, className, style, ...props }: AvatarProps = avatarProps
     const [imgError, setImgError] = React.useState(false)
     // 2026-07-05 D4:imgError 隨 src 變更 reset — 原 state 首次 onError 後永久 true,consumer 之後
     // 換有效新 src(重傳頭像 / signed URL 刷新)時 showImage 永遠 false,<img> 不再掛載 → 新圖
@@ -343,10 +496,9 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
     const isTableScrolling = useTableIsScrolling()
     // 讀屏字:prop → I18nProvider `avatar.*` → DS 預設
     const { t } = useI18n()
-    const badgeLabel = (count: number) => badgeAriaLabel ?? t('avatar', 'badgeAriaLabel', defaultBadgeLabel)(count)
     const hoverTriggerLabel = alt ?? t('avatar', 'hoverTriggerLabel', DEFAULT_HOVER_TRIGGER_LABEL)
-    // 名字接未讀數的接字(BL-087 miss158-11):修前寫死英文逗號加空白「, 」接兩段中文;中文照 DS 其他讀屏句的「,」不加空白(例 Calendar `todayPrefix`「今天,」),英文字表給「, 」
-    const nameWithBadge = t('avatar', 'nameWithBadge', (name: string, badge: string) => `${name},${badge}`)
+    // 名字接未讀數的接字(BL-087 miss158-11):修前寫死英文逗號加空白「, 」接兩段中文;中文照 DS 其他讀屏句的「，」(例 Calendar `todayPrefix`「今天，」),英文字表給「, 」
+    const nameWithBadge = t('avatar', 'nameWithBadge', (name: string, badge: string) => `${name}，${badge}`)
     // 2026-05-13 R3.5(per codex Q3 verdict + user 拍「想盡辦法 auto-handle prereq」):
     // Avatar self-dim when in disabled Field wrapper context(取代既有 wrapper opacity-disabled blanket
     // 逃生艙 — color.spec.md「兩種 disabled 策略:何時用哪個」specific-disabled-color canonical)。
@@ -360,67 +512,21 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
     // Fill 模式下 icon 用 60% 寬高、text 用 50cqi（container query inline-size）；
     // 數字模式下用既有 px 計算
     const numSize = isFill ? 32 : (size as number)
-    const iconPx = getIconSize(numSize)
-    const fontSizePx = Math.round(numSize * 0.5)
-    const variantKey: VariantKey = solid ? 'solid' : 'subtle'
-    const colors = COLOR_MAP[variantKey]?.[color] ?? COLOR_MAP.subtle.neutral
+    const colors = COLOR_MAP[solid ? 'solid' : 'subtle'][color] ?? COLOR_MAP.subtle.neutral
     // 2026-07-14 dim-20 修:inline style 不能用 rounded-* class,但可消費 radius token
     // (radius.spec.md「四檔」:方形頭像是一般元件 = md 4px;「禁止事項」禁硬寫值;
     // token 改值 Avatar 跟隨 — M17 SSOT 傳播)。
     const radius = shape === 'circle' ? 'var(--radius-full)' : 'var(--radius-md)'
-
     // 決定內容
     const showImage = src && !imgError
     const showIcon = !showImage && (Icon || (!alt))
-    const showText = !showImage && !showIcon && alt
-
+    const showText = !showImage && !Icon && alt
     const FallbackIcon = Icon ?? User
-
-    // Status dot 尺寸 = 頭像 × 0.28 夾 8–28(avatar.spec.md「Status dot 尺寸與比例」;算法只住 avatar-presence.tsx presenceDotSizeOnAvatar)。
-    // fill 模式的直徑由父容器決定、render 時不知道:量圓那一層的寬再套同一條(同下方計數徽章用 ResizeObserver 量盒子);
-    // 量到之前(伺服器渲染、第一次 layout 前)照 fill 的基準 numSize 算。2026-12-19 前 fill 固定 10 —— 規格沒寫過這個例外(BL-426 判定)。
     const circleRef = React.useRef<HTMLDivElement>(null)
-    const measureFill = isFill && !!status
-    const [fillPx, setFillPx] = React.useState<number | null>(null)
-    React.useLayoutEffect(() => {
-      const el = circleRef.current
-      if (!measureFill || !el) { setFillPx(null); return }
-      const read = () => setFillPx(el.offsetWidth > 0 ? el.offsetWidth : null)
-      read()
-      const obs = new ResizeObserver(read)
-      obs.observe(el)
-      return () => obs.disconnect()
-    }, [measureFill])
-    const dotAvatarPx = isFill ? (fillPx ?? numSize) : numSize
-    const dotSize = presenceDotSizeOnAvatar(dotAvatarPx)
-    // 點放在哪(外框離右 / 下緣幾 px):圓形頭像中心在圓周 45°、方形貼右下直角(avatar.spec.md「Status dot 尺寸與比例」**位置**;
-    // 算法只住 avatar-presence.tsx presenceDotInsetOnAvatar)。點與下方挖空遮罩讀同一個值。fill 用量到的直徑(同上)。
-    const dotInset = presenceDotInsetOnAvatar(dotAvatarPx, dotSize, shape)
-    // 圓點與頭像之間的縫 = DS 通用縫;dotSize ≥ 12 時多 1px 保持視覺比例(avatar.spec.md「Status dot 尺寸與比例」)。
-    // 縫是**挖空**露出真正的底,不是畫一圈(上方「疊在頭像上的東西」段)。
-    const dotGap = dotSize >= 12 ? STACK_GAP_PX + 1 : STACK_GAP_PX
     // 頭像堆疊(上方「頭像堆疊」段):挖空掛在這一層(圓),不掛在最外層 —— 焦點框畫在最外層。
     const isStackItem = stacked && !isFill
-    // 計數徽章是膠囊、寬度隨字數變 —— 量它的盒子才知道要挖多大的洞
-    const showBadge = typeof badgeCount === 'number' && badgeCount > 0
-    const badgeRef = React.useRef<HTMLSpanElement>(null)
-    const [badgeBox, setBadgeBox] = React.useState<{ widthPx: number; heightPx: number } | null>(null)
-    React.useLayoutEffect(() => {
-      const el = badgeRef.current
-      if (!el) { setBadgeBox(null); return }
-      const read = () => setBadgeBox((prev) =>
-        prev && prev.widthPx === el.offsetWidth && prev.heightPx === el.offsetHeight ? prev : { widthPx: el.offsetWidth, heightPx: el.offsetHeight })
-      read()
-      const obs = new ResizeObserver(read)
-      obs.observe(el)
-      return () => obs.disconnect()
-    }, [showBadge, badgeCount])
-    const ownCutout = avatarOverlayCutout({
-      dot: status ? { sizePx: dotSize, gapPx: dotGap, insetPx: dotInset } : undefined,
-      dismiss: dismissCutout,
-      badge: showBadge ? badgeBox : null,
-    })
-
+    const wrapped = !!hoverCard && !isTableScrolling
+    const [overlayNodes, badgeName, cutoutClass, cutoutStyle] = useOverlays(avatarProps, shape, isFill, numSize, isStackItem, circleRef, wrapped)
     const avatarEl = (
       <div
         ref={circleRef}
@@ -430,27 +536,21 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
           // 2026-05-13 R3.5 self-dim:Avatar 在 disabled Field wrapper context 內自 dim
           // (取代 field-wrapper.tsx default/bare/naked disabled blanket opacity-disabled 逃生艙)
           isDisabledInField && 'opacity-disabled',
-          isStackItem && !ownCutout && AVATAR_STACK_CUTOUT_CLASS,
-          ownCutout && AVATAR_OWN_CUTOUT_CLASS,
-          ownCutout && isStackItem && AVATAR_STACK_OWN_CUTOUT_CLASS,
+          isStackItem && !cutoutClass && AVATAR_STACK_CUTOUT_CLASS,
+          cutoutClass,
+          isStackItem && AVATAR_STACK_PREV_DISMISS_CLASS,
         )}
         style={{
           ...(isFill
             ? { containerType: 'inline-size' as React.CSSProperties['containerType'] }
             : { width: numSize, height: numSize }),
           borderRadius: radius,
-          backgroundColor: showImage ? undefined : colors.bg,
-          color: showImage ? undefined : colors.text,
-          ...(isStackItem ? avatarStackCutoutStyle(numSize) : null),
-          ...(ownCutout ? {
-            ['--avatar-own-cutout' as string]: ownCutout.image,
-            ['--avatar-own-composite' as string]: ownCutout.composite,
-            ['--avatar-dismiss-r' as string]: `${AVATAR_DISMISS_OVERLAY_PX.size / 2 + STACK_GAP_PX}px`,
-          } : null),
+          ...(!showImage && { backgroundColor: colors.bg, color: colors.text }),
+          ...(isStackItem && avatarStackCutoutStyle(numSize)),
+          ...cutoutStyle,
         }}
         data-avatar-size={isFill ? 'fill' : numSize}
-        role={!showImage && alt && !hoverCard ? 'img' : undefined}
-        aria-label={!showImage && alt && !hoverCard ? alt : undefined}
+        {...(!showImage && alt && !hoverCard && { role: 'img', 'aria-label': alt })}
       >
         {showImage && (
           <img
@@ -460,15 +560,11 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
             onError={() => setImgError(true)}
           />
         )}
-        {showIcon && (
-          isFill
-            ? <FallbackIcon className="w-[60%] h-[60%]" aria-hidden />
-            : <FallbackIcon size={iconPx} aria-hidden />
-        )}
+        {showIcon && <FallbackIcon {...(isFill ? { className: 'w-3/5 h-[60%]' } : { size: getIconSize(numSize) })} aria-hidden />}
         {showText && (
           <span
             className="font-medium leading-none"
-            style={{ fontSize: isFill ? '50cqi' : fontSizePx }} // @token-registry-ok: 縮寫字 = 直徑 × 0.5、撐滿時 50cqi(avatar.spec.md「Text fallback 字體」),隨任意尺寸算,沒有固定字級可用
+            style={{ fontSize: isFill ? '50cqi' : Math.round(numSize * 0.5) }} // @token-registry-ok: 縮寫字 = 直徑 × 0.5、撐滿時 50cqi(avatar.spec.md「Text fallback 字體」),隨任意尺寸算,沒有固定字級可用
             aria-hidden
           >
             {getInitial(alt!)}
@@ -476,8 +572,6 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
         )}
       </div>
     )
-
-    const hasOverlay = status || typeof badgeCount === 'number'
     // Keyboard access canonical(D4 2026-04-22 finding;2026-07-06 user 拍板修正 ARIA 空承諾):
     // Avatar with `hoverCard` 需 keyboard 可達 — Radix `HoverCardTrigger asChild` 不自動加
     // tabIndex,non-focusable `<div>` 會讓 keyboard-only user 無法 reach popover(WCAG 2.1.1)。
@@ -491,22 +585,15 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
     // 且不對 AT 承諾任何互動行為 — 與「拆假承諾」拍板意圖一致。
     // a11y:role="img" 讓子孫 presentational → 內層 Badge 的 count 語義被壓平,SR 讀不到。
     // 解:badgeCount 併入外層 aria-label。
-    const focusableProps = hoverCard
-      ? {
-          tabIndex: 0,
-          role: 'img',
-          'aria-label':
-            typeof badgeCount === 'number' && badgeCount > 0
-              ? nameWithBadge(hoverTriggerLabel, badgeLabel(badgeCount))
-              : hoverTriggerLabel,
-        }
-      : {}
+    const focusableProps = hoverCard && {
+      tabIndex: 0,
+      role: 'img',
+      'aria-label': badgeName ? nameWithBadge(hoverTriggerLabel, badgeName) : hoverTriggerLabel,
+    }
     // 2026-05-31:focus ring 圓角跟隨 shape(circle→rounded-full / square→rounded-md,對齊 body 的 `radius` 變數 var(--radius-full)/var(--radius-md)),
     // 原寫死 rounded-full 會讓方形 avatar(實體)配 hoverCard 時出現圓形 ring。hoverCard 為通用行為(任意內容),
     // 方形 avatar 合法可配(內容非 ProfileCard 而已),故 ring 必跟形狀。
-    const focusableClass = hoverCard
-      ? cn('', shape === 'circle' ? 'rounded-full' : 'rounded-md')
-      : ''
+    const focusableClass = hoverCard && (shape === 'circle' ? 'rounded-full' : 'rounded-md')
     // 外框 = 可見圓(avatar.spec.md「外框 = 可見圓」):固定尺寸模式下最外層寬高必須等於 size,
     // 不得被父容器沿交叉軸拉伸。尺寸寫在內層(下方 numSize),root 只有 inline-flex shrink-0 ——
     // 而 shrink-0 只擋主軸收縮,擋不住交叉軸拉伸(直向 flex 拉寬;grid 由 justify-self 管,align-self 也碰不到),
@@ -522,68 +609,22 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
     // 外框寫著自己的直徑 `--avatar-size`(avatar.spec.md「放進一行字裡」第二段,BL-642):比一行字高的頭像放進一行字裡時,
     // 由那一行的主人用它算上下各收多少(description-list.tsx VALUE_AVATAR_LINE);size 是任意數字,主人不列直徑。fill 的直徑由父容器決定,不寫。
     const rootStyle = isFill ? style : { ['--avatar-size' as string]: `${numSize}px`, ...style }
-    const stackAttr = isStackItem ? { 'data-avatar-stack': '' } : {}
-    const baseEl = !hasOverlay
-      ? <div ref={ref} className={cn('inline-flex shrink-0 align-top', boxClass, focusableClass, className)} style={rootStyle} {...stackAttr} {...focusableProps} {...props}>{avatarEl}</div>
-      : (
-        <div ref={ref} className={cn('relative inline-flex shrink-0 align-top', boxClass, focusableClass, className)} style={rootStyle} {...stackAttr} {...focusableProps} {...props}>
-          {avatarEl}
-          {/* Status dot:bottom-right,中心落在 circle avatar 圓周 45° / square avatar 貼右下直角(right / bottom = dotInset,
-              只從 avatar-presence.tsx presenceDotInsetOnAvatar 來;2026-12-20 前一律 bottom-0 right-0 貼外框角,BL-758);
-              五種形狀畫在 `./avatar-presence.tsx`(avatar.spec.md「Status 形狀(五態)」)。
-              與頭像之間的縫是從圓上挖出來的(上方「疊在頭像上的東西」段),圓點本身不畫外圈 —— 離線的空心圈中間因此露出真正的頁面底。
-              a11y:`aria-hidden`,狀態由 consumer 寫進 `alt`(avatar.spec.md「A11y 預設」),
-              避免多 `role="status"` 造成 screen reader 洪水 */}
-          {status && (
-            <PresenceDotShape status={status} sizePx={dotSize} className="absolute" style={{ right: dotInset, bottom: dotInset }} />
-          )}
-          {/* Count badge:top-right(chat 未讀 / 通知計數)。消費 DS Badge(critical variant);
-              與頭像之間的縫同樣從圓上挖出來(外層 span 供 ResizeObserver 量膠囊的寬高) */}
-          {showBadge && (
-            <span ref={badgeRef} className="absolute -top-1 -right-1 inline-flex">
-              <Badge
-                variant="critical"
-                count={badgeCount}
-                max={99}
-                aria-label={badgeLabel(badgeCount)}
-              />
-            </span>
-          )}
-        </div>
-      )
-
+    const stackAttr = isStackItem && { 'data-avatar-stack': '' }
+    const baseEl = (
+      <div ref={ref} className={cn(overlayNodes && 'relative', 'inline-flex shrink-0 align-top', boxClass, focusableClass, className)} style={rootStyle} {...stackAttr} {...focusableProps} {...props}>
+        {avatarEl}
+        {overlayNodes}
+      </div>
+    )
     // 2026-05-13 (c) scroll-defer perf(per user 拍 Path (c) + codex Q3 verdict):
     // DataTable scrolling 期間跳 HoverCard wrapper(Portal + useDocumentTheme observer 是
     // Roadmap 重渲 hotspot,per codex Layer C 分析)。scroll 結束 → context flips false →
     // re-render 接回完整 HoverCard tree(ProfileCard 仍可 hover 顯示)。
-    if (!hoverCard || isTableScrolling) return baseEl
-
-    return (
-      <HoverCard openDelay={MOTION_DELAY_RICH_MS} closeDelay={MOTION_DELAY_CLOSE_MS}>
-        <HoverCardTrigger asChild>
-          {baseEl}
-        </HoverCardTrigger>
-        {/* HoverCardContent canonical(2026-04-23):
-            - 無 inner padding(consumer ProfileCard 自帶 `px-4 py-3` chrome)
-            - `overflow-hidden` + `rounded-lg` → child(ProfileCard)圓角裁切
-            - **這裡不另設 max-height**:HoverCardContent 本身已夾到可用高,ProfileCard 也自己讀同一個
-              `OVERLAY_AVAILABLE_HEIGHT`(tokens/elevation/overlay-geometry.ts)自約束高度 + 內部 ScrollArea 處理捲動
-            - `data-theme={documentTheme}`:ProfileCard 永遠跟隨 **app-level theme**(從 `<html data-theme>`
-              動態讀),不受 trigger subtree theme 污染。範例:Avatar 位於 OverflowIndicator 的 dark
-              tooltip 內,其 Portal 會繼承該 subtree dark theme → ProfileCard 變全黑。顯式設回 app theme
-              確保 ProfileCard 永遠 light-in-light-app / dark-in-dark-app。
-            - 外殼 = hover-card.tsx `HOVER_CARD_SURFACE_CLASS`(亮色卡片殼的唯一住所;含字色 —— 換了 data-theme 的那一層要重新解析 color,
-              同 alert.tsx「data-theme 必須搭配 text-foreground」;裁切圓角由 HoverCardContent 本身的 overflow-hidden 負責)。 */}
-        <HoverCardContent
-          data-theme={documentTheme ?? undefined}
-          className={HOVER_CARD_SURFACE_CLASS}
-        >
-          {hoverCard}
-        </HoverCardContent>
-      </HoverCard>
-    )
-  }
-)
+    return wrapped && inCard ? inCard(baseEl, hoverCard, documentTheme) : baseEl
+  })
+  AvatarInner.displayName = 'Avatar'
+  return React.memo(AvatarInner)
+}
 
 // ── AvatarData ─────────────────────────────────────────────────────────────
 // 資料型別，讓 consumer 傳資料而非 ReactNode。
@@ -600,7 +641,7 @@ export interface AvatarData {
    * Person avatar hover ProfileCard(DS-wide canonical,person avatar 預設必有,見 avatar.spec.md)。
    * Entity avatar(專案 / 組織 logo)不帶 → consumer 不傳 hoverCard 即豁免。
    * 消費 AvatarData 的 row primitive(MenuItem menu-item.tsx / SelectionItem selection-item.tsx,
-   * DropdownMenu / SelectMenu 經 MenuItem)需 forward 此 prop 到內部 <Avatar hoverCard={...} />。
+   * DropdownMenu / SelectMenu 經 MenuItem)需 forward 此 prop 到內部 <DataAvatar hoverCard={...} />。
    * 例外:ProfileCard 內部 Avatar 不 forward(卡片本身就是 hover 目的地,nested hover-in-hover 不合理)。
    */
   hoverCard?: React.ReactNode
@@ -623,7 +664,12 @@ export const avatarMeta = {
   },
 } as const
 
-AvatarInner.displayName = 'Avatar'
-const Avatar = React.memo(AvatarInner)
+const Avatar = /* @__PURE__ */ createAvatar<AvatarProps>(useAvatarOverlays, inHoverCard)
+
+/** @internal 只收 `AvatarData` 的列(MenuItem、SelectionItem)用的頭像:跟 `Avatar` 同一個主體,只是不疊在線點、未讀數與移除 ×。 */
+export const DataAvatar = /* @__PURE__ */ createAvatar<Pick<AvatarProps, 'src' | 'alt' | 'color' | 'hoverCard'> & { size: number }>(useNoOverlays, inHoverCard)
+
+/** @internal 只畫圖示底圈(Empty):同一個主體,連滑過開的卡片也沒有。 */
+export const IconAvatar = /* @__PURE__ */ createAvatar<Pick<AvatarProps, 'color' | 'icon' | 'className'> & { size: number }>(useNoOverlays, null)
 
 export { Avatar }

@@ -35,7 +35,7 @@ MenuItem 是所有選單類元件共用的**一列的長相**:前綴對齊、字
 
 - **Prefix**：checkbox（多選，由父層注入）+ startIcon 或 avatar 或 startContent（三者互斥）
 - **Content**：label + 可選 description
-- **Suffix**：四個位置見「後綴的位置與對齊」;`switchIndicator`(2026-11-27)= 列尾開關外觀的狀態指示,與 `checkbox` 擇一、值讀 `checked`,純畫面(aria-hidden + inert,停用時整塊 `opacity-disabled` 一次);只由 `DropdownMenuCheckboxItem indicator="switch"` 用,何時用 → `../Checkbox/checkbox.spec.md`「選單裡」
+- **Suffix**：四個位置見「後綴的位置與對齊」;`switchIndicator`(2026-11-27)= 列尾開關外觀的狀態指示,與 `checkbox` 擇一,交 `Switch/switch-track.tsx` 的 `SwitchIndicatorTrack`(開或關由它帶),純畫面(aria-hidden + inert,停用時整塊 `opacity-disabled` 一次);只由 `DropdownMenuCheckboxItem indicator="switch"` 用,何時用 → `../Checkbox/checkbox.spec.md`「選單裡」
 
 **`startContent`**:`startIcon` / `avatar` 表達不了的自訂前綴(類型徽章 = 彩底方塊 + 圖案、狀態組合點等)。住在同一個前綴對齊容器裡,佔位與排列邏輯跟 startIcon 一模一樣(間距、24px 對齊);使用端只負責把節點做成 `ICON_SIZE[size]`(sm / md = 16px、lg = 20px)。放頭像用 `avatar`。
 
@@ -198,7 +198,7 @@ prefix icon 跟 label 同色（foreground），不是 fg-muted：它是 label �
 | 永遠置底、整條可點且滑過底色鋪滿兩側的列(例:帳號入口)| `MenuFooter` |
 | 按鈕(例:多選的「全選」)| `SurfaceFooter`,覆寫成 `px-[var(--item-px,var(--field-px))]`:選單沒有 header,footer 的左緣要對齊的是列(同檔「要對齊誰」)|
 
-目前 DS 內沒有元件用 `MenuFooter`:「全選」已依 user 選 A 案(原話(逐字)「選A,然後不用計數，因為field control 內可以一目了然數目」,登記簿 UD-H15)改成按鈕,見 `../SelectMenu/select-menu.spec.md`「架構」。同一份配方的另一個住所是 `components/Sidebar/sidebar.tsx` 的 `SidebarFooter`,改配方兩邊一起改。
+目前 DS 內沒有元件用 `MenuFooter`:「全選」已依 user 選的 A 案(登記簿 UD-H15,原話見 `../../patterns/overlay-surface/overlay-surface.spec.md`「選取類浮層的 footer 內容順序」)改成按鈕,見 `../SelectMenu/select-menu.spec.md`「架構」。同一份配方的另一個住所是 `components/Sidebar/sidebar.tsx` 的 `SidebarFooter`,改配方兩邊一起改。
 
 ## 禁止事項
 

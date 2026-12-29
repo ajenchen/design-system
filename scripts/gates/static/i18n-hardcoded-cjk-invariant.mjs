@@ -14,7 +14,7 @@
  *       i18n-dev-only 沒寫理由 —— 每一種都必須紅;並造該綠的:t() 預設、交給 useI18nLabels 的預設字物件(含 `...` 展開別檔的)、console / Error / 開發模式區塊 /
  *       只轉交 console 的包裝函式、componentMeta、stories 檔、沒有出貨檔 import 的 `_demo` 檔、有理由的 i18n-dev-only —— 每一種都必須綠。
  *         預設字裡的數字參數直接插進句子(`已選 ${n} 項`,沒經 lib/format-count.ts `formatCount`)→ 紅:四位數起會沒有千分位逗號(lib/i18n/README.md
- *         「帶參數的句子 = 函式」;user 2026-12-23「加，現在做一做」,BL-875)。對照組:t() 預設與預設字物件各一種直接插 → 紅,經 formatCount → 綠。
+ *         「帶參數的句子 = 函式」;user 2026-12-23「加，現在做一做」,BL-875)。編號(週數)不加,寫 `String(…)` → 綠。對照組:t() 預設與預設字物件各一種直接插 → 紅,經 formatCount → 綠。
  *   綠: 現行原始碼 0 處寫死、0 個讀不出的鍵、0 個沒加千分位的數字。
  *
  * 用法:
@@ -61,6 +61,7 @@ function selftest() {
     red('t() 預設的數字直接插進句子(沒有千分位)', "export const A = ({ n }: { n: number }) => { const { t } = useI18n(); return <p>{t('foo', 'count', (c: number) => `已選 ${c} 項`)(n)}</p> }"),
     red('預設字物件的數字直接插進句子(參數型別來自介面)', "interface L { count: (n: number) => string }\nconst D: L = { count: (n) => `已選 ${n} 項` }\nexport const A = () => { const l = useI18nLabels('foo', D); return <p>{l.count(1)}</p> }"),
     green('t() 的函式預設', "const formatCount = (v: number) => v.toLocaleString('zh-TW')\nexport const A = ({ n }: { n: number }) => { const { t } = useI18n(); return <p>{t('foo', 'count', (c: number) => `已選 ${formatCount(c)} 項`)(n)}</p> }"),
+    green('編號(週數)不加千分位,寫 String(…) 講明', "export const A = ({ n }: { n: number }) => { const { t } = useI18n(); return <p>{t('foo', 'week', (c: number) => `第 ${String(c)} 週`)(n)}</p> }"),
     green('交給 useI18nLabels 的預設字物件(含 ... 展開別檔)', "import { BASE } from './base'\nconst DEFAULTS = { ...BASE, title: '篩選' }\nexport const A = () => { const l = useI18nLabels('foo', DEFAULTS); return <p>{l.title}{l.close}</p> }",
       { 'src/components/Foo/base.ts': "export const BASE = { close: '關閉' }\n" }),
     green('console / Error / 開發模式區塊 / 只轉交 console 的包裝', [

@@ -194,7 +194,7 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 
 **浮層精修(帳號入口)**:條件與寫法同上方 WorkspaceBrand 那一條 —— 帳號放浮層頂排右,**不在浮層底放 `<SidebarFooter>`**(那是 primary-sidebar 的位置)。Material modal navigation drawer 也把帳號切換放抽屜頂、底部只放設定與支援這類次要項(<https://m3.material.io/components/navigation-drawer>)。
 
-**入口開什麼 = 帳號選單(`<DropdownMenu>`),不用 `ProfileCard`**:選單放「個人資料 / 設定 / 登出」,`DropdownMenuTrigger asChild` 包 avatar 作可聚焦的觸發點。ProfileCard 是看**別人**的人員卡(預設動作 Chat / 通話 = 聯絡某人),用在**自己**身上不對。
+**入口開什麼 = 帳號選單(`<DropdownMenu>`),不用 `ProfileCard`**:選單裡放什麼由產品決定,照選單(`../DropdownMenu/dropdown-menu.spec.md`)與 `../../patterns/element-anatomy/item-anatomy.spec.md` 的規則組【user 2026-12-29:「選單不用客製化，就是維持原本的選單 pattern 就好」「要混合就由產品自己決定」】。`DropdownMenuTrigger asChild` 包 avatar 作可聚焦的觸發點。ProfileCard 是看**別人**的人員卡(預設動作 Chat / 通話 = 聯絡某人),用在**自己**身上不對。
 
 **Avatar 尺寸 + 邊距**:`<Avatar size={24}>`,與左側品牌 avatar 同尺寸、不隨密度變(`../../patterns/header-canonical/header-canonical.spec.md` 4.5)。右側邊距由 ChromeHeader 的 `--layout-space-loose` 自然給(16px@md / 24px@lg),跟左側品牌對稱,**禁 hardcode margin**。
 
@@ -233,6 +233,8 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 | 開關紀錄(開 / 關) | 只有使用者 | 視窗大小或內容自動變化只重排顯示方式與寬度,不改開關紀錄;**暫藏 ≠ 關閉**;已關閉的面板不會自動重開(U:9、U:11)。唯一會連帶關閉**其他面板**的是第 4 點;AI agent 浮層時從 agent 導向 Main 是它自己讓位(第 4 點末條,D:23) |
 | 顯示方式 | 系統每次現算 | 並排 / 浮層 / 暫藏(只有 Menu)/ 關閉(`layout-model.ts` `PanelDisplay`;U:9、U:20-26) |
 | 寬度紀錄 | 只有使用者調整寬度 | 每個面板、每種內容類型一份(第 7 點;U:66-67、D:19) |
+
+**藏起再打開 ≠ 關閉**:整個 AppShell 或單一面板被 React `Activity` 藏起、或因 `Suspense` 換成載入中,再出現時是同一個面板 —— 內容(打到一半的字)、捲動、寬、開著的 Menu 浮層都照藏之前,不重新掛載。藏著時產品改了開關、拿掉面板,照改過的算。
 
 ### 3. 誰並排 —— 放得下就並排,沒有任何固定門檻
 
@@ -286,7 +288,7 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 ### 8. 水平捲動
 
 Main 與已決定並排面板的最小寬(+ 細列)合計超過視窗寬 → 各自維持最小寬,**整個殼水平捲動**;捲動延伸出的空間**不**增加判斷並排時的可用寬(U:27)。Main 永遠不被壓到最小寬以下(U:5)。殼**裡面**並排的幾塊放不下時換到下一列,另住 `../Columns/columns.spec.md`(BL-724;看那一區自己的寬,本節只管四區)。
-- 捲動住在 AppShell 根節點裡唯一一層捲動容器(水平可捲、垂直不捲;根節點本身不捲,是浮層與遮罩的定位基準);body 不捲;垂直捲動照舊在各區自己裡面 —— 不會出現兩條垂直捲軸(AI 推導,見下方「Main slot」捲動歸屬)。浮層與遮罩釘在看得到的視窗範圍,不跟著捲走(AI 推導:浮層上限以視窗寬計,U:59)。
+- 捲動住在 AppShell 根節點裡唯一一層捲動容器(水平可捲、垂直不捲;根節點本身不捲,是浮層與遮罩的定位基準;根節點連程式也捲不動,用 `overflow-clip`、不用 `overflow-hidden`,表單驗證把欄位捲進畫面時頁首才不會被捲走,AI 推導 2026-12-27);body 不捲;垂直捲動照舊在各區自己裡面 —— 不會出現兩條垂直捲軸(AI 推導,見下方「Main slot」捲動歸屬)。浮層與遮罩釘在看得到的視窗範圍,不跟著捲走(AI 推導:浮層上限以視窗寬計,U:59)。
 - **使用者要求的 Right 一定端到眼前**(AI 推導,依原則 D:31;user 規格沒寫):Right 放不下仍並排,殼水平捲時新開的 Right 可能落在看得到的範圍右邊、只露出一截(連 × 都看不到)。所以使用者**主動要求** Right 顯示內容(打開它、`requestAside`;第 4 點)之後,若它沒有整個在看得到的範圍裡,AppShell 把自己的捲動容器捲到 Right 整個看得到(右緣對齊看得到的右緣;只捲 AppShell 的捲動容器,不連帶捲頁面)。視窗變化、內容自己變不算要求,不捲。機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` S19(800、只開 Menu,按「顯示詳情」→ Right 右緣 ≤ 視窗右緣)。
 - **消費者指引**(user D:8 原話「消費者在設定各個元素的最小寬度時,其實應該盡量設定得讓水平捲軸在 desktop web 幾乎不會出現」):照本節規則,只有「Right 放不下仍並排」與「視窗比 Main 最小寬(+ 細列)還窄」兩種情況會捲(AI agent、Menu 放不下時變浮層或暫藏,不會撐出捲動),所以只要 **Main 最小寬 + 細列寬 + 每一種 Right 內容的最小寬 ≤ 產品要支援的最窄 desktop 版面寬**,就不會捲(AI 由規則推導)。例:user 例子 Main 600 + Right 250 → 版面寬 < 850 才會捲。
 
@@ -299,8 +301,8 @@ Main 與已決定並排面板的最小寬(+ 細列)合計超過視窗寬 → 各
   - Menu 浮層從版面左緣開始、蓋住細列(圖示中心不跳;浮層與被蓋住的細列畫的是同一份 Menu 內容 —— `../Sidebar/sidebar.spec.md`「同一份內容、畫兩份」,機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` S20);垂直方向從視窗頂端起,`primary-header` 時**蓋住 globalHeader**,品牌與帳號照上方兩條「浮層精修」補進浮層頂排(user 以 D:10 核准的 D:30 舊設計清單 #23 / #111)。開關會被它蓋住 —— 收回用 Esc、點浮層外或 ⌘B。
 - 遮罩與關閉(規格沒寫,沿用 DS 既有):AI agent 浮層底下鋪遮罩(與並存遮罩同一支元件,層級自成一列 `z-[42]`)、**蓋住面板以外的一切 —— 含並存 modal 與 AppShell 外的 App Bar**(user 2026-09-16「且此時該agent panel底下會有滿版的遮罩」;2026-12-03 對「要不要連並存 modal 也一起蓋住」答「照你建議，目前應該只有螢幕太小的情況會收到影響，對嗎？」,BL-218)、點遮罩關閉 AI agent(並存 modal 留著)、底下其餘區域不可操作(`../AgentPanel/agent-panel.spec.md`「遮罩」);Menu 浮層沿用 Sidebar 現行的 Sheet 承載,點外面或 Esc 收回暫藏(第 3 點)。
 - 底色(沿用 DS 既有):兩種浮層都是遮蓋型浮層,底色 = `--surface-raised`(`../../tokens/color/semantic.css`:`--surface` 是非遮蓋型容器色,深色模式半透明;Sheet 預設、AI agent 浮層同一組)。機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs`(深色模式量浮層底色 alpha = 1)。
-- **疊在 AI agent 浮層上面的層照樣能操作**(AI 推導,依 D:27 與層級表):AI agent 浮層讓底下的宿主不能操作(遮罩 + inert),但「底下」只指層級表上比它低的 —— 視窗變窄、AI agent 變浮層的那一刻已經開著的 Menu 浮層、確認框(第 7 列 `z-50`)畫在它上面,不是被蓋住的宿主,照樣可點、可聚焦。並存 modal(第 4 列 `z-40`)照舊在它與它的遮罩(第 5 列 `z-[42]`)底下、暫時不能操作。判定住 `../AgentPanel/agent-panel.tsx` `openLayersAbove`;機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` S17、S18。
-- **浮層可以同時存在多個**,沒有「同時只能一個」(user U:81 問句;AI 建議,D:27 核准;DS 本來就允許疊、不限層數,`../Dialog/dialog.spec.md`「疊層」)。誰在上面照 `../../tokens/elevation/elevation.spec.md`「疊放順序」:AI agent 浮層第 6 列、Menu 浮層(Sheet)第 7 列 → 不論誰先開,Menu 浮層都在上(D:30 清單 K3;AI 推導);同一列時後掛上的在上。
+- **疊在 AI agent 浮層上面的層照樣能操作**(AI 推導,依 D:27 與層級表):AI agent 浮層讓底下的宿主不能操作(遮罩 + inert),但「底下」只指層級表上比它低的 —— 視窗變窄、AI agent 變浮層的那一刻已經開著的 Menu 浮層、確認框(第 7 列 `z-50`)畫在它上面,不是被蓋住的宿主,照樣可點、可聚焦。並存 modal(第 4 列 `z-40`)照舊在它與它的遮罩(第 5 列 `z-[42]`)底下、暫時不能操作。判定 = 全 DS 共用的先後名單 `../../lib/overlay-order.ts`(層級先比、再比打開的先後);機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` S17、S18。
+- **浮層可以同時存在多個**,沒有「同時只能一個」(user U:81 問句;AI 建議,D:27 核准;DS 本來就允許疊、不限層數,`../Dialog/dialog.spec.md`「疊層」)。誰在上面照 `../../tokens/elevation/elevation.spec.md`「疊放順序」:AI agent 浮層第 6 列、Menu 浮層(Sheet)第 7 列 → 不論誰先開,Menu 浮層都在上(D:30 清單 K3;AI 推導);同一列時後打開的在上。
 
 ### 10. 鍵盤、焦點、展開狀態
 
@@ -347,7 +349,7 @@ Main 與已決定並排面板的最小寬(+ 細列)合計超過視窗寬 → 各
 - 只有並排一種形態(第 3 點)。`primary-sidebar`:右側頂天立地(同 Sidebar 對稱);`primary-header`:在 Header 下方(不 underlap header,跟 sidebar 同高)。
 - 參數(標題、寬度、分頁、右側操作、底部區、body 內距)見「API skeleton」;可拖寬(左緣 `ResizeHandle`)。
 - **Scroll ownership**:body 包 `<ScrollArea>` + `min-h-0`,自己捲;整頁不捲(「Main slot」同名條)。
-- 收起時焦點在面板裡(×、面板裡按 ⌘.)→ 還給開啟它的元素;開啟者不在了 → 後備 `#app-shell-main`(全 DS 一支 `../../lib/overlay-focus-return.ts`,WCAG 2.4.3)。焦點在面板外時不搬。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-aside-return / F-aside-fallback。
+- 收起時焦點在面板裡(×、面板裡按 ⌘.)→ 還給開啟它的元素(從小面板、選單裡打開的:那一層還開著 → 裡面那一顆,收了 → 它的觸發鈕);開啟者不在了 → 後備 `#app-shell-main`(全 DS 一支 `../../lib/overlay-focus-return.ts`,WCAG 2.4.3)。焦點在面板外時不搬。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-aside-return / F-aside-fallback。
 
 ---
 
@@ -399,7 +401,7 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 | **Skip-to-main link** | `Tab` 第一站 focus 「跳到主要內容」連結 → `main`(見下) | A11y WCAG 2.4.1 bypass blocks;對齊 Atlassian Layout skip-link([來源](https://atlassian.design/components/page-layout/examples)) |
 
 - **`⌘B`** 由 Sidebar 自己接,AppShell **不重複 register**;住在 AppShell 裡的 `<Sidebar>` 把版面的開關處理登記回 `SidebarProvider`,所以照「版面規則」§3 走。
-- **`⌘.`** 由 AppShell 自己接。輸入法組字中、modal 開著時不接,與 ⌘B 同兩條;例外也相同:焦點在自己的 Menu 浮層裡時照接,Right panel 開著就收起、關著就打開(`../Sidebar/sidebar.spec.md`「持久化與快捷鍵」;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` K-cmddot-modal、K-cmddot-menu);焦點在輸入框裡仍會觸發(跟 ⌘B 不同)。
+- **`⌘.`** 由 AppShell 自己接。輸入法組字中、modal 開著時不接,與 ⌘B 同兩條;例外也相同:焦點在自己的 Menu 浮層裡時照接,Right panel 開著就收起、關著就打開(`../Sidebar/sidebar.spec.md`「持久化與快捷鍵」;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` K-cmddot-modal、K-cmddot-menu);焦點在輸入框裡仍會觸發(跟 ⌘B 不同)。這一頁沒有給 `aside` 就不接、不攔:接了畫面沒有反應,開關卻記成開,換到有面板的頁時面板自己打開(K-cmddot-none)。
 - **「跳到主要內容」要是整頁的第一站**:AppShell 外還有可聚焦的東西排在前面(平台 App Bar 在左側 / 上方)時,產品傳 `skipToMain={false}`、把根出口的 `<SkipToMain />` 放在那些東西之前(2026-12-01,BL-140;GOV.UK Design System Skip link「Usually, you should place the skip link immediately after the opening `<body>` tag.」[來源](https://design-system.service.gov.uk/components/skip-link/);閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS7)。
 
 ---

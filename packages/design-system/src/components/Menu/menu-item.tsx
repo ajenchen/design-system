@@ -11,11 +11,11 @@ import { cn } from '@/lib/utils'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { CheckboxIndicatorBox } from '@/design-system/components/Checkbox/checkbox-box'
 import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
-import { SwitchIndicatorTrack } from '@/design-system/components/Switch/switch-track'
 import { disabledParts } from './_disabled-parts'
-import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
+import { DataAvatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
-import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemContent, ItemSuffix, LINE_END_ICON_COLOR, LINE_END_TEXT_ATTR, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemContent, ItemSuffix, LINE_END_ICON_COLOR, LINE_END_TEXT_ATTR, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_VARIANTS, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { named } from '@/design-system/lib/named-component'
 
 /**
  * MenuItem — 所有 menu 類元件的共用視覺佈局層
@@ -74,15 +74,9 @@ const menuItemVariants = cva(
     'focus-visible:focus-ring-inset',
   ],
   {
-    variants: {
-      // 字級 + 上下留白 = item-anatomy.tsx `ROW_TEXT_PADDING[字的種類][列尺寸]`(快速找那一排就是 ROW_PADDING_BY_SIZE,側欄 / 樹狀同一份);
-      // 改一處 → 全 row primitive 自動同步(消除前 SidebarMenuButton 獨立實作 risk)
-      readingMode: { scanning: '', reading: '' },
-      size: { sm: '', md: '', lg: '' },
-    },
-    compoundVariants: (['scanning', 'reading'] as const).flatMap((readingMode) =>
-      (['sm', 'md', 'lg'] as const).map((size) => ({ readingMode, size, class: ROW_TEXT_PADDING[readingMode][size] })),
-    ),
+    // 字級 + 上下留白 = item-anatomy.tsx `ROW_TEXT_PADDING[字的種類][列尺寸]`(快速找那一排就是 ROW_PADDING_BY_SIZE,側欄 / 樹狀同一份);
+    // 改一處 → 全 row primitive 自動同步(消除前 SidebarMenuButton 獨立實作 risk)
+    ...ROW_TEXT_VARIANTS,
     defaultVariants: {
       readingMode: 'scanning',
       size: 'md',
@@ -134,12 +128,13 @@ export interface MenuItemProps
    */
   checkboxColor?: CategoricalHue
   /**
-   * 列尾畫開關外觀的狀態指示(2026-11-27 H41;與 `checkbox` 擇一,值讀 `checked`)。
+   * 列尾畫開關外觀的狀態指示(2026-11-27 H41;與 `checkbox` 擇一):交 `../Switch/switch-track.tsx` 的 `SwitchIndicatorTrack`(開或關由它帶)。
+   * 由呼叫端給、不收 `true`:從來不畫開關的選單(搜尋選單等)就不必帶著開關的樣式。
    * 純視覺:開關不接點擊、不可聚焦、不進無障礙樹 —— 外層那一列才是互動單位並宣告 checked(DropdownMenuCheckboxItem `indicator="switch"`)。
    * 何時用開關外觀、何時用勾選 → `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」。
    */
-  switchIndicator?: boolean
-  /** Checkbox / 開關指示的選中狀態(開關指示沒有 indeterminate,當成未選) */
+  switchIndicator?: Exclude<React.ReactNode, true>
+  /** Checkbox 的選中狀態 */
   checked?: boolean | 'indeterminate'
   /** 單選選中（bg-neutral-selected 背景高亮，持續選中狀態） */
   selected?: boolean
@@ -198,10 +193,17 @@ export interface MenuItemProps
    * Consumer 若有合理理由要 2 行 description,可顯式 override。
    */
   descMaxLines?: number | 'none'
+  /**
+   * @internal 整列不收指標時(DropdownMenu 的列:滑過、點選都由外層的 Radix 項目接),放名字與說明的那兩格照樣收 ——
+   * 不收的話,截斷的字滑過出不了全文(item-anatomy.spec.md「單行截斷 → tooltip」;BL-1450)。停用的列照外層,不收。
+   */
+  textTakesPointer?: boolean
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
-const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
+// 列的主體只有一份,頭像由呼叫端給(做法同 avatar.tsx 的 createAvatar):公開的 MenuItem 給 `DataAvatar`;從不放頭像的選單用 `PlainMenuItem`,
+// 打包時就不會把頭像與它的滑過卡一起帶進去(BL-1365)。
+const createRow = (RowAvatar: typeof DataAvatar | null) => React.forwardRef<HTMLDivElement, MenuItemProps>(
   (
     {
       children,
@@ -226,6 +228,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       size,
       labelMaxLines = 1,
       descMaxLines = 1,
+      textTakesPointer,
       className,
       ...props
     },
@@ -234,6 +237,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     const sizeKey = size ?? 'md'
     const labelClampClass = maxLinesClass(labelMaxLines)
     const descClampClass = maxLinesClass(descMaxLines)
+    const textPointerClass = textTakesPointer && !disabled && 'pointer-events-auto'
     const iconPx = ICON_SIZE[sizeKey]
 
     // ── 決定 avatar 容器尺寸 + 對齊模式(item-anatomy.spec.md「Avatar 尺寸選擇」)──
@@ -360,11 +364,6 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     // 的底色蓋成透明;cmdk 的選項游標原本就由這裡給,`[[cmdk-item]_&]` 保留),後者點了沒反應就不該變色、不該出手指。
     const interactive = !isPresentation || !!props.onClick
 
-    // 開關外觀的狀態指示(2026-11-27 H41):純視覺 —— checked 由外層 row 單一 owner 宣告(Radix menuitemcheckbox),
-    // 這一格 aria-hidden + inert(item-anatomy.spec.md「互動 control 在 suffix」的 Switch 實作細節;長相與真的開關同一份 `Switch/switch-track.tsx`)。
-    // 停用不傳:它所在的後綴容器 / 行尾已經 opacity-disabled,再傳 = 透明度疊兩次;一次就等於單獨一顆停用的開關(Switch 停用也是 opacity-disabled)。
-    const switchNode = <SwitchIndicatorTrack size={sizeKey} checked={checked === true} />
-
     return (
       <div
         ref={ref}
@@ -413,8 +412,8 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
                 aria-hidden
               />
             )}
-            {avatar && (
-              <Avatar
+            {avatar && RowAvatar && (
+              <RowAvatar
                 data-prefix-type="avatar"
                 src={avatar.src}
                 alt={avatar.alt}
@@ -445,10 +444,10 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           size={sizeKey === 'lg' ? 'lg' : 'md'}
           descriptionTone={disabled ? 'disabled' : 'secondary'}
           labelTruncate={false}
-          labelClassName={cn(labelClampClass || 'break-words', disabled && 'text-fg-disabled')}
-          descriptionClassName={cn(descClampClass || 'break-words')}
+          labelClassName={cn(labelClampClass || 'break-words', textPointerClass, disabled && 'text-fg-disabled')}
+          descriptionClassName={cn(descClampClass || 'break-words', textPointerClass)}
           labelEndContent={dim(labelEndContent)}
-          labelLineEndContent={lineEndsInItemContent ? dim(hasRowEnd ? tag : hasSlotContent(tag) || hasEndOps ? <>{tag}{endContent}{switchIndicator && switchNode}</> : undefined) : undefined}
+          labelLineEndContent={lineEndsInItemContent ? dim(hasRowEnd ? tag : hasSlotContent(tag) || hasEndOps ? <>{tag}{endContent}{switchIndicator}</> : undefined) : undefined}
           descriptionLineEndContent={lineEndsInContent ? dim(descriptionLineEndContent) : undefined}
           // 行尾是這一列最右端的東西(後面沒有常駐的列尾)→ 與字的最小距離 = 本列右內距(同列尾;row-suffix.spec.md「列的右端後綴與內容的最小距離」)
           rowPaddingEnd={lineEndsInItemContent && (!hasRowEnd || hoverRevealEnd) ? MENU_ITEM_PX : undefined}
@@ -480,14 +479,18 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
             style={rowEndSuffixStyle(MENU_ITEM_PX)}
           >
             {!lineEndsInContent && lineEndText(tag)}
-            {disabled ? disabledParts(<>{endContent}{switchIndicator && switchNode}</>) : <>{endContent}{switchIndicator && switchNode}</>}
+            {disabled ? disabledParts(<>{endContent}{switchIndicator}</>) : <>{endContent}{switchIndicator}</>}
           </div>
         )}
       </div>
     )
   }
 )
+const MenuItem = /* @__PURE__ */ createRow(DataAvatar)
 MenuItem.displayName = 'MenuItem'
+
+/** @internal 從不放頭像的選單用的列:跟 `MenuItem` 同一個主體,給了 `avatar` 也不畫。 */
+export const PlainMenuItem = /* @__PURE__ */ createRow(null)
 
 // ── Group ──
 // MenuGroup — Menu-like group primitive(跨元件設計語言統一,SSOT 見
@@ -505,7 +508,7 @@ export interface MenuGroupProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode
 }
 
-const MenuGroup = React.forwardRef<HTMLDivElement, MenuGroupProps>(
+const MenuGroup = /* @__PURE__ */ named('MenuGroup', /* @__PURE__ */ React.forwardRef<HTMLDivElement, MenuGroupProps>(
   ({ children, className, ...props }, ref) => (
     <div
       ref={ref}
@@ -516,8 +519,7 @@ const MenuGroup = React.forwardRef<HTMLDivElement, MenuGroupProps>(
       {children}
     </div>
   )
-)
-MenuGroup.displayName = 'MenuGroup'
+))
 
 // ── Footer ──
 
@@ -525,7 +527,7 @@ export interface MenuFooterProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode
 }
 
-const MenuFooter = React.forwardRef<HTMLDivElement, MenuFooterProps>(
+const MenuFooter = /* @__PURE__ */ named('MenuFooter', /* @__PURE__ */ React.forwardRef<HTMLDivElement, MenuFooterProps>(
   ({ children, className, ...props }, ref) => (
     <div
       ref={ref}
@@ -535,8 +537,7 @@ const MenuFooter = React.forwardRef<HTMLDivElement, MenuFooterProps>(
       {children}
     </div>
   )
-)
-MenuFooter.displayName = 'MenuFooter'
+))
 
 // Story auto-compile metadata — Phase 1+2 migration
 export const menuItemMeta = {

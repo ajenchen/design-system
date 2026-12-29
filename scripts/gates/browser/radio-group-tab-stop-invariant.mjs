@@ -1,8 +1,12 @@
 #!/usr/bin/env node
+// @font-independent: 用 Range 量超出幾 px 與折成幾行之前,先把字換成英文(長網址、「Approved」、一個很長的英文字);另有一句中文長句只看唯讀灰框裡是不是截成一行、有沒有超出,字多寬都要是一行,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#A11y 預設 「整組只佔一個 Tab 停留點,方向鍵在選項間移動」
  * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#A11y 預設 「四個方向鍵都切 option,直排橫排都一樣」
+ * @implements packages/design-system/src/components/SelectionControl/selection-item.spec.md#唯讀 「Tab 停在選中的那一個、方向鍵走得過去,選取不變」
  * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#Orientation 「`horizontal` | `flex flex-wrap gap-4` | 短 label 並排(Email / Push / SMS)」
+ * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#Orientation 「`vertical`(預設) | `grid max-w-[max(100%,8rem)] grid-cols-[100%]`(無 gap,靠 SelectionItem py;長網址在框裡折行,表單欄位裡也一樣;跟長文字並排時不會被擠到比最長的字還窄)」
+ * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#Mode / disabled / readonly / 驗證 / a11y 「放在 Field 裡 → 唯讀灰框 + 選中項 label,放不下截成一行」
  * @gate-contract
  *   保證: 每一個可操作的 RadioGroup(role="radiogroup",至少一個圓沒停用)整組只佔一個 Tab 停留點 ——
  *        從群組前一格按 Tab 只停一次就離開、從後一格按 Shift+Tab 也只停一次就離開;停的那一個是已選的圓,
@@ -24,11 +28,14 @@
  *        實量值並 exit 1;`--selftest` 另以頁面層樣式注入三種病(橫排變直排 / 橫排間距改 8 / 直排加 8 列距)各自必須被指名紅。
  *        Checkbox 參考組量不到、或量到的橫排群組 / 直排選項對少於下限 = 儀器失效(exit 2),不當通過。
  *        AgentPanel 決策卡的單選題是卡片式選項(卡片間距屬該元件),直排列距只量 RadioGroup 自己的 story。
+ *        直排群組的第一個選項換成沒有空白的長字(網址)、群組寬 240px 時,每一列都不超出群組(字在中間斷開;2026-12-28 前欄寬被長字撐開,字畫到框外)。檢視 / 唯讀時只剩文字的那幾組也一樣。
+ *        同樣那幾組縮到最窄(跟長說明並排、放在表格裡)時,一般的字不從中間斷開。表單欄位裡的群組與檢視單選(Field 展示頁「水平」「純顯示齊標籤驗證」兩則)兩樣都再量一次:欄位的控制項那層
+ *        讓群組的寬照內容,欄位 240px 寬時長網址要在欄位裡折行,欄位被擠到 32px 時一般的字不拆開。欄位裡唯讀的灰框只有一行高(「停用與純顯示狀態傳給所有控件」那一則),字截成一行、不超出灰框。
  *
  *   保證(方向鍵,2026-12-25 加): RadioGroup 自己的 story 裡至少兩個圓可用的群組,不論 orientation,↓ → 各到下一個可用的圓、↑ ← 各到上一個
- *        (到頭繞回),而且焦點到的那一個就被選起來;唯讀的群組焦點照走、選取不變。
+ *        (到頭繞回),而且焦點到的那一個就被選起來;唯讀的群組焦點照走、選取不變。鍵一律按到選起來才放,不量「很快點一下」。
  *   紅: 任一鍵沒換、換錯一個、焦點到了卻沒選、或唯讀的被改掉 → 指名 story、第幾組、哪一鍵並 exit 1;`--selftest` 另以頁面層把橫排的 ↑ ↓ 吃掉
- *        (@radix-ui/react-radio-group 1.5.5 前的行為)必須被指名紅。
+ *        (@radix-ui/react-radio-group 1.5.5 前的行為)必須被指名紅;再讓焦點晚 300ms 才移(機器很忙)→ 不得紅。
  *
  * ── 為什麼有這支 ──
  *
@@ -56,13 +63,15 @@
  * (兩者都是 Radix 文件寫明的樣式 API,分的是「單選圓」與「切換鈕」兩種元件,不是版面細節)。role="radiogroup" 的群組
  * 裡的圓一個都不是這兩套狀態詞 = 認不出來是哪一種 → 儀器失效,不默默略過。
  *
- * Run: `node scripts/gates/browser/radio-group-tab-stop-invariant.mjs [--selftest] [--static-dir <Storybook 建置>]`
+ * Run: `node scripts/gates/browser/radio-group-tab-stop-invariant.mjs [--selftest [--shard=<k>/<n>]] [--static-dir <Storybook 建置>]`
+ *      --shard:只給 --selftest,第 i 種情形在 i mod n = k 那一片(夜間那支 meta-test 用;PR 每次整份跑)
  *      (`npm run test:radio-group-tab-stop` = 主跑 + --selftest;CI:verify-browser-field-dialog-steps)
  */
 
 import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
 import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { WAIT_CAP_MS, shardFromArgs } from '../../lib/ds-source-harness.mjs' // 同值只留一份(BL-279)
 import { readFileSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -73,6 +82,8 @@ const staticDirArg = process.argv.find((a) => a.startsWith('--static-dir='))?.sl
   ?? (process.argv.includes('--static-dir') ? process.argv[process.argv.indexOf('--static-dir') + 1] : null)
 const STATIC = resolve(staticDirArg ?? join(ROOT, 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
+const SHARD = shardFromArgs()
+if (SHARD && !SELFTEST) { console.error('✗ --shard 只能跟 --selftest 一起用(判定只有一趟,不分片)'); process.exit(2) }
 
 requireFreshStorybookBuild(STATIC, [
   'packages/design-system/src/components/RadioGroup/radio-group.tsx',
@@ -82,6 +93,9 @@ requireFreshStorybookBuild(STATIC, [
   'packages/design-system/src/components/SelectionControl/selection-item.tsx',
   'packages/design-system/src/components/Checkbox/checkbox-group.tsx',
   'packages/design-system/src/components/Checkbox/checkbox.stories.tsx',
+  'packages/design-system/src/components/Field/field.tsx',
+  'packages/design-system/src/components/Field/field.stories.tsx',
+  'packages/design-system/src/components/Field/_field-contract-probes.tsx',
 ])
 
 /**
@@ -95,9 +109,15 @@ const RADIO_GROUP = '[role="radiogroup"]:has([role="radio"][data-state="checked"
 /** 切換鈕組(SegmentedControl 等):role="radiogroup" 但狀態詞是 on / off —— 不是本閘的量測對象 */
 const TOGGLE_GROUP = '[role="radiogroup"]:has([role="radio"][data-state="on"], [role="radio"][data-state="off"])'
 const CONSUMERS = ['design-system-components-agentpanel-展示--decision-card-open', 'design-system-components-agentpanel-展示--decision-card-optional']
-const STORIES = [...OWN, ...CONSUMERS]
+/** 表單欄位裡的單選組:群組的寬照內容,跟單獨放不是同一條路 */
+const IN_FIELD = 'design-system-components-field-展示--horizontal'
+/** 表單欄位裡的檢視單選(標籤在上、在左各一):只剩一段字 */
+const IN_FIELD_VIEW = 'design-system-components-field-展示--view-alignment-contract'
+/** 表單欄位裡的唯讀單選:固定高的灰框 + 一段字 */
+const IN_FIELD_READONLY = 'design-system-components-field-展示--state-cascade'
+const STORIES = [...OWN, ...CONSUMERS, IN_FIELD, IN_FIELD_VIEW, IN_FIELD_READONLY]
 if (OWN.length < 5) { console.error(`✗ INSTRUMENT-FAIL RadioGroup Tab 停留點:index.json 只找到 ${OWN.length} 則 RadioGroup story(建置不完整?)`); process.exit(2) }
-for (const id of CONSUMERS) if (!index.entries[id]) { console.error(`✗ INSTRUMENT-FAIL RadioGroup Tab 停留點:index.json 沒有 ${id}`); process.exit(2) }
+for (const id of [...CONSUMERS, IN_FIELD, IN_FIELD_VIEW, IN_FIELD_READONLY]) if (!index.entries[id]) { console.error(`✗ INSTRUMENT-FAIL RadioGroup Tab 停留點:index.json 沒有 ${id}`); process.exit(2) }
 /** 排列方向的參考組:Checkbox 展示頁「水平排列」(<CheckboxGroup orientation="horizontal">),橫排間距的對照值從這裡實量。 */
 const CHECKBOX_HORIZONTAL = 'design-system-components-checkbox-展示--horizontal'
 if (!index.entries[CHECKBOX_HORIZONTAL]) { console.error(`✗ INSTRUMENT-FAIL RadioGroup 排列方向:index.json 沒有 ${CHECKBOX_HORIZONTAL}(橫排間距沒有參考值)`); process.exit(2) }
@@ -138,6 +158,12 @@ const FAULTS = {
     what: '⑦ 橫排只認 ← →,按 ↑ ↓ 不動(@radix-ui/react-radio-group 1.5.5 前的行為)',
     script: `window.addEventListener('keydown', (e) => { if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target instanceof Element && e.target.closest('[role="radiogroup"][aria-orientation="horizontal"]')) { e.preventDefault(); e.stopImmediatePropagation() } }, true)`,
   },
+  // 不是病:元件照常,只是機器忙、焦點晚到 —— 這一格要全綠(2026-12-25 CI 160287865318:固定按住 40ms,焦點還沒移就放開,量成「焦點到了沒選」)
+  lateFocus: {
+    clean: true,
+    what: '⑧ 按下方向鍵 300ms 後焦點才移(機器很忙)',
+    script: `window.addEventListener('keydown', (e) => { if (!e.key.startsWith('Arrow')) return; const real = window.setTimeout; window.setTimeout = (fn, ms = 0, ...rest) => real(fn, ms + 300, ...rest); real(() => { window.setTimeout = real }, 0) }, true)`,
+  },
   horizontalGap: {
     layoutOnly: true,
     expect: ['horizontal-gap'],
@@ -149,6 +175,48 @@ const FAULTS = {
     expect: ['vertical-gap'],
     what: '⑥ 直排群組外加列距(修前 anatomy 範例手寫的 flex flex-col gap-2 = 8px)',
     script: STYLE('[role="radiogroup"]:not([aria-orientation="horizontal"]) { display: flex !important; flex-direction: column !important; row-gap: 8px !important }'),
+  },
+  longWordStretches: {
+    layoutOnly: true,
+    expect: ['long-word'],
+    what: '⑨ 直排群組的欄寬被長網址撐開(2026-12-28 前只寫 grid 的實況)',
+    script: STYLE('[role="radiogroup"]:not([aria-orientation="horizontal"]) { grid-template-columns: auto !important }'),
+  },
+  longValueStretches: {
+    layoutOnly: true,
+    expect: ['long-value'],
+    what: '⑩ 檢視 / 唯讀時選中的字不折行(2026-12-28 前的實況)',
+    script: STYLE('#storybook-root [role="group"] span { overflow-wrap: normal !important }'),
+  },
+  groupCrushed: {
+    layoutOnly: true,
+    expect: ['word-whole', 'value-whole'],
+    what: '⑪ 旁邊一擠,整組縮到比一個字還窄(欄的最小寬是 0、字哪裡都能斷)',
+    script: STYLE('[role="radiogroup"]:not([aria-orientation="horizontal"]) { grid-template-columns: minmax(0, 1fr) !important } #storybook-root [role="group"] span { overflow-wrap: anywhere !important }'),
+  },
+  fieldGroupStretches: {
+    layoutOnly: true,
+    expect: ['field-long-word'],
+    what: '⑫ 表單欄位裡的群組沒有最大寬,被長網址撐出欄位(2026-12-28 前的實況)',
+    script: STYLE('[role="radiogroup"] { max-width: none !important }'),
+  },
+  fieldValueUnshrinkable: {
+    layoutOnly: true,
+    expect: ['field-long-value'],
+    what: '⑭ 表單欄位裡檢視的字沿用選項列的 flex,變成不縮的一塊(2026-12-28 前的實況)',
+    script: STYLE('[data-view-case="radio"] [role="group"] > span { display: flex !important }'),
+  },
+  fieldReadonlySpills: {
+    layoutOnly: true,
+    expect: ['field-readonly-line'],
+    what: '⑮ 表單欄位裡唯讀的字不截、照樣換行,一行高的灰框裝不下(2026-12-28 前的實況)',
+    script: STYLE('[role="group"][data-readonly] > span { white-space: normal !important }'),
+  },
+  fieldGroupCrushed: {
+    layoutOnly: true,
+    expect: ['field-word-whole', 'field-value-whole'],
+    what: '⑬ 群組的最大寬只寫 100%,欄位被擠窄時跟著縮到一個字母一行',
+    script: STYLE('[role="radiogroup"], [data-view-case="radio"] [role="group"] { max-width: 100% !important }'),
   },
 }
 
@@ -181,9 +249,118 @@ async function measureCheckboxReference() {
   return gap
 }
 
+/** 第 gi 組的第一個選項換成長網址、群組寬 240px → 最右邊的列超出群組幾 px;縮到最窄時「Approved」佔幾行(量完放回去);選項沒有名稱 → null。 */
+const longWordOverflow = (gi) => page.evaluate(({ sel, gi }) => {
+  const g = document.querySelectorAll(`#storybook-root ${sel}`)[gi]
+  const label = g.querySelector('label')
+  if (!label) return null
+  const kept = [...label.childNodes], width = g.style.width
+  g.style.width = '240px'
+  label.replaceChildren('https://example.com/reports/2026/quarterly-revenue-by-region-and-product-line')
+  const over = Math.max(...[...g.children].map((c) => c.getBoundingClientRect().right)) - g.getBoundingClientRect().right
+  g.style.width = 'min-content'
+  label.replaceChildren('Approved')
+  const range = document.createRange(); range.selectNodeContents(label)
+  const lines = range.getClientRects().length
+  label.replaceChildren(...kept)
+  g.style.width = width
+  return { over, lines }
+}, { sel: RADIO_GROUP, gi })
+
+/** 表單欄位裡的第 gi 組:欄位的控制項那層 240px 寬、第一個選項是長網址 → 字超出那一層幾 px;那一層被擠到 32px → 「Approved」佔幾行(量完放回去)。 */
+const inFieldLongWord = (gi) => page.evaluate(({ sel, gi }) => {
+  const g = document.querySelectorAll(`#storybook-root ${sel}`)[gi]
+  const slot = g.closest('[data-field-slot="control"]'), label = g.querySelector('label')
+  if (!slot || !label) return null
+  const kept = [...label.childNodes], width = slot.style.width
+  const range = document.createRange()
+  slot.style.width = '240px'
+  label.replaceChildren('https://example.com/reports/2026/quarterly-revenue-by-region-and-product-line')
+  range.selectNodeContents(label)
+  const over = Math.max(...[...range.getClientRects()].map((r) => r.right)) - slot.getBoundingClientRect().right
+  slot.style.width = '32px'
+  label.replaceChildren('Approved')
+  range.selectNodeContents(label)
+  const lines = range.getClientRects().length
+  label.replaceChildren(...kept)
+  slot.style.width = width
+  return { over, lines }
+}, { sel: RADIO_GROUP, gi })
+
+/** 表單欄位裡的檢視單選,量法同上一支。 */
+const inFieldLongValue = () => page.evaluate(() => [...document.querySelectorAll('#storybook-root [data-view-case="radio"] [data-field-slot="control"]')].map((slot, i) => {
+  const text = [...slot.querySelectorAll('[role="group"] span')].filter((e) => !e.children.length && e.textContent.trim()).pop()
+  if (!text) return null
+  const kept = text.textContent, width = slot.style.width
+  const range = document.createRange()
+  slot.style.width = '240px'
+  text.textContent = 'https://example.com/reports/2026/quarterly-revenue-by-region-and-product-line'
+  range.selectNodeContents(text)
+  const over = Math.max(...[...range.getClientRects()].map((r) => r.right)) - slot.getBoundingClientRect().right
+  slot.style.width = '32px'
+  text.textContent = 'Approved'
+  range.selectNodeContents(text)
+  const lines = range.getClientRects().length
+  text.textContent = kept
+  slot.style.width = width
+  return { i, kept, over, lines }
+}))
+
+/** 表單欄位裡的唯讀單選(灰框裡只有選中的字;滑桿的唯讀也是灰框,照欄位名稱「付款方式」認):放不下的長字、中文長句(240px 寬)、「Approved」(32px 寬)→ 各佔幾行(取大的)、那一段字往灰框右邊超出幾 px。 */
+const inFieldReadonlyLines = () => page.evaluate(() => [...document.querySelectorAll('#storybook-root [data-field-slot="control"] > [role="group"][data-readonly]')].filter((e) => document.getElementById(e.getAttribute('aria-labelledby') ?? '')?.textContent === '付款方式').flatMap((frame) => {
+  const text = [...frame.querySelectorAll('span')].filter((e) => !e.children.length && e.textContent.trim()).pop()
+  if (!text) return []
+  const slot = frame.parentElement, kept = text.textContent, width = slot.style.width
+  const range = document.createRange()
+  let over = 0
+  const linesAt = (w, word) => {
+    slot.style.width = w; text.textContent = word; range.selectNodeContents(text)
+    if (w === '240px') over = Math.max(over, text.getBoundingClientRect().right - frame.getBoundingClientRect().right)
+    return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size // 截斷的字會分成好幾塊,同一行只算一次
+  }
+  const lines = Math.max(linesAt('240px', 'QuarterlyRevenueByRegionAndProductLine2026Final'), linesAt('240px', '發布到公司內部網站,所有部門的同事都看得到,也會收到一封通知信'), linesAt('32px', 'Approved'))
+  text.textContent = kept
+  slot.style.width = width
+  return [{ kept, lines, over }]
+}))
+
+/** RadioGroup 自己的 story 裡,檢視 / 唯讀只剩一段字的那幾組(role="group"、裡面沒有圓):同一個長網址、同一個寬 → 字超出幾 px。 */
+const longValueOverflow = () => page.evaluate(() => [...document.querySelectorAll('#storybook-root [role="group"]')].flatMap((g, i) => {
+  const text = [...g.querySelectorAll('span')].filter((e) => !e.children.length && e.textContent.trim()).pop()
+  if (!text || g.querySelector('button, input:not([type="hidden"]), [role="radio"], [role="checkbox"]')) return []
+  const kept = text.textContent, width = g.style.width
+  g.style.width = '240px'
+  text.textContent = 'https://example.com/reports/2026/quarterly-revenue-by-region-and-product-line'
+  // 量字本身,不量外框:外框是一格寬,字畫到外面時它不會跟著變寬
+  const range = document.createRange(); range.selectNodeContents(text)
+  const over = Math.max(...[...range.getClientRects()].map((r) => r.right)) - g.getBoundingClientRect().right
+  g.style.width = 'min-content'
+  text.textContent = 'Approved'
+  range.selectNodeContents(text)
+  const lines = range.getClientRects().length
+  text.textContent = kept
+  g.style.width = width
+  return [{ i, kept, over, lines }]
+}))
+
 /** 本則 story 的排列方向檢查(見檔頭「保證(排列方向)」);own = 是不是 RadioGroup 自己的 story(直排列距只量自己的)。 */
 async function layoutResults(id, own) {
   const results = []
+  if (own) for (const v of await longValueOverflow()) {
+    layoutMeasured.values++
+    results.push({ id: 'long-value', story: id, pass: v.over <= PX_TOLERANCE, label: `${id} 只剩文字的第 ${v.i + 1} 組「${v.kept.slice(0, 12)}」,換成沒有空白的長字 → 折行、不超出`, detail: `超出 ${v.over.toFixed(1)}px` })
+    results.push({ id: 'value-whole', story: id, pass: v.lines === 1, label: `${id} 只剩文字的第 ${v.i + 1} 組「${v.kept.slice(0, 12)}」,縮到最窄 → 一個字不拆開`, detail: `「Approved」佔 ${v.lines} 行` })
+  }
+  if (id === IN_FIELD_VIEW) for (const v of await inFieldLongValue()) {
+    if (!v) throw new StoryRenderInstrumentError(`${id} 欄位裡的檢視單選找不到選中的字 —— 範例被改到量不到`)
+    layoutMeasured.inFieldValues++
+    results.push({ id: 'field-long-value', story: id, pass: v.over <= PX_TOLERANCE, label: `${id} 表單欄位裡檢視的第 ${v.i + 1} 組「${v.kept.slice(0, 12)}」,換成沒有空白的長字 → 折行、不超出欄位`, detail: `超出 ${v.over.toFixed(1)}px` })
+    results.push({ id: 'field-value-whole', story: id, pass: v.lines === 1, label: `${id} 表單欄位裡檢視的第 ${v.i + 1} 組「${v.kept.slice(0, 12)}」,欄位被擠到 32px → 一個字不拆開`, detail: `「Approved」佔 ${v.lines} 行` })
+  }
+  if (id === IN_FIELD_READONLY) for (const v of await inFieldReadonlyLines()) {
+    layoutMeasured.inFieldReadonly++
+    results.push({ id: 'field-readonly-line', story: id, pass: v.lines === 1 && v.over <= PX_TOLERANCE, label: `${id} 表單欄位裡唯讀的「${v.kept.slice(0, 12)}」(一行高的灰框),換成放不下的長字、中文長句,或欄位擠到 32px → 截成一行、不超出灰框`, detail: `佔 ${v.lines} 行、往右超出 ${v.over.toFixed(1)}px` })
+  }
   for (const g of (await measureRows(RADIO_GROUP, 'radio')).filter((x) => x.visible && x.rows.length >= 2)) {
     const tag = `${id} 第 ${g.gi + 1} 組${g.name ? `「${g.name}」` : ''}(${g.rows.length} 個選項)`
     const r = g.rows
@@ -196,7 +373,18 @@ async function layoutResults(id, own) {
         const gap = r[i].left - r[i - 1].right
         results.push({ id: 'horizontal-gap', story: id, pass: Math.abs(gap - checkboxGap) <= PX_TOLERANCE, label: `${tag} 第 ${i} / ${i + 1} 個選項水平間距 = Checkbox 橫排 ${checkboxGap}px`, detail: `實量 ${gap.toFixed(1)}px` })
       }
+    } else if (id === IN_FIELD) {
+      const f = await inFieldLongWord(g.gi)
+      if (f === null) throw new StoryRenderInstrumentError(`${tag} 不在表單欄位裡 —— 範例被改到量不到`)
+      layoutMeasured.inField++
+      results.push({ id: 'field-long-word', story: id, pass: f.over <= PX_TOLERANCE, label: `${tag} 表單欄位裡,選項是沒有空白的長字 → 折行、不超出欄位`, detail: `超出 ${f.over.toFixed(1)}px` })
+      results.push({ id: 'field-word-whole', story: id, pass: f.lines === 1, label: `${tag} 表單欄位被擠到 32px → 一個字不拆開`, detail: `「Approved」佔 ${f.lines} 行` })
     } else if (own) {
+      const over = await longWordOverflow(g.gi)
+      if (over !== null) {
+        results.push({ id: 'long-word', story: id, pass: over.over <= PX_TOLERANCE, label: `${tag} 直排,選項是沒有空白的長字 → 折行、不超出群組`, detail: `超出 ${over.over.toFixed(1)}px` })
+        results.push({ id: 'word-whole', story: id, pass: over.lines === 1, label: `${tag} 直排,縮到最窄 → 一個字不拆開`, detail: `「Approved」佔 ${over.lines} 行` })
+      }
       for (let i = 1; i < r.length; i++) {
         layoutMeasured.verticalPairs++
         const gap = r[i].top - r[i - 1].bottom
@@ -291,8 +479,15 @@ async function arrowResults(id, g, tag) {
       return start
     }, { gi: g.gi, sel: RADIO_GROUP })
     const want = g.enabled[(g.enabled.indexOf(from) + step + g.enabled.length) % g.enabled.length]
-    // 按住一下再放:Radix 靠「方向鍵還按著」分辨是不是方向鍵帶來的焦點,放太快就只移焦點不選
-    await page.keyboard.press(key, { delay: 40 })
+    // 按住到焦點落定、選取跟上才放:Radix 靠「方向鍵還按著」分辨是不是方向鍵帶來的焦點,而焦點在 setTimeout 裡才移,
+    // 固定按幾毫秒在忙的機器上會先放開(寫法同 agent-decision-card-option-press 的 K1)。等不到不在這裡判,由下面讀回的結果紅。
+    await page.keyboard.down(key)
+    await page.waitForFunction(({ gi, sel, want, readOnly }) => {
+      const group = document.querySelectorAll(`#storybook-root ${sel}`)[gi]
+      const target = group && [...group.querySelectorAll('[role="radio"]')].filter((r) => r.closest('[role="radiogroup"]') === group)[want]
+      return !!target && document.activeElement === target && (readOnly || target.getAttribute('aria-checked') === 'true')
+    }, { gi: g.gi, sel: RADIO_GROUP, want, readOnly: g.readOnly }, { timeout: WAIT_CAP_MS }).catch((e) => { if (e?.name !== 'TimeoutError') throw e })
+    await page.keyboard.up(key)
     await flush()
     const got = await where(g.gi)
     const checked = (await listGroups()).find((x) => x.gi === g.gi)?.checked
@@ -330,13 +525,14 @@ async function runStory(id, fault) {
         results.push({ id: 'forward-target', story: id, pass: w.stops[0] === expectTarget, label: `${tag} Tab 進群組停在${g.checked >= 0 ? '已選的圓' : '第一個可用的圓'}(第 ${expectTarget + 1} 個)`, detail: seq })
       }
     }
-    // 方向鍵最後量:會改選取
-    if (OWN.includes(id) && g.enabled.length >= 2) results.push(...await arrowResults(id, g, tag))
+    // 方向鍵最後量:會改選取。自我測試只有要量方向鍵的情形才按(別的病按了只是逐鍵等滿上限,夜間那格會逾時)
+    if (OWN.includes(id) && g.enabled.length >= 2 && (!f || f.clean || f.expect.includes('arrow-keys'))) results.push(...await arrowResults(id, g, tag))
   }
   return results
 }
 
-const runs = SELFTEST ? Object.keys(FAULTS) : [null]
+const runs = SELFTEST ? Object.keys(FAULTS).filter((_, i) => !SHARD || i % SHARD.n === SHARD.k) : [null]
+if (!runs.length) { console.error(`✗ --shard=${SHARD.k}/${SHARD.n}:這一片沒有分到任何情形,不能算通過`); process.exit(2) }
 const report = []
 /** 每則 story 量到幾組(主跑時印出;總組數低於下限 = 儀器失效)。 */
 const measured = new Map()
@@ -346,7 +542,7 @@ const togglesSkipped = new Map()
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「實量 17 組,下限 15 組」
 const MIN_GROUPS = 15
 /** 排列方向量到的橫排群組 / 直排相鄰選項對(主跑時印出;低於下限 = 儀器失效)。 */
-const layoutMeasured = { horizontalGroups: 0, verticalPairs: 0 }
+const layoutMeasured = { horizontalGroups: 0, verticalPairs: 0, values: 0, inField: 0, inFieldValues: 0, inFieldReadonly: 0 }
 /** 下限:2026-11-26 實數見主跑輸出;橫排 = 展示頁「水平排列」+ 設計規格頁的即時預覽兩組,少於 2 組 = 橫排範例被改到量不到。 */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「少一組就是範例被改到量不到,下限 2 組」
 const MIN_HORIZONTAL_GROUPS = 2
@@ -386,11 +582,17 @@ if (SELFTEST) {
   for (const r of report) {
     const f = FAULTS[r.fault]
     const red = new Set(r.results.filter((x) => !x.pass).map((x) => x.id))
+    if (f.clean) {
+      const quiet = !r.error && r.results.some((x) => x.id === 'arrow-keys') && red.size === 0
+      ok = ok && quiet
+      console.log(`${quiet ? '✓' : '✗'} selftest ${f.what}:${quiet ? `不紅(${r.results.length} 格)` : `不該紅卻紅了(${[...red].join(' / ') || r.error || '方向鍵一格都沒量到'})`}`)
+      continue
+    }
     const caught = !r.error && f.expect.every((id) => red.has(id))
     ok = ok && caught
     console.log(`${caught ? '✓' : '✗'} selftest ${f.what}:${caught ? `被 ${f.expect.join(' / ')} 指名紅(${r.results.filter((x) => !x.pass).length} 格)` : `沒抓到(該紅 ${f.expect.join(' / ')},實際紅 ${[...red].join(' / ') || '無'}${r.error ? `;途中 ${r.error}` : ''})`}`)
   }
-  console.log(ok ? `\n✓ selftest:${report.length} 種病都被指名,量具會紅` : '\n✗ selftest:沒抓全(這支閘是假綠)')
+  console.log(ok ? `\n✓ selftest${SHARD ? ` 第 ${SHARD.k}/${SHARD.n} 片` : ''}:${report.length} 種情形都判對(壞的指名紅、慢的不紅)` : '\n✗ selftest:沒抓全(這支閘是假綠)')
   process.exit(ok ? 0 : 1)
 }
 
@@ -402,7 +604,15 @@ if (ownGroups < MIN_GROUPS) {
   console.error(`✗ INSTRUMENT-FAIL RadioGroup Tab 停留點:RadioGroup 自己的 story 只量到 ${ownGroups} 組(下限 ${MIN_GROUPS})—— story 被改到量不到,不能算通過`)
   process.exit(2)
 }
-console.log(`排列方向量到:橫排群組 ${layoutMeasured.horizontalGroups} 組、直排相鄰選項 ${layoutMeasured.verticalPairs} 對`)
+console.log(`排列方向量到:橫排群組 ${layoutMeasured.horizontalGroups} 組、直排相鄰選項 ${layoutMeasured.verticalPairs} 對、只剩文字的 ${layoutMeasured.values} 組、表單欄位裡 ${layoutMeasured.inField} 組、檢視 ${layoutMeasured.inFieldValues} 組、唯讀 ${layoutMeasured.inFieldReadonly} 組`)
+if (!layoutMeasured.inField || !layoutMeasured.inFieldValues || !layoutMeasured.inFieldReadonly) {
+  console.error('✗ INSTRUMENT-FAIL RadioGroup 排列方向:表單欄位裡的單選組、檢視單選或唯讀單選一組都沒量到 —— 範例被改到量不到,不能算通過')
+  process.exit(2)
+}
+if (!layoutMeasured.values) {
+  console.error('✗ INSTRUMENT-FAIL RadioGroup 排列方向:檢視 / 唯讀只剩文字的組一組都沒量到 —— 範例被改到量不到,不能算通過')
+  process.exit(2)
+}
 if (layoutMeasured.horizontalGroups < MIN_HORIZONTAL_GROUPS || layoutMeasured.verticalPairs < MIN_VERTICAL_PAIRS) {
   console.error(`✗ INSTRUMENT-FAIL RadioGroup 排列方向:橫排群組 ${layoutMeasured.horizontalGroups} 組(下限 ${MIN_HORIZONTAL_GROUPS})/ 直排相鄰選項 ${layoutMeasured.verticalPairs} 對(下限 ${MIN_VERTICAL_PAIRS})—— 範例被改到量不到,不能算通過`)
   process.exit(2)

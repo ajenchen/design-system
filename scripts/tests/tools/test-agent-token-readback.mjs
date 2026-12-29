@@ -12,7 +12,7 @@ import {
   reviewUsageOf, addReviewUsage, windowedId, withReviewUsageLine,
   buildMergeEntry, ciHeadVerdict, ledgerText, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, draftBudgetsOf, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
   backlogIdsOf, capsProblems, mergeStops, summarizeStops, wholeSince, windowProblem, STOP_WITHDRAWAL_RULES, stopOutcomeFor, followUpStillHits, resendJqProgram,
-  CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, homeAgnosticText, summarizeContextCost,
+  CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, usageGapText, homeAgnosticPath, homeAgnosticText, summarizeContextCost,
   ciCostProblems, collectReceiptTimings, formatMergePointCiCost, readMergePointCiCost, receiptFilesOf,
   backfillFirstFailures, firstFailedSteps, firstFailuresProblems, readFirstFailures,
   sessionFillPlan, sessionFillTargets, sessionIdOf, withSession,
@@ -1199,7 +1199,7 @@ test('BL-501 擋下帳累加(兩面):擋下 → 重試 / 換工具 / 只回文�
 })
 
 test('BL-595 出處檔:<檔>:<行>、#錨點、approval-evidence.mjs / release-workflow.json 算出處;擋下後的工具呼叫要提到每一個', () => {
-  assert.deepEqual(citedFilesOf('DS 查過:item-anatomy.spec.md:610;依 AGENTS.md#canonical-decision-authority,出處 `infra/governance/release-workflow.json`'), ['AGENTS.md', 'item-anatomy.spec.md', 'release-workflow.json']) // @cite-fixture // @cite-fixture
+  assert.deepEqual(citedFilesOf('DS 查過:item-anatomy.spec.md:610;依 AGENTS.md#canonical-decision-authority,出處 `infra/governance/release-workflow.json`'), ['AGENTS.md', 'item-anatomy.spec.md', 'release-workflow.json']) // @cite-fixture
   assert.deepEqual(citedFilesOf('沒有出處,只是提到 button.tsx'), [], '沒帶行號 / 錨點的檔名不算出處')
   // M34:ask-route 的 SPEC_REF_RE 也收「<spec> L<行>」(空一格加 L);少認這一種,那則回覆就被當成沒有出處、記成撤回(修前回 [])。下面兩行是合成夾具 @cite-fixture
   assert.deepEqual(citedFilesOf('DS 查過:button.spec.md L42'), ['button.spec.md'], '「<spec> L<行>」也是出處')
@@ -1211,8 +1211,8 @@ test('BL-595 出處檔:<檔>:<行>、#錨點、approval-evidence.mjs / release-w
   assert.deepEqual(citedFilesOf('button.spec.md : 說明'), [], '對照組:冒號後沒有行號的不算')
   assert.equal(checkedCitedFiles('DS 查過:button.spec.md L42', []), false, '「<spec> L<行>」寫了卻沒讀 → 沒查(修前記成撤回 = 補了東西)')
   assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:609', [{ name: 'Bash', target: "sed -n 595,610p packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md" }]), true)
-  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:610;AGENTS.md#canonical-decision-authority', [{ name: 'Read', target: '/r/item-anatomy.spec.md' }]), false, '列了兩個、只讀了一個 → 沒查齊') // @cite-fixture // @cite-fixture
-  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:610', []), false, '對照組:只補字') // @cite-fixture // @cite-fixture
+  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:610;AGENTS.md#canonical-decision-authority', [{ name: 'Read', target: '/r/item-anatomy.spec.md' }]), false, '列了兩個、只讀了一個 → 沒查齊') // @cite-fixture
+  assert.equal(checkedCitedFiles('DS 查過:item-anatomy.spec.md:610', []), false, '對照組:只補字') // @cite-fixture
 })
 
 test('BL-773 量不到也要記:必修數要數字或有理由的量不到;沒有對話紀錄 → coordinator null、理由入帳;讀者印量不到、不當 0;--fill 只補量不到的格(真 git、真 CLI)', () => {
@@ -1255,6 +1255,8 @@ test('BL-773 量不到也要記:必修數要數字或有理由的量不到;沒�
     writeFileSync(ledgerFile, `${JSON.stringify({ schemaVersion: 1, merges: [], promises: [promise('late', '2026-12-02T00:00Z'), promise('early', '2999-01-01T00:00Z')] })}\n`)
     const wrote = cli(...record, '--no-transcript=對話紀錄在另一台電腦', '--required-fixes-unmeasured=b:原始核對報告不在這台電腦')
     assert.equal(wrote.status, 0, wrote.stderr); assert.match(wrote.stdout, /花費全部記量不到:對話紀錄在另一台電腦/)
+    assert.match(wrote.stdout, /沒有花費的包\(量不到,不當成 0\):a\(對話紀錄在另一台電腦\)、b\(對話紀錄在另一台電腦\);這一版累計 2 包次/, '缺花費當場點名')
+    assert.equal(usageGapText({ version: 'v', packages: [{ name: 'a', tokens: { fresh: 0 } }] }), null, '有花費(就算是 0)不出聲')
     assert.deepEqual(wrote.stdout.split('\n').filter((line) => line.includes('🔔')).map((line) => /「(.+?)」/.exec(line)?.[1]), ['說好的事情 late'])
     const [entry] = ledger().merges
     assert.deepEqual([entry.coordinator, entry.contextCost, entry.unmeasured, entry.covers.length], [null, null, { transcript: '對話紀錄在另一台電腦' }, 1])

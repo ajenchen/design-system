@@ -101,7 +101,7 @@
       ],
       "token": "--field-height-sm",
       "controlsOf": "chrome-header-height",
-      "select": "button, [role=\"combobox\"]"
+      "select": "button:not([role=\"switch\"], [role=\"checkbox\"], [role=\"radio\"]:is([data-state=\"checked\"], [data-state=\"unchecked\"])), [role=\"combobox\"]"
     },
     {
       "id": "sidebar-row-height",
@@ -119,7 +119,7 @@
           "quote": "同一條公式把欄位高換成「欄位高與頭像取大的」(`--item-row-min-h`"
         }
       ],
-      "select": "[data-sidebar=\"menu-button\"], [data-sidebar=\"menu-item\"] > :is(a, button):not([data-sidebar])",
+      "select": "[data-sidebar=\"menu-button\"], [data-sidebar=\"menu-item\"] > :is(a, button):not([data-sidebar]):not([role=\"switch\"], [role=\"checkbox\"], [role=\"radio\"]:is([data-state=\"checked\"], [data-state=\"unchecked\"]))",
       "tiers": [
         {
           "size": "sm",

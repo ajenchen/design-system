@@ -21,7 +21,7 @@
  * 對照組(`--selftest`):注入 CSS 讓某個 thumb 的邊框在 hover 時固定住 → 必須抓到。
  *
  * 使用者的指標到不了的配對不量(確定性略過、有記數):pointer-events:none(會繼承),以及中心那一點的命中堆疊裡開著的 modal 遮罩
- * 排在它前面(2026-12-19,BL-649)。BL-481(37180ed14)之後一般 modal 擋外部指標的改由遮罩本身(`data-modal-mask`;遮罩直接掛在 body 底下時
+ * 排在它前面(2026-12-19,BL-649)。BL-481(37180ed14)之後一般 modal 擋外部指標的改由遮罩本身(`data-modal-mask`;遮罩連同自己的殼掛在 body 底下時
  * base.css 讓 body 保持可點),遮罩底下的元件計算值是 pointer-events:auto,只看 pointer-events 的舊判準就會去 hover 被遮罩擋住的配對。
  * 實測(0.1.0-beta.168,bb4371e96 建置、--selftest 注入):Switch 狀態行為那一則蓋一層同形的遮罩 → 舊碼 2 組 hover 逾時 3000ms、
  * INSTRUMENT-FAIL(誤紅);改成量命中堆疊(document.elementsFromPoint):遮罩排在配對前面(配對不在堆疊裡也算)= 指標到不了,
@@ -94,7 +94,7 @@ const PROBE = `(() => {
 // 遮罩的標記 = packages/design-system/src/lib/overlay-modal-mask.ts MODAL_MASK_ATTR(base.css 與 layer-order / layout-body-edges 兩支閘認的同一個)
 const MODAL_MASK = '[data-modal-mask]'
 // BL-649:這個配對使用者的指標碰不碰得到 —— 直接量「它中心那一點的命中堆疊」(document.elementsFromPoint:只列吃得到指標的元素,上面的排前面)。
-// BL-481(37180ed14)之後一般 modal 擋外部指標的改成遮罩本身(遮罩直接掛在 body 底下時 base.css 讓 body 保持可點),遮罩底下的元件
+// BL-481(37180ed14)之後一般 modal 擋外部指標的改成遮罩本身(遮罩連同自己的殼掛在 body 底下時 base.css 讓 body 保持可點),遮罩底下的元件
 // 計算值是 pointer-events:auto,舊判準「pointer-events 是 none 就跳過」不再成立 → 照樣去 hover、被遮罩擋下、記成儀器失效(實測見檔頭)。
 // 照 layer-order-invariant.mjs stackAt 的量法(a0083f176 之後 C3 量遮罩底下的觸發鈕):遮罩(或它的後代)排在配對前面,或配對不在堆疊裡
 // 而堆疊裡有遮罩 = 使用者 hover 不到,確定性略過(有記數)。不只看最上面那一個:modal 本體畫在遮罩上面,背景配對中心在本體底下時
@@ -119,20 +119,24 @@ function hitAtCenter(el, maskSelector) {
   return { top, scrolled }
 }
 // 對照組用:在頁面上蓋一層開著的一般 modal 的遮罩(與 Dialog / Sheet / FileViewer 開著時同形:Radix 把 body 行內寫成 pointer-events:none、
-// 遮罩帶 data-modal-mask 直接掛在 body 底下)。mode = 'blocks'(遮罩吃指標)/ 'covered'(遮罩吃指標,上面再蓋一層吃指標、蓋滿視窗的
+// 遮罩帶 data-modal-mask、連同自己的殼掛在 body 底下,lib/overlay-portal.tsx)。mode = 'blocks'(遮罩吃指標)/ 'covered'(遮罩吃指標,上面再蓋一層吃指標、蓋滿視窗的
 // modal 本體 —— 背景配對中心在本體底下,最上面是本體不是遮罩)/ 'passes'(遮罩不吃指標 = 拿掉「遮罩擋指標」這件事)
 function maskPage(mode) {
   document.body.style.pointerEvents = 'none'
+  const shell = document.createElement('div')
+  shell.style.display = 'contents'
+  shell.setAttribute('data-overlay-host', '')
+  document.body.appendChild(shell)
   const mask = document.createElement('div')
   mask.setAttribute('data-modal-mask', '')
   mask.className = 'fixed inset-0 z-50 bg-overlay'
   if (mode === 'passes') mask.style.setProperty('pointer-events', 'none', 'important')
-  document.body.appendChild(mask)
+  shell.appendChild(mask)
   if (mode === 'covered') {
     const content = document.createElement('div')
     content.setAttribute('role', 'dialog')
     content.style.cssText = 'position:fixed;inset:0;z-index:60;pointer-events:auto'
-    document.body.appendChild(content)
+    shell.appendChild(content)
   }
 }
 

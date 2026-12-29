@@ -51,7 +51,7 @@ export const Overview: Story = {
             <thead><tr><Th>屬性</Th><Th>型別</Th><Th>預設</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['orientation', "'vertical' | 'horizontal'", "'vertical'", '標籤位置，分別在上方或左側'],
+                ['orientation', "'vertical' | 'horizontal'", "'vertical'", '標籤位置，分別在上方或左側；沒有傳時，先跟著所在的欄位群組'],
                 ['labelWidth', 'number | string', '—', '水平排列的標籤寬度。數字以 px 計，字串可用百分比。不設定時，同一組欄位等寬，跟著最長的標籤。'],
                 ['required', 'boolean', 'false', '標示必填'],
                 ['invalid', 'boolean', 'false', '將錯誤狀態傳給輸入元件'],

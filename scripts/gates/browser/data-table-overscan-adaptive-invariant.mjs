@@ -126,7 +126,7 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
   let out
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 800 } })
-    // 打開可觀測出口(`data-shell-state`)。產品每次 render 讀一次這個旗標(data-table.tsx「殼列決策的可觀測出口」),
+    // 打開可觀測出口(`data-shell-state`)。產品每次 render 讀一次這個旗標(data-table.tsx「捲動決策的可觀測出口」),
     // 所以做成 getter 就能讓「每一次表格重畫固定多花 N ms」—— A7 慢重畫那一趟用(只在逐步量測時設成 > 0,開 story 不受影響)。
     await page.addInitScript(({ forceTrail }) => {
       const slowRedraw = { ms: 0 }
@@ -178,7 +178,7 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
         const rowHeight = rows[0]?.getBoundingClientRect().height ?? 0
         // A6:捲動盒可視範圍以外實際掛著的列(下緣以外 = 捲動方向那一側;本閘只往下捲)
         const box = document.querySelector('[data-datatable-hscroll]')?.getBoundingClientRect()
-        // 一列可能有不只一個帶 data-index 的元素(列外殼與裡面的列),同一個索引只算一次
+        // 一列每一區各有一個帶 data-index 的元素,同一個索引只算一次
         const byIndex = new Map()
         for (const r of rows) { const k = r.getAttribute('data-index'); if (!byIndex.has(k)) byIndex.set(k, r.getBoundingClientRect()) }
         const rects = [...byIndex.values()]

@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto'
 import { compareUtf8Bytes } from './canonical-order.mjs'
 
 export const EXACT_REVIEW_CERTIFICATION_CONTRACT = 'exact-provider-runtime-surface-role-target-v1'
-export const MANAGED_REVIEW_TRANSPORT = 'managed-model-broker-v1'
 export const PORTABLE_REVIEW_EXCHANGE_CORE = 'content-addressed-model-broker-exchange-v1'
 export const REVIEW_TARGET_AXES = Object.freeze([
   'operatingSystem',

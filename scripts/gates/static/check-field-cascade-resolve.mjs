@@ -10,6 +10,9 @@
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「HoverCard 內容的根本身就是區域(最近一層勝),外面的區域到不了卡片裡」
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「從標頭打開的浮層不繼承」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「各浮層內容的根掛 `FieldSurfaceSizeBoundary`,用各自在本表的規格」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#一、Table Size 「自訂 cell 裡沒寫 `size` 的欄位控件與評分也跟表格的 `size`」
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「內建型別的格與產品自己寫的 cell 都有」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「從產品自己寫的 cell 打開的浮層不跟表格」
 // @implements packages/design-system/src/components/Slider/slider.spec.md#Readonly 與 View(僅 Field cascade,無獨立 prop) 「給了 `name` 的滑桿照舊隨原生表單送出目前的值」
 // @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#唯讀與純顯示(僅 Field cascade) 「選項包在產品自己的元件裡也一樣」
 // @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#放進 Field 「放進 `<Field>` 就跟著它,不用另外傳」
@@ -39,7 +42,7 @@
 //
 // @gate-contract
 //   保證: packages/design-system/src/components 底下(Field/ 本身、stories、test 除外)的控件 .tsx,
-//         消費 fieldWrapperStyles / bareInputStyles 的都呼叫了 useResolvedFieldSize( 與 useResolvedFieldMode((Check 1);
+//         消費 fieldWrapperStyles / bareInputStyles(或包著它的 readonlyFieldFrame / readonlyBooleanField)的都呼叫了 useResolvedFieldSize( 與 useResolvedFieldMode((Check 1);
 //         有 'view' / 'readonly' 分支又讀 Field context 的都呼叫了 useResolvedFieldMode((Check 1b;2026-12-10 前正規式還寫舊名 'display');
 //         程式碼裡沒有任何一行直接讀 fieldCtx.size / fieldCtx.mode / fieldCtx.disabled(Check 2a / 2b,行註解與單行區塊註解先剝掉);
 //         mode 的解析照 field-controls.spec.md 表 mode 列與「原生屬性與 mode」(Check 3 判定表 MODE_TABLE:真的 <Field> 裡掛 useResolvedFieldMode
@@ -48,7 +51,8 @@
 //         size 列裡 Check 1 看不到的 Slider 外高跟著 Field 的 size(SIZE_TABLE 5 格,根節點的 h-field-*;BL-381 M-02);
 //         size 列的「所在區域的預設尺寸」一層(REGION_SIZE_TABLE 12 格,2026-12-18:真的 PopoverBody / PopoverFooter 與
 //         kind="region" 的 FieldSurfaceSizeProvider 裡掛 useResolvedFieldSize 的探針 —— 沒寫 = sm、排在控件 fallback 之前、prop / Field 明寫優先、
-//         表格格子最近一層勝、FieldSurfaceSizeBoundary 擋得住 region 但放行 cell);各浮層內容根真的掛了邊界(BOUNDARY_SITES:
+//         表格內建格子最近一層勝、FieldSurfaceSizeBoundary 擋得住 region 但放行 cell;
+//         2026-12-26 表格的自訂格 customCell: 20 格(BL-1228):真的 DataTable 三種尺寸裡的探針與真的 Rating / Input / Select = 表格的尺寸,明寫 / Field / 有傳 fallback 的照舊,從自訂格打開的浮層不繼承);各浮層內容根真的掛了邊界(BOUNDARY_SITES:
 //         Popover 2 / Dialog 1 / Sheet 1 / DropdownMenu 1 / FileViewer 1,註解剝掉後數 <FieldSurfaceSizeBoundary>);
 //         2026-12-20 標頭區域(REGION_SIZE_TABLE 的 header: 9 格,真的 ChromeHeader 三種排法與 SurfaceHeader 標題欄 / 動作位 / 分頁列裡的探針:
 //         沒寫 = sm、明寫 md 優先、從標頭打開的浮層不繼承)與給區域的地方都在(REGION_SITES:Popover 2 / HoverCard 1 / ChromeHeader 3 / SurfaceHeader 3;
@@ -57,11 +61,12 @@
 //         2026-12-25 組給的標籤欄寬(LABEL_WIDTH_TABLE 5 格:內層的組沿用外層寫死的寬、自己寫的優先、看內容的寬不往內傳、從組裡打開的浮層不收);
 //         2026-12-24 只顯示值的滑桿照舊隨原生表單送出(VALUE_TABLE 的 submit: 5 格:唯讀 / 純顯示、一個值 / 區間、自己停用的不送、沒給 name 的不多放 input)、
 //         可以改時送得出的六種控件,唯讀照送同一個值(同名的人送編號)、停用不送、明寫唯讀又停用也不送(submit: 15 格);
-//         分段選擇與單選顯示選中那一項的字(text: 4 格:直接寫、只有圖示、沒選;包在產品自己的元件裡的要掛載後才有字,在 field-view-font-size-invariant.mjs selected-text 量);
+//         分段選擇與單選顯示選中那一項的字(text: 4 格:直接寫、只有圖示、沒選;包在產品自己的元件裡的要掛載後才有字,在 control-value-invariant.mjs selected-text 量);
 //   紅: Check 1 / 1b / 2 任一有命中 → 印出「檔案: 該行 / 缺哪個 hook」並 exit 1;Check 3 任一格不符 → 指名那一格(期望 / 實際)並 exit 1;
 //       打包不起來、探針沒輸出、某格沒量到 = 儀器失效,印 INSTRUMENT-FAIL 並 exit 2(不讀成通過)。
 //       配對測試兩個突變:Badge 末尾注入一行 `fieldCtx.size` 直讀 → 必須非 0;field-context.ts 第 3 步改回收 Field 的 'edit'(BL-364 前)→
 //       必須 exit 1 且指名 fieldDefaultReadOnly 那幾格;Badge 注入 'view' 分支 → Check 1b 指名 Badge;Slider 改回只看 prop → 指名 Slider:fieldSm;
+//       DataTable 列區給尺寸的那一層拿掉 → 指名 customCell:smProbe / lgProbe;邊界放行自訂格的那一層 → 指名 customCell:lgBoundaryProbe;
 //       邊界的 while 迴圈拿掉 → 指名 region:boundaryProbe;Dialog 的邊界拿掉 → 指名 Dialog/dialog.tsx;
 //       Checkbox 改回「readOnly || 解析結果」(BL-413 前)→ 指名 Checkbox:fieldDisabledReadOnly;Checkbox / Switch 只看解析結果 → 指名 fieldReadOnlyExplicitEdit 與 standaloneReadOnlyExplicitEdit;Rating 改成只看解析結果 → 指名 Rating:fieldDisabledReadOnly;
 //       HeaderSizeRegion 只回 children → 指名 header:surfaceProbe;HoverCard 內容根不給區域 → 指名 HoverCard/hover-card.tsx
@@ -71,7 +76,7 @@
 //   綠: 現行原始碼 0 筆、判定表全符合時 exit 0,印出檢查了幾個 fieldWrapperStyles 控件與幾格;只讀檔、正規表示式與靜態渲染,
 //       不讀時間、不開瀏覽器,重複跑結果相同
 
-import { readFileSync, readdirSync, statSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, readdirSync, rmSync, statSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
@@ -95,7 +100,8 @@ function walk(dir) {
 // 註解換成等長空白後的 code-only 文本(避免 SSOT 註解 prose 的 'fieldCtx.mode' 誤判)
 const codeOnly = (src) => maskComments(src, { kind: 'tsx' })
 
-const FIELD_STYLE_IMPORT = /(fieldWrapperStyles|bareInputStyles)/
+// readonlyFieldFrame / readonlyBooleanField = 唯讀灰框的共用畫法,裡面就是 fieldWrapperStyles;呼叫它們的控件(RadioGroup / Checkbox / Switch)照樣要解析尺寸
+const FIELD_STYLE_IMPORT = /(fieldWrapperStyles|bareInputStyles|readonlyFieldFrame|readonlyBooleanField)/
 const v1 = []           // Check 1:fieldWrapperStyles 控件缺 size/mode resolver call
 const v1b = []          // Check 1b:有 view/readonly branch 但沒 call useResolvedFieldMode
 const scatteredSize = []     // Check 2a:散落直讀 fieldCtx.size
@@ -109,7 +115,8 @@ for (const f of walk(COMPONENTS)) {
   const rel = f.replace(/.*packages\/design-system\/src\//, 'src/')
 
   const importsWrapper =
-    /from '@\/design-system\/components\/Field\/field-wrapper'/.test(raw) && FIELD_STYLE_IMPORT.test(raw)
+    /from ['"]@\/design-system\/components\/(?:Field\/field-wrapper|SelectionControl\/boolean-value)['"]/.test(raw) && FIELD_STYLE_IMPORT.test(raw) &&
+    !f.endsWith('/boolean-value.tsx') // 只是畫法:尺寸由呼叫它的控件解析好傳進來
   const callsSize = /useResolvedFieldSize\(/.test(code)
   const callsMode = /useResolvedFieldMode\(/.test(code)
   // field-context-aware = 消費 Field context(讀 / resolve),非單純 host(只 provide surface)
@@ -219,7 +226,23 @@ export const REGION_SIZE_TABLE = {
   'region:boundaryProbe': 'md',               // 從區域裡打開的另一層浮層(內容根掛 FieldSurfaceSizeBoundary):不繼承
   'region:boundaryProbeFallbackMd': 'md',
   'region:boundaryFieldProbe': 'md',
-  'region:cellLgBoundaryProbe': 'lg',         // 邊界只跳過區域,格子照舊穿過(格子裡打開的浮層原本就接格子的尺寸)
+  'region:cellLgBoundaryProbe': 'lg',         // 邊界不擋內建型別的格子(格子裡打開的浮層原本就接格子的尺寸)
+  // 表格的自訂格(2026-12-26 BL-1228;rating.spec.md「Size」「跟所在容器:Field、表格 surface size」):真的 DataTable、格子裡是產品自己寫的 cell
+  'customCell:smProbe': 'sm',                 // 沒寫 size 的欄位控件與評分跟表格尺寸(修前三種表格尺寸都是 md)
+  'customCell:mdProbe': 'md',
+  'customCell:lgProbe': 'lg',
+  'customCell:lgProbeExplicitSm': 'sm',       // 明寫的 size 優先
+  'customCell:lgProbeFallbackMd': 'md',       // Button / Switch / Checkbox 這群不接表格尺寸
+  'customCell:lgFieldProbe': 'md',            // 格子裡真的 <Field>:照舊勝過表格
+  'customCell:lgBoundaryProbe': 'md',         // 從自訂格打開的浮層:不繼承(對話框是 md)
+  'customCell:regionLgProbe': 'lg',           // 表格放在 Popover 裡:最近一層勝,照表格
+  'customCell:regionMdProbe': 'md',           // 中表格在 Popover 裡也是(修前照區域的 sm)
+  'customCell:regionLgProbeFallbackMd': 'sm', // 不接表格尺寸的那群照外面的區域
+  'customCell:regionLgFieldProbe': 'sm',
+  // 真的元件(評分讀 data-size、輸入框與下拉讀外框的 h-field-*)
+  'customCell:smRating': 'sm', 'customCell:mdRating': 'md', 'customCell:lgRating': 'lg',
+  'customCell:smInput': 'sm', 'customCell:mdInput': 'md', 'customCell:lgInput': 'lg',
+  'customCell:smSelect': 'sm', 'customCell:mdSelect': 'md', 'customCell:lgSelect': 'lg',
   // 標頭區域(2026-12-20 BL-689;header-canonical.spec.md「4. Dismiss icon button」header 內 field-height 控件一律 sm):真的 ChromeHeader / SurfaceHeader
   'header:chromeProbeFallbackMd': 'sm',       // ChromeHeader 單列裡沒寫 size 的按鈕(Button 傳 fallback 'md')
   'header:chromeLeadingRailProbe': 'sm',      // 左軌那一格(收合的 Sidebar 標頭)
@@ -419,6 +442,7 @@ import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-pic
 import { Rating } from '@/design-system/components/Rating/rating'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { Columns3, List } from 'lucide-react'
 
 function ModeProbe(props: { mode?: 'edit' | 'view' | 'readonly' | 'disabled'; disabled?: boolean; readOnly?: boolean }) {
@@ -467,6 +491,7 @@ function SizeProbe(props: { size?: 'sm' | 'md' | 'lg'; fallback?: 'sm' | 'md' | 
 const url = (fieldProps: Record<string, unknown>, child: React.ReactNode) => <Field {...fieldProps}><FieldLabel>網址</FieldLabel>{child}</Field>
 const body = (child: React.ReactNode) => <PopoverBody>{child}</PopoverBody>
 const cell = (child: React.ReactNode) => <FieldSurfaceSizeProvider size="lg">{child}</FieldSurfaceSizeProvider>
+const table = (size: 'sm' | 'md' | 'lg', child: React.ReactNode) => <DataTable size={size} columns={[{ id: 'score', header: '平均評分', cell: () => child }]} data={[{ id: 'p1' }]} />
 const sizeCases: Record<string, React.ReactNode> = {
   'region:probe': body(<SizeProbe />),
   'region:probeFallbackMd': body(<SizeProbe fallback="md" />),
@@ -480,6 +505,23 @@ const sizeCases: Record<string, React.ReactNode> = {
   'region:boundaryProbeFallbackMd': body(<FieldSurfaceSizeBoundary><SizeProbe fallback="md" /></FieldSurfaceSizeBoundary>),
   'region:boundaryFieldProbe': body(<FieldSurfaceSizeBoundary>{url({}, <SizeProbe />)}</FieldSurfaceSizeBoundary>),
   'region:cellLgBoundaryProbe': body(cell(<FieldSurfaceSizeBoundary><SizeProbe /></FieldSurfaceSizeBoundary>)),
+  // 表格的自訂格(情境:商品清單的「平均評分」那一格)
+  'customCell:smProbe': table('sm', <SizeProbe />),
+  'customCell:mdProbe': table('md', <SizeProbe />),
+  'customCell:lgProbe': table('lg', <SizeProbe />),
+  'customCell:lgProbeExplicitSm': table('lg', <SizeProbe size="sm" />),
+  'customCell:lgProbeFallbackMd': table('lg', <SizeProbe fallback="md" />),
+  'customCell:lgFieldProbe': table('lg', url({}, <SizeProbe />)),
+  'customCell:lgBoundaryProbe': table('lg', <FieldSurfaceSizeBoundary><SizeProbe /></FieldSurfaceSizeBoundary>),
+  'customCell:regionLgProbe': body(table('lg', <SizeProbe />)),
+  'customCell:regionMdProbe': body(table('md', <SizeProbe />)),
+  'customCell:regionLgProbeFallbackMd': body(table('lg', <SizeProbe fallback="md" />)),
+  'customCell:regionLgFieldProbe': body(table('lg', url({}, <SizeProbe />))),
+  ...Object.fromEntries((['sm', 'md', 'lg'] as const).flatMap((size) => [
+    ['customCell:' + size + 'Rating', table(size, <span data-control-probe=""><Rating readOnly value={4.7} count={128} aria-label="平均評分 4.7 星" /></span>)],
+    ['customCell:' + size + 'Input', table(size, <span data-control-probe=""><Input aria-label="商品名稱" defaultValue="藍牙耳機" /></span>)],
+    ['customCell:' + size + 'Select', table(size, <span data-control-probe=""><Select aria-label="國家" options={[{ value: 'tw', label: '台灣' }]} value="tw" onChange={() => {}} /></span>)],
+  ])),
   // 標頭區域(情境:專案頁頁首的「分享」、對話框標題列的「複製連結」)
   'header:chromeProbeFallbackMd': <ChromeHeader>專案總覽<SizeProbe fallback="md" /></ChromeHeader>,
   'header:chromeLeadingRailProbe': <ChromeHeader leadingRail={<SizeProbe fallback="md" />}>專案總覽</ChromeHeader>,
@@ -616,7 +658,8 @@ for (const [key, el] of Object.entries(cases)) {
 }
 for (const [key, el] of Object.entries(sizeCases)) {
   const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
-  const sizes = [...html.matchAll(/data-size-probe="([^"]*)"/g)].map((m) => m[1])
+  const control = html.split('data-control-probe')[1]?.match(/data-size="(sm|md|lg)"|\\bh-field-(sm|md|lg)\\b/)
+  const sizes = control ? [control[1] ?? control[2]] : [...html.matchAll(/data-size-probe="([^"]*)"/g)].map((m) => m[1])
   out[key] = { mode: null, nativeReadonly: false, size: sizes.length === 1 ? sizes[0] : null }
 }
 for (const [key, el] of Object.entries(orientationCases)) {
@@ -664,9 +707,12 @@ async function measureModeTable() {
   const code = await bundleDsHarness({ root: REPO_ROOT, harness: MODE_PROBE, harnessName: 'field-mode-table-probe.tsx', platform: 'node', format: 'cjs' })
   const dir = mkdtempSync(join(tmpdir(), 'field-mode-table-'))
   if (!dir || !existsSync(dir)) throw new InstrumentError('mkdtemp 失敗(回空)')
-  const file = join(dir, 'probe.cjs')
-  writeFileSync(file, code)
-  const run = spawnSync(process.execPath, [file], { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, env: { ...process.env, NODE_PATH: join(REPO_ROOT, 'node_modules') } })
+  let run
+  try {
+    const file = join(dir, 'probe.cjs')
+    writeFileSync(file, code)
+    run = spawnSync(process.execPath, [file], { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, env: { ...process.env, NODE_PATH: join(REPO_ROOT, 'node_modules') } })
+  } finally { rmSync(dir, { recursive: true, force: true }) }
   if (run.status !== 0) throw new InstrumentError(`探針執行失敗:${String(run.stderr).split('\n').find((l) => l.trim() && !l.includes('trust settings')) ?? '(沒有輸出)'}`)
   try { return JSON.parse(run.stdout.trim()) } catch { throw new InstrumentError('探針沒有輸出 JSON') }
 }

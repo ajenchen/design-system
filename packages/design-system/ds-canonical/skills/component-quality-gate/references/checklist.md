@@ -25,7 +25,7 @@
 ## Phase 2 — Code(`{name}.tsx`)
 > 規則定義:`packages/design-system/ds-canonical/rules/ui-development.md`(含「shadcn 元件規範」/「Tailwind 5 條核心」/「Token 命名 4 條硬規則」/「元件 Props 命名」)
 
-- [ ] 以 shadcn 為基底,forwardRef / displayName / asChild / ...props spread 齊全;檔案結構照 `ui-development.md`「shadcn 元件規範」
+- [ ] 以 shadcn 為基底,forwardRef / displayName / ...props spread 齊全;`asChild` 該不該收、檔案結構照 `ui-development.md`「shadcn 元件規範」
 - [ ] 變體寫法照 `packages/design-system/ds-canonical/references/cva-patterns.md`「變體 × 實作模式對照」,不條件拼字串
 - [ ] 同時 export 元件本體 + cva(供外部組合)
 - [ ] 保留 Radix `data-state` / `data-disabled` / `data-orientation` 等 attribute

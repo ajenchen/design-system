@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Bell, ChevronDown, Inbox, Archive, FileText, MessageSquare } from 'lucide-react'
+import { Bell, ChevronDown, Inbox, Archive, FileText, MessageSquare, Settings } from 'lucide-react'
 import { Badge } from './badge'
 import { Button } from '@/design-system/components/Button/button'
 import { Toaster } from '@/design-system/components/Toast/toast'
@@ -38,6 +38,9 @@ const ARCHIVED: CountEntry[] = [
   { label: '舊版官網素材', description: '6 月 28 日封存' },
   { label: '春季促銷活動', description: '6 月 15 日封存' },
 ]
+const NEW_IN_SETTINGS: CountEntry[] = [
+  { label: '自動封存', description: '30 天沒有更新的專案會自動移到封存' },
+]
 /** 帶計數的入口:按下打開它計的那一串 */
 const CountMenu = ({ title, entries, children }: { title: string; entries: CountEntry[]; children: React.ReactElement }) => (
   <DemoMenu title={title} items={entries} align="start">{children}</DemoMenu>
@@ -52,6 +55,19 @@ export const UsageGuidance: Story = {
           <li>需要估算工作量時寫出筆數。只需知道有更新時用圓點。</li>
           <li>收件匣可限制顯示位數，報表保留確切數字。試著調整<StoryLink kind="Design System/Components/Badge/展示" name="未讀數量">未讀數量</StoryLink>，觀察形狀和上限。若常超過上限，考慮提高上限或改用圓點。</li>
         </TutorialList>
+        {/* 圓點疊在圖示上的樣子放這裡,不放「三種放置模式」:那一則是使用者看過的標準圖(scripts/data/visual-assertions.json) */}
+        <TutorialRule title="設定有新功能" note="用 overlayBadge 把圓點疊在齒輪右上角。">
+          <CountMenu title="設定 · 新功能" entries={NEW_IN_SETTINGS}>
+            <Button
+              variant="tertiary"
+              size="sm"
+              iconOnly
+              startIcon={Settings}
+              aria-label="設定，有新功能"
+              overlayBadge={<Badge dot variant="high" aria-label="有新功能" />}
+            />
+          </CountMenu>
+        </TutorialRule>
       </UsageSection>
 
       <UsageSection kind="whenNot">

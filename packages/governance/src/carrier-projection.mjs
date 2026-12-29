@@ -3,11 +3,6 @@ import { stableJson } from './common.mjs'
 export const PROVIDER_CERTIFICATION_CARRIER_PATH = 'infra/governance/providers/certifications.json'
 export const REVIEW_CAPABILITY_CERTIFICATION_CARRIER_PATH = 'infra/governance/providers/review-capability-certifications.json'
 
-export const GOVERNANCE_CARRIER_PROJECTION_IDS = Object.freeze([
-  'provider-certification-state-v1',
-  'review-capability-certification-state-v1',
-])
-
 export const GOVERNANCE_CARRIER_MAX_BYTES = 8 * 1024 * 1024
 const UTF8 = new TextDecoder('utf-8', { fatal: true })
 const CERTIFICATION_RECORD_KEYS = new Set([

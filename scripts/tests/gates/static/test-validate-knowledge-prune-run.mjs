@@ -737,6 +737,25 @@ try {
     expectRed('區間裡修元件沒寫同類', run(missed.root, ['--commits-only', ...range]), 'n', [short(missed.shas[1]), '沒有「同類元件:」那一段'])
     git(missed.root, ['commit', '-q', '--allow-empty', '-F', '-'], withRows(ROW).replace(FIX, 'docs: 補同類').replace('同類元件:', `同類元件(補 ${missed.shas[1].slice(0, 9)}):`))
     expectGreen('後面的 commit 補寫了那一段', run(missed.root, ['--commits-only', ...range]), ['✅ (n)'])
+    // 一輪看很多顆:中間那個檔往下移一行,後一顆要點到新行號,不能沿用前一顆讀到的舊內容
+    const shifted = makeRepo('n-shifted', [{ files: was, message: 'chore: 起點\n' }, { files: WRAP, message: `${FIX}\n` },
+      { files: { [INLINE]: `// 檢視\n${was[INLINE]}` }, message: 'chore: 往下移一行\n' }, { files: { [LOCK]: "export const lock = 'break-words'\n" }, message: `${FIX}\n` }])
+    const shiftedRun = run(shifted.root, ['--commits-only', `${shifted.shas[0]}..HEAD`])
+    expectRed('同一個檔改過以前那一顆,點到舊行號', shiftedRun, 'n', [short(shifted.shas[1]), 'inline-edit.tsx:1 寫了 whitespace-pre-wrap'])
+    expectRed('同一個檔改過以後那一顆,點到新行號', shiftedRun, 'n', [short(shifted.shas[3]), 'inline-edit.tsx:2 寫了 whitespace-pre-wrap'])
+    // 原說明有那一段、但行號對不上(搬到新的底就會這樣):後面補的要看;補的也錯、補的是別顆、只補一半 → 照樣紅(BL-1271)
+    const moved = makeRepo('n-moved', [{ files: was, message: 'chore: 起點\n' }, { files: fixed, message: withRows(ROW.replace(':2「', ':1「')) }])
+    const movedRange = ['--commits-only', `${moved.shas[0]}..HEAD`]
+    const fill = (rows, target = moved.shas[1]) => git(moved.root, ['commit', '-q', '--allow-empty', '-F', '-'], withRows(...rows).replace(FIX, 'docs: 補同類').replace('同類元件:', `同類元件(補 ${target.slice(0, 9)}):`))
+    expectRed('原說明的行號對不上、沒有人補', run(moved.root, movedRange), 'n', ['tabs.tsx:1 那一行不是'])
+    fill([ROW], 'f'.repeat(40))
+    expectRed('補的是別顆', run(moved.root, movedRange), 'n', ['tabs.tsx:1 那一行不是'])
+    fill([ROW.replace(':2「', ':99「')]) // @cite-fixture
+    expectRed('補的那一段行號也錯', run(moved.root, movedRange), 'n', ['後面補的那一段(', 'tabs.tsx:99 那一行不是'])
+    fill([OWN])
+    expectRed('補的那一段只列自己改的檔', run(moved.root, movedRange), 'n', ['後面補的那一段(', '都是這次自己改的檔'])
+    fill([ROW])
+    expectGreen('原說明行號錯、後面補對了(前面補錯的那幾段不算數)', run(moved.root, movedRange), ['✅ (n)'])
     git(missed.root, ['revert', '--no-edit', missed.shas[1]])
     git(missed.root, ['checkout', '-q', '-b', 'side', missed.shas[0]])
     git(missed.root, ['merge', '-q', '--no-ff', '-m', 'fix: 合併', '-'])

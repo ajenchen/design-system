@@ -1,12 +1,10 @@
 import * as React from 'react'
 import { X } from 'lucide-react'
-import { Slot } from '@radix-ui/react-slot'
 import { cn } from '@/lib/utils'
 import { Button, type ButtonProps } from '@/design-system/components/Button/button'
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
-import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { Toolbar, ToolbarGroup, ToolbarItem, type ToolbarGroupProps, type ToolbarItemRenderState } from '@/design-system/patterns/action-bar/toolbar'
-import { composeRefs } from '@/design-system/lib/compose-refs'
+import { Toolbar, ToolbarGroup, ToolbarItem, type ToolbarGroupProps } from '@/design-system/patterns/action-bar/toolbar'
+import { PlainActionButton, PlainActionMenuItem, isPlainButton } from '@/design-system/patterns/action-bar/_plain-actions'
 import { canTakeFocus, useFocusLayer } from '@/design-system/lib/overlay-focus-return'
 import { PLACEMENT_CONTAINER_SELECTOR } from '@/design-system/lib/overlay-placement'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
@@ -60,7 +58,7 @@ export interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement>
    * 「擴選整個 dataset」狀態(2026-05-13 ship,per user 抓 Alert「已選 5370」但 BulkActionBar
    * 仍顯「已選 50 項」regression):
    * - undefined / null(default):count 走 `selection.length`(page-level 視覺選取)
-   * - number:count 走此數值(整個 dataset 擴選後 user 已選的真總數)
+   * - number:count 走此數值(整個 dataset 擴選後的總數,不能選的列不算;不知道有幾筆時改用 `labels.count` 寫不帶數字的句子)
    *
    * Canonical pattern:consumer 把 BulkActionBar 跟「擴選提示列」(灰底 Alert + 前綴 StatusInfoIcon + 句中連結)
    * 一起 mount,提示列點「點此選取全部 N 個項目」→ setTotalSelected(N) → BulkActionBar count 同步。
@@ -85,48 +83,18 @@ export interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement>
 //
 // 浮起 / fixed positioning 由 consumer wrap 決定(BulkActionBar 不限定 placement)。
 
-/** 看得出字、不是切換鈕、不是 asChild 的 `<Button>` = 收起時的選單項推得出來。產品自己寫 `hidden` 藏起來的不收、原樣畫(不出現在列上,也不進「⋯」) */
-function isPlainButton(node: React.ReactNode): node is React.ReactElement<ButtonProps> {
-  if (!React.isValidElement<ButtonProps>(node) || node.type !== Button) return false
-  const { asChild, pressed, hidden, children, 'aria-label': ariaLabel } = node.props
-  return !asChild && !hidden && pressed === undefined && Boolean(children || ariaLabel)
-}
-
 /**
- * 產品直接給的一顆 `<Button>` → 會收的一顆。選單項按下 = 代按收起的那一顆(它還在,只是 `hidden`):
- * 產品的 onClick 照樣拿到按鈕自己的 click 事件,載入中 / 停用的擋法也還是按鈕自己那一份。
+ * 產品直接給的一顆 `<Button>` → 會收的一顆(收起時的選單項與代按 = patterns/action-bar/_plain-actions.tsx,FileItem 列尾同一份)。
  * priority:沒宣告的一律在 0 以下、越後面越小 = 從最後一顆起收(同 `useOverflowCollapse`「同值從最後面先收」),
  * 不靠掛載先後,所以動作隨選取增減時順序也對;產品用 ToolbarItem 宣告(0 以上)的比它們晚收。
  */
 function PlainAction({ button, order }: { button: React.ReactElement<ButtonProps>; order: number }) {
   const elRef = React.useRef<HTMLElement | null>(null)
-  const { children, 'aria-label': ariaLabel, startIcon, badge, disabled, disabledReason, loading } = button.props
   return (
-    <ToolbarItem
-      priority={-order / 1000}
-      menuItem={
-        <DropdownMenuItem
-          startIcon={startIcon}
-          badge={badge}
-          disabled={Boolean(disabled || loading)}
-          disabledReason={disabled ? disabledReason : undefined}
-          onSelect={() => elRef.current?.click()}
-        >
-          {children || ariaLabel}
-        </DropdownMenuItem>
-      }
-    >
+    <ToolbarItem priority={-order / 1000} menuItem={<PlainActionMenuItem button={button} press={() => elRef.current?.click()} />}>
       {({ itemProps }) => <PlainActionButton itemProps={itemProps} elRef={elRef}>{button}</PlainActionButton>}
     </ToolbarItem>
   )
-}
-
-function PlainActionButton({ itemProps: { ref, ...itemProps }, elRef, children }: {
-  itemProps: ToolbarItemRenderState['itemProps']; elRef: React.MutableRefObject<HTMLElement | null>; children: React.ReactElement
-}) {
-  // 同一支 ref 才交給 React:每次重畫都換新的,hook 會以為那一顆重新註冊而重量
-  const setRef = React.useMemo(() => composeRefs<HTMLElement>(elRef, ref), [elRef, ref])
-  return <Slot {...itemProps} ref={setRef}>{children}</Slot>
 }
 
 /** DataTable 的根節點;它選到列時,選取欄(`__select__`)的勾選框(表頭「全選」一直都在)不是空的 */

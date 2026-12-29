@@ -1,9 +1,11 @@
 #!/usr/bin/env node
+// @font-independent: Range 只取框裡第一行字的上緣,行高是樣式給的、字框矮的已補回半個行距;字多寬、換哪個字型都不改上緣,不依賴中文字寬(BL-276)
 /**
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4 「容器底邊這一段跟規則 2 的頂部一樣,同一段距離只由一層給:容器給內距,元件不再加外距去推容器」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Layout 「- **Body 垂直 padding**:由容器自己給,本規格不寫值 —— DialogBody 宣告 `data-layout-body="fill"`(對話框擋住頁面 = `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4 第 1 列那種容器):上依第一個東西、底依最後一個東西,值只住規則 4 表(本規格不重述;有沒有 footer 都是第 1 列 —— 沒有 footer 的對話框維持 48 = user 2026-11-27 T7 甲,出處在規則 4 表後;有完整外框的表格靠邊緣標記 `data-layout-region="bounded"`,DataTable 已帶;最後是撐滿剩下高度的欄位(Textarea `height="fill"`、產品控件呼叫 `useFieldFillHeight`)時底給 `loose`、不收尾,Field 根自己帶記號 `data-field-fill`(0.1.0-beta.168 BL-775);實作 `layoutSpace.css`)。」
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則:一段話 + 五條 「其餘的底照 ③ 不收尾:表格區(有框的表格與它的控件列 —— 整頁尺度、沒有 footer 也 `tight`)、清單、條目串、垂直置中的狀態、撐滿剩下高度的欄位(`loose`,③ 第 2 條),以及貼內容的小容器沒有 footer 的那一邊。」
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則:一段話 + 五條 「**撐滿剩下高度的欄位**是唯一一格只看底的:它是最後一個時,框(含框下的說明 / 錯誤 / 字數)本身就撐到底,底那一邊跟左右一樣 `loose`(④ 不收尾);頂與欄位間距照舊(它仍是控件,在最前面時頂照第 1 條)。」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則:一段話 + 五條 「**但最上面是文字、內容靠上對齊時,上方預設建議 `tight`**」
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 — 拆兩個 distinct 概念 「撐滿剩下高度的欄位由 Field 根自己帶 `data-field-fill`(不是邊緣標記,理由與三種情況見「元件角色」最後一段;BL-775)。」
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#判斷 3 題(scope-relative) 「**撐滿剩下高度的欄位的記號**(0.1.0-beta.168 BL-775)【AI 推導,工程落地】:同一個理由(欄位是控件、不是 region)不寫 `data-layout-region`,改由 Field 的根在控件登記撐滿時自己帶 `data-field-fill`(`../../components/Field/field.tsx`;登記入口只有一個 —— 公開的 `useFieldFillHeight`,`../../components/Field/field-context.ts`),登記同時讓 Field 長高與帶記號,不會只做一半。」
  * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#範例 5:Dialog body 最後 field → body 底 「DialogBody 是「擋住頁面」的容器(`data-layout-body="fill"`),最後是一般元素時容器自己給 48 —— 是此規則的實作,非 Dialog 例外;最後換成有框的表格時同一個容器給 `loose`(第 2 列);最後的欄位撐滿剩下高度時(Textarea `height="fill"`、產品控件呼叫 `useFieldFillHeight`)也給 `loose`(總原則 ④ 不收尾,BL-775)」
@@ -65,6 +67,12 @@
  *               下一塊本身是字(p / span / 標題 …)、本身也是標頭(疊著的另一列 chrome,2026-12-04 BL-183)、裡面還有別的標頭(版面外層)、
  *               或它之後同層還有 (a)(b) 的容器(那一塊是搜尋列之類的 chrome)不算。
  *         容器裡又有容器 = 版面外層,不判(判裡面那個)。
+ *   框頂(2026-12-29;總原則 ③ 第 1 條「最上面是文字、內容靠上對齊時,上方預設建議 tight」):上面 (a)(b)(c) 都要有宣告或標頭才收,手寫上內距的框
+ *         (卡片 / 示範框 / 浮層 / 右側面板,例:虛線框裡第一個是欄位標籤)一個都不在內,所以上方寫成 loose 一直是綠的。另由 auditTextTops 找
+ *         「自己有框、最上面是靠上的文字、那段上內距由一層給」的框,上內距 > tight 就紅。每一輪量測都跑(開頁、點開之後);
+ *         全部範例量標準密度,寬鬆密度只有本來就有容器的範例順便量(同一個變數,標準密度抓得到寫死 16 與寫成 loose)。
+ *         不收(各有規格或不是這條):最上面是欄位 / 按鈕 / 勾選列 / 圖示、清單 / 表格 / 選單 / 分頁 / 標頭、對話、垂直置中、列自己帶上下內距。
+ *         **量不到**:框裡先有標頭或整條橫幅、下面那一段文字的上內距(要宣告 data-layout-body 才判);打開之後沒有 role=dialog 也不在 Radix 浮層包層裡的東西。
  *   觸發點按它「自己的表面」(lib/launch-browser.mjs ownSurfacePosition),不按正中央 —— 正中央可能是欄位裡的 Tag 移除鈕(A103)。
  *   判法(全部從既有的閘 import,判法只有一個住所 —— M17):頁面量具 = header-first-gap-invariant.mjs 的 pageKit(只多兩條:絕對定位的
  *         role=progressbar 算內容,pageKit 其餘絕對定位照舊當裝飾略過 —— FileItem 精簡列的進度條疊在列的下內距裡,A104;
@@ -99,7 +107,7 @@
  *         關掉瀏覽器重開、同一則只重試一次,第二次仍失敗才判上面那條;重試一律印出來。數量上限(重開也一樣)與量具自己的程式錯不重試。判定標準不動。
  *   綠: 全部 story 量完,上面每一條都沒有。只等被量的東西本身與動畫跑完,不睡固定時間;重複跑恆等。
  *   --selftest: (a) 判定表(不開瀏覽器):bounded / unbounded / element × fill / hug / capped / pinned 每格該綠、該紅各一;標記與 DOM 對不上兩種;
- *         宣告種類不符兩種;例外 / structural / pending(未修、已修好要刪)/ 觸發點登記 / 過期 / 新例外沒有 userQuote / 有 userQuote / 分岔點沒有檔;
+ *         框頂 tight 綠 / loose 紅 / 讀不到 = 儀器失效;宣告種類不符兩種;例外 / structural / pending(未修、已修好要刪)/ 觸發點登記 / 過期 / 新例外沒有 userQuote / 有 userQuote / 分岔點沒有檔;
  *         整筆比:同一個 key 放寬 stories + container、trigger 改 "*"、換種類、沿用舊原話放寬 → 紅;一字不改 / stories 縮成子集 / 刪掉 / 帶新原話 → 不紅;
  *         分岔點沒有、只有 HEAD 有的新 key → 紅;
  *         儀器失效五種;開不起來重開一次(第一次錯誤頁、第二次開得起來 → 綠;兩次都錯誤頁 → INSTRUMENT-FAIL;瀏覽器掛掉一次 → 綠;數量上限 / 程式錯不重試)。(b) 真建置(Dialog「大檔位:對話框裡放表格」,點開才看得到):現況綠(底 = loose);
@@ -107,7 +115,8 @@
  *         β 注入一行 CSS 讓容器不再自判(底一律 bottom)→ 同一格紅;另 SurfaceBody 三段範例(hug)紅「與頂部同值」;
  *         ε 一般按鈕 / 選單項目打開的對話框(Empty「建立任務」、DataTable 列動作「編輯」與「更多操作 → 刪除」)量得到;
  *         同一則不點(triggers:false)就量不到;
- *         ζ 觸發點按「自己的表面」(DataTable 篩選面板寬鬆密度「類別 篩選值」正中央是 Tag 移除鈕)全打得開,對照組按正中央 → 打不開(A103);
+ *         ζ 觸發點按「自己的表面」(DataTable 篩選面板寬鬆密度「類別 篩選值」,欄位裡有 Tag 移除鈕)全打得開,對照組直接按那顆移除鈕 → 打不開(A103);
+ *           找不到移除鈕 = 儀器失效(2026-12-26 前對照組按正中央,靠「正中央剛好是移除鈕」;欄位重新分寬後不再是,對照組就失效);
  *         η 絕對定位的進度條算最後一個內容(FileItem 上傳管理面板精簡列:底 = 頂),對照組藏起進度條 → 量到說明字、紅(A104);
  *         θ 標頭的分隔線被元件規格拿掉(Calendar「+N」清單)→ 頂從標頭內容的底量(layoutSpace.spec.md 規則 2「量法三點」(2))、頂 = 底、綠;
  *           對照組畫回分隔線 → 改量標頭外框、紅「與頂部同值」;決策卡(body 後面還有一樣拿掉線的 footer)照舊量標頭外框、綠;
@@ -121,13 +130,15 @@
  *         φ 有框區塊自己的控件列(2026-11-29 BL-081,user 定甲;2026-12-03 BL-082 加整頁尺度沒有 footer 一則 = AgentPanel「入口鈕」主內容區):
  *           test-only「對話框 / 浮層裡帶分頁的表格 + footer」(fill / hug 各一)→ 分頁列標 control-row、
  *           底 = tight;刪掉 layoutSpace.css 的 control-row 規則 → 底 48、紅「應 tight」;連標記也拿掉(修前整包)→ 底 48(閘認 control-row 只看標記);
+ *         框外(2026-12-28):只畫到標頭的示意框(Breadcrumb「尺寸對照表」)→ 隔壁那一格不當成它的內容區、不紅;對照組換回不看框的找法 → 紅「底 = 0px」;
+ *           真的對話框(CONTROL_STORY)內容區底部留白弄成 0 → 照樣紅「底 = 0px」;
  *         ψ 頂第一塊是有框的一塊(BL-082 C1):AgentPanel「入口鈕」主內容區(fill、第一個是有框的表格、不寫上內距)→ 頂 loose、綠;--layout-body-start 釘回 tight(修前)→ 紅「應 loose」;
  *         ω 撐滿容器裡的一串條目(BL-082 ③):Dialog「主體放清單」的「通知設定」(三列設定開關、筆距 loose)→ 不認成條目串、照一般元素 48、綠;
  *           同一份量測改用修前判法(開關算動作鈕、列本身的 <label> 不算)→ 認成條目串、紅「應 loose」;撐滿的對話框主體換成三筆「檔名 + 移除鈕」→ 紅「一串同樣的條目…應 tight」,
  *           修前判法(撐滿的不管條目串)→ 綠;底改成筆距 → 綠;
  *         β2 點了只換畫面(行事曆切到「議程」)也量得到換出來的分區,只點檢視那幾顆、沒有任何一顆打開浮層;對照組不量換出來的 → 議程那筆登記對不到、判過期;
  *           拿掉那筆登記 → 紅「第一列離上緣 0px」(換出來的分區真的有判);
- *         標記造假兩種(Sidebar 群組改標 bounded、表格外框改標 unbounded)→ 標記檢查紅;表格的外框線畫在自己最上層(::after),另量那一圈,線寬設 0 → 量不到、不紅。
+ *         標記造假兩種(Sidebar 群組改標 bounded、表格外框改標 unbounded)→ 標記檢查紅;表格的外框線由最上層四條細邊畫(`.dtFrameEdge`),另量那一圈,線寬設 0 → 量不到、不紅。
  *   分片(--shard=i/n,i 從 0 起;CI 分幾格看 ci.yml 的 matrix):story id 依字碼穩定排序後取模。每片照常判(量測、標記、0 個容器 / 0 則 story = 儀器失效);
  *         例外帳「只准變少」與 --selftest 只在第 0 片做(--selftest 帶非 0 片直接略過、印出來);過期:整筆對到的 story 都在這一片的由這一片判,
  *         跨片的由第 0 片到別片的 story 逐則補量(md、lg,對到就停)判,stories 是 * 的跨片登記分片時不判過期(不分片的完整跑才判,印出來)。
@@ -285,7 +296,7 @@ export const CONTROL_STORY = 'design-system-components-dialog-展示--large-with
 const CONTROL_TRIGGER = '預覽匯入的任務'
 const HUG_STORY = 'design-system-internal-patterns-overlay-surface--three-part-structure'
 const HORIZONTAL_FIELD_STORY = 'design-system-components-field-展示--horizontal'
-const SIDEBAR_STORY = 'design-system-components-sidebar-展示--mixed-content'
+const SIDEBAR_STORY = 'design-system-components-sidebar-展示--icon-collapse'
 /** --selftest ε:一般按鈕 / 選單項目才打得開的對話框(審查 MF1 點名的入口) */
 const CLICK_STORIES = [
   ['design-system-components-empty-展示--no-tasks', ['建立任務']],
@@ -293,7 +304,7 @@ const CLICK_STORIES = [
 ]
 /** --selftest β2:點了只換畫面(切檢視)的範例 */
 const SWITCH_STORY = 'design-system-components-calendar-展示--sidebar-date-navigator-and-sources'
-/** --selftest ζ:觸發點正中央是欄位裡另一個有自己行為的東西(寬鬆密度第一個「類別 篩選值」正中央是 Tag 的移除鈕;A103) */
+/** --selftest ζ:觸發欄位裡有另一個有自己行為的東西(「類別 篩選值」裡的 Tag 移除鈕;A103)。對照組按的位置由 `innerControlInPage` 找,不靠它剛好在正中央 */
 const OWN_SURFACE_STORY = 'design-system-components-datatable-展示--filter-panel-states'
 const OWN_SURFACE_TRIGGER = '類別'
 /** --selftest η:最後一個內容是絕對定位的進度條(FileItem 精簡列;A104) */
@@ -314,8 +325,12 @@ const ASIDE_TABS_STORY = 'design-system-components-appshell-展示--aside-header
 const LATE_IMAGE_STORY = 'design-system-components-fileviewer-展示--jira-attachments'
 /** --selftest τ (2):同一個頁面、一開頁沒有開對話框(「篩選」照常點得到) */
 const COEXIST_PLAIN_STORY = 'design-system-components-appshell-展示--coexisting-dialog'
+/** --selftest 框頂:手寫的框,最上面是欄位標籤(WidthContainer「使用指引」) */
+const TEXT_TOP_STORY = 'design-system-components-widthcontainer-設計原則--usage-guidance'
 /** --selftest α:同一層疊著兩列 chrome 標頭(action-bar「溢出機制」的「標題列空間不足」:同一寬度上下兩列標題列,BL-183) */
 const STACKED_HEADER_STORY = 'design-system-patterns-action-bar--overflow'
+/** --selftest 框外:對話框標題列只畫到標頭(框裡沒有內容區),後面緊接著別的示意格 */
+const HEADER_ONLY_FRAME_STORY = 'design-system-components-breadcrumb-設計規格--size-matrix'
 /** --selftest 遮罩晚到:一開頁就開著確認對話框、遮罩傳到舞台(body 不收指標),觸發點在遮罩底下 */
 const LATE_MASK_STORY = 'design-system-components-agentpanel-展示--unsaved-changes-guard'
 /** --selftest χ:區間日期浮層一開頁就開著(作用端 = 開始日期);點「結束日期」只換作用端、不開新的 role=dialog */
@@ -389,6 +404,68 @@ export const discoverContainers = () => {
   return out
 }
 
+/**
+ * 頁面端:自己有框的一塊裡,最上面是靠上的文字、而且那段上內距是手寫的(沒宣告 data-layout-body 的容器,本檔 (a)(b)(c) 都不收)。
+ * 有框 = pageKit feat().framed,或 <aside>(右側面板只畫一邊線)。從框往下找最上面那個看得見的字(標題 / 說明 / 欄位標籤都算),下面這些不算、不回:
+ *   · 比它更早或同一條頂邊上有別的東西(圖示、欄位框、圖片、另一塊有框的)—— 最上面不是文字;
+ *   · 字在控件 / 清單 / 表格 / 選單 / 分頁 / 標頭裡,或在勾選框、開關自己的 <label> 裡 —— 各有自己的規格(③ 第 1、6 條);
+ *   · 字在 role=log(對話)或已宣告 data-layout-body 的容器裡 —— 上面各條已經判;
+ *   · 內容垂直置中(框或撐滿框的包層用 flex / grid 置中;或整塊只有幾個字、左右置中且上下內距相等)—— ③ 第 6 條;
+ *   · 字上方的空白不是由一個內距給的(列自己帶內距之類)—— 不是這條規則。
+ */
+export const auditTextTops = () => {
+  const K = window.__layoutKit
+  const OWN = 'button,a[href],[role=button],[role=link],[role=tab],[role=tablist],[role=menu],[role=menuitem],[role=listbox],[role=option],[role=tree],[role=treegrid],[role=grid],[role=table],[role=radio],[role=checkbox],[role=switch],[role=log],[role=tooltip],[aria-hidden="true"],table,nav,header,svg,pre,code,[data-surface-header],[data-layout-body],[data-layout-region]'
+  const num = (el, p) => parseFloat(getComputedStyle(el)[p]) || 0
+  const round = (x) => Math.round(x * 10) / 10
+  const visible = (el) => { const b = el.getBoundingClientRect(), c = getComputedStyle(el); return b.width > 1 && b.height > 1 && c.visibility !== 'hidden' && c.opacity !== '0' }
+  const isFrame = (el) => el.tagName === 'ASIDE' || K.feat(el).framed
+  /** 字所在的那一塊(行內元素往上找到第一個不是行內的) */
+  const blockOf = (el) => { let n = el; while (n.parentElement && getComputedStyle(n).display.startsWith('inline')) n = n.parentElement; return n }
+  const out = []
+  for (const el of document.querySelectorAll('#storybook-root *, [role=dialog], [role=dialog] *, [data-radix-popper-content-wrapper] *')) {
+    if (!visible(el) || el.closest(OWN) || !isFrame(el)) continue
+    const box = el.getBoundingClientRect()
+    let top = Infinity, hit = null
+    const other = []
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT)
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      if (n.nodeType === Node.TEXT_NODE) {
+        const p = n.parentElement
+        if (!n.data.trim() || !visible(p) || p.closest('.sr-only')) continue
+        const b = blockOf(p), t = b === el ? null : b.getBoundingClientRect().top
+        const range = document.createRange(); range.selectNodeContents(n)
+        const line = range.getClientRects()[0]
+        if (!line || line.width <= 1) continue
+        // 塊就是框自己(字直接放在框裡)→ 行框的頂 = 字框的頂往上補半個行距
+        const y = t ?? line.top - Math.max(0, (parseFloat(getComputedStyle(p).lineHeight) || line.height) - line.height) / 2
+        if (y < top) { top = y; hit = { p, b, text: n.data.trim().slice(0, 24) } }
+      } else if (visible(n) && getComputedStyle(n).position !== 'absolute' && (n.matches('svg,img,video,canvas,input,textarea,hr') || K.feat(n).framed)) other.push(n.getBoundingClientRect().top)
+    }
+    if (!hit || other.some((y) => y <= top + 1)) continue
+    const own = hit.p.closest(OWN)
+    if (own && el.contains(own)) continue
+    const label = hit.p.closest('label')
+    if (label && el.contains(label) && label.querySelector('input,[role=checkbox],[role=radio],[role=switch]')) continue
+    // 由外往內找給上內距的那一層:只准一層給、而且字緊貼它
+    let padder = null, layers = 0, centered = false, inner = false
+    for (let n = hit.b; n; n = n.parentElement) {
+      const c = getComputedStyle(n), column = c.flexDirection.startsWith('column'), fills = n.getBoundingClientRect().height >= box.height - num(el, 'paddingTop') - num(el, 'paddingBottom') - 3
+      if (n !== hit.b && fills && ((c.display.includes('flex') && (column ? c.justifyContent : c.alignItems) === 'center') || (c.display.includes('grid') && (c.alignItems === 'center' || c.alignContent === 'center')))) centered = true
+      if (num(n, 'paddingTop') > 0.5) { padder = n; layers++ }
+      if (n === el) break
+      if (n !== el && isFrame(n)) { inner = true; break }
+    }
+    if (inner || centered || layers !== 1 || padder === hit.b && padder !== el) continue
+    const padTop = num(padder, 'paddingTop')
+    // 示意圖的區塊名:整塊只有這幾個字、左右置中、上下內距相等 → 字就在正中間(AppShell「元件總覽」的「側欄」「詳情」)
+    if (getComputedStyle(hit.b).textAlign === 'center' && Math.abs(padTop - num(padder, 'paddingBottom')) < 0.5 && el.textContent.trim() === hit.p.textContent.trim()) continue
+    if (Math.abs(top - (box.top + num(el, 'borderTopWidth')) - padTop) > 1) continue
+    out.push({ desc: `<${el.tagName.toLowerCase()} class="${(el.getAttribute('class') ?? '').slice(0, 80)}">`, text: hit.text, padTop: round(padTop), tight: parseFloat(getComputedStyle(padder).getPropertyValue('--layout-space-tight')) })
+  }
+  return out
+}
+
 /** 每一個看得見的邊緣標記:DOM 特徵、裡面第一 / 最後一列離它上 / 下緣多遠(Node 端判標記實不實)。exSel = 例外登記的選擇器(hits:這一區對到哪幾筆,同 probeContainer)。 */
 export const auditRegions = (exSel = []) => {
   const K = window.__layoutKit
@@ -398,12 +475,12 @@ export const auditRegions = (exSel = []) => {
   const out = []
   // 清單在捲(CommandList / SelectMenu 有上限)時,第一列量「捲到頂」、最後一列量「捲到底」—— 看的是清單自己的上下留白,不是此刻看得到的範圍
   const scrollers = (el) => [el, ...el.querySelectorAll('*')].filter((n) => n.scrollHeight - n.clientHeight > 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY))
-  // 外框線畫在自己最上層的區塊(2026-12-18):表格的外框線由 data-table.css `[data-data-table-outer]::after` 畫(蓋滿整個外框、往內一圈 inset box-shadow),
-  // 元素自己的 border 是透明的、只佔位 —— pageKit feat 只看元素自己的邊框 / 底色 / 陰影,量不到這一圈,「標 unbounded 但它有框」就看不見它。
+  // 外框線畫在自己最上層的區塊(2026-12-18):表格的外框線由四條細邊畫(data-table.css `.dtFrameEdge::before`,各露出往內一圈 inset box-shadow 的自己那一段;2026-12-29 以前是根節點蓋滿整個外框的 `::after`),
+  // 元素自己的 border 只佔位、不畫 —— pageKit feat 只看元素自己的邊框 / 底色 / 陰影,量不到這一圈,「標 unbounded 但它有框」就看不見它。
   // 這裡另量:::before / ::after 絕對定位、四邊 inset ≤ 0(蓋滿外框),而且四邊都有看得見的線(邊框 ≥ 3 邊,或往內、不位移、spread > 0、顏色看得見的 box-shadow)。
   const clear = (c) => !c || c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c) || /\/\s*0(\.0+)?%?\s*\)$/.test(c)
-  const ringOf = (el) => ['::before', '::after'].some((pseudo) => {
-    const ps = getComputedStyle(el, pseudo)
+  const ringOf = (el) => [[el, '::before'], [el, '::after'], ...[...el.querySelectorAll(':scope > .dtFrameEdge')].filter((edge) => getComputedStyle(edge).display !== 'none').map((edge) => [edge, '::before'])].some(([host, pseudo]) => {
+    const ps = getComputedStyle(host, pseudo)
     if (!ps.content || ps.content === 'none' || ps.position !== 'absolute') return false
     if (!['top', 'right', 'bottom', 'left'].every((side) => parseFloat(ps[side]) <= 0.5)) return false
     const sides = ['Top', 'Right', 'Bottom', 'Left'].filter((side) => parseFloat(ps[`border${side}Width`]) > 0 && ps[`border${side}Style`] !== 'none' && !clear(ps[`border${side}Color`])).length
@@ -930,7 +1007,7 @@ export function judgeRow(r, ex, { legacy = false, fillSeries = true } = {}) {
     // 總原則 ③ 第 3 條「一串」+ ④「收尾」(一串不收尾):撐滿 / 擋住頁面的容器也一樣(BL-082 ③,2026-12-04;
     // 修前只管不擋頁面、不撐滿的容器 —— 那時設定開關列會被誤認成條目串,撐滿的對話框「通知設定」就會被要求筆距,見 --selftest ω)
     // 總原則 ③ 第 3 條:上下照預設(第 1 條 tight),但不得比筆與筆之間的縫窄 → max(tight, 筆距)。
-    // 「頁面卡片 / 示範框裡預設 loose」那一格閘不分:閘量的容器(chrome 標頭下的 body、宣告 data-layout-body 的容器、主區)預設都是 tight;
+    // 「頁面卡片 / 示範框裡預設 loose」那一格這裡不分(最上面是文字的那一種另由 judgeTextTops 判):閘量的容器(chrome 標頭下的 body、宣告 data-layout-body 的容器、主區)預設都是 tight;
     // 2026-12-05 全 DS 實測 986 列,一串落在上內距 = loose 的容器裡 0 列 —— 出現時這一格會照 tight 要求、誤紅,不會默默放過
     seen = 'series'; role = 'series'; measured = r.tailRun.endGap; want = Math.max(t.tight, r.tailRun.gapMin)
     rule = `量畫面判:一串同樣的條目(${r.tailRun.n} 筆同結構同高、筆距 ${r.tailRun.gapMin}${r.tailRun.trailing !== null ? '、尾端「加一筆」那一排同筆距算最後一筆' : ''};列 = ${r.tailRun.rowDesc})→ 總原則 ③ 第 3 條「一串」:底 = 預設 tight、但不得比筆距窄`
@@ -1057,6 +1134,20 @@ export function judgeRegions(rows, ex = null, matched = null) {
   return failures
 }
 
+/**
+ * 自己有框的一塊(卡片 / 示範框 / 浮層 / 右側面板)最上面是靠上的文字 → 上方 tight(總原則 ③ 第 1 條)。rows = auditTextTops 的結果(帶 id / density / via / trigger)。
+ * 只判 auditTextTops 找到的那一種:上內距寫在框自己或框裡的包層上、文字緊貼那個內距。比的是那個內距,不是文字離框的距離。
+ */
+export function judgeTextTops(rows) {
+  const failures = [], instrument = []
+  for (const r of rows) {
+    const where = `${r.id} @${r.density}${r.trigger ? `(點「${r.trigger}」之後)` : ''} ${r.desc}`
+    if (![r.padTop, r.tight].every(Number.isFinite)) { instrument.push(`${INSTRUMENT_FAIL_MARKER}:${where} 讀不到上內距或 --layout-space-tight(${r.padTop} / ${r.tight})`); continue }
+    if (r.padTop - r.tight > TOL) failures.push(`${where} 上內距 ${r.padTop}px,應 ${r.tight}(總原則 ③ 第 1 條:自己有框、最上面是靠上的文字 → 上方 tight;最上面的字 =「${r.text}」)`)
+  }
+  return { failures, instrument }
+}
+
 /** 觸發點點了沒開 role=dialog:登記過 → 沒事;沒登記 → 儀器失效(不默默略過)。回 { instrument, matched } */
 export function judgeTriggerMiss(r, ex) {
   const hit = ex.triggers.find((x) => storyMatches(x.stories, r.id) && (x.trigger === '*' || (r.trigger ?? '').includes(x.trigger)))
@@ -1145,7 +1236,7 @@ export function staleOwner(ex, allIds, mine, shard) {
 }
 
 /** 全部判定(呼叫端與 selftest 共用)。staleKeys:分片時這一片判得了過期的登記(null = 全部) */
-export function judgeAll({ rows, regions, triggerMisses, ex, bases, full, staleKeys = null, extraMatched = [], scanned = null, guards = GUARDS }) {
+export function judgeAll({ rows, regions, textTops = [], triggerMisses, ex, bases, full, staleKeys = null, extraMatched = [], scanned = null, guards = GUARDS }) {
   const failures = [], instrument = [], matched = new Set()
   failures.push(...judgeGuards(rows, scanned ?? new Set(rows.map((r) => r.id)), guards))
   let measured = 0, pending = 0, empty = 0, viaTrigger = 0
@@ -1159,16 +1250,19 @@ export function judgeAll({ rows, regions, triggerMisses, ex, bases, full, staleK
   }
   for (const r of triggerMisses) { const j = judgeTriggerMiss(r, ex); instrument.push(...j.instrument); j.matched.forEach((k) => matched.add(k)) }
   failures.push(...judgeRegions(regions, ex, matched))
+  const tops = judgeTextTops(textTops)
+  failures.push(...tops.failures); instrument.push(...tops.instrument)
   instrument.push(...judgeDensity(rows.filter((r) => !r.err)))
   failures.push(...judgeLedgerGrowth(ex, bases))
   extraMatched.forEach((k) => matched.add(k))
   if (full) {
     const scoped = staleKeys ? Object.fromEntries(['structural', 'exceptions', 'pending', 'triggers'].map((k) => [k, ex[k].filter((x) => staleKeys.has(x.key))])) : ex
     failures.push(...judgeStale(scoped, matched))
+    if (textTops.length === 0) instrument.push(`${INSTRUMENT_FAIL_MARKER}:這一趟(完整跑或其中一片)一個「自己有框、最上面是文字」的框都沒量到 —— 儀器失效,不當綠燈`)
     if (measured === 0) instrument.push(`${INSTRUMENT_FAIL_MARKER}:這一趟(完整跑或其中一片)一個容器都沒量到 —— 儀器失效,不當綠燈`)
     if (viaTrigger === 0) instrument.push(`${INSTRUMENT_FAIL_MARKER}:這一趟(完整跑或其中一片)沒有任何一個容器是點開觸發點才量到的 —— 點開那一步沒在起作用(A18 那則就是點開才看得到)`)
   }
-  return { failures: [...new Set(failures)], instrument: [...new Set(instrument)], counts: { measured, pending, empty, viaTrigger, regions: regions.length } }
+  return { failures: [...new Set(failures)], instrument: [...new Set(instrument)], counts: { measured, pending, empty, viaTrigger, regions: regions.length, textTops: textTops.length } }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1239,14 +1333,27 @@ async function measureRound(page, extra, exSel) {
     rows.push({ ...extra, src: c.src, ...r })
   }
   const regions = (await page.evaluate(auditRegions, exSel)).map((x) => ({ ...extra, ...x }))
-  return { rows, regions }
+  const textTops = (await page.evaluate(auditTextTops)).map((x) => ({ ...extra, ...x }))
+  return { rows, regions, textTops }
+}
+
+/** 頁面端:觸發點裡另一個有自己行為、中心點得到的東西(Tag 移除鈕、按鈕、連結)→ { position(相對觸發點 padding box), hit };沒有 = null。只給 clickAt: 'inner' */
+const innerControlInPage = (el) => {
+  el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+  const box = el.getBoundingClientRect()
+  for (const inner of el.querySelectorAll('[data-collection-remove], button, a[href], [role="button"]')) {
+    const r = inner.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2
+    if (r.width < 1 || !inner.contains(document.elementFromPoint(x, y))) continue
+    return { position: { x: x - box.left - el.clientLeft, y: y - box.top - el.clientTop }, hit: inner.getAttribute('aria-label') || inner.tagName.toLowerCase() }
+  }
+  return null
 }
 
 /**
  * 一則 story × 一種密度:開頁量一次,再對每個觸發點「重開 → 先把現有容器打標記 → 點 → 等新的 role=dialog → 只量新出現的」。
  * triggers: false 只給 --selftest δ(證明點開這一步必要)。beforeMeasure(page) 只給 --selftest 注入破法。
  * 觸發點按「它自己的表面」(lib/launch-browser.mjs ownSurfacePosition,2026-11-17 A103):正中央可能落在欄位裡另一個有自己行為的東西上 ——
- * DataTable「進階篩選 — 各種狀態」寬鬆密度第一個「類別 篩選值」欄位窄到 186px,正中央 x 499 正好是 Tag「移除 Electronics」(489..505),
+ * 當時 DataTable「進階篩選 — 各種狀態」寬鬆密度第一個「類別 篩選值」欄位窄到 186px,正中央 x 499 正好是 Tag「移除 Electronics」(489..505),
  * 按下去是把那個標籤拿掉、不是打開選單,於是被記成「點了不開」(標準密度欄位 206px、正中央 501 剛好在 × 右邊,沒事)。
  * 產品與範例都對(按 × 本來就是移除);錯的是量具按的位置 —— 同 overlay-footer-gutter / select-all-footer 閘 2026-10-01 改用這支的理由。
  * 被蓋住的觸發點(2026-11-29,取代例外檔 triggers 的 *-covered 整則略過):點之前先打觸發點正中央(elementFromPoint)——
@@ -1257,7 +1364,8 @@ async function measureRound(page, extra, exSel) {
  * 共用一個浮層的觸發點(2026-12-01,χ;取代例外檔 triggers 的 datepicker-range-already-open):點之前同一個父元素底下已有展開的
  * dialog 觸發點、一開頁就開著的浮層還在(expandedSiblingInPage),點了之後展開移到被點的這一個、那個浮層仍在、沒有新的 role=dialog
  *(triggerOutcomeInPage 'shared')→ 記進 triggerShared(印出來)、不算點不開 —— 那個浮層初始那一輪已經量過;前提或結果任一不成立照舊紅。
- * clickAt: 'center' 與 explore: false 只給 --selftest ζ(對照組:按正中央就打不開;不跑一般按鈕那一輪)。
+ * clickAt: 'inner' 與 explore: false 只給 --selftest ζ(對照組:按欄位裡另一個有自己行為的東西就打不開;不跑一般按鈕那一輪)。
+ * 'inner' 只點裡面有這種東西的觸發點,點了哪幾個記進 innerTargets;一個都沒有由 ζ 判儀器失效,不默默當過。
  * waitImages: false 只給 --selftest「圖晚到」(對照組:不等圖就量到圖還沒到的位置)。
  * 判成「不是浮層的東西蓋住」之前等到穩定(2026-12-23,CI 51368428255):同一則同一個觸發點,標準密度量到遮罩、寬鬆密度那一次只取樣一下
  * 卻命中 <html>(遮罩沒蓋到);本機同一份建置高負載重開 75 次都是遮罩,成因沒有重現。所以連續看最多 coverSettleMs:一直是 → 照舊紅
@@ -1265,12 +1373,12 @@ async function measureRound(page, extra, exSel) {
  * beforeTrigger(page) 只給 --selftest τ:每個觸發點重開之後、判定蓋住之前注入(普通 div 蓋住 / 拿掉遮罩)。
  */
 export async function measureStory(page, origin, notFound, id, density, { exSel, triggers = true, beforeMeasure = null, beforeTrigger = null, clickAt = 'own', explore = true, waitImages = true, clickOnly = null, measureSwitch = true, coverSettleMs = 5000 } = {}) {
-  const rows = [], regions = [], triggerMisses = [], triggerCovered = [], triggerShared = [], triggerLate = []
+  const rows = [], regions = [], textTops = [], triggerMisses = [], triggerCovered = [], triggerShared = [], triggerLate = [], innerTargets = []
   await openAt(page, origin, notFound, id, density)
   if (beforeMeasure) await beforeMeasure(page)
   const first = await measureRound(page, { id, density, via: 'initial' }, exSel)
-  rows.push(...first.rows); regions.push(...first.regions)
-  if (!triggers) return { rows, regions, triggerMisses, triggerCovered, triggerShared, triggerLate }
+  rows.push(...first.rows); regions.push(...first.regions); textTops.push(...first.textTops)
+  if (!triggers) return { rows, regions, textTops, triggerMisses, triggerCovered, triggerShared, triggerLate }
   const labels = await page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 }).map((el) => (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40)), TRIGGERS)
   if (labels.length > TRIGGER_CAP) throw new StoryRenderInstrumentError({ storyId: `${id} @${density}`, url: page.url(), kind: 'trigger-cap', reason: `觸發點 ${labels.length} 個,超過上限 ${TRIGGER_CAP}(調高 TRIGGER_CAP,不默默只量前面幾個)` })
   for (let i = 0; i < labels.length; i++) {
@@ -1299,8 +1407,10 @@ export async function measureStory(page, origin, notFound, id, density, { exSel,
     await page.evaluate(() => { for (const d of document.querySelectorAll('[role=dialog], [role=alertdialog]')) d.setAttribute('data-lbe-seen', '') })
     const sibling = await page.evaluate(expandedSiblingInPage) // 共用浮層(χ):點之前先記下;不是這種情況 = null
     const trig = page.locator('[data-lbe-trigger]').first()
-    const at = clickAt === 'own' ? await ownSurfacePosition(await trig.elementHandle()) : { ok: false }
-    const position = at.ok ? at.position : undefined
+    const inner = clickAt === 'inner' ? await trig.evaluate(innerControlInPage) : null
+    if (clickAt === 'inner') { if (!inner) continue; innerTargets.push({ trigger: label, hit: inner.hit }) }
+    const at = inner ?? await ownSurfacePosition(await trig.elementHandle())
+    const position = at.position
     try { await trig.click({ timeout: 3000, position }) } catch {
       try { await trig.click({ timeout: 3000, force: true, position }) } catch { await page.evaluate(() => document.querySelector('[data-lbe-trigger]')?.focus()); await page.keyboard.press('Enter') }
     }
@@ -1319,13 +1429,13 @@ export async function measureStory(page, origin, notFound, id, density, { exSel,
     await installPageKit(page)
     if (beforeMeasure) await beforeMeasure(page)
     const got = await measureRound(page, { id, density, via: `trigger#${i}`, trigger: label }, exSel)
-    rows.push(...got.rows); regions.push(...got.regions)
+    rows.push(...got.rows); regions.push(...got.regions); textTops.push(...got.textTops)
   }
   // 一般按鈕 / 選單項目打開的浮層(2026-11-17 A102 審查 MF1:Empty「建立任務」、TreeView「重新命名」、DataTable 列動作 —— 只點 aria-haspopup="dialog" 時量不到、也不報)
-  if (!explore) return { rows, regions, triggerMisses, triggerCovered, triggerShared, triggerLate }
+  if (!explore) return { rows, regions, textTops, triggerMisses, triggerCovered, triggerShared, triggerLate, innerTargets }
   const opened = await exploreClicks(page, origin, notFound, id, density, { exSel, beforeMeasure, pristine: labels.length === 0, waitImages, clickOnly, measureSwitch })
-  rows.push(...opened.rows); regions.push(...opened.regions); triggerMisses.push(...opened.triggerMisses)
-  return { rows, regions, triggerMisses, triggerCovered, triggerShared, triggerLate }
+  rows.push(...opened.rows); regions.push(...opened.regions); textTops.push(...opened.textTops); triggerMisses.push(...opened.triggerMisses)
+  return { rows, regions, textTops, triggerMisses, triggerCovered, triggerShared, triggerLate }
 }
 
 /**
@@ -1483,7 +1593,7 @@ export const installRegionProbe = () => {
  * 上限 CLICK_CAP:超過 → 儀器失效(不默默只點前面幾個)。
  */
 async function exploreClicks(page, origin, notFound, id, density, { exSel, beforeMeasure, pristine = false, waitImages = true, clickOnly = null, measureSwitch = true }) {
-  const rows = [], regions = [], triggerMisses = []
+  const rows = [], regions = [], textTops = [], triggerMisses = []
   const knownRegions = []
   // pristine:上面沒點過任何觸發點,頁面還是剛開的樣子(量測只打標記、暫改的樣式都還原)→ 第一次不必重開
   const fresh = async (reuse = false) => {
@@ -1511,7 +1621,7 @@ async function exploreClicks(page, origin, notFound, id, density, { exSel, befor
     await installPageKit(page)
     if (beforeMeasure) await beforeMeasure(page)
     const got = await measureRound(page, { id, density, via, trigger }, exSel)
-    rows.push(...got.rows); regions.push(...got.regions)
+    rows.push(...got.rows); regions.push(...got.regions); textTops.push(...got.textTops)
   }
   const see = async (arg) => {
     let timer
@@ -1574,7 +1684,7 @@ async function exploreClicks(page, origin, notFound, id, density, { exSel, befor
       if (res.opened) { await measureOpened(`menu#${t}.${j}`, label); stale = true } else { await measureSwitched(`menu-switch#${t}.${j}`, label); stale = false }
     }
   }
-  return { rows, regions, triggerMisses }
+  return { rows, regions, textTops, triggerMisses }
 }
 
 const instrumentLine = (label, error) => {
@@ -1630,7 +1740,7 @@ async function runScan(firstBrowser, server, exSel, shard = { i: 0, n: 1 }, ex =
   const workers = []
   for (const b of browsers) { try { workers.push({ b, page: await b.newPage({ viewport: VIEWPORT }) }) } catch (error) { console.log(`  · 有一個瀏覽器開不了分頁(${String(error?.message || error).split('\n')[0]}),少一個 worker`) } }
   const t0 = Date.now()
-  const rows = [], regions = [], triggerMisses = [], instrument = [], triggerCovered = [], triggerShared = [], triggerLate = []
+  const rows = [], regions = [], textTops = [], triggerMisses = [], instrument = [], triggerCovered = [], triggerShared = [], triggerLate = []
   const withContainers = new Set()
   const relaunch = async (w) => { try { await w.b.close() } catch { /* 已經掛了 */ } w.b = await launchBrowser(); w.page = await w.b.newPage({ viewport: VIEWPORT }) }
   const pass = async (density, list) => {
@@ -1646,7 +1756,7 @@ async function runScan(firstBrowser, server, exSel, shard = { i: 0, n: 1 }, ex =
         if (res.instrument) instrument.push(res.instrument)
         else {
           const got = res.got
-          rows.push(...got.rows); regions.push(...got.regions); triggerMisses.push(...got.triggerMisses); triggerCovered.push(...(got.triggerCovered ?? [])); triggerShared.push(...(got.triggerShared ?? [])); triggerLate.push(...(got.triggerLate ?? []))
+          rows.push(...got.rows); regions.push(...got.regions); textTops.push(...got.textTops); triggerMisses.push(...got.triggerMisses); triggerCovered.push(...(got.triggerCovered ?? [])); triggerShared.push(...(got.triggerShared ?? [])); triggerLate.push(...(got.triggerLate ?? []))
           if (got.rows.some((r) => !r.err)) withContainers.add(id)
         }
         if (Date.now() - s0 > 30_000) console.log(`  · 慢:${id} @${density} ${Math.round((Date.now() - s0) / 1000)} 秒`)
@@ -1698,7 +1808,7 @@ async function runScan(firstBrowser, server, exSel, shard = { i: 0, n: 1 }, ex =
     console.log(`  · 第一次取樣說「不是浮層的東西蓋住」、等到穩定就不是了的觸發點 ${triggerLate.length} 個(照穩定後的判;常出現就去查成因):`)
     for (const c of triggerLate) console.log(`    ${c.id} @${c.density}「${c.trigger}」第一次 ${c.first.by}(${c.first.page})→ ${c.ms} 毫秒後 ${c.then}`)
   }
-  return { rows, regions, triggerMisses, triggerCovered, triggerShared, instrument, total: ids.length, ids, allIds, staleExtra, staleChecked }
+  return { rows, regions, textTops, triggerMisses, triggerCovered, triggerShared, instrument, total: ids.length, ids, allIds, staleExtra, staleChecked }
 }
 
 function loadExceptions() {
@@ -1711,7 +1821,7 @@ function printResult(result) {
   for (const f of result.failures) console.log(`✗ ${f}`)
   for (const f of result.instrument) console.log(`✗ ${f.includes(INSTRUMENT_FAIL_MARKER) ? '' : `${INSTRUMENT_FAIL_MARKER}:`}${f}`)
   const c = result.counts
-  console.log(`容器 × 密度 量了 ${c.measured} 格(點開觸發點才看到的 ${c.viaTrigger};pending 照登記 ${c.pending};空容器 ${c.empty} 格不判);邊緣標記 ${c.regions} 處`)
+  console.log(`容器 × 密度 量了 ${c.measured} 格(點開觸發點才看到的 ${c.viaTrigger};pending 照登記 ${c.pending};空容器 ${c.empty} 格不判);邊緣標記 ${c.regions} 處;自己有框、最上面是文字 ${c.textTops} 處`)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1921,7 +2031,12 @@ function selftestTable() {
   expect(inst(row({ ...BOX.hug, grow: NaN, modal: false })).length === 1, '容器種類量不到(跟隨量不到)應判儀器失效')
   expect(judgeDensity([row({ rootLoose: 16 }), row({ density: 'lg', rootLoose: 16 })]).length === 1, '兩密度頁面根同 loose 應判儀器失效')
   const allEmpty = judgeAll({ rows: [], regions: [], triggerMisses: [], ex: EMPTY_EX, bases: [], full: true, guards: [] })
-  expect(allEmpty.instrument.some((s) => s.includes('一個容器都沒量到')) && allEmpty.instrument.some((s) => s.includes('點開那一步')), '完整跑 0 個容器 / 0 個點開才量到的容器應判儀器失效')
+  expect(allEmpty.instrument.some((s) => s.includes('一個容器都沒量到')) && allEmpty.instrument.some((s) => s.includes('點開那一步')) && allEmpty.instrument.some((s) => s.includes('最上面是文字')), '完整跑 0 個容器 / 0 個點開才量到的容器 / 0 個最上面是文字的框應判儀器失效')
+  // 自己有框、最上面是文字的一塊(judgeTextTops):tight 綠、loose 紅、讀不到 = 儀器失效,而且真的接進 judgeAll
+  const textTop = (over = {}) => ({ id: 's', density: 'md', via: 'initial', desc: '<div>', text: '顯示名稱', padTop: 12, tight: 12, ...over })
+  expect(judgeTextTops([textTop(), textTop({ density: 'lg', padTop: 16, tight: 16 })]).failures.length === 0, '框裡最上面是文字、上內距 tight → 綠')
+  expect(judgeAll({ rows: [], regions: [], textTops: [textTop({ padTop: 16 })], triggerMisses: [], ex: EMPTY_EX, bases: [], full: false, guards: [] }).failures.some((s) => s.includes('上內距 16px,應 12')), '框裡最上面是文字、上內距 loose → 紅(接進 judgeAll)')
+  expect(judgeTextTops([textTop({ tight: NaN })]).instrument.some((s) => s.includes(INSTRUMENT_FAIL_MARKER)), '讀不到 --layout-space-tight → 儀器失效')
   // 2026-11-28 A1:量畫面判清單 / 一串條目(visualRole)—— 每一條判準各一格該是、該不是
   const run = (over = {}) => ({ n: 3, sig: 'div||2', rowH: 32, depth: 2, rowDesc: '<div>', gapMin: 0, gapMax: 0, trailing: null, trailingDesc: null, padTop: 8, padBottom: 8, bleed: 0, framedAll: false, actionAll: false, formAny: false, startsBody: true, firstTop: 12, endGap: 48, listTop: 0, listGap: 48, ...over })
   const tt = T.md
@@ -2079,14 +2194,16 @@ async function selftestBrowser(browser, server, ex) {
       if (seen.length !== want.length || leaked.length) problems.push(`ε ${story}:應點開量到 ${JSON.stringify(want)}、不點量不到;實得點開 ${JSON.stringify(seen)}、不點 ${leaked.length} 個`)
       else out(`  ✓ ε ${story}:點「${want.join('」「')}」打開的對話框量到;不點 → 量不到(只點 aria-haspopup="dialog" 的版本就是這樣漏掉)`)
     }
-    // ζ(A103):觸發點正中央是欄位裡的 Tag 移除鈕 —— 按自己的表面打得開;對照組按正中央 → 點了不開(修前的量法)
+    // ζ(A103):觸發欄位裡有 Tag 移除鈕 —— 按欄位自己的表面打得開;對照組直接按那顆移除鈕 → 點了不開(修前按正中央,落在它上面就是這樣)
     {
       const own = await measureStory(page, server.origin, server.notFound, OWN_SURFACE_STORY, 'lg', { exSel, explore: false })
-      const center = await measureStory(page, server.origin, server.notFound, OWN_SURFACE_STORY, 'lg', { exSel, explore: false, clickAt: 'center' })
-      // 同一則、同一密度,只差按的位置:正中央至少一個打不開(對照組會紅)、自己的表面全打得開(Combobox 的選單沒有 body 容器,量到 0 列是正常的,看的是有沒有打開)
-      const miss = (got) => got.triggerMisses.filter((m) => (m.trigger ?? '').includes(OWN_SURFACE_TRIGGER))
-      if (miss(own).length || !miss(center).length) problems.push(`ζ @lg:按自己的表面應每個「${OWN_SURFACE_TRIGGER}」都打得開、按正中央至少一個打不開;實得 自己的表面 ${miss(own).length} 個打不開、正中央 ${miss(center).length} 個打不開`)
-      else out(`  ✓ ζ @lg:「${OWN_SURFACE_TRIGGER}」按自己的表面全打得開;按正中央 ${miss(center).length} 個打不開(正中央是 Tag 的移除鈕)`)
+      const inner = await measureStory(page, server.origin, server.notFound, OWN_SURFACE_STORY, 'lg', { exSel, explore: false, clickAt: 'inner' })
+      // 同一則、同一密度,只差按的位置(Combobox 的選單沒有 body 容器,量到 0 列是正常的,看的是有沒有打開)
+      const of = (list) => list.filter((m) => (m.trigger ?? '').includes(OWN_SURFACE_TRIGGER))
+      const targets = of(inner.innerTargets), missed = of(inner.triggerMisses)
+      if (!targets.length) problems.push(`ζ @lg:${INSTRUMENT_FAIL_MARKER}:「${OWN_SURFACE_TRIGGER}」欄位裡找不到點得到的移除鈕,對照組沒有東西可按`)
+      else if (of(own.triggerMisses).length || missed.length !== targets.length) problems.push(`ζ @lg:按自己的表面應每個「${OWN_SURFACE_TRIGGER}」都打得開、按欄位裡的「${targets[0].hit}」應都打不開;實得 自己的表面 ${of(own.triggerMisses).length} 個打不開、按裡面的 ${targets.length} 個有 ${missed.length} 個打不開`)
+      else out(`  ✓ ζ @lg:「${OWN_SURFACE_TRIGGER}」按自己的表面全打得開;按欄位裡的 ${targets.map((t) => `「${t.hit}」`).join('')} → ${missed.length} 個都打不開`)
     }
     // η(A104):絕對定位的進度條算最後一個內容 —— 上傳管理面板(精簡列)底 = 與頂部同值;對照組把進度條藏起來 → 量到說明字、紅
     for (const density of DENSITIES) {
@@ -2467,12 +2584,13 @@ async function selftestBrowser(browser, server, ex) {
     const fRed = judgeRegions(fake.regions)
     if (!(fRed.some((s) => s.includes('標 bounded') && s.includes('量不到完整外框')) && fRed.some((s) => s.includes('標 unbounded') && s.includes('它有框')))) problems.push(`標記造假應各紅一種;實得 ${JSON.stringify(fRed)}`)
     else out('  ✓ 標記造假:Sidebar 群組改標 bounded → 紅「量不到完整外框」;表格外框改標 unbounded → 紅「它有框」')
-    // 對照組(2026-12-18):表格的外框線畫在自己最上層(::after),元素自己的 border 透明。同一張表改標 unbounded 之外再把那一圈線的寬設 0(= 沒有外框線)
+    // 對照組(2026-12-18):表格的外框線由最上層四條細邊畫(`.dtFrameEdge`),元素自己的 border 不畫。同一張表改標 unbounded 之外再把那一圈線的寬設 0(= 沒有外框線)
     // → 不再紅「它有框」:量到的是那一圈線本身,不是「它是表格」
     const fakeOff = await measureStory(page, server.origin, server.notFound, SIDEBAR_STORY, 'md', {
       exSel, triggers: false, beforeMeasure: (p) => p.evaluate(() => {
         const t = document.querySelector('[data-data-table-outer][data-layout-region]')
         t?.setAttribute('data-layout-region', 'unbounded')
+        if (t) t.style.borderWidth = '0px' // 根節點的框有寬有色、只是不畫(data-table.css `border-image`),只關最上層那一圈的話,讀元素自己的框仍會讀到
         t?.style.setProperty('--dt-outer-bw', '0px')
       }),
     })
@@ -2508,8 +2626,8 @@ async function selftestBrowser(browser, server, ex) {
     else out('  ✓ 並排的框:兩張表格各自的外框線(畫在最上層)都認得 → 外層 bounded 綠;拿掉外框記號(修前)→ 紅「量不到完整外框」')
     const real = await measureStory(page, server.origin, server.notFound, SIDEBAR_STORY, 'md', { exSel, triggers: false })
     const rRed = judgeRegions(real.regions)
-    if (rRed.length || !real.regions.some((r) => r.mark === 'unbounded') || !real.regions.some((r) => r.mark === 'bounded')) problems.push(`Sidebar 混合內容的標記現況應綠且兩種都有;實得 ${JSON.stringify(rRed)} / ${real.regions.length} 處`)
-    else out(`  ✓ Sidebar 混合內容標記現況:${real.regions.length} 處(bounded / unbounded 都有)全部實`)
+    if (rRed.length || !real.regions.some((r) => r.mark === 'unbounded') || !real.regions.some((r) => r.mark === 'bounded')) problems.push(`Sidebar 完整佈局的標記現況應綠且兩種都有;實得 ${JSON.stringify(rRed)} / ${real.regions.length} 處`)
+    else out(`  ✓ Sidebar 完整佈局標記現況:${real.regions.length} 處(bounded / unbounded 都有)全部實`)
     // σ(2026-11-29):並存對話框傳 maskContainer → 認得出擋住頁面、DialogBody(fill)量成 fill、綠。0.1.0-beta.155 起遮罩分兩段(跟本體同一層那段是兄弟節點);
     // 只剩宿主那段(拿掉兄弟那段 = 0.1.0-beta.154 遮罩整張在別的 Portal 的形狀)→ 走「蓋住對話框整個盒子」那一支,仍綠;
     // 對照組把並存遮罩全拿掉 → 量成貼內容(modal false → hug)、紅「宣告 fill…量到 hug」(修前只看兄弟節點時,0.1.0-beta.154 的現況就是這個紅)
@@ -2519,7 +2637,7 @@ async function selftestBrowser(browser, server, ex) {
       const now = pickCo(await measureStory(page, server.origin, server.notFound, COEXIST_STORY, density, { exSel, triggers: false, explore: false }))
       const nowRed = now.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
       const hostOnly = pickCo(await measureStory(page, server.origin, server.notFound, COEXIST_STORY, density, {
-        exSel, triggers: false, explore: false, beforeMeasure: (p) => p.evaluate(() => document.querySelectorAll('[data-app-shell-coexistence] > [data-coexistence-mask]').forEach((el) => el.remove())),
+        exSel, triggers: false, explore: false, beforeMeasure: (p) => p.evaluate(() => { const own = document.querySelectorAll('[data-app-shell-coexistence] > [data-overlay-host] > [data-coexistence-mask]'); if (!own.length) throw new Error('σ:找不到跟對話框同一層的那段遮罩,拿不掉'); own.forEach((el) => el.remove()) }),
       }))
       const hRed = hostOnly.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
       if (!(hostOnly.length === 1 && hostOnly[0].modal === true && !hRed.length)) problems.push(`σ @${density}:只剩宿主那段遮罩(不是對話框的兄弟節點)應仍認得出擋住頁面、DialogBody 量成 fill、綠;實得 ${JSON.stringify(hostOnly.map((r) => ({ modal: r.modal })))} ${JSON.stringify(hRed)}`)
@@ -2683,6 +2801,23 @@ async function selftestBrowser(browser, server, ex) {
       if (!ok) problems.push(`α @${density}:疊著的兩列標題列應沒有拿 <header> 當容器的列、不紅;第一列後面插一塊 body 應量到、紅「與頂部同值」;實得 ${now.rows.length} 列、拿標頭當容器 ${JSON.stringify(asHeader.map((r) => ({ c: r.containerDesc, bottom: r.bottom })))} 紅 ${JSON.stringify(nowRed)} / 插 body ${JSON.stringify(body.map((r) => ({ c: r.containerDesc, top: r.top, bottom: r.bottom })))} ${JSON.stringify(bodyRed)}`)
       else out(`  ✓ α @${density}:同一寬度上下兩列標題列 → 量到 ${now.rows.length} 個容器、沒有一個是 <header>、不紅;第一列後面插一塊 body → 量到(頂 ${body[0].top} / 底 ${body[0].bottom})、紅「與頂部同值」`)
     }
+    // 框外(2026-12-28):標頭在自己有框的一層裡、框裡沒有內容區 → 框外的下一塊不是它的內容。對照組把找法換回修前(往上三層、不看框)→ 紅;
+    // 真的對話框照判:內容區底部留白弄成 0 → 紅
+    for (const density of DENSITIES) {
+      const run = (beforeMeasure) => measureStory(page, server.origin, server.notFound, HEADER_ONLY_FRAME_STORY, density, { exSel, triggers: false, explore: false, beforeMeasure })
+      const redOf = (rows) => rows.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
+      const now = await run(null)
+      const past = await run((p) => p.evaluate(() => {
+        const K = window.__layoutKit
+        K.findBody = (h) => { for (let node = h, up = 0; node && up < 3; node = node.parentElement, up++) { const next = K.nextBlock(node); if (next) return next } return null }
+      }))
+      const flat = findControl(await measureStory(page, server.origin, server.notFound, CONTROL_STORY, density, {
+        exSel, beforeMeasure: (p) => p.addStyleTag({ content: '[role=dialog] [data-layout-body]{padding-bottom:0!important}' }),
+      }))
+      const nowRed = redOf(now.rows), pastRed = redOf(past.rows), flatRed = redOf(flat)
+      if (nowRed.length || pastRed.length !== 1 || !pastRed[0].includes('底 = 0px') || flat.length !== 1 || !flatRed.some((s) => s.includes('底 = 0px'))) problems.push(`框外 @${density}:示意框外的那一格應不紅、換回不看框的找法應紅一筆「底 = 0px」、真的對話框底弄成 0 應紅;實得 ${JSON.stringify(nowRed)} / ${JSON.stringify(pastRed)} / ${JSON.stringify(flatRed)}`)
+      else out(`  ✓ 框外 @${density}:只畫到標頭的示意框 → 隔壁那一格不當成它的內容區、不紅;換回不看框的找法 → 紅「底 = 0px」;真的對話框內容區底弄成 0 → 紅「底 = 0px」`)
+    }
     // β3(2026-12-22):同一個字的按鈕有兩顆、一顆被浮層蓋在底下(aria-hidden)→ 取碰得到的那一顆;只有一顆而且被蓋住 → 仍列它,由後面的「點不到」判
     {
       const under = '<div id="storybook-root"><div aria-hidden="true"><button data-which="底下">帳號與設定</button></div></div>'
@@ -2696,6 +2831,38 @@ async function selftestBrowser(browser, server, ex) {
       const ok = both.buttons.length === 1 && both.which === '浮層' && alone.buttons.length === 1 && alone.which === '底下'
       if (!ok) problems.push(`β3:兩顆同名按鈕應只列一顆、取浮層那一顆;沒有浮層時應列底下那一顆;實得 ${JSON.stringify([both, alone])}`)
       else out('  ✓ β3:兩顆同名「帳號與設定」、底下那顆 aria-hidden → 取浮層那一顆;對照組沒有浮層 → 列底下那一顆')
+    }
+    // 框頂:自己有框、最上面是靠上的文字(手寫的框,沒宣告 data-layout-body)→ 上方 tight。現況綠;把那個框的上內距改回 loose → 紅。
+    // 另用同一頁放進夾具,證明該收的收、該放過的放過(只換 #storybook-root 的內容,樣式用 DS 的間距變數)
+    for (const density of DENSITIES) {
+      const run = (beforeMeasure) => measureStory(page, server.origin, server.notFound, TEXT_TOP_STORY, density, { exSel, triggers: false, beforeMeasure })
+      const now = await run(null)
+      const bad = await run((p) => p.evaluate(() => { for (const el of document.querySelectorAll('#storybook-root .border-dashed')) el.style.paddingTop = 'var(--layout-space-loose)' }))
+      const nowRed = judgeTextTops(now.textTops).failures, badRed = judgeTextTops(bad.textTops).failures
+      if (!now.textTops.some((r) => r.text === '顯示名稱') || nowRed.length || !badRed.some((s) => s.includes(`上內距 ${T[density].loose}px,應 ${T[density].tight}`) && s.includes('顯示名稱'))) problems.push(`框頂 @${density}:欄位標籤在最上面的框應量到、現況綠,上內距改回 loose 應紅;實得 ${JSON.stringify([now.textTops, nowRed, badRed]).slice(0, 500)}`)
+      else out(`  ✓ 框頂 @${density}:最上面是欄位標籤的框上內距 ${T[density].tight}、綠;改回 loose → 紅「應 ${T[density].tight}」`)
+    }
+    {
+      const L = 'var(--layout-space-loose)', FR = `border:1px solid #888;border-radius:6px;padding:${L};margin:8px;width:320px;`
+      const CASES = [
+        ['標題', true, `<div style="${FR}"><h3>標題字</h3><p>內容</p></div>`],
+        ['說明直接放框裡', true, `<div style="${FR}">說明字</div>`],
+        ['內距在包層', true, `<div style="${FR}padding:0"><div style="padding:${L}"><p>包層字</p></div></div>`],
+        ['右側面板', true, `<aside style="border-left:1px solid #888;padding:${L};width:320px"><h2>面板字</h2></aside>`],
+        ['欄位框在最上面', false, `<div style="${FR}"><input style="border:1px solid #888;height:32px;display:block"><p>欄位後</p></div>`],
+        ['勾選框', false, `<div style="${FR}"><label><input type="checkbox">勾選字</label></div>`],
+        ['垂直置中', false, `<div style="${FR}height:120px;display:flex;align-items:center;justify-content:center"><p>置中字</p></div>`],
+        ['示意圖的區塊名', false, `<div style="${FR}text-align:center">區塊名</div>`],
+        ['左右置中但下面還有別段', true, `<div style="${FR}text-align:center"><p>置中標題</p><p>第二段</p></div>`],
+        ['圖示同一條頂邊', false, `<div style="${FR}display:flex;align-items:flex-start"><svg width="16" height="24"></svg><p style="line-height:24px;margin:0">圖示旁</p></div>`],
+        ['清單列', false, `<div style="${FR}"><div role="listbox"><div role="option">清單字</div></div></div>`],
+        ['對話', false, `<div style="${FR}"><div role="log"><p>對話字</p></div></div>`],
+      ]
+      const got = await measureStory(page, server.origin, server.notFound, TEXT_TOP_STORY, 'md', { exSel, triggers: false, beforeMeasure: (p) => p.evaluate((html) => { document.querySelector('#storybook-root').innerHTML = `<style>#storybook-root :is(p,h2,h3){margin:0}</style>${html}` }, CASES.map(([, , h]) => h).join('')) })
+      const red = judgeTextTops(got.textTops).failures
+      const wrong = CASES.filter(([, want, html]) => { const text = html.replace(/<[^>]+>/g, ' ').trim().split(/\s+/)[0]; return red.some((s) => s.includes(`「${text}」`)) !== want }).map(([name]) => name)
+      if (wrong.length) problems.push(`框頂夾具:這幾種判錯 ${JSON.stringify(wrong)};實得 ${JSON.stringify(red).slice(0, 500)}`)
+      else out(`  ✓ 框頂夾具:${CASES.filter((c) => c[1]).map((c) => c[0]).join('、')} → 紅;${CASES.filter((c) => !c[1]).map((c) => c[0]).join('、')} → 不收`)
     }
     // β2(2026-12-22):點了只換畫面、沒打開浮層 → 換出來的分區也要驗
     {
@@ -2765,7 +2932,7 @@ if (isDirectRun(import.meta.url)) {
             const star = (k) => ['structural', 'exceptions', 'pending', 'triggers'].some((kind) => ex[kind].some((x) => x.key === k && x.stories.includes('*')))
             if (skipped.length) console.log(`  · 跨片的登記 ${skipped.length} 筆這一片不判過期(不分片的完整跑一定判):${skipped.map((k) => `${k}${star(k) ? '(stories 是 *,分片時都不判)' : '(第 0 片補量判)'}`).join(' / ')}`)
           }
-          const result = judgeAll({ rows: scan.rows, regions: scan.regions, triggerMisses: scan.triggerMisses, ex, bases: based.bases, full, staleKeys, extraMatched: [...(scan.staleExtra ?? [])], scanned: new Set(scan.ids) })
+          const result = judgeAll({ rows: scan.rows, regions: scan.regions, textTops: scan.textTops, triggerMisses: scan.triggerMisses, ex, bases: based.bases, full, staleKeys, extraMatched: [...(scan.staleExtra ?? [])], scanned: new Set(scan.ids) })
           result.instrument.unshift(...scan.instrument)
           if (COMPARE) {
             const diffs = compareJudgments(scan.rows, ex)

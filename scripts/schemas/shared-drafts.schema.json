@@ -58,9 +58,10 @@
         "required": ["section", "reason"],
         "if": { "properties": { "section": { "const": "noVisibleChange" } } },
         "then": { "required": ["was"], "properties": { "id": false } },
-        "else": { "required": ["id"], "properties": { "was": false } },
+        "else": { "required": ["id"], "properties": { "was": false, "backlog": false } },
         "properties": {
           "section": { "enum": ["changes", "added", "updated", "noVisibleChange"] },
+          "backlog": { "type": "array", "items": { "type": "string", "pattern": "^BL-\\d+$" }, "minItems": 1, "description": "只在 noVisibleChange 有兩條以上同一句 reason 時寫:那一條的 backlog 逐字,一起認" },
           "was": { "type": "string", "minLength": 4, "description": "BL-797:noVisibleChange 沒有 id,寫那一條現在的 reason 逐字;要改寫就同一份草稿 dsChanges 再加新的一條" },
           "id": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+[^/]*/.+$" },
           "reason": { "type": "string", "minLength": 4, "description": "為什麼這一版不出貨(印在合回紀錄)" }

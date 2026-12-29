@@ -4,7 +4,6 @@ import { Plus, Trash2, X as XIcon, RotateCcw, GripVertical } from 'lucide-react'
 import type { ColumnDef, RowData, SortingState } from '@tanstack/react-table'
 import type { DataTableFeatures } from './lib/table-features'
 import { cn } from '@/lib/utils'
-import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { dragHandleCursorClass } from '@/design-system/lib/drag-visual'
 import { useSortableListItem } from '@/design-system/lib/drag-sortable-list'
 import { SortableList } from '@/design-system/components/SortableList/sortable-list'
@@ -13,8 +12,9 @@ import { Select, type SelectOption } from '@/design-system/components/Select/sel
 import { SurfaceHeader, COMPACT_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { PopoverTitle, PopoverClose, PopoverBody } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { getColumnHeader, getColumnId, getColumnLabel, getColumnMeta, resolveColumnName } from './lib/column-meta'
-import { focusAfterPanelRowRemoval } from './lib/panel-row-removal'
+import { getColumnHeader, getColumnId, getColumnLabel, getColumnMeta, getTableColumnId, resolveColumnName } from './lib/column-meta'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { usePanelRemovalRelay } from './lib/panel-row-removal'
 import { usePanelBulkAction } from './lib/panel-bulk-action'
 import { panelWidthStyle, useWarnBelowPanelFloor, type DataTablePanelWidthProps, type PanelWidthFloor } from './lib/panel-width'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
@@ -48,7 +48,10 @@ export type { DataTableSortManagerLabels }
  */
 
 interface SortColumn {
+  /** 表格自己認的欄 id(交出去的 `sorting` 用它,表格才會排) */
   id: string
+  /** 欄定義上寫的那個(巢狀路徑沒給 `id` 時是 `'owner.name'`,跟 `id` 不同) */
+  key: string
   label: string
   /** 拖曳播報念的欄名(`meta.headerName` → 字串欄標題;都沒有 = undefined,不退回 id —— BL-085) */
   name?: string
@@ -97,19 +100,31 @@ function isSortingEqual(a: SortingState, b: SortingState): boolean {
 function extractColumns<TData extends RowData>(columns: ColumnDef<DataTableFeatures, TData, any>[]): SortColumn[] {
   const out: SortColumn[] = []
   for (const col of columns) {
-    const id = getColumnId(col)
-    if (!id || id === '__select__') continue
+    const key = getColumnId(col)
+    const id = getTableColumnId(col)
+    if (!key || !id || id === '__select__') continue
     if (col.enableSorting === false) continue
-    out.push({ id, label: getColumnLabel(col, id), name: resolveColumnName(getColumnHeader(col), getColumnMeta(col), '') || undefined, enableSorting: true })
+    out.push({ id, key, label: getColumnLabel(col, key), name: resolveColumnName(getColumnHeader(col), getColumnMeta(col), '') || undefined, enableSorting: true })
   }
   return out
 }
 
+/** 存過的排序可能還寫著欄定義上的 `'owner.name'`(2026-12-27 前這個面板交出來的,表格不認、按了不會排)→ 換成表格的 id;
+ *  同一欄的 `owner_name` 也在 → 只留它,表格真的在排的是那一筆 */
+function inTableIds(sorting: SortingState, columns: SortColumn[]): SortingState {
+  const known = (id: string) => columns.some((c) => c.id === id)
+  if (sorting.every((s) => known(s.id))) return sorting
+  return sorting.flatMap((s) => {
+    const id = known(s.id) ? s.id : columns.find((c) => c.key === s.id)?.id ?? s.id
+    return id !== s.id && sorting.some((other) => other.id === id) ? [] : [{ ...s, id }]
+  })
+}
+
 function DataTableSortManagerInner<TData extends RowData>({
   columns,
-  sorting,
+  sorting: sortingProp,
   onSortingChange,
-  defaultSorting,
+  defaultSorting: defaultSortingProp,
   clearable = true,
   onClose,
   labels: labelsOverride,
@@ -122,6 +137,8 @@ function DataTableSortManagerInner<TData extends RowData>({
 }: DataTableSortManagerProps<TData>, ref: React.ForwardedRef<HTMLDivElement>) {
   useWarnBelowPanelFloor('DataTableSortManager', width, SORT_PANEL_FLOOR)
   const sortableColumns = React.useMemo(() => extractColumns(columns), [columns])
+  const sorting = React.useMemo(() => inTableIds(sortingProp, sortableColumns), [sortingProp, sortableColumns])
+  const defaultSorting = React.useMemo(() => defaultSortingProp && inTableIds(defaultSortingProp, sortableColumns), [defaultSortingProp, sortableColumns])
   // labels prop → I18nProvider `data-table-sort-manager` → 預設(lib/i18n/README.md「Fallback chain」)
   const labels = useI18nLabels('data-table-sort-manager', DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS, labelsOverride)
   const directionOptions: SelectOption[] = React.useMemo(
@@ -130,13 +147,7 @@ function DataTableSortManagerInner<TData extends RowData>({
   )
   // 整批動作(恢復預設 / 清除全部)按下後:焦點交給「加排序」(停用時給 ×)、polite 播報結果(lib/panel-bulk-action.tsx)
   const addRef = React.useRef<HTMLButtonElement>(null)
-  const listRef = React.useRef<HTMLDivElement>(null)
   const dismissRef = React.useRef<HTMLButtonElement>(null)
-  // 面板根(拖曳中 Esc 的範圍 = 整個面板,見下方 SortableList escapeLayerElement):state 接,掛上後才有;同時交給 forwardRef
-  const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
-  const panelRef = useComposedRefs<HTMLDivElement>(React.useCallback((el: HTMLDivElement | null) => {
-    setPanelElement(el)
-  }, []), ref)
   const bulk = usePanelBulkAction({
     value: sorting,
     isEqual: isSortingEqual,
@@ -182,13 +193,10 @@ function DataTableSortManagerInner<TData extends RowData>({
   // (2026-11-15 前沒有視窗夾限:375px 寬時面板 480、右緣到 490,標題列的 × 跑出畫面 —— research-r5 實測)。
   return (
     <div
-      ref={panelRef}
+      ref={ref}
       className={cn('flex flex-col h-full min-h-0 w-[30rem]', className)}
       style={{ ...panelWidthStyle({ width, minWidth, maxWidth }, SORT_PANEL_FLOOR), ...style }}
       {...props}
-      // 拖曳中(鍵盤或指標)按 Esc 只取消拖曳、面板不關(2026-10-01;修前一下少兩層,實測):拖曳中宣告 Esc 層 + 把這一下標成拖曳獨占
-      // (drag-canonical.md invariant 8)。範圍是整個面板 —— 指標拖曳時焦點可能還在「加排序」鈕(Safari / macOS Firefox 點按鈕不移焦點),
-      // 所以層掛在面板根、不是清單上(2026-12-04 起由 SortableList 經 escapeLayerElement 掛)
     >
       {/* Popover 派輕量 chrome — slot 走 COMPACT_HEADER_SLOT(=21,衍生自 PopoverTitle text-body line-box),header 自然 ~45px */}
       {/* 右側「恢復預設 │ ×」走 SurfaceHeader 的右側按鈕位(分隔線由 SurfaceHeader 放,overlay-surface.spec.md「SurfaceHeader」右側按鈕位)。
@@ -206,13 +214,12 @@ function DataTableSortManagerInner<TData extends RowData>({
 
       {/* Body — 條件 list + inline 加排序 CTA(對齊 filter panel canonical Q3+Q6,2026-05-04)
           無條件時 CTA 直接顯示,不需要 Empty 大區塊。
-          用 PopoverBody(= SurfaceBody + data-popover-body,長相不變;2026-12-10 BL-386):打開時焦點落在 body 第一個控件(第一列的拖曳把手,沒有排序 = 「加排序」),
+          用 PopoverBody(= SurfaceBody + data-popover-body,長相不變;2026-12-10 BL-386):打開時焦點落在 body 第一個可以填的欄位(第一列的欄位下拉;沒有排序 = 「加排序」),
           popover.spec.md「A11y 預設」開啟焦點 —— 修前用裸 SurfaceBody,Popover 找不到 body、改按全內容順序挑,有「恢復預設」時落在標題列那顆 */}
       <PopoverBody className="flex flex-col gap-[var(--layout-space-tight)]">
         {sorting.length > 0 && (
           // 條件列之間 = tight(與下方「加排序」那一排同一個 gap:SortableList 自己是 SurfaceBody 的一個子項,列在它裡面照樣隔 tight)
           <SortableList
-            ref={listRef}
             // 自訂列(欄位 + 方向 + 刪除)自己排:不要 List-as-region 的上下內距與列內距
             gutter="none"
             className="flex flex-col gap-[var(--layout-space-tight)]"
@@ -220,7 +227,6 @@ function DataTableSortManagerInner<TData extends RowData>({
             onReorder={handleReorder}
             getItemName={(id) => sortableColumns.find((c) => c.id === id)?.name}
             itemKind="sort"
-            escapeLayerElement={panelElement}
           >
             {sorting.map((sort, index) => {
               const usedByOthers = new Set(sorting.filter((_, i) => i !== index).map((s) => s.id))
@@ -234,7 +240,7 @@ function DataTableSortManagerInner<TData extends RowData>({
                   directionOptions={directionOptions}
                   onChangeId={(v) => updateAt(index, { id: v })}
                   onChangeDir={(v) => updateAt(index, { desc: v === 'desc' })}
-                  onRemove={(trigger) => { focusAfterPanelRowRemoval(listRef.current, trigger, addRef.current); removeAt(index) }}
+                  onRemove={() => removeAt(index)}
                 />
               )
             })}
@@ -280,15 +286,16 @@ function SortRow({
   directionOptions: SelectOption[]
   onChangeId: (v: string) => void
   onChangeDir: (v: string) => void
-  /** 收按下的垃圾桶:焦點接力要以它為基準(lib/panel-row-removal.ts),呼叫端在更新 state 之前用 */
-  onRemove: (trigger: HTMLElement) => void
+  onRemove: () => void
 }) {
   // 位移 / 過渡 / 來源半透(`--opacity-disabled` token)與把手屬性:lib/drag-sortable-list.ts(三處同一份)
   const sortable = useSortableListItem(sort.id)
+  const ref = React.useRef<HTMLDivElement>(null)
+  usePanelRemovalRelay(ref)
   // **#5 fix(2026-05-04)**:row 內水平 gap = gap-2 (8px),layoutSpace 規則 5 緊密相關
   // SurfaceBody row↔row vertical 仍 tight(12)— 不同 row 不緊密
   return (
-    <div ref={sortable.setNodeRef} style={sortable.style} className="flex items-center gap-2">
+    <div ref={useComposedRefs(ref, sortable.setNodeRef)} style={sortable.style} className="flex items-center gap-2">
       <ItemInlineActionButton
         icon={GripVertical}
         size="sm"
@@ -303,7 +310,7 @@ function SortRow({
         <Select size="sm" aria-label={labels.directionAriaLabel} options={directionOptions} value={sort.desc ? 'desc' : 'asc'} onChange={onChangeDir} />
       </div>
       {/* Trash 用 text Button(Q4 對齊 filter panel)— form-control row 必 Field 同高 */}
-      <Button variant="text" size="sm" iconOnly startIcon={Trash2} aria-label={labels.deleteCondition} data-panel-row-remove="" onClick={(e) => onRemove(e.currentTarget)} />
+      <Button variant="text" size="sm" iconOnly startIcon={Trash2} aria-label={labels.deleteCondition} data-panel-row-remove="" onClick={onRemove} />
     </div>
   )
 }

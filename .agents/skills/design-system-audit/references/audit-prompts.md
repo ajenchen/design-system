@@ -19,7 +19,7 @@ Working directory: <verified-repository-root>
 
 **sub-agent 最常見失誤:不讀 scope defaults + rationale 就判 violation,造成 ~60% false positive**。每個 prompt 執行前**強制**先讀:
 
-1. `packages/design-system/ds-canonical/rules/meta-patterns.md`(全部 active M-rules,清單以該檔 cluster 表為準)
+1. `packages/design-system/ds-canonical/rules/meta-patterns.md`(全部 active M-rules,清單以該檔條文表為準)
 2. `packages/design-system/ds-canonical/references/ssot-consultation.md`(做 X 前必查 Y 對照表)
 3. `AGENTS.md`「# 稽核 canonical」的 Audit-vs-execute 分權(落地照 `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md`「Phase 2 — Triage + authority classification」:P0/P1/P2E 自主修,只有 P2H 才批次給 user)
 4. `packages/design-system/ds-canonical/references/spec-rules.md` 的「邊界案例覆蓋(Scope 預設 — 減少重複)」節(Field 家族 / pure wrapper / semantic token 自動 scope 豁免)
@@ -115,9 +115,9 @@ End: `N files checked, K path-dead, L self-placement drift.` Report only this en
 Your job: judge the two Tailwind bug patterns no hook sees. 任意值缺 `var()`(`w-[--foo]`)已由 `check_opacity_token_usage.sh` 判。
 
 Check 1 — tailwind-merge 自訂 utility 未註冊:
-- Find custom font-size / text-color utilities used in `className={cn(...)}`
+- Find custom utilities used in `className={cn(...)}`
 - Cross-reference with `src/lib/utils.ts` tailwind-merge config
-- Flag any custom `text-*` / `bg-*` / `border-*` utility not explicitly registered
+- Flag any custom non-color `text-*` / `bg-*` / `border-*` utility not explicitly registered (which ones need an entry: `packages/design-system/ds-canonical/references/tailwind-gotchas.md`「tailwind-merge 自訂 utility 註冊」)
 
 Check 2 — Unused Swatch / TokenCell helper after past edits:
 - If a file has `const Swatch = ...` but no `<Swatch` usage, flag

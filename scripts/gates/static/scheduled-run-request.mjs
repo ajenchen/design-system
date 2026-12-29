@@ -54,7 +54,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 // 請求檔住 .github/ 第一層(workflow 的觸發輸入,與 workflow 同一區;infra/governance 是 control-plane 正本區,收檔要進 canonical manifest)
 export const SCHEDULED_RUN_REQUEST_PREFIX = '.github/scheduled-run-request-'
 /** 有「分支上 push 請求 + 合併後 repository_dispatch」兩種觸發的排程 workflow(封閉;ci-workflow-scope.test.mjs 雙向斷言:名單 ↔ workflow 實際的觸發與閘 job) */
-export const SCHEDULED_RUN_WORKFLOWS = Object.freeze(['a11y-and-size.yml', 'focus-deep-gates.yml', 'governance-harnesses.yml', 'packaging-canary.yml'])
+export const SCHEDULED_RUN_WORKFLOWS = Object.freeze(['a11y-and-size.yml', 'escape-focus-neighbours.yml', 'focus-deep-gates.yml', 'governance-harnesses.yml', 'packaging-canary.yml'])
 export const SCHEDULED_RUN_REQUEST_KEYS = Object.freeze(['branch', 'reason', 'requestedAt', 'schemaVersion'])
 export const REQUEST_GATE_JOB = 'request-gate'
 

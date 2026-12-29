@@ -129,7 +129,7 @@
 //   說好一次記一筆:node scripts/tools/agent-token-readback.mjs --promise=<代號> --version=<版號> --what=<一句> --due=<起>/<迄> --said-at=<ISO> [--dry-run]
 //   改期 = 同一個代號再記一筆、多帶 --reason=<為什麼改>(舊的那筆不動;沒寫原因不寫)。做完 = --promise=<代號> --version=<版號> --done-at=<ISO>
 //   (寫在最後那一筆;已經有的不覆寫)。讀者 lib/defense-health.mjs promiseReadings:release:status「這一版走到哪」印說好 / 趕上 / 晚了 / 還沒到;
-//   快到了或過了、還沒做完也沒記改期 → 那裡與 --record 記帳後各印一行 🔔,寫該做什麼(formatPromiseNotice;規則 = work-process.md「說好的時間」)。
+//   快到了、或過了而帳本沒記做完也沒記改期 → 那裡與 --record 記帳後各印一行 🔔,寫該做什麼(formatPromiseNotice;規則 = work-process.md「說好的時間」)。
 //   一筆帶 head 與 covers(上一筆之後到 head 為止這條分支上合回別的分支的 merge commit,從 git 算,lib/defense-health.mjs
 //   mergePointCovers);covers 是空的 = 這個 head 沒有帶進新的合回、不是新的合回點,不寫。M37 三問見 lib/defense-health.mjs 檔頭。
 //   不經 merge commit 的合回(G-31,0.1.0-beta.168 起):直接帶入、套補丁、cherry-pick 的合回 commit 訊息寫獨立一行
@@ -1844,6 +1844,15 @@ export function buildMergeEntry({ id, at, version, head = null, covers = [], cov
 
 const fmt = (value) => (value === null || value === undefined ? '量不到' : Number(value).toLocaleString('en-US'))
 
+/** 這一筆哪幾包沒有花費、為什麼(純函式;--record 與 --fill 當場印)。都有 = null。沒有花費 = 量不到,不是 0;同一版累計幾包次一起印:治理佔比整行會因此量不到。 */
+export function usageGapText(entry, merges = [entry]) {
+  const gaps = (merge) => (merge?.packages ?? []).filter((pkg) => pkg.tokens === null || pkg.usageUnmeasured)
+  const mine = gaps(entry)
+  if (!mine.length) return null
+  const total = merges.filter((merge) => merge?.version === entry.version).reduce((sum, merge) => sum + gaps(merge).length, 0)
+  return `  ⚠️ 沒有花費的包(量不到,不當成 0):${mine.map((pkg) => `${pkg.name}(${pkg.usageUnmeasured ?? entry.unmeasured?.transcript ?? '找不到這一包的對話紀錄'})`).join('、')};這一版累計 ${total} 包次。拿到對話紀錄後用 --fill=${entry.id} 補;補不回來用 --usage-unmeasured=${entry.id}/<包>:<理由> 記明`
+}
+
 /** 合回點 CI 成本的一段文字(--record 印;純函式)。 */
 export function formatMergePointCiCost(cost) {
   const minutes = (value) => (Number.isFinite(value) ? `${value} 分` : '量不到')
@@ -2334,6 +2343,8 @@ function fillCli(args, readOf) {
   if (!args['dry-run']) writeFileSync(ledgerFile, ledgerText(next))
   const left = [...(entry.unmeasured ? ['花費'] : []), ...entry.packages.filter((pkg) => pkg.requiredFixes === null).map((pkg) => `${pkg.name} 的必修數`)]
   console.log(`${args['dry-run'] ? '(--dry-run,不寫)' : '✓'} 補「${entry.id}」${left.length ? `,仍量不到:${left.join('、')}` : ',沒有量不到的格了'}`)
+  const gap = usageGapText(entry, next.merges)
+  if (gap) console.log(gap)
   return 0
 }
 
@@ -2503,7 +2514,7 @@ async function main() {
     const returned = returnCountsOf(args.returns, packageNames)
     if (fixes.problems.length || returned.problems.length) { console.error(`✗ 合回點紀錄不寫:\n  ${[...fixes.problems, ...returned.problems].join('\n  ')}`); process.exit(1) }
     // 一筆 = 一個合回點:head = 推到 PR、CI 讀回的 commit;covers = head 之前還沒被任何一筆涵蓋的合回 merge commit(從 git 算)
-    const git = (gitArgs) => { const out = spawnSync('git', gitArgs, { encoding: 'utf8' }); return { ok: out.status === 0, stdout: out.stdout || '' } }
+    const git = (gitArgs) => { const out = spawnSync('git', gitArgs, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return { ok: out.status === 0, stdout: out.stdout || '' } }
     const headRead = git(['rev-parse', '--verify', `${args.head || 'HEAD'}^{commit}`])
     const headSha = headRead.ok ? headRead.stdout.trim() || null : null
     if (!headSha) { console.error(`✗ 合回點紀錄不寫:讀不到 --head=${args.head || 'HEAD'} 這個 commit`); process.exit(1) }
@@ -2568,6 +2579,8 @@ async function main() {
     if (budgetFill.filled.length) console.log(`  前面沒對到預算的包,從草稿補上:${budgetFill.filled.join('、')}`)
     for (const id of pendingFill?.filled ?? []) console.log(`  前面還沒收的「${id}」補上:${formatRounds(next.merges.find((m) => m.id === id).ci.roundsRead)}`)
     console.log(`✓ 已記一筆合回點「${entry.id}」(head ${headSha.slice(0, 8)},涵蓋 ${covers.length} 個合回 commit)到 ${ledgerFile}${entry.unmeasured ? `(⚠️ 沒有對話紀錄,花費全部記量不到:${entry.unmeasured.transcript};拿回來後 --fill=${entry.id} 補)` : missing.length ? `(⚠️ 找不到這幾包的對話紀錄,token 記成量不到:${missing.join('、')})` : ''}`)
+    const gap = usageGapText(entry, next.merges)
+    if (gap) console.log(gap)
     for (const line of formatPromiseNotice(promiseReadings({ promises: next.promises, version: args.version || null }))) console.log(line)
   }
   if (args.json) console.log(JSON.stringify({ agents, packages: groups, coordinator, skills: executions, contextCost }, null, 2))

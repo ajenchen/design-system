@@ -69,7 +69,7 @@
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  launchBrowser, openStory, requireStorybookBuild, settleAfterInteraction, waitForFocusStable, ownSurfacePosition,
+  closeBrowserBetweenRounds, launchBrowser, openStory, requireStorybookBuild, settleAfterInteraction, waitForFocusStable, ownSurfacePosition,
   StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
@@ -786,19 +786,12 @@ function controlIdleSearchJoinsWrap() {
   }
   new MutationObserver(fix).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] })
 }
-// F3K:可用寬又變成「量自己那一格」(= 修前編輯態 tagArea.clientWidth:欄位依內容寬時,那一格的寬就是上一輪畫出來的頭像,
-// 再扣掉搜尋框那一格 → 每輪少一顆的棘輪)。做法:讓欄位外框所在容器的版面內容寬等於欄位自己的寬
-//(PeoplePicker/avatar-stack-overflow.ts 的 containerRoomPx 經 lib/layout-box.ts 讀 getComputedStyle 的 width)。
-function controlStackMeasuresItself() {
-  const real = window.getComputedStyle.bind(window)
-  window.getComputedStyle = (el, pseudo) => {
-    const cs = real(el, pseudo)
-    const own = pseudo ? null : el.querySelector?.(':scope > [data-field-mode="edit"][role="combobox"][aria-label^="協作者(依內容寬"]')
-    if (!own) return cs
-    const edges = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((sum, k) => sum + (parseFloat(cs[k]) || 0), 0)
-    const width = `${own.getBoundingClientRect().width + (cs.boxSizing === 'border-box' ? edges : 0)}px`
-    return new Proxy(cs, { get: (t, k) => { if (k === 'width') return width; const v = t[k]; return typeof v === 'function' ? v.bind(t) : v } })
-  }
+// F3K:收起來的不再替自己佔寬(拿掉 Field/field.css 的墊片):外層貼齊內容時,外層只剩露出來的那幾個寬,收一顆、窄一點、再收一顆
+//(= 修前編輯態的棘輪,那時是欄位自己依內容寬、量自己那一格)。只弄壞量的那兩欄
+function controlStackGivesNoWidth() {
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync('[role="combobox"][aria-label^="協作者(依內容寬"][data-field-hidden]::after { content: none !important }')
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
 }
 // F3V:換行欄位空值時又套換行幾何(上對齊 + Tag 上下內距)(= 修前:提示字頂在上內距,比單行偏上 1.5px)
 function controlWrapGeometryWhenEmpty() {
@@ -878,7 +871,7 @@ export const CONTROLS = [
   { family: 'K7', title: '單選搜尋框那一格的量尺被拿掉(修前:依內容寬的欄位一打開就撐成搜尋框的固有寬)', init: controlNoYieldReserve, rows: ['K7-people-hug', 'K7-select-hug'] },
   { family: 'F3P', title: '空值時量尺只剩一個插入點寬(修前:依內容寬的欄位提示字被切)', init: controlMirrorCaretOnly },
   { family: 'F3E', title: '閒著的搜尋框照量尺寬參與換列(修前:每個 Tag 撐滿一列時多一列空白)', init: controlIdleSearchJoinsWrap },
-  { family: 'F3K', title: '可用寬又變成量自己那一格(修前:依內容寬的編輯欄位 2 人只剩 +2、6 人只畫 4 顆)', init: controlStackMeasuresItself },
+  { family: 'F3K', title: '收起來的不再替自己佔寬(修前:2 人只剩 +2、6 人只畫 4 顆)', init: controlStackGivesNoWidth },
   { family: 'F3V', title: '換行欄位空值時套換行幾何(修前:提示字偏上 1.5px)', init: controlWrapGeometryWhenEmpty },
 ]
 
@@ -1457,7 +1450,7 @@ async function measureAll(server, { segments = SEGMENTS, initScript = null } = {
       }
     }
   } finally {
-    await browser.close().catch(() => null)
+    await closeBrowserBetweenRounds(browser).catch(() => null)
   }
   return report
 }
