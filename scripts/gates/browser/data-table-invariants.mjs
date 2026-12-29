@@ -6345,7 +6345,7 @@ await loadStory(FRAME_URL, '[role="row"]')
   }
   const ok = await firstRow('')
   record('I70', '對話框停在半個像素,表格上緣那條線的第一格看得到', ok.half === 0.5 && ok.drawn, JSON.stringify(ok))
-  const bad = await firstRow('[data-data-table-outer]::after { will-change: opacity !important }')
+  const bad = await firstRow('.dtFrameEdge { will-change: opacity !important }')
   record('I70', '對照:外框那一圈自成一層,第一格不見', bad.half === 0.5 && !bad.drawn, JSON.stringify(bad))
 }
 
@@ -6353,8 +6353,8 @@ await loadStory(FRAME_URL, '[role="row"]')
 await loadStory(FRAME_URL, '[role="row"]')
 {
   const look = (root) => {
-    const css = (el, pseudo) => getComputedStyle(el, pseudo); const own = css(root); const lane = css(root.querySelector('[data-datatable-panel="left"]')); const head = css(root.querySelector('.dtHeaderBand'))
-    return { own: root.hasAttribute('data-own-frame'), ring: css(root, '::after').boxShadow, line: `${own.borderTopWidth} ${own.borderTopColor}`, clip: own.overflowY, body: css(root.querySelector('.dtScrollBackdrop')).backgroundColor, lane: lane.boxShadow, head: head.backgroundImage }
+    const css = (el, pseudo) => getComputedStyle(el, pseudo); const own = css(root); const lane = css(root.querySelector('[data-datatable-panel="left"]')); const edges = [...root.querySelectorAll(':scope > .dtFrameEdge')]; const rings = new Set(edges.map((el) => css(el).display === 'none' ? 'none' : css(el, '::before').boxShadow)); const head = css(root.querySelector('.dtHeaderBand'))
+    return { own: root.hasAttribute('data-own-frame'), ring: edges.length === 4 && rings.size === 1 ? [...rings][0] : `四條細邊不一致:${[...rings].join(' / ')}`, line: `${own.borderTopWidth} ${own.borderTopColor}`, clip: own.overflowY, body: css(root.querySelector('.dtScrollBackdrop')).backgroundColor, lane: lane.boxShadow, head: head.backgroundImage }
   }
   const base = await frameRead({}, null, look)
   record('I66', '沒改:外框由最上層那一圈畫,根節點不裁切', !base.own && base.ring !== 'none' && base.clip === 'visible', JSON.stringify(base))
@@ -6475,7 +6475,7 @@ await loadStory(FRAME_URL, '[role="row"]')
   record('I66', '深色:外面那一層滑過換底色,表格跟著換、離開就還原', calm === 'rgb(20, 20, 20)' && lit === 'rgb(90, 20, 20)' && after === calm, `平常 ${calm};滑過 ${lit};經過表格再離開 ${after}`)
   await page.evaluate(() => { const el = document.querySelector('[data-probe-wrap]'); el.removeAttribute('data-probe-wrap'); el.className = window.__wrapWas[0]; if (window.__wrapWas[1] === null) el.removeAttribute('data-theme'); else el.setAttribute('data-theme', window.__wrapWas[1]) })
   await wrap.evaluate((el) => el.remove())
-  const bad = await frameRead({ borderWidth: '2px' }, '[data-data-table-outer][data-own-frame]::after { box-shadow: inset 0 0 0 1px red !important }', look)
+  const bad = await frameRead({ borderWidth: '2px' }, '[data-own-frame] > .dtFrameEdge { display: block !important }', look)
   record('I66', '對照:最上層照舊畫預設那一圈,量得到', bad.ring !== 'none', JSON.stringify(bad))
 }
 

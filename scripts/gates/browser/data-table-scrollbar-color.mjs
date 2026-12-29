@@ -291,12 +291,12 @@ async function walkFading(browser, page, broken) {
       for (let k = 0; k < 3; k++) {
         await new Promise((done) => requestAnimationFrame(done))
         if (broken === 'onRoot') root.style.setProperty('--dt-underlay', getComputedStyle(box).backgroundColor)
-        if (broken === 'noRing') for (const a of root.getAnimations({ subtree: true })) if (a.effect.pseudoElement === '::after') a.effect.setKeyframes(null)
+        if (broken === 'noRing') for (const a of root.getAnimations({ subtree: true })) if (a.effect.pseudoElement === '::before' && a.effect.target.matches('.dtFrameEdge')) a.effect.setKeyframes(null)
       }
       const ground = getComputedStyle(box).backgroundColor
       seen.add(ground)
       // 那一圈由上往下疊四層,最底下那一層 = 實底
-      const ring = getComputedStyle(root, '::after').boxShadow.split(/, (?=[a-z])/).at(-1).replace(/\).*/, ')')
+      const ring = getComputedStyle(root.querySelector(':scope > .dtFrameEdge'), '::before').boxShadow.split(/, (?=[a-z])/).at(-1).replace(/\).*/, ')')
       if (ring !== ground) behind.push(`第 ${i} 步 ${ring} / 該是 ${ground}`)
     }
     if (broken === 'onRoot') root.style.removeProperty('--dt-underlay')

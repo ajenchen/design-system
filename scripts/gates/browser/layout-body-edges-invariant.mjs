@@ -403,12 +403,12 @@ export const auditRegions = (exSel = []) => {
   const out = []
   // 清單在捲(CommandList / SelectMenu 有上限)時,第一列量「捲到頂」、最後一列量「捲到底」—— 看的是清單自己的上下留白,不是此刻看得到的範圍
   const scrollers = (el) => [el, ...el.querySelectorAll('*')].filter((n) => n.scrollHeight - n.clientHeight > 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY))
-  // 外框線畫在自己最上層的區塊(2026-12-18):表格的外框線由 data-table.css `[data-data-table-outer]::after` 畫(蓋滿整個外框、往內一圈 inset box-shadow),
+  // 外框線畫在自己最上層的區塊(2026-12-18):表格的外框線由四條細邊畫(data-table.css `.dtFrameEdge::before`,各露出往內一圈 inset box-shadow 的自己那一段;2026-12-29 以前是根節點蓋滿整個外框的 `::after`),
   // 元素自己的 border 只佔位、不畫 —— pageKit feat 只看元素自己的邊框 / 底色 / 陰影,量不到這一圈,「標 unbounded 但它有框」就看不見它。
   // 這裡另量:::before / ::after 絕對定位、四邊 inset ≤ 0(蓋滿外框),而且四邊都有看得見的線(邊框 ≥ 3 邊,或往內、不位移、spread > 0、顏色看得見的 box-shadow)。
   const clear = (c) => !c || c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c) || /\/\s*0(\.0+)?%?\s*\)$/.test(c)
-  const ringOf = (el) => ['::before', '::after'].some((pseudo) => {
-    const ps = getComputedStyle(el, pseudo)
+  const ringOf = (el) => [[el, '::before'], [el, '::after'], ...[...el.querySelectorAll(':scope > .dtFrameEdge')].filter((edge) => getComputedStyle(edge).display !== 'none').map((edge) => [edge, '::before'])].some(([host, pseudo]) => {
+    const ps = getComputedStyle(host, pseudo)
     if (!ps.content || ps.content === 'none' || ps.position !== 'absolute') return false
     if (!['top', 'right', 'bottom', 'left'].every((side) => parseFloat(ps[side]) <= 0.5)) return false
     const sides = ['Top', 'Right', 'Bottom', 'Left'].filter((side) => parseFloat(ps[`border${side}Width`]) > 0 && ps[`border${side}Style`] !== 'none' && !clear(ps[`border${side}Color`])).length

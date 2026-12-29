@@ -65,7 +65,7 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>, f
     let tinted = false
     /** 這個顏色已經寫過的塊(弱引用:拿掉的釘選欄不會被留在記憶體裡) */
     let painted = new WeakSet<HTMLElement>()
-    let ring: Animation | undefined
+    let ring: Animation[] = []
     // 每次都從頁面上找現在掛著的塊,寫過的不重寫。每次畫完也叫一次:捲動換列、改釘選才掛上來的那幾塊,當格就要有對的顏色
     const paint = () => {
       for (const el of root.querySelectorAll<HTMLElement>(GROUNDS)) {
@@ -96,14 +96,14 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>, f
       tinted = tint
       painted = new WeakSet()
       paint()
-      // 最上層那一圈是偽元素,用動畫寫(同 data-table.css `::after`,只把實底換成算好的顏色、少中間那一層,或把 surface 換成產品的底色);產品自己畫外框時沒有這一圈
-      ring?.cancel()
-      ring = undefined
+      // 最上層那一圈四條細邊都是偽元素,用動畫寫(同 data-table.css `.dtFrameEdge::before`,只把實底換成算好的顏色、少中間那一層,或把 surface 換成產品的底色);產品自己畫外框時沒有這一圈
+      for (const a of ring) a.cancel()
+      ring = []
       if ((!next && !face) || inset) return
       const edge = ['var(--divider)', face ?? 'var(--surface)', ...(next ? [next] : [`var(${TINT[1][0]}, transparent)`, 'var(--dt-underlay, var(--canvas))'])].map((c) => `inset 0 0 0 var(--dt-outer-bw, 0px) ${c}`).join()
       // 起點、終點都給:只給一格 = 終點,停在起點時顯示的還是樣式表的舊顏色
-      ring = root.animate({ boxShadow: [edge, edge] }, { duration: 1, fill: 'both', pseudoElement: '::after' })
-      ring.pause()
+      ring = [...root.querySelectorAll(':scope > .dtFrameEdge')].map((el) => el.animate({ boxShadow: [edge, edge] }, { duration: 1, fill: 'both', pseudoElement: '::before' }))
+      for (const a of ring) a.pause()
     }
     paintRef.current = () => { if (color || skin) paint() }
     const sync = () => {

@@ -380,12 +380,12 @@
    何時出框仍只由根節點的 class 決定),疊在 z 4 再畫一次;盒子 = 根節點的 border box(往外推一個外框寬 `--dt-outer-bw`),
    與根節點自己的 outline 同位置、同形狀(`--ring` 是不透明色,疊兩次顏色不變),四邊都是完整的 2px。不接指標、沒有內容。
 
-   同一層也畫**看得見的外框那一圈**(2026-12-17,BL-011):根節點有外框時不用圓角裁切內容(理由見 data-table.tsx dataTableVariants),
+   **看得見的外框那一圈**也在最上層(2026-12-17,BL-011;2026-12-29 起由下方四條 `.dtFrameEdge` 畫,這一層只剩焦點框):根節點有外框時不用圓角裁切內容(理由見 data-table.tsx dataTableVariants),
    內容的方形四角會壓到外框弧線,所以外框改在最上層畫 —— 往內一個外框寬的一圈(inset box-shadow 跟著圓角走,外緣 = 根節點的 border box、
    內緣 = 內容盒的圓角),由下往上疊四層:`--dt-underlay` 實底 → `--dt-underlay-tint-color` → `--surface` → `--divider`。
    前三層 = 表格底下原本的底(與上方 `.dtStickyLane` 同一套,只是寫成顏色),把壓到弧線的內容角蓋回去;最上面那層是外框線
    (色 = `--divider`,與列分隔線同一顆,color.spec.md「T-junction connectivity」)。
-   根節點自己的 border 不畫(下方 `border-image`)、底色只畫到外框內緣(`bg-clip-padding`):這一圈只由這一層畫一次,半透明色不會疊深。
+   根節點自己的 border 不畫(下方 `border-image`)、底色只畫到外框內緣(`bg-clip-padding`):這一圈只畫一次,半透明色不會疊深。
    沒有外框(`bordered={false}`)時 `--dt-outer-bw` 沒有值,這一圈寬 0、什麼都不畫。 */
 [data-data-table-outer] {
   /* 「產品沒給框色」的記號:顏色同 --divider,只是讀回來的寫法不同,產品自己寫 `border-divider` 跟沒寫,`ownFrame` 才分得出來 */
@@ -413,25 +413,84 @@
   z-index: 4;
   pointer-events: none;
   border-radius: inherit;
+  border-color: var(--dt-outer-hold); /* 框寬 0、不畫;只給 lib/use-table-underlay.ts 讀「產品沒給框色」此刻是哪個值 */
+  column-rule-color: var(--surface); /* 沒有分欄、不畫;只給同一支讀 `--surface` 此刻是哪個顏色 */
+  outline: inherit;
+  outline-offset: inherit;
+  will-change: opacity; /* 分數倍率時跟外框的四條邊落在同一個裝置像素;沒有焦點時這一層什麼都不畫,不花時間 */
+}
+/* 看得見的外框那一圈,四條細邊各畫自己那一段(data-table.tsx 根節點最後四個子元素;2026-12-29)。以前由上面那一片蓋滿整張表的一次畫完:
+   沒有顯示卡加速的電腦,捲動的每一張畫面都要把那一片透明的整張疊上去一次。每條邊裡放一個同樣圓角的框,只露出自己那一段。
+   上、下兩條高到包住圓角(`rounded-md` 6px;更大的圓角由根節點自己畫),左、右兩條只有線。 */
+.dtFrameEdge {
+  --dt-edge: calc(-1 * var(--dt-outer-bw, 0px));
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: inherit; /* 只傳給裡面那個框,這裡不畫 */
+  /* 四條各自一個合成層:併成一片的話又蓋滿整張表,而且瀏覽器會把相鄰的小東西併進來;併進來的只要接指標,合成執行緒就判不出要捲哪一個盒,
+     每次開始捲都要等主執行緒。用 opacity 不用 transform:transform 會讓分數倍率的線落到不同的裝置像素。 */
+  will-change: opacity;
+}
+.dtFrameEdge[data-edge='top'],
+.dtFrameEdge[data-edge='bottom'] {
+  inset-inline: var(--dt-edge);
+  height: 8px;
+}
+.dtFrameEdge[data-edge='top'] {
+  top: var(--dt-edge);
+  clip-path: inset(-1px -1px 0);
+}
+.dtFrameEdge[data-edge='bottom'] {
+  bottom: var(--dt-edge);
+  clip-path: inset(0 -1px -1px);
+}
+.dtFrameEdge[data-edge='left'],
+.dtFrameEdge[data-edge='right'] {
+  top: calc(8px + var(--dt-edge));
+  bottom: calc(8px + var(--dt-edge));
+  width: 4px; /* 比線寬多留一點:分數倍率時裁切的邊才不會壓在線上 */
+}
+.dtFrameEdge[data-edge='left'] {
+  left: var(--dt-edge);
+  clip-path: inset(0 0 0 -1px);
+}
+.dtFrameEdge[data-edge='right'] {
+  right: var(--dt-edge);
+  clip-path: inset(0 -1px 0 0);
+}
+.dtFrameEdge::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   box-shadow:
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--divider),
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--surface),
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-underlay-tint-color, transparent),
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-underlay, var(--canvas));
-  border-color: var(--dt-outer-hold); /* 框寬 0、不畫;只給 lib/use-table-underlay.ts 讀「產品沒給框色」此刻是哪個值 */
-  column-rule-color: var(--surface); /* 沒有分欄、不畫;只給同一支讀 `--surface` 此刻是哪個顏色 */
-  outline: inherit;
-  outline-offset: inherit;
-  /* 自己一個合成層:這一圈蓋滿整張表、不接指標,瀏覽器會把相鄰的小東西併進來;併進來的只要接指標,合成執行緒就判不出要捲哪一個盒,
-     每次開始捲都要等主執行緒。用 opacity 不用 transform:transform 會讓分數倍率的線落到不同的裝置像素。 */
-  will-change: opacity;
 }
-[data-data-table-outer][data-own-frame]::after {
-  box-shadow: none;
+/* 裁切往外多留 1px(框不會畫到外面):切在線上的話,停在半個像素時(置中的對話框)那條線會被切淡。
+   框往看不到的那幾邊多伸一段,只露出自己那條線 */
+.dtFrameEdge[data-edge='top']::before {
+  bottom: -20px;
+}
+.dtFrameEdge[data-edge='bottom']::before {
+  top: -20px;
+}
+.dtFrameEdge[data-edge='left']::before {
+  inset: -20px -20px -20px 0;
+}
+.dtFrameEdge[data-edge='right']::before {
+  inset: -20px 0 -20px -20px;
+}
+[data-data-table-outer][data-own-frame] > .dtFrameEdge {
+  display: none;
 }
 /* 對話框裡不給這一層:對話框置中時常停在半個像素,這一圈自己一層會各自對齊,上緣那條線就不見了。對話框本身有圓角裁切,
    開始捲本來就要等主執行緒,給了也沒有好處。認 DialogContent 的標記,不認 role:Sheet 也是 role="dialog",但它貼邊、沒有圓角,不給這一層會多等。 */
-[data-dialog-height] [data-data-table-outer]::after {
+[data-dialog-height] [data-data-table-outer]::after,
+[data-dialog-height] .dtFrameEdge {
   will-change: auto;
 }
 /* 捲動區的焦點框(data-table.tsx `.dtScrollStopRing`):捲動區的 Tab 停點在捲動盒裡、0 大小,框畫在盒外同 main 中間捲動區的位置,

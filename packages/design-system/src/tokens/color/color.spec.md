@@ -683,7 +683,7 @@ SegmentedControl 與 FieldControlGroup 的相鄰兩格重疊 1px,兩格的框疊
 - 獨立的控件、卡片與浮層外殼(input / Field / 卡片 / Dialog / Popover / 選單;裡面有標頭、頁尾分隔線也一樣)→ `--border`。Sheet 貼著頁面那一側的線除外,見 `../../components/Separator/separator.spec.md`「控件外框 / 容器輪廓」
 - 內部線會接到外框的一塊(DataTable、行事曆格子區)→ `--divider`
 
-**實作**:DataTable 外框讀 `--divider`,由根節點最上層那一圈畫,根節點自己的 border 透明、只留位置(`data-table.css` `[data-data-table-outer]::after`;原因見 `data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」)。
+**實作**:DataTable 外框讀 `--divider`,由最上層四條細邊畫,根節點自己的 border 透明、只留位置(`data-table.css` `.dtFrameEdge`;原因見 `data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」)。
 
 ## Utility Tokens
 

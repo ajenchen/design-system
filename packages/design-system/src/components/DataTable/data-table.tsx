@@ -209,7 +209,7 @@ function maxHeightToCss(maxHeight: number | string | undefined): string | undefi
 // (trace `PostingHitTestToMainThread`),主執行緒正在忙就得等它手上那件工作做完,第一下才動。所以:
 //   - 根節點只留外框的位置(有寬、有色、不畫的 `border`,data-table.css `border-image`;寬記在 `--dt-outer-bw`)與圓角底色(`bg-clip-padding`:只畫到外框內緣),**不裁切**;
 //   - 內容由 body-viewport 做**方形**裁切(`overflow-clip`,下方 bodyRef),裁切範圍 = 根節點的內容盒,與原本只差四個圓角;
-//   - 看得見的外框那一圈由最上層畫(data-table.css `[data-data-table-outer]::after`):先墊回表格底下原本的底(與黏住的 lane 同一套),
+//   - 看得見的外框那一圈由最上層四條細邊畫(data-table.css `.dtFrameEdge`):先墊回表格底下原本的底(與黏住的 lane 同一套),
 //     再畫 `--divider`(與列分隔線同一顆),蓋在內容方形四角壓到外框弧線的那幾個像素上面。外框只由這一層畫一次:
 //     `--divider` 與深色的 `--surface` 都是半透明色,根節點再畫一次會疊深(所以根節點的 border 不畫、底色不畫到外框底下)。
 //   - `min-w-0 min-h-0`:原本 `overflow-hidden` 順帶讓根節點在 flex / grid 父層裡可以被壓到比內容小,拿掉裁切後由這兩個補回同一個行為。
@@ -7813,6 +7813,8 @@ function DataTableInner<TData extends RowData>(
         {/* 捲軸厚度探針:隱形、不佔版面、不接指標;吃跟代理同一組捲軸樣式(data-table.css),量這台機器的傳統捲軸厚度 */}
         <div ref={hScrollProbeRef} aria-hidden className="dtScrollbarProbe" />
       </div>
+      {/* 看得見的外框那一圈:四條細邊(data-table.css `.dtFrameEdge`) */}
+      {(['top', 'right', 'bottom', 'left'] as const).map((edge) => <div key={edge} aria-hidden data-edge={edge} className="dtFrameEdge" />)}
       {/* 直捲軸頂端那一塊接指標的一片(透明,位置大小同那一塊):擋住底下被蓋住的表頭,滾輪轉給捲動盒。
           疊在外框那一圈(z 4)之上、自己一個合成層(2026-12-23):由那一塊自己接時,螢幕倍率 0.9 / 1.1 / 1.33 / 1.5 會被瀏覽器併進蓋滿整張表、
           不接指標的外框那一圈,判不出要捲哪一個盒,每次開始捲都要等主執行緒(同列首把手,`RowDragHandle`)。
