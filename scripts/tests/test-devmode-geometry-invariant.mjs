@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { resolveProvisionedPlaywrightRuntime } from '../../infra/governance/lib/playwright-runtime.mjs'
-import { launchBrowser } from '../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser } from '../lib/launch-browser.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const CANONICAL_UTILS = join(ROOT, 'packages/storybook-config/addons/ds-devmode/utils')
@@ -50,7 +50,6 @@ if (canonicalPresetRegistrations.length !== 1) {
 const runtime = resolveProvisionedPlaywrightRuntime({ repoRoot: ROOT, environment: process.env })
 if (!runtime) throw new Error('[geometry-invariant] exact Playwright Chromium runtime missing; run `npm run setup:playwright`')
 process.env.PLAYWRIGHT_BROWSERS_PATH = runtime.environmentValue
-const { chromium } = await import('playwright')
 
 const bundle = await build({
   bundle: true,
@@ -201,7 +200,7 @@ for (const dpr of DPRS) {
       await context.close()
     }
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 

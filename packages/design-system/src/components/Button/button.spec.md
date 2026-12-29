@@ -416,7 +416,7 @@ Button 在 `<Field>` 裡、沒有框(`text` / `link`)且不是只有圖示時另
 
 ### 垂直排列
 
-所有按鈕撐滿容器寬度（`width="fill"`;直排的 `<ButtonGroup orientation="vertical">` 自動套用,按鈕上明寫的 `width` 勝過群組）。**最希望被點擊的按鈕放最上方**——視覺動線由上往下。
+所有按鈕撐滿容器寬度（`width="fill"`;直排的 `<ButtonGroup orientation="vertical">` 自動套用,按鈕上明寫的 `width` 勝過群組,寫 `hug` 的那一顆跟內容一樣寬、靠起始邊）。**最希望被點擊的按鈕放最上方**——視覺動線由上往下。
 
 **寬度參數**(2026-11-15,user 2026-11-11 決策頁「尺寸:甲」):`width` = `'hug'`(預設,跟內容)/ `'fill'`(撐滿父容器);舊名 `fullWidth` 已移除。Button 不收數字寬 —— 按鈕寬度交給內容或版面【AI 推導 2026-11-15:user 原話沒有點名 Button】(全 DS 規則 `ds-canonical/references/props-naming.md`「尺寸參數」)。
 

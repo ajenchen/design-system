@@ -14,6 +14,7 @@ import {
 import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { SurfaceHeader } from '@/design-system/patterns/overlay-surface/overlay-surface'
 
 type InspectorArgs = {
   size: 'sm' | 'md' | 'lg'
@@ -173,6 +174,22 @@ export const ColorMatrix: Story = {
   ),
 }
 
+function NewsletterPath({ size }: { size: 'sm' | 'md' | 'lg' }) {
+  return (
+    <Breadcrumb>
+      <BreadcrumbList size={size}>
+        <BreadcrumbItem><BreadcrumbLink href="#">專案</BreadcrumbLink></BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem><BreadcrumbLink href="#">Q1 行銷活動</BreadcrumbLink></BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem><BreadcrumbPage>電子報設計</BreadcrumbPage></BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
+  )
+}
+
+// 三種大小各配它的標題。末位與標題同字(breadcrumb.spec.md「Title-breadcrumb-end 同步」);麵包屑 → 標題 = tight(layoutSpace.spec.md 規則 3)。
+// sm 住對話框 / 側板的標題列:用它們共用的 SurfaceHeader,標題字照容器自己的 16(header-canonical.spec.md「5. Title typography」)。
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
@@ -188,17 +205,23 @@ export const SizeMatrix: Story = {
           </DocTable>
         <div className="flex flex-col gap-[var(--layout-space-loose)]">
           {(['sm', 'md', 'lg'] as const).map(size => (
-            <ExampleGroup key={size} className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+            <ExampleGroup key={size}>
               <SpecLabel as="div" mono>size="{size}"</SpecLabel>
-              <Breadcrumb>
-                <BreadcrumbList size={size}>
-                  <BreadcrumbItem><BreadcrumbLink href="#">專案</BreadcrumbLink></BreadcrumbItem>
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem><BreadcrumbLink href="#">Q1 行銷活動</BreadcrumbLink></BreadcrumbItem>
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem><BreadcrumbPage>電子報設計</BreadcrumbPage></BreadcrumbItem>
-                </BreadcrumbList>
-              </Breadcrumb>
+              {size === 'sm' ? (
+                <div className="max-w-md rounded-t-md border border-b-0 border-border bg-surface-raised">
+                  <SurfaceHeader>
+                    <div className="flex min-w-0 flex-col gap-[var(--layout-space-tight)]">
+                      <NewsletterPath size="sm" />
+                      <h4 className="text-body-lg font-medium text-foreground">電子報設計</h4>
+                    </div>
+                  </SurfaceHeader>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-canvas px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+                  <NewsletterPath size={size} />
+                  {size === 'md' ? <h3 className="text-h3 text-foreground">電子報設計</h3> : <h2 className="text-h2 text-foreground">電子報設計</h2>}
+                </div>
+              )}
             </ExampleGroup>
           ))}
         </div>

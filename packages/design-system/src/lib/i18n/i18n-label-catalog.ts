@@ -223,6 +223,7 @@ export interface I18nLabelCatalog {
     rowDragDisabledTooltip: string
     rowDragHandle: string
     rowDragHandleDisabled: string
+    rowLevel: (level: number) => string
     rowMoreActions: string
     scrollRegion: string
     selectAllVisibleRows: string

@@ -1,6 +1,6 @@
 ---
 name: scan-similar-bugs
-description: 一批 bug 修完後跑一次:從每個修正 commit 抽出根因寫法,全庫找同樣寫法、一起修並驗證。release:status「防線健康」列出它(這條分支 ≥ 2 個修正 commit 還沒掃),或 user 說「掃同類 bug」「看其他元件有沒有」時用。只有一個修正時照 self-verify 最前面那一段做,不用跑整支。不適用:純重構、只改文件;修的過程照 bug-fix-rhythm。
+description: 一批 bug 修完後跑一次:從每個修正 commit 抽出根因寫法,全庫找同樣寫法、一起修並驗證。release:status「防線健康」列出它(這條分支 ≥ 2 個修正 commit 還沒掃),或 user 說「掃同類 bug」「看其他元件有沒有」時用。修「先量好記著、之後變了沒重量」這類跟時機有關的錯之前也用,只做 Phase 0.5。只有一個修正時照 self-verify 最前面那一段做,不用跑整支。不適用:純重構、只改文件;修的過程照 bug-fix-rhythm。
 ---
 <!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs` grep DS-wide」 -->
 <!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「修任一條有同族的缺陷時,**必當場列出同族全部呼叫點逐一判定**,不得只改觸發的那一個」 -->
@@ -14,6 +14,7 @@ description: 一批 bug 修完後跑一次:從每個修正 commit 抽出根因�
 **要跑(整批修完跑一次,不是每修一個跑一次)**:
 - 這條分支有 ≥ 2 個修正 commit(標題含「修」或 fix)、還沒掃過。DS repo 專用:由 `npm run release:status`「防線健康」列成到期,判定在 `scripts/lib/defense-health.mjs` 的 `isFixCommit` / `recordsSimilarBugsScan`;使用端沒有這個提醒,自己數。純視覺的修正也算:同一類要一次找完(user 2026-12-17 看到選單捲動區的邊距被切掉時問:「整個ds到底有多少這樣的情況？root cause是什麼？」)。
 - user 說「掃同類 bug / 看其他元件有沒有 / 全 DS scan」
+- 動手修「先量好記著、之後變了沒重量」這類跟時機有關的錯之前:只有一個修正也要先做 Phase 0.5
 
 跑完在 commit 訊息加獨立一行 `Similar-Bugs-Scan: <範圍與結果>`,只提到技能名不算掃過。提醒只看標題,分不出下面「不跑」那幾種;照樣列出來時,這一行寫「不適用」和原因【AI 推導 2026-12-24】。
 
@@ -48,6 +49,16 @@ git show <每一個 hash>
 | CSS w/h asymmetric | SVG 量測 width !== height |
 
 **Output**: `ANTI_PATTERN`(grep regex / Playwright assertion)。
+
+### Phase 0.5 — 跟時機有關的錯:先列「什麼時候會發生」,列完才修
+
+尺寸、數量量好就記著,之後變了沒有重量:這種錯找寫法相同的地方不夠,同一處還有別的時機會錯。列一張表:
+
+- **直的 = 哪裡記著**(檔:行);**橫的 = 什麼時候會變**:內容變長變短、展開收起、錯誤訊息出現消失、資料晚到或增刪、捲走再捲回、藏起來再打開、外框變寬變窄或變高變矮、旁邊的東西變大變小、換定位或換父層、換密度或深淺色、停用或唯讀切換,再加這個元件自己的。
+- **每一格寫一種**:已有檢查(檔:行)/ 實測過(結果)/ 不成立(這種情境為什麼不會發生,或規格 檔:行 寫明不建議)。產品或範例搜到 0 處不算不成立(共同 bootstrap「分診與預算」)。
+- 沒有空格了才動手,紅的格一起修;修完重測整張表,不是只測剛修的那一格。
+
+例:0.1.0-beta.168 表格的填滿高度(BL-1237),外框變高、列數變多、換定位、換父層各在不同的 commit 補,每次只補剛碰到的那一個。
 
 ### Phase 1 — DS-wide grep / visual scan
 

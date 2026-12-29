@@ -120,7 +120,7 @@ FileItem 大縮圖版的縮圖靠上不是例外,前綴的對齊見 `../../compo
   - **讀屏**:藏起的行尾照樣念得到(不用 `display: none` / `visibility: hidden`)。【AI 推導:DS 既有 `../../components/FileItem/file-item.spec.md`「hover-swap 不改變 SR 語意」;鍵盤反白這一列就會藏起,拿掉的話讀屏走到這一列時正好念不到時間與未讀數;外部各家不一(Northstar 時間照念、`screenReaderContainerStyles` 註解「Visually hides elements which remain visible for screen reader」;它的 content media、Fluent 2、Atlassian 拿掉),DS 既有立場優先(`../../../ds-canonical/rules/meta-patterns.md` M23)】
   - **選單裡的「聚焦」**:選單的聚焦是虛擬游標(cmdk `data-selected`、Radix `data-highlighted`),不是 `:focus-visible` → 宿主照下一節「實作」掛 `group-data-[selected=true]/menu-item:hover-reveal-expanded`,只在鍵盤移動游標時掛(先例 `../../components/AgentPanel/agent-panel.tsx` 對話紀錄列的 `cursorByKeyboard`;test-only 範例 `Command`「對話列的封存鈕」)。
   - **裡面的選單開著**:列尾照下一節的出現條件(選單開著)出現,行尾跟著藏;藏起看的是列尾真的出現了沒,不另寫條件。【一手:Atlassian「If there is a nested open popup, and both `actionsOnHover` and `elemAfter` exist, we want to hide the `elemAfter`.」(同上來源)】
-  - **適用哪些列**:「一條限制」倒數第二列那種(大前綴或大列尾 + 有說明);小前綴或沒有說明的列照同表第一列並存、不藏(上面)。
+  - **適用哪些列**:「一條限制」倒數第二列那種(大前綴或大列尾 + 有說明);小前綴或沒有說明的列照同表第一列(上面)並存、不藏;側欄列例外,預設互換,見下一節「側欄列的徽章與動作」。
 - 0.1.0-beta.168(BL-370)起提供:MenuItem 的名字後面(`labelEndContent`)與第二行行尾(`descriptionLineEndContent`),DropdownMenu / Command 的選項同名轉給它;DropdownMenu 的 `badge` 跟 `tag` 同時有時不再放列尾:有說明放第二行行尾、沒有說明排在 `tag` 右邊(只有 `badge` 時照舊在列尾;user 2026-12-22 看列對照圖,逐字「為何這個badge不是放在第二行行尾？你其他地方不是很多都放在第二行行尾？」;2026-12-23 定案,逐字「預期的結果會是照妳建議的樣子，但這些消費者都是有能力再進行客製化調整的」)。這是預設,產品要別的位置就不傳 `badge`,自己把 Badge 放進上表的位置:名字後面 `labelEndContent`、第一行行尾 `tag`、第二行行尾 `descriptionLineEndContent`,元件不再代排;「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換(上一條)。讀屏念選項的順序照畫面由左而右、由上而下:名字、名字後面、第一行行尾、說明、第二行行尾(有第二行行尾的列;沒有的列第一行行尾住後綴容器,念在說明後面)。
 
 ### 世界級對照
@@ -168,7 +168,7 @@ user 原話(2026-11-29,逐字):「所以意思是要調整 item anatomy 後綴�
 | FileItem 列尾 | `fileItemRowPadX(surface)` | 同上 |
 | Notice(Alert / Toast)右側操作區 | `var(--notice-px)` | 同上 |
 | 以 slot 零件組的頁面列表(列距 `gap-3`) | `var(--layout-space-loose)`(列自己給或外面的容器給,都是這個運算式);另傳 `rowColumnGap="0.75rem"` | 產品自組的清單列。範例:`item-anatomy.stories.tsx`「列後面的三個位置」第二段成員名單、「分享名單:角色選擇器與移除確認」、「圖示什麼時候要淡」的頁面清單箭頭 |
-| Sidebar `inlineActions`、`SidebarMenuAction`、`SidebarMenuBadge` | 不傳,由列鈕讓出 | 三者絕對定位。徽章寬隨數字變,由徽章量自己的版面寬、寫到列上的 `--sidebar-menu-badge-w`(`../../components/Sidebar/sidebar.tsx` `SidebarMenuBadgeWidthContext`);範例 `sidebar.stories.tsx`「混合內容」 |
+| Sidebar `inlineActions`、`SidebarMenuAction`、`SidebarMenuBadge` | 不傳,由列鈕讓出 | 三者絕對定位。徽章寬隨數字變,由徽章量自己的版面寬、寫到列上的 `--sidebar-menu-badge-w`(`../../components/Sidebar/sidebar.tsx` `SidebarMenuBadgeWidthContext`);徽章與動作同列時怎麼排見下方「側欄列的徽章與動作」;範例 `sidebar.stories.tsx`「混合內容」 |
 | SidebarGroupAction 的退回路徑(無標題列可掛時) | 不套用 | 外框裡只有動作、同列沒有內容 |
 | Select / Combobox / DatePicker / TimePicker / PeoplePicker / LinkInput 的 `ItemSuffix` | 不傳 | 欄位控件(Family 4),值 → 清除 / 箭頭維持 8 |
 
@@ -209,6 +209,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 - **宿主要另加出現條件**(TreeView 列本身聚焦、AgentPanel 鍵盤反白):只掛 `<條件>:hover-reveal-expanded` 那一個 utility;只掛 `opacity-100` 會是寬 0 的透明鈕。
 - **絕對定位的側欄列尾**:列鈕的右內距預留跟同一組出現條件走(`../../components/Sidebar/sidebar.tsx` `revealReserve`)。不包 ItemSuffix 的單顆鈕(`SidebarMenuAction showOnHover`,要保留跟列鈕的 peer 關係)用 `item-anatomy.tsx` 的 `hoverRevealSelfClassName`,選單開著看它自己的 aria 屬性。
 - **列尾另有常駐指示**(TreeView 步驟導覽樹的結果格):動作出現時把它往左推、兩者並排(`../../components/TreeView/tree-view.spec.md`「步驟結果(步驟導覽樹)」);本規則只讓動作收起時不佔位。
+- **側欄列的徽章與動作**:滑過才出現的動作出現時,同一列的 `SidebarMenuBadge` 藏起、不佔位,字只讓動作的寬;動作收起時徽章回來。出現的條件不另寫,同「成組切換」看動作真的出現了沒(`data-row-end-shown`;裡面選單開著、處理中也算);徽章只變透明,讀屏照樣念得到。常駐的動作不互換:徽章在左、動作在最右、間距 `gap-2`(`../../components/Sidebar/sidebar.spec.md`「Inline actions」)。【AI 推導,2026-12-27:徽章是狀態、動作是滑過時才要按的,輪流用同一個位置,字不必多讓一份;三家也是互換 —— Atlassian 側欄 `elemAfter`([來源](https://bitbucket.org/atlassian/atlassian-frontend-mirror/src/baca770d717216f68e5636da40c1113b09319cf0/navigation/side-nav-items/src/ui/menu-item/menu-item.tsx))、Fluent 2 Tree `aside`([來源](https://github.com/microsoft/fluentui/blob/f16a9bb9a30ef8c648e4c38056d0fcf810078b92/packages/react-components/react-tree/library/src/components/TreeItemLayout/useTreeItemLayout.tsx))、Fluent Northstar 列([來源](https://github.com/microsoft/fluentui/blob/1686a4eba6f81f6e7b4b49ba3fad57bce5ea6d37/packages/fluentui/react-northstar/src/themes/teams/components/List/listItemStyles.ts#L21-L29))】這是側欄列的預設,不是每個地方都要照的寫法:要不要互換由產品決定 —— 要兩個同時看得到就把動作設成常駐;產品自己拼的列要不要互換,自己決定(user 2026-12-27「並不是一律這類情境都是互換，可以因產品而異」)。
 
 **對照**:不佔位 —— MUI X 表頭選單鈕(<https://github.com/mui/mui-x/blob/5f6a93fde7954fe1105cb36598e5828d0d97056f/packages/x-data-grid/src/components/containers/GridRootStyles.ts#L546-L557>)、Atlassian 側邊導覽 `actionsOnHover`(寬 0 + 透明;不用 display:none 是為了浮層關掉後焦點回得到觸發鈕,<https://bitbucket.org/atlassian/atlassian-frontend-mirror/src/baca770d717216f68e5636da40c1113b09319cf0/navigation/side-nav-items/src/ui/menu-item/menu-item.tsx#lines-183:205>);預留位置 —— shadcn/ui 側欄 `pr-8`(<https://github.com/shadcn-ui/ui/blob/785028269797bb650d76465df23536869651bf3b/apps/v4/registry/new-york-v4/ui/sidebar.tsx#L548-L578>)。其餘各家 → `governance/archive/2026-12-23-spec-moved/row-suffix.md`。
 
@@ -258,6 +259,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `button.spec.md`
+- `date-picker.spec.md`
 - `element-anatomy.spec.md`
 - `item-anatomy.spec.md`
 - `menu-item.spec.md`

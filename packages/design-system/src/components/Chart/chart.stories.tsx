@@ -15,6 +15,7 @@ import {
 } from 'recharts'
 import {
   ChartContainer,
+  ChartLabelList,
   ChartLegend,
   ChartLegendContent,
   ChartTooltip,
@@ -103,6 +104,21 @@ const departmentExpenseConfig = {
   operations: { label: '營運', color: 'var(--chart-3)' },
 } satisfies ChartConfig
 
+// 各通路訂單(堆疊,總數在上方)— Stacked bar chart with data labels
+const channelOrderData = [
+  { quarter: '第一季', web: 320, app: 210, store: 180, partner: 140 },
+  { quarter: '第二季', web: 360, app: 280, store: 170, partner: 150 },
+  { quarter: '第三季', web: 390, app: 340, store: 160, partner: 190 },
+  { quarter: '第四季', web: 450, app: 430, store: 210, partner: 230 },
+].map((row) => ({ ...row, total: row.web + row.app + row.store + row.partner }))
+
+const channelOrderConfig = {
+  web: { label: '官網', color: 'var(--chart-1)' },
+  app: { label: 'App', color: 'var(--chart-2)' },
+  store: { label: '門市', color: 'var(--chart-3)' },
+  partner: { label: '經銷商', color: 'var(--chart-4)' },
+} satisfies ChartConfig
+
 // ── Stories ──────────────────────────────────────────────────────────────────
 
 export const BarChartRevenue: Story = {
@@ -125,6 +141,36 @@ export const BarChartRevenue: Story = {
               }
             />
             <Bar dataKey="revenue" fill="var(--color-revenue)" radius={4} />
+          </BarChart>
+        </ChartContainer>
+      </div>
+    </ExampleSection>
+  ),
+}
+
+export const StackedBarWithDataLabels: Story = {
+  name: '長條圖直接標出數字',
+  render: () => (
+    <ExampleSection title="各通路每季訂單" description="App 訂單從第一季的 210 筆增加到第四季的 430 筆。每一段標出該通路的筆數，最上方是全季合計。">
+      <div className="max-w-2xl">
+        <ChartContainer config={channelOrderConfig}>
+          <BarChart accessibilityLayer data={channelOrderData} margin={{ top: 24 }}>
+            <XAxis dataKey="quarter" tickLine={false} axisLine={false} tickMargin={8} />
+            <ChartTooltip content={<ChartTooltipContent />} />
+            <ChartLegend content={<ChartLegendContent />} />
+            <Bar dataKey="web" stackId="orders" fill="var(--color-web)" isAnimationActive={false}>
+              <ChartLabelList dataKey="web" />
+            </Bar>
+            <Bar dataKey="app" stackId="orders" fill="var(--color-app)" isAnimationActive={false}>
+              <ChartLabelList dataKey="app" />
+            </Bar>
+            <Bar dataKey="store" stackId="orders" fill="var(--color-store)" isAnimationActive={false}>
+              <ChartLabelList dataKey="store" />
+            </Bar>
+            <Bar dataKey="partner" stackId="orders" fill="var(--color-partner)" isAnimationActive={false}>
+              <ChartLabelList dataKey="partner" />
+              <ChartLabelList dataKey="total" position="top" />
+            </Bar>
           </BarChart>
         </ChartContainer>
       </div>

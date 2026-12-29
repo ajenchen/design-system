@@ -47,7 +47,7 @@ import { isDirectRun, missingBuildViaSymlinkControl } from '../../lib/direct-run
 import { DOC_HEADING_GAP_TOL_PX, DOC_HEADING_SETTLE_FRAMES, documentHeadingSpec, listDocumentHeadingsInPage } from '../../lib/doc-heading-zones.mjs'
 import { printSelftestLine } from '../../lib/gate-selftest-meta.mjs'
 import {
-  BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, SKIPPED_ENV_MARKER,
+  closeBrowserBetweenRounds, BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, SKIPPED_ENV_MARKER,
   launchBrowser, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError, waitForDocsRender,
   STORY_WAIT_CAP_MS,
 } from '../../lib/launch-browser.mjs'
@@ -349,7 +349,7 @@ async function runScan(firstBrowser, server, shard) {
     await pass('自動文件頁', 'md', entries.filter((e) => e.type === 'docs' && titles.has(e.title)))
     return { pages: [...records.values()], total: stories.length, instrument }
   } finally {
-    await Promise.all(browsers.slice(1).map((b) => b.close().catch(() => {})))
+    await Promise.all(browsers.slice(1).map((b) => closeBrowserBetweenRounds(b).catch(() => {})))
   }
 }
 
@@ -501,7 +501,7 @@ if (isDirectRun(import.meta.url)) {
     browser = await launchBrowserOrSkip({}, { cleanup: () => server.stop() })
     if (SELFTEST) {
       const problems = await runSelftest(browser, server, specRows)
-      await browser.close().catch(() => {})
+      await closeBrowserBetweenRounds(browser).catch(() => {})
       browser = null
       exitCode = problems.length ? 1 : 0
       // 假建置:自己的瀏覽器已經關了才跑(同一時間只有一個 Chromium)
@@ -549,7 +549,7 @@ if (isDirectRun(import.meta.url)) {
     console.error(`✗ ${GATE_NAME}${SELFTEST ? '(selftest)' : ''}:儀器失效 —— 這次沒有量完(exit 2;不是產品裁決,也不算通過)`)
     exitCode = 2
   } finally {
-    await browser?.close().catch(() => {})
+    await closeBrowserBetweenRounds(browser).catch(() => {})
     await server?.stop().catch(() => {})
   }
   process.exit(exitCode)

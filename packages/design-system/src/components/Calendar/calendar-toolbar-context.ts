@@ -2,6 +2,7 @@
 // ./calendar-toolbar.tsx、./calendar-toolbar-overflow.tsx 與 ./calendar-props.tsx(型別)用,不從 index 匯出(公開的型別 CalendarView / CalendarViewOption 由 calendar.tsx 轉出口)。
 import * as React from 'react'
 import { useOverflowCollapse } from '@/design-system/hooks/use-overflow-items'
+import { useLatest } from '@/design-system/hooks/effects'
 
 /** 四種檢視(calendar.spec.md「四種檢視」【C5】) */
 export type CalendarView = 'month' | 'week' | 'day' | 'agenda'
@@ -119,9 +120,8 @@ type ElementRef = (el: HTMLElement | null) => void
  * (產品的剛掛上、Calendar 的還沒拿掉)也不會把產品那一顆的註冊蓋掉或在拿掉時一起清掉。
  */
 export function useCalendarToolbarCollapse() {
-  const collapse = useOverflowCollapse<HTMLDivElement>()
-  const latest = React.useRef(collapse)
-  latest.current = collapse
+  const collapse = useOverflowCollapse<HTMLDivElement>({ hiddenByProductOnly: true })
+  const latest = useLatest(collapse)
   const [store] = React.useState(() => ({
     toolbarItems: { entries: new Map(), listeners: new Set() } as CalendarToolbarItemRegistry,
     refs: new Map<string, ElementRef>(),
@@ -145,7 +145,7 @@ export function useCalendarToolbarCollapse() {
     if (cur) latest.current.registerTrigger(undefined, { pinned: cur.pinned })(null)
     if (next) latest.current.registerTrigger(undefined, { pinned: next.pinned })(next.el)
     store.registered = next
-  }, [store])
+  }, [store, latest])
   // 不變的函式(產品「…」的 layout effect 依賴它;每次換新會讓它每次重畫都退掉再登記)
   const claimOverflow = React.useCallback(() => {
     setClaims((n) => n + 1)

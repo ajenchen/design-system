@@ -9,7 +9,7 @@
 | `npm ci` ERESOLVE peer dep | 加 `--legacy-peer-deps`(`.npmrc` 已配)|
 | `Failed to resolve "lucide-react"` / `react-is` | 用 `sync-all --apply --to <known-good-exact-version>` 開 upgrade PR；不要安裝 `@beta` |
 | `npm run build` TS5062 path substitution | Root tsconfig 不要 paths 用 `*`,per-app tsconfig 才宣告 `@/*: ./src/*` |
-| Tailwind class 不生效(Button 純文字無樣式)| `apps/<app>/src/globals.css` 漏 `@source '../../../node_modules/@qijenchen/design-system/src/**/*.{js,ts,jsx,tsx}';`(路徑從這個 CSS 檔算到 repo 根目錄的 `node_modules`;範例看 `apps/template/src/globals.css`) |
+| Tailwind class 不生效(Button 純文字無樣式)| `apps/<app>/src/globals.css` 漏了掃設計系統的 `@source` 那幾行:照 `apps/template/src/globals.css` 抄(路徑從這個 CSS 檔算到 repo 根目錄的 `node_modules`) |
 | 公司網路只連得到內部 npm 鏡像(Artifactory / Nexus),`setup:all` 連 `registry.npmjs.org` 失敗 | 提交 `governance/npm-registry.json`(README「Company npm registry mirror」);自己跑的 `npm install` 另在使用者 `~/.npmrc` 設同一個 `registry=` |
 | `GOV-NPM-REGISTRY-001` | `governance/npm-registry.json` 格式不對:收 `https://` 或 `http://`、網址不帶帳密 / query / fragment;`closedNetwork` 只收 `true`(不要就刪掉這個鍵);官方網址 `https://registry.npmjs.org/` 只在同時寫 `"closedNetwork": true`、不帶 `auth` 時收(只連得到 npm 本身的網路,0.1.0-beta.164 起),其餘要官方就刪掉這個檔;token 放環境變數(`auth.kind: environment-variable` 指名變數)或使用者 `~/.npmrc` 那一行,不寫進 repo |
 | `GOV-NPM-REGISTRY-002` | 鏡像沒轉送訊息裡指名的端點(`-/npm/v1/keys` / `-/npm/v1/attestations/…` / `-/npm/v1/security/advisories/bulk`),直連官方也不通:請鏡像管理者轉送該端點,或放行直連 `registry.npmjs.org` 讀那一份。整個網路本來就連不到官方與 `tuf-repo-cdn.sigstore.dev`(封閉網路):在 `governance/npm-registry.json` 寫 `"closedNetwork": true`(README「Company npm registry mirror」),鏡像沒提供的檢查改成提醒;沒寫就不會自動跳過。0.1.0-beta.164 起升級(`sync-all`)也照這個宣告,只要連得到 npm(`docs/04-ds-upgrade.md`「Networks that reach only npm」) |

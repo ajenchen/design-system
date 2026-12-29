@@ -44,6 +44,7 @@ import { demoPersonData, demoPersonPhoto } from '@/design-system/stories-helpers
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/design-system/components/Sheet/sheet'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import type { SortingState } from '@tanstack/react-table'
+import { DiscardChangesDialog } from '@/design-system/stories-helpers/scene/discard-changes-dialog'
 
 const meta: Meta<typeof AppShell> = {
   title: 'Design System/Components/AppShell/展示',
@@ -960,6 +961,7 @@ const issuePersonName = (p: PersonValue) => (typeof p === 'string' ? p : p.name)
 function IssueDetailDialog({ issue, keep, onClose }: { issue: Issue; keep: () => Element[]; onClose: () => void }) {
   const { coexistence } = useAppShell()
   const persistentElements = React.useCallback(() => [...coexistence.persistentElements(), ...keep()], [coexistence, keep])
+  const [discardOpen, setDiscardOpen] = React.useState(false)
   const form = useFormValidation({
     initialValues: { title: issue.title, status: issue.status as string, assignee: issue.assignee, due: issue.due },
     intent: 'update',
@@ -970,7 +972,7 @@ function IssueDetailDialog({ issue, keep, onClose }: { issue: Issue; keep: () =>
   // 定位框第一次 commit 前是 null:等它有值再開(app-shell.spec.md Hook contract)
   if (!coexistence.portalContainer) return null
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose() }} persistentElements={persistentElements}>
+    <Dialog open onOpenChange={(open) => { if (open) return; if (form.isDirty) setDiscardOpen(true); else onClose() }} persistentElements={persistentElements}>
       {/* 本體在定位框置中;遮罩蓋整個宿主(coexistence.maskContainer,這裡 = 模擬瀏覽器畫布),含 AppShell 外的平台 App Bar —— 定位框裡那段在本體之下、框外由宿主那段蓋 */}
       <DialogContent height="hug" portalContainer={coexistence.portalContainer} maskContainer={coexistence.maskContainer} aria-describedby={undefined}>
         <DialogHeader>
@@ -1001,6 +1003,9 @@ function IssueDetailDialog({ issue, keep, onClose }: { issue: Issue; keep: () =>
           <Button variant="tertiary" onClick={onClose}>取消</Button>
           <Button id="coexist-issue-save" variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>儲存</Button>
         </DialogFooter>
+        <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onConfirm={onClose} portalContainer={coexistence.maskContainer}>
+          {issue.id} 的修改還沒儲存,關閉會遺失這些修改。
+        </DiscardChangesDialog>
       </DialogContent>
     </Dialog>
   )

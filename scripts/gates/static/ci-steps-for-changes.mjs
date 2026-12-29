@@ -4,8 +4,6 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「有 CI → 交件前本機只跑便宜而且只碰本包的」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「只跑改到的那幾支(`npm run hooks:test -- test_x.sh`;改到共用 lib 或 registrations.json 就跑引用它的),全套只在 CI」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「不算過也不默默略過」
- *   「有 CI → 交件前本機只跑便宜而且只碰本包的」(--package 照 lib/check-placement.mjs 從實測算)、「無 CI → 本機跑完整檢查」(不帶 --package),
- *   加「量不到 ≠ 通過」(本檔 instrumentFailure / UNMEASURED、AUTO_PREP)與「前置它自己跑」;hook 那一句一字未改(判定不用改)
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「儀器失效(缺前置、缺瀏覽器、沙箱、高負載逾時)量不到的,交件列「沒量到」」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「前置它自己跑」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「輸入是全庫的靜態檢查,只先跑划算的:預期省下的 CI 時間多過自己花的(含前置建置)才在本機跑、不因跨包交 CI,其餘交 CI,一支都沒有就不用先跑」
@@ -112,7 +110,7 @@ import { dirname, join, normalize, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { baseEvidenceVerdict, expectedCiJobNames, readBaseCiEvidence, skippableJobs } from '../../lib/ci-full-suite.mjs'
 import { CONTROL_SCOPE_ENV, controlScope } from '../../lib/ci-control-scope.mjs'
-import { controlTargets } from '../../lib/ci-control-targets.mjs'
+import { controlTargets, pageSources } from '../../lib/ci-control-targets.mjs'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib/ci-job-names.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { parseStatusPathsZ, splitNulPaths } from '../../lib/git-nul-paths.mjs'
@@ -157,6 +155,9 @@ export const CHANGE_DRIVEN = [/^node scripts\/gates\/static\/run-nightly-harness
  * 不在這份清單、也沒有任何步驟寫到的檔 = 分類不到 → 全套(selectJobs)。
  * 產品範本快照(packages/design-system/product-template/)仍在這份清單裡:只有「照這一版的來源重生、產生器 --check 一致」那一種改動
  * 由 selectForGroups 先拿掉(PRODUCT_TEMPLATE_SNAPSHOT / snapshotRegeneratedInWorktree,BL-340「產品範本快照不算 job 輸入」);手改或量不到照舊算產品建置輸入。
+ * 規格檔(src 底下的 *.spec.md)也在這份清單裡,只有草稿 PR 那一輪另外判(selectJobs 的 draft):建出來的 Storybook 不收它
+ *(改一句重建,js / css / html 內容都一樣),草稿輪只選讀得到它的(specReads)。合併前、本機與夜間照舊當產品建置輸入全選 ——
+ * 推漏了要在合併前看得到。有產品檔開始 import 規格檔時,test-ci-steps-for-changes 會紅。
  */
 export const PRODUCT_INPUTS = [
   /^packages\/design-system\/(?!ds-canonical\/|ds-changes\.json$|llms(?:-full)?\.txt$|[^/]+\.md$)/,
@@ -815,6 +816,65 @@ function wholeRepoScripts(files) {
     return wholeRepoCache.get(f)
   })
 }
+/**
+ * 規格檔(*.spec.md):一支檢查讀不讀得到這一份。檢查寫到整個原始碼資料夾,多半只是要讀裡面的 .tsx / .css;以前照「寫到的資料夾底下都算」,
+ * 改一句規格就選到每一個瀏覽器 job。這裡從它的 import 閉包推,**推不準就算讀得到**(寧可多跑,不可漏跑):
+ *   - 寫到檔名的尾巴(整條路徑、`${DS}/tokens/x/x.spec.md`、join(…, 'x.spec.md') 都算)→ 只有尾巴對得上的那一份;
+ *   - 只寫副檔名(`${name}.spec.md`、/\.md$/)、檔名是算出來的 → 每一份都算;
+ *   - 列資料夾、附近卻沒有寫只收哪種副檔名 → 每一份都算。
+ * 說明字串裡提到的檔名也會算進去(多跑,不會漏)。實際讀了哪些檔由 test-ci-steps-for-changes 追蹤核對。
+ */
+export const SPEC_FILE = /^packages\/design-system\/src\/.+\.spec\.md$/
+const LISTS_FOLDER = /\b(?:readdir(?:Sync)?|opendir(?:Sync)?|glob(?:Sync)?|cp(?:Sync)?)\s*\(/
+const NAMES_EXTENSION = /\.\(?(?:\?:)?(?:\{)?(?:tsx?|css|m?js|json|png|html|stories|sources)\b/
+/** 列資料夾、但列的不是原始碼的共用程式(檔 → 它列的是什麼);原始碼沒寫副檔名也不算讀得到規格檔。 */
+export const LISTS_OTHER_FOLDERS = new Map([
+  ['scripts/lib/storybook-static-snapshot.mjs', '建好的 Storybook 與它的快照'],
+  ['scripts/lib/playwright-runtime.mjs', '瀏覽器與執行時的暫存資料夾'],
+  ['scripts/lib/launch-browser.mjs', '瀏覽器的安裝資料夾'],
+  ['scripts/lib/verified-exact-npm-runtime.mjs', '裝好的 npm 執行環境'],
+  ['scripts/lib/script-placement.mjs', 'scripts 底下的程式'],
+])
+/** 純函式:一份原始碼 → { tails: 寫到的 .md 檔名尾巴, any: 每一份都算的理由或 null } */
+export function specReadsOfSource(text, { listsOther = false } = {}) {
+  const tails = new Set()
+  let any = null
+  for (const m of text.matchAll(/[\w./-]*\.md\b/g)) {
+    if (m[0].startsWith('...')) continue // 展開運算子(`...T.md`),不是檔名
+    const tail = m[0].replace(/^(?:\.{0,2}\/)+/, '')
+    // 前面緊接著 } = 樣板字串算出來的檔名;`-x.spec.md`、`.spec.md`、`.md` = 檔名不完整
+    const joined = /[}*\])+\\]$/.test(text.slice(0, m.index)) && !m[0].startsWith('/')
+    if (joined || /^[-_.]|^(?:spec\.)?md$|^spec\.md$/.test(tail)) any ??= `檔名是算出來的(${m[0]})`
+    else tails.add(tail)
+  }
+  const lines = text.split('\n')
+  if (!listsOther) lines.forEach((line, i) => {
+    if (LISTS_FOLDER.test(line) && !NAMES_EXTENSION.test(lines.slice(Math.max(0, i - 3), i + 12).join('\n'))) any ??= `列資料夾、沒寫只收哪種檔(${line.trim().slice(0, 60)})`
+  })
+  return { tails: [...tails], any }
+}
+const specReadsCache = new Map()
+/** 註解不會讀檔:引到規格出處的註解不算 */
+const codeOf = (p, text) => (/\.(?:mjs|cjs|js)$/.test(p) ? maskComments(text) : text)
+/** 這份規格檔,這個 footprint(import 閉包)讀得到嗎:回理由,讀不到回 null */
+export function specReads(file, fp) {
+  for (const p of fp.closure) {
+    if (!/\.(?:mjs|cjs|js|sh|json)$/.test(p)) continue
+    if (!specReadsCache.has(p)) specReadsCache.set(p, specReadsOfSource(codeOf(p, scannableSource(readFileSync(join(ROOT, p), 'utf8'))), { listsOther: LISTS_OTHER_FOLDERS.has(p) }))
+    const { tails, any } = specReadsCache.get(p)
+    if (any) return `${p} ${any}`
+    const tail = tails.find((x) => file === x || file.endsWith(`/${x}`))
+    if (tail) return `${p} 寫到 ${tail}`
+  }
+  return null
+}
+/** 瀏覽器 job 用的 footprintHit:規格檔只因為「寫到它上層的資料夾」對上時,再看它讀不讀得到(specReads)。回 { why, known }:known = 對照表認得這個檔。 */
+export function browserFootprintHit(file, fp) {
+  const why = footprintHit(file, fp)
+  if (!SPEC_FILE.test(file) || fp.closure.includes(file) || fp.paths.includes(file)) return { why, known: Boolean(why) }
+  return { why: specReads(file, fp), known: Boolean(why) }
+}
+
 /** 改到的檔落在 footprint 裡嗎:回理由(腳本本身 / 路徑字面 / glob 樣式),沒落在裡面回 null */
 export const footprintHit = (file, fp) => {
   if (fp.closure.includes(file)) return `腳本本身或它 import 的 ${file}`
@@ -1005,9 +1065,11 @@ export function workflowChanges(oldDoc, newDoc) {
  * 全套(每個可略過的 job 都跑):呼叫端的理由、GLOBAL、package.json 的 scripts 以外欄位、ci.yml 的 jobs 以外或 ci-scope / verify 兩個 job 改了、
  *   選 job 的程式本身改了,以及**分類不到的路徑**:沒有任何一個 job 的任何一行(或準備步驟、shell 包裝)讀到它、也不是 GLOBAL / 產品建置輸入 /
  *   ci.yml / package.json —— 對照表不知道誰會讀它,寧多勿少。
+ * draft = 草稿 PR 那一輪:規格檔不當產品建置輸入,瀏覽器 job 只選讀得到它的(browserFootprintHit)。不給 = 照舊全選。
  * 回 { mode: 'full' | 'selective', fullReasons, run, skip: { job: 理由 }, reasons: { job: [理由] }, unclassified, files }
  */
-export function selectJobs({ files, doc, self = {}, full = [] }) {
+export function selectJobs({ files, doc, self = {}, full = [], draft = false }) {
+  const isProduct = (f) => PRODUCT_INPUTS.some((re) => re.test(f)) && !(draft && SPEC_FILE.test(f))
   const jobs = doc?.jobs ?? {}
   const selectable = selectableJobs(doc)
   const fullReasons = [...full]
@@ -1018,11 +1080,12 @@ export function selectJobs({ files, doc, self = {}, full = [] }) {
   for (const j of [SCOPE_JOB, FAN_IN_JOB, FULL_SUITE_JOB]) if (self.workflowJobs?.has(j)) fullReasons.push(`ci.yml 的 ${j} job 改了(選 job / 判結果的那一段)`)
   const selector = files.filter((f) => importClosure(SELF_PATH).has(f))
   if (selector.length) fullReasons.push(`選 job 的程式本身改了(${selector.join(', ')})`)
-  const productInputs = files.filter((f) => PRODUCT_INPUTS.some((re) => re.test(f)))
-  const classified = new Set(files.filter((f) => f === CI_WORKFLOW || f === 'package.json' || GLOBAL.some((re) => re.test(f)) || PRODUCT_INPUTS.some((re) => re.test(f))))
+  const productInputs = files.filter(isProduct)
+  const classified = new Set(files.filter((f) => f === CI_WORKFLOW || f === 'package.json' || GLOBAL.some((re) => re.test(f)) || isProduct(f)))
   const reasons = Object.fromEntries(selectable.map((k) => [k, new Set()]))
   for (const [key, job] of Object.entries(jobs)) {
     const add = (why) => { if (reasons[key]) reasons[key].add(why) }
+    const hitOf = draft && job?.env?.GOVERNANCE_BROWSER_REQUIRED === '1' ? browserFootprintHit : (f, fp) => { const why = footprintHit(f, fp); return { why, known: Boolean(why) } }
     const shell = job?.defaults?.run?.shell ?? doc?.defaults?.run?.shell ?? null
     const shellClosure = new Set()
     for (const f of shell ? scriptsOfCommand(String(shell).replace('{0}', '')).files : []) importClosure(f, shellClosure)
@@ -1036,7 +1099,7 @@ export function selectJobs({ files, doc, self = {}, full = [] }) {
           if (!PREP.some((re) => re.test(line))) {
             // 不是準備樣式的建置行(build-reference-artifact 的參考建置 / 打包):讀到改到的檔照樣選下游
             const r = readsOfLine(line, functions)
-            for (const f of files) { const w = footprintHit(f, r.fp); if (w) { classified.add(f); add(`它等的 job ${up} 讀 ${f}(${w})`) } }
+            for (const f of files) { const { why: w, known } = hitOf(f, r.fp); if (known || w) classified.add(f); if (w) add(`它等的 job ${up} 讀 ${f}(${w})`) }
             if (files.length && r.unknown.length) add(`它等的 job ${up} 有一行對不出它讀什麼(${r.unknown[0]})—— 保守選`)
             continue
           }
@@ -1060,8 +1123,9 @@ export function selectJobs({ files, doc, self = {}, full = [] }) {
         const aliases = r.aliases.filter((a) => self.changedAliases?.has(a))
         if (aliases.length) add(`package.json 的別名改了:${aliases.join(', ')}`)
         for (const f of files) {
-          const w = footprintHit(f, r.fp)
-          if (w) { classified.add(f); add(`${f}(${w})`) }
+          const { why: w, known } = hitOf(f, r.fp)
+          if (known || w) classified.add(f)
+          if (w) add(`${f}(${w})`)
         }
         if (files.length && r.whole.length) add(`掃整個 repo(${r.whole.join(', ')})`)
         if (files.length && r.unknown.length) add(`有一行對不出它讀什麼(${r.unknown[0]})—— 保守選`)
@@ -1189,7 +1253,7 @@ export function selectForGroups({ groups, doc, selfOf = () => ({}), full = [], p
     const files = g.files.filter((f) => !versionOnly.includes(f) && !regenerated.includes(f))
     // 合併前(premerge):CI 設定(.github/workflows/)改了一律全套 —— 新設定要在合併前驗一次(user 2026-12-15 的範圍:「CI 設定改了就全套」由協調者轉述)
     const workflowFiles = premerge ? files.filter((f) => PREMERGE_FULL.test(f)) : []
-    const sel = selectJobs({ files, doc, self: selfOf(g.oldRefs, files), full: workflowFiles.length ? [`CI 設定改了(${workflowFiles.slice(0, 3).join(', ')}${workflowFiles.length > 3 ? ` 等 ${workflowFiles.length} 個` : ''})—— 合併前一律全套`] : [] })
+    const sel = selectJobs({ files, doc, draft: !premerge, self: selfOf(g.oldRefs, files), full: workflowFiles.length ? [`CI 設定改了(${workflowFiles.slice(0, 3).join(', ')}${workflowFiles.length > 3 ? ` 等 ${workflowFiles.length} 個` : ''})—— 合併前一律全套`] : [] })
     g.files.forEach((f) => out.files.add(f))
     sel.unclassified.forEach((f) => out.unclassified.add(f))
     for (const r of sel.fullReasons) out.fullReasons.push(`跟${g.basis}比:${r}`)
@@ -2531,7 +2595,7 @@ cli: if (isDirectRun(import.meta.url)) {
       else sel = selectForGroups({ groups: [], doc, full: ['展不出依改動略過的 job 在 GitHub 上的名字(合併前要拿 main 那一輪的同名 job 當等價證據)'] })
     }
     // 草稿依改動那一輪:改動碰不到的對照組不跑(ci-control-scope.mjs)。只要略過一支,這一輪就不是全套 —— mode 一定是 selective,名字不會是必過檢查
-    const controls = sel.fullReasons.length || input.premerge ? {} : controlScope({ mode: 'selective', run: sel.run, files: sel.files.filter((f) => !sel.versionOnly.includes(f) && !sel.regenerated.includes(f)), doc, scripts: pkgScripts, closureOf: (gate) => importClosure(gate), readText: (file) => readFileSync(join(ROOT, file), 'utf8'), targetsOf: (gate) => controlTargets(readFileSync(join(ROOT, gate), 'utf8'), { root: ROOT }) })
+    const controls = sel.fullReasons.length || input.premerge ? {} : controlScope({ mode: 'selective', run: sel.run, files: sel.files.filter((f) => !sel.versionOnly.includes(f) && !sel.regenerated.includes(f)), doc, scripts: pkgScripts, closureOf: (gate) => importClosure(gate), readText: (file) => readFileSync(join(ROOT, file), 'utf8'), targetsOf: (gate) => controlTargets(readFileSync(join(ROOT, gate), 'utf8'), { root: ROOT }), pageOf: (gate, code) => pageSources(code, { gate: maskComments(readFileSync(join(ROOT, gate), 'utf8')), root: ROOT }) })
     if (Object.keys(controls).length) sel = { ...sel, mode: 'selective' }
     const report = scopeReport(sel, input.groups.map((g) => `${g.jobs ? `${g.jobs.length} 個 job ` : '其餘 '}跟${g.basis}比(改到 ${g.files.length} 個檔)`).join(';') || null)
     if (Object.keys(controls).length) report.push(`對照組這一輪不跑 ${Object.keys(controls).length} 支(改動碰不到;合併前與夜間照跑),其中 ${Object.values(controls).filter((v) => v === 'judge').length} 支改跑正式判定`)

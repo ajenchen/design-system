@@ -23,7 +23,7 @@ export const OVERLAY_COLLISION_PADDING = 8
 
 /**
  * 浮層寬的視窗夾限(CSS 長度;2026-11-15 抽出):產品用 `width` 指定寬的浮層(PopoverContent `width={數字}`、
- * 表格三個工具面板 `DataTable/lib/panel-width.ts`;2026-11-28 起 SelectMenu 面板也夾,它跟內容寬)一律夾在這個值以內 —— 視窗再窄,浮層也不超出視窗(左右各留 1rem,
+ * 表格三個工具面板 `DataTable/lib/panel-width.ts`;2026-11-28 起 SelectMenu 面板也夾、BL-1450 起 DropdownMenu 主選單與子選單也夾,它們跟內容寬)一律夾在這個值以內 —— 視窗再窄,浮層也不超出視窗(左右各留 1rem,
  * 大於上面的 collisionPadding 8px,Radix 推得回視窗內)。值沿用篩選面板 2026-05-04 起寫在自己根元素上的
  * `min(640px, calc(100vw - 2rem))`(`components/DataTable/data-table-filter-panel.tsx`),畫面不變;收成一份免得三個面板各寫一次。
  * 字串不是數字:要放進 `min()` / `max()`,Radix 不讀它。
@@ -48,6 +48,9 @@ export const OVERLAY_VIEWPORT_MAX_WIDTH = 'calc(100vw - 2rem)'
  */
 export const OVERLAY_AVAILABLE_HEIGHT = 'var(--radix-popper-available-height, 100vh)'
 
+/** @internal —— 上面那個變數的名字。左右都放不下、擺法由 DS 決定時,可用高也由 DS 寫在內容元素上(`lib/overlay-placement.ts`),不進 root barrel。 */
+export const OVERLAY_AVAILABLE_HEIGHT_VAR = '--radix-popper-available-height'
+
 /**
  * Modal 與所在區塊四邊的最小間距(Dialog 的高度上限與最大寬度都吃它;`dialog.spec.md`「Viewport Inset」;2026-11-24 從 dialog.tsx 的
  * `DIALOG_INSET_VAR` 搬來)。2026-09-11 從 `--layout-space-bottom`(語意 = 結論留白)拆成同 family 的另一個 role token:兩者值都是 48px,
@@ -62,8 +65,12 @@ export const MODAL_VIEWPORT_INSET = 'var(--layout-space-viewport-inset)'
  */
 const MODAL_BLOCK_HEIGHT = 'min(100svh, 100%)'
 
-/** Modal(Dialog;CommandDialog 經它)的可用高 = 所在區塊高 − 上下 inset(`dialog.spec.md`「最大高度(上限)」)。 */
-export const MODAL_AVAILABLE_HEIGHT = `calc(${MODAL_BLOCK_HEIGHT} - ${MODAL_VIEWPORT_INSET} * 2)`
+/**
+ * Modal(Dialog;CommandDialog 經它)的可用高 = 所在區塊高 − 上下 inset(`dialog.spec.md`「最大高度(上限)」)。
+ * 包成標了 `@__PURE__` 的函式:直接寫樣板字串打包工具不敢丟,每個有提示、選單的入口都會帶到這條只有對話框用的式子。
+ * `as const`:公開型別是這一整句字串,不是 `string`。
+ */
+export const MODAL_AVAILABLE_HEIGHT = /* @__PURE__ */ (() => `calc(${MODAL_BLOCK_HEIGHT} - ${MODAL_VIEWPORT_INSET} * 2)` as const)()
 
 /**
  * @internal —— 只給 DS 的 Coachmark 用,不進 root barrel(下面兩個同)。
@@ -246,42 +253,72 @@ export function groupAlignOffset(triggerInset: number): number {
 }
 
 /**
+ * @internal 觸發點比看得到的外框矮時(日期區間兩端的按鈕:全文提示由按鈕出,外框是整個欄位),交給 Radix 的 `sideOffset`。
+ * Radix 從觸發點的邊量起,補上「觸發點離外框的距離」(`triggerInset`,上下相同),浮層才離外框 `OVERLAY_SIDE_OFFSET`。
+ */
+export function frameSideOffset(triggerInset: number): number {
+  return OVERLAY_SIDE_OFFSET + triggerInset
+}
+
+const horizontal = (side?: OverlaySide) => side !== 'top' && side !== 'bottom'
+
+/**
+ * 打開後不換邊(`elevation.spec.md`「擺放」的「打開後不換邊」;上下左右每一側都用這一支):內容比這次打開以來最大的一次(`longest`)小、
+ * 現在這一側的空間(`room`)又放得下 → 留著。上下側給高,左右側給寬。
+ */
+const staysOn = (room: number, length: number, longest: number) => length < longest && room >= length
+
+/**
  * 左右側浮層要不要改擺、改擺到哪(純函式)。回 `null` = 首選側或它的對側放得下 → 照 Radix(首選側放不下由碰撞翻到對側),畫面與改前相同。
  * 兩側都放不下:依序 **下方 → 上方**(align 跟著錨點在容器裡的位置,`anchorAlign`;`container` 不給 = 視窗);
  * 四側都放不下 → **空間最大的一側**,`sideOffset` 改成把浮層推回視窗內、離邊 `padding` 要的量(負值 = 蓋住錨點一部分;推回左右側時 align 照原本的)。
  * 放得下 = 浮層那一軸的長度 ≤ 錨點那一側到視窗邊的距離(扣 `sideOffset` 與 `padding`;同 floating-ui flip 的主軸溢出判法)。
- * `size.height` 要給**不設高度上限時的自然高**(左右側的高度上限是整個視窗高,上下側是那一側的可用高 —— 拿壓過的高判會永遠判「放得下」)。
+ * `size.height` 要給**不受可用高限制時的高**(使用端自己給的 `maxHeight` 照算;左右側的高度上限是整個視窗高,上下側是那一側的可用高 —— 拿壓過的高判會永遠判「放得下」)。
+ * `size.tallest` = 這次打開以來最高的一次,拿它判上下側放不放得下(四側都放不下、蓋著錨點的,內容變少也留在那裡)。
+ * `size.widest` = 這次打開以來最寬的一次:已經改到上下側時拿它判左右側放不放得下(內容變窄不換回左右側),否則拿 `size.width` 判。
+ * `size.now` = 現在開在哪一側,`staysOn` 拿它判。
+ *   在左右側留下的只回 `side` 與 `collisionPadding`:不是改擺,align 與間距照原樣。`collisionPadding` = 右邊收到錨點左緣,側邊被 Radix 鎖在右側的子選單拿它讓 Radix 翻到左側;
+ *   右邊給剛好的值、不給很大的數:Radix 寫在外殼上的可用寬跟著錨點變,錨點移動才會重判(子選單跟著選單一起走,位移本身不變)。
  * 規則住 `elevation.spec.md`「擺放」第 3 條(2026-12-08 BL-351 定、BL-352 搬過去並推到每個錨定浮層)。
  */
 export function sideFallbackPlacement({ anchor, size, viewport, side, align: preferredAlign, sideOffset, padding = OVERLAY_COLLISION_PADDING, container }: {
-  anchor: OverlayRect; size: OverlaySize; viewport: OverlaySize; side: OverlaySide; align: OverlayAlign; sideOffset: number; padding?: number; container?: OverlayRect
-}): OverlayPlacement | null {
-  if (side !== 'left' && side !== 'right') return null
-  const right = anchor.left + anchor.width
-  const bottom = anchor.top + anchor.height
+  anchor: OverlayRect; size: OverlaySize & { tallest: number; widest: number; now?: OverlaySide }; viewport: OverlaySize; side: OverlaySide; align: OverlayAlign; sideOffset: number; padding?: number; container?: OverlayRect
+}): OverlayPlacement | { side: OverlaySide; collisionPadding: Partial<Record<OverlaySide, number>>; align?: undefined } | null {
+  if (!horizontal(side)) return null
   const space: Record<OverlaySide, number> = {
-    right: viewport.width - padding - (right + sideOffset),
+    right: viewport.width - padding - (anchor.left + anchor.width + sideOffset),
     left: anchor.left - sideOffset - padding,
-    bottom: viewport.height - padding - (bottom + sideOffset),
+    bottom: viewport.height - padding - (anchor.top + anchor.height + sideOffset),
     top: anchor.top - sideOffset - padding,
   }
-  const horizontal = (s: OverlaySide) => s === 'left' || s === 'right'
-  const fits = (s: OverlaySide) => space[s] >= (horizontal(s) ? size.width : size.height)
+  const fits = (s: OverlaySide) => space[s] >= (horizontal(s) ? horizontal(size.now) ? size.width : size.widest : size.tallest)
   const opposite = OVERLAY_OPPOSITE_SIDE[side]
+  if (size.now === opposite && staysOn(space[opposite], size.width, size.widest)) return { side: opposite, collisionPadding: { top: padding, bottom: padding, right: viewport.width - anchor.left } }
   if (fits(side) || fits(opposite)) return null
   const align = anchorAlign(anchor, container ?? { left: 0, top: 0, ...viewport })
+  if (!horizontal(size.now) && staysOn(space[size.now!], size.height, size.tallest)) return { side: size.now, align, sideOffset }
   for (const s of ['bottom', 'top'] as const) if (fits(s)) return { side: s, align, sideOffset }
   // 四側都放不下:空間最大的一側(同大照首選 → 對側 → 下 → 上),貼著那一側的視窗邊、離邊 padding(比視窗還大時已由高度上限 / 寬度夾限壓到視窗內)
   const best = ([side, opposite, 'bottom', 'top'] as const).reduce<OverlaySide>((a, s) => (space[s] > space[a] ? s : a), side)
-  const length = horizontal(best) ? Math.min(size.width, viewport.width - padding * 2) : Math.min(size.height, viewport.height - padding * 2)
+  const axis = horizontal(best) ? 'width' : 'height'
+  const length = Math.min(size[axis], viewport[axis] - padding * 2)
   // Radix 的位置:right x = 錨點右緣 + sideOffset;left x = 錨點左緣 − sideOffset − 寬;bottom / top 同理。往內取整(floor),不因小數超出邊距
-  const pushed: Record<OverlaySide, number> = {
-    right: viewport.width - padding - length - right,
-    left: anchor.left - length - padding,
-    bottom: viewport.height - padding - length - bottom,
-    top: anchor.top - length - padding,
-  }
-  return { side: best, align: horizontal(best) ? preferredAlign : align, sideOffset: Math.floor(pushed[best]) }
+  // `space` 已扣掉 sideOffset 與 padding:加回 sideOffset、再扣掉浮層的長,就是貼著 padding 時離錨點多遠(負的 = 壓在錨點上);內容變少之後放得下了,照 sideOffset 貼著錨點
+  return { side: best, align: horizontal(best) ? preferredAlign : align, sideOffset: Math.min(sideOffset, Math.floor(space[best] + sideOffset - length)) }
+}
+
+/**
+ * @internal 首選在上下側的浮層開在哪一側(純函式;`elevation.spec.md`「擺放」的「打開後不換邊」):首選側放得下 → 首選側;放不下 → 空間大的那一側,一樣大照首選
+ * (同 floating-ui `flip` 的 `bestFit`)。`size.tallest` = 這次打開以來最高的一次、不受可用高限制,不是現在畫出來的高;`size.edges` = 看得到的視窗上下緣。
+ * `size.now` / `size.drawn` = 現在開在哪一側、現在的內容多高,`staysOn` 拿它判(捲動頁面、改視窗大小時,篩短的清單不會跳到另一側)。
+ */
+export function verticalSide({ anchor, size: { tallest, now, drawn, edges }, side, sideOffset, padding = OVERLAY_COLLISION_PADDING }: {
+  anchor: OverlayRect; size: { tallest: number; now?: OverlaySide; drawn: number; edges: { top: number; bottom: number } }; side: 'top' | 'bottom'; sideOffset: number; padding?: number
+}): 'top' | 'bottom' {
+  const space = { top: anchor.top - sideOffset - padding - edges.top, bottom: edges.bottom - padding - (anchor.top + anchor.height + sideOffset) }
+  if (staysOn(space[now as 'top'], drawn, tallest)) return now as 'top'
+  const opposite = OVERLAY_OPPOSITE_SIDE[side] as 'top' | 'bottom'
+  return space[side] >= Math.min(tallest, space[opposite]) ? side : opposite
 }
 
 /**
@@ -298,7 +335,7 @@ export function lockedSideOffsets({ placement, locked, anchor, size, viewport, p
   const { side, align, sideOffset } = placement
   let x: number
   let y: number | null = null
-  if (side === 'left' || side === 'right') {
+  if (horizontal(side)) {
     x = side === 'right' ? right + sideOffset : anchor.left - sideOffset - size.width
   } else {
     const wanted = align === 'start' ? anchor.left : align === 'end' ? right - size.width : anchor.left + (anchor.width - size.width) / 2
@@ -328,9 +365,9 @@ export interface OverlayClipEdges { left?: number; right?: number; top?: number;
 export function coverAnchorHidden(anchor: OverlayRect, viewport: OverlaySize, clips: ReadonlyArray<OverlayClipEdges>): boolean {
   const right = anchor.left + anchor.width
   const bottom = anchor.top + anchor.height
-  if (anchor.width === 0 && anchor.height === 0) return true
-  if (bottom <= 0 || right <= 0 || anchor.top >= viewport.height || anchor.left >= viewport.width) return true
-  return clips.some((c) =>
+  return (anchor.width === 0 && anchor.height === 0)
+    || bottom <= 0 || right <= 0 || anchor.top >= viewport.height || anchor.left >= viewport.width
+    || clips.some((c) =>
     (c.top != null && bottom <= c.top) || (c.bottom != null && anchor.top >= c.bottom)
     || (c.left != null && right <= c.left) || (c.right != null && anchor.left >= c.right))
 }
@@ -350,6 +387,15 @@ export function coverAnchorHidden(anchor: OverlayRect, viewport: OverlaySize, cl
  *
  * 機械閘:`scripts/gates/browser/overlay-detached-anchor-invariant.mjs`(藏錨點後浮層不得出現在視窗左上角;對照組關掉必紅)。
  * 例外:蓋在錨點上的浮層(`coverAnchor`)不交給 Radix 判,改由 DS 對真的錨點判(上方 `coverAnchorHidden`;閘 `scripts/gates/browser/overlay-cover-anchor-invariant.mjs` V / D 列)。
- * 一般擺法:Radix 照判(錯位那一幀不畫的保證),DS 再判一次、以 DS 的結果為準(`lib/overlay-anchor-visibility.ts`;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)。
+ * 一般擺法:Radix 照判(錯位那一幀不畫的保證),DS 再判一次、以 DS 的結果為準(`lib/overlay-anchor-visibility.ts`;視窗那一關:整個在視窗裡就看得到,有一截在外面才扣 collisionPadding;捲動區裡只露一小條也算看得到)。
  */
 export const OVERLAY_HIDE_WHEN_DETACHED = true
+
+/**
+ * @internal — 選單進場動畫結束 → 叫開在裡面的子選單重算一次位置。子選單長在父選單裡(`position: fixed`):動畫中的 transform 讓它從父選單框線內側起算,
+ * 動畫一結束改從外側起算,就歪一條框線;那時觸發列不再動,沒有人會叫它重算。Floating UI 的 `autoUpdate` 另外聽觸發列每一層裁切祖先的
+ * `resize`(https://github.com/floating-ui/floating-ui/blob/%40floating-ui/dom%401.8.1/packages/dom/src/autoUpdate.ts#L188-L191),父選單就是其中一層。
+ */
+export const repositionSubMenus = (event: { target: EventTarget; currentTarget: EventTarget }): void => {
+  if (event.target === event.currentTarget) event.currentTarget.dispatchEvent(new Event('resize'))
+}

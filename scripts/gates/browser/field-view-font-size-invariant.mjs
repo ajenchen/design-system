@@ -4,11 +4,6 @@
 /**
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#共享 contract 「Field family view path **必** consume `fieldWrapperStyles` size variants typography token — `sm/md → text-body`(14px line-height 1.5)/ `lg → text-body-lg`(16px)」
  * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#Mode / disabled / readonly / 驗證 / a11y 「與 edit 選項 label 同字級」
- * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#`mode` prop(Field mode,正交於 size) 「**部分勾選(`checked="indeterminate"`)在 `view` 與 Field 內的 `readonly` 畫橫槓**」
- * @implements packages/design-system/src/components/Field/field-controls.spec.md#Mode — 表單三態 (view 見下方 View 段) 「Checkbox 部分勾選 = Minus 橫槓」
- * @implements packages/design-system/src/components/SelectionControl/selection-item.spec.md#唯讀 「游標在控件與文字上都是一般箭頭,不是手形」
- * @implements packages/design-system/src/components/Slider/slider.spec.md#鍵盤操作 「**Home / End**:把**正在操作的那一顆**(焦點所在的把手)移到 `min` / `max`」
- * @implements packages/design-system/src/components/Field/field-group.spec.md#標籤欄寬 「**有一個自己寫了排法或寬,整組就照一般直欄**:位置與大小照它寫的,標籤各算各的寬;要對齊就寫死 `labelWidth`。」
  * @gate-contract
  *   保證: 欄位檢視態的值,字級與行高都**等於規格值**:sm / md = 14px、行高 1.5,lg = 16px、行高 1.5(field-controls.spec.md「(e) View typography
  *        canonical」);值是 Tag 時照 Tag 自己的 size(SPEC.tags)。量哪些元件住在 COMPONENTS(有 `showDisplayEndIcon` 的兩值都量),每個 × sm / md / lg ×
@@ -16,17 +11,13 @@
  *        就在那條路上);同一批元件**編輯態**的值文字也等於同一個規格值,所以檢視 = 編輯(RadioGroup 的編輯態 = 選中那個選項的字)。
  *        展示頁的「四模式」範例(MODES_STORIES)原樣從原始碼畫出來,連同範例頁自己的樣式(.storybook/storybook.css):檢視段的值 = 編輯段的值 ——
  *        範例或範例頁的樣式另外蓋掉元件的字級,只有這幾列會紅。
- *        Checkbox / Switch 的檢視與唯讀只有圖示、沒有文字。
- *        自己帶文字的勾選框、單選、開關(原始碼段 cursor-on-text):文字上的游標,唯讀是一般箭頭、停用是禁止符號、可以改是手形。
- *        單選與分段選擇的選項包在產品自己的元件、卡片裡,或跟小標題、分開寫的標籤放在一起(原始碼段 selected-text):唯讀與純顯示都只有選中那一項的字、一行高。
+ *        Checkbox / Switch 的檢視與唯讀只有圖示、沒有文字(control-value-invariant.mjs 守)。
  *        Field 裡的檢視態放在兩種外層裡量:頁面預設(= body 的字級,住在 base.css、吃 `--font-body-size`,
  *        現為 14px;使用者實際看到的情形)與故意設成 23px 的外層 —— 值的字級是元件自己給的,不是從外面繼承的(規格值剛好等於頁面預設的
  *        size —— 現在是 sm / md —— 在頁面預設外層裡分不出「自己給」與「繼承」,只有 23px 外層分得出;lg 兩種外層都分得出)。
  *        量三個數:值文字所在元素的 computed font-size 與 line-height,與值文字字形框(Range.getBoundingClientRect)的高度 ——
  *        後兩者必須等於同一段字放進 `text-body` / `text-body-lg` 參考 span 量到的(字形框 ±0.5;輸入框裡的字沒有字形框,只比前兩個)。
  *        完整性:DS 原始碼裡有檢視態的元件檔(VIEW_PATH)、有「四模式」範例的檔,每一支都要量到,或在 *NOT_MEASURED 寫明為什麼不用量。
- *        範圍滑桿的 Home / End 改的是正在操作的那一顆(原始碼段 slider-keys;真的 Tab 到那一顆再按):值、讀屏的值、焦點、送出次數。
- *        水平欄位組(原始碼段 field-columns):組、列、其他東西自己寫了排法或寬時,每個框跟一般直欄同位置同大小;都沒寫時標籤欄同寬。
  *   紅: 任一列不符 → 逐列點名(元件 / size / 有值空值 / 外層,量到幾 px)exit 1;名單漏了的檔、名單上已經不在的檔 → 點名 exit 1。
  *        `--selftest` 在 DS 原始碼上造單一根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列(判定式寫在突變旁,由 fontLayers 與頁面預設
  *        推出),契約列每一條都要被某個突變弄紅過;修前的樣子有兩個:PeoplePicker 預設檢視態沒套字級(A100)、RadioGroup 檢視態是裸 span。
@@ -43,13 +34,14 @@
  *
  * 用法:
  *   node scripts/gates/browser/field-view-font-size-invariant.mjs                判定(現行原始碼;不需要 storybook 建置,只需要 Chromium)
- *   node scripts/gates/browser/field-view-font-size-invariant.mjs --selftest     對照組(全部單一根因突變)
+ *   node scripts/gates/browser/field-view-font-size-invariant.mjs --selftest [--lanes=<n>]  對照組(全部單一根因突變;同時開幾個瀏覽器見 LANES)
  *   node scripts/gates/browser/field-view-font-size-invariant.mjs --root=<dir>   改量另一棵原始碼(例:修改前的基準樹)
  *   node scripts/gates/browser/field-view-font-size-invariant.mjs --shot=<dir>   另存示範區塊(頁面預設外層、md、淺色、2 倍)的畫面(前後圖用;不影響判定)
  */
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { closeBrowsersAtExit, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
+import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import {
   InstrumentError,
@@ -61,102 +53,15 @@ import {
   mutantFor,
   replaceOnce,
   resolveSourceRoot,
-  SLIDER_FIXED_EDGE_ENV,
 } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
-
-// ── 布林值的符號:部分勾選在檢視與唯讀都是橫槓,跟可以改時同一個(checkbox.spec.md「`mode` prop」);Switch 同一組勾 / 叉。
-// 這兩個元件的檢視態只有圖示、沒有文字,所以不在下面量字級(NOT_MEASURED);長出文字 = 這裡紅,改去量字級 ──
-const BOOLEAN_HARNESS = `
-import * as React from 'react'
-import { createRoot } from 'react-dom/client'
-import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
-import { Field, FieldLabel } from '@/design-system/components/Field/field'
-import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
-import { Switch } from '@/design-system/components/Switch/switch'
-import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
-import { SelectionItem } from '@/design-system/components/SelectionControl/selection-item'
-import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-const w = window as any
-const root = createRoot(document.getElementById('root')!)
-const CELLS = { mixed: <Checkbox checked="indeterminate" />, on: <Checkbox checked />, off: <Checkbox checked={false} />, 'switch-on': <Switch checked />, 'switch-off': <Switch checked={false} /> }
-// 不在 Field 裡、自己帶文字的那一種:控件照畫,只鎖互動
-const OWN_LABEL: Record<string, any> = { readonly: { readOnly: true }, disabled: { disabled: true }, edit: {} }
-const Ways = () => <>{Object.entries(OWN_LABEL).map(([way, own]) => <section key={way} data-way={way}>
-  <div data-kind="Checkbox"><Checkbox checked label="每週寄送摘要" {...own} /></div>
-  <div data-kind="Radio"><RadioGroup value="mail" mode={way as any}><SelectionItem htmlFor={way + '-mail'} label="電子郵件" disabled={way === 'disabled'} control={<RadioGroupItem id={way + '-mail'} value="mail" />} /></RadioGroup></div>
-  <div data-kind="Switch"><Switch checked label="到期前提醒" {...own} /></div>
-</section>)}</>
-// 選項不是直接寫的:包在產品自己的元件裡、卡片、組裡有小標題、標籤分開寫、值不在選項裡
-const NAMES: Record<string, string> = { mail: '電子郵件', sms: '簡訊' }
-const Way = ({ value }: { value: string }) => <RadioGroupItem value={value} label={NAMES[value]} />
-const WayRow = ({ value }: { value: string }) => <SelectionItem label={NAMES[value]} control={<RadioGroupItem value={value} />} />
-const View = ({ value }: { value: string }) => <SegmentedControlItem value={value}>{NAMES[value]}</SegmentedControlItem>
-const Card = ({ children }: any) => <div style={{ border: '1px solid', padding: 12 }}>{children}<p>每月 100 則免費</p></div>
-const TEXTS: Record<string, any> = {
-  wrapped: <RadioGroup value="sms"><Way value="mail" /><Way value="sms" /></RadioGroup>,
-  row: <RadioGroup value="sms"><WayRow value="mail" /><WayRow value="sms" /></RadioGroup>,
-  card: <RadioGroup value="sms"><Card><Way value="mail" /></Card><Card><Way value="sms" /></Card></RadioGroup>,
-  heading: <RadioGroup value="sms"><h4>常用</h4><Way value="mail" /><h4>其他</h4><Way value="sms" /></RadioGroup>,
-  separate: <RadioGroup value="sms"><div><RadioGroupItem id="t-mail" value="mail" /><label htmlFor="t-mail">電子郵件</label></div><div><RadioGroupItem id="t-sms" value="sms" /><label htmlFor="t-sms">簡訊</label></div></RadioGroup>,
-  unlisted: <RadioGroup value="fax"><Way value="mail" /></RadioGroup>,
-  segmented: <SegmentedControl value="sms"><View value="mail" /><View value="sms" /></SegmentedControl>,
-  segmentedCard: <SegmentedControl value="sms"><Card><View value="mail" /></Card><Card><View value="sms" /></Card></SegmentedControl>,
-}
-const Texts = () => <>{['view', 'readonly'].flatMap((mode) => Object.entries(TEXTS).map(([k, control]) => <div key={mode + k} data-text={mode + ' ' + k}><Field mode={mode as any}><FieldLabel>通知方式</FieldLabel>{control}</Field></div>))}</>
-w.__show = (id: string) => root.render(<TooltipProvider key={id}><div data-case={id}>{id === 'cursor' ? <Ways /> : id === 'texts' ? <Texts /> : Object.entries(CELLS).map(([k, control]) => <div key={k} data-v={k}><Field mode={id as any}><FieldLabel>專案通知</FieldLabel>{control}</Field></div>)}</div></TooltipProvider>)
-root.render(<p data-harness-ready="">ready</p>)
-`
-/** 每一格 = 圖示 + 讀屏念的值 + 標籤以外的文字(應該沒有) */
-const readBooleans = () => Object.fromEntries([...document.querySelectorAll('[data-v]')].map((el) => {
-  const host = el.querySelector('[role="img"], [role="checkbox"], [role="switch"]'), icon = el.querySelector('svg')
-  return [el.dataset.v, `${/lucide-(minus|check|x)\b/.exec(icon?.getAttribute('class') ?? '')?.[1]} ${host?.getAttribute('role') === 'img' ? host.getAttribute('aria-label') : host?.getAttribute('aria-checked')}${el.textContent.replace('專案通知', '').trim()}`]
-}))
-const booleanRow = (id, mode, what, want) => ({ id: `${id}-${mode}`, group: 'boolean', show: mode, what, run: async ({ page }) => {
-  const got = await page.evaluate(readBooleans)
-  return [Object.entries(want).every(([cell, value]) => got[cell] === value), JSON.stringify(Object.fromEntries(Object.keys(want).map((cell) => [cell, got[cell]])))]
-} })
-/** 自己帶文字的勾選框、單選、開關:文字上的游標(唯讀 = 一般箭頭、停用 = 禁止、可以改 = 手形) */
-const cursorRow = { id: 'cursor-on-text', group: 'boolean', show: 'cursor', what: '自己帶文字的勾選框、單選、開關,文字上的游標:唯讀是一般箭頭、停用是禁止符號、可以改是手形', run: async ({ page }) => {
-  const got = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-way]')].map((way) => [way.dataset.way, Object.fromEntries([...way.querySelectorAll('[data-kind]')].map((kind) => [kind.dataset.kind, getComputedStyle(kind.querySelector('label')).cursor]))])))
-  const want = { readonly: 'default', disabled: 'not-allowed', edit: 'pointer' }
-  return [Object.entries(want).every(([way, cursor]) => ['Checkbox', 'Radio', 'Switch'].every((kind) => got[way]?.[kind] === cursor)), JSON.stringify(got)]
-} }
-/** 唯讀 / 純顯示的單選與分段選擇:只有選中那一項的字、只有一行;說不出字的才是值本身 */
-const selectedTextRow = { id: 'selected-text', group: 'boolean', show: 'texts', what: '選項包在產品自己的元件、卡片裡,或跟小標題、分開寫的標籤放在一起:唯讀與純顯示都只有選中那一項的字、一行高', run: async ({ page }) => {
-  const got = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-text]')].map((el) => {
-    const group = el.querySelector('[role="group"]')
-    return [el.dataset.text, `${group.innerText.trim()}${group.getBoundingClientRect().height <= 32 ? '' : ` 高 ${group.getBoundingClientRect().height}`}`]
-  })))
-  const want = { wrapped: '簡訊', row: '簡訊', card: '簡訊', heading: '簡訊', separate: 'sms', unlisted: 'fax', segmented: '簡訊', segmentedCard: '簡訊' }
-  return [['view', 'readonly'].every((mode) => Object.entries(want).every(([k, text]) => got[`${mode} ${k}`] === text)), JSON.stringify(got)]
-} }
-const booleanExit = await runSourceRows({
-  name: 'field-view-boolean', harness: BOOLEAN_HARNESS, selftest: SELFTEST,
-  rows: [cursorRow, selectedTextRow, ...['view', 'readonly'].flatMap((mode) => {
-    const [mixed, yes, no] = mode === 'view' ? ['部分勾選', '是', '否'] : ['mixed', 'true', 'false']
-    return [
-      booleanRow('mixed', mode, `Checkbox ${mode}:部分勾選 = 橫槓、有勾 = 勾、沒勾 = 叉;讀屏分得出三種;沒有文字`, { mixed: `minus ${mixed}`, on: `check ${yes}`, off: `x ${no}` }),
-      booleanRow('switch', mode, `Switch ${mode}:開 = 勾、關 = 叉;讀屏分得出兩種;沒有文字`, { 'switch-on': `check ${yes}`, 'switch-off': `x ${no}` }),
-    ]
-  })],
-  mutants: [
-    { id: 'selected-children-shown', group: 'boolean', what: '選項整塊畫進欄位:卡片、小標題、分開寫的標籤都露出來', file: 'components/SelectionControl/selected-item-text.tsx', red: ['selected-text'],
-      apply: (s) => replaceOnce(s, /<span hidden>/, '<span>') },
-    { id: 'selected-text-not-reported', group: 'boolean', what: '選項不交出自己的字:顯示程式用的值', file: 'components/SelectionControl/selected-item-text.tsx', red: ['selected-text'],
-      apply: (s) => replaceOnce(s, /selected \? report\?\.\(text\) : undefined/, 'undefined') },
-    { id: 'readonly-text-pointer', group: 'boolean', what: '唯讀的選項文字上仍是手形(修前)', file: 'components/SelectionControl/selection-item.tsx', red: ['cursor-on-text'],
-      apply: (s) => replaceOnce(s, / group-has-\[\[data-readonly=true\]\]\/selection-item:cursor-default/, '') },
-    { id: 'mixed-as-false', group: 'boolean', what: '部分勾選畫成叉(修前)', file: 'components/SelectionControl/boolean-value.tsx', red: ['mixed-view', 'mixed-readonly'],
-      apply: (s) => replaceOnce(s, /checked === 'indeterminate' \? Minus : checked \? Check : X/, 'checked === true ? Check : X') },
-    { id: 'switch-view-no-icon', group: 'boolean', what: 'Switch 檢視態沒有圖示', file: 'components/Switch/switch.tsx', red: ['switch-view'],
-      apply: (s) => replaceOnce(s, /<BooleanValueIcon checked=\{isChecked\} size=\{sizeKey\} \/>/, '{null}') },
-    { id: 'value-with-text', group: 'boolean', what: '圖示旁邊多了文字', file: 'components/SelectionControl/boolean-value.tsx', red: ['mixed-view', 'mixed-readonly', 'switch-view', 'switch-readonly'],
-      apply: (s) => replaceOnce(s, /return (<Icon aria-hidden className=\{cn\(booleanIconSize\[size\], 'text-foreground', className\)\} \/>)/, 'return <>$1<span>已開啟</span></>') },
-  ],
-})
+/**
+ * `--lanes=<n>`:每個突變彼此獨立,分給幾個瀏覽器同時做(預設照核心數、最多 4);印的順序與判定跟一件一件跑時相同。
+ * 為什麼:突變一件一件排隊,2026-12-26 在 CI 跑到 180.1 秒,撞到單支上限 180 秒(run 52017407263)。同時跑之後又長到 180.8 秒(2026-12-27),控件的值(control-value-invariant.mjs)與水平欄位組(field-group-columns-invariant.mjs)各拆成一支。
+ */
+const LANES = lanesFromArgs()
 
 // ── 「四模式」範例:原樣從原始碼畫出來,檢視段的值跟編輯段的值同字級、同行高。下面量的是元件自己;範例另外蓋掉元件的字級,只有這裡會紅 ──
 const MODES_STORIES = ['Combobox/combobox', 'DatePicker/date-picker', 'Input/input', 'LinkInput/link-input', 'NumberInput/number-input', 'RadioGroup/radio-group', 'Select/select', 'TimePicker/time-picker']
@@ -192,8 +97,8 @@ const readModes = () => [['view', '清單顯示'], ['edit', '編輯分類']].map
   }
   return { text: '(找不到)' }
 })
-const modesExit = booleanExit || await runSourceRows({
-  name: 'field-view-modes', harness: MODES_HARNESS, selftest: SELFTEST, styles: '.storybook/storybook.css',
+const modesExit = await runSourceRows({
+  name: 'field-view-modes', harness: MODES_HARNESS, selftest: SELFTEST, lanes: LANES, styles: '.storybook/storybook.css',
   rows: MODES_STORIES.map((file) => ({ id: `modes-${storyKey(file)}`, group: 'modes', show: storyKey(file), what: '「四模式」範例:檢視段的值 = 編輯段的值', run: async ({ page }) => {
     const [view, edit] = await page.evaluate(readModes)
     return [Boolean(view.size) && view.size === edit.size, `檢視「${view.text}」${view.size};編輯「${edit.text}」${edit.size}`]
@@ -208,123 +113,7 @@ const modesExit = booleanExit || await runSourceRows({
   ],
 })
 
-// ── 滑桿的 Home / End:改正在操作的那一顆(slider.spec.md「鍵盤操作」);行為由套件給,所以對照組是把套件換回舊行為 ──
-const SLIDER_HARNESS = `
-import * as React from 'react'
-import { createRoot } from 'react-dom/client'
-import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
-import { Slider } from '@/design-system/components/Slider/slider'
-const w = window as any
-const root = createRoot(document.getElementById('root')!)
-const CASES: Record<string, number[]> = { range: [20, 60], single: [40] }
-let n = 0
-w.__show = (id: string) => { w.__sent = []; root.render(<TooltipProvider key={n++}><div data-case={id} style={{ width: 400, padding: 40 }}><Slider aria-label="完成度" defaultValue={CASES[id]} onValueChange={(v: number[]) => w.__sent.push(v.join('–'))} /></div></TooltipProvider>) }
-root.render(<p data-harness-ready="">ready</p>)
-`
-/** Tab 到第 at 顆(從 0 算),按一個鍵,讀每一顆的讀屏值、焦點在哪個值、送出了什麼 */
-const sliderRow = (id, show, at, key, want, control = false) => ({ id, group: 'slider-keys', show, control, what: `${show === 'range' ? `範圍 20–60、焦點在${at ? '右' : '左'}邊` : '單顆 40 '}按 ${key} → ${want.values.join('–')}`, run: async ({ page, d }) => {
-  for (let i = 0; i <= at; i += 1) await d.press('Tab')
-  const read = () => page.evaluate(() => { const all = [...document.querySelectorAll('[data-case] [role="slider"]')]; return { values: all.map((t) => Number(t.getAttribute('aria-valuenow'))), focus: all.indexOf(document.activeElement), sent: window.__sent } })
-  const before = await read()
-  if (before.focus !== at) throw new InstrumentError(`${id}:Tab 沒有停在第 ${at + 1} 顆(停在 ${before.focus})`)
-  await d.press(key)
-  const got = await read()
-  return [got.values.join() === want.values.join() && got.focus === want.focus && got.sent.join() === want.values.join('–'), `讀屏的值 ${got.values.join('–')}、焦點在第 ${got.focus + 1} 顆、送出「${got.sent.join(';')}」`]
-} })
-const sliderExit = modesExit || await runSourceRows({
-  name: 'slider-keys', harness: SLIDER_HARNESS, selftest: SELFTEST,
-  rows: [
-    sliderRow('home-right', 'range', 1, 'Home', { values: [0, 20], focus: 0 }),
-    sliderRow('end-left', 'range', 0, 'End', { values: [60, 100], focus: 1 }),
-    sliderRow('home-left', 'range', 0, 'Home', { values: [0, 60], focus: 0 }, true),
-    sliderRow('end-right', 'range', 1, 'End', { values: [20, 100], focus: 1 }, true),
-    sliderRow('home-single', 'single', 0, 'Home', { values: [0], focus: 0 }, true),
-    sliderRow('end-single', 'single', 0, 'End', { values: [100], focus: 0 }, true),
-  ],
-  mutants: [{ id: SLIDER_FIXED_EDGE_ENV.id, group: 'slider-keys', what: SLIDER_FIXED_EDGE_ENV.title, depEnv: SLIDER_FIXED_EDGE_ENV, red: ['home-right', 'end-left'] }],
-})
-// ── 水平欄位組:都沒有自己排才合成兩欄,其餘照一般直欄(field-group.spec.md「標籤欄寬」)──
-// 每一種擺法畫兩份:真的 FieldGroup,與同樣內容放在一般直欄(欄位不在組裡,各算各的標籤)。每個框的位置與大小都要一樣;
-// 有自己排的,控件左緣也要一樣;沒有的(aligned),控件要在同一條線,而且不是本來就在同一條。
-const COLUMNS_HARNESS = `
-import * as React from 'react'
-import { createRoot } from 'react-dom/client'
-import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
-import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
-import { FieldGroupOrientationContext } from '@/design-system/components/Field/field-context'
-import { Input } from '@/design-system/components/Input/input'
-import { Button } from '@/design-system/components/Button/button'
-import { cn } from '@/lib/utils'
-const w = window as any
-const F = ({ label = '姓名', ...p }: any) => <Field data-m="" {...p}><FieldLabel>{label}</FieldLabel><Input /></Field>
-const Phone = (p: any) => <F label="聯絡電話" {...p} />
-const Box = (p: any) => <div data-m="" {...p}>說明</div>
-const Hidden = ({ look, css }: any) => <div data-m="" className={look} style={css}>包在產品元件裡</div>
-const HiddenPhone = ({ look }: any) => <Phone className={look} />
-const HiddenRows = ({ look }: any) => <div className={look}><Phone /><F label="地址" /></div>
-const Real = (p: any) => <FieldGroup data-m="" orientation="horizontal" {...p} />
-const Plain = ({ className, ...p }: any) => <FieldGroupOrientationContext.Provider value="horizontal"><div data-m="" className={cn('flex flex-col min-w-0 gap-[var(--layout-space-loose)]', className)} {...p} /></FieldGroupOrientationContext.Provider>
-const group = (p: any) => (G: any) => <G {...p}><F /><Phone /><Box /></G>
-const row = (p: any) => (G: any) => <G><F /><Phone {...p} /></G>
-const item = (p: any, g: any = {}) => (G: any) => <G {...g}><F /><Phone /><Box {...p} /></G>
-const classes = (make: any, list: string[]) => list.map((c) => [c, make({ className: c })])
-const styles = (make: any, list: any[]) => list.map((style) => ['style ' + JSON.stringify(style), make({ style })])
-const TALL = { className: 'h-[240px]' }
-const CASES: Record<string, any[]> = {
-  aligned: [
-    ['沒寫', group({})], ...classes(group, ['gap-2', 'relative p-4', 'w-80', 'max-w-[400px] bg-surface']), ...classes(row, ['w-full', 'min-w-0', 'md:pt-2 border-b']), ...styles(row, [{ minWidth: 0 }, { opacity: 0.5 }]),
-    ...classes(item, ['self-start', 'self-center', 'self-end', 'flex justify-end gap-2', 'mt-4']),
-    ['按鈕 self-end', (G: any) => <G><F /><Phone /><Button data-m="" className="self-end">新增</Button></G>], ['有原始大小的東西', (G: any) => <G><F /><Phone /><canvas data-m="" width={80} height={40} /></G>], ['內層組', (G: any) => <G><F /><G className="gap-2"><Phone /></G></G>], ['Fragment', (G: any) => <G><F /><><Phone /><Box /></></G>],
-  ],
-  group: [...classes(group, ['flex', 'md:flex', 'block', 'inline-flex', 'flex-row', 'flex-col-reverse', 'grid grid-cols-2', 'grid grid-flow-col', 'grid [grid-template-columns:1fr_1fr]', 'own-flex', 'own-two', 'items-end', 'h-[240px] justify-between', '[&>*]:w-1/2']),
-    ...styles(group, [{ display: 'flex' }, { alignItems: 'flex-end' }]), ['grid 加 style 欄寬', group({ className: 'grid', style: { gridTemplateColumns: '1fr 1fr' } })],
-    ['內層組自己有寬', (G: any) => <G><F /><G className="w-full md:w-1/2"><Phone /></G></G>], ['內層組自己排兩欄', (G: any) => <G><F /><G className="grid grid-cols-2"><Phone /><F label="地址" /></G></G>]],
-  row: [...classes(row, ['w-full md:w-1/2', 'max-w-full md:max-w-xs', 'w-auto md:w-60', 'max-w-[200px]', 'w-1/2!', '[width:200px]', 'size-40', 'self-start', 'md:self-end', 'ms-auto', 'mx-auto', 'min-w-[600px]', '@container', '[contain:layout]', 'flex justify-between', 'own-half']),
-    ['包在產品元件裡的列 w-1/2', (G: any) => <G><F /><HiddenPhone look="w-1/2" /></G>],
-    ...styles(row, [{ width: 200 }, { marginTop: 4, maxWidth: 200 }, { alignSelf: 'flex-end' }, { minWidth: 600 }, { contentVisibility: 'auto' }]), ['列 flex-1', (G: any) => <G {...TALL}><F /><Phone className="flex-1" /><Box /></G>]],
-  item: [...classes(item, ['w-1/2', 'w-full md:w-auto', 'md:self-end', 'ms-auto', 'justify-self-end', 'col-start-2', 'order-first', 'own-half']), ...styles(item, [{ alignSelf: 'flex-end' }, { marginLeft: 'auto' }]),
-    ...['flex-1', 'mt-auto', 'basis-40', 'min-h-0 overflow-auto'].map((c) => ['固定高 ' + c, item({ className: c }, TALL)]), ...['absolute inset-y-0', 'absolute right-0 top-0', 'absolute inset-x-0 bottom-0'].map((c) => [c, item({ className: c }, { className: 'relative p-4' })]),
-    ['包一層 contents', (G: any) => <G><F /><div className="contents"><Phone /><F label="地址" /></div></G>], ['包一層 md:contents', (G: any) => <G><F /><div className="md:contents"><Phone /><Box /></div></G>]],
-  hidden: [...['basis-40', 'absolute right-0 top-0', 'md:self-end', 'self-end!', 'justify-self-end'].map((c) => [c, (G: any) => <G className="relative p-4"><F /><Phone /><Hidden look={c} /></G>]), ['style alignSelf', (G: any) => <G><F /><Phone /><Hidden css={{ alignSelf: 'flex-end' }} /></G>], ['contents', (G: any) => <G><F /><HiddenRows look="contents" /></G>]],
-}
-const root = createRoot(document.getElementById('root')!)
-w.__show = (id: string) => root.render(<TooltipProvider key={id}><style>{'.own-flex{display:flex}.own-two{display:grid;grid-template-columns:1fr 1fr}.own-half{width:50%}'}</style><div data-case={id} style={{ width: 500 }}>
-  {CASES[id].map(([name, make]) => <section key={name} data-name={name} style={{ marginBottom: 24 }}><div data-side="real">{make(Real)}</div><div data-side="plain">{make(Plain)}</div></section>)}</div></TooltipProvider>)
-root.render(<p data-harness-ready="">ready</p>)
-`
-const readColumns = () => [...document.querySelectorAll('[data-case] section')].map((section) => {
-  const [real, plain] = ['real', 'plain'].map((side) => {
-    const box = section.querySelector(`[data-side="${side}"]`), at = box.getBoundingClientRect(), round = (n) => Math.round(n * 10) / 10
-    return { frames: [...box.querySelectorAll('[data-m]')].map((el) => { const r = el.getBoundingClientRect(); return [r.left - at.left, r.top - at.top, r.width, r.height].map(round).join(',') }).join(' | '),
-      lines: [...box.querySelectorAll('[data-field-slot="control"]')].map((el) => round(el.getBoundingClientRect().left - at.left)) }
-  })
-  return { name: section.dataset.name, real, plain }
-})
-const columnsRow = (id, what, aligned = false) => ({ id: `columns-${id}`, group: 'field-columns', show: id, what, run: async ({ page }) => {
-  const cases = await page.evaluate(readColumns)
-  const bad = cases.filter(({ real, plain }) => real.frames !== plain.frames || (aligned ? new Set(real.lines).size !== 1 || new Set(plain.lines).size === 1 : real.lines.join() !== plain.lines.join()))
-  return [cases.length > 0 && bad.length === 0, bad.length ? bad.slice(0, 3).map((c) => `「${c.name}」${c.real.frames} 控件 ${c.real.lines.join('/')};直欄 ${c.plain.frames} 控件 ${c.plain.lines.join('/')}`).join(';') + (bad.length > 3 ? ` …共 ${bad.length} 種` : '') : `${cases.length} 種都對`]
-} })
-const COLUMNS = 'components/Field/field-columns.ts'
-const columnsExit = sliderExit || await runSourceRows({
-  name: 'field-columns', harness: COLUMNS_HARNESS, selftest: SELFTEST, styles: '.storybook/storybook.css', // 弄壞樣式的那一種要接在這支檔尾
-  rows: [
-    columnsRow('aligned', '都沒有自己排:標籤欄同寬,其他東西跟一般直欄一樣', true),
-    columnsRow('group', '組自己寫了排法、寬或靠法:照一般直欄'), columnsRow('row', '有一列自己寫了排法、寬或靠法:照一般直欄'),
-    columnsRow('item', '組裡其他東西自己寫了寬、靠法、位置或高:照一般直欄'), columnsRow('hidden', '同上,包在產品元件裡、看不到 class'),
-  ],
-  mutants: [
-    { id: 'columns-never', group: 'field-columns', what: '一律不合成兩欄', file: COLUMNS, red: ['columns-aligned'], apply: (s) => replaceOnce(s, /return plain\(GROUP, own\) \? '' : 'sized'/, 'return undefined') },
-    { id: 'columns-any-group', group: 'field-columns', what: '不看組自己寫了什麼', file: COLUMNS, red: ['columns-group'], apply: (s) => replaceOnce(s, /!plain\(SIZED_GROUP, own\) \|\| /, '') },
-    { id: 'columns-any-row', group: 'field-columns', what: '不看列自己寫了什麼', file: COLUMNS, red: ['columns-row'], apply: (s) => replaceOnce(s, /(isPlainRow = \(own: OwnProps\) => )plain\(ROW, own\)/, '$1own !== null') },
-    { id: 'columns-any-item', group: 'field-columns', what: '不看組裡其他東西寫了什麼', file: COLUMNS, red: ['columns-item'], apply: (s) => replaceOnce(s, /(\.every\(\(child\) => )/, '$1true || ') },
-    { id: 'columns-prefix-ignored', group: 'field-columns', what: '帶斷點的寫法不看(w-full md:w-1/2 只看 w-full)', file: COLUMNS, red: ['columns-group', 'columns-row', 'columns-item'], apply: (s) => replaceOnce(s, /!name \|\| allowed/, "!name || name.includes('md:') || allowed") },
-    { id: 'columns-natural-size', group: 'field-columns', what: '有原始大小的東西不撐滿', red: ['columns-aligned'], css: '\n[data-field-columns] > canvas { justify-self: normal !important; }\n' },
-    { id: 'columns-css-blind', group: 'field-columns', what: '樣式不接住看不到 class 的那一種', red: ['columns-hidden'],
-      css: '\n[data-field-columns]:has(> :is(.basis-40, .absolute, .contents)) { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; column-gap: 12px !important; } [data-field-columns]:has(> :is(.basis-40, .absolute, .contents)) > * { grid-column: 1 / -1; }\n' },
-  ],
-})
-if (columnsExit || process.argv.includes('--source')) process.exit(columnsExit)
+if (modesExit || process.argv.includes('--source')) process.exit(modesExit)
 const SHOT_DIR = process.argv.find((a) => a.startsWith('--shot='))?.slice('--shot='.length)
 const SOURCE_ROOT = resolveSourceRoot()
 
@@ -367,10 +156,12 @@ const COMPONENTS = {
 }
 /** 有檢視態但不用在這裡量的元件檔,與原因 */
 const NOT_MEASURED = {
-  'Checkbox/checkbox.tsx': '檢視態是勾 / 叉 / 橫槓圖示,沒有值文字(符號由上面的布林列量)',
+  'Checkbox/checkbox.tsx': '檢視態是勾 / 叉 / 橫槓圖示,沒有值文字(符號由 control-value-invariant.mjs 量;CheckboxGroup 裡的選項名稱也在那一支跟唯讀逐項比)',
   'Switch/switch.tsx': '檢視態跟 Checkbox 同一顆圖示,沒有值文字',
   'Field/field.tsx': '只排標籤與控件的位置,不畫值',
   'Field/field-value-display.tsx': 'Slider 與 SegmentedControl 的檢視態就是它,由那兩個元件量',
+  'Field/text-control.tsx': 'Input 與 Textarea 共用的接線(名稱、描述、字數),值由那兩個元件自己畫、也由它們量',
+  'Field/field-wrapper.tsx': '外框與檢視字級的來源本身,自己不畫值;唯讀灰框(readonlyFieldFrame)裡的字由 RadioGroup 給,勾選框與開關只有圖示',
   'FileUpload/file-upload.tsx': '檢視態是檔案清單,字級歸檔案列',
   'DataTable/cell-registry.tsx': '表格格子自己的檢視 / 編輯,不是欄位的檢視態',
   'DataTable/data-table.tsx': '表格格子自己的字級,不是欄位的檢視態',
@@ -436,7 +227,7 @@ for (const [comp, c] of Object.entries(COMPONENTS)) {
   if (c.edit) for (const size of SIZES) for (const content of filled) addRow({ comp, mode: 'edit', host: 'field', icon: false, size, content, ctx: 'sentinel' })
 }
 
-const PP_BARE_ROOT = /cn\('flex w-full min-w-0', fieldDisplayTextClass\(size\), className\)/
+const PP_BARE_ROOT = /cn\('(flex [\w: -]+ min-w-0[\w: -]*)', fieldDisplayTextClass\(size\), className\)/
 const HELPER_BODY = /size === 'lg' \? 'text-body-lg' : 'text-body'/
 const WRAPPER_SM = /sm: 'text-body h-field-sm /
 const WRAPPER_MD = /md: 'text-body h-field-md /
@@ -451,7 +242,7 @@ const OPTION_ROW_LG = /lg: `text-body-lg \$\{fieldRowPaddingY\.lg\}`/
 const TAG_SM = /sm: "h-\[var\(--tag-height-sm\)\] px-1 text-caption font-medium"/
 const TAG_MD = /md: "h-\[var\(--tag-height-md\)\] px-1 text-body font-normal"/
 const TAG_LG = /lg: "h-\[var\(--tag-height-lg\)\] px-1 text-body font-normal"/
-const COMBOBOX_VIEW_TAGS = /return \(\n(\s*)<ComboboxTagStack value=\{value\} options=\{options\} tagSize=\{sz\} /
+const COMBOBOX_VIEW_TAGS = /return \(\n(\s*)<ComboboxTagStack ((?:alone=\{[^}]*\} )?)value=\{value\} options=\{options\} tagSize=\{sz\} /
 const COMBOBOX_SHELL_UNRESTRICTED = /<TruncatedText className=\{cn\('flex-1', fieldDisplayTextClass\(sz\)\)\}>\{unrestrictedLabel\}<\/TruncatedText>/
 
 // redWhen(row, env):env.pageDefaultPx = 這一趟量到的頁面預設字級(見 inheritsVisibly)
@@ -461,7 +252,7 @@ const MUTANTS = [
     what: 'PeoplePicker 預設檢視態的 root 拿掉 fieldDisplayTextClass(A100 修前的樣子)',
     file: 'components/PeoplePicker/people-picker.tsx',
     redWhen: (row, env) => row.comp === 'peoplepicker' && onlyLayer(row, 'helper') && inheritsVisibly(row, env.pageDefaultPx),
-    apply: (src) => replaceOnce(src, PP_BARE_ROOT, "cn('flex w-full min-w-0', className)"),
+    apply: (src) => replaceOnce(src, PP_BARE_ROOT, "cn('$1', className)"),
   },
   {
     id: 'helper-returns-nothing',
@@ -559,7 +350,7 @@ const MUTANTS = [
     file: 'components/Combobox/combobox.tsx',
     // md 與 lg 的 Tag 同字級,只有 sm 看得見
     redWhen: (row) => innermost(row) === 'tag' && row.mode === 'view' && !row.icon && row.size === 'sm',
-    apply: (src) => replaceOnce(src, COMBOBOX_VIEW_TAGS, 'return (\n$1<ComboboxTagStack value={value} options={options} tagSize="md" '),
+    apply: (src) => replaceOnce(src, COMBOBOX_VIEW_TAGS, 'return (\n$1<ComboboxTagStack $2value={value} options={options} tagSize="md" '),
   },
   {
     id: 'helper-tight-line',
@@ -796,8 +587,8 @@ const verdictRedLine = (red) => `\n✗ Field 檢視態字級:${red.length} 列�
 let browser
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-  const context = await browser.newContext({ viewport: { width: 1280, height: 960 }, deviceScaleFactor: SHOT_DIR ? 2 : 1, colorScheme: 'light', reducedMotion: 'reduce' })
-  const page = await context.newPage()
+  const openPage = async (each) => (await each.newContext({ viewport: { width: 1280, height: 960 }, deviceScaleFactor: SHOT_DIR ? 2 : 1, colorScheme: 'light', reducedMotion: 'reduce' })).newPage()
+  const page = await openPage(browser)
   const rootLabel = SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT
   const gaps = []
   for (const { what, now, listed } of COVERAGE) {
@@ -829,14 +620,7 @@ try {
     }
     const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
     const covered = new Set()
-    for (const m of MUTANTS) {
-      let result
-      try {
-        result = await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
-      } catch (error) {
-        if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
-        throw error
-      }
+    const judge = (result, m) => {
       report(result)
       const red = redIds(result.checks)
       // 突變只改元件原始碼,頁面預設不該跟著變;變了 = 突變碰到的是量具
@@ -852,6 +636,14 @@ try {
       }
       for (const id of red) covered.add(id)
     }
+    await runLanes({
+      items: MUTANTS, lanes: LANES, onResult: judge,
+      ...pageLanes({ launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }), openPage }),
+      run: (m, lane) => runVariant(lane.page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply)).catch((error) => {
+        if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
+        throw error
+      }),
+    })
     const uncovered = contractIds.filter((id) => !covered.has(id))
     if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) {
@@ -872,6 +664,6 @@ try {
     process.exitCode = 1
   }
 } finally {
-  // 瀏覽器關不掉時最多等 5 秒(自己關要等 30 秒;這支本身就要兩分多鐘,多等 30 秒會貼到單支預算 3 分鐘)
+  // 瀏覽器關不掉時最多等 5 秒(自己關要等 30 秒,單支預算只有 3 分鐘)
   await closeBrowsersAtExit([browser])
 }

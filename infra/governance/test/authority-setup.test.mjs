@@ -95,6 +95,8 @@ function successfulRunnerResult(args) {
       stderr: '',
     }
   }
+  // 簽章檢查要印出驗過哪些證明(GOV-NPM-REGISTRY-004,BL-1294):沒印出來 = 沒驗,照樣紅
+  if (args?.includes('signatures')) return { status: 0, stdout: JSON.stringify({ invalid: [], missing: [], verified: [] }), stderr: '' }
   return { status: 0 }
 }
 

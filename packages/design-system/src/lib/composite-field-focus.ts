@@ -29,7 +29,7 @@
  * 都會長出錯誤,只是長得太早)。另一個洞:握著焦點的節點隨收起卸載(可搜尋 Select 的欄位內搜尋框),瀏覽器不發 focusout,
  * 焦點悄悄落到 body。所以:觸發欄位與彈出層**兩邊**都掛同一組 `onFocus` / `onBlur`;彈出層關掉的那一下(`popupClosed`,掛在彈出層的
  * `onCloseAutoFocus` —— 浮層「還焦點」那一步之後),等這一輪事件派送完再看一次焦點還在不在這個欄位裡 —— 不在、而且這次進來之後還沒轉呼叫過,就算離開一次。
- * 為什麼掛在 `onCloseAutoFocus` 而不是看 `open` 變 false:沒有收起動畫(使用者要求減少動態)時,Radix 先卸載內容、下一輪才把焦點還給觸發點;
+ * 為什麼掛在 `onCloseAutoFocus` 而不是看 `open` 變 false:沒有收起動畫時(BL-1473 前,使用者要求減少動態就是這樣),Radix 先卸載內容、下一輪才把焦點還給觸發點;
  * 看 `open` 的那一次檢查會早於還焦點,把「Esc 收起、焦點正要回欄位」誤判成離開(2026-10-21 實測:escape-and-focus B-popup 在沒有樣式的頁面上紅)。「進來過、還沒轉呼叫過」由同一個記號管,
  * 所以一次離開不管從哪一邊量到,consumer 的 `onBlur` 都只跑一次。
  * 世界級:React Aria useSelect 觸發鈕與選單**兩邊**都接 blur、選單那邊「only if focus moved outside the menu」才轉給 consumer
@@ -95,6 +95,7 @@ export function installFieldKeyboardOpenTracking(doc: Document | undefined = typ
 
 installFieldKeyboardOpenTracking()
 
+import { useLatest } from '@/design-system/hooks/effects'
 import * as React from 'react'
 import { isKeyboardModalityKey } from './pointer-focus-guard'
 
@@ -235,28 +236,29 @@ export function useCompositeFieldBlur<E extends FocusEventLike>({ popupId, extra
   const seenTriggerRef = React.useRef<Element | null>(null)
   // 最近一次進來的 focus 事件:關的那一下補量時,照它的形狀做一個 blur 事件殼(consumer 收到的仍是 React 合成事件的樣子)
   const lastFocusRef = React.useRef<FocusEventLike | null>(null)
-  const latest = React.useRef({ popupId, extra, triggerRef, onBlur })
-  latest.current = { popupId, extra, triggerRef, onBlur }
+  const latest = useLatest({ popupId, extra, triggerRef, onBlur })
 
   const parts = React.useCallback((): CompositeFieldParts => ({
     trigger: latest.current.triggerRef?.current ?? seenTriggerRef.current,
     popupId: latest.current.popupId,
     extra: latest.current.extra,
-  }), [])
+  }), [latest])
   const leave = React.useCallback((event: FocusEventLike) => {
     if (!insideRef.current) return
     insideRef.current = false
+    lastFocusRef.current = null // 事件指著彈出層裡的東西,離開後不留,否則關掉的那一份收不回記憶體
     const trigger = parts().trigger
     const fromTrigger = trigger && event.currentTarget instanceof Node && trigger.contains(event.currentTarget)
     latest.current.onBlur?.((trigger && !fromTrigger ? withFieldTarget(event, trigger) : event) as E)
-  }, [parts])
+  }, [latest, parts])
   const focus = React.useCallback((event: FocusEventLike) => {
     insideRef.current = true
     lastFocusRef.current = event
   }, [])
   const blur = React.useCallback((event: FocusEventLike) => {
     if (latest.current.onBlur) compositeFieldBlur(event, parts(), leave)
-  }, [parts, leave])
+    else lastFocusRef.current = null // 進到下一個零件時 focus 會再記
+  }, [latest, parts, leave])
   const trigger = React.useMemo<FocusHandlers>(() => ({
     onFocus: (event) => { if (event.currentTarget instanceof Element) seenTriggerRef.current = event.currentTarget; focus(event) },
     onBlur: (event) => { if (event.currentTarget instanceof Element) seenTriggerRef.current = event.currentTarget; blur(event) },
@@ -274,7 +276,7 @@ export function useCompositeFieldBlur<E extends FocusEventLike>({ popupId, extra
       if (!base || !p.trigger) { insideRef.current = false; return }
       leave(withFieldTarget(base, p.trigger, { type: 'blur', target: p.trigger, relatedTarget: null }))
     }, 0)
-  }, [parts, leave])
+  }, [latest, parts, leave])
 
   return { trigger, popup, popupClosed }
 }

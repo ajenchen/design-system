@@ -31,7 +31,7 @@ export const Overview: Story = {
             <tbody>
               {[
                 ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", '預設沿用 Field 模式，檢視時顯示勾或叉'],
-                ['size', "'sm' | 'md' | 'lg'", "'md'", '設定列高度跟隨欄位尺寸'],
+                ['size', "'sm' | 'md' | 'lg'", "'md'", '軌道大小與設定列高；沒有傳時，先跟著所在的欄位或區域'],
                 ['checked / defaultChecked', 'boolean', '—', '目前值或初始值'],
                 ['onCheckedChange', '(checked: boolean) => void', '—', '切換時回傳新的開關值'],
                 ['label', 'ReactNode', '—', '設定名稱，放在 Field 內時由 FieldLabel 提供'],

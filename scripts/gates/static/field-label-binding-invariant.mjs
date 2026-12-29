@@ -10,11 +10,11 @@
  * @implements packages/design-system/src/components/Slider/slider.spec.md#A11y 預設 「`role="slider"` 的 thumb **必須有 accessible name**」
  * @implements packages/design-system/src/components/Slider/slider.spec.md#A11y 預設 「單 thumb **不會自動產生名稱**,2 顆以上每顆各有自己的泛稱(下面第 3 層)」
  * @implements packages/design-system/src/components/Slider/slider.spec.md#A11y 預設 「2. **Field 自動接線**:包在 `<Field>` 內且未傳 `aria-label` 時,thumb 自動 `aria-labelledby` 接 `FieldLabel`(元件讀 `fieldCtx.labelId`),2 顆以上再接上每顆自己的泛稱,念成「價格區間 最小」「價格區間 最大」——此情境不需另傳 `aria-label`。」
- * @implements packages/design-system/src/components/Slider/slider.spec.md#A11y 預設 「3. **泛稱**:兩者皆無時,2 顆 =「最小」「最大」、3 顆以上 =「第 N 個值,共 M 個」(= Radix 內建的 Minimum / Maximum / Value N of M,換語言經 I18nProvider `slider.minimum` / `slider.maximum` / `slider.thumb`);單 thumb 則**無名稱**(= 需靠上面兩層補)。」
+ * @implements packages/design-system/src/components/Slider/slider.spec.md#A11y 預設 「3. **泛稱**:兩者皆無時,2 顆 =「最小」「最大」、3 顆以上 =「第 N 個值，共 M 個」(= Radix 內建的 Minimum / Maximum / Value N of M,換語言經 I18nProvider `slider.minimum` / `slider.maximum` / `slider.thumb`);單 thumb 則**無名稱**(= 需靠上面兩層補)。」
  * @implements packages/design-system/src/components/Slider/slider.spec.md#A11y 預設 「**說明與錯誤**:在 `<Field>` 內,`aria-describedby`、`aria-invalid`、`aria-errormessage` 自動接在 thumb 上(`../Field/field.spec.md`「驗證與 aria 屬性」);必填不接 —— `slider` 角色不支援 `aria-required`。」
  * @implements packages/design-system/src/components/Slider/slider.spec.md#A11y 預設 「閘:`scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)。」
  * @implements packages/design-system/src/components/Slider/slider.spec.md#鍵盤操作(Radix 原生,免手工) 「- **Tab**:在多個 thumb 間切換焦點(range mode);停用時 thumb 不佔 Tab 停留點」
- * @implements packages/design-system/src/components/Rating/rating.spec.md#A11y 預設 「- **disabled / loading**：`aria-disabled="true"` / `aria-busy="true"` + 星 `pointer-events-none`(容器 `cursor-not-allowed`,見「視覺 Token」Disabled 列)。`role="img"` 沒有 `aria-valuetext`,分數同 readOnly 要在名稱裡:`Field` 內自動念成「滿意度 3 星,共 5 星」;standalone 沒給 `aria-label` 時念「3 星,共 5 星」,有給就照給的念(要自己說出分數)」
+ * @implements packages/design-system/src/components/Rating/rating.spec.md#A11y 預設 「- **disabled / loading**：`aria-disabled="true"` / `aria-busy="true"` + 星 `pointer-events-none`(容器 `cursor-not-allowed`,見「視覺 Token」Disabled 列)。`role="img"` 沒有 `aria-valuetext`,分數同 readOnly 要在名稱裡:`Field` 內自動念成「滿意度 3 星，共 5 星」;standalone 沒給 `aria-label` 時念「3 星，共 5 星」,有給就照給的念(要自己說出分數)」
  * @implements packages/design-system/src/components/Rating/rating.spec.md#A11y 預設 「- **說明**：`Field` 內自動 `aria-describedby` 接 `FieldDescription`,四種狀態都接」
  * @implements packages/design-system/src/components/Rating/rating.spec.md#邊界案例 「游標維持一般箭頭,不用禁止符號:唯讀的值本來就不能操作,不是「停用的控件」(`ds-canonical/references/hit-area-canonical.md` 滑過原則「四、其他東西滑過不變」)【AI 推導:照第四條】。」
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#A11y 預設 「傳其他角色(例:`role="menuitemcheckbox"`)時只掛 `aria-disabled`,不掛 `aria-selected`」
@@ -33,6 +33,8 @@
  * @gate-contract
  *   保證: `<Field>` 內的可編輯控件不得自帶 `id` —— 否則 FieldLabel 的 htmlFor 會指向不存在的元素,
  *         標籤與控件的關聯**沉默斷掉**(畫面正常,只有輔助技術壞掉;axe 報 label,critical)。
+ *         (0.1.0-beta.168 起控件自帶 `id` 時 Field 掛上後把標籤改指它,form-validation-contract-invariant G-own-id 量;伺服器先畫的那一版與錯誤摘要的連結仍指 Field 的 `id`,
+ *         DS 自己的範例照舊把 `id` 給 Field。)
  *   紅: 控件自帶 id 且同一個 Field 內有 FieldLabel、而 Field 自己沒有 id → 列出檔名行號並 exit 1
  *        (--selftest 以合成片段驗過會紅)。
  *   綠: 沒有這種寫法時綠;id 給 Field 的、沒有 FieldLabel 的、不在 Field 內的三種合法樣本
@@ -334,6 +336,8 @@ const BARE_CONTROLS = {
   ...SHELL_CONTROLS,
   PeoplePickerMultiple: `<PeoplePicker multiple people={PEOPLE} value={['lin']} />`,
   IconButton: `<Button iconOnly startIcon={Download} aria-label="匯出報表" />`,
+  // 上面共用的那一格沒有值,哪一種狀態都不出提示
+  DatePickerRangeFilled: `<DatePickerRange value={['2026-05-01', '2026-05-09']} />`,
 }
 const BARE_HARNESS = `${RENDER}
 import { Download } from 'lucide-react'
@@ -385,6 +389,7 @@ import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { Input } from '@/design-system/components/Input/input'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
+import { SwitchIndicatorTrack } from '@/design-system/components/Switch/switch-track'
 import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
 import { Select } from '@/design-system/components/Select/select'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
@@ -431,7 +436,7 @@ globalThis.__fieldControls = {
   ratingReadonlyDisabled: render(<Rating value={4.7} readOnly disabled aria-label="平均評分 4.7 星，共 5 星" />),
   menuItem: {
     option: render(<MenuItem selected>每日摘要</MenuItem>),
-    checkable: render(<MenuItem role="menuitemcheckbox" aria-checked switchIndicator checked selected disabled>每日摘要</MenuItem>),
+    checkable: render(<MenuItem role="menuitemcheckbox" aria-checked switchIndicator={<SwitchIndicatorTrack size="md" checked />} checked selected disabled>每日摘要</MenuItem>),
     nested: render(<MenuItem role="presentation" selected disabled>每日摘要</MenuItem>),
   },
   viewEmptyRadio: inField(<RadioGroup><RadioGroupItem value="email" label="電子郵件" /></RadioGroup>, { mode: 'view' }),
@@ -496,12 +501,12 @@ export function controlAriaProblems(cases) {
   names(cases.plain.slider, 'slider', ['欄位 最小', '欄位 最大'], '範圍滑桿(Field 內)')
   names(cases.sliderOne, 'slider', ['欄位'], '單把手滑桿(Field 內)')
   names(cases.sliderAlone, 'slider', ['最小', '最大'], '範圍滑桿(沒有任何名稱)')
-  names(cases.sliderThree, 'slider', ['第 1 個值,共 3 個', '第 2 個值,共 3 個', '第 3 個值,共 3 個'], '三把手滑桿')
+  names(cases.sliderThree, 'slider', ['第 1 個值，共 3 個', '第 2 個值，共 3 個', '第 3 個值，共 3 個'], '三把手滑桿')
   names(cases.sliderNamed, 'slider', ['價格 (1)', '價格 (2)'], '範圍滑桿(自帶 aria-label)')
-  names(cases.disabled.rating, 'img', ['欄位 3 星,共 5 星'], '停用的評分')
-  names(cases.ratingLoading, 'img', ['欄位 3 星,共 5 星'], '載入中的評分')
-  names(cases.ratingLabelled, 'img', ['欄位 3 星,共 5 星'], '停用的評分(欄位裡又自帶 aria-label)')
-  names(cases.ratingAlone, 'img', ['3 星,共 5 星'], '停用的評分(沒有任何名稱)')
+  names(cases.disabled.rating, 'img', ['欄位 3 星，共 5 星'], '停用的評分')
+  names(cases.ratingLoading, 'img', ['欄位 3 星，共 5 星'], '載入中的評分')
+  names(cases.ratingLabelled, 'img', ['欄位 3 星，共 5 星'], '停用的評分(欄位裡又自帶 aria-label)')
+  names(cases.ratingAlone, 'img', ['3 星，共 5 星'], '停用的評分(沒有任何名稱)')
   names(cases.ratingNamed, 'img', ['已超過評分期限，評分 3 星'], '停用的評分(自帶 aria-label)')
   names(cases.view.checkbox, 'img', ['欄位 是'], '純顯示的 Checkbox')
   names(cases.view.switch, 'img', ['欄位 否'], '純顯示的 Switch')
@@ -634,17 +639,17 @@ const CONTROL_MUTANTS = [
   ['可以點的評分停用時沒有禁止符號', controlMutant('components/Rating/rating.tsx', /opacity-disabled cursor-not-allowed \[&>\*\]/u, 'opacity-disabled [&>*]'), ['可以點的評分停用時的游標']],
   ['選單項換成別的角色照樣帶 aria-selected', controlMutant('components/Menu/menu-item.tsx', /const isOption = [^\n]+/u, 'const isOption = !isPresentation'), ['換成可打勾角色的選單項 的 aria-selected']],
   ['選單項自己是選項時不帶 aria-selected', controlMutant('components/Menu/menu-item.tsx', /const isOption = [^\n]+/u, 'const isOption = false'), ['自己是選項的選單項 的 aria-selected']],
-  ['Checkbox 不接錯誤與必填', controlMutant('components/Checkbox/checkbox.tsx', /const fieldStateAria: React\.AriaAttributes = \{/u, 'const fieldStateAria: React.AriaAttributes = {}; void {'),
+  ['Checkbox 不接錯誤與必填', controlMutant('components/Checkbox/checkbox.tsx', /const stateAria = fieldStateAria\([^\n]+/u, 'const stateAria = {}'),
     ['Checkbox 的 aria-invalid', 'Checkbox 的 aria-errormessage', 'Checkbox 的 aria-required', 'CheckboxGroup 的選項 的 aria-invalid', 'CheckboxGroup 的選項 的 aria-errormessage',
       '唯讀的 Checkbox 的 aria-invalid', '唯讀的 Checkbox 的 aria-errormessage', '唯讀的 Checkbox 的 aria-required']],
-  ['群組裡每個選項都標必填', controlMutant('components/Checkbox/checkbox.tsx', /fieldCtx\?\.required && !insideGroup/u, 'fieldCtx?.required'), ['CheckboxGroup 的選項 的 aria-required']],
-  ['Switch 不接錯誤與必填', controlMutant('components/Switch/switch.tsx', /const fieldStateAria: React\.AriaAttributes = \{/u, 'const fieldStateAria: React.AriaAttributes = {}; void {'),
+  ['群組裡每個選項都標必填', controlMutant('components/Checkbox/checkbox.tsx', /, !insideGroup && fieldCtx\?\.required\)/u, ')'), ['CheckboxGroup 的選項 的 aria-required']],
+  ['Switch 不接錯誤與必填', controlMutant('components/Switch/switch.tsx', /const stateAria = fieldStateAria\([^\n]+/u, 'const stateAria = {}'),
     ['Switch 的 aria-invalid', 'Switch 的 aria-errormessage', 'Switch 的 aria-required',
       '唯讀的 Switch 的 aria-invalid', '唯讀的 Switch 的 aria-errormessage', '唯讀的 Switch 的 aria-required']],
-  ['RadioGroup 不接錯誤訊息', controlMutant('components/RadioGroup/radio-group.tsx', / +aria-errormessage=\{fieldCtx\?\.invalid \? fieldCtx\.errorId : undefined\}\n/u, ''), ['RadioGroup 的 aria-errormessage']],
-  ['RadioGroup 必填照 Radix 預設的 false', controlMutant('components/RadioGroup/radio-group.tsx', / +\{\.\.\.\(fieldCtx\?\.required \? \{ 'aria-required': true \} : \{\}\)\}\n/u, ''), ['RadioGroup 的 aria-required']],
-  ['純顯示的 Checkbox 只念是 / 否', controlMutant('components/Checkbox/checkbox.tsx', /const namedByField = [^\n]+/u, 'const namedByField = false'), ['純顯示的 Checkbox 的']],
-  ['純顯示的 Switch 只念是 / 否', controlMutant('components/Switch/switch.tsx', /const namedByField = [^\n]+/u, 'const namedByField = false'), ['純顯示的 Switch 的']],
+  ['RadioGroup 不接錯誤訊息', controlMutant('components/RadioGroup/radio-group.tsx', /\{\.\.\.fieldStateAria\(fieldCtx\)\}/u, `$& {...{ 'aria-errormessage': undefined }}`), ['RadioGroup 的 aria-errormessage']],
+  ['RadioGroup 必填照 Radix 預設的 false', controlMutant('components/RadioGroup/radio-group.tsx', /\{\.\.\.fieldStateAria\(fieldCtx\)\}/u, '{...fieldStateAria(fieldCtx, false)}'), ['RadioGroup 的 aria-required']],
+  ['純顯示的 Checkbox 只念是 / 否', controlMutant('components/Checkbox/checkbox.tsx', /fieldLabelId: shouldSuppressLabel \? ownFieldLabelId : null/u, 'fieldLabelId: null'), ['純顯示的 Checkbox 的']],
+  ['純顯示的 Switch 只念是 / 否', controlMutant('components/Switch/switch.tsx', /fieldLabelId: insideField \? ownFieldLabelId : null/u, 'fieldLabelId: null'), ['純顯示的 Switch 的']],
   ['純顯示的 RadioGroup 沒有名稱', () => mutantFor(SOURCE_ROOT, 'components/RadioGroup/radio-group.tsx', (src) => {
     const out = src.replaceAll('<div aria-labelledby={labelledBy} {...restDomProps}', '<div {...restDomProps}')
     if (out === src) throw new InstrumentError('突變錨點對不到:RadioGroup 純顯示分支的 aria-labelledby')
@@ -667,8 +672,8 @@ const CONTROL_MUTANTS = [
   ['RadioGroup 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/RadioGroup/radio-group.tsx', /\(props\['aria-label'\] \? undefined : fieldCtx\?\.labelId\)/u, 'fieldCtx?.labelId'),
     ['RadioGroup(Field 內自帶 aria-label)', '唯讀的 RadioGroup(Field 內自帶 aria-label)']],
   ['CheckboxGroup 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Checkbox/checkbox-group.tsx', /props\['aria-label'\] \? undefined : fieldCtx\?\.labelId/u, 'fieldCtx?.labelId'), ['CheckboxGroup(Field 內自帶 aria-label)']],
-  ['唯讀 Checkbox 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Checkbox/checkbox.tsx', /aria-labelledby=\{identity\.labelledBy\}/u, 'aria-labelledby={fieldCtx?.labelId}'), ['唯讀的 Checkbox(Field 內自帶 aria-label)']],
-  ['唯讀 Switch 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Switch/switch.tsx', /aria-labelledby=\{identity\.labelledBy\}/u, 'aria-labelledby={fieldCtx?.labelId}'), ['唯讀的 Switch(Field 內自帶 aria-label)']],
+  ['唯讀 Checkbox 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Checkbox/checkbox.tsx', /'aria-labelledby': identity\.labelledBy/u, `'aria-labelledby': fieldCtx?.labelId`), ['唯讀的 Checkbox(Field 內自帶 aria-label)']],
+  ['唯讀 Switch 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Switch/switch.tsx', /'aria-labelledby': identity\.labelledBy/u, `'aria-labelledby': fieldCtx?.labelId`), ['唯讀的 Switch(Field 內自帶 aria-label)']],
   ['選人欄位的唯讀 / 停用外框沒接欄位標籤', controlMutant('components/PeoplePicker/people-picker.tsx', / +aria-labelledby=\{labelledBy\}\n/u, ''), ['選人欄位 readonly(Field 內)', '選人欄位 disabled(Field 內)']],
   ['選人欄位沒有名字也掛群組', controlMutant('components/PeoplePicker/people-picker.tsx', /role=\{ariaLabel \|\| labelledBy \? 'group' : undefined\}/u, 'role="group"'), ['選人欄位 readonly(沒有名字)', '選人欄位 disabled(沒有名字)']],
   ['日期區間的說明與錯誤不接在端點鈕上', controlMutant('components/DatePicker/date-picker.tsx', /const endDescribedBy = [^\n]+/u, 'const endDescribedBy = undefined'), ['日期區間 的端點鈕', '出錯的日期區間 的端點鈕']],
@@ -676,7 +681,7 @@ const CONTROL_MUTANTS = [
   ['日期區間沒有名字也掛群組', controlMutant('components/DatePicker/date-picker.tsx', /role=\{props\['aria-label'\] \|\| labelledBy \? 'group' : undefined\}/u, 'role="group"'), ['日期區間(沒有名字)']],
   ['日期區間的外框照舊掛必填', controlMutant('components/DatePicker/date-picker.tsx', /( +)role=\{props\['aria-label'\] \|\| labelledBy \? 'group' : undefined\}\n +aria-labelledby=\{labelledBy\}\n/u, '$&$1aria-required={fieldCtx?.required || undefined}\n'), ['日期區間的外框 的 aria-required']],
   ['格子錯誤訊息的 id 沒帶這張表的前綴', controlMutant('components/DataTable/data-table.tsx', /`\$\{base\}err-/u, '`cell-err-'), ['同頁兩張表的格子錯誤']],
-  ['唯讀半選輸出成否', controlMutant('components/Checkbox/checkbox.tsx', /aria-checked=\{resolvedChecked === 'indeterminate' \? 'mixed' : resolvedChecked\}/u, 'aria-checked={resolvedChecked === true}'), ['唯讀半選']],
+  ['唯讀半選輸出成否', controlMutant('components/SelectionControl/boolean-value.tsx', /'aria-checked': checked === 'indeterminate' \? 'mixed' : checked/u, `'aria-checked': checked === true`), ['唯讀半選']],
 ]
 
 const FIELD_TSX = 'components/Field/field.tsx'
@@ -687,7 +692,7 @@ const ACTION_MUTANTS = [
   ['拿掉 whitespace-nowrap', () => mutantFor(SOURCE_ROOT, FIELD_TSX, (src) => replaceOnce(src, ACTION_CLASS_LINE, "'inline-flex shrink-0 font-medium rounded-md select-none'")), 'whitespace-nowrap'],
   ['動作加上下內距', () => mutantFor(SOURCE_ROOT, FIELD_TSX, (src) => replaceOnce(src, ACTION_CLASS_LINE, "'inline-flex shrink-0 whitespace-nowrap font-medium rounded-md select-none py-1'")), '撐高標籤行'],
   ['停用不跟 Field', () => mutantFor(SOURCE_ROOT, FIELD_TSX, (src) => replaceOnce(src, /const disabled = Boolean\(disabledProp\) \|\| \(ctx\?\.disabled \?\? false\)/u, 'const disabled = Boolean(disabledProp)')), '沒有跟著停用'],
-  ['沒有 FieldLabel 照畫(標籤行以外的位置)', () => mutantFor(SOURCE_ROOT, FIELD_TSX, (src) => replaceOnce(src, /\{labelArea\}\n(\s*)\{controlArea\}/u, '{labelArea}\n$1{labelNodes.length === 0 && labelActionNodes}\n$1{controlArea}')), '沒有 FieldLabel'],
+  ['沒有 FieldLabel 照畫(標籤行以外的位置)', () => mutantFor(SOURCE_ROOT, FIELD_TSX, (src) => replaceOnce(src, /\{labelArea\}\n(\s*)\{isHorizontal /u, '{labelArea}\n$1{labelNodes.length === 0 && labelActionNodes}\n$1{isHorizontal ')), '沒有 FieldLabel'],
 ]
 const SCAN_ROOTS = ['packages/design-system/src', 'apps']
 // Field 家族的可編輯控件(field-controls.spec.md「4 Field control」)
@@ -813,12 +818,16 @@ if (SELFTEST) {
     bareMutate.assertApplied()
     const bareCurrent = await renderedBareProblems()
     for (const p of bareCurrent) console.error(`   現行:${p}`)
-    const bareExpected = ['Input edit', 'Input readonly', 'Input disabled', 'Select edit', 'Combobox edit', 'PeoplePicker readonly', 'PeoplePickerMultiple edit', 'IconButton edit']
+    // 輸入框的編輯、唯讀、停用(BL-1407)、單人欄位的唯讀、停用(BL-1433)、日期區間的編輯、唯讀、停用(BL-1432)、單選的編輯(BL-1450)量到值放不下才掛提示,第一次畫沒有 —— 又變成每一個都包一層時,下面那一條會紅;純顯示的那段字照舊一直有(單選的唯讀、停用也是)
+    const bareExpected = ['Input view', 'Select view', 'Combobox edit', 'PeoplePicker view', 'PeoplePickerMultiple edit', 'IconButton edit', 'DatePickerRangeFilled view']
+    const bareInput = bareMutant.filter((p) => /^\(八\)(?:(?:Input|DatePickerRangeFilled) (?:edit|readonly|disabled)|PeoplePicker (?:readonly|disabled)|Select edit):/u.test(p))
+    for (const p of bareInput) console.error(`   突變下不該紅的格:${p}`)
     const bareMissed = bareExpected.filter((key) => !bareMutant.some((p) => p.startsWith(`(八)${key}:`) && p.includes('丟錯')))
     if (bareMissed.length) console.error(`   突變下沒紅的格:${bareMissed.join(' / ')}`)
     results.push(
       ['(八)現行原始碼必綠', bareCurrent.length === 0],
       [`(八)突變「沒有 Provider 就讓 Radix 丟錯」必紅在 ${bareExpected.join(' / ')}`, bareMissed.length === 0],
+      ['(八)同一個突變,輸入框與日期區間的編輯、唯讀、停用、單人欄位的唯讀、停用、單選的編輯不紅(第一次畫沒有掛提示)', bareInput.length === 0],
     )
     const controlCurrent = await renderedControlProblems()
     for (const p of controlCurrent) console.error(`   現行:${p}`)

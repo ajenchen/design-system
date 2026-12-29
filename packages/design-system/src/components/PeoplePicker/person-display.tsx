@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useFieldEmptyDisplay } from '@/design-system/components/Field/field-context'
@@ -11,14 +12,13 @@ import { useTableIsScrolling } from '@/design-system/components/Field/field-cont
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { focusTargetOutside } from '@/design-system/lib/focus-after-trigger'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import {
-  getAvatarStackVisibleCount,
-  measureStackAvailablePx,
-  stackObserveTarget,
-  type StackChromeCache,
+  stackRoom,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
+import { enterRoom, joinRoom, type RoomEntry } from '@/design-system/lib/hug-room'
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -186,7 +186,7 @@ function PersonAvatar({
 //(型別守門的對照組:people-picker.stories.tsx 檔尾的 @ts-expect-error)。移除那一位走選單取消勾選 / 關鍵字空白時的 Backspace / clearable。
 // 2026-08-02 ccf83b24 曾在這裡加 `onRemove`(× 疊在頭像上),起因是「移除焦點接力」範例想一路按 × 按到最後一人;規格 §C / §E 沒同步、沒有閘,
 // 於是多人只選 1 位滑過頭像出 ×、單人欄位沒有(user 2026-11-30 截圖)。剩 1 人時焦點照「下一個 → 上一個 → 欄位」接回欄位(collection-removal-focus.ts)。
-function PersonDisplay({ value, size = 'md', disabled = false, nameYielded = false }: {
+function PersonDisplay({ value, size = 'md', disabled = false, nameYielded = false, tipByField = false }: {
   value?: PersonValue | null; size?: 'sm' | 'md' | 'lg'; /** 見 PersonAvatar.disabled jsDoc(抑制 hoverCard + dim) */ disabled?: boolean
   /**
    * @internal PeoplePicker 多人只選 1 位 × 欄位內搜尋框開著時用(people-picker.spec.md §C open + inline-search 列,2026-10-07 待辦總帳 K4):
@@ -194,6 +194,8 @@ function PersonDisplay({ value, size = 'md', disabled = false, nameYielded = fal
    * 所以接在後面的搜尋框剛好從原本名字的那條線開始(打開前後字不跳位);整顆不撐滿(不帶 `w-full`),搜尋框才排得進同一列。
    */
   nameYielded?: boolean
+  /** @internal 欄位唯讀、停用:全名由外框出(people-picker.tsx `sole`),名字自己不掛提示 */
+  tipByField?: boolean
 }) {
 const emptyDisplay = useFieldEmptyDisplay()
   if (!value) return <span className="text-foreground">{emptyDisplay}</span>
@@ -207,7 +209,7 @@ const emptyDisplay = useFieldEmptyDisplay()
   return (
     <span className={cn('flex items-start gap-2 min-w-0', !nameYielded && 'w-full')}>
       <ItemPrefix><PersonAvatar person={person} size={size} disabled={disabled} /></ItemPrefix>
-      {nameYielded ? <span aria-hidden className="w-0" /> : <TruncatedText display="block" className="flex-1">{person.name}</TruncatedText>}
+      {nameYielded ? <span aria-hidden className="w-0" /> : tipByField ? <span className="block flex-1 min-w-0 truncate">{person.name}</span> : <TruncatedText display="block" className="flex-1">{person.name}</TruncatedText>}
     </span>
   )
 }
@@ -221,6 +223,9 @@ PersonDisplay.displayName = 'PersonDisplay'
 // people-picker.spec.md §D row 1)。
 // 溢出時顯示 +N 指示器,hover 出 tooltip 列出溢出的人(avatar + 人名)。
 
+/** 這疊頭像裡進得了 Tab 序的(每個頭像一個,最後是「+N」) */
+const focusStopsOf = (stack: HTMLElement) => Array.from(stack.querySelectorAll<HTMLElement>('[tabindex="0"]'))
+
 function MultiPersonDisplay({
   value,
   size = 'md',
@@ -228,108 +233,59 @@ function MultiPersonDisplay({
   measured = false,
   onRemove,
   disabled = false,
+  tipByField,
 }: {
   value?: PersonValue[] | null
   size?: 'sm' | 'md' | 'lg'
   /** 最多顯示幾個 avatar(不含 +N),預設 3。`measured=true` 時忽略此 prop(改 container width 算)*/
   max?: number
   /**
-   * 2026-05-15 codex Round 5 C+ SSOT fix:`measured=true` 啟動 container-width 量測(取代 hardcode `max ?? 3`)
-   * → view + edit stack 同 algorithm(同 cell width → 同 overflow 判斷),不再 view 用固定 3 vs edit
-   * 用 useOverflowCount。對齊 field-controls.spec.md「共享 contract」(a) 4-mode 共享 renderer contract + user round 3
-   * verbatim「同空間兩判斷點」SSOT directive。預設 false:不在格子裡(寬度不固定)時照 `max ?? 3` 顯示幾顆。
+   * `true` = 照分到的寬露幾顆,跟編輯同一支(./avatar-stack-overflow.ts;field-controls.spec.md「共享 contract」(a),2026-05-15 user verbatim「同空間兩判斷點」)。
+   * 預設 `false`:寬度不固定的地方,照 `max ?? 3` 顯示幾顆。
    */
   measured?: boolean
   /** 傳入時啟用 dismiss(edit mode),callback 接收被移除的 person。只剩 1 人時降階成單人顯示、沒有 ×(people-picker.spec.md §C / §E) */
   onRemove?: (person: PersonValue) => void
   /** 見 PersonAvatar.disabled jsDoc(抑制全 stack ProfileCard hoverCard + avatar dim) */
   disabled?: boolean
+  /** @internal 只剩 1 人時照單人,見 PersonDisplay */
+  tipByField?: boolean
 }) {
   const emptyDisplay = useFieldEmptyDisplay()
   // 2026-07-05 D3 P1 修(React #310 家族):3 hooks 原在 empty early return 之後 — value 非空↔空
   // 切換時 hook 數 0↔3 變動必 crash(現靠 consumer 三元切換 element type 偶然避開)。hoist 到 return 前。
-  // 2026-05-15 Bug 3 fix(Claude+Codex Step 5 比稿 consensus):消費 shared `avatar-stack-overflow`
-  // primitive。原 inline canvas-based formula 是 dual-implementation 違反 user SSOT「同 cell width 同
-  // overflow 判斷」(edit path 用 Combobox useOverflowCount DOM offsetWidth / view path 用 inline
-  // canvas;以上是 2026-05-15 當時 —— useOverflowCount 2026-10-13 起住 ../OverflowIndicator/overflow-tag-list.tsx、量 getBoundingClientRect)。**抽 primitive 統一**:view + edit 共用 `getAvatarStackVisibleCount` formula。
-  // SSOT in `./avatar-stack-overflow.ts`,M14 mechanical guard 防 future drift。
+  // 露幾顆由 ./avatar-stack-overflow.ts 算,編輯同一支
   const containerRef = React.useRef<HTMLSpanElement>(null)
   const [measuredCount, setMeasuredCount] = React.useState<number | null>(null)
-  /** 重算可見數那一刻,焦點在這疊頭像裡 */
-  const heldFocus = React.useRef(false)
-  React.useLayoutEffect(() => {
-    if (!measured || !value || value.length === 0) return
-    const el = containerRef.current
-    if (!el) return
-    // **2026-09-06 修:量測對象必須是「被分配到的空間」,不是「自己畫多寬」**。
-    //
-    // 原本 `ro.observe(el)` + `availablePx: el.clientWidth` 量的是 stack 自己 —— 它是
-    // `inline-flex`(收縮到內容),clientWidth 等於「目前畫了幾顆圓」,不是儲存格還剩多少。
-    // 於是量測與佈局互為因果,形成單向棘輪:少畫一顆 → 量到更窄 → 再少畫一顆;而
-    // 「1 顆 avatar + 1 顆 +N」本身是這條公式的穩定不動點(2 slots ⇒ visible = 1),
-    // 空間還回來也**永遠回不去**。線上實測 grpW=46 / cellW=180 即此循環的證據 ——
-    // 這就是「明明還有空間卻顯示成溢出、重整才會好」的真因(main 上同樣有,非本次改壞)。
-    //
-    // 三個 `measured` 消費點(people-picker.tsx#PeoplePicker 裡三處 `<MultiPersonDisplay … measured`)的父層分別是
-    // `flex w-full min-w-0` 與 `flex-1 min-w-0`,寬度由外層決定、**不受本元件內容影響**,
-    // 量它才是 `getAvatarStackVisibleCount` jsdoc 講的 availablePx。
-    const box = el.parentElement ?? el
-    // **2026-09-07(B1)修:`width='hug'` 下量父層還是會自我回饋。**
-    //
-    // hug 的 field wrapper 是 `w-fit max-w-full`(field-wrapper.tsx#fieldWrapperStyles)—— 它的寬度
-    // **就是內容決定的**,所以裡面那層 `flex-1 min-w-0` 也跟著內容縮:少畫一顆 →
-    // 父層變窄 → 再少畫一顆,棘輪只是往上搬了一層,沒有被拆掉。
-    //
-    // 拆法是找一個**不隨內容變**的量。欄位的「外框開銷」(左右 padding、邊框、同排的
-    // chevron / 清除鈕 / gap)跟畫幾顆頭像無關,所以:
-    //     可用寬 = 容器內容寬 − 外框開銷
-    //     外框開銷 = wrapper 現在的寬 − 這個 slot 現在的寬
-    // 兩個減數都在同一幀量,內容多寡同時影響兩者、相減後抵消 → 迴圈斷掉。
-    //
-    // 只有依內容寬走這條;填滿寬、固定寬與沒有 field wrapper 的用法(people-picker.tsx#PeoplePicker 顯示態根節點那個
-    // `flex w-full min-w-0`)直接量父層 —— 那時父層的寬由外層決定,而容器裡的內距與同排的東西已經扣好。
-    // 2026-10-28:這段量法搬進 `avatar-stack-overflow.ts` `measureStackAvailablePx`,編輯態(people-picker.tsx)同一支
-    //(編輯態原本量自己那一格,依內容寬時同一個棘輪,r-F3 缺陷 K)。
-    // 觀察對象在每一格都有一個,所以欄寬重分配、捲軸出現消失、列重掛,都會讓畫面上
-    // 每一個 reviewers 儲存格同時收到通知。若每次通知都重量一遍外框開銷,就是
-    // 「一次欄寬變動 × 視窗內幾十格 × 每格三次強制版面」。CPU 剖析(dpr2 + CPU×6)量到
-    // 這支回呼 self time 102.7ms,而 main 前 15 名裡根本沒有它。
-    //
-    // 外框開銷(field 的 padding / border / 其他 slot)**不隨欄寬改變**,量一次就夠;
-    // 真的變了(換密度、清除鈕出現)會重掛節點或讓下面的寬度判斷落到 <= 0,屆時自然重量。
-    // 寬度沒變就直接返回,連 getAvatarStackVisibleCount 與 setState 都不必跑。
-    const chrome: StackChromeCache = { chromePx: null }
-    let lastAvailable = -1
-    const calc = () => {
-      // 版面還沒好(story 切換過渡、display:none、圖未載入)→ 0:不量外框開銷、不快取垃圾值,下次回呼再量
-      const availablePx = measureStackAvailablePx(box, chrome)
-      // (用 0 去算會鎖進收縮態且不再復原。)
-      if (availablePx <= 0) { lastAvailable = -1; return }
-      // 寬度沒變就不必再跑分配計算與 setState(觀察對象是儲存格父層,一次欄寬變動會同時
-      // 喚醒畫面上每一格)。
-      if (availablePx === lastAvailable) return
-      lastAvailable = availablePx
-      const visible = getAvatarStackVisibleCount({
-        availablePx,
-        total: value.length,
-        avatarPx: AVATAR_STACK_AVATAR_PX[size],
-      })
-      heldFocus.current = el.contains(document.activeElement)
+  /** 重算可見數那一刻,焦點在這疊頭像裡的哪裡:在「+N」上 = 前面有幾個停點(放回來的從這一個起);在頭像上 = -1;不在裡面 = null */
+  const heldFocus = React.useRef<number | null>(null)
+  const stackId = React.useId(), stacks = measured && !!value && value.length > 1 // 只有一個人時不畫堆疊
+  // **2026-09-06 修:量測對象必須是「被分配到的空間」,不是「自己畫多寬」**。
+  // 原本量的是 stack 自己 —— 它是 `inline-flex`(收縮到內容),寬等於「目前畫了幾顆圓」,不是儲存格還剩多少。於是量測與佈局互為因果,形成單向棘輪:
+  // 少畫一顆 → 量到更窄 → 再少畫一顆;而「1 顆 avatar + 1 顆 +N」本身是這條公式的穩定不動點,空間還回來也**永遠回不去**
+  //(線上實測 grpW=46 / cellW=180;「明明還有空間卻顯示成溢出、重整才會好」的真因)。
+  // 所以量父層:三個 `measured` 消費點(people-picker.tsx#PeoplePicker 裡三處 `<MultiPersonDisplay … measured`)的父層就是分到的那一格。
+  // 外層的寬反過來由內容決定時(依內容寬、浮層裡的表單),這一疊跟外層要的永遠是全部露出來多寬(lib/hug-room.ts;2026-09-07 B1)
+  const stackOf = React.useCallback((el: HTMLElement): RoomEntry | undefined => el.parentElement && value ? stackRoom({
+    slot: el.parentElement, stack: el, total: value.length, avatarPx: AVATAR_STACK_AVATAR_PX[size],
+    show: (visible) => {
+      const active = document.activeElement
+      heldFocus.current = !el.contains(active) ? null : active?.matches('[data-overflow-indicator]') ? focusStopsOf(el).length - 1 : -1
       setMeasuredCount(visible)
-    }
-    calc()
-    // 觀察對象也要是不隨內容變的那個 —— hug 下 wrapper 自己會跟著內容縮,
-    // 只觀察它等於在觀察自己的輸出。
-    const ro = new ResizeObserver(calc)
-    const containingBlock = stackObserveTarget(box)
-    ro.observe(containingBlock)
-    return () => ro.disconnect()
-  }, [measured, size, value])
+    },
+  }) : undefined, [size, value])
+  // 掛上時在 insertion effect 登記,第一個跑到的 layout effect 替大家一起算(lib/hug-room.ts `joinRoom`)
+  React.useInsertionEffect(() => (stacks ? joinRoom(stackId, stackOf) : undefined), [stackId, stacks, stackOf])
+  useLayoutEffect(() => (stacks && containerRef.current ? enterRoom(containerRef.current, stackId, stackOf) : undefined), [stackId, stacks, stackOf])
 
-  // 握著焦點的那一個頭像被收進「+N」(卸載)→ 焦點交給「+N」,不掉到 body
-  React.useLayoutEffect(() => {
-    if (heldFocus.current && document.activeElement === document.body) Array.from(containerRef.current?.querySelectorAll<HTMLElement>('[tabindex="0"]') ?? []).pop()?.focus({ preventScroll: true })
-    heldFocus.current = false
+  // 握著焦點的那一個卸載了 → 焦點交給接替它的那一個,不掉到 body:頭像被收進「+N」→「+N」(最後一個停點);「+N」不見了 → 這次放回來的第一個
+  useLayoutEffect(() => {
+    const held = heldFocus.current
+    heldFocus.current = null
+    const el = containerRef.current
+    if (held === null || !el || document.activeElement !== document.body) return
+    const stops = focusStopsOf(el)
+    ;(stops[held] ?? stops[stops.length - 1] ?? focusTargetOutside(el))?.focus({ preventScroll: true })
   }, [measuredCount])
 
   if (!value || value.length === 0) return <span className="text-foreground">{emptyDisplay}</span>
@@ -342,7 +298,7 @@ function MultiPersonDisplay({
 
   // 只剩 1 人:回退到單人顯示(頭像 + 名字),**連同單人的互動**——沒有移除 ×,傳了 onRemove 也一樣(people-picker.spec.md §C / §E;BL-098)
   if (people.length === 1) {
-    return <PersonDisplay value={value[0]} size={size} disabled={disabled} />
+    return <PersonDisplay value={value[0]} size={size} disabled={disabled} tipByField={tipByField} />
   }
 
   // 2026-05-14 item-anatomy SSOT fix(per codex+Layer A 共識):outer items-start + avatar stack
@@ -354,7 +310,7 @@ function MultiPersonDisplay({
   // (比錨線高的東西置中、不撐高那一列,description-list.spec.md「標籤與值的對齊」;寫法同 LinkInput 連結的 `align-top`)。
   // 父層是 flex / grid 時 vertical-align 不起作用,其他呼叫處不變。
   return (
-    <span ref={containerRef} className="inline-flex items-start min-w-0 align-top">
+    <span ref={containerRef} data-stack-id={stacks ? stackId : undefined} className="inline-flex items-start min-w-0 align-top">
       <ItemPrefix className="!justify-start"><span className={cn('inline-flex items-center min-w-0', AVATAR_STACK_CLASS)}>
       {visible.map((person, i) => {
         // **2026-05-07 v15.11 Bug D 升級 SSOT**:visible avatar 也支援 inline dismiss
@@ -368,6 +324,7 @@ function MultiPersonDisplay({
               person={person}
               size={size}
               stacked
+              dismissCutout={!!handleDismiss}
               disabled={disabled}
             />
             {handleDismiss && <AvatarDismissOverlay onRemove={handleDismiss} label={person.name} />}
@@ -416,13 +373,14 @@ MultiPersonDisplay.displayName = 'MultiPersonDisplay'
 // ── AvatarDismissOverlay ────────────────────────────────────────────────────
 // SSOT for「person avatar overlay dismiss」(2026-05-07 v15.12;原標「user confirmed」,查無 user 原話 → AI 推導)。
 //
-// **Visual canonical**(跟同一排的「+N」同一組灰):
+// **Visual canonical**(反相配色,跟 Tag / Avatar 的中性實心款同一組):
 //   - **12×12 圓**(固定,不隨 field size 變)
-//   - **內層圓 `--secondary`**,hover → `--secondary-hover`(下一階,color.spec.md「Hover 換色配對總則」);淺 #F0F0F0→#E8E8E8、深約 #3A3A3A→#404040。
-//     **外層墊 `--surface-raised`**:× 有一截壓在隔壁頭像的照片上,半透明的灰會透出照片。
-//   - **text-foreground**(深 ×;深色主題自動變淺)。user 2026-12-23 要求試「灰底黑字的版本」、底「可能可以選淺一點的」、「灰底還是維持一樣的面積，但看x需不需要調小」,
-//     看過對照表與圖解後在那一頁回「照你建議」= 這一組。沿革:0.1.0-beta.161 以前中灰底白 ×(淺色看不清楚);162 到 167 中灰底深 ×
-//     (AI 把只講類別色的「實心底字色原則」套過來,沒問過 user;深色看不清楚)。要再換 = 產品 / UI / UX 決策,先問 user。
+//   - **外層:中性實心底的實色版 `--color-neutral-9-opaque` 配 `--inverse-fg`** —— 淺色主題深底白 ×,深色主題自動對調(color.spec.md「`--inverse-*` namespace」)。
+//     用實色版:× 疊在頭像邊緣上,淺色的 `--color-neutral-9` 是 85% 的黑,底下的東西會混進來。
+//   - **內層:平常透明,滑過 `--inverse-neutral-hover`、按住 `--inverse-neutral-active`**(同檔「現有配對一覽」反相底上的透明子元素);是半透明的,所以要另一層疊在實心底上。
+//     × 凸到右邊那一項身上的那一截,由那一項讓開(avatar.tsx `AVATAR_STACK_PREV_DISMISS_CLASS`,2026-12-26)。
+//   - 沿革:0.1.0-beta.161 以前中灰底白 ×;162 到 167 中灰底深 ×(AI 改的,沒問過 user);2026-12-23 改淺灰底深 ×;2026-12-26 改成現在這組 ——
+//     user 看前後圖問 × 的配色「如果跟solid toast 那個黑底配白字的樣子如何？」、「如果合理可以直接改」。要再換 = 產品 / UI / UX 決策,先問 user。
 //   - **X icon size=10 strokeWidth=3**(比 12 的底小一圈,四周各留 1px;粗細規則 SSOT →
 //     packages/design-system/ds-canonical/references/ui-dev-rules.md「小尺寸 icon stroke 補償」)
 //   - **位置 `absolute 「-top-px」 -right-1`**(top -1px / right -4px,右緣凸出 avatar 外 4px —
@@ -453,11 +411,11 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
         'inline-flex items-center justify-center',
         // **12×12,與底下頭像之間的縫是從頭像上挖出來的**(Avatar `dismissCutout`,由 PersonAvatarTag 傳;2026-09-26 待辦總帳 N49):
         // 此前是 `[box-shadow:0 0 0 2px var(--surface)]` 畫一圈當縫,深色 `--surface` 半透明 → 在頁面 / 卡片 / 滑過列上各是一圈錯色;
-        // 挖空露出真正的底,不需要知道底色(同 avatar.tsx 狀態圓點 / 計數徽章 / 頭像堆疊)。
+        // 挖空露出真正的底,不需要知道底色(同 avatar.tsx 狀態圓點 / 計數徽章 / 頭像堆疊);右邊那一項挖同一個圓(`AVATAR_STACK_PREV_DISMISS_CLASS`)。
         // 聚焦時的藍框由全域 `:focus-visible` 外描邊畫,不再與白環搶同一個 box-shadow 屬性。
         'rounded-full',
         // 配色見上方「Visual canonical」
-        'group/dismiss bg-surface-raised text-foreground',
+        'group/dismiss bg-[var(--color-neutral-9-opaque)] text-inverse-fg', // @primitive-color-allow: 反相底的實色版,color.spec.md「`--inverse-*` namespace」有登記這顆移除鈕
         // a11y(codex P1 fix):opacity 而非 display:none — element 在 DOM/tab-order,
         // keyboard 可達。滑過頭像,或鍵盤焦點在頭像群組裡(`:focus-visible`)時出現 ——
         // 用 has-[:focus-visible] 不用 focus-within:滑鼠點過頭像(打開名片)也會讓 focus-within 成立,
@@ -471,7 +429,7 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
         // 瞬間出現,不寫 transition-opacity(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 延伸到滑過才出現的按鈕,待辦總帳 L9 / N4(3))。
       ].join(' ')}
     >
-      <span className="inline-flex size-full items-center justify-center rounded-full bg-secondary group-hover/dismiss:bg-secondary-hover">
+      <span className="inline-flex size-full items-center justify-center rounded-full group-hover/dismiss:bg-inverse-neutral-hover group-active/dismiss:bg-inverse-neutral-active">
         <X size={10} strokeWidth={3} aria-hidden />
       </span>
     </button>

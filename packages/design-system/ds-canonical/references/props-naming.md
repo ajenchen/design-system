@@ -176,7 +176,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
 公開參數要**一個** DOM 元素時,值是**元素本身**(`HTMLElement | null`;呼叫端用 state 接 ref,元素掛上後才有、換了會重跑);要的是**好幾個**元素時,值是回傳元素陣列的函式(`() => Element[]`),名字用複數。名字照它被拿去做什麼分兩種:
 
 - **東西渲染進去的宿主** → `container` / `<用途>Container`:`useDragAccessibility` 的 `container`、Dialog / Sheet / AppShell / FileViewer 的 `portalContainer`、並存遮罩的 `maskContainer`。
-- **被標記或特別對待的元素** → `<用途>Element(s)`:Dialog / FileViewer / AgentPanel 的 `persistentElements`(好幾個,所以是函式)、SortableList 的 `escapeLayerElement`(拖曳中 `Esc` 只取消拖曳的範圍;對照見 `../../src/components/SortableList/sortable-list.spec.md`「命名」表)。
+- **被標記或特別對待的元素** → `<用途>Element(s)`:Dialog / FileViewer / AgentPanel 的 `persistentElements`(好幾個,所以是函式)。
 
 ## 整頁主題(2026-12-08 登記,0.1.0-beta.162,BL-358)
 

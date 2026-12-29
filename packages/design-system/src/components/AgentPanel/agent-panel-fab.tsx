@@ -34,14 +34,18 @@
  * - 減動作:光圈屬常駐位移 loop → prefers-reduced-motion 全停(標誌內部自回靜止)。
  */
 import * as React from 'react'
+import { giveBack } from '@/design-system/lib/overlay-focus-return'
+import { useControllable } from '@/design-system/hooks/use-controllable'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cn } from '@/lib/utils'
 import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/design-system/components/ContextMenu/context-menu'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { focusWithoutTooltip, Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { ArrowLeftFromLine, ArrowRightToLine } from 'lucide-react'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
-import { ESCAPE_PASS_PROPS } from '@/design-system/lib/overlay-escape'
+import { ESCAPE_PASS_PROPS, holdEscapeForDrag } from '@/design-system/lib/overlay-escape'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { AgentPanelDockContext, type AgentPanelDockLink } from './agent-panel-dock-context'
@@ -49,16 +53,11 @@ import {
   AGENT_BRAND,
   AgentLogo,
   type AgentLogoState,
-  BREATH_DUR,
-  RIPPLE_KEYTIMES,
-  RIPPLE_SPLINES,
-  SETTLE,
+  RippleOut,
   useBeginAnimationsOnMount,
   usePrefersReducedMotion,
 } from './agent-panel-logo'
 
-/** 靜止空拍段(值不變)。 */
-const HOLD = '0 0 1 1'
 /** 環向漸層(同 AgentLogo 兩緞帶代表色;藍在左下 = 220° 起點)。 */
 const RING_GRADIENT = `conic-gradient(from 220deg, ${AGENT_BRAND.blue}, ${AGENT_BRAND.purple}, ${AGENT_BRAND.blue})`
 
@@ -109,28 +108,7 @@ function FabGlow() {
               strokeWidth="2.5"
               opacity="0"
             >
-              <animate
-                attributeName="r"
-                values="21;21;27;27"
-                keyTimes={RIPPLE_KEYTIMES}
-                dur={BREATH_DUR}
-                begin="indefinite"
-                data-begin-on-mount=""
-                repeatCount="indefinite"
-                calcMode="spline"
-                keySplines={`${HOLD};${SETTLE};${HOLD}`}
-              />
-              <animate
-                attributeName="opacity"
-                values="0;.35;0;0"
-                keyTimes={RIPPLE_KEYTIMES}
-                dur={BREATH_DUR}
-                begin="indefinite"
-                data-begin-on-mount=""
-                repeatCount="indefinite"
-                calcMode="spline"
-                keySplines={RIPPLE_SPLINES}
-              />
+              <RippleOut r="21;21;27;27" opacity="0;.35;0;0" />
             </circle>
           </svg>
   )
@@ -401,12 +379,12 @@ function useSnapDrag(opts: {
     const onMove = (ev: PointerEvent) => {
       const d = dragRef.current
       if (!d || ev.pointerId !== d.pointerId) return
-      // Esc 取消後**不再更新預覽**:`onKey` 只設 `cancelled` 並清掉預覽,刻意不拆監聽(手指還按著,
+      // Esc 取消後**不再更新預覽**:`onEscape` 只設 `cancelled` 並清掉預覽,刻意不拆監聽(手指還按著,
       // 要等真正放開才結束)。少了這一行的話,下一個 pointermove 就會無條件重畫預覽鈕與右緣帶,
       // 使用者看到的是「按了 Esc 卻只安靜一瞬間」(2026-09-04 稽核抓到)。
       if (d.cancelled) return
       if (!d.moved && Math.hypot(ev.clientX - d.startX, ev.clientY - d.startY) < DRAG_THRESHOLD) return
-      d.moved = true
+      if (!d.moved) { d.moved = true; release = holdEscapeForDrag(onEscape) }
       // 指標的 x 夾在舞台內再判磁吸區(2026-09-04 user 抓到):
       // 右緣帶的矩形右界就是舞台右緣,而指標**可以**跑到視窗外(拖曳有 pointer capture,
       // `clientX` 不受視窗邊界限制)。夾之前,「拖過頭」= 落在帶的右邊 = 判定不在帶內 → 放開飛回家,
@@ -436,7 +414,7 @@ function useSnapDrag(opts: {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onCancel)
-      window.removeEventListener('keydown', onKey)
+      release()
       try {
         target.releasePointerCapture(e.pointerId)
       } catch {
@@ -470,11 +448,10 @@ function useSnapDrag(opts: {
       if (moved) swallowNextClick()
     }
     // Esc = 取消拖曳、回原位;但**不拆監聽** —— 使用者手指還按著,要等真正放開才結束(否則那個 click 會漏出去開面板)。
-    const onKey = (ev: KeyboardEvent) => {
-      const d = dragRef.current
-      if (ev.key !== 'Escape' || !d?.moved || d.cancelled) return
-      ev.preventDefault()
-      d.cancelled = true
+    let release = () => {}
+    const onEscape = () => {
+      release()
+      if (dragRef.current) dragRef.current.cancelled = true
       setDrag(null)
     }
     dragRef.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, moved: false, cancelled: false, zone: null, last: null }
@@ -482,7 +459,6 @@ function useSnapDrag(opts: {
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
     window.addEventListener('pointercancel', onCancel)
-    window.addEventListener('keydown', onKey)
   }
   const onClickCapture = (e: React.MouseEvent<HTMLButtonElement>) => {
     // 鍵盤 Enter / Space 合成的 click 是 detail 0:拖完面板仍要能用鍵盤打開,永遠放行。
@@ -536,15 +512,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
   ) => {
     const reduced = usePrefersReducedMotion()
     const { t } = useI18n()
-    const [uncontrolled, setUncontrolled] = React.useState<AgentFabPlacement>(defaultPlacement)
-    const placement = placementProp ?? uncontrolled
-    const setPlacement = React.useCallback(
-      (next: AgentFabPlacement) => {
-        if (placementProp === undefined) setUncontrolled(next)
-        onPlacementChange?.(next)
-      },
-      [placementProp, onPlacementChange],
-    )
+    const [placement, setPlacement] = useControllable({ value: placementProp ?? undefined, defaultValue: defaultPlacement, onChange: onPlacementChange })
     const shellRef = React.useRef<HTMLDivElement | null>(null)
     const buttonRef = React.useRef<HTMLButtonElement | null>(null)
     React.useImperativeHandle(ref, () => shellRef.current as HTMLDivElement)
@@ -553,12 +521,11 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
     const [size, setSize] = React.useState({ w: 0, h: 0 })
     // 被動 reflow(拖視窗邊界)期間關掉位置過渡,否則鈕會以 250ms 緩動一路拖尾追在角落後面。
     const [reflowing, setReflowing] = React.useState(false)
-    React.useLayoutEffect(() => {
-      let ro: ResizeObserver | null = null
-      let retry: ResizeObserver | null = null
-      let reflowTimer = 0
+    useLayoutEffect(() => {
+      if (typeof ResizeObserver === 'undefined') return
+      let ro: ResizeObserver | null = null, retry: ResizeObserver | null = null, reflowTimer = 0, frame = 0
       let first = true
-      const attach = () => {
+      const attach = (late = false) => {
         const el = host()
         if (!el) return false
         const update = () => {
@@ -572,22 +539,22 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
         }
         update()
         ro = new ResizeObserver(update)
-        ro.observe(el)
+        // 重試是在尺寸通知裡:舞台比殼淺,當場開始看會往頁面丟「ResizeObserver loop」錯誤 → 下一格才開始(同 `agent-panel.tsx` 的 `measure`)
+        if (late) frame = requestAnimationFrame(() => ro?.observe(el))
+        else ro.observe(el)
         return true
       }
       // 掛載時祖先若是 display:none(收合的分頁 / 尚未啟用的路由),offsetParent 是 null;
       // 改觀察殼自己,等它有尺寸(= 祖先顯示了)再解析一次,否則舞台永遠停在 0×0、鈕停在左上角。
       if (!attach() && shellRef.current) {
         retry = new ResizeObserver(() => {
-          if (attach()) {
-            retry?.disconnect()
-            retry = null
-          }
+          if (attach(true)) retry?.disconnect()
         })
         retry.observe(shellRef.current)
       }
       return () => {
         window.clearTimeout(reflowTimer)
+        cancelAnimationFrame(frame)
         ro?.disconnect()
         retry?.disconnect()
       }
@@ -621,20 +588,14 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
 
     /** 鍵盤:家 → 貼邊(停在帶底);貼邊 ↑↓ 16px、← / Home 回家。Shift+F10 / 選單鍵開選單由外層 ContextMenuTrigger 接。 */
     const onKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
-      if (placement.kind === 'home') {
-        if (e.key !== 'ArrowRight') return
-        e.preventDefault()
-        setPlacement({ kind: 'dock', y: dockMaxY(stage) })
-        return
-      }
-      if (e.key === 'ArrowLeft' || e.key === 'Home') {
-        e.preventDefault()
-        setPlacement(AGENT_FAB_HOME)
-      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-        e.preventDefault()
-        const dy = e.key === 'ArrowUp' ? -KEY_STEP : KEY_STEP
-        setPlacement({ kind: 'dock', y: clamp(placement.y + dy, dockMinY(stage), dockMaxY(stage)) })
-      }
+      if (hasModifier(e)) return
+      const dy = e.key === 'ArrowUp' ? -KEY_STEP : e.key === 'ArrowDown' ? KEY_STEP : 0
+      const next: AgentFabPlacement | false = placement.kind === 'home' ? e.key === 'ArrowRight' && { kind: 'dock', y: dockMaxY(stage) }
+        : e.key === 'ArrowLeft' || e.key === 'Home' ? AGENT_FAB_HOME
+          : dy !== 0 && { kind: 'dock', y: clamp(placement.y + dy, dockMinY(stage), dockMaxY(stage)) }
+      if (!next) return
+      e.preventDefault()
+      setPlacement(next)
     }
 
     const dragging = drag !== null
@@ -739,7 +700,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
                   'transition-[width,height,transform] duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)] motion-reduce:transition-none',
                   // 懸停微放大掛在**按鈕**上:命中盒與可視形狀一起放大,兩者永遠同步
                   // (掛在內層的話,放大後可視會比命中盒大一圈)。值與獨立 AgentFab 同一組。
-                  !dragging && 'hover:scale-[1.04] motion-reduce:hover:scale-100',
+                  !dragging && 'motion-safe:hover:scale-[1.04]',
                   // 2026-09-07:拿掉 `focus-visible:outline-none` + 內層 span 的 group-ring。
                   // 舊註解說「焦點圈要畫在可視形狀上,不是那個沒有圓角的按鈕盒」——
                   // 但按鈕上面第 3 行就有 `spec.radius`,而且 `p-0` 讓按鈕盒與可視形狀是**同一個框**,
@@ -812,7 +773,7 @@ export interface AgentPanelDockProps
   open?: boolean
   /**
    * 非受控初始開關;預設**關**(v14 條 F:初次進入 / 重新整理 / 新開分頁都是關閉的新對話)。
-   * 瀏覽器從 back/forward cache 還原舊畫面(`pageshow` 且 `persisted`)時本元件也會關回去(受控時發 `onOpenChange(false)`);
+   * 瀏覽器從 back/forward cache 還原舊畫面(`pageshow` 且 `persisted`)時開著的也會關回去(受控時發 `onOpenChange(false)`;本來就關著不發);
    * 對話本身要不要重設是消費端的事,消費端聽同一個 `pageshow` 事件處理。
    */
   defaultOpen?: boolean
@@ -850,71 +811,53 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
     },
     ref,
   ) => {
-    const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen)
-    const open = openProp ?? uncontrolledOpen
-    const setOpen = React.useCallback(
-      (next: boolean) => {
-        if (openProp === undefined) setUncontrolledOpen(next)
-        onOpenChange?.(next)
-      },
-      [openProp, onOpenChange],
-    )
+    const [open, setOpen] = useControllable({ value: openProp ?? undefined, defaultValue: defaultOpen, onChange: onOpenChange })
     // 非受控位置**住在這裡**,不能住在 AgentFabDock —— 面板開著時那顆會被卸載,state 會跟著消失,
     // 使用者收到邊、開面板、關面板後鈕就跑回右下角(2026-09-03 稽核抓到)。
-    const [uncontrolledPlacement, setUncontrolledPlacement] = React.useState<AgentFabPlacement>(defaultPlacement)
-    const placement = placementProp ?? uncontrolledPlacement
-    const handlePlacementChange = React.useCallback(
-      (next: AgentFabPlacement) => {
-        if (placementProp === undefined) setUncontrolledPlacement(next)
-        onPlacementChange?.(next)
-      },
-      [placementProp, onPlacementChange],
-    )
-    // 使用者用**鍵盤**關閉(浮層時 Esc、焦點在 × 上按 Enter / 空白鍵)→ 入口鈕重掛後把焦點交給它(agent-panel.spec.md「Esc 與關閉語意」
-    // 焦點段:入口鈕在面板開著時卸載、關閉時重掛,要還給新掛上的那一顆;WCAG 2.4.3 管的是鍵盤順序)。
-    // 指標關閉(點 ×、點遮罩)不搬:搬過去會讓入口鈕的提示在點完之後自己彈出來(Radix Tooltip 被程式聚焦就開),
-    // 指標使用者不需要焦點接力(機械閘 scripts/gates/browser/overlay-detached-anchor-invariant.mjs A)。
-    // 版面造成的關閉(AppShell §4 連帶關閉)走 `link.setOpen`,不搬焦點 —— 那由 AppShell 的後備處理(焦點回 Main,K7)。
-    const focusFabAfterCloseRef = React.useRef(false)
+    const [placement, setPlacement] = useControllable({ value: placementProp ?? undefined, defaultValue: defaultPlacement, onChange: onPlacementChange })
+    // 收起後焦點給誰(agent-panel.spec.md「Esc 與關閉語意」):使用者關的(×、遮罩、浮層時 Esc)→ 重新掛上的那顆入口鈕,用 `giveBack`:滑鼠、手指關的
+    // 不畫鍵盤框、不跳提示。AppShell 收的(導向主內容、版面放不下;走 `link.setOpen`)→ 不搬,由它的後備給主內容(K7):產品還沒真的收起、這段時間又點遮罩
+    // 照舊;按 ×、Esc 是明確要關,那次導向不算數。閘:overlay-nested-dismiss O-agent-close、escape-and-focus-contract F-shell-main-late / F-agent-nav-cancelled。
+    const returnToRef = React.useRef<'fab' | 'main' | null>(null)
     const fabShellRef = React.useRef<HTMLDivElement | null>(null)
     const composedShellRef = useComposedRefs<HTMLDivElement>(fabShellRef, ref)
     const panelWrapRef = React.useRef<HTMLDivElement | null>(null)
     const close = React.useCallback(() => {
-      // 「這次是不是鍵盤關的」讀最近一次使用者輸入。浮層時的 Esc 由 `useEscapeRegion`(window 捕獲)當場呼叫這裡,
-      // 那一下 Esc 必須已經被記下來 —— 記錄的監聽掛在 window 捕獲、模組載入即掛,結構上先於它(hooks/use-input-modality.ts 檔頭;
-      // 2026-10-14 前掛在 document,讀到的是上一次輸入:滑鼠點進面板再按 Esc,焦點掉到 body)
-      focusFabAfterCloseRef.current = getLastUserInput().kind === 'keyboard'
+      const { kind, path } = getLastUserInput() // kind 是 null = 還沒有任何一次輸入,程式派的點擊(測試、腳本):不搬,免得入口鈕自己跳提示
+      if (returnToRef.current !== 'main' || !path.some(({ el }) => el.matches('[data-agent-panel-scrim]'))) returnToRef.current = kind && 'fab'
       setOpen(false)
     }, [setOpen])
     React.useEffect(() => {
-      if (open || !focusFabAfterCloseRef.current) return
-      focusFabAfterCloseRef.current = false
+      const returnTo = returnToRef.current
+      returnToRef.current = null
+      if (open || returnTo !== 'fab') return
       const active = document.activeElement
       // 焦點已被別的東西接走(不在 body、也不在剛藏起來的面板裡 —— display:none 之後瀏覽器要到下一次畫面更新才把焦點移走)→ 不搶
       if (active && active !== document.body && !panelWrapRef.current?.contains(active)) return
-      fabShellRef.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
+      const fab = fabShellRef.current?.querySelector<HTMLButtonElement>('button')
+      if (!fab) return
+      // 底下露出還開著的對話框:不跳提示,下一下 Esc 直接關它(overlay-nested-dismiss O-agent-close-modal)
+      if (getLastUserInput().kind === 'keyboard' && document.querySelector('[role$="dialog"][data-state="open"]')) focusWithoutTooltip(fab, { preventScroll: true })
+      else giveBack(fab, true)
     }, [open])
-    const link = React.useMemo<AgentPanelDockLink>(() => ({ open, setOpen }), [open, setOpen])
-    // v14 條 F 的最後半句「**以及原分頁離開宿主後返回**,均重新初始化為關閉的新對話」(2026-09-29,待辦總帳 OE2):
-    // 從網址列離開宿主再按上一頁回來,瀏覽器可能直接從 back/forward cache 還原整個舊畫面 —— JS 堆疊原封不動、
-    // 元件不會重新掛載,`defaultOpen = false` 那條路不會再走一次,面板就帶著離開前的狀態繼續開著。
+    const link = React.useMemo<AgentPanelDockLink>(() => ({ open, setOpen: (next) => { returnToRef.current = next ? null : 'main'; setOpen(next) } }), [open, setOpen])
+    // v14 條 F 的最後半句「**以及原分頁離開宿主後返回**,均重新初始化為關閉的新對話」(2026-09-29,待辦總帳 OE2):離開宿主再按上一頁回來,
+    // 瀏覽器可能直接還原整個舊畫面(back/forward cache),元件不重新掛載、`defaultOpen = false` 不會再走一次,面板就照離開前的樣子開著。
     // 唯一的訊號是 `pageshow` 且 `event.persisted === true`(一般載入的 pageshow 是 persisted:false,不動)。
     // 「關閉」由本元件做(它是開關的 owner;受控時走 onOpenChange(false) 交給消費端);「新對話」那半句是宿主的
     // (面板不知道對話),宿主聽同一個事件重設,與它自己的「重新整理」同一段(示範 agent-panel.stories.tsx UrlRegistryScene)。
     // 閘:`scripts/gates/browser/agent-url-registry-demo-invariant.mjs` S14(合成 pageshow:persisted:true 必關、persisted:false 必不動)。
     React.useEffect(() => {
       const onPageShow = (event: PageTransitionEvent) => {
-        if (event.persisted) setOpen(false)
+        if (event.persisted && open) setOpen(false)
       }
       window.addEventListener('pageshow', onPageShow)
       return () => window.removeEventListener('pageshow', onPageShow)
-    }, [setOpen])
+    }, [open, setOpen])
     // ── 2026-09-07 G2:關閉時**不再卸載面板**,改成藏起來 ──────────────────────
     //
-    // 原本是 `if (open) return children`,關閉的瞬間整個面板連同它的 state 一起消失:
-    // 捲到哪、輸入框裡打到一半的字、展開了哪些思考塊,全部歸零。
-    // 這讓 spec 的兩條落不了地 —— E 條「閱讀位置保存」與 F 條「初始化為關閉」
-    //(初始關閉之後第一次打開會是全新的面板,等於沒有「回到原本在看的地方」可言)。
+    // 原本是 `if (open) return children`,關閉的瞬間整個面板連同它的 state 一起消失:捲到哪、輸入框裡打到一半的字、展開了哪些思考塊,
+    // 全部歸零,spec 的兩條落不了地 —— E 條「閱讀位置保存」與 F 條「初始化為關閉」(初始關閉之後第一次打開會是全新的面板,沒有「原本在看的地方」)。
     //
     // 為什麼是 `display:none` 而不是別的:2026-09-07 真瀏覽器實測四種隱藏方式,
     // **`display:none` 保住 `scrollTop`**(400 → 400)、輸入值保住、而且同時移出
@@ -922,8 +865,7 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
     // 但**仍佔版面**,不能用。
     //
     // 為什麼外面要包一層 `display:contents`:面板通常是 flex/grid 的直接子項,
-    // 憑空多一層盒子會改變版面。`display:contents` 讓這層從盒子樹消失,
-    // 實測子項寬度與沒有 wrapper 時**逐像素相同**(472px vs 472px)。
+    // 憑空多一層盒子會改變版面。`display:contents` 讓這層從盒子樹消失,實測子項寬度與沒有 wrapper 時**逐像素相同**(472px vs 472px)。
     // 用 wrapper 而不是把 `hidden` 交給 render prop:交出去就會有人忘記套。
     return (
       <>
@@ -937,7 +879,7 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
             ref={composedShellRef}
             logoState={logoState}
             placement={placement}
-            onPlacementChange={handlePlacementChange}
+            onPlacementChange={setPlacement}
             onClick={() => setOpen(true)}
             {...fabProps}
           />

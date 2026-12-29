@@ -1,6 +1,10 @@
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
+import { createPortal } from 'react-dom'
 import * as ScrollAreaPrimitive from '@radix-ui/react-scroll-area'
 import { cn } from '@/lib/utils'
+import { watchScrollable } from '@/design-system/lib/watch-scrollable'
+import { named } from '@/design-system/lib/named-component'
 
 /**
  * ScrollArea — 自訂樣式的捲動區(Radix ScrollArea primitive 包裝)
@@ -30,6 +34,12 @@ import { cn } from '@/lib/utils'
  * - 單行 truncate(用 text-overflow:ellipsis 就夠)
  * - 極短內容(不會捲動 → 不需 wrapper)
  */
+
+/**
+ * 放在內容裡的捲軸要畫到哪一個外框(undefined = 不在 ScrollArea 的內容裡)。捲軸跟捲動盒並排才貼得住外框的邊;
+ * 留在捲動盒裡的話,捲動盒是定位基準,捲軸會跟著內容捲走(scroll-area.spec.md「Orientation」)。
+ */
+const BarHost = React.createContext<HTMLElement | null | undefined>(undefined)
 
 const ScrollArea = React.forwardRef<
   React.ElementRef<typeof ScrollAreaPrimitive.Root>,
@@ -80,7 +90,9 @@ const ScrollArea = React.forwardRef<
         flex-computed 高度視為 `height: 100%` 的 definite anchor,導致 Viewport 撐成
         content height 而非 parent height → 失去 scroll 能力。
         改 Root 為 flex container,Viewport 成 flex item,flex algorithm 給 definite height。
-        `w-full` 保留(水平維度不受影響)。 */}
+        `w-full` 保留(水平維度不受影響)。
+        `relative`:內容裡絕對定位的東西(例:只給讀屏的隱藏字)由捲動盒框住、跟著內容捲。沒有的話算在 Root 的範圍裡,
+        表單驗證把欄位捲進畫面時 Root 會被程式一起捲走,標題列不見(scroll-area.spec.md「邊界案例」)。 */}
     {/* a11y(2026-04-25 axe scrollable-region-focusable fix;2026-12-01 BL-042 只在捲得動時):Viewport 捲得動時
         tabIndex=0 才能 keyboard focus(Safari 不自動把 scroll container 標 focusable);放得下時不是捲動區
         (ACT 0ssw9k 只適用 scroll distance > 0 的元素),不多一個 Tab 停點。focus-visible:outline 用 DS focus ring。 */}
@@ -91,7 +103,7 @@ const ScrollArea = React.forwardRef<
       onBlur={(event) => { if (event.target === event.currentTarget) setFocused(false) }}
       {...(named && overflows ? { role: 'region', ...names } : undefined)}
       className={cn(
-        'flex-1 min-h-0 w-full rounded-[inherit] focus-visible:focus-ring-inset',
+        'relative flex-1 min-h-0 w-full rounded-[inherit] focus-visible:focus-ring-inset',
         fillX && '[&>div]:!block [&>div]:!w-full [&>div]:!min-w-0',
         // fillY:包層改單格 grid + 至少撐滿可視高 —— grid 在只有 min-height 時仍把 auto 列撐到那個高(CSS Grid「Stretch auto Tracks」:
         // 「If the free space is indefinite, but the grid container has a definite min-width/height, use that size」,
@@ -100,9 +112,9 @@ const ScrollArea = React.forwardRef<
         fillY && '[&>div]:!grid [&>div]:!w-full [&>div]:!min-w-0 [&>div]:!min-h-full [&>div]:grid-cols-[minmax(0,1fr)]',
       )}
     >
-      {children}
+      <BarHost.Provider value={viewport && viewport.parentElement}>{children}</BarHost.Provider>
     </ScrollAreaPrimitive.Viewport>
-    <ScrollBar />
+    <Bar />
     <ScrollAreaPrimitive.Corner />
     {/* 焦點框圖層(2026-12-16,BL-510;focus-canonical.md「框怎麼畫」捲動區列):Viewport 聚焦時,在 Root 裡與 Viewport 同形同大、
         疊在捲動內容上面的一層再畫一次 `focus-ring-inset`。框只畫在 Viewport 自己身上時,貼邊的內容(有定位的格、溢出的字、
@@ -112,15 +124,16 @@ const ScrollArea = React.forwardRef<
         是一個元素、只在 Viewport 有焦點時才放進來(2026-12-25):用 Root 的 `::after` 畫會跟使用端自己寫的 `after:`(色條、淡出)搶同一個偽元素,
         一直放著會改到使用端 `[&>*]`、`last:` 選到的東西。要不要畫由 `:focus-visible` 決定,滑鼠點進來時不畫。
         外面那層 `contents` 不產生盒子:使用端的 `[&>*]:bg-*` 塗不到,不會在聚焦時蓋住整塊內容。
-        Root 自己有內距(`p-6`、行內 `padding`)時 Viewport 退在內距裡,框也要退:內距一層一層繼承進來(`p-[inherit]`),最裡面那層才畫框。
+        Root 自己有內距(class 或行內 `padding`)時 Viewport 退在內距裡,框也要退:內距一層一層繼承進來,最裡面那層才畫框。
+        `order-1`:內容裡的捲軸比框晚畫進 Root 時,框仍在捲軸上面(彈性容器裡絕對定位的子代照 order 決定誰蓋誰)。
         內距與底色帶 `!`:使用端的 `[&>*]:p-*`、`[&_span]:bg-*` 改得到的話,框會退錯位置、或聚焦時蓋住整塊內容。
         Viewport 不加 `isolate`:圈住的話,放在捲動區裡的全螢幕層(`fixed`)出不去,會被旁邊的面板壓住。
-        Root 自己也不加(2026-12-17):捲軸是 Root 的子代,consumer 給它的 z 值要能跟 Root 外面的鄰居比 —— 側欄直捲軸 `z-[2]`
-        疊在右緣調寬把手 `z-[1]` 上面、重疊那段由捲軸收(elevation.spec.md「疊放順序」第 1 列;閘 sidebar-handle-scrollbar-hit-invariant.mjs H1)。
+        Root 自己也不加(2026-12-17):捲軸是 Root 的子代,consumer 給它的 z 值要能跟 Root 外面的鄰居比 —— 側欄直捲軸 `z-2`
+        疊在右緣調寬把手 `z-1` 上面、重疊那段由捲軸收(elevation.spec.md「疊放順序」第 1 列;閘 sidebar-handle-scrollbar-hit-invariant.mjs H1)。
         Root 一圈住,捲軸的 z 值出不去,那一段就變成把手收(加了 isolate 的那一版 H1 實測 x235–239 打到把手)。 */}
     {focused && (
-      <span aria-hidden className="rounded-[inherit] p-[inherit]! [[data-radix-scroll-area-viewport]:focus-visible~&]:contents [[data-radix-scroll-area-viewport]:not(:focus-visible)~&]:hidden">
-        <span className="pointer-events-none absolute inset-0 z-[1] rounded-[inherit] bg-transparent! p-[inherit]!">
+      <span aria-hidden className="hidden rounded-[inherit] p-[inherit]! [[data-radix-scroll-area-viewport]:focus-visible~&]:contents">
+        <span className="pointer-events-none absolute inset-0 z-1 order-1 rounded-[inherit] bg-transparent! p-[inherit]!">
           <span data-scroll-ring="" className="block size-full rounded-[inherit] bg-transparent! focus-ring-inset" />
         </span>
       </span>
@@ -137,34 +150,21 @@ ScrollArea.displayName = 'ScrollArea'
  */
 function useViewportOverflows(viewport: HTMLElement | null) {
   const [overflows, setOverflows] = React.useState(false)
-  React.useLayoutEffect(() => {
-    if (!viewport) {
-      setOverflows(false)
-      return
-    }
-    const measure = () =>
-      setOverflows(viewport.scrollHeight - viewport.clientHeight > 1 || viewport.scrollWidth - viewport.clientWidth > 1)
+  useLayoutEffect(() => {
     // 首次量測交給 ResizeObserver 的首次回呼(observe 之後、下一幀版面算完才送),不在掛載當下同步讀:
     // 浮層開啟時這個 layout effect 夾在 Radix 兩批整頁失效中間,同步讀 scrollHeight = 整頁樣式重算多一次
     // (governance/planning/2026-12-13-bl481-dialog-open-close-performance.md H1)。overflows 只決定 viewport 進不進 Tab 路,
     // 晚一幀不影響畫面;Dialog / Sheet 的開啟落點只找輸入框與按鈕(lib/focus-after-trigger.ts firstOpenFocusTarget),不看它。
-    if (typeof ResizeObserver === 'undefined') {
-      measure()
-      return
-    }
-    const observer = new ResizeObserver(measure)
-    observer.observe(viewport)
-    if (viewport.firstElementChild) observer.observe(viewport.firstElementChild)
-    return () => observer.disconnect()
+    return watchScrollable(viewport, setOverflows)
   }, [viewport])
   return overflows
 }
 
-const ScrollBar = React.forwardRef<
+const Bar = React.forwardRef<
   React.ElementRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>,
   // asChild Omit(BL-705):子固定是滑塊,傳了合併到的是滑塊、軌道整個不見
   Omit<React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>, 'asChild'>
->(({ className, orientation = 'vertical', ...props }, ref) => (
+>(({ className, orientation, ...props }, ref) => (
   <ScrollAreaPrimitive.ScrollAreaScrollbar
     ref={ref}
     orientation={orientation}
@@ -173,9 +173,8 @@ const ScrollBar = React.forwardRef<
       // 2026-12-12 前掛著的 transition-colors 沒有作用(稽核 L-31)。滑塊 hover 加深即時
       // z 1:捲軸疊在 z 1 以內的捲動內容(黏頂列)上面;不給更大,否則捲軸會穿出外層頁面 z 2 以上的黏頂列;
       // 外層那一列剛好 z 1 時同值、捲軸在上,仍會穿出(scroll-area.spec.md「A11y 預設」)
-      'z-[1] flex touch-none select-none',
-      orientation === 'vertical' && 'h-full w-2.5 border-l border-l-transparent p-[1px]',
-      orientation === 'horizontal' && 'h-2.5 flex-col border-t border-t-transparent p-[1px]',
+      'z-1 flex touch-none select-none',
+      orientation === 'horizontal' ? 'h-2.5 flex-col border-t border-t-transparent p-[1px]' : 'h-full w-2.5 border-l border-l-transparent p-[1px]',
       className,
     )}
     {...props}
@@ -187,11 +186,17 @@ const ScrollBar = React.forwardRef<
          前身直接 `bg-border` borrowing(2026-04 ship)→ semantic alias 收斂 SSOT(避免 thumb 視覺
          未來演化時誤動 Field/Input/Checkbox border 視覺)。 */}
     <ScrollAreaPrimitive.ScrollAreaThumb
-      className={cn('relative flex-1 rounded-full bg-[var(--scrollbar-thumb)] hover:bg-[var(--scrollbar-thumb-hover)]')}
+      className="relative flex-1 rounded-full bg-[var(--scrollbar-thumb)] hover:bg-[var(--scrollbar-thumb-hover)]"
     />
   </ScrollAreaPrimitive.ScrollAreaScrollbar>
 ))
-ScrollBar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName
+
+/** 使用端放在 ScrollArea 內容裡的捲軸(多半是橫向那一條):直接放、包在 Fragment 或別的元件裡,都畫到外框的邊上 */
+const ScrollBar = /* @__PURE__ */ named('ScrollAreaScrollbar', /* @__PURE__ */ React.forwardRef<React.ElementRef<typeof Bar>, React.ComponentPropsWithoutRef<typeof Bar>>(({ orientation = 'vertical', ...props }, ref) => {
+  const host = React.useContext(BarHost)
+  const bar = <Bar ref={ref} orientation={orientation} {...props} />
+  return host === undefined ? bar : host && createPortal(bar, host)
+}))
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs

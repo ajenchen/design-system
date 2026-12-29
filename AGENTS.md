@@ -14,7 +14,7 @@
 3. **改一處必看三處**——code / spec / story 三方聯動。改 cva `defaultVariants`／variant／token 前先 grep 該元件所有檔案,一次改完。
 4. **範例必真實業務場景**——Jira / Stripe / Notion / Figma 可辨識情境;禁 `Option A/B/C`、「按鈕一」、極端不現實、ASCII art。
 5. **先證據、再分權**——證據照 `# 遇不確定時的協議`,分權照 `#canonical-decision-authority`;**不得用問 user 代替工程判斷**,禁憑直覺造新 pattern。
-6. **大原則吸收瑣碎**——同類 bug 反覆糾正 = meta 層沒抓住。**權威清單與各條完整內容只有一個住所**:`packages/design-system/ds-canonical/rules/meta-patterns.md`(本行不重述條號)。**AI 不需 user 提醒才找 root invariant**;**視覺／結構 propose 前必 grep DS spec.md 找 owner SSOT 並出 3-column 表,否則提案不被接受**。使用者 tell me once 不該要 tell me twice。
+6. **大原則吸收瑣碎**——同類 bug 反覆糾正 = meta 層沒抓住。**權威清單與各條完整內容只有一個住所**:`packages/design-system/ds-canonical/rules/meta-patterns.md`。**AI 不需 user 提醒才找 root invariant**;**視覺／結構 propose 前必 grep DS spec.md 找 owner SSOT 並出 3-column 表,否則提案不被接受**。使用者 tell me once 不該要 tell me twice。
 
 # Rule Index(編對應檔案前必先讀)
 
@@ -36,7 +36,7 @@
 
 **規則放哪裡**:本檔只做每 session 導航,不是 home taxonomy 的第二份 SSOT。Level 1–9 的唯一 owner／scope／flowchart 是 `skills/design-system-audit/references/rule-placement.md`。Provider views 只作 discovery/delivery,不得反向成為 semantic owner。
 
-**行數預算**:各檔上限 = `check_file_size_budget.sh` 的 case 表;開場檔總行數、hook 數、memory 筆數門檻 = `session_start_governance_check.sh` 檔頭「Checks + thresholds」與 Check 1 / 7 / 8;memory 的 CI 正本 = `governance/memory/contract.json`;動態值以 `scripts/tools/sync-governance-counters.mjs` 跑出為準。
+**行數預算**:各檔上限 = `check_file_size_budget.sh` 的 case 表;開場檔總行數、hook 數、memory 筆數門檻 = `session_start_governance_check.sh` 檔頭「Checks + thresholds」與 Check 1 / 7 / 8;memory 的 CI 正本 = `governance/memory/contract.json`。
 
 **Anti-bloat** 三層(L1 檔案大小閘 / L2 fire log / L3 `/knowledge-prune`)的 owner、觸發條件、遙測開關與「核心前提」 → `skills/knowledge-prune/SKILL.md`。
 
@@ -107,7 +107,7 @@
 
 **Default = autonomous + complete**;多包 / 多步工作照 `packages/design-system/ds-canonical/rules/work-process.md`。**品質是前提,其下才求快求省**:完整、正確、如期(規格全做、驗證完整;跳過 = 省工,違 mindset #1),再求最快、最省時間/資源/token,省的只能是重工與等待,衝突時品質優先;動手前依當下機器/環境/權限/工具/effort 判斷怎麼做最能達標,user 給目標、不逐項下指令(原話、產品端同一條、環境限制 → 下段記憶檔)。
 
-**分診與預算**(開工前):只開工 ① user/產品看得到的錯 ② CI 紅或弄壞已做好的 ③ user 明確要求(附原話 檔:行);其餘記一行進追蹤。派工先寫預算(代理數/花費/牆鐘/治理佔比);用滿 = 交棒、不是停工:交出已完成的與剩餘清單,由協調者照 session 的 effort 設定做完。只驗改到的檔在 CI 對應的檢查;改畫面加預覽讀回,AI 推導的先給 user 看再加固。小修不新寫閘,能擴既有閘就擴;與 M14/M19/M32、重犯補強制面的補閘、多層落地衝突時本段優先;user 原話定的規則(例 05-27「那為何不全部 ssot 都要強制吻合?」)除外。品質前提、交接與額度 → `governance/memory/feedback_orchestration_verify_before_scale.md`。
+**分診與預算**:只開工 ① user/產品看得到的錯 ② CI 紅或弄壞已做好的 ③ user 明確要求(附原話 檔:行);其餘記一行進追蹤。① 只算正常情境、規格建議或範例示範的用法不合規格或最佳實務的(附 檔:行);產品沒用到不是不修的理由,不正常、不建議才不修(user 12-28「不建議的用法才不管」);上一版有也修,先查規格與三家【AI 推導】。查 user 同意拿掉過沒、派工先寫預算(代理數/花費/牆鐘/治理佔比);用滿 = 交棒、不是停工:交出已完成的與剩餘清單,由協調者照 session 的 effort 設定做完。只驗改到的檔在 CI 對應的檢查;改畫面加預覽讀回,AI 推導的先給 user 看再加固。小修不新寫閘,能擴既有閘就擴;與 M14/M19/M32、重犯補強制面的補閘、多層落地衝突時本段優先;user 原話定的規則(例 05-27「那為何不全部 ssot 都要強制吻合?」)除外。品質、交接與額度 → `governance/memory/feedback_orchestration_verify_before_scale.md`。
 
 | 動作類別 | 預設 |
 |---------|-----|

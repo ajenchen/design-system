@@ -28,12 +28,19 @@
  * 本檔只管指標(點得到、滑過暫停、點了不關 modal);鍵盤焦點那一件(modal 開著時 Alt+T 進得了 Toast)由 `lib/toast-focus.ts` `letKeyboardReachToastOverModal` 做;
  * 不被 `aria-hidden` 那一件,sonner 的 `<section aria-live>` 本來就被 Radix 用的 `aria-hidden` 套件略過(1.2.6 `dist/es2015/index.js`「we should not hide aria-live elements」)。
  *
- * 使用者:`components/Dialog/dialog.tsx`(DialogOverlay / DialogContent)、`components/Sheet/sheet.tsx`(SheetOverlay / SheetContent)、
- * `components/FileViewer/file-viewer.tsx`(一般 modal 的遮罩與本體)。並存(`persistentElements`)走非 modal、沒有這個遮罩,不經這裡。
+ * ── 連點的後半段不算「點外面」(2026-12-28)──────────────────────────
+ * 雙擊打開對話框的東西(行事曆的一天、一列、一顆鈕):第一下打開,第二下落在剛蓋上來的遮罩上 —— 修前被當成點外面,對話框閃一下就關,
+ * 接著打的字全丟。判斷共用 `lib/press-run.ts`:這一下不關,焦點也不離開對話框;從這張遮罩上開始的連點照舊關。
+ * 規則與各家對照住 `components/Dialog/dialog.spec.md`「A11y 預設」Overlay click。
+ *
+ * 使用者:`lib/modal-parts.tsx`(DialogOverlay / SheetOverlay 共用的遮罩)、`components/Dialog/dialog.tsx`(DialogContent)、`components/Sheet/sheet.tsx`(SheetContent)、
+ * `components/FileViewer/file-viewer.tsx`(一般 modal 的遮罩與本體)。`lib/overlay-coexistence.ts` 讀 `placed`(誰先掛上、誰在底下)。並存(`persistentElements`)走非 modal、沒有這個遮罩,不經這裡。
  * 沒有遮罩的非 modal Dialog / Sheet / FileViewer(並存、`modal={false}`)上「點通知不算點外面」由 `lib/toast-focus.ts` `withToastInteraction` 接。
  * 閘:`scripts/gates/browser/layer-order-invariant.mjs` C3(modal 開著時 Toast 吃得到指標、真指標滑過暫停、點了對話框還開著、
  * 遮罩底下的觸發鈕點不到;`--selftest` 拿掉遮罩標記必紅、遮罩不吃指標必紅)。
  */
+
+import { outsidePressGuard } from '@/design-system/lib/press-run'
 
 /** 遮罩的標記(`styles/base.css` 認它;閘也認它) */
 export const MODAL_MASK_ATTR = 'data-modal-mask'
@@ -44,21 +51,12 @@ export const modalMaskProps = { [MODAL_MASK_ATTR]: '' } as const
 /**
  * 這一下按壓落在畫在 modal 遮罩上面的東西上(不是遮罩本身、也不是遮罩外):按下那一點,遮罩在目標底下。
  * 目標是那一點最上面、吃得到指標的元素;遮罩出現在同一點的命中堆疊裡 = 目標畫在遮罩上面。
+ * 沒有座標的按下(程式派的普通事件)= 不在遮罩上面:預設 -1 落在頁面外;直接給 undefined,`elementsFromPoint` 會丟例外。
  */
-export function pressedAboveModalMask(event: Event): boolean {
-  const target = event.target
-  if (!(target instanceof Element) || !('clientX' in event)) return false
-  if (target.closest(`[${MODAL_MASK_ATTR}]`)) return false
-  const { clientX, clientY } = event as PointerEvent
-  return target.ownerDocument.elementsFromPoint(clientX, clientY).some((el) => el.hasAttribute(MODAL_MASK_ATTR))
+export function pressedAboveModalMask({ target, clientX = -1, clientY = -1 }: PointerEvent): boolean {
+  return target instanceof Element && !target.closest(`[${MODAL_MASK_ATTR}]`)
+    && target.ownerDocument.elementsFromPoint?.(clientX, clientY).some((el) => el.hasAttribute(MODAL_MASK_ATTR))
 }
 
-type OutsidePressEvent = CustomEvent<{ originalEvent: PointerEvent }>
-
-/** 接 modal 內容的 `onPointerDownOutside`:使用端的先跑;沒擋、而且按在畫在遮罩上面的東西 → 不關 */
-export function withModalMaskOutsidePress(handler: ((event: OutsidePressEvent) => void) | undefined) {
-  return (event: OutsidePressEvent) => {
-    handler?.(event)
-    if (!event.defaultPrevented && pressedAboveModalMask(event.detail.originalEvent)) event.preventDefault()
-  }
-}
+/** 接 modal 內容的 `onPointerDownOutside`:按在畫在遮罩上面的東西 → 不關;連點的後半段也不關(`lib/press-run.ts`) */
+export const withModalMaskOutsidePress = /* @__PURE__ */ outsidePressGuard(pressedAboveModalMask)

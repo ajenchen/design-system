@@ -42,7 +42,7 @@ export const TaskTitle: Story = {
   render: () => {
     const [title, setTitle] = React.useState('修正 Safari 偶爾無法完成結帳的問題')
     return (
-      <div className="w-[560px] rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+      <div className="w-[560px] max-w-full rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
         {/* 議題編號 → 標題 = tight:編號替標題提供所在脈絡(layoutSpace 規則 3,layoutSpace.spec.md「親疏 3 級」context dependency) */}
         <p className="mb-[var(--layout-space-tight)] text-caption text-fg-secondary">PROJ-482</p>
         <InlineEdit
@@ -74,6 +74,9 @@ function TaskMetadata({ orientation }: { orientation: 'horizontal' | 'vertical' 
   const [status, setStatus] = React.useState('in-progress')
   const [owner, setOwner] = React.useState('林怡文')
   const [notes, setNotes] = React.useState('')
+  const [desc, setDesc] = React.useState(
+    'Safari 上點擊結帳時，e2e 測試會間歇性失敗。\n\n重現：連跑測試 5 次，約 2 次失敗。疑似結帳 webhook 的時序問題。',
+  )
   return (
     <div className="w-[440px] max-w-full rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
       <h2 className="mb-[var(--layout-space-loose)] text-h6 font-medium text-foreground">結帳流程測試</h2>
@@ -110,6 +113,10 @@ function TaskMetadata({ orientation }: { orientation: 'horizontal' | 'vertical' 
         <Field orientation={orientation}>
           <FieldLabel>測試備註</FieldLabel>
           <InlineEdit multiline value={notes} onCommit={setNotes} label="測試備註" placeholder="新增測試備註…" />
+        </Field>
+        <Field orientation={orientation}>
+          <FieldLabel>描述</FieldLabel>
+          <InlineEdit multiline value={desc} onCommit={setDesc} label="描述" placeholder="加上描述…" />
         </Field>
       </FieldGroup>
     </div>

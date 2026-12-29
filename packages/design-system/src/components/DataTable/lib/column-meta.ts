@@ -40,6 +40,31 @@ export function getColumnId(col: ColumnIdSource): string | undefined {
 }
 
 /**
+ * 表格自己認的欄 id(排序、欄寬、欄頭選單交出來的都是這個):巢狀路徑沒給 `id` 時,TanStack `constructColumn` 把「.」換成「_」
+ * (`accessorKey: 'owner.name'` → `owner_name`),其餘跟 `getColumnId` 一樣。
+ */
+export function getTableColumnId(col: ColumnIdSource): string | undefined {
+  const id = getColumnId(col)
+  return col.id ? id : id?.replace(/\./g, '_')
+}
+
+/** 認得出怎麼從一筆資料拿到這一欄的值要讀的那兩格。取值函式收任何列(參數寫 never:每一種列型別的欄定義都收) */
+export interface ColumnValueSource { accessorFn?: (row: never, index: number) => unknown; accessorKey?: unknown }
+
+/**
+ * 從原始資料拿這一欄的值:跟 TanStack `constructColumn` 同一套順序(排序、畫格子用的就是它)——
+ * `accessorFn` → 巢狀路徑(`'owner.name'`)→ `accessorKey`。都沒有(操作欄)→ undefined。
+ * 取值函式的第二個參數(第幾列)這裡沒有,給 -1。
+ */
+export function columnValueReader(col: ColumnValueSource): ((row: unknown) => unknown) | undefined {
+  const { accessorFn, accessorKey } = col
+  if (accessorFn) return (row) => accessorFn(row as never, -1)
+  if (typeof accessorKey !== 'string' && typeof accessorKey !== 'number') return undefined
+  const keys = String(accessorKey).split('.')
+  return (row) => keys.reduce<unknown>((value, key) => (value as Record<string, unknown> | null | undefined)?.[key], row)
+}
+
+/**
  * 取 column 的 header 定義(可為 string / React node / function — TanStack 規約)。
  *
  * 注意:本 helper 不執行 header function。consumer 若需 rendered string,

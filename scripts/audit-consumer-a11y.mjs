@@ -95,7 +95,7 @@ import { chromium } from 'playwright'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolveA11yStaticFile, startA11yStaticServer } from './lib/a11y-static-server.mjs'
-import { INSTRUMENT_FAIL_MARKER, PENDING_TIMER_HORIZON_MS, SANDBOX_ARGS, SYSTEM_BROWSER_ARGS, StoryRenderInstrumentError, openStory, settleAfterInteraction } from './lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, PENDING_TIMER_HORIZON_MS, SANDBOX_ARGS, SYSTEM_BROWSER_ARGS, StoryRenderInstrumentError, launchAgainIfClosedAtStart, openStory, settleAfterInteraction } from './lib/launch-browser.mjs'
 import { PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, launchProvisionedChromium, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from './lib/playwright-runtime.mjs'
 import { DECLARED_UNMEASURED_MARKER, readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
 
@@ -201,7 +201,7 @@ export function discoverBuiltApps(appsDir = APPS_DIR) {
 // 第三方授權聲明(BL-778;規則正本 = DS third-party-licenses.md「規則」:對外散布的建置產物打包了第三方程式就要附聲明)。
 // 只看用 `vite build` 打包 DS 的網頁 app 建出來的 dist:沒有 THIRD_PARTY_NOTICES.txt、是空的、或共用外掛寫的那一份跟已安裝的 DS
 // 對不上(版本 / 聲明全文)→ 一筆 third-party-notices,併進同一份欠債清單:聲明由部署端另附這類情況用 --record 寫明是誰、為什麼。
-// 逐套件齊不齊、授權種類可不可以隨產物散布,由外掛在建置當下判(不合就中止建置);產品自製的聲明檔只看在不在,內容由產品負責。
+// 逐套件齊不齊、授權種類可不可以隨產物散布,由外掛在建置當下判(不合就印警告、在聲明檔標「需要人工確認」;傳 strict 才中止);產品自製的聲明檔只看在不在,內容由產品負責。
 const NOTICES_RULE = 'third-party-notices'
 export function buildNoticesViolations(appPath) {
   const manifest = resolveA11yStaticFile(appPath, '/package.json')
@@ -306,7 +306,7 @@ export async function checkSystemBrowser({
     server = await startServer({ app: '對照頁', distPath: dir })
     const options = auditBrowserLaunchOptions(systemBrowser.executablePath)
     try {
-      browser = await launchProvisionedChromium(browserType, { ...options, args: [...options.args, ...extraArgs] }, launchContext)
+      browser = await launchAgainIfClosedAtStart(() => launchProvisionedChromium(browserType, { ...options, args: [...options.args, ...extraArgs] }, launchContext))
     } catch (error) {
       return { ok: false, detail: `啟動失敗:${String(error?.message ?? error).split('\n')[0]}` }
     }
@@ -1578,8 +1578,8 @@ export async function auditUrlWithAxe({
     // 差別就只在這組參數。同一份程式在不同環境給不同答案,本身就是量具問題。
     // 瀏覽器用 setup:all 裝好、與 package-lock 對版的那一份(`lib/playwright-runtime.mjs`,BL-021):雲端映像的
     // PLAYWRIGHT_BROWSERS_PATH 只有別版時不再整批 INSTRUMENT-FAIL;真的找不到時,錯誤第一行(摘要只印第一行)指名要的 revision 與安裝法。
-    // 系統瀏覽器(完整版 Chrome / Edge)不帶 --single-process(auditBrowserLaunchOptions;BL-738)
-    browser = await launchProvisionedChromium(browserType, auditBrowserLaunchOptions(executablePath), launchContext)
+    // 系統瀏覽器(完整版 Chrome / Edge)不帶 --single-process(auditBrowserLaunchOptions;BL-738)。剛開就自己關掉時再開一次,跟別的瀏覽器檢查一樣
+    browser = await launchAgainIfClosedAtStart(() => launchProvisionedChromium(browserType, auditBrowserLaunchOptions(executablePath), launchContext))
     const context = await browser.newContext([{ auditStates }, ...auditPages].some((item) => item.auditStates.length) ? { serviceWorkers: 'block' } : {})
     const shared = { app, axeBundlePath, settleFrames, healthTimeoutMs, uiGeometry, uiGeometryViewports }
     const entry = await measureAuditPage(context, {

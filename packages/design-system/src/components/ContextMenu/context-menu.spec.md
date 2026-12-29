@@ -68,6 +68,8 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 
 - **一個 ContextMenu 一個觸發區**。一長串列各自要選單時,每一列一個 ContextMenu;或整張表一個 ContextMenu,在 `ContextMenuTrigger` 的 `onContextMenu` / `onKeyDown` 記下是哪一列(範例「表格列右鍵」)。
 - **同一份項目另放一個看得到的入口**(見「禁止事項」第一條):列尾 `⋯`(`MoreVertical`)開的 DropdownMenu、表格 `rowActions`、分頁 `inlineAction`,項目寫成一個元件、兩個選單共用 —— 鍵盤停得到那顆 `⋯` 就能完成同樣的動作(三則範例都這樣寫)。
+- **在本體自己的動作鈕(`⋯`)上按右鍵,也開本體的右鍵選單**,位置同按在本體上【AI 推導】。檔案列、表格列、樹狀列的 `⋯` 在列裡面,本來就會;分頁的 `inlineAction` 與側欄列的 `inlineActions` / `inlineActionsSlot` 畫在本體外面(分頁列與按鈕裡不能再放按鈕),由元件把右鍵轉交給本體(`../../lib/context-menu-relay.ts`),產品不用另外寫。`⋯` 的左鍵、焦點與觸控長按(開它自己的選單)不變。`Shift+F10` 在瀏覽器會派 contextmenu 事件的平台上一樣。
+- **觸發區裡打開的浮層不算觸發區**:`⋯` 的選單開著時,在它的項目上按右鍵、長按、按 `Shift+F10`,那份選單照開著,背後那一列的右鍵選單不開【AI 推導】。跟左鍵同一條(點 `⋯` 選單的項目不算點那一列,`../../lib/pointer-press.ts` `pressLandedInDom`);放不下的全文提示也一樣。
 - **沒有 `open` / `defaultOpen`**:右鍵選單一定是使用者在某個位置打開的(同 Radix ContextMenu 的 Root 參數,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L51>);要知道開關用 `onOpenChange`。
 - `ContextMenuContent` 不收 `side` / `align` / `sideOffset` / `alignOffset`:開在哪裡由下一節決定,產品只選對齊什麼(`ContextMenuTrigger` 的 `anchor`)。
 
@@ -89,8 +91,10 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 | 怎麼打開 | 錨點 | 選單位置 |
 |---|---|---|
 | 右鍵 / 觸控長按 | 指標那一個點 | 選單左上角在指標右邊 2px、上緣對齊指標;右邊放不下翻到左邊,左右都放不下照 `../../tokens/elevation/elevation.spec.md`「擺放」第 3 條,下面放不下往上推進視窗(Radix ContextMenu 預設 `side="right"` `sideOffset={2}` `align="start"`,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L254-L256>;常數 `tokens/elevation/overlay-geometry.ts` `OVERLAY_POINTER_OFFSET`) |
-| `Shift+F10` / 選單鍵 | 焦點元素的起始邊 | 焦點元素左下方,間距同一般浮層(`OVERLAY_SIDE_OFFSET`;MDN:「the context menu is displayed at the bottom left of the focused element」,<https://developer.mozilla.org/en-US/docs/Web/API/Element/contextmenu_event>) |
+| `Shift+F10` / 選單鍵 | 焦點元素 | 焦點元素左下方,貼著視窗邊時推回離邊 8,同左鍵開的 DropdownMenu(2026-12-26,BL-1322);寬度不跟焦點元素走(它常是一整列),最窄 180px。間距同一般浮層(`OVERLAY_SIDE_OFFSET`;MDN:「the context menu is displayed at the bottom left of the focused element」,<https://developer.mozilla.org/en-US/docs/Web/API/Element/contextmenu_event>) |
 
+- **開著時錨點元素被推走(上方內容變高、視窗縮放、捲動容器由程式捲動),選單跟著它**,推出畫面就藏起,同左鍵開的 DropdownMenu(2026-12-26,BL-1310)【AI 推導】。錨點元素 = `trigger` 的觸發區、`Shift+F10` 打開時的焦點元素;右鍵與長按開在指標旁的錨在那一點,不跟。元素不見了停在最後的位置;開始收起就不再跟。Floating UI 的錨定浮層預設就跟:「Whether to update the position of the floating element if the reference element moved on the screen as the result of layout shift.」(<https://floating-ui.com/docs/autoupdate#layoutshift>)。
+- **貼著視窗邊按也看得到**(2026-12-26):選單只錨在一個點,那一點在視窗裡就照畫,不管離邊多近;選單自己推回視窗內、離邊 8(判法與理由:`../Popover/popover.spec.md`「錨點只露一小條」①;閘 `scripts/gates/browser/overlay-cover-anchor-invariant.mjs` P-context-viewport-edge)。視窗縮小到那一點不在畫面上 → 藏起來,不浮在別處。
 - 選單開著時在觸發區別處再按右鍵:先收起,再打開(`pointer` 時在新的位置)。
 - 寬度、高度上限、捲動、密度(跟觸發區那一區)、深淺色全照 DropdownMenu。
 
@@ -120,10 +124,10 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 - **觸發區的狀態**:開著時觸發區帶 `data-context-menu-state="open"`(關著 `closed`);被右鍵的那一列在選單開著時要不要顯示成「目前這一列」,由產品自己決定。**觸發區不寫 `data-state` / `data-disabled`**:合到分頁鈕、切換鈕這類自帶狀態的元件上時,會蓋掉那個元件的選中 / 停用記號;同一個思路見 `../../lib/toggle-under-tooltip.tsx`(Tooltip 的狀態改掛 `data-tooltip-state`)。
 - **長按之後放開手指**:那一下 click 不算點擊(不開檔、不切分頁);下一次按下才恢復。
 - **打開選單的那一下放開,不選項目**:macOS / Linux 的右鍵在按下時就打開選單、觸控長按打開時手指還在,放開時可能剛好落在選單的項目上。看放開的點離按下的點有沒有到「開始拖曳」的距離(`lib/drag-visual.ts` `DRAG_ACTIVATION_DISTANCE_PX`)【AI 推導 2026-12-07,同 DS「拖曳 vs 點擊以放開點離按下點的距離判」】:
-  - 沒到 → 那只是放開,**不選項目、選單留著**。
+  - 沒到 → 那只是放開,**不選項目**。滑鼠放開,選單留著;觸控長按放開手指,選單多半跟著收起(見「A11y 預設」的「觸控」)。
   - 到了 → 滑鼠按住拖到某一項再放開 = 選那一項(按住拖選)。觸控長按打開後手指移動這麼遠是收起(見「怎麼收起」),不是拖選。
   - Windows 右鍵在放開後才打開,下一次按下就是新的一下,不攔。
-  - 不能只靠「選單開在指標旁邊、不會蓋到指標」:選單進場時從起始邊滑進來 8px、靠視窗邊時又被往回推,剛打開的幾個影格項目就在指標底下;Radix 的選單項目對「不是在它身上按下」的放開又會補一個 click(<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/menu/src/menu.tsx#L704-L709>),所以本元件在這一下放開時擋掉它(`context-menu.tsx` `ignoreOpeningRelease`)。
+  - 不能只靠「選單開在指標旁邊、不會蓋到指標」:選單進場時從起始邊滑進來 8px、靠視窗邊時又被往回推,剛打開的幾個影格項目就在指標底下;Radix 的選單項目對「不是在它身上按下」的放開又會補一個 click(<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/menu/src/menu.tsx#L704-L709>),觸控則是放開後瀏覽器補的那個 click 直接落在選單上。兩條都由 `../DropdownMenu/dropdown-menu-keyboard.ts` `ignoreOpeningRelease` 在這一下放開時擋掉,下拉選單共用。
 - **鍵盤打開的位置**:焦點元素很寬(整列可聚焦)時開在那一列的左下,不是滑鼠所在的地方。
 - **選了項目之後那一列被刪掉**:焦點接力照 `../../lib/collection-removal-focus.ts` / DataTable 的列接力(選單關閉時,開啟者不在了 → 還給接力落點),跟從 `⋯` 選單刪除同一條路。
 - **從選單項開對話框**(重新命名):對話框關閉後焦點回到右鍵當下的那個開啟者(`../../lib/overlay-focus-return.ts` 把透明錨點換成開啟者)。
@@ -157,7 +161,7 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 - **開啟者是誰**:右鍵點到的那個可聚焦元素(分頁鈕、列上的鈕;Radix Tabs 這類按下右鍵不會自己聚焦的也算);點到的地方不能聚焦(例:`FileItem` 整列可點、列本身不能聚焦)時,取當下握著焦點的元素;兩者都沒有 = 沒有開啟者,`Esc` 後焦點不搬(停在右鍵前的地方)。
 - **在外面捲動而收起** → 焦點回開啟者,但不把頁面捲回去。規則住 `../../lib/overlay-focus-return.ts`「沒有觸發點 + 非 modal」。
 
-**觸控**:長按 700ms 打開;iOS 不出系統的連結 / 圖片選單(觸發區 `-webkit-touch-callout: none`,同 Radix,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L162>);Android 自己派的 `contextmenu` 也算長按。
+**觸控**:長按 700ms 打開;iOS 不出系統的連結 / 圖片選單(觸發區 `-webkit-touch-callout: none`,同 Radix,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L162>);Android 自己派的 `contextmenu` 也算長按。放開手指後瀏覽器會補一個 mousedown,把焦點搬回被按的東西;它或它外面一層接得到焦點時(分頁鈕、按鈕、表格列),選單跟著收起。這裡不另外處理:DS 不為手機另做行為(`../../../ds-canonical/rules/ui-development.md`「以桌機為準,不為手機另做」;BL-1455),同一組動作本來就另有看得到的入口(「禁止事項」第一條)。
 
 **驗證**:`scripts/gates/browser/context-menu-invariant.mjs`(右鍵位置、Shift+F10、Esc 還焦點、Tab 下一站、外面捲動收起、長按與之後的 click、產品在 onContextMenu 裡取消;--selftest 判定表、--control 錨點釘回 (0,0) 必紅)。`disabled` 的觸發區沒有範例、沒有閘量。axe 由 CI 判。
 
@@ -166,3 +170,4 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `agent-panel-fab.spec.md`
+- `elevation.spec.md`

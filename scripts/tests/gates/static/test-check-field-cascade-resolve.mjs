@@ -17,7 +17,8 @@
 //         閘必須 exit 1 且 Check 1b 指名 Badge(舊正規式只認 'display' / 'readonly',這一格修前是綠的);
 //         (4) 2026-12-10 BL-381 M-02:slider.tsx 改回只看自己的 size prop,閘必須 exit 1 且指名 Slider:fieldSm
 //         (5) 2026-12-18:field-context.ts 的 FieldSurfaceSizeBoundary 不再跳過區域(從 PopoverBody 打開的浮層會吃到 sm),閘必須 exit 1 且指名
-//         region:boundaryProbe;(6) dialog.tsx 拿掉內容根的 <FieldSurfaceSizeBoundary>,閘必須 exit 1 且指名 Dialog/dialog.tsx;
+//         region:boundaryProbe;(5b) 2026-12-26 BL-1228:表格的列區不給自訂格尺寸 / 浮層邊界放行它 / 有傳 fallback 的控件看不穿它,閘必須 exit 1 且
+//         各自指名 customCell:lgProbe / customCell:lgBoundaryProbe / customCell:regionLgProbeFallbackMd;(6) dialog.tsx 拿掉內容根的 <FieldSurfaceSizeBoundary>,閘必須 exit 1 且指名 Dialog/dialog.tsx;
 //         (7) 2026-12-20:chrome-header.tsx 的 HeaderSizeRegion 只回 children,閘必須 exit 1 且指名 header:surfaceProbe;
 //         (8) hover-card.tsx 內容根不再給區域,閘必須 exit 1 且指名 HoverCard/hover-card.tsx;
 //         (9) BL-413:checkbox.tsx 的唯讀改回「readOnly || 解析結果」,閘必須 exit 1 且指名 Checkbox:fieldDisabledReadOnly;
@@ -28,6 +29,7 @@
 //         (12) 2026-12-24:滑桿唯讀時不放隱形 input / 區間的名稱少了 [],閘必須 exit 1 且指名 submit: 那幾格
 //         (13) 2026-12-25:唯讀時不補隱形 input,閘必須 exit 1 且指名勾選那一格;明寫唯讀又停用照送、同名的人送姓名,各自指名那一格
 //         (14) 2026-12-25:內層的組不沿用外層寫死的標籤欄寬 / 浮層邊界不清掉它,閘必須 exit 1 且指名 labelWidth:nestedGroup / labelWidth:overlayInside
+//         (15) 2026-12-27:Switch / Checkbox(唯讀灰框經共用畫法拿到)不呼叫 useResolvedFieldSize,閘必須 exit 1 且 Check 1 指名那一個檔
 //   紅: 現況就紅(repo 已有真違規)、任一注入後閘仍 exit 0 或沒指名該指名的格(偵測失效)、突變錨點沒命中剛好一次、或還原後不綠
 //       → 印出是哪一步並 exit 1
 //   綠: 每一步都照預期時 exit 0;注入的檔在 finally 寫回原文,跑完 git status 不變;只讀寫上面那幾個檔,不讀時間,重複跑結果相同
@@ -125,6 +127,9 @@ if (run() !== 0) { console.error('✗ Slider 突變還原後應 PASS'); process.
 
 // 6) 區域的邊界失效(2026-12-18)/ 某個浮層沒掛邊界 → Check 3 必 exit 1 並指名那一格 / 那個檔 → 還原
 const sizeMutants = [
+  // 唯讀灰框經共用畫法拿到的控件,尺寸只看自己的 prop → Check 1 指名那一個檔(只認 fieldWrapperStyles 這個字時,Switch 會整個不被查)
+  { file: 'packages/design-system/src/components/Switch/switch.tsx', find: "useResolvedFieldSize(size ?? undefined, 'md')", replace: "(size ?? 'md')", named: 'Switch/switch.tsx', what: 'Switch 不解析 Field 的尺寸' },
+  { file: 'packages/design-system/src/components/Checkbox/checkbox.tsx', find: "useResolvedFieldSize(size ?? undefined, 'md')", replace: "(size ?? 'md')", named: 'Checkbox/checkbox.tsx', what: 'Checkbox 不解析 Field 的尺寸' },
   // BL-413:布林控件的唯讀不看解析結果 → 停用的 Field 裡寫 readOnly 又畫成唯讀
   { file: 'packages/design-system/src/components/Checkbox/checkbox.tsx', find: "const effectiveReadOnly = resolvedMode === 'readonly' || (readOnly && resolvedMode === 'edit' && !effectiveDisabled)", replace: "const effectiveReadOnly = readOnly || resolvedMode === 'readonly'", named: 'Checkbox:fieldDisabledReadOnly', what: 'Checkbox 唯讀不看解析順序' },
   // 只看解析結果 → 明寫 mode="edit" 又寫 readOnly 的開關與勾選框點得動
@@ -135,7 +140,11 @@ const sizeMutants = [
   // FileUpload 只看自己的 disabled / 觸發元件不接 Field 的 id 與名稱
   { file: 'packages/design-system/src/components/FileUpload/file-upload.tsx', find: 'const disabled = useResolvedFieldDisabled(disabledProp)', replace: 'const disabled = disabledProp ?? false', named: 'FileUpload:dropzone:fieldDisabled: 期望 disabled', what: 'FileUpload 不跟 Field 停用' },
   { file: 'packages/design-system/src/components/FileUpload/file-upload.tsx', find: 'const fieldA11y = fieldCtx ? {', replace: 'const fieldA11y = false && fieldCtx ? {', named: 'FileUpload:button:fieldDefault: 觸發元件沒接到 Field 的', what: 'FileUpload 觸發元件不接 Field 的 id / 名稱' },
-  { file: 'packages/design-system/src/components/Field/field-context.ts', find: "while (value && value.kind === 'region') value = value.outer", replace: '', named: 'region:boundaryProbe', what: 'FieldSurfaceSizeBoundary 不跳過區域' },
+  { file: 'packages/design-system/src/components/Field/field-context.ts', find: "while (value && value.kind !== 'cell') value = value.outer", replace: '', named: 'region:boundaryProbe', what: 'FieldSurfaceSizeBoundary 不跳過區域' },
+  // 2026-12-26(BL-1228):表格的自訂格 —— 列區不給尺寸 = 修前;邊界只跳過區域 → 從自訂格打開的對話框跟著表格變;不看穿 → Popover 裡的表格,格子裡的按鈕變大
+  { file: 'packages/design-system/src/components/DataTable/data-table.tsx', find: '<FieldSurfaceSizeProvider size={size} kind="content">\n        {rowgroup}\n        <WhileMounted start={watchRowsContainer} />\n      </FieldSurfaceSizeProvider>', replace: '<>{rowgroup}<WhileMounted start={watchRowsContainer} /></>', named: 'customCell:lgProbe', what: '表格的列區不給自訂格尺寸' },
+  { file: 'packages/design-system/src/components/Field/field-context.ts', find: "while (value && value.kind !== 'cell') value = value.outer", replace: "while (value && value.kind === 'region') value = value.outer", named: 'customCell:lgBoundaryProbe', what: '浮層邊界放行自訂格的尺寸' },
+  { file: 'packages/design-system/src/components/Field/field-context.ts', find: 'fallback === undefined ? nearest : behindContent(nearest)', replace: 'nearest', named: 'customCell:regionLgProbeFallbackMd', what: '不接表格尺寸的控件看不穿自訂格' },
   // 2026-12-24:組給的排法 —— 浮層內容的根不清掉 → 從橫式的組裡打開的對話框表單也變橫式;Field 不看組給的 → 行事曆詳情裡產品自己的欄位退回標籤在上
   { file: 'packages/design-system/src/components/Field/field-context.ts', find: 'React.createElement(FieldGroupOrientationContext.Provider, { value: undefined }, children)', replace: 'children', named: 'orientation:overlayInside', what: '浮層邊界不清掉組給的排法' },
   { file: 'packages/design-system/src/components/Field/field.tsx', find: "orientationProp ?? groupOrientation ?? 'vertical'", replace: "orientationProp ?? 'vertical'", named: 'orientation:group', what: 'Field 不看組給的排法' },

@@ -4,6 +4,7 @@
 // ── 消費的 SSOT ──
 // - 拖曳庫:@dnd-kit/core + @dnd-kit/sortable(DS 同一套,drag-canonical.md)
 // - 播報:../../lib/drag-announcements.ts DragOutcome(name + destination)
+// - 拖到邊緣時的自動捲動:../../lib/drag-auto-scroll.ts(分泳道時欄標題黏在捲動盒頂端,上緣的觸發區要從它下緣量起)
 // - 碰撞:drag-canonical.md「Collision canonical」(先 pointerWithin,沒有再 rectIntersection)
 //
 // 拖曳的樣子是產品的決定(下游 Tasks owner 2026-11-29),**跟 DS drag-canonical.md 的列 / 欄拖曳不同**(invariant 1、4:原位留半透明 + 藍色落點線):
@@ -11,7 +12,7 @@
 //   - 移到可以放的地方時,那裡直接空出一張卡片大小的空位,旁邊的卡片讓開;
 //   - 沒有落點線,欄的底色不變色;不能放的欄(類型沒有那個分類的狀態、子任務換泳道)在拖曳中變淡、不出現空位。
 // 鍵盤與單指標的替代路徑:卡片 Enter 打開詳情改狀態(卡片不放 ⋮;下游 Tasks owner 2026-11-29)。
-import { useCallback, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import {
   PointerSensor,
   closestCenter,
@@ -30,9 +31,11 @@ import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy, t
 import { CSS as DndCSS } from '@dnd-kit/utilities'
 import type { SortingState } from '@tanstack/react-table'
 import type { DragItemInfo, DragItemRef, DragOutcome } from '@/design-system/lib/drag-announcements'
+import { createDragAutoScroll } from '@/design-system/lib/drag-auto-scroll'
 import type { Status, StatusCategory, WorkItem, WorkItemType } from './_board-data'
 import { STATUS_CATEGORIES } from './_board-meta'
 import { ALL_LANE_ID, NO_TASK_GROUP_LANE_ID, boardTargetStatus, sortBoardCards, taskGroupOf, type BoardLane } from './_board-model'
+import { attrValue } from '@/design-system/lib/attr-value'
 
 /** 指標要移動多少才算開始拖(照抄 Tasks 的 5;DS 統一值是 drag-visual.ts DRAG_ACTIVATION_DISTANCE_PX = 8):點一下仍然是打開詳情 */
 const DRAG_ACTIVATION_DISTANCE = 5
@@ -134,6 +137,7 @@ export function useBoardDrag({
   updateWorkItem,
   reorderWorkItems,
   onOpenItem,
+  headerRef,
 }: {
   lanes: BoardLane[]
   itemById: Map<string, WorkItem>
@@ -147,6 +151,8 @@ export function useBoardDrag({
   updateWorkItem: (id: string, patch: Partial<Pick<WorkItem, 'statusId' | 'parentId'>>) => void
   reorderWorkItems: (sourceId: string, targetId: string, position: 'before' | 'after') => void
   onOpenItem: (id: string) => void
+  /** 分泳道時黏在捲動盒頂端的欄頭列;不分泳道時是空的 */
+  headerRef: RefObject<HTMLDivElement | null>
 }) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE } }))
   /** 每一格目前的卡片順序(看板畫出來的樣子) */
@@ -160,8 +166,6 @@ export function useBoardDrag({
   /** 拖曳中:卡片移到別格之後的樣子(放開才寫回) */
   const [dragCells, setDragCells] = useState<Map<string, string[]> | null>(null)
   const cells = dragCells ?? baseCells
-  const cellsRef = useRef(cells)
-  cellsRef.current = cells
   const [activeId, setActiveId] = useState<string | null>(null)
   const [activeSize, setActiveSize] = useState<{ width: number; height: number } | null>(null)
   const lastOverIdRef = useRef<string | null>(null)
@@ -170,6 +174,17 @@ export function useBoardDrag({
   /** 這一趟拖曳真的寫回了什麼(DS 播報的 getOutcome;沒寫回 = null,DS 念「沒有變更」) */
   const outcomeRef = useRef<DragOutcome | null>(null)
   const activeItem = activeId ? itemById.get(activeId) : undefined
+  // 只建一次:給 DndContext 的設定身分要固定。不分泳道時沒有黏住的標題列,每一欄照 dnd-kit 預設捲
+  const [dragScroll] = useState(() => {
+    const own = createDragAutoScroll(() => {
+      const header = headerRef.current
+      const box = header?.closest<HTMLElement>('[data-radix-scroll-area-viewport]')
+      // 觸發區 = 盒高的 20%(dnd-kit 的預設):往下的範圍照舊,往上從欄頭列下緣起一樣大
+      return header && box ? { box, headerHeight: header.offsetHeight, edgeHeight: box.offsetHeight * 0.2 } : null
+    })
+    return { ...own, options: { canScroll: own.canScroll } }
+  })
+  useEffect(() => dragScroll.stop, [dragScroll])
 
   const laneOfItem = useCallback(
     (item: WorkItem) => (groupByTaskGroup ? taskGroupOf(item, itemById, typeById) ?? NO_TASK_GROUP_LANE_ID : ALL_LANE_ID),
@@ -188,13 +203,14 @@ export function useBoardDrag({
     [canEditItem, laneOfItem, statusById, typeById],
   )
 
-  const findCell = (id: string, map: Map<string, string[]> = cellsRef.current): string | undefined => {
+  const findCell = (id: string, map: Map<string, string[]> = cells): string | undefined => {
     if (isCellKey(id)) return map.has(id) ? id : undefined
     for (const [key, ids] of map) if (ids.includes(id)) return key
     return undefined
   }
 
   const collisionDetection: CollisionDetection = useCallback((args) => {
+    dragScroll.follow(args.pointerCoordinates, false)
     const pointer = pointerWithin(args)
     const hits = pointer.length > 0 ? pointer : rectIntersection(args)
     let overId = getFirstCollision(hits, 'id')
@@ -202,7 +218,7 @@ export function useBoardDrag({
       const key = String(overId)
       if (isCellKey(key)) {
         // 落在格子上:取格子裡離指標最近的那張卡(格子是空的就是格子本身)
-        const ids = cellsRef.current.get(key) ?? []
+        const ids = cells.get(key) ?? []
         if (ids.length > 0) {
           const nearest = closestCenter({
             ...args,
@@ -216,9 +232,10 @@ export function useBoardDrag({
     }
     // 指標移到兩格之間的空隙:沿用上一個落點,空位不閃
     return lastOverIdRef.current ? [{ id: lastOverIdRef.current }] : []
-  }, [])
+  }, [cells, dragScroll])
 
   const reset = () => {
+    dragScroll.stop()
     setActiveId(null)
     setActiveSize(null)
     setDragCells(null)
@@ -227,9 +244,10 @@ export function useBoardDrag({
   }
 
   const handleDragStart = ({ active }: DragStartEvent) => {
+    dragScroll.stop()
     outcomeRef.current = null
     // 拖曳開始的那一刻 dnd-kit 還沒量好 active.rect,空位與拖曳影像的大小直接量那張卡
-    const card = document.querySelector<HTMLElement>(`[data-work-item-card="${window.CSS.escape(String(active.id))}"]`)
+    const card = document.querySelector<HTMLElement>(`[data-work-item-card="${attrValue(String(active.id))}"]`)
     const rect = card?.getBoundingClientRect() ?? active.rect.current.initial
     setActiveId(String(active.id))
     setActiveSize(rect ? { width: rect.width, height: rect.height } : null)
@@ -269,7 +287,7 @@ export function useBoardDrag({
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     outcomeRef.current = null
     const item = itemById.get(String(active.id))
-    const map = cellsRef.current
+    const map = cells
     const key = findCell(String(active.id), map)
     reset()
     if (!item || !key || !over || !canDropInCell(item, key)) return
@@ -324,6 +342,7 @@ export function useBoardDrag({
   return {
     sensors,
     collisionDetection,
+    autoScroll: dragScroll.options,
     cells,
     activeItem,
     activeSize,

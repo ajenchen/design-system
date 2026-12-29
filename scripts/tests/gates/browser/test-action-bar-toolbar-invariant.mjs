@@ -12,7 +12,9 @@
 //(儀器失效也可能是 exit 2 → 被讀成略過)。跑法與判準改由共用實作決定:略過只認閘明確印出的
 // MISSING-BUILD / STALE-BUILD / SKIPPED-ENV 標記,INSTRUMENT-FAIL 一律紅。
 import { runGateSelftestMeta } from '../../../lib/gate-selftest-meta.mjs'
+import { ciShardCount } from '../../../lib/ci-shard-count.mjs'
 
-// 夜間 meta-test 只需證明「量具會紅」:對照組只跑第 1 半(--selftest-half=1)(2026-12-06,BL-055 夜間第一次讀回 —— 現況 + 兩半對照組在 6 分上限被終止;PR 同一 commit 現況 238 秒、兩半 308 / 275 秒(run 47612195089))。
-// 其餘第 2 半在每次 PR 的 CI(.github/workflows/ci.yml verify-browser-agent 第 d 格 test:action-bar-toolbar-selftest-2)都會跑完;實測與預算依據見 harness-source-inventory.json 該 lane 的 memberTimeoutOverrides 與 nightly-impl 報告。
-runGateSelftestMeta('scripts/gates/browser/action-bar-toolbar-invariant.mjs', { selftestArgs: ['--selftest', '--selftest-half=1'] })
+// 夜間 meta-test 只需證明「量具會紅」:對照組只跑第 0 片(2026-12-06,BL-055 夜間第一次讀回 —— 現況 + 整套對照組在 6 分上限被終止)。
+// 其餘各片每次 PR 都跑(.github/workflows/ci.yml verify-browser-agent),片數由 ci.yml 推導,不寫死;預算依據見 harness-source-inventory.json 該 lane 的 memberTimeoutOverrides 與 nightly-impl 報告。
+const GATE = 'scripts/gates/browser/action-bar-toolbar-invariant.mjs'
+runGateSelftestMeta(GATE, { selftestArgs: ['--selftest', `--shard=0/${ciShardCount(GATE)}`] })

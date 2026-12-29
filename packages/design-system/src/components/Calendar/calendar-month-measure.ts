@@ -2,8 +2,10 @@
 // (scripts/gates/static/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 calendar.tsx 用。
 // 規格 calendar.spec.md「窄寬度」(斷點看欄寬、不看視窗寬)、「每格筆數與「+N」」(k 依格高;算式住 ./calendar-geometry.ts calendarRowsThatFit)。
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
+import { flushSync } from 'react-dom'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
-import { calendarRowsThatFit } from './calendar-geometry'
+import { calendarFontOf, calendarRowsThatFit } from './calendar-geometry'
 import type { CalendarView } from './calendar-toolbar-context'
 
 export interface CalendarMonthMeasure {
@@ -11,6 +13,8 @@ export interface CalendarMonthMeasure {
   weeksGridRef: React.MutableRefObject<HTMLDivElement | null>
   /** 量到的欄寬;還沒量到(SSR / 第一次 render 之前)= null */
   columnWidth: number | null
+  /** 事件字的字型(canvas 量時間字用;同 ./calendar-time-grid.tsx);還沒量到 = null */
+  font: string | null
   /** 每格放得下幾列 k;還沒量到 = Infinity(不限,全部畫出來) */
   maxRows: number
 }
@@ -28,25 +32,30 @@ export interface CalendarMonthMeasure {
 export function useCalendarMonthMeasure(gridTemplateColumns: string, weekCount: number, view: CalendarView): CalendarMonthMeasure {
   const weeksGridRef = React.useRef<HTMLDivElement | null>(null)
   const [columnWidth, setColumnWidth] = React.useState<number | null>(null)
+  const [font, setFont] = React.useState<string | null>(null)
   // 還沒量到(SSR / 第一次 render 之前)= 不限,全部畫出來
   const [maxRows, setMaxRows] = React.useState<number>(Infinity)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const grid = weeksGridRef.current
     if (!grid) return
     const measure = () => {
       const cell = grid.querySelector<HTMLElement>('[role="gridcell"]')
       if (!cell) return
       const size = layoutBorderBox(cell)
+      if (size.width === 0) return // 整塊藏著(例:切到別的分頁):留著原本的,切回來第一格才不會全收成「+N」
       setColumnWidth(size.width)
-      // k 的算式住在 calendar-geometry.ts(與 CSS 讀同一批常數,M17);傳給 layoutMonth 的 maxRows 只有這一個來源
-      setMaxRows(calendarRowsThatFit(size.height))
+      setFont(calendarFontOf(cell))
+      // k 的算式住在 calendar-geometry.ts(與 CSS 讀同一批常數,M17);傳給 layoutMonth 的 maxRows 只有這一個來源。
+      // 一列多高量日期那一列(格子的第一個子元素,高 = 日期框 = --tag-height-md,跟事件列、「+N」同高):瀏覽器字級調大時它跟著變高
+      const dateRow = layoutBorderBox(cell.firstElementChild!)
+      setMaxRows(calendarRowsThatFit(size.height, dateRow.height))
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
+    const observer = new ResizeObserver(() => flushSync(measure)) // 繪製前送達,同一格就畫對(一開始藏著、第一次打開)
     observer.observe(grid)
     return () => observer.disconnect()
     // view:切到週 / 日 / 議程時月格陣卸載(觀察的是舊元素),切回月檢視要對新掛上的格陣重新量、重新觀察(calendar-views.spec.md「工具列」檢視切換)
   }, [gridTemplateColumns, weekCount, view])
-  return { weeksGridRef, columnWidth, maxRows }
+  return { weeksGridRef, columnWidth, font, maxRows }
 }

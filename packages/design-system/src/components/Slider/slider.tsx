@@ -6,7 +6,10 @@ import { useFieldContext, useResolvedFieldDisabled, useResolvedFieldMode, useRes
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { FieldValueDisplay } from '@/design-system/components/Field/field-value-display'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { isFormResetting, useFormReset } from '@/design-system/hooks/use-form-reset'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
+import { skipModified } from '@/design-system/lib/modifier-keys'
 import { formatCount } from '@/design-system/lib/format-count'
 
 /**
@@ -69,6 +72,7 @@ const Slider = React.forwardRef<
   // 家族整合時繼承其 canonical」)。Slider 已有完整 data-[disabled] 視覺,故只需把 fieldCtx disabled 接上。
   // 2026-06-08 SSOT:讀 useResolvedFieldDisabled()(fieldCtx.disabled)→ <Field disabled> 與 <Field mode="disabled"> 都生效
   const fieldDisabled = useResolvedFieldDisabled()
+  const off = props.disabled || fieldDisabled
   const fieldMode = useResolvedFieldMode({ mode: undefined, disabled: undefined, readOnly: undefined })
   // 外高跟著 Field 的 size(2026-12-10 BL-381 M-02:field-controls.spec.md「Field context cascade」把 size 流給所有子控件,名單含 Slider);
   // 傳 fallback 'md' = 同 Switch / Checkbox:prop > Field 明確指定的 size > 所在區域的預設尺寸(區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)> md,
@@ -90,7 +94,12 @@ const Slider = React.forwardRef<
   const safeDefaultValue =
     Array.isArray(defaultValue) && defaultValue.length === 0 ? [minValue] : defaultValue
   // 值由這一層持有(同 RadioGroup):純顯示 / 唯讀不畫軌道,只傳 defaultValue 時也要讀得到目前的值
-  const [currentValue, setCurrentValue] = useControllable<number[]>({ value: safeValue, defaultValue: safeDefaultValue ?? [minValue], onChange: onValueChange })
+  const initialValue = safeDefaultValue ?? [minValue]
+  const [currentValue, setCurrentValue, putBack] = useControllable<number[]>({ value: safeValue, defaultValue: initialValue, onChange: onValueChange })
+  const isControlled = safeValue !== undefined
+  const innerRef = React.useRef<HTMLSpanElement | null>(null)
+  useFormReset(innerRef, isControlled ? null : () => { if (String(currentValue) !== String(initialValue)) putBack(initialValue) }, fieldMode, props.form)
+  const setRef = useComposedRefs<HTMLSpanElement>(innerRef, ref)
   // 推導要渲染幾個 thumb:controlled 用 value,uncontrolled 用 defaultValue,
   // 都沒有時 fallback 單 thumb(Radix 預設行為)
   const thumbCount =
@@ -106,7 +115,7 @@ const Slider = React.forwardRef<
     if (thumbCount === 1) return fieldLabelId ? { 'aria-labelledby': fieldLabelId } : {}
     const ownName =
       thumbCount > 2
-        ? t('slider', 'thumb', (position: number, total: number) => `第 ${formatCount(position)} 個值,共 ${formatCount(total)} 個`)
+        ? t('slider', 'thumb', (position: number, total: number) => `第 ${formatCount(position)} 個值，共 ${formatCount(total)} 個`)
           (index + 1, thumbCount)
         : index === 0
           ? t('slider', 'minimum', '最小')
@@ -130,19 +139,22 @@ const Slider = React.forwardRef<
 
   return (
     <SliderPrimitive.Root
-      ref={ref}
+      ref={setRef}
       value={currentValue}
-      onValueChange={setCurrentValue}
+      // Radix 放回的是掛上當時的值,不算
+      onValueChange={(next) => { if (isControlled || !isFormResetting()) setCurrentValue(next) }}
       className={cn(sliderRootVariants({ size: resolvedSize }), className)}
       {...props}
-      disabled={(props as { disabled?: boolean }).disabled || fieldDisabled}
+      disabled={off}
+      // 停用的不隨原生表單送(field-controls.spec.md「Mode — 表單三態」):Radix 替表單放的隱形 input 不跟著停用,停用時不給它名字
+      name={off ? undefined : props.name}
     >
       {/*
         Track — rest 用 bg-secondary(n-3,「微淡可辨」),disabled 用 bg-disabled(n-2,元件停用狀態色)。
         rest 跟 Tag neutral / Badge low 同家族。
       */}
       <SliderPrimitive.Track className={cn(
-        'relative grow overflow-hidden rounded-full h-1',
+        'hc-edge relative grow overflow-hidden rounded-full h-1',
         // Rest:bg-secondary(n-3,「微淡可辨」的 subtle fill,跟 Tag neutral / Badge low 同級)
         // Disabled:bg-disabled(n-2)。2026-09-25 由 bg-muted 改(待辦總帳 C2 / R12 W3):這層底只在元件停用時出現,
         // 是元件的停用狀態色,依 color.spec.md「Static Subtle Background」段邊界句「component disabled bg 不走 muted」
@@ -234,7 +246,7 @@ const Slider = React.forwardRef<
           // Radix 1.6 自己改成 `focus({ focusVisible: false })`,同一個意思(lib/pointer-focus-guard.ts 第三個差異)
           onPointerDown={pointerFocusGuard.onPointerDown}
           onFocus={pointerFocusGuard.onFocus}
-          onKeyDown={pointerFocusGuard.onKeyDown}
+          onKeyDown={skipModified(pointerFocusGuard.onKeyDown)}
           onBlur={pointerFocusGuard.onBlur}
         />
       ))}

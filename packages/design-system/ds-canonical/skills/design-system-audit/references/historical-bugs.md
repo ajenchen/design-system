@@ -1615,7 +1615,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 
 規則句留在 `packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md`「三個部位的機械把手」「SurfaceBody」「Body overflow canonical」「List-as-region in overlay body」;下面是原處的經過原文。
 
-- 「三個部位的機械把手」為什麼需要:「2026-09-17 錨:`scripts/gates/browser/overlay-list-as-region-invariant.mjs` 原本寫 `[data-slot="popover-title"]` 等三個選擇器,全 DS grep 起來**一個都不存在**(當時整包只有 `tabs-list` 一個 `data-slot`),等於三個死選擇器靠最後的 `h2` 兜著才沒變成空綠。同一天補上這三個真 handle,並給該閘加了「一個面板都沒量到就算紅」的地板。」
+- 「三個部位的機械把手」為什麼需要:「2026-09-17 錨:`scripts/gates/browser/overlay-list-as-region-invariant.mjs` 原本寫 `[data-slot="popover-title"]` 等三個選擇器,全 DS grep 起來**一個都不存在**(當時整包只有 `tabs-list` 一個 `data-slot`),等於三個死選擇器靠最後的 `h2` 兜著才沒變成空綠。同一天補上這三個真 handle,並給該閘加了「一個面板都沒量到就算紅」的地板。」(那支已不存在,0.1.0-beta.168 併入 `scripts/gates/browser/overlay-footer-gutter-invariant.mjs` 的「列前緣對齊標題」那一格)
 - 「SurfaceBody」左右內距條:「(2026-11-17 前這一行寫死 `py-[var(--layout-space-tight)]`)」
 - 「SurfaceBody」永遠套 flex-1 條:「2026-05-31 infra-audit 修:原寫「無額外 flex 屬性」與 code(overlay-surface.tsx#SurfaceBody 恆套)矛盾。」
 - 「Body overflow canonical」上下內距條:「(2026-11-17 前寫死 `pb-bottom`)」
@@ -1822,6 +1822,8 @@ field-wrapper / Textarea / Select+Combobox,Menu 漏掉。」
 ### 常駐規則搬出:M12
 
 - (2026-05-12 absorbs 原 M32(b))
+- hover bg 震盪 4 次(bg-edge vs content-padding invariant);2026-05-12 cell-align fix surface-modify Field padding 不動 inline-flex `!h-full` root invariant
+- 同一修法一直帶出新錯(2026-12-27,AI 判斷):替「字型檔晚到」重量工具列的寬(BL-1411),之後三次都在修它自己把浮層裡打字的游標弄不見;而 `typography.css:62` 的註解寫字型假設系統已有、不另外載入(BL-635 定案),產品只有上鎖的原型頁(同一支工具打包)載入 Roboto,而且在輸入密碼那一頁就開始載 —— 開工前沒先問有沒有這種用法,出了第二個錯也沒停。
 
 ### 常駐規則搬出:M20
 
@@ -1871,6 +1873,8 @@ field-wrapper / Textarea / Select+Combobox,Menu 漏掉。」
 
 - 流程住處 = `deep-audit-cross-codex/references/phase-a-workflow.md`「Triage and verify」的 adversarial source verification;機械面只有 `check_audit_post_report_validator.sh` Validator F 的關鍵字檢查(寫報告當下跑)。錨:2026-05-30 adversarial 抓 202 FALSE_CLAIM;deterministic detector 會 over-flag,此類必須讀 source。
 - 錨(一案一行,經過詳 historical-bugs.md):(a) 缺沙箱參數 → 瀏覽器腳本永遠 `SKIPPED-ENV`;(b) C5/G2 測試假綠;(c) `transition-colors` 含 `outline-color`,聚焦後立刻量 = 過渡中間值;(d) 新閘 `grep -rl <name> .github` 回 0 = 從沒被 CI 呼叫;(e) headless 預設 `--hide-scrollbars`,量捲軸厚度恆 0 → `ignoreDefaultArgs` 拿掉 + `::-webkit-scrollbar{width:17px}` 造 Windows 幾何;(f) 逐一 `scrollIntoView` 後拿舊座標截圖全白 → 截圖前一刻重算;(g) headless rAF 釘在 16.7ms,「每幀時間」量具一律無效 → 真瀏覽器可見分頁,或 CDP `Tracing` / `LayerTree.profileSnapshot`。
+- 「元件沒錯、是檢查量錯」判錯一次(2026-12-27,AI 判斷):表格多人欄改成包到內容寬,I27b 紅;當時只看檢查自己的範例(每格最多兩人),就改了檢查。後來把人塞滿才看到欄寬 434、8 個人只露 3 位加「+5」,拖寬也不變;現在 `data-table-invariants.mjs` I27a 拿塞滿的真表格量。
+- 為了能縮把內容寬設小,兩次(2026-12-27,AI 判斷):表格多人欄的最寬設成「目前畫出來那幾位」的寬,永遠停在 3 位;檔案列把檔名的最寬設成 0,在 `w-fit` 裡列寬 551 變 324、檔名被截(同一筆、三顆鈕,跟 0.1.0-beta.167 並排量)。
 - 第四題錨(2026-09-20):`action-bar-toolbar` 閘以固定睡 900ms 當「已渲染」,前三題全過,仍在沒動 `.tsx` 的 commit 上假紅、指控不存在的問題 —— **指控一個不存在的問題,比沉默更貴**。
 - (現行唯一實作 = `scripts/lib/launch-browser.mjs` 的 `openStory`;晚到元素的兩面對照組在 `scripts/tests/test-open-story.mjs` 第 4 題;同族修補經過 → historical-bugs.md「核心規則與記憶搬出的經過原文」)。
 - (2026-09-19,一天內三犯)**:錨:`head_sha=` 用短 SHA 回 0 筆兩次、捏造 40 碼 SHA 一次,三次差點把空結果當事實;
@@ -2032,6 +2036,8 @@ v23:0.1.0-beta.168 合回點第一次 CI 讀回 34 / 44 輪紅;靜態紅出現�
 | v32 | 2026-12-23 | 派工的投入程度照工作內容;核對者打開範例看 | `governance/planning/2026-12-23-work-process-evidence-v32.md` |
 | v33 | 2026-12-23 | 全庫靜態檢查只在划算時先在本機跑(花費含前置建置) | `governance/planning/2026-12-23-work-process-evidence-v33.md` |
 | v34 | 2026-12-24 | 花費含核對;說好的時間提醒 | `governance/planning/2026-12-24-work-process-evidence-v34.md` |
+| v35 | 2026-12-25 | 逐狀態對照在本機拍 | `governance/planning/2026-12-25-work-process-evidence-v35.md` |
+| v36 | 2026-12-26 | 只讀工作派唯讀代理 | `governance/planning/2026-12-26-work-process-evidence-v36.md` |
 
 ## DataTable 自適應緩衝(2026-09-12 到 2026-12-14)
 

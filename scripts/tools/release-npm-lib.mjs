@@ -10,7 +10,7 @@ import { inspectReleaseSet } from './release-set.mjs'
 import { compareReleaseVersions } from '../lib/consumer-control-plane-policy.mjs'
 import { downloadCanonicalNpmTarball, materializeVerifiedExactNpmRuntime } from '../lib/verified-exact-npm-runtime.mjs'
 import { assertReleaseBomSchemaMirror, validateReleaseBom } from '../release-bom-contract.mjs'
-import { validateProvenanceStatement } from '../verify-upgrade-provenance.mjs'
+import { PROVENANCE_TYPE, validateProvenanceStatement } from '../verify-upgrade-provenance.mjs'
 
 export const npmRegistry = 'https://registry.npmjs.org'
 // 180 × 5s = 15 分鐘上限。2026-08-28 beta.126 事故:大套件(design-system tarball)在 npm 端
@@ -347,24 +347,32 @@ export async function validateRegistryPackage(npmCli, item, identity, { fetchImp
       + `(integrity=${dist.integrity || '<missing>'}, shasum=${dist.shasum || '<missing>'})`,
     )
   }
-  if (dist.attestations?.provenance?.predicateType !== provenanceType || !dist.attestations?.url) {
+  if (dist.attestations?.provenance?.predicateType !== PROVENANCE_TYPE || !dist.attestations?.url) {
     throw new Error(`${item.name}@${item.version}: trusted-publishing provenance is missing`)
   }
   const attestationUrl = new URL(dist.attestations.url)
   if (attestationUrl.origin !== npmRegistry || !attestationUrl.pathname.startsWith('/-/npm/v1/attestations/')) {
     throw new Error(`${item.name}@${item.version}: npm attestation URL is not canonical`)
   }
-  const response = await fetchImpl(attestationUrl, { signal: AbortSignal.timeout(15_000) })
-  if (!response.ok) throw new Error(`${item.name}@${item.version}: attestation fetch failed with HTTP ${response.status}`)
-  const envelope = await response.json()
-  const provenance = envelope.attestations?.find((entry) => entry.predicateType === provenanceType)
-  const payload = provenance?.bundle?.dsseEnvelope?.payload
-  if (!payload) throw new Error(`${item.name}@${item.version}: signed provenance payload is missing`)
-  let statement
-  try { statement = JSON.parse(Buffer.from(payload, 'base64').toString('utf8')) } catch {
-    throw new Error(`${item.name}@${item.version}: signed provenance payload is invalid`)
+  const readProvenance = async (url) => {
+    const response = await fetchImpl(url, { signal: AbortSignal.timeout(15_000) })
+    if (!response.ok) throw new Error(`${item.name}@${item.version}: attestation fetch failed with HTTP ${response.status}`)
+    const envelope = await response.json()
+    const provenance = envelope.attestations?.find((entry) => entry.predicateType === PROVENANCE_TYPE)
+    const payload = provenance?.bundle?.dsseEnvelope?.payload
+    if (!payload) throw new Error(`${item.name}@${item.version}: signed provenance payload is missing`)
+    let statement
+    try { statement = JSON.parse(Buffer.from(payload, 'base64').toString('utf8')) } catch {
+      throw new Error(`${item.name}@${item.version}: signed provenance payload is invalid`)
+    }
+    validateProvenanceStatement(statement, { ...item, ...identity })
+    return payload
   }
-  validateProvenanceStatement(statement, { ...item, ...identity })
+  // 發布後幾秒就來問,npm 的節點會把那時還不完整的回應存一年,而產品安裝時讀的就是 registry 給的 `%2f` 這種網址(BL-1394)。
+  // 先問 `/` 那種(節點分開存、內容相同);拿不到或對不上就退回原本的網址,過不過與錯誤訊息都由它決定
+  const slashUrl = new URL(attestationUrl.href.replace(/%2f/i, '/'))
+  const bySlash = slashUrl.href === attestationUrl.href ? null : await readProvenance(slashUrl).catch(() => null)
+  const payload = bySlash ?? await readProvenance(attestationUrl)
   return Object.freeze({
     name: item.name,
     version: item.version,
@@ -372,7 +380,7 @@ export async function validateRegistryPackage(npmCli, item, identity, { fetchImp
     shasum: dist.shasum,
     tarball: dist.tarball,
     attestationUrl: attestationUrl.href,
-    provenancePredicate: provenanceType,
+    provenancePredicate: PROVENANCE_TYPE,
     provenancePayloadSha256: createHash('sha256').update(Buffer.from(payload, 'base64')).digest('hex'),
     repository: identity.repository,
     workflow: identity.workflow,

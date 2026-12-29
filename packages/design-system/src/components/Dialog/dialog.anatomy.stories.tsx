@@ -91,10 +91,10 @@ export const SizeMatrix: Story = {
               </tr>
             </thead>
             <tbody>
-              <tr><Td mono>sm</Td><Td mono>400 px</Td><Td mono><LivePx length="calc(400px - 2 * var(--layout-space-loose))" /></Td><Td>單一決定或一個欄位，例如確認刪除或重新命名</Td></tr>
-              <tr><Td mono>md（預設）</Td><Td mono>480 px</Td><Td mono><LivePx length="calc(480px - 2 * var(--layout-space-loose))" /></Td><Td>單欄表單、成員清單</Td></tr>
-              <tr><Td mono>lg</Td><Td mono>640 px</Td><Td mono><LivePx length="calc(640px - 2 * var(--layout-space-loose))" /></Td><Td>整張表格、拖放上傳區或圖片預覽。只有幾筆的表格不自己捲動，跟著主體一起捲動</Td></tr>
-              <tr><Td mono>xl</Td><Td mono>960 px</Td><Td mono><LivePx length="calc(960px - 2 * var(--layout-space-loose))" /></Td><Td>兩欄並排或 lg 放不下的表格</Td></tr>
+              <tr><Td mono>sm</Td><Td mono>400 px</Td><Td mono><LivePx length="calc(400px - 2px - 2 * var(--layout-space-loose))" /></Td><Td>單一決定或一個欄位，例如確認刪除或重新命名</Td></tr>
+              <tr><Td mono>md（預設）</Td><Td mono>480 px</Td><Td mono><LivePx length="calc(480px - 2px - 2 * var(--layout-space-loose))" /></Td><Td>單欄表單、成員清單</Td></tr>
+              <tr><Td mono>lg</Td><Td mono>640 px</Td><Td mono><LivePx length="calc(640px - 2px - 2 * var(--layout-space-loose))" /></Td><Td>整張表格、拖放上傳區或圖片預覽。只有幾筆的表格不自己捲動，跟著主體一起捲動</Td></tr>
+              <tr><Td mono>xl</Td><Td mono>960 px</Td><Td mono><LivePx length="calc(960px - 2px - 2 * var(--layout-space-loose))" /></Td><Td>兩欄並排或 lg 放不下的表格</Td></tr>
             </tbody>
           </DocTable>
         <DocText>
@@ -138,6 +138,7 @@ export const StateBehavior: Story = {
               <tr><Td>右上角 ×(DialogHeader)</Td><Td>永遠可用</Td></tr>
               <tr><Td>Esc</Td><Td>每次關閉一層。改過的表單欄位先還原成原本的內容，再按一次才關閉對話框。</Td></tr>
               <tr><Td>點遮罩</Td><Td>關閉 = 返回</Td></tr>
+              <tr><Td>表單改過還沒儲存</Td><Td>以上三種關法都先問要不要放棄修改。按「取消」，或只有一個短欄位時，直接關閉。由產品接上，見<StoryLink kind="Design System/Components/Dialog/展示" name="表單">建立專案</StoryLink>。</Td></tr>
               <tr><Td>程式關閉</Td><Td mono>setOpen(false)</Td></tr>
             </tbody>
           </DocTable>
@@ -178,7 +179,7 @@ export const Accessibility = {
         <DocTable>
             <thead><tr><Th>階段</Th><Th>行為</Th></tr></thead>
             <tbody>
-              <tr><Td>開啟</Td><Td>先找主體中第一個可聚焦的輸入框、選單欄位或按鈕，略過停用項和關閉鈕。找不到就移到頁尾第一個可用按鈕，再退到對話框本身。可用 <code>onOpenAutoFocus</code> 指定起點。</Td></tr>
+              <tr><Td>開啟</Td><Td>先找主體中看得到的第一個可填欄位，沒有才找第一個可用按鈕；略過停用項、關閉鈕和說明圖示。都找不到就移到頁尾第一個可用按鈕，再退到說明圖示、對話框本身。可用 <code>onOpenAutoFocus</code> 指定起點。</Td></tr>
               <tr><Td>Tab / Shift+Tab</Td><Td>在對話框內向前或向後循環。</Td></tr>
               <tr><Td>關閉</Td><Td>焦點回到原本開啟對話框的元素。</Td></tr>
             </tbody>

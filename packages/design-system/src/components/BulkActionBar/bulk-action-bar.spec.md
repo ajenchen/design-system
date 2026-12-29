@@ -76,6 +76,7 @@ benchmark:
 - **出現條件**:`selection.length > 0`,或 `totalSelected > 0`(反向選取時看得到的列可能全被排除、但整個資料集仍有選取)。兩個都不成立 → 回 null、完全不佔版面;直接出現、直接消失,沒有淡入淡出。需要固定高度的版面由產品自己留位
 - **寬度邊界**:放不下時,`actions` 裡的 `<Button>` 從最後一顆起收進末端「⋯」(2026-12-22 BL-633);全部放得下時一顆都不收、沒有「⋯」,畫面與沒有收合時一模一樣。單行、不折行。本列就是一條 `<Toolbar size="md">`(`../../patterns/action-bar/toolbar.tsx`):收合順序、「⋯」圖示與選單、量法都照 `../../patterns/action-bar/action-bar.spec.md` 第六、七節,這裡不另訂。寬由外層給(放在 block 或直排 flex 裡);清除鈕與「已選 N 項」永遠不收。選取途中「已選 N 項」變長、動作增減,都會重新收合
   - **不用改寫法**:直接給 `<Button>`(可包 Fragment)就會收,選單項的圖示、字、角標、停用與停用原因照那顆按鈕;按選單項 = 按那顆按鈕,`onClick` 照樣執行。重要的動作放前面(最後收)。
+  - **檔案列的列尾同一套**:`FileItem` 的 `actions` 用同一份判斷與選單項(`../../patterns/action-bar/_plain-actions.tsx`),什麼時候算放不下見 `../FileItem/file-item.spec.md`「Actions（suffix,row dedicated region canonical）」。
   - **要自己決定先後**:用 `<ToolbarItem priority menuItem>` 包那一顆(0 以上都比沒包的晚收)。
   - **推不出選單項的不收、照原樣畫**:包了一層的自訂元件、會開選單的按鈕、切換鈕(`pressed`)、`asChild` 連結 → 要收就用 `<ToolbarItem>` 給 `menuItem`。
   - 閘:`scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs`(390 / 768 / 1280 × 4 / 6 顆;同一次掛載裡計數變長、多一顆動作)。修前 390 寬、4–6 顆時有 2–4 顆按不到。
@@ -110,7 +111,7 @@ benchmark:
 
 ### 擴選提示列(唯一住處)
 
-本頁(可見列)全選、而資料集還有沒選到的列時,BulkActionBar 上方出現一列提示,讓使用者一鍵擴到整個資料集;擴完同一列改成「已選取全部 M 個項目。清除選取項目」。**寫法只住這裡**:DataTable「選取 + 批次操作」(`data-table.stories.tsx` WithBulkActions)與本元件的設計規格、設計原則兩支範例都照這一個形式,`data-table.spec.md`「七、BulkActionBar 整合」只放指向;閘 `scripts/gates/static/bulk-select-hint-invariant.mjs`(CI 必跑)逐支檢查這幾處的 Alert 都是同一個形式。
+本頁(可見列)全選、而資料集還有沒選到的列時,BulkActionBar 上方出現一列提示,讓使用者一鍵擴到整個資料集;擴完同一列改成「已選取全部 M 個項目。清除選取項目」。M = 可選的總數,不能選的列不算(不知道有幾筆時見「Extend dataset pattern」)。**寫法只住這裡**:DataTable「選取 + 批次操作」(`data-table.stories.tsx` WithBulkActions)與本元件的設計規格、設計原則兩支範例都照這一個形式,`data-table.spec.md`「七、BulkActionBar 整合」只放指向;閘 `scripts/gates/static/bulk-select-hint-invariant.mjs`(CI 必跑)逐支檢查這幾處的 Alert 都是同一個形式。
 
 ```tsx
 <Alert
@@ -177,7 +178,7 @@ interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement> {
   onClearSelection?: () => void
   /** 批次動作(md Button,一律 tertiary,見「Slot」);放不下時自動收進末端「⋯」(見「寬度邊界」) */
   actions?: React.ReactNode
-  /** 擴選整個 dataset 後的真總數;number 時 count 顯示此值,否則 fallback selection.length(見「Extend dataset pattern」) */
+  /** 擴選整個 dataset 後的總數(不能選的列不算);number 時 count 顯示此值,否則 fallback selection.length(見「Extend dataset pattern」) */
   totalSelected?: number | null
   /** i18n labels(Partial;逐鍵:本 prop → I18nProvider `bulk-action-bar.<鍵>` → exported canonical defaults,2026-12-01 起) */
   labels?: Partial<BulkActionBarLabels>
@@ -208,7 +209,7 @@ interface BulkActionBarLabels {
 
 ### Extend dataset pattern(totalSelected)
 
-「本頁全選 → hint 點擊 → 擴選整個 dataset」2-step 後,consumer 把 `totalSelected` 設為 dataset 真總數(有套篩選時 = 符合目前篩選的筆數,`../DataTable/data-table.spec.md`「六、Selection × filter / sort 互動」),count 區改顯示該值(否則 fallback `selection.length`)——避免 Alert 顯「已選 5370」但 bar 仍顯「已選 50」的不同步(2026-05-13 ship)。
+「本頁全選 → hint 點擊 → 擴選整個 dataset」2-step 後,consumer 把 `totalSelected` 設為 dataset 裡**可選的總數**(不能選的列不算,user 2026-12-27;有套篩選時 = 符合目前篩選的,`../DataTable/data-table.spec.md`「六、Selection × filter / sort 互動」),count 區改顯示該值(否則 fallback `selection.length`)——避免 Alert 顯「已選 5370」但 bar 仍顯「已選 50」的不同步(2026-05-13 ship)。**不知道可選的有幾筆** → 兩處都不寫數字:提示列寫「點此選取全部項目」/「已選取全部項目」,本列傳 `labels={{ count: () => '已選全部項目' }}`;❌ 不拿全部的筆數代替,❌ 也不要只是不傳 `totalSelected`(會顯示成本頁的筆數)【AI 推導】。
 
 **反向選取**(DataTable 全集模式 `{ mode:'all', excluded }`):看得到的列全被排除時 `selection` 是空的、但 `totalSelected > 0`,本列照樣顯示(「結構」的「出現條件」;模型住 `../DataTable/data-table.spec.md`「L2 選取」)。
 
@@ -217,7 +218,7 @@ interface BulkActionBarLabels {
 ## a11y 預設
 
 - **角色**:走得到的控件 3 顆以上 = `role="toolbar"` + `aria-label`(預設「批次操作」,`labels.ariaLabel` 可換);少於 3 顆(只有清除與一個動作)= `role="group"`,每顆一站、不接方向鍵。APG「Use toolbar as a grouping element only if the group contains 3 or more controls.」(<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/>;門檻 `TOOLBAR_MIN_CONTROLS`)
-- **整條只停一次 Tab、用方向鍵切換**:規則與 user 原話住 `ds-canonical/references/keyboard-model-canonical.md`「工具列:整條一站 + ← →」。2026-07-06 到 2026-12-19 之間曾是 `group`,理由是當時沒有方向鍵;方向鍵補上後那個理由不再成立(經過 → `governance/archive/2026-12-23-spec-moved/bulk-action-bar.md`)
+- **整條只停一次 Tab、用方向鍵切換**:規則與 user 原話住 `ds-canonical/references/keyboard-model-canonical.md`「工具列:整條一站 + ← →」。角色改過的經過 → `governance/archive/2026-12-23-spec-moved/bulk-action-bar.md`
 - count 文字用 `aria-live="polite"` + `aria-atomic="true"`(selection 變更時 SR 整句重讀「已選 3 項」)
 - Clear button:`aria-label="清除選取"`
 - 擴選提示列(Alert)自帶 `role="status"` + `aria-live="polite"`(state 切換時通知);句中連結是原生 `<button>`(`Button inline`),Tab 停得到、Enter / 空白觸發

@@ -735,6 +735,48 @@ async function loadCssReader() {
 
 const TOP_LEVEL = /^(?:export )?(?:default )?(?:async )?(?:function|const) (\w+)/
 
+/** 一次讀很多個物件(`<commit>:<檔>`、`:<檔>` = 暫存區、或 blob 編號);讀不到的不在回傳裡。一個一個 git show,正式那一輪要開上萬次 git */
+function readMany(specs) {
+  const found = new Map()
+  if (!specs.length) return found
+  const read = spawnSync('git', ['cat-file', '--batch'], { cwd: process.cwd(), input: `${specs.join('\n')}\n`, maxBuffer: 1024 * 1024 * 1024 })
+  if (read.error || read.status !== 0) throw new InstrumentError(`git cat-file 讀不到檔:${read.error?.message || read.stderr}`)
+  let start = 0
+  for (const spec of specs) {
+    const end = read.stdout.indexOf(10, start), header = read.stdout.toString('utf8', start, end), size = Number(/ blob (\d+)$/.exec(header)?.[1] ?? Number.NaN)
+    if (end < 0 || !(Number.isInteger(size) || header === `${spec} missing`)) throw new InstrumentError(`git cat-file 對「${spec}」回了看不懂的一行:「${header}」`)
+    if (Number.isInteger(size)) found.set(spec, read.stdout.toString('utf8', end + 1, end + 1 + size))
+    start = Number.isInteger(size) ? end + 1 + size + 1 : end + 1
+  }
+  return found
+}
+
+/**
+ * 某個 commit 裡每一支元件檔拆好的樣子:哪一行寫了哪些樣式名、哪一行是最外層的宣告、哪一行設了哪些 CSS 屬性。
+ * 檔案內容沒變就用上次拆好的:兩個 commit 之間幾乎每一支都沒變,每次整庫重讀,正式那一輪(兩千多顆)要好幾分鐘,會跑滿那一格的時限。
+ */
+const parsedFiles = new Map()
+function componentFiles(rev) {
+  const rows = git(['ls-tree', '-r', '-z', rev, '--', 'packages/design-system/src']).split('\0')
+    .map((row) => /^100\d+ blob (\S+)\t([\s\S]+)$/.exec(row)).filter((hit) => hit && COMPONENT_CODE.test(hit[2])).map(([, id, path]) => ({ key: `${id} ${path}`, id, path }))
+  const missing = rows.filter(({ key }) => !parsedFiles.has(key))
+  if (missing.length) {
+    const contents = readMany(missing.map(({ id }) => id))
+    for (const { key, id, path } of missing) {
+      if (!contents.has(id)) throw new InstrumentError(`讀不到 ${rev}:${path}(${id})`)
+      const lines = maskComments(contents.get(id).replace(/\n$/, ''), { path }).split('\n')
+      const at = new Map(), twins = []
+      lines.forEach((text, index) => {
+        const names = styleNames(text), twin = TOP_LEVEL.exec(text)?.[1]
+        if (twin) twins.push({ twin, line: index + 1 })
+        for (const has of names) { if (!at.has(has)) at.set(has, []); at.get(has).push({ path, line: index + 1, names }) }
+      })
+      parsedFiles.set(key, { path, lines, at, twins, css: null })
+    }
+  }
+  return rows.map(({ key }) => parsedFiles.get(key))
+}
+
 /**
  * 最可疑的同類由這裡點名,不靠寫的人自己想(拿修好的寫法去搜,壞掉的那個正好搜不到)。四種,最多 8 個檔:
  *   同名:改到的那個函式 / 常數,別的檔自己也有一份
@@ -758,27 +800,18 @@ function suspects(rev, before, after, readCss) {
       if (owner && line.trim() && !same.has(line.trim())) touched.add(owner)
     }
   }
-  const texts = new Map(), at = new Map(), found = new Map()
+  const files = componentFiles(rev), spotsOf = new Map(), found = new Map()
+  const at = { get: (has) => { if (!spotsOf.has(has)) spotsOf.set(has, files.flatMap((file) => file.at.get(has) ?? [])); return spotsOf.get(has) } }
   const name = (path, line, score, why) => { if (!before.has(path) && !after.has(path) && !(found.get(path)?.score >= score)) found.set(path, { path, line, score, why }) }
-  for (const hit of git(['grep', '-nI', '-e', '', rev, '--', ...['ts', 'tsx', 'css'].map((ext) => `:(glob)packages/design-system/src/**/*.${ext}`)]).split('\n')) {
-    const [, path, text] = /^[^:]*:([^:]+):\d+:(.*)$/.exec(hit) ?? []
-    if (!path || !COMPONENT_CODE.test(path)) continue
-    if (!texts.has(path)) texts.set(path, [])
-    texts.get(path).push(text)
-  }
-  for (const [path, lines] of texts) maskComments(lines.join('\n'), { path }).split('\n').forEach((text, index) => {
-    const names = styleNames(text), twin = TOP_LEVEL.exec(text)?.[1]
-    if (touched.has(twin)) name(path, index + 1, 3, `自己也有一份 ${twin}`)
-    for (const has of names) { if (!at.has(has)) at.set(has, []); at.get(has).push({ path, line: index + 1, names }) }
-  })
+  for (const { path, twins } of files) for (const { twin, line } of twins) if (touched.has(twin)) name(path, line, 3, `自己也有一份 ${twin}`)
   for (const lacks of added) {
     const group = new Map()
     for (const has of new Set(fresh.filter((names) => names.includes(lacks)).flat())) {
-      const spots = (at.get(has) ?? []).filter(({ path }) => !before.has(path))
+      const spots = at.get(has).filter(({ path }) => !before.has(path))
       if (!added.includes(has) && new Set(spots.map(({ path }) => path)).size <= 3) for (const spot of spots) if (!spot.names.includes(lacks)) group.set(spot.path, [...(group.get(spot.path) ?? []), { ...spot, has }])
     }
     for (const [path, hits] of group) if (new Set(hits.map(({ has }) => has)).size > 1) name(path, hits[0].line, 2, `寫了 ${hits[0].has} 卻沒有這次加的 ${lacks}`)
-    for (const has of new Set((at.get(lacks) ?? []).flatMap(({ names }) => names))) {
+    for (const has of new Set(at.get(lacks).flatMap(({ names }) => names))) {
       const spots = at.get(has), both = spots.filter(({ names }) => names.includes(lacks))
       if (has === lacks || new Set(both.map(({ path }) => path)).size < 2 || both.length / spots.length < 0.6) continue
       for (const { path, line } of spots.filter((spot) => !both.includes(spot))) name(path, line, both.length / spots.length, `寫了 ${has} 卻沒有這次加的 ${lacks}(全庫 ${spots.length} 行有 ${both.length} 行兩個一起寫)`)
@@ -787,7 +820,7 @@ function suspects(rev, before, after, readCss) {
   const setsOf = (line) => new Set((readCss?.(line) ?? []).flatMap(({ sets }) => [...sets])), setBy = (texts, prop) => linesOf(texts).filter((line) => setsOf(line).has(prop)).length
   const addedSets = [...new Set([...now].filter((line) => !was.has(line)).flatMap((line) => [...setsOf(line)]))].filter((prop) => setBy(after, prop) > setBy(before, prop))
   if (addedSets.length) {
-    const lines = [...texts].flatMap(([path, all]) => (path.endsWith('.css') ? [] : maskComments(all.join('\n'), { path }).split('\n').map((text, index) => ({ path, line: index + 1, css: readCss(text), sets: setsOf(text) })))).filter(({ css }) => css.length)
+    const lines = files.flatMap((file) => (file.path.endsWith('.css') ? [] : (file.css ??= file.lines.map((text, index) => ({ path: file.path, line: index + 1, css: readCss(text), sets: setsOf(text) })).filter(({ css }) => css.length))))
     const users = new Map()
     for (const spot of lines) for (const { name: has, sets } of spot.css) { if (!users.has(has)) users.set(has, { sets, spots: [] }); users.get(has).spots.push(spot) }
     for (const prop of addedSets) {
@@ -806,35 +839,48 @@ function suspects(rev, before, after, readCss) {
 const COMPONENT_FIX = /^(?:fix(?:\(|!|:)|修正[(\uff08:\uff1a])/i
 function checkSiblings(commits, readCss, say = () => {}) {
   const problems = []
+  // 寫了「同類元件(補 …)」的只挑一次;每修一次元件就把後面每一顆的訊息重掃一遍,兩千顆要好幾分鐘
+  const addenda = commits.map((from, at) => ({ from, at })).filter(({ from }) => /^同類元件[(\uff08]補 /m.test(from.message))
   commits.forEach(({ sha, subject, message }, index) => {
     if (!COMPONENT_FIX.test(subject)) return
-    if (sha && !gitResult(['show', `${sha}^:${SELF_PATH}`]).stdout.includes('SIBLING_SHAPE')) return
     const names = (args) => git([...args, '-z']).split('\0').filter(Boolean)
     const own = names(sha ? ['diff-tree', '-r', '--no-commit-id', '--name-only', '--no-renames', sha] : ['diff', '--cached', '--name-only', '--no-renames'])
     // 整批比內容,不逐檔比:純搬檔不算改。剝掉註解剩下的空 {}(JSX 註解)也不算
-    const texts = (rev) => new Map(own.filter((path) => COMPONENT_CODE.test(path)).map((path) => [path, gitResult(['show', `${rev}:${path}`])]).filter(([, { ok }]) => ok).map(([path, { stdout }]) => [path, maskComments(stdout, { path })]))
+    const old = sha ? `${sha}^` : 'HEAD', paths = own.filter((path) => COMPONENT_CODE.test(path))
+    const contents = readMany([...(sha ? [`${old}:${SELF_PATH}`] : []), ...paths.flatMap((path) => [`${old}:${path}`, `${sha ?? ''}:${path}`])])
+    if (sha && !contents.get(`${old}:${SELF_PATH}`)?.includes('SIBLING_SHAPE')) return
+    const texts = (rev) => new Map(paths.filter((path) => contents.has(`${rev}:${path}`)).map((path) => [path, maskComments(contents.get(`${rev}:${path}`), { path })]))
     const code = (map) => [...map.values()].map((text) => text.replace(/\s+/g, '').replaceAll('{}', '')).filter(Boolean).sort().join('\n')
-    const old = sha ? `${sha}^` : 'HEAD', before = texts(old), after = texts(sha ?? '')
+    const before = texts(old), after = texts(sha ?? '')
     if (code(before) === code(after)) return
-    const from = siblingRows(message) ? { sha, message } : commits.slice(index + 1).find((commit) => siblingRows(commit.message, sha))
-    const rows = from ? siblingRows(from.message, from.sha === sha ? null : sha) : [], why = []
-    const tree = rows.length ? names(from.sha ? ['ls-tree', '-r', '--name-only', from.sha] : ['ls-files']) : []
-    const listed = new Set()
-    let elsewhere = false
-    for (const row of rows) {
-      if (/^\W*沒有(?:其他|別的)?同類\s*[—\-:\uff1a,\uff0c]+\s*\S/.test(row)) { elsewhere = true; continue }
-      const [, file, line, quote] = /([\w@./-]+\.[a-z]+):(\d+)\s*「(.*\S.*)」/.exec(row) ?? []
-      if (!file) { why.push(`「${short(row)}」沒有寫 檔:行「那一行的原文」`); continue }
-      const hit = tree.filter((path) => path === file || path.endsWith(`/${file}`))
-        .filter((path) => git(['show', `${from.sha ?? ''}:${path}`]).split('\n')[line - 1]?.includes(quote.trim()))
-      if (!hit.length) why.push(`${file}:${line} 那一行不是「${short(quote.trim())}」`)
-      else if (hit.some((path) => !own.includes(path))) elsewhere = true
-      for (const path of hit) listed.add(path)
+    const all = suspects(old, before, after, readCss)
+    // 自己那一段,加上後面每一段「補 <這顆>」;有一段整段都對就算有寫(搬到新的底之後行號會變,已經推上去的只能在後面補)。各段分開判,不拼湊
+    const judge = ({ from, rows }) => {
+      const why = [], listed = new Set()
+      const tree = !rows.length ? [] : names(from.sha ? ['ls-tree', '-r', '--name-only', from.sha] : ['ls-files'])
+      let elsewhere = false
+      const quoted = (row) => /([\w@./-]+\.[a-z]+):(\d+)\s*「(.*\S.*)」/.exec(row) ?? []
+      const sameName = (file) => tree.filter((path) => path === file || path.endsWith(`/${file}`))
+      const contents = readMany([...new Set(rows.flatMap((row) => (quoted(row)[1] ? sameName(quoted(row)[1]) : [])))].map((path) => `${from.sha ?? ''}:${path}`))
+      for (const row of rows) {
+        if (/^\W*沒有(?:其他|別的)?同類\s*[—\-:\uff1a,\uff0c]+\s*\S/.test(row)) { elsewhere = true; continue }
+        const [, file, line, quote] = quoted(row)
+        if (!file) { why.push(`「${short(row)}」沒有寫 檔:行「那一行的原文」`); continue }
+        const hit = sameName(file).filter((path) => contents.get(`${from.sha ?? ''}:${path}`)?.split('\n')[line - 1]?.includes(quote.trim()))
+        if (!hit.length) why.push(`${file}:${line} 那一行不是「${short(quote.trim())}」`)
+        else if (hit.some((path) => !own.includes(path))) elsewhere = true
+        for (const path of hit) listed.add(path)
+      }
+      if (!rows.length) why.push('修了元件,訊息沒有「同類元件:」那一段')
+      else if (!elsewhere && !why.length) why.push('「同類元件:」列的都是這次自己改的檔')
+      const named = all.filter(({ path }) => !listed.has(path))
+      if (named.length) why.push(`這 ${named.length} 個檔很可能有同樣的錯,打開看過、各寫一列(真的有就這次一起修):${named.map(({ path, line, why: reason }) => `${path.replace('packages/design-system/src/', '')}:${line} ${reason}`).join('、')}`)
+      return why.length && from.sha !== sha ? [`後面補的那一段(${from.sha.slice(0, 8)})還不對:${why[0]}`, ...why.slice(1)] : why
     }
-    if (!rows.length) why.push('修了元件,訊息沒有「同類元件:」那一段')
-    else if (!elsewhere && !why.length) why.push('「同類元件:」列的都是這次自己改的檔')
-    const all = suspects(old, before, after, readCss), named = all.filter(({ path }) => !listed.has(path))
-    if (named.length) why.push(`這 ${named.length} 個檔很可能有同樣的錯,打開看過、各寫一列(真的有就這次一起修):${named.map(({ path, line, why: reason }) => `${path.replace('packages/design-system/src/', '')}:${line} ${reason}`).join('、')}`)
+    const later = sha ? addenda.filter(({ at }) => at > index).map(({ from }) => ({ from, rows: siblingRows(from.message, sha) })) : []
+    const tries = [{ from: { sha }, rows: siblingRows(message) }, ...later].filter(({ rows }) => rows)
+    let why = judge(tries[0] ?? { from: { sha }, rows: [] })
+    for (const entry of tries.slice(1)) if (why.length) why = judge(entry)
     if (!readCss) say('這台還沒裝套件,這次只比名字、不比效果;CI 會兩個都比。')
     if (!all.length) say('檢查沒有點名到可疑的檔,不代表沒有:它只認得別處已經寫對、或同一段程式有兩份的。請自己看同一個規格的其他成員。')
     if (why.length) problems.push(`${sha ? sha.slice(0, 8) : ''}「${short(subject, 40)}」${why.join(';')}。${SIBLING_SHAPE}${sha ? `\n已經推上去的不改歷史:在後面的 commit 寫「同類元件(補 ${sha.slice(0, 9)}):」` : ''}`)

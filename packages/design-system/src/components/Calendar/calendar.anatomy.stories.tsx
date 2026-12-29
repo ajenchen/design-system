@@ -425,8 +425,8 @@ export const MonthNavigation: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    // 今天的日期鈕:名稱 = 「今天,」+ 完整日期 + 筆數(calendar.spec.md「A11y 預設」),帶 aria-current="date"、實心底
-    const today = canvas.getByRole('button', { name: /^今天,2026年7月15日 星期三,/ })
+    // 今天的日期鈕:名稱 = 「今天，」+ 完整日期 + 筆數(calendar.spec.md「A11y 預設」),帶 aria-current="date"、實心底
+    const today = canvas.getByRole('button', { name: /^今天，2026年7月15日 星期三，/ })
     await expect(today).toHaveClass('bg-info')
     await expect(today).toHaveAttribute('aria-current', 'date')
     await userEvent.click(canvas.getByRole('button', { name: '下個月' }))
@@ -488,7 +488,7 @@ export const MoreListOpen: Story = {
       await expect(button?.isConnected).toBe(true)
       await userEvent.click(button as HTMLElement)
       await expect(document.querySelector(opened)).not.toBeNull()
-    })
+    }, { timeout: 2_000 }) // 每一輪都要重抓、點、等清單掛上;預設 1 秒在電腦又慢又擠時走不完一輪。超過 2 秒才打開照樣報錯
     // 清單 = role=dialog(Popover),名稱 = 標題日期;列數 = 當天全部 13 筆(大會週 + 場地布置 + 11 場)。
     // 期望名稱在瀏覽器裡用規格的同一組 Intl 選項現算(calendar.spec.md「「+N」清單浮層」外殼):月日與星期之間有沒有空白隨 ICU 版本變
     //(Node ICU 78.2「7月22日週三」、Chromium 1217「7月22日 週三」),寫死字串會讓這則範例在另一個 ICU 上丟錯。
@@ -539,7 +539,7 @@ export const DetailOpen: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const tile = within(canvasElement).getByRole('button', { name: /^設計審查,/ })
+    const tile = within(canvasElement).getByRole('button', { name: /^設計審查，/ })
     await userEvent.click(tile)
     // 浮層的名字 = 事件標題本身(標題列 PopoverTitle 自動接 aria-labelledby)
     const detail = await within(document.body).findByRole('dialog', { name: '設計審查' })
@@ -607,10 +607,10 @@ export const DetailFromMoreList: Story = {
       await expect(button?.isConnected).toBe(true)
       await userEvent.click(button as HTMLElement)
       await expect(document.querySelector(opened)).not.toBeNull()
-    })
+    }, { timeout: 2_000 }) // 理由同上一則
     const list = document.querySelector<HTMLElement>(opened) as HTMLElement
     // 點捲在頂端就看得到的那一列(清單上限 9 列 + 半列)
-    const row = within(list).getByRole('button', { name: /^開幕致詞,/ })
+    const row = within(list).getByRole('button', { name: /^開幕致詞，/ })
     await userEvent.click(row)
     await within(document.body).findByRole('dialog', { name: '開幕致詞' })
     // 清單還在

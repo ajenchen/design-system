@@ -234,7 +234,7 @@ const f7Probe = ({ kind, sel }) => {
   const ir = trig.closest('h3').parentElement.getBoundingClientRect()
   let textLeft = null
   for (const n of trig.childNodes) if (n.nodeType === 3 && n.textContent.trim()) { const g = document.createRange(); g.selectNodeContents(n); textLeft = Math.min(...[...g.getClientRects()].map((r) => r.left)); break }
-  const svg = trig.querySelector(':scope > svg')?.getBoundingClientRect()
+  const svg = trig.querySelector(':scope > [data-item-slot="row-end"] > svg')?.getBoundingClientRect()
   return { textLeft, itemLeft: ir.left, chevRight: svg ? svg.right : null, itemRight: ir.right }
 }
 const f2 = (v) => (typeof v === 'number' ? v.toFixed(2) : String(v))

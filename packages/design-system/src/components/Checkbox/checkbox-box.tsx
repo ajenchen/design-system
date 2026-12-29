@@ -1,11 +1,11 @@
 /**
- * 內部檔(`@internal`,元件的出口不帶它)。這個標記刻意不寫在行首:`checkboxVariants` 經 `checkbox.tsx` 照舊公開,寫在行首會連它一起收掉。
- * 勾選框的長相(框 + 勾 / 半選橫槓 + 類別色),唯一一份(2026-12-22,BL-791)。
+ * @internal
+ * 勾選框的長相(框 + 勾 / 半選橫槓 + 類別色),唯一一份(2026-12-22,BL-791)。這裡是靜止與停用的樣子;滑過與唯讀只有真的勾選框會遇到,住 `checkbox.tsx`。
  *
  * 兩個消費者:
  *   - `checkbox.tsx` 真的勾選框:Radix 管狀態與鍵盤,長相用這裡的 class 與圖示;
  *   - `CheckboxIndicatorBox` 選單列裡的狀態指示(`Menu/menu-item.tsx`):整列才是控件,這一格只是畫面(aria-hidden + inert)。
- *     看得見的節點跟 Radix 停在同一個狀態時一樣(同一組 class、`data-state`、停用);少的是 Radix 給表單用的隱形 `<input>`、`value` 與自動編的 `id`,也不帶 Radix 的狀態、表單橋接與本元件的 Field 接線 ——
+ *     看得見的節點跟 Radix 停在同一個狀態時一樣(`data-state`、停用、這裡的 class;不收指標也不會唯讀,所以滑過與唯讀那一整套不帶過來 —— 2026-12-26 前帶著,每個下拉多付約 170 位元組);少的是 Radix 給表單用的隱形 `<input>`、`value` 與自動編的 `id`,也不帶 Radix 的狀態、表單橋接與本元件的 Field 接線 ——
  *     修前每一列掛一整顆 Checkbox:Combobox 打包多帶勾選框與開關兩個元件,而且選單開在 `<Field>` 裡時每一顆都沿用 Field 的 id(重複 id)。
  */
 // @story-baseline: packages/design-system/src/components/Checkbox/checkbox.stories.tsx#States
@@ -14,7 +14,6 @@
 // - 圖示:lucide Check / Minus;整塊不可互動:lib/inert.ts
 // - 設計規則:./checkbox.spec.md
 import { Check, Minus } from "lucide-react"
-import { cva } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 import { CAT_INTERACT, CAT_SOLID_TOKENS, type CategoricalHue } from "@/design-system/tokens/categorical-color"
@@ -25,46 +24,26 @@ type CheckboxSize = 'sm' | 'md' | 'lg'
 // ── Variants ────────────────────────────────────────────────────────────────
 // 三種尺寸（sm/md=16px, lg=20px），對齊 icon 系統與 SelectionItem。
 
-export const checkboxVariants = cva(
-  [
-    'grid place-content-center shrink-0 rounded-md',
-    'border border-border bg-surface',
-    // @hover-transition-allow: 這條過渡的主人是 checked ↔ unchecked 的狀態切換,
-    //   不是 hover;而且它是控件大小的點目標,不是指標掃過去的列面。hover 一律瞬間的規則見 tokens/motion/motion.spec.md。
-    'transition-colors duration-150',
-    'hover:border-border-hover',
-    'data-[state=checked]:bg-primary data-[state=checked]:text-on-emphasis data-[state=checked]:border-primary',
-    'data-[state=checked]:hover:bg-primary-hover data-[state=checked]:hover:border-primary-hover',
-    'data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-on-emphasis data-[state=indeterminate]:border-primary',
-    'data-[state=indeterminate]:hover:bg-primary-hover data-[state=indeterminate]:hover:border-primary-hover',
-    'disabled:cursor-not-allowed disabled:bg-disabled disabled:border-transparent disabled:hover:border-transparent',
-    'disabled:data-[state=checked]:bg-disabled disabled:data-[state=checked]:text-fg-disabled disabled:data-[state=checked]:border-transparent',
-    'disabled:data-[state=indeterminate]:bg-disabled disabled:data-[state=indeterminate]:text-fg-disabled disabled:data-[state=indeterminate]:border-transparent',
-    // readOnly：鎖定互動但維持 checked/unchecked 視覺
-    'data-[readonly=true]:pointer-events-none data-[readonly=true]:cursor-default',
-    // readOnly × hover:每個勾選狀態釘在**自己的**靜止值,不升 hover 階(checkbox.spec.md「狀態」表 readonly 列)。
-    // pointer-events-none 擋不住:指標停在 SelectionItem 的 <label for> 上時,HTML 讓被標記的控件一起進入 :hover。
-    // 原本只有一條 「data-[readonly=true]:hover:border-border」:bg 沒釘、已勾選的框與它同特異度且排在後面 → 滑過 label
-    // 仍轉 primary-hover;而且 border-border 是「未勾選」的靜止值,就算贏了也會把已勾選的框變灰。
-    // 寫法同本檔 disabled 守衛(`disabled:hover:border-transparent`)與 switch.tsx 的 `disabled:data-[state=…]:hover:`。
-    // `enabled:`:readOnly 與 disabled 同時成立時靜止外觀本來就是 disabled,hover 交給 disabled 自己的規則,這裡不搶。
-    'data-[readonly=true]:enabled:data-[state=unchecked]:hover:border-border',
-    'data-[readonly=true]:enabled:data-[state=checked]:hover:bg-primary data-[readonly=true]:enabled:data-[state=checked]:hover:border-primary',
-    'data-[readonly=true]:enabled:data-[state=indeterminate]:hover:bg-primary data-[readonly=true]:enabled:data-[state=indeterminate]:hover:border-primary',
-  ],
-  {
-    variants: {
-      size: {
-        sm: 'h-4 w-4',
-        md: 'h-4 w-4',
-        lg: 'h-5 w-5',
-      },
-    },
-    defaultVariants: {
-      size: 'md',
-    },
-  }
-)
+export const CHECKBOX_BOX_SIZE = {
+  sm: 'h-4 w-4',
+  md: 'h-4 w-4',
+  lg: 'h-5 w-5',
+}
+
+export const CHECKBOX_BOX_CLASS = [
+  'grid place-content-center shrink-0 rounded-md',
+  'border border-border bg-surface',
+  // @hover-transition-allow: 這條過渡的主人是 checked ↔ unchecked 的狀態切換,
+  //   不是 hover;而且它是控件大小的點目標,不是指標掃過去的列面。hover 一律瞬間的規則見 tokens/motion/motion.spec.md。
+  'transition-colors duration-150',
+  'data-[state=checked]:bg-primary data-[state=checked]:text-on-emphasis data-[state=checked]:border-primary',
+  'data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-on-emphasis data-[state=indeterminate]:border-primary',
+  // 唯讀時滑過要釘回上面這兩個靜止底:跟它們寫在一起,改底色時一起改(滑過配對的檢查也要同一段裡看得到靜止底)。其他滑過與唯讀在 checkbox.tsx
+  'data-[readonly=true]:enabled:data-[state=checked]:hover:bg-primary data-[readonly=true]:enabled:data-[state=indeterminate]:hover:bg-primary',
+  'disabled:cursor-not-allowed disabled:bg-disabled disabled:border-transparent',
+  'disabled:data-[state=checked]:bg-disabled disabled:data-[state=checked]:text-fg-disabled disabled:data-[state=checked]:border-transparent',
+  'disabled:data-[state=indeterminate]:bg-disabled disabled:data-[state=indeterminate]:text-fg-disabled disabled:data-[state=indeterminate]:border-transparent',
+]
 
 // ── 類別色(`color`,2026-12-01,BL-127;checkbox.spec.md「類別色」)───────────────────────────────────
 // 勾選框同時是顏色圖例時(行事曆的來源清單:勾 = 顯示這個來源的事件),整顆染成那個類別色:框線、勾選後的底、滑過都換成色相,
@@ -75,16 +54,11 @@ export const checkboxVariants = cva(
 // (https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler/src/event-calendar/resources-tree/ResourcesTree.tsx)。
 // 做法:色值放在元素上的三個變數(值全取自 categorical-color.ts,不新增色),class 只寫一份(不為 12 色相各寫一套 class);
 // 停用照舊全滅(disabled 那幾條的選擇器比這裡多一層,蓋得過;M24 state > emphasis);readonly × hover 釘在自己的靜止值(同未染色版)。
-const COLORED_CHECKBOX_CLASS = [
-  'border-[color:var(--checkbox-accent)] hover:border-[color:var(--checkbox-accent-hover)]',
+export const COLORED_CHECKBOX_CLASS = [
+  'border-[color:var(--checkbox-accent)]',
   'data-[state=checked]:bg-[var(--checkbox-accent)] data-[state=checked]:border-[color:var(--checkbox-accent)] data-[state=checked]:text-[var(--checkbox-accent-fg)]',
-  'data-[state=checked]:hover:bg-[var(--checkbox-accent-hover)] data-[state=checked]:hover:border-[color:var(--checkbox-accent-hover)]',
   'data-[state=indeterminate]:bg-[var(--checkbox-accent)] data-[state=indeterminate]:border-[color:var(--checkbox-accent)] data-[state=indeterminate]:text-[var(--checkbox-accent-fg)]',
-  'data-[state=indeterminate]:hover:bg-[var(--checkbox-accent-hover)] data-[state=indeterminate]:hover:border-[color:var(--checkbox-accent-hover)]',
-  'data-[readonly=true]:enabled:data-[state=unchecked]:hover:border-[color:var(--checkbox-accent)]',
-  'data-[readonly=true]:enabled:data-[state=checked]:hover:bg-[var(--checkbox-accent)] data-[readonly=true]:enabled:data-[state=checked]:hover:border-[color:var(--checkbox-accent)]',
-  'data-[readonly=true]:enabled:data-[state=indeterminate]:hover:bg-[var(--checkbox-accent)] data-[readonly=true]:enabled:data-[state=indeterminate]:hover:border-[color:var(--checkbox-accent)]',
-].join(' ')
+]
 
 /**
  * 某色相的三個變數(值全取自 categorical-color.ts):實心底 step-6 與它上面的前景(勾號 / 半選橫槓)= `CAT_SOLID_TOKENS`、semantic hover。
@@ -127,11 +101,6 @@ const checkIconSize: Record<string, number> = { sm: 12, md: 12, lg: 16 }
 // 真實生效(pixel 驗證 1.50px)。SSOT → packages/design-system/ds-canonical/references/ui-dev-rules.md「小尺寸 icon stroke 補償」
 const checkStrokeWidth: Record<string, number> = { sm: 3, md: 3, lg: 2.5 }
 
-/** 框的 class:尺寸 + 類別色(兩個消費者同一份) */
-export function checkboxBoxClass(size: CheckboxSize | null | undefined, color?: CategoricalHue): string {
-  return cn(checkboxVariants({ size }), color && COLORED_CHECKBOX_CLASS)
-}
-
 export const CHECKBOX_INDICATOR_CLASS = 'group/indicator grid place-content-center text-current'
 
 /** 勾與半選橫槓:兩個都在,顯示哪一個由外層 `group/indicator` 的 `data-state` 決定(CSS) */
@@ -165,7 +134,7 @@ export function CheckboxIndicatorBox({ size, checked, color, disabled }: {
       tabIndex={-1}
       aria-hidden
       {...INERT_SPREAD}
-      className={cn(checkboxBoxClass(size, color), 'pointer-events-none')}
+      className={cn(CHECKBOX_BOX_CLASS, CHECKBOX_BOX_SIZE[size], color && COLORED_CHECKBOX_CLASS, 'pointer-events-none')}
       style={color ? coloredCheckboxVars(color) : undefined}
     >
       {state !== 'unchecked' && (

@@ -77,7 +77,7 @@ const FIELD_STORY = 'design-system-components-field-展示--vertical'
 const SELFTEST = process.argv.includes('--selftest')
 const CARD = '[class~="group/agent-option"]'
 const CONTROL = '[role="checkbox"], [role="radio"]'
-const OTHER_INPUT = 'input[aria-label="其他(自由輸入)"]'
+const OTHER_INPUT = 'input[aria-label="其他（自由輸入）"]'
 // 錯誤文案(agent-panel.tsx DEFAULT_DECISION_LABELS 的 errorOther / errorMulti / errorSingle;AI 依 DS 既有句型定,agent-decision-card.spec.md「步進」);DS 預設換字時兩邊一起改
 const TEXT = { other: '請輸入其他選項', multi: '請至少選擇一個選項', single: '請選擇一個選項' }
 const RECOMMENDED_SUFFIX = '(建議)' // agent-panel.tsx RECOMMENDED_SUFFIX

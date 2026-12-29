@@ -13,6 +13,7 @@ import type { StepResult } from './tree-step-navigation'
 import { Button } from '@/design-system/components/Button/button'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
@@ -396,7 +397,7 @@ export const Stepper: Story = {
       },
     },
   },
-  render: () => <MerchantOnboarding />,
+  render: () => <WideFigure aria-label="開通商家帳戶"><MerchantOnboarding /></WideFigure>,
 }
 
 // ── 步驟導覽樹契約夾具(test-only;scripts/gates/browser/tree-view-step-navigation-invariant.mjs 量的就是這三棵樹)──────────
@@ -1127,7 +1128,7 @@ type LateStage = 'empty' | 'disabled' | 'ready'
 /** 列的狀態只活在這個子元件裡;`advance` 交給外面的按鈕 */
 function LateRows({ advance }: { advance: React.MutableRefObject<(stage: LateStage) => void> }) {
   const [stage, setStage] = React.useState<LateStage>('empty')
-  advance.current = setStage
+  React.useInsertionEffect(() => { advance.current = setStage }, [advance])
   if (stage === 'empty') return null
   return <>{LATE_FOLDERS.map((f) => <TreeItem key={f.id} id={f.id} icon={Folder} label={f.label} disabled={stage === 'disabled'} />)}</>
 }

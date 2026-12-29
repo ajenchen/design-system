@@ -6,7 +6,7 @@
 // DS 裡沒有任何範例傳 maxHeight(2026-11-24 盤點 0 處),寫成 story 等於拿量具的極端內容(60 列子選單)當範例。
 // 清單(CommandList)另量半列原則的預設上限與它的 maxHeight 參數(2026-11-24 C9)。
 // K 列(0.1.0-beta.168)量指令面板(CommandDialog)的外框:固定高 = 搜尋列 + 清單上限,跟著 CommandList 的 maxHeight 變 —— DS 範例沒有傳 maxHeight 的指令面板。
-// W 列(2026-11-28 R93)另量 SelectMenu 面板寬的視窗上限:選項字比手機視窗還長,DS 範例沒有這種極端長字(寫成 story 等於拿量具內容當範例)。
+// W 列(2026-11-28 R93;DropdownMenu 主選單與子選單 BL-1450)另量 SelectMenu 面板寬的視窗上限:選項字比手機視窗還長,DS 範例沒有這種極端長字(寫成 story 等於拿量具內容當範例)。
 // 一次只開一個浮層,參數走網址:?case=<CASES 的 id>。內容一律比可用高還高,才量得到「上限有沒有夾住」。
 // 夾具自己的版面用行內樣式:這個檔不在 Tailwind 的 @source 範圍裡,寫 class 不會產生樣式;DS 元件的樣式來自元件本身。
 import { createRoot } from 'react-dom/client'
@@ -83,6 +83,30 @@ function Case() {
               <DropdownMenuSubTrigger>移動到</DropdownMenuSubTrigger>
               <DropdownMenuSubContent id="oh-content">
                 {PROJECTS.map((p) => <DropdownMenuItem key={p}>{p}</DropdownMenuItem>)}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )
+    // 項目字比視窗長(W 列):主選單、子選單
+    case 'dropdown-long':
+      return (
+        <DropdownMenu open>
+          <DropdownMenuTrigger style={triggerStyle}>移動到</DropdownMenuTrigger>
+          <DropdownMenuContent id="oh-content" maxHeight={cap}>
+            {LONG_ISSUES.map((t) => <DropdownMenuItem key={t}>{t}</DropdownMenuItem>)}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )
+    case 'submenu-long':
+      return (
+        <DropdownMenu open>
+          <DropdownMenuTrigger style={triggerStyle}>更多動作</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuSub open>
+              <DropdownMenuSubTrigger>移動到</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent id="oh-content">
+                {LONG_ISSUES.map((t) => <DropdownMenuItem key={t}>{t}</DropdownMenuItem>)}
               </DropdownMenuSubContent>
             </DropdownMenuSub>
           </DropdownMenuContent>

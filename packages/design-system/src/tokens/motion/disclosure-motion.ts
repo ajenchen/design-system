@@ -15,7 +15,7 @@
  *     兩者打開時裡面沒有被切到的焦點框(TreeView 列是內描邊,列內往外畫的鈕離容器邊 ≥ 4px;思考塊裡沒有可聚焦元素)。
  *   - 時長 `--motion-duration-disclosure`(motion.css;值 = 三個消費者現況實際渲染的 200ms,待辦總帳 T8)。
  *     曲線 `--motion-easing-standard`(兩頭緩,cubic-bezier(0.2, 0, 0, 1);2026-12-01 BL-083 起,motion.spec.md「在畫面上變化」)
- *     寫在 `DISCLOSURE_TIMING`,內容與箭頭從同一個常數拿時長與曲線(見下「箭頭」)。改前是 tw-animate-css collapsible 工具類的預設
+ *     寫在 `DISCLOSURE_TIMING`(`disclosure-indicator-motion.ts`),內容與箭頭從同一個常數拿時長與曲線(見下「箭頭」)。改前是 tw-animate-css collapsible 工具類的預設
  *     `var(--tw-ease, ease-out)`(CSS 關鍵字 「ease-out」 = cubic-bezier(0, 0, 0.58, 1),2026-10-13 起寫明在這裡、值沒變)。
  *   - 何時播:動畫只宣告在 `motion-safe:` 底下 —— 原本 `motion-reduce:animate-none` 的權重 (0,1,0) 輸給
  *     「data-[state=closed]:animate-collapsible-up」 的 (0,2,0),減少動態從來沒生效(待辦總帳 T7;同 overlay-motion.ts 檔頭)。
@@ -31,18 +31,9 @@
  * 兩份宣告各寫各的值(待辦總帳 T8),閘 `scripts/tools/motion-ssot-invariant.mjs` 擋同名重宣告。
  */
 import { holdClosedEndState } from './closed-end-state'
+import { DISCLOSURE_TIMING } from './disclosure-indicator-motion'
 
-// 內容與箭頭共用的時長與曲線(唯一住所)。`--tw-duration` / `--tw-ease` 由 Tailwind 註冊為 inherits:false(建置出的 CSS 有
-// `@property --tw-duration{…inherits:false}`),寫在內容容器上不會漏到裡面的子元素。
-const DISCLOSURE_TIMING = '[--tw-duration:var(--motion-duration-disclosure)] [--tw-ease:var(--motion-easing-standard)]'
+export { disclosureIndicatorMotion } from './disclosure-indicator-motion'
 
 /** 原地展開收合的內容容器(Radix Collapsible.Content / Accordion.Content 的 className)。 */
 export const disclosureMotion = `overflow-hidden ${DISCLOSURE_TIMING} motion-safe:data-[state=open]:animate-collapsible-down motion-safe:data-[state=closed]:animate-collapsible-up ${holdClosedEndState}`
-
-/**
- * 原地展開的旋轉箭頭(掛在**會轉的那個圖示本身**)— 與內容同一個時長(200ms)與曲線(--motion-easing-standard)。
- * 過渡只宣告在 motion-safe 底下:要求減少動態時箭頭直接換角度,不轉(與內容不播高度動畫一致)。
- * 用法:`cn(disclosureIndicatorMotion, isExpanded && 'rotate-90')`、`cn(disclosureIndicatorMotion, '[[data-state=open]>&]:rotate-180')`
- * (角度看自己那顆觸發鈕的狀態:直接父層 `>&` 或命名 group;不寫 `[[data-state=open]_&]` —— 任一層祖先打開都會轉)。
- */
-export const disclosureIndicatorMotion = `motion-safe:transition-transform ${DISCLOSURE_TIMING}`

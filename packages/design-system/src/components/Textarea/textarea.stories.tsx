@@ -3,11 +3,12 @@ import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Textarea } from './textarea'
 import { Field, FieldLabel, FieldDescription, FieldError, FieldGroup, useFormValidation } from '@/design-system/components/Field/field'
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogBody, DialogFooter, DialogTitle, DialogClose } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogBody, DialogFooter, DialogTitle } from '@/design-system/components/Dialog/dialog'
 import { Button } from '@/design-system/components/Button/button'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
+import { DiscardChangesDialog } from '@/design-system/stories-helpers/scene/discard-changes-dialog'
 
 const meta: Meta<typeof Textarea> = {
   title: 'Design System/Components/Textarea/展示',
@@ -66,6 +67,7 @@ const emailLines = (raw: unknown) => String(raw ?? '').split('\n').map((line) =>
 
 function BatchImportMembersDialog() {
   const [open, setOpen] = useState(false)
+  const [discardOpen, setDiscardOpen] = useState(false)
   const form = useFormValidation({
     initialValues: { role: 'member', emails: '' },
     soleRequiredField: 'emails',
@@ -83,6 +85,7 @@ function BatchImportMembersDialog() {
   })
   const handleOpenChange = (next: boolean) => {
     if (next) form.reset()
+    else if (form.isDirty) return setDiscardOpen(true) // 還沒存就關 → 先問(dialog.spec.md「還沒存就關」)
     setOpen(next)
   }
   return (
@@ -106,11 +109,12 @@ function BatchImportMembersDialog() {
           </Field>
         </DialogBody>
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="tertiary">取消</Button>
-          </DialogClose>
+          <Button variant="tertiary" onClick={() => setOpen(false)}>取消</Button>
           <Button variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>匯入</Button>
         </DialogFooter>
+        <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onConfirm={() => setOpen(false)}>
+          名單還沒匯入,關閉會遺失貼上的內容。
+        </DiscardChangesDialog>
       </DialogContent>
     </Dialog>
   )
