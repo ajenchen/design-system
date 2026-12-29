@@ -6,6 +6,7 @@
  *   3. 看不到才重量,最多 TRIES 次,每次都印;看到了(不論紅綠)就照那一次判。
  */
 /** 卡住期間至少要拍到幾張,才能說「沒有動」 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「不到 10 張就當成沒看到(位置是 AI 推導)」
 export const MIN_SHOTS = 10
 /** 看不到時最多量幾次 */
 export const TRIES = 3
