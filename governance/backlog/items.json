@@ -71460,6 +71460,59 @@
       ],
       "verifiedAt": "c31c1d5e1",
       "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-1499",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "order": 198,
+      "rootCause": "inline-edit-link-has-no-edit-entry",
+      "goalLink": {
+        "none": "由使用者看圖後指出的這一件;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "title": "就地編輯的連結跟表格的連結格同一套:平常是純文字連結,滑過時後綴位置出現編輯鉛筆",
+      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「要記得列待辦」(出處:協調者對話 2026-12-29T17:04Z;他引用的那一段說的是:要在設計系統補一個公開寫法,得另外做、複查、給他看圖,估計超過一小時,所以不卡這一版)",
+      "suggestion": "LinkInput 加一個公開選項,就地編輯(InlineEdit)不改,viewEditAction 仍只給表格。樣子:平常是沒有框的連結;滑過或鍵盤焦點到時,後綴位置出現鉛筆;鉛筆以外都開連結,點鉛筆才進編輯;沒有連結時顯示提示字,點了直接輸入。使用者說的是滑過時在後綴位置出現鉛筆、跟表格連結格類似,其餘是照表格連結格推的【AI 推導】;對外參數的名字與前後圖先給他看再做。同一次改齊兩處規格,並修「不是網址的值仍套用 label」",
+      "evidence": [
+        "found-by/user-followup",
+        "根因:LinkInput 規格寫「點擊 value 是開啟連結,不是進入編輯」,就地編輯規格把外部連結列為「平常純文字呈現,點擊即編」,兩邊對不起來;表格連結格有鉛筆當編輯入口(viewEditAction),但只給表格用,產品在表格外沒有公開的寫法",
+        "要改齊的規格兩處:packages/design-system/src/components/InlineEdit/inline-edit.spec.md「單一值欄位（負責人備註、外部連結、簡短描述）」、packages/design-system/src/components/Calendar/calendar.spec.md「例:與會者、會議連結」那一列寫用 Field + InlineEdit 組成",
+        "同族,一起修:LinkInput 的值不是網址時仍顯示 label(packages/design-system/src/components/LinkInput/link-input.tsx 的 linkDisplayText 有 label 就用 label)。例:值是 report.pdf、label 是「加入 Teams 會議」,畫面是點不開的「加入 Teams 會議」。讀程式看到的,還沒有在畫面上量"
+      ],
+      "source": [
+        {
+          "date": "2026-12-29",
+          "quote": "為何不是跟放 link input 的表格 cell 類似邏輯在 hover 連結型的就地編輯時，在後綴位置(跟link input的後綴鉛筆相同的位置)會出現編輯inline action?",
+          "ref": "協調者轉述,對話 2026-12-29T16:56:31Z(整則),附產品事件詳情會議連結的前後圖",
+          "goal": {
+            "notTaken": "一種欄位的編輯入口,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-29",
+          "quote": "要記得列待辦",
+          "ref": "轉述自協調者對話 2026-12-29T17:04Z 左右(整則;前面引用協調者說這件要另外做、不卡這一版的那一段)",
+          "goal": {
+            "notTaken": "單一件要列待辦,不是長期目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "為何不是跟放 link input 的表格 cell 類似邏輯在 hover 連結型的就地編輯時，在後綴位置(跟link input的後綴鉛筆相同的位置)會出現編輯inline action?",
+          "state": "open",
+          "reason": "「在 hover 連結型的就地編輯時，在後綴位置(跟link input的後綴鉛筆相同的位置)會出現編輯inline action」:還沒做,接手 BL-1499(本項)"
+        },
+        {
+          "source": 1,
+          "sentence": "要記得列待辦",
+          "state": "open",
+          "reason": "「要記得列待辦」:列在這一筆,排 0.1.0-beta.169;接手 BL-1499(本項)"
+        }
+      ],
+      "verifiedAt": "c31c1d5e1"
     }
   ],
   "nonTaskPrompts": [
