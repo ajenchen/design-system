@@ -28,11 +28,6 @@ function follow(win: HTMLElement, from: HTMLElement, Timeline: Timeline, axis: '
     move = track - thumb
     // 祖先正在縮放(對話框進場):量到的不是真的長,這次不掛;滑鼠移到下一格、或內容捲過滑鼠底下時再試
     if (Math.abs(whole - bar[`offset${size}`]) > 1) return
-    // 一輪 = 比它的窗口高出來的那一段;移滿一輪,花樣剛好從頭
-    if (axis === 'y') for (const bed of from.querySelectorAll('[data-row-shell-band="under"] > div')) {
-      const cycle = bed.clientHeight - bed.parentElement!.clientHeight
-      play(bed, slide(0, -cycle * px), { iterations: max() / cycle })
-    }
     if (move <= 0 || (thick && /Mac/.test(navigator.platform))) return
     lead = play(thick ? win : bar, keys())
     if (!thick) return
@@ -64,7 +59,6 @@ function follow(win: HTMLElement, from: HTMLElement, Timeline: Timeline, axis: '
  * - 佔版面的捲軸:代理上面疊一段「底片」—— 另一條原生捲軸,比軌道長兩倍、把手停在正中間,由捲動時間軸帶著移動,只露出軌道那一段。
  *   顏色、圓角、深淺色都是瀏覽器畫的,跟代理同一種元件。代理跟上時(前後半個像素)底片全透明,看到的就是代理。
  * - 浮動捲軸(不佔版面,只畫把手):沒有軌道要留在原地,代理自己移;位移 = 捲動盒此刻離代理抄到的位置多遠,跟上時是 0。
- * - 骨架最底下那一塊(`under`)黏在可視範圍上:捲多少就往上移多少,看起來跟著內容走(同一節「墊底的那一塊」)。
  * 滑鼠進到內容才掛上、離開就拿掉:停在捲軸上、按著拖時是代理本人,平常也沒有動畫在跑。瀏覽器不支援、Mac 佔版面的捲軸(兩端沒有按鈕,沒對過):照舊抄位置。
  */
 export function ScrollbarFilm({ axis, box }: { axis: 'x' | 'y'; box: React.RefObject<HTMLElement | null> }) {
@@ -74,4 +68,33 @@ export function ScrollbarFilm({ axis, box }: { axis: 'x' | 'y'; box: React.RefOb
     if (box.current && ScrollTimeline) return follow(ref.current!, box.current, ScrollTimeline, axis)
   }, [axis, box])
   return <div ref={ref} aria-hidden data-axis={axis} className="dtBarFilm"><div tabIndex={-1}><div /></div></div>
+}
+
+/**
+ * 捲動時的骨架:黏在可視範圍上,捲多少就往上移多少,看起來跟著內容走(data-table-scroll-performance.spec.md「骨架只有一塊」)。
+ * 比可視範圍高一輪花樣(`cycle`),移滿一輪從頭來(0 = 不跟,載入中)。一直掛著:拖捲軸、鍵盤捲也要跟。沒有捲動時間軸的瀏覽器由捲動事件寫。
+ */
+export function SkeletonFilm({ cycle, height = `calc(100% + ${cycle}px)`, children }: { cycle: number; height?: string; children: React.ReactNode }) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current!, box = el.closest<HTMLElement>('[data-datatable-hscroll]'), { ScrollTimeline } = window as Window & { ScrollTimeline?: Timeline }
+    if (!box || !cycle) return
+    if (!ScrollTimeline) {
+      const write = () => { el.style.translate = `0 ${-(box.scrollTop % cycle)}px` }, off = new AbortController()
+      write()
+      box.addEventListener('scroll', write, { passive: true, signal: off.signal })
+      return () => off.abort()
+    }
+    let run: Animation | undefined, max = 0
+    // 捲得動多遠變了才重掛;一裝上觀察器就會先叫一次
+    const ro = new ResizeObserver(() => {
+      if (max === (max = box.scrollHeight - box.clientHeight)) return
+      run?.cancel()
+      run = max > 0 ? el.animate({ translate: ['0 0', `0 ${-cycle}px`] }, { timeline: new ScrollTimeline({ source: box, axis: 'y' }), fill: 'both', iterations: max / cycle }) : undefined
+    })
+    ro.observe(box)
+    ro.observe(el.closest('[data-datatable-rows]')!)
+    return () => { ro.disconnect(); run?.cancel() }
+  }, [cycle])
+  return <div ref={ref} className="absolute inset-0" style={{ height }}>{children}</div>
 }

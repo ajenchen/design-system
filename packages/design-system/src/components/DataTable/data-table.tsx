@@ -89,7 +89,7 @@ import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { heightsByRow, heldAmong, rowsDrawn, rowsStacked, scrollTopFor, scrollWithContent, standInForTop, useKeepPlace, type HeldRow } from './lib/keep-place'
 import { OWN_ROW, ownAll, ownCell, ownClosest, watchPointerOver } from './lib/own-table'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
-import { ScrollbarFilm } from './lib/scrollbar-film'
+import { ScrollbarFilm, SkeletonFilm } from './lib/scrollbar-film'
 import { rowDataSnapshot, rowStructureSignature, runCellRenderer, sameRowData, sameRowStructure, trackCellContext, wholeTableStale, type WholeTableReads } from './lib/row-cache-key'
 import { batchRowIndexes, nextRowCostMs, nextScrollBatch, nextScrollOutrun, trailingRowsToKeep } from './lib/scroll-outrun'
 import { canStartColumnFilter, resolveColumnName } from './lib/column-meta'
@@ -1378,8 +1378,8 @@ const unmountedSkeletonStyle = (
   cols: { id: string; getSize: () => number; columnDef?: { meta?: unknown } }[],
   resolvedWidths: Map<string, number>,
   pitch: number,
-  /** 這一帶最上面是第幾列(長短照列號算,帶的起點變了,同一列仍一樣長);`null` = 每列一樣長(載入中) */
-  firstRow: number | null,
+  /** 捲動時色條長短錯開;載入中每列一樣長 */
+  varied: boolean,
 ): {
   divider: React.CSSProperties
   groups: SkeletonGroup[]
@@ -1410,9 +1410,9 @@ const unmountedSkeletonStyle = (
       const key: SkeletonGroup['key'] = f === SKELETON_BAR_SHORT && align !== 'center' ? `short-${align}` : `data-${align}`
       lines[key].push({ x: x + w * (align === 'right' ? 1 - f / 2 : align === 'center' ? 0.5 : f / 2), style: { ...bar, ...dash, strokeWidth: `calc((${w}px - 2 * var(--table-cell-px)) * ${f})` } })
     }
-    if (firstRow === null) push(SKELETON_BAR_LONG, {})
+    if (!varied) push(SKELETON_BAR_LONG, {})
     else {
-      const rowsOf = (short: boolean) => Array.from({ length: SKELETON_CYCLE }, (_, r) => r).filter((r) => SKELETON_SHORT_ROWS.includes((firstRow + r + nth * 3) % SKELETON_CYCLE) === short)
+      const rowsOf = (short: boolean) => Array.from({ length: SKELETON_CYCLE }, (_, r) => r).filter((r) => SKELETON_SHORT_ROWS.includes((r + nth * 3) % SKELETON_CYCLE) === short)
       push(SKELETON_BAR_LONG, skeletonDash(rowsOf(false), bh, top, pitch))
       push(SKELETON_BAR_SHORT, skeletonDash(rowsOf(true), bh, top, pitch))
     }
@@ -7123,34 +7123,20 @@ function DataTableInner<TData extends RowData>(
     renderBodyRows(centerCols, true, false, C)
     if (hasRight) renderBodyRows(rightCols, false, true, R)
     const vT = vScrollbarSpacer
-    // 骨架帶(見 unmountedSkeletonStyle 檔頭):每一列都是預估高時整個列區一條、位置與大小都不隨捲動變,已掛載的那一段用一塊不透明的底(mounted)蓋住;
-    // 有列長高時圖案對不上整條的節距,退回上帶 + 下帶(已掛載的列是連續一段,三段合起來 = 整個列區)
+    // 捲動時的骨架只有一塊(`under`):跟可視範圍一樣高、黏在可視範圍上、墊在列下面,由瀏覽器跟著內容移(SkeletonFilm),一直是畫好的。
+    // 已掛載的那一段用一塊不透明的底(mounted)蓋住
     const pitch = Math.max(1, Math.round(resolvedEstimate))
-    // 最底下另墊一塊(`under`):跟可視範圍一樣高、黏在可視範圍上、不隨捲動換內容,所以隨時都是畫好的 ——
-    // 上面那幾帶前緣的磚還沒畫好時,看到的是它,不是底色(2026-12-24;檔頭「墊底的那一塊」)
     const bands: { key: string; top: number; height: number | string }[] = []
     // 一段連續的列一塊:分批補列(BL-905)與捲出範圍還留著的編輯列會讓中間空一截,整條蓋到底會把那一截的骨架也蓋掉、變成全空
     const mounted: { top: number; height: number }[] = []
-    // 蓋住已掛載那一段的底:整條的表要蓋滿(底下那條的列底線到邊);有列長高的表左右各讓 1px,分數倍率時邊上的線才不會多疊一層底
-    let coverX = 'inset-x-px'
     if (useVirtual && rowVirtualItems.length > 0) {
       const total = virtualizer.getTotalSize()
-      const first = rowVirtualItems[0]
-      const last = rowVirtualItems[rowVirtualItems.length - 1]
-      const end = last.start + last.size
       rowVirtualItems.forEach((item, i) => {
         const seg = mounted[mounted.length - 1]
         if (seg && rowVirtualItems[i - 1].index === item.index - 1) seg.height = item.start + item.size - seg.top
         else mounted.push({ top: item.start, height: item.size })
       })
       bands.push({ key: 'under', top: agHeaderH, height: underSkeletonHeight(total, (virtualizer.scrollRect?.height ?? 0) - agHeaderH) })
-      if (first.start % pitch === 0 && end % pitch === 0 && total % pitch === 0) {
-        bands.push({ key: 'all', top: 0, height: total })
-        coverX = 'left-0 w-full'
-      } else {
-        if (first.start > 0) bands.push({ key: 'before', top: 0, height: first.start })
-        if (total > end) bands.push({ key: 'after', top: end, height: total - end })
-      }
     }
     // 載入中(loadingBody,BL-723):整個列區一條骨架帶,高度照 data-table.spec.md「十三、狀態處理職責邊界」的列數規則 ——
     // 有分頁 = 每頁筆數(有高度上限時不超過上限);有高度上限 = 剛好填滿上限(捲動盒的上限扣掉表頭與佔版面的橫向捲軸,同下方捲動盒 maxHeight 的算式);
@@ -7162,48 +7148,37 @@ function DataTableInner<TData extends RowData>(
           : hasHeightConstraint ? `calc(${height} - ${proxyInFlowH}px)` : rowsTall(LOADING_SKELETON_ROWS)
     if (loadingBody) bands.push({ key: 'loading', top: 0, height: loadingHeight })
     // 這一區的骨架帶:每帶一個 <svg> = 列底線 + 每種對齊一個群組(資料欄靠左 / 置右 / 置中、系統欄;靠左與系統欄兩組恆畫,置右 / 置中只在有那種欄時畫)。為什麼是這個結構 → unmountedSkeletonStyle 檔頭「結構上有三件事不能改」
-    const skeletonBands = (cols: typeof leftCols) => {
-      if (bands.length === 0) return null
-      // 只有下帶不是從第 0 列開始,其餘共用一份
-      const skeletonAt = (firstRow: number | null) => unmountedSkeletonStyle(cols, resolvedWidths, pitch, firstRow)
-      const fromTop = skeletonAt(loadingBody ? null : 0)
-      // 載入中那一帶照 Skeleton 脈動(skeleton.tsx 同一組 class;只有一個元素、動的是透明度,合成器做,不重畫);
-      // 捲動時的上帶 / 下帶不脈動(skeleton.spec.md「A11y 預設」「動畫」的例外:一次很多格、只活幾十到幾百毫秒的佔位)
-      // 捲動時的那幾帶(整條 / 上帶 / 下帶)裡先鋪一塊不透明的底,蓋住墊在下面的 `under`,兩份骨架不會疊在一起。那塊底左右各讓 1px:
-      // 整層都不透明時,瀏覽器把還沒畫好的磚直接填成底色,看不到墊在下面的骨架;`under` 的列底線左右各短 2px,停住時不會從讓開的那 1px 露出來
-      return bands.map(({ key, top, height, under = key === 'under', loading = key === 'loading' }: { key: string; top: number; height: number | string; under?: boolean; loading?: boolean }) => (
+    // 載入中照 Skeleton 脈動(skeleton.tsx 同一組 class;只有一個元素、動的是透明度,合成器做,不重畫);捲動時的那一塊不脈動(skeleton.spec.md「A11y 預設」「動畫」的例外:一次很多格、只活幾十到幾百毫秒的佔位)
+    const skeletonBands = (cols: typeof leftCols) => bands.map(({ key, top, height, loading = key === 'loading' }: { key: string; top: number; height: number | string; loading?: boolean }) => {
+      const { divider, groups } = unmountedSkeletonStyle(cols, resolvedWidths, pitch, !loading)
+      return (
         <div
           key={key}
           aria-hidden="true"
           data-row-shell-band={key}
-          className={cn(under ? 'w-full overflow-clip' : 'absolute left-0 w-full', loading && 'animate-pulse motion-reduce:animate-none')}
-          style={{
-            top, height, pointerEvents: 'none', containerType: 'inline-size' as React.CSSProperties['containerType'],
-            // 自己一層,不跟真列同一層(原因 → data-table-scroll-performance.spec.md「骨架自己一層」)
-            ...(under ? { position: 'sticky', marginBottom: `-${height}px` } : !loading && { willChange: 'transform' }),
-          }}
+          className={loading ? 'absolute left-0 w-full animate-pulse motion-reduce:animate-none' : 'w-full overflow-clip'}
+          style={{ top, height, pointerEvents: 'none', containerType: 'inline-size' as React.CSSProperties['containerType'], ...(!loading && { position: 'sticky', marginBottom: `-${height}px` }) }}
         >
-          {!under && !loading && <div className="dtMountedGround absolute inset-y-0 inset-x-px" />}
           {/* 載入中而且有外框:少畫最後 1px,最後一列的底線不貼著外框變兩條(同資料列「加框時最後一行底線去掉」) */}
-          {/* 外面這一層給墊底那一帶跟著捲動移(lib/scrollbar-film.tsx):瀏覽器不肯自己帶 <svg> 的 `translate` */}
-          <div className="absolute inset-0" style={under ? { height: `calc(100% + ${SKELETON_CYCLE * pitch}px)` } : loading && bordered !== false ? { height: 'calc(100% - 1px)' } : undefined}>
+          <SkeletonFilm cycle={loading ? 0 : SKELETON_CYCLE * pitch} height={loading && bordered !== false ? 'calc(100% - 1px)' : undefined}>
             <svg className="block size-full" shapeRendering="crispEdges">
-              <line x1="50%" x2="50%" y1="0" y2="100%" style={under ? { ...fromTop.divider, strokeWidth: 'calc(100cqw - 4px)' } : fromTop.divider} />
-              {(key === 'after' ? skeletonAt(rowVirtualItems[rowVirtualItems.length - 1].index + 1) : fromTop).groups.map((g) => (
+              {/* 捲動時列底線左右各短 2px:蓋住列的底左右各讓 1px(下方 mounted),停住時才不會從那 1px 露出來 */}
+              <line x1="50%" x2="50%" y1="0" y2="100%" style={loading ? divider : { ...divider, strokeWidth: 'calc(100cqw - 4px)' }} />
+              {groups.map((g) => (
                 <g key={g.key} data-skeleton-group={g.key} style={g.shift}>
                   {g.lines.map((l, i) => <line key={i} x1={l.x} x2={l.x} y1="0" y2="100%" style={l.style} />)}
                 </g>
               ))}
             </svg>
-          </div>
+          </SkeletonFilm>
         </div>
-      ))
-    }
+      )
+    })
     // 一個面板的內容:這一區的骨架帶 + 這一區的列
     const panelRows = (cols: typeof leftCols, out: Map<number, React.ReactNode>) => (
       <>
         {skeletonBands(cols)}
-        {mounted.map((seg, i) => <div key={`cover-${i}`} aria-hidden="true" data-row-shell-cover="" className={cn('dtMountedGround absolute isolate', coverX)} style={{ ...seg, pointerEvents: 'none' }} />)}
+        {mounted.map((seg, i) => <div key={`cover-${i}`} aria-hidden="true" data-row-shell-cover="" className="dtMountedGround absolute isolate inset-x-px" style={{ ...seg, pointerEvents: 'none' }} />)}
         {[...out.values()]}
       </>
     )
