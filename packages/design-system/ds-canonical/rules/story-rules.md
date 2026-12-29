@@ -111,3 +111,5 @@ DS 自己的範例頁裡，說明用的標題、段落、清單、表格、標�
 - 版本跟隨根目錄 `package.json` 的 `storybook`，相關套件統一精確版號。主設定與附加套件預設檔使用 ESM，初值用 `initialGlobals`，收尾用 `afterEach`。
 - 型別從 `@storybook/react-vite` 匯入。測試工具在檔頭從 `storybook/test` 靜態匯入，動態匯入可能讓 `play` 失敗。`throwPlayFunctionExceptions` 預設為 `false`，須由 `openStory` 檢查渲染錯誤，畫面出現不能證明互動測試通過。
 - 打開浮層之後，斷言有角色與名稱（`findByRole`）就夠。進場動畫的第一格是透明的，馬上斷言 `toBeVisible` 會失敗；真的要斷言看得見，用 `waitFor` 只包那一句斷言，點擊不要包進去（重試時按鈕已被浮層蓋住）。
+
+文件頁的 Show code 一律印範例的原始碼，設在共用的 `packages/storybook-config/preview.tsx`（`docs.source.type`），範例不逐則補。【AI 推導】Storybook 對收了參數的 `render` 改印畫出來的內容，建置後元件名被壓縮、函式變空，讀者照抄不了。代價是切換控制項時程式碼不跟著變。

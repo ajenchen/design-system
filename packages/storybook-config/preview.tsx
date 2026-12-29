@@ -45,6 +45,9 @@ export const sharedParameters = {
     stories: {
       filter: (story: { tags?: string[] }) => !story.tags?.includes('test-only'),
     },
+    // Show code 一律印範例的原始碼。Storybook 預設:render 收了參數就改印「畫出來的 JSX」,而建置後的元件名是壓縮過的(`<oe mode="compact" />`)、
+    // 函式變成空的、資料整份攤開,讀者照抄不了。代價:切控制項時程式碼不跟著變。單則要印畫出來的,自己設 docs.source.type = 'dynamic'。
+    source: { type: 'code' as const },
     // Storybook 8.6 docs 生命週期競態(2026-09-10 user:「剛進 storybook 時,點進範例裡,很常會出現此時不應該出現的選單在左上角」):
     // `CsfDocsRender.renderToElement` 先 `await` DocsRenderer chunk、`DocsRenderer.render` 再 `await` @mdx-js/react chunk,
     // 兩段 await 之後都不再檢查這次 render 是否已被 teardown(core preview-api index.js:4985-5000;teardownRender 要等第一段
