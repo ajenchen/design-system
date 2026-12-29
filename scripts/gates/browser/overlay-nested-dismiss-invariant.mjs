@@ -2725,7 +2725,7 @@ const OPEN_MUTANTS = [
   { id: 'keep-pressed-now', group: 'mask', what: '保留區照放開那時的清單認:按下的入口鈕已經換成面板,對話框跟著關(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-swap'],
     apply: (src) => replaceOnce(src, /\(pressed \? pressed\.get\(self\) : keptNow\.get\(self\)\?\.\(\)\)/, 'keptNow.get(self)?.()') },
   // 兩處一起:按在上面那張遮罩上,「疊在上面的那一層裡」與「上面還有一層」都認得出來,只弄壞一處另一處會接住
-  { id: 'stack-closes-both', group: 'mask', what: '並存疊並存,下面那一層不知道自己已經被停用:按一下兩層一起關(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-load', 'O-reopen-both'], // O-reopen-both:一起重開時焦點進上面那個,下面那個當成點外面、自己叫關
+  { id: 'stack-closes-both', group: 'mask', what: '並存疊並存,下面那一層不知道自己已經被停用:按一下兩層一起關(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-load', 'O-stack-viewer', 'O-reopen-both'], // O-reopen-both:一起重開時焦點進上面那個,下面那個當成點外面、自己叫關;O-stack-viewer:手指按檢視器的那一下也傳到下面那個,一樣自己關
     apply: (src) => replaceOnce(replaceOnce(src, /return !!layer && isBlocked\(layer\)/, 'return false'), /if \(keptBy\(keep, self, pressed\?\.kept\)/, "if (!chain.some((el) => el.matches('[data-coexistence-mask]')) && keptBy(keep, self, pressed?.kept)") },
   { id: 'stack-focus-lost', group: 'mask', what: '按遮罩關掉上面那一層,焦點掉到頁面、下面那一層還開著(修前)', file: 'lib/overlay-focus-return.ts', red: ['O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-nested'],
     apply: (src) => replaceOnce(src, /const stacked = modal \|\| /, 'const stacked = modal || false && ') },
