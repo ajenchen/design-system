@@ -137,6 +137,7 @@
  *   node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --selftest     對照組(全部單一根因突變;基準 = 一趟完整判定)
  *   node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --selftest --shard=<k>/<n>   只跑第 k 片突變(CI matrix 平行;基準與覆蓋率靜態驗只在第 0 片)
  *   node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --selftest --lanes=<n>       突變分 n 條 lane 並行(每條一個瀏覽器;預設 2)
+ *   node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --selftest --full            寬量法:每個突變也走全部的列(平常只走它該紅的列與固定對照,見 rowsFor);夜間跑,這支檔跟 main 不同時合併前那一輪也這樣跑(`--wide=all`)
  *   node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --selftest --only=<id>[,<id>]  除錯:只跑這幾個突變(不算 selftest 通過)
  *   node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --selftest --version-dependent --root=<樹>  基準 + 只跑「該紅哪幾列取決於這棵樹的 Radix 版本」的突變
  *        (versionDependent;CI verify-browser-range-latest 在範圍內最新依賴的樹上跑:鎖檔樹上它們一列都不紅,完整 selftest 證不到它們會紅)
@@ -188,7 +189,7 @@ if (VERSION_DEPENDENT && (ONLY || process.argv.some((a) => a.startsWith('--shard
  * `--shard=<k>/<n>`(selftest):只跑分到第 k 片的突變(MUTANTS 見 bodyShards;OPEN_MUTANTS 照秒數,見 OPEN_SECS)。CI 把對照組拆成 n 片平行跑
  * (ci.yml verify-browser-nested-dismiss 的 matrix;同 escape-and-focus-contract-invariant.mjs):各片各自驗「每個突變剛好紅它的 expectRed」;
  * 覆蓋率改成靜態驗 —— 每一條契約列都必須出現在某個突變的 expectRed(只在第 0 片驗:同一份 MUTANTS,各片驗 = 重複)。
- * 基準 = 一趟完整判定,只在第 0 片跑(2026-11-26:每片都跑 = 同一趟判定一次 CI 跑 n 次);其他片的每個突變那一趟也量全部列、紅的列必須剛好等於 expectRed,所以現行原始碼哪一列退步,那幾片照樣紅,第 0 片的基準另印判定那一行。不給 = 一片跑全部(本機 `npm run test:overlay-nested-dismiss`、meta-test)。
+ * 基準 = 一趟完整判定,只在第 0 片跑(2026-11-26:每片都跑 = 同一趟判定一次 CI 跑 n 次);現行原始碼哪一列退步由那一趟判。其他片的每個突變只量它該紅的列與固定對照(見 rowsFor),紅的列必須剛好等於 expectRed;`--full` = 突變也量全部列。不給 = 一片跑全部(本機 `npm run test:overlay-nested-dismiss`、meta-test)。
  */
 const SHARD = shardFromArgs()
 
@@ -233,6 +234,7 @@ const MUTANTS = [
       'P-sort-blank', 'P-sort-next', 'P-filter-blank', 'P-filter-next', 'K-foreign-card',
       ...(RADIX.deferOutside ? ['K-plusn-remove'] : []),
     ],
+    also: ['K-plusn-remove'],
     apply: (src) => replaceOnce(src, SELECT_MENU_OWN, "!!(e.detail.originalEvent.target as Element | null)?.closest?.('[data-radix-popper-content-wrapper]')"),
   },
   {
@@ -242,6 +244,7 @@ const MUTANTS = [
     // 延到 click 才判的 Radix 上 K-plusn-remove 一起紅(同 selectmenu-any-popper 的註:× 在判的那一刻已脫離 DOM,closest 找不到那一層)
     versionDependent: true,
     expectRed: ['K-foreign-card', ...(RADIX.deferOutside ? ['K-plusn-remove'] : [])],
+    also: ['K-plusn-remove'],
     apply: (src) => replaceOnce(src, SELECT_MENU_OWN,
       "((t, f) => { const sel = '[data-radix-popper-content-wrapper]'; let l = t instanceof Element ? t.closest(sel) : null; if (!l) return false; " +
       'for (; l; l = l.parentElement?.closest(sel) ?? null) if (f && l.contains(f)) return false; return true })(e.detail.originalEvent.target, popupKeys.triggerRef.current)'),
@@ -342,6 +345,7 @@ const MUTANTS = [
     // 範圍內最新版那棵樹(scripts/gates/static/ds-range-latest-root.mjs)上紅這兩列(2026-12-03 BL-214 實測,報告 select-calendar-impl.md)
     versionDependent: true,
     expectRed: RADIX.deferOutside ? ['N-third-layer', 'N-detail-menu'] : [],
+    also: ['N-third-layer', 'N-detail-menu'],
     apply: (src) => replaceOnce(src, /pressChains\.get\(event\) \?\? chainOf\(event\.target\)/, 'chainOf(event.target)'),
   },
   {
@@ -890,7 +894,9 @@ window.__hostOpen = () => {
 createRoot(document.getElementById('root')).render(<App />)
 `
 
-async function runChecks(page) {
+/** `only` = 只走量得到這些列的段(有 has(列 id) 就行;見 rowsFor、BASE_PARTS);null = 全部。走到的段裡每一列都照判 */
+async function runChecks(page, only = null) {
+  const want = (...ids) => !only || ids.some((id) => only.has(id))
   const d = makeDriver(page)
   const checks = []
   const check = (id, kind, title, pass, detail) => checks.push({ id, kind, title, pass: !!pass, detail })
@@ -991,6 +997,7 @@ async function runChecks(page) {
       const nesting = host === 'popover' && NESTING_SENSITIVE.includes(ctl)
       const kind = host === 'popover' && (family || nesting) ? 'contract' : 'control'
       const nextKind = family || nesting ? 'contract' : 'control'
+      if (want(`D-${host}-${ctl}-blank`)) {
       // ── 點宿主空白處 ──
       await sceneOf(host, ctl)
       const a1 = await openA(host, ctl)
@@ -1000,6 +1007,8 @@ async function runChecks(page) {
       check(`D-${host}-${ctl}-blank`, kind, `${host} 裡的 ${ctl} 開著 → 點空白處 → 彈出層關、${host} 不關`,
         afterBlank.length === 0 && await hostOpen(), { before: a1, after: afterBlank })
       await finish()
+      }
+      if (want(`D-${host}-${ctl}-next`)) {
       // ── 點同一個宿主裡的另一個欄位(每列重新掛場景:上一列沒關掉的彈出層不得帶到這一列 —— 修前再按一次觸發欄位會把它「關掉」,量到的是別的事)──
       await sceneOf(host, ctl)
       const a2 = await openA(host, ctl)
@@ -1015,8 +1024,9 @@ async function runChecks(page) {
         (family ? afterNext.length === 1 && afterNext[0] === bLayer : !afterNext.includes(a2) && afterNext.length <= 1) && await hostOpen(),
         { before: a2, after: afterNext, fieldB: bLayer })
       await finish()
+      }
       // ── Esc 一次只關一層(對照:既有規則不得被破壞)──
-      if (host === 'popover') {
+      if (host === 'popover' && want(`E-popover-${ctl}-esc`)) {
         await sceneOf(host, ctl)
         await openA(host, ctl)
         await d.press('Escape')
@@ -1031,7 +1041,7 @@ async function runChecks(page) {
   }
 
   /** E-page-handover:換手的時刻按的那一下,頁面自己的監聽收到幾次 */
-  const handovers = {}
+  const handovers = {}, page27 = want('E-page-handover', 'E-page-keycode') // 這兩列要全部換手的時刻都走過
   const pageHears = async (id) => { handovers[id] = await page.evaluate(() => [...window.__escapesHeard]) }
   // ── 剛打開就按 Esc(BL-300):Radix 的下層要等自己重繪才放掉 Esc,這一段空檔收到的是下層 ──
   // ── 剛打開就按在外面(BL-305):Radix 要等一個計時器才開始聽「按在外面」,這一段空檔沒有人收到 ──
@@ -1040,6 +1050,8 @@ async function runChecks(page) {
     ['press', 'popover', 'select'], ['press', 'dialog', 'select'], ['press', 'popover', 'menu'], ['press', 'dialog', 'menu'],
     ['press', 'popover', 'context'], ['press', 'dialog', 'context'],
   ]) {
+    const [id, key] = act === 'esc' ? [`E-${host}-${ctl}-esc-at-open`, '按 Esc'] : [`D-${host}-${ctl}-blank-at-open`, `按 ${host} 的空白處`]
+    if (!want(id) && !(act === 'esc' && page27)) continue
     await sceneOf(host, ctl)
     // 右鍵選單:甲列的先用真滑鼠開著,要等的是乙列那一份(回報的序列:右鍵甲列 → 右鍵乙列 → 馬上左鍵點外面)
     let earlier = null
@@ -1089,7 +1101,6 @@ async function runChecks(page) {
     await layersBecome(0)
     await d.settle()
     const after = { layers: await layers(), host: await hostOpen() }
-    const [id, key] = act === 'esc' ? [`E-${host}-${ctl}-esc-at-open`, '按 Esc'] : [`D-${host}-${ctl}-blank-at-open`, `按 ${host} 的空白處`]
     if (act === 'esc') await pageHears(id)
     check(id, 'contract', `${host} 裡的 ${ctl} ${ctl === 'context' ? '甲列開著、乙列再開' : '剛打開'}的那一刻${key} → 只關 ${ctl}、${host} 不關`,
       after.layers.length === 0 && after.host, after)
@@ -1126,6 +1137,8 @@ async function runChecks(page) {
     ...[['closing', 'no-preference'], ['gone', 'reduce']].flatMap((m) => [...CLOSING, 'submenu'].map((k) => [...m, k])),
     ...GONE_HOSTS.map((h) => ['gone', 'reduce', 'select', h]),
   ]) {
+    const id = `E-${phase}-${kind}${host ? `-in-${host}` : ''}`
+    if (!want(id) && !page27) continue
     await page.emulateMedia({ reducedMotion: motion })
     const still = phase === 'gone' && await page.addStyleTag({ content: '* { animation: none !important }' })
     await sceneOf(host ?? 'closing', kind)
@@ -1150,12 +1163,11 @@ async function runChecks(page) {
     const moment = phase === 'closing' ? '正在收起的那一刻' : '(沒有收起動畫)當下卸掉的那一刻'
     if (kind === 'submenu') {
       const seen = { menuClosed: await goneWithin('[data-menu-root]'), host: await hostOpen() }
-      await pageHears(`E-${phase}-submenu`)
+      await pageHears(id)
       // 當下卸掉的那一種:選單不再自己補沒有人接的那一下(BL-1396),跟其他浮層走同一條 → 是契約,不是對照
-      check(`E-${phase}-submenu`, phase === 'gone' ? 'contract' : 'control', `對話框裡的子選單${moment}按 Esc → 關上一層選單、對話框不關(一下只少一層)`, seen.menuClosed && seen.host, seen)
+      check(id, phase === 'gone' ? 'contract' : 'control', `對話框裡的子選單${moment}按 Esc → 關上一層選單、對話框不關(一下只少一層)`, seen.menuClosed && seen.host, seen)
     } else {
       const seen = { hostClosed: await goneWithin('#scene-host') }
-      const id = `E-${phase}-${kind}${host ? `-in-${host}` : ''}`
       await pageHears(id)
       check(id, 'contract', `${host ?? '對話框'}裡的 ${kind} ${moment}按 Esc → ${host ?? '對話框'}關`, seen.hostClosed, seen)
     }
@@ -1164,6 +1176,7 @@ async function runChecks(page) {
   }
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   for (const [low, up] of SWAPS) {
+    if (!want(`E-swap-${low}-${up}`) && !page27) continue
     await page.evaluate((ctl) => window.__setScene('swap', ctl), `${low}-${up}`)
     await waitIn((ctl) => !!document.querySelector(`main[data-scene^="swap:${ctl}:"] [data-t]`), `${low}-${up}`, `場景 swap:${low}-${up} 沒有渲染`)
     await parkPointer(page)
@@ -1188,11 +1201,14 @@ async function runChecks(page) {
     check(`E-swap-${low}-${up}`, 'contract', `${low} 正在收起、${up} 剛掛上的那一刻按 Esc → ${up} 關`, seen.upClosed, seen)
     await clearScene(`${low} → ${up}`)
   }
+  if (page27) {
   const misheard = Object.entries(handovers).filter(([, heard]) => heard.length !== 1 || !heard[0].taken)
   check('E-page-handover', 'contract', `換手的時刻按一下 Esc(上面 ${Object.keys(handovers).length} 個時刻)→ 頁面自己的監聽剛好收到一次,而且已經標成有人用掉`, misheard.length === 0, Object.fromEntries(misheard))
   const codeless = Object.entries(handovers).filter(([, heard]) => heard.some((h) => h.codes.some((c) => c !== 27)))
   check('E-page-keycode', 'contract', '同一批時刻 → 頁面收到的那一下 keyCode、which 都是 27(用 event.keyCode === 27 判斷的舊寫法也收得到)', codeless.length === 0, Object.fromEntries(codeless))
+  }
   for (const [kind, name] of [['corner', '固定在右下角的導覽卡片'], ['own', '產品自己寫的浮層']]) {
+    if (!want(`E-page-${kind}`)) continue
     const seen = {}
     for (const motion of ['no-preference', 'reduce']) {
       await page.emulateMedia({ reducedMotion: motion })
@@ -1213,6 +1229,7 @@ async function runChecks(page) {
 
   // ── DataTable 排序 / 篩選面板(user 回報的那兩個)──
   for (const [panel, label, nextLabel, title] of [['sort', '排序欄位', '排序方向', '排序'], ['filter', '篩選欄位', '篩選運算子', '篩選']]) {
+    if (!want(`P-${panel}-blank`, `P-${panel}-next`)) continue
     const first = (name) => `[aria-label="${name}"][role="combobox"]`
     const titleSel = `#scene-host [data-slot="popover-title"], #scene-host h2, #scene-host h3`
     await sceneOf('panel', panel)
@@ -1246,6 +1263,7 @@ async function runChecks(page) {
   }
 
   // ── 欄位自己的另一層不算外面(Combobox「+N」浮出清單;select-menu.spec.md「+N」那一列)──
+  if (want('K-plusn-card', 'K-plusn-remove')) {
   await sceneOf('popover', 'plusn')
   const menu = await openA('popover', 'plusn')
   const plus = await page.$('[data-field="a"] [data-overflow-indicator]')
@@ -1269,8 +1287,10 @@ async function runChecks(page) {
   check('K-plusn-remove', 'contract', 'Popover 裡的 Combobox 選單開著 → 按「+N」卡片裡的 × → 那一項移除、選單照開',
     afterRemove.includes(menu), { menu, after: afterRemove, tagsOnField: tags })
   await finish()
+  }
 
   // ── 另一個欄位的「+N」卡不是這個欄位的零件(2026-11-03 第一版「不裝著它的那一層」把它算成自己的;獨立審查實測)──
+  if (want('K-foreign-card')) {
   await sceneOf('popover', 'plusn')
   const menuA = await openA('popover', 'plusn')
   const plusB = await page.$('[data-field="b"] [data-overflow-indicator]')
@@ -1289,10 +1309,12 @@ async function runChecks(page) {
   check('K-foreign-card', 'contract', 'Popover 裡兩個窄 Combobox:欄位甲選單開著 → 按欄位乙「+N」卡片本身 → 欄位甲的選單關(別人的零件 = 外面)、面板不關',
     !afterForeign.includes(menuA) && await hostOpen(), { menuA, cardB, after: afterForeign })
   await finish()
+  }
 
   // ── InlineEdit:點宿主空白處 = 點外面 → 回檢視 ──
   // 兩種關法都量:平常(含減少動態,內容多留看不見的一格,焦點先離開 → focusout 那條路就結算了)、產品把動畫關掉(內容當下拿掉,瀏覽器不發 focusout → 只剩指標那條)
   for (const host of HOSTS) {
+    if (!want(`I-${host}-blank`)) continue
     const seen = {}
     for (const how of ['平常', '動畫關掉']) {
       await sceneOf(host, 'inline')
@@ -1313,6 +1335,7 @@ async function runChecks(page) {
 
   // ── InlineEdit:焦點在編輯控件上按 Tab → 宿主裡的下一格 = 離開 → 回檢視(鍵盤 focusout 那條路;指標那條在上面)──
   for (const host of HOSTS) {
+    if (!want(`I-${host}-tab`)) continue
     await sceneOf(host, 'inline-tab')
     await pressOn('[data-field="a"] button', `${host} 裡 InlineEdit 的檢視鈕`)
     await waitIn(() => !!document.querySelector('[data-field="a"] [data-editing="true"] [role="combobox"]'), null, `${host} 裡 InlineEdit 沒有進編輯`)
@@ -1338,6 +1361,7 @@ async function runChecks(page) {
     await parkPointer(page); await d.settle()
   }
   for (const [id, host, what] of [['C-nested-host-blank', 'dialog', 'Dialog'], ['C-beside-host-blank', 'dialog-beside', '不擋頁面的 Dialog']]) {
+    if (!want(id)) continue
     await openCoexist(host)
     const hit = await pressAt('#scene-host [data-blank]', '外層 dialog 的空白處')
     await page.waitForFunction(() => !window.__dialogOpen('coexist-inner'), null, { timeout: CLOSE_GRACE_MS }).catch(() => {})
@@ -1346,6 +1370,7 @@ async function runChecks(page) {
       !nested.inner && nested.host, nested)
     await finish()
   }
+  if (want('C-stacked-confirm')) {
   await openCoexist('dialog-beside')
   await pressOn('[data-open-confirm]', '並存對話框裡的「刪除」')
   await waitIn(() => window.__dialogOpen('coexist-confirm'), null, '確認框沒有打開')
@@ -1355,6 +1380,7 @@ async function runChecks(page) {
     stacked.inner && stacked.confirm, stacked)
   await page.keyboard.press('Escape'); await d.settle()
   await finish()
+  }
 
   // ── 清單旁的詳情(N 列;2026-11-24 OVERLAY-CAPABILITIES ②;判準 lib/overlay-nesting.ts、規則 overlay-surface.spec.md「Esc / 點外面關閉」)──
   const open = (id) => page.evaluate((x) => window.__layerOpen(x), id)
@@ -1384,10 +1410,11 @@ async function runChecks(page) {
   const stillOpenAfterGrace = async (id) => !(await page.waitForFunction((x) => !window.__layerOpen(x), id, { timeout: CLOSE_GRACE_MS }).then(() => true, () => false))
   const closedWithinGrace = (id) => page.waitForFunction((x) => !window.__layerOpen(x), id, { timeout: CLOSE_GRACE_MS }).then(() => true, () => false)
 
+  const LIST_GONE = '清單在詳情打開時就關了(詳情的錨點跟著卸載、詳情被藏起來),這一步沒有東西可量'
+  if (want('N-detail-focus', 'N-detail-click', 'N-esc')) {
   // S1:詳情打開(焦點搬進詳情)清單不關 → 點詳情不關清單 → Esc 一次一層、焦點回那一列 → 再 Esc 關清單、焦點回「+3」
   // 清單在詳情打開那一下就被關了(N-detail-focus 紅的那種)時,詳情的錨點(清單裡那一列)跟著卸載、詳情被藏起來(hideWhenDetached)——
   // 後面幾步沒有東西可點:照實判紅、寫明原因,不讀成儀器失效
-  const LIST_GONE = '清單在詳情打開時就關了(詳情的錨點跟著卸載、詳情被藏起來),這一步沒有東西可量'
   await nestScene()
   await openDetail()
   const s1 = { list: await stillOpenAfterGrace('nest-list'), detail: await open('nest-detail'), focus: await focusOn() }
@@ -1408,10 +1435,12 @@ async function runChecks(page) {
       !esc1.detail && esc1.list && esc1.focus === `row:${NEST_FIRST_ROW}` && !esc2.list && esc2.focus === 'trigger', { esc1, esc2 })
   }
   await finish()
+  }
 
   // S2:詳情裡的欄位自己開的選單(第三層:錨在詳情裡、詳情錨在清單裡)—— 開它、選一項,清單與詳情都不關
   // S2、S2b 當作產品把動畫關掉:選完那一下選單當場卸掉,目標不在任何一層裡(減少動態時多留看不見的一格,分不出「按下那一刻」與「判的那一刻」)
   const atOnce = await page.addStyleTag({ content: '* { animation: none !important }' })
+  if (want('N-third-layer')) {
   await nestScene()
   await openDetail()
   if (!(await stillOpenAfterGrace('nest-list'))) {
@@ -1433,8 +1462,10 @@ async function runChecks(page) {
   }
   }
   await finish()
+  }
 
   // S2b:詳情裡的「⋯」(DropdownMenu,錨在詳情裡)開選單、按一項 —— 清單與詳情都不關(DropdownMenu 也登記進浮層疊)
+  if (want('N-detail-menu')) {
   await nestScene()
   await openDetail()
   if (!(await stillOpenAfterGrace('nest-list'))) {
@@ -1455,8 +1486,10 @@ async function runChecks(page) {
     }
   }
   await finish()
+  }
   await atOnce.evaluate((el) => el.remove())
 
+  if (want('N-list-blank')) {
   // S3:點清單的空白 = 詳情的外面 → 只關詳情、清單留著
   await nestScene()
   await openDetail()
@@ -1469,7 +1502,9 @@ async function runChecks(page) {
   }
   check('N-list-blank', 'contract', '詳情開著 → 點清單的空白 → 只關詳情、清單留著', s3.listBefore && !s3.detail && s3.list, s3)
   await finish()
+  }
 
+  if (want('N-outside-both')) {
   // S4:點兩層以外(頁面空白)→ 兩層都關(對照:點外面本來就會關,不得被「子層」吃掉)
   await nestScene()
   await openDetail()
@@ -1478,7 +1513,9 @@ async function runChecks(page) {
   const s4 = { detail: await open('nest-detail'), list: await open('nest-list') }
   check('N-outside-both', 'control', '詳情開著 → 點頁面空白(兩層以外)→ 詳情、清單都關', !s4.detail && !s4.list, s4)
   await finish()
+  }
 
+  if (want('N-foreign-later')) {
   // S5:清單開著時另外打開、錨在頁面別處的浮層(通知)不是清單開出來的 → 按它,清單關
   await nestScene()
   await openList()
@@ -1489,7 +1526,9 @@ async function runChecks(page) {
   const s5 = { list: !(await closedWithinGrace('nest-list')) ? await open('nest-list') : false, later: await open('nest-later') }
   check('N-foreign-later', 'contract', '清單開著 → 另外打開錨在頁面別處的「通知」浮層 → 按它 → 清單關(比清單晚開、但錨點不在清單裡)', !s5.list && s5.later, s5)
   await finish()
+  }
 
+  if (want('N-reanchored-earlier')) {
   // S6:清單之前就開著的浮層(導覽),後來被改錨到清單第一列 → 按它,清單關(錨點在清單裡、但比清單早開)
   await nestScene()
   await page.evaluate(() => window.__nest.openEarly())
@@ -1500,6 +1539,7 @@ async function runChecks(page) {
   const s6 = { list: !(await closedWithinGrace('nest-list')) ? await open('nest-list') : false, early: await open('nest-early') }
   check('N-reanchored-earlier', 'contract', '「導覽」浮層先開著 → 開清單 → 導覽改錨到清單第一列 → 按導覽 → 清單關(錨點在清單裡、但比清單早開)', !s6.list && s6.early, s6)
   await finish()
+  }
 
   // ── 三層對話框(T 列;2026-12-24)──
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -1562,6 +1602,7 @@ async function runChecks(page) {
   }
   const STACK_CLOSED = [{ open: [1, 2], focus: '3' }, { open: [1], focus: '2' }, { open: [], focus: '1' }]
   for (const [kind, motion, how] of [['nested', 'no-preference', '一層寫在另一層裡'], ['flat', 'reduce', '三層並排寫在頁面上']]) {
+    if (!want(`T-${kind}-esc`, `T-${kind}-cover`, `T-${kind}-outside`)) continue
     await page.emulateMedia({ reducedMotion: motion })
     const stackScene = async () => {
       await page.evaluate((k) => window.__setScene('stack', k), kind)
@@ -1573,6 +1614,7 @@ async function runChecks(page) {
       await d.focusStable()
       return (await stackNow()).focus
     }
+    if (want(`T-${kind}-esc`, `T-${kind}-cover`)) {
     // 鍵盤:Enter 一層一層開、Esc 一層一層關;每一步量一次遮罩 / 讀屏 / 滾輪
     await stackScene()
     await d.focus('[data-opens="1"]')
@@ -1590,6 +1632,8 @@ async function runChecks(page) {
       same(entered, ['2', '3', 'none']) && same(byKey, STACK_CLOSED), { entered, byKey })
     check(`T-${kind}-cover`, 'contract', `三層對話框(${how})每一層各有一張遮罩蓋住下面那一層(淺深色都看得見);被蓋住的讀屏讀不到、滾輪捲不動,上面那一層關掉就恢復,頁面到最後一層關掉才捲得動`,
       wrong.length === 0, { wrong })
+    }
+    if (want(`T-${kind}-outside`)) {
     // 滑鼠:按開、按旁邊關。按的那一點依序在第二層、第一層、頁面上
     await stackScene()
     for (const n of [1, 2, 3]) { await pressOn(`[data-opens="${n}"]`, `打開第 ${n} 層的按鈕`); await opened(n) }
@@ -1613,6 +1657,7 @@ async function runChecks(page) {
     }
     check(`T-${kind}-outside`, 'contract', `三層對話框(${how})用滑鼠打開 → 按在第二層、第一層、頁面上 → 每次只關最上面那一層、焦點回開它的那顆按鈕;再開一層用中鍵按頁面,一樣`,
       same(byMouse, STACK_CLOSED) && same(byMiddle, STACK_CLOSED.at(-1)), { byMouse, byMiddle })
+    }
     await finish()
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -1622,13 +1667,15 @@ async function runChecks(page) {
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 const VIEWPORT = { width: 1280, height: 960 }
 
-async function runVariant(page, label, mutate, depEnv) {
+async function runVariant(page, label, mutate, depEnv, only = null) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-nested-dismiss-harness.tsx', mutate, depEnv })
   mutate?.assertApplied?.()
   const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene]')
   try {
     await page.addStyleTag({ content: STYLE })
-    const checks = await runChecks(page)
+    const checks = await runChecks(page, only)
+    const unmeasured = only instanceof Set && [...only].filter((id) => !checks.some((c) => c.id === id))
+    if (unmeasured && unmeasured.length) throw new InstrumentError(`要量的 ${unmeasured.join(' / ')} 沒有走到(列名改了沒跟著改)`)
     if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
     return { label, checks }
   } finally {
@@ -2799,37 +2846,52 @@ const OPEN_MUTANTS = [
  * 這一段的瀏覽器把字一律畫成灰階平滑(2026-12-29)。`topMost` 拿「藏起別層前後兩張圖完全一樣」判誰在最上面,而字型設定開了子像素平滑的機器(CI 就是)上,
  * 底下是檢視器時確認框的標題帶彩邊,藏起檢視器就變灰階:1488 點不同、最多差 104,明明在最上面也判成被蓋住。關掉它,兩張的字才是同一種畫法;判準照舊一點都不能差。
  */
-const BODY_PASSES = 3, BODY_SECS = 300
+/** `--wide=all` = 合併前那一輪,這支檔跟 main 不同時由 CI 帶進來(scripts/lib/ci-control-scope.mjs wideScope),量法同 `--full` */
+const FULL = process.argv.includes('--full') || process.argv.includes('--wide=all')
+/** 每個突變都固定多量的對照列(正常與弄壞都該綠;各種浮層關得掉、疊在上面的不誤關) */
+const SAMPLE_ROWS = ['D-dialog-date-blank', 'E-popover-select-esc', 'C-stacked-confirm', 'N-outside-both']
 /**
- * MUTANTS 每個都要把整張表走一趟,三條 lane 並行:一片放一個跟放三個一樣久。所以三趟放一片(基準在第 0 片、換依賴環境的多一趟乾淨基準都算),
- * 從最後一片往前放;其餘的片不跑這一段,時間留給 OPEN_MUTANTS。2026-12-29 前照索引輪流分到每一片:十七格每格都付一整趟,加到二十四格最久那格也不會短。
- * 回傳 `of`(突變 → 片號)、`secs`(各片這一段大約幾秒)。
+ * 突變那一趟要量哪幾列:它該紅的 + 這一版 Radix 上不紅、換一版會紅的(`also`)+ 固定對照。走到的段裡每一列都照判,紅的必須剛好等於 expectRed。
+ * 看不到的:連帶弄壞了沒走到的列。那一種由 `--full`(每個突變走全部列)抓:這支檔改了的在合併前,其餘在夜間。現行原始碼的基準與依賴環境的乾淨基準照走全部。
+ */
+const rowsFor = (m) => FULL ? null : new Set([...SAMPLE_ROWS, ...m.expectRed, ...(m.also ?? [])])
+/** 沒弄壞的那一趟(基準、依賴環境的乾淨基準)拆成這幾份,由各條 lane 分著走,合起來 = 全部的列。每一列剛好屬於一份:最後一份 = 前面都不要的 */
+const BASE_CUTS = [/^D-(dialog|sheet)-/, /^[DE]-popover-(?!.*-esc-at-open$)/, /^E-/]
+const partOf = (id) => { const k = BASE_CUTS.findIndex((cut) => cut.test(id)); return k < 0 ? BASE_CUTS.length : k }
+const BASE_PARTS = Array.from({ length: BASE_CUTS.length + 1 }, (_, k) => ({ has: (id) => partOf(id) === k }))
+/** 一列大約幾秒(本機量的,沒寫的當 2 秒)、每一趟的準備(打包、掛上)、整張表一趟;只給分片排時間用,不影響判定 */
+const BODY_ROW_SECS = { 'E-page-handover': 45, 'E-page-keycode': 45, 'I-popover-blank': 4, 'I-dialog-blank': 4, 'I-sheet-blank': 4, 'N-esc': 4, 'N-detail-focus': 4, 'N-detail-click': 4, 'T-nested-esc': 6, 'T-nested-cover': 6, 'T-nested-outside': 6, 'T-flat-esc': 6, 'T-flat-cover': 6, 'T-flat-outside': 6 }, PREP_SECS = 4, TABLE_SECS = 250
+/**
+ * MUTANTS 分到各片:照 `rowsFor` 要量的列的秒數。整張表走一趟的(第 0 片的基準、依賴環境的乾淨基準)由各條 lane 分著走,換同一個依賴環境的突變放同一片、
+ * 只付一趟乾淨基準。`--full` 時每個突變都是一整趟。回傳 `of`(突變 → 片號)、`secs`(各片這一段大約幾秒)。
  */
 function bodyShards(n) {
-  const envs = new Set(MUTANTS.map((m) => m.env).filter(Boolean))
-  const used = Math.min(n, Math.ceil((MUTANTS.length + 1 + envs.size) / BODY_PASSES))
-  const slots = Array.from({ length: used }, (_, i) => ({ k: i ? n - i : 0, passes: i ? 0 : 1, envs: new Set() })), of = new Map()
-  const withOne = (slot, m) => slot.passes + 1 + Number(!!m.env && !slot.envs.has(m.env))
-  for (const m of [...MUTANTS].sort((a, b) => Number(!!b.env) - Number(!!a.env))) {
-    const slot = slots.reduce((best, one) => (withOne(one, m) < withOne(best, m) ? one : best))
-    slot.passes = withOne(slot, m)
-    if (m.env) slot.envs.add(m.env)
-    of.set(m, slot.k)
+  const secs = new Array(n).fill(0), of = new Map()
+  const cost = (m) => PREP_SECS + (FULL ? TABLE_SECS : [...rowsFor(m)].reduce((sum, id) => sum + (BODY_ROW_SECS[id] ?? 2), 0))
+  secs[0] = TABLE_SECS / LANES
+  const bundles = [...new Set(MUTANTS.map((m) => m.env ?? m))].map((key) => {
+    const list = MUTANTS.filter((m) => (m.env ?? m) === key)
+    return { list, secs: ((key === list[0] ? 0 : TABLE_SECS) + list.reduce((sum, m) => sum + cost(m), 0)) / LANES }
+  }).sort((a, b) => b.secs - a.secs)
+  for (const one of bundles) {
+    const k = secs.indexOf(Math.min(...secs))
+    secs[k] += one.secs
+    for (const m of one.list) of.set(m, k)
   }
-  const secs = new Array(n).fill(0)
-  for (const { k, passes } of slots) secs[k] = BODY_SECS * Math.ceil(passes / BODY_PASSES)
   return { of, secs }
 }
 const BODY = SELFTEST && SHARD ? bodyShards(SHARD.n) : null
 /** 一列大約幾秒(2026-12-29 本機量的,沒寫的當 1 秒);只給分片排時間用,不影響判定 */
 const OPEN_SECS = { 'O-mask-popover': 2, 'O-mask-back': 6, 'O-mask-back-sheet': 6, 'O-mask-back-coexist': 6, 'O-keep-trigger': 3, 'O-outside-對話框': 3, 'O-outside-側板': 3, 'O-outside-小面板': 2, 'O-outside-選單': 2, 'O-outside-檢視器': 3, 'O-outside-對話框-減少動態': 2, 'O-outside-側板-減少動態': 2, 'O-outside-選單-減少動態': 2, 'O-outside-檢視器-減少動態': 2, 'O-outside-press': 2, 'O-reopen': 4, 'O-stack-apart': 11, 'O-stack-outer': 6, 'O-stack-nested': 6, 'O-stack-viewer': 6, 'O-stack-load': 5, 'O-stack-three': 2, 'O-reopen-over': 5, 'O-reopen-both': 25, 'O-keep-given': 2, 'O-over-modal': 6, 'O-over-own': 2, 'O-over-load': 3, 'O-ask-open': 8, 'O-plain-open': 2, 'O-area-flips': 4, 'O-reopen-on-top': 31, 'O-load-order': 2, 'O-ask-frame': 3, 'O-stack-body': 7, 'O-keep-gone': 2, 'O-keep-page': 4, 'O-keep-own': 3, 'O-keep-inline': 2, 'O-keep-swap': 2, 'O-agent-close': 6, 'O-agent-close-modal': 6, 'O-dbl-dialog': 4, 'O-dbl-under': 4, 'O-dbl-sheet': 4, 'O-dbl-coexist': 4, 'O-dbl-beside': 4, 'O-dbl-dirty': 4, 'O-dbl-next': 2, 'O-late-layer': 2, 'O-late-control': 2, 'O-dirty-gone': 2 }
+/** 剛打開那一段的固定對照:每一組各一兩列,別的突變也該綠(同 SAMPLE_ROWS) */
+const OPEN_SAMPLE = ['O-mask-popover', 'O-plain-open', 'O-over-gone', 'O-outside-press', 'O-dbl-word', 'O-dbl-inside', 'O-next-key-kept', 'O-dirty-menu', 'O-dialog-menu']
 const openLaunch = () => launchBrowserOrSkip({ args: ['--disable-lcd-text'] }, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' })
 // 這一段的突變比 CI 的片數少:只分在前幾片(第 0 片跑現行原始碼,其餘每片至少一個突變),多出來的片明講不跑,其他段照跑。
 // 夾錯了照樣會紅:分到空的那一片 runSourceRows 報儀器失效
 const OPEN_SHARD = SHARD && { k: SHARD.k, n: Math.min(SHARD.n, OPEN_MUTANTS.length + 1) }
 const OPEN_HERE = !OPEN_SHARD || OPEN_SHARD.k < OPEN_SHARD.n
 if (!OPEN_HERE) console.log(`· overlay-nested-dismiss 剛打開就按 Esc:分片 ${SHARD.k}/${SHARD.n} 不跑這一段(${OPEN_MUTANTS.length} 個突變只分在第 0–${OPEN_SHARD.n - 1} 片)`)
-if (!ONLY && !VERSION_DEPENDENT && OPEN_HERE && await runSourceRows({ name: 'overlay-nested-dismiss 剛打開就按 Esc', harness: OPEN_HARNESS, rows: OPEN_ROWS, mutants: OPEN_MUTANTS, selftest: SELFTEST, shard: OPEN_SHARD, secs: OPEN_SECS, ahead: BODY?.secs, launch: openLaunch })) process.exitCode = 1
+if (!ONLY && !VERSION_DEPENDENT && OPEN_HERE && await runSourceRows({ name: 'overlay-nested-dismiss 剛打開就按 Esc', harness: OPEN_HARNESS, rows: OPEN_ROWS, mutants: OPEN_MUTANTS, selftest: SELFTEST, shard: OPEN_SHARD, secs: OPEN_SECS, sample: FULL ? undefined : OPEN_SAMPLE, ahead: BODY?.secs, launch: openLaunch })) process.exitCode = 1
 
 if (BODY && !BODY.secs[SHARD.k]) {
   console.log(`· overlay-nested-dismiss 點外關閉:分片 ${SHARD.k}/${SHARD.n} 不跑這一段(${MUTANTS.length} 個突變集中在 ${BODY.secs.filter(Boolean).length} 片)`)
@@ -2859,20 +2921,22 @@ try {
     // 基準只在不分片或第 0 片跑(見 SHARD 的說明);其他片 contractIds = null,靜態覆蓋也由第 0 片驗
     let contractIds = null
     const withBaseline = !SHARD || SHARD.k === 0
-    if (!withBaseline) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟仍量全部列,紅的列必須剛好等於 expectRed`)
+    if (!withBaseline) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟量${FULL ? '全部列' : '它該紅的列與固定對照'},紅的列必須剛好等於 expectRed`)
     const covered = new Set()
     const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : VERSION_DEPENDENT ? MUTANTS.filter((m) => m.versionDependent) : MUTANTS)
       .filter((m) => !BODY || BODY.of.get(m) === SHARD.k)
-    if (!RUN.length) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
+    // 第 0 片有基準與靜態覆蓋要跑,可以一個突變都不分到
+    if (!RUN.length && SHARD?.k !== 0) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
     if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
     // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)
     const envs = [...new Set(RUN.map((m) => m.env).filter(Boolean))]
     // 每一趟彼此獨立:基準、環境基準、突變排進同一個佇列,分 LANES 條 lane 並行跑(第一條沿用上面那個分頁),再照佇列的順序回報。
     // 基準原本單獨先跑,只用一個核;多帶基準的那幾格因此跑滿 25 分被切掉(run 51017998333)
     const queue = [
-      ...(withBaseline ? [{ title: '現行原始碼(selftest 基準 = 一趟完整判定,必須全綠)' }] : []),
-      ...envs.map((env) => ({ title: `乾淨基準(依賴環境:${env.title};現行原始碼、不突變 —— 必須全綠)`, env })),
-      ...RUN.map((m) => ({ title: `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, m, env: m.env })),
+      ...[...(withBaseline ? [{ title: '現行原始碼(selftest 基準 = 一趟完整判定,必須全綠)' }] : []),
+        ...envs.map((env) => ({ title: `乾淨基準(依賴環境:${env.title};現行原始碼、不突變 —— 必須全綠)`, env }))]
+        .flatMap((one) => BASE_PARTS.map((only, part) => ({ ...one, only, part }))),
+      ...RUN.map((m) => ({ title: `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, m, env: m.env, only: rowsFor(m) })),
     ]
     const results = new Array(queue.length)
     const lanePages = [page]
@@ -2885,9 +2949,9 @@ try {
     let laneFailure = null
     const settled = await Promise.allSettled(lanePages.map(async (lanePage) => {
       for (let i = next++; i < queue.length && !laneFailure; i = next++) {
-        const { title, m, env } = queue[i]
+        const { title, m, env, only } = queue[i]
         try {
-          results[i] = await runVariant(lanePage, title, m ? mutantFor(SOURCE_ROOT, m.file, m.apply) : null, env)
+          results[i] = await runVariant(lanePage, title, m ? mutantFor(SOURCE_ROOT, m.file, m.apply) : null, env, only)
         } catch (error) {
           if (error instanceof InstrumentError) error.message = `${m ? `突變 ${m.id}` : title}:${error.message}`
           laneFailure ??= error
@@ -2897,8 +2961,11 @@ try {
     }))
     const rejected = settled.find((r) => r.status === 'rejected')
     if (rejected) throw rejected.reason
-    for (const [i, { m, env }] of queue.entries()) {
-      const result = results[i]
+    for (const [i, { m, env, part }] of queue.entries()) {
+      if (part) continue
+      const result = m ? results[i] : { label: results[i].label, checks: results.slice(i, i + BASE_PARTS.length).flatMap((one) => one.checks) }
+      const twice = result.checks.map((c) => c.id).filter((id, k, all) => all.indexOf(id) !== k)
+      if (twice.length) throw new InstrumentError(`${result.label}:${twice.join(' / ')} 量了兩次(BASE_CUTS 切在一段的中間)`)
       report(result)
       if (!m) {
         const baseRed = redIds(result.checks)

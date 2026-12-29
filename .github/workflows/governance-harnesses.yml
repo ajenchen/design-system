@@ -206,3 +206,40 @@ jobs:
         env:
           HARNESS_PART: ${{ matrix.part }}
         run: npm run --silent test:governance-harnesses -- "--part=$HARNESS_PART"
+
+  # 浮層點外關閉那支的寬量法:每個弄壞項都量全部的列。PR 那幾輪(ci.yml verify-browser-nested-dismiss)每個弄壞項只量它該紅的列與固定對照,
+  # 連帶弄壞了沒量到的列,由這裡抓(那支檔跟 main 不同時,合併前那一輪也量全部)。照同一份分法估,每格約 13–17 分;上限 25 分,快滿就加格。
+  nested-dismiss-full:
+    name: Overlay nested dismiss, every row for every mutant
+    needs: [request-gate]
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['0/16', '1/16', '2/16', '3/16', '4/16', '5/16', '6/16', '7/16', '8/16', '9/16', '10/16', '11/16', '12/16', '13/16', '14/16', '15/16']
+    env:
+      GOVERNANCE_BROWSER_REQUIRED: '1'
+    steps:
+      - name: Checkout the triggering commit
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Every mutant walks every row (browser)
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/gates/static/ci-install-cjk-font.mjs
+          node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --selftest --full --shard="$SHARD" --lanes=3

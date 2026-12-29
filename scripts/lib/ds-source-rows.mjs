@@ -9,9 +9,10 @@
  *   lanes = 同時開幾個瀏覽器(預設 1):「現行原始碼」那一趟一條線領一列,突變一條線領一個;照名單順序印。量時間、逐格位移的不要開:線之間會搶 CPU。
  *   shard = `shardFromArgs()` 的 { k, n }(CI 用)。判定那一趟:列照要量幾秒平分給各片(sourceRowShards),每一列剛好在一片裡。
  *          selftest:第 0 片跑「現行原始碼」那一整趟,突變照要量幾秒平分給各片(sourceMutantShards),
- *          每個突變照樣量同 group 的全部列。每一條非對照列至少有一個突變宣告會讓它紅,由第 0 片驗(分片時各片只看得到自己那幾個)。
+ *          每個突變照樣量同 group 的全部列(給了 `sample` 的見下)。每一條非對照列至少有一個突變宣告會讓它紅,由第 0 片驗(分片時各片只看得到自己那幾個)。
  *   secs = { 列 id: 大約幾秒 }(沒寫的當 1 秒);只給分片排時間用,不影響判定。寫了不存在的列 = 儀器失效(改名沒跟著改)。
  *   ahead = [第 0 片, 第 1 片, …] 各片在這一段以外還要花大約幾秒(同一個 job 的本體、別段的對照組;沒寫的當 0);只給分片排時間用,不影響判定。
+ *   sample = [列 id]:突變只量它該紅的 + 同 group 裡的這幾列(固定對照),不走同 group 的全部列。給它的閘自己留一個走全部列的旗標(`--full`),連帶弄壞沒走到的列由那一趟抓。
  *   styles = 樣式從哪一支編起(相對 repo 根;預設 DS 自己的樣式)。畫 story 裡的範例要給 `.storybook/storybook.css`,範例頁自己的樣式才在。
  *   resolveFrom = 指定的套件改從別處解析(同 bundleDsHarness;要量只有 React 19 才有的行為時給 `REACT19_TEMPLATE`)。不給 = 鎖定版。
  *   reactMode = harness 自己掛一般 / 嚴格模式對照時給 `{ depEnv: REACT_DEV_ENV, ownsReactMode: true }`(同 bundleDsHarness;嚴格模式多跑一次 effect 只在 React 開發版)。
@@ -61,20 +62,24 @@ function rowSeconds(rows, secs) {
 export function sourceRowShards(rows, n, secs = {}, ahead = []) {
   return spreadBySeconds(rows, rowSeconds(rows, secs), Array.from({ length: n }, (_, k) => ahead[k] ?? 0))
 }
+/** 這個突變要量哪幾列(見檔頭 `sample`) */
+export const rowsOfMutant = (rows, m, sample) => rows.filter((row) => row.group === m.group && (!sample || m.red.includes(row.id) || sample.includes(row.id)))
 /**
  * 每個突變分到第幾片 → Map(突變 → 片號)。
  * 一個突變的輕重 = 重新打包 1 秒 + 它要量的那一組列合起來幾秒;第 0 片先算進「現行原始碼」那一整趟,`ahead` 是各片另外要做的事幾秒。
  */
-export function sourceMutantShards(rows, mutants, n, secs = {}, ahead = []) {
+export function sourceMutantShards(rows, mutants, n, secs = {}, ahead = [], sample) {
   const secsOfRow = rowSeconds(rows, secs), secsOf = (list) => list.reduce((sum, row) => sum + secsOfRow(row), 0)
-  const weight = (m) => 1 + secsOf(rows.filter((row) => row.group === m.group))
+  const weight = (m) => 1 + secsOf(rowsOfMutant(rows, m, sample))
   return spreadBySeconds(mutants, weight, Array.from({ length: n }, (_, k) => (k === 0 ? secsOf(rows) : 0) + (ahead[k] ?? 0)))
 }
 
-export async function runSourceRows({ name, harness, rows, mutants, selftest, resolveFrom, reactMode = {}, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1, shard = null, secs, ahead, launch = () => launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' }) }) {
+export async function runSourceRows({ name, harness, rows, mutants, selftest, resolveFrom, reactMode = {}, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1, shard = null, secs, ahead, sample, launch = () => launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' }) }) {
   const root = resolveSourceRoot()
   const browsers = []
   try {
+    const gone = (sample ?? []).filter((id) => !rows.some((row) => row.id === id))
+    if (gone.length) throw new InstrumentError(`固定對照寫了不存在的列:${gone.join(' / ')}`)
     const placed = shard && !selftest ? sourceRowShards(rows, shard.n, secs, ahead) : null
     const here = placed ? rows.filter((row) => placed.get(row) === shard.k) : rows
     if (placed && !here.length) {
@@ -82,7 +87,7 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
       console.log(`· ${name} 原始碼段:第 ${shard.k}/${shard.n} 片在這一段以外的事已經夠久,${rows.length} 列都在別片`)
       return 0
     }
-    const picked = shard && selftest ? sourceMutantShards(rows, mutants, shard.n, secs, ahead) : null
+    const picked = shard && selftest ? sourceMutantShards(rows, mutants, shard.n, secs, ahead, sample) : null
     const mine = picked ? mutants.filter((m) => picked.get(m) === shard.k) : mutants
     const withBase = !selftest || !shard || shard.k === 0
     const compileCss = (appendCss) => compileDsCss({ root, extraSources: [harness], entry: styles, appendCss })
@@ -162,7 +167,7 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
     const judge = async (m, page) => {
       const lines = []
       const print = lanes > 1 ? (line) => lines.push(line) : console.log
-      const targets = rows.filter((r) => r.group === m.group)
+      const targets = rowsOfMutant(rows, m, sample)
       const label = `突變 ${m.id}:${m.what}`
       const red = m.css ? await measure(label, targets, undefined, await compileCss(m.css), undefined, [page], print) : m.depEnv ? await measure(label, targets, undefined, css, m.depEnv, [page], print) : await measure(label, targets, mutantFor(root, m.file, m.apply), css, undefined, [page], print)
       const extra = red.filter((id) => !m.red.includes(id))
@@ -175,7 +180,7 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
     // 每條線領下一個突變;一條線儀器失效就都不再領新的,手上的跑完再把失效丟出去(不當通過)
     const printed = []
     let next = 0, broken = null
-    const size = (m) => rows.filter((row) => row.group === m.group).length, order = mine.map((_, i) => i).sort((a, b) => size(mine[b]) - size(mine[a])) // 要量最多列的先發:排在最後才發,別條線都在等它
+    const size = (m) => rowsOfMutant(rows, m, sample).length, order = mine.map((_, i) => i).sort((a, b) => size(mine[b]) - size(mine[a])) // 要量最多列的先發:排在最後才發,別條線都在等它
     await Promise.all(pages.map(async (page) => {
       while (next < order.length && !broken) { const i = order[next++]; try { printed[i] = await judge(mine[i], page) } catch (error) { broken ??= error } }
     }))

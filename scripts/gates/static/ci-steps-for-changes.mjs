@@ -2617,7 +2617,7 @@ cli: if (isDirectRun(import.meta.url)) {
     const controls = input.premerge ? wideScope(scopeInput) : sel.fullReasons.length ? {} : controlScope({ mode: 'selective', ...scopeInput })
     if (Object.keys(controls).length && !input.premerge) sel = { ...sel, mode: 'selective' }
     const report = scopeReport(sel, input.groups.map((g) => `${g.jobs ? `${g.jobs.length} 個 job ` : '其餘 '}跟${g.basis}比(改到 ${g.files.length} 個檔)`).join(';') || null)
-    if (input.premerge) for (const [gate, wide] of Object.entries(controls)) report.push(`${gate} 的突變名單跟 main 不同:${wide.split(',').length} 個連鄰居該紅的列一起量`)
+    if (input.premerge) for (const [gate, wide] of Object.entries(controls)) report.push(wide === 'wide:all' ? `${gate} 跟 main 不同:每個突變都量全部的列` : `${gate} 的突變名單跟 main 不同:${wide.split(',').length} 個連鄰居該紅的列一起量`)
     else if (Object.keys(controls).length) report.push(`對照組這一輪不跑 ${Object.values(controls).filter((v) => !v.startsWith('changed:')).length} 支(改動碰不到;合併前與夜間照跑),其中 ${Object.values(controls).filter((v) => v === 'judge').length} 支改跑正式判定;另有 ${Object.values(controls).filter((v) => v.startsWith('changed:')).length} 支只跑定義有變的突變`)
     const output = process.env.GITHUB_OUTPUT
     if (args.includes('--ci') && output) {

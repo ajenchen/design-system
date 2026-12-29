@@ -71,6 +71,18 @@ check('只改說明文件 → 不看頁面,照樣可以略過', () => assert.dee
   const wide = (over = {}) => wideScope({ run: ['c'], files: [LIST], doc: { jobs: { c: { steps: [{ run: `node ${C} --selftest --shard="$SHARD"` }] } } }, scripts, closureOf: () => [C, LIST], readText: () => "argv '--wide='", changedOf: () => ['a', 'b'], ...over })
   check('合併前:定義跟 main 不同的那幾個加量', () => assert.deepEqual(wide(), { [C]: 'wide:a,b' }))
   for (const [why, over] of [['名單沒改', { files: [C] }], ['說不出是哪幾個', { changedOf: () => null }], ['沒有突變變了', { changedOf: () => [] }], ['檢查不認得 --wide', { readText: () => '' }], ['那個 job 這一輪沒選到', { run: [] }]]) check(`合併前:${why} → 照原文跑`, () => assert.deepEqual(wide(over), {}))
+  const own = (over = {}) => wide({ files: [C], readText: () => "argv '--wide=all'", changedOf: () => { throw new Error('名單在自己檔裡的不比對') }, ...over })
+  check('合併前:名單在檢查自己檔裡、那支檔改了 → 每個突變量全部的列', () => assert.deepEqual(own(), { [C]: 'wide:all' }))
+  for (const [why, over] of [['那支檔沒改', { files: [SHARED] }], ['那個 job 這一輪沒選到', { run: [] }]]) check(`合併前:名單在自己檔裡,${why} → 照原文跑`, () => assert.deepEqual(own(over), {}))
+  // 真的那一支:改名、拿掉旗標、或 ci.yml 不再把清單帶進去,這裡就紅
+  check('浮層點外關閉那支改了 → ci.yml 那一行真的多帶 --wide=all', () => {
+    const doc = parse(readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8')), gate = 'scripts/gates/browser/overlay-nested-dismiss-invariant.mjs', job = 'verify-browser-nested-dismiss'
+    const real = (files) => wideScope({ run: [job], files, doc, scripts, closureOf: (g) => importClosure(g), readText: (f) => readFileSync(join(ROOT, f), 'utf8'), changedOf: () => null })
+    assert.deepEqual([real([gate]), real([PRODUCT])], [{ [gate]: 'wide:all' }, {}])
+    assert.ok(doc.jobs[job].env[CONTROL_SCOPE_ENV])
+    const line = doc.jobs[job].steps.flatMap((step) => String(step.run ?? '').split('\n')).find((text) => text.includes(gate))
+    assert.deepEqual(JSON.parse(Buffer.from(/--instead=(\S+)/.exec(rewriteControls(line, real([gate]), scripts))[1], 'base64url').toString('utf8')).keep, [`${line.trim()} --wide=all`])
+  })
   check('改寫:合併前是原來整支加 --wide,不略過', () => {
     const line = `node ${C} --selftest --shard="$SHARD"`
     assert.deepEqual(JSON.parse(Buffer.from(/--instead=(\S+)/.exec(rewriteControls(line, { [C]: 'wide:a,b' }, scripts))[1], 'base64url').toString('utf8')), { skipped: [], keep: [`${line} --wide=a,b`] })
