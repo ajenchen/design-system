@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { decideCollapsedCount } from '@/design-system/hooks/use-overflow-items'
 import { focusTargetOutside } from '@/design-system/lib/focus-after-trigger'
+import { noteFoldedRemoval } from '@/design-system/lib/collection-removal-focus'
 import { layoutInlineSize } from '@/design-system/lib/layout-box'
 import { OverflowIndicator, OverflowIndicatorMeasure } from './overflow-indicator'
 
@@ -283,6 +284,8 @@ export interface OverflowTagListProps {
   renderHiddenTag?: (item: { value: string; label: string }, onRemove: (() => void) | undefined) => React.ReactNode
   /** 這一項的移除動作;不能移除的回 `undefined`(那顆 Tag 就不畫 ×)。都不能移除就不傳 */
   removeAction?: (value: string) => (() => void) | undefined
+  /** 收著的那一項移除之後焦點去哪:欄位 / 輸入框(combobox.spec.md「個別移除」)。有 `removeAction` 就要給 */
+  removalFallback?: () => HTMLElement | null
   /** 按在 +N 浮出清單上的 mousedown(portal;觸發欄位上的 onMouseDown 看不到它),見 CustomCombobox `keepSearchFocus` */
   onOverflowMouseDown?: React.MouseEventHandler<HTMLDivElement>
   /** +N 浮出清單的 id(portal;觸發欄位以它把這張卡算成同一個欄位的零件,見 CustomCombobox 觸發區的 onBlur) */
@@ -319,7 +322,7 @@ export interface OverflowTagListProps {
  * 容器 = 這個列表的父元素(呼叫端把它放在要量寬的那一層裡,而且那一層要掛 `TAG_ROW_CONTAINER_CLASS`:定位容器 + 自成疊放脈絡 ——
  * Combobox 觸發欄位的 Tag 區、唯讀欄位外框、檢視態的 Tag 列,AgentPanel 輸入盒的附件列)。
  */
-export function OverflowTagList({ refit, items, size, wrap, renderTag, renderHiddenTag, removeAction, onOverflowMouseDown, overflowContentId, getReserveEl, tagWrapperClassName, overflowWrapperClassName, gap = TAG_ROW_GAP_PX, overflowShape = 'tag', visibleCountOverride }: OverflowTagListProps) {
+export function OverflowTagList({ refit, items, size, wrap, renderTag, renderHiddenTag, removeAction, removalFallback, onOverflowMouseDown, overflowContentId, getReserveEl, tagWrapperClassName, overflowWrapperClassName, gap = TAG_ROW_GAP_PX, overflowShape = 'tag', visibleCountOverride }: OverflowTagListProps) {
   const listRef = React.useRef<HTMLSpanElement>(null)
   // 能不能移除也算內容:有沒有 × 會改變 Tag 的寬
   const contentKey = items.map((item) => `${item.value}\u0001${item.label}\u0001${removeAction?.(item.value) ? 1 : 0}`).join('\u0000') + refit + size
@@ -346,7 +349,13 @@ export function OverflowTagList({ refit, items, size, wrap, renderTag, renderHid
   if (wrap) return <>{items.map((item, i) => <React.Fragment key={item.value}>{renderTag(item, i)}</React.Fragment>)}</>
 
   const overflow = items.length - visibleCount
-  const hiddenItems = items.slice(visibleCount)
+  const hiddenItems = items.slice(visibleCount).map((item, i) => {
+    const remove = removeAction?.(item.value)
+    return { item, onRemove: remove && (() => {
+      noteFoldedRemoval(document.getElementById(overflowContentId ?? ''), listRef.current ? tagCellsOf(listRef.current)[visibleCount + i] : undefined, () => removalFallback?.() ?? null)
+      remove()
+    }) }
+  })
 
   // `<span className="contents">`:列表本身不產生盒子(Tag 與「+N」直接是容器的 flex 子項);它的父元素就是量寬的容器(useOverflowCount)。
   // **量測 wrapper 必須是 flex 容器,不能是區塊盒**(2026-09-15 user 抓到 sm 的 tag 沒垂直置中,像素實測):
@@ -379,10 +388,10 @@ export function OverflowTagList({ refit, items, size, wrap, renderTag, renderHid
         style={{ ['--overflow-tag-stack-z-focus' as string]: items.length + 1 }}>
         {overflow > 0 ? (
           <OverflowIndicator count={overflow} shape={overflowShape} size={size} onContentMouseDown={onOverflowMouseDown} contentId={overflowContentId}>
-            {hiddenItems.map(item => (
+            {hiddenItems.map(({ item, onRemove }) => (
               renderHiddenTag
-                ? <React.Fragment key={item.value}>{renderHiddenTag(item, removeAction?.(item.value))}</React.Fragment>
-                : <Tag key={item.value} size="sm" onRemove={removeAction?.(item.value)}>
+                ? <React.Fragment key={item.value}>{renderHiddenTag(item, onRemove)}</React.Fragment>
+                : <Tag key={item.value} size="sm" onRemove={onRemove}>
                     {item.label}
                   </Tag>
             ))}

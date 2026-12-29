@@ -819,6 +819,7 @@ function CustomCombobox({
             )}
             renderHiddenTag={renderHiddenTag}
             removeAction={removeAction}
+            removalFallback={removalFallback}
             onOverflowMouseDown={keepSearchFocus}
             overflowContentId={overflowCardId}
             getReserveEl={inlineSearch ? findInlineSearchMirror : undefined} />

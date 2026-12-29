@@ -895,6 +895,7 @@ export type {
 //   - lib/collection-removal-focus.ts:FoldedBody(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/collection-removal-focus.ts:RemoveButtonRelay(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/collection-removal-focus.ts:focusableContainer(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/collection-removal-focus.ts:noteFoldedRemoval(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/collection-removal-focus.ts:orderBeforeRemoval(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/collection-removal-focus.ts:relayDetachingItem(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/collection-removal-focus.ts:removalRelayTarget(lib 沒有 subpath,只供 DS 內部相對 import)

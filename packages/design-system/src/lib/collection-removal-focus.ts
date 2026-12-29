@@ -44,7 +44,7 @@
 import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { focusTargetOutside } from '@/design-system/lib/focus-after-trigger'
-import { canTakeFocus, giveBack, handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, noteDetachingFocus, relayRemovedFocus, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { canTakeFocus, giveBack, handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, noteDetachingFocus,relayRemovedFocus, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 
 /** 每一項的移除鈕掛 `data-collection-remove`(Tag 的 ×、PeoplePicker 頭像的 ×、FileUpload 的 ×、產品清單列尾的 ×);本選擇器是 `selector` 的預設值。 */
 export const COLLECTION_REMOVE_SELECTOR = '[data-collection-remove]'
@@ -141,8 +141,19 @@ export function FoldedBody(props: React.HTMLAttributes<HTMLDivElement>) {
 }
 
 /**
+ * @internal 按了「+N」卡(`card`)裡的 ×、通知產品之前呼叫(`OverflowTagList`):替那顆 × 登記接力落點。
+ * 產品先問再刪時,確認框一開卡片就收掉,那顆 × 當場不在了,看它還在不在認不出東西有沒有被移除 → 改看同一項在那一列裡收著的那一格(`cell`,一直在):
+ * 關閉確認框來問時,它不見了 → 退路(卡片裡的 × 不在那一列的接力序上);還在(按了取消)→ 不答,照原來位置回「+N」。
+ */
+export function noteFoldedRemoval(card: HTMLElement | null, cell: Element | undefined, fallback: () => HTMLElement | null): void {
+  const pressed = document.activeElement
+  if (cell && pressed && card?.contains(pressed)) replaceRemovedOpener([pressed], () => (cell.isConnected ? null : fallback()), 'builtin')
+}
+
+/**
  * @internal 一列移除鈕(Combobox / PeoplePicker 的標籤、AgentPanel 輸入盒的附件):× 在這次更新裡不見了,而焦點停在它上面、或在從它打開的確認框裡
- *(自己按 × 刪、從外面拿掉那一項、只剩一人時頭像換成姓名、那一項變成不能移除)→ 下一顆 × → 上一顆 → 退路;「+N」卡(`card` = 它的 id)裡的 × 直接到退路。放在那一列旁邊,什麼都不畫。
+ *(自己按 × 刪、從外面拿掉那一項、只剩一人時頭像換成姓名、那一項變成不能移除)→ 下一顆 × → 上一顆 → 退路;「+N」卡(`card` = 它的 id)裡的 × 直接到退路;
+ * 停在「+N」本身、收著的最後一個拿掉後它跟著不見,也到退路。放在那一列旁邊,什麼都不畫。
  * 只看 × 還在不在,不在按下時先搬:產品先問再刪、按了取消,或不讓刪,焦點都還在原本那顆 ×(2026-12-28 前先搬到下一顆,再按一次 Enter 會刪到別的)。
  * 用 class:`getSnapshotBeforeUpdate` 在動畫面之前跑,那時 × 還在、位置算得出來;effect 的 cleanup 太晚(最後一個附件拿掉時整列已經先拆了)。
  */
@@ -150,7 +161,7 @@ export class RemoveButtonRelay extends React.Component<{ row: () => HTMLElement 
   getSnapshotBeforeUpdate() {
     const row = this.props.row(), card = document.getElementById(this.props.card)
     const held = row && restingFocusOf(document.activeElement, { contains: (el) => row.contains(el) || !!card?.contains(el) })
-    if (!held?.element.matches(COLLECTION_REMOVE_SELECTOR)) return null
+    if (!held?.element.matches(`${COLLECTION_REMOVE_SELECTOR}, [data-overflow-indicator]`)) return null
     const all = allTargets(row!, COLLECTION_REMOVE_SELECTOR), at = all.indexOf(held.element)
     const landing = () => {
       if (held.element.isConnected) return null

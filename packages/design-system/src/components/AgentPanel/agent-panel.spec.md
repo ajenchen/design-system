@@ -195,7 +195,7 @@ traits:
   **按「送出」不會順手停掉回覆**:同位換鈕,所以同一次連點的後面幾下(照系統算的連點次數)、在鈕上按住 Enter 的重複都會落在「停止」上 —— 這些還是在按「送出」,不算停止;重新按一次才停【AI 推導 2026-12-28】。反過來也一樣:按「停止」時框裡有草稿,同一次連點、按住 Enter 都不會把草稿送出去;重新按一次才送【AI 推導 2026-12-28】。
   實心正方=**12/24 grid 自繪**(8px @ icon 16;= Material Symbols `stop` 480/960 比例,https://fonts.google.com/icons?icon.query=stop):lucide Square 填滿為 20/24 = 13.3px,較 ArrowUp/Plus 線稿(14/24)視覺偏重,2026-09-02 user 抓「太巨大」。
 - textarea `aria-label="訊息"`。
-- **焦點**(OE30):textarea 握著焦點時用滑鼠按附件 ×、+、送出、停止、「+N」卡裡的 × —— 焦點與正在打的字都留在輸入盒,click 照常(判準全 DS 一支 `../../lib/pointer-press.ts` `keepFocusOnPointerPress`,外框與 +N 卡各掛一次,同 Combobox 觸發欄位)。不這樣做,Chrome 在按下時就把焦點交給那顆 ×、移除後掉到 body,接著打的字不見。鍵盤移除(焦點在 × 上按 Enter / 空白)照 `../Combobox/combobox.spec.md`「Tag 操作 › 個別移除」的接力:下一顆 × → 前一顆 → textarea;+N 卡裡的 × → 直接回 textarea(`../../lib/collection-removal-focus.ts`)。
+- **焦點**(OE30):textarea 握著焦點時用滑鼠按附件 ×、+、送出、停止、「+N」卡裡的 × —— 焦點與正在打的字都留在輸入盒,click 照常(判準全 DS 一支 `../../lib/pointer-press.ts` `keepFocusOnPointerPress`,外框與 +N 卡各掛一次,同 Combobox 觸發欄位)。不這樣做,Chrome 在按下時就把焦點交給那顆 ×、移除後掉到 body,接著打的字不見。鍵盤移除(焦點在 × 上按 Enter / 空白)照 `../Combobox/combobox.spec.md`「Tag 操作 › 個別移除」的接力:下一顆 × → 前一顆 → textarea;+N 卡裡的 × → 直接回 textarea,產品先問再刪也一樣(按「取消」→ 停在「+N」,同一條;`../../lib/collection-removal-focus.ts`)。
 
 ### 8. AgentDecisionCard(決策卡)→ `agent-decision-card.spec.md`(2026-09-27 抽出,獨立 SSOT)
 

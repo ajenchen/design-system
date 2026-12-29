@@ -648,6 +648,20 @@ export const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(held\.layers\.length\) replaceRemovedOpener/, 'if (false) replaceRemovedOpener'),
   },
   {
+    id: 'remove-asked-card-lost',
+    what: '按「+N」卡裡的 × 不登記落點(修前):確認框一開卡片就收掉,問過才刪之後停在「+N」、或跳出欄位',
+    file: 'components/OverflowIndicator/overflow-tag-list.tsx',
+    expectRed: ['F-remove-asked'],
+    apply: (src) => replaceOnce(src, /\n {6}noteFoldedRemoval\([^\n]+\n/, '\n'),
+  },
+  {
+    id: 'remove-overflow-gone',
+    what: '焦點停在「+N」、收著的最後一個拿掉後它跟著不見時不接(修前):掉到頁面',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-remove-asked'],
+    apply: (src) => replaceOnce(src, /, \[data-overflow-indicator\]`/, '`'),
+  },
+  {
     id: 'remove-renewed-row',
     what: '整列都換了節點時不照原本排第幾找(拿掉一個附件、產品重新給一次 → 跑到輸入框)',
     file: 'lib/collection-removal-focus.ts',

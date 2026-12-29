@@ -235,7 +235,8 @@
  *   F-remove           FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 焦點接到下一顆 ×(不是上傳鈕)
  *   F-fold-accordion   手風琴裡焦點所在的那一段被產品收起 → 那一段的標題(從裡面開的確認框按「送出」同時收起也算;一般與減少動態各一次);代理的思考塊回覆完自己收起同一條
  *   F-remove-outside   焦點在標籤 / 人員 / 附件的 × 上,那一項從外面被拿掉 → 照同一條順序接到下一顆 ×、清空回欄位(FileUpload 的檔案列在 overlay-shortcut-scope-invariant.mjs)
- *   F-remove-asked     按標籤 / 附件 / 檔案的 ×,產品先問、按了取消,或不讓刪 → 焦點留在原本那顆 ×;問過才刪最後一顆 → 上一顆;拿掉後整列重新給一次 → 原來的位置
+ *   F-remove-asked     按標籤 / 附件 / 檔案的 ×,產品先問、按了取消,或不讓刪 → 焦點留在原本那顆 ×;問過才刪最後一顆 → 上一顆;拿掉後整列重新給一次 → 原來的位置;
+ *                      「+N」卡裡的 × 問過才刪(還有別的收著 / 只收著這一個 / 確認框先關、晚一點才拿掉)→ 欄位、輸入框,按取消 → 「+N」
  *   F-renewed-list     產品把整份清單重新給一次、每一項都換了編號 → 焦點接在原來的位置(檔案列、可拖曳的清單、樹、表格的列、分頁)
  *   F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(2026-11-29,下游工作區 H15 / H19)產品自組清單
  *                      (ul 三列、列尾 DS Button × 掛 data-collection-remove、列後面一份量寬用的隱形 ×,退路 fallback = 上方「新增成員」輸入框)用公開做法
@@ -1977,18 +1978,18 @@ function OutsideScene() {
     </div>
   )
 }
-// F-remove-asked:按 × 之後產品先問(問過才拿掉)、不讓刪、或拿掉後整列重新給一次
+// F-remove-asked:按 × 之後產品先問(問過才拿掉;askLate = 確認框先關,window.__late() 才拿掉)、不讓刪、或拿掉後整列重新給一次
 function AskRemoveScene() {
   const [ids, setIds] = React.useState(['a', 'b', 'c']), [round, setRound] = React.useState(0), [asking, setAsking] = React.useState(null)
   const remove = (next) => { if (window.__how.startsWith('ask')) setAsking(next); else if (window.__how === 'renew') { setIds(next); setRound((n) => n + 1) } }
   const names = { a: 'Alpha', b: 'Beta', c: 'Gamma' }, without = (id) => ids.filter((one) => one !== id)
   return (
-    <div style={{ width: 400 }}>
+    <div style={{ width: 400 }} data-ask>
       <div data-host="tags"><Combobox aria-label="標籤" options={Object.entries(names).map(([value, label]) => ({ value, label }))} value={ids} onChange={remove} /></div>
       <div data-host="files"><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} attachments={ids.map((id) => ({ id: id + round, label: names[id] }))} onRemoveAttachment={(one) => remove(without(one.id[0]))} onAddAttachment={() => {}} /></div>
       <div data-host="uploads"><FileUpload files={ids.map((id) => ({ id: id + round, name: names[id], status: 'completed' }))} onRemove={(id) => remove(without(id[0]))} /></div>
       <Dialog open={!!asking} onOpenChange={() => setAsking(null)}><DialogContent aria-describedby={undefined}><DialogTitle>要移除嗎?</DialogTitle>
-        <button type="button" data-no onClick={() => setAsking(null)}>取消</button><button type="button" data-yes onClick={() => { setIds(asking); setAsking(null); if (window.__how === 'askRenew') setRound((n) => n + 1) }}>移除</button></DialogContent></Dialog>
+        <button type="button" data-no onClick={() => setAsking(null)}>取消</button><button type="button" data-yes onClick={() => { if (window.__how === 'askLate') window.__late = () => setIds(asking); else setIds(asking); setAsking(null); if (window.__how === 'askRenew') setRound((n) => n + 1) }}>移除</button></DialogContent></Dialog>
     </div>
   )
 }
@@ -5752,21 +5753,41 @@ async function runChecks(page, only, claim = () => true) {
 
   await part(STYLED, async () => {
   // ── F-remove-asked ──
-  // 每一格:在哪、按哪一顆 ×、產品怎麼做、確認框裡按哪一顆、焦點該到哪
+  // 每一格:在哪、按哪一顆 ×、產品怎麼做、確認框裡按哪一顆、焦點該到哪、(「+N」卡裡的 ×)收著幾個
   const cells = [
     ...['tags', 'files', 'uploads'].flatMap((host) => [[host, 'Beta', 'ask', 'no', '移除 Beta'], [host, 'Gamma', 'ask', 'yes', '移除 Beta'], [host, 'Beta', 'refuse', null, '移除 Beta']]),
     ...['files', 'uploads'].flatMap((host) => [[host, 'Alpha', 'renew', null, '移除 Beta'], [host, 'Beta', 'renew', null, '移除 Gamma'], [host, 'Gamma', 'renew', null, '移除 Beta'], [host, 'Beta', 'askRenew', 'yes', '移除 Gamma']]),
+    ...[['tags', '標籤'], ['files', 'TEXTAREA']].flatMap(([host, home]) => [[host, 'Gamma', 'ask', 'no', '+2', 2], [host, 'Gamma', 'ask', 'yes', home, 2], [host, 'Gamma', 'ask', 'yes', home, 1], [host, 'Gamma', 'askLate', 'yes', home, 1]]),
   ]
   const landed = []
-  for (const [host, from, how, answer, want] of cells) {
+  for (const [host, from, how, answer, want, folded] of cells) {
     await scene('askRemove')
     await page.evaluate((how) => { window.__how = how }, how)
-    await d.focus(`[data-host="${host}"] [data-collection-remove][aria-label="移除 ${from}"]`); await d.press('Enter'); await d.settle()
+    if (folded) {
+      // 從窄的開始放寬,到剛好收著這幾個(每個字多寬看機器的字型,不寫死寬度)
+      const plus = `[data-host="${host}"] [data-overflow-indicator]`
+      const now = await page.evaluate(async ([plus, want]) => {
+        const box = document.querySelector('[data-ask]')
+        const frame = () => new Promise((done) => requestAnimationFrame(() => done()))
+        let now = ''
+        for (let width = 100; width < 400 && now !== want; width += 8) {
+          box.style.width = `${width}px`
+          await frame(); await frame()
+          now = document.querySelector(plus)?.textContent
+        }
+        return now
+      }, [plus, `+${folded}`])
+      await d.settle()
+      needs(now === `+${folded}`, `${host} 沒有收成 +${folded}`, now)
+      await page.mouse.move(0, 0); await page.hover(plus); await page.waitForSelector(`[data-radix-popper-content-wrapper] [data-collection-remove][aria-label="移除 ${from}"]`, { timeout: WAIT_CAP_MS }); await d.settle()
+    }
+    await d.focus(`${folded ? '[data-radix-popper-content-wrapper]' : `[data-host="${host}"]`} [data-collection-remove][aria-label="移除 ${from}"]`); await d.press('Enter'); await d.settle()
     if (answer) { await page.waitForSelector(`[data-${answer}]`, { timeout: WAIT_CAP_MS }); await d.settle(); await d.focus(`[data-${answer}]`); await d.press('Enter'); await d.settle() }
+    if (how === 'askLate') { await d.focusStable(); await page.evaluate(() => window.__late()); await d.settle() }
     await d.focusStable()
-    landed.push({ host, from, how, answer, want: `${host} ${want}`, at: await page.evaluate(() => { const el = document.activeElement; return `${el.closest('[data-host]')?.dataset.host} ${el.getAttribute('aria-label') ?? el.tagName}` }) })
+    landed.push({ host, from, how, answer, folded, want: `${host} ${want}`, at: await page.evaluate(() => { const el = document.activeElement; return `${el.closest('[data-host]')?.dataset.host} ${el.matches('[data-overflow-indicator]') ? el.textContent : el.matches('textarea') ? el.tagName : (el.getAttribute('aria-label') ?? el.tagName)}` }) })
   }
-  check('F-remove-asked', 'contract', '按標籤 / 附件 / 檔案的 ×,產品先問再刪、按「取消」,或不讓刪 → 焦點還在原本那顆 ×(修前:已經跑到下一顆,再按 Enter 刪到別的);問過才刪最後一顆 → 上一顆;拿掉後整列重新給一次 → 接在原來的位置',
+  check('F-remove-asked', 'contract', '按標籤 / 附件 / 檔案的 ×,產品先問再刪、按「取消」,或不讓刪 → 焦點還在原本那顆 ×(修前:已經跑到下一顆,再按 Enter 刪到別的);問過才刪最後一顆 → 上一顆;拿掉後整列重新給一次 → 接在原來的位置;「+N」卡裡的 × 問過才刪 → 欄位 / 輸入框(修前:停在「+N」,它跟著不見就跳出欄位或掉到頁面)',
     landed.every((c) => c.at === c.want), landed)
   })
 
