@@ -3642,18 +3642,31 @@ export function readHookLatency({ folders, readBaseline, now = new Date(), home 
 }
 
 /** release:status 的讀法:主資料夾(GOVERNANCE_RELEASE_CONSENT_DIR 往上兩層的 git 目錄所在,同 readMainFolderLag)與這一份 checkout 的對話紀錄,基準讀 HOOK_LATENCY_BASELINE_FILE。 */
-export function readLocalHookLatency({ env = process.env, now = new Date() } = {}) {
+export function readLocalHookLatency({ env = process.env, now = new Date(), readLedger = () => JSON.parse(readFileSync(join(REPO_ROOT, MERGE_POINT_LEDGER), 'utf8')) } = {}) {
   const gitDir = mainFolderGitDir(env)
   const reading = readHookLatency({ folders: [gitDir ? dirname(gitDir) : null, REPO_ROOT], readBaseline: () => JSON.parse(readFileSync(join(REPO_ROOT, HOOK_LATENCY_BASELINE_FILE), 'utf8')), now })
-  return { ...reading, session: readSessionHookLoad({ env }) }
+  let ledger = null
+  if (!reading.ok) { try { ledger = ledgerHookLatency(readLedger()) } catch { ledger = null } }
+  return { ...reading, ...(ledger ? { ledger } : {}), session: readSessionHookLoad({ env }) }
+}
+
+/**
+ * 這台量不到 hook 延遲時的後備(純函式):合回點帳本裡每個事件最近一次記到的 contextCost.hookLatency(記帳那台量的)。都沒記過 = null。
+ * 只補讀數,不拿去比基準:帳本只含有出聲的那幾次、樣本也少,所以整段仍是 ok: false,「儀器量不到」的發現照列。
+ */
+export function ledgerHookLatency(ledger) {
+  const latest = new Map()
+  for (const merge of ledger?.merges ?? []) for (const [event, row] of Object.entries(merge?.contextCost?.hookLatency?.byEvent ?? {})) latest.set(event, { event, n: row.calls, p50: row.p50Ms, p90: row.p90Ms, from: merge.id, at: merge.at })
+  return latest.size ? [...latest.values()] : null
 }
 
 export function formatHookLatencyLines(reading) {
   if (reading === undefined) return []
   const session = reading?.session === undefined ? [] : [{ loaded: `   ⓘ 這個工作階段有載入本 repo 的 hook(結束前檢查跑過 ${reading.session?.stopRuns} 次)`, absent: '   ⚠️ 這個工作階段沒載入本 repo 的 hook(起點資料夾沒有掛):下面的擋下、延遲讀數不含這一段;要有 hook,用只接這一個 repo、不在 project 裡的新工作階段開工' }[reading.session?.state]
     ?? `   ⚠️ 這個工作階段有沒有載入 hook:量不到(${reading.session ? '起點有掛或讀不到,還沒看到結束前檢查跑過' : '找不到這個工作階段的對話紀錄'})`]
-  if (!reading?.ok) return [...session, `   ⚠️ hook 延遲(BL-526):儀器量不到(${reading?.reason || '沒有讀回'})`]
   const n = (value) => (Number.isFinite(value) ? Math.round(value).toLocaleString('en-US') : '量不到')
+  if (!reading?.ok) return [...session, `   ⚠️ hook 延遲(BL-526):儀器量不到(${reading?.reason || '沒有讀回'})`,
+    ...(reading?.ledger ? [`      改列合回點帳本的讀數(來源 = ${MERGE_POINT_LEDGER},記帳那台量的,只含有出聲的;不比基準):${reading.ledger.map((row) => `${row.event} p50 ${n(row.p50)} / p90 ${n(row.p90)} ms(${row.n} 次,${row.from})`).join(';')}`] : [])]
   const mark = reading.regressed.length ? '🔴' : reading.unmeasured.length ? '⚠️' : 'ⓘ'
   const lines = [...session, `   ${mark} hook 延遲(BL-526;基準與門檻 = ${HOOK_LATENCY_BASELINE_FILE}:比基準慢 ${reading.ratio} 倍以上列到期、樣本不到 ${reading.minSamples} 次量不到;窗 ${reading.window};每版目標覆蓋核對 (C)「治理佔了多少」讀這一行):` +
     reading.rows.map((row) => `${row.group} p50 ${n(row.p50)} / p90 ${n(row.p90)} ms(基準 ${n(row.base.p50Ms)} / ${n(row.base.p90Ms)};${row.n} 次${row.biased ? ',只含有出聲的' : ''})${row.state === 'regressed' ? ' 變慢' : row.state === 'unmeasured' ? ' 樣本不足、量不到' : ''}`).join(';') +
@@ -3764,7 +3777,7 @@ export function formatReleaseCadenceLines(cadence) {
  * 每一筆照它自己的 due.to 判;同一件事改過期的,真的做完的時間寫在最後一筆,前面每一筆都用它判 —— 改期不會讓舊的那次變成沒說過。
  * 做完:不晚於 due.to = 趕上,晚了記差幾分鐘;沒做完:還沒過 due.to = 還沒到,過了 = 晚了(算到現在、done: false)。
  * notice = 現在就該告訴使用者的:還沒做完、離說好的時間不到 PROMISE_NOTICE_MINUTES 分或已經過了。同一件事只看最後說的那個時間 ——
- * 記了改期 = 已經說過新的時間,舊的那次照樣算晚、不再提醒。
+ * 記了改期 = 已經說過新的時間,舊的那次照樣算晚、不再提醒。過了時間、帳本沒記做完 = 不知道做完沒有(可能只是沒人記),提醒先要求補做完的時間,不說成「還沒做完」。
  * 這一版一筆都沒有 → null(讀者印量不到,不當成趕上)。
  */
 export function promiseReadings({ promises, version, now = new Date() }) {
@@ -3780,18 +3793,18 @@ export function promiseReadings({ promises, version, now = new Date() }) {
   const late = judged.filter((row) => row.state === 'late').sort((a, b) => b.minutes - a.minutes)
   return {
     total: rows.length, moved: rows.length - new Set(rows.map((row) => row.id)).size, kept: judged.filter((row) => row.state === 'kept').length, waiting: judged.filter((row) => row.state === 'waiting').length, late,
-    notice: judged.filter((row) => row.notify).map(({ id, what, to, minutes }) => ({ id, what, to, minutes })),
+    notice: judged.filter((row) => row.notify).map(({ id, what, to, minutes }) => ({ id, version, what, to, minutes })),
   }
 }
 const minutesText = (minutes) => (minutes < 60 ? `${minutes} 分` : `${Math.round(minutes / 6) / 10} 小時`)
 /** 該告訴使用者的那幾行(release:status「這一版走到哪」與 --record 記帳後印同一份);沒有要提醒的 = 空的。 */
 export function formatPromiseNotice(readings) {
-  return (readings?.notice ?? []).map((row) => `   🔔 說好的時間${row.minutes > 0 ? `已經過了 ${minutesText(row.minutes)}` : `只剩 ${minutesText(-row.minutes)}`},還沒做完:「${row.what}」(說好 ${row.to})—— 協調者先告訴使用者新的時間與原因,記成改期(node scripts/tools/agent-token-readback.mjs --promise=${row.id} … --reason=<為什麼改>),再從加人、並行、換順序選;先不做哪幾項只能由使用者決定(work-process.md「說好的時間」)`)
+  return (readings?.notice ?? []).map((row) => `   🔔 說好的時間${row.minutes > 0 ? `已經過了 ${minutesText(row.minutes)},帳本沒記做完` : `只剩 ${minutesText(-row.minutes)},還沒做完`}:「${row.what}」(說好 ${row.to})—— ${row.minutes > 0 ? `已經做完就補做完的時間(node scripts/tools/agent-token-readback.mjs --promise=${row.id} --version=${row.version} --done-at=<真的做完的 UTC 時間>);還沒做完,` : ''}協調者先告訴使用者新的時間與原因,記成改期(node scripts/tools/agent-token-readback.mjs --promise=${row.id} … --reason=<為什麼改>),再從加人、並行、換順序選;先不做哪幾項只能由使用者決定(work-process.md「說好的時間」)`)
 }
 function formatPromiseLine(readings) {
   if (!readings) return '      說好的時間:量不到(這一版沒有紀錄)'
   const { late } = readings
-  return `      說好的時間:說好 ${readings.total} 次(其中改期 ${readings.moved} 次)、趕上 ${readings.kept} 次、晚了 ${late.length} 次${late.length ? `(${late.map((row) => `${row.what} 晚 ${minutesText(row.minutes)}${row.done ? '' : ',還沒做完'}`).join('、')})` : ''}、還沒到 ${readings.waiting} 次`
+  return `      說好的時間:說好 ${readings.total} 次(其中改期 ${readings.moved} 次)、趕上 ${readings.kept} 次、晚了 ${late.length} 次${late.length ? `(${late.map((row) => `${row.what} 晚 ${minutesText(row.minutes)}${row.done ? '' : ',帳本沒記做完'}`).join('、')})` : ''}、還沒到 ${readings.waiting} 次`
 }
 /**
  * 這一版走到哪(純函式;G-09;只印不擋)。全部從既有資料算,不多要人填:releasedAt = 上一版 tag 的時間;待辦正本(排這一版的 = scheduledVersionLabel、

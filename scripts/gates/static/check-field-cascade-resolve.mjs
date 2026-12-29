@@ -76,7 +76,7 @@
 //   綠: 現行原始碼 0 筆、判定表全符合時 exit 0,印出檢查了幾個 fieldWrapperStyles 控件與幾格;只讀檔、正規表示式與靜態渲染,
 //       不讀時間、不開瀏覽器,重複跑結果相同
 
-import { readFileSync, readdirSync, statSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, readdirSync, rmSync, statSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
@@ -707,9 +707,12 @@ async function measureModeTable() {
   const code = await bundleDsHarness({ root: REPO_ROOT, harness: MODE_PROBE, harnessName: 'field-mode-table-probe.tsx', platform: 'node', format: 'cjs' })
   const dir = mkdtempSync(join(tmpdir(), 'field-mode-table-'))
   if (!dir || !existsSync(dir)) throw new InstrumentError('mkdtemp 失敗(回空)')
-  const file = join(dir, 'probe.cjs')
-  writeFileSync(file, code)
-  const run = spawnSync(process.execPath, [file], { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, env: { ...process.env, NODE_PATH: join(REPO_ROOT, 'node_modules') } })
+  let run
+  try {
+    const file = join(dir, 'probe.cjs')
+    writeFileSync(file, code)
+    run = spawnSync(process.execPath, [file], { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, env: { ...process.env, NODE_PATH: join(REPO_ROOT, 'node_modules') } })
+  } finally { rmSync(dir, { recursive: true, force: true }) }
   if (run.status !== 0) throw new InstrumentError(`探針執行失敗:${String(run.stderr).split('\n').find((l) => l.trim() && !l.includes('trust settings')) ?? '(沒有輸出)'}`)
   try { return JSON.parse(run.stdout.trim()) } catch { throw new InstrumentError('探針沒有輸出 JSON') }
 }

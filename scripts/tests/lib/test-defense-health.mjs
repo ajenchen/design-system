@@ -28,7 +28,7 @@ import { recordCompletedAudit } from '../../tools/verify-deep-audit-coverage.mjs
 import {
   alignmentRowLines, mergePointCounts, formatMergePointCounts, promiseReadings, PROMISE_NOTICE_MINUTES, currentSessionFile, formatHookLoadLines, formatVersionProgressLines, readReleaseCadence, hookLoadOf, hookLoadState, startLoadsHooks, versionProgress,
   ciJobCost, ciRedUnread, claudeProjectTranscriptDir, describeUnreadJobLists, formatCiCostLines, formatCiRedUnreadLines, formatHookLatencyLines, governanceCostFindings, governanceTimeText,
-  hookLatencyReading, hookLatencySamplesFromText, jobListProblem, onlyAdvisoryRed, readCiRedUnread, readHookLatency, readJobPages,
+  hookLatencyReading, ledgerHookLatency, readLocalHookLatency, hookLatencySamplesFromText, jobListProblem, onlyAdvisoryRed, readCiRedUnread, readHookLatency, readJobPages,
   CI_COST_PR_RATIO, CI_COST_PR_RUNS, ciCostAgainstMain, formatPrCiCostLines, readCiCost, readPrCiCost,
   ciCostDelta, ciCostSnapshot, localVsCiSteps, readRunJobCost,
   applyDefenseVerdicts, formatPreToolStopLine, preToolStopReading, ciJobFingerprint, DEFENSE_VERDICTS_FILE, formatVerdictLines, judgeByVerdicts, recordDefenseVerdict, verdictFingerprint, verdictRecordProblems,
@@ -2657,6 +2657,20 @@ test('G-05 沒載入 hook 要講出來(兩面):起點沒掛 = 沒載入;跑過�
   assert.match(latency(null), /量不到\(找不到/)
 })
 
+test('hook 延遲這台量不到 → 改列合回點帳本的讀數並寫明來源;不當成量到(兩面)', () => {
+  const at = (id, byEvent) => ({ id, at: '2026-12-29T00:00:00Z', contextCost: { hookLatency: { calls: 9, p50Ms: 1, p90Ms: 2, byEvent } } })
+  const ledger = ledgerHookLatency({ merges: [at('m1', { Stop: { calls: 40, p50Ms: 5000, p90Ms: 9000 }, SessionStart: { calls: 4, p50Ms: 7, p90Ms: 9 } }), at('m2', { SessionStart: { calls: 10, p50Ms: 8, p90Ms: 13 } }), { id: 'm3', contextCost: null }] })
+  assert.deepEqual(ledger.map((row) => [row.event, row.p90, row.n, row.from]), [['Stop', 9000, 40, 'm1'], ['SessionStart', 13, 10, 'm2']], '每個事件取最近一次')
+  assert.equal(ledgerHookLatency({ merges: [{ id: 'm3', contextCost: null }] }), null)
+  const env = { CLAUDE_CODE_SESSION_ID: 'none' }
+  const printed = formatHookLatencyLines({ ok: false, reason: 'x', ledger, session: null }).join('\n')
+  assert.match(printed, /儀器量不到\(x\)[\s\S]*來源 = governance\/merge-points\/ledger\.json[\s\S]*Stop p50 5,000 \/ p90 9,000 ms\(40 次,m1\)/)
+  assert.doesNotMatch(formatHookLatencyLines({ ok: false, reason: 'x', session: null }).join('\n'), /帳本/, '帳本也沒有 = 照舊只寫量不到')
+  assert.deepEqual(governanceCostFindings({ hookLatency: { ok: false, reason: 'x', ledger } }).map((item) => item.key), ['defense-health/unmeasured/hook-latency'], '發現照列,沒有放寬')
+  const read = readLocalHookLatency({ env, now: new Date('2099-01-01T00:00:00Z'), readLedger: () => ({ merges: [at('m1', { Stop: { calls: 1, p50Ms: 1, p90Ms: 1 } })] }) })
+  assert.deepEqual([read.ok, read.ledger?.[0].from], [false, 'm1'], '真的那支讀法接到帳本')
+})
+
 test('G-33 AI 推導的設計決定印得出是哪一個;只有個數的舊列 = 列出包名,不說成沒有', () => {
   const rows = (basis) => alignmentRowLines(alignmentReadings({ version: 'v', backlogItems: [{ id: `${NO}901`, status: 'open' }], ledger: { alignments: [{ version: 'v', packages: [{ pkg: 'p', basis }] }] } }).table.rows).at(-1)
   assert.match(rows({ a: 0, b: 0, c: 1, derived: [{ decision: '間距取 8', item: `${NO}901` }] }), new RegExp(`1 個有記是哪一個\\(p「間距取 8」→${NO}901 open\\)、只存個數的舊列 0 包`))
@@ -2781,7 +2795,7 @@ test('G-09 有沒有趕上說好的時間(兩面):趕上 / 晚了 / 還沒到 / 
   const line = (promises) => formatVersionProgressLines(versionProgress({ version, backlogItems: [], ledger: { merges: [], promises }, releasedAt: null, now })).find((text) => text.includes('說好的時間'))
   assert.match(line(undefined), /說好的時間:量不到/)
   assert.doesNotMatch(line(undefined), /趕上/)
-  assert.match(line([row('a', '2026-12-22T22:00Z')]), /說好 1 次\(其中改期 0 次\)、趕上 0 次、晚了 1 次\(事情 a 晚 2 小時,還沒做完\)、還沒到 0 次/)
+  assert.match(line([row('a', '2026-12-22T22:00Z')]), /說好 1 次\(其中改期 0 次\)、趕上 0 次、晚了 1 次\(事情 a 晚 2 小時,帳本沒記做完\)、還沒到 0 次/)
 })
 
 test('G-09 說好的時間快到了或過了就提醒先告訴使用者(兩面):不到 20 分 / 過了還沒做完 → 點名;還早 / 做完了 / 記了新時間 → 不出聲;精簡輸出也看得到', () => {
@@ -2789,7 +2803,7 @@ test('G-09 說好的時間快到了或過了就提醒先告訴使用者(兩面):
   const row = (id, to, doneAt = null, v = version) => ({ version: v, id, what: `事情 ${id}`, due: { from: to, to }, doneAt })
   const now = new Date('2026-12-23T00:00:00Z')
   const lines = (promises) => formatVersionProgressLines(versionProgress({ version, backlogItems: [], ledger: { merges: [], promises }, releasedAt: null, now })).filter((text) => text.includes('🔔'))
-  const said = (promises) => lines(promises).map((text) => /說好的時間(.+?),還沒做完:「(.+?)」\(說好 (.+?)\)/.exec(text)?.slice(1, 4))
+  const said = (promises) => lines(promises).map((text) => /說好的時間(.+?),(?:還沒做完|帳本沒記做完):「(.+?)」\(說好 (.+?)\)/.exec(text)?.slice(1, 4))
   assert.equal(PROMISE_NOTICE_MINUTES, 20)
   assert.deepEqual(said([row('a', '2026-12-23T00:19:00Z')]), [['只剩 19 分', '事情 a', '2026-12-23T00:19:00Z']])
   assert.deepEqual(said([row('a', '2026-12-22T22:00Z')]), [['已經過了 2 小時', '事情 a', '2026-12-22T22:00Z']])
@@ -2803,6 +2817,9 @@ test('G-09 說好的時間快到了或過了就提醒先告訴使用者(兩面):
   ]) assert.deepEqual(lines(promises), [], why)
   assert.deepEqual(said([row('a', '2026-12-22T20:00Z'), row('b', '2026-12-23T00:10:00Z'), row('a', '2026-12-22T22:00Z')]), [['只剩 10 分', '事情 b', '2026-12-23T00:10:00Z'], ['已經過了 2 小時', '事情 a', '2026-12-22T22:00Z']], '改期又過了:同一件事只點名最後說的那次')
   const [text] = lines([row('a', '2026-12-22T22:00Z')])
+  assert.match(text, /帳本沒記做完.*--promise=a --version=0\.1\.0-beta\.90 --done-at=/, '過了:先要求補做完的時間,不說成還沒做完')
+  const [soon] = lines([row('a', '2026-12-23T00:19:00Z')])
+  assert.ok(soon.includes('還沒做完') && !soon.includes('--done-at='), '還沒到:照舊')
   for (const part of ['協調者先告訴使用者新的時間與原因', '--promise=a … --reason=', '先不做哪幾項只能由使用者決定']) assert.ok(text.includes(part), `要寫出該做的事:${part}`)
   assert.ok(summarizeReleaseReport([text, '   ⓘ 一般資訊']).lines.includes(text), '本機預設只印要處理的行:這一行要留著')
 })

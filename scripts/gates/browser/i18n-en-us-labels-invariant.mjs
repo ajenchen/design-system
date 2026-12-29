@@ -33,7 +33,7 @@
  *   node scripts/gates/browser/i18n-en-us-labels-invariant.mjs --selftest   對照組(單一根因突變;基準 = 一趟完整判定)
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { build } from 'esbuild'
@@ -358,9 +358,12 @@ async function render(root, mutate) {
   const code = await bundleDsHarness({ root, harness: PROBE, harnessName: 'i18n-en-us-labels-probe.tsx', mutate: withShim, platform: 'node', format: 'cjs' })
   const dir = mkdtempSync(path.join(tmpdir(), 'i18n-en-us-labels-'))
   if (!dir || !existsSync(dir)) throw new InstrumentError('mkdtemp 失敗(回空)')
-  const file = path.join(dir, 'probe.cjs')
-  writeFileSync(file, code)
-  const run = spawnSync(process.execPath, [file], { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, NODE_PATH: path.join(REPO_ROOT, 'node_modules') } })
+  let run
+  try {
+    const file = path.join(dir, 'probe.cjs')
+    writeFileSync(file, code)
+    run = spawnSync(process.execPath, [file], { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, NODE_PATH: path.join(REPO_ROOT, 'node_modules') } })
+  } finally { rmSync(dir, { recursive: true, force: true }) }
   if (run.status !== 0) throw new InstrumentError(`探針執行失敗:${String(run.stderr).split('\n').find((l) => l.trim()) ?? '(沒有輸出)'}`)
   let out
   try { out = JSON.parse(run.stdout.trim()) } catch { throw new InstrumentError('探針沒有輸出 JSON') }

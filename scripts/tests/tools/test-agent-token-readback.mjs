@@ -12,7 +12,7 @@ import {
   reviewUsageOf, addReviewUsage, windowedId, withReviewUsageLine,
   buildMergeEntry, ciHeadVerdict, ledgerText, categoryOf, createUsageAccumulator, groupByPackage, judgeBudget, LEDGER_PATH, packageOf, draftBudgetsOf, parseTranscriptLine, readAgent, roleOf, skillExecutions, validateLedger,
   backlogIdsOf, capsProblems, mergeStops, summarizeStops, wholeSince, windowProblem, STOP_WITHDRAWAL_RULES, stopOutcomeFor, followUpStillHits, resendJqProgram,
-  CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, homeAgnosticPath, homeAgnosticText, summarizeContextCost,
+  CONTEXT_EXCESS_FROM, contextCostProblems, countChars, formatContextCost, usageGapText, homeAgnosticPath, homeAgnosticText, summarizeContextCost,
   ciCostProblems, collectReceiptTimings, formatMergePointCiCost, readMergePointCiCost, receiptFilesOf,
   backfillFirstFailures, firstFailedSteps, firstFailuresProblems, readFirstFailures,
   sessionFillPlan, sessionFillTargets, sessionIdOf, withSession,
@@ -1255,6 +1255,8 @@ test('BL-773 量不到也要記:必修數要數字或有理由的量不到;沒�
     writeFileSync(ledgerFile, `${JSON.stringify({ schemaVersion: 1, merges: [], promises: [promise('late', '2026-12-02T00:00Z'), promise('early', '2999-01-01T00:00Z')] })}\n`)
     const wrote = cli(...record, '--no-transcript=對話紀錄在另一台電腦', '--required-fixes-unmeasured=b:原始核對報告不在這台電腦')
     assert.equal(wrote.status, 0, wrote.stderr); assert.match(wrote.stdout, /花費全部記量不到:對話紀錄在另一台電腦/)
+    assert.match(wrote.stdout, /沒有花費的包\(量不到,不當成 0\):a\(對話紀錄在另一台電腦\)、b\(對話紀錄在另一台電腦\);這一版累計 2 包次/, '缺花費當場點名')
+    assert.equal(usageGapText({ version: 'v', packages: [{ name: 'a', tokens: { fresh: 0 } }] }), null, '有花費(就算是 0)不出聲')
     assert.deepEqual(wrote.stdout.split('\n').filter((line) => line.includes('🔔')).map((line) => /「(.+?)」/.exec(line)?.[1]), ['說好的事情 late'])
     const [entry] = ledger().merges
     assert.deepEqual([entry.coordinator, entry.contextCost, entry.unmeasured, entry.covers.length], [null, null, { transcript: '對話紀錄在另一台電腦' }, 1])

@@ -548,13 +548,16 @@ export function spliceReadme(readme, section) {
 }
 
 // ── selftest 用的合成樹(兩支閘共用)─────────────────────────────────────────────
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 
-/** 在暫存資料夾造一棵最小 DS 樹(tsconfig + src/...),回傳 dsRoot。`files` = { 'src/相對路徑': 內容 } */
+const syntheticRoots = []
+/** 在暫存資料夾造一棵最小 DS 樹(tsconfig + src/...),回傳 dsRoot;程式結束時刪掉(呼叫端造好之後還會再讀)。`files` = { 'src/相對路徑': 內容 } */
 export function makeSyntheticDs(files) {
   const root = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'i18n-catalog-selftest-'))
   if (!root || !existsSync(root)) throw new Error('mkdtemp 失敗(回空)')
+  if (!syntheticRoots.length) process.once('exit', () => syntheticRoots.forEach((dir) => rmSync(dir, { recursive: true, force: true })))
+  syntheticRoots.push(root)
   writeFileSync(join(root, 'tsconfig.json'), JSON.stringify({
     compilerOptions: { target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler', jsx: 'preserve', strict: true, skipLibCheck: true, noEmit: true, types: [], baseUrl: '.', paths: { '@/design-system/*': ['./src/*'] } },
     include: ['src'],
