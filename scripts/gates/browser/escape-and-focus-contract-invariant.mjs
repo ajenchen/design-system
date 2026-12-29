@@ -108,7 +108,7 @@
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「進來之前焦點不在任何一顆上(頁面一打開就選好,第一下就用滑鼠按)→ `BulkActionBar` 當成從它服務的清單進來」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鍵盤移除接力 > 規則 「不是使用者自己按的(別人刪了它、它變成不能移除而 × 不見)也照這幾條。」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鍵盤移除接力 > 規則 「那顆 × 在「+N」卡裡、卡片已經收掉 → 停在打開卡片的那顆「+N」」
- * @implements packages/design-system/src/components/Combobox/combobox.spec.md#個別移除 「產品先問再刪也一樣;「+N」跟著不見時也回 owner。」
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#個別移除 「產品先問再刪也一樣;收著的唯一一個拿掉、「+N」跟著不見,也回 owner」
  * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#7. AgentPromptInput 「+N 卡裡的 × → 直接回 textarea,產品先問再刪也一樣」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「換到另一頁(開啟者連頁面外殼一起不見,認不出原來的位置)」
  * @implements packages/design-system/src/components/Accordion/accordion.spec.md#A11y 預設 「焦點接到那一段的 trigger、捲進畫面;trigger 停用 → 它的下一站;整段拿掉、或產品自己把焦點搬走 → 不動」
@@ -239,7 +239,8 @@
  *   F-fold-accordion   手風琴裡焦點所在的那一段被產品收起 → 那一段的標題(從裡面開的確認框按「送出」同時收起也算;一般與減少動態各一次);代理的思考塊回覆完自己收起同一條
  *   F-remove-outside   焦點在標籤 / 人員 / 附件的 × 上,那一項從外面被拿掉 → 照同一條順序接到下一顆 ×、清空回欄位(FileUpload 的檔案列在 overlay-shortcut-scope-invariant.mjs)
  *   F-remove-asked     按標籤 / 附件 / 檔案的 ×,產品先問、按了取消,或不讓刪 → 焦點留在原本那顆 ×;問過才刪最後一顆 → 上一顆;拿掉後整列重新給一次 → 原來的位置;
- *                      「+N」卡裡的 × 問過才刪(還有別的收著 / 只收著這一個 / 確認框先關、晚一點才拿掉)→ 欄位、輸入框,按取消 → 「+N」
+ *                      「+N」卡裡的 × 問過才刪(還有別的收著 / 只收著這一個 / 確認框先關、晚一點才拿掉)→ 欄位、輸入框,按取消 → 「+N」;
+ *                      問的時候、或停在「+N」時,看得到的被別人拿掉 → 放回來的那顆 ×,還是放不下 → 「+N」
  *   F-renewed-list     產品把整份清單重新給一次、每一項都換了編號 → 焦點接在原來的位置(檔案列、可拖曳的清單、樹、表格的列、分頁)
  *   F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(2026-11-29,下游工作區 H15 / H19)產品自組清單
  *                      (ul 三列、列尾 DS Button × 掛 data-collection-remove、列後面一份量寬用的隱形 ×,退路 fallback = 上方「新增成員」輸入框)用公開做法
@@ -1985,7 +1986,8 @@ function OutsideScene() {
 function AskRemoveScene() {
   const [ids, setIds] = React.useState(['a', 'b', 'c']), [round, setRound] = React.useState(0), [asking, setAsking] = React.useState(null)
   const remove = (next) => { if (window.__how.startsWith('ask')) setAsking(next); else if (window.__how === 'renew') { setIds(next); setRound((n) => n + 1) } }
-  const names = { a: 'Alpha', b: 'Beta', c: 'Gamma' }, without = (id) => ids.filter((one) => one !== id)
+  React.useEffect(() => { window.__taken = (id) => setIds((all) => all.filter((one) => one !== id)) }, [])
+  const names = { a: window.__how?.endsWith('Wide') ? 'A' : 'Alpha', b: 'Beta', c: window.__how?.endsWith('Wide') ? 'Gamma 二月份的報價與合約' : 'Gamma' }, without = (id) => ids.filter((one) => one !== id)
   return (
     <div style={{ width: 400 }} data-ask>
       <div data-host="tags"><Combobox aria-label="標籤" options={Object.entries(names).map(([value, label]) => ({ value, label }))} value={ids} onChange={remove} /></div>
@@ -5760,12 +5762,13 @@ async function runChecks(page, only, claim = () => true) {
   const cells = [
     ...['tags', 'files', 'uploads'].flatMap((host) => [[host, 'Beta', 'ask', 'no', '移除 Beta'], [host, 'Gamma', 'ask', 'yes', '移除 Beta'], [host, 'Beta', 'refuse', null, '移除 Beta']]),
     ...['files', 'uploads'].flatMap((host) => [[host, 'Alpha', 'renew', null, '移除 Beta'], [host, 'Beta', 'renew', null, '移除 Gamma'], [host, 'Gamma', 'renew', null, '移除 Beta'], [host, 'Beta', 'askRenew', 'yes', '移除 Gamma']]),
-    ...[['tags', '標籤'], ['files', 'TEXTAREA']].flatMap(([host, home]) => [[host, 'Gamma', 'ask', 'no', '+2', 2], [host, 'Gamma', 'ask', 'yes', home, 2], [host, 'Gamma', 'ask', 'yes', home, 1], [host, 'Gamma', 'askLate', 'yes', home, 1]]),
+    ...[['tags', '標籤'], ['files', 'TEXTAREA']].flatMap(([host, home]) => [[host, 'Gamma', 'ask', 'no', '+2', 2], [host, 'Gamma', 'ask', 'yes', home, 2], [host, 'Gamma', 'ask', 'yes', home, 1], [host, 'Gamma', 'askLate', 'yes', home, 1],
+      // 問的時候、或停在「+N」時,看得到的 Alpha 被別人拿掉:放得下了 → 放回來的那顆 ×;還是放不下 → 照舊「+N」
+      [host, 'Gamma', 'askTaken', 'no', '移除 Gamma', 1], [host, null, 'taken', null, '移除 Gamma', 1], [host, null, 'takenWide', null, '+1', 1]]),
   ]
   const landed = []
   for (const [host, from, how, answer, want, folded] of cells) {
-    await scene('askRemove')
-    await page.evaluate((how) => { window.__how = how }, how)
+    await page.evaluate((how) => { window.__how = how }, how); await scene('askRemove')
     if (folded) {
       // 從窄的開始放寬,到剛好收著這幾個(每個字多寬看機器的字型,不寫死寬度)
       const plus = `[data-host="${host}"] [data-overflow-indicator]`
@@ -5782,9 +5785,11 @@ async function runChecks(page, only, claim = () => true) {
       }, [plus, `+${folded}`])
       await d.settle()
       needs(now === `+${folded}`, `${host} 沒有收成 +${folded}`, now)
-      await page.mouse.move(0, 0); await page.hover(plus); await page.waitForSelector(`[data-radix-popper-content-wrapper] [data-collection-remove][aria-label="移除 ${from}"]`, { timeout: WAIT_CAP_MS }); await d.settle()
+      await page.mouse.move(0, 0); if (from) await page.hover(plus); if (from) await page.waitForSelector(`[data-radix-popper-content-wrapper] [data-collection-remove][aria-label="移除 ${from}"]`, { timeout: WAIT_CAP_MS }); await d.settle()
     }
-    await d.focus(`${folded ? '[data-radix-popper-content-wrapper]' : `[data-host="${host}"]`} [data-collection-remove][aria-label="移除 ${from}"]`); await d.press('Enter'); await d.settle()
+    if (!from) { await d.focus(`[data-host="${host}"] [data-overflow-indicator]`); await page.evaluate(() => window.__taken('a')); await d.settle() }
+    else { await d.focus(`${folded ? '[data-radix-popper-content-wrapper]' : `[data-host="${host}"]`} [data-collection-remove][aria-label="移除 ${from}"]`); await d.press('Enter'); await d.settle() }
+    if (how === 'askTaken') { await page.waitForSelector('[data-no]', { timeout: WAIT_CAP_MS }); await page.evaluate(() => window.__taken('a')); await d.settle() }
     if (answer) { await page.waitForSelector(`[data-${answer}]`, { timeout: WAIT_CAP_MS }); await d.settle(); await d.focus(`[data-${answer}]`); await d.press('Enter'); await d.settle() }
     if (how === 'askLate') { await d.focusStable(); await page.evaluate(() => window.__late()); await d.settle() }
     await d.focusStable()

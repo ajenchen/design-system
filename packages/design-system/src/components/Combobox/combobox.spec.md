@@ -121,7 +121,7 @@ Combobox 是**多選下拉**的輸入與顯示元件。選中值以 Tag 陣列�
 每個 Tag 有 dismiss 按鈕（X），點擊移除該選項;停用而已選的那一項沒有(見下方「停用而已選的那一項」)。
 
 - **移除後焦點**:移除後焦點去哪照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」;本元件的退路(owner):`searchable` + `searchIn='trigger'` 時是欄位內的搜尋框(它恆在,見「邊界案例」Empty),其餘是 combobox 觸發區。PeoplePicker 的自訂 avatar Tag 亦走相同 `data-collection-remove` contract。
-- **「+N」浮出清單裡的 ×** 走同一條移除路徑:焦點在那顆 × 上(滑鼠按下、搜尋框沒握著焦點時)→ 移除後交回 owner(卡片裡的 × 不在欄位的接力序上),不掉到 `body`。產品先問再刪也一樣;「+N」跟著不見時也回 owner。按了「取消」、那一項還在 → 卡片已經收掉,停在打開它的那顆「+N」【AI 推導,延伸「鍵盤移除接力」第 1 條】。consumer 自訂的隱藏項(`renderHiddenTag`)一律用它的第二個參數 `onRemove` 移除 —— 自己呼叫 `onChange` 會跳過焦點接力。
+- **「+N」浮出清單裡的 ×** 走同一條移除路徑:焦點在那顆 × 上(滑鼠按下、搜尋框沒握著焦點時)→ 移除後交回 owner(卡片裡的 × 不在欄位的接力序上),不掉到 `body`。產品先問再刪也一樣;收著的唯一一個拿掉、「+N」跟著不見,也回 owner(還有別的、這次放回來了 → 照上方「單行溢出」交給放回來的第一顆)。按了「取消」、那一項還在 → 卡片已經收掉,停在打開它的那顆「+N」;問的時候別的被拿掉、那一項放回欄位了 → 它自己的 ×【AI 推導,延伸「鍵盤移除接力」第 1 條】。consumer 自訂的隱藏項(`renderHiddenTag`)一律用它的第二個參數 `onRemove` 移除 —— 自己呼叫 `onChange` 會跳過焦點接力。
 - **搜尋框握著焦點時用滑鼠按 ×**(浮層開著、欄位內或浮層內的搜尋框都算):移除那一項,焦點與關鍵字都留在搜尋框、浮層不關 —— 觸發區 `onMouseDown` 擋預設、click 照常(判準共用 `../../lib/pointer-press.ts` `keepFocusOnPointerPress`)。同一條也管一鍵清空 ×、Tag 本體、欄位空白處,以及「+N」浮出清單裡的 Tag ×(浮出清單在另一個 portal,本元件在那張卡上掛同一支判準:`../OverflowIndicator/overflow-indicator.tsx` `onContentMouseDown` ← `combobox.tsx` `keepSearchFocus`)。世界級同做法:rc-select 選取區按在輸入框以外就擋預設(<https://github.com/react-component/select/blob/59dd34ad6e216a3935fa2b5c50521cd3f0448567/src/SelectInput/index.tsx#L182-L209>)、MUI Autocomplete 根元素 `handleMouseDown` 同(<https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/useAutocomplete/useAutocomplete.js#L1316-L1329>)。四種搜尋框位置的完整焦點表住 `../SelectMenu/select-menu.spec.md`「A11y 預設」Focus 段「按清單以外的地方」。
 
 **`Backspace`**(關鍵字空白時),看焦點在哪:

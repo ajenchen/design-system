@@ -662,6 +662,27 @@ export const MUTANTS = [
     apply: (src) => replaceOnce(src, /, \[data-overflow-indicator\]`/, '`'),
   },
   {
+    id: 'remove-asked-put-back',
+    what: '問的時候別的被拿掉、那一項放回那一列了,按「取消」不回它自己的 ×(修前):「+N」已經不見,跳出欄位',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-remove-asked'],
+    apply: (src) => replaceOnce(src, /null : removeButtonOf\(cell\)\), 'builtin'/, "null : null), 'builtin'"),
+  },
+  {
+    id: 'remove-overflow-put-back',
+    what: '焦點停在「+N」、看得到的被別人拿掉而收著的放回來時,不管放回來的,直接回欄位',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-remove-asked'],
+    apply: (src) => replaceOnce(src, /if \(back && list\)/, 'if (false && back && list)'),
+  },
+  {
+    id: 'remove-overflow-refolded',
+    what: '看得到的被別人拿掉、量完還是放不下,「+N」重新畫出來時不交回給它:跳到欄位',
+    file: 'components/OverflowIndicator/overflow-tag-list.tsx',
+    expectRed: ['F-remove-asked'],
+    apply: (src) => replaceOnce(src, /\n {4}if \(from !== '' && tagCellsOf[^\n]+\n/, '\n'),
+  },
+  {
     id: 'remove-renewed-row',
     what: '整列都換了節點時不照原本排第幾找(拿掉一個附件、產品重新給一次 → 跑到輸入框)',
     file: 'lib/collection-removal-focus.ts',
@@ -2666,7 +2687,7 @@ export const MUTANTS = [
   {
     id: 'unfolded-focus-on-tag',
     what: '「+N」不見了,焦點交給標籤本身(剛放回來時還記成截斷、重量完停點就拿掉)',
-    file: 'components/OverflowIndicator/overflow-tag-list.tsx',
+    file: 'lib/collection-removal-focus.ts',
     // F-unfolded-tag、F-unfolded-off 不連帶(BL-1373 起):那兩列的標籤從頭就放得下,不再被記成截斷,放回來沒有停點可以停錯
     expectRed: ['F-unfolded-rows'],
     apply: (src) => replaceOnce(src, /:not\(\[data-tag-root\]\)/, ''),

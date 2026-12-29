@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { decideCollapsedCount } from '@/design-system/hooks/use-overflow-items'
 import { focusTargetOutside } from '@/design-system/lib/focus-after-trigger'
-import { noteFoldedRemoval } from '@/design-system/lib/collection-removal-focus'
+import { FOLDED_FOCUS_ATTR, noteFoldedRemoval, unfoldedStop } from '@/design-system/lib/collection-removal-focus'
 import { layoutInlineSize } from '@/design-system/lib/layout-box'
 import { OverflowIndicator, OverflowIndicatorMeasure } from './overflow-indicator'
 
@@ -44,8 +44,6 @@ const OVERFLOW_MEASURE_ATTR = 'data-overflow-measure'
 /** 列表本身(`display: contents`)的直接子項:每顆 Tag 一格,最後一格是「+N」 */
 const tagCellsOf = (list: HTMLElement): HTMLElement[] => (Array.from(list.children) as HTMLElement[]).slice(0, -1)
 const indicatorCellOf = (list: HTMLElement): HTMLElement | null => list.lastElementChild as HTMLElement | null
-/** 焦點要交出去:空字串 = 握著焦點的那一顆收起來了,交給「+N」;數字 = 「+N」不見了,交給這次放回來的第一顆(從 0 數) */
-const FOLDED_FOCUS_ATTR = 'data-overflow-folded-focus'
 
 /** 只顯示前 count 顆,「+N」在有東西收進去時才顯示(否則是量尺) */
 export function showTags(list: HTMLElement, count: number, totalCount: number): void {
@@ -333,10 +331,11 @@ export function OverflowTagList({ refit, items, size, wrap, renderTag, renderHid
   // 例外:表格裡只能看的格,沒有欄位可以交 → 留在這一格放回來的第一顆上,不進 Tab 序(同 Tag 握著焦點時變寬),不跳去別列(BL-1298)
   useLayoutEffect(() => {
     const list = listRef.current
-    const from = list?.getAttribute(FOLDED_FOCUS_ATTR)
+    let from = list?.getAttribute(FOLDED_FOCUS_ATTR)
     if (!list || from == null) return
+    if (from !== '' && tagCellsOf(list)[+from]?.hidden) list.setAttribute(FOLDED_FOCUS_ATTR, from = '') // 量完還是放不下:「+N」馬上又畫出來
     const cell = from === '' ? indicatorCellOf(list) : tagCellsOf(list)[+from]
-    const stop = cell?.querySelector<HTMLElement>(from === '' ? '[tabindex="0"]' : '[tabindex="0"]:not([data-tag-root]), button')
+    const stop = unfoldedStop(cell)
     if (from === '' && !stop) return // 「+N」還沒畫好,下一次提交再交
     list.removeAttribute(FOLDED_FOCUS_ATTR)
     if (document.activeElement !== document.body && !list.contains(document.activeElement)) return
