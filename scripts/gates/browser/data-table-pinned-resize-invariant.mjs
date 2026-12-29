@@ -17,7 +17,7 @@
  *     外側 3px 不得被自己格的 overflow:hidden 裁掉、也不得被 DOM 順序在後的鄰格蓋住(main 上右半不可點)。
  *   R5(2026-10-20,r1b 複核 D2)全表每一顆欄寬把手:名稱彼此分得出來(「調整 {欄標題} 欄寬」)、`aria-controls` 指向自己那一欄的
  *     columnheader(WCAG 2.4.6 / APG Window Splitter)。舊 bug:每顆都叫「調整欄寬」、沒有 aria-controls,讀屏器分不出誰調哪一欄。
- * `--selftest`:注入 `[data-datatable-header-panel="left"]{width:140px!important}` 讓面板寬凍住 → R1 / R2 必須紅;R3 的兩種破法
+ * `--selftest`:把左欄的表頭與表身面板凍在注入當下量到的寬 → R1 / R2 必須紅;R3 的兩種破法
  *   (`[role="columnheader"]{overflow:hidden}` / `[role="separator"]{z-index:auto}`)**分開各注入一次**,各自都必須讓右 2px 打不到把手。
  *   R5:把每顆把手改回同名「調整欄寬」並拿掉 aria-controls(= 2026-10-20 前的寫法)→ R5 必須紅。
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)—— Storybook 回報渲染完成(含 play)
