@@ -159,10 +159,8 @@ function onSizes(entries: ResizeObserverEntry[]): void {
     if (target === entry.outer) return stale.has(entry) || (entry.turned!() && stale.add(entry))
     const own = target === entry.slot
     if (Math.abs(((own ? entry.px : entry.inside?.get(target)) ?? -1) - width) <= FIT_EPSILON_PX) return
-    if (own && entry.room?.keeps?.(width)) {
-      const now = spacingOf(entry)
-      if (now.gap === entry.gap && now.own === entry.own) return void (entry.px = width) // 只是變寬變窄,照樣全部放得下:跟上一次一樣,不重算
-    }
+    // 只是變寬變窄,照樣全部放得下:跟上一次一樣,不重算,也不重讀間隔與內外距(每一步、每一列都讀,拖寬時執行時間多一倍)。頭像堆疊的這兩個數不隨密度、主題、字級變;換欄位尺寸時會重新掛上、整個重算
+    if (own && entry.room?.keeps?.(width)) return void (entry.px = width)
     if (!own) entry.room = undefined // 裡面的變寬變窄(字型、密度):每個都重量
     inner ||= !own
     stale.add(entry)

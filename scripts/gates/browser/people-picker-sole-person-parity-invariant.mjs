@@ -416,14 +416,14 @@ const MIXED = ['急', '文件', '需要後端', 'Alice Chen', '很長很長的�
 const CROWD = ['Alice Chen', 'Bob Lin', 'Carol Wu', 'Dan Ho', 'Eve Su', 'Fay Kuo', 'Gus Yu', 'Hal Ma', 'Ivy Hsu', 'Jon Pan', 'Kay Tsai', 'Leo Fang'].map((name, i) => ({ id: 'c' + i, name }))
 let wide: any = 'fill' // 標籤與多人欄位多寬:填滿,或寫死(每一排自己的 wide)
 const Mixed = ([k, v, mode, loading, size, className]: any) => k === 'title' ? <span className="min-w-0 truncate px-4">供應商對帳與付款排程總表</span> : k === 'wrapped' ? <div className="min-w-0"><div className="truncate">第三季華東區供應商對帳與付款排程總表</div></div>
-  : k === 'row' ? <div className={'flex items-center gap-2 ' + (size === '撐開不讓' ? 'flex-1' : 'min-w-0 ' + (size === '撐開' ? 'flex-1' : size ? 'max-w-[180px]' : ''))}>{v.map((f: any, i: number) => <React.Fragment key={i}>{Mixed([f[0], f[1], f[2] ?? mode])}</React.Fragment>)}</div>
+  : k === 'row' ? <div className={'flex items-center gap-2 ' + (size === '撐開不讓' ? 'flex-1' : 'min-w-0 ' + (size === '撐開' ? 'flex-1' : size ? 'max-w-[180px]' : ''))}>{v.map((f: any, i: number) => <React.Fragment key={i}>{Mixed([f[0], f[1], f[2] ?? mode, ...f.slice(3)])}</React.Fragment>)}</div>
   : k === 'snug' ? <div className="flex items-center gap-2">{v.map((f: any, i: number) => <React.Fragment key={i}>{Mixed([f[0], f[1], f[2] ?? mode])}</React.Fragment>)}</div>
   : k === 'label' ? <span style={{ whiteSpace: 'nowrap' }}>{v}</span> : k === 'folding' ? <span>第三季供應商對帳與付款排程總表</span>
   : k === 'heading' ? <span className="min-w-40 flex-1 truncate">供應商對帳與付款排程總表</span> /* 標題照規格寫 */
   : k === 'deep' ? [1, 2, 3, 4, 5, 6].reduce((x: any) => <div className="w-full">{x}</div>, Mixed([v[0], v[1], mode])) /* 真的頁面裡欄位、觸發鈕包得比浮層的內容深;包得淺時不會丟錯,量不到 */
   : k === 'menu' ? <DropdownMenu><DropdownMenuTrigger asChild><Button className="w-full">建立議題</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>空白議題</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
   : k === 'button' ? <Button className="shrink-0">建立議題</Button> : k === 'input' ? <Input mode={mode} value="第三季" onChange={() => {}} aria-label="名稱" /> : k === 'select' ? <Select width="hug" size={size} mode={mode} options={MIXED} value={'o' + v} onChange={() => {}} aria-label="狀態" />
-  : k === 'sized' ? <PeoplePicker multiple width={size} mode={mode} clearable={loading === '清除鈕'} loading={loading === true} people={TEAM} value={TEAM.slice(0, v)} onChange={() => {}} aria-label="審核人" />
+  : k === 'sized' ? <PeoplePicker multiple width={size} size={className} mode={mode} clearable={loading === '清除鈕'} loading={loading === true} people={TEAM} value={TEAM.slice(0, v)} onChange={() => {}} aria-label="審核人" />
   : k === 'cell' ? <div data-column-id="x" style={{ display: 'flex', flex: 'none', width: size }}>{Mixed([v[0], v[1], mode])}</div> /* 表格的一格:寬 = 欄寬 */
   : k === 'crowd' ? <PeoplePicker multiple width={wide} mode={mode} people={CROWD} value={CROWD.slice(0, v)} onChange={() => {}} aria-label="審核人" />
   : k === 'rigid' ? <span style={{ flex: 'none', width: v, height: 20 }} />
@@ -1247,6 +1247,45 @@ const tagWidenRow = { id: 'tag-widen', group: 'widen', show: 'late-inside', what
   return [!bad.length, bad.length ? `${bad.length} 處(${cells} 格):${bad.slice(0, 4).join(';')}` : `字距、字級各 ${cells} 格 × 開著、藏著再打開 × 變窄、變寬都相同`]
 } }
 
+/**
+ * 只是變寬變窄、照樣全部放得下時,不重算也不重讀樣式(拖欄寬時每一步、每一列都讀,執行時間多一倍)。
+ * 間隔、內外距真的會變的(換密度、主題、瀏覽器字級、欄位尺寸),就算跟變窄同一刻發生,也要跟一開始就那樣打開相同
+ */
+const peopleRestyledRow = { id: 'people-restyled', group: 'widen', show: 'late-inside', what: '多人欄位全部放得下時一起變窄:每一步每格最多讀 1 次樣式;變窄的同一刻換密度、主題、瀏覽器字級、欄位尺寸:外框與每一顆的位置、高度都跟一開始就那樣打開相同', run: async ({ page }) => {
+  const { bad, cells, moved, reads } = await page.evaluate(async () => {
+    const root = document.documentElement, settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }
+    const boxes = () => [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')]
+    const read = () => boxes().map((box) => { const x = box.getBoundingClientRect().left; return [...box.querySelectorAll('[data-field-mode], [data-avatar-size], [data-overflow-indicator]')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible').map((e) => { const r = e.getBoundingClientRect(); return `${e.matches('[data-field-mode]') ? '外框' : e.matches('[data-avatar-size]') ? '頭像' : '「+N」'} ${Math.round(r.left - x)}–${Math.round(r.right - x)} 高 ${Math.round(r.height)}` }).join('、') })
+    const old = ['data-density', 'data-theme'].map((name) => [name, root.getAttribute(name)]), clear = () => { root.style.fontSize = ''; for (const [name, was] of old) was === null ? root.removeAttribute(name) : root.setAttribute(name, was) }
+    const turns = { 密度: () => root.setAttribute('data-density', 'lg'), 主題: () => root.setAttribute('data-theme', 'dark'), 字級: () => { root.style.fontSize = '20px' }, 欄位尺寸: () => window.__mix(cells(640, 'sm'), false) }
+    // 單獨填滿、跟標題同排、放在標題旁寬由內容決定的一小排(外框的寬 = 量到的寬)
+    const cells = (width, size) => ['edit', 'readonly', 'disabled', 'view'].flatMap((mode) => [2, 4].flatMap((n) => { const one = ['sized', n, mode, false, 'fill', size]; return [[one], [['title'], one], [['title'], ['row', [one]]]].map((f) => ({ mode, width, f })) }))
+    const list = cells(640)
+    const narrow = (by) => boxes().forEach((box) => { box.style.width = `${640 - by}px` }), bad = [], moved = {}, plus = () => boxes().filter((box) => [...box.querySelectorAll('[data-overflow-indicator]')].some((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible')).length
+    // 1. 只是變窄:一步一步拖,數讀了幾次樣式
+    window.__mix(list, true); await settle()
+    const real = window.getComputedStyle; let reads = 0
+    window.getComputedStyle = function (...args) { reads++; return real.apply(window, args) }
+    try { for (let by = 8; by <= 80; by += 8) { narrow(by); await settle() } } finally { window.getComputedStyle = real }
+    if (plus()) bad.push(`${plus()} 格沒有全部放得下,量不到`)
+    // 2. 變窄的同一刻換樣式
+    const plain = read()
+    for (const [kind, turn] of Object.entries(turns)) {
+      window.__mix(list, true); await settle(); turn(); narrow(80); await settle(); const got = read()
+      window.__mix(cells(560, kind === '欄位尺寸' ? 'sm' : undefined), true); await settle(); const want = read(); clear(); await settle()
+      got.forEach((x, i) => { if (x !== want[i]) bad.push(`${kind} ${list[i].mode} ${JSON.stringify(list[i].f)}:${x},一開始就這樣是 ${want[i]}`) })
+      moved[kind] = want.filter((x, i) => x !== plain[i]).length
+    }
+    window.__show('late-inside'); await settle()
+    return { bad, cells: list.length, moved, reads }
+  })
+  if (moved.密度 < cells / 2 || moved.字級 < cells / 2 || moved.欄位尺寸 < cells / 2) throw new InstrumentError(`people-restyled:${cells} 格裡,換了之後會變的太少(${JSON.stringify(moved)}),量不到`)
+  // 每一步每格最多 1 次:有外框的還要看外層有沒有空隙可以借(0.1.0-beta.167 就有);重讀間隔與內外距是再多 3 次
+  const most = cells * 10
+  if (reads > most) bad.unshift(`${cells} 格一起拖 10 步,讀了 ${reads} 次樣式(最多 ${most} 次)`)
+  return [!bad.length, bad.length ? `${bad.length} 處:${bad.slice(0, 4).join(';')}` : `${cells} 格拖 10 步讀 ${reads} 次樣式;密度、主題、字級、欄位尺寸都相同(會變的 ${JSON.stringify(moved)})`]
+} }
+
 /** 收到的是裡面的標籤變寬,重算後收起、放回來的跟它一樣深:那一輪瀏覽器送不出去。最後一種把欄寬壓在「多 0.05px 就到頂」:這一格只變 0.05px,瀏覽器照樣通知(對照 widen-tolerant 看著) */
 const widenQuietRow = { id: 'widen-quiet', group: 'widen', show: 'late-inside', what: '標籤、多人欄位打開之後字距變寬、再還原(字型晚到、使用者放大字距也是這條路):頁面收到 0 次「ResizeObserver loop」錯誤,看得到的跟一開始就那樣相同(BL-1429)', run: async ({ page }) => {
   const { loops, bad, cells } = await page.evaluate(async () => {
@@ -1612,7 +1651,7 @@ const SOURCE_ROWS = [
   ownLimitsRow,
   plusWholeRow,
   swapRow,
-  tagWidenRow,
+  tagWidenRow, peopleRestyledRow,
   widenQuietRow,
   viewOneRow,
   oneTagRoomRow,
@@ -1718,6 +1757,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, / refit=\{width \+ resolvedMode\}/, '') },
   { id: 'opened-unwatched', group: 'widen', what: '藏著掛上的打開之後,沒有接著看裡面的標籤:標籤再變寬沒人知道', file: HUG_ROOM, red: ['tag-widen'],
     apply: (s) => replaceOnce(s, /  stale\.forEach\(watch\).*\n/, '') },
+  { id: 'drag-rereads', group: 'widen', what: '照樣全部放得下,每一步還是重讀一次間隔與內外距(修前):拖寬時執行時間多一倍', file: HUG_ROOM, red: ['people-restyled'],
+    apply: (s) => replaceOnce(s, /if \(own && entry\.room\?\.keeps\?\.\(width\)\) return/, 'if (own && entry.room?.keeps?.(width) && spacingOf(entry).own === entry.own) return') },
+  { id: 'filler-once', group: 'widen', what: '墊片多寬只寫第一次、重新掛上也不還:換了字級、欄位尺寸,外框還照舊的寬', file: HUG_ROOM, red: ['tag-widen', 'people-restyled'],
+    apply: (s) => replaceOnce(replaceOnce(s, /  put\(host, 'grid-template-columns', /, "  if (!host.style.gridTemplateColumns) put(host, 'grid-template-columns', "), /  host\.style\.removeProperty\('grid-template-columns'\)\n/, '') },
   { id: 'inside-unread', group: 'widen', what: '標籤自己變寬了,還照舊的寬算', file: HUG_ROOM, red: ['tag-widen'],
     apply: (s) => replaceOnce(s, /    if \(!own\) entry\.room = undefined.*\n/, '') },
   { id: 'widen-slots-only', group: 'widen', what: '收到的是裡面的標籤變寬時,只比各自那一格的寬,不比裡面的(修前,BL-1429)', file: HUG_ROOM, red: ['widen-quiet'],
@@ -1894,7 +1937,7 @@ const SOURCE_MUTANTS = [
 /** 4 秒以上的列在 CI 要幾秒(2026-12-27 本機單獨跑的秒數 × 2.4;舊的幾列照 job 160699017404 的中位數),只給分片排時間用;加了慢的列就補一筆 */
 const SOURCE_ROW_SECS = {
   'label-whole': 37, 'mixed-later': 37, 'tags-fewer': 33, 'people-fewer': 29, 'quiet': 26, 'tags-beside-title': 18, 'people-fixed-alone': 14, 'typing-room': 13,
-  'swap-in-place': 16, 'tag-widen': 12, 'widen-quiet': 8, 'remove-press': 11, 'shown-quiet': 8, 'stack-no-room': 8, 'beside-arrives': 8, 'hidden-people': 7, 'stack-pair': 6, 'many-stacks': 6, 'listed-stack': 6, 'listed-pill': 6, 'late-fill': 6, 'hidden-tags': 6,
+  'swap-in-place': 16, 'tag-widen': 12, 'people-restyled': 4, 'widen-quiet': 8, 'remove-press': 11, 'shown-quiet': 8, 'stack-no-room': 8, 'beside-arrives': 8, 'hidden-people': 7, 'stack-pair': 6, 'many-stacks': 6, 'listed-stack': 6, 'listed-pill': 6, 'late-fill': 6, 'hidden-tags': 6,
   'fraction-widths': 5, 'tags-fill-later': 4, 'listed-single': 4, 'gap-nine': 4, 'gap-more': 4, 'gap-label': 4, 'gap-focus': 4, 'gap-avatars': 4, 'picked-stack': 3, 'picked-pill': 3,
 }
 /** 要看得見、佔寬的捲軸:headless 預設把捲軸藏起來,量不到,所以這一列自己開瀏覽器 */
