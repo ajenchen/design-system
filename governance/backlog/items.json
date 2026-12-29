@@ -68613,15 +68613,20 @@
       "title": "長條與散佈圖用 Cell 逐條換色時,提示框的色點跟圖上不同色",
       "rootCause": "chart-tooltip-dot-ignores-cell-fill",
       "valueGate": "recordOnly",
-      "status": "blocked",
-      "blockedReason": "真的試過、收不了(列為暫緩是 AI 的判斷,不是使用者同意這一件)。11 種畫法裡 7 種不對。根因:Recharts 3.11.3(目前最新)算長條與散佈的提示框顏色時沒有併上 Cell,也沒有公開的函式拿得到。試過兩種:一層層從子元素找,多 156 位元組;只看直接子元素,多 107;兩種都只修好長條,散佈與空心仍錯,而 Chart 只剩 92。現在就能用的寫法:把顏色寫在資料列的 fill,提示框就對;Cell 在 Recharts 已標成過時、4.0 會拿掉。資料列的 fill 會讓疊起來的長條同一列每一段一起換色,只換其中一段時沒有替代寫法,色點就會不對。重開條件:Recharts 自己補上,或產品真的要只換其中一段",
-      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「真的試過收不了、有合理理由的才列暫緩」(出處:轉述自協調者對話 2026-12-26T15:55:13.953Z(promptId 9d7041cf-e0b5-439f-be5c-54370ffdc264),交辦這一版時寫的,原句登記在 BL-1304)。暫緩是照這句話由 AI 判斷的,不是他對這一件說的【AI 推導】。真的試過、收不了:11 種畫法裡 7 種不對。根因:Recharts 3.11.3(目前最新)算長條與散佈的提示框顏色時沒有併上 Cell,也沒有公開的函式拿得到。試過兩種:一層層從子元素找,多 156 位元組;只看直接子元素,多 107;兩種都只修好長條,散佈與空心仍錯,而 Chart 只剩 92。現在就能用的寫法:把顏色寫在資料列的 fill,提示框就對;Cell 在 Recharts 已標成過時、4.0 會拿掉。資料列的 fill 會讓疊起來的長條同一列每一段一起換色,只換其中一段時沒有替代寫法,色點就會不對。重開條件:Recharts 自己補上,或產品真的要只換其中一段",
-      "suggestion": "照同一批的做法:會變的那一個也要看",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-29 說該修的修完再發版,所以這一版再試一次,收掉了",
+      "suggestion": "packages/design-system/src/components/Chart/chart.tsx 的 markChart 與 ChartTooltipContent",
       "evidence": [
         "2026-12-26 找同一種寫法時找到",
-        "只換疊起來的長條其中一段時沒有替代寫法:資料列的 fill 會讓同一列每一段一起換色,還是得用 Cell,色點就會不對"
+        "只換疊起來的長條其中一段時沒有替代寫法:資料列的 fill 會讓同一列每一段一起換色,還是得用 Cell,色點就會不對",
+        "先前試過兩種都只修好長條(多 156、107 位元組):從外面找 Cell,對不回是哪一個圖形",
+        "做完:Recharts 每一筆提示都帶 graphicalItemId,畫圖前給有 Cell 的圖形一個 id,就對得回是哪一條的第幾個 Cell;空心的改用框線的顏色",
+        "檢查:scripts/gates/browser/overlay-shortcut-scope-invariant.mjs 提示框色點那一列(21 種畫法),三種弄壞版都會紅",
+        "照系列色的還有兩種:花紋(url)畫不進色點;把圖形包進自己的元件,看不到裡面的 Cell。都跟 0.1.0-beta.167 一樣",
+        "體積:Chart 上限沒有動"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1402",

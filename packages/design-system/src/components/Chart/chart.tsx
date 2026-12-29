@@ -44,49 +44,58 @@ const TITLE_AXIS = { horizontal: 'XAxis', vertical: 'YAxis', centric: 'PolarAngl
 /** Recharts 每個元件都帶的名字。拿元件本身來比會把它整套帶進來:沒有座標軸的圓環圖也要多下載 7 kB */
 const nameOf = (node: React.ReactElement) => (node.type as { displayName?: string }).displayName
 
+type Paint = { fill?: string; stroke?: string }
 /**
- * 圖表裡寫了 `dataKey` 的元件名,連成一串(`XAxis,Bar,…`)。標題那條軸不在裡面 = 沒寫,或沒有這條軸:Recharts 拿第幾筆當軸的值
- * (同版 `state/selectors/axisSelectors.js` computeDomainOfTypeCategory)
+ * 走一遍圖表時記下來、給提示框用的兩件事:
+ * - 元件名 → 有沒有寫 `dataKey`。標題那條軸不在裡面 = 沒寫,或沒有這條軸:Recharts 拿第幾筆當軸的值
+ *   (3.11.3 `state/selectors/axisSelectors.js` computeDomainOfTypeCategory)
+ * - 圖形的 id → 它的每一個 `<Cell>` 寫了什麼
  */
-function keyedNames(node: unknown): string {
-  if (Array.isArray(node)) return node.map(keyedNames).join()
-  if (!React.isValidElement<{ dataKey?: unknown; children?: unknown }>(node)) return ''
-  return `${node.props.dataKey != null && nameOf(node)},${keyedNames(node.props.children)}`
-}
+type Marks = Record<string, true | Paint[]>
 
 type AxisTitle = { fill?: unknown; fontWeight?: unknown; style?: React.CSSProperties }
 /** 記號的值寫哪幾項由圖表給:`fill`、`weight`。產品自己給了的那一項不寫 */
 const axisTitle = ({ fill = '', fontWeight = '', style }: AxisTitle) => ({ 'data-axis-title': `${fill || style?.fill ? '' : 'fill'} ${fontWeight ? '' : 'weight'}` })
 
 /**
- * 替 `<XAxis>`、`<YAxis>` 的標題做記號,`AXIS_TEXT` 靠它認。Recharts 3.11.3 把每一種 `<Label>` 都搬到同一層(`zIndex/ZIndexLayer.js`),
+ * 走一遍圖表的子元素,做兩件事:
+ *
+ * 一、記下 `Marks`。Recharts 3.11.3 畫的時候把 `<Cell>` 併到那一條上,交給提示框的顏色卻沒有(`cartesian/Scatter.js` 開頭的說明);
+ * 提示框只拿得到圖形的 id,所以照 id 記。有 `<Cell>` 的圖形自己沒寫 id 就給一個,`id` 開頭,同一頁不重複。`<Cell>` 寫在迴圈、
+ * Fragment 裡的也算(同 `util/ReactUtils.js` findAllByType);圖形包在產品自己的元件裡時看不到,色點照系列色。
+ *
+ * 二、替 `<XAxis>`、`<YAxis>` 的標題做記號,`AXIS_TEXT` 靠它認。Recharts 3.11.3 把每一種 `<Label>` 都搬到同一層(`zIndex/ZIndexLayer.js`),
  * 軸標題、參考線的字、圓環中央的字在畫面上一模一樣,樣式分不出來,只能在交給它之前先記。自己畫的標題(函式、別的元件)不動;
- * 軸包在產品自己的元件裡時看不到,那個標題留次要文字色。沒有標題的圖原樣傳回,不多做一份。
+ * 軸包在產品自己的元件裡時看不到,那個標題留次要文字色。沒有標題、沒有 `<Cell>` 的圖原樣傳回,不多做一份。
  */
-function markAxisTitles<T>(node: T, inAxis?: boolean): T
-function markAxisTitles(node: unknown, inAxis = false): unknown {
+function markChart<T>(node: T, id: string, marks: Marks, cells?: Paint[], inAxis?: boolean): T
+function markChart(node: unknown, id: string, marks: Marks, cells: Paint[] = [], inAxis = false): unknown {
   if (Array.isArray(node)) {
-    const next = node.map((child) => markAxisTitles(child, inAxis))
+    const next = node.map((child) => markChart(child, id, marks, cells, inAxis))
     return next.some((child, i) => child !== node[i]) ? next : node
   }
-  if (!React.isValidElement<AxisTitle & { label?: unknown; children?: React.ReactNode }>(node)) return node
-  if (inAxis && nameOf(node) === 'Label') return React.cloneElement(node, axisTitle(node.props) as object)
-  const { label, children } = node.props
-  const isAxis = nameOf(node) === 'XAxis' || nameOf(node) === 'YAxis'
-  const marked = markAxisTitles(children, inAxis || isAxis)
-  let title = label
-  if (isAxis && React.isValidElement(label)) title = markAxisTitles(label, true)
-  // 物件的內容照舊,只多一個記號:Recharts 比標題時看物件裡每一項,每次都是新物件也不會讓座標軸多畫
-  else if (isAxis && label && typeof label === 'object') title = { ...axisTitle(label), ...label }
-  else if (isAxis && (typeof label === 'number' || (label && typeof label === 'string'))) title = { ...axisTitle({}), value: label }
-  if (marked === children && title === label) return node
-  const props = title === label ? {} : { label: title }
-  // 一個一個傳:整串放進 props 的話,沒有 key 的子層會被 React 警告
-  return marked === children ? React.cloneElement(node, props) : React.cloneElement(node, props, ...(Array.isArray(marked) ? marked : [marked]))
+  if (!React.isValidElement<AxisTitle & { id?: string; dataKey?: unknown; label?: unknown; children?: React.ReactNode }>(node)) return node
+  const name = nameOf(node)!
+  if (inAxis && name === 'Label') return React.cloneElement(node, axisTitle(node.props) as object)
+  if (name === 'Cell') cells.push(node.props as Paint)
+  const { label, children, dataKey } = node.props
+  if (dataKey != null) marks[name] = true
+  const isAxis = /^[XY]Axis$/.test(name)
+  const own = node.type === React.Fragment ? cells : []
+  const marked = markChart(children, id, marks, own, inAxis || isAxis)
+  const props: { id?: string; label?: unknown } = {}
+  if (own !== cells && own[0]) marks[props.id = node.props.id || id + Object.keys(marks).length] = own
+  if (isAxis) {
+    if (React.isValidElement(label)) props.label = markChart(label, id, marks, own, true)
+    // 物件的內容照舊,只多一個記號:Recharts 比標題時看物件裡每一項,每次都是新物件也不會讓座標軸多畫
+    else if (label && typeof label === 'object') props.label = { ...axisTitle(label), ...label }
+    else if (typeof label === 'number' || (label && typeof label === 'string')) props.label = { ...axisTitle({}), value: label }
+  }
+  // 子層一個一個傳:整串放進 props 的話,沒有 key 的子層會被 React 警告
+  return marked !== children ? React.cloneElement(node, props, ...[marked].flat()) : Object.keys(props)[0] ? React.cloneElement(node, props) : node
 }
 
-/** `keyed`:見 `keyedNames` */
-type ChartContextProps = { config: ChartConfig; keyed: string }
+type ChartContextProps = { config: ChartConfig; marks: Marks }
 
 const ChartContext = React.createContext<ChartContextProps | null>(null)
 
@@ -120,6 +129,9 @@ type Heard = (...args: never[]) => void
 type Chart = React.ReactElement<{ onMouseEnter?: Heard; onMouseLeave?: Heard }> | undefined
 /** `last`:滑鼠停在圖上的位置;`left`:在哪個位置把提示交給了鍵盤。兩個一樣 = 滑鼠還沒再動,提示歸鍵盤。`on`:滑鼠底下是哪一塊(扇形、長條、點、梯形) */
 type Mouse = { ref: React.RefObject<HTMLDivElement | null>; last?: MouseEvent; left: MouseEvent | null; on?: Element | null; drawn: Chart }
+
+/** 正在顯示的提示 */
+const SHOWN = '.recharts-tooltip-wrapper[style*="visibility: visible"]'
 
 /** 自己送的事件的記號:真的 mouseout、keydown 的 `detail` 是 0 */
 const OWN = { bubbles: true, detail: -1 }
@@ -205,7 +217,7 @@ function useTooltipFollows(ref: React.RefObject<HTMLDivElement | null>, chart: C
     if (mouse.last && mouse.last !== mouse.left) sendMouse(mouse, true)
     // 等這一輪畫完再走:新的資料要先寫進提示,才分得出那一步有沒有換格
     else queueMicrotask(() => {
-      const tip = ref.current?.querySelector('.recharts-tooltip-wrapper[style*="visibility: visible"]')
+      const tip = ref.current?.querySelector(SHOWN)
       if (!tip) return
       if (press(tip, 'Left')) press(tip, 'Right')
       else if (press(tip, 'Right')) press(tip, 'Left')
@@ -228,7 +240,7 @@ function useTooltipFollows(ref: React.RefObject<HTMLDivElement | null>, chart: C
     onKeyDown?.(e)
     if (!mouse.last || hasModifier(e) || !/w[LR]/.test(e.key)) return
     flushSync(() => sendMouse(mouse, false))
-    const shown = ref.current!.querySelector('.recharts-tooltip-wrapper[style*="visibility: visible"]')
+    const shown = ref.current!.querySelector(SHOWN)
     mouse.left = shown && mouse.last
     if (!shown) sendMouse(mouse, true, true)
   }
@@ -246,11 +258,13 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
     // 外面的 ref 拿到同一個元素;清理函式照 React 自己的規則跑
     React.useImperativeHandle(ref, () => innerRef.current as HTMLDivElement, [])
     const follow = useTooltipFollows(innerRef, children as Chart, { onMouseOut, onKeyDown })
-    const titled = React.useMemo(() => markAxisTitles(follow.chart), [follow.chart])
     const chartId = `chart-${id || uniqueId.replace(/:/g, '')}`
+    const [marked, marks] = React.useMemo(() => {
+      const found: Marks = {}
+      return [markChart(follow.chart, chartId, found), found]
+    }, [follow.chart, chartId])
     // Memoize provider value(2026-04-22 D3 perf audit):避免 render 重建 wrapper object
-    const keyed = keyedNames(children)
-    const ctxValue = React.useMemo(() => ({ config, keyed }), [config, keyed])
+    const ctxValue = React.useMemo(() => ({ config, marks }), [config, marks])
     // 開發期:系列名撞原料色名就警告(2026-11-15,稽核 P19 與反查更正;只印訊息,不改行為)。
     // ChartStyle 在容器上注入 `--color-<key>`(shadcn 慣例:ChartStyle 逐鍵寫 `--color-${key}: ${color};`,
     // https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/chart.tsx ;
@@ -303,7 +317,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
         >
           <ChartStyle id={chartId} config={config} />
           <RechartsPrimitive.ResponsiveContainer>
-            {titled}
+            {marked}
           </RechartsPrimitive.ResponsiveContainer>
         </div>
       </ChartContext.Provider>
@@ -320,7 +334,7 @@ const THEMES = { light: '', dark: '[data-theme=dark] ' } as const
 
 /**
  * 座標軸與半徑刻度的字:Recharts 3 把顏色寫在 <text> 的 style 上,規則寫在 <text> 會輸;<tspan> 沒有自己的顏色,寫在它上面就蓋得過。
- * 參考線的字、圓環中央的字與雷達外圈的分類字(套件預設 #808080)是同一種結構標籤,同一條;軸標題另外一條(記號見 `markAxisTitles`)。長條上的數字(.recharts-label-list)不在內:
+ * 參考線的字、圓環中央的字與雷達外圈的分類字(套件預設 #808080)是同一種結構標籤,同一條;軸標題另外一條(記號見 `markChart`)。長條上的數字(.recharts-label-list)不在內:
  * 它可能站在長條裡面,字色要看長條的顏色,由產品給(chart.spec.md「視覺 token」)。
  * 認 style 不認 fill 屬性:產品用 tick 的 style 給色時,屬性還是套件的灰。
  *
@@ -411,10 +425,10 @@ const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContent
     },
     ref,
   ) => {
-    const { config, keyed } = useChart()
+    const { config, marks } = useChart()
     const layout = RechartsPrimitive.useChartLayout()
     // 軸沒寫 dataKey 時收到的是第幾筆,不是資料。圖表包成自己的元件就看不到軸寫了什麼,值跟第幾筆不同的一定是資料
-    const isRowNumber = label === Number(activeIndex) && layout && !keyed.includes(TITLE_AXIS[layout])
+    const isRowNumber = label === Number(activeIndex) && layout && !marks[TITLE_AXIS[layout]]
 
     if (!active || !payload?.length) return null
 
@@ -448,7 +462,9 @@ const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContent
         <div className="grid gap-1.5">
           {payload.map((item, index) => {
             const itemConfig = getPayloadConfig(config, item, nameKey || item.name || item.dataKey)
-            const indicatorColor = color || (item.payload as { fill?: string })?.fill || item.color
+            // 逐條換色的先看 `<Cell>`,再看資料列。空心的(`fill: 'none'`)圖上看到的是框線;花紋(`url(#…)`)畫不進色點,照系列色
+            const { fill, stroke } = { fill: item.color, stroke: item.stroke, ...(item.payload as Paint), ...(marks[item.graphicalItemId as string] as Paint[])?.[activeIndex as number] } as Paint
+            const indicatorColor = color || (/^(no|tr)/.test(fill!) ? stroke : /^url/.test(fill!) ? 0 : fill) || item.color
 
             return (
               <div
