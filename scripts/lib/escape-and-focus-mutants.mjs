@@ -1533,6 +1533,13 @@ export const MUTANTS = [
     apply: (src) => replaceOnce(src, /, 'aria-label': label, 'aria-labelledby': labelledBy \}/, ", 'aria-label': label }"),
   },
   {
+    id: 'held-stop-silent',
+    what: '唯讀的輸入值被清空、外框接著焦點時,說明、錯誤、必填沒有跟過去(修前)',
+    file: 'components/Field/text-control.tsx',
+    expectRed: ['F-locked-value-swap'],
+    apply: (src) => replaceOnce(src, /\.\.\.held, \.\.\.aria/, '...held'),
+  },
+  {
     id: 'hint-input-not-measured',
     what: 'Input 只量值、不量停用時改畫的提示字:放不下時滑過沒有全文(修前)',
     file: 'components/Input/input.tsx',

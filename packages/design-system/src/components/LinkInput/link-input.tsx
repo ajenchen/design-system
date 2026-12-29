@@ -11,7 +11,7 @@ import { Pencil, type LucideIcon } from 'lucide-react'
 import type { VariantProps } from 'class-variance-authority'
 import { cn, lineClampClass } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
-import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, fieldDisplayTextClass, FIELD_TEXT_ENTRY_CURSOR, focusFieldInputFromChrome, nakedCellRowModeAlign, nakedCellViewBorderY } from '@/design-system/components/Field/field-wrapper'
+import { readonlyFieldAria, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, fieldDisplayTextClass, FIELD_TEXT_ENTRY_CURSOR, focusFieldInputFromChrome, nakedCellRowModeAlign, nakedCellViewBorderY } from '@/design-system/components/Field/field-wrapper'
 import { disabledPlaceholder, useHeldStop, useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { ItemInlineAction, ItemPrefix, ItemSuffix, type ItemSuffixHoverGroup } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
@@ -620,7 +620,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           // 2026-09-29 a11y(待辦總帳 OE21):disabled 的純展示殼明告 inactive(對齊 FieldLabel 2026-06-10 同修),
           // 否則 axe 把灰化連結文字當一般文字誤報 color-contrast(modes / 色彩對照 / 尺寸對照三則 story)
           aria-disabled={resolvedMode === 'disabled' || undefined}
-          {...held}
+          {...(held && { ...held, ...readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error: fieldInvalid }) })}
         >
           <span {...linkTip.slot} className={cn('flex-1', LINK_HOST_CLASS)}>
             {content}

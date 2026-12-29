@@ -97,10 +97,18 @@ export function useTextControl<E extends TextElement>({
   }, [standaloneError])
   const ariaDescribedBy = [describedBy ?? fieldCtx?.descriptionId, charCount.countId, overLimit.errorLineId].filter(Boolean).join(' ') || undefined
 
+  // 錯誤、必填、說明:輸入元素與唯讀清空後接著焦點的外框接同一組
+  const aria = {
+    'aria-invalid': error || undefined,
+    'aria-required': fieldCtx?.required || undefined,
+    'aria-describedby': ariaDescribedBy,
+    'aria-errormessage': errorMessageId ?? (error ? (fieldCtx?.errorId ?? overLimit.errorLineId) : undefined),
+  }
+
   return {
     inputId, displayValue, displayOnly, emptyDisplay, innerRef,
     /** 純顯示的那個外框掛這個:唯讀停著焦點時值被清空,由它接著 */
-    shell: { ref: innerRef as React.RefObject<never>, id: inputId, 'data-field-mode': mode, ...held },
+    shell: { ref: innerRef as React.RefObject<never>, id: inputId, 'data-field-mode': mode, ...(held && { ...held, ...aria }) },
     /** 停用又沒有值時改畫的提示字;不改畫、或有值 = undefined */
     hint: displayValue == null ? hint : undefined, error, ariaDescribedBy,
     text: String(resolved ?? ''),
@@ -117,10 +125,7 @@ export function useTextControl<E extends TextElement>({
       'data-over-limit': overLimit.submitMarker,
       readOnly: mode === 'readonly',
       disabled,
-      'aria-invalid': error || undefined,
-      'aria-required': fieldCtx?.required || undefined,
-      'aria-describedby': ariaDescribedBy,
-      'aria-errormessage': errorMessageId ?? (error ? (fieldCtx?.errorId ?? overLimit.errorLineId) : undefined),
+      ...aria,
     },
     /** 放在使用端 `{...props}` 後面 */
     after: {

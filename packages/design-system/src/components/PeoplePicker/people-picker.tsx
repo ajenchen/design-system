@@ -397,7 +397,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
         {...(sole != null && { onPointerMoveCapture: nameTip.focusProps.onPointerMoveCapture })}
         {...rest}
         {...(sole != null && relayTip(rest, tipHandlers, 'hover', '[tabindex="0"]'))}
-        {...held}
+        {...(held && { ...held, 'aria-required': fieldCtx?.required || undefined })}
         style={fieldWidthStyle(width, rest.style)}
       >
         {sole != null && <ValueTip open={nameTip.isTruncated} text={sole} anchor={stackContainerRef} handlers={tipHandlers} />}
