@@ -61,7 +61,7 @@
  *        S0h:放不下的分頁列(箭頭、⌄ 兩種)橫向滾 2 次,有任何一筆回主執行緒 → 紅;滾了沒動 = 儀器失效(紅);
  *        對照組(捲動區、箭頭各自拿掉那一層)任一個量不到 = 紅,--selftest 車道也紅。
  *        S0i:對話框、側板、選單、導覽卡、檢視器裡的捲動區(1 倍;對話框與檢視器另加 1.25 倍),手勢進行中把主執行緒卡住 0.6 秒,那段時間畫面一次都沒動 → 紅;沒得捲、最後沒捲到、沒動而且拍到的畫面不到 MIN_SHOTS 張 = 看不到,重量最多 3 次,還是看不到 = 儀器失效(紅);
- *        對照組(拿掉捲動區那一層與底)還動得了 = 紅,--selftest 車道也紅。產品放進檢視器的捲動區被蓋上底色 → 紅;那一塊放不進去 = 儀器失效(紅);對照組(規則寫成檢視器裡全部)抓不到 = 紅,--selftest 車道也紅。
+ *        對照組(拿掉捲動區那一層與底)還動得了 = 紅、前一次沒捲到之後再量讀成沒動 = 紅,--selftest 車道也紅。產品放進檢視器的捲動區被蓋上底色 → 紅;那一塊放不進去 = 儀器失效(紅);對照組(規則寫成檢視器裡全部)抓不到 = 紅,--selftest 車道也紅。
  *        S7:一次捲 4 列、捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        兩個對照組(每一步改骨架底的高度、另鋪一份跟著內容捲的骨架)任一量不到超標 = 紅,--selftest 車道也紅。
  *        一次滾 6,000px,任何一張截圖的表身有一整帶(40px)露出底色 → 紅;沒捲到、沒有截圖 = 儀器失效(紅);
@@ -1455,6 +1455,15 @@ try {
       if (!ctrl.measured) { instrument('S0i', ` 對照組(${name}):捲得動的距離 ${ctrl.room}、最後捲到 ${ctrl.end}、卡住期間拍到 ${ctrl.shots} 張`); continue }
       console.log(`${ctrlOk ? '✓' : '✗'} S0i 對照組(${name},捲動區沒有自己的層、沒有底):拍到 ${ctrl.shots} 張,動了 ${ctrl.moved} 次(要 0;動得了 = 這條的綠燈不構成證據)`)
       if (!ctrlOk) { failed++; controlBad++ }
+      if (name === '選單') { // 前一次沒捲到、再量:上一次的監聽沒拿掉的話,這裡會讀成「沒動」
+        // 先回到頂端:量的時候才不會因為歸零又捲一下,把舊監聽用掉
+        await page.evaluate((sel) => { document.querySelector(sel).scrollTop = 0 }, selector); await untilSettled(page)
+        await blockOnceScrolling(page, { after: HOLD_AFTER_MS, hold: HOLD_MS })
+        const [again] = await untilSeen(`S0i 對照組(${name},前一次沒捲到)`, () => overlayHeldScroll(page, selector), (r) => r.measured)
+        if (!again.measured) { instrument('S0i', ` 對照組(${name},前一次沒捲到):最後捲到 ${again.end}、卡住期間拍到 ${again.shots} 張`); continue }
+        console.log(`${again.moved > 0 ? '✓' : '✗'} S0i 對照組(${name},前一次沒捲到、再量):拍到 ${again.shots} 張,動了 ${again.moved} 次(要 > 0;0 = 重量會把沒捲到讀成沒動)`)
+        if (again.moved === 0) { failed++; controlBad++ }
+      }
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailures.push('S0i'); console.log(`✗ ${error.message}`)

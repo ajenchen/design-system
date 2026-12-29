@@ -33,10 +33,13 @@ export const collectFrames = (cdp, { lateAck = 0 } = {}) => {
   return frames
 }
 
-/** 捲起來之後 `after` 毫秒,把主執行緒卡住 `hold` 毫秒;起訖寫在 window.__held。`early` = 不等捲動、馬上卡住,一定拍不到(只給對照組) */
+/** 捲起來之後 `after` 毫秒,把主執行緒卡住 `hold` 毫秒;起訖寫在 window.__held。再叫一次會先拿掉上一次沒響的監聽。`early` = 不等捲動、馬上卡住,一定拍不到(只給對照組) */
 export const blockOnceScrolling = (page, { after, hold, early = false }) => page.evaluate(([after, hold, early]) => {
   window.__held = null
   const block = () => { const from = Date.now(); while (Date.now() - from < hold); window.__held = [from, from + hold] }
-  if (early) setTimeout(block)
-  else document.addEventListener('scroll', () => setTimeout(block, after), { capture: true, once: true })
+  // 上一次沒捲到的話監聽還掛著,這一次會連卡兩段,量到的是手勢早就結束的後面那段
+  window.__heldWait?.abort()
+  if (early) return void setTimeout(block)
+  window.__heldWait = new AbortController()
+  document.addEventListener('scroll', () => setTimeout(block, after), { capture: true, once: true, signal: window.__heldWait.signal })
 }, [after, hold, early])
