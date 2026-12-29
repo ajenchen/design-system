@@ -2044,10 +2044,14 @@ const topMost = async (page, name) => {
 }
 /**
  * 要按的那一個被別的東西擋住 = 使用者也按不到 → 這一列紅,寫明被什麼擋;不讓例外把整片中斷(後面的列與弄壞都沒跑)。
- * 只接這一種:找不到、還在動、頁面例外等照舊丟出去(量具失效,不得讀成產品紅)。所有列都經過這裡,列裡直接 `.click()` 就好。
+ * 只接這一種:逾時、而且最後一次試的時候還是被擋住。找不到、停用、還在動、頁面例外,以及先被擋、後來變成這些的,照舊丟出去(量具失效,不得讀成產品紅)。
+ * 所有列都經過這裡,列裡直接 `.click()` 就好。
  */
 const blockedIsRed = (row) => ({ ...row, run: (at) => row.run(at).catch((error) => {
-  const said = String(error?.message).replace(/\x1b\[\d+m/g, ''), by = [...said.matchAll(/- (<.*) intercepts pointer events/g)].at(-1)?.[1]
+  const said = String(error?.message).replace(/\x1b\[\d+m/g, '')
+  // 呼叫紀錄一行一件事;去掉每次重試都有的過程行,剩下的最後一行 = 最後停在哪。清單外的新寫法會被當成原因、照舊丟出去
+  const why = said.split('Call log:')[1]?.split('\n').map((line) => line.trim().replace(/^-\s*(\d+ × )?/, '')).filter((line) => line && !/^(retrying |waiting \d+ms|waiting for element to be visible|scrolling into view|done scrolling|attempting |locator resolved to |waiting for (locator|getBy)|element is visible, enabled and stable$)/.test(line)).at(-1)
+  const by = error?.name === 'TimeoutError' && /^(<.*) intercepts pointer events$/.exec(why ?? '')?.[1]
   if (!by) throw error
   return [false, `按不到 ${/waiting for (.*)/.exec(said)?.[1] ?? '要按的那一個'}:被 ${by.slice(0, 160)} 擋住`]
 }) })
