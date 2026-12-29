@@ -16,6 +16,7 @@ import { useFocusableDisabled } from "@/design-system/lib/focusable-disabled"
 import { isCut, useTruncated } from "@/design-system/hooks/use-truncated"
 import { named } from "@/design-system/lib/named-component"
 import { watchChildSizes } from "@/design-system/lib/watch-child-sizes"
+import { hasSlotContent } from "@/design-system/lib/slot-content"
 import { whenLaidOut } from "@/design-system/lib/when-laid-out"
 import { fieldRowPaddingY } from "@/design-system/components/Field/field-wrapper"
 import { ICON_SIZE, type RowSize } from "@/design-system/tokens/uiSize/icon-size"
@@ -688,9 +689,9 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
     // (truncated-text.spec.md「何時不用」(a):本 primitive 不處理多行)。
     // 名字後面 / 行尾(row-suffix.spec.md「列後面的東西:三個位置」):那一行有東西才把那一行包成橫排 ——
     // 沒用到的列 DOM 與修前相同。包 / 不包切換時字的 span 會重新掛載,所以量截斷的訂閱跟著這兩個旗標重綁(deps)。
-    const hasLabelEnd = labelEndContent != null && labelEndContent !== false
-    const hasLabelLineEnd = labelLineEndContent != null && labelLineEndContent !== false
-    const hasDescriptionLineEnd = descriptionLineEndContent != null && descriptionLineEndContent !== false
+    const hasLabelEnd = hasSlotContent(labelEndContent)
+    const hasLabelLineEnd = hasSlotContent(labelLineEndContent)
+    const hasDescriptionLineEnd = hasSlotContent(descriptionLineEndContent)
     const labelLine = hasLabelEnd || hasLabelLineEnd
     const descriptionLine = hasDescriptionLineEnd
     // 行尾與字的最小距離:那一行的 gap-2 已給 8,再補「列的右內距 − 8」(同列尾的 rowEndSuffixStyle;不傳 = 只有 8)
@@ -923,43 +924,11 @@ export interface ItemAvatarProps extends Omit<AvatarProps, "size"> {
   size?: RowSize
 }
 
-/** 往後找同一列的 `<ItemContent>`(`data-item-text`),讀出它的字是快速找還是閱讀;找不到 = 快速找 */
-function siblingTextKind(prefix: HTMLElement | null): RowTextKind {
-  for (let el = prefix?.nextElementSibling; el; el = el.nextElementSibling) {
-    const kind = el.getAttribute("data-item-text")
-    if (kind === "reading" || kind === "scanning") return kind
-  }
-  return "scanning"
-}
-
-/**
- * 同一列後面有 `<ItemContent>`(`data-item-text`)而且它沒有說明(`data-item-desc`,見 ItemContent)。
- * 後面不是 ItemContent 的(例:產品在格子裡手寫的兩行字)讀不到有沒有說明 → false,不碰那一列。
- * DataTable 的 `DataTableCellContent` 用 ItemContent 畫兩行字(2026-12-10 BL-409),讀得到;它的頭像只在有說明時才是大頭像,不會走到這裡。
- */
-function siblingContentWithoutDescription(prefix: HTMLElement | null): boolean {
-  for (let el = prefix?.nextElementSibling; el; el = el.nextElementSibling) {
-    if (el.hasAttribute("data-item-text")) return !el.hasAttribute("data-item-desc")
-  }
-  return false
-}
-
-/**
- * 同一列排在後面的 `<ItemContent>` 有說明時,回它、它的說明字級(`data-item-desc` = `--item-prefix-block-<字級>` 那一條)與排在它後面的列尾;
- * 沒有說明或後面不是 ItemContent → null。給 ItemAvatar 換欄後比兩行字高那一題用(下方)。
- */
-function describedSiblings(prefix: HTMLElement | null): { content: HTMLElement; kind: string; suffix: HTMLElement | null } | null {
-  for (let el = prefix?.nextElementSibling; el; el = el.nextElementSibling) {
-    if (!el.hasAttribute("data-item-text")) continue
-    const kind = el.getAttribute("data-item-desc")
-    if (!kind || !(el instanceof HTMLElement)) return null
-    let suffix: HTMLElement | null = null
-    for (let next = el.nextElementSibling; next; next = next.nextElementSibling) {
-      if (next instanceof HTMLElement && next.getAttribute("data-item-slot") === "row-end") { suffix = next; break }
-    }
-    return { content: el, kind, suffix }
-  }
-  return null
+/** 往後找同一列裡第一個符合的兄弟(ItemAvatar 找 `<ItemContent>`、再從它往後找列尾);沒有 = null */
+function siblingAfter(from: HTMLElement | null, selector: string): HTMLElement | null {
+  let el = from?.nextElementSibling
+  while (el && !el.matches(selector)) el = el.nextElementSibling
+  return (el ?? null) as HTMLElement | null
 }
 
 type TallWrite = { prefix: HTMLElement; content: HTMLElement; suffix: HTMLElement | null }
@@ -1001,28 +970,33 @@ export const ItemAvatar = /* @__PURE__ */ named("ItemAvatar", /* @__PURE__ */ Re
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 依賴刻意留空:讀的是兄弟元素的 DOM 屬性,不是本元件的 props / state(2026-12-10 新增)
     useLayoutEffect(() => {
       const prefix = prefixRef.current
+      // 同一列的 `<ItemContent>`(`data-item-text`):它的字是快速找還是閱讀(找不到 = 快速找)、有沒有說明(`data-item-desc` = `--item-prefix-block-<字級>` 那一條)。
+      // 後面不是 ItemContent 的(例:產品在格子裡手寫的兩行字)讀不到有沒有說明 → 不碰那一列。
+      // DataTable 的 `DataTableCellContent` 用 ItemContent 畫兩行字(2026-12-10 BL-409),讀得到;它的頭像只在有說明時才是大頭像,不會走到「沒有說明」那一條。
+      const content = mode === "block" ? siblingAfter(prefix, "[data-item-text]") : null
+      const descKind = content?.dataset.itemDesc
       if (mode === "block") {
-        const kind = siblingTextKind(prefix)
+        const kind = (content?.dataset.itemText ?? "scanning") as RowTextKind
         if (kind !== text) setText(kind)
       }
       const row = prefix?.parentElement ?? null
       // 列自己已經寫了這個變數(例:MenuItem 的列)→ 不碰
       const ownedByRow = !!row && row !== rowMinRef.current && row.style.getPropertyValue("--item-row-min-h") !== ""
-      if (mode === "block" && row && !ownedByRow && siblingContentWithoutDescription(prefix)) {
+      if (content && row && !ownedByRow && descKind === undefined) {
         row.style.setProperty("--item-row-min-h", `${px}px`)
         rowMinRef.current = row
       } else if (rowMinRef.current) {
         rowMinRef.current.style.removeProperty("--item-row-min-h")
         rowMinRef.current = null
       }
-      const described = mode === "block" && sizeOverride != null && prefix ? describedSiblings(prefix) : null
+      const described = content && sizeOverride != null && descKind ? { content, suffix: siblingAfter(content, '[data-item-slot="row-end"]') } : null
       const written = tallRef.current
       if (written && (!described || written.content !== described.content || written.suffix !== described.suffix)) {
         clearTallWrite(written)
         tallRef.current = null
       }
       if (described && prefix) {
-        const box = `max(var(--item-prefix-block-${described.kind}), ${px}px)`
+        const box = `max(var(--item-prefix-block-${descKind}), ${px}px)`
         prefix.style.height = box
         described.content.style.minHeight = `${px}px`
         described.content.style.justifyContent = "center"
@@ -1154,16 +1128,14 @@ export const ItemInlineActionButton = React.forwardRef<
         // 依 focus-canonical「同一個底層元件被另一個元件放進貼邊位置,往內由那個外層元件承擔」,
         // 往內的 class 搬到 `tag.tsx` TagDismiss,不由 primitive 整個翻內。
         "group/action relative grid place-content-center shrink-0",
-        disabled ? "cursor-not-allowed" : "cursor-pointer",
         // 弱化 icon hover 階梯 SSOT(2026-07-30 user 拍板):fg-muted(neutral-7)→ 一階 fg-secondary
         // (neutral-8),不跳到 foreground(neutral-9)。inline-action.spec.md「Icon 色彩」+
         // tokens/color/semantic.css:53 為 rule owner。
         // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」)
-        disabled ? "text-fg-disabled" : "text-fg-muted hover:text-fg-secondary active:text-fg-secondary",
         // 自己開的浮層開著 = 維持滑過的字色(inline-action.spec.md「Overlay trigger canonical」)。判準同 REVEAL_WHILE_POPUP_OPEN(本檔):
         // 有 aria-haspopup 而且 aria-expanded="true";就地展開(Collapsible、樹與表格的展開箭頭)只寫 aria-expanded,不中。
         // `:where()` 讓它不比滑過那一條重:呼叫端把字色釘住的(例 SidebarMenuAction 當前項旁那顆釘 foreground)照舊釘住
-        !disabled && "[&:where([aria-haspopup][aria-expanded=true])]:text-fg-secondary",
+        disabled ? "cursor-not-allowed text-fg-disabled" : "cursor-pointer text-fg-muted hover:text-fg-secondary active:text-fg-secondary [&:where([aria-haspopup][aria-expanded=true])]:text-fg-secondary",
         // HoverCard 不寫 aria-haspopup:呼叫端宣告 overlayTrigger 才認 data-state
         overlayTrigger && "data-[state=open]:text-fg-secondary",
         // 2026-09-07:刪掉本地 「focus-visible:outline-2」 + 「outline-ring」 —— 與全域

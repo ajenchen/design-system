@@ -140,7 +140,6 @@ export function useControlCharCount({ enabled, value, maxLength, controlId, disa
   const fieldCtx = useFieldContext()
   const register = fieldCtx?.registerControlCount
   const autoId = React.useId()
-  const standaloneId = `${autoId}-count`
   // 播報只在焦點還在這個輸入元素上時念,FieldCount 以 id 找它(field-controls.spec.md「字數計數」讀屏)。
   // 不在 Field 裡、使用端也沒給 id 時沒有 id 可找 → 開了計數就自動給一個,否則單獨用的計數永遠不念;沒開計數照舊不給,DOM 不變。
   const resolvedControlId = controlId ?? (enabled ? `${autoId}-control` : undefined)
@@ -156,10 +155,12 @@ export function useControlCharCount({ enabled, value, maxLength, controlId, disa
     register(countValue)
     return () => register(null)
   }, [register, countValue])
-  if (!countValue) return { countId: undefined, controlId: resolvedControlId, standalone: null }
-  return register && fieldCtx
-    ? { countId: fieldCtx.countId, controlId: resolvedControlId, standalone: null }
-    : { countId: standaloneId, controlId: resolvedControlId, standalone: countValue }
+  // 在 Field 裡由 Field 畫(用它的 countId);單獨用才自己畫
+  return {
+    countId: countValue ? (register ? fieldCtx?.countId : `${autoId}-count`) : undefined,
+    controlId: resolvedControlId,
+    standalone: register ? null : countValue,
+  }
 }
 
 /** 上限 = 原生 `maxLength`,大於 0 才算(計數與超過上限共用這一個判斷) */
@@ -189,7 +190,8 @@ export function useControlOverLimit({ count, maxLength, editable, controlRef }: 
   const [shown, setShown] = React.useState(false)
   // 錯誤那一行的字:I18nProvider `field.overLimitError` → DS 預設(BL-087)
   const countLabels = useI18nLabels('field', FIELD_COUNT_DEFAULT_LABELS)
-  const errorText = shown && over > 0 ? overLimitErrorText(over, countLabels) : null
+  const submitMarker = over > 0 ? overLimitErrorText(over, countLabels) : undefined
+  const errorText = shown && submitMarker != null ? submitMarker : null
   const register = fieldCtx?.registerControlError
   const standaloneErrorId = `${React.useId()}-over-limit`
   // 這一行的 id:Field 裡 = Field 的 errorId(那一行由 Field 畫;使用端的字勝出時同一個 id 指的是使用端那行),單獨用 = 自己那行
@@ -234,7 +236,7 @@ export function useControlOverLimit({ count, maxLength, editable, controlRef }: 
     errorText,
     errorLineId,
     standaloneError: !register && errorText != null ? { id: standaloneErrorId, text: errorText } : null,
-    submitMarker: over > 0 ? overLimitErrorText(over, countLabels) : undefined,
+    submitMarker,
     onBlur,
     onChange,
   }

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
@@ -170,7 +171,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           aria-hidden
         />
       </ItemPrefix>
-    ) : startContent != null && startContent !== false && resolvedMode !== 'edit' ? (
+    ) : hasSlotContent(startContent) && !isEditable ? (
       <ItemPrefix data-field-start-content="" className={resolvedMode === 'disabled' ? 'text-fg-disabled' : undefined}>{startContent}</ItemPrefix>
     ) : null
 
@@ -266,10 +267,10 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         ) : endSlot && isEditable ? (
           // endSlot escape hatch:consumer 自控右側 slot(如 DropdownMenuTrigger asChild wrap)。
           // 包 RowSizeProvider:slot 裡的 ItemInlineActionButton / ItemInlineAction 尺寸跟欄位(不讓使用端傳 size;Provider 不畫 DOM,gap-2 照舊作用在 slot 的子元素)
-          <RowSizeProvider value={size ?? 'md'}>{endSlot}</RowSizeProvider>
+          <RowSizeProvider value={size}>{endSlot}</RowSizeProvider>
         ) : null}
         {/* 一顆或多顆;畫過就一直掛著(不畫時傳 undefined),按鈕隨動作消失時才交得了焦點 */}
-        {everEnds && <FieldEndActions action={isEditable && !loading && !endSlot ? endAction : undefined} size={size ?? 'md'} inputRef={innerRef} />}
+        {everEnds && <FieldEndActions action={isEditable && !loading && !endSlot ? endAction : undefined} size={size} inputRef={innerRef} />}
       </div>
     )
     // 單獨用時的那一層:寬度跟框同一套 —— fill 撐滿 / 數字 = 固定寬 / hug 跟框一起縮到內容寬

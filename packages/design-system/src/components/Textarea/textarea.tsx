@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import { fieldDefaultChromeCompounds, nakedCellViewBorderY, ReadonlyFormValue } from '@/design-system/components/Field/field-wrapper'
@@ -223,7 +224,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
     const isEditable = resolvedMode === 'edit'
     // 值、錯誤、字數計數與超過上限、輸入元素要掛的屬性:跟 Input 同一份(Field/text-control.tsx)
-    const { inputId, displayValue, displayOnly, shell, emptyDisplay, error, ariaDescribedBy, text, before, after, withStandaloneLines } = useTextControl({
+    const { displayValue, displayOnly, shell, emptyDisplay, error, ariaDescribedBy, text, before, after, withStandaloneLines } = useTextControl({
       ref, mode: resolvedMode, variant, error: errorProp, id: idProp, value, defaultValue: defaultValue ?? '', maxLength, showCount, allowOverLimit, showPlaceholderWhenDisabled,
       describedBy: ariaDescribedByProp, errorMessageId: ariaErrorMessageProp, onBlur: onBlurProp, props,
     })
@@ -236,14 +237,14 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
 
     if (displayOnly) {
       // 前置節點(@internal startContent):一列 = 節點 + 字,字換行在節點右邊;截斷行數(className)改套在字那一層
-      const lead = startContent != null && startContent !== false
+      const lead = hasSlotContent(startContent)
       const shown = displayValue ?? emptyDisplay
       return (
         <div
           aria-describedby={ariaDescribedBy}
           {...shell}
           className={cn(
-            textareaVariants({ mode: resolvedMode, variant: variant, size }),
+            textareaVariants({ mode: resolvedMode, variant, size }),
             lead ? 'flex items-start gap-2' : 'whitespace-pre-wrap break-words',
             displayValue == null && fieldEmptyColorClass(resolvedMode),
             !lead && className,
@@ -263,20 +264,15 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     // autoSize:`field-sizing: content` 讓 textarea 長到內容高度(Chrome 123+ / FF 122+ / Safari 17+)。
     // rows 是舊瀏覽器 fallback——沿用 cell 既有的換行 + 折行估算,別讓不支援的環境退回單行。
     const autoSizeMaxRows = typeof autoSize === 'object' ? autoSize.maxRows : undefined
-    const autoSizeRows = () => {
-      const newlineRows = (text.match(/\n/g) || []).length + 1
-      const wrapRows = Math.ceil(text.length / 40)
-      return Math.min(autoSizeMaxRows ?? 10, Math.max(1, newlineRows, wrapRows))
-    }
-    const rows = rowsProp ?? (autoSize ? autoSizeRows() : 3)
+    const rows = rowsProp ?? (autoSize ? Math.min(autoSizeMaxRows ?? 10, Math.max(text.split('\n').length, Math.ceil(text.length / 40))) : 3)
     // 行數換成框高 = N 行 + 上下內距 + 上下兩條框(框寬讀 --field-border-width;2026-11-25 前寫死 + 2px,值不變)。autoSize 的上限與撐滿的下限共用
     const rowsHeight = (n: number) => `calc(${n} * 1lh + 2 * var(--field-control-py-${size}) + 2 * var(--field-border-width))`
     const autoSizeStyle: React.CSSProperties | undefined = autoSize
       ? ({
         // any-allow: CSS `field-sizing` 尚未進 TypeScript lib.dom,narrow 到 CSSProperties 仍需 cast
         fieldSizing: 'content',
-        ...(autoSizeMaxRows === undefined ? {} : { maxHeight: rowsHeight(autoSizeMaxRows) }),
-        ...(rowsProp === undefined ? {} : { '--textarea-min-height': rowsHeight(rowsProp) }),
+        ...(autoSizeMaxRows !== undefined && { maxHeight: rowsHeight(autoSizeMaxRows) }),
+        ...(rowsProp !== undefined && { '--textarea-min-height': rowsHeight(rowsProp) }),
       } as React.CSSProperties)
       : undefined
     // 撐滿:框最矮 = rows 行(欄變矮時縮到這裡就停,再矮由外層捲)

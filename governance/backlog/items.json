@@ -17913,7 +17913,7 @@
             },
             {
               "at": "packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx:918",
-              "anchor": "function siblingTextKind("
+              "anchor": "const kind = (content?.dataset.itemText ??"
             }
           ],
           "review": {

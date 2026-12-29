@@ -329,7 +329,7 @@ const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels })
       onChange(clamped)
       setDraft(`${clamped}%`)
     } else {
-      setDraft(`${value}%`)
+      setDraft(shown)
     }
   }
 
@@ -531,14 +531,12 @@ const Toolbar: React.FC<ToolbarProps> = ({
       // InfoPanel header(px-loose@lg=24)與其 body(px-loose@page=16)左緣不對齊(圖二 bug)。移除 lock
       // → header + body 全繼承 page density,左緣對齊;FileViewer 全 surface 同一密度(non-special)。
       // @header-bg-owner: FileViewer 外層是透明的全螢幕浮層(看得到底下的 backdrop),這一列 chrome 本身就是 raised 那一層,不是坐在別人的面上
-      className={cn(
-        // Chrome layer — `bg-surface-raised` 對齊 token semantic「遮蓋型浮層必須不透明」。
-        // FileViewer 整體是 overlay,chrome 屬其 raised surface(同 DropdownMenuContent line 244)。
-        // 不用 bg-surface(dark = white α8 半透明,outer 透明時失去 backdrop 洗白)。
-        // 不用 bg-canvas(那是「頁面最底層」semantic,chrome 不是 page)。
-        // ChromeHeader 自帶 flex/items-center/gap-2/shrink-0/h-chrome-header-height/border-b/pt-px/px-loose
-        'bg-surface-raised',
-      )}
+      // Chrome layer — `bg-surface-raised` 對齊 token semantic「遮蓋型浮層必須不透明」。
+      // FileViewer 整體是 overlay,chrome 屬其 raised surface(同 DropdownMenuContent line 244)。
+      // 不用 bg-surface(dark = white α8 半透明,outer 透明時失去 backdrop 洗白)。
+      // 不用 bg-canvas(那是「頁面最底層」semantic,chrome 不是 page)。
+      // ChromeHeader 自帶 flex/items-center/gap-2/shrink-0/h-chrome-header-height/border-b/pt-px/px-loose
+      className="bg-surface-raised"
     >
       {/* 檔名(左,佔據可用寬度,ellipsis)—— file-type icon 代表檔名的意象(這是什麼檔;跟底部縮圖、看不到內容時同一份對照),
           對齊 item-anatomy.spec.md「Icon 色彩原則」(icon 代表內容 = 與 label 同色):icon 走 text-foreground
@@ -637,11 +635,8 @@ const InfoPanel = React.memo(function InfoPanel({
 
   return (
     <aside
-      className={cn(
-        // Chrome — bg-surface-raised 同 Toolbar / Filmstrip(token semantic「遮蓋型浮層」)
-        'w-80 shrink-0 flex flex-col bg-surface-raised border-l border-divider',
-        'h-full',
-      )}
+      // Chrome — bg-surface-raised 同 Toolbar / Filmstrip(token semantic「遮蓋型浮層」)
+      className="w-80 shrink-0 flex flex-col bg-surface-raised border-l border-divider h-full"
       aria-label={labels.detailPanel}
     >
       {/* Panel header — 與 Toolbar 同 ChromeHeader,繼承 page density(2026-06-15:移除 lockDensity,
@@ -670,10 +665,7 @@ const InfoPanel = React.memo(function InfoPanel({
           user 2026-11-06 #18「照你建議」= 乙)。區塊感夠(兩塊各有標題)→ 不畫線;只有 loose 時「檔案資訊」標題離上一塊(16)
           比離自己的清單還近,看起來黏在上面那塊。 */}
       <ScrollArea className="flex-1 min-h-0" data-file-scroll="">
-        <div data-layout-body="fill" className={cn(
-          'flex flex-col gap-[calc(var(--layout-space-loose)*2)]',
-          'px-[var(--layout-space-loose)]',
-        )}>
+        <div data-layout-body="fill" className="flex flex-col gap-[calc(var(--layout-space-loose)*2)] px-[var(--layout-space-loose)]">
         {/* 說明 — 用 DS Field + FieldLabel + Textarea(2026-04-20 B12 決策:
             FileViewer 一律消費 DS Field 家族,不手刻 `<span>label` + raw control) */}
         <Field>
@@ -768,29 +760,21 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
 
   return (
     <div
-      className={cn(
-        // Chrome — bg-surface-raised 同 Toolbar / InfoPanel(token semantic「遮蓋型浮層」)
-        'relative shrink-0 h-24 bg-surface-raised border-t border-divider',
-        // 補 pt-px:置中格 = 96 − 上框線 1 − 1 = 94(偶數),64 的縮圖上緣落在整數像素(17)。不補時置中格 95、上緣 16.5 ——
-        // 影像縮圖 Chrome 吸到整數看不出差,非影像縮圖(圖示 + 副檔名)的內容比框高 1px(BL-647 實量)。置中格取偶數同 chrome-header.tsx(BL-634);
-        // 頁首補在框線對面,這裡補在同一邊、縮圖框留在改前畫出來的位置(file-viewer.spec.md「Filmstrip 規則」:以看得到的區域置中、取偶數)
-        'pt-px',
-        // 左右 loose 不放這一層:捲動區、箭頭(left-0 / right-0)與淡出遮罩都要貼縮圖列左右邊,loose 放進捲動內容(下面的內層群組),
-        // 縮圖捲到一半時一路到邊才被切,捲到最左 / 最右才露出 loose(scroll-area.spec.md「捲動區撐到邊界」,BL-632)
-        'flex items-center',
-      )}
+      // Chrome — bg-surface-raised 同 Toolbar / InfoPanel(token semantic「遮蓋型浮層」)
+      // 補 pt-px:置中格 = 96 − 上框線 1 − 1 = 94(偶數),64 的縮圖上緣落在整數像素(17)。不補時置中格 95、上緣 16.5 ——
+      // 影像縮圖 Chrome 吸到整數看不出差,非影像縮圖(圖示 + 副檔名)的內容比框高 1px(BL-647 實量)。置中格取偶數同 chrome-header.tsx(BL-634);
+      // 頁首補在框線對面,這裡補在同一邊、縮圖框留在改前畫出來的位置(file-viewer.spec.md「Filmstrip 規則」:以看得到的區域置中、取偶數)
+      // 左右 loose 不放這一層:捲動區、箭頭(left-0 / right-0)與淡出遮罩都要貼縮圖列左右邊,loose 放進捲動內容(下面的內層群組),
+      // 縮圖捲到一半時一路到邊才被切,捲到最左 / 最右才露出 loose(scroll-area.spec.md「捲動區撐到邊界」,BL-632)
+      className="relative shrink-0 h-24 bg-surface-raised border-t border-divider pt-px flex items-center"
     >
       {canScroll && !atStart && (
         <OverflowScrollArrow direction="left" aria-label={labels.scrollLeft} onClick={() => scrollByPage('left')} />
       )}
       <div
         ref={scrollRef}
-        className={cn(
-          'flex items-center',
-          // 刻意隱藏 native scrollbar + 用 fade-mask(horizontal-overflow pattern)
-          '[scrollbar-width:none] overflow-x-auto overflow-y-hidden h-full py-2',
-          'w-full',
-        )}
+        // 刻意隱藏 native scrollbar + 用 fade-mask(horizontal-overflow pattern)
+        className="flex items-center [scrollbar-width:none] overflow-x-auto overflow-y-hidden h-full py-2 w-full"
         style={{
           maskImage,
           WebkitMaskImage: maskImage,
