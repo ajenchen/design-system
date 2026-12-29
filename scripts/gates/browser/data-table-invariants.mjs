@@ -248,8 +248,7 @@ async function recordSkeletonBandDom(storyLabel) {
   const short = Number((src.match(/const SKELETON_BAR_SHORT = ([\d.]+)/u) ?? [])[1])
   const geom = shell && short ? { sysW: Number(shell[2]) * 4, ratio: Number(shell[4]) / Number(shell[5]), short } : null
   const dom = await page.evaluate((geom) => {
-    const out = { bands: 0, svgs: [], lineTransforms: 0, transformed: [], movers: [], bars: 0, sysBars: 0, byAlign: {}, worstLeft: 0, worstWidth: 0, notes: [], cycles: 0, badCycle: [] }
-    const cycles = {}
+    const out = { bands: 0, keys: [], extra: [...document.querySelectorAll('[data-datatable-panel]')].filter((p) => p.querySelectorAll('[data-row-shell-band]').length > 1).length, svgs: [], lineTransforms: 0, transformed: [], movers: [], bars: 0, sysBars: 0, byAlign: {}, worstLeft: 0, worstWidth: 0, notes: [], cycles: 0, badCycle: [] }
     // 這條線在第 r 列有沒有畫色條:列中線那一點落在虛線的實段裡
     const drawn = (l, r, pitch) => {
       const s = getComputedStyle(l), dash = s.strokeDasharray.split(/[ ,]+/u).map(parseFloat), total = dash.reduce((a, b) => a + b, 0)
@@ -261,6 +260,7 @@ async function recordSkeletonBandDom(storyLabel) {
       out.bands++
       out.svgs.push(band.querySelectorAll('svg').length)
       const bandKey = band.getAttribute('data-row-shell-band')
+      out.keys.push(bandKey)
       const all = [...band.querySelectorAll('*')]
       out.transformed.push(all.filter((el) => getComputedStyle(el).transform !== 'none').length)
       out.movers.push(...all.filter((el) => getComputedStyle(el).translate !== 'none' || el.getAnimations().length).map((el) => `${bandKey}/${el.tagName}`))
@@ -290,14 +290,13 @@ async function recordSkeletonBandDom(storyLabel) {
           out.worstWidth = Math.max(out.worstWidth, Math.abs(sw - (sys ? geom.sysW : isShort ? less : full)))
         }
       })
-      // 載入中那一帶每列一樣長(一欄一條線);其餘各帶每列剛好一根,短的是哪幾列照列號對得上
-      const first = bandKey === 'after' ? Math.max(...[...panel.querySelectorAll('[data-index]')].map((r) => Number(r.dataset.index))) + 1 : 0
+      // 載入中那一塊每列一樣長(一欄一條線);捲動時的那一塊每列剛好一根、有長有短
       for (const [col, ls] of Object.entries(byCol)) {
         out.cycles++
         const all = ls.flatMap((l) => l.rows).sort().join('')
-        const shorts = ls.filter((l) => l.isShort).flatMap((l) => l.rows).map((r) => (r + first) % 7).sort().join('')
+        const shorts = ls.filter((l) => l.isShort).flatMap((l) => l.rows).sort().join('')
         if (all !== '0123456') out.badCycle.push(`${side} ${bandKey} 第 ${col} 欄每列不是剛好一根(${all})`)
-        if (bandKey === 'loading' ? shorts !== '' : !shorts || shorts !== (cycles[`${side}${col}`] ??= shorts)) out.badCycle.push(`${side} ${bandKey} 第 ${col} 欄短的列對不上(${shorts};別帶 ${cycles[`${side}${col}`]})`)
+        if (bandKey === 'loading' ? shorts !== '' : !shorts) out.badCycle.push(`${side} ${bandKey} 第 ${col} 欄長短不對(短的列:${shorts || '沒有'})`)
       }
     }
     return out
@@ -311,7 +310,9 @@ async function recordSkeletonBandDom(storyLabel) {
   record('S1', `${storyLabel}:骨架帶每根色條照所在群組的對齊落在欄裡(靠左 / 系統欄:左緣 = 欄左緣 + 格內距;置右:右緣 = 欄右緣 − 格內距;置中:中心 = 欄中心)、寬 = 規格的寬(差 ≤ 0.5px)`,
     !!geom && dom.bars > 0 && dom.notes.length === 0 && dom.worstLeft <= 0.5 && dom.worstWidth <= 0.5,
     `量到 ${dom.bars} 根(系統欄 ${dom.sysBars} 根;資料欄 ${JSON.stringify(dom.byAlign)})、對齊邊最大差 ${dom.worstLeft.toFixed(2)}px、寬最大差 ${dom.worstWidth.toFixed(2)}px${dom.notes.length ? ';' + dom.notes.slice(0, 3).join(';') : ''}`)
-  record('S1', `${storyLabel}:骨架帶每一欄每一列剛好一根色條,長短照列號、同一列在每一帶都一樣長`,
+  record('S1', `${storyLabel}:每個面板的捲動骨架只有黏在可視範圍的那一塊(under),沒有跟著內容捲的`,
+    dom.keys.length > 0 && dom.keys.every((k) => k === 'under' || k === 'loading') && dom.extra === 0, `[${dom.keys.join(',')}]`)
+  record('S1', `${storyLabel}:骨架帶每一欄每一列剛好一根色條,捲動時的有長有短`,
     dom.cycles > 0 && dom.badCycle.length === 0, `量到 ${dom.cycles} 欄次;${dom.badCycle.slice(0, 3).join(';')}`)
   return dom
 }
@@ -470,7 +471,7 @@ const firstHalf = async () => {
 //       置中 = 中心在欄中心;寬 = 規格的寬(系統欄固定寬、其餘 (欄寬 − 2 × 格內距) × 寬比);短的那幾條用 `SKELETON_BAR_SHORT`。
 //       位置裡隨格內距變的那一段是群組位移湊出來的(unmountedSkeletonStyle 裡的算式),算式或 token 改了沒跟上 → 紅。
 //       「群組的對齊 = 那一欄格子的對齊」不在這裡量(這裡沒有載入完的格子可比),由 I61 對載入完那一格量。
-//   (3) 每一欄的長短兩條線合起來,每一列剛好一根色條;同一列不論畫在哪一帶都一樣長(`after` 帶的起點會跟著掛載的列變,照列號對回 `under`)。
+//   (3) 每一欄的長短兩條線合起來,每一列剛好一根色條;捲動時的那一塊有長有短,載入中的那一塊每列一樣長;每個面板的捲動骨架剛好一塊。
 // 沒有骨架帶、或一根色條都沒量到 → 紅(量不到不算過)。
 
 // ── INVARIANT (5):No-resize column width ≥ meta.width ──
@@ -3886,7 +3887,7 @@ for (const [size, x] of [['sm', 32], ['md', 40], ['lg', 48]]) {
  * 量的是 `getBoundingClientRect().height`(不是 offsetHeight:後者取整會把 0.5px 的錯位抹成「已對齊」)。
  */
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--row-auto-height&viewMode=story`, '[data-datatable-panel="left"]')
-await recordSkeletonBandDom('可變列高範例(上、下兩帶,下帶的起點跟著掛載的列變)')
+await recordSkeletonBandDom('可變列高範例')
 const rowHeightReport = await page.evaluate(() => {
   // 掃**每一張**有三個區的表(第 3 個 pane 是非虛擬、第 4 個是虛擬 50 筆),不是只看第一張。
   // 單盒結構(2026-12-18 BL-673 起每一側一整塊面板):一張表 = 一個列容器 [data-datatable-rows],同一區 = 它底下那一側的面板;
