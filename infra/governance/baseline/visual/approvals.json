@@ -915,19 +915,19 @@
     },
     {
       "file": "sidebar-icon-collapse--dark.png",
-      "reviewedAfterSha256": "e5f9d7239a978694c8ac1dacb06da722530166bc7bddffc19459698ce2a4ffa9",
-      "reviewedBeforeSha256": "b9b201d0f0a0e66d60a7abf602fee49ebe0b95ffa8109235fbe49f10426f7596",
-      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
-      "approvedAt": "2026-12-28T14:52:16Z",
-      "attributionCause": "表格底色亮了一階,表格列上下差約 1 點。已發布的上一版就是這樣(原因:舊標準圖拍得比 0.1.0-beta.167 早;0.1.0-beta.167 與現在的元件拍出來逐點相同)"
+      "reviewedAfterSha256": "3c3a729f2c9d556a31a9edc8ee4be4a54c641d77a7201c90d98b35ab572e233f",
+      "reviewedBeforeSha256": "e5f9d7239a978694c8ac1dacb06da722530166bc7bddffc19459698ce2a4ffa9",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-29T11:21:01Z",
+      "attributionCause": "側邊欄「完整佈局」範例改版(5b148606f):導覽字改中文、收件匣多了未讀數、多了專案與收藏兩組;表格沒有變"
     },
     {
       "file": "sidebar-icon-collapse.png",
-      "reviewedAfterSha256": "3355e0fc0696041607b3fcdf0ed8ff41b7e17a6a04dd15f20c363f2dfb7881b1",
-      "reviewedBeforeSha256": "20e66fc75818a21f53fe84ba3fc0a1738bffa0fdb790d5e25432237f8c0b438e",
-      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
-      "approvedAt": "2026-12-28T14:52:16Z",
-      "attributionCause": "表格列上下差約 1 點。已發布的上一版就是這樣(原因:舊標準圖拍得比 0.1.0-beta.167 早;0.1.0-beta.167 與現在的元件拍出來逐點相同)"
+      "reviewedAfterSha256": "0ded3d0952dc236363c012313a2b430eacd5c6abe3d1ae5d2f2fffd5fbc100c2",
+      "reviewedBeforeSha256": "3355e0fc0696041607b3fcdf0ed8ff41b7e17a6a04dd15f20c363f2dfb7881b1",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-29T11:21:01Z",
+      "attributionCause": "側邊欄「完整佈局」範例改版(5b148606f):導覽字改中文、收件匣多了未讀數、多了專案與收藏兩組;表格沒有變"
     },
     {
       "file": "skeleton-document-loading.png",
