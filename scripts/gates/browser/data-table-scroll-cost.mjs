@@ -26,7 +26,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「移動的那一層是瀏覽器自己的一個圖層,不跟真列同一層。」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**直的那條浮動捲軸自己一個合成層**」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**捲動盒自己有不透明的純色底**(`data-table.css` `[data-datatable-hscroll]` 的 `background-color`;2026-12-23)」
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**外框那一圈自己一個合成層**」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**外框四條細邊各自一個合成層**」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**放不下的分頁列:捲動區與箭頭各自一層**」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「同一則從 Storybook 外殼裡看,一樣必須 0 筆」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Body overflow canonical(Dialog / Sheet 必用 ScrollArea) 「浮層(對話框、側板、小面板、選單、導覽卡)裡的 `ScrollArea` 一律自己一層(`will-change: scroll-position`);檢視器滿版、字是次像素,改給它自己的捲動區(資訊欄、看不到內容時的說明)跟面板同色的不透明底(`--surface-raised`),產品自己放進檢視器的捲動區不碰」

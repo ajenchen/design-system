@@ -447,8 +447,8 @@
 }
 .dtFrameEdge[data-edge='left'],
 .dtFrameEdge[data-edge='right'] {
-  top: calc(8px + var(--dt-edge));
-  bottom: calc(8px + var(--dt-edge));
+  top: calc(7px + var(--dt-edge)); /* 跟上、下兩條重疊 1px:剛好接齊的話,停在半個像素時接頭那一格會變淡。最底下先墊不透明的底,疊兩次不會變深 */
+  bottom: calc(7px + var(--dt-edge));
   width: 4px; /* 比線寬多留一點:分數倍率時裁切的邊才不會壓在線上 */
 }
 .dtFrameEdge[data-edge='left'] {
