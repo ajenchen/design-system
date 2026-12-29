@@ -70953,7 +70953,7 @@
       "id": "BL-1487",
       "oldIds": [],
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "done",
       "valueGate": "①",
       "title": "唯讀的文字框、多行文字、網址欄、人員欄停著鍵盤焦點時,值被程式清空,焦點掉到頁面最外層",
       "rootCause": "readonly-field-focus-stop-unmounts-when-empty",
@@ -70962,13 +70962,20 @@
         "component": "quality-regress"
       },
       "orderReason": "排 0.1.0-beta.168。①:規格 packages/design-system/src/components/Field/field-controls.spec.md「Tab 停得到、滑鼠點不變」:唯讀的欄位要停得到,值一清空,使用者就要從頁面開頭重走。別人改了資料、或按了別的動作把值清掉時會遇到",
-      "suggestion": "有值、沒有值共用同一個停得到的外框,只換裡面那一格,焦點就不會因為重掛而掉。先查這四種沒有值時本來該不該停得到,再改;單選那一種已照這個做法修好,在 F-locked-value-swap 補上這四種",
+      "suggestion": "停著焦點時值被清空,由畫「-」的那個外框接著焦點,到焦點離開為止;離開後照原本沒有停點。框在清空的當下就縮好,不等離開才縮",
       "evidence": [
         "2026-12-29 複查別的修正時量到:Input、Textarea、LinkInput、PeoplePicker 唯讀、焦點停在裡面,值由有變空,焦點就到 body。這幾種沒有值時,裡面那個停點本來就不在",
         "查過同族:單選換值時外框重掛是另一個原因,這一版另外修;BL-1079 講的是打字清空,BL-1278 是停用欄位的「+N」不見,都已做完",
-        "還沒對照 0.1.0-beta.167 量過"
+        "還沒對照 0.1.0-beta.167 量過",
+        "2026-12-29 做好:四種欄位共用 packages/design-system/src/components/Field/field-context.ts 的 useHeldStop;規格 packages/design-system/src/components/Field/field-controls.spec.md「停著焦點時值被清空 = 焦點不掉」",
+        "2026-12-29 第一次的做法被複查退回:離開時框才縮,下面的按鈕第一下按不到;切成編輯時提示字變「-」;網址欄清空後讀屏沒有名稱。換成現在的做法",
+        "2026-12-29 第二次退回:清空後讀屏少念說明、錯誤、必填,已接上",
+        "同一批也修好:多選的選人欄位唯讀時拿掉停著的那個人,焦點到剩下的人;清空又停著時改成停用,不再留停點",
+        "複查:沒參與的人,2026-12-29,前兩版退回、第三版起必修 0,最後一版與「改成停用」那一顆也看過:四種欄位清空後的名稱、說明、錯誤、必填都接上,972 格畫面與停點數跟改前相同;相關 77 條全綠,每個弄壞只紅該紅的列。沒跑整支焦點檢查與體積",
+        "檢查:scripts/gates/browser/escape-and-focus-contract-invariant.mjs 的 F-locked-value-swap"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1488",
@@ -71135,6 +71142,30 @@
       ],
       "verifiedAt": "c31c1d5e1",
       "droppedReason": "這一版已補上,沒有缺口了:DateGrid 使用指引寫明其他頁面要選日期用 DatePicker,CalendarDateNavigator 只用來切換行事曆看哪一天;範例也都改成日期選擇器裡的樣子。這句是 AI 照「產品不直接放 DateGrid」推的【AI 推導】,使用者沒有單獨說過。重開條件:有產品頁面真的需要一直顯示月曆"
+    },
+    {
+      "id": "BL-1496",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "valueGate": "①",
+      "title": "數字、單選、多選、日期、日期區間、時間欄位,唯讀停著鍵盤焦點時換成可編輯,焦點掉出欄位",
+      "rootCause": "readonly-to-edit-swaps-focus-stop",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.168。①:產品「工作項目詳情」的欄位照權限在唯讀與可編輯之間換;焦點剛好停在唯讀欄位上時換過去,鍵盤使用者要從頁面開頭重走。這是照那一頁的寫法對出來的,沒有在產品頁實際重現",
+      "suggestion": "文字、多行、連結、選人四種這一版已修好,其餘照同一個接法:packages/design-system/src/components/Field/field-context.ts 裡讓焦點跟到編輯停點的那一支",
+      "evidence": [
+        "2026-12-29 量:焦點停在唯讀欄位,換成可編輯,80 毫秒後看焦點在不在那個欄位。NumberInput、Select(一般、標籤、可搜尋、自己畫、標籤自己畫、值不在選項裡六種)、Combobox、DatePicker、日期區間、TimePicker,有值與先清空再換兩種都掉出去",
+        "這一版改這一族之前就這樣;沒有對 0.1.0-beta.167 量",
+        "查過同族:BL-1487 是值被清空時焦點掉走,這一件是換成可編輯時,停點換成另一個元素",
+        "做好:每一種欄位都接同一支,唯讀停著焦點時換成編輯,焦點到編輯的停點,清單不會自己打開。複查:沒參與的人,2026-12-29,必修 0;桌機與觸控都量,自動產生的編號沒有重複,伺服器端畫的也對得上;相關 77 條全綠,七個弄壞各只紅 F-locked-value-swap。沒跑整支焦點檢查、體積、Firefox、Safari",
+        "檢查:scripts/gates/browser/escape-and-focus-contract-invariant.mjs 的 F-locked-value-swap"
+      ],
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     }
   ],
   "nonTaskPrompts": [
