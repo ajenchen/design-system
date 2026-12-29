@@ -505,6 +505,5 @@ interface CalendarEvent {
 - `calendar-decision-ledger.spec.md`
 - `calendar-parts.spec.md`
 - `date-picker.spec.md`
-- `field-group.spec.md`
 - `header-canonical.spec.md`
 - `layoutSpace.spec.md`
