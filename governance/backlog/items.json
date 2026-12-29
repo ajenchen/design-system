@@ -70707,6 +70707,73 @@
         "2026-12-29 查過 styles/ 與 tokens/ 兩個資料夾裡其他的 `:has()`:一般模式沒有另一條這一版才加、又沒有限定主體的。強制換色模式有兩條沒有限定主體,那個模式沒有人量過。元件資料夾裡,頭像堆疊有三條的祖先那一段沒有限定主體:兩條 0.1.0-beta.167 就有,滑過移除鈕那一條是這一版加的,沒有單獨量過"
       ],
       "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1483",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "工具列收起時,「⋯」看不出裡面有正在套用的篩選或排序,要打開才知道",
+      "rootCause": "toolbar-overflow-trigger-hides-applied-state",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "orderReason": "排 0.1.0-beta.168(只記,這一版先不做,是 AI 的判斷,使用者沒有單獨說過這一件)。規格沒寫「⋯」要不要標示;桌機把視窗縮到最窄(500 寬)時,標準密度的兩則表格示範都不會收,篩選、排序照常在外面",
+      "suggestion": "先查三家以上怎麼標(同一顆「更多」裡有已套用的條件時),再決定標不標、怎麼標;這會多一個看得到的記號,做之前先給使用者看。定了寫進 patterns/action-bar/action-bar.spec.md 第七節「末端溢出的操作列」,所有會收合的工具列一起照做",
+      "evidence": [
+        "2026-12-29 打開「⋯」之後看得到:已套用的那一項圖示同按鈕的主色、右邊標「已套用」(packages/design-system/src/stories-helpers/scene/data-toolbar.tsx 的 ToolbarPanelItem);沒打開時,「⋯」的樣子與名稱跟沒套用時一樣",
+        "2026-12-29 量視窗寬 500(瀏覽器模擬):DataTable 批次操作示範標準密度全部攤開、寬鬆密度收 1 顆(欄位顯示);專案排程示範兩種密度都全部攤開。要更窄,篩選、排序才會收進去",
+        "重開條件:有產品的表格工具列在桌機寬度就會把篩選或排序收進「⋯」"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1484",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "表格示範的工具列放在約 337 以下的寬度時,全部收完仍放不下,主按鈕蓋到搜尋框右端",
+      "rootCause": "toolbar-floor-wider-than-very-narrow-container",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "orderReason": "排 0.1.0-beta.168(只記,這一版先不做,是 AI 的判斷,使用者沒有單獨說過這一件)。以桌機視窗最窄 500 為準,那個寬度兩種密度都放得下;會重疊的寬度只有手機才有。排這一條工具列的是示範用的零件,不隨套件出貨,產品用不到",
+      "suggestion": "要支援手機時,先定搜尋框在很窄時怎麼讓:自己佔一行,或收成一顆放大鏡,寫進 patterns/action-bar/action-bar.spec.md 第七節「搜尋框」。不要只把下限 160 調小,提示字會被切掉",
+      "evidence": [
+        "2026-12-29 量(瀏覽器模擬,視窗寬;重疊的寬度由「每窄 1 就少 1」推出來):批次操作示範標準密度 353 以下間距不到 16、約 337 以下重疊,寬鬆密度 381 以下間距不到 24、約 357 以下重疊;專案排程示範標準 325 與約 309、寬鬆 353 與約 329",
+        "根因:搜尋框下限 160,加主按鈕、「⋯」、間距與左右留白,比容器寬;工具列一律一行、不折行",
+        "頁面外框不會把主區壓到這麼窄:AppShell 的 mainMinWidth 是必填,主區始終保留這個寬(packages/design-system/src/components/AppShell/app-shell.tsx)。把同樣的工具列放進很窄的面板或卡片時才會在桌機碰到",
+        "檢查:scripts/gates/browser/action-bar-toolbar-invariant.mjs 對 500 以上判不凸出、一行、離搜尋框至少一個 loose;更窄而且收到底仍放不下時,只判全部收了、一行、主按鈕的字沒被切",
+        "重開條件:有產品要支援手機寬度,或把這種工具列放進比 340 窄的容器"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1485",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "30 列以內的表格一次捲到底時,有一格(約 17 毫秒)露出整塊白底,沒有骨架",
+      "rootCause": "short-table-has-no-scroll-backdrop",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.168(只記,這一版先不做,是 AI 的判斷,使用者沒有單獨說過這一件)。0.1.0-beta.167 就有,而且白得更高(223 對 195),不是這一版改壞的;只在很矮的視窗(高 420)量到,高 600 沒有;還沒有人在自己的電腦上確認看得到",
+      "suggestion": "先在真的電腦上確認看不看得到。看得到就讓短表捲動時也墊同一塊骨架底(現在只有啟用虛擬捲動的表才墊),一起量第一格畫面有沒有跳、每次重畫的花費;不做的話,在規格「零空白不變條件」寫明短表不在內",
+      "evidence": [
+        "2026-12-29 在產品裡量(正式建置,無頭瀏覽器、沒有顯示卡,量的是 2a57975e4):15 到 20 列、視窗高 420、一次捲到底,有一格整塊白,最高 195px;這一版先前的候選版張數與高度一樣;0.1.0-beta.167 最高 223px;視窗高 600 時沒有",
+        "規格兩句對不起來:packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md「零空白不變條件」寫任何一格都不能空;packages/design-system/src/components/DataTable/data-table.spec.md「虛擬捲動什麼時候啟用」是 30 列以內整張直接畫,這種表沒有骨架",
+        "原因是推的,沒有做對照:一次捲很遠時,瀏覽器先把畫面捲過去,那一段的內容還沒畫好,底下又沒有骨架",
+        "產品現在的表都不到 30 列,所以碰得到的正是這一種;捲動新做法對這些表沒有啟用,也幫不到",
+        "重開條件:有人在自己的電腦上看得到,或在 600 以上的視窗高量到"
+      ],
+      "verifiedAt": "c31c1d5e1"
     }
   ],
   "nonTaskPrompts": [
