@@ -1659,7 +1659,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
 
     // ── 列被刪掉時焦點去下一列(2026-09-29 待辦總帳 N46「刪除 / 消失後焦點去下一項」)──
     // consumer 從資料裡拿掉這個節點時,焦點若在這一列或它的按鈕上,搬到**下一列**;沒有下一列 → **上一列**(上一列可能就是父節點);刪到一個不剩 → **樹本身**(2026-12-23;修前掉到 body)。
-    // 落點順序 = 全 DS 共用的 `removalRelayTarget`(下一個 → 上一個 → 退路)。用 layout effect 的 cleanup:它在 React 把這棵子樹從 DOM
+    // 落點順序 = 全 DS 共用的 `removalRelayTarget`(順序寫在那裡)。用 layout effect 的 cleanup:它在 React 把這棵子樹從 DOM
     // 拆掉之前跑,鄰列都還在、焦點還在列上;passive effect 的 cleanup 跑的時候節點已不在 DOM、焦點早掉到 body。真正搬焦點放到 microtask
     //(commit 同步結束之後):那時列真的不在 DOM 了才搬 —— StrictMode 開發模式會多跑一次 cleanup 再 re-mount,那一次列還在,不搬。
     // 收合中的分支(Collapsible 關閉動畫結束後才卸載、期間 data-state="closed")不算候選:整段子樹都在拆,落點是收合的那個父節點。

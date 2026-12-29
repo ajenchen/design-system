@@ -479,7 +479,7 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 // 為什麼在 class 層拿掉、不靠 CSS 先後:兩組同為 (0,3,0)(`.x[aria-disabled=true]:hover` vs `.y:is(:disabled,[data-disabled-focusable]):hover`),
 // 誰勝由產出順序決定 —— 2026-10-07 前只拿掉了不透明度,滑過 / 按住的填色釘子仍在,忙碌鈕與存檔後的送出鈕一滑過就變成互動色藍底配 25% 黑字
 // (獨立驗證抓到;Tailwind 4.2 實測:覆寫 `aria-disabled` 變體會把它註冊成新的靜態變體、整組從 aria-* 那一段搬到 data-* 之後產出,所以也不改 CSS)。
-// 擋觸發與 consumer handler 的取捨:`lib/focusable-disabled.ts` `blockActivation` / `stripActivationHandlers`。
+// 擋觸發與 consumer handler 的取捨:`lib/focusable-disabled.ts` `blockActivation` / `blockedProps`。
 /** 可聚焦的停用時拿掉 `aria-disabled:` 那一整組長相(含 `aria-pressed:aria-disabled:…` 這類疊在後面的),只剩原生停用那一組(見上方「長相」段)。 */
 const withoutAriaDisabledLook = (classes: string) => classes.split(/\s+/).filter((c) => !/(^|:)aria-disabled:/.test(c)).join(' ')
 

@@ -529,7 +529,7 @@ function measureHorizontal({ kinds, sabotage, fieldGap, list = false, only = nul
   const OPEN_MENU = '[role="menu"][data-state="open"]'
   const SUFFIX_BOX = '[class*="ml-auto"][class~="line-slot"]' // 列尾格 = 一行高格子(styles/base.css line-slot)+ ml-auto
   // 選單列的開關 → 它所在的後綴容器(MenuItem 標的 data-item-slot)。不用 sw.parentElement:停用的列,開關外面多一層只管變淡的 span
-  //(Menu/disabled-parts.tsx;2026-12-22 run 51036597044 量到那一層,它前面沒有兄弟元素 → 整支閘丟例外)
+  //(Menu/_disabled-parts.tsx;2026-12-22 run 51036597044 量到那一層,它前面沒有兄弟元素 → 整支閘丟例外)
   const menuSuffix = (sw) => sw.closest('[data-item-slot="row-end"], [data-item-slot="label-line-end"]')
   const menuSwitches = () => [...document.querySelectorAll(`${OPEN_MENU} [role="menuitemcheckbox"] button[role="switch"]`)].filter((sw) => {
     if (menuSuffix(sw)) return true

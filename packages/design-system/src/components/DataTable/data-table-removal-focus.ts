@@ -1,7 +1,8 @@
 /**
  * @internal — DataTable 內建的「焦點所在的列被移除後接力」(2026-11-29,待辦 BL-062)。不進 barrel(只有 data-table.tsx 消費)。
  *
- * 規則住 `ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」表格列那一列:下一列同一個控件 → 上一列同一個控件 → 表格本身,
+ * 規則住 `ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」表格列那一列:下一列同一個控件 → 上一列同一個控件 →
+ * (整份資料換了編號、原本的一列都不剩)新的同一個位置 → 表格本身,
  * 絕不落到 body。順序判斷不在這裡另寫:呼叫 `lib/collection-removal-focus.ts` 的 `removalRelayTarget`(公開做法 `focusAfterCollectionRemoval` 同一支)。
  * 本檔只回答表格特有的兩件事 ——「同一個控件」在別列是哪一顆、什麼時候算「被移除」。
  *

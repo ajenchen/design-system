@@ -571,7 +571,7 @@ function railScrollbarShown({ kind }) {
 /**
  * 頁面端(序列化傳入,不得引用外部變數):在單獨使用的細列放一個「會讓列鈕比細列寬」的東西,再量 R1–R4。stressor:
  *   skeleton —— 捲動區第一個 SidebarMenu 尾端放兩列 `SidebarMenuSkeleton showIcon` 的同幾何列
- *               (sidebar.tsx sidebarMenuSkeletonVariants:`flex items-start gap-2 px-[var(--layout-space-loose)]` + 圖示 `--item-icon-size` + 彈性文字條);
+ *               (sidebar.tsx `SidebarMenuSkeleton`:`flex items-start gap-2 px-[var(--layout-space-loose)]` + 圖示 `ICON_SIZE` + 彈性文字條);
  *   input    —— 捲動區尾端放 `SidebarInput` 的同幾何框(sidebar.tsx SidebarInput = Input `w-full`:fieldWrapperStyles 的 inline-flex 外框 +
  *               bareInputStyles 的 `flex-1 min-w-0` 原生 `<input>`;包一層兩側 loose 內距,同 2026-10-27 獨立審查的測試頁);
  *   action   —— 捲動區第一顆列鈕掛上「有列尾動作」時 SidebarMenuButton 給的右內距(inline paddingRight = loose + 動作寬 16 + gap-2;

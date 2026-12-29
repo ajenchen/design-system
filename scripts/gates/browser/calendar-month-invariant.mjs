@@ -3788,7 +3788,7 @@ const BLOCKS = {
       const dr = detail.getBoundingClientRect(), lr = list.getBoundingClientRect(), rr = row.getBoundingClientRect()
       return { gap: dr.left - lr.right, top: dr.top, bottom: dr.bottom, rowTop: rr.top, viewportH: document.documentElement.clientHeight, rowOpen: row.hasAttribute('data-detail-open') }
     }, { d: detailSel, s: listSel })
-    // 垂直:對齊那一列上緣;放不下時被推回視窗內、底留 collisionPadding 8(popover.spec.md / calendar.spec.md「放不下自動翻面」)—— 兩者之一
+    // 垂直:對齊那一列上緣;放不下時被推回視窗內、底留 collisionPadding 8(calendar.spec.md「事件詳情浮層」的「位置」→ elevation.spec.md「擺放」第 3 條)—— 兩者之一
     const vOk = l && (near(l.top, l.rowTop) || (l.top < l.rowTop && near(l.bottom, l.viewportH - 8)))
     check('DT-list', Boolean(l) && near(l.gap, 8) && vOk && l.rowOpen,
       l ? `詳情左緣 − 清單右緣 ${fmtPx(l.gap)}(規格 8)、詳情上緣 ${fmtPx(l.top)} / 那一列上緣 ${fmtPx(l.rowTop)}(放不下時底 ${fmtPx(l.bottom)} = 視窗 ${l.viewportH} − 8)、那一列${l.rowOpen ? '' : '沒有'}帶 data-detail-open` : '找不到清單 / 詳情 / 那一列')
