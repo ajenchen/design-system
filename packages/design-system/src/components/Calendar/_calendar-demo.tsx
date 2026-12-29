@@ -42,9 +42,9 @@ type CalendarDemoProps = Omit<CalendarProps, 'onDateClick' | 'onEventClick' | 'e
   /** 這一筆的詳情要哪幾個內建欄位(`eventDetail.fields`;沒傳 = 全部) */
   detailFields?: (event: CalendarEvent) => readonly CalendarEventDetailField[] | undefined
   readOnlyDates?: boolean
-  /** 新增的是什麼(對話框標題「新增{noun}」、欄位「{noun}名稱」、送出後「{noun}已新增」);預設「事件」 */
+  /** 新增的是什麼(工具列與「…」選單的新增鈕、對話框標題「新增{noun}」、欄位「{noun}名稱」、送出後「{noun}已新增」);預設「事件」,新增鈕用元件自己的字 */
   noun?: string
-  /** 介面換成別的語言時給整組字;給了就不看 `noun` */
+  /** 介面換成別的語言時給整組字;給了就不看 `noun` 的字(有給 `noun` 時,新增鈕照這一組的 `createTitle`) */
   words?: CalendarDemoWords
   /** 詳情的類別清單(`eventDetail.categories`;沒傳 = 詳情沒有「類別」欄) */
   categories?: readonly CalendarCategory[]
@@ -180,7 +180,7 @@ const demoWordsZh = (noun: string): CalendarDemoWords => ({
 
 /** 月曆 + 三個點擊目標的結果 + 這一則 story 自己的 Toaster(toast.spec.md「app-level-one」允許 Storybook 每個 story root 一個) */
 export function CalendarDemo({
-  events: initialEvents = [], readOnlyDates, noun = '事件', words = demoWordsZh(noun), today, categories, isEditable, detailFields, renderExtra, extraActions, onEventChange, portalContainer,
+  events: initialEvents = [], readOnlyDates, noun, words = demoWordsZh(noun ?? '事件'), today, categories, isEditable, detailFields, renderExtra, extraActions, onEventChange, portalContainer,
   hideCreate = false, createRef, productDetailFor, ...rest
 }: CalendarDemoProps) {
   const [events, setEvents] = React.useState<CalendarEvent[]>(initialEvents)
@@ -276,7 +276,7 @@ export function CalendarDemo({
   return (
     <>
       <Toaster />
-      <Calendar {...rest} today={today} events={events} {...dateProps} {...eventProps} {...createProps} />
+      <Calendar {...(noun ? { createLabel: words.createTitle } : null)} {...rest} today={today} events={events} {...dateProps} {...eventProps} {...createProps} />
       {productDetailFor && (
         // 產品的任務對話框 = 標準 DS Dialog:標題列放任務名稱、內文列出日期 / 負責人 / 狀態,不另設樣式(同工作區點任務開自己的任務對話框)。
         // 內容只有幾行、開著時高度不變 → hug;幾個欄位疊成一欄 → 預設 md(dialog.spec.md「高度軸」「寬度檔位」)

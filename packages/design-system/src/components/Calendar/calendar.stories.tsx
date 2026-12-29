@@ -853,7 +853,6 @@ function ProjectTasksCalendar({ filterPriority = 0 }: { filterPriority?: number 
       events={events}
       locale={LOCALE}
       noun="任務"
-      createLabel="新增任務"
       views={['week', 'month']}
       toolbar={
         <>
