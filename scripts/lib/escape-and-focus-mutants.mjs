@@ -777,8 +777,9 @@ export const MUTANTS = [
     file: 'lib/collection-removal-focus.ts',
     // Combobox「+N」浮出清單裡的 × 不在欄位的接力序上,一律交給退路(觸發區)—— 同一個根因連帶紅 B-overflow(焦點掉到 body,之後離開欄位 onBlur 不跑)
     // DataTable 內建清空落在表格本身也走這一支 → F-remove-table-empty 連帶紅;確認框清空那一下由「落點被重掛」的補救(rescue)接住,不連帶(2026-11-29 --only 實跑)
+    // F-remove-asked 不連帶:整列換了節點時照原本排第幾找,不再當成退路傳進來,由 renewed-chips-not-found 守
     // F-remove-direct 連帶:清空那一步沒有落點,停在表格裡看不見的捲動停點
-    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-remove-direct', 'F-remove-outside', 'F-remove-asked'],
+    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-remove-direct', 'F-remove-outside'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = next ?? prev'),
   },
   // ── 觸發鈕被捲走(2026-12-26,BL-1234)──
@@ -3274,7 +3275,7 @@ export const MUTANTS = [
     id: 'tab-removed-focus-not-relayed',
     what: '分頁被拿掉的那一刻不接焦點(從「✕」刪、或晚一點才拿掉 → 焦點掉到頁面本身,方向鍵沒反應、內容空白)',
     file: 'components/Tabs/tabs-disabled-fallback.ts',
-    expectRed: ['F-tab-removed'],
+    expectRed: ['F-tab-removed', 'F-renewed-list'],
     apply: (src) => replaceOnce(src, /\n +relayRemoved\(tab\)\n/, '\n'),
   },
   {

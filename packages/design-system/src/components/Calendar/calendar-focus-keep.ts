@@ -3,9 +3,9 @@
 // 規格:calendar.spec.md「A11y 預設」焦點那條;順序同 DateGrid(../DateGrid/date-grid.spec.md「顯示的月份被換掉時,焦點不掉出月曆」)。
 import * as React from 'react'
 import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
-import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
+import { focusableContainer } from '@/design-system/lib/collection-removal-focus'
 import { isFocusLost, relayRemovedFocus } from '@/design-system/lib/overlay-focus-return'
-import { agendaRowsAt, eventPieceIn, originSlotOf } from './calendar-detail-state'
+import { agendaRowsAt, agendaSpot, eventPieceIn, originSlotOf } from './calendar-detail-state'
 import { calendarTabStop } from './calendar-grid-helpers'
 
 /**
@@ -15,6 +15,7 @@ import { calendarTabStop } from './calendar-grid-helpers'
  */
 export function useCalendarFocusKeep({
   view,
+  period,
   gridRef,
   entryDayRef,
   entrySlotRef,
@@ -23,6 +24,8 @@ export function useCalendarFocusKeep({
 }: {
   /** 換檢視 = 整塊格子區換一個元素,要重新掛 */
   view: string
+  /** 議程此刻看的是哪一段日期 */
+  period: string
   gridRef: React.MutableRefObject<HTMLDivElement | null>
   entryDayRef: React.MutableRefObject<string | null>
   entrySlotRef: React.MutableRefObject<string | null>
@@ -48,7 +51,8 @@ export function useCalendarFocusKeep({
       ?? (slot ? slotAt(slot) ?? slotAt(`${stopIso}|${row}`) : null)
       ?? (day ? dayStopByIso(day) : null)
       ?? stop
-      ?? removalRelayTarget(agendaRows.rows, agendaRows.index, grid.querySelector<HTMLElement>('button[data-calendar-list-row]'))
+      ?? agendaSpot(grid, agendaRows, period)
+      ?? grid.querySelector<HTMLElement>('button[data-calendar-list-row]')
       ?? focusableContainer(grid)
   }
   const keep = () => {
@@ -73,7 +77,7 @@ export function useCalendarFocusKeep({
   return {
     onFocusCapture: (e: React.FocusEvent<HTMLElement>) => {
       const grid = gridRef.current
-      if (grid?.contains(e.target)) heldRef.current = { el: e.target, agendaRows: agendaRowsAt(grid, e.target), left: false }
+      if (grid?.contains(e.target)) heldRef.current = { el: e.target, agendaRows: agendaRowsAt(grid, e.target, period), left: false }
     },
     // 切到別的視窗也會收到 blur,那時 activeElement 還是它,焦點沒有離開
     onBlurCapture: (e: React.FocusEvent<HTMLElement>) => { if (heldRef.current && document.activeElement !== e.target) heldRef.current.left = true },

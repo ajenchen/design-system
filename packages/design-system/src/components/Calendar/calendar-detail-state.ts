@@ -3,7 +3,7 @@
 // 外殼與欄位在 ./calendar-event-detail.tsx;規格 calendar.spec.md「事件詳情浮層」。
 import * as React from 'react'
 import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
-import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
+import { removalRelayTarget, renewedRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { calendarSlotKey, calendarTabStop } from './calendar-grid-helpers'
 import {
@@ -24,24 +24,30 @@ import { attrValue } from '@/design-system/lib/attr-value'
 /** 議程裡的列;「+N」清單的列在 Portal 裡,不在格子區底下 */
 const AGENDA_ROW = 'button[data-calendar-list-row]'
 
-/** 開的那一刻的議程列與它排第幾:關閉時那一列已卸載,DOM 裡找不到它原本的位置 */
-export const agendaRowsAt = (grid: HTMLElement | null, opener: HTMLElement) => {
-  const rows = Array.from(grid?.querySelectorAll<HTMLElement>(AGENDA_ROW) ?? [])
-  return { rows, index: rows.indexOf(opener) }
+const agendaRowsIn = (grid: HTMLElement | null) => Array.from(grid?.querySelectorAll<HTMLElement>(AGENDA_ROW) ?? [])
+
+/** 開的那一刻的議程列、它排第幾、看的是哪一段日期:關閉時那一列已卸載,DOM 裡找不到它原本的位置 */
+export const agendaRowsAt = (grid: HTMLElement | null, opener: HTMLElement, period: string) => {
+  const rows = agendaRowsIn(grid)
+  return { rows, index: rows.indexOf(opener), period }
 }
+
+/** 議程那一列不在了 → 下一列 → 上一列;原本的一列都不剩:同一段日期 = 事件整份換了編號 → 新的裡面同一個位置,換了日期 → 沒有落點(由呼叫端決定) */
+export const agendaSpot = (grid: HTMLElement | null, { rows, index, period }: ReturnType<typeof agendaRowsAt>, now: string) =>
+  removalRelayTarget(rows, index, null) ?? (period === now ? renewedRelayTarget(agendaRowsIn(grid), index) : null)
 
 /** 事件此刻在格子區裡可點的那一段 / 那一列 */
 export const eventPieceIn = (grid: HTMLElement | null, eventId: string) =>
   grid?.querySelector<HTMLElement>(`:is([data-calendar-tile], ${AGENDA_ROW})[data-calendar-event-id="${attrValue(eventId)}"]`) ?? null
 
 /** 詳情目標裡跟著「被點的那一個元素」走的部分:錨點、議程第幾列、在清單還是格陣(打開時與那個元素換新時各組一次) */
-const openerPart = (grid: HTMLElement | null, opener: HTMLElement, list: HTMLElement | null) =>
-  ({ opener, anchor: createDetailAnchor(opener, list), agendaRows: agendaRowsAt(grid, opener), host: list ? 'list' as const : 'grid' as const })
+const openerPart = (grid: HTMLElement | null, opener: HTMLElement, list: HTMLElement | null, period: string) =>
+  ({ opener, anchor: createDetailAnchor(opener, list), agendaRows: agendaRowsAt(grid, opener, period), host: list ? 'list' as const : 'grid' as const })
 
 /** 議程那一列不在了:下一列 → 上一列 → 議程本身(清空時;平常不可聚焦,只在這一下補 tabindex、離開就拿掉,同 DataTable 清空) */
-function agendaRelay(grid: HTMLElement | null, { rows, index }: ReturnType<typeof agendaRowsAt>): HTMLElement | null {
-  if (!grid || index < 0) return null
-  const target = removalRelayTarget(rows, index, grid)
+function agendaRelay(grid: HTMLElement | null, at: ReturnType<typeof agendaRowsAt>, period: string): HTMLElement | null {
+  if (!grid || at.index < 0) return null
+  const target = agendaSpot(grid, at, period) ?? grid
   if (target === grid) {
     grid.tabIndex = -1
     grid.addEventListener('blur', () => grid.removeAttribute('tabindex'), { once: true })
@@ -74,6 +80,7 @@ export function useCalendarEventDetail({
   isEditable,
   moreListDay,
   monthLayout,
+  period,
   gridRef,
   entryDayRef,
   entrySlotRef,
@@ -87,6 +94,8 @@ export function useCalendarEventDetail({
   moreListDay: string | null
   /** 事件版面(只當相依:週、量到的 k、語系變了,方塊重排或收進「+N」) */
   monthLayout: unknown
+  /** 議程此刻看的是哪一段日期 */
+  period: string
   gridRef: React.MutableRefObject<HTMLDivElement | null>
   /** 進格那一天(./calendar-month-keyboard.ts):從格陣開時焦點的後備日 */
   entryDayRef: React.MutableRefObject<string | null>
@@ -124,7 +133,7 @@ export function useCalendarEventDetail({
     const covers = anchor.getAttribute('data-calendar-covers')?.split(' ') ?? []
     const entry = entryDayRef.current
     const iso = list ? list.getAttribute('data-calendar-more-list') : (entry !== null && covers.includes(entry) ? entry : covers[0] ?? null)
-    setDetailTarget({ eventId: event.id, originIso: iso, originSlot: originSlotOf(anchor, list, entrySlotRef.current), ...openerPart(gridRef.current, anchor, list) })
+    setDetailTarget({ eventId: event.id, originIso: iso, originSlot: originSlotOf(anchor, list, entrySlotRef.current), ...openerPart(gridRef.current, anchor, list, period) })
   }
   const detailNormalized = detailTarget ? normalizedEvents.find((entry) => entry.event.id === detailTarget.eventId) ?? null : null
   // 時間欄的值依 start / end 字面 memo:同一筆沒改就是同一個陣列(InlineEdit 以參照比對草稿有沒有變,每次新陣列會被當成改過)
@@ -149,9 +158,9 @@ export function useCalendarEventDetail({
       : null
     const next = inList ?? eventPieceIn(gridRef.current, detailTarget.eventId)
     if (next) {
-      setDetailTarget({ ...detailTarget, ...openerPart(gridRef.current, next, next.closest<HTMLElement>('[data-calendar-more-list]')) })
+      setDetailTarget({ ...detailTarget, ...openerPart(gridRef.current, next, next.closest<HTMLElement>('[data-calendar-more-list]'), period) })
     }
-  }, [detailTarget, detailNormalized, moreListDay, monthLayout, gridRef])
+  }, [detailTarget, detailNormalized, moreListDay, monthLayout, period, gridRef])
   const closeDetail = () => setDetailTarget(null)
   // 詳情開著時按下另一筆(或同一筆)事件 = 換成那一筆:照升版前的時序,**按下那一刻先關、click 再由 openDetail 打開**(BL-233 升版回歸,新項待編號)。
   //   為什麼要自己關:@radix-ui/react-popover 1.3 起點外關閉延到 click 才判(dismissable-layer 1.2 deferPointerDownOutside),
@@ -181,7 +190,7 @@ export function useCalendarEventDetail({
         ?? (target.originSlot ? gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${target.originSlot}"]`) : null)
         ?? (target.originIso ? dayStopByIso(target.originIso) : null)
         ?? calendarTabStop(gridRef.current)
-        ?? agendaRelay(gridRef.current, target.agendaRows),
+        ?? agendaRelay(gridRef.current, target.agendaRows, period),
     })
   }
   const handleDetailChange = (patch: CalendarEventPatch) => {
