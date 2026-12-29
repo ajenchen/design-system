@@ -1759,10 +1759,10 @@ const AskFrame = ({ same }: any) => { const [frame, setFrame] = React.useState<a
     <Dialog open={open} onOpenChange={setOpen} persistentElements={keep}><DialogContent data-layer="編輯任務" portalContainer={stage} maskContainer={frame}><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" /><button data-open="提示" onClick={() => { setTip(true); setTour(true) }}>說明</button><button data-open="確認" onClick={() => setAsk(true)}>放棄修改</button></DialogBody></DialogContent></Dialog>
     <Dialog open={ask} onOpenChange={setAsk}><DialogContent width="sm" data-layer="確認" portalContainer={frame}><DialogHeader><DialogTitle>放棄修改?</DialogTitle></DialogHeader><DialogBody><button data-yes onClick={() => setAsk(false)}>放棄</button></DialogBody></DialogContent></Dialog>
     {tip && stage && createPortal(<div data-tip style={{ position: 'absolute', right: 8, top: 40 }}><button>知道了</button></div>, stage)}{tour && frame && createPortal(<div data-tour style={{ position: 'fixed', right: 8, top: 8 }}><button>下一步</button></div>, frame)}</>}</Aside></div> }
-// 沒有常駐區的一般對話框:沒傳 open、由觸發鈕打開的,記下通知那一刻開著幾層;有傳 open 的,傳 null(把「目前這一筆」直接當開關)就關上
+// 沒有常駐區的一般對話框:沒傳 open、由觸發鈕打開的,記下通知那一刻開著幾層;有傳 open 的,傳 null(把「目前這一筆」直接當開關)就關上;一開始就是 null 的,按觸發鈕而產品沒接,不自己打開
 const PlainOpen = () => { const [row, setRow] = React.useState<any>(null); w.__told = w.__told ?? []; const told = (v: boolean) => w.__told.push((v ? '開' : '關') + w.__openCount())
   return <><Dialog onOpenChange={told}><DialogTrigger asChild><button data-open="沒傳">新增</button></DialogTrigger><DialogContent data-layer="沒傳"><DialogHeader><DialogTitle>新增任務</DialogTitle></DialogHeader><DialogBody><Field /></DialogBody></DialogContent></Dialog>
-    <button data-open="有傳" onClick={() => setRow('第 1 筆')}>第 1 筆</button><Dialog open={row} onOpenChange={() => setRow(null)}><DialogContent data-layer="有傳"><DialogHeader><DialogTitle>第 1 筆</DialogTitle></DialogHeader><DialogBody><button data-null onClick={() => setRow(null)}>完成</button></DialogBody></DialogContent></Dialog></> }
+    <button data-open="有傳" onClick={() => setRow('第 1 筆')}>第 1 筆</button><Dialog open={row} onOpenChange={() => setRow(null)}><DialogTrigger asChild><button data-open="沒接">第 2 筆</button></DialogTrigger><DialogContent data-layer="有傳"><DialogHeader><DialogTitle>第 1 筆</DialogTitle></DialogHeader><DialogBody><button data-null onClick={() => setRow(null)}>完成</button></DialogBody></DialogContent></Dialog></> }
 // 沒傳 open、由觸發鈕打開的,常駐區中途不見又回來(__area)
 const AreaFlips = ({ from }: any) => { const [area, setArea] = React.useState(from); w.__area = () => setArea((v: boolean) => !v)
   return <Aside>{(keep: any) => <Dialog persistentElements={area ? keep : undefined}><DialogTrigger asChild><button data-open="新增">新增任務</button></DialogTrigger><DialogContent data-layer="新增"><DialogHeader><DialogTitle>新增任務</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" /></DialogBody></DialogContent></Dialog>}</Aside> }
@@ -2186,16 +2186,18 @@ const OPEN_ROWS = [
       const want = [`確認在最上面,答完剩 1 層、AI 助理能用、掛 ${once} 次`, '確認在最上面,答完剩 1 層、AI 助理能用', '確認在最上面,答完剩 1 層、AI 助理能用', '編輯任務在最上面', `確認在最上面,答完剩 2 層、AI 助理不能用、掛 ${once} 次`, '確認在最上面,答完剩 2 層、AI 助理不能用']
       return [got.every(([, one], i) => one === want[i]), got.map((r) => r.join(':')).join(';')]
     } },
-  { id: 'O-plain-open', group: 'mask', show: 'plain-open', motion: 'no-preference', what: '沒有常駐區的一般對話框照舊:沒傳 open、由觸發鈕打開的,通知關掉時它已經關上;open 傳 null 就關上',
+  { id: 'O-plain-open', group: 'mask', show: 'plain-open', motion: 'no-preference', what: '沒有常駐區的一般對話框照舊:沒傳 open、由觸發鈕打開的,通知關掉時它已經關上;open 傳 null 就關上,按觸發鈕而產品沒接的不自己打開',
     run: async ({ page, d }) => {
       const open = (n) => page.waitForFunction((want) => window.__openCount() === want, n, { timeout: WAIT_CAP_MS }).catch(() => {})
       await d.settle(); await page.locator('[data-open="沒傳"]').click(); await open(1); await d.settle(300)
       await page.keyboard.press('Escape'); await open(0); await d.settle(300)
       const told = await page.evaluate(() => window.__told.join(' '))
+      const count = () => page.evaluate(() => window.__openCount())
+      await page.locator('[data-open="沒接"]').click(); await d.settle(300); const self = await count(); if (self) { await page.keyboard.press('Escape'); await open(0); await d.settle(300) }
       await page.locator('[data-open="有傳"]').click(); await open(1); await d.settle(300)
       await page.locator('[data-null]').click(); await open(0); await d.settle(300)
-      const left = await page.evaluate(() => window.__openCount())
-      return [told === '開0 關0' && !left, `通知那一刻開著幾層:${told || '沒有通知'}(要 開0 關0);open 變成 null 後剩 ${left} 層(要 0)`]
+      const left = await count()
+      return [told === '開0 關0' && !self && !left, `通知那一刻開著幾層:${told || '沒有通知'}(要 開0 關0);open 是 null、產品沒接,按觸發鈕開了 ${self} 層(要 0);open 變成 null 後剩 ${left} 層(要 0)`]
     } },
   { id: 'O-area-flips', group: 'mask', show: 'area-gone', motion: 'no-preference', what: '沒傳 open、由觸發鈕打開的對話框,常駐區中途不見:下一次按觸發鈕照樣一下就打開;開著時才出現、關掉後又不見 → 不會自己跳出來',
     run: async ({ page, d }) => {
@@ -2552,7 +2554,7 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /OverlayPortalLayer\(\{ layerRef,/, 'OverlayPortalLayer({ now, layerRef,'), /useState\(false\)/, 'useState(now)'), /<Layer (?=layerRef=\{layerRef\}>\{props\.children\})/, '<Layer {...{ now: !!props.container } as any} ') },
   { id: 'plain-open-early', group: 'mask', what: '沒傳 open 時當場就通知,不等畫完:通知關掉時它還開著', file: 'lib/overlay-open-state.ts', red: ['O-plain-open'],
     apply: (src) => replaceOnce(src, /onChange \}\)\n(  return \[!!open, \(next: boolean\) =>) (setOpen\(\(was\) => next && !was\))/, 'onChange: prop === undefined ? undefined : onChange })\n$1 { if (prop === undefined) onChange?.(next); $2 }') },
-  { id: 'plain-open-null', group: 'mask', what: 'open 傳 null 變成沒傳:關不掉', file: 'lib/overlay-open-state.ts', red: ['O-plain-open'],
+  { id: 'plain-open-null', group: 'mask', what: 'open 傳 null 變成沒傳:產品沒接的那一下,觸發鈕自己把它打開', file: 'lib/overlay-open-state.ts', red: ['O-plain-open'],
     apply: (src) => replaceOnce(src, /\(\{ prop, /, '({ prop: prop ?? undefined, ') },
   { id: 'over-own-maskless', group: 'mask', what: '照一般對話框開的那一次,Dialog 寫 modal={false} 的照舊不是 modal:沒有遮罩,按一下兩層一起關(修前)', file: 'components/Dialog/dialog.tsx', red: ['O-over-own'],
     apply: (src) => replaceOnce(src, /seen\.over === 2 \|\| \(modalProp \?\? true\)/, 'modalProp ?? true') },
