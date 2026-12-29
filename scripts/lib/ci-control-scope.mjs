@@ -8,7 +8,8 @@
  *   - 改到的檔不在這支檢查的 import 閉包裡;
  *   - 每一個突變要改壞哪個原始碼檔都宣告得出來(ci-control-targets.mjs 讀突變清單的 `file:`),而且這次沒改到那些檔。
  *     推不出來(改打包後的檔、改頁面樣式或 DOM、沒寫 `file:`)→ 不知道它碰不碰得到,照跑;
- *   - 改到的檔名(例 calendar.tsx)沒有出現在閉包的程式碼裡(夾具、範例引用到的也算)。
+ *   - 改到的檔名(例 calendar.tsx)沒有出現在閉包的程式碼裡(夾具、範例引用到的也算);
+ *   - 檢查的頁面用不到改到的元件原始碼,間接 import 的也算(pageSources)。用不用得到不知道、改到樣式檔、或那個檔刪掉了 → 照跑。
  * 正式判定不會跟著不見:這一輪選到的 job 裡有同一支不帶 --selftest 的指令 → 'drop'(只略過對照組);
  * 沒有(基準判定只寫在 --selftest 裡)→ 'judge'(改跑同一支的正式判定;分片的只在第 0 片跑一次)。
  *
@@ -19,6 +20,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from './direct-run.mjs'
+import { DS_SOURCE } from './ci-control-targets.mjs'
 import { maskComments } from './source-comments.mjs'
 
 export const CONTROL_SCOPE_ENV = 'CI_CONTROL_SCOPE'
@@ -47,10 +49,10 @@ const gateOf = (command) => {
 }
 
 /**
- * @param {{ mode: string, run: string[], files: string[], doc: object, scripts: Record<string, string>, closureOf: (gate: string) => Iterable<string>, readText: (file: string) => string, targetsOf: (gate: string) => string[] | null }} input
+ * @param {{ mode: string, run: string[], files: string[], doc: object, scripts: Record<string, string>, closureOf: (gate: string) => Iterable<string>, readText: (file: string) => string, targetsOf: (gate: string) => string[] | null, pageOf?: (gate: string, code: string) => Set<string> | null }} input
  * @returns {Record<string, 'drop' | 'judge'>} 可以略過對照組的檢查
  */
-export function controlScope({ mode, run, files, doc, scripts, closureOf, readText, targetsOf }) {
+export function controlScope({ mode, run, files, doc, scripts, closureOf, readText, targetsOf, pageOf = () => null }) {
   if (mode !== 'selective' || !files.length || files.some((file) => !UNDERSTOOD.some((re) => re.test(file)))) return {}
   const controls = new Set()
   const judged = new Set()
@@ -64,6 +66,10 @@ export function controlScope({ mode, run, files, doc, scripts, closureOf, readTe
       }
     }
   }
+  // 會進頁面的改動:說明文件不會;樣式檔編進每一頁、刪掉的檔看不出誰用過 → 一律當成用得到
+  const product = files.filter((file) => file.startsWith(`${DS_SOURCE}/`) && !file.endsWith('.md'))
+  const readable = (file) => { try { return typeof readText(file) === 'string' } catch { return false } }
+  const everywhere = product.some((file) => !/\.tsx?$/.test(file) || !readable(file))
   const names = files.map((file) => file.split('/').pop())
   const scope = {}
   for (const gate of [...controls].sort()) {
@@ -73,6 +79,10 @@ export function controlScope({ mode, run, files, doc, scripts, closureOf, readTe
     if (names.some((name) => code.includes(name))) continue
     const targets = targetsOf(gate)
     if (!targets?.length || files.some((file) => targets.includes(file))) continue
+    if (product.length) {
+      const page = everywhere ? null : pageOf(gate, code)
+      if (!page || product.some((file) => page.has(file))) continue
+    }
     scope[gate] = judged.has(gate) ? 'drop' : 'judge'
   }
   return scope

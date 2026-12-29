@@ -4,12 +4,38 @@
  * 而且那個檔真的在元件原始碼裡。有一筆推不出、沒有這種陣列、或另外攔網路改內容(route / fulfill:改的是打包後的檔,宣告裡沒有原始碼檔)
  * → 回 null,呼叫端一律照跑。想讓一支對照組可以略過,就在它每一筆突變寫明 `file:`。
  */
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 export const DS_SOURCE = 'packages/design-system/src'
 const DECLARATION = /MUTANT|MUTATION/i
+
+/**
+ * 檢查的頁面用得到哪些元件原始碼:程式碼裡寫到的每一個 `@/design-system/…`,連同它們一路 import 的(型別、動態 import 也算,寧多勿少)。
+ * 不知道 → null,呼叫端照跑:一個都沒寫、有一個算出來才知道或找不到檔、或開的是建好的 Storybook(裡面什麼元件都有)。
+ * code = 檢查與它 import 的程式,註解先拿掉;gate = 檢查自己那支。
+ */
+export function pageSources(code, { gate = code, exists = (file) => existsSync(file), read = (file) => readFileSync(file, 'utf8'), root = process.cwd() } = {}) {
+  if (/openStory|StorybookBuild|storybook-static|iframe\.html|--static\b/.test(gate)) return null
+  const ts = createRequire(import.meta.url)('typescript')
+  const find = (path) => ['', '.ts', '.tsx', '/index.ts', '/index.tsx'].map((end) => `${path}${end}`).find((path) => /\.[a-z]+$/.test(path) && exists(join(root, path)))
+  const queue = [...code.matchAll(/@\/design-system\/([^'"`\s]*)/g)].map((match) => `${DS_SOURCE}/${match[1]}`)
+  if (!queue.length) return null
+  const seen = new Set()
+  while (queue.length) {
+    const file = find(queue.pop())
+    if (!file) return null
+    if (seen.has(file)) continue
+    seen.add(file)
+    if (!/\.tsx?$/.test(file)) continue
+    for (const { fileName: from } of ts.preProcessFile(read(join(root, file)), true, true).importedFiles) {
+      if (from.startsWith('.')) queue.push(join(dirname(file), from))
+      else if (from.startsWith('@/design-system/')) queue.push(`${DS_SOURCE}/${from.slice('@/design-system/'.length)}`)
+    }
+  }
+  return seen
+}
 
 /** @returns {string[] | null} 元件原始碼檔(repo 相對路徑);推不出 → null */
 export function controlTargets(text, { exists = (file) => existsSync(file), root = process.cwd() } = {}) {

@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
 import { importClosure } from '../../gates/static/ci-steps-for-changes.mjs'
 import { CONTROL_SCOPE_ENV, commandToRun, commandsOfLine, controlScope, rewriteControls, scopeFromEnv } from '../../lib/ci-control-scope.mjs'
-import { controlTargets, DS_SOURCE } from '../../lib/ci-control-targets.mjs'
+import { controlTargets, DS_SOURCE, pageSources } from '../../lib/ci-control-targets.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const A = 'scripts/gates/browser/a.mjs'
@@ -23,7 +24,7 @@ const doc = { jobs: { one: { steps: [{ run: 'npm run test:a\nnode scripts/gates/
 const texts = { [A]: 'const x = 1', [B]: "import { mutantFor } from '../../lib/m.mjs'\nmutantFor(root, 'components/Calendar/calendar.tsx')", 'scripts/lib/m.mjs': 'export const mutantFor = 1' }
 const closure = { [A]: [A], [B]: [B, 'scripts/lib/m.mjs'] }
 const targets = { [A]: ['packages/design-system/src/components/Tag/tag.tsx'], [B]: ['packages/design-system/src/components/Calendar/calendar.tsx'] }
-const scope = (over = {}) => controlScope({ mode: 'selective', run: ['one'], files: [PRODUCT], doc, scripts, closureOf: (g) => closure[g] ?? [], readText: (f) => ({ ...texts, ...over.texts })[f], targetsOf: (g) => targets[g], ...over })
+const scope = (over = {}) => controlScope({ mode: 'selective', run: ['one'], files: [PRODUCT], doc, scripts, closureOf: (g) => closure[g] ?? [], readText: (f) => ({ ...texts, ...over.texts })[f] ?? (f.startsWith(DS_SOURCE) ? '' : undefined), targetsOf: (g) => targets[g], pageOf: (g) => new Set(targets[g]), ...over })
 
 let count = 0
 const check = (name, run) => { run(); count += 1; console.log(`✓ ${name}`) }
@@ -37,6 +38,18 @@ check('import 的共用程式改了 → 照跑,別支不受影響', () => assert
 check('改壞的那個原始碼檔改了 → 照跑', () => assert.deepEqual(scope({ files: ['packages/design-system/src/components/Calendar/calendar.tsx'] }), { [A]: 'drop' }))
 check('檔名只出現在註解裡 → 不算', () => assert.equal(scope({ texts: { [A]: '// button.tsx' } })[A], 'drop'))
 check('宣告的突變目標檔改了 → 照跑(檔名沒出現在程式碼也一樣)', () => assert.deepEqual(scope({ files: targets[A] }), { [B]: 'judge' }))
+check('頁面用得到改到的元件(間接也算)→ 照跑;只有那一支照跑', () => assert.deepEqual(scope({ pageOf: (g) => new Set(g === A ? [PRODUCT] : []) }), { [B]: 'judge' }))
+check('頁面用到哪些元件不知道 → 照跑', () => assert.deepEqual(scope({ pageOf: () => null }), {}))
+check('沒給 pageOf → 一支都不略過', () => assert.deepEqual(scope({ pageOf: undefined }), {}))
+check('改到樣式檔 → 照跑(編進每一頁)', () => assert.deepEqual(scope({ files: [`${DS_SOURCE}/styles/base.css`] }), {}))
+check('改到的元件檔刪掉了 → 照跑(看不出誰用過)', () => assert.deepEqual(scope({ readText: (f) => { if (f === PRODUCT) throw new Error('ENOENT'); return texts[f] } }), {}))
+check('只改說明文件 → 不看頁面,照樣可以略過', () => assert.deepEqual(scope({ files: [`${DS_SOURCE}/components/Button/button.spec.md`], pageOf: () => null }), { [A]: 'drop', [B]: 'judge' }))
+{
+  const files = { 'components/A/a.tsx': "import { B } from '../B/b'\nexport type { C } from '@/design-system/lib/c'", 'components/B/b.tsx': "const D = () => import('../../lib/d')", 'lib/c.ts': '', 'lib/d.ts': '' }
+  const page = (code, gate) => pageSources(code, { gate, root: '', exists: (f) => f.slice(DS_SOURCE.length + 1) in files, read: (f) => files[f.slice(DS_SOURCE.length + 1)] })
+  check('頁面用到的元件:一路跟著 import(型別、動態也算)', () => assert.deepEqual([...page("import { A } from '@/design-system/components/A/a'")].map((f) => f.slice(DS_SOURCE.length + 1)).sort(), Object.keys(files).sort()))
+  for (const [why, code, gate] of [['沒寫到任何元件', 'const x = 1'], ['檔名是算出來的', "`import x from '@/design-system/components/${name}'`"], ['找不到檔', "import '@/design-system/components/Zzz/zzz'"], ['開的是建好的 Storybook', "import '@/design-system/lib/c'", "goto(`${base}/iframe.html?id=x`)"]]) check(`頁面用到的元件:${why} → null`, () => assert.equal(page(code, gate), null))
+}
 check('推不出突變目標檔 → 照跑', () => assert.deepEqual(scope({ targetsOf: (g) => (g === A ? null : targets[g]) }), { [B]: 'judge' }))
 for (const file of ['package.json', 'package-lock.json', '.github/workflows/ci.yml', '.storybook/preview.tsx', 'packages/design-system/package.json']) check(`改到 ${file} → 一支都不略過`, () => assert.deepEqual(scope({ files: [PRODUCT, file] }), {}))
 check('讀不到閉包 → 照跑', () => assert.deepEqual(scope({ closureOf: () => [] }), {}))
@@ -104,16 +117,24 @@ for (const [why, text] of [
     .filter((c) => /^node scripts\/gates\/browser\/\S+ (?:\S+ )*--selftest(?: |$)/.test(c)).map((c) => c.split(' ')[1]))
   const cache = new Map()
   const once = (key, make) => { if (!cache.has(key)) cache.set(key, make()); return cache.get(key) }
-  const readText = (file) => once(`t:${file}`, () => readFileSync(join(ROOT, file), 'utf8'))
+  const FAR = `${DS_SOURCE}/components/Zzz/zzz-unrelated.tsx`
+  const readText = (file) => once(`t:${file}`, () => (file === FAR ? '' : readFileSync(join(ROOT, file), 'utf8')))
   const targetsOf = (gate) => once(`g:${gate}`, () => controlTargets(readText(gate), { root: ROOT }))
   const closureOf = (gate) => once(`c:${gate}`, () => importClosure(gate))
-  const real = (files) => controlScope({ mode: 'selective', run: Object.keys(ci.jobs), files, doc: ci, scripts: aliases, closureOf, readText, targetsOf })
-  const far = real([`${DS_SOURCE}/components/Zzz/zzz-unrelated.tsx`])
+  const codeOf = (gate) => [...closureOf(gate)].filter((file) => /\.(?:mjs|cjs|js)$/.test(file)).map((file) => maskComments(readText(file))).join('\n')
+  const pageOf = (gate) => once(`p:${gate}`, () => pageSources(codeOf(gate), { gate: maskComments(readText(gate)), root: ROOT }))
+  const real = (files, page = pageOf) => controlScope({ pageOf: page, mode: 'selective', run: Object.keys(ci.jobs), files, doc: ci, scripts: aliases, closureOf, readText, targetsOf })
+  const far = real([FAR])
   const known = [...gates].filter((gate) => targetsOf(gate))
-  check(`真 ci.yml ${gates.size} 支對照組:改一個都不相干的檔,略過的正好是推得出目標檔的 ${known.length} 支`, () => {
-    assert.ok(gates.size > 100 && known.length > 10, `${gates.size} / ${known.length}`)
-    assert.deepEqual(Object.keys(far).sort(), [...known].sort())
+  const paged = known.filter((gate) => pageOf(gate))
+  check(`真 ci.yml ${gates.size} 支對照組:改一個都不相干的檔,略過的正好是推得出目標檔(${known.length} 支)、也知道頁面用到哪些元件的 ${paged.length} 支`, () => {
+    assert.ok(gates.size > 100 && known.length > 10 && paged.length > 5, `${gates.size} / ${known.length} / ${paged.length}`)
+    assert.deepEqual(Object.keys(far).sort(), [...paged].sort())
   })
+  const COMMON = ['Button/button', 'Popover/popover', 'Dialog/dialog', 'Tooltip/tooltip', 'Select/select'].map((name) => `${DS_SOURCE}/components/${name}.tsx`)
+  const leaksOf = (page) => COMMON.flatMap((file) => Object.keys(real([file], page)).filter((gate) => { const used = pageOf(gate); return !used || used.has(file) }).map((gate) => `${gate} ← ${file}`))
+  check('真 ci.yml:只改大家都用的元件(按鈕、小面板、對話框…),頁面用得到它的檢查一支都不略過', () => assert.deepEqual(leaksOf(pageOf), []))
+  check('對照:不看頁面用不用得到(修前)→ 上面那條會紅', () => assert.ok(leaksOf(() => new Set()).length > 10))
   const byTarget = new Map()
   for (const gate of known) for (const file of targetsOf(gate)) byTarget.set(file, [...(byTarget.get(file) ?? []), gate])
   check(`真 ci.yml:${byTarget.size} 個突變目標檔逐個改,宣告它的那幾支都照跑`, () => {
