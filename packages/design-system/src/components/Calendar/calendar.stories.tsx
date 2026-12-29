@@ -1449,6 +1449,7 @@ export const ViewsComingSoon: Story = {
 
 // 工單(客服 / 維運排程):事件方塊自己畫 —— 優先度 + 工單編號 + 標題,一列、鋪滿外層
 const TICKET_PRIORITY_COLOR = { P1: 'red', P2: 'orange', P3: 'blue' } as const
+const TICKET_PRIORITY_OPTIONS: SelectOption[] = Object.entries(TICKET_PRIORITY_COLOR).map(([value, tagVariant]) => ({ value, label: value, tagVariant }))
 type TicketMeta = { key: string; priority: keyof typeof TICKET_PRIORITY_COLOR }
 const ticketEvents: CalendarEvent[] = [
   { id: 'tk1', title: '資料庫遷移', start: `${thisMonth}-07`, end: `${thisMonth}-08`, allDay: true, color: 'neutral', metadata: { key: 'OPS-142', priority: 'P1' } satisfies TicketMeta },
@@ -1506,13 +1507,28 @@ export const TicketTiles: Story = {
         locale={LOCALE}
         noun="工單"
         renderEventTile={(event) => <TicketTile event={event} />}
-        // 方塊的讀屏名稱只有標題與日期,編號在詳情裡看得到、讀得到;系統給的編號不能改
-        renderExtra={(event) => (
-          <Field>
-            <FieldLabel>工單編號</FieldLabel>
-            <InlineEdit value={(event.metadata as TicketMeta | undefined)?.key ?? ''} label="工單編號" editable={false} onCommit={() => {}} />
-          </Field>
-        )}
+        // 方塊上有的識別資訊,打開後也找得到:優先度(同一個顏色的標籤)與編號,順序同方塊;都由系統給,這裡只能看
+        renderExtra={(event) => {
+          const ticket = event.metadata as TicketMeta | undefined
+          return (
+            <>
+              <Field>
+                <FieldLabel>優先度</FieldLabel>
+                <InlineEdit<string>
+                  value={ticket?.priority ?? ''}
+                  label="優先度"
+                  editable={false}
+                  onCommit={() => {}}
+                  renderRead={(value) => <Select mode="view" display="tag" size="sm" value={value} options={TICKET_PRIORITY_OPTIONS} />}
+                />
+              </Field>
+              <Field>
+                <FieldLabel>工單編號</FieldLabel>
+                <InlineEdit value={ticket?.key ?? ''} label="工單編號" editable={false} onCommit={() => {}} />
+              </Field>
+            </>
+          )
+        }}
       />
     </div>
   ),
