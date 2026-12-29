@@ -1304,6 +1304,24 @@ const cardIdleRow = { id: 'card-idle', group: 'cards', show: 'late-inside', what
   return [!idle.held && opened && open.held === 1 && closed, `${idle.cards} 顆頭像:沒打開過掛了 ${idle.held} 份;滑過去${opened ? `打開、掛 ${open.held} 份` : '沒有打開'};移開${closed ? '收掉' : '沒有收掉'}`]
 } }
 
+/** 開過任何浮層之後,React 也在 body 上聽;滑鼠從 body 的空白進到頭像,同一下進入會送兩次 */
+const cardPassRow = { id: 'card-pass', group: 'cards', show: 'late-inside', what: '開過一張名片之後,滑鼠從頁面的空白(body)進到頭像又馬上離開:名片不打開;停著照樣打開,移開照樣收掉', run: async ({ page }) => {
+  await page.evaluate(async () => { document.body.style.minHeight = '100vh'; window.__mix([['sized', 2, 'edit', false, 'fill', 'md']].map((one) => ({ mode: 'edit', width: 640, f: [one] })), true); for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) })
+  const { width, height } = page.viewportSize(), blank = [width - 4, height - 4], card = '[data-radix-popper-content-wrapper]'
+  if (!await page.evaluate(([x, y]) => document.elementFromPoint(x, y) === document.body, blank)) throw new InstrumentError('card-pass:右下角不是 body 的空白')
+  const at = await page.locator('[data-case="mix"] [data-avatar-size]').first().boundingBox(), away = () => page.mouse.move(...blank), onto = () => page.mouse.move(at.x + 4, at.y + at.height / 2)
+  const shown = () => page.waitForSelector(card, { timeout: 5000 }).then(() => true, () => false), gone = () => page.waitForSelector(card, { state: 'detached', timeout: 5000 }).then(() => true, () => false)
+  await away(); await onto()
+  if (!await shown()) throw new InstrumentError('card-pass:第一次滑過去沒有打開')
+  await away(); await gone()
+  await onto(); await away()
+  // 打開的延遲 0.7 秒,等它兩倍多還沒出現就是不開
+  const stray = await page.waitForSelector(card, { timeout: 1600 }).then(() => true, () => false)
+  await onto(); const opened = await shown(); await away(); const closed = await gone()
+  await page.evaluate(() => { document.body.style.minHeight = ''; window.__show('late-inside') })
+  return [!stray && opened && closed, `進去就離開:${stray ? '名片自己打開' : '沒有打開'};停著${opened ? '打開' : '沒有打開'}、移開${closed ? '收掉' : '沒有收掉'}`]
+} }
+
 /** 收到的是裡面的標籤變寬,重算後收起、放回來的跟它一樣深:那一輪瀏覽器送不出去。最後一種把欄寬壓在「多 0.05px 就到頂」:這一格只變 0.05px,瀏覽器照樣通知(對照 widen-tolerant 看著) */
 const widenQuietRow = { id: 'widen-quiet', group: 'widen', show: 'late-inside', what: '標籤、多人欄位打開之後字距變寬、再還原(字型晚到、使用者放大字距也是這條路):頁面收到 0 次「ResizeObserver loop」錯誤,看得到的跟一開始就那樣相同(BL-1429)', run: async ({ page }) => {
   const { loops, bad, cells } = await page.evaluate(async () => {
@@ -1669,7 +1687,7 @@ const SOURCE_ROWS = [
   ownLimitsRow,
   plusWholeRow,
   swapRow,
-  tagWidenRow, peopleRestyledRow, cardIdleRow,
+  tagWidenRow, peopleRestyledRow, cardIdleRow, cardPassRow,
   widenQuietRow,
   viewOneRow,
   oneTagRoomRow,
@@ -1781,6 +1799,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /!full && isRoomy\(edge!\)/, 'isRoomy(edge!)') },
   { id: 'card-always-mounted', group: 'cards', what: '沒打開過的名片也掛一整套內容(修前):多人欄很多的頁面打開慢約一成', file: 'components/HoverCard/hover-card.tsx', red: ['card-idle'],
     apply: (s) => replaceOnce(s, /value=\{opened\}/, 'value') },
+  { id: 'card-enter-twice', group: 'cards', what: '同一下進入送來兩次時兩次都算(修前):滑鼠走了,名片自己打開不收', file: 'components/HoverCard/hover-card.tsx', red: ['card-pass'],
+    apply: (s) => replaceOnce(s, /enteredAt\.current === \(enteredAt\.current = event\.timeStamp\) \|\| /, '') },
   { id: 'filler-once', group: 'widen', what: '墊片多寬只寫第一次、重新掛上也不還:換了字級、欄位尺寸,外框還照舊的寬', file: HUG_ROOM, red: ['tag-widen', 'people-restyled'],
     apply: (s) => replaceOnce(replaceOnce(s, /  put\(host, 'grid-template-columns', /, "  if (!host.style.gridTemplateColumns) put(host, 'grid-template-columns', "), /  host\.style\.removeProperty\('grid-template-columns'\)\n/, '') },
   { id: 'inside-unread', group: 'widen', what: '標籤自己變寬了,還照舊的寬算', file: HUG_ROOM, red: ['tag-widen'],

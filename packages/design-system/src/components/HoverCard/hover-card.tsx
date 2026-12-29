@@ -91,6 +91,7 @@ const HoverCardTrigger = React.forwardRef<
   const composedRef = useRegisterOverlayNode("hover-card", "trigger", ref)
   const pressMayOpen = React.useRef(false)
   const focusFromPress = React.useRef(false)
+  const enteredAt = React.useRef(0)
   return (
     <HoverCardPrimitive.Trigger
       ref={composedRef}
@@ -109,7 +110,10 @@ const HoverCardTrigger = React.forwardRef<
       onPointerEnter={(event) => {
         onPointerEnter?.(event)
         // 點擊或按鍵之後,是這個觸發點換到或露到滑鼠底下(點格子進編輯、清單收掉):不算滑過來,移開再移回來才算(lib/radix-open-guard.ts)
-        if (appearedUnderPointer(event)) hideFromRadixOpen(event)
+        // 同一下進入送來兩次,只算一次:開過任何浮層後 React 也在 `body` 上聽,滑鼠從 `body` 的空白(產品沒鋪滿整頁)進來時,離開 `body`、進入這裡各送一次(React 19.3.1 還是)。
+        // @radix-ui/react-hover-card 1.3.1 的 handleOpen 每次都排一個打開、離開只取消後一個 → 滑鼠早就走了,名片自己打開而且不收。
+        // Radix 1.3.2 起會先清前一個;這裡不單獨升它:它把浮層底層的每個套件都釘在新版,只升它就會裝兩份,DataTable、Combobox 各多約 11 KB。整套 Radix 一起升上去之後,`enteredAt` 可以拿掉
+        if (enteredAt.current === (enteredAt.current = event.timeStamp) || appearedUnderPointer(event)) hideFromRadixOpen(event)
         else treatTouchAsHover(event)
       }}
       onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}
