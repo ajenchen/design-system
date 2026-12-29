@@ -2912,10 +2912,10 @@ function DataTableInner<TData extends RowData>(
       ...tableOptions?.state,
       // columnPinning + columnOrder 在 user state 後 override,確保 __select__ 永遠左
       columnPinning: columnPinningState,
-      ...(effectiveColumnOrder ? { columnOrder: effectiveColumnOrder } : {}),
+      ...(effectiveColumnOrder && { columnOrder: effectiveColumnOrder }),
       // L5 分頁:必在 ...tableOptions?.state 之後 spread(同 columnPinning override 理由——
       // 防 user state 蓋掉內建接線);頁碼變更由 <Pagination onPageChange> 驅動,不走 TanStack 內部 setter
-      ...(paginationState ? { pagination: paginationState } : {}),
+      ...(paginationState && { pagination: paginationState }),
     },
     enableMultiSort,
     // **#1 fix(2026-05-04)**:chain user `tableOptions.onSortingChange`(spread 在前被 override = 之前 bug)
@@ -6236,18 +6236,17 @@ function DataTableInner<TData extends RowData>(
       // 早就因為同樣理由改用 tableRef,這裡補上(2026-09-03 稽核抓到)。
       const host = tableRef.current
       if (!host) return
-      const sel = `[data-column-id="${header.column.id}"]`
       // **量 cell 本身,不是 `firstElementChild`**:樹狀列 cell 的第一個子元素是
       // 縮排/chevron 前綴 span(w-4 + mr-2 = 24px),量它會讓欄寬塌到下限、名稱被截斷。
       // **header 也要量**(v33 `skipHeaderOnAutoSize` 預設 false):標題比所有 cell 都長
       // 很常見(數字欄配「上次更新時間」這種標題),不量的話 auto-fit 後反而看不到欄位名。
-      const targets = ownAll(host, `:is([role="cell"],[role="gridcell"],[role="columnheader"])${sel}`)
+      const targets = ownAll(host, `:is([role="cell"],[role="gridcell"],[role="columnheader"])[data-column-id="${header.column.id}"]`)
       // 量測上限取 center body 的可視內容寬:一欄不該 auto-fit 到比看得見的表格還寬。
       const natural = measureNaturalWidth(
         targets,
         host,
         // 中間可視寬(捲動盒現在包著三區,它的 clientWidth 含左右釘選;BL-011 第 2 步)。讀 ref 不讀 state:這段在快取的表頭列閉包裡(見 centerBodyWidthRef)
-        centerBodyWidthRef.current > 0 ? centerBodyWidthRef.current : host.clientWidth,
+        centerBodyWidthRef.current || host.clientWidth,
       )
       const meta = header.column.columnDef.meta as
         | { minWidth?: number; maxWidth?: number }
@@ -8088,12 +8087,8 @@ function DataTableInner<TData extends RowData>(
     const cursor = args.pointerCoordinates
     if (!cursor) {
       // 沒有指標座標:只留同一層的列(不含被拖的那一列),比拖影的矩形(範圍與改寫前相同)
-      const filtered = args.droppableContainers.filter((c) => {
-        const cid = String(c.id)
-        const cParent = parentMap.get(cid)
-        return cid !== activeId && cParent !== undefined && cParent === activeParent
-      })
-      return rectIntersection({ ...args, droppableContainers: filtered })
+      return rectIntersection({ ...args, droppableContainers: args.droppableContainers.filter(({ id }) =>
+        String(id) !== activeId && activeParent !== undefined && parentMap.get(String(id)) === activeParent) })
     }
     const table = tableRef.current
     if (!table) return []
@@ -8356,11 +8351,11 @@ function DataTableInner<TData extends RowData>(
       // 比誰被拖影蓋到最多的話,搬很寬的欄時會蓋滿好幾欄、選到旁邊最寬的那一欄,按一下就不會動(BL-1048)
       const hit = pointer ?? (args.pointerCoordinates ? rectIntersection : closestCenter)({ ...args, droppableContainers: inZone })[0]
       const overRect = hit && args.droppableRects.get(hit.id)
-      if (!hit || !overRect) return []
+      if (!overRect) return []
       // 回傳的 = 放開會換到的那一欄,不會換 = 沒有落點;落點線、播報、放開都讀它(./lib/column-drop.ts)
       const targetId = resolveColumnDropTarget({
         order: reorderableColumnIdsRef.current, sourceId, overId: String(hit.id), overRect,
-        pointerX: pointer && args.pointerCoordinates ? args.pointerCoordinates.x : null, ghostRect: args.collisionRect,
+        pointerX: pointer ? args.pointerCoordinates!.x : null, ghostRect: args.collisionRect,
       })
       return targetId === null ? [] : [{ id: targetId }]
     }
@@ -8557,10 +8552,11 @@ function DataTableInner<TData extends RowData>(
       {cellErrorLiveRegions}
     </div>
   )
-  if (enabled && mode === 'single') {
-    return (
-      <>
-        {liveRegions}
+  const body = wrapWithDnd(composedContent)
+  return (
+    <>
+      {liveRegions}
+      {enabled && mode === 'single' ? (
         <RadioGroupPrimitive.Root
           value={selection.mode === 'include' ? (selection.ids[0] ?? '') : ''}
           onValueChange={(v) => v && setSelection({ mode: 'include', ids: [v] })}
@@ -8569,15 +8565,9 @@ function DataTableInner<TData extends RowData>(
           // 子元素的 prop 蓋掉 Radix RovingFocusGroup 給的 tabIndex(Slot 合併時子元素優先);圓鈕自己的停點見 `radioTabStopId`。
           tabIndex={-1}
         >
-          {wrapWithDnd(composedContent)}
+          {body}
         </RadioGroupPrimitive.Root>
-      </>
-    )
-  }
-  return (
-    <>
-      {liveRegions}
-      {wrapWithDnd(composedContent)}
+      ) : body}
     </>
   )
 }
