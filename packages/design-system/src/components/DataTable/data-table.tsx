@@ -6046,10 +6046,9 @@ function DataTableInner<TData extends RowData>(
       if (spreadsheetMode && !targetIsEmbeddedControl && selectedCellId == null && editingCellId == null
         && arrow) {
         const [allRows, allCols] = cursorGrid(table)
-        if (allRows.length > 0 && allCols.length > 0) {
+        if (allRows.length && allCols.length) {
           e.preventDefault()
-          const firstCellId = `${allRows[0]}:${allCols[0]}`
-          moveCellCursor(firstCellId)
+          moveCellCursor(`${allRows[0]}:${allCols[0]}`)
         }
         return
       }
@@ -6119,14 +6118,12 @@ function DataTableInner<TData extends RowData>(
           }
           return
         }
-        if (e.key === 'Escape') {
-          // 格游標是焦點所在控件自己的一層(表格根 data-escape-layer="self"):放在 Dialog 裡第一下 Esc 只清游標、不關對話框;
-          // 這一下已被 Radix 用來關掉別的浮層、或被拖曳取消獨占 → 不動(lib/overlay-escape.ts;keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」)
-          if (!isEscapeForControl(e)) return
-          e.preventDefault()
-          moveCellCursor(null)
-          return
-        }
+        // 只剩 Escape
+        // 格游標是焦點所在控件自己的一層(表格根 data-escape-layer="self"):放在 Dialog 裡第一下 Esc 只清游標、不關對話框;
+        // 這一下已被 Radix 用來關掉別的浮層、或被拖曳取消獨占 → 不動(lib/overlay-escape.ts;keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」)
+        if (!isEscapeForControl(e)) return
+        e.preventDefault()
+        moveCellCursor(null)
         return
       }
       // ── Row selection mode keyboard handler(下方既有)──
@@ -6134,10 +6131,9 @@ function DataTableInner<TData extends RowData>(
       // 2026-07-09 fix(圖一 Ctrl+A bug):焦點在可編輯輸入元素(cell edit / inline edit / 搜尋框)時,
       // 鍵盤(Cmd/Ctrl+A 全選、Esc)應交給該元素(全選 cell 文字 / 取消編輯),**不**攔成 row selection。
       // 編輯格內 Ctrl+A = 選格內文字,非選全表列。
-      const kbTarget = e.target as HTMLElement | null
       if (
         editingCellId != null ||
-        kbTarget?.matches('input, textarea, select') || kbTarget?.isContentEditable
+        spreadsheetKbTarget?.matches('input, textarea, select') || spreadsheetKbTarget?.isContentEditable
       ) return
       // Cmd/Ctrl+A:選全可見(扣 disabled)。跟表頭全選勾選框同一個動作:
       // 單選、或多選但產品收掉全選(showSelectAll={false},BL-408)時不攔,交還瀏覽器。大寫鎖定開著時送來的是「A」
@@ -6310,17 +6306,19 @@ function DataTableInner<TData extends RowData>(
         {/* 左區:label + sort indicator(整區點擊:沒排序的欄 → 只剩這一欄、升冪;已排序的欄 → 只翻這一欄的方向,其他欄不動;
             Shift+點擊沒排序的欄 → 加到多重排序最後,enableMultiSort 啟用時。取消只走 ⌄ 選單「取消排序」或排序面板) */}
         <div
-          role={canSort ? 'button' : undefined}
-          tabIndex={canSort ? 0 : undefined}
           // 標題放不下時的全文提示畫在 body、照元件樹冒上來:點它不算點標題(lib/pointer-press.ts pressLandedInDom)
           onClick={canSort ? (e) => { if (pressLandedInDom(e) && !columnDragRelease.isRelease(e)) activateSort(e.shiftKey) } : undefined}
-          // Shift+點擊之後不畫焦點框(3f G-16;理由在 `lib/pointer-focus-guard.ts` 檔頭)
-          onPointerDown={canSort ? (e) => { columnDragRelease.pressed(); pointerFocusGuard.onPointerDown(e) } : undefined}
-          onFocus={canSort ? pointerFocusGuard.onFocus : undefined}
-          onBlur={canSort ? pointerFocusGuard.onBlur : undefined}
-          // 鍵盤等價(WCAG 2.1.1「Shift+點擊做得到的,鍵盤也要做得到」;data-table.spec.md 鍵盤段):Enter / Space = 點擊、Shift+Enter / Shift+Space = Shift+點擊。
-          // AG Grid v33 表頭同一個鍵(headerCellCtrl.ts onEnterKeyDown:`progressSort(column, e.shiftKey)`)。
-          onKeyDown={canSort ? (e) => { pointerFocusGuard.onKeyDown(e); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activateSort(e.shiftKey) } } : undefined}
+          {...(canSort && {
+            role: 'button',
+            tabIndex: 0,
+            // Shift+點擊之後不畫焦點框(3f G-16;理由在 `lib/pointer-focus-guard.ts` 檔頭)
+            onPointerDown: (e: React.PointerEvent<HTMLElement>) => { columnDragRelease.pressed(); pointerFocusGuard.onPointerDown(e) },
+            onFocus: pointerFocusGuard.onFocus,
+            onBlur: pointerFocusGuard.onBlur,
+            // 鍵盤等價(WCAG 2.1.1「Shift+點擊做得到的,鍵盤也要做得到」;data-table.spec.md 鍵盤段):Enter / Space = 點擊、Shift+Enter / Shift+Space = Shift+點擊。
+            // AG Grid v33 表頭同一個鍵(headerCellCtrl.ts onEnterKeyDown:`progressSort(column, e.shiftKey)`)。
+            onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => { pointerFocusGuard.onKeyDown(e); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activateSort(e.shiftKey) } },
+          })}
           // 多重排序時讀屏的順位(「排序順位 2」);畫面上的數字 aria-hidden —— 不然排序區的名字會變成「標題2」
           aria-describedby={priorityDescriptionId}
           className={cn(
@@ -6498,11 +6496,8 @@ function DataTableInner<TData extends RowData>(
 
   // ── Region helpers ──
   // hoist region id Sets 一次,避免 n_rows × n_regions 重建(virtual mode 1000+ rows 場景效益顯著)
-  const leftIds = React.useMemo(() => new Set(leftCols.map(c => c.id)), [leftCols])
-  const centerIds = React.useMemo(() => new Set(centerCols.map(c => c.id)), [centerCols])
-  const rightIds = React.useMemo(() => new Set(rightCols.map(c => c.id)), [rightCols])
-  const colsToIds = (cols: Column<DataTableFeatures, TData, unknown>[]) =>
-    cols === leftCols ? leftIds : cols === rightCols ? rightIds : centerIds
+  const regionIds = React.useMemo(() => new Map([leftCols, centerCols, rightCols].map((cols) => [cols, new Set(cols.map((c) => c.id))])), [leftCols, centerCols, rightCols])
+  const colsToIds = (cols: Column<DataTableFeatures, TData, unknown>[]) => regionIds.get(cols)!
 
   // 缺陷 M(2026-09-05):「本區最後一欄」的**唯一**判準。表頭 `showDivider = !isLastInRegion(...)`、
   // 列 `data-dt-last-col={isLastInRegion(...)}` 都吃這一份,兩邊不可能分岔(M17「SSOT 必可傳播」)。
@@ -6654,7 +6649,7 @@ function DataTableInner<TData extends RowData>(
   // 放全表 = 勾一列、移一格游標、點一格進編輯,整張表掛著的列全部重畫(500 列範例勾一列:修前真的重算 93 個列元素 = 掛著的 31 列 × 3 段,改成每列依賴後 3 個;數字出處見效能規格六之三)。
   // 這裡的三個判斷式與 cellEl / renderCellContent 讀的是同一個算式(不是「列 id 開頭一樣」那種近似:M37),逐欄比過;
   // 沒有任何一種狀態時回空字串(整張表只比一次 null,不逐欄跑)。事件當下才讀的(toggleRow 的選取、Shift+點格的範圍起點)經 ref 讀最新值。
-  const cellStateColIds = [...leftIds, ...centerIds, ...rightIds]
+  const cellStateColIds = [...leftCols, ...centerCols, ...rightCols].map((c) => c.id)
   const rowCellStateKey = (rowId: string): string => {
     // 量測用的對照組開關(scripts/gates/browser/data-table-scroll-cost.mjs R6「把每列依賴拿掉一項」):頁面在診斷物件上設了 dropCellStateDep 時
     // 這一項恆為空字串 = 等於沒有這一項每列依賴(格游標 / 範圍變了,列不重畫)。只有那支閘會設;沒設時多一次全域屬性讀取。
@@ -6724,7 +6719,7 @@ function DataTableInner<TData extends RowData>(
     // enableHiding / meta 等 table options 都從它來;TanStack 改 options 時 rows / cols / column 身分全不變,快取不會順便失效)、setSelection(只依 isControlled)。
     // 2026-12-18 BL-677:列清單(rows)不在這裡 —— 資料一換它就換身分,放這裡 = 送出一格編輯整張表掛著的列全部重算。
     // 每一列自己的資料、位置與子孫由 rowEl 的每列依賴比(row.original / rowStructureKey / siblingsCanExpand,lib/row-cache-key.ts)。
-    cellErrors, onCellCommit, rowColumnSizing, spreadsheetMode, isTreeGrid, size, bordered, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, toggleRow, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, tableStateForEpoch.sorting, tableOptionsEpoch, setSelection, enableMultiSort,
+    cellErrors, onCellCommit, rowColumnSizing, spreadsheetMode, isTreeGrid, size, bordered, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, toggleRow, activeDragId, virtualizer, regionIds, enabled, mode, iconSize, tableStateForEpoch.sorting, tableOptionsEpoch, setSelection, enableMultiSort,
     // 2026-11-27(HB2 包尾):F3 起列拖曳把手讀 tableLabels(labels prop → I18nProvider → 預設中文),換字時舊列要重畫
     tableLabels,
     // 2026-12-01 BL-159:整列置中(選取格、內容格、列尾操作、展開箭頭的對齊都讀它)
@@ -7290,8 +7285,8 @@ function DataTableInner<TData extends RowData>(
     else if (c.bottom > b.bottom) body.scrollTop += (c.bottom - b.bottom) / ky
     // 橫向只管中間 lane 的格(釘選格恆在可視區);可視窗 = 捲動盒扣掉左右釘選寬與直捲軸寬,寫入走 applyScrollX。
     if (cell.closest('[data-datatable-panel="center"]')) {
-      const viewLeft = b.left + body.clientLeft * kx + leftWidthRef.current * kx
-      const viewRight = b.left + body.clientLeft * kx + (body.clientWidth - rightWidthRef.current - vScrollbarSpacer) * kx
+      const viewLeft = b.left + (body.clientLeft + leftWidthRef.current) * kx
+      const viewRight = b.left + (body.clientLeft + body.clientWidth - rightWidthRef.current - vScrollbarSpacer) * kx
       if (c.left < viewLeft) applyScrollX(scrollXRef.current - (viewLeft - c.left) / kx)
       else if (c.right > viewRight) applyScrollX(scrollXRef.current + Math.min(c.right - viewRight, c.left - viewLeft) / kx)
     }
