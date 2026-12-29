@@ -196,7 +196,7 @@ export function FieldInnerLayerProvider({ table = false, children }: { table?: b
  * 「Roadmap still >50ms 進 (c)」):
  * Host(DataTable)在 virtualizer.isScrolling=true 期間 wrap children with `TableScrollProvider`,
  * 重 cell 組件(Avatar HoverCard / PeoplePicker / etc.)讀此 signal 跳過昂貴 subtree(如 HoverCard
- * Portal + useDocumentTheme observer),scroll 結束 unset → 重渲染為完整 affordance。
+ * 的外層與觸發點;打開過的還有掛著的名片),scroll 結束 unset → 重渲染為完整 affordance。
  *
  * 對齊 codex Profile Plan step 6(Scripting vs Layout 判分):scrolling 期間 cell 渲染壓縮 →
  * 240ms/frame catastrophe → close to 50ms target。世界級對齊:AG Grid `deferRender` for slow

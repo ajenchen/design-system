@@ -617,8 +617,8 @@ function createAvatar<P extends AvatarProps>(useOverlays: UseOverlays, inCard: I
       </div>
     )
     // 2026-05-13 (c) scroll-defer perf(per user 拍 Path (c) + codex Q3 verdict):
-    // DataTable scrolling 期間跳 HoverCard wrapper(Portal + useDocumentTheme observer 是
-    // Roadmap 重渲 hotspot,per codex Layer C 分析)。scroll 結束 → context flips false →
+    // DataTable scrolling 期間跳 HoverCard wrapper(外層與觸發點;打開過的還有掛著的名片,
+    // 是 Roadmap 重渲 hotspot)。scroll 結束 → context flips false →
     // re-render 接回完整 HoverCard tree(ProfileCard 仍可 hover 顯示)。
     return wrapped && inCard ? inCard(baseEl, hoverCard, documentTheme) : baseEl
   })

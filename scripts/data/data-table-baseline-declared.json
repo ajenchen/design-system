@@ -1510,805 +1510,2174 @@
       "key": "matrix|lg|fixed|md|custom",
       "change": "0.1.0-beta.168 BL-1228 自訂格裡沒寫 size 的控件跟表格尺寸 + 10px 小數字的行高跟著外層",
       "reason": "看過前後兩張圖。大尺寸表格裡,自訂格放的連結沒寫 size,原本照中尺寸畫;改成跟表格尺寸:字由 14 變 16,跟旁邊內建型別的連結格一樣大,也對齊同一條中線。只有那一欄四列變,欄寬、列高不變。另外,自訂格裡徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。實量:元素 954、幾何 12、class 4、style 0、像素 2947",
-      "measured": { "elements": "954", "geo": 12, "class": 4, "style": 0, "pixels": { "within": [1978, 150, 2188, 474] } }
+      "measured": {
+        "elements": "954",
+        "geo": 12,
+        "class": 4,
+        "style": 0,
+        "pixels": {
+          "within": [
+            1978,
+            150,
+            2188,
+            474
+          ]
+        }
+      }
     },
     {
       "key": "matrix|lg|fixed|lg|custom",
       "change": "0.1.0-beta.168 BL-1228 自訂格裡沒寫 size 的控件跟表格尺寸 + 10px 小數字的行高跟著外層",
       "reason": "看過前後兩張圖。大尺寸表格裡,自訂格放的連結沒寫 size,原本照中尺寸畫;改成跟表格尺寸:字由 14 變 16,跟旁邊內建型別的連結格一樣大,也對齊同一條中線。只有那一欄四列變,欄寬、列高不變。另外,自訂格裡徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。實量:元素 954、幾何 12、class 4、style 0、像素 2947",
-      "measured": { "elements": "954", "geo": 12, "class": 4, "style": 0, "pixels": { "within": [1978, 162, 2188, 510] } }
+      "measured": {
+        "elements": "954",
+        "geo": 12,
+        "class": 4,
+        "style": 0,
+        "pixels": {
+          "within": [
+            1978,
+            162,
+            2188,
+            510
+          ]
+        }
+      }
     },
     {
       "key": "matrix|lg|hug|md|custom",
       "change": "0.1.0-beta.168 BL-1228 自訂格裡沒寫 size 的控件跟表格尺寸 + 10px 小數字的行高跟著外層",
       "reason": "看過前後兩張圖。大尺寸表格裡,自訂格放的連結沒寫 size,原本照中尺寸畫;改成跟表格尺寸:字由 14 變 16,跟旁邊內建型別的連結格一樣大,也對齊同一條中線。只有那一欄四列變,欄寬、列高不變。另外,自訂格裡徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。實量:元素 954、幾何 12、class 4、style 0、像素 2947",
-      "measured": { "elements": "954", "geo": 12, "class": 4, "style": 0, "pixels": { "within": [1978, 150, 2188, 474] } }
+      "measured": {
+        "elements": "954",
+        "geo": 12,
+        "class": 4,
+        "style": 0,
+        "pixels": {
+          "within": [
+            1978,
+            150,
+            2188,
+            474
+          ]
+        }
+      }
     },
     {
       "key": "matrix|lg|hug|lg|custom",
       "change": "0.1.0-beta.168 BL-1228 自訂格裡沒寫 size 的控件跟表格尺寸 + 10px 小數字的行高跟著外層",
       "reason": "看過前後兩張圖。大尺寸表格裡,自訂格放的連結沒寫 size,原本照中尺寸畫;改成跟表格尺寸:字由 14 變 16,跟旁邊內建型別的連結格一樣大,也對齊同一條中線。只有那一欄四列變,欄寬、列高不變。另外,自訂格裡徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。實量:元素 954、幾何 12、class 4、style 0、像素 2947",
-      "measured": { "elements": "954", "geo": 12, "class": 4, "style": 0, "pixels": { "within": [1978, 162, 2188, 510] } }
+      "measured": {
+        "elements": "954",
+        "geo": 12,
+        "class": 4,
+        "style": 0,
+        "pixels": {
+          "within": [
+            1978,
+            162,
+            2188,
+            510
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-combobox-展示--in-data-table",
       "change": "0.1.0-beta.168 BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 253、幾何 3、class 0、style 1、像素 0",
-      "measured": { "elements": "253", "geo": 3, "class": 0, "style": 1, "pixels": 0 }
+      "measured": {
+        "elements": "253",
+        "geo": 3,
+        "class": 0,
+        "style": 1,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-combobox-設計原則--wrap-rule",
       "change": "0.1.0-beta.168 BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "標籤欄外層改用格線寫明最窄與最寬、標籤列自己不往外撐(lib/hug-room.ts 的 grid-template-columns 與 contain),不再寫量寬的變數 --tag-max-inline-size;露出的標籤與畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 316、幾何 1、class 0、style 3、像素 0",
-      "measured": { "elements": "316", "geo": 1, "class": 0, "style": 3, "pixels": 0 }
+      "measured": {
+        "elements": "316",
+        "geo": 1,
+        "class": 0,
+        "style": 3,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|lg|hug|t_multi",
       "change": "0.1.0-beta.168 BL-1297 標籤與頭像列照分到的寬露",
       "reason": "標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 351、幾何 0、class 0、style 3、像素 0",
-      "measured": { "elements": "351", "geo": 0, "class": 0, "style": 3, "pixels": 0 }
+      "measured": {
+        "elements": "351",
+        "geo": 0,
+        "class": 0,
+        "style": 3,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|md|hug|t_multi",
       "change": "0.1.0-beta.168 BL-1297 標籤與頭像列照分到的寬露",
       "reason": "標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 351、幾何 0、class 0、style 3、像素 0",
-      "measured": { "elements": "351", "geo": 0, "class": 0, "style": 3, "pixels": 0 }
+      "measured": {
+        "elements": "351",
+        "geo": 0,
+        "class": 0,
+        "style": 3,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|sm|hug|t_multi",
       "change": "0.1.0-beta.168 BL-1297 標籤與頭像列照分到的寬露",
       "reason": "標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 351、幾何 0、class 0、style 3、像素 0",
-      "measured": { "elements": "351", "geo": 0, "class": 0, "style": 3, "pixels": 0 }
+      "measured": {
+        "elements": "351",
+        "geo": 0,
+        "class": 0,
+        "style": 3,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|lg|fixed|t_multi",
       "change": "0.1.0-beta.168 BL-1297 標籤與頭像列照分到的寬露",
       "reason": "標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 351、幾何 0、class 0、style 3、像素 0",
-      "measured": { "elements": "351", "geo": 0, "class": 0, "style": 3, "pixels": 0 }
+      "measured": {
+        "elements": "351",
+        "geo": 0,
+        "class": 0,
+        "style": 3,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|md|fixed|t_multi",
       "change": "0.1.0-beta.168 BL-1297 標籤與頭像列照分到的寬露",
       "reason": "標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 351、幾何 0、class 0、style 3、像素 0",
-      "measured": { "elements": "351", "geo": 0, "class": 0, "style": 3, "pixels": 0 }
+      "measured": {
+        "elements": "351",
+        "geo": 0,
+        "class": 0,
+        "style": 3,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|sm|fixed|t_multi",
       "change": "0.1.0-beta.168 BL-1297 標籤與頭像列照分到的寬露",
       "reason": "標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 351、幾何 0、class 0、style 3、像素 0",
-      "measured": { "elements": "351", "geo": 0, "class": 0, "style": 3, "pixels": 0 }
+      "measured": {
+        "elements": "351",
+        "geo": 0,
+        "class": 0,
+        "style": 3,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|md|hug|lg|custom",
       "change": "0.1.0-beta.168 10px 小數字的行高跟著外層",
       "reason": "自訂格裡徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。實量:元素 954、幾何 0、class 0、style 0、像素 176",
-      "measured": { "elements": "954", "geo": 0, "class": 0, "style": 0, "pixels": { "within": [2170, 136, 2188, 405] } }
+      "measured": {
+        "elements": "954",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            2170,
+            136,
+            2188,
+            405
+          ]
+        }
+      }
     },
     {
       "key": "matrix|md|hug|md|custom",
       "change": "0.1.0-beta.168 10px 小數字的行高跟著外層",
       "reason": "自訂格裡徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。實量:元素 954、幾何 0、class 0、style 0、像素 176",
-      "measured": { "elements": "954", "geo": 0, "class": 0, "style": 0, "pixels": { "within": [2170, 124, 2188, 369] } }
+      "measured": {
+        "elements": "954",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            2170,
+            124,
+            2188,
+            369
+          ]
+        }
+      }
     },
     {
       "key": "matrix|md|fixed|lg|custom",
       "change": "0.1.0-beta.168 10px 小數字的行高跟著外層",
       "reason": "自訂格裡徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。實量:元素 954、幾何 0、class 0、style 0、像素 176",
-      "measured": { "elements": "954", "geo": 0, "class": 0, "style": 0, "pixels": { "within": [2170, 136, 2188, 405] } }
+      "measured": {
+        "elements": "954",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            2170,
+            136,
+            2188,
+            405
+          ]
+        }
+      }
     },
     {
       "key": "matrix|md|fixed|md|custom",
       "change": "0.1.0-beta.168 10px 小數字的行高跟著外層",
       "reason": "自訂格裡徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。實量:元素 954、幾何 0、class 0、style 0、像素 176",
-      "measured": { "elements": "954", "geo": 0, "class": 0, "style": 0, "pixels": { "within": [2170, 124, 2188, 369] } }
+      "measured": {
+        "elements": "954",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            2170,
+            124,
+            2188,
+            369
+          ]
+        }
+      }
     },
     {
       "key": "matrix|sm|hug|lg|custom",
       "change": "0.1.0-beta.168 10px 小數字的行高跟著外層",
       "reason": "自訂格裡徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。實量:元素 954、幾何 0、class 0、style 0、像素 176",
-      "measured": { "elements": "954", "geo": 0, "class": 0, "style": 0, "pixels": { "within": [2170, 124, 2188, 369] } }
+      "measured": {
+        "elements": "954",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            2170,
+            124,
+            2188,
+            369
+          ]
+        }
+      }
     },
     {
       "key": "matrix|sm|hug|md|custom",
       "change": "0.1.0-beta.168 10px 小數字的行高跟著外層",
       "reason": "自訂格裡徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。實量:元素 954、幾何 0、class 0、style 0、像素 176",
-      "measured": { "elements": "954", "geo": 0, "class": 0, "style": 0, "pixels": { "within": [2170, 112, 2188, 333] } }
+      "measured": {
+        "elements": "954",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            2170,
+            112,
+            2188,
+            333
+          ]
+        }
+      }
     },
     {
       "key": "matrix|sm|fixed|lg|custom",
       "change": "0.1.0-beta.168 10px 小數字的行高跟著外層",
       "reason": "自訂格裡徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。實量:元素 954、幾何 0、class 0、style 0、像素 176",
-      "measured": { "elements": "954", "geo": 0, "class": 0, "style": 0, "pixels": { "within": [2170, 124, 2188, 369] } }
+      "measured": {
+        "elements": "954",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            2170,
+            124,
+            2188,
+            369
+          ]
+        }
+      }
     },
     {
       "key": "matrix|sm|fixed|md|custom",
       "change": "0.1.0-beta.168 10px 小數字的行高跟著外層",
       "reason": "自訂格裡徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。實量:元素 954、幾何 0、class 0、style 0、像素 176",
-      "measured": { "elements": "954", "geo": 0, "class": 0, "style": 0, "pixels": { "within": [2170, 112, 2188, 333] } }
+      "measured": {
+        "elements": "954",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            2170,
+            112,
+            2188,
+            333
+          ]
+        }
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--focus-cell",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。【BL-1451】墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 21 塊)。實量:元素 740、幾何 21、class 3、style 1、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 740 → 742、幾何 525、class 486、style 312、像素 0",
-      "measured": { "elements": "740 → 742", "geo": 525, "class": 486, "style": 312, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。【BL-1451】墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 21 塊)。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 740 → 719、幾何 516、class 401、style 245、像素 0",
+      "measured": {
+        "elements": "740 → 719",
+        "geo": 516,
+        "class": 401,
+        "style": 245,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--focus-cell-probe",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。【BL-1451】墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 21 塊)。實量:元素 741、幾何 21、class 3、style 1、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 741 → 743、幾何 526、class 489、style 315、像素 0",
-      "measured": { "elements": "741 → 743", "geo": 526, "class": 489, "style": 315, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。【BL-1451】墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 21 塊)。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 741 → 720、幾何 517、class 402、style 246、像素 0",
+      "measured": {
+        "elements": "741 → 720",
+        "geo": 517,
+        "class": 402,
+        "style": 246,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--in-field-width-contract",
       "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-905 捲軸把手由瀏覽器帶,旁邊多一塊透明的底片",
       "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,小表灰色標頭的淡細點換了排法,每點差 1/255:表格裡兩段沒在捲時透明的捲軸底片(lib/scrollbar-film.tsx,b2cd0b5f4e)讓瀏覽器把附近那一塊另開一層畫。使用者看過前後與放大的圖(2026-12-28)。實量:元素 663、幾何 0、class 12、style 0、像素 662",
-      "measured": { "elements": "663", "geo": 0, "class": 12, "style": 0, "pixels": { "within": [16, 986, 400, 1038] } }
+      "measured": {
+        "elements": "663",
+        "geo": 0,
+        "class": 12,
+        "style": 0,
+        "pixels": {
+          "within": [
+            16,
+            986,
+            400,
+            1038
+          ]
+        }
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--pinned-auto-unfreeze",
       "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
       "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。實量:元素 599、幾何 0、class 3、style 0、像素 0",
-      "measured": { "elements": "599", "geo": 0, "class": 3, "style": 0, "pixels": 0 }
+      "measured": {
+        "elements": "599",
+        "geo": 0,
+        "class": 3,
+        "style": 0,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--subtask-move-dialog-open",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層 + BL-1450 滑鼠離開整張表後列的底色不再留著",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 478 → 481、幾何 249、class 221、style 87、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。像素變的那一塊是滑鼠最後停過的那一列:以前對話框打開、滑鼠已經離開表格,那一列仍留著滑過的底色,現在回到一般底色(f246779e6f,每點差 3 階);看過前後兩張圖。實量:元素 478 → 481、幾何 237、class 209、style 88、像素 36478",
-      "measured": { "elements": "478 → 481", "geo": 237, "class": 209, "style": 88, "pixels": { "within": [13, 157, 786, 212] } }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層 + BL-1450 滑鼠離開整張表後列的底色不再留著 + 浮層改成一份先後名單",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。像素變的那一塊是滑鼠最後停過的那一列:以前對話框打開、滑鼠已經離開表格,那一列仍留著滑過的底色,現在回到一般底色(f246779e6f,每點差 3 階);看過前後兩張圖。另外,對話框、側板這類浮層的遮罩前面多一層沒有盒子的 div(display: contents),遮罩與本體是同一個殼,誰先開、誰在上面都問同一份名單(072ed533d6)。它不佔位,畫面不變;多一個元素,後面的元素序號往後移,所以位置、class、style 的數字大,逐個對齊後位置大小都沒變。實量:元素 478 → 482、幾何 226、class 211、style 90、像素 36478",
+      "measured": {
+        "elements": "478 → 482",
+        "geo": 226,
+        "class": 211,
+        "style": 90,
+        "pixels": {
+          "within": [
+            13,
+            157,
+            786,
+            212
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-agentpanel-展示--unsaved-changes-guard",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變",
-      "measured": { "elements": "478", "geo": 0, "class": 12, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + 浮層改成一份先後名單",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,對話框、側板這類浮層的遮罩前面多一層沒有盒子的 div(display: contents),遮罩與本體是同一個殼,誰先開、誰在上面都問同一份名單(072ed533d6)。它不佔位,畫面不變;多一個元素,後面的元素序號往後移,所以位置、class、style 的數字大,逐個對齊後位置大小都沒變。實量:元素 478 → 480、幾何 172、class 144、style 34、像素 0",
+      "measured": {
+        "elements": "478 → 480",
+        "geo": 172,
+        "class": 144,
+        "style": 34,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變",
-      "measured": { "elements": "695", "geo": 0, "class": 13, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + 浮層改成一份先後名單",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,對話框、側板這類浮層的遮罩前面多一層沒有盒子的 div(display: contents),遮罩與本體是同一個殼,誰先開、誰在上面都問同一份名單(072ed533d6)。它不佔位,畫面不變;多一個元素,後面的元素序號往後移,所以位置、class、style 的數字大,逐個對齊後位置大小都沒變。實量:元素 695 → 696、幾何 527、class 468、style 227、像素 0",
+      "measured": {
+        "elements": "695 → 696",
+        "geo": 527,
+        "class": 468,
+        "style": 227,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-overlay",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行、BL-1357 面板蓋在上面時焦點在輸入盒",
-      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【BL-1226】FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style 0,只有 class 變。(二)【BL-1357】看過前後兩張圖。一載入 AI 面板就是浮層、底下壓著對話框時,焦點由掉到頁面本身,改成在面板的輸入盒,輸入盒的框變藍(改前焦點先進被蓋住的對話框,一格後對話框被停用就掉了;agent-panel.spec.md「開啟時焦點進面板」)。實量:位置 0、像素 892,只有輸入盒那一圈框",
-      "measured": { "elements": "732", "geo": 0, "class": 13, "style": 0, "pixels": { "within": [529, 791, 904, 870] } }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行、BL-1357 面板蓋在上面時焦點在輸入盒 + 浮層改成一份先後名單",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【BL-1226】FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style 0,只有 class 變。(二)【BL-1357】看過前後兩張圖。一載入 AI 面板就是浮層、底下壓著對話框時,焦點由掉到頁面本身,改成在面板的輸入盒,輸入盒的框變藍(改前焦點先進被蓋住的對話框,一格後對話框被停用就掉了;agent-panel.spec.md「開啟時焦點進面板」)。實量:位置 0、像素 892,只有輸入盒那一圈框。另外,對話框、側板這類浮層的遮罩前面多一層沒有盒子的 div(display: contents),遮罩與本體是同一個殼,誰先開、誰在上面都問同一份名單(072ed533d6)。它不佔位,畫面不變;多一個元素,後面的元素序號往後移,所以位置、class、style 的數字大,逐個對齊後位置大小都沒變。實量:元素 732 → 733、幾何 564、class 504、style 246、像素 892",
+      "measured": {
+        "elements": "732 → 733",
+        "geo": 564,
+        "class": 504,
+        "style": 246,
+        "pixels": {
+          "within": [
+            529,
+            791,
+            904,
+            870
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變",
-      "measured": { "elements": "720", "geo": 0, "class": 12, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + 浮層改成一份先後名單",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,對話框、側板這類浮層的遮罩前面多一層沒有盒子的 div(display: contents),遮罩與本體是同一個殼,誰先開、誰在上面都問同一份名單(072ed533d6)。它不佔位,畫面不變;多一個元素,後面的元素序號往後移,所以位置、class、style 的數字大,逐個對齊後位置大小都沒變。實量:元素 720 → 721、幾何 527、class 467、style 227、像素 0",
+      "measured": {
+        "elements": "720 → 721",
+        "geo": 527,
+        "class": 467,
+        "style": 227,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar-overlay",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行、BL-1357 面板蓋在上面時焦點在輸入盒",
-      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【BL-1226】FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style 0,只有 class 變。(二)【BL-1357】看過前後兩張圖。一載入 AI 面板就是浮層、底下壓著對話框時,焦點由掉到頁面本身,改成在面板的輸入盒,輸入盒的框變藍(改前焦點先進被蓋住的對話框,一格後對話框被停用就掉了;agent-panel.spec.md「開啟時焦點進面板」)。實量:位置 0、像素 892,只有輸入盒那一圈框",
-      "measured": { "elements": "727", "geo": 0, "class": 12, "style": 0, "pixels": { "within": [529, 791, 904, 870] } }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行、BL-1357 面板蓋在上面時焦點在輸入盒 + 浮層改成一份先後名單",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【BL-1226】FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style 0,只有 class 變。(二)【BL-1357】看過前後兩張圖。一載入 AI 面板就是浮層、底下壓著對話框時,焦點由掉到頁面本身,改成在面板的輸入盒,輸入盒的框變藍(改前焦點先進被蓋住的對話框,一格後對話框被停用就掉了;agent-panel.spec.md「開啟時焦點進面板」)。實量:位置 0、像素 892,只有輸入盒那一圈框。另外,對話框、側板這類浮層的遮罩前面多一層沒有盒子的 div(display: contents),遮罩與本體是同一個殼,誰先開、誰在上面都問同一份名單(072ed533d6)。它不佔位,畫面不變;多一個元素,後面的元素序號往後移,所以位置、class、style 的數字大,逐個對齊後位置大小都沒變。實量:元素 727 → 728、幾何 534、class 474、style 232、像素 892",
+      "measured": {
+        "elements": "727 → 728",
+        "geo": 534,
+        "class": 474,
+        "style": 232,
+        "pixels": {
+          "within": [
+            529,
+            791,
+            904,
+            870
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--focus-cell",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。實量:元素 777、幾何 0、class 3、style 0、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 777 → 779、幾何 560、class 522、style 331、像素 0",
-      "measured": { "elements": "777 → 779", "geo": 560, "class": 522, "style": 331, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 777 → 756、幾何 551、class 429、style 260、像素 0",
+      "measured": {
+        "elements": "777 → 756",
+        "geo": 551,
+        "class": 429,
+        "style": 260,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--focus-cell-probe",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。實量:元素 778、幾何 0、class 3、style 0、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 778 → 780、幾何 561、class 525、style 334、像素 0",
-      "measured": { "elements": "778 → 780", "geo": 561, "class": 525, "style": 334, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 778 → 757、幾何 552、class 430、style 261、像素 0",
+      "measured": {
+        "elements": "778 → 757",
+        "geo": 552,
+        "class": 430,
+        "style": 261,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--in-field-width-contract",
       "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
       "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變",
-      "measured": { "elements": "663", "geo": 0, "class": 12, "style": 0, "pixels": 0 }
+      "measured": {
+        "elements": "663",
+        "geo": 0,
+        "class": 12,
+        "style": 0,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--pinned-auto-unfreeze",
       "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
       "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。實量:元素 599、幾何 0、class 3、style 0、像素 0",
-      "measured": { "elements": "599", "geo": 0, "class": 3, "style": 0, "pixels": 0 }
+      "measured": {
+        "elements": "599",
+        "geo": 0,
+        "class": 3,
+        "style": 0,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--subtask-move-dialog-open",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層 + BL-1450 滑鼠離開整張表後列的底色不再留著",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 478 → 481、幾何 249、class 221、style 87、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。像素變的那一塊是滑鼠最後停過的那一列:以前對話框打開、滑鼠已經離開表格,那一列仍留著滑過的底色,現在回到一般底色(f246779e6f,每點差 3 階);看過前後兩張圖。實量:元素 478 → 481、幾何 237、class 209、style 88、像素 30350",
-      "measured": { "elements": "478 → 481", "geo": 237, "class": 209, "style": 88, "pixels": { "within": [13, 133, 786, 180] } }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層 + BL-1450 滑鼠離開整張表後列的底色不再留著 + 浮層改成一份先後名單",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。像素變的那一塊是滑鼠最後停過的那一列:以前對話框打開、滑鼠已經離開表格,那一列仍留著滑過的底色,現在回到一般底色(f246779e6f,每點差 3 階);看過前後兩張圖。另外,對話框、側板這類浮層的遮罩前面多一層沒有盒子的 div(display: contents),遮罩與本體是同一個殼,誰先開、誰在上面都問同一份名單(072ed533d6)。它不佔位,畫面不變;多一個元素,後面的元素序號往後移,所以位置、class、style 的數字大,逐個對齊後位置大小都沒變。實量:元素 478 → 482、幾何 226、class 211、style 90、像素 30350",
+      "measured": {
+        "elements": "478 → 482",
+        "geo": 226,
+        "class": 211,
+        "style": 90,
+        "pixels": {
+          "within": [
+            13,
+            133,
+            786,
+            180
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-patterns-resize-handle--panel-height",
       "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
       "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變",
-      "measured": { "elements": "162", "geo": 0, "class": 3, "style": 0, "pixels": 0 }
+      "measured": {
+        "elements": "162",
+        "geo": 0,
+        "class": 3,
+        "style": 0,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|apps-template-appshell-primary-header--default",
       "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
       "reason": "外框頂列那一層 <div> 的 class 由 flex-shrink-0 改成同義的 shrink-0(app-shell.tsx),產生的宣告一樣。整串只有這一個 class,別的元件也有一模一樣的 shrink-0,用寫法替換會誤套,所以登記這一則。實量:幾何 0 / class 1 / style 0 / 像素 0",
-      "measured": { "elements": "440", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
+      "measured": {
+        "elements": "440",
+        "geo": 0,
+        "class": 1,
+        "style": 0,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|lg|fixed|t_multiperson",
       "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層 + BL-1297 標籤與頭像列照分到的寬露 + BL-1418 列自己定位,外面不另包一層",
       "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 322 → 324、幾何 140、class 140、style 81、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 322 → 324、幾何 138、class 138、style 81、像素 0",
-      "measured": { "elements": "322 → 324", "geo": 138, "class": 138, "style": 81, "pixels": 0 }
+      "measured": {
+        "elements": "322 → 324",
+        "geo": 138,
+        "class": 138,
+        "style": 81,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|lg|hug|t_multiperson",
       "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層 + BL-1297 標籤與頭像列照分到的寬露 + BL-1418 列自己定位,外面不另包一層",
       "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 322 → 324、幾何 140、class 140、style 81、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 322 → 324、幾何 138、class 138、style 81、像素 0",
-      "measured": { "elements": "322 → 324", "geo": 138, "class": 138, "style": 81, "pixels": 0 }
+      "measured": {
+        "elements": "322 → 324",
+        "geo": 138,
+        "class": 138,
+        "style": 81,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|md|fixed|t_multiperson",
       "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層 + BL-1297 標籤與頭像列照分到的寬露 + BL-1418 列自己定位,外面不另包一層",
       "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 322 → 324、幾何 142、class 140、style 81、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 322 → 324、幾何 140、class 138、style 81、像素 0",
-      "measured": { "elements": "322 → 324", "geo": 140, "class": 138, "style": 81, "pixels": 0 }
+      "measured": {
+        "elements": "322 → 324",
+        "geo": 140,
+        "class": 138,
+        "style": 81,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|md|hug|t_multiperson",
       "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層 + BL-1297 標籤與頭像列照分到的寬露 + BL-1418 列自己定位,外面不另包一層",
       "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 322 → 324、幾何 142、class 140、style 81、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 322 → 324、幾何 140、class 138、style 81、像素 0",
-      "measured": { "elements": "322 → 324", "geo": 140, "class": 138, "style": 81, "pixels": 0 }
+      "measured": {
+        "elements": "322 → 324",
+        "geo": 140,
+        "class": 138,
+        "style": 81,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|sm|fixed|t_multiperson",
       "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層 + BL-1297 標籤與頭像列照分到的寬露 + BL-1418 列自己定位,外面不另包一層",
       "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 322 → 324、幾何 142、class 140、style 81、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 322 → 324、幾何 140、class 138、style 81、像素 0",
-      "measured": { "elements": "322 → 324", "geo": 140, "class": 138, "style": 81, "pixels": 0 }
+      "measured": {
+        "elements": "322 → 324",
+        "geo": 140,
+        "class": 138,
+        "style": 81,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|sm|hug|t_multiperson",
       "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層 + BL-1297 標籤與頭像列照分到的寬露 + BL-1418 列自己定位,外面不另包一層",
       "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 322 → 324、幾何 142、class 140、style 81、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 322 → 324、幾何 140、class 138、style 81、像素 0",
-      "measured": { "elements": "322 → 324", "geo": 140, "class": 138, "style": 81, "pixels": 0 }
+      "measured": {
+        "elements": "322 → 324",
+        "geo": 140,
+        "class": 138,
+        "style": 81,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|lg|fixed|lg|typed",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 1、class 8、style 11、像素 0",
-      "measured": { "elements": "775", "geo": 1, "class": 8, "style": 11, "pixels": 0 }
+      "measured": {
+        "elements": "775",
+        "geo": 1,
+        "class": 8,
+        "style": 11,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|lg|fixed|md|typed",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 1、class 8、style 11、像素 0",
-      "measured": { "elements": "775", "geo": 1, "class": 8, "style": 11, "pixels": 0 }
+      "measured": {
+        "elements": "775",
+        "geo": 1,
+        "class": 8,
+        "style": 11,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|lg|hug|lg|typed",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 1、class 8、style 11、像素 0",
-      "measured": { "elements": "775", "geo": 1, "class": 8, "style": 11, "pixels": 0 }
+      "measured": {
+        "elements": "775",
+        "geo": 1,
+        "class": 8,
+        "style": 11,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|lg|hug|md|typed",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 1、class 8、style 11、像素 0",
-      "measured": { "elements": "775", "geo": 1, "class": 8, "style": 11, "pixels": 0 }
+      "measured": {
+        "elements": "775",
+        "geo": 1,
+        "class": 8,
+        "style": 11,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|md|fixed|editable-inline",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 713、幾何 1、class 8、style 11、像素 0",
-      "measured": { "elements": "713", "geo": 1, "class": 8, "style": 11, "pixels": 0 }
+      "measured": {
+        "elements": "713",
+        "geo": 1,
+        "class": 8,
+        "style": 11,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|md|fixed|lg|typed",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 1、class 8、style 11、像素 0",
-      "measured": { "elements": "775", "geo": 1, "class": 8, "style": 11, "pixels": 0 }
+      "measured": {
+        "elements": "775",
+        "geo": 1,
+        "class": 8,
+        "style": 11,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|md|fixed|md|typed",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 1、class 8、style 11、像素 0",
-      "measured": { "elements": "775", "geo": 1, "class": 8, "style": 11, "pixels": 0 }
+      "measured": {
+        "elements": "775",
+        "geo": 1,
+        "class": 8,
+        "style": 11,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|md|fixed|spreadsheet",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 689、幾何 1、class 8、style 11、像素 0",
-      "measured": { "elements": "689", "geo": 1, "class": 8, "style": 11, "pixels": 0 }
+      "measured": {
+        "elements": "689",
+        "geo": 1,
+        "class": 8,
+        "style": 11,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|md|hug|editable-inline",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 713、幾何 1、class 8、style 11、像素 0",
-      "measured": { "elements": "713", "geo": 1, "class": 8, "style": 11, "pixels": 0 }
+      "measured": {
+        "elements": "713",
+        "geo": 1,
+        "class": 8,
+        "style": 11,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|md|hug|lg|typed",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 1、class 8、style 11、像素 0",
-      "measured": { "elements": "775", "geo": 1, "class": 8, "style": 11, "pixels": 0 }
+      "measured": {
+        "elements": "775",
+        "geo": 1,
+        "class": 8,
+        "style": 11,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|md|hug|md|typed",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 1、class 8、style 11、像素 0",
-      "measured": { "elements": "775", "geo": 1, "class": 8, "style": 11, "pixels": 0 }
+      "measured": {
+        "elements": "775",
+        "geo": 1,
+        "class": 8,
+        "style": 11,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|md|hug|spreadsheet",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 689、幾何 1、class 8、style 11、像素 0",
-      "measured": { "elements": "689", "geo": 1, "class": 8, "style": 11, "pixels": 0 }
+      "measured": {
+        "elements": "689",
+        "geo": 1,
+        "class": 8,
+        "style": 11,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|sm|fixed|lg|typed",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 1、class 8、style 11、像素 0",
-      "measured": { "elements": "775", "geo": 1, "class": 8, "style": 11, "pixels": 0 }
+      "measured": {
+        "elements": "775",
+        "geo": 1,
+        "class": 8,
+        "style": 11,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|sm|fixed|md|typed",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 1、class 8、style 11、像素 0",
-      "measured": { "elements": "775", "geo": 1, "class": 8, "style": 11, "pixels": 0 }
+      "measured": {
+        "elements": "775",
+        "geo": 1,
+        "class": 8,
+        "style": 11,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|sm|hug|lg|typed",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 1、class 8、style 11、像素 0",
-      "measured": { "elements": "775", "geo": 1, "class": 8, "style": 11, "pixels": 0 }
+      "measured": {
+        "elements": "775",
+        "geo": 1,
+        "class": 8,
+        "style": 11,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|sm|hug|md|typed",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 1、class 8、style 11、像素 0",
-      "measured": { "elements": "775", "geo": 1, "class": 8, "style": 11, "pixels": 0 }
+      "measured": {
+        "elements": "775",
+        "geo": 1,
+        "class": 8,
+        "style": 11,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--inline-edit",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 588、幾何 2、class 4、style 5、像素 0",
-      "measured": { "elements": "588", "geo": 2, "class": 4, "style": 5, "pixels": 0 }
+      "measured": {
+        "elements": "588",
+        "geo": 2,
+        "class": 4,
+        "style": 5,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--roadmap-all-in-one",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩、BL-1274 工具列自己捲 + BL-1445 樹狀表的層級給讀屏 + BL-1450 範例的批次操作列按 Esc 清除選取 + BL-1418 列自己定位,外面不另包一層 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。示範用的資料工具列外面多一層只在放不下時才橫向捲的捲動區(手機寬時整頁不再被撐寬),所以多四個元素;它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,表格與工具列的位置、畫面都不變。另外,樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。另外,表格與批次操作列外面多一層共同的外層,焦點在批次操作列上按 Esc 由它清除選取(data-table.stories.tsx,只有範例變、元件沒動),所以再多一個元素;它不佔空間,畫面不變。實量:元素 2690 → 2699、幾何 2591、class 2111、style 1308、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 2690 → 2699、幾何 2528、class 2178、style 1362、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 2690 → 2705、幾何 2530、class 2336、style 1493、像素 0",
-      "measured": { "elements": "2690 → 2705", "geo": 2530, "class": 2336, "style": 1493, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩 + BL-1445 樹狀表的層級給讀屏 + BL-1450 範例的批次操作列按 Esc 清除選取 + BL-1418 列自己定位,外面不另包一層 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊 + 示範的工具列放不下時收進「⋯」 + 整合範例的 ID 欄加寬",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。另外,表格與批次操作列外面多一層共同的外層,焦點在批次操作列上按 Esc 由它清除選取(data-table.stories.tsx,只有範例變、元件沒動),所以多一個元素;它不佔空間,畫面不變。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長,與下面說的整片右移。另外,示範用的資料工具列外面不再包橫向捲動區,放不下時篩選、排序、欄位顯示收進「⋯」(data-table.stories.tsx,c0da922426;只有範例變);表格與批次操作列共同的外層留著,是直排的父層,所以表身外面那一層多 flex 直排的 class。放得下時畫面不變。另外,整合範例的 ID 欄由 100 改成 160,編號整個看得到(data-table.stories.tsx,44dc2eaf2f;只有範例變,元件沒動)。ID 欄右邊的欄因此整片右移 60,像素差都在這裡;看過前後兩張圖。前面幾段說的「畫面不變」指那幾件自己。範圍左緣從 ID 欄的字算起:字型不同,省略號的位置不同。實量:元素 2690 → 2654、幾何 2460、class 2327、style 1396、像素 187159",
+      "measured": {
+        "elements": "2690 → 2654",
+        "geo": 2460,
+        "class": 2327,
+        "style": 1396,
+        "pixels": {
+          "within": [
+            89,
+            61,
+            1370,
+            878
+          ]
+        }
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--roadmap-perf-budget",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。【BL-1451】墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 33 塊)。實量:元素 1842、幾何 33、class 14、style 33、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 1842 → 1844、幾何 1571、class 1509、style 935、像素 0",
-      "measured": { "elements": "1842 → 1844", "geo": 1571, "class": 1509, "style": 935, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊 + 整合範例的 ID 欄加寬",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。【BL-1451】墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 33 塊)。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長,與下面說的整片右移。另外,整合範例的 ID 欄由 100 改成 160,編號整個看得到(data-table.stories.tsx,44dc2eaf2f;只有範例變,元件沒動)。ID 欄右邊的欄因此整片右移 60,像素差都在這裡;看過前後兩張圖。前面幾段說的「畫面不變」指那幾件自己。範圍左緣從 ID 欄的字算起:字型不同,省略號的位置不同。實量:元素 1842 → 1809、幾何 1686、class 1495、style 847、像素 148272",
+      "measured": {
+        "elements": "1842 → 1809",
+        "geo": 1686,
+        "class": 1495,
+        "style": 847,
+        "pixels": {
+          "within": [
+            33,
+            10,
+            1418,
+            652
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--inline-edit",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 588、幾何 2、class 4、style 5、像素 0",
-      "measured": { "elements": "588", "geo": 2, "class": 4, "style": 5, "pixels": 0 }
+      "measured": {
+        "elements": "588",
+        "geo": 2,
+        "class": 4,
+        "style": 5,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--roadmap-all-in-one",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩、BL-1274 工具列自己捲 + BL-1445 樹狀表的層級給讀屏 + BL-1450 範例的批次操作列按 Esc 清除選取 + BL-1418 列自己定位,外面不另包一層 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。示範用的資料工具列外面多一層只在放不下時才橫向捲的捲動區(手機寬時整頁不再被撐寬),所以多四個元素;它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,表格與工具列的位置、畫面都不變。另外,樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。另外,表格與批次操作列外面多一層共同的外層,焦點在批次操作列上按 Esc 由它清除選取(data-table.stories.tsx,只有範例變、元件沒動),所以再多一個元素;它不佔空間,畫面不變。實量:元素 3118 → 3127、幾何 3018、class 2451、style 1504、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 3118 → 3127、幾何 2943、class 2530、style 1570、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 3118 → 3133、幾何 2946、class 2730、style 1724、像素 0",
-      "measured": { "elements": "3118 → 3133", "geo": 2946, "class": 2730, "style": 1724, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩 + BL-1445 樹狀表的層級給讀屏 + BL-1450 範例的批次操作列按 Esc 清除選取 + BL-1418 列自己定位,外面不另包一層 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊 + 示範的工具列放不下時收進「⋯」 + 整合範例的 ID 欄加寬",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。另外,表格與批次操作列外面多一層共同的外層,焦點在批次操作列上按 Esc 由它清除選取(data-table.stories.tsx,只有範例變、元件沒動),所以多一個元素;它不佔空間,畫面不變。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長,與下面說的整片右移。另外,示範用的資料工具列外面不再包橫向捲動區,放不下時篩選、排序、欄位顯示收進「⋯」(data-table.stories.tsx,c0da922426;只有範例變);表格與批次操作列共同的外層留著,是直排的父層,所以表身外面那一層多 flex 直排的 class。放得下時畫面不變。另外,整合範例的 ID 欄由 100 改成 160,編號整個看得到(data-table.stories.tsx,44dc2eaf2f;只有範例變,元件沒動)。ID 欄右邊的欄因此整片右移 60,像素差都在這裡;看過前後兩張圖。前面幾段說的「畫面不變」指那幾件自己。範圍左緣從 ID 欄的字算起:字型不同,省略號的位置不同。實量:元素 3118 → 3082、幾何 2876、class 2725、style 1619、像素 229274",
+      "measured": {
+        "elements": "3118 → 3082",
+        "geo": 2876,
+        "class": 2725,
+        "style": 1619,
+        "pixels": {
+          "within": [
+            89,
+            49,
+            1378,
+            886
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--roadmap-perf-budget",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 2011、幾何 0、class 16、style 36、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 2011 → 2013、幾何 1737、class 1676、style 1030、像素 0",
-      "measured": { "elements": "2011 → 2013", "geo": 1737, "class": 1676, "style": 1030, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊 + 整合範例的 ID 欄加寬",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長,與下面說的整片右移。另外,整合範例的 ID 欄由 100 改成 160,編號整個看得到(data-table.stories.tsx,44dc2eaf2f;只有範例變,元件沒動)。ID 欄右邊的欄因此整片右移 60,像素差都在這裡;看過前後兩張圖。前面幾段說的「畫面不變」指那幾件自己。範圍左緣從 ID 欄的字算起:字型不同,省略號的位置不同。實量:元素 2011 → 1978、幾何 1853、class 1659、style 933、像素 173008",
+      "measured": {
+        "elements": "2011 → 1978",
+        "geo": 1853,
+        "class": 1659,
+        "style": 933,
+        "pixels": {
+          "within": [
+            33,
+            6,
+            1426,
+            643
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--with-bulk-actions",
-      "change": "0.1.0-beta.168 BL-1274 手機寬時只有工具列自己捲 + BL-1450 範例的批次操作列按 Esc 清除選取 + BL-1418 列自己定位,外面不另包一層",
-      "reason": "示範用的資料工具列外面多一層只在放不下時才橫向捲的捲動區(手機寬時整頁不再被撐寬),所以多四個元素;它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,表格與工具列的位置、畫面都不變。另外,表格與批次操作列外面多一層共同的外層,焦點在批次操作列上按 Esc 由它清除選取(data-table.stories.tsx,只有範例變、元件沒動),所以再多一個元素;它不佔空間,畫面不變。實量:元素 452 → 457、幾何 355、class 299、style 147、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 452 → 457、幾何 343、class 321、style 161、像素 0",
-      "measured": { "elements": "452 → 457", "geo": 343, "class": 321, "style": 161, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1450 範例的批次操作列按 Esc 清除選取 + BL-1418 列自己定位,外面不另包一層 + 示範的工具列放不下時收進「⋯」",
+      "reason": "表格與批次操作列外面多一層共同的外層,焦點在批次操作列上按 Esc 由它清除選取(data-table.stories.tsx,只有範例變、元件沒動),所以多一個元素;它不佔空間,畫面不變。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。另外,示範用的資料工具列外面不再包橫向捲動區,放不下時篩選、排序、欄位顯示收進「⋯」(data-table.stories.tsx,c0da922426;只有範例變);表格與批次操作列共同的外層留著,是直排的父層,所以表身外面那一層多 flex 直排的 class。放得下時畫面不變。實量:元素 452 → 453、幾何 296、class 292、style 171、像素 0",
+      "measured": {
+        "elements": "452 → 453",
+        "geo": 296,
+        "class": 292,
+        "style": 171,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--with-bulk-actions",
-      "change": "0.1.0-beta.168 BL-1274 手機寬時只有工具列自己捲 + BL-1450 範例的批次操作列按 Esc 清除選取 + BL-1418 列自己定位,外面不另包一層",
-      "reason": "示範用的資料工具列外面多一層只在放不下時才橫向捲的捲動區(手機寬時整頁不再被撐寬),所以多四個元素;它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,表格與工具列的位置、畫面都不變。另外,表格與批次操作列外面多一層共同的外層,焦點在批次操作列上按 Esc 由它清除選取(data-table.stories.tsx,只有範例變、元件沒動),所以再多一個元素;它不佔空間,畫面不變。實量:元素 452 → 457、幾何 355、class 299、style 147、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 452 → 457、幾何 343、class 321、style 161、像素 0",
-      "measured": { "elements": "452 → 457", "geo": 343, "class": 321, "style": 161, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1450 範例的批次操作列按 Esc 清除選取 + BL-1418 列自己定位,外面不另包一層 + 示範的工具列放不下時收進「⋯」",
+      "reason": "表格與批次操作列外面多一層共同的外層,焦點在批次操作列上按 Esc 由它清除選取(data-table.stories.tsx,只有範例變、元件沒動),所以多一個元素;它不佔空間,畫面不變。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。另外,示範用的資料工具列外面不再包橫向捲動區,放不下時篩選、排序、欄位顯示收進「⋯」(data-table.stories.tsx,c0da922426;只有範例變);表格與批次操作列共同的外層留著,是直排的父層,所以表身外面那一層多 flex 直排的 class。放得下時畫面不變。實量:元素 452 → 453、幾何 296、class 292、style 171、像素 0",
+      "measured": {
+        "elements": "452 → 453",
+        "geo": 296,
+        "class": 292,
+        "style": 171,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--primary-header",
       "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
       "reason": "外框頂列那一層 <div> 的 class 由 flex-shrink-0 改成同義的 shrink-0(app-shell.tsx),樣式相同。整串只有這一個 class,別的元件也有一模一樣的,用寫法替換會誤套,所以登記這一則。實量:元素 554 幾何 0 class 1 style 0 像素 0",
-      "measured": { "elements": "554", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
+      "measured": {
+        "elements": "554",
+        "geo": 0,
+        "class": 1,
+        "style": 0,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--filter-panel-empty",
-      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬 + BL-814 相連兩格的中線退回 0.1.0-beta.167 + BL-927 視窗比篩選面板的下限窄時三格一起讓寬 + BL-1450 篩選列「欄位」那格的箭頭跟旁邊一樣淡",
-      "reason": "這一則沒有「介於」,跟合併基底比,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 165 幾何 0 class 5 style 2 像素 0。另外,分段接縫的角各差 2 到 4 階:相連兩格的線退回兩格各畫一條(field-control-group.tsx),放大才看得到。跟 0.1.0-beta.167 比有一處看得到:還沒選欄位時,停用的「運算子」「輸入值…」改畫「-」(field-controls.spec.md「Mode」),那次改動已在合併基底裡,這裡量不到。另外,視窗比面板的下限窄時,「且 / 或」與三格一起讓寬,不再一律左右捲(data-table-filter-group.tsx):每一列多兩層元素(一個量「且 / 或」字寬、平常不顯示的,一個包住字的),後面的元素逐個對位時整段錯開,所以位置、class、style 的數字大;這一則的視窗夠寬,截圖只差上面說的接縫那幾點與下面說的箭頭。另外,「欄位」那一格的箭頭原本跟著提示字一起變深,比旁邊兩格深一階,現在三格一樣淡(data-table-filter-group.tsx);看過前後兩張圖,每列只有那個箭頭 28 點變。實量:元素 165 → 167、幾何 38、class 32、style 8、像素 32(箭頭 28、接縫的角 4)",
-      "measured": { "elements": "165 → 167", "geo": 38, "class": 32, "style": 8, "pixels": { "within": [251, 112, 402, 145] } }
+      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬 + BL-814 相連兩格的中線退回 0.1.0-beta.167 + BL-927 視窗比篩選面板的下限窄時三格一起讓寬 + BL-1450 篩選列「欄位」那格的箭頭跟旁邊一樣淡 + BL-927 篩選面板左右捲時只有條件那幾列捲",
+      "reason": "這一則沒有「介於」,跟合併基底比,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 165 幾何 0 class 5 style 2 像素 0。另外,分段接縫的角各差 2 到 4 階:相連兩格的線退回兩格各畫一條(field-control-group.tsx),放大才看得到。跟 0.1.0-beta.167 比有一處看得到:還沒選欄位時,停用的「運算子」「輸入值…」改畫「-」(field-controls.spec.md「Mode」),那次改動已在合併基底裡,這裡量不到。另外,視窗比面板的下限窄時,「且 / 或」與三格一起讓寬,不再一律左右捲(data-table-filter-group.tsx):每一列多兩層元素(一個量「且 / 或」字寬、平常不顯示的,一個包住字的),後面的元素逐個對位時整段錯開,所以位置、class、style 的數字大;這一則的視窗夠寬,截圖只差上面說的接縫那幾點與下面說的箭頭。另外,「欄位」那一格的箭頭原本跟著提示字一起變深,比旁邊兩格深一階,現在三格一樣淡(data-table-filter-group.tsx);看過前後兩張圖,每列只有那個箭頭 28 點變。另外,篩選面板的條件列自己一層左右捲,標題與「加篩選 / 清除全部」固定不動(data-table-filter-group.tsx 與篩選面板,b0a59bc0f4、699a0dd955):多一組捲動區的元素,後面的元素序號往後移,所以位置、class、style 的數字大;放得下時不捲,逐個對齊後原本的控件位置大小都沒變,像素也沒有新的差。實量:元素 165 → 172、幾何 52、class 37、style 11、像素 32",
+      "measured": {
+        "elements": "165 → 172",
+        "geo": 52,
+        "class": 37,
+        "style": 11,
+        "pixels": {
+          "within": [
+            251,
+            112,
+            402,
+            145
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--sort-panel-states",
       "change": "0.1.0-beta.168 BL-1450 拖曳排序的列不再先寫好過渡",
       "reason": "可拖曳的列沒有在拖的時候,style 不再先寫 `transition: transform linear` 那一段(drag 5e0c800a28),靜止的樣子一樣、畫面不變。4 處都是這一段。實量:元素 345、幾何 0、class 0、style 4、像素 0",
-      "measured": { "elements": "345", "geo": 0, "class": 0, "style": 4, "pixels": 0 }
+      "measured": {
+        "elements": "345",
+        "geo": 0,
+        "class": 0,
+        "style": 4,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--filter-panel-states",
-      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字 + BL-927 視窗比篩選面板的下限窄時三格一起讓寬 + BL-1450 篩選列「欄位」那格的箭頭跟旁邊一樣淡",
-      "reason": "這一則沒有「介於」,跟合併基底比,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 731 幾何 0 class 52 style 22 像素 0。另外,標籤欄外層改用格線寫明最窄與最寬、標籤列自己不往外撐(lib/hug-room.ts 的 grid-template-columns 與 contain),不再寫量寬的變數 --tag-max-inline-size;露出的標籤與畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。另外,視窗比面板的下限窄時,「且 / 或」與三格一起讓寬,不再一律左右捲(data-table-filter-group.tsx):每一列多兩層元素(一個量「且 / 或」字寬、平常不顯示的,一個包住字的),後面的元素逐個對位時整段錯開,所以位置、class、style 的數字大;這一則的視窗夠寬,除了下面說的箭頭,截圖沒差。另外,「欄位」那一格的箭頭原本跟著提示字一起變深,比旁邊兩格深一階,現在三格一樣淡(data-table-filter-group.tsx);看過前後兩張圖,每列只有那個箭頭 28 點變。實量:元素 731 → 751、幾何 616、class 558、style 172、像素 280(十個箭頭)。",
-      "measured": { "elements": "731 → 751", "geo": 616, "class": 558, "style": 172, "pixels": { "within": [250, 180, 363, 1450] } }
+      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字 + BL-927 視窗比篩選面板的下限窄時三格一起讓寬 + BL-1450 篩選列「欄位」那格的箭頭跟旁邊一樣淡 + BL-927 篩選面板左右捲時只有條件那幾列捲",
+      "reason": "這一則沒有「介於」,跟合併基底比,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 731 幾何 0 class 52 style 22 像素 0。另外,標籤欄外層改用格線寫明最窄與最寬、標籤列自己不往外撐(lib/hug-room.ts 的 grid-template-columns 與 contain),不再寫量寬的變數 --tag-max-inline-size;露出的標籤與畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。另外,視窗比面板的下限窄時,「且 / 或」與三格一起讓寬,不再一律左右捲(data-table-filter-group.tsx):每一列多兩層元素(一個量「且 / 或」字寬、平常不顯示的,一個包住字的),後面的元素逐個對位時整段錯開,所以位置、class、style 的數字大;這一則的視窗夠寬,除了下面說的箭頭,截圖沒差。另外,「欄位」那一格的箭頭原本跟著提示字一起變深,比旁邊兩格深一階,現在三格一樣淡(data-table-filter-group.tsx);看過前後兩張圖,每列只有那個箭頭 28 點變。另外,篩選面板的條件列自己一層左右捲,標題與「加篩選 / 清除全部」固定不動(data-table-filter-group.tsx 與篩選面板,b0a59bc0f4、699a0dd955):多一組捲動區的元素,後面的元素序號往後移,所以位置、class、style 的數字大;放得下時不捲,逐個對齊後原本的控件位置大小都沒變,像素也沒有新的差。實量:元素 731 → 776、幾何 618、class 568、style 187、像素 280",
+      "measured": {
+        "elements": "731 → 776",
+        "geo": 618,
+        "class": 568,
+        "style": 187,
+        "pixels": {
+          "within": [
+            250,
+            180,
+            363,
+            1450
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--filter-panel-labels-and-limit",
-      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬 + BL-814 相連兩格的中線退回 0.1.0-beta.167 + BL-927 視窗比篩選面板的下限窄時三格一起讓寬 + BL-1450 篩選列「欄位」那格的箭頭跟旁邊一樣淡",
-      "reason": "這一則沒有「介於」,跟合併基底比,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 577 幾何 0 class 48 style 21 像素 0。另外,分段接縫的角各差 2 到 4 階:相連兩格的線退回兩格各畫一條(field-control-group.tsx),放大才看得到。跟 0.1.0-beta.167 比有一處看得到:還沒選欄位時,停用的「運算子」「輸入值…」改畫「-」(field-controls.spec.md「Mode」),那次改動已在合併基底裡,這裡量不到。另外,視窗比面板的下限窄時,「且 / 或」與三格一起讓寬,不再一律左右捲(data-table-filter-group.tsx):每一列多兩層元素(一個量「且 / 或」字寬、平常不顯示的,一個包住字的),後面的元素逐個對位時整段錯開,所以位置、class、style 的數字大;這一則的視窗夠寬,截圖只差上面說的接縫那幾點與下面說的箭頭。另外,「欄位」那一格的箭頭原本跟著提示字一起變深,比旁邊兩格深一階,現在三格一樣淡(data-table-filter-group.tsx);看過前後兩張圖,每列只有那個箭頭 28 點變。實量:元素 577 → 597、幾何 465、class 426、style 67、像素 258(九個箭頭 252、接縫的角 6)",
-      "measured": { "elements": "577 → 597", "geo": 465, "class": 426, "style": 67, "pixels": { "within": [250, 124, 498, 1495] } }
+      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬 + BL-814 相連兩格的中線退回 0.1.0-beta.167 + BL-927 視窗比篩選面板的下限窄時三格一起讓寬 + BL-1450 篩選列「欄位」那格的箭頭跟旁邊一樣淡 + BL-927 篩選面板左右捲時只有條件那幾列捲",
+      "reason": "這一則沒有「介於」,跟合併基底比,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 577 幾何 0 class 48 style 21 像素 0。另外,分段接縫的角各差 2 到 4 階:相連兩格的線退回兩格各畫一條(field-control-group.tsx),放大才看得到。跟 0.1.0-beta.167 比有一處看得到:還沒選欄位時,停用的「運算子」「輸入值…」改畫「-」(field-controls.spec.md「Mode」),那次改動已在合併基底裡,這裡量不到。另外,視窗比面板的下限窄時,「且 / 或」與三格一起讓寬,不再一律左右捲(data-table-filter-group.tsx):每一列多兩層元素(一個量「且 / 或」字寬、平常不顯示的,一個包住字的),後面的元素逐個對位時整段錯開,所以位置、class、style 的數字大;這一則的視窗夠寬,截圖只差上面說的接縫那幾點與下面說的箭頭。另外,「欄位」那一格的箭頭原本跟著提示字一起變深,比旁邊兩格深一階,現在三格一樣淡(data-table-filter-group.tsx);看過前後兩張圖,每列只有那個箭頭 28 點變。另外,篩選面板的條件列自己一層左右捲,標題與「加篩選 / 清除全部」固定不動(data-table-filter-group.tsx 與篩選面板,b0a59bc0f4、699a0dd955):多一組捲動區的元素,後面的元素序號往後移,所以位置、class、style 的數字大;放得下時不捲,逐個對齊後原本的控件位置大小都沒變,像素也沒有新的差。實量:元素 577 → 622、幾何 467、class 432、style 80、像素 258",
+      "measured": {
+        "elements": "577 → 622",
+        "geo": 467,
+        "class": 432,
+        "style": 80,
+        "pixels": {
+          "within": [
+            250,
+            124,
+            498,
+            1495
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--header-actions-fixture",
-      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬 + BL-927 視窗比篩選面板的下限窄時三格一起讓寬 + BL-1450 篩選列「欄位」那格的箭頭跟旁邊一樣淡 + BL-1450 拖曳排序的列不再先寫好過渡",
-      "reason": "這一則沒有「介於」,跟合併基底比,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 355 幾何 0 class 10 style 4 像素 0。另外,視窗比面板的下限窄時,「且 / 或」與三格一起讓寬,不再一律左右捲(data-table-filter-group.tsx):每一列多兩層元素(一個量「且 / 或」字寬、平常不顯示的,一個包住字的),後面的元素逐個對位時整段錯開,所以位置、class、style 的數字大;這一則的視窗夠寬,除了下面說的箭頭,截圖沒差。另外,「欄位」那一格的箭頭原本跟著提示字一起變深,比旁邊兩格深一階,現在三格一樣淡(data-table-filter-group.tsx);看過前後兩張圖,每列只有那個箭頭 28 點變。實量:元素 355 → 359、幾何 162、class 145、style 25、像素 56(兩個箭頭)。其中一處 style 是可拖曳的列沒有在拖時不再先寫 `transition: transform linear` 那一段(drag 5e0c800a28),靜止的樣子一樣",
-      "measured": { "elements": "355 → 359", "geo": 162, "class": 145, "style": 25, "pixels": { "within": [251, 234, 268, 551] } }
+      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬 + BL-927 視窗比篩選面板的下限窄時三格一起讓寬 + BL-1450 篩選列「欄位」那格的箭頭跟旁邊一樣淡 + BL-1450 拖曳排序的列不再先寫好過渡 + BL-927 篩選面板左右捲時只有條件那幾列捲",
+      "reason": "這一則沒有「介於」,跟合併基底比,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 355 幾何 0 class 10 style 4 像素 0。另外,視窗比面板的下限窄時,「且 / 或」與三格一起讓寬,不再一律左右捲(data-table-filter-group.tsx):每一列多兩層元素(一個量「且 / 或」字寬、平常不顯示的,一個包住字的),後面的元素逐個對位時整段錯開,所以位置、class、style 的數字大;這一則的視窗夠寬,除了下面說的箭頭,截圖沒差。另外,「欄位」那一格的箭頭原本跟著提示字一起變深,比旁邊兩格深一階,現在三格一樣淡(data-table-filter-group.tsx);看過前後兩張圖,每列只有那個箭頭 28 點變。其中一處 style 是可拖曳的列沒有在拖時不再先寫 `transition: transform linear` 那一段(drag 5e0c800a28),靜止的樣子一樣。另外,篩選面板的條件列自己一層左右捲,標題與「加篩選 / 清除全部」固定不動(data-table-filter-group.tsx 與篩選面板,b0a59bc0f4、699a0dd955):多一組捲動區的元素,後面的元素序號往後移,所以位置、class、style 的數字大;放得下時不捲,逐個對齊後原本的控件位置大小都沒變,像素也沒有新的差。實量:元素 355 → 369、幾何 175、class 152、style 31、像素 56",
+      "measured": {
+        "elements": "355 → 369",
+        "geo": 175,
+        "class": 152,
+        "style": 31,
+        "pixels": {
+          "within": [
+            251,
+            234,
+            268,
+            551
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-sidebar-展示--group-action",
-      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排 + 10px 小數字的行高跟著外層 + 側欄範例的品牌列跟 AppShell 共用一份 + BL-1418 列自己定位,外面不另包一層",
-      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。有徽章的列另外多一段 class,滑過才出現的動作出現時徽章讓出位置(sidebar.tsx),平常看不到。徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。實量:元素 420 → 421 幾何 270 class 264 style 134 像素 66。另外,側欄範例的品牌列改用跟 AppShell 範例共用的那一份,外層少一個 group-data-[collapsible=icon]:justify-center(sidebar.stories.tsx,2a6216db0d;只有範例變,元件沒動),畫面不變。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 420 → 421、幾何 266、class 261、style 134、像素 55(在原本登記的那一塊裡)",
-      "measured": { "elements": "420 → 421", "geo": 266, "class": 261, "style": 134, "pixels": { "within": [205, 97, 223, 110] } }
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排 + 10px 小數字的行高跟著外層 + 側欄範例的品牌列跟 AppShell 共用一份 + BL-1418 列自己定位,外面不另包一層 + 側欄範例拿掉「混合內容」、主導覽改成中文",
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。有徽章的列另外多一段 class,滑過才出現的動作出現時徽章讓出位置(sidebar.tsx),平常看不到。徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,徽章的像素差都在數字上。看過前後兩張圖。另外,側欄範例的品牌列改用跟 AppShell 範例共用的那一份,外層少一個 group-data-[collapsible=icon]:justify-center(sidebar.stories.tsx,2a6216db0d;只有範例變,元件沒動),畫面不變。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。另外,側欄範例只留一則整條側欄,共用的主導覽由英文改成中文(即將到期、收件匣、團隊、通知、設定,sidebar.stories.tsx,5b148606f1)。只有範例的內容變,元件沒動;看過前後兩張圖,像素差在導覽的字。實量:元素 420 → 421、幾何 266、class 261、style 134、像素 2457",
+      "measured": {
+        "elements": "420 → 421",
+        "geo": 266,
+        "class": 261,
+        "style": 134,
+        "pixels": {
+          "within": [
+            36,
+            61,
+            223,
+            211
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-sidebar-展示--nav-count-badge",
-      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排 + 10px 小數字的行高跟著外層 + 側欄範例的品牌列跟 AppShell 共用一份 + BL-1418 列自己定位,外面不另包一層",
-      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。有徽章的列另外多一段 class,滑過才出現的動作出現時徽章讓出位置(sidebar.tsx),平常看不到。徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。實量:元素 415 → 416 幾何 264 class 260 style 131 像素 66。另外,側欄範例的品牌列改用跟 AppShell 範例共用的那一份,外層少一個 group-data-[collapsible=icon]:justify-center(sidebar.stories.tsx,2a6216db0d;只有範例變,元件沒動),畫面不變。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 415 → 416、幾何 260、class 257、style 131、像素 55(在原本登記的那一塊裡)",
-      "measured": { "elements": "415 → 416", "geo": 260, "class": 257, "style": 131, "pixels": { "within": [205, 97, 223, 110] } }
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排 + 10px 小數字的行高跟著外層 + 側欄範例的品牌列跟 AppShell 共用一份 + BL-1418 列自己定位,外面不另包一層 + 側欄範例拿掉「混合內容」、主導覽改成中文",
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。有徽章的列另外多一段 class,滑過才出現的動作出現時徽章讓出位置(sidebar.tsx),平常看不到。徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,徽章的像素差都在數字上。看過前後兩張圖。另外,側欄範例的品牌列改用跟 AppShell 範例共用的那一份,外層少一個 group-data-[collapsible=icon]:justify-center(sidebar.stories.tsx,2a6216db0d;只有範例變,元件沒動),畫面不變。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。另外,側欄範例只留一則整條側欄,共用的主導覽由英文改成中文(即將到期、收件匣、團隊、通知、設定,sidebar.stories.tsx,5b148606f1)。只有範例的內容變,元件沒動;看過前後兩張圖,像素差在導覽的字。實量:元素 415 → 416、幾何 260、class 257、style 131、像素 2457",
+      "measured": {
+        "elements": "415 → 416",
+        "geo": 260,
+        "class": 257,
+        "style": 131,
+        "pixels": {
+          "within": [
+            36,
+            61,
+            223,
+            211
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-sidebar-展示--nav-badge-truncation-probe",
-      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排 + 10px 小數字的行高跟著外層 + 側欄範例的品牌列跟 AppShell 共用一份 + BL-1418 列自己定位,外面不另包一層",
-      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。有徽章的列另外多一段 class,滑過才出現的動作出現時徽章讓出位置(sidebar.tsx),平常看不到。徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。另外,人名最後一字的邊緣少一個點(248 → 255),外層剛好等於字寬、字緣被裁掉,放大才看得到。實量:元素 374 → 379、幾何 242、class 221、style 106、像素 377。另外,側欄範例的品牌列改用跟 AppShell 範例共用的那一份,外層少一個 group-data-[collapsible=icon]:justify-center(sidebar.stories.tsx,2a6216db0d;只有範例變,元件沒動),畫面不變。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 374 → 379、幾何 238、class 224、style 109、像素 315(在原本登記的那一塊裡)",
-      "measured": { "elements": "374 → 379", "geo": 238, "class": 224, "style": 109, "pixels": { "within": [197, 97, 999, 318] } }
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排 + 10px 小數字的行高跟著外層 + 側欄範例的品牌列跟 AppShell 共用一份 + BL-1418 列自己定位,外面不另包一層 + 側欄範例拿掉「混合內容」、主導覽改成中文",
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。有徽章的列另外多一段 class,滑過才出現的動作出現時徽章讓出位置(sidebar.tsx),平常看不到。徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,徽章的像素差都在數字上。看過前後兩張圖。另外,人名最後一字的邊緣少一個點(248 → 255),外層剛好等於字寬、字緣被裁掉,放大才看得到。另外,側欄範例的品牌列改用跟 AppShell 範例共用的那一份,外層少一個 group-data-[collapsible=icon]:justify-center(sidebar.stories.tsx,2a6216db0d;只有範例變,元件沒動),畫面不變。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。另外,側欄範例只留一則整條側欄,共用的主導覽由英文改成中文(即將到期、收件匣、團隊、通知、設定,sidebar.stories.tsx,5b148606f1)。只有範例的內容變,元件沒動;看過前後兩張圖,像素差在導覽的字。實量:元素 374 → 379、幾何 238、class 224、style 109、像素 3231",
+      "measured": {
+        "elements": "374 → 379",
+        "geo": 238,
+        "class": 224,
+        "style": 109,
+        "pixels": {
+          "within": [
+            36,
+            12,
+            343,
+            319
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-sidebar-展示--account-menu-open",
-      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排 + 10px 小數字的行高跟著外層 + BL-1450 帳號選單的身分資訊排在名字下面 + 側欄範例的品牌列跟 AppShell 共用一份 + BL-1418 列自己定位,外面不另包一層",
-      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。有徽章的列另外多一段 class,滑過才出現的動作出現時徽章讓出位置(sidebar.tsx),平常看不到。徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。另外,帳號選單頂部的部門與員工編號由擠在名字右邊改成排在名字下面一行(sidebar.spec.md「SidebarFooter user 區必單行」),選單因此高一行、往上長,底邊與下面三個選項的位置沒變。內容改用 AppShell 範例那一份(_demo-helpers.tsx 的 ItemContent),多一個元素。看過前後兩張圖,像素差只在徽章的數字與這張選單。實量:元素 514 → 516 幾何 353 class 342 style 175 像素 5653(徽章 66、選單 5587)。另外,側欄範例的品牌列改用跟 AppShell 範例共用的那一份,外層少一個 group-data-[collapsible=icon]:justify-center(sidebar.stories.tsx,2a6216db0d;只有範例變,元件沒動),畫面不變。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 514 → 516、幾何 349、class 339、style 175、像素 5642(在原本登記的那一塊裡)",
-      "measured": { "elements": "514 → 516", "geo": 349, "class": 339, "style": 175, "pixels": { "within": [0, 96, 311, 744] } }
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排 + 10px 小數字的行高跟著外層 + 側欄範例的品牌列跟 AppShell 共用一份 + BL-1418 列自己定位,外面不另包一層 + 側欄範例拿掉「混合內容」、主導覽改成中文",
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。有徽章的列另外多一段 class,滑過才出現的動作出現時徽章讓出位置(sidebar.tsx),平常看不到。徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,徽章的像素差都在數字上。看過前後兩張圖。另外,示範的帳號選單拿掉名字旁邊的部門與員工編號,放什麼由產品決定(5b148606f1);選單的高與下面三個選項的位置沒變。另外,側欄範例的品牌列改用跟 AppShell 範例共用的那一份,外層少一個 group-data-[collapsible=icon]:justify-center(sidebar.stories.tsx,2a6216db0d;只有範例變,元件沒動),畫面不變。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。另外,側欄範例只留一則整條側欄,共用的主導覽由英文改成中文(即將到期、收件匣、團隊、通知、設定,sidebar.stories.tsx,5b148606f1)。只有範例的內容變,元件沒動;看過前後兩張圖,像素差在導覽的字、選到的項目與主區的表(由程式碼資料夾改成專案的議題)。實量:元素 514 → 538、幾何 373、class 361、style 192、像素 43164",
+      "measured": {
+        "elements": "514 → 538",
+        "geo": 373,
+        "class": 361,
+        "style": 192,
+        "pixels": {
+          "within": [
+            0,
+            12,
+            1273,
+            722
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-sidebar-展示--favorite-menu-open",
-      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排 + 10px 小數字的行高跟著外層 + 側欄範例的品牌列跟 AppShell 共用一份 + BL-1418 列自己定位,外面不另包一層",
-      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。有徽章的列另外多一段 class,滑過才出現的動作出現時徽章讓出位置(sidebar.tsx),平常看不到。徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。實量:元素 492 → 493 幾何 343 class 318 style 170 像素 66。另外,側欄範例的品牌列改用跟 AppShell 範例共用的那一份,外層少一個 group-data-[collapsible=icon]:justify-center(sidebar.stories.tsx,2a6216db0d;只有範例變,元件沒動),畫面不變。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 492 → 493、幾何 339、class 315、style 170、像素 55(在原本登記的那一塊裡)",
-      "measured": { "elements": "492 → 493", "geo": 339, "class": 315, "style": 170, "pixels": { "within": [205, 97, 223, 110] } }
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排 + 10px 小數字的行高跟著外層 + 側欄範例的品牌列跟 AppShell 共用一份 + BL-1418 列自己定位,外面不另包一層 + 側欄範例拿掉「混合內容」、主導覽改成中文",
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。有徽章的列另外多一段 class,滑過才出現的動作出現時徽章讓出位置(sidebar.tsx),平常看不到。徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,徽章的像素差都在數字上。看過前後兩張圖。另外,側欄範例的品牌列改用跟 AppShell 範例共用的那一份,外層少一個 group-data-[collapsible=icon]:justify-center(sidebar.stories.tsx,2a6216db0d;只有範例變,元件沒動),畫面不變。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。另外,側欄範例只留一則整條側欄,共用的主導覽由英文改成中文(即將到期、收件匣、團隊、通知、設定,sidebar.stories.tsx,5b148606f1)。只有範例的內容變,元件沒動;看過前後兩張圖,像素差在導覽的字、選到的項目與主區的表(由程式碼資料夾改成專案的議題)。實量:元素 492 → 518、幾何 351、class 339、style 188、像素 42414",
+      "measured": {
+        "elements": "492 → 518",
+        "geo": 351,
+        "class": 339,
+        "style": 188,
+        "pixels": {
+          "within": [
+            0,
+            12,
+            1273,
+            498
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--loading",
-      "change": "0.1.0-beta.168 BL-1347 分頁表沒資料時外面那一層一直在 + BL-1450 載入中的表底邊只有一條線 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "有分頁的表外面那一層改成一直在,資料到了整張表不重掛;載入中的那張表因此多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,這一件畫面不變。另外,載入中而且有外框的表,最後一列的底線原本貼著外框,底邊看起來是兩條線,資料到了又變回一條;現在骨架少畫最後 1px,底邊從頭到尾一條(data-table.tsx 載入中那一段)。看過前後兩張圖,只有每張表底邊那一排像素變。實量:元素 779 → 780 幾何 89 class 54 style 56 像素 2808。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 779 → 784、幾何 577、class 537、style 311、像素 2808",
-      "measured": { "elements": "779 → 784", "geo": 577, "class": 537, "style": 311, "pixels": { "within": [14, 371, 1425, 1326] } }
+      "change": "0.1.0-beta.168 BL-1347 分頁表沒資料時外面那一層一直在 + BL-1450 載入中的表底邊只有一條線 + BL-905 墊底的骨架跟著內容往上移,外面多一層 + BL-1485 短表捲得動時也墊骨架",
+      "reason": "有分頁的表外面那一層改成一直在,資料到了整張表不重掛;載入中的那張表因此多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,這一件畫面不變。另外,載入中而且有外框的表,最後一列的底線原本貼著外框,底邊看起來是兩條線,資料到了又變回一條;現在骨架少畫最後 1px,底邊從頭到尾一條(data-table.tsx 載入中那一段)。看過前後兩張圖,只有每張表底邊那一排像素變。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,列數少、整張直接畫的表,捲得動時也墊同一塊骨架與不透明的底,一次捲到底不再閃一格空白(data-table.tsx,6525717ee3)。它被真的列蓋住,靜止時看不到。這幾層是新加的元素,後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;逐個對齊後量過,原本的元素位置大小都沒變。實量:元素 779 → 820、幾何 577、class 536、style 346、像素 2808",
+      "measured": {
+        "elements": "779 → 820",
+        "geo": 577,
+        "class": 536,
+        "style": 346,
+        "pixels": {
+          "within": [
+            14,
+            371,
+            1425,
+            1326
+          ]
+        }
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--loading",
-      "change": "0.1.0-beta.168 BL-1347 分頁表沒資料時外面那一層一直在 + BL-1450 載入中的表底邊只有一條線 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "有分頁的表外面那一層改成一直在,資料到了整張表不重掛;載入中的那張表因此多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,這一件畫面不變。另外,載入中而且有外框的表,最後一列的底線原本貼著外框,底邊看起來是兩條線,資料到了又變回一條;現在骨架少畫最後 1px,底邊從頭到尾一條(data-table.tsx 載入中那一段)。看過前後兩張圖,只有每張表底邊那一排像素變。實量:元素 779 → 780 幾何 89 class 54 style 56 像素 2808。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 779 → 784、幾何 577、class 537、style 311、像素 2808",
-      "measured": { "elements": "779 → 784", "geo": 577, "class": 537, "style": 311, "pixels": { "within": [14, 379, 1425, 1430] } }
+      "change": "0.1.0-beta.168 BL-1347 分頁表沒資料時外面那一層一直在 + BL-1450 載入中的表底邊只有一條線 + BL-905 墊底的骨架跟著內容往上移,外面多一層 + BL-1485 短表捲得動時也墊骨架",
+      "reason": "有分頁的表外面那一層改成一直在,資料到了整張表不重掛;載入中的那張表因此多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,這一件畫面不變。另外,載入中而且有外框的表,最後一列的底線原本貼著外框,底邊看起來是兩條線,資料到了又變回一條;現在骨架少畫最後 1px,底邊從頭到尾一條(data-table.tsx 載入中那一段)。看過前後兩張圖,只有每張表底邊那一排像素變。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,列數少、整張直接畫的表,捲得動時也墊同一塊骨架與不透明的底,一次捲到底不再閃一格空白(data-table.tsx,6525717ee3)。它被真的列蓋住,靜止時看不到。這幾層是新加的元素,後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;逐個對齊後量過,原本的元素位置大小都沒變。實量:元素 779 → 820、幾何 577、class 536、style 346、像素 2808",
+      "measured": {
+        "elements": "779 → 820",
+        "geo": 577,
+        "class": 536,
+        "style": 346,
+        "pixels": {
+          "within": [
+            14,
+            379,
+            1425,
+            1430
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-agentpanel-展示--fab",
-      "change": "0.1.0-beta.168 BL-1237 填滿高度、父層是直排時上限交給 CSS + BL-905 捲軸把手由瀏覽器帶,旁邊多一塊透明的底片",
-      "reason": "有分頁列、填滿高度的表格放在直排的父層裡,高度改由 CSS 分,不再寫量到的上限(data-table.tsx 填滿高度那一段),所以沒有那個數字可以對;畫面不變。實量:位置 0、像素 0,只有表身外面那一層的 style 少了 max-height。另外,「20 筆/頁」那個框的四個圓角 6 點各差 1/255:表格裡兩段沒在捲時透明的捲軸底片(lib/scrollbar-film.tsx,b2cd0b5f4e)讓瀏覽器把附近那一塊另開一層畫。使用者看過前後與放大 8 倍的圖(2026-12-28)。實量:元素 641、幾何 0、class 0、style 1、像素 6",
-      "measured": { "elements": "641", "geo": 0, "class": 0, "style": 1, "pixels": { "within": [1315, 856, 1427, 891] } }
+      "change": "0.1.0-beta.168 BL-1237 填滿高度、父層是直排時上限交給 CSS + BL-905 捲軸把手由瀏覽器帶,旁邊多一塊透明的底片 + BL-1485 短表捲得動時也墊骨架",
+      "reason": "有分頁列、填滿高度的表格放在直排的父層裡,高度改由 CSS 分,不再寫量到的上限(data-table.tsx 填滿高度那一段),所以沒有那個數字可以對;畫面不變。實量:位置 0、像素 0,只有表身外面那一層的 style 少了 max-height。另外,「20 筆/頁」那個框的四個圓角 6 點各差 1/255:表格裡兩段沒在捲時透明的捲軸底片(lib/scrollbar-film.tsx,b2cd0b5f4e)讓瀏覽器把附近那一塊另開一層畫。使用者看過前後與放大 8 倍的圖(2026-12-28)。另外,列數少、整張直接畫的表,捲得動時也墊同一塊骨架與不透明的底,一次捲到底不再閃一格空白(data-table.tsx,6525717ee3)。它被真的列蓋住,靜止時看不到。這幾層是新加的元素,後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;逐個對齊後量過,原本的元素位置大小都沒變。雲端的字型量到 436 個像素,同一塊範圍。實量:元素 641 → 659、幾何 466、class 344、style 165、像素 6",
+      "measured": {
+        "elements": "641 → 659",
+        "geo": 466,
+        "class": 344,
+        "style": 165,
+        "pixels": {
+          "within": [
+            1315,
+            856,
+            1427,
+            891
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--row-drag-in-dialog",
-      "change": "0.1.0-beta.168 BL-359 對話框用外距置中,標頭底線不再糊成兩個淡的像素",
-      "reason": "對話框不再用位移置中,裡面那個只給讀屏的 1px 拖曳通知(固定定位)改成從視窗左上角算,原本從對話框左上角算;看不見、不佔位。其他元素位置、style、像素都 0。實量:元素 520、幾何 1、class 0、style 0、像素 0",
-      "measured": { "elements": "520", "geo": 1, "class": 0, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-359 對話框用外距置中,標頭底線不再糊成兩個淡的像素 + 浮層改成一份先後名單",
+      "reason": "對話框不再用位移置中,裡面那個只給讀屏的 1px 拖曳通知(固定定位)改成從視窗左上角算,原本從對話框左上角算;看不見、不佔位。其他元素位置、style、像素都 0。另外,對話框、側板這類浮層的遮罩前面多一層沒有盒子的 div(display: contents),遮罩與本體是同一個殼,誰先開、誰在上面都問同一份名單(072ed533d6)。它不佔位,畫面不變;多一個元素,後面的元素序號往後移,所以位置、class、style 的數字大,逐個對齊後位置大小都沒變。實量:元素 520 → 521、幾何 20、class 3、style 5、像素 0",
+      "measured": {
+        "elements": "520 → 521",
+        "geo": 20,
+        "class": 3,
+        "style": 5,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--row-drag-in-dialog",
-      "change": "0.1.0-beta.168 BL-359 對話框用外距置中,標頭底線不再糊成兩個淡的像素",
-      "reason": "對話框不再用位移置中,裡面那個只給讀屏的 1px 拖曳通知(固定定位)改成從視窗左上角算,原本從對話框左上角算;看不見、不佔位。其他元素位置、style、像素都 0。實量:元素 520、幾何 1、class 0、style 0、像素 0",
-      "measured": { "elements": "520", "geo": 1, "class": 0, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-359 對話框用外距置中,標頭底線不再糊成兩個淡的像素 + 浮層改成一份先後名單",
+      "reason": "對話框不再用位移置中,裡面那個只給讀屏的 1px 拖曳通知(固定定位)改成從視窗左上角算,原本從對話框左上角算;看不見、不佔位。其他元素位置、style、像素都 0。另外,對話框、側板這類浮層的遮罩前面多一層沒有盒子的 div(display: contents),遮罩與本體是同一個殼,誰先開、誰在上面都問同一份名單(072ed533d6)。它不佔位,畫面不變;多一個元素,後面的元素序號往後移,所以位置、class、style 的數字大,逐個對齊後位置大小都沒變。實量:元素 520 → 521、幾何 20、class 3、style 5、像素 0",
+      "measured": {
+        "elements": "520 → 521",
+        "geo": 20,
+        "class": 3,
+        "style": 5,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--nested-rows",
       "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層",
       "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 343 → 348、幾何 134、class 120、style 59、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 343 → 348、幾何 129、class 115、style 58、像素 0",
-      "measured": { "elements": "343 → 348", "geo": 129, "class": 115, "style": 58, "pixels": 0 }
+      "measured": {
+        "elements": "343 → 348",
+        "geo": 129,
+        "class": 115,
+        "style": 58,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--nested-rows-with-drag",
       "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層",
       "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 320 → 323、幾何 130、class 111、style 50、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 320 → 323、幾何 122、class 94、style 45、像素 0",
-      "measured": { "elements": "320 → 323", "geo": 122, "class": 94, "style": 45, "pixels": 0 }
+      "measured": {
+        "elements": "320 → 323",
+        "geo": 122,
+        "class": 94,
+        "style": 45,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--subtask-move",
       "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層",
       "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 419 → 422、幾何 201、class 176、style 76、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 419 → 422、幾何 189、class 164、style 77、像素 0",
-      "measured": { "elements": "419 → 422", "geo": 189, "class": 164, "style": 77, "pixels": 0 }
+      "measured": {
+        "elements": "419 → 422",
+        "geo": 189,
+        "class": 164,
+        "style": 77,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--subtask-move-unrestricted",
       "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層",
       "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 419 → 422、幾何 201、class 176、style 76、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 419 → 422、幾何 189、class 164、style 77、像素 0",
-      "measured": { "elements": "419 → 422", "geo": 189, "class": 164, "style": 77, "pixels": 0 }
+      "measured": {
+        "elements": "419 → 422",
+        "geo": 189,
+        "class": 164,
+        "style": 77,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--subtask-move-product-rules",
       "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層",
       "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 419 → 422、幾何 201、class 176、style 76、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 419 → 422、幾何 189、class 164、style 77、像素 0",
-      "measured": { "elements": "419 → 422", "geo": 189, "class": 164, "style": 77, "pixels": 0 }
+      "measured": {
+        "elements": "419 → 422",
+        "geo": 189,
+        "class": 164,
+        "style": 77,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--subtask-move-virtual-pinned",
-      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 908 → 918、幾何 621、class 589、style 360、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 908 → 918、幾何 578、class 525、style 357、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 908 → 924、幾何 617、class 386、style 300、像素 0",
-      "measured": { "elements": "908 → 924", "geo": 617, "class": 386, "style": 300, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 908 → 897、幾何 580、class 391、style 299、像素 0",
+      "measured": {
+        "elements": "908 → 897",
+        "geo": 580,
+        "class": 391,
+        "style": 299,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--tree-openable-title-probe",
       "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
       "reason": "試算表模式的樹狀表,根節點的角色由 grid 改成 treegrid(data-table.tsx),讀屏聽得到層級與展開收合;位置、大小、class、style、像素都沒變,只有角色不同,算在位置那一欄。實量:元素 496、幾何 1、class 0、style 0、像素 0",
-      "measured": { "elements": "496", "geo": 1, "class": 0, "style": 0, "pixels": 0 }
+      "measured": {
+        "elements": "496",
+        "geo": 1,
+        "class": 0,
+        "style": 0,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--nested-rows",
       "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層",
       "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 343 → 348、幾何 134、class 120、style 59、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 343 → 348、幾何 129、class 115、style 58、像素 0",
-      "measured": { "elements": "343 → 348", "geo": 129, "class": 115, "style": 58, "pixels": 0 }
+      "measured": {
+        "elements": "343 → 348",
+        "geo": 129,
+        "class": 115,
+        "style": 58,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--nested-rows-with-drag",
       "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層",
       "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 320 → 323、幾何 130、class 111、style 50、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 320 → 323、幾何 122、class 94、style 45、像素 0",
-      "measured": { "elements": "320 → 323", "geo": 122, "class": 94, "style": 45, "pixels": 0 }
+      "measured": {
+        "elements": "320 → 323",
+        "geo": 122,
+        "class": 94,
+        "style": 45,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--subtask-move",
       "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層",
       "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 419 → 422、幾何 201、class 176、style 76、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 419 → 422、幾何 189、class 164、style 77、像素 0",
-      "measured": { "elements": "419 → 422", "geo": 189, "class": 164, "style": 77, "pixels": 0 }
+      "measured": {
+        "elements": "419 → 422",
+        "geo": 189,
+        "class": 164,
+        "style": 77,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--subtask-move-unrestricted",
       "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層",
       "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 419 → 422、幾何 201、class 176、style 76、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 419 → 422、幾何 189、class 164、style 77、像素 0",
-      "measured": { "elements": "419 → 422", "geo": 189, "class": 164, "style": 77, "pixels": 0 }
+      "measured": {
+        "elements": "419 → 422",
+        "geo": 189,
+        "class": 164,
+        "style": 77,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--subtask-move-product-rules",
       "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層",
       "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 419 → 422、幾何 201、class 176、style 76、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 419 → 422、幾何 189、class 164、style 77、像素 0",
-      "measured": { "elements": "419 → 422", "geo": 189, "class": 164, "style": 77, "pixels": 0 }
+      "measured": {
+        "elements": "419 → 422",
+        "geo": 189,
+        "class": 164,
+        "style": 77,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--subtask-move-virtual-pinned",
-      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏 + BL-1451 墊底骨架當下跟上捲動盒的高 + BL-1418 列自己定位,外面不另包一層 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。【BL-1451】墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 多 7 塊;其餘的骨架排在讀屏用的圖後面,原本就算在錯開的數字裡)。實量:元素 865 → 874、幾何 593、class 472、style 309、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 865 → 874、幾何 553、class 497、style 349、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 865 → 880、幾何 583、class 544、style 342、像素 0",
-      "measured": { "elements": "865 → 880", "geo": 583, "class": 544, "style": 342, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏 + BL-1451 墊底骨架當下跟上捲動盒的高 + BL-1418 列自己定位,外面不另包一層 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。【BL-1451】墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 多 7 塊;其餘的骨架排在讀屏用的圖後面,原本就算在錯開的數字裡)。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 865 → 853、幾何 544、class 415、style 309、像素 0",
+      "measured": {
+        "elements": "865 → 853",
+        "geo": 544,
+        "class": 415,
+        "style": 309,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--tree-openable-title-probe",
       "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
       "reason": "試算表模式的樹狀表,根節點的角色由 grid 改成 treegrid(data-table.tsx),讀屏聽得到層級與展開收合;位置、大小、class、style、像素都沒變,只有角色不同,算在位置那一欄。實量:元素 496、幾何 1、class 0、style 0、像素 0",
-      "measured": { "elements": "496", "geo": 1, "class": 0, "style": 0, "pixels": 0 }
+      "measured": {
+        "elements": "496",
+        "geo": 1,
+        "class": 0,
+        "style": 0,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|md|fixed|nested+select",
       "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層",
       "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 536 → 540、幾何 253、class 247、style 143、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 536 → 540、幾何 239、class 232、style 140、像素 0",
-      "measured": { "elements": "536 → 540", "geo": 239, "class": 232, "style": 140, "pixels": 0 }
+      "measured": {
+        "elements": "536 → 540",
+        "geo": 239,
+        "class": 232,
+        "style": 140,
+        "pixels": 0
+      }
     },
     {
       "key": "matrix|md|hug|nested+select",
       "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏 + BL-1418 列自己定位,外面不另包一層",
       "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 536 → 540、幾何 253、class 247、style 143、像素 0。另外,列自己定位、外面不再多包一層(data-table.tsx,030280c0c2;那一層由本檔 unwrapped 從基準拿掉再對位),後面錯開的格數跟著變,所以這幾個數字重記;位置與畫面不變。實量:元素 536 → 540、幾何 239、class 232、style 140、像素 0",
-      "measured": { "elements": "536 → 540", "geo": 239, "class": 232, "style": 140, "pixels": 0 }
+      "measured": {
+        "elements": "536 → 540",
+        "geo": 239,
+        "class": 232,
+        "style": 140,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-skeleton-展示--table-row-loading",
-      "change": "0.1.0-beta.168 BL-1450 載入中的表底邊只有一條線 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "載入中而且有外框的表,最後一列的底線原本貼著外框,底邊看起來是兩條線,資料到了又變回一條;現在骨架少畫最後 1px,底邊從頭到尾一條(data-table.tsx 載入中那一段)。看過前後兩張圖,只有底邊那一排像素變。實量:元素 177 幾何 8 class 0 style 1 像素 764。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 177 → 178、幾何 27、class 4、style 12、像素 764",
-      "measured": { "elements": "177 → 178", "geo": 27, "class": 4, "style": 12, "pixels": { "within": [14, 452, 785, 460] } }
+      "change": "0.1.0-beta.168 BL-1450 載入中的表底邊只有一條線 + BL-905 墊底的骨架跟著內容往上移,外面多一層 + BL-1485 骨架不當捲動的基準",
+      "reason": "載入中而且有外框的表,最後一列的底線原本貼著外框,底邊看起來是兩條線,資料到了又變回一條;現在骨架少畫最後 1px,底邊從頭到尾一條(data-table.tsx 載入中那一段)。看過前後兩張圖,只有底邊那一排像素變。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,骨架那一層的 style 多一條 overflow-anchor(data-table.tsx,6525717ee3),上方的列變高時畫面不跳;靜止的畫面不變。實量:元素 177 → 178、幾何 27、class 4、style 13、像素 764",
+      "measured": {
+        "elements": "177 → 178",
+        "geo": 27,
+        "class": 4,
+        "style": 13,
+        "pixels": {
+          "within": [
+            14,
+            452,
+            785,
+            460
+          ]
+        }
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--row-actions-varying-width",
-      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 20 塊)。實量:元素 1309、幾何 20、class 0、style 2、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 1309 → 1313、幾何 646、class 592、style 398、像素 0",
-      "measured": { "elements": "1309 → 1313", "geo": 646, "class": 592, "style": 398, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 20 塊)。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 1309 → 1289、幾何 636、class 560、style 347、像素 0",
+      "measured": {
+        "elements": "1309 → 1289",
+        "geo": 636,
+        "class": 560,
+        "style": 347,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--spreadsheet-cursor-contract",
-      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 15 塊)。實量:元素 488、幾何 15、class 0、style 1、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 488 → 490、幾何 315、class 285、style 180、像素 0",
-      "measured": { "elements": "488 → 490", "geo": 315, "class": 285, "style": 180, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 15 塊)。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 488 → 473、幾何 312、class 277、style 161、像素 0",
+      "measured": {
+        "elements": "488 → 473",
+        "geo": 312,
+        "class": 277,
+        "style": 161,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--virtual-scroll",
-      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 21 塊)。實量:元素 1025、幾何 21、class 0、style 1、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 1025 → 1027、幾何 814、class 774、style 475、像素 0",
-      "measured": { "elements": "1025 → 1027", "geo": 814, "class": 774, "style": 475, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 21 塊)。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 1025 → 1004、幾何 805、class 623、style 366、像素 0",
+      "measured": {
+        "elements": "1025 → 1004",
+        "geo": 805,
+        "class": 623,
+        "style": 366,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--row-drag-with-virtualization",
-      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 20 塊)。實量:元素 1023、幾何 20、class 0、style 2、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 1023 → 1027、幾何 709、class 674、style 433、像素 0",
-      "measured": { "elements": "1023 → 1027", "geo": 709, "class": 674, "style": 433, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 20 塊)。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 1023 → 1003、幾何 699、class 601、style 365、像素 0",
+      "measured": {
+        "elements": "1023 → 1003",
+        "geo": 699,
+        "class": 601,
+        "style": 365,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-設計原則--virtual-scroll-rule",
-      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 13 塊)。實量:元素 459、幾何 13、class 0、style 1、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 459 → 461、幾何 294、class 270、style 151、像素 0",
-      "measured": { "elements": "459 → 461", "geo": 294, "class": 270, "style": 151, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 13 塊)。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 459 → 446、幾何 293、class 277、style 135、像素 0",
+      "measured": {
+        "elements": "459 → 446",
+        "geo": 293,
+        "class": 277,
+        "style": 135,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--container-height",
-      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 17 塊)。實量:元素 1072、幾何 17、class 0、style 1、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 1072 → 1074、幾何 424、class 392、style 265、像素 0",
-      "measured": { "elements": "1072 → 1074", "geo": 424, "class": 392, "style": 265, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 17 塊)。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 1072 → 1055、幾何 419、class 402、style 250、像素 0",
+      "measured": {
+        "elements": "1072 → 1055",
+        "geo": 419,
+        "class": 402,
+        "style": 250,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--pinned-columns",
-      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 29 塊)。實量:元素 1506、幾何 29、class 0、style 3、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 1506 → 1512、幾何 680、class 613、style 390、像素 0",
-      "measured": { "elements": "1506 → 1512", "geo": 680, "class": 613, "style": 390, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 29 塊)。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 1506 → 1478、幾何 660、class 602、style 352、像素 0",
+      "measured": {
+        "elements": "1506 → 1478",
+        "geo": 660,
+        "class": 602,
+        "style": 352,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-sidebar-展示--long-group-titles",
       "change": "0.1.0-beta.168 BL-1450 細列上的樹由側欄自己藏 + 側欄範例的品牌列跟 AppShell 共用一份",
       "reason": "範例拿掉手動加在群組上的隱藏 class,改由側欄自己藏(tree-view.spec.md「Sidebar icon 模式下 TreeView 的行為」);側欄展開時這個 class 本來就沒有作用,畫面不變。實量:元素 379、幾何 0、class 2、style 0、像素 0。另外,側欄範例的品牌列改用跟 AppShell 範例共用的那一份,外層少一個 group-data-[collapsible=icon]:justify-center(sidebar.stories.tsx,2a6216db0d;只有範例變,元件沒動),畫面不變。實量:元素 379、幾何 0、class 3、style 0、像素 0",
-      "measured": { "elements": "379", "geo": 0, "class": 3, "style": 0, "pixels": 0 }
+      "measured": {
+        "elements": "379",
+        "geo": 0,
+        "class": 3,
+        "style": 0,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--long-table-with-agent-entry",
-      "change": "0.1.0-beta.168 BL-1450 細列上的樹由側欄自己藏 + BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "外框範例共用的側欄(_demo-helpers.tsx):範例拿掉手動加在群組上的隱藏 class,改由側欄自己藏(tree-view.spec.md「Sidebar icon 模式下 TreeView 的行為」);側欄展開時這個 class 本來就沒有作用,畫面不變。實量:元素 1217、幾何 0、class 1、style 0、像素 0。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 1217 → 1219、幾何 669、class 617、style 429、像素 0",
-      "measured": { "elements": "1217 → 1219", "geo": 669, "class": 617, "style": 429, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1450 細列上的樹由側欄自己藏 + BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "外框範例共用的側欄(_demo-helpers.tsx):範例拿掉手動加在群組上的隱藏 class,改由側欄自己藏(tree-view.spec.md「Sidebar icon 模式下 TreeView 的行為」);側欄展開時這個 class 本來就沒有作用,畫面不變。另外,虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 1217 → 1200、幾何 684、class 639、style 431、像素 0",
+      "measured": {
+        "elements": "1217 → 1200",
+        "geo": 684,
+        "class": 639,
+        "style": 431,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|lg|hug|t_selecttag",
       "change": "0.1.0-beta.168 BL-1450 單選標籤放不下時全文由整個欄位出",
       "reason": "編輯中的單選標籤(select.tsx)少一個 class pointer-events-none。基準的標籤一直帶著它,滑鼠穿過標籤、由欄位收。現在標籤放不下時的全文由整個欄位出(離外框 8px),標籤自己不出;清單開著時欄位也不出(truncated-text.spec.md「消費者變異點」),所以不用再靠這個 class 擋,拿掉。複選的標籤也用同一串寫法、沒有這個改動,用寫法替換會一起換掉,所以逐則登記。這一則的清單開著,靜止畫面不變。實量:元素 237、幾何 0、class 1、style 0、像素 0",
-      "measured": { "elements": "237", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
+      "measured": {
+        "elements": "237",
+        "geo": 0,
+        "class": 1,
+        "style": 0,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|lg|fixed|t_selecttag",
       "change": "0.1.0-beta.168 BL-1450 單選標籤放不下時全文由整個欄位出",
       "reason": "編輯中的單選標籤(select.tsx)少一個 class pointer-events-none。基準的標籤一直帶著它,滑鼠穿過標籤、由欄位收。現在標籤放不下時的全文由整個欄位出(離外框 8px),標籤自己不出;清單開著時欄位也不出(truncated-text.spec.md「消費者變異點」),所以不用再靠這個 class 擋,拿掉。複選的標籤也用同一串寫法、沒有這個改動,用寫法替換會一起換掉,所以逐則登記。這一則的清單開著,靜止畫面不變。實量:元素 237、幾何 0、class 1、style 0、像素 0",
-      "measured": { "elements": "237", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
+      "measured": {
+        "elements": "237",
+        "geo": 0,
+        "class": 1,
+        "style": 0,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|md|hug|t_selecttag",
       "change": "0.1.0-beta.168 BL-1450 單選標籤放不下時全文由整個欄位出",
       "reason": "編輯中的單選標籤(select.tsx)少一個 class pointer-events-none。基準的標籤一直帶著它,滑鼠穿過標籤、由欄位收。現在標籤放不下時的全文由整個欄位出(離外框 8px),標籤自己不出;清單開著時欄位也不出(truncated-text.spec.md「消費者變異點」),所以不用再靠這個 class 擋,拿掉。複選的標籤也用同一串寫法、沒有這個改動,用寫法替換會一起換掉,所以逐則登記。這一則的清單開著,靜止畫面不變。實量:元素 237、幾何 0、class 1、style 0、像素 0",
-      "measured": { "elements": "237", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
+      "measured": {
+        "elements": "237",
+        "geo": 0,
+        "class": 1,
+        "style": 0,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|md|fixed|t_selecttag",
       "change": "0.1.0-beta.168 BL-1450 單選標籤放不下時全文由整個欄位出",
       "reason": "編輯中的單選標籤(select.tsx)少一個 class pointer-events-none。基準的標籤一直帶著它,滑鼠穿過標籤、由欄位收。現在標籤放不下時的全文由整個欄位出(離外框 8px),標籤自己不出;清單開著時欄位也不出(truncated-text.spec.md「消費者變異點」),所以不用再靠這個 class 擋,拿掉。複選的標籤也用同一串寫法、沒有這個改動,用寫法替換會一起換掉,所以逐則登記。這一則的清單開著,靜止畫面不變。實量:元素 237、幾何 0、class 1、style 0、像素 0",
-      "measured": { "elements": "237", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
+      "measured": {
+        "elements": "237",
+        "geo": 0,
+        "class": 1,
+        "style": 0,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|sm|hug|t_selecttag",
       "change": "0.1.0-beta.168 BL-1450 單選標籤放不下時全文由整個欄位出",
       "reason": "編輯中的單選標籤(select.tsx)少一個 class pointer-events-none。基準的標籤一直帶著它,滑鼠穿過標籤、由欄位收。現在標籤放不下時的全文由整個欄位出(離外框 8px),標籤自己不出;清單開著時欄位也不出(truncated-text.spec.md「消費者變異點」),所以不用再靠這個 class 擋,拿掉。複選的標籤也用同一串寫法、沒有這個改動,用寫法替換會一起換掉,所以逐則登記。這一則的清單開著,靜止畫面不變。實量:元素 237、幾何 0、class 1、style 0、像素 0",
-      "measured": { "elements": "237", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
+      "measured": {
+        "elements": "237",
+        "geo": 0,
+        "class": 1,
+        "style": 0,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|sm|fixed|t_selecttag",
       "change": "0.1.0-beta.168 BL-1450 單選標籤放不下時全文由整個欄位出",
       "reason": "編輯中的單選標籤(select.tsx)少一個 class pointer-events-none。基準的標籤一直帶著它,滑鼠穿過標籤、由欄位收。現在標籤放不下時的全文由整個欄位出(離外框 8px),標籤自己不出;清單開著時欄位也不出(truncated-text.spec.md「消費者變異點」),所以不用再靠這個 class 擋,拿掉。複選的標籤也用同一串寫法、沒有這個改動,用寫法替換會一起換掉,所以逐則登記。這一則的清單開著,靜止畫面不變。實量:元素 237、幾何 0、class 1、style 0、像素 0",
-      "measured": { "elements": "237", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
+      "measured": {
+        "elements": "237",
+        "geo": 0,
+        "class": 1,
+        "style": 0,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--column-visibility-panel-states",
       "change": "0.1.0-beta.168 BL-1450 拖曳排序的列不再先寫好過渡",
       "reason": "可拖曳的列沒有在拖的時候,style 不再先寫 `transition: transform linear` 那一段(drag 5e0c800a28),靜止的樣子一樣、畫面不變。18 處都是這一段。實量:元素 599、幾何 0、class 0、style 18、像素 0",
-      "measured": { "elements": "599", "geo": 0, "class": 0, "style": 18, "pixels": 0 }
+      "measured": {
+        "elements": "599",
+        "geo": 0,
+        "class": 0,
+        "style": 18,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-sidebar-展示--icon-collapse",
-      "change": "0.1.0-beta.168 側欄範例的品牌列跟 AppShell 共用一份",
-      "reason": "側欄範例的品牌列改用跟 AppShell 範例共用的那一份,外層少一個 group-data-[collapsible=icon]:justify-center(sidebar.stories.tsx,2a6216db0d;只有範例變,元件沒動),畫面不變。實量:元素 348、幾何 0、class 1、style 0、像素 0",
-      "measured": { "elements": "348", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 側欄範例的品牌列跟 AppShell 共用一份 + 側欄範例拿掉「混合內容」、主導覽改成中文",
+      "reason": "側欄範例的品牌列改用跟 AppShell 範例共用的那一份,外層少一個 group-data-[collapsible=icon]:justify-center(sidebar.stories.tsx,2a6216db0d;只有範例變,元件沒動),畫面不變。另外,側欄範例只留一則整條側欄,共用的主導覽由英文改成中文(即將到期、收件匣、團隊、通知、設定,sidebar.stories.tsx,5b148606f1)。只有範例的內容變,元件沒動;看過前後兩張圖,像素差在導覽的字,以及多出來的專案樹、收藏與未讀數(這一則改用整條側欄,收合才看得到每一種列)。實量:元素 348 → 500、幾何 215、class 212、style 110、像素 11201",
+      "measured": {
+        "elements": "348 → 500",
+        "geo": 215,
+        "class": 212,
+        "style": 110,
+        "pixels": {
+          "within": [
+            12,
+            12,
+            369,
+            627
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-sidebar-展示--offcanvas",
-      "change": "0.1.0-beta.168 側欄範例的品牌列跟 AppShell 共用一份",
-      "reason": "側欄範例的品牌列改用跟 AppShell 範例共用的那一份,外層少一個 group-data-[collapsible=icon]:justify-center(sidebar.stories.tsx,2a6216db0d;只有範例變,元件沒動),畫面不變。實量:元素 348、幾何 0、class 1、style 0、像素 0",
-      "measured": { "elements": "348", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 側欄範例的品牌列跟 AppShell 共用一份 + 側欄範例拿掉「混合內容」、主導覽改成中文",
+      "reason": "側欄範例的品牌列改用跟 AppShell 範例共用的那一份,外層少一個 group-data-[collapsible=icon]:justify-center(sidebar.stories.tsx,2a6216db0d;只有範例變,元件沒動),畫面不變。另外,側欄範例只留一則整條側欄,共用的主導覽由英文改成中文(即將到期、收件匣、團隊、通知、設定,sidebar.stories.tsx,5b148606f1)。只有範例的內容變,元件沒動;看過前後兩張圖,像素差在導覽的字。實量:元素 348、幾何 1、class 1、style 0、像素 3151",
+      "measured": {
+        "elements": "348",
+        "geo": 1,
+        "class": 1,
+        "style": 0,
+        "pixels": {
+          "within": [
+            36,
+            12,
+            369,
+            211
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-sidebar-展示--integration-sidebar",
-      "change": "0.1.0-beta.168 側欄範例的品牌列跟 AppShell 共用一份",
-      "reason": "側欄範例的品牌列改用跟 AppShell 範例共用的那一份,外層少一個 group-data-[collapsible=icon]:justify-center(sidebar.stories.tsx,2a6216db0d;只有範例變,元件沒動),畫面不變。實量:元素 355、幾何 0、class 1、style 0、像素 0",
-      "measured": { "elements": "355", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 側欄範例的品牌列跟 AppShell 共用一份 + 側欄範例拿掉「混合內容」、主導覽改成中文",
+      "reason": "側欄範例的品牌列改用跟 AppShell 範例共用的那一份,外層少一個 group-data-[collapsible=icon]:justify-center(sidebar.stories.tsx,2a6216db0d;只有範例變,元件沒動),畫面不變。另外,側欄範例只留一則整條側欄,共用的主導覽由英文改成中文(即將到期、收件匣、團隊、通知、設定,sidebar.stories.tsx,5b148606f1)。只有範例的內容變,元件沒動;看過前後兩張圖,像素差在導覽的字。實量:元素 355、幾何 1、class 1、style 0、像素 2095",
+      "measured": {
+        "elements": "355",
+        "geo": 1,
+        "class": 1,
+        "style": 0,
+        "pixels": {
+          "within": [
+            44,
+            12,
+            369,
+            146
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--row-auto-height",
-      "change": "0.1.0-beta.168 BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 1758 → 1764、幾何 517、class 387、style 273、像素 0",
-      "measured": { "elements": "1758 → 1764", "geo": 517, "class": 387, "style": 273, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 1758 → 1736、幾何 503、class 451、style 295、像素 0",
+      "measured": {
+        "elements": "1758 → 1736",
+        "geo": 503,
+        "class": 451,
+        "style": 295,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--spreadsheet-cursor-contract",
-      "change": "0.1.0-beta.168 BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 516 → 518、幾何 341、class 312、style 193、像素 0",
-      "measured": { "elements": "516 → 518", "geo": 341, "class": 312, "style": 193, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 516 → 501、幾何 338、class 302、style 173、像素 0",
+      "measured": {
+        "elements": "516 → 501",
+        "geo": 338,
+        "class": 302,
+        "style": 173,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--virtual-scroll",
-      "change": "0.1.0-beta.168 BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 1099 → 1101、幾何 885、class 846、style 514、像素 0",
-      "measured": { "elements": "1099 → 1101", "geo": 885, "class": 846, "style": 514, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 1099 → 1078、幾何 876、class 679、style 396、像素 0",
+      "measured": {
+        "elements": "1099 → 1078",
+        "geo": 876,
+        "class": 679,
+        "style": 396,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--row-actions-varying-width",
-      "change": "0.1.0-beta.168 BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 1354 → 1358、幾何 683、class 630、style 419、像素 0",
-      "measured": { "elements": "1354 → 1358", "geo": 683, "class": 630, "style": 419, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 1354 → 1334、幾何 673、class 598、style 368、像素 0",
+      "measured": {
+        "elements": "1354 → 1334",
+        "geo": 673,
+        "class": 598,
+        "style": 368,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--row-drag-with-virtualization",
-      "change": "0.1.0-beta.168 BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 1119 → 1123、幾何 788、class 754、style 478、像素 0",
-      "measured": { "elements": "1119 → 1123", "geo": 788, "class": 754, "style": 478, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 1119 → 1099、幾何 778、class 671、style 403、像素 0",
+      "measured": {
+        "elements": "1119 → 1099",
+        "geo": 778,
+        "class": 671,
+        "style": 403,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--row-auto-height",
-      "change": "0.1.0-beta.168 BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 1758 → 1764、幾何 517、class 387、style 273、像素 0",
-      "measured": { "elements": "1758 → 1764", "geo": 517, "class": 387, "style": 273, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 1758 → 1736、幾何 503、class 451、style 295、像素 0",
+      "measured": {
+        "elements": "1758 → 1736",
+        "geo": 503,
+        "class": 451,
+        "style": 295,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|sm|fixed|t_time",
       "change": "0.1.0-beta.168 BL-1450 頁面忙的時候,浮層裡的內容照樣捲得動",
       "reason": "時間格點開的時間選單,選中的兩個數字邊緣各差 1/255:浮層裡的捲動區自己一層(styles/base.css,c87d2acf22),字疊在半透明底色上的捨入不同。位置、class、style 都沒變。使用者看過前後與放大的圖(2026-12-28)。實量:元素 306、幾何 0、class 0、style 0、像素 69",
-      "measured": { "elements": "306", "geo": 0, "class": 0, "style": 0, "pixels": { "within": [69, 154, 173, 202] } }
+      "measured": {
+        "elements": "306",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            69,
+            154,
+            173,
+            202
+          ]
+        }
+      }
     },
     {
       "key": "edit|md|fixed|t_time",
       "change": "0.1.0-beta.168 BL-1450 頁面忙的時候,浮層裡的內容照樣捲得動",
       "reason": "時間格點開的時間選單,選中的兩個數字邊緣各差 1/255:浮層裡的捲動區自己一層(styles/base.css,c87d2acf22),字疊在半透明底色上的捨入不同。位置、class、style 都沒變。使用者看過前後與放大的圖(2026-12-28)。實量:元素 306、幾何 0、class 0、style 0、像素 69",
-      "measured": { "elements": "306", "geo": 0, "class": 0, "style": 0, "pixels": { "within": [69, 170, 173, 218] } }
+      "measured": {
+        "elements": "306",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            69,
+            170,
+            173,
+            218
+          ]
+        }
+      }
     },
     {
       "key": "edit|lg|fixed|t_time",
       "change": "0.1.0-beta.168 BL-1450 頁面忙的時候,浮層裡的內容照樣捲得動",
       "reason": "時間格點開的時間選單,選中的兩個數字邊緣各差 1/255:浮層裡的捲動區自己一層(styles/base.css,c87d2acf22),字疊在半透明底色上的捨入不同。位置、class、style 都沒變。使用者看過前後與放大的圖(2026-12-28)。實量:元素 306、幾何 0、class 0、style 0、像素 69",
-      "measured": { "elements": "306", "geo": 0, "class": 0, "style": 0, "pixels": { "within": [69, 186, 173, 234] } }
+      "measured": {
+        "elements": "306",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            69,
+            186,
+            173,
+            234
+          ]
+        }
+      }
     },
     {
       "key": "edit|sm|hug|t_time",
       "change": "0.1.0-beta.168 BL-1450 頁面忙的時候,浮層裡的內容照樣捲得動",
       "reason": "時間格點開的時間選單,選中的兩個數字邊緣各差 1/255:浮層裡的捲動區自己一層(styles/base.css,c87d2acf22),字疊在半透明底色上的捨入不同。位置、class、style 都沒變。使用者看過前後與放大的圖(2026-12-28)。實量:元素 306、幾何 0、class 0、style 0、像素 69",
-      "measured": { "elements": "306", "geo": 0, "class": 0, "style": 0, "pixels": { "within": [69, 154, 173, 202] } }
+      "measured": {
+        "elements": "306",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            69,
+            154,
+            173,
+            202
+          ]
+        }
+      }
     },
     {
       "key": "edit|lg|hug|t_time",
       "change": "0.1.0-beta.168 BL-1450 頁面忙的時候,浮層裡的內容照樣捲得動",
       "reason": "時間格點開的時間選單,選中的兩個數字邊緣各差 1/255:浮層裡的捲動區自己一層(styles/base.css,c87d2acf22),字疊在半透明底色上的捨入不同。位置、class、style 都沒變。使用者看過前後與放大的圖(2026-12-28)。實量:元素 306、幾何 0、class 0、style 0、像素 69",
-      "measured": { "elements": "306", "geo": 0, "class": 0, "style": 0, "pixels": { "within": [69, 186, 173, 234] } }
+      "measured": {
+        "elements": "306",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            69,
+            186,
+            173,
+            234
+          ]
+        }
+      }
     },
     {
       "key": "stories|design-system-components-datatable-設計原則--virtual-scroll-rule",
-      "change": "0.1.0-beta.168 BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 478 → 480、幾何 311、class 288、style 158、像素 0",
-      "measured": { "elements": "478 → 480", "geo": 311, "class": 288, "style": 158, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 478 → 465、幾何 310、class 295、style 142、像素 0",
+      "measured": {
+        "elements": "478 → 465",
+        "geo": 310,
+        "class": 295,
+        "style": 142,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--container-height",
-      "change": "0.1.0-beta.168 BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 1104 → 1106、幾何 454、class 423、style 282、像素 0",
-      "measured": { "elements": "1104 → 1106", "geo": 454, "class": 423, "style": 282, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 1104 → 1087、幾何 449、class 433、style 267、像素 0",
+      "measured": {
+        "elements": "1104 → 1087",
+        "geo": 449,
+        "class": 433,
+        "style": 267,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--pinned-columns",
-      "change": "0.1.0-beta.168 BL-905 墊底的骨架跟著內容往上移,外面多一層",
-      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。實量:元素 1568 → 1574、幾何 728、class 660、style 414、像素 0",
-      "measured": { "elements": "1568 → 1574", "geo": 728, "class": 660, "style": 414, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-905 墊底的骨架外面多一層 + 捲動時的骨架只留黏在可視範圍的那一塊",
+      "reason": "虛擬捲動與載入中的表,墊底的骨架外面多一層只管移動的 div(data-table.tsx,b2cd0b5f4e:瀏覽器不肯自己帶 `<svg>` 的位移),捲動時才跟著內容走。每一帶多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;靜止的畫面不變。另外,墊底的骨架只留黏在可視範圍的那一塊,一直跟著內容移,其餘幾帶不再鋪(data-table.tsx,66119b875b),所以元素變少、那一塊變高;看得到的列底下另墊一塊不透明的底(5659dca33d)。骨架與底都被真的列蓋住,靜止時看不到,畫面不變。元素數變了,後面的元素序號跟著錯開,幾何、class、style 的差異數大多是錯開造成的;逐個對齊後量過,只剩骨架自己的線變長。實量:元素 1568 → 1540、幾何 708、class 648、style 375、像素 0",
+      "measured": {
+        "elements": "1568 → 1540",
+        "geo": 708,
+        "class": 648,
+        "style": 375,
+        "pixels": 0
+      }
     },
     {
       "key": "edit|md|hug|t_time",
       "change": "0.1.0-beta.168 BL-1450 頁面忙的時候,浮層裡的內容照樣捲得動",
       "reason": "時間格點開的時間選單,選中的兩個數字邊緣各差 1/255:浮層裡的捲動區自己一層(styles/base.css,c87d2acf22),字疊在半透明底色上的捨入不同。位置、class、style 都沒變。使用者看過前後與放大的圖(2026-12-28)。實量:元素 306、幾何 0、class 0、style 0、像素 69",
-      "measured": { "elements": "306", "geo": 0, "class": 0, "style": 0, "pixels": { "within": [69, 170, 173, 218] } }
+      "measured": {
+        "elements": "306",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            69,
+            170,
+            173,
+            218
+          ]
+        }
+      }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--column-reorder",
+      "change": "0.1.0-beta.168 外框改成四條細邊,角落接點差不到 1%",
+      "reason": "這一則右邊外框圓角接直線的地方,差 2 個像素、每個差 2 階(255 階裡),肉眼看不出來:外框由一整圈改成四條細邊各畫自己那一段(data-table.css,3421ae2d2e),直邊從圓角旁邊起另一條畫。只拿這一顆的前後兩份建置比,差的就是這幾點。實量:元素 429、幾何 0、class 0、style 0、像素 2",
+      "measured": {
+        "elements": "429",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            1032,
+            436,
+            1040,
+            445
+          ]
+        }
+      }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--selection-keyboard-and-shift",
+      "change": "0.1.0-beta.168 BL-1485 短表捲得動時也墊骨架",
+      "reason": "列數少、整張直接畫的表,捲得動時也墊同一塊骨架與不透明的底,一次捲到底不再閃一格空白(data-table.tsx,6525717ee3)。它被真的列蓋住,靜止時看不到。這幾層是新加的元素,後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;逐個對齊後量過,原本的元素位置大小都沒變。大頭貼的圓邊有幾個點深淺不同(最多 32 階),因為底下多了不透明的底、邊緣的柔邊重算;只拿這一顆的前後兩份建置比也看得到,同一份拍兩次沒有差,看過前後放大的圖。實量:元素 761 → 790、幾何 552、class 551、style 297、像素 39",
+      "measured": {
+        "elements": "761 → 790",
+        "geo": 552,
+        "class": 551,
+        "style": 297,
+        "pixels": {
+          "within": [
+            675,
+            327,
+            706,
+            382
+          ]
+        }
+      }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--column-resize",
+      "change": "0.1.0-beta.168 外框改成四條細邊,角落接點差不到 1%",
+      "reason": "這一則右邊外框圓角接直線的地方,差 4 個像素、每個差 2 階(255 階裡),肉眼看不出來:外框由一整圈改成四條細邊各畫自己那一段(data-table.css,3421ae2d2e),直邊從圓角旁邊起另一條畫。只拿這一顆的前後兩份建置比,差的就是這幾點。實量:元素 754、幾何 0、class 0、style 0、像素 4",
+      "measured": {
+        "elements": "754",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            1032,
+            427,
+            1040,
+            885
+          ]
+        }
+      }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--column-resize",
+      "change": "0.1.0-beta.168 外框改成四條細邊,角落接點差不到 1%",
+      "reason": "這一則右邊外框圓角接直線的地方,差 4 個像素、每個差 2 階(255 階裡),肉眼看不出來:外框由一整圈改成四條細邊各畫自己那一段(data-table.css,3421ae2d2e),直邊從圓角旁邊起另一條畫。只拿這一顆的前後兩份建置比,差的就是這幾點。實量:元素 754、幾何 0、class 0、style 0、像素 4",
+      "measured": {
+        "elements": "754",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            1032,
+            371,
+            1040,
+            773
+          ]
+        }
+      }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-auto-height-inline-edit",
+      "change": "0.1.0-beta.168 外框改成四條細邊,角落接點差不到 1%",
+      "reason": "這一則右邊外框圓角接直線的地方,差 2 個像素、每個差 2 階(255 階裡),肉眼看不出來:外框由一整圈改成四條細邊各畫自己那一段(data-table.css,3421ae2d2e),直邊從圓角旁邊起另一條畫。只拿這一顆的前後兩份建置比,差的就是這幾點。實量:元素 265、幾何 0、class 0、style 0、像素 2",
+      "measured": {
+        "elements": "265",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            1032,
+            357,
+            1040,
+            366
+          ]
+        }
+      }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-auto-height-inline-edit",
+      "change": "0.1.0-beta.168 外框改成四條細邊,角落接點差不到 1%",
+      "reason": "這一則右邊外框圓角接直線的地方,差 2 個像素、每個差 2 階(255 階裡),肉眼看不出來:外框由一整圈改成四條細邊各畫自己那一段(data-table.css,3421ae2d2e),直邊從圓角旁邊起另一條畫。只拿這一顆的前後兩份建置比,差的就是這幾點。實量:元素 265、幾何 0、class 0、style 0、像素 2",
+      "measured": {
+        "elements": "265",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            1032,
+            317,
+            1040,
+            326
+          ]
+        }
+      }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-height-standard-thumbnails",
+      "change": "0.1.0-beta.168 外框改成四條細邊,角落接點差不到 1%",
+      "reason": "這一則右邊外框圓角接直線的地方,差 2 個像素、每個差 2 階(255 階裡),肉眼看不出來:外框由一整圈改成四條細邊各畫自己那一段(data-table.css,3421ae2d2e),直邊從圓角旁邊起另一條畫。只拿這一顆的前後兩份建置比,差的就是這幾點。實量:元素 293、幾何 0、class 0、style 0、像素 2",
+      "measured": {
+        "elements": "293",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            1032,
+            408,
+            1040,
+            417
+          ]
+        }
+      }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-height-standard-thumbnails",
+      "change": "0.1.0-beta.168 外框改成四條細邊,角落接點差不到 1%",
+      "reason": "這一則右邊外框圓角接直線的地方,差 2 個像素、每個差 2 階(255 階裡),肉眼看不出來:外框由一整圈改成四條細邊各畫自己那一段(data-table.css,3421ae2d2e),直邊從圓角旁邊起另一條畫。只拿這一顆的前後兩份建置比,差的就是這幾點。實量:元素 293、幾何 0、class 0、style 0、像素 2",
+      "measured": {
+        "elements": "293",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            1032,
+            368,
+            1040,
+            377
+          ]
+        }
+      }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-auto-height-custom-cells",
+      "change": "0.1.0-beta.168 外框改成四條細邊,角落接點差不到 1%",
+      "reason": "這一則右邊外框圓角接直線的地方,差 2 個像素、每個差 2 階(255 階裡),肉眼看不出來:外框由一整圈改成四條細邊各畫自己那一段(data-table.css,3421ae2d2e),直邊從圓角旁邊起另一條畫。只拿這一顆的前後兩份建置比,差的就是這幾點。實量:元素 293、幾何 0、class 0、style 0、像素 2",
+      "measured": {
+        "elements": "293",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            1032,
+            329,
+            1040,
+            338
+          ]
+        }
+      }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-auto-height-custom-cells",
+      "change": "0.1.0-beta.168 外框改成四條細邊,角落接點差不到 1%",
+      "reason": "這一則右邊外框圓角接直線的地方,差 2 個像素、每個差 2 階(255 階裡),肉眼看不出來:外框由一整圈改成四條細邊各畫自己那一段(data-table.css,3421ae2d2e),直邊從圓角旁邊起另一條畫。只拿這一顆的前後兩份建置比,差的就是這幾點。實量:元素 293、幾何 0、class 0、style 0、像素 2",
+      "measured": {
+        "elements": "293",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            1032,
+            289,
+            1040,
+            298
+          ]
+        }
+      }
+    },
+    {
+      "key": "stories|design-system-tokens-layoutspace--container-edge-through-tabs-probe",
+      "change": "0.1.0-beta.168 浮層改成一份先後名單",
+      "reason": "對話框、側板這類浮層的遮罩前面多一層沒有盒子的 div(display: contents),遮罩與本體是同一個殼,誰先開、誰在上面都問同一份名單(072ed533d6)。它不佔位,畫面不變;多一個元素,後面的元素序號往後移,所以位置、class、style 的數字大,逐個對齊後位置大小都沒變。實量:元素 284 → 285、幾何 166、class 161、style 86、像素 0",
+      "measured": {
+        "elements": "284 → 285",
+        "geo": 166,
+        "class": 161,
+        "style": 86,
+        "pixels": 0
+      }
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--menu-overlay",
+      "change": "0.1.0-beta.168 浮層改成一份先後名單",
+      "reason": "對話框、側板這類浮層的遮罩前面多一層沒有盒子的 div(display: contents),遮罩與本體是同一個殼,誰先開、誰在上面都問同一份名單(072ed533d6)。它不佔位,畫面不變;多一個元素,後面的元素序號往後移,所以位置、class、style 的數字大,逐個對齊後位置大小都沒變。實量:元素 652 → 653、幾何 96、class 69、style 35、像素 0",
+      "measured": {
+        "elements": "652 → 653",
+        "geo": 96,
+        "class": 69,
+        "style": 35,
+        "pixels": 0
+      }
+    },
+    {
+      "key": "stories|design-system-tokens-layoutspace--paginated-table-dialog-probe",
+      "change": "0.1.0-beta.168 浮層改成一份先後名單",
+      "reason": "對話框、側板這類浮層的遮罩前面多一層沒有盒子的 div(display: contents),遮罩與本體是同一個殼,誰先開、誰在上面都問同一份名單(072ed533d6)。它不佔位,畫面不變;多一個元素,後面的元素序號往後移,所以位置、class、style 的數字大,逐個對齊後位置大小都沒變。實量:元素 258 → 259、幾何 146、class 138、style 62、像素 0",
+      "measured": {
+        "elements": "258 → 259",
+        "geo": 146,
+        "class": 138,
+        "style": 62,
+        "pixels": 0
+      }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--column-reorder",
+      "change": "0.1.0-beta.168 外框改成四條細邊,角落接點差不到 1%",
+      "reason": "這一則右邊外框圓角接直線的地方,差 2 個像素、每個差 2 階(255 階裡),肉眼看不出來:外框由一整圈改成四條細邊各畫自己那一段(data-table.css,3421ae2d2e),直邊從圓角旁邊起另一條畫。只拿這一顆的前後兩份建置比,差的就是這幾點。實量:元素 429、幾何 0、class 0、style 0、像素 2",
+      "measured": {
+        "elements": "429",
+        "geo": 0,
+        "class": 0,
+        "style": 0,
+        "pixels": {
+          "within": [
+            1032,
+            500,
+            1040,
+            509
+          ]
+        }
+      }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--selection-keyboard-and-shift",
+      "change": "0.1.0-beta.168 BL-1485 短表捲得動時也墊骨架",
+      "reason": "列數少、整張直接畫的表,捲得動時也墊同一塊骨架與不透明的底,一次捲到底不再閃一格空白(data-table.tsx,6525717ee3)。它被真的列蓋住,靜止時看不到。這幾層是新加的元素,後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的;逐個對齊後量過,原本的元素位置大小都沒變。大頭貼的圓邊有幾個點深淺不同(最多 32 階),因為底下多了不透明的底、邊緣的柔邊重算;只拿這一顆的前後兩份建置比也看得到,同一份拍兩次沒有差,看過前後放大的圖。實量:元素 761 → 790、幾何 552、class 551、style 297、像素 8",
+      "measured": {
+        "elements": "761 → 790",
+        "geo": 552,
+        "class": 551,
+        "style": 297,
+        "pixels": {
+          "within": [
+            677,
+            334,
+            704,
+            390
+          ]
+        }
+      }
     }
   ],
   "rewrites": [
@@ -2923,6 +4292,30 @@
       "seenIn": "stories|design-system-components-sidebar-展示--integration-sidebar",
       "change": "0.1.0-beta.168 BL-1450 側欄圖示與頭像同寬的寫法收進一個 class",
       "reason": "側欄同時有圖示與頭像時兩者同寬的那兩長串 class,收進樣式表的 `sidebar-uniform-prefix`(sidebar.tsx、sidebar.css,3c90135943),給的值一樣、畫面不變。只認側欄最外層那一個、固定開頭後面緊接著的這一個 class"
+    },
+    {
+      "attr": "class",
+      "pattern": "^flex min-w-0 items-center gap-2 \\[&>\\[data-toolbar\\]\\]:flex-nowrap \\[&>\\[data-toolbar\\]\\]:justify-end$",
+      "replacement": "flex shrink-0 items-center gap-2",
+      "seenIn": "stories|design-system-components-appshell-展示--aside-footer-composer",
+      "change": "0.1.0-beta.168 BL-1450 標題列右邊的工具放不下時收進「…」,不換行",
+      "reason": "標題列(對話框、側板、面板共用)右邊放操作的那一格由「不縮」改成「可以縮」,裡面有工具列時一律一行、靠右(48742528b4):放不下時工具照先後收進「…」。這些範例裡都放得下,畫面不變;位置大小、其他 class 與截圖照比。整串認,多一個別的 class 就不算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^(flex min-h-0) max-w-full(?= flex-1 flex-col$)",
+      "replacement": "$1",
+      "seenIn": "stories|design-system-components-appshell-展示--coexisting-dialog",
+      "change": "0.1.0-beta.168 模擬瀏覽器的示範在窄視窗跟著縮",
+      "reason": "外框範例裡的模擬瀏覽器多一個寬的上限(app-shell.stories.tsx,ec292a0a61):視窗比它窄時跟著縮,不把整頁撐寬。只有範例變,元件沒動;比對用的視窗夠寬,畫面不變;位置大小、其他 class 與截圖照比"
+    },
+    {
+      "attr": "class",
+      "pattern": "^(invisible col-start-1 row-start-1 justify-self-start h-0) overflow-clip(?= whitespace-pre pointer-events-none$)",
+      "replacement": "$1",
+      "seenIn": "edit|md|fixed|t_person",
+      "change": "0.1.0-beta.168 BL-927 單選欄量字寬的那一格不再撐出捲動",
+      "reason": "單選欄打字搜尋時,量字寬用的那一格(看不見、高 0)裡的字往欄位外框底下凸 2 到 4px,會多出可以捲的高度;現在連凸出去的字一起裁掉(select.tsx,699a0dd955)。那一格本來就看不見,畫面不變;位置大小、其他 class 與截圖照比"
     }
   ],
   "added": [
@@ -2937,6 +4330,30 @@
       "seenIn": "stories|design-system-components-datatable-展示--empty-state",
       "change": "0.1.0-beta.168 BL-905 捲軸把手由瀏覽器帶,旁邊多一塊透明的底片",
       "reason": "捲動時把手由瀏覽器帶,不等頁面忙完(lib/scrollbar-film.tsx,b2cd0b5f4e):直、橫捲軸旁邊各多一塊對讀屏藏起來的底片,沒在捲時整塊透明,裡面只有兩層空的 div,絕對定位不佔位。略過它再對位置,其他元素與截圖照比"
+    },
+    {
+      "selector": "[aria-hidden].dtFrameEdge[data-edge='top']",
+      "seenIn": "matrix|lg|fixed|lg|public",
+      "change": "0.1.0-beta.168 外框那一圈由四條細邊畫",
+      "reason": "看得見的外框由蓋滿整張表的一層改成上、右、下、左四條細邊(上那一條;data-table.tsx、data-table.css,3421ae2d2e),捲動時不必每張畫面都把那一整層疊一次。細邊對讀屏藏起來、裡面沒有東西、絕對定位不佔位、不接指標;四條各登一條,同一張表同一邊多出第二條就照樣算有變。略過它再對位置,其他元素與截圖照比"
+    },
+    {
+      "selector": "[aria-hidden].dtFrameEdge[data-edge='right']",
+      "seenIn": "matrix|lg|fixed|lg|public",
+      "change": "0.1.0-beta.168 外框那一圈由四條細邊畫",
+      "reason": "看得見的外框由蓋滿整張表的一層改成上、右、下、左四條細邊(右那一條;data-table.tsx、data-table.css,3421ae2d2e),捲動時不必每張畫面都把那一整層疊一次。細邊對讀屏藏起來、裡面沒有東西、絕對定位不佔位、不接指標;四條各登一條,同一張表同一邊多出第二條就照樣算有變。略過它再對位置,其他元素與截圖照比"
+    },
+    {
+      "selector": "[aria-hidden].dtFrameEdge[data-edge='bottom']",
+      "seenIn": "matrix|lg|fixed|lg|public",
+      "change": "0.1.0-beta.168 外框那一圈由四條細邊畫",
+      "reason": "看得見的外框由蓋滿整張表的一層改成上、右、下、左四條細邊(下那一條;data-table.tsx、data-table.css,3421ae2d2e),捲動時不必每張畫面都把那一整層疊一次。細邊對讀屏藏起來、裡面沒有東西、絕對定位不佔位、不接指標;四條各登一條,同一張表同一邊多出第二條就照樣算有變。略過它再對位置,其他元素與截圖照比"
+    },
+    {
+      "selector": "[aria-hidden].dtFrameEdge[data-edge='left']",
+      "seenIn": "matrix|lg|fixed|lg|public",
+      "change": "0.1.0-beta.168 外框那一圈由四條細邊畫",
+      "reason": "看得見的外框由蓋滿整張表的一層改成上、右、下、左四條細邊(左那一條;data-table.tsx、data-table.css,3421ae2d2e),捲動時不必每張畫面都把那一整層疊一次。細邊對讀屏藏起來、裡面沒有東西、絕對定位不佔位、不接指標;四條各登一條,同一張表同一邊多出第二條就照樣算有變。略過它再對位置,其他元素與截圖照比"
     }
   ],
   "unwrapped": [
