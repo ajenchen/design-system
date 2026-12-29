@@ -70639,7 +70639,7 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "title": "表格捲動時一次重畫佔住頁面太久,這段時間字補不上來:一核的電腦最長約 0.2 秒,一般速度最長約 0.17 秒",
+      "title": "表格捲動時一次重畫佔住頁面太久,這段時間字補不上來:一核的電腦最長約 0.2 秒,一般速度最長約 0.19 秒",
       "rootCause": "table-scroll-commit-too-long",
       "valueGate": "recordOnly",
       "suggestion": "把一批列拆到好幾格畫,每一格有時間上限(AG Grid 37.0.0 的 runFrameTasks 每一格最多 60 毫秒,剩下的排下一格);要先確認量高與編輯格不受影響",
