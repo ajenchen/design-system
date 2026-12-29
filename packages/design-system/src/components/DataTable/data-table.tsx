@@ -3315,7 +3315,7 @@ function DataTableInner<TData extends RowData>(
     setScrollBoxWidth(body.clientWidth)
     scrollGeomRef.current.height = body.clientHeight - hh
     // 墊底骨架跟可視範圍一樣高:高變了這裡直接寫,不為它整張表重畫(虛擬化器只在掛的列變了才叫重畫;同上面直向代理內層的高)
-    const under = `${underSkeletonHeight(virtualizerRef.current?.getTotalSize() ?? 0, body.clientHeight - hh)}px`
+    const under = `${underSkeletonHeight(virtualizerRef.current?.getTotalSize() || body.scrollHeight - hh, body.clientHeight - hh)}px`
     if (under !== underHeightRef.current) {
       underHeightRef.current = under
       for (const el of ownAll(tableRef.current!, '[data-row-shell-band="under"]')) Object.assign(el.style, { height: under, marginBottom: `-${under}` })
@@ -7107,7 +7107,7 @@ function DataTableInner<TData extends RowData>(
     const pitch = Math.max(1, Math.round(resolvedEstimate))
     const bands: { key: string; top: number; height: number | string }[] = []
     // 一段連續的列一塊:分批補列(BL-905)與捲出範圍還留著的編輯列會讓中間空一截,整條蓋到底會把那一截的骨架也蓋掉、變成全空
-    const mounted: { top: number; height: number }[] = []
+    const mounted: { top: number; height: number | '100%' }[] = []
     // 目前看得到的那幾列底下再墊一塊不透明的板,自己一層:瀏覽器就跳過底下被擋住的骨架,每一張畫面少疊一層。
     // 只墊看得到的那幾列:它們的磚是畫好了才換上來的;之後才捲進來的列,磚還沒畫好時照樣看得到骨架
     let plate: { top: number; height: number } | undefined
@@ -7123,6 +7123,15 @@ function DataTableInner<TData extends RowData>(
       if (last && last.index - inSight[0].index === inSight.length - 1) plate = { top: inSight[0].start, height: last.start + last.size - inSight[0].start }
       bands.push({ key: 'under', top: agHeaderH, height: underSkeletonHeight(total, (virtualizer.scrollRect?.height ?? 0) - agHeaderH) })
       if (!('ScrollTimeline' in window)) bands.push({ key: 'all', top: 0, height: total })
+    }
+    // 30 列以內整張直接畫的短表也墊:捲之前看不到的那幾列瀏覽器還沒畫,一次捲到底會先閃一格空白(BL-1485)。
+    // 捲得動才鋪;底只要一整塊,列有多高都蓋得滿。
+    // 短表留著瀏覽器的捲動錨定,所以骨架與底都標「不當基準」(overflow-anchor):被挑中的話,上方的列變高時畫面會跳
+    const shortScrolls = !useVirtual && hasVOverflow && hasHeightConstraint && !isEmpty && !loadingBody
+    if (shortScrolls) {
+      mounted.push({ top: 0, height: '100%' })
+      bands.push({ key: 'under', top: agHeaderH, height: scrollGeomRef.current.height })
+      if (!('ScrollTimeline' in window)) bands.push({ key: 'all', top: 0, height: '100%' })
     }
     // 載入中(loadingBody,BL-723):整個列區一條骨架帶,高度照 data-table.spec.md「十三、狀態處理職責邊界」的列數規則 ——
     // 有分頁 = 每頁筆數(有高度上限時不超過上限);有高度上限 = 剛好填滿上限(捲動盒的上限扣掉表頭與佔版面的橫向捲軸,同下方捲動盒 maxHeight 的算式);
@@ -7143,12 +7152,12 @@ function DataTableInner<TData extends RowData>(
           aria-hidden="true"
           data-row-shell-band={key}
           className={cn(under ? 'w-full overflow-clip' : 'absolute left-0 w-full', loading && 'animate-pulse motion-reduce:animate-none')}
-          style={{ top, height, pointerEvents: 'none', containerType: 'inline-size' as React.CSSProperties['containerType'], ...(under && { position: 'sticky', marginBottom: `-${height}px` }) }}
+          style={{ top, height, pointerEvents: 'none', overflowAnchor: 'none', containerType: 'inline-size' as React.CSSProperties['containerType'], ...(under && { position: 'sticky', marginBottom: `-${height}px` }) }}
         >
           {/* `all` 先鋪一塊不透明的底,蓋住墊在下面的 `under`,兩份骨架不會疊在一起(左右各讓 1px 的理由同 mounted) */}
           {!under && !loading && <div className="dtMountedGround absolute inset-y-0 inset-x-px" />}
           {/* 載入中而且有外框:少畫最後 1px,最後一列的底線不貼著外框變兩條(同資料列「加框時最後一行底線去掉」) */}
-          <SkeletonFilm cycle={under ? SKELETON_CYCLE * pitch : 0} total={under ? virtualizer.getTotalSize() : 0} height={loading && bordered !== false ? 'calc(100% - 1px)' : undefined}>
+          <SkeletonFilm cycle={under ? SKELETON_CYCLE * pitch : 0} total={under ? (useVirtual ? virtualizer.getTotalSize() : rows.length * pitch) : 0} height={loading && bordered !== false ? 'calc(100% - 1px)' : undefined}>
             <svg className="block size-full" shapeRendering="crispEdges">
               {/* 捲動時列底線左右各短 2px:蓋住列的底左右各讓 1px(下方 mounted),停住時才不會從那 1px 露出來 */}
               <line x1="50%" x2="50%" y1="0" y2="100%" style={loading ? divider : { ...divider, strokeWidth: 'calc(100cqw - 4px)' }} />
@@ -7170,7 +7179,7 @@ function DataTableInner<TData extends RowData>(
         {/* 釘選欄的列那一層從最頂鋪到底:只包住掛著的列時,每換一批列起點就移,整層的磚重畫,左右兩區比中間慢一步、露出骨架。
             瀏覽器照畫得到的範圍決定那一層多大,所以左緣要有一條真的會畫、看不出來的線。中間那一層很寬,撐高反而讓捲動變慢,不加 */}
         {cols !== centerCols && mounted.length > 0 && <div key="span" aria-hidden="true" data-row-shell-span="" className="absolute inset-0" style={{ borderLeft: '1px solid color-mix(in srgb, var(--canvas) 1%, transparent)', pointerEvents: 'none' }} />}
-        {mounted.map((seg, i) => <div key={`cover-${i}`} aria-hidden="true" data-row-shell-cover="" className="dtMountedGround absolute isolate inset-x-px" style={{ ...seg, pointerEvents: 'none' }} />)}
+        {mounted.map((seg, i) => <div key={`cover-${i}`} aria-hidden="true" data-row-shell-cover="" className="dtMountedGround absolute isolate inset-x-px" style={{ ...seg, pointerEvents: 'none', overflowAnchor: 'none' }} />)}
         {[...out.values()]}
       </>
     )

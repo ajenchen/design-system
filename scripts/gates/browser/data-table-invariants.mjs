@@ -17,6 +17,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「cell 回傳字串 / 數字 = 純文字,DataTable 照上面單行截斷 + 截斷才出提示」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「截斷必顯 `...`(禁硬裁無 ellipsis」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「放不下時在字中斷行、撐高那一列,不切掉」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**30 列以內、整張直接畫的短表,表身捲得動時也墊同一塊骨架**」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一帶只能有一個 `<svg>`、線自己不帶 `transform`」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「表頭照 columns 照常畫(勾選欄、操作欄、釘選、欄寬與載入完相同,載入前後每一欄的位置不變;資料多到長出佔版面的直捲軸時照常讓出捲軸寬,同任何一張表長出捲軸)」
@@ -6578,6 +6579,39 @@ await page.setViewportSize(wideView)
 {
   // 本段自己印每一條(檔尾只印失敗;這段是 2026-09-29 新閘,通過與否都要看得到)
   const rec = (label, ok, detail = '') => { record('I37', label, ok, detail); console.log(`${ok ? '✓' : '✗'} I37 | ${label}${detail ? ' | ' + detail : ''}`) }
+  // S1 短表(BL-1485):30 列以內整張直接畫,捲得動時每個面板也要墊骨架,上面一塊不透明的底從頭蓋到尾;兩塊都不當捲動錨定的基準。
+  // 弄壞的對照:拿掉一塊骨架、把一塊底縮短 → 都要量得出來
+  {
+    const rec = (label, ok, detail = '') => { record('S1', label, ok, detail); console.log(`${ok ? '✓' : '✗'} S1 | ${label}${detail ? ' | ' + detail : ''}`) }
+    const shortStory = `${BASE}/iframe.html?id=design-system-components-datatable-展示--with-bulk-actions&viewMode=story`
+    const readShort = () => page.evaluate(() => {
+      const box = document.querySelector('[data-datatable-hscroll]'), rows = box.querySelector('[data-datatable-rows]').getBoundingClientRect()
+      const view = box.clientHeight - box.querySelector('.dtHeaderRowGroup').offsetHeight
+      const bad = [...box.querySelectorAll('[data-datatable-panel]')].flatMap((p) => {
+        const side = p.dataset.datatablePanel, band = p.querySelector('[data-row-shell-band="under"]'), cover = p.querySelector('[data-row-shell-cover]')
+        if (!band || !cover) return [`${side} 缺${band ? '底' : '骨架'}`]
+        const c = cover.getBoundingClientRect(), out = []
+        if (Math.abs(band.offsetHeight - view) > 1) out.push(`${side} 骨架高 ${band.offsetHeight}、看得到的高 ${view}`)
+        if (Math.abs(c.top - rows.top) > 1 || Math.abs(c.bottom - rows.bottom) > 1) out.push(`${side} 底沒從頭蓋到尾`)
+        if ([band, cover].some((el) => getComputedStyle(el).overflowAnchor !== 'none')) out.push(`${side} 會被當成捲動錨定的基準`)
+        return out
+      })
+      return { bad, can: box.scrollHeight - box.clientHeight, bands: box.querySelectorAll('[data-row-shell-band]').length, drawn: box.querySelectorAll('[data-datatable-panel="center"] [role="row"]').length }
+    })
+    await page.setViewportSize({ width: 1400, height: 240 })
+    await loadStory(shortStory, '[data-datatable-panel="center"] [role="row"]')
+    const short = await readShort()
+    rec('短表捲得動時,每個面板都墊著骨架與一塊從頭蓋到尾的底', short.can > 1 && short.drawn <= 30 && short.bad.length === 0, `可捲 ${short.can}px、${short.drawn} 列;${short.bad.join(';')}`)
+    await page.evaluate(() => { const c = document.querySelector('[data-row-shell-cover]'); if (c) c.style.height = '50%' })
+    const cut = await readShort()
+    await page.evaluate(() => document.querySelector('[data-row-shell-band]')?.remove())
+    const gone = await readShort()
+    rec('短表的弄壞對照:底縮短、骨架拿掉都量得出來', cut.bad.some((x) => x.includes('蓋到尾')) && gone.bad.some((x) => x.includes('缺骨架')), `${cut.bad.join(';')} / ${gone.bad.join(';')}`)
+    await page.setViewportSize({ width: 1400, height: 700 })
+    await loadStory(shortStory, '[data-datatable-panel="center"] [role="row"]')
+    const still = await readShort()
+    rec('短表捲不動時不墊', still.can <= 1 && still.bands === 0, `可捲 ${still.can}px、${still.bands} 塊`)
+  }
   await page.setViewportSize({ width: 1400, height: 700 })
   await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--roadmap-all-in-one&viewMode=story`, '[data-datatable-panel="center"] [role="row"]')
   await recordSkeletonBandDom('路線圖範例(有釘選欄與系統欄)')
