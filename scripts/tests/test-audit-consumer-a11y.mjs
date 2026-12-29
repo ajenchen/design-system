@@ -1545,6 +1545,21 @@ async function runUiGeometryBrowserProbe() {
     const listRow = runFixture(appsDir)
     assert.equal(listRow.status, 0, `列表第一列(沒有標題)→ 不量、綠\nstdout:\n${listRow.stdout}\nstderr:\n${listRow.stderr}`)
     assert.match(listRow.stdout, /chrome-header-height 1440px 0 \/ 1024px 0/, '列表的一列不算頁首(0 個)')
+    // 開關、勾選框、單選圓點也是 <button role="…">,尺寸走自己的刻度:頁首裡、側欄列裡都不量,同一條頁首的按鈕與分段控制的每一項(role="radio",data-state=on/off)照量
+    const marks = [['switch', 20], ['checkbox', 16], ['radio', 16]]
+      .map(([role, px]) => `<button type="button" role="${role}" aria-checked="true" data-state="checked" aria-label="${role}" style="height:${px}px;width:${px}px;padding:0;background:#0969da"></button>`).join('')
+    const marked = (share, segment) => `<div class="bar" style="height:var(--chrome-header-height)"><h1>Q3 roadmap</h1><div role="radiogroup" aria-label="View"><button type="button" role="radio" aria-checked="true" data-state="on" style="height:${segment}">List</button></div>${marks}<button type="button" style="height:${share}">Share</button></div>
+      <div data-sidebar="menu-item"><button type="button" data-sidebar="menu-button" data-sidebar-size="md" style="height:32px">Alerts</button>${marks}</div>`
+    const sm = 'var(--field-height-sm)'
+    writeDiv(marked(sm, sm))
+    const markedClean = runFixture(appsDir)
+    assert.equal(markedClean.status, 0, `頁首與側欄列裡有 20px 開關、16px 勾選與單選 → 綠\n${markedClean.stdout}${markedClean.stderr}`)
+    assert.match(markedClean.stdout, /chrome-header-control-height 1440px 2 \/ 1024px 2/, '只量按鈕與分段控制那一項')
+    assert.match(markedClean.stdout, /sidebar-row-height 1440px 1 \/ 1024px 1/, '只量列鈕')
+    writeDiv(marked('32px', '32px'))
+    const markedRed = runFixture(appsDir)
+    assert.equal(markedRed.status, 1, `按鈕與分段控制撐成 32 → 紅\n${markedRed.stdout}${markedRed.stderr}`)
+    assert.match(`${markedRed.stdout}${markedRed.stderr}`, /roadmap › ui-geometry-chrome-header-control-height:4 node\(s\), not recorded/, '兩顆 × 兩個寬度,開關那三顆不算')
     // BL-734 / BL-739：入口看不見的對話框裡才有無名按鈕與套錯高度的 md 列。
     // 同一個對話框，A 家族原生關閉鈕與巢狀工具列適用不同間距。分頁版標頭一樣量。
     const gaps = (native, nested) => {
@@ -1852,7 +1867,7 @@ async function runUiGeometryBrowserProbe() {
   } finally {
     rmSync(fixtureRoot, { recursive: true, force: true })
   }
-  console.log('✅ consumer UI geometry in a real browser:header = token green / 56px red naming ui-geometry-chrome-header-height / restored green;<div> page header at the top of #app-shell-main 48 green / 56 red (also inside a page wrapper) / list row without a heading not measured')
+  console.log('✅ consumer UI geometry in a real browser:header = token green / 56px red naming ui-geometry-chrome-header-height / restored green;<div> page header at the top of #app-shell-main 48 green / 56 red (also inside a page wrapper) / list row without a heading not measured;switch / checkbox / radio marks in a header or a sidebar row not measured, the button and segment beside them stretched to 32px red')
 }
 
 /**
@@ -2031,6 +2046,10 @@ async function runUiGeometryDecisionTable() {
   await assert.rejects(measureTargets(null, {}, { expected: 0 }), /只接受頁面與 DOM 參照/)
   // ── 對照表:與規格 / componentMeta 重新產生的逐位元組相同(產生器 --check 同一支)+ 產生器兩面 ──
   assert.equal(contractDrift(), null, 'packages/design-system/tools/ui-geometry/contract.json 跟規格重新產生的不一樣 —— 跑 node scripts/tools/ui-geometry-contract.mjs')
+  for (const id of ['chrome-header-control-height', 'sidebar-row-height']) {
+    const { select } = UI_GEOMETRY.contract.rules.find((rule) => rule.id === id)
+    for (const role of ['switch', 'checkbox', 'radio']) assert.match(select, new RegExp(`button\\)?(?::not\\([^)]*\\))?:not\\(.*\\[role="${role}"\\]`), `${id} 不選 role=${role} 的小控件(不是欄位高)`)
+  }
   const header = UI_GEOMETRY_SOURCES.find((source) => source.id === 'chrome-header-height')
   const originalQuote = header.quote
   header.quote = `${originalQuote}(規格沒有這句)`
