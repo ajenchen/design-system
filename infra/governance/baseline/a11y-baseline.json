@@ -555,7 +555,6 @@
       "design-system-components-fileupload-設計規格--overview",
       "design-system-components-fileupload-設計規格--state-behavior",
       "design-system-components-fileviewer-展示--chosen-zoom-survives-info-panel",
-      "design-system-components-fileviewer-展示--coexistence-contract",
       "design-system-components-fileviewer-展示--event-photos-collection",
       "design-system-components-fileviewer-展示--fallback-unknown-type",
       "design-system-components-fileviewer-展示--figma-design-review",
@@ -1086,7 +1085,6 @@
   "fingerprints": {
     "apps-template-composition-fidelity-replica--icon-only-replica|color-contrast": 3,
     "design-system-components-agentpanel-展示--history-open|color-contrast": 2,
-    "design-system-components-alert-展示--fixed|color-contrast": 1,
     "design-system-components-alert-設計規格--color-matrix|color-contrast": 2,
     "design-system-components-aspectratio-展示--product-photo-4-x-3|color-contrast": 3,
     "design-system-components-aspectratio-設計原則--children-fill-rule|color-contrast": 4,

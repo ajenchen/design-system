@@ -7,6 +7,9 @@ import type { Meta } from '@storybook/react-vite'
 import { RefreshCw, Share2 } from 'lucide-react'
 import { Alert } from './alert'
 import { Button } from '@/design-system/components/Button/button'
+import { Field, FieldGroup, FieldLabel } from '@/design-system/components/Field/field'
+import { Input } from '@/design-system/components/Input/input'
+import { Select } from '@/design-system/components/Select/select'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
@@ -91,16 +94,38 @@ export const WithDescription = {
   ),
 }
 
-// 固定顯示:頁首底下只放一條真實的全域警告(同設計原則頁「系統維護中」);原本 5 條 subtle + 5 條 solid 疊在頁首下(稽核 M103)
+const TIME_ZONE_OPTIONS = [
+  { value: 'Asia/Taipei', label: '台北(GMT+8)' },
+  { value: 'Asia/Tokyo', label: '東京(GMT+9)' },
+]
+
+// 固定顯示:頁首底下只放一條真實的全域警告(同設計原則頁「系統維護中」);原本 5 條 subtle + 5 條 solid 疊在頁首下(稽核 M103)。
+// 橫幅說設定暫時無法變更 → 底下的設定欄位整組停用,值仍讀得到
 export const Fixed = {
   name: '固定顯示',
   render: () => (
-    <div className="border border-divider rounded-md overflow-hidden">
+    <div className="max-w-xl border border-divider rounded-md overflow-hidden">
       <ChromeHeader className="bg-surface">
         <h2 className="flex-1 truncate text-body-lg font-medium text-foreground"><TruncatedText display="block">專案設定</TruncatedText></h2>
       </ChromeHeader>
       <Alert variant="info" placement="fixed" title="系統維護中" description="設定暫時無法變更，預計凌晨 4 點恢復。" />
-      <div className="px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] text-fg-muted text-caption">調整此專案的權限與通知偏好。變更會立刻套用到所有成員。</div>
+      {/* 上下內距由容器自判:最上面是欄位標籤 → tight、最後是有框的欄位 → loose(layoutSpace.spec.md 總原則 ③) */}
+      <div className="px-[var(--layout-space-loose)]" data-layout-body="hug">
+        <FieldGroup>
+          <Field disabled>
+            <FieldLabel>專案名稱</FieldLabel>
+            <Input defaultValue="官網改版" />
+          </Field>
+          <Field disabled>
+            <FieldLabel>專案簡介</FieldLabel>
+            <Input defaultValue="讓訪客更快找到方案與報價" />
+          </Field>
+          <Field disabled>
+            <FieldLabel>預設時區</FieldLabel>
+            <Select options={TIME_ZONE_OPTIONS} defaultValue="Asia/Taipei" />
+          </Field>
+        </FieldGroup>
+      </div>
     </div>
   ),
 }

@@ -71,6 +71,7 @@ import { InstrumentError, replaceOnce, shardFromArgs } from '../../lib/ds-source
 import { motionRows, runSourceRows, traceMove } from '../../lib/ds-source-rows.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { FixtureInstrumentError, startDialogCoexistenceFixture } from '../../lib/dialog-coexistence-fixture.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 const SHARD = shardFromArgs()
@@ -1803,15 +1804,16 @@ if (process.argv.includes('--source') || (SHARD && SHARD.k > 0)) process.exit(so
 const STATIC = join(process.cwd(), 'storybook-static')
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
 const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
-const report404 = () => { if (server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', ')) }
+const report404 = () => { const missing = [...server.notFound, ...(fixture?.notFound ?? [])]; if (missing.length) console.error('同源 404:', [...new Set(missing)].join(', ')) }
 
 const out = []; let fail = 0
 const ck = (t, p, d = '') => { out.push(`${p ? '✓' : '✗'} ${t}${d ? ' | ' + d : ''}`); if (!p) fail++ }
-const STORY = 'design-system-components-fileviewer-展示--coexistence-contract'
-/** story 開不起來(StoryRenderInstrumentError):儀器失效,結尾 exit 2 */
+/** 夾具起不來或頁面開不起來:儀器失效,結尾 exit 2 */
 let instrumentFailure = null
+let fixture = null
 
 try {
+  fixture = await startDialogCoexistenceFixture(server.servedRoot)
   const browser = await launchBrowser()
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   await installPendingTimerLedger(page, { currentDocument: true })
@@ -1824,10 +1826,11 @@ try {
   // 等到檢視器真的掛出來再量,不用固定睡 1 秒 —— 共享 runner 上 1 秒不夠,story 還沒 mount 就讀到 null,
   // 這支閘會以「前提不成立」翻紅(2026-09-11 c34e035c 的 component + interaction gates 就是這樣紅的)。
   // 等的是被量的指紋本身(與 title() 同一個選擇器);等不到 = 儀器失效(openStory 丟例外),不再吞掉後以「前提」指控產品。
-  await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, {
+  await openStory(page, `${fixture.url}?viewer`, {
+    storybook: false,
     waitFor: () => !!document.querySelector('[role="dialog"]')?.querySelector('h1,h2,[data-slot="title"],header')?.textContent?.trim(),
     settleFrames: 10,
-    notFound: server.notFound,
+    notFound: fixture.notFound,
   })
 
   if (SELFTEST) {
@@ -1851,14 +1854,14 @@ try {
   if (before) {
     // ── (A) 焦點在檢視器外 ────────────────────────────────────────────────
     // 造一個檢視器外、非輸入框的可聚焦元素(這正是舊版判準漏掉的形狀)
-    // 用 story 裡真的常駐區按鈕,不自己 append 一個 —— 自己 append 的節點不在保留集合裡,
+    // 用夾具裡真的常駐區按鈕,不自己 append 一個 —— 自己 append 的節點不在保留集合裡,
     // 會被 `inertOutside`(lib/overlay-coexistence.ts)inert 掉而聚焦不了,那樣測到的是「探針壞了」不是「作用域對了」。
-    // 送出鈕在輸入空白時停用(story 依規格),先打字讓它可聚焦
-    await page.focus('#fv-aside-input').catch(() => {}); await page.keyboard.type('x')
+    // 送出鈕在輸入空白時停用,先打字讓它可聚焦
+    await page.focus('#coexist-aside-input').catch(() => {}); await page.keyboard.type('x')
     await page.evaluate(() => {
-      (document.querySelector('#fv-aside-btn'))?.focus()
+      (document.querySelector('#coexist-aside-btn'))?.focus()
     })
-    const focusedOutside = await page.evaluate(() => document.activeElement?.id === 'fv-aside-btn')
+    const focusedOutside = await page.evaluate(() => document.activeElement?.id === 'coexist-aside-btn')
     ck('前提:焦點真的在檢視器外的按鈕上', focusedOutside)
     if (focusedOutside) {
       await page.keyboard.press('ArrowRight')
@@ -1888,18 +1891,19 @@ try {
 
   await browser.close()
 } catch (error) {
-  if (!(error instanceof StoryRenderInstrumentError)) { report404(); throw error }
+  if (!(error instanceof StoryRenderInstrumentError || error instanceof FixtureInstrumentError)) { report404(); throw error }
   instrumentFailure = error
 } finally {
+  await fixture?.stop()
   await server.stop()
 }
 console.log(out.join('\n'))
 
 if (instrumentFailure) {
-  // 沒量到 ≠ 沒問題:story 開不起來是儀器失效(exit 2),不是產品裁決,也絕不算通過(selftest 亦同 —— 不得算成「對照組抓到 / 沒抓到」)
+  // 沒量到 ≠ 沒問題:夾具開不起來是儀器失效(exit 2),不是產品裁決,也絕不算通過(selftest 亦同 —— 不得算成「對照組抓到 / 沒抓到」)
   console.error(`✗ ${instrumentFailure.message}`)
   report404()
-  console.error(`✗ ${INSTRUMENT_FAIL_MARKER} overlay-shortcut-scope —— storybook 那一段這次什麼都沒量到`)
+  console.error(`✗ ${INSTRUMENT_FAIL_MARKER} overlay-shortcut-scope —— 並存夾具那一段這次什麼都沒量到`)
   process.exit(2)
 }
 

@@ -1186,17 +1186,17 @@ for (const [name, storyId, minRows, label] of D_STORIES) {
 }
 
 // ── E 並存 modal 的本體 z-40(Dialog 與 FileViewer 同一格;表第 4 列)、一般 FileViewer z-50(第 7 列)────────────────
-// E2 的並存 Dialog 不是 story(user 2026-09-11「Dialog的並存範例給我刪掉」,登記簿 A33):夾具由 lib/dialog-coexistence-fixture.mjs
+// 並存的兩格不是 story(Dialog = E2、檔案檢視器 = E1,`?viewer`;登記簿 A33):夾具由 lib/dialog-coexistence-fixture.mjs
 // 從原始碼打包、配同一份建置的 CSS 開;打包 / 找 CSS 失敗 → 下面的迴圈照「找不到」記成儀器失效
 let coexistFixture = null
 try {
   coexistFixture = await startDialogCoexistenceFixture(server.servedRoot)
 } catch (error) {
   if (!(error instanceof FixtureInstrumentError)) throw error
-  console.log(`✗ 情境 E2 夾具:${error.message}`)
+  console.log(`✗ 情境 E1 / E2 夾具:${error.message}`)
 }
 const E_STORIES = [
-  ['E1', findEntry(/components-fileviewer-展示--coexistence-contract$/), '40', 'FileViewer 並存(persistentElements)的本體'],
+  ['E1', coexistFixture && { url: `${coexistFixture.url}?viewer`, notFound: coexistFixture.notFound }, '40', 'FileViewer 並存(persistentElements)的本體(夾具)'],
   ['E2', coexistFixture && { url: coexistFixture.url, notFound: coexistFixture.notFound }, '40', 'Dialog 並存(persistentElements)的本體(夾具)'],
   ['E3', findEntry(/components-fileviewer-展示--open-snapshot$/), '50', 'FileViewer 一般(modal)的本體'],
 ]
