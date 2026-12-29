@@ -24,6 +24,8 @@
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「控件與頁面自己的處理照樣只收到一次」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「不收 `Esc` 的(產品自己寫的;固定在角落的導覽卡片,焦點在卡片裡時才收)」
  * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**關閉後焦點回入口鈕**(×、遮罩、浮層時 Esc;滑鼠、手指、鍵盤都一樣)」
+ * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「用鍵盤收起、底下露出還開著的對話框時,入口鈕不跳提示,下一下 Esc 直接關那個對話框」
+ * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#A11y 預設 「**AI 面板用鍵盤收起、底下還有對話框時,入口鈕拿到焦點不顯示**」
  * @gate-contract
  *   保證: 欄位的彈出層(Select / 可搜尋的 Select / Combobox 兩種搜尋位置 / PeoplePicker 單選與多選 / DatePicker / TimePicker / DropdownMenu)
  *        放在**另一個浮層裡**(Popover 面板、Dialog、Sheet;DataTable 的排序面板與篩選面板)時,「點外面關閉」照樣成立 ——
@@ -69,6 +71,7 @@
  *   O-dbl-*                滑鼠連點打開對話框 / 側板 / 並存對話框:第二下落在剛蓋上來的遮罩上 → 不關,焦點還在裡面;關掉前先問的,在遮罩上連點 → 詢問留著;
  *                          隔久一點再按同一個位置 = 新的一串 → 照舊關 [O-dbl-later 是對照];對話框裡點了就變輸入框的標題,點兩下照樣選到字 [O-dbl-word];第二下落在裡面的按鈕上 → 那顆不算按到 [O-dbl-inside;O-dbl-panel 是從小面板裡打開],點兩下的動作也收不到 [O-dbl-zoom],第三下 [O-dbl-inside-third]、隔久一點再按 [O-dbl-inside-later] 照舊算,連按導覽卡的「下一步」按幾下走幾步 [O-dbl-next];對話框換成確認框 [O-dbl-swap]、確認框疊在上面 [O-dbl-stack]、每一步都是新的一張對話框 [O-dbl-steps] → 第二下都不算;連點次數用瀏覽器給的(`mousedown` 的 `detail`),不靠時間
  *   O-mask-*               對話框 / 側板開著時按在遮罩上而沒關(右鍵、先問要不要放棄再留下來;裡面還開著小面板)→ 焦點留在對話框裡,不掉到頁面;
+ *                          O-agent-close-modal = 同上,底下還開著並存對話框:鍵盤收起後下一下 Esc 直接關對話框;
  *                          O-agent-close = AI 面板收成入口鈕,用什麼關焦點都回入口鈕,滑鼠、手指關的不畫鍵盤框、不跳提示;
  *                          O-mask-agent* = AI 面板浮層的遮罩同一條(接著 Esc 關得掉);O-press-document = 對 document 派按下不丟例外;O-press-no-point = 派沒有座標的按下照樣算點外面;
  *                          O-mask-blur = 左鍵:先離開正在填的那一格、再問要不要關,各一次;O-mask-back* = 問了又留下來,回到寫到一半的那一欄;O-mask-coexist* = 並存對話框、產品擋住點外面(遮罩分兩段時的外段也量);O-stack-* = 並存疊並存,一下只關上面那一層、下面那個變暗;
@@ -1693,9 +1696,9 @@ const AgentBox = (props: any) => { const [open, setOpen] = React.useState(true);
 // AppShell 只佔右邊,左邊是它外面的平台列;遮罩另一段蓋住那裡(maskContainer)
 // 並存對話框開在 AI 面板浮層底下
 const Under = () => { const { coexistence: c } = useAppShell(); return <Dialog defaultOpen persistentElements={c.persistentElements}><DialogContent portalContainer={c.portalContainer} maskContainer={c.maskContainer}><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" /></DialogBody></DialogContent></Dialog> }
-const AgentShell = ({ children = '主畫面' }: any) => { const [stage, setStage] = React.useState<HTMLElement | null>(null)
+const AgentShell = ({ children = '主畫面', agent = <AgentBox /> }: any) => { const [stage, setStage] = React.useState<HTMLElement | null>(null)
   return <div ref={setStage} style={{ position: 'fixed', left: 0, top: 0, width: 820, height: 600, display: 'flex' }}><div style={{ width: 120, flex: 'none' }}>平台列</div><div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-    <SidebarProvider style={{ minHeight: 0, height: '100%' }}><AppShell layout="primary-sidebar" mainMinWidth={560} className="h-full" coexistence={{ maskContainer: stage }} agent={<AgentBox />}>{children}</AppShell></SidebarProvider></div></div> }
+    <SidebarProvider style={{ minHeight: 0, height: '100%' }}><AppShell layout="primary-sidebar" mainMinWidth={560} className="h-full" coexistence={{ maskContainer: stage }} agent={agent}>{children}</AppShell></SidebarProvider></div></div> }
 const FromPanel = () => { const [at, go] = React.useState(1); return <><Popover open={at === 1} onOpenChange={() => {}}><PopoverAnchor asChild><button style={{ position: 'fixed', left: 570, top: 350, width: 60, height: 30 }}>⋯</button></PopoverAnchor><PopoverContent aria-label="事件"><button style={{ width: '100%', height: 80 }} onClick={() => go(2)}>刪除</button></PopoverContent></Popover><Dialog open={at === 2} onOpenChange={() => go(3)}><DialogContent><DialogHeader><DialogTitle>刪除事件?</DialogTitle></DialogHeader><DialogBody><button style={{ width: '100%', height: 400 }} onClick={() => { hear('刪除')(); go(3) }}>確認刪除</button></DialogBody></DialogContent></Dialog></> }
 // 兩張都在正中央、裡面那一顆在同一個位置;stack = 第一張留著;data-opens = 打開下一張的那顆(弄壞 dbl-inside-any 不擋它,不然造不出第二張)
 const Swapped = ({ stack }: any) => { const [at, go] = React.useState(1); return <>{[['編輯事件', '刪除'], ['刪除事件?', '確認刪除']].map(([title, name], i) => <Dialog key={title} open={at === i + 1 || (stack && at === 2)} onOpenChange={() => go(3)}><DialogContent><DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader><DialogBody><button data-opens={i ? undefined : ''} style={{ width: '100%', height: 400 }} onClick={() => { if (i) hear('刪除')(); go(at + 1) }}>{name}</button></DialogBody></DialogContent></Dialog>)}</> }
@@ -1821,6 +1824,7 @@ const SCENES: any = {
   // 宿主 700 寬、主畫面至少 560 → 面板成浮層
   // 收起時換成入口鈕;800 寬、主畫面至少 560 → 浮層,300 → 並排
   ...Object.fromEntries([['agent-over', 560], ['agent-beside', 300]].map(([id, min]: any) => [id, <div style={{ position: 'fixed', left: 0, top: 0, width: 800, height: 600 }}><AgentPanelDock defaultOpen>{({ close }: any) => <AgentPanel hostMinWidth={min} onClose={close}><button onClick={close}>收起</button><input aria-label="訊息" /></AgentPanel>}</AgentPanelDock></div>])),
+  'agent-over-modal': <AgentShell agent={<AgentPanelDock defaultOpen>{({ close }: any) => <AgentPanel onClose={close}><button onClick={close}>收起</button><input aria-label="訊息" /></AgentPanel>}</AgentPanelDock>}><Under /></AgentShell>,
   'mask-agent': <div style={{ position: 'fixed', left: 0, top: 0, width: 700, height: 600 }}><AgentBox hostMinWidth={560} /></div>, 'mask-agent-split': <AgentShell />, 'mask-agent-over': <AgentShell><Under /></AgentShell>,
   later: <Later />, 'later-control': <Later by="control" />, unclaimed: <Unclaimed />, 'dirty-menu': <Dirty><Menu /></Dirty>, 'dirty-gone': <Dirty><Gone /></Dirty>,
   'dialog-code-popover': <Box><ByCode>{(open: any, setOpen: any) => <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button>篩選</button></PopoverTrigger><PopoverContent onEscapeKeyDown={hear('面板')}>負責人</PopoverContent></Popover>}</ByCode></Box>,
@@ -2394,6 +2398,23 @@ const OPEN_ROWS = [
       }
       return [got.every(([, one]) => one === '入口鈕'), got.map((r) => r.join(':')).join(';')]
     } },
+  { id: 'O-agent-close-modal', group: 'mask', show: 'agent-over-modal', motion: 'no-preference', what: 'AI 面板浮層底下還開著並存對話框:用 Esc、鍵盤按 × 收起面板,對話框留著、入口鈕不跳提示;再一下 Esc 就關對話框',
+    run: async ({ page, d }) => {
+      const got = [], look = () => page.evaluate(() => ({ panel: document.querySelector('[data-agent-panel-mode="overlay"]')?.checkVisibility() ?? false, dialog: !!document.querySelector('[role=dialog][data-state=open]'), tip: !!document.querySelector('[role="tooltip"]') }))
+      for (const how of ['Esc', '鍵盤 ×']) {
+        await page.evaluate((id) => window.__show(id), 'agent-over-modal'); await d.settle()
+        const was = await look()
+        if (!was.panel || !was.dialog) return [false, `情境沒造出來 ${JSON.stringify(was)}`]
+        const x = page.getByRole('button', { name: '收起', exact: true })
+        if (how === 'Esc') { await page.locator('[aria-label="訊息"]').focus(); await page.keyboard.press('Escape') } else { await x.focus(); await page.keyboard.press('Enter') }
+        await x.waitFor({ state: 'hidden', timeout: CLOSE_GRACE_MS }).catch(() => {}); await d.settle(EXPECTED_CHANGE_CAP_MS)
+        const one = await look()
+        await page.keyboard.press('Escape'); await page.locator('[role=dialog][data-state=open]').waitFor({ state: 'hidden', timeout: CLOSE_GRACE_MS }).catch(() => {})
+        const two = await look()
+        got.push([how, !one.panel && one.dialog && !one.tip && !two.dialog, `第一下 ${one.panel ? '面板還開著' : '面板收起'}、${one.dialog ? '對話框留著' : '對話框也關了'}${one.tip ? '、跳出提示' : ''};第二下 ${two.dialog ? '對話框沒關' : '對話框關了'}`])
+      }
+      return [got.every((r) => r[1]), got.map((r) => `${r[0]}:${r[2]}`).join(';')]
+    } },
   { id: 'O-press-no-point', group: 'mask', show: 'mask-dialog', motion: 'no-preference', what: '程式在對話框外面派一個沒有座標的按下(普通事件)→ 對話框照樣關、不丟例外',
     run: async ({ page, d }) => {
       await d.settle()
@@ -2608,8 +2629,10 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(e\.defaultPrevented\) return\n\s*e\.preventDefault\(\)\n\s*rootRef\.current\?\.focus/, 'if (true) return\n              rootRef.current?.focus') },
   { id: 'agent-close-key-only', group: 'mask', what: 'AI 面板只有鍵盤關才還焦點:滑鼠、手指關掉後焦點掉到頁面(修前)', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close'],
     apply: (src) => replaceOnce(src, /returnToRef\.current = kind && 'fab'/, "returnToRef.current = kind === 'keyboard' ? 'fab' : null") },
+  { id: 'agent-close-tip-eats-esc', group: 'mask', what: 'AI 面板用鍵盤收起時,底下還有對話框也照樣跳提示:下一下 Esc 只收提示,對話框沒關(修前)', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close-modal'],
+    apply: (src) => replaceOnce(src, /focusWithoutTooltip\(fab, \{ preventScroll: true \}\)/, 'giveBack(fab, true)') },
   { id: 'agent-close-tip', group: 'mask', what: 'AI 面板關掉後一律當成鍵盤走到入口鈕:滑鼠、手指關完冒出鍵盤框與提示', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close'],
-    apply: (src) => replaceOnce(src, /giveBack\(fab, true\)/, 'fab.focus({ preventScroll: true, focusVisible: true } as FocusOptions)') },
+    apply: (src) => replaceOnce(src, /else giveBack\(fab, true\)/, 'else fab.focus({ preventScroll: true, focusVisible: true } as FocusOptions)') },
   { id: 'press-document-throws', group: 'mask', what: '當成按到的一定是元素(對 document 派按下就丟例外)', file: 'lib/press-run.ts', red: ['O-press-document'],
     apply: (src) => replaceOnce(src, /target\.matches\?\./, 'target.matches') },
   { id: 'press-needs-point', group: 'mask', what: '當成按下一定有座標(沒有座標的按下就丟例外,對話框關不掉)', file: 'lib/overlay-modal-mask.ts', red: ['O-press-no-point'],

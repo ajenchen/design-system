@@ -604,7 +604,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
       listen()
       return () => off.abort()
     }, [overlayActive])
-    // 關掉浮層 → 焦點還給被蓋住時停的那一顆;它不在了、或沒有記到 → 照原本的(鍵盤關閉回入口鈕,`AgentPanelDock`)
+    // 關掉浮層 → 焦點還給被蓋住時停的那一顆;它不在了、或沒有記到 → 照原本的(回入口鈕,`AgentPanelDock`)
     React.useEffect(() => {
       const covered = coveredFocusRef.current
       if (effectiveOpen || !covered) return

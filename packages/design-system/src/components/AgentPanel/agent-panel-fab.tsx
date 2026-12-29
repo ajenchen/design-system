@@ -40,7 +40,7 @@ import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cn } from '@/lib/utils'
 import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/design-system/components/ContextMenu/context-menu'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { focusWithoutTooltip, Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { ArrowLeftFromLine, ArrowRightToLine } from 'lucide-react'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
@@ -835,7 +835,10 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
       // 焦點已被別的東西接走(不在 body、也不在剛藏起來的面板裡 —— display:none 之後瀏覽器要到下一次畫面更新才把焦點移走)→ 不搶
       if (active && active !== document.body && !panelWrapRef.current?.contains(active)) return
       const fab = fabShellRef.current?.querySelector<HTMLButtonElement>('button')
-      if (fab) giveBack(fab, true)
+      if (!fab) return
+      // 底下露出還開著的對話框:不跳提示,下一下 Esc 直接關它(overlay-nested-dismiss O-agent-close-modal)
+      if (getLastUserInput().kind === 'keyboard' && document.querySelector('[role$="dialog"][data-state="open"]')) focusWithoutTooltip(fab, { preventScroll: true })
+      else giveBack(fab, true)
     }, [open])
     const link = React.useMemo<AgentPanelDockLink>(() => ({ open, setOpen: (next) => { returnToRef.current = next ? null : 'main'; setOpen(next) } }), [open, setOpen])
     // v14 條 F 的最後半句「**以及原分頁離開宿主後返回**,均重新初始化為關閉的新對話」(2026-09-29,待辦總帳 OE2):離開宿主再按上一頁回來,
@@ -853,10 +856,8 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
     }, [open, setOpen])
     // ── 2026-09-07 G2:關閉時**不再卸載面板**,改成藏起來 ──────────────────────
     //
-    // 原本是 `if (open) return children`,關閉的瞬間整個面板連同它的 state 一起消失:
-    // 捲到哪、輸入框裡打到一半的字、展開了哪些思考塊,全部歸零。
-    // 這讓 spec 的兩條落不了地 —— E 條「閱讀位置保存」與 F 條「初始化為關閉」
-    //(初始關閉之後第一次打開會是全新的面板,等於沒有「回到原本在看的地方」可言)。
+    // 原本是 `if (open) return children`,關閉的瞬間整個面板連同它的 state 一起消失:捲到哪、輸入框裡打到一半的字、展開了哪些思考塊,
+    // 全部歸零,spec 的兩條落不了地 —— E 條「閱讀位置保存」與 F 條「初始化為關閉」(初始關閉之後第一次打開會是全新的面板,沒有「原本在看的地方」)。
     //
     // 為什麼是 `display:none` 而不是別的:2026-09-07 真瀏覽器實測四種隱藏方式,
     // **`display:none` 保住 `scrollTop`**(400 → 400)、輸入值保住、而且同時移出
@@ -864,8 +865,7 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
     // 但**仍佔版面**,不能用。
     //
     // 為什麼外面要包一層 `display:contents`:面板通常是 flex/grid 的直接子項,
-    // 憑空多一層盒子會改變版面。`display:contents` 讓這層從盒子樹消失,
-    // 實測子項寬度與沒有 wrapper 時**逐像素相同**(472px vs 472px)。
+    // 憑空多一層盒子會改變版面。`display:contents` 讓這層從盒子樹消失,實測子項寬度與沒有 wrapper 時**逐像素相同**(472px vs 472px)。
     // 用 wrapper 而不是把 `hidden` 交給 render prop:交出去就會有人忘記套。
     return (
       <>
