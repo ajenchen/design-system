@@ -28,7 +28,7 @@
  */
 import type { I18nLabelCatalog } from './i18n-label-catalog'
 
-/** 插進句子的數字:千分位(研究 158 第 4 節「數字格式」,MUI X `footerRowSelected` 同寫法) */
+/** 插進句子的數字:千分位(研究 158 第 4 節「數字格式」,MUI X `footerRowSelected` 同寫法);編號(週數)不加,寫 `String(…)`,同 `../format-count.ts` */
 let format: Intl.NumberFormat | undefined
 const n = (value: number) => (format ??= new Intl.NumberFormat('en-US')).format(value)
 
@@ -152,7 +152,7 @@ export const EN_US_LABELS = {
     detailTitle: 'Title',
     event: (title, when, allDay) => `${title}, ${when}${allDay ? ', all day' : ''}`,
     goToDay: (fullDate) => `${fullDate}, go to day view`,
-    goToWeek: (week) => `Week ${n(week)}, go to week view`,
+    goToWeek: (week) => `Week ${String(week)}, go to week view`,
     grid: (monthTitle) => `Month calendar, ${monthTitle}`,
     more: (fullDate, count) => `${fullDate}, ${n(count)} more ${count === 1 ? 'event' : 'events'}`,
     moreListClose: 'Close',
@@ -175,7 +175,7 @@ export const EN_US_LABELS = {
     viewWeek: 'Week',
     weekGrid: (title) => `Week calendar, ${title}`,
     weekNext: 'Next week',
-    weekNumber: (week) => `Week ${n(week)}`,
+    weekNumber: (week) => `Week ${String(week)}`,
     weekNumberHeader: 'W',
     weekPrev: 'Previous week',
   },
@@ -410,7 +410,7 @@ export const EN_US_LABELS = {
     previous: 'Previous month',
     selectedSuffix: ', selected',
     todayPrefix: 'Today, ',
-    weekNumber: (weekNumber) => `Week ${n(weekNumber)}`,
+    weekNumber: (weekNumber) => `Week ${String(weekNumber)}`,
     weekNumberHeader: 'Week number',
     yearDropdown: 'Choose a year',
   },

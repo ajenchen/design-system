@@ -12,6 +12,7 @@
  *         (V) 取值 —— 把 en-us.ts 用 esbuild 打包後**實際取值**:字串不是空字串、不含中日韓文字;函式依它的參數型別(字表型別印出來的簽名)造樣本呼叫
  *             (string → 'Acme Corp'、number → 3 與 1(複數兩面)、boolean → true / false、字面值聯集 → 每個值、可選參數 → 給與不給,
  *             物件參數逐欄同法),每一次回傳都是非空字串、不含中日韓文字;型別錯(該給函式卻給字串,或反過來)也紅。
+ *             週數三個鍵另用 1024 呼叫:是編號,不加千分位逗號(V-id)。
  *         (R) 端對端 —— 用 lib/ds-source-harness.mjs 把 DS **原始碼**打包(node CJS,同 i18n-labels-override-invariant 量法)、react-dom/server 渲染一批元件
  *             (Pagination 完整形態、可移除的 Tag、Carousel、Coachmark、AgentDecisionCard、FileUpload、DataTable 英文小表、Calendar 月檢視 + `locale="en-US"`、
  *             BulkActionBar、Steps),測試資料全英文、包在 `<I18nProvider labels={EN_US_LABELS}>` 裡 → 畫面上的字與 aria-* / title / placeholder / alt
@@ -208,6 +209,9 @@ function argSets(params) {
   return sets
 }
 
+/** 週數是編號不是數量,四位數不加千分位(lib/i18n/README.md「帶參數的句子 = 函式」) */
+const WEEK_NUMBER_KEYS = [['calendar', 'weekNumber'], ['calendar', 'goToWeek'], ['date-grid', 'weekNumber']]
+
 /** (C) 與 (V):回傳 { red: { 列: [細節] }, counts } */
 function checkLabels(table, { labels }) {
   const red = {}
@@ -236,6 +240,10 @@ function checkLabels(table, { labels }) {
         else if (CJK_RE.test(out)) add('V-fn', `${ck}.${key}(${args.map((a) => JSON.stringify(a)).join(', ')}) 含中文:${JSON.stringify(out)}`)
       }
     }
+  }
+  for (const [ck, key] of WEEK_NUMBER_KEYS) {
+    const out = labels[ck]?.[key]?.(1024)
+    if (typeof out !== 'string' || !/\b1024\b/u.test(out)) add('V-id', `${ck}.${key}(1024) 回 ${JSON.stringify(out)}(要寫 1024,不加逗號)`)
   }
   for (const [ck, group] of Object.entries(labels)) {
     for (const key of Object.keys(group ?? {})) if (!srcKeys.get(ck)?.has(key)) add('C-extra', `${ck}.${key} 原始碼沒有這個鍵(多寫的或鍵改名了)`)
@@ -401,6 +409,7 @@ const ROWS = {
   'C-extra': '英文字表沒有原始碼不存在的鍵',
   'OP-AG': `篩選運算子英文 = 覆蓋表(${OP_TABLE})= 記錄的 AG Grid release-36.3.0 原文;AG Grid 沒有、DS 自補的只准 ${EXPECTED_OPERATOR_EXCEPTIONS.join(' / ')}`,
   'V-string': '字串鍵:非空、不含中文、型別對(字串)',
+  'V-id': '週數的鍵:四位數照寫 1024,不加千分位逗號(編號不是數量)',
   'V-fn': '函式鍵:依參數型別造樣本呼叫(複數兩面、可選參數給與不給)→ 非空字串、不含中文、型別對(函式)',
   'R-en': '包 <I18nProvider labels={EN_US_LABELS}> 渲染一批元件(英文資料)→ 畫面字與 aria-* / title / placeholder / alt 沒有中文(對照組不包 → 每個場景都有中文)',
 }
@@ -435,6 +444,7 @@ const MUTANTS = [
   { name: '運算子英文改一個字(不再是 AG Grid 原文)', mustRed: ['OP-AG'], make: enMut((s) => replaceOnce(s, /operatorStartsWith: 'begins with',/, "operatorStartsWith: 'starts with',")) },
   { name: '覆蓋表多一個沒核可的例外', mustRed: ['OP-AG'], make: opMut((s) => replaceOnce(s, /"text": "contains", "exception": null/, '"text": "contains", "exception": "AG Grid 沒有,DS 自己的字"')) },
   { name: '覆蓋表的字跟記錄的 AG Grid 原文不符', mustRed: ['OP-AG'], make: opMut((s) => replaceOnce(s, /"text": "is between", "exception": null/, '"text": "is in range", "exception": null')) },
+  { name: '週數多了千分位逗號', mustRed: ['V-id'], make: enMut((s) => replaceOnce(s, /goToWeek: \(week\) => `Week \$\{String\(week\)\}/, 'goToWeek: (week) => `Week ${n(week)}')) },
   { name: '複數那一面(n === 1)回中文', mustRed: ['V-fn'], make: enMut((s) => replaceOnce(s, /count === 1 \? 'tab' : 'tabs'/, "count === 1 ? '個' : 'tabs'")) },
   { name: '可選參數不給時回中文', mustRed: ['V-fn'], make: enMut((s) => replaceOnce(s, /\(name \? `Remove \$\{name\}` : 'Remove'\)/, "(name ? `Remove ${name}` : '移除')")) },
   {

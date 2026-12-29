@@ -112,7 +112,8 @@
  *           停靠點仍只有一個且是日子;WN6-kb 17 步鍵盤路線(← 到週數、← 不動、↑ ↓ 換週含換到 6 月、→ / Home / End 回日子、非第一天 ← 仍到前一天),
  *           每一步焦點 = 唯一停靠點;WN6-enter 週數鈕 Enter = 7/12–7/18 週檢視;WN6-cell 點週數格空白處 = 7/19–7/25 週檢視。
  *         WC 產品自己數的週數(`getWeekNumber`;區塊 weekNumberCustom;展示「生產排程(週次)」的 firstRowWeek 給第一列的週數):
- *           WC-{md|lg|font20}-<第一列週數> 一位數、99 跨 100、三位、四位(標準 / 寬鬆密度、瀏覽器字級 125%)—— 每列數字與讀屏名稱照產品給的、
+ *           WC-{md|lg|font20}-<第一列週數> 一位數、99 跨 100、三位、四位(標準 / 寬鬆密度、瀏覽器字級 125%)—— 每列數字與讀屏名稱照產品給的(四位數兩邊都不加逗號;
+ *           WC-button-1024 = 開了週檢視的週數鈕)、
  *           欄頭寬 = 每一列週數格寬(±0.5)、欄寬 = 兩位以內 2 × 4 + 日期框寬 + 1、三位以上 2 × 4 + 2 × 8 + 最長的字寬 + 1(±1)、
  *           字離框左右各 ≥ 3.5、離右格線 ≥ 4、每一列置中(≤ 0.5);WC-inspector 檢閱器選「從開工那一週起累計」+ 開週檢視:7/12 那一週 = 第 312 週,
  *           ← 走到它按 Enter 切到 7/12–7/18 的週檢視。
@@ -287,7 +288,7 @@ const SHARD = (() => {
 // 2026-12-24 新區塊 narrowReadOnly(欄窄時的讀屏名稱與提示,唯讀與可以改的同一條;4 個突變)放第 2 片;
 // readOnlyHover 換成 readOnlyOpen(唯讀的事件點得開、詳情只能看;5 個突變),仍在第 0 片;titleEllipsis(有刪節號的一定是標題;2 個突變)放第 1 片;秒數見回報的 ⏱。
 // 2026-12-22 讀回 CI run 51091757939:三片的步驟是 4.5 / 6.4 / 11.9 分,第 2 片超過 10 分 → 把它的 weekNumbers、moreList、viewShell、sourceStrip 拆成第 3 片(⏱ 合計約 370 秒)。
-// 2026-12-29 新區塊 weekNumberCustom(產品自己數的週數;2 個突變)放第 3 片(weekNumbers 旁);秒數見回報的 ⏱。
+// 2026-12-29 新區塊 weekNumberCustom(產品自己數的週數;3 個突變)放第 3 片(weekNumbers 旁);秒數見回報的 ⏱。
 // 2026-12-29 新區塊 firstDay(視窗縮到 500 時 1 號的日期框;2 個突變)放第 0 片(12-22 讀回時最短的一片);秒數見回報的 ⏱。
 const CALENDAR_MONTH_SHARDS = [
   ['squeeze', 'namesReadOnly', 'hideWeekends', 'bars', 'rowsFit', 'rootFont', 'underlay', 'customTile', 'readOnlyOpen', 'timeFormat', 'detail@0/3', 'weekdayHead', 'midnight', 'firstDay'],
@@ -2182,13 +2183,19 @@ const BLOCKS = {
       const want = w.rows.map((_, i) => first + i)
       const longest = Math.max(...w.rows.map((row) => row.textW))
       const wantCol = String(Math.max(...want)).length <= 2 ? 2 * SPEC.gap + w.dayBoxW + SPEC.line : 2 * SPEC.gap + 2 * SPEC.inset + longest + SPEC.line
-      const numbers = w.rows.length === 5 && w.rows.every((row, i) => row.text === String(want[i]) && row.name === `第 ${want[i].toLocaleString('zh-TW')} 週`)
+      const numbers = w.rows.length === 5 && w.rows.every((row, i) => row.text === String(want[i]) && row.name === `第 ${want[i]} 週`)
       const width = w.rows.every((row) => near(row.w, w.headW) && near(row.w, wantCol, 1))
       const inside = w.rows.every((row) => row.padL >= 3.5 && row.padR >= 3.5 && row.toLine >= SPEC.gap && Math.abs(row.center) <= 0.5)
       check(id, numbers && width && inside,
         `週數 ${w.rows.map((row) => row.text).join(' ')}、名稱「${w.rows[0]?.name}」…;欄頭寬 ${fmtPx(w.headW)} / 週列 ${[...new Set(w.rows.map((row) => fmtPx(row.w)))].join('/')}(規格 ${fmtPx(wantCol)});`
         + `最長的字寬 ${fmtPx(longest)}、字離框 左 ${fmtPx(Math.min(...w.rows.map((row) => row.padL)))} / 右 ${fmtPx(Math.min(...w.rows.map((row) => row.padR)))}、離右格線最少 ${fmtPx(Math.min(...w.rows.map((row) => row.toLine)))}、`
         + `左右差最大 ${fmtPx(Math.max(...w.rows.map((row) => Math.abs(row.center))))}(規格:數字照產品給的、兩邊同寬、字不出框、置中)`)
+    }
+    // 週數是編號不是數量:四位數的讀屏名稱跟畫面一樣不加千分位逗號(週數格由上面 WC-*-1024 的名稱判,按鈕在這裡)
+    if (await open(STORY.weekNumbers, { label: '生產排程 第一列 = 第 1024 週 + 週檢視', args: 'firstRowWeek:1024;weekView:!true', mutate })) {
+      const w = await page.evaluate(() => [...document.querySelectorAll('[role="grid"] [role="row"] > [role="rowheader"]')].map((rh) => ({ text: rh.textContent, name: rh.querySelector('button')?.getAttribute('aria-label') ?? null })))
+      check('WC-button-1024', w.length === 5 && w.every((row, i) => row.text === String(1024 + i) && row.name === `第 ${1024 + i} 週，切到週檢視`),
+        `週數鈕名稱 ${w.map((row) => row.name).join(' / ')}(規格:「第 1024 週，切到週檢視」…,不加逗號)`)
     }
     if (await open(STORY.inspector, { label: 'Inspector 從開工那一週起累計 + 週檢視', args: 'showWeekNumbers:!true;getWeekNumber:sinceOpening;views[0]:week;views[1]:month', mutate })) {
       const names = await page.evaluate(() => [...document.querySelectorAll('[role="grid"] [role="rowheader"] button')].map((el) => el.getAttribute('aria-label')))
@@ -4581,11 +4588,14 @@ const MUTANTS = [
   { name: '三位以上的週數,欄寬照舊 33', block: 'weekNumberCustom', expect: ['WC-md-98', 'WC-md-312', 'WC-md-1024', 'WC-lg-1024', 'WC-font20-1024'], dom: () => document.querySelectorAll('[role="grid"], [role="grid"] *').forEach((el) => {
     if (el.style.gridTemplateColumns.includes('ch')) el.style.gridTemplateColumns = el.style.gridTemplateColumns.replace(/^.*?(?= repeat)/u, 'var(--calendar-week-number-w)')
   }) },
-  { name: '週數沒接產品給的算法(照語系算)', block: 'weekNumberCustom', expect: ['WC-md-5', 'WC-md-98', 'WC-md-312', 'WC-md-1024', 'WC-lg-1024', 'WC-font20-1024', 'WC-inspector'], dom: () => document.querySelectorAll('[role="rowheader"]').forEach((rh, i) => {
+  { name: '週數沒接產品給的算法(照語系算)', block: 'weekNumberCustom', expect: ['WC-md-5', 'WC-md-98', 'WC-md-312', 'WC-md-1024', 'WC-lg-1024', 'WC-font20-1024', 'WC-button-1024', 'WC-inspector'], dom: () => document.querySelectorAll('[role="rowheader"]').forEach((rh, i) => {
     const box = rh.firstElementChild
     box.textContent = String(27 + i)
     if (rh.hasAttribute('aria-label')) rh.setAttribute('aria-label', `第 ${27 + i} 週`)
     if (box.hasAttribute('aria-label')) box.setAttribute('aria-label', `第 ${27 + i} 週，切到週檢視`)
+  }) },
+  { name: '四位數的週數,讀屏名稱多了千分位逗號', block: 'weekNumberCustom', expect: ['WC-md-1024', 'WC-lg-1024', 'WC-font20-1024', 'WC-button-1024'], dom: () => document.querySelectorAll('[role="rowheader"][aria-label], [role="rowheader"] [aria-label]').forEach((el) => {
+    el.setAttribute('aria-label', el.getAttribute('aria-label').replace(/(\d)(\d{3})(?!\d)/u, '$1,$2'))
   }) },
   // 載入中
   { name: '格陣沒帶 aria-busy', block: 'loading', expect: ['LD1'], dom: () => document.querySelector('[role="grid"]')?.removeAttribute('aria-busy') },

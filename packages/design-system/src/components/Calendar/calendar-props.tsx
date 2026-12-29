@@ -274,7 +274,8 @@ const DEFAULT_LABELS: CalendarLabels = {
   todayPrefix: '今天，',
   // 2026-11-25 加(週數欄):欄頭「週」照規格字面;週數格念「第 27 週」(只念數字聽不出是週數)
   weekNumberHeader: '週',
-  weekNumber: (week) => `第 ${formatCount(week)} 週`,
+  // 週數是編號不是數量,不加千分位(lib/format-count.ts):跟畫面上的數字同一個寫法
+  weekNumber: (week) => `第 ${String(week)} 週`,
   // 2026-11-25 前寫死在事件方塊上「事件:{標題}」(只有標題,聽不到時間與日期)
   event: (title, when, allDay) => `${title}，${when}${allDay ? '，全天' : ''}`,
   // 2026-11-26 加(「+N」改成按鈕):規格字面「{日期}，還有 {N} 個事件」;日期用日期停靠點同一個完整日期【AI 推導】
@@ -322,7 +323,7 @@ const DEFAULT_LABELS: CalendarLabels = {
   allDay: '全天',
   allDayCell: (fullDate, eventCount) => `${fullDate}，全天，${formatCount(eventCount)} 個事件`,
   goToDay: (fullDate) => `${fullDate}，切到日檢視`,
-  goToWeek: (week) => `第 ${formatCount(week)} 週，切到週檢視`,
+  goToWeek: (week) => `第 ${String(week)} 週，切到週檢視`,
   agendaEmpty: '沒有事件',
 }
 
