@@ -7162,7 +7162,7 @@ function DataTableInner<TData extends RowData>(
           {/* `all` 先鋪一塊不透明的底,蓋住墊在下面的 `under`,兩份骨架不會疊在一起(左右各讓 1px 的理由同 mounted) */}
           {!under && !loading && <div className="dtMountedGround absolute inset-y-0 inset-x-px" />}
           {/* 載入中而且有外框:少畫最後 1px,最後一列的底線不貼著外框變兩條(同資料列「加框時最後一行底線去掉」) */}
-          <SkeletonFilm cycle={under ? SKELETON_CYCLE * pitch : 0} height={loading && bordered !== false ? 'calc(100% - 1px)' : undefined}>
+          <SkeletonFilm cycle={under ? SKELETON_CYCLE * pitch : 0} total={under ? virtualizer.getTotalSize() : 0} height={loading && bordered !== false ? 'calc(100% - 1px)' : undefined}>
             <svg className="block size-full" shapeRendering="crispEdges">
               {/* 捲動時列底線左右各短 2px:蓋住列的底左右各讓 1px(下方 mounted),停住時才不會從那 1px 露出來 */}
               <line x1="50%" x2="50%" y1="0" y2="100%" style={loading ? divider : { ...divider, strokeWidth: 'calc(100cqw - 4px)' }} />

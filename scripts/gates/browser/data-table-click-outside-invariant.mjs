@@ -213,6 +213,7 @@ const DATA_TABLE = 'components/DataTable/data-table.tsx'
 const DRAG_SCROLL = 'lib/drag-auto-scroll.ts'
 const FILTERED_IDS_ANCHOR = /\(\) => filteredFlatRows\.map\(r => r\.id\), \[filteredFlatRows\]/
 const FILTER_CLEAR_ANCHOR = /if \(!enabled \|\| preserveSelectionOnFilter\) return/
+const SCROLLBAR_FILM = 'components/DataTable/lib/scrollbar-film.tsx'
 const ROW_HEIGHT_WATCH = 'components/DataTable/lib/row-height-watch.ts'
 const LANES_ANCHOR = / && !lanesLevel\(container\)\) stale = true/
 /** 網址格編輯中 = 文字格的編輯器(BL-1275);草稿由 props 一路帶下去,突變只在網址格這一處把它拿掉 */
@@ -3057,17 +3058,22 @@ const SOURCE_ROWS = [
       const now = await page.evaluate(() => window.__dialog)
       return [now === '勾 0、關 0', `按 Esc 後 ${now}`]
     } },
-  { id: 'Q-up-quiet', group: 'jump', show: 'up-left', what: '有換行欄、又釘了欄(左、右、左右都釘)或有列操作的長表,從最底一格一格往上捲 → 頁面收到 0 次「ResizeObserver loop」錯誤',
+  { id: 'Q-up-quiet', group: 'jump', show: 'up-left', what: '有換行欄、又釘了欄(左、右、左右都釘)或有列操作的長表,從最底一格一格往上捲 → 頁面收到 0 次「ResizeObserver loop」錯誤,總高一直在變時骨架仍對著內容(由瀏覽器帶的位置 = 捲動位置算出來的)',
     run: async ({ page, d }) => {
       const seen = []
       for (const [name, id] of [['釘左', 'up-left'], ['釘右', 'up-right'], ['左右都釘', 'up-both'], ['列操作', 'up-actions']]) {
         await page.evaluate(() => window.__show('blank')); await d.settle(); await page.evaluate((id) => window.__show(id), id); await d.settle() // 每種都從沒量過的新表開始
         const before = await page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollTop = 1e6; return box.scrollHeight }); await d.settle()
-        const got = await loopsWhile(page, () => page.evaluate(async () => { const box = document.querySelector('[data-datatable-hscroll]'); for (let i = 0; i < 60; i++) { box.scrollTop -= 60; await new Promise((r) => requestAnimationFrame(r)) } return box.scrollHeight }), d)
-        if (got.back === before) throw new InstrumentError(`${name}:沒有捲到沒量過的列(總高一直是 ${before})`)
-        seen.push([name, got.loops])
+        const at = await page.locator('[data-datatable-hscroll]').boundingBox(); await page.mouse.move(1, 1); await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2) // 滑鼠在內容上,骨架才由瀏覽器帶
+        const got = await loopsWhile(page, () => page.evaluate(async () => { const box = document.querySelector('[data-datatable-hscroll]'), film = box.querySelector('[data-row-shell-band="under"] > div'), y = (t) => parseFloat(t.split(' ')[1] ?? 0)
+          let off = 0, led = 0
+          for (let i = 0; i < 60; i++) { box.scrollTop -= 60; await new Promise((r) => requestAnimationFrame(r)); if (film.getAnimations().length) { led++; const gap = Math.abs(y(getComputedStyle(film).translate) - y(film.style.translate)), turn = film.clientHeight - film.parentElement.clientHeight; off = Math.max(off, Math.min(gap, turn - gap)) } }
+          return [box.scrollHeight, off, led] }), d)
+        const [tall, off, led] = got.back
+        if (tall === before || led < 30) throw new InstrumentError(`${name}:沒有捲到沒量過的列(總高 ${before} → ${tall}),或骨架沒有由瀏覽器帶著(${led} 格)`)
+        seen.push([name, got.loops, off])
       }
-      return [seen.every(([, loops]) => loops === 0), seen.map(([name, loops]) => `${name} ${loops} 次`).join('、')]
+      return [seen.every(([, loops, off]) => loops === 0 && off <= 1), seen.map(([name, loops, off]) => `${name} ${loops} 次、骨架差 ${off.toFixed(1)}px`).join(';')]
     } },
   { id: 'Q-drag-width-quiet', group: 'jump', show: 'drag-wide', what: '釘了右欄的長表捲到中間,用滑鼠把換行欄拖窄再拖回來(列變高,放不下的列當場卸下)→ 頁面收到 0 次「ResizeObserver loop」錯誤',
     run: async ({ page, d }) => {
@@ -3520,6 +3526,10 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /row\.original\)\) cancelCellEdit\(row\.id, colId\)/, 'row.original)) setTimeout(() => cancelCellEdit(row.id, colId))') },
   { id: 'jump-rows-watched', group: 'jump', what: '同一刻沒有放開看列高的那一支看著的列容器(有兩區以上的表才有;修前)', file: DATA_TABLE, red: ['Q-up-quiet'],
     apply: (src) => replaceOnce(src, /; rowHeightWatchRef\.current\?\.pause\(\)/, '') },
+  { id: 'jump-skeleton-watches', group: 'jump', what: '骨架用 ResizeObserver 看列那一層的高:量列高時當場被改高,那一輪送不到(修前)', file: SCROLLBAR_FILM, red: ['Q-jump-quiet', 'Q-up-quiet'],
+    apply: (src) => replaceOnce(src, /    ro\.observe\(box\)\n/, "    ro.observe(box)\n    ro.observe(el.closest('[data-datatable-rows]')!)\n") },
+  { id: 'jump-skeleton-stale', group: 'jump', what: '總高變了,骨架照舊的總高移:跟內容對不上', file: SCROLLBAR_FILM, red: ['Q-up-quiet'],
+    apply: (src) => replaceOnce(src, /  useLayoutEffect\(\(\) => again\.current\?\.\(\), \[total\]\)\n/, '  void total\n') },
   { id: 'jump-content-dropped', group: 'jump', what: '放開之後沒有接回來:總高變了,直捲軸停在舊的長度', file: 'components/DataTable/lib/pause-watch.ts', red: ['Q-jump-quiet', 'Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /held = 0; ro\.observe\(el\)/, 'held = 0') },
   { id: 'unmounted-rows-watched', group: 'jump', what: '卸下來的列還看著:它的大小在同一輪變 0,瀏覽器送不到(修前)', file: ROW_HEIGHT_WATCH, red: ['Q-drag-width-quiet'],
