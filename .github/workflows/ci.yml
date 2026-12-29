@@ -135,7 +135,7 @@ jobs:
           retention-days: 14
 
   build-reference-artifact:
-    # DataTable 要比 main 的兩個 job(逐像素基準六片、verify-browser-datatable-pinned 兩格)共用這一份參考 Storybook:建一次、各自下載。
+    # DataTable 要比 main 的兩個 job(逐像素基準六片、verify-browser-datatable-pinned 三格)共用這一份參考 Storybook:建一次、各自下載。
     # 等它的格比只等共用建置的晚建立、排隊也排在後面,所以用不到參考建置的 job 不要等它。建的是合併基底(git merge-base HEAD origin/main),各 job 放回時用同一個算法核對:main 在這一輪中途前進,兩邊還是同一個 commit。
     # 兩個都沒選到的那一輪:job 照樣成功、每一步都略過。條件不寫在 job 的 if —— fan-in 把沒被 ci-scope 點名的 skipped 判紅。
     name: Build reference artifact(main Storybook,shared by the pixel baseline shards)
@@ -793,7 +793,7 @@ jobs:
   verify-browser-datatable:
     name: Verify browser(DataTable pixel gates)
     runs-on: ubuntu-24.04
-    # DataTable 的表格閘(a 格)、捲動成本(c 格)。跟 main 比的快速捲動比值閘(原 b 格)在 verify-browser-datatable-pinned 的 b 格。
+    # DataTable 的表格閘(a 格)、捲動成本(c 格)。跟 main 比的快速捲動比值閘(原 b 格)在 verify-browser-datatable-pinned 的 b 格(手勢)與 c 格(滑鼠滾輪)。
     # 分格是因為合在一格遇到慢機器會撞 25 分上限(PR #187 ab585208,2026-12-05,run 47528992749 跑滿被取消)。
     # 捲動成本自己一格:它要單獨跑完、別支才能開始,跟 a 疊在一起到 20.5 / 21.6 分(run 51604497777、51618605680)。
     # 2026-12-26 b 格搬走:只有它要參考建置,三格卻共用同一個 needs → a、c 也等到第 3.4 分才建立。GitHub 同時最多 40 格、先建立的先跑,
