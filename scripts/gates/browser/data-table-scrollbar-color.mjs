@@ -6,6 +6,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「表身、表頭與釘選欄同樣要是「容器的顏色上疊一層 surface」」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「也跟著變,有漸變的一路跟到走完」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「沒宣告就照上面幾條」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六、外框規則 「底、圓角、裁切、`--divider` 外框,不含版面」
  * DataTable 原生捲軸的顏色:跟著主題翻,而且**交會方塊與軌道同色**(2026-09-14)
  *
  * user 2026-09-14 問兩件事:暗色模式的捲軸有沒有照 SSOT 變、右下角 V/H 交會方塊要不要跟軌道一致。
@@ -65,9 +66,11 @@
  *      量的是表頭比列高的表:一樣高的第一次畫就用對了(S14),掛上後不會再變
  *   S14 打開一張表格(2026-12-27,BL-1418):第一格就掛齊停下後的那些列。修前第一次畫把表頭高當 0,量到後捲動盒才長高,
  *      第一格少掛一列,下一格整張表再畫一輪(500 列多 5–9 毫秒)
+ *   S15 公開的 `dataTableVariants` 套在普通盒子上(2026-12-29):算好的每一項樣式都跟 0.1.0-beta.167 那幾個 class 一樣,深淺主題、有框沒框各一次。
+ *      修前公開的跟表格本體共用一份,框色變數只在表格本體有值:普通盒子的外框變成文字色,版面也變成直排 flex
  *
- * 對照組(十五組,各自只准紅在它該紅的那一條)。`--with-selftest` = 判定與對照組一次跑完,CI 用這個:同一頁先量現況、再加上弄壞的樣式量第二次,
- * 不為每一組重開頁面(2026-12-23 前判定開 11 次頁、對照組另開 25 次,GitHub 上 246 秒 + 656 秒;現在一共 14 次)。
+ * 對照組(十六組,各自只准紅在它該紅的那一條)。`--with-selftest` = 判定與對照組一次跑完,CI 用這個:同一頁先量現況、再加上弄壞的樣式量第二次,
+ * 不為每一組重開頁面(2026-12-23 前判定開 11 次頁、對照組另開 25 次,GitHub 上 246 秒 + 656 秒;當時一共 14 次)。
  * 只有 (己) 要在頁面載入之前動手腳,另開頁;它只量會受影響的那三種容器(掛上之後底色才變的),其餘六種從頭到尾沒有變色,有沒有攔都一樣:
  *   (甲) 強制 `color-scheme: light` 於暗色主題 → S1 必須紅(捲軸沒跟著主題翻);
  *   (乙) 把交會方塊藏起來(= 2026-12-17 修前的形狀)→ 暗色的 S2 必須紅(29 對 43)、S1 / S3 不紅;亮色那一條差 5 階(255 對 250),
@@ -84,7 +87,8 @@
  *   (丑) 判斷底色有沒有變時只比顏色 → S11 必須紅;
  *   (寅) `--dt-surface` 改回會往下繼承(= 拿掉樣式表的 `@property`)→ S12 必須紅;
  *   (卯) `--dt-cover-top` 改回會往下繼承(修前)→ S13 必須紅;
- *   (辰) 第一次畫把表頭高當 0(修前)→ S14 必須紅。
+ *   (辰) 第一次畫把表頭高當 0(修前)→ S14 必須紅;
+ *   (巳) 公開的換成表格本體那一份(修前)→ S15 必須紅。
  *
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
  * Storybook 回報渲染完成(含 play)+ render-health + 捲動區 `[data-datatable-hscroll]` 本身出現 → 切 theme(beforeSettle)
@@ -417,6 +421,43 @@ async function measurePins(broken) {
   } finally { await closeBrowserBetweenRounds(browser) }
 }
 
+/** 公開的 `dataTableVariants` 套在普通盒子上,跟 0.1.0-beta.167 的 class 比每一項算好的樣式。`broken`(巳)= 換成表格本體那一份 */
+const PUBLIC_HARNESS = `
+import { createRoot } from 'react-dom/client'
+import { dataTableVariants } from '@/design-system/components/DataTable/data-table'
+const WAS = 'bg-surface rounded-md overflow-hidden'
+createRoot(document.getElementById('root')).render(<div className="text-foreground" data-ready="">{[
+  ['有框', dataTableVariants({ bordered: true }), WAS + ' border border-divider'], ['沒寫(預設有框)', dataTableVariants(), WAS + ' border border-divider'], ['沒框', dataTableVariants({ bordered: false }), WAS],
+].map(([name, now, was]) => <div key={name} data-pair={name}><div className={now}><p>甲</p><p>乙</p></div><div className={was}><p>甲</p><p>乙</p></div></div>)}</div>)
+`
+async function measurePublicFrame(broken) {
+  const browser = await launchBrowser()
+  try {
+    const mutate = broken ? (path, src) => (path.endsWith('/DataTable/data-table.tsx') ? replaceOnce(src, /export \{ dataTableVariants \}/, 'export { tableFrameVariants as dataTableVariants }') : src) : undefined
+    const [css, code] = [await compileDsCss({ root: REPO, extraSources: [PUBLIC_HARNESS] }), await bundleDsHarness({ root: REPO, harness: PUBLIC_HARNESS, harnessName: 'public-frame.tsx', mutate })]
+    const page = await browser.newPage({ viewport: { width: 700, height: 500 } })
+    await mountHarness(page, code, '[data-ready]')
+    await page.addStyleTag({ content: css })
+    const seen = []
+    for (const theme of ['light', 'dark']) seen.push(...await page.evaluate((theme) => {
+      document.documentElement.setAttribute('data-theme', theme)
+      return [...document.querySelectorAll('[data-pair]')].map((pair) => {
+        const [now, was] = [...pair.children].map((el) => getComputedStyle(el))
+        return { at: `${theme} ${pair.dataset.pair}`, frame: `${was.borderTopWidth} ${was.borderTopColor}`, text: was.color, diff: [...was].filter((k) => now.getPropertyValue(k) !== was.getPropertyValue(k)).map((k) => `${k} ${now.getPropertyValue(k)}(該是 ${was.getPropertyValue(k)})`) }
+      })
+    }, theme))
+    // 對照的那一塊自己要真的有框,而且框色不是文字色,才分得出來
+    for (const s of seen.filter((s) => !s.at.includes('沒框'))) if (!s.frame.startsWith('1px ') || s.frame.endsWith(s.text)) throw new InstrumentError(`S15:對照的盒子沒有畫出外框(${s.at}:${s.frame})`)
+    if (seen.length !== 6) throw new InstrumentError(`S15:該比 6 次,只比了 ${seen.length} 次`)
+    const off = seen.filter((s) => s.diff.length)
+    return [{ id: 'S15', ok: !off.length, line: `${off.length ? '✗' : '✓'} S15 公開的 dataTableVariants 套在普通盒子上:${off.length ? off.map((s) => `${s.at} 有 ${s.diff.length} 項不同:${s.diff.slice(0, 4).join('、')}`).join(';') : `深淺主題、有框沒框共 ${seen.length} 次,每一項樣式都跟上一版一樣(外框 ${seen[0].frame})`}` }]
+  } catch (error) {
+    if (!(error instanceof InstrumentError) && !(error instanceof StoryRenderInstrumentError)) throw error
+    instrumentFailure = error
+    return []
+  } finally { await closeBrowserBetweenRounds(browser) }
+}
+
 /** 灰底與卡片互換之後,跟一開始就掛在那個容器裡比。`broken`(丑)= 判斷底色有沒有變時只比顏色 */
 async function measureSwaps(broken) {
   const browser = await launchBrowser()
@@ -639,7 +680,7 @@ let exitCode = 0
 try {
   const themes = await measureThemes()
   const grounds = instrumentFailure ? null : await measureGrounds({ sabotage: SELFTEST ? GROUND_SABOTAGE : {} })
-  const pins = instrumentFailure ? [] : [...await measurePins(false), ...await measureSwaps(false), ...await measureOpen(false), ...await measureFirstRows(false)]
+  const pins = instrumentFailure ? [] : [...await measurePins(false), ...await measureSwaps(false), ...await measureOpen(false), ...await measureFirstRows(false), ...await measurePublicFrame(false)]
   // 儀器失效時不判:少一個主題的量測不能當成「顏色沒翻」(沒量到 ≠ 沒問題,結尾另以 exit 2 紅)
   if (!instrumentFailure) {
     const red = [...judge(themes.now), ...checkSource(TABLE_CSS)]
@@ -691,7 +732,9 @@ try {
       right.push(settle('卯', redOf(await measureOpen(true)), ['S13']))
       title('辰 第一次畫把表頭高當 0(修前)')
       right.push(settle('辰', redOf(await measureFirstRows(true)), ['S14']))
-      console.log(right.every(Boolean) ? '\n✓ 對照組:十五組都只紅在該紅的那一條(量具有效)' : '\n✗ 對照組:量具該紅的沒紅,或紅錯了條')
+      title('巳 公開的換成表格本體那一份(修前)')
+      right.push(settle('巳', redOf(await measurePublicFrame(true)), ['S15']))
+      console.log(right.every(Boolean) ? '\n✓ 對照組:十六組都只紅在該紅的那一條(量具有效)' : '\n✗ 對照組:量具該紅的沒紅,或紅錯了條')
     }
   }
 } finally { await server.stop() }

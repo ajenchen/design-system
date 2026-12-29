@@ -219,9 +219,15 @@ function maxHeightToCss(maxHeight: number | string | undefined): string | undefi
 //   - `isolate`:表頭、釘選欄、外框那一圈的層級(1–5)只在表格裡比,不跟產品疊在表格上的東西比(data-table.spec.md「六、外框規則」)。
 //   - `border-(color:--dt-outer-hold)` = 「產品沒有自己給框色」的記號(顏色同 `--divider`):產品用 className / style 改了框寬、框線、框色,
 //     `lib/use-table-underlay.ts` 認得出來,改由根節點自己畫(data-table.css `[data-own-frame]`)。
-const dataTableVariants = cva('bg-surface rounded-md min-w-0 min-h-0 flex flex-col isolate', {
+const tableFrameVariants = cva('bg-surface rounded-md min-w-0 min-h-0 flex flex-col isolate', {
   // `--dt-outer-bw` = 外框寬:四條細邊與根節點焦點框的疊畫對齊 border box 都讀它;寫在留外框位置的同一處,不會對不齊。
   variants: { bordered: { true: 'border border-(color:--dt-outer-hold) bg-clip-padding [--dt-outer-bw:1px]', false: 'overflow-hidden' } },
+  defaultVariants: { bordered: true },
+})
+
+/** 公開給產品的那一份:在自己的盒子上照表格的底、圓角、外框。上面那一份靠表格根節點才有的變數與細邊,套在別的盒子上框會變成文字色,所以分開(閘 data-table-scrollbar-color.mjs S15)。 */
+const dataTableVariants = cva('bg-surface rounded-md overflow-hidden', {
+  variants: { bordered: { true: 'border border-divider', false: '' } },
   defaultVariants: { bordered: true },
 })
 
@@ -7472,7 +7478,7 @@ function DataTableInner<TData extends RowData>(
       // 故 IDREF 歸屬未定(`role=grid` 那個前提已於本日解除)。
       className={cn(
         // `relative`:外框四條細邊(`.dtFrameEdge`)與根節點焦點框的疊畫(data-table.css `[data-data-table-outer]::after`)以根節點為定位基準;根節點的直接子代只有 body-viewport(relative)、直捲軸頂端接指標的那一片(同樣以根節點定位)與互動層(fixed),定位基準不受影響
-        dataTableVariants({ bordered }), 'relative',
+        tableFrameVariants({ bordered }), 'relative',
         // 在 Field 裡 = 整塊控件、寬 = 控件列寬(上方 fillsFieldControl;有分頁列時外層那一層也撐滿,見 composedContent)
         fillsFieldControl && 'w-full',
         hasCellCursor
@@ -7585,14 +7591,14 @@ function DataTableInner<TData extends RowData>(
       <div
         ref={bodyRef}
         className={cn(
-          // `overflow-clip`:內容的**方形**裁切(原本由根節點的圓角 `overflow-hidden` 裁;理由見本檔 dataTableVariants)。
+          // `overflow-clip`:內容的**方形**裁切(原本由根節點的圓角 `overflow-hidden` 裁;理由見本檔 tableFrameVariants)。
           // 用 clip 不用 hidden:不產生捲動盒,聚焦 / scrollIntoView 不會誤捲這一層。
           'relative overflow-clip min-h-0 min-w-0', isFillHeight && 'flex flex-col',
           // **三區都不自己畫底色**(2026-09-06 修 dark mode 捲軸接縫;同日第二次修正)。
           // `--surface` 在 dark 是半透明白 8%。原本只有兩個釘選面板宣告 `bg-surface`、中間捲動區沒有,
           // 於是底部那條捲軸帶在左右是「底 + 8%(面板)+ 8%(軌道)」、中間是「底 + 8%(軌道)」,
           // 亮度差約 60%,接縫肉眼可見(user 2026-09-06 圖二)。
-          // **第一版把 `bg-surface` 搬到這一層是錯的** —— root 的 `dataTableVariants`(本檔 cva 宣告)
+          // **第一版把 `bg-surface` 搬到這一層是錯的** —— root 的 `tableFrameVariants`(本檔 cva 宣告)
           // 本來就宣告了 `bg-surface`,再加一層等於 body 疊兩層、而 header 列群組只有 root 一層,
           // dark mode 下表身比表頭亮(實測 root 與 body 皆 oklch(1 0 0 / .08),header 為 transparent)。
           // 正解:**三區都不畫,讓 root 既有的那一層透上來** —— 三區與 header 因此完全同層,
@@ -8388,7 +8394,7 @@ function DataTableInner<TData extends RowData>(
   // 焦點掉了,盯著根節點的那幾支也還盯著舊的(BL-1347)。
   // 分頁列不在時(`data-dt-solo`)這一層沒有盒子,外層排版看到的就是表格自己;產品的 class 也寫在這一層,外層寫給子元素的規則才有同一個東西可以比先後,
   // 算出來的結果由表格拿去用(data-table.css `[data-dt-solo]`;BL-1370)。style 只帶變數(class 可能用到),其他的寫在表格上本來就最優先;
-  // 前面那幾個 = 表格預設的(dataTableVariants),少帶一個,表格就少一樣(閘 W-paged-outside 逐一比每個算好的樣式);不帶 `flex`(這一層不能有盒子)與底色
+  // 前面那幾個 = 表格預設的(tableFrameVariants),少帶一個,表格就少一樣(閘 W-paged-outside 逐一比每個算好的樣式);不帶 `flex`(這一層不能有盒子)與底色
   //(class 與算出來的底色都有人往上讀,拿來推「表格底下是什麼底色」:data-table.css `--dt-underlay`、lib/use-table-underlay.ts)
   const composedContent = paginationEnabled ? (
     <div {...(paginationBar

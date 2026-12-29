@@ -5334,7 +5334,7 @@ await loadStory(`${BASE}/iframe.html?id=design-system-components-peoplepicker-�
 
 /* ── I28:dark mode 底色分層 —— 三區與表頭必須同層 ─────────────────────────────
  * 根 invariant:`--surface` 在 dark 是**半透明**白 8%,所以「誰宣告 bg-surface」不是等價選擇 ——
- * 多宣告一層就多疊一次,亮度會差。root(`dataTableVariants`)本來就宣告了 bg-surface;
+ * 多宣告一層就多疊一次,亮度會差。root(`tableFrameVariants`)本來就宣告了 bg-surface;
  * 若列區容器或釘選面板再宣告一次,body 就疊兩層、而 header 列群組只有 root 一層,
  * dark mode 下表身比表頭亮(2026-09-06 實際發生過:修捲軸接縫時多加了一層)。
  *

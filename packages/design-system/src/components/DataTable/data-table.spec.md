@@ -230,6 +230,8 @@ DataTable 有三種尺寸（`sm`、`md`、`lg`），透過 `size` prop 控制。
 
 **產品自己改外框或底色**【AI 推導 2026-12-24,回到 0.1.0-beta.167 的樣子】:`className` / `style` 改框寬、框線、框色、圓角、底色都有作用,跟著斷點、滑過、聚焦、`data-*` 屬性換的也算,外面那一層滑過才換底色時表格也跟;底色連釘選欄與黏頂表頭一起換。代價:改了外框的表,捲動開始會多等一次主執行緒(`./data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」)。做不到:底色是漸層或圖片、跟著別的元素的狀態換的(`group-hover:`、`peer-*`)。閘 `scripts/gates/browser/data-table-invariants.mjs` I66。
 
+**`dataTableVariants` 是給產品套在自己的盒子上的**:底、圓角、裁切、`--divider` 外框,不含版面;表格本體用另一份,不公開。閘 `scripts/gates/browser/data-table-scrollbar-color.mjs` S15。
+
 **表格裡面的結構不是介面**【AI 推導 2026-12-25】:根節點底下有幾層、直接子元素是誰會跟著版本變,間距與內距寫在表格外面那一層。寫在 DataTable 上沒有作用或結果不同的:`space-y-*`、`flex` + `gap-*`、`divide-y`、`grid`、`[&>*]:p-*`、`overflow-visible`(0.1.0-beta.168 起表頭與表身在同一個捲動框裡,不再是根節點的兩個直接子元素);`before:` / `after:` 畫的底、線、淡出與 `[&>div]:bg-*`(表頭與表身自己墊實底會蓋住,`::after` 是表格畫外框用的)。要加底線、淡出或漸層底,畫在外面那一層;`p-*` 照舊有作用,內距算在 `maxHeight` 裡。
 
 ### 六之二、Column 寬度 API + 不變條件(2026-05-06 v14.3)
