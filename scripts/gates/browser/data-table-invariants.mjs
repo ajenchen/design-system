@@ -4808,8 +4808,8 @@ for (const [storyName, label] of [['virtual-scroll', '大量資料'], ['pinned-c
  * 修前量的是已被裁字的元素(scrollWidth 只回「現在的寬」)、只量 firstElementChild、不量 header ——
  * 這條路徑在一天內修了三次(fa2541ed → 7a8a2c3a → b38bb5d3),每次都是手動抓到,沒有任何閘。
  * 這裡真的打開欄位選單、點「自動調整寬度」,然後:
- *   (a) 該欄每個 cell 與 header 內任何 `text-overflow: ellipsis` 載體都 `scrollWidth <= clientWidth`
- *       (與 hooks/use-truncated.ts `defaultMeasure` 的截斷判準同一條式子)—— 前提守衛:調整前至少一格是真的被截斷;
+ *   (a) 該欄每個 cell 與 header 內任何 `text-overflow: ellipsis` 載體都沒有被截斷
+ *       (判準直接用元件那一支:hooks/use-truncated.ts `isCut`,打包進頁面,這裡不另抄一份)—— 前提守衛:調整前至少一格是真的被截斷;
  *   (b) 新欄寬與內容右緣之間的餘裕落在 [0, AUTO_FIT_BUFFER + 6](+6 = view×naked 載體 1px 透明框 + 取整):上限擋「把 hover ⌄ / 開著的選單也算進去」
  *       (7a8a2c3a 那類 +24px),下限擋「還是被裁」;
  *   (c) 新欄寬 ≤ center body 可視寬 + buffer(b38bb5d3 的 pre-wrap 上限);
@@ -4818,6 +4818,11 @@ for (const [storyName, label] of [['virtual-scroll', '大量資料'], ['pinned-c
  * 也沒有「標題比所有 cell 長」的欄,這三個路徑待對應 story 補上後把 (a)–(d) 套過去即可。
  */
 const AUTO_FIT_BUFFER_EXPECTED = 8 // data-table.tsx `AUTO_FIT_BUFFER`
+/** 元件判「字有沒有被截」的那一支(hooks/use-truncated.ts `isCut`)→ 頁面上的 `window.__dsIsCut`;沒有畫 React,所以不必換嚴格模式 */
+const isCutBundle = async (mutate) => {
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: "import { isCut } from './hooks/use-truncated'; window.__dsIsCut = isCut", harnessName: 'is-cut.ts', mutate, ownsReactMode: true }); mutate?.assertApplied()
+  return code
+}
 const measureAutoFitColumn = (colId) => {
   const root = document.querySelector('[data-datatable-header-panel="center"]')?.closest('[role="table"]')
   if (!root) return null
@@ -4825,11 +4830,7 @@ const measureAutoFitColumn = (colId) => {
   const cells = [...root.querySelectorAll(`:is([role="cell"], [role="gridcell"])[data-column-id="${colId}"]`)]
   if (!head || cells.length === 0) return null
   const centerBody = root.querySelector('[data-datatable-panel="center"]')
-  // 截斷判準 = hooks/use-truncated.ts `defaultMeasure` `el.scrollWidth > el.clientWidth`,套在每個 ellipsis 載體上
-  const truncatedIn = (el) => [...el.querySelectorAll('*')].some((e) => {
-    const cs = getComputedStyle(e)
-    return cs.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth
-  })
+  const truncatedIn = (el) => [...el.querySelectorAll('*')].some((e) => getComputedStyle(e).textOverflow === 'ellipsis' && window.__dsIsCut(e))
   // 內容右緣:走文字節點的 Range(不被 overflow 裁切),取最右的那一個
   const textRight = (el) => {
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
@@ -4869,7 +4870,28 @@ const runAutoFit = async (colId, headLabel) => {
   await untilSettled(page) // 等「自動調整寬度」後欄寬重算與選單關閉的轉場
   await page.mouse.move(5, 5)
 }
+const IS_CUT = await isCutBundle()
+// 差不到 1px:兩個整數一樣,畫面上已經有「…」。表格範例的品名差很多,只比整數也抓得到,所以另外搭一格;弄壞 = 元件那一支只比整數。
+for (const [who, code, sees] of [
+  ['字只超出 0.4px(整數一樣)也算被截斷', IS_CUT, true],
+  ['對照組|判準改回只比整數 → 看不出來', await isCutBundle(mutantFor(REPO_ROOT, 'hooks/use-truncated.ts', (text) => replaceOnce(text, /(el\.scrollWidth > el\.clientWidth) \|\| \(el\.childElementCount === 0 [^\n]+/, '$1'))), false],
+]) {
+  await page.goto('about:blank')
+  await page.setContent(`<!doctype html><body style="margin:0;font:16px sans-serif"><div role="table"><div data-datatable-header-panel="center"><div role="columnheader" data-column-id="x">x</div></div>
+    <div data-datatable-panel="center"><div role="cell" data-column-id="x"><span style="display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">審核通過的品名</span></div></div></div>`)
+  await page.addScriptTag({ content: code })
+  const at = await page.evaluate(() => {
+    const el = document.querySelector('[role="cell"] span'), need = Math.round(el.getBoundingClientRect().width) + 0.2
+    el.style.letterSpacing = `${(need - el.getBoundingClientRect().width) / el.textContent.length}px` // 字寬停在「整數 + 0.2」,少 0.4 之後兩邊取整一樣
+    const text = el.getBoundingClientRect().width
+    el.style.width = `${text - 0.4}px`
+    return { text, box: el.getBoundingClientRect().width, scroll: el.scrollWidth, client: el.clientWidth }
+  })
+  const cut = (await page.evaluate(measureAutoFitColumn, 'x')).truncatedCells
+  record('I23', who, at.scroll === at.client && cut === (sees ? 1 : 0), `字 ${at.text.toFixed(2)} / 格 ${at.box.toFixed(2)}(整數 ${at.scroll} / ${at.client})→ 截斷 ${cut} 格`)
+}
 await loadStory(I20_PLUS_STORY('column-resize'), '[role="columnheader"][data-column-id="name"]')
+await page.addScriptTag({ content: IS_CUT })
 const AUTO_FIT_COL = 'name' // ColumnResize 第一張表:Product 欄 meta.width 280,長品名被截斷
 const beforeFit = await page.evaluate(measureAutoFitColumn, AUTO_FIT_COL)
 if (!beforeFit) {
