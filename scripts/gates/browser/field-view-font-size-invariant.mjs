@@ -166,18 +166,21 @@ const NOT_MEASURED = {
   'DataTable/cell-registry.tsx': '表格格子自己的檢視 / 編輯,不是欄位的檢視態',
   'DataTable/data-table.tsx': '表格格子自己的字級,不是欄位的檢視態',
 }
-/** 有檢視態 = 判斷 'view' 的分支,或用了給檢視態字級的四個入口之一(文字欄共用的 useTextControl 自己認檢視態) */
-const VIEW_PATH = /(?:===|!==) 'view'|case 'view'|\bfieldDisplayTextClass\(|\bfieldWrapperStyles\(|<FieldValueDisplay\b|= useTextControl\(/
-/** 元件資料夾裡檔名與內容都符合的檔(相對 components/;整行註解不算) */
-function componentFiles(name, content) {
-  const dir = join(dsSourceDir(SOURCE_ROOT), 'components')
-  return readdirSync(dir, { recursive: true }).map((f) => String(f).replaceAll('\\', '/')).filter((f) => name.test(f))
-    .filter((f) => content.test(readFileSync(join(dir, f), 'utf8').split('\n').filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line)).join('\n'))).sort()
-}
+/** 有檢視態 = 判斷 'view' 的分支,或用了給檢視態字級的三個入口之一 */
+const VIEW_PATH = /(?:===|!==) 'view'|case 'view'|\bfieldDisplayTextClass\(|\bfieldWrapperStyles\(|<FieldValueDisplay\b/
+/** 檢視態由共用接線(`text-control.tsx`)判斷的元件:用了它、而且那裡還有檢視態才算 —— 那裡拿掉了,名單照樣點名 */
+const SHARED_VIEW = 'Field/text-control.tsx'
+const hasView = (code, shared = codeOf(SHARED_VIEW)) => VIEW_PATH.test(code) || (/= useTextControl\(/.test(code) && VIEW_PATH.test(shared))
+const componentsDir = () => join(dsSourceDir(SOURCE_ROOT), 'components')
+/** 原始碼,整行註解不算 */
+const codeOf = (file) => readFileSync(join(componentsDir(), file), 'utf8').split('\n').filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line)).join('\n')
+/** 元件資料夾裡檔名與內容都符合的檔(相對 components/) */
+const componentFiles = (name, matches) => readdirSync(componentsDir(), { recursive: true }).map((f) => String(f).replaceAll('\\', '/'))
+  .filter((f) => name.test(f) && matches(codeOf(f))).sort()
 /** 要顧到的兩份母體:原始碼現在有的(now)對名單(listed = 量的 + 寫明不用量的) */
 const COVERAGE = [
-  { what: '有檢視態的元件檔', now: componentFiles(/^(?!.*(?:\.stories|\.test)\.tsx$)(?!(?:.*\/)?_demo).*\.tsx$/, VIEW_PATH), listed: [...Object.values(COMPONENTS).map((c) => c.file), ...Object.keys(NOT_MEASURED)] },
-  { what: '有「四模式」範例的檔', now: componentFiles(/\.stories\.tsx$/, /^export const Modes\b/m), listed: [...MODES_STORIES.map((file) => `${file}.stories.tsx`), ...Object.keys(MODES_NOT_MEASURED)] },
+  { what: '有檢視態的元件檔', now: componentFiles(/^(?!.*(?:\.stories|\.test)\.tsx$)(?!(?:.*\/)?_demo).*\.tsx$/, (code) => hasView(code)), listed: [...Object.values(COMPONENTS).map((c) => c.file), ...Object.keys(NOT_MEASURED)] },
+  { what: '有「四模式」範例的檔', now: componentFiles(/\.stories\.tsx$/, (code) => /^export const Modes\b/m.test(code)), listed: [...MODES_STORIES.map((file) => `${file}.stories.tsx`), ...Object.keys(MODES_NOT_MEASURED)] },
 ]
 /** 完整性(純函式):母體裡沒列到的、名單上母體已經沒有的 */
 const coverageProblems = (now, listed) => [
@@ -614,6 +617,9 @@ try {
       for (const file of listed) if (named(listed.filter((f) => f !== file)) !== file) problems.push(`${what}的名單少了 ${file},完整性檢查沒有剛好點名它`)
       if (named([...listed, 'Gone/gone.tsx']) !== 'Gone/gone.tsx') problems.push(`${what}的名單上有不存在的檔,完整性檢查沒有點名`)
     }
+    // 共用接線真的把檢視態拿掉 → 靠它的元件(Textarea)不再算有檢視態,上面那條「名單上有、原始碼裡已經沒有了」就會點名
+    const noView = codeOf(SHARED_VIEW).replaceAll("'view'", "'gone'")
+    if (!hasView(codeOf(COMPONENTS.textarea.file)) || hasView(codeOf(COMPONENTS.textarea.file), noView)) problems.push(`${SHARED_VIEW} 有沒有檢視態,${COMPONENTS.textarea.file} 沒有跟著認`)
     if (redIds(baseline.checks).length) {
       console.log(verdictRedLine(redIds(baseline.checks)))
       problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`)

@@ -453,8 +453,8 @@ process.exitCode ||= await runSourceRows({
     sentRow('form-disabled', '停用的不送', (way) => (way === 'disabled' || way === 'fieldDisabled' ? '不送' : undefined)),
   ],
   mutants: [
-    { id: 'empty-input-missing', group: 'form', what: '唯讀又沒有值的 Input 少了那一欄(修前)', file: 'components/Input/input.tsx', red: ['form-readonly'], apply: (s) => replaceOnce(s, /!isView && <ReadonlyFormValue/, 'false && <ReadonlyFormValue') },
-    { id: 'empty-textarea-missing', group: 'form', what: '唯讀又沒有值的 Textarea 少了那一欄(修前)', file: 'components/Textarea/textarea.tsx', red: ['form-readonly'], apply: (s) => replaceOnce(s, /!isView && <ReadonlyFormValue/, 'false && <ReadonlyFormValue') },
+    { id: 'empty-input-missing', group: 'form', what: '唯讀又沒有值的 Input 少了那一欄(修前)', file: 'components/Input/input.tsx', red: ['form-readonly'], apply: (s) => replaceOnce(s, /<ReadonlyFormValue mode=[^\n]*\/>/, '') },
+    { id: 'empty-textarea-missing', group: 'form', what: '唯讀又沒有值的 Textarea 少了那一欄(修前)', file: 'components/Textarea/textarea.tsx', red: ['form-readonly'], apply: (s) => replaceOnce(s, /<ReadonlyFormValue mode=[^\n]*\/>/, '') },
     { id: 'disabled-slider-sent', group: 'form', what: '停用的滑桿照樣送出(修前)', file: 'components/Slider/slider.tsx', red: ['form-disabled'], apply: (s) => replaceOnce(s, /name=\{off \? undefined : props\.name\}/, 'name={props.name}') },
   ],
 })

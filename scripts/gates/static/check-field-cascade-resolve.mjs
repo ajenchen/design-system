@@ -122,7 +122,8 @@ for (const f of walk(COMPONENTS)) {
   // field-context-aware = 消費 Field context(讀 / resolve),非單純 host(只 provide surface)
   const fieldContextAware = /useFieldContext\b|useResolvedFieldMode\b|useResolvedFieldDisabled\b/.test(code)
   // 2026-12-10 BL-381 L-30:mode 的 'display' 2026-07-16 已改名 'view'(field-controls.spec.md「軸一 mode」),舊正規式只剩 readonly 一半在抓
-  const hasModeBranch = /===\s*'(view|readonly)'/.test(code)
+  // 用共用接線 useTextControl 的(Input / Textarea)由那裡判斷檢視 / 唯讀,自己的檔裡沒有字樣,一樣算有
+  const hasModeBranch = /===\s*'(view|readonly)'|= useTextControl\(/.test(code)
 
   // ── Check 1:fieldWrapperStyles 控件必 **呼叫** useResolvedFieldSize + useResolvedFieldMode ──
   if (importsWrapper) {
