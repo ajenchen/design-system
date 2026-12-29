@@ -169,12 +169,12 @@ const weekEvents: CalendarEvent[] = [
 /**
  * 整頁放一個行事曆。工具列收到底仍放不下時由產品決定(calendar.spec.md「窄寬」),這裡照整頁版面的規則:維持最小寬、只有這一塊橫向捲
  *(app-shell.spec.md「版面規則」§8),整頁不被撐寬。最小寬 = 工具列**收到底**的寬 + 左右內距,寬鬆密度也看得完整【AI 推導】。
- * 不能更寬:桌機把視窗縮窄(最窄 500)時會在收進「…」之前就先左右捲,主按鈕被切掉。`toolbarKeepsButtons` = 產品自己放的帶字按鈕不會收,要寬一點。
+ * 不能更寬:桌機把視窗縮窄(最窄 500)時會在收進「…」之前就先左右捲,主按鈕被切掉。`toolbarKeepsButtons` = 產品自己放的帶字按鈕不會收,最小寬跟著內容。
  */
 function CalendarScreen({ children, toolbarKeepsButtons = false }: { children: React.ReactNode; toolbarKeepsButtons?: boolean }) {
   return (
     <ScrollArea fillX aria-label="行事曆" className="h-screen">
-      <div data-layout-body="fill" className={cn('h-screen px-[var(--layout-space-loose)] bg-canvas', toolbarKeepsButtons ? 'min-w-124' : 'min-w-114')}>{children}</div>
+      <div data-layout-body="fill" className={cn('h-screen px-[var(--layout-space-loose)] bg-canvas', toolbarKeepsButtons ? 'min-w-min' : 'min-w-114')}>{children}</div>
       <ScrollBar orientation="horizontal" />
     </ScrollArea>
   )
@@ -1467,20 +1467,19 @@ const ticketEvents: CalendarEvent[] = [
  */
 function TicketTile({ event }: { event: CalendarEvent }) {
   const ticket = event.metadata as TicketMeta
-  const { ref: titleRef, isTruncated } = useTruncated<HTMLSpanElement>()
+  const { ref: textRef, isTruncated } = useTruncated<HTMLSpanElement>()
   return (
-    // 標題放不下時,滑過整個方塊就出完整標題(同內建事件方塊;格子很窄時標題寬度是 0,只包標題會滑不到)
+    // 放不下時,滑過整個方塊就出編號加完整標題(同內建事件方塊)
     <Tooltip open={isTruncated ? undefined : false}>
       <TooltipTrigger asChild>
         {/* @layout-space-magic-ok: 事件方塊內部的微間距(元件內部不對外的微幾何,layoutSpace.spec.md「刻意固定值 OK」micro 列);4 = 內建事件方塊的間距與左右內距 */}
         <span className="flex h-full w-full min-w-0 items-center gap-1 rounded-[inherit] px-1 text-body hover:bg-neutral-hover">
-          {/* 優先度與工單編號不縮(格子窄時先截標題,P1 / OPS-142 要完整看得到) */}
+          {/* 優先度不縮;工單編號與標題是同一行文字,一起截斷、省略號在行尾(同內建事件方塊的時間與標題) */}
           <span className="shrink-0"><Tag size="sm" color={TICKET_PRIORITY_COLOR[ticket.priority]}>{ticket.priority}</Tag></span>
-          <span className="shrink-0 text-fg-secondary tabular-nums">{ticket.key}</span>
-          <span ref={titleRef} className="min-w-0 truncate text-foreground">{event.title}</span>
+          <span ref={textRef} className="min-w-0 truncate text-foreground"><span className="text-fg-secondary tabular-nums">{ticket.key}</span> {event.title}</span>
         </span>
       </TooltipTrigger>
-      <TooltipContent>{event.title}</TooltipContent>
+      <TooltipContent>{ticket.key} {event.title}</TooltipContent>
     </Tooltip>
   )
 }

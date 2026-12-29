@@ -55,7 +55,7 @@ import { scrollFromOwner, scrollerFrom } from '@/design-system/lib/overlay-scrol
 import { createPortal, flushSync } from 'react-dom'
 import { FieldInnerLayerProvider, FieldSurfaceSizeProvider, TableScrollProvider, useFieldContext, useTableIsScrolling } from '@/design-system/components/Field/field-context'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, ArrowUpDown, Filter as FilterIcon, EyeOff, X as XIcon, GripVertical, type LucideIcon } from 'lucide-react'
+import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, MoveHorizontal, Filter as FilterIcon, EyeOff, X as XIcon, GripVertical, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-indicator-motion'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
@@ -1227,14 +1227,14 @@ const resolveColumnAlign = (meta: unknown): 'left' | 'right' | 'center' | undefi
   return m?.align ?? (colType ? columnTypeDefaults[colType].align : undefined)
 }
 
-/** 表頭 ⌄ 欄位選單每一項的圖示(項目清單 = lib/column-menu.ts `columnMenuGroups`;圖示與 2026-11-27 前逐項寫死的那一份相同) */
+/** 表頭 ⌄ 欄位選單每一項的圖示(項目清單 = lib/column-menu.ts `columnMenuGroups`;「自動調整寬度」不用排序的上下箭頭,見 data-table.spec.md「表頭 ⌄ 欄位選單」) */
 const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
   sortAscending: ArrowUp,
   sortDescending: ArrowDown,
   cancelSort: XIcon,
   filterByColumn: FilterIcon,
   hideColumn: EyeOff,
-  autoFitColumnWidth: ArrowUpDown,
+  autoFitColumnWidth: MoveHorizontal,
 }
 
 // ── 未掛載區的骨架底(2026-09-12;user 拍板:確認,改 data-table.tsx(轉述))──────────────

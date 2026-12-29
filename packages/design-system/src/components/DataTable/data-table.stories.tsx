@@ -3800,7 +3800,7 @@ function useRoadmapColumns() {
   const col = createDataTableColumnHelper<RoadmapItem>()
   return React.useMemo(
     () => [
-      col.accessor('id', { header: 'ID', meta: { type: 'string', width: 100 } }),
+      col.accessor('id', { header: 'ID', meta: { type: 'string', width: 160 } }),
       col.accessor('title', { header: '標題', meta: { type: 'string', editable: true, width: 240 } }),
       col.accessor('status', { header: '狀態', meta: { type: 'select', options: STATUS_OPTIONS, getRowOptions: statusOptionsForRow, editable: true, width: 130 } }),
       col.accessor('priority', { header: '優先級', meta: { type: 'select', options: PRIORITY_OPTIONS, editable: true, width: 100 } }),
@@ -3964,7 +3964,7 @@ export const RoadmapAllInOne: Story = {
             <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label="更多操作" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem startIcon={Copy} onClick={() => { void navigator.clipboard?.writeText(row.spec).catch(() => {}); toast({ title: `已複製 ${row.id} 的規格連結` }) }}>複製規格連結</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => { void navigator.clipboard?.writeText(row.spec).catch(() => {}); toast({ title: `已複製 ${row.id} 的規格連結` }) }}>複製規格連結</DropdownMenuItem>
             {/* 拖曳的單指標替代路徑(BL-029):開了列拖曳又有自己的 ⋯ → 搬移項放進來(破壞性的刪除留在最後);子項目不能搬時它什麼都不畫 */}
             <DataTableRowMoveItems />
             <DropdownMenuSeparator />

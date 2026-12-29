@@ -40,7 +40,7 @@
  *        只讓已排序的欄 ⌄ 恆顯示(chevron-sorted-always = 成品頁沒被選的「乙」→ D2 紅、D1 是對照列必綠)/
  *        每一欄 ⌄ 都恆顯示(chevron-always → D1、D2 都紅)/
  *        C 段四種:前三種 = 0.1.0-beta.151 的三個症狀,沒有項目的欄也補一個 ⌄(menu-empty-trigger → C1、C5 的 ⌄ 格紅)/ 選單最後多一條分隔線
- *        (menu-trailing-separator → C2 紅)/ 畫出來的英文換回預設中文(labels-ignored → C3、C4 篩選那格紅)/ 第四種 = 逐欄關掉的篩選與調整寬度照樣列(column-switches-ignored → C6 關掉的三欄與把手那格紅)),各組必紅,對照列必綠;
+ *        (menu-trailing-separator → C2 紅)/ 畫出來的英文換回預設中文、自動調整寬度的圖示換成上下箭頭(labels-ignored → C3、C4 篩選那格紅)/ 第四種 = 逐欄關掉的篩選與調整寬度照樣列(column-switches-ignored → C6 關掉的三欄與把手那格紅)),各組必紅,對照列必綠;
  *        **規則本身的對照組 = 修前的建置**(`--build=<那份建置>`):R16 之前(5db512f2,三態 + 一般點擊清掉其他欄 + 選單「取消排序」清掉全部)
  *        的建置跑本閘,P / M / K / A / U 的規則列必紅(2026-11-11 實測數字寫在 commit,不抄進這裡);判定另由判定表
  *        `scripts/tests/test-data-table-sort-cycle.mjs --selftest` 以同一份修前行為當對照組。
@@ -852,6 +852,16 @@ for (const breaks of SELFTEST ? [['menu-empty-trigger'], ['menu-trailing-separat
     check('C', 'C3 labels:⌄ 的讀屏名 = labels.columnMenu("Product")', english.name === 'Product column menu', `實得「${english.name}」`, { control: !labelBreak })
     const want = ['Sort ascending', 'Sort descending', 'Filter by this column…', 'Hide column', 'Autosize column']
     check('C', 'C3 labels:選單五項都是傳進去的字', JSON.stringify(itemsOnly(english.menu)) === JSON.stringify(want), `實得 ${JSON.stringify(english.menu)}`, { control: !labelBreak })
+    // 最後一項「自動調整寬度」的圖示畫成橫的:上下箭頭在表格裡只代表排序(data-table.spec.md「表頭 ⌄ 欄位選單」)。弄壞 = 換成升冪的上下箭頭
+    const autoFitIcon = await page.evaluate((swap) => {
+      const icons = [...([...document.querySelectorAll('[role="menu"][data-state="open"]')].at(-1)?.querySelectorAll('[role="menuitem"] svg') ?? [])]
+      if (icons.length < 2) return null
+      if (swap) icons.at(-1).innerHTML = icons[0].innerHTML
+      const box = icons.at(-1).getBBox()
+      return { width: box.width, height: box.height }
+    }, labelBreak)
+    if (!autoFitIcon) instrument('C3 自動調整寬度的圖示', '選單裡找不到圖示')
+    else check('C', 'C3 「自動調整寬度」的圖示是左右向,不跟排序的上下箭頭混', autoFitIcon.width > autoFitIcon.height, `圖形寬 ${autoFitIcon.width} × 高 ${autoFitIcon.height}`, { control: !labelBreak })
     const picked = await pickMenuItem('Sort ascending')
     const t = await page.evaluate(() => document.querySelector('[data-case="labels"] [data-sort-live-region]')?.textContent ?? null)
     if (t === null) instrument('C3 labels 播報區', '[data-case="labels"] 裡找不到 [data-sort-live-region]')
