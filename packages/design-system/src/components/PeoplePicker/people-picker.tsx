@@ -7,7 +7,6 @@ import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
 import { fieldWrapperStyles, ReadonlyFormValue, fieldWidthVariant, fieldWidthStyle, nakedCellRowModeAlign, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
-import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { disabledPlaceholder, useFieldContext, useFieldControlIdentity, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ValueTip, relayTip, type TipHandlers } from '@/design-system/components/Field/field-value-tip'
@@ -310,8 +309,9 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
     return stacks && root ? enterRoom(root, stackId, stackOf, findInlineSearchMirror(root)) : undefined
   }, [stackId, stacks, stackOf, redo])
   // Merge ref:forward to parent + capture for ResizeObserver
-  // 唯讀、停用、只有一個人:名字放不下時滑過外框任何一處都由外框出全名(BL-1433);唯讀的頭像有自己的名片,滑到它那裡不出
-  const sole = resolvedMode !== 'edit' && resolvedMode !== 'view' && selectedKeys.length === 1 ? resolvePerson((isMulti ? (value as PersonValue[])[0] : value) as PersonValue).name : null
+  // 唯讀、停用、只有一個人:名字放不下時滑過外框任何一處都由外框出全名(BL-1433);唯讀的頭像有自己的名片,滑到它那裡不出。
+  // 停用時改畫的提示字也走這一條
+  const sole = isEmpty ? whenDisabled ?? null : resolvedMode !== 'edit' && resolvedMode !== 'view' && selectedKeys.length === 1 ? resolvePerson((isMulti ? (value as PersonValue[])[0] : value) as PersonValue).name : null
   const nameTip = useFieldFocusTruncated<HTMLDivElement>(sole != null, [sole]), tipHandlers = React.useRef<TipHandlers>({})
   const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, ref, nameTip.ref)
 
@@ -321,7 +321,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
   // 與 edit (Select / Combobox wrapped) 同 DOM 結構消除 cell view↔edit 像素偏移。
   // 檢視、唯讀、停用畫的是同一個值。`key`(= 欄寬寫法)只給有外框的:換了寬度寫法就重量露幾顆
   const shownValue = (props?: { tipByField: true; disabled: boolean }, key?: string) => isEmpty
-    ? whenDisabled ? <TruncatedText className={fieldEmptyColorClass(resolvedMode)}>{whenDisabled}</TruncatedText> : <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
+    ? <span className={cn(whenDisabled && 'truncate', fieldEmptyColorClass(resolvedMode))}>{whenDisabled ?? emptyDisplay}</span>
     : isMulti
       ? <MultiPersonDisplay key={key} value={value as PersonValue[]} size={size} measured {...props} />
       : <PersonDisplay value={value as PersonValue} size={size} {...props} />

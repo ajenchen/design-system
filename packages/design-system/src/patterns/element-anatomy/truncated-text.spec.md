@@ -73,7 +73,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 
 **放在哪裡都截得斷、量得到**(2026-12-22 BL-816):`'inline'` 是**行內方塊**(寬 = 字寬、最寬到父層,只裁左右所以基線不變),不是純行內。父層是 flex、一般區塊、或外層自己已經截斷都一樣:放得下時長相與純行內逐像素相同,放不下時由這段字自己出省略號、滑過看全文。閘 `scripts/gates/browser/overlay-header-title-area-invariant.mjs` 第 (3) 層。
 
-**原生輸入框也算**(2026-12-22 BL-816):單行輸入框有值的唯讀與停用,畫的是 `<input>`(要保留選取、複製),沒有文字節點可以包 `<TruncatedText>` → 用 hook 自組:量的是輸入框自己;滑過時觸發點是整個外框(內距、圖示上也出,同下一條的唯讀、停用),焦點停上來時是輸入框。可編輯時不出(點進去就能捲著看);密碼不出。
+**原生輸入框也算**(2026-12-22 BL-816):單行輸入框有值的唯讀與停用,畫的是 `<input>`(要保留選取、複製),沒有文字節點可以包 `<TruncatedText>` → 用 hook 自組:量的是輸入框自己(停用時改畫的提示字不算在輸入框的 `scrollWidth` 裡,另外排一份看不見的字比寬);滑過時觸發點是整個外框(內距、圖示上也出,同下一條的唯讀、停用),焦點停上來時是輸入框。可編輯時不出(點進去就能捲著看);密碼不出。
 
 **觸發欄位裡的純文字值**(2026-12-22 BL-846):Select 的單選值、Combobox 只選「不限」(`../../components/SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」)在可編輯時,觸發點是整個欄位、量的是裡面那段字(都用 `useRenderedValueTip`);清單開著時不出。欄位內有搜尋框時那段字不收滑鼠,觸發點更不能是字自己。唯讀、停用由外框當觸發點(`<TruncatedText>` 的 `host`,見「A11y 預設」);檢視時 NumberInput 同唯讀,其他直接用 `<TruncatedText>`、提示掛在字上。
 

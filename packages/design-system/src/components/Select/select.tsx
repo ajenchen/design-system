@@ -614,7 +614,8 @@ function ReadonlyDisplay({
     )
   }
 
-  if (isTextDisplay) {
+  // 沒有值時標籤版也走這一條:畫「-」或提示字,放不下就截斷、不折行(select.spec.md「空值」,兩種 `display` 相同)
+  if (isTextDisplay || !value) {
     return (
       <TruncatedText className={cn('flex-1', isDisabled && 'text-fg-disabled')} host={(text) => (
       <div className={cn(frameClass, className)} style={fieldWidthStyle(width)} {...frameProps}>
@@ -632,10 +633,8 @@ function ReadonlyDisplay({
 
   return (
     // 停用:Tag 自帶 cursor-text,指到 tag 上會蓋掉外框的 cursor-not-allowed(2026-09-29 全站掃出)→ 整塊釘成禁止符號(同 Combobox 非 edit 分支)
-    <div ref={rendered.frame} className={cn(frameClass, value && tagPadding[sz], isDisabled && '[&_*]:cursor-not-allowed', className)} style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)' })} {...frameProps}{...rendered.frameProps({})}>
-      {value
-        ? <Tag {...rendered.slot} size={sz} {...(isDisabled ? { className: FIELD_DISABLED_TAG_CLASS } : { color: optionTagColor(selectedOpt) })}>{label}</Tag>
-        : <span className={emptyColorCls}>{emptyDisplay}</span>}
+    <div ref={rendered.frame} className={cn(frameClass, tagPadding[sz], isDisabled && '[&_*]:cursor-not-allowed', className)} style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)' })} {...frameProps}{...rendered.frameProps({})}>
+      <Tag {...rendered.slot} size={sz} {...(isDisabled ? { className: FIELD_DISABLED_TAG_CLASS } : { color: optionTagColor(selectedOpt) })}>{label}</Tag>
       {indicator}{formValue}{rendered.tip}
     </div>
   )

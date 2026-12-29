@@ -403,7 +403,7 @@ View 的消費者:
 - **boolean** → 可改時是沒勾的控件;檢視 / 唯讀 = 叉圖示(上方「Boolean / 單選控件的 readonly」)
 - **Rating 未評分** → 唯讀「★ 0」(`../Rating/rating.spec.md`「邊界案例」)
 - **可以改的 InlineEdit 檢視態** → placeholder,沒給就空白(`../InlineEdit/inline-edit.spec.md`「空值」)
-- **停用時顯示提示字** → `showPlaceholderWhenDisabled`,有提示字的欄位都有,預設關(user 2026-12-29「我覺得應該要讓消費者有合理理由是可以客製化placeholder」)。打開後,停用又沒有值時畫欄位自己寫的 `placeholder`、`text-fg-disabled`,不畫「-」;`DatePicker.Range` 空的那一端各畫自己的。唯讀、檢視、表格格不變。提示字說得出為什麼還不能填才打開(「請先選擇專案」);「選擇里程碑」這種只教人怎麼填的照舊畫「-」【AI 推導】。沒寫 `placeholder` 照舊畫「-」,不拿元件的預設字(「選擇…」「YYYY/MM/DD」)來用【AI 推導】。**打開的那一處寫一句理由**(`@ds-misuse-allow: <理由>`,同一行或緊接的上一行),沒寫時產品的檢查會擋(`check_consumer_app_invariants.sh` C38)。
+- **停用時顯示提示字** → `showPlaceholderWhenDisabled`,有提示字的欄位都有,預設關(user 2026-12-29「我覺得應該要讓消費者有合理理由是可以客製化placeholder」)。打開後,停用又沒有值時畫欄位自己寫的 `placeholder`、`text-fg-disabled`,不畫「-」;`DatePicker.Range` 空的那一端各畫自己的。單行欄位放不下就截斷、不折行、不超出框,滑過由整個欄位出全文(同值,`../../patterns/element-anatomy/truncated-text.spec.md`「消費者變異點」);Textarea 照常折行。唯讀、檢視、表格格不變。提示字說得出為什麼還不能填才打開(「請先選擇專案」);「選擇里程碑」這種只教人怎麼填的照舊畫「-」【AI 推導】。沒寫 `placeholder` 照舊畫「-」,不拿元件的預設字(「選擇…」「YYYY/MM/DD」)來用【AI 推導】。**打開的那一處寫一句理由**(`@ds-misuse-allow: <理由>`,同一行或緊接的上一行),沒寫時產品的檢查會擋(`check_consumer_app_invariants.sh` C38)。
 
 ### DataTable 整合
 

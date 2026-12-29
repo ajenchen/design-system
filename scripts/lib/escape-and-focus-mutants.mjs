@@ -1505,6 +1505,20 @@ export const MUTANTS = [
     apply: (src) => replaceOnce(src, /\(value \? label! : null\)/, '(value && selectedItemRenderer ? label! : null)'),
   },
   {
+    id: 'hint-tag-wraps',
+    what: '標籤版的單選沒有值時自己畫一格不截斷的字:停用的提示字折行、跑出框外,滑過也沒有全文(修前)',
+    file: 'components/Select/select.tsx',
+    expectRed: ['T-hint-inside', 'T-hint-full'],
+    apply: (src) => replaceOnce(replaceOnce(src, /if \(isTextDisplay \|\| !value\) \{/, 'if (isTextDisplay) {'), /<Tag \{\.\.\.rendered\.slot\}[^\n]*<\/Tag>/, (tag) => `{value ? ${tag} : <span className={emptyColorCls}>{emptyDisplay}</span>}`),
+  },
+  {
+    id: 'hint-input-not-measured',
+    what: 'Input 只量值、不量停用時改畫的提示字:放不下時滑過沒有全文(修前)',
+    file: 'components/Input/input.tsx',
+    expectRed: ['T-hint-full'],
+    apply: (src) => replaceOnce(src, /const lockedHint = [^\n]*/, 'const lockedHint = undefined as string | undefined'),
+  },
+  {
     id: 'open-keeps-tip',
     what: '清單打開時不收已經出來的提示(BL-1450 修前)',
     file: 'components/SelectMenu/select-menu.tsx',

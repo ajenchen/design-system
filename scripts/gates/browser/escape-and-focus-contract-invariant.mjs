@@ -6,6 +6,7 @@
  * @implements packages/design-system/src/components/Tabs/tabs.spec.md#A11y 預設 「**浮層關掉還回來的焦點不切換分頁**」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「焦點停在外面那一個上時,由它當觸發點」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點(hook options) 「值的全文一律由整個欄位出、離外框 8px」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值(2026-07-08 user 拍板 — 半形 hyphen + editable × surface 分流) 「單行欄位放不下就截斷、不折行、不超出框,滑過由整個欄位出全文」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點(hook options) 「清單、日曆、時間面板打開的那一刻,已經出來的提示收掉」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#公開與用法(2026-12-05) 「**`ref` 掛在放字的那一格**,不掛外面整顆」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「掛上時還沒有、之後才換出連結的(交給它的內容換了,或裡面的元件自己換的),焦點第一次進到裡面的那一下當場量完、掛好」
@@ -229,6 +230,8 @@
  *   T-truncated-tag    單選用標籤顯示,標籤的字放不下(編輯、唯讀、停用 × 三種尺寸):滑過框裡任何一處、鍵盤停上去 → 由整個欄位出全文、離外框 8px,標籤自己不出、不多一個 Tab 停點;清除 × 出它自己的;點標籤照樣開清單,清單開著時不出;放得下不出(BL-1450)
  *   T-tag-cursor       編輯中的單選、複選、選人的標籤:游標跟外框一樣是手指,欄位內可以打字的那一格是文字游標(BL-1450)
  *   T-tag-tip-side     複選的清單往上開時,標籤的全文出在下面、不蓋清單;換行、打字的地方在它下面 → 留在上面(BL-1450)
+ *   T-hint-inside      停用又沒有值、改畫自己的提示字(`showPlaceholderWhenDisabled`),字放不下:每一種單行欄位都只有一行、不超出框,框高照舊;Textarea 會折行
+ *   T-hint-full        同上,滑過 → 由整個欄位出全文、離外框 8px(日期區間 = 兩端);放得下 → 不出。Textarea 折行、字都看得到,不出
  *   T-tag-tip-open     單選、複選的標籤:提示已經出來、滑鼠不動,按 Enter 或 ↓ 打開清單 → 提示收掉(BL-1450)
  *   T-truncated-frame  日期區間、人員(一個人)唯讀與停用,連結停用:字放不下時滑過外框任何一處都只出一個提示、寫的是整個值;唯讀的頭像只出名片,名字移過去提示就收;放得下不出(BL-1432、BL-1433)
  *   T-truncated-mode   單選、不限、日期、日期區間、時間欄位從停用、唯讀、檢視換成可編輯:Tab 停上去 → 一個提示、寫的是全文(BL-1450)
@@ -1330,6 +1333,16 @@ function TruncatedTagScene() {
     <div style={{ position: 'fixed', bottom: 110, left: 200, width: 190 }} data-host="tag-up"><Combobox aria-label="往上開" value={['0']} options={UP_OPTIONS} onChange={() => {}} /></div>
     <div style={{ position: 'fixed', bottom: 110, left: 700, width: 190 }} data-host="tag-upwrap"><Combobox aria-label="往上開、換行" wrap searchable searchIn="trigger" value={['0', '1']} options={UP_OPTIONS} onChange={() => {}} /></div>
   </div>
+}
+// 停用又沒有值、改畫自己的提示字(field-controls.spec.md「停用時顯示提示字」):有這個參數的欄位各一格
+const HINT_FIELDS = {
+  input: (p) => <Input {...p} />, link: (p) => <LinkInput {...p} />, number: (p) => <NumberInput {...p} />, select: (p) => <Select options={[]} {...p} />, 'select-tag': (p) => <Select display="tag" options={[]} {...p} />,
+  combobox: (p) => <Combobox options={[]} value={[]} {...p} />, person: (p) => <PeoplePicker people={[]} {...p} />, people: (p) => <PeoplePicker multiple people={[]} value={[]} {...p} />,
+  date: (p) => <DatePicker {...p} />, time: (p) => <TimePicker {...p} />, range: ({ placeholder, ...p }) => <DatePickerRange placeholder={[placeholder, placeholder]} {...p} />, textarea: (p) => <Textarea {...p} />,
+}
+function DisabledHintScene() {
+  const field = (name, draw, placeholder) => <div key={name} data-host={'hint-' + name} style={{ width: name === 'range' ? 220 : 160 }}>{draw({ 'aria-label': '里程碑', disabled: true, showPlaceholderWhenDisabled: true, placeholder, onChange: () => {} })}</div>
+  return <div style={{ margin: 80, display: 'grid', gridTemplateColumns: 'repeat(3, 240px)', gap: 48 }}>{Object.entries(HINT_FIELDS).map(([name, draw]) => field(name, draw, LONG_LINK))}{field('fits', HINT_FIELDS.input, '先選專案')}{field('fits-tag', HINT_FIELDS['select-tag'], '先選專案')}</div>
 }
 // 就地編輯的表格:停點是格子自己,字由格裡的元件畫(BL-1366);寬 240 → 後面幾欄要捲進來才看得到
 const CELL_COLS = [
@@ -3772,6 +3785,7 @@ const SCENES = {
   truncatedModes: () => <TruncatedModesScene />,
   truncatedFrames: () => <TruncatedFramesScene />,
   truncatedTag: () => <TruncatedTagScene />,
+  disabledHint: () => <DisabledHintScene />,
   truncatedCells: () => <TruncatedCellsScene />,
   popoverOpensDialog: () => <PopoverOpensDialogScene />,
   ...Object.fromEntries(['dialog', 'sheet', 'popover'].flatMap((kind) => ['auto', 'effect'].map((how) => ['selfFocus-' + kind + '-' + how, () => <SelfFocusScene kind={kind} how={how} />]))),
@@ -4045,7 +4059,7 @@ const rowsFor = (m) => FULL ? null : new Set([...SAMPLE_ROWS, ...(NEIGHBOURS ? n
  * 一段大約幾秒(2026-12-29 本機 4 條 lane 量的;鍵 = 那一段的第一列,沒寫的平均約 2.5 秒)。只給分片排時間用,不影響判定;秒數舊了只是分得不夠平均。
  * 拿它回頭算四十四格那一輪,每片跟實測差一分以內(相關 0.99)。
  */
-const PART_SECS = { 'E-link-edit': 7, 'E-calendar-tile': 11, 'E-combobox-popup': 12, 'F-datatable-person-card-still': 28, 'E-drag-table': 42, 'E-inline-edit-late': 73, 'T-truncated-host-own': 7, 'T-truncated-stops': 23, 'F-self-focus-return': 48, 'T-truncated-mode': 12, 'T-truncated-tag': 26, 'T-truncated-cell-live': 18, 'F-remove-outside': 13, 'F-renewed-list': 13, 'T-truncated-gap': 80, 'F-fold-accordion': 16, 'F-remove-late': 7, 'F-remove-confirm': 7, 'F-table-fold': 7, 'F-opener-gone': 152, 'F-remove-asked': 84, 'F-remove-same-dialog': 15, 'F-remove-table-dialog': 16, 'F-remove-ring-key': 12, 'F-scroll-away': 64, 'F-remove-direct': 20, 'F-alert-return': 30, 'F-covered-landing': 24, 'B-leave-blank': 22, 'F-bulk-return': 54, 'N-esc-tab-modal': 20, 'N-esc-tab': 22, 'F-opener-gone-closing': 8, 'N-esc-tab-in-dialog': 26, 'F-open-landing': 7, 'F-confirm-close-parent': 25, 'F-open-landing-info-only': 10, 'F-look': 24, 'F-open-landing-fields': 7, 'F-open-landing-own': 19, 'F-own-id-linked': 15, 'F-open-landing-quiet': 14, 'F-open-no-css-object': 8, 'F-open-landing-field-first': 32, 'F-leave-page-back': 10, 'F-open-landing-list': 17, 'F-open-held-key': 48, 'F-open-landing-roving': 6, 'F-open-landing-no-option': 31, 'F-inner-still-open': 24, 'F-select-pick-in-dialog': 24, 'F-outside-button': 6, 'V-virtual-keys': 32, 'F-folded-tag': 35, 'F-toast-leave': 7, 'F-toast-action': 16, 'F-menu-opened-side': 78, 'F-toast-outside': 8, 'F-entered-from-layer': 19, 'F-toast-resume': 44, 'F-toast-layer': 23, 'F-toast-shortcut': 9, 'F-create-single': 13, 'F-toast-modal-key': 12, 'F-toast-modal-esc': 18, 'E-coexist-aside-esc': 15, 'F-hovercard-press': 18, 'E-hovercard-stays-closed': 18, 'F-press-no-focus': 18, 'F-hovercard-row-gone': 30, 'F-hovercard-focus': 38, 'F-tab-context-return': 14, 'F-roving-leave': 15, 'F-tab-removed': 31, 'F-roving-press-twice': 26, 'S-breadcrumb-collapsed': 15, 'F-aside-return': 12, 'F-unfavorite-page': 9, 'L-menu-dialog': 29 }
+const PART_SECS = { 'E-link-edit': 7, 'E-calendar-tile': 11, 'E-combobox-popup': 12, 'F-datatable-person-card-still': 28, 'E-drag-table': 42, 'E-inline-edit-late': 73, 'T-truncated-host-own': 7, 'T-truncated-stops': 23, 'F-self-focus-return': 48, 'T-truncated-mode': 12, 'T-truncated-tag': 26, 'T-hint-inside': 12, 'T-truncated-cell-live': 18, 'F-remove-outside': 13, 'F-renewed-list': 13, 'T-truncated-gap': 80, 'F-fold-accordion': 16, 'F-remove-late': 7, 'F-remove-confirm': 7, 'F-table-fold': 7, 'F-opener-gone': 152, 'F-remove-asked': 84, 'F-remove-same-dialog': 15, 'F-remove-table-dialog': 16, 'F-remove-ring-key': 12, 'F-scroll-away': 64, 'F-remove-direct': 20, 'F-alert-return': 30, 'F-covered-landing': 24, 'B-leave-blank': 22, 'F-bulk-return': 54, 'N-esc-tab-modal': 20, 'N-esc-tab': 22, 'F-opener-gone-closing': 8, 'N-esc-tab-in-dialog': 26, 'F-open-landing': 7, 'F-confirm-close-parent': 25, 'F-open-landing-info-only': 10, 'F-look': 24, 'F-open-landing-fields': 7, 'F-open-landing-own': 19, 'F-own-id-linked': 15, 'F-open-landing-quiet': 14, 'F-open-no-css-object': 8, 'F-open-landing-field-first': 32, 'F-leave-page-back': 10, 'F-open-landing-list': 17, 'F-open-held-key': 48, 'F-open-landing-roving': 6, 'F-open-landing-no-option': 31, 'F-inner-still-open': 24, 'F-select-pick-in-dialog': 24, 'F-outside-button': 6, 'V-virtual-keys': 32, 'F-folded-tag': 35, 'F-toast-leave': 7, 'F-toast-action': 16, 'F-menu-opened-side': 78, 'F-toast-outside': 8, 'F-entered-from-layer': 19, 'F-toast-resume': 44, 'F-toast-layer': 23, 'F-toast-shortcut': 9, 'F-create-single': 13, 'F-toast-modal-key': 12, 'F-toast-modal-esc': 18, 'E-coexist-aside-esc': 15, 'F-hovercard-press': 18, 'E-hovercard-stays-closed': 18, 'F-press-no-focus': 18, 'F-hovercard-row-gone': 30, 'F-hovercard-focus': 38, 'F-tab-context-return': 14, 'F-roving-leave': 15, 'F-tab-removed': 31, 'F-roving-press-twice': 26, 'S-breadcrumb-collapsed': 15, 'F-aside-return': 12, 'F-unfavorite-page': 9, 'L-menu-dialog': 29 }
 /** 這幾列要走哪幾段、各幾秒(照段的順序);`rows` = null 走全部 */
 const partSecs = (rows) => PARTS.filter((part) => !rows || part.some((row) => rows.has(row))).map((part) => PART_SECS[part[0]] ?? 2.5)
 const total = (list) => list.reduce((sum, secs) => sum + secs, 0)
@@ -5736,6 +5750,39 @@ async function runChecks(page, only, claim = () => true) {
   // 按鍵之前提示沒出來 = 這一列紅,不是儀器失效:「標籤收不到滑鼠」那一種弄壞就是這樣(同 T-truncated-tag 的判法)
   needs(Object.values(openTip).every((seen) => seen.includes('、清單關 →')), 'T-tag-tip-open:按鍵之前清單已經開著', openTip)
   check('T-tag-tip-open', 'contract', '單選、複選的標籤:提示已經出來、滑鼠不動,按 Enter 或 ↓ 打開清單 → 提示收掉(修前:一直留著,清單往上開時蓋住 54px)', Object.values(openTip).every((seen) => seen === '提示 1、清單關 → 提示 0、清單開'), openTip)
+  })
+
+  await part(STYLED, async () => {
+  // ── T-hint-inside / T-hint-full ──(停用又沒有值時改畫的提示字,放不下)
+  await scene('disabledHint')
+  const hints = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-host^="hint-"]')].map((host) => {
+    const frame = host.querySelector('[data-field-mode]') ?? host.firstElementChild, box = frame.getBoundingClientRect(), native = host.querySelector('input:not([aria-hidden]), textarea')
+    const walk = document.createTreeWalker(frame, NodeFilter.SHOW_TEXT), lines = new Set()
+    let shown = native?.placeholder ?? '', out = 0, node
+    while ((node = walk.nextNode())) {
+      if (!node.data.trim() || node.parentElement.closest('[aria-hidden]')) continue
+      shown ||= node.data
+      const range = document.createRange(); range.selectNodeContents(node)
+      for (const r of range.getClientRects()) { lines.add(Math.round(r.top)); out = Math.max(out, box.top - r.top, r.bottom - box.bottom) }
+    }
+    return [host.dataset.host.slice(5), { shown, lines: lines.size, out: Math.round(out * 10) / 10, height: box.height, x: box.left + 30, y: box.top + box.height / 2 }]
+  })))
+  const hintNames = Object.keys(hints), singleHints = hintNames.filter((name) => name !== 'textarea')
+  needs(hintNames.length === 14 && hintNames.every((name) => hints[name].shown === (name.startsWith('fits') ? '先選專案' : LONG_LINK_TEXT)), 'disabledHint:十四格沒有都畫自己寫的提示字', hints)
+  check('T-hint-inside', 'contract', '停用時改畫自己的提示字,字放不下 → 單行欄位只有一行、不超出框、框高跟放得下時一樣(修前:標籤版的單選折成三行、跑出框外)', singleHints.every((name) => hints[name].lines <= 1 && hints[name].out <= 0 && hints[name].height === hints.fits.height), hints)
+  const hintTips = {}
+  for (const name of hintNames) {
+    // 滑鼠一下跳走時 Radix 還留著上一格的提示,再動一下才收;等它真的收掉,不然讀到的是上一格的
+    await page.mouse.move(VIEWPORT.width - 9, VIEWPORT.height - 9); await page.mouse.move(VIEWPORT.width - 9, VIEWPORT.height - 30)
+    await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: WAIT_CAP_MS }).catch(() => {})
+    await page.mouse.move(hints[name].x, hints[name].y, { steps: 3 })
+    await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: name === 'textarea' || name.startsWith('fits') ? 900 : 2500 }).catch(() => {}) // 滑過停 500 才出;不該出的等滿才算
+    await d.settle()
+    hintTips[name] = await page.evaluate((name) => { const tips = [...document.querySelectorAll('[role="tooltip"]')]; return tips.map((t) => t.textContent).join('|') + (tips.length ? ` ${window.tipGap(document.querySelector(`[data-host="hint-${name}"] [data-field-mode]`))}` : '') }, name)
+  }
+  await away()
+  check('T-hint-full', 'contract', '停用時改畫自己的提示字,字放不下 → 滑過由整個欄位出全文、離外框 8px(日期區間 = 兩端);放得下、會折行的 Textarea → 不出(修前:Input 滑過沒有全文)',
+    hintNames.every((name) => hintTips[name] === (name === 'textarea' || name.startsWith('fits') ? '' : `${name === 'range' ? LONG_LINK_TEXT.repeat(2) : LONG_LINK_TEXT} 8`)), hintTips)
   })
 
   await part(STYLED, async () => {
