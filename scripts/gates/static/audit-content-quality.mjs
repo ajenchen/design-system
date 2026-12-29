@@ -86,7 +86,7 @@
 //
 // Usage from Stop hook: `node scripts/gates/static/audit-content-quality.mjs --check` (silent if OK, warn if drift).
 
-import { globSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, basename, dirname } from 'node:path';
 import ts from 'typescript';
 import { realMarkers } from '../../lib/real-marker.mjs';
@@ -947,7 +947,11 @@ function checkStorybookConfig(preview) {
   for (const [name, version] of Object.entries(deps)) {
     if (name.startsWith('@storybook/') && version !== deps.storybook) fail('package.json', name + ' 應與 storybook 版號一致');
   }
-  for (const file of ['.storybook/main.ts', 'packages/storybook-config/addons-preset.ts', ...globSync('packages/storybook-config/addons/*/preset.ts')]) {
+  // 列資料夾 + 看檔在不在,不用 globSync:回合結束那次「讀的東西沒變就不跑」(scripts/tools/skip-when-inputs-unchanged.mjs)
+  // 量不出 globSync 讀了什麼,用了它就每次都整支重跑
+  const addons = 'packages/storybook-config/addons';
+  const presets = readdirSync(addons).sort().map((name) => `${addons}/${name}/preset.ts`).filter((file) => existsSync(file));
+  for (const file of ['.storybook/main.ts', 'packages/storybook-config/addons-preset.ts', ...presets]) {
     const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
     const esm = source.statements.some(s => ts.isExportDeclaration(s) || (ts.isExportAssignment(s) && !s.isExportEquals)
       || s.modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword));

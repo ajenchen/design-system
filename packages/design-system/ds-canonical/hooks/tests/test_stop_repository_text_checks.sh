@@ -184,6 +184,19 @@ else
   fail "BL-520 crash not recorded (stdout=$STDOUT_TEXT)"
 fi
 
+# 上面都是替身。真的那支只要用了一種工具量不出來的讀法(例 globSync),就每次都整支重跑,替身看不出來:真的那支連跑兩次,要留下紀錄、第二次不跑。
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../../../.." && pwd)"
+REAL_STATE="$TMP_ROOT/real-inputs.json"
+real_check() { (cd "$REPO_ROOT" && PATH="$ORIGINAL_PATH" node scripts/tools/skip-when-inputs-unchanged.mjs --state "$REAL_STATE" --key audit-content-quality -- "$REPO_ROOT/scripts/gates/static/audit-content-quality.mjs" --check 2>&1); }
+if [ -f "$REPO_ROOT/scripts/gates/static/audit-content-quality.mjs" ]; then
+  REAL_FIRST=$(real_check)
+  if [ -f "$REAL_STATE" ] && jq -e 'has("audit-content-quality")' "$REAL_STATE" >/dev/null && [ -n "$REAL_FIRST" ] && [ -z "$(real_check)" ]; then
+    pass 'the real content-quality check is measurable → the second unchanged run does not run it'
+  else
+    fail 'the real content-quality check reads something the skip tool cannot measure → it runs in full on every Stop'
+  fi
+fi
+
 # 量不到的兩種讀法(BL-520 規格核對後補,M37「看不到就不准默默放行」):判成量不到、不留紀錄,下次照跑。
 # 遞迴列目錄:資料夾指紋只看第一層,子層新增一支有問題的檔 → 必須照跑並出聲(不當成「沒變」)。
 mkdir -p "$FIX/nested/deep"
