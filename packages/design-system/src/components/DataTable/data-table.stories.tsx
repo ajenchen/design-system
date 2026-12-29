@@ -3781,6 +3781,8 @@ const TAG_LABELS = [
   { value: 'spike', label: 'spike' },
 ]
 
+/** 新增那一筆的編號 = 目前最大的加一(同 nextProductSku):照筆數算的話,刪掉一筆再新增會跟還在的那一筆同編號 */
+const nextRoadmapId = (rows: RoadmapItem[]) => `RDM-${rows.reduce((max, r) => Math.max(max, Number(r.id.slice(4))), 99) + 1}`
 const ROADMAP_DATA: RoadmapItem[] = [
   { id: 'RDM-001', title: '結帳流程改版 v2', status: 'in-progress', priority: 'P0', owner: SELLERS[0], reviewers: [SELLERS[1], SELLERS[2]], tags: ['frontend', 'design'], startDate: '2026-04-01', dueDate: '2026-05-30', progress: 65, spec: 'https://notion.so/checkout-v2', hours: 120, standup: '10:00' },
   { id: 'RDM-002', title: '會員忠誠度系統', status: 'not-started', priority: 'P1', owner: SELLERS[1], reviewers: [SELLERS[3]], tags: ['backend', 'spike'], startDate: '2026-05-15', dueDate: '2026-07-30', progress: 0, spec: 'https://notion.so/loyalty', hours: 0, standup: '10:00' },
@@ -4106,7 +4108,7 @@ export const RoadmapAllInOne: Story = {
           placeholder="例:結帳流程改版 v3"
           submitLabel="新增"
           onSubmit={(title) => {
-            setData((prev) => [{ ...ROADMAP_DATA[0], id: `RDM-${String(prev.length + 100).padStart(3, '0')}`, title, status: 'not-started', progress: 0, hours: 0, children: undefined }, ...prev])
+            setData((prev) => [{ ...ROADMAP_DATA[0], id: nextRoadmapId(prev), title, status: 'not-started', progress: 0, hours: 0, children: undefined }, ...prev])
             toast({ variant: 'success', title: '已新增項目' })
           }}
         />

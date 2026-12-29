@@ -184,6 +184,8 @@ export function CalendarDemo({
   hideCreate = false, createRef, productDetailFor, ...rest
 }: CalendarDemoProps) {
   const [events, setEvents] = React.useState<CalendarEvent[]>(initialEvents)
+  // 新增那一筆的編號一路往上加、不重用:照目前筆數算的話,刪掉一筆再新增(或刪除後按「復原」)會有兩筆同編號,改一筆連另一筆一起改
+  const createdCount = React.useRef(0)
   const [createOpen, setCreateOpen] = React.useState(false)
   const [discardOpen, setDiscardOpen] = React.useState(false)
   // 打開時帶進去的那一天不算改過:有沒有改過跟它比,不跟表單的初始值比
@@ -192,20 +194,21 @@ export function CalendarDemo({
     initialValues: { title: '', date: isoOf(today ?? new Date()) },
     validate: { title: (v) => (String(v).trim() ? undefined : words.nameRequired) },
     onSubmit: (values) => {
+      const id = `new-${(createdCount.current += 1)}`
       const date = String(values.date)
       // 從週 / 日時間格點空白時段打開的:在那個時刻新增一小時(長度由產品定,calendar-views.spec.md「空白時段」;示範取一小時)
       const time = slotTime.current
       if (time) {
         const start = `${date}T${time}`
         const endAt = format(addHours(parseEventDate(start), 1), "yyyy-MM-dd'T'HH:mm")
-        setEvents((prev) => [...prev, { id: `new-${prev.length + 1}`, title: String(values.title).trim(), start, end: endAt, color: 'blue' }])
+        setEvents((prev) => [...prev, { id, title: String(values.title).trim(), start, end: endAt, color: 'blue' }])
         toast({ variant: 'success', title: words.created })
         setCreateOpen(false)
         return
       }
       // 新增的是那一天的全天事件:end 不含 → 寫隔天(calendar.spec.md「資料語意」;寫同一天會被當成零長度、開發期警告)
       const end = isoOf(addDays(parseEventDate(date), 1))
-      setEvents((prev) => [...prev, { id: `new-${prev.length + 1}`, title: String(values.title).trim(), start: date, end, color: 'blue' }])
+      setEvents((prev) => [...prev, { id, title: String(values.title).trim(), start: date, end, color: 'blue' }])
       toast({ variant: 'success', title: words.created })
       setCreateOpen(false)
     },
