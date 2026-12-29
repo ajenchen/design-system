@@ -1526,6 +1526,13 @@ export const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(canHold && !held && /, 'if (!canHold && held && '),
   },
   {
+    id: 'held-stop-unnamed',
+    what: '唯讀的欄位值被清空、外框接著焦點時沒有接欄位的標籤:讀屏念不到欄位名字',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['F-locked-value-swap'],
+    apply: (src) => replaceOnce(src, /, 'aria-label': label, 'aria-labelledby': labelledBy \}/, ", 'aria-label': label }"),
+  },
+  {
     id: 'hint-input-not-measured',
     what: 'Input 只量值、不量停用時改畫的提示字:放不下時滑過沒有全文(修前)',
     file: 'components/Input/input.tsx',

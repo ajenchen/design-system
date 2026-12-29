@@ -232,7 +232,7 @@
  *   T-tag-cursor       編輯中的單選、複選、選人的標籤:游標跟外框一樣是手指,欄位內可以打字的那一格是文字游標(BL-1450)
  *   T-tag-tip-side     複選的清單往上開時,標籤的全文出在下面、不蓋清單;換行、打字的地方在它下面 → 留在上面(BL-1450)
  *   F-locked-value-swap 唯讀的欄位停著焦點,值由空變有、由有變空(單選的文字、標籤、自己畫的值,多選、數字、日期、日期區間、時間)→ 焦點還在原來那個外框(停用的不收焦點,只看外框沒有換掉);
- *                      單行輸入、多行輸入、連結、選人沒有值時本來沒有停點 → 清空時停點留著、畫「-」,離開後就沒有停點,框高不變(變了的話,按下面的按鈕會按空)
+ *                      單行輸入、多行輸入、連結、選人沒有值時本來沒有停點 → 清空時停點留著、畫「-」,離開後就沒有停點,框高不變,按正下方的按鈕收到一次;停著時讀屏念得到欄位名字,切成編輯時提示字是欄位自己寫的那句
  *   T-hint-inside      停用又沒有值、改畫自己的提示字(`showPlaceholderWhenDisabled`),字放不下:每一種單行欄位都只有一行、不超出框,框高照舊;Textarea 會折行
  *   T-hint-full        同上,滑過 → 由整個欄位出全文、離外框 8px(日期區間 = 兩端);放得下 → 不出。Textarea 折行、字都看得到,不出
  *   T-tag-tip-open     單選、複選的標籤:提示已經出來、滑鼠不動,按 Enter 或 ↓ 打開清單 → 提示收掉(BL-1450)
@@ -1357,9 +1357,9 @@ const HELD_FIELDS = {
   people: (p, on) => <PeoplePicker people={[]} value={on ? { name: '王小明' } : null} {...p} />, 'people-multi': (p, on) => <PeoplePicker multiple people={[]} value={on ? [{ name: '王小明' }, { name: '陳怡君' }] : []} {...p} />,
 }
 function LockedSwapScene() {
-  const [on, setOn] = React.useState(false)
-  React.useEffect(() => { window.__swapValue = setOn }, [])
-  return <div style={{ margin: 80, display: 'grid', gridTemplateColumns: 'repeat(2, 240px)', gap: 16 }}>{Object.entries(SWAP_FIELDS).flatMap(([name, draw]) => ['readonly', 'disabled'].map((mode) => <div key={name + mode} data-host={'swap-' + mode + '-' + name}>{draw({ 'aria-label': '里程碑', mode, onChange: () => {} }, on)}</div>))}{Object.entries(HELD_FIELDS).map(([name, draw]) => <div key={name} data-host={'held-' + name}>{draw({ 'aria-label': '里程碑', mode: 'readonly', onChange: () => {} }, on)}</div>)}</div>
+  const [on, setOn] = React.useState(false), [heldMode, setHeldMode] = React.useState('readonly'), presses = React.useRef(0)
+  React.useEffect(() => { window.__swapValue = setOn; window.__heldMode = setHeldMode; window.__heldPresses = presses }, [])
+  return <div style={{ margin: 80, display: 'grid', gridTemplateColumns: 'repeat(2, 240px)', gap: 16 }}>{Object.entries(SWAP_FIELDS).flatMap(([name, draw]) => ['readonly', 'disabled'].map((mode) => <div key={name + mode} data-host={'swap-' + mode + '-' + name}>{draw({ 'aria-label': '里程碑', mode, onChange: () => {} }, on)}</div>))}{Object.entries(HELD_FIELDS).map(([name, draw]) => <div key={name}><div data-host={'held-' + name}><Field><FieldLabel>里程碑</FieldLabel>{draw({ mode: heldMode, placeholder: '寫下里程碑', onChange: () => {} }, on)}</Field></div><button type="button" data-held-below={name} style={{ display: 'block', height: 28 }} onClick={() => { presses.current += 1 }}>下一步</button></div>)}</div>
 }
 function DisabledHintScene() {
   const field = (name, draw, placeholder) => <div key={name} data-host={'hint-' + name} style={{ width: name === 'range' ? 220 : 160 }}>{draw({ 'aria-label': '里程碑', disabled: true, showPlaceholderWhenDisabled: true, placeholder, onChange: () => {} })}</div>
@@ -5793,7 +5793,7 @@ async function runChecks(page, only, claim = () => true) {
   }
   for (const name of ['input', 'textarea', 'link', 'people', 'people-multi']) {
     const STOPS = 'input:not([type=hidden]):not([aria-hidden]), textarea, a[href], [tabindex="0"]'
-    const look = () => page.evaluate(([name, stops]) => { const host = document.querySelector(`[data-host="held-${name}"]`); const native = host.querySelector('input:not([type=hidden]), textarea'); return { on: host.contains(document.activeElement), shown: native ? native.value || native.placeholder : host.innerText.trim(), stops: host.querySelectorAll(stops).length } }, [name, STOPS])
+    const look = () => page.evaluate(([name, stops]) => { const host = document.querySelector(`[data-host="held-${name}"]`); const native = host.querySelector('input:not([type=hidden]), textarea'); return { on: host.contains(document.activeElement), shown: native ? native.value || native.placeholder : host.querySelector('[data-field-mode] [data-field-mode]').innerText.trim(), stops: host.querySelectorAll(stops).length } }, [name, STOPS])
     await page.evaluate(() => { document.activeElement?.blur?.(); window.__swapValue(true) }); await d.settle()
     await d.focus(`[data-host="held-${name}"] :is(${STOPS})`)
     const before = await look(); needs(before.on, `lockedSwap:${name} 停不上去`, before)
@@ -5801,7 +5801,19 @@ async function runChecks(page, only, claim = () => true) {
     for (const on of [false, true, false]) { await page.evaluate((on) => window.__swapValue(on), on); await d.settle(); const now = await look(); seen.push(now.on && (now.shown === '-') === !on) }
     const held = await page.evaluate((name) => document.querySelector(`[data-host="held-${name}"]`).firstElementChild.offsetHeight, name)
     await page.evaluate(() => document.activeElement?.blur?.()); await d.settle()
+    // 停著時:讀屏念得到欄位名字;切成編輯,提示字是欄位自己寫的那句;按正下方的按鈕收到一次
+    const hold = async () => { await page.evaluate(() => { document.activeElement?.blur?.(); window.__heldMode('readonly'); window.__swapValue(true) }); await d.settle(); await d.focus(`[data-host="held-${name}"] :is(${STOPS})`); await page.evaluate(() => window.__swapValue(false)); await d.settle() }
     const left = (await look()).stops, after = await page.evaluate((name) => document.querySelector(`[data-host="held-${name}"]`).firstElementChild.offsetHeight, name)
+    await hold()
+    const named = await page.locator(`[data-host="held-${name}"]`).getByRole('textbox', { name: '里程碑', exact: true }).evaluateAll((all) => all.includes(document.activeElement))
+    await page.evaluate(() => window.__heldMode('edit')); await d.settle()
+    const hint = await page.evaluate((name) => { const host = document.querySelector(`[data-host="held-${name}"]`); return host.querySelector('input:not([type=hidden]), textarea')?.placeholder || host.querySelector('[data-field-mode] [data-field-mode]')?.innerText.trim() }, name)
+    await hold()
+    const below = await (await page.$(`[data-held-below="${name}"]`)).boundingBox(), was = await page.evaluate(() => window.__heldPresses.current)
+    await page.mouse.move(below.x + 10, below.y + below.height / 2); await page.mouse.down(); await d.settle(); await page.mouse.up(); await d.settle()
+    const presses = await page.evaluate(() => window.__heldPresses.current) - was
+    const edges = { '讀屏念得到名字': named, '切成編輯的提示字': hint, '按下面的按鈕收到幾次': presses }
+    swapped[`${name} 停著時`] = named && hint === '寫下里程碑' && presses === 1 ? '焦點還在' : edges
     swapped[`${name} 清空、填回、再清空`] = seen.every(Boolean) && left === 0 && held === after ? '焦點還在' : { 焦點還在而且字對: seen, 離開後的停點: left, '離開前後的高(不同 = 下面的東西在按下去時移走)': [held, after] }
   }
   check('F-locked-value-swap', 'contract', '唯讀的欄位停著焦點,值由空變有、由有變空 → 焦點還在原來那個外框;停用的外框也沒有換掉(修前:單選自己畫值的那一種換成另一個外框,焦點掉到 body)', Object.values(swapped).every((seen) => seen === '焦點還在'), swapped)
