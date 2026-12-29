@@ -242,6 +242,7 @@
  *                      「+N」卡裡的 × 問過才刪(還有別的收著 / 只收著這一個 / 確認框先關、晚一點才拿掉)→ 欄位、輸入框,按取消 → 「+N」;
  *                      問的時候、或停在「+N」時,看得到的被別人拿掉 → 放回來的那顆 ×,還是放不下 → 「+N」
  *   F-renewed-list     產品把整份清單重新給一次、每一項都換了編號 → 焦點接在原來的位置(檔案列、可拖曳的清單、樹、表格的列、分頁)
+ *   F-tree-emptied     TreeView 的節點被拿到一個不剩(一次全拿掉、最後一個自己被拿掉)→ 焦點在樹本身,不掉到頁面;焦點在別處不動
  *   F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(2026-11-29,下游工作區 H15 / H19)產品自組清單
  *                      (ul 三列、列尾 DS Button × 掛 data-collection-remove、列後面一份量寬用的隱形 ×,退路 fallback = 上方「新增成員」輸入框)用公開做法
  *                      focusAfterCollectionRemoval:中間那列 Enter → 下一列的 × / 最後一列 Enter → 上一列的 ×(隱形那一份不算)/ 從第一列連按三下 →
@@ -5813,6 +5814,19 @@ async function runChecks(page, only, claim = () => true) {
   }
   check('F-renewed-list', 'contract', '產品把整份清單重新給一次、每一項都換了編號(少一項或一項不少)→ 焦點接在原來的位置,不是退路、不掉到頁面;焦點在別處不動',
     landed.every((c) => c.at === c.want), landed)
+  // ── F-tree-emptied ──
+  const emptied = []
+  for (const [from, start, want] of [['Beta', ['a', 'b', 'c'], '樹本身'], ['Alpha', ['a'], '樹本身'], [null, ['a', 'b', 'c'], '之後']]) {
+    await page.evaluate(() => { window.__kind = 'tree' }); await scene('renewedList'); await page.waitForSelector(spots.tree, { timeout: WAIT_CAP_MS })
+    await page.evaluate((start) => window.__renew(start), start); await d.settle()
+    const on = await page.evaluate(([spot, from]) => { const rows = [...document.querySelectorAll(spot)], el = from ? rows.find((one) => one.textContent.includes(from)) : document.querySelector('[data-after]'); el?.focus(); return !!el && el === document.activeElement && rows.length }, [spots.tree, from])
+    needs(on === start.length, `焦點沒有停在樹的「${from}」,或列數不是 ${start.length}`, { on })
+    await page.evaluate(() => window.__renew([])); await d.settle(); await d.focusStable()
+    needs(await page.evaluate((spot) => !document.querySelector(spot), spots.tree), '樹沒有清空', {})
+    emptied.push({ from, start, want, at: await page.evaluate(() => { const el = document.activeElement; return el.matches('[data-after]') ? '之後' : el.matches('[role="treegrid"]') ? '樹本身' : window.__describe(el) }) })
+  }
+  check('F-tree-emptied', 'contract', 'TreeView 的節點被拿到一個不剩(一次全拿掉、最後一個自己被拿掉)→ 焦點在樹本身,不掉到頁面;焦點在別處不動',
+    emptied.every((c) => c.at === c.want), emptied)
   })
 
   await part(STYLED, async () => {

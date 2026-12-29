@@ -824,7 +824,7 @@ export const MUTANTS = [
     // F-remove-asked 連帶:「+N」卡裡最後一個拿掉後到欄位;整列換了節點的那幾格不走退路,由 renewed-chips-not-found 守
     // F-remove-direct 連帶:清空那一步沒有落點,停在表格裡看不見的捲動停點
     // F-fold-accordion 連帶:收起的那一段回標題,標題就是它的退路
-    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-remove-asked', 'F-bulk-remove', 'F-fold-accordion', 'F-remove-direct', 'F-remove-outside'],
+    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-remove-asked', 'F-bulk-remove', 'F-fold-accordion', 'F-remove-direct', 'F-remove-outside', 'F-tree-emptied'],
     apply: (src) => replaceOnce(src, /(const target = next \?\? prev \?\? [^\n]*) \?\? fallback\n/, '$1\n'),
   },
   // ── 觸發鈕被捲走(2026-12-26,BL-1234)──
@@ -1111,6 +1111,13 @@ export const MUTANTS = [
     // F-remove-direct 連帶:清空那一步同一個原因
     expectRed: ['F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-remove-direct'],
     apply: (src) => replaceOnce(src, /(const target = \(\) => removalRelayTarget\(rows\.map\(spotOf\), index, )root/, '$1null'),
+  },
+  {
+    id: 'tree-relay-no-tree-fallback',
+    what: 'TreeView 內建接力在下一列、上一列都沒有時不落在樹本身(刪到一個不剩,焦點掉到 body)',
+    file: 'components/TreeView/tree-view.tsx',
+    expectRed: ['F-tree-emptied', 'F-bulk-remove'],
+    apply: (src) => replaceOnce(src, /index, \(\) => focusableContainer\(tree\), /, 'index, null, '),
   },
   {
     id: 'table-relay-forgets-table',
