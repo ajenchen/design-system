@@ -2796,6 +2796,7 @@
         {"paths":["packages/design-system/src/components/Calendar/calendar-date-navigator.tsx"],"reason":"只改兩處註解,行為與畫面不變。"},
         {"paths":["packages/design-system/src/lib/half-width.ts"],"backlog":["BL-1434"],"reason":"DS 內部小檔(@internal),產品拿不到:讀使用者打的數字、日期前,全形換半形。"},
         {"exports":["isPointerStill"],"backlog":["BL-1450"],"reason":"hooks/use-input-modality.ts 新增的內部判斷(滑鼠離開某一項的那一下,滑鼠其實沒動、是內容在它底下動),只給下拉選單用,讓左側的子選單變寬時不自己關掉;`./hooks/use-input-modality` 子路徑看得到、根出口不匯出(@internal)。產品不需要用它。"},
+        {"backlog":["BL-1439"],"reason":"500 列的表格拖外框改寬,重量後不比 0.1.0-beta.167 慢。真的滑鼠拖、有顯示卡的電腦沒量。畫面與公開介面不變。"},
         {"backlog":["BL-1479"],"reason":"200 列各一個多人欄位,打開、再打開、一起拖寬拖窄,跟 0.1.0-beta.167 差 5% 以內。一步從 900 拖到 420:先量到 17.5 → 18.8 毫秒(多 8%),複查重量 18.7 → 19.0(多 2%,10 輪有 7 輪較慢),差 0.3 到 1.3 毫秒。畫面與公開介面不變。"},
         {"backlog":["BL-1482"],"reason":"捲表格時整頁重算樣式,是這一版做到一半才帶進來、又在這一版修掉的,0.1.0-beta.167 沒有這條樣式規則;重算的元素數現在 3820,這一版改到一半的主線是 3912(沒有拿 0.1.0-beta.167 量)。畫面不變。"}
       ],
