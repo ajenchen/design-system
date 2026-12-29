@@ -37,7 +37,7 @@
  *       (修前 = c78b35e1 之前只盯最近一個帶 data-density 的祖先,X + Y 合起來就是它);破法讀回「標記到 0 個觀察器 / 該紅的那一趟丟掉 0 筆」
  *       = 產品換了機制、對照組不成立 → 自測失敗;破法 Z 攔掉產品換算之後補發的那次 scroll 事件(isTrusted 為 false 的那一筆)→
  *       只斷言每一趟都攔到 ≥ 1 筆(建置裡每一次換算都真的補發了)、二十趟結果照印,不斷言紅(只攔這一筆的紅不穩定,理由見 blockSyntheticScrollInPage);
- *       破法 A 把表身的 overflow-anchor 蓋回 auto(= 拿掉產品關掉瀏覽器捲動錨定的那一行)→ 跟內容長 / 固定列高每種表各至少一趟紅;
+ *       破法 A 把表身的 overflow-anchor 蓋回 auto(= 拿掉產品關掉瀏覽器捲動錨定的那一行),並讓瀏覽器挑不到墊在列底下的不透明板 → 跟內容長 / 固定列高每種表各至少一趟紅;
  *       判定表另含跟內容長那幾趟每一種紅 / 綠 / 量不到,與原始碼規則式七個突變(拿掉補發、錨點改回在 effect 裡當場算、觀察者不用 scroll 事件當下的錨點、
  *       scroll 事件不記錨點、觀察者改回「位置有沒有被動過」、scroll 事件不歸零補償旗標、scrollToFn 不記補償)都必須不成立;
  *       (a2) 機制層對照(tanstackStaleOffsetCheck,不開瀏覽器):拿 @tanstack/virtual-core 的 Virtualizer + 假捲動元素重演「補償幾波 → 換算 → 再一次列高變動」,
@@ -127,7 +127,7 @@ const SABOTAGES = {
   x: { what: '訂了密度屬性的觀察器收不到 data-ui-size 的變動', red: 'C' },
   y: { what: '訂了密度屬性的觀察器收不到 html 以外元素的 data-density 變動', red: 'D' },
   z: { what: '攔掉產品換算之後補發的那次 scroll 事件(表身中央區、isTrusted 為 false 的那一筆)' },
-  a: { what: '表身的 overflow-anchor 蓋回瀏覽器預設 auto' },
+  a: { what: '表身的 overflow-anchor 蓋回瀏覽器預設 auto,墊在列底下的板不當錨點' },
 }
 
 // ── 跟內容長的虛擬表,捲到中段才切密度(2026-12-02 第六輪,BL-180)───────────────────────────────────────────
@@ -632,10 +632,15 @@ const sabotageInPage = (mode) => {
   }
 }
 
-/** init script(--selftest 破法 a):把表身的 overflow-anchor 蓋回瀏覽器預設 auto(= 產品沒有關掉瀏覽器的捲動錨定)。 */
+/**
+ * init script(--selftest 破法 a):把表身的 overflow-anchor 蓋回瀏覽器預設 auto(= 產品沒有關掉瀏覽器的捲動錨定)。
+ * 看得到的列底下那塊不透明板(`data-row-shell-plate`,2026-12-28 起)跟著列一起移:瀏覽器挑它當錨點時多推的量多半剛好抵銷,
+ * 二十趟只剩三趟紅。所以另外讓瀏覽器挑不到它(二十趟全紅;產品的保護還在時加這條仍全綠)。只關這一塊:
+ * 掛著的列底下那塊底(`data-row-shell-cover`)一起關,會退回兩趟紅。判準與容許差沒有動。
+ */
 const browserAnchorOnInPage = () => {
   window.__rowEstimateAnchorOn = true
-  document.addEventListener('DOMContentLoaded', () => { document.head.appendChild(document.createElement('style')).textContent = '[data-datatable-hscroll] { overflow-anchor: auto !important }' })
+  document.addEventListener('DOMContentLoaded', () => { document.head.appendChild(document.createElement('style')).textContent = '[data-datatable-hscroll] { overflow-anchor: auto !important } [data-row-shell-plate] { overflow-anchor: none !important }' })
 }
 
 /**
