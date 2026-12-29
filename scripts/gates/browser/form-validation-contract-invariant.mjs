@@ -306,7 +306,7 @@ const MUTANTS = [
     file: RESET_FILE,
     resetOnly: true,
     expectRed: ['Input', 'Textarea', 'Checkbox', 'Switch', 'Slider', 'Select', 'SegmentedControl'].map((kind) => `F-reset-${kind}`), // RadioGroup、Rating 純顯示時外框還在
-    apply: (src) => replaceOnce(src, /if \(!form\) return/, 'if (!form || !element) return'),
+    apply: (src) => replaceOnce(src, /if \(!form\) return/, "if (!form || !element || element.matches('[data-field-mode]')) return"), // Input、Textarea 純顯示時只剩外框,也算沒有表單元素
   },
   {
     id: 'form-reset-old-default',
