@@ -70941,6 +70941,169 @@
         "還沒對照 0.1.0-beta.167 量過"
       ],
       "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1488",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "「專案排程全功能整合」範例的編號欄太窄,每列都只看得到「RDM-…」,子列只剩「R…」",
+      "rootCause": "scroll-check-measures-a-showcase-story",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.168(只記,這一版先不做,是 AI 的判斷,使用者沒有單獨說過這一件)。是範例的欄寬設太窄,元件沒有壞。加寬會讓「跟 main 比捲動」的檢查兩邊中央區不一樣大,報儀器失效;要先把檢查換成量自己的表,所以不在這一版做",
+      "suggestion": "捲動檢查不量展示範例,改量檢查自己固定的一張表:欄位、資料、寬度寫死在檢查裡,兩版元件各套同一份;同寬的規定與門檻都不動。換表後先拿同一版跟自己跑一次,確認量不出差別。範例的編號欄加寬跟這一步一起做",
+      "evidence": [
+        "2026-12-29 看圖:編號欄寬 100,扣掉展開箭頭與縮排,父列剩約 52、子列約 28,視窗 1280 也一樣。0.1.0-beta.167 也一樣",
+        "2026-12-29 試過加寬到 160:編號整個看得到,但捲動檢查比的中央區變成 1118 對 1178,兩邊不一樣大,比值沒有意義,所以改回 100,檢查沒有動",
+        "範例在 packages/design-system/src/components/DataTable/data-table.stories.tsx 的 useRoadmapColumns,檢查是 scripts/gates/browser/data-table-fast-scroll.mjs"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1489",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "對話框與助理並存的範例,視窗 500 寬、螢幕縮放 125% 到 175% 時,助理面板右緣透出一排 1 像素的碎點",
+      "rootCause": "docked-panel-edge-on-half-device-pixel",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.168(只記,這一版先不做,是 AI 的判斷,使用者沒有單獨說過這一件)。很輕微,0.1.0-beta.167 也一樣,而且只在「面板放在有框線的畫布裡」的範例看到,滿版的那一則 500 與 1280 寬都沒有",
+      "suggestion": "先量面板右緣為什麼停在半個像素:是範例外框的 1px 框線把內容推了一格,還是面板自己的寬。是範例造成的就改範例外框;是面板造成的,滿版也可能在別的寬度出現,要改元件",
+      "evidence": [
+        "2026-12-29 看圖:500 寬,125%、150%、175% 都有;100%、200% 沒有,1280 寬沒有。底下表格的字從面板右緣透出 1 像素",
+        "原因只查到「右緣停在半個像素」,還沒查是誰造成的",
+        "查過同族:BL-1467 是遠端瀏覽器裡標題列邊上露字,在表格裡,不是同一處"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1490",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "英文、瀏覽器字級 20 時,週檢視的日期框比欄寬多出約 1 像素",
+      "rootCause": "calendar-week-narrow-threshold-ignores-root-font-size",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.168(只記,這一版先不做,是 AI 的判斷,使用者沒有單獨說過這一件)。標準字級沒有;要英文、字級調大、視窗 516 到 520 三個條件同時成立才有,差 1.0 到 1.6 像素",
+      "suggestion": "跟月檢視每月 1 號同一個寫法【AI 推導】:量「星期加日期框」放不放得下,放不下才把星期縮成一個字,不用固定的欄寬",
+      "evidence": [
+        "2026-12-29 量 en-US、根字級 20、週檢視,視窗 516 到 520(欄寬剛過 60,星期還寫三個字):週一多出 1.0 到 1.3 像素、週三 1.3 到 1.6。視窗 560 以上,或欄寬 60 以下(星期縮成一個字)都沒有",
+        "這一版改每月 1 號的寫法之前就這樣,前後數字相同;沒有對 0.1.0-beta.167 量",
+        "原因【AI 推導】:星期縮成一個字的門檻固定是欄寬 60,不跟著字級放大(packages/design-system/src/components/Calendar/calendar.spec.md「欄寬 ≤ 60 = 窄」)",
+        "重開條件:有人把字級調大、在桌機窄視窗用英文週檢視"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1491",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "表格捲動檢查的「位置條」放不上去時,默默換回舊量法,報告沒有寫;只有一份建置換回時,兩邊用不同的量法相比",
+      "rootCause": "scroll-check-silently-falls-back-to-old-ruler",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.168(只記,這一版先不做,是 AI 的判斷,使用者沒有單獨說過這一件)。兩個範例站現在都放得上去,量過的幾趟一個讀數都沒缺,碰不到。它不會讓檢查變紅,是碰到時可能判錯",
+      "suggestion": "放不上去、或任何一張讀不到位置時,當成儀器失效並寫明是哪一份建置,不換回舊量法。弄壞對照:讓其中一份建置放不上位置條,改前不出聲,改後報儀器失效",
+      "evidence": [
+        "2026-12-29 讀程式:scripts/gates/browser/data-table-fast-scroll.mjs 的 SCROLL_RULER 在中央區高 200 以下時回 false;scripts/lib/fast-scroll-gate-policy.mjs 的 advanceGapStats 少任何一張讀數就整趟換回只看捲動欄像素。要翻輸出的 JSON 才看得出來",
+        "只有一份建置換回時最容易誤判:兩邊的幀距是用兩種量法算的,比值沒有意義。這一點是讀程式看出來的,沒有造出實例",
+        "量過:滑鼠滾輪 5 趟 482 個讀數沒有缺"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1492",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "「自訂事件方塊」範例畫面上有工單編號,讀屏名稱、鍵盤停上去、打開的詳情都沒有",
+      "rootCause": "custom-event-tile-extra-text-not-in-accessible-name",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.168(只記,這一版先不做,是 AI 的判斷,使用者沒有單獨說過這一件)。這一版之前就這樣。讀屏聽得到標題與時間,少的是產品自己多畫的那段字;要不要讓產品補進名稱是對外寫法的決定,還沒定",
+      "suggestion": "先定規則:方塊裡的內容由產品畫,名稱由元件組成「標題、時間」,產品多畫的識別字該怎麼進名稱(例:寫進標題,或給一個改名稱的入口),再查同類元件的做法。範例最小的改法是把編號也放進詳情的欄位",
+      "evidence": [
+        "2026-12-29 複查時看到。滑過時的提示有編號加標題,只有滑鼠看得到;範例在 packages/design-system/src/components/Calendar/calendar.stories.tsx「自訂事件方塊:工單編號與優先度」",
+        "名稱的組成寫在 packages/design-system/src/components/Calendar/calendar.spec.md(事件列的名稱是標題加時間),沒有寫自訂方塊多畫的字怎麼辦"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1493",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "焦點契約檢查用 --only 指名一個分在別片的弄壞步驟時,紅字說「指名的突變不存在」,冒號後面是空的",
+      "rootCause": "only-with-shard-reports-missing-mutant",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.168(只記,這一版先不做,是 AI 的判斷,使用者沒有單獨說過這一件)。照樣紅、不會放過,只是訊息讓人查錯方向。CI 不會同時用這兩個參數,只有本機會遇到",
+      "suggestion": "分開兩種情況:名單裡真的沒有,列出打錯的名字;名單裡有但分在別片,寫明在第幾片。順便查其他同時收 --only 與 --shard 的檢查",
+      "evidence": [
+        "2026-12-29 重跑:scripts/gates/browser/escape-and-focus-contract-invariant.mjs --selftest --shard=0/19 --only=hovercard-stale-open,結束碼 1,印「--only 指名的突變不存在: —— 不是產品裁決」,冒號後面沒有名字。這個弄壞步驟存在,分在別片;換 calendar-detail-time-no-open 也一樣"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1494",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "HoverCard 規格說「不裸用」,「何時用」與公開範例又直接拿它做連結預覽",
+      "rootCause": "hovercard-internal-only-contradicts-when-to-use",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "orderReason": "排 0.1.0-beta.168(只記,這一版先不做,是 AI 的判斷,使用者沒有單獨說過這一件)。是規格自己前後不一致,元件沒有壞。要留哪一邊會改變產品能不能直接用它,要先由使用者定,所以不自己改",
+      "suggestion": "二選一請使用者定:一,產品可以直接用來做連結與內容預覽,規格拿掉「不裸用」並開對外入口;二,維持只在內部用,「何時用」與範例拿掉連結預覽,並寫明產品要做時改用什麼(現在沒有替代的元件可以指過去)",
+      "evidence": [
+        "2026-12-29 對規格與公開頁時看到:packages/design-system/src/components/HoverCard/hover-card.spec.md「分類」寫不進對外入口、不裸用;同檔「何時用」列了「內容預覽:連結 / 文件」;packages/design-system/src/components/HoverCard/hover-card.stories.tsx 有「連結預覽卡」"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1495",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "行事曆以外的頁面要一直顯示月曆挑日期,公開頁沒寫該用什麼",
+      "rootCause": "resident-date-picker-outside-calendar-undocumented",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-design"
+      },
+      "orderReason": "排 0.1.0-beta.168(只記,這一版先不做,是 AI 的判斷,使用者沒有單獨說過這一件)。是文件缺一塊,元件沒有壞。補哪一種寫法會改變產品能用什麼,要先由使用者定",
+      "suggestion": "先查產品有沒有這種頁面,再請使用者定:開一個對外的常駐月曆,或寫明這種頁面用日期欄位。定了之後,寫進 DateGrid 的使用指引",
+      "evidence": [
+        "2026-12-29 對規格與公開頁時看到:packages/design-system/src/components/DateGrid/date-grid.principles.stories.tsx 寫產品不直接放 DateGrid,欄位用 DatePicker、行事曆側欄用 CalendarDateNavigator;別的頁面沒寫",
+        "原本有一則範例示範直接放在專案側欄,跟上面那句對不上;這一版已改成日期選擇器裡的樣子"
+      ],
+      "verifiedAt": "c31c1d5e1"
     }
   ],
   "nonTaskPrompts": [
