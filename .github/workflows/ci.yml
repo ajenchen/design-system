@@ -1859,6 +1859,9 @@ jobs:
     # (scripts/lib/ci-control-scope.mjs 帶 --wide=all;每格估 13.5–18.5 分,同改之前):漏寫該紅的列多半發生在改它的那一次。夜間 governance-harnesses.yml 每晚都量全部。
     # 沒改那支檔時估每格最久約 10 分、合計約 220 分。格數沒有減:剩下的時間多半是試算表點外那支與面板恢復預設那支,它們每個弄壞項仍走整張表;
     # 面板那支四個一輪,二十六格剛好每格一輪,減到二十格要兩輪,估最久約 11.5 分。
+    # 2026-12-29 每片拆 a、b 兩格:五支排在同一格時,改到浮層點外那支的那一輪(--wide=all)兩格跑滿 25 分被切掉、其餘 20–24.8 分(run 52559048885)。
+    # 那一輪的秒數:a = 浮層點外那支 720–900 秒,估最久約 16.5 分;b = 月曆、內層零件、試算表點外、面板恢復預設 420–520 秒,估最久約 10.5 分。
+    # 片數不變(兩格都照 --shard 分),檢查一支不少,上限不動。
     # 不建也不下載建置:這裡的閘全走 scripts/lib/ds-source-harness.mjs(原始碼直接打包進空白頁)。
     name: Verify browser(overlay nested dismiss)
     runs-on: ubuntu-24.04
@@ -1869,6 +1872,7 @@ jobs:
       fail-fast: false
       matrix:
         shard: ['0/26', '1/26', '2/26', '3/26', '4/26', '5/26', '6/26', '7/26', '8/26', '9/26', '10/26', '11/26', '12/26', '13/26', '14/26', '15/26', '16/26', '17/26', '18/26', '19/26', '20/26', '21/26', '22/26', '23/26', '24/26', '25/26']
+        part: ['a', 'b']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1887,10 +1891,14 @@ jobs:
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
-      - name: Nested overlay dismiss + spreadsheet click-outside (browser)
+      - name: Install Chromium + pinned CJK font
         run: |
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
+
+      - name: Nested overlay dismiss (browser)
+        if: matrix.part == 'a'
+        run: |
           # 浮層裡的欄位點外關閉(user 2026-10-30「篩選 / 排序面板的欄位選單點外不關、可同時開好幾個」):點宿主空白 → 前一個關;
           # 點下一格 → 前一個關、下一格一下就開;Esc 一層一層關。判定表與突變見腳本檔頭;並行與分格的理由見 job 檔頭。
           node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --selftest --shard="$SHARD" --lanes=3
@@ -1899,6 +1907,12 @@ jobs:
           npm run test:overlay-cover-anchor -- --shard="$SHARD"
           # 同一份夾具的另一半:觸發元素被推走、變大變小,浮層跟著走(elevation.spec.md「擺放」)。一樣只在第 0 格跑。
           npm run test:overlay-follow-anchor -- --shard="$SHARD"
+        env:
+          SHARD: ${{ matrix.shard }}
+
+      - name: Calendar, inner parts, spreadsheet and panel click-outside (browser)
+        if: matrix.part == 'b'
+        run: |
           # 浮層開著時點月曆(BL-214 (B);calendar.spec.md「命中區」):開著的 Popover 關、點擊事件照樣冒泡到 document、不多新增。
           node scripts/gates/browser/calendar-outside-dismiss-invariant.mjs --selftest --shard="$SHARD"
           # 浮層開著時點元件裡另有自己動作的零件(BL-214 同族;item-anatomy.spec.md「suffix 可以塞什麼」Inline Action 列):Popover 關、零件動作剛好一次、宿主不跟著做。

@@ -971,6 +971,15 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   }
   {
     const run = loadYaml(source).jobs['verify-browser-nested-dismiss'].steps.map((s) => s.run ?? '').join('\n')
+    // 2026-12-29:每片拆 a、b 兩格(五支同一格時跑滿 25 分被切掉)。少一支 = 那一支在 CI 上沒人跑,兩格都跑 = 同一片跑兩次,少帶 if = 兩格又變一樣久
+    const nested = loadYaml(source).jobs['verify-browser-nested-dismiss']
+    assert.deepEqual(nested.strategy.matrix.part, ['a', 'b'], 'verify-browser-nested-dismiss 每片兩格(part a / b)')
+    const gatesOf = (step) => [...(step.run ?? '').matchAll(/^\s*(?:node scripts\/gates\/browser\/([\w-]+)-invariant\.mjs|npm run test:([\w-]+)) .*--shard="\$SHARD"/gm)].map((m) => m[1] ?? m[2])
+    assert.deepEqual(nested.steps.filter((s) => /--shard=/.test(s.run ?? '')).map((s) => [s.if, s.env?.SHARD, gatesOf(s)]), [
+      ["matrix.part == 'a'", '${{ matrix.shard }}', ['overlay-nested-dismiss', 'overlay-cover-anchor', 'overlay-follow-anchor']],
+      ["matrix.part == 'b'", '${{ matrix.shard }}', ['calendar-outside-dismiss', 'inner-click-outside-dismiss', 'data-table-click-outside', 'data-table-panel-reset-clear']],
+    ], 'verify-browser-nested-dismiss:哪一支在哪一格跑')
+    assert.deepEqual(nested.steps.filter((s) => s.run && !s.if).map((s) => s.run.trim()), ['npm run --silent setup:dependencies', CHROMIUM_INSTALL_RUN], 'verify-browser-nested-dismiss:兩格共用的步驟只有安裝依賴與 Chromium')
     for (const alias of ['test:overlay-cover-anchor', 'test:overlay-follow-anchor']) {
       assert.match(run, new RegExp(`npm run ${alias} -- --shard="\\$SHARD"`), `${alias} 在分片 matrix 裡必須帶 --shard(閘自己只在第 0 格跑;不帶 = 每格都跑同一趟)`)
     }
