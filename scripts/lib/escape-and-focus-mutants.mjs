@@ -1541,10 +1541,17 @@ export const MUTANTS = [
   },
   {
     id: 'readonly-edit-stop-lost',
-    what: '連結、選人停著時從唯讀換成編輯,焦點沒有跟到編輯的停點,掉到 body(修前)',
+    what: '選人(有值)、日期區間停著時從唯讀換成編輯,焦點沒有跟到編輯的停點,掉到 body(修前)',
     file: 'components/Field/field-context.ts',
     expectRed: ['F-locked-value-swap'],
     apply: (src) => replaceOnce(src, /mode === 'edit' \? to\.current : /, ''),
+  },
+  {
+    id: 'readonly-edit-same-id-lost',
+    what: '唯讀的停點換成編輯的停點(同一個 id)時焦點沒有交過去:數字、單選、多選、日期、時間、連結都掉到 body(修前)',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['F-locked-value-swap'],
+    apply: (src) => replaceOnce(src, /if \(follows && document\.activeElement === document\.body\) /, 'if (follows) void '),
   },
   {
     id: 'readonly-person-stop-lost',

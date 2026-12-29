@@ -160,7 +160,7 @@ const Switch = React.forwardRef<
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
     const generatedId = React.useId()
     const identity = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
-    const inputId = identity.id ?? generatedId
+    const inputId = identity.id
 
     const stateAria = fieldStateAria(fieldCtx)
 

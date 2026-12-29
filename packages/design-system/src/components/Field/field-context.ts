@@ -615,7 +615,7 @@ export function useFieldFillHeight(active: boolean = true): void {
 export function useFieldControlIdentity(
   own: { id?: string; ariaLabel?: string; ariaLabelledBy?: string },
   claims: boolean = true,
-): { id: string | undefined; labelledBy: string | undefined; inputLabelledBy: string | undefined } {
+): { id: string; labelledBy: string | undefined; inputLabelledBy: string | undefined } {
   const ctx = React.useContext(FieldContext)
   const layer = useFieldInnerLayer()
   const fallbackId = React.useId()
@@ -629,7 +629,9 @@ export function useFieldControlIdentity(
   useLayoutEffect(() => (ownId ? registerOwn?.(ownId) : undefined), [registerOwn, ownId])
   const settle = ownId || (claim && taken) ? field?.settleControlId : undefined
   useLayoutEffect(() => settle?.())
-  const id = own.id ?? (field ? (claim && taken ? fallbackId : field.id) : undefined)
+  const id = own.id ?? (field && !(claim && taken) ? field.id : fallbackId)
+  // 停在唯讀的停點時換成編輯,外殼整個換掉:焦點交給同一個 id 的新停點,不掉到 body。要在舊的還在畫面上時看,所以在 render 裡讀
+  const follows = typeof document === 'object' && document.activeElement?.id === id && document.activeElement.ariaReadOnly
   const labelledBy = own.ariaLabelledBy ?? (own.ariaLabel ? undefined : ctx?.labelId)
   // `aria-labelledby` 比原生標籤優先,接了就蓋掉它 → 掛上後看元素自己有沒有標籤(沒有才接;不是原生表單元素的沒有 `labels`)
   const [ownLabel, setOwnLabel] = React.useState(false)
@@ -637,7 +639,8 @@ export function useFieldControlIdentity(
   const fieldLabelId = field && !layer && !named && labelledBy === field.labelId ? labelledBy : undefined
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 每次重繪都看:標籤是 DOM 上的事,出現或拿掉時 id 不變;只寫 true / false,同值不再重繪(2026-12-24 新增)
   useLayoutEffect(() => {
-    if (!id || !fieldLabelId) return
+    if (follows && document.activeElement === document.body) document.getElementById(id)?.focus({ preventScroll: true })
+    if (!fieldLabelId) return
     const labels = (document.getElementById(id) as HTMLInputElement | null)?.labels
     setOwnLabel(!!labels && Array.from(labels).some((label) => label.id !== fieldLabelId))
   })

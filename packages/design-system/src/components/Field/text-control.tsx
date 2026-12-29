@@ -115,8 +115,7 @@ export function useTextControl<E extends TextElement>({
     /** 放在使用端 `{...props}` 前面 */
     before: {
       ref: setRef,
-      // 開了計數又沒有 id(單獨用、使用端沒給)時,計數 hook 自動給一個(播報以 id 找輸入元素);其餘 = inputId
-      id: charCount.controlId,
+      id: inputId,
       'aria-labelledby': inputLabelledBy,
       value: resolved,
       // 上限:預設交給原生(打到上限擋住);可以超打時不交給原生,超過由 overLimit 報錯
