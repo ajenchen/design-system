@@ -1501,7 +1501,7 @@ export const MUTANTS = [
     id: 'truncated-tag-locked-by-tag',
     what: '單選的標籤只有編輯時由欄位出,唯讀、停用由標籤自己出',
     file: 'components/Select/select.tsx',
-    expectRed: ['T-truncated-tag'],
+    expectRed: ['T-truncated-tag', 'T-truncated-stops'],
     apply: (src) => replaceOnce(src, /\(value \? label! : whenDisabled \?\? null\)/, '(value ? (selectedItemRenderer ? label! : null) : whenDisabled ?? null)'),
   },
   {
