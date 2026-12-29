@@ -29859,6 +29859,72 @@
           "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"governance-control-plane","jobName":"Governance control plane(套件測試 + provider-neutral 殘留)","step":"Slow static gates that used to run only nightly"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(0/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(1/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(3/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-browser-interaction","jobName":"Verify browser(component + interaction gates) (b)","step":"AppShell, menu keyboard, disabled reason, calendar header and pagination invariants (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (0/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (1/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (2/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (3/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (4/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (5/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable","jobName":"Verify browser(DataTable pixel gates) (a)","step":"DataTable pixel invariants (browser)"},{"job":"verify-browser-cursor","jobName":"Verify browser(docs race + virtual cursor + devmode) (b)","step":"Devmode gate (browser)"},{"job":"verify-browser-sweeps","jobName":"Verify browser(DS-wide story sweeps) (b)","step":"BulkActionBar overflow collapse (browser, DS source harness)"},{"job":"verify-browser-escape-focus-control","jobName":"Verify browser(escape and focus contract control group) (1/20)","step":"Escape and focus contract — control group (browser)"},{"job":"verify-browser-escape-focus-control","jobName":"Verify browser(escape and focus contract control group) (16/20)","step":"Escape and focus contract — control group (browser)"},{"job":"verify-browser-escape-focus-control","jobName":"Verify browser(escape and focus contract control group) (18/20)","step":"Escape and focus contract — control group (browser)"},{"job":"verify-browser-field-dialog-steps","jobName":"Verify browser(field, dialog and steps gates + changed-component visual audit) (c)","step":"Radio group and dialog coexistence invariants (browser)"},{"job":"verify-browser-nested-dismiss","jobName":"Verify browser(overlay nested dismiss) (1/10)","step":"Nested overlay dismiss + spreadsheet click-outside (browser)"},{"job":"verify-browser-range-latest","jobName":"Verify browser(range-latest dependencies) (normal)","step":"Source-harness gates on range-latest dependencies (browser)"},{"job":"verify-browser-range-latest","jobName":"Verify browser(range-latest dependencies) (strict)","step":"Source-harness gates on range-latest dependencies (browser)"},{"job":"verify-browser-searchable-fields","jobName":"Verify browser(searchable field keys + tag overflow room) (c)","step":"PeoplePicker sole person = single field, no remove x on hover (browser)"},{"job":"verify-browser-searchable-fields","jobName":"Verify browser(searchable field keys + tag overflow room) (d)","step":"PeoplePicker sole person control groups 2/4 (browser)"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (a)","step":"Registered test scripts nothing was running"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (b)","step":"Focus and drag invariants (static)"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (c)","step":"Governance records, public surface and release notes invariants (static)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
         }
       }
+    },
+    {
+      "id": "168-mp-next58",
+      "at": "2026-12-29T02:23:37.001Z",
+      "version": "0.1.0-beta.168",
+      "head": "9e1caf6aff5e72fe80c4b1a45f39ebfccf7e4216",
+      "covers": [
+        "cca80c39180fe91e34d1980d453c4528d6927393"
+      ],
+      "packages": [
+        {
+          "name": "bugs168",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"from":"draft"},
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "兩條疊合線合回一條,必修數分散在各包自己的複查報告,沒有逐份彙總",
+          "returns": 0,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        }
+      ],
+      "unmeasured": {
+        "transcript": "兩條線的工作分在很多個對話,這一次合回沒有把它們的花費彙總起來"
+      },
+      "coordinator": null,
+      "coordinatorAgents": [],
+      "skills": [],
+      "contextCost": null,
+      "ciCost": {
+        "after": null,
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next57"
+        },
+        "local": null,
+        "unmeasured": [
+          "合回後(run 52304532265):讀不到 run 52304532265(HTTP 403)",
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "52304532265",
+        "firstReadback": "failure",
+        "rounds": null,
+        "roundsRead": {
+          "state": "unmeasured",
+          "rounds": null,
+          "green": false,
+          "runs": [],
+          "reason": "編號 52304532265 在 GitHub 的輪與 job 兩邊都讀不到(過期、沒有權限或記錯)"
+        },
+        "head": "c726ac2128a266f4e747684d222336bdcab11427",
+        "firstFailures": {
+          "state": "unmeasured",
+          "reason": "讀不到 run 52304532265(HTTP 403;過期或沒有權限)"
+        }
+      }
     }
   ],
   "alignments": [
@@ -33995,6 +34061,19 @@
           "returns": {"count":0},
           "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
           "at": "2026-12-28T15:58:57.132Z"
+        },
+        {
+          "pkg": "bugs168v",
+          "goals": {"G1":"不適用","G2":"滿足","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"滿足","G13":"不適用","G14":"不適用","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"並存對話框疊兩個時,下面那個整塊變暗(對話框規格)","shown":"看過:成品頁第 66 件(從「新增專案」再打開「選負責人」),附 0.1.0-beta.167 與現在兩張圖","quote":"可以","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「(並存疊並存也一樣【AI 推導 2026-12-28】」;成品頁留言 2026-12-28T13:57:17Z(第 66 件標題,thread f82a7e11,整則)"},{"decision":"並存對話框疊兩個時,下面那個整塊變暗(層級表那一列)","shown":"看過:成品頁第 66 件的同一件事,寫在層級表第 4 列","quote":"可以","ref":"packages/design-system/src/tokens/elevation/elevation.spec.md 「(疊兩個時,下面那個自己鋪遮罩色變暗【AI 推導 2026-12-28】」;成品頁留言 2026-12-28T13:57:17Z(第 66 件標題,thread f82a7e11,整則)"},{"decision":"變暗那一層畫在下面那個本體的最上面","shown":"看不到:只寫清楚由哪一層畫,畫面就是下面那個整塊變暗那一件","ref":"packages/design-system/src/tokens/elevation/elevation.spec.md 「最後畫,蓋過本體裡的一切;第 4 列)【AI 推導 2026-12-28】」"},{"decision":"側板或一般對話框開著時再打開並存對話框,照一般對話框開在最上面","shown":"看過:成品頁第 67 件(「編輯議題」側板按「新增客戶」),附 0.1.0-beta.167 與現在兩張圖","quote":"可以","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「只關它自己,`portalContainer` 不看【AI 推導 2026-12-28】」;成品頁留言 2026-12-28T13:57:38Z(第 67 件「現在」圖,thread 3a0567fe,整則)"},{"decision":"並存對話框疊兩個時,按暗掉的地方只關上面那個","shown":"看過:成品頁第 71 件(疊了兩個,按暗掉的地方):以前兩個一起關","quote":"都沒問題","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「按遮罩只關上面那一層(本檔「疊層」)」;成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"decision":"並存對話框開著時按 AI 助理或入口鈕,不算點外面","shown":"看過:成品頁第 73 件(按 AI 助理,或按打開它的那顆按鈕):以前會跟著關掉","quote":"都沒問題","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「兩個都跑,產品的先;常駐區照樣不算框外【AI 推導 2026-12-28】」;成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"decision":"並存對話框開著時,頁面新換上的那一塊按不到","shown":"看過:成品頁第 74 件(後面的頁面換了內容,例如上面多出一條橫幅)","quote":"都沒問題","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「新的那一塊佔版面,跟著停用【AI 推導 2026-12-28】」;成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"decision":"並存對話框上再打開的確認框、下拉,底下重畫時照常能按","shown":"看過:成品頁第 75 件(打開確認框或下拉選單時,後面剛好更新)","quote":"都沒問題","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「比它晚打開的浮層(確認框、下拉、側板)不管掛在哪裡都照常能用」;成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"decision":"從小面板或另一個對話框裡打開的並存對話框,按外面收起後焦點回到打開它的那一顆","shown":"看過:成品頁第 100 件(小面板裡打開的對話框按暗處,只關對話框、小面板留著,焦點回「另存成檢視」)","quote":"可以","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「只有打開它的那一顆在另一個還開著的對話框或小面板裡時才還(本檔「疊層」)【AI 推導 2026-12-28】」;成品頁留言 2026-12-28T16:52:07Z(comment d3f0ba93-8448-4f9e-b908-7ea6d9656c3e,整則;留在第 100 件「現在」那格)"},{"pkg":"bugs168s","decision":"頁面忙的時候,浮層裡的內容照樣捲得動(捲動區自己一層)","shown":"看過:成品頁第 96 件(1 倍螢幕,7 處顏色差一點點),補量的 1.25 倍是第 97 件:導覽卡的圖示邊緣 16 點、最多 20 階。第 96 件答「都可以」(成品頁留言 2026-12-28T16:46:05Z,comment 4bf2aeec-eb8a-4fbb-a7a6-2b0aebd23616,整則)","quote":"可以","ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md 「**頁面忙的時候照樣捲得動**【AI 推導 2026-12-28,依同機實測】」;成品頁留言 2026-12-28T16:48:47Z(comment 6807b362-25a6-4356-a621-918a7b5c09ad,整則;留在第 97 件標題)"},{"decision":"底下已有掛在頁面最外層的並存對話框時,上面這一個也掛最外層","shown":"還沒:以前上面那個被蓋住,按 Esc、點旁邊都沒反應;兩個對話框掛的地方不同才碰得到","item":"BL-1450","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「`portalContainer` 不看【AI 推導 2026-12-28】—— 那個容器在頁面裡」"},{"decision":"常駐區中途才傳或中途不傳,打到一半的字留著","shown":"還沒:以前打到一半的字會不見;產品把常駐區寫成「面板開著才傳」才碰得到,規格寫明要一直傳","item":"BL-1450","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「傳了又變成沒傳 → 字留著,當作沒有東西要保留【AI 推導 2026-12-28】」"},{"decision":"點旁邊問「要放棄修改?」、選留下來,焦點回到剛才在寫的那一欄","shown":"還沒:以前焦點停在對話框外框,要再點一次那一欄才能接著打","item":"BL-1450","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「回到正在填的那一格,接著打【AI 推導 2026-12-28,同本節「回到打開它的那個元素」」"},{"decision":"按標籤或附件的 × 後先問、選取消,焦點留在原本那顆 ×","shown":"還沒:以前鍵盤位置已經跑到下一顆 ×,再按一次會刪到別的;0.1.0-beta.167 也這樣","item":"BL-1450","ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md 「按了 × 而那一項還在(產品先問、按了「取消」,或不讓刪)→ 焦點留在原本那顆 ×【AI 推導】」"}],
+          "consumerImpact": {"files":1,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給 token 數字,這是估計;90 分鐘是派工寫的第一件期限"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-29T02:26:36.269Z"
         },
         {
           "pkg": "bulkbar",
