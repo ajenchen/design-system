@@ -72,7 +72,7 @@ export const CALENDAR_CELL_MIN_HEIGHT_PX =
 
 /**
  * 窄寬度門檻:**欄寬**(一個日期格的外框寬,含它自己的右格線)≤ 這個值就是「窄」—— 星期縮一字(`Intl` `weekday: 'narrow'`)、
- * 1 號只顯示「1」(calendar.spec.md「窄寬度」【Q8(定)、總帳更正 #8】)。1 號與有時段的事件更早開始縮,見 `calendarMonthDayMinPx` 與下一個常數。
+ * 1 號只顯示「1」(calendar.spec.md「窄寬度」【Q8(定)、總帳更正 #8】)。週檢視放不下「星期 + 日期框」時也縮(`calendarWeekdayMinPx`)。1 號與有時段的事件更早開始縮,見 `calendarMonthDayMinPx` 與下一個常數。
  * 值 60【AI 推導,實量後回報 user】:起點取 FullCalendar 的 micro 門檻(欄寬 ≤ 60 拿掉時間、星期縮一字、只顯示「+N」;
  * `dayMicroWidth = 60` 與 `cellIsMicro = measuredColWidth <= dayMicroWidth`,
  * <https://github.com/fullcalendar/fullcalendar/blob/main/packages/preact/src/daygrid/components/DayGridLayoutNormal.tsx#L78>)。

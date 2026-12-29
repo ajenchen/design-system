@@ -123,7 +123,7 @@
  *         NW 窄寬度(展示「窄視窗(分割畫面)」:行事曆頁在 500 寬的模擬瀏覽器裡、貼邊不加框):NW1 視窗 500 時星期照寫、1 號「1」、讀屏名稱照舊;NW2 掃 40 個欄寬(51–90),
  *           每個寬度連看 6 幀狀態不變、星期一字 ⇔ 欄寬 ≤ 60、1 號寫月份 ⇔ 放得下畫面上最寬的那個 1 號,各只切一次;
  *           NW4-月 / NW4-週(firstDay 區塊)視窗 500 / 516 / 640 / 768 × 兩種密度 :1 號的日期框一行、字在框的內距裡、框在格子裡;
- *           NW5(firstDay 區塊)英文週檢視、瀏覽器字級 16 / 20、欄寬 57–80:表頭的星期與日期框不超出那一欄,≤ 60 與放不下時星期縮成一個字、最寬時寫三個字(BL-1490);NW3 掛載當下祖先在縮放(Dialog / Popover 開場 zoom-in-95):
+ *           NW5(firstDay 區塊)英文週檢視、瀏覽器字級 16 / 20、欄寬 57–80:表頭的星期與日期框不超出那一欄,≤ 60 與放不下時星期縮成一個字、最寬時寫三個字;頁面開著時只調字級、不動寬度也當場重算(BL-1490);NW3 掛載當下祖先在縮放(Dialog / Popover 開場 zoom-in-95):
  *           欄寬 62 在 scale(0.95) 下重新掛載(Storybook forceRemount),拿掉縮放後必須是寬版 —— 先量前提(真的重新掛載、掛載時比例 0.95、
  *           日期格畫面寬 ≤ 60),前提不成立 = 儀器失效。斷點看的是版面上的欄寬,不是畫面上被縮放後的寬。
  *         ML「+N」與當天清單(設計規格「狀態行為:「+N」清單開著」,年度使用者大會 7/22;calendar.spec.md「每格筆數與「+N」」「「+N」清單浮層」「焦點框」;
@@ -490,6 +490,8 @@ const MOUNT_SCALE_COL = NARROW_MAX + 2
 const ROOT_FONT = { px: 20, row: 30, press: 157, sweep: [73, 90, 106, 107, 125, 140, 141, 157, 174, 175, 208, 209, 230, 242, 243, 276, 277] }
 /** NW5 掃的欄寬:窄的門檻 60 前後、字級 20 時放不下的那一段(到約 65)、放得下的 */
 const WEEK_HEAD_COLS = [57, 60, 61, 63, 65, 67, 80]
+/** NW5 開著調字級時的欄寬:字級 16 放得下三個字、20 放不下 */
+const LIVE_FONT_COL = 63
 /** S5 的情境:把根節點壓到這個高度,週列一定落在最小高(工具列 + 星期列 + 5 × 61 遠大於它) */
 // @value-role: fixture — S5 情境把根節點壓到的高度(要讓週列一定落在最小高),是造情境的輸入
 const SQUEEZE_PX = 240
@@ -1806,6 +1808,21 @@ async function weekHeadFits(mutate) {
     if (sweep[0].words[0] !== 1 || sweep.at(-1).words[0] !== 3) bad.push(`字級 ${px}:欄寬 ${sweep[0].target} 星期 ${sweep[0].words} 個字、${sweep.at(-1).target} ${sweep.at(-1).words} 個字`)
     seen.push(`字級 ${px} 從 ${sweep.find((w) => w.words[0] === 3)?.target ?? '-'} 起寫三個字`)
   }
+  // 頁面開著時只調字級、不動寬度(瀏覽器的字級設定當場生效):一樣要重算
+  if (!(await openCalendarView(STORY.timeText, { label: '週檢視表頭 開著調字級', args: 'language:en-US;week:!true', mutate }))) return
+  const live = await page.evaluate(async ({ col, px }) => {
+    const g = document.querySelector('[role="grid"]'), root = g.parentElement, heads = () => [...g.querySelectorAll('[role="columnheader"]')]
+    const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => requestAnimationFrame(() => r())) }
+    const read = () => ({ width: root.getBoundingClientRect().width, col: heads()[0].getBoundingClientRect().width, words: [...new Set(heads().map((h) => h.firstElementChild.textContent.length))],
+      over: Math.max(...heads().map((h) => { const c = h.getBoundingClientRect(); return Math.max(c.left - h.firstElementChild.getBoundingClientRect().left, h.lastElementChild.getBoundingClientRect().right - c.right) })) })
+    for (let turn = 0; turn < 2; turn++) { root.style.width = `${root.getBoundingClientRect().width + 7 * (col - heads()[0].getBoundingClientRect().width)}px`; await settle() }
+    const before = read()
+    document.documentElement.style.fontSize = `${px}px`; await settle()
+    return { before, after: read() }
+  }, { col: LIVE_FONT_COL, px: ROOT_FONT.px })
+  if (live.before.width !== live.after.width || live.before.words.join() !== '3' || live.after.col <= 60) { instrumentFails.push({ cell: 'NW5', detail: `開著調字級:情境沒造成 ${JSON.stringify(live)}` }); return }
+  if (live.after.over > 0.5 || live.after.words.join() !== '1') bad.push(`開著從 16 調到 ${ROOT_FONT.px}、寬度不動(欄寬 ${live.after.col.toFixed(1)}):超出 ${live.after.over.toFixed(1)}、星期 ${live.after.words.join('/')} 個字`)
+  else seen.push(`開著調到 ${ROOT_FONT.px} 當場縮成一個字`)
   check('NW5', bad.length === 0, `${bad.slice(0, 4).join(';') || seen.join('、')}(規格:星期與日期框不超出那一欄;放不下時星期縮成一個字)`)
 }
 

@@ -166,8 +166,9 @@ export function TimeGridView(props: TimeGridViewProps) {
       const outer = layoutBorderBox(cell).width
       if (outer === 0) return // 整塊藏著:留著原本的(同 calendar-month-measure.ts)
       const inner = outer - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth)
+      const head = body.closest('[role="grid"]')!.querySelector('[role="columnheader"]')!
       // 表頭日期框多高(瀏覽器字級調大時跟著變高):星期縮不縮成一個字要用
-      const box = layoutBorderBox(body.closest('[role="grid"]')!.querySelector('[role="columnheader"] > :last-child')!).height
+      const box = layoutBorderBox(head.lastElementChild!).height
       setColumn((prev) => (prev?.inner === inner && prev.outer === outer && prev.box === box ? prev : { inner, outer, box }))
       setFont(calendarFontOf(cell)) // canvas 量字用同一個字型
     }
@@ -175,6 +176,8 @@ export function TimeGridView(props: TimeGridViewProps) {
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(() => flushSync(measure))
     observer.observe(body)
+    // 開著時只調瀏覽器字級:body 的寬不變,變的是表頭那一列的高。看整列、不看某一格 —— 格子以日期當 key,換週就重建
+    observer.observe(body.closest('[role="grid"]')!.querySelector('[role="columnheader"]')!.parentElement!)
     return () => observer.disconnect()
   }, [days.length])
   const narrow = column !== null && column.outer <= CALENDAR_NARROW_COLUMN_MAX_PX
