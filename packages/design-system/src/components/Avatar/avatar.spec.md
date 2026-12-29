@@ -249,7 +249,7 @@ Avatar `badgeCount` 內部消費 DS `<Badge variant="critical" max={99}>`,加上
 
 機制 `avatar.tsx` `AVATAR_STACK_PREV_DISMISS_CLASS`:由結構決定,跟 × 顯示的條件成對;平常不加這一層,沒滑過時畫面不變。檢查 `scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs` 的 gap 各列。
 
-狀態圓點與計數徽章疊在一起時也會蓋到右邊那一項(圓點約 2–3px、徽章凸 4px),但 DS 沒有把帶圓點或徽章的頭像疊在一起的用法(堆疊只給 PeoplePicker,不傳這兩個),所以沒有做;哪天要疊,照這一段的做法讓右邊那一項挖同一個形狀。
+狀態圓點與計數徽章疊在一起時也會蓋到右邊那一項(圓點約 2–3px、徽章凸 4px),但 DS 沒有把帶圓點或徽章的頭像疊在一起的用法(現有的堆疊都不傳這兩個),所以沒有做;哪天要疊,照這一段的做法讓右邊那一項挖同一個形狀。
 
 **為什麼固定 `critical`**(深橘底白字,`../Badge/badge.spec.md`「層級（Variant）」):頭像上的計數就是「待處理未讀」,用最醒目的那一級(我們的做法)。只有這一級、不開 prop:縫要從圓上挖,只有元件內建的計數做得到;自己疊一顆 `<Badge>` 沒有縫,不要這樣做。
 

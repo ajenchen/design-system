@@ -43,7 +43,7 @@ benchmark:
 **退出 edit 態(focus 分流)**:
 - **滑鼠 blur**(點外面)→ `commit`(草稿有變更才觸發 `onCommit`),**焦點刻意不送回**——回到純 view,不搶焦;點的是別的欄位時,輸入框等焦點落到那一欄才換回 view(`../../lib/focus-landing.ts`;失焦當下就換,放在 Dialog 裡焦點會落到對話框外框)
 - **編輯中外面換了值**(產品晚存完、別人改了)【AI 推導 2026-12-26】:還沒改 → 編輯的內容跟著換,離開不提交;正在改 → 留著使用者打的,離開提交打完的那一份
-- **編輯中變成不能改**(`editable` 變 `false`)【AI 推導 2026-12-28】:放棄草稿、回到檢視,不提交(同 `../Field/field-controls.spec.md`「Mode — 表單三態」);同一刻整欄被拿掉也不提交(行事曆事件詳情的「標題」與空的「說明」)。閘 `scripts/gates/browser/datepicker-typeable-open.mjs` H-lock-inline
+- **編輯中變成不能改**(`editable` 變 `false`)【AI 推導 2026-12-28】:放棄草稿、回到檢視,不提交(同 `../Field/field-controls.spec.md`「Mode — 表單三態」);同一刻整欄被拿掉時,它來不及知道變了,照下一條以草稿提交 → 使用端在 `onCommit` 先看這一筆現在還能不能改,不能就不存(例:行事曆事件詳情的「標題」與空的「說明」,`../Calendar/calendar-detail-state.ts` `handleDetailChange`)。閘 `scripts/gates/browser/datepicker-typeable-open.mjs` H-lock-inline
 - **宿主卸載時仍在編輯 = 以草稿提交**【AI 推導】:Popover / Dialog / 詳情面板整棵被移走(即時同步把這一筆移走),或由程式關閉(產品自己的快捷鍵),都照「滑鼠 blur」結算;已按 Esc 取消、或已經結算過的不再提交。被拿掉的輸入框不發 blur,所以由 InlineEdit 在卸載時自己結算(來源 `../Calendar/calendar.spec.md`「點外面」;閘 `inline-edit.stories.tsx`「浮層卸載時提交草稿」,CI 由 `scripts/gates/browser/story-demo-focus-invariant.mjs` 跑)
 - **Enter**(鍵盤,單行;多行見 `multiline`)→ `commit`,**焦點送回 view 按鈕** + focus-visible 顯藍框(鍵盤焦點不遺失)
 - **Esc**(鍵盤)→ `cancel`(放棄草稿還原 view 態,不 commit),焦點同送回 view 按鈕。**編輯中是焦點所在控件自己的一層**:放在 Dialog / Sheet / Popover 裡第一下 Esc 只取消編輯、浮層不關,第二下才關(規則與出處 `ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」)
