@@ -873,8 +873,8 @@ function FourRegionShell({ frameWidth, agent }: { frameWidth?: number; agent?: (
   if (!frameWidth) return shell
   return (
     <div className="flex h-dvh flex-col p-[var(--layout-space-loose)]">
-      {/* 畫布左右各 1px 邊框:外框寬 = frameWidth + 2,畫布(= 這個瀏覽器視窗)剛好 frameWidth */}
-      <div className="flex min-h-0 flex-1 flex-col" style={{ width: frameWidth + 2 }}>
+      {/* 畫布左右各 1px 邊框:外框寬 = frameWidth + 2,畫布(= 這個瀏覽器視窗)剛好 frameWidth;真的視窗更窄時跟著縮,不把整頁撐寬 */}
+      <div className="flex min-h-0 max-w-full flex-1 flex-col" style={{ width: frameWidth + 2 }}>
         <SimulatedBrowser url={`/${activeId}`} height="fill" canvasRef={setCanvas} toolbarRef={toolbarRef}>
           {shell}
         </SimulatedBrowser>
@@ -1086,8 +1086,8 @@ function CoexistShell({ frameWidth, openIssueId, asideIssueId, appBar, agent }: 
   )
   return (
     <div className="flex h-dvh flex-col p-[var(--layout-space-loose)]">
-      {/* 畫布左右各 1px 邊框:外框寬 = frameWidth + 2(同 FourRegionShell);沒給 = 撐滿 story */}
-      <div className="flex min-h-0 flex-1 flex-col" style={frameWidth ? { width: frameWidth + 2 } : undefined}>
+      {/* 畫布左右各 1px 邊框:外框寬 = frameWidth + 2,真的視窗更窄時跟著縮(同 FourRegionShell);沒給 = 撐滿 story */}
+      <div className="flex min-h-0 max-w-full flex-1 flex-col" style={frameWidth ? { width: frameWidth + 2 } : undefined}>
         <SimulatedBrowser url={openIssue ? `/issues/${openIssue.id}` : `/${activeId}`} height="fill" canvasRef={setCanvas} toolbarRef={toolbarRef}>
           {appBar && <SkipToMain />}
           {startBar ? (
