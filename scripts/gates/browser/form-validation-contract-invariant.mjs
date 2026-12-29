@@ -196,6 +196,7 @@ import {
   compileDsCss,
   dsSourceDir,
   mountHarness,
+  onlyNotRunning,
   replaceOnce,
   resolveSourceRoot,
 } from '../../lib/ds-source-harness.mjs'
@@ -2899,8 +2900,9 @@ try {
     const covered = new Set()
     const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : MUTANTS)
       .filter((m) => !SHARD || MUTANTS.indexOf(m) % SHARD.n === SHARD.k)
+    const notHere = onlyNotRunning({ only: ONLY, ids: MUTANTS.map((m) => m.id), shard: SHARD, shardOf: (id) => MUTANTS.findIndex((m) => m.id === id) % SHARD.n })
+    if (notHere) throw new InstrumentError(notHere)
     if (!RUN.length) throw new InstrumentError(`這一片沒有任何突變可跑(${process.argv.slice(2).join(' ')})—— 不得讀成通過`)
-    if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
     // 每一趟彼此獨立:基準與突變排進同一個佇列,分 LANES 條 lane 並行跑(第一條 lane 沿用上面那個分頁),結果依佇列的順序回報
     const queue = [...(!SHARD || SHARD.k === 0 ? [null] : []), ...RUN]
     const results = new Array(queue.length)

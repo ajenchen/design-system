@@ -165,6 +165,7 @@ import {
   makeDriver,
   mountHarness,
   mutantFor,
+  onlyNotRunning,
   radixOverlayVersions,
   replaceOnce,
   resolveSourceRoot,
@@ -2961,6 +2962,9 @@ const OPEN_HERE = !OPEN_SHARD || OPEN_SHARD.k < OPEN_SHARD.n
 if (!OPEN_HERE) console.log(`· overlay-nested-dismiss 剛打開就按 Esc:分片 ${SHARD.k}/${SHARD.n} 不跑這一段(${OPEN_MUTANTS.length} 個突變只分在第 0–${OPEN_SHARD.n - 1} 片)`)
 if (!ONLY && !VERSION_DEPENDENT && OPEN_HERE && await runSourceRows({ name: 'overlay-nested-dismiss 剛打開就按 Esc', harness: OPEN_HARNESS, rows: OPEN_ROWS, mutants: OPEN_MUTANTS, selftest: SELFTEST, shard: OPEN_SHARD, secs: OPEN_SECS, sample: FULL ? undefined : OPEN_SAMPLE, ahead: BODY?.secs, launch: openLaunch })) process.exitCode = 1
 
+// 指名的突變分在別片時照樣紅(要排在下面「這一片不跑」的前面,不然會以 0 結束)
+const NOT_HERE = SELFTEST ? onlyNotRunning({ only: ONLY, ids: MUTANTS.map((m) => m.id), shard: BODY && SHARD, shardOf: (id) => BODY.of.get(MUTANTS.find((m) => m.id === id)) }) : null
+if (NOT_HERE) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${NOT_HERE} —— 不是產品裁決,但這一趟不能算通過`); process.exit(1) }
 if (BODY && !BODY.secs[SHARD.k]) {
   console.log(`· overlay-nested-dismiss 點外關閉:分片 ${SHARD.k}/${SHARD.n} 不跑這一段(${MUTANTS.length} 個突變集中在 ${BODY.secs.filter(Boolean).length} 片)`)
   process.exit(process.exitCode ?? 0)
@@ -2995,7 +2999,6 @@ try {
       .filter((m) => !BODY || BODY.of.get(m) === SHARD.k)
     // 第 0 片有基準與靜態覆蓋要跑,可以一個突變都不分到
     if (!RUN.length && SHARD?.k !== 0) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
-    if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
     // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)
     const envs = [...new Set(RUN.map((m) => m.env).filter(Boolean))]
     // 每一趟彼此獨立:基準、環境基準、突變排進同一個佇列,分 LANES 條 lane 並行跑(第一條沿用上面那個分頁),再照佇列的順序回報。

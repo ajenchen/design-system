@@ -39,6 +39,21 @@ export function shardFromArgs(argv = process.argv) {
   return { k, n }
 }
 
+/**
+ * `--only=` 指名的突變,這一趟有哪幾個跑不到、為什麼;都跑得到(或沒給)= null。兩種原因分開講:名單裡沒有(打錯字)、名單裡有但分在別片。
+ * @param {{ only: string[] | null, ids: string[], shard?: { k: number, n: number } | null, shardOf?: (id: string) => number | undefined }} o `shardOf` = 它分在第幾片;undefined = 這一趟的名單沒有它
+ */
+export function onlyNotRunning({ only, ids, shard = null, shardOf = () => undefined }) {
+  if (!only) return null
+  const missing = only.filter((id) => !ids.includes(id))
+  const elsewhere = shard ? only.filter((id) => ids.includes(id) && shardOf(id) !== shard.k) : []
+  const where = (id) => { const k = shardOf(id); return k == null ? `${id} 不在這一趟要跑的名單裡` : `${id} 在第 ${k}/${shard.n} 片(改用 --shard=${k}/${shard.n})` }
+  return [
+    missing.length ? `--only 指名的突變不存在:${missing.join(', ')}` : '',
+    elsewhere.length ? `--only 指名的突變不在第 ${shard.k}/${shard.n} 片:${elsewhere.map(where).join('、')}` : '',
+  ].filter(Boolean).join(';') || null
+}
+
 /** 等證據的天花板(不是「已發生」的代理):超過就是儀器失效 */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限取 10000 毫秒」
 export const WAIT_CAP_MS = 10_000

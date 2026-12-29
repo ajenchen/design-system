@@ -37,6 +37,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { runViaSymlink } from '../../lib/direct-run.mjs'
+import { onlyNotRunning } from '../../lib/ds-source-harness.mjs'
 import {
   BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, SKIPPED_ENV_MARKER, STALE_BUILD_MARKER,
 } from '../../lib/launch-browser.mjs'
@@ -354,8 +355,25 @@ for (const [name, line, printable] of PRINT_CASES) {
   else { console.log(`✗ printSelftestLine:${name} —— exit=${r.status}、印出 ${JSON.stringify(r.stdout)}、例外 ${threw ? '有' : '無'}${leaks ? '(例外訊息本身含標記字樣)' : ''}${!threw && r.status !== 0 ? `\n   ${r.stderr.split('\n').filter(Boolean).slice(0, 6).join('\n   ')}` : ''}`); fail += 1 }
 }
 
+// --only 指名的突變這一片跑不到時,紅字要講對原因(BL-1493):打錯字、分在別片、不在這一趟的名單,各講各的;跑得到 = 不出聲
+const ONLY_CASES = [
+  ['沒給 --only', { only: null }, null],
+  ['不分片、名字對', { only: ['a'] }, null],
+  ['就在這一片', { only: ['a'], shard: { k: 0, n: 3 } }, null],
+  ['打錯字', { only: ['a', 'typo'] }, /^--only 指名的突變不存在:typo$/],
+  ['分在別片', { only: ['a', 'b'], shard: { k: 0, n: 3 } }, /^--only 指名的突變不在第 0\/3 片:b 在第 2\/3 片\(改用 --shard=2\/3\)$/],
+  ['打錯字加分在別片 → 兩句都講', { only: ['typo', 'b'], shard: { k: 0, n: 3 } }, /不存在:typo;.*b 在第 2\/3 片/],
+  ['名單裡有、這一趟沒排到', { only: ['c'], shard: { k: 0, n: 3 } }, /c 不在這一趟要跑的名單裡/],
+]
+for (const [name, given, want] of ONLY_CASES) {
+  const got = onlyNotRunning({ ids: ['a', 'b', 'c'], shardOf: (id) => ({ a: 0, b: 2 })[id], ...given })
+  const ok = want ? want.test(got ?? '') : got === null
+  if (!ok) fail += 1
+  console.log(`${ok ? '✓' : '✗'} onlyNotRunning:${name}${ok ? '' : ` —— 實得 ${JSON.stringify(got)}`}`)
+}
+
 rmSync(work, { recursive: true, force: true })
 console.log(fail
-  ? `\n✗ ${fail} / ${CASES.length + PRINT_CASES.length} 項不符${libArg ? `(lib = ${LIB})` : ''}`
-  : `\n✅ gate-selftest-meta PASS(${CASES.length} 格:缺前置 / 環境 / 必需瀏覽器 / 儀器失效 / 真紅 / 假綠 全對;printSelftestLine ${PRINT_CASES.length} 格)`)
+  ? `\n✗ ${fail} / ${CASES.length + PRINT_CASES.length + ONLY_CASES.length} 項不符${libArg ? `(lib = ${LIB})` : ''}`
+  : `\n✅ gate-selftest-meta PASS(${CASES.length} 格:缺前置 / 環境 / 必需瀏覽器 / 儀器失效 / 真紅 / 假綠 全對;printSelftestLine ${PRINT_CASES.length} 格;--only 說明 ${ONLY_CASES.length} 格)`)
 process.exit(fail ? 1 : 0)
