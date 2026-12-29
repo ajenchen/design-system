@@ -1506,6 +1506,13 @@ export const TicketTiles: Story = {
         locale={LOCALE}
         noun="工單"
         renderEventTile={(event) => <TicketTile event={event} />}
+        // 方塊的讀屏名稱只有標題與日期,編號在詳情裡看得到、讀得到;系統給的編號不能改
+        renderExtra={(event) => (
+          <Field>
+            <FieldLabel>工單編號</FieldLabel>
+            <InlineEdit value={(event.metadata as TicketMeta | undefined)?.key ?? ''} label="工單編號" editable={false} onCommit={() => {}} />
+          </Field>
+        )}
       />
     </div>
   ),
