@@ -9,8 +9,8 @@
  *   保證: 手勢捲 1.2 秒,第 0.3 秒把主執行緒卡住 600ms;卡住期間瀏覽器送出的畫面,看的那一塊跟前一張不一樣至少 MIN_MOVES 次(= 瀏覽器自己帶著走)。
  *         五格:佔版面的直捲軸、橫捲軸、浮動的直捲軸(Mac 預設;無頭瀏覽器不畫它的把手,塗一段色塊代替)、墊底的骨架(把列藏起來只看它)、沒有捲動時間軸的瀏覽器的骨架(拿掉 ScrollTimeline 再開表格)。
  *         卡住是自己造的,數次數不比毫秒,跟機器快慢無關。
- *         另外滾輪、觸控、鍵盤、拖把手、程式捲各捲一次,每一張畫面骨架都要跟內容對齊(差 ≤ MAX_OFF px);沒有捲動時間軸的瀏覽器也一樣。停著不捲、滑鼠移開時,或手指點一下沒有捲、離開後,頁面上不准留著捲動時間軸的動畫(按著時那一列被換掉、程式捲到別處、另一指按在表格外,放開後也一樣);沒有 scrollend 的瀏覽器(Safari 26.0、26.1)也一樣。
- *   紅: 位置由程式寫,主執行緒一忙就停在原地(0.1.0-beta.168 收這顆之前就是:0 次);`--selftest` 讓捲動時間軸不能用、沒有它的那一格藏掉跟著內容捲的那一條,五格都必須量到沒動;把帶著骨架的動畫拿掉,五種捲法都必須量到沒對齊;瀏覽器說有 scrollend 卻收不到時,停下來必須還留著動畫;手指離開改聽捲動盒、或分不出離開的是哪一指,放開後必須還留著。
+ *         另外滾輪、觸控、鍵盤、拖把手、程式捲各捲一次,每一張畫面骨架都要跟內容對齊(差 ≤ MAX_OFF px);沒有捲動時間軸的瀏覽器也一樣。停著不捲、滑鼠移開時,或手指點一下沒有捲、離開後,頁面上不准留著捲動時間軸的動畫(按著時那一列被換掉、程式捲到別處、另一指按在表格外、兩指按在同一格裡外兩層,放開後也一樣);沒有 scrollend 的瀏覽器(Safari 26.0、26.1)也一樣。
+ *   紅: 位置由程式寫,主執行緒一忙就停在原地(0.1.0-beta.168 收這顆之前就是:0 次);`--selftest` 讓捲動時間軸不能用、沒有它的那一格藏掉跟著內容捲的那一條,五格都必須量到沒動;把帶著骨架的動畫拿掉,五種捲法都必須量到沒對齊;瀏覽器說有 scrollend 卻收不到時,停下來必須還留著動畫;手指離開改聽捲動盒、、分不出離開的是哪一指、或裡面放開就拿掉外面的監聽,放開後必須還留著。
  *   綠: 五格都至少動 MIN_MOVES 次、五種捲法都對齊。
  *   缺前置: 沒有 Chromium → 略過(launchBrowserOrSkip;CI 一定有)。不需要 storybook 建置。
  *   儀器失效(exit 2): 卡住期間拍到的畫面不到 MIN_SHOTS 張、對照組量到有在動。
@@ -138,6 +138,14 @@ const HOLDS = [
   { name: '按著時程式捲到別處', gone: true, broken: '手指離開改聽捲動盒', breaks: onBox, go: async (page, touch) => { await touch('touchStart', [300, 300]); await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop = 6000 }); await untilSettled(page, '捲到別處'); await touch('touchEnd') } },
   // touchEnd 帶的是「要離開的那一指」
   { name: '另一指按在表格外,表格這一指先放', broken: '分不出離開的是哪一指', breaks: () => Object.defineProperty(TouchEvent.prototype, 'changedTouches', { get() { return this.type === 'touchstart' ? this.touches : [] } }), go: async (page, touch) => { await touch('touchStart', [300, 300]); await touch('touchStart', [300, 300], [900, 300]); await touch('touchEnd', [300, 300]) } },
+  { name: '兩指按在同一格的空白處與文字上,文字那一指先放', nested: true, broken: '裡面放開就把外面的監聽拿掉', breaks: () => { const add = EventTarget.prototype.addEventListener; EventTarget.prototype.addEventListener = function (type, fn, ...rest) { const on = this; return add.call(on, type, !/^touch(end|cancel)$/.test(type) ? fn : function early(e) { fn.call(on, e); if (!e.targetTouches.length) on.removeEventListener(type, early) }, ...rest) } }, go: async (page, touch) => {
+    const [outer, inner] = await page.evaluate(() => {
+      // 文字,與它右邊 80px 的空白處(觸點有半徑,貼著文字會算成按到文字);有沒有真的按在裡外兩層由 nested 認
+      const text = [...document.querySelectorAll('[data-row-index="2"] *')].find((el) => !el.children.length && el.textContent.startsWith('工作項目')), t = text.getBoundingClientRect(), y = t.y + t.height / 2
+      return [[t.right + 80, y], [t.x + 20, y]]
+    })
+    await touch('touchStart', outer); await touch('touchStart', outer, inner); await touch('touchEnd', { id: 1, spot: inner }); await touch('touchEnd', outer)
+  } },
 ]
 const hold = async ({ name, breaks, go }, broken) => {
   const browser = await launchBrowserOrSkip({ ignoreDefaultArgs: ['--hide-scrollbars'] }, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
@@ -151,11 +159,11 @@ const hold = async ({ name, breaks, go }, broken) => {
     await page.waitForSelector('[data-row-index]', { state: 'attached' })
     await untilSettled(page, '打開表格')
     const film = '[data-row-shell-band="under"] > div:last-child', count = () => page.evaluate((sel) => document.querySelector(sel).getAnimations().length, film)
-    await page.evaluate((sel) => document.addEventListener('touchstart', (e) => { window.__touched ??= e.target; window.__held = document.querySelector(sel).getAnimations().length }), film)
+    await page.evaluate((sel) => document.addEventListener('touchstart', (e) => { window.__nested = window.__touched !== e.target && window.__touched?.contains(e.target); window.__touched ??= e.target; window.__held = document.querySelector(sel).getAnimations().length }), film)
     const cdp = await page.context().newCDPSession(page)
-    await go(page, (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], i) => ({ x, y, id: i })) }))
+    await go(page, (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map((p, i) => { const [x, y] = p.spot ?? p; return { x, y, id: p.id ?? i } }) }))
     await untilSettled(page, name)
-    return { left: await count(), ...await page.evaluate(() => ({ held: window.__held, gone: !window.__touched.isConnected })) }
+    return { left: await count(), ...await page.evaluate(() => ({ held: window.__held, gone: !window.__touched.isConnected, nested: Boolean(window.__nested) })) }
   } finally { await browser.close() }
 }
 const align = async (mode) => {
@@ -220,10 +228,10 @@ for (const mode of selftest ? ['broken'] : ['', 'old', 'noend']) {
   console.log(`${held && ok !== selftest ? '✓' : '✗'} ${selftest ? '[對照:收不到手指離開] ' : ''}手指點一下、沒有捲:按著時骨架的動畫 ${held} 支(要有),離開後剩 ${left} 支(${selftest ? '必須還在' : '要 0'})`)
 }
 for (const cell of HOLDS) {
-  const { held, gone, left } = await hold(cell, selftest), seen = held > 0 && gone === Boolean(cell.gone), ok = left === 0
+  const { held, gone, nested, left } = await hold(cell, selftest), seen = held > 0 && gone === Boolean(cell.gone) && nested === Boolean(cell.nested), ok = left === 0
   if (!seen) rc = 2
   else if (selftest ? ok : !ok) rc ||= selftest ? 2 : 1
-  console.log(`${seen && ok !== selftest ? '✓' : '✗'} ${selftest ? `[對照:${cell.broken}] ` : ''}${cell.name}:放開後剩 ${left} 支(${selftest ? '必須還在' : '要 0'})${seen ? '' : ` —— 按著時 ${held} 支、按到的那一格${gone ? '不在' : '還在'}頁面上,量不到`}`)
+  console.log(`${seen && ok !== selftest ? '✓' : '✗'} ${selftest ? `[對照:${cell.broken}] ` : ''}${cell.name}:放開後剩 ${left} 支(${selftest ? '必須還在' : '要 0'})${seen ? '' : ` —— 按著時 ${held} 支、按到的那一格${gone ? '不在' : '還在'}頁面上${nested === Boolean(cell.nested) ? '' : '、兩指沒有按在裡外兩層'},量不到`}`)
 }
 if (selftest) {
   stuck.length = 0

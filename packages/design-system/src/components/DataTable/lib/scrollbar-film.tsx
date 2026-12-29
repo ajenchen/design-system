@@ -115,7 +115,8 @@ export function SkeletonFilm({ cycle, total, height = `calc(100% + ${cycle}px)`,
     const ends = ['touchend', 'touchcancel'] as const
     const lift = (e: TouchEvent) => {
       for (const t of e.changedTouches) held.delete(t.identifier)
-      if (!e.targetTouches.length) for (const end of ends) (e.currentTarget as HTMLElement).removeEventListener(end, lift)
+      // 裡面的元素放開也會傳到這裡,那時 targetTouches 是裡面那個的;自己的手指都離開了才拿掉
+      if (e.target === e.currentTarget && !e.targetTouches.length) for (const end of ends) (e.currentTarget as HTMLElement).removeEventListener(end, lift)
       if (!moving) rest()
     }
     box.addEventListener('touchstart', (e) => {
