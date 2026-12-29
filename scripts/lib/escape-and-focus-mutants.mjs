@@ -116,13 +116,31 @@ export const MUTANTS = [
   },
   {
     id: 'datatable-cell-widget-no-layer',
-    what: 'DataTable 試算表模式的連結格 / 開關格不宣告格內那一層(焦點在格裡的連結 / 鉛筆 / 勾選框時按 Esc 連對話框一起關)',
+    what: 'DataTable 試算表模式的格不宣告格內那一層(焦點在格裡的連結 / 鉛筆 / 勾選框時按 Esc 連對話框一起關)',
     file: 'components/DataTable/data-table.tsx',
     expectRed: ['E-datatable-cell-widget'],
-    // 錨點跟著原始碼:b3d11fd8(155 dt 線必修 3)把 `colType === 'url'` 改問 cellDrawsShell(畫外殼的格,網址格包含在內)
-    apply: (src) => replaceOnce(src,
-      /\n        \{\.\.\.escapeLayerProps\(spreadsheetMode && !isEditingThisCell && \(cellDrawsShell \|\| colType === 'boolean'\), 'subtree'\)\}\n/,
-      '\n'),
+    apply: (src) => replaceOnce(src, /\n        \{\.\.\.escapeLayerProps\(spreadsheetMode && !isEditingThisCell, 'subtree'\)\}\n/, '\n'),
+  },
+  {
+    id: 'datatable-cell-widget-by-type',
+    what: 'DataTable 只有連結格、開關格宣告格內那一層(修前):焦點在大頭貼、自訂的按鈕上按 Esc 連對話框一起關',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['E-datatable-cell-widget'],
+    apply: (src) => replaceOnce(src, /escapeLayerProps\(spreadsheetMode && !isEditingThisCell, /, "escapeLayerProps(spreadsheetMode && !isEditingThisCell && (cellDrawsShell || colType === 'boolean'), "),
+  },
+  {
+    id: 'datatable-cell-widget-controls-only',
+    what: 'DataTable 出格的 Esc 只認控件,大頭貼不算:第一下就清掉格游標,不回原格',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['E-datatable-cell-widget'],
+    apply: (src) => replaceOnce(src, /e\.key === 'Escape' && cellEl !== spreadsheetKbTarget/, "e.key === 'Escape' && targetIsEmbeddedControl"),
+  },
+  {
+    id: 'datatable-cell-widget-steals-inner',
+    what: 'DataTable 出格的 Esc 不看格裡的東西自己還有沒有一層:日期欄還原字的那一下,焦點也被搶出格',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['E-datatable-cell-widget'],
+    apply: (src) => replaceOnce(src, /\n *if \(e\.key === 'Escape' && spreadsheetKbTarget\?\.closest\('\[data-escape-layer\]'\) !== cellEl\) return/, ''),
   },
   {
     id: 'agent-close-over-navigation',

@@ -129,7 +129,7 @@
  *        而且進編輯時焦點落在控件上(2026-11-25);AgentPanel 輸入盒按附件 × 焦點不離開 textarea;按到底而自己停用的按鈕握著焦點;
  *        可打字日期欄位收起日曆後焦點回輸入框;AgentPanel 改名對話框照表單可執行層(Esc 兩層、取消不落空、「儲存」沒改 / 空白停用、有字可按 —— 2026-11-17 起照「Submit Button 狀態」第二 + 第三列);
  *        宣告了 Esc 層卻沒有處理的那一下不會困住使用者(consumer 蓋掉 getInputProps 的 onKeyDown、DataTable 游標的欄被隱藏);
- *        試算表 DataTable 連結格 / 開關格的格內模式(Enter 進到格裡的連結 / 勾選框)也是一層:先回格導覽、再清游標、才關浮層(2026-10-13);
+ *        試算表 DataTable 的格內模式(焦點在格裡的東西上,不分內容種類)也是一層:先回格導覽、再清游標、才關浮層(2026-10-13);
  *        Combobox「+N」浮出清單也算同一個欄位;可聚焦的停用(忙碌 / 握著焦點時被停用)滑過、按住都與原生停用同色(2026-10-07,後三列用同一棵樹編出的 DS 樣式)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(清單與個數見 MUTANTS),每個突變都必須**剛好**紅它負責的那幾列
  *        (多紅少紅都算量具不可信),契約列每一條都要被某個突變弄紅過。`--root=<修改前的整棵原始碼>` 跑 = 天然對照組(修改前 2026-10-01 基準樹:
@@ -300,7 +300,7 @@
  *   E-datatable-hidden-col Dialog 裡試算表 DataTable:點「數量」格(格游標)→ 隱藏「數量」欄 → ↓ 重新放上游標(不懸空)→ Esc 清游標 → 第 2 下關
  *                      (2026-10-07 獨立驗證抓到:欄被隱藏後根節點仍宣告 Esc 層、handler 卻在 curColIdx < 0 提早 return,五下都關不掉)
  *   E-datatable-cell-widget Dialog 裡試算表 DataTable(SKU / 連結 / 完成三欄):方向鍵把格游標移到連結格 / 開關格 → Enter 焦點進到格裡的
- *                      連結 / 勾選框 → 第一下 Esc 回格導覽(游標停在原格、對話框不關)→ 第二下清游標 → 第三下關;兩種格各走一次
+ *                      連結 / 勾選框 → 第一下 Esc 回格導覽(游標停在原格、對話框不關)→ 第二下清游標 → 第三下關;人員格的大頭貼、自訂格的按鈕、格裡的日期欄(先收它自己的)同一條
  *                      (2026-10-13 待辦總帳 Q3c;獨立驗證抓到這一層沒有登記、也沒有閘。7777b61c 基準樹:Enter 按了沒反應、兩下就關,只有這一列紅)
  *   F-datatable-edit-in-dialog Dialog 裡可編輯的 DataTable(文字格 + select 格):一般模式 Enter → Esc / Enter → 打字 → Enter / select 格 Enter → 選值,
  *                      焦點回到那一格;試算表模式同三種,焦點回表格根、格游標停在那一格;都不停在對話框外框(2026-11-27,workspace H 組 H16)
@@ -503,7 +503,7 @@
  *   編輯容器不看就近的那一層 / 不看 Radix 已用掉 → E-inline-edit-custom-date(各紅一段);編輯容器只看不認領 → E-inline-edit-custom / -date / F-inline-edit-enter-focus / F-inline-edit-click-open
  *   DataTable 根不宣告 self 層 → E-datatable-cursor / E-datatable-hidden-col / E-datatable-cell-widget(它的第二下就是這一層);Calendar 方塊、兩種「+N」不宣告 → E-calendar-tile;
  *   Calendar 出格回長條 DOM 所在那一天(2026-11-25 前的 dayStopOf(焦點所在那一格))→ E-calendar-tile
- *   DataTable 連結格 / 開關格不宣告格內那一層 → E-datatable-cell-widget
+ *   DataTable 的格不宣告格內那一層、只給連結格 / 開關格宣告、出格只認控件、搶走格裡日期欄還原字的那一下 → E-datatable-cell-widget
  *   「焦點掉了」只認 body(lib/overlay-focus-return.ts isFocusLost 不認外殼;= 2026-11-27 前 DataTable 的寫法)→ F-datatable-edit-in-dialog
  *   拖曳中不收下 Esc → E-drag / E-drag-pointer / E-drag-table / E-drag-table-handle;
  *   列首把手拖起時不接焦點 / 接焦點時照鍵盤畫框 → E-drag-table-handle;任何一張表一捲就收把手 → S-table-twin-scroll
@@ -817,12 +817,15 @@ function TableRowDragScene() {
     </Shell>
   )
 }
-// E-datatable-cell-widget:格裡裝的是控件的兩種格(連結格 = 連結 + 鉛筆、開關格 = 勾選框),試算表模式、可編輯
-const WROWS = [{ id: 'r1', sku: 'A-1', link: 'https://github.com/acme/web', ok: false }, { id: 'r2', sku: 'B-2', link: 'https://acme.com/docs', ok: true }]
+// E-datatable-cell-widget:格裡裝的是控件的格(連結格 = 連結 + 鉛筆、開關格 = 勾選框、人員格 = 大頭貼、自訂格 = 按鈕 / 可打字的日期),試算表模式
+const WROWS = [{ id: 'r1', sku: 'A-1', link: 'https://github.com/acme/web', ok: false, owner: '林怡君', act: '' }, { id: 'r2', sku: 'B-2', link: 'https://acme.com/docs', ok: true, owner: '陳志明', act: '' }]
 const WCOLS = [
   { accessorKey: 'sku', header: 'SKU', meta: { type: 'string' } },
   { accessorKey: 'link', header: '連結', meta: { type: 'url', editable: true, width: 260 } },
   { accessorKey: 'ok', header: '完成', meta: { type: 'boolean', editable: true, width: 90 } },
+  { accessorKey: 'owner', header: '負責人', meta: { type: 'person', width: 140 } },
+  { accessorKey: 'act', header: '通知', meta: { width: 120 }, cell: () => <button type="button">寄提醒</button> },
+  { accessorKey: 'due', header: '截止日', meta: { width: 200 }, cell: () => <DatePicker aria-label="截止日" size="sm" typeable value="2026-10-05" onChange={() => {}} /> },
 ]
 function TableWidgetScene() {
   const [rows, setRows] = React.useState(WROWS)
@@ -4781,8 +4784,20 @@ async function runChecks(page, only, claim = () => true) {
   const widgetOk = ({ entered, steps: st }, col) => entered.dialog && entered.focusCell === `r1:${col}` && /^(A|BUTTON)/.test(entered.active)
     && st.length === 3 && st[0].dialog && st[0].cursorId === `r1:${col}` && st[0].focusCell == null
     && st[1].dialog && !st[1].cursor && !st[2].dialog && neverBody(st)
-  check('E-datatable-cell-widget', 'contract', 'Dialog 裡試算表 DataTable:格游標在連結格 / 開關格按 Enter → 焦點進到格裡的連結 / 勾選框 → 第一下 Esc 回格導覽(游標停在原格、焦點離開格內、對話框不關)→ 第二下清游標 → 第三下關;焦點從不落 body(兩種格各一次)',
-    widgetOk(widgetRuns.link, 'link') && widgetOk(widgetRuns.ok, 'ok'), widgetRuns)
+  // 不分內容種類:點大頭貼、自訂格的按鈕,焦點一樣在格裡;日期欄打了字 → 日曆、還原字各一下(焦點還在格裡),之後才輪到格
+  for (const [col, target] of [['owner', '[role="img"]'], ['act', 'button']]) {
+    await scene('tableLink'); await openDialog()
+    await d.click(`${DIALOG} [data-cell-id="r1:${col}"] ${target}`)
+    widgetRuns[col] = { entered: await snap('table'), steps: await escapeUntilClosed('table') }
+  }
+  await scene('tableLink'); await openDialog()
+  await d.click(`${DIALOG} [data-cell-id="r1:due"] input`); await page.keyboard.type('9')
+  widgetRuns.due = { entered: await snap('table'), steps: await escapeUntilClosed('table') }
+  const insideOk = ({ entered, steps }, col) => entered.dialog && entered.focusCell === `r1:${col}` && steps.length === 3
+    && steps[0].dialog && steps[0].cursorId === `r1:${col}` && steps[0].focusCell == null && steps[1].dialog && !steps[1].cursor && !steps[2].dialog && neverBody(steps)
+  check('E-datatable-cell-widget', 'contract', 'Dialog 裡試算表 DataTable:格游標在連結格 / 開關格按 Enter → 焦點進到格裡的連結 / 勾選框 → 第一下 Esc 回格導覽(游標停在原格、焦點離開格內、對話框不關)→ 第二下清游標 → 第三下關;人員格的大頭貼、自訂格的按鈕一樣;格裡的日期欄先收日曆、再還原字才輪到格;焦點從不落 body',
+    widgetOk(widgetRuns.link, 'link') && widgetOk(widgetRuns.ok, 'ok') && insideOk(widgetRuns.owner, 'owner') && insideOk(widgetRuns.act, 'act')
+    && insideOk({ ...widgetRuns.due, steps: widgetRuns.due.steps.filter((x) => x.focusCell !== 'r1:due') }, 'due') && widgetRuns.due.steps.length === 5, widgetRuns)
 
   // ── F-datatable-edit-in-dialog(2026-11-27,workspace H 組 H16;data-table.spec.md 鍵盤段「兩種模式的『焦點掉了』都含浮層外框接住的那種」)──
   // 對話框裡可編輯的 DataTable:編輯器卸載後焦點要回到那一格(一般模式)或表格根、格游標停在那一格(試算表模式),不停在對話框外框。

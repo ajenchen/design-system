@@ -5796,10 +5796,9 @@ function DataTableInner<TData extends RowData>(
         // Issue 9 cell error(2026-05-10):aria-describedby 接 error message id 給 AT 讀
         aria-describedby={cellErrorId}
         aria-invalid={hasCellError || undefined}
-        // 試算表模式:焦點進到連結格 / 開關格裡的控件時,那是「格內模式」—— 焦點所在控件自己的一層:Esc 先回到格導覽,
+        // 試算表模式:焦點進到格裡的東西(連結、勾選框、大頭貼、自訂的按鈕,不分內容種類)時,那是「格內模式」—— 自己的一層:Esc 先回到格導覽,
         // 不關外面的 Dialog / Sheet(keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」;處理在 tableKeyboardHandler)
-        // (連結格 = 畫外殼的格,cellDrawsShell;沒有可開目標的 title 格是文字格,沒有這一層)
-        {...escapeLayerProps(spreadsheetMode && !isEditingThisCell && (cellDrawsShell || colType === 'boolean'), 'subtree')}
+        {...escapeLayerProps(spreadsheetMode && !isEditingThisCell, 'subtree')}
         // 試算表模式:格的主要動作(網址格開連結、布林格切換)整格都是點擊範圍,但**沒選中時點空白處第一下只選格**
         // (不然沒辦法只選這一格去複製 / 框選)—— 這個標記讓 data-table.css 先收起控件的延伸區,選中後才鋪滿,再點一下就執行。
         // 規則 = data-table.spec.md「格的主要動作:整格是點擊範圍」(2026-11-27;網址格 2026-11-06 user「照①乙②b」是它的第一個實例)
@@ -6055,10 +6054,12 @@ function DataTableInner<TData extends RowData>(
       // F2 或 Esc 把焦點收回表格根節點、格游標停在那一格。W3C APG grid(https://www.w3.org/WAI/ARIA/apg/patterns/grid/):"A subsequent press of F2 restores grid navigation
       // functions." / "Escape: restores grid navigation."(owner keyboard-model-canonical.md「進格用什麼鍵 › 規則」那一段:出格一律 Escape,F2 亦可)。
       // 在編輯器裡(editingCellId)的 F2 / Esc 屬於編輯器(結算 / 取消),不走這裡。
-      if (spreadsheetMode && targetIsEmbeddedControl && editingCellId == null && (e.key === 'F2' || e.key === 'Escape')) {
-        const cellEl = spreadsheetKbTarget?.closest<HTMLElement>('[data-cell-id]')
+      // Escape 看「焦點在格裡面」(大頭貼不是控件也算),不看是哪一種控件;格裡的東西自己還有一層(打了還沒存的欄位)→ 這一下是它的。
+      const cellEl = spreadsheetKbTarget?.closest<HTMLElement>('[data-cell-id]')
+      if (spreadsheetMode && editingCellId == null && (e.key === 'F2' ? targetIsEmbeddedControl : e.key === 'Escape' && cellEl !== spreadsheetKbTarget)) {
         const ownerId = cellEl?.getAttribute('data-cell-id')
         if (cellEl && ownerId && tableRef.current?.contains(cellEl)) {
+          if (e.key === 'Escape' && spreadsheetKbTarget?.closest('[data-escape-layer]') !== cellEl) return
           if (e.key === 'Escape' && !isEscapeForControl(e)) return
           e.preventDefault()
           moveCellCursor(ownerId)
