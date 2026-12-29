@@ -42,7 +42,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, requireStorybookBuild,
+  closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, requireStorybookBuild,
   settleAfterInteraction, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
@@ -362,7 +362,7 @@ async function scanBuild(staticDir, { fresh = true, log = console.log, inject = 
       if (clicks > 0 && moves === 0) stillStories.push(story.id)
       log(`  ${story.id}:${snap.lists.length} 條步驟條、點 ${clicks} 下、目前那一步移動 ${moves} 次(其中點 header 讓有內容區的步驟條換步 ${headerContentMoves} 次)`)
     }
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
   // 同一處同一種只報一次(逐次互動重判會重複量到同一個靜態違規)
   const seen = new Set()
   const unique = violations.filter((v) => { const k = `${v.kind}|${v.where}`; if (seen.has(k)) return false; seen.add(k); return true })
@@ -521,7 +521,7 @@ async function selftest() {
     check(injected4 > 0 && caught4 >= injected4, `注入 lg 標題區 → 內容寫死 12px(${contentStories.length} 則有內容區的 story 全部):${injected4} 處注入、${caught4} 處抓到`)
     check(injected5 > 0 && caught5 >= injected5, `注入展開那一步 → 下一步 24px / 最後一步 48px(${contentStories.length} 則有內容區的 story 全部):${injected5} 處注入、${caught5} 處抓到`)
     check(injected6 > 0 && caught6 >= injected6, `注入按鈕列上方縮回一份 loose(有按鈕列的內容區):${injected6} 處注入、${caught6} 處抓到`)
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
   // 注入 (3):點 header 之後 aria-current 移走、舊內容留在原本那一步(「內容沒跟著目前那一步走」的回歸)—— 跑一次完整掃描,
   // 只掃有內容區的 story。這一種只有「點 header 讓有內容區的步驟條換步」時才會發作,所以它同時證明掃描真的走到了那條路
   //(預設精靈載入時沒有可點的 header,只靠第一輪抓不到;要靠按過「下一步」之後的第二輪)。

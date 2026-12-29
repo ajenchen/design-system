@@ -22,6 +22,6 @@
 
 ## Reference
 - [reference_deploy_targets.md](reference_deploy_targets.md) — 部署目標與網址怎麼推導、Netlify 免費密碼(STORYBOOK_BASIC_AUTH)、**/tmp 約 4 天沒修改就被清:驗證過的批次當天就要 push**、交預覽連結前先驗是不是這個 commit
-- [reference_cloud_governance_loading.md](reference_cloud_governance_loading.md) — **接多個 repo 的雲端工作階段不載入 hook**(要靠 hook 的工作只接一個 repo 開);另存 2026-06 歷史單一 Claude cloud target/snapshot 的實證,不構成目前或所有 cloud certification
+- [reference_cloud_governance_loading.md](reference_cloud_governance_loading.md) — **接多個 repo 的雲端工作階段不載入 hook**(要靠 hook 的工作只接一個 repo、不在 project 裡開);另存 2026-06 歷史單一 Claude cloud target/snapshot 的實證,不構成目前或所有 cloud certification
 - [reference_perf_validation_same_host.md](reference_perf_validation_same_host.md) — 效能驗收必同網域、先歸因再消融:user 慢機器會對 *.netlify.app 注入遠端隔離腳本,github.io 不會
 - [reference_auto_mode_sandbox_boundaries.md](reference_auto_mode_sandbox_boundaries.md) — **被擋時先查這裡**:沙箱 / 封閉環境 / 分類器實測邊界 + 發版與工具傳輸「症狀 → 已建成的解」對照表;分類器擋下 = 停下記入完成報告,不換指令繞過、不交給 user;immutable 版號不可重用;供應鏈閘是真警報

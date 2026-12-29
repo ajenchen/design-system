@@ -38,7 +38,7 @@
  *   - easing-standard cubic-bezier(0.2,0,0,1):開始與結束都在畫面上的變化(兩頭緩)。Material standard ——
  *       進場 / 出場是同一家族的另兩顆(standard-decelerate / standard-accelerate),這顆補齊第三顆;名字照 Carbon 的
  *       standard / entrance / exit 三分法。現行讀者:開著的對話框換寬(overlay-motion.ts 的 surfaceResizeMotion);2026-12-01 起(BL-083)
- *       側欄收合寬度與標頭內距(Sidebar)、原地展開內容與箭頭(disclosure-motion.ts 的 DISCLOSURE_TIMING)、輪播指示點寬度(CarouselDots)。
+ *       側欄收合寬度與標頭內距(Sidebar)、原地展開內容與箭頭(disclosure-indicator-motion.ts 的 DISCLOSURE_TIMING)、輪播指示點寬度(CarouselDots)。
  */
 
 :root {
@@ -80,4 +80,18 @@
     opacity: var(--tw-exit-opacity, 1);
     transform: translate3d(var(--tw-exit-translate-x, 0), var(--tw-exit-translate-y, 0), 0) scale3d(var(--tw-exit-scale, 1), var(--tw-exit-scale, 1), var(--tw-exit-scale, 1)) rotate(var(--tw-exit-rotate, 0));
   }
+}
+/* 減少動態時的收起(BL-1473):一關就看不見(讀屏也讀不到、點不到、拿不到焦點),但內容多留一格才拿掉。沒有動畫可等的話,Radix 在同一個工作裡就把內容拿掉,還焦點的那一步來不及:
+ * 裡面的欄位收不到 `onBlur`,React 也一直記著它。多留這一格,跟一般動態走同一條路。沒有東西在動。消費者:overlay-motion.ts。 */
+@utility overlay-exit-hold {
+  @media (prefers-reduced-motion: reduce) {
+    animation: overlay-hold 1ms var(--tw-animation-fill-mode, none);
+  }
+}
+/* 錨定浮層外面那一層(Radix 量位置用)自己不會藏:那一格裡也不擋點擊 */
+@media (prefers-reduced-motion: reduce) {
+  [data-radix-popper-content-wrapper]:has(> [data-state=closed]) { pointer-events: none; }
+}
+@keyframes overlay-hold {
+  from, to { opacity: 0; visibility: hidden; }
 }

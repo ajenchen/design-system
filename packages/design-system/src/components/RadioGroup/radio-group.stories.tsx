@@ -5,6 +5,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { RadioGroup, RadioGroupItem } from './radio-group'
 import { Button } from '@/design-system/components/Button/button'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { samplePersonCard, demoPersonPhoto, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
 
 const meta: Meta<typeof RadioGroupItem> = {
   title: 'Design System/Components/RadioGroup/展示',
@@ -24,6 +25,30 @@ export const VerticalGroup: Story = {
     <RadioGroup defaultValue="monthly" aria-label="付款方案" className="max-w-md">
       <RadioGroupItem value="monthly" label="月付方案" description="每月 NT$299，可按月取消" />
       <RadioGroupItem value="yearly" label="年付方案" description="一次支付 NT$2,990，比月付省兩個月" />
+    </RadioGroup>
+  ),
+}
+
+const ON_DUTY_CANDIDATES: { name: DemoPersonName; note?: string }[] = [
+  { name: '林雅婷', note: '這週值班，通常一小時內回覆' },
+  { name: '陳俊宇' },
+  { name: '張詠晴', note: '負責帳務相關問題，週末不在線上' },
+]
+
+export const WithAvatar: Story = {
+  name: '指派值班人',
+  parameters: { docs: { description: { story: '選人時放頭像，方便認人。名單裡有人附說明，每一列的頭像就一樣大，名字才會對齊。' } } },
+  render: () => (
+    <RadioGroup aria-label="指派值班人" defaultValue="林雅婷" className="max-w-md">
+      {ON_DUTY_CANDIDATES.map((p) => (
+        <RadioGroupItem
+          key={p.name}
+          value={p.name}
+          avatar={{ src: demoPersonPhoto(p.name, 64), alt: p.name, hoverCard: samplePersonCard({ name: p.name, avatarSrc: demoPersonPhoto(p.name, 128) }) }}
+          label={p.name}
+          description={p.note}
+        />
+      ))}
     </RadioGroup>
   ),
 }

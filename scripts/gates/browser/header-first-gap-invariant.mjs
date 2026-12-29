@@ -35,12 +35,12 @@
  *       上方找不到登記的那個內容 → 儀器失效。目前三格:分享對話框裡邀請欄下面的成員清單清空;對話 / 通知面板(自己寫的有框卡片)搜不到 ——
  *       這兩格登記 frame(BL-401,2026-12-10),另比「空狀態內容底 → 卡片框」= 2 × bottom(empty.spec.md「每一列怎麼做到」自己寫的有框卡片那一條:卡片底內距寫 0;
  *       修前實測 112 = 96 + 卡片內距 16)。量法、對照組見檔內「空狀態上方是別的內容」段。
- *       歷史紅燈(c2fc683d 建置實測):Sidebar「混合內容」資料夾 → 檔案表格、檔案 → 版本紀錄表格,第一個是有框的 DataTable
+ *       歷史紅燈(c2fc683d 建置實測):Sidebar 範例當時的資料夾 → 檔案表格、檔案 → 版本紀錄表格,第一個是有框的 DataTable
  *       (bounded),頂距卻是 tight(md 12 / lg 16)—— 抄旁邊 TableSection(第一個是區段標題 = element = tight)沒照角色重推。
  *       2026-11-11 起主區只有一張表格的頁不再放區段標題(app-shell.spec.md「Main 內塞什麼」,user 2026-11-11 留言):Sidebar Dashboard(2026-11-15 起叫 Due soon)/ 專案、
  *       AppShell InsightsView(2026-11-15 起叫 ActiveSprintView)、範本 DashboardPage 登記改為 bounded;拿修前 411fcc49 建置跑,這 4 處判出 element(h2)→ 與登記不符必紅。
  *   綠: 每一處都等於角色的期望值。純幾何,等元素本身出現、動畫跑完才量;重複跑恆等。
- *   量法: 靜態站開 story(globals density),必要時先點到該狀態(例:樹上點 README.md、展開 FileViewer 資訊面板),
+ *   量法: 靜態站開 story(globals density),必要時先點到該狀態(例:樹上點「付款頁」、展開 FileViewer 資訊面板),
  *         等該狀態的元素本身出現(waitForSelector,不睡固定時間)、`document.getAnimations()` 沒有跑動中的動畫(浮層開場縮放會把距離一起縮)
  *         才量 getBoundingClientRect(M32:量像素,不看 class)。
  *         量之前先把標頭之後那塊(含它自己)裡每一層捲動過的容器捲回頂端 —— 頂距是「捲在最上面時」的距離。對話區(agent-panel.tsx#AgentConversation)
@@ -88,7 +88,7 @@
  */
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
@@ -132,10 +132,10 @@ export const CASES = [
   // ── 範例自己給的頂部內距(consumer 組裝)
   // 主區只有一張表格的頁(app-shell.spec.md「Main 內塞什麼」:不在主區重複放標題與說明,2026-11-11 起)—— 第一個內容 = 有框的 DataTable = bounded;
   // 主區若又放回區段標題,DOM 判出的角色變 element → 與登記的 bounded 不符 → 紅
-  { id: 'sidebar-mixed-folder', story: `${C}sidebar-展示--mixed-content`, header: 'main > header', waitFor: '[aria-label="frontend 裡的檔案"]', role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 混合內容 資料夾 frontend → 檔案表格(MainTable)' },
-  { id: 'sidebar-mixed-file', story: `${C}sidebar-展示--mixed-content`, header: 'main > header', waitFor: '[aria-label="frontend 裡的檔案"]', steps: [{ click: 'README.md', waitFor: '[aria-label="README.md 的版本紀錄"]' }], role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 混合內容 檔案 README.md → 版本紀錄表格(MainTable)' },
-  { id: 'sidebar-mixed-ios', story: `${C}sidebar-展示--mixed-content`, header: 'main > header', waitFor: '[aria-label="frontend 裡的檔案"]', steps: [{ click: 'Mobile App', waitFor: '[aria-label="Mobile App 裡的檔案"]' }, { press: 'ArrowRight', waitFor: '#storybook-root [role="treegrid"] [role="row"][aria-level="2"]:has-text("iOS")' }, { click: 'iOS', waitFor: '[aria-label="iOS 裡的檔案"]' }], role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 混合內容 資料夾 Mobile App → iOS → 檔案表格(MainTable;user 2026-11-11 在這張圖留言「你要確保這個table有按照layout space的設計原則排版吧？」)' },
-  { id: 'sidebar-dashboard-table', story: `${C}sidebar-展示--icon-collapse`, header: 'main > header', waitFor: 'main [role="table"]', tableName: '今日待處理議題', role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 完整佈局 Due soon → 今日待處理議題表格(MainTable)' },
+  { id: 'sidebar-child-project', story: `${C}sidebar-展示--icon-collapse`, header: 'main > header', waitFor: '[aria-label="今日待處理議題"]', steps: [{ click: '付款頁', waitFor: '[aria-label="進行中的議題"]' }], role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 完整佈局 子專案 付款頁 → 議題表格(MainTable)' },
+  { id: 'sidebar-favorite-project', story: `${C}sidebar-展示--icon-collapse`, header: 'main > header', waitFor: '[aria-label="今日待處理議題"]', steps: [{ clickSelector: '[data-favorite-row="fav-reconcile"]', waitFor: '[aria-label="進行中的議題"]' }], role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 完整佈局 收藏 對帳批次 → 議題表格(MainTable)' },
+  { id: 'sidebar-more-project', story: `${C}sidebar-展示--icon-collapse`, header: 'main > header', waitFor: '[aria-label="今日待處理議題"]', steps: [{ click: '查看更多 (3)', waitFor: '#storybook-root [role="treegrid"] [role="row"]:has-text("運費試算")' }, { click: '運費試算', waitFor: '[aria-label="進行中的議題"]' }], role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 完整佈局 查看更多 → 運費試算 → 議題表格(MainTable)' },
+  { id: 'sidebar-dashboard-table', story: `${C}sidebar-展示--icon-collapse`, header: 'main > header', waitFor: 'main [role="table"]', tableName: '今日待處理議題', role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 完整佈局 即將到期 → 今日待處理議題表格(MainTable)' },
   { id: 'sidebar-project-table', story: `${C}sidebar-展示--group-action`, header: 'main > header', waitFor: 'main [role="table"]', tableName: '進行中的議題', role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 群組動作 專案 → 進行中的議題表格(MainTable)' },
   { id: 'appshell-active-sprint', story: `${C}appshell-設計規格--shell-snapshot`, header: 'header', headerText: 'Active sprint', waitFor: '#app-shell-main [role="table"]', tableName: 'Sprint 42 還沒完成的議題', role: 'bounded', src: `${DS}components/AppShell/_demo-helpers.tsx#ActiveSprintView`, label: 'AppShell 整頁外框(只供量測) Main → ActiveSprintView 表格' },
   { id: 'appshell-aside-issue', story: `${C}appshell-設計規格--shell-snapshot`, header: 'header', headerText: 'ENG-1042', waitFor: 'dl', role: 'element', src: `${DS}components/AppShell/_demo-helpers.tsx#IssueDetail`, label: 'AppShell 整頁外框(只供量測) Right panel 議題詳情(主區表格的 ENG-1042)→ 標題列' },
@@ -335,11 +335,23 @@ function selftest() {
   expect(judge(good).length === 0, `修後形狀應綠,實得 ${JSON.stringify(judge(good))}`)
   expect(new Set(CASES.map((c) => c.id)).size === CASES.length, 'CASES id 不得重複')
   // 「透明」的判定表(2026-11-14):透明度 0 的各種寫法都算透明;結尾剛好是 0 的不透明色、滑過時的淡底色(透明度 0.02)不算
-  const { transparent } = pageKit()
+  const { transparent, pickBody } = pageKit()
   const CLEAR = ['', 'transparent', 'rgba(0, 0, 0, 0)', 'oklch(0 0 0 / 0)', 'color(srgb 0 0 0 / 0)', 'rgb(0 0 0 / 0%)']
   const SOLID = ['rgb(255, 255, 0)', 'rgba(0, 0, 0, 0.02)', 'oklch(0 0 0 / 0.02)', 'color(srgb 0 0 0 / 0.5)', 'oklch(0.5 0.1 0)']
   expect(CLEAR.every((c) => transparent(c)), `透明度 0 的寫法應全判透明,沒判到:${JSON.stringify(CLEAR.filter((c) => !transparent(c)))}`)
   expect(!SOLID.some((c) => transparent(c)), `看得見的顏色不得判成透明,誤判:${JSON.stringify(SOLID.filter((c) => transparent(c)))}`)
+  // 標頭的內容區往上找到哪一層(2026-12-28):[標頭, 外一層, 外兩層] 的 [下一塊, 有沒有框];有框的那一層以外不算,標頭自己有框照找
+  const LEVELS = [
+    ['同層就有', [['A', false], ['B', false], ['C', false]], 'A'], ['標頭自己有框,同層就有', [['A', true], ['B', false], ['C', false]], 'A'],
+    ['標頭包一層沒框的', [[null, false], ['B', false], ['C', false]], 'B'], ['標頭自己有框、外面沒框', [[null, true], ['B', false], ['C', false]], 'B'],
+    ['標頭包兩層沒框的', [[null, false], [null, false], ['C', false]], 'C'], ['外一層有框:框外的不算', [[null, false], ['B', true], ['C', false]], null],
+    ['外一層有框、框外沒有下一塊:也不再往上', [[null, false], [null, true], ['C', false]], null], ['外兩層有框:框外的不算', [[null, false], [null, false], ['C', true]], null],
+    ['三層都沒有', [[null, false], [null, false], [null, false]], null],
+  ]
+  for (const [what, levels, want] of LEVELS) {
+    const got = pickBody(levels.map(([next, framed]) => ({ next, framed })))
+    expect(got === want, `標頭的內容區「${what}」應是 ${want},實得 ${got}`)
+  }
   // AgentPanel 對話區(2026-11-14 A70,照 user 在 A5 成品頁的留言 ①):A5 建置(da15b933)實測兩格頂距都是 tight(md 12 / lg 16)——
   // 兩格 × 兩密度都必紅:我方氣泡在前 → 訊息指名「bounded region → loose」;代理文字在前 → 例外 loose,訊息附例外的理由
   const USER_FIRST = 'agentpanel-chat-user-first', AGENT_FIRST = 'agentpanel-chat-agent-first'
@@ -492,8 +504,8 @@ function selftest() {
   expect(judge([nameRow(['Sprint 42 還沒完成的議題'])]).length === 0, '表格讀屏名稱對 → 綠')
   expect(judge([nameRow([])]).some((s) => s.includes('讀屏名稱') && !s.includes(INSTRUMENT_FAIL_MARKER)), '表格拿掉 aria-label → 紅(產品缺名字,不是儀器失效)')
   expect(judge([nameRow(['Sprint 42'])]).some((s) => s.includes('應含「Sprint 42 還沒完成的議題」')), '表格名字換成別的 → 紅')
-  // c2fc683d 實測:Sidebar 混合內容兩處表格外層是 tight(12 / 16)
-  const before = judge(['sidebar-mixed-folder', 'sidebar-mixed-file'].flatMap((id) => [row(id, 'bounded', 'bounded', 'md', 12), row(id, 'bounded', 'bounded', 'lg', 16)]))
+  // c2fc683d 實測:Sidebar 範例兩處表格外層是 tight(12 / 16)
+  const before = judge(['sidebar-child-project', 'sidebar-favorite-project'].flatMap((id) => [row(id, 'bounded', 'bounded', 'md', 12), row(id, 'bounded', 'bounded', 'lg', 16)]))
   expect(before.length === 4 && before.every((s) => s.includes('bounded region → loose')), `表格外層改 tight 應 4 格都紅,實得 ${JSON.stringify(before)}`)
   // 標題在前卻用 loose(第一個是標題列 / 文字的那幾處若改成 loose)
   const titleLoose = judge([row('appshell-issue-detail', 'element', 'element', 'md', 16), row('appshell-issue-detail', 'element', 'element', 'lg', 24)])
@@ -623,16 +635,20 @@ export const pageKit = () => {
     return { top, overflow }
   }
   const findHeader =(header, headerText, nth) => [...document.querySelectorAll(header)].filter((el) => vis(el) && (!headerText || el.textContent.includes(headerText)))[nth]
-  // 標頭之後那塊 = 同層下一個看得見的兄弟,沒有就往上找(最多三層)
-  const findBody = (h) => {
-    let node = h, body = null
-    for (let up = 0; up < 3 && node && !body; up++) {
-      let s = node.nextElementSibling
-      while (s && !vis(s)) s = s.nextElementSibling
-      body = s
-      node = node.parentElement
+  // 標頭之後那塊 = 同層下一個看得見的兄弟,沒有就往上找(最多三層)。往上遇到自己有框或底色的那一層就停:框外的東西不是框裡標頭的內容
+  // (Breadcrumb「尺寸對照表」:只畫到標頭的示意框,修前走出框、把隔壁那一格當成它的內容區)
+  // pickBody 是純函式:levels = 標頭自己、外面第一層、外面第二層,各給 next(那一層的下一塊,沒有 = null)與 framed(那一層自己有框或底色;標頭自己的不看)
+  const pickBody = (levels) => {
+    for (const [i, { next, framed }] of levels.entries()) {
+      if (i && framed) return null
+      if (next) return next
     }
-    return body
+    return null
+  }
+  const findBody = (h) => {
+    const levels = []
+    for (let node = h; node && levels.length < 3; node = node.parentElement) levels.push({ next: nextBlock(node), framed: feat(node).framed })
+    return pickBody(levels)
   }
   // 那塊裡所有「看得見的東西」(遇到東西就停、不往裡找);skipSelf = 只看 root 的子孫(姊妹閘往無框清單裡找列內容時用)
   const collectThings = (root, { skipSelf = false } = {}) => {
@@ -695,7 +711,7 @@ export const pageKit = () => {
     }
     return best
   }
-  return { vis, transparent, effBg, LIST_ROLE, feat, isThing, boxedOf, topOf, bottomOf, scrollBody, scrollOffset, findHeader, findBody, bodyFor, collectThings, nextBlock, footerAfter, framedControl, framedCell, gridOf }
+  return { vis, transparent, effBg, LIST_ROLE, feat, isThing, boxedOf, topOf, bottomOf, scrollBody, scrollOffset, findHeader, pickBody, findBody, bodyFor, collectThings, nextBlock, footerAfter, framedControl, framedCell, gridOf }
 }
 
 /** 把 pageKit 裝進目前頁面(window.__layoutKit);每次換頁後、量之前呼叫。 */
@@ -853,7 +869,7 @@ async function selftestOverflow() {
     if (!(error instanceof StoryRenderInstrumentError)) throw error
     console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${error.message}`)
     ok = false
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
   console.log(ok ? '✅ header-first-gap selftest (c) 對話溢出對照 PASS' : '❌ header-first-gap selftest (c) 對話溢出對照 FAIL')
   return ok
 }
@@ -1157,7 +1173,7 @@ async function selftestFullPage() {
     if (!(error instanceof StoryRenderInstrumentError)) throw error
     console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${error.message}`)
     ok = false
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
   console.log(ok ? '✅ header-first-gap selftest (d) 整頁狀態對照 PASS' : '❌ header-first-gap selftest (d) 整頁狀態對照 FAIL')
   return ok
 }
@@ -1364,7 +1380,7 @@ async function selftestBelowContent() {
   } catch (error) {
     if (!(error instanceof StoryRenderInstrumentError)) throw error
     console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${error.message}`); ok = false
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
   console.log(ok ? '✅ header-first-gap selftest (e) 空狀態上方是別的內容 PASS' : '❌ header-first-gap selftest (e) 空狀態上方是別的內容 FAIL')
   return ok
 }
@@ -1381,7 +1397,7 @@ async function measure() {
     const below = []
     for (const c of BELOW_CONTENT_CASES) for (const density of DENSITIES) below.push(await measureBelowContent(page, server.origin, c, density))
     return { rows, below }
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
 }
 
 const isMain = isDirectRun(import.meta.url)

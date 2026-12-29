@@ -17,7 +17,7 @@ benchmark:
 
 Coachmark 是**主動推送的功能介紹浮層**——anchor 到特定 UI 元素(或不指定錨點、固定在畫面右下角,見「固定在畫面右下角(不指定錨點)」),帶 media + title + description + footer 按鈕列,用於首次功能介紹 / onboarding 多步導覽 / 新功能提示。
 
-**實作基礎**:Popover 的 composition pattern——完全消費 Popover 的定位、動畫、焦點管理、overlay-surface padding 系統,不自寫浮層邏輯(不指定錨點時外層換成 Popover 的 `PopoverSurface`:同一份 Popover 外殼,不經 Radix 的定位、關閉層與焦點鎖;卡片本身仍是同一份)。差別:(1) **Header 可選**(`kind="tips" | "new-features" | ReactNode`;single-step 常無 header、multi-step tour 建議帶 header 提示整體脈絡),(2) 有 **Media 區**(可選,頂部 full-width 圖 / 截圖 / illustration),(3) Footer 是 `justify-between`(左 step 計數 / 右 actions)而非 `justify-end`,(4) Footer 上方**不畫分隔線**(見「與 Popover 的關係」)。
+**實作基礎**:Popover 的 composition pattern——完全消費 Popover 的定位、動畫、焦點管理、overlay-surface padding 系統,不自寫浮層邏輯(不指定錨點時外層換成 Popover 的 `PopoverSurface`:同一份 Popover 外殼,不經 Radix 的定位、關閉層與焦點鎖;卡片本身仍是同一份)。差別:(1) **Header 可選**(`kind="tips" | "new-features" | ReactNode`;single-step 常無 header、multi-step tour 建議帶 header 提示整體脈絡),(2) 有 **Media 區**(可選,頂部 full-width 圖 / 截圖 / illustration),(3) Footer 左邊多一個 step 計數,(4) Footer 上方**不畫分隔線**(見「與 Popover 的關係」)。
 
 **Layout Family**:非上述 family — composite / multi-section(Media / Body / Footer 多區塊組合)。
 
@@ -156,7 +156,7 @@ Media + Body 合稱**內容區**:超過可用高度時只有這一區捲動,Head
 - **與 Toast、AI 入口鈕同在右下角**:兩邊都不讓位,層級不改(`../../tokens/elevation/elevation.spec.md`「疊放順序」):Toast(`z-[60]`)出現時暫時蓋在卡片上,消失或按 × 後卡片完整露出(Toast 不避讓〔UD-H31〕);卡片(Popover 外殼 `z-50`)蓋在 AI 入口鈕與 AI agent 浮層上。
 - **高度上限**:視窗高 − 下緣距離 − 上緣 collisionPadding(`overlay-geometry.ts` `viewportCornerAvailableHeight`);超過時照「高度與捲動」。
 - **開與關**:沒有觸發點 —— 進頁面就出現傳 `defaultOpen`,或用受控 `open`。關閉:推進鍵 / 略過 / ×(有 `kind` 時)/ `Esc`(焦點在卡片裡);**點外面、焦點離開都不關**(一直停著的卡片不能在使用者按 Tab 或點頁面時就被關掉)。
-- **鍵盤**:開啟時**不搶焦點**。`⌥T` / `Alt+T`(Toast 的熱鍵,`../Toast/toast.spec.md`「A11y 預設」)從頁面跳進卡片,落點 = 卡片容器(同錨定:Tab 才到按鈕、Enter 不誤推進);焦點已在卡片裡時再按一次,照舊跳進 Toast 通知清單。卡片也在頁面 Tab 順序的最後。`Esc` 只在焦點在卡片裡時關閉(全 DS 的規則 → `../../../ds-canonical/references/keyboard-model-canonical.md`「`Esc` 一次只關最內層(全 DS 規則)」;`../../lib/overlay-escape.ts` `useEscapeRegion`;不經 Radix 的全文件 `Esc`,所以不會搶走 Dialog 的 `Esc`);關閉後焦點回到進卡片之前的地方(`../../lib/overlay-focus-return.ts` `returnFocusToOpener`)。
+- **鍵盤**:開啟時**不搶焦點**。`⌥T` / `Alt+T`(Toast 的熱鍵,`../Toast/toast.spec.md`「A11y 預設」)從頁面跳進卡片,落點 = 卡片容器(同錨定:Tab 才到按鈕、Enter 不誤推進);焦點已在卡片裡時再按一次,照舊跳進 Toast 通知清單。卡片也在頁面 Tab 順序的最後。`Esc` 只在焦點在卡片裡時關閉(全 DS 的規則 → `../../../ds-canonical/references/keyboard-model-canonical.md`「`Esc` 一次只關最內層(全 DS 規則)」;`../../lib/overlay-escape.ts` `useEscapeRegion`;不經 Radix 的全文件 `Esc`,所以不會搶走 Dialog 的 `Esc`);關閉後焦點回到進卡片之前的地方(`../../lib/overlay-focus-return.ts` `returnFocusToOpener`);那時焦點在小面板、選單或下拉清單裡 → 那一層跟著收掉就回打開它的觸發鈕,還開著(產品設成點外面不收)就回裡面那一顆;那一顆不見了 → 它原來位置的下一站(2026-12-28;修前掉到 `body`;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-entered-from-layer)。
 - **讀屏**:卡片出現時 polite 播報「卡片名稱 alt+T」(名稱 = 標題列文字與主標題;熱鍵寫法同 Toast 通知清單的地標名稱「通知 alt+T」);卡片照舊 `role="dialog"`,名稱同錨定。
 - 機械檢查:`scripts/gates/browser/coachmark-corner-invariant.mjs`(靜態:鏡像的距離、斷點、熱鍵 = sonner 建置裡的值;真建置:寬 / 窄視窗卡片右下 = 同頁 Toast 右下、焦點在外 Esc 不關 / 在內關、⌥T 進得去、播報;`--selftest` 各注入一種壞法必紅)
 
@@ -193,6 +193,18 @@ const steps = [
 - **略過鍵何時出現、最後一步的字**——照上方「CTA 語義表」(看有沒有傳 `onPrev` 與 `isLastStep`,非讀 `step.current`)
 - **教操作的導覽:每步 anchor 到對應 feature**(不必指著元素的功能介紹每一步都不傳錨點,見「固定在畫面右下角(不指定錨點)」)——不 anchor 或 anchor 到無關元素 = 失去「教 X 怎麼用」的精準性
 - **Multi-step 建議傳 `kind="tips"` 或 `"new-features"`**——header 讓使用者一眼看出 tour 性質 / 何時結束的預期
+
+### 目標在畫面外
+
+每一次打開(第一步也算)目標不在畫面上,元件**先把目標捲進來再開卡片**,consumer 不用自己捲。
+
+- **看不到才捲**:目標在視窗外,或被捲動區整個裁掉(判法 = 卡片藏不藏,`../Popover/popover.spec.md`「邊界案例」)。看得到的目標一格都不捲
+- **目標置中,卡片放不下再多捲剛好缺的量**:目標不會停在黏住的頁首、表頭、頁尾底下。比「目標加卡片」還矮的捲動區只管目標,不替卡片讓位
+- **一次到位,沒有捲動動畫**:目標看得到,卡片才顯示、才接得到焦點
+- **只在打開那一刻捲**:開著時使用者自己捲走,不捲回來
+- **產品自己的外層要裁切時用 `overflow: clip`,不用 `hidden`**:瀏覽器捲目標時連 `hidden` 的外層一起捲,使用者捲不回來
+
+【AI 推導 2026-12-27】每次打開都看、看不到才捲:Ant Design 的 Tour(<https://unpkg.com/@rc-component/tour@2.4.1/es/hooks/useTarget.js> 22 行;置中、沒有動畫 <https://unpkg.com/@rc-component/tour@2.4.1/es/Tour.js> 20–23 行)、driver.js(<https://unpkg.com/driver.js@1.14.0/dist/driver.js.mjs>,置中、預設沒有動畫)、Reactour(<https://unpkg.com/@reactour/tour@3.8.0/dist/index.mjs> 82–93 行)。不照 react-joyride(<https://unpkg.com/react-joyride@3.2.0/src/defaults.ts> 24、62 行):捲到離頂端 20px,黏住的頁首會蓋住目標;第一步預設不捲。
 
 ---
 
@@ -240,6 +252,7 @@ const steps = [
 ## A11y 預設
 
 - **焦點管理**(錨定時):開啟時焦點落在 content 容器本身,**不自動落在推進鍵** —— 使用者還在讀內文時按 Enter 不會誤推進(`onOpenAutoFocus` preventDefault 後 focus 容器)。要推進就按 Tab 到推進鍵再 Enter:單步無 header 一下即達;有 header 先到右上 ×,多步先經上一步 / 略過,內容區捲得動時 × 之後先到內容區。焦點也**不**停在 trigger:焦點在 content 樹外時按 Tab 會觸發 focus-outside 誤關,推進鍵鍵盤永遠到不了(`popover.spec.md`「A11y 預設」)。關閉時焦點還給 trigger
+- **同一張卡片換步驟**(每一步指著同一個目標,或固定在畫面右下角):按「上一步」回到第一步,那顆鈕跟著不見 → 焦點交給卡片本身(同打開時的落點),不掉到 `body`;產品這時自己把焦點放到別處就不搶【AI 推導 2026-12-28,照 `ds-canonical/references/keyboard-model-canonical.md`「焦點不可因 DOM unmount 掉到 `body`」】
 - **Esc、×、點外面(僅錨定時)**:都只觸發 `onOpenChange(false)`,**不觸發 `onSkip`**(那是「關閉浮層」,不是「明確略過」);要記錄看過與否請接 `onOpenChange`
 - **ARIA**:trigger 自動 `aria-expanded` / `aria-controls`,content `role="dialog"`(Radix 預設)
 - **不指定錨點(固定在畫面右下角)時**:焦點、`Esc`、鍵盤跳入與播報跟上面不同 —— 開啟不搶焦點、`Esc` 只在焦點在卡片裡才關、`⌥T` / `Alt+T` 跳進卡片、polite 播報,規則見「固定在畫面右下角(不指定錨點)」

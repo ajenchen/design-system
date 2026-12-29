@@ -13,6 +13,7 @@ import type { StepResult } from './tree-step-navigation'
 import { Button } from '@/design-system/components/Button/button'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
@@ -339,7 +340,7 @@ function MerchantOnboarding() {
     <>
       <Toaster />
       {/* 固定高度(沿用原本的 460px 當高度):內容區才會在自己裡面捲、footer 才釘得住(原本 min-h 讓外框跟著內容長,footer 位置每頁不同) */}
-      <div className="flex w-[760px] h-[460px] overflow-hidden rounded-md border border-divider bg-surface">
+      <div className="flex w-full min-w-md max-w-[760px] h-[460px] overflow-hidden rounded-md border border-divider bg-surface">
         {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
         <nav aria-label="開通進度" className="w-[240px] shrink-0 border-r border-divider py-2">
           <TreeView
@@ -360,7 +361,7 @@ function MerchantOnboarding() {
         </nav>
         {/* 每一頁都一直掛著,只露出目前那一頁(2026-10-21,r1b TV-01):換頁不再卸載上一頁,頁上打的字、上一次送出的錯誤
             回來時都還在 —— 修前以 key={current} 換頁,回到送出失敗的那一頁時頁上 0 個錯誤,樹上卻還是紅叉。 */}
-        <section aria-label="目前步驟" className="flex-1 min-w-0 min-h-0 flex flex-col">
+        <section aria-label="目前步驟" className="w-0 flex-1 min-w-0 min-h-0 flex flex-col">
           {ONBOARDING_ORDER.map((step, index) => {
             const Page = ONBOARDING_PAGES[step.id]
             const next = ONBOARDING_ORDER[index + 1]
@@ -396,7 +397,7 @@ export const Stepper: Story = {
       },
     },
   },
-  render: () => <MerchantOnboarding />,
+  render: () => <WideFigure aria-label="開通商家帳戶"><MerchantOnboarding /></WideFigure>,
 }
 
 // ── 步驟導覽樹契約夾具(test-only;scripts/gates/browser/tree-view-step-navigation-invariant.mjs 量的就是這三棵樹)──────────
@@ -1127,7 +1128,7 @@ type LateStage = 'empty' | 'disabled' | 'ready'
 /** 列的狀態只活在這個子元件裡;`advance` 交給外面的按鈕 */
 function LateRows({ advance }: { advance: React.MutableRefObject<(stage: LateStage) => void> }) {
   const [stage, setStage] = React.useState<LateStage>('empty')
-  advance.current = setStage
+  React.useInsertionEffect(() => { advance.current = setStage }, [advance])
   if (stage === 'empty') return null
   return <>{LATE_FOLDERS.map((f) => <TreeItem key={f.id} id={f.id} icon={Folder} label={f.label} disabled={stage === 'disabled'} />)}</>
 }

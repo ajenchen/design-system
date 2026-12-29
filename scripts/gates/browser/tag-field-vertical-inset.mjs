@@ -2,7 +2,7 @@
 /**
  * @implements packages/design-system/src/components/Tag/tag.spec.md#圓角與間距 「Field 內包含 Tag 時，Field 的 padding 改為 **`(field-height − 2px 邊框 − tag-height) / 2`**（sm 3 / md 3 / lg 5），確保 tag **四邊等距**。」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#下拉箭頭 「**右側元素(clear / chevron / calendar / clock)右緣水平內距 = `--field-px`(12px,SSOT `tokens/uiSize/uiSize.css`),edit / readonly / disabled / view 全 mode 一致**」
- *   箭頭鎖第一行 tag 中線、右緣內距 = `--field-px` 都一字未改,本閘判定不用改
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#下拉箭頭 「tags 換行、容器動態變高時,右側 chevron **鎖第一行 tag 中線**(非整體置中)」
  * Tag 在 Field control 裡的垂直內距不變條件(2026-09-15,user 抓「Combobox sm 的 tag 沒垂直置中」)。
  *
  * 量的是像素,不是 class:
@@ -12,8 +12,9 @@
  *   I4 四邊等距:左隙 = 上隙(tag.spec.md「圓角與間距」;SSOT field-wrapper.tsx fieldTagInsetX/Y)。
  *   I5 wrap 總高 = 2px 邊框 + 2×內距 + 列數×Tag 高 + (列數−1)×4(1 列 = 尺寸 token)。
  *   I6 右側 chevron 右隙 = --field-px 12px(field-controls.spec.md「下拉箭頭（Select / Combobox）與類型身份 indicator」re-assert)。
+ *   I8 wrap:右側 chevron 中線 = 第一行 Tag 中線(field-controls.spec.md「多行(Combobox tag wrap)垂直對齊」);停用的三個尺寸、兩列以上一定要量到。
  *   I7 Tag 盒高 = TAG_HEIGHT_PX = --tag-height-*(兩住所不可漂移)。
- * 對照組(--selftest):MUTANTS 逐一套在同一頁上再量一次,各自點名的那幾條必須紅,七條每一條都要有對照組點名。
+ * 對照組(--selftest):MUTANTS 逐一套在同一頁上再量一次,各自點名的那幾條必須紅,八條每一條都要有對照組點名。
  *   第一個就是修前的樣子(tag 量測 wrapper 從 flex 改回區塊盒、上下內距改回 py-1)。
  *
  * 根因紀錄:Combobox 每個 tag 外的量測 wrapper 原是區塊盒,高度由欄位字型行高(21px)決定,sm 的 Tag(20px)
@@ -41,11 +42,12 @@ const STORIES = [
   'design-system-components-select-設計規格--size-matrix',
   'design-system-components-select-設計規格--tag-inset-probe', // 只供量測:三個尺寸 × 唯讀 / 停用
 ]
-const CODES = ['I1', 'I2', 'I3', 'I4', 'I5', 'I6', 'I7']
+const CODES = ['I1', 'I2', 'I3', 'I4', 'I5', 'I6', 'I7', 'I8']
 const MUTANTS = [
-  { name: '量測 wrapper 退回區塊盒、上下內距退回 py-1(修前)', expect: ['I1', 'I2', 'I4', 'I5'], css: '[data-tag-root]{vertical-align:baseline}div.shrink-0.max-w-full{display:block!important}[data-field-mode]{padding-top:4px!important;padding-bottom:4px!important}' },
+  { name: '量測 wrapper 退回區塊盒、上下內距退回 py-1(修前)', expect: ['I1', 'I2', 'I4', 'I5'], css: '[data-tag-root]{vertical-align:baseline}[data-overflow-list]>div:not(:last-child):not([hidden]){display:block!important}[data-field-mode]{padding-top:4px!important;padding-bottom:4px!important}' },
   { name: 'Tag 裡的字往下偏 2px', expect: ['I3'], css: '[data-tag-text]{position:relative!important;top:2px!important}' },
   { name: '右側箭頭往左偏 3px', expect: ['I6'], css: '[data-field-mode]>:last-child svg{transform:translateX(-3px)!important}' },
+  { name: '停用換行時外框自己也換行,箭頭掉到最後一列(修前)', expect: ['I8'], css: '[data-field-mode=disabled]:has([data-tag-root]){flex-wrap:wrap!important}[data-field-mode=disabled]:has([data-tag-root])>:first-child{flex-basis:100%!important}' },
   { name: 'Tag 盒高改成 18px', expect: ['I7'], css: '[data-tag-root]{height:18px!important}' },
 ]
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
@@ -63,7 +65,7 @@ const PROBE = () => {
     const first = wrapper.querySelector('[data-tag-root]'); const tr = first.getBoundingClientRect()
     const txt = first.querySelector('[data-tag-text]'); const xr = txt ? txt.getBoundingClientRect() : null
     const rows = new Set([...wrapper.querySelectorAll('[data-tag-root]')].map((x) => Math.round(x.getBoundingClientRect().top))).size
-    const wrap = cs.alignItems === 'flex-start'
+    const wrap = ['flex-start', 'flow-start'].includes(cs.alignItems) // Chrome 159 起計算值改叫 flow-start,畫面不變
     const h = Math.round(wrap ? parseFloat(cs.minHeight) || 0 : wr.height)
     const size = wrap ? (/h-field-sm/.test(wrapper.className) ? 'sm' : /h-field-lg/.test(wrapper.className) ? 'lg' : 'md') : h === 28 ? 'sm' : h === 32 ? 'md' : h === 36 ? 'lg' : `h${h}`
     const bl = parseFloat(cs.borderLeftWidth) || 0, br = parseFloat(cs.borderRightWidth) || 0
@@ -71,7 +73,8 @@ const PROBE = () => {
     // 最後一個 svg 才是 chevron —— clearable 有值時 clear X 在左、ChevronDown 在右(spec :278),取第一個會量到 X。
     const lastChild = wrapper.lastElementChild; const svgs = lastChild && lastChild !== first ? [...lastChild.querySelectorAll('svg')] : []; const chev = svgs.length ? svgs[svgs.length - 1] : null
     const chevRight = chev ? +(wr.right - br - chev.getBoundingClientRect().right).toFixed(2) : null
-    out.push({ chevRight, tagH: +tr.height.toFixed(2), size, wrap, rows, wrapperH: +wr.height.toFixed(2), mode: wrapper.getAttribute('data-field-mode') || '?', gapTop: +(tr.top - wr.top - bt).toFixed(2), gapBottom: +(wr.bottom - bb - tr.bottom).toFixed(2),
+    const cr = chev?.getBoundingClientRect(); const chevMid = cr ? +(cr.top + cr.height / 2 - tr.top - tr.height / 2).toFixed(2) : null
+    out.push({ chevRight, chevMid, tagH: +tr.height.toFixed(2), size, wrap, rows, wrapperH: +wr.height.toFixed(2), mode: wrapper.getAttribute('data-field-mode') || '?', gapTop: +(tr.top - wr.top - bt).toFixed(2), gapBottom: +(wr.bottom - bb - tr.bottom).toFixed(2),
       gapLeft: +(tr.left - wr.left - bl).toFixed(2),
       textTop: xr ? +(xr.top - tr.top).toFixed(2) : null, textBottom: xr ? +(tr.bottom - xr.bottom).toFixed(2) : null })
   }
@@ -102,7 +105,7 @@ for (const id of STORIES) {
 await browser.close(); await server.stop()
 if (instrumentFails.length) {
   // 沒量到 ≠ 通過,也 ≠ 對照組紅了:取樣不完整,本次不下任何產品判定(同源 404 帳本由上方 exit 監聽印出)
-  console.log(`✗ 儀器失效:${instrumentFails.length} 則 story 沒量到(${instrumentFails.join(', ')})—— 這不是產品裁決,本次不判定 I1–I7`)
+  console.log(`✗ 儀器失效:${instrumentFails.length} 則 story 沒量到(${instrumentFails.join(', ')})—— 這不是產品裁決,本次不判定 I1–I8`)
   process.exit(1)
 }
 // I7 的期望值直接讀 TAG_HEIGHT_PX,不在這裡另寫一份 20/24(2026-11-11 token 分類落地計畫檢查 8;CSS ↔ 常數的靜態鎖在 scripts/tools/token-twin-invariant.mjs)。
@@ -133,6 +136,10 @@ const judge = (all) => {
   }
   // I6 右側 chevron 右緣 = --field-px 12px(field-controls.spec.md「下拉箭頭（Select / Combobox）與類型身份 indicator」:tag 容器必 re-assert paddingRight)。
   for (const r of all.filter((x) => x.chevRight != null)) rec('I6', Math.abs(r.chevRight - 12) <= 0.5, `${r.story} ${r.size} ${r.mode}:chevron 右隙 ${r.chevRight}(需 12 ±0.5)`)
+  // I8 換行時 chevron 鎖第一行 Tag 中線;停用要量得到,且真的有兩列以上(一列時掉不下去)
+  const wrapChev = wrapped.filter((x) => x.chevMid != null)
+  rec('取樣', ['sm', 'md', 'lg'].every((size) => wrapChev.some((x) => x.mode === 'disabled' && x.size === size && x.rows >= 2)), `停用、換行兩列以上、有箭頭:${wrapChev.filter((x) => x.mode === 'disabled').map((x) => `${x.size} ${x.rows} 列`).join('、')}(三個尺寸都要有)`)
+  for (const r of wrapChev) rec('I8', Math.abs(r.chevMid) <= 0.5, `${r.story} ${r.size} ${r.mode}(wrap ${r.rows} 列):chevron 中線 − 第一行 Tag 中線 ${r.chevMid}(±0.5)`)
   // I4 四邊等距(tag.spec.md「圓角與間距」):左隙 = 上隙(±0.5)。PeoplePicker stack 模式刻意用 --field-px 12px 蓋掉左隙,不在本閘取樣(它沒有 [data-tag-root])。
   for (const r of all) rec('I4', Math.abs(r.gapLeft - r.gapTop) <= 0.5, `${r.story} ${r.size} ${r.mode}${r.wrap ? '(wrap)' : ''}:Tag 左隙 ${r.gapLeft} vs 上隙 ${r.gapTop}(四邊等距 ±0.5)`)
   return out
@@ -147,7 +154,7 @@ if (SELFTEST) {
     console.log(`${lack.length ? '✗' : '✓'} 對照組「${mutant.name}」紅的列:${CODES.map(tally).join('、')}(應紅 ${mutant.expect.join(' / ')})`)
     if (lack.length) problems.push(`對照組「${mutant.name}」沒讓 ${lack.join(' / ')} 紅`)
   }
-  console.log(problems.length ? `✗ selftest:${problems.join(';')} —— 這幾條的綠燈沒有證據` : `✓ selftest:${MUTANTS.length} 個對照組各自讓點名的那幾條紅,I1–I7 每一條都會紅`)
+  console.log(problems.length ? `✗ selftest:${problems.join(';')} —— 這幾條的綠燈沒有證據` : `✓ selftest:${MUTANTS.length} 個對照組各自讓點名的那幾條紅,I1–I8 每一條都會紅`)
   process.exit(problems.length ? 1 : 0)
 }
 const all = samples.get(null)

@@ -29,7 +29,7 @@
  *      「新增成員對話框是固定高度嗎？應該要是，對吧？因為field的高度不定，如果不固定高度就會跳動？」——H1–H5 只量開起來那一刻,量不到這件事。
  *      兩個場景照使用者的順序真的操作:新增成員(專案設定 → 成員 → 新增成員,選 0 → 3 → 8 個人,標籤換行、欄位長高)、
  *      指令面板(打字剩幾項 → 剩一項 → 沒有結果 → 清空;搜尋列的上緣也不能動)。
- *      每個場景同一趟自帶對照:把外框改成隨內容(`height: auto` = `hug`)再走一遍,必須量得到外框變了;量不到 = 內容根本沒變高變矮,這一格沒有判別力,判紅。
+ *      每個場景同一趟自帶對照:把外框改成隨內容(`height: fit-content` = `hug`;對話框用外距置中,寫 `auto` 會撐到最高)再走一遍,必須量得到外框變了;量不到 = 內容根本沒變高變矮,這一格沒有判別力,判紅。
  *      只跑這一條:`--only=h6`(約 15 秒;本機改這兩個對話框時用,CI 一律整支跑)。
  *
  * 對照組(`--selftest`):把送出的 bundle 裡的上限拿掉 → 量「上限在」的三條(CAP_ROWS)必須**每一條**都紅,只紅其中一兩條不算。
@@ -191,7 +191,7 @@ try {
   ]
   const walkScene = async (scene, hug) => {
     await openStory(page, storyUrl(scene.id), { waitFor: '#storybook-root button:visible', navigationTimeoutMs: 60_000, notFound: server.notFound })
-    if (hug) await page.addStyleTag({ content: '[role="dialog"]{height:auto !important}' })
+    if (hug) await page.addStyleTag({ content: '[role="dialog"]{height:fit-content !important}' })
     await scene.openIt()
     const seen = []
     for (const [label, act] of scene.steps) { await act(); seen.push([label, await frameOf(scene.id, scene.track)]) }

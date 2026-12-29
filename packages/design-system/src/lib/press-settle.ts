@@ -9,6 +9,8 @@
  *     錯誤等這一下按完才清(`components/AgentPanel/agent-decision-card.spec.md`「步進」)
  *   - 字數上限(`components/Field/field-count.tsx`)與 LinkInput(`components/LinkInput/link-input.tsx` `holdErrorWhilePressed`):
  *     自己會畫錯誤那一行的控件,同規則 2
+ *   - DataTable(`components/DataTable/lib/use-held-while-editing.ts`):按下滑鼠點別的地方時編輯在按下那一刻結束,等著換的版面
+ *     (凍結欄換區)等這一下按完才換,被點的那一格才收得到點擊
  *
  * 根因:滑鼠按下欄位下方的按鈕時,欄位在 mousedown 的預設動作裡就 blur;若當場驗證,錯誤訊息在按下與放開之間長出來、
  * 把按鈕往下推(CreateProjectForm 送出鈕 25px、置中對話框的 footer 271.6 → 321.6),放開時指標已不在按鈕上 →

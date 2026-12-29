@@ -72,7 +72,7 @@ const PaletteDemo = () => {
   const run = (command: () => void) => () => { setOpen(false); command() }
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
+      if (e.key.toLowerCase() === 'k' && !e.shiftKey && (e.metaKey || e.ctrlKey)) {
         e.preventDefault()
         setOpen((prev) => !prev)
       }

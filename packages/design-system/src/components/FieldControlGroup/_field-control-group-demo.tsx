@@ -36,7 +36,7 @@ export function ProductSearchDemo({ placeholder = '搜尋商品或關鍵字' }: 
         <Button variant="primary" onClick={run} disabled={!key}>搜尋</Button>
       </FieldControlGroup>
       {results && (
-        <p className="text-caption text-fg-secondary">
+        <p role="status" className="text-caption text-fg-secondary">
           {results.length ? `找到 ${results.length} 筆：${results.slice(0, 5).join('、')}${results.length > 5 ? '…' : ''}` : '沒有符合的商品'}
         </p>
       )}

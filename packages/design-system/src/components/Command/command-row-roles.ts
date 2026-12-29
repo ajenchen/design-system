@@ -7,12 +7,13 @@
  * 「does not provide an accessible way to present a list of interactive elements」「To present a list of interactive elements, see the Grid Pattern」
  * (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/);combobox 的彈出清單可以是 grid(https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)。
  * 一列一格、字與鈕都在同一格 = React Aria GridList 的組法(https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/src/gridlist/useGridListItem.ts
- * `role: 'row'` / `role: 'gridcell'`)。鍵盤本來就是 grid 的走法(↑↓ 換列、→ 進列裡的鈕,command.tsx routeCommandRowKeys),不改;畫面不改。
+ * `role: 'row'` / `role: 'gridcell'`)。鍵盤本來就是 grid 的走法(↑↓ 換列、→ 進列裡的鈕,command-row-keys.ts routeCommandRowKeys),不改;畫面不改。
  *
  * 為什麼直接寫 DOM:cmdk 把 role 寫死在 consumer props 之後(cmdk 1.1.1 `dist/index.mjs` List `role:"listbox"`、Item `role:"option"`、
  * Group 內層 `role:"group"`),沒有參數可換。React 只在自己的值變了才寫回,這幾個值是常數,所以寫上去不會被蓋掉;新掛上的列由 observer 補。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { removeRovingControlsFromTabOrder, scopeRovingSelector, setRovingTabIndex } from '@/design-system/lib/roving-list-keyboard'
 
 // 不用 `:is()`:舊版 jsdom(單元測試)不認得
@@ -65,7 +66,7 @@ const REACHABLE_ROW_SELECTOR = '[cmdk-item]:not([aria-disabled="true"]), [cmdk-i
 export function useListTabStop(tabIndex: number | undefined, activeOptionOf: (list: HTMLElement) => HTMLElement | null) {
   const listRef = React.useRef<HTMLDivElement | null>(null)
   const [isStop, setIsStop] = React.useState(false)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const list = listRef.current
     if (!list) return
     const root = list.closest('[cmdk-root]') ?? list
@@ -75,7 +76,7 @@ export function useListTabStop(tabIndex: number | undefined, activeOptionOf: (li
       setIsStop(ownStop)
     }
     judge()
-    if (tabIndex !== undefined || typeof MutationObserver === 'undefined') return
+    if (tabIndex !== undefined) return
     const observer = new MutationObserver(judge)
     observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-disabled', 'data-disabled-reason'] })
     return () => observer.disconnect()

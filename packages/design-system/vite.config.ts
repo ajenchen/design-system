@@ -7,7 +7,9 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'node:path'
 import { globSync } from 'node:fs'
-import { deterministicViteOutputPlugin } from './vite-deterministic-output.mjs'
+import { deterministicViteOutputPlugin, orderedModuleGraphPlugin } from './vite-deterministic-output.mjs'
+import { devDisplayNamesPlugin } from './vite-dev-display-names.mjs'
+import { stripCommentsPlugin } from './vite-strip-comments.mjs'
 
 // Phase 5.1 2026-05-25:加 per-component / per-pattern index.ts 為 explicit entries
 // → vite preserveModules 不會 inline 這些 re-export shim,emit dist/components/<Dir>/index.js
@@ -38,7 +40,12 @@ export default defineConfig({
   // Vite pads removed CSS imports to their original (absolute-path-dependent) length.
   // Normalize that inert placeholder after every other bundle hook so npm packs are
   // byte-identical across local, Claude, Codex, and hosted checkout roots.
-  plugins: [react(), deterministicViteOutputPlugin()],
+  // orderedModuleGraphPlugin:同一份原始碼不管機器忙不忙,打出來逐位元組相同。
+  // devDisplayNamesPlugin:元件的 displayName 只在開發時給;執行時會拿來認元件的那幾個照留。
+  plugins: [orderedModuleGraphPlugin(), devDisplayNamesPlugin(__dirname), stripCommentsPlugin(__dirname), react(), deterministicViteOutputPlugin()],
+  // 不替每一塊 `jsx(…)` 加「沒用到可以丟」的標記:2,400 多個、約 38 KB,而元件函式裡的 `jsx(…)` 幾乎都用得到。
+  // 量過 11 格 size-limit:樣式不變,各元件壓縮後只差 0–38 位元組。最外層要丟的(`forwardRef`、`named` …)原始碼自己寫標記,照樣留著。
+  esbuild: { jsxSideEffects: true },
   resolve: {
     alias: [
       // Internal package imports(specific-first per Vite alias ordering)
@@ -57,8 +64,11 @@ export default defineConfig({
       formats: ['es'],
       fileName: 'index',
     },
+    // 語法基準 ES2020。Vite 預設還會照 Chrome 87 / Safari 14 把 `?.` 拆成 `x == null ? void 0 : …`,每個元件都多一截;
+    // 樣式用的 Tailwind v4 最低就是 Chrome 111 / Safari 16.4 / Firefox 128(https://tailwindcss.com/docs/compatibility),拆了也沒有瀏覽器用得到(BL-1319)。
+    target: 'es2020',
     sourcemap: true,
-    minify: false, // 保留可讀 source,便於 consumer debug
+    minify: false, // 程式保持可讀,便於 consumer debug;註解另外拿掉(vite-strip-comments.mjs)
     rollupOptions: {
       external: [
         'react',

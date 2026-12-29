@@ -168,8 +168,10 @@ function lineBleedSourceProblems({ dl, avatar, rating }) {
   const ddClass = dl.match(/<dd className=\{cn\('text-body text-foreground text-right[^)]*\)\}/)?.[0] ?? ''
   for (const name of ['VALUE_AVATAR_LINE', 'VALUE_RATING_LINE']) if (!ddClass.includes(name)) problems.push(`水平的 dd 沒有套 ${name}`)
   if (!/\['--avatar-size' as string\]: `\$\{numSize\}px`/.test(avatar)) problems.push('avatar.tsx 外框沒有把直徑寫成 --avatar-size(= numSize px)')
-  const rootStyles = [...avatar.matchAll(/<div ref=\{ref\} className=\{cn\('(?:relative )?inline-flex shrink-0 align-top'[^>]*style=\{(\w+)\}/g)].map((m) => m[1])
-  if (rootStyles.length !== 2 || rootStyles.some((v) => v !== 'rootStyle')) problems.push(`avatar.tsx 兩條外框分支的 style 要都是 rootStyle(現在是 ${rootStyles.join(' / ') || '找不到'})`)
+  // 外框 = 收 ref 的那個 <div>。分幾條分支不管,但每一條都要認得、都是 rootStyle:有一條認不出來就紅,不當成沒有
+  const frames = avatar.split('ref={ref}').length - 1
+  const rootStyles = [...avatar.matchAll(/<div ref=\{ref\} className=\{cn\([^>]*?'(?:relative )?inline-flex shrink-0 align-top'[^>]*? style=\{(\w+)\}/g)].map((m) => m[1])
+  if (!frames || rootStyles.length !== frames || rootStyles.some((v) => v !== 'rootStyle')) problems.push(`avatar.tsx 每一條外框的 style 都要是 rootStyle(收 ref 的有 ${frames} 條,認得的是 ${rootStyles.join(' / ') || '找不到'})`)
   if (!/data-rating-stars=""/.test(rating)) problems.push('rating.tsx 星列沒有 data-rating-stars 標記')
   if (!/\['--rating-star-size' as string\]: `\$\{iconPx\}px`/.test(rating)) problems.push('rating.tsx 星列沒有把星高寫成 --rating-star-size(= iconPx px)')
   return problems
@@ -542,13 +544,19 @@ if (!SELFTEST) {
 }
 
 let allOk = true
-// 收法原始碼那一題的兩面:現行原始碼必綠;改回只列 20 / 24(本包修前)、拿掉星列那一條、Avatar 外框不寫直徑,必紅
+// 收法原始碼那一題的兩面:現行原始碼必綠;改回只列 20 / 24(本包修前)、拿掉星列那一條、Avatar 外框不寫直徑或有一條沒套到,必紅
 {
   const OLD_AVATAR_LINE = "const VALUE_AVATAR_LINE = \"[&>:has(>[data-avatar-size='20'])]:line-bleed-[20px] [&>:has(>[data-avatar-size='24'])]:line-bleed-[24px]\""
   const listed = { ...SOURCES, dl: SOURCES.dl.replace(/const VALUE_AVATAR_LINE = '[^']*'/, OLD_AVATAR_LINE) }
   const noRating = { ...SOURCES, dl: SOURCES.dl.replace(', VALUE_RATING_LINE)}', ')}') }
   const noVar = { ...SOURCES, avatar: SOURCES.avatar.replace("['--avatar-size' as string]: `${numSize}px`, ", '') }
-  const cases = [['現行原始碼', SOURCES, false], ['改回只列 20 / 24', listed, true], ['拿掉星列那一條', noRating, true], ['Avatar 外框不寫直徑', noVar, true]]
+  const plainStyle = { ...SOURCES, avatar: SOURCES.avatar.replaceAll('style={rootStyle}', 'style={style}') }
+  // 多一條外框分支、忘了套:現有的那一條還是對的,照樣要紅。兩種寫法各一:認得但套錯、認不出來
+  const branch = (frame) => ({ ...SOURCES, avatar: SOURCES.avatar.replace('const baseEl = (', () => `const bare = ${frame}\n    const baseEl = (`) })
+  const secondFrame = branch("<div ref={ref} className={cn('inline-flex shrink-0 align-top', boxClass, className)} style={style} {...props}>{avatarEl}</div>")
+  const unknownFrame = branch('<div ref={ref} className={className} style={rootStyle} {...props}>{avatarEl}</div>')
+  const cases = [['現行原始碼', SOURCES, false], ['改回只列 20 / 24', listed, true], ['拿掉星列那一條', noRating, true], ['Avatar 外框不寫直徑', noVar, true],
+    ['Avatar 外框改用沒有直徑的 style', plainStyle, true], ['Avatar 多一條外框、沒套直徑', secondFrame, true], ['Avatar 多一條外框、寫法認不出來', unknownFrame, true]]
   for (const [name, src, mustRed] of cases) {
     const red = lineBleedSourceProblems(src).length > 0
     const changed = !mustRed || Object.keys(SOURCES).some((k) => src[k] !== SOURCES[k])

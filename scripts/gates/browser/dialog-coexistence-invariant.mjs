@@ -25,7 +25,7 @@
  * 只驗 (B) 的話,「把預設路徑一起弄壞」不會被發現 —— 那正是 user 說的「不要改壞既有東西」。
  *
  * 判準用「真的能不能聚焦」而不是「有沒有 aria-hidden 屬性」:
- * `inertOutside`(lib/overlay-coexistence.ts)在支援 inert 的瀏覽器用原生 inert、不支援才退回 aria-hidden 套件的 hideOthers,
+ * `inertOutside`(lib/overlay-coexistence.ts)在支援 inert 的瀏覽器用原生 inert、不支援才退回 aria-hidden 屬性(同一套上鎖),
  * 驗屬性會綁死實作;驗行為才是驗契約(M32)。
  *
  * ── M 進場第一幀(2026-09-09,user 抓到「dialog 從左上角飛到中間」)──
@@ -36,6 +36,13 @@
  *   (M) 瀏覽器:把進場動畫凍在 t=0(animation-play-state:paused + WAAPI seek),`[role=dialog]` 中心相對視窗中心 ≤ 1px;
  *       t=0 必須真的在動畫裡(scale < 1 或 opacity < 1),否則等於沒量到第一幀。
  *   對照組:把那兩組 slide class 的宣告逐字加回去(= tw-animate-css 產生的 CSS),必須量到偏移 —— 儀器會紅才算儀器。
+ *
+ * ── L 線只有一個像素(2026-12-27,BL-359;user 問過設定對話框的標頭底線是不是特別粗)──
+ * 根因:置中用 `translate: -50%`,高是奇數、或瀏覽器縮放 90 / 110 / 125% 時整個對話框落在半個裝置像素,線被攤成兩個淡的像素。
+ *   真的縮放(`--force-device-scale-factor`,不是 Playwright 的模擬)90–175% × 對話框高 500 / 501px:對話框標頭、欄內標頭、頁尾的線都剛好一個裝置像素、同一個色。
+ *   對照組:把置中改回 `translate: -50%` 必紅。
+ *   元件自己畫的 1px 線同一條(分隔線、操作選單、指令清單、按鈕群組、側欄分組之間、步驟的連接線):每種多條落在不同的小數位置,90–175% 每一條都剛好一個裝置像素;
+ *   對照組:每一種改回 1px 的底色塊,各自必紅。
  *
  * ── D docs 隔離(2026-09-09,user:「你有發現嗎」docs 頁 N 個 dialog 疊在一起)──
  *   (D-static) 全部 *.stories.tsx:模態浮層(Dialog/Sheet/FileViewer/CommandDialog/AlertDialog)預設開著的 story,
@@ -93,12 +100,13 @@
 import { existsSync, readFileSync, statSync, readdirSync } from 'node:fs'
 import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { launchBrowser, closeBrowserBetweenRounds, openStory, StoryRenderInstrumentError, requireStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { startDialogCoexistenceFixture, FixtureInstrumentError, COEXIST_FIXTURE_SOURCE } from '../../lib/dialog-coexistence-fixture.mjs'
 import { PNG } from 'pngjs'
 import { maskClipGeometry, maskPaintViolations } from '../../lib/clip-path-shape.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { bundleDsHarness, compileDsCss, mountHarness } from '../../lib/ds-source-harness.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const argValue = (flag) => { const i = process.argv.indexOf(flag); return i >= 0 ? process.argv[i + 1] : undefined }
@@ -107,8 +115,8 @@ const BOTH = process.argv.includes('--with-selftest')
 const SELFTEST = BOTH || process.argv.includes('--selftest')
 const CHECK = BOTH || !SELFTEST
 
-const out = []; let fail = 0
-const ck = (t, p, d = '') => { out.push(`${p ? '✓' : '✗'} ${t}${d ? ' | ' + d : ''}`); if (!p) fail++ }
+let fail = 0
+const ck = (t, p, d = '') => { console.log(`${p ? '✓' : '✗'} ${t}${d ? ' | ' + d : ''}`); if (!p) fail++ } // 量到一題印一題:被時限切掉時看得到停在哪
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 靜態段(不需瀏覽器)
@@ -337,7 +345,6 @@ if (CHECK) { staticMotionScan(); staticDocsScan() }
 // 瀏覽器段
 // ═══════════════════════════════════════════════════════════════════════════
 if (!existsSync(join(STATIC, 'iframe.html'))) {
-  console.log(out.join('\n'))
   // 靜態段已經有紅 → 照樣紅:缺建置只准說明「瀏覽器段沒跑到」,不得把靜態段的失敗一起讀成略過
   if (fail) { console.error(`\n✗ 靜態段 ${fail} 項未通過(瀏覽器段因缺 storybook build 沒跑)`); process.exit(1) }
 }
@@ -353,7 +360,6 @@ if (CHECK) try {
   fx = await startDialogCoexistenceFixture(sv.servedRoot)
 } catch (error) {
   if (!(error instanceof FixtureInstrumentError)) throw error
-  if (out.length) console.log(out.join('\n'))
   console.error(`\n✗ INSTRUMENT-FAIL ${error.message}(${COEXIST_FIXTURE_SOURCE})`)
   await sv.stop(); process.exit(1)
 }
@@ -372,9 +378,8 @@ async function open(url, options = {}) {
     return await openStory(page, url, { settleFrames: SETTLE_FRAMES, notFound: sv.notFound, ...options })
   } catch (error) {
     if (!(error instanceof StoryRenderInstrumentError)) throw error
-    if (out.length) console.log(out.join('\n'))
     console.error(`\n✗ ${error.message}`)
-    await browser.close(); await sv.stop(); await fx?.stop(); process.exit(1)
+    await closeBrowserBetweenRounds(browser); await sv.stop(); await fx?.stop(); process.exit(1)
   }
 }
 
@@ -456,9 +461,9 @@ if (CHECK) {
   const GEO = () => {
     const mask = document.querySelector('[data-coexistence-mask]:not([data-agent-panel-scrim])')
     const dialog = [...document.querySelectorAll('[role="dialog"]')].find((d) => !d.querySelector('[data-coexistence-mask]:not([data-agent-panel-scrim])')) || document.querySelector('[role="dialog"]')
-    const panel = document.querySelector('[role="complementary"]') || document.querySelector('aside#coexist-aside, aside#fv-aside')
+    const panel = document.querySelector('[role="complementary"]') || document.querySelector('aside#coexist-aside')
     if (!mask || !dialog || !panel) return { missing: { mask: !mask, dialog: !dialog, panel: !panel } }
-    const stage = mask.parentElement
+    const stage = mask.parentElement.closest(':not([data-overlay-host])') // 遮罩住在不佔版面的殼裡(lib/overlay-order.ts),舞台是殼的父節點
     const R = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom } }
     const D = R(dialog), M = R(mask), P = R(panel), S = R(stage)
     const intersects = !(D.r <= P.l + 0.5 || D.l >= P.r - 0.5 || D.b <= P.t + 0.5 || D.t >= P.b - 0.5)
@@ -688,7 +693,6 @@ export function sideBySideCells(m) {
     agentUsable: m.mode === 'side-by-side' && m.panelHit && !m.panelInert,
   }
 }
-const allTrue = (cells) => cells.measured === true && Object.values(cells).every(Boolean)
 async function asFrames() { await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))) }
 async function asOpen(id) {
   await open(story(id), { waitFor: '[role="dialog"][data-state="open"]' })
@@ -919,12 +923,22 @@ if (CHECK) {
     ck(`AS8 ${name}:遮罩不用 clip-path 挖洞、有洞的都用 mask-image 畫(量到 ${c.elements} 個元素、${c.holed} 塊有洞 / ${c.painted} 塊畫了、宿主那段 ${c.strips} 條)`, c.elements > 0 && c.holed >= wantHoled && c.painted === c.holed && c.strips >= wantStrips && c.bad.length === 0, JSON.stringify(c))
   }
 }
-/** AS6:左側 App Bar 畫布、先關掉並存對話框(焦點進對話框按 Esc),只剩 AI agent 浮層;量 App Bar 取樣點命中的是不是 AI agent 的遮罩 */
+/**
+ * AS6:左側 App Bar 畫布、只剩 AI agent 浮層;量 App Bar 取樣點命中的是不是 AI agent 的遮罩。
+ * 一載入時對話框被浮層蓋住、不能操作(`focus()` 進不去),這時按 Esc 收的是浮層(agent-panel.spec.md「Esc 與關閉語意」),關不到對話框 →
+ * 照使用者的順序走:在 AI agent 裡按 Esc 收起浮層、在露出來的對話框裡按 Esc 關掉它、按入口鈕重開 AI agent。每一步先把焦點放好,不靠載入時剛好停在哪。
+ */
 async function asAgentOnly(sabotage) {
+  const until = (ready) => page.waitForFunction(ready, null, { timeout: 3000, polling: 'raf' }).catch(() => {})
   await asOpen(AS_START_OVERLAY)
+  await page.evaluate(() => document.querySelector('[role="complementary"] textarea')?.focus())
+  await page.keyboard.press('Escape')
+  await until(() => { const dialog = document.querySelector('[role="dialog"][data-state="open"]'); return dialog && !dialog.closest('[inert]') })
   await page.evaluate(() => document.querySelector('[role="dialog"][data-state="open"]')?.focus())
   await page.keyboard.press('Escape')
-  await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: 3000, polling: 'raf' }).catch(() => {})
+  await until(() => !document.querySelector('[role="dialog"]'))
+  await page.click('button[aria-label="開啟智慧代理"]', { timeout: 3000 }).catch(() => {})
+  await until(() => document.querySelector('[role="complementary"][data-agent-panel-mode="overlay"]'))
   if (sabotage) await page.evaluate(sabotage)
   await asFrames()
   return page.evaluate(() => {
@@ -1097,7 +1111,137 @@ if (CHECK) {
   ck('對照組 M:偏移方向 = 左上(dx<0 且 dy<0,即「從左上角飛入」)', !c.missing && c.first.dx < -1 && c.first.dy < -1)
 }
 
-await browser.close(); await sv.stop(); await fx?.stop()
-console.log(out.join('\n'))
+// ── (L) 對話框裡的線在各種縮放下都剛好一個裝置像素 ──
+// 每種縮放要兩個瀏覽器(縮放只能在開的時候給)→ 兩個同時量,收尾走共用的那一支:GitHub 上關不掉的,直接 close() 每個空等 30 秒,十幾個加起來撞到單支上限
+const LINE_SCALES = [0.9, 1, 1.1, 1.25, 1.5, 1.75]
+const OLD_CENTER = '[role="dialog"]{inset:auto !important;left:50% !important;top:50% !important;margin:0 !important;translate:-50% -50% !important}'
+async function dialogLines(scale, css) {
+  const scaled = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`, `--window-size=${Math.round(1440 / scale)},${Math.round(900 / scale)}`] })
+  try {
+    const p = await (await scaled.newContext({ viewport: null, reducedMotion: 'reduce' })).newPage()
+    await openStory(p, story('design-system-components-dialog-展示--side-panel-in-dialog'), { settleFrames: SETTLE_FRAMES, notFound: sv.notFound })
+    if (!(await p.locator('[role="dialog"]').count())) await p.locator('#storybook-root button').first().click()
+    await p.waitForSelector('[role="dialog"] aside [data-slot="surface-header"]')
+    if (css) await p.addStyleTag({ content: css })
+    if (Math.abs(await p.evaluate(() => devicePixelRatio) - scale) > 0.01) throw new StoryRenderInstrumentError(`L:縮放 ${scale} 沒套上`)
+    const seen = []
+    for (const height of [500, 501]) {
+      const spots = await p.evaluate(async (height) => {
+        const dialog = document.querySelector('[role="dialog"]')
+        dialog.style.height = `${height}px`
+        for (let i = 0; i < 12; i++) await new Promise((next) => requestAnimationFrame(next))
+        // 量每一條線靠右 6px 的那一欄:那裡沒有字與按鈕
+        const rows = [...dialog.querySelectorAll('[data-slot="surface-header"]')].map((el) => ({ el, at: 'bottom' })).concat([...dialog.querySelectorAll('[data-slot="surface-footer"]')].map((el) => ({ el, at: 'top' })))
+        return rows.map(({ el, at }) => { const b = el.getBoundingClientRect(); return { name: `${at === 'top' ? '頁尾' : el.closest('aside') ? '欄內標頭' : '對話框標頭'}`, x: b.right - 6, y: at === 'top' ? b.top + 0.5 : b.bottom - 0.5 } })
+      }, height)
+      const { data } = await (await p.context().newCDPSession(p)).send('Page.captureScreenshot', { format: 'png' })
+      seen.push(...await p.evaluate(async ({ data, spots, scale, height }) => {
+        const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob())
+        const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')
+        ctx.drawImage(bitmap, 0, 0)
+        return spots.map(({ name, x, y }) => {
+          const column = [...ctx.getImageData(Math.round(x * scale), Math.floor(y * scale) - 4, 1, 9).data].filter((_, i) => i % 4 === 0)
+          return { height, name, ink: column.filter((v) => Math.min(Math.abs(v - column[0]), Math.abs(v - column[8])) > 1) }
+        })
+      }, { data, spots, scale, height }))
+    }
+    return seen
+  } finally { await closeBrowserBetweenRounds(scaled) }
+}
+// 自己畫 1px 線的元件全列(原始碼直接打包,不經 storybook);每種 48 條(步驟 8 條),每一條往下 / 往右多 0.37px
+const LINE_HARNESS = `import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { ButtonDivider, DropdownMenuSeparator, Separator, SidebarGroup, SidebarProvider, StepItem, StepLabel, Steps, TooltipProvider } from '@/design-system/index'
+import { Command, CommandList, CommandSeparator } from '@/design-system/components/Command/command'
+const inset = { ['--layout-space-loose']: '0px' } as React.CSSProperties
+const kinds: [string, 'across' | 'down', () => React.ReactNode][] = [
+  ['分隔線 橫', 'across', () => <Separator />],
+  ['分隔線 直', 'down', () => <Separator orientation="vertical" />],
+  ['操作選單', 'across', () => <DropdownMenuSeparator />],
+  ['指令清單', 'across', () => <Command style={{ overflow: 'visible' }}><CommandList style={{ overflow: 'visible' }}><CommandSeparator /></CommandList></Command>],
+  ['按鈕群組 直', 'down', () => <div style={{ display: 'flex', height: 24 }}><ButtonDivider /></div>],
+  ['按鈕群組 橫', 'across', () => <ButtonDivider orientation="horizontal" />],
+  ['側欄分組之間', 'across', () => <div style={inset}><SidebarGroup className="py-0" /><SidebarGroup className="py-0" /></div>],
+]
+const steps = (orientation: 'horizontal' | 'vertical') => <Steps orientation={orientation} value="b" completedValues={['a']} onValueChange={() => {}}>{['a', 'b', 'c'].map((v) => <StepItem key={v} value={v}><StepLabel>步驟</StepLabel></StepItem>)}</Steps>
+createRoot(document.getElementById('root')!).render(<TooltipProvider><SidebarProvider style={{ display: 'block' }}><div id="ready" style={{ background: '#fff', padding: 20, width: 760 }}>
+  {kinds.map(([name, way, make]) => <div key={name} style={{ display: 'flex', height: 46 }}>{[...Array(48).keys()].map((i) => <div key={i} data-line={name} data-way={way} style={{ position: 'relative', flex: 'none', width: 10, height: 24, marginRight: way === 'down' ? 4.37 : 4, top: way === 'across' ? i * 0.37 : 0 }}>{make()}</div>)}</div>)}
+  <div style={{ display: 'flex', gap: 30 }}>{[...Array(8).keys()].map((i) => <div key={i} style={{ flex: 'none', paddingLeft: i * 0.37 }}>{steps('vertical')}</div>)}</div>
+  {[...Array(8).keys()].map((i) => <div key={i} style={{ width: 400, paddingTop: i * 0.37 }}>{steps('horizontal')}</div>)}
+</div></SidebarProvider></TooltipProvider>)`
+// 對照組:每個元件都改回 1px 的底色塊
+const GROUP_LINE_BLOCK = '[&+&]:before:absolute [&+&]:before:top-0 [&+&]:before:left-[var(--layout-space-loose)] [&+&]:before:right-[var(--layout-space-loose)] [&+&]:before:h-px [&+&]:before:bg-divider'
+const ONE_PX_BLOCK = {
+  'Separator/separator.tsx': [['h-0 w-full border-t border-t-transparent', 'h-px w-full'], ['h-full w-0 border-l border-l-transparent', 'h-full w-px']],
+  'DropdownMenu/dropdown-menu.tsx': [['my-2 h-0 border-t border-t-transparent', 'my-2 h-px']],
+  'Command/command.tsx': [['h-0 border-t border-t-transparent bg-divider', 'h-px bg-divider']],
+  'Button/button-group.tsx': [['w-0 border-l border-l-transparent', 'w-px'], ['h-0 border-t border-t-transparent', 'h-px']],
+  'Sidebar/sidebar.tsx': [['"sidebar-group-line"', `"${GROUP_LINE_BLOCK}"`]],
+  'Steps/steps.tsx': [['w-0 border-l border-l-transparent', 'w-px'], ['h-0 w-full border-t border-t-transparent', 'h-px w-full']],
+}
+const oneLineCss = await compileDsCss({ root: REPO, extraSources: [`h-px w-px ${GROUP_LINE_BLOCK}`] })
+const lineBundle = (block) => {
+  const left = new Set(block ? Object.keys(ONE_PX_BLOCK) : [])
+  return bundleDsHarness({ root: REPO, harness: LINE_HARNESS, harnessName: 'one-pixel-lines.tsx', mutate: (file, src) => {
+    const key = block && Object.keys(ONE_PX_BLOCK).find((k) => file.endsWith(k))
+    if (!key) return src
+    left.delete(key)
+    return ONE_PX_BLOCK[key].reduce((code, [from, to]) => {
+      if (code.split(from).length !== 2) throw new StoryRenderInstrumentError(`L 對照組:${key} 裡「${from}」不是剛好一處`)
+      return code.replace(from, to)
+    }, src)
+  } }).then((code) => { if (left.size) throw new StoryRenderInstrumentError(`L 對照組:沒套到 ${[...left].join('、')}`); return code })
+}
+async function ownLines(scale, code) {
+  const scaled = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`, '--window-size=900,900'] })
+  try {
+    const p = await (await scaled.newContext({ viewport: null, reducedMotion: 'reduce' })).newPage()
+    await mountHarness(p, code, '#ready')
+    await p.addStyleTag({ content: oneLineCss })
+    await untilLinesStill(p)
+    if (Math.abs(await p.evaluate(() => devicePixelRatio) - scale) > 0.01) throw new StoryRenderInstrumentError(`L:縮放 ${scale} 沒套上`)
+    const spots = await p.evaluate(() => [...document.querySelectorAll('[data-line]')].map((el) => ({
+      name: el.dataset.line, way: el.dataset.way, // 畫線的那個元素自己:帶分隔線底色的,側欄那條是第二個分組的偽元素(貼著它的頂)
+      el: el.querySelector('.bg-divider, [data-sidebar="group"] + [data-sidebar="group"]'),
+    })).concat([...document.querySelectorAll('[data-steps-connector]')].map((el) => ({ name: `步驟 ${el.dataset.stepsConnector === 'vertical' ? '直' : '橫'}`, way: el.dataset.stepsConnector === 'vertical' ? 'down' : 'across', el })))
+      .map(({ name, way, el }) => { const b = el.getBoundingClientRect(); return { name, way, x: way === 'across' ? b.left + b.width / 2 : b.left, y: way === 'across' ? b.top : b.top + b.height / 2 } }))
+    const { data } = await (await p.context().newCDPSession(p)).send('Page.captureScreenshot', { format: 'png' })
+    const png = PNG.sync.read(Buffer.from(data, 'base64'))
+    return spots.map(({ name, way, x, y }) => {
+      const ink = []
+      for (let k = -3; k < 6; k++) {
+        const [px, py] = way === 'across' ? [Math.round(x * scale), Math.round(y * scale) + k] : [Math.round(x * scale) + k, Math.round(y * scale)]
+        if (px < 0 || py < 0 || px >= png.width || py >= png.height) throw new StoryRenderInstrumentError(`L:${name} 在畫面外(${px}, ${py})`)
+        const v = png.data[(py * png.width + px) * 4]
+        if (v < 254) ink.push(v)
+      }
+      return { name, ink }
+    })
+  } finally { await closeBrowserBetweenRounds(scaled) }
+}
+/** 樣式後補上去,等排版連續 6 個影格不動 */
+const untilLinesStill = (p) => p.evaluate(async () => {
+  const at = () => [...document.querySelectorAll('[data-line], [data-steps-connector]')].map((el) => { const b = el.getBoundingClientRect(); return `${b.x},${b.y},${b.width},${b.height}` }).join()
+  let last = '', still = 0
+  while (still < 6) { await new Promise((next) => requestAnimationFrame(next)); const now = at(); still = now === last ? still + 1 : 0; last = now }
+})
+const OWN_LINE_KINDS = ['分隔線 橫', '分隔線 直', '操作選單', '指令清單', '按鈕群組 直', '按鈕群組 橫', '側欄分組之間', '步驟 直', '步驟 橫']
+const oneLine = (seen) => seen.every((line) => line.ink.length === 1 && line.ink[0] === seen[0].ink[0])
+if (CHECK) {
+  const lineCode = await lineBundle(false)
+  for (const scale of LINE_SCALES) {
+    const [seen, own] = await Promise.all([dialogLines(scale), ownLines(scale, lineCode)])
+    ck(`L 縮放 ${Math.round(scale * 100)}%:對話框標頭、欄內標頭、頁尾的線都剛好一個裝置像素、同一個色(高 500 / 501px)`, seen.length === 6 && oneLine(seen), JSON.stringify(seen.filter((line) => line.ink.length !== 1 || line.ink[0] !== seen[0].ink[0]).slice(0, 4)) + ` 量到 ${seen.length} 條`)
+    const bad = OWN_LINE_KINDS.filter((kind) => { const seen = own.filter((line) => line.name === kind); return seen.length < 16 || seen.some((line) => line.ink.length !== 1) })
+    ck(`L 縮放 ${Math.round(scale * 100)}%:元件自己畫的 ${OWN_LINE_KINDS.length} 種 1px 線(${own.length} 條)都剛好一個裝置像素`, bad.length === 0, bad.join('、'))
+  }
+}
+{
+  const [block, old] = await Promise.all([lineBundle(true).then((code) => ownLines(1.5, code)), dialogLines(1.1, OLD_CENTER)])
+  for (const kind of OWN_LINE_KINDS) ck(`對照組 L:「${kind}」改回 1px 的底色塊,150% 時必有畫成兩個像素的`, block.some((line) => line.name === kind && line.ink.length === 2), JSON.stringify(block.filter((line) => line.name === kind).slice(0, 4).map((line) => line.ink.length)))
+  ck('對照組 L:置中改回 translate -50%,110% 時必有線攤成兩個像素', old.length === 6 && !oneLine(old), JSON.stringify(old.slice(0, 4)))
+}
+
 console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${[CHECK && '並存 / 進場第一幀 / docs 隔離 全通過', SELFTEST && '對照組全紅(儀器有效)'].filter(Boolean).join(';')}`)
+await closeBrowserBetweenRounds(browser); await sv.stop(); await fx?.stop()
 process.exit(fail ? 1 : 0)

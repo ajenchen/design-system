@@ -5,7 +5,7 @@
  * 變數綁定 → 7 浮層時長/曲線/無障礙守衛單一 SSOT,改 token 一處傳播全部(M17)。
  *
  * 幾何(fade / zoom / slide 距離方向)per-prototype 各自帶:
- *   - 輕量浮層(Tooltip/Popover/HoverCard/DropdownMenu):fade + 縮到 95% + slide-side-2(8px)
+ *   - 輕量浮層(Tooltip/Popover/HoverCard/DropdownMenu):fade + 縮到 95% + slide-side-2(8px),四支共用 `lib/anchored-geometry.ts`
  *   - 模態面板置中(Dialog/FileViewer):fade + 縮到 95%,**不位移**(2026-09-09 修:shadcn v3 的 slide-center 在 Tailwind v4 下與置中
  *     translate 相加,變成從左上角飛入;canonical 見 dialog.spec.md「動畫」)
  *   - 邊緣抽屜(Sheet):slide-edge(100%),正當地無 zoom;Sheet 的遮罩與 Dialog / FileViewer 的遮罩同樣吃 surfaceMotion
@@ -37,7 +37,7 @@
  * 原本是「動畫無條件宣告 + `motion-reduce:animate-none` 守衛」,守衛的權重 (0,1,0) 永遠輸給
  * 「open 時才進場」那條 class 的 (0,2,0)(屬性選擇器多一級),不論先後 —— 減少動態設定對全部浮層從來沒有生效過
  * (修前實測:Dialog / Sheet / FileViewer / Popover / HoverCard / DropdownMenu / Tooltip 在 reduce 下照播)。
- * 改成動畫只在 motion-safe 下存在,就沒有權重輸贏可比;reduce 下 Radix Presence 讀到 animation-name: none,當下卸載。
+ * 改成動畫只在 motion-safe 下存在,就沒有權重輸贏可比;reduce 下一關就看不見,多留一格才卸載(名片、不是 modal 的對話框當下卸載;BL-1473)。
  *
  * **收尾(2026-10-07,待辦總帳 T6)**:關閉狀態保持收起動畫的最後一格(`closed-end-state.ts`),不靠 Radix Presence 的執行期補丁。
  *
@@ -50,16 +50,18 @@ const EASING =
 // 何時播:只在沒有要求減少動態時宣告進出場動畫(見檔頭「何時播」);打開的判準同上
 // 播的是 DS 自己那份只動 opacity / transform 的 keyframe(見檔頭「播哪一個 keyframe」)
 const ENTER_EXIT = 'motion-safe:not-data-[state=closed]:animate-overlay-enter motion-safe:data-[state=closed]:animate-overlay-exit'
+// 減少動態時多留看不見的一格,關閉那一刻才來得及還焦點(motion.css 的 overlay-exit-hold;motion.spec.md「何時播」;BL-1473)
+const EXIT_HOLD = 'data-[state=closed]:overlay-exit-hold'
 
-/** 輕量浮層(Tooltip / Popover / HoverCard / DropdownMenu)— 150ms */
-export const overlayMotion = `[--tw-duration:var(--motion-duration-overlay)] ${EASING} ${ENTER_EXIT} ${holdClosedEndState}`
+/** 輕量浮層(Tooltip / Popover / HoverCard / DropdownMenu)— 150ms;名片自己拿掉 EXIT_HOLD(原因在 hover-card.tsx) */
+export const overlayMotion = `[--tw-duration:var(--motion-duration-overlay)] ${EASING} ${ENTER_EXIT} ${EXIT_HOLD} ${holdClosedEndState}`
 
 /** 模態面板(Dialog / Sheet / FileViewer,含各自的遮罩)— 250ms(面積大位移遠,慢一階) */
-export const surfaceMotion = `[--tw-duration:var(--motion-duration-surface)] ${EASING} ${ENTER_EXIT} ${holdClosedEndState}`
+export const surfaceMotion = `[--tw-duration:var(--motion-duration-surface)] ${EASING} ${ENTER_EXIT} ${EXIT_HOLD} ${holdClosedEndState}`
 
 // ── 開著的模態面板換寬(2026-11-29,0.1.0-beta.155;BL-071,user 選甲,原話見 motion.spec.md「在畫面上變化」)──────────
-// 不是開合動畫(不看 data-state):對話框開著時 `width` 換檔,外框在 250ms 內從舊寬滑到新寬,中心不動(置中靠 translate -50%,
-// 寬度每一格變、位移跟著變),左右同時長 / 收。時長與開合同一顆(--motion-duration-surface,同一個面板、面積大);曲線是
+// 不是開合動畫(不看 data-state):對話框開著時 `width` 換檔,外框在 250ms 內從舊寬滑到新寬,中心不動(置中靠左右外距,
+// 寬度每一格變、外距跟著變),左右同時長 / 收。時長與開合同一顆(--motion-duration-surface,同一個面板、面積大);曲線是
 // 「開始與結束都在畫面上」的 --motion-easing-standard(兩頭緩),不是進場 / 出場那兩顆。
 // 寫成一條 transition 簡寫、不用 Tailwind 的 「transition-[…]」 / ease-*:那兩個工具類讀寫 --tw-duration / --tw-ease,
 // 而 surfaceMotion 正用這兩個變數驅動進出場動畫(打開 = 進場曲線),共用就會讓換寬吃到進場曲線、或把進場曲線改掉。
@@ -71,16 +73,5 @@ export const surfaceMotion = `[--tw-duration:var(--motion-duration-surface)] ${E
 /** 開著的模態面板換寬(Dialog)— 250ms、兩頭緩;只在沒有要求減少動態時 */
 export const surfaceResizeMotion = 'motion-safe:[transition:max-width_var(--motion-duration-surface)_var(--motion-easing-standard)]'
 
-// ── 打開浮層的觸發點箭頭(見檔頭)──────────────────────────────────────────────────────────
-// 時長與 overlayMotion 同一個 token;曲線與 EASING 同一組 token(打開 = 進場減速、收起 = 出場加速)。
-// 過渡只宣告在 motion-safe 底下(同「何時播」):要求減少動態時箭頭直接換角度,不轉。
-const OVERLAY_INDICATOR = 'motion-safe:transition-transform [--tw-duration:var(--motion-duration-overlay)]'
-const OVERLAY_INDICATOR_OPEN = `${OVERLAY_INDICATOR} [--tw-ease:var(--motion-easing-enter)]`
-const OVERLAY_INDICATOR_CLOSED = `${OVERLAY_INDICATOR} [--tw-ease:var(--motion-easing-exit)]`
-
-/**
- * 打開浮層的觸發點箭頭(Select / Combobox / AgentPanel 歷史 …)— 與浮層同一個時長(150ms)與曲線。
- * `open` 傳觸發點自己的開關狀態;旋轉角度由消費端寫(例:`cn(overlayIndicatorMotion(open), open && 'rotate-180')`)。
- * CSS 過渡用的是「變化之後」那一組曲線,所以打開那一轉吃進場曲線、收起那一轉吃出場曲線,與浮層本體相同。
- */
-export const overlayIndicatorMotion = (open: boolean) => (open ? OVERLAY_INDICATOR_OPEN : OVERLAY_INDICATOR_CLOSED)
+// 打開浮層的觸發點箭頭(見檔頭)
+export { overlayIndicatorMotion } from './overlay-indicator-motion'

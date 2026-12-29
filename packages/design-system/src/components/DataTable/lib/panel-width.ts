@@ -8,7 +8,7 @@
 // 規格:`../data-table.spec.md`「工具面板的寬度」;命名:`ds-canonical/references/props-naming.md`「尺寸參數」。
 import * as React from 'react'
 import { OVERLAY_VIEWPORT_MAX_WIDTH } from '@/design-system/tokens/elevation/overlay-geometry'
-import { dsDevWarn } from '../../../lib/dev-warnings'
+import { dsDevWarn, useDevEffect } from '../../../lib/dev-warnings'
 
 /** 三個工具面板共用的寬度參數(數字一律 px) */
 export interface DataTablePanelWidthProps {
@@ -57,7 +57,7 @@ export function panelWidthStyle(
 
 /**
  * 面板裡一列的最窄寬:視窗比下限窄時,面板跟著視窗縮,列停在「面板畫在下限時的列寬」= 下限 − 主體左右內距(SurfaceBody 的 loose × 2),
- * 超出的在主體裡左右捲。沒有它,會長的那一格被壓到 0、列尾的鈕蓋在下拉上面按不到。
+ * 超出的由條件列自己那一層左右捲(標題與底下那排按鈕不動)。沒有它,會長的那一格被壓到 0、列尾的鈕蓋在下拉上面按不到。
  * 視窗放得下下限時 = 0:`(下限 − 視窗夾限) × 9999` 是負的 → 0;是正的就遠大於列寬,由列寬決定。
  * 不恆設,因為桌機的面板畫在下限、主體又有佔寬度的直捲軸時,會多出一條橫捲軸。
  */
@@ -71,7 +71,7 @@ export const panelRowMinWidth = (floor: PanelWidthFloor): string => {
  * 用根元素字級把 rem 換成 px(使用者字級不是 16px 時下限跟著變)。research-r5 選項 B 第 4 點「低於下限時在開發模式提出警告」。
  */
 export function useWarnBelowPanelFloor(name: string, width: number | undefined, floor: PanelWidthFloor) {
-  React.useEffect(() => {
+  useDevEffect(() => {
     if (process.env.NODE_ENV === 'production' || width == null || typeof document === 'undefined') return
     const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
     const floorPx = floor.rem * rootPx + (floor.px ?? 0)

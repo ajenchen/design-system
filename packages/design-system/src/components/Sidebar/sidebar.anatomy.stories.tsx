@@ -212,7 +212,7 @@ export const Overview: Story = {
               <Td mono>SidebarGroup</Td>
               <Td>Container</Td>
               <Td>—</Td>
-              <Td>py-2 + [&+&]:before: 自動分隔線</Td>
+              <Td>py-2;兩組相鄰時自動畫分隔線</Td>
             </tr>
             <tr>
               <Td mono>SidebarGroupLabel</Td>
@@ -362,7 +362,7 @@ export const ColorMatrix: Story = {
         <div className="border border-border rounded-md p-[var(--layout-space-loose)] bg-surface max-w-md">
           <SidebarProvider style={{ minHeight: 'auto' }}>
             <div className="flex flex-col w-full">
-              {/* 頻道只有一層,不會再放子頻道 → 一般選單(sidebar.spec.md「判斷規則」);會長成樹的清單,新增放群組標題右邊(展示「混合內容」) */}
+              {/* 頻道只有一層,不會再放子頻道 → 一般選單(sidebar.spec.md「判斷規則」);會長成樹的清單,新增放群組標題右邊(展示「完整佈局」) */}
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton id="product" startIcon={Hash}>產品討論</SidebarMenuButton>
@@ -563,7 +563,7 @@ export const SizeMatrix: Story = {
 
 /** 狀態行為的一格:真的 SidebarProvider + Sidebar(作法同本檔 SidebarPreview),`open` 是一開始的狀態,標頭的 SidebarTrigger 可以切換。
  *  第一格一定是「icon、一開始展開」:sidebar-standalone-collapse-invariant.mjs 量頁上第一顆開關控制的側欄(先收再展);同一頁有多個會收合的 Provider 時,Cmd/Ctrl+B 沒有固定對象(sidebar.spec.md「Provider cardinality」),所以說明請讀者按每一格的開關。
- *  品牌 = chrome header 標準寫法(raw Avatar 24 + text-body-lg font-medium,sidebar.spec.md「Header — brand」);收成細列時名稱隱藏、Avatar 置中。
+ *  品牌 = chrome header 標準寫法(raw Avatar 24 + text-body-lg font-medium,sidebar.spec.md「Chrome 內容的約束」「Chrome 內的 text element:統一 typography」);收成細列時名稱隱藏、Avatar 置中。
  *  標頭的字 = 側欄選中項的字(sidebar.spec.md「選中項的字 = 那一頁標頭的字」):選中狀態由這一格自己管、標頭讀 `navLabel`,
  *  點別的項目標頭跟著換(2026-11-15 前標頭寫死「Dashboard」,點了 Inbox 側欄亮 Inbox、標頭還是 Dashboard)。 */
 function CollapseModeFrame({ label, collapsible, open }: { label: string; collapsible: 'icon' | 'offcanvas'; open: boolean }) {
@@ -648,7 +648,7 @@ export const Accessibility = {
       <DocText>SidebarTrigger 的預設名稱是「切換側邊欄」，可用 <code>aria-label</code> 更換。群組開關的預設名稱是「展開或收合」，可用 <code>toggleAriaLabel</code> 更換。</DocText>
       <DocText>按 Cmd+B（Mac）或 Ctrl+B（Windows）切換側欄。正在編輯文字、輸入法組字、應用程式已處理按鍵，或背景側欄被對話框遮住時，快捷鍵不會切換側欄。</DocText>
       <DocText>每組 SidebarMenu 只有一個 Tab 停靠點。再次進入會回到上次停留的項目，第一次進入則到目前頁面或第一項。用 ↑↓ 換項目，Home / End 移到首尾。停用項目會略過。</DocText>
-      <DocText>收合後，項目上的未讀數會隱藏。把數量寫進那個項目的 <code>aria-label</code>，例如「Inbox, 12 unread」，展開和收合時讀屏都讀得到。</DocText>
+      <DocText>收合後，項目上的未讀數會隱藏。把數量寫進那個項目的 <code>aria-label</code>，例如「收件匣, 12 則未讀」，展開和收合時讀屏都讀得到。</DocText>
       <DocText>按 → 進入該列的動作按鈕，用 ←→ 在按鈕間移動。第一顆按 ← 回到項目，按 ↑↓ 換列。鍵盤焦點進入該列時，原本隱藏的按鈕也會顯示。</DocText>
       <DocText>左側浮層的名稱是「選單」。開啟後，Tab 只在浮層內移動。按 Esc 或點外部關閉，焦點回到開關。若用快捷鍵開啟，則回到先前聚焦且仍在畫面上的元素。</DocText>
     </ExampleSection>

@@ -2,6 +2,7 @@
 // Converts the latest genuine user message in a provider transcript into bounded,
 // machine-readable design-edit authorization evidence. Denial and uncertainty always win.
 
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { accessSync, constants as fsConstants, existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -2400,7 +2401,7 @@ const GIT_MESSAGE_COMMAND = /^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*git(?:\s+-C\s
 
 function inertHeredocConsumer(before, after) {
   if (/(?:^|[^|])\|(?!\|)/u.test(after.replace(/\|\|/gu, ''))) return false
-  const segment = before.split(/&&|\|\||;|\|/u).pop() || ''
+  const segment = before.split(COMMAND_BREAK).pop() || ''
   const unwrapped = unwrapShellSegment(segment)
   const word = unwrapped.split(/\s/u, 1)[0]
   if (word === 'cat' || word === 'tee') return true
@@ -2489,7 +2490,55 @@ function gitTopLevel(directory) {
   return null
 }
 
-function patchApplyTargets(segment, directories, commandText, isDirectory) {
+// BL-1268:`git` 與子指令中間可以夾全域選項(`git -c a=b apply`、`git --no-pager checkout …`),只去掉它們、留下 `-C 目錄`,下面照子指令判。
+// 只用在「會寫」的判斷;不寫的清單不用這個形式(`-c alias.x=…`、`-c core.pager=…` 會執行別的指令,照舊當讀不懂)
+function gitSubcommandForm(segment) {
+  const match = /^git((?:\s+(?:-C\s+\S+|-c\s+\S+|--(?:git-dir|work-tree|namespace|exec-path|config-env)(?:=\S+|\s+\S+)|-[pP]|--[a-z][a-z-]*))+)(?=\s+[a-z])/u.exec(segment)
+  if (!match) return segment
+  const directory = [...match[1].matchAll(/\s-C\s+(\S+)|\s--work-tree(?:=|\s+)(\S+)/gu)].map((hit) => hit[1] || hit[2])
+    .reduce((path, next) => (path && !/^["']?\//u.test(next) ? `${path}/${next}` : next), '')
+  return `git${directory ? ` -C ${directory}` : ''}${segment.slice(match[0].length)}`
+}
+
+// BL-1268:`git stash pop / apply / branch` 把暫存的改動寫回工作目錄 → 目標 = 那一筆動到的檔(問 git,只讀)。
+// 寫不定是哪一筆(參數有展開、同一則指令前面先動過暫存清單)→ 每一筆都算;問不出來 → 照 patchApplyTargets 的保守算法。沒有任何一筆 → 沒東西可寫。
+const STASH_RESTORE = /^git(?:\s+-C\s+\S+)?\s+stash\s+(pop|apply|branch)(?:\s|$)/u
+// 外面包一層的(`(cd x && git stash pop)`、`timeout 10 git apply p`、`x=$(git stash pop)`、函式裡)也要認:一段裡每一個 `git … apply / am / stash …` 各拿出來判。
+// 引號裡有空白的是文字(提交訊息、樣式),不看;`bash -c "…"` 前面已經拆開
+function wrappedGitWrites(raw) {
+  const substitutions = commandSubstitutions(raw)
+  return (substitutions ? [substitutions.stripped, ...substitutions.bodies] : [raw]).flatMap((part) => [
+    ...part.replace(/(['"])((?:(?!\1)[\s\S])*)\1/gu, (_, quote, text) => (/\s/u.test(text) ? '' : text))
+      .matchAll(/(?:^|[\s({!;&|])(git\s[^;&|()\n]*?\b(?:apply|am|stash\s+(?:pop|apply|branch))(?![\w-])[^;&|)\n]*)/gu),
+  ].map((hit) => gitSubcommandForm(hit[1].trim())).filter((form) => PATCH_SEGMENT.test(form) || STASH_RESTORE.test(form)))
+}
+const STASH_REORDERS = /\bstash\s+(?:pop|drop|clear|store|branch)\b|\bupdate-ref\b/u
+function stashRestoreTargets(segment, directories, before, isDirectory) {
+  const operands = (shellWords(segment.slice(segment.indexOf('stash')))?.slice(2) ?? ['$']).filter((word) => !word.startsWith('-'))
+  const entry = STASH_RESTORE.exec(segment)[1] === 'branch' ? operands[1] : operands[0]
+  const targets = new Set()
+  for (const directory of new Set(directories)) {
+    const git = (...args) => {
+      const result = spawnSync('git', ['-c', 'core.quotePath=false', '-c', 'core.fsmonitor=false', ...args], { cwd: directory, encoding: 'utf8', timeout: 5000, maxBuffer: PATCH_FILE_MAX_BYTES, env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' } })
+      return result.status === 0 ? result.stdout.split('\n').filter(Boolean) : null
+    }
+    const top = gitTopLevel(directory)
+    if (!top) continue
+    let paths = []
+    const known = git('stash', 'list', '--format=%gd')
+    if (!known || /\bstash\s+store\b|\bupdate-ref\b|\brefs\/stash\b/u.test(before)) paths = null
+    else {
+      const wanted = /[$*?`]/u.test(entry ?? '') || STASH_REORDERS.test(before) ? known : known.length || entry ? [entry ?? 'stash@{0}'] : []
+      const files = wanted.map((name) => git('stash', 'show', '--name-only', '--include-untracked', name, '--'))
+      paths = files.includes(null) ? (known.length || /^[0-9a-f]{7,40}$/u.test(entry ?? '') ? null : []) : files.flat()
+    }
+    if (paths) for (const path of paths) targets.add(resolvePath(top, path))
+    else for (const target of governedTargetsUnderDirectory(top, isDirectory)) targets.add(target)
+  }
+  return [...targets].filter((target) => isGovernedApprovalTarget(target))
+}
+
+function patchApplyTargets(segment, directories, commandText, isDirectory, rewritten = () => false) {
   const [, gitSubcommand] = PATCH_SEGMENT.exec(segment) || []
   const tokens = segment.split(/[\s'"`(),<>\\]+/u).filter(Boolean)
   if (gitSubcommand === 'apply'
@@ -2513,28 +2562,34 @@ function patchApplyTargets(segment, directories, commandText, isDirectory) {
     ...tokens.map((token) => /^--input=(.+)$/u.exec(token)?.[1] || '').filter(Boolean),
   ]
   let patches = []
+  let unreadable = false
   for (const directory of directories) {
     for (const token of operandFiles) {
-      const text = readPatchText(resolvePath(directory, token))
-      if (text) patches.push(text)
+      const path = resolvePath(directory, token)
+      const text = readPatchText(path)
+      // 同一則指令前面才寫這個補丁檔(`git diff … > p; git apply p`):現在磁碟上是舊的內容,不能照它判 → 當成讀不到(BL-1268)
+      if (text && rewritten(path)) unreadable = true
+      else if (text) patches.push(text)
     }
   }
-  if (!patches.length && /^(?:diff --git |\+\+\+ )/mu.test(commandText)) {
+  if (!patches.length && !unreadable && /^(?:diff --git |\+\+\+ )/mu.test(commandText)) {
     // 補丁直接寫在指令裡(`git apply <<'EOF'` 的 heredoc 主體):就用指令本身的標頭
     patches.push(commandText)
   }
-  if (!patches.length) {
+  if (!patches.length && !unreadable) {
     // 補丁從管線 / stdin 來(`cat fix.patch | git apply`):改看同一行指令裡其他看起來像補丁的檔
     for (const directory of directories) {
       for (const token of commandText.split(/[\s'"`(),<>|;&\\]+/u)) {
         if (!token || token.startsWith('-')) continue
-        const text = readPatchText(resolvePath(directory, token))
-        if (text) patches.push(text)
+        const path = resolvePath(directory, token)
+        const text = readPatchText(path)
+        if (text && rewritten(path)) unreadable = true
+        else if (text) patches.push(text)
       }
     }
   }
   const targets = new Set()
-  if (!patches.length) {
+  if (!patches.length || unreadable) {
     for (const base of bases) {
       for (const target of governedTargetsUnderDirectory(base, isDirectory)) targets.add(target)
     }
@@ -2684,7 +2739,7 @@ function copyWrittenDirectories(segment, workingDirectories, isDirectory, home =
 // BL-274(2026-12-06)補:只讀工具(cut / tr / sort / nl / jq …)、只動 .git 不動工作目錄的 git 子指令(fetch / push /
 // branch / rev-list …)、流程關鍵字收尾(done / fi / esac / })。原本 `sed -n 330,340p x.ts | cut -c1-260` 這類純讀管線
 // 只因 cut 不在清單,整條管線被逐字掃、x.ts 被當成寫入目標(2026-11-26 ~ 12-06 實際誤擋 14 次,重播見 hook 測試 §18s)。
-const SHELL_NON_WRITING_SEGMENT = /^(?:git(?:\s+-C\s+\S+)?\s+(?:add|commit|diff|log|show|status|blame|grep|rev-parse|cat-file|ls-tree|ls-files|shortlog|rev-list|merge-base|describe|for-each-ref|show-ref|diff-tree|diff-index|diff-files|ls-remote|name-rev|count-objects|check-ignore|check-attr|fetch|push|branch|tag|remote|reflog|cherry|range-diff|show-branch|var)|cat|head|tail|wc|grep|egrep|fgrep|rg|ls|stat|file|cmp|diff|shasum|sha1sum|sha256sum|md5|md5sum|echo|printf|test|cut|tr|sort|nl|column|fold|rev|expand|unexpand|tac|jq|basename|dirname|realpath|readlink|pwd|date|true|false|comm|join|od|hexdump|strings|done|fi|esac|\}|:)(?:\s|$)/u
+const SHELL_NON_WRITING_SEGMENT = /^(?:git(?:\s+-C\s+\S+)?\s+(?:add|commit|diff|log|show|status|blame|grep|rev-parse|cat-file|ls-tree|ls-files|shortlog|rev-list|merge-base|describe|for-each-ref|show-ref|diff-tree|diff-index|diff-files|ls-remote|name-rev|count-objects|check-ignore|check-attr|fetch|push|branch|tag|remote|reflog|cherry|range-diff|show-branch|var)|cat|head|tail|wc|grep|egrep|fgrep|rg|ls|stat|file|cmp|diff|shasum|sha1sum|sha256sum|md5|md5sum|echo|printf|test|cut|tr|sort|nl|column|fold|rev|expand|unexpand|tac|jq|basename|dirname|realpath|readlink|pwd|date|true|false|comm|join|od|hexdump|strings|seq|sleep|break|continue|exit|return|\[\[?|done|fi|esac|\}|:)(?:\s|$)/u
 
 // BL-274(2026-12-15):xargs 把列出的檔名交給「不寫」的指令(`grep -l x … | xargs -n1 basename`、`… | xargs grep -n y`)
 // → 這段不寫,前面列檔那段的目錄參數也不是寫入目標。原本只要指令裡出現 xargs,整條指令每一段的目錄樣字(含 grep 樣式裡的
@@ -2734,6 +2789,109 @@ function xargsRunsNonWriting(raw) {
   if (!words || !words.length || words[0] !== inner.split(/\s/u, 1)[0] || words[0].includes('/')) return false
   if (XARGS_OPERAND_COUNT_WRITES.has(words[0])) return false
   return nonWritingSegment(inner)
+}
+
+// ── BL-870(2026-12-26):列出來的檔全是範例 / 測試檔(isGovernedApprovalTarget 排除的那幾種名字),再交給 sed 改 ──
+// 原本只要結果餵給會寫的 xargs,列檔那段的目錄參數就當成整批寫受管檔,不看檔名過濾。這裡看過濾:只認下面讀得懂的寫法,
+// 其餘(沒有過濾、過濾後可能有元件檔、選項不認得、任何字有展開)照舊算(fail closed)。
+const EXEMPT_NAME_TAIL = /(?:\.stories\.tsx|\.test\.tsx?|\.spec\.ts)$/u
+// 萬用字元只准 `*`,而且結尾是字面的範例 / 測試檔副檔名:`*.anatomy.stories.tsx` → true;`*.tsx`、`*.{stories,x}.tsx` → false
+function globMatchesOnlyExempt(glob) {
+  return /^[\w./*@-]+$/u.test(glob) && EXEMPT_NAME_TAIL.test(glob.split('*').pop())
+}
+// 引號外有重導(`2>/dev/null` 除外)、指令替換 → true:讀到的檔或寫出的檔不是管線交過來的那些(`xargs … < 清單` 會改清單裡的檔)
+const hasRedirectOrSubstitution = (raw) => /[<>`]|\$\(/u.test(raw.replaceAll(/'[^']*'/gu, '').replaceAll(/\s2>\s*\/dev\/null(?=\s|$)/gu, ''))
+// 同一則指令的其他段可能把 grep / sed 換成別支(改 PATH、別名、函式、`source` / `.` / eval / `hash -p` / trap …),字面上的名字就不算數。
+// 不逐一列舉換法:其他段只准「看得懂的唯讀指令」與切換目錄(下面 exemptFilePipelines),這裡只補唯讀清單裡仍改得動變數的三種:
+// 提到 PATH;展開時順便賦值(`${BASH_CMDS[grep]:=/x}`、`${path::=…}`、`$((x=1))`);printf 帶 -v(引號、反斜線、變數、`--` 都不影響)(BL-1260)。
+// `${x:-y}`、`${x%=*}`、`${x/a/=}` 不賦值,不算;包在它們裡面的賦值照樣算。分不清的當成有賦值
+const ASSIGNS_IN_EXPANSION = /\$\{[!~^=#+]*(?:\([^)]*\))?[!~^=#+]*\w*(?:\[[\s\S]*?\])?:{0,2}=|\$\(\(|\$\[/u
+const printfMaySetVariable = (segment) => {
+  const [command, first = ''] = segment.replaceAll(/["'\\]/gu, '').trim().split(/\s+/u)
+  return command === 'printf' && /^(?:-|\$|`)/u.test(first)
+}
+const changesCommandLookup = (text, segments) => /\bPATH\b/u.test(text) || ASSIGNS_IN_EXPANSION.test(text)
+  || segments.some(printfMaySetVariable)
+// BL-1268:不再逐一列舉「展開時順便賦值」的寫法。其他段只准看得懂的展開(`$X`、`${X}`、`${X:-字}`、`${X%字}`、`${X/a/b}`、`${X:0:3}`、`${a[0]}` …),
+// 剩下還有 `$` 或反引號 → 當成可能換掉指令。test / [ / [[ / printf 會把參數拿去算(`[[ 1 -eq a[…]=1 ]]`、`printf {-v,…}`、`test -v 'a[…]'`),
+// 單引號裡的也算,所以連 `$(`、`{`、`(`、`[` 都不准;別的指令只是拿到字,`$( )` 在子行程裡跑,改不到外面
+const PLAIN_EXPANSION = /\$(?:\w+|[@*#?!$-]|\{#?\w+(?:\[(?:\d+|[@*])\])?(?::?[-+?][^{}$`[()]*|(?:%%?|##?|\/[\/#%]?)[^{}$`]*|\^\^?|,,?|:\s?-?\d+(?::-?\d+)?)?\})/gu
+function mayAssignWhileExpanding(raw, segment) {
+  const text = segment.replace(/^\[\[?(?=\s)/u, 'test')
+  const evaluates = !/^(?!(?:test|printf)\b)[\w./+-]+(?:\s|$)/u.test(text)
+  if (evaluates) return /[$`{([]/u.test(text.replace(PLAIN_EXPANSION, ''))
+  if (/`/u.test(raw.replace(/'[^']*'/gu, ''))) return true // 反引號裡的跳脫規則不一樣,不拆
+  const substitutions = commandSubstitutions(raw)
+  return !substitutions || /\$/u.test(substitutions.stripped.replace(/'[^']*'/gu, '').replace(PLAIN_EXPANSION, ''))
+}
+const CHANGES_DIRECTORY_ONLY = /^cd(?:\s+[\w./@~-]+)?$/u
+function listsOnlyExemptFiles(raw) {
+  const text = raw.trim()
+  if (hasRedirectOrSubstitution(text)) return false
+  const words = shellWords(text)
+  if (!words || words.expands.some(Boolean)) return false
+  const [command, ...rest] = words
+  if (command === 'grep') {
+    // 要有 -l(只印檔名)與 -r;帶值的選項(-e / -f / -m …)不認。--include 至少一個、而且每一個都只中範例 / 測試檔。
+    // 直接列出的檔(不是目錄)也要是範例 / 測試檔:BSD grep 對列出的檔不套 --include
+    let includes = 0
+    let flags = ''
+    const operands = []
+    for (const word of rest) {
+      if (/^--include=/u.test(word)) {
+        if (!globMatchesOnlyExempt(word.slice('--include='.length))) return false
+        includes += 1
+      } else if (/^--exclude(?:-dir)?=/u.test(word)) continue
+      else if (/^-[EFGPHhilnqRrsvwxZ]+$/u.test(word)) flags += word
+      else if (word.startsWith('-')) return false
+      else operands.push(word)
+    }
+    return includes > 0 && flags.includes('l') && /r/iu.test(flags)
+      && operands.slice(1).every((word) => globMatchesOnlyExempt(word) || !SHELL_GOVERNED_EXTENSION.test(word) && !/[*?[{]/u.test(word))
+  }
+  if (command === 'find') {
+    // find <目錄>… -name '<樣式>'(可加 -type f / -print / -print0);-o / ! / -not 會放寬範圍 → 不認
+    let names = 0
+    for (let index = 0; index < rest.length; index += 1) {
+      const word = rest[index]
+      if (word === '-name') {
+        if (!globMatchesOnlyExempt(rest[index += 1] || '')) return false
+        names += 1
+      } else if (word === '-type' && rest[index + 1] === 'f') index += 1
+      else if (word === '-print' || word === '-print0') continue
+      else if (/^[-!(]/u.test(word)) return false
+    }
+    return names === 1
+  }
+  if (command === 'git' && rest[0] === 'ls-files') {
+    const paths = rest.slice(1).filter((word) => word !== '--' && word !== '-z')
+    return paths.length > 0 && paths.every(globMatchesOnlyExempt)
+  }
+  return false
+}
+// `xargs [-0 -r -n N -P N] sed -i[.bak / .orig] [-E] [-e] <腳本>`:只改 xargs 交給它的檔。腳本帶 w / e(寫別的檔、執行指令)、
+// sed 後面另有檔名、任何字有展開 → false。
+function xargsSedEditsListedOnly(raw) {
+  const prefix = /^\s*xargs(?:\s+(?:-0|-r|--null|--no-run-if-empty|-n\s*\d+|-P\s*\d+))*\s+(?=sed\s)/u.exec(raw)
+  if (!prefix) return false
+  const words = shellWords(raw.slice(prefix[0].length))
+  if (!words || words.expands.some(Boolean) || hasRedirectOrSubstitution(raw)) return false
+  const scripts = []
+  let bare = false
+  for (let index = 1; index < words.length; index += 1) {
+    const word = words[index]
+    if (/^(?:-i(?:\.(?:bak|orig))?|--in-place(?:=\.(?:bak|orig))?|-[Er]|--regexp-extended)$/u.test(word)) continue
+    if (word === '' && words[index - 1] === '-i') continue // BSD sed:-i ''
+    if (word === '-e') {
+      if (bare) return false
+      scripts.push(words[index += 1] ?? '')
+      continue
+    }
+    if (word.startsWith('-') || scripts.length) return false
+    scripts.push(word)
+    bare = true
+  }
+  return scripts.length > 0 && scripts.every((script) => script && sedScriptPrintsOnly(script))
 }
 
 // find 不帶執行 / 刪除 / 寫檔動作(-exec / -execdir / -ok / -okdir / -delete / -fprint* / -fls)時只列檔,也算「不寫」
@@ -3196,7 +3354,13 @@ function shellQuotedMask(text) {
   return { inside, balanced: stack.length === 0 }
 }
 
-// BL-274:只在引號 / 指令替換 / 註解「外面」的 `&&` `||` `;` `|` 換行切段(原本逐字切,`grep '<<<\|>>>' x.tsx`
+// 放到背景的 `&`(BL-870):前一個指令結束、後面是另一個指令(`sleep 1 & sed -i … x.tsx`),跟 `;` 一樣要切。
+// 不是它的:`&&`、重導(`&>` `&>>` `2>&1` `>&2` `<&`)、`|&`(那個 `&` 留在後一段開頭,照舊判)。
+const BACKGROUND_BREAK = String.raw`(?<![&<>|])&(?![&>])`
+const COMMAND_BREAK = new RegExp(String.raw`&&|\|\||;|\||${BACKGROUND_BREAK}`, 'u')
+const isBackgroundBreak = (text, index) => text[index] === '&' && !/[&<>|]/u.test(text[index - 1] ?? '') && !/[&>]/u.test(text[index + 1] ?? '')
+
+// BL-274:只在引號 / 指令替換 / 註解「外面」的 `&&` `||` `;` `|` 背景 `&` 換行切段(原本逐字切,`grep '<<<\|>>>' x.tsx`
 // 裡的 `\|` 也被切開,整段被當成不可靠而逐字掃)。引號沒收尾 → null,呼叫端退回逐字切 + 全部不可靠(修前判法)。
 function splitShellSegments(text) {
   const quoted = shellQuotedMask(text)
@@ -3209,7 +3373,7 @@ function splitShellSegments(text) {
     const pair = text.slice(index, index + 2)
     const separator = pair === '&&' || pair === '||'
       ? pair
-      : [';', '|', '\n'].includes(text[index]) ? text[index] : null
+      : [';', '|', '\n'].includes(text[index]) || isBackgroundBreak(text, index) ? text[index] : null
     if (!separator) continue
     segments.push(text.slice(start, index))
     separators.push(separator)
@@ -3333,12 +3497,12 @@ function withoutLeadingNeutralStatements(text) {
 // BL-764 / BL-796(2026-12-22):同一條指令裡先給字面值、後面再用的變數(`SC=/tmp/…; cd "$SC" && cat > apps/x.tsx`、
 // `D=/tmp/x.diff; git apply "$D"`)原本當成「沒展開的字」:cd 不算數 → 後面的相對路徑照 session 專案解析而誤擋;補丁檔讀不到 →
 // 退回整批寫入。這裡把那個值代回去再判。只代「判得準」的:整段就是一個 `名稱=值`(前面可有 export)、在最外層(不在 if / 迴圈 /
-// 函式 / 子 shell / 管線裡,前一個分隔是 `;` 或換行)、值沒有展開而且只有一般路徑字元、整條指令只指派這一次、名稱沒被
+// 函式 / 子 shell / 管線裡,前一個分隔是 `;`、換行或背景 `&`)、值沒有展開而且只有一般路徑字元、整條指令只指派這一次、名稱沒被
 // read / for / printf -v / unset 這類動到、整條沒有 eval / source。只代到它後面的段;單引號裡的不代。其餘照舊當沒展開的字。
 const SHELL_OPENING_STATEMENT = /^(?:(?:if|for|while|until|case|select|function)\b|[({]|[A-Za-z_][\w-]*\s*\(\s*\))/u
 const SHELL_CLOSING_STATEMENT = /^(?:fi|done|esac)\b|^[)}]|[)}]\s*$/u
-function inlineLiteralAssignments(text) {
-  if (!/(?:^|[\n;])\s*(?:export\s+)?[A-Za-z_]\w*=/u.test(text) || /(?:^|[\s;|&(])(?:eval|source|\.)\s/u.test(text)) return text
+function inlineLiteralAssignments(text, { anywhere = false } = {}) {
+  if (!(anywhere ? /(?:^|[\s;&|({])[A-Za-z_]\w*\+?=|\bprintf\s+-v\s/u : /(?:^|[\n;&])\s*(?:export\s+)?[A-Za-z_]\w*=/u).test(text) || !anywhere && /(?:^|[\s;|&(])(?:eval|source|\.)\s/u.test(text)) return text
   const split = splitShellSegments(text)
   if (!split) return text
   const joined = split.segments.map((segment, index) => segment + (split.separators[index] ?? '')).join('')
@@ -3370,9 +3534,27 @@ function inlineLiteralAssignments(text) {
       }
     }
     const statement = segment.trim()
+    if (anywhere) {
+      const body = statement.replace(/^(?:(?:then|do|else|if|while|until|!|[({]|\w[\w-]*\s*\(\s*\)|(?:export|readonly|local|typeset|declare)(?:\s+-\w+)*)(?:\s+|(?<=[({)])))+/u, '')
+      for (let cursor = 0; ;) {
+        const name = /^\s*([A-Za-z_]\w*)(\+?)=/u.exec(body.slice(cursor))
+        const read = name && readShellWord(body, cursor + name[0].length)
+        if (!read) break
+        const word = read.word.replace(/[)}]+$/u, '')
+        if (!read.expands && /^[\w./@:+,% -]+$/u.test(word)) values.set(name[1], (name[2] ? values.get(name[1]) ?? '' : '') + word)
+        cursor = read.end
+      }
+      // `printf -v F '%s' x.tsx`:printf 算唯讀指令,後面的字不會被當成寫入目標,所以也要在這裡記下來
+      const [command, option, target, format, ...rest] = /^printf\s/u.test(body) && shellWords(body) || []
+      if (command && option === '-v' && /^[A-Za-z_]\w*$/u.test(target)) {
+        const word = (format ?? '').replace(/%[sbq]/gu, () => rest.shift() ?? '')
+        if (/^[\w./@:+,% -]+$/u.test(word)) values.set(target, word)
+      }
+      return segment
+    }
     if (SHELL_OPENING_STATEMENT.test(statement)) depth += 1
     const before = index ? split.separators[index - 1] : '\n'
-    const assignment = depth === 0 && (before === ';' || before === '\n') && split.separators[index] !== '|'
+    const assignment = depth === 0 && [';', '\n', '&'].includes(before) && !['|', '&'].includes(split.separators[index])
       ? /^(?:export\s+)?([A-Za-z_]\w*)=/u.exec(statement) : null
     if (assignment) {
       const [prefix, name] = assignment
@@ -3479,7 +3661,7 @@ function interpreterLanguage(word) {
 // heredoc 接收者是「從 stdin 讀腳本」的直譯器(`node -`、`node --input-type=module`、`python3 -`、`python3`)→ 語言;
 // 接收者帶腳本檔 / -e / -c / -r / -m → 主體是給腳本的資料或另有程式,不是這裡讀得懂的 → null。
 function interpreterStdinConsumer(before) {
-  const words = shellWords(unwrapShellSegment(before.split(/&&|\|\||;|\|/u).pop() || ''))
+  const words = shellWords(unwrapShellSegment(before.split(COMMAND_BREAK).pop() || ''))
   if (!words || !words.length) return null
   const language = interpreterLanguage(words[0])
   if (!language) return null
@@ -3990,9 +4172,22 @@ export function bashCommandWriteTargets(command, cwd, options = {}) {
 // 給 scripts/run-provider-hook.mjs 判副本延後用:除了寫入目標,另回 uncertain —— 有沒有「實際寫到哪讀不懂」的地方
 //(沒展開的字落在受管範圍的樣子、切換目錄讀不懂)。uncertain = true 時不得判定「寫入全在副本」(BL-222 必修 1(c):
 // 判不出真正寫入目的地的指令一律照修前擋)。
-export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistingDirectory } = {}) {
+// BL-1268:變數指派不在最外層開頭(`true && F=x.tsx && sed -i … $F`、if / 迴圈 / 函式裡、同名指派兩次)時,值不一定準,原本就不代、於是漏看。
+// 這裡把看得到的字面值代進去再判一次,只把多出來的目標加上 —— 兩次取聯集,只會多擋、不會少擋
+export function bashCommandWriteAnalysis(command, cwd, options = {}) {
+  const exact = analyzeWrites(command, cwd, options, false)
+  const guessed = analyzeWrites(command, cwd, options, true)
+  return guessed ? { targets: [...new Set([...exact.targets, ...guessed.targets])], uncertain: exact.uncertain || guessed.uncertain } : exact
+}
+
+function analyzeWrites(command, cwd, { isDirectory = isExistingDirectory }, anywhere) {
   const extracted = extractInterpreterHeredocs(withoutInertHeredocBodies(String(command || '')))
   let text = inlineLiteralAssignments(extracted.text)
+  if (anywhere) {
+    const guessed = inlineLiteralAssignments(extracted.text, { anywhere })
+    if (guessed === text || guessed === extracted.text) return null
+    text = guessed
+  }
   const scripts = extracted.scripts
   const home = process.env.HOME || '/'
   const originalDirectory = typeof cwd === 'string' && cwd.startsWith('/') ? cwd : process.cwd()
@@ -4033,8 +4228,20 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
   const isXargsSegment = (index) => /^xargs(?:\s|$)/u.test(unwrapShellSegment(rawSegments[index], SHELL_WRAPPER_PATTERNS_KEEP_XARGS))
   // `while read f`(本體全唯讀的那幾個,下面算出來)這一段只讀 stdin、設變數 → 不寫
   const readOnlyWhileHeaders = new Set()
+  // BL-870:`grep -rl … --include='*.stories.tsx' | xargs sed -i …` 這種管線只會改列出來的那幾個檔,而列出來的全是範例 / 測試檔
+  // → 兩段都不寫受管檔。只認「列檔 | xargs sed」剛好兩段;多一段或讀不懂 → 照舊算。
+  const exemptFilePipelines = new Set()
+  for (let index = 0; reliable && !changesCommandLookup(text, segments) && index + 1 < rawSegments.length; index += 1) {
+    if (separators[index] !== '|' || separators[index - 1] === '|' || separators[index + 1] === '|') continue
+    if (listsOnlyExemptFiles(rawSegments[index]) && xargsSedEditsListedOnly(rawSegments[index + 1])) {
+      exemptFilePipelines.add(index).add(index + 1)
+    }
+  }
+  // 其他段有一段不是唯讀指令或切換目錄 → 不知道 grep / sed 還是不是原來那支 → 整則照舊算
+  if (!segments.every((segment, index) => !segment || exemptFilePipelines.has(index) || CHANGES_DIRECTORY_ONLY.test(segment.trim())
+    || (!mayAssignWhileExpanding(rawSegments[index], segment) && (isXargsSegment(index) ? xargsRunsNonWriting(rawSegments[index]) : nonWritingSegment(segment))))) exemptFilePipelines.clear()
   const segmentNonWriting = (index) => {
-    if (!segments[index] || readOnlyWhileHeaders.has(index)) return true
+    if (!segments[index] || readOnlyWhileHeaders.has(index) || exemptFilePipelines.has(index)) return true
     return isXargsSegment(index) ? xargsRunsNonWriting(rawSegments[index]) : nonWritingSegment(segments[index])
   }
   // 同一條管線(`a | b | c`)只要有一段不是「不寫」的指令(`echo … | sh`),整條管線照舊逐字掃
@@ -4051,16 +4258,20 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
     }
   }
   markPipelines()
-  // 迴圈本體(header 下一段到配對的 done)每一段都是「不寫」的管線、寫入目的地讀得懂且不會是清單裡的檔 → true。
-  // 找不到配對的 done、本體有讀不懂的段 → false(照舊算)。for 清單與 while read 的來源共用這一個判法。
-  const loopBodyIsReadOnly = (index, names) => {
-    let end = -1
-    for (let cursor = index + 1, depth = 1; end < 0 && cursor < segments.length; cursor += 1) {
+  // 配對的 done 在哪一段;找不到 → -1
+  const loopEnd = (index) => {
+    for (let cursor = index + 1, depth = 1; cursor < segments.length; cursor += 1) {
       const raw = rawSegments[cursor].trim()
       // 巢狀迴圈:while / until 開頭的段被剝成條件本身,深度要看原字串
       if (/^(?:for|while|until|select)\s/u.test(segments[cursor]) || /^(?:do\s+)?(?:while|until)\s/u.test(raw)) depth += 1
-      if (/^done(?:\s|$)/u.test(raw.replace(/^(?:do\s+)?/u, '')) && --depth === 0) end = cursor
+      if (/^done(?:\s|$)/u.test(raw.replace(/^(?:do\s+)?/u, '')) && --depth === 0) return cursor
     }
+    return -1
+  }
+  // 迴圈本體(header 下一段到配對的 done)每一段都是「不寫」的管線、寫入目的地讀得懂且不會是清單裡的檔 → true。
+  // 找不到配對的 done、本體有讀不懂的段 → false(照舊算)。for 清單與 while read 的來源共用這一個判法。
+  const loopBodyIsReadOnly = (index, names) => {
+    const end = loopEnd(index)
     if (end < 0) return false
     const body = rawSegments.slice(index + 1, end + 1).join('\n')
     // 重導目的地照原字串(引號、反斜線都還在)判:用到迴圈變數或判不出 → 可能寫清單裡的檔(mayWriteLoopItem)
@@ -4125,6 +4336,20 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
     const substitutions = commandSubstitutions(segment)
     return Boolean(substitutions) && substitutions.bodies.every(nonWritingCommandList)
   }
+  // BL-870:清單的指令替換全是 `seq <數字 / 變數>…` → 清單是數字,不是檔名:迴圈只是重複幾次,沒有把列出的檔交給誰。
+  // 本體照一般規則逐段判(寫到哪就算哪),不讓整條指令每一段的 `.` 都變成整批寫入。
+  // `seq -f '…'` 的輸出可以是路徑 → 不算;清單裡另有字面字也不影響(下面 loopVariables 照算)。
+  // 本體裡會寫檔的段若用到迴圈變數、陣列、指令替換、讀入的變數,寫到哪就跟著第幾次變(`"${files[$i]}"`)→ 照舊算。
+  const loopOnlyCounts = (index) => {
+    const substitutions = commandSubstitutions(segments[index])
+    if (!substitutions?.bodies.length || !substitutions.bodies.every((body) => (
+      /^\s*seq(?:\s+-w)?(?:\s+(?:-?\d+|"?\$(?:\w+|\{\w+\})"?)){1,3}\s*$/u.test(body)
+    ))) return false
+    const name = /^for\s+(\w+)/u.exec(segments[index])[1]
+    const follows = new RegExp(`\\$\\(|\`|\\$\\{[^}]*[[!@*:]|\\$[@*]|\\$\\{?${name}\\b|\\b(?:read|mapfile|readarray|eval)\\b`, 'u')
+    const end = loopEnd(index)
+    return end > 0 && rawSegments.slice(index + 1, end).every((raw, offset) => pipelineAllNonWriting[index + 1 + offset] || !follows.test(raw))
+  }
   // for 迴圈:清單裡的字只有在迴圈本體可能把它寫掉時才算目標(BL-274)。本體 = loopBodyIsReadOnly → 清單只是被讀的檔名。
   // 清單裡的指令替換會寫 / 讀不懂、找不到配對的 done、結果又餵給別的指令 → 照舊算。
   const loopListIsReadOnly = (index) => {
@@ -4140,7 +4365,7 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
   // 與本體都唯讀。原本指令尾端一個 `for f in $(ls "$OUT"); do tail -1 …` 就讓整條每一段的 `.` 都算整批寫入(合回點唯讀檢查被擋的那一則)。
   const WHILE_READ = /\bwhile\s+read\b/gu
   const xargsFeedsWriter = /\bxargs\b/u.test(text) && !(reliable && rawSegments.every((raw, index) => (
-    !segments[index] || !/\bxargs\b/u.test(raw) || (isXargsSegment(index) && xargsRunsNonWriting(raw))
+    !segments[index] || !/\bxargs\b/u.test(raw) || exemptFilePipelines.has(index) || (isXargsSegment(index) && xargsRunsNonWriting(raw))
   )))
   const whileHeaders = reliable ? rawSegments.flatMap((_, index) => (whileReadVariables(index) ? [index] : [])) : []
   // 本體判讀用第一輪的管線判定(header 自己還算會寫;巢狀的 while read 因此讓外層照舊算);判完再重標一次管線
@@ -4155,7 +4380,7 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
   const forSubstitutionCount = (text.match(FOR_SUBSTITUTION) || []).length
   const forHeaders = segments.flatMap((segment, index) => (new RegExp(`^${FOR_SUBSTITUTION.source}`, 'u').test(segment) ? [index] : []))
   const forFeedsWriter = forSubstitutionCount > 0
-    && !(reliable && forSubstitutionCount === forHeaders.length && forHeaders.every((index) => (
+    && !(reliable && forSubstitutionCount === forHeaders.length && forHeaders.every((index) => loopOnlyCounts(index) || (
       loopListOnlyReads(segments[index]) && loopBodyIsReadOnly(index, [/^for\s+(\w+)/u.exec(segments[index])[1]])
     )))
   const resultsFeedAnotherCommand = xargsFeedsWriter || whileFeedsWriter || findFeedsWriter || forFeedsWriter
@@ -4268,19 +4493,31 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
     }
     // 抽出來但讀不懂的 heredoc 腳本:照修前把主體逐字掃
     for (const mark of segment.matchAll(/__HEREDOC_SCRIPT_(\d+)__/gu)) scriptText += `\n${scripts[Number(mark[1])]?.body ?? ''}`
-    const gitDirectory = /^git\s+-C\s+(\S+)/u.exec(segment)
+    const gitForm = gitSubcommandForm(segment)
+    const gitDirectory = /^git\s+-C\s+(\S+)/u.exec(gitForm)
     if (gitDirectory) {
       const expanded = expandShellWord(gitDirectory[1].replace(/^["']|["']$/gu, ''), home)
       if (expanded.unresolved) segmentUnresolved = true
       for (const current of workingDirectories) segmentDirectories.push(resolvePath(current, expanded.word))
     }
-    if (PATCH_SEGMENT.test(segment)) {
-      for (const target of patchApplyTargets(segment, segmentDirectories, text, isDirectory)) addSegmentTarget(target)
+    const gitWrites = PATCH_SEGMENT.test(gitForm) ? [gitForm] : wrappedGitWrites(rawSegments[segmentIndex])
+    for (const form of gitWrites) {
+      const inside = /^git\s+-C\s+(\S+)/u.exec(form)
+      const directories = inside && form !== gitForm ? [...segmentDirectories, ...workingDirectories.map((current) => resolvePath(current, expandShellWord(inside[1], home).word))] : segmentDirectories
+      if (STASH_RESTORE.test(form)) {
+        for (const target of stashRestoreTargets(form, directories, rawSegments.slice(0, segmentIndex).join('\n'), isDirectory)) addSegmentTarget(target)
+        continue
+      }
+      const rewritten = (path) => rawSegments.slice(0, segmentIndex).some((raw, index) => {
+        const names = (words) => (words ?? []).some((word) => workingDirectories.some((current) => resolvePath(current, expandShellWord(word, home).word) === path))
+        return segments[index] && names(segmentNonWriting(index) ? redirectOperands(segments[index]) : shellWords(segments[index]) ?? segments[index].split(/[\s'"<>=]+/u))
+      })
+      for (const target of patchApplyTargets(form, directories, text, isDirectory, rewritten)) addSegmentTarget(target)
     }
     const word = segment.split(/\s/u, 1)[0]
     let directoryArguments = resultsFeedAnotherCommand
       || SHELL_BULK_WRITER_WORDS.has(word)
-      || /^git(?:\s+-C\s+\S+)?\s+(?:checkout|restore|ls-files)(?:\s|$)/u.test(segment)
+      || /^git(?:\s+-C\s+\S+)?\s+(?:checkout|restore|ls-files)(?:\s|$)/u.test(gitForm)
     if (word === 'find' && findNamesExcludeGoverned(segment)) directoryArguments = false
     if (SHELL_COPY_WORDS.has(word) && !resultsFeedAnotherCommand) {
       const writtenDirectories = copyWrittenDirectories(segment, segmentDirectories, isDirectory, home)
@@ -4305,7 +4542,9 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
         }
       }
     }
-    for (const token of `${segment}\n${scriptText}`.split(/[\s'"`(),<>=\\]+/u)) {
+    // 引號把一個檔名拆成兩截(`"$D/button".tsx`)時,逐字切看不到整個字 → 另外照 shell 的斷字補看(BL-1268)
+    const joined = (reliable && shellWords(segment) || []).filter((word) => SHELL_GOVERNED_EXTENSION.test(word) && !/[\s'"`(),<>=\\]/u.test(word))
+    for (const token of [...`${segment}\n${scriptText}`.split(/[\s'"`(),<>=\\]+/u), ...joined]) {
       if (!token) continue
       if (SHELL_GOVERNED_EXTENSION.test(token)) {
         const expanded = expandShellWord(token, home)

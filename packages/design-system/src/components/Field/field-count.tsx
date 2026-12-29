@@ -6,7 +6,7 @@
  * 控件開 `allowOverLimit` 時不交給原生、可以超打 —— 2026-12-01 BL-139 乙,見下方「超過上限」)。
  *
  * 超過上限(字數 > 上限;可以超打的控件打超過、或外部給的值本來就超過 —— 同一個狀態只有一種樣子):
- *   · 計數當下就改錯誤色(即時回饋,不是錯誤訊息);讀屏句改「已輸入 120 字,超過上限 20 字」。
+ *   · 計數當下就改錯誤色(即時回饋,不是錯誤訊息);讀屏句改「已輸入 120 字，超過上限 20 字」。
  *   · 紅框 + 「超過上限 N 字」那一行照 DS 驗證時機:離開欄位才出現、開始編輯就收掉(form-validation.spec.md 規則 2 / 5 / 6;
  *     指標按著時離開的,等這一下按完才出現 —— 同一支 lib/press-settle.ts)。包在 Field 裡經 `registerControlError` 畫在 Field 的錯誤區
  *     (同 LinkInput);單獨用畫在計數那一行下面。送出時算錯由 useFormValidation 讀輸入元素上的 `data-over-limit`(值 = 那一行的字)。
@@ -26,6 +26,7 @@
  *   · 播報區放在計數那一格**外面**(兄弟節點):放在裡面的話,`aria-describedby` 算描述時會把播報的字一起念進去(念兩次)。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { cn } from '@/lib/utils'
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
 import { FIELD_TEXT_CLASS, useFieldContext } from './field-context'
@@ -89,8 +90,8 @@ export function countShowsOver(value: Pick<FieldCountValue, 'over' | 'disabled'>
  */
 const FIELD_COUNT_DEFAULT_LABELS = {
   characterCount: (count: number) => `已輸入 ${formatCount(count)} 字`,
-  characterCountWithMax: (count: number, max: number) => `已輸入 ${formatCount(count)} 字,上限 ${formatCount(max)} 字`,
-  characterCountOverLimit: (count: number, over: number) => `已輸入 ${formatCount(count)} 字,超過上限 ${formatCount(over)} 字`,
+  characterCountWithMax: (count: number, max: number) => `已輸入 ${formatCount(count)} 字，上限 ${formatCount(max)} 字`,
+  characterCountOverLimit: (count: number, over: number) => `已輸入 ${formatCount(count)} 字，超過上限 ${formatCount(over)} 字`,
   overLimitError: (over: number) => `超過上限 ${formatCount(over)} 字`,
 }
 type FieldCountLabels = typeof FIELD_COUNT_DEFAULT_LABELS
@@ -150,7 +151,7 @@ export function useControlCharCount({ enabled, value, maxLength, controlId, disa
     [count, max, resolvedControlId, disabled, over],
   )
   // layout effect:計數跟著這一格畫面一起出現 / 更新,不先畫一格沒有計數的說明行
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!register || !countValue) return undefined
     register(countValue)
     return () => register(null)
@@ -194,7 +195,7 @@ export function useControlOverLimit({ count, maxLength, editable, controlRef }: 
   // 這一行的 id:Field 裡 = Field 的 errorId(那一行由 Field 畫;使用端的字勝出時同一個 id 指的是使用端那行),單獨用 = 自己那行
   const errorLineId = errorText == null ? undefined : register ? fieldCtx?.errorId : standaloneErrorId
   // layout effect:跟紅框同一格畫面出現,不先閃一格沒字的紅框(同 LinkInput)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!register || errorText == null) return undefined
     register(errorText)
     return () => register(null)
@@ -210,7 +211,7 @@ export function useControlOverLimit({ count, maxLength, editable, controlRef }: 
   React.useEffect(() => dropPending, [dropPending])
   // 離開欄位的那一下(與延後的那一筆)讀的是當下的字數,不是建立 handler 那一格的
   const overRef = React.useRef(over)
-  React.useLayoutEffect(() => { overRef.current = over }, [over])
+  useLayoutEffect(() => { overRef.current = over }, [over])
   const onBlur = React.useCallback(() => {
     dropPending()
     if (!isPointerPressed()) { setShown(overRef.current > 0); return }

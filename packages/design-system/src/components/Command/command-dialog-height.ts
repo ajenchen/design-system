@@ -9,6 +9,7 @@
  * 不在這裡另寫一份。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import type { RowSize } from '@/design-system/tokens/uiSize/icon-size'
 
 /** CommandDialog 提供的登記入口;不在指令面板裡 = null。 */
@@ -17,7 +18,7 @@ export const ListCapContext = React.createContext<((cap: string) => void) | null
 /** CommandList 把自己的捲動上限告訴外面的指令面板。畫出來之前就登記好,看不到先高後矮。 */
 export function useRegisterListCap(cap: string) {
   const setListCap = React.useContext(ListCapContext)
-  React.useLayoutEffect(() => setListCap?.(cap), [cap, setListCap])
+  useLayoutEffect(() => setListCap?.(cap), [cap, setListCap])
 }
 
 /** 外框高 = 搜尋列(CommandInput 的最小高)+ 清單捲動上限 + 外框上下框線各 1px */

@@ -23,6 +23,7 @@
  * - 減動作:互動觸發必可停(WCAG 2.3.3);常駐 loop 全停 → 一律回靜止
  *   (agent-panel-logo.spec.md「AgentLogo(標誌;附屬資產)」節的轉場、減動作兩條)。
  */
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import './agent-panel.css'
@@ -196,6 +197,7 @@ export interface AgentLogoProps extends React.SVGAttributes<SVGSVGElement> {
 export function usePrefersReducedMotion() {
   const [reduced, setReduced] = React.useState(false)
   React.useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
     const query = window.matchMedia('(prefers-reduced-motion: reduce)')
     setReduced(query.matches)
     const onChange = (event: MediaQueryListEvent) => setReduced(event.matches)
@@ -213,7 +215,7 @@ export function usePrefersReducedMotion() {
  * @internal AgentPanel 家族內部共用。
  */
 export function useBeginAnimationsOnMount(ref: React.RefObject<SVGSVGElement | null>, key: string) {
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const root = ref.current
     if (!root) return
     // 只起跑「還沒起跑過」的動畫元素:狀態切換(think → think-exit)時同一顆呼吸疊層若被重新 beginElement,
@@ -320,6 +322,30 @@ function SpinDecel({
   )
 }
 
+/** 跟著呼吸一直重複的動畫共用的設定(掛載後由 useBeginAnimationsOnMount 觸發)。 */
+const BREATH_LOOP = {
+  keyTimes: BREATH_KEYTIMES,
+  dur: BREATH_DUR,
+  begin: 'indefinite',
+  'data-begin-on-mount': '',
+  repeatCount: 'indefinite',
+  calcMode: 'spline',
+  keySplines: BREATH_SPLINES,
+} as const
+
+/**
+ * 往外散一圈:半徑與亮度各走一條;標誌的波與圓鈕的光圈同一份。
+ * @internal
+ */
+export function RippleOut({ r, opacity }: { r: string; opacity: string }) {
+  return (
+    <>
+      <animate attributeName="r" values={r} {...BREATH_LOOP} keyTimes={RIPPLE_KEYTIMES} keySplines={`${HOLD};${SETTLE};${HOLD}`} />
+      <animate attributeName="opacity" values={opacity} {...BREATH_LOOP} keyTimes={RIPPLE_KEYTIMES} keySplines={RIPPLE_SPLINES} />
+    </>
+  )
+}
+
 /** 思考態:色場定錨於畫布 — 漸層以本體旋轉的同構逆轉實現「幾何流過色場」。 */
 function GradientCounterSpin({ id }: { id: string }) {
   return (
@@ -417,13 +443,8 @@ function InhaleOverlay({ morph, dur }: { morph?: HoleMorphSpec; dur: string }) {
       <animate
         attributeName="opacity"
         values="0;.14;0;0"
-        keyTimes={BREATH_KEYTIMES}
+        {...BREATH_LOOP}
         dur={dur}
-        begin="indefinite"
-        data-begin-on-mount=""
-        repeatCount="indefinite"
-        calcMode="spline"
-        keySplines={BREATH_SPLINES}
       />
       <path d={morph?.phase === 'spindown' ? D_BLUE_ROUND : D_BLUE} fill="#fff">{blueMorph}</path>
       <path d={morph?.phase === 'spindown' ? D_PURPLE_ROUND : D_PURPLE} fill="#fff">{purpleMorph}</path>
@@ -457,15 +478,14 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
      */
     const [visual, setVisual] = React.useState<AgentLogoState | 'think-exit'>(effectiveState)
     const [exit, setExit] = React.useState<{ angle: number; delta: number; dur: number } | null>(null)
-    const latestState = React.useRef(effectiveState)
-    latestState.current = effectiveState
+    const latestState = useLatest(effectiveState)
     const spinRef = React.useRef<SVGGElement | null>(null)
     /** 進入思考的牆鐘時間:判斷「加速段是否已完成」用牆鐘,不用 SMIL 時間軸(背景分頁會凍在 0)。 */
     const thinkEnteredAt = React.useRef(0)
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       if (visual === 'think') thinkEnteredAt.current = performance.now()
     }, [visual])
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       if (visual === effectiveState) return
       // 減速進行中:由減速段的 endEvent / timer 收尾(latestState),這裡不得搶先切換。
       if (visual === 'think-exit') return
@@ -507,15 +527,15 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
           window.clearTimeout(timer)
         }
       }
-      const m = g?.getCTM() ?? null
+      const m = g?.getCTM?.() ?? null
       start(m ? (Math.atan2(m.b, m.a) * 180) / Math.PI : 0)
     }, [effectiveState, visual, reduced])
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       if (!exit) return
       const svg = innerRef.current
       if (!svg) return
       const animations = [...svg.querySelectorAll<SVGAnimateElement>('[data-begin-on-exit]')]
-      animations.forEach((el) => el.beginElement())
+      animations.forEach((el) => el.beginElement?.())
       let done = false
       const finish = () => {
         if (done) return
@@ -530,7 +550,7 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
         primary?.removeEventListener('endEvent', finish)
         window.clearTimeout(timer)
       }
-    }, [exit])
+    }, [exit, latestState])
     const isExit = visual === 'think-exit'
     /** think→think-exit 不換 key:洞形變 / 疊層節點不重掛、不重新 beginElement。 */
     const visualKey = isExit ? 'think' : visual
@@ -543,15 +563,10 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
     // 減速停定後再淡入 0.15s = 停定那一刻整顆先變透明再回來,就是那個斷層。
     // 只在 key 真的換的那一次決定要不要淡入;同 key 的後續 render(think → think-exit)沿用同一決定,
     // 否則 className 被重新加上會讓 CSS animation 重跑 = 減速起點閃一下。
-    const enterRef = React.useRef<{ key: string; seamless: boolean }>({ key: visualKey, seamless: false })
-    if (enterRef.current.key !== visualKey) {
-      const prev = enterRef.current.key
-      enterRef.current = {
-        key: visualKey,
-        seamless: (prev === 'still' && visualKey === 'think') || (prev === 'think' && visualKey === 'still'),
-      }
-    }
-    const seamless = enterRef.current.seamless
+    const enterRef = React.useRef({ key: visualKey, seamless: false })
+    const prev = enterRef.current.key
+    const seamless = prev === visualKey ? enterRef.current.seamless : (prev === 'still' && visualKey === 'think') || (prev === 'think' && visualKey === 'still')
+    React.useInsertionEffect(() => { enterRef.current = { key: visualKey, seamless } })
     const ids = {
       blue: `${uid}bs`,
       purple: `${uid}ps`,
@@ -566,10 +581,15 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
     const isThink = visual === 'think' || isExit
     const isAttract = visual === 'attract'
 
+    // 兩道漸層共用的減速段。基底 gradientTransform 必等於當下角度:SpinPair 卸載、SpinDecel 起跑前那一影格若基底是 0°,
+    // 色場會先跳回 0° 再接減速 = 色彩斷層(2026-09-03 user 抓到色彩沒有流暢回復,這是根因)。
+    const gradientStart = isExit && exit ? `rotate(${-exit.angle} ${LOGO_CENTER})` : undefined
+    const gradientDecel = isExit && exit && (
+      <SpinDecel attributeName="gradientTransform" from={-exit.angle} to={-(exit.angle + exit.delta)} dur={exit.dur} center={LOGO_CENTER} />
+    )
+
     const defs = (
       <defs>
-        {/* 減速段基底 gradientTransform 必等於當下角度:SpinPair 卸載、SpinDecel 起跑前那一影格若基底是 0°,
-            色場會先跳回 0° 再接減速 = 色彩斷層(2026-09-03 user 抓到色彩沒有流暢回復,這是根因)。 */}
         <linearGradient
           id={ids.blue}
           gradientUnits="userSpaceOnUse"
@@ -577,13 +597,11 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
           y1="1055"
           x2="770"
           y2="110"
-          gradientTransform={isExit && exit ? `rotate(${-exit.angle} ${LOGO_CENTER})` : undefined}
+          gradientTransform={gradientStart}
         >
           <GradientStops stops={BLUE_SURFACE} />
           {isThink && !isExit && <GradientCounterSpin id={ids.spinBlue} />}
-          {isExit && exit && (
-            <SpinDecel attributeName="gradientTransform" from={-exit.angle} to={-(exit.angle + exit.delta)} dur={exit.dur} center={LOGO_CENTER} />
-          )}
+          {gradientDecel}
         </linearGradient>
         <linearGradient
           id={ids.purple}
@@ -592,13 +610,11 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
           y1="145"
           x2="650"
           y2="1090"
-          gradientTransform={isExit && exit ? `rotate(${-exit.angle} ${LOGO_CENTER})` : undefined}
+          gradientTransform={gradientStart}
         >
           <GradientStops stops={PURPLE_SURFACE} />
           {isThink && !isExit && <GradientCounterSpin id={ids.spinPurple} />}
-          {isExit && exit && (
-            <SpinDecel attributeName="gradientTransform" from={-exit.angle} to={-(exit.angle + exit.delta)} dur={exit.dur} center={LOGO_CENTER} />
-          )}
+          {gradientDecel}
         </linearGradient>
             <radialGradient
               id={ids.under}
@@ -667,28 +683,7 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
           {ripple && (
             <g mask={`url(#${ids.mask})`}>
               <circle cx={LOGO_CX} cy={LOGO_CY} r="560" fill={`url(#${ids.wave})`} opacity="0">
-                <animate
-                  attributeName="r"
-                  values="560;560;830;830"
-                  keyTimes={RIPPLE_KEYTIMES}
-                  dur={BREATH_DUR}
-                  begin="indefinite"
-                  data-begin-on-mount=""
-                  repeatCount="indefinite"
-                  calcMode="spline"
-                  keySplines={`${HOLD};${SETTLE};${HOLD}`}
-                />
-                <animate
-                  attributeName="opacity"
-                  values="0;1;0;0"
-                  keyTimes={RIPPLE_KEYTIMES}
-                  dur={BREATH_DUR}
-                  begin="indefinite"
-                  data-begin-on-mount=""
-                  repeatCount="indefinite"
-                  calcMode="spline"
-                  keySplines={RIPPLE_SPLINES}
-                />
+                <RippleOut r="560;560;830;830" opacity="0;1;0;0" />
               </circle>
             </g>
           )}
@@ -698,13 +693,7 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
                 attributeName="transform"
                 type="scale"
                 values="1;1.07;1;1"
-                keyTimes={BREATH_KEYTIMES}
-                dur={BREATH_DUR}
-                begin="indefinite"
-                data-begin-on-mount=""
-                repeatCount="indefinite"
-                calcMode="spline"
-                keySplines={BREATH_SPLINES}
+                {...BREATH_LOOP}
               />
               <g transform={`translate(${-LOGO_CX} ${-LOGO_CY})`}>
                 {body}

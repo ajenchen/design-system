@@ -1,5 +1,8 @@
+import { useLatest } from '@/design-system/hooks/effects'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
+import { holdEscapeForDrag } from '@/design-system/lib/overlay-escape'
 
 /**
  * ResizeHandle — drag-to-resize **完整 window-splitter widget**(2026-05-21 v1 視覺 primitive;
@@ -63,7 +66,7 @@ export interface ResizeHandleProps
   onValueChange: (next: number) => void
   /**
    * 一次調整結束時一次:放開(pointerup / pointercancel)**且放開點與按下點的距離不是 0**;鍵盤每步亦視為 commit。
-   * 只點一下沒有拖(或拖出去又回到原點放開)不算調整,不發(2026-10-14 AppShell「版面規則」§7:寬度紀錄只記使用者真的調整過的寬;
+   * 只點一下沒有拖(或拖出去又回到原點放開、拖到一半按 `Esc`)不算調整,不發(2026-10-14 AppShell「版面規則」§7:寬度紀錄只記使用者真的調整過的寬;
    * 判準看放開點與按下點的距離,不數 pointermove —— `AGENTS.md`「失敗記憶索引」拖曳 vs 點擊)。
    */
   onValueCommit?: (final: number) => void
@@ -114,14 +117,12 @@ export const ResizeHandle = React.forwardRef<HTMLSpanElement, ResizeHandleProps>
     const isHorizontal = direction === 'horizontal'
     const sign = position === 'end' ? 1 : -1
     const [dragging, setDragging] = React.useState(false)
-    const dragRef = React.useRef<{ start: number; startValue: number; pointerId: number; emitted: boolean } | null>(null)
-    const latest = React.useRef({ value, min, max, onValueChange, onValueCommit, onDraggingChange })
-    latest.current = { value, min, max, onValueChange, onValueCommit, onDraggingChange }
+    const latest = useLatest({ value, min, max, onValueChange, onValueCommit, onDraggingChange })
 
     const clamp = React.useCallback((next: number) => {
       const upper = latest.current.max
       return Math.max(latest.current.min, upper == null ? next : Math.min(upper, next))
-    }, [])
+    }, [latest])
 
     const handlePointerDownCapture = (e: React.PointerEvent<HTMLSpanElement>) => {
       onPointerDownCapture?.(e)
@@ -131,53 +132,61 @@ export const ResizeHandle = React.forwardRef<HTMLSpanElement, ResizeHandleProps>
       if (isolatePointerDown) e.stopPropagation()
       e.preventDefault()
       const target = e.currentTarget
-      dragRef.current = { start: isHorizontal ? e.clientX : e.clientY, startValue: latest.current.value, pointerId: e.pointerId, emitted: false }
+      const { pointerId } = e
+      const start = isHorizontal ? e.clientX : e.clientY
+      const startValue = latest.current.value
+      let emitted = false
+      let cancelled = false
       try {
-        target.setPointerCapture(e.pointerId)
+        target.setPointerCapture(pointerId)
       } catch {
         /* 舊瀏覽器無 pointer capture:仍靠 window 事件 */
       }
       setDragging(true)
       latest.current.onDraggingChange?.(true)
       const onMove = (ev: PointerEvent) => {
-        const drag = dragRef.current
-        if (!drag || ev.pointerId !== drag.pointerId) return
+        if (ev.pointerId !== pointerId || cancelled) return
         const current = isHorizontal ? ev.clientX : ev.clientY
-        drag.emitted = true
-        latest.current.onValueChange(clamp(drag.startValue + (current - drag.start) * sign))
+        emitted = true
+        latest.current.onValueChange(clamp(startValue + (current - start) * sign))
       }
       const finish = (ev: PointerEvent) => {
-        const drag = dragRef.current
-        if (!drag || ev.pointerId !== drag.pointerId) return
-        dragRef.current = null
+        if (ev.pointerId !== pointerId) return
         window.removeEventListener('pointermove', onMove)
         window.removeEventListener('pointerup', finish)
         window.removeEventListener('pointercancel', finish)
         try {
-          target.releasePointerCapture(ev.pointerId)
+          target.releasePointerCapture(pointerId)
         } catch {
           /* noop */
         }
-        setDragging(false)
+        if (cancelled) return
         const current = isHorizontal ? ev.clientX : ev.clientY
-        if (current !== drag.start) {
+        if (current !== start) {
           // 有位移 = 一次調整:最後一格 live + commit
-          const final = clamp(drag.startValue + (current - drag.start) * sign)
+          const final = clamp(startValue + (current - start) * sign)
           latest.current.onValueChange(final)
           latest.current.onValueCommit?.(final)
-        } else if (drag.emitted) {
+        } else if (emitted) {
           // 拖出去又回到原點放開:畫面回到起點,但不算調整、不 commit(「版面規則」§7)
-          latest.current.onValueChange(drag.startValue)
+          latest.current.onValueChange(startValue)
         }
-        latest.current.onDraggingChange?.(false)
+        end()
       }
+      const end = () => { release(); setDragging(false); latest.current.onDraggingChange?.(false) }
+      // Esc = 取消:回到開始拖的尺寸、不 commit。手指還按著,監聽與 pointer capture 留到放開 —— 先放掉的話,放開那一下會點到旁邊的東西
+      const release = holdEscapeForDrag(() => {
+        cancelled = true
+        if (emitted) latest.current.onValueChange(startValue)
+        end()
+      })
       window.addEventListener('pointermove', onMove)
       window.addEventListener('pointerup', finish)
       window.addEventListener('pointercancel', finish)
     }
 
     const onKeyDown = (e: React.KeyboardEvent<HTMLSpanElement>) => {
-      if (disabled) return
+      if (disabled || hasModifier(e)) return
       const decrease = isHorizontal ? 'ArrowLeft' : 'ArrowUp'
       const increase = isHorizontal ? 'ArrowRight' : 'ArrowDown'
       let next: number | null = null
@@ -194,7 +203,7 @@ export const ResizeHandle = React.forwardRef<HTMLSpanElement, ResizeHandleProps>
     }
 
     // 命中區用 inline style(7px 是 primitive constant 非 token;避免 Tailwind v4 arbitrary class dev quirk)。
-    // `z-[1]`(2026-09-10,class 而不是 inline style,消費端 className 的 z-* 仍可覆寫):外側 3px 跨到鄰居的盒子上,
+    // `z-1`(2026-09-10,class 而不是 inline style,消費端 className 的 z-* 仍可覆寫):外側 3px 跨到鄰居的盒子上,
     // 鄰居若是 DOM 順序在後的 positioned 元素(DataTable 的每個 header cell 都是 `relative`)會蓋住它 → 把手只剩自己這側 4px
     // 可點;disabled 把手沒有行為,不該攔截鄰居的點擊 → pointer-events-none。世界級同做法:AG Grid
     // `.ag-header-cell-resize{position:absolute;z-index:2;width:8px;right:-3px}`(https://unpkg.com/ag-grid-community/styles/ag-grid.css)、
@@ -267,7 +276,7 @@ export const ResizeHandle = React.forwardRef<HTMLSpanElement, ResizeHandleProps>
         style={{ ...hitZoneStyle, ...extraStyle }}
         className={cn(
           'group/resize',
-          !disabled && 'z-[1] select-none focus-visible:focus-ring-inset',
+          !disabled && 'z-1 select-none focus-visible:focus-ring-inset',
           disabled && 'pointer-events-none',
           className,
         )}

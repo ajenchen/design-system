@@ -120,7 +120,7 @@ export interface ChromeHeaderProps
  * (整頁只有頁頂那一條是 banner —— header-canonical.spec.md「7. Element contract」、app-shell.spec.md「A11y landmark」)。
  * 只給 DS 內部的殼層用,不進 npm front door;consumer 要讓單一標頭不當 banner 直接傳 `role="none"`(HTML 屬性照常往下傳,不另開 prop)。
  */
-export const ChromeHeaderDefaultRoleContext = React.createContext<'none' | undefined>(undefined)
+export const ChromeHeaderDefaultRoleContext = /* @__PURE__ */ React.createContext<'none' | undefined>(undefined)
 
 const HEADER_REGION_SIZE: FieldSize = 'sm'
 /**

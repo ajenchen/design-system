@@ -12,6 +12,7 @@
  * @implements packages/design-system/ds-canonical/skills/ensure-canonical/SKILL.md#Phase 0 「原話已在待辦正本 → 直接用該項的逐句覆蓋表(`node scripts/generators/backlog.mjs --brief BL-xxx`)」
  * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「待辦正本 `done` 且 `doneRef` 是版號的項,帳本那一版要有條目」
  * @implements AGENTS.md#自主執行 canonical 「③ user 明確要求(附原話 檔:行)」
+ * @implements AGENTS.md#自主執行 canonical 「只開工 ① user/產品看得到的錯 ② CI 紅或弄壞已做好的 ③ user 明確要求(附原話 檔:行);其餘記一行進追蹤」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「協調者寫回 `review`(`governance/backlog/README.md` 第 11 條)」
  * @takes-over packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 看的待辦視圖
  * @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 看的待辦視圖 「給 user 看的待辦視圖只列 user 交代過要做的與要 user 拍板的,照建議順序排;AI 自己處理的只印一行總數,user 說先不用管的不列進表格、只在最後一行列編號。」
@@ -24,10 +25,11 @@
  *         已落地的列錨點真的在 repo 追蹤的檔裡、去處接得住,做完的項每一句都落地或有去處而且有核對判定「做到」(README 第 8 / 10 / 11 條);
  *         目標缺口表(goal-coverage.json)塊的原話片段逐字出自目標原話、每個缺口指向存在且未結的待辦、現有手段的 檔:行 在(README「四個檔」);
  *         user 類項上的判定(decisions)每筆點名該項每一則原話、相關 / 衝突的片段逐字、衝突交到還沒拍板的 user 題,evidence 的判定字樣指到判定紀錄(README 第 12 條);
- *         正本裡宣稱是原話的字逐字在 source,2026-12-15 之後登記的原話那幾列覆蓋表理由逐字引一段原話(README 第 11 條「原話進正本」;BL-314)
+ *         正本裡宣稱是原話的字逐字在 source,2026-12-15 之後登記的原話那幾列覆蓋表理由逐字引一段原話(README 第 11 條「原話進正本」;BL-314);
+ *         新登記的工程 / 下游回報項,標只記錄的不能做完;標 ① 的寫出哪個產品、哪則範例看得到或規格哪一句寫了(那一句要真的在),做完的 ② 寫依據、③ 有這一項自己的原話(AGENTS.md「分診與預算」)
  *   紅: --selftest 對真實正本與合成正本每一種壞法各弄壞一次(拿掉原話 / doneRef / 證據、id 重複、同句兩項、少一句、併句、換字、
  *       落地檔不在或在 tmp/、錨點不在、做完卻有未落地 / 待合回 / 缺判定、分段漏字、去處不存在或 dropped、帳本漏登、
- *       判定少點一則 / 重複 / 片段換字 / 衝突去處已拍板、evidence 判定字樣沒指到紀錄、宣稱的原話換字、新登記原話那列理由沒引或引錯原話…),每一種都必須紅並指名該項;
+ *       判定少點一則 / 重複 / 片段換字 / 衝突去處已拍板、evidence 判定字樣沒指到紀錄、宣稱的原話換字、新登記原話那列理由沒引或引錯原話、只記錄卻做完、標 ① 沒寫在哪裡看得到、標 ① 指的規格句子不在、② 做完沒寫依據、③ 做完沒有原話…),每一種都必須紅並指名該項;
  *       真實正本拿掉某項覆蓋表最後一列、拿掉做完項一列的判定,必須指名該項;BL-011 的判定只點 source[7](錨例)必須紅並點名 source[6]
  *   綠: 真實正本原樣、合成的合格樣本(含進行中的待合回 / 未落地、分段每段都有去處、歷史項沒有表)必須綠;判定只讀 repo 檔案與 git ls-files,
  *       不看時間與網路,重跑結果相同
@@ -213,6 +215,7 @@ export function quoteCoverageProblems(doc, files) {
   // 待合回的逾期與接手的「這一版」兩題就量不到(照實不判,不當作通過的證據 —— --check 的 files 一定有它)
   const version = currentVersionOf(textOf)
   const current = versionNumber(version)
+  errors.push(...triageSpecProblems(doc, textOf))
   for (const item of doc.items) {
     const requirement = coverageRequirement(item)
     const rows = item.quoteCoverage
@@ -314,13 +317,60 @@ export function ownQuoteProblems({ doc, coverage, version = null, all = false })
   const hasOwnQuote = ownQuoteCheck(doc, coverage)
   const allFrom = VERSION_REF.test(version ?? '') && compareVersions(version, COVERAGE_SOURCED_FROM_VERSION) >= 0
   for (const item of doc.items) {
-    if (!OPEN_STATUSES.has(item.status)) continue
     const userKind = USER_KINDS.has(item.kind)
+    // 做完的只判新登記、標 ③ 的:不然「只記錄」改標 ③ 就能結案(TRIAGE_DONE_AFTER_ID)
+    if (!OPEN_STATUSES.has(item.status) && !(item.status === 'done' && !userKind && idNumber(item.id) > TRIAGE_DONE_AFTER_ID)) continue
     if (!userKind && item.valueGate !== '③') continue
     if (!all && !allFrom && !(idNumber(item.id) > OWN_QUOTE_AFTER_ID)) continue
     if (hasOwnQuote(item)) continue
     const what = userKind ? `${item.kind} 的 source 每一則都是別項登記的目標句抄本` : '標 ③(user 明確要求)卻沒有這一項自己的 user 原話(source 沒有、也沒有別項的逐句覆蓋表點名本項接手一句不是目標句的原話)'
     fail(errors, `${item.id}: ${what} —— 只引一般目標句不算(BL-782 (2);AGENTS.md「分診與預算」③ 要附原話)。把 user 針對這一項說的原話登記進 source,或照分診重判:① 看得到的錯 / ② CI 紅或弄壞既有就改那一種並寫依據,都不是就改 recordOnly 移出(延後理由(分診不符),scripts/lib/schedule-deferral.mjs)`)
+  }
+  return errors
+}
+
+// ── 只記錄的項不准做完(AGENTS.md「分診與預算」;2026-12-27)──────────────────────────────────────────────────
+// 起因:規則寫「其餘記一行進追蹤」,合回工具只看新開的未結項(newItemTriageProblem),做完的那一邊沒人對 —— 標 recordOnly 的照樣做完。
+// 改標也要有依據,免得換一個字就放行:① 在 orderReason 分診依據(同一個寫法「①:<依據>」)開頭寫哪個產品、哪則範例看得到,或規格哪一句寫了;
+// 正常用法規格寫了,產品沒用到也要修(user 12-27),所以三種都收。規格那一種引一句,由 triageSpecProblems 去那個檔逐字對,不是寫什麼都過。
+// ② 做完時要有「②:<依據>」;③ 做完時照樣要有這一項自己的原話(ownQuoteProblems)。
+// 抓不到(照實寫):寫的地方是不是真的看得到、② 的依據對不對,由規格核對看。
+// 起始號 = 規則上線時正本最大號(同 GOAL_LINK_AFTER 的寫法):之前做完的已經做完,回頭改標籤不會少做任何一件。
+export const TRIAGE_DONE_AFTER_ID = 1438
+const BROKE_RE = /②\s*[:\uFF1A]\s*\S.{3,}/u
+const SEEN_AT_RE = /①\s*[:\uFF1A]\s*(?:產品|範例)「[^」]{2,}」/u
+const SPEC_AT_RE = /①\s*[:\uFF1A]\s*規格\s*([^\s「]+)\s*「([^「」]{8,})」/u
+// 拿手機當理由的工程項要寫桌機哪個寬度會遇到(ds-canonical/rules/ui-development.md「以桌機為準,不為手機另做」)。起因:規則 2026-12-23 就有,
+// 之後照樣有「手機寬(390)」的項排進版本、拍手機寬的圖給 user 看;派工照這裡的標題與排序理由,所以在這裡擋。③ 有他自己的原話,不擋。
+// 抓不到(照實寫):只寫「窄視窗」沒講寬度的、寫了桌機寬度但其實沒量過的,由規格核對看。起始號 = 規則上線時正本最大號。
+// @implements packages/design-system/ds-canonical/rules/ui-development.md#以桌機為準,不為手機另做 「只有比 500 窄才會壞的,不列待辦、不為它改」
+export const DESKTOP_REASON_AFTER_ID = 1482
+const PHONE_RE = /手機|觸控(?!板)|行動裝置|(?<![\d.,-])(?:360|375|390|393|412|414)(?=\s*(?:px|寬|[)×)]))/u
+const DESKTOP_AT_RE = /桌機[^。;;]{0,20}?(?<!\d)(?:[5-9]\d{2}|[1-4]\d{3})(?!\d)/u
+const SPEC_FILE_RE = /\.spec\.md$|^packages\/design-system\/ds-canonical\/(?:rules|references)\/.+\.md$/
+export function triageDoneProblems(doc) {
+  const errors = []
+  for (const item of doc.items) {
+    if (USER_KINDS.has(item.kind) || item.status === 'dropped' || !(idNumber(item.id) > TRIAGE_DONE_AFTER_ID)) continue
+    const why = `${item.title}\n${item.orderReason ?? ''}`
+    if (['①', '②'].includes(item.valueGate) && idNumber(item.id) > DESKTOP_REASON_AFTER_ID && PHONE_RE.test(why) && !DESKTOP_AT_RE.test(why)) fail(errors, `${item.id}: 標題或排序理由拿手機當理由,沒寫桌機哪個寬度會遇到 —— DS 以桌機為準,不為手機另做。桌機縮窄(500 以上)也遇得到,就寫「桌機 <寬度> 寬…」;只有手機遇得到就不排`)
+    if (item.valueGate === 'recordOnly' && item.status === 'done') fail(errors, `${item.id}: valueGate 是 recordOnly(只記錄)卻標 done —— 只記錄的這一版不做(AGENTS.md「分診與預算」)。真的該做就先改標 ① 看得到的錯(orderReason 寫「①:產品「…」」、「①:範例「…」」或「①:規格 <檔:行>「…」」)/ ② CI 紅或弄壞既有(寫「②:<依據>」)/ ③ user 要求(原話登記進 source)再結案;都不是就不做,留著未結`)
+    if (item.valueGate === '①' && ![SEEN_AT_RE, SPEC_AT_RE].some((re) => re.test(item.orderReason ?? ''))) fail(errors, `${item.id}: 標 ① 看得到的錯,orderReason 卻沒寫在哪裡看得到 —— 寫「①:產品「<哪個產品的哪一頁>」…」、「①:範例「<哪個元件的哪一則>」…」,產品還沒用到就寫「①:規格 <檔:行>「<那一句,至少 8 個字>」…」;三種都指不出來才不是 ①,改標 ② / ③ 或 recordOnly`)
+    if (item.valueGate === '②' && item.status === 'done' && !BROKE_RE.test(item.orderReason ?? '')) fail(errors, `${item.id}: 標 ② CI 紅或弄壞既有,做完了 orderReason 卻沒寫依據 —— 寫「②:<哪一輪 CI 紅,或哪個版本好、哪個版本壞>」;寫不出來就不是 ②`)
+  }
+  return errors
+}
+/** 標 ① 引規格的那一句真的在:檔是規格或共同規則、句子逐字在而且只有一處(anchored-ref.mjs;行號只是提示)。quoteCoverageProblems 叫它(--check 與合回工具都走) */
+function triageSpecProblems(doc, textOf) {
+  const errors = []
+  for (const item of doc.items) {
+    if (USER_KINDS.has(item.kind) || item.status === 'dropped' || !(idNumber(item.id) > TRIAGE_DONE_AFTER_ID) || item.valueGate !== '①' || SEEN_AT_RE.test(item.orderReason ?? '')) continue
+    const [, at, quote] = SPEC_AT_RE.exec(item.orderReason ?? '') ?? []
+    if (!at) continue // 沒寫的由 triageDoneProblems 擋
+    const ref = parseAnchoredRef(`${at} 「${quote}」`)
+    if (!ref || !SPEC_FILE_RE.test(ref.path)) { fail(errors, `${item.id}: 標 ① 引的「${at}」不是規格檔 —— 要是 *.spec.md 或 ds-canonical 的 rules、references,寫 repo 裡的完整路徑`); continue }
+    const found = verifyAnchoredRef(ref, textOf)
+    if (!found.ok) fail(errors, `${item.id}: 標 ① 引的規格對不到:${found.problem}`)
   }
   return errors
 }
@@ -696,6 +746,7 @@ export function validateBacklog(doc, schema) {
   errors.push(...quoteClaimProblems(doc))
   // README 第 11 條「原話出處照實」(BL-314 G-28;只看 QUOTE_RULES_LANDED 之後登記的,只讀正本,合回工具同一套)
   errors.push(...sourceProvenanceProblems(doc))
+  errors.push(...triageDoneProblems(doc))
   return errors
 }
 
@@ -1909,6 +1960,36 @@ function selftest(root = ROOT) {
       const fixed = madeDirty(realHit.id); fixed.items.find((item) => item.id === realHit.id).source = [{ date: '2026-12-20', quote: 'selftest 這一項 user 自己說過的一句話', ref: 'selftest' }]
       expect(`對照:同一項(${realHit.id})補上這一項自己的原話 → 那一項不再紅`, namedIn(fixed, realHit.id), false)
     }
+  }
+  // 只記錄的項不准做完、標 ① 要寫在哪裡看得到:從真實正本拿一筆做完的工程項改成新編號,走 validateBacklog(--check 與合回工具同一支)
+  {
+    const sample = doc.items.filter((item) => item.kind === 'engineering' && item.status === 'done' && idNumber(item.id) <= TRIAGE_DONE_AFTER_ID).at(-1)
+    const judge = (over) => { const copy = clone(); copy.items.push({ ...structuredClone(sample), id: unusedBacklogId(doc.items), oldIds: [], rootCause: 'selftest-triage-done', goalLink: { none: '合成夾具' }, ...over }); return validateBacklog(copy, schema) }
+    const at = (basis) => ({ valueGate: '①', orderReason: `排 0.1.0-beta.168。${basis}` })
+    expect('弄壞:新登記的項標只記錄卻做完', judge({ valueGate: 'recordOnly' }), true)
+    expect('弄壞:下游回報項標只記錄卻做完', judge({ kind: 'consumer-report', valueGate: 'recordOnly' }), true)
+    expect('弄壞:標 ① 只寫分診依據、沒寫在哪裡看得到', judge(at('①:捲動後把手留在別列')), true)
+    expect('對照:標 ① 寫出哪則範例看得到', judge(at('①:範例「DataTable 列拖曳」捲動後把手留在別列')), false)
+    expect('弄壞:拿手機寬當理由、沒寫桌機哪個寬度', judge({ ...at('①:範例「DataTable 篩選」填不了值'), title: '手機寬(390)時篩選面板填不了值' }), true)
+    expect('對照:桌機縮窄也遇得到,寫了寬度', judge({ ...at('①:範例「DataTable 篩選」桌機縮到 500 寬填不了值'), title: '手機寬(390)時篩選面板填不了值' }), false)
+    expect('對照:觸控板是電腦的,不算手機', judge({ ...at('①:範例「FileViewer 圖片」捏合放大不了'), title: '看檔時觸控板捏合放大不了' }), false)
+    expect('對照:標 ① 寫出哪個產品看得到', judge(at('①:產品「workspace 議題清單」捲動後把手留在別列')), false)
+    const cited = (basis, text = '# 規格\n\n- 換密度時停的位置當場重算。\n') => {
+      const item = { ...structuredClone(sample), id: unusedBacklogId(doc.items), quoteCoverage: undefined, source: undefined, ...at(basis) }
+      return [...triageDoneProblems({ items: [item] }), ...quoteCoverageProblems({ items: [item] }, new Map([['src/x.spec.md', () => text], ['src/x.tsx', () => text]]))]
+    }
+    expect('對照:標 ① 引規格一句,產品還沒用到也收(行號只是提示)', cited('①:規格 src/x.spec.md:9「換密度時停的位置當場重算」沒有重算'), false)
+    expect('弄壞:標 ① 引的規格沒有那一句', cited('①:規格 src/x.spec.md:3「換密度時停的位置不必重算」沒有重算'), true)
+    expect('弄壞:標 ① 引的規格檔不在', cited('①:規格 src/y.spec.md:3「換密度時停的位置當場重算」沒有重算'), true)
+    expect('弄壞:標 ① 只寫規格 檔:行、沒引那一句', cited('①:規格 src/x.spec.md:3 沒有重算'), true)
+    expect('弄壞:標 ① 引的不是規格檔', cited('①:規格 src/x.tsx:3「換密度時停的位置當場重算」沒有重算'), true)
+    expect('弄壞:標 ② 做完、沒寫依據', judge({ valueGate: '②', orderReason: '排 0.1.0-beta.168' }), true)
+    expect('對照:標 ② 做完、寫了依據', judge({ valueGate: '②', orderReason: '排 0.1.0-beta.168。②:0.1.0-beta.167 是好的' }), false)
+    const own = (over) => { const copy = clone(); copy.items.push({ ...structuredClone(sample), id: unusedBacklogId(doc.items), oldIds: [], rootCause: 'selftest-triage-own', valueGate: '③', ...over }); return ownQuoteProblems({ doc: copy, coverage: readJson(root, GOAL_COVERAGE_PATH) }).filter((e) => e.startsWith(unusedBacklogId(doc.items))) }
+    expect('弄壞:標 ③ 做完、沒有這一項自己的原話', own({ source: undefined }), true)
+    expect('對照:標 ③ 做完、有這一項自己的原話', own({ source: [{ date: '2026-12-27', quote: '合成夾具:請把這一件做掉', ref: 'selftest' }] }), false)
+    const old = clone(); old.items.find((item) => item.id === sample.id).valueGate = 'recordOnly'
+    expect(`對照:上線前就有的編號(${sample.id})標只記錄、做完,不追溯`, validateBacklog(old, schema), false)
   }
   // README 第 11 條「原話進正本」(BL-314 (1)):正本裡宣稱是原話的字要逐字在 source。合成項兩面 + 真實正本兩面
   {

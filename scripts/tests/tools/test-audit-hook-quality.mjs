@@ -437,6 +437,22 @@ try {
       if (got !== expected) fail(`isFireInstrumented(${why}):預期 ${expected} 實得 ${got}`)
       else pass(`isFireInstrumented ${expected ? '綠' : '紅'}:${why}`)
     }
+    const PY_OPEN = "with open(os.path.join(_log_dir, 'hook-fires-per-hook.jsonl'), 'a') as _f:"
+    const PY_WRITE = "    _f.write(json.dumps({'ts': now, 'hook': os.path.basename(__file__)}) + '\\n')"
+    const PYTHON_TABLE = [
+      [`${PY_OPEN}\n${PY_WRITE}`, true, 'Python hook 自己寫紀錄'],
+      [`# ${PY_OPEN}\n# ${PY_WRITE.trim()}`, false, 'Python:只寫在註解裡'],
+      [PY_OPEN, false, 'Python:開了檔沒有寫'],
+      [`${PY_OPEN}\n    _f.write(json.dumps({'hook': 'other.py'}) + '\\n')`, false, 'Python:用別的名字記'],
+      [`${PY_OPEN.replace("'a'", "'r'")}\n${PY_WRITE}`, false, 'Python:只讀不寫'],
+    ]
+    for (const [body, expected, why] of PYTHON_TABLE) {
+      const got = isFireInstrumented(`#!/usr/bin/env python3\n${body}\n`)
+      if (got !== expected) fail(`isFireInstrumented(${why}):預期 ${expected} 實得 ${got}`)
+      else pass(`isFireInstrumented ${expected ? '綠' : '紅'}:${why}`)
+    }
+    if (isFireInstrumented(readFileSync('packages/design-system/ds-canonical/hooks/block_prototype_imports.py', 'utf8'))) pass('isFireInstrumented 綠:block_prototype_imports.py 本身')
+    else fail('isFireInstrumented:block_prototype_imports.py 有寫紀錄,卻判成沒寫')
     const sub = { registered: false, instrumented: true, dispatchedBy: ['d.sh'] }
     // [輸入, 預期分類, 預期提名, 理由]
     const PRIORITY_TABLE = [

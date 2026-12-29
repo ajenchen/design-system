@@ -10,14 +10,15 @@
 // @gate-contract
 //   保證: closeBrowsersAtExit 在瀏覽器關不掉時於 capMs 附近結束行程,判定行與全部輸出都送達、exitCode 原樣;全部關得掉時不強制結束;
 //         呼叫它的閘最外層 catch 不往外丟例外(否則 process.exit 吞掉例外 = exit 0 假綠);
-//         closeBrowserBetweenRounds 每一輪最多等 capMs、不結束行程;關得掉時馬上往下、不留計時器;close() 的錯照樣往外丟
-//   紅: 改回依序 await close() → 收尾 ≈ 個數 × 卡住時間(對照組);結束前沒等 stdout 寫完 → 結束前一刻寫出的 20MB 少行、判定行不見;exit(0) 寫死 → exitCode 1 變 0;
+//         closeBrowserBetweenRounds 每一輪最多等 capMs、不結束行程,還沒關掉的就強制結束它、行程不被撐住;關得掉時馬上往下、不留計時器;close() 的錯照樣往外丟
+//         丟錯結束時印過的輸出也全部送達
+//   紅: 拿掉 launch-browser.mjs 的 setBlocking → 丟錯結束時少行;改回依序 await close() → 收尾 ≈ 個數 × 卡住時間(對照組);結束前沒等 stdout 寫完 → 結束前一刻寫出的 20MB 少行、判定行不見;exit(0) 寫死 → exitCode 1 變 0;
 //       閘的最外層 catch 又寫回 `throw error` → 靜態掃描指名該檔
 //   綠: 現行實作在時限內結束、3000 行 + 判定行全到、exitCode 1 / 未設各自原樣;對照組(依序 close)≥ 3 × 卡住時間;
 //       對照組(catch 往外丟 + 收尾結束行程)exit 0 —— 證明量具看得到「吞例外」
 //       純子行程、不連網、不寫 repo(fixture 寫在暫存資料夾),重複跑結果相同
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -30,12 +31,24 @@ const CAP_MS = 300
 const LINES = 3000
 const BURST = 20_000
 const ROUNDS_FAST_CAP_MS = 20_000
+const ROUNDS_KILL_HANG_MS = 6_000
 
 const FIXTURE = `
-import { closeBrowserBetweenRounds, closeBrowsersAtExit } from ${JSON.stringify(LIB)}
+import { spawn } from 'node:child_process'
+const HANG = ${ROUNDS_KILL_HANG_MS}
+import { closeBrowserBetweenRounds, closeBrowsersAtExit, launchBrowser } from ${JSON.stringify(LIB)}
 const [mode, code] = process.argv.slice(2)
 // 假瀏覽器:close() 撐著一個沒 unref 的計時器(同 Playwright closeOrKill 的 30 秒賽跑)
 const fake = (ms) => ({ close: () => new Promise((done) => setTimeout(done, ms)) })
+// 有真的行程的假瀏覽器,經 launchBrowser 開:行程結束 close() 才回來,不然撐到卡住時間(同 closeOrKill)。
+// pid:'答' = 問編號會答;'不答' = 已經不回應,問了永遠不回;'沒開' = 不是 launchBrowser 開的(= 改前)
+const withProcess = async (pid) => {
+  const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' })
+  const b = { child, asked: false, newContext() {}, newPage() {},
+    newBrowserCDPSession: async () => ({ send: () => (pid === '答' ? Promise.resolve({ processInfo: [{ type: 'renderer', id: -1 }, { type: 'browser', id: child.pid }] }) : new Promise(() => {})) }),
+    close: () => { b.asked = true; return new Promise((done) => { const timer = setTimeout(() => { child.kill('SIGKILL'); done() }, HANG); child.once('exit', () => { clearTimeout(timer); done() }) }) } }
+  return pid === '沒開' ? b : launchBrowser({ executablePath: 'fake' }, { browserType: { launch: async () => b } })
+}
 const hanging = [fake(${HANG_MS}), fake(${HANG_MS}), fake(${HANG_MS})]
 let t0
 process.on('exit', (c) => process.stderr.write('ELAPSED ' + (Date.now() - t0) + ' CODE ' + c + '\\n'))
@@ -65,6 +78,13 @@ else if (mode === 'catch-print') {
   const seen = []
   for (const b of [fake(20), null, fake(20)]) seen.push(await closeBrowserBetweenRounds(b, { capMs: ${ROUNDS_FAST_CAP_MS} }))
   console.log('ROUNDS ' + seen.join(','))
+} else if (mode.startsWith('rounds-kill-')) {
+  // 最後一輪:三個一起關都關不掉,之後什麼都不做,等行程自然結束
+  const three = await Promise.all([0, 1, 2].map(() => withProcess(mode.slice('rounds-kill-'.length))))
+  t0 = Date.now()
+  console.log('ROUNDS ' + (await Promise.all(three.map((b) => closeBrowserBetweenRounds(b, { capMs: ${CAP_MS} })))).join(','))
+  console.log('ASKED ' + three.map((b) => b.asked).join(','))
+  process.on('exit', () => console.log('SIGNALS ' + three.map((b) => b.child.signalCode).join(',')))
 } else if (mode === 'rounds-reject') {
   await closeBrowserBetweenRounds({ close: () => Promise.reject(new Error('boom-close')) }, { capMs: ${CAP_MS} }).then(() => console.log('SWALLOWED'), (e) => console.log('REJECTED ' + e.message))
 } else throw new Error('unknown mode ' + mode)
@@ -73,6 +93,23 @@ else if (mode === 'catch-print') {
 const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'close-browsers-at-exit-'))
 const fixture = join(dir, 'fixture.mjs')
 writeFileSync(fixture, FIXTURE)
+// 大量印完馬上丟錯(瀏覽器閘沒有裁決時就是這樣結束)。第一個參數 = 有沒有 import launch-browser.mjs,第二個 = 印到哪裡
+writeFileSync(join(dir, 'throws.mjs'), `const [lib, to] = process.argv.slice(2)
+if (lib === 'kept') await import(${JSON.stringify(LIB)})
+for (let i = 0; i < ${BURST}; i += 1) console[to]('line ' + i + ' ' + 'x'.repeat(60))
+throw new Error('boom')
+`)
+/** 讀得慢的那一端(CI 的日誌也是):印的人先跑半秒才開始收。回收到幾行 */
+const linesBeforeThrow = (lib, to) => new Promise((done, failed) => {
+  const child = spawn(process.execPath, ['--', 'throws.mjs', lib, to], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] })
+  const [read, other] = to === 'log' ? [child.stdout, child.stderr] : [child.stderr, child.stdout]
+  let text = ''
+  read.setEncoding('utf8').on('data', (chunk) => { text += chunk }).pause()
+  other.resume()
+  setTimeout(() => read.resume(), 500)
+  const stuck = setTimeout(() => child.kill('SIGKILL'), 60_000)
+  child.once('error', failed).once('close', () => { clearTimeout(stuck); done(text.split('\n').filter((l) => l.startsWith('line ')).length) })
+})
 const run = (mode, code = 'unset') => {
   const r = spawnSync(process.execPath, ['--', 'fixture.mjs', mode, code], { cwd: dir, encoding: 'utf8', timeout: 60_000, maxBuffer: 64 * 1024 * 1024 })
   const elapsed = Number(/ELAPSED (\d+)/.exec(r.stderr)?.[1])
@@ -112,6 +149,12 @@ try {
     assert.equal(sequential.status, 1)
   })
 
+  for (const [to, name] of [['log', '標準輸出'], ['error', '標準錯誤']]) {
+    const kept = await linesBeforeThrow('kept', to), lost = await linesBeforeThrow('none', to)
+    check(`丟錯結束:印到${name}的 ${BURST} 行全部送達(實得 ${kept})`, () => assert.equal(kept, BURST))
+    check(`對照組(沒有 import launch-browser.mjs):丟錯結束,${name}會少行(實得 ${lost} / ${BURST})—— 量具看得到`, () => assert.ok(lost < BURST))
+  }
+
   const fast = run('helper-fast', 'unset')
   check('現行:全部在時限內關掉 → 回傳 closed、不印收尾說明、照常自然結束', () => {
     assert.match(fast.stdout, /RESULT closed/)
@@ -143,8 +186,74 @@ try {
     assert.ok(roundsFast.elapsed < ROUNDS_FAST_CAP_MS / 2, `行程撐了 ${roundsFast.elapsed}ms —— 時限的計時器沒有清掉`)
     assert.equal(roundsFast.status, 0)
   })
+  const roundsKill = run('rounds-kill-答', '1')
+  check(`每一輪的收尾:時限到了強制結束關不掉的瀏覽器,最後一輪的行程不被撐住(實得 ${roundsKill.elapsed}ms,卡住時間 ${ROUNDS_KILL_HANG_MS}ms)`, () => {
+    assert.match(roundsKill.stdout, /ROUNDS cap,cap,cap/, `三個都要等到時限(stderr:${roundsKill.stderr.slice(0, 300)})`)
+    assert.match(roundsKill.stdout, /SIGNALS SIGKILL,SIGKILL,SIGKILL/)
+    assert.ok(roundsKill.elapsed < ROUNDS_KILL_HANG_MS / 2, `行程撐了 ${roundsKill.elapsed}ms —— 還在等關不掉的瀏覽器`)
+    assert.equal(roundsKill.status, 1, `exit ${roundsKill.status},應為 1`)
+  })
+  const roundsMute = run('rounds-kill-不答', '1')
+  check(`每一輪的收尾:收尾前就不回應的瀏覽器(問編號永遠不回),關閉照樣送出、照舊由 Playwright 強制關(實得 ${roundsMute.elapsed}ms)`, () => {
+    assert.match(roundsMute.stdout, /ROUNDS cap,cap,cap/, `三個都要等到時限(stderr:${roundsMute.stderr.slice(0, 300)})`)
+    assert.match(roundsMute.stdout, /ASKED true,true,true/, 'close() 沒有被叫到 —— 在等編號,整支永遠不結束')
+    assert.equal(roundsMute.status, 1, `exit ${roundsMute.status}${roundsMute.signal ? `(${roundsMute.signal})` : ''},應為 1`)
+  })
+  const roundsNoPid = run('rounds-kill-沒開', '1')
+  check(`對照組(沒有行程編號 = 改前):最後一輪的行程被撐到卡住時間(實得 ${roundsNoPid.elapsed}ms)`, () => {
+    assert.match(roundsNoPid.stdout, /ROUNDS cap,cap,cap/)
+    assert.ok(roundsNoPid.elapsed >= ROUNDS_KILL_HANG_MS * 0.9, `只花 ${roundsNoPid.elapsed}ms,假瀏覽器沒有撐住行程 —— 量具失效`)
+  })
   const roundsReject = run('rounds-reject', 'unset')
   check('每一輪的收尾:close() 丟的錯照樣往外丟,不吞', () => assert.match(roundsReject.stdout, /REJECTED boom-close/))
+
+  // BL-1068 / BL-1259:一支裡依序開好幾輪瀏覽器的檢查與工具,同一支裡不得有直接等 close() 的地方(那一處照樣每次等 30 秒)。
+  // 量時間的那幾支(快速捲動、捲動成本、感知、滑過延遲、多掛列數、釘選錯位)不列:上一輪沒關掉的瀏覽器會跟下一輪搶處理器,量出來的時間會變
+  const ROUNDS_USERS = [
+    'scripts/gates/browser/searchable-field-keys-invariant.mjs',
+    'scripts/gates/browser/radius-usage-invariant.mjs',
+    'scripts/tools/open-close-motion-invariant.mjs',
+    'scripts/gates/browser/tag-overflow-room-invariant.mjs',
+    'scripts/gates/browser/searchable-menu-focus-invariant.mjs',
+    'scripts/gates/browser/agent-url-registry-demo-invariant.mjs',
+    'scripts/gates/browser/header-first-gap-invariant.mjs',
+    'scripts/gates/browser/dropdown-menu-keyboard-invariant.mjs',
+    'scripts/gates/browser/action-bar-toolbar-invariant.mjs',
+    'scripts/gates/browser/color-scheme-invariant.mjs',
+    'scripts/gates/browser/data-table-filter-group-spacing-invariant.mjs',
+    'scripts/gates/browser/data-table-scrollbar-color.mjs',
+    'scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs',
+    'scripts/gates/browser/doc-heading-inventory-invariant.mjs',
+    'scripts/gates/browser/drag-runtime-contract.mjs',
+    'scripts/gates/browser/global-body-font-invariant.mjs',
+    'scripts/gates/browser/overlay-story-contract-invariant.mjs',
+    'scripts/gates/browser/section-gap-invariant.mjs',
+    'scripts/gates/browser/select-all-footer-invariant.mjs',
+    'scripts/gates/browser/select-tab-leave-invariant.mjs',
+    'scripts/gates/browser/sidebar-label-matches-header-invariant.mjs',
+    'scripts/gates/browser/steps-connector-geometry-invariant.mjs',
+    'scripts/gates/browser/steps-content-follows-current-invariant.mjs',
+    'scripts/gates/browser/story-demo-focus-invariant.mjs',
+    'scripts/gates/browser/storybook-docs-race-invariant.mjs',
+    'scripts/lib/browser-lanes.mjs',
+    'scripts/tests/lib/test-visual-audit-interaction.mjs',
+    'scripts/tests/test-devmode-geometry-invariant.mjs',
+    'scripts/tests/test-devmode-visual.mjs',
+    'scripts/tools/data-table-baseline-invariant.mjs',
+    'scripts/tools/ds-harness-theme-vars-invariant.mjs',
+    'scripts/tools/shoot-review-pictures.mjs',
+    'scripts/tools/state-compare.mjs',
+  ]
+  const BARE_CLOSE = /(?<![\w.])(?:\w*[bB]rowser|b|br)\??\.close\(\)/
+  check(`${ROUNDS_USERS.length} 支檢查與工具的瀏覽器都用每一輪的收尾關,沒有直接等 close()`, () => {
+    assert.match('  await browser.close().catch(() => null)', BARE_CLOSE, '量具認得出直接等 close() 的寫法')
+    for (const file of ROUNDS_USERS) {
+      const src = readFileSync(join(ROOT, file), 'utf8')
+      assert.match(src, /closeBrowserBetweenRounds\(/, `${file} 沒有用 closeBrowserBetweenRounds`)
+      const code = src.split('\n').filter((line) => !/^\s*(?:\*|\/\/)/.test(line)).join('\n')
+      assert.doesNotMatch(code, BARE_CLOSE, `${file} 還有直接等 close() 的地方`)
+    }
+  })
 
   // 呼叫 closeBrowsersAtExit 的每支閘:最外層(行首)catch 到 finally 之間不得有 `throw error`
   const callers = []

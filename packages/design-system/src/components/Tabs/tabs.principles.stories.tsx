@@ -25,7 +25,7 @@ const TutorialRule = createTutorialRule({ examples: true })
  * 左邊搜尋、右邊「只看未完成」切換鈕(button.spec.md「pressed(toggle)」那一例)與清單 / 看板切換。
  * 幾何消費 DataToolbar(action-bar 的「左搜尋 / 右操作」);action-bar.spec.md「❌ 操作列被包上邊框」→ 不加外框。
  * 這裡是單獨一則範例、下面沒有表格,工具列自帶的 chrome 內距(用來對齊表格左右緣)用不到 → p-0,左緣對齊上方說明字。
- * 連搜尋框的下限都放不下時(手機寬度)由使用方決定 → 這裡讓按鈕換到第二行(flex-wrap),頁面才不必左右捲。
+ * 連搜尋框的下限都放不下時(很窄的視窗)由使用方決定 → 這裡讓按鈕換到第二行(flex-wrap),頁面才不必左右捲。
  */
 function TaskListToolbar() {
   const [onlyOpen, setOnlyOpen] = React.useState(false)

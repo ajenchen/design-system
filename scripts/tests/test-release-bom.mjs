@@ -21,6 +21,7 @@ import {
   releaseFollowTags,
   releaseNpmDistTag,
   reportReleaseChannelLag,
+  validateRegistryPackage,
 } from '../tools/release-npm-lib.mjs'
 
 const npmPublisher = readFileSync('scripts/tools/release-npm-publish.mjs', 'utf8')
@@ -304,6 +305,57 @@ test('setup-node registry placeholder is cleared without allowing a real npm cre
 
 test('npm provenance readback tolerates normal registry propagation delay', () => {
   assert.equal(PUBLISHED_PACKAGE_READBACK_ATTEMPTS, 180)
+})
+
+// BL-1394:發布後讀回先問 `/` 的網址,不佔產品安裝時讀的 `%2f` 那份快取;問不到或對不上才退回,過不過照原本的網址
+test('BL-1394 npm provenance readback asks the / URL first and falls back to the registry URL with the same verdict', async () => {
+  const output = mkdtempSync(join(tmpdir(), 'npm-readback-'))
+  try {
+    const sha512 = Buffer.alloc(64, 7)
+    const item = { name: '@qijenchen/design-system', version: '9.9.9-beta.1', integrity: `sha512-${sha512.toString('base64')}`, shasum: 'a'.repeat(40) }
+    const identity = { repository: 'ajenchen/design-system', gitHead: 'b'.repeat(40), workflow: '.github/workflows/release.yml', workflowRef: 'refs/heads/main', builderId: 'https://github.com/actions/runner/github-hosted' }
+    const slsa = 'https://slsa.dev/provenance/v1'
+    const canonical = 'https://registry.npmjs.org/-/npm/v1/attestations/@qijenchen%2fdesign-system@9.9.9-beta.1'
+    const slash = canonical.replace('%2f', '/')
+    const npmCli = join(output, 'npm')
+    writeFileSync(npmCli, `#!${process.execPath}\nconsole.log(${JSON.stringify(JSON.stringify({ integrity: item.integrity, shasum: item.shasum, tarball: 'x', attestations: { url: canonical, provenance: { predicateType: slsa } } }))})\n`)
+    chmodSync(npmCli, 0o755)
+    const answer = (gitCommit = identity.gitHead) => {
+      const statement = {
+        _type: 'https://in-toto.io/Statement/v1', predicateType: slsa,
+        subject: [{ name: 'pkg:npm/%40qijenchen/design-system@9.9.9-beta.1', digest: { sha512: sha512.toString('hex') } }],
+        predicate: {
+          buildDefinition: {
+            externalParameters: { workflow: { repository: 'https://github.com/ajenchen/design-system', path: identity.workflow, ref: identity.workflowRef } },
+            resolvedDependencies: [{ uri: 'git+https://github.com/ajenchen/design-system@refs/heads/main', digest: { gitCommit } }],
+          },
+          runDetails: { builder: { id: identity.builderId } },
+        },
+      }
+      return Response.json({ attestations: [{ predicateType: slsa, bundle: { dsseEnvelope: { payload: Buffer.from(JSON.stringify(statement)).toString('base64') } } }] })
+    }
+    const missing = () => new Response('not found', { status: 404 })
+    const read = async (replies) => {
+      const asked = []
+      const result = await validateRegistryPackage(npmCli, item, identity, { fetchImpl: async (url) => { asked.push(String(url)); return replies[String(url)]() } })
+        .then((value) => ({ value }), (error) => ({ error: error.message }))
+      return { asked, ...result }
+    }
+    // 拿得到 → 不碰產品讀的那個網址;收據記的仍是 registry 給的網址
+    const direct = await read({ [slash]: answer, [canonical]: () => assert.fail('must not touch the URL consumers read') })
+    assert.deepEqual(direct.asked, [slash])
+    assert.equal(direct.value.attestationUrl, canonical)
+    // `/` 拿不到、斷線、不是 JSON、沒有建置來源、對不上 → 退回原本的網址,結果與只問它相同
+    const unusable = [missing, () => { throw new TypeError('fetch failed') }, () => new Response('OK'), () => Response.json({ attestations: [] }), () => answer('c'.repeat(40))]
+    for (const reply of unusable) assert.deepEqual(await read({ [slash]: reply, [canonical]: answer }), { asked: [slash, canonical], value: direct.value })
+    // 先沒有、後來有 → 第一次照原本的錯誤紅(發布流程會再問),第二次過
+    assert.equal((await read({ [slash]: missing, [canonical]: missing })).error, '@qijenchen/design-system@9.9.9-beta.1: attestation fetch failed with HTTP 404')
+    assert.deepEqual((await read({ [slash]: answer })).value, direct.value)
+    // 兩個都對不上 → 照樣紅
+    assert.match((await read({ [slash]: () => answer('c'.repeat(40)), [canonical]: () => answer('c'.repeat(40)) })).error, /does not bind the exact protected-main release commit/)
+  } finally {
+    rmSync(output, { recursive: true, force: true })
+  }
 })
 
 test('GitHub Release helper reads back the exact asset name, size, and digest', () => {

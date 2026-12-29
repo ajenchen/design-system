@@ -25,7 +25,7 @@ import { EMPTY_DISPLAY } from '@/design-system/components/Field/field-wrapper' /
  *
  * ── 標籤與值的對齊(horizontal;2026-12-16)──
  * 錨線 = 文字一行(1lh):標籤與值第一行內容的中線都在第一行的中線上(Field「Control area」核心原則,錨高換成文字行)。
- * 兩邊都以字開頭:列是 `items-baseline`,值放大(例:總計 text-h4)也同一條基線。有一邊以圖示、圖片、頭像開頭:`items-start`(ROW_ALIGN),
+ * 兩邊都以字開頭:列是 `items-baseline`,值放大(例:總計用標題字級)也同一條基線。有一邊以圖示、圖片、頭像開頭:`items-start`(ROW_ALIGN),
  * dt / dd 同字級同行高(text-body 1.5),兩邊的第一行從同一個頂開始;
  * 值以頭像開頭,由值自己把它包成一行高的盒子(item-anatomy ItemPrefix `h-[1lh]`)置中在第一行;
  * 值是 Tag(一個或一組):Tag 裡的字也是字,照基線;比一行高的上下各收 (1lh − Tag 高)/2,列高 = 純文字列(VALUE_TAG_LINE)。
@@ -133,7 +133,7 @@ const VALUE_RATING_LINE = '[&>[data-rating-stars]]:line-bleed-[var(--rating-star
 // 上面那一截不得吃掉標籤 → 值的 2px,所以值的第一個子項以這種格子開頭時往下推上溢出量 —— 那一行不撐高,下溢出落在 item 之間的間距。
 // 24 = 人員頭像 md / lg 的直徑(PeoplePicker/avatar-stack-overflow.ts AVATAR_STACK_AVATAR_PX,sm 20 比一行矮、不溢出),
 // 也是清單列一行前綴的上限(item-anatomy.spec.md「24px 閾值對齊規則」);只認頭像自己的標記 data-avatar-size;只在 vertical 的值裡生效。
-const VALUE_PREFIX_TOP = "[&>:first-child:has(>.line-slot:first-child_[data-avatar-size='24'])]:mt-[calc((24px-1lh)/2)]"
+const VALUE_PREFIX_TOP = 'description-value-prefix-top'
 
 // 直式的值裡直接放的 Tag 與頭像(description-list.spec.md「間距 › Vertical orientation」第二點的子項,理由只寫在那裡):
 // 沒有字開頭的行內盒照基線放時,盒底坐在字的基線上、下面多出字母下伸那一截,值那一格比它本身高(帶圖示 Tag 25px、頭像 29px)。
@@ -144,7 +144,7 @@ const VALUE_INLINE_TOP = '[&>:is([data-tag-root]:has(>*+[data-tag-text]),:has(>[
 
 // 水平一列怎麼對齊(description-list.spec.md「標籤與值的對齊」做法第 1 點,理由只寫在那裡):照基線(Tag 裡的字也是字);標籤或值的第一個東西是圖示、圖片、頭像時從頂開始。
 // 「第一個」= 從 dt / dd 往下一路都是第一個元素。CSS 看不到前面沒有自己元素的字(`NT$12,480<Info />`),那種由 startsWithText 先判。
-const ROW_ALIGN = 'items-baseline has-[>*_:is(svg,img,[data-avatar-size]):not(:is(dt,dd)_:not(:first-child),:is(dt,dd)_:not(:first-child)_*)]:items-start'
+const ROW_ALIGN = 'items-baseline description-row-top'
 
 /** 一眼看得出以字開頭(字串、數字,或一路往下第一個就是字的原生元素);產品自己的元件看不到裡面 → false,交給 ROW_ALIGN */
 function startsWithText(node: React.ReactNode): boolean {

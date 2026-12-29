@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 import { useFieldContext } from '@/design-system/components/Field/field-context'
 import { selectionGroupLayoutClass } from '@/design-system/components/SelectionControl/selection-item'
 import { RowAvatarScope } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { named, withStatics } from '@/design-system/lib/named-component'
 
 // ── CheckboxGroupContext ────────────────────────────────────────────────────
 // 讓內部 `<Checkbox>` 知道「我在 CheckboxGroup 裡」→ 即使 Field context 也存在,
@@ -71,11 +72,11 @@ export interface CheckboxGroupProps extends React.HTMLAttributes<HTMLDivElement>
 // Module-level 常數(2026-04-22 D3 perf audit):provider value 無狀態,hoist 避免 render 重建
 const CHECKBOX_GROUP_CTX_VALUE = { inGroup: true } as const
 
-const CheckboxGroup = React.forwardRef<HTMLDivElement, CheckboxGroupProps>(
+const CheckboxGroup = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @__PURE__ */ named('CheckboxGroup', /* @__PURE__ */ React.forwardRef<HTMLDivElement, CheckboxGroupProps>(
   ({ className, orientation = 'vertical', ...props }, ref) => {
     // Field 整合 a11y(2026-07-17 d10i1):role="group" 的 <div> 無法被 <FieldLabel htmlFor> 命名 →
     // 自讀 fieldCtx 接 aria-labelledby / aria-describedby / aria-invalid,讓群組在 accessibility tree
-    // 有名稱、描述與錯誤狀態(對齊 RadioGroup Root 的 fieldCtx 接線,radio-group.tsx L164-166)。
+    // 有名稱、描述與錯誤狀態(同 radio-group.tsx 的 RadioGroup)。
     // standalone(無 Field)時皆 undefined,consumer 經 {...props} 傳的 aria-* 照舊生效(置於 spread 前故可被覆蓋)。
     const fieldCtx = useFieldContext()
     return (
@@ -103,10 +104,8 @@ const CheckboxGroup = React.forwardRef<HTMLDivElement, CheckboxGroupProps>(
       </CheckboxGroupContext.Provider>
     )
   }
-)
-CheckboxGroup.displayName = 'CheckboxGroup'
-// Field layout declaration:block primitive(多項堆疊)——進入 <Field> 時
+)))
+// 上方 withStatics 的 Field layout 宣告:block primitive(多項堆疊)——進入 <Field> 時
 // control area 自動切 items-start、FieldLabel 走 padding-top 公式(field.tsx 的 block 分支)。對齊 RadioGroup 做法。
-;(CheckboxGroup as unknown as { fieldLayout: 'block' }).fieldLayout = 'block'
 
 export { CheckboxGroup }

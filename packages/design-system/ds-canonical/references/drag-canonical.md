@@ -86,13 +86,14 @@ TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,�
    | 只有指標拖曳(鍵盤不拖,同一個結果走項目自己的另一條路,例:看板卡片「⋯」選單裡的「移到…」) | 無拖曳鍵(感測器只掛指標) | 鍵盤 / 讀屏使用者經那條路完成同一個結果 | 產品看板(`useDragAccessibility({ keyboard: 'none' })`) | [Atlassian Pragmatic drag and drop](https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines):每個可拖項目要有一顆按鈕,打開列出各種結果的選單 |
 
    操作說明跟著情境走:`useDragAccessibility({ keyboard })` 傳 `'grab'`(預設,教抓取模式的鍵)/ `'tab-list'`(教分頁列的鍵)/ `'none'`(只說指標怎麼拖,不教任何鍵);
-   後兩種的提起句只念放開放下、Esc 取消。字只有一份:`lib/drag-announcements.ts` `KEYBOARD_WORDING`。
+   提起句照這一趟怎麼提起的念:用鍵盤提起才教移動與放下的鍵;用指標提起,只念放開放下、Esc 取消(拖著的時候那些鍵沒有作用)。後兩種只有指標拖曳,永遠是後者;`'grab'` 兩種都行,由呼叫端用 `pickedUpByPointer` 告訴它【AI 判斷 2026-12-28】。
+   一個 `DndContext` 只有一份操作說明:裡面有只能用指標拖的把手(DataTable 的列)時,那顆把手不掛操作說明。字只有一份:`lib/drag-announcements.ts` `KEYBOARD_WORDING`。
    **分工**:鍵位判定(`lib/roving-list-keyboard.ts` `resolveRovingKey`,先判搬移、再判不帶修飾鍵的方向鍵)、每按即 commit 的語意、播報都在共用程式;元件只供給目前是哪一項、它的合法鄰居、寫回的回呼。
    TreeView 的 `planReorder` 與同層重排的播報句還是它私有的:第二個元件要用時,先搬進共用程式再消費,不得各寫一份。
 8. **拖曳中的 `Esc` 只取消拖曳,不關外層浮層、不動容器自己的 `Esc`**【AI 推導】(跨元件規則住 `keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」表的「拖曳中」列)。取消之後才放開滑鼠的那一下也不算點擊(例:拖欄取消不會把表排序、拖樹狀清單的列取消不會選取它)。
-   每個 `DndContext` 一律把 `useDragAccessibility().escapeLayer` spread 到容器;不加,同一下 `Esc` 會連 Popover / Dialog 一起關掉、連表格的格游標一起清掉。
-   **範圍 = 焦點在拖曳中可能停的地方全部**:清單放在面板裡時掛在**面板根**,不是清單上(`SortableList` 的 `escapeLayerElement`)—— 指標拖曳時焦點可能還在清單外的搜尋框或按鈕上。
-   閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` E-drag / E-drag-table / E-drag-pointer。
+   **不看焦點在哪**:調寬的把手不接焦點,Safari / macOS Firefox 點按鈕也不移焦點,拖曳時焦點常在別的控件上。所以由共用程式在拖曳期間收下這一下(`lib/overlay-escape.ts` `holdEscapeForDrag`):
+   走 dnd-kit 的經 `useDragAccessibility` 自動收,呼叫端不用接;自己追指標的(`ResizeHandle`、AI 入口鈕)直接呼叫,按 `Esc` 回到開始拖的樣子、不通知產品,放開前再移也不動【AI 推導 2026-12-28】。
+   閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` E-drag / E-drag-table / E-drag-pointer;`scripts/gates/browser/drag-runtime-contract.mjs` C10(欄寬、側板、AI 面板、入口鈕、搬欄、分頁、樹、清單)。
 9. **讀屏播報念名稱 + 位置;沒有名稱只念種類 + 位置;永不念內部 id**(user 2026-12-01 決策頁
    「決策頁其他的部分照你建議」(協調者轉述))。每個 `DndContext` 經 `useDragAccessibility` 的 `describe`(提起 / 移過 / 取消)與 `DragOutcome`(放下)把名稱、位置、同層總數交進來,
    呼叫端傳種類(`'row' | 'column' | 'sort' | 'item' | 'tab'`,產品自己的種類傳 `{ text }`),不傳寫死的字。句子與字表住 `lib/drag-announcements.ts`,經 I18nProvider 換語言。
@@ -100,9 +101,9 @@ TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,�
    | 什麼時候 | 念什麼 |
    |---|---|
    | 移過某一項 | 可排序清單(`sortable: true`)「移到『X』之前 / 之後」;其他「移到『X』的位置」【AI 推導】;落點是被拖的那一項自己 → 不念(會蓋掉提起句) |
-   | 放下,同一層換順序 | 「已移動〈種類〉『名』,第 n 項,共 m 項」(〈種類〉= 列、欄位、項目這類字) |
-   | 放下到另一個容器(看板的欄) | `DragOutcome.destination` 給那個容器的名字 → 「已移動〈種類〉『名』到『容器名』,第 n 項,共 m 項」;同一個容器裡重排、或容器沒有名字就不給【AI 推導】 |
-   | 換了上層(樹、樹狀表格) | `destination: { parent }`(`parent: { name }` = 那一列底下,`parent: null` = 最上層)→ `movedToParent`「已移動〈種類〉『名』到『上層名』底下,第 n 項,共 m 項」;移到最上層念「已移動〈種類〉『名』到最上層,第 n 項,共 m 項」。不分元件、不分指標或鍵盤只有這一句(2026-12-06 BL-250 乙,user「可以，TreeView 和 drag-announcements 的 BL-250 照乙進 160」) |
+   | 放下,同一層換順序 | 「已移動〈種類〉『名』，第 n 項，共 m 項」(〈種類〉= 列、欄位、項目這類字) |
+   | 放下到另一個容器(看板的欄) | `DragOutcome.destination` 給那個容器的名字 → 「已移動〈種類〉『名』到『容器名』，第 n 項，共 m 項」;同一個容器裡重排、或容器沒有名字就不給【AI 推導】 |
+   | 換了上層(樹、樹狀表格) | `destination: { parent }`(`parent: { name }` = 那一列底下,`parent: null` = 最上層)→ `movedToParent`「已移動〈種類〉『名』到『上層名』底下，第 n 項，共 m 項」;移到最上層念「已移動〈種類〉『名』到最上層，第 n 項，共 m 項」。不分元件、不分指標或鍵盤只有這一句(2026-12-06 BL-250 乙,user「可以，TreeView 和 drag-announcements 的 BL-250 照乙進 160」) |
 
    **寫回要等結果**【AI 推導,工程】:產品的寫回回呼回 Promise 時,`getOutcome` 回 `'pending'`,放下那一刻不念;結果出來,寫進去了念 `announceMoved(outcome)`,
    沒寫進去(回 `false`、Promise 解成 `false` 或被拒絕)念 `announceUnchanged()`(「未變更順序」)。

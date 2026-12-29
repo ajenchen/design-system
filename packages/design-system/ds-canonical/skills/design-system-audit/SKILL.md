@@ -58,7 +58,7 @@ Purpose: catch every bug class this project has shipped historically PLUS struct
 
 | # | Audit | What it catches |
 |---|-------|-----------------|
-| 9 | **shadcn passthrough 完整度** | Missing `React.forwardRef` / `displayName` / `asChild` / `...props` spread / Radix `data-state` retention。同一次逐檔讀元件時,一起判第 1 維(預設值)、第 5 維(硬寫值)、第 15 維(檔頭註解)沒有程式判的部分 |
+| 9 | **shadcn passthrough 完整度** | Missing `React.forwardRef` / `displayName` / `...props` spread / 該收而沒收的 `asChild`(哪些該收見 `ui-development.md`「shadcn 元件規範」) / Radix `data-state` retention。同一次逐檔讀元件時,一起判第 1 維(預設值)、第 5 維(硬寫值)、第 15 維(檔頭註解)沒有程式判的部分 |
 | 10 | **a11y 基本覆蓋** | icon-only without `aria-label`, interactive elements without ARIA role, missing keyboard handlers |
 
 ### Group D — Story layer (designer-facing, P1 priority)

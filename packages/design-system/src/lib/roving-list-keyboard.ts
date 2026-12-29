@@ -7,7 +7,7 @@
  *   - `components/Sidebar/sidebar.tsx`        SidebarMenu(真焦點,roving tabindex)
  *   - `components/FileUpload/file-upload.tsx` 內建檔案清單(真焦點,roving tabindex)
  *   - `components/TreeView/tree-view.tsx`      樹狀表格(真焦點 + 樹的展開 / 收合 / 回上一層 + 鍵盤重排)
- *   - `components/Command/command.tsx`         cmdk 清單(「這一項」= 反白列,焦點停在搜尋框 / 清單 = home)
+ *   - `components/Command/command-row-keys.ts` cmdk 清單(「這一項」= 反白列,焦點停在搜尋框 / 清單 = home)
  *   工具列(2026-12-19 BL-633;一層、← → 換控件)另一張表 `resolveToolbarKey`,宿主 = `patterns/action-bar/toolbar.tsx` Toolbar、
  *   Calendar 工具列(BulkActionBar 的根就是 Toolbar),共用 `lib/toolbar-keyboard.ts` 的 `useToolbarKeyboard`(它用的 DOM 小工具在下方(三))。
  *
@@ -26,7 +26,7 @@
  *   (一) 判定(純函式,不碰 DOM):`resolveRovingKey` / `pickRovingTarget` / `pickRovingTabStop`
  *        —— 判定表 `scripts/tests/test-roving-list-keyboard.mjs`(含舊路線對照組)逐格驗。
  *   (二) 宿主共用的 DOM 小工具:列裡可走到的東西、把它們收出 Tab 路、真焦點宿主的執行器 `applyRovingAction`。
- *        Command 是虛擬游標(cmdk 自己搬反白),執行方式不同,在 command.tsx 自己對應 —— 判定仍只讀本檔。
+ *        Command 是虛擬游標(cmdk 自己搬反白),執行方式不同,在 command-row-keys.ts 自己對應 —— 判定仍只讀本檔。
  *   (三) 工具列宿主用的 DOM 小工具(哪些是工具列的控件、哪些控件讓整條不當工具列);宿主本身(React hook 與給單選分段的 context)
  *        在 `lib/toolbar-keyboard.ts`。
  *
@@ -62,7 +62,7 @@ export interface RovingKeyInput {
   controlIsTextEntry?: boolean
   /** 「這一項」本身是文字輸入(只有 Command 的搜尋框):← / Home / End / 打字屬於插入點 */
   itemIsTextEntry?: boolean
-  /** itemIsTextEntry 時:插入點已在字尾(且沒有選取範圍)。不在字尾時 → 要留給插入點移動 */
+  /** 焦點在文字輸入上時(Command 的搜尋框、或列裡的輸入框):插入點已在字尾、沒有選取範圍(搜尋框 `isCaretAtEnd`、列裡的輸入框 `releasesArrowRight`)。不在字尾時 → 要留給插入點移動 */
   caretAtEnd?: boolean
   /** 樹的狀態;平面清單不傳 */
   tree?: RovingTreeState
@@ -111,6 +111,10 @@ export type RovingKeyAction =
   /** 打字跳位(只有 `typeahead: true` 的宿主):焦點在項目上打了一個可見字元,由宿主找下一個名字以它開頭的項目 */
   | { type: 'typeahead'; char: string }
 
+/** 按鍵事件裡 `resolveRovingKey` 要看的那幾項(每一個宿主都一樣) */
+export const keyStateOf = ({ key, defaultPrevented, metaKey, ctrlKey, altKey, shiftKey }: KeyboardEvent | React.KeyboardEvent) =>
+  ({ key, defaultPrevented, metaKey, ctrlKey, altKey, shiftKey })
+
 const REORDER_KEYS: readonly string[] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
 const isReorderKey = (key: string): key is RovingReorderKey => REORDER_KEYS.includes(key)
 
@@ -143,8 +147,13 @@ export function resolveRovingKey(input: RovingKeyInput): RovingKeyAction {
 
   // ── 焦點在這一項裡的東西上 ──
   if (input.focus === 'control') {
-    // 文字輸入:方向鍵移插入點、Enter / 空白鍵是打字,全部屬於它(原樹的 isButtonLike 例外,現全宿主一致)
-    if (input.controlIsTextEntry) return { type: 'none' }
+    // 文字輸入:方向鍵移插入點、Enter / 空白鍵是打字,全部屬於它(原樹的 isButtonLike 例外,現全宿主一致)。
+    // 只有一格例外,同下方搜尋框:插入點已在字尾時,→ 在輸入框裡本來就沒有作用 → 走到後面那一個;不走的話,排在輸入框後面的「⋯」鍵盤到不了
+    if (input.controlIsTextEntry) {
+      return key === 'ArrowRight' && !input.shiftKey && input.caretAtEnd === true && input.controlIndex < input.controlCount - 1
+        ? { type: 'control', index: input.controlIndex + 1 }
+        : { type: 'none' }
+    }
     switch (key) {
       case 'ArrowRight':
         // 已是最後一個 → 不動(W3C 樹狀表格:最右一格按 → 焦點不移動)
@@ -316,14 +325,17 @@ export interface RovingTabStopOptions<T> {
  * 出處:W3C「the element that had focus the last time the composite contained focus」+ 導覽樹範例
  * 「focus always lands on the item representing the current page」(keyboard-model-canonical.md 同節引文)。
  */
-export function pickRovingTabStop<T>(items: readonly T[], options: RovingTabStopOptions<T> = {}): T | null {
-  const isNavigable = options.isNavigable ?? (() => true)
-  const canHoldFocus = options.canHoldFocus ?? isNavigable
-  const { remembered, isCurrent } = options
+export function pickRovingTabStop<T>(
+  items: readonly T[],
+  { remembered, isCurrent = () => false, isNavigable = () => true, canHoldFocus = isNavigable }: RovingTabStopOptions<T> = {},
+): T | null {
   if (remembered != null && items.includes(remembered) && canHoldFocus(remembered)) return remembered
-  const current = isCurrent ? items.find((item) => isNavigable(item) && isCurrent(item)) : undefined
-  return current ?? items.find(isNavigable) ?? null
+  return firstTabStop(items, isNavigable, isCurrent)
 }
+
+/** 沒有「上次停過的」時從哪裡進去:走得到的裡面目前那一項 → 走得到的第一項(`pickCompositeTabStop` 也讀這一支) */
+const firstTabStop = <T,>(items: readonly T[], isNavigable: (item: T) => boolean, isCurrent: (item: T) => boolean): T | null =>
+  items.find((item) => isNavigable(item) && isCurrent(item)) ?? items.find(isNavigable) ?? null
 
 // ════════════════════════════════════════════════════════════════════════════
 // (二) 宿主共用的 DOM 小工具
@@ -352,6 +364,21 @@ export function isTextEntryElement(el: Element): boolean {
   if (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return true
   if (el.tagName === 'INPUT') return !NON_TEXT_INPUT_TYPES.has((el as HTMLInputElement).type)
   return (el as HTMLElement).isContentEditable === true
+}
+
+/** 文字輸入的插入點已在字尾、沒有選取範圍。讀不到插入點的(`type="number"` / `"email"`、下拉、可編輯區)一律 false */
+export function isCaretAtEnd(el: Element): boolean {
+  const { value, selectionStart, selectionEnd } = el as HTMLInputElement
+  return typeof value === 'string' && selectionStart === value.length && selectionEnd === value.length
+}
+
+/**
+ * 列裡的輸入框此刻用不到 →:插入點在字尾,而且自己沒有別的事要用 →(選單開著、會自動補字)。
+ * 按住不放時自動重複的那幾下(`repeat`)不算 —— 移到字尾就停,重新按一下才走;由右到左的輸入框裡 → 是往字中間移,也不算。
+ * 輸入法組字中由宿主先擋(lib/ime-composition.ts)。
+ */
+export function releasesArrowRight(el: Element, repeat: boolean): boolean {
+  return !repeat && isCaretAtEnd(el) && getComputedStyle(el).direction !== 'rtl' && el.getAttribute('aria-expanded') !== 'true' && !/^(inline|both)$/.test(el.getAttribute('aria-autocomplete') ?? '')
 }
 
 /**
@@ -385,14 +412,11 @@ export interface CompositeItemState { stop: boolean; selected: boolean; disabled
 
 /** 判定(不碰 DOM):上次停的 → 選中的 → 第一個可用的。`aria-disabled`(給了原因的停用項,停得到)可以是上次停的,不當選中 / 第一項;整組停用 → null */
 export function pickCompositeTabStop<T>(items: readonly T[], read: (item: T) => CompositeItemState): T | null {
-  const states = new Map(items.map((item) => [item, read(item)] as const))
-  const holds = (item: T) => { const s = states.get(item); return s !== undefined && !s.disabled && s.visible }
-  return pickRovingTabStop(items, {
-    remembered: items.find((item) => states.get(item)?.stop) ?? null,
-    isCurrent: (item) => states.get(item)?.selected === true,
-    isNavigable: (item) => holds(item) && !states.get(item)?.ariaDisabled,
-    canHoldFocus: holds,
-  })
+  const states = items.map((item) => ({ item, ...read(item) }))
+  const last = states.find((s) => s.stop)
+  const holds = states.filter((s) => !s.disabled && s.visible)
+  const stop = holds.find((s) => s === last) ?? firstTabStop(holds, (s) => !s.ariaDisabled, (s) => s.selected)
+  return stop?.item ?? null
 }
 
 const readCompositeItem = (el: HTMLElement): CompositeItemState => ({

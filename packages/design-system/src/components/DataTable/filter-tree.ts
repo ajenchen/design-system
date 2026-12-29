@@ -16,7 +16,7 @@ import {
 import { OPERATOR_REGISTRY, type OperatorSpec } from './filter-operators'
 import { resolveWeekStartsOn, type WeekStartsOn } from '@/design-system/lib/date-locale'
 import type { ColumnType } from './column-types'
-import { getColumnId, type ColumnIdSource } from './lib/column-meta'
+import { columnValueReader, getColumnId, getTableColumnId, type ColumnIdSource, type ColumnValueSource } from './lib/column-meta'
 import { dateSortKey } from './lib/column-sorting'
 
 /**
@@ -196,7 +196,7 @@ interface PreparedCondition {
   filterPersonIds: string[] | null
   /** 文字 ops 用:String(filterValue).toLowerCase() */
   filterTextLower: string | null
-  /** is / is_not 陣列(多值 OR 語意)逐元素 lowercase */
+  /** is / is_not 陣列(多值 OR 語意)逐元素轉小寫 */
   filterTextLowerArr: string[] | null
   /** 單值 date ops(is_before 家族;is / is_not 的日期比對)— datePrecision 已套 */
   filterDateMs: number | null
@@ -243,7 +243,7 @@ function prepareCondition(c: FilterCondition): PreparedCondition {
 }
 
 /** 交給 DataTable / 篩選面板的同一份欄定義。只寫這裡讀的欄位,所以每一種列型別的欄陣列都收 */
-export type FilterTreeColumns = ReadonlyArray<ColumnIdSource & {
+export type FilterTreeColumns = ReadonlyArray<ColumnIdSource & ColumnValueSource & {
   meta?: { type?: ColumnType; includeTime?: boolean; locale?: string; weekStartsOn?: WeekStartsOn }
 }>
 
@@ -251,17 +251,44 @@ export type FilterTreeColumns = ReadonlyArray<ColumnIdSource & {
 export const datePrecisionOf = (col: { type?: ColumnType; includeTime?: boolean } | undefined): 'day' | 'ms' | undefined =>
   col?.type === 'date' ? (col.includeTime ? 'ms' : 'day') : undefined
 
-// 條件沒帶的日期欄位照欄定義補好;同一個條件 × 同一份 columns 只補一次(逐列求值)
-const columnFilledCache = new WeakMap<FilterCondition, { columns: FilterTreeColumns; filled: FilterCondition }>()
-function withColumnDateFields(c: FilterCondition, columns: FilterTreeColumns): FilterCondition {
+/** 格值是求值讀不懂的物件(清單裡有一個也算)。讀得懂的:文字、數字、日期;人員欄另外讀有 `name` 的物件 */
+const isUnreadable = (value: unknown, personal: boolean): boolean => Array.isArray(value)
+  ? value.some((v) => isUnreadable(v, personal))
+  : value !== null && typeof value === 'object' && !(value instanceof Date) && !(personal && 'name' in value)
+
+/**
+ * 這一欄在一列裡的值怎麼拿(filter-operators.spec.md「8. 邊界案例」);跟欄同鍵的不需要 = undefined。
+ * 資料裡有同名的鍵就拿它(看「有沒有這個鍵」,不看值空不空);沒有、或那個鍵放的是整個物件 → 照那一欄自己的取值方式。
+ */
+function readerFor(col: FilterTreeColumns[number] | undefined, field: string): ((row: unknown) => unknown) | undefined {
+  if (!col || (String(col.accessorKey) === field && !field.includes('.'))) return undefined // 同鍵的欄(最常見)一格都不多做
+  const read = columnValueReader(col)
+  if (!read) return undefined
+  const type = col.meta?.type
+  const personal = !type || type === 'person' || type === 'multiPerson'
+  return (row) => {
+    if (row == null) return undefined
+    const own = (row as Record<string, unknown>)[field]
+    if (field in Object(row) && !isUnreadable(own, personal)) return own
+    return read(row)
+  }
+}
+
+// 條件沒帶的日期欄位照欄定義補好、值怎麼拿也先查好;同一個條件 × 同一份 columns 只查一次(逐列求值)
+interface ColumnFilled { columns: FilterTreeColumns; filled: FilterCondition; read?: (row: unknown) => unknown }
+const columnFilledCache = new WeakMap<FilterCondition, ColumnFilled>()
+function withColumn(c: FilterCondition, columns: FilterTreeColumns): ColumnFilled {
   const hit = columnFilledCache.get(c)
-  if (hit?.columns === columns) return hit.filled
-  const meta = columns.find((col) => getColumnId(col) === c.field)?.meta
+  if (hit?.columns === columns) return hit
+  // 面板交出來的欄名(`owner.name`)優先;表格自己的 id(`owner_name`)也認
+  const col = columns.find((col) => getColumnId(col) === c.field) ?? columns.find((col) => getTableColumnId(col) === c.field)
+  const meta = col?.meta
   const filled = meta?.type === 'date'
     ? { ...c, datePrecision: c.datePrecision ?? datePrecisionOf(meta), weekStartsOn: c.weekStartsOn ?? resolveWeekStartsOn(meta.locale, meta.weekStartsOn) }
     : c
-  columnFilledCache.set(c, { columns, filled })
-  return filled
+  const entry = { columns, filled, read: readerFor(col, c.field) }
+  columnFilledCache.set(c, entry)
+  return entry
 }
 
 /**
@@ -277,6 +304,7 @@ function withColumnDateFields(c: FilterCondition, columns: FilterTreeColumns): F
  *
  * `columns` = 交給 DataTable 與篩選面板的同一份欄定義。面板建的條件自己帶了 `datePrecision` / `weekStartsOn`,不傳也對;
  * 產品自己組的、以前存的條件沒帶時,照那一欄補(日期欄的「等於 / 不等於」才會照當天比)。不傳又沒帶 = 照字串比。
+ * 資料裡沒有跟欄同名的鍵(`accessorFn`、另給 `id`、巢狀路徑 `'owner.name'`)、或那個鍵放的是整個物件時,也要靠它才拿得到值;不傳 = 這些欄怎麼篩都 0 筆。
  *
  * 沒有生效條件時交 `undefined`、不交空的樹:表格引擎看到有值,每次資料變動都把每一列過一遍篩選(2026-12-19;送出一格編輯同機少 1–3ms)。
  */
@@ -314,11 +342,12 @@ export function evaluateTree(tree: FilterTree, row: any, columns?: FilterTreeCol
 function evaluateConditionsJoined(children: FilterCondition[], conjunction: Conjunction, row: any, columns?: FilterTreeColumns): boolean | null {
   let sawComplete = false
   for (const child of children) {
-    const c = columns ? withColumnDateFields(child, columns) : child
+    const known = columns && withColumn(child, columns)
+    const c = known ? known.filled : child
     const prepared = prepareCondition(c)
     if (!prepared.complete) continue
     sawComplete = true
-    const matched = evaluateCondition(c, prepared, row)
+    const matched = evaluateCondition(c, prepared, row, known?.read)
     if (conjunction === 'and') {
       if (!matched) return false
     } else if (matched) {
@@ -330,9 +359,9 @@ function evaluateConditionsJoined(children: FilterCondition[], conjunction: Conj
 }
 
 // any-allow: row-generic
-function evaluateCondition(cond: FilterCondition, prepared: PreparedCondition, row: any): boolean {
+function evaluateCondition(cond: FilterCondition, prepared: PreparedCondition, row: any, read?: (row: unknown) => unknown): boolean {
   if (!cond.field || !cond.op) return true
-  const cellValue = row?.[cond.field]
+  const cellValue = read ? read(row) : row?.[cond.field]
   return matchOperator(cond.op, cellValue, cond.value, cond.datePrecision, prepared, cond.weekStartsOn)
 }
 
@@ -403,7 +432,7 @@ function matchOperator(op: string, cellValue: unknown, filterValue: unknown, dat
     }
   }
 
-  // (date 精度 helper 已提升為 top-level `toDateMs`;文字 ops 的 filterValue 「lowercase」 消費
+  // (date 精度 helper 已提升為 top-level `toDateMs`;文字 ops 的 filterValue 「轉小寫」 消費
   //  prepared 快取,快取裡沒有該欄位時 inline 算 — D3 perf)
 
   switch (op) {

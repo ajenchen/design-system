@@ -42,12 +42,16 @@
    root-cause fix: src/globals.css 已 import for DS internal, 但 consumer-facing
    tokens.css aggregator 必須也包含, 不然 consumer 拿不到 → 跑版。 */
 @import './../components/Avatar/avatar.css';
+@import './../components/Chart/chart.css';
 @import './../components/DataTable/data-table.css';
+@import './../components/DateGrid/date-grid.css';
+@import './../components/DescriptionList/description-list.css';
 @import './../components/Field/field.css';
 @import './../components/Sidebar/sidebar.css';
 @import './../components/Tabs/tabs.css';
 @import './../components/Tag/tag.css';
 @import './../patterns/header-canonical/header-canonical.css';
+@import './../patterns/overlay-surface/overlay-surface.css';
 
 /* Base layer — body typography(font-family var(--font-sans))+ reset + focus + button cursor。
    必在 token 之後(依賴 token vars)。Consumer `@import tokens` 一次拿到。SSOT: styles/base.css。 */

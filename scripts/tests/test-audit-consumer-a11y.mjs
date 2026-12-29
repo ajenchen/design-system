@@ -19,6 +19,7 @@
  *   瀏覽器版本(BL-021,0.1.0-beta.164;下游 2026-12-13 雲端實證:映像的 PLAYWRIGHT_BROWSERS_PATH 只有別版 → 整批 INSTRUMENT-FAIL):
  *   保證: auditUrlWithAxe 經 lib/playwright-runtime.mjs launchProvisionedChromium 啟動 —— 映像只有別版、setup 裝的那份對版時用 setup 那一份;
  *         一份對版的都沒有時仍是 INSTRUMENT-FAIL(沒量到不是 0 個違規),但摘要那一行(只印第一行)指名要的 revision 與一行安裝法。
+ *         瀏覽器剛開就自己關掉(當掉)→ 再開一次(launch-browser.mjs launchAgainIfClosedAtStart,跟別的瀏覽器檢查共用);連兩次才是 INSTRUMENT-FAIL;開起來之後才當掉不重開(2026-12-28)。
  *   紅 / 綠: `--decision-table` 的 runBrowserLaunchDecisionTable —— 假的 Playwright(照真的那套讀自己行程的 PLAYWRIGHT_BROWSERS_PATH 找執行檔)
  *         + 假瀏覽器樹,經 runConsumerA11yAudit 兩面:有 setup 那份 → 啟動拿到它的 executablePath;沒有 → INSTRUMENT-FAIL 摘要指名 revision 與安裝法。
  *         真瀏覽器的「改前整批 INSTRUMENT-FAIL、改後照跑」在 BL-021 交付時以假的 PLAYWRIGHT_BROWSERS_PATH 實跑完整 meta-test 兩面(回報附結果)。
@@ -57,6 +58,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { launchProvisionedChromium, PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, playwrightExecutableRelativePaths, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
+import { BROWSER_RELAUNCH_LOG_ENV } from '../lib/browser-gate-markers.mjs'
+import { launchAgainIfClosedAtStart } from '../lib/launch-browser.mjs'
 import { bundleDsHarness, REPO_ROOT } from '../lib/ds-source-harness.mjs'
 import { repoScratchDir } from '../lib/repo-scratch.mjs'
 import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift } from '../tools/ui-geometry-contract.mjs'
@@ -783,18 +786,59 @@ export async function runBrowserLaunchDecisionTable() {
       auditUrlWithAxe({ url: 'http://127.0.0.1:49155', app: 'workspace', browserType: fakePlaywright({ root: nothing, environment }), launchContext: { root: nothing, environment } }),
       (error) => String(error.message).split('\n')[0].includes('revision 1255') && String(error.message).split('\n')[0].includes(PLAYWRIGHT_BROWSER_INSTALL_COMMAND),
     )
+
+    // 瀏覽器剛開就自己關掉(當掉):再開一次就照常量;連兩次才算量不到。別種錯不重開(上面找不到執行檔那一題:錯誤原樣出來)
+    const closing = (times, afterOpen = 'FAKE-LAUNCHED') => {
+      const type = { calls: 0, async launch() {
+        if ((type.calls += 1) <= times) throw new Error(CLOSED_AT_START)
+        return { newContext: async () => { throw new Error(afterOpen) }, close: async () => {} }
+      } }
+      return type
+    }
+    const record = process.env[BROWSER_RELAUNCH_LOG_ENV]
+    process.env[BROWSER_RELAUNCH_LOG_ENV] = join(work, 'relaunch.log') // 假的瀏覽器不記進夜間那一支的「重開瀏覽器 N 次」
+    try {
+      const systemBrowser = { executablePath: '/fake/chrome' }
+      const reasonOf = {
+        量頁面: async (browserType) => auditUrlWithAxe({ url: 'http://127.0.0.1:49155', app: 'workspace', browserType, executablePath: systemBrowser.executablePath }).then(() => '', (error) => error.message),
+        對照頁: async (browserType) => (await checkSystemBrowser({ systemBrowser, browserType, startServer: async () => ({ origin: 'http://127.0.0.1:49155', async stop() {} }) })).detail,
+      }
+      for (const [where, reason] of Object.entries(reasonOf)) {
+        for (const [times, expected] of [[1, /FAKE-LAUNCHED/], [2, /Target page, context or browser has been closed/]]) {
+          const type = closing(times)
+          assert.match(await reason(type), expected, `${where}:剛開就關掉 ${times} 次`)
+          assert.equal(type.calls, 2, `${where}:剛開就關掉 ${times} 次,一共只開兩次`)
+        }
+        // 開起來之後才當掉(錯誤的字一模一樣):不重開,照樣量不到
+        const late = closing(0, CLOSED_AT_START)
+        assert.match(await reason(late), /Target page, context or browser has been closed/, `${where}:開起來之後才當掉`)
+        assert.equal(late.calls, 1, `${where}:開起來之後才當掉,不再開一次`)
+      }
+    } finally {
+      if (record === undefined) delete process.env[BROWSER_RELAUNCH_LOG_ENV]
+      else process.env[BROWSER_RELAUNCH_LOG_ENV] = record
+    }
   } finally {
     rmSync(work, { recursive: true, force: true })
   }
-  console.log('✅ consumer a11y browser launch:映像只有別版 → 用 setup 裝好的對版那一份;一份都沒有 → INSTRUMENT-FAIL 摘要指名 revision 與安裝法(BL-021)')
+  console.log('✅ consumer a11y browser launch:映像只有別版 → 用 setup 裝好的對版那一份;一份都沒有 → INSTRUMENT-FAIL 摘要指名 revision 與安裝法(BL-021);剛開就自己關掉 → 再開一次,連兩次才算量不到')
 }
+
+const CLOSED_AT_START = 'browserType.launch: Target page, context or browser has been closed\nBrowser logs:\n[pid=7] <process did exit: exitCode=null, signal=SIGSEGV>'
+const CLOSED_LAUNCHES_ENV = 'A11Y_FIXTURE_CLOSED_LAUNCHES'
+/** 真的瀏覽器,前 n 次假裝剛開就自己關掉 */
+const closedAtFirst = (n) => ({
+  executablePath: () => chromium.executablePath(),
+  launch: async (options) => { if (n-- > 0) throw new Error(CLOSED_AT_START); return chromium.launch(options) },
+})
 
 // 子行程用真的登記表讀取(loadDsDevWarningRegistry 讀合成模組檔,同 DS dist 的形狀)
 async function runFixtureChild(appsDir, registryModulePath) {
+  const closed = Number(process.env[CLOSED_LAUNCHES_ENV] ?? 0)
   return runConsumerA11yAuditWithRegistry({
     appsDir, loadDevWarningRegistry: () => loadDsDevWarningRegistry({ modulePath: registryModulePath }), buildDevApp: copyDevBuild,
     auditUrl: async (options) => {
-      const result = await auditUrlWithAxe(options)
+      const result = await auditUrlWithAxe(closed ? { ...options, browserType: closedAtFirst(closed) } : options)
       for (const sample of [result, ...result.pages].flatMap((view) => [view, ...view.states])) {
         assert.ok(sample.review instanceof Map)
         assert.deepEqual(JSON.parse(JSON.stringify(sample.review)), [...sample.review])
@@ -804,12 +848,12 @@ async function runFixtureChild(appsDir, registryModulePath) {
   })
 }
 
-function runFixture(appsDir) {
+function runFixture(appsDir, env = {}) {
   const registryModulePath = join(appsDir, '..', 'fixture-dev-warnings.js')
   writeFileSync(registryModulePath, FIXTURE_REGISTRY_SOURCE)
   return spawnSync(process.execPath, ['--', SELF, CHILD_FLAG, appsDir, registryModulePath], {
     encoding: 'utf8',
-    env: process.env,
+    env: { ...process.env, ...env },
     // 上限,不是判據:儀器失效的案例要等滿「根節點出現內容」的上限(15s)才判,慢的 runner 上一次約 25–40s;
     // 被這個上限砍掉會變成 status=null 的誤紅(M32 第四問:機器慢的時候還會綠嗎)。
     timeout: 120_000,
@@ -1036,7 +1080,7 @@ async function runTextFitBrowserProbe() {
     ['同上,外面還有一排會換行、看得到字的', `<div style="display:flex;flex-wrap:wrap"><p>Filters</p>${shortCard}</div>`, 'text-cut'],
     ['多行的程式碼只留一行高', `<pre style="margin:0;width:160px;height:20px;overflow:hidden">order\n${LONG}</pre>`, 'text-cut'],
   ]
-  const browser = await launchProvisionedChromium(chromium, auditBrowserLaunchOptions(null))
+  const browser = await launchAgainIfClosedAtStart(() => launchProvisionedChromium(chromium, auditBrowserLaunchOptions(null)))
   try {
     const page = await browser.newPage({ viewport: { width: 1024, height: 768 } })
     for (const [name, body, expected] of samples) {
@@ -1382,7 +1426,7 @@ function geometryTargetsEntry() {
 // 只有完整自測才開瀏覽器。四個目標在同一個頁面量測，異常亦須移除量具。
 async function checkGeometryTargets() {
   const measure = geometryTargetsEntry()
-  const browser = await launchProvisionedChromium(chromium, auditBrowserLaunchOptions())
+  const browser = await launchAgainIfClosedAtStart(() => launchProvisionedChromium(chromium, auditBrowserLaunchOptions()))
   try {
     const page = await browser.newPage({ offline: true })
     const fixture = GEOMETRY_PAGE('48px')
@@ -1462,6 +1506,19 @@ async function runUiGeometryBrowserProbe() {
     assert.equal(red.status, 1, `頁首 56px → 紅\nstdout:\n${red.stdout}\nstderr:\n${red.stderr}`)
     assert.match(`${red.stdout}${red.stderr}`, /roadmap › ui-geometry-chrome-header-height:2 node\(s\), not recorded/)
     assert.match(red.stdout, /量到 56px,應為 48px\(--chrome-header-height\)/)
+    // 瀏覽器剛開就自己關掉:一次 → 再開一次,綠的照樣綠、違規照樣紅;兩次 → 紅,指名是量不到,不是這個 app 的錯
+    for (const [height, times, status, said] of [
+      ['56px', 1, 1, /量到 56px,應為 48px\(--chrome-header-height\)/],
+      ['var(--chrome-header-height)', 1, 0, /再開一次/],
+      ['var(--chrome-header-height)', 2, 1, /INSTRUMENT-FAIL:1 app\(s\) 量不到\(儀器失效,不是產品有問題/],
+    ]) {
+      write(height)
+      const again = runFixture(appsDir, { [CLOSED_LAUNCHES_ENV]: `${times}`, [BROWSER_RELAUNCH_LOG_ENV]: join(fixtureRoot, 'relaunch.log') })
+      const text = `${again.stdout}${again.stderr}`
+      assert.equal(again.status, status, `剛開就關掉 ${times} 次,頁首 ${height}:\n${text}`)
+      assert.match(text, said)
+      assert.equal(text.split('再開一次(還沒開任何頁面').length - 1, 1, `只再開一次:\n${text}`)
+    }
     write('var(--chrome-header-height)')
     const restored = runFixture(appsDir)
     assert.equal(restored.status, 0, `還原 → 綠\nstdout:\n${restored.stdout}\nstderr:\n${restored.stderr}`)
@@ -1488,6 +1545,21 @@ async function runUiGeometryBrowserProbe() {
     const listRow = runFixture(appsDir)
     assert.equal(listRow.status, 0, `列表第一列(沒有標題)→ 不量、綠\nstdout:\n${listRow.stdout}\nstderr:\n${listRow.stderr}`)
     assert.match(listRow.stdout, /chrome-header-height 1440px 0 \/ 1024px 0/, '列表的一列不算頁首(0 個)')
+    // 開關、勾選框、單選圓點也是 <button role="…">,尺寸走自己的刻度:頁首裡、側欄列裡都不量,同一條頁首的按鈕與分段控制的每一項(role="radio",data-state=on/off)照量
+    const marks = [['switch', 20], ['checkbox', 16], ['radio', 16]]
+      .map(([role, px]) => `<button type="button" role="${role}" aria-checked="true" data-state="checked" aria-label="${role}" style="height:${px}px;width:${px}px;padding:0;background:#0969da"></button>`).join('')
+    const marked = (share, segment) => `<div class="bar" style="height:var(--chrome-header-height)"><h1>Q3 roadmap</h1><div role="radiogroup" aria-label="View"><button type="button" role="radio" aria-checked="true" data-state="on" style="height:${segment}">List</button></div>${marks}<button type="button" style="height:${share}">Share</button></div>
+      <div data-sidebar="menu-item"><button type="button" data-sidebar="menu-button" data-sidebar-size="md" style="height:32px">Alerts</button>${marks}</div>`
+    const sm = 'var(--field-height-sm)'
+    writeDiv(marked(sm, sm))
+    const markedClean = runFixture(appsDir)
+    assert.equal(markedClean.status, 0, `頁首與側欄列裡有 20px 開關、16px 勾選與單選 → 綠\n${markedClean.stdout}${markedClean.stderr}`)
+    assert.match(markedClean.stdout, /chrome-header-control-height 1440px 2 \/ 1024px 2/, '只量按鈕與分段控制那一項')
+    assert.match(markedClean.stdout, /sidebar-row-height 1440px 1 \/ 1024px 1/, '只量列鈕')
+    writeDiv(marked('32px', '32px'))
+    const markedRed = runFixture(appsDir)
+    assert.equal(markedRed.status, 1, `按鈕與分段控制撐成 32 → 紅\n${markedRed.stdout}${markedRed.stderr}`)
+    assert.match(`${markedRed.stdout}${markedRed.stderr}`, /roadmap › ui-geometry-chrome-header-control-height:4 node\(s\), not recorded/, '兩顆 × 兩個寬度,開關那三顆不算')
     // BL-734 / BL-739：入口看不見的對話框裡才有無名按鈕與套錯高度的 md 列。
     // 同一個對話框，A 家族原生關閉鈕與巢狀工具列適用不同間距。分頁版標頭一樣量。
     const gaps = (native, nested) => {
@@ -1795,7 +1867,7 @@ async function runUiGeometryBrowserProbe() {
   } finally {
     rmSync(fixtureRoot, { recursive: true, force: true })
   }
-  console.log('✅ consumer UI geometry in a real browser:header = token green / 56px red naming ui-geometry-chrome-header-height / restored green;<div> page header at the top of #app-shell-main 48 green / 56 red (also inside a page wrapper) / list row without a heading not measured')
+  console.log('✅ consumer UI geometry in a real browser:header = token green / 56px red naming ui-geometry-chrome-header-height / restored green;<div> page header at the top of #app-shell-main 48 green / 56 red (also inside a page wrapper) / list row without a heading not measured;switch / checkbox / radio marks in a header or a sidebar row not measured, the button and segment beside them stretched to 32px red')
 }
 
 /**
@@ -1974,6 +2046,10 @@ async function runUiGeometryDecisionTable() {
   await assert.rejects(measureTargets(null, {}, { expected: 0 }), /只接受頁面與 DOM 參照/)
   // ── 對照表:與規格 / componentMeta 重新產生的逐位元組相同(產生器 --check 同一支)+ 產生器兩面 ──
   assert.equal(contractDrift(), null, 'packages/design-system/tools/ui-geometry/contract.json 跟規格重新產生的不一樣 —— 跑 node scripts/tools/ui-geometry-contract.mjs')
+  for (const id of ['chrome-header-control-height', 'sidebar-row-height']) {
+    const { select } = UI_GEOMETRY.contract.rules.find((rule) => rule.id === id)
+    for (const role of ['switch', 'checkbox', 'radio']) assert.match(select, new RegExp(`button\\)?(?::not\\([^)]*\\))?:not\\(.*\\[role="${role}"\\]`), `${id} 不選 role=${role} 的小控件(不是欄位高)`)
+  }
   const header = UI_GEOMETRY_SOURCES.find((source) => source.id === 'chrome-header-height')
   const originalQuote = header.quote
   header.quote = `${originalQuote}(規格沒有這句)`

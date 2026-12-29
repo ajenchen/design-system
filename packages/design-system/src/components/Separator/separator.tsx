@@ -17,7 +17,8 @@ const Separator = React.forwardRef<
       orientation={orientation}
       className={cn(
         "shrink-0 bg-divider",
-        orientation === "horizontal" ? "h-px w-full" : "h-full w-px",
+        // 1px 用透明邊框撐,不用 `h-px`:底色塊的兩側各自取整,縮放 110% 以上有時畫成兩個像素;邊框寬瀏覽器會取成整數個。顏色照舊是底色(畫到邊框外緣),`bg-*` 換色照常(BL-359)
+        orientation === "horizontal" ? "h-0 w-full border-t border-t-transparent" : "h-full w-0 border-l border-l-transparent",
         className
       )}
       {...props}

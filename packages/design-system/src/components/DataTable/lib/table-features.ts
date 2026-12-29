@@ -8,6 +8,9 @@
  * 這份集合 = v8 時代 DataTable 實際呼叫到的功能,一個不多、一個不少;型別 `DataTableFeatures` 由它推出,
  * 欄定義、列、欄的型別都帶它(v9 所有核心型別第一個型別參數都是功能集合)。
  *
+ * 不註冊 `columnResizingFeature`:欄寬把手是 DS 自己的 `ResizeHandle`,TanStack 那一套拖拉沒有人呼叫,註冊了只會白白打包進來。
+ * 逐欄關掉把手的 `enableResizing` 是欄定義的寫法,型別在 `../column-types.ts` 補回來。
+ *
  * 必須是**模組層的常數**:v9 在建表格時讀一次功能集合(`useTable` 第一次 render 的 `constructTable`),
  * 之後換身分不會重建;官方也要求「Define it statically outside render」。
  *
@@ -28,7 +31,6 @@ import {
   columnFilteringFeature,
   columnOrderingFeature,
   columnPinningFeature,
-  columnResizingFeature,
   columnSizingFeature,
   columnVisibilityFeature,
   createColumnHelper,
@@ -52,7 +54,6 @@ export const dataTableFeatures = tableFeatures({
   columnOrderingFeature,
   columnPinningFeature,
   columnSizingFeature,
-  columnResizingFeature,
   columnFilteringFeature,
   globalFilteringFeature,
   rowSortingFeature,

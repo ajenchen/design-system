@@ -1,21 +1,27 @@
 // same-row-mixed-allow: header chrome corner buttons(close)跟 row inline actions(trash)不在同 row
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { Plus, X as XIcon, RotateCcw } from 'lucide-react'
 import type { ColumnDef, RowData } from '@tanstack/react-table'
 import type { DataTableFeatures } from './lib/table-features'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { SurfaceHeader, COMPACT_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
+import { useRevealSelected } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
 import { PopoverTitle, PopoverClose, PopoverBody } from '@/design-system/components/Popover/popover'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 import { resolveWeekStartsOn } from '@/design-system/lib/date-locale'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import type { ColumnType } from './column-types'
 import { columnAllowsFilter } from './lib/column-menu'
-import { getColumnId, getColumnLabel, getColumnMeta } from './lib/column-meta'
+import { getColumnId, getColumnLabel, getColumnMeta, getTableColumnId } from './lib/column-meta'
+import { dateFilterFormat } from './lib/date-format'
 import {
   canPickColumn,
+  columnOfField,
   FilterRow,
   GroupBlock,
+  filterRowLayout,
   getDefaultOperator,
   weekStartsOnOf,
   type FilterColumn,
@@ -38,7 +44,6 @@ import {
   resolveDataTableFilterPanelLabels,
   type DataTableFilterPanelLabels,
 } from './data-table-filter-labels'
-import { focusAfterPanelRowRemoval, focusAfterPanelGroupRemoval } from './lib/panel-row-removal'
 import { usePanelBulkAction } from './lib/panel-bulk-action'
 import { panelRowMinWidth, panelWidthStyle, useWarnBelowPanelFloor, type DataTablePanelWidthProps, type PanelWidthFloor } from './lib/panel-width'
 
@@ -89,6 +94,7 @@ function extractColumns<TData extends RowData>(columns: ColumnDef<DataTableFeatu
     if (!type) continue
     out.push({
       id,
+      tableId: getTableColumnId(col),
       label: getColumnLabel(col, id),
       type,
       closed: !columnAllowsFilter(col), // 關掉篩選的欄與時間欄照收(存下來的條件要看得到欄名與值),能不能新選看 canPickColumn
@@ -97,16 +103,18 @@ function extractColumns<TData extends RowData>(columns: ColumnDef<DataTableFeatu
       includeTime: meta?.includeTime,
       // 「本週 / 上週 / 下週」的週起始日:這一欄有寫就用,沒寫由這一欄的語系推(語系 → CLDR;都沒寫 = zh-TW = 週日)
       weekStartsOn: type === 'date' ? resolveWeekStartsOn(meta?.locale, meta?.weekStartsOn) : undefined,
+      dateFormat: type === 'date' ? (value) => dateFilterFormat(meta, value) : undefined,
     })
   }
   return out
 }
 
-const newCondition = (firstCol: FilterColumn | undefined): FilterCondition => ({
+// datePrecision 一定要帶(2026-07-14:帶入那一條漏寫,含時間的欄掉成以「日」比較)
+const newCondition = ({ field, firstCol }: { field: string; firstCol: FilterColumn }): FilterCondition => ({
   kind: 'cond',
   id: newId(),
-  field: firstCol?.id ?? '',
-  op: firstCol ? getDefaultOperator(firstCol.type) : '',
+  field,
+  op: getDefaultOperator(firstCol.type),
   value: '',
   datePrecision: datePrecisionOf(firstCol),
   weekStartsOn: weekStartsOnOf(firstCol),
@@ -122,19 +130,15 @@ const newEmptyCondition = (): FilterCondition => ({
   value: '',
 })
 
-const newGroup = (firstCol: FilterColumn | undefined): FilterGroup => ({
+const newGroup = (condition: FilterCondition): FilterGroup => ({
   kind: 'group',
   id: newId(),
   conjunction: 'or',                                // group 內 default OR(對齊 ref 圖)
-  children: [newCondition(firstCol)],
+  children: [condition],
 })
 
-const newEmptyGroup = (): FilterGroup => ({
-  kind: 'group',
-  id: newId(),
-  conjunction: 'or',
-  children: [newEmptyCondition()],
-})
+const patchCondition = (conditions: FilterCondition[], id: string, patch: Partial<FilterCondition>) =>
+  conditions.map((c) => (c.id === id ? { ...c, ...patch } : c))
 
 const countFilterConditions = (tree: FilterTree): number =>
   tree.mode === 'flat'
@@ -155,9 +159,8 @@ const normalizeMaxConditions = (maxConditions: number | undefined): number => {
  */
 const FILTER_NESTED_EXTRA_PX = 120
 /**
- * 篩選面板的下限(【AI 推導 2026-11-15】由列的組成推出,research-r5 選項 B 第 4 點):連接詞 5rem(80)+ 間距 8 + 欄位 10rem(160)
- * + 條件 7.5rem(120)+ 值欄至少 7.5rem(120,同一列最窄的下拉 = 條件)+ 間距 8 + 垃圾桶 28 + 左右內距 2×16 − 2(三格共用邊框)
- * = 554px → 取 35rem(560)。實測 30rem 時值欄只剩 20px、24rem 時條件下拉被垃圾桶蓋住(research-r5 probe)。預設 640 / 760 不受影響。
+ * 篩選面板的下限(【AI 推導 2026-11-15】由列的組成推出):連接詞最寬 5rem(80)+ 間距 8 + 三格 + 間距 8 + 垃圾桶 28 + 左右內距 2×16。
+ * 取 35rem(560)時三格至少有 404:欄位 106、條件 116(`data-table-filter-group.tsx`「三格的寬」),值剩 184 以上,夠最窄的 7.5rem(120)。
  */
 const FILTER_PANEL_FLOOR_FLAT: PanelWidthFloor = { rem: 35 }
 const FILTER_PANEL_FLOOR_NESTED: PanelWidthFloor = { rem: 35, px: FILTER_NESTED_EXTRA_PX }
@@ -200,6 +203,30 @@ export interface DataTableFilterPanelProps<TData extends RowData> extends Omit<R
 
 // ── Main Component ──────────────────────────────────────────────────────
 
+/** 每一列的控件都算一項,沒有「選中」 */
+const REVEAL_FOCUSED = { itemSelector: 'button,input,[tabindex]' } as const
+
+/**
+ * 條件列(平鋪、巢狀)自己的一層左右捲:視窗縮窄到放不下時只有這裡捲,標題與「加篩選 / 清除全部」那一排不動(BL-927)。
+ * 四邊往外蓋到主體的邊、下緣蓋滿到那一排的縫,同樣的距離再用內距退回來 → 列的位置不變,焦點框與捲軸(浮著、不佔高)都畫在留白裡。
+ * 不當 Tab 停靠點:裡面都是控件,鍵盤停到哪就捲到哪。
+ */
+function FilterRowsScroll({ children }: { children: React.ReactNode }) {
+  const viewportRef = React.useRef<HTMLElement | null>(null)
+  // 鍵盤停到只露一截的控件,瀏覽器不會自己捲
+  useRevealSelected(viewportRef, REVEAL_FOCUSED)
+  return (
+    <ScrollArea
+      ref={(root) => { viewportRef.current = root?.querySelector<HTMLElement>('[data-radix-scroll-area-viewport]') ?? null }}
+      fillX viewportTabIndex={null}
+      className="shrink-0 -mx-[var(--layout-space-loose)] -my-[var(--layout-space-tight)]"
+    >
+      <div data-panel-rows="" className="flex flex-col gap-[var(--layout-space-tight)] px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">{children}</div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
+  )
+}
+
 // 內部 fn — generic + ref 轉發。export 走 cast(對齊 DataTable 同 pattern)
 function DataTableFilterPanelInner<TData extends RowData>({
   columns,
@@ -220,11 +247,9 @@ function DataTableFilterPanelInner<TData extends RowData>({
   ...props
 }: DataTableFilterPanelProps<TData>, ref: React.ForwardedRef<HTMLDivElement>): React.ReactElement {
   const widthFloor = value.mode === 'nested' ? FILTER_PANEL_FLOOR_NESTED : FILTER_PANEL_FLOOR_FLAT
-  const rowMinWidth = panelRowMinWidth(widthFloor)
   useWarnBelowPanelFloor('DataTableFilterPanel', width == null ? undefined : width + (value.mode === 'nested' ? FILTER_NESTED_EXTRA_PX : 0), widthFloor)
   // 整批動作(恢復預設 / 清除全部)按下後:焦點交給「加篩選」(停用時給 ×)、polite 播報結果(lib/panel-bulk-action.tsx)
   const addRef = React.useRef<HTMLButtonElement>(null)
-  const bodyRef = React.useRef<HTMLDivElement>(null)
   const dismissRef = React.useRef<HTMLButtonElement>(null)
   const bulk = usePanelBulkAction({
     value,
@@ -256,46 +281,23 @@ function DataTableFilterPanelInner<TData extends RowData>({
   // 「篩選欄位」(popover.spec.md「A11y 預設」開啟焦點)。用 useEffect 時列晚一輪才畫,第一次打開焦點落在「加篩選」,關掉再開才對。
   // 兩段要同一種:只改這一段的話,補的空白列會先拿到焦點、再被帶入的那一列換掉。
   const initialMountDoneRef = React.useRef(false)
-  React.useLayoutEffect(() => {
-    if (initialMountDoneRef.current) return
-    initialMountDoneRef.current = true
-    if (!filterableColumns.some((c) => canPickColumn(c))) return
-    if (value.children.length > 0) return
-    if (!canAddCondition) return
-    if (value.mode === 'flat') {
-      onChange({ ...value, children: [newEmptyCondition()] } as FilterTreeFlat)
-    } else {
-      onChange({ ...value, children: [newEmptyGroup()] } as FilterTreeNested)
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterableColumns.length])
-
   // 同一次帶入只處理一次:開發模式(StrictMode)會把 effect 重跑一遍,沒有這道閘就多送一次 onChange / onPrefillConsumed
   const handledPrefillRef = React.useRef<string | undefined>(undefined)
   // Prefill from cell ⌄ menu「Filter by this」
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (handledPrefillRef.current === prefilledColumnId) return
     handledPrefillRef.current = prefilledColumnId
     if (!prefilledColumnId) return
-    const colInfo = filterableColumns.find((c) => c.id === prefilledColumnId)
+    const colInfo = columnOfField(filterableColumns, prefilledColumnId)
     if (colInfo && canPickColumn(colInfo) && canAddCondition) {
-      const cond: FilterCondition = {
-        kind: 'cond',
-        id: newId(),
-        field: prefilledColumnId,
-        op: getDefaultOperator(colInfo.type),
-        value: '',
-        // 2026-07-14 deep-audit fix:補 datePrecision(原漏 → datetime(includeTime=true)欄
-        // prefill 掉到 undefined=day 精度忽略 ms;對齊初始 add / changeField 路徑的 datePrecisionOf)
-        datePrecision: datePrecisionOf(colInfo),
-        weekStartsOn: weekStartsOnOf(colInfo),
-      }
+      initialMountDoneRef.current = true
+      const cond = newCondition({ field: colInfo.id, firstCol: colInfo })
       if (value.mode === 'flat') {
         onChange({ ...value, children: [...value.children, cond] })
       } else {
         // nested mode:add 到第 1 個 group(若無則新建)
         if (value.children.length === 0) {
-          onChange({ ...value, children: [{ ...newGroup(colInfo), children: [cond] }] })
+          onChange({ ...value, children: [newGroup(cond)] })
         } else {
           const updatedGroups = value.children.map((g, i) =>
             i === 0 ? { ...g, children: [...g.children, cond] } : g
@@ -308,18 +310,25 @@ function DataTableFilterPanelInner<TData extends RowData>({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefilledColumnId])
 
+  // 排在帶入之後:帶入了一列就不再補空白列(先補再換掉 = 打開一次通知兩次)
+  useLayoutEffect(() => {
+    if (initialMountDoneRef.current) return
+    initialMountDoneRef.current = true
+    if (!filterableColumns.some((c) => canPickColumn(c))) return
+    if (value.children.length > 0) return
+    if (!canAddCondition) return
+    if (value.mode === 'flat') {
+      onChange({ ...value, children: [newEmptyCondition()] } as FilterTreeFlat)
+    } else {
+      onChange({ ...value, children: [newGroup(newEmptyCondition())] } as FilterTreeNested)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterableColumns.length])
+
   // ── flat-mode mutators ──
   const flatTree = value.mode === 'flat' ? value : null
-  const updateFlatCondition = (id: string, patch: Partial<FilterCondition>) => {
-    if (!flatTree) return
-    onChange({
-      ...flatTree,
-      children: flatTree.children.map((c) => (c.id === id ? { ...c, ...patch } : c)),
-    })
-  }
-  const removeFlatCondition = (id: string) => {
-    if (!flatTree) return
-    onChange({ ...flatTree, children: flatTree.children.filter((c) => c.id !== id) })
+  const patchFlat = (id: string, patch: Partial<FilterCondition>) => {
+    if (flatTree) onChange({ ...flatTree, children: patchCondition(flatTree.children, id, patch) })
   }
   const addFlatCondition = () => {
     if (!flatTree || !canAddCondition) return
@@ -327,48 +336,19 @@ function DataTableFilterPanelInner<TData extends RowData>({
     //   不 auto-select;跟 initial mount 同一條
     onChange({ ...flatTree, children: [...flatTree.children, newEmptyCondition()] })
   }
-  const setFlatConjunction = (conj: Conjunction) => {
-    if (!flatTree) return
-    onChange({ ...flatTree, conjunction: conj })
-  }
+  const setRootConjunction = (conjunction: Conjunction) => onChange({ ...value, conjunction })
 
   // ── nested-mode mutators ──
   const nestedTree = value.mode === 'nested' ? value : null
-  const updateGroup = (groupId: string, patch: Partial<FilterGroup>) => {
+  // 整個面板一種寬:有任何一條是兩個日期(「介於」)就全部換排法(data-table-filter-group.tsx「三格的寬」)
+  const rowLayout = filterRowLayout(value.mode === 'flat' ? value.children : value.children.flatMap((g) => g.children), filterableColumns)
+  // 平常的排法窄的時候自己讓寬,不必停在下限的列寬(data-table-filter-group.tsx `NARROW`)
+  const rowMinWidth = rowLayout.narrow ? '0px' : panelRowMinWidth(widthFloor)
+  const updateGroup = (groupId: string, update: (group: FilterGroup) => Partial<FilterGroup>) => {
     if (!nestedTree) return
     onChange({
       ...nestedTree,
-      children: nestedTree.children.map((g) => (g.id === groupId ? { ...g, ...patch } : g)),
-    })
-  }
-  const updateGroupCondition = (groupId: string, condId: string, patch: Partial<FilterCondition>) => {
-    if (!nestedTree) return
-    onChange({
-      ...nestedTree,
-      children: nestedTree.children.map((g) =>
-        g.id === groupId
-          ? { ...g, children: g.children.map((c) => (c.id === condId ? { ...c, ...patch } : c)) }
-          : g
-      ),
-    })
-  }
-  const removeGroupCondition = (groupId: string, condId: string) => {
-    if (!nestedTree) return
-    onChange({
-      ...nestedTree,
-      children: nestedTree.children.map((g) =>
-        g.id === groupId ? { ...g, children: g.children.filter((c) => c.id !== condId) } : g
-      ),
-    })
-  }
-  // K13 fix(2026-05-04):同 addFlatCondition,巢狀內加條件也 empty row
-  const addConditionToGroup = (groupId: string) => {
-    if (!nestedTree || !canAddCondition) return
-    onChange({
-      ...nestedTree,
-      children: nestedTree.children.map((g) =>
-        g.id === groupId ? { ...g, children: [...g.children, newEmptyCondition()] } : g
-      ),
+      children: nestedTree.children.map((g) => (g.id === groupId ? { ...g, ...update(g) } : g)),
     })
   }
   const removeGroup = (groupId: string) => {
@@ -378,19 +358,13 @@ function DataTableFilterPanelInner<TData extends RowData>({
   const addGroup = () => {
     if (!nestedTree || !canAddCondition) return
     // K13:加群組也用 empty group
-    onChange({ ...nestedTree, children: [...nestedTree.children, newEmptyGroup()] })
-  }
-  const setRootConjunction = (conj: Conjunction) => {
-    if (!nestedTree) return
-    onChange({ ...nestedTree, conjunction: conj })
+    onChange({ ...nestedTree, children: [...nestedTree.children, newGroup(newEmptyCondition())] })
   }
 
   return (
-    // 寬度策略:desktop 平鋪 640px、巢狀 760px;mobile 縮到 viewport 內留 32px 邊(避溢出 popover 切右半)。
-    // 對齊 Notion / Airtable 的 advanced filter 在 mobile 走 full-width 邊處理。
+    // 寬度策略:平鋪 640px、巢狀 760px;視窗縮窄時縮到視窗內、左右共留 32px(不超出視窗)。
     // **#8 fix(2026-05-04)**:popover width by mode(由 cell min-w 與 group nested chrome 反推)
-    //   flat:cell ConjunctionLabel(80) + gap-2(8) + FCG(field-min 160 + op-min 120 + value 200) +
-    //         gap-2(8) + trash(28) + 2×loose padding(32) = ~636 → 640px
+    //   flat:連接詞最寬 80 + gap-2(8) + 三格至少 484(怎麼分 → data-table-filter-group.tsx「三格的寬」) + gap-2(8) + trash(28) + 2×loose padding(32) = 640px
     //   nested:再加 group p-2 (16) + outer ConjunctionLabel (80) + outer gap (8) → ~740 → 760px
     //   對齊 Airtable / Notion / Linear filter row 視覺密度 @benchmark-unverified(non-OSS)
     // **K11 fix(2026-05-04)**:viewport-aware scroll chain invariant
@@ -431,7 +405,8 @@ function DataTableFilterPanelInner<TData extends RowData>({
           + Add filter / + 加篩選器 inline 緊貼最後一條 row,讓 user 感受到「條件」與「加入」屬同一語境)。上下內距 = SurfaceBody 預設的 tight,平鋪 / 巢狀 / 群組清光都一樣:條件列與群組是一串(縫 = 下面的塊距 tight)→ 頂 = 預設 tight、不比縫窄(layoutSpace.spec.md 總原則 ③ 第 3 條;群組框有底色也照一串);只剩「加入篩選器」那一排 = 一筆 → tight;底與頂同值。只由 body 這一層給,群組框不加外距。data-table.spec.md L4「巢狀群組的間距」;【更正 2026-11-14】A70 曾在群組在前時改成 loose(py),user 同日下午問篩選條件第一個距頂是不是應該對齊條件之間的距離(問句;layoutSpace.spec.md 規則 2「一串同樣的條目」有原話),AI 評估同意,改回*/}
       {/* 用 PopoverBody(= SurfaceBody + data-popover-body,長相不變;2026-12-10 BL-386):打開時焦點落在 body 第一個控件(第一列的欄位下拉;
           沒有條件 = 「加入篩選器」),popover.spec.md「A11y 預設」開啟焦點 —— 修前用裸 SurfaceBody,有「恢復預設」時落在標題列那顆 */}
-      <PopoverBody ref={bodyRef} className="flex flex-col gap-[var(--layout-space-tight)]">
+      <PopoverBody className="flex flex-col gap-[var(--layout-space-tight)]">
+        {value.children.length > 0 && <FilterRowsScroll>
         {flatTree && flatTree.children.map((cond, idx) => (
           <FilterRow
             key={cond.id}
@@ -439,15 +414,17 @@ function DataTableFilterPanelInner<TData extends RowData>({
             condition={cond}
             conjunction={flatTree.conjunction}
             filterableColumns={filterableColumns}
-            onChangeConjunction={setFlatConjunction}
+            onChangeConjunction={setRootConjunction}
             onChangeField={(v) => {
               const newCol = filterableColumns.find((c) => c.id === v)
-              updateFlatCondition(cond.id, { field: v, op: getDefaultOperator(newCol?.type), value: '', datePrecision: datePrecisionOf(newCol), weekStartsOn: weekStartsOnOf(newCol) })
+              patchFlat(cond.id, { field: v, op: getDefaultOperator(newCol?.type), value: '', datePrecision: datePrecisionOf(newCol), weekStartsOn: weekStartsOnOf(newCol) })
             }}
-            onChangeOp={(v) => updateFlatCondition(cond.id, { op: v, value: '' })}
-            onChangeValue={(v) => updateFlatCondition(cond.id, { value: v })}
-            onRemove={(trigger) => { focusAfterPanelRowRemoval(bodyRef.current, trigger, addRef.current); removeFlatCondition(cond.id) }}
+            onChangeOp={(v) => patchFlat(cond.id, { op: v, value: '' })}
+            onChangeValue={(v) => patchFlat(cond.id, { value: v })}
+            onRemove={() => onChange({ ...flatTree, children: flatTree.children.filter((c) => c.id !== cond.id) })}
             minWidth={rowMinWidth}
+            layout={rowLayout}
+            mode="flat"
             labels={labels}
           />
         ))}
@@ -460,16 +437,18 @@ function DataTableFilterPanelInner<TData extends RowData>({
             rootConjunction={nestedTree.conjunction}
             filterableColumns={filterableColumns}
             onChangeRootConjunction={setRootConjunction}
-            onChangeGroupConjunction={(c) => updateGroup(group.id, { conjunction: c })}
-            onChangeCondition={(condId, patch) => updateGroupCondition(group.id, condId, patch)}
-            onRemoveCondition={(condId) => removeGroupCondition(group.id, condId)}
-            onAddCondition={() => addConditionToGroup(group.id)}
-            onRemoveGroup={(trigger) => { focusAfterPanelGroupRemoval(bodyRef.current, trigger, addRef.current); removeGroup(group.id) }}
+            onChangeGroupConjunction={(c) => updateGroup(group.id, () => ({ conjunction: c }))}
+            onChangeCondition={(condId, patch) => updateGroup(group.id, (g) => ({ children: patchCondition(g.children, condId, patch) }))}
+            onRemoveCondition={(condId) => updateGroup(group.id, (g) => ({ children: g.children.filter((c) => c.id !== condId) }))}
+            onAddCondition={() => { if (canAddCondition) updateGroup(group.id, (g) => ({ children: [...g.children, newEmptyCondition()] })) }}
+            onRemoveGroup={() => removeGroup(group.id)}
             canAddCondition={canAddCondition}
             minWidth={rowMinWidth}
+            layout={rowLayout}
             labels={labels}
           />
         ))}
+        </FilterRowsScroll>}
 
         {/* Inline CTA(2026-05-04 A1)— root-level「加篩選」用 tertiary(視覺輕量但有邊界,
             符合 root-CTA 視覺重量);nested 內「加入巢狀篩選」走 text variant(更輕,在 group 內 inline)

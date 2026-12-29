@@ -1,38 +1,19 @@
 /**
- * avatar-stack-overflow — Deterministic SSOT primitive for avatar stack overflow math
+ * 頭像堆疊放得下幾顆:檢視(`MultiPersonDisplay`)與編輯(PeoplePicker)共用這一支,表格裡同樣寬的兩格露同樣多顆
+ * (2026-05-15,user verbatim「就 A」:兩邊各算各的,同寬的兩格露的顆數不同)。例外:外層比外框寬時,編輯
+ * 會先用掉箭頭前的空隙(下方 `spareOf`),檢視沒有箭頭、不用,差幾 px 時編輯可能多露一顆。
  *
- * **2026-05-15 Bug 3 fix(Claude+Codex Step 5 比稿 consensus,user verbatim「就 A」)**:
+ * 算式:頭像與「+N」是同尺寸的圓、疊的量也相同,所以先算這個寬排得下幾個圓;放不下全部時,最後一個圓給「+N」。
+ * 寬都是算的,不量畫了幾顆;怎麼跟外層要寬、什麼時候重算,見 lib/hug-room.ts。文字標籤的「+N」另一支(字寬不固定,要量):
+ * ../OverflowIndicator/overflow-tag-list.tsx。
  *
- * Real root cause of Bug 3「same cell width but different overflow timing per total count」:
- *   1. `useOverflowCount` 在 Combobox 用 DOM `offsetWidth` 量測 + `overflowW = 60` fallback(實際 24px)
- *   2. `overflowEl` 不被 ResizeObserver observe,first calc 用 fallback 後不會 recalc
- *   (1)(2) 在一般文字 Tag 那條路當時沒修,一直留到 2026-10-13 —— DataTable 標籤格一點就變「+2」(待辦 Q1)才在
- *    `../OverflowIndicator/overflow-tag-list.tsx` 拆掉:「+N」恆渲染、量真的寬,也被觀察。頭像堆疊仍走本檔公式。
- *   3. `offsetWidth` 不減 overlap(當時 「-ml-0.5」) → measurement 偏保守
- *   4. **架構違反**:`MultiPersonDisplay` display path 用 canvas-based 算 / Combobox edit path 用 DOM offsetWidth
- *      → 同 cell width 兩 path 不同結果 → user 指出同寬 cell overflow 時間不一樣,SSOT 根本被違反
- *
- * **Fix**(per codex Q3 consensus):抽 pure formula + React hook,view + edit 兩 path **共用**。
- *
- * **Deterministic formula**:
- * ```
- * firstAvatar + (visible - 1) * (avatar - overlap) + overflowChip <= available
- * ```
- * - `firstAvatar`:第一個 avatar 全寬 = `avatarPx`
- * - subsequent items:`avatar - overlap`(stack 「-ml-0.5」 視覺等同 measurement subtract)
- * - `overflowChip`:若有 hidden,留 +N chip 空間;最後一個 visible item 不需留(`remaining === 0`)
- *
- * **Why centralize**:M14 mechanical guard against future drift。`MultiPersonDisplay` +
- * PeoplePicker stack edit + future avatar consumers 都 import 此 helper,不可 copy formula。
- * 對齊 codex「one avatar-stack primitive owns avatarPx, overlapPx, overflowChipPx」directive。
- *
- * **Benchmark cite**(per codex external baseline):MDN flex truncation / MUI Autocomplete
- * limitTags / Ant Select maxTagCount="responsive"(explicit overflow contract,非 incidental clip)/
- * Primer Truncate(parent-constrained max width)。
+ * 對照:MUI Autocomplete limitTags、Ant Select `maxTagCount="responsive"` 都是明講收幾個,不靠裁切;MUI AvatarGroup 的「+N」也是疊在同一排的一個圓。
  */
 
+import { showTags } from '@/design-system/components/OverflowIndicator/overflow-tag-list'
 import { AVATAR_STACK_OVERLAP_PX } from '@/design-system/components/Avatar/avatar'
-import { layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
+import { put, type RoomEntry } from '@/design-system/lib/hug-room'
+import { FIT_EPSILON_PX, layoutContentInlineSize, layoutInlineSize } from '@/design-system/lib/layout-box'
 
 /**
  * Pure deterministic visible-count formula for avatar stack with overlap + overflow chip.
@@ -40,46 +21,24 @@ import { layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from 
  * @param availablePx — Container width available for the entire stack(含 +N chip 預留空間)
  * @param total — Total avatars in selection
  * @param avatarPx — Per-avatar pixel width(包含 ring border)
- * @param overlapPx — Negative margin overlap between siblings(default = `AVATAR_STACK_OVERLAP_PX`,CSS 雙生 `--avatar-stack-overlap`)
  * @returns visible count(0 ≤ visible ≤ total)。若全部 fit 則 visible = total(無 +N chip);否則 visible 為 max fit。
  */
-export function getAvatarStackVisibleCount({
+function getAvatarStackVisibleCount({
   availablePx,
   total,
   avatarPx,
-  // 疊的量只有一個住所:avatar.tsx `AVATAR_STACK_OVERLAP_PX`(2026-09-26 頭像堆疊挖空起)
-  overlapPx = AVATAR_STACK_OVERLAP_PX,
-  // +N 圓不另收寬度:下面的 slot 公式把它當成跟頭像同尺寸的圓(同形狀 + 同 overlap)。Consumer 必 ensure 視覺 chip wrapper
-  // 也套同 `-ml-[var(--avatar-stack-overlap)]` overlap class(Combobox `overflowWrapperClassName`)。
-  // (2026-11-15 前另收一個公式從來不讀的 `overflowChipPx`,已拿掉。)
 }: {
   availablePx: number
   total: number
   avatarPx: number
-  overlapPx?: number
 }): number {
-  if (total <= 0 || availablePx <= 0) return 0
-  // 2026-05-16 真 root cause fix(Claude+Codex Round 2 + user 物理模型 directive):
-  //
-  // 原 formula 雙態 bug:
-  //   1. full-fit 路徑算 fullStack(無 chip space)
-  //   2. overflow 路徑重算 remainder(chip 當 24px 額外空間)
-  //   兩 path 切換時 visible 跳 2(saw)— 因 chip 不被當「stack 內 1 個圓」,
-  //   被當「stack 外額外 chunk」。User 抓 length=4→4、length=5→2+3 = 物理錯。
-  //
-  // **User 物理模型(對齊 MUI AvatarGroup / Primer AvatarStack / Material idiom)**:
-  //   avatar 跟 +N 都是同尺寸圓形 + 同 `--avatar-stack-overlap` overlap → 同 step。空間 W 容
-  //   `slots = 1 + floor((W - avatar) / step)` 個圓。total ≤ slots → 全 avatar 無 chip;
-  //   total > slots → (slots-1) avatar + 1 chip(共 slots 個圓)。
-  //
-  // 物理 saw 性質:length 從 slots 跳到 slots+1 時 visible 從 slots 跳到 slots-1
-  // = delta 1 avatar(同 slots 個圓,只 swap 最後一個 avatar 變 chip)。對齊 user 直覺。
-  const step = avatarPx - overlapPx
-  if (step <= 0) return Math.min(total, 1)
-  const slots = 1 + Math.floor((availablePx - avatarPx) / step)
-  if (slots <= 0) return 0
+  // 「+N」算堆疊裡的一個圓,不算外面多出來的一塊(2026-05-16 user 指出:當成外面多的一塊時,4 人露 4 顆、5 人卻只露 2 顆加「+3」)。
+  // 多一個人只會把最後一顆頭像換成「+N」,不會一次少兩顆
+  // 「+N」跟頭像同尺寸、疊的量也相同,外面那一層要套同一個 `-ml-[var(--avatar-stack-overlap)]`(Combobox `overflowWrapperClassName`)。疊的量只有一個住所:avatar.tsx
+  const step = avatarPx - AVATAR_STACK_OVERLAP_PX
+  const slots = 1 + Math.floor((availablePx - avatarPx + FIT_EPSILON_PX) / step)
   if (total <= slots) return total  // 全 fit:每 slot 一個 avatar
-  return Math.max(0, slots - 1)  // 超過 slots:slots-1 個 avatar + 1 個 chip(last slot)
+  return Math.max(0, slots - 1)  // 超過 slots:slots-1 個 avatar + 1 個 chip(last slot);一個圓都放不下 = 0
 }
 
 /**
@@ -92,59 +51,66 @@ export const AVATAR_STACK_AVATAR_PX: Record<'sm' | 'md' | 'lg', number> = {
   lg: 24,
 }
 
-/** 外框開銷的快取(只有依內容寬那條路用):同一次量測生命週期(一個 effect)裡量一次就夠,外框的 padding / 邊框 / 同排的箭頭與清除鈕不隨欄寬變。 */
-export interface StackChromeCache { chromePx: number | null }
-
-/** 依內容寬(`width="hug"` → `w-fit`,field-wrapper.tsx `fieldWrapperStyles`)的欄位外框;使用端用 className 改成別的寬時 class 已被合併掉,就不算 */
-const hugWrapperOf = (slot: HTMLElement): HTMLElement | null => {
-  const wrapper = slot.closest<HTMLElement>('[data-field-mode]')
-  return wrapper?.classList.contains('w-fit') ? wrapper : null
+/** 佔位的直屬子元素有幾個 */
+const inFlow = (el: Element) => Array.from(el.children).filter((each) => each.getClientRects().length > 0 && getComputedStyle(each).position !== 'absolute').length
+/** 外層比外框寬(同排有別的東西、格線不只一欄、有左右內距)才用得到右邊的空隙,寫死寬、填滿寬都一樣,同 0.1.0-beta.167。看 `clientWidth`:外層自己的捲軸不算,縮放動畫中也對 */
+const isRoomy = (frame: Element): boolean => {
+  const row = frame.parentElement
+  return !!row && row.clientWidth - layoutInlineSize(frame) > 1
+}
+/** 可以用掉多寬:箭頭前的間隔;沒有箭頭 = 右內距,到外框內緣為止(兩個都跟著瀏覽器字級變,所以用量的) */
+const spareOf = (frame: Element): number => {
+  const { columnGap, paddingRight } = getComputedStyle(frame)
+  return parseFloat(inFlow(frame) > 1 ? columnGap : paddingRight) || 0
 }
 
-/**
- * 量測要觀察的元素 —— 寬度不隨「畫了幾顆」變的那一個:依內容寬 = 外框所在的容器(外框自己跟著內容縮,看它等於看自己的輸出);
- * 其餘 = 這一格(寬由外層決定)。
- */
-export const stackObserveTarget = (slot: HTMLElement): HTMLElement => hugWrapperOf(slot)?.parentElement ?? slot
-
-/** 容器裡能分給外框的寬 = 容器的內容寬(不含內距),橫排時再扣同排的兄弟與間距。會長的兄弟(flex-grow)吃的是剩下的空間,不扣。 */
-function containerRoomPx(container: HTMLElement, wrapper: HTMLElement): number {
-  const content = layoutContentInlineSize(container)
-  const cs = getComputedStyle(container)
-  if (!cs.display.endsWith('flex') || !cs.flexDirection.startsWith('row') || cs.flexWrap !== 'nowrap') return content
-  const siblings = Array.from(container.children).filter((el) => {
-    if (el === wrapper) return false
-    const s = getComputedStyle(el)
-    return s.display !== 'none' && s.position !== 'absolute' && s.position !== 'fixed'
-  })
-  const taken = siblings.reduce((sum, el) => (parseFloat(getComputedStyle(el).flexGrow) > 0 ? sum : sum + layoutOuterInlineSize(el)), 0)
-  return content - taken - siblings.length * (parseFloat(cs.columnGap) || 0)
-}
+/** 幾個圓疊起來多寬 */
+const circlesPx = (avatarPx: number, circles: number) => avatarPx + (avatarPx - AVATAR_STACK_OVERLAP_PX) * (circles - 1)
 
 /**
- * 頭像堆疊「被分配到的寬」—— **不隨畫了幾顆變**(view 與 edit 兩條路徑共用這一支,2026-10-28 前 edit 另量自己那一格)。
- *
- * 填滿寬與固定寬:外框的寬由外層決定,這一格自己的內容寬就是答案。
- *
- * 依內容寬(`width="hug"`)的欄位外框是 `w-fit`,寬度由內容決定:量外框、或量外框裡那一格,都是在量自己的輸出 ——
- * 少畫一顆 → 變窄 → 再少畫一顆,最後停在「1 顆 + +N」(2026-09-07 B1 在檢視態拆過;編輯態一直沒拆,r-F3 缺陷 K:
- * 依內容寬的編輯欄位 2 人只剩「+2」、6 人只畫 4 顆)。拆法是找一個不隨內容變的量:
- *     可用寬 = 外框所在容器分得給它的寬(`containerRoomPx`)− 外框開銷
- *     外框開銷 = 外框現在的寬 − 這一格的內容寬
- * 兩個減數在同一幀量,內容多寡同時影響兩者、相減抵消。這條算式只給依內容寬用:它看不到容器裡其他東西怎麼分空間,
- * 拿去量填滿寬的欄位,容器有內距或同排有標籤時就會多算、把「+N」擠出欄位外。
- *
- * 「這一格的內容寬」扣掉它自己的 padding(編輯態那一格帶焦點框的留位內距)。
- * 回 0 = 版面還沒好(呼叫端不要拿 0 去算,會鎖進收縮態)。
+ * 頭像堆疊怎麼算(view 與 edit 兩條路徑共用這一支,步驟見 lib/hug-room.ts `Room`):寬都是算的,不量畫了幾顆 —— 跟著畫了幾顆縮的話,
+ * 少畫一顆 → 變窄 → 再少畫一顆,最後停在「1 顆 + +N」(2026-09-07 B1、r-F3 缺陷 K)。
+ * `slot` = 頭像那一格;`stack` = 檢視、唯讀那一疊自己。編輯時每一顆都在畫面上(清單的 `[data-overflow-list]`),收起來的藏著。
+ * `mirror` = 量欄位內搜尋打的字多寬的那一格:字也佔這一格,頭像不擠到它身上。
  */
-export function measureStackAvailablePx(slot: HTMLElement, cache: StackChromeCache): number {
-  // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小、少畫頭像。
-  const slotContentW = () => layoutContentInlineSize(slot)
-  const wrapper = hugWrapperOf(slot)
-  const container = wrapper?.parentElement ?? null
-  if (!wrapper || !container) return Math.max(0, slotContentW())
-  // 容器還沒有寬 = 版面沒好:不量外框開銷、不快取
-  if (container.clientWidth <= 0) { cache.chromePx = null; return 0 }
-  if (cache.chromePx === null) cache.chromePx = layoutBorderBox(wrapper).width - slotContentW()
-  return Math.max(0, containerRoomPx(container, wrapper) - cache.chromePx)
+export function stackRoom({ slot, stack, total, avatarPx, mirror, show }: { slot: HTMLElement; stack?: HTMLElement; total: number; avatarPx: number; mirror?: Element | null; show: (count: number) => void }): RoomEntry {
+  const list = stack ? null : slot.querySelector<HTMLElement>('[data-overflow-list]')
+  /** 欄位外框;檢視沒有 */
+  const edge = slot.parentElement?.matches('[data-field-mode]:not([data-field-orientation])') ? slot.parentElement : null
+  let roomy = false
+  return { slot, stack, show, outer: edge && !slot.closest('[data-column-id]') ? edge.parentElement : null, turned: () => isRoomy(edge!) !== roomy, start: () => {
+    let typed = 0, spare = 0, full = false, chrome: number | null = null
+    /** 欄寬帶小數(兩欄平分、百分比寬)時照外框取整的寬算:差不到半 px 就放得下的,不為它多收一顆。沒有外框(檢視)照實際的寬 */
+    const nearest = (px: number) => (chrome === null ? px : Math.max(px, Math.round(px + chrome) - chrome))
+    const needs = (count: number) => typed + circlesPx(avatarPx, count < total ? count + 1 : total)
+    return {
+      read() {
+        const frame = slot.closest('[data-field-mode]')
+        chrome = frame && layoutInlineSize(frame) - layoutContentInlineSize(slot)
+        typed = mirror ? layoutInlineSize(mirror) : 0
+        roomy = !!edge && isRoomy(edge)
+        spare = mirror?.textContent?.trim() ? 0 : edge && roomy ? spareOf(edge) : 0 // 只借給頭像;輸入框伸不進去,打了字再借,字會被切掉
+      },
+      whole: () => needs(total),
+      some: () => needs(1),
+      least: () => (list ? avatarPx : 0),
+      keeps: (px) => full && needs(total) <= px,
+      pick(px) {
+        // 用掉空隙就全部露得完才用;要收「+N」時只算自己那一格
+        const shown = (room: number) => getAvatarStackVisibleCount({ availablePx: room - typed, total, avatarPx }), fits = shown(nearest(px)), squeeze = fits < total && shown(px + spare) === total
+        return squeeze ? total : fits
+      },
+      fold(count, px) {
+        if (list) {
+          showTags(list, count, total) // 當場收:等重畫之後各自收,一次改很多個的寬時,每一個都逼瀏覽器重排一次
+          put(slot, 'min-inline-size', `${avatarPx}px`) // 再窄「+N」也看得到
+        }
+        // 最後那個圓差一點就完整時用空隙補,不被這一格裁掉一邊
+        const borrows = needs(count) > px + FIT_EPSILON_PX && needs(count) <= Math.max(px + spare, nearest(px)) + FIT_EPSILON_PX
+        full = count === total && !borrows
+        put(slot, 'overflow', borrows ? 'visible' : '')
+        return new Map<Element, number>(mirror ? [[mirror, typed]] : [])
+      },
+    }
+  } }
 }

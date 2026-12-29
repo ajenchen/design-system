@@ -78,7 +78,7 @@ RadioGroup 是**互斥單選且全選項可見**的表單控件——從 2-5 個
 
 **view**:不畫 radio 圈,只畫選中項的 label 純文字(沒有值時顯示 Field 的空值符號)。字級走家族「(e) View typography canonical」,與 edit 選項 label 同字級;**禁**裸 span,會吃到瀏覽器預設 16px(閘 `scripts/gates/browser/field-view-font-size-invariant.mjs`)。
 
-**readonly**:放在 Field 裡 → 唯讀灰框 + 選中項 label(同 Select 唯讀)【AI 推導,BL-269】;單獨用 → 長相不變、鎖互動。規則 → `../SelectionControl/selection-item.spec.md`「唯讀」。
+**readonly**:放在 Field 裡 → 唯讀灰框 + 選中項 label,放不下截成一行、滑過或鍵盤停上去看全文(同 Select 唯讀)【AI 推導,BL-269】;單獨用 → 長相不變、鎖互動。規則 → `../SelectionControl/selection-item.spec.md`「唯讀」。
 
 ---
 
@@ -93,7 +93,7 @@ RadioGroup 是**互斥單選且全選項可見**的表單控件——從 2-5 個
 
 ## 邊界案例
 
-- **停用**:整組 `disabled` 或單一選項 `disabled`;方向鍵跳過停用的選項。長相 → `../SelectionControl/selection-item.spec.md`「停用」。
+- **停用**:整組 `disabled` 或單一選項 `disabled`;方向鍵跳過停用的選項;正停在上面的那一個被停用 → 焦點留著,方向鍵從它往兩邊走(`../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」)。長相 → `../SelectionControl/selection-item.spec.md`「停用」。
 - **選項還沒讀到**:使用端照筆數畫 `<Skeleton>`(常見 3-5 行),不畫空的 RadioGroup;RadioGroup 沒有 loading 參數。
 - **沒有選項**:使用端改畫 `<Empty>`(「無可選項目」),不畫 0 個選項的群組(讀屏會念「empty group」)。
 - **還沒選**:`value=null` 是合法的初始狀態,全部未選;必填時由 Field 驗證報錯。
@@ -122,11 +122,12 @@ RadioGroup 是**互斥單選且全選項可見**的表單控件——從 2-5 個
 
 - Tab — 進入 group
 - ↑/↓ 與 ←/→ — 四個方向鍵都切 option,直排橫排都一樣;到頭繞回(Radix roving focus,焦點移動即選取)。同瀏覽器原生單選鈕,以及 [W3C APG Radio Group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/) 對一般單選組的寫法;APG 對工具列裡的單選組另訂「方向鍵只移焦點、不切選項」,本元件沒有分這兩種
+  - **移到就選到,不管放開得多快**(BL-1450,AI 推導):頁面忙的時候,放開可能比焦點先處理到,照樣選、只回報一次 `onValueChange`。Radix 1.5.6 只認「還按著」,放開先到就只移焦點不選;1.5.8 起自己會選。兩種使用端都裝得到,所以看這一下有沒有選過、沒有才補,不會重複。焦點還沒移就用滑鼠點了同組另一個,以滑鼠點的為準。唯讀、停用、產品在 `onFocus` 呼叫 `preventDefault()` 的照舊不選。DataTable 單選列同一條(`lib/radio-arrow-press.ts`)。
 - Space — 選擇
 
 **Focus**:Radix primitive 以 roving tabindex 管理群組內焦點(整組只佔一個 Tab 停留點,方向鍵在選項間移動);**非** focus trap,Tab 仍會離開群組、跳到下一個表單欄位。焦點框 = 全域 `:focus-visible` 外描邊(往外,`ds-canonical/references/focus-canonical.md`「框怎麼畫」;radio-group.tsx 不寫任何焦點 class)。`RadioGroupItem` 不可明寫 `tabIndex={undefined}`:會蓋掉 Radix 的 roving,每個圓各佔一個停留點。
 
-**驗證**:`scripts/gates/browser/radio-group-tab-stop-invariant.mjs` 真按 Tab / Shift+Tab 量「整組只佔一個停留點、停在已選 / 第一個可用的圓」,真按四個方向鍵量「直排橫排都換選項」,並量橫排在同一列、間距同 Checkbox「水平排列」、直排列距 0。
+**驗證**:`scripts/gates/browser/radio-group-tab-stop-invariant.mjs` 真按 Tab / Shift+Tab 量「整組只佔一個停留點、停在已選 / 第一個可用的圓」,真按四個方向鍵量「直排橫排都換選項」,並量橫排在同一列、間距同 Checkbox「水平排列」、直排列距 0。「放開比焦點先到」由 `scripts/gates/browser/modifier-keys-invariant.mjs` 量。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

@@ -1,6 +1,8 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { FileCheck } from 'lucide-react'
 import { LinkInput } from './link-input'
+import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -32,6 +34,7 @@ export const UsageGuidance: Story = {
           <TutorialList>
             <li>填好後還要直接開啟個人網站或專案文件，用 LinkInput。網址不完整時仍顯示輸入框。</li>
             <li>網址很長時，可以用文件名稱顯示連結。</li>
+            <li>連結指向固定種類的文件時，例如核准單、合約檔，可以在名稱前加圖示。圖示和名稱一起是連結，點圖示也會打開。</li>
             <li>選填網址可以<StoryLink kind="Design System/Components/LinkInput/展示" name="可清除">清空後重填</StoryLink>。<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">唯讀欄位未填時</StoryLink>只顯示短橫線。</li>
           </TutorialList>
           <TutorialRule title="同一個網站有多份文件" note="用文件名稱顯示連結，不必讀網址。沒有給名稱時只顯示網域。">
@@ -43,6 +46,10 @@ export const UsageGuidance: Story = {
               <ExampleCaption>沒有文件名稱</ExampleCaption>
               <LiveLinkInput value="https://github.com/acme/storefront" aria-label="沒有名稱的文件連結" />
             </ExampleGroup>
+            <Field>
+              <FieldLabel>核准紀錄</FieldLabel>
+              <LinkInput mode="readonly" value="https://erp.acme.com/approvals/AP-2026-1182" label="AP-2026-1182 採購核准單" icon={FileCheck} />
+            </Field>
           </TutorialRule>
         </UsageSection>
 

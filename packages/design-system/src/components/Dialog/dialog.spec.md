@@ -147,12 +147,12 @@ Ant Design(不宣告高度,超出時由外層 `-wrap` 的 `overflow: 'auto'` 捲
 
 | 檔 | 寬(也是上限) | 內容寬 md / lg 密度【AI 推導】 | 放什麼 |
 |---|---|---|---|
-| `sm` | 400 | 368 / 352 | **只有一件事**:一兩句話(確認、刪除確認、告知、離開不儲存),或一個控制項(改名輸入框、一個選單)。一份勾選清單也算一個控制項【AI 推導 2026-11-15,依「一個選單」判讀;成品頁核准的表上沒有這一項】 |
-| `md` ★ 預設 | 480 | 448 / 432 | **幾件事疊成一欄**:多欄位表單(裡面帶一張簡單的小表格也算)、說明加欄位、成員清單。不確定時用它 |
-| `lg` | 640 | 608 / 592 | **有一件東西本身就寬**:整張資料表、拖放上傳區、圖片預覽。只有文字時不用 |
-| `xl` | 960 | 928 / 912 | **兩欄並排**(主內容 + 資訊欄,或左分類導覽 + 右內容的設定類;組合都照 `../../patterns/overlay-surface/overlay-surface.spec.md`「兩欄 dialog 組合」),或 lg 放不下的表格。這是**建議上限** |
+| `sm` | 400 | 366 / 350 | **只有一件事**:一兩句話(確認、刪除確認、告知、離開不儲存),或一個控制項(改名輸入框、一個選單)。一份勾選清單也算一個控制項【AI 推導 2026-11-15,依「一個選單」判讀;成品頁核准的表上沒有這一項】 |
+| `md` ★ 預設 | 480 | 446 / 430 | **幾件事疊成一欄**:多欄位表單(裡面帶一張簡單的小表格也算)、說明加欄位、成員清單。不確定時用它 |
+| `lg` | 640 | 606 / 590 | **有一件東西本身就寬**:整張資料表、拖放上傳區、圖片預覽。只有文字時不用 |
+| `xl` | 960 | 926 / 910 | **兩欄並排**(主內容 + 資訊欄,或左分類導覽 + 右內容的設定類;組合都照 `../../patterns/overlay-surface/overlay-surface.spec.md`「兩欄 dialog 組合」),或 lg 放不下的表格。這是**建議上限** |
 
-寬度不隨密度變;內距隨密度變(本檔「Density」:md 16 / lg 24),所以內容寬列兩組。
+寬度不隨密度變;內距隨密度變(本檔「Density」:md 16 / lg 24),所以內容寬列兩組(寬 − 左右內距 − 對話框左右框線共 2px)。
 
 **選檔規則**:一件 → `sm`;多件疊成一欄 → `md`;有一件很寬 → `lg`;兩欄 → `xl`。**內容不得橫向捲動,放不下往上一檔**。
 - 確認框沒有獨立元件,走 `width="sm"`;確認文字超過兩句或帶欄位時升 `md`。
@@ -243,9 +243,20 @@ Header 級操作(記錄 prev / next 導覽、header 級溢出選單 ⋮ 等「�
 - 為了一件事打開的(建立、新增、編輯一筆、確認)→ 做完就關,另一顆是「取消」。
 - 留著接著改的(分頁或左導覽設定的某一頁、並排面板、右側面板、頁面)→ 不關、Toast 回報,另一顆是「還原」;沒改過時「儲存」「還原」都停用。
 - 「還原」= 回到上次儲存的值,不是回到產品的預設值【AI 推導】。
-- **沒有頁尾的設定對話框**,關閉靠標題列的 × 與 Esc(點外面同)。還有沒存的修改 → 先問(「何時用」的「離開不儲存」);並排面板關掉或換一筆時也先問;切到別頁不問,改到一半的值要留著【AI 推導】。有頁尾、做完就關的要不要問,還沒定(BL-975)。
+- **沒有頁尾的設定對話框**,關閉靠標題列的 × 與 Esc(點外面同)。
+
+**還沒存就關**(對話框、側滑面板、並排面板同一條,新增與編輯同一條;其他規格指過來)—— **表單改過還沒存 → 先問;沒改過 → 直接關**:
+- 算「關」的:標題列的 ×、Esc、點外面、關掉並排面板或換一筆。問法 = 疊一層 `sm` 確認框(「何時用」的「離開不儲存」):標題「要放棄未儲存的修改?」,內文寫哪一筆、會遺失什麼,按鈕「取消」與「不儲存並關閉」;按「取消」回到原處,填的都還在。
+- **要問的**:兩個以上的欄位,或一大段要打的字(多行文字、一整份名單)—— 重填很費事。
+- **不問**【AI 推導】:
+  - 整個對話框只有一個短的控制項(「寬度檔位」的「一個控制項」:改一個名稱、填一個 Email、選一個位置、勾一份清單)→ 直接關 = 放棄這次,重做一次很快。例:展示「長內容」的「選擇標籤」、AgentPanel 的改名、DataTable 的「移動列」;同 `../DatePicker/date-picker.spec.md` 要確認時的關法。
+  - 按「取消」(使用者自己選了放棄)、存成功後自動關、切到同一個對話框的別頁(改到一半的值要留著)。
+- 「改過」= 現在的值跟打開時不同;改回原樣就不算,打開時產品先帶進去的值也不算。
+- Esc 照舊先還原游標所在那一欄(「A11y 預設」Esc 關閉);還原後別的欄位還有修改,下一次 Esc 才會問。
+- DS 不代管:有沒有改過只有產品知道,在 `onOpenChange(false)` 那一刻判。表單接 `useFormValidation` 的看 `isDirty`。「取消」寫成直接關的一般按鈕,不包 `DialogClose` / `SheetClose` —— 包了會走同一個 `onOpenChange`,分不出來。範例:展示「表單」、Sheet 展示「編輯成員詳情」。
 
 **依據**:
+- 還沒存就關先問【AI 推導:把「離開不儲存」要確認這一條,用到每一種還沒存就關】。世界級:Apple「If people have unsaved changes in the sheet when they begin swiping to dismiss it, use an action sheet to let them confirm their action.」(<https://developer.apple.com/design/human-interface-guidelines/sheets>);Cloudscape「The confirmation modal should be launched irrespective of the size or severity of changes on the page」,沒改過不問(<https://cloudscape.design/patterns/general/unsaved-changes/>)。按「取消」與只有一個短控制項的取直接關:Primer SelectPanel「The secondary action button (Cancel), or the x button, closes the panel without applying changes.」(<https://primer.style/product/components/select-panel/guidelines/>)、Material 選一個值再按確認的對話框「If the user confirms a choice, it’s carried out. Otherwise, the user can dismiss the dialog.」(<https://m2.material.io/components/dialogs>);「一個短控制項」這條線是把這兩家的挑選推到短的輸入框;Cloudscape 相反,不分改動大小、表單按「取消」也問(同上一則網址)。
 - 整個區塊放頁尾、短的可以拿掉:user 2026-12-24 逐字「如果是整個區塊的 submit/reset 等按鈕還是預設放在 footer,但消費者還是可以合理地調整是否改成拿掉 footer 緊跟在表單內容之後，例如表單內容非常短的時候」。
 - 只管某一頁的接在下方:同日逐字「應該是在form下方緊接著 Submit/reset 按鈕吧？然後每個 tab 看是即時存還是要多按按鈕才存，如果即時存就不會有submit/reset」「這種tabs型的設定對話框不應該直接關閉吧？因為使用者可能還有其他的事情要做？」(問句,讀成照這樣做)。「管整個還是管一部分」這個判準由這兩則合起來推【AI 推導】。附兩種放法的圖問過,同日逐字「「儲存／還原」就照甲(接在欄位下方)嗎?照你建議」(前半是 AI 擬的題目)。
 - 世界級,同一條線:Carbon「The primary button will be left-aligned and positioned to the left of the secondary/tertiary button on in-page forms」、「The primary button will be right-aligned and appear to the right of the secondary/tertiary button within progressive forms, wizards, and forms in structured containers like dialog windows or side panels.」(<https://carbondesignsystem.com/patterns/forms-pattern/>);Primer「Default to placing the submit button at the bottom left of the form.」「If the save button is used in a dialog, place the button at the bottom right of the dialog.」(<https://primer.style/product/ui-patterns/saving/>)。
@@ -273,7 +284,9 @@ Header 級操作(記錄 prev / next 導覽、header 級溢出選單 ⋮ 等「�
 | `prefers-reduced-motion` | 依 `../../tokens/motion/motion.spec.md`「何時播 —— 只在 `motion-safe:` 底下宣告動畫」;實作:surfaceMotion 同一份 | — |
 | 開著換寬(`width` 換檔或換數字,2026-11-29) | 外框從舊寬滑到新寬,中心不動、左右同時長 / 收;打開那一下不過渡(不會從 0 寬長出來);高度不動畫(`fill` 本來就固定,`hug` 直接換)【AI 推導:打開那一下與高度兩項】;減少動態下直接換 | `--motion-duration-surface` 250ms / `--motion-easing-standard`,經 `overlay-motion.ts` 的 `surfaceResizeMotion`,產品只改 `width`。user 原話、選項原文、世界級與效能實測住 `../../tokens/motion/motion.spec.md`「在畫面上變化」;範例 = 展示「標頭內含分頁:專案設定」切「一般」/「成員」;閘 `scripts/tools/open-close-motion-invariant.mjs` W1 / W1b / W2 / W3 |
 
-**為何不用 slide(置中位移)**:置中靠 `-translate-x-1/2 -translate-y-1/2`,Tailwind v4 把它寫進獨立的 `translate` 屬性(<https://tailwindcss.com/docs/translate>),不再被 keyframe 的 `transform` 蓋掉;再掛 shadcn v3 那組 `slide-in-from-left-1/2 slide-in-from-top-[48%]`,兩個位移相加 → 第一幀中心偏左 w/2、上 0.48h,看起來從左上角飛進來。shadcn v4 也已拿掉那兩組 class([dialog.tsx](https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/dialog.tsx),下表第一列)。
+**置中用外距(`inset-0 m-auto h-fit`),不用 `translate: -50%`**【AI 推導 2026-12-27,BL-359】:位移不對齊像素。對話框的高是奇數、或瀏覽器縮放 90 / 110 / 125% 時,整個對話框會落在半個像素,標頭底線、欄內標頭底線、頁尾的線與字都糊成兩個淡的像素,看起來比別的線粗(0.1.0-beta.167 也是)。外距走排版,瀏覽器會對齊。產品要讓它靠上時寫 `mt-* mb-auto`、**同時給 `maxHeight`**,不寫 `top-* translate-y-0`:高度上限是照置中算的,只往下推、不改上限,內容一長頁尾就掉出視窗。上限 = 視窗高 − 往下推的那一段 − 下方 48,例:`className="mt-32 mb-auto" maxHeight="calc(100svh - 8rem - var(--layout-space-viewport-inset))"`(BL-1450);要貼內容的高用 `height="hug"`,不自己寫 `h-auto`(外距置中時會撐到最高)。
+
+**為何不用 slide(置中位移)**:shadcn v3 那組 `slide-in-from-left-1/2 slide-in-from-top-[48%]` 是在 keyframe 裡重寫 `translate: -50%` 的置中;這裡沒有那個位移,掛上去第一幀中心就偏左 w/2、上 0.48h,看起來從左上角飛進來。shadcn v4 也已拿掉那兩組 class([dialog.tsx](https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/dialog.tsx),下表第一列)。
 
 **世界級對照(2026-09-09 逐一開原始碼)**:
 
@@ -288,7 +301,7 @@ Header 級操作(記錄 prev / next 導覽、header 級溢出選單 ⋮ 等「�
 
 上表前四家都從中心淡入、不滑入(第四家只淡入、不縮放);只有第五家帶 50px 下落,屬 expressive 風格,與本 DS 企業級中性沉穩(`--motion-easing-enter` 是標準減速曲線,見 `tokens/motion/motion.spec.md`)不合,不採。
 
-**閘**:`scripts/gates/browser/dialog-coexistence-invariant.mjs`「進場第一幀」段 —— (S) 靜態禁 DS-wide 任何檔案同時出現 `slide-in-from-left-1/2` 類置中位移 class 與 `-translate-x-1/2` 置中;(M) 瀏覽器把進場動畫凍在 t=0(WAAPI seek)量 `[role=dialog]` 中心相對視窗中心偏移必 ≤ 1px;對照組把兩組 slide class 加回去必須紅。
+**閘**:`scripts/gates/browser/dialog-coexistence-invariant.mjs`「進場第一幀」段 —— (S) 靜態禁 DS-wide 任何檔案同時出現 `slide-in-from-left-1/2` 類置中位移 class 與 `-translate-x-1/2` 置中;(M) 瀏覽器把進場動畫凍在 t=0(WAAPI seek)量 `[role=dialog]` 中心相對視窗中心偏移必 ≤ 1px;對照組把兩組 slide class 加回去必須紅。同一支的「線只有一個像素」段:縮放 90–175% × 高 500 / 501px,對話框標頭、欄內標頭、頁尾的線都剛好一個裝置像素;對照組把置中改回 `translate: -50%` 必須紅。
 
 ## 狀態處理的職責邊界
 
@@ -314,7 +327,7 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 - **這裡跟別家不同**,照實寫:Carbon「One modal should never trigger another modal.」(<https://carbondesignsystem.com/patterns/dialog-pattern/>)、Atlassian「Don't use dialogs to trigger other dialogs, as this is inaccessible and confusing.」(<https://atlassian.design/components/modal-dialog/usage>)都建議不要疊。
 - **建議:好幾步的流程在同一個對話框裡換步驟**,不要一步開一層 —— 使用者會看不出自己在第幾步。這講的是流程怎麼排,不是層數限制。
 - 每一層照「寬度檔位」選自己的寬,不因為疊著就換檔(確認框照樣 `sm`)【AI 推導】。
-- **DS 保證**(每一層都一樣,產品不用寫):Esc 與點外面只關最上面那一層;關掉後焦點回到下一層裡打開它的那一顆;每一層各有自己的遮罩,底下的層點不到、讀屏也讀不到;整頁直到最後一層關掉才恢復捲動。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` 疊三層走一遍。
+- **DS 保證**(每一層都一樣,產品不用寫):Esc 與點外面只關最上面那一層;關掉後焦點回到下一層裡打開它的那一顆;每一層各有自己的遮罩,底下的層變暗、點不到、讀屏也讀不到(並存疊並存也一樣【AI 推導 2026-12-28】:壓在常駐區上面的部分也一起暗,疊幾個都只暗一次,只有常駐區留著,見「並存」);整頁直到最後一層關掉才恢復捲動。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` 疊三層走一遍;並存疊並存是 O-stack-*。
 
 ---
 
@@ -322,19 +335,24 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 
 有自己 URL 的內容開著時,指定的常駐區域(代理面板、評論側欄)要**仍然可用**;它對宿主其餘部分仍然是 modal。沒有自己 URL 的對話框(確認框)不傳 `persistentElements`,維持一般 modal、蓋在常駐區域之上。由來:代理原則 v14 條 A / B(`governance/planning/2026-09-06-agent-principles-v14.md`)。
 
-- **怎麼開**:`<Dialog persistentElements={() => [panelEl]}>`。Root 自動走 Radix `modal={false}`(否則 Radix 的 `hideOthers` 會把常駐區域一起關掉),DS 再把其餘一切設成 `inert`(`lib/overlay-coexistence.ts` `inertOutside`)。頁面上不屬於任何控件的播報區 `[aria-live]`(Toast 區、DS 播報)保留、照常念;控件裡的播報區跟著被擋住的控件一起 inert。
-- **遮罩**:Radix 在非模態不畫 Overlay,DS 自己畫 `CoexistenceMask`(`fixed inset-0`),在每個常駐節點的位置挖洞;洞裡沒有遮罩像素也沒有命中區,常駐區域照常可見可點;洞外點下去是「外部點擊」→ 關閉(modal 語意)。洞的座標以遮罩自己的盒子為原點(遮罩可能被傳送進帶 transform 的畫布)。
+- **怎麼開**:`<Dialog persistentElements={() => [panelEl]}>`。Root 自動走 Radix `modal={false}`(否則 Radix 的 `hideOthers` 會把常駐區域一起關掉),DS 再把其餘一切設成 `inert`(`lib/overlay-coexistence.ts` `inertOutside`)。寫成行內函式就好,不用自己固定參照。比它晚打開的浮層(確認框、下拉、側板)不管掛在哪裡都照常能用:整頁的外框、`portalContainer`、`body` 都一樣;產品自己掛的小層也是,只要不佔版面(`fixed`、`absolute`)或掛在 `body`。開著時頁面換了一塊(換頁、上面多一條橫幅),新的那一塊佔版面,跟著停用【AI 推導 2026-12-28】。頁面上不屬於任何控件的播報區 `[aria-live]`(Toast 區、DS 播報)保留、照常念;控件裡的播報區跟著被擋住的控件一起 inert。
+- **底下已經有照一般開著的對話框、側板或檢視器時**(例:編輯訂單的側板上面再開有自己網址的客戶資料):這一次照一般對話框開 —— 掛在 `body`、`z-50`、同一種遮罩、只關它自己,`portalContainer`、`maskContainer` 不看【AI 推導 2026-12-28】。常駐區這時已經被底下那個擋住,沒有東西可以並存;照並存的層級開會整個被蓋住。有自己網址的對話框寫在頁面層,不要寫在小面板(`Popover`、`HoverCard`、`DropdownMenu`)裡:小面板一關、頁面重新整理,它就不在了;寫在裡面時並不並存、點常駐區會不會一起關,都不保證【AI 推導 2026-12-29】。看的是打開的那一刻,之後不改判【AI 推導 2026-12-29】:開著之後上面再疊確認框、打開的同一下就跳出來的(「還原上次的草稿?」)、底下那個先關掉都一樣,常駐區等它關掉才能用;中途換成並存,內容要整個重掛,打到一半的字會不見。一進頁面就好幾層都開著(例如重新整理),跟照頁面上寫的順序一個一個打開相同【AI 推導 2026-12-29】。同一下把底下那個關掉、換這一個打開,照舊並存。`FileViewer` 同一條。做法 `lib/overlay-coexistence.ts` `useCoexistOpen`、先後的名單 `lib/overlay-order.ts`;`persistentElements` 只傳給 `DialogContent`、外層自己寫 `modal={false}` 的也一樣,但內容在畫出來之前會多掛一次,所以傳在 `Dialog`(Root)。
+- **底下已經有並存的對話框或檢視器,這一個也傳了 `persistentElements` 時**(例:客戶資料上面再開一張附件):照樣並存 —— 常駐區不變暗、照樣能用;下面那個變暗、點不到、讀屏也讀不到,壓在常駐區上面的部分也一樣;關掉上面這個就回到下面那個【AI 推導 2026-12-28】。底下那個掛在 `body` 時,這一次也掛 `body`,`portalContainer` 不看【AI 推導 2026-12-28】—— 那個容器在頁面裡,已經被底下那個蓋住、停用;兩個都傳了同一個 `portalContainer` 的照舊放在裡面。上面這個沒傳 `persistentElements` → 一般對話框,蓋住常駐區。
+- **`persistentElements` 要一直傳**,AI 面板收著時也傳(回空陣列,或回一個一直都在的容器,`useAppShell().coexistence.persistentElements` 就是):打到一半才打開或收掉面板,字都留著,打開的面板馬上能用。不要寫成「面板開著才傳」:並不並存在打開那一刻定下來,沒傳就打開的,中途才傳 → 字留著,但常駐區要等下次打開才能用;傳了又變成沒傳 → 字留著,當作沒有東西要保留【AI 推導 2026-12-28】。
+- **遮罩**:Radix 在非模態不畫 Overlay,DS 自己畫 `CoexistenceMask`(`fixed inset-0`),在每個常駐節點的位置挖洞;洞裡沒有遮罩像素也沒有命中區,常駐區域照常可見可點;洞外點下去是「外部點擊」→ 關閉(modal 語意),所以遮罩自己不設 `inert`:設了會穿過它按到頁面,沒關的那一下焦點就掉到頁面。洞的座標以遮罩自己的盒子為原點(遮罩可能被傳送進帶 transform 的畫布)。
   - **洞只挖給「點得到或畫得出來」的盒子**:常駐節點底下 `display:contents` 的殼與 `pointer-events:none` 的定位圖層不算,往下找子節點;`<svg>` / `<img>` / `<canvas>` / `<video>` 即使 pointer-events:none 也算。否則與舞台等大的裁切圖層會被當成洞,整張遮罩被挖空(user 2026-09-09 問為何關閉 agent 之後,原本 dialog 該有的遮罩就消失了)。
   - **遮罩不得用 clip-path 挖洞**(2026-12-09,BL-215):洞用 `mask-image` 畫(圓洞一層放射漸層;圓角矩形、膠囊、直角的洞拼成多層 mask),命中區由遮罩裡一張不畫像素的 `<svg>` 接(外框與所有洞連成一筆畫的 evenodd path;遮罩本身不接指標),兩者都由 `../../lib/overlay-mask-geometry.ts` `maskShape` 算。為什麼:下游 owner 的 Chrome 156 在並存定位框裡把每一種 clip-path 挖洞都畫成全暗(user 原話逐字「a,b,c,d,e,x都是暗的」,X 是「沒有洞」的對照格),DS 的無頭 Chromium 卻畫對、量不到 —— 改這裡的畫法要以實機讀回驗收。閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS8、`scripts/tests/test-overlay-mask-geometry.mjs`(判定 `scripts/lib/clip-path-shape.mjs`)。
-- **層級**:並存遮罩 `z-30` < 並存 modal 內容 `z-40` < AI agent 浮層遮罩 `z-[42]` < AI agent 浮層 `z-[45]` < 一般 modal `z-50`(全 DS 層級表的一段;整張表與 user 原話的唯一住所 `../../tokens/elevation/elevation.spec.md`「疊放順序」)。對並存 modal 的兩個結果:
+- **層級**:並存遮罩 `z-30`(並存疊並存時,上面那張在 `z-40`、排在下面那個內容之後)< 並存 modal 內容 `z-40` < AI agent 浮層遮罩 `z-[42]` < AI agent 浮層 `z-[45]` < 一般 modal `z-50`(全 DS 層級表的一段;整張表與 user 原話的唯一住所 `../../tokens/elevation/elevation.spec.md`「疊放順序」)。對並存 modal 的兩個結果:
   - AI agent 浮層開著時,它自己的遮罩蓋住面板以外的一切,**含並存 modal**:modal 變暗、被抑制(`inert`),點在上面 = 點到代理遮罩 → 只關 AI agent,modal 留著、完整露出可操作。浮層左側留白處因此疊了兩張遮罩、暗兩次(刻意:那一帶既在 modal 外、也在面板外)。
   - 反過來,一般 modal(`z-50`)開著時視窗變窄、AI agent 變成浮層:modal 畫在浮層上面、不是被蓋住的宿主,照樣可操作(AI 推導;規則住 `../AgentPanel/agent-panel.spec.md`「疊在浮層上面的不是宿主」)。
 - **框外事件的守衛**(`lib/overlay-coexistence.ts` `createPersistentGuard`,Dialog 與 FileViewer 共用):非模態會把「指標按在框外 / 焦點跑到框外」當關閉訊號,並存時三種目標**不算框外**:
   1. 常駐節點子樹(含 AI agent 浮層的遮罩,連它蓋在 App Bar 上的那一段),否則把焦點移進代理面板就會把對話框關掉。焦點在常駐區域內時的 Esc 也不關對話框,留給那一區的控件;焦點回到這一層再按才關(`lib/overlay-escape.ts` `withOverlayEscape` 的第三個參數,FileViewer 同一條)。AI agent 的入口鈕除外:面板收起後焦點在它上面,按了照舊關這一層。
-  2. 常駐區**自己開出來的浮層**(入口鈕右鍵選單、面板裡的 Select / Popover;portal 到 body,用觸發器的 `aria-controls` / `aria-owns` 認回來),**含它關閉中的階段**(關閉中仍會收到一次焦點,認過的浮層 id 要記住)。
-  3. 疊在上面的另一個 dialog;**裝著它的外層 dialog 不算**(外層是宿主,點宿主空白照關)。
+  2. 常駐區**自己開出來的浮層**(入口鈕右鍵選單、面板裡的 Select / Popover;portal 到 body,問同一份開著的浮層名單 `lib/overlay-order.ts`),**含它關閉中的階段**(關閉中仍會收到一次焦點;收起動畫播完才離開名單)。打開這個對話框的那一顆就在常駐區裡時,對話框自己不算:在它裡面按 `Esc` 照樣關。
+  3. 疊在上面的另一個 dialog;**裝著它的外層 dialog 不算**(外層是宿主,點宿主空白照關)。上面那一層的遮罩也算它的 → 按遮罩只關上面那一層(本檔「疊層」)。
 
-  三條都以「**按下當時**」的目標判斷:觸控延到 click 才判框外,那時點下去的東西可能已被卸載,所以用 pointerdown 捕獲階段記下的傳遞路徑(`composedPath()`)判;焦點事件沒有按下,照此刻的祖先鏈判。
+  產品自己掛了 `onPointerDownOutside` / `onFocusOutside` / `onInteractOutside`(例:改過才擋關閉)→ 兩個都跑,產品的先;常駐區照樣不算框外【AI 推導 2026-12-28】。
+
+  三條都以「**按下當時**」的目標判斷:觸控與滑鼠左鍵都延到 click 才判框外,那時點下去的東西可能已被卸載,所以用 pointerdown 捕獲階段記下的傳遞路徑(`composedPath()`)與那一刻的常駐節點判 —— 常駐節點本身被換掉(入口鈕按下去變成面板)也不算框外;焦點事件沒有按下,照此刻的祖先鏈判。
 - **捲動**:並存時**舞台鎖捲動**(它對宿主其餘部分仍然是 modal),**常駐區自己的捲動照常**。(2026-09-29 定,待辦總帳 OE13;user 原話「第二題照你建議」—— 建議由 AI 提出、user 採納)
   - 機制 = Radix 同款 `RemoveScroll shards`:Content 是鎖的根、常駐節點是 shards(只擋它捲到底之後的溢出),其餘一切的 wheel / touchmove 被擋;疊上一般 modal 時由它的鎖接手。DS 要自己掛,是因為 Radix 只在 modal 分支鎖([dialog.tsx](https://github.com/radix-ui/primitives/blob/main/packages/react/dialog/src/dialog.tsx)),並存走 `modal={false}`;`react-remove-scroll` 因此是 DS 直接相依(exact `2.7.2`,與 Radix 相依同版)。
   - body 有捲軸才拿掉並補寬(`removeScrollBar` 保留預設),並排佈局開關對話框時常駐側欄不位移。
@@ -399,23 +417,37 @@ Radix Dialog 自動處理：
 - **說明綁定(DS 補的)**:有 `<DialogDescription>` 時 `aria-describedby` 指向它;**沒有說明(只有標題的對話框,DS 允許)時不寫 `aria-describedby`** —— Radix 不論有沒有都寫,會指向不存在的元素。consumer 不必傳 `aria-describedby={undefined}`;自己指定的以自己的為準。機制 `../../lib/overlay-description.ts`(Sheet 同一支、FileViewer 沒有說明元件直接不寫);閘 `scripts/gates/browser/overlay-story-contract-invariant.mjs` R7。
 - **Focus trap**：焦點鎖在 Dialog 內，Tab 循環不逃出
 - **開啟落點**(`../../lib/focus-after-trigger.ts` `firstOpenFocusTarget`,Sheet / Popover 同一支):打開時焦點依序落在 ——
-  1. **body**(`DialogBody`,或自己組兩欄時帶 `data-dialog-body` 的那一區)裡第一個可用的控件:輸入框、文字框、下拉(DS 的 Select / Combobox / DatePicker / TimePicker 落在觸發欄位)、按鈕、沒有搜尋框的 Command 清單(`../Command/command.spec.md`「A11y 預設」)。**單選 / 分段 / 分頁(RadioGroup / SegmentedControl / Tabs)整組算一個控件**,落在它的停靠項:選中的那一項,沒有選中的落第一個可用項(SegmentedControl 不准沒有選中項,`../SegmentedControl/segmented-control.spec.md`,這句只是保底) —— 跟用 Tab 走進群組落的那一項相同(W3C APG 單選群組「If a radio button is checked, focus is set on the checked button.」「If none of the radio buttons are checked, focus is set on the first radio button in the group.」(<https://www.w3.org/WAI/ARIA/apg/patterns/radio/>)、分頁「When focus moves into the tab list, places focus on the active `tab` element.」(<https://www.w3.org/WAI/ARIA/apg/patterns/tabs/>),2026-12-05 讀)。
-  2. body 沒有 → **頁尾**(`DialogFooter`)第一顆可用的按鈕。一般確認框的第一顆是「取消」,焦點因此落在最不具破壞性的動作 —— W3C APG:「If a dialog contains the final step in a process that is not easily reversible, such as deleting data … it may be advisable to set focus on the least destructive action, especially if undoing the action is difficult or impossible.」(<https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/>,2026-11-27 讀)。
-  3. 兩處都沒有 → **對話框外框本身**(不畫焦點框,理由見「開啟落點退回殼時不畫框」)。
+  1. **body**(`DialogBody`,或自己組兩欄時帶 `data-dialog-body` 的那一區)裡**第一個可以填的欄位**,而且打開當下不用捲就看得到(露出一半以上):輸入框、文字框、下拉(DS 的 Select / Combobox / DatePicker / TimePicker 落在觸發欄位)、單選、勾選、開關、滑桿、評分、上傳拖放區,還在檢視樣子的就地編輯與連結欄,以及放在 `Field` 裡的其他控件(例:分段按鈕)。前面先有一顆按鈕或一排分頁也一樣停在欄位 —— 停在按鈕上,打開後直接打字進不去。**這一欄是開關、勾選框或標籤鈕(Chip)時不越過前面的按鈕、分頁**(例:左欄分類、右欄一列列開關的設定):它本來就不能打字,越過前面的按鈕沒有好處。唯讀的、表格的列(列首選取框、格子)不算;**只是換看法的也不算**:分頁列的「每頁筆數」、工具列(`Toolbar`)的按鈕與下拉、沒放在 `Field` 裡的分段按鈕(例:「下載圖片」後面的「長條 / 折線」)【可以填的優先:依 user 2026-12-27 的方向;欄位名單、「不用捲就看得到」、開關那一類不越過 AI 推導,BL-1450】。
+  2. body 沒有這種欄位 → body 裡第一個可用的控件:按鈕、分頁、開關、勾選框、標籤鈕、沒有搜尋框的 Command 清單(`../Command/command.spec.md`「A11y 預設」)、唯讀或要捲才看得到的欄位。**單選 / 分段 / 分頁(RadioGroup / SegmentedControl / Tabs)整組算一個控件**,落在它的停靠項:選中的那一項,沒有選中的落第一個可用項(SegmentedControl 不准沒有選中項,`../SegmentedControl/segmented-control.spec.md`,這句只是保底) —— 跟用 Tab 走進群組落的那一項相同(W3C APG 單選群組「If a radio button is checked, focus is set on the checked button.」「If none of the radio buttons are checked, focus is set on the first radio button in the group.」(<https://www.w3.org/WAI/ARIA/apg/patterns/radio/>)、分頁「When focus moves into the tab list, places focus on the active `tab` element.」(<https://www.w3.org/WAI/ARIA/apg/patterns/tabs/>),2026-12-05 讀)。
+  3. body 沒有 → **頁尾**(`DialogFooter`)第一顆可用的按鈕。一般確認框的第一顆是「取消」,焦點因此落在最不具破壞性的動作 —— W3C APG:「If a dialog contains the final step in a process that is not easily reversible, such as deleting data … it may be advisable to set focus on the least destructive action, especially if undoing the action is difficult or impossible.」(<https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/>,2026-11-27 讀)。
+  4. 都沒有 → body 的說明圖示 ⓘ【AI 推導 2026-12-27,BL-1450】,再沒有 → **對話框外框本身**(不畫焦點框,理由見「開啟落點退回殼時不畫框」)。
   - **不算控件**:標題列的 ×(`data-dismiss`)、停用的(`disabled` / `aria-disabled="true"`;清單 = 沒有一列可選)、不在 Tab 路上的(`tabindex="-1"`、隱藏、在 `aria-hidden` 裡,例:Select 給表單提交用的鏡像輸入框)。
-  - **兩邊都不可逆的決策框**(例:核准 / 拒絕)哪一顆比較安全只有產品知道 → 產品在 `DialogContent` 的 `onOpenAutoFocus` 裡 `e.preventDefault()` 再自己 focus 要的那一顆(consumer 的先跑、擋了預設 DS 就不接)。依據:user 2026-11-27 回 H 批決策卡 H18,逐字「照你建議」;建議 = 選項 A「維持落在頁尾第一顆,並寫進規格;像核准 / 拒絕這種兩邊都不可逆的框,由產品自己指定焦點(DS 已經能指定)。」(選項文字由 AI 擬、user 選定)
-  - 閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-open-landing、F-open-landing-roving。
+  - **說明圖示 ⓘ 不算控件**(InfoTooltip,例:第一欄標籤的 `info`、確認句後面那一顆):落在 ⓘ 上打字進不了輸入框,用鍵盤打開時提示還會自己跳出來、要按兩次 Esc 才關得掉;body 與頁尾都沒有別的可停才落在它身上【AI 推導 2026-12-27,BL-1450】。
+  - **停在有提示的圖示鈕時不叫出提示**(規則 `../Tooltip/tooltip.spec.md`「A11y 預設」)。
+  - **產品要停在別的地方**(例:第一欄已經帶好值、最常先填的是第二欄)【AI 推導 2026-12-27,BL-1450】—— Dialog、Sheet、Popover 都一樣,指定的那一個勝出,關閉後焦點照樣還給開啟者:
+    - 那一欄收得到 `autoFocus` 的(`Input`、`Textarea`、`NumberInput`、`LinkInput`、`Checkbox`、`Switch`、`Button`)→ 直接在那一欄寫 `autoFocus`。
+    - 其他的(下拉、人員、日期、時間欄位沒有這個參數;說明圖示;要看情況才知道停哪)→ 在 Content 的 `onOpenAutoFocus` 裡 `e.preventDefault()`,再自己 focus 要的那一個;沒有 `preventDefault()` 就照預設。
+    - **兩邊都不可逆的決策框**(例:核准 / 拒絕)哪一顆比較安全只有產品知道 → 一定要指定。依據:user 2026-11-27 回 H 批決策卡 H18,逐字「照你建議」;建議 = 選項 A「維持落在頁尾第一顆,並寫進規格;像核准 / 拒絕這種兩邊都不可逆的框,由產品自己指定焦點(DS 已經能指定)。」(選項文字由 AI 擬、user 選定)
+  - 閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-open-landing、F-open-landing-field-first、F-open-landing-fields、F-open-landing-quiet、F-open-landing-info-only、F-open-landing-own、F-open-landing-roving。
 - **開啟落點退回殼時不畫框**:外框本身不可操作,照 `ds-canonical/references/focus-canonical.md`「E. 浮層程式落點」**不畫焦點框**(`outline-none` + `@focus-suppress E`;同族 Popover / HoverCard / Sheet)。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-shell-ring。
 - **確認框的後果句要綁成說明**:確認 / 危險操作框的後果句(例「刪除後無法復原」)寫在 body、不是 `DialogDescription` 時,給那一句一個 `id`、`DialogContent` 傳 `aria-describedby` 指向它 —— 讀屏開啟時連同標題一起念出後果,畫面不變(Radix 誤報缺說明的警告由 DS 消掉)。只綁那一句短的;body 是清單、表格或好幾段時不綁(W3C APG 對話框「Optionally, the aria-describedby property is set on the element with the dialog role」,同一條接著說這幾種要省略,<https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/>)。範例:展示「危險操作」、AgentPanel 刪除對話框(`../AgentPanel/agent-panel.tsx`)。閘 `scripts/gates/browser/overlay-story-contract-invariant.mjs` R7。
 - **Esc 關閉**：**一次只少一層,而焦點所在的控件自己那一層也算一層**(規則與出處 `ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」):對話框裡改過的欄位(接 `useFormValidation`)/ 就地編輯中 / 表格的格游標 / 拖曳中 → 第一下 Esc 由控件撤銷,對話框不關,第二下才關;乾淨的控件按 Esc 直接關〔UD-U1021-28〕。**輸入法組字中的 Esc 不關**(那一下是在取消選字)。控件收下的那一下,consumer 的 `onEscapeKeyDown` 不會被呼叫(`../../lib/overlay-escape.ts` `withOverlayEscape`)。
 - **Focus return**：關閉的那一刻(不等 250ms 收起動畫;時機、以及開啟它的那一顆停用或不見了時給誰,規則住 `ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」)焦點返回開啟它的元素,同時撤掉這次開啟加在頁面上的 `aria-hidden`、把淡出中的對話框設成 `inert`。DS 預設就做(`../../lib/overlay-focus-return.ts`,FileViewer 同一支),consumer 不必自己記:
-  - 有 `DialogTrigger` → 還給它;**受控 `open`、沒有 `DialogTrigger`**(普通按鈕 / 列上動作 / 快捷鍵開的)→ 還給開啟那一刻記下的開啟者。一般 modal 按遮罩收起也還;並存(`persistentElements`)時按外面收起不還(不搶焦點)。
+  - 有 `DialogTrigger` → 還給它;**受控 `open`、沒有 `DialogTrigger`**(普通按鈕 / 列上動作 / 快捷鍵開的)→ 還給開啟那一刻記下的開啟者。一般 modal 按遮罩收起也還;並存(`persistentElements`)時按外面收起不還(不搶焦點),只有打開它的那一顆在另一個還開著的對話框或小面板裡時才還(本檔「疊層」)【AI 推導 2026-12-28】。
   - 開啟者住在一個會跟著關掉的選單 / 浮層裡(列上的 ⋯ 選單項開了對話框)→ 還給那個選單的觸發鈕(W3C dialog 關閉後焦點「回到打開它的那個元素,或在它消失時合理的替代」,<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/dialog-modal/dialog-modal-pattern.html#L96-L101>)。
   - **從疊在上面的確認框關掉整個對話框**(例:按 × 問「要放棄未儲存的修改?」→「不儲存並關閉」)→ 回這個對話框的開啟者,同直接按 × 關的去處。寫法:確認框在自己的 `onCloseAutoFocus` 先 `preventDefault()` 再把對話框關掉(Sheet 同)。
   - 要送去別處 → 在 `onCloseAutoFocus` 先 `preventDefault()` 再自己 focus。
   - 並存(`persistentElements`)仍在內容卸載時才還:宿主的 inert 綁在卸載。
   - 閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-menu-fileviewer、F-confirm-close-parent。
 - **Overlay click**：點擊 overlay 關閉（可透過 `onPointerDownOutside` 阻止）
+  - **按在遮罩上,當成按在對話框自己的空白處**(Sheet、並存、AI 面板浮層的遮罩同一條;FileViewer 本體鋪滿視窗,只有並存時遮罩的外段按得到):按下時離開正在填的那一格、焦點到對話框外框,放開才問要不要關。沒關的(右鍵、產品擋住)焦點因此還在對話框裡,不掉到頁面。先問「要放棄修改?」再留下來 → 回到正在填的那一格,接著打【AI 推導 2026-12-28,同本節「回到打開它的那個元素」:問之前握著焦點的是那一格,外框只是過場】;按 Esc 問的一樣回那一格,按關閉鈕問的回關閉鈕。
+  - **連點的後半段不算點外面**(Sheet、FileViewer、並存同一條):雙擊打開對話框的東西(行事曆的一天、一顆按鈕、一個選單項)時,第二下落在剛蓋上來的遮罩上 → 不關,焦點也留在原本的落點,接著打的字不會丟。在「關掉前先問」的遮罩上連點,詢問同樣留著。
+  - **也不算按到對話框裡的東西**【AI 判斷 2026-12-28】:第二下剛好落在裡面的按鈕、勾選框、連結上 → 不算,檢視器裡的圖也不會因此放大。例:雙擊「刪除」,確認框的「刪除」剛好在滑鼠底下 → 框留著,等使用者看過再按。只擋第二下,第三下起照算。
+    - 只管這一下剛打開的那一層。同一層裡換內容、或導覽卡當場換成下一張 = 接著操作 → 每一下都算,連按「下一步」按幾下就走幾步。對話框關掉、換成另一個對話框算剛打開,例:「編輯」裡按「刪除」換成確認框 → 第二下不算。
+    - 手指連點也一樣,只要瀏覽器有回報次數。按下就動作、不等放開的(選單鈕、滑桿)擋不到:瀏覽器在那一刻還沒給次數,所以第二下照樣會打開選單、改到滑桿的值。
+  - 怎樣算:瀏覽器回報的連點次數 ≥ 2(`mousedown` 的 `detail`,照使用者在系統設定的雙擊速度),而且那一串的第一下按在別的東西上。隔久一點、換位置再按,或兩下都在同一張遮罩上 → 照舊關。第一下就在同一個對話框裡的照瀏覽器預設:點一下就變成輸入框的標題,點兩下照樣選到那個字。「點外面」這一半只管滑鼠左鍵,觸控照舊。
+  - 各家:微軟設計指引把雙擊當成一次單擊(出處見 `../TreeView/tree-view.spec.md`「連點保護」);Ant 舊版在打開後 300 毫秒內不收遮罩的點擊(rc-dialog 的 `openTime`,https://unpkg.com/rc-dialog@7.6.1/es/Dialog.js 第 80 行;它的註解寫的是防 Android 誤觸),現行版(https://unpkg.com/@rc-component/dialog@1.11.0/es/Dialog/index.js 第 105–113 行)與 MUI(https://unpkg.com/@mui/material@9.6.0/Dialog/Dialog.js 第 255–272 行)只要求按下與放開都在遮罩上,照原始碼讀,雙擊照樣關。DS 照微軟:不寫死毫秒,也不會把使用者真的要關的那一下吃掉【AI 推導】。
+  - 閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` O-dbl-*、O-mask-*;實作 `../../lib/press-run.ts`。
 - **畫在遮罩上面的照常可操作**(2026-12-16 修正,BL-481;Sheet、FileViewer 同一條):Dialog 開著時遮罩底下的點不到,畫在遮罩上面的 Toast 照常可點、可滑過,按它不算點外面、不關 Dialog;改動前 Radix 把整頁設成點不到,Toast 跟著點不到 = 漂移。使用端疊在遮罩上的元素同樣可點、按了不關,依據是本檔「並存」遮罩那一條;**並存與 `modal={false}` 也同一條**(沒有這層遮罩可判,改由 `onInteractOutside` 認出 Toast,`../../lib/toast-focus.ts`;規則 `../Toast/toast.spec.md`「層級」)。規則、出處(user 原話)與世界級兩派 → `../../tokens/elevation/elevation.spec.md`「疊放順序」的「畫在遮罩上面的就能操作」;實作 `../../lib/overlay-modal-mask.ts`。
 
 Consumer 必須保留 `<DialogTitle>`——即使視覺不顯示，也要用 `VisuallyHidden` 包裹提供給 screen reader。

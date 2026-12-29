@@ -77,6 +77,8 @@ def report(status, msg):
 READS = {'FIELD': 'dark', 'EMAIL': 'dark', 'VIDEO': 'mean', 'LIST': 'step', 'CSS_SPIN': 'step', 'SMIL_SPIN': 'step',
          'RAF_TRACK': 'x', 'IFRAME': 'x', 'SHADOW': 'x', 'WAAPI_TRACK': 'x', 'CSS_TRACK': 'x'}
 TOP_ROWS = {'IFRAME': 50, 'SHADOW': 60}
+# the spinners' dark pixels per frame: near none = that frame was taken before the icon was painted
+INK = {'CSS_SPIN': 'CSS_SPIN_INK', 'SMIL_SPIN': 'SMIL_SPIN_INK'}
 
 
 def load(take):
@@ -104,6 +106,8 @@ def load(take):
                 elif what == 'dark':
                     ft[n].append(float((g[6 * k:-6 * k, 6 * k:-6 * k] < 100).sum()))
                 else:
+                    if n in INK:
+                        ft.setdefault(INK[n], []).append(float((g < 100).sum()))
                     if n in prev:
                         ft[n].append(float(np.abs(g - prev[n]).mean()))
                     prev[n] = g
@@ -291,6 +295,10 @@ def judge(label, take, fixed):
             must(not good, f'{name} is off in the control: steps {np.round(st[:6], 2).tolist()}...')
 
     for name in ('CSS_SPIN', 'SMIL_SPIN'):
+        ink = np.array(ft[INK[name]])
+        blank = np.nonzero(ink < np.median(ink) / 2)[0].tolist()
+        if blank:  # named on its own: in the variation below it looks like an uneven clock
+            report('FAIL', f'{name.lower()}: not in the picture at frame(s) {blank[:10]} (taken before it was painted)')
         d = np.array(ft[name])
         cv = float(d.std() / d.mean()) if d.mean() else 9.9
         report('ok' if cv < 0.2 else 'FAIL', f'{name.lower()}: per-frame change varies {cv:.0%} of its mean (< 20 %; locked before 2026-12 as well)')

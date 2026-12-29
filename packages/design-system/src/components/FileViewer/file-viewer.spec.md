@@ -121,17 +121,19 @@ FileViewer 的完整行為 contract 是 fullscreen modal、zoom/download/close t
 
 **關了再開,留下什麼**:資訊面板沿用上次的開合;縮放不沿用,重新符合頁面;uncontrolled 的 index 回到 `initialIndex`(`file-viewer.tsx` 開啟 effect)。關閉只卸載 `DialogContent` 子樹,外層 FileViewer 恆掛載。
 
+**開著時清單變了**【AI 推導】(uncontrolled 的 index):看的是檔案、不是第幾個 → 跟著同一個檔(`id`),前面多了、少了都不換檔;正在看的那個被拿掉 → 留在同一個位置,是最後一個就往前一個。舊的檔案一個都不剩(整份換掉、資料晚到)→ `initialIndex`。位置變了才通知 `onIndexChange`。產品自己管 `index` 時照產品的,只有超出清單時停在最後一個並通知。跟著同一個檔同 [lightGallery](https://unpkg.com/lightgallery@3.0.0/lightgallery.es5.js) `updateSlides`。閘 `scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` `viewer-list-change`。
+
 ### Dismiss canonical(Close X)
 
 Toolbar 右側與 InfoPanel 標頭的 × **都走 `<Button iconOnly dismiss size="sm" />`**。為什麼用 Button 不用 Inline Action → `../../patterns/element-anatomy/inline-action.spec.md`「Dismiss canonical — X close only」;外觀與什麼才算關閉 → `../Button/button.spec.md`「`dismiss` prop 規則(X close 專用)」。
 
 ### Prev/Next 檔案切換(idle-fade)
 
-viewport 左右的 `<` `>` 切檔案箭頭**預設 opacity-0**:滑鼠在預覽區移動就出現,停住 **2.5s** 自動淡出,離開立即隱藏(計時在 `file-viewer.tsx`)。
+viewport 左右的 `<` `>` 切檔案箭頭**預設 opacity-0**:滑鼠在預覽區移動就出現,停住 **2.5s** 自動淡出,離開立即隱藏(計時在 `file-viewer.tsx`)。淡出只收樣子、照樣按得到:看久一點再按同一個位置,還是換檔、不會關掉檢視器【AI 推導】。
 
 - **理由**:常駐箭頭干擾 media(檔案)閱讀。用 JS 計時而不是純 CSS `group-hover`,停留時才能也淡出;輪播(`components/Carousel/carousel.spec.md`)則是滑鼠在上面就一直顯示
 - **a11y**:鍵盤聚焦時強制顯示(`has-[:focus-visible]:opacity-100` + `pointer-events-auto`)。不用 `focus-within`:滑鼠點過箭頭也會成立,箭頭就不再隨 2.5s 淡出(理由的住所 = `../../patterns/element-anatomy/item-anatomy.tsx` `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc)
-- **邊界**:第一/最後一張時收起、不佔點擊(滑鼠按到底立刻不見,避免視覺噪音);用鍵盤按到底的那一顆留著、變成可聚焦的停用,焦點離開才收 —— 同 `../Carousel/carousel.spec.md`「Arrow 行為」與 `../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」
+- **邊界**:第一/最後一張時收起、不佔點擊(滑鼠按到底立刻不見,避免視覺噪音),多按的那一下不關檢視器【AI 推導】;用鍵盤按到底的那一顆留著、變成可聚焦的停用,焦點離開才收 —— 同 `../Carousel/carousel.spec.md`「Arrow 行為」與 `../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」
 
 ---
 
@@ -181,6 +183,7 @@ registerFileRenderer({
 - **觸控板捏合跟著手指走**:一下的捲動量只有個位數,照滾輪的值幾乎不動,所以另用 `0.03`。瀏覽器把捏合送成帶 `ctrlKey` 的捲動;鍵盤沒有真的按著 Ctrl、一下不到 50 的才算捏合(跟 Storybook 流程畫布同一套分法),按著 Ctrl 滾滑鼠照滾輪一格算
 - **縮放以哪一點為中心**:滾輪 / 觸控板捏合 → **游標位置**(看哪裡就放大哪裡);其餘(± 按鈕、倍率選單、符合寬度 / 頁面、打字、`0` 鍵、雙擊)沒有游標位置 → **內容重新置中**,走 `api.centerView(targetScale, 200)`,**不自算 `setTransform`**(動畫期間讀到舊的 positionX 會漂)。≤100% 時自動置中(`centerZoomedOut: true`),內容不停在容器角落
 - **圖自己縮放後回報的百分比不拿來置中**,只有工具列與鍵盤改的才置中:頁面忙時工具列的數字慢半拍,照那個舊數字置中會把圖拉回去,工具列也停在舊數字
+- **置中動畫還在走就動手**(滾、捏、拖曳、按著不放,滑鼠與觸控都是):動畫當場停,圖留在那一刻的倍率,工具列同一刻換成那個百分比,不停在按 + 的數字
 - Min scale 10%,max scale 400%
 - **雙擊 = toggle fit-page ↔ 100%**(看全貌 ↔ 看原尺寸):當前倍率在 fit-page ±5pt 內 → 100%;否則 → 回 fit-page。`0` 鍵則固定重設 100%
 - **換檔時 shell 不重設 zoom**:renderer 自己看 `file.url`,重 fit-page;圖在快取裡、`onLoad` 不觸發時也要(`<img complete>` 主動觸發)
@@ -214,7 +217,7 @@ registerFileRenderer({
 
 ### 互動規則
 
-- 直接輸入數字 + Enter 套用;輸入非法值 blur 時還原為上一個有效值
+- 直接輸入數字 + Enter 套用,小數四捨五入成整數(`12.5%` → 13);全形照 `../NumberInput/number-input.spec.md`「邊界案例」;輸入非法值 blur 時還原為上一個有效值
 - 範圍 **10–400**(對齊 `ImageRenderer.MIN_SCALE = 0.1` / `MAX_SCALE = 4.0`);± 按鈕在邊界 disabled
 - ± 按鈕跳到下一個 preset(`10 / 25 / 50 / 75 / 100 / 125 / 150 / 200 / 400`),不是固定 step;讀屏名稱走 `labels.zoomOut` / `labels.zoomIn`(DS 預設「縮小」「放大」)〔UD-U1021-20〕
 - ⌄ DropdownMenu 內容分兩組:**符合選項在上**(符合寬度 / 符合頁面;文字走 `labels.fitWidth` / `labels.fitPage`,DS 預設中文〔UD-U1021-20〕)/ **preset 百分比在下**,`<DropdownMenuSeparator />` 分組
@@ -237,7 +240,7 @@ registerFileRenderer({
   - 「說明」Textarea:edit mode = 可編輯 native textarea,空值顯 `descriptionPlaceholderEdit`;**readOnly mode** 有值 → native `<textarea readOnly>`(仍可聚焦 / 選取 / 複製),**空值** → display `<div>` 顯 `-`(emptyDisplay,field-controls readonly canonical)—— **placeholder(含 `descriptionPlaceholderReadOnly`「尚無說明」)在 readonly 不會顯示**
   - 「檔案資訊」`<dl>`:檔名 / 類型 / 大小 / 自訂 metadata 條目
 - **預設關閉**,user 主動 toggle(I 鍵 or Info 按鈕);切檔案時 InfoPanel 保持同步顯示下一個 file 的資訊
-- **Description 變化持久化**:onBlur 時若 draft 與原值不同,呼叫 `onDescriptionChange(fileId, description)`,consumer 負責寫後端;readonly 時不觸發
+- **Description 變化持久化**:onBlur 時若 draft 與原值不同,呼叫 `onDescriptionChange(fileId, description)`,consumer 負責寫後端;readonly 時不觸發。正在改時外面換了說明(晚存完、別人改了),先留使用者打的字;沒有要改就換成新的,規則同 `../DatePicker/date-picker.spec.md`「Typed input」
 
 ---
 
@@ -315,7 +318,7 @@ registerFileRenderer({
 |------|---------|
 | **Loading**(圖片載入中) | 由 renderer 自己處理(例:`<img>` 的自然 loading,未來 PDFRenderer 可在內部秀 skeleton);shell 不提供全頁 loading state |
 | **Empty**(`files.length === 0`) | 不渲染整個 viewer(return null);consumer 透過 `open=false` 控制 |
-| **圖片載入失敗** | 換成跟不支援的檔案同一個版面,說明用「圖片載入失敗。請下載後檢視。」(`imageLoadFailed`);`allowDownload={false}` 時只留「圖片載入失敗。」(`imageLoadFailedNoDownload`)。縮放控制收掉;切到別的檔再切回來會重新載入 |
+| **圖片載入失敗** | 換成跟不支援的檔案同一個版面,說明用「圖片載入失敗。請下載後檢視。」(`imageLoadFailed`);`allowDownload={false}` 時只留「圖片載入失敗。」(`imageLoadFailedNoDownload`)。縮放控制收掉;切到別的檔再切回來會重新載入。整塊內容藏起再打開(React `Activity`、重新載入)時說明與縮圖的圖示留著、背景再抓一次,抓得到才換成圖【AI 推導】:直接重新載入,還是壞的會先閃一張破圖 |
 | **renderer 執行出錯** | shell 不處理,由 renderer 自己處理 |
 | **Unknown file type** | FallbackRenderer 自動兜底,用 Empty 顯示檔名與「請下載後檢視」(長相照 `../Empty/empty.spec.md`,檢視器只給底色與深色主題);`allowDownload={false}` 時不提下載(`previewUnavailableNoDownload`)(resolution 順序見「Renderer Registry」) |
 
@@ -337,7 +340,7 @@ registerFileRenderer({
 
 Radix DialogPrimitive 自動處理:
 - `role="dialog"`(**不輸出 `aria-modal`**,`react-dialog@1.1.x`);modal 隔離靠 focus trap(焦點進入 Content 後鎖在 viewer 內)+ `hideOthers` 對背景加 `aria-hidden`。檢視器沒有說明元件,DS 把 Radix 預設的 `aria-describedby` 拿掉(否則指向不存在的 id;規則同 `../Dialog/dialog.spec.md`「A11y 預設」說明綁定)
-- `<DialogPrimitive.Title>`(sr-only)自動成 `aria-labelledby` 目標——screen reader 開啟時讀「檔案檢視器:{file.name}」
+- `<DialogPrimitive.Title>`(sr-only)自動成 `aria-labelledby` 目標——screen reader 開啟時讀「檔案檢視器：{file.name}」
 - Esc 關閉(不關的情況見「鍵盤支援」)
 - Backdrop click 關閉**非** Radix outside-click:Content 為 `fixed inset-0` 蓋滿整個 viewport,Radix outside-click 不會 fire。實際靠自寫 geometric onClick handler(判斷按下與放開的座標是否都落在預覽內容外 → 才關;內容在哪見「Renderer Registry」內容範圍)
 

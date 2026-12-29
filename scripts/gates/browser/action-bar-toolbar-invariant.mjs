@@ -3,14 +3,18 @@
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**全部放得下時不出觸發鈕、不替它留位**」
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**每一顆能收成圖示的都收成圖示之後**,才把它們依 `priority` 收進「…」」
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**預設接口 = `./toolbar.tsx` `Toolbar`(2026-12-19 BL-633)**:產品只給「有哪些按鈕(`ToolbarGroup` 分群、`ToolbarItem`)、誰先收(`priority`)、收起時在選單裡顯示什麼(`menuItem`)」,下面這一段的量法、觸發鈕、選單、群組之間的分隔線(第五節)、沒有觸發鈕的組整組收起時那條線一起藏、整條一個 Tab 停點(`keyboard-model-canonical.md`「工具列:整條一站 + ← →」)都由它做,不新訂行為;末端 / 群組溢出照第六節「判斷標準」由「有沒有任何一組給 `overflow`」決定。」
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**同一排有欄位、搜尋框時,不夠的寬由它們讓,工具列最窄 = 收到底還留著的那幾顆加起來**」
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「寫了明確下限的先縮到下限,`Toolbar` 的按鈕才收;會撐開卻沒寫下限的不替按鈕讓(讓了會縮到看不見),照瀏覽器對半分;外層沒有上限、整排會被標題整句字撐寬時,按鈕收到整排不凸出為止」
 /**
  * @gate-contract
  *   保證: 工具列在每一個寬度都照 action-bar.spec.md 第七節降級 —— 資料工具列搜尋框守住下限與上限、列不溢出;群組溢出依 priority 收、
  *         只在有收時出觸發鈕、全部放得下不收、不多收;末端溢出能只剩圖示的先收成圖示(讀屏名 = 原本的字、有 Tooltip)再收進「…」、換樣子焦點不掉;
  *         標題列:同寬下短 / 長標題的按鈕同一階、標題守住下限、在按鈕前一個 loose 才截斷、列不溢出、按鈕不被擠、縮放兩向都不多收;
  *         標題下限隨視窗斷點變時,跨過斷點(標題列寬不變)也照當下的下限收;
+ *         標題列還有欄位(標籤、多人、輸入框)時,工具列不會被分到 0 寬:按鈕照樣收、排一行、不凸出(原始碼段,`--source`);
+ *         標題、搜尋框放在工具列旁邊(同一排)時,一樣先縮到下限、按鈕才收(原始碼段的 title-yields);
  *         React StrictMode(開發模式)掛載時,能只剩圖示 / 換成下拉鈕的項目與非 StrictMode 同一個結果,最後看得見的項目中途不被藏
- *   紅: --selftest 逐一弄壞:注入拿掉搜尋框下限 / 上限改回 384、改寫送到瀏覽器的 hook 程式(全部放得下也扣觸發鈕寬、拿掉群組代表、旗標永遠假、
+ *   紅: --selftest 逐一弄壞:工具列最窄寫成 0、內容寬或只留一顆、注入拿掉搜尋框下限 / 上限改回 384、操作群外層改回不准縮、改寫送到瀏覽器的 hook 程式(全部放得下也扣觸發鈕寬、拿掉群組代表、旗標永遠假、
  *       拿掉 iconOnlyFallback、收進「…」不等全部收成圖示、換樣子後不還焦點、量的時候標題照樣撐開、跨過斷點不重量)、量畫面上的寬、
  *       注入標題自帶寬(Carbon 型)/ 拿掉標題下限 / 拿掉按鈕 shrink-0、打包前改寫 hook 原始碼(拿掉「probe 還沒畫出來不量」/ 整段改回修前)
  *       —— 每一個都必須讓它要證明的那一條至少一格紅,改到 0 處算儀器失效
@@ -26,11 +30,13 @@
  *   (M1) StrictMode 的結果(每一項有字 / 精簡 / 收起、「…」開關)= 非 StrictMode;
  *   (M2) 非 StrictMode 的結果 = 閘自己照規格排出的那一階(strictSteps:與「收文字」段 labelSteps 同一條規則,多了換成下拉鈕那一種);
  *   (M3) 最後看得見的項目,掛載過程中(含畫面更新前的中間狀態;MutationObserver)沒被設成 hidden 過 —— 下拉鈕那一型修前只是中途藏一格、
- *        之後由 ResizeObserver 救回,M1 抓不到,靠這一條。
+ *        之後由 ResizeObserver 救回,M1 抓不到,靠這一條;
+ *   (M4) 握著焦點的那一顆縮窄換樣子、再放寬換回來(每次都整顆換掉),焦點每次都在新的那一顆(STRICT_FOCUS;非 StrictMode 與 StrictMode 各一輪)。
+ *        項目是一般 <button>,不會自己接回焦點,只有 hook 會還 —— 分段換成下拉鈕(兩個不同的元件)也是這條路。沒換樣子或沒整顆換掉 = 儀器失效。
  *   覆蓋:icon 全部有字 / 一部分只剩圖示 / 全部只剩圖示 / 收進「…」、menu 換成下拉鈕 / 換了之後再收、同一個元素與重掛兩種,少一種 = 儀器失效;
  *   120 影格內沒靜止或沒畫出來 = 儀器失效。
- *   對照組(--selftest 第 2 半,STRICT_PATCHES;打包前改寫 hook 原始碼,每一處必須剛好出現一次):拿掉「probe 還沒畫出來不量」→ M1 / M3 紅;
- *   整段改回修前(量的樣子取已送出的決定 + 不等 probe 畫出來)→ M1 / M3 紅。只把「量的樣子」改回已送出的決定、保留「probe 還沒畫出來不量」:
+ *   對照組(--selftest,STRICT_PATCHES;打包前改寫 hook 原始碼,每一處必須剛好出現一次):拿掉「probe 還沒畫出來不量」→ M1 / M3 紅;
+ *   整段改回修前(量的樣子取已送出的決定 + 不等 probe 畫出來)→ M1 / M3 紅;拿掉 hook 還焦點那一行 → M4 紅。只把「量的樣子」改回已送出的決定、保留「probe 還沒畫出來不量」:
  *   React 18 實測 0 格紅 —— 等 probe 畫出來才量時,已送出的與畫面上的必然相同;那一行是不變式本身(量的就是畫面上的),沒有能單獨弄壞它的情境,不列對照組。
  *
  * 「直向」段(2026-12-22 workspace UP-54:App Bar 要量高度收進「更多」;與 StrictMode 段同一份打包、同一個空白頁):
@@ -38,7 +44,7 @@
  *   每一格的結果 = 閘自己算的「放得下的最少收法」(從最後一個起收):
  *   (V1) 直接掛在這個高;(V2) 掛在很高的框再變矮、再變高;(V3) 不註冊的那一群自己變高、沒有人重繪;(V4) 商店入口後來才出現、只有它自己重繪。
  *   覆蓋:全部放得下 / 收一部分 / 全部收掉,少一種 = 儀器失效。
- *   對照組(--selftest 第 2 半,VERTICAL_PATCHES;改寫 hook 原始碼):照舊量寬 → V1;容器變矮不重量 → V2;不監看沒註冊的子項 → V3;不看子項增減 → V4。
+ *   對照組(--selftest,VERTICAL_PATCHES;改寫 hook 原始碼):照舊量寬 → V1;容器變矮不重量 → V2;不監看沒註冊的子項 → V3;不看子項增減 → V4。
  *
  * 資料工具列(左搜尋 / 右操作)窄寬度不變條件(2026-09-16,user 抓 AgentPanel 示範的搜尋框把「新增任務」推出表格右緣)。
  *
@@ -53,9 +59,12 @@
  *       不讀 computed max-width 當標準(那是被驗的東西本身:示範改回 384 時它也跟著變 384,閘會跟著綠 —— M37 代理);
  *   (5) 空間放得下上限(內容寬 ≥ 上限 + gap + 操作群寬)的格子,搜尋框要撐到上限(±1)—— 守「撐開到上限」這一半,
  *       而且這種格子至少要量到一格,否則 (5) 從沒被執行過(沒量到 ≠ 沒問題)。
+ *   (6) 兩則資料表整頁示範(2026-12-29):連下限都放不下時次要的收進末端「⋯」—— 看得見的按鈕一行不折行、離搜尋框至少一個 loose、最後一顆不凸出、這一列與整頁都不左右捲、
+ *       帶字的主按鈕一直都在、搜尋框縮到下限之前不收;320 與 360 兩格一定要量到有收。對照組:操作群外層 `flex-shrink: 0`(2026-12-29 前的寫法)→ (6) 紅;
+ *   (7) 收進「⋯」的篩選 / 排序 / 欄位顯示,選了打開同一個面板、右緣對齊「⋯」、在它下面、按 Esc 焦點回「⋯」;看板工具列(篩選、排序)把那一列壓到 220 量同一條,並驗那一列不溢出。對照組:打開前拿掉「⋯」的記號 → 每一次都紅。
  * 空間夠(內容寬 ≥ 下限 + gap + 操作群寬)時 (1)(2)(3)(4) 全部必成立;空間連下限都放不下時(操作鈕多的列在極窄寬度)
  * 只驗 (3) 下限守住與 (4) 不超過上限,並把該格印成「已知極窄極限」(不算失敗、也不靜默 —— action-bar.spec.md 七:本輪不收合搜尋框)。
- * 對照組(--selftest,兩組各跑一輪、各自必紅):
+ * 對照組(--selftest,四組各跑一輪、各自必紅;第三組 = 操作群外層不准縮 → (6)、第四組 = 操作群折成兩行 → (6)):
  *   · 下限:注入 `[data-toolbar-search]{min-width:auto!important}`(拿掉下限 = 修前狀態)→ 空間夠的格子裡至少一格 (1) 或 (2) 必紅;
  *   · 上限:注入 `[data-toolbar-search]{max-width:384px!important}`(改回舊值 384)→ 至少一格 (4) 必紅。
  *
@@ -96,7 +105,8 @@
  *   (F2) 只剩圖示、鍵盤焦點在它身上時,Tooltip 念原本的字(第四節「Button 元件自動產生 tooltip」的實際畫面,不只看屬性)。
  *   覆蓋:全部攤開 / 只收了低頻項 / 一部分收成圖示 / 全部收成圖示還沒收進「…」/ 收進「…」/ 收完仍放不下 / 焦點都要量到,少一種 = 儀器失效。
  *   對照組(--selftest,攔 story 的程式各改一處):拿掉 iconOnlyFallback(= 修前,直接收進「…」)→ L2 紅;收進「…」不等全部收成圖示 → L2 紅;
- *   換樣子後不還焦點 → F1 紅;改到 0 處 = 儀器失效。
+ *   換樣子後兩處都不還焦點(hook 與按鈕自己)→ F1 紅;任何一處改到 0 處 = 儀器失效。按鈕自己接得回來(lib/focusable-disabled.ts),
+ *   只拿掉 hook 那一處這裡不會紅;hook 那一處由 StrictMode 段的 M4 守(一般元素整顆換掉,只有 hook 會還)。
  *
  * 「標題列」段(2026-12-04 BL-183;SSOT:action-bar.spec.md 七「搜尋框 / 標題」= 標題是列裡會撐開的可壓縮項目(先縮到下限、按鈕才收)+ 末端溢出的降級):
  *   test-only story「收合量測:標題列」三組按鈕(data-title-set),各一對短 / 長標題框:issue = 議題頁頁首(編輯 / 分享能只剩圖示、
@@ -139,28 +149,349 @@
  * 「找不到 data-toolbar-search(示範沒有消費 DataToolbar?)」,在 story 檔 404 時指控示範(實測)。
  * 「等元素而不是睡一段時間」本身的對照組(晚到 3 秒的 story 檔:固定睡眠看不到、openStory 等得到)
  * 跟著共用實作住在 scripts/tests/test-open-story.mjs(M17:一份實作、一份對照組),不在本閘重抄。
- * 用法:node scripts/gates/browser/action-bar-toolbar-invariant.mjs [--static=<dir>] [--selftest]
+ * 用法:node scripts/gates/browser/action-bar-toolbar-invariant.mjs [--static=<dir>] [--selftest [--shard=<k>/<n>]] [--source]
  */
 import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build as esbuild } from 'esbuild'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, settleAfterInteraction, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { SELFTEST_STALE_MARKER } from '../../lib/selftest-stale-marker.mjs'
+import { replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
+import { ciShardCount } from '../../lib/ci-shard-count.mjs'
+import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const SELFTEST = process.argv.includes('--selftest')
-// --selftest-half=1 / 2:CI 把對照組分兩格跑(ci.yml verify-browser-agent 第 c / d 格)。起因:2026-12-05 PR run 47514808291 第 b 格
-// 這支閘一步 13 分 19 秒(正常量測 3 分 46 秒、對照組 9 分 32 秒)撞 15 分上限被取消。依同一份紀錄逐組計時切半:
-// 第 1 半 = 搜尋框兩組 + 收合 + 收文字 + 縮放(約 297 秒);第 2 半 = 標題列 + 斷點 + 會縮的子項(約 269 秒)+ StrictMode(2026-12-06 BL-277,兩組各幾秒)+ 標題列第五組「第一列拿不到 ref」(BL-253,一輪標題列掃描)。
-// 不給 = 全部(本機 npm run test:action-bar-toolbar 照舊全跑)。每一組只歸一半,兩半聯集 = 全部對照組。
-const SELFTEST_HALF = arg('selftest-half', 'all')
-if (!['all', '1', '2'].includes(SELFTEST_HALF) || (SELFTEST_HALF !== 'all' && !SELFTEST)) {
-  console.error(`✗ --selftest-half 只能是 1 或 2,而且要跟 --selftest 一起給(收到 ${SELFTEST_HALF})`)
-  process.exit(1)
+/**
+ * `--shard=<k>/<n>`(只跟 --selftest 用;CI 分幾格看 ci.yml verify-browser-agent):只跑第 k 片的對照組,各片聯集 = 全部。不給 = 全部(本機 npm run test:action-bar-toolbar)。
+ * 2026-12-27 前照主題分兩半,標題旁邊那幾段加進來之後第 2 半跑滿 15 分被取消(BL-1450)→ 照實測秒數分:
+ * 建置段一段一段放(STORY_SECS,重的先放、放進目前最輕的那一片),原始碼段的突變再把各片補平(sourceMutantShards 的 ahead);新加的突變自動分到某一片,不必登記。
+ * 啟動就驗:n 跟 ci.yml 的片數相同、ci.yml 剛好寫了 0/n … (n−1)/n(少一片、重複都紅);段名沒登記秒數也紅。
+ */
+const SHARD = shardFromArgs()
+if (SHARD && !SELFTEST) { console.error('✗ --shard 只能跟 --selftest 一起用(判定只有一趟,不分片)'); process.exit(2) }
+const CI_SHARDS = SHARD && ciShardCount('scripts/gates/browser/action-bar-toolbar-invariant.mjs')
+if (SHARD && SHARD.n !== CI_SHARDS) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:--shard 分 ${SHARD.n} 片,ci.yml 分 ${CI_SHARDS} 片`); process.exit(1) }
+/** 建置段每一段的對照組要幾秒(2026-12-27 本機整趟逐行計時,合計 666 秒;只拿來分片,不是時限)。標題列那一段最長,照「注入樣式 / 改寫程式」再分兩段 */
+const STORY_SECS = { 搜尋框: 110, 收合: 67, 縮放: 74, 收文字: 82, '標題列(注入樣式)': 165, '標題列(改寫程式)': 111, 斷點: 35, 會縮的子項: 61, StrictMode: 8, 直向: 14 }
+/** 原始碼段每一列要幾秒:兩條線同時跑突變,所以是單跑的一半;現行原始碼那一趟只有一條線、單跑 64 秒,差的那一半先記在第 0 片 */
+const TOOLBAR_LANES = 2
+const SOURCE_SECS = { 'fields-beside': 3.5, 'title-yields': 5.5, 'bars-alone': 0.5, 'hug-places': 3.5, 'hug-title': 10, 'grid-columns': 1.5, 'hug-scroll': 0.5 }
+const storyLoad = Array.from({ length: SHARD?.n ?? 1 }, (_, k) => (k === 0 ? 39 : 0))
+const storyShard = new Map()
+for (const [part, secs] of Object.entries(STORY_SECS).sort((a, b) => b[1] - a[1])) {
+  const k = storyLoad.indexOf(Math.min(...storyLoad))
+  storyLoad[k] += secs
+  storyShard.set(part, k)
 }
-const inHalf = (h) => SELFTEST_HALF === 'all' || SELFTEST_HALF === String(h)
+/** 建置段的這一段歸不歸這一趟跑 */
+const mine = (part) => {
+  if (!storyShard.has(part)) throw new Error(`${INSTRUMENT_FAIL_MARKER}:「${part}」沒有登記在 STORY_SECS,不知道該由哪一片跑`)
+  return !SHARD || storyShard.get(part) === SHARD.k
+}
+if (SHARD) console.log(`· 分片 ${SHARD.k}/${SHARD.n}:建置段 ${Object.keys(STORY_SECS).filter(mine).join('、') || '(無)'},加原始碼段分到的突變`)
+// ── 「同排有欄位」段(原始碼段,2026-12-27 BL-1297;`--source` 只跑這段,不需要 storybook 建置)──────────────
+// 標題列放「標題 + 欄位 + 工具列」。工具列起始寬是 0:欄位的起始寬加起來滿了,最窄又寫 0 的話,它分到 0 寬、收合量不到,按鈕一顆都不收、直排疊到外面。
+const BESIDE_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { BulkActionBar } from '@/design-system/components/BulkActionBar/bulk-action-bar'
+import { Button } from '@/design-system/components/Button/button'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Input } from '@/design-system/components/Input/input'
+import { Pagination } from '@/design-system/components/Pagination/pagination'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
+import { Toolbar, ToolbarGroup, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
+import { Settings } from 'lucide-react'
+const noop = () => {}
+const LABELS = ['需要後端', 'Safari 17', '行動版', '金流'].map((label, i) => ({ value: 'o' + i, label }))
+const TEAM = ['陳怡君', '林冠宇', 'Alice Chen', '王小明', '張雅婷'].map((name, i) => ({ id: 'u' + i, name }))
+const FIELDS: any = {
+  標籤: () => <Combobox width="hug" options={LABELS} value={LABELS.map((o) => o.value)} onChange={noop} aria-label="標籤" />,
+  多人: () => <PeoplePicker multiple width="hug" people={TEAM} value={TEAM} onChange={noop} aria-label="負責人" />,
+  輸入框: () => <Input width={240} value="第三季對帳" onChange={noop} aria-label="名稱" />,
+}
+const item = (label: string, i: number, size: 'sm' | 'md') => <ToolbarItem key={label} priority={3 - i} menuItem={<DropdownMenuItem>{label}</DropdownMenuItem>}><Button variant="tertiary" size={size}>{label}</Button></ToolbarItem>
+const BARS: any = {
+  sm: <Toolbar aria-label="動作">{['指派', '移動', '封存'].map((label, i) => item(label, i, 'sm'))}</Toolbar>,
+  md: <Toolbar aria-label="動作" size="md">{['指派', '移動', '封存'].map((label, i) => item(label, i, 'md'))}</Toolbar>,
+  自己寫最窄: <Toolbar aria-label="動作" className="min-w-60">{['指派', '移動', '封存'].map((label, i) => item(label, i, 'sm'))}</Toolbar>,
+  固定鈕: <Toolbar aria-label="動作">{['篩選', '排序'].map((label) => <Button key={label} variant="text" size="sm" iconOnly startIcon={Settings} aria-label={label} />)}{['指派', '移動'].map((label, i) => item(label, i, 'sm'))}</Toolbar>,
+  群組: <Toolbar aria-label="動作"><ToolbarGroup overflow={{ label: '更多格式', icon: Settings }}>{['粗體', '斜體'].map((label, i) => item(label, i, 'sm'))}</ToolbarGroup><ToolbarGroup>{['分享', '匯出'].map((label, i) => item(label, i, 'sm'))}</ToolbarGroup></Toolbar>,
+  一顆: <Toolbar aria-label="動作">{item('指派', 0, 'sm')}</Toolbar>,
+  固定鈕加一顆: <Toolbar aria-label="動作"><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="篩選" />{item('指派', 0, 'sm')}</Toolbar>,
+  五顆固定鈕: <Toolbar aria-label="動作">{['篩選', '排序', '分組', '欄位', '重新整理'].map((label) => <Button key={label} variant="text" size="sm" iconOnly startIcon={Settings} aria-label={label} />)}</Toolbar>,
+  圖示: <Toolbar aria-label="動作">{['指派', '移動', '封存'].map((label, i) => <ToolbarItem key={label} priority={3 - i} fallback="iconOnly" menuItem={<DropdownMenuItem>{label}</DropdownMenuItem>}>{({ iconOnly, itemProps }: any) => <Button {...itemProps} variant="tertiary" size="sm" startIcon={Settings} iconOnly={iconOnly} aria-label={iconOnly ? label : undefined}>{iconOnly ? null : label}</Button>}</ToolbarItem>)}</Toolbar>,
+  批次一顆: <BulkActionBar selection={['a', 'b']} onClearSelection={noop} actions={<Button variant="tertiary">封存</Button>} />,
+  批次: <BulkActionBar selection={['a', 'b']} onClearSelection={noop} actions={<>{['指派負責人', '移動到專案', '封存', '匯出'].map((label) => <Button key={label} variant="tertiary">{label}</Button>)}</>} />,
+}
+const root = createRoot(document.getElementById('root')!), w = window as any
+let n = 0
+w.__beside = (cells: any[], width: number, fresh: boolean) => { if (fresh) n++; flushSync(() => root.render(<TooltipProvider key={n}><div data-case="beside" data-harness-ready>{cells.map((c, i) => <div key={i} data-row className="flex min-w-0 items-center gap-2" style={{ width }}>{c.field ? <span className="min-w-[120px] flex-1 truncate">供應商對帳與付款排程總表</span> : null}{c.field ? FIELDS[c.field]() : null}{BARS[c.bar]}</div>)}</div></TooltipProvider>)) }
+// 寬由內容決定的地方:畫的時候丟錯就把錯誤字留在頁面上
+class Caught extends React.Component<any, any> { state = { error: '' }; static getDerivedStateFromError(e: any) { return { error: String(e.message) } } render() { return this.state.error ? <i data-caught>{this.state.error}</i> : this.props.children } }
+const HUGS: any = {
+  '橫排': (bar: any) => <div data-row className="flex items-center gap-2">{bar}</div>,
+  '橫排 flex-none': (bar: any) => <div data-row className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate">供應商對帳</span>{React.cloneElement(bar, { className: 'flex-none' })}</div>,
+  '直排靠左': (bar: any) => <div data-row className="flex flex-col items-start gap-2">{bar}</div>,
+}
+w.__hug = (place: string, bar: string, width: number) => { n++; flushSync(() => root.render(<TooltipProvider key={n}><div data-case="beside" data-harness-ready style={{ width }}><Caught>{HUGS[place](BARS[bar])}</Caught></div></TooltipProvider>)) }
+// 一格一個 React root:一格停不下來不會算到別格頭上。__title 回傳 [剛打開, 拖寬 180, 拖回來, 旁邊變高] 各自的樣子;拖回來的樣子與寬要跟剛打開一模一樣
+// 同一張卡裡依尺寸改自己高的東西(圖表、自動長高的欄位):它在瀏覽器送尺寸通知的途中變高
+const Grower = () => { const ref = React.useRef<HTMLDivElement>(null); React.useLayoutEffect(() => { const [body, poke] = Array.from(ref.current!.children) as HTMLElement[], ro = new ResizeObserver(() => { body.style.height = 20 + (poke.clientWidth % 50) + 'px' }); ro.observe(poke); return () => ro.disconnect() }, []); return <div ref={ref}><div /><div data-poke style={{ width: 10, height: 4 }} /></div> }
+const errors: string[] = []
+window.addEventListener('error', (e) => errors.push(String(e.message)))
+const PLACES: any = { '直排靠左': 'flex flex-col items-start', '直排靠左包四層': 'flex flex-col items-start', '依內容寬的卡片': 'w-fit max-w-full', '橫排裡': 'flex', '一般': '', '兩欄照內容分': 'grid grid-cols-[auto_auto]', '撐開裡靠左': 'flex', '有內距的卡片': 'w-fit max-w-full border border-border p-4' }
+const ICONS = ['指派', '移動', '封存', '下載報表', '複製連結'], own = document.body.appendChild(document.createElement('div'))
+w.__title = async ({ place, kind, count, floor, width, two, wide }: any) => {
+  const el = own.appendChild(document.createElement('div')), r = createRoot(el), looks: string[] = [], shapes: string[] = []
+  const read = async () => {
+    // 最多等 30 格讓它停(連著 3 格沒動);還在動 = 停不下來
+    let moved = 0; const mo = new MutationObserver((list) => { moved += list.length }); mo.observe(el, { subtree: true, childList: true, attributes: true })
+    await new Promise((next) => requestAnimationFrame(next))
+    for (let tries = 0; tries < 10; tries++) { moved = 0; for (let i = 0; i < 3; i++) await new Promise((next) => requestAnimationFrame(next)); if (!moved) break }
+    mo.disconnect()
+    const error = el.querySelector('[data-caught]')?.textContent, seen = [...el.querySelectorAll('[data-toolbar] button')].filter((b) => b.getClientRects().length && getComputedStyle(b).visibility === 'visible')
+    looks.push(error ? '丟錯:' + error.slice(0, 40) : !seen.length ? '整塊不見' : moved ? '停不下來,一直在換' : new Set(seen.map((b) => Math.round(b.getBoundingClientRect().top))).size > 1 ? '折成兩行' : '')
+    const box = (x?: Element | null) => Math.round(x?.getBoundingClientRect().width ?? 0), bars = [...el.querySelectorAll('[data-toolbar]')]
+    shapes.push(seen.map((b) => b.textContent?.trim() || '圖示').join('、') + ' 工具列 ' + bars.map(box).join('、') + 'px 整排 ' + box(bars[0]?.parentElement) + 'px')
+  }
+  const bar = (labels: string[], name: string) => <Toolbar aria-label={name}>{labels.map((label, i) => <ToolbarItem key={label} priority={9 - i} fallback="iconOnly" menuItem={<DropdownMenuItem>{label}</DropdownMenuItem>}>{({ iconOnly, itemProps }: any) => <Button {...itemProps} variant="tertiary" size="sm" startIcon={Settings} iconOnly={iconOnly} aria-label={iconOnly ? label : undefined}>{iconOnly ? null : label}</Button>}</ToolbarItem>)}</Toolbar>
+  const row = <div className="flex items-center gap-2"><span className="flex-1 truncate" style={{ minWidth: floor }}>供應商對帳與付款排程總表</span>{kind === '批次' ? <BulkActionBar selection={['a', 'b']} onClearSelection={noop} actions={<>{ICONS.slice(0, count).map((label) => <Button key={label} variant="tertiary" startIcon={Settings}>{label}</Button>)}</>} /> : bar(ICONS.slice(0, count), '動作')}{two ? bar(ICONS.slice(3), '更多動作') : null}</div>
+  el.style.width = width + 'px'
+  const show = (key: string) => flushSync(() => r.render(<TooltipProvider key={key}><Caught><div className={PLACES[place]}>{place === '直排靠左包四層' ? <div><div><div><div>{row}</div></div></div></div> : place === '橫排裡' ? <div>{row}</div> : place === '撐開裡靠左' ? <div className="flex flex-1 flex-col items-start">{row}</div> : row}{place === '兩欄照內容分' ? <span className="min-w-0 truncate">供應商對帳與付款排程總表供應商對帳與付款排程總表</span> : null}<Grower /></div></Caught></TooltipProvider>))
+  try { show('窄的打開') } catch (e: any) { looks.push('丟錯:' + String(e.message).slice(0, 40)) }
+  await read(); el.style.width = width + 180 + 'px'; await read(); el.style.width = width + 'px'; await read()
+  // 跟別的欄照內容分寬的不判拖回來:外面變窄時先讓的是旁邊那一欄,這一排沒有凸出去,沒有東西叫它重量(還沒修)
+  if (place !== '兩欄照內容分' && !looks[2] && shapes[2] !== shapes[0]) looks[2] = '跟剛打開不同(' + shapes[0] + ' → ' + shapes[2] + ')'
+  const poke = el.querySelector<HTMLElement>('[data-poke]')
+  errors.length = 0
+  for (let i = 1; poke && i < 4; i++) { poke.style.width = 10 + i * 7 + 'px'; await new Promise((next) => requestAnimationFrame(next)) }
+  await read(); if (errors.length) looks[3] = '頁面丟錯:' + errors[0]
+  if (wide) {
+    // 一開始外面還有空,一格一格拖窄到同一個寬:也要跟直接在這個寬打開一樣
+    el.style.width = width + 180 + 'px'; show('寬的打開'); await read()
+    // 上面窄的打開、拖到這麼寬(shapes[1]):也要跟直接在這個寬打開一樣
+    if (shapes[shapes.length - 1] !== shapes[1]) looks[5] = '跟直接打開不同(' + shapes[shapes.length - 1] + ' → ' + shapes[1] + ')'
+    for (let w = width + 180; w > width; w -= 23) { el.style.width = w + 'px'; await new Promise((next) => requestAnimationFrame(next)) }
+    el.style.width = width + 'px'; await read()
+    if (shapes[shapes.length - 1] !== shapes[0]) looks[4] = '跟直接打開不同(' + shapes[0] + ' → ' + shapes[shapes.length - 1] + ')'
+  }
+  r.unmount(); el.remove(); return looks.slice(0, 6)
+}
+// 標題旁邊放工具列:give = 對照,直接給工具列那麼寬
+// 直排靠左用比下限短的標題:外層不設上限時,瀏覽器拿標題整句字的寬當那一排的最窄,字比下限長就會自己凸出去,跟工具列無關
+const yieldRow = ({ width, bar, s, give }: any) => {
+  if (give !== undefined) return <div className="flex" style={{ width: Math.max(0, give) }}>{BARS[bar]}</div>
+  if (s.pages) return <div data-row className="flex items-center gap-2" style={{ width }}><Pagination total={200} defaultPageSize={20} showTotal pageSizeOptions={[20, 50]} aria-label="分頁" />{BARS[bar]}</div>
+  const row = <div data-row data-snap={s.snap ? '' : undefined} className="flex items-center" style={{ gap: s.gap ?? 8, width: s.card || s.column ? undefined : width }}><span className="flex-1 truncate" style={{ minWidth: s.floor ?? 120 }}>{s.column && !s.long ? '九月出貨報表' : '供應商對帳與付款排程總表'}</span>{s.tag ? <span className="shrink-0" style={{ width: s.tag }}>進行中</span> : null}{BARS[bar]}{s.after ? <span className="shrink-0" style={{ width: s.after }}>後</span> : null}</div>
+  return s.card || s.column ? <div style={{ width }}><div className={s.card ? 'w-fit max-w-full' : 'flex flex-col items-start'}>{row}</div></div> : row
+}
+w.__yield = (cells: any[], fresh: boolean) => { if (fresh) n++; try { flushSync(() => root.render(<TooltipProvider key={n}><div data-case="beside" data-harness-ready>{cells.map((c, i) => <div key={i} data-cell><Caught key={n}>{yieldRow(c)}</Caught></div>)}</div></TooltipProvider>)) } catch (e: any) { return '丟錯:' + String(e.message).slice(0, 40) } }
+w.__grid = (cols: string, bar: string, widths: number[]) => { n++; flushSync(() => root.render(<TooltipProvider key={n}><div data-case="beside" data-harness-ready>{widths.map((width) => <div key={width} data-cell style={{ width }}><Caught><div className="grid gap-2" style={{ gridTemplateColumns: cols }}><span className="truncate" style={{ minWidth: 80 }}>供應商對帳與付款排程</span>{BARS[bar]}</div></Caught></div>)}</div></TooltipProvider>)) }
+// 內容最窄 1200、外框 700 可以捲:每一列都比外框寬,捲動時不該重量
+w.__wide = () => { n++; flushSync(() => root.render(<TooltipProvider key={n}><div data-case="beside" data-harness-ready><div style={{ width: 700 }}><div data-scroll style={{ height: 300, overflow: 'auto' }}><div style={{ minWidth: 1200 }}>{Array.from({ length: 10 }, (_, k) => <div key={k} className="flex items-center gap-2" style={{ height: 60 }}><span className="flex-1 truncate" style={{ minWidth: 80 }}>供應商對帳與付款排程總表</span>{BARS.sm}</div>)}</div></div></div></div></TooltipProvider>)) }
+w.__show = () => w.__beside([{ field: '標籤', bar: 'sm' }], 640, true)
+w.__show()
+`
+/** 每個寬:整排不凸出、工具列一行;拖窄再拖寬也是。看得到幾顆跟剛打開比只看輸入框:標籤、多人欄位自己露幾個由它們的檢查守 */
+const besideRow = { id: 'fields-beside', group: 'beside', show: 'beside', what: '標題列「標題 + 欄位 + 工具列」300–640px:整排不凸出、工具列一行、按鈕不被切,拖窄再拖寬也一樣(BL-1297)', run: async ({ page }) => {
+  const { bad, cells } = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }
+    const list = ['標籤', '多人', '輸入框'].flatMap((field) => ['sm', 'md', '固定鈕', '群組'].map((bar) => ({ field, bar }))), bad = [], want = {}
+    const read = () => [...document.querySelectorAll('[data-row]')].map((row) => {
+      const edge = row.getBoundingClientRect(), buttons = [...row.querySelectorAll('[data-toolbar] button')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility === 'visible').map((el) => el.getBoundingClientRect())
+      return { out: Math.round(Math.max(...[...row.children].map((el) => el.getBoundingClientRect().right), ...buttons.map((r) => r.right)) - edge.right), lines: new Set(buttons.map((r) => Math.round(r.top))).size, shown: buttons.length }
+    })
+    const widths = Array.from({ length: 18 }, (_, i) => 300 + i * 20), check = (at, width) => read().forEach((got, i) => {
+      const { field, bar } = list[i], say = (what) => bad.push(`${field} + ${bar} ${width}px ${at}:${what}`)
+      if (got.out > 1) say(`凸出 ${got.out}px`)
+      if (got.lines !== 1) say(`按鈕排成 ${got.lines} 行`)
+      if (at === '剛打開') (want[width] ??= [])[i] = got.shown
+      else if (field === '輸入框' && got.shown !== want[width][i]) say(`看得到 ${got.shown} 顆,剛打開是 ${want[width][i]} 顆`)
+    })
+    for (const width of widths) { window.__beside(list, width, true); await settle(); check('剛打開', width) }
+    for (const width of [...widths].reverse().concat(widths)) { window.__beside(list, width, false); await settle(); check('拖過來', width) }
+    return { bad, cells: list.length * widths.length * 3 }
+  })
+  return [!bad.length, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 4).join(';')}` : `${cells} 格都對`]
+} }
+/** 標題先縮到下限,按鈕才收:每個寬跟「直接給工具列 整排扣掉旁邊下限 那麼寬」一樣;拖過來、旁邊的東西中途變了也是(action-bar.spec.md 七「搜尋框 / 標題」) */
+const yieldsRow = { id: 'title-yields', group: 'yield', show: 'beside', what: '標題列「標題 + 工具列」200–760px:放得下全部的字就全部有字,放不下時標題先縮到下限;拖寬拖窄、旁邊多一塊、換下限、換間距、跨斷點變成可折行也一樣', run: async ({ page }) => {
+  let { bad, cells } = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }
+    const read = () => [...document.querySelectorAll('[data-cell]')].map((cell) => {
+      const bar = cell.querySelector('[data-toolbar]')
+      if (!bar) return { shown: '丟錯', title: 0, out: 0 }
+      const title = bar.previousElementSibling && cell.querySelector('[data-row]')?.firstElementChild
+      const shown = [...bar.querySelectorAll('button')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility === 'visible')
+      return { shown: shown.map((el) => el.textContent.trim() || '圖').join('/'), title: title ? Math.round(title.getBoundingClientRect().width) : 0, out: title ? Math.round(Math.max(...[...bar.parentElement.children].map((el) => el.getBoundingClientRect().right)) - bar.parentElement.parentElement.getBoundingClientRect().left) : 0 }
+    })
+    const BARS = ['sm', '圖示', '固定鈕', '群組'], taken = (s) => (s.floor ?? 120) + (s.gap ?? 8) * (1 + (s.tag ? 1 : 0) + (s.after ? 1 : 0)) + (s.tag ?? 0) + (s.after ?? 0)
+    const bad = [], widths = Array.from({ length: 15 }, (_, i) => 200 + i * 40)
+    let cells = 0
+    // [叫什麼, 一開始旁邊是什麼, 後來變成什麼]
+    const CASES = [['標題', {}, {}], ['依內容寬的卡片', { card: true }, { card: true }], ['直排靠左', { column: true }, { column: true }], ['標題 + 標籤', { tag: 60 }, { tag: 60 }], ['多一塊', {}, { after: 60 }], ['少一塊', { after: 60 }, {}], ['標籤變寬', { tag: 40 }, { tag: 90 }], ['下限變小', { floor: 200 }, {}], ['間距變大', {}, { gap: 32 }]]
+    for (const [name, from, to] of CASES) {
+      const list = BARS.flatMap((bar) => widths.filter((width) => width >= taken(to) + (bar === '圖示' ? 60 : 130)).map((width) => ({ bar, width })))
+      const put = async (s, by, fresh) => { window.__yield(list.map((c) => ({ ...c, width: Math.max(120, c.width + by), s })), fresh); await settle() }
+      window.__yield(list.map((c) => ({ ...c, s: to, give: c.width - taken(to) })), true); await settle()
+      const want = read()
+      const check = (at) => read().forEach((got, i) => {
+        cells++
+        const { bar, width } = list[i], say = (what) => bad.push(`${name} + ${bar} ${width}px ${at}:${what}`)
+        if (got.shown !== want[i].shown) say(`看得到 ${got.shown},應該 ${want[i].shown}`)
+        else if (got.title < (to.floor ?? 120)) say(`標題 ${got.title}px,比下限窄`)
+        if (got.out > width + 1) say(`凸出 ${got.out - width}px`)
+      })
+      if (from === to || JSON.stringify(from) === JSON.stringify(to)) { await put(to, 0, true); check('剛打開'); await put(to, 300, false); await put(to, -200, false); await put(to, 0, false); check('拖過來') }
+      else { await put(from, 0, true); await put(to, 0, false); check('中途變了') }
+    }
+    return { bad, cells }
+  })
+  // 外層沒有上限(直排靠左)、標題的字比下限長:瀏覽器拿整句字當那一排的最窄,按鈕畫得太寬就把整排撐出去。放得下「整句字 + 最窄一顆」的寬都不該凸出(群組的代表鈕永遠不收、帶字 62px → 從 240px 起)
+  const pushed = await page.evaluate(async () => {
+    const list = ['sm', '圖示', '固定鈕', '群組'].flatMap((bar) => Array.from({ length: 12 }, (_, i) => ({ bar, width: (bar === '群組' ? 240 : 210) + i * 10, s: { column: true, long: true, floor: 80 } })))
+    const threw = window.__yield(list, true); for (let i = 0; i < 8; i++) await new Promise((next) => requestAnimationFrame(next))
+    if (threw) return [`字比下限長:${threw}`]
+    return [...document.querySelectorAll('[data-cell]')].map((cell, i) => { if (cell.querySelector('[data-caught]')) return `字比下限長 + ${list[i].bar} ${list[i].width}px:丟錯`; const over = Math.round(cell.querySelector('[data-row]').getBoundingClientRect().width - list[i].width); return over > 1 ? `字比下限長 + ${list[i].bar} ${list[i].width}px:整排凸出 ${over}px` : '' })
+  })
+  cells += pushed.length; bad.push(...pushed.filter(Boolean))
+  // 旁邊是分頁列:它的最窄寬要收到底過才寫上去,拖到 170px 再拖回來要跟剛打開一樣
+  const pages = await page.evaluate(async () => {
+    const list = ['sm', '圖示'].flatMap((bar) => [240, 280, 320, 400, 480, 560, 640].map((width) => ({ bar, width, s: { pages: true } })))
+    const put = async (to, fresh) => { window.__yield(list.map((c) => ({ ...c, width: to(c.width) })), fresh); for (let i = 0; i < 12; i++) await new Promise((next) => requestAnimationFrame(next)) }
+    const look = () => [...document.querySelectorAll('[data-row]')].map((row) => [...row.querySelectorAll('button')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility === 'visible').map((el) => el.textContent.trim() || '圖').join('/') + ' ' + [...row.children].map((el) => Math.round(el.getBoundingClientRect().width)).join('+'))
+    await put((w) => w, true); const want = look()
+    await put((w) => w + 300, false); await put(() => 170, false); await put((w) => w, false); const got = look()
+    return list.map(({ bar, width }, i) => got[i] === want[i] ? '' : `分頁列 + ${bar} ${width}px:拖回來 ${got[i]},剛打開 ${want[i]}`)
+  })
+  cells += pages.length; bad.push(...pages.filter(Boolean))
+  // 那一排在窄視窗可折行、寬視窗不折行,自己的寬不變:拉視窗跟在那個視窗剛打開一樣
+  const { width: viewW, height } = page.viewportSize() ?? { width: 1280, height: 720 }, view = (width) => page.setViewportSize({ width, height })
+  await page.addStyleTag({ content: '@media (max-width: 899px) { [data-snap] { flex-wrap: wrap } }' })
+  const shown = (fresh) => page.evaluate(async (fresh) => {
+    if (fresh) window.__yield(['sm', '圖示'].flatMap((bar) => [360, 440, 520, 600].map((width) => ({ bar, width, s: { snap: true } }))), true)
+    for (let i = 0; i < 12; i++) await new Promise((next) => requestAnimationFrame(next))
+    return [...document.querySelectorAll('[data-cell] [data-toolbar]')].map((bar) => [...bar.querySelectorAll('button')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility === 'visible').map((el) => el.textContent.trim() || '圖').join('/'))
+  }, fresh)
+  for (const [from, to] of [[700, 1100], [1100, 700]]) {
+    await view(from); await shown(true); await view(to)
+    const got = await shown(false), want = await shown(true)
+    got.forEach((is, i) => { cells++; if (is !== want[i]) bad.push(`視窗 ${from} → ${to} 第 ${i + 1} 格:看得到 ${is},剛打開是 ${want[i]}`) })
+  }
+  await view(viewW)
+  return [!bad.length, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 4).join(';')}` : `${cells} 格都對`]
+} }
+/** 工具列自己一排、批次操作列(同一支 Toolbar,不折行):寬夠全部看得到,窄了照順序收 */
+const aloneRow = { id: 'bars-alone', group: 'beside', show: 'beside', what: '工具列自己一排、批次操作列:寬夠全部看得到,窄了照順序收成「⋯」,不凸出、不折行', run: async ({ page }) => {
+  const seen = await page.evaluate(async () => {
+    const out = []
+    for (const [bar, all, widths] of [['sm', 3, [400, 160, 100]], ['批次', 5, [700, 420, 260]]]) for (const width of widths) {
+      window.__beside([{ bar }], width, true)
+      for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next))
+      const row = document.querySelector('[data-row]'), shown = [...row.querySelectorAll('button')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility === 'visible').map((el) => el.getBoundingClientRect())
+      const over = Math.round(Math.max(...shown.map((r) => r.right)) - row.getBoundingClientRect().right), full = width === widths[0]
+      out.push({ at: `${bar} ${width}px ${shown.length} 顆${over > 1 ? `、凸出 ${over}px` : ''}`, ok: over <= 1 && new Set(shown.map((r) => Math.round(r.top))).size === 1 && (full ? shown.length === all : shown.length <= all) })
+    }
+    return out
+  })
+  return [seen.every(({ ok }) => ok), seen.map(({ at }) => at).join('、')]
+} }
+/** 工具列的寬由內容決定時(`flex-none`、直排靠左、批次操作列放在橫排裡):畫得出來、不丟錯,寬夠就全部看得到。會收的一顆也沒有、只有固定鈕的也算 */
+const hugRow = { id: 'hug-places', group: 'beside', show: 'beside', what: '寬由內容決定的地方(橫排寫 flex-none、直排靠左、批次操作列放在橫排裡)放工具列,只有固定鈕的也算:不丟錯,700px 時按鈕全部看得到', run: async ({ page }) => {
+  const { bad, cells } = await page.evaluate(async () => {
+    const bad = [], all = { 一顆: 1, 固定鈕加一顆: 2, 五顆固定鈕: 5, 批次一顆: 2, sm: 3, 固定鈕: 4, 群組: 4 }
+    let cells = 0
+    for (const place of ['橫排', '橫排 flex-none', '直排靠左']) for (const bar of Object.keys(all)) for (const width of [700, 360, 180]) {
+      cells++
+      let thrown = ''
+      try { window.__hug(place, bar, width) } catch (e) { thrown = String(e.message) }
+      for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next))
+      const error = thrown || document.querySelector('[data-caught]')?.textContent, seen = [...document.querySelectorAll('[data-toolbar] button')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility === 'visible').length
+      if (error) bad.push(`${place} ${bar} ${width}px:${error.slice(0, 60)}`)
+      else if (width === 700 ? seen !== all[bar] : seen === 0) bad.push(`${place} ${bar} ${width}px:看得到 ${seen} 顆`)
+    }
+    return { bad, cells }
+  })
+  return [!bad.length, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 3).join(';')}` : `${cells} 格都對`]
+} }
+/** 直接放在格線欄裡:算欄寬時百分比當 0,最窄寬寫成 min(100%, …) 等於沒寫 */
+const gridRow = { id: 'grid-columns', group: 'grid', show: 'beside', what: '工具列直接放在格線的一欄、旁邊是長標題,外層 120–400px:分得到收到底的寬,按鈕照樣收,不凸出', run: async ({ page }) => {
+  const { bad, cells } = await page.evaluate(async () => {
+    const widths = Array.from({ length: 29 }, (_, i) => 120 + i * 10), bad = []; let cells = 0
+    for (const cols of ['auto auto', 'auto 1fr', '1fr auto', '1fr 1fr']) for (const bar of ['sm', 'md', '圖示']) {
+      window.__grid(cols, bar, widths); for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next))
+      for (const [i, cell] of [...document.querySelectorAll('[data-cell]')].entries()) {
+        cells++
+        const seen = [...cell.querySelectorAll('[data-toolbar] button')].filter((b) => b.getClientRects().length && getComputedStyle(b).visibility === 'visible'), over = Math.round(Math.max(0, ...seen.map((b) => b.getBoundingClientRect().right)) - cell.getBoundingClientRect().right)
+        if (!seen.length || over > 1) bad.push(`${cols} + ${bar} ${widths[i]}px:${seen.length ? `凸出 ${over}px` : '一顆都看不到'}`)
+      }
+    }
+    // 產品用 class 寫了自己的最窄寬(240px):照它的
+    window.__grid('auto 1fr', '自己寫最窄', [340, 380]); for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next))
+    for (const bar of document.querySelectorAll('[data-toolbar]')) { cells++; const w = Math.round(bar.getBoundingClientRect().width); if (w < 240) bad.push(`產品自己寫最窄 240px:剩 ${w}px`) }
+    return { bad, cells }
+  })
+  return [!bad.length, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 4).join(';')}` : `${cells} 格都對`]
+} }
+/** 整排被「按鈕 + 標題下限」撐住時,分到的寬跟此刻畫的是圖示還是字有關:照它換樣子就兩種來回換、停不下來(React #185,整塊消失) */
+const loopRow = { id: 'hug-title', group: 'beside', show: 'beside', what: '寬由內容決定的標題列(直排靠左、依內容寬的卡片)× 三顆、五顆按鈕 × 標題下限 80 / 120 / 160 × 外層 100–560px,加上兩條工具列並排、外層再包四層、橫排裡再包一層、跟別的欄照內容分寬、撐開的一格裡靠左、有內距的卡片、批次操作列:打開、拖寬、拖回來都不丟錯、不來回換,一條的打開時排成一行,拖回來跟剛打開一模一樣(跟別的欄照內容分寬的不判),一開始外面有空、一格一格拖窄的,跟窄的打開再拖寬的也一樣(撐開的一格裡靠左、有內距的卡片、直排靠左的批次操作列);同一張卡裡的東西變高時頁面不丟錯', run: async ({ page }) => {
+  const { bad, cells } = await page.evaluate(async () => {
+    const list = ['直排靠左', '依內容寬的卡片'].flatMap((place) => [3, 5].flatMap((count) => [80, 120, 160].flatMap((floor) => Array.from({ length: 47 }, (_, i) => ({ place, count, floor, width: 100 + i * 10 }))))).concat(Array.from({ length: 17 }, (_, i) => ({ place: '直排靠左', count: 3, floor: 100, width: 100 + i * 10, two: true })), [80, 120].flatMap((floor) => Array.from({ length: 47 }, (_, i) => ({ place: '直排靠左包四層', count: 5, floor, width: 100 + i * 10 }))), [['橫排裡', '工具列', 5], ['兩欄照內容分', '工具列', 5], ['直排靠左', '批次', 4], ['橫排裡', '批次', 4], ['一般', '批次', 4]].flatMap(([place, kind, count]) => Array.from({ length: 47 }, (_, i) => ({ place, kind, count, floor: 120, width: 100 + i * 10 }))), ['撐開裡靠左', '有內距的卡片'].flatMap((place) => [1, 3].flatMap((count) => Array.from({ length: 47 }, (_, i) => ({ place, count, floor: 160, width: 100 + i * 10, wide: true })))), Array.from({ length: 47 }, (_, i) => ({ place: '直排靠左', kind: '批次', count: 2, floor: 80, width: 100 + i * 10, wide: true }))), bad = []
+    for (let from = 0; from < list.length; from += 94) {
+      const some = list.slice(from, from + 94), looks = await Promise.all(some.map((c) => window.__title(c)))
+      looks.forEach((all, i) => { const { place, kind = '工具列', count, floor, width, two } = some[i], n = all.findIndex((look, at) => look && ((at === 0 && !two) || look !== '折成兩行')); if (n >= 0) bad.push(`${place} ${kind}${two ? ' 兩條並排' : ''} ${count} 顆 標題下限 ${floor} 外層 ${width}px ${['打開', '拖寬', '拖回來', '旁邊變高', '先寬後窄', '先窄後寬'][n] ?? ''}:${all[n]}`) })
+      if (bad.length) break // 有錯就夠判了;弄壞對照每格都爆堆疊,全跑完要好幾分鐘
+    }
+    return { bad, cells: list.length * 4 }
+  })
+  return [!bad.length, bad.length ? `${bad.length} 格:${bad.slice(0, 4).join(';')}` : `${cells} 格都對`]
+} }
+/** 內容比外框寬、捲得動的地方:每條工具列都比外框寬,那是內容自己指定的。捲動時不重量 */
+const scrollRow = { id: 'hug-scroll', group: 'beside', show: 'beside', what: '內容最窄 1200、外框 700 可以捲,裡面 10 列「標題 + 工具列」:往下捲、往右捲各 30 格,一次都不重量', run: async ({ page }) => {
+  await page.evaluate(async () => { window.__wide(); for (let i = 0; i < 12; i++) await new Promise((next) => requestAnimationFrame(next)) })
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Performance.enable')
+  const layouts = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'LayoutCount').value
+  const before = await layouts()
+  const moved = await page.evaluate(async () => { const el = document.querySelector('[data-scroll]'); for (const side of ['scrollTop', 'scrollLeft']) for (let i = 0; i < 30; i++) { el[side] += 15; await new Promise((next) => requestAnimationFrame(next)) } return [el.scrollTop, el.scrollLeft] })
+  const count = await layouts() - before
+  await cdp.detach()
+  return [count === 0 && moved.every((n) => n > 200), `捲到 ${moved.join('、')},排版 ${count} 次`]
+} }
+const besideExit = await runSourceRows({ name: 'action-bar-toolbar', harness: BESIDE_HARNESS, rows: [besideRow, yieldsRow, aloneRow, hugRow, loopRow, gridRow, scrollRow], selftest: SELFTEST, lanes: TOOLBAR_LANES, shard: SHARD, secs: SOURCE_SECS, ahead: storyLoad, mutants: [
+  { id: 'toolbar-width-zero', group: 'beside', what: '工具列最窄寫回 0(修前):欄位佔滿時分到 0 寬,按鈕一顆都不收', file: 'patterns/action-bar/toolbar.tsx', red: ['hug-title', 'fields-beside'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-0', className)") },
+  { id: 'toolbar-width-one', group: 'beside', what: '工具列最窄只留一顆「⋯」(沒算進固定鈕、群組代表):有固定鈕、群組收合的還是折成兩三行', file: 'hooks/use-overflow-items.ts', red: ['fields-beside'], apply: (s) => replaceOnce(s, /Math\.min\(\.\.\.contentAt\.map\(/, 'Math.min(28, ...contentAt.map(') },
+  { id: 'toolbar-remeasure-loop', group: 'beside', what: '最窄寬變了就一直重量、內距等觸發鈕放回去才量(修前):寬由內容決定時兩個數字來回跳,堆疊爆掉', file: 'hooks/use-overflow-items.ts', red: ['hug-title', 'hug-places'], apply: (s) => replaceOnce(replaceOnce(s, /return decideNow\(true\)/, 'return decideNow()'), /\+ edges\)\}px/, '+ axis.box(container) - contentW)}px') },
+  { id: 'toolbar-width-content', group: 'beside', what: '工具列最窄寫成內容寬(min-w-min):欄位佔滿時最窄變成最寬的那一顆', file: 'patterns/action-bar/toolbar.tsx', red: ['hug-title', 'fields-beside'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-min', className)") },
+  { id: 'toolbar-width-all', group: 'beside', what: '工具列最窄寫成全部攤開那麼寬(min-w-max):怎麼量都放得下,一顆都收不了', file: 'patterns/action-bar/toolbar.tsx', red: ['fields-beside', 'bars-alone'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-max', className)") },
+  { id: 'toolbar-form-width', group: 'beside', what: '要換樣子前不另外量一次(修前):分到的寬跟此刻畫的是圖示還是字有關,跟別的欄照內容分寬時打開就折成兩行,或停不下來一直換', file: 'hooks/use-overflow-items.ts', red: ['hug-title'], apply: (s) => replaceOnce(s, /isToolbar\(container\) && !propped && !same\(k\)/, 'false') },
+  { id: 'toolbar-outside-unwatched', group: 'beside', what: '不看再外面那幾層(修前):外面變窄時工具列和那一排的寬都不變,沒有人叫它重量,拖回來凸出去', file: 'hooks/use-overflow-items.ts', red: ['hug-title'], apply: (s) => replaceOnce(s, /\n {4}watchOutside\(\)\n/, '\n') },
+  { id: 'toolbar-outside-resize', group: 'beside', what: '再外面那幾層也用 ResizeObserver 看:旁邊的東西變高時,瀏覽器那一輪送不完,往頁面丟錯', file: 'hooks/use-overflow-items.ts', red: ['hug-title'], apply: (s) => replaceOnce(s, /if \(container\.parentElement && isToolbar\(container\)\) ro\.observe\(container\.parentElement\)/, "if (container.hasAttribute('data-toolbar')) for (let el = container.parentElement; el; el = el.parentElement) ro.observe(el)") },
+  { id: 'toolbar-outside-widen', group: 'beside', what: '只管變窄:外面變寬到不凸出了也不重量,收掉的那幾顆一直留在「⋯」裡', file: 'hooks/use-overflow-items.ts', red: ['hug-title'], apply: (s) => replaceOnce(s, / : !!last && last\.over > FIT_EPSILON_PX\)/, ' : false)') },
+  { id: 'toolbar-outside-stop', group: 'beside', what: '看到還有空的那一層就停,它後來被擠到貼住也不往外看:再外面繼續變窄就沒有人叫', file: 'hooks/use-overflow-items.ts', red: ['hug-title'], apply: (s) => replaceOnce(s, / \|\| \(free && now >= -2\)\) watchOutside/, ') watchOutside') },
+  { id: 'toolbar-outside-scroll', group: 'beside', what: '每一層都拿那一排來比(不是相鄰兩層),量過多少也不記:捲出去也算少一截,每捲一格就重量', file: 'hooks/use-overflow-items.ts', red: ['hug-scroll'], apply: (s) => replaceOnce(replaceOnce(replaceOnce(s, /io\.observe\(inner\)/, 'io.observe(container.parentElement!)'), /axis\.box\(inner\)/, 'axis.box(container.parentElement!)'), /again = !same && /, 'again = ') },
+  { id: 'toolbar-squeezed-open', group: 'beside', what: '一打開就被標題擠到 0 寬時不量(修前):一顆都不收,整排按鈕凸出去', file: 'hooks/use-overflow-items.ts', red: ['hug-title'], apply: (s) => replaceOnce(s, /contentW <= 0 && \([^\n]+?\.length\)\)/, 'contentW <= 0)') },
+  { id: 'toolbar-turns', group: 'beside', what: '同一格畫面裡換幾次都照舊兩個方向換(修前):兩條工具列並排,各自照對方此刻的樣子決定,停不下來', file: 'hooks/use-overflow-items.ts', red: ['hug-title'], apply: (s) => replaceOnce(s, /if \(turns\.current > 3\)/, 'if (false)') },
+  { id: 'grid-no-floor', group: 'grid', what: '在格線裡照樣寫 min(100%, …)(修前):欄寬算成 0,五顆全攤開疊到外面', file: 'hooks/use-overflow-items.ts', red: ['grid-columns'], apply: (s) => replaceOnce(s, /    floorInGrid\(container\)\n/, '') },
+  { id: 'grid-own-floor', group: 'grid', what: '產品用 class 寫的最窄寬也蓋過去(修前只認 style)', file: 'hooks/use-overflow-items.ts', red: ['grid-columns'], apply: (s) => replaceOnce(s, /  if \(!first\) return\n/, '') },
+  { id: 'title-no-yield', group: 'yield', what: '不替按鈕留寬(修前):標題與工具列對半分,放得下也收', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /return beside\.floors\.size \? beside : null/, 'return null') },
+  { id: 'title-yield-forgets-tag', group: 'yield', what: '只扣標題的下限,不扣旁邊不會縮的那一塊', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /if \(el\.getClientRects\(\)\.length\) beside\.px \+= axis\.outer\(el\) \+ beside\.gap/, 'void el') },
+  { id: 'title-yield-deaf-row', group: 'yield', what: '同一排多了一塊、換了下限都不重量', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /if \(!beside\) return/, 'return') },
+  { id: 'title-yield-deaf-gap', group: 'yield', what: '同一排換了間距不重量', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /watchSpacing\(beside \? \[container, beside\] : \[container\]/, 'watchSpacing([container]') },
+  { id: 'title-yield-deaf-wrap', group: 'yield', what: '同一排跨斷點變成可折行(或換回來)不重量', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /!u\.beside !== !besideToolbar\(container, axis\) \|\| /, '') },
+  { id: 'title-yield-late-row', group: 'yield', what: '整排的寬在按鈕攤開時讀:直排靠左被撐寬,按鈕折成兩三行', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /if \(beside\) rowW = axis\.content\(beside\.row\)/, 'void 0') },
+  { id: 'title-yield-pages', group: 'yield', what: '旁邊是分頁列也替它留寬(修前):拖窄再拖回來跟剛打開不同', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /'\[data-toolbar\], \[data-pagination\]'/, "'[data-toolbar]'") },
+  { id: 'title-yield-pushes', group: 'yield', what: '讓之前不問會不會把整排撐出去:外層沒有上限、標題字比下限長時,整排凸出去', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /if \(beside && k < order\.length && \(propped \|\| !same\(k\)\) && unfoldedRowW > rowW \+ FIT_EPSILON_PX\)/, 'if (false)') },
+] })
+if (besideExit || process.argv.includes('--source')) process.exit(besideExit)
+
 const root = path.resolve(REPO, arg('static', 'storybook-static'))
 // 建置存在、且不比被驗的原始碼舊:lib/launch-browser.mjs requireFreshStorybookBuild(全部瀏覽器閘同一份;2026-09-27,待辦總帳 C5)
 requireFreshStorybookBuild(root, [
@@ -190,15 +521,21 @@ const CAP = Number(capRow[1])
 const SABOTAGES = [
   { name: '拿掉搜尋框下限', css: '[data-toolbar-search]{min-width:auto!important}', expect: '(1) 或 (2)' },
   { name: '上限改回 384', css: '[data-toolbar-search]{max-width:384px!important}', expect: '(4)' },
+  // 2026-12-29 前的寫法:操作群外層不准縮 → 裡面的 Toolbar 永遠拿到全部攤開的寬,量不到不夠寬
+  { name: '操作群外層不准縮', css: '[data-toolbar-actions]{flex-shrink:0!important}', expect: '(6)' },
+  { name: '操作群折成兩行', css: '[data-toolbar-actions]{max-width:120px!important}[data-toolbar-actions]>[data-toolbar]{flex-wrap:wrap!important}', expect: '(6) 折行' },
 ]
 // 四支消費 DataToolbar 的整頁示範(少一支 = 有人把示範改回手抄,閘要紅)
 const WANT = [/agentpanel-展示--url-registry-demo$/u, /datatable-展示--with-bulk-actions$/u, /datatable-展示--roadmap-all-in-one$/u, /appshell-展示--primary-sidebar-with-tabs$/u]
 const STORIES = WANT.map((re) => Object.values(index.entries).find((e) => e.type === 'story' && re.test(e.id))?.id)
-const WIDTHS = [320, 360, 400, 480, 768]
+// 500 = 桌機把視窗縮到最窄(Chrome 視窗最窄 500);兩則會收的示範在這個寬度標準、寬鬆密度各量一格('lg:500')
+const WIDTHS = [320, 360, 400, 480, 500, 768]
 // AppShell 的示範(2026-10-14 起):Main 有最小寬 600(app-shell.spec.md「版面規則」§1、§8),視窗比它窄時整個殼水平捲、工具列寬停在
 // Main 最小寬 —— 320–768 這幾格量到的都是同一個寬,量不到想量的情況(D:30 清單 #108)。改取「Main 真的會變寬變窄」的視窗寬:
 // 1024(Menu 收成細列、Main 守 600)、1280、1600(Menu 與詳情並排,Main 隨視窗變寬)。
-const WIDTHS_FOR = (id) => (/appshell-展示--/u.test(id ?? '') ? [1024, 1280, 1600] : WIDTHS)
+const WIDTHS_FOR = (id) => (/appshell-展示--/u.test(id ?? '') ? [1024, 1280, 1600] : FOLDS(id) ? [...WIDTHS, 'lg:500'] : WIDTHS)
+/** 次要操作要收進「⋯」的示範(操作群 = Toolbar + ToolbarItem)。最窄那格(320)與 360 兩格一定要量到「收了」 */
+const FOLDS = (id) => /datatable-展示--(with-bulk-actions|roadmap-all-in-one)$/u.test(id ?? '')
 // 頁面端(openStory 的 waitFor):**被量的東西**都在了 —— 搜尋框,以及它同一列的操作群裡至少一顆鈕(PROBE 量的就是這兩個)
 const TOOLBAR_READY = () => Boolean(document.querySelector('[data-toolbar-search]')?.parentElement?.querySelector('[data-toolbar-actions]')?.lastElementChild)
 // 頁面端(openStory 的 probe:最後一個靜止影格的同一個 task 裡執行;以原始碼序列化傳入,不得引用外部變數)
@@ -207,15 +544,32 @@ const PROBE = () => {
   if (!search) return { missing: 'data-toolbar-search' }
   const toolbar = search.parentElement
   const actions = toolbar.querySelector('[data-toolbar-actions]')
-  const last = actions?.lastElementChild
+  // 最後一顆 = 看得見的最後一顆按鈕(操作群包了 Toolbar 時,外層的直屬子項是整條、不是按鈕)
+  const buttons = [...(actions?.querySelectorAll('button') ?? [])]
+  const last = buttons.filter((b) => b.getClientRects().length).at(-1)
   if (!actions || !last) return { missing: 'data-toolbar-actions' }
+  // (6) 看得見的東西有沒有凸出這一列、這一列有沒有被包進會左右捲的東西(包了的話列自己永遠「不溢出」)
+  let scroller = null
+  for (let e = toolbar; e && e !== document.body; e = e.parentElement) if (/auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1) { scroller = `${e.clientWidth}px 裝 ${e.scrollWidth}px`; break }
+  const fold = { items: buttons.filter((b) => b.dataset.toolbarItem !== undefined).length, hidden: buttons.filter((b) => b.dataset.toolbarItem !== undefined && b.hidden).length,
+    main: buttons.some((b) => b.dataset.toolbarItem === undefined && b.dataset.toolbarTrigger === undefined && b.textContent.trim() && b.getClientRects().length && b.scrollWidth <= b.clientWidth + 1),
+    more: Boolean(actions.querySelector('[data-toolbar-trigger]')?.getClientRects().length), scroller, page: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+  const shown = buttons.filter((b) => b.getClientRects().length).map((b) => b.getBoundingClientRect())
+  const mids = shown.map((b) => b.top + b.height / 2)
+  fold.lines = Math.max(...mids) - Math.min(...mids) > 1 ? 2 : 1
+  fold.apart = Math.min(...shown.map((b) => b.left)) - search.getBoundingClientRect().right
+  // 收到底(主按鈕 + 「⋯」)還要多寬
+  const kept = buttons.filter((b) => b.dataset.toolbarItem === undefined && b.getClientRects().length)
+  fold.least = kept.reduce((sum, b) => sum + b.getBoundingClientRect().width, 0) + 8 * (kept.length - 1)
   const cs = getComputedStyle(toolbar)
   const T = toolbar.getBoundingClientRect(), A = actions.getBoundingClientRect(), L = last.getBoundingClientRect(), S = search.getBoundingClientRect()
   const padR = parseFloat(cs.paddingRight), padL = parseFloat(cs.paddingLeft), gap = parseFloat(cs.columnGap || cs.gap || '0')
   const minW = parseFloat(getComputedStyle(search).minWidth)
   const contentW = toolbar.clientWidth - padL - padR
-  return { clientW: toolbar.clientWidth, scrollW: toolbar.scrollWidth, contentW, searchW: Math.round(S.width), minW, opsW: Math.round(A.width), gap,
-    lastRight: Math.round(L.right * 10) / 10, contentRight: Math.round((T.right - padR) * 10) / 10, fits: contentW >= minW + gap + A.width }
+  // 操作群要多寬:外層可以被壓得比裡面的按鈕窄(按鈕自己不縮),所以取「外層寬」與「第一顆左緣到最後一顆右緣」比較寬的那個
+  const opsW = Math.max(A.width, L.right - A.left)
+  return { clientW: toolbar.clientWidth, scrollW: toolbar.scrollWidth, contentW, searchW: Math.round(S.width), minW, opsW: Math.round(opsW), gap,
+    fold, lastRight: Math.round(L.right * 10) / 10, contentRight: Math.round((T.right - padR) * 10) / 10, fits: contentW >= minW + gap + opsW - 0.5 }
 }
 // ── 「收合」段(檔頭 C1–C5)────────────────────────────────────────────────
 const COLLAPSE_ID = Object.values(index.entries).find((e) => e.type === 'story' && /patterns-action-bar--collapse-measure-contract$/u.test(e.id))?.id
@@ -325,11 +679,17 @@ const COLLAPSE_PATCHES = [
     replace: () => 'overflowsAfterCollapse:!1', red: (c) => !c.flagOk, expect: 'C7' },
 ]
 let collapsePatched = 0
-const collapsePatchRoute = (patch) => async (route) => {
-  const res = await route.fetch()
-  const body = await res.text()
-  const next = body.replace(patch.re, (...args) => { collapsePatched++; return patch.replace(...args) })
-  await route.fulfill({ response: res, body: next })
+const collapsePatchRoute = (patch) => {
+  // 要一次改好幾處的(patch.parts):次數取最少的那一處,有一處沒改到就是 0
+  const parts = patch.parts ?? [patch]
+  const hits = parts.map(() => 0)
+  return async (route) => {
+    const res = await route.fetch()
+    const body = await res.text()
+    const next = parts.reduce((text, part, i) => text.replace(part.re, (...args) => { hits[i]++; return part.replace(...args) }), body)
+    collapsePatched = Math.min(...hits)
+    await route.fulfill({ response: res, body: next })
+  }
 }
 const ASSET_JS = /\/assets\/.*\.js(?:\?.*)?$/u
 /** 量「收合」一輪(patch = 對照組,COLLAPSE_PATCHES 其中一個;null = 現況);回傳每一格的判定,或 { instrument } */
@@ -463,8 +823,12 @@ const PROBE_LABEL = () => {
   const gap = parseFloat(cs.columnGap) || 0
   const outer = (el) => { const s = getComputedStyle(el); return el.getBoundingClientRect().width + (parseFloat(s.marginLeft) || 0) + (parseFloat(s.marginRight) || 0) }
   const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).position !== 'absolute'
-  const contentW = bar.getBoundingClientRect().width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)
+  const barW = bar.getBoundingClientRect().width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)
     - (parseFloat(cs.borderLeftWidth) || 0) - (parseFloat(cs.borderRightWidth) || 0)
+  // 工具列有最窄寬(收到底還留著的那幾顆):整排比上一層寬時,多出來的那一段要扣掉,才是真的留給它的寬
+  const row = bar.parentElement, rs = getComputedStyle(row), mates = Array.from(row.children).filter(shown)
+  const rowW = row.clientWidth - (parseFloat(rs.paddingLeft) || 0) - (parseFloat(rs.paddingRight) || 0)
+  const contentW = barW - Math.max(0, mates.reduce((sum, el) => sum + outer(el), (parseFloat(rs.columnGap) || 0) * (mates.length - 1)) - rowW)
   const kids = Array.from(bar.children).filter(shown)
   const used = kids.reduce((s, el) => s + outer(el), 0) + gap * Math.max(0, kids.length - 1)
   const items = Array.from(bar.querySelectorAll('[data-label-item]')).map((el) => {
@@ -545,9 +909,11 @@ const LABEL_PATCHES = [
   // 能只剩圖示的收進「…」不等全部收成圖示(照自己的 priority 排)
   { name: '收文字:收進「…」不等全部收成圖示', where: '收進觸發鈕那一步的排序位置(Math.max)', re: /key:([A-Za-z_$][\w$]*)\.form\?Math\.max\(\1\.r\.priority,[A-Za-z_$][\w$]*\):\1\.r\.priority/g,
     replace: (_, o) => `key:${o}.r.priority`, red: (c) => !c.prefixOk, expect: 'L2' },
-  // 換樣子重掛之後不把焦點還給那一顆
-  { name: '收文字:換樣子後不還焦點', where: 'registerItem 重掛後的 focus({ preventScroll })', re: /\.current\.delete\(([A-Za-z_$][\w$]*)\)&&([A-Za-z_$][\w$]*)\.isConnected&&!\2\.hidden&&\2\.focus\(\{preventScroll:!0\}\)/g,
-    replace: (_, i) => `.current.delete(${i})`, red: null, redFocus: true, expect: 'F1' },
+  // 換樣子重掛之後不把焦點還給那一顆:hook 與按鈕自己(停用時外面多包一層提示也會重掛,2026-12-28 起自己接)各還一次,兩處都拿掉才會掉
+  { name: '收文字:換樣子後不還焦點', where: 'registerItem 重掛後的 focus({ preventScroll }) 或按鈕自己接回焦點那一行', red: null, redFocus: true, expect: 'F1', parts: [
+    { re: /!([A-Za-z_$][\w$]*)\.isConnected\)return;\1\.hidden\|\|\1\.focus\(\{preventScroll:!0\}\)/g, replace: (_, el) => `!${el}.isConnected)return;void 0` },
+    { re: /([A-Za-z_$][\w$]*)\.current&&([A-Za-z_$][\w$]*)\.ownerDocument\.activeElement===\2\.ownerDocument\.body&&\2\.focus\(\{preventScroll:!0\}\)/g, replace: () => 'void 0' },
+  ] },
 ]
 /** 量「收文字」一輪(patch = 對照組;null = 現況):掃描 + 焦點;回 { cells, focus } 或 { instrument } */
 async function measureLabel(patch) {
@@ -1201,6 +1567,8 @@ const STRICT_SETTLE = async (id) => {
 // 對照組:打包前改寫 hook 原始碼(每一處都必須剛好出現一次,否則儀器失效)
 const STRICT_SKIP_LINE = '    if (pendingProbe.current && !sameForms(renderedDecision.current, pendingProbe.current)) return null\n'
 const STRICT_PATCHES = [
+  { name: 'StrictMode:換樣子整顆換掉後 hook 不還焦點', expect: 'M4', red: (c) => !c.m4,
+    edits: [['if (!el.hidden) el.focus({ preventScroll: true })', '']] },
   { name: 'StrictMode:拿掉「probe 還沒畫出來不量」', expect: 'M1 / M3',
     edits: [[STRICT_SKIP_LINE, '']] },
   { name: 'StrictMode:改回修前(量的樣子取已送出的決定、不等 probe 畫出來)', expect: 'M1 / M3',
@@ -1264,12 +1632,42 @@ async function measureStrict(patch) {
       m1: got.strict.state === got.plain.state, // M1 StrictMode 與非 StrictMode 同一個結果
       m2: got.plain.state === expect, // M2 非 StrictMode 的結果 = 照規格排出的那一階
       m3: transient(got.plain).length === 0 && transient(got.strict).length === 0, // M3 最後看得見的項目中途沒被藏過
+      m4: true, // M4 另外量(measureStrictFocus)
       transient: { plain: transient(got.plain), strict: transient(got.strict) },
     })
   }
+  // 別的對照組會把那一顆整個收起來、不是換樣子,焦點無從量;只在現況與自己那一道量
+  for (const probe of patch && patch.expect !== 'M4' ? [] : STRICT_FOCUS) for (const strict of [false, true]) {
+    const cell = await measureStrictFocus(probe, strict, String(n++))
+    if (cell.instrument) return cell
+    cells.push(cell)
+  }
   return { cells }
 }
-const STRICT_CHECKS = [['m1', 'M1 StrictMode 的結果與非 StrictMode 不同'], ['m2', 'M2 非 StrictMode 的結果不是照規格排出的那一階'], ['m3', 'M3 最後看得見的項目中途被藏過']]
+/** M4 量的那幾顆:寬到窄會換樣子、再放寬換回來 */
+const STRICT_FOCUS = [{ set: 'icon', id: 'attach', wide: 400, narrow: 200 }, { set: 'menu', id: 'view', wide: 300, narrow: 200 }]
+/** M4 一格:握著焦點縮窄再放寬,整顆換掉(key 換了)兩次,每次焦點都要在新的那一顆身上。項目是一般 <button>,只有 hook 會還焦點 */
+async function measureStrictFocus({ set, id: item, wide, narrow }, strict, host) {
+  const { items } = STRICT_SETS.find((s) => s.set === set)
+  await page.evaluate((o) => window.__strictMount(o), { id: host, items, width: wide, remount: true, strict })
+  const label = `${set} ${item} ${wide} → ${narrow} → ${wide}px ${strict ? 'StrictMode' : '非 StrictMode'}`
+  const step = async (width, form) => {
+    if (width) await page.evaluate(([h, w]) => { document.querySelector(`[data-strict-host="${h}"]`).firstElementChild.style.width = `${w}px` }, [host, width])
+    const r = await page.evaluate(STRICT_SETTLE, host)
+    return page.evaluate(([h, i, first]) => {
+      const el = document.querySelector(`[data-strict-host="${h}"] [data-strict-item="${i}"]`)
+      if (first) el.focus()
+      const swapped = window.__strictLast !== el
+      window.__strictLast = el
+      return { form: el.dataset.strictForm, swapped, focused: document.activeElement === el, at: document.activeElement?.dataset?.strictItem ?? document.activeElement?.tagName }
+    }, [host, item, !width]).then((got) => ({ ...got, settled: Boolean(r.state), want: form }))
+  }
+  const steps = [await step(null, 'full'), await step(narrow, 'compact'), await step(wide, 'full')]
+  const bad = steps.find((s) => !s.settled || s.form !== s.want || !s.swapped)
+  if (bad) return { instrument: `${label}:沒有換成「${bad.want}」或沒有整顆換掉(量到 ${JSON.stringify(bad)})` }
+  return { label: `焦點 ${label}`, set, expect: `焦點一直在 ${item}`, plain: '—', strict: steps.map((s) => s.at).join(' → '), m1: true, m2: true, m3: true, m4: steps.every((s) => s.focused) }
+}
+const STRICT_CHECKS = [['m1', 'M1 StrictMode 的結果與非 StrictMode 不同'], ['m2', 'M2 非 StrictMode 的結果不是照規格排出的那一階'], ['m3', 'M3 最後看得見的項目中途被藏過'], ['m4', 'M4 換樣子整顆換掉後焦點不在新的那一顆']]
 const strictDetail = (c) => ` | 規格 ${c.expect} / 非 StrictMode ${c.plain} / StrictMode ${c.strict}${c.m3 ? '' : ` / 中途被藏過:非 StrictMode [${c.transient.plain.join(',')}]、StrictMode [${c.transient.strict.join(',')}]`}`
 /** 覆蓋:每一種樣子都要量到(沒量到 ≠ 沒問題) */
 function strictCoverage(cells) {
@@ -1342,7 +1740,26 @@ let failed = 0
 /** 沒量到的格子(story 開不起來 / 等不到工具列):儀器失效,不是產品裁決,也絕不算通過 */
 const instrumentFails = []
 const rec = (ok, msg) => { console.log(`${ok ? '✓' : '✗'} ${msg}`); if (!ok) failed++ }
-/** 一格量到的值 → (1)–(5) 各條的判定(現況與對照組共用同一份判定,對照組才證明得了「這份判定會紅」) */
+/** (6) 次要的收進「⋯」:回傳不符的那幾件(空 = 過) */
+const foldProblems = (r, atFloor) => foldRows(r, atFloor).filter(([ok]) => !ok).map(([, why]) => why)
+/** 收到底(主按鈕 + 「⋯」)仍放不下的寬度:只比桌機視窗最窄(500)還窄時才准有,只驗全收了、一行、主按鈕還在 */
+const belowLeast = (r) => r.contentW + 0.5 < r.minW + r.gap + r.fold.least
+const foldRows = (r, atFloor) => (belowLeast(r) ? [
+  [!r.desktop, `桌機寬度收到底仍放不下(要 ${Math.round(r.minW + r.gap + r.fold.least)}、只有 ${r.contentW})`],
+  [r.fold.items >= 1 && r.fold.hidden === r.fold.items && r.fold.more, '放不下卻沒有全部收進「⋯」'],
+  [r.fold.lines === 1, '按鈕折成兩行'],
+  [r.fold.main, '帶字的主按鈕不見了或字被切掉'],
+] : [
+  [r.fold.items >= 1, '沒有一顆包 ToolbarItem'],
+  [r.lastRight <= r.contentRight + 1 && r.scrollW <= r.clientW, `最後一顆凸出這一列(${r.lastRight} > ${r.contentRight})`],
+  [!r.fold.scroller, `這一列左右捲(${r.fold.scroller})`],
+  [r.fold.page <= 1, `整頁被撐寬 ${r.fold.page}px`],
+  [r.fold.lines === 1, '按鈕折成兩行'],
+  [r.fold.apart >= r.gap - 1, `搜尋框到按鈕只有 ${Math.round(r.fold.apart)},要 ${r.gap}`],
+  [r.fold.main, '帶字的主按鈕不見了或字被切掉'],
+  [r.fold.hidden === 0 || (r.fold.more && atFloor), r.fold.more ? '搜尋框還沒縮到下限就收了' : '收了卻沒有「⋯」'],
+])
+/** 一格量到的值 → (1)–(6) 各條的判定(現況與對照組共用同一份判定,對照組才證明得了「這份判定會紅」) */
 const judge = (label, r) => {
   const floorDefined = Number.isFinite(r.minW) && r.minW > 0
   return {
@@ -1351,8 +1768,9 @@ const judge = (label, r) => {
     aligned: Math.abs(r.lastRight - r.contentRight) <= 1, // (2)
     floorDefined, floorHeld: floorDefined && r.searchW >= r.minW - 1, // (3)
     capHeld: r.searchW <= CAP + 1, // (4)
+    folds: r.folds, below: r.folds && belowLeast(r), folded: r.fold.hidden, foldBad: r.folds ? foldProblems(r, r.searchW <= r.minW + 1) : [], // (6)
     roomy: r.contentW >= CAP + r.gap + r.opsW, reachedCap: r.searchW >= CAP - 1, // (5)
-    detail: `內容寬 ${r.contentW} / 搜尋 ${r.searchW}(下限 ${r.minW}、上限 ${CAP}) / 操作群 ${r.opsW} / 鈕右 ${r.lastRight} vs 內容右 ${r.contentRight}`,
+    detail: `內容寬 ${r.contentW} / 搜尋 ${r.searchW}(下限 ${r.minW}、上限 ${CAP}) / 操作群 ${r.opsW} / 鈕右 ${r.lastRight} vs 內容右 ${r.contentRight}${r.folds ? ` / 收了 ${r.fold.hidden} 顆、離搜尋框 ${Math.round(r.fold.apart)}` : ''}`,
   }
 }
 /** 量一輪(sabotage = null 是現況,否則是 SABOTAGES 其中一組);回傳量到的每一格,沒量到的記進 instrumentFails */
@@ -1362,11 +1780,12 @@ async function measurePass(sabotage) {
     if (!id) { rec(false, `找不到示範 story:${WANT[i]}`); continue }
     const name = id.replace(/^design-system-components-/u, '')
     for (const w of WIDTHS_FOR(id)) {
-      await page.setViewportSize({ width: w, height: 900 })
+      const [px, lg] = typeof w === 'string' ? [Number(w.slice(3)), true] : [w, false]
+      await page.setViewportSize({ width: px, height: 900 })
       let r
       let floor = NaN
       try {
-        const opened = await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, {
+        const opened = await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story${lg ? '&globals=density:lg' : ''}`, {
           waitFor: TOOLBAR_READY,
           // 對照組:在靜止判定**之前**注入,量到的是注入之後的穩態(取代舊的「注入後固定睡 100ms」)。
           // 「空間夠不夠」要用**注入前**的下限算(拿掉下限後 computed min-width 變回 auto = NaN,每格都會被判成極窄、對照組永遠不紅);
@@ -1389,17 +1808,65 @@ async function measurePass(sabotage) {
       }
       // 等到之後、靜止當下又不見 = 工具列在渲染完成後被拿掉(不是還沒畫出來)—— 照實報,不猜原因
       if (r.missing) { rec(false, `${name} @${w}:等到工具列之後,版面靜止時 ${r.missing} 又不見了`); continue }
+      r.folds = FOLDS(id)
+      r.desktop = px >= 500
       if (sabotage) { r.minW = floor; r.fits = r.contentW >= floor + r.gap + r.opsW }
       cells.push(judge(`${name} @${w}`, r))
     }
   }
   return cells
 }
+/** 看板工具列:沒有用 DataToolbar;主內容區最窄 600、平常放得下,所以把那一列壓到 220(搜尋框下限 + 間距 + 「⋯」= 204)才量得到兩顆都收 */
+const BOARD = { id: Object.values(index.entries).find((e) => e.type === 'story' && /appshell-展示--board-view-by-status$/u.test(e.id))?.id, bar: '[data-toolbar][aria-label="Board view actions"]', labels: ['Filter', 'Sort'], titles: { Filter: 'Filters' }, squeeze: 220 }
+const PANELS = [...STORIES.filter(FOLDS).map((id) => ({ id, bar: '[data-toolbar-actions] [data-toolbar]', labels: ['篩選', '排序', '欄位顯示'] })), BOARD]
+const PANEL_CELLS = PANELS.reduce((sum, p) => sum + p.labels.length, 0)
+/** (7) 收進「⋯」的篩選 / 排序 / 欄位顯示:選了打開同一個面板、貼著「⋯」、按 Esc 焦點回「⋯」。`broken` = 打開前拿掉「⋯」的記號(面板找不到要貼哪一顆) */
+async function measurePanels(broken = false) {
+  const out = []
+  for (const { id, bar, labels, titles, squeeze } of PANELS) {
+    if (!id) { instrumentFails.push({ cell: '看板工具列的面板', detail: '找不到示範 story' }); continue }
+    const name = id.replace(/^design-system-components-/u, '')
+    try {
+      await page.setViewportSize({ width: squeeze ? 1280 : 360, height: 900 })
+      await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, { waitFor: `${bar} [data-toolbar-trigger]`, settleFrames: 10, notFound: server.notFound })
+      const more = await page.evaluateHandle((b) => document.querySelector(`${b} [data-toolbar-trigger]`), bar)
+      // 一定要真的收了:沒收的話選單裡沒有這幾項,下面按不到
+      const squeezed = squeeze ? await page.evaluate(async ([b, w]) => {
+        const el = document.querySelector(b), row = el.parentElement
+        // 靠右壓:「⋯」留在平常的位置,左邊才有地方放面板(靠左壓的話面板會被視窗左緣推開)
+        Object.assign(row.style, { width: `${w}px`, marginLeft: 'auto' })
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+        return row.scrollWidth <= row.clientWidth + 1
+      }, [bar, squeeze]) : true
+      if (broken) await more.evaluate((el) => el.removeAttribute('data-toolbar-trigger'))
+      for (const label of labels) {
+        await more.click()
+        await page.getByRole('menuitem', { name: label, exact: true }).click()
+        await page.waitForSelector('[role="menu"]', { state: 'detached' })
+        await settleAfterInteraction(page, { frames: 10 })
+        const at = await more.evaluate((el) => {
+          const d = document.querySelector('[role="dialog"]')
+          if (!d) return null
+          const D = d.getBoundingClientRect(), M = el.getBoundingClientRect()
+          return { name: d.getAttribute('aria-label') ?? document.getElementById(d.getAttribute('aria-labelledby'))?.textContent, right: Math.round(D.right - M.right), below: Math.round(D.top - M.bottom) }
+        })
+        await page.keyboard.press('Escape')
+        await settleAfterInteraction(page, { frames: 10 })
+        const back = await more.evaluate((el) => document.activeElement === el && !document.querySelector('[role="dialog"]'))
+        out.push({ label: `${name}「${label}」`, ok: squeezed && Boolean(at) && at.name === (titles?.[label] ?? label) && Math.abs(at.right) <= 1 && at.below >= 0 && at.below <= 16 && back, detail: `面板 ${JSON.stringify(at)}、焦點${back ? '回' : '沒回'}「⋯」${squeezed ? '' : '、那一列溢出'}` })
+      }
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError) && !/Timeout/u.test(String(error))) throw error
+      instrumentFails.push({ cell: `${name} 的面板`, detail: String(error.message ?? error).split('\n')[0] })
+    }
+  }
+  return out
+}
 // 對照組各自「紅」的定義 = 它要證明會紅的那幾條(與 SABOTAGES 同序)
-const SABOTAGE_RED = [(c) => c.fits && !(c.noOverflow && c.aligned), (c) => !c.capHeld]
+const SABOTAGE_RED = [(c) => c.fits && !(c.noOverflow && c.aligned), (c) => !c.capHeld, (c) => c.foldBad.length > 0, (c) => c.foldBad.some((why) => why.includes('兩行'))]
 if (SELFTEST) {
   const reds = []
-  for (const [k, s] of (inHalf(1) ? SABOTAGES : []).entries()) {
+  for (const [k, s] of (mine('搜尋框') ? SABOTAGES : []).entries()) {
     console.log(`— 對照組「${s.name}」:注入 ${s.css} → 預期 ${s.expect} 紅`)
     let n = 0
     for (const c of await measurePass(s)) {
@@ -1409,9 +1876,11 @@ if (SELFTEST) {
     }
     reds.push(n)
   }
+  const panelReds = mine('搜尋框') ? (await measurePanels(true)).filter((c) => !c.ok) : []
+  for (const c of panelReds) console.log(`  · 面板 ${c.label}:紅(對照組預期)| ${c.detail}`)
   // 「收合」段的對照組:每一個各改掉一處修正(COLLAPSE_PATCHES)→ 各自必有格子在它要證明的那一條紅
   const collapseReds = []
-  for (const patch of inHalf(1) ? COLLAPSE_PATCHES : []) {
+  for (const patch of mine('收合') ? COLLAPSE_PATCHES : []) {
     console.log(`— 對照組「${patch.name}」:改寫 story 程式的 ${patch.where} → 預期 ${patch.expect} 紅`)
     const sab = await measureCollapse(patch)
     let reds = 0
@@ -1427,7 +1896,7 @@ if (SELFTEST) {
   }
   // 「收文字」段的對照組:每一個各改掉一處(LABEL_PATCHES)→ 各自必有格子(或焦點)在它要證明的那一條紅
   const labelReds = []
-  for (const patch of inHalf(1) ? LABEL_PATCHES : []) {
+  for (const patch of mine('收文字') ? LABEL_PATCHES : []) {
     console.log(`— 對照組「${patch.name}」:改寫 story 程式的 ${patch.where} → 預期 ${patch.expect} 紅`)
     const sab = await measureLabel(patch)
     let reds = 0
@@ -1447,7 +1916,7 @@ if (SELFTEST) {
   }
   // 「標題列」段的對照組(TITLE_SABOTAGES):三組注入樣式 + 一組改寫 hook → 各自必有格子在它要證明的那一條紅
   const titleReds = []
-  for (const s of inHalf(2) ? TITLE_SABOTAGES : []) {
+  for (const s of TITLE_SABOTAGES.filter((s) => mine(s.patch ? '標題列(改寫程式)' : '標題列(注入樣式)'))) {
     console.log(`— 對照組「${s.name}」:${s.patch ? `改寫 story 程式的 ${s.where}` : `注入 ${s.css}`} → 預期 ${s.expect} 紅`)
     const sab = await measureTitleRow(s)
     let n = 0
@@ -1463,7 +1932,7 @@ if (SELFTEST) {
   }
   // 斷點案的對照組(TITLE_BP_PATCH):hook 跨過斷點不重量 → 跨過來的格子 T4 / T6 紅
   let bpReds = 0
-  if (inHalf(2)) {
+  if (mine('斷點')) {
     console.log(`— 對照組「${TITLE_BP_PATCH.name}」:改寫 story 程式的 ${TITLE_BP_PATCH.where} → 預期 ${TITLE_BP_PATCH.expect} 紅`)
     const sab = await measureTitleBreakpoint(TITLE_BP_PATCH)
     if (sab.instrument) instrumentFails.push({ cell: `[對照組:${TITLE_BP_PATCH.name}] 掃描`, detail: sab.instrument })
@@ -1477,7 +1946,7 @@ if (SELFTEST) {
   }
   // 「會縮的子項」段的對照組(SHRINK_SABOTAGES):修前 hook + 拿掉下拉的下限 → 各自必有格子在它要證明的那一條紅
   const shrinkReds = []
-  for (const s of inHalf(2) ? SHRINK_SABOTAGES : []) {
+  for (const s of mine('會縮的子項') ? SHRINK_SABOTAGES : []) {
     console.log(`— 對照組「${s.name}」:${s.patch ? `改寫 story 程式的 ${s.where}` : `注入 ${s.css}`} → 預期 ${s.expect} 紅`)
     const sab = await measureShrinkRow(s)
     let n = 0
@@ -1491,15 +1960,15 @@ if (SELFTEST) {
     }
     shrinkReds.push(n)
   }
-  // 「StrictMode」段的對照組(STRICT_PATCHES):打包前改寫 hook 原始碼 → 各自必有格子 M1 或 M3 紅
+  // 「StrictMode」段的對照組(STRICT_PATCHES):打包前改寫 hook 原始碼 → 各自必有格子 M1 或 M3 紅(不還焦點那一個是 M4)
   const strictReds = []
-  for (const patch of inHalf(2) ? STRICT_PATCHES : []) {
+  for (const patch of mine('StrictMode') ? STRICT_PATCHES : []) {
     console.log(`— 對照組「${patch.name}」:改寫 hook 原始碼 ${patch.edits.length} 處 → 預期 ${patch.expect} 紅`)
     const sab = await measureStrict(patch)
     let n = 0
     if (sab.instrument) instrumentFails.push({ cell: `[對照組:${patch.name}] 掛載`, detail: sab.instrument })
     else {
-      for (const c of sab.cells) if (!c.m1 || !c.m3) {
+      for (const c of sab.cells) if (patch.red ? patch.red(c) : !c.m1 || !c.m3) {
         n++
         if (n <= 3) console.log(`  · ${c.label}:紅(對照組預期)${strictDetail(c)}`)
       }
@@ -1509,7 +1978,7 @@ if (SELFTEST) {
   }
   // 「直向」段的對照組:各自必有它要證明的那一種格子紅
   const verticalReds = []
-  for (const patch of inHalf(2) ? VERTICAL_PATCHES : []) {
+  for (const patch of mine('直向') ? VERTICAL_PATCHES : []) {
     const sab = await measureVertical(patch)
     if (sab.instrument) instrumentFails.push({ cell: `[對照組:${patch.name}] 掛載`, detail: sab.instrument })
     verticalReds.push((sab.cells ?? []).filter((c) => c.kind === patch.kind && !c.pass).length)
@@ -1517,9 +1986,9 @@ if (SELFTEST) {
   // C8 對照組:getComputedStyle 的 width 換成畫面上的寬(= 修前量法)→ 縮放中掛載與不縮放掛載的收起數至少一格不同
   let scaleReds = 0
   let samplingReds = 0 // 對照組:隔一個門檻量一次(= 0.1.0-beta.168 前)→ 沒取樣到的門檻要被點名
-  if (inHalf(1)) console.log('— 對照組「收合:量畫面上的寬(修前量法)」:縮放中掛載 vs 不縮放掛載 → 預期 C8 紅')
-  const base = inHalf(1) ? await measureCollapse(null) : null // 第 2 半不跑縮放對照組
-  if (!base) { /* 第 2 半:略過 */ } else if (base.instrument) instrumentFails.push({ cell: '[對照組:縮放] 掃描', detail: base.instrument })
+  if (mine('縮放')) console.log('— 對照組「收合:量畫面上的寬(修前量法)」:縮放中掛載 vs 不縮放掛載 → 預期 C8 紅')
+  const base = mine('縮放') ? await measureCollapse(null) : null
+  if (!base) { /* 這一段在別片 */ } else if (base.instrument) instrumentFails.push({ cell: '[對照組:縮放] 掃描', detail: base.instrument })
   else {
     const widths = scaleSampleWidths(base.cells)
     const everyOther = collapseEdges(base.cells).filter((_, i) => i % 2 === 0).flatMap((w) => SCALE_SAMPLES_PER_EDGE.map((d) => w + d))
@@ -1530,46 +1999,48 @@ if (SELFTEST) {
     await installPendingTimerLedger(vpage)
     await vpage.addInitScript(VISUAL_WIDTH_INIT)
     const got = await measureScaleMount(vpage, widths)
-    await vbrowser.close()
+    await closeBrowserBetweenRounds(vbrowser)
     if (got.instrument) instrumentFails.push({ cell: '[對照組:縮放] 掛載', detail: got.instrument })
     else {
       for (const r of got.rows) if (r.scaled !== r.plain) { scaleReds++; if (scaleReds <= 5) console.log(`  · 框寬 ${r.w}px:不縮放收 ${r.plain}、縮放中掛載收 ${r.scaled}(對照組預期)`) }
       console.log(`  取樣 ${got.rows.length} 個寬裡 ${scaleReds} 個不同`)
     }
   }
-  await browser.close()
+  await closeBrowserBetweenRounds(browser)
   await server.stop()
   if (instrumentFails.length) {
     console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrumentFails.length} 格沒量到 —— 紅的不全是對照組造成的,不能宣稱「紅得對」:`)
     for (const f of instrumentFails) console.log(`  · ${f.cell}:${f.detail}`)
   }
-  for (const [k, s] of (inHalf(1) ? SABOTAGES : []).entries()) {
+  for (const [k, s] of (mine('搜尋框') ? SABOTAGES : []).entries()) {
     console.log(reds[k] >= 1 ? `✓ selftest:對照組「${s.name}」讓 ${reds[k]} 格 ${s.expect} 紅,量具會紅` : `✗ selftest:對照組「${s.name}」沒有任何一格 ${s.expect} 紅 —— 量具無效`)
   }
-  for (const [n, patch] of (inHalf(1) ? COLLAPSE_PATCHES : []).entries()) {
+  if (mine('搜尋框')) console.log(panelReds.length === PANEL_CELLS ? `✓ selftest:對照組「面板找不到⋯」讓 ${PANEL_CELLS} 次打開都 (7) 紅,量具會紅` : `✗ selftest:對照組「面板找不到⋯」應讓 ${PANEL_CELLS} 次打開都 (7) 紅,量到 ${panelReds.length} 次 —— 量具無效`)
+  for (const [n, patch] of (mine('收合') ? COLLAPSE_PATCHES : []).entries()) {
     console.log(collapseReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${collapseReds[n]} 格 ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.expect} 紅 —— 量具無效`)
   }
-  if (inHalf(1)) console.log(scaleReds >= 1 ? `✓ selftest:對照組「收合:量畫面上的寬」讓 ${scaleReds} 個寬 C8 紅,量具會紅` : '✗ selftest:對照組「收合:量畫面上的寬」沒有任何一個寬 C8 紅 —— 量具無效')
-  if (inHalf(1)) console.log(samplingReds >= 1 ? `✓ selftest:對照組「收合:隔一個門檻量一次」點名 ${samplingReds} 個沒取樣的門檻,全部取樣時 0 個` : '✗ selftest:對照組「收合:隔一個門檻量一次」沒有點名任何門檻 —— 量具無效')
-  for (const [n, patch] of (inHalf(1) ? LABEL_PATCHES : []).entries()) {
+  if (mine('縮放')) console.log(scaleReds >= 1 ? `✓ selftest:對照組「收合:量畫面上的寬」讓 ${scaleReds} 個寬 C8 紅,量具會紅` : '✗ selftest:對照組「收合:量畫面上的寬」沒有任何一個寬 C8 紅 —— 量具無效')
+  if (mine('縮放')) console.log(samplingReds >= 1 ? `✓ selftest:對照組「收合:隔一個門檻量一次」點名 ${samplingReds} 個沒取樣的門檻,全部取樣時 0 個` : '✗ selftest:對照組「收合:隔一個門檻量一次」沒有點名任何門檻 —— 量具無效')
+  for (const [n, patch] of (mine('收文字') ? LABEL_PATCHES : []).entries()) {
     console.log(labelReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${labelReds[n]} ${patch.redFocus ? '次焦點' : '格'} ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有讓 ${patch.expect} 紅 —— 量具無效`)
   }
-  for (const [n, s] of (inHalf(2) ? TITLE_SABOTAGES : []).entries()) {
+  for (const [n, s] of (TITLE_SABOTAGES.filter((s) => mine(s.patch ? '標題列(改寫程式)' : '標題列(注入樣式)'))).entries()) {
     console.log(titleReds[n] >= 1 ? `✓ selftest:對照組「${s.name}」讓 ${titleReds[n]} 格 ${s.expect} 紅,量具會紅` : `✗ selftest:對照組「${s.name}」沒有任何一格 ${s.expect} 紅 —— 量具無效`)
   }
-  if (inHalf(2)) console.log(bpReds >= 1 ? `✓ selftest:對照組「${TITLE_BP_PATCH.name}」讓 ${bpReds} 格 ${TITLE_BP_PATCH.expect} 紅,量具會紅` : `✗ selftest:對照組「${TITLE_BP_PATCH.name}」沒有任何一格 ${TITLE_BP_PATCH.expect} 紅 —— 量具無效`)
-  for (const [n, s] of (inHalf(2) ? SHRINK_SABOTAGES : []).entries()) {
+  if (mine('斷點')) console.log(bpReds >= 1 ? `✓ selftest:對照組「${TITLE_BP_PATCH.name}」讓 ${bpReds} 格 ${TITLE_BP_PATCH.expect} 紅,量具會紅` : `✗ selftest:對照組「${TITLE_BP_PATCH.name}」沒有任何一格 ${TITLE_BP_PATCH.expect} 紅 —— 量具無效`)
+  for (const [n, s] of (mine('會縮的子項') ? SHRINK_SABOTAGES : []).entries()) {
     console.log(shrinkReds[n] >= 1 ? `✓ selftest:對照組「${s.name}」讓 ${shrinkReds[n]} 格 ${s.expect} 紅,量具會紅` : `✗ selftest:對照組「${s.name}」沒有任何一格 ${s.expect} 紅 —— 量具無效`)
   }
-  for (const [n, patch] of (inHalf(2) ? STRICT_PATCHES : []).entries()) {
+  for (const [n, patch] of (mine('StrictMode') ? STRICT_PATCHES : []).entries()) {
     console.log(strictReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${strictReds[n]} 格 ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.expect} 紅 —— 量具無效`)
   }
-  for (const [n, patch] of (inHalf(2) ? VERTICAL_PATCHES : []).entries()) {
+  for (const [n, patch] of (mine('直向') ? VERTICAL_PATCHES : []).entries()) {
     console.log(verticalReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${verticalReds[n]} 格 ${patch.kind} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.kind} 紅 —— 量具無效`)
   }
-  process.exit(verticalReds.every((n) => n >= 1) && reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && (!inHalf(1) || (scaleReds >= 1 && samplingReds >= 1)) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!inHalf(2) || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
+  process.exit(verticalReds.every((n) => n >= 1) && reds.every((n) => n >= 1) && (!mine('搜尋框') || panelReds.length === PANEL_CELLS) && collapseReds.every((n) => n >= 1) && (!mine('縮放') || (scaleReds >= 1 && samplingReds >= 1)) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!mine('斷點') || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
 }
 const cells = await measurePass(null)
+const panels = await measurePanels()
 const collapse = await measureCollapse(null)
 // C8:祖先縮放中掛載的收起數 = 不縮放掛載(取樣寬由這一輪掃描的門檻決定)
 const scaleMount = collapse.instrument ? null : await measureScaleMount(page, scaleSampleWidths(collapse.cells))
@@ -1584,7 +2055,7 @@ const shrinkRow = await measureShrinkRow(null)
 // 「StrictMode」段(檔頭 M1–M3;不開 story,hook 原始碼 + React 開發版)
 const strictMode = await measureStrict(null)
 const vertical = await measureVertical(null)
-await browser.close()
+await closeBrowserBetweenRounds(browser)
 await server.stop()
 // 「收合」段(檔頭 C1–C5):逐格判,只印失敗的格子與總結(掃描 600 多格)
 if (collapse.instrument) instrumentFails.push({ cell: '收合 掃描', detail: collapse.instrument })
@@ -1670,7 +2141,7 @@ else {
   }
   const missing = strictCoverage(strictMode.cells)
   if (missing.length) instrumentFails.push({ cell: 'StrictMode 覆蓋', detail: `沒量到:${missing.join('、')}(沒量到 ≠ 沒問題)` })
-  rec(bad === 0, `StrictMode:${strictMode.cells.length} 格(${STRICT_SETS.map((s) => `${s.set} ${s.widths.join(' / ')}px`).join(';')};每格同一個元素 / 重掛)React 開發版 StrictMode 掛載的結果 = 非 StrictMode = 照規格排出的那一階,最後看得見的項目中途沒被藏過${bad ? `(${bad} 格失敗)` : ''}`)
+  rec(bad === 0, `StrictMode:${strictMode.cells.length} 格(${STRICT_SETS.map((s) => `${s.set} ${s.widths.join(' / ')}px`).join(';')};每格同一個元素 / 重掛)React 開發版 StrictMode 掛載的結果 = 非 StrictMode = 照規格排出的那一階,最後看得見的項目中途沒被藏過,換樣子後焦點還在那一顆${bad ? `(${bad} 格失敗)` : ''}`)
 }
 if (vertical.instrument) instrumentFails.push({ cell: '直向', detail: vertical.instrument })
 else {
@@ -1681,6 +2152,7 @@ else {
   rec(wrong.length === 0, `直向:${vertical.cells.length} 格(高 ${RAIL.heights.join(' / ')}px × 直接掛 / 變矮再變高 / 內建群變高 / 商店入口後來才出現)收起的都是放得下的最少收法${wrong.length ? `(${wrong.length} 格失敗)` : ''}`)
 }
 let tight = 0, roomy = 0
+const folded = new Set()
 for (const c of cells) {
   if (!c.floorDefined) { rec(false, `${c.label}:搜尋框沒有明確下限(computed min-width = auto)—— 這正是修前的病 | ${c.detail}`); continue }
   const problems = []
@@ -1689,10 +2161,12 @@ for (const c of cells) {
   if (!c.floorHeld) problems.push('(3) 搜尋框比下限窄')
   if (!c.capHeld) problems.push(`(4) 搜尋框比規格上限 ${CAP}px 寬`)
   if (c.roomy && !c.reachedCap) problems.push(`(5) 空間放得下上限,搜尋框卻沒撐到 ${CAP}px`)
+  if (c.foldBad.length) problems.push(`(6) 次要的沒有照規格收進「⋯」:${c.foldBad.join('、')}`)
+  if (c.folded) folded.add(c.label)
   if (c.roomy) roomy++
   if (!c.fits) tight++
-  const claim = c.fits
-    ? `列不溢出、最後一顆操作鈕右緣 = 內容右緣、下限 ≤ 搜尋框 ≤ 上限${c.roomy ? '、空間夠所以撐到上限' : ''}`
+  const claim = c.below ? `收到底仍放不下(比桌機視窗最窄 500 還窄):次要的 ${c.folded} 顆全收在「⋯」、一行、主按鈕保留字;跟搜尋框的間距不夠` : c.fits
+    ? `列不溢出、最後一顆操作鈕右緣 = 內容右緣、下限 ≤ 搜尋框 ≤ 上限${c.roomy ? '、空間夠所以撐到上限' : ''}${c.folds ? `;${c.folded ? `次要的 ${c.folded} 顆收在「⋯」` : '全部攤開'}、一行、主按鈕保留字、不左右捲` : ''}`
     : '空間連下限都放不下(已知極窄極限,操作鈕收合另案),搜尋框仍守住下限、不超過上限'
   rec(problems.length === 0, `${c.label}:${claim}${problems.length ? `(失敗:${problems.join(';')})` : ''} | ${c.detail}`)
 }
@@ -1705,6 +2179,12 @@ const CELLS = STORIES.reduce((sum, id) => sum + WIDTHS_FOR(id).length, 0)
 rec(cells.length + instrumentFails.length === CELLS, `取樣:${cells.length} 格${instrumentFails.length ? `(另 ${instrumentFails.length} 格沒量到,已記儀器失效)` : ''}(需 ${STORIES.length} 支示範 × 各自的寬度 = ${CELLS} 格)`)
 // (5) 至少量到一格:沒有任何一格放得下上限時,「撐到上限」這一半從沒被驗過 —— 沒量到 ≠ 沒問題(M37)
 rec(roomy >= 1, `空間放得下上限 ${CAP}px 的格子量到 ${roomy} 格(至少要 1 格,(5)「撐到上限」才算驗過)`)
+// (6) 兩則各自都要在最窄兩格量到「收了」:一顆都沒收 = 那兩格沒有驗到(操作鈕變少、寬度改了),不算過
+const wantFolded = STORIES.filter(FOLDS).flatMap((id) => [320, 360].map((w) => `${id.replace(/^design-system-components-/u, '')} @${w}`))
+const unfolded = wantFolded.filter((l) => !folded.has(l))
+rec(wantFolded.length === 4 && unfolded.length === 0, `連下限都放不下時次要的收進「⋯」:兩則 × 320 / 360 都量到有收${unfolded.length ? `(沒收:${unfolded.join('、')})` : ''}`)
+for (const c of panels) rec(c.ok, `收進「⋯」的 ${c.label}:打開同一個面板、貼著「⋯」、Esc 後焦點回「⋯」 | ${c.detail}`)
+rec(panels.length === PANEL_CELLS, `面板:量到 ${panels.length} 次(資料表兩則各 3 顆 + 看板 2 顆 = ${PANEL_CELLS})`)
 if (tight) console.log(`  · ${tight} 格是空間連下限都放不下的極窄組合(只驗下限守住、不超過上限;action-bar.spec.md 七:本輪不收合搜尋框)`)
 console.log(failed || instrumentFails.length ? `✗ action-bar-toolbar ${failed} 條失敗、${instrumentFails.length} 格沒量到(SSOT:action-bar.spec.md 七「搜尋框 / 標題」「群組溢出的操作列」)` : `✅ action-bar-toolbar PASS(${cells.length} 格,上限 ${CAP}px 讀自規格;收合 ${collapse.cells?.length ?? 0} 格;收文字 ${label.cells?.length ?? 0} 格;標題列 ${titleRow.cells?.length ?? 0} 格;標題列斷點案 ${titleBp.cells?.length ?? 0} 格;會縮的子項 ${shrinkRow.cells?.length ?? 0} 格;StrictMode ${strictMode.cells?.length ?? 0} 格)`)
 process.exit(failed || instrumentFails.length ? 1 : 0)

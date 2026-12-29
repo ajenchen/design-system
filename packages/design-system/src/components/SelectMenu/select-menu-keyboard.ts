@@ -5,7 +5,8 @@
  *   2. `useActiveDescendant`  —— 觸發欄位輸入框的 aria-activedescendant + aria-controls(值由 Command 根讀、SelectMenu 轉交;2026-09-30 改)
  *   3. `useSelectMenuPopupKeys` —— 開著按 Tab / Shift+Tab(2026-09-25 待辦總帳 B11)與不可打字單選的空白鍵(2026-09-26,L7)
  *   4. `useTriggerSearch`     —— 搜尋字在觸發欄位時:打字把反白放回第一個符合項、多選挑選後清空關鍵字(2026-09-30)
- *   5. 觸發欄位上的三條按鍵規則(2026-10-07,待辦總帳 K1–K3):`moveHighlightToFirst`(一鍵清空後反白回第一列)、
+ *   5. `useLateSelected`      —— 單選已選的那一項打開之後才出現:反白補放到它
+ *   6. 觸發欄位上的三條按鍵規則(2026-10-07,待辦總帳 K1–K3):`moveHighlightToFirst`(一鍵清空後反白回第一列)、
  *      `isRemoveLastValueKey`(關鍵字空白的 Backspace = 按最後一個值的 ×)、`routeTypingToSearch`(焦點在欄位本身時打字 → 打開清單、字進搜尋框);
  *      移除時的讀屏播報區住 `select-menu-removal-status.tsx`
  * 2026-09-25 搬家理由(AI 推導):select-menu.tsx 已 799 行,加 3 會超過 `scripts/gates/static/code-quality-audit.mjs` 的 800 行上限;
@@ -17,10 +18,12 @@
 
 import * as React from 'react'
 import { flushSync } from 'react-dom'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { focusFromTrigger, tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
-import { dispatchRelayedKey } from '@/design-system/hooks/use-input-modality'
+import { dispatchRelayedKey, isRealPointerMove } from '@/design-system/hooks/use-input-modality'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 import { RETRY_LINK_SELECTOR, isRetryEnteredFromTrigger, routeTabToRetry } from '@/design-system/components/SelectMenu/select-menu-load-error'
 import {
   applyListboxRelation,
@@ -41,10 +44,11 @@ import {
  * aria-activedescendant 綁回 trigger input → 見下方 useActiveDescendant。
  * 輸入法組字中不轉送(2026-09-30):選字的 ↑ ↓ Enter 是在操作候選字;代發出去的是一顆全新事件,isComposing / keyCode 都被洗掉,
  * cmdk 自己的組字判斷看不出來 —— 判準 lib/ime-composition.ts(全 DS 一支)。
+ * 按著 Alt、Ctrl、⌘ 的 ↑ ↓ 也不轉送(2026-12-27):代發的那一份沒有修飾鍵,`⌘↓` 會變成往下走一列(keyboard-model-canonical.md「帶修飾鍵的組合」)。
  */
 export function forwardKeyToListbox(contentId: string | undefined, e: React.KeyboardEvent): boolean {
   if (!contentId || isImeComposing(e)) return false
-  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Enter') return false
+  if (e.key !== 'Enter' && (hasModifier(e) || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp'))) return false
   const root = document.getElementById(contentId)?.querySelector<HTMLElement>('[cmdk-root]')
   if (!root) return false
   e.preventDefault()
@@ -73,9 +77,10 @@ export function useActiveDescendant(inputRef: React.RefObject<HTMLElement | null
  * (a) **多選挑選後清空關鍵字**(2026-09-30 user 同意,原話「其他部分我覺得”可以”」):`clearAfterPick()` 由 SelectMenu 的挑選路徑
  *     (handleSelect / handleSelectAll:勾、取消勾、「不限」、全選)呼叫,經受控 `onSearchChange('')` 交給持有關鍵字的 consumer。
  *     浮層內搜尋框(`searchable`)保留關鍵字,不走這裡;單選選完即收起,關鍵字隨關閉清空。
- * (b) **打字 → 反白回到第一個符合項**,與浮層內搜尋框同一條規則
- *     (cmdk 在自己的搜尋字一變就選第一項,cmdk/src/index.tsx #L238-L242;觸發欄位的字 cmdk 看不到,反白會停在舊的那一列)。
+ * (b) **打字 → 清單回到最上面、反白回到第一個符合項**,與浮層內搜尋框同一條規則,也同一份程式(Command/command.tsx `followListContent`)。
+ *     觸發欄位的字 Command 看不到,這裡只把「又打了一次字」記在 Command 根上(`data-typed`,每打一次加一)。
  *     **挑選後的清空不算打字**:反白留在剛挑的那一列,與浮層內搜尋框「選了不動反白」一致,滑鼠挑選時反白也還在指標底下
+ *     —— 記號拿掉,清單照「不是打字」那一條走:剛挑的那一列整列看得到
  *     (MUI useAutocomplete 多選「Keep the current selected highlight while the popup stays open」,
  *     https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/useAutocomplete/useAutocomplete.js#L632-L645)。
  *     判斷「這次搜尋字變化來自挑選」用 (a) 當下立的記號 + 變成的值就是空字串 —— 量的就是那件事本身;2026-09-30 初版用「已選值有沒有跟著變」
@@ -90,24 +95,78 @@ export function useTriggerSearch(params: {
   setSearch: (next: string) => void
 }) {
   const { commandRef, active, search } = params
-  const latest = React.useRef(params)
-  latest.current = params
+  const latest = useLatest(params)
   const lastSearch = React.useRef(search)
   const clearedByPick = React.useRef(false)
-  React.useLayoutEffect(() => {
+  const typed = React.useRef(0)
+  useLayoutEffect(() => {
     if (lastSearch.current === search) return
     lastSearch.current = search
     const picked = clearedByPick.current && search === ''
     clearedByPick.current = false
-    if (!picked && active && commandRef.current) moveCursorToFirstOption(commandRef.current)
+    const root = commandRef.current
+    if (!active || !root) return
+    if (picked) delete root.dataset.typed
+    else root.dataset.typed = String((typed.current += 1))
   }, [active, search, commandRef])
   const clearAfterPick = React.useCallback(() => {
     const p = latest.current
     if (!p.active || !p.multiple || p.search === '') return
     clearedByPick.current = true
     p.setSearch('')
-  }, [])
+  }, [latest])
   return { clearAfterPick }
+}
+
+/**
+ * 單選打開時反白在已選的那一項(select-menu.spec.md「單選 vs 多選」)。打開那一刻由 cmdk 的 `defaultValue` 放;那一項打開之後才出現時
+ * (選項晚到、先到一部分、打開才重抓、值晚到),cmdk 已經自己選了第一項、不會再換,按 Enter / 空白 / Tab 就把值改成第一項 —— 這裡補放、捲到它。
+ * 使用者搬過反白(方向鍵、滑過選項)而且那一列還在,或打過字(另有「第一個符合項」的規則)→ 不補。清單空著時按的鍵搬不動東西,不算。
+ * 同樣做法:Radix Select 在那一項掛上時把焦點移過去(@radix-ui/react-select 2.5.3 `focusSelectedItem`)、React Aria 等清單有東西才放
+ *(@react-aria/selection 3.24.0 `useSelectableCollection`)。
+ * 回傳的 `value` 只有補放那一次重畫有值:cmdk 沒有公開的「選這一項」,同 command-pointer-release.ts 清掉反白的做法。
+ */
+export function useLateSelected({ commandRef, open, search, selected }: {
+  commandRef: React.RefObject<HTMLElement | null>
+  open: boolean
+  search: string
+  /** 清單裡已選的那一項;還沒到、沒有值、多選 = undefined */
+  selected: string | undefined
+}) {
+  const [value, setValue] = React.useState<string>()
+  const last = React.useRef<{ open: boolean; selected?: string }>({ open: false })
+  const touched = React.useRef({ moved: false, typed: false })
+  const pending = React.useRef<string | undefined>(undefined) // 補放了、還沒捲到的那一項
+  useLayoutEffect(() => {
+    const was = last.current
+    last.current = { open, selected }
+    if (!open) {
+      touched.current = { moved: false, typed: false }
+      pending.current = undefined
+    }
+    if (search !== '') touched.current.typed = true
+    const { moved, typed } = touched.current
+    if (open && was.open && was.selected === undefined && !typed && !(moved && getActiveOption(commandRef.current))) {
+      pending.current = selected
+      setValue(selected)
+    }
+  }, [commandRef, open, search, selected])
+  useLayoutEffect(() => { if (value !== undefined) setValue(undefined) }, [value])
+  // 反白真的換到那一列才捲(`virtualScroll` 時那一列要再下一次重畫才在 DOM)
+  const onActiveOptionChange = () => {
+    const active = getActiveOption(commandRef.current)
+    if (pending.current === undefined || active?.getAttribute('data-value') !== pending.current.trim()) return
+    pending.current = undefined
+    active.scrollIntoView({ block: 'nearest' })
+  }
+  const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    const moves = /^(Arrow(Up|Down)|Home|End)$/.test(e.key) || (e.ctrlKey && /^[jknp]$/.test(e.key))
+    if (moves && getActiveOption(e.currentTarget)) touched.current.moved = true
+  }
+  const onPointerMoveCapture = (e: React.PointerEvent<HTMLElement>) => {
+    if (isRealPointerMove() && (e.target as Element).closest('[cmdk-item]')) touched.current.moved = true
+  }
+  return { value, onKeyDown, onPointerMoveCapture, onActiveOptionChange }
 }
 
 // ── 觸發欄位上的三條按鍵規則(2026-10-07,待辦總帳 K1–K3;SSOT = select-menu.spec.md「A11y 預設」Keyboard 段)──────────────
@@ -159,7 +218,7 @@ export function routeTypingToSearch(e: React.KeyboardEvent, { open, openNow, sea
   /** 打開之後的搜尋框(欄位內 / 浮層內) */
   searchBox: () => HTMLElement | null | undefined
 }): boolean {
-  if (e.target !== e.currentTarget || e.ctrlKey || e.metaKey || e.altKey) return false
+  if (e.target !== e.currentTarget || hasModifier(e)) return false
   const typing = isImeComposing(e) || e.key === 'Process' || (e.key.length === 1 && e.key !== ' ')
   if (!typing) return false
   if (!open) openNow()
@@ -228,14 +287,18 @@ function keepTabInsidePanel(e: React.KeyboardEvent, content: HTMLElement | null)
   if (!content) return
   const active = content.ownerDocument.activeElement as HTMLElement | null
   if (!active || !content.contains(active)) return // 焦點不在面板裡(例:搜尋框在觸發欄位內)→ 不歸這裡管
-  const list = tabbableOrder(content)
+  // 焦點在選項裡的東西上(人員頭像):從搜尋框往外算一站,包著它的清單捲動區不算 —— 一下離開清單(command.spec.md 按鍵表 Tab 列)
+  const option = active.closest('[cmdk-item]')
+  const from = (option && content.querySelector('[cmdk-input]')) ?? active
+  const list = tabbableOrder(content).filter((el) => !option || !el.contains(active))
   if (list.includes(active)) return
   e.preventDefault()
   if (list.length === 0) return // 面板裡沒有可 Tab 的東西:焦點留在原地(仍不出面板)
-  const preceding = list.filter((el) => active.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING)
-  const following = list.filter((el) => active.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+  const preceding = list.filter((el) => from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING)
+  const following = list.filter((el) => from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
   const target = e.shiftKey ? (preceding[preceding.length - 1] ?? list[list.length - 1]) : (following[0] ?? list[0])
-  target.focus()
+  // 等這一下按鍵派送完才搬:當場搬到最後一站,Radix FocusScope 接著看到焦點在邊緣,同一下又繞回第一站(BL-1450)
+  queueMicrotask(() => target.focus())
 }
 
 interface SelectMenuPopupKeysParams {
@@ -270,18 +333,20 @@ function highlightedOptionValue(content: HTMLElement | null, resolve: (dataValue
 export function useSelectMenuPopupKeys(params: SelectMenuPopupKeysParams) {
   const triggerRef = React.useRef<HTMLButtonElement>(null)
   const contentRef = React.useRef<HTMLDivElement>(null)
-  const latest = React.useRef(params)
-  latest.current = params
+  const latest = useLatest(params)
   const closedByTabRef = React.useRef(false)
+  const selectedAtOpenRef = React.useRef(params.isSelected)
 
   // 重新開啟 = 新的一輪,舊的「由 Tab 收起」記號作廢
   React.useEffect(() => {
-    if (params.open) closedByTabRef.current = false
-  }, [params.open])
+    if (!params.open) return
+    closedByTabRef.current = false
+    selectedAtOpenRef.current = latest.current.isSelected
+  }, [params.open, latest])
 
   const onKeyDown = React.useCallback((e: React.KeyboardEvent) => {
     const p = latest.current
-    if (e.altKey || e.ctrlKey || e.metaKey) return
+    if (hasModifier(e)) return
     // IME 組字中不動(判準唯一住所 lib/ime-composition.ts)
     if (isImeComposing(e)) return
     if (!p.open || e.defaultPrevented) return
@@ -323,15 +388,16 @@ export function useSelectMenuPopupKeys(params: SelectMenuPopupKeysParams) {
     e.preventDefault()
     closedByTabRef.current = true
     // flushSync:先讓收起生效(可打字搜尋的輸入框卸載、觸發欄位換回顯示值),再算「下一格」,
-    // 否則算到的會是即將消失的輸入框。已是目前值 → 不重發 onValueChange,只收起。
-    flushSync(() => {
-      if (value !== undefined && !p.isSelected(value)) p.commit(value)
+    // 否則算到的會是即將消失的輸入框。已是目前值 → 不重發 onValueChange,只收起。反白還停在打開時的那個值 = 使用者沒有要改:
+    // 清單開著時別人換了值,也不能把舊的選回去(BL-1275;要選回舊值按 Enter 或點它)。
+    const close = () => flushSync(() => {
+      if (value !== undefined && !p.isSelected(value) && !selectedAtOpenRef.current(value)) p.commit(value)
       else p.close()
     })
     // 下一格 = 觸發欄位關著時按同一個鍵會到的那一格(lib/focus-after-trigger.ts;與選單同一份)。
     // 本浮層關閉動畫期間還在 DOM 裡,裡面的捲動區可 Tab → 排除。
-    focusFromTrigger(trigger, e.shiftKey, (el) => !!content?.contains(el))
-  }, [])
+    focusFromTrigger(trigger, e.shiftKey, close, (el) => !!content?.contains(el))
+  }, [latest])
 
   const onCloseAutoFocus = React.useCallback((e: Event) => {
     if (!closedByTabRef.current) return
@@ -340,4 +406,15 @@ export function useSelectMenuPopupKeys(params: SelectMenuPopupKeysParams) {
   }, [])
 
   return { triggerRef, contentRef, onKeyDown, onCloseAutoFocus }
+}
+
+/**
+ * @internal 搜尋框的字(Select、Combobox 共用)。回呼走 ref:交出去的 setSearch 身分穩定 —— SelectMenu 有依賴它的 effect(關閉時清空、欄位內多選挑選後清空),
+ * 跟著產品每次重繪換身分會反覆跑、停不下來(2026-09-29);ref 讀的永遠是最新一版回呼。
+ */
+export function useSearchText(onSearchChange: ((next: string) => void) | undefined) {
+  const [search, setSearchState] = React.useState('')
+  const onSearchChangeRef = useLatest(onSearchChange)
+  const setSearch = React.useCallback((next: string) => { setSearchState(next); onSearchChangeRef.current?.(next) }, [onSearchChangeRef])
+  return [search, setSearch] as const
 }

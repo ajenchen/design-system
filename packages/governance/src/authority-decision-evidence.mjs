@@ -3,8 +3,6 @@ import { createHash } from 'node:crypto'
 
 export const AUTHORITY_DECISION_RECEIPT_KIND = 'provider-neutral-authority-decision-receipt'
 export const AUTHORITY_DECISION_RECEIPT_SCHEMA_VERSION = 2
-export const AUTHORITY_DECISION_POLICY_ID = 'canonical-decision-authority-v1'
-export const AUTHORITY_DECISION_CLASSIFIER_ID = 'approval-evidence-v1'
 
 const AUTHORITY_START = '<!-- canonical-decision-authority:start -->'
 const AUTHORITY_END = '<!-- canonical-decision-authority:end -->'

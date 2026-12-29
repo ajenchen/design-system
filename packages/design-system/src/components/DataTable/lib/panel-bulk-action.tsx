@@ -13,6 +13,7 @@
 //   規格:`../data-table.spec.md` L4「Header 恢復預設 / 清除全部」;閘:`scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs`。
 
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 
 export interface PanelBulkAction<V> {
   /**
@@ -40,7 +41,7 @@ export function usePanelBulkAction<V>({
   const [notice, setNotice] = React.useState<{ text: string; after: V } | null>(null)
 
   // 每次 render 後看一次:這一下是自己的整批動作造成的、焦點也真的掉了,才搬。旗標只活一個 render(沒卸載 / consumer 沒採用 → 焦點還在按鈕上 → 不搬、清旗標)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!pendingFocus.current) return
     pendingFocus.current = false
     const active = document.activeElement

@@ -249,7 +249,7 @@
 
 - **Hover-only**:提示掛在字上,那段字**不加 `tabIndex`** —— 選單列的方向鍵焦點在整列上,字再多一個停靠點會打斷它([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/menubar/menu-and-menubar-pattern.html#L60-L65))。鍵盤與讀屏沒有損失:列的名稱本來就念完整文字。
 - **限行數的字要能在字中間斷**:沒有空白的長字(網址、檔名、編號)一行放不下就斷開,看得到的最後一行尾端有「…」,不切掉半個字;放得下的字不變,欄寬與選單寬也不變。寫法只有 `lib/utils.ts` 的 `lineClampClass` 一份,元件裡不直接寫 `line-clamp-N`。
-- **可換行的字也一樣**:名字、說明、提示這類可以換行的字,裡面沒有空白的長字放不下時在字中斷行、往下多一行,不跑出容器;有空白的字照舊只在空白處換行。兩個界線:放在沒有 `min-w-0` 的 `1fr` 格子裡,長字仍會把格子撐寬,由排版的那一層加 `min-w-0`;Empty 例外,它的外框跟著內容寬,長字也不撐寬,代價是擠到只剩很窄(約 85px 以下)時英文字會斷在字中間。`ItemContent` 的說明(Alert、Toast、FileItem 都用它)、Empty、`FieldDescription` / `FieldError`、Coachmark、`DialogDescription` / `SheetDescription` 由元件做,產品不用寫 class。閘 `scripts/gates/browser/agent-message-overflow-invariant.mjs` I。
+- **可換行的字也一樣**:名字、說明、提示這類可以換行的字,裡面沒有空白的長字放不下時在字中斷行、往下多一行,不跑出容器;有空白的字照舊只在空白處換行。兩個界線:放在沒有 `min-w-0` 的 `1fr` 格子裡,長字仍會把格子撐寬,由排版的那一層加 `min-w-0`;Empty 例外,它的外框跟著內容寬,長字也不撐寬,代價是擠到只剩很窄(約 85px 以下)時英文字會斷在字中間。`ItemContent` 的說明(Alert、Toast、FileItem 都用它)與可換行的名字(`labelTruncate={false}`;名片、動態列)、Empty、`FieldDescription` / `FieldError`、Coachmark、`DialogDescription` / `SheetDescription` 由元件做,產品不用寫 class。閘 `scripts/gates/browser/agent-message-overflow-invariant.mjs` I。
 - **兩行以上的截斷不出提示**(`descriptionClamp >= 2` / `descMaxLines >= 2`):點進詳情看全文(`../../components/Tooltip/tooltip.spec.md`「何時用」)【AI 推導】。
 
 ### 前綴比兩行字高:字對前綴置中
@@ -390,14 +390,14 @@ DataTable 格子不照本節:頭像對整列中線、列高由表決定(`../../c
 
 列尾可以放開關、勾選框、下拉。放哪、對哪條線照 `row-suffix.spec.md`「列後面的東西:三個位置」;開關(sm / md 20、lg 24)與勾選框(16 / 20)都不超過 24,不會撐高那一行。
 
-**點擊語義:整列是唯一可以按的東西。** 點列上任何地方 = 切換這個開關;不做「點列去別頁、點開關才切換」。開關只是畫面(不可聚焦、`aria-hidden`),所以**列自己要宣告狀態**:`role="menuitemcheckbox"`(或 `"switch"`)+ `aria-checked` —— 漏了,讀屏完全聽不到開或關。
+**點擊語義:整列是唯一可以按的東西。** 點列上任何地方 = 切換這個開關;不做「點列去別頁、點開關才切換」。開關只是畫面(不可聚焦、`aria-hidden`、滑鼠穿過去點到列;少了最後一樣,點在開關上焦點會跑到開關、不在列上),所以**列自己要宣告狀態**:`role="menuitemcheckbox"`(或 `"switch"`)+ `aria-checked` —— 漏了,讀屏完全聽不到開或關。
 
 ```tsx
 // ✅ 不在 DropdownMenu 裡的 MenuItem:開關只畫狀態,列自己宣告狀態
 <MenuItem
   role="menuitemcheckbox"
   aria-checked={dark}
-  endContent={<Switch checked={dark} tabIndex={-1} aria-hidden />}
+  endContent={<Switch checked={dark} tabIndex={-1} aria-hidden className="pointer-events-none" />}
   onClick={() => setDark(!dark)}
 >
   Dark mode
@@ -550,7 +550,7 @@ import { ItemAvatar, ItemContent, ItemIcon } from "@/design-system/patterns/elem
 ### 機制細節
 
 - 頂層容器(`SidebarProvider` 的外層 div)**只在 `uniformPrefix` 打開時**於 inline style 寫候選值 `--item-mixed-prefix-slot`(= `AVATAR_SIZE.inline[size]`,20 / 24 / 24)
-- 同一個 wrapper 用 Tailwind variant `has-[[data-sidebar=menu-button]_[data-prefix-type=icon]]:has-[[data-sidebar=menu-button]_[data-prefix-type=avatar]]:[&_[data-sidebar=menu-button]]:[--item-prefix-slot:var(--item-mixed-prefix-slot)]` 條件化把候選值賦給**每一顆選單列**的 `--item-prefix-slot`(寫在選單列上、不寫在 wrapper 上,所以 wrapper 底下的 TreeView 與主內容區繼承不到)
+- 同一個 wrapper 掛 `sidebar-uniform-prefix`(`../../components/Sidebar/sidebar.css`):選單列裡圖示與頭像兩種都有時,把候選值賦給**每一顆選單列**的 `--item-prefix-slot`(寫在選單列上、不寫在 wrapper 上,所以 wrapper 底下的 TreeView 與主內容區繼承不到)
 - `<ItemPrefix>` 讀 `--item-prefix-slot`(預設 `auto`,有值就套槽寬並置中)
 - **`--item-prefix-slot` 是跨元件的設定點**,登記在 `../../tokens/token-registry.json`;產品要設定就呼叫公開的 `getUniformPrefixSlotStyle`(頭像槽 20 / 24 / 24),不直接寫名字。候選值 `--item-mixed-prefix-slot` 只有寫它的那一層讀,不登記(`../../tokens/token-system.spec.md`「命名」)
 
