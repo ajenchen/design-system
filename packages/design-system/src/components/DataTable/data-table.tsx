@@ -4055,16 +4055,18 @@ function DataTableInner<TData extends RowData>(
     scrollToFn: (offset, options, instance) => {
       if (options.adjustments !== undefined) compensatedSinceScrollRef.current = true
       const withContent = options.behavior === undefined && (keepPlace || heldRow || options.adjustments !== undefined)
-      const from = withContent ? instance.scrollElement?.scrollTop ?? 0 : 0
+      const from = instance.scrollElement?.scrollTop ?? 0, synced = syncedScrollRef.current
+      // 還沒放開直捲軸:虛擬化器替長高的列補位置不是使用者捲的,照自己寫的記,不然捲動事件一到就當成使用者接手、停在半路(2026-12-29)。
+      // 補的時候頁面還沒長高,瀏覽器會夾住,長高後它再寫一次,那一次不帶 adjustments,只認得出「不是有人叫它捲」(scrollState 空的)。
+      // 寫之前位置已經不是我們寫的 = 使用者或產品真的捲了,不記
+      const ours = vBarRef.current && (withContent || !instance['scrollState']) && synced.boxY != null && Math.abs(from - synced.boxY) < 1
       // 換資料那一次不寫 `scrollTop`(會把產品同一刻叫的平滑捲取消),挪不動才寫
       if (!withContent || options.adjustments !== undefined || !scrollWithContent(instance.scrollElement!, offset)) elementScroll(offset, options, instance)
+      if (ours) synced.boxY = instance.scrollElement!.scrollTop
       // 資料或列高變了、位置跟著內容搬的那一段不是使用者捲的:上一次重畫的位置一起搬,才不會算成捲得很快、只補幾列(BL-905 快滾時分批補列)。
       // 帶 behavior 的是有人叫它捲到某一列,照算
       if (withContent) {
         const S = shellRef.current, to = instance.scrollElement?.scrollTop ?? 0, moved = to - from
-        // 還沒放開直捲軸:這一筆不是使用者捲的,照自己寫的記,不然捲動事件一到就當成使用者接手、停在半路(2026-12-29)。補之前位置已經不是我們寫的 = 使用者真的捲了,不記
-        const synced = syncedScrollRef.current
-        if (vBarRef.current && synced.boxY != null && Math.abs(from - synced.boxY) < 1) synced.boxY = to
         // 緊接著整張表就藏起來的話,瀏覽器挪的這一段不會再通知;不記,打開時會當成產品自己捲過
         if (!isAway()) awayRef.current.seen = to
         if (S.renderOffset != null) S.renderOffset += moved

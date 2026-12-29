@@ -2865,6 +2865,15 @@ const SOURCE_ROWS = [
       // 放開後、捲動事件還沒到,產品自己把表捲到別處(例:「回到頂端」):計時器這時叫也不能拉回最底
       const away = await early(1, -600); await untilSettled(page, '產品捲到別處'); const kept = await read()
       seen.push([`放開後產品往上捲 600 離底 ${kept.left}`, away.round === 1 && kept.left >= 500])
+      // 同一件事,但補位置時頁面還沒長高(長在畫面上方與中間,不頂到最底):瀏覽器把那一筆夾住,長高後虛擬化器再寫一次,也不是使用者捲的
+      await fresh(); await drag(down); const clamped = await page.evaluate(() => {
+        const box = document.querySelector('[data-datatable-hscroll]'), top = box.getBoundingClientRect().top + 60, rows = [...box.querySelectorAll('[data-row-index]')].sort((a, b) => a.dataset.rowIndex - b.dataset.rowIndex), was = box.scrollHeight, seen = rows.find((row) => row.getBoundingClientRect().top >= top)
+        for (const [row, tall] of [[rows[0], 200], [seen, 250]]) { const more = document.createElement('div'); more.style.height = `${tall}px`; (row.querySelector('[role="gridcell"]') ?? row).append(more) }
+        return { grew: box.scrollHeight - was, over: rows[0].getBoundingClientRect().bottom < box.getBoundingClientRect().top }
+      })
+      await untilSettled(page, '補位置先被夾住'); const again = await read()
+      seen.push([`還沒放手時補位置先被夾住 離底 ${again.left}`, clamped.over && again.left <= 1])
+      if (!mutated && clamped.grew >= 1) throw new InstrumentError(`沒有做出「先被夾住」:頁面當場就長高 ${clamped.grew}`)
       const long = await early(40)
       seen.push([`內容一直長 等 ${long.round} 輪${long.round < 40 ? '放手' : '還抓著'}`, long.round > 1 && long.round < 40])
       if (!mutated && (once.round !== 1 || once.grew < 100)) throw new InstrumentError(`沒有做出「計時器先到」:叫了 ${once.round} 個、長高 ${once.grew}`)
@@ -3506,7 +3515,9 @@ const SOURCE_MUTANTS = [
   { id: 'bar-held-while-growing', group: 'jump', what: '放開後沒有等的上限:內容一直在長的表永遠抓著,捲軸的高跟內容對不上', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, / && \(bar\.waits = \(bar\.waits \?\? 0\) \+ 1\) < 20\)/, ')') },
   { id: 'bar-content-as-user', group: 'jump', what: '還沒放手時,虛擬化器替上面長高的列補位置,被當成使用者自己捲:提早放手,停在離底幾百(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
-    apply: (src) => replaceOnce(src, /\n +if \(vBarRef\.current && synced\.boxY[^\n]*\n/, '\n') },
+    apply: (src) => replaceOnce(src, /\n +if \(ours\) synced\.boxY[^\n]*\n/, '\n') },
+  { id: 'bar-clamped-retry', group: 'jump', what: '只認帶 adjustments 的那一筆:補位置先被夾住、長高後再寫的那一次被當成使用者捲的(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
+    apply: (src) => replaceOnce(src, /\(withContent \|\| !instance\['scrollState'\]\)/, 'withContent') },
   { id: 'bar-pulls-back', group: 'jump', what: '貼回底之前不看位置是不是自己寫的:放開後產品捲到別處,捲動事件還沒到就被拉回最底(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, / \|\| \(overlayProxyStateRef\.current\.pressed !== 'y' && wrote[^\n]*\n/, ')\n') },
   { id: 'bar-end-after-release', group: 'jump', what: '放開後使用者自己往上滾,還一直貼著底', file: DATA_TABLE, red: ['Q-bar-bottom'],
