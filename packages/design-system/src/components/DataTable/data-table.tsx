@@ -7824,7 +7824,7 @@ function DataTableInner<TData extends RowData>(
         <div ref={hScrollProbeRef} aria-hidden className="dtScrollbarProbe" />
       </div>
       {/* 看得見的外框那一圈:四條細邊(data-table.css `.dtFrameEdge`) */}
-      {(['top', 'right', 'bottom', 'left'] as const).map((edge) => <div key={edge} aria-hidden data-edge={edge} className="dtFrameEdge" />)}
+      {(['top', 'right', 'bottom', 'left'] as const).map((edge) => <div key={edge} aria-hidden data-edge={edge} className="dtFrameEdge rounded-[inherit]" />)}
       {/* 直捲軸頂端那一塊接指標的一片(透明,位置大小同那一塊):擋住底下被蓋住的表頭,滾輪轉給捲動盒。
           疊在外框那一圈(z 4)之上、自己一個合成層(2026-12-23):由那一塊自己接時,螢幕倍率 0.9 / 1.1 / 1.33 / 1.5 會被瀏覽器併進蓋滿整張表、
           不接指標的外框那一圈,判不出要捲哪一個盒,每次開始捲都要等主執行緒(同列首把手,`RowDragHandle`)。

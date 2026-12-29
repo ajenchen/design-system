@@ -421,13 +421,13 @@
 }
 /* 看得見的外框那一圈,四條細邊各畫自己那一段(data-table.tsx 根節點最後四個子元素;2026-12-29)。以前由上面那一片蓋滿整張表的一次畫完:
    沒有顯示卡加速的電腦,捲動的每一張畫面都要把那一片透明的整張疊上去一次。每條邊裡放一個同樣圓角的框,只露出自己那一段。
-   上、下兩條高到包住圓角(`rounded-md` 6px;更大的圓角由根節點自己畫),左、右兩條只有線。 */
+   上、下兩條高到包住圓角(更大的圓角由根節點自己畫),左、右兩條只有線。
+   圓角跟著根節點:細邊寫 `rounded-[inherit]`(radius.spec.md「四檔」),再傳給裡面那個框。 */
 .dtFrameEdge {
   --dt-edge: calc(-1 * var(--dt-outer-bw, 0px));
   position: absolute;
   z-index: 4;
   pointer-events: none;
-  border-radius: inherit; /* 只傳給裡面那個框,這裡不畫 */
   /* 四條各自一個合成層:併成一片的話又蓋滿整張表,而且瀏覽器會把相鄰的小東西併進來;併進來的只要接指標,合成執行緒就判不出要捲哪一個盒,
      每次開始捲都要等主執行緒。用 opacity 不用 transform:transform 會讓分數倍率的線落到不同的裝置像素。 */
   will-change: opacity;
