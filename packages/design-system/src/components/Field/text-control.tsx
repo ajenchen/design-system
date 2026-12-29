@@ -64,7 +64,7 @@ export function useTextControl<E extends TextElement>({
   const displayValue = resolved != null && resolved !== '' ? String(resolved) : null
   // innerRef 供 useFormReset 問它在哪張表單,同時轉發 forwardRef ref
   const innerRef = React.useRef<E>(null)
-  const emptyReadonly = mode === 'readonly' && displayValue == null, held = useHeldStop(innerRef, emptyReadonly, props['aria-label'], labelledBy)
+  const emptyReadonly = mode === 'readonly' && displayValue == null, held = useHeldStop(innerRef, mode === 'readonly', displayValue == null, props['aria-label'], labelledBy)
   const displayOnly = mode === 'view' || emptyReadonly
 
   useFormReset(innerRef, value !== undefined ? null : () => { putBack(defaultValue) }, displayOnly)

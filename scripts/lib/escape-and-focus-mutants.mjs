@@ -1523,7 +1523,14 @@ export const MUTANTS = [
     what: '唯讀的輸入、多行輸入、連結、選人停著焦點時值被清空,停點沒有留著:焦點掉到 body',
     file: 'components/Field/field-context.ts',
     expectRed: ['F-locked-value-swap'],
-    apply: (src) => replaceOnce(src, /if \(canHold && !held && /, 'if (!canHold && held && '),
+    apply: (src) => replaceOnce(src, /\? empty && !held && /, '? !empty && held && '),
+  },
+  {
+    id: 'held-stop-stays-disabled',
+    what: '唯讀的連結、選人清空又停著時切成停用,外框還留著停點、念成唯讀的文字框(修前)',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['F-locked-value-swap'],
+    apply: (src) => replaceOnce(src, /activeElement\) : held\) setHeld/, 'activeElement) : false) setHeld'),
   },
   {
     id: 'held-stop-unnamed',
