@@ -264,11 +264,25 @@ const GROUND_SABOTAGE = {
   庚: { css: '[data-data-table-outer]{--dt-underlay:#8a3f5f !important}', only: '漸層底,產品沒有宣告' },
 }
 
+/** 錄下 `act` 那一段的重算紀錄。`startTracing` 回來時頁面那邊可能還沒開始錄:`act` 的第一行先放一個記號(MARK),錄到記號才算有錄到整段;
+ * 沒有就 `undo` 還原後重錄。看的只是有沒有開始錄,不看量到幾趟。沒有記號時開頭那一趟會漏掉:1 趟讀成 0 趟,該紅的 2 趟也會讀成 1 趟(2026-12-29) */
+const MARK = 'recording-from-here'
+async function recordRecalcs(browser, page, act, undo = async () => {}) {
+  for (let tries = 0; tries < 20; tries++) {
+    if (tries) await undo()
+    await browser.startTracing(page, { categories: ['devtools.timeline', 'blink.user_timing'] })
+    const said = await act()
+    const { traceEvents } = JSON.parse((await browser.stopTracing()).toString())
+    if (traceEvents.some((e) => e.name === MARK)) return { said, traceEvents }
+  }
+  throw new StoryRenderInstrumentError({ storyId: STORY, kind: 'wait-for-timeout', reason: '重算紀錄:瀏覽器 20 次都沒有開始錄' })
+}
+
 /** 容器的底色漸變往前走幾步:S7 = 每一步重算樣式的元素數(`UpdateLayoutTree` 的 elementCount)最多多少;S8 = 外框線那一圈有沒有跟著換。
  * `broken` = 對照組:`onRoot`(辛)把顏色也寫進根節點、`noRing`(壬)把那一圈的寫法拿掉 */
 async function walkFading(browser, page, broken) {
-  await browser.startTracing(page, { categories: ['devtools.timeline'] })
-  const { total, colors, behind } = await page.evaluate(async (broken) => {
+  const { said: { total, colors, behind }, traceEvents } = await recordRecalcs(browser, page, () => page.evaluate(async ([broken, mark]) => {
+    performance.mark(mark)
     const root = document.querySelector('[data-data-table-outer]'), box = root.querySelector('[data-datatable-hscroll]')
     const fade = root.parentElement.getAnimations().find((a) => a.transitionProperty === 'background-color')
     const seen = new Set(), behind = []
@@ -287,8 +301,7 @@ async function walkFading(browser, page, broken) {
     }
     if (broken === 'onRoot') root.style.removeProperty('--dt-underlay')
     return { total: root.querySelectorAll('*').length, colors: seen.size, behind }
-  }, broken)
-  const { traceEvents } = JSON.parse((await browser.stopTracing()).toString())
+  }, [broken, MARK]))
   const counts = traceEvents.filter((e) => e.name === 'UpdateLayoutTree' && e.args?.elementCount).map((e) => e.args.elementCount)
   // 顏色真的一路在換、也真的讀到重算紀錄,才算量到
   if (colors < 3 || !counts.length) throw new StoryRenderInstrumentError({ storyId: STORY, kind: 'wait-for-timeout', reason: `S7:漸變往前走六步,表格只換了 ${colors} 種顏色、讀到 ${counts.length} 筆重算紀錄` })
@@ -311,15 +324,19 @@ async function switchTheme(browser, page, id, broken, inherit) {
   // `inherit`(寅)= 產品的底色改回會往下繼承的變數(程式註冊的蓋過樣式表的 `@property`;註冊了收不回,所以這一組最後做)
   if (inherit) await page.evaluate((name) => CSS.registerProperty({ name, syntax: '*', inherits: true }), inherit)
   for (const theme of ['light', 'dark']) {
-    await browser.startTracing(page, { categories: ['devtools.timeline'] })
-    total = await page.evaluate(async ([theme, broken]) => {
+    const { said, traceEvents } = await recordRecalcs(browser, page, () => page.evaluate(async ([theme, broken, mark]) => {
+      performance.mark(mark)
       const root = document.querySelector('[data-data-table-outer]')
       document.documentElement.setAttribute('data-theme', theme)
       if (broken) root.style.setProperty(broken, getComputedStyle(root).backgroundColor)
       for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done))
       return root.querySelectorAll('*').length
-    }, [theme, broken])
-    const { traceEvents } = JSON.parse((await browser.stopTracing()).toString())
+    }, [theme, broken, MARK]), () => page.evaluate(async ([back, broken]) => {
+      document.documentElement.setAttribute('data-theme', back)
+      if (broken) document.querySelector('[data-data-table-outer]').style.removeProperty(broken) // 留著的話,重錄時寫的是同一個值,不會多算那一趟
+      for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done))
+    }, [theme === 'light' ? 'dark' : 'light', broken]))
+    total = said
     passes.push(traceEvents.filter((e) => e.name === 'UpdateLayoutTree' && e.args?.elementCount * 2 > total).length)
     // 在淺色時看:暗色的灰底與預設底色是同一個字串,那時沒有東西要寫
     if (own && theme === 'light') [written, leaked] = await page.evaluate(() => {
@@ -436,13 +453,15 @@ async function measureOpen(broken) {
     await page.addStyleTag({ content: '[role="columnheader"], .dtHeaderRowGroup [role="row"] { height: 64px !important }' }) // 表頭比列高:掛上後才量得到,變數真的會改一次
     if (broken) await page.evaluate(() => CSS.registerProperty({ name: '--dt-cover-top', syntax: '*', inherits: true }))
     await page.evaluate(async () => { for (let i = 0; i < 4; i++) await new Promise((done) => requestAnimationFrame(done)) })
-    await browser.startTracing(page, { categories: ['devtools.timeline'] })
-    const { total, header } = await page.evaluate(async () => {
+    const { said: { total, header }, traceEvents } = await recordRecalcs(browser, page, () => page.evaluate(async (mark) => {
+      performance.mark(mark)
       window.__card({ key: 'open-once', className: 'bg-canvas' })
       for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done))
       return { total: document.querySelectorAll('[data-data-table-outer] *').length, header: parseFloat(getComputedStyle(document.querySelector('[data-datatable-hscroll]')).scrollPaddingTop) }
-    })
-    const { traceEvents } = JSON.parse((await browser.stopTracing()).toString())
+    }, MARK), () => page.evaluate(async () => {
+      window.__card(null)
+      for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done))
+    }))
     const passes = traceEvents.filter((e) => e.name === 'UpdateLayoutTree' && e.args?.elementCount * 2 > total).length
     // 剛放上去一定要整張算一趟、表頭高也要真的量到了,才算量到
     if (!passes || !(header > 0)) throw new InstrumentError(`S13:打開表格讀到 ${passes} 趟整張表的重算、表頭高 ${header}`)

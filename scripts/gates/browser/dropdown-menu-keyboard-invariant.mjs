@@ -429,7 +429,14 @@ export async function runMenuShrink({ repo, selftest, rec, launchBrowser, settle
           const rows = sh.locator('[role="menuitem"]'), at = await rows.first().boundingBox(), next = await rows.nth(1).boundingBox()
           const lit = () => sh.evaluate(() => ({ open: document.querySelectorAll('[role="menu"][data-state="open"]').length, on: document.querySelector('[role="menuitem"][data-highlighted]')?.textContent ?? '沒有' }))
           // 最後一步往子選單的反方向(捲走那格的子選單在右側):不然 Radix 當成正往子選單移,自己就不收
-          for (const dx of c.move === 'wheel' && !c.wide ? [60, 20] : [20, 60]) await sh.mouse.move(at.x + dx, at.y + at.height - 4 - (dx === 60 ? 0 : 4))
+          // 走一圈那格只走一步:分兩步時,慢的機器會在兩步之間就打開子選單,第二步變成真的移進去,瀏覽器不再補發「沒動的離開」,弄壞也不紅(2026-12-29 CI)
+          if (c.move === 'loop') await sh.evaluate(() => {
+            let at = null
+            window.__left = false
+            document.addEventListener('pointermove', (e) => { at = [e.clientX, e.clientY] }, true)
+            document.addEventListener('pointerout', (e) => { if (at?.[0] === e.clientX && at[1] === e.clientY && e.target.closest?.('[aria-haspopup="menu"][role="menuitem"]') && e.relatedTarget?.closest?.('[role="menu"]') !== e.target.closest('[role="menu"]')) window.__left = true }, true)
+          })
+          for (const dx of c.move === 'loop' ? [60] : c.move === 'wheel' && !c.wide ? [60, 20] : [20, 60]) await sh.mouse.move(at.x + dx, at.y + at.height - 4 - (dx === 60 ? 0 : 4))
           await levels(2); await settle(sh, { frames: 20 })
           if (c.move === 'leave' || c.move === 'up') await sh.mouse.move(at.x + 50, at.y + at.height / 2) // 先在這一列裡往子選單走一步:Radix 拿上一步的方向判是不是往子選單移
           if (c.move === 'leave') {
@@ -453,6 +460,8 @@ export async function runMenuShrink({ repo, selftest, rec, launchBrowser, settle
           } else if (c.move === 'loop') {
             const inside = () => sh.evaluate(([x, y]) => !!document.querySelectorAll('[role="menu"][data-state="open"]')[1]?.contains(document.elementFromPoint(x, y)), [at.x + 60, at.y + at.height - 4])
             if (!(await inside())) throw new InstrumentError(`${c.name}:子選單沒有蓋住滑鼠`)
+            // 要驗的前提:滑鼠沒動、瀏覽器因為子選單蓋上來補發了一次離開。沒等到就是沒量到,不往下判
+            await sh.waitForFunction(() => window.__left, null, { timeout: 3000 }).catch(() => { throw new InstrumentError(`${c.name}:子選單蓋上來後 3 秒內,瀏覽器沒有補發「滑鼠沒動的離開」`) })
             // 頁面外層擋掉移動的冒泡(拖曳區、畫布常這樣寫):照樣要知道滑鼠動過
             await sh.evaluate(() => { window.__stop = (event) => event.stopPropagation(); document.body.addEventListener('pointermove', window.__stop) })
             await sh.mouse.move(at.x + 60, at.y + at.height + 60, { steps: 4 }); await settle(sh, { frames: 4 }); await sh.mouse.move(at.x + 60, at.y + at.height - 4, { steps: 4 }); await settle(sh, { frames: 4 })
