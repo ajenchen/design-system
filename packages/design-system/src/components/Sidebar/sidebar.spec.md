@@ -127,7 +127,7 @@ SidebarProvider              ← 全域 context（open 狀態、cookie、快捷�
 
 **SidebarFooter 屬「列式 footer」**:`border-t` + `py-2` + **左右內距 0**(左右留白由列自己帶),高度隨內容、不是固定高。判準住 `../../patterns/overlay-surface/overlay-surface.spec.md`「底部區域:按鈕列 vs 列式」:底部內容要**鋪滿容器兩側**用這個,底部放**按鈕**則用 `SurfaceFooter`。
 
-**SidebarFooter user 區必單行**:名字單行截斷。它就是一列 `SidebarMenuButton`,字級與粗細跟那一列走(預設 14,`size="lg"` 才 16:`../../tokens/uiSize/uiSize.spec.md`「Icon 尺寸 Tier」的字體欄;粗細:`../../patterns/element-anatomy/item-anatomy.spec.md`「Row primitives 必須共用的規格」),不另外寫【AI 推導】。footer user 行 = **帳號入口**,點開**帳號選單(`DropdownMenu`)**;職稱/email/員工編號等身份資訊歸帳號選單頂部 `DropdownMenuLabel` 第二行(`text-caption`)。寫法:`DropdownMenuLabel` 裡放一個 `ItemContent`(`label` = 名字、`description` = 身份資訊、`mode="scanning"`、`descriptionClassName="font-normal"`);直接放進去的幾個元素會左右並排,分成兩個元素寫會擠在同一行。**自己的 avatar 不掛 ProfileCard hoverCard**(`../AppShell/app-shell.spec.md`「帳號入口(Account entry)放置 SSOT」的「入口開什麼」段)。shadcn nav-user 的「name + email `text-xs` 兩行」([nav-user.tsx#L58-L59](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/blocks/sidebar-07/components/nav-user.tsx#L58-L59))是 demo 慣例,本 DS 不採;registry antiPattern `sidebar-footer-two-line` 機械攔。
+**SidebarFooter user 區必單行**:名字單行截斷。它就是一列 `SidebarMenuButton`,字級與粗細跟那一列走(預設 14,`size="lg"` 才 16:`../../tokens/uiSize/uiSize.spec.md`「Icon 尺寸 Tier」的字體欄;粗細:`../../patterns/element-anatomy/item-anatomy.spec.md`「Row primitives 必須共用的規格」),不另外寫【AI 推導】。footer user 行 = **帳號入口**,點開**帳號選單(`DropdownMenu`)**;選單裡放什麼由產品決定,照選單(`../DropdownMenu/dropdown-menu.spec.md`)與 `../../patterns/element-anatomy/item-anatomy.spec.md` 的規則組【user 2026-12-29 拍板】。**自己的 avatar 不掛 ProfileCard hoverCard**(`../AppShell/app-shell.spec.md`「帳號入口(Account entry)放置 SSOT」的「入口開什麼」段)。shadcn nav-user 的「name + email `text-xs` 兩行」([nav-user.tsx#L58-L59](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/blocks/sidebar-07/components/nav-user.tsx#L58-L59))是 demo 慣例,本 DS 不採;registry antiPattern `sidebar-footer-two-line` 機械攔。
 
 **SidebarHeader brand 必單行**:Avatar 24 + 名稱單行,**無副標 slot** —— 固定高度的標頭長不高;plan / org 等第二行資訊歸 workspace switcher 的選單列(要看時點開才看)。shadcn TeamSwitcher demo 的兩行([team-switcher.tsx#L51-L52](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/blocks/sidebar-07/components/team-switcher.tsx#L51-L52))是 demo 慣例,本 DS 不採;registry antiPattern `sidebar-header-subtitle-second-line` 機械攔。
 
@@ -440,7 +440,7 @@ variant=meta 把這三件事做成結構性保證:樣式自動退、selection �
 
 ## 側欄的數量徽章
 
-**建議**一個側欄只用**一種**數量徽章:同一個意思(例:都是未讀數)、同一個 level(`../Badge/badge.spec.md`「選 level 的流程」),而且只放在有這個數量要告訴使用者的列,不是每列都放。未讀數、議題數、通知數各放一種,讀者分不出哪個要先處理。來源:user 2026-12-23(逐字)「真實設計不會有人在sidebar放那麼多種類的badge好嗎？？？？？」;「同一個意思、同一個 level」是把「種類」講清楚【AI 推導】。產品有自己的理由可以不同(例:只有「等我簽核」用高等級、其他用低等級),檢查不擋;同日 user 對簽核側欄兩種等級的回覆(逐字):「ds做的是建議的樣貌，但不阻止消費者合理的客製化」。DS 自己的範例照建議做。範例:展示「混合內容」。
+**建議**一個側欄只用**一種**數量徽章:同一個意思(例:都是未讀數)、同一個 level(`../Badge/badge.spec.md`「選 level 的流程」),而且只放在有這個數量要告訴使用者的列,不是每列都放。未讀數、議題數、通知數各放一種,讀者分不出哪個要先處理。來源:user 2026-12-23(逐字)「真實設計不會有人在sidebar放那麼多種類的badge好嗎？？？？？」;「同一個意思、同一個 level」是把「種類」講清楚【AI 推導】。產品有自己的理由可以不同(例:只有「等我簽核」用高等級、其他用低等級),檢查不擋;同日 user 對簽核側欄兩種等級的回覆(逐字):「ds做的是建議的樣貌，但不阻止消費者合理的客製化」。DS 自己的範例照建議做。範例:展示「完整佈局」。
 
 ---
 
@@ -448,7 +448,7 @@ variant=meta 把這三件事做成結構性保證:樣式自動退、selection �
 
 **規則(UX 語意)**:不論 MainNav / TreeView / Favorites / 任何 group,**同一時間只有一個 item 被選中**——sidebar 的核心語意是「當下在哪頁」,多個 active 就失去意義。
 
-**結構性保證(範圍 = `SidebarMenuButton`)**:`SidebarProvider` 內建 single-selection state,`SidebarMenuButton` 接 `id` prop 自動從 context 讀 `isActive`、自動在 `onClick` 呼叫 `setActiveId`。**此結構保證僅涵蓋 `SidebarMenuButton`**:`TreeView` 用自己獨立的 `selectedIds` state、不接 `SidebarContext`,**沒有元件層級的 cross-family auto-deselect**——跨 TreeView 的單選需 consumer 用同一份 `activeId` state 手動橋接(SidebarMenu 與 TreeView 都讀寫同一個 state,見展示『混合內容』story)。
+**結構性保證(範圍 = `SidebarMenuButton`)**:`SidebarProvider` 內建 single-selection state,`SidebarMenuButton` 接 `id` prop 自動從 context 讀 `isActive`、自動在 `onClick` 呼叫 `setActiveId`。**此結構保證僅涵蓋 `SidebarMenuButton`**:`TreeView` 用自己獨立的 `selectedIds` state、不接 `SidebarContext`,**沒有元件層級的 cross-family auto-deselect**——跨 TreeView 的單選需 consumer 用同一份 `activeId` state 手動橋接(SidebarMenu 與 TreeView 都讀寫同一個 state,見展示「完整佈局」)。
 
 ```tsx
 // Controlled(router-driven,typical production 用法)
@@ -540,7 +540,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 - 指定 icon 尺寸(host 從 row size 查 `ICON_SIZE`)
 - 寫 hover background span 的絕對定位 JSX(`ItemInlineAction` 內部封裝)
 - 處理 Tooltip / `aria-label` / `cursor-pointer`(宣告式 config 自動帶)
-- 計算列要讓出的右內距:動作與字的最小距離 = 列的右內距(`../../patterns/element-anatomy/row-suffix.spec.md`「列的右端後綴與內容的最小距離」);`SidebarMenuAction`、`SidebarMenuBadge`(寬隨數字變)同一條,範例:展示「混合內容」
+- 計算列要讓出的右內距:動作與字的最小距離 = 列的右內距(`../../patterns/element-anatomy/row-suffix.spec.md`「列的右端後綴與內容的最小距離」);`SidebarMenuAction`、`SidebarMenuBadge`(寬隨數字變)同一條,範例:展示「完整佈局」
 
 **規格**(完全繼承 `inline-action.spec.md`):
 
@@ -585,7 +585,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 - **捲動區不是停靠點**:`SidebarContent` 的 ScrollArea 傳 `viewportTabIndex={-1}`(`../ScrollArea/scroll-area.spec.md`「A11y 預設」鍵盤捲動條)。
 - **列由產品刪除時焦點去哪**:`SidebarMenu` 不內建刪除;產品照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」—— **下一列 → 上一列 → 退路** —— 在更新資料**之前**呼叫 `focusAfterCollectionRemoval(這一串 SidebarMenu, { removed: 那一列裡的元素, fallback, selector })`;從列上 ⋯ 選單 / 確認框刪除也在那一下呼叫(同一節第 6 條)。
   - `selector` 指到列:產品在每個 `SidebarMenuButton` 掛自己的記號,例 `data-favorite-row` → `'[data-favorite-row]'`(這一串的停靠點是列,所以落點是列、不是動作鈕)。
-  - `fallback` = 這一組的動作鈕(`SidebarGroupAction`)。沒有動作鈕的群組(例:收藏,都是從那個東西上加的),或刪掉最後一列後整組照「邊界案例 › Empty」不再渲染時,交給側欄裡一直在的那一項(展示「混合內容」清空收藏後到 Inbox)【AI 推導】。
+  - `fallback` = 這一組的動作鈕(`SidebarGroupAction`)。沒有動作鈕的群組(例:收藏,都是從那個東西上加的),或刪掉最後一列後整組照「邊界案例 › Empty」不再渲染時,交給側欄裡一直在的那一項(展示「完整佈局」清空收藏後到「收件匣」)【AI 推導】。
   - 沒有「→ 先展開收著的父項」:SidebarMenu 只有 1 層,這一步只屬於 `TreeView`。
 - **ARIA 角色不變**:維持 `ul` / `li` / `button` + `aria-current`,只加 roving tabindex(不宣告 grid / tree,所以不用 `aria-selected`)。Fluent 側欄也是在 `role="navigation"` 裡掛方向鍵群組:https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-nav/library/src/components/NavDrawer/useNavDrawer.ts#L39 、https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-nav/library/src/components/NavDrawerBody/useNavDrawerBody.ts#L22-L27 。
 - **世界級**:Adobe 清單用方向鍵進列、按 Tab 整串離開 https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria-components/test/GridList.test.js#L1122-L1129 ;GitHub 與 IBM Carbon 的側欄是每項一站(https://primer.style/product/components/nav-list/accessibility/ 、https://carbondesignsystem.com/components/UI-shell-left-panel/accessibility/)—— 不是唯一做法。其餘依據住 `../../../ds-canonical/references/keyboard-model-canonical.md`「列上有小按鈕的一串」。閘 = `scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs`。

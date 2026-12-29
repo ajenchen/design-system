@@ -80,7 +80,7 @@ export const EXCLUDED_GROUPS = {
  * `row` 目前 0 處):側欄一組(含一列停用)、AI 面板對話列、樹(產品自己的 ⋯ + ＋)、樹(DS 補的 ⋯)。
  */
 export const CONTROL_STORIES = [
-  'design-system-components-sidebar-展示--mixed-content',
+  'design-system-components-sidebar-展示--icon-collapse',
   'design-system-components-agentpanel-展示--history-open',
   'design-system-components-treeview-展示--row-actions',
   'design-system-components-treeview-展示--move-from-row-menu',

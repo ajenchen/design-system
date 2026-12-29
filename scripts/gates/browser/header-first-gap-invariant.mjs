@@ -35,12 +35,12 @@
  *       上方找不到登記的那個內容 → 儀器失效。目前三格:分享對話框裡邀請欄下面的成員清單清空;對話 / 通知面板(自己寫的有框卡片)搜不到 ——
  *       這兩格登記 frame(BL-401,2026-12-10),另比「空狀態內容底 → 卡片框」= 2 × bottom(empty.spec.md「每一列怎麼做到」自己寫的有框卡片那一條:卡片底內距寫 0;
  *       修前實測 112 = 96 + 卡片內距 16)。量法、對照組見檔內「空狀態上方是別的內容」段。
- *       歷史紅燈(c2fc683d 建置實測):Sidebar「混合內容」資料夾 → 檔案表格、檔案 → 版本紀錄表格,第一個是有框的 DataTable
+ *       歷史紅燈(c2fc683d 建置實測):Sidebar 範例當時的資料夾 → 檔案表格、檔案 → 版本紀錄表格,第一個是有框的 DataTable
  *       (bounded),頂距卻是 tight(md 12 / lg 16)—— 抄旁邊 TableSection(第一個是區段標題 = element = tight)沒照角色重推。
  *       2026-11-11 起主區只有一張表格的頁不再放區段標題(app-shell.spec.md「Main 內塞什麼」,user 2026-11-11 留言):Sidebar Dashboard(2026-11-15 起叫 Due soon)/ 專案、
  *       AppShell InsightsView(2026-11-15 起叫 ActiveSprintView)、範本 DashboardPage 登記改為 bounded;拿修前 411fcc49 建置跑,這 4 處判出 element(h2)→ 與登記不符必紅。
  *   綠: 每一處都等於角色的期望值。純幾何,等元素本身出現、動畫跑完才量;重複跑恆等。
- *   量法: 靜態站開 story(globals density),必要時先點到該狀態(例:樹上點 README.md、展開 FileViewer 資訊面板),
+ *   量法: 靜態站開 story(globals density),必要時先點到該狀態(例:樹上點「付款頁」、展開 FileViewer 資訊面板),
  *         等該狀態的元素本身出現(waitForSelector,不睡固定時間)、`document.getAnimations()` 沒有跑動中的動畫(浮層開場縮放會把距離一起縮)
  *         才量 getBoundingClientRect(M32:量像素,不看 class)。
  *         量之前先把標頭之後那塊(含它自己)裡每一層捲動過的容器捲回頂端 —— 頂距是「捲在最上面時」的距離。對話區(agent-panel.tsx#AgentConversation)
@@ -132,10 +132,10 @@ export const CASES = [
   // ── 範例自己給的頂部內距(consumer 組裝)
   // 主區只有一張表格的頁(app-shell.spec.md「Main 內塞什麼」:不在主區重複放標題與說明,2026-11-11 起)—— 第一個內容 = 有框的 DataTable = bounded;
   // 主區若又放回區段標題,DOM 判出的角色變 element → 與登記的 bounded 不符 → 紅
-  { id: 'sidebar-mixed-folder', story: `${C}sidebar-展示--mixed-content`, header: 'main > header', waitFor: '[aria-label="frontend 裡的檔案"]', role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 混合內容 資料夾 frontend → 檔案表格(MainTable)' },
-  { id: 'sidebar-mixed-file', story: `${C}sidebar-展示--mixed-content`, header: 'main > header', waitFor: '[aria-label="frontend 裡的檔案"]', steps: [{ click: 'README.md', waitFor: '[aria-label="README.md 的版本紀錄"]' }], role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 混合內容 檔案 README.md → 版本紀錄表格(MainTable)' },
-  { id: 'sidebar-mixed-ios', story: `${C}sidebar-展示--mixed-content`, header: 'main > header', waitFor: '[aria-label="frontend 裡的檔案"]', steps: [{ click: 'Mobile App', waitFor: '[aria-label="Mobile App 裡的檔案"]' }, { press: 'ArrowRight', waitFor: '#storybook-root [role="treegrid"] [role="row"][aria-level="2"]:has-text("iOS")' }, { click: 'iOS', waitFor: '[aria-label="iOS 裡的檔案"]' }], role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 混合內容 資料夾 Mobile App → iOS → 檔案表格(MainTable;user 2026-11-11 在這張圖留言「你要確保這個table有按照layout space的設計原則排版吧？」)' },
-  { id: 'sidebar-dashboard-table', story: `${C}sidebar-展示--icon-collapse`, header: 'main > header', waitFor: 'main [role="table"]', tableName: '今日待處理議題', role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 完整佈局 Due soon → 今日待處理議題表格(MainTable)' },
+  { id: 'sidebar-child-project', story: `${C}sidebar-展示--icon-collapse`, header: 'main > header', waitFor: '[aria-label="今日待處理議題"]', steps: [{ click: '付款頁', waitFor: '[aria-label="進行中的議題"]' }], role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 完整佈局 子專案 付款頁 → 議題表格(MainTable)' },
+  { id: 'sidebar-favorite-project', story: `${C}sidebar-展示--icon-collapse`, header: 'main > header', waitFor: '[aria-label="今日待處理議題"]', steps: [{ clickSelector: '[data-favorite-row="fav-reconcile"]', waitFor: '[aria-label="進行中的議題"]' }], role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 完整佈局 收藏 對帳批次 → 議題表格(MainTable)' },
+  { id: 'sidebar-more-project', story: `${C}sidebar-展示--icon-collapse`, header: 'main > header', waitFor: '[aria-label="今日待處理議題"]', steps: [{ click: '查看更多 (3)', waitFor: '#storybook-root [role="treegrid"] [role="row"]:has-text("運費試算")' }, { click: '運費試算', waitFor: '[aria-label="進行中的議題"]' }], role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 完整佈局 查看更多 → 運費試算 → 議題表格(MainTable)' },
+  { id: 'sidebar-dashboard-table', story: `${C}sidebar-展示--icon-collapse`, header: 'main > header', waitFor: 'main [role="table"]', tableName: '今日待處理議題', role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 完整佈局 即將到期 → 今日待處理議題表格(MainTable)' },
   { id: 'sidebar-project-table', story: `${C}sidebar-展示--group-action`, header: 'main > header', waitFor: 'main [role="table"]', tableName: '進行中的議題', role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 群組動作 專案 → 進行中的議題表格(MainTable)' },
   { id: 'appshell-active-sprint', story: `${C}appshell-設計規格--shell-snapshot`, header: 'header', headerText: 'Active sprint', waitFor: '#app-shell-main [role="table"]', tableName: 'Sprint 42 還沒完成的議題', role: 'bounded', src: `${DS}components/AppShell/_demo-helpers.tsx#ActiveSprintView`, label: 'AppShell 整頁外框(只供量測) Main → ActiveSprintView 表格' },
   { id: 'appshell-aside-issue', story: `${C}appshell-設計規格--shell-snapshot`, header: 'header', headerText: 'ENG-1042', waitFor: 'dl', role: 'element', src: `${DS}components/AppShell/_demo-helpers.tsx#IssueDetail`, label: 'AppShell 整頁外框(只供量測) Right panel 議題詳情(主區表格的 ENG-1042)→ 標題列' },
@@ -504,8 +504,8 @@ function selftest() {
   expect(judge([nameRow(['Sprint 42 還沒完成的議題'])]).length === 0, '表格讀屏名稱對 → 綠')
   expect(judge([nameRow([])]).some((s) => s.includes('讀屏名稱') && !s.includes(INSTRUMENT_FAIL_MARKER)), '表格拿掉 aria-label → 紅(產品缺名字,不是儀器失效)')
   expect(judge([nameRow(['Sprint 42'])]).some((s) => s.includes('應含「Sprint 42 還沒完成的議題」')), '表格名字換成別的 → 紅')
-  // c2fc683d 實測:Sidebar 混合內容兩處表格外層是 tight(12 / 16)
-  const before = judge(['sidebar-mixed-folder', 'sidebar-mixed-file'].flatMap((id) => [row(id, 'bounded', 'bounded', 'md', 12), row(id, 'bounded', 'bounded', 'lg', 16)]))
+  // c2fc683d 實測:Sidebar 範例兩處表格外層是 tight(12 / 16)
+  const before = judge(['sidebar-child-project', 'sidebar-favorite-project'].flatMap((id) => [row(id, 'bounded', 'bounded', 'md', 12), row(id, 'bounded', 'bounded', 'lg', 16)]))
   expect(before.length === 4 && before.every((s) => s.includes('bounded region → loose')), `表格外層改 tight 應 4 格都紅,實得 ${JSON.stringify(before)}`)
   // 標題在前卻用 loose(第一個是標題列 / 文字的那幾處若改成 loose)
   const titleLoose = judge([row('appshell-issue-detail', 'element', 'element', 'md', 16), row('appshell-issue-detail', 'element', 'element', 'lg', 24)])

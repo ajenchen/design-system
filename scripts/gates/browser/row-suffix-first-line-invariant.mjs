@@ -133,7 +133,7 @@ const TOL = 1 // px;字形框與行盒的字型誤差實測 ≤ 0.6
 const TARGETS = [
   { id: 'design-system-components-sidebar-展示--group-action', min: { 'group-action': 1 } },
   { id: 'design-system-components-sidebar-設計規格--size-matrix', min: { 'group-action': 3, 'group-chevron': 3 } },
-  { id: 'design-system-components-sidebar-展示--mixed-content', min: { 'group-chevron': 1, 'menu-inline-action': 1 } },
+  { id: 'design-system-components-sidebar-展示--icon-collapse', min: { 'group-chevron': 1, 'menu-inline-action': 1 } },
   { id: 'design-system-components-sidebar-展示--action-hover-state', min: { 'menu-action': 1 } },
   // 三顆:一顆有說明、兩顆只有名稱
   { id: 'design-system-components-switch-展示--with-label', min: { 'switch-label': 3 } },
@@ -471,7 +471,7 @@ const H_TOL = 0.5
 const FIELD_GAP = 8 // 欄位控件值 → 箭頭 = field-wrapper 的 gap-2(不走這條規則)
 const H_TARGETS = [
   { id: 'design-system-components-dropdownmenu-展示--switch-items', min: { 'menu-row-end': 2, 'menu-longest': 1 }, waitFor: ['button', '行動 App 改版'], openMenu: '行動 App 改版' },
-  { id: 'design-system-components-sidebar-展示--mixed-content', min: { 'sidebar-group-suffix': 1, 'sidebar-inline-actions': 1 }, waitFor: ['[data-sidebar="menu-inline-actions"]'] },
+  { id: 'design-system-components-sidebar-展示--icon-collapse', min: { 'sidebar-group-suffix': 1, 'sidebar-inline-actions': 1 }, waitFor: ['[data-sidebar="menu-inline-actions"]'] },
   { id: 'design-system-components-sidebar-展示--action-hover-state', min: { 'sidebar-menu-action': 1 }, waitFor: ['[data-sidebar="menu-action"]'] },
   { id: 'design-system-components-treeview-展示--row-actions', min: { 'tree-row-end': 3 }, waitFor: ['[data-tree-actions]'] },
   { id: 'design-system-components-treeview-展示--step-navigation-contract', min: { 'tree-row-end': 1 }, waitFor: ['[data-tree-status]'] },

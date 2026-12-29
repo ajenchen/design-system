@@ -295,7 +295,7 @@ export const CONTROL_STORY = 'design-system-components-dialog-展示--large-with
 const CONTROL_TRIGGER = '預覽匯入的任務'
 const HUG_STORY = 'design-system-internal-patterns-overlay-surface--three-part-structure'
 const HORIZONTAL_FIELD_STORY = 'design-system-components-field-展示--horizontal'
-const SIDEBAR_STORY = 'design-system-components-sidebar-展示--mixed-content'
+const SIDEBAR_STORY = 'design-system-components-sidebar-展示--icon-collapse'
 /** --selftest ε:一般按鈕 / 選單項目才打得開的對話框(審查 MF1 點名的入口) */
 const CLICK_STORIES = [
   ['design-system-components-empty-展示--no-tasks', ['建立任務']],
@@ -2625,8 +2625,8 @@ async function selftestBrowser(browser, server, ex) {
     else out('  ✓ 並排的框:兩張表格各自的外框線(畫在最上層)都認得 → 外層 bounded 綠;拿掉外框記號(修前)→ 紅「量不到完整外框」')
     const real = await measureStory(page, server.origin, server.notFound, SIDEBAR_STORY, 'md', { exSel, triggers: false })
     const rRed = judgeRegions(real.regions)
-    if (rRed.length || !real.regions.some((r) => r.mark === 'unbounded') || !real.regions.some((r) => r.mark === 'bounded')) problems.push(`Sidebar 混合內容的標記現況應綠且兩種都有;實得 ${JSON.stringify(rRed)} / ${real.regions.length} 處`)
-    else out(`  ✓ Sidebar 混合內容標記現況:${real.regions.length} 處(bounded / unbounded 都有)全部實`)
+    if (rRed.length || !real.regions.some((r) => r.mark === 'unbounded') || !real.regions.some((r) => r.mark === 'bounded')) problems.push(`Sidebar 完整佈局的標記現況應綠且兩種都有;實得 ${JSON.stringify(rRed)} / ${real.regions.length} 處`)
+    else out(`  ✓ Sidebar 完整佈局標記現況:${real.regions.length} 處(bounded / unbounded 都有)全部實`)
     // σ(2026-11-29):並存對話框傳 maskContainer → 認得出擋住頁面、DialogBody(fill)量成 fill、綠。0.1.0-beta.155 起遮罩分兩段(跟本體同一層那段是兄弟節點);
     // 只剩宿主那段(拿掉兄弟那段 = 0.1.0-beta.154 遮罩整張在別的 Portal 的形狀)→ 走「蓋住對話框整個盒子」那一支,仍綠;
     // 對照組把並存遮罩全拿掉 → 量成貼內容(modal false → hug)、紅「宣告 fill…量到 hug」(修前只看兄弟節點時,0.1.0-beta.154 的現況就是這個紅)

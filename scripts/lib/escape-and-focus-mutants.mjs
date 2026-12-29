@@ -938,7 +938,7 @@ export const MUTANTS = [
     id: 'removal-ignores-layer',
     what: '公開做法不認浮層裡的焦點(焦點在 ⋯ 選單 / 確認框裡 → 當成焦點不在清單裡、不動;2026-11-29 前的寫法)',
     file: 'lib/collection-removal-focus.ts',
-    // F-remove-table-own 的第二步、「混合內容」範例的取消收藏也是從 ⋯ 選單裡呼叫公開做法,給的退路沒被登記 → 連帶紅。
+    // F-remove-table-own 的第二步、「完整佈局」範例的取消收藏也是從 ⋯ 選單裡呼叫公開做法,給的退路沒被登記 → 連帶紅。
     // F-remove-ring-* 不連帶(BL-1083):觸發鈕跟著列不見時,⋯ 選單關閉那一步自己會找「原來位置的下一站」,焦點不掉、框也照輸入方式;落在哪一顆由 F-remove-menu 判,照樣紅
     // F-bulk-remove 不連帶(BL-1049):產品自組清單從批次動作列移除時,沒登記接力也會找「原來位置的下一站」,在那幾種情形剛好是同一顆
     expectRed: ['F-remove-menu', 'F-remove-confirm', 'F-remove-late', 'F-remove-table-own', 'F-unfavorite-focus'],
@@ -948,7 +948,7 @@ export const MUTANTS = [
     id: 'menu-close-no-relay',
     what: 'DropdownMenu 關閉時不問移除接力(觸發鈕跟著列移除了,照 Radix 還給它 → body)',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
-    // F-remove-table-own 的第二步、「混合內容」範例的取消收藏、F-remove-ring-* 也從 ⋯ 選單移除,落點就是在選單關閉這一步交焦點 → 連帶紅
+    // F-remove-table-own 的第二步、「完整佈局」範例的取消收藏、F-remove-ring-* 也從 ⋯ 選單移除,落點就是在選單關閉這一步交焦點 → 連帶紅
     // F-tab-removed 連帶:從分頁尾的「⋯」選單刪的兩格同一步
     expectRed: ['F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key', 'F-opener-gone', 'F-tab-removed', 'F-more-gone', 'F-hovercard-row-gone'],
     apply: (src) => replaceOnce(src, /returnFocusToOpener\(event, trigger, \{ noTrigger: [^}]+\}\)/, 'if (trigger?.isConnected) returnFocusToOpener(event, trigger)'),
@@ -3006,14 +3006,14 @@ export const MUTANTS = [
   },
   {
     id: 'story-unfavorite-keeps-page',
-    what: '「混合內容」範例取消收藏目前頁面時不換頁(2026-12-22 前:主區空白、沒有選中項)',
+    what: '「完整佈局」範例取消收藏目前頁面時不換頁(2026-12-22 前:主區空白、沒有選中項)',
     file: 'components/Sidebar/sidebar.stories.tsx',
     expectRed: ['F-unfavorite-page'],
     apply: (src) => replaceOnce(src, /\n {6}if \(id === activeId\) setActiveId\([^\n]*/, ''),
   },
   {
     id: 'story-unfavorite-no-focus',
-    what: '「混合內容」範例取消收藏不接焦點(2026-12-22 前:掉到 body)',
+    what: '「完整佈局」範例取消收藏不接焦點(2026-12-22 前:掉到 body)',
     file: 'components/Sidebar/sidebar.stories.tsx',
     expectRed: ['F-unfavorite-focus'],
     apply: (src) => replaceOnce(src, /focusAfterCollectionRemoval\(list, /, 'void (list, '),

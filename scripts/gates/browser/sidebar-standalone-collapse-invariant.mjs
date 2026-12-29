@@ -269,7 +269,6 @@ const CLEAN_SNIPPETS = [
 const STORIES = [
   { id: 'design-system-components-sidebar-展示--icon-collapse', mode: 'icon', tooltip: true },
   { id: 'design-system-components-sidebar-展示--group-action', mode: 'icon', tooltip: true },
-  { id: 'design-system-components-sidebar-展示--mixed-content', mode: 'icon', tooltip: true },
   { id: 'design-system-components-sidebar-展示--integration-sidebar', mode: 'icon', tooltip: true },
   { id: 'design-system-components-sidebar-展示--offcanvas', mode: 'offcanvas' },
   { id: 'design-system-components-sidebar-設計規格--state-behavior', mode: 'icon', tooltip: true },

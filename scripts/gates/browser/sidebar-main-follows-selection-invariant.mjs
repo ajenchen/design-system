@@ -7,13 +7,13 @@
  *         · 檔案 → 這個檔案的版本紀錄(DataTable,欄位 版本 / 說明 / 修改者 / 時間,撐滿主區、不放 DescriptionList;user 2026-11-10 PR #172 留言
  *           「我的意思是不想要看到description list類型的主內容，我建議改成table之類的」;2e1f2e27 以前是 max-w-2xl 的屬性清單 → 該步紅);
  *           專案 → 這個專案的議題(DataTable);每一步的表格都要撐滿主區(只扣頁面左右內距);
- *         · Due soon 等主導覽 → 同範本 DashboardPage 的做法(「今日待處理」DataTable 一張),主區不放 DescriptionList
+ *         · 即將到期等主導覽 → 同範本 DashboardPage 的做法(「今日待處理」DataTable 一張),主區不放 DescriptionList
  *           (user 同日原話「也沒有要強迫消費者一定要使用description list」)。2026-11-15 前這一項叫 Dashboard(整合那則叫 Home):
  *           區段標題拿掉後標頭說不出那張表 → 側欄與標頭一起改字(sidebar.spec.md「選中項的字 = 那一頁標頭的字」;
  *           兩邊同字由 sidebar-label-matches-header-invariant.mjs 全 DS 守,本閘只照登記的 h1 比)。
  *         · 每一步主區都只有一張表格 → 標頭下不再放區段標題(h2–h6 / role=heading),表格直接接在標頭下(app-shell.spec.md「Main 內塞什麼」;
  *           user 2026-11-11 留言「此外我覺得其實大部分的情境根本不用在主內容區又放上標題和描述，因為通常的情境是標頭的標題就可以完整表示這個頁面要幹嘛了吧」)。
- *         「混合內容」實際點樹:frontend(預設)→ backend → README.md → Due soon,每一步都驗標題與主區。
+ *         「完整佈局」實際點:即將到期(預設)→ 付款頁 → 退款流程 → 結帳流程改版 → 收件匣,每一步都驗標題與主區。
  *   紅: 任一步主區的標題 / 表格名稱 / 欄名 / 列數 / 有無 DescriptionList / 有無區段標題與期望不符 → 指名 story / 步驟並 exit 1。
  *       歷史紅燈(修前 main 8eb473c7 建置):五則主區都是同一份 Sprint 摘要 DescriptionList,沒有表格,選 frontend 也一樣。
  *       修前 411fcc49 建置:Dashboard / 專案 / 整合那幾步表格上方有區段標題 h2(今日待處理議題 / 進行中的議題)→ 紅。
@@ -33,13 +33,19 @@ const staticArg = process.argv.find((a) => a.startsWith('--static='))
 const STATIC = path.resolve(staticArg ? staticArg.slice('--static='.length) : path.join(REPO, 'storybook-static'))
 const SB = 'design-system-components-sidebar-展示--'
 const PENDING = { table: '今日待處理議題', headers: ['議題', '標題', '負責人', '截止日'], rows: 4, dl: false }
-const FILES = ['名稱', '最後修改', '修改者']
+const PROJECT = { table: '進行中的議題', headers: PENDING.headers, dl: false }
 
 /** 每一步:click = 樹上 / 導覽要點的文字(null = 預設);expect = 期望的主區。 */
 /** 主導覽第一項的字(stories-helpers/data/sidebar-nav.ts MAIN_NAV[0].label;側欄與標頭同一份) */
-const DUE_SOON = 'Due soon'
+const DUE_SOON = '即將到期'
 export const CASES = [
-  { story: 'icon-collapse', steps: [{ click: null, h1: DUE_SOON, ...PENDING }] },
+  { story: 'icon-collapse', steps: [
+    { click: null, h1: DUE_SOON, ...PENDING },
+    { click: '付款頁', h1: '付款頁', ...PROJECT, rows: 2 },
+    { click: '退款流程', h1: '退款流程', ...PROJECT, rows: 1 },
+    { click: '結帳流程改版', h1: '結帳流程改版', ...PROJECT, rows: 4 },
+    { click: '收件匣', h1: '收件匣', ...PENDING },
+  ] },
   { story: 'group-action', steps: [{ click: null, h1: '結帳流程改版', table: '進行中的議題', headers: PENDING.headers, rows: 4, dl: false }] },
   { story: 'nav-count-badge', steps: [
     { click: null, h1: '結帳流程改版', table: '進行中的議題', headers: PENDING.headers, rows: 4, dl: false },
@@ -48,12 +54,6 @@ export const CASES = [
   ] },
   { story: 'offcanvas', steps: [{ click: null, h1: DUE_SOON, ...PENDING }] },
   { story: 'integration-sidebar', steps: [{ click: null, h1: DUE_SOON, ...PENDING }] },
-  { story: 'mixed-content', steps: [
-    { click: null, h1: 'frontend', table: 'frontend 裡的檔案', headers: FILES, rows: 4, dl: false },
-    { click: 'backend', h1: 'backend', table: 'backend 裡的檔案', headers: FILES, rows: 3, dl: false },
-    { click: 'README.md', h1: 'README.md', table: 'README.md 的版本紀錄', headers: ['版本', '說明', '修改者', '時間'], rows: 6, dl: false, fileView: true },
-    { click: DUE_SOON, h1: DUE_SOON, ...PENDING },
-  ] },
 ]
 
 /** 純函式:[{ story, step, expect, got }] → 不符合的訊息清單。got = { h1, tableName, headers, rows, dl, dlText } 或 null(沒量到)。 */
@@ -70,7 +70,7 @@ export function judge(results) {
         if (g.rows !== e.rows) failures.push(`${where} 列數 = ${g.rows},應 ${e.rows}`)
       }
     } else if (g.tableName) failures.push(`${where} 不該有表格,實得「${g.tableName}」`)
-    if (e.dl !== g.dl) failures.push(`${where} 主區 ${g.dl ? '有' : '沒有'} DescriptionList,應${e.dl ? '有' : '沒有'}${e.table === PENDING.table ? '(主導覽照範本 DashboardPage,不強迫 DescriptionList)' : e.fileView ? '(選到檔案 = 版本紀錄表格,不是屬性清單;user 2026-11-10 PR #172 留言)' : ''}`)
+    if (e.dl !== g.dl) failures.push(`${where} 主區 ${g.dl ? '有' : '沒有'} DescriptionList,應${e.dl ? '有' : '沒有'}${e.table === PENDING.table ? '(主導覽照範本 DashboardPage,不強迫 DescriptionList)' : '(專案 = 議題表格,不是屬性清單;user 2026-11-10 PR #172 留言)'}`)
     if (e.table && g.tableName === e.table && !(g.fillGap <= 1)) failures.push(`${where} 表格沒有撐滿主區(比主區窄 ${g.fillGap}px)—— 不限寬,只扣頁面左右內距`)
     if (g.sectionTitle) failures.push(`${where} 主區只有一張表格,標頭下又放了區段標題「${g.sectionTitle}」—— 標頭已說明這頁是什麼,不重複放標題與說明(app-shell.spec.md「Main 內塞什麼」)`)
   }
@@ -87,22 +87,22 @@ function selftest() {
   const before = good.map((r) => ({ ...r, got: { h1: r.expect.h1, tableName: null, headers: [], rows: 0, dl: true, dlText: 'Sprint 42(5/18 – 5/29)' } }))
   const fb = judge(before)
   expect(CASES.every((c) => fb.some((s) => s.startsWith(c.story))), `修前形狀應五則都紅,實得 ${JSON.stringify(fb)}`)
-  const wrongFolder = good.map((r) => (r.expect.click === 'backend' ? { ...r, got: { ...r.got, tableName: 'frontend 裡的檔案' } } : r))
-  expect(judge(wrongFolder).some((s) => s.includes('backend') && s.includes('frontend 裡的檔案')), '點 backend 主區還是 frontend 應紅')
-  const dlOnDashboard = good.map((r) => (r.story === 'icon-collapse' ? { ...r, got: { ...r.got, dl: true } } : r))
+  const wrongFolder = good.map((r) => (r.expect.click === '退款流程' ? { ...r, got: { ...r.got, tableName: '今日待處理議題' } } : r))
+  expect(judge(wrongFolder).some((s) => s.includes('退款流程') && s.includes('今日待處理議題')), '點退款流程主區還是上一頁應紅')
+  const dlOnDashboard = good.map((r) => (r.story === 'icon-collapse' && r.expect.table === PENDING.table ? { ...r, got: { ...r.got, dl: true } } : r))
   expect(judge(dlOnDashboard).some((s) => s.includes('不強迫 DescriptionList')), '主導覽放 DescriptionList 應紅')
-  // 2e1f2e27 的 README.md:主區是 max-w-2xl 的屬性清單(位置 / 最後修改 / 修改者),沒有表格
-  const readmeBefore = good.map((r) => (r.expect.click === 'README.md' ? { ...r, got: { ...r.got, tableName: null, headers: [], rows: 0, dl: true, dlText: '位置Web App / README.md' } } : r))
-  const fr = judge(readmeBefore)
-  expect(fr.some((s) => s.includes('不是屬性清單')) && fr.some((s) => s.includes('README.md 的版本紀錄')), `檔案主區放屬性清單應紅,實得 ${JSON.stringify(fr)}`)
-  const readmeNarrow = good.map((r) => (r.expect.click === 'README.md' ? { ...r, got: { ...r.got, fillGap: 368 } } : r))
-  expect(judge(readmeNarrow).some((s) => s.includes('沒有撐滿主區')), '表格限寬(比主區窄,例:max-w-2xl)應紅')
+  // 2e1f2e27 的檔案頁:主區是 max-w-2xl 的屬性清單(位置 / 最後修改 / 修改者),沒有表格
+  const listBefore = good.map((r) => (r.expect.click === '退款流程' ? { ...r, got: { ...r.got, tableName: null, headers: [], rows: 0, dl: true, dlText: '負責人陳柏翰' } } : r))
+  const fr = judge(listBefore)
+  expect(fr.some((s) => s.includes('不是屬性清單')) && fr.some((s) => s.includes('進行中的議題')), `專案主區放屬性清單應紅,實得 ${JSON.stringify(fr)}`)
+  const tableNarrow = good.map((r) => (r.expect.click === '退款流程' ? { ...r, got: { ...r.got, fillGap: 368 } } : r))
+  expect(judge(tableNarrow).some((s) => s.includes('沒有撐滿主區')), '表格限寬(比主區窄,例:max-w-2xl)應紅')
   // 修前 411fcc49:Dashboard / 專案那幾步表格上方有區段標題(TableSection 的 h2),表格名稱由它 aria-labelledby 給 —— 名稱對、但多了標題
   const titleBack = good.map((r) => (r.expect.table === PENDING.table || r.story === 'group-action' ? { ...r, got: { ...r.got, sectionTitle: r.expect.table } } : r))
   const ft = judge(titleBack)
-  expect(['icon-collapse', 'group-action', 'offcanvas', 'integration-sidebar', 'mixed-content'].every((s) => ft.some((m) => m.startsWith(s) && m.includes('區段標題'))), `主區放回區段標題應每則都紅,實得 ${JSON.stringify(ft)}`)
+  expect(['icon-collapse', 'group-action', 'offcanvas', 'integration-sidebar'].every((s) => ft.some((m) => m.startsWith(s) && m.includes('區段標題'))), `主區放回區段標題應每則都紅,實得 ${JSON.stringify(ft)}`)
   const injected = titleBack.filter((r) => r.got.sectionTitle).length
-  expect(injected > 0 && ft.length === injected, `只有放回標題的那幾步該紅(資料夾 / 檔案那幾步本來就沒標題,不得被誤判),實得 ${ft.length} / ${injected}`)
+  expect(injected > 0 && ft.length === injected, `只有放回標題的那幾步該紅(其他專案那幾步沒放,不得被誤判),實得 ${ft.length} / ${injected}`)
   expect(judge([{ ...good[0], got: null }]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER)), '沒量到應判儀器失效')
   console.log(ok ? '✅ sidebar-main-follows-selection selftest PASS' : '❌ sidebar-main-follows-selection selftest FAIL')
   return ok

@@ -1,8 +1,8 @@
 {
   "note": "avatar-anchor-box-invariant 的覆蓋清單:每則 story 量到幾個 hover card 觸發點的 Avatar(虛擬捲動表格在捲動視窗外的預掛列不算)。只准由本閘 --write-inventory 全掃重寫;少量就紅。",
   "generatedBy": "node scripts/gates/browser/avatar-anchor-box-invariant.mjs --write-inventory",
-  "storyCount": 95,
-  "triggerCount": 646,
+  "storyCount": 98,
+  "triggerCount": 665,
   "stories": {
     "design-system-components-agentpanel-展示--unsaved-changes-guard": 1,
     "design-system-components-appshell-展示--board-view-by-status": 12,
@@ -32,6 +32,7 @@
     "design-system-components-datatable-展示--roadmap-all-in-one": 46,
     "design-system-components-datatable-展示--roadmap-perf-budget": 33,
     "design-system-components-datatable-展示--row-actions": 9,
+    "design-system-components-datatable-展示--row-actions-menu-has-all": 9,
     "design-system-components-datatable-展示--row-actions-varying-width": 14,
     "design-system-components-datatable-展示--row-auto-height": 25,
     "design-system-components-datatable-展示--row-auto-height-modes": 12,
@@ -45,6 +46,7 @@
     "design-system-components-datatable-展示--spreadsheet-cursor-contract": 6,
     "design-system-components-datatable-展示--virtual-scroll": 13,
     "design-system-components-datatable-展示--with-bulk-actions": 6,
+    "design-system-components-datatable-展示--with-bulk-actions-contract": 6,
     "design-system-components-descriptionlist-展示--expense-approval": 4,
     "design-system-components-descriptionlist-展示--ticket-detail": 5,
     "design-system-components-dialog-展示--list-body-open": 6,
@@ -72,13 +74,13 @@
     "design-system-components-peoplepicker-設計規格--state-behavior": 4,
     "design-system-components-profilecard-展示--default": 3,
     "design-system-components-profilecard-設計原則--usage-guidance": 1,
+    "design-system-components-radiogroup-展示--with-avatar": 3,
     "design-system-components-sidebar-展示--account-menu-open": 4,
     "design-system-components-sidebar-展示--favorite-menu-open": 4,
     "design-system-components-sidebar-展示--group-action": 4,
     "design-system-components-sidebar-展示--icon-collapse": 4,
     "design-system-components-sidebar-展示--integration-sidebar": 4,
     "design-system-components-sidebar-展示--long-group-titles": 4,
-    "design-system-components-sidebar-展示--mixed-content": 4,
     "design-system-components-sidebar-展示--nav-badge-truncation-probe": 4,
     "design-system-components-sidebar-展示--nav-count-badge": 4,
     "design-system-components-sidebar-展示--offcanvas": 4,
@@ -98,6 +100,7 @@
     "design-system-patterns-item-anatomy--alignment-threshold": 2,
     "design-system-patterns-item-anatomy--menu-item-row-end-probe": 1,
     "design-system-patterns-item-anatomy--row-removal-focus-open": 4,
+    "design-system-patterns-resize-handle--default": 5,
     "design-system-tokens-radius--overview": 1
   }
 }

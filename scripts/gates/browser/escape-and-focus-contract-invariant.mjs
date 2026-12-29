@@ -488,7 +488,7 @@
  *   F-aside-fallback   開啟它的那顆鈕已不在 → 焦點到 #app-shell-main(app-shell.spec.md「Right panel」;修前都掉到 body)
  *   F-decision-short   決策卡比面板高(視窗高 360):題目、×、按鈕留在面板裡、選項區捲得到最後一格;放得下時(高 800)高度與不設上限時相同
  *   F-agent-nav-cancelled 從 AI agent 導向主內容被產品攔下(問要不要離開,留下來)→ 之後按 ×、Esc 收起面板,焦點回入口鈕;× 也被攔下、再導向一次 → 主內容;再點遮罩:AppShell 還在等 → 主內容,已經不等了 → 入口鈕
- *   F-unfavorite-page / F-unfavorite-focus  Sidebar「混合內容」範例取消收藏:目前頁面被拿掉 → 換到鄰近那一項(清空 → Inbox)、焦點接到同一條順序(sidebar.spec.md「列由產品刪除時焦點去哪」)
+ *   F-unfavorite-page / F-unfavorite-focus  Sidebar「完整佈局」範例取消收藏:目前頁面被拿掉 → 換到鄰近那一項(清空 → 收件匣)、焦點接到同一條順序(sidebar.spec.md「列由產品刪除時焦點去哪」)
  *   CTRL-cmdb(對照)   對話框關著、焦點在頁面上按 ⌘B → 頁面側欄收起、寫 cookie、攔下(量具看得到切換 / cookie / 攔截)
  *   CTRL-scene-swap(對照,量具自己)上一個場景的對話框放慢收起 → 換場景等它真的從頁面拿掉才換(2026-12-24:原本只等「不是開著」,收起動畫還在跑
  *                      就換,對話框收完把焦點還到新場景 —— 有 AppShell 的場景會冒出「跳到主要內容」、蓋住側欄開關,五片裡三片「按不到」)
@@ -529,7 +529,7 @@
  *   錨點看不到時一律用 visibility 藏 / 虛擬捲動拆掉握著焦點的列 / 那一列用物件找不用列 id / 看不到的選單、名片照樣執行 Enter / 被刪時把畫面捲過去 → F-scroll-away;
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   背景判斷只看 aria-hidden → K-cmdb-live / K-cmddot-modal;把 Popover 當 modal → K-cmddot-popover;⌘. 不看 modal → K-cmddot-modal;沒有面板的頁也接 ⌘. → K-cmddot-none;右側面板不還焦點 → F-aside-*;
- *   決策卡沒有高度上限 → F-decision-short;「混合內容」範例取消收藏不換頁 / 不接焦點 → F-unfavorite-page / F-unfavorite-focus
+ *   決策卡沒有高度上限 → F-decision-short;「完整佈局」範例取消收藏不換頁 / 不接焦點 → F-unfavorite-page / F-unfavorite-focus
  *   結算 Enter 不 preventDefault → F-enter-commit;LinkInput Enter 一律 blur → F-link-enter-stay
  *   LinkInput 無效的 Enter 也記「要還焦點」、離開欄位不作廢 → F-link-enter-next;endAction 卸載不交焦點 → F-end-action;endAction 以名字當 key → F-end-action-keep
  *   輸入盒外框不留焦點 → C-composer-mouse;輸入盒不接力 → C-composer-keyboard / F-remove-outside / F-remove-asked;按 × 當下就先搬 → F-remove-asked
@@ -647,7 +647,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { AgentPromptInput, AgentPanelHeader, AgentPanel, AgentConversation, AgentDecisionCard, AgentMessage, AgentThinking, AgentToolbar } from '@/design-system/components/AgentPanel/agent-panel'
 import { AgentFab, AgentFabDock, AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { AppShell, AppShellAside, useAppShell } from '@/design-system/components/AppShell/app-shell'
-import { MixedContent } from '@/design-system/components/Sidebar/sidebar.stories'
+import { IconCollapse } from '@/design-system/components/Sidebar/sidebar.stories'
 import { LayersInsideMenu, LayersOutsideMenu } from '@/design-system/components/AppShell/app-shell.stories'
 import { Pagination } from '@/design-system/components/Pagination/pagination'
 import { SidebarProvider, Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarGroupAction, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, useSidebar } from '@/design-system/components/Sidebar/sidebar'
@@ -2754,7 +2754,7 @@ function DecisionScene() {
     </div>
   )
 }
-const MixedContentScene = MixedContent.render
+const SidebarFullScene = IconCollapse.render
 const LayersInsideMenuScene = LayersInsideMenu.render
 const LayersOutsideMenuScene = LayersOutsideMenu.render
 // 並存的檢視器(旁邊留一區照常可用)放在側欄裡:檢視器以外設成 inert 的那一步跟著 open 走,不在 Portal 裡
@@ -3879,7 +3879,7 @@ const SCENES = {
   appShell: () => <AppShellScene />,
   appShellPages: () => <AppShellPagesScene />,
   decision: () => <DecisionScene />,
-  mixedContent: () => <MixedContentScene />,
+  sidebarFull: () => <SidebarFullScene />,
   menuLayers: () => <LayersInsideMenuScene />,
   menuLayersOutside: () => <LayersOutsideMenuScene />,
   menuViewerCoexist: () => <MenuViewerCoexistScene />,
@@ -9316,8 +9316,8 @@ async function runChecks(page, only, claim = () => true) {
   })
 
   await part(async () => {
-  // ── F-unfavorite-*(Sidebar「混合內容」範例本身)──
-  await scene('mixedContent')
+  // ── F-unfavorite-*(Sidebar「完整佈局」範例本身)──
+  await scene('sidebarFull')
   const unfavorite = async (label) => {
     const row = `[data-sidebar="menu-item"]:has([data-sidebar="menu-button"]:has-text("${label}"))`
     await d.focus(`${row} button[aria-label="更多動作"]`); await d.press('Enter')
@@ -9329,10 +9329,10 @@ async function runChecks(page, only, claim = () => true) {
   }
   await d.click('[data-sidebar="menu-button"]:has-text("支付失敗通知")')
   const unfav = [await unfavorite('支付失敗通知'), await unfavorite('結帳流程改版'), await unfavorite('對帳批次')]
-  check('F-unfavorite-page', 'contract', '「混合內容」取消收藏目前頁面(最後一項)→ 換到上一項;拿掉別項 → 頁面不動;清空 → Inbox;每一步標頭 = 選中項、主區有表格(修前整頁空白)',
-    unfav.map((r) => r.title).join() === '對帳批次,對帳批次,Inbox' && unfav.every((r) => r.current === r.title && r.main > 0), unfav)
-  check('F-unfavorite-focus', 'contract', '「混合內容」取消收藏 → 焦點到上一列 / 下一列 / 清空時 Inbox(修前掉到 body)',
-    unfav.map((r) => r.active).join() === 'BUTTON:對帳批次,BUTTON:對帳批次,BUTTON:Inbox, 12 unread', unfav)
+  check('F-unfavorite-page', 'contract', '「完整佈局」取消收藏目前頁面(最後一項)→ 換到上一項;拿掉別項 → 頁面不動;清空 → 收件匣;每一步標頭 = 選中項、主區有表格(修前整頁空白)',
+    unfav.map((r) => r.title).join() === '對帳批次,對帳批次,收件匣' && unfav.every((r) => r.current === r.title && r.main > 0), unfav)
+  check('F-unfavorite-focus', 'contract', '「完整佈局」取消收藏 → 焦點到上一列 / 下一列 / 清空時收件匣(修前掉到 body)',
+    unfav.map((r) => r.active).join() === 'BUTTON:對帳批次,BUTTON:對帳批次,BUTTON:收件匣, 12 則未讀', unfav)
 
   // ── F-rename(AgentPanel 改名對話框走 useFormValidation)──
   const RENAME_BTN = '[data-history-row-actions] button[aria-label="改名"]'

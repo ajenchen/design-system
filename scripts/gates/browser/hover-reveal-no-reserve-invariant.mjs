@@ -241,7 +241,7 @@ const readParitySources = () => ({
 // ── 表面(story、後綴、鍵盤路線)────────────────────────────────────────────
 // keyStart:鍵盤路線的起點。'row' = 列本身(側欄是列鈕);其他字串 = 在列裡找的選擇器;`doc:` 開頭 = 整頁找。
 const SURFACES = [
-  { name: '側欄列尾 ⋯ / +', id: 'design-system-components-sidebar-展示--mixed-content', suffix: '[data-sidebar="menu-inline-actions"][data-hover-reveal]', keyStart: 'row', keys: ['ArrowRight'], grow: true },
+  { name: '側欄列尾 ⋯ / +', id: 'design-system-components-sidebar-展示--icon-collapse', suffix: '[data-sidebar="menu-inline-actions"][data-hover-reveal]', keyStart: 'row', keys: ['ArrowRight'], grow: true },
   // SidebarMenuAction showOnHover(絕對定位的單顆動作鈕;2026-12-04 規格核對必修 2 補進來 —— 之前只切透明度、列一直預留)
   { name: '側欄 SidebarMenuAction(showOnHover)', id: 'design-system-components-sidebar-展示--action-hover-state', suffix: '[data-sidebar="menu-action"][data-hover-reveal]', keyStart: 'row', keys: ['ArrowRight'] },
   { name: '樹狀列尾動作', id: 'design-system-components-treeview-展示--row-actions', suffix: '[data-tree-row]:not([aria-expanded]) > [data-hover-reveal]', keyStart: 'row', keys: ['ArrowRight'] },

@@ -124,7 +124,7 @@ const DISABLED_ON = [
   ['Chip', 'chip-設計規格--color-matrix', TOGGLES],
   ['SegmentedControl', 'segmentedcontrol-設計規格--state-behavior', TOGGLES],
   ['Tabs', 'tabs-設計規格--state-behavior', TOGGLES],
-  ['Sidebar', 'sidebar-展示--mixed-content', '#storybook-root [data-sidebar="menu-button"]:disabled', ['data-active', 'true', 'false']],
+  ['Sidebar', 'sidebar-展示--icon-collapse', '#storybook-root [data-sidebar="menu-button"]:disabled', ['data-active', 'true', 'false']],
   ['SegmentedControl 停用有原因', 'segmentedcontrol-展示--view-switcher', '#storybook-root [role="radio"][aria-disabled="true"]', ['data-state', 'on', 'off']],
 ]
 /** I:可換行的字。名稱 / 範例 / 那幾塊字 */

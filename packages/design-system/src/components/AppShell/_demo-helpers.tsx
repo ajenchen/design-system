@@ -288,15 +288,12 @@ export function AcmeSidebar({
 }
 
 // ── AccountMenuItems(帳號選單內容;header AccountMenu + footer UserFooter 共用,M17 SSOT;Sidebar 展示的帳號列也用它)──
-// DropdownMenuLabel 兩行 = 名字 + 身份資訊(text-caption)——per sidebar.spec.md
-// 「SidebarFooter user 區必單行」:身份資訊歸帳號選單頂部,不佔 footer 行第二行。
+// 選單放什麼由產品決定(app-shell.spec.md「入口開什麼」);這裡只放最普通的幾項當示範。
 export function AccountMenuItems() {
   return (
     <>
       <DropdownMenuGroup>
-        <DropdownMenuLabel>
-          <ItemContent mode="scanning" label="Alan Chen" description="Design｜D-0042｜EMP-1001" descriptionClassName="font-normal" />
-        </DropdownMenuLabel>
+        <DropdownMenuLabel>Alan Chen</DropdownMenuLabel>
         <DropdownMenuItem startIcon={User}>個人資料</DropdownMenuItem>
         <DropdownMenuItem startIcon={Settings}>設定</DropdownMenuItem>
       </DropdownMenuGroup>

@@ -220,6 +220,7 @@
       "components/Toast/toast.anatomy.stories.tsx#ContainerArchitecture": "components/Toast/toast.anatomy.stories.tsx#Overview",
       "components/Toast/toast.principles.stories.tsx#ActionRule": "components/Toast/toast.principles.stories.tsx#UsageGuidance",
       "components/RadioGroup/radio-group.principles.stories.tsx#MustBeInGroupRule": "components/RadioGroup/radio-group.principles.stories.tsx#UsageGuidance",
+      "components/Sidebar/sidebar.stories.tsx#MixedContent": "components/Sidebar/sidebar.stories.tsx#IconCollapse",
       "components/Sidebar/sidebar.anatomy.stories.tsx#VariantMatrix": "components/Sidebar/sidebar.anatomy.stories.tsx#ColorMatrix",
       "components/Sidebar/sidebar.anatomy.stories.tsx#ChromeTokens": "components/Sidebar/sidebar.anatomy.stories.tsx#SizeMatrix",
       "components/Sidebar/sidebar.principles.stories.tsx#ContentTypeChoice": "components/Sidebar/sidebar.principles.stories.tsx#UsageGuidance",

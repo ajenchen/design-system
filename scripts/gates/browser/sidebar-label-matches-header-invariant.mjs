@@ -27,7 +27,7 @@
  *         麵包屑末位 ≠ 標頭紅 / 讀不到字、兩個選中項、多個 h1、必比的沒比到判儀器失效;(b) 盤點函式 —— 範例端模組含 Provider 收進來、
  *         只 import 元件庫的不收、範本 story 經 ./App 收進來;(c) 夾具頁(真瀏覽器、不用建置)跑同一支讀法 —— 八種畫面各自判對,
  *         含「點了別項,選中項換了、標頭沒換」必紅;(d) 真建置對照(要建置):Sidebar「完整佈局」把標頭改成「Dashboard」→ 紅並指名;
- *         同一頁塞進「Due soon / ENG-1042」麵包屑、標頭改 ENG-1042 → 判詳細頁;麵包屑前一層改成 Inbox → 紅。
+ *         同一頁塞進「即將到期 / ENG-1042」麵包屑、標頭改 ENG-1042 → 判詳細頁;麵包屑前一層改成 Inbox → 紅。
  *         帳號夾具另驗選中項和標頭一起重設、選單失名、焦點錯置三種反例。
  *         `--static=<dir>` 指定建置(例:拿修前建置證明會紅);指定時不跑新鮮度守衛。
  */
@@ -57,7 +57,6 @@ export const REQUIRED_FILES = [
 /** 這幾則一定要比到至少一個畫面(進頁就有選中項 + 標頭);一格都沒比到 = 量不到,不是通過(M37「沒觀察到 ≠ 沒發生」) */
 export const REQUIRED_COMPARED = [
   'design-system-components-sidebar-展示--icon-collapse',
-  'design-system-components-sidebar-展示--mixed-content',
   'design-system-components-sidebar-設計規格--state-behavior',
   'design-system-components-appshell-設計規格--shell-snapshot',
   'design-system-components-appshell-展示--primary-sidebar',
@@ -230,11 +229,11 @@ export const FIXTURE_HTML = `<!doctype html><html><head><meta charset="utf-8"><s
   [data-sidebar="menu-button"]{display:block;width:150px;height:24px} header{height:32px;flex:1}
 </style></head><body><div id="storybook-root">
   <div data-sidebar="wrapper" data-case="same"><div data-sidebar="sidebar"><div data-sidebar="content">
-    <button data-sidebar="menu-button" aria-current="page"><svg width="16" height="16" aria-hidden="true"></svg><span data-sidebar="menu-label">Due soon</span></button>
+    <button data-sidebar="menu-button" aria-current="page"><svg width="16" height="16" aria-hidden="true"></svg><span data-sidebar="menu-label">即將到期</span></button>
     <button data-sidebar="menu-button"><span data-sidebar="menu-label">Inbox</span></button></div></div>
-    <main><header><button aria-label="切換側欄"></button><h1>Due soon</h1></header></main></div>
+    <main><header><button aria-label="切換側欄"></button><h1>即將到期</h1></header></main></div>
   <div data-sidebar="wrapper" data-case="mismatch"><div data-sidebar="sidebar"><div data-sidebar="content">
-    <button data-sidebar="menu-button" aria-current="page"><span data-sidebar="menu-label">Due soon</span></button></div></div>
+    <button data-sidebar="menu-button" aria-current="page"><span data-sidebar="menu-label">即將到期</span></button></div></div>
     <main><header><h1>Dashboard</h1></header></main></div>
   <div data-sidebar="wrapper" data-case="detail"><div data-sidebar="sidebar"><div data-sidebar="content">
     <button data-sidebar="menu-button" aria-current="page"><span data-sidebar="menu-label">Active sprint</span></button></div></div>
@@ -252,9 +251,9 @@ export const FIXTURE_HTML = `<!doctype html><html><head><meta charset="utf-8"><s
   <div data-sidebar="wrapper" data-case="no-header"><div data-sidebar="sidebar"><div data-sidebar="content">
     <button data-sidebar="menu-button" aria-current="page"><span data-sidebar="menu-label">Inbox</span></button></div></div></div>
   <div data-sidebar="wrapper" data-case="span-title"><div data-sidebar="sidebar"><div data-sidebar="content">
-    <button data-sidebar="menu-button" aria-current="page"><span data-sidebar="menu-label">Due soon</span></button>
+    <button data-sidebar="menu-button" aria-current="page"><span data-sidebar="menu-label">即將到期</span></button>
     <button data-sidebar="menu-button"><span data-sidebar="menu-label">Team</span></button></div></div>
-    <div><header><button aria-label="切換側欄"></button><span>Due soon</span></header></div></div>
+    <div><header><button aria-label="切換側欄"></button><span>即將到期</span></header></div></div>
 </div><script>
   // 點了別項:選中項換過去;data-case="same" 那份標頭跟著換(綠),data-case="span-title" 那份標頭寫死(紅 —— 修前「狀態行為」那三格的樣子)
   for (const scope of document.querySelectorAll('[data-sidebar="wrapper"]')) {
@@ -281,9 +280,9 @@ export const FIXTURE_EXPECT = {
 function judgeTable(expect) {
   const base = { story: 's', step: '進頁', scope: 0, scopeCount: 1, headerCount: 1, titleFrom: 'h1', crumbs: [] }
   const v = (over) => judgeScreen({ ...base, ...over })
-  expect(v({ selected: ['Due soon'], title: 'Due soon' }).verdict === 'ok', '同字應綠')
-  const mm = v({ story: 'design-system-components-sidebar-展示--icon-collapse', selected: ['Due soon'], title: 'Dashboard' })
-  expect(mm.verdict === 'mismatch' && mm.message.includes('icon-collapse') && mm.message.includes('「Due soon」') && mm.message.includes('「Dashboard」'), `不同字應紅並指名 story 與兩邊的字,實得 ${JSON.stringify(mm)}`)
+  expect(v({ selected: ['即將到期'], title: '即將到期' }).verdict === 'ok', '同字應綠')
+  const mm = v({ story: 'design-system-components-sidebar-展示--icon-collapse', selected: ['即將到期'], title: 'Dashboard' })
+  expect(mm.verdict === 'mismatch' && mm.message.includes('icon-collapse') && mm.message.includes('「即將到期」') && mm.message.includes('「Dashboard」'), `不同字應紅並指名 story 與兩邊的字,實得 ${JSON.stringify(mm)}`)
   // 詳細頁兩面
   expect(v({ selected: ['Active sprint'], title: 'ENG-1042', crumbs: ['Active sprint', 'ENG-1042'] }).verdict === 'detail', '麵包屑前一層 = 選中項、末位 = 標頭 → 詳細頁(跳過)')
   expect(v({ selected: ['Active sprint'], title: 'ENG-1042', crumbs: ['Projects', 'Active sprint', 'ENG-1042'] }).verdict === 'detail', '選中項在麵包屑中段也算上一層')
@@ -420,7 +419,7 @@ async function realBuildCheck(expect) {
     expect(clean.length === 1 && clean[0].verdict === 'ok', `真建置現況應綠(先證明量得到),實得 ${JSON.stringify(clean)}`)
     await page.evaluate(() => { document.querySelector('#storybook-root main header h1').textContent = 'Dashboard' })
     const broken = await verdictNow()
-    expect(broken[0]?.verdict === 'mismatch' && broken[0].message.includes(story) && broken[0].message.includes('「Dashboard」') && broken[0].message.includes('「Due soon」'), `真建置把標頭改成 Dashboard 應紅並指名,實得 ${JSON.stringify(broken)}`)
+    expect(broken[0]?.verdict === 'mismatch' && broken[0].message.includes(story) && broken[0].message.includes('「Dashboard」') && broken[0].message.includes('「即將到期」'), `真建置把標頭改成 Dashboard 應紅並指名,實得 ${JSON.stringify(broken)}`)
     const crumb = (parent) => page.evaluate((p) => {
       const h = document.querySelector('#storybook-root main header')
       h.querySelector('nav')?.remove()
@@ -430,9 +429,9 @@ async function realBuildCheck(expect) {
       h.insertBefore(nav, h.querySelector('h1'))
       h.querySelector('h1').textContent = 'ENG-1042'
     }, parent)
-    await crumb('Due soon')
+    await crumb('即將到期')
     const detail = await verdictNow()
-    expect(detail[0]?.verdict === 'detail', `真建置塞進「Due soon / ENG-1042」麵包屑應判詳細頁,實得 ${JSON.stringify(detail)}`)
+    expect(detail[0]?.verdict === 'detail', `真建置塞進「即將到期 / ENG-1042」麵包屑應判詳細頁,實得 ${JSON.stringify(detail)}`)
     await crumb('Inbox')
     const wrong = await verdictNow()
     expect(wrong[0]?.verdict === 'mismatch', `真建置麵包屑前一層改成 Inbox 應紅,實得 ${JSON.stringify(wrong)}`)
