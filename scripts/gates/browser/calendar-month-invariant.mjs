@@ -4566,7 +4566,8 @@ const MUTANTS = [
     css: '[role="grid"] { --calendar-week-number-w: calc(2 * var(--calendar-gap) + 2ch) !important; }' },
   // 週數不放框、直接靠格子內距(框縮成字寬 = 2026-11-26 前的結構):週數框比日期框窄、字離格線比日期近
   { name: '週數不放框(直接內距)', block: 'weekNumbers', expect: ['WN5-lg-zh-TW', 'WN5-md-zh-TW', 'WN5-md-en-US', 'WN5-lg-en-US'],
-    css: '[role="rowheader"] > * { min-width: 0 !important; }' },
+    // 框填滿欄寬(三位以上才放得下),所以寬與下限都要拿掉,框才會縮成字寬
+    css: '[role="rowheader"] > * { width: auto !important; min-width: 0 !important; }' },
   { name: '週數格可聚焦(進了 Tab 序列)', block: 'weekNumbers', expect: ['WN2'], dom: () => document.querySelectorAll('[role="rowheader"]').forEach((r) => r.setAttribute('tabindex', '0')) },
   // WN6(開了週檢視,週數是按鈕;BL-004):2026-12-04 前的鍵盤 = ← 從一週第一天走到前一天,到不了週數 → 鍵盤路線與 Enter 那一格都紅
   { name: '← 到不了週數鈕(一週第一天按 ← 被吞)', block: 'weekNumbers', expect: ['WN6-kb', 'WN6-enter'], dom: () => document.addEventListener('keydown', (e) => {

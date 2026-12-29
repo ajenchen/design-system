@@ -61,8 +61,7 @@ Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定�
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 表單裡「選一個日期」 | `<DatePicker>` | Calendar 是檢視 canvas,不是 form control |
-| 表單裡「選一個日期範圍」 | `<DatePicker.Range>` | 同上 |
+| 表單裡「選一個日期」或「選一個日期範圍」 | `<DatePicker>`、`<DatePicker.Range>` | Calendar 是檢視 canvas,不是 form control |
 | 事件要依欄位排序、篩選、批次處理 | `<DataTable>` | 列表是線性瀏覽;Calendar 是依日期的空間瀏覽 |
 
 ## 常見誤解
@@ -80,8 +79,7 @@ Calendar 是**看事件的頁面 canvas**:在一段日期範圍裡瀏覽、定�
   referenceDate={Date}                    // 目前顯示的那個月;defaultReferenceDate / onReferenceDateChange 同慣例
   today={Date}                            // 今天標示 / 「今天」鈕 / 預設月份的同一個時間來源(可釘 SSR / 測試)
   events={CalendarEvent[]}
-  onDateClick={(date, { allDay }) => …}   // 日期格:二擇一 —— 可點(在這天新增;月格 allDay 恆 true,時間格見 calendar-views.spec.md)
-  readOnlyDates                           //   或唯讀
+  onDateClick={(date, { allDay }) => …}   // 日期格:二擇一 —— 可點(在這天新增;月格 allDay 恆 true,時間格見 calendar-views.spec.md)或 readOnlyDates(唯讀)
   eventDetail={{ onEventChange, isEditable?, actions?, fields?, renderExtra?, categories? }}  // 事件方塊:二擇一、一律點得開 —— 內建詳情浮層(fields = 依事件挑內建欄位,見「事件詳情浮層」挑欄位)
   onEventClick={(event, { anchor }) => …} //   或產品自己開(anchor = 被點的那一列 / 那一段);再加 shouldOpenDetail={(event) => boolean} = 兩者並用、依事件分流
   onCreateEvent={() => …}                 // 右上角「新事件」;二擇一 —— 或 hideCreate(新增入口由頁面提供,工具列不畫)【維持 U1】
@@ -245,8 +243,7 @@ interface CalendarEvent {
 - **隱藏週末 `hideWeekends`**【Q10(定)】:預設關;開了以後那兩欄不畫。細節【AI 推導】:「週末」= 語系的週末(`Intl` weekInfo,由 `lib/date-locale.ts` `resolveWeekend(locale)` 給;zh-TW 週六日、en-IL 週五六);星期列同步拿掉那幾欄。月 / 週檢視裡只落在週末的事件不畫;跨過週末的長條在週五收、週一起,兩端直角(「跨日長條」);車道只用看得見的日子分配,只在週末的事件不佔車道(否則平白多出「+1」)。鍵盤跳過被藏的日子,落點規則見「A11y 預設」鍵盤表。
   - 世界級:Notion Calendar 可選顯示週末(<https://www.notion.com/help/notion-calendar-settings>)、MUI X 可藏週末(<https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/month-view/month-view-row/MonthViewCell.tsx>)、FullCalendar `weekends`(<https://github.com/fullcalendar/fullcalendar/blob/main/packages/preact/src/themes/classic/index.tsx>)、Mantine(<https://github.com/mantinedev/mantine/blob/master/packages/@mantine/schedule/src/components/MonthView/MonthView.module.css>)。
 - **週數欄 `showWeekNumbers`**【Q10(定)、Q10b(定)、WEEKNUM-BOX(定)】:預設關;左側獨立窄欄。**週數格與日期格同一套結構**:週數放在與日期框同一個 24 的框裡、框內置中(高 24、寬至少 24,`h-[var(--tag-height-md)]` / `min-w-[var(--tag-height-md)]`,與日期框讀同一個盒樣式),框離格左 4、離格頂 4。欄寬 33(算式見「間距」週數欄寬列;實作 `calc(2 × --calendar-gap + --tag-height-md + --calendar-grid-line)`,三項都讀既有的值,`calendar-geometry.ts`),星期列與週列讀同一個欄設定【AI 推導】。
-  - **週數怎麼數可以由產品決定 `getWeekNumber`**【WEEKNUM-CUSTOM】:收到那一週的第一天(當地時間 00:00;照週起始日算,`hideWeekends` 藏起來的也算),回傳要寫的數字;不傳 = 照語系算(下方「第一週怎麼算」)。例:從開工那一週起一路累計、每年不歸零的公司週,或從會計年度第一週起算的週。細節【AI 推導】:只收數字(要寫「W626」這種帶前綴的字,目前沒有);週數是編號不是數量,畫面(1024)與讀屏名稱(預設「第 1024 週」,由 `labels.weekNumber` / `labels.goToWeek` 組)都不加千分位逗號;點了切到那一週、方向鍵都不變;只管月檢視的週數欄。
-  - **三位以上的週數,整欄變寬**【AI 推導】:欄寬照這個月看得到的最長週數算(「間距」週數欄寬列),框填滿欄的內容寬、週數照樣置中,所以同一個月裡的 99 與 100 對齊同一條中線;兩位以內照舊 33。
+  - **週數怎麼數可以由產品決定 `getWeekNumber`**【WEEKNUM-CUSTOM】:收到那一週的第一天(當地時間 00:00;照週起始日算,`hideWeekends` 藏起來的也算),回傳要寫的數字;不傳 = 照語系算(下方「第一週怎麼算」)。例:從開工那一週起一路累計、每年不歸零的公司週,或從會計年度第一週起算的週。細節【AI 推導】:只收數字(要寫「W626」這種帶前綴的字,目前沒有);週數是編號不是數量,畫面(1024)與讀屏名稱(預設「第 1024 週」,由 `labels.weekNumber` / `labels.goToWeek` 組)都不加千分位逗號;點了切到那一週、方向鍵都不變;只管月檢視的週數欄。**三位以上的週數,整欄變寬**【AI 推導】:欄寬照這個月看得到的最長週數算(「間距」週數欄寬列),框填滿欄的內容寬、週數照樣置中,所以同一個月裡的 99 與 100 對齊同一條中線;兩位以內照舊 33。
   - 週數 `text-body` 一般字重 `text-fg-secondary`、等寬數字【Q10b(定)】;欄頭「週」(`labels` 可換)`text-body` 一般字重 `text-fg-secondary`、上下左右置中,跟著星期列不畫底色【WEEKDAY-HEAD-PLAIN(定)】。週數格的格線與日期格同一套(右 / 下各一條、最後一週不畫下線)。可不可點:開了週檢視(沒停用)才是按鈕、點了切到該週的週檢視,沒開不可點;目標是整格、手形游標、沒有滑過樣式,同日期格「命中區」【AI 推導】。鍵盤見「A11y 預設」按鍵表「週數鈕」列。
   - 第一週怎麼算跟語系走,資料來源由工程定(`Intl` weekInfo 沒有「第一週最少幾天」,不得自編規則)—— 定為 CLDR `minDays`(`lib/date-locale.ts` `resolveFirstWeekMinDays`),週數 = 該週第一天的 `date-fns` `getWeek`、週起始日用本元件解析後的那一個【AI 推導】。例:2026 年底那一週(含 2027-01-01)en-GB 是第 53 週、en-US 與 zh-TW 是第 1 週。
   - 世界級:MUI X 左側獨立 28px 欄、欄頭「W」、不可點(<https://github.com/mui/mui-x/tree/master/packages/x-scheduler>),第一週依 CLDR(<https://github.com/mui/mui-x/tree/master/packages/x-scheduler-internals>);Syncfusion 左側 36px 欄、欄頭空白、不可點(<https://help.syncfusion.com/scheduler-sdk/react/schedule/views>);Mantine 左側 42px 欄、點了切週檢視(<https://mantine.dev/schedule/month-view/>);Outlook 官方說週數在月檢視的左邊界、預設關(<https://support.microsoft.com/en-US/outlook/calendar/turn-on-or-off-week-numbers-in-month-view-and-the-date-navigator-for-outlook>);FullCalendar 開 `navLinks` 時點週數切週檢視(<https://fullcalendar.io/docs/weekNumberCalculation>)。週數讓產品自己算:FullCalendar `weekNumberCalculation` 可以給函式「You may also specify a function, which must accept a single Date and return an integer week number.」(<https://fullcalendar.io/docs/weekNumberCalculation>);flatpickr `getWeek` 收日期、回數字或字串(<https://github.com/flatpickr/flatpickr/blob/master/src/types/options.ts>);react-datepicker `formatWeekNumber` 收那一週的第一天、回數字(<https://github.com/Hacker0x01/react-datepicker/blob/main/src/week.tsx>)。Ant Design 的月曆只能開關(`showWeek`),不能換算法(<https://github.com/ant-design/ant-design/blob/master/components/calendar/index.en-US.md>)。
