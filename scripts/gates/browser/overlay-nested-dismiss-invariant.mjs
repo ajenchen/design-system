@@ -5,9 +5,8 @@
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**剛打開就按在外面也算**:Radix 掛上後要等一個計時器才開始聽,主執行緒忙時緊接著的那一下沒有人收到 → 不擋背景的浮層(選單、Popover 與用它做的下拉 / 日曆)由 `../../lib/overlay-early-press.ts` 補上、照同一個順序處理;Dialog / Sheet 不補(這麼早的一下是衝著蓋住前的畫面按的)。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` 的 `*-blank-at-open`。」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「**一次 `Esc` 只關焦點所在的那一個暫時性浮層**」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「剛打開那一刻還沒重繪,上下兩層都以為自己是最上層,所以 `Esc` 一到,`lib/overlay-escape.ts` 先請各層重判,再交給最上層」
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「新的一層剛開、下面還沒重繪時也一樣:`../../lib/overlay-escape.ts` 先請各層重判誰是最上層,再交給它」
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**正在收起的那一層不算**,這一下交給下一層,不等收起動畫播完」
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「按下之後才打開的那一層也不算,不會一打開就被這一下關掉」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「正在收起的(這一下交給下一層,不等收起動畫播完)」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「按下之後才打開的(不會一打開就被這一下關掉)」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#疊層(對話框再開對話框) 「Esc 與點外面只關最上面那一層;關掉後焦點回到下一層裡打開它的那一顆」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#疊層(對話框再開對話框) 「每一層各有自己的遮罩,底下的層變暗、點不到、讀屏也讀不到」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#疊層(對話框再開對話框) 「整頁直到最後一層關掉才恢復捲動」
@@ -1090,7 +1089,7 @@ async function runChecks(page) {
     await finish()
   }
 
-  // ── 正在收起的那一層不收 Esc(E-closing / E-swap;overlay-surface.spec.md「A11y 預設」)──
+  // ── 正在收起的那一層不收 Esc(E-closing / E-swap;keyboard-model-canonical.md「Esc 一次只關最內層」)──
   // 收起動畫真的在播才有「正在收起」(closing),所以這一段開著動態跑;gone = 產品把動畫關掉,當下卸掉。Esc 都在狀態剛變的同一個工作裡派送(MutationObserver),不靠時間
   const topOpen = () => page.waitForFunction(() => {
     const top = window.__topLayer()
