@@ -34242,6 +34242,19 @@
           "at": "2026-12-29T10:03:06.000Z"
         },
         {
+          "pkg": "bugs168zy",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"週數由產品自己數時,四位數在畫面上不加逗號、整欄照最長的週數變寬","shown":"看過:看了整件(含「公司週累計到 1024」那張圖,月曆左欄週數 1022 到 1026,沒有逗號、欄變寬),只問了左右邊距,最後回「那沒問題」;逗號沒有單獨講。參數名稱、只收數字、讀屏怎麼念畫面上看不到,他沒有看過","quote":"那沒問題","ref":"packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md 「收進這一版,參數叫 `getWeekNumber`、收那一週的第一天、只收數字、四位數在畫面與讀屏名稱都不加逗號、三位以上整欄變寬」、packages/design-system/src/components/Calendar/calendar.spec.md 「週數是編號不是數量,畫面(1024)與讀屏名稱」、packages/design-system/src/components/Calendar/calendar.spec.md 「三位以上的週數,整欄變寬」、packages/design-system/src/components/Calendar/calendar.spec.md 「與日期格同一套(格子內距 4 + 24 框置中);三位以上」;成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T10:23:39Z(comment e289c623-57d7-4f20-96e5-8f95d1a50930,整則;留在「公司週累計到 1024」那張圖)"},{"decision":"行事曆每月 1 號的「7月1日」放不下時只寫「1」","shown":"還沒:桌機把視窗縮窄時看得到。以前月檢視縮到 500 左右、週檢視縮到 768 就折成兩行以上,上半截頂進星期列;現在寫「1」,一行","item":"BL-1450","ref":"packages/design-system/src/components/Calendar/calendar.spec.md 「放不下就只寫「1」**,不折行、不切字」"},{"decision":"圖表軸標題遇到沒有 500 字重的中文字型,靠顏色分主次","shown":"看不到:只寫明字型缺 500 時瀏覽器會照一般粗細畫,元件沒有另外做什麼","ref":"packages/design-system/src/components/Chart/chart.spec.md 「沒有 500 字重的中文字型會照一般粗細畫,那時靠顏色分」"},{"decision":"產品自己畫的圖表軸標題不自動套主要文字色,要自己給","shown":"看不到:給產品工程師的寫法,自己畫的標題照舊由產品決定","ref":"packages/design-system/src/components/Chart/chart.spec.md 「不會套;把軸包進自己的元件再放進圖表時也認不到」"},{"decision":"停用欄位的提示字,說得出為什麼還不能填才打開;沒寫提示字照舊畫「-」","shown":"看不到:預設關,畫面照舊是「-」;什麼時候打開是給產品工程師的準則","ref":"packages/design-system/src/components/Field/field-controls.spec.md 「提示字說得出為什麼還不能填才打開」、packages/design-system/src/components/Field/field-controls.spec.md 「不拿元件的預設字」"},{"decision":"側欄打開帳號選單時,目前頁的底色留在原來那一頁","shown":"還沒:選單觸發鈕包在列外面的寫法才碰得到。以前一打開,目前頁的底色就跑到帳號那一列;現在留在原來那一頁","item":"BL-1450","ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md 「那個不算:打開帳號選單,「目前頁」不動」"},{"decision":"週數的讀屏名稱不加千分位逗號","shown":"看不到:只差在讀屏念的字,畫面上的週數本來就沒有逗號","ref":"packages/design-system/src/lib/i18n/README.md 「週數是編號不是數量,也不加,寫」"},{"decision":"表格外框拆成細邊畫時,圓角跟著父層的不當小色塊量","shown":"看不到:只管檢查怎麼量,畫面沒有變","ref":"packages/design-system/src/tokens/radius/radius.spec.md 「細邊不算小色塊;算出來的圓角跟父層不同」"},{"decision":"左右兩欄的對話框,視窗窄時怎麼排由產品決定,設計系統不收窄版示範","shown":"看不到:寫給產品工程師的分工,元件沒有變。他看過做好的窄版圖後說這種範例太客製化、應該避免,所以窄版沒有收進來","ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md 「視窗窄到放不下兩欄時怎麼排,由產品依自己的內容決定」;成品頁留言 2026-12-29T10:42:16Z(comment 19a3b3bf-7e6b-4f4f-bec3-986bb0a6cb27)"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(只補登推導與點名,沒有改規格)"},
+          "at": "2026-12-29T11:02:57.442Z"
+        },
+        {
           "pkg": "bulkbar",
           "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"滿足","G7":"滿足","G8":"滿足","G9":"滿足","G10":"不適用","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"滿足","G16":"滿足","G17":"不適用","G18":"滿足"},
           "items": {},
