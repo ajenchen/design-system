@@ -822,7 +822,7 @@ function wholeRepoScripts(files) {
  *   - 寫到檔名的尾巴(整條路徑、`${DS}/tokens/x/x.spec.md`、join(…, 'x.spec.md') 都算)→ 只有尾巴對得上的那一份;
  *   - 只寫副檔名(`${name}.spec.md`、/\.md$/)、檔名是算出來的 → 每一份都算;
  *   - 列資料夾、附近卻沒有寫只收哪種副檔名 → 每一份都算。
- * 說明字串裡提到的檔名也會算進去(多跑,不會漏)。實際讀了哪些檔由 test-ci-spec-reads 追蹤核對。
+ * 說明字串裡提到的檔名也會算進去(多跑,不會漏)。實際讀了哪些檔由 test-ci-steps-for-changes 追蹤核對。
  */
 export const SPEC_FILE = /^packages\/design-system\/src\/.+\.spec\.md$/
 const LISTS_FOLDER = /\b(?:readdir(?:Sync)?|opendir(?:Sync)?|glob(?:Sync)?|cp(?:Sync)?)\s*\(/

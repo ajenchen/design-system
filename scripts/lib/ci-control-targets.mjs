@@ -11,16 +11,27 @@ import { dirname, join } from 'node:path'
 export const DS_SOURCE = 'packages/design-system/src'
 const DECLARATION = /MUTANT|MUTATION/i
 
+const ALIASES = [['@/design-system/', `${DS_SOURCE}/`], ['@/lib/', `${DS_SOURCE}/lib/`]] // 同 packages/design-system/tsconfig.json 的 paths
+/** import 寫的字 → 元件原始碼檔(還沒補副檔名);外部套件 → null;`@/` 開頭卻認不得 → 原樣(找不到檔,整支當不知道) */
+const sourcePath = (from, dir) => {
+  if (from.startsWith('.')) return join(dir, from)
+  const alias = ALIASES.find(([prefix]) => from.startsWith(prefix))
+  return alias ? alias[1] + from.slice(alias[0].length) : /^@(?:\/|qijenchen\/)/.test(from) ? from : null
+}
+/** 檢查的程式裡寫給頁面 import 的字;相對路徑不收腳本自己 import 的(都帶副檔名)與樣式檔(改到樣式一律照跑) */
+export const pageImports = (code) => [...code.matchAll(/@\/[^'"`\s]*|(?<=(?:from|import)\s*\(?\s*['"])\.\/[^'"`\s]*(?=['"])/g)].map(([from]) => from).filter((from) => !/^\.\/.*\.(?:mjs|cjs|js|json|css)$/.test(from))
+
 /**
- * 檢查的頁面用得到哪些元件原始碼:程式碼裡寫到的每一個 `@/design-system/…`,連同它們一路 import 的(型別、動態 import 也算,寧多勿少)。
- * 不知道 → null,呼叫端照跑:一個都沒寫、有一個算出來才知道或找不到檔、或開的是建好的 Storybook(裡面什麼元件都有)。
+ * 檢查的頁面用得到哪些元件原始碼:程式碼裡寫到的每一個 `@/…`(與相對於元件原始碼目錄的 `./…`),連同它們一路 import 的(型別、動態 import 也算,寧多勿少)。
+ * 不知道 → null,呼叫端照跑:一個都沒寫、有一個算出來才知道或找不到檔、`@/` 後面不是認得的那兩種、或開的是建好的 Storybook(裡面什麼元件都有)。
+ * 推的有沒有包住打包工具實際收進去的檔,由 test-ci-control-scope 逐支核對。
  * code = 檢查與它 import 的程式,註解先拿掉;gate = 檢查自己那支。
  */
 export function pageSources(code, { gate = code, exists = (file) => existsSync(file), read = (file) => readFileSync(file, 'utf8'), root = process.cwd() } = {}) {
   if (/openStory|StorybookBuild|storybook-static|iframe\.html|--static\b/.test(gate)) return null
   const ts = createRequire(import.meta.url)('typescript')
   const find = (path) => ['', '.ts', '.tsx', '/index.ts', '/index.tsx'].map((end) => `${path}${end}`).find((path) => /\.[a-z]+$/.test(path) && exists(join(root, path)))
-  const queue = [...code.matchAll(/@\/design-system\/([^'"`\s]*)/g)].map((match) => `${DS_SOURCE}/${match[1]}`)
+  const queue = pageImports(code).map((from) => sourcePath(from, DS_SOURCE))
   if (!queue.length) return null
   const seen = new Set()
   while (queue.length) {
@@ -30,8 +41,8 @@ export function pageSources(code, { gate = code, exists = (file) => existsSync(f
     seen.add(file)
     if (!/\.tsx?$/.test(file)) continue
     for (const { fileName: from } of ts.preProcessFile(read(join(root, file)), true, true).importedFiles) {
-      if (from.startsWith('.')) queue.push(join(dirname(file), from))
-      else if (from.startsWith('@/design-system/')) queue.push(`${DS_SOURCE}/${from.slice('@/design-system/'.length)}`)
+      const path = sourcePath(from, dirname(file))
+      if (path) queue.push(path)
     }
   }
   return seen

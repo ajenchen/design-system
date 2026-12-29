@@ -9,10 +9,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
 import { parse } from 'yaml'
 import { importClosure } from '../../gates/static/ci-steps-for-changes.mjs'
 import { CONTROL_SCOPE_ENV, commandToRun, commandsOfLine, controlScope, rewriteControls, scopeFromEnv } from '../../lib/ci-control-scope.mjs'
-import { controlTargets, DS_SOURCE, pageSources } from '../../lib/ci-control-targets.mjs'
+import { controlTargets, DS_SOURCE, pageImports, pageSources } from '../../lib/ci-control-targets.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -45,10 +46,11 @@ check('改到樣式檔 → 照跑(編進每一頁)', () => assert.deepEqual(scop
 check('改到的元件檔刪掉了 → 照跑(看不出誰用過)', () => assert.deepEqual(scope({ readText: (f) => { if (f === PRODUCT) throw new Error('ENOENT'); return texts[f] } }), {}))
 check('只改說明文件 → 不看頁面,照樣可以略過', () => assert.deepEqual(scope({ files: [`${DS_SOURCE}/components/Button/button.spec.md`], pageOf: () => null }), { [A]: 'drop', [B]: 'judge' }))
 {
-  const files = { 'components/A/a.tsx': "import { B } from '../B/b'\nexport type { C } from '@/design-system/lib/c'", 'components/B/b.tsx': "const D = () => import('../../lib/d')", 'lib/c.ts': '', 'lib/d.ts': '' }
-  const page = (code, gate) => pageSources(code, { gate, root: '', exists: (f) => f.slice(DS_SOURCE.length + 1) in files, read: (f) => files[f.slice(DS_SOURCE.length + 1)] })
-  check('頁面用到的元件:一路跟著 import(型別、動態也算)', () => assert.deepEqual([...page("import { A } from '@/design-system/components/A/a'")].map((f) => f.slice(DS_SOURCE.length + 1)).sort(), Object.keys(files).sort()))
-  for (const [why, code, gate] of [['沒寫到任何元件', 'const x = 1'], ['檔名是算出來的', "`import x from '@/design-system/components/${name}'`"], ['找不到檔', "import '@/design-system/components/Zzz/zzz'"], ['開的是建好的 Storybook', "import '@/design-system/lib/c'", "goto(`${base}/iframe.html?id=x`)"]]) check(`頁面用到的元件:${why} → null`, () => assert.equal(page(code, gate), null))
+  const files = { 'components/A/a.tsx': "import { B } from '../B/b'\nexport type { C } from '@/lib/c'", 'components/B/b.tsx': "const D = () => import('../../lib/d')", 'lib/c.ts': '', 'lib/d.ts': '' }
+  const strange = { ...files, 'lib/e.ts': "import '@/app/main'" }
+  const page = (code, gate) => pageSources(code, { gate, root: '', exists: (f) => f.slice(DS_SOURCE.length + 1) in strange, read: (f) => strange[f.slice(DS_SOURCE.length + 1)] })
+  check('頁面用到的元件:一路跟著 import(型別、動態也算)', () => assert.deepEqual([...page("import { A } from './components/A/a'\nimport x from './helper.mjs'")].map((f) => f.slice(DS_SOURCE.length + 1)).sort(), Object.keys(files).sort()))
+  for (const [why, code, gate] of [['沒寫到任何元件', 'const x = 1'], ['檔名是算出來的', "`import x from '@/design-system/components/${name}'`"], ['找不到檔', "import '@/design-system/components/Zzz/zzz'"], ['`@/` 後面認不得', "import '@/design-system/lib/c'; import '@/app/main'"], ['用到的檔裡面再 import 認不得的 `@/`', "import '@/lib/e'"], ['開的是建好的 Storybook', "import '@/design-system/lib/c'", "goto(`${base}/iframe.html?id=x`)"]]) check(`頁面用到的元件:${why} → null`, () => assert.equal(page(code, gate), null))
 }
 check('推不出突變目標檔 → 照跑', () => assert.deepEqual(scope({ targetsOf: (g) => (g === A ? null : targets[g]) }), { [B]: 'judge' }))
 for (const file of ['package.json', 'package-lock.json', '.github/workflows/ci.yml', '.storybook/preview.tsx', 'packages/design-system/package.json']) check(`改到 ${file} → 一支都不略過`, () => assert.deepEqual(scope({ files: [PRODUCT, file] }), {}))
@@ -131,9 +133,19 @@ for (const [why, text] of [
     assert.ok(gates.size > 100 && known.length > 10 && paged.length > 5, `${gates.size} / ${known.length} / ${paged.length}`)
     assert.deepEqual(Object.keys(far).sort(), [...paged].sort())
   })
-  const COMMON = ['Button/button', 'Popover/popover', 'Dialog/dialog', 'Tooltip/tooltip', 'Select/select'].map((name) => `${DS_SOURCE}/components/${name}.tsx`)
+  // 推的要包得住打包工具(跟檢查開頁面時同一份路徑設定)實際收進去的檔:漏一個 = 只改那個檔時對照組被誤略過
+  const missed = async (files) => (await Promise.all(paged.map(async (gate) => {
+    const { metafile } = await build({ stdin: { contents: [...new Set(pageImports(codeOf(gate)))].map((from) => `import '${from}'`).join('\n'), resolveDir: join(ROOT, DS_SOURCE), loader: 'tsx' }, bundle: true, write: false, metafile: true, outdir: 'out', format: 'esm', jsx: 'automatic', logLevel: 'silent', absWorkingDir: ROOT, tsconfig: join(ROOT, 'packages/design-system/tsconfig.json'), packages: 'external', ignoreAnnotations: true, loader: { '.css': 'empty', '.svg': 'dataurl', '.png': 'dataurl' } })
+    const inside = Object.keys(metafile.inputs).filter((file) => file.startsWith(`${DS_SOURCE}/`))
+    assert.ok(inside.length, `${gate}:打包工具一個元件原始碼都沒收到`)
+    return inside.filter((file) => !files(gate).has(file)).map((file) => `${gate} ← ${file}`)
+  }))).flat()
+  const [none, some] = [await missed(pageOf), await missed((gate) => new Set([...pageOf(gate)].filter((file) => file !== `${DS_SOURCE}/lib/utils.ts`)))]
+  check(`真 ci.yml:推得出的 ${paged.length} 支,頁面實際打包進去的檔都推到了`, () => assert.deepEqual(none, []))
+  check('對照:推的少一個 lib/utils.ts → 上面那條會紅', () => assert.ok(some.length > 0))
+  const COMMON = ['lib/utils.ts', 'lib/max-lines-class.ts'].map((file) => `${DS_SOURCE}/${file}`).concat(['Button/button', 'Popover/popover', 'Dialog/dialog', 'Tooltip/tooltip', 'Select/select'].map((name) => `${DS_SOURCE}/components/${name}.tsx`))
   const leaksOf = (page) => COMMON.flatMap((file) => Object.keys(real([file], page)).filter((gate) => { const used = pageOf(gate); return !used || used.has(file) }).map((gate) => `${gate} ← ${file}`))
-  check('真 ci.yml:只改大家都用的元件(按鈕、小面板、對話框…),頁面用得到它的檢查一支都不略過', () => assert.deepEqual(leaksOf(pageOf), []))
+  check('真 ci.yml:只改大家都用的檔(按鈕、小面板、共用小工具…),頁面用得到它的檢查一支都不略過', () => assert.deepEqual(leaksOf(pageOf), []))
   check('對照:不看頁面用不用得到(修前)→ 上面那條會紅', () => assert.ok(leaksOf(() => new Set()).length > 10))
   const byTarget = new Map()
   for (const gate of known) for (const file of targetsOf(gate)) byTarget.set(file, [...(byTarget.get(file) ?? []), gate])
