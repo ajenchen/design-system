@@ -210,6 +210,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <span
             className={cn(
               bareInputStyles,
+              // 單行放不下時收成「…」(逐像素基準照這個順序比)
+              'min-w-0',
               displayValue == null && fieldEmptyColorClass(resolvedMode),
             )}
           >
