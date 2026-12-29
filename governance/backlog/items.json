@@ -38372,7 +38372,12 @@
         "defense-health/overlap/Governance control plane(套件測試 + provider-neutral 殘留) › Governance control-plane suites",
         "defense-health/overlap/Verify browser(component + interaction gates) › AgentPanel family invariants (browser)",
         "defense-health/overlap/Verify browser(field, dialog and steps gates + changed-component visual audit) › Field and story-render invariants (browser)",
-        "defense-health/overlap/Verify browser(searchable field keys + tag overflow room) › PeoplePicker sole person control groups 3/5 (browser)"
+        "defense-health/overlap/Verify browser(searchable field keys + tag overflow room) › PeoplePicker sole person control groups 3/5 (browser)",
+        "2026-12-29 發版狀態新列四項,收進這裡收斂。三項是檢查重疊候選(每一對都只有 2 次一起紅,突變確認量不到或反例還沒讀,不能說誰涵蓋誰):單選與對話框並存、浮層與主題、治理聚焦測試。一項是焦點鄰居那支排程讀不到:它還在分支上,GitHub 只認合併進主線的排程,合併後第一次跑完就讀得到。都只登記,檢查沒有增減",
+        "defense-health/overlap/Verify browser(field, dialog and steps gates + changed-component visual audit) › Radio group and dialog coexistence invariants (browser)",
+        "defense-health/overlap/Verify browser(overlay + theme gates) › Overlay and theme invariants (browser)",
+        "defense-health/overlap/Verify static(tsc + tests + build) › Focused governance and release SSOT checks",
+        "defense-health/unmeasured/overlap/scheduled"
       ],
       "verifiedAt": "c31c1d5e1"
     },
