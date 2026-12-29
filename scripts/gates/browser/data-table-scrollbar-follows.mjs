@@ -8,9 +8,7 @@
  * @gate-contract
  *   保證: 手勢捲 1.2 秒,真的捲起來之後 0.3 秒把主執行緒卡住 600ms;卡住期間瀏覽器送出的畫面,看的那一塊跟前一張不一樣至少 MIN_MOVES 次(= 瀏覽器自己帶著走)。
  *         五格:佔版面的直捲軸、橫捲軸、浮動的直捲軸(Mac 預設;無頭瀏覽器不畫它的把手,塗一段色塊代替)、墊底的骨架(把列藏起來只看它)、沒有捲動時間軸的瀏覽器的骨架(拿掉 ScrollTimeline 再開表格)。
- *         卡住是自己造的,數次數不比毫秒,跟機器快慢無關。從頁面收到第一個捲動事件起算,不從送手勢起算:捲動的第一步要主執行緒點頭,
- *         機器忙時手勢還沒開始就卡住,整段都不會有新畫面。每張畫面的「收到」開頭就先回(ACKS_AHEAD):等量具一張一張回的話,回得慢時整段只拍到兩三張。
- *         看不到(拍到的張數不足、沒捲到、按著時沒有動畫)才重量,最多 TRIES 次,每次都印;看到了就照那一次判,不重量。對照組同樣。
+ *         卡住是自己造的,數次數不比毫秒,跟機器快慢無關。怎麼卡、怎麼拍、看不到時怎麼重量:lib/held-scroll.mjs。
  *         另外滾輪、觸控、鍵盤、拖把手、程式捲各捲一次,每一張畫面骨架都要跟內容對齊(差 ≤ MAX_OFF px);沒有捲動時間軸的瀏覽器也一樣。停著不捲、滑鼠移開時,或手指點一下沒有捲、離開後,頁面上不准留著捲動時間軸的動畫(按著時那一列被換掉、程式捲到別處、另一指按在表格外、兩指按在同一格裡外兩層,放開後也一樣);沒有 scrollend 的瀏覽器(Safari 26.0、26.1)也一樣。
  *   紅: 位置由程式寫,主執行緒一忙就停在原地(0.1.0-beta.168 收這顆之前就是:0 次);`--selftest` 讓捲動時間軸不能用、沒有它的那一格藏掉跟著內容捲的那一條,五格都必須量到沒動;把帶著骨架的動畫拿掉,五種捲法都必須量到沒對齊;瀏覽器說有 scrollend 卻收不到時,停下來必須還留著動畫;手指離開改聽捲動盒、、分不出離開的是哪一指、或裡面放開就拿掉外面的監聽,放開後必須還留著。
  *   綠: 五格都至少動 MIN_MOVES 次、五種捲法都對齊。
@@ -21,25 +19,15 @@
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { bundleDsHarness, compileDsCss } from '../../lib/ds-source-harness.mjs'
+import { MIN_SHOTS, TRIES, blockOnceScrolling, collectFrames, untilSeen } from '../../lib/held-scroll.mjs'
 import { installPendingTimerLedger, launchBrowserOrSkip, untilSettled } from '../../lib/launch-browser.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const MIN_MOVES = 5
-const MIN_SHOTS = 10
 const HOLD_FROM = 300
 const HOLD_MS = 600
 /** 骨架跟內容最多差幾 px:位置取到裝置像素,各差半個 */
 const MAX_OFF = 1
-/** 看不到時最多量幾次 */
-const TRIES = 3
-/** 看不到才重量;看到了(不論紅綠)就是那一次。回 [最後一次的結果, 量了幾次] */
-const untilSeen = async (name, run, seen, log = console.log) => {
-  for (let n = 1; ; n++) {
-    const got = await run(n)
-    if (seen(got) || n === TRIES) return [got, n]
-    log(`· ${name}:第 ${n} 次看不到(${JSON.stringify(got)}),重量`)
-  }
-}
 
 const HARNESS = `
 import * as React from 'react'
@@ -67,8 +55,6 @@ const CELLS = [
 const css = await compileDsCss({ root: ROOT, extraSources: [HARNESS] })
 const code = await bundleDsHarness({ root: ROOT, harness: HARNESS, harnessName: 'data-table-scrollbar-follows.tsx' })
 
-/** 開頭先替幾張畫面回「收到」。瀏覽器同時只讓兩三張在等回覆,回得慢就不再送;卡住的 600ms 最多約 36 張,給足就跟來回多快無關 */
-const ACKS_AHEAD = 200
 /** 對照組才用:`early` = 手勢還沒送就卡住(一定拍不到)、`lateAck` = 每張畫面晚幾毫秒才回「收到」 */
 const measure = async (cell, broken, { early = false, lateAck = 0 } = {}) => {
   const browser = await launchBrowserOrSkip(cell.floating ? {} : { ignoreDefaultArgs: ['--hide-scrollbars'] }, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
@@ -86,27 +72,17 @@ const measure = async (cell, broken, { early = false, lateAck = 0 } = {}) => {
     const at = await page.evaluate((look) => { const r = document.querySelector(look).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }, cell.look)
     // 整個表身太大:骨架只看中間一條(避開黏頂的表頭)
     const clip = cell.body ? { x: at.x + 100, y: at.y + 60, w: 60, h: at.h - 80 } : at
-    const cdp = await page.context().newCDPSession(page), frames = []
-    cdp.on('Page.screencastFrame', (f) => {
-      const ack = () => { cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}) }
-      if (!frames.length) for (let i = 0; i < ACKS_AHEAD; i++) ack()
-      frames.push([f.metadata.timestamp * 1000, f.data])
-      setTimeout(ack, lateAck)
-    })
+    const cdp = await page.context().newCDPSession(page), frames = collectFrames(cdp, { lateAck })
     await page.mouse.move(300, 300)
     await untilSettled(page, '滑鼠進到內容')
     await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 })
-    await page.evaluate(([from, hold, early]) => {
-      const block = () => { const t = Date.now(); window.__held = [t, t + hold]; while (Date.now() - t < hold); }
-      if (early) setTimeout(block)
-      else document.addEventListener('scroll', () => setTimeout(block, from), { capture: true, once: true })
-    }, [HOLD_FROM, HOLD_MS, early])
+    await blockOnceScrolling(page, { after: HOLD_FROM, hold: HOLD_MS, early })
     await cdp.send('Input.synthesizeScrollGesture', { x: 300, y: 300, [cell.axis === 'y' ? 'yDistance' : 'xDistance']: -3600, speed: 3000, preventFling: true, gestureSourceType: 'mouse' })
     await untilSettled(page, '捲完')
     await cdp.send('Page.stopScreencast')
     const [from, to] = await page.evaluate(() => window.__held ?? [0, 0])
     // 卡住前送進去的那一張可能晚一點才送出:開頭讓 40ms
-    const held = frames.filter(([t]) => t > from + 40 && t < to).map(([, data]) => data)
+    const held = frames.filter((f) => f.at > from + 40 && f.at < to).map((f) => f.data)
     const moves = await page.evaluate(async ([shots, clip]) => {
       let last = null, moved = 0
       for (const data of shots) {
