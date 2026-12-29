@@ -912,6 +912,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
         if (!event.defaultPrevented) latest.current.radixDefault(event)
       })
     }
+    const blocked = () => { const self = listedLayer(node); return !!self && isBlocked(self) }
     // 收起那一刻最後的輸入
     let closedBy: UserInput | undefined
     new MutationObserver(() => { if (node.dataset.state === 'closed') closedBy = getLastUserInput() }).observe(node, { attributeFilter: ['data-state'] })
@@ -919,7 +920,8 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     const reopened = () => {
       const chain = layerOpeners.get(node)
       inputAtOpen.set(node, getLastUserInput())
-      run('ds.openAutoFocusDuringExit', (event) => {
+      // 上面還疊著一個一起重開的 → 焦點歸它;先進來的話,它會當成焦點跑到外面、自己關掉
+      if (!blocked()) run('ds.openAutoFocusDuringExit', (event) => {
         latest.current.onOpenAutoFocus?.(event)
         if (!event.defaultPrevented) node.focus({ preventScroll: true })
       })
@@ -943,8 +945,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
         // 先 inert 再搬焦點(見上方說明:modal 的焦點鎖可能還掛著);inert 不會同步改 activeElement,下面的判斷照舊看得到焦點在內容裡
         node.inert = true
         // 上面還疊著一個擋住整頁的 → 頁面照舊藏著,由它收的時候再放出來
-        const self = listedLayer(node)
-        if (hiddenBefore && !(self && isBlocked(self))) {
+        if (hiddenBefore && !blocked()) {
           revealed = [...doc.querySelectorAll('[data-aria-hidden][aria-hidden="true"]')]
             .filter((el) => !hiddenBefore.has(el) && !node.contains(el))
           for (const el of revealed) el.removeAttribute('aria-hidden')

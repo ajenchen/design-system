@@ -1255,7 +1255,8 @@ const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElem
   // 與 Dialog 走同一支 primitive,不各寫一份。
   const keepCoexist = React.useMemo(
     () => (persistentElements
-      ? () => [contentRef.current, ...persistentElements()].filter((el): el is Element => !!el)
+      // 還沒掛上時第一個就是 null,不濾掉:濾掉的話常駐區排到第一個,被當成本體,檢視器自己反而停用
+      ? () => [contentRef.current!, ...persistentElements()]
       : undefined),
     [persistentElements],
   )

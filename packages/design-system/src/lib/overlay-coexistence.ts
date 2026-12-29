@@ -175,15 +175,20 @@ export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets 
       if (!(target as Element).closest('[inert]')) for (const el of addedNodes) if (el instanceof Element && el.isConnected && (target === document.body || isFloat(el)) && !isListed(el)) now.floats.add(el)
       return true
     }).length
-    const watch = new MutationObserver((rows) => { if (changed(rows)) apply() })
+    // 這一格到了,本體還沒掛上(好幾層一起重開,一層一層輪)→ 等它出現再套
+    let late = false
+    const begin = () => {
+      const body = keep()[0]
+      late = !body?.isConnected
+      if (late) return
+      if (!layerOf(body)) joinLayers(own = { level: MODAL_LEVEL, blocks: false, body, shown: true })
+      apply()
+    }
+    const watch = new MutationObserver((rows) => { if (late) begin(); else if (changed(rows)) apply() })
     watch.observe(document.body, { childList: true, subtree: true })
     // 先後變了當場重套:新的一層要在搶焦點之前就分好停不停用
     const unwatch = watchLayers(() => { if (applied.current) apply() })
-    const frame = requestAnimationFrame(() => {
-      const body = keep()[0]
-      if (body?.isConnected && !layerOf(body)) joinLayers(own = { level: MODAL_LEVEL, blocks: false, body, shown: true })
-      apply()
-    })
+    const frame = requestAnimationFrame(begin)
     // 保留節點寫成行內函式時,每次重畫都換一個觀察的:還沒處理的先收下,同一下出現的小層才不會漏
     return () => { cancelAnimationFrame(frame); changed(watch.takeRecords()); watch.disconnect(); unwatch(); if (own) leaveLayers(own) }
   }, [active, keep])
@@ -249,8 +254,10 @@ function CoexistenceMask({ keep, maskContainer, className: given, ...rest }, for
   const composedRef = useComposedRefs<HTMLDivElement>(selfRef, forwardedRef)
   const layer = React.useContext(OverlayLayerContext)
   // 底下也是並存的 → 跟本體同一層、排在下面那個之後,蓋得住它
-  const [over] = React.useState(() => !!layer && !!coexistingBelow(layer).length), className = cn(layer?.level === MODAL_LEVEL ? 'z-50' : over && 'z-40', given)
+  const [over, setOver] = React.useState(false), className = cn(layer?.level === MODAL_LEVEL ? 'z-50' : over && 'z-40', given)
   const [muted, setMuted] = React.useState(false), shade = muted && 'bg-transparent'
+  // 掛上之後才看:收到一半一起重開時,畫的那一刻底下那個還沒換成開著
+  useLayoutEffect(() => setOver(!!layer && !!coexistingBelow(layer).length), [layer])
   useLayoutEffect(() => {
     if (!over) return
     stackedMasks.set(layer!, setMuted)
