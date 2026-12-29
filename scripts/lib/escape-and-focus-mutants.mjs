@@ -324,7 +324,8 @@ export const MUTANTS = [
     id: 'opener-gone-no-landing',
     what: '開啟者停用了、或不見了時不從它原來的位置找(2026-12-24 前的寫法:焦點掉到 body;BL-1031)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-opener-gone', 'F-covered-landing', 'F-inert-opener', 'F-more-gone', 'F-opener-gone-closing', 'F-hovercard-focus', 'F-hovercard-row-gone'],
+    // F-remove-asked 連帶:「+N」卡裡的 × 按取消、或晚一點才拿掉時,卡片已經收掉,要從那顆 × 原來的位置找回「+N」
+    expectRed: ['F-opener-gone', 'F-covered-landing', 'F-inert-opener', 'F-more-gone', 'F-opener-gone-closing', 'F-hovercard-focus', 'F-hovercard-row-gone', 'F-remove-asked'],
     apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener && [^\n]+ \? landingNear\(opener\) : null\)\n/, '\n'),
   },
   {
@@ -338,14 +339,16 @@ export const MUTANTS = [
     id: 'opener-gone-skips-alert-origin',
     what: '跟 Alert 一起消失的開啟者不問 Alert「焦點進來之前在哪」,改落在旁邊的控件',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-opener-gone', 'F-hovercard-focus', 'F-hovercard-row-gone'],
+    // F-remove-asked 連帶:「+N」卡收掉後,要問卡片是從哪一顆打開的,才回得到「+N」
+    expectRed: ['F-opener-gone', 'F-hovercard-focus', 'F-hovercard-row-gone', 'F-remove-asked'],
     apply: (src) => replaceOnce(src, /\n {4}if \(to\) return to\n {2}\}\n {2}const home/, '\n    void to\n  }\n  const home'),
   },
   {
     id: 'opener-gone-asks-blocks-only',
     what: '跟自己那一層一起消失的開啟者只問 Alert、批次動作列,不問對話框(BL-1052:對話框的按鈕關掉自己、同一下打開下一個,下一個關掉後焦點掉到 body)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-opener-gone', 'F-hovercard-focus', 'F-hovercard-row-gone'],
+    // F-remove-asked 連帶:「+N」卡收掉後,要問卡片(也是一層浮層)是從哪一顆打開的,才回得到「+N」
+    expectRed: ['F-opener-gone', 'F-hovercard-focus', 'F-hovercard-row-gone', 'F-remove-asked'],
     apply: (src) => replaceOnce(src, /const before = asked\.has\(el\) \? null : recordedOpener\(el\)/, "const before = asked.has(el) || !el.matches('[data-focus-layer]') ? null : recordedOpener(el)"),
   },
   {
@@ -1162,7 +1165,7 @@ export const MUTANTS = [
     id: 'tree-relay-no-tree-fallback',
     what: 'TreeView 內建接力在下一列、上一列都沒有時不落在樹本身(刪到一個不剩,焦點掉到 body)',
     file: 'components/TreeView/tree-view.tsx',
-    expectRed: ['F-tree-emptied', 'F-bulk-remove'],
+    expectRed: ['F-tree-emptied', 'F-bulk-remove', 'F-remove-direct'],
     apply: (src) => replaceOnce(src, /index, \(\) => focusableContainer\(tree\), /, 'index, null, '),
   },
   {
@@ -3517,7 +3520,8 @@ export const MUTANTS = [
     id: 'hovercard-dialog-focus-lost',
     what: '沒記下名片是從哪個人名開的:名片收起、從名片開的對話框關掉,焦點都還不回去',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-hovercard-focus', 'F-hovercard-row-gone'],
+    // F-remove-asked 連帶:「+N」卡也是名片,沒記下從哪一顆打開,卡片裡的 × 不見後就回不到「+N」
+    expectRed: ['F-hovercard-focus', 'F-hovercard-row-gone', 'F-remove-asked'],
     apply: (src) => replaceOnce(src, /if \(trigger\) recordOpener\(card, trigger\)\n/, '\n'),
   },
   {
