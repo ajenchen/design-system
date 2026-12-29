@@ -74,6 +74,7 @@
       "components/FileUpload/file-upload.principles.stories.tsx#ErrorFeedbackRule": "components/FileUpload/file-upload.principles.stories.tsx#UsageGuidance",
       "components/FileUpload/file-upload.principles.stories.tsx#MultipleRule": "components/FileUpload/file-upload.principles.stories.tsx#UsageGuidance",
       "components/FileUpload/file-upload.stories.tsx#CustomChildren": "components/FileUpload/file-upload.anatomy.stories.tsx#Overview",
+      "components/FileViewer/file-viewer.stories.tsx#CoexistenceContract": "components/AppShell/app-shell.stories.tsx#CoexistingDialog",
       "components/FileViewer/file-viewer.principles.stories.tsx#CloseButtonPositionRule": "components/FileViewer/file-viewer.anatomy.stories.tsx#Overview",
       "components/FileViewer/file-viewer.principles.stories.tsx#DarkModeLockedRule": "components/FileViewer/file-viewer.principles.stories.tsx#UsageGuidance",
       "components/FileViewer/file-viewer.principles.stories.tsx#InfoPanelDefaultRule": "components/FileViewer/file-viewer.principles.stories.tsx#UsageGuidance",
