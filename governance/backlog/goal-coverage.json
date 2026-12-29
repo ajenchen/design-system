@@ -558,7 +558,7 @@
       {"goal": "G2", "verdict": "滿足"},
       {"goal": "G3", "verdict": "部分", "items": ["BL-314"]},
       {"goal": "G4", "verdict": "部分", "items": ["BL-338", "BL-894", "BL-1076"]},
-      {"goal": "G5", "verdict": "部分", "items": ["BL-1038", "BL-861", "BL-804", "BL-1142", "BL-1202", "BL-1230", "BL-1304", "BL-1401", "BL-1421", "BL-1477", "BL-1479", "BL-1439", "BL-1456", "BL-1461", "BL-1467"]},
+      {"goal": "G5", "verdict": "部分", "items": ["BL-1038", "BL-861", "BL-804", "BL-1142", "BL-1202", "BL-1230", "BL-1304", "BL-1421", "BL-1477", "BL-1479", "BL-1439", "BL-1456", "BL-1461", "BL-1467"]},
       {"goal": "G6", "verdict": "滿足"},
       {"goal": "G7", "verdict": "部分", "items": ["BL-314"]},
       {"goal": "G8", "verdict": "部分", "items": ["BL-1038"]},
