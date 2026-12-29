@@ -90,7 +90,7 @@ export function SkeletonFilm({ cycle, total, height = `calc(100% + ${cycle}px)`,
     if (!box || !cycle) return
     let run: Animation | undefined, over = false, moving = false, timer: ReturnType<typeof setTimeout> | undefined
     const write = () => { el.style.translate = `0 ${-(box.scrollTop % cycle)}px` }
-    const stop = () => { run?.cancel(); run = undefined }
+    const stop = () => { run = run?.cancel() as undefined }
     const play = () => {
       const max = box.scrollHeight - box.clientHeight
       stop()
@@ -98,12 +98,15 @@ export function SkeletonFilm({ cycle, total, height = `calc(100% + ${cycle}px)`,
     }
     /** 按在這張表格上的手指 */
     const held = new Set<number>()
-    const rest = () => { moving = false; if (!over && !held.size) stop() }
+    const rest = () => { moving = false; over || held.size || stop() }
     const off = new AbortController(), on = { passive: true, signal: off.signal }
     write()
-    box.addEventListener('scroll', () => {
-      moving = true
+    box.addEventListener('scroll', (e) => {
       write()
+      // 表格自己補發的那一筆(拖直捲軸、切密度、藏起再打開)只寫位置,不當成「正在捲」:位置真的有動,瀏覽器自己那一筆一定會到,由它掛動畫;
+      // 沒動就不會有 scrollend,在這裡掛了沒人拿掉。拖著時每次更新都先在這裡掛,瀏覽器每張畫面還要多算一次樣式(2026-12-29)
+      if (!e.isTrusted) return
+      moving = true
       if (!run) play()
       // Safari 26.0、26.1 有捲動時間軸、沒有 scrollend(26.2 起才有;https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollend_event ):
       // 150 毫秒沒有再捲就當停了,同表格自己判停的時間(data-table.tsx `SCROLL_END_MS`)

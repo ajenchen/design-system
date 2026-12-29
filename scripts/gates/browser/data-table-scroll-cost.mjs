@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「每次替那一邊寫位置都記住寫完讀回的值,事件到時停在那個值 = 自己寫的,不傳回去;不在那個值才帶動另一邊」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「拖直捲軸時,寫完表身位置就在同一次處理裡換列」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「補發的那一筆只寫骨架的位置,不掛骨架的捲動動畫」
 // @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「指標進到那段字之前不量截斷、不掛提示的觸發層」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「內建的文字、數字格只有一層截斷提示」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 固定 10 列 「停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5),第一次捲動停下的那次重畫才把兩側補到 10」
@@ -131,15 +132,16 @@ const STATIC = process.env.DT_STATIC || join(REPO, 'storybook-static')
 const SELFTEST = process.argv.includes('--selftest')
 const KEY_SCROLL_STYLE_BUDGET = 300
 const BUDGET = SELFTEST
-  ? { attrPerRow: 0, nodesPerRow: 0, nodesBase: 0, commits: 0, gbcrFine: 0, touchedOld: 0, renderedHeader: 0, rowOpFresh: 0, commitHeader: -1, keyScrollStyle: 0, dndRuns: -1, scrollLost: -1, barGap: -1, truncReads: -1, nestedTrunc: -1, restBuffer: 0, dragFresh: -1, dragRuns: 0, dragRunsPinned: 0 }
+  ? { attrPerRow: 0, nodesPerRow: 0, nodesBase: 0, commits: 0, gbcrFine: 0, touchedOld: 0, renderedHeader: 0, rowOpFresh: 0, commitHeader: -1, keyScrollStyle: 0, dndRuns: -1, scrollLost: -1, barGap: -1, barFilm: -1, truncReads: -1, nestedTrunc: -1, restBuffer: 0, dragFresh: -1, dragRuns: 0, dragRunsPinned: 0 }
   // 修後實測值 × 餘裕,見檔尾記錄。commits 是「固定版本的回歸預算」(Codex R6):實測 6.0–6.15/步 = 1 次虛擬捲動
   // + 5 次新列掛載副作用鏈(Radix Tooltip 觸發器 ref-state / Radix Checkbox button ref + useSize / RowDragHandle
   // portal / dnd droppable 註冊 + Popper anchor + Tag 摺疊量測 / Avatar 圖片載入),全部只碰新列,不是整表。
   // rowOpFresh(R6)= 一列的段數(左釘選 / 中間 / 右釘選):單列操作只准那一列的元素重算
   // commitHeader(R6)= 送出一格編輯時表頭重畫的元件數:修後 0,修前每次把每個欄頭都重畫一遍
   // keyScrollStyle(S1)= 鍵盤捲一列時單次樣式重算的元素數上限:修後實測最多 55(換進來的那一列),修前每次 1532 以上(整張表)
-  : { attrPerRow: 2, nodesPerRow: 400, nodesBase: 8, commits: 8, gbcrFine: 12, touchedOld: 12, renderedHeader: 4, rowOpFresh: 3, commitHeader: 0, keyScrollStyle: KEY_SCROLL_STYLE_BUDGET, dndRuns: 0, scrollLost: 1, barGap: 2, truncReads: 0, nestedTrunc: 0, restBuffer: 6, dragFresh: 0, dragRuns: 1.25, dragRunsPinned: 2.25 }
+  : { attrPerRow: 2, nodesPerRow: 400, nodesBase: 8, commits: 8, gbcrFine: 12, touchedOld: 12, renderedHeader: 4, rowOpFresh: 3, commitHeader: 0, keyScrollStyle: KEY_SCROLL_STYLE_BUDGET, dndRuns: 0, scrollLost: 1, barGap: 2, barFilm: 0, truncReads: 0, nestedTrunc: 0, restBuffer: 6, dragFresh: 0, dragRuns: 1.25, dragRunsPinned: 2.25 }
 // scrollLost(S5)= 送進去的捲動距離與真的捲到的差(px);1 = 捲動位置的取整
+// barFilm(S5)= 表格自己補發的捲動事件裡掛了幾次骨架動畫、位置沒動的那一筆留下幾支
 // barGap(S5)= 拖直捲軸途中,送出的畫面裡可視範圍沒有列的比例(%);2 = 列高與盒高的捨入
 // truncReads / nestedTrunc(S6)= 沒有人滑過時讀文字格寬度的次數、包兩層截斷提示的文字格數
 // restBuffer(S4)= 停住沒捲過時可視窗下方多掛的列:元件預設 overscan 5 + 1(列高估算的捨入);dragFresh / dragRuns = 拖欄寬中重算的列元素 / 每步元件函式跑幾次(拖釘選欄多一次:中段可用寬真的變了)
@@ -913,6 +915,32 @@ const barDrag = (page, { late = false } = {}) => page.evaluate(async (late) => {
   press('pointerup', 0); await wait(30)
   return { moved: new Set(seen.map(([at]) => at)).size, worst: Math.max(...seen.map(([, g]) => g)), empty: seen.filter(([, g]) => g > 2).length, of: seen.length, far: box.scrollHeight / box.clientHeight }
 }, late)
+
+// 補發的捲動事件不掛骨架的捲動動畫。數「在哪一種捲動事件裡掛的」,不數樣式計算:多算的那一次只在 Chrome 159 看得到,鎖定的 Chromium 147 看不到。
+// sent = 補發的裡面掛的,real = 瀏覽器自己的裡面掛的,合計要 > 0(= 計數器看得到骨架動畫);left = 位置沒動的補發之後留下的
+const barFilm = (page) => page.evaluate(async () => {
+  const box = [...document.querySelectorAll('[data-datatable-hscroll]')].find((b) => b.scrollHeight - b.clientHeight > 200)
+  const bar = box?.closest('[role="table"], [role="grid"], [role="treegrid"]')?.querySelector('[data-datatable-vscroll-proxy]')
+  if (!box || !bar) return null
+  const wait = (n) => new Promise((done) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : done()); f() })
+  const running = () => box.getAnimations({ subtree: true }).filter((a) => a.timeline && a.timeline !== document.timeline).length
+  const animate = Element.prototype.animate, n = { sent: 0, real: 0 }
+  bar.scrollTop = 0; await wait(30)
+  Element.prototype.animate = function (...args) {
+    if (box.contains(this) && window.event?.type === 'scroll' && window.event.target === box) n[window.event.isTrusted ? 'real' : 'sent']++
+    return animate.apply(this, args)
+  }
+  let dispatched = 0
+  const seen = (e) => { if (!e.isTrusted) dispatched++ }
+  box.addEventListener('scroll', seen)
+  try {
+    for (let i = 1; i <= 8; i++) { bar.scrollTop = (bar.scrollHeight - bar.clientHeight) * i / 9; await wait(3) }
+    await wait(30)
+  } finally { Element.prototype.animate = animate; box.removeEventListener('scroll', seen) }
+  const before = running()
+  box.dispatchEvent(new Event('scroll')); await wait(30)
+  return { ...n, dispatched, before, left: running() }
+})
 
 const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
 const BASE = server.origin
@@ -1747,6 +1775,14 @@ try {
         const late = await barDrag(page, { late: true }); const lateOk = !!late && late.worst > 50
         console.log(`${lateOk ? '✓' : '✗'} ${short} S5 拖直捲軸的對照組(等瀏覽器自己的捲動事件才換列):最空的一張 ${late?.worst}% 沒有列(必須 > 50%)`)
         if (!lateOk) { failed++; controlBad++ }
+      }
+      await page.mouse.move(0, 0)
+      const film = await barFilm(page)
+      if (!film?.dispatched || !(film.sent + film.real) || film.before) instrument(REST_STORY, `:S5 補發的捲動事件:補發 ${film?.dispatched} 筆、兩種捲動事件裡共掛了 ${film && film.sent + film.real} 次、量之前還有 ${film?.before} 支動畫 —— 沒量到`)
+      else {
+        const ok = Math.max(film.sent, film.left) <= BUDGET.barFilm
+        console.log(`${ok ? '✓' : '✗'} ${short} S5 補發的捲動事件(拖直捲軸 ${film.dispatched} 筆):在裡面掛骨架動畫 ${film.sent} 次、位置沒動的那一筆留下 ${film.left} 支(≤ ${BUDGET.barFilm};瀏覽器自己的捲動事件裡掛了 ${film.real} 次)`)
+        if (!ok) failed++
       }
       // 對照組:加回「事件到時拿兩邊現在的值比、不同就寫回」,同一個搶跑必須量到少捲(量不到 = 上面的綠燈不構成證據)
       await page.evaluate(() => {
