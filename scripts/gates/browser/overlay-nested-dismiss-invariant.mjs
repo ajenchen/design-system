@@ -2644,7 +2644,7 @@ const OPEN_MUTANTS = [
   { id: 'keep-late-off', group: 'mask', what: '重畫、換掉保留的節點時整頁重做,連後來疊上來的確認框、下拉也停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-inline', 'O-keep-swap', 'O-keep-page', 'O-ask-open', 'O-ask-frame', 'O-mask-back-coexist', 'O-reopen-on-top'],
     apply: (src) => replaceOnce(src, /\.\.\.others\(\)\]/, '...(last ? mountedOf(keep).slice(1) : others())]') },
   { id: 'keep-late-frame', group: 'mask', what: '只認掛在 body、這個對話框容器裡的層,掛在整頁外框的確認框照樣停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-ask-frame'],
-    apply: (src) => replaceOnce(src, /layersBeside\(self\)\.flatMap\(partsOf\)/, '$&.filter((el) => [document.body, body.parentElement?.parentElement].includes(el.parentElement!))') },
+    apply: (src) => replaceOnce(src, /layersBeside\(self\)(?=\.flatMap\(partsOf\))/, '$&.filter(({ host }) => !host || [document.body, body.parentElement?.parentElement].includes(host.parentElement))') },
   { id: 'keep-page-shown', group: 'mask', what: '沒停用的地方新長出來的都當成浮層:換頁後那一塊沒停用', file: 'lib/overlay-coexistence.ts', red: ['O-keep-page'],
     apply: (src) => replaceOnce(src, /\(target === document\.body \|\| isFloat\(el\)\) && /, '') },
   { id: 'keep-late-shown', group: 'mask', what: '產品自己掛在整頁外框上的小層當成新的頁面,跟著停用', file: 'lib/overlay-coexistence.ts', red: ['O-ask-frame'],
@@ -2655,7 +2655,8 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /\n    watch\.observe\([^\n]*\n/, '\n') },
   { id: 'keep-own-replaces', group: 'mask', what: '產品自己掛的點外面回呼把常駐區那一道換掉:按 AI 助理就把對話框關掉(修前)', file: 'lib/press-run.ts', red: ['O-keep-own'],
     apply: (src) => replaceOnce(src, /if \(event\.defaultPrevented \|\| !keeps/, 'if (handler || event.defaultPrevented || !keeps') },
-  { id: 'over-modal-under', group: 'mask', what: '底下有一般對話框時照樣用並存的層級:上面那個整個被蓋住(修前)', file: 'lib/overlay-order.ts', red: ['O-over-modal', 'O-over-own', 'O-over-load', 'O-ask-open', 'O-load-order'],
+  // O-over-gone 也紅:底下還開著一般的時候上面那個就判成並存了,底下那個一關,AI 助理就按得到
+  { id: 'over-modal-under', group: 'mask', what: '底下有一般對話框時照樣用並存的層級:上面那個整個被蓋住(修前)', file: 'lib/overlay-order.ts', red: ['O-over-modal', 'O-over-own', 'O-over-load', 'O-ask-open', 'O-load-order', 'O-over-gone'],
     apply: (src) => replaceOnce(src, /opensBelow\(layer\)\.some\(\(\{ level \}\) => level === MODAL_LEVEL\)/, 'false') },
   { id: 'over-modal-early', group: 'mask', what: '同一下關掉的一般對話框也算還在底下:並存的那一個變成一般對話框,AI 助理按不到', file: 'lib/overlay-order.ts', red: ['O-over-swap', 'O-load-order'],
     apply: (src) => replaceOnce(src, /opensBelow\(layer\)\.some\(\(\{ level \}\) => level === MODAL_LEVEL\)/, 'layers.slice(0, layers.indexOf(layer)).some((under) => !!under.host && under.level === MODAL_LEVEL)') },
@@ -2678,8 +2679,9 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /\(\{ prop, /, '({ prop: prop ?? undefined, ') },
   { id: 'over-own-maskless', group: 'mask', what: '照一般對話框開的那一次,Dialog 寫 modal={false} 的照舊不是 modal:沒有遮罩,按一下兩層一起關(修前)', file: 'components/Dialog/dialog.tsx', red: ['O-over-own'],
     apply: (src) => replaceOnce(src, /\(seen\.forced \|\| \(modalProp \?\? true\)\)/, '(modalProp ?? true)') },
-  { id: 'over-load-late', group: 'mask', what: '只看打開的那一刻:一進頁面就兩層都開著時,底下那個還沒掛上,上面那個照並存開、被蓋住(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-over-own', 'O-over-load', 'O-ask-open', 'O-load-order'],
-    apply: (src) => replaceOnce(replaceOnce(src, /, opening = useOpening\(open\)\n/, ', opening = useOpening(open), atOpen = React.useMemo(() => !!document.querySelector(\'[data-overlay-host] [data-state="open"]\'), [open])\n'), /forced = wants && hasModalBelow/, 'forced = wants && atOpen && hasModalBelow') },
+  // 打開的那一刻只有 Root 自己的保留區看得到(內容帶的還沒畫);那一刻看到的要到輪到它時還在頁面上才算(換場景時上一個還沒拆掉)
+  { id: 'over-load-late', group: 'mask', what: '只看打開的那一刻:內容自己帶的保留區還不知道,一進頁面就兩層都開著時底下那個還沒掛上,上面那個照並存開、被蓋住(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-over-own', 'O-over-load', 'O-ask-open', 'O-load-order'],
+    apply: (src) => replaceOnce(replaceOnce(src, /, opening = useOpening\(open\)\n/, ', opening = useOpening(open), atOpen = React.useMemo(() => keep ? [...document.querySelectorAll(\'[data-overlay-host] [data-state="open"]\')] : [], [open])\n'), /forced = wants && hasModalBelow/, 'forced = wants && atOpen.some((el) => el.isConnected) && hasModalBelow') },
   // 同一下打開的都算底下 → 一起再打開的兩層也反過來
   // 現在一個掛好才輪到下一個,判的那一刻後面的還沒登記,名單上看不到 → 改記同一下打開了幾個,才回到修前。並存的疊在一起(一進頁面就開著、一起重開)是同一個原因
   { id: 'ask-counts-below', group: 'mask', what: '同一下打開的都算底下,不管誰先掛上:跳出來的確認框、疊在上面的那一個也算,並存的那一個變成一般對話框,AI 助理按不到(修前)', file: 'lib/overlay-order.ts', red: ['O-ask-open', 'O-stack-load', 'O-reopen-both'],
@@ -2739,8 +2741,9 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(e\.defaultPrevented\) return\n\s*e\.preventDefault\(\)\n\s*rootRef\.current\?\.focus/, 'if (true) return\n              rootRef.current?.focus') },
   { id: 'agent-close-key-only', group: 'mask', what: 'AI 面板只有鍵盤關才還焦點:滑鼠、手指關掉後焦點掉到頁面(修前)', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close'],
     apply: (src) => replaceOnce(src, /returnToFabRef\.current = kind !== null/, "returnToFabRef.current = kind === 'keyboard'") },
-  { id: 'agent-close-tip-eats-esc', group: 'mask', what: 'AI 面板用鍵盤收起時,底下還有對話框也照樣跳提示:下一下 Esc 只收提示,對話框沒關(修前)', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close-modal'],
-    apply: (src) => replaceOnce(src, /focusWithoutTooltip\(fab, \{ preventScroll: true \}\)/, 'giveBack(fab, true)') },
+  // 兩處一起:面板自己先把焦點還給底下的對話框,入口鈕看到焦點有人接就不搶;只弄壞還回去的那一支碰不到
+  { id: 'agent-close-tip-eats-esc', group: 'mask', what: 'AI 面板用鍵盤收起時,底下還有對話框也照樣把焦點搶回入口鈕、跳提示:下一下 Esc 只收提示,對話框沒關(修前)', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close-modal'],
+    apply: (src) => replaceOnce(replaceOnce(src, /focusWithoutTooltip\(fab, \{ preventScroll: true \}\)/, 'giveBack(fab, true)'), /if \(active && active !== document\.body && !panelWrapRef\.current\?\.contains\(active\)\) return/, "if (active && active !== document.body && !panelWrapRef.current?.contains(active) && !active.matches('[role$=\"dialog\"]')) return") },
   { id: 'agent-close-tip', group: 'mask', what: 'AI 面板關掉後一律當成鍵盤走到入口鈕:滑鼠、手指關完冒出鍵盤框與提示', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close'],
     apply: (src) => replaceOnce(src, /else giveBack\(fab, true\)/, 'else fab.focus({ preventScroll: true, focusVisible: true } as FocusOptions)') },
   { id: 'press-document-throws', group: 'mask', what: '當成按到的一定是元素(對 document 派按下就丟例外)', file: 'lib/press-run.ts', red: ['O-press-document'],
