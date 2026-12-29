@@ -153,7 +153,7 @@ benchmark:
 
 **關閉之後才量東西的瀏覽器閘**,一律等真正的終態(`document.getAnimations()` 跑完、目標卸載),不得放寬門檻。
 
-**鍵盤面**:收起動畫只改畫面,**不延後焦點歸還**(規則與各浮層的路徑住 `ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」的「什麼時候還」)。
+**鍵盤面**:收起動畫只改畫面,**不延後焦點歸還**;例外 = 不是 modal 的對話框、側板,內容拿掉時才還(規則與各浮層的路徑住 `ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」的「什麼時候還」)。
 
 **機械強制**:`scripts/tools/motion-ssot-invariant.mjs` M1–M5(靜態:宣告住處、`motion-safe:`、打開判準、收尾、時長綁 token、規格寫的毫秒數與 token 同值)+ `scripts/tools/open-close-motion-invariant.mjs`(瀏覽器:打開與關閉真的播、收尾晚到 200ms 的每一格、減少動態)。
 
@@ -172,7 +172,7 @@ benchmark:
 | 箭頭打開的是 | 箭頭常數 | 時長 | 曲線 | 消費者 |
 |---|---|---|---|---|
 | 原地展開(內容在原處長出來 / 收起來) | `disclosureIndicatorMotion`(`disclosure-indicator-motion.ts`;與 `disclosureMotion` 共用 `DISCLOSURE_TIMING`) | `--motion-duration-disclosure` 200ms | `--motion-easing-standard`(兩頭緩) | TreeView 子項(`components/TreeView/tree-view.tsx#TreeItem`)、Accordion 標題(`components/Accordion/accordion.tsx#AccordionTrigger`)、AgentPanel 思考塊(`components/AgentPanel/agent-panel.tsx#AgentThinking`)、Sidebar 可收合群組(`components/Sidebar/sidebar.tsx#SidebarGroupLabel`)、DataTable 展開列(`components/DataTable/data-table.tsx#DataTableInner`)、看板範例的泳道收合鈕(`components/AppShell/_board-view.tsx#LaneToggleChevron`) |
-| 浮層(打開 Popover 的觸發點) | `overlayIndicatorMotion(open)`(`overlay-motion.ts`;常數 `OVERLAY_INDICATOR_OPEN` / `OVERLAY_INDICATOR_CLOSED`) | `--motion-duration-overlay` 150ms | 打開 `--motion-easing-enter`、收起 `--motion-easing-exit` | Select(`components/Select/select.tsx#createSelect`)、Combobox(`components/Combobox/combobox.tsx#CustomCombobox`)、AgentPanel 歷史(`components/AgentPanel/agent-panel.tsx#AgentPanelHeader`) |
+| 浮層(打開 Popover 的觸發點) | `overlayIndicatorMotion(open)`(`overlay-indicator-motion.ts`;常數 `OVERLAY_INDICATOR_OPEN` / `OVERLAY_INDICATOR_CLOSED`) | `--motion-duration-overlay` 150ms | 打開 `--motion-easing-enter`、收起 `--motion-easing-exit` | Select(`components/Select/select.tsx#createSelect`)、Combobox(`components/Combobox/combobox.tsx#CustomCombobox`)、AgentPanel 歷史(`components/AgentPanel/agent-panel.tsx#AgentPanelHeader`) |
 
 - **新增會轉的箭頭,先在這張表登記**:這張表是閘的登記簿(`motion-ssot-invariant` M6e 直接讀),每處以 **`檔案#它所在的頂層宣告`** 對應到一列,必須用該列的箭頭常數;同一檔有兩種箭頭靠宣告名分開。沒登記、用了另一組、登記了卻找不到箭頭、用行號登記(行號一改檔就過期),閘都紅。
 - **內容沒有高度動畫,箭頭照樣吃原地展開這一檔**:Sidebar 群組與 DataTable 展開列收起當下就隱藏,箭頭仍是 200ms。一個 DS 裡原地展開的箭頭只有一種手感(選項原文「側欄群組、表格展開列會從 150 變 200」)。

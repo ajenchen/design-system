@@ -1,6 +1,6 @@
 /**
- * 原地展開的時長、曲線與旋轉箭頭。說明、消費者、決定依據都在 `disclosure-motion.ts` 檔頭(元件也從那支匯入)。
- * 自己一支檔:只有箭頭、沒有高度動畫的元件(DataTable、Sidebar)不用帶內容那一長串。
+ * 原地展開的時長、曲線與旋轉箭頭。說明、消費者、決定依據都在 `disclosure-motion.ts` 檔頭;要高度動畫的元件從那支一起匯入。
+ * 自己一支檔:只有箭頭、沒有高度動畫的元件(DataTable、Sidebar)直接從這裡匯入,不用帶內容那一長串。
  */
 /**
  * 內容與箭頭共用的時長與曲線(唯一住所)。`--tw-duration` / `--tw-ease` 由 Tailwind 註冊為 inherits:false(建置出的 CSS 有
