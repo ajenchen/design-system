@@ -1331,7 +1331,7 @@ interface ShellMoment {
   batch: boolean; batchRaf: number; speed: number; speedNext: number; rowMs: number; rowMsNext: number; paintedRows: number; busyMs: number; barDrivenAt: number
   full: Set<string>; fullNow: Set<string>; wide: number
   wasScrolling: boolean; outrunNext: boolean; batchNext: boolean
-  scrollCommit?: boolean; scrolling?: boolean; batchStop?: boolean; shown?: boolean
+  scrollCommit?: boolean; scrolling?: boolean; batchStop?: boolean; shown?: boolean; resized?: boolean
 }
 
 /** 給檢查讀的捲動狀態(`data-shell-state`,只有開了除錯旗標才寫) */
@@ -1862,11 +1862,9 @@ const rowDragScrollLatch = {
    * 它們下次被 hover 時本來就會重新量。
    */
   runDeferred() {
-    const L = rowDragScrollLatch
-    if (!L.deferred.size) return
-    const pending = [...L.deferred.entries()]
+    const L = rowDragScrollLatch, pending = [...L.deferred]
     L.deferred.clear()
-    for (const [run, needed] of pending) if (needed()) run()
+    pending.forEach(([run, needed]) => needed() && run())
   },
 }
 
@@ -1951,9 +1949,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
   }, [])
   /** 量探針、反推定位基準(在**寫新座標之前**讀:版面乾淨,不多一次強制排版)。探針還沒掛上(第一次 update)就沿用目前的值。 */
   const measureHandleOrigin = React.useCallback(() => {
-    const probe = probeRef.current
-    if (!probe) return
-    originRef.current = originFromProbe(probe)
+    if (probeRef.current) originRef.current = originFromProbe(probeRef.current)
   }, [])
   // 這一次畫面要的 opacity / pointerEvents(下方 render 寫入)。捲動時收起是直接改 DOM,React 不知道;同一個工作裡又放開的話,
   // 前後兩次算出來的值一樣、React 就不寫回去,把手停在看不見。所以每次畫完照這一份寫一次;還閂著就不寫(直接改的那一份才是對的)
@@ -2009,7 +2005,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
       const panelEl = rowEl.closest<HTMLElement>('[data-datatable-hscroll]')
       const pRect = panelEl ? panelEl.getBoundingClientRect() : tableRect
       const stickyHeader = panelEl?.querySelector<HTMLElement>(':scope > div > .dtHeaderRowGroup')
-      const bandTop = panelEl ? Math.max(pRect.top + panelEl.clientTop, stickyHeader ? stickyHeader.getBoundingClientRect().bottom : -Infinity) : pRect.top
+      const bandTop = panelEl ? Math.max(pRect.top + panelEl.clientTop, stickyHeader?.getBoundingClientRect().bottom ?? -Infinity) : pRect.top
       const bandBottom = panelEl ? pRect.top + panelEl.clientTop + panelEl.clientHeight : pRect.bottom
       const half = (handleRef.current?.offsetHeight || 24) / 2
       const fits = top - half >= bandTop - 0.5 && top + half <= bandBottom + 0.5
@@ -2110,7 +2106,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
   //   - 表格在被浮層擋住的樹裡(inert 或 aria-hidden:並存浮層 / 模態對話框打開):不顯示(BL-099 / BL-084,見上方 hostBlocked)
   //   - 鍵盤焦點**不**帶出把手(2026-12-05 定案 = 回到原本版本,依 user 授權;原話與出處見 data-table.spec.md「Row drag」Handle 條):把手不在 Tab 順序、不能用鍵盤操作,
   //     鍵盤搬列走列尾 ⋯「上移 / 下移」;滑過 + 鍵盤焦點在第一格控件時,把手蓋住那個焦點框左緣 3px(user 接受)
-  const visible = ctx.isDragging || (!anyDragActive && !latched && pos.fits && !hostBlocked && (pos.rowHovered || buttonHovered))
+  const visible = ctx.isDragging || (!anyDragActive && !latched && pos.fits && !hostBlocked && mayShow)
   // 寫進 style 的座標 = 視窗座標換算到 fixed 定位基準(與 syncHandlePosition 同一份換算;沒有會產生基準的祖先時逐字等於視窗座標)
   const styleAt = toLocal(originRef.current, positionRef.current!.left, positionRef.current!.top)
 
@@ -2615,7 +2611,7 @@ function DataTableInner<TData extends RowData>(
     [rowMoveActionsKey, treeMove],
   )
   // 一項都不放 = DS 不補 ⋯(空選單沒有意義;同 TreeView `moveActions={[]}`)
-  const rowActions = rowActionsProp ?? (rowMoveEnabled && rowMoveActions.length > 0 ? autoRowMoveActions : undefined)
+  const rowActions = rowActionsProp ?? (rowMoveEnabled && rowMoveActions.length ? autoRowMoveActions : undefined)
   // 主體的字:prop → I18nProvider `data-table` → DS 預設(lib/i18n/README.md「Fallback chain」;DataTableLabels 註解;函式鍵同一條路,BL-086)
   const { t } = useI18n()
   const tableLabels = React.useMemo<DataTableLabels>(() => resolveDataTableLabels(labelsProp, t), [labelsProp, t])
@@ -3365,6 +3361,22 @@ function DataTableInner<TData extends RowData>(
     measureScrollbarGutters()
   }, [isEmpty, measureScrollbarGutters])
   const pauseContentRef = React.useRef<(() => void) | null>(null)
+  /**
+   * 捲動中新掛的列量到真的高:虛擬化器自己重畫要到下一格,這一格列已經變高、位置還照估計 → 列互相疊到。
+   * 當場把內容總高、列與底下那塊底的位置寫好,跟下一次重畫寫的一樣。總高要一起寫:晚一格才變,正好碰上剛接著看的觀察者,瀏覽器會丟「ResizeObserver loop」錯誤。
+   * 下一次重畫完再對一次:中間又變回原本的位置時,React 看前後兩次一樣就不改寫,會停在這裡寫的位置。
+   */
+  const placeGrownRows = () => {
+    if (!shellRef.current.resized) return
+    const v = virtualizerRef.current!
+    rowsContainerRef.current!.style.height = `${v.getTotalSize()}px`
+    for (const { dataset, style } of ownAll(tableRef.current!, '[data-row-index],[data-row-shell-cover]')) {
+      const [from, to] = (dataset.rowShellCover ?? dataset.rowIndex!).split(',').map((i) => v.measurementsCache[i as never]!)
+      // 找不到那一列、或列沒有「到第幾列」時算出 NaN,瀏覽器不收,樣式照舊。扣掉的那一份:iOS 還在滑時虛擬化器先留著位置補償,畫出來的整批往上移同樣多
+      style.top = `${from?.start - v['_holdOffset']}px`
+      style.height = `${to?.end - from?.start}px`
+    }
+  }
   useLayoutEffect(() => {
     const body = centerBodyRef.current
     if (!body || typeof ResizeObserver === 'undefined') return
@@ -3766,7 +3778,8 @@ function DataTableInner<TData extends RowData>(
     S.lastRows = rows
     if (S.outrunNext && !S.outrun) S.outran += 1
     S.outrun = S.outrunNext
-    S.batch = S.batchNext; S.batchStop = false
+    placeGrownRows()
+    S.batch = S.batchNext; S.batchStop = S.resized = false
     // 閘用讀數(2026-12-25;同上一個物件,正常執行沒有它):這一次是不是分批
     const stats = renderStats()
     if (stats) stats.scrollBatch = S.batch
@@ -3775,7 +3788,7 @@ function DataTableInner<TData extends RowData>(
     S.busyMs = 0
     if (S.batch) {
       const from = S.renderStart
-      requestAnimationFrame(() => { window.setTimeout(() => { if (S.committedRenderStart === from) S.busyMs = performance.now() - from }, 0) })
+      requestAnimationFrame(() => { setTimeout(() => { if (S.committedRenderStart === from) S.busyMs = performance.now() - from }, 0) })
     }
     // 分批中位置滿 SCROLL_BATCH_STILL_MS 沒變就把看得到的補滿,不等停捲判定的 150ms。
     // 從下一個畫面更新才開始比:同一個畫面更新裡 rAF 排在捲動事件之後,位置一定跟剛提交的一樣。
@@ -3803,7 +3816,7 @@ function DataTableInner<TData extends RowData>(
     if (S.scrollCommit || renderedAtNewOffset) syncHoverUnderPointer()
     S.full = S.fullNow
   })
-  React.useEffect(() => () => { const S = shellRef.current; if (S.batchRaf) cancelAnimationFrame(S.batchRaf); S.batchRaf = 0 }, [])
+  React.useEffect(() => () => { const S = shellRef.current; cancelAnimationFrame(S.batchRaf); S.batchRaf = 0 }, [])
 
   // **停捲 = 上一筆捲動處理完(含那一次重畫)之後,安靜滿 SCROLL_END_MS**(2026-12-22)。虛擬化器的計時器從「收到那一筆」起算,重畫佔住主執行緒超過 150ms 時
   // 計時器比下一筆捲動事件先到:還在快捲卻被判成停住,在同一個位置把兩側緩衝補滿(多畫 10 列、100ms 以上),下一刻才發現還在捲。
@@ -4042,6 +4055,7 @@ function DataTableInner<TData extends RowData>(
     // 整張表剛再出現的那一格:藏著時換了密度、寬度,列高這一刻才量到真的,虛擬化器自己重畫要到下一格 → 畫出來之前先畫好(一批列只畫一次)
     onChange: () => {
       const S = shellRef.current
+      placeGrownRows()
       if (!S.shown) return
       S.shown = false
       queueMicrotask(() => { S.shown = true; flushSync(bumpShellTick) })
@@ -4050,9 +4064,9 @@ function DataTableInner<TData extends RowData>(
     measureElement: (el, entry, instance) => {
       const size = measureElement(el, entry, instance)
       const index = instance.indexFromElement(el)
-      if (size > 0 || (instance.scrollElement?.clientWidth ?? 0) > 0) {
+      if (size > 0 || instance.scrollElement?.clientWidth) {
         // 這一次通知會把整張內容改高:比列淺的兩層先不看
-        if (entry && instance.measurementsCache[index]?.size !== size) { pauseContentRef.current?.(); rowHeightWatchRef.current?.pause() }
+        if (entry && instance.measurementsCache[index]?.size !== size) { pauseContentRef.current?.(); rowHeightWatchRef.current?.pause(); shellRef.current.resized = true }
         return size
       }
       return instance.itemSizeCache.get(instance.options.getItemKey(index)) ?? instance.options.estimateSize(index)
@@ -4807,7 +4821,7 @@ function DataTableInner<TData extends RowData>(
   // 三個輸入都不隨「留幾欄」改變(框寬是容器給的、欄寬是欄定義的),所以收斂只要一次重畫、不會來回跳。
   // 只有產品真的傳了左凍結欄才量(多數表格沒有,不多掛觀察者)。
   const [frameWidth, setFrameWidth] = useMeasuredState<number>(0)
-  const hasRequestedLeftPins = (pinnedLeftColumns?.length ?? 0) > 0
+  const hasRequestedLeftPins = !!pinnedLeftColumns?.length
   useLayoutEffect(() => {
     const el = tableRef.current
     if (!el || !hasRequestedLeftPins || typeof ResizeObserver === 'undefined') { setFrameWidth(0); return }
@@ -7109,7 +7123,7 @@ function DataTableInner<TData extends RowData>(
       return
     }
     const edge = e.shiftKey ? dom[0] : dom[dom.length - 1]
-    if (edge && edge !== document.activeElement) edge.focus({ preventScroll: true })
+    if (edge !== document.activeElement) edge?.focus({ preventScroll: true })
   }, [bodyTabOrder])
   const renderLaneBody = () => {
     const L = new Map<number, React.ReactNode>(), C = new Map<number, React.ReactNode>(), R = new Map<number, React.ReactNode>()
@@ -7123,20 +7137,20 @@ function DataTableInner<TData extends RowData>(
     const pitch = Math.max(1, Math.round(resolvedEstimate))
     const bands: { key: string; top: number; height: number | string }[] = []
     // 一段連續的列一塊:分批補列(BL-905)與捲出範圍還留著的編輯列會讓中間空一截,整條蓋到底會把那一截的骨架也蓋掉、變成全空
-    const mounted: { top: number; height: number | '100%' }[] = []
+    const mounted: { top: number; height: number | '100%'; rows: '' | [from: number, to: number] }[] = []
     // 目前看得到的那幾列底下再墊一塊不透明的板,自己一層:瀏覽器就跳過底下被擋住的骨架,每一張畫面少疊一層。
     // 只墊看得到的那幾列:它們的磚是畫好了才換上來的;之後才捲進來的列,磚還沒畫好時照樣看得到骨架
     let plate: { top: number; height: number } | undefined
-    if (useVirtual && rowVirtualItems.length > 0) {
+    if (useVirtual && rowVirtualItems[0]) {
       const total = virtualizer.getTotalSize()
-      rowVirtualItems.forEach((item, i) => {
+      rowVirtualItems.forEach((item) => {
         const seg = mounted[mounted.length - 1]
-        if (seg && rowVirtualItems[i - 1].index === item.index - 1) seg.height = item.start + item.size - seg.top
-        else mounted.push({ top: item.start, height: item.size })
+        if (seg?.rows[1] === item.index - 1) { seg.height = item.end - seg.top; (seg.rows as number[])[1] = item.index }
+        else mounted.push({ top: item.start, height: item.size, rows: [item.index, item.index] })
       })
       const seen = virtualizer.range, inSight = seen ? rowVirtualItems.filter((item) => item.index >= seen.startIndex && item.index <= seen.endIndex) : []
       const last = inSight[inSight.length - 1]
-      if (last && last.index - inSight[0].index === inSight.length - 1) plate = { top: inSight[0].start, height: last.start + last.size - inSight[0].start }
+      if (last && last.index - inSight[0].index === inSight.length - 1) plate = { top: inSight[0].start, height: last.end - inSight[0].start }
       bands.push({ key: 'under', top: agHeaderH, height: underSkeletonHeight(total, (virtualizer.scrollRect?.height ?? 0) - agHeaderH) })
       if (!('ScrollTimeline' in window)) bands.push({ key: 'all', top: 0, height: total })
     }
@@ -7145,7 +7159,7 @@ function DataTableInner<TData extends RowData>(
     // 短表留著瀏覽器的捲動錨定,所以骨架與底都標「不當基準」(overflow-anchor):被挑中的話,上方的列變高時畫面會跳
     const shortScrolls = !useVirtual && hasVOverflow && hasHeightConstraint && !isEmpty && !loadingBody
     if (shortScrolls) {
-      mounted.push({ top: 0, height: '100%' })
+      mounted.push({ top: 0, height: '100%', rows: '' })
       bands.push({ key: 'under', top: agHeaderH, height: scrollGeomRef.current.height })
       if (!('ScrollTimeline' in window)) bands.push({ key: 'all', top: 0, height: '100%' })
     }
@@ -7195,7 +7209,7 @@ function DataTableInner<TData extends RowData>(
         {/* 釘選欄的列那一層從最頂鋪到底:只包住掛著的列時,每換一批列起點就移,整層的磚重畫,左右兩區比中間慢一步、露出骨架。
             瀏覽器照畫得到的範圍決定那一層多大,所以左緣要有一條真的會畫、看不出來的線。中間那一層很寬,撐高反而讓捲動變慢,不加 */}
         {cols !== centerCols && mounted.length > 0 && <div key="span" aria-hidden="true" data-row-shell-span="" className="absolute inset-0" style={{ borderLeft: '1px solid color-mix(in srgb, var(--canvas) 1%, transparent)', pointerEvents: 'none' }} />}
-        {mounted.map((seg, i) => <div key={`cover-${i}`} aria-hidden="true" data-row-shell-cover="" className="dtMountedGround absolute isolate inset-x-px" style={{ ...seg, pointerEvents: 'none', overflowAnchor: 'none' }} />)}
+        {mounted.map(({ rows: span, ...seg }, i) => <div key={`cover-${i}`} aria-hidden="true" data-row-shell-cover={span} className="dtMountedGround absolute isolate inset-x-px" style={{ ...seg, pointerEvents: 'none', overflowAnchor: 'none' }} />)}
         {[...out.values()]}
       </>
     )
@@ -8079,7 +8093,7 @@ function DataTableInner<TData extends RowData>(
     const activeId = args.active?.id != null ? String(args.active.id) : null
     if (!activeId) {
       const pointer = pointerWithin(args)
-      return pointer.length > 0 ? pointer : rectIntersection(args)
+      return pointer.length ? pointer : rectIntersection(args)
     }
     const activeParent = parentMap.get(activeId)
     const cursor = args.pointerCoordinates
