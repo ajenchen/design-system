@@ -128,7 +128,7 @@ function sourceCatalog(root) {
 }
 
 // 字表型別印出來的簽名(scripts/lib/i18n-catalog.mjs printType)的極小剖析器:
-//   型別 := 原子 (' | ' 原子)*;原子 := string | number | boolean | undefined | null | true | false | '字面值' | 數字 | { 名?: 型別; … } | (參數) => string
+//   型別 := 陣列 (' | ' 陣列)*;陣列 := (原子 | '(' 型別 ')') '[]'*;原子 := string | number | boolean | undefined | null | true | false | '字面值' | 數字 | { 名?: 型別; … } | (參數) => string
 function parseSignature(text) {
   let i = 0
   const peek = (s) => text.startsWith(s, i)
@@ -160,7 +160,14 @@ function parseSignature(text) {
     if (word === 'true' || word === 'false') return { kind: 'lit', value: word === 'true' }
     throw new InstrumentError(`簽名剖析失敗(不認得「${word}」):${text}`)
   }
-  const union = () => { const parts = [atom()]; while (peek(' | ')) { i += 3; parts.push(atom()) } return parts.length === 1 ? parts[0] : { kind: 'union', parts } }
+  // 括號開頭有兩種:函式 `(a: …) => …`、括起來的聯集 `('a' | 'b')[]`;看括號後面是不是「名稱:」或空參數
+  const arrayOf = () => {
+    let t
+    if (peek('(') && !/^\((?:\)|[A-Za-z_$][\w$]*\??: )/.test(text.slice(i))) { eat('('); t = union(); eat(')') } else t = atom()
+    while (peek('[]')) { i += 2; t = { kind: 'array', element: t } }
+    return t
+  }
+  const union = () => { const parts = [arrayOf()]; while (peek(' | ')) { i += 3; parts.push(arrayOf()) } return parts.length === 1 ? parts[0] : { kind: 'union', parts } }
   const t = atom()
   if (t.kind !== 'fn') throw new InstrumentError(`不是函式簽名:${text}`)
   return t.params
@@ -176,6 +183,7 @@ function samples(type) {
     case 'null': return [null]
     case 'lit': return [type.value]
     case 'union': return [...new Set(type.parts.flatMap(samples))]
+    case 'array': { const v = samples(type.element); return [[v[0]], [v[0], v.at(-1)]] }
     case 'object': {
       const base = Object.fromEntries(type.props.map((p) => [p.name, samples(p.type)[0]]))
       const out = [base]

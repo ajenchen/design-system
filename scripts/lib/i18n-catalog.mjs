@@ -85,7 +85,7 @@ export function shippedFiles(program, dsRoot = DS_ROOT) {
 }
 
 // ── 型別印成原始碼字串(給產生的型別檔用)──────────────────────────────────────────
-// 參數型別只准是基本型別 / 字面值聯集 / 由它們組成的匿名物件 —— 有名字的型別要 import 才印得出來,產生的型別檔不 import 元件,
+// 參數型別只准是基本型別 / 字面值聯集 / 由它們組成的匿名物件與陣列 —— 有名字的型別要 import 才印得出來,產生的型別檔不 import 元件,
 // 所以遇到印不出來的型別直接報錯(在元件那邊把參數型別寫開),不默默印成 any。
 function printType(checker, type, where, depth = 0) {
   const flags = type.flags
@@ -104,6 +104,12 @@ function printType(checker, type, where, depth = 0) {
     if (set.has('true') && set.has('false')) { set.delete('true'); set.delete('false'); set.add('boolean') }
     return [...set].join(' | ')
   }
+  // 陣列(`string[]`,例:「…」裡套用中的那幾項,怎麼串起來各語系不同,所以交給字表):元素照同一套印,聯集與函式加括號
+  if (checker.isArrayType(type)) {
+    const of = checker.getTypeArguments(type)[0]
+    const element = printType(checker, of, where, depth + 1)
+    return (of.isUnion() && element.includes(' | ')) || of.getCallSignatures().length ? `(${element})[]` : `${element}[]`
+  }
   const sigs = type.getCallSignatures()
   if (sigs.length === 1) return printSignature(checker, sigs[0], where, depth)
   if (flags & ts.TypeFlags.Object && depth < 3) {
@@ -120,7 +126,7 @@ function printType(checker, type, where, depth = 0) {
       }).join('; ')} }`
     }
   }
-  throw new Error(`印不出型別「${checker.typeToString(type)}」—— 字表的函式參數只准用基本型別 / 字面值聯集 / 由它們組成的物件(在元件那邊把參數型別寫開)`)
+  throw new Error(`印不出型別「${checker.typeToString(type)}」—— 字表的函式參數只准用基本型別 / 字面值聯集 / 由它們組成的物件與陣列(在元件那邊把參數型別寫開)`)
 }
 
 function printSignature(checker, sig, where, depth) {

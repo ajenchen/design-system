@@ -327,7 +327,7 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 - **這裡跟別家不同**,照實寫:Carbon「One modal should never trigger another modal.」(<https://carbondesignsystem.com/patterns/dialog-pattern/>)、Atlassian「Don't use dialogs to trigger other dialogs, as this is inaccessible and confusing.」(<https://atlassian.design/components/modal-dialog/usage>)都建議不要疊。
 - **建議:好幾步的流程在同一個對話框裡換步驟**,不要一步開一層 —— 使用者會看不出自己在第幾步。這講的是流程怎麼排,不是層數限制。
 - 每一層照「寬度檔位」選自己的寬,不因為疊著就換檔(確認框照樣 `sm`)【AI 推導】。
-- **DS 保證**(每一層都一樣,產品不用寫):Esc 與點外面只關最上面那一層;關掉後焦點回到下一層裡打開它的那一顆;每一層各有自己的遮罩,底下的層變暗、點不到、讀屏也讀不到(並存疊並存也一樣【AI 推導 2026-12-28】:壓在常駐區上面的部分也一起暗,疊幾個都只暗一次,只有常駐區留著,見「並存」);整頁直到最後一層關掉才恢復捲動。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` 疊三層走一遍;並存疊並存是 O-stack-*。
+- **DS 保證**(每一層都一樣,產品不用寫):Esc 與點外面只關最上面那一層;關掉後焦點回到下一層裡打開它的那一顆;每一層各有自己的遮罩,底下的層變暗、點不到、讀屏也讀不到(並存疊並存也一樣【AI 推導 2026-12-28】:它的畫面蓋住常駐區的部分也一起暗,疊幾個都只暗一次,只有常駐區留著,見「並存」);整頁直到最後一層關掉才恢復捲動。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` 疊三層走一遍;並存疊並存是 O-stack-*。
 
 ---
 
