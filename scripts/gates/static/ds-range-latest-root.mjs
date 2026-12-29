@@ -91,7 +91,8 @@ export const RANGE_LATEST_LANE = [
   { gate: 'data-table-click-outside-invariant.mjs', args: [], strict: true, shards: 3 },
   { gate: 'bulk-action-bar-overflow-invariant.mjs', args: [], strict: true },
   { gate: 'data-table-panel-reset-clear-invariant.mjs', args: [], strict: true },
-  { gate: 'escape-and-focus-contract-invariant.mjs', args: [], strict: true },
+  // 2026-12-28 CI:平常那一趟 572 秒、使用端開發模式那一趟跑滿 600 秒被砍;列一直在加,分兩份才有餘裕
+  { gate: 'escape-and-focus-contract-invariant.mjs', args: [], strict: true, shards: 2 },
   { gate: 'form-validation-contract-invariant.mjs', args: [], strict: true },
   { gate: 'datepicker-range-active-underline-invariant.mjs', args: [], strict: CSS_ONLY },
   { gate: 'date-segment-format-invariant.mjs', args: [], strict: SERVER_RENDER },

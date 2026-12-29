@@ -571,6 +571,7 @@ import {
   shardFromArgs,
 } from '../../lib/ds-source-harness.mjs'
 import { MUTANTS } from '../../lib/escape-and-focus-mutants.mjs'
+import { spreadBySeconds } from '../../lib/spread-by-seconds.mjs'
 
 /** T-truncated-link 的那一段字(harness 裡的 LONG_LINK 同一句) */
 const LONG_LINK_TEXT = '二〇二六年第三季供應商對帳明細與差異說明'
@@ -592,6 +593,7 @@ const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.
  * 各片各自驗「每個突變剛好紅它的 expectRed」;覆蓋率改成靜態驗 —— 每一條契約列都必須出現在某個突變的 expectRed(各片都證明了自己的突變
  * 剛好紅 expectRed,所有片合起來 = 動態覆蓋;靜態覆蓋只在第 0 片驗)。
  * 基準 = 一趟完整判定,只在第 0 片跑(2026-11-26:每片都跑 = 同一趟判定一次 CI 跑 n 次);其他片的每個突變那一趟量它與鄰居突變該紅的列加固定抽樣列(見下方 rowsFor)、紅的列必須剛好等於 expectRed,所以現行原始碼哪一列退步,那幾片照樣紅,第 0 片的基準另印判定那一行。CI 不另跑判定(2026-11-26 拿掉 verify-browser-overlay 那一趟:它與這裡的基準是同一個 runVariant、同一個分頁設定)。
+ * 不帶 --selftest 時:判定那一趟只量第 k 份的列(verdictShard)。
  * 不給 = 一片跑全部(本機 `npm run test:escape-and-focus-contract`、meta-test)。
  */
 const SHARD = shardFromArgs()
@@ -4029,6 +4031,17 @@ const shardOf = (n) => {
     picked.set(m, lightest.k)
   }
   return picked
+}
+/**
+ * 判定那一趟分成幾份(範圍內最新依賴那條 lane 有每支上限):一段整段在同一份,照秒數平均分 → 這一份要量的列。
+ * 各份合起來要剛好是全部的列、每一列只在一份裡,不是就不跑。片數由 ds-range-latest-root.mjs 的 `shards` 展開、每一份都要跑到也在那裡驗。
+ */
+const verdictShard = ({ k, n }) => {
+  const placed = spreadBySeconds(PARTS, (part) => PART_SECS[part[0]] ?? 4, new Array(n).fill(0))
+  const shares = Array.from({ length: n }, (_, i) => new Set(PARTS.filter((part) => placed.get(part) === i).flat()))
+  const all = new Set(PARTS.flat())
+  if (shares.some((share) => !share.size) || shares.reduce((sum, share) => sum + share.size, 0) !== all.size) throw new InstrumentError(`判定切 ${n} 份時有列漏掉、重複,或有一份是空的`)
+  return shares[k]
 }
 /**
  * 久的先跑(`run` 已照秒數排好);最久的那幾個要不要由全部 lane 分著走 —— 0 到 3 個,挑估起來最快的。
@@ -9349,14 +9362,16 @@ try {
     return pages
   }
   if (!SELFTEST) {
-    const result = await runWhole(await openLanes(LANES), `原始碼 = ${rootLabel}`)
+    const mine = SHARD && verdictShard(SHARD)
+    if (mine) console.log(`· 第 ${SHARD.k}/${SHARD.n} 份:${mine.size} 列,其餘在別份`)
+    const result = await runWhole(await openLanes(LANES), `原始碼 = ${rootLabel}`, undefined, null, mine)
     report(result)
     const red = redIds(result.checks)
     if (red.length) {
       console.log(verdictRedLine(red))
       process.exitCode = 1
     } else {
-      console.log(`\n✓ escape-and-focus 契約:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
+      console.log(`\n✓ escape-and-focus 契約${mine ? `(第 ${SHARD.k}/${SHARD.n} 份)` : ''}:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
     }
   } else {
     const problems = []
