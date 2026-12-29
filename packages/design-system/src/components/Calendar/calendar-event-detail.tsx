@@ -25,7 +25,7 @@ import { endChangePatch, parseEventDate, startChangePatch } from './calendar-lay
  *   結束的日曆把開始日之前畫成不可選 disabledDate), Select(類別:display="tag" + clearable)]
  * - 寬:344(PopoverContent width = ./calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX,popover.spec.md「寬度」的數字固定寬;calendar.spec.md「事件詳情浮層」寬【DT-WIDTH-344(定)】)
  * - tokens: --layout-space-loose(標題 → 第一欄、最後一欄 → 底)/ --font-body-lg-size(標題列按鈕佔位 = 16px 標題那一行)
- *   —— 都是事件詳情的客製(calendar.spec.md「事件詳情浮層」外殼 / 標題列 / 內距,2026-11-27 user 定;Popover / overlay-surface 通則不動);
+ *   —— 都是事件詳情的客製(calendar.spec.md「事件詳情浮層」外殼 / 標題列,2026-11-27 起,底 = loose 2026-12-29 起;原話住決策總帳 DT-CUSTOM(定);Popover / overlay-surface 通則不動);
  *   其餘(左右內距、最上面)照 Popover、欄與欄照 FieldGroup:版面間距鎖標準,兩種密度同值
  * - 資料: ./calendar-layout.ts(detailRangeOf / startChangePatch / endChangePatch / toggleAllDayPatch:開始 / 結束兩欄的值、改了一端另一端怎麼跟、
  *   全天 end 不含 ↔ 結束欄的日期含、全天切換)

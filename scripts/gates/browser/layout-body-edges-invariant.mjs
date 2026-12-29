@@ -2242,7 +2242,7 @@ async function selftestBrowser(browser, server, ex) {
     }
     // ι(2026-11-26):就地編輯的框算一個欄位(Calendar 事件詳情,最後一欄是就地編輯的類別 Tag;play 打開)→ 量框外框、底 = loose、綠;
     // 對照組拿掉 InlineEdit 根的 data-field-reading(= 不認得框)→ 量到框裡的 Tag / 字、紅。
-    // 2026-11-27 起事件詳情客製(calendar.spec.md「事件詳情浮層」):標題列無底線、標題 → 第一欄 = 底 = loose,照 hug「底 = 頂」。
+    // 事件詳情客製(calendar.spec.md「事件詳情浮層」):標題列無底線(2026-11-27 起);標題 → 第一欄 = 底 = loose(2026-12-29 起),照 hug「底 = 頂」。
     for (const density of DENSITIES) {
       const pick = (got) => got.rows.filter((r) => /data-slot=surface-body/.test(r.containerDesc ?? '') && (r.headerText ?? '') === INLINE_FRAME_HEADER)
       const now = pick(await measureStory(page, server.origin, server.notFound, INLINE_FRAME_STORY, density, { exSel, triggers: false, explore: false }))
