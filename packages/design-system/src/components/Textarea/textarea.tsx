@@ -222,9 +222,8 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > Field 的 view / readonly / disabled > readOnly > 'edit';Field 的 edit 不蓋 readOnly,BL-364)
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
     const isEditable = resolvedMode === 'edit'
-    const isView = resolvedMode === 'view'
     // 值、錯誤、字數計數與超過上限、輸入元素要掛的屬性:跟 Input 同一份(Field/text-control.tsx)
-    const { inputId, displayValue, displayOnly, emptyDisplay, error, ariaDescribedBy, text, before, after, withStandaloneLines } = useTextControl({
+    const { inputId, displayValue, displayOnly, shell, emptyDisplay, error, ariaDescribedBy, text, before, after, withStandaloneLines } = useTextControl({
       ref, mode: resolvedMode, variant, error: errorProp, id: idProp, value, defaultValue: defaultValue ?? '', maxLength, showCount, allowOverLimit, showPlaceholderWhenDisabled,
       describedBy: ariaDescribedByProp, errorMessageId: ariaErrorMessageProp, onBlur: onBlurProp, props,
     })
@@ -236,17 +235,15 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const autoSize = fill ? false : autoSizeProp
 
     if (displayOnly) {
-      const spanMode = isView ? 'view' : 'readonly'
       // 前置節點(@internal startContent):一列 = 節點 + 字,字換行在節點右邊;截斷行數(className)改套在字那一層
       const lead = startContent != null && startContent !== false
       const shown = displayValue ?? emptyDisplay
       return (
         <div
-          id={inputId}
-          data-field-mode={spanMode}
           aria-describedby={ariaDescribedBy}
+          {...shell}
           className={cn(
-            textareaVariants({ mode: spanMode, variant: variant, size }),
+            textareaVariants({ mode: resolvedMode, variant: variant, size }),
             lead ? 'flex items-start gap-2' : 'whitespace-pre-wrap break-words',
             displayValue == null && fieldEmptyColorClass(resolvedMode),
             !lead && className,
@@ -258,7 +255,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
               <span className={cn('min-w-0 flex-1 whitespace-pre-wrap break-words', className)}>{shown}</span>
             </>
           ) : shown}
-          {!isView && <ReadonlyFormValue mode="readonly" disabled={!!disabled} name={props.name} form={props.form} value="" />}
+          <ReadonlyFormValue mode={resolvedMode} disabled={!!disabled} name={props.name} form={props.form} value="" />
         </div>
       )
     }

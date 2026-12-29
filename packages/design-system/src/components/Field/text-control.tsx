@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useFormReset } from '@/design-system/hooks/use-form-reset'
-import { disabledPlaceholder, useFieldContext, useFieldControlIdentity, useFieldEmptyDisplay, useResolvedFieldInvalid } from './field-context'
+import { disabledPlaceholder, useHeldStop, useFieldContext, useFieldControlIdentity, useFieldEmptyDisplay, useResolvedFieldInvalid } from './field-context'
 import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from './field-count'
 import { FieldError } from './field'
 import type { FieldMode, FieldVariantInternal } from './field-types'
@@ -50,7 +50,7 @@ export function useTextControl<E extends TextElement>({
   const fieldInvalid = useResolvedFieldInvalid(ownError)
   const disabled = mode === 'disabled'
   // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
-  const { id: inputId, inputLabelledBy } = useFieldControlIdentity({ id, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] })
+  const { id: inputId, labelledBy, inputLabelledBy } = useFieldControlIdentity({ id, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] })
 
   // ── view mode(+ readonly 空值)純展示,不渲染原生輸入元素 ──
   // 2026-07-08 user 拍板:readonly 空值也走純展示顯 '-'(readonly **有值** 仍走原生輸入元素 readOnly,
@@ -62,10 +62,11 @@ export function useTextControl<E extends TextElement>({
   // controlled(傳 value)時 useControllable 純 passthrough。consumer onChange 不接進 hook(保留 native event signature),在下方另行轉發。
   const [resolved, setResolved, putBack] = useControllable<TextValue>({ value, defaultValue })
   const displayValue = resolved != null && resolved !== '' ? String(resolved) : null
-  const displayOnly = mode === 'view' || (mode === 'readonly' && displayValue == null)
-
   // innerRef 供 useFormReset 問它在哪張表單,同時轉發 forwardRef ref
   const innerRef = React.useRef<E>(null)
+  const emptyReadonly = mode === 'readonly' && displayValue == null, held = useHeldStop(innerRef, emptyReadonly, props['aria-label'], labelledBy)
+  const displayOnly = mode === 'view' || emptyReadonly
+
   useFormReset(innerRef, value !== undefined ? null : () => { putBack(defaultValue) }, displayOnly)
   const setRef = useComposedRefs<E>(innerRef, ref)
 
@@ -98,6 +99,8 @@ export function useTextControl<E extends TextElement>({
 
   return {
     inputId, displayValue, displayOnly, emptyDisplay, innerRef,
+    /** 純顯示的那個外框掛這個:唯讀停著焦點時值被清空,由它接著 */
+    shell: { ref: innerRef as React.RefObject<never>, id: inputId, 'data-field-mode': mode, ...held },
     /** 停用又沒有值時改畫的提示字;不改畫、或有值 = undefined */
     hint: displayValue == null ? hint : undefined, error, ariaDescribedBy,
     text: String(resolved ?? ''),

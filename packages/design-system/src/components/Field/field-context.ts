@@ -514,6 +514,25 @@ export function fieldEmptyColorClass(resolvedMode: FieldMode): string {
   return resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-foreground'
 }
 
+/**
+ * 唯讀的欄位沒有值時裡面沒有停點。焦點還停在裡面、值就被清空時,停點留到焦點離開為止,不然焦點掉到 body、鍵盤要從頁首再來
+ * (field-controls.spec.md「Focus 行為」)。`ref` = 原本的停點,或裝著它的外框;值清空後指到畫「-」的那個外框,由它接著;回傳的屬性掛在那個外框上。
+ */
+export function useHeldStop(ref: React.RefObject<HTMLElement>, canHold: boolean, label?: string, labelledBy?: string) {
+  const [held, setHeld] = React.useState(false)
+  // 要在舊的停點還在畫面上時看,所以在 render 裡讀;畫完再看它已經不在了
+  if (canHold && !held && ref.current?.contains(document.activeElement)) setHeld(true)
+  useLayoutEffect(() => {
+    const stop = held && ref.current
+    if (stop) {
+      // 切到別的視窗也會收到 blur,那時焦點其實還在
+      stop.onblur = () => setHeld(document.activeElement === stop)
+      stop.focus({ preventScroll: true })
+    }
+  }, [held, canHold, ref]) // 值填回來時外框可能換成原生輸入元素,焦點跟過去
+  return held && { tabIndex: 0, role: 'textbox', 'aria-readonly': true, 'aria-label': label, 'aria-labelledby': labelledBy }
+}
+
 /** 停用欄位裡的標籤(Select 單選、Combobox 多選同一份):底色與字色都換成停用的,不留選項自己的顏色(color.spec.md「兩種 disabled 策略」) */
 export const FIELD_DISABLED_TAG_CLASS = 'bg-disabled text-fg-disabled'
 

@@ -12,7 +12,7 @@ import type { VariantProps } from 'class-variance-authority'
 import { cn, lineClampClass } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
 import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, fieldDisplayTextClass, FIELD_TEXT_ENTRY_CURSOR, focusFieldInputFromChrome, nakedCellRowModeAlign, nakedCellViewBorderY } from '@/design-system/components/Field/field-wrapper'
-import { disabledPlaceholder, useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { disabledPlaceholder, useHeldStop, useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { ItemInlineAction, ItemPrefix, ItemSuffix, type ItemSuffixHoverGroup } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { Button } from '@/design-system/components/Button/button'
@@ -364,7 +364,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
     const emptyDisplay = useFieldEmptyDisplay(), whenDisabled = disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, placeholder)
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
-    const { id: controlId, inputLabelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
+    const { id: controlId, labelledBy, inputLabelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
     const isEditable = resolvedMode === 'edit'
     // 值的前綴圖示:尺寸 = 這個欄位的圖示尺寸(ICON_SIZE:sm / md 16、lg 20,同 Select 欄位上的值圖示)
     const valueIcon: LinkValueIcon | undefined = icon ? { Icon: icon, size: ICON_SIZE[size] } : undefined
@@ -397,6 +397,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // 有框的連結(編輯、唯讀):全名由外框出;鍵盤停在連結上也出,停在鉛筆上由鉛筆自己出。檢視沒有框,由連結自己出
     const linkTip = useRenderedValueTip<HTMLSpanElement>((isEditable || resolvedMode === 'readonly') && value && isLinkable(value) ? linkDisplayText(value, label) : null)
     const linkFrame = { ref: linkTip.frame, ...linkTip.frameProps({ onFocus: (e: React.FocusEvent<HTMLElement>) => { if (!pencilRef.current?.contains(e.target)) markFocusWithin(e) } }) }
+    // 唯讀的停點是連結,值清空時它就不在了 → 由外框接著
+    const held = useHeldStop(linkTip.frame, resolvedMode === 'readonly' && !value, props['aria-label'], labelledBy)
     // 草稿跟外部值同步、鍵盤結算後焦點去哪(use-link-draft-sync.ts)
     const hasValidValue = !!value && toWebUrl(value) != null
     const { returnFocusRef, baseRef } = useLinkDraftSync({ value, valueIsLink: hasValidValue, isEditable, editing, setEditing, setTyping, setLocalValue, localError, setLocalError, inputRef, pencilRef })
@@ -618,6 +620,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           // 2026-09-29 a11y(待辦總帳 OE21):disabled 的純展示殼明告 inactive(對齊 FieldLabel 2026-06-10 同修),
           // 否則 axe 把灰化連結文字當一般文字誤報 color-contrast(modes / 色彩對照 / 尺寸對照三則 story)
           aria-disabled={resolvedMode === 'disabled' || undefined}
+          {...held}
         >
           <span {...linkTip.slot} className={cn('flex-1', LINK_HOST_CLASS)}>
             {content}

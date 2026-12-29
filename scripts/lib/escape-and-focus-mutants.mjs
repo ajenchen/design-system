@@ -1519,11 +1519,18 @@ export const MUTANTS = [
     apply: (src) => replaceOnce(src, /<div ref=\{rendered\.frame\} /, "<div key={value ? 'value' : 'empty'} ref={rendered.frame} "),
   },
   {
+    id: 'held-stop-dropped',
+    what: '唯讀的輸入、多行輸入、連結、選人停著焦點時值被清空,停點沒有留著:焦點掉到 body',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['F-locked-value-swap'],
+    apply: (src) => replaceOnce(src, /if \(canHold && !held && /, 'if (!canHold && held && '),
+  },
+  {
     id: 'hint-input-not-measured',
     what: 'Input 只量值、不量停用時改畫的提示字:放不下時滑過沒有全文(修前)',
     file: 'components/Input/input.tsx',
     expectRed: ['T-hint-full'],
-    apply: (src) => replaceOnce(src, /const lockedText = hint \?\? /, 'const lockedText = '),
+    apply: (src) => replaceOnce(src, /const lockedText = isEditable \? null : hint \?\? /, 'const lockedText = isEditable ? null : '),
   },
   {
     id: 'open-keeps-tip',

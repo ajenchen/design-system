@@ -100,16 +100,16 @@ export interface InputProps
 
 /**
  * 唯讀、停用的值放不下時滑過看全文:字在原生輸入框裡,量的是輸入框自己;觸發點是外框,滑到內距、圖示上也出。
- * `hint` = 停用時畫的是提示字(`showPlaceholderWhenDisabled`):輸入框的 `scrollWidth` 不算提示字,另外排一份看不見的字比寬
+ * `text` = null:現在不出(編輯中、沒有值、密碼)。`hint` = 停用時畫的是提示字(`showPlaceholderWhenDisabled`):輸入框的 `scrollWidth` 不算提示字,另外排一份看不見的字比寬
  */
-const LockedValueTip = ({ locked, hint, text, input, frame, handlers }: { locked: boolean; hint: boolean; text: string | null; input: React.RefObject<HTMLElement>; frame: React.RefObject<HTMLElement>; handlers: React.MutableRefObject<TipHandlers> }) => {
+const LockedValueTip = ({ hint, text, input, frame, handlers }: { hint: boolean; text: string | null; input: React.RefObject<HTMLElement>; frame: React.RefObject<HTMLElement>; handlers: React.MutableRefObject<TipHandlers> }) => {
   const hintRef = React.useRef<HTMLElement>(null)
-  const { ref, isTruncated } = useTruncated<HTMLElement>({ measure: (el) => locked && (hintRef.current ?? el).scrollWidth > el.clientWidth, deps: [locked && text] })
+  const { ref, isTruncated } = useTruncated<HTMLElement>({ measure: (el) => !!text && (hintRef.current ?? el).scrollWidth > el.clientWidth, deps: [text] })
   useLayoutEffect(() => { ref.current = input.current }) // `useTruncated` 在這之後才讀
   return (
     <>
       {hint && <span ref={hintRef} aria-hidden className="absolute size-0 overflow-hidden invisible whitespace-pre">{text}</span>}
-      <ValueTip open={locked && isTruncated} text={text} anchor={frame} handlers={handlers} />
+      <ValueTip open={isTruncated} text={text} anchor={frame} handlers={handlers} />
     </>
   )
 }
@@ -158,7 +158,6 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     // loading 期間 input 保持可編輯,只用 aria-busy + endAction Spinner,不動 mode。
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
     const isEditable = resolvedMode === 'edit'
-    const isView = resolvedMode === 'view'
     // 2026-05-18 改 import ICON_SIZE SSOT(per user『做完』approval,消除 M17 違反 7+ 重複 ternary)
   const iconSize = ICON_SIZE[size as 'sm' | 'md' | 'lg']
     const iconColor = resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted'
@@ -176,7 +175,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     ) : null
 
     // 值、錯誤、字數計數與超過上限、輸入元素要掛的屬性:跟 Textarea 同一份(Field/text-control.tsx)
-    const { inputId, displayValue, displayOnly, emptyDisplay, hint, innerRef, error: resolvedError, before, after, withStandaloneLines } = useTextControl({
+    const { displayValue, displayOnly, shell, emptyDisplay, hint, innerRef, error: resolvedError, before, after, withStandaloneLines } = useTextControl({
       ref, mode: resolvedMode, variant, error, id: idProp, value, defaultValue: defaultValue ?? '', maxLength, showCount, allowOverLimit, showPlaceholderWhenDisabled,
       describedBy: ariaDescribedByProp, errorMessageId: ariaErrorMessageProp, onBlur: onBlurProp, props,
     })
@@ -185,38 +184,31 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     // 密碼不出提示、純顯示也不畫明文(input.spec.md「密碼不外露」)
     const isMasked = props.type === 'password'
     // 停用時改畫的提示字(`showPlaceholderWhenDisabled`)放不下也一樣出全文
-    const lockedText = hint ?? (isMasked ? null : displayValue)
-    const isLockedValue = !isEditable && lockedText != null
+    const lockedText = isEditable ? null : hint ?? (isMasked ? null : displayValue)
     // 唯讀過才掛(編輯中的輸入框用不到),之後一直留著
-    const [everLocked, setEverLocked] = React.useState(isLockedValue)
-    if (isLockedValue && !everLocked) setEverLocked(true)
+    const [everLocked, setEverLocked] = React.useState(!!lockedText)
+    if (lockedText && !everLocked) setEverLocked(true)
     const tipHandlers = React.useRef<TipHandlers>({}), frameRef = React.useRef<HTMLDivElement>(null)
     const [everEnds, setEverEnds] = React.useState(!!endAction)
     if (endAction && !everEnds) setEverEnds(true)
 
     const sized = fieldWidthStyle(width)
     if (displayOnly) {
-      const spanMode = isView ? 'view' : 'readonly'
       return (
         <div
           className={cn(
             // hug:外框縮到內容寬,最多跟容器一樣寬(inline-flex w-auto max-w-full);數字走 fixed + 行內寬
-            fieldWrapperStyles({ mode: spanMode, variant: variant, size, width: hug ? undefined : fieldWidthVariant(width) }),
+            fieldWrapperStyles({ mode: resolvedMode, variant: variant, size, width: hug ? undefined : fieldWidthVariant(width) }),
             hug && 'inline-flex w-auto max-w-full',
             className,
           )}
           style={sized}
-          id={inputId}
-          data-field-mode={spanMode}
+          {...shell}
         >
           {startSlot}
           <span
             className={cn(
               bareInputStyles,
-              // B1 fix(2026-05-05):view mode 單行 ellipsis 截斷
-              //   (single-line value 過長 → ellipsis。Textarea view 走 wrap path,
-              //   不在此處;Input view 永遠 single-line。)
-              'min-w-0',
               displayValue == null && fieldEmptyColorClass(resolvedMode),
             )}
           >
@@ -226,7 +218,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               ? emptyDisplay
               : <TruncatedText>{isMasked ? '••••••••' : displayValue}</TruncatedText>}
           </span>
-          {!isView && <ReadonlyFormValue mode="readonly" disabled={disabled} name={props.name} form={props.form} value="" />}
+          <ReadonlyFormValue mode={resolvedMode} disabled={disabled} name={props.name} form={props.form} value="" />
         </div>
       )
     }
@@ -268,7 +260,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         />
         {/* 見上方 LockedValueTip:滑過的觸發點是外框,焦點的是輸入框(Field/field-value-tip.tsx)。
             讀屏已念出整個值,提示不另外掛成描述(tooltip.tsx compareWithTriggerName) */}
-        {everLocked && <LockedValueTip locked={isLockedValue} hint={!!hint} text={lockedText} input={innerRef} frame={frameRef} handlers={tipHandlers} />}
+        {everLocked && <LockedValueTip hint={!!hint} text={lockedText} input={innerRef} frame={frameRef} handlers={tipHandlers} />}
         {loading ? (
           <ProgressRing sizePx={iconSize} className="shrink-0" />
         ) : endSlot && isEditable ? (
