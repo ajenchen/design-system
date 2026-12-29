@@ -144,10 +144,12 @@ interface HoverCardContentProps extends Omit<React.ComponentPropsWithoutRef<type
   maxHeight?: number | string
 }
 
+type HoverCardPlacementProps = 'side' | 'align' | 'sideOffset' | 'avoidCollisions' | 'collisionPadding' | 'hideWhenDetached'
+
 const MountedHoverCardContent = React.forwardRef<
   React.ElementRef<typeof HoverCardPrimitive.Content>,
-  HoverCardContentProps
->(({ className, style, maxHeight, side = OVERLAY_PREFERRED_PLACEMENT.hoverCard.side, align = OVERLAY_PREFERRED_PLACEMENT.hoverCard.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onPointerEnter, onPointerLeave, children, ...props }, ref) => {
+  HoverCardContentProps & Required<Pick<HoverCardContentProps, HoverCardPlacementProps>>
+>(({ className, style, maxHeight, side, align, sideOffset, avoidCollisions, collisionPadding, hideWhenDetached, onPointerEnter, onPointerLeave, children, ...props }, ref) => {
   // 登記進浮層疊(lib/overlay-nesting.ts):卡片是從觸發點開出來的一層 —— 觸發點住在另一層浮層裡時(清單旁的詳情裡的頭像),點卡片不關那一層
   const anchorRegistry = useOverlayAnchorRegistry("hover-card")
   const layerRef = useOverlayLayer<React.ElementRef<typeof HoverCardPrimitive.Content>>(() => regionSourceNode(anchorRegistry), ref)
@@ -240,7 +242,12 @@ MountedHoverCardContent.displayName = 'MountedHoverCardContent'
 const HoverCardContent = React.forwardRef<
   React.ElementRef<typeof HoverCardPrimitive.Content>,
   HoverCardContentProps
->((props, ref) => (React.useContext(HoverCardOpenedContext) || props.forceMount ? <MountedHoverCardContent {...props} ref={ref} /> : null))
+>(({ side = OVERLAY_PREFERRED_PLACEMENT.hoverCard.side, align = OVERLAY_PREFERRED_PLACEMENT.hoverCard.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, ...props }, ref) => (
+  // 預設寫在出口這一層:對外介面的檢查(public-surface)讀這裡
+  React.useContext(HoverCardOpenedContext) || props.forceMount
+    ? <MountedHoverCardContent {...props} side={side} align={align} sideOffset={sideOffset} avoidCollisions={avoidCollisions} collisionPadding={collisionPadding} hideWhenDetached={hideWhenDetached} ref={ref} />
+    : null
+))
 HoverCardContent.displayName = HoverCardPrimitive.Content.displayName
 
 /** 懸浮卡片內容給沒寫 size 的欄位控件與按鈕的預設尺寸 = overlay-chrome-sizing.spec.md「Size canonical」表 HoverCard 列(body sm / footer sm);同 popover.tsx POPOVER_REGION_SIZE 一套 */
