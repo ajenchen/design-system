@@ -666,7 +666,6 @@ export const LoadingWhileSwitchingMonth: Story = {
 // —— 直接量 Main 寬,不經過這裡的常數;兩種密度取較大的):
 // - 有左欄(`columns`):標準 683 放得下、682 帶 data-overflowing;寬鬆 763 放得下、762 帶 → 763(Menu 展開 240 時 = 視窗 1003)。
 // - 沒有左欄:單月 + 「新事件」的工具列 標準 346 / 寬鬆 382(381 帶);不畫「新事件」的(新增入口在頁首)標準 310 / 寬鬆 342 → 382。
-// 「窄視窗」那一則照舊 360(視窗固定 440,細列 48 → Main 392,標準密度放得下;寬鬆密度細列 64 → 376 < 382,見該則)。
 const CALENDAR_PAGE_MAIN_MIN_WIDTH = 382
 const CALENDAR_PAGE_WITH_SIDE_COLUMN_MAIN_MIN_WIDTH = 763
 // `headerActions` = 頁面標頭右邊的頁面操作(例:整個產品共用的「建立」;PageHeader `actions`)。
@@ -674,15 +673,14 @@ const CALENDAR_PAGE_WITH_SIDE_COLUMN_MAIN_MIN_WIDTH = 763
 // `columns` = 主區裡是「行事曆頁自己的左欄 + 行事曆」並排(貼邊):主區上方不給 tight,由各欄自己給 —— 左欄的分隔線是版面切分的線,
 // 要從頁首底線開始(action-bar.spec.md「分隔線幾何」:版面切分的 divider 兩側零 gap、貼齊版面);右邊行事曆照舊上 tight,
 // 左欄上方對齊工具列中線(calendar-parts.spec.md「導覽小月曆」頂部對齊)。2026-12-04 前左欄也在主區的 tight 裡,直線離頁首底線 12 / 16。
-// `mainMinWidth` = 只有「窄視窗」那一則覆寫(見上方 Main 最小寬)。
-function CalendarPage({ frameWidth, headerActions, flush = true, columns = false, mainMinWidth, children }: { frameWidth?: number; headerActions?: React.ReactNode; flush?: boolean; columns?: boolean; mainMinWidth?: number; children: (portalContainer: HTMLElement | null) => React.ReactNode }) {
+function CalendarPage({ frameWidth, headerActions, flush = true, columns = false, children }: { frameWidth?: number; headerActions?: React.ReactNode; flush?: boolean; columns?: boolean; children: (portalContainer: HTMLElement | null) => React.ReactNode }) {
   const [activeId, setActiveId] = React.useState<string>('calendar')
   const [canvas, setCanvas] = React.useState<HTMLDivElement | null>(null)
   const shell = (
     <SidebarProvider activeId={activeId} onActiveChange={setActiveId} style={frameWidth ? { minHeight: 'auto', height: '100%' } : undefined}>
       <AppShell
         layout="primary-sidebar"
-        mainMinWidth={mainMinWidth ?? (columns ? CALENDAR_PAGE_WITH_SIDE_COLUMN_MAIN_MIN_WIDTH : CALENDAR_PAGE_MAIN_MIN_WIDTH)}
+        mainMinWidth={columns ? CALENDAR_PAGE_WITH_SIDE_COLUMN_MAIN_MIN_WIDTH : CALENDAR_PAGE_MAIN_MIN_WIDTH}
         className={frameWidth ? 'h-full' : undefined}
         portalContainer={frameWidth ? canvas : undefined}
         sidebar={<AcmeSidebar />}
@@ -711,8 +709,8 @@ function CalendarPage({ frameWidth, headerActions, flush = true, columns = false
 }
 
 /**
- * 窄視窗(分割畫面)— 同一種行事曆頁,瀏覽器視窗拉窄到 440、跟別的視窗並排
- * 月曆照樣佔滿主區;欄寬不到 60,月曆只縮內容、不換版面。
+ * 窄視窗(分割畫面)— 同一種行事曆頁,瀏覽器視窗拉窄到桌機最窄的 500、跟別的視窗並排
+ * 月曆照樣佔滿主區;欄寬約 64,月曆只縮內容、不換版面。
  */
 // 只供量測(calendar-month-invariant.mjs 量窄欄):讀者在「行事曆頁:填滿主畫面或留外框」切換「視窗」
 export const NarrowWindow: Story = {
@@ -722,7 +720,7 @@ export const NarrowWindow: Story = {
     docs: {
       description: {
         story:
-          '分割畫面時，看月曆每欄還剩多少空間。欄寬不超過 134px 時，事件先省去開始時間；不超過 60px 時，星期也縮成一字，讀屏仍會報出完整日期和時間。',
+          '分割畫面時，看月曆每欄還剩多少空間。欄寬不超過 134px 時，事件先省去開始時間；再窄到放不下「7月1日」時，1 號只寫「1」。讀屏仍會報出完整日期和時間。',
       },
     },
   },
@@ -736,13 +734,10 @@ export const NarrowWindow: Story = {
       { id: 'n5', title: '上線前審查', start: `${thisMonth}-27T14:00`, end: `${thisMonth}-27T15:00`, color: 'red' },
       { id: 'n4', title: '改版上線', start: `${thisMonth}-28`, end: `${thisMonth}-29`, color: 'red', allDay: true },
     ]
-    // 視窗 440:細列 48 之後主區 392,月曆欄寬 = 392 ÷ 7 = 56 ≤ 60 → 窄(2026-11-28 實量 56.0);工具列的「2026年7月」仍放得下
-    // Main 最小寬照舊 360(Main 360 + 細列 48 ≤ 440,這個產品允許視窗窄到跟別的視窗並排、不出水平捲軸;app-shell.spec.md §8 消費者指引)。
-    // 標題下限 96(0.1.0-beta.160 BL-249 丁,user 2026-12-06 條件同意「確保此方式足夠通用且符合我們ds一致的設計語言就照你建議「丁」」):
-    // 只有月檢視(views 預設)→ 必須完整的最長標題 = zh-TW 月 89(calendar.spec.md「工具列」標題條實量)→ Tailwind 刻度 96。
-    // 一個行事曆一個值、不隨目前檢視切換:階梯只看工具列寬(同檔「窄寬」條)。預設 128 時寬鬆密度細列 64 → Main 376 比工具列收完的 382 窄 6、右邊被吃成 18。
+    // 視窗 500(桌機最窄):細列 48 / 64 之後主區 452 / 436,月曆欄寬 64.6 / 62.3 → 1 號只寫「1」、事件不寫時間;主區比 382 寬,工具列放得下、不出水平捲軸
+    // 標題下限 96:只有月檢視(calendar.spec.md「工具列」標題的下限;BL-249)
     return (
-      <CalendarPage frameWidth={440} mainMinWidth={360}>
+      <CalendarPage frameWidth={500}>
         {(portalContainer) => (
           <CalendarDemo flush defaultReferenceDate={now} today={now} events={events} locale={LOCALE} titleMinWidth={96} portalContainer={portalContainer} />
         )}
@@ -762,7 +757,7 @@ const shiftEvents: CalendarEvent[] = [
 /**
  * 排班頁的主畫面只放這一個月曆:貼邊擺法(`flush`;貼邊一定不畫外框,calendar.spec.md「外殼」【FRAME-FLUSH(定)】)——
  * 格子區左右下貼齊主畫面的邊,容器的邊就是捲動範圍的邊,外面再一圈框是多的。
- * 窄視窗 = 同一頁在分割畫面(寬度與標題下限的理由見 NarrowWindow);新增入口在頁首 = 工具列不畫「新事件」(`hideCreate`【維持 U1】),
+ * 窄視窗 = 同一頁在分割畫面(寬度的理由見 NarrowWindow);新增入口在頁首 = 工具列不畫「新事件」(`hideCreate`【維持 U1】),
  * 同一畫面不放兩顆主按鈕,頁首的「建立」打開同一個新增對話框。
  */
 function ShiftCalendarPage({ viewport, frame, createEntry, createOnDate }: Pick<DemoArgs, 'viewport' | 'frame' | 'createEntry' | 'createOnDate'>) {
@@ -772,8 +767,7 @@ function ShiftCalendarPage({ viewport, frame, createEntry, createOnDate }: Pick<
   const createInHeader = createEntry === 'header'
   return (
     <CalendarPage
-      frameWidth={narrow ? 440 : undefined}
-      mainMinWidth={narrow ? 360 : undefined}
+      frameWidth={narrow ? 500 : undefined}
       flush={flush}
       headerActions={createInHeader ? <Button variant="primary" size="sm" startIcon={Plus} onClick={() => createRef.current?.()}>建立</Button> : undefined}
     >

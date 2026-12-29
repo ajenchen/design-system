@@ -28,7 +28,7 @@ import type { CalendarEvent, CalendarLabels } from './calendar-props'
  * 日期框與週數框共用的盒:高 = 列高單位、寬至少列高單位(24 × 24 起,--tag-height-md),內容上下左右置中
  *(calendar.spec.md「間距」日期框列;週數框同此【WEEKNUM-BOX(定)】)。兩邊讀同一個字串 → 週數框與日期框不會各長各的。
  */
-export const DATE_BOX_LAYOUT = 'inline-flex items-center justify-center h-[var(--tag-height-md)] min-w-[var(--tag-height-md)]'
+export const DATE_BOX_LAYOUT = 'inline-flex items-center justify-center h-[var(--tag-height-md)] min-w-[var(--tag-height-md)] whitespace-nowrap'
 
 interface CalendarMonthGridProps {
   gridRef: React.MutableRefObject<HTMLDivElement | null>
@@ -49,6 +49,8 @@ interface CalendarMonthGridProps {
   weekdays: readonly { day: number; short: string; narrow: string; long: string }[]
   /** 量到的欄寬 ≤ 窄門檻(calendar.spec.md「窄寬度」) */
   narrow: boolean
+  /** 1 號寫不寫得下月份(calendar.spec.md「窄寬度」) */
+  showsMonth: boolean
   weeks: readonly { visibleDays: Date[]; number: number | null }[]
   weekCount: number
   monthLayout: CalendarMonthLayout<CalendarEvent>
@@ -174,7 +176,7 @@ export function dayEvents(
 export function CalendarMonthGrid(props: CalendarMonthGridProps) {
   const {
     gridRef, weeksGridRef, framed, loading, monthTitle, labels, onGridKeyDown: handleGridKeyDown, onGridPointerDown: handleGridPointerDown,
-    gridTemplateColumns, showWeekNumbers, weekdays, narrow, weeks, weekCount, monthLayout, refDate, today: resolvedToday, dayLabel, formatters,
+    gridTemplateColumns, showWeekNumbers, weekdays, narrow, showsMonth, weeks, weekCount, monthLayout, refDate, today: resolvedToday, dayLabel, formatters,
     focusedDate, onDayFocus: setFocusedDateState, focusedWeek, onWeekFocus, onGoToWeek, onDateClick, dayStopOf, dayStopByIso, eventText,
     columnWidth, normalizedEvents,
   } = props
@@ -289,8 +291,8 @@ export function CalendarMonthGrid(props: CalendarMonthGridProps) {
                   const inMonth = isSameMonth(date, refDate)
                   const isToday = isSameDay(date, resolvedToday)
                   const label = dayLabel(date)
-                  // 比 24 寬的日期框:今天的實心底、1 號的「7月1日」→ 左右內距 8(calendar.spec.md「間距」日期框列【AI 推導】);窄的時候 1 號只寫「1」、不算
-                  const wideDayBox = isToday || (date.getDate() === 1 && !narrow)
+                  // 比 24 寬的日期框:今天的實心底、1 號的「7月1日」→ 左右內距 8(calendar.spec.md「間距」日期框列【AI 推導】);放不下時 1 號只寫「1」、不算
+                  const wideDayBox = isToday || (date.getDate() === 1 && showsMonth)
                   // 這一格的版面:畫在這一格上的段(含從左邊橫跨過來的長條)、要幾列 m、「+N」的 N(看最高佔用車道,calendar.spec.md「每格筆數與「+N」」)
                   const cellLayout = weekLayout.cells[colIdx]
                   // DOM 放在這一格的段(起始欄 = 這一欄;長條畫過後面幾格)
@@ -405,7 +407,7 @@ export function CalendarMonthGrid(props: CalendarMonthGridProps) {
                           它完全落在宿主格內、動作與宿主相同,不會生出隱形帶也搶不走別人的點擊。
                           規格 → `calendar.spec.md`「Cell 規則」的「命中區」條;量測 → scripts/gates/browser/calendar-month-invariant.mjs(日期框離格邊 4 / 4、高 24)。
                           唯讀的格:日期數字是同一個盒、同一組字級與今天 pill,只是 <span>(不是按鈕、沒有手形游標) */}
-                      {/* 日期列左右裁切:格子不裁左右(讓長條畫過去),比格子寬的日期框(窄欄的「7月1日」、長的語系月份字)改由這一層裁 ——
+                      {/* 日期列左右裁切:格子不裁左右(讓長條畫過去),比格子寬的日期框(還沒量到欄寬的那一格)改由這一層裁 ——
                           往兩側延伸一個格子內距(-mx + px),裁切邊 = 格子的內距框,與 2026-11-25 前整格 overflow-hidden 的裁切邊相同;
                           上下不裁(overflow-y 照 visible),焦點框往外畫的四周淨空不受影響。 */}
                       <div className="flex items-start justify-start -mx-[var(--calendar-gap)] px-[var(--calendar-gap)] overflow-x-clip">

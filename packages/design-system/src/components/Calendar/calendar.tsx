@@ -48,6 +48,7 @@ import {
   CALENDAR_NARROW_COLUMN_MAX_PX,
   CALENDAR_TITLE_MIN_WIDTH_PX,
   calendarFitsTime,
+  calendarMonthDayMinPx,
   calendarTitleOnlyMaxPx,
 } from './calendar-geometry'
 import { CalendarToolbarOverflowMenu } from './calendar-toolbar-overflow'
@@ -409,12 +410,14 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   // 量欄寬與格高(窄寬旗標、每格放得下幾列 k):ResizeObserver 掛在週列格陣上,量法與理由見 ./calendar-month-measure.ts(BL-018 拆出)
   const { weeksGridRef, columnWidth, font, maxRows } = useCalendarMonthMeasure(gridTemplateColumns, weekCount, view)
   const titleOnlyMaxPx = React.useMemo(() => calendarTitleOnlyMaxPx(font, eventFormatters.time), [font, eventFormatters.time])
-  // 窄:星期縮一字、1 號只顯示「1」。有時段的事件拿掉時間更早開始(下方 eventText)。還沒量到(SSR / 第一次 render)= 寬版。
+  // 窄:星期縮一字。1 號只顯示「1」、有時段的事件拿掉時間都更早開始(下一段與下方 eventText)。還沒量到(SSR / 第一次 render)= 寬版。
   const narrow = columnWidth !== null && columnWidth <= CALENDAR_NARROW_COLUMN_MAX_PX
 
-  // 日期框裡的字:每月 1 號(含前後月溢出的那幾格)帶月份「7月1日」,其他日子只寫數字【Q15(定)】;窄的時候 1 號也只寫「1」【總帳更正 #8】。
+  // 日期框裡的字:每月 1 號(含前後月溢出的那幾格)帶月份「7月1日」,其他日子只寫數字【Q15(定)】;放不下時 1 號也只寫「1」【總帳更正 #8】。
   // 平日不走 Intl:zh-TW 的 { day: 'numeric' } 會出「1日」(實測),數字直接用 getDate()。
-  const dayLabel = (date: Date) => (date.getDate() === 1 && !narrow ? formatters.monthDay.format(date) : String(date.getDate()))
+  const monthDayMinPx = React.useMemo(() => calendarMonthDayMinPx(font, formatters.monthDay, days), [font, formatters, days])
+  const showsMonth = !narrow && (columnWidth === null || columnWidth >= monthDayMinPx)
+  const dayLabel = (date: Date) => (date.getDate() === 1 && showsMonth ? formatters.monthDay.format(date) : String(date.getDate()))
 
   // 一段事件畫在標題前的時間與讀屏名稱(calendar.spec.md「事件的兩種長相」內容列、「資料語意」時間顯示、「A11y 預設」事件列):
   //   時間 = 開始時間,畫在有時段事件(kind 'timed')的標題前;滿 24 小時的有時段長條只畫在含真起點的那一段(segment.isStart)【AI 推導】;
@@ -648,6 +651,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           showWeekNumbers={showWeekNumbers}
           weekdays={weekdays}
           narrow={narrow}
+          showsMonth={showsMonth}
           weeks={weeks}
           weekCount={weekCount}
           monthLayout={monthLayout}

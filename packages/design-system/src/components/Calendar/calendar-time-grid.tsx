@@ -21,6 +21,7 @@ import {
   CALENDAR_SLOTS_PER_DAY,
   CALENDAR_TIME_EVENT_MIN_MINUTES,
   calendarFontOf,
+  calendarMonthDayMinPx,
   calendarMoreBlockWidth,
   calendarPastMidnightPx,
   calendarTextRuler,
@@ -174,6 +175,8 @@ export function TimeGridView(props: TimeGridViewProps) {
     return () => observer.disconnect()
   }, [days.length])
   const narrow = column !== null && column.outer <= CALENDAR_NARROW_COLUMN_MAX_PX
+  const monthDayMinPx = React.useMemo(() => calendarMonthDayMinPx(font, formatters.monthDay, days, days.map((day) => formatters.weekdayShort.format(day))), [font, formatters, days])
+  const showsMonth = !narrow && (column === null || column.outer >= monthDayMinPx)
   const titleOnlyMaxPx = React.useMemo(() => calendarTitleOnlyMaxPx(font, timeFormat), [font, timeFormat])
   const moreWidth = React.useMemo(() => {
     const width = calendarTextRuler(font)
@@ -398,11 +401,11 @@ export function TimeGridView(props: TimeGridViewProps) {
           const iso = isos[col]
           const isToday = iso === todayIso
           const fullDate = formatters.fullDate.format(day)
-          const label = day.getDate() === 1 && !narrow ? formatters.monthDay.format(day) : String(day.getDate())
+          const label = day.getDate() === 1 && showsMonth ? formatters.monthDay.format(day) : String(day.getDate())
           const boxClass = cn(
             DATE_BOX_LAYOUT,
             'rounded-full text-body font-medium',
-            (isToday || (day.getDate() === 1 && !narrow)) && 'px-[var(--calendar-text-inset)]',
+            (isToday || (day.getDate() === 1 && showsMonth)) && 'px-[var(--calendar-text-inset)]',
             isToday && 'bg-info text-on-emphasis',
           )
           return (

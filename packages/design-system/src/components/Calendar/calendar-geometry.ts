@@ -72,7 +72,7 @@ export const CALENDAR_CELL_MIN_HEIGHT_PX =
 
 /**
  * 窄寬度門檻:**欄寬**(一個日期格的外框寬,含它自己的右格線)≤ 這個值就是「窄」—— 星期縮一字(`Intl` `weekday: 'narrow'`)、
- * 1 號只顯示「1」(calendar.spec.md「窄寬度」【Q8(定)、總帳更正 #8】)。有時段的事件拿掉時間更早開始,見下一個常數。
+ * 1 號只顯示「1」(calendar.spec.md「窄寬度」【Q8(定)、總帳更正 #8】)。1 號與有時段的事件更早開始縮,見 `calendarMonthDayMinPx` 與下一個常數。
  * 值 60【AI 推導,實量後回報 user】:起點取 FullCalendar 的 micro 門檻(欄寬 ≤ 60 拿掉時間、星期縮一字、只顯示「+N」;
  * `dayMicroWidth = 60` 與 `cellIsMicro = measuredColWidth <= dayMicroWidth`,
  * <https://github.com/fullcalendar/fullcalendar/blob/main/packages/preact/src/daygrid/components/DayGridLayoutNormal.tsx#L78>)。
@@ -164,6 +164,18 @@ export function calendarTitleOnlyMaxPx(font: string | null, time: Intl.DateTimeF
   const text = calendarTextRuler(font)
   const widerFont = text(TITLE_ONLY_TIME_TEXT) + text('…') - TITLE_ONLY_TIME_PX - TITLE_ONLY_ELLIPSIS_PX
   return CALENDAR_TITLE_ONLY_COLUMN_MAX_PX + Math.max(0, Math.ceil(extra)) + Math.max(0, Math.ceil(widerFont - 0.5))
+}
+
+/**
+ * 1 號寫「7月1日」要多寬的欄(calendar.spec.md「窄寬度」):不到就只寫「1」,不折行、不切字。
+ * `days` = 畫面上的日子;裡面有兩個 1 號(這個月與下個月)時照寬的那一個算,不會一個寫月份一個不寫。
+ * = 字(日期框字重 500)+ 框的左右內距 + 格子左右內距 + 格線;`beside` = 同一行前面還有的字(週檢視的星期,加一個空隙)。
+ */
+export function calendarMonthDayMinPx(font: string | null, monthDay: Intl.DateTimeFormat, days: readonly Date[], beside: readonly string[] = []): number {
+  const width = calendarTextRuler(font?.replace(/^(\S+) \S+/, '$1 500') ?? null)
+  const widest = Math.max(0, ...days.filter((day) => day.getDate() === 1).map((day) => width(monthDay.format(day))))
+  const before = beside.length > 0 ? Math.max(...beside.map(width)) + CALENDAR_GAP_PX : 0
+  return Math.ceil(before + widest + 2 * CALENDAR_TEXT_INSET_PX + 2 * CALENDAR_GAP_PX + CALENDAR_GRID_LINE_PX)
 }
 
 /**

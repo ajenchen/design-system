@@ -84,7 +84,7 @@ export function AgendaView({ gridRef, days, events, locale, labels, listName, fr
                   {/* 日期框 = 月格日期框(24、全圓、左右 8 對稱、今天實心底);寫法同「+N」清單標題;不可點(D19) */}
                   <span
                     aria-current={isToday ? 'date' : undefined}
-                    className={cn(DATE_BOX_LAYOUT, 'rounded-full px-[var(--calendar-text-inset)] text-body font-medium whitespace-nowrap', isToday && 'bg-info text-on-emphasis')}
+                    className={cn(DATE_BOX_LAYOUT, 'rounded-full px-[var(--calendar-text-inset)] text-body font-medium', isToday && 'bg-info text-on-emphasis')}
                   >
                     {dayTitle.format(day)}
                   </span>
