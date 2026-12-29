@@ -34138,6 +34138,19 @@
           "at": "2026-12-29T05:43:42.050Z"
         },
         {
+          "pkg": "bugs168zb",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"從 AI 面板連到主畫面,鍵盤位置跟到主畫面;產品攔下來沒跳、之後按 × 或 Esc 收起面板,就回到入口鈕","shown":"還沒:用鍵盤操作時看得到,差在藍框停在哪裡,排版不變。以前面板晚 0.4 秒才收起,藍框就不見、要從頭按起;被攔下來後再按 × 收起,會跑到主畫面","item":"BL-1390","ref":"packages/design-system/src/components/AgentPanel/agent-panel.spec.md 「按 × 或 Esc 是明確要關面板」"},{"decision":"用鍵盤收起 AI 面板、底下還有對話框時,入口鈕不跳提示,下一下 Esc 直接關對話框","shown":"還沒:以前收起面板後入口鈕旁邊會跳出提示,下一下 Esc 只收掉提示、對話框還在;現在不跳提示,那一下就關對話框","item":"BL-1450","ref":"packages/design-system/src/components/AgentPanel/agent-panel.spec.md 「入口鈕不跳提示,下一下 Esc 直接關那個對話框」"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":1},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只補登推導,沒有核對報告)"},
+          "at": "2026-12-29T06:08:10.727Z"
+        },
+        {
           "pkg": "bulkbar",
           "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"滿足","G7":"滿足","G8":"滿足","G9":"滿足","G10":"不適用","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"滿足","G16":"滿足","G17":"不適用","G18":"滿足"},
           "items": {},
