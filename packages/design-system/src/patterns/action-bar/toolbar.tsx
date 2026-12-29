@@ -67,15 +67,20 @@ import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 export interface ToolbarLabels {
   /** 末端「⋯」的讀屏名稱(預設「更多操作」,同 Calendar `labels.toolbarMore`) */
   more: string
+  /** 收進選單的項目裡有已套用的:收合鈕的名稱(預設「更多操作(已套用:篩選、排序)」);`label` = 這顆鈕原本的名稱 */
+  moreApplied: (label: string, applied: string[]) => string
 }
 // code-quality-allow: dead-export — public API(consumer spread + override);2026-12-20 複查:src/index.ts 仍匯出 TOOLBAR_DEFAULT_LABELS,理由成立
-export const TOOLBAR_DEFAULT_LABELS: ToolbarLabels = { more: '更多操作' }
+export const TOOLBAR_DEFAULT_LABELS: ToolbarLabels = {
+  more: '更多操作',
+  moreApplied: (label, applied) => `${label}(已套用:${applied.join('、')})`,
+}
 
 /** 末端溢出用的群組(= useOverflowCollapse 不帶參數的預設群組) */
 const END_GROUP = ''
 
 /** 一顆會收的項目留給選單的東西 */
-interface ToolbarEntry { el: HTMLElement | null; menuItem: React.ReactNode; group: string; section: number }
+interface ToolbarEntry { el: HTMLElement | null; menuItem: React.ReactNode; applied?: string; group: string; section: number }
 
 interface ToolbarContextValue {
   collapse: UseOverflowCollapseResult<HTMLDivElement>
@@ -243,6 +248,11 @@ export interface ToolbarItemProps {
   /** 收起時在選單裡顯示的東西(一般按鈕給帶同一個圖示與字的 `DropdownMenuItem`;會開選單的給 `DropdownMenuSub`)—— 同 `CalendarToolbarItem` */
   menuItem: React.ReactNode
   /**
+   * 這一項現在有東西套用著(篩選有條件、排序有欄位)時給它的名字(例「篩選」),沒套用就不給。收進選單後,收合鈕跟著變成按下的樣子、
+   * 名稱說出是哪幾項(action-bar.spec.md 第七節「收起來的項目有套用中的條件」)。攤開時的樣子由項目自己畫(Button 的 `pressed`)。
+   */
+  applied?: string
+  /**
    * 放不下時先換樣子、還放不下才收(第七節):`iconOnly` = 先收成只剩圖示(只給圖示本身認得出的,第 4 條);
    * `menu` = 換成一顆下拉鈕、不進選單(第七節「列裡有單選分段時」)。用了就要給函式子項,照 `iconOnly` / `menu` 畫。
    */
@@ -258,7 +268,7 @@ export interface ToolbarItemProps {
  * 一顆會收的項目。沒包的按鈕永遠不收。工具列上的那一顆元素本身就是 hook 量、寫 `hidden` 的元素(不另包一層):
  * 換樣子時(只剩圖示多包 Tooltip)那一顆會重掛,hook 才能把焦點還給新的那一顆(use-overflow-items.ts registerItem「換樣子重掛」)。
  */
-export function ToolbarItem({ priority, menuItem, fallback, children }: ToolbarItemProps) {
+export function ToolbarItem({ priority, menuItem, applied, fallback, children }: ToolbarItemProps) {
   const ctx = useToolbarContext('ToolbarItem')
   const { group, section } = React.useContext(ToolbarGroupContext)
   const [index] = React.useState(ctx.allocate)
@@ -270,7 +280,7 @@ export function ToolbarItem({ priority, menuItem, fallback, children }: ToolbarI
   }, [register])
   // 每次畫完把最新的 menuItem 交給選單(開著時通知它重畫);卸下時拿掉 —— 同 CalendarToolbarItem
   useLayoutEffect(() => {
-    ctx.entries.map.set(index, { el: elRef.current, menuItem, group, section })
+    ctx.entries.map.set(index, { el: elRef.current, menuItem, applied, group, section })
     for (const notify of ctx.entries.listeners) notify()
     return () => { ctx.entries.map.delete(index) }
   })
@@ -316,11 +326,31 @@ function OverflowMenuBody({ group, fixed, pinned }: { group: string; fixed: Reac
   )
 }
 
+/** 收進這一組的項目裡,套用中的那幾項的名字(工具列上的先後)。項目每次畫完都會通知;名字沒變就不重畫 */
+function useCollapsedApplied(group: string): string[] {
+  const { entries, collapse } = useToolbarContext('Toolbar')
+  const { overflowIndicesOf } = collapse
+  const [key, setKey] = React.useState('')
+  useLayoutEffect(() => {
+    const read = () => setKey(overflowIndicesOf(group)
+      .flatMap((i) => entries.map.get(i) ?? [])
+      .sort(byToolbarOrder)
+      .flatMap((entry) => entry.applied ?? [])
+      .join('\n'))
+    entries.listeners.add(read)
+    read()
+    return () => { entries.listeners.delete(read) }
+  }, [entries, overflowIndicesOf, group])
+  return key ? key.split('\n') : []
+}
+
 /** 收合鈕與它的選單:群組溢出(給 `overflow`)與末端「⋯」(產品放的 ToolbarOverflowMenu、Toolbar 自己接上的)同一份 */
 // @overlay-open-skip: 收合鈕的選單只在有收起時才有內容;打開的樣子由 dropdown-menu.stories.tsx 負責
 function OverflowMenu({ group = END_GROUP, overflow, fixed = overflow?.children }: { group?: string; overflow?: ToolbarGroupOverflow; fixed?: React.ReactNode }) {
   const ctx = useToolbarContext('ToolbarOverflowMenu')
   const pinned = flattenChildren(fixed).length > 0
+  const applied = useCollapsedApplied(group)
+  const label = overflow?.label ?? ctx.labels.more
   const menu = useOverflowMenuOpen(!pinned && ctx.collapse.overflowIndicesOf(group).length === 0)
   return (
     <DropdownMenu {...menu}>
@@ -331,7 +361,8 @@ function OverflowMenu({ group = END_GROUP, overflow, fixed = overflow?.children 
           size={ctx.size}
           iconOnly
           startIcon={overflow?.icon ?? MoreVertical}
-          aria-label={overflow?.label ?? ctx.labels.more}
+          aria-label={applied.length ? ctx.labels.moreApplied(label, applied) : label}
+          pressed={applied.length > 0 || undefined}
           data-toolbar-trigger={group}
           data-toolbar-pinned={pinned ? '' : undefined}
         />

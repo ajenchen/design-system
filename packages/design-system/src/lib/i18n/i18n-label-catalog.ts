@@ -563,6 +563,7 @@ export interface I18nLabelCatalog {
   }
   toolbar: {
     more: string
+    moreApplied: (label: string, applied: string[]) => string
   }
   'tree-view': {
     blocked: (args: { reason: 'top' | 'bottom' | 'root' | 'not-folder'; label: string; targetLabel?: string }) => string

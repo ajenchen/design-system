@@ -88,6 +88,7 @@ export function ToolbarPanelItem({ priority, icon, label, active, activeLabel = 
   return (
     <ToolbarItem
       priority={priority}
+      applied={active ? label : undefined}
       menuItem={
         <DropdownMenuItem startIcon={icon} startIconClassName={active ? 'text-primary' : undefined} tag={active ? activeLabel : undefined} onSelect={() => panel.onOpenChange(true)}>
           {label}

@@ -661,5 +661,6 @@ export const EN_US_LABELS = {
   toolbar: {
     // 同 calendar.toolbarMore(工具列末端「⋯」同一句)
     more: 'More actions',
+    moreApplied: (label, applied) => `${label} (applied: ${applied.join(', ')})`,
   },
 } satisfies I18nLabelCatalog
