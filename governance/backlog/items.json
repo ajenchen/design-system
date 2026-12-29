@@ -38356,6 +38356,7 @@
         "2026-12-26 CI 排在最後才開始的幾個長格提早建立、再拆半:檢查指令 798 條改前改後逐條相同,必過檢查的名稱不變。模擬估計每輪中位數省 0.3 到 3.6 分,還沒在 GitHub 上量過",
         "2026-12-26 無障礙基準多登記兩處既有設計(評分的載入中、內文聚焦時的焦點框),名單變長;這一版改過的範例還沒有整批跑一次範例寫作技能,併進這裡收斂",
         "defense-health/list-growth/infra/governance/baseline/a11y-baseline.json#fingerprints/708",
+        "defense-health/list-growth/infra/governance/baseline/a11y-baseline.json#fingerprints/707",
         "defense-health/list-growth/scripts/data/story-layer-drift-baseline.json#files/129",
         "2026-12-28 上一鍵的理由:範例分層的放行 126 → 129。檢查改成也看範例用的私有檔,多看到 3 處早就在的固定間距(看板狀態圖示 2、導覽提示示範 1);滑桿與工作區品牌列各 1 處只是從範例檔搬到私有檔,數目不變",
         "defense-health/skill-due/story-writing",
@@ -70695,7 +70696,7 @@
       "rootCause": "page-wide-has-selector-restyles-on-scroll",
       "valueGate": "①",
       "suggestion": "並存對話框疊著時「下面那個變暗」改成打開、關掉時在本體上標一個記號,樣式只認那個記號,不用 `:has()` 從整頁往下找;畫面照舊變暗",
-      "status": "open",
+      "status": "done",
       "orderReason": "排 0.1.0-beta.168(這一版做完)。①:範例「DataTable 的專案排程全功能整合」捲動,頁面上沒有開對話框也會多算;這一版自己帶來的退步,擋發版",
       "evidence": [
         "根因:styles/base.css 給並存對話框疊著變暗用的選擇器含 `:has(~ …)` 與 `body:has(> …) > * *`(提交 3a1d93017)。捲動一直換列,瀏覽器每次都要重驗整頁",
@@ -70704,9 +70705,14 @@
         "還沒證實同一個原因:同一輪手勢捲動最久 130 毫秒沒有新畫面,main 是 62 毫秒(上限 1.5 倍)。改好後重量,還超過就另外查",
         "做完的標準:scripts/gates/browser/data-table-fast-scroll.mjs --mode=pinned 的比值回到 1.5 倍以內、鍵盤捲一列回到 300 個以內,疊著變暗的檢查(overlay-nested-dismiss-invariant.mjs O-stack-dim)照舊綠",
         "2026-12-29 更正「還沒證實同一個原因」那一條:沒有這條規則的版本(77bcf6c98)在實機上手勢捲動照樣比 0.1.0-beta.167 頓,所以手勢捲動至少還有別的原因,記在 BL-1439;這一項只管整頁重算",
-        "2026-12-29 查過 styles/ 與 tokens/ 兩個資料夾裡其他的 `:has()`:一般模式沒有另一條這一版才加、又沒有限定主體的。強制換色模式有兩條沒有限定主體,那個模式沒有人量過。元件資料夾裡,頭像堆疊有三條的祖先那一段沒有限定主體:兩條 0.1.0-beta.167 就有,滑過移除鈕那一條是這一版加的,沒有單獨量過"
+        "2026-12-29 查過 styles/ 與 tokens/ 兩個資料夾裡其他的 `:has()`:一般模式沒有另一條這一版才加、又沒有限定主體的。強制換色模式有兩條沒有限定主體,那個模式沒有人量過。元件資料夾裡,頭像堆疊有三條的祖先那一段沒有限定主體:兩條 0.1.0-beta.167 就有,滑過移除鈕那一條是這一版加的,沒有單獨量過",
+        "2026-12-29 修好:「被蓋住」改在並存遮罩掛上、拿掉時寫進下面那個,樣式不再用 `:has()` 從整頁往下找(提交 49d2e210f)",
+        "2026-12-29 照做完的標準重量(31928d290 對 c31c1d5e1,同一台交錯):滑鼠停在釘選欄上捲,重算樣式的元素數中位 3820 對 3912,0.98 倍(上限 1.5 倍);試算表鍵盤捲一列,單次最多 57 個(上限 300;把 `:has()` 加回去的對照 1344 個);疊著變暗 O-stack 四列都綠",
+        "檢查:scripts/gates/browser/data-table-fast-scroll.mjs",
+        "檢查:scripts/gates/browser/data-table-scroll-cost.mjs"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1483",

@@ -2793,7 +2793,8 @@
         {"paths":["packages/design-system/src/lib/modal-parts.tsx"],"reason":"DS 內部小檔(@internal),產品拿不到:對話框與側板的遮罩、說明共用一份,畫面與行為不變。"},
         {"paths":["packages/design-system/src/components/Calendar/calendar-date-navigator.tsx"],"reason":"只改兩處註解,行為與畫面不變。"},
         {"paths":["packages/design-system/src/lib/half-width.ts"],"backlog":["BL-1434"],"reason":"DS 內部小檔(@internal),產品拿不到:讀使用者打的數字、日期前,全形換半形。"},
-        {"exports":["isPointerStill"],"backlog":["BL-1450"],"reason":"hooks/use-input-modality.ts 新增的內部判斷(滑鼠離開某一項的那一下,滑鼠其實沒動、是內容在它底下動),只給下拉選單用,讓左側的子選單變寬時不自己關掉;`./hooks/use-input-modality` 子路徑看得到、根出口不匯出(@internal)。產品不需要用它。"}
+        {"exports":["isPointerStill"],"backlog":["BL-1450"],"reason":"hooks/use-input-modality.ts 新增的內部判斷(滑鼠離開某一項的那一下,滑鼠其實沒動、是內容在它底下動),只給下拉選單用,讓左側的子選單變寬時不自己關掉;`./hooks/use-input-modality` 子路徑看得到、根出口不匯出(@internal)。產品不需要用它。"},
+        {"backlog":["BL-1482"],"reason":"捲表格時整頁重算樣式,是這一版做到一半才帶進來、又在這一版修掉的,0.1.0-beta.167 沒有這條樣式規則;重算的元素數現在 3820,這一版改到一半的主線是 3912(沒有拿 0.1.0-beta.167 量)。畫面不變。"}
       ],
       "productAwaiting": [
         {"repository":"ajenchen/workspace","ref":"AI 推導(協調者依各項 source 判,可改成 none 加理由):workspace 2026-12-16 / 2026-12-18 回報的 BL-596(使用端 setup 卡住)、BL-669(Breadcrumb 自訂連結被硬切)、BL-682(Popover 內欄位尺寸)與 TT 轉述擁有者對產品的要求 BL-703(尋找列放進框內)都在這一版做完,workspace 等這一版升級;BL-751(Pagination 每頁筆數選單換長字被截斷,workspace Message Center 因此不能改用 DS Pagination;2026-12-20 TT 回報、已回覆排 168)也在這一版做完,協調者在合回點 mp-bl751 加進 waitsFor","waitsFor":["BL-596","BL-669","BL-682","BL-703","BL-751"]}
