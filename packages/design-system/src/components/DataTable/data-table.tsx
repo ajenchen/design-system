@@ -1181,7 +1181,7 @@ function measureNaturalWidth(els: HTMLElement[], host: HTMLElement, cap: number)
       max = Math.max(max, clone.offsetWidth)
     }
   } finally {
-    host.removeChild(dummy)
+    dummy.remove()
   }
   return max
 }
@@ -1537,13 +1537,12 @@ function SourceRowProvider({
   dragActive?: boolean
   children: (ctx: SortableRowCtxValue) => React.ReactNode
 }) {
-  const draggable = useDraggable({ id, disabled, data: ROW_DND_DATA })
   // **v15.6 button-only drag**:setActivatorNodeRef 不接 row,改由 RowDragHandle Button 接(via ctx)。
   // setNodeRef = primary row(source DOM,ghost 抓這個);落點(RowDropTarget)登記的也是同一個節點。
   // setNodeRef 先解構再呼叫:dnd-kit 的 setNodeRef 是 `useCallback(…, [])` 的穩定函式、不讀 this,但 useDraggable
   // 每次 render 都回新物件。寫成 `draggable.setNodeRef(el)` 會被 exhaustive-deps 視為「方法呼叫依賴接收者」而要求列整個 draggable,
   // 列了 setRefs 就每 render 換身分 → React 每 render 先用 null 再用元素呼叫 ref → dnd-kit 每次都重登記節點。
-  const { setNodeRef: setDraggableNodeRef } = draggable
+  const { setNodeRef: setDraggableNodeRef, setActivatorNodeRef, isDragging, attributes, listeners } = useDraggable({ id, disabled, data: ROW_DND_DATA })
   const rowNodeRef = React.useRef<HTMLElement | null>(null)
   const attachDropTargetRef = React.useRef<((el: HTMLElement | null) => void) | null>(null)
   const setRefs = React.useCallback((el: HTMLElement | null) => {
@@ -1551,14 +1550,13 @@ function SourceRowProvider({
     setDraggableNodeRef(el)
     attachDropTargetRef.current?.(el)
   }, [setDraggableNodeRef])
-  const isDragging = draggable.isDragging
   // a11y(2026-05-07 v15.10 codex P1 fix):button-only drag mode 下,row 本身不該成為
   // keyboard tab stop。dnd-kit `useDraggable.attributes` 含 `role="button" tabIndex=0
   // aria-roledescription="..."` 全給 activator 用,套到 row div 會讓每筆 row tabbable
   // (large table 累積上百 inert focus stops,grid navigation 體驗壞)。
   // **拆分**:rowAttributes 留空(row 是 passive container)/ handleAttributes 全給
   // RowDragHandle Button(它是真 activator,Button 自帶 role/tabIndex 完全相容)。
-  const handleAttrs = draggable.attributes as unknown as Record<string, unknown>
+  const handleAttrs = attributes as unknown as Record<string, unknown>
   // 2026-07-05 D3 perf fix:ctxValue useMemo — 原每 render 新 object,RowDragHandle 的
   // useLayoutEffect deps [rowEl, ctx] 在每次 DataTableInner render 都 teardown/重掛
   // MutationObserver + window scroll/resize listener(×每個 visible primary row)。
@@ -1570,10 +1568,10 @@ function SourceRowProvider({
     // Button activator + listener:portal'd RowDragHandle Button 走這條 ctx,
     // user 從任何 region 看見 button → 點下啟動 drag,activator rect = button DOM(24×24),
     // ghost 起點 = button 位置(table outer 左 12px),cursor 在 ghost 左前段(自然視覺)。
-    handleSetActivatorNodeRef: draggable.setActivatorNodeRef,
-    handleListeners: draggable.listeners as unknown as Record<string, unknown> | undefined,
+    handleSetActivatorNodeRef: setActivatorNodeRef,
+    handleListeners: listeners as unknown as Record<string, unknown> | undefined,
     handleAttributes: handleAttrs,
-  }), [setRefs, isDragging, draggable.setActivatorNodeRef, draggable.listeners, handleAttrs])
+  }), [setRefs, isDragging, setActivatorNodeRef, listeners, handleAttrs])
   // 2026-09-08(捲動卡頓根因,fiber 歸因實測;Codex R7 校正鏈的歸屬):useDraggable / useDroppable 整個消費
   // dnd-kit 的 InternalContext(無 selector),InternalContext 的 memo deps 含 activators;activators 隨 sensors
   // 換身分(見 `dndSensorOptions` 的註解)→ 27 個舊列的 Provider 全部重繪;render-prop `children(ctxValue)` 每次
@@ -1660,8 +1658,9 @@ function DraggableHeaderCell({
   children: React.ReactElement
 }) {
   // **v15.0 Path B refactor**(對齊 TreeView SSOT):分離 useDraggable + useDroppable,不 auto-shift
-  const draggable = useDraggable({ id, disabled, data: { type: 'column', columnId: id } })
-  const droppable = useDroppable({ id, disabled, data: { type: 'column', columnId: id } })
+  const dnd = { id, disabled, data: { type: 'column', columnId: id } }
+  const draggable = useDraggable(dnd)
+  const droppable = useDroppable(dnd)
   // setNodeRef 先解構再呼叫(同 SourceRowProvider 的理由:穩定函式,但接收者物件每 render 都新)。
   const { setNodeRef: setDraggableNodeRef } = draggable
   const { setNodeRef: setDroppableNodeRef } = droppable
@@ -1670,9 +1669,6 @@ function DraggableHeaderCell({
     setDroppableNodeRef(el)
   }, [setDraggableNodeRef, setDroppableNodeRef])
   const isDragging = draggable.isDragging
-  const dragStyle: React.CSSProperties = {
-    ...dragSourceStyle(isDragging),
-  }
   // cloneElement 注入 — 不額外加 wrapper div(避免破壞 flex / column width 計算)
   const childProps = (children as React.ReactElement<{ style?: React.CSSProperties; className?: string; role?: string }>).props
   // useDraggable.attributes 含 `role="button"` + `tabIndex` 等 — 全部 spread 會蓋掉 header 原 `role="columnheader"`
@@ -1707,10 +1703,10 @@ function DraggableHeaderCell({
     : rawListeners
   return React.cloneElement(children as React.ReactElement<Record<string, unknown>>, {
     ref: setRefs,
-    style: { ...(childProps.style ?? {}), ...dragStyle },
+    style: { ...childProps.style, ...dragSourceStyle(isDragging) },
     'data-column-id': id,
     'data-column-locked': isLocked || undefined,
-    ...(disabled ? {} : { ...forwardDragActivatorAttributes(draggableAttrs), ...(guardedListeners ?? {}) }),
+    ...(!disabled && { ...forwardDragActivatorAttributes(draggableAttrs), ...guardedListeners }),
     // 2026-05-06 v14.9 cursor canonical:
     // **idle hover NOT 顯 cursor-grab** — header click 觸發 sort,grab cursor 會誤導使用者以為點下去就是拖曳;
     // **drag activation 後**(isDragging=true,過 8px activationConstraint)才顯 cursor-grabbing。
@@ -1753,8 +1749,7 @@ function DraggableHeaderCell({
  * Row drag「點得到的替代路徑」);不做鍵盤拾起與縮排快捷鍵(同段理由)。
  */
 function stripKeyboardActivator(listeners: Record<string, unknown> | undefined) {
-  if (!listeners) return {}
-  const { onKeyDown: _onKeyDown, ...rest } = listeners
+  const { onKeyDown: _onKeyDown, ...rest } = listeners ?? {}
   return rest
 }
 
@@ -1792,8 +1787,6 @@ const rowDragScrollLatch = {
   active: false,
   lastX: NaN,
   lastY: NaN,
-  anchorX: NaN,
-  anchorY: NaN,
   subscribers: new Set<(engaged: boolean) => void>(),
   tracked: 0,
   off: () => {},
@@ -1802,18 +1795,16 @@ const rowDragScrollLatch = {
     const moved = e.clientX !== L.lastX || e.clientY !== L.lastY
     L.lastX = e.clientX
     L.lastY = e.clientY
-    if (L.active && moved && (e.clientX !== L.anchorX || e.clientY !== L.anchorY)) {
+    if (L.active && moved) {
       L.active = false
       // 先補跑閂上期間被延後的量測,訂閱者才拿得到當下的位置。
       L.runDeferred()
       L.subscribers.forEach((cb) => cb(false))
     }
   },
-  /** 捲動發生:記下當下座標當基準,閂上並通知(已閂上時只更新基準)。 */
+  /** 捲動發生:閂上並通知(已閂上就不動)。基準就是最後一個座標:閂著時座標一變就放開,兩者不會不同。 */
   engage() {
     const L = rowDragScrollLatch
-    L.anchorX = L.lastX
-    L.anchorY = L.lastY
     if (L.active) return
     L.active = true
     L.subscribers.forEach((cb) => cb(true))
@@ -2208,9 +2199,8 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
         'z-20',
         canDrag && dragHandleCursorClass,
       )}
-      {...(canDrag ? stripKeyboardActivator(ctx.handleListeners) : {})}
       // 操作說明不掛:一個 DndContext 只有一份,念的是欄頭能用的鍵(空白鍵提起…),這顆把手按了沒有反應(2026-12-28)
-      {...(canDrag ? { ...forwardDragActivatorAttributes(ctx.handleAttributes), 'aria-describedby': undefined } : {})}
+      {...(canDrag && { ...stripKeyboardActivator(ctx.handleListeners), ...forwardDragActivatorAttributes(ctx.handleAttributes), 'aria-describedby': undefined })}
       // 2026-09-06:鍵盤啟動已拆(見 stripKeyboardActivator),留在 tab 順序只會是一個
       // 「看不見又按了沒反應」的死站點,故一律 -1。指標拖曳不受影響。
       // **必須放在兩個 spread 之後** —— dnd-kit 的 attributes 自帶 `tabIndex: 0`
@@ -2691,8 +2681,7 @@ function DataTableInner<TData extends RowData>(
     if (!spreadsheetMode) return
     if (selectedCellId == null && rangeAnchor == null) return
     const handler = (e: PointerEvent) => {
-      const target = e.target as HTMLElement | null
-      if (!target) return
+      const target = e.target as Node
       // 點本表外框以外 → clear all selection
       if (!tableRef.current?.contains(target)) {
         moveCellCursor(null)
@@ -3014,7 +3003,7 @@ function DataTableInner<TData extends RowData>(
   const loadingBody = loading && rows.length === 0
   const isEmpty = rows.length === 0 && !loadingBody
   /** 分頁列此刻畫不畫:空表、載入中還沒有資料列時不畫(BL-723) */
-  const showsPaginationBar = paginationEnabled && !isEmpty && !loadingBody
+  const showsPaginationBar = paginationEnabled && rows.length > 0
 
   // L5 分頁的頁碼夾回:filter / data 縮小時 TanStack 不自動 clamp 當前頁(會停在空頁)。畫的當下就夾,不等畫完再改(2026-12-28):
   // 等的話會先畫一次「沒有資料」、分頁列拆掉重掛,這時才要接焦點的(收起上層)也找不到那一列。
@@ -3044,7 +3033,7 @@ function DataTableInner<TData extends RowData>(
   // 規則與 consumer 什麼時候傳 height 的判斷住 data-table.spec.md「二、高度模式」;教學頁與範例說明引同一個數字(閘 data-table-tree-view-doc-invariant P2)。
   const VIRTUAL_THRESHOLD = 30
   // L5 分頁互斥:分頁後每頁 rows ≤ pageSize,虛擬化無效益(TanStack 官方:兩者為互斥替代策略)
-  const useVirtual = !paginationEnabled && hasHeightConstraint && !isEmpty && rows.length > VIRTUAL_THRESHOLD
+  const useVirtual = !paginationEnabled && hasHeightConstraint && rows.length > VIRTUAL_THRESHOLD
   const hasRowActions = !!rowActions
 
   // 欄頭 id 的前綴:欄寬把手以 `aria-controls` 指向自己那一欄的欄頭(APG Window Splitter,https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/;同頁兩張表欄 id 相同也不撞)
@@ -7157,7 +7146,7 @@ function DataTableInner<TData extends RowData>(
     // 30 列以內整張直接畫的短表也墊:捲之前看不到的那幾列瀏覽器還沒畫,一次捲到底會先閃一格空白(BL-1485)。
     // 捲得動才鋪;底只要一整塊,列有多高都蓋得滿。
     // 短表留著瀏覽器的捲動錨定,所以骨架與底都標「不當基準」(overflow-anchor):被挑中的話,上方的列變高時畫面會跳
-    const shortScrolls = !useVirtual && hasVOverflow && hasHeightConstraint && !isEmpty && !loadingBody
+    const shortScrolls = !useVirtual && hasVOverflow && hasHeightConstraint && rows.length > 0
     if (shortScrolls) {
       mounted.push({ top: 0, height: '100%', rows: '' })
       bands.push({ key: 'under', top: agHeaderH, height: scrollGeomRef.current.height })
@@ -7465,6 +7454,12 @@ function DataTableInner<TData extends RowData>(
 
   // Single mode 用 RadioGroup wrap 整 table(Radix RadioGroup 用 context 傳遞 value/onValueChange;它的根不是 Tab 停點,BL-366)
   // Multi mode 不需 wrap(Checkbox 各自 controlled,不靠 context)
+  // 這一格能打開編輯框:寫了 type、不是勾選框(boolean),能不能編輯只問 isCellEditable
+  const cellOpensEditor = (rowId: string, colId: string): boolean => {
+    const meta = columnMetaOf(table, colId)
+    const row = table.getRowModel().rowsById[rowId]
+    return !!row && !!meta?.type && meta.type !== 'boolean' && isCellEditable(meta, row.original)
+  }
   const tableContent = (
     <div
       ref={composedTableRef}
@@ -7927,11 +7922,7 @@ function DataTableInner<TData extends RowData>(
             // 照閱讀順序一格一格找,到頭到尾就停、不繞回去
             for (let at = curRowIdx * allCols.length + curColIdx + step; at >= 0 && at < allRows.length * allCols.length; at += step) {
               const nextRowId = allRows[Math.floor(at / allCols.length)], nextColId = allCols[at % allCols.length]
-              const nextRow = table.getRowModel().rowsById[nextRowId]
-              const nextMeta = columnMetaOf(table, nextColId)
-              if (!nextMeta?.type || nextMeta.type === 'boolean') continue
-              // 能不能編輯只問 isCellEditable
-              if (!nextRow || !isCellEditable(nextMeta, nextRow.original)) continue
+              if (!cellOpensEditor(nextRowId, nextColId)) continue
               // 找到 next editable cell → commit current + start next edit
               // 2026-07-05 D4 fix:原本只 setEditingCellId —(a)同 type 相鄰 cell React 同位
               // 重用 input DOM,blur 不 fire → onBlur commit 不觸發,剛打的 draft 整段遺失;
@@ -7989,10 +7980,8 @@ function DataTableInner<TData extends RowData>(
           //   2. 沒寫 type 的欄、勾選框(boolean)不出
           //   3. row-level editable(row) function 支援(per isCellEditable canonical)
           const [rowId, colId] = splitCellId(cellId)
-          const meta = columnMetaOf(table, colId)
-          const row = table.getRowModel().rowsById[rowId]
           // 網址與可開啟的文字欄同樣可編輯就出,有沒有可開的目標都一樣(2026-11-10、2026-11-29)
-          return !!row && !!meta?.type && meta.type !== 'boolean' && isCellEditable(meta, row.original)
+          return cellOpensEditor(rowId, colId)
         }}
       />
     </div>
@@ -8210,8 +8199,7 @@ function DataTableInner<TData extends RowData>(
       const headerEl = headerScope.querySelector<HTMLElement>(`[role="columnheader"][data-column-id="${colId}"]`)
       if (headerEl) {
         const clone = headerEl.cloneNode(true) as HTMLElement
-        Object.assign(clone.style, { position: 'static', transform: 'none', transition: 'none', opacity: '1', width: `${headerEl.offsetWidth}px` })
-        clone.style.zIndex = ''
+        Object.assign(clone.style, { position: 'static', transform: 'none', transition: 'none', opacity: '1', zIndex: '', width: `${headerEl.offsetWidth}px` })
         // Strip resize handle clone(避免重複疊在 overlay 上)
         clone.querySelectorAll('[role="separator"][aria-orientation="vertical"]').forEach(n => n.remove())
         setDragOverlay({ html: clone.outerHTML, width: headerEl.offsetWidth })
