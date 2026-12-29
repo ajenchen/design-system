@@ -26,7 +26,7 @@ import { ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
  *   Polaris 只有通用寬度刻度 `width-0…width-3200`(https://github.com/Shopify/polaris/blob/main/polaris-tokens/src/themes/base/width.ts);
  *   MUI Data Grid 的快速篩選沒有任何寬度 token(https://github.com/mui/mui-x/blob/master/packages/x-data-grid/src/components/quickFilter/QuickFilter.tsx)。
  * - 搜尋框縮到下限還放不下,操作群才讓:外層 `min-w-0` 把真正剩下的寬交給裡面的 `<Toolbar>`,由它依 `priority` 收進末端「⋯」(action-bar.spec.md 七「末端溢出的操作列」)。
- *   收起後多出來的零頭留在左邊(`justify-end`),最後一顆仍對齊表格右緣。
+ *   收起後多出來的零頭留在左邊(`justify-end`),最後一顆仍對齊表格右緣;永遠一行、不折行(`flex-nowrap`),「⋯」不掉到主按鈕下面。
  *   2026-12-29 前外層寫死 `shrink-0`:Toolbar 永遠拿到全部攤開的寬、量不到不夠寬,包了 `ToolbarItem` 也不會收。按鈕本身不被擠由 Button 自己保證。
  *   整列 `min-w-0`;搜尋框 ↔ 操作群間距 = `--layout-space-loose`(並列元素主間距,`layoutSpace.spec.md`;
  *   user 2026-09-16 裁示至少要隔一個 loose),操作群內部鈕距維持 `gap-2`(action-bar.spec.md 分隔線段)。
@@ -58,7 +58,7 @@ export function DataToolbar({ search, children, className, ...rest }: DataToolba
       <div data-toolbar-search className="min-w-40 max-w-xs flex-1">
         {search}
       </div>
-      <div data-toolbar-actions className="flex min-w-0 items-center gap-2 [&>[data-toolbar]]:justify-end">
+      <div data-toolbar-actions className="flex min-w-0 items-center gap-2 [&>[data-toolbar]]:flex-nowrap [&>[data-toolbar]]:justify-end">
         {children}
       </div>
     </div>
@@ -70,9 +70,9 @@ export interface ToolbarPanelItemProps extends Pick<React.ComponentProps<typeof 
   priority: number
   icon: LucideIcon
   label: string
-  /** 已套用條件:按鈕維持按下的樣子,收進「⋯」時選單項的圖示同色、讀屏念「已套用」 */
+  /** 已套用條件:按鈕維持按下的樣子,收進「⋯」時選單項的圖示同色、右邊標「已套用」(狀態不只靠顏色;menu-item.spec.md「後綴的位置與對齊」:狀態文字放 `tag`) */
   active?: boolean
-  /** 收進「⋯」且已套用時,讀屏在名字後面念的字;頁面不是中文時才需要給 */
+  /** 收進「⋯」且已套用時,選單項右邊標的字;頁面不是中文時才需要給 */
   activeLabel?: string
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -89,8 +89,8 @@ export function ToolbarPanelItem({ priority, icon, label, active, activeLabel = 
     <ToolbarItem
       priority={priority}
       menuItem={
-        <DropdownMenuItem startIcon={icon} startIconClassName={active ? 'text-primary' : undefined} textValue={label} onSelect={() => panel.onOpenChange(true)}>
-          {label}{active && <span className="sr-only">, {activeLabel}</span>}
+        <DropdownMenuItem startIcon={icon} startIconClassName={active ? 'text-primary' : undefined} tag={active ? activeLabel : undefined} onSelect={() => panel.onOpenChange(true)}>
+          {label}
         </DropdownMenuItem>
       }
     >

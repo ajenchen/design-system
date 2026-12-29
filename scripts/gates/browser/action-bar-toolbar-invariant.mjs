@@ -59,12 +59,12 @@
  *       不讀 computed max-width 當標準(那是被驗的東西本身:示範改回 384 時它也跟著變 384,閘會跟著綠 —— M37 代理);
  *   (5) 空間放得下上限(內容寬 ≥ 上限 + gap + 操作群寬)的格子,搜尋框要撐到上限(±1)—— 守「撐開到上限」這一半,
  *       而且這種格子至少要量到一格,否則 (5) 從沒被執行過(沒量到 ≠ 沒問題)。
- *   (6) 兩則資料表整頁示範(2026-12-29):連下限都放不下時次要的收進末端「⋯」—— 看得見的最後一顆不凸出、這一列與整頁都不左右捲、
+ *   (6) 兩則資料表整頁示範(2026-12-29):連下限都放不下時次要的收進末端「⋯」—— 看得見的按鈕一行不折行、離搜尋框至少一個 loose、最後一顆不凸出、這一列與整頁都不左右捲、
  *       帶字的主按鈕一直都在、搜尋框縮到下限之前不收;320 與 360 兩格一定要量到有收。對照組:操作群外層 `flex-shrink: 0`(2026-12-29 前的寫法)→ (6) 紅;
  *   (7) 收進「⋯」的篩選 / 排序 / 欄位顯示,選了打開同一個面板、右緣對齊「⋯」、在它下面、按 Esc 焦點回「⋯」;看板工具列(篩選、排序)把那一列壓到 220 量同一條,並驗那一列不溢出。對照組:打開前拿掉「⋯」的記號 → 每一次都紅。
  * 空間夠(內容寬 ≥ 下限 + gap + 操作群寬)時 (1)(2)(3)(4) 全部必成立;空間連下限都放不下時(操作鈕多的列在極窄寬度)
  * 只驗 (3) 下限守住與 (4) 不超過上限,並把該格印成「已知極窄極限」(不算失敗、也不靜默 —— action-bar.spec.md 七:本輪不收合搜尋框)。
- * 對照組(--selftest,三組各跑一輪、各自必紅;第三組 = 操作群外層不准縮 → (6)):
+ * 對照組(--selftest,四組各跑一輪、各自必紅;第三組 = 操作群外層不准縮 → (6)、第四組 = 操作群折成兩行 → (6)):
  *   · 下限:注入 `[data-toolbar-search]{min-width:auto!important}`(拿掉下限 = 修前狀態)→ 空間夠的格子裡至少一格 (1) 或 (2) 必紅;
  *   · 上限:注入 `[data-toolbar-search]{max-width:384px!important}`(改回舊值 384)→ 至少一格 (4) 必紅。
  *
@@ -175,7 +175,7 @@ if (SHARD && !SELFTEST) { console.error('✗ --shard 只能跟 --selftest 一起
 const CI_SHARDS = SHARD && ciShardCount('scripts/gates/browser/action-bar-toolbar-invariant.mjs')
 if (SHARD && SHARD.n !== CI_SHARDS) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:--shard 分 ${SHARD.n} 片,ci.yml 分 ${CI_SHARDS} 片`); process.exit(1) }
 /** 建置段每一段的對照組要幾秒(2026-12-27 本機整趟逐行計時,合計 666 秒;只拿來分片,不是時限)。標題列那一段最長,照「注入樣式 / 改寫程式」再分兩段 */
-const STORY_SECS = { 搜尋框: 69, 收合: 67, 縮放: 74, 收文字: 82, '標題列(注入樣式)': 165, '標題列(改寫程式)': 111, 斷點: 35, 會縮的子項: 61, StrictMode: 8, 直向: 14 }
+const STORY_SECS = { 搜尋框: 110, 收合: 67, 縮放: 74, 收文字: 82, '標題列(注入樣式)': 165, '標題列(改寫程式)': 111, 斷點: 35, 會縮的子項: 61, StrictMode: 8, 直向: 14 }
 /** 原始碼段每一列要幾秒:兩條線同時跑突變,所以是單跑的一半;現行原始碼那一趟只有一條線、單跑 64 秒,差的那一半先記在第 0 片 */
 const TOOLBAR_LANES = 2
 const SOURCE_SECS = { 'fields-beside': 3.5, 'title-yields': 5.5, 'bars-alone': 0.5, 'hug-places': 3.5, 'hug-title': 10, 'grid-columns': 1.5, 'hug-scroll': 0.5 }
@@ -523,15 +523,17 @@ const SABOTAGES = [
   { name: '上限改回 384', css: '[data-toolbar-search]{max-width:384px!important}', expect: '(4)' },
   // 2026-12-29 前的寫法:操作群外層不准縮 → 裡面的 Toolbar 永遠拿到全部攤開的寬,量不到不夠寬
   { name: '操作群外層不准縮', css: '[data-toolbar-actions]{flex-shrink:0!important}', expect: '(6)' },
+  { name: '操作群折成兩行', css: '[data-toolbar-actions]{max-width:120px!important}[data-toolbar-actions]>[data-toolbar]{flex-wrap:wrap!important}', expect: '(6) 折行' },
 ]
 // 四支消費 DataToolbar 的整頁示範(少一支 = 有人把示範改回手抄,閘要紅)
 const WANT = [/agentpanel-展示--url-registry-demo$/u, /datatable-展示--with-bulk-actions$/u, /datatable-展示--roadmap-all-in-one$/u, /appshell-展示--primary-sidebar-with-tabs$/u]
 const STORIES = WANT.map((re) => Object.values(index.entries).find((e) => e.type === 'story' && re.test(e.id))?.id)
-const WIDTHS = [320, 360, 400, 480, 768]
+// 500 = 桌機把視窗縮到最窄(Chrome 視窗最窄 500);兩則會收的示範在這個寬度標準、寬鬆密度各量一格('lg:500')
+const WIDTHS = [320, 360, 400, 480, 500, 768]
 // AppShell 的示範(2026-10-14 起):Main 有最小寬 600(app-shell.spec.md「版面規則」§1、§8),視窗比它窄時整個殼水平捲、工具列寬停在
 // Main 最小寬 —— 320–768 這幾格量到的都是同一個寬,量不到想量的情況(D:30 清單 #108)。改取「Main 真的會變寬變窄」的視窗寬:
 // 1024(Menu 收成細列、Main 守 600)、1280、1600(Menu 與詳情並排,Main 隨視窗變寬)。
-const WIDTHS_FOR = (id) => (/appshell-展示--/u.test(id ?? '') ? [1024, 1280, 1600] : WIDTHS)
+const WIDTHS_FOR = (id) => (/appshell-展示--/u.test(id ?? '') ? [1024, 1280, 1600] : FOLDS(id) ? [...WIDTHS, 'lg:500'] : WIDTHS)
 /** 次要操作要收進「⋯」的示範(操作群 = Toolbar + ToolbarItem)。最窄那格(320)與 360 兩格一定要量到「收了」 */
 const FOLDS = (id) => /datatable-展示--(with-bulk-actions|roadmap-all-in-one)$/u.test(id ?? '')
 // 頁面端(openStory 的 waitFor):**被量的東西**都在了 —— 搜尋框,以及它同一列的操作群裡至少一顆鈕(PROBE 量的就是這兩個)
@@ -552,6 +554,13 @@ const PROBE = () => {
   const fold = { items: buttons.filter((b) => b.dataset.toolbarItem !== undefined).length, hidden: buttons.filter((b) => b.dataset.toolbarItem !== undefined && b.hidden).length,
     main: buttons.some((b) => b.dataset.toolbarItem === undefined && b.dataset.toolbarTrigger === undefined && b.textContent.trim() && b.getClientRects().length && b.scrollWidth <= b.clientWidth + 1),
     more: Boolean(actions.querySelector('[data-toolbar-trigger]')?.getClientRects().length), scroller, page: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+  const shown = buttons.filter((b) => b.getClientRects().length).map((b) => b.getBoundingClientRect())
+  const mids = shown.map((b) => b.top + b.height / 2)
+  fold.lines = Math.max(...mids) - Math.min(...mids) > 1 ? 2 : 1
+  fold.apart = Math.min(...shown.map((b) => b.left)) - search.getBoundingClientRect().right
+  // 收到底(主按鈕 + 「⋯」)還要多寬
+  const kept = buttons.filter((b) => b.dataset.toolbarItem === undefined && b.getClientRects().length)
+  fold.least = kept.reduce((sum, b) => sum + b.getBoundingClientRect().width, 0) + 8 * (kept.length - 1)
   const cs = getComputedStyle(toolbar)
   const T = toolbar.getBoundingClientRect(), A = actions.getBoundingClientRect(), L = last.getBoundingClientRect(), S = search.getBoundingClientRect()
   const padR = parseFloat(cs.paddingRight), padL = parseFloat(cs.paddingLeft), gap = parseFloat(cs.columnGap || cs.gap || '0')
@@ -1732,14 +1741,24 @@ let failed = 0
 const instrumentFails = []
 const rec = (ok, msg) => { console.log(`${ok ? '✓' : '✗'} ${msg}`); if (!ok) failed++ }
 /** (6) 次要的收進「⋯」:回傳不符的那幾件(空 = 過) */
-const foldProblems = (r, atFloor) => [
+const foldProblems = (r, atFloor) => foldRows(r, atFloor).filter(([ok]) => !ok).map(([, why]) => why)
+/** 收到底(主按鈕 + 「⋯」)仍放不下的寬度:只比桌機視窗最窄(500)還窄時才准有,只驗全收了、一行、主按鈕還在 */
+const belowLeast = (r) => r.contentW + 0.5 < r.minW + r.gap + r.fold.least
+const foldRows = (r, atFloor) => (belowLeast(r) ? [
+  [!r.desktop, `桌機寬度收到底仍放不下(要 ${Math.round(r.minW + r.gap + r.fold.least)}、只有 ${r.contentW})`],
+  [r.fold.items >= 1 && r.fold.hidden === r.fold.items && r.fold.more, '放不下卻沒有全部收進「⋯」'],
+  [r.fold.lines === 1, '按鈕折成兩行'],
+  [r.fold.main, '帶字的主按鈕不見了或字被切掉'],
+] : [
   [r.fold.items >= 1, '沒有一顆包 ToolbarItem'],
   [r.lastRight <= r.contentRight + 1 && r.scrollW <= r.clientW, `最後一顆凸出這一列(${r.lastRight} > ${r.contentRight})`],
   [!r.fold.scroller, `這一列左右捲(${r.fold.scroller})`],
   [r.fold.page <= 1, `整頁被撐寬 ${r.fold.page}px`],
+  [r.fold.lines === 1, '按鈕折成兩行'],
+  [r.fold.apart >= r.gap - 1, `搜尋框到按鈕只有 ${Math.round(r.fold.apart)},要 ${r.gap}`],
   [r.fold.main, '帶字的主按鈕不見了或字被切掉'],
   [r.fold.hidden === 0 || (r.fold.more && atFloor), r.fold.more ? '搜尋框還沒縮到下限就收了' : '收了卻沒有「⋯」'],
-].filter(([ok]) => !ok).map(([, why]) => why)
+])
 /** 一格量到的值 → (1)–(6) 各條的判定(現況與對照組共用同一份判定,對照組才證明得了「這份判定會紅」) */
 const judge = (label, r) => {
   const floorDefined = Number.isFinite(r.minW) && r.minW > 0
@@ -1749,9 +1768,9 @@ const judge = (label, r) => {
     aligned: Math.abs(r.lastRight - r.contentRight) <= 1, // (2)
     floorDefined, floorHeld: floorDefined && r.searchW >= r.minW - 1, // (3)
     capHeld: r.searchW <= CAP + 1, // (4)
-    folds: r.folds, folded: r.fold.hidden, foldBad: r.folds ? foldProblems(r, r.searchW <= r.minW + 1) : [], // (6)
+    folds: r.folds, below: r.folds && belowLeast(r), folded: r.fold.hidden, foldBad: r.folds ? foldProblems(r, r.searchW <= r.minW + 1) : [], // (6)
     roomy: r.contentW >= CAP + r.gap + r.opsW, reachedCap: r.searchW >= CAP - 1, // (5)
-    detail: `內容寬 ${r.contentW} / 搜尋 ${r.searchW}(下限 ${r.minW}、上限 ${CAP}) / 操作群 ${r.opsW} / 鈕右 ${r.lastRight} vs 內容右 ${r.contentRight}${r.folds ? ` / 收了 ${r.fold.hidden} 顆` : ''}`,
+    detail: `內容寬 ${r.contentW} / 搜尋 ${r.searchW}(下限 ${r.minW}、上限 ${CAP}) / 操作群 ${r.opsW} / 鈕右 ${r.lastRight} vs 內容右 ${r.contentRight}${r.folds ? ` / 收了 ${r.fold.hidden} 顆、離搜尋框 ${Math.round(r.fold.apart)}` : ''}`,
   }
 }
 /** 量一輪(sabotage = null 是現況,否則是 SABOTAGES 其中一組);回傳量到的每一格,沒量到的記進 instrumentFails */
@@ -1761,11 +1780,12 @@ async function measurePass(sabotage) {
     if (!id) { rec(false, `找不到示範 story:${WANT[i]}`); continue }
     const name = id.replace(/^design-system-components-/u, '')
     for (const w of WIDTHS_FOR(id)) {
-      await page.setViewportSize({ width: w, height: 900 })
+      const [px, lg] = typeof w === 'string' ? [Number(w.slice(3)), true] : [w, false]
+      await page.setViewportSize({ width: px, height: 900 })
       let r
       let floor = NaN
       try {
-        const opened = await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, {
+        const opened = await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story${lg ? '&globals=density:lg' : ''}`, {
           waitFor: TOOLBAR_READY,
           // 對照組:在靜止判定**之前**注入,量到的是注入之後的穩態(取代舊的「注入後固定睡 100ms」)。
           // 「空間夠不夠」要用**注入前**的下限算(拿掉下限後 computed min-width 變回 auto = NaN,每格都會被判成極窄、對照組永遠不紅);
@@ -1789,6 +1809,7 @@ async function measurePass(sabotage) {
       // 等到之後、靜止當下又不見 = 工具列在渲染完成後被拿掉(不是還沒畫出來)—— 照實報,不猜原因
       if (r.missing) { rec(false, `${name} @${w}:等到工具列之後,版面靜止時 ${r.missing} 又不見了`); continue }
       r.folds = FOLDS(id)
+      r.desktop = px >= 500
       if (sabotage) { r.minW = floor; r.fits = r.contentW >= floor + r.gap + r.opsW }
       cells.push(judge(`${name} @${w}`, r))
     }
@@ -1842,7 +1863,7 @@ async function measurePanels(broken = false) {
   return out
 }
 // 對照組各自「紅」的定義 = 它要證明會紅的那幾條(與 SABOTAGES 同序)
-const SABOTAGE_RED = [(c) => c.fits && !(c.noOverflow && c.aligned), (c) => !c.capHeld, (c) => c.foldBad.length > 0]
+const SABOTAGE_RED = [(c) => c.fits && !(c.noOverflow && c.aligned), (c) => !c.capHeld, (c) => c.foldBad.length > 0, (c) => c.foldBad.some((why) => why.includes('兩行'))]
 if (SELFTEST) {
   const reds = []
   for (const [k, s] of (mine('搜尋框') ? SABOTAGES : []).entries()) {
@@ -2144,8 +2165,8 @@ for (const c of cells) {
   if (c.folded) folded.add(c.label)
   if (c.roomy) roomy++
   if (!c.fits) tight++
-  const claim = c.fits
-    ? `列不溢出、最後一顆操作鈕右緣 = 內容右緣、下限 ≤ 搜尋框 ≤ 上限${c.roomy ? '、空間夠所以撐到上限' : ''}${c.folds ? `;${c.folded ? `次要的 ${c.folded} 顆收在「⋯」` : '全部攤開'}、主按鈕保留字、不左右捲` : ''}`
+  const claim = c.below ? `收到底仍放不下(比桌機視窗最窄 500 還窄):次要的 ${c.folded} 顆全收在「⋯」、一行、主按鈕保留字;跟搜尋框的間距不夠` : c.fits
+    ? `列不溢出、最後一顆操作鈕右緣 = 內容右緣、下限 ≤ 搜尋框 ≤ 上限${c.roomy ? '、空間夠所以撐到上限' : ''}${c.folds ? `;${c.folded ? `次要的 ${c.folded} 顆收在「⋯」` : '全部攤開'}、一行、主按鈕保留字、不左右捲` : ''}`
     : '空間連下限都放不下(已知極窄極限,操作鈕收合另案),搜尋框仍守住下限、不超過上限'
   rec(problems.length === 0, `${c.label}:${claim}${problems.length ? `(失敗:${problems.join(';')})` : ''} | ${c.detail}`)
 }

@@ -109,7 +109,7 @@ export function BoardToolbar({
           onChange={(event) => setSearch(event.target.value)}
         />
       </div>
-      <Toolbar aria-label="Board view actions" className="justify-end">
+      <Toolbar aria-label="Board view actions" className="flex-nowrap justify-end">
         <FilterPanel value={filterTree} onChange={setFilterTree} types={filterTypes} statuses={filterStatuses} members={filterMembers} />
         <ToolbarPanelItem priority={1} icon={ArrowUpDown} label="Sort" active={sorting.length > 0} activeLabel="applied" open={sortOpen} onOpenChange={setSortOpen} width="hug">
           <DataTableSortManager
