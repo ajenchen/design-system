@@ -269,7 +269,7 @@ export const CRUMB_MUTANT = [
 export const FIELD_MUTANT = [
   { filter: /ProfileCard[\\/]profile-card\.tsx$/, swaps: [["(value: React.ReactNode) => value == null || value === ''", '(value: React.ReactNode) => value == null'],
     ['f.value === FIELD_PLACEHOLDER || isMissingFieldValue(f.value)', 'f.value === FIELD_PLACEHOLDER']] },
-  { filter: /Select[\\/]select\.tsx$/, swaps: [['function ReadonlyDisplay({', 'function ReadonlyDisplay({ placeholder,'], ['<ReadonlyDisplay mode=', '<ReadonlyDisplay placeholder={placeholder} mode='],
+  { filter: /Select[\\/]select\.tsx$/, swaps: [['function ReadonlyDisplay({', 'function ReadonlyDisplay({ placeholder,'], ['<ReadonlyDisplay frameRef={frameRef} mode=', '<ReadonlyDisplay placeholder={placeholder} frameRef={frameRef} mode='],
     ['const emptyDisplay = useFieldEmptyDisplay(whenDisabled)', 'const dash = useFieldEmptyDisplay(whenDisabled), emptyDisplay = placeholder ?? dash']] },
   // Input 與 Textarea 的提示字同一處,一處改壞兩個元件的那幾格都要紅
   { filter: /Field[\\/]text-control\.tsx$/, swaps: [['disabled && displayValue == null ? emptyDisplay : props.placeholder', 'props.placeholder']] },
