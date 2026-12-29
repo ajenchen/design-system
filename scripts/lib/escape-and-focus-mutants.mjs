@@ -1551,7 +1551,7 @@ export const MUTANTS = [
     what: '唯讀的停點換成編輯的停點(同一個 id)時焦點沒有交過去:數字、單選、多選、日期、時間、連結都掉到 body(修前)',
     file: 'components/Field/field-context.ts',
     expectRed: ['F-locked-value-swap'],
-    apply: (src) => replaceOnce(src, /if \(follows && document\.activeElement === document\.body\) /, 'if (follows) void '),
+    apply: (src) => replaceOnce(src, /if \(follows && document\.activeElement === document\.body\) /, 'if (follows && !id) '),
   },
   {
     id: 'readonly-person-stop-lost',
