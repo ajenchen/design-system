@@ -23,6 +23,7 @@ import { hasModifier } from '@/design-system/lib/modifier-keys'
  * Legend text: text-fg-secondary / text-caption
  * Grid: 「stroke-divider」
  * Axis tick: text-fg-secondary / text-caption
+ * 軸標題: 「text-foreground」 / font-medium / text-caption
  * 資料標籤(ChartLabelList):站在色塊上 = 那個色塊的 on-emphasis 配對色 / 旁邊 「text-foreground」
  * 滑過指示(Recharts tooltip cursor):長條圖的帶 「fill-neutral-hover」 / 折線等的直線 「stroke-border」
  */
@@ -48,6 +49,37 @@ function keyedNames(node: unknown): string {
   if (Array.isArray(node)) return node.map(keyedNames).join()
   if (!React.isValidElement<{ dataKey?: unknown; children?: unknown }>(node)) return ''
   return `${node.props.dataKey != null && (node.type as { displayName?: string }).displayName},${keyedNames(node.props.children)}`
+}
+
+type AxisTitle = { fill?: unknown; fontWeight?: unknown; style?: React.CSSProperties }
+/** 記號的值寫哪幾項由圖表給:`fill`、`weight`。產品自己給了的那一項不寫 */
+const axisTitle = ({ fill = '', fontWeight = '', style }: AxisTitle) => ({ 'data-axis-title': `${fill || style?.fill ? '' : 'fill'} ${fontWeight ? '' : 'weight'}` })
+
+/**
+ * 替 `<XAxis>`、`<YAxis>` 的標題做記號,`AXIS_TEXT` 靠它認。Recharts 3.11.3 把每一種 `<Label>` 都搬到同一層(`zIndex/ZIndexLayer.js`),
+ * 軸標題、參考線的字、圓環中央的字在畫面上一模一樣,樣式分不出來,只能在交給它之前先記。自己畫的標題(函式、別的元件)不動;
+ * 軸包在產品自己的元件裡時看不到,那個標題留次要文字色。沒有標題的圖原樣傳回,不多做一份。
+ */
+function markAxisTitles<T>(node: T, inAxis?: boolean): T
+function markAxisTitles(node: unknown, inAxis = false): unknown {
+  if (Array.isArray(node)) {
+    const next = node.map((child) => markAxisTitles(child, inAxis))
+    return next.some((child, i) => child !== node[i]) ? next : node
+  }
+  if (!React.isValidElement<AxisTitle & { label?: unknown; children?: React.ReactNode }>(node)) return node
+  if (inAxis && node.type === RechartsPrimitive.Label) return React.cloneElement(node, axisTitle(node.props) as object)
+  const { label, children } = node.props
+  const isAxis = node.type === RechartsPrimitive.XAxis || node.type === RechartsPrimitive.YAxis
+  const marked = markAxisTitles(children, inAxis || isAxis)
+  let title = label
+  if (isAxis && React.isValidElement(label)) title = markAxisTitles(label, true)
+  // 物件的內容照舊,只多一個記號:Recharts 比標題時看物件裡每一項,每次都是新物件也不會讓座標軸多畫
+  else if (isAxis && label && typeof label === 'object') title = { ...axisTitle(label), ...label }
+  else if (isAxis && (typeof label === 'number' || (label && typeof label === 'string'))) title = { ...axisTitle({}), value: label }
+  if (marked === children && title === label) return node
+  const props = title === label ? {} : { label: title }
+  // 一個一個傳:整串放進 props 的話,沒有 key 的子層會被 React 警告
+  return marked === children ? React.cloneElement(node, props) : React.cloneElement(node, props, ...(Array.isArray(marked) ? marked : [marked]))
 }
 
 /** `keyed`:見 `keyedNames` */
@@ -211,6 +243,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
     // 外面的 ref 拿到同一個元素;清理函式照 React 自己的規則跑
     React.useImperativeHandle(ref, () => innerRef.current as HTMLDivElement, [])
     const follow = useTooltipFollows(innerRef, children as Chart, { onMouseOut, onKeyDown })
+    const titled = React.useMemo(() => markAxisTitles(follow.chart), [follow.chart])
     const chartId = `chart-${id || uniqueId.replace(/:/g, '')}`
     // Memoize provider value(2026-04-22 D3 perf audit):避免 render 重建 wrapper object
     const keyed = keyedNames(children)
@@ -267,7 +300,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
         >
           <ChartStyle id={chartId} config={config} />
           <RechartsPrimitive.ResponsiveContainer>
-            {follow.chart}
+            {titled}
           </RechartsPrimitive.ResponsiveContainer>
         </div>
       </ChartContext.Provider>
@@ -284,7 +317,7 @@ const THEMES = { light: '', dark: '[data-theme=dark] ' } as const
 
 /**
  * 座標軸與半徑刻度的字:Recharts 3 把顏色寫在 <text> 的 style 上,規則寫在 <text> 會輸;<tspan> 沒有自己的顏色,寫在它上面就蓋得過。
- * 軸標題、參考線的字與雷達外圈的分類字(套件預設 #808080)是同一種結構標籤,同一條。長條上的數字(.recharts-label-list)不在內:
+ * 參考線的字、圓環中央的字與雷達外圈的分類字(套件預設 #808080)是同一種結構標籤,同一條;軸標題另外一條(記號見 `markAxisTitles`)。長條上的數字(.recharts-label-list)不在內:
  * 它可能站在長條裡面,字色要看長條的顏色,由產品給(chart.spec.md「視覺 token」)。
  * 認 style 不認 fill 屬性:產品用 tick 的 style 給色時,屬性還是套件的灰。
  *
@@ -293,6 +326,8 @@ const THEMES = { light: '', dark: '[data-theme=dark] ' } as const
  */
 const AXIS_TEXT = `@layer utilities {
 :where(.chart-recharts) :where(.recharts-cartesian-axis-tick-value[style*="rgb(102, 102, 102)"], .recharts-polar-radius-axis-tick-value[style*="rgb(204, 204, 204)"], :not(.recharts-label-list) > [style*="rgb(128, 128, 128)"]) > tspan { fill: var(--fg-secondary) }
+:where(.chart-recharts [data-axis-title~=fill]) > tspan { fill: var(--foreground) }
+:where(.chart-recharts [data-axis-title~=weight]) { font-weight: 500 }
 }
 `
 

@@ -29,6 +29,9 @@
  * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「直接放進 `AspectRatio` 時,預設比例改用那個框的、寬撐滿,剛好填滿」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「自己寫的比例與高度照樣算數」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#視覺 token 「產品在 `tick` 傳了 `fill` 或 `style.fill`、給軸 `stroke`、或用 class 給色,就照產品的」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#視覺 token 「產品給了 `fill` 或 `fontWeight`,那一項就照產品的」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#軸標題 「字級跟刻度一樣是 `text-caption`,用主要文字色加 `font-medium` 分出來」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#軸標題 「刻度數字是次要文字色」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#滑過指示(Recharts 叫 tooltip cursor) 「帶 = `--neutral-hover`,不描邊,跟資料表格列滑過同一色」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「提示的標題照寫滑鼠停在的那個橫軸值(0 也寫),`labelFormatter` 第一個參數收到的也是它」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「提示改寫滑鼠底下現在那一格」
@@ -102,7 +105,7 @@ import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { ChartContainer, ChartLabelList, ChartTooltipContent } from '@/design-system/components/Chart/chart'
-import { Area, AreaChart, Bar, BarChart, Cell, ComposedChart, Funnel, FunnelChart, LabelList, Line, LineChart, Pie, PieChart, PolarAngleAxis, PolarRadiusAxis, Radar, RadarChart, RadialBar, RadialBarChart, ReferenceLine, Scatter, ScatterChart, Tooltip, XAxis, YAxis, Sankey } from 'recharts'
+import { Area, AreaChart, Bar, BarChart, Cell, ComposedChart, Funnel, FunnelChart, Label, LabelList, Line, LineChart, Pie, PieChart, PolarAngleAxis, PolarRadiusAxis, Radar, RadarChart, RadialBar, RadialBarChart, ReferenceLine, Scatter, ScatterChart, Tooltip, XAxis, YAxis, Sankey } from 'recharts'
 
 const w = window as any
 w.__log = []
@@ -249,7 +252,8 @@ const CASES: Record<string, () => React.ReactNode> = {
   'chart-own-ratio': () => <>{inRatio(1, '', { className: 'aspect-[4/3]' }, 'class')}{inRatio(1, 'block', { style: { aspectRatio: '4 / 3' } }, 'style')}{inRatio(1, 'flex flex-col', { className: 'aspect-[4/3]' }, 'col')}</>,
   'chart-own-height': () => <>{BOX_LAYOUTS.flatMap((layout) => [inRatio(1, layout, { className: 'h-[200px]' }, layout + 'h'), inRatio(1, layout, { style: { height: 200 } }, layout + 's'), inRatio(1, layout, { className: 'max-h-[200px]' }, layout + 'm')])}</>,
   'chart-axis-text': () => <div style={{ width: 400 }}>{[['淺色', 'light'], ['深色', 'dark'], ['產品自己給色', 'light', { fill: 'rgb(200, 0, 0)' }], ['產品用 style 給色', 'light', { style: { fill: 'rgb(200, 0, 0)' } }], ['產品給軸 stroke', 'light', undefined, 'rgb(200, 0, 0)'], ['產品用 class 給色', 'light', undefined, undefined, '[&_tspan]:fill-[rgb(200,0,0)]'], ['產品用 class 只給 x 軸色', 'light', undefined, undefined, '[&_.recharts-xAxis-tick-labels_.recharts-cartesian-axis-tick-value>tspan]:fill-[rgb(200,0,0)]']].map(([cell, theme, tick, stroke, className]: any) => <div key={cell} data-cell={cell} data-theme={theme}><span data-want className="text-fg-secondary">字</span><ChartContainer className={className} config={{ amount: { label: '金額' } }}><BarChart data={SALES}><XAxis dataKey="month" tick={tick} stroke={stroke} /><Bar dataKey="amount" isAnimationActive={false} /></BarChart></ChartContainer></div>)}<div data-cell="半徑刻度"><span data-want className="text-fg-secondary">字</span><ChartContainer config={{ amount: { label: '金額' } }}><RadarChart data={SALES}><PolarRadiusAxis /><Radar dataKey="amount" isAnimationActive={false} /></RadarChart></ChartContainer></div><div data-cell="產品用 style 給半徑刻度色"><ChartContainer config={{ amount: { label: '金額' } }}><RadarChart data={SALES}><PolarRadiusAxis tick={{ style: { fill: 'rgb(200, 0, 0)' } }} /><Radar dataKey="amount" isAnimationActive={false} /></RadarChart></ChartContainer></div></div>,
-  'chart-label-text': () => <div style={{ width: 400 }}>{[['淺色', 'light'], ['深色', 'dark'], ['產品自己給色', 'light', 'rgb(200, 0, 0)']].map(([cell, theme, fill]: any) => <div key={cell} data-cell={cell} data-theme={theme}><span data-want className="text-fg-secondary">字</span><ChartContainer config={{ amount: { label: '金額' } }}><BarChart data={SALES}><XAxis dataKey="month" label={{ value: '月份', position: 'insideBottom', ...(fill && { fill }) }} /><ReferenceLine y={1} label={{ value: '目標', ...(fill && { fill }) }} /><Bar dataKey="amount" isAnimationActive={false}><LabelList dataKey="amount" fill="rgb(1, 2, 3)" /></Bar></BarChart></ChartContainer><ChartContainer config={{ amount: { label: '金額' } }}><RadarChart data={SALES}><PolarAngleAxis dataKey="month" tick={fill && { fill }} /><Radar dataKey="amount" isAnimationActive={false} /></RadarChart></ChartContainer></div>)}</div>,
+  'chart-label-text': () => <div style={{ width: 400 }}>{[['淺色', 'light'], ['深色', 'dark'], ['產品自己給色', 'light', 'rgb(200, 0, 0)']].map(([cell, theme, fill]: any) => <div key={cell} data-cell={cell} data-theme={theme}><span data-want className="text-fg-secondary">字</span><span data-title className="text-foreground">字</span><ChartContainer config={{ amount: { label: '金額' } }}><BarChart data={SALES}><XAxis dataKey="month" label={{ value: '月份', position: 'insideBottom', ...(fill && { fill }) }} /><ReferenceLine y={1} label={{ value: '目標', ...(fill && { fill }) }} /><Bar dataKey="amount" isAnimationActive={false}><LabelList dataKey="amount" fill="rgb(1, 2, 3)" /></Bar></BarChart></ChartContainer><ChartContainer config={{ amount: { label: '金額' } }}><RadarChart data={SALES}><PolarAngleAxis dataKey="month" tick={fill && { fill }} /><Radar dataKey="amount" isAnimationActive={false} /></RadarChart></ChartContainer></div>)}</div>,
+  'chart-axis-title': () => <div style={{ width: 400 }}><span data-want className="text-fg-secondary">字</span><span data-title className="text-foreground">字</span>{[['文字', '標題'], ['物件', { value: '標題' }], ['一個 <Label>', <Label value="標題" />], ['寫在軸裡面', undefined, <Label value="標題" />], ['產品給 fill', { value: '標題', fill: 'rgb(200, 0, 0)' }], ['產品用 style 給色', { value: '標題', style: { fill: 'rgb(200, 0, 0)' } }], ['產品給 fontWeight', { value: '標題', fontWeight: 700 }], ['產品用 class 給字重', { value: '標題', className: 'font-bold' }]].map(([cell, label, child]: any) => <div key={cell} data-cell={cell}><ChartContainer config={{ amount: { label: '金額' } }}><BarChart data={SALES}><XAxis dataKey="month" label={label}>{child}</XAxis><YAxis label={label}>{child}</YAxis><ReferenceLine y={1} label="目標" /><ReferenceLine y={2}><Label value="目標" /></ReferenceLine><Bar dataKey="amount" isAnimationActive={false} /></BarChart></ChartContainer></div>)}<div data-cell="圓環中央"><ChartContainer config={{ amount: { label: '金額' } }}><PieChart><Pie data={SALES} dataKey="amount" innerRadius={40} isAnimationActive={false}><Label value="目標" position="center" /></Pie></PieChart></ChartContainer></div></div>,
   'chart-data-label': () => {
     const five = [1, 2, 3, 4, 5].map((n) => ({ name: String(n), value: 40 + n * 8, fill: 'var(--chart-' + n + ')' }))
     const box = (cell: string, on: string, chart: any) => <div data-cell={cell} data-on={on}><span data-fg className="text-foreground">字</span><span data-light className="text-on-emphasis">字</span><span data-dark className="text-on-emphasis-dark">字</span><ChartContainer config={{ a: { color: 'var(--chart-1)' }, b: { color: 'var(--chart-4)' } }}>{chart}</ChartContainer></div>
@@ -637,14 +641,28 @@ const MEDIA_ROWS = [
     const bad = cells.filter((c) => c.got.length === 0 || c.got.some((v) => v !== c.want))
     return [cells.length === 9 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」${c.got.join('、') || '找不到座標軸的字'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
   } },
-  { id: 'chart-label-text', group: 'chart-axis', show: 'chart-label-text', what: '軸標題、參考線的字、雷達外圈的分類字是次要文字色,深淺主題都是;產品自己給色就照產品的', run: async ({ page }) => {
+  { id: 'chart-label-text', group: 'chart-axis', show: 'chart-label-text', what: '軸標題是主要文字色,參考線的字、雷達外圈的分類字是次要文字色,深淺主題都是;產品自己給色就照產品的', run: async ({ page }) => {
     const cells = await page.evaluate(() => [...document.querySelectorAll('[data-cell]')].map((cell) => {
       const fills = (selector) => [...cell.querySelectorAll(selector)].map((t) => getComputedStyle(t).fill)
       return { cell: cell.dataset.cell, want: cell.dataset.cell.startsWith('產品') ? 'rgb(200, 0, 0)' : getComputedStyle(cell.querySelector('[data-want]')).color,
+        axis: cell.dataset.cell.startsWith('產品') ? 'rgb(200, 0, 0)' : getComputedStyle(cell.querySelector('[data-title]')).color,
         titles: fills(':not(.recharts-label-list) > .recharts-label tspan'), angles: fills('.recharts-polar-angle-axis-tick-value tspan') }
     }))
-    const bad = cells.filter((c) => c.titles.length !== 2 || c.angles.length === 0 || [...c.titles, ...c.angles].some((v) => v !== c.want))
-    return [cells.length === 3 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」標題與參考線 ${c.titles.join('、') || '找不到'},外圈 ${c.angles.join('、') || '找不到'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
+    const bad = cells.filter((c) => c.titles.length !== 2 || c.angles.length === 0 || c.titles[0] !== c.axis || [c.titles[1], ...c.angles].some((v) => v !== c.want))
+    return [cells.length === 3 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」標題與參考線 ${c.titles.join('、') || '找不到'},外圈 ${c.angles.join('、') || '找不到'},標題應是 ${c.axis}、其餘 ${c.want}`).join(';') : `${cells.length} 格`]
+  } },
+  { id: 'chart-axis-title', group: 'chart-axis', show: 'chart-axis-title', what: '軸標題四種寫法都是主要文字色加 500、字級跟刻度一樣;參考線與圓環中央的字不跟著;產品給 fill、fontWeight 或 class 就照產品的', run: async ({ page }) => {
+    const { fg, second, cells } = await page.evaluate(() => {
+      const color = (mark) => getComputedStyle(document.querySelector(mark)).color
+      const texts = (cell, text) => [...cell.querySelectorAll('svg text')].filter((t) => t.textContent === text).map((t) => { const { fill, fontWeight } = getComputedStyle(t.querySelector('tspan')); return `${fill} ${fontWeight}` })
+      return { fg: color('[data-title]'), second: color('[data-want]'), cells: [...document.querySelectorAll('[data-cell]')].map((cell) => ({ cell: cell.dataset.cell, titles: texts(cell, '標題'), others: texts(cell, '目標'), sizes: [...cell.querySelectorAll('svg text')].map((t) => getComputedStyle(t.querySelector('tspan')).fontSize) })) }
+    })
+    const want = { '產品給 fill': 'rgb(200, 0, 0) 500', '產品用 style 給色': 'rgb(200, 0, 0) 500', '產品給 fontWeight': `${fg} 700`, '產品用 class 給字重': `${fg} 700` }
+    const bad = cells.filter((c) => {
+      const pie = c.cell === '圓環中央'
+      return c.titles.length !== (pie ? 0 : 2) || c.others.length !== (pie ? 1 : 2) || c.titles.some((v) => v !== (want[c.cell] ?? `${fg} 500`)) || c.others.some((v) => v !== `${second} 400`) || c.sizes.some((v) => v !== '12px')
+    })
+    return [cells.length === 9 && fg !== second && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」標題 ${c.titles.join('、') || '找不到'},其他的字 ${c.others.join('、') || '找不到'},字級 ${[...new Set(c.sizes)].join('、')}`).join(';') : `${cells.length} 格`]
   } },
   { id: 'chart-data-label', group: 'chart-data-label', show: 'chart-data-label', what: '資料標籤:站在色塊上 → 白字、黃色用深字;在旁邊 → 主要文字色;產品自己給色就照產品的', run: async ({ page }) => {
     const cells = await page.evaluate(() => [...document.querySelectorAll('[data-cell]')].map((cell) => {
@@ -1518,16 +1536,26 @@ const MEDIA_MUTANTS = [
     apply: (src) => replaceOnce(src, /'\[--chart-ratio:initial\] \[--chart-width:initial\]',/, '') },
   { id: 'chart-any-depth', group: 'chart-ratio', what: '隔幾層都跟著比例框', file: CHART, red: ['chart-alone', 'chart-nested'],
     apply: (src) => src.replaceAll('[[data-ds-aspect-ratio]>&]', '[[data-ds-aspect-ratio]_&]') },
-  { id: 'chart-axis-package-grey', group: 'chart-axis', what: '座標軸的字留著套件自己的灰(0.1.0-beta.167)', file: CHART, red: ['chart-axis-text', 'chart-label-text'],
+  { id: 'chart-axis-package-grey', group: 'chart-axis', what: '座標軸的字留著套件自己的灰(0.1.0-beta.167)', file: CHART, red: ['chart-axis-text', 'chart-label-text', 'chart-axis-title'],
     apply: (src) => src.replaceAll(/(?<=['\s])chart-recharts(?=['\s])/g, 'chart-recharts-off') },
   { id: 'chart-axis-by-attribute', group: 'chart-axis', what: '認 fill 屬性、不看 style(產品用 style 給的色被蓋掉)', file: CHART, red: ['chart-axis-text'],
     apply: (src) => src.replaceAll(/(?<=['\s])chart-recharts(?=['\s])/g, 'chart-recharts [&_.recharts-cartesian-axis-tick-value:not([fill^=rgb])>tspan]:fill-fg-secondary') },
-  { id: 'chart-axis-over-product', group: 'chart-axis', what: '連產品自己給的顏色也蓋掉', file: CHART, red: ['chart-axis-text', 'chart-label-text'],
+  { id: 'chart-axis-over-product', group: 'chart-axis', what: '連產品自己給的顏色也蓋掉', file: CHART, red: ['chart-axis-text', 'chart-label-text', 'chart-axis-title'],
     apply: (src) => src.replaceAll(/(?<=['\s])chart-recharts(?=['\s])/g, 'chart-recharts [&_tspan]:fill-fg-secondary') },
-  { id: 'chart-axis-over-class', group: 'chart-axis', what: '優先度跟產品的 class 一樣高:產品用 class 給的色被蓋掉', file: CHART, red: ['chart-axis-text'],
+  { id: 'chart-axis-over-class', group: 'chart-axis', what: '優先度跟產品的 class 一樣高:產品用 class 給的色被蓋掉', file: CHART, red: ['chart-axis-text', 'chart-label-text', 'chart-axis-title'],
     apply: (src) => src.replaceAll(':where(.chart-recharts)', '.chart-recharts') },
-  { id: 'chart-label-package-grey', group: 'chart-axis', what: '軸標題、參考線、雷達外圈的字留著套件自己的灰(修前)', file: CHART, red: ['chart-label-text'],
+  { id: 'chart-label-package-grey', group: 'chart-axis', what: '軸標題、參考線、雷達外圈的字留著套件自己的灰(修前)', file: CHART, red: ['chart-label-text', 'chart-axis-title'],
     apply: (src) => src.replaceAll(/(?<=['\s])chart-recharts(?=['\s])/g, 'chart-recharts [&_.recharts-label>tspan]:!fill-[#808080] [&_.recharts-polar-angle-axis-tick-value>tspan]:!fill-[#808080]') },
+  { id: 'chart-axis-title-unmarked', group: 'chart-axis', what: '軸標題沒做記號(跟刻度同一個顏色)', file: CHART, red: ['chart-label-text', 'chart-axis-title'],
+    apply: (s) => replaceOnce(s, /markAxisTitles\(follow\.chart\)/, 'follow.chart') },
+  { id: 'chart-axis-title-all-labels', group: 'chart-axis', what: '參考線、圓環中央的字也一起變', file: CHART, red: ['chart-label-text', 'chart-axis-title'],
+    apply: (s) => s.replaceAll(/\[data-axis-title~=\w+\]/g, '.recharts-label') },
+  { id: 'chart-axis-title-bigger', group: 'chart-axis', what: '軸標題比刻度大一級', file: CHART, red: ['chart-axis-title'],
+    apply: (s) => replaceOnce(s, /\{ font-weight: 500 \}/, '{ font-weight: 500; font-size: 14px }') },
+  { id: 'chart-axis-title-over-fill', group: 'chart-axis', what: '產品給標題的顏色被蓋掉', file: CHART, red: ['chart-label-text', 'chart-axis-title'],
+    apply: (s) => replaceOnce(s, /\[data-axis-title~=fill\]/, '[data-axis-title]') },
+  { id: 'chart-axis-title-over-product', group: 'chart-axis', what: '產品給的字重被蓋掉', file: CHART, red: ['chart-axis-title'],
+    apply: (s) => replaceOnce(s, /:where\(\.chart-recharts \[data-axis-title~=weight\]\)/, '.chart-recharts [data-axis-title]') },
   { id: 'chart-data-label-one-color', group: 'chart-data-label', what: '資料標籤不分在不在色塊上,一律主要文字色', file: CHART, red: ['chart-data-label'],
     apply: (s) => replaceOnce(s, /label\.fill === ON_SHAPE \? /, 'false ? ') },
   { id: 'chart-data-label-yellow-white', group: 'chart-data-label', what: '黃色長條上也用白字', file: CHART, red: ['chart-data-label'],
