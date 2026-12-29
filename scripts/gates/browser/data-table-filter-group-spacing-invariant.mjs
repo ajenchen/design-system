@@ -238,7 +238,7 @@ export const probeGroups = ({ groupSelector }) => {
   // 平鋪面板(根層第一個是條件列):頁面上第一個 body 裡沒有群組框的 SurfaceBody(「已填條件」)
   const flatBody = [...document.querySelectorAll('[data-slot="surface-body"]')].find((b) => vis(b) && !b.querySelector(groupSelector))
   const flatHeader = flatBody ? headerOf(flatBody) : null
-  const flatFirst = flatBody ? flow(flatBody)[0] : null
+  const flatFirst = flatBody ? flow(flatBody.querySelector('[data-panel-rows]') ?? flatBody)[0] : null
   const out = {
     tight: token(body, '--layout-space-tight'), loose: token(body, '--layout-space-loose'),
     rootLoose: token(document.querySelector('#storybook-root') ?? document.documentElement, '--layout-space-loose'),
@@ -303,7 +303,8 @@ export const probeRhythm = (b, addSel) => {
     const stacked = inner.length > 0 && boxes.every((r, i) => i === 0 || r.top >= boxes[i - 1].bottom - 0.5)
     return stacked ? inner : null
   }
-  const kids = inFlow(b).flatMap((c) => transparentColumn(c) ?? [c])
+  // 條件列與群組住在自己那一層左右捲的裡面([data-panel-rows]):往裡一層才是一筆一筆
+  const kids = inFlow(b).flatMap((c) => { const rows = c.querySelector('[data-panel-rows]'); return rows ? inFlow(rows) : transparentColumn(c) ?? [c] })
   const add = kids.find((c) => c.matches(addSel))
   if (!add) return { err: `找不到「加一筆」那一排(${addSel})` }
   if (kids[kids.length - 1] !== add) return { err: '「加一筆」那一排不是 body 裡最後一個東西 —— 結構換了,照規則 2 / 4 重推' }
@@ -368,7 +369,7 @@ const MUTATIONS = [
   { what: '第二個群組往下推 4px', want: ['G', 'K'], phase: 'open', fn: (sel) => { const g = document.querySelectorAll(sel)[1]; if (g) g.parentElement.style.setProperty('margin-top', '4px', 'important') } },
   { what: '框內距改成跟密度走(--layout-space-tight)', want: ['P', 'D', 'L', 'M'], phase: 'open', fn: (sel) => { for (const g of document.querySelectorAll(sel)) g.style.setProperty('padding', 'var(--layout-space-tight)', 'important') } },
   { what: '最後一個群組 →「加入篩選器」那一排往下推 4px(T / G / B 都量不到的那一段)', want: ['K'], phase: 'open', fn: (sel) => { const gs = document.querySelectorAll(sel); const g = gs[gs.length - 1]; if (g) g.parentElement.style.setProperty('margin-bottom', '4px', 'important') } },
-  { what: '平鋪面板第二條往下推 4px', want: ['K'], phase: 'open', fn: (sel) => { const b = [...document.querySelectorAll('[data-slot="surface-body"]')].find((x) => !x.querySelector(sel)); const row = b ? [...b.children].filter((c) => !c.matches('[data-panel-add-row]') && getComputedStyle(c).position !== 'absolute')[1] : null; if (row) row.style.setProperty('margin-top', '4px', 'important') } },
+  { what: '平鋪面板第二條往下推 4px', want: ['K'], phase: 'open', fn: (sel) => { const b = [...document.querySelectorAll('[data-slot="surface-body"]')].find((x) => !x.querySelector(sel)); const row = b ? [...(b.querySelector('[data-panel-rows]') ?? b).children].filter((c) => !c.matches('[data-panel-add-row]') && getComputedStyle(c).position !== 'absolute')[1] : null; if (row) row.style.setProperty('margin-top', '4px', 'important') } },
   { what: '排序面板 body 上內距改成 loose', want: ['K'], phase: 'sort', fn: (b) => { b.style.setProperty('padding-top', 'var(--layout-space-loose)', 'important') } },
 ]
 

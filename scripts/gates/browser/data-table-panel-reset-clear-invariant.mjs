@@ -51,7 +51,7 @@
  *            375px 夾在視窗內;篩選面板另量 390px:每一種欄型 × 每一個運算子的條件列(平鋪、巢狀)值欄 ≥ 7.5rem、捲到底時值欄與刪除鈕點得到;
  *            三格的寬(2026-12-26):面板裡沒有「介於」= 0.1.0-beta.167 的寬(「且 / 或」80、欄位 160、條件 120);換成「介於」時整個面板只換一次、焦點留在條件;有「介於」時,預設寬(平鋪、巢狀 × 標準、寬鬆密度 × 中文、英文的「且 / 或」)日期「介於」兩個日期、多選預設的「含其中之一」、「且 / 或」都沒被截;
  *            每一條的「且 / 或」欄與欄位、條件同一組左緣與寬,格子接著、排滿整排;
- *            視窗放得下下限時,列不設最窄寬;要左右捲時,鍵盤停到的控件連同焦點框都露完、滑鼠點不會左右跳(BL-927)。`"hug"` = 跟裡面的面板一樣寬(本閘的外層浮層 2026-11-15 起就用它,取代 className="w-auto")。
+ *            視窗放得下下限時,列不設最窄寬;要左右捲時只有條件列捲,標題與「加篩選 / 清除全部」不動,鍵盤停到的控件連同焦點框都露完、滑鼠點不會左右跳(BL-927)。`"hug"` = 跟裡面的面板一樣寬(本閘的外層浮層 2026-11-15 起就用它,取代 className="w-auto")。
  *            PopoverContent `minWidth`(2026-12-02,BL-198;popover.spec.md「邊界案例」最小寬):`width="hug"` + `minWidth={240}` 裝窄內容 → 外層 240;
  *            對照格:同一份窄內容不傳 minWidth → 外層 < 240(證明內容本身比下限窄,上一格不是剛好量到內容寬)。
  *        (7) 打開時焦點落點(2026-12-10,BL-386;popover.spec.md「A11y 預設」開啟焦點 = body 第一個可以填的欄位,沒有才第一個控件,不落標題列):
@@ -258,7 +258,7 @@ const MUTANTS = [
     id: 'filter-pre-fix-no-clear',
     what: '篩選面板修前:沒有「清除全部」',
     file: FILTER,
-    expectRed: ['filter-clear-shown', 'filter-clear-right', 'filter-clear-click-value', 'filter-clear-click-focus', 'filter-clear-click-announce', 'filter-clear-edit-silences'],
+    expectRed: ['filter-clear-shown', 'filter-clear-right', 'filter-clear-click-value', 'filter-clear-click-focus', 'filter-clear-click-announce', 'filter-clear-edit-silences', 'filter-w-rows-scroll-only'],
     apply: (src) => replaceOnce(src, FILTER_CLEAR, 'const showClearAll = false'),
   },
   {
@@ -300,7 +300,7 @@ const MUTANTS = [
     id: 'filter-add-row-left',
     what: '篩選面板加篩選那一排不推兩端',
     file: FILTER,
-    expectRed: ['filter-clear-right'],
+    expectRed: ['filter-clear-right', 'filter-w-rows-scroll-only'],
     apply: (src) => replaceOnce(src, ADD_ROW, 'className="flex items-center gap-2" data-panel-add-row=""'),
   },
   {
@@ -515,14 +515,14 @@ const MUTANTS = [
     id: 'width-no-viewport-clamp',
     what: '沒有視窗夾限(修前排序面板的病:375px 寬時面板 480、× 出畫面;篩選面板的下限也不再讓位給視窗)',
     file: WIDTH_LIB,
-    expectRed: ['sort-w-375', 'filter-w-375', 'vis-w-375', 'filter-w-390-rows', 'filter-w-390-nested-rows', 'filter-w-narrow', 'filter-w-narrow-nested', 'filter-w-narrow-focus'],
+    expectRed: ['sort-w-375', 'filter-w-375', 'vis-w-375', 'filter-w-390-rows', 'filter-w-390-nested-rows', 'filter-w-narrow', 'filter-w-narrow-nested', 'filter-w-narrow-focus', 'filter-w-rows-scroll-only'],
     apply: (src) => replaceOnce(src, /const vp = OVERLAY_VIEWPORT_MAX_WIDTH/, "const vp = '100000px'"),
   },
   {
     id: 'filter-row-no-min',
     what: '修前:視窗比下限窄時條件列跟著面板縮(值欄壓到 0、刪除鈕蓋在下拉上面,捲到底也按不到)',
     file: WIDTH_LIB,
-    expectRed: ['filter-w-390-rows', 'filter-w-390-nested-rows'],
+    expectRed: ['filter-w-390-rows', 'filter-w-390-nested-rows', 'filter-w-rows-scroll-only'],
     apply: (src) => replaceOnce(src, FILTER_ROW_MIN, "return '0px'"),
   },
   {
@@ -530,21 +530,28 @@ const MUTANTS = [
     what: '視窗比下限窄時三格不照順序讓(欄位、條件停在 160 / 120,值被壓到 7.5rem 以下)',
     file: FILTER_GROUP,
     // 第三列也要紅:值那一格剩 26px,輸入框寬 0,滑鼠沒有東西可點
-    expectRed: ['filter-w-narrow', 'filter-w-narrow-nested', 'filter-w-narrow-focus'],
+    expectRed: ['filter-w-narrow', 'filter-w-narrow-nested', 'filter-w-narrow-focus', 'filter-w-rows-scroll-only'],
     apply: (src) => replaceOnce(src, FILTER_CELLS_NARROW, 'false'),
+  },
+  {
+    id: 'filter-body-scrolls',
+    what: '修前:左右捲的是整個面板主體,「加篩選 / 清除全部」跟著被捲走、不對齊',
+    file: FILTER,
+    expectRed: ['filter-w-rows-scroll-only'],
+    apply: (src) => replaceOnce(src, /<ScrollArea\n[\s\S]*?<\/ScrollArea>/, '<div data-panel-rows="" ref={(root) => { viewportRef.current = root?.closest<HTMLElement>(\'[data-slot="surface-body"]\') ?? null }} className="flex flex-col gap-[var(--layout-space-tight)]">{children}</div>'),
   },
   {
     id: 'filter-focus-not-revealed',
     what: '修前:窄視窗要左右捲時,鍵盤停到只露一截的控件不捲過去(刪除鈕只剩 1–25px)',
     file: FILTER,
     expectRed: ['filter-w-narrow-focus'],
-    apply: (src) => replaceOnce(src, /useRevealSelected\(bodyRef, REVEAL_FOCUSED\)/, 'void REVEAL_FOCUSED'),
+    apply: (src) => replaceOnce(src, /useRevealSelected\(viewportRef, REVEAL_FOCUSED\)/, 'void REVEAL_FOCUSED'),
   },
   {
     id: 'filter-focus-ring-cut',
     what: '捲到底時刪除鈕貼著邊,焦點框右邊被切',
     file: FILTER_GROUP,
-    expectRed: ['filter-w-narrow-focus'],
+    expectRed: ['filter-w-narrow-focus', 'filter-w-rows-scroll-only'],
     apply: (src) => replaceOnce(src, /className="relative after:pointer-events-none [^"]*"/, 'className="relative"'),
   },
   {
@@ -853,7 +860,7 @@ const MUTANTS = [
     id: 'filter-conjunction-own-text',
     what: '「且 / 或」那一欄照自己那一列的字寬:每一列不一樣寬',
     file: FILTER_GROUP,
-    expectRed: ['filter-cells-aligned', 'filter-cells-switch', 'filter-w-narrow', 'filter-w-narrow-nested'],
+    expectRed: ['filter-cells-aligned', 'filter-cells-switch', 'filter-w-narrow', 'filter-w-narrow-nested', 'filter-w-rows-scroll-only'],
     apply: (src) => replaceOnce(src, /data-fit=\{[^}]*\}\\n\$\{[^}]*\}`\}/, "data-fit=\"\""),
   },
   {
@@ -1002,7 +1009,7 @@ const NESTED_FILTER = { mode: 'nested', conjunction: 'and', children: [{ kind: '
 const NAME_COND = (id) => ({ kind: 'cond', id, field: 'name', op: 'contains', value: id })
 const FLAT = (...ids) => ({ mode: 'flat', conjunction: 'and', children: ids.map(NAME_COND) })
 const NESTED = (...groups) => ({ mode: 'nested', conjunction: 'and', children: groups.map((ids, i) => ({ kind: 'group', id: 'g' + i, conjunction: 'or', children: ids.map(NAME_COND) })) })
-// (6) 手機寬:每一種欄型 × 每一個運算子各一條(日期另有含時間的一欄);值留空 = 剛選好欄位、還沒填
+// (6) 視窗縮窄:每一種欄型 × 每一個運算子各一條(日期另有含時間的一欄);值留空 = 剛選好欄位、還沒填
 const EVERY_OP_COLS = [...Object.keys(OPERATOR_REGISTRY).map((type) => ({ accessorKey: type, header: type, meta: { type, filterable: true } })),
   { accessorKey: 'datetime', header: 'datetime', meta: { type: 'date', includeTime: true, filterable: true } }]
 const EVERY_OP = EVERY_OP_COLS.flatMap(({ accessorKey, meta }) => OPERATOR_REGISTRY[meta.type].map(({ op }) => ({ kind: 'cond', id: accessorKey + ':' + op, field: accessorKey, op, value: '' })))
@@ -1244,12 +1251,33 @@ window.__probeCells = () => [...document.querySelectorAll('#scene-host [data-pan
     texts: [...label.querySelectorAll('*'), ...line.querySelectorAll('*')].filter((el) => getComputedStyle(el).textOverflow === 'ellipsis').map((el) => { const range = document.createRange(); range.selectNodeContents(el); return { text: el.textContent, has: r2(el.getBoundingClientRect().width), needs: r2(range.getBoundingClientRect().width) } }),
   }
 })
+/** 篩選面板誰在左右捲:條件列自己的那一層;沒有那一層(弄壞對照)= 面板主體 */
+window.__rowsScroller = () => { const body = document.querySelector('#scene-host [data-slot="surface-body"]'); return body?.querySelector('[data-panel-rows]')?.closest('[data-radix-scroll-area-viewport]') ?? body }
+/** 條件列捲在 to 的時候:標題、×、「加篩選 / 清除全部」的左右與上下位置,那一排貼不貼齊主體內距、離最後一條多遠 */
+window.__probeRowsFixed = async (to) => {
+  const host = document.getElementById('scene-host'), body = host.querySelector('[data-slot="surface-body"]'), scroller = window.__rowsScroller()
+  body.scrollTop = body.scrollHeight
+  scroller.scrollLeft = to
+  for (let i = 0; i < 2; i++) await new Promise((next) => requestAnimationFrame(next))
+  const r = (n) => Math.round(n * 100) / 100, box = (el) => { const b = el.getBoundingClientRect(); return [r(b.left), r(b.right), r(b.top)] }
+  const cs = getComputedStyle(body), edge = body.getBoundingClientRect(), buttons = [...host.querySelectorAll('[data-panel-add-row] button')], last = [...body.querySelectorAll('[data-panel-row-remove]')].at(-1)
+  const group = last.closest('[data-panel-filter-group]') ?? last
+  return {
+    at: r(scroller.scrollLeft), room: scroller.scrollWidth - scroller.clientWidth, bodyRoom: body.scrollWidth - body.clientWidth, stop: scroller.hasAttribute('tabindex'),
+    fixed: [...host.querySelectorAll('[data-slot="surface-header"] :is(h1, h2, h3, button)'), ...buttons].map(box),
+    left: r(buttons[0].getBoundingClientRect().left - edge.left - body.clientLeft - parseFloat(cs.paddingLeft)),
+    right: r(edge.left + body.clientLeft + body.clientWidth - parseFloat(cs.paddingRight) - buttons.at(-1).getBoundingClientRect().right),
+    rowsRight: r(buttons.at(-1).getBoundingClientRect().right - group.getBoundingClientRect().right),
+    gap: r(buttons[0].getBoundingClientRect().top - group.getBoundingClientRect().bottom), tight: parseFloat(cs.rowGap),
+  }
+}
 /** 篩選面板的每一條條件:捲到最右、把那一列捲進畫面,量值欄多寬、值欄與刪除鈕的正中間點到的是不是自己、刪除鈕有沒有跑出群組的灰底 */
 window.__probeFilterRows = () => {
   const host = document.getElementById('scene-host')
   // 不靠 data-popover-body 找:有一個突變就是拿掉那個標記(filter-body-unmarked),靠它會變成量不到、不是紅
   const body = host?.querySelector('[data-slot="surface-body"]')
   if (!body) return null
+  const scroller = window.__rowsScroller()
   const hitsSelf = (el) => {
     const b = el.getBoundingClientRect()
     const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
@@ -1258,7 +1286,8 @@ window.__probeFilterRows = () => {
   return [...body.querySelectorAll('[data-panel-row-remove]')].map((remove) => {
     const row = remove.parentElement
     const cells = [...remove.previousElementSibling.children]
-    body.scrollTo(body.scrollWidth, body.scrollTop + row.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientHeight / 2)
+    body.scrollTop += row.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientHeight / 2
+    scroller.scrollLeft = scroller.scrollWidth
     const group = remove.closest('[data-panel-filter-group]')
     return {
       cells: cells.length,
@@ -1268,13 +1297,13 @@ window.__probeFilterRows = () => {
       outsideGroup: group ? remove.getBoundingClientRect().right > group.getBoundingClientRect().right : false,
       rowMin: getComputedStyle(group ? group.parentElement : row).minWidth,
       widths: [row.firstElementChild, ...cells].map((el) => Math.round(el.getBoundingClientRect().width * 100) / 100),
-      sideways: body.scrollWidth - body.clientWidth,
+      sideways: scroller.scrollWidth - scroller.clientWidth,
     }
   })
 }
 /** 篩選面板主體:焦點停著的控件連同焦點框(外擴 2 + 線寬 2),左右各被切掉幾 px;焦點不在主體裡 = null */
 window.__probeFocusCut = async () => {
-  const body = document.querySelector('#scene-host [data-slot="surface-body"]'), el = document.activeElement
+  const body = window.__rowsScroller(), el = document.activeElement
   if (!body?.contains(el) || el === body) return null
   for (let last = NaN, same = 0; same < 4; last = body.scrollLeft) { await new Promise((next) => requestAnimationFrame(next)); same = body.scrollLeft === last ? same + 1 : 0 }
   const left = body.getBoundingClientRect().left + body.clientLeft, b = el.getBoundingClientRect(), ring = getComputedStyle(el).outlineStyle === 'none' ? 0 : 4
@@ -1924,7 +1953,7 @@ async function runChecks(page) {
   if (switched.op !== 'is_between') throw new InstrumentError(`(6) 沒換成「介於」,停在 ${switched.op}`)
   const oneSet = (w) => w.every((x) => x.every((n, k) => near(n, w[0][k])))
   check('filter-cells-switch', 'contract', '巢狀兩個群組,把其中一條換成「介於」→ 整個面板每一列同時換一次寬(中間沒有第三種),焦點留在條件下拉', before.every(isPlain) && switched.widths.length === 2 && switched.widths.every(oneSet) && switched.focus, switched)
-  // 390px 寬(手機):面板跟著視窗縮、條件列不縮,在面板裡左右捲
+  // 桌機把視窗縮到 390px:面板跟著視窗縮、條件列不縮,在面板裡左右捲
   await page.setViewportSize({ width: 390, height: 800 })
   try {
     const { rootPx, everyOp } = await page.evaluate(() => ({ rootPx: parseFloat(getComputedStyle(document.documentElement).fontSize), everyOp: window.__everyOp }))
@@ -1937,10 +1966,11 @@ async function runChecks(page) {
       const bad = rows.map((r, i) => ({ op: everyOp[i], ...r })).filter((r) => !r.removeHit || r.outsideGroup || (r.value != null && (r.value < 7.5 * rootPx - 1 || !r.valueHit)))
       check(id, 'contract', `390px 寬,${title},每一種欄型 × 每一個運算子:值欄 ≥ 7.5rem(同下限的算式),捲到底時值欄與刪除鈕都點得到`, bad.length === 0, { rows: rows.length, bad: bad.length, sample: bad.slice(0, 4) })
     }
+    // 516、600:讓完還差 2、6px。2026-12-29 前這幾 px 吃進主體的右內距(跟「清除全部」不對齊),現在留住內距、可以捲那幾 px
     // 沒有「介於」、視窗比面板下限窄:「且 / 或」縮到剛好 → 欄位讓到 106 → 條件讓到 116,值留 126,再不夠才左右捲(BL-927)
     for (const [sc, id, title, all] of [
-      ['filter-w-plain', 'filter-w-narrow', '平鋪', { 390: 1, 492: 1, 516: 0, 540: 0, 572: 0, 591: 0 }],
-      ['filter-w-plain-nested', 'filter-w-narrow-nested', '巢狀', { 492: 1, 572: 1, 600: 0, 640: 0, 711: 0 }],
+      ['filter-w-plain', 'filter-w-narrow', '平鋪', { 390: 1, 492: 1, 516: 1, 524: 0, 540: 0, 572: 0, 591: 0 }],
+      ['filter-w-plain-nested', 'filter-w-narrow-nested', '巢狀', { 492: 1, 572: 1, 600: 1, 612: 0, 640: 0, 711: 0 }],
     ]) {
       const bad = []
       for (const [width, mayScroll] of Object.entries(all)) {
@@ -1962,7 +1992,7 @@ async function runChecks(page) {
       await page.setViewportSize({ width, height: 800 })
       await scene(sc)
       await d.focus('#scene-host [data-slot="surface-body"] [role="combobox"]')
-      const first = await page.evaluate(async () => ({ ...(await window.__probeFocusCut()), left: document.querySelector('#scene-host [data-slot="surface-body"]').scrollLeft }))
+      const first = await page.evaluate(async () => ({ ...(await window.__probeFocusCut()), left: window.__rowsScroller().scrollLeft }))
       if (first.left) cut.push({ sc, width, key: '第一格本來就看得完整,卻捲了', ...first })
       for (const key of [...Array(9).fill('Tab'), ...Array(7).fill('Shift+Tab')]) {
         await d.press(key)
@@ -1977,7 +2007,7 @@ async function runChecks(page) {
     await page.setViewportSize({ width: 390, height: 800 })
     await scene('filter-w-plain')
     const half = await page.evaluate(() => {
-      const body = document.querySelector('#scene-host [data-slot="surface-body"]'), input = [...body.querySelectorAll('[data-panel-row-remove]')].map((remove) => remove.previousElementSibling.children[2]?.querySelector('input:not([tabindex="-1"])')).find((el) => el?.getClientRects().length)
+      const body = window.__rowsScroller(), input = [...body.querySelectorAll('[data-panel-row-remove]')].map((remove) => remove.previousElementSibling.children[2]?.querySelector('input:not([tabindex="-1"])')).find((el) => el?.getClientRects().length)
       // 看得到的範圍 = 面板與外面每一層裁切的交集(面板可能比外層寬);捲到剛好露一半,點露出來那一截的正中間
       const clips = [], b0 = input.getBoundingClientRect()
       for (let el = input.parentElement; el; el = el.parentElement) if (getComputedStyle(el).overflowX !== 'visible') { const left = el.getBoundingClientRect().left + el.clientLeft; clips.push([left, left + el.clientWidth]) }
@@ -1992,14 +2022,24 @@ async function runChecks(page) {
     if (reachable) {
       await page.mouse.move(half.x, half.y)
       await page.mouse.down()
-      jumped = await page.evaluate(async () => { for (let i = 0; i < 12; i++) await new Promise((next) => requestAnimationFrame(next)); return { left: document.querySelector('#scene-host [data-slot="surface-body"]').scrollLeft, focus: document.activeElement?.tagName } })
+      jumped = await page.evaluate(async () => { for (let i = 0; i < 12; i++) await new Promise((next) => requestAnimationFrame(next)); return { left: window.__rowsScroller().scrollLeft, focus: document.activeElement?.tagName } })
       await page.mouse.up()
     }
     check('filter-w-narrow-focus', 'contract', `窄視窗要左右捲時:鍵盤停到的每一個控件連同焦點框都露完(平鋪、巢狀、有「介於」,${stops} 站、刪除鈕 ${removes} 站);滑鼠點只露一截的輸入框,整排不動、焦點在輸入框`, cut.length === 0 && reachable && jumped?.focus === 'INPUT' && jumped.left === half.was, { cut: cut.slice(0, 4), half, jumped })
+    // 左右捲的只有條件列:標題與「加篩選 / 清除全部」那一排的位置跟沒捲時一樣,貼齊主體內距,離最後一條照原本的縫
+    const moved = []
+    for (const [sc, width] of [['filter-w-plain', 492], ['filter-w-plain', 516], ['filter-w-plain-nested', 492], ['filter-w-plain-nested', 540], ['filter-w-every-op', 540], ['filter-w-every-op-nested', 640]]) {
+      await page.setViewportSize({ width, height: 800 })
+      await scene(sc)
+      const rest = await page.evaluate(() => window.__probeRowsFixed(0)), end = await page.evaluate(() => window.__probeRowsFixed(1e4))
+      const same = JSON.stringify(rest.fixed) === JSON.stringify(end.fixed)
+      if (rest.at !== 0 || !(end.at > TOL) || !same || end.bodyRoom || end.stop || Math.abs(rest.left) > TOL || Math.abs(rest.right) > TOL || Math.abs(end.rowsRight) > TOL || !near(rest.gap, rest.tight)) moved.push({ sc, width, rest, end })
+    }
+    check('filter-w-rows-scroll-only', 'contract', '桌機把視窗縮窄到條件列放不下(平鋪 492 / 516,巢狀 492 / 540,有「介於」平鋪 540、巢狀 640):捲到最右時,標題、×、「加篩選 / 清除全部」跟沒捲時同一個位置;那一排左右貼齊主體內距、離最後一條照原本的縫,條件列(巢狀 = 群組框)右緣跟「清除全部」對齊;不多一個 Tab 停靠點', moved.length === 0, moved.slice(0, 2))
   } finally {
     await page.setViewportSize(VIEWPORT)
   }
-  // 375px 寬(手機):外層浮層、面板、標題列 × 全在視窗內,寬不超過「視窗 − 2rem」(+ 外層左右邊框)
+  // 視窗 375px 寬:外層浮層、面板、標題列 × 全在視窗內,寬不超過「視窗 − 2rem」(+ 外層左右邊框)
   await page.setViewportSize({ width: 375, height: 800 })
   try {
     for (const [sc, id, title] of [

@@ -84,7 +84,7 @@ export const weekStartsOnOf = (col: FilterColumn | undefined): WeekStartsOn | un
  *   值   = 兩端各 82(2020–2030 最寬的一天)+ 箭頭、月曆圖示、內距與框 82(日期區間欄位的三段間距各 8)
  *   條件 = 英文「is between」71 + 左右內距、箭頭與框 50(多選的預設條件「含其中之一」70 也放得下);最窄 = 英文「is none of」66 + 50(中文四個字 56 也放得下)
  *   欄位 = 最寬 160;最窄 = 四個中文字 56 + 50
- * 中文:面板 640 → 135 / 121 / 246(寬鬆密度 131 / 121 / 246),巢狀 760 → 160 / 121 / 253,最窄 560 與手機寬 → 106 / 116 / 200。
+ * 中文:面板 640 → 135 / 121 / 246(寬鬆密度 131 / 121 / 246),巢狀 760 → 160 / 121 / 253,最窄 560 與更窄的視窗 → 106 / 116 / 200。
  * 英文「And」比「且」寬 13:640 → 122 / 121 / 246(寬鬆密度 118 / 121 / 246)。
  * 寫成 rem:使用者把瀏覽器字級調大時跟著變寬。
  */
@@ -302,8 +302,8 @@ export function FilterRow({
         )}
       </FieldControlGroup>
       {/* Trash 用 text Button — filter row 是 form-control row,Field 同高對齊(28 md)。
-          after = 右邊留給焦點框(外擴 2 + 線寬 2;從按鈕自己的框線內算起):窄視窗左右捲到底時框也畫得完(BL-927) */}
-      <Button className="relative after:pointer-events-none after:absolute after:inset-y-0 after:-right-1.5 after:w-1" variant="text" size="sm" iconOnly startIcon={Trash2} aria-label={labels.deleteCondition} data-panel-row-remove="" data-panel-group-removal-target={groupRemovalTarget ? '' : undefined} onClick={onRemove} />
+          after = 看不見的右內距(從按鈕自己的框線內算起,所以多 1px):左右捲到底時刪除鈕跟「清除全部」的右緣對齊,焦點框也畫得完;放得下時剛好蓋在主體的內距裡(BL-927)。巢狀由群組框自己留 */}
+      <Button className="relative after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-[calc(var(--layout-space-loose)+1px)]" variant="text" size="sm" iconOnly startIcon={Trash2} aria-label={labels.deleteCondition} data-panel-row-remove="" data-panel-group-removal-target={groupRemovalTarget ? '' : undefined} onClick={onRemove} />
     </div>
   )
 }
@@ -340,7 +340,7 @@ export function GroupBlock({
         <ConjunctionLabel index={index} conjunction={rootConjunction} onChange={onChangeRootConjunction} layout={layout} mode="nested" labels={labels} />
       </div>
       {/* Group container 灰底 — `bg-muted`(`--muted` neutral-2,user 2026-05-09 拍板 Q3 A)。對齊 color.spec.md「Static Subtle Background」的 bg-muted(靜態、不能互動的面)。data-panel-filter-group = 給閘定位這個框用(同 data-panel-add-row 的寫法),不影響畫面;框的間距規格在 data-table.spec.md L4「巢狀群組的間距」 */}
-      <div className={cn('flex-1 min-w-0 rounded-md bg-muted p-2 flex flex-col gap-2', layout.narrow && 'max-[44.5rem]:min-w-min')} data-panel-filter-group="">
+      <div className={cn('relative flex-1 min-w-0 rounded-md bg-muted p-2 flex flex-col gap-2 after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-[var(--layout-space-loose)]', layout.narrow && 'max-[44.5rem]:min-w-min')} data-panel-filter-group="">
         {group.children.map((cond, cIdx) => (
           <FilterRow
             key={cond.id}
