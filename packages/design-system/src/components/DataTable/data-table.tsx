@@ -4071,8 +4071,6 @@ function DataTableInner<TData extends RowData>(
     // 預設寫法(react-virtual 的 elementScroll)不變,只多記兩件事:位置跟著內容搬了多遠;這一筆是不是列高補償(帶數字的 adjustments)—— 密度觀察者用(BL-181,見 compensatedSinceScrollRef)
     scrollToFn: (offset, options, instance) => {
       if (options.adjustments !== undefined) compensatedSinceScrollRef.current = true
-      // 帶 behavior = 有人叫它捲到某一列;列高補償不算 —— 快甩途中每次重畫都會補,算了就等於整段都不分批
-      if (options.behavior) noteDriven(shellRef)
       const withContent = options.behavior === undefined && (keepPlace || heldRow || options.adjustments !== undefined)
       const from = instance.scrollElement?.scrollTop ?? 0, synced = syncedScrollRef.current
       // 還沒放開直捲軸:虛擬化器替長高的列補位置不是使用者捲的,照自己寫的記,不然捲動事件一到就當成使用者接手、停在半路(2026-12-29)。
@@ -4081,6 +4079,8 @@ function DataTableInner<TData extends RowData>(
       const ours = vBarRef.current && (withContent || !instance['scrollState']) && synced.boxY != null && Math.abs(from - synced.boxY) < 1
       // 換資料那一次不寫 `scrollTop`(會把產品同一刻叫的平滑捲取消),挪不動才寫
       if (!withContent || options.adjustments !== undefined || !scrollWithContent(instance.scrollElement!, offset)) elementScroll(offset, options, instance)
+      // 帶 behavior = 有人叫它捲到某一列;列高補償不算 —— 快甩途中每次重畫都會補,算了就等於整段都不分批
+      if (options.behavior) noteDriven(shellRef)
       if (ours) synced.boxY = instance.scrollElement!.scrollTop
       // 資料或列高變了、位置跟著內容搬的那一段不是使用者捲的:上一次重畫的位置一起搬,才不會算成捲得很快、只補幾列(BL-905 快滾時分批補列)。
       // 帶 behavior 的是有人叫它捲到某一列,照算
@@ -7441,6 +7441,7 @@ function DataTableInner<TData extends RowData>(
     // 已經到底(頂、最左、最右)就不攔:交給瀏覽器接著捲外面的頁面,跟聚焦在原生捲動區上一樣(beta.167)
     if (!dy || scrollerFrom(cb, 'y', dy) !== cb) return
     e.preventDefault()
+    noteDriven(shellRef)
     cb.scrollTop += dy
   }
   // 列高不一的虛擬捲動,往最上面、最下面的鍵直接到、不跑動畫。瀏覽器自己捲的話,一路經過的列第一次量到真高、位置跟著補,動畫停在半路;往下寫一次 `scrollTop`
@@ -7452,11 +7453,12 @@ function DataTableInner<TData extends RowData>(
     const from = e.target as Element, down = e.key === 'End' || (e.metaKey && e.key === 'ArrowDown')
     // 讀原生的那一份:選單鈕按著 Ctrl / ⌘ 時只把 React 那一份標成處理過(lib/modifier-keys.ts),瀏覽器照樣會捲
     const box = centerBodyRef.current, own = from === e.currentTarget
-    // 位置由這裡或 onScrollerKeyDown 寫,或瀏覽器一次到位(減少動態)。焦點在列裡、瀏覽器跑動畫時位置一直在走,照樣分批(2026-12-29)
-    if (own || smoothUnlessReduced() === 'auto') noteDriven(shellRef)
+    // 焦點在列裡、減少動態:瀏覽器自己捲也是一次到位。跑動畫時位置一直在走,照樣分批;不捲動的鍵、打字不算(2026-12-29)
+    if (/^(Page|Home|End)/.test(e.key) && !isTextEntryElement(from) && smoothUnlessReduced() === 'auto') noteDriven(shellRef)
     if (!box || !(rowsJump || own) || e.nativeEvent.defaultPrevented || e.shiftKey || e.altKey || !(down || e.key === 'Home' || (e.metaKey && e.key === 'ArrowUp')) || isTextEntryElement(from) || from.matches('[type="range"]')
       || scrollerFrom(own ? box : from, 'y', down ? 1 : -1) !== box) return
     e.preventDefault()
+    noteDriven(shellRef)
     if (rowsJump) virtualizer.scrollToIndex(down ? rows.length - 1 : 0, { align: down ? 'end' : 'start' })
     else box.scrollTop = down ? box.scrollHeight : 0
   }
