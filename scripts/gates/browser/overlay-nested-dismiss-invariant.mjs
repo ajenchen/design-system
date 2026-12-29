@@ -2693,8 +2693,10 @@ const OPEN_MUTANTS = [
   { id: 'keep-undo-first', group: 'mask', what: '重畫一次就先放開整頁、再停用一次:頁面大時打一個字就要整頁重算樣式', file: 'lib/overlay-coexistence.ts', red: ['O-keep-inline'],
     apply: (src) => replaceOnce(src, /const undo = suppressOutside\(\(\) => stay\)/, 'last?.undo(); const undo = suppressOutside(() => stay)') },
   // 後來疊上來的那一層被停用 → 「要放棄修改?」的「取消」被遮罩擋住;按 Esc 關不掉上面那層,下面那個就一直暗著;收到一半再打開,上面那層也按不到
-  { id: 'keep-late-off', group: 'mask', what: '重畫、換掉保留的節點時整頁重做,連後來疊上來的確認框、下拉也停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-inline', 'O-keep-swap', 'O-keep-page', 'O-ask-open', 'O-ask-frame', 'O-mask-back-coexist', 'O-reopen-on-top'],
-    apply: (src) => replaceOnce(src, /\.\.\.others\(\)\]/, '...(last ? mountedOf(keep).slice(1) : others())]') },
+  // 停用的是「後來疊上來的那一層」:疊著的、一起重開的並存對話框、檢視器,上面那個一樣按不到。
+  // 第一次套用就不留它:只有重做時才不留的話,一進頁面就兩個都開著的那一列看誰先掛好,時紅時綠
+  { id: 'keep-late-off', group: 'mask', what: '重畫、換掉保留的節點時整頁重做,連後來疊上來的確認框、下拉也停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-inline', 'O-keep-swap', 'O-keep-page', 'O-ask-open', 'O-ask-frame', 'O-mask-back-coexist', 'O-reopen-on-top', 'O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-nested', 'O-stack-viewer', 'O-stack-load', 'O-reopen-over', 'O-reopen-both'],
+    apply: (src) => replaceOnce(src, /\.\.\.others\(\)\]/, '...mountedOf(keep).slice(1)]') },
   { id: 'keep-late-frame', group: 'mask', what: '只認掛在 body、這個對話框容器裡的層,掛在整頁外框的確認框照樣停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-ask-frame'],
     apply: (src) => replaceOnce(src, /layersBeside\(self\)(?=\.flatMap\(partsOf\))/, '$&.filter(({ host }) => !host || [document.body, body.parentElement?.parentElement].includes(host.parentElement))') },
   { id: 'keep-page-shown', group: 'mask', what: '沒停用的地方新長出來的都當成浮層:換頁後那一塊沒停用', file: 'lib/overlay-coexistence.ts', red: ['O-keep-page'],
@@ -2710,11 +2712,12 @@ const OPEN_MUTANTS = [
   // O-over-gone 也紅:底下還開著一般的時候上面那個就判成並存了,底下那個一關,AI 助理就按得到
   { id: 'over-modal-under', group: 'mask', what: '底下有一般對話框時照樣用並存的層級:上面那個整個被蓋住(修前)', file: 'lib/overlay-order.ts', red: ['O-over-modal', 'O-over-own', 'O-over-load', 'O-ask-open', 'O-load-order', 'O-over-gone'],
     apply: (src) => replaceOnce(src, /opensBelow\(layer\)\.some\(\(\{ level \}\) => level === MODAL_LEVEL\)/, 'false') },
-  { id: 'over-modal-early', group: 'mask', what: '同一下關掉的一般對話框也算還在底下:並存的那一個變成一般對話框,AI 助理按不到', file: 'lib/overlay-order.ts', red: ['O-over-swap', 'O-load-order'],
+  // 一進頁面就都開著時沒有正在收的那一個,這道碰不到;`O-load-order` 由 `ask-under-late` 守
+  { id: 'over-modal-early', group: 'mask', what: '同一下關掉的一般對話框也算還在底下:並存的那一個變成一般對話框,AI 助理按不到', file: 'lib/overlay-order.ts', red: ['O-over-swap'],
     apply: (src) => replaceOnce(src, /opensBelow\(layer\)\.some\(\(\{ level \}\) => level === MODAL_LEVEL\)/, 'layers.slice(0, layers.indexOf(layer)).some((under) => !!under.host && under.level === MODAL_LEVEL)') },
-  // 晚一次提交 → 所有「同一下打開兩層」的都反過來:一起再打開的、確認框掛在外框上的
-  { id: 'ask-under-late', group: 'mask', what: '並存的那一個晚一次提交才開:同一下打開、並排寫在後面的確認框先掛上,反而被它蓋住', file: 'components/Dialog/dialog.tsx', red: ['O-ask-open', 'O-reopen-on-top', 'O-ask-frame'],
-    apply: (src) => replaceOnce(replaceOnce(src, /  const seen = useCoexistOpen\(open, persistentElements\)/, '  const [late, setLate] = React.useState(false); React.useLayoutEffect(() => setLate(open), [open])\n$&'), /open=\{open\} onOpenChange=\{setOpen\}/, 'open={open && (late || !persistentElements)} onOpenChange={setOpen}') },
+  // 晚一次提交 → 所有「同一下打開兩層」的都反過來:一起再打開的、一進頁面就都開著的、確認框掛在外框上的。領號也跟著晚:只晚掛上的話,名單照號碼排回來(`joinLayers`),弄不壞
+  { id: 'ask-under-late', group: 'mask', what: '並存的那一個晚一次提交才開:同一下打開、並排寫在後面的確認框先掛上,反而被它蓋住', file: 'components/Dialog/dialog.tsx', red: ['O-ask-open', 'O-reopen-on-top', 'O-ask-frame', 'O-stack-load', 'O-reopen-both', 'O-load-order'],
+    apply: (src) => replaceOnce(src, /  const \[open, setOpen\] = useOpenState\(openProp, defaultOpen, onOpenChange\)/, '  const [opened, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange), [late, setLate] = React.useState(false), open = opened && (late || !persistentElements); React.useLayoutEffect(() => setLate(opened), [opened])') },
   { id: 'area-gives-back', group: 'mask', what: '並存區域不見就把開關交還給 Radix:它手上是舊的那一份,觸發鈕第一下打不開、關掉後自己跳出來', file: 'components/Dialog/dialog.tsx', red: ['O-area-flips', 'O-plain-open', 'O-stack-nested', 'O-keep-swap'],
     apply: (src) => replaceOnce(src, /open=\{open\} onOpenChange=\{setOpen\}/, 'open={persistentElements || seen.keep ? open : openProp} defaultOpen={defaultOpen} onOpenChange={setOpen}') },
   { id: 'parts-apart', group: 'mask', what: '遮罩、本體各自掛上各自拿掉(Radix 原樣):收到一半又打開,遮罩接在容器最後、蓋住自己的本體', file: 'lib/overlay-portal.tsx', red: ['O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-nested', 'O-stack-load', 'O-stack-three', 'O-reopen-on-top'],
@@ -2738,10 +2741,13 @@ const OPEN_MUTANTS = [
   // 現在一個掛好才輪到下一個,判的那一刻後面的還沒登記,名單上看不到 → 改記同一下打開了幾個,才回到修前。並存的疊在一起(一進頁面就開著、一起重開)是同一個原因
   { id: 'ask-counts-below', group: 'mask', what: '同一下打開的都算底下,不管誰先掛上:跳出來的確認框、疊在上面的那一個也算,並存的那一個變成一般對話框,AI 助理按不到(修前)', file: 'lib/overlay-order.ts', red: ['O-ask-open', 'O-stack-load', 'O-reopen-both'],
     apply: (src) => replaceOnce(replaceOnce(src, /some\(\(\{ level \}\) => level === MODAL_LEVEL\)/, '$& || sameTurn.get(layer.opening?.at as object)! > 1'), /  opening\.at = now[^\n]*\n/, '$&  sameTurn.set(now!, (sameTurn.get(now!) ?? 0) + 1)\n').replace('let turns = 0', 'const sameTurn = new WeakMap<object, number>()\nlet turns = 0') },
-  { id: 'ask-mask-inert', group: 'mask', what: '同一下跳出來的確認框,前面那片遮罩沒有一起留著:按 AI 助理會穿過去(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-ask-open'],
-    apply: (src) => replaceOnce(src, /layersBeside\(self\)\.flatMap\(partsOf\)/, 'layersBeside(self).flatMap(({ body }) => body ?? [])') },
+  // 只停用遮罩:殼裡還沒有本體時整個殼留著,掛好再重套。整個殼先停用的話,焦點進不進得去看誰快,同一道會時紅時綠。
+  // 上面那張遮罩按不到,疊著的那幾列「點暗處」也就穿到下面、焦點回不去
+  { id: 'ask-mask-inert', group: 'mask', what: '同一下跳出來的確認框,前面那片遮罩沒有一起留著:按 AI 助理會穿過去(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-ask-open', 'O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-nested'],
+    apply: (src) => replaceOnce(replaceOnce(src, /layersBeside\(self\)\.flatMap\(partsOf\)/, 'layersBeside(self).flatMap((over) => over.body?.isConnected ? [over.body] : partsOf(over))'), /now\.stay\.some\(\(el\) => el\.contains\(target\)\)/, "now.stay.some((el) => !el.matches('[data-overlay-host]') && el.contains(target))") },
   // 遮罩不跟本體同一個傳送門 → 「遮罩緊排在本體前面」那一列也紅
-  { id: 'viewer-mask-early', group: 'mask', what: '檢視器的並存遮罩自己一個傳送門、比本體早一輪掛上:並排寫在前面的確認框反而後登記,檢視器被它蓋住(修前)', file: 'components/FileViewer/file-viewer.tsx', red: ['O-ask-open', 'O-reopen-on-top'],
+  // 那張遮罩也自己佔名單一筆、照一般對話框算:疊著時蓋住檢視器,一起重開時 AI 助理被它停用
+  { id: 'viewer-mask-early', group: 'mask', what: '檢視器的並存遮罩自己一個傳送門、比本體早一輪掛上:並排寫在前面的確認框反而後登記,檢視器被它蓋住(修前)', file: 'components/FileViewer/file-viewer.tsx', red: ['O-ask-open', 'O-reopen-on-top', 'O-stack-viewer', 'O-reopen-over', 'O-reopen-both'],
     apply: (src) => replaceOnce(replaceOnce(src, /<CoexistenceMask keep=[^\n]*\/>/, '<i hidden />'), /<ViewerPortal container=\{forced [^\n]*>/, '{persistentElements ? <ViewerPortal container={portalContainer}><CoexistenceMask keep={persistentElements} maskContainer={maskContainer} data-theme=\"dark\" /><i hidden /></ViewerPortal> : null}\n$&') },
   // 同一下打開的兩層互相停用 → 收到一半一起再打開的那幾格,上面那層也按不到
   // 底下是一般對話框的(`O-over-load`)不在這裡:上面那個照一般開,兩個都不停用別人;那一列由 `over-modal-under` 弄紅
