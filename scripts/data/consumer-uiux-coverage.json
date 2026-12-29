@@ -575,6 +575,11 @@
           "note": "空值自己寫 N/A / — / – 蓋掉元件給的「-」(field-controls.spec.md 三種 + DescriptionList;一般內文不擋;BL-712)"
         },
         {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C38 停用時顯示提示字沒寫理由",
+          "note": "欄位停用時把「-」改成提示字(showPlaceholderWhenDisabled)沒寫理由(寫了理由、值是 {false} 的不擋;{...props} 傳進來的看不出來)"
+        },
+        {
           "kind": "step",
           "ref": "lint:imports",
           "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",

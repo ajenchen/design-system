@@ -74,6 +74,7 @@ export const Overview: Story = {
               ['showSeconds', 'boolean', 'false', '面板多一欄秒，欄位也寫到秒'],
               ['disabledTime', '(parts) => { disabledHours?, … }', '—', '不能選的時、分、秒變灰，仍列在原位。小時填 0–23'],
               ['clearable', 'boolean', 'false', '允許留空時才開啟'],
+              ['showPlaceholderWhenDisabled', 'boolean', 'false', '停用又沒有值時顯示自己寫的 placeholder，不顯示「-」。提示字要說明為什麼還不能填，並在程式碼寫下理由'],
               ['locale', 'string', "'zh-TW'", '決定 12 或 24 小時制，以及欄位和面板的寫法'],
             ].map(([name, type, fallback, desc]) => (
               <tr key={name}><Td mono>{name}</Td><Td mono>{type}</Td><Td mono>{fallback}</Td><Td>{desc}</Td></tr>

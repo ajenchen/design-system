@@ -3,7 +3,7 @@ import { useCompositeFieldBlur, useOwnTreeEvents, fieldOpenProps } from '@/desig
 import { Clock } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
+import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
 import {
   readonlyTabStopProps, readonlyFieldAria,
   fieldWrapperStyles,
@@ -21,7 +21,7 @@ import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { Popover, PopoverTrigger, PlainPopoverContent as PopoverContent } from '@/design-system/components/Popover/popover'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { OVERLAY_PREFERRED_PLACEMENT } from '@/design-system/tokens/elevation/overlay-geometry'
-import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { disabledPlaceholder, useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { Button } from '@/design-system/components/Button/button'
 import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { NowButton } from '@/design-system/components/TimePicker/now-button'
@@ -138,7 +138,7 @@ export interface TimePickerProps
       // rationale」),不支援 uncontrolled 初始值 — 若不 Omit,HTMLAttributes 會讓 defaultValue
       // 通過型別卻靜默無效(不初始化 draft),與 spec contract 矛盾。
       'onChange' | 'placeholder' | 'defaultValue'
-    > {
+    >, DisabledPlaceholderProps {
   mode?: FieldMode
   /** 表單欄位名稱(`useFormValidation` 規則 8 以它定位、聚焦;掛在可聚焦的觸發欄位上)。 */
   name?: string
@@ -198,6 +198,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
       value,
       onChange,
       placeholder,
+      showPlaceholderWhenDisabled,
       width,
       className,
       disabled: disabledProp,
@@ -233,7 +234,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const resolvedMode = useResolvedFieldMode({ mode, disabled: useResolvedFieldDisabled(disabledProp) })
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
     const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
-    const emptyDisplay = useFieldEmptyDisplay()
+    const emptyDisplay = useFieldEmptyDisplay(disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, placeholder))
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
     const isEditable = resolvedMode === 'edit'
     // 2026-05-18 改 import ICON_SIZE SSOT(per user『做完』approval,消除 M17 違反 7+ 重複 ternary)

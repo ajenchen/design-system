@@ -149,6 +149,7 @@ export const Overview = {
                 ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", '編輯、檢視、唯讀或停用'],
                 ['size', "'sm' | 'md' | 'lg'", "'md'", '欄位和圖示尺寸'],
                 ['placeholder', 'string', "'https://'", '輸入框的空值提示'],
+                ['showPlaceholderWhenDisabled', 'boolean', 'false', '停用又沒有值時顯示自己寫的 placeholder，不顯示「-」。提示字要說明為什麼還不能填，並在程式碼寫下理由'],
                 ['disabled', 'boolean', 'false', '停用後無法開啟連結或編輯'],
                 ['label', 'string', '—', '取代預設顯示的網域'],
                 ['icon', 'LucideIcon', '—', '顯示在連結文字前方，間距 8 px。點擊圖示也會開啟連結。'],

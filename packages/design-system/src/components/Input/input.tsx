@@ -3,7 +3,7 @@ import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
+import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
 import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, ReadonlyFormValue, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
 import { useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
@@ -22,7 +22,7 @@ import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 // width=240 仍 153px)。寬度改走 DS 的寬度軸 `width?: FieldWidth`(下方);高度由 `size` 決定。
 export interface InputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size' | 'width' | 'height'>,
-    Omit<VariantProps<typeof fieldWrapperStyles>, 'mode' | 'variant' | 'width'> {
+    Omit<VariantProps<typeof fieldWrapperStyles>, 'mode' | 'variant' | 'width'>, DisabledPlaceholderProps {
   /** Field mode */
   mode?: FieldMode
   /**
@@ -123,6 +123,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       width = 'fill',
       showCount = false,
       allowOverLimit = false,
+      showPlaceholderWhenDisabled = false,
       maxLength,
       className,
       disabled: disabledProp,
@@ -167,7 +168,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
     // 值、錯誤、字數計數與超過上限、輸入元素要掛的屬性:跟 Textarea 同一份(Field/text-control.tsx)
     const { inputId, displayValue, displayOnly, emptyDisplay, innerRef, error: resolvedError, before, after, withStandaloneLines } = useTextControl({
-      ref, mode: resolvedMode, variant, error, id: idProp, value, defaultValue: defaultValue ?? '', maxLength, showCount, allowOverLimit,
+      ref, mode: resolvedMode, variant, error, id: idProp, value, defaultValue: defaultValue ?? '', maxLength, showCount, allowOverLimit, showPlaceholderWhenDisabled,
       describedBy: ariaDescribedByProp, errorMessageId: ariaErrorMessageProp, onBlur: onBlurProp, props,
     })
     // 唯讀的值放不下(user 2026-12-22「要，滑過顯示全文」)與停用的值放不下(tooltip.spec.md「何時用」截斷文字)都出全文;編輯中不量、不出提示。

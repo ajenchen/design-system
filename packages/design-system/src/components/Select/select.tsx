@@ -7,14 +7,14 @@ import { ProgressRing } from '@/design-system/components/CircularProgress/progre
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { overlayIndicatorMotion } from '@/design-system/tokens/motion/overlay-indicator-motion'
-import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
+import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
 import { readonlyTabStopProps, readonlyFieldAria, type ReadonlyFieldAria, ReadonlyFormValue, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, nakedCellRowModeAlign, nakedCellTagAreaInsetView, nakedCellTagAreaInsetEdit, fieldDisplayTextClass, fieldTagInsetX, type FieldClearFocusOwner } from '@/design-system/components/Field/field-wrapper'
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { useRenderedValueTip } from '@/design-system/components/Field/field-value-tip'
-import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass, FIELD_DISABLED_TAG_CLASS } from '@/design-system/components/Field/field-context'
+import { disabledPlaceholder, useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass, FIELD_DISABLED_TAG_CLASS } from '@/design-system/components/Field/field-context'
 import { SelectMenu, PlainSelectMenu, forwardKeyToListbox, useActiveDescendant, useSearchText, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuProps, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
 import { RemovalStatus, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
@@ -111,7 +111,7 @@ export interface SelectProps
     | 'name' | 'form' | 'required' | 'disabled'
     | 'onFocus' | 'onBlur' | 'onKeyDown'
     | 'aria-label' | 'aria-describedby' | 'aria-errormessage'
-  > {
+  >, DisabledPlaceholderProps {
   /** `data-*` passthrough(觸發欄位 rest spread;dim-9 契約)。 */
   [dataAttribute: `data-${string}`]: unknown
   mode?: FieldMode
@@ -467,7 +467,7 @@ CustomSelectTriggerContent.displayName = 'CustomSelectTriggerContent'
 const viewTagTextMaxClass = '[&>[data-tag-text]]:max-w-[calc(9.5rem-2px)]'
 
 function ReadonlyDisplay({
-  mode, variant: variantProp, width, size, options, value, display, startIcon: StartIcon, className, showDisplayEndIcon, selectedItemRenderer, ariaLabel, labelledBy, id, aria, name, form, disabled,
+  mode, variant: variantProp, width, size, options, value, display, startIcon: StartIcon, className, showDisplayEndIcon, selectedItemRenderer, ariaLabel, labelledBy, id, aria, name, form, disabled, whenDisabled,
 }: Pick<SelectProps, 'name' | 'form' | 'mode' | 'width' | 'size' | 'options' | 'value' | 'display' | 'startIcon' | 'className' | 'showDisplayEndIcon' | 'selectedItemRenderer'> & {
   /** @internal 2026-07-14 API 策展 E:內部 render helper 吃 FieldVariantInternal(naked 由 cell-registry 通道傳入)*/
   variant?: FieldVariantInternal
@@ -479,14 +479,16 @@ function ReadonlyDisplay({
   id?: string
   /** 停用時不送表單值(Select 本體算好;明寫 mode="readonly" 又停用時 mode 仍是 readonly) */
   disabled: boolean
+  /** 停用又沒有值時改畫的提示字(Select 本體算好;沒有 = 畫「-」) */
+  whenDisabled: string | undefined
   /** 唯讀外殼念的說明、錯誤、必填(Select 本體算好) */
   aria?: ReadonlyFieldAria
 }) {
   const resolvedMode = mode ?? 'readonly'
   // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段);view / disabled 只帶 id
   const readonlyStop = readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel, labelledBy, id, aria })
-  // 檢視 / 唯讀 / 停用沒有值時一律「-」(可編輯的表格格子空白),不收 placeholder —— 提示字是給填寫的人看的(field-controls.spec.md「null / undefined 值」)
-  const emptyDisplay = useFieldEmptyDisplay()
+  // 檢視 / 唯讀 / 停用沒有值時一律「-」(可編輯的表格格子空白),不收 placeholder —— 提示字是給填寫的人看的;停用的例外由本體算好傳 `whenDisabled`(field-controls.spec.md「null / undefined 值」)
+  const emptyDisplay = useFieldEmptyDisplay(whenDisabled)
   const variant = variantProp ?? 'default'
   const sz = size ?? 'md'
   const iconSize = getIconSize(sz)
@@ -643,7 +645,7 @@ function ReadonlyDisplay({
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const createSelect = (Menu: typeof SelectMenu) => named('Select', React.forwardRef<HTMLDivElement, SelectProps>(
-  ({ mode, variant: variantProp, filterOption = true, onSearchChange, width, maxHeight, virtualScroll, minWidth, error: errorProp = false, size: sizeProp, options, groups, value: valueProp, defaultValue, onChange, placeholder, className, disabled: disabledProp, name, required, form, clearable = false, display = 'plain', startIcon: StartIcon, searchable = false, loading, optionsLoading, optionsError, suggestions, suggestionsLabel, searchHintText, emptyText, creatable = false, onCreate, createLabel, defaultOpen = false, onOpenChange, selectedItemRenderer, selectedOptions, showDisplayEndIcon, id: idProp, 'aria-describedby': ariaDescribedByProp, 'aria-errormessage': ariaErrorMessageProp, 'aria-label': ariaLabel, onKeyDown: onKeyDownProp, onBlur: onBlurProp, style: styleProp,
+  ({ mode, variant: variantProp, filterOption = true, onSearchChange, width, maxHeight, virtualScroll, minWidth, error: errorProp = false, size: sizeProp, options, groups, value: valueProp, defaultValue, onChange, placeholder, showPlaceholderWhenDisabled, className, disabled: disabledProp, name, required, form, clearable = false, display = 'plain', startIcon: StartIcon, searchable = false, loading, optionsLoading, optionsError, suggestions, suggestionsLabel, searchHintText, emptyText, creatable = false, onCreate, createLabel, defaultOpen = false, onOpenChange, selectedItemRenderer, selectedOptions, showDisplayEndIcon, id: idProp, 'aria-describedby': ariaDescribedByProp, 'aria-errormessage': ariaErrorMessageProp, 'aria-label': ariaLabel, onKeyDown: onKeyDownProp, onBlur: onBlurProp, style: styleProp,
     ...rest }, ref) => {
     const fieldCtx = useFieldContext()
     // 換字管道(I18nProvider `select.*`):觸發欄位的空值字 / 搜尋框提示字與讀屏名稱在這裡解析,交給 CustomSelectTriggerContent(它不呼叫 hook)
@@ -739,7 +741,7 @@ const createSelect = (Menu: typeof SelectMenu) => named('Select', React.forwardR
 
     // Early return AFTER all hooks(disabled / readonly / view mode 走 ReadonlyDisplay)
     if (resolvedMode !== 'edit') {
-      return <ReadonlyDisplay mode={resolvedMode} disabled={disabled} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} display={display} startIcon={StartIcon} className={className} showDisplayEndIcon={showDisplayEndIcon} selectedItemRenderer={selectedItemRenderer} ariaLabel={ariaLabel} labelledBy={labelledBy} id={controlId} aria={readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error, required })} name={name} form={form} />
+      return <ReadonlyDisplay mode={resolvedMode} disabled={disabled} whenDisabled={disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, placeholder)} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} display={display} startIcon={StartIcon} className={className} showDisplayEndIcon={showDisplayEndIcon} selectedItemRenderer={selectedItemRenderer} ariaLabel={ariaLabel} labelledBy={labelledBy} id={controlId} aria={readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error, required })} name={name} form={form} />
     }
 
     // 2026-05-21 D3 Phase B codex 抓:Custom clear 用 setValue 不直接 onChange,uncontrolled clear 才能真清 internal state。

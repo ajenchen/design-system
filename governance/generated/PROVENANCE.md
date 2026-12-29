@@ -25,7 +25,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-benchmark-citation-helper | `packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs` | `sha256:00ed404e62b1d78d7a577bc131d38a4132578800e38dd6c661e69d7a5639c9da` |
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:f8723606ff61ca533e956b07d26ca69ce36f71be15bd0f16882e6060e4c7a320` |
-| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:1377471dc654afb2adde9c39247359c96f50c436b6690816af0ece099b076f82` |
+| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:ce75c43cb9318de2b1ff17620d6768ee1dfb3f343f2324d700a3dd896445c1a8` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:6e3ad1d5e188f06c620a0aa39689d4745c32b162de96dc584d1fe9584b1a5b29` |
 | canonical-references | `packages/design-system/ds-canonical/references` | `sha256:b77870dc5c35ce8602de63082cdfd9295cc51e4db94f052afa4e580e5ad6c404` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:9db33bade0dfea09ba6207b3ffa5462e8193178b2739c7045ed39bd88a641dac` |
@@ -178,7 +178,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-audit-coverage-metadata | `generated/governance/audit-coverage-matrix.json` | `sha256:6c9e2b903f486f48dcb894737505dd3f3d397828132f49cac62494b1018bb06b` |
 | governance-authority-setup-cli | `scripts/gates/static/setup-authority-governance.mjs` | `sha256:50e4d76a91de31596163f1d2b13cdd7ea6328e872d5408aa827a17b4adb7f165` |
 | governance-authority-setup-tests | `infra/governance/test/authority-setup.test.mjs` | `sha256:69d86bec4b3339cd5df5072376eea2b605440d7f7b2c08c74a090cd5d54409e1` |
-| governance-baseline-authority | `infra/governance/baseline/` | `sha256:e0c72f9a7c872784f9c74d22f16d1ff4772352606164f0fe189dc5ec5a643748` |
+| governance-baseline-authority | `infra/governance/baseline/` | `sha256:c2ea008a2fff502ed4f550f23df5367ffc82f7339442f1405cb68184c28d7ec1` |
 | governance-build-graph-definition | `scripts/data/governance-build-graph.json` | `sha256:898036eac9c4d8feaa74320c074914ff446df269a90717a7f4a83b2a1cccde61` |
 | governance-build-graph-runner | `scripts/gates/static/governance-build-graph.mjs` | `sha256:7e261546dd878cb6f2ccadc2fa59bdd720fdecb432c8c4462391e03b04c417da` |
 | governance-build-graph-schema | `scripts/schemas/governance-build-graph.schema.json` | `sha256:76a37adaa8d2076bab67447c36b412c5480d652269732b37659f473b3c05a239` |
@@ -322,7 +322,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:08e4d2a094a7f3e1bac92fbad96ecd1f4cf54501bbed95a27ae768eb44304827` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:779c815392fd78d42a9e8d516d1a3e87bcd74cb8d1bbc7cfdfa13f1886c55b25` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:1f89ebd44f6f1a066fc81f5915b1ac73ce66f889aa6419dc443292a92a026fea` |
-| repository-automation-corpus | `scripts` | `sha256:679d85abe79619f7fae4631be12cbe56ef025317590dfda87783d49f20d51584` |
+| repository-automation-corpus | `scripts` | `sha256:43bfa1efe70c69df22a4580d2951f34e622f35b238d20236f35f34067ef9229e` |
 | repository-ignore-boundary | `.gitignore` | `sha256:bce0640208138660a8bd367b881b5fa0051edd0f1b6227832522e55ed6c53151` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

@@ -104,6 +104,7 @@ export const Overview = {
                 ['endSlot', 'ReactNode', '—', '自訂尾端內容，優先於 endAction'],
                 ['loading', 'boolean', 'false', '載入指示取代尾端操作，仍可輸入文字'],
                 ['width', "'fill' | 'hug' | number", "'fill'", '撐滿、跟隨內容或指定像素寬度'],
+                ['showPlaceholderWhenDisabled', 'boolean', 'false', '停用又沒有值時顯示自己寫的 placeholder，不顯示「-」。提示字要說明為什麼還不能填，並在程式碼寫下理由'],
                 ['maxLength', 'number', '—', '字數上限，預設達上限就停止輸入'],
                 ['showCount', 'boolean', 'false', '顯示字數，檢視模式隱藏'],
                 ['allowOverLimit', 'boolean', 'false', '允許超過上限，離開欄位或送出時顯示錯誤'],

@@ -55,7 +55,7 @@ Field Controls 是資料輸入與顯示的基礎元件。每種資料類型（te
 | 檢視(`view`) | 沒有底色與看得見的框,值齊標籤左緣;只有值,不是停點 | 「軸一 `view` mode」 |
 | 表格格子裡 | `variant="naked"`,只有 edit / view 兩態;框與內距由格子給,字在格內 `--table-cell-px` | 「軸一 `mode`(4)× 軸二 `variant`(2)」 |
 | 錯誤 | 只在可編輯時:邊框 `--error`,聚焦、浮層開著都不變;看不到游標的欄位,鍵盤停上來時外面多一圈焦點框;不放狀態圖示,說明畫在框下 | 「Error」、`field.spec.md`「Error × focus 疊加 canonical」 |
-| 沒有值 | 可編輯 = 提示字;唯讀 / 檢視 =「-」`foreground`;停用 =「-」`fg-disabled`;可以編輯的表格格 = 空白 | 「null / undefined 值」 |
+| 沒有值 | 可編輯 = 提示字;唯讀 / 檢視 =「-」`foreground`;停用 =「-」`fg-disabled`(產品有理由時可改畫自己的提示字);可以編輯的表格格 = 空白 | 「null / undefined 值」 |
 | 清除 × | 有值或框裡有字才出現,在型別圖示左邊;唯讀 / 停用不出 | 「下拉箭頭」clearable 列、`field-interaction.spec.md` |
 | 沒有輸入框的(開關、單選、滑桿) | 唯讀 = 灰框 + 只顯示值,檢視 = 同一個值、沒有框 | 「Boolean / 單選控件的 readonly」 |
 
@@ -386,7 +386,7 @@ View 的消費者:
 |---|---|---|---|
 | 不可編輯 — standalone view / readonly | mode ∈ {view, readonly} 且非可編輯 table cell | **半形 `-` + `text-foreground`** | 唯讀資料「此欄無值」明示;Ant ProTable `columnEmptyText` 預設 `'-'`(https://github.com/ant-design/pro-components/blob/master/src/table/Table.tsx)|
 | 不可編輯 — table cell(readonly cell)| `surface==='table-cell'` 且 `isEditable===false` | **半形 `-`** | 同上;非可編欄位視同唯讀資料 |
-| 不可編輯 — 停用 | mode='disabled' | **半形 `-` + `text-fg-disabled`**,欄位寫了提示字也不畫 | 2026-12-22 user 拍板,verbatim「停用一律畫橫線」;提示字是給填寫的人看的,停用時不能填。Input / Textarea 停用時仍是原生輸入元素(框高、行數、字數計數不變),「-」畫在提示字的位置;`DatePicker.Range` 只填一端時,空的那一端也是 |
+| 不可編輯 — 停用 | mode='disabled' | **半形 `-` + `text-fg-disabled`**,欄位寫了提示字也不畫;例外只有下面「停用時顯示提示字」 | 2026-12-22 user 拍板,verbatim「停用一律畫橫線」;提示字是給填寫的人看的,停用時不能填。Input / Textarea 停用時仍是原生輸入元素(框高、行數、字數計數不變),「-」畫在提示字的位置;`DatePicker.Range` 只填一端時,空的那一端也是 |
 | **可編輯** — table cell view 靜止態 | `surface==='table-cell'` 且 `isEditable===true` 且 mode='view' | **全空白 `''`** | 可編輯格空著就是空著(MUI X 同:值為 null 時 `valueToRender?.toString()` 得 undefined、格子不放字,[GridCell.tsx#L322](https://github.com/mui/mui-x/blob/7d387072c89002693bd423eef0b3ab6db87837f9/packages/x-data-grid/src/components/cell/GridCell.tsx#L322)、[#L644-L647](https://github.com/mui/mui-x/blob/7d387072c89002693bd423eef0b3ab6db87837f9/packages/x-data-grid/src/components/cell/GridCell.tsx#L644-L647));表格密集時「-」海 = 視覺噪音。空 editable cell 的 affordance = hover outline(field.spec.md L4),非佔位符 |
 | **可編輯** — form / panel edit 輸入框 | mode='edit' 且非 table cell | **native placeholder** | 標準表單輸入提示;「hover 才顯 placeholder」十路查證零家採用,**禁** |
 | **可編輯** — table cell edit / focus | `surface==='table-cell'` 且 mode='edit' | **全空白**(DataTable cell 不接 placeholder)| 與上一列「可編輯格空著就是空著」同一條:編輯中的格子也不放提示字 |
@@ -403,6 +403,7 @@ View 的消費者:
 - **boolean** → 可改時是沒勾的控件;檢視 / 唯讀 = 叉圖示(上方「Boolean / 單選控件的 readonly」)
 - **Rating 未評分** → 唯讀「★ 0」(`../Rating/rating.spec.md`「邊界案例」)
 - **可以改的 InlineEdit 檢視態** → placeholder,沒給就空白(`../InlineEdit/inline-edit.spec.md`「空值」)
+- **停用時顯示提示字** → `showPlaceholderWhenDisabled`,有提示字的欄位都有,預設關(user 2026-12-29「我覺得應該要讓消費者有合理理由是可以客製化placeholder」)。打開後,停用又沒有值時畫欄位自己寫的 `placeholder`、`text-fg-disabled`,不畫「-」;`DatePicker.Range` 空的那一端各畫自己的。唯讀、檢視、表格格不變。提示字說得出為什麼還不能填才打開(「請先選擇專案」);「選擇里程碑」這種只教人怎麼填的照舊畫「-」【AI 推導】。沒寫 `placeholder` 照舊畫「-」,不拿元件的預設字(「選擇…」「YYYY/MM/DD」)來用【AI 推導】。**打開的那一處寫一句理由**(`@ds-misuse-allow: <理由>`,同一行或緊接的上一行),沒寫時產品的檢查會擋(`check_consumer_app_invariants.sh` C38)。
 
 ### DataTable 整合
 

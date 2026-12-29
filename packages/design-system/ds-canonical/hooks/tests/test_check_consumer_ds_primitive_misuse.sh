@@ -1686,6 +1686,49 @@ export const A = () => <>
 </>"
 expect_block "99f. C37 標記沒寫理由 → BLOCK" '「更多」鈕(只有三點圖示)畫了框(第 4 行'
 
+# C38 停用時顯示提示字沒寫理由(user 2026-12-29)
+for hint in '<Select showPlaceholderWhenDisabled disabled={!project} placeholder="請先選擇專案" options={options} />' \
+  '<Input disabled placeholder="請先選擇專案" showPlaceholderWhenDisabled={true} />' \
+  '<Textarea showPlaceholderWhenDisabled={locked} placeholder="請先選擇專案" />' \
+  '<DS.PeoplePicker showPlaceholderWhenDisabled people={people} value={null} />' \
+  '<DatePicker.Range showPlaceholderWhenDisabled placeholder={["先選專案", "先選專案"]} />' \
+  '<OwnerPicker showPlaceholderWhenDisabled placeholder="請先選擇專案" />'; do
+  run_hook "$PROD_TSX" "import { Select, Input, Textarea, DatePicker, Combobox as OwnerPicker } from '@qijenchen/design-system'
+export const A = () => <><span>里程碑</span>
+$hint</>"
+  expect_block "100a. C38 $hint → BLOCK,指出行號" '停用時改畫提示字,沒寫理由(第 3 行'
+done
+for hint in '<Select disabled placeholder="選擇里程碑" options={options} />' \
+  '<Select showPlaceholderWhenDisabled={false} disabled placeholder="選擇里程碑" options={options} />' \
+  '<Field label={<Hint showPlaceholderWhenDisabled />}><Input placeholder="例:付款改版" /></Field>' \
+  '<MilestonePicker showPlaceholderWhenDisabled />'; do
+  run_hook "$PROD_TSX" "import { Select, Field, Input } from '@qijenchen/design-system'
+export const A = () => <>$hint</>"
+  expect_silent "100b. C38 $hint → silent"
+done
+run_hook "$PROD_TSX" "import { Select } from './select'
+export const A = () => <Select showPlaceholderWhenDisabled disabled placeholder=\"請先選擇專案\" />"
+expect_silent "100c. C38 產品自己的 Select → silent"
+run_hook "$PROD_TSX" "import { Select } from '@qijenchen/design-system'
+export const A = () => <>
+  {/* @ds-misuse-allow: 里程碑屬於專案,沒選專案前要讓人知道先選哪一欄 */}
+  <Select showPlaceholderWhenDisabled disabled placeholder=\"請先選擇專案\" options={options} />
+</>"
+expect_silent "100d. C38 上一行寫了理由 → silent"
+run_hook "$PROD_TSX" "import { Select } from '@qijenchen/design-system'
+export const A = () => <>
+  {/* @ds-misuse-allow: 里程碑屬於專案,沒選專案前要讓人知道先選哪一欄 */}
+  <Select showPlaceholderWhenDisabled disabled placeholder=\"請先選擇專案\" options={options} />
+  <Select showPlaceholderWhenDisabled disabled placeholder=\"請先選擇專案\" options={options} />
+</>"
+expect_block "100e. C38 理由只管那一欄,沒寫的照擋 → BLOCK" '停用時改畫提示字,沒寫理由(第 5 行 <Select>)'
+run_hook "$PROD_TSX" "import { Select } from '@qijenchen/design-system'
+export const A = () => <>
+  {/* @ds-misuse-allow: */}
+  <Select showPlaceholderWhenDisabled disabled placeholder=\"請先選擇專案\" options={options} />
+</>"
+expect_block "100f. C38 標記沒寫理由 → BLOCK" '停用時改畫提示字,沒寫理由(第 4 行'
+
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"
 if [ "$FAIL" -gt 0 ]; then

@@ -17,7 +17,7 @@ import { escapeLayerProps, isEscapeForControl, isEscapeTakenElsewhere } from '@/
 import { useCompositeFieldBlur, useOwnTreeEvents, fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { Calendar as CalendarIcon, ArrowRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
+import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
 import { readonlyTabStopProps, readonlyFieldAria, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, nakedCellRowModeAlign, fieldDisplayTextClass, focusFieldInputFromChrome } from '@/design-system/components/Field/field-wrapper'
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'
 import { ValueTip, relayTip, type TipHandlers } from '@/design-system/components/Field/field-value-tip'
@@ -38,7 +38,7 @@ import { formatDateRange, formatDateRangeEndpoint, DATE_RANGE_DEFAULT_DATE_OPTIO
 import { dateSegmentSlotOptions, formatWithDateSegment } from './range-format'
 import { Button } from '@/design-system/components/Button/button'
 import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
-import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { disabledPlaceholder, useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { NowButton } from '@/design-system/components/TimePicker/now-button'
 import {
   TimeColumns,
@@ -435,7 +435,7 @@ export interface DatePickerProps
     Omit<
       React.HTMLAttributes<HTMLDivElement>,
       'value' | 'onChange' | 'placeholder' | 'defaultValue'
-    > {
+    >, DisabledPlaceholderProps {
   mode?: FieldMode
   /** 表單欄位名稱(`useFormValidation` 規則 8 以它定位、聚焦;掛在可聚焦的那一個:可打字時是 `<input>`,否則是觸發欄位)。 */
   name?: string
@@ -623,6 +623,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       value,
       onChange,
       placeholder,
+      showPlaceholderWhenDisabled,
       className,
       disabled: disabledProp,
       clearable = false,
@@ -660,7 +661,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const resolvedMode = useResolvedFieldMode({ mode, disabled: useResolvedFieldDisabled(disabledProp) })
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
     const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: ariaLabelProp, ariaLabelledBy: ariaLabelledByProp }, resolvedMode !== 'view')
-    const emptyDisplay = useFieldEmptyDisplay()
+    const emptyDisplay = useFieldEmptyDisplay(disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, placeholder))
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
     const isEditable = resolvedMode === 'edit'
     // 2026-05-18 改 import ICON_SIZE SSOT(per user『做完』approval,消除 M17 違反 7+ 重複 ternary)
@@ -1232,7 +1233,7 @@ export interface DatePickerRangeProps
     Omit<
       React.HTMLAttributes<HTMLDivElement>,
       'value' | 'onChange' | 'placeholder' | 'defaultValue'
-    > {
+    >, DisabledPlaceholderProps {
   mode?: FieldMode
   /** Field chrome variant. Default = context.variant ?? 'default'. Per-prop override. */
   variant?: FieldVariant
@@ -1289,6 +1290,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
       value,
       onChange,
       placeholder,
+      showPlaceholderWhenDisabled,
       className,
       disabled: disabledProp,
       clearable = false,
@@ -1581,11 +1583,16 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
 
     // readonly / disabled view — plain wrapper,no popover(唯讀 = 可 Tab、不可開,field-controls.spec.md「Focus 行為」readonly 那段)
     if (!isEditable) {
+      // 沒有值的那一端畫什麼:停用時打開 `showPlaceholderWhenDisabled` = 那一端自己的提示字,否則「-」
+      const [startHint, endHint] = (placeholder ?? []).map((text) => disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, text))
+      const startEmpty = startHint ?? emptyDisplay
+      const endEmpty = endHint ?? emptyDisplay
+      const twoEnds = !!(startIso || endIso || startHint || endHint)
       return (
         <>
         <div
           ref={readonlyRef}
-          className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, width: fieldWidthVariant(width), size }), (startIso || endIso) && RANGE_ROW_CLASS, className)}
+          className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, width: fieldWidthVariant(width), size }), twoEnds && RANGE_ROW_CLASS, className)}
           data-field-mode={resolvedMode}
           aria-disabled={resolvedMode === 'disabled' ? true : undefined}
           {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: props['aria-label'], labelledBy, id: controlId, aria: readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error }) })}
@@ -1595,14 +1602,14 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
           style={fieldWidthStyle(width, props.style)}
         >
           {/* 截斷必附 tooltip(tooltip.spec.md:30)— readonly/disabled 無編輯入口,tooltip 是唯一補救路徑;由外框出整段,兩端的字不各掛一個 */}
-          {/* 兩端都空 = 這一欄沒有值 → 只畫一個空值符號(field-controls.spec.md「null / undefined 值」,同單日版);只空一端照兩段畫,空的那端也是「-」 */}
-          {!startIso && !endIso ? (
+          {/* 兩端都空 = 這一欄沒有值 → 只畫一個空值符號(field-controls.spec.md「null / undefined 值」,同單日版);只空一端、或兩端要畫提示字時照兩段畫 */}
+          {!twoEnds ? (
             <span className={cn('flex-1', RANGE_END_TEXT_CLASS)}><span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span></span>
           ) : (
             <>
-              <span className={cn(RANGE_END_TEXT_CLASS, !startIso && fieldEmptyColorClass(resolvedMode), resolvedMode === 'disabled' && 'text-fg-disabled')}>{startIso ? startText : emptyDisplay}</span>
+              <span className={cn(RANGE_END_TEXT_CLASS, !startIso && fieldEmptyColorClass(resolvedMode), resolvedMode === 'disabled' && 'text-fg-disabled')}>{startIso ? startText : startEmpty}</span>
               <ArrowRight size={iconSize} className={cn('shrink-0', resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted')} aria-hidden />
-              <span className={cn(RANGE_END_TEXT_CLASS, !endIso && fieldEmptyColorClass(resolvedMode), resolvedMode === 'disabled' && 'text-fg-disabled')}>{endIso ? endText : emptyDisplay}</span>
+              <span className={cn(RANGE_END_TEXT_CLASS, !endIso && fieldEmptyColorClass(resolvedMode), resolvedMode === 'disabled' && 'text-fg-disabled')}>{endIso ? endText : endEmpty}</span>
             </>
           )}
           {/* 2026-06-26 類型身份 indicator:readonly 不顯示 / disabled 保留(fg-disabled)— 對齊單一 DatePicker(本檔 `DatePicker` 的同一段「類型身份 indicator」)+ SSOT;Range 無 naked-cell 變體故 gate = resolvedMode==='disabled' */}
@@ -1614,7 +1621,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
         </div>
         <ValueTip
           open={readonlyText.isTruncated}
-          text={<span className="inline-flex items-center gap-2">{startIso ? startText : emptyDisplay}<ArrowRight size={ICON_SIZE.sm} className="shrink-0" aria-hidden />{endIso ? endText : emptyDisplay}</span>}
+          text={<span className="inline-flex items-center gap-2">{startIso ? startText : startEmpty}<ArrowRight size={ICON_SIZE.sm} className="shrink-0" aria-hidden />{endIso ? endText : endEmpty}</span>}
           anchor={readonlyText.ref}
           handlers={readonlyTip}
         />

@@ -2,7 +2,7 @@ import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import { fieldDefaultChromeCompounds, nakedCellViewBorderY, ReadonlyFormValue } from '@/design-system/components/Field/field-wrapper'
-import type { FieldMode, FieldVariant, FieldVariantInternal } from '@/design-system/components/Field/field-types'
+import type { FieldMode, FieldVariant, FieldVariantInternal, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
 import { useResolvedFieldSize, useResolvedFieldMode, useResolvedFieldVariant, fieldEmptyColorClass, useFieldFillHeight } from '@/design-system/components/Field/field-context'
 import { useTextControl } from '@/design-system/components/Field/text-control'
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -136,7 +136,7 @@ const textareaVariants = cva(
 
 export interface TextareaProps
   extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'size'>,
-    Omit<VariantProps<typeof textareaVariants>, 'mode' | 'variant'> {
+    Omit<VariantProps<typeof textareaVariants>, 'mode' | 'variant'>, DisabledPlaceholderProps {
   /** Field view mode */
   mode?: FieldMode
   /**
@@ -201,6 +201,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       autoSize: autoSizeProp = false,
       showCount = false,
       allowOverLimit = false,
+      showPlaceholderWhenDisabled = false,
       height: heightProp,
       startContent,
       maxLength,
@@ -224,7 +225,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const isView = resolvedMode === 'view'
     // 值、錯誤、字數計數與超過上限、輸入元素要掛的屬性:跟 Input 同一份(Field/text-control.tsx)
     const { inputId, displayValue, displayOnly, emptyDisplay, error, ariaDescribedBy, text, before, after, withStandaloneLines } = useTextControl({
-      ref, mode: resolvedMode, variant, error: errorProp, id: idProp, value, defaultValue: defaultValue ?? '', maxLength, showCount, allowOverLimit,
+      ref, mode: resolvedMode, variant, error: errorProp, id: idProp, value, defaultValue: defaultValue ?? '', maxLength, showCount, allowOverLimit, showPlaceholderWhenDisabled,
       describedBy: ariaDescribedByProp, errorMessageId: ariaErrorMessageProp, onBlur: onBlurProp, props,
     })
     // 撐滿(height="fill";textarea.spec.md「Rows / 高度控制」):只在有輸入元素的框、非表格格作用。

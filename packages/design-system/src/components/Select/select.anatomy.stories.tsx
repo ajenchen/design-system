@@ -151,6 +151,7 @@ export const Overview = {
                 ['defaultValue', 'string | null', '—', 'uncontrolled 初始值(同時傳 value 走 controlled)'],
                 ['onChange', '(value: string) => void', '—', '值變更回呼'],
                 ['placeholder', 'string', '—', '未選值時的提示文字'],
+                ['showPlaceholderWhenDisabled', 'boolean', 'false', '停用又沒有值時顯示自己寫的 placeholder，不顯示「-」。提示字要說明為什麼還不能填，並在程式碼寫下理由'],
                 ['clearable', 'boolean', 'false', '有值時顯示 clear 按鈕（僅 edit 模式）'],
                 ['width', "'fill' | 'hug' | number", "'fill'", '撐滿容器、貼合內容，或固定寬度（px）'],
                 ['minWidth', 'number', '—', '清單最小寬度，只能比預設的 240px 和欄位寬更寬'],

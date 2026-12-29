@@ -8,10 +8,10 @@ import { ChevronDown, Search } from 'lucide-react'
 import { ProgressRing } from '@/design-system/components/CircularProgress/progress-ring'
 import { cn } from '@/lib/utils'
 import { overlayIndicatorMotion } from '@/design-system/tokens/motion/overlay-indicator-motion'
-import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
+import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
 import { readonlyTabStopProps, readonlyFieldAria, type ReadonlyFieldAria, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, nakedCellRowModeAlign, nakedCellTagAreaInsetView, nakedCellTagAreaInsetEdit, fieldDisplayTextClass, fieldTagInsetX, fieldTagInsetY, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'
-import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass, FIELD_DISABLED_TAG_CLASS } from '@/design-system/components/Field/field-context'
+import { disabledPlaceholder, useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass, FIELD_DISABLED_TAG_CLASS } from '@/design-system/components/Field/field-context'
 import { TAG_HEIGHT_PX, Tag } from '@/design-system/components/Tag/tag'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
@@ -164,7 +164,7 @@ export interface ComboboxTagRenderState {
   mode: FieldMode
 }
 
-export interface ComboboxProps {
+export interface ComboboxProps extends DisabledPlaceholderProps {
   // ── 表單接線(`<Combobox {...form.getInputProps('tags')} />`;同 Select 的 allowlist 做法,只承諾真的有實作出口的屬性)──
   // 為什麼、修前的狀況與總帳編號住 combobox.spec.md「表單整合」與 form-validation.spec.md v1 邊界 (a);這裡的 JSDoc 只寫 consumer 要知道的事
   // (它會原樣出現在 Storybook 的屬性表)。
@@ -383,7 +383,7 @@ const getIconSize = (size: string) => ICON_SIZE[size as 'sm' | 'md' | 'lg']
 function ReadonlyMultiSelect({
   mode, variant: variantProp, width, size, options, value, wrap, className, showDisplayEndIcon = false,
   unrestricted = false, unrestrictedLabel, unrestrictedValue = '__unrestricted__',
-  ariaLabel, labelledBy, id, aria, tagRenderer, renderHiddenTag,
+  ariaLabel, labelledBy, id, aria, tagRenderer, renderHiddenTag, whenDisabled,
 }: Pick<ComboboxProps, 'mode' | 'width' | 'size' | 'options' | 'value' | 'wrap' | 'className' | 'showDisplayEndIcon' | 'unrestricted' | 'unrestrictedValue' | 'tagRenderer' | 'renderHiddenTag'> & {
   /** 「不限」的字:唯一呼叫端 CustomCombobox 已解析好(prop → I18nProvider `combobox.unrestrictedLabel` → 預設)才傳進來 */
   unrestrictedLabel: string
@@ -395,6 +395,8 @@ function ReadonlyMultiSelect({
   labelledBy?: string
   /** 與編輯態的觸發欄位同一個 id(CustomCombobox 算好) */
   id?: string
+  /** 停用又沒有值時改畫的提示字(CustomCombobox 算好;沒有 = 畫「-」) */
+  whenDisabled: string | undefined
   /** 唯讀外殼念的說明、錯誤、必填(CustomCombobox 算好) */
   aria?: ReadonlyFieldAria
 }) {
@@ -452,8 +454,8 @@ function ReadonlyMultiSelect({
     )
   }
 
-  // 唯讀時焦點停在外框:「不限」放不下時由外框當提示的觸發點(TruncatedText `host`)
-  const frame = (unrestrictedText?: React.ReactElement) => (
+  // 唯讀時焦點停在外框:「不限」與停用的提示字放不下時由外框當提示的觸發點(TruncatedText `host`)
+  const frame = (plainText?: React.ReactElement) => (
     <div
       className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), hasTags && tagPadding[sz],
         hasTags && !wrap && TAG_ROW_CONTAINER_CLASS,
@@ -475,7 +477,7 @@ function ReadonlyMultiSelect({
         <ComboboxTagStack refit={width + resolvedMode} value={value} options={options} tagSize={sz} wrap={wrap}
           mode={resolvedMode} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
       ) : (
-        unrestrictedText ?? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
+        plainText ?? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
       )}
       {/* 2026-06-26 類型身份 indicator:edit 顯示 / readonly 不顯示(純值、不可開下拉) / disabled 保留(fg-disabled,對齊原生 <select disabled>);naked cell 依 showDisplayEndIcon */}
       {(variant === 'naked' ? !!showDisplayEndIcon : resolvedMode === 'disabled') && (
@@ -485,7 +487,8 @@ function ReadonlyMultiSelect({
       )}
     </div>
   )
-  return !hasTags && isUnrestrictedOnly ? <TruncatedText className={fieldDisplayTextClass(sz)} host={frame}>{unrestrictedLabel}</TruncatedText> : frame()
+  if (!hasTags && isUnrestrictedOnly) return <TruncatedText className={fieldDisplayTextClass(sz)} host={frame}>{unrestrictedLabel}</TruncatedText>
+  return !hasTags && whenDisabled ? <TruncatedText className={cn(fieldDisplayTextClass(sz), fieldEmptyColorClass(resolvedMode))} host={frame}>{whenDisabled}</TruncatedText> : frame()
 }
 
 // 2026-05-16 Bug A root cause fix(Claude+Codex M31 Step 5 比稿 consensus,user 指出
@@ -514,6 +517,7 @@ const toMenuOption = (opt: ComboboxOption): SelectMenuOption => toSelectMenuOpti
 function CustomCombobox({
   mode, variant: variantProp, width, error: errorProp = false, size = 'md', options, value = [], onChange,
   placeholder: placeholderProp,
+  showPlaceholderWhenDisabled,
   className, disabled: disabledProp, wrap = false, clearable = false, searchable = false, maxHeight, virtualScroll, minWidth, groups, loading, optionsLoading, optionsError, searchIn = 'menu', filterOption = true, onSearchChange,
   suggestions, suggestionsLabel, searchHintText,
   // people-picker.spec.md §E(Avatar-presence → placeholder):只把預設字改經 I18nProvider,顯示規則不變
@@ -674,7 +678,7 @@ function CustomCombobox({
   )
 
   if (resolvedMode !== 'edit') {
-    return <ReadonlyMultiSelect mode={resolvedMode} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} wrap={wrap} className={className} showDisplayEndIcon={showDisplayEndIcon} unrestricted={unrestricted} unrestrictedLabel={unrestrictedLabel} unrestrictedValue={unrestrictedValue} ariaLabel={ariaLabel} labelledBy={labelledBy} id={controlId} aria={readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error })} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
+    return <ReadonlyMultiSelect mode={resolvedMode} whenDisabled={disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, placeholderProp)} variant={variant} width={width} size={size} options={optionsForDisplay} value={value} wrap={wrap} className={className} showDisplayEndIcon={showDisplayEndIcon} unrestricted={unrestricted} unrestrictedLabel={unrestrictedLabel} unrestrictedValue={unrestrictedValue} ariaLabel={ariaLabel} labelledBy={labelledBy} id={controlId} aria={readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error })} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
   }
 
   // 欄位上值的顯示狀態(2026-10-07 待辦總帳 K4,ComboboxTagRenderState):欄位內搜尋框開著時,值裡用文字畫的部分讓位給搜尋框

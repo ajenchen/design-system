@@ -10,9 +10,9 @@ import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { Pencil, type LucideIcon } from 'lucide-react'
 import type { VariantProps } from 'class-variance-authority'
 import { cn, lineClampClass } from '@/lib/utils'
-import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
+import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
 import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, fieldDisplayTextClass, FIELD_TEXT_ENTRY_CURSOR, focusFieldInputFromChrome, nakedCellRowModeAlign, nakedCellViewBorderY } from '@/design-system/components/Field/field-wrapper'
-import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { disabledPlaceholder, useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { ItemInlineAction, ItemPrefix, ItemSuffix, type ItemSuffixHoverGroup } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { Button } from '@/design-system/components/Button/button'
@@ -242,7 +242,7 @@ export interface LinkInputProps
   // controlled 的 input(React dev warning)。
   // 原生 `width` / `height` 一併 Omit(2026-11-15「尺寸:甲」;理由同 input.tsx InputProps 上方註解):寫了不報錯也不生效。
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size' | 'value' | 'defaultValue' | 'onChange' | 'width' | 'height'>,
-    Omit<VariantProps<typeof fieldWrapperStyles>, 'mode' | 'variant' | 'width'> {
+    Omit<VariantProps<typeof fieldWrapperStyles>, 'mode' | 'variant' | 'width'>, DisabledPlaceholderProps {
   mode?: FieldMode
   /**
    * 寬度軸(field-controls.spec.md「寬度軸」):`'fill'`(預設)撐滿容器 / 數字 = 固定寬(px;窄容器裡不超出容器)。
@@ -330,7 +330,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
       size: sizeProp,
       value,
       onChange,
-      placeholder = 'https://',
+      placeholder,
+      showPlaceholderWhenDisabled,
       width,
       className,
       disabled: disabledProp,
@@ -361,7 +362,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > Field 的 view / readonly / disabled > readOnly > 'edit';Field 的 edit 不蓋 readOnly,BL-364)。
     // 規則住 field-controls.spec.md「原生屬性與 mode」。
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
-    const emptyDisplay = useFieldEmptyDisplay()
+    const emptyDisplay = useFieldEmptyDisplay(), whenDisabled = disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, placeholder)
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
     const { id: controlId, inputLabelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
     const isEditable = resolvedMode === 'edit'
@@ -624,6 +625,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           {linkTip.tip}
         </div>
       )
+      if ((!value || !displayText) && whenDisabled) return <TruncatedText display="block" className={fieldEmptyColorClass(resolvedMode)} host={frame}>{whenDisabled}</TruncatedText>
       if (!value || !displayText) return frame(emptyValue)
       if (resolvedMode === 'readonly' && isLinkable(value)) return frame(renderLinkAnchor(value, label, false, valueIcon))
       // 停用、唯讀但不是連結的值:截斷照樣滑過看全文,觸發點是整個外框(同 NumberInput / DatePicker / Select)。停用時圖示跟字一起是停用色(M24)
@@ -712,7 +714,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           type="url"
           id={controlId}
           aria-labelledby={inputLabelledBy}
-          placeholder={placeholder}
+          placeholder={placeholder ?? 'https://'}
           aria-invalid={error || undefined}
           aria-required={fieldCtx?.required || undefined}
           // 錯誤說明那一行也掛進 aria-describedby(WCAG 3.3.1;link-input.spec.md「錯誤說明」):讀屏聚焦就念得到,不只靠 aria-errormessage

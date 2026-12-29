@@ -32,6 +32,7 @@
 # @implements packages/design-system/src/components/FileItem/file-item.spec.md#`surface="form"`(預設)— 表單 / 訊息附件 「| Row-click | **`onClick` 為主要 affordance** → **預設 FileViewer 開啟**」
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#六、溢出選單 「**溢出按鈕預設最低視覺重量（無框 icon-only）**：同一排別的鈕有框，不是替它加框的理由」
 # @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#六、溢出選單 「產品有自己的合理理由可以加框，在那一顆上面寫一句理由（`@ds-misuse-allow: <理由>`）」
+# @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值(2026-07-08 user 拍板 — 半形 hyphen + editable × surface 分流) 「**打開的那一處寫一句理由**(`@ds-misuse-allow: <理由>`,同一行或緊接的上一行),沒寫時產品的檢查會擋」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 # 共用註解遮罩(2026-11-27 r72:r3 的 C24 / C25 對遮掉註解後的內容判,註解裡引用的範例碼不算;豁免標記照舊對原文判)
@@ -1116,7 +1117,7 @@ case " $DROPDOWN_ITEM_CONTROL " in *" ext "*)
   ;;
 esac
 
-# C26–C31(BL-712 / BL-654)、C35–C37(BL-885 / BL-886 / BL-997),0.1.0-beta.168:「規格已寫明、看文字就判得出」的寫法,一支分析器跑完
+# C26–C31(BL-712 / BL-654)、C35–C38(BL-885 / BL-886 / BL-997),0.1.0-beta.168:「規格已寫明、看文字就判得出」的寫法,一支分析器跑完
 # (同一份 JSX 切法:開標籤結尾以大括號深度 + 屬性字串判、子樹以同名標籤配對;DS 匯入別名 `X as Y` 照原名判)。
 #   C26 對話框 / 側板 / 浮層頁尾(Dialog/Sheet/Surface/PopoverFooter 子樹)裡,文字是 取消 / 返回 / 關閉 / Cancel / Back / Close 的 <Button>
 #       明寫 variant 不是 tertiary → 紅;沒寫 variant 不紅(button.tsx cva 預設 tertiary)。button.spec.md Variant 表 tertiary 列
@@ -1154,8 +1155,10 @@ esac
 #   C37 「更多」鈕畫了框(BL-997):<Button> 只有三點圖示、沒有字,variant 寫 primary / secondary / tertiary → 紅
 #       (action-bar.spec.md「六、溢出選單」:預設無框;產品有自己的理由,在那一顆上面寫 @ds-misuse-allow: 就放行)。本來就可以有框的不判:有字的「更多 ▾」、寫著目前值的選單鈕、
 #       SplitButton 的箭頭。橫的三點也用來省略路徑與頁碼(props-naming.md),名稱說它是更多 / 操作才判。
+#   C38 停用時顯示提示字沒寫理由:DS 欄位寫了 showPlaceholderWhenDisabled(值不是 {false})→ 紅,在那一處寫 @ds-misuse-allow: 就放行
+#       (field-controls.spec.md「null / undefined 值」的「停用時顯示提示字」:預設停用沒值畫「-」)。用 {...props} 傳進來的看不出來,不判。
 # 豁免(只放行那一處:同一行,或緊接的下一行):@footer-cancel-variant-ok: / @size-param-classname-ok: / @empty-value-ok: / @submit-disabled-ok: / @landmark-muted-ok: /
-#   @form-validation-ok:(C31 與 handcraft-form-validation 共用)。C35–C37 沒有自己的標記,用只放行那一處的 @ds-misuse-allow:
+#   @form-validation-ok:(C31 與 handcraft-form-validation 共用)。C35–C38 沒有自己的標記,用只放行那一處的 @ds-misuse-allow:
 # 分析器原始碼先讀進變數再交給 python3(不寫成 $( … <<'PY' ):macOS 內建 bash 3.2 掃 $( ) 時會把 heredoc 內容裡落單的
 # 引號 / 括號當成 shell 語法,整支 hook 語法錯誤(實測 2026-12-19)。
 JSX_RULE_PY=""
@@ -1895,12 +1898,23 @@ for raw, start, end in ELEMENTS:
     if framed:
         hits.append("C37:%d:%s" % (line_of(start), framed[0]))
 
+# ── C38 停用時顯示提示字沒寫理由 ──
+HINT_FIELDS = {"Input", "Textarea", "LinkInput", "NumberInput", "Select", "Combobox", "PeoplePicker", "DatePicker", "DatePicker.Range", "TimePicker"}
+for raw, start, end in ELEMENTS:
+    open_tag = src[start:end + 1]
+    if "showPlaceholderWhenDisabled" not in open_tag or base(raw) not in HINT_FIELDS:
+        continue
+    shown = [m for m in re.finditer(r"(?<![\w-])showPlaceholderWhenDisabled(?![\w-])", open_tag)
+             if open_tag.count("{", 0, m.start()) == open_tag.count("}", 0, m.start())]
+    if shown and not re.match(r"\s*=\s*\{\s*false\s*\}", open_tag[shown[0].end():]):
+        hits.append("C38:%d:<%s>" % (line_of(start), base(raw)))
+
 import sys
 sys.stdout.buffer.write(("\n".join(hits)).encode("utf-8"))
 PY
-# 每條各自一定要有的字:C7 SelectMenu / C12 w- / C18 }` / C20 underline / C26 Footer / C27 尺寸 class / C28 空值字面 / C29 .trim( / C30 bg-muted / C31 toast / C35 bg-surface / C36 FileItem / C37 三點圖示;一個都沒有就不開分析器。
+# 每條各自一定要有的字:C7 SelectMenu / C12 w- / C18 }` / C20 underline / C26 Footer / C27 尺寸 class / C28 空值字面 / C29 .trim( / C30 bg-muted / C31 toast / C35 bg-surface / C36 FileItem / C37 三點圖示 / C38 showPlaceholderWhenDisabled;一個都沒有就不開分析器。
 JSX_RULE_HITS=''
-if _r3_has SelectMenu ')`}' underline Footer size- w- h- N/A n/a N/a n/A — – '.trim(' bg-muted toast bg-surface FileItem MoreVertical MoreHorizontal Ellipsis; then
+if _r3_has SelectMenu ')`}' underline Footer size- w- h- N/A n/a N/a n/A — – '.trim(' bg-muted toast bg-surface FileItem MoreVertical MoreHorizontal Ellipsis showPlaceholderWhenDisabled; then
 JSX_RULE_DATA=$(neutralize_local_tags "$JSX_RULE_MASKED") || governance_hook_integrity_fail 'local component mapping failed'
 JSX_RULE_HITS=$(R3_DS_SRC="$R3_DS_SRC" python3 -S -c "$GOVERNANCE_REPLAY_MEMO_PY"$'\n'"$JSX_RULE_PY" 3<<<"$JSX_RULE_DATA") || {
   printf '🚨 GOVERNANCE_INTEGRITY: consumer jsx rule analyzer failed for:%s\n' "$FILE" >&2
@@ -1945,6 +1959,9 @@ if grep -q '^C36:' <<<"$JSX_RULE_HITS"; then
 fi
 if grep -q '^C37:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - 「更多」鈕(只有三點圖示)畫了框($(_JSX_LIST C37))→ 預設不畫框,旁邊的鈕有框不是理由:拿掉 variant(只有圖示的 Button 預設無框)或寫 variant=\"text\"。這一顆真的有理由要框 → 在它上面寫 @ds-misuse-allow: <理由>,就放行(action-bar.spec.md「六、溢出選單」)。圖示用直的 MoreVertical。\n"
+fi
+if grep -q '^C38:' <<<"$JSX_RULE_HITS"; then
+  VIOLATIONS="${VIOLATIONS}  - 停用時改畫提示字,沒寫理由($(_JSX_LIST C38))→ 停用又沒有值預設畫「-」。提示字說得出為什麼還不能填(例:「請先選擇專案」)就可以打開 → 寫自己的 placeholder,並在它上面寫 @ds-misuse-allow: <理由>,就放行;只是「選擇…」這種填寫提示 → 拿掉 showPlaceholderWhenDisabled(field-controls.spec.md「null / undefined 值」)。\n"
 fi
 if grep -q '^C31:' <<<"$JSX_RULE_HITS"; then
   VIOLATIONS="${VIOLATIONS}  - 送出時欄位沒填用 Toast 擋($(_JSX_LIST C31))→ 欄位錯誤顯示在欄位下方(Field error),不用 Toast(toast.spec.md「何時不用」欄位級驗證錯誤;form-validation.spec.md「需要填的欄位只有一個」行為「按下時在欄位下方顯示錯誤…不用 Toast」);用 useFormValidation 接 Field。伺服器回錯、送出成功的 Toast 不在此列。特例 → @form-validation-ok: <rationale>\n"

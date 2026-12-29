@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useFormReset } from '@/design-system/hooks/use-form-reset'
-import { useFieldContext, useFieldControlIdentity, useFieldEmptyDisplay, useResolvedFieldInvalid } from './field-context'
+import { disabledPlaceholder, useFieldContext, useFieldControlIdentity, useFieldEmptyDisplay, useResolvedFieldInvalid } from './field-context'
 import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from './field-count'
 import { FieldError } from './field'
 import type { FieldMode, FieldVariantInternal } from './field-types'
@@ -33,6 +33,7 @@ interface TextControlOptions<E extends TextElement> {
   maxLength: number | undefined
   showCount: boolean
   allowOverLimit: boolean
+  showPlaceholderWhenDisabled: boolean
   describedBy: string | undefined
   errorMessageId: string | undefined
   onBlur: React.FocusEventHandler<E> | undefined
@@ -41,10 +42,10 @@ interface TextControlOptions<E extends TextElement> {
 }
 
 export function useTextControl<E extends TextElement>({
-  ref, mode, variant, error: ownError, id, value, defaultValue, maxLength, showCount, allowOverLimit, describedBy, errorMessageId, onBlur, props,
+  ref, mode, variant, error: ownError, id, value, defaultValue, maxLength, showCount, allowOverLimit, showPlaceholderWhenDisabled, describedBy, errorMessageId, onBlur, props,
 }: TextControlOptions<E>) {
   const fieldCtx = useFieldContext()
-  const emptyDisplay = useFieldEmptyDisplay()
+  const emptyDisplay = useFieldEmptyDisplay(disabledPlaceholder(mode, showPlaceholderWhenDisabled, props.placeholder))
   // error 合併:自身 error prop OR Field context invalid OR 超過字數上限
   const fieldInvalid = useResolvedFieldInvalid(ownError)
   const disabled = mode === 'disabled'
@@ -118,7 +119,7 @@ export function useTextControl<E extends TextElement>({
     },
     /** 放在使用端 `{...props}` 後面 */
     after: {
-      // 停用又沒有值畫「-」,不畫提示字(field-controls.spec.md「null / undefined 值」);仍是原生輸入元素,框高與計數不變
+      // 停用又沒有值畫「-」,不畫提示字,除非使用端打開 `showPlaceholderWhenDisabled`(field-controls.spec.md「null / undefined 值」);仍是原生輸入元素,框高與計數不變
       placeholder: disabled && displayValue == null ? emptyDisplay : props.placeholder,
       // 寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
       // 開始編輯就收掉「超過上限」那一行(form-validation.spec.md 規則 5)

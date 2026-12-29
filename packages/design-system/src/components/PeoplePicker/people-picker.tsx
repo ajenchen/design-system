@@ -5,9 +5,10 @@ import { useKnownOptions } from '@/design-system/hooks/use-known-options'
 import { usePick } from '@/design-system/hooks/use-pick'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
+import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
 import { fieldWrapperStyles, ReadonlyFormValue, fieldWidthVariant, fieldWidthStyle, nakedCellRowModeAlign, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
-import { useFieldContext, useFieldControlIdentity, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { disabledPlaceholder, useFieldContext, useFieldControlIdentity, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ValueTip, relayTip, type TipHandlers } from '@/design-system/components/Field/field-value-tip'
 import { useFieldFocusTruncated } from '@/design-system/hooks/use-truncated'
@@ -67,7 +68,7 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 // rationale」),React.HTMLAttributes 內建的 `defaultValue` 若不 Omit 會讓 consumer 傳入假
 // uncontrolled API,runtime 經 `...rest` 靜默轉送 trigger div 後無效。Omit 本身即 type-level
 // regression(consumer 傳 defaultValue 直接 TS 編譯錯)。DS 先例 steps.tsx#StepsProps 同款 Omit。
-export interface PeoplePickerProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
+export interface PeoplePickerProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>, DisabledPlaceholderProps {
   /** Field mode(edit / view / readonly / disabled),默認 inherit Field context 或 'edit' */
   mode?: FieldMode
   /** Field chrome variant(對齊 Select / Combobox)*/
@@ -192,6 +193,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
   onChange,
   people = [],
   placeholder: placeholderProp,
+  showPlaceholderWhenDisabled,
   searchPlaceholder: searchPlaceholderProp,
   searchAriaLabel: searchAriaLabelProp,
   emptyText: emptyTextProp,
@@ -229,11 +231,11 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
   const searchAriaLabel = searchAriaLabelProp ?? t('people-picker', 'searchAriaLabel', '搜尋人員') // i18n-allow: DS default
   const emptyText = emptyTextProp ?? t('people-picker', 'emptyText', '沒有人員') // i18n-allow: DS default(2026-09-08 一句到底,對應 No options)— only for SelectMenu noResultsText
   const surface = useFieldSurface()
-  const emptyDisplay = useFieldEmptyDisplay()
   const size = useResolvedFieldSize(sizeProp)  // B 組 cascade fix
   const disabled = useResolvedFieldDisabled(disabledProp)
   // 2026-06-08 SSOT:mode/disabled/variant 統一經 helper;修 <Field disabled> 漏 cascade(原只讀 fieldCtx.mode)
   const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled })
+  const emptyDisplay = useFieldEmptyDisplay(), whenDisabled = disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, placeholderProp)
   // 唯讀 / 停用自己畫外框,跟其他控件走同一支領 id(field.spec.md「一個 Field 放一組控件」);編輯中由內層 Select / Combobox 領、檢視不掛 id
   const { id: controlId, labelledBy } = useFieldControlIdentity({ id: rest.id, ariaLabel, ariaLabelledBy: rest['aria-labelledby'] }, resolvedMode === 'readonly' || resolvedMode === 'disabled')
   const fieldCtx = useFieldContext()
@@ -319,7 +321,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
   // 與 edit (Select / Combobox wrapped) 同 DOM 結構消除 cell view↔edit 像素偏移。
   // 檢視、唯讀、停用畫的是同一個值。`key`(= 欄寬寫法)只給有外框的:換了寬度寫法就重量露幾顆
   const shownValue = (props?: { tipByField: true; disabled: boolean }, key?: string) => isEmpty
-    ? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
+    ? whenDisabled ? <TruncatedText className={fieldEmptyColorClass(resolvedMode)}>{whenDisabled}</TruncatedText> : <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
     : isMulti
       ? <MultiPersonDisplay key={key} value={value as PersonValue[]} size={size} measured {...props} />
       : <PersonDisplay value={value as PersonValue} size={size} {...props} />

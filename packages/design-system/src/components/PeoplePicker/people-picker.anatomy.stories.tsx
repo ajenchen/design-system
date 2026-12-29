@@ -77,6 +77,7 @@ export const Overview: Story = {
                 ['size', "'sm' | 'md' | 'lg'", "'md'", '欄位、頭像和箭頭尺寸'],
                 ['clearable', 'boolean', 'false', '允許清空全部人選'],
                 ['placeholder', 'string', "'請選擇人員'", '未選人時的欄位提示'],
+                ['showPlaceholderWhenDisabled', 'boolean', 'false', '停用又沒有值時顯示自己寫的 placeholder，不顯示「-」。提示字要說明為什麼還不能填，並在程式碼寫下理由'],
                 ['searchIn', "'menu' | 'trigger'", "'menu'", '多選搜尋位置。選單內會保留搜尋詞，欄位內則在每次選取後清空。'],
                 ['searchPlaceholder', 'string', "'搜尋人員…'", '多選時，選單內搜尋框的提示'],
                 ['emptyText', 'string', "'沒有人員'", '查無結果時的提示'],

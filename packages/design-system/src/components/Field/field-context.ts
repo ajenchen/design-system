@@ -480,7 +480,7 @@ export function FieldSurfaceEditableProvider({
  * |------------------------------------------------|----------|
  * | table-cell **可編輯** 的 view 靜止態        | **空白 `''`**(不佔位,affordance = hover outline)|
  * | table-cell **不可編輯**(readonly cell)        | **半形 `-`** |
- * | standalone view / readonly / disabled / form / toolbar | **半形 `-`**(有寫 placeholder 也不畫)|
+ * | standalone view / readonly / disabled / form / toolbar | **半形 `-`**(有寫 placeholder 也不畫;停用的例外 = `whenDisabled`)|
  *
  * 收斂式:`surface==='table-cell' && isEditable ? '' : EMPTY_DISPLAY`。
  * 可編輯 form / edit 輸入框走 native placeholder(不經此 hook)。boolean → unchecked,各控件自理;
@@ -490,10 +490,10 @@ export function FieldSurfaceEditableProvider({
  * SSOT 條文 → field-controls.spec.md「null / undefined 值」;全 Field family view/readonly/disabled
  * 空值渲染必經此 hook,禁直接引 EMPTY_DISPLAY 常數(genre 分流會漏)。
  */
-export function useFieldEmptyDisplay(): string {
+export function useFieldEmptyDisplay(whenDisabled?: string): string {
   const surface = useFieldSurface()
   const isEditable = React.useContext(FieldSurfaceEditableContext)
-  return surface === 'table-cell' && isEditable ? '' : EMPTY_DISPLAY
+  return whenDisabled ?? (surface === 'table-cell' && isEditable ? '' : EMPTY_DISPLAY)
 }
 
 /**
@@ -651,4 +651,12 @@ export function fieldStateAria(field: FieldContextValue | null, required = field
 export const lockClick = <E extends React.SyntheticEvent>(locked: boolean, onClick?: (event: E) => void) => (event: E) => {
   if (locked) event.preventDefault()
   else onClick?.(event)
+}
+
+/**
+ * @internal 停用又沒有值時要改畫的提示字(`showPlaceholderWhenDisabled`,field-types.ts);不改畫 = undefined,照舊「-」。
+ * `placeholder` 給使用端自己寫的那一句,不給元件的預設字:打開是為了說明原因,預設字(「選擇…」「YYYY/MM/DD」)說不出來。
+ */
+export function disabledPlaceholder(mode: FieldMode, show: boolean | undefined, placeholder: string | undefined): string | undefined {
+  return mode === 'disabled' && show ? placeholder || undefined : undefined
 }

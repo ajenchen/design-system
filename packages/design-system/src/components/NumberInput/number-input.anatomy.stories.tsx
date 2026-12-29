@@ -124,6 +124,7 @@ export const Overview = {
                 ['suffix', 'string', '—', '後綴字串（如 % 元）'],
                 ['precision', 'number', '—', '檢視、唯讀和停用時固定顯示的小數位數，四捨五入，不改變值'],
                 ['locale', 'string', "'en-US'", '數字格式 locale'],
+                ['showPlaceholderWhenDisabled', 'boolean', 'false', '停用又沒有值時顯示自己寫的 placeholder，不顯示「-」。提示字要說明為什麼還不能填，並在程式碼寫下理由'],
                 ['endAction', 'InlineActionConfig | InlineActionConfig[]', '—', '右側操作可傳一個或多個，能分別停用'],
                 ['endSlot', 'ReactNode', '—', '自訂右側內容，僅編輯時顯示，優先於 endAction'],
                 ['disabled', 'boolean', 'false', '未指定 mode 時，設為 true 會停用欄位'],

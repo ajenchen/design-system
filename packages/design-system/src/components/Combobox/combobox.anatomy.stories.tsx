@@ -177,6 +177,7 @@ export const Overview = {
                 ['tagRenderer', '(item, onRemove, state) => ReactNode', '—', '換掉已選的標籤，四種模式用同一支。不能移除時 onRemove 是 undefined。停用不會自動變灰，要看 state.mode 自己處理'],
                 ['renderHiddenTag', '(item, onRemove) => ReactNode', '—', '換掉 +N 清單裡的標籤，四種模式用同一支'],
                 ['placeholder', 'string', '—', '未選取時的提示文字，預設為「選擇…」'],
+                ['showPlaceholderWhenDisabled', 'boolean', 'false', '停用又沒有值時顯示自己寫的 placeholder，不顯示「-」。提示字要說明為什麼還不能填，並在程式碼寫下理由'],
                 ['disabled', 'boolean', 'false', '未指定 mode 時套用停用樣式'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>

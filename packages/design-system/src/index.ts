@@ -387,6 +387,7 @@ export {
   useFormValidation,
 } from './components/Field/index'
 export type {
+  DisabledPlaceholderProps,
   FieldGroupProps,
   FieldLabelActionProps,
   FieldLabelProps,

@@ -176,6 +176,7 @@ export const Overview = {
                 ['minuteStep', '1 | 5 | 10 | 15 | 30', '1', '每幾分鐘一格。'],
                 ['showSeconds', 'boolean', 'false', '多一欄選秒，用 secondStep 設定每幾秒一格。'],
                 ['placeholder', 'string', 'YYYY/MM/DD', '沒有值時的提示字。開啟 showTime 時，預設再加上時間格式。DatePicker.Range 傳兩個，分別給開始和結束，預設是「開始日期」和「結束日期」。'],
+                ['showPlaceholderWhenDisabled', 'boolean', 'false', '停用又沒有值時顯示自己寫的 placeholder，不顯示「-」。提示字要說明為什麼還不能填，並在程式碼寫下理由'],
                 ['onOpenChange', '(open: boolean) => void', '—', '月曆打開或關閉時通知。'],
                 ['formatOptions', 'Intl.DateTimeFormatOptions', '—', '日期寫法，用 Intl.DateTimeFormat 的選項。這個和 locale 都沒傳，寫成 YYYY/MM/DD；只傳 locale，年月日的順序照語系，月和日仍是兩位數'],
                 ['locale', 'string', "'zh-TW'", '日期照哪個語系寫，也決定月曆一週從哪天開始。只傳 formatOptions 時用 zh-TW'],

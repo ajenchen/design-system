@@ -154,7 +154,7 @@ endAction(host 內嵌 inline action)vs 獨立 `<Button iconOnly>` 的分界詳 `
 
 - **Disabled**:長相照 `Field/field-controls.spec.md`「Mode — 表單三態」;startIcon 跟字一起變 `text-fg-disabled`,endAction 不渲染。跟唯讀的分別:唯讀維持一般字色、可以選取複製,停用整個弱化、不可選。
 - **Loading**:見上方「Loading」段。
-- **Empty(no value)**:placeholder 走 `text-fg-muted`(neutral-7);停用又沒有值時畫半形 `-` + `text-fg-disabled`,欄位寫了提示字也不畫(`../Field/field-controls.spec.md`「null / undefined 值」)。
+- **Empty(no value)**:placeholder 走 `text-fg-muted`(neutral-7);停用又沒有值時畫半形 `-` + `text-fg-disabled`,欄位寫了提示字也不畫,例外與規則 → `../Field/field-controls.spec.md`「null / undefined 值」。
 - **Dark mode**:走 semantic token 自動 adapt,無 per-component override。
 - **Density**:`size` 由 Field SSOT(sm/md/lg)決定 height + padding;Input 不獨立 own density。
 
