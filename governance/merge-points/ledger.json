@@ -34125,6 +34125,19 @@
           "at": "2026-12-29T04:52:42.031Z"
         },
         {
+          "pkg": "bugs168za",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"用滑鼠、手指收起 AI 面板,焦點也回到入口鈕;收起後按空白鍵或 Enter 會再打開它","shown":"看過:成品頁第 104 件「用滑鼠收掉助理後，鍵盤要不要留在圓鈕上」的前後對照圖;同一串先回「這題沒問題」,說明照建議改會怎樣之後再回這一句","quote":"照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T03:33:19Z(comment dce4aae8-53b9-4be7-a6f3-262349fbed21,整則;留在第 104 件的圖上)","item":"BL-1450"},{"decision":"還沒有任何一次使用者輸入時,程式派的點擊收起 AI 面板不搬焦點","shown":"看不到:要產品的程式自己派點擊才碰得到,人用滑鼠、手指、鍵盤都走不到;第 104 件沒有講到這一種","ref":"packages/design-system/src/components/AgentPanel/agent-panel.spec.md 「程式派的點擊(還沒有任何一次使用者輸入)不搬」"},{"decision":"這個 PR 最慢的一輪 CI 到 main 的 1.5 倍就列出來判合併或退場","shown":"看不到:只決定防線整理時列哪幾個檢查工作,產品與範例的畫面都不變","ref":"packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md 「這個 PR 最慢的一輪到 main 的 1.5 倍就列」"},{"decision":"期間欄位就地編輯,點一下開好日曆時從開始日期那一端選起","shown":"看不到:0.1.0-beta.167 就是這樣,這一版只把規格裡的原話換成指到正本","ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md 「做法與「從開始端起」【AI 推導】」"},{"pkg":"bugs168z","decision":"名片的名字、狀態很長又沒有空白時,在字中間換行","shown":"還沒:以前名字畫到名片外面被切掉;狀態放長網址以前就會換行,看不出差別","item":"BL-1450"},{"pkg":"bugs168z","decision":"手機或很窄的視窗裡,篩選面板的三格一起變窄,填得到值也刪得掉條件","shown":"還沒:以前值那一格寬 0、刪除鈕被蓋住;現在三格先變窄,390 寬還放不下,要在面板裡往右捲才看得到刪除鈕","item":"BL-927"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":1},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只補登推導與更正說明,沒有核對報告)"},
+          "at": "2026-12-29T05:43:42.050Z"
+        },
+        {
           "pkg": "bulkbar",
           "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"滿足","G7":"滿足","G8":"滿足","G9":"滿足","G10":"不適用","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"滿足","G16":"滿足","G17":"不適用","G18":"滿足"},
           "items": {},
