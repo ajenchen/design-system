@@ -821,10 +821,10 @@ export const MUTANTS = [
     file: 'lib/collection-removal-focus.ts',
     // Combobox「+N」浮出清單裡的 × 不在欄位的接力序上,一律交給退路(觸發區)—— 同一個根因連帶紅 B-overflow(焦點掉到 body,之後離開欄位 onBlur 不跑)
     // DataTable 內建清空落在表格本身也走這一支 → F-remove-table-empty 連帶紅;確認框清空那一下由「落點被重掛」的補救(rescue)接住,不連帶(2026-11-29 --only 實跑)
-    // F-remove-asked 不連帶:整列換了節點時照原本排第幾找,不再當成退路傳進來,由 renewed-chips-not-found 守
+    // F-remove-asked 連帶:「+N」卡裡最後一個拿掉後到欄位;整列換了節點的那幾格不走退路,由 renewed-chips-not-found 守
     // F-remove-direct 連帶:清空那一步沒有落點,停在表格裡看不見的捲動停點
     // F-fold-accordion 連帶:收起的那一段回標題,標題就是它的退路
-    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-fold-accordion', 'F-remove-direct', 'F-remove-outside'],
+    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-remove-asked', 'F-bulk-remove', 'F-fold-accordion', 'F-remove-direct', 'F-remove-outside'],
     apply: (src) => replaceOnce(src, /(const target = next \?\? prev \?\? [^\n]*) \?\? fallback\n/, '$1\n'),
   },
   // ── 觸發鈕被捲走(2026-12-26,BL-1234)──
