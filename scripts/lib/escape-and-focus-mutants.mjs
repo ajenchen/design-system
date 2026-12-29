@@ -655,11 +655,11 @@ export const MUTANTS = [
   },
   // 每一個接的地方各拿掉一次:少接一處,那一種清單就落到退路(分頁沒有退路,掉到頁面)
   ...[
-    ['chips', '標籤、附件的那一列', 'lib/collection-removal-focus.ts', / \?\? renewedRelayTarget\(allTargets\([^\n]*?, at\)/, ['F-remove-asked']],
-    ['items', '檔案列、可拖曳的清單', 'lib/collection-removal-focus.ts', / \?\? renewedRelayTarget\(read\(\)[^\n]*?, at\)/, ['F-remove-asked', 'F-renewed-list']],
-    ['tree', 'TreeView 的列', 'components/TreeView/tree-view.tsx', / \?\? renewedRelayTarget\([^\n]*?, index\)/, ['F-renewed-list']],
-    ['table', 'DataTable 的列', 'components/DataTable/data-table-removal-focus.ts', / \?\? renewedRelayTarget\([^\n]*?, index\)/, ['F-renewed-list']],
-    ['tabs', '分頁', 'components/Tabs/tabs-disabled-fallback.ts', / \?\? renewedRelayTarget\(read\(\), at\)/, ['F-renewed-list']],
+    ['chips', '標籤、附件的那一列', 'lib/collection-removal-focus.ts', /, \(\) => allTargets\(row!, COLLECTION_REMOVE_SELECTOR\)/, ['F-remove-asked']],
+    ['items', '檔案列、可拖曳的清單', 'lib/collection-removal-focus.ts', /, \(\) => read\(\)\.map\(spotOf\)/, ['F-remove-asked', 'F-renewed-list']],
+    ['tree', 'TreeView 的列', 'components/TreeView/tree-view.tsx', /, \(\) => readRows\(\)\.map\(spotOf\)/, ['F-renewed-list']],
+    ['table', 'DataTable 的列', 'components/DataTable/data-table-removal-focus.ts', /, \(\) => sameRegionRows\(region\)\.map\(spotOf\)/, ['F-renewed-list']],
+    ['tabs', '分頁', 'components/Tabs/tabs-disabled-fallback.ts', /(?<=at, null), read(?=\))/, ['F-renewed-list']],
   ].map(([id, name, file, at, expectRed]) => ({
     id: `renewed-${id}-not-found`,
     what: `${name}:整份清單換了編號時不照原本排第幾找(修前)`,
@@ -754,7 +754,7 @@ export const MUTANTS = [
     // F-tab-removed 連帶:分頁刪掉後接哪一顆也問這一支,中間那顆被刪會接到上一顆
     // F-remove-direct 連帶:同一支算落點,移除中間那一列接到上一列
     expectRed: ['F-remove-asked', 'F-renewed-list', 'F-remove-list-mid', 'F-remove-menu', 'F-remove-late', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-bulk-remove', 'F-remove-same-dialog', 'F-inner-still-open', 'F-tab-removed', 'F-remove-direct', 'F-remove-outside'],
-    apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = prev ?? next ?? fallback'),
+    apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? /, 'const target = prev ?? next ?? '),
   },
   {
     id: 'removal-counts-hidden',
@@ -779,8 +779,9 @@ export const MUTANTS = [
     // DataTable 內建清空落在表格本身也走這一支 → F-remove-table-empty 連帶紅;確認框清空那一下由「落點被重掛」的補救(rescue)接住,不連帶(2026-11-29 --only 實跑)
     // F-remove-asked 不連帶:整列換了節點時照原本排第幾找,不再當成退路傳進來,由 renewed-chips-not-found 守
     // F-remove-direct 連帶:清空那一步沒有落點,停在表格裡看不見的捲動停點
-    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-remove-direct', 'F-remove-outside'],
-    apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = next ?? prev'),
+    // F-fold-accordion 連帶:收起的那一段回標題,標題就是它的退路
+    expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-fold-accordion', 'F-remove-direct', 'F-remove-outside'],
+    apply: (src) => replaceOnce(src, /(const target = next \?\? prev \?\? [^\n]*) \?\? fallback\n/, '$1\n'),
   },
   // ── 觸發鈕被捲走(2026-12-26,BL-1234)──
   {
@@ -1063,7 +1064,7 @@ export const MUTANTS = [
     file: 'components/DataTable/data-table-removal-focus.ts',
     // F-remove-direct 連帶:清空那一步同一個原因
     expectRed: ['F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-remove-direct'],
-    apply: (src) => replaceOnce(src, /(const target = \(\) => removalRelayTarget\(rows\.map\(spotOf\), index, null\)[^\n]*?) \?\? root\n/, "$1\n"),
+    apply: (src) => replaceOnce(src, /(const target = \(\) => removalRelayTarget\(rows\.map\(spotOf\), index, )root/, '$1null'),
   },
   {
     id: 'table-relay-forgets-table',

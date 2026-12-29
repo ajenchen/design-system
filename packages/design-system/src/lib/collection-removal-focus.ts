@@ -58,20 +58,21 @@ export const removeButtonOf = (item: Element): HTMLElement | null => allTargets(
 /**
  * @internal 唯一的接力順序(不進 root 出口;公開做法、浮層關閉時的延後接力、DataTable 內建、TreeView 的列共用):
  * `all` = 每一項的落點(原順序,被移除的那一項也在裡面;某一項沒有落點就是 null),`index` = 被移除的那一項;
- * 下一項 → 上一項 → `fallback`。**呼叫當下**才看誰接得住焦點 —— 在移除之後呼叫時,已卸載的落點沒有盒子、自動跳過(批次移除:後面幾項也一起走了)。
+ * 下一項 → 上一項 → (給了 `renewed` = 新清單每一項的落點)原本的一項都不在了 → 新清單的同一個位置 → `fallback`(寫成函式 = 輪到它才算)。
+ * 順序與退路只寫在這裡,呼叫端不自己再接一段 `??`:各寫一份時,少接一份沒有人會發現。**呼叫當下**才看誰接得住焦點 —— 在移除之後呼叫時,已卸載的落點沒有盒子、自動跳過(批次移除:後面幾項也一起走了)。
  */
-export function removalRelayTarget(all: readonly (HTMLElement | null)[], index: number, fallback: HTMLElement | null): HTMLElement | null {
+export function removalRelayTarget(all: readonly (HTMLElement | null)[], index: number, fallback: HTMLElement | null | (() => HTMLElement | null), renewed?: () => readonly (HTMLElement | null)[]): HTMLElement | null {
   const next = index >= 0 ? all.slice(index + 1).find(canTakeFocus) : undefined
   const prev = index >= 0 ? all.slice(0, index).reverse().find(canTakeFocus) : undefined
-  const target = next ?? prev ?? fallback
-  return target
+  const target = next ?? prev ?? (renewed ? renewedRelayTarget(renewed(), index) : null) ?? fallback
+  return typeof target === 'function' ? target() : target
 }
 
 /**
- * @internal 原本的每一項都不在了(產品把整份清單重新給一次,每一項換了編號)→ 新的清單裡排在同一個位置的那一項,沒有就前一項。
+ * 原本的每一項都不在了(產品把整份清單重新給一次,每一項換了編號)→ 新的清單裡排在同一個位置的那一項,沒有就前一項。
  * `now` = 新清單每一項的落點,`at` = 握著焦點的那一項原本排第幾。規則見 keyboard-model-canonical.md「鍵盤移除接力」第 4 條。
  */
-export const renewedRelayTarget = (now: readonly (HTMLElement | null)[], at: number): HTMLElement | null =>
+const renewedRelayTarget = (now: readonly (HTMLElement | null)[], at: number): HTMLElement | null =>
   at < 0 ? null : removalRelayTarget([...now.slice(0, at), null, ...now.slice(at)], at, null)
 
 const orders = new WeakMap<Element, readonly HTMLElement[]>()
@@ -111,7 +112,7 @@ export function relayDetachingItem(item: HTMLElement, read: () => readonly HTMLE
   if (!held) return
   const { element, layers } = held
   const all = order(), at = all.indexOf(item)
-  const landing = () => removalRelayTarget(all.map(spotOf), at, null) ?? renewedRelayTarget(read().map(spotOf), at) ?? fallback()
+  const landing = () => removalRelayTarget(all.map(spotOf), at, fallback, () => read().map(spotOf))
   if (layers.length === 0) noteDetachingFocus(element)
   else replaceRemovedOpener([element, ...layers], () => {
     const now = host.ownerDocument.activeElement
@@ -153,7 +154,7 @@ export class RemoveButtonRelay extends React.Component<{ row: () => HTMLElement 
     const all = allTargets(row!, COLLECTION_REMOVE_SELECTOR), at = all.indexOf(held.element)
     const landing = () => {
       if (held.element.isConnected) return null
-      return removalRelayTarget(all, at, null) ?? renewedRelayTarget(allTargets(row!, COLLECTION_REMOVE_SELECTOR), at) ?? this.props.fallback()
+      return removalRelayTarget(all, at, this.props.fallback, () => allTargets(row!, COLLECTION_REMOVE_SELECTOR))
     }
     if (held.layers.length) replaceRemovedOpener([held.element, ...held.layers], landing, 'builtin')
     return landing

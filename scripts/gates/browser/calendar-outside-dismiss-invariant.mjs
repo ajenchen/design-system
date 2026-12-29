@@ -206,7 +206,7 @@ const MUTANTS = [
     what: '接力順序顛倒:先找上一列、沒有才找下一列(議程與別的清單共用這一支)',
     file: 'lib/collection-removal-focus.ts',
     expectRed: ['F-agenda-next', 'F-agenda-renew'],
-    apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = prev ?? next ?? fallback'),
+    apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? /, 'const target = prev ?? next ?? '),
   },
   {
     id: 'agenda-renew-lost',
@@ -214,7 +214,7 @@ const MUTANTS = [
     what: '議程的事件整份換了編號時不照原本排第幾找(修前:詳情關閉到議程本身、列到第一列)',
     file: 'components/Calendar/calendar-detail-state.ts',
     expectRed: ['F-agenda-renew'],
-    apply: (src) => replaceOnce(src, /period === now \? renewedRelayTarget\(agendaRowsIn\(grid\), index\) : null/, 'null'),
+    apply: (src) => replaceOnce(src, /, period === now \? \(\) => agendaRowsIn\(grid\) : undefined/, ''),
   },
   {
     id: 'agenda-renew-lost-turn',
@@ -222,7 +222,7 @@ const MUTANTS = [
     what: '同上,握著焦點的是列本身',
     file: 'components/Calendar/calendar-detail-state.ts',
     expectRed: ['P-agenda-renew'],
-    apply: (src) => replaceOnce(src, /period === now \? renewedRelayTarget\(agendaRowsIn\(grid\), index\) : null/, 'null'),
+    apply: (src) => replaceOnce(src, /, period === now \? \(\) => agendaRowsIn\(grid\) : undefined/, ''),
   },
   {
     id: 'agenda-renew-any-period',
@@ -230,7 +230,7 @@ const MUTANTS = [
     what: '換了日期也照原本排第幾找(該到新的第一列)',
     file: 'components/Calendar/calendar-detail-state.ts',
     expectRed: ['P-agenda-renew-turn'],
-    apply: (src) => replaceOnce(src, /period === now \? renewed/, 'true ? renewed'),
+    apply: (src) => replaceOnce(src, /period === now \? \(\) =>/, 'true ? () =>'),
   },
   {
     id: 'turn-nobody-takes',

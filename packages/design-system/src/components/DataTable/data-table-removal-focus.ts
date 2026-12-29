@@ -25,7 +25,7 @@
  * (https://unpkg.com/@mui/x-data-grid@9.18.0/hooks/features/focus/useGridFocus.mjs)、react-stately 3.51.0 `useGridState`
  * (https://unpkg.com/react-stately@3.51.0/dist/private/grid/useGridState.mjs)。
  */
-import { focusableContainer, orderBeforeRemoval, removalRelayTarget, renewedRelayTarget } from '@/design-system/lib/collection-removal-focus'
+import { focusableContainer, orderBeforeRemoval, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { isOutOfSight } from '@/design-system/lib/overlay-anchor-visibility'
 import { canTakeFocus, claimedLanding, handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, noteDetachingFocus, relayRemovedFocus, replaceRemovedOpener, restingFocusOf, standInFor } from '@/design-system/lib/overlay-focus-return'
 import { attrValue } from '@/design-system/lib/attr-value'
@@ -170,7 +170,7 @@ export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement |
   if (index < 0) return
   // 要還的那一刻才找:欄位定義換了,每一格都重新掛上,現在記的節點那時已經拆掉
   const spotOf = (r: HTMLElement) => (r === row ? anchor : controlIn(r, slotSelector, slotIndex))
-  const target = () => removalRelayTarget(rows.map(spotOf), index, null) ?? renewedRelayTarget(sameRegionRows(region).map(spotOf), index) ?? root
+  const target = () => removalRelayTarget(rows.map(spotOf), index, root, () => sameRegionRows(region).map(spotOf))
   const landing = () => {
     const at = isRowGone()
     // 收起的那一列在左 / 中 / 右各有一段,展開鈕可能在另一區;格子裡的另一張表不算

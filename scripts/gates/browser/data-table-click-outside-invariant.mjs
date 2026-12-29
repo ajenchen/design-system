@@ -3486,7 +3486,7 @@ const SOURCE_MUTANTS = [
   { id: 'renewed-same-dropped', group: 'held', what: '整格重新掛上後,同一個位置、同一個名字的那一顆也不接,一律停在格子(修前)', file: 'components/DataTable/data-table-removal-focus.ts', red: ['E-renewed-opener'],
     apply: (src) => replaceOnce(src, / \|\| nameOf\(same\) === name/, '') },
   { id: 'renewed-row-gone-early', group: 'held', what: '那一列拿掉時就先記下一列的那一顆:欄位定義換了,記的那一顆也拆掉,焦點到表格最外層(修前)', file: 'components/DataTable/data-table-removal-focus.ts', red: ['E-renewed-opener'],
-    apply: (src) => replaceOnce(src, /const target = \(\) => removalRelayTarget\((rows\.map\(spotOf\)), index, null\) \?\? renewedRelayTarget\([^\n]*\) \?\? root/, 'const all = $1, target = () => removalRelayTarget(all, index, root)') },
+    apply: (src) => replaceOnce(src, /const target = \(\) => removalRelayTarget\((rows\.map\(spotOf\)), index, root, [^\n]*/, 'const all = $1, target = () => removalRelayTarget(all, index, root)') },
   { id: 'renewed-chain-lost', group: 'held', what: '往回找打開對話框的那一顆時不認它換成的那一顆:開著時拿掉那一列,接不到下一列', file: 'lib/overlay-focus-return.ts', red: ['E-renewed-opener'],
     apply: (src) => replaceOnce(src, /if \(current && !current\.isConnected\) current = takeRemovedOpenerReplacement\(current\) \?\? current/, '') },
   { id: 'renewed-first-answer', group: 'held', what: '第一筆登記答不出來就不再問那一層的:開著時拿掉那一列,落點登記在那一層上,沒有人問', file: 'lib/overlay-focus-return.ts', red: ['E-renewed-opener'],

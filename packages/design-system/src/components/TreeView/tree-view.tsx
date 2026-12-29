@@ -4,7 +4,7 @@ import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { dsDevWarn, useDevEffect, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
 import { ROW_OWN_CLICK, createDragReleaseGuard, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
-import { focusableContainer, orderBeforeRemoval, removalRelayTarget, renewedRelayTarget } from '@/design-system/lib/collection-removal-focus'
+import { focusableContainer, orderBeforeRemoval, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { hasProductRemovedOpenerReplacement, isFocusLost, isGivenBackByPointer, noteDetachingFocus, relayRemovedFocus, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import {
@@ -1688,7 +1688,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
         const to = movedRow()
         if (to && isInOpenBranch(to) && isRowEnabled(to)) return getActionButtons(to)[buttonIndex] ?? to
         const spotOf = (r: HTMLElement) => (isInOpenBranch(r) && (folded || isRowEnabled(r)) ? r : null)
-        return removalRelayTarget((folded ? rows.slice(0, index + 1) : rows).map(spotOf), index, null) ?? renewedRelayTarget(readRows().map(spotOf), index) ?? focusableContainer(tree)
+        return removalRelayTarget((folded ? rows.slice(0, index + 1) : rows).map(spotOf), index, () => focusableContainer(tree), () => readRows().map(spotOf))
       }
       if (layers.length === 0) noteDetachingFocus(element)
       // 焦點在浮層裡 → 這一刻就登記,不等下面的 microtask:同一次更新裡收起的浮層,還焦點那一步可能排在 microtask 前面

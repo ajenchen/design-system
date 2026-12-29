@@ -3,7 +3,7 @@
 // 外殼與欄位在 ./calendar-event-detail.tsx;規格 calendar.spec.md「事件詳情浮層」。
 import * as React from 'react'
 import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
-import { removalRelayTarget, renewedRelayTarget } from '@/design-system/lib/collection-removal-focus'
+import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { calendarSlotKey, calendarTabStop } from './calendar-grid-helpers'
 import {
@@ -34,7 +34,7 @@ export const agendaRowsAt = (grid: HTMLElement | null, opener: HTMLElement, peri
 
 /** 議程那一列不在了 → 下一列 → 上一列;原本的一列都不剩:同一段日期 = 事件整份換了編號 → 新的裡面同一個位置,換了日期 → 沒有落點(由呼叫端決定) */
 export const agendaSpot = (grid: HTMLElement | null, { rows, index, period }: ReturnType<typeof agendaRowsAt>, now: string) =>
-  removalRelayTarget(rows, index, null) ?? (period === now ? renewedRelayTarget(agendaRowsIn(grid), index) : null)
+  removalRelayTarget(rows, index, null, period === now ? () => agendaRowsIn(grid) : undefined)
 
 /** 事件此刻在格子區裡可點的那一段 / 那一列 */
 export const eventPieceIn = (grid: HTMLElement | null, eventId: string) =>
