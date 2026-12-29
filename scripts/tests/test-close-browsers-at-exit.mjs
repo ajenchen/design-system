@@ -18,7 +18,7 @@
 //       對照組(catch 往外丟 + 收尾結束行程)exit 0 —— 證明量具看得到「吞例外」
 //       純子行程、不連網、不寫 repo(fixture 寫在暫存資料夾),重複跑結果相同
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -93,13 +93,23 @@ else if (mode === 'catch-print') {
 const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'close-browsers-at-exit-'))
 const fixture = join(dir, 'fixture.mjs')
 writeFileSync(fixture, FIXTURE)
-/** 大量印完馬上丟錯(瀏覽器閘沒有裁決時就是這樣結束);`lib` = 有沒有 import launch-browser.mjs */
-const linesBeforeThrow = (lib) => {
-  writeFileSync(join(dir, 'throws.mjs'), `${lib ? `import ${JSON.stringify(LIB)}\n` : ''}for (let i = 0; i < ${LINES}; i += 1) console.log('line ' + i + ' ' + 'x'.repeat(60))\nthrow new Error('boom')\n`)
-  // 中間隔一個晚點才讀的程式:跟 CI 一樣接管線,而且讀得慢
-  const r = spawnSync('bash', ['-c', `"${process.execPath}" throws.mjs 2>/dev/null | (sleep 0.5; cat)`], { cwd: dir, encoding: 'utf8', timeout: 60_000, maxBuffer: 64 * 1024 * 1024 })
-  return r.stdout.split('\n').filter((l) => l.startsWith('line ')).length
-}
+// 大量印完馬上丟錯(瀏覽器閘沒有裁決時就是這樣結束)。第一個參數 = 有沒有 import launch-browser.mjs,第二個 = 印到哪裡
+writeFileSync(join(dir, 'throws.mjs'), `const [lib, to] = process.argv.slice(2)
+if (lib === 'kept') await import(${JSON.stringify(LIB)})
+for (let i = 0; i < ${BURST}; i += 1) console[to]('line ' + i + ' ' + 'x'.repeat(60))
+throw new Error('boom')
+`)
+/** 讀得慢的那一端(CI 的日誌也是):印的人先跑半秒才開始收。回收到幾行 */
+const linesBeforeThrow = (lib, to) => new Promise((done, failed) => {
+  const child = spawn(process.execPath, ['--', 'throws.mjs', lib, to], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] })
+  const [read, other] = to === 'log' ? [child.stdout, child.stderr] : [child.stderr, child.stdout]
+  let text = ''
+  read.setEncoding('utf8').on('data', (chunk) => { text += chunk }).pause()
+  other.resume()
+  setTimeout(() => read.resume(), 500)
+  const stuck = setTimeout(() => child.kill('SIGKILL'), 60_000)
+  child.once('error', failed).once('close', () => { clearTimeout(stuck); done(text.split('\n').filter((l) => l.startsWith('line ')).length) })
+})
 const run = (mode, code = 'unset') => {
   const r = spawnSync(process.execPath, ['--', 'fixture.mjs', mode, code], { cwd: dir, encoding: 'utf8', timeout: 60_000, maxBuffer: 64 * 1024 * 1024 })
   const elapsed = Number(/ELAPSED (\d+)/.exec(r.stderr)?.[1])
@@ -139,9 +149,11 @@ try {
     assert.equal(sequential.status, 1)
   })
 
-  const kept = linesBeforeThrow(true), lost = linesBeforeThrow(false)
-  check(`丟錯結束:印過的 ${LINES} 行全部送達(實得 ${kept})`, () => assert.equal(kept, LINES))
-  check(`對照組(沒有 import launch-browser.mjs):丟錯結束會少行(實得 ${lost} / ${LINES})—— 量具看得到`, () => assert.ok(lost < LINES))
+  for (const [to, name] of [['log', '標準輸出'], ['error', '標準錯誤']]) {
+    const kept = await linesBeforeThrow('kept', to), lost = await linesBeforeThrow('none', to)
+    check(`丟錯結束:印到${name}的 ${BURST} 行全部送達(實得 ${kept})`, () => assert.equal(kept, BURST))
+    check(`對照組(沒有 import launch-browser.mjs):丟錯結束,${name}會少行(實得 ${lost} / ${BURST})—— 量具看得到`, () => assert.ok(lost < BURST))
+  }
 
   const fast = run('helper-fast', 'unset')
   check('現行:全部在時限內關掉 → 回傳 closed、不印收尾說明、照常自然結束', () => {

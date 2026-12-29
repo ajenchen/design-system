@@ -59,9 +59,9 @@ import { createRenderHealthMonitor } from './storybook-render-health.mjs'
 import { attachStaticRoutes } from './static-route-registry.mjs'
 import { uncommittedPaths } from './storybook-static-snapshot.mjs'
 
-// 輸出接到管線時(CI 每一步都是)Node 只先送一部分、其餘排隊:丟錯或 process.exit 結束,排隊的就不見,日誌最後幾行變成別的地方的。
+// 標準輸出與標準錯誤接到管線時(CI 每一步都是)Node 只先送一部分、其餘排隊:丟錯或 process.exit 結束,排隊的就不見,日誌最後幾行變成別的地方的。
 // 改成寫完才往下(2026-12-29 實測:900 行接管線後丟錯,原本只到 336 行)。每支瀏覽器閘都 import 本檔,放這裡就都有。
-process.stdout._handle?.setBlocking?.(true)
+for (const out of [process.stdout, process.stderr]) out._handle?.setBlocking?.(true)
 
 /** 本 repo 沙箱起得了 Chromium 的必要參數。 */
 export const SANDBOX_ARGS = ['--single-process', '--no-sandbox']
