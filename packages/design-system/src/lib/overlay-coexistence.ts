@@ -229,6 +229,18 @@ export function useCoexistOpen(open: boolean, keep: CoexistenceTargets | undefin
 }
 const NOTHING: CoexistenceTargets = () => []
 
+/** 此刻掛著的並存遮罩(舞台那段) */
+const stages = new Set<Element>()
+/**
+ * 並存疊並存時,被蓋住的本體寫上 `data-coexistence-covered`,樣式只認它、把本體整塊變暗(`styles/base.css`)。遮罩掛上、拿掉時各重算一次(還沒畫出來),平常不做事。
+ * 上面還有一個 = 同一個容器裡排在後面的,或自己放在頁面裡的容器、另一個掛在 `body`(後開的那個一定也掛 `body`,見 `useCoexistOpen`)。
+ */
+const markCovered = () => stages.forEach((mask) => {
+  const body = mask.nextElementSibling // 遮罩緊排在自己的本體前面;AI 面板浮層的遮罩後面不是對話框(沒有 `data-state`)
+  body?.toggleAttribute('data-coexistence-covered', body.matches('[data-state]') && [...stages].some((over) =>
+    over.parentNode === mask.parentNode ? mask.compareDocumentPosition(over) & 4 : over.parentNode === document.body))
+})
+
 /**
  * 並存遮罩 —— modal 開著時宿主要被遮住(它仍然是 modal),但保留節點不能被遮、也不能被擋住點擊。
  * Radix 在 `modal={false}` 時不渲染 Overlay,所以這裡自己畫一層 `fixed inset-0` 的遮罩,
@@ -255,6 +267,17 @@ function CoexistenceMask({ keep, maskContainer, className, ...rest }, forwardedR
   const selfRef = React.useRef<HTMLDivElement | null>(null)
   const composedRef = useComposedRefs<HTMLDivElement>(selfRef, forwardedRef)
   const shape = useMaskShape(selfRef, keep)[0]?.shape
+  useLayoutEffect(() => {
+    const mask = selfRef.current!
+    stages.add(mask)
+    markCovered()
+    return () => {
+      // 收起動畫還在播時遮罩已經拿掉:自己不再算被蓋住,底下那個也馬上亮回來
+      mask.nextElementSibling?.removeAttribute('data-coexistence-covered')
+      stages.delete(mask)
+      markCovered()
+    }
+  }, [])
   // 本檔是 .ts(不是 .tsx),用 createElement 而不是 JSX
   const stage = React.createElement('div', {
     ref: composedRef,

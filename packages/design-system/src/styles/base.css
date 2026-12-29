@@ -16,14 +16,11 @@
 /* 並存對話框、檢視器疊著時,下面那一個整塊變暗(規格 `components/Dialog/dialog.spec.md`「疊層」「並存」;2026-12-28)。
    並存遮罩在本體下面一層(`z-30` < `z-40`),而且替常駐區挖了洞,蓋不到下面那個本體 → 由下面那個自己鋪同一個遮罩色:
    壓在常駐區(AI 助理)上面的部分也一起暗,常駐區照舊不暗;不管上面疊幾個,每個本體都只暗一次。
-   怎麼認「上面還有一個」:本體緊跟在自己的遮罩後面(`lib/overlay-coexistence.ts`),後面又有別人的遮罩;或自己放在頁面裡的容器、`body` 底下另有一張。
-   舞台以外那段(`-host`)是同一個對話框的另一段,不算另一個;收起中藏起來的(`hidden`)也不算。
+   上面還有沒有一個,由打開、關閉的那一段寫成屬性(`lib/overlay-coexistence.ts` `markCovered`),這裡只認它。不寫成 `:has()`:
+   主體沒有 class 可以分桶,頁面任何一處增減節點都要整頁重算樣式,表格一捲就是 30 倍(2026-12-29;閘 `scripts/gates/browser/data-table-fast-scroll.mjs`)。
    本體 `overflow-hidden` 會把鋪色裁在邊框裡面,邊框那 1px 用往內的外描邊補;檢視器沒有邊框,不補。
    不放 `@layer`:要贏過本體的 `outline-none`。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` O-stack-dim。 */
-[data-coexistence-mask] + [data-state]:is(
-  :has(~ [data-coexistence-mask]:not([data-coexistence-mask-host], [hidden])),
-  body:has(> [data-coexistence-mask]:not([data-coexistence-mask-host], [hidden])) > * *
-) {
+[data-coexistence-covered] {
   &::after {
     content: '';
     position: absolute;

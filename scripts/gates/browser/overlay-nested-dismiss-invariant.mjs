@@ -2033,8 +2033,13 @@ const outsidePressRow = { id: 'O-outside-press', group: 'outside', show: 'outsid
 const topMost = async (page, name) => {
   const { x, y, width, height } = await page.locator(`[data-layer="${name}"]`).boundingBox(), shot = () => page.screenshot({ clip: { x: x + 16, y: y + 16, width: width - 32, height: height - 32 } })
   const others = (visibility) => page.evaluate(([v, me]) => { const el = document.querySelector(`[data-layer="${me}"]`); for (const other of document.querySelectorAll('[data-modal-mask], [data-coexistence-mask], [role="dialog"]')) if (!other.contains(el) && !el.contains(other)) other.style.visibility = v }, [visibility, name])
-  const seen = await shot(); await others('hidden'); const same = seen.equals(await shot()); await others('')
-  return same ? '在最上面' : '被蓋住'
+  const seen = await shot(), still = await shot(); await others('hidden'); const alone = await shot(); await others('')
+  if (seen.equals(alone)) return '在最上面'
+  // 紅的時候說清楚差在哪:幾點、最多差多少、哪一塊,與什麼都沒動時再拍一張一不一樣(畫面自己在變 ≠ 被蓋住)
+  const a = PNG.sync.read(seen), b = PNG.sync.read(alone), diff = [], [w, h] = [a.width, a.height]
+  for (let i = 0; i < a.data.length; i += 4) { const by = Math.max(...[0, 1, 2].map((k) => Math.abs(a.data[i + k] - b.data[i + k]))); if (by) diff.push([i / 4 % w, Math.floor(i / 4 / w), by]) }
+  const span = (k) => diff.reduce(([lo, hi], d) => [Math.min(lo, d[k]), Math.max(hi, d[k])], [Infinity, -Infinity]).join('–')
+  return `被蓋住(${w}×${h} 裡 ${diff.length} 點不同、最多差 ${span(2).split('–')[1]},橫 ${span(0)}、直 ${span(1)};什麼都沒動再拍一張${seen.equals(still) ? '一樣' : '就不一樣'})`
 }
 const OPEN_ROWS = [
   maskRow('O-mask-dialog', 'mask-dialog', '對話框開著,在遮罩上按右鍵', 1),
@@ -2485,11 +2490,13 @@ const OPEN_MUTANTS = [
   { id: 'mask-coexist-beside', group: 'mask', what: '並存的遮罩只找旁邊那一個,分兩段時外段旁邊不是對話框', file: 'lib/press-run.ts', red: ['O-mask-coexist-outer'],
     apply: (src) => replaceOnce(src, /(target\.closest\?\.\('\[data-coexistence-mask\]'\)) && document\.querySelector\([^\n]*\)/, '$1?.nextElementSibling') },
   { id: 'stack-below-bright', group: 'mask', what: '下面那個本體不自己變暗:遮罩在它下面一層,亮著卻按不到(修前)', file: 'styles/base.css', red: ['O-stack-dim'],
-    css: '[data-coexistence-mask] + [data-state]::after { content: none !important }' },
+    css: '[data-coexistence-covered]::after { content: none !important }' },
   { id: 'stack-dim-by-mask', group: 'mask', what: '遮罩跟本體同一層、靠先後蓋住下面那個:沒壓在 AI 助理上的部分暗兩次', file: 'lib/overlay-coexistence.ts', red: ['O-stack-dim'],
     apply: (src) => replaceOnce(src, /'fixed inset-0 z-30 bg-overlay'/, "'fixed inset-0 z-40 bg-overlay'") },
-  { id: 'stack-dim-sibling', group: 'mask', what: '下面那個放在頁面裡的容器時認不到上面還有一個(只有掛在 body 的會變暗)', file: 'styles/base.css', red: ['O-stack-dim'],
-    css: 'body:not(:has(> [data-coexistence-mask] ~ [data-coexistence-mask])) > * [data-coexistence-mask] + [data-state]::after { content: none !important }' },
+  { id: 'stack-dim-sibling', group: 'mask', what: '下面那個放在頁面裡的容器時認不到上面還有一個(只有掛在 body 的會變暗)', file: 'lib/overlay-coexistence.ts', red: ['O-stack-dim'],
+    apply: (src) => replaceOnce(src, /(?<=const body = )mask\.nextElementSibling/, '(mask.parentNode === document.body ? mask.nextElementSibling : null)') },
+  { id: 'stack-dim-outer', group: 'mask', what: '只認同一個容器裡的:下面那個在頁面裡的容器、上面那個掛在 body 時不變暗', file: 'lib/overlay-coexistence.ts', red: ['O-stack-dim'],
+    apply: (src) => replaceOnce(src, /over\.parentNode === document\.body\)\)/, 'false))') },
   { id: 'keep-given-frozen', group: 'mask', what: '要保留的只在打開那一刻問一次:後來才出現的 AI 面板按不到', file: 'lib/overlay-coexistence.ts', red: ['O-keep-given'],
     apply: (src) => replaceOnce(replaceOnce(src, /const kept = mountedOf\(keep\), last/, 'const kept = (applied.current as any)?.first ?? mountedOf(keep), last'), /applied\.current = \{ stay, /, 'applied.current = { ...{ first: kept }, stay, ') },
   { id: 'keep-undo-first', group: 'mask', what: '重畫一次就先放開整頁、再停用一次:頁面大時打一個字就要整頁重算樣式', file: 'lib/overlay-coexistence.ts', red: ['O-keep-inline'],
