@@ -138,7 +138,7 @@
  *           修前判法(撐滿的不管條目串)→ 綠;底改成筆距 → 綠;
  *         β2 點了只換畫面(行事曆切到「議程」)也量得到換出來的分區,只點檢視那幾顆、沒有任何一顆打開浮層;對照組不量換出來的 → 議程那筆登記對不到、判過期;
  *           拿掉那筆登記 → 紅「第一列離上緣 0px」(換出來的分區真的有判);
- *         標記造假兩種(Sidebar 群組改標 bounded、表格外框改標 unbounded)→ 標記檢查紅;表格的外框線畫在自己最上層(::after),另量那一圈,線寬設 0 → 量不到、不紅。
+ *         標記造假兩種(Sidebar 群組改標 bounded、表格外框改標 unbounded)→ 標記檢查紅;表格的外框線由最上層四條細邊畫(`.dtFrameEdge`),另量那一圈,線寬設 0 → 量不到、不紅。
  *   分片(--shard=i/n,i 從 0 起;CI 分幾格看 ci.yml 的 matrix):story id 依字碼穩定排序後取模。每片照常判(量測、標記、0 個容器 / 0 則 story = 儀器失效);
  *         例外帳「只准變少」與 --selftest 只在第 0 片做(--selftest 帶非 0 片直接略過、印出來);過期:整筆對到的 story 都在這一片的由這一片判,
  *         跨片的由第 0 片到別片的 story 逐則補量(md、lg,對到就停)判,stories 是 * 的跨片登記分片時不判過期(不分片的完整跑才判,印出來)。
@@ -2584,7 +2584,7 @@ async function selftestBrowser(browser, server, ex) {
     const fRed = judgeRegions(fake.regions)
     if (!(fRed.some((s) => s.includes('標 bounded') && s.includes('量不到完整外框')) && fRed.some((s) => s.includes('標 unbounded') && s.includes('它有框')))) problems.push(`標記造假應各紅一種;實得 ${JSON.stringify(fRed)}`)
     else out('  ✓ 標記造假:Sidebar 群組改標 bounded → 紅「量不到完整外框」;表格外框改標 unbounded → 紅「它有框」')
-    // 對照組(2026-12-18):表格的外框線畫在自己最上層(::after),元素自己的 border 不畫。同一張表改標 unbounded 之外再把那一圈線的寬設 0(= 沒有外框線)
+    // 對照組(2026-12-18):表格的外框線由最上層四條細邊畫(`.dtFrameEdge`),元素自己的 border 不畫。同一張表改標 unbounded 之外再把那一圈線的寬設 0(= 沒有外框線)
     // → 不再紅「它有框」:量到的是那一圈線本身,不是「它是表格」
     const fakeOff = await measureStory(page, server.origin, server.notFound, SIDEBAR_STORY, 'md', {
       exSel, triggers: false, beforeMeasure: (p) => p.evaluate(() => {
