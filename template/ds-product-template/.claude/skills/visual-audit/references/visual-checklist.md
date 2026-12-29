@@ -28,7 +28,7 @@
 - **量**:同一列相鄰兩個可互動元素「外框到外框」的距離,不是中心到中心。平常與滑過各量一次,看滑過底色、焦點框有沒有超出外框。
 - **合格**:兩種狀態都等於宣告的間距。
 - **判準住**:`node_modules/@qijenchen/design-system/ds-canonical/references/ui-dev-rules.md`「同 flex 列的互動 slot 幾何鐵律」。
-- **例**:16px 的操作鈕滑過底色有 24px,宣告 8px 的間距只剩約 4px → FAIL。
+- **例**:16px 的操作鈕滑過底色畫到 24px(該是 18),宣告 8px 的間距只剩約 4px → FAIL。
 
 ## 4. Overlay 定位(Badge / Popover / HoverCard / Tooltip)
 

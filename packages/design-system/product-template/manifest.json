@@ -605,7 +605,7 @@
     },
     {
       "path": ".agents/skills/visual-audit/references/visual-checklist.md",
-      "sha256": "2002fb9bf4ebeaae0ec0cfeae035ceec454328635b516658da0ea07b66effb34",
+      "sha256": "2dd0b4b4b50f98c25e15ea730ffb817081275847a65b14c41e897c72c6d03a5f",
       "mode": "644"
     },
     {
@@ -1215,7 +1215,7 @@
     },
     {
       "path": ".claude/skills/visual-audit/references/visual-checklist.md",
-      "sha256": "2002fb9bf4ebeaae0ec0cfeae035ceec454328635b516658da0ea07b66effb34",
+      "sha256": "2dd0b4b4b50f98c25e15ea730ffb817081275847a65b14c41e897c72c6d03a5f",
       "mode": "644"
     },
     {
@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "5499a67608fe567bc63a211fee343779f1bd28f41d71862b5173d685b0a7aa2d",
+      "sha256": "21cead107ccd3983e934dd8a245898d22fe68bc41c0cb5e1c483cc3dfefb5915",
       "mode": "644"
     },
     {

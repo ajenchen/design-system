@@ -983,7 +983,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/visual-audit/references/visual-checklist.md",
-      "sha256": "2002fb9bf4ebeaae0ec0cfeae035ceec454328635b516658da0ea07b66effb34",
+      "sha256": "2dd0b4b4b50f98c25e15ea730ffb817081275847a65b14c41e897c72c6d03a5f",
       "source": "providers/codex/skills/visual-audit",
       "classification": null,
       "destination": null
@@ -2927,7 +2927,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/visual-audit/references/visual-checklist.md",
-      "sha256": "2002fb9bf4ebeaae0ec0cfeae035ceec454328635b516658da0ea07b66effb34",
+      "sha256": "2dd0b4b4b50f98c25e15ea730ffb817081275847a65b14c41e897c72c6d03a5f",
       "source": "skills/visual-audit/references/visual-checklist.md",
       "classification": null,
       "destination": null
@@ -3903,7 +3903,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/visual-audit/references/visual-checklist.md",
-      "sha256": "2002fb9bf4ebeaae0ec0cfeae035ceec454328635b516658da0ea07b66effb34",
+      "sha256": "2dd0b4b4b50f98c25e15ea730ffb817081275847a65b14c41e897c72c6d03a5f",
       "source": "skills/visual-audit/references/visual-checklist.md",
       "classification": null,
       "destination": null
@@ -4951,7 +4951,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/visual-audit/references/visual-checklist.md",
-      "sha256": "2002fb9bf4ebeaae0ec0cfeae035ceec454328635b516658da0ea07b66effb34",
+      "sha256": "2dd0b4b4b50f98c25e15ea730ffb817081275847a65b14c41e897c72c6d03a5f",
       "source": null,
       "classification": null,
       "destination": null
