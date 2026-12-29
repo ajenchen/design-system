@@ -8,6 +8,9 @@
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#事件方塊【WEEK-LOOK(定)】 「- 時間(開始時間或區間)放不下就整個不寫,刪節號只會是標題的」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#日期格與事件方塊:可點或唯讀 「- **事件一律點得開**【EVENT-OPEN(定)】:畫得出來的事件就有資訊可看,點了就要看得到」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「(4 + 24 + 4 + 24 + 4 + 1 = 61;兩個 24 跟著瀏覽器字級變)」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「回傳要寫的數字;不傳 = 照語系算(下方「第一週怎麼算」)」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「所以同一個月裡的 99 與 100 對齊同一條中線;兩位以內照舊 33。」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「= 格子內距 4 + 左右內距各 8 + 最長那個週數的字寬 + 格子內距 4 + 格線 1」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#每格筆數 「列高、日期框高 = 量到的日期那一列,瀏覽器字級 16 = 24、字級調大跟著變高」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#窄寬度(桌機 RWD) 「長多少,134 就加多少,所以寫了時間時標題一樣看得到兩個字」
 /**
@@ -108,6 +111,11 @@
  *           WN6 開了週檢視(Inspector views 月 + 週;BL-004、user 2026-12-04 選「方向鍵走得到」):WN6-btn 5 顆週數鈕、名稱「第 27 週，切到週檢視」、
  *           停靠點仍只有一個且是日子;WN6-kb 17 步鍵盤路線(← 到週數、← 不動、↑ ↓ 換週含換到 6 月、→ / Home / End 回日子、非第一天 ← 仍到前一天),
  *           每一步焦點 = 唯一停靠點;WN6-enter 週數鈕 Enter = 7/12–7/18 週檢視;WN6-cell 點週數格空白處 = 7/19–7/25 週檢視。
+ *         WC 產品自己數的週數(`getWeekNumber`;區塊 weekNumberCustom;展示「生產排程(週次)」的 firstRowWeek 給第一列的週數):
+ *           WC-{md|lg|font20}-<第一列週數> 一位數、99 跨 100、三位、四位(標準 / 寬鬆密度、瀏覽器字級 125%)—— 每列數字與讀屏名稱照產品給的、
+ *           欄頭寬 = 每一列週數格寬(±0.5)、欄寬 = 兩位以內 2 × 4 + 日期框寬 + 1、三位以上 2 × 4 + 2 × 8 + 最長的字寬 + 1(±1)、
+ *           字離框左右各 ≥ 3.5、離右格線 ≥ 4、每一列置中(≤ 0.5);WC-inspector 檢閱器選「從開工那一週起累計」+ 開週檢視:7/12 那一週 = 第 312 週,
+ *           ← 走到它按 Enter 切到 7/12–7/18 的週檢視。
  *         LD 載入中(展示「切換月份時載入」):LD1 格陣 aria-busy=true;LD2 每格事件區剛好一條高 24、aria-hidden 的骨架、沒有事件列;
  *           LD3 日期名稱不念筆數;LD4 點格內空白仍會開「新增事件」(onDateClick)。
  *         NW 窄寬度(展示「窄視窗(分割畫面)」:行事曆頁在 500 寬的模擬瀏覽器裡、貼邊不加框):NW1 視窗 500 時星期照寫、1 號「1」、讀屏名稱照舊;NW2 掃 40 個欄寬(51–90),
@@ -279,12 +287,13 @@ const SHARD = (() => {
 // 2026-12-24 新區塊 narrowReadOnly(欄窄時的讀屏名稱與提示,唯讀與可以改的同一條;4 個突變)放第 2 片;
 // readOnlyHover 換成 readOnlyOpen(唯讀的事件點得開、詳情只能看;5 個突變),仍在第 0 片;titleEllipsis(有刪節號的一定是標題;2 個突變)放第 1 片;秒數見回報的 ⏱。
 // 2026-12-22 讀回 CI run 51091757939:三片的步驟是 4.5 / 6.4 / 11.9 分,第 2 片超過 10 分 → 把它的 weekNumbers、moreList、viewShell、sourceStrip 拆成第 3 片(⏱ 合計約 370 秒)。
+// 2026-12-29 新區塊 weekNumberCustom(產品自己數的週數;2 個突變)放第 3 片(weekNumbers 旁);秒數見回報的 ⏱。
 // 2026-12-29 新區塊 firstDay(視窗縮到 500 時 1 號的日期框;2 個突變)放第 0 片(12-22 讀回時最短的一片);秒數見回報的 ⏱。
 const CALENDAR_MONTH_SHARDS = [
   ['squeeze', 'namesReadOnly', 'hideWeekends', 'bars', 'rowsFit', 'rootFont', 'underlay', 'customTile', 'readOnlyOpen', 'timeFormat', 'detail@0/3', 'weekdayHead', 'midnight', 'firstDay'],
   ['scroll', 'keyboardStop', 'inspector', 'namesEnglish', 'loading', 'interaction', 'matrix', 'detail@1/3', 'views', 'dateFormat', 'titleEllipsis', 'todayFirst'],
   ['layout', 'axe', 'namesClickable', 'narrow', 'scrollbar', 'segments', 'looks', 'narrowTime', 'narrowReadOnly', 'contrast', 'detail@2/3'],
-  ['weekNumbers', 'moreList', 'viewShell', 'sourceStrip', 'detailLang', 'timeLang'],
+  ['weekNumbers', 'weekNumberCustom', 'moreList', 'viewShell', 'sourceStrip', 'detailLang', 'timeLang'],
 ]
 /** 分片單位 → { block, i, m }('區塊名' = @0/1);寫法不對回 null */
 function parseShardUnit(unit) {
@@ -2146,6 +2155,49 @@ const BLOCKS = {
         const w = await weekShown()
         check('WN6-cell', sameWeek(w.heads, '2026年7月19日', '2026年7月25日'), `點週數格空白處:欄頭 ${w.heads[0] ?? '無'} … ${w.heads[w.heads.length - 1] ?? '無'}(規格:切到 7/19–7/25 的週檢視)`)
       }
+    }
+  },
+  // ── 產品自己數的週數(calendar.spec.md「Cell 規則」週數欄 `getWeekNumber`【WEEKNUM-CUSTOM】、「間距」週數欄寬列)──
+  async weekNumberCustom(mutate) {
+    const cases = [['md', 5], ['md', 98], ['md', 312], ['md', 1024], ['lg', 1024], ['font20', 1024]]
+    for (const [mode, first] of cases) {
+      const id = `WC-${mode}-${first}`
+      const p = await open(STORY.weekNumbers, { label: `生產排程 第一列 = 第 ${first} 週(${mode})`, args: `firstRowWeek:${first}`, mutate, density: mode === 'lg' ? 'lg' : 'md', rootFont: mode === 'font20' ? 20 : null })
+      if (!p) continue
+      const w = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll('[role="grid"] [role="row"]')]
+        const weekRows = rows.filter((row) => row.querySelector('[role="gridcell"]'))
+        const plainDay = [...document.querySelectorAll('[role="grid"] [data-calendar-day]')].find((el) => /^\d\d$/u.test(el.textContent.trim()) && !el.hasAttribute('aria-current'))
+        return {
+          headW: rows[0].firstElementChild.getBoundingClientRect().width, dayBoxW: plainDay?.getBoundingClientRect().width ?? NaN,
+          rows: weekRows.map((row) => {
+            const rh = row.querySelector(':scope > [role="rowheader"]'), box = rh.firstElementChild
+            const range = document.createRange(); range.selectNodeContents(box)
+            const h = rh.getBoundingClientRect(), b = box.getBoundingClientRect(), t = range.getBoundingClientRect()
+            return { text: rh.textContent, name: rh.getAttribute('aria-label'), w: h.width, textW: t.width, padL: t.left - b.left, padR: b.right - t.right,
+              toLine: h.right - parseFloat(getComputedStyle(rh).borderRightWidth) - t.right, center: (t.left - h.left) - (h.right - parseFloat(getComputedStyle(rh).borderRightWidth) - t.right) }
+          }),
+        }
+      })
+      const want = w.rows.map((_, i) => first + i)
+      const longest = Math.max(...w.rows.map((row) => row.textW))
+      const wantCol = String(Math.max(...want)).length <= 2 ? 2 * SPEC.gap + w.dayBoxW + SPEC.line : 2 * SPEC.gap + 2 * SPEC.inset + longest + SPEC.line
+      const numbers = w.rows.length === 5 && w.rows.every((row, i) => row.text === String(want[i]) && row.name === `第 ${want[i].toLocaleString('zh-TW')} 週`)
+      const width = w.rows.every((row) => near(row.w, w.headW) && near(row.w, wantCol, 1))
+      const inside = w.rows.every((row) => row.padL >= 3.5 && row.padR >= 3.5 && row.toLine >= SPEC.gap && Math.abs(row.center) <= 0.5)
+      check(id, numbers && width && inside,
+        `週數 ${w.rows.map((row) => row.text).join(' ')}、名稱「${w.rows[0]?.name}」…;欄頭寬 ${fmtPx(w.headW)} / 週列 ${[...new Set(w.rows.map((row) => fmtPx(row.w)))].join('/')}(規格 ${fmtPx(wantCol)});`
+        + `最長的字寬 ${fmtPx(longest)}、字離框 左 ${fmtPx(Math.min(...w.rows.map((row) => row.padL)))} / 右 ${fmtPx(Math.min(...w.rows.map((row) => row.padR)))}、離右格線最少 ${fmtPx(Math.min(...w.rows.map((row) => row.toLine)))}、`
+        + `左右差最大 ${fmtPx(Math.max(...w.rows.map((row) => Math.abs(row.center))))}(規格:數字照產品給的、兩邊同寬、字不出框、置中)`)
+    }
+    if (await open(STORY.inspector, { label: 'Inspector 從開工那一週起累計 + 週檢視', args: 'showWeekNumbers:!true;getWeekNumber:sinceOpening;views[0]:week;views[1]:month', mutate })) {
+      const names = await page.evaluate(() => [...document.querySelectorAll('[role="grid"] [role="rowheader"] button')].map((el) => el.getAttribute('aria-label')))
+      await page.locator('[role="grid"] [data-calendar-day="2026-07-12"]').focus()
+      await page.keyboard.press('ArrowLeft'); await frames(3)
+      await page.keyboard.press('Enter'); await frames(6)
+      const heads = await page.evaluate(() => [...document.querySelectorAll('[role="grid"] [role="columnheader"][aria-label]')].map((el) => el.getAttribute('aria-label')))
+      check('WC-inspector', names.length === 5 && names[2] === '第 312 週，切到週檢視' && heads.some((t) => t.includes('2026年7月12日')) && heads.some((t) => t.includes('2026年7月18日')),
+        `週數鈕 ${names.join(' / ')};7/12 按 ← 再按 Enter → ${heads.find((t) => /年\d+月/u.test(t)) ?? '沒切'}(規格:7/12 那一週 = 第 312 週、切到 7/12–7/18)`)
     }
   },
   // ── 載入中(calendar.spec.md「狀態與邊界案例」載入中【Q11(定);一條 / 仍可操作 / 名稱不念筆數 = AI 推導】)──
@@ -4525,6 +4577,16 @@ const MUTANTS = [
     const rh = row?.querySelector(':scope > [role="rowheader"] span')
     if (rh) rh.textContent = '1'
   } },
+  // 產品自己數的週數:欄寬沒跟著位數長(固定一個日期框寬)/ 週數沒接產品給的算法(照語系算的 27–31)
+  { name: '三位以上的週數,欄寬照舊 33', block: 'weekNumberCustom', expect: ['WC-md-98', 'WC-md-312', 'WC-md-1024', 'WC-lg-1024', 'WC-font20-1024'], dom: () => document.querySelectorAll('[role="grid"], [role="grid"] *').forEach((el) => {
+    if (el.style.gridTemplateColumns.includes('ch')) el.style.gridTemplateColumns = el.style.gridTemplateColumns.replace(/^.*?(?= repeat)/u, 'var(--calendar-week-number-w)')
+  }) },
+  { name: '週數沒接產品給的算法(照語系算)', block: 'weekNumberCustom', expect: ['WC-md-5', 'WC-md-98', 'WC-md-312', 'WC-md-1024', 'WC-lg-1024', 'WC-font20-1024', 'WC-inspector'], dom: () => document.querySelectorAll('[role="rowheader"]').forEach((rh, i) => {
+    const box = rh.firstElementChild
+    box.textContent = String(27 + i)
+    if (rh.hasAttribute('aria-label')) rh.setAttribute('aria-label', `第 ${27 + i} 週`)
+    if (box.hasAttribute('aria-label')) box.setAttribute('aria-label', `第 ${27 + i} 週，切到週檢視`)
+  }) },
   // 載入中
   { name: '格陣沒帶 aria-busy', block: 'loading', expect: ['LD1'], dom: () => document.querySelector('[role="grid"]')?.removeAttribute('aria-busy') },
   { name: '骨架拿掉 aria-hidden', block: 'loading', expect: ['LD2'], dom: () => document.querySelectorAll('[role="gridcell"] [aria-hidden="true"]').forEach((el) => { if (!el.hasAttribute('data-calendar-day')) el.removeAttribute('aria-hidden') }) },

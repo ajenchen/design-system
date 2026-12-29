@@ -45,13 +45,14 @@ interface CalendarMonthGridProps {
   onGridPointerDown: (event: React.PointerEvent<HTMLDivElement>) => void
   /** 欄:週數欄(選用)+ 看得見的日子數(星期列與週列讀同一個字串) */
   gridTemplateColumns: string
-  showWeekNumbers: boolean
+  /** 每一週的週數(與 weeks 一一對應);沒開週數欄 = null */
+  weekNumbers: readonly number[] | null
   weekdays: readonly { day: number; short: string; narrow: string; long: string }[]
   /** 量到的欄寬 ≤ 窄門檻(calendar.spec.md「窄寬度」) */
   narrow: boolean
   /** 1 號寫不寫得下月份(calendar.spec.md「窄寬度」) */
   showsMonth: boolean
-  weeks: readonly { visibleDays: Date[]; number: number | null }[]
+  weeks: readonly { visibleDays: Date[] }[]
   weekCount: number
   monthLayout: CalendarMonthLayout<CalendarEvent>
   /** 聚焦日期(哪一個月;非當月格的淡字) */
@@ -176,7 +177,7 @@ export function dayEvents(
 export function CalendarMonthGrid(props: CalendarMonthGridProps) {
   const {
     gridRef, weeksGridRef, framed, loading, monthTitle, labels, onGridKeyDown: handleGridKeyDown, onGridPointerDown: handleGridPointerDown,
-    gridTemplateColumns, showWeekNumbers, weekdays, narrow, showsMonth, weeks, weekCount, monthLayout, refDate, today: resolvedToday, dayLabel, formatters,
+    gridTemplateColumns, weekNumbers, weekdays, narrow, showsMonth, weeks, weekCount, monthLayout, refDate, today: resolvedToday, dayLabel, formatters,
     focusedDate, onDayFocus: setFocusedDateState, focusedWeek, onWeekFocus, onGoToWeek, onDateClick, dayStopOf, dayStopByIso, eventText,
     columnWidth, normalizedEvents,
   } = props
@@ -202,11 +203,10 @@ export function CalendarMonthGrid(props: CalendarMonthGridProps) {
             內距【AI 推導】:左右 = 格子內距、上下讓列高 = 4 + 列高單位 24 + 4 = 32
             (與日期列同一個列高單位;內容盒 h-[var(--tag-height-md)] 置中,所以列高不跟字型行高走)。2026-11-25 前寫死 px-2 py-1.5(列高 33)。
             看得見的字 = Intl weekday short(「週日」),窄的時候 narrow(「日」,calendar.spec.md「窄寬度」);讀屏名稱 = long(「星期日」)。
-            欄由 gridTemplateColumns 給(週數欄 + 看得見的日子;與下方週列同一個字串)。容器 text-body 是 1dbaa68af 為了讓週數欄寬的 `ch` 在兩個格陣
-            解析成同一個字級加的;2026-11-26 起欄寬改讀 --tag-height-md、不再用 ch【WEEKNUM-BOX(定)】,這兩個 text-body 沒有拿掉 —— 格內沒自帶字級的元素
-            已經繼承它,拿掉要另外驗,不在週數欄那一包的範圍。 */}
+            欄由 gridTemplateColumns 給(週數欄 + 看得見的日子;與下方週列同一個字串)。容器 text-body 不能拿掉:三位以上的週數欄寬用 `ch`
+            (calendar-geometry.ts calendarWeekNumberColumnWidth),兩個格陣要同一個字級才算得出同一個寬;格內沒自帶字級的元素也繼承它。 */}
         <div role="row" className="grid shrink-0 border-b border-divider text-body" style={{ gridTemplateColumns }}>
-          {showWeekNumbers && (
+          {weekNumbers && (
             // 週數欄欄頭「週」(labels.weekNumberHeader):一般字重、fg-secondary、上下左右置中(calendar.spec.md「Cell 規則」週數欄【Q10b(定)】);
             // 跟著星期列不畫底色【WEEKDAY-HEAD-PLAIN(定)】。名稱由文字來(不另掛 aria-label)。
             <div role="columnheader" className="flex items-center justify-center p-[var(--calendar-gap)] text-body font-normal text-fg-secondary">
@@ -243,20 +243,22 @@ export function CalendarMonthGrid(props: CalendarMonthGridProps) {
               const weekLayout = monthLayout.weeks[rowIdx]
               // 每一段涵蓋的日子(格內導覽依日子查用;yyyy-MM-dd 同 data-calendar-day)
               const isos = weekLayout.days.map((day) => format(day, 'yyyy-MM-dd'))
+              const weekNumber = weekNumbers?.[rowIdx]
               return (
               <div key={rowIdx} role="row" style={{ display: 'contents' }}>
-                {week.number !== null && (
+                {weekNumber !== undefined && (
                   // 週數格與日期格同一套結構【WEEKNUM-BOX(定)】(calendar.spec.md「Cell 規則」週數欄):格子四邊內距 4(--calendar-gap,同日期格),
                   // 週數放在與日期框同一個盒裡(DATE_BOX_LAYOUT:24 × 24 起、置中)、盒在格子左上 → 盒離格左 4、離格頂 4,與日期框相同;
                   // 欄寬 = 4 + 24 + 4 + 格線(--calendar-week-number-w)→ 盒剛好填滿內容框,週數在欄裡置中,離格線與日期數字同一套算法(內距 4 + 在 24 的框裡置中)。
-                  // 字樣照【Q10b(定)】:一般字重、fg-secondary;等寬數字(1–53 每一個兩位數同寬)。格線跟日期格同一套(右 / 下各一條,最後一週不畫下線)【AI 推導】。
+                  // 三位以上的週數讓欄變寬(calendarWeekNumberColumnWidth):盒 w-full 照樣填滿,同一欄 99 與 100 的盒一樣寬、都置中。
+                  // 字樣照【Q10b(定)】:一般字重、fg-secondary;等寬數字(位數相同就同寬)。格線跟日期格同一套(右 / 下各一條,最後一週不畫下線)【AI 推導】。
                   // rowheader【AI 推導】:名稱 labels.weekNumber(「第 27 週」)。沒開週檢視 = 不是操作目標(沒有 tabIndex、不進 roving 停靠點)。
                   // 開了週檢視(onGoToWeek)= 第二段【Q10b(定)】點了切到那一週的週檢視,寫法同日期格【AI 推導,同「命中區」】:目標是整格(手形游標、
                   // 整格 onClick,落在週數鈕上的由鈕自己做 —— CALENDAR_OWN_CLICK,不擋冒泡),週數鈕 = 鍵盤入口 + 焦點框幾何、沒有滑過樣式;
                   // 週數鈕是格陣 roving 的一站(data-calendar-week;按鍵在 ./calendar-month-keyboard.ts,user 2026-12-04 選「方向鍵走得到」)。
                   <div
                     role="rowheader"
-                    aria-label={labels.weekNumber(week.number)}
+                    aria-label={labels.weekNumber(weekNumber)}
                     {...(onGoToWeek && {
                       onClick: (e: React.MouseEvent<HTMLDivElement>) => {
                         if (!pressLandedInDom(e) || pressLandedOnInner(e, CALENDAR_OWN_CLICK)) return
@@ -275,15 +277,15 @@ export function CalendarMonthGrid(props: CalendarMonthGridProps) {
                         type="button"
                         data-calendar-week={isos[0]}
                         tabIndex={focusedWeek === isos[0] ? 0 : -1}
-                        aria-label={labels.goToWeek(week.number)}
+                        aria-label={labels.goToWeek(weekNumber)}
                         onFocus={() => onWeekFocus(isos[0])}
                         onClick={() => onGoToWeek(week.visibleDays[0])}
-                        className={cn(DATE_BOX_LAYOUT, 'rounded-full cursor-pointer')}
+                        className={cn(DATE_BOX_LAYOUT, 'w-full rounded-full cursor-pointer')}
                       >
-                        {week.number}
+                        {weekNumber}
                       </button>
                     ) : (
-                      <span className={DATE_BOX_LAYOUT}>{week.number}</span>
+                      <span className={cn(DATE_BOX_LAYOUT, 'w-full')}>{weekNumber}</span>
                     )}
                   </div>
                 )}

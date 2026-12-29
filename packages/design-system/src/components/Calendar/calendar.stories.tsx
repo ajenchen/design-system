@@ -1,7 +1,7 @@
 // @story-baseline: packages/design-system/src/components/AppShell/app-shell.stories.tsx#PrimarySidebar (AppShell 完整佈局:AcmeSidebar + PageHeader + Main;「填滿主畫面」「窄視窗」的行事曆頁)
 // @story-baseline: packages/design-system/src/components/AppShell/app-shell.stories.tsx#AgentOverlay (模擬瀏覽器裡的窄視窗:FourRegionShell frameWidth 的接法)
 import * as React from 'react'
-import { addDays, format } from 'date-fns'
+import { addDays, differenceInCalendarDays, format } from 'date-fns'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
@@ -81,6 +81,7 @@ type DemoArgs = {
   readOnlyDates?: boolean
   eventDateFormat?: DateFormatOptions
   weekComingSoon?: boolean
+  firstRowWeek?: number
 }
 type Story = StoryObj<DemoArgs>
 const customTileActivated = fn()
@@ -599,10 +600,12 @@ export const CustomerSupportWeekdays: Story = {
  * 生產排程 — 用週次溝通(`showWeekNumbers`)
  * 工廠的出貨與保養都說「第 29 週」:左側週數欄讓排程人員對得上 ERP 的週次。
  */
-// 只供量測(calendar-month-invariant.mjs 量週次欄):讀者在設計規格「元件檢閱器」切換 showWeekNumbers
+// 只供量測(calendar-month-invariant.mjs 量週次欄):讀者在設計規格「元件檢閱器」切換 showWeekNumbers 與 getWeekNumber
+// firstRowWeek = 畫面第一列(6/28 那一週)是累計的第幾週;不給 = 照語系算。量 1–4 位數的欄寬用
 export const ManufacturingWeekNumbers: Story = {
   name: '生產排程(週次)',
   tags: ['test-only'],
+  argTypes: { firstRowWeek: { type: 'number', control: 'number' } },
   parameters: {
     docs: {
       description: {
@@ -611,7 +614,7 @@ export const ManufacturingWeekNumbers: Story = {
       },
     },
   },
-  render: () => {
+  render: ({ firstRowWeek }) => {
     // 保養與盤點停線一整天以上(全天,end 不含 → 隔天);到貨、出貨、抽檢有時段
     const events: CalendarEvent[] = [
       { id: 'm1', title: '二號產線模具保養', start: `${thisMonth}-06`, end: `${thisMonth}-07`, color: 'yellow', allDay: true },
@@ -623,7 +626,8 @@ export const ManufacturingWeekNumbers: Story = {
     ]
     return (
       <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
-        <CalendarDemo defaultReferenceDate={now} today={now} events={events} locale={LOCALE} noun="排程" showWeekNumbers />
+        <CalendarDemo defaultReferenceDate={now} today={now} events={events} locale={LOCALE} noun="排程" showWeekNumbers
+          getWeekNumber={firstRowWeek === undefined ? undefined : (firstDay) => firstRowWeek + differenceInCalendarDays(firstDay, new Date(2026, 5, 28)) / 7} />
       </div>
     )
   },

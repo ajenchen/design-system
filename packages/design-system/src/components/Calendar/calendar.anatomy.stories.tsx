@@ -2,6 +2,7 @@
 // @anatomy-rationale:
 //   SizeMatrix N/A — Calendar 是看事件的頁面畫布(月 / 週 / 日 / 議程四種檢視),沒有 size 參數(密度只經 token 影響,calendar.spec.md「Anatomy N/A rationale」)。
 import { Fragment } from 'react'
+import { differenceInCalendarDays } from 'date-fns'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { Calendar, type CalendarEvent, type CalendarEventDetail, type CalendarProps } from './calendar'
@@ -76,7 +77,7 @@ const WEEK_START_OPTIONS = [0, 1, 2, 3, 4, 5, 6]
 const OVERVIEW_PARTS: [string, string][] = [
   ['工具列', '左側換月，右側切換檢視或新增事件。工具列與月曆之間用緊密間距。'],
   ['星期', '名稱置中，只畫底線。空間不足時縮成一個字。'],
-  ['週數', '可選的左欄寬 33px，週數與日期同樣放在 24px 方框內。'],
+  ['週數', '可選的左欄寬 33px，週數與日期同樣放在 24px 方框內。週數到三位以上時，左欄跟著變寬。'],
   ['日期', '左上角的方框為 24 × 24px。今天有實心底，每月首日加上月份。'],
   ['全天事件', '跨日長條使用淡底，換週時切開，切口保留直角。'],
   ['時段事件', '依序顯示類別色條、灰色開始時間和標題，不填底色。'],
@@ -92,6 +93,7 @@ const OVERVIEW_PROPS: [string, string][] = [
   ['renderEventTile', '自訂事件外觀，高度維持一列。'],
   ['loading', '載入時在格內顯示骨架，預設關閉。'],
   ['hideWeekends / showWeekNumbers', '隱藏週末或顯示左側週數，兩者預設都關閉。'],
+  ['getWeekNumber', '週數預設每年重新算。公司週要一路累計時傳這個，收到那一週的第一天，回傳要寫的週數。'],
   ['moreListMaxHeight', '「+N」清單最多顯示九列半，只能調低。'],
   ['defaultReferenceDate / referenceDate / onReferenceDateChange', '一開始停在哪個月，預設今天。要跟側欄小月曆同步時，改由外部控制。'],
   ['locale / weekStartsOn', '語系預設為 zh-TW，決定月份、星期與日期的寫法。每週第一天依語系決定，也可單獨指定。'],
@@ -145,6 +147,9 @@ const TOOLBAR_WORDS: Record<string, Pick<CalendarProps, 'todayLabel' | 'createLa
 }
 /** 平台規定每個語系都寫 2026/07/15(給 DatePicker 的同一份 `format`) */
 const PLATFORM_DATE = { format: (date: Date) => `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}` }
+/** 工廠的公司週:2020/7/27 開工那一週是第 1 週,一路累計、每年不歸零(2026/7/15 是第 312 週) */
+const OPENED_ON = new Date(2020, 6, 27)
+const weeksSinceOpening = (firstDay: Date) => Math.ceil(differenceInCalendarDays(firstDay, OPENED_ON) / 7) + 1
 const TIME_24H: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
 
 // readOnly 不是 Calendar 的參數(唯讀寫在每一筆事件或它的來源上),是這一則自己的開關:打開 = 每一筆都標 readOnly。
@@ -191,6 +196,7 @@ export const Inspector: StoryObj<InspectorArgs> = {
     eventDateFormat: { control: { type: 'radio', labels: { platform: '一律 2026/07/15' } }, options: ['platform'], mapping: { platform: PLATFORM_DATE } },
     hideWeekends: { control: 'boolean' },
     showWeekNumbers: { control: 'boolean' },
+    getWeekNumber: { control: { type: 'radio', labels: { sinceOpening: '工廠從開工那一週起累計' } }, options: ['sinceOpening'], mapping: { sinceOpening: weeksSinceOpening }, if: { arg: 'showWeekNumbers' } },
     loading: { control: 'boolean' },
     titleAs: { control: 'radio', options: ['h1', 'h2', 'h3'] },
     events: { control: 'object' },
@@ -224,6 +230,7 @@ export const Inspector: StoryObj<InspectorArgs> = {
         titleAs={args.titleAs}
         hideWeekends={args.hideWeekends}
         showWeekNumbers={args.showWeekNumbers}
+        getWeekNumber={args.getWeekNumber}
         loading={args.loading}
         flush={args.flush}
       />
@@ -321,7 +328,7 @@ export const ColorMatrix: Story = {
                 <tr>
                   <Td>週數欄（showWeekNumbers）</Td>
                   <Td mono><TokenLines lines={['p-[var(--calendar-gap)]', 'h-[var(--tag-height-md)]', 'min-w-[var(--tag-height-md)]', 'text-body font-normal', 'text-fg-secondary tabular-nums']} /></Td>
-                  <Td>左側的窄欄。欄寬 33 = 內距 4 + 週數框 24 + 內距 4 + 格線 1（<code>--calendar-grid-line</code>）。週數在框裡置中，欄頭寫「週」。每格是 <code>rowheader</code>。開啟週檢視後，週數變成按鈕，點整格或按 Enter 切到那一週，滑過不變色。</Td>
+                  <Td>左側的窄欄。欄寬 33 = 內距 4 + 週數框 24 + 內距 4 + 格線 1（<code>--calendar-grid-line</code>）。週數在框裡置中，欄頭寫「週」。這個月有三位以上的週數（<code>getWeekNumber</code>）時，整欄變寬：內距 4 + 左右各 8 + 數字 + 內距 4 + 格線 1。每格是 <code>rowheader</code>。開啟週檢視後，週數變成按鈕，點整格或按 Enter 切到那一週，滑過不變色。</Td>
                 </tr>
                 <tr>
                   <Td>載入中（loading）</Td>

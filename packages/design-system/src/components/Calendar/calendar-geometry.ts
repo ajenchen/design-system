@@ -273,6 +273,18 @@ export function calendarMoreBlockWidth(textWidthPx: number): number {
   return Math.ceil(textWidthPx + 2 * CALENDAR_TEXT_INSET_PX + 2 * CALENDAR_GRID_LINE_PX + 2 * CALENDAR_TIME_INSET_X_PX)
 }
 
+/**
+ * 週數欄寬,跟著這個月看得到的最長週數長(calendar.spec.md「間距」週數欄寬列):
+ * 兩位以內 = 一個日期框那麼寬(33,`--calendar-week-number-w`);三位以上(產品的 `getWeekNumber`,例:一路累計的公司週)框比 24 寬,
+ * 左右內距同比 24 寬的日期框:格子內距 4 + 文字內距 8 + N 個數字 + 文字內距 8 + 格子內距 4 + 格線 1。
+ * `ch` = 一個數字的寬(週數用等寬數字),不必量字就跟著字型與瀏覽器字級走;星期列與週列兩個格陣容器都是 text-body,所以算出來一樣寬。
+ */
+export function calendarWeekNumberColumnWidth(weekNumbers: readonly number[]): string {
+  const digits = Math.max(...weekNumbers.map((week) => String(week).length))
+  if (digits <= 2) return 'var(--calendar-week-number-w)'
+  return `calc(2 * var(--calendar-gap) + 2 * var(--calendar-text-inset) + ${digits}ch + var(--calendar-grid-line))`
+}
+
 /** 設在 Calendar 根節點 style 上的元件內變數(名字用主人開頭 `--calendar-`;只有 Calendar 自己讀)。 */
 export const CALENDAR_GEOMETRY_STYLE = {
   '--calendar-gap': `${CALENDAR_GAP_PX}px`,
@@ -284,7 +296,7 @@ export const CALENDAR_GEOMETRY_STYLE = {
   '--calendar-accent-inset': `${CALENDAR_ACCENT_INSET_PX}px`,
   // 格線寬(跨日長條的寬度式子要加回中間每一格的右格線,calendarPieceWidth)
   '--calendar-grid-line': `${CALENDAR_GRID_LINE_PX}px`,
-  // 週數欄寬 = 格子左內距 + 週數框(與日期框同一個盒:寬 = 列高單位 --tag-height-md)+ 格子右內距 + 自己的右格線
+  // 週數欄寬(兩位以內;三位以上見 calendarWeekNumberColumnWidth)= 格子左內距 + 週數框(與日期框同一個盒:寬 = 列高單位 --tag-height-md)+ 格子右內距 + 自己的右格線
   // = 4 + 24 + 4 + 1 = 33(calendar.spec.md「Cell 規則」週數欄、「間距」週數欄寬列【WEEKNUM-BOX(定)】)。
   // 週數在 24 的框裡置中 → 週數與日期數字離格線同一套算法(格子內距 4 + 24 框置中)。
   // 三項都讀既有的值:空隙與格線是上面兩個變數(CALENDAR_GAP_PX / CALENDAR_GRID_LINE_PX),框寬是 Tag 的 --tag-height-md(日期框的 min-w-[var(--tag-height-md)] 同一個)。

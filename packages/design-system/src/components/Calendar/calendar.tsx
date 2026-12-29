@@ -50,6 +50,7 @@ import {
   calendarFitsTime,
   calendarMonthDayMinPx,
   calendarTitleOnlyMaxPx,
+  calendarWeekNumberColumnWidth,
 } from './calendar-geometry'
 import { CalendarToolbarOverflowMenu } from './calendar-toolbar-overflow'
 import {
@@ -116,7 +117,7 @@ import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-radios-context
  *   詳情開著時那一段維持滑過色 = categorical-color.ts CAT_EVENT_OPEN / CAT_EVENT_NEUTRAL.open / --neutral-hover
  * - spec refs: calendar.spec.md「工具列」「Cell 規則」(隱藏週末 / 週數欄)「間距」「焦點框」「狀態與邊界案例」(載入中)「窄寬度」「A11y 預設」;
  *   header-canonical.spec.md「選哪個 header」「3. Vertical rhythm」「4. Dismiss icon button」;tag.spec.md「尺寸」;focus-canonical.md「問題二」;
- *   lib/date-locale.ts(週起始日 resolveWeekStartsOn、週末 resolveWeekend、第一週天數 resolveFirstWeekMinDays);週數 = date-fns getWeek
+ *   lib/date-locale.ts(週起始日 resolveWeekStartsOn、週末 resolveWeekend、第一週天數 resolveFirstWeekMinDays);週數 = 產品的 getWeekNumber,沒給 = date-fns getWeek
  * - 讀屏字串: `labels`(CalendarLabels,./calendar-props.tsx「讀屏字串」段;寫法同 BulkActionBar / AgentDecisionCard 的 `labels`);
  *   日期停靠點名稱 = Intl `dateStyle: 'full'` + 筆數(calendar.spec.md「A11y 預設」),今天加 aria-current="date" 與前綴(同 DateGrid「今天，」)
  * - 滑過與命中: color.spec.md「Hover 換色配對總則」(事件列 / 長條 /「+N」自己的滑過)、hit-area-canonical.md「一、可以操作的東西」
@@ -234,6 +235,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   weekStartsOn,
   hideWeekends = false,
   showWeekNumbers = false,
+  getWeekNumber,
   loading = false,
   flush = false,
   titleAs: TitleTag = 'h2',
@@ -351,18 +353,25 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     return eachDayOfInterval({ start: gridStart, end: gridEnd })
   }, [refDate, resolvedWeekStartsOn])
   const weekCount = Math.ceil(days.length / 7)
-  // 每一週:看得見的日子(隱藏週末時少那幾天)+ 週數(用這一週的第一天算,被藏的那天也算 —— 週數是整週的)。
+  // 每一週:看得見的日子(隱藏週末時少那幾天)+ 這一週的第一天(週數用;被藏的那天也算 —— 週數是整週的)。
   // 事件版面(車道、長條、切段)只吃看得見的日子:只落在被藏日子的事件不畫、不佔車道,跨過被藏日子的長條在那裡切段(calendar.spec.md「隱藏週末」)。
   const weeks = React.useMemo(
     () => Array.from({ length: weekCount }, (_, i) => {
       const all = days.slice(i * 7, i * 7 + 7)
       return {
         visibleDays: all.filter(isShown),
-        number: showWeekNumbers ? getWeek(all[0], { weekStartsOn: resolvedWeekStartsOn, firstWeekContainsDate: firstWeekMinDays }) : null,
+        firstDay: all[0],
       }
     }),
-    [days, weekCount, isShown, showWeekNumbers, resolvedWeekStartsOn, firstWeekMinDays],
+    [days, weekCount, isShown],
   )
+  // 週數:產品給了算法(getWeekNumber)就用它,沒給照語系算(calendar.spec.md「Cell 規則」週數欄)。
+  // 不放進上面的 memo:產品多半傳行內函式,放進去每次 render 都是新的一份 weeks,事件版面跟著整份重排;這裡一次最多算 6 個。
+  const weekNumbers = showWeekNumbers
+    ? weeks.map(({ firstDay }) => getWeekNumber
+      ? getWeekNumber(firstDay)
+      : getWeek(firstDay, { weekStartsOn: resolvedWeekStartsOn, firstWeekContainsDate: firstWeekMinDays }))
+    : null
 
   // 格式化器(星期 / 月份 / 完整日期 / 清單標題 / 日檢視標題、事件時間與日期、詳情開始 / 結束兩欄的寫法):依 locale / eventTimeFormat / eventDateFormat
   // 各 memo 一次,住 ./calendar-formatters.ts(註解與取捨在那裡)
@@ -404,8 +413,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     [days, formatters, isShown],
   )
   // 欄:週數欄(選用)+ 看得見的日子數。欄數會變(隱藏週末 5 欄),所以寫在 style:Tailwind 只掃得到字面上的 grid-cols-N。
-  // 星期列與週列是兩個格陣容器(星期列在捲動區外),兩邊讀同一個字串 → 欄寬一致;週數欄寬 = --calendar-week-number-w(calendar-geometry.ts)。
-  const gridTemplateColumns = `${showWeekNumbers ? 'var(--calendar-week-number-w) ' : ''}repeat(${weekdays.length}, minmax(0, 1fr))`
+  // 星期列與週列是兩個格陣容器(星期列在捲動區外),兩邊讀同一個字串 → 欄寬一致;週數欄寬看這個月最長的週數有幾位(calendar-geometry.ts)。
+  const gridTemplateColumns = `${weekNumbers ? `${calendarWeekNumberColumnWidth(weekNumbers)} ` : ''}repeat(${weekdays.length}, minmax(0, 1fr))`
 
   // 量欄寬與格高(窄寬旗標、每格放得下幾列 k):ResizeObserver 掛在週列格陣上,量法與理由見 ./calendar-month-measure.ts(BL-018 拆出)
   const { weeksGridRef, columnWidth, font, maxRows } = useCalendarMonthMeasure(gridTemplateColumns, weekCount, view)
@@ -649,7 +658,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           onGridKeyDown={handleGridKeyDown}
           onGridPointerDown={handleGridPointerDown}
           gridTemplateColumns={gridTemplateColumns}
-          showWeekNumbers={showWeekNumbers}
+          weekNumbers={weekNumbers}
           weekdays={weekdays}
           narrow={narrow}
           showsMonth={showsMonth}

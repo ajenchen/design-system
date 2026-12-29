@@ -194,10 +194,10 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   todayPrefix: string
   /**
    * 週數欄(`showWeekNumbers`)的欄頭:看得見的字,也是欄頭(`columnheader`)的讀屏名稱(calendar.spec.md「Cell 規則」週數欄「欄頭「週」(`labels` 可換)」)。
-   * 週數欄很窄(4 + 24 + 4 + 格線 1 = 33):覆寫時用一兩個字(例 'W'),長字會溢出到旁邊的星期欄。
+   * 週數欄很窄(兩位以內的週數 4 + 24 + 4 + 格線 1 = 33;欄寬跟週數的位數長,不跟欄頭):覆寫時用一兩個字(例 'W'),長字會溢出到旁邊的星期欄。
    */
   weekNumberHeader: string
-  /** 每一週週數格(`rowheader`)的讀屏名稱,收到週數(1–53);看得見的只有數字(calendar.spec.md「A11y 預設」週數欄的名稱由 `labels` 給【AI 推導】)。 */
+  /** 每一週週數格(`rowheader`)的讀屏名稱,收到週數(照語系算是 1–53;產品給了 `getWeekNumber` 就是它回的數字);看得見的只有數字(calendar.spec.md「A11y 預設」週數欄的名稱由 `labels` 給【AI 推導】)。 */
   weekNumber: (week: number) => string
   /**
    * 可點的事件列 / 長條(含 `renderEventTile` 的外層)的讀屏名稱(calendar.spec.md「A11y 預設」事件列那條「{標題}，{開始時間 或 起訖日期}{，全天}」【AI 推導】)。
@@ -387,6 +387,14 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
    * (calendar.spec.md「A11y 預設」週數鈕列;user 2026-12-04 選「方向鍵走得到」)。字串在 `labels`。
    */
   showWeekNumbers?: boolean
+
+  /**
+   * 週數怎麼數由產品決定(選填;只在開了 `showWeekNumbers` 時用到)。收到那一週的第一天(當地時間 00:00;照週起始日算,`hideWeekends` 藏起來的也算),
+   * 回傳要寫的週數。不傳 = 照語系算(見 `showWeekNumbers`)。例:公司週從開工那一週起一路累計、每年不歸零 ——
+   * `getWeekNumber={(firstDay) => Math.ceil(differenceInCalendarDays(firstDay, openedOn) / 7) + 1}`。
+   * 三位以上的週數,週數欄會跟著變寬(calendar.spec.md「間距」週數欄寬列)。命名見 calendar.spec.md「API(第一段)」新增的名字。
+   */
+  getWeekNumber?: (firstDay: Date) => number
 
   /**
    * 載入中(預設關;calendar.spec.md「狀態與邊界案例」載入中【Q11(定)】):工具列、星期列、日期數字照畫,每格的事件區換成一條與事件列同高的
