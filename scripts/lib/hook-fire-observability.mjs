@@ -140,16 +140,21 @@ export function registeredHookNames(registrations, event = null) {
 /**
  * 只認 repo 裡唯一的寫法:**頂格**一行 `source <…>/_log-fire.sh 2>/dev/null && log_hook_fire`,
  * 而且 log_hook_fire 不帶參數(紀錄名 = 這支 hook 的檔名,稽核才對得上)。
- * 2026-11-18 盤點:54 支註冊 hook 和 12 條 dispatcher 子規則全是這個寫法;沒有它的 4 支
- * (governance_control_plane.sh、record_release_consent.sh、stop_repository_text_checks.sh、
- * block_prototype_imports.py)從來不寫紀錄。
+ * 2026-11-18 盤點:54 支註冊 hook 和 12 條 dispatcher 子規則全是這個寫法;沒有它的 3 支
+ * (governance_control_plane.sh、record_release_consent.sh、stop_repository_text_checks.sh)從來不寫紀錄。
+ * Python 的 hook 不能 source 那支 shell,自己把 `os.path.basename(__file__)` 寫進 `hook-fires-per-hook.jsonl`(block_prototype_imports.py),也認。
  * 刻意只認這一種:縮排(在函式或分支裡)、帶別的名字、只 source 不呼叫、只出現在註解裡,一律判「沒裝」。
  * 判錯也只會錯在「零筆時不提名退場」那一邊,不會把一支其實沒在錄的 hook 判成 dead。
  */
 const FIRE_LOG_CALL = /^source\s+.*\/_log-fire\.sh["']?\s+(?:2>\s*\/dev\/null\s+)?&&\s*log_hook_fire$/
 
 export function isFireInstrumented(source) {
-  return String(source ?? '').split('\n').some((line) => FIRE_LOG_CALL.test(line.replace(/\s+$/, '')))
+  const lines = String(source ?? '').split('\n')
+  if (/^#!.*\bpython/.test(lines[0])) {
+    const code = lines.filter((line) => !/^\s*#/.test(line))
+    return code.some((line) => /open\(.*['"]hook-fires-per-hook\.jsonl['"].*['"]a['"]/.test(line)) && code.some((line) => /\.write\(.*['"]hook['"]:\s*os\.path\.basename\(__file__\)/.test(line))
+  }
+  return lines.some((line) => FIRE_LOG_CALL.test(line.replace(/\s+$/, '')))
 }
 
 /**

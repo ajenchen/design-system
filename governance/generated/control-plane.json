@@ -66,7 +66,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 4,
-      "hash": "sha256:429bc9d6a9ebc3325aa406253ff959c450c535d46c89a47390a12cf5f9999b26",
+      "hash": "sha256:6f2190fcca6d19f2663bcc3a18a3cf8b497c85307c07b0d2074dea678d4c08e8",
       "id": "canonical-adapter-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 152,
-      "hash": "sha256:163dbaf34d6a42a545aaf392d22532ed081e7e62c1006e865ffe9e1827c215c6",
+      "hash": "sha256:589b542be25f69219f41f26b6d58dde1b9e59ca0b127c3182ec7fa0d5e61cdcd",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -194,12 +194,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0bde0e9887d24c78e3ac33a89441140373c33ac7729a9c886ca9ebb900b5a37a",
+      "hash": "sha256:1727279fb3c5ab002185fbd1c306bee149382868f4ed845f9e9b7f4db4304191",
       "id": "claude-instruction-adapter",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/adapters/claude-root-instructions.md",
-      "size": 3006,
+      "size": 3005,
       "type": "file"
     },
     {
@@ -2559,7 +2559,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 20,
-      "hash": "sha256:2787f3b3b957c82fd76c1886ef6e979ec2c2bd1a93e84046b72d045175ca4be6",
+      "hash": "sha256:432ae4dfba0c1a6fc0bed878b28919be6f983150d205c5c329a6c7068f08aa79",
       "id": "provider-neutral-memory",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 901,
-      "hash": "sha256:b169de88c031dc589f3a8babb2da67c0bccac2a4781003f8a96abdb05ecb78ba",
+      "hash": "sha256:e9c7f3064fc3ef1dda2c5c89f0e8ed64f5229482d106bedea047ce3d239da743",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3252,10 +3252,10 @@
           "targetDigest": "sha256:e2526a9fd0677c86e6dd86be3c365237342a24698682ab61b18aa05e1ad00360"
         },
         {
-          "expectedTargetDigest": "sha256:599e91d109899e3ce19eabf437e1b1eb88f8f7c644e296fe738fc92350a7dd97",
+          "expectedTargetDigest": "sha256:2398f8ffc6fd752f15af5005f8cdb46ad7a318108a81de510d928c6f53317bb1",
           "name": "governance-health",
-          "sourceDigest": "sha256:3c0f34eaead67bd16eec3b34905089b04334c3bbc4a5553602dd408c84b997c5",
-          "targetDigest": "sha256:599e91d109899e3ce19eabf437e1b1eb88f8f7c644e296fe738fc92350a7dd97"
+          "sourceDigest": "sha256:9012f825f169725e8d2ca738c2802077243cf7ed1d618db3d277973463ecee0d",
+          "targetDigest": "sha256:2398f8ffc6fd752f15af5005f8cdb46ad7a318108a81de510d928c6f53317bb1"
         },
         {
           "expectedTargetDigest": "sha256:1ff8fd793fa24a465a63bb6d596d1d47f9c44f04911e47374397973214c6cbce",
@@ -3475,10 +3475,10 @@
           "targetDigest": "sha256:6b62a2bd031a075b1e5256ecb9894d913831d4f3b7daa3f5264b013208485914"
         },
         {
-          "expectedTargetDigest": "sha256:3b4b967bbfa87f12a6f9430237760dda446097937aee5f2105c6dd7c6c0488fe",
+          "expectedTargetDigest": "sha256:9e0c9dc4433924fba6a5288c1a8e2e7664afc9d6f48f3c8ac6ce99b44dd65635",
           "name": "governance-health",
-          "sourceDigest": "sha256:3c0f34eaead67bd16eec3b34905089b04334c3bbc4a5553602dd408c84b997c5",
-          "targetDigest": "sha256:3b4b967bbfa87f12a6f9430237760dda446097937aee5f2105c6dd7c6c0488fe"
+          "sourceDigest": "sha256:9012f825f169725e8d2ca738c2802077243cf7ed1d618db3d277973463ecee0d",
+          "targetDigest": "sha256:9e0c9dc4433924fba6a5288c1a8e2e7664afc9d6f48f3c8ac6ce99b44dd65635"
         },
         {
           "expectedTargetDigest": "sha256:142437c998de0f281ba65d5b61f798e5c00f5bb0d9952a0babb54f16255c3483",
