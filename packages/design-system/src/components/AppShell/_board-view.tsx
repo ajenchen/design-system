@@ -8,7 +8,7 @@
 // - 工具列:_board-toolbar.tsx(action-bar.spec.md「搜尋框」);空狀態:../Empty/empty.tsx(無框 → 上下 2 × --layout-space-bottom,empty.spec.md「垂直定位」)
 // - 捲動:../ScrollArea/scroll-area.tsx(欄內各自捲;viewportTabIndex={-1} = 裡面的卡片自己就是停點)
 // - 按鈕:../Button/button.tsx(新增 = text xs;泳道收合 = text xs iconOnly + aria-expanded)
-// - 收合箭頭轉動:../../tokens/motion/disclosure-motion.ts disclosureIndicatorMotion
+// - 收合箭頭轉動:../../tokens/motion/disclosure-indicator-motion.ts disclosureIndicatorMotion
 // - 拖曳:_board-drag.tsx + ../../lib/drag-announcements.ts useDragAccessibility(播報 / polite 區 / 拖曳中 Esc 只取消拖曳)
 // - 拖曳影像疊放:elevation.spec.md「疊放順序」拖曳影像 999
 //

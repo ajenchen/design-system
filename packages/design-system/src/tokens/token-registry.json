@@ -1034,7 +1034,7 @@
       "spec": "tokens/uiSize/uiSize.spec.md",
       "product": "read",
       "dsReaders": "any",
-      "why": "應用程式外框區域(側欄頂部、全域頂部列、產品頁首)共用的高度,隨密度切換 → 共用刻度。產品可讀:uiSize.spec.md「任何跨整個 app 的 chrome 區域……都用同一個 token」並給產品寫法 h-[var(--chrome-header-height)](migration-plan (e) 不問表第一列,user 未推翻)"
+      "why": "應用程式外框區域(側欄頂部、全域頂部列、產品頁首)共用的高度,隨密度切換 → 共用刻度。產品可讀:uiSize.spec.md「任何跨整個 app 的 chrome 區域……都用同一個 token」並給產品寫法 h-[var(--chrome-header-height)](AI 判定不必問的一列,user 未推翻)"
     },
     {
       "match": "--sidebar-",

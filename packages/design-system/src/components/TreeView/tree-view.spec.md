@@ -133,7 +133,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon。箭頭本身就是共用
 
 **要讓點整行也展開 → 開 `expandOnSelect`**:點整行時**會改變選取就選取並只展開(永不收合),不會改變選取才開合**;`stepNavigation` 包含這一條,完整規則見「步驟導覽樹」。**連帶的展開與開合僅限指標點擊列的文字(`handleRowClick`)**,鍵盤 `Enter` / `Space` 只做「選取」,原地展開 / 收合一律走 `→` / `←`。W3C 樹的 `Enter`:「activates a node, i.e., performs its default action. For parent nodes, one possible default action is to open or close the node. In single-select trees where selection does not follow focus (see note below), the default action is typically to select the focused node.」([treeview-pattern.html#L112-L114](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/treeview/treeview-pattern.html#L112-L114);不引樹狀表格那一句:它的前提是「If cell-only focus is enabled」,本元件是列拿焦點)。
 
-**動畫**:子項高度用 Radix `Collapsible` 的 height animation(0 → auto),消費 `disclosureMotion`;chevron 圖示 `rotate-0 → rotate-90`,消費 `disclosureIndicatorMotion`(都在 `tokens/motion/disclosure-motion.ts`)—— 同一個 `--motion-duration-disclosure` 200ms、同一個 `ease-out`,一起開始、一起停。何時播、怎麼收尾、減少動態時怎麼辦 → `tokens/motion/motion.spec.md`「開合動畫:何時播、怎麼收尾」與「展開箭頭跟它打開的東西同步」。只旋轉、不連 hover 底色一起過渡(同檔「hover 回饋不做過渡」)。
+**動畫**:子項高度用 Radix `Collapsible` 的 height animation(0 → auto),消費 `disclosureMotion`;chevron 圖示 `rotate-0 → rotate-90`,消費 `disclosureIndicatorMotion`(前者在 `tokens/motion/disclosure-motion.ts`,後者在同夾的 `disclosure-indicator-motion.ts`)—— 同一個 `--motion-duration-disclosure` 200ms、同一個 `ease-out`,一起開始、一起停。何時播、怎麼收尾、減少動態時怎麼辦 → `tokens/motion/motion.spec.md`「開合動畫:何時播、怎麼收尾」與「展開箭頭跟它打開的東西同步」。只旋轉、不連 hover 底色一起過渡(同檔「hover 回饋不做過渡」)。
 
 ---
 

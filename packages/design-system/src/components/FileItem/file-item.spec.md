@@ -144,7 +144,7 @@ Avatar **固定 48px square**,不隨 content 高度變化。content(label + desc
 
 ### 滑過(2026-09-25,待辦總帳 B12;取代 2026-04-23「FileItem 永不顯示 hover-bg」)
 
-**只有點了會有反應(傳了 `onClick`)的 FileItem 才有滑過底色;沒傳就沒有。** user 原話:「要點了會有反應的才加，並確保加上去之後不會有任何視覺奇怪的地方，且按鈕的互動樣式也是自然疊加上去吧？用再亮一層這樣的措辭是否不夠精準？」換上什麼色依平常底色配對,規則住在 `../../tokens/color/color.spec.md`「Hover 換色配對總則」,本表只列 FileItem 的對應:
+**只有點了會有反應(傳了 `onClick`)的 FileItem 才有滑過底色;沒傳就沒有。**(user 2026-09-25 原話住 `../../tokens/color/color.spec.md`「巢狀滑過」。)換上什麼色依平常底色配對,規則住在 `../../tokens/color/color.spec.md`「Hover 換色配對總則」,本表只列 FileItem 的對應:
 
 | 型態 | 平常底色 | 有 `onClick` 時滑過 |
 |---|---|---|
