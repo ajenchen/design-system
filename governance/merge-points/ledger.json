@@ -34088,6 +34088,19 @@
           "at": "2026-12-29T02:40:20.395Z"
         },
         {
+          "pkg": "bugs168wk",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"滿足","G4":"不適用","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"字級調大或語言的星期字比較長時,週檢視的星期縮成一個字,日期框不超出那一欄","shown":"看過:附改前改後並排圖,問「週檢視放不下時星期只寫一個字母」能不能照右邊放進這一版,他說沒問題。沒有另外給他看別種語言的圖","quote":"週檢視那題沒問題","ref":"packages/design-system/src/components/Calendar/calendar-views.spec.md 「「星期 + 日期框」超出這一欄時也縮,日期框不超出欄」;對話 2026-12-29T14:52Z(逐字節錄,後半句講另一題)"},{"decision":"標題 16 只用在行事曆事件詳情,有底線的浮層與「+N」清單照舊 14","shown":"看不到:這句只寫適用範圍,別的浮層一個都沒變,沒有前後可比;這個範圍沒有單獨問過使用者。事件詳情標題 16 本身他看過 16 / 14 並排圖,見待辦 BL-1497","ref":"packages/design-system/src/components/Calendar/calendar.spec.md 「只適用事件詳情,有底線的浮層與「+N」清單照通則 14」、packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md 「「只適用事件詳情」=【AI 推導】」"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只改寫登記,沒有核對報告)"},
+          "at": "2026-12-29T14:56:19.183Z"
+        },
+        {
           "pkg": "bugs168x",
           "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
           "items": {},
