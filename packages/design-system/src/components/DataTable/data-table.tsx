@@ -7179,7 +7179,8 @@ function DataTableInner<TData extends RowData>(
           className={cn(under ? 'w-full overflow-clip' : 'absolute left-0 w-full', loading && 'animate-pulse motion-reduce:animate-none')}
           style={{
             top, height, pointerEvents: 'none', containerType: 'inline-size' as React.CSSProperties['containerType'],
-            ...(under && { position: 'sticky', marginBottom: `-${height}px` }),
+            // 自己一層:跟真列同一層時,列的磚每次重畫都要把被蓋住的骨架一起重畫,沒有顯示卡的電腦一張畫面從約 20 毫秒變成 120 毫秒
+            ...(under ? { position: 'sticky', marginBottom: `-${height}px` } : !loading && { willChange: 'transform' }),
           }}
         >
           {!under && !loading && <div className="dtMountedGround absolute inset-y-0 inset-x-px" />}
