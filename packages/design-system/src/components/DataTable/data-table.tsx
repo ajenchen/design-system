@@ -46,6 +46,7 @@ import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
 import { holdFocusAcrossRegions, relayFocusFromDetachingBar, relayFocusFromDetachingRow } from './data-table-removal-focus'
+import { smoothUnlessReduced } from '@/design-system/lib/scroll-behavior'
 import { focusableContainer } from '@/design-system/lib/collection-removal-focus'
 import { DEFAULT_ROW_MOVE_ACTIONS, ROW_TREE_ROOT, buildRowTree, createRowWriteTrips, isRowMoveNoop, isRowMoveStructurallyValid, rowDropZone, rowMoveLanding, rowSiblingStep, type DataTableRowMoveAction, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
 import { DataTableAutoRowMoveMenu, DataTableRowIdContext, DataTableRowMoveControllerContext, DataTableRowMoveDialog, rowMoveParentCandidates, type RowMoveController, type RowMoveDialogLabels, type RowMoveItemState, type RowMoveMenuLabels } from './data-table-row-move-dialog'
@@ -1328,7 +1329,7 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 interface ShellMoment {
   lastOffset: number | null; renderOffset: number | null; committedRenderOffset: number | null; committedRenderStart: number; lastRows: unknown; renderStart: number
   newFull: number; costPerRow: number; costPeak: number; fixedCost: number; overscan: number; aheadDir: number; lead: number; trail: number; outrun: boolean; outran: number
-  batch: boolean; batchRaf: number; speed: number; speedNext: number; rowMs: number; rowMsNext: number; paintedRows: number; busyMs: number; barDrivenAt: number
+  batch: boolean; batchRaf: number; speed: number; speedNext: number; rowMs: number; rowMsNext: number; paintedRows: number; busyMs: number; drivenAt: number
   full: Set<string>; fullNow: Set<string>; wide: number
   wasScrolling: boolean; outrunNext: boolean; batchNext: boolean
   scrollCommit?: boolean; scrolling?: boolean; batchStop?: boolean; shown?: boolean; resized?: boolean
@@ -2527,6 +2528,9 @@ function DndContentSlot() {
 }
 const DND_CONTENT_SLOT = <DndContentSlot />
 
+/** 位置由主執行緒寫(拖直捲軸、捲動鍵、捲到指定列、在捲軸上滾):那一次重畫一定跟新位置一起上畫面,不分批(規格「快滾時分批補列」) */
+const noteDriven = (shell: React.MutableRefObject<ShellMoment>) => { shell.current.drivenAt = performance.now() }
+
 /** 閘用的讀數與開關(2026-12-26;只有 scripts/gates/browser/data-table-scroll-cost.mjs 與 data-table-fast-scroll.mjs 會在頁面上放這個物件;正常執行沒有它) */
 const renderStats = () => typeof window === 'undefined' ? undefined : (window as unknown as { __dtRowRenderStats?: {
   fresh: number; renders?: number;
@@ -3294,12 +3298,12 @@ function DataTableInner<TData extends RowData>(
       if (bar.end && left >= 1) {
         body.scrollTop = body.scrollHeight
         syncedScrollRef.current.boxY = body.scrollTop
-        shellRef.current.barDrivenAt = performance.now()
+        noteDriven(shellRef)
         // 這裡在「量到尺寸變了」的通知裡,這個畫面更新的捲動事件已經派完:不補一筆,這一格最底下那幾列是空的(同 onVProxyScroll)。
         // 量測也會在 React 提交途中跑,那時不能當場重畫,所以排在這一段跑完、畫出來之前
         queueMicrotask(() => {
           centerBodyRef.current?.dispatchEvent(new Event('scroll'))
-          shellRef.current.barDrivenAt = performance.now()
+          noteDriven(shellRef)
         })
       }
     } else if (letGo || vContent !== vScrollContentHRef.current) {
@@ -3596,7 +3600,7 @@ function DataTableInner<TData extends RowData>(
   const shellRef = React.useRef<ShellMoment>({
     lastOffset: null, renderOffset: null, committedRenderOffset: null, committedRenderStart: 0, lastRows: null, renderStart: 0,
     newFull: 0, costPerRow: 3, costPeak: 0, fixedCost: 2, overscan: 5, wasScrolling: false, aheadDir: 1, lead: 0, trail: 0, outrun: false, outrunNext: false, outran: 0,
-    batch: false, batchNext: false, batchRaf: 0, speed: 0, speedNext: 0, rowMs: 8, rowMsNext: 8, paintedRows: 0, busyMs: 0, barDrivenAt: -Infinity,
+    batch: false, batchNext: false, batchRaf: 0, speed: 0, speedNext: 0, rowMs: 8, rowMsNext: 8, paintedRows: 0, busyMs: 0, drivenAt: -Infinity,
     full: new Set<string>(), fullNow: new Set<string>(), wide: 0,
   })
   const [, bumpShellTick] = React.useReducer((x: number) => x + 1, 0)
@@ -3665,10 +3669,10 @@ function DataTableInner<TData extends RowData>(
       S.speedNext = sampled ? moved / elapsed : S.batch && !S.batchStop ? S.speed : 0
       S.rowMsNext = nextRowCostMs(S.rowMs, S.busyMs, S.paintedRows)
       // 閘用開關(2026-12-25;data-table-fast-scroll.mjs (d) 的對照組;正常執行沒有這個物件):設了 = 落後時照舊整窗重畫,用來證明那條檢查會紅
-      const batchOff = renderStats()?.noScrollBatch === true
+      const batchOff = renderStats()?.noScrollBatch
       S.batchNext = nextScrollBatch(S.batch, {
-        // 拖直捲軸時位置由主執行緒寫,同一次處理裡就把列換好(onVProxyScroll),整窗重畫一定落在畫面上 —— 不分批
-        scrolling: rolling && !S.batchStop && !batchOff && now - S.barDrivenAt > SCROLL_END_MS,
+        // 位置由主執行緒寫的(noteDriven 的幾處):整窗重畫一定落在畫面上 —— 不分批
+        scrolling: rolling && !S.batchStop && !batchOff && now - S.drivenAt > SCROLL_END_MS,
         movedPx: sampled ? moved : 0, speed: S.speedNext, rowMs: S.rowMsNext, visibleRows: visibleRowCount, viewportPx: viewportHeight,
       })
       // 退出分批的那一次只畫看得到的,其餘等停捲那一次補
@@ -4067,6 +4071,8 @@ function DataTableInner<TData extends RowData>(
     // 預設寫法(react-virtual 的 elementScroll)不變,只多記兩件事:位置跟著內容搬了多遠;這一筆是不是列高補償(帶數字的 adjustments)—— 密度觀察者用(BL-181,見 compensatedSinceScrollRef)
     scrollToFn: (offset, options, instance) => {
       if (options.adjustments !== undefined) compensatedSinceScrollRef.current = true
+      // 帶 behavior = 有人叫它捲到某一列;列高補償不算 —— 快甩途中每次重畫都會補,算了就等於整段都不分批
+      if (options.behavior) noteDriven(shellRef)
       const withContent = options.behavior === undefined && (keepPlace || heldRow || options.adjustments !== undefined)
       const from = instance.scrollElement?.scrollTop ?? 0, synced = syncedScrollRef.current
       // 還沒放開直捲軸:虛擬化器替長高的列補位置不是使用者捲的,照自己寫的記,不然捲動事件一到就當成使用者接手、停在半路(2026-12-29)。
@@ -4346,7 +4352,7 @@ function DataTableInner<TData extends RowData>(
   const letGoOfBar = React.useCallback((now?: boolean) => {
     const bar = vBarRef.current
     if (!bar || overlayProxyStateRef.current.pressed) return
-    const moving = () => performance.now() - shellRef.current.barDrivenAt < SCROLL_END_MS
+    const moving = () => performance.now() - shellRef.current.drivenAt < SCROLL_END_MS
     if (!now && !moving()) measureScrollbarGutters()
     if (!now && moving() && (bar.waits = (bar.waits ?? 0) + 1) < 20) { window.setTimeout(letGoOfBar, SCROLL_END_MS); return }
     bar.rows = -1
@@ -4433,7 +4439,7 @@ function DataTableInner<TData extends RowData>(
     const p = vProxyRef.current
     const cb = centerBodyRef.current
     if (!p || !cb || isOwnScroll('proxyY', p.scrollTop)) return
-    shellRef.current.barDrivenAt = performance.now()
+    noteDriven(shellRef)
     const bar = vBarRef.current, y = p.scrollTop, was = cb.scrollTop
     let to = y
     if (bar) {
@@ -4452,7 +4458,7 @@ function DataTableInner<TData extends RowData>(
     // 瀏覽器自己那一筆照樣會到,位置相同,不會再換一次列。
     // 換完再記一次時間:機器忙的時候換一次列就超過 SCROLL_END_MS,只記換列之前的,放開那一刻會被當成早就停了、不等最底那幾列量完(見 letGoOfBar)
     if (cb.scrollTop !== was) cb.dispatchEvent(new Event('scroll'))
-    shellRef.current.barDrivenAt = performance.now()
+    noteDriven(shellRef)
   }, [writeScroll, isOwnScroll])
   /**
    * 滑鼠停在捲軸上滾**另一個方向**:代理是捲動盒的兄弟、只捲得動自己那一軸,另一軸瀏覽器會往上找祖先,找不到這張表 —— 不帶就是完全不動
@@ -4474,6 +4480,7 @@ function DataTableInner<TData extends RowData>(
       const canY = dy < 0 ? cb.scrollTop > 0 : dy > 0 && cb.scrollTop < cb.scrollHeight - cb.clientHeight - 1
       if (!((own !== 'x' && canX) || (own !== 'y' && canY))) return false
       e.preventDefault()
+      noteDriven(shellRef)
       cb.scrollBy({ left: dx, top: dy, behavior: 'instant' })
       return true
     }
@@ -7445,6 +7452,8 @@ function DataTableInner<TData extends RowData>(
     const from = e.target as Element, down = e.key === 'End' || (e.metaKey && e.key === 'ArrowDown')
     // 讀原生的那一份:選單鈕按著 Ctrl / ⌘ 時只把 React 那一份標成處理過(lib/modifier-keys.ts),瀏覽器照樣會捲
     const box = centerBodyRef.current, own = from === e.currentTarget
+    // 位置由這裡或 onScrollerKeyDown 寫,或瀏覽器一次到位(減少動態)。焦點在列裡、瀏覽器跑動畫時位置一直在走,照樣分批(2026-12-29)
+    if (own || smoothUnlessReduced() === 'auto') noteDriven(shellRef)
     if (!box || !(rowsJump || own) || e.nativeEvent.defaultPrevented || e.shiftKey || e.altKey || !(down || e.key === 'Home' || (e.metaKey && e.key === 'ArrowUp')) || isTextEntryElement(from) || from.matches('[type="range"]')
       || scrollerFrom(own ? box : from, 'y', down ? 1 : -1) !== box) return
     e.preventDefault()
