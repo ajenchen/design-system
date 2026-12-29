@@ -3,6 +3,7 @@
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#radius-scale 「極小指示:圖表圖例色塊(8×8)這類短邊 ≤ 10px 的色塊 / 標記 | 短邊 ≤ 10px」
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#radius-scale 「浮層外殼:Dialog、Popover、DropdownMenu、HoverCard、Command、Toast | 浮層外殼(Tooltip 除外)」
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#四檔 「帶 `--elevation-200`(或 `-200-hover`)陰影、且沒有記號 class `lifted-item` 的元素」
+ * @implements packages/design-system/src/tokens/radius/radius.spec.md#四檔 「算出來的圓角跟父層不同(被別的樣式蓋掉)就照它自己的值判」
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#使用規則 「貼齊視窗邊的外殼不圓角」
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#使用規則 「其他短邊 ≤ 10px 的色塊、標記」
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#禁止事項 「照 Tailwind 習慣寫 `rounded-sm` 想拿 4px,會靜默拿到 2px —— 所以不要靠名字猜,照上表的用途選;寫錯了會被 `scripts/gates/browser/radius-usage-invariant.mjs` 量出來(短邊 > 10px 的元素用 2px = 紅;短邊 ≤ 10px 的元素用 4px 也是紅)」
@@ -28,8 +29,8 @@
  *   儀器失效(exit 2,印 INSTRUMENT-FAIL): 讀不懂規格表 / 例外檔、對照表跟規格重新產生的不一樣、建置不存在或比原始碼舊、任一則 story 開不起來、
  *       量不到浮層陰影的參考值或任一個 token 的值、一則都沒量到 —— 不讀成通過。
  *   `--selftest`: ① judgeRadius 判定表(每條規則該紅 / 該綠各至少一格,含 Tooltip 例外、裁切層、rounded-[inherit]、外殼不圓);
- *       ② 真建置四種破法各自指名紅、注入前同一則不紅:Button 展示頁把按鈕改 8px → R3;Popover 開著的那一則把外殼改 4px → R2;
- *       塞一個 40×40 的 2px 方塊 → R1;Tag 檢閱器的圖例小色塊改 4px → R4;記號 lifted-item 兩面(2026-12-11 BL-380 L-03):塞一個帶浮層陰影、記號 lifted-item、8px 的拖影 → R3,
+ *       ② 真建置五種破法各自指名紅、注入前同一則不紅:Button 展示頁把按鈕改 8px → R3;Popover 開著的那一則把外殼改 4px → R2;
+ *       塞一個 40×40 的 2px 方塊 → R1;Tag 檢閱器的圖例小色塊改 4px → R4;DataTable 外框的四條細邊(寫 rounded-[inherit],平常照父層判)改 8px → R3;記號 lifted-item 兩面(2026-12-11 BL-380 L-03):塞一個帶浮層陰影、記號 lifted-item、8px 的拖影 → R3,
  *       同樣的元素拿掉記號、改 4px → R2(沒記號照外殼判),帶記號、4px → 這一格不紅。
  *       ③ 對照表的真建置破法(BL-710):AppShell 頁首改 56px → chrome-header-height;側欄列改 40px → sidebar-row-height;
  *       DataTable 工具列欄距改 4px → compressible-action-gap;每格注入前先證明量具量到那一列(計數 > 0)而且不紅。
@@ -234,6 +235,8 @@ export async function realBuildControls(server, contract, entries) {
     { what: '塞一個 40×40 的 2px 方塊', id: 'design-system-components-button-展示--default', inject: true, rule: 'R1', tag: 'div' },
     // R4 兩面(2026-12-22):設計規格頁的圖例小色塊原本是 2px → 改 4px 紅、指名那個 span;沒改的同一則不紅(注入前那一關)
     { what: 'Tag 設計規格檢閱器的圖例小色塊改 4px', id: 'design-system-components-tag-設計規格--inspector', css: 'span[class~="w-2.5"][class~="h-2.5"] { border-radius: 4px !important; }', rule: 'R4', tag: 'span' },
+    // 外框拆成的細邊(寫 rounded-[inherit])照父層判,不當小色塊;被別的樣式蓋成 8px 就不是跟著父層了 → 照自己的值紅
+    { what: 'DataTable 外框的四條細邊改 8px', id: 'design-system-components-datatable-展示--with-bulk-actions', css: '.dtFrameEdge { border-radius: 8px !important; }', rule: 'R3', tag: 'div' },
     // 記號 lifted-item 兩面(BL-380 L-03):帶記號 = 不是外殼 → 8px 紅 R3;拿掉記號 = 外殼 → 4px 紅 R2;帶記號 4px → 不紅
     { what: '塞一個帶浮層陰影、記號 lifted-item、8px 的拖影', id: 'design-system-components-button-展示--default', inject: { cls: 'lifted-item', radius: '8px' }, rule: 'R3', tag: 'div' },
     { what: '同一個元素拿掉記號、改 4px(沒記號照外殼判)', id: 'design-system-components-button-展示--default', inject: { cls: '', radius: '4px' }, rule: 'R2', tag: 'div' },
@@ -477,7 +480,7 @@ async function main() {
       bad.push(...shapes.bad)
       bad.push(...(await realBuildControls(server, contract, entries)))
       if (bad.length) { console.log('✗ radius-usage selftest'); for (const b of bad) console.log(`   - ${b}`); process.exitCode = 1; return }
-      console.log('✓ radius-usage selftest:判定表全符合;真建置四種破法(按鈕 8px / 浮層 4px / 大方塊 2px / 小色塊 4px)各自指名紅,注入前同一則不紅;記號 lifted-item 兩面(帶記號 8px → R3、拿掉記號 4px → R2、帶記號 4px → 量到且不紅);UI 幾何其他三列的破法(頁首 56px / 側欄列 40px / 欄位到操作 4px / 面板標題到 × 8px)注入前量到且不紅、注入後指名紅')
+      console.log('✓ radius-usage selftest:判定表全符合;真建置五種破法(按鈕 8px / 浮層 4px / 大方塊 2px / 小色塊 4px / 表格外框的細邊 8px)各自指名紅,注入前同一則不紅;記號 lifted-item 兩面(帶記號 8px → R3、拿掉記號 4px → R2、帶記號 4px → 量到且不紅);UI 幾何其他三列的破法(頁首 56px / 側欄列 40px / 欄位到操作 4px / 面板標題到 × 8px)注入前量到且不紅、注入後指名紅')
       return
     }
     const index = readServedStorybookIndex(server)

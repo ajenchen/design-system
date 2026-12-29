@@ -242,6 +242,11 @@ export const UI_GEOMETRY_PROBE = (contract) => {
   // 表單裡的單選鈕 / 勾選框 / 開關會多放一個看不見的原生 input 跟著同步值(Radix):永遠透明、不收滑鼠、對輔助技術隱藏,圓角是瀏覽器自己的 50%。
   // 四個條件都要成立才跳過;滑過才出現的按鈕平常也是透明的,照樣要量,所以不能只看透明。
   const formMirror = (el, cs) => el.tagName === 'INPUT' && el.getAttribute('aria-hidden') === 'true' && cs.opacity === '0' && cs.pointerEvents === 'none'
+  // 寫了 rounded-[inherit] 還要算出來真的跟父層一樣,才算跟著父層(大外框拆成幾條細邊畫就是這種,例:DataTable 外框);被別的樣式蓋掉的照自己的值判
+  const sameAsParent = (el, corners) => {
+    const ps = el.parentElement && getComputedStyle(el.parentElement)
+    return !!ps && [ps.borderTopLeftRadius, ps.borderTopRightRadius, ps.borderBottomRightRadius, ps.borderBottomLeftRadius].every((c, i) => c === corners[i])
+  }
   for (const el of all) {
     if (chrome(el)) continue
     const cs = getComputedStyle(el)
@@ -271,7 +276,7 @@ export const UI_GEOMETRY_PROBE = (contract) => {
       surface: isSurface,
       tooltip: isSurface && (el.getAttribute('role') === 'tooltip' || !!el.querySelector('[role="tooltip"]')),
       clip,
-      inherit: /(^|\s)rounded-\[inherit\](\s|$)/.test(cls),
+      inherit: /(^|\s)rounded-\[inherit\](\s|$)/.test(cls) && sameAsParent(el, corners),
     })
   }
 
