@@ -1,3 +1,8 @@
+// ────────────────────────────── 消費的 SSOT ──────────────────────────────
+// - 做法與邊界:../data-table-scroll-performance.spec.md「捲軸把手不等主執行緒」「骨架只有一塊」
+// - 捲軸的顏色、圓角、深淺色:瀏覽器依 `color-scheme` 畫(../../ScrollArea/scroll-area.spec.md「視覺 token」),這裡沒有自己的顏色與間距
+// - 骨架的花樣與顏色:由呼叫端(../data-table.tsx `unmountedSkeletonStyle`)畫好傳進來
+// - `useLayoutEffect`:@/design-system/hooks/effects(伺服器端渲染不警告的共用版)
 import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 

@@ -342,6 +342,7 @@ user 附條件同意的三句原話、逐家出處,與「Radix 按 `Tab` 不動�
 
 - `account-menu.spec.md`
 - `action-bar.spec.md`
+- `app-shell.spec.md`
 - `command.spec.md`
 - `context-menu.spec.md`
 - `file-viewer.spec.md`

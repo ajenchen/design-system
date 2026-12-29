@@ -143,6 +143,7 @@ const TMPDIR_OK = {
   'scripts/tools/state-compare.mjs': '暫存只放拍下來的圖與結果;打包從 --source 那棵樹起算解析,前提檢查在 ds-source-harness',
   'scripts/lib/storybook-css-fixture.mjs': 'esbuild 的入口在 repo 裡(夾具原始碼),暫存只放打包輸出與 CSS',
   'scripts/lib/i18n-catalog.mjs': 'selftest 的合成樹自帶 stub,沒有裸模組可借',
+  'scripts/tests/lib/test-ci-control-scope.mjs': '暫存只放假的檢查與步驟腳本(檢查只印自己收到的參數,沒有裸模組);另一次 esbuild 的 resolveDir 是 repo 裡的設計系統原始碼夾,不從暫存起算',
   'scripts/tests/gates/static/test-governance-build-graph.mjs': '刻意造不在 repo 裡的隔離 workspace(node_modules 捷徑指 repo 的依賴),測的就是這個情境;打包的 absWorkingDir 是 repo',
   'scripts/tests/test-design-system-codemod.mjs': '模擬使用端專案(夾具自帶 node_modules/@qijenchen/design-system),要的是上層沒有 repo 的套件',
   'scripts/tests/test-rewrite-declaration-path-aliases.mjs': '夾具只有相對匯入與路徑別名、沒有裸模組;而且是使用端視角的編譯,上層不該有 repo 的套件',

@@ -1,5 +1,8 @@
 // Slider 展示與設計規格共用的示範小工具(`_` 前綴 = 示範用的私有 helper,不進 index;同 FileUpload/_file-upload-demo.tsx)。
 // @story-baseline: packages/design-system/src/components/Slider/slider.stories.tsx#WithNumberInput
+// ────────────────────────────── 消費的 SSOT ──────────────────────────────
+// - 元件:./slider、@/design-system/components/NumberInput/number-input(尺寸跟外層 Field,兩個都不寫 size)
+// - 間距:../../tokens/layoutSpace/layoutSpace.spec.md「規則 5:橫排 Input Gap」(緊密相關 = 固定 8)
 import * as React from 'react'
 import { Slider } from './slider'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'

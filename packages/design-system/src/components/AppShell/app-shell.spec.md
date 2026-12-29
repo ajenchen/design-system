@@ -194,7 +194,7 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 
 **浮層精修(帳號入口)**:條件與寫法同上方 WorkspaceBrand 那一條 —— 帳號放浮層頂排右,**不在浮層底放 `<SidebarFooter>`**(那是 primary-sidebar 的位置)。Material modal navigation drawer 也把帳號切換放抽屜頂、底部只放設定與支援這類次要項(<https://m3.material.io/components/navigation-drawer>)。
 
-**入口開什麼 = 帳號選單(`<DropdownMenu>`),不用 `ProfileCard`**:選單裡放什麼由產品決定,照選單(`../DropdownMenu/dropdown-menu.spec.md`)與 `../../patterns/element-anatomy/item-anatomy.spec.md` 的規則組【user 2026-12-29 拍板】。`DropdownMenuTrigger asChild` 包 avatar 作可聚焦的觸發點。ProfileCard 是看**別人**的人員卡(預設動作 Chat / 通話 = 聯絡某人),用在**自己**身上不對。
+**入口開什麼 = 帳號選單(`<DropdownMenu>`),不用 `ProfileCard`**:選單裡放什麼由產品決定,照選單(`../DropdownMenu/dropdown-menu.spec.md`)與 `../../patterns/element-anatomy/item-anatomy.spec.md` 的規則組【user 2026-12-29:「選單不用客製化，就是維持原本的選單 pattern 就好」「要混合就由產品自己決定」】。`DropdownMenuTrigger asChild` 包 avatar 作可聚焦的觸發點。ProfileCard 是看**別人**的人員卡(預設動作 Chat / 通話 = 聯絡某人),用在**自己**身上不對。
 
 **Avatar 尺寸 + 邊距**:`<Avatar size={24}>`,與左側品牌 avatar 同尺寸、不隨密度變(`../../patterns/header-canonical/header-canonical.spec.md` 4.5)。右側邊距由 ChromeHeader 的 `--layout-space-loose` 自然給(16px@md / 24px@lg),跟左側品牌對稱,**禁 hardcode margin**。
 

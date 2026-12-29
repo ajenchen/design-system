@@ -3551,7 +3551,8 @@ function DataTableInner<TData extends RowData>(
     container: overlayHost,
   })
 
-  // AG Grid `rowBuffer` 的預設值(每側 10 列)。我們的上限對齊它,不自己發明數字。
+  // AG Grid `rowBuffer` 的預設值(每側 10 列;https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/entities/gridOptions.ts#L1047-L1049)。
+  // 我們的上限對齊它,不自己發明數字。
   const AG_GRID_ROW_BUFFER = 10
   // 捲動中「捲動方向那一側」的緩衝列數(2026-12-17 起 20、2026-12-20 改回 10,BL-709 ③;data-table.spec.md「與標竿的差異」捲動機制 (3))。
   // 為什麼是 10:與 AG `rowBuffer` 上下對稱的 10 相同,回到標竿(出處見下方 virtualizer 的 overscan)。2026-12-20 同機交錯兩輪
