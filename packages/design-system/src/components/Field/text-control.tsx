@@ -45,7 +45,7 @@ export function useTextControl<E extends TextElement>({
   ref, mode, variant, error: ownError, id, value, defaultValue, maxLength, showCount, allowOverLimit, showPlaceholderWhenDisabled, describedBy, errorMessageId, onBlur, props,
 }: TextControlOptions<E>) {
   const fieldCtx = useFieldContext()
-  const emptyDisplay = useFieldEmptyDisplay(disabledPlaceholder(mode, showPlaceholderWhenDisabled, props.placeholder))
+  const hint = disabledPlaceholder(mode, showPlaceholderWhenDisabled, props.placeholder), emptyDisplay = useFieldEmptyDisplay(hint)
   // error 合併:自身 error prop OR Field context invalid OR 超過字數上限
   const fieldInvalid = useResolvedFieldInvalid(ownError)
   const disabled = mode === 'disabled'
@@ -97,7 +97,9 @@ export function useTextControl<E extends TextElement>({
   const ariaDescribedBy = [describedBy ?? fieldCtx?.descriptionId, charCount.countId, overLimit.errorLineId].filter(Boolean).join(' ') || undefined
 
   return {
-    inputId, displayValue, displayOnly, emptyDisplay, innerRef, error, ariaDescribedBy,
+    inputId, displayValue, displayOnly, emptyDisplay, innerRef,
+    /** 停用又沒有值時改畫的提示字;不改畫、或有值 = undefined */
+    hint: displayValue == null ? hint : undefined, error, ariaDescribedBy,
     text: String(resolved ?? ''),
     /** 放在使用端 `{...props}` 前面 */
     before: {

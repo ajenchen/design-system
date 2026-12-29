@@ -5,7 +5,7 @@ import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
 import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, ReadonlyFormValue, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
-import { disabledPlaceholder, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { useTextControl } from '@/design-system/components/Field/text-control'
 import { FieldEndActions } from '@/design-system/components/Field/field-end-actions'
@@ -103,15 +103,12 @@ export interface InputProps
  * `hint` = 停用時畫的是提示字(`showPlaceholderWhenDisabled`):輸入框的 `scrollWidth` 不算提示字,另外排一份看不見的字比寬
  */
 const LockedValueTip = ({ locked, hint, text, input, frame, handlers }: { locked: boolean; hint: boolean; text: string | null; input: React.RefObject<HTMLElement>; frame: React.RefObject<HTMLElement>; handlers: React.MutableRefObject<TipHandlers> }) => {
-  const hintText = React.useRef<HTMLSpanElement>(null)
-  const { ref, isTruncated } = useTruncated<HTMLElement>({
-    measure: (el) => locked && (hintText.current ? hintText.current.getBoundingClientRect().width > el.getBoundingClientRect().width : el.scrollWidth > el.clientWidth),
-    deps: [locked && text, hint],
-  })
+  const hintRef = React.useRef<HTMLElement>(null)
+  const { ref, isTruncated } = useTruncated<HTMLElement>({ measure: (el) => locked && (hintRef.current ?? el).scrollWidth > el.clientWidth, deps: [locked && text] })
   useLayoutEffect(() => { ref.current = input.current }) // `useTruncated` 在這之後才讀
   return (
     <>
-      {hint && <span aria-hidden className="absolute size-0 overflow-hidden invisible"><span ref={hintText} className="inline-block whitespace-pre">{text}</span></span>}
+      {hint && <span ref={hintRef} aria-hidden className="absolute size-0 overflow-hidden invisible whitespace-pre">{text}</span>}
       <ValueTip open={locked && isTruncated} text={text} anchor={frame} handlers={handlers} />
     </>
   )
@@ -179,7 +176,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     ) : null
 
     // 值、錯誤、字數計數與超過上限、輸入元素要掛的屬性:跟 Textarea 同一份(Field/text-control.tsx)
-    const { inputId, displayValue, displayOnly, emptyDisplay, innerRef, error: resolvedError, before, after, withStandaloneLines } = useTextControl({
+    const { inputId, displayValue, displayOnly, emptyDisplay, hint, innerRef, error: resolvedError, before, after, withStandaloneLines } = useTextControl({
       ref, mode: resolvedMode, variant, error, id: idProp, value, defaultValue: defaultValue ?? '', maxLength, showCount, allowOverLimit, showPlaceholderWhenDisabled,
       describedBy: ariaDescribedByProp, errorMessageId: ariaErrorMessageProp, onBlur: onBlurProp, props,
     })
@@ -188,8 +185,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     // 密碼不出提示、純顯示也不畫明文(input.spec.md「密碼不外露」)
     const isMasked = props.type === 'password'
     // 停用時改畫的提示字(`showPlaceholderWhenDisabled`)放不下也一樣出全文
-    const lockedHint = displayValue == null ? disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, props.placeholder) : undefined
-    const lockedText = lockedHint ?? (isMasked ? null : displayValue)
+    const lockedText = hint ?? (isMasked ? null : displayValue)
     const isLockedValue = !isEditable && lockedText != null
     // 唯讀過才掛(編輯中的輸入框用不到),之後一直留著
     const [everLocked, setEverLocked] = React.useState(isLockedValue)
@@ -272,7 +268,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         />
         {/* 見上方 LockedValueTip:滑過的觸發點是外框,焦點的是輸入框(Field/field-value-tip.tsx)。
             讀屏已念出整個值,提示不另外掛成描述(tooltip.tsx compareWithTriggerName) */}
-        {everLocked && <LockedValueTip locked={isLockedValue} hint={lockedHint != null} text={lockedText} input={innerRef} frame={frameRef} handlers={tipHandlers} />}
+        {everLocked && <LockedValueTip locked={isLockedValue} hint={!!hint} text={lockedText} input={innerRef} frame={frameRef} handlers={tipHandlers} />}
         {loading ? (
           <ProgressRing sizePx={iconSize} className="shrink-0" />
         ) : endSlot && isEditable ? (

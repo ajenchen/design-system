@@ -321,7 +321,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
   // 與 edit (Select / Combobox wrapped) 同 DOM 結構消除 cell view↔edit 像素偏移。
   // 檢視、唯讀、停用畫的是同一個值。`key`(= 欄寬寫法)只給有外框的:換了寬度寫法就重量露幾顆
   const shownValue = (props?: { tipByField: true; disabled: boolean }, key?: string) => isEmpty
-    ? <span className={cn(whenDisabled && 'truncate', fieldEmptyColorClass(resolvedMode))}>{whenDisabled ?? emptyDisplay}</span>
+    ? <span className={cn('truncate', fieldEmptyColorClass(resolvedMode))}>{whenDisabled ?? emptyDisplay}</span>
     : isMulti
       ? <MultiPersonDisplay key={key} value={value as PersonValue[]} size={size} measured {...props} />
       : <PersonDisplay value={value as PersonValue} size={size} {...props} />
