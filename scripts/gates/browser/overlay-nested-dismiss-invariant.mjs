@@ -59,6 +59,8 @@
  *   2026-12-03(BL-214):消費端裝到範圍內最新的 Radix(popover 1.3.1 把點外關閉延到 click 才判)時 N-third-layer / N-detail-menu 紅 ——
  *        到 click 時第三層選單已經選完關掉,「按在哪一層」照當下認就認不到。改成照按下那一刻認(`lib/overlay-nesting.ts` `pressChains`);
  *        突變 nesting-judged-at-click 只在延後判的樹上紅(`--root=` 指到 `scripts/gates/static/ds-range-latest-root.mjs` 建的樹;CI verify-browser-range-latest)。
+ *   2026-12-29:突變 both-late-body、both-kept-as-body 只在 React 18(鎖檔那棵樹)上會紅。React 19 同一次更新一定一口氣掛完,走不到它們要的「分兩口氣」;
+ *        範圍內最新版那棵樹(React 19)上 O-reopen-both 綠,不代表擋得住這兩種。
  *
  * ── 判定表(列名 = <種類>-<宿主>-<欄位>-<動作>)──
  *   D-<宿主>-<欄位>-blank  開欄位的彈出層 → 點宿主空白處(標題列文字)→ 彈出層關、宿主不關
