@@ -196,8 +196,8 @@ if (SELFTEST && SHARD && SHARD.n > 1 && SHARD.k === 0) { console.log(`· data-ta
  * 本體(MUTANTS)跑在第 1 到第幾片。每個突變都要把整張表走一趟,四條 lane 並行:一片放一個跟放四個一樣久,所以四趟(含基準)放一片,
  * 其餘的片只跑原始碼段。2026-12-29 前每一片都分,格數再多每格也都付一整趟。
  */
-const BODY_PASSES = 4, BODY_SECS = 145
-const bodyShardCount = (n) => Math.min(n - 1, Math.ceil((MUTANTS.length + 1) / BODY_PASSES))
+const DT_BODY_PASSES = 4, BODY_SECS = 145
+const bodyShardCount = (n) => Math.min(n - 1, Math.ceil((MUTANTS.length + 1) / DT_BODY_PASSES))
 /** 第 i 個突變在哪一片:從第 2 片起輪,最後才輪到帶基準的第 1 片 */
 const shardOfMutant = (i, n) => (n === 1 ? 0 : 1 + ((i + 1) % bodyShardCount(n)))
 /** 這一片不跑本體(判定不在此列) */

@@ -37,7 +37,6 @@ const ALLOWLIST = {
   AVATAR_SIZE: '不同元件各自的頭像尺寸(FileItem 48 / ProfileCard 64)——兩者沒有共用語意,不是同一個值的兩份',
   TAIL_LINES: '兩支各自的「印最後幾行」:scripts/lib/output-summary.mjs 15 行是本機摘要在全部失敗行之外另留的結尾;run-nightly-harness-for-changes.mjs 40 行是 CI 不抽失敗行、只印尾段時給人看的長度 —— 用途與保留規則不同,不是同一個值的兩份(BL-495 併入 0.1.0-beta.164 時登記)',
   LOOKBACK: '兩支不相干腳本各自的回看視窗(focus-suppression 8 / hover-instant 3),語意不同',
-  BODY_PASSES: '兩支閘的對照組各自一格同時走幾趟本體(點外關閉 4、巢狀浮層 3),照各自量到的秒數與並行條數定,互不讀對方',
   // WINDOW 條 2026-09-26 移除:hover-instant 改以 AST 宣告單位判定、不再有取樣視窗,WINDOW 只剩 decided-clause 一份,
   // 已不是同名不同值;留著會讓 --selftest 的對照組因「清空後抓不到 WINDOW」而紅(待辦總帳 L9 / N4(3))。
 }
