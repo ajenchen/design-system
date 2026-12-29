@@ -1301,7 +1301,7 @@ export const MUTANTS = [
     id: 'truncated-field-deaf',
     what: '值由別人畫的欄位(人員、單選自己畫的值、連結)不聽焦點:鍵盤停在欄位上不出全文',
     file: 'components/Field/field-value-tip.tsx',
-    expectRed: ['T-truncated-field', 'T-truncated-gap', 'T-truncated-mode'],
+    expectRed: ['T-truncated-field', 'T-truncated-gap', 'T-truncated-mode', 'T-truncated-stops'],
     apply: (src) => replaceOnce(src, /\{ \.\.\.focusProps, \.\.\.relayTip/, '{ ...focusProps, onFocusCapture: undefined, ...relayTip'),
   },
   {
@@ -1421,7 +1421,7 @@ export const MUTANTS = [
     id: 'truncated-text-self-unseen',
     what: '放字的那一格自己掛著量測點時不算,只看它裡面:單選的文字值放不下也不出全文',
     file: 'hooks/use-truncated.ts',
-    expectRed: ['T-truncated-mode'],
+    expectRed: ['T-truncated-mode', 'T-truncated-stops'],
     apply: (src) => replaceOnce(src, /\[el, (\.\.\.el\.querySelectorAll)/, '[$1'),
   },
   {
