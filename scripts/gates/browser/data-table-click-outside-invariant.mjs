@@ -3279,11 +3279,14 @@ const SOURCE_ROWS = [
       for (const [name, tail] of [['單行', '-flat'], ['換行', '']]) for (const n of [30, 200]) for (const how of ['刪', '插']) for (const to of ['最上面', '最底']) for (const at of ['事件裡', '畫面更新裡']) {
         if (to === '最底' && name === '換行' && n === 200) continue // 底下的列掛上才量得到多高,底會跟著長,不是這裡要量的
         await keepAt(page, d, n === 200 ? `keep-virtual${tail}` : `keep-${n}${tail}`, 0.5)
-        out.push([`${name}${n}藏著${how}、${at}打開時捲到${to}`, await page.evaluate(async ({ how, to, at }) => {
+        const label = `${name}${n}藏著${how}、${at}打開時捲到${to}`, [asked, soon] = await page.evaluate(async ({ how, to, at }) => {
           const box = document.querySelector('[data-datatable-hscroll]'), tab = document.querySelector('#before').parentElement, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r)) }
           tab.style.display = 'none'; await frames(3); window.__keep(how); await frames(3); if (at === '事件裡') await new Promise((r) => setTimeout(r)); tab.style.display = ''; const end = () => box.scrollHeight - box.clientHeight, asked = to === '最底' ? end() : 0; box.scrollTop = asked
-          await frames(12); return Math.round(Math.abs(box.scrollTop - Math.min(asked, end())))
-        }, { how, to, at })])
+          await frames(12); return [asked, Math.round(Math.abs(box.scrollTop - Math.min(asked, end())))]
+        }, { how, to, at })
+        // 停捲的判定(150ms 的計時器)到了還會再補一次位置,第 12 格趕不趕得上看機器快慢:等計時器都到了再量一次
+        await untilSettled(page, label)
+        out.push([label, Math.max(soon, await page.evaluate((asked) => { const box = document.querySelector('[data-datatable-hscroll]'); return Math.round(Math.abs(box.scrollTop - Math.min(asked, box.scrollHeight - box.clientHeight))) }, asked))])
       }
       return [out.every(([, off]) => off <= 1), out.map(([name, off]) => `${name} 差 ${off}`).join('、')]
     } },
@@ -3657,13 +3660,13 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, / else if \(crossing && !useVirtual\) show\(\)/, '') },
   { id: 'cross-off-stays-on', group: 'keep', what: '換回整張都畫,提交時沒有關掉虛擬化器:緊接著又換成虛擬捲動時它不重新掛上,捲動盒的位置沒有人寫', file: DATA_TABLE, red: ['Q-keep-place-cross'],
     apply: (src) => replaceOnce(src, /if \(!useVirtual\) \{ virtualizer\.options\.enabled = false; virtualizer\._willUpdate\(\) \}/, '') },
-  { id: 'cross-heights-lost', group: 'keep', what: '換成虛擬捲動時不把量好的列高交給虛擬化器:每一列從估計高重來', file: DATA_TABLE, red: ['Q-keep-place-cross', 'Q-keep-place-hidden', 'Q-keep-place-interrupted'],
+  { id: 'cross-heights-lost', group: 'keep', what: '換成虛擬捲動時不把量好的列高交給虛擬化器:每一列從估計高重來', file: DATA_TABLE, red: ['Q-keep-place-cross', 'Q-keep-place-hidden', 'Q-keep-place-own-scroll', 'Q-keep-place-interrupted'],
     apply: (src) => replaceOnce(src, /initialMeasurementsCache: heldRow\?\.sizes/, 'initialMeasurementsCache: undefined') },
   { id: 'keep-moved-unrecorded', group: 'keep', what: '跟著內容挪完沒記下新的位置:緊接著整張表就藏起來時瀏覽器不會通知,打開時當成產品自己捲過,跳一列', file: DATA_TABLE, red: ['Q-keep-place-hidden'],
     apply: (src) => replaceOnce(src, /if \(!isAway\(\)\) awayRef\.current\.seen = to\n/, '\n') },
   { id: 'away-not-kept', group: 'keep', what: '藏著時資料變了,照藏著的捲動盒讀到的 0 算:當成捲在最上面,不留(修前)', file: DATA_TABLE, red: ['Q-keep-place-hidden', 'Q-keep-place-own-scroll'],
     apply: (src) => replaceOnce(src, /const isAway = \(\) => !centerBodyRef\.current\?\.clientHeight/, 'const isAway = () => false') },
-  { id: 'away-heights-not-kept', group: 'keep', what: '整張都畫的換行表不記每一列多高:藏著時資料變了,照估計高算那一列在哪', file: DATA_TABLE, red: ['Q-keep-place-hidden'],
+  { id: 'away-heights-not-kept', group: 'keep', what: '整張都畫的換行表不記每一列多高:藏著時資料變了,照估計高算那一列在哪,打開的同時產品捲到的底也是估的、停捲後又被推走', file: DATA_TABLE, red: ['Q-keep-place-hidden', 'Q-keep-place-own-scroll'],
     apply: (src) => replaceOnce(src, /store\.heights\.set\(idOf\.get\(target\), blockSize\)/, 'void 0') },
   { id: 'away-zero-counts', group: 'keep', what: '補位置的那一筆還沒送到就藏起來,送到時讀到的 0 當成捲到最上面', file: DATA_TABLE, red: ['Q-keep-place-hidden'],
     apply: zeroCounts },
