@@ -890,6 +890,7 @@ export type {
 //   - hooks/use-overflow-items.ts:useOverlaidScrollEdges(subpath 仍有)
 //   - hooks/use-truncated.ts:clippedTextInside(subpath 仍有)
 //   - hooks/use-truncated.ts:isCut(subpath 仍有)
+//   - hooks/use-truncated.ts:observeShared(subpath 仍有)
 //   - hooks/use-truncated.ts:textOverflows(subpath 仍有)
 //   - hooks/use-truncated.ts:useFieldFocusTruncated(subpath 仍有)
 //   - hooks/use-truncated.ts:watchTruncateInside(subpath 仍有)

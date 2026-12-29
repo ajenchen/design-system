@@ -26,9 +26,10 @@ const sharedROCallbacks = new WeakMap<Element, RoCallback>()
 // 寫在函式外面:寫在 `observeShared` 裡面的話,它跟清理那一支共用同一份區域變數,會一直拿著第一個 `el` —— 頁面上第一張表關掉後整棵都收不回來
 const tellShared = (entries: ResizeObserverEntry[]) => entries.forEach((e) => sharedROCallbacks.get(e.target)?.())
 
+/** @internal 一格只記一個人:同一個元素不能有兩處同時看 */
 // 全 DS 共用單一 ResizeObserver,dispatch 到 per-element callback(2026-04-22 DataTable D3 perf audit
 // 成果:10 col × 100 row = 1 RO 而非 1000)。element 卸載時 cleanup,singleton RO 本身不 disconnect。
-function observeShared(el: Element, cb: RoCallback): () => void {
+export function observeShared(el: Element, cb: RoCallback): () => void {
   if (typeof ResizeObserver === 'undefined') return () => {} // 產品的單元測試沒有它:那裡沒有版面,不會被截
   const obs = (sharedRO ??= new ResizeObserver(tellShared))
   sharedROCallbacks.set(el, cb)

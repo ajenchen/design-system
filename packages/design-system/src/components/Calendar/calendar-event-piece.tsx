@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { CAT_EVENT, CAT_EVENT_OPEN, CAT_ACCENT, CAT_EVENT_NEUTRAL, type CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
-import { useTruncated } from '@/design-system/hooks/use-truncated'
+import { observeShared, useTruncated } from '@/design-system/hooks/use-truncated'
 import { calendarPieceWidth } from './calendar-geometry'
 import type { CalendarEventSegment, CalendarLayoutPiece } from './calendar-layout'
 import type { CalendarEvent } from './calendar-props'
@@ -215,30 +215,54 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
   )
 })
 
-const collapseSpaces = (text: string) => text.replace(/\s+/gu, ' ').trim()
+/** 比「寫過標題了沒」用:空白與大小寫不算(兩段字用外距隔開時,中間沒有空白字元) */
+const squash = (text: string) => text.replace(/\s+/gu, '').toLowerCase()
+
+/**
+ * 方塊上看得到的字。不用 innerText:它會照 CSS 換大小寫,隔著外距的兩段行內字中間沒有空白,藏著(display: none)時整個退回 textContent。
+ * 一段一段讀:沒有版面的、自己藏起來的(visibility)不算;跟前一段不相連的補一個空白。
+ */
+function visibleText(el: HTMLElement): string {
+  const range = document.createRange()
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  // 整個行事曆藏著時每一段都是 hidden,打開時沒有任何通知 → 跟外層比,不看是不是 hidden
+  const shown = getComputedStyle(el).visibility
+  let text = ''
+  let last: DOMRect | undefined
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text
+    range.selectNodeContents(node)
+    const box = range.getBoundingClientRect()
+    if (!box.width || getComputedStyle(node.parentElement!).visibility !== shown) continue
+    const joined = last && (Math.abs(box.left - last.right) < 1 || Math.abs(box.right - last.left) < 1) && box.top < last.bottom && last.top < box.bottom
+    text += (joined ? '' : ' ') + node.data
+    last = box
+  }
+  return text.replace(/\s+/gu, ' ').trim()
+}
 
 /**
  * 自訂方塊(renderEventTile)的外層:讀屏名稱裡標題那一段換成方塊上看得到的字(calendar.spec.md「A11y 預設」事件列那條【AI 推導】)。
  * 按鈕的 aria-label 會蓋掉裡面的字,產品多畫的編號、優先度不放進名稱就念不到、語音也叫不到
  *(WCAG 2.5.3 Label in Name,https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html)。
- * 方塊沒寫出完整標題(只有圖、只寫編號)時後面補上標題。用 innerText 不用 textContent:分開排的兩段字中間才有空白,藏起來的字也不算。
+ * 方塊沒寫出完整標題(只有圖、只寫編號)時後面補上標題。
  * 不用 aria-labelledby 接「內容 + 時間」:瀏覽器在兩段中間一定插一個空格,而且從 labels.event(產品可換掉的整句)拆不出時間那一段。
- * 內容自己更新(產品元件的 state)不經過這裡的 render,所以看 DOM 變動。
+ * 內容自己更新(產品元件的 state)不經過這裡的 render,所以看 DOM 變動;藏著時沒有版面、讀不到,先不動,打開時大小會變,那時再讀。
  */
 function CustomEventPieceShell({ nameOf, event, children, ...shell }: Omit<MonthEventPieceShellProps, 'name'> & { nameOf: (title: string) => string }) {
   const ref = React.useRef<HTMLElement>(null)
   const [text, setText] = React.useState('')
   useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const read = () => setText(collapseSpaces(el.innerText ?? ''))
+    const el = ref.current!
+    const read = () => { if (el.getClientRects().length) setText(visibleText(el)) }
     read()
     const observer = new MutationObserver(read)
-    observer.observe(el, { subtree: true, childList: true, characterData: true })
-    return () => observer.disconnect()
+    observer.observe(el, { subtree: true, childList: true, characterData: true, attributeFilter: ['class', 'style', 'hidden'] })
+    const stop = observeShared(el, read)
+    return () => { observer.disconnect(); stop() }
   }, [])
-  const title = collapseSpaces(event.title)
-  const label = !text ? event.title : text.includes(title) ? text : `${text} ${title}`
+  const { title } = event
+  const label = !text ? title : squash(text).includes(squash(title)) ? text : `${text} ${title}`
   return <MonthEventPieceShell ref={ref} {...shell} event={event} name={nameOf(label)}>{children}</MonthEventPieceShell>
 }
 
