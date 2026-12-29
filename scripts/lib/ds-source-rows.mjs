@@ -143,7 +143,11 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
       return results.filter((r) => !r.ok).map((r) => r.id)
     }
 
-    if (!mine.length && !withBase) throw new InstrumentError(`第 ${shard.k}/${shard.n} 片沒有分到任何突變(片數比突變多)—— 不得讀成通過`)
+    if (!mine.length && !withBase) {
+      if (!ahead?.[shard.k]) throw new InstrumentError(`第 ${shard.k}/${shard.n} 片沒有分到任何突變(片數比突變多)—— 不得讀成通過`)
+      console.log(`· ${name} 原始碼段:第 ${shard.k}/${shard.n} 片在這一段以外的事已經夠久,${mutants.length} 個突變都在別片`)
+      return 0
+    }
     if (!withBase) console.log(`· ${name} 原始碼段:分片 ${shard.k}/${shard.n},${mine.length} 個突變;現行原始碼那一趟與靜態覆蓋在第 0 片跑`)
     const pages = [first]
     while (pages.length < Math.min(lanes, Math.max(withBase ? here.length : 0, selftest ? mine.length : 0))) { const page = await openPage(); if (!page) break; pages.push(page) }

@@ -183,7 +183,7 @@ const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.
 const VERSION_DEPENDENT = process.argv.includes('--version-dependent')
 if (VERSION_DEPENDENT && (ONLY || process.argv.some((a) => a.startsWith('--shard=')))) { console.error('✗ --version-dependent 不與 --only / --shard 併用'); process.exit(2) }
 /**
- * `--shard=<k>/<n>`(selftest):只跑 MUTANTS 裡索引 % n === n − 1 − k 的那一片(除不盡多出來的落在後面幾片;第 0 片還要跑基準)。CI 把對照組拆成 n 片平行跑
+ * `--shard=<k>/<n>`(selftest):只跑分到第 k 片的突變(MUTANTS 見 bodyShards;OPEN_MUTANTS 照秒數,見 OPEN_SECS)。CI 把對照組拆成 n 片平行跑
  * (ci.yml verify-browser-nested-dismiss 的 matrix;同 escape-and-focus-contract-invariant.mjs):各片各自驗「每個突變剛好紅它的 expectRed」;
  * 覆蓋率改成靜態驗 —— 每一條契約列都必須出現在某個突變的 expectRed(只在第 0 片驗:同一份 MUTANTS,各片驗 = 重複)。
  * 基準 = 一趟完整判定,只在第 0 片跑(2026-11-26:每片都跑 = 同一趟判定一次 CI 跑 n 次);其他片的每個突變那一趟也量全部列、紅的列必須剛好等於 expectRed,所以現行原始碼哪一列退步,那幾片照樣紅,第 0 片的基準另印判定那一行。不給 = 一片跑全部(本機 `npm run test:overlay-nested-dismiss`、meta-test)。
@@ -2681,13 +2681,42 @@ const OPEN_MUTANTS = [
  * 這一段的瀏覽器把字一律畫成灰階平滑(2026-12-29)。`topMost` 拿「藏起別層前後兩張圖完全一樣」判誰在最上面,而字型設定開了子像素平滑的機器(CI 就是)上,
  * 底下是檢視器時確認框的標題帶彩邊,藏起檢視器就變灰階:1488 點不同、最多差 104,明明在最上面也判成被蓋住。關掉它,兩張的字才是同一種畫法;判準照舊一點都不能差。
  */
+const BODY_PASSES = 3, BODY_SECS = 300
+/**
+ * MUTANTS 每個都要把整張表走一趟,三條 lane 並行:一片放一個跟放三個一樣久。所以三趟放一片(基準在第 0 片、換依賴環境的多一趟乾淨基準都算),
+ * 從最後一片往前放;其餘的片不跑這一段,時間留給 OPEN_MUTANTS。2026-12-29 前照索引輪流分到每一片:十七格每格都付一整趟,加到二十四格最久那格也不會短。
+ * 回傳 `of`(突變 → 片號)、`secs`(各片這一段大約幾秒)。
+ */
+function bodyShards(n) {
+  const envs = new Set(MUTANTS.map((m) => m.env).filter(Boolean))
+  const used = Math.min(n, Math.ceil((MUTANTS.length + 1 + envs.size) / BODY_PASSES))
+  const slots = Array.from({ length: used }, (_, i) => ({ k: i ? n - i : 0, passes: i ? 0 : 1, envs: new Set() })), of = new Map()
+  const withOne = (slot, m) => slot.passes + 1 + Number(!!m.env && !slot.envs.has(m.env))
+  for (const m of [...MUTANTS].sort((a, b) => Number(!!b.env) - Number(!!a.env))) {
+    const slot = slots.reduce((best, one) => (withOne(one, m) < withOne(best, m) ? one : best))
+    slot.passes = withOne(slot, m)
+    if (m.env) slot.envs.add(m.env)
+    of.set(m, slot.k)
+  }
+  const secs = new Array(n).fill(0)
+  for (const { k, passes } of slots) secs[k] = BODY_SECS * Math.ceil(passes / BODY_PASSES)
+  return { of, secs }
+}
+const BODY = SELFTEST && SHARD ? bodyShards(SHARD.n) : null
+/** 一列大約幾秒(2026-12-29 本機量的,沒寫的當 1 秒);只給分片排時間用,不影響判定 */
+const OPEN_SECS = { 'O-mask-popover': 2, 'O-mask-back': 6, 'O-mask-back-sheet': 6, 'O-mask-back-coexist': 6, 'O-keep-trigger': 3, 'O-outside-對話框': 3, 'O-outside-側板': 3, 'O-outside-小面板': 2, 'O-outside-選單': 2, 'O-outside-檢視器': 3, 'O-outside-對話框-減少動態': 2, 'O-outside-側板-減少動態': 2, 'O-outside-選單-減少動態': 2, 'O-outside-檢視器-減少動態': 2, 'O-outside-press': 2, 'O-reopen': 4, 'O-stack-apart': 2, 'O-stack-nested': 2, 'O-stack-dim': 7, 'O-keep-given': 2, 'O-over-modal': 6, 'O-over-own': 2, 'O-over-load': 3, 'O-ask-open': 8, 'O-plain-open': 2, 'O-area-flips': 4, 'O-reopen-on-top': 31, 'O-load-order': 2, 'O-ask-frame': 3, 'O-stack-body': 3, 'O-keep-gone': 2, 'O-keep-page': 4, 'O-keep-own': 3, 'O-keep-inline': 2, 'O-keep-swap': 2, 'O-agent-close': 6, 'O-agent-close-modal': 6, 'O-dbl-dialog': 4, 'O-dbl-under': 4, 'O-dbl-sheet': 4, 'O-dbl-coexist': 4, 'O-dbl-beside': 4, 'O-dbl-dirty': 4, 'O-dbl-next': 2, 'O-late-layer': 2, 'O-late-control': 2, 'O-dirty-gone': 2 }
 const openLaunch = () => launchBrowserOrSkip({ args: ['--disable-lcd-text'] }, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' })
 // 這一段的突變比 CI 的片數少:只分在前幾片(第 0 片跑現行原始碼,其餘每片至少一個突變),多出來的片明講不跑,其他段照跑。
 // 夾錯了照樣會紅:分到空的那一片 runSourceRows 報儀器失效
 const OPEN_SHARD = SHARD && { k: SHARD.k, n: Math.min(SHARD.n, OPEN_MUTANTS.length + 1) }
 const OPEN_HERE = !OPEN_SHARD || OPEN_SHARD.k < OPEN_SHARD.n
 if (!OPEN_HERE) console.log(`· overlay-nested-dismiss 剛打開就按 Esc:分片 ${SHARD.k}/${SHARD.n} 不跑這一段(${OPEN_MUTANTS.length} 個突變只分在第 0–${OPEN_SHARD.n - 1} 片)`)
-if (!ONLY && !VERSION_DEPENDENT && OPEN_HERE && await runSourceRows({ name: 'overlay-nested-dismiss 剛打開就按 Esc', harness: OPEN_HARNESS, rows: OPEN_ROWS, mutants: OPEN_MUTANTS, selftest: SELFTEST, shard: OPEN_SHARD, launch: openLaunch })) process.exitCode = 1
+if (!ONLY && !VERSION_DEPENDENT && OPEN_HERE && await runSourceRows({ name: 'overlay-nested-dismiss 剛打開就按 Esc', harness: OPEN_HARNESS, rows: OPEN_ROWS, mutants: OPEN_MUTANTS, selftest: SELFTEST, shard: OPEN_SHARD, secs: OPEN_SECS, ahead: BODY?.secs, launch: openLaunch })) process.exitCode = 1
+
+if (BODY && !BODY.secs[SHARD.k]) {
+  console.log(`· overlay-nested-dismiss 點外關閉:分片 ${SHARD.k}/${SHARD.n} 不跑這一段(${MUTANTS.length} 個突變集中在 ${BODY.secs.filter(Boolean).length} 片)`)
+  process.exit(process.exitCode ?? 0)
+}
 
 let browser
 const laneBrowsers = []
@@ -2715,8 +2744,7 @@ try {
     if (!withBaseline) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟仍量全部列,紅的列必須剛好等於 expectRed`)
     const covered = new Set()
     const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : VERSION_DEPENDENT ? MUTANTS.filter((m) => m.versionDependent) : MUTANTS)
-      // 從最後一片往前分:除不盡多出來的突變落在後面幾片,不落在還要跑基準的第 0 片
-      .filter((m) => !SHARD || MUTANTS.indexOf(m) % SHARD.n === SHARD.n - 1 - SHARD.k)
+      .filter((m) => !BODY || BODY.of.get(m) === SHARD.k)
     if (!RUN.length) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
     if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
     // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)

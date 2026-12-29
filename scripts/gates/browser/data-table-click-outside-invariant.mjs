@@ -192,8 +192,16 @@ const SELFTEST = process.argv.includes('--selftest')
 const SHARD = shardFromArgs()
 const OWNER = !SHARD || SHARD.k === 1 % SHARD.n
 if (SELFTEST && SHARD && SHARD.n > 1 && SHARD.k === 0) { console.log(`· data-table-click-outside:分片 ${SHARD.k}/${SHARD.n} 不跑(基準在第 1 片,突變分在第 1 片以後)`); process.exit(0) }
-/** 第 i 個突變在哪一片:從第 2 片起輪到第 n−1 片,最後才輪到帶基準的第 1 片 */
-const shardOfMutant = (i, n) => (n === 1 ? 0 : n === 2 ? 1 : 1 + ((i + 1) % (n - 1)))
+/**
+ * 本體(MUTANTS)跑在第 1 到第幾片。每個突變都要把整張表走一趟,四條 lane 並行:一片放一個跟放四個一樣久,所以四趟(含基準)放一片,
+ * 其餘的片只跑原始碼段。2026-12-29 前每一片都分,格數再多每格也都付一整趟。
+ */
+const BODY_PASSES = 4, BODY_SECS = 145
+const bodyShardCount = (n) => Math.min(n - 1, Math.ceil((MUTANTS.length + 1) / BODY_PASSES))
+/** 第 i 個突變在哪一片:從第 2 片起輪,最後才輪到帶基準的第 1 片 */
+const shardOfMutant = (i, n) => (n === 1 ? 0 : 1 + ((i + 1) % bodyShardCount(n)))
+/** 這一片不跑本體(判定不在此列) */
+const noBody = () => SELFTEST && !!SHARD && SHARD.n > 1 && SHARD.k > bodyShardCount(SHARD.n)
 /** `--lanes=<n>`:基準與每個突變彼此獨立,分給幾個瀏覽器同時做(每條線一個瀏覽器;預設照核心數、最多 4)。這支幾乎都在等版面靜止;印的順序跟一件一件跑時相同。 */
 const LANES = lanesFromArgs()
 const SHOT_DIR = process.argv.find((a) => a.startsWith('--shot='))?.slice('--shot='.length)
@@ -1735,6 +1743,7 @@ try {
   })
   const rootLabel = SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT
   if (!SELFTEST && SHARD && SHARD.k > 0) console.log(`· 判定第 ${SHARD.k}/${SHARD.n} 片:本體在第 0 片`)
+  else if (noBody()) console.log(`· data-table-click-outside 本體:分片 ${SHARD.k}/${SHARD.n} 不跑(${MUTANTS.length} 個突變集中在第 1–${bodyShardCount(SHARD.n)} 片)`)
   else if (!SELFTEST) {
     const [result] = await runLanes({ items: [null], ...lanes, run: (_, { page }) => runVariant(page, `原始碼 = ${rootLabel}`, null) })
     report(result)
@@ -3955,12 +3964,12 @@ const AGAIN_MUTANTS = [
 const JUDGE_BODY = 212
 // 對照組的第 0 片在檔頭就結束了,所以對照組的原始碼段只分給第 1 … n−1 片
 const SOURCE_SHARD = SHARD && SHARD.n > 1 ? { k: SHARD.k - 1, n: SHARD.n - 1 } : null
-// 「再打開 / 轉場」這一組每個突變要量一分多鐘(2026-12-27 實測),照秒數分;第 1 片還有整支的基準,先算進去,不再分突變給它
+// 「再打開 / 轉場」這一組每個突變要量一分多鐘(2026-12-27 實測),照秒數分;跑本體的那幾片先把本體的時間算進去
 const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 15, 'H-again-wheel': 7, 'H-again-jump': 10, 'H-again-smooth': 12 }
 const ROW_SECS = {
   'G-click-after-overlay': 6, 'M-close-frees-each': 22, 'M-close-tells-left': 8, 'M-close-still-hidden': 13, 'M-close-late-tab': 6, 'M-close-at-load': 4, 'E-renewed-opener': 10, 'Q-hide-width-quiet': 7, 'Q-hide-dense-first': 25, 'Q-hide-swap-first': 8, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-end-bottom': 7, 'Q-root-scroll': 6, 'Q-root-esc': 2, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 41,
   'Q-keep-place': 40, 'Q-keep-place-cross': 46, 'Q-keep-place-hidden': 48, 'Q-keep-place-own-scroll': 46, 'Q-keep-place-filter': 4, 'Q-keep-place-rolling': 6, 'Q-keep-place-not': 4, 'W-paged-outside': 4,
   'K-pick-tab': 17, 'K-pick-tab-sheet': 23, 'E-locked-drops-draft-cell': 12, 'E-locked-drops-draft-sheet': 5, 'E-locked-drops-draft-over': 6, 'E-over-avatar': 6, 'E-column-gone': 12, 'E-gone-to-sheet': 12, 'B-edit-pinned': 10, 'B-edit-pinned-sheet': 13, 'B-edit-covered': 5, 'D-row-edges': 4, 'D-stops': 7, 'M-scroll-frees-rows': 10,
 }
-if (await runSourceRows({ name: 'data-table-hide-again', harness: AGAIN_HARNESS, rows: AGAIN_ROWS, mutants: AGAIN_MUTANTS, selftest: SELFTEST, lanes: 1, resolveFrom: REACT19_TEMPLATE, secs: AGAIN_SECS, ...(SELFTEST ? { shard: SOURCE_SHARD, ahead: [240] } : { shard: SHARD, ahead: [JUDGE_BODY] }) })) process.exitCode = 1
+if (await runSourceRows({ name: 'data-table-hide-again', harness: AGAIN_HARNESS, rows: AGAIN_ROWS, mutants: AGAIN_MUTANTS, selftest: SELFTEST, lanes: 1, resolveFrom: REACT19_TEMPLATE, secs: AGAIN_SECS, ...(SELFTEST ? { shard: SOURCE_SHARD, ahead: SOURCE_SHARD && Array.from({ length: SOURCE_SHARD.n }, (_, k) => (k < bodyShardCount(SHARD.n) ? BODY_SECS : 0)) } : { shard: SHARD, ahead: [JUDGE_BODY] }) })) process.exitCode = 1
 if (await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST, lanes: LANES, secs: ROW_SECS, ...(SELFTEST ? { shard: SOURCE_SHARD } : { shard: SHARD, ahead: [JUDGE_BODY, 44, 44] }) })) process.exitCode = 1
