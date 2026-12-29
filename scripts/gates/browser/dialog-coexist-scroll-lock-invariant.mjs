@@ -360,15 +360,17 @@ async function measure(page, origin, notFound, { disarm, fixture }) {
 
 /** 對照組一:並存捲動鎖不認常駐區開出來的浮層(BL-958 修前)→ 四種清單都紅 */
 const NO_SHARD = [['/components/Dialog/dialog.tsx', 'shards={[keptOverlayShard]}', 'shards={[]}']]
-/** 對照組三:准捲的名單在掛上時記一次、之後不再問 → 只紅「入口鈕換成的面板」 */
+/** 對照組三:准捲的保留節點在掛上時記一次、之後不再問(開出來的浮層照舊當下認)→ 只紅「入口鈕換成的面板」 */
 const STORED_KEEP = [
-  ['/lib/overlay-coexistence.ts', '    const recognize = (event: Event) => {\n', '    const given = mountedOf(keep)\n    const recognize = (event: Event) => {\n'],
-  ['/lib/overlay-coexistence.ts', '      const given = mountedOf(keep)\n      const kept', '      const kept'],
+  ['/lib/overlay-coexistence.ts', '  return React.useMemo(() => ({\n', '  const given = React.useMemo(() => (keep ? mountedOf(keep) : []), [self, keep])\n  return React.useMemo(() => ({\n'],
+  ['/lib/overlay-coexistence.ts', '(keep && keptBy(keep, self).find(', '(keep && keptBy(keep, self).filter((el) => given.includes(el) || !mountedOf(keep).includes(el)).find('],
 ]
-/** 對照組二:鎖拿到先認到的那個節點(捲動盒裡面的 listbox)、清單的 id 被蓋成空的 → 只紅 SEARCH_MENUS */
+/**
+ * 對照組二:認到開出來的浮層時,鎖拿到的是裡面 `aria-controls` 指著的那一個,不是整個浮層 → 只紅 SEARCH_MENUS:
+ * 有搜尋框的清單,`aria-controls` 指著捲動盒裡面的 listbox;沒有搜尋框的指著整個清單框,捲動盒在它裡面,照樣捲得動
+ */
 const INNER_SHARD = [
-  ['/lib/overlay-coexistence.ts', "kept?.closest('[data-radix-popper-content-wrapper]') ?? kept", 'kept'],
-  ['/components/SelectMenu/select-menu.tsx', '{...(contentId && { id: contentId })}', 'id={contentId}'],
+  ['/lib/overlay-coexistence.ts', '(keep && keptBy(keep, self).find((el) => window.event?.composedPath().includes(el))) ?? null', '((el) => (keep && el && !mountedOf(keep).includes(el) ? (window.event!.composedPath().find((node) => node instanceof Element && node.id && document.querySelector(`[aria-controls="${CSS.escape(node.id)}"]`)) as Element | undefined) : el))(keep && keptBy(keep, self).find((el) => window.event?.composedPath().includes(el))) ?? null'],
 ]
 const SEARCH_MENUS = ['常駐區欄位內搜尋的下拉', '常駐區按鈕開的清單']
 
@@ -447,7 +449,7 @@ if (isMain) {
       const iv = judge(inner)
       if (iv.instrument.length) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:對照組二沒量到 —— ${iv.instrument.join(';')}`); process.exit(1) }
       if (iv.failures.length !== SEARCH_MENUS.length || !SEARCH_MENUS.every((name) => iv.failures.some((f) => f.includes(`${name}沒有捲動`)))) {
-        console.error(`❌ dialog-coexist-scroll-lock selftest FAIL:鎖只拿到捲動盒裡面的 listbox、清單沒有自己的 id 時,應該剛好紅在 ${SEARCH_MENUS.join('、')},實得 ${JSON.stringify(iv.failures)}`)
+        console.error(`❌ dialog-coexist-scroll-lock selftest FAIL:鎖只拿到捲動盒裡面的 listbox 時,應該剛好紅在 ${SEARCH_MENUS.join('、')},實得 ${JSON.stringify(iv.failures)}`)
         process.exit(1)
       }
       const stored = await withBrowser((page, origin, notFound, fixture) => measure(page, origin, notFound, { disarm: false, fixture }), STORED_KEEP)
