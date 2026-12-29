@@ -144,15 +144,15 @@ type TooltipLayer = {
   contentSide: React.ComponentProps<typeof TooltipPrimitive.Content>["side"] | null
   trigger: React.MutableRefObject<HTMLElement | null> | null
   /** 產品自己控制、現在關著 */
-  heldClosed: boolean
+  heldClosed?: boolean
   /** 照排了、等著看這個外層開不開的截斷提示;外層開了就收掉 */
   waiting: Set<TooltipLayer>
   /** 取消排著的開啟、收掉開著的 */
   dismiss: () => void
   /** 外層要求打開時送的 `tooltip.open` 正要關掉自己,等外層回報是不是它送的(見 handleOpenChange) */
-  closing: boolean
+  closing?: boolean
   /** 取消排著的開啟(Radix 的計時器;TooltipTrigger 給) */
-  cancelPending: (() => void) | null
+  cancelPending?: () => void
 }
 /** 自己這一組(Root 給 Trigger / Content);不在 Tooltip 裡 = 空的 */
 type TooltipGroup = {
@@ -232,7 +232,7 @@ const Tooltip = ({
   const outer = React.useContext(OuterTooltipContext)
   const [layer] = React.useState<TooltipLayer>(() => ({
     outer, yields: suppressed, suppressed, contentSide: null, trigger: null,
-    heldClosed: false, waiting: new Set(), closing: false, dismiss: () => { layer.cancelPending?.(); setInternalOpen(false) }, cancelPending: null,
+    waiting: new Set(), dismiss: () => { layer.cancelPending?.(); setInternalOpen(false) },
   }))
   layer.outer = outer
   layer.suppressed = suppressed

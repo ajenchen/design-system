@@ -103,14 +103,13 @@ type ComboboxOverflowShape = 'circle' | 'tag'
 function ComboboxTagStack({
   value, options, tagSize = 'md', wrap = false, alone = false, refit, mode, tagRenderer, renderHiddenTag,
 }: {
-  value?: string[] | null; options?: ComboboxOption[]; tagSize?: 'sm' | 'md' | 'lg'
+  /** 至少一個:沒有值時畫什麼由呼叫端決定 */
+  value: string[]; options?: ComboboxOption[]; tagSize?: 'sm' | 'md' | 'lg'
   wrap?: boolean; refit?: string; mode: FieldMode
   /** 檢視、沒有欄位外框:外面再包一層給墊片放(lib/hug-room.ts `partsOf`)。表格格子的寬 = 欄寬,不必 */
   alone?: boolean
 } & Pick<ComboboxProps, 'tagRenderer' | 'renderHiddenTag'>) {
   const disabled = mode === 'disabled'
-  const emptyDisplay = useFieldEmptyDisplay()
-  if (!value || value.length === 0) return <span className={fieldEmptyColorClass(disabled ? 'disabled' : 'view')}>{emptyDisplay}</span>
   const items = value.map(v => ({ value: v, label: options?.find(o => o.value === v)?.label ?? v }))
   const disabledClass = disabled ? FIELD_DISABLED_TAG_CLASS : undefined
 
@@ -381,10 +380,10 @@ const getIconSize = (size: string) => ICON_SIZE[size as 'sm' | 'md' | 'lg']
 // ── Shared readonly/disabled/view render ─────────────────────────────────
 
 function ReadonlyMultiSelect({
-  mode, variant: variantProp, width, size, options, value, wrap, className, showDisplayEndIcon = false,
-  unrestricted = false, unrestrictedLabel, unrestrictedValue = '__unrestricted__',
+  mode: resolvedMode, variant, width, size: sz, options, value, wrap, className, showDisplayEndIcon,
+  unrestricted, unrestrictedLabel, unrestrictedValue,
   ariaLabel, labelledBy, id, aria, tagRenderer, renderHiddenTag, whenDisabled,
-}: Pick<ComboboxProps, 'mode' | 'width' | 'size' | 'options' | 'value' | 'wrap' | 'className' | 'showDisplayEndIcon' | 'unrestricted' | 'unrestrictedValue' | 'tagRenderer' | 'renderHiddenTag'> & {
+}: Required<Pick<ComboboxProps, 'mode' | 'size' | 'value'>> & Pick<ComboboxProps, 'width' | 'options' | 'wrap' | 'className' | 'showDisplayEndIcon' | 'unrestricted' | 'unrestrictedValue' | 'tagRenderer' | 'renderHiddenTag'> & {
   /** 「不限」的字:唯一呼叫端 CustomCombobox 已解析好(prop → I18nProvider `combobox.unrestrictedLabel` → 預設)才傳進來 */
   unrestrictedLabel: string
   /** @internal 2026-07-14 API 策展 E:內部 render helper 吃 FieldVariantInternal(naked 由 cell-registry 通道傳入)*/
@@ -400,18 +399,22 @@ function ReadonlyMultiSelect({
   /** 唯讀外殼念的說明、錯誤、必填(CustomCombobox 算好) */
   aria?: ReadonlyFieldAria
 }) {
-  const resolvedMode = mode ?? 'readonly'
   // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段);view / disabled 只帶 id
   const readonlyStop = readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel, labelledBy, id, aria })
   const emptyDisplay = useFieldEmptyDisplay()
-  const variant = variantProp ?? 'default'
-  const sz = size ?? 'md'
-  const iconSize = sz === 'lg' ? 20 : 16
+  const iconSize = getIconSize(sz)
   const tagHeight = TAG_HEIGHT_PX[sz]
   // 只選了「不限」時不渲 Tag —— 走**一般已填值**那條純文字路徑(2026-09-18 user 拍板)。
   // 互斥保證它只會單獨存在,所以判斷就是「陣列裡只有它」。
-  const isUnrestrictedOnly = unrestricted && (value?.length ?? 0) === 1 && value?.[0] === unrestrictedValue
-  const hasTags = (value?.length ?? 0) > 0 && !isUnrestrictedOnly
+  const isUnrestrictedOnly = unrestricted && value.length === 1 && value[0] === unrestrictedValue
+  const hasTags = value.length > 0 && !isUnrestrictedOnly
+
+  // 尾端箭頭:wrap 時鎖第一行 tag 中線,跟 edit 同一招(field-controls.spec.md「多行(Combobox tag wrap)垂直對齊」)
+  const suffix = (
+    <ItemSuffix className={cn('pointer-events-none', wrap && hasTags && 'self-start')} style={wrap && hasTags ? { height: tagHeight } : undefined}>
+      <ChevronDown size={iconSize} className={cn('shrink-0', resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted')} aria-hidden />
+    </ItemSuffix>
+  )
 
   // mode='view'(Phase B2 2026-05-05):純內容輸出 — tag stack 不包 Field wrapper / 不 reserve 高度。
   //   對齊原 ComboboxDisplay sub-component(retired)。
@@ -446,10 +449,7 @@ function ReadonlyMultiSelect({
             ? <TruncatedText className={cn('flex-1', fieldDisplayTextClass(sz))}>{unrestrictedLabel}</TruncatedText>
             : <span className={cn('flex-1 min-w-0', fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span>
         )}
-        {/* wrap 時 chevron 鎖第一行 tag 中線,跟 readonly(:628)/ edit 同一招(field-controls.spec.md「多行(Combobox tag wrap)垂直對齊」) */}
-        <ItemSuffix className={cn('pointer-events-none', wrap && hasTags && 'self-start')} style={wrap && hasTags ? { height: tagHeight } : undefined}>
-          <ChevronDown size={iconSize} className="shrink-0 text-fg-muted" aria-hidden />
-        </ItemSuffix>
+        {suffix}
       </div>
     )
   }
@@ -480,11 +480,7 @@ function ReadonlyMultiSelect({
         plainText ?? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
       )}
       {/* 2026-06-26 類型身份 indicator:edit 顯示 / readonly 不顯示(純值、不可開下拉) / disabled 保留(fg-disabled,對齊原生 <select disabled>);naked cell 依 showDisplayEndIcon */}
-      {(variant === 'naked' ? !!showDisplayEndIcon : resolvedMode === 'disabled') && (
-        <ItemSuffix className={cn('pointer-events-none', wrap && hasTags && 'self-start')} style={wrap && hasTags ? { height: tagHeight } : undefined}>
-          <ChevronDown size={iconSize} className={cn('shrink-0', resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted')} aria-hidden />
-        </ItemSuffix>
-      )}
+      {(variant === 'naked' ? !!showDisplayEndIcon : resolvedMode === 'disabled') && suffix}
     </div>
   )
   if (!hasTags && isUnrestrictedOnly) return <TruncatedText className={fieldDisplayTextClass(sz)} host={frame}>{unrestrictedLabel}</TruncatedText>
@@ -607,10 +603,9 @@ function CustomCombobox({
   // Select 觸發欄位同一支)。掛兩處、同一支:觸發欄位,與 +N 浮出清單(它在另一個 portal,觸發欄位的 DOM 包含判斷看不到它)。
   // 修前:浮層開著、打了關鍵字,按 Tag × → 焦點被搬到那顆 ×(Chrome 按鈕在 mousedown 就拿到焦點),之後打的字全部丟掉;
   // 按 +N 浮出清單裡的 × → 浮層內搜尋時焦點落到觸發區、PeoplePicker 落到 body(實測)。
-  const keepSearchFocus = (e: React.MouseEvent<HTMLElement>) => {
-    const holder = !searchable ? null : inlineSearch ? inputRef.current : document.getElementById(listboxId)?.querySelector('[cmdk-input]')
-    keepFieldFocusOnPointerPress(e, holder)
-  }
+  const keepSearchFocus = (e: React.MouseEvent<HTMLElement>) => keepFieldFocusOnPointerPress(e, searchable ? searchBox() : null)
+  // 搜尋框:欄位內(恆在)/ 浮層內(打開之後才在)—— 欄位本身收到打字時把焦點交給它(K3)
+  const searchBox = () => (inlineSearch ? inputRef.current : document.getElementById(listboxId)?.querySelector<HTMLInputElement>('[cmdk-input]'))
 
   // 關閉時清搜尋:由 SelectMenu 做(下方受控 `search` + `onSearchChange = setSearch`;全 DS 一份,select-menu.tsx「浮層關閉 → 清空」)
 
@@ -685,8 +680,6 @@ function CustomCombobox({
   const tagState: ComboboxTagRenderState = { searchActive: inlineSearch && open, mode: resolvedMode }
   // 欄位內搜尋框閒著(換行 × 已有 Tag × 還沒打字;讓位留寬那兩種不算):不參與換列 —— 見下方搜尋框那一格的註解
   const searchCellIdle = wrap && hasTags && !search && !(tagState.searchActive && yieldedTagText)
-  // 搜尋框:欄位內(恆在)/ 浮層內(打開之後才在)—— 欄位本身收到打字時把焦點交給它(K3)
-  const searchBox = () => (inlineSearch ? inputRef.current : document.getElementById(listboxId)?.querySelector<HTMLInputElement>('[cmdk-input]'))
 
   // 值處理中的轉圈(Field 家族 loading,2026-09-09 user 拍板收窄):觸發點右側、箭頭左邊(順序:清除 → 轉圈 → 箭頭),
   // 跟 Input 的 endAction 槽同義 —— 與選單開關、選項多寡無關;選項載入的指示在選單內(optionsLoading → SelectMenu)
@@ -785,13 +778,10 @@ function CustomCombobox({
           onChange?.(next)
           return
         }
-        if (e.key === 'Enter' || e.key === ' ') {
-          // 2026-06-11 P0 a11y(R2,同 select.tsx 修):Combobox 恆 searchable → 原 `!searchable`
-          // guard 使 Enter/Space 永遠開不了(僅 ArrowDown 可)。正確 guard = !open。
-          if (!open) { e.preventDefault(); setOpen(true) }
-        }
-        if (isOpenKey(e) && !open) { e.preventDefault(); setOpen(true) }
-        if (e.key === 'Escape' && !e.defaultPrevented) setOpen(false) // 已被上層浮層(停用選項的原因 Tooltip)用掉的那一下不關選單(同 select.tsx,BL-003)
+        // 2026-06-11 P0 a11y(R2,同 select.tsx 修):Combobox 恆 searchable → 原 `!searchable`
+        // guard 使 Enter/Space 永遠開不了(僅 ArrowDown 可)。正確 guard = !open。
+        if ((e.key === 'Enter' || e.key === ' ' || isOpenKey(e)) && !open) { e.preventDefault(); setOpen(true) }
+        if (e.key === 'Escape') setOpen(false) // 已被上層浮層(停用選項的原因 Tooltip)用掉的那一下不關選單(同 select.tsx,BL-003):這支最上面 `defaultPrevented` 就停了
       }}>
       {/* 2026-05-18 #6A Round 1 Step 2/4(per user 拍板決策 6 選 a + codex M31 Step 5 verdict 引的是當時 combobox.tsx 第 648 行):
           CustomCombobox edit non-wrap tagArea 對齊當時 view + readonly + native edit 已 ship 的 overflow-hidden fix(M10 當時四條一起對齊)。
@@ -926,9 +916,9 @@ function CustomCombobox({
             {/* × 與「焦點交接 → 清」是 Field 家族共用的一份(../Field/field-clear-button.tsx,2026-11-21 LINK-CLEAR 收成一份)。
                 按鈕隨清空卸載:焦點在它身上(鍵盤按下 / Chrome 滑鼠按下)先交給 owner(欄位內搜尋框,沒有就是觸發欄位),不掉到 body。 */}
             <FieldClearButton
-              size={size ?? 'md'}
+              size={size}
               label={t('combobox', 'clearAll', '清除全部')}
-              focusOwner={() => inputRef.current ?? tagAreaRef.current?.closest<HTMLElement>('[role="combobox"]')}
+              focusOwner={removalFallback}
               // 一鍵清空連打到一半的關鍵字一起清(兩種搜尋框位置同一條;select-menu.spec.md「搜尋關鍵字何時保留、何時清空」一鍵清空列)。
               // 多選:清完清單不關(2026-12-09 dptype;規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
               onClear={() => {

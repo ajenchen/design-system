@@ -423,7 +423,6 @@ const createSelectMenu = (Item: typeof CommandItem) => named('SelectMenu', React
   // 不再各自 reimplement → 防 ordering policy drift。
   const canSelectAll = showSelectAll && multiple && !isRemote && selectableOptions.length > 0 && !search
   const handleSelectAll = React.useCallback(() => {
-    if (!multiple) return
     if (allState === true) {
       // 取消全選只拿掉全選勾得到的那些:停用而已選的留著(select-menu.spec.md「架構」;DataTable 表頭同一個做法)
       const locked = new Set(visibleOptions.filter((o) => o.disabled).map((o) => o.value))
@@ -441,7 +440,7 @@ const createSelectMenu = (Item: typeof CommandItem) => named('SelectMenu', React
       onValueChange?.(applySelectAll(existing, selectableOptions.map((o) => o.value)))
     }
     clearAfterPick()
-  }, [multiple, allState, visibleOptions, selectableOptions, selectedValues, onValueChange, unrestricted, unrestrictedValue, clearAfterPick])
+  }, [allState, visibleOptions, selectableOptions, selectedValues, onValueChange, unrestricted, unrestrictedValue, clearAfterPick])
 
   // ── Creatable ──
   const showCreate = React.useMemo(() => {
