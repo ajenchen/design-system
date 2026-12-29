@@ -71003,20 +71003,22 @@
       "kind": "engineering",
       "status": "open",
       "valueGate": "recordOnly",
-      "title": "安裝時驗簽章有沒有經過代理的那支檢查,跑的還是舊指令,也沒量到「少了發布證明再問一次」那條連線",
+      "title": "安裝時驗簽章有沒有經過代理的那支檢查:參數跟安裝鏈對不上、少量一條連線,都已補上",
       "rootCause": "proxy-route-probe-lags-install-chain",
       "goalLink": {
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.169。使用者 2026-12-29T17:37:09Z 在檢視頁看過這一件的說明,對「前三件排到下一版做，後六件照我的判斷先放，可以嗎？」回「可以」,這是前三件之一。檢查不會因此紅,是少量到;它要守的「驗簽章走代理」照樣有效,因為走不走代理由環境變數決定,跟多的兩個參數無關(這一點是推的,沒有做對照)",
-      "suggestion": "探針的參數改成跟安裝鏈讀同一份,不要自己再寫一次;另外加一格:代理主機上只少發布證明時,第二次詢問也經過代理。那條連線走設計系統自己的 registry 讀取,不經 npm,要另外記連線",
+      "orderReason": "排 0.1.0-beta.168(只記)。這一版已修好,紀錄先留著,開下一版的第一步改排。使用者 2026-12-29T17:37:09Z 原本同意排下一版做;後來這一版先修別件再發,這一件做完就一起收。檢查原本就不會因此紅,是少量到",
+      "suggestion": "不用再改;下一版只收這筆紀錄",
       "evidence": [
-        "檢查:scripts/gates/static/proxy-route-parity-probe.mjs 的 npmArgs 仍是 audit signatures;安裝鏈是 audit signatures --json --include-attestations(scripts/tests/test-setup-governance.mjs 釘住這一串)",
+        "改之前:scripts/gates/static/proxy-route-parity-probe.mjs 自己寫了一次參數(audit signatures),安裝鏈是 audit signatures --json --include-attestations。a3bcf397f 起改讀安裝鏈的 governanceDependencyNpmSteps(),不再另寫",
         "「換一種網址再問一次」住 scripts/lib/governance-dependency-bootstrap.mjs,探針只用同檔的隔離環境、清環境變數與 registry 網址,沒有走到",
         "查過同族:BL-1294(少了發布證明會放過)、BL-1394、BL-1409 都已做完,講的是別件;未結的沒有同一個根因",
         "重開條件:下一次改安裝鏈的簽章檢查時一起做",
-        "2026-12-29T17:37:09Z 使用者在檢視頁回「可以」(轉述,整則),題目是「前三件排到下一版做，後六件照我的判斷先放，可以嗎？」;頁上寫了這一件是什麼、會怎樣、為什麼沒收"
+        "2026-12-29T17:37:09Z 使用者在檢視頁回「可以」(轉述,整則),題目是「前三件排到下一版做，後六件照我的判斷先放，可以嗎？」;頁上寫了這一件是什麼、會怎樣、為什麼沒收",
+        "a3bcf397f 補上「少了發布證明再問一次」那條連線:--selftest 走安裝鏈自己的簽章檢查,本機代理要收到連 registry.npmjs.org 的請求。弄壞兩種都紅:再問的那一次不收代理設定、安裝鏈沒把環境傳給它。只證明有經過代理去問,代理放行後讀回證明那一段沒有量",
+        "複查:沒參與的人,2026-12-29T17:54Z,必修 0;兩種弄壞各自重做都紅,判定表一字未動。沒跑靜態檢查其餘步驟與瀏覽器各格"
       ],
       "verifiedAt": "c31c1d5e1"
     },
