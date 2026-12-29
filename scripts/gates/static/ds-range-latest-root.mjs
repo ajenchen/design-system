@@ -161,6 +161,8 @@ export const NOT_IN_LANE = {
   'test-line-anchor-utilities.mjs': 'node 端靜態渲染,只看 DS 自己合出來的 style(textarea.tsx 換底色時收掉底圖),不經任何依賴的版本相依行為;不認 --root',
   // 2026-12-28(BL-905)
   'data-table-scrollbar-follows.mjs': '量的是 DS 自己的捲軸把手與墊底骨架有沒有交給瀏覽器的捲動時間軸(lib/scrollbar-film.tsx),跟著走的是瀏覽器,不經任何第三方依賴的版本行為;不認 --root',
+  // 2026-12-29(BL-1493)
+  'test-gate-selftest-meta.mjs': '只借 onlyNotRunning 這個純函式驗紅字怎麼寫;不打包原始碼、不開瀏覽器,不經任何依賴的版本行為,也不認 --root',
   // 2026-12-28(BL-1472)
   'test-repo-scratch.mjs': '量的是 bundleDsHarness 自己:指定的地方沒裝那個大版號時講不講得清楚;套件是現做的假包,不經任何依賴的版本行為,也不認 --root',
 }
