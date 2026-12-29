@@ -147,6 +147,7 @@ import {
   EXPECTED_CHANGE_CAP_MS,
   InstrumentError,
   POINTERDOWN_OUTSIDE_ENV,
+  REACT19_STRICT,
   REPO_ROOT,
   WAIT_CAP_MS,
   bundleDsHarness,
@@ -2167,7 +2168,8 @@ const OPEN_ROWS = [
         }
         got.push([name, `${layer}${top}${after}`])
       }
-      const want = ['確認在最上面,答完剩 1 層、AI 助理能用、掛 1 次', '確認在最上面,答完剩 1 層、AI 助理能用', '確認在最上面,答完剩 1 層、AI 助理能用', '編輯任務在最上面', '確認在最上面,答完剩 2 層、AI 助理不能用、掛 1 次', '確認在最上面,答完剩 2 層、AI 助理不能用']
+      const once = REACT19_STRICT ? 2 : 1 // 使用端開發模式(--react19-strict)掛上時 effect 清掉再跑一次,掛一次就數到兩次;真的多掛一次會數到 4 次,照樣紅
+      const want = [`確認在最上面,答完剩 1 層、AI 助理能用、掛 ${once} 次`, '確認在最上面,答完剩 1 層、AI 助理能用', '確認在最上面,答完剩 1 層、AI 助理能用', '編輯任務在最上面', `確認在最上面,答完剩 2 層、AI 助理不能用、掛 ${once} 次`, '確認在最上面,答完剩 2 層、AI 助理不能用']
       return [got.every(([, one], i) => one === want[i]), got.map((r) => r.join(':')).join(';')]
     } },
   { id: 'O-plain-open', group: 'mask', show: 'plain-open', motion: 'no-preference', what: '沒有常駐區的一般對話框照舊:沒傳 open、由觸發鈕打開的,通知關掉時它已經關上;open 傳 null 就關上',
@@ -2487,7 +2489,8 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /!pressedIn\(el\) && (?=el\?\.contains)/, '') },
   { id: 'mask-coexist-inert', group: 'mask', what: '並存對話框自己的遮罩也被停用,按下去穿過它打到頁面(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-mask-coexist', 'O-mask-coexist-outer', 'O-stack-apart', 'O-stack-nested', 'O-stack-body'],
     apply: (src) => replaceOnce(src, /, later = layers\.slice\(([^\n]*?)\)\n/, ', later = layers.slice(($1) + 1)\n') },
-  { id: 'mask-coexist-beside', group: 'mask', what: '並存的遮罩只找旁邊那一個,分兩段時外段旁邊不是對話框', file: 'lib/press-run.ts', red: ['O-mask-coexist-outer'],
+  // AI 面板的遮罩也被當成旁邊那個對話框的 → 先被接走、面板自己不處理,焦點沒到外框
+  { id: 'mask-coexist-beside', group: 'mask', what: '並存的遮罩只找旁邊那一個,分兩段時外段旁邊不是對話框', file: 'lib/press-run.ts', red: ['O-mask-coexist-outer', 'O-mask-agent-over'],
     apply: (src) => replaceOnce(src, /(target\.closest\?\.\('\[data-coexistence-mask\]'\)) && document\.querySelector\([^\n]*\)/, '$1?.nextElementSibling') },
   { id: 'stack-below-bright', group: 'mask', what: '下面那個本體不自己變暗:遮罩在它下面一層,亮著卻按不到(修前)', file: 'styles/base.css', red: ['O-stack-dim'],
     css: '[data-coexistence-covered]::after { content: none !important }' },
@@ -2519,7 +2522,8 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /openAfter\(MODAL_MASK\) \? 2 : /, '') },
   { id: 'over-modal-early', group: 'mask', what: '同一下關掉的一般對話框也算還在底下:並存的那一個變成一般對話框,AI 助理按不到', file: 'lib/overlay-coexistence.ts', red: ['O-over-swap', 'O-load-order'],
     apply: (src) => replaceOnce(src, /\n  useLayoutEffect\(\(\) => \{ if \(fresh && over\)[^\n]*/, '') },
-  { id: 'ask-under-late', group: 'mask', what: '並存的那一個晚一次提交才開:同一下打開、並排寫在後面的確認框先掛上,反而被它蓋住', file: 'components/Dialog/dialog.tsx', red: ['O-ask-open'],
+  // 晚一次提交 → 所有「同一下打開兩層」的都反過來:一起再打開的、確認框掛在外框上的
+  { id: 'ask-under-late', group: 'mask', what: '並存的那一個晚一次提交才開:同一下打開、並排寫在後面的確認框先掛上,反而被它蓋住', file: 'components/Dialog/dialog.tsx', red: ['O-ask-open', 'O-reopen-on-top', 'O-ask-frame'],
     apply: (src) => replaceOnce(replaceOnce(src, /  const seen = useCoexistOpen\(open, persistentElements\)/, '  const [late, setLate] = React.useState(false); React.useLayoutEffect(() => setLate(open), [open])\n$&'), /open=\{open\} onOpenChange=\{setOpen\}/, 'open={open && (late || !persistentElements)} onOpenChange={setOpen}') },
   { id: 'area-gives-back', group: 'mask', what: '並存區域不見就把開關交還給 Radix:它手上是舊的那一份,觸發鈕第一下打不開、關掉後自己跳出來', file: 'components/Dialog/dialog.tsx', red: ['O-area-flips', 'O-plain-open'],
     apply: (src) => replaceOnce(src, /open=\{open\} onOpenChange=\{setOpen\}/, 'open={persistentElements || seen.keep ? open : openProp} defaultOpen={defaultOpen} onOpenChange={setOpen}') },
@@ -2539,15 +2543,19 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /seen\.over === 2 \|\| \(modalProp \?\? true\)/, 'modalProp ?? true') },
   { id: 'over-load-late', group: 'mask', what: '只看打開的那一刻:一進頁面就兩層都開著時,底下那個還沒掛上,上面那個照並存開、被蓋住(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-over-own', 'O-over-load', 'O-ask-open', 'O-load-order'],
     apply: (src) => replaceOnce(src, /if \(under\) see\([^\n]*/, 'void under') },
-  { id: 'ask-counts-below', group: 'mask', what: '頁面上有的對話框都算底下,不管誰先掛上:打開的同一下跳出來的確認框也算,並存的那一個變成一般對話框、蓋在確認框上面(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-ask-open', 'O-ask-frame'],
+  // 同一下打開的都算底下 → 一起再打開的兩層也反過來
+  { id: 'ask-counts-below', group: 'mask', what: '頁面上有的對話框都算底下,不管誰先掛上:打開的同一下跳出來的確認框也算,並存的那一個變成一般對話框、蓋在確認框上面(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-ask-open', 'O-ask-frame', 'O-reopen-on-top'],
     apply: (src) => replaceOnce(src, /(?<=const openAfter = \(mask: string\) => )mountedLayers\(\)/, '[...document.querySelectorAll(\'[role$="dialog"]\')]') },
   { id: 'ask-mask-inert', group: 'mask', what: '同一下跳出來的確認框,前面那片遮罩沒有一起留著:按 AI 助理會穿過去(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-ask-open'],
     apply: (src) => replaceOnce(src, /!later\.includes\(el\)/, '!later.includes(el) || el.hasAttribute(MODAL_MASK_ATTR)') },
-  { id: 'viewer-mask-early', group: 'mask', what: '檢視器的並存遮罩自己一個傳送門、比本體早一輪掛上:並排寫在前面的確認框反而後登記,檢視器被它蓋住(修前)', file: 'components/FileViewer/file-viewer.tsx', red: ['O-ask-open'],
+  // 遮罩不跟本體同一個傳送門 → 「遮罩緊排在本體前面」那一列也紅
+  { id: 'viewer-mask-early', group: 'mask', what: '檢視器的並存遮罩自己一個傳送門、比本體早一輪掛上:並排寫在前面的確認框反而後登記,檢視器被它蓋住(修前)', file: 'components/FileViewer/file-viewer.tsx', red: ['O-ask-open', 'O-reopen-on-top'],
     apply: (src) => replaceOnce(replaceOnce(src, /<CoexistenceMask ref=\{look\}[^\n]*\/>/, '<i hidden />'), /<ViewerPortal key=\{turn\} container=\{portalContainer \?\? undefined\}>/, '{persistentElements ? <ViewerPortal container={portalContainer ?? undefined}><CoexistenceMask ref={look} keep={persistentElements} maskContainer={maskContainer} data-theme="dark" /></ViewerPortal> : null}\n$&') },
-  { id: 'stack-load-off', group: 'mask', what: '第一次停用時不管先後:一進頁面就疊著的兩個並存對話框互相停用,兩個都不能用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-over-load', 'O-ask-open', 'O-ask-frame'],
+  // 同一下打開的兩層互相停用 → 收到一半一起再打開的那幾格,上面那層也按不到
+  { id: 'stack-load-off', group: 'mask', what: '第一次停用時不管先後:一進頁面就疊著的兩個並存對話框互相停用,兩個都不能用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-over-load', 'O-ask-open', 'O-ask-frame', 'O-reopen-on-top'],
     apply: (src) => replaceOnce(src, /around\.filter\(\(el\) => !later\.includes\(el\)\)/, 'around.filter((el) => el !== later[0])') },
-  { id: 'stack-body-inside', group: 'mask', what: '底下那個掛在 body 時,上面那個照樣放進頁面裡的容器:被蓋住、停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-stack-body'],
+  // 上面那個跑進容器 → 掛在 body 的那個反而在它上面,當然不變暗
+  { id: 'stack-body-inside', group: 'mask', what: '底下那個掛在 body 時,上面那個照樣放進頁面裡的容器:被蓋住、停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-stack-body', 'O-stack-dim'],
     apply: (src) => replaceOnce(src, /openAfter\(`body > \$\{COEXIST_MASK\}`\) \? 1 : 0/, '0') },
   { id: 'keep-gone-remount', group: 'mask', what: '保留區中途變成沒傳就換成一般對話框:內容整個重掛,打到一半的字不見(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-gone'],
     apply: (src) => replaceOnce(src, /keep \?\? NOTHING/, 'keep') },
