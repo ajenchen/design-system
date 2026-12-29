@@ -94,13 +94,13 @@ export const Range: Story = {
   },
 }
 
-// 專案側欄的截止日:常駐的月曆,今天以前不能選(disabled)
+// 日期選擇器打開後的那張月曆,今天以前不能選(disabled)。產品用 DatePicker,不直接放 DateGrid(date-grid.spec.md「定位」)
 export const Inline: Story = {
-  name: '行內 — 專案截止日',
+  name: '不能選的日子 — 專案截止日',
   render: () => {
     const [deadline, setDeadline] = useState<Date | undefined>(storyDate(20))
     return (
-      <Card title="專案截止日" desc="月曆常駐在專案側欄，不用點開。今天以前的日期不能選。">
+      <Card title="專案截止日" desc="這是日期選擇器打開後的月曆，今天以前的日期不能選。">
         <DateGrid
           mode="single"
           selected={deadline}
