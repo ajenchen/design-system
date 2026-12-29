@@ -201,7 +201,7 @@ export const Loading: Story = {
 // ── Interactive State Pilot(視覺稽核用)─────────────────────────────
 // play() 只建立 focus / tooltip 等非 pointer 狀態；CSS :hover 一律由
 // visual-audit 的真實 Playwright pointer 建立，避免 synthetic hover 假綠。
-// 詳見 .claude/skills/visual-audit/SKILL.md 的「Layer A interactive state coverage」。
+// 詳見 ds-canonical/skills/visual-audit/references/audit-architecture.md「Layer A interactive state coverage canonical」。
 
 export const DismissHoverState: Story = {
   name: '關閉按鈕懸停狀態',

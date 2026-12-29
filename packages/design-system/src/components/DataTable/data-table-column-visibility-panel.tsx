@@ -354,7 +354,7 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
           給私有 VisibilityRow 的 ItemPrefix;改用 SortableListItem 後前綴不經 ItemPrefix,不再需要)。 */}
       {/* 清單外框標 data-layout-region="unbounded"(自帶上下內距的清單,layoutSpace.spec.md 規則 4 表第 3 列):2026-11-27 起後面接 footer 的一般元素
           收尾 = 48,這一塊是清單、不是一般元素,底照舊 0。依據是規格:layoutSpace.spec.md 規則 4 表 unbounded 列「0(list 自帶 py 撐)」、
-          overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列(2026-09-17 user 拍板)」。user 2026-11-27 對這個面板問的是問句(逐字):
+          overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列」。user 2026-11-27 對這個面板問的是問句(逐字):
           「…他不應該變吧？那種浮層內選項的layout 我們不是有定義過了嗎？」—— AI 查證:上兩條就是那個定義。只是標記,畫面不變。 */}
       <PopoverBody className="!px-0 !py-0">
         {/* 可拖曳排序的欄位列 = 公開的 SortableList + SortableListItem(2026-12-04,BL-078;之前是本檔私有的 VisibilityRow,長相與行為不變)。

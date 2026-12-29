@@ -563,7 +563,7 @@ export const SizeMatrix: Story = {
 
 /** 狀態行為的一格:真的 SidebarProvider + Sidebar(作法同本檔 SidebarPreview),`open` 是一開始的狀態,標頭的 SidebarTrigger 可以切換。
  *  第一格一定是「icon、一開始展開」:sidebar-standalone-collapse-invariant.mjs 量頁上第一顆開關控制的側欄(先收再展);同一頁有多個會收合的 Provider 時,Cmd/Ctrl+B 沒有固定對象(sidebar.spec.md「Provider cardinality」),所以說明請讀者按每一格的開關。
- *  品牌 = chrome header 標準寫法(raw Avatar 24 + text-body-lg font-medium,sidebar.spec.md「Header — brand」);收成細列時名稱隱藏、Avatar 置中。
+ *  品牌 = chrome header 標準寫法(raw Avatar 24 + text-body-lg font-medium,sidebar.spec.md「Chrome 內容的約束」「Chrome 內的 text element:統一 typography」);收成細列時名稱隱藏、Avatar 置中。
  *  標頭的字 = 側欄選中項的字(sidebar.spec.md「選中項的字 = 那一頁標頭的字」):選中狀態由這一格自己管、標頭讀 `navLabel`,
  *  點別的項目標頭跟著換(2026-11-15 前標頭寫死「Dashboard」,點了 Inbox 側欄亮 Inbox、標頭還是 Dashboard)。 */
 function CollapseModeFrame({ label, collapsible, open }: { label: string; collapsible: 'icon' | 'offcanvas'; open: boolean }) {
