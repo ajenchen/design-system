@@ -2875,7 +2875,29 @@ const SOURCE_ROWS = [
       // 同一件事,但換一次列就超過 150ms:剛換完就放開,也要等最底那幾列量完,不能當成早就停了(`isTrusted` 假的 = 表格自己補發、當場換列的那一筆)
       await page.evaluate(() => { const slow = (e) => { if (e.isTrusted || !e.target.matches?.('[data-datatable-hscroll]')) return; const end = performance.now() + 200; while (performance.now() < end); }; window.addEventListener('scroll', slow, true); window.__unslow = () => window.removeEventListener('scroll', slow, true) })
       const slow = await early(1); await page.evaluate(() => window.__unslow()); await untilSettled(page, '換列很久時放開'); const busy = await read()
-      seen.push([`換一次列超過 150ms、剛換完就放開 離底 ${busy.left}`, slow.round === 1 && slow.grew >= 100 && busy.left <= 1])
+      seen.push([`換一次列超過 150ms、剛換完就放開 ${slow.round ? '' : '沒有等就收尾、'}離底 ${busy.left}`, slow.round === 1 && slow.grew >= 100 && busy.left <= 1])
+      // 再一次,換成放開後還在等的那 150ms 裡最後一列長高、表格自己貼回最底:貼好的同一刻計時器剛好到,之後又長高
+      // 時鐘定住、每補發一次往前撥 200ms(= 換一次列花的時間):等貼好那幾格真的花多久都不算,不靠機器快慢
+      await fresh(); await keepTimers(); await page.evaluate(async (stops) => {
+        const bar = document.querySelector('[data-datatable-vscroll-proxy]'); bar.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, buttons: 1 }))
+        for (const part of stops) { bar.scrollTop = (bar.scrollHeight - bar.clientHeight) * part; await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))) }
+      }, down); await rowsDrawn('等的時候長高'); await d.settle()
+      const pasted = await page.evaluate(async () => {
+        const bar = document.querySelector('[data-datatable-vscroll-proxy]'), box = document.querySelector('[data-datatable-hscroll]'), row = [...box.querySelectorAll('[data-row-index]')].reduce((a, b) => (+b.dataset.rowIndex >= +a.dataset.rowIndex ? b : a)), more = document.createElement('div'), was = box.scrollHeight
+        const real = performance.now.bind(performance); let clock = real(), drawn = 0; performance.now = () => clock
+        window.__keep = true; bar.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, buttons: 0 }))
+        const draw = (e) => { if (!e.isTrusted) { drawn++; clock += 200 } }; box.addEventListener('scroll', draw)
+        more.style.height = '300px'; (row.querySelector('[role="gridcell"]') ?? row).append(more)
+        for (let n = 0, still = 0; n < 60 && still < 3; n++) { await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))); still = drawn && box.scrollHeight - box.clientHeight - box.scrollTop < 1 ? still + 1 : 0 }
+        const due = window.__kept.splice(0); for (const fn of due) fn() // 計時器到了:剛貼回去,要再等一輪
+        const again = window.__kept.splice(0); box.removeEventListener('scroll', draw); const ahead = clock - real(); performance.now = () => real() + ahead
+        await new Promise((done) => setTimeout(done, 400)) // 固定等待:過了「離上次帶動 150ms」,再等的那一個這時叫才算數
+        more.style.height = '600px'; window.__unkeep(); for (const fn of again) fn()
+        return { drawn, due: due.length, again: again.length, grew: box.scrollHeight - was }
+      })
+      if (!pasted.drawn || pasted.due !== 1) throw new InstrumentError(`等的時候長高:表格沒有自己貼回最底、或放開時沒有在等(${JSON.stringify(pasted)}),量不到`)
+      await untilSettled(page, '貼回最底後放開'); const stuck = await read()
+      seen.push([`放開後還在等時長高、剛貼回最底 ${pasted.again ? '' : '沒有等就收尾、'}離底 ${stuck.left}`, pasted.again === 1 && pasted.grew >= 400 && stuck.left <= 1])
       // 還沒放手,上面掛著的列與最後一列一起長高:虛擬化器替上面那一列補位置,那一筆不是使用者捲的
       await fresh(); await keepTimers(); await drag(down, false, 'bar'); await rowsDrawn('上下的列一起長高', true); const above = await page.evaluate(() => {
         const box = document.querySelector('[data-datatable-hscroll]'), rows = [...box.querySelectorAll('[data-row-index]')].sort((a, b) => a.dataset.rowIndex - b.dataset.rowIndex), was = box.scrollHeight
@@ -3651,6 +3673,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, / {4}placeGrownRows\(\)\n( {4}S\.batch = S\.batchNext)/, '$1') },
   { id: 'bar-timed-before-rows', group: 'jump', what: '「剛帶動過」的時間只記在換列之前:換一次列就超過 150ms 時,放開那一刻就放手,停在半路', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /(if \(cb\.scrollTop !== was\) [^\n]*\n) +shellRef\.current\.barDrivenAt = performance\.now\(\)\n/, '$1') },
+  { id: 'bar-paste-timed-before-rows', group: 'jump', what: '貼回最底那一段,「剛帶動過」的時間只記在換列之前:放開後那一輪剛好碰上就不等最底那幾列量完,停在半路', file: DATA_TABLE, red: ['Q-bar-bottom'],
+    apply: (src) => replaceOnce(src, /(centerBodyRef\.current\?\.dispatchEvent\(new Event\('scroll'\)\)\n) +shellRef\.current\.barDrivenAt = performance\.now\(\)\n/, '$1') },
   { id: 'bar-end-after-release', group: 'jump', what: '放開後使用者自己往上滾,還一直貼著底', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /\n +letGoOfBar\(true\)\n/, '\n') },
   { id: 'bar-held-by-other', group: 'jump', what: '剛放開直捲軸就按住橫捲軸:放開橫的不收尾,直捲軸一直停在按著時的總高,拇指跟表身對不上', file: DATA_TABLE, red: ['Q-bar-bottom'],
