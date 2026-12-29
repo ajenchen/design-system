@@ -170,7 +170,7 @@ Checkbox 和 Radio 是**選擇控件**:長相共用一套,差別只有形狀和�
 | disabled checked | transparent | bg-disabled | fg-disabled check |
 | disabled indeterminate | transparent | bg-disabled | fg-disabled minus |
 
-(token 名對齊 `checkbox-box.tsx`(靜止、停用)與 `checkbox.tsx`(滑過、唯讀)的 class 真值;表內一律 semantic token,不寫視覺色名。唯讀滑過為什麼要另外釘回靜止值 → `../SelectionControl/selection-item.spec.md`「唯讀」。)
+(token 名對齊 `checkbox-box.tsx`(靜止、停用、唯讀滑過時的底)與 `checkbox.tsx`(滑過、唯讀滑過時的框線)的 class 真值;表內一律 semantic token,不寫視覺色名。唯讀滑過為什麼要另外釘回靜止值 → `../SelectionControl/selection-item.spec.md`「唯讀」。)
 
 ### 類別色
 

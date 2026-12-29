@@ -283,7 +283,7 @@ Tag 是**純視覺 indicator**(非互動 control,互動版本是 Chip),預設 AR
 
 Tag 直接比「字真的排出來的寬」與「放它的那一格」的小數寬(`../../hooks/use-truncated.ts` `textOverflows`)。`scrollWidth` / `clientWidth` 取整數,差不到 1px 會漏;Canvas `measureText` 在瀏覽器縮放 90% / 110% 時差到 0.14px 以上、字越長差越多。
 
-**禁在 measure 內加快取**:組鍵再查表,比它想省的那兩個瀏覽器呼叫還貴(2026-09-14 同機實測退回)。要再試,先重跑同一組對照剖析,拿到比 main 低的數字才可回來。動機與剖析數字 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
+**禁在 measure 內加快取**:組鍵再查表,比它想省的瀏覽器呼叫還貴(2026-09-14 同機實測退回;當時量的是 Canvas 量字那一版,換成現在的量法後沒有重測)。要再試,先重跑同一組對照剖析,拿到比 main 低的數字才可回來。動機與剖析數字 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

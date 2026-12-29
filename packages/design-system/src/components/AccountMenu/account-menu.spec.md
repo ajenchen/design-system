@@ -110,7 +110,7 @@ benchmark:
 | Primer(GitHub) | 無專門元件;ActionMenu + Overlay + ActionList composition | <https://primer.style/components/action-menu> |
 | Material 3 | 無專門元件;navigation drawer 帳號 switcher 放 drawer header 區(placement guidance) | <https://m3.material.io/components/navigation-drawer>(placement cite 已在 app-shell.spec.md) |
 
-**收斂**:trigger 出貨為專門元件(上表第一列的路線:DS 內兩份規格都要同一個 trigger,而 `DropdownMenu` 沒有一個 prop 能做到 identity trigger + 固定集合)+ 內容維持 DropdownMenu composition 開放(上表第二、三列的路線,`children` 取代)。
+**收斂**:trigger 出貨為專門元件(上表第一列的路線:DS 內兩份規格都要同一個 trigger,而 `DropdownMenu` 沒有一個 prop 能做到 identity trigger + 選單第一行的名字)+ 內容維持 DropdownMenu composition 開放(上表第二、三列的路線,`children` 取代)。
 
 ## 相關
 

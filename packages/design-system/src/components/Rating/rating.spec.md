@@ -113,7 +113,7 @@ Rating 可直接塞進 `<Field>`,套用 Field 的標籤、說明與錯誤。
 - **送出鈕**:需要填的只有評分時,沒給分就停用(該 spec「Submit Button 狀態」第三列「需要填的欄位只有一個」,優先於「新建」)。Rating 的「沒有值」是值域內的 0(本檔「邊界案例」),所以用 `soleRequiredField: { name: 'rating', emptyValue: 0 }` 指名。
 - **送出成功** → Toast「評分已送出」(該 spec「A11y 預設 › Submit 成功宣告」),同一欄切唯讀。
 
-送出鈕、驗證與 Toast 的完整可執行版 = `../Field/field.stories.tsx`「表單驗證」。評分欄這樣接:
+送出鈕、驗證與 Toast 的完整可執行版 = `../Field/field.stories.tsx`「建立與更新時的表單驗證」。評分欄這樣接:
 
 ```tsx
 const [submitted, setSubmitted] = useState(false) // 送出成功 → 切唯讀

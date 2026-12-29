@@ -160,7 +160,7 @@ Track 色鎖 `var(--secondary)`(= neutral-3,與 ProgressBar track 一致)。
 ### Label 策略:font-size 繼承 + 色鎖 neutral-7
 
 - `label` 在圓圈**右側**,字級跟著外層,顏色 `text-fg-muted`
-- 放在元件裡(Button / Field)不用 `label`(元件自己有文字);全頁 / Empty overlay 可開
+- 放在元件裡(Button / Field)不用 `label`(元件自己有文字);放在 Empty 裡也不用,那句說明寫在 `description`(「定位」表第 4 列)
 
 ### A11y 策略
 
