@@ -295,6 +295,8 @@ const CASES: Record<string, () => React.ReactNode> = {
       '漏斗 + Cell': <FunnelChart>{tip}<Funnel data={rows} {...still} nameKey="n">{cells}</Funnel></FunnelChart>,
       '圓餅 + Cell': <PieChart>{tip}<Pie data={rows} {...still} nameKey="n">{cells}</Pie></PieChart>,
       '長條旁邊有折線': <ComposedChart data={rows}>{tip}<Bar {...still} fill={own}>{cells}</Bar><Line dataKey="w" isAnimationActive={false} stroke="rgb(0, 0, 200)" /></ComposedChart>,
+      '系列色:類別重複,只留一個': <BarChart data={[rows[0], { ...rows[2], n: 'n0' }, rows[1]]}>{tip}<XAxis dataKey="n" allowDuplicatedCategory={false} hide /><Bar {...still} fill={own}>{[hues[0], 'rgb(200, 0, 200)', hues[1]].map((hue) => <Cell key={hue} fill={hue} />)}</Bar></BarChart>,
+      '系列色:類別重複、只留一個,又有縮放列': <BarChart data={[rows[0], rows[1], rows[1], rows[2]]}>{tip}<XAxis dataKey="n" allowDuplicatedCategory={false} hide /><Bar {...still} fill={own}>{cells}</Bar><Brush dataKey="n" startIndex={1} endIndex={3} height={20} /></BarChart>,
       '系列色:花紋的 Cell': bar(hues.map((hue) => <Cell key={hue} fill="url(#none)" />)), '系列色:沒有換色': bar(null),
     }
     return <div style={{ width: 300 }}>{Object.entries(all).map(([cell, chart]: any) => <div key={cell} data-cell={cell}><ChartContainer config={{ v: { label: '營收', color: 'rgb(0, 200, 0)' } }}>{chart}</ChartContainer></div>)}</div>
@@ -700,13 +702,13 @@ const MEDIA_ROWS = [
     const bad = cells.filter((c) => c.got !== c.want)
     return [cells.length === 26 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」${c.got || '找不到字'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
   } },
-  { id: 'chart-tooltip-dot', group: 'chart-tooltip-dot', show: 'chart-tooltip-dot', what: '提示框的色點跟圖上那一條、那一點同色:用 Cell 或資料列逐條換色都是,空心的照框線;花紋畫不進色點,照系列色', run: async ({ page }) => {
+  { id: 'chart-tooltip-dot', group: 'chart-tooltip-dot', show: 'chart-tooltip-dot', what: '提示框的色點跟圖上那一條、那一點同色:用 Cell 或資料列逐條換色都是,空心的照框線;花紋畫不進色點、同名的類別只留一個時對不出是哪一條,照系列色', run: async ({ page }) => {
     const cells = await page.evaluate(() => [...document.querySelectorAll('[data-cell]')].map((cell) => ({ cell: cell.dataset.cell, got: [...cell.querySelectorAll('[role="status"] [style*="--color-bg"]')].map((dot) => getComputedStyle(dot).backgroundColor) })))
     // 停在第二筆;縮放列從第二筆開始,Cell 照看得到的那幾筆從頭數(Recharts 畫的時候也是),所以同一個顏色
     const second = 'rgb(120, 0, 0)', blue = 'rgb(0, 0, 200)', green = 'rgb(0, 200, 0)'
     const want = (cell) => (cell.startsWith('系列色') ? [green] : cell.includes('散佈') ? [second, second] : ['堆疊,只換第一段', '長條旁邊有折線'].includes(cell) ? [second, blue] : [second]).join('、')
     const bad = cells.filter((c) => c.got.join('、') !== want(c.cell))
-    return [cells.length === 21 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」${c.got.join('、') || '找不到色點'},應是 ${want(c.cell)}`).join(';') : `${cells.length} 格`]
+    return [cells.length === 23 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」${c.got.join('、') || '找不到色點'},應是 ${want(c.cell)}`).join(';') : `${cells.length} 格`]
   } },
   { id: 'chart-cursor', group: 'chart-cursor', show: 'chart-cursor', what: '滑過指示:長條的帶是滑過色、不描邊,其他圖的線是框線色,深淺主題都是;產品自己給色就照產品的', run: async ({ page }) => {
     const cells = await page.evaluate(() => [...document.querySelectorAll('[data-cell]')].map((cell) => {
@@ -1579,7 +1581,7 @@ const MEDIA_MUTANTS = [
   { id: 'chart-label-package-grey', group: 'chart-axis', what: '軸標題、參考線、雷達外圈的字留著套件自己的灰(修前)', file: CHART, red: ['chart-label-text', 'chart-axis-title'],
     apply: (src) => src.replaceAll(/(?<=['\s])chart-recharts(?=['\s])/g, 'chart-recharts [&_.recharts-label>tspan]:!fill-[#808080] [&_.recharts-polar-angle-axis-tick-value>tspan]:!fill-[#808080]') },
   { id: 'chart-axis-title-unmarked', group: 'chart-axis', what: '軸標題沒做記號(跟刻度同一個顏色)', file: CHART, red: ['chart-label-text', 'chart-axis-title'],
-    apply: (s) => replaceOnce(s, /markChart\(follow\.chart, chartId, found\)/, 'follow.chart') },
+    apply: (s) => replaceOnce(s, /mark\(chart, \[\]\) as T/, 'chart') },
   { id: 'chart-axis-title-all-labels', group: 'chart-axis', what: '參考線、圓環中央的字也一起變', file: CHART, red: ['chart-label-text', 'chart-axis-title'],
     apply: (s) => s.replaceAll(/\[data-axis-title~=\w+\]/g, '.recharts-label') },
   { id: 'chart-axis-title-bigger', group: 'chart-axis', what: '軸標題比刻度大一級', file: CHART, red: ['chart-axis-title'],
@@ -1595,11 +1597,13 @@ const MEDIA_MUTANTS = [
   { id: 'chart-data-label-series-color', group: 'chart-data-label', what: '逐條換色時字仍配系列色', file: CHART, red: ['chart-data-label'],
     apply: (s) => replaceOnce(s, /shapeColors\.set\(index, entry\.fill\)/, 'shapeColors.delete(index)') },
   { id: 'chart-tooltip-dot-no-cell', group: 'chart-tooltip-dot', what: '色點不看 Cell(0.1.0-beta.167)', file: CHART, red: ['chart-tooltip-dot'],
-    apply: (s) => replaceOnce(s, /cells\.push\(node\.props as Paint\)/, 'void 0') },
+    apply: (s) => replaceOnce(s, /cells\.push\(node\.props\)/, 'void 0') },
   { id: 'chart-tooltip-dot-hollow', group: 'chart-tooltip-dot', what: '空心的色點照 fill,看不見(0.1.0-beta.167)', file: CHART, red: ['chart-tooltip-dot'],
     apply: (s) => replaceOnce(s, /\/\^\(no\|tr\)\/\.test\(fill!\)/, 'false') },
   { id: 'chart-tooltip-dot-pattern', group: 'chart-tooltip-dot', what: '花紋直接當色點的底色,看不見', file: CHART, red: ['chart-tooltip-dot'],
     apply: (s) => replaceOnce(s, /\/\^url\/\.test\(fill!\)/, 'false') },
+  { id: 'chart-tooltip-dot-merged-category', group: 'chart-tooltip-dot', what: '同名的類別只留一個時,拿第幾格當第幾個 Cell(指到別條的顏色)', file: CHART, red: ['chart-tooltip-dot'],
+    apply: (s) => replaceOnce(s, /axis\?\.allowDuplicatedCategory !== false && /, '') },
   { id: 'chart-band-outlined', group: 'chart-cursor', what: '帶也描邊(0.1.0-beta.167:套件升到帶上同時有 fill 與 stroke 之後,線那條規則連帶也套到)', red: ['chart-cursor'],
     css: '.chart-recharts .recharts-tooltip-cursor[stroke="#ccc"] { stroke: var(--border); }' },
   { id: 'chart-line-taken-for-band', group: 'chart-cursor', what: '有 fill 就當成帶、不描邊(線也有 fill,整條不見)', red: ['chart-cursor'],
@@ -1609,7 +1613,7 @@ const MEDIA_MUTANTS = [
   { id: 'chart-tooltip-title-row-number', group: 'chart-tooltip-title', what: '軸沒寫 dataKey,標題寫成第幾筆', file: CHART, red: ['chart-tooltip-title'],
     apply: (s) => replaceOnce(s, / \|\| isRowNumber(?=\n)/, '') },
   { id: 'chart-tooltip-title-any-number', group: 'chart-tooltip-title', what: '值剛好等於第幾筆就當成不是資料,不看軸有沒有寫 dataKey', file: CHART, red: ['chart-tooltip-title'],
-    apply: (s) => replaceOnce(s, / && !marks\[TITLE_AXIS[^\n]*/, '') },
+    apply: (s) => replaceOnce(s, / && !axis(?=\n)/, '') },
   { id: 'chart-tooltip-title-own-chart', group: 'chart-tooltip-title', what: '看不到軸就當成不是資料:圖表包成自己的元件,時間戳寫成系列名', file: CHART, red: ['chart-tooltip-title'],
     apply: (s) => replaceOnce(s, /label === Number\(activeIndex\)(?= && layout)/, "typeof label === 'number'") },
   { id: 'chart-tooltip-title-zero-lost', group: 'chart-tooltip-title', what: '0 當成沒有標題', file: CHART, red: ['chart-tooltip-title'],

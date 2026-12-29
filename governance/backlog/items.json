@@ -68621,8 +68621,8 @@
         "只換疊起來的長條其中一段時沒有替代寫法:資料列的 fill 會讓同一列每一段一起換色,還是得用 Cell,色點就會不對",
         "先前試過兩種都只修好長條(多 156、107 位元組):從外面找 Cell,對不回是哪一個圖形",
         "做完:Recharts 每一筆提示都帶 graphicalItemId,畫圖前給有 Cell 的圖形一個 id,就對得回是哪一條的第幾個 Cell;空心的改用框線的顏色",
-        "檢查:scripts/gates/browser/overlay-shortcut-scope-invariant.mjs 提示框色點那一列(21 種畫法),三種弄壞版都會紅",
-        "照系列色的還有兩種:花紋(url)畫不進色點;把圖形包進自己的元件,看不到裡面的 Cell。都跟 0.1.0-beta.167 一樣",
+        "檢查:scripts/gates/browser/overlay-shortcut-scope-invariant.mjs 提示框色點那一列(23 種畫法),四種弄壞版都會紅",
+        "照系列色的還有三種:花紋(url)畫不進色點;把圖形包進自己的元件,看不到裡面的 Cell;軸寫了 allowDuplicatedCategory={false},同名的類別只留一個時對不出是哪一條(指到那一條的寫法試過,Chart 會超過上限 33 位元組)。都跟 0.1.0-beta.167 一樣",
         "體積:Chart 上限沒有動"
       ],
       "verifiedAt": "c31c1d5e1"
