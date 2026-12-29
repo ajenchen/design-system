@@ -68614,7 +68614,7 @@
       "rootCause": "chart-tooltip-dot-ignores-cell-fill",
       "valueGate": "recordOnly",
       "status": "open",
-      "orderReason": "排 0.1.0-beta.168(只記)。這一版已修好,紀錄先留著,開下一版的第一步改排。原本排 0.1.0-beta.169,當時試過兩種都收不了;這一版換一種做法收掉了",
+      "orderReason": "排 0.1.0-beta.168(只記)。這一版已修好(還留一種很少見的,見證據),紀錄先留著,開下一版的第一步改排。原本排 0.1.0-beta.169,當時試過兩種都收不了;這一版換一種做法收掉了",
       "suggestion": "packages/design-system/src/components/Chart/chart.tsx 的 markChart 與 ChartTooltipContent",
       "evidence": [
         "2026-12-26 找同一種寫法時找到",
@@ -68623,7 +68623,10 @@
         "做完:Recharts 每一筆提示都帶 graphicalItemId,畫圖前給有 Cell 的圖形一個 id,就對得回是哪一條的第幾個 Cell;空心的改用框線的顏色",
         "檢查:scripts/gates/browser/overlay-shortcut-scope-invariant.mjs 提示框色點那一列(23 種畫法),四種弄壞版都會紅",
         "照系列色的還有三種:花紋(url)畫不進色點;把圖形包進自己的元件,看不到裡面的 Cell;軸寫了 allowDuplicatedCategory={false},同名的類別只留一個時對不出是哪一條(指到那一條的寫法試過,Chart 會超過上限 33 位元組)。都跟 0.1.0-beta.167 一樣",
-        "體積:Chart 上限沒有動"
+        "體積:Chart 上限沒有動",
+        "複查第一顆:沒參與的人,2026-12-29,必修 1:資料裡有同名的分類、軸又設 allowDuplicatedCategory={false} 時,色點拿到別列的顏色;其他畫法都對",
+        "2026-12-29 同名分類又只留一個時,對不出是哪一條,色點改照系列色(跟 0.1.0-beta.167 一樣)。複查:沒參與的人,2026-12-29,可收;大小與新加的檢查他沒有重跑",
+        "知道、這一版不修:四件同時成立時色點會指到別條的顏色(實測;0.1.0-beta.167 是系列色,不會指錯)—— 圖上有兩條橫軸、前一條寫 allowDuplicatedCategory={false} 而後一條沒寫、資料有同名的分類、又用 Cell 逐條換色。後一條寫 false 時則是正常的色點也退回系列色。要修時,認提示用的那一條軸"
       ],
       "verifiedAt": "c31c1d5e1"
     },
@@ -70920,14 +70923,15 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.168(只記,這一版先不做,是 AI 的判斷,使用者沒有單獨說過這一件)。0.1.0-beta.167 就有,而且白得更高(223 對 195),不是這一版改壞的;只在很矮的視窗(高 420)量到,高 600 沒有;還沒有人在自己的電腦上確認看得到",
-      "suggestion": "先在真的電腦上確認看不看得到。看得到就讓短表捲動時也墊同一塊骨架底(現在只有啟用虛擬捲動的表才墊),一起量第一格畫面有沒有跳、每次重畫的花費;不做的話,在規格「零空白不變條件」寫明短表不在內",
+      "orderReason": "排 0.1.0-beta.168(只記)。這一版已修好,紀錄先留著,開下一版的第一步改排。原本的理由:0.1.0-beta.167 就有,不是這一版改壞的;只在很矮的視窗(高 420)量到,高 600 沒有",
+      "suggestion": "不用再改;下一版只收這筆紀錄",
       "evidence": [
         "2026-12-29 在產品裡量(正式建置,無頭瀏覽器、沒有顯示卡,量的是 2a57975e4):15 到 20 列、視窗高 420、一次捲到底,有一格整塊白,最高 195px;這一版先前的候選版張數與高度一樣;0.1.0-beta.167 最高 223px;視窗高 600 時沒有",
         "規格兩句對不起來:packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md「零空白不變條件」寫任何一格都不能空;packages/design-system/src/components/DataTable/data-table.spec.md「虛擬捲動什麼時候啟用」是 30 列以內整張直接畫,這種表沒有骨架",
         "原因是推的,沒有做對照:一次捲很遠時,瀏覽器先把畫面捲過去,那一段的內容還沒畫好,底下又沒有骨架",
         "產品現在的表都不到 30 列,所以碰得到的正是這一種;捲動新做法對這些表沒有啟用,也幫不到",
-        "重開條件:有人在自己的電腦上看得到,或在 600 以上的視窗高量到"
+        "2026-12-29 修好:短表捲得動時也墊虛擬捲動用的同一塊骨架,捲不動時不墊。視窗高 420、一次捲 900,空白 90 格變 0 格;首次畫出的時間新舊範圍重疊。規格 packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 補一條;檢查在 data-table-invariants 的 S1(短表三條,含弄壞的對照)",
+        "複查:沒參與的人,2026-12-29,必修 0。捲不動的短表逐點相同;捲得動、停著時深色有少數點差 1 階,肉眼看不出來。沒看:Firefox、Safari、產品裡真正的表"
       ],
       "verifiedAt": "c31c1d5e1"
     },
