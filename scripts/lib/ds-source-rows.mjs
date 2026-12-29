@@ -108,11 +108,11 @@ export async function runSourceRows({ name, harness, rows, mutants, all = mutant
       let next = 0, shown = 0, broken = null
       await Promise.all(on.map(async (page) => {
         let dispose, at = '掛載'
-        const seen = [], left = () => seen.push('換過頁'), crashed = () => seen.push('當掉')
+        const seen = new Set(), left = () => seen.add('換過頁'), gone = () => seen.add('當掉或被關掉')
         try {
           const mounted = await mountHarness(page, code, '[data-harness-ready]'), { pageErrors } = mounted
           dispose = mounted.dispose
-          page.on('framenavigated', left).on('crash', crashed)
+          page.on('framenavigated', left).on('crash', gone).on('close', gone)
           await page.addStyleTag({ content: sheet })
           await page.setViewportSize(viewport)
           const d = makeDriver(page)
@@ -132,9 +132,12 @@ export async function runSourceRows({ name, harness, rows, mutants, all = mutant
           }
         } catch (error) {
           // 當下就印、不進 print:沒跑完的那一趟不會印,而且丟錯結束時還沒送出去的輸出會不見。Playwright 對多數通訊錯誤都寫「because of a navigation」,頁面有沒有換過要自己記
-          console.log(`✗ ${label} 停在 ${at},沒有裁決(頁面${seen.join('、') || '沒有換過、也沒有當掉'}):${String(error?.message ?? error).split('\n')[0]}`)
           broken ??= error
-        } finally { dispose?.(); page.off('framenavigated', left).off('crash', crashed) }
+          // 換頁、關掉的通知比錯誤晚到:等到其中一個,最多半秒;沒等到只說沒收到,不說沒發生
+          if (page.isClosed()) gone()
+          for (let i = 0; i < 25 && !seen.size; i++) await new Promise((done) => setTimeout(done, 20))
+          console.log(`✗ ${label} 停在 ${at},沒有裁決(${seen.size ? `頁面${[...seen].join('、')}` : '沒收到頁面換過或關掉的通知'}):${String(error?.message ?? error).split('\n')[0]}`)
+        } finally { dispose?.(); page.off('framenavigated', left).off('crash', gone).off('close', gone) }
       }))
       if (broken) throw broken
       return results.filter((r) => !r.ok).map((r) => r.id)
