@@ -107,6 +107,9 @@
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「它原來位置的下一站(同按 `Tab`;同一個位置又畫回來的就是它),沒有才上一站;連排在它前面的那一個也一起不見、認不出位置 → 還在的那一塊裡第一站;只在它原來那一層裡找」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「進來之前焦點不在任何一顆上(頁面一打開就選好,第一下就用滑鼠按)→ `BulkActionBar` 當成從它服務的清單進來」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鍵盤移除接力 > 規則 「不是使用者自己按的(別人刪了它、它變成不能移除而 × 不見)也照這幾條。」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鍵盤移除接力 > 規則 「那顆 × 在「+N」卡裡、卡片已經收掉 → 停在打開卡片的那顆「+N」」
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#個別移除 「產品先問再刪也一樣;「+N」跟著不見時也回 owner。」
+ * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#7. AgentPromptInput 「+N 卡裡的 × → 直接回 textarea,產品先問再刪也一樣」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「換到另一頁(開啟者連頁面外殼一起不見,認不出原來的位置)」
  * @implements packages/design-system/src/components/Accordion/accordion.spec.md#A11y 預設 「焦點接到那一段的 trigger、捲進畫面;trigger 停用 → 它的下一站;整段拿掉、或產品自己把焦點搬走 → 不動」
  * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#5. AgentThinking(思考塊) 「回覆完自動收合時焦點還在步驟的連結上 → 標題」
