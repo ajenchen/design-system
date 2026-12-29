@@ -161,7 +161,7 @@ Tabs 有三種尺寸,**高度由 `--tab-height-*` token 控制**,隨 `data-densi
 | Size | md density | lg density | 字體 | 何時用 | 世界級對照 |
 |------|-----------|-----------|------|--------|-----------|
 | `sm` ★ cva default(2026-05-17 從 md 改 sm)| 32 | 40 | `text-body` (14) | **預設 use case**:所有 header 內 tabs(overlay header / chrome header / Dialog / Sidebar / dense toolbar),以及主內容區裡的 tabs(user 2026-12-22「10-019主內容預設用sm」)| Ant Design verbatim:「**small size could be used in Modal**」(`ant.design/components/tabs`)|
-| `md` | 40 | 48 | `text-body` (14) | **Future tier — 目前無 recommended use case**;新 consumer 必先諮詢 DS owner | 保留這一檔、不作新用例預設(user 2026-11-17 留言「我認為要保留，md有可能會用在主內容區內吧？」:保留是定案,主內容區 2026-12-22 定為用 `sm`,不是 `md` 的用途;出處見 `../../patterns/header-canonical/header-canonical.spec.md` Rule W5) |
+| `md` | 40 | 48 | `text-body` (14) | **Future tier — 目前無 recommended use case**;新 consumer 必先諮詢 DS owner | 保留這一檔、不作新用例預設(user 2026-11-17 定案保留;主內容區 2026-12-22 定為用 `sm`,不是 `md` 的用途;原話與出處見 `../../patterns/header-canonical/header-canonical.spec.md` Rule W5) |
 | `lg` | 48 | 56 | `text-body-lg` (16) | **獨立 tabs 直接取代 chrome header 用**(tab 高度 = `--chrome-header-height` 像素相等,48/56;整列含底線也是這個高)— page-level workspace 主導覽 | Ant verbatim:「**Large size tabs are usually used in page header**」(`ant.design/components/tabs`)|
 
 lg 為什麼等於標頭高、md 為什麼留著不用、預設為什麼是 sm → `patterns/header-canonical/header-canonical.spec.md` W3 / W5 / W6,這裡只列表。

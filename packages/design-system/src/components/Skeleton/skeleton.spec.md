@@ -44,9 +44,7 @@ Skeleton 是**載入中的內容佔位符**——在資料載入完成前，用�
 
 ## Skeleton vs CircularProgress
 
-**知道版面長怎樣、內容第一次載入 → Skeleton**(先把位置留好);其他等待用 `CircularProgress`。整張選擇表(含整頁載入、有百分比、時間長短)住 `../CircularProgress/circular-progress.spec.md`「定位 + 姊妹元件分界(SSOT)」。
-
-**超過 3 秒建議換手**:改成有說明的載入畫面 `<Empty icon={<CircularProgress size={48}/>} description="正在載入訂單…" />`,說明點名在載入什麼。超過 10 秒還用骨架是違規:使用者會懷疑是不是卡住。
+**知道版面長怎樣、內容第一次載入 → Skeleton**(先把位置留好);其他等待用 `CircularProgress`。整張選擇表(含整頁載入、有百分比、等超過 3 秒與 10 秒各怎麼辦)住 `../CircularProgress/circular-progress.spec.md`「定位 + 姊妹元件分界(SSOT)」。
 
 ---
 
@@ -54,7 +52,7 @@ Skeleton 是**載入中的內容佔位符**——在資料載入完成前，用�
 
 - ❌ 用 Skeleton 代替空狀態（用 `Empty`）或錯誤（要明確提示加解決方法）
 - ❌ 形狀跟真實內容差很多——預期被打破，體感更慢
-- ❌ 超過 10 秒還用 Skeleton（超過 3 秒起就建議換手，見上一段）
+- ❌ 超過 10 秒還用 Skeleton（超過 3 秒起就建議換手，見上一段指的那張表）
 
 ---
 

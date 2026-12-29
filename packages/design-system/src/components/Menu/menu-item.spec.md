@@ -198,7 +198,7 @@ prefix icon 跟 label 同色（foreground），不是 fg-muted：它是 label �
 | 永遠置底、整條可點且滑過底色鋪滿兩側的列(例:帳號入口)| `MenuFooter` |
 | 按鈕(例:多選的「全選」)| `SurfaceFooter`,覆寫成 `px-[var(--item-px,var(--field-px))]`:選單沒有 header,footer 的左緣要對齊的是列(同檔「要對齊誰」)|
 
-目前 DS 內沒有元件用 `MenuFooter`:「全選」已依 user 選 A 案(原話(逐字)「選A,然後不用計數，因為field control 內可以一目了然數目」,登記簿 UD-H15)改成按鈕,見 `../SelectMenu/select-menu.spec.md`「架構」。同一份配方的另一個住所是 `components/Sidebar/sidebar.tsx` 的 `SidebarFooter`,改配方兩邊一起改。
+目前 DS 內沒有元件用 `MenuFooter`:「全選」已依 user 選的 A 案(登記簿 UD-H15,原話見 `../../patterns/overlay-surface/overlay-surface.spec.md`「選取類浮層的 footer 內容順序」)改成按鈕,見 `../SelectMenu/select-menu.spec.md`「架構」。同一份配方的另一個住所是 `components/Sidebar/sidebar.tsx` 的 `SidebarFooter`,改配方兩邊一起改。
 
 ## 禁止事項
 

@@ -253,7 +253,7 @@ Select 的值什麼時候套用,由 `onChange` 做什麼決定,不是 Select 本
 ---
 ---
 
-## Loading(2026-09-09:兩件事 = user 原話「但這跟選單的內容讀取是兩件事欸」;拆成兩個字 = AI 建議、user 採納「Props改名照你建議」)
+## Loading
 
 - `loading` = **這個值**在讀取 / 驗證 / 儲存:觸發欄位右側、ChevronDown 左邊轉圈 + 觸發點 `aria-busy`,選單照常可開可選。住 `../Field/field-controls.spec.md`「Loading state」。
 - `optionsLoading` = **選項清單**在抓:轉給 SelectMenu,指示只在選單內,**觸發點不轉圈**。住 `../SelectMenu/select-menu.spec.md`「Loading」(為什麼拆成兩個字也在那裡)。

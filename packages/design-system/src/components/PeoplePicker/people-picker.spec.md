@@ -99,12 +99,12 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 
 ---
 
-## Loading(2026-09-08 補轉發;2026-09-09 拆成兩個字:AI 建議、user 採納,原話「Props改名照你建議，確保符合我們一致的設計語言且不違背世界級的設計即可」)
+## Loading
 
 兩個 prop 都機械轉發 wrapped Select(single)/ Combobox(multi),行為 SSOT 在基座:
 
 - `loading` = **這個值**(指派的人)在讀取 / 驗證 / 儲存:觸發點轉圈,選單照常可開。住 `../Field/field-controls.spec.md`「Loading state」。
-- `optionsLoading` = **人員名錄**在抓:只在選單內,觸發點不轉圈。住 `../SelectMenu/select-menu.spec.md`「Loading」。**名錄還在抓時不可以傳 `people=[]` 代替** —— 開選單會看到「沒有人員」,把「還在載入」講成「確定沒有」(`../Empty/empty.spec.md`「何時不用」Loading 列)。
+- `optionsLoading` = **人員名錄**在抓:只在選單內,觸發點不轉圈。住 `../SelectMenu/select-menu.spec.md`「Loading」(為什麼拆成兩個字也在那裡)。**名錄還在抓時不可以傳 `people=[]` 代替** —— 開選單會看到「沒有人員」,把「還在載入」講成「確定沒有」(`../Empty/empty.spec.md`「何時不用」Loading 列)。
 - `optionsError` = 人員名錄抓失敗:轉給 SelectMenu,清單裡一列「選項載入失敗，請重試」,欄位不變紅。住 `../SelectMenu/select-menu-load-error.spec.md`。
 
 遠端搜尋名錄(人數多、只能問伺服器)的 `filterOption` / `onSearchChange` / `suggestions` / `suggestionsLabel`(預設「建議」)/ `searchHintText`(預設「輸入關鍵字搜尋」)同樣原樣轉發,SSOT `../SelectMenu/select-menu.spec.md`「遠端搜尋」「Suggestions」。本元件特有:`filterOption` 的函式收到的是 `people` 裡那一位,不是選項;建議人員 = 最近指派 / 同團隊;人員經 `personToSelectOption` 轉成選項,已選的人回查 `people` + `suggestions`(`directory`)。

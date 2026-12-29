@@ -286,7 +286,7 @@ Popover（浮動容器，handle 展開 / 定位）
 載入、空狀態、遠端搜尋、建立列、全選的邊界寫在各自那一段,這裡只列其他的。
 
 - **Disabled option**(選項帶 `disabled`):長相繼承 `MenuItem`(停用字色、沒有滑過底色)、`aria-disabled="true"`;點了或按 `Enter` 不觸發 `onValueChange`,方向鍵跳過。
-  - **例外:帶 `disabledReason` 的停用選項**方向鍵停得到、不能選,停到或滑過時原因出在選項右側(Tooltip),讀屏固定念;原因不寫進 `description`(user 2026-11-28「我指的是原因可能不適合出現在選項內」;行為 owner `../Command/command.spec.md`「邊界案例」Disabled item,BL-003)。
+  - **例外:帶 `disabledReason` 的停用選項**方向鍵停得到、不能選,停到或滑過時原因出在選項右側(Tooltip),讀屏固定念;原因不寫進 `description`(user 2026-11-28 的原話見 `../DropdownMenu/dropdown-menu.spec.md`「停用項的原因」;行為 owner `../Command/command.spec.md`「邊界案例」Disabled item,BL-003)。
   - 滑鼠從可選項移到停用項(兩種都算)→ 沒有任何一項反白、`Enter` 不選(與 DropdownMenu 一致;owner `../Command/command.spec.md`「邊界案例」「滑鼠移到停用項上:清掉反白」,BL-134)。
 - **Disabled trigger**:由 Select / Combobox / PeoplePicker 的 `disabled` 管,本元件不另外停用觸發點。
 - **列高**跟 `MenuItem`(sm / md / lg,隨密度),**深色模式**跟 Popover / MenuItem 的語意 token,本元件都不另訂。

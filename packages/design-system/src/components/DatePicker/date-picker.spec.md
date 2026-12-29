@@ -46,7 +46,7 @@ DatePicker 是**單一日期**的輸入與顯示元件(form 場景選定絕對�
 - `needConfirm=false` 又只選日期時，選日即關閉。帶時間時選日、選時間都不關，按「確定」才收起（見「showTime」的「行為」）。
 - Esc 或點浮層外可收起面板:要確認時 = 放棄這次的選擇、欄位回到原值;不用確認時選了就已送出。時間選擇器沒有「要確認」這一種,每選一格就送出(`../TimePicker/time-picker.spec.md`「驗證時機」)。
 
-**範圍例外**:`DatePicker.Range` 自己協調兩端與開關,只收 `defaultOpen`,不收 `onOpenChange` 與受控 `open`。`defaultOpen` 給 `InlineEdit` 這類就地編輯用:點一下進編輯就開好日曆、焦點在日曆裡,作用端從開始端起(user 2026-11-27 原話「為何日期就地編輯點了第一下不會自動 focus?」;做法與「從開始端起」【AI 推導】)。
+**範圍例外**:`DatePicker.Range` 自己協調兩端與開關,只收 `defaultOpen`,不收 `onOpenChange` 與受控 `open`。`defaultOpen` 給 `InlineEdit` 這類就地編輯用:點一下進編輯就開好日曆、焦點在日曆裡,作用端從開始端起(user 2026-11-27 的原話見 `../InlineEdit/inline-edit.spec.md`「A11y 預設」的「Focus 管理(分流)」;做法與「從開始端起」【AI 推導】)。
 
 ---
 
