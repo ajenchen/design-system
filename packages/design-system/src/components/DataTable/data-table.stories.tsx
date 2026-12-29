@@ -3851,7 +3851,8 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
   name: '專案排程全功能整合',
   args: { idColumnWidth: 160 },
   argTypes: { idColumnWidth: { control: 'number', table: { disable: true } } },
-  parameters: { layout: 'fullscreen' },
+  // 收了參數,Storybook 會改印畫出來的內容(壓縮後的名字);指定印原始碼
+  parameters: { layout: 'fullscreen', docs: { source: { type: 'code' } } },
   render: ({ idColumnWidth }) => {
     // 500 top-level rows derived from ROADMAP_DATA(fold-in BigData per codex Q4.1 + user 整合 ask)。
     // **Issue 7(2026-05-10):前 8 rows 補 sub-tasks** 展示 nested row tree-table — 其餘 row 維持 flat
