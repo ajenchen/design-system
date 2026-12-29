@@ -88,7 +88,7 @@ export function SkeletonFilm({ cycle, total, height = `calc(100% + ${cycle}px)`,
   useLayoutEffect(() => {
     const el = ref.current!, box = el.closest<HTMLElement>('[data-datatable-hscroll]'), { ScrollTimeline } = window as Window & { ScrollTimeline?: Timeline }
     if (!box || !cycle) return
-    let run: Animation | undefined, over = false, moving = false, held = false, timer: ReturnType<typeof setTimeout> | undefined
+    let run: Animation | undefined, over = false, moving = false, timer: ReturnType<typeof setTimeout> | undefined
     const write = () => { el.style.translate = `0 ${-(box.scrollTop % cycle)}px` }
     const stop = () => { run?.cancel(); run = undefined }
     const play = () => {
@@ -96,7 +96,9 @@ export function SkeletonFilm({ cycle, total, height = `calc(100% + ${cycle}px)`,
       stop()
       if (ScrollTimeline && max > 0) run = el.animate({ translate: ['0 0', `0 ${-cycle}px`] }, { timeline: new ScrollTimeline({ source: box, axis: 'y' }), fill: 'both', iterations: max / cycle })
     }
-    const rest = () => { moving = false; if (!over && !held) stop() }
+    /** 按在這張表格上的手指 */
+    const held = new Set<number>()
+    const rest = () => { moving = false; if (!over && !held.size) stop() }
     const off = new AbortController(), on = { passive: true, signal: off.signal }
     write()
     box.addEventListener('scroll', () => {
@@ -108,9 +110,19 @@ export function SkeletonFilm({ cycle, total, height = `calc(100% + ${cycle}px)`,
       if (!('onscrollend' in window)) { clearTimeout(timer); timer = setTimeout(rest, 150) }
     }, on)
     box.addEventListener('scrollend', rest, on)
-    box.addEventListener('touchstart', () => { held = true; if (!run) play() }, on)
-    // 點一下、沒有捲:不會有 scrollend,手指離開就拿掉。放開後還在滑的由捲動事件掛著,停下來再拿
-    for (const end of ['touchend', 'touchcancel'] as const) box.addEventListener(end, (e) => { held = e.touches.length > 0; if (!moving) rest() }, on)
+    // 點一下、沒有捲:不會有 scrollend,手指離開就拿掉。放開後還在滑的由捲動事件掛著,停下來再拿。
+    // 聽在手指按到的那個元素上:按著時那一列可能被換掉(資料更新、捲到別處),拿出畫面的元素收得到手指離開,外面這層收不到
+    const ends = ['touchend', 'touchcancel'] as const
+    const lift = (e: TouchEvent) => {
+      for (const t of e.changedTouches) held.delete(t.identifier)
+      if (!e.targetTouches.length) for (const end of ends) (e.currentTarget as HTMLElement).removeEventListener(end, lift)
+      if (!moving) rest()
+    }
+    box.addEventListener('touchstart', (e) => {
+      for (const t of e.changedTouches) held.add(t.identifier)
+      if (!run) play()
+      for (const end of ends) (e.target as HTMLElement).addEventListener(end, lift, on)
+    }, on)
     box.addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch' && !e.buttons) { over = true; if (!run) play() } }, on)
     box.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { over = false; stop() } }, on)
     // 捲得動多遠變了,掛著的那一段要照新的重掛
