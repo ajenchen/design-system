@@ -182,6 +182,8 @@ export function shardProblems(runs, lane = RANGE_LATEST_LANE) {
     })
   })
 }
+/** 一趟輸出裡紅的那幾行,原樣:每一行 ✗(不論縮排),接著的「實得」也帶上。只印最後 40 行時,紅的列在中間就看不到(2026-12-29 CI) */
+export const redLines = (text) => { const lines = text.split('\n'); return lines.filter((line, i) => /^\s*(?:✗|❌)/.test(line) || (/^\s*實得[::]/.test(line) && /^\s*(?:✗|❌)/.test(lines[i - 1] ?? ''))) }
 /** 這一片有沒有真的量到列(每列一行 `  ✓ 列名`)。閘在某一片自己提早結束、結束碼 0 → 那幾列沒人量,不准算綠 */
 export const measuredRows = (text) => /^ {2}[✓✗] \S/m.test(text)
 
@@ -468,6 +470,7 @@ function shardSelftest() {
     ...(laneClassificationProblems(undefined, RANGE_LATEST_LANE.map((g, i) => (i === 0 ? { ...g, args: ['--shard=0/2'] } : g))).length === 1 ? [] : ['片號手寫在 args 應該剛好紅一條']),
     ...bad.map((n) => `分列:切 ${n} 片時有列漏掉、重複,或有一片是空的`),
     ...(refused ? [] : ['分列:秒數寫了不存在的列應該丟錯']),
+    ...(JSON.stringify(redLines(['── 原始碼 ──', '  ✓ A-row 綠', '  ✗ B-row 紅', '      實得:{"open":1}', '  ✓ C-row 綠', '      實得:不該帶上', '  ✗ D-row 紅 | 開了 2 層', ...Array(60).fill('  ✓ 後面還很長'), '✗ 1 條不符'].join('\n'))) === JSON.stringify(['  ✗ B-row 紅', '      實得:{"open":1}', '  ✗ D-row 紅 | 開了 2 層', '✗ 1 條不符']) ? [] : ['紅的那幾行要原樣挑出來,不管後面還有多長']),
     ...(measuredRows('── 原始碼 ──\n  ✓ A-row   說明') && !measuredRows('· 分片 0/3 不跑\n✓ 沒有列') ? [] : ['一列都沒量的那一片要認得出來']),
   ]
 }
@@ -624,6 +627,7 @@ if (isMain) {
       }
     }))
     const failed = results.filter((r) => r.code !== 0)
+    for (const r of failed) console.log(`\n──── ${r.label} 紅的行 ────\n${redLines(r.text).join('\n') || '(沒有 ✗ 行)'}`)
     for (const r of failed) console.log(`\n──── ${r.label} 輸出最後 40 行 ────\n${r.text.split('\n').slice(-40).join('\n')}`)
     if (failed.length) {
       console.log(`\n✗ 範圍內最新依賴:${failed.length} / ${results.length} 趟不過(${failed.map((r) => r.label).join(' / ')})—— 消費端照範圍裝到的版本上 DS 的行為不符規格`)
