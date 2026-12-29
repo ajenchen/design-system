@@ -3312,7 +3312,10 @@ function DataTableInner<TData extends RowData>(
         shellRef.current.barDrivenAt = performance.now()
         // 這裡在「量到尺寸變了」的通知裡,這個畫面更新的捲動事件已經派完:不補一筆,這一格最底下那幾列是空的(同 onVProxyScroll)。
         // 量測也會在 React 提交途中跑,那時不能當場重畫,所以排在這一段跑完、畫出來之前
-        queueMicrotask(() => { if (body.isConnected) body.dispatchEvent(new Event('scroll')) })
+        queueMicrotask(() => {
+          centerBodyRef.current?.dispatchEvent(new Event('scroll'))
+          shellRef.current.barDrivenAt = performance.now()
+        })
       }
     } else if (letGo || vContent !== vScrollContentHRef.current) {
       vScrollContentHRef.current = vContent
@@ -4427,24 +4430,25 @@ function DataTableInner<TData extends RowData>(
     const cb = centerBodyRef.current
     if (!p || !cb || isOwnScroll('proxyY', p.scrollTop)) return
     shellRef.current.barDrivenAt = performance.now()
-    const bar = vBarRef.current, y = p.scrollTop
+    const bar = vBarRef.current, y = p.scrollTop, was = cb.scrollTop
     let to = y
     if (bar) {
-      const max = p.scrollHeight - p.clientHeight, bodyMax = cb.scrollHeight - cb.clientHeight, now = cb.scrollTop, by = y - bar.at
+      const max = p.scrollHeight - p.clientHeight, bodyMax = cb.scrollHeight - cb.clientHeight, by = y - bar.at
       bar.end = y > max - 1
       // 一頁以內照原距離:按一下軌道、箭頭是「捲一頁、一格」,放大就跳過沒看到的列
       if (bar.end) to = bodyMax
-      else if (y) to = now + by * (Math.abs(y - bar.from) <= p.clientHeight ? 1 : by > 0 ? (bodyMax - now) / (max - bar.at) : now / bar.at)
+      else if (y) to = was + by * (Math.abs(y - bar.from) <= p.clientHeight ? 1 : by > 0 ? (bodyMax - was) / (max - bar.at) : was / bar.at)
       bar.at = y
     }
-    const was = cb.scrollTop
     writeScroll(cb, 'y', to)
     syncedScrollRef.current.boxY = cb.scrollTop
     // 列在同一次處理裡就照新位置換好(2026-12-29):這裡已經在派送捲動事件,表身自己的那一筆 Chrome 159 要到下一個畫面更新才給
     // (Chromium 147 同一個就給),那時捲軸又往前拖了 —— 每次送出的都是「新位置、上一個位置的列」,拖多久就多久只看得到骨架底。AG Grid 37.0.0 同樣寫完位置就在同一個畫面更新裡換列
     // (`gridBodyScrollFeature.ts` onVScroll,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L313-L337)。
-    // 瀏覽器自己那一筆照樣會到,位置相同,不會再換一次列
+    // 瀏覽器自己那一筆照樣會到,位置相同,不會再換一次列。
+    // 換完再記一次時間:機器忙的時候換一次列就超過 SCROLL_END_MS,只記換列之前的,放開那一刻會被當成早就停了、不等最底那幾列量完(見 letGoOfBar)
     if (cb.scrollTop !== was) cb.dispatchEvent(new Event('scroll'))
+    shellRef.current.barDrivenAt = performance.now()
   }, [writeScroll, isOwnScroll])
   /**
    * 滑鼠停在捲軸上滾**另一個方向**:代理是捲動盒的兄弟、只捲得動自己那一軸,另一軸瀏覽器會往上找祖先,找不到這張表 —— 不帶就是完全不動
