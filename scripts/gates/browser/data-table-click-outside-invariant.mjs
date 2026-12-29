@@ -2840,8 +2840,8 @@ const SOURCE_ROWS = [
       seen.push([`一口氣拖到底 離底 ${fast.left}`, fast.left <= 1])
       // 主執行緒忙:放開後的計時器比「內容長高了」的通知先到。先留住那個計時器,停住後讓最後一列長高,同一刻就叫它。
       // `rounds` > 1 = 內容一直在長:每長高一次就叫下一個計時器,看它幾輪後不再等(抓著不放的話永遠有下一個)
-      /** 放開後的那個計時器先留住,`__kept` 裡的由這一步自己叫;`__unkeep()` 還原 */
-      const keepTimers = () => page.evaluate(() => { const real = window.setTimeout; window.__kept = []; window.setTimeout = (fn, ms, ...rest) => (ms === 150 && window.__keep ? window.__kept.push(() => fn(...rest)) : real(fn, ms, ...rest)); window.__unkeep = () => { window.__keep = false; window.setTimeout = real } })
+      /** 放開後的那個計時器先留住,`__kept` 裡的由這一步自己叫;`__unkeep()` 還原。捲動事件裡排的不留:那是虛擬化器等「捲完了」的,放開那一下表身又往下動時會在同一刻排上 */
+      const keepTimers = () => page.evaluate(() => { const real = window.setTimeout; window.__kept = []; window.setTimeout = (fn, ms, ...rest) => (ms === 150 && window.__keep && window.event?.type !== 'scroll' ? window.__kept.push(() => fn(...rest)) : real(fn, ms, ...rest)); window.__unkeep = () => { window.__keep = false; window.setTimeout = real } })
       /** 過了「離上次帶動 150ms」再照順序全部叫一次(直捲軸收尾那一個是第一個,後面還有別的 150ms 計時器,只叫一個會叫錯);回傳留了幾個 */
       const letTimerGo = (hold = 400) => page.evaluate(async (hold) => { await new Promise((done) => setTimeout(done, hold)); const kept = window.__kept; window.__unkeep(); for (const fn of kept) fn(); return kept.length }, hold) // 固定等待:這時叫才算數,也讓該到的捲動事件先到
       /** 拖到底後,等畫面裡的列真的畫出來(主執行緒忙時會晚到);等不到 = 沒有東西可以量,不是產品判定。計時器先留住了,等多久都不會先收尾。`over` = 還要有一列整個在盒頂上方 */
@@ -2872,6 +2872,10 @@ const SOURCE_ROWS = [
       }
       const once = await early(1); await untilSettled(page, '計時器先到'); const late = await read()
       seen.push([`放開後計時器比長高的通知先到 離底 ${late.left}`, once.round === 1 && once.grew >= 100 && late.left <= 1])
+      // 同一件事,但換一次列就超過 150ms:剛換完就放開,也要等最底那幾列量完,不能當成早就停了(`isTrusted` 假的 = 表格自己補發、當場換列的那一筆)
+      await page.evaluate(() => { const slow = (e) => { if (e.isTrusted || !e.target.matches?.('[data-datatable-hscroll]')) return; const end = performance.now() + 200; while (performance.now() < end); }; window.addEventListener('scroll', slow, true); window.__unslow = () => window.removeEventListener('scroll', slow, true) })
+      const slow = await early(1); await page.evaluate(() => window.__unslow()); await untilSettled(page, '換列很久時放開'); const busy = await read()
+      seen.push([`換一次列超過 150ms、剛換完就放開 離底 ${busy.left}`, slow.round === 1 && slow.grew >= 100 && busy.left <= 1])
       // 還沒放手,上面掛著的列與最後一列一起長高:虛擬化器替上面那一列補位置,那一筆不是使用者捲的
       await fresh(); await keepTimers(); await drag(down, false, 'bar'); await rowsDrawn('上下的列一起長高', true); const above = await page.evaluate(() => {
         const box = document.querySelector('[data-datatable-hscroll]'), rows = [...box.querySelectorAll('[data-row-index]')].sort((a, b) => a.dataset.rowIndex - b.dataset.rowIndex), was = box.scrollHeight
@@ -3575,6 +3579,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /\n +if \(vBarRef\.current\?\.end && [^\n]*\n/, '\n') },
   { id: 'bar-clamp-before-event', group: 'jump', what: '瀏覽器夾低位置後、捲動事件還沒到就量:被當成有人捲走,再長高就停在半路(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /\n +if \(bar\?\.end && left < 1\) [^\n]*\n/, '\n') },
+  { id: 'bar-timed-before-rows', group: 'jump', what: '「剛帶動過」的時間只記在換列之前:換一次列就超過 150ms 時,放開那一刻就放手,停在半路', file: DATA_TABLE, red: ['Q-bar-bottom'],
+    apply: (src) => replaceOnce(src, /(if \(cb\.scrollTop !== was\) [^\n]*\n) +shellRef\.current\.barDrivenAt = performance\.now\(\)\n/, '$1') },
   { id: 'bar-end-after-release', group: 'jump', what: '放開後使用者自己往上滾,還一直貼著底', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /\n +letGoOfBar\(true\)\n/, '\n') },
   { id: 'bar-held-by-other', group: 'jump', what: '剛放開直捲軸就按住橫捲軸:放開橫的不收尾,直捲軸一直停在按著時的總高,拇指跟表身對不上', file: DATA_TABLE, red: ['Q-bar-bottom'],
