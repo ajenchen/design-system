@@ -7461,14 +7461,14 @@ function DataTableInner<TData extends RowData>(
     else box.scrollTop = down ? box.scrollHeight : 0
   }
 
-  // Single mode 用 RadioGroup wrap 整 table(Radix RadioGroup 用 context 傳遞 value/onValueChange;它的根不是 Tab 停點,BL-366)
-  // Multi mode 不需 wrap(Checkbox 各自 controlled,不靠 context)
   // 這一格能打開編輯框:寫了 type、不是勾選框(boolean),能不能編輯只問 isCellEditable
   const cellOpensEditor = (rowId: string, colId: string): boolean => {
     const meta = columnMetaOf(table, colId)
     const row = table.getRowModel().rowsById[rowId]
     return !!row && !!meta?.type && meta.type !== 'boolean' && isCellEditable(meta, row.original)
   }
+  // Single mode 用 RadioGroup wrap 整 table(Radix RadioGroup 用 context 傳遞 value/onValueChange;它的根不是 Tab 停點,BL-366)
+  // Multi mode 不需 wrap(Checkbox 各自 controlled,不靠 context)
   const tableContent = (
     <div
       ref={composedTableRef}

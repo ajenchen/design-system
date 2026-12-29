@@ -103,7 +103,7 @@ export function SkeletonFilm({ cycle, total, height = `calc(100% + ${cycle}px)`,
     write()
     box.addEventListener('scroll', (e) => {
       write()
-      // 表格自己補發的那一筆(拖直捲軸、切密度、藏起再打開)只寫位置,不當成「正在捲」:位置真的有動,瀏覽器自己那一筆一定會到,由它掛動畫;
+      // 表格自己補發的那一筆(拖直捲軸、切密度、藏起再打開)只寫位置,不當成「正在捲」:位置真的有動,瀏覽器自己那一筆會到,由它掛動畫(只有剛捲就藏起再打開時它不送,那時已經停住,不用掛);
       // 沒動就不會有 scrollend,在這裡掛了沒人拿掉。拖著時每次更新都先在這裡掛,瀏覽器每張畫面還要多算一次樣式(2026-12-29)
       if (!e.isTrusted) return
       moving = true
