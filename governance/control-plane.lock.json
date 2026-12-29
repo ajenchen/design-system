@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:4d229dea761e5fd29e96767fa9725f8e6f977a008162f1fbda241ed82c404080",
+      "hash": "sha256:cec67e7e252cd9ae79309ede38407e2b9cfeb53f9c44cd9ab0db94c7770c5f44",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c781c0edae820088fe653d75ee1819219bcfabfd7a35ba29c8bdcb0ba7b09a04",
+      "hash": "sha256:fbff0896ab6d1002f5ea2d7489567790c5fdb4c86057616a3e4a22b5c792afb3",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132576,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:e7e90892060ead133e799a93e362e08dc02ad084f3530932ced63428f44d3c8e",
+  "inputDigest": "sha256:5549ebd2e364555ae013109570d4201825722d708a839bb9d9544374953436c5",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,15 +518,15 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:0dc8e3e3beb8d96da9cb98d7743af3c59afd4ff496c5ec30b37cf9aa97098a72",
+  "snapshotDigest": "sha256:82c57665ed26763d393ac4c3902ba9ed0a3c4aec2e48146eaf7badde4d7bc6da",
   "sources": [
     {
-      "hash": "sha256:ac8410e692fac3e0a3a8fcf4954a00bab6e762922220db54d4b55710cbda99ec",
+      "hash": "sha256:774f12db2475c59a34118156c55e667dc658d01cd5341f53434871627b872337",
       "id": "agent-bootstrap",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "AGENTS.md",
-      "size": 18857,
+      "size": 18737,
       "type": "file"
     },
     {
@@ -667,7 +667,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:4025a4f142d59e8c1ab5f784e65935080d1e53d8b280fa20c5523c38d0984ce4",
+      "hash": "sha256:e360630e81db57d75298849c137247eb2024967248c2508484a4426982adbc69",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3378,7 +3378,7 @@
         "scripts/generated/"
       ],
       "files": 901,
-      "hash": "sha256:7a015a4c4a69d7caca3027e8f8cf36dbc7f7e3516b8657798b706d5379583d87",
+      "hash": "sha256:638ba5f48d046297aab6e1ad4e677cc75cd8dcd24946904e41495845dfbfc571",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

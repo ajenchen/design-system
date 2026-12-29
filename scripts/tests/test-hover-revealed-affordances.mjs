@@ -640,12 +640,12 @@ function radixReadsPerEvent(source, component, handler, readImport = () => '', s
 function dsReadsPerEvent(source, component, handler) {
   const { code } = blankComments(source)
   // 三種宣告都認:直接 `React.forwardRef<…`,或名字與元件一起包進 `named('X', React.forwardRef<…`(lib/named-component.ts;註解已剝成空白);
-  // 主體由同檔的工廠給的(`const X = createItem(MenuItem)`,工廠 = `const createItem = (Row…) => React.forwardRef<…`)讀工廠的主體。
+  // 主體由同檔的工廠給的(`const X = createItem(MenuItem)`,工廠 = `const createItem = (Row…) => React.forwardRef<…` 或 `… => named('Item', React.forwardRef<…`)讀工廠的主體。
   // 外面再包一層的(`outsideWhileOpen(React.forwardRef<…`,lib/outside-while-open.ts:只管產品的「框外」回呼,不碰滑鼠)照樣讀裡面的主體。
   // 終點 = 下一個頂格的宣告:named 的沒有 `X.displayName` 那一行可以當終點,拿不到終點會把後面元件的補法算進來
   const factory = code.match(new RegExp(String.raw`^(?:export )?const ${component} =\s*(create\w+)\(`, 'm'))?.[1]
   const start = code.search(new RegExp(factory
-    ? String.raw`^const ${factory} = \([^\n]*\) => React\.forwardRef<`
+    ? String.raw`^const ${factory} = \([^\n]*\) =>\s*(?:named\(\s*'\w+',\s*)?React\.forwardRef<`
     : String.raw`^(?:export )?const ${component} =\s*(?:named\(\s*'${component}',\s*|outsideWhileOpen\(\s*)?React\.forwardRef<`, 'm'))
   if (start < 0) return null
   const next = code.slice(start + 1).search(/^(?:export |const |function |[A-Z]\w*\.displayName)/m)
@@ -762,12 +762,17 @@ function treatTouchAsHoverBefore20261220(event) {
     'const createH = (Row: typeof P) => React.forwardRef<X>((props) => <P {...props}><Row /></P>)',
     'const H = /* @__PURE__ */ createH(P)',
     'const I = /* @__PURE__ */ createI(P)',
+    // 工廠裡再寫名字的寫法:L 讀到工廠裡的那兩次,M 的工廠一次都沒補(不可以把後面那個工廠的算給它)
+    "const createL = (Row: typeof P) => named('L', React.forwardRef<X>((props) => <P onPointerMove={twice(props.onPointerMove)}><Row /></P>))",
+    'const L = /* @__PURE__ */ createL(P)',
+    "const createM = (Row: typeof P) => named('M', React.forwardRef<X>((props) => <P {...props}><Row /></P>))",
+    'const M = /* @__PURE__ */ createM(P)',
     // 外面再包一層的寫法:J 讀到裡面的那兩次,K 一次都沒補
     'const J = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<X>((props) => <P onPointerMove={twice(props.onPointerMove)} />))',
     'const K = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<X>((props) => <P {...props} />))',
   ].join('\n')
-  const perEvent = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'].map((c) => dsReadsPerEvent(fakePerEvent, c, 'onPointerMove') ?? '找不到')
-  if (perEvent.join() !== '2,1,1,0,2,找不到,2,0,找不到,2,0') instrument.push(`假包裝處每顆事件補幾次應是 A 2、B 1、C 1、D 0、E 2、F 找不到、G 2、H 0、I 找不到、J 2、K 0,實得 ${perEvent.join('、')}`)
+  const perEvent = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M'].map((c) => dsReadsPerEvent(fakePerEvent, c, 'onPointerMove') ?? '找不到')
+  if (perEvent.join() !== '2,1,1,0,2,找不到,2,0,找不到,2,0,2,0') instrument.push(`假包裝處每顆事件補幾次應是 A 2、B 1、C 1、D 0、E 2、F 找不到、G 2、H 0、I 找不到、J 2、K 0、L 2、M 0,實得 ${perEvent.join('、')}`)
   // 真資料讀得到:套件目錄存在、表上每個套件都在
   const radixDir = join(ROOT, 'node_modules/@radix-ui')
   /** `@radix-ui/套件` 或 `@radix-ui/套件/子檔` → 那個檔的原始碼;讀不到 = 空字串(= 裡面沒有小工具,用到的會算成認不出或數不到,紅) */
