@@ -4036,12 +4036,12 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.throws(() => ghShim(['pr', 'ready', '5', '--repo', 'o/r'], { transport: stuck.t }), /mark draft PR ready failed/)
   // (6b) BL-471:gh-shim pr merge —— commit 數超過 GitHub squash 預設說明的上限(250)才明寫說明;串不齊就不合併(不送 PUT)
   const headSha = 'a'.repeat(40)
-  const mergeFor = (commits, draft = false, setting = undefined) => {
+  const mergeFor = (commits, draft = false, setting = undefined, title = '0.1.0-beta.999') => {
     const sent = []
     const t = (method, path, opts = {}) => {
       sent.push({ method, path, body: opts.body ? JSON.parse(opts.body) : null })
       if (method === 'GET' && path === 'repos/o/r') return { ok: true, code: 200, text: JSON.stringify({ squash_merge_commit_message: setting }) }
-      if (method === 'GET') return { ok: true, code: 200, text: JSON.stringify({ number: 5, title: '0.1.0-beta.999', draft, node_id: 'PR_x', commits, base: { sha: 'b'.repeat(40) }, head: { sha: headSha, ref: 'pkg/x' } }) }
+      if (method === 'GET') return { ok: true, code: 200, text: JSON.stringify({ number: 5, title, draft, node_id: 'PR_x', commits, base: { sha: 'b'.repeat(40) }, head: { sha: headSha, ref: 'pkg/x' } }) }
       if (path === 'graphql') return { ok: true, code: 200, text: JSON.stringify({ data: { markPullRequestReadyForReview: { pullRequest: { isDraft: false } } } }) }
       return { ok: true, code: 200, text: '{}' }
     }
@@ -4064,6 +4064,15 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   const marked = mergeFor(2, false, 'COMMIT_MESSAGES')
   assert.equal(ghShim(mergeArgs, { transport: marked.t, readCommitMessages: () => ({ ok: true, messages: ['改一個字 [skip netlify]\n\n內文', '第 2 個\n\nskip-checks: true'] }) }).ok, true)
   assert.equal(marked.sent.at(-1).body.commit_message, '* 改一個字\n\n內文\n\n* 第 2 個', '其餘逐字不變')
+  // BL-1075:說明都乾淨、只有 PR 標題帶字樣 → 一樣自己串;說明讀不到(別的 repo)時至少把標題清掉,說明照 GitHub 預設,仍印沒檢查
+  const titled = mergeFor(2, false, 'COMMIT_MESSAGES', '改一個字 [skip netlify]')
+  assert.equal(ghShim(mergeArgs, { transport: titled.t, readCommitMessages: () => ({ ok: true, messages: ['第 1 個', '第 2 個'] }) }).ok, true)
+  assert.deepEqual(titled.sent.at(-1).body, { merge_method: 'squash', sha: headSha, commit_title: '改一個字 (#5)', commit_message: '* 第 1 個\n\n* 第 2 個' }, '只有標題帶字樣:標題清掉、說明逐則照列')
+  const titledElsewhere = mergeFor(2, false, 'COMMIT_MESSAGES', '改一個字 [skip netlify]'), said = [], stderrWrite = process.stderr.write
+  process.stderr.write = (text) => { said.push(String(text)); return true }
+  try { assert.equal(ghShim(mergeArgs, { transport: titledElsewhere.t, readCommitMessages: () => ({ ok: false, reason: '別的 repo' }) }).ok, true) } finally { process.stderr.write = stderrWrite }
+  assert.deepEqual(titledElsewhere.sent.at(-1).body, { merge_method: 'squash', sha: headSha, commit_title: '改一個字 (#5)' }, '說明讀不到:只清標題')
+  assert.equal(said.filter((line) => line.startsWith('沒檢查「跳過 CI / 部署」的字樣')).length, 1, `說明沒檢查要印出來:${JSON.stringify(said)}`)
   for (const marker of ['skip ci', 'ci skip', 'no ci', 'skip actions', 'actions skip', 'skip netlify', 'Skip CI']) assert.equal(withoutSkipMarkers(`前 [${marker}] 後`), '前 後', marker)
   assert.equal(withoutSkipMarkers('文件寫 skip ci 與 [skip this] 不動'), '文件寫 skip ci 與 [skip this] 不動')
   // BL-476:沒超過上限但 repo 的 squash 說明設定被改掉 → 自己串(只剩標題的話 main 上的勘誤行會不見)
@@ -4091,6 +4100,16 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
     // 開工作階段的檢查到主線上找這兩種行(標題行 + 記號行);不帶待辦編號 → main 上的回寫檢查沒有對象
     '* prune(knowledge-prune L1): 收乾淨', 'Prune-Items: L1-A1 L1-A2', 'Phase0-After: 1/2/3/4', 'Prune-Scope: full',
   ].join('\n'), '超過上限:只留出處與主線還要讀的行')
+  // BL-1075:主線還要讀的行自己就超過上限 → 只留最近一次知識整理;後面一般 commit 照抄的 Phase0-After 不算整理。再超過 → 不合併、印大小
+  const pruned = (name, items) => `prune(knowledge-prune): ${name}\n\nPrune-Items: ${items}\nPhase0-After: 1/2/3/4`
+  const tooMany = [...messages.slice(3), pruned('較早', 'y'.repeat(SQUASH_MESSAGE_MAX_BYTES)), pruned('最近', 'L1-A1'), 'docs(stories): 照抄\n\nPhase0-After: 9/9/9/9']
+  const latestOnly = messageOf(tooMany)
+  assert.ok(latestOnly.endsWith(`..${headSha}\n\n* prune(knowledge-prune): 最近\nPrune-Items: L1-A1\nPhase0-After: 1/2/3/4`), `只留最近一次整理:${latestOnly.slice(0, 400)}`)
+  assert.match(latestOnly, new RegExp(`^這個 PR 有 ${total} 個 commit`), '出處照留')
+  const tooBig = mergeFor(total, true)
+  assert.throws(() => ghShim(mergeArgs, { transport: tooBig.t, readCommitMessages: () => ({ ok: true, messages: [...messages.slice(1), pruned('最近', 'y'.repeat(SQUASH_MESSAGE_MAX_BYTES))] }) }),
+    (error) => { const size = Number(error.message.match(/還有 (\d+) 位元組,超過上限 250000 位元組 —— 不合併/)?.[1]); return size > SQUASH_MESSAGE_MAX_BYTES && size < SQUASH_MESSAGE_MAX_BYTES + 1000 }, '只留最近一次還超過:不合併,印出那一份的大小')
+  assert.deepEqual(tooBig.sent.map((call) => call.method), ['GET'], '太大的草稿 PR:只讀、不轉正式、不合併')
   const short = mergeFor(total)
   assert.throws(() => ghShim(mergeArgs, { transport: short.t, readCommitMessages: () => ({ ok: true, messages: messages.slice(1) }) }), /對不上 —— 不合併/)
   assert.equal(short.sent.length, 1, '串不齊:不送合併')

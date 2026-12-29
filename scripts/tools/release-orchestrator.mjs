@@ -2146,6 +2146,7 @@ export const GITHUB_SQUASH_DEFAULT_COMMIT_CAP = 250
 
 /**
  * 自己串的說明最多幾位元組。超過就不逐則列,只留三樣:筆數、讀回逐則說明的指令(refs/pull/<號>/head 在分支刪掉後仍讀得到)、主線還要讀的行(LINES_READ_ON_MAIN)。
+ * 這樣還超過 → 主線還要讀的行只留最近一次知識整理的(PRUNE_RECORD);再超過 → 不合併,印出大小。
  * 為什麼要上限:GitHub 列執行紀錄時每一筆都帶整份說明(head_commit.message)。0.1.0-beta.168 有三千多個 commit、串起來 2.4 MB,
  * 主線那一頁只要 7 筆就超過 curlGitHub 的 16 MiB → 讀不到主線 CI,發布停住。
  * 250,000:主線一頁最多讀 50 筆(protectedMainCiRows、planCiRerun),50 份仍在 16 MiB 內;也低於自己串、送過、讀回齊全的最大一次(PR 199,299,693)。
@@ -2156,6 +2157,8 @@ export const SQUASH_MESSAGE_MAX_BYTES = 250_000
  *(session_start_governance_check.sh last_prune_commit:同一則說明裡要有整理的標題行與 Phase0-After)。不留就退回上一版的基準,之後每次開工都誤報。
  */
 const LINES_READ_ON_MAIN = /^(?:Phase0-After|Prune-Items|Prune-Scope|Prune-Priority):/
+/** 一則知識整理:標題行 + 量過的 Phase0-After,判法同 session_start_governance_check.sh last_prune_commit(這裡的標題行已經帶「* 」) */
+const PRUNE_RECORD = /^\* (?:prune(?:\([^)]*\))?!?:|[A-Za-z]+\([^)]*knowledge-prune[^)]*\)!?:)[^\n]*\n(?:[^\n]*\n)*?Phase0-After:[ \t]*[0-9]/
 
 /**
  * 看到就整次不跑的字樣:分支上的 commit 為了省部署會寫;串進主線的說明,主線的 CI 或正式站的部署就整次跳過,而且沒有任何地方變紅。
@@ -2173,30 +2176,37 @@ export function squashMessageFor(pull, headSha, readCommitMessages, repository =
   if (!Number.isInteger(total) || total < 0) return { ok: false, reason: `讀不到 PR 的 commit 數(pull.commits = ${pull?.commits}),不知道 GitHub 的 squash 說明收不收得齊 —— 不合併` }
   const overCap = total > GITHUB_SQUASH_DEFAULT_COMMIT_CAP
   const read = readCommitMessages({ baseSha: pull?.base?.sha, headSha, repository })
-  const skips = read.ok && read.messages.some((message) => withoutSkipMarkers(message) !== message)
+  const title = withoutSkipMarkers(`${pull.title} (#${pull.number})`)
+  const titleSkips = title !== `${pull.title} (#${pull.number})`
+  const skips = titleSkips || (read.ok && read.messages.some((message) => withoutSkipMarkers(message) !== message))
+  // 標題帶著字樣、說明讀不到(別的 repo 的 PR):標題照樣清,說明照 GitHub 預設
+  if (!overCap && titleSkips && !read.ok && (!setting || setting === 'COMMIT_MESSAGES')) return { ok: true, fields: { commit_title: title }, unchecked: read.reason }
   // 沒超過上限也只有 repo 設定是 COMMIT_MESSAGES 時 GitHub 才會串;設定被改成別的(BLANK / PR_BODY)就自己串(BL-476)。設定讀不到(沒有權限)= 照 GitHub 預設。
-  // 說明裡有「跳過」的字樣也自己串(GitHub 會原樣帶進主線);本機讀不到說明(別的 repo 的 PR)就照 GitHub 預設
+  // 標題或說明裡有「跳過」的字樣也自己串(GitHub 會原樣帶進主線);本機讀不到說明(別的 repo 的 PR)就照 GitHub 預設
   if (!overCap && !skips && (!setting || setting === 'COMMIT_MESSAGES')) return { ok: true, fields: {}, ...(read.ok ? {} : { unchecked: read.reason }) }
   const why = overCap ? `超過 GitHub squash 說明的 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個上限`
-    : skips ? '有 commit 說明帶著「跳過 CI / 部署」的字樣' : `repo 的 squash 說明設定是 ${setting}、不是 COMMIT_MESSAGES`
+    : skips ? 'PR 標題或 commit 說明帶著「跳過 CI / 部署」的字樣' : `repo 的 squash 說明設定是 ${setting}、不是 COMMIT_MESSAGES`
   if (!read.ok) return { ok: false, reason: `PR 有 ${total} 個 commit,${why},要用本機 git 串出完整說明,但讀不到:${read.reason}${overCap ? `;或把 PR 拆到 ${GITHUB_SQUASH_DEFAULT_COMMIT_CAP} 個 commit 以下` : ''} —— 不合併` }
   if (read.messages.length !== total) return { ok: false, reason: `本機串出 ${read.messages.length} 則 commit 說明,PR 有 ${total} 個 commit,對不上 —— 不合併` }
   const messages = read.messages.map((message) => withoutSkipMarkers(message).trimEnd())
   const every = messages.map((message) => `* ${message}`).join('\n\n')
   const bytes = Buffer.byteLength(every)
   // 待辦編號一律拿掉:勘誤行沒有跟著留,留下編號會被 main 上的待辦回寫檢查當成指錯(0.1.0-beta.162 的 main 就是這樣紅的)
-  const readOnMain = () => messages.flatMap((message) => {
+  const readOnMain = messages.flatMap((message) => {
     const [subject, ...lines] = message.split('\n')
     const kept = lines.filter((line) => LINES_READ_ON_MAIN.test(line))
-    return kept.length ? [[`* ${subject}`, ...kept].join('\n')] : []
-  }).join('\n\n').replace(/[ \t]*\bBL-\d+/g, '')
-  return { ok: true, fields: {
-    commit_title: withoutSkipMarkers(`${pull.title} (#${pull.number})`),
-    commit_message: bytes <= SQUASH_MESSAGE_MAX_BYTES ? every : [
-      `這個 PR 有 ${total} 個 commit,說明合計 ${bytes} 位元組,超過合併說明的上限 ${SQUASH_MESSAGE_MAX_BYTES} 位元組,這裡不逐則列。\n逐則說明:git fetch origin refs/pull/${pull.number}/head && git log --reverse ${pull?.base?.sha}..${headSha}`,
-      readOnMain(),
-    ].filter(Boolean).join('\n\n'),
-  } }
+    return kept.length ? [[`* ${subject}`, ...kept].join('\n').replace(/[ \t]*\bBL-\d+/g, '')] : []
+  })
+  const brief = (records) => [
+    `這個 PR 有 ${total} 個 commit,說明合計 ${bytes} 位元組,超過合併說明的上限 ${SQUASH_MESSAGE_MAX_BYTES} 位元組,這裡不逐則列。\n逐則說明:git fetch origin refs/pull/${pull.number}/head && git log --reverse ${pull?.base?.sha}..${headSha}`,
+    ...records,
+  ].join('\n\n')
+  const fits = (text) => Buffer.byteLength(text) <= SQUASH_MESSAGE_MAX_BYTES
+  // 由長到短,放得下就用:逐則列 → 主線還要讀的行全留 → 只留最近一次知識整理(messages 由舊到新,最後一則)
+  const latest = brief(readOnMain.filter((record) => PRUNE_RECORD.test(record)).slice(-1))
+  const message = [every, brief(readOnMain), latest].find(fits)
+  if (message === undefined) return { ok: false, reason: `PR 有 ${total} 個 commit,合併說明只留最近一次知識整理還有 ${Buffer.byteLength(latest)} 位元組,超過上限 ${SQUASH_MESSAGE_MAX_BYTES} 位元組 —— 不合併` }
+  return { ok: true, fields: { commit_title: title, commit_message: message } }
 }
 
 /**
