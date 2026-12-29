@@ -9,7 +9,7 @@
  *   保證: 手勢捲 1.2 秒,第 0.3 秒把主執行緒卡住 600ms;卡住期間瀏覽器送出的畫面,看的那一塊跟前一張不一樣至少 MIN_MOVES 次(= 瀏覽器自己帶著走)。
  *         四格:佔版面的直捲軸、橫捲軸、浮動的直捲軸(Mac 預設;無頭瀏覽器不畫它的把手,塗一段色塊代替)、墊底的骨架(把列藏起來只看它)。
  *         卡住是自己造的,數次數不比毫秒,跟機器快慢無關。
- *         另外滾輪、觸控、鍵盤、拖把手、程式捲各捲一次,每一張畫面骨架都要跟內容對齊(差 ≤ MAX_OFF px);沒有捲動時間軸的瀏覽器停下來也要對齊。
+ *         另外滾輪、觸控、鍵盤、拖把手、程式捲各捲一次,每一張畫面骨架都要跟內容對齊(差 ≤ MAX_OFF px);沒有捲動時間軸的瀏覽器停下來也要對齊。停著不捲、滑鼠移開時,頁面上不准留著捲動時間軸的動畫。
  *   紅: 位置由程式寫,主執行緒一忙就停在原地(0.1.0-beta.168 收這顆之前就是:0 次);`--selftest` 拿掉瀏覽器的捲動時間軸,四格都必須量到沒動;把帶著骨架的動畫拿掉,五種捲法都必須量到沒對齊。
  *   綠: 四格都至少動 MIN_MOVES 次、五種捲法都對齊。
  *   缺前置: 沒有 Chromium → 略過(launchBrowserOrSkip;CI 一定有)。不需要 storybook 建置。
@@ -104,6 +104,7 @@ const WAYS = {
   },
   程式捲: async (page) => page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop = 4321 }),
 }
+const stuck = []
 const align = async (mode) => {
   const browser = await launchBrowserOrSkip({ ignoreDefaultArgs: ['--hide-scrollbars'] }, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
   try {
@@ -116,12 +117,15 @@ const align = async (mode) => {
     await page.waitForSelector('[data-row-index]', { state: 'attached' })
     await untilSettled(page, '打開表格')
     const cdp = await page.context().newCDPSession(page), out = []
+    // 停著時不准留一支永遠不會播完的動畫:剛打開、每一種捲完(滑鼠移開)都看
+    const idle = async (name) => { await page.mouse.move(5, 5); await untilSettled(page, name); const left = await page.evaluate(() => document.getAnimations().filter((a) => a.timeline !== document.timeline).length); if (left) stuck.push(`${name} ${left} 支`) }
+    await idle('剛打開')
     for (const [name, scroll] of Object.entries(WAYS)) {
       await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop = 0 })
       await untilSettled(page, '回到頂')
       await page.evaluate((broken) => {
         const box = document.querySelector('[data-datatable-hscroll]'), film = box.querySelector('[data-row-shell-band="under"] > div')
-        if (broken) { for (const a of film.getAnimations()) a.cancel(); film.style.translate = '0 0' }
+        if (broken) { film.animate = () => ({ cancel() {} }); for (const a of film.getAnimations()) a.cancel(); Object.defineProperty(film.style, 'translate', { set() {}, configurable: true }); film.style.setProperty('translate', '0 0') }
         const cycle = 7 * box.querySelector('[data-row-index]').getBoundingClientRect().height, w = window.__off = { moving: 0, frames: 0, last: 0 }
         w.read = () => { const d = (box.scrollTop + Number((getComputedStyle(film).translate.split(' ')[1] ?? '0').replace('px', ''))) % cycle; w.last = Math.min(Math.abs(d), cycle - Math.abs(d)); return [w.last, box.scrollTop] }
         let at = box.scrollTop
@@ -131,6 +135,7 @@ const align = async (mode) => {
       await scroll(page, cdp)
       await untilSettled(page, name)
       out.push({ name, ...await page.evaluate(() => { const w = window.__off, [rest, top] = w.read(); window.__off = null; return { moving: w.moving, frames: w.frames, rest, top } }) })
+      await idle(name)
     }
     return out
   } finally { await browser.close() }
@@ -154,6 +159,10 @@ for (const mode of selftest ? ['broken'] : ['', 'old']) {
     else if (selftest ? on : !on) rc ||= selftest ? 2 : 1
     console.log(`${seen && on !== selftest ? '✓' : '✗'} ${{ '': '', old: '[沒有捲動時間軸的瀏覽器] ', broken: '[對照:拿掉帶著它的動畫] ' }[mode]}${name}:捲了 ${Math.round(top)}px,骨架跟內容最多差 ${off.toFixed(2)}px(${selftest ? '必須超過' : '要在'} ${MAX_OFF}px${selftest ? '' : ' 以內'})${seen ? '' : ' —— 沒捲到,量不到'}`)
   }
+}
+if (!selftest) {
+  if (stuck.length) rc ||= 1
+  console.log(`${stuck.length ? '✗' : '✓'} 停著不捲時,頁面上沒有留著捲動時間軸的動畫(留著的話,等「動畫都停了」的程式會一直等):${stuck.join('、') || '0 支'}`)
 }
 console.log(rc === 0 ? '✓ 通過' : rc === 1 ? '✗ 把手或骨架沒有跟著手走' : '✗ 量具不可信')
 process.exit(rc)

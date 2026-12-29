@@ -72,29 +72,35 @@ export function ScrollbarFilm({ axis, box }: { axis: 'x' | 'y'; box: React.RefOb
 
 /**
  * 捲動時的骨架:黏在可視範圍上,捲多少就往上移多少,看起來跟著內容走(data-table-scroll-performance.spec.md「骨架只有一塊」)。
- * 比可視範圍高一輪花樣(`cycle`),移滿一輪從頭來(0 = 不跟,載入中)。一直掛著:拖捲軸、鍵盤捲也要跟。沒有捲動時間軸的瀏覽器由捲動事件寫。
+ * 比可視範圍高一輪花樣(`cycle`),移滿一輪從頭來(0 = 不跟,載入中)。
+ * 位置平常由捲動事件寫;滑鼠在內容上、手指碰到、或正在捲的時候,另外掛上捲動時間軸的動畫,主執行緒忙時照樣跟。
+ * 不捲就拿掉:這種動畫永遠不會播完,一直掛著的話,等「頁面上的動畫都停了」的程式(產品的測試、截圖工具)會一直等下去。
  */
 export function SkeletonFilm({ cycle, height = `calc(100% + ${cycle}px)`, children }: { cycle: number; height?: string; children: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = ref.current!, box = el.closest<HTMLElement>('[data-datatable-hscroll]'), { ScrollTimeline } = window as Window & { ScrollTimeline?: Timeline }
     if (!box || !cycle) return
-    if (!ScrollTimeline) {
-      const write = () => { el.style.translate = `0 ${-(box.scrollTop % cycle)}px` }, off = new AbortController()
-      write()
-      box.addEventListener('scroll', write, { passive: true, signal: off.signal })
-      return () => off.abort()
+    let run: Animation | undefined, over = false
+    const write = () => { el.style.translate = `0 ${-(box.scrollTop % cycle)}px` }
+    const stop = () => { run?.cancel(); run = undefined }
+    const play = () => {
+      const max = box.scrollHeight - box.clientHeight
+      stop()
+      if (ScrollTimeline && max > 0) run = el.animate({ translate: ['0 0', `0 ${-cycle}px`] }, { timeline: new ScrollTimeline({ source: box, axis: 'y' }), fill: 'both', iterations: max / cycle })
     }
-    let run: Animation | undefined, max = 0
-    // 捲得動多遠變了才重掛;一裝上觀察器就會先叫一次
-    const ro = new ResizeObserver(() => {
-      if (max === (max = box.scrollHeight - box.clientHeight)) return
-      run?.cancel()
-      run = max > 0 ? el.animate({ translate: ['0 0', `0 ${-cycle}px`] }, { timeline: new ScrollTimeline({ source: box, axis: 'y' }), fill: 'both', iterations: max / cycle }) : undefined
-    })
+    const off = new AbortController(), on = { passive: true, signal: off.signal }
+    write()
+    box.addEventListener('scroll', () => { write(); if (!run) play() }, on)
+    box.addEventListener('scrollend', () => over || stop(), on)
+    box.addEventListener('touchstart', () => run || play(), on)
+    box.addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch' && !e.buttons) { over = true; if (!run) play() } }, on)
+    box.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { over = false; stop() } }, on)
+    // 捲得動多遠變了,掛著的那一段要照新的重掛
+    const ro = new ResizeObserver(() => { if (run) play() })
     ro.observe(box)
     ro.observe(el.closest('[data-datatable-rows]')!)
-    return () => { ro.disconnect(); run?.cancel() }
+    return () => { off.abort(); ro.disconnect(); stop() }
   }, [cycle])
-  return <div ref={ref} className="absolute inset-0" style={{ height }}>{children}</div>
+  return <div ref={ref} className="absolute inset-0" style={{ height, willChange: cycle ? 'transform' : undefined }}>{children}</div>
 }
