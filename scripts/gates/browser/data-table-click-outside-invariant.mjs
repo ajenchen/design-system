@@ -526,7 +526,7 @@ const MUTANTS = [
     what: '藏著時把每一列量成 0 高,打開後直向位置被補償推走',
     file: DATA_TABLE,
     expectRed: ['P-hide-keeps-y', 'P-hide-mid-scroll', 'P-first-frame-rows', 'P-first-frame-width', 'P-first-frame-at-once', 'P-first-frame-mid-fling'],
-    apply: (src) => replaceOnce(src, /if \(size > 0 \|\| \(instance\.scrollElement\?\.clientWidth \?\? 0\) > 0\) \{/, 'if (true) {'),
+    apply: (src) => replaceOnce(src, /if \(size > 0 \|\| instance\.scrollElement\?\.clientWidth\) \{/, 'if (true) {'),
   },
   {
     id: 'shown-keeps-hidden-offset',

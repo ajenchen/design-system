@@ -179,13 +179,13 @@ for (const [name, args, want] of [['新畫 4 列花 40ms → 往 10 靠一半', 
 {
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
   for (const [name, ok] of [
-    ['判定用已提交的狀態、這一次只寫 batchNext,commit 後才提升', /S\.batchNext = nextScrollBatch\(S\.batch, \{/.test(src) && /S\.batch = S\.batchNext; S\.batchStop = false\n/.test(src)],
+    ['判定用已提交的狀態、這一次只寫 batchNext,commit 後才提升', /S\.batchNext = nextScrollBatch\(S\.batch, \{/.test(src) && /S\.batch = S\.batchNext; S\.batchStop = S\.resized = false\n/.test(src)],
     ['一次補 4 列', /const SCROLL_BATCH_ROWS = 4\n/.test(src) && /batchRows: SCROLL_BATCH_ROWS,/.test(src)],
     ['位置沒變滿 60ms 才算停(滾輪兩格之間的空檔不算)', /const SCROLL_BATCH_STILL_MS = 60\n/.test(src) && /else if \(at - since >= SCROLL_BATCH_STILL_MS\) \{ S\.batchStop = true/.test(src)],
     ['停了沒:從下一個畫面更新才開始比(同一個畫面更新裡比一定一樣,會每一批都整窗重畫)', /S\.batchRaf = requestAnimationFrame\(\(\) => \{ S\.batchRaf = requestAnimationFrame\(watch\) \}\)/.test(src)],
     ['每列成本只算真的在忙的時間,不拿兩次重畫的間隔(閒著等下一格會灌大)', /S\.rowMsNext = nextRowCostMs\(S\.rowMs, S\.busyMs, S\.paintedRows\)\n/.test(src) && /S\.busyMs = performance\.now\(\) - from/.test(src)],
     ['拖直捲軸不分批', barNeverBatches(src)],
-    ['卸載時取消', /if \(S\.batchRaf\) cancelAnimationFrame\(S\.batchRaf\)/.test(src)],
+    ['卸載時取消', /useEffect\(\(\) => \(\) => \{ const S = shellRef\.current; cancelAnimationFrame\(S\.batchRaf\);/.test(src)],
   ]) { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 呼叫端(分批)|${name}`) }
 }
 

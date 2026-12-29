@@ -3353,12 +3353,13 @@ function DataTableInner<TData extends RowData>(
   /**
    * 捲動中新掛的列量到真的高:虛擬化器自己重畫要到下一格,這一格列已經變高、位置還照估計 → 列互相疊到。
    * 當場把內容總高、列與底下那塊底的位置寫好,跟下一次重畫寫的一樣。總高要一起寫:晚一格才變,正好碰上剛接著看的觀察者,瀏覽器會丟「ResizeObserver loop」錯誤。
-   * 下一次重畫完再對一次:中間又變回原本的位置時,React 看前後兩次一樣就不改寫,會停在這裡寫的位置。
+   * 下一次重畫完再對一次:還沒重畫就換了資料、列剛好回到上一次畫的位置時,React 看前後兩次一樣就不改寫,會停在這裡寫的位置。
    */
   const placeGrownRows = () => {
-    if (!shellRef.current.resized) return
     const v = virtualizerRef.current!
-    rowsContainerRef.current!.style.height = `${v.getTotalSize()}px`
+    // 資料同時換少:空表沒有列容器,30 列以內改成整張直接畫,位置歸瀏覽器排
+    if (!shellRef.current.resized || !useVirtual) return
+    rowsContainerRef.current?.style.setProperty('height', `${v.getTotalSize()}px`)
     for (const { dataset, style } of ownAll(tableRef.current!, '[data-row-index],[data-row-shell-cover]')) {
       const [from, to] = (dataset.rowShellCover ?? dataset.rowIndex!).split(',').map((i) => v.measurementsCache[i as never]!)
       // 找不到那一列、或列沒有「到第幾列」時算出 NaN,瀏覽器不收,樣式照舊。扣掉的那一份:iOS 還在滑時虛擬化器先留著位置補償,畫出來的整批往上移同樣多
