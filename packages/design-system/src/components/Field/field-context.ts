@@ -533,14 +533,14 @@ export function useHeldStop(ref: React.RefObject<HTMLElement>, canHold: boolean,
   return held && { tabIndex: 0, role: 'textbox', 'aria-readonly': true, 'aria-label': label, 'aria-labelledby': labelledBy }
 }
 
-/** 停著時從唯讀換成編輯,外殼整個換掉的欄位:焦點跟到編輯的停點(`to`),不掉到 body。`from` = 唯讀的外框 */
-export function useStopFollowsEdit(mode: FieldMode, from: React.RefObject<HTMLElement>, to: React.RefObject<HTMLElement>) {
+/** 停在唯讀的外框(`from`)裡、停著的東西被換掉:換成編輯 → 焦點跟到編輯的停點(`to`);還是唯讀(多選拿掉停著的那個人)→ 框裡剩下的第一個停點。都不掉到 body */
+export function useStopFollows(mode: FieldMode, from: React.RefObject<HTMLElement>, to: React.RefObject<HTMLElement>) {
   const last = React.useRef(mode)
   // 同 `useHeldStop`:舊的還在畫面上時看
-  const inside = last.current === 'readonly' && mode === 'edit' && from.current?.contains(document.activeElement)
+  const inside = last.current === 'readonly' && from.current?.contains(document.activeElement)
   useLayoutEffect(() => {
     last.current = mode
-    if (inside && document.activeElement === document.body) to.current?.focus({ preventScroll: true })
+    if (inside && document.activeElement === document.body) (mode === 'edit' ? to.current : mode === 'readonly' ? from.current?.querySelector<HTMLElement>('[tabindex="0"]') : null)?.focus({ preventScroll: true })
   })
 }
 

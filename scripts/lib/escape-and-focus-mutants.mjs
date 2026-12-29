@@ -1544,7 +1544,14 @@ export const MUTANTS = [
     what: '連結、選人停著時從唯讀換成編輯,焦點沒有跟到編輯的停點,掉到 body(修前)',
     file: 'components/Field/field-context.ts',
     expectRed: ['F-locked-value-swap'],
-    apply: (src) => replaceOnce(src, /last\.current === 'readonly' && mode === 'edit' && /, "last.current === 'readonly' && mode === 'view' && "),
+    apply: (src) => replaceOnce(src, /mode === 'edit' \? to\.current : /, ''),
+  },
+  {
+    id: 'readonly-person-stop-lost',
+    what: '唯讀的多選選人拿掉停著的那個人,焦點沒有到剩下的人,掉到 body(修前)',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['F-locked-value-swap'],
+    apply: (src) => replaceOnce(src, /mode === 'readonly' \? from\.current/, "mode === 'view' ? from.current"),
   },
   {
     id: 'hint-input-not-measured',

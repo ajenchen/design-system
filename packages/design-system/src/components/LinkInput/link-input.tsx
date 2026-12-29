@@ -12,7 +12,7 @@ import type { VariantProps } from 'class-variance-authority'
 import { cn, lineClampClass } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
 import { readonlyFieldAria, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, fieldDisplayTextClass, FIELD_TEXT_ENTRY_CURSOR, focusFieldInputFromChrome, nakedCellRowModeAlign, nakedCellViewBorderY } from '@/design-system/components/Field/field-wrapper'
-import { disabledPlaceholder, useHeldStop, useStopFollowsEdit, useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { disabledPlaceholder, useHeldStop, useStopFollows, useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { ItemInlineAction, ItemPrefix, ItemSuffix, type ItemSuffixHoverGroup } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { Button } from '@/design-system/components/Button/button'
@@ -399,7 +399,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     const linkFrame = { ref: linkTip.frame, ...linkTip.frameProps({ onFocus: (e: React.FocusEvent<HTMLElement>) => { if (!pencilRef.current?.contains(e.target)) markFocusWithin(e) } }) }
     // 唯讀的停點是連結,值清空時它就不在了 → 由外框接著
     const held = useHeldStop(linkTip.frame, resolvedMode === 'readonly' && !value, props['aria-label'], labelledBy)
-    useStopFollowsEdit(resolvedMode, linkTip.frame, inputRef)
+    useStopFollows(resolvedMode, linkTip.frame, inputRef)
     // 草稿跟外部值同步、鍵盤結算後焦點去哪(use-link-draft-sync.ts)
     const hasValidValue = !!value && toWebUrl(value) != null
     const { returnFocusRef, baseRef } = useLinkDraftSync({ value, valueIsLink: hasValidValue, isEditable, editing, setEditing, setTyping, setLocalValue, localError, setLocalError, inputRef, pencilRef })
