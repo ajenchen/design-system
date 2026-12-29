@@ -1042,6 +1042,8 @@ export interface FileViewerProps
 }
 
 const ViewerPortal = createOverlayPortal(DialogPrimitive.Portal, ignoreHeldPress, true)
+/** 使用者按在檢視器上、瀏覽器卻認成按在遮罩上的那幾下(檢視器替常駐區讓開著);鍵是事件本身,用完就跟著消失 */
+const pressedOnViewer = new WeakSet<Event>()
 
 const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElement, FileViewerProps>(function FileViewer({
   files,
@@ -1269,7 +1271,9 @@ const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElem
     () => (persistentElements ? createPersistentGuard(persistentElements, () => contentRef.current) : () => false),
     [persistentElements],
   )
-  const keepInside = outsidePressGuard(insidePersistent)
+  const guardOutside = outsidePressGuard(insidePersistent)
+  // 按在檢視器自己身上的(`pressedOnViewer`)不是點外面:不關,也不告訴使用端
+  const keepInside: typeof guardOutside = (handler) => (event) => pressedOnViewer.has(event.detail.originalEvent) ? event.preventDefault() : guardOutside(handler)(event)
 
   // 替常駐區(收起的 AI 入口鈕)讓開:遮罩在那裡挖了洞,看得到就要按得到,而檢視器鋪滿整塊、疊在洞上面。指標底下沒有檢視器自己的東西
   // (圖、按鈕、工具列)時,整塊先不接指標。不用 `clip-path` 挖:有的 Chrome 畫不對(lib/overlay-mask-geometry.ts)。觸控的 click 在放開時才找對象,按下時讓開來得及
@@ -1284,8 +1288,8 @@ const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElem
       // 觸控這一下結束就收回:手指沒有「移過去」,下一下按在檢視器上時會穿過它、打到遮罩
       const was = body.hasAttribute('data-yields'), over = pointerType === 'touch' && /^(click|pointercancel)$/.test(type)
       const yields = body.toggleAttribute('data-yields', !over && !!under && persistentElements().some((el) => el.contains(under)))
-      // 按下才收回的(先用滑鼠按常駐區,再用手指按檢視器):這一下已經打在遮罩上,不算點外面
-      if (type === 'pointerdown' && was && !yields) event.stopPropagation()
+      // 按下才收回的(先用滑鼠按常駐區,再用手指按檢視器):這一下已經打在遮罩上,記下來給 `keepInside` 認。不擋冒泡:頁面上別的浮層要靠它收(item-anatomy.spec.md)
+      if (type === 'pointerdown' && was && !yields) pressedOnViewer.add(event)
     }
     const types = ['pointermove', 'pointerdown', 'click', 'pointercancel'] as const
     for (const type of types) window.addEventListener(type, yieldToKept as EventListener, true)

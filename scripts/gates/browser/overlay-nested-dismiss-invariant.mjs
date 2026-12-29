@@ -2683,6 +2683,8 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /, shade = muted && 'bg-transparent'/, ", shade = muted && ''") },
   { id: 'reopen-keeps-place', group: 'mask', what: '收到一半又打開都留在原位:中間打開的那一個蓋在它上面(修前)', file: 'lib/overlay-order.ts', red: ['O-reopen-over'],
     apply: (src) => replaceOnce(src, /layer\.renew\?\.\(\)/, 'void 0') },
+  { id: 'viewer-press-on-mask', group: 'mask', what: '滑鼠停在 AI 助理上、接著用手指按檢視器:那一下打在遮罩上,當成點外面關掉檢視器(修前)', file: 'components/FileViewer/file-viewer.tsx', red: ['O-stack-viewer'],
+    apply: (src) => replaceOnce(src, /pressedOnViewer\.add\(event\)/, 'void event') },
   { id: 'both-focus-lower', group: 'mask', what: '一起重開時,被蓋住的那個也拿焦點:上面的檢視器當成焦點跑到外面,自己關掉(修前)', file: 'lib/overlay-focus-return.ts', red: ['O-reopen-both'],
     apply: (src) => replaceOnce(src, /if \(!blocked\(\)\) run\('ds\.openAutoFocusDuringExit'/, "run('ds.openAutoFocusDuringExit'") },
   { id: 'both-mask-early', group: 'mask', what: '遮罩畫的那一刻就看底下有沒有並存的:一起重開時底下還沒就位,不變暗(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-reopen-both'],
