@@ -2895,9 +2895,11 @@ const SOURCE_ROWS = [
         more.style.height = '600px'; window.__unkeep(); for (const fn of again) fn()
         return { drawn, due: due.length, again: again.length, grew: box.scrollHeight - was }
       })
-      if (!pasted.drawn || pasted.due !== 1) throw new InstrumentError(`等的時候長高:表格沒有自己貼回最底、或放開時沒有在等(${JSON.stringify(pasted)}),量不到`)
-      await untilSettled(page, '貼回最底後放開'); const stuck = await read()
-      seen.push([`放開後還在等時長高、剛貼回最底 ${pasted.again ? '' : '沒有等就收尾、'}離底 ${stuck.left}`, pasted.again === 1 && pasted.grew >= 400 && stuck.left <= 1])
+      // 前面已經有紅的(拖到底本身就壞了)就不看這一步,照樣回報紅;前面全對、這裡卻做不出來才是量不到
+      if (pasted.drawn && pasted.due === 1) {
+        await untilSettled(page, '貼回最底後放開'); const stuck = await read()
+        seen.push([`放開後還在等時長高、剛貼回最底 ${pasted.again ? '' : '沒有等就收尾、'}離底 ${stuck.left}`, pasted.again === 1 && pasted.grew >= 400 && stuck.left <= 1])
+      } else if (seen.every(([, ok]) => ok)) throw new InstrumentError(`等的時候長高:表格沒有自己貼回最底、或放開時沒有在等(${JSON.stringify(pasted)}),量不到`)
       // 還沒放手,上面掛著的列與最後一列一起長高:虛擬化器替上面那一列補位置,那一筆不是使用者捲的
       await fresh(); await keepTimers(); await drag(down, false, 'bar'); await rowsDrawn('上下的列一起長高', true); const above = await page.evaluate(() => {
         const box = document.querySelector('[data-datatable-hscroll]'), rows = [...box.querySelectorAll('[data-row-index]')].sort((a, b) => a.dataset.rowIndex - b.dataset.rowIndex), was = box.scrollHeight
@@ -3668,7 +3670,7 @@ const SOURCE_MUTANTS = [
   { id: 'grown-rows-late', group: 'jump', what: '量到真高只排程重畫,不當場把下面的列推開:畫面先送出去,相鄰兩列疊在一起(修前)', file: DATA_TABLE, red: ['Q-grown-overlap'],
     apply: (src) => replaceOnce(src, /(\n    onChange: \(\) => \{\n      const S = shellRef\.current)\n      placeGrownRows\(\)\n/, '$1\n') },
   { id: 'grown-rows-no-total', group: 'jump', what: '當場推開列、總高只算不寫(算的那一下也更新列的位置),留到重畫才寫:中間那一刻內容比列短,正好碰上剛接著看的觀察者時頁面還會多丟「ResizeObserver loop」錯誤', file: DATA_TABLE, red: ['Q-grown-swapped'],
-    apply: (src) => replaceOnce(src, / {4}rowsContainerRef\.current!\.style\.height = `\$\{v\.getTotalSize\(\)\}px`\n/, '    v.getTotalSize()\n') },
+    apply: (src) => replaceOnce(src, / {4}rowsContainerRef\.current\?\.style\.setProperty\('height', `\$\{v\.getTotalSize\(\)\}px`\)\n/, '    v.getTotalSize()\n') },
   { id: 'grown-rows-stay', group: 'jump', what: '當場推開之後,重畫完不再對一次:中間那一列被換掉、算出來跟前一次一樣,React 不改寫,底下的列停在被推開的位置', file: DATA_TABLE, red: ['Q-grown-swapped'],
     apply: (src) => replaceOnce(src, / {4}placeGrownRows\(\)\n( {4}S\.batch = S\.batchNext)/, '$1') },
   { id: 'bar-timed-before-rows', group: 'jump', what: '「剛帶動過」的時間只記在換列之前:換一次列就超過 150ms 時,放開那一刻就放手,停在半路', file: DATA_TABLE, red: ['Q-bar-bottom'],
