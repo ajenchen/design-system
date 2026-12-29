@@ -3798,11 +3798,11 @@ const ROADMAP_DATA: RoadmapItem[] = [
 const ROADMAP_SCOPES = ['行動版', '桌面版', 'API 層', '後台管理', '資料遷移', '效能優化', '無障礙改善', '國際化', '監控告警', '權限控管']
 
 // Roadmap shared columns helper(主 demo + 5 stress stories 共用)
-function useRoadmapColumns() {
+function useRoadmapColumns(idWidth = 100) {
   const col = createDataTableColumnHelper<RoadmapItem>()
   return React.useMemo(
     () => [
-      col.accessor('id', { header: 'ID', meta: { type: 'string', width: 100 } }),
+      col.accessor('id', { header: 'ID', meta: { type: 'string', width: idWidth } }),
       col.accessor('title', { header: '標題', meta: { type: 'string', editable: true, width: 240 } }),
       col.accessor('status', { header: '狀態', meta: { type: 'select', options: STATUS_OPTIONS, getRowOptions: statusOptionsForRow, editable: true, width: 130 } }),
       col.accessor('priority', { header: '優先級', meta: { type: 'select', options: PRIORITY_OPTIONS, editable: true, width: 100 } }),
@@ -3818,7 +3818,7 @@ function useRoadmapColumns() {
       col.accessor('standup', { header: '站立', meta: { type: 'time', editable: true, width: 100 } }),
       // 已出(shipped boolean)retired per user directive 2026-05-10
     ],
-    []
+    [idWidth]
   )
 }
 
@@ -3844,10 +3844,15 @@ function useRoadmapColumns() {
 //
 // Layer C dissent vs codex Layer B:codex 建議 retain BigData 獨立,Layer A own DISAGREE
 // 採 user explicit:全部合起來(轉述)— play assertion fold 進整合 demo 不另留 separate story。
-export const RoadmapAllInOne: Story = {
+//
+// idColumnWidth:ID 欄是樹的展開欄,子列縮排後「RDM-100-1」要 146 才放得下,所以是 160。
+// 做成參數是給快速捲動檢查用:它跟 main 比的是中央區,左釘選欄一變寬中央區就變窄,兩邊不能比;檢查用網址把它固定成 100。
+export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
   name: '專案排程全功能整合',
+  args: { idColumnWidth: 160 },
+  argTypes: { idColumnWidth: { control: 'number', table: { disable: true } } },
   parameters: { layout: 'fullscreen' },
-  render: () => {
+  render: ({ idColumnWidth }) => {
     // 500 top-level rows derived from ROADMAP_DATA(fold-in BigData per codex Q4.1 + user 整合 ask)。
     // **Issue 7(2026-05-10):前 8 rows 補 sub-tasks** 展示 nested row tree-table — 其餘 row 維持 flat
     // 確保 virtualization invariant 仍在 500-row scale 驗證。
@@ -3873,7 +3878,7 @@ export const RoadmapAllInOne: Story = {
       return arr
     }, [])
     const [data, setData] = React.useState(bigData)
-    const columns = useRoadmapColumns()
+    const columns = useRoadmapColumns(idColumnWidth)
     const [search, setSearch] = React.useState('')
     const [selection, setSelection] = React.useState<string[]>([])
     // DataTable 收 DataTableSelection(跟 onSelectionChange 同型);這張表只用 include(沒有「選取全部 N 筆」),

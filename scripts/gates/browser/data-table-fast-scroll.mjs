@@ -181,6 +181,9 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (name, def) => { const hit = process.argv.find((a) => a.startsWith(`--${name}=`)); return hit ? hit.slice(name.length + 3) : def }
 const flag = (name) => process.argv.includes(`--${name}`)
 const STORY = arg('story', 'design-system-components-datatable-展示--roadmap-all-in-one')
+// ID 欄(左釘選)固定成 100:範例自己畫 160,main 上還是 100 而且不認得這個參數(網址帶了也不影響)。不固定的話兩份建置的中央區差 60,
+// 下面「中央區不一樣大 = 儀器失效」會紅。只固定量的那張表,判準與門檻不動;160 的畫面由其他不跟 main 比的檢查看(BL-1488)。
+const STORY_QUERY = `id=${encodeURIComponent(STORY)}&viewMode=story${STORY.endsWith('--roadmap-all-in-one') ? '&args=idColumnWidth:100' : ''}`
 const RUNS = Number(arg('runs', 3))
 const MODES = arg('mode', 'gesture').split(',').map((s) => s.trim()).filter(Boolean)
 const TICKS = Number(arg('ticks', 40))
@@ -774,7 +777,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     // 仍失敗就以 INSTRUMENT-FAIL 點名並紅),不再印「story 崩潰或 build 壞了」指控一個沒被量到的東西。
     // 負對照的靜態頁(build.url)不是 Storybook iframe:openStory 自動略過 render phase,只驗文件健康與同樣的等待。
     try {
-      await openStory(page, build.url ? `${base}${build.url}` : `${base}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, {
+      await openStory(page, build.url ? `${base}${build.url}` : `${base}/iframe.html?${STORY_QUERY}`, {
         waitFor: '[data-datatable-hscroll] [data-row-index]',
         // 消融實驗的 CSS 在靜止判定之前注入:量到的是注入後的穩態
         beforeSettle: CSS_INJECT || css ? (p) => p.addStyleTag({ content: `${CSS_INJECT}\n${css}` }) : null,
@@ -1298,7 +1301,7 @@ const probePinnedMechanism = async ({ build, base, server }) => {
   const browser = await launchBrowser()
   try {
     const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: DPR })
-    await openStory(page, `${base}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: 5, notFound: server?.notFound })
+    await openStory(page, `${base}/iframe.html?${STORY_QUERY}`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: 5, notFound: server?.notFound })
     return await page.evaluate(() => { const cb = document.querySelector('[data-datatable-hscroll]'); const left = document.querySelector('[data-datatable-panel="left"]'); return cb && left ? cb.contains(left) : null })
   } catch (e) { console.log(`   ⚠ G-P 開跑前判定:${build.label} 的 story 開不起來(${String(e.message).split('\n')[0]})—— 機制記為讀不到,判定段逐趟依實際機制判`); return null } finally { await closeBrowserBetweenRounds(browser) }
 }
