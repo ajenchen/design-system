@@ -90,7 +90,7 @@
 | 開著的選單,它的格子捲到釘選欄底下就跟著藏 | 浮層把「被黏住的東西蓋住」也算看不到 | B9 |
 | 滑鼠停在列上,捲動不卡 | 列首把手、直捲軸頂端那一塊各自一層,捲動盒墊不透明的底(`./data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」) | `data-table-scroll-cost.mjs` S0b、S0c |
 | 有外殼與 AI 入口鈕的頁面,停在表格上一滾不卡一下 | 表格外框那一圈、入口鈕外面的裁切框與鈕各自一層;外殼主欄的焦點框圖層平常 `invisible`;三處要一起改(`./data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」) | `data-table-scroll-cost.mjs` S0d、S0e |
-| 快速捲動,前緣不閃空白 | 骨架底整條不動,掛著的列底下墊一塊不透明的底;最底下再墊一塊黏在可視範圍上的骨架,前緣還沒畫好時看到的是它 | `data-table-scroll-cost.mjs` S7 |
+| 快速捲動,前緣不閃空白 | 最底下墊一塊黏在可視範圍上的骨架,由瀏覽器跟著內容移、不重畫,前緣還沒畫好時看到的是它;掛著的列底下墊一塊不透明的底 | `data-table-scroll-cost.mjs` S7 |
 | 頁面忙的時候捲,捲軸把手停在原地 | 把手由瀏覽器跟著內容帶,不等程式抄位置 | `data-table-scrollbar-follows.mjs` |
 | 沒有人在拖時,捲動不重跑整張表 | 拖曳中列才向拖曳容器登記,容器與內容分開更新 | `data-table-scroll-cost.mjs` R7 |
 | 捲軸的顏色跟系統一樣,Firefox 也是 | 全部交給 `color-scheme` | `data-table-scrollbar-color.mjs` S4 / S5 |

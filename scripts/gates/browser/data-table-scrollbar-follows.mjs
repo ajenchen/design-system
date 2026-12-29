@@ -7,11 +7,11 @@
  *
  * @gate-contract
  *   保證: 手勢捲 1.2 秒,第 0.3 秒把主執行緒卡住 600ms;卡住期間瀏覽器送出的畫面,看的那一塊跟前一張不一樣至少 MIN_MOVES 次(= 瀏覽器自己帶著走)。
- *         四格:佔版面的直捲軸、橫捲軸、浮動的直捲軸(Mac 預設;無頭瀏覽器不畫它的把手,塗一段色塊代替)、墊底的骨架(把列藏起來只看它)。
+ *         五格:佔版面的直捲軸、橫捲軸、浮動的直捲軸(Mac 預設;無頭瀏覽器不畫它的把手,塗一段色塊代替)、墊底的骨架(把列藏起來只看它)、沒有捲動時間軸的瀏覽器的骨架(拿掉 ScrollTimeline 再開表格)。
  *         卡住是自己造的,數次數不比毫秒,跟機器快慢無關。
- *         另外滾輪、觸控、鍵盤、拖把手、程式捲各捲一次,每一張畫面骨架都要跟內容對齊(差 ≤ MAX_OFF px);沒有捲動時間軸的瀏覽器停下來也要對齊。停著不捲、滑鼠移開時,頁面上不准留著捲動時間軸的動畫。
- *   紅: 位置由程式寫,主執行緒一忙就停在原地(0.1.0-beta.168 收這顆之前就是:0 次);`--selftest` 拿掉瀏覽器的捲動時間軸,四格都必須量到沒動;把帶著骨架的動畫拿掉,五種捲法都必須量到沒對齊。
- *   綠: 四格都至少動 MIN_MOVES 次、五種捲法都對齊。
+ *         另外滾輪、觸控、鍵盤、拖把手、程式捲各捲一次,每一張畫面骨架都要跟內容對齊(差 ≤ MAX_OFF px);沒有捲動時間軸的瀏覽器也一樣。停著不捲、滑鼠移開時,頁面上不准留著捲動時間軸的動畫。
+ *   紅: 位置由程式寫,主執行緒一忙就停在原地(0.1.0-beta.168 收這顆之前就是:0 次);`--selftest` 讓捲動時間軸不能用、沒有它的那一格藏掉跟著內容捲的那一條,五格都必須量到沒動;把帶著骨架的動畫拿掉,五種捲法都必須量到沒對齊。
+ *   綠: 五格都至少動 MIN_MOVES 次、五種捲法都對齊。
  *   缺前置: 沒有 Chromium → 略過(launchBrowserOrSkip;CI 一定有)。不需要 storybook 建置。
  *   儀器失效(exit 2): 卡住期間拍到的畫面不到 MIN_SHOTS 張、對照組量到有在動。
  */
@@ -43,7 +43,8 @@ const CELLS = [
   { name: '佔版面的直捲軸', look: '[data-datatable-vscroll-proxy]', axis: 'y' },
   { name: '佔版面的橫捲軸', look: '[data-datatable-hscroll-proxy]', axis: 'x' },
   { name: '浮動的直捲軸', look: '[data-datatable-vscroll-proxy]', axis: 'y', floating: true, css: `${NO_ROWS}[data-row-shell-band]{visibility:hidden}[data-datatable-vscroll-proxy]{background:linear-gradient(#777 40px,transparent 0)}` },
-  { name: '墊底的骨架', look: '[data-datatable-hscroll]', axis: 'y', css: NO_ROWS },
+  { name: '墊底的骨架', look: '[data-datatable-hscroll]', axis: 'y', css: NO_ROWS, body: true },
+  { name: '沒有捲動時間軸的瀏覽器:骨架', look: '[data-datatable-hscroll]', axis: 'y', css: NO_ROWS, body: true, old: true },
 ]
 const css = await compileDsCss({ root: ROOT, extraSources: [HARNESS] })
 const code = await bundleDsHarness({ root: ROOT, harness: HARNESS, harnessName: 'data-table-scrollbar-follows.tsx' })
@@ -54,14 +55,16 @@ const measure = async (cell, broken) => {
     const page = await browser.newPage({ viewport: { width: 1000, height: 700 } })
     await page.setContent('<!doctype html><html data-theme="light"><body style="margin:0;padding:20px"><div id="root"></div></body></html>')
     await installPendingTimerLedger(page, { currentDocument: true })
-    await page.addStyleTag({ content: css + (cell.css ?? '') })
-    if (broken) await page.evaluate(() => { delete window.ScrollTimeline })
+    await page.addStyleTag({ content: css + (cell.css ?? '') + (broken && cell.old ? '[data-row-shell-band="all"]{visibility:hidden}' : '') })
+    // 對照組:捲動時間軸還在、但不能用(名字留著,表格才不會改走沒有它的那條路)。沒有它的那一格:真的拿掉,對照組改成把跟著內容捲的那一條藏起來
+    if (cell.old) await page.evaluate(() => { delete window.ScrollTimeline })
+    else if (broken) await page.evaluate(() => { window.ScrollTimeline = undefined })
     await page.addScriptTag({ content: code })
     await page.waitForSelector('[data-row-index]', { state: 'attached' })
     await untilSettled(page, '打開表格')
     const at = await page.evaluate((look) => { const r = document.querySelector(look).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }, cell.look)
     // 整個表身太大:骨架只看中間一條(避開黏頂的表頭)
-    const clip = cell.name === '墊底的骨架' ? { x: at.x + 100, y: at.y + 60, w: 60, h: at.h - 80 } : at
+    const clip = cell.body ? { x: at.x + 100, y: at.y + 60, w: 60, h: at.h - 80 } : at
     const cdp = await page.context().newCDPSession(page), frames = []
     cdp.on('Page.screencastFrame', (f) => { frames.push([f.metadata.timestamp * 1000, f.data]); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}) })
     await page.mouse.move(300, 300)
@@ -90,7 +93,7 @@ const measure = async (cell, broken) => {
   } finally { await browser.close() }
 }
 
-/** 五種捲法各從頭捲一次;回骨架離內容最遠幾 px(對一輪花樣取餘數)。`mode`:'' = 照常、'old' = 沒有捲動時間軸(只看停下來)、'broken' = 把動畫拿掉 */
+/** 五種捲法各從頭捲一次;回骨架離內容最遠幾 px(對一輪花樣取餘數)。`mode`:'' = 照常、'old' = 沒有捲動時間軸(看跟著內容捲的那一條)、'broken' = 把動畫拿掉 */
 const WAYS = {
   滑鼠滾輪: async (page, cdp) => cdp.send('Input.synthesizeScrollGesture', { x: 300, y: 300, yDistance: -1530, speed: 3000, preventFling: true, gestureSourceType: 'mouse' }),
   觸控: async (page, cdp) => {
@@ -123,15 +126,15 @@ const align = async (mode) => {
     for (const [name, scroll] of Object.entries(WAYS)) {
       await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop = 0 })
       await untilSettled(page, '回到頂')
-      await page.evaluate((broken) => {
-        const box = document.querySelector('[data-datatable-hscroll]'), film = box.querySelector('[data-row-shell-band="under"] > div')
+      await page.evaluate(([broken, old]) => {
+        const box = document.querySelector('[data-datatable-hscroll]'), film = box.querySelector(`[data-row-shell-band="${old ? 'all' : 'under'}"] > div:last-child`), rows = box.querySelector('[data-datatable-rows]')
         if (broken) { film.animate = () => ({ cancel() {} }); for (const a of film.getAnimations()) a.cancel(); Object.defineProperty(film.style, 'translate', { set() {}, configurable: true }); film.style.setProperty('translate', '0 0') }
         const cycle = 7 * box.querySelector('[data-row-index]').getBoundingClientRect().height, w = window.__off = { moving: 0, frames: 0, last: 0 }
-        w.read = () => { const d = (box.scrollTop + Number((getComputedStyle(film).translate.split(' ')[1] ?? '0').replace('px', ''))) % cycle; w.last = Math.min(Math.abs(d), cycle - Math.abs(d)); return [w.last, box.scrollTop] }
+        w.read = () => { const d = (film.getBoundingClientRect().top - rows.getBoundingClientRect().top) % cycle; w.last = Math.min(Math.abs(d), cycle - Math.abs(d)); return [w.last, box.scrollTop] }
         let at = box.scrollTop
         const tick = () => { if (window.__off !== w) return; const [d, now] = w.read(); if (now !== at) { at = now; w.frames++; w.moving = Math.max(w.moving, d) } requestAnimationFrame(tick) }
         requestAnimationFrame(tick)
-      }, mode === 'broken')
+      }, [mode === 'broken', mode === 'old'])
       await scroll(page, cdp)
       await untilSettled(page, name)
       out.push({ name, ...await page.evaluate(() => { const w = window.__off, [rest, top] = w.read(); window.__off = null; return { moving: w.moving, frames: w.frames, rest, top } }) })
@@ -149,12 +152,11 @@ for (const cell of CELLS) {
   const seen = shots >= MIN_SHOTS
   if (!seen) rc = 2
   else if (selftest ? follows : !follows) rc ||= selftest ? 2 : 1
-  console.log(`${seen && follows !== selftest ? '✓' : '✗'} ${selftest ? '[對照:沒有捲動時間軸] ' : ''}${cell.name}:主執行緒卡住 ${HOLD_MS}ms 的期間拍到 ${shots} 張,動了 ${moves} 次(${selftest ? '必須少於' : '要至少'} ${MIN_MOVES} 次)${seen ? '' : ` —— 畫面不到 ${MIN_SHOTS} 張,量不到`}`)
+  console.log(`${seen && follows !== selftest ? '✓' : '✗'} ${selftest ? '[對照:拿掉帶著它的東西] ' : ''}${cell.name}:主執行緒卡住 ${HOLD_MS}ms 的期間拍到 ${shots} 張,動了 ${moves} 次(${selftest ? '必須少於' : '要至少'} ${MIN_MOVES} 次)${seen ? '' : ` —— 畫面不到 ${MIN_SHOTS} 張,量不到`}`)
 }
 for (const mode of selftest ? ['broken'] : ['', 'old']) {
   for (const { name, moving, frames, rest, top } of await align(mode)) {
-    // 沒有捲動時間軸時,途中由捲動事件寫,晚一張是預期的:只看停下來
-    const off = mode === 'old' ? rest : Math.max(moving, rest), seen = top > 100 && (mode === 'old' || frames > 0), on = off <= MAX_OFF
+    const off = Math.max(moving, rest), seen = top > 100 && frames > 0, on = off <= MAX_OFF
     if (!seen) rc = 2
     else if (selftest ? on : !on) rc ||= selftest ? 2 : 1
     console.log(`${seen && on !== selftest ? '✓' : '✗'} ${{ '': '', old: '[沒有捲動時間軸的瀏覽器] ', broken: '[對照:拿掉帶著它的動畫] ' }[mode]}${name}:捲了 ${Math.round(top)}px,骨架跟內容最多差 ${off.toFixed(2)}px(${selftest ? '必須超過' : '要在'} ${MAX_OFF}px${selftest ? '' : ' 以內'})${seen ? '' : ' —— 沒捲到,量不到'}`)

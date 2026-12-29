@@ -1281,13 +1281,14 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 //     換不到零空白:4 倍降速 10-15 幀空白,且空白數隨元素數單調上升(0 個 → 0 幀、7,000 個 → 10-15 幀),
 //     因為鋪 DOM 本身就是主執行緒工作。2026-09-15 連同 `?skeleton=bars` 開關一起拆除(見下方結案)。
 //
-// **現行寫法:每個面板一塊(`under`),裡面一個 `<svg>`:一條跟塊同寬的直虛線(實段 1px = 列底線)+ 每欄一條直的虛線(實段 = 色條)**
+// **現行寫法:每個面板一塊(`under`;沒有捲動時間軸的瀏覽器另有一條 `all`),裡面一個 `<svg>`:一條跟塊同寬的直虛線(實段 1px = 列底線)+ 每欄一條直的虛線(實段 = 色條)**
 //(虛線:2026-12-19 起,BL-731;以前是每欄一層漸層,逐像素對照的結果:governance/planning/2026-12-17-bl011-scroll-performance-evidence.md「4-14」)。
 // 用 `position: sticky` 黏在可視範圍上,裡面那一層由捲動驅動的動畫跟著內容往上移(lib/scrollbar-film.tsx `SkeletonFilm`):不動的話,手在捲、畫面卻像卡住。
 // 它因此比窗口多高一輪花樣(`SKELETON_CYCLE` 列),移滿一輪從頭來。捲到哪裡都不用重畫,前緣的磚還沒畫好時看到的就是它。
 // 已掛載的那一段由一塊不透明的底(`.dtMountedGround`)蓋住,左右各讓 1px —— 整層都不透明時,瀏覽器對沒畫好的磚直接填底色,不看底下有什麼(scroll-cost 閘 S7)。
 // 那塊底帶 `isolate`:畫面不變,給無障礙檢查(axe)看的 —— axe 把黏住的 `under` 排到它上面,每個字就變成「底下有圖,判不出對比」。
-// **不要再加一份跟著內容捲的骨架**(2026-12-23 至 2026-12-29 有過,一整條或上、下兩塊):捲到新位置就要新畫一批磚,沒有顯示卡加速時一張畫面的時間大半花在這裡。
+// **有捲動時間軸的瀏覽器,不要再加一份跟著內容捲的骨架**(2026-12-23 至 2026-12-29 有過,一整條或上、下兩塊):捲到新位置就要新畫一批磚,沒有顯示卡加速時一張畫面的時間大半花在這裡。
+// 沒有捲動時間軸的(Firefox、舊 Safari)才照舊鋪一條(`all`):那裡沒有別的辦法讓骨架在頁面忙時照樣動。
 // 節點數 = 欄數 + 6(有置右 / 置中欄時各多一個群組),不隨高度增加(與上面被拆掉的 DOM 骨架不同)。
 // 捲動時色條長短錯開(下方 `SKELETON_CYCLE`),每個資料欄多一條線、短的那幾條另成一到兩個群組。
 // 視覺消費既有 SSOT,不自創:bar 用 `--muted`(= `Skeleton` 的 `bg-muted`)、幾何 = `Skeleton` 的
@@ -7115,7 +7116,8 @@ function DataTableInner<TData extends RowData>(
     if (hasRight) renderBodyRows(rightCols, false, true, R)
     const vT = vScrollbarSpacer
     // 捲動時的骨架只有一塊(`under`):跟可視範圍一樣高、黏在可視範圍上、墊在列下面,由瀏覽器跟著內容移(SkeletonFilm),一直是畫好的。
-    // 已掛載的那一段用一塊不透明的底(mounted)蓋住
+    // 已掛載的那一段用一塊不透明的底(mounted)蓋住。瀏覽器沒有捲動時間軸(Firefox、舊 Safari)時,上面再鋪一條跟著內容捲的(`all`):
+    // 那裡 `under` 只能由捲動事件帶,頁面一忙就停住;多畫的磚換它照樣跟著手走
     const pitch = Math.max(1, Math.round(resolvedEstimate))
     const bands: { key: string; top: number; height: number | string }[] = []
     // 一段連續的列一塊:分批補列(BL-905)與捲出範圍還留著的編輯列會讓中間空一截,整條蓋到底會把那一截的骨架也蓋掉、變成全空
@@ -7128,6 +7130,7 @@ function DataTableInner<TData extends RowData>(
         else mounted.push({ top: item.start, height: item.size })
       })
       bands.push({ key: 'under', top: agHeaderH, height: underSkeletonHeight(total, (virtualizer.scrollRect?.height ?? 0) - agHeaderH) })
+      if (!('ScrollTimeline' in window)) bands.push({ key: 'all', top: 0, height: total })
     }
     // 載入中(loadingBody,BL-723):整個列區一條骨架帶,高度照 data-table.spec.md「十三、狀態處理職責邊界」的列數規則 ——
     // 有分頁 = 每頁筆數(有高度上限時不超過上限);有高度上限 = 剛好填滿上限(捲動盒的上限扣掉表頭與佔版面的橫向捲軸,同下方捲動盒 maxHeight 的算式);
@@ -7140,18 +7143,20 @@ function DataTableInner<TData extends RowData>(
     if (loadingBody) bands.push({ key: 'loading', top: 0, height: loadingHeight })
     // 這一區的骨架帶:每帶一個 <svg> = 列底線 + 每種對齊一個群組(資料欄靠左 / 置右 / 置中、系統欄;靠左與系統欄兩組恆畫,置右 / 置中只在有那種欄時畫)。為什麼是這個結構 → unmountedSkeletonStyle 檔頭「結構上有三件事不能改」
     // 載入中照 Skeleton 脈動(skeleton.tsx 同一組 class;只有一個元素、動的是透明度,合成器做,不重畫);捲動時的那一塊不脈動(skeleton.spec.md「A11y 預設」「動畫」的例外:一次很多格、只活幾十到幾百毫秒的佔位)
-    const skeletonBands = (cols: typeof leftCols) => bands.map(({ key, top, height, loading = key === 'loading' }: { key: string; top: number; height: number | string; loading?: boolean }) => {
+    const skeletonBands = (cols: typeof leftCols) => bands.map(({ key, top, height, under = key === 'under', loading = key === 'loading' }: { key: string; top: number; height: number | string; under?: boolean; loading?: boolean }) => {
       const { divider, groups } = unmountedSkeletonStyle(cols, resolvedWidths, pitch, !loading)
       return (
         <div
           key={key}
           aria-hidden="true"
           data-row-shell-band={key}
-          className={loading ? 'absolute left-0 w-full animate-pulse motion-reduce:animate-none' : 'w-full overflow-clip'}
-          style={{ top, height, pointerEvents: 'none', containerType: 'inline-size' as React.CSSProperties['containerType'], ...(!loading && { position: 'sticky', marginBottom: `-${height}px` }) }}
+          className={cn(under ? 'w-full overflow-clip' : 'absolute left-0 w-full', loading && 'animate-pulse motion-reduce:animate-none')}
+          style={{ top, height, pointerEvents: 'none', containerType: 'inline-size' as React.CSSProperties['containerType'], ...(under && { position: 'sticky', marginBottom: `-${height}px` }) }}
         >
+          {/* `all` 先鋪一塊不透明的底,蓋住墊在下面的 `under`,兩份骨架不會疊在一起(左右各讓 1px 的理由同 mounted) */}
+          {!under && !loading && <div className="dtMountedGround absolute inset-y-0 inset-x-px" />}
           {/* 載入中而且有外框:少畫最後 1px,最後一列的底線不貼著外框變兩條(同資料列「加框時最後一行底線去掉」) */}
-          <SkeletonFilm cycle={loading ? 0 : SKELETON_CYCLE * pitch} height={loading && bordered !== false ? 'calc(100% - 1px)' : undefined}>
+          <SkeletonFilm cycle={under ? SKELETON_CYCLE * pitch : 0} height={loading && bordered !== false ? 'calc(100% - 1px)' : undefined}>
             <svg className="block size-full" shapeRendering="crispEdges">
               {/* 捲動時列底線左右各短 2px:蓋住列的底左右各讓 1px(下方 mounted),停住時才不會從那 1px 露出來 */}
               <line x1="50%" x2="50%" y1="0" y2="100%" style={loading ? divider : { ...divider, strokeWidth: 'calc(100cqw - 4px)' }} />
