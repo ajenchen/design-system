@@ -166,8 +166,8 @@ const NOT_MEASURED = {
   'DataTable/cell-registry.tsx': '表格格子自己的檢視 / 編輯,不是欄位的檢視態',
   'DataTable/data-table.tsx': '表格格子自己的字級,不是欄位的檢視態',
 }
-/** 有檢視態 = 判斷 'view' 的分支,或用了給檢視態字級的三個入口之一 */
-const VIEW_PATH = /(?:===|!==) 'view'|case 'view'|\bfieldDisplayTextClass\(|\bfieldWrapperStyles\(|<FieldValueDisplay\b/
+/** 有檢視態 = 判斷 'view' 的分支,或用了給檢視態字級的四個入口之一(文字欄共用的 useTextControl 自己認檢視態) */
+const VIEW_PATH = /(?:===|!==) 'view'|case 'view'|\bfieldDisplayTextClass\(|\bfieldWrapperStyles\(|<FieldValueDisplay\b|= useTextControl\(/
 /** 元件資料夾裡檔名與內容都符合的檔(相對 components/;整行註解不算) */
 function componentFiles(name, content) {
   const dir = join(dsSourceDir(SOURCE_ROOT), 'components')
