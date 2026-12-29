@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名 「- ReactNode 插槽判「有沒有東西要畫」(要不要包容器 / 分隔線 / 預留空間 / 換版面模式)一律 `hasSlotContent`(`packages/design-system/src/lib/slot-content.ts`):`null` / `undefined` / `false` 都算沒有,`badge={n > 0 && <Badge/>}` 傳 false 的 DOM = 沒傳;不另寫只跟 `null` 或 `undefined` 比的判斷(閘 `scripts/tests/test-slot-content-false.mjs`(DS repo 專用;消費端寫自己的元件時同樣用 `hasSlotContent` 判);BL-766)」
- * @implements packages/design-system/src/components/Carousel/carousel.spec.md#邊界狀態 「- **條件渲染的圖**(`{cond && <CarouselItem>}`):沒畫出來的不算進「第 N 張,共 M 張」;用 Fragment 包起來的逐張算(同 Steps)。」
+ * @implements packages/design-system/src/components/Carousel/carousel.spec.md#邊界狀態 「- **條件渲染的圖**(`{cond && <CarouselItem>}`):沒畫出來的不算進「第 N 張，共 M 張」;用 Fragment 包起來的逐張算(同 Steps)。」
  * @implements packages/design-system/src/components/Steps/steps.spec.md#邊界案例 「- **條件渲染的步驟**(`{cond && <StepItem>}`):沒畫出來的不佔序號、不算進總數,最後一個畫出來的步驟後面沒有連接線;用 Fragment 包起來的步驟逐一算(同 Tabs、Toolbar 攤平子項)。」
  * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#邊界案例 「**Info fields 缺值**:default fields 永遠 render,缺資料(沒給、`null` 或空字串;consumer `fields` 的值同一個判斷)顯半形 `-` placeholder(`text-foreground`——對齊 DS 空值顯示 canonical:不可編輯供檢視的空值同 readonly 值色;section 結構不收合);consumer `fields` label 撞 default 時 consumer 值 win(dedup canonical,詳 `profile-card.tsx`)」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值(2026-07-08 user 拍板 — 半形 hyphen + editable × surface 分流) 「| 不可編輯 — 停用 | mode='disabled' | **半形 `-` + `text-fg-disabled`**,欄位寫了提示字也不畫 |」
@@ -260,9 +260,10 @@ export const FIELD_MUTANT = [
     ['f.value === FIELD_PLACEHOLDER || isMissingFieldValue(f.value)', 'f.value === FIELD_PLACEHOLDER']] },
   { filter: /Select[\\/]select\.tsx$/, swaps: [['function ReadonlyDisplay({', 'function ReadonlyDisplay({ placeholder,'], ['<ReadonlyDisplay mode=', '<ReadonlyDisplay placeholder={placeholder} mode='],
     ['const emptyDisplay = useFieldEmptyDisplay()', 'const dash = useFieldEmptyDisplay(), emptyDisplay = placeholder ?? dash']] },
-  ...['Input[\\\\/]input', 'Textarea[\\\\/]textarea'].map((file) => ({ filter: new RegExp(`[\\\\/]${file}\\.tsx$`), swaps: [["resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder", 'props.placeholder']] })),
-  { filter: /DatePicker[\\/]date-picker\.tsx$/, swaps: [['{ formatOptions, locale, format }) : emptyDisplay}\n              </TruncatedText>\n              <ArrowRight', '{ formatOptions, locale, format }) : resolvedPlaceholder[0]}\n              </TruncatedText>\n              <ArrowRight'],
-    ['{endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : emptyDisplay}', '{endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : resolvedPlaceholder[1]}']] },
+  // Input 與 Textarea 的提示字同一處,一處改壞兩個元件的那幾格都要紅
+  { filter: /Field[\\/]text-control\.tsx$/, swaps: [['disabled && displayValue == null ? emptyDisplay : props.placeholder', 'props.placeholder']] },
+  { filter: /DatePicker[\\/]date-picker\.tsx$/, swaps: [['{startIso ? startText : emptyDisplay}</span>\n              <ArrowRight', '{startIso ? startText : resolvedPlaceholder[0]}</span>\n              <ArrowRight'],
+    ['{endIso ? endText : emptyDisplay}</span>\n            </>', '{endIso ? endText : resolvedPlaceholder[1]}</span>\n            </>']] },
 ]
 
 /** 選單項的 badge 與 tag 改回只看 hasSlotContent(0 與空字串算有東西)的突變(對照組) */
@@ -279,7 +280,7 @@ export const TAG_MUTANTS = {
 const SWAPS = { field: FIELD_MUTANT, count: COUNT_MUTANT, fragment: FRAGMENT_MUTANT, crumb: CRUMB_MUTANT, badge: BADGE_MUTANT, ...TAG_MUTANTS }
 export async function measure({ mutate = false } = {}) {
   mkdirSync(join(ROOT, 'scripts/.gate-bundles'), { recursive: true })
-  // 浮層的 Portal 在靜態渲染下不畫(要 document):換成就地畫的 div(只換 Portal 與 Root,其餘匯出照真的套件,它多匯出什麼都跟著有);浮層「打開的那一輪先不畫」(overlay-portal.tsx NextPass)在只跑一輪的靜態渲染下永遠不畫,換成第一輪就畫;右側面板的寬要瀏覽器量,換成固定值。這些替身都不碰被測的插槽判斷。
+  // 浮層的 Portal 在靜態渲染下不畫(要 document):換成就地畫的 div(只換 Portal 與 Root,其餘匯出照真的套件,它多匯出什麼都跟著有);浮層「打開的那一輪先不畫」(overlay-portal.tsx Layer)在只跑一輪的靜態渲染下永遠不畫,換成第一輪就畫;右側面板的寬要瀏覽器量,換成固定值。這些替身都不碰被測的插槽判斷。
   const inPlace = {
     name: 'render-in-place',
     setup(b) {
@@ -293,7 +294,7 @@ export async function measure({ mutate = false } = {}) {
         const { readFileSync } = await import('node:fs')
         const src = readFileSync(args.path, 'utf8')
         const wait = 'const [ready, setReady] = React.useState(false)'
-        if (src.split(wait).length !== 2) throw new Error('替身點找不到(儀器失效):overlay-portal.tsx 的 NextPass 已改寫')
+        if (src.split(wait).length !== 2) throw new Error('替身點找不到(儀器失效):overlay-portal.tsx 的 Layer 已改寫')
         return { contents: src.replace(wait, wait.replace('false', 'true')), loader: 'tsx' }
       })
       // ChipGroup 的溢出選單鈕要量得到捲動才畫:固定成「放不下」
@@ -389,11 +390,8 @@ export function crumbProblems(out) {
 export const ALLOW = [
   { file: 'packages/design-system/src/components/Breadcrumb/breadcrumb.tsx', expr: 'node.props.children == null', why: '取連結的純文字(plainTextOf);false 子節點在下一層 plainTextOf 本來就回空字串,不決定畫不畫' },
   { file: 'packages/design-system/src/components/Breadcrumb/breadcrumb.tsx', expr: 'content == null', why: 'items 寫法的 asChild 項取純文字決定要不要包截斷層;連結一定有字,false 不是可用的連結內容' },
-  { file: 'packages/design-system/src/components/Breadcrumb/breadcrumb.tsx', expr: 'grand != null', why: '收合選單項的文字後備:有值才換,false 照樣畫不出東西,不多包容器' },
-  { file: 'packages/design-system/src/components/Breadcrumb/breadcrumb.tsx', expr: 'c.props.children != null', why: '同上一格(href 連結的文字後備)' },
   { file: 'packages/design-system/src/components/Button/button.tsx', expr: 'v !== undefined', why: '開發期提醒列出「沒有盒子的連結」會忽略哪些參數,不決定畫面' },
   { file: 'packages/design-system/src/components/Button/button.tsx', expr: 'v !== null', why: '同上一格' },
-  { file: 'packages/design-system/src/components/Button/button.tsx', expr: 'slotLabel !== undefined', why: 'asChild 有沒有算出要包的字(wrapAsChildLabel 的回傳),不是產品傳的位置' },
   { file: 'packages/design-system/src/components/ProfileCard/profile-card.tsx', expr: 'value == null', why: '預設欄位的值有沒有填(開發期列出缺漏的鍵),不決定畫不畫位置' },
   { file: 'packages/design-system/src/components/Tabs/tabs-trailing.tsx', expr: 'endContent === undefined', why: '尾端插槽:沒傳才回 null,傳了再經下一行 typeof boolean 排掉(resolveTabsEndContent)' },
   { file: 'packages/design-system/src/components/Tabs/tabs-trailing.tsx', expr: 'node === null', why: 'resolveTabsEndContent 的回傳(已排掉 boolean / 空字串)' },

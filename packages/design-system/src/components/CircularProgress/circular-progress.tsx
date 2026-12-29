@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { ProgressRing } from './progress-ring'
 
 /**
  * CircularProgress — 圓形進度指示(determinate + indeterminate 雙模式)
@@ -22,7 +23,7 @@ import { cn } from '@/lib/utils'
  * ── 視覺 ──
  * SVG 雙圓:底 track(`var(--secondary)`)+ 進度 arc(`text-info`,status 進度色,不隨狀態變色)。
  * stroke-linecap round,rotate -90deg。
- * Indeterminate mode:arc 固定 25%,外層 `animate-spin` 旋轉,視覺同 Spinner。
+ * Indeterminate mode:arc 固定 25%,外層 `animate-spin` 旋轉,視覺同 Spinner。圈本身住 `progress-ring.tsx`(DS 元件自己的載入中也用那一份)。
  *
  * ── 不設 status prop(決策 2026-04-20)──
  * 世界級沒有「success / error CircularProgress」的穩態呈現——完成 / 失敗的語義應由
@@ -37,9 +38,6 @@ import { cn } from '@/lib/utils'
  * 有 value → role="progressbar" + aria-valuenow/min/max
  * 無 value → role="status"(loading 語義) + aria-label(如傳)或 aria-hidden(否則)
  */
-
-// Indeterminate mode 的 arc 比例(25%-30% 視覺最平衡)
-const INDETERMINATE_ARC_RATIO = 0.25
 
 export interface CircularProgressProps extends React.HTMLAttributes<HTMLSpanElement> {
   /**
@@ -65,7 +63,6 @@ export interface CircularProgressProps extends React.HTMLAttributes<HTMLSpanElem
   affix?: 'value' | React.ReactNode
 }
 
-// code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const CircularProgress = React.forwardRef<HTMLSpanElement, CircularProgressProps>(
   (
     {
@@ -73,21 +70,13 @@ const CircularProgress = React.forwardRef<HTMLSpanElement, CircularProgressProps
       size = 24,
       label,
       affix,
-      className,
       'aria-label': ariaLabel,
-      style,
       ...props
     },
     ref,
   ) => {
     const isDeterminate = typeof value === 'number'
     const clampedValue = isDeterminate ? Math.max(0, Math.min(100, value)) : 0
-    const strokeWidth = Math.max(2, Math.round(size / 10))
-    const radius = (size - strokeWidth) / 2
-    const circumference = 2 * Math.PI * radius
-    const dashOffset = isDeterminate
-      ? circumference * (1 - clampedValue / 100)
-      : circumference * (1 - INDETERMINATE_ARC_RATIO)
 
     const hasLabel = typeof label === 'string' && label.length > 0
     const hasAriaLabel = typeof ariaLabel === 'string' && ariaLabel.length > 0
@@ -122,49 +111,16 @@ const CircularProgress = React.forwardRef<HTMLSpanElement, CircularProgressProps
       : {}
 
     const graphic = (
-      <span
+      <ProgressRing
         ref={ref}
+        sizePx={size}
+        ratio={isDeterminate ? clampedValue / 100 : undefined}
         role={a11yRole}
         aria-label={a11yLabel}
         aria-hidden={!a11yRole ? true : undefined}
         {...a11yValueAttrs}
-        className={cn(
-          // align-middle:inline context 內讓 SVG 對齊 adjacent text 的 x-height 中線
-          //(不加會按 baseline 對齊,在 inline-flex cell 裡視覺下沉 1-2px 看起來歪)
-          'inline-flex shrink-0 align-middle text-info',
-          // motion-reduce:prefers-reduced-motion 時不停止旋轉(loading 仍需可見回饋),
-          // 而是放慢到 3s/cycle(預設 1s),保留資訊不刺激前庭。
-          !isDeterminate && 'animate-spin motion-reduce:[animation-duration:3s]',
-          className,
-        )}
-        // 外面的 style 合併進來(不留在 ...props:展開時會整個取代寬高)
-        style={{ width: size, height: size, ...style }}
         {...props}
-      >
-        <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden>
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            fill="none"
-            stroke="var(--secondary)"
-            strokeWidth={strokeWidth}
-          />
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={strokeWidth}
-            strokeDasharray={circumference}
-            strokeDashoffset={dashOffset}
-            strokeLinecap="round"
-            transform={`rotate(-90 ${size / 2} ${size / 2})`}
-            className={isDeterminate ? 'transition-[stroke-dashoffset] duration-300 motion-reduce:duration-0' : undefined}
-          />
-        </svg>
-      </span>
+      />
     )
 
     // 單純 graphic(無 label / affix)

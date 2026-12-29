@@ -39,6 +39,8 @@ import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-ki
 import { FieldInnerLayerProvider } from '@/design-system/components/Field/field-context'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import { ItemInlineActionButton, ItemLabel } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
+import { focusableContainer, relayDetachingItem } from '@/design-system/lib/collection-removal-focus'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { type DragItemKind, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { dragHandleCursorClass } from '@/design-system/lib/drag-visual'
@@ -78,7 +80,7 @@ export interface SortableListProps extends Omit<React.HTMLAttributes<HTMLDivElem
   /** 讀屏念的種類字:DS 認得的(`'column'` 欄位 / `'sort'` 排序條件 / `'item'` 項目 …)或產品自己的 `{ text: '檢視' }` */
   itemKind: DragItemKind
   /**
-   * 讀屏念「第 n 項,共 m 項」用哪一份順序(預設 = `items`)。清單只列出完整順序的一部分時傳完整的那一份
+   * 讀屏念「第 n 項，共 m 項」用哪一份順序(預設 = `items`)。清單只列出完整順序的一部分時傳完整的那一份
    * (例:欄位顯示面板念的是欄在整張表裡第幾欄,含面板沒列的選取欄、鎖定欄)。
    */
   announceOrder?: readonly string[]
@@ -90,29 +92,24 @@ export interface SortableListProps extends Omit<React.HTMLAttributes<HTMLDivElem
    * - `'none'` = 不給任何版面:自訂列(例:排序面板的「欄位 + 方向 + 刪除」列)由 `className` 自己排。
    */
   gutter?: 'surface' | 'none'
-  /**
-   * 拖曳中按 `Esc` 只取消拖曳的範圍(drag-canonical.md invariant 8;不傳 = 清單本身)。
-   * 清單放在面板裡、面板還有別的可聚焦控件(搜尋框、「加排序」鈕)時傳**面板根**:指標拖曳中焦點可能還留在那些控件上
-   * (Safari / macOS Firefox 點按鈕不移焦點),浮層守門是從焦點往上找 `Esc` 層(`lib/overlay-escape.ts`),層只蓋到清單就找不到,
-   * 整個浮層會被關掉。傳元素本身(呼叫端用 state 接 ref),同 `useDragAccessibility` 的 `container`。
-   */
-  escapeLayerElement?: HTMLElement | null
   /** 列(`SortableListItem` 或用 `useSortableListItem` 接把手的自訂列) */
   children: React.ReactNode
 }
 
 /**
- * 清單本身。根節點是一個 `div`,內含拖曳接線、讀屏 polite 區域(sr-only,不佔版面)與拖曳中的 `Esc` 層;版面見 `gutter`。
+ * 清單本身。根節點是一個 `div`,內含拖曳接線與讀屏 polite 區域(sr-only,不佔版面);版面見 `gutter`。
  */
 export const SortableList = React.forwardRef<HTMLDivElement, SortableListProps>(
-  ({ items, onReorder, getItemName, itemKind, announceOrder, gutter = 'surface', escapeLayerElement, children, className, style, ...props }, ref) => {
+  ({ items, onReorder, getItemName, itemKind, announceOrder, gutter = 'surface', children, className, style, ...props }, ref) => {
     const surface = gutter === 'surface'
     const sensors = useSortableListSensors()
     const order = announceOrder ?? items
     // 播報「有沒有真的搬」:onDragEnd 開頭清空、真的搬了才設(lib/drag-announcements.ts 契約)
     const outcomeRef = React.useRef<DragOutcome | null>(null)
+    const byPointerRef = React.useRef(false)
     const drag = useDragAccessibility({
       getOutcome: () => outcomeRef.current,
+      pickedUpByPointer: () => byPointerRef.current,
       // 可排序清單:移過念「之前 / 之後」(BL-171)
       sortable: true,
       kind: itemKind,
@@ -133,29 +130,7 @@ export const SortableList = React.forwardRef<HTMLDivElement, SortableListProps>(
       outcomeRef.current = { kind: itemKind, name: getItemName(id), position: position >= 0 ? position + 1 : undefined, count: order.length }
       onReorder(arrayMove([...items], from, to), { id, overId, from, to })
     }
-    // 拖曳中的 Esc 層只有一份定義:`drag.escapeLayer`(lib/drag-announcements.ts;標記 + 捕獲階段獨占這一下,拖曳外是空物件)。
-    // 沒給 escapeLayerElement → spread 在清單根;給了(面板根)→ 把同一份掛到那個元素上,清單根就不掛。
-    // 這裡不另寫判斷,只搬運 —— escape-and-focus 契約的突變「拖曳中不宣告 Esc 層」改的是 lib 那一份,兩條路都會跟著紅。
-    const { escapeLayer } = drag
-    React.useEffect(() => {
-      if (!escapeLayerElement) return
-      const { onKeyDownCapture, ...attributes } = escapeLayer
-      const entries = Object.entries(attributes)
-      const previous = entries.map(([name]) => [name, escapeLayerElement.getAttribute(name)] as const)
-      for (const [name, value] of entries) escapeLayerElement.setAttribute(name, String(value))
-      // 原生捕獲監聽轉給同一支 handler:它只讀 key 與 nativeEvent(claimEscape 標的是原生事件)
-      const onKeyDown = (event: KeyboardEvent) => onKeyDownCapture?.({ key: event.key, nativeEvent: event } as React.KeyboardEvent)
-      if (onKeyDownCapture) escapeLayerElement.addEventListener('keydown', onKeyDown, true)
-      return () => {
-        if (onKeyDownCapture) escapeLayerElement.removeEventListener('keydown', onKeyDown, true)
-        for (const [name, value] of previous) {
-          if (value === null) escapeLayerElement.removeAttribute(name)
-          else escapeLayerElement.setAttribute(name, value)
-        }
-      }
-    }, [escapeLayerElement, escapeLayer])
     return (
-      // 拖曳中按 Esc 只取消拖曳、外層 Popover 不關(drag-canonical.md invariant 8):escapeLayer 拖曳中才有屬性;給了 escapeLayerElement 就掛在那裡、這裡不掛
       <div
         ref={ref}
         // List-as-region:清單外框自帶上下內距、標 unbounded(沒有框的 region,上下留白由自己給;layoutSpace.spec.md 規則 4)
@@ -164,9 +139,8 @@ export const SortableList = React.forwardRef<HTMLDivElement, SortableListProps>(
         className={surface ? cn('flex flex-col py-2', className) : className}
         style={surface ? ({ '--item-px': 'var(--layout-space-loose)', ...style } as React.CSSProperties) : style}
         {...props}
-        {...(escapeLayerElement ? {} : drag.escapeLayer)}
       >
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} accessibility={drag.accessibility}>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={(e) => { byPointerRef.current = 'clientX' in e.activatorEvent }} onDragEnd={handleDragEnd} accessibility={drag.accessibility}>
           {drag.liveRegion}
           <SortableContext items={items as string[]} strategy={verticalListSortingStrategy}>
             {/* 清單放在 Field 裡時,每一列的控件是那一列的、不是這個 Field 的(field.spec.md「一個 Field 放一組控件」) */}
@@ -224,9 +198,15 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
     const sortable = useSortableListItem(id, { disabled: locked })
     // ref callback 只依賴 setNodeRef(dnd-kit 給的穩定函式)與 forwardedRef —— 先解構,依賴才寫得出來(react-hooks/exhaustive-deps)
     const { setNodeRef } = sortable
+    const rowRef = React.useRef<HTMLDivElement>(null)
     const ref = useComposedRefs<HTMLDivElement>(React.useCallback((el: HTMLDivElement | null) => {
       setNodeRef(el)
-    }, [setNodeRef]), forwardedRef)
+    }, [setNodeRef]), rowRef, forwardedRef)
+    // 焦點在這一列裡、它從外面被拿掉 → 下一列(→ 上一列)的第一顆,不是同一顆後綴:使用者沒有要對下一列做什麼(spec「行為」)
+    useLayoutEffect(() => () => {
+      const row = rowRef.current, list = row?.parentElement
+      if (row && list) relayDetachingItem(row, () => Array.from(list.children) as HTMLElement[], list, () => focusableContainer(list), undefined, (el) => el.querySelector('button'))
+    }, [])
     const selectable = onSelect !== undefined
     const { t } = useI18n()
     const lockId = React.useId()

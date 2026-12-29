@@ -10,8 +10,9 @@ import type { PersonValue } from '@/design-system/components/PeoplePicker/person
 import { Select } from '@/design-system/components/Select/select'
 import { toast } from '@/design-system/components/Toast/toast'
 import { demoPersonData } from '@/design-system/stories-helpers/scene/person-card'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
 import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DiscardChangesDialog } from '@/design-system/stories-helpers/scene/discard-changes-dialog'
 
 const meta: Meta = {
   title: 'Design System/Components/Calendar/設計原則',
@@ -129,6 +130,8 @@ function FullEditExample() {
     repeat: 'quarterly',
   })
   const [draft, setDraft] = React.useState(settings)
+  const [discardOpen, setDiscardOpen] = React.useState(false)
+  const dirty = JSON.stringify(draft) !== JSON.stringify(settings)
   // 儲存給真的結果(同示範殼送出新增:成功跳 Toast;form-validation.spec.md「Submit 成功宣告」),不是只把對話框關掉
   const save = () => {
     setSettings(draft)
@@ -147,7 +150,7 @@ function FullEditExample() {
         // 「開完整編輯」放在標題列操作位,「⋯」之前(action-bar.spec.md「全局排序」「溢出位置」:可見操作在前、溢出永遠在末端)
         extraActions={(event) => <Button variant="text" size="sm" onClick={() => { setDraft(settings); setEditing(event) }}>開完整編輯</Button>}
       />
-      <Dialog open={editing != null} onOpenChange={(open) => { if (!open) setEditing(null) }}>
+      <Dialog open={editing != null} onOpenChange={(open) => { if (open) return; if (dirty) setDiscardOpen(true); else setEditing(null) }}>
         <DialogContent height="hug">
           <DialogHeader><DialogTitle>編輯「{editing?.title}」</DialogTitle></DialogHeader>
           <DialogBody>
@@ -163,9 +166,12 @@ function FullEditExample() {
             </div>
           </DialogBody>
           <DialogFooter>
-            <DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose>
+            <Button variant="tertiary" onClick={() => setEditing(null)}>取消</Button>
             <Button variant="primary" onClick={save}>儲存</Button>
           </DialogFooter>
+          <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onConfirm={() => setEditing(null)}>
+            「{editing?.title}」的修改還沒儲存,關閉會遺失這些修改。
+          </DiscardChangesDialog>
         </DialogContent>
       </Dialog>
     </>

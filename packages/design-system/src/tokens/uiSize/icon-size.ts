@@ -40,7 +40,7 @@
  * - `avatar.spec.md` Avatar 內 icon `round_even(size × 0.6)`(Material/Apple HIG)
  * - `empty.tsx` Empty 用 Avatar 48 wrap → icon 28(Avatar formula derived)
  * - `file-viewer.tsx` thumb 64 → icon 20(thumbnail file-type indicator,hardcode 無公式)
- * - `circular-progress.tsx` `strokeWidth = max(2, size/10)`(stroke ring 厚度公式,非 icon)
+ * - `progress-ring.tsx` `strokeWidth = max(2, size/10)`(stroke ring 厚度公式,非 icon)
  * - `steps.tsx` INDICATOR_ICON_SIZE `{sm:0, md:16, lg:20}`(部分對齊 tier,sm 因圓圈 8px 太小)
  * - `slider.tsx` thumb 固定不隨 size 變(視覺 single tier)
  * - `checkbox.tsx` + `switch.tsx` check `{sm:12, md:12, lg:16}`(form-control internal,stroke 下限)

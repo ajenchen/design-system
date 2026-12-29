@@ -23,10 +23,12 @@
  * - 字串:讀屏名稱 `labels.toolbarMore`(預設「更多操作」,同 action-bar.stories.tsx 標題列「…」)、「新事件」= `createLabel`,都由 calendar.tsx 給
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { MoreVertical, Plus } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, PlainDropdownMenuItem as DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
+import { useOverflowMenuOpen } from '@/design-system/hooks/use-overflow-items'
 import { TOOLBAR_CREATE_INDEX, TOOLBAR_ITEM_NO_SHRINK, useCalendarToolbar, type CalendarToolbarItemEntry } from './calendar-toolbar-context'
 
 export interface CalendarToolbarOverflowMenuProps {
@@ -37,12 +39,13 @@ export interface CalendarToolbarOverflowMenuProps {
 }
 
 export function CalendarToolbarOverflowMenu({ owner, children }: CalendarToolbarOverflowMenuProps) {
-  const { moreLabel, overflowTriggerRef, claimOverflow } = useCalendarToolbar('CalendarOverflowMenu')
+  const { moreLabel, overflowTriggerRef, claimOverflow, collapsedIndices } = useCalendarToolbar('CalendarOverflowMenu')
   const pinned = owner === 'product' && flattenChildren(children).length > 0
+  const menu = useOverflowMenuOpen(!pinned && collapsedIndices.length === 0)
   // 產品那一顆掛著時 Calendar 不接自己的(畫面更新前就拿掉,不會同時看到兩顆)
-  React.useLayoutEffect(() => (owner === 'product' ? claimOverflow() : undefined), [owner, claimOverflow])
+  useLayoutEffect(() => (owner === 'product' ? claimOverflow() : undefined), [owner, claimOverflow])
   return (
-    <DropdownMenu>
+    <DropdownMenu {...menu}>
       <DropdownMenuTrigger asChild>
         <Button
           ref={overflowTriggerRef(owner, pinned)}
@@ -73,8 +76,9 @@ function byToolbarOrder(a: { entry: CalendarToolbarItemEntry }, b: { entry: Cale
 function OverflowMenuBody({ fixed, pinned }: { fixed: React.ReactNode; pinned: boolean }) {
   const { collapsedIndices, toolbarItems, create, createLabel } = useCalendarToolbar('CalendarOverflowMenu')
   const [, rerender] = React.useReducer((n: number) => n + 1, 0)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     toolbarItems.listeners.add(rerender)
+    rerender() // 同 patterns/action-bar/toolbar.tsx OverflowMenuBody:整塊藏起再打開時補看一次
     return () => { toolbarItems.listeners.delete(rerender) }
   }, [toolbarItems])
   const collapsed = collapsedIndices

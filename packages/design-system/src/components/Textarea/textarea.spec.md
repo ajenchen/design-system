@@ -126,6 +126,7 @@ sm 與 md 字級相同(都是 `text-body`),**上下內距不同**:各自讀同�
 - **空值**:edit 態顯示 placeholder;view / readonly / 停用時畫半形 `-`(規則與顏色住 `../Field/field-controls.spec.md`「null / undefined 值」)
 - **極長文字**:edit 態高度固定於 rows / resize 結果,內容超出時在框內捲動(開了 `autoSize` 先跟著長高、到 `maxRows` 才捲;`height="fill"` 在撐滿的框裡捲);view 態 `<div>` 隨內容增高(`whitespace-pre-wrap break-words`),無截斷
 - **resize 上限**:`resize-y` 預設無上限;需限制時 consumer 傳 `max-h-*` className(native resize 受 max-height 約束)
+- **產品換底色**:class 用 `bg-*`,`style` 寫 `background` 或 `backgroundColor` 都可以;CSS 檔寫 `background`,不要只寫 `background-color`(深色主題、唯讀與停用的框會再疊一層底,顏色差幾階)。為什麼 → `../ScrollArea/scroll-area.spec.md`「邊界案例」。
 
 ### 字數上限與計數(`maxLength` / `showCount`;2026-11-26)
 

@@ -45,19 +45,23 @@ node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync("package.json
 
 > **只用元件的既有專案拿到什麼、拿不到什麼**(BL-576):照下面 4 步裝好就能用元件;開發模式建置(`NODE_ENV` 不是 `production`)時,DS 偵測到寫錯或有代價的寫法會在瀏覽器 console 印開發提醒(代號 + 一句說明;正式建置整段刪掉,畫面與 bundle 不變)。**拿不到**:寫的當下就擋的 hooks、`npm run governance:check`、與 CI 同一串的 `npm run verify:consumer`(typecheck / 內部路徑 import / 建置 / a11y)。要這些,用 `qijenchen-ds-init` 建新專案再把產品搬進去(上面「從零開一個產品」)。打字當下就紅的 ESLint 規則**隨本套件出貨、既有專案也能用**:`eslint.config.js` 裡 `import ds from '@qijenchen/design-system/tools/eslint-plugin'`,用法見 `tools/eslint-plugin/README.md`。
 
-### CSS entry — 3 line setup(Tailwind v4 canonical)
+### CSS entry(Tailwind v4 canonical)
 
 ```css
 /* globals.css (or main.css / src/index.css) */
 @import 'tailwindcss';
 @import '@qijenchen/design-system/styles/tokens';
 @source '../node_modules/@qijenchen/design-system/src/**/*.{js,ts,jsx,tsx}';
+@source not '../node_modules/@qijenchen/design-system/src/**/*.stories.tsx';
+@source not '../node_modules/@qijenchen/design-system/src/stories-helpers/**/*.{ts,tsx}';
 ```
 
-3 行皆必要:
+前 3 行皆必要:
 1. `@import 'tailwindcss'` — Tailwind v4 entry
 2. `@import '@qijenchen/design-system/styles/tokens'` — DS token system(`@theme inline` + color / spacing / typography / radius)
 3. `@source '../node_modules/...'` — **不能省**。Tailwind v4 預設只掃 `src/**` 不掃 `node_modules`,沒這行 DS 元件內用的 `h-field-md` / `bg-primary-hover` 等 class 不會被產出 → 元件純文字無樣式。路徑從這個 CSS 檔的位置算到裝套件的 `node_modules`:上面是 CSS 在 `src/` 的單一 app;monorepo 的 `apps/<app>/src/globals.css` 要寫 `'../../../node_modules/…'`。
+
+後 2 行 `@source not` 不掃 DS 的範例與範例用的零件:少寫畫面不會錯,只是樣式檔壓縮後多約 2 KB。路徑跟第 3 行同一個開頭。
 
 > 為何不能合 1 行 preset?Tailwind v4 `@source` directive 在從 `node_modules` 來的 imported CSS 內不被正確 resolve(本 DS 試過 preset.css 失敗),consumer 必須 inline 寫 `@source` 在自己的 entry CSS。對齊 Material UI / Polaris / shadcn 慣例(各自 README 都要 consumer 寫 Tailwind config)。
 
@@ -178,7 +182,7 @@ Token `--font-sans` stack = `Roboto, -apple-system, BlinkMacSystemFont, "Segoe U
 
 | 症狀 | 原因 / 修法 |
 |---|---|
-| 元件 render 但**完全沒樣式** | 漏 `@source` directive(Tailwind v4 不掃 node_modules),補 globals.css `@source '../node_modules/@qijenchen/design-system/src/**/*.{js,ts,jsx,tsx}'`(與上方「Quick start」CSS entry 第 3 行同一條;路徑依 CSS 檔位置調整) |
+| 元件 render 但**完全沒樣式** | 漏 `@source` directive(Tailwind v4 不掃 node_modules),照上方「CSS entry」那一段補(路徑依 CSS 檔位置調整) |
 | `Failed to resolve "./dist/globals.css"` | beta.6 以前 exports map bug(beta.7 起已修);改裝 beta.7 以後的確切版本(`npm install -E @qijenchen/design-system@<確切版本>`),不要用 `@beta` / `latest` 這類會移動的標籤 |
 | 滑過一排圖示鈕,每一顆的提示都要重新等 | App root 缺 `<TooltipProvider>`(0.1.0-beta.167 以前的版本會直接丟錯、整頁空白) |
 | Sidebar selection 行為怪 | 不用 `isActive={true}`,改用 `<SidebarProvider activeId={...}>` |

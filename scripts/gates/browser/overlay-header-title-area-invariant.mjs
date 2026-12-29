@@ -396,6 +396,7 @@ requireFreshStorybookBuild(S, [
   'packages/design-system/src/components/PeoplePicker/person-display.tsx',
   'packages/design-system/src/components/Field/_field-contract-probes.tsx',
   'packages/design-system/src/components/Input/input.tsx',
+  'packages/design-system/src/components/Field/field-value-tip.tsx',
   'packages/design-system/src/components/NumberInput/number-input.tsx',
   'packages/design-system/src/components/LinkInput/link-input.tsx',
   'packages/design-system/src/components/Select/select.tsx',

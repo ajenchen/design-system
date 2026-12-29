@@ -150,8 +150,8 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 
 - **實作 —— 極長內容**:PopoverContent 的高度上限 = 觸發點那一側的可用高(Radix 算到碰撞邊界、已扣 collisionPadding;四側都放不下、整塊推回視窗內時是視窗高 − 上下各 8,elevation.spec.md「擺放」第 4 步);**`maxHeight`(數字 px 或字串)只能再往更矮調**,傳再大也不超出視窗(公式與常數的唯一住處 `../../tokens/elevation/elevation.spec.md`「浮層高度上限」)。body 包 `<PopoverBody>`(SurfaceBody `flex-1 min-h-0 overflow-y-auto`)→ 視窗太矮時 header / footer 留在視窗內、body 內捲;中間 wrapper 的 flex chain 規則見 `../../patterns/overlay-surface/overlay-surface.spec.md`「Viewport-aware scroll chain invariant」。
 - **Viewport 邊緣**:`collisionPadding = 8` 自動推開(見「Viewport 邊距 canonical」);左右側浮層兩側都放不下時改到下方 / 上方或推回(`../../tokens/elevation/elevation.spec.md`「擺放」第 3 條)。
-- **錨點只露一小條**(2026-12-07,BL-233):一般擺法(不蓋上)的錨定浮層 —— Popover / DropdownMenu(含右鍵選單)/ HoverCard / Tooltip —— 錨點看不看得到由 DS 判、以 DS 的結果為準(`../../lib/overlay-anchor-visibility.ts`),兩關任一關看不到就藏(看不到、點不到)。藏不是關:`open` 不變,錨點捲回看得到的地方就自己再出現。
-  - **① 視窗**:定位用的那一個(PopoverAnchor 或 Trigger;右鍵選單 = 按下的那一點)離視窗邊只露不到 `collisionPadding`(8;含整個在視窗外)→ 藏。例:右鍵點在離視窗底 8px 內,選單不畫。
+- **錨點只露一小條**(2026-12-07,BL-233):一般擺法(不蓋上)的錨定浮層 —— Popover / DropdownMenu(含右鍵選單)/ HoverCard / Tooltip —— 錨點看不看得到由 DS 判、以 DS 的結果為準(`../../lib/overlay-anchor-visibility.ts`),兩關任一關看不到就藏(看不到、點不到)。藏不是關:`open` 不變,錨點捲回看得到的地方就自己再出現。焦點在裡面時留在裡面(BL-1234):捲回來接著用,`Esc` 照常收起、還給觸發點。看不到時按其他鍵只把觸發點捲回畫面、那一下不執行(不能讓人執行看不到的東西);`Tab` 照常,文字欄裡打的字照收(`Enter` 除外)。
+  - **① 視窗**:定位用的那一個(PopoverAnchor 或 Trigger;右鍵選單 = 按下的那一點)有一截在視窗外、露出來的不到 `collisionPadding`(8;含整個在視窗外)→ 藏。**整個在視窗裡的,離邊再近也照畫**(2026-12-26):在視窗邊緣按右鍵、貼邊的細把手、靠邊的文字游標都看得到,浮層自己照樣推回到離視窗邊 8。【AI 推導:2026-12-07 起寫的是「離視窗底 8px 內,選單不畫」,那是照搬 Radix 的結果;世界級都不藏:Radix 自己的右鍵選單不傳 `hideWhenDetached`(<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L251-L258>);Base UI 判錨點看不看得到時不扣邊距(<https://unpkg.com/@base-ui/react@1.0.0/utils/hideMiddleware.js>);MUI 只把選單推回離邊 16、不藏(<https://github.com/mui/material-ui/blob/e6780ad2aca4dffb311ada5f04ad071d255b4723/packages/mui-material/src/Popover/Popover.js#L230-L270>)】
   - **② 捲動區等裁切祖先**:只露一小條 → 照畫、點得到;沒有版面或整個被裁掉 → 藏,**不扣邊距**(`../../tokens/elevation/overlay-geometry.ts` `coverAnchorHidden`,與上方「蓋在錨點上」的「錨點不在畫面上」同一支;Floating UI `hide` 的 `referenceHidden`,<https://floating-ui.com/docs/hide>)。為什麼不跟 ① 一樣扣 8:捲動區裡的錨點常只露幾 px,一扣就把浮層藏掉、焦點卻已移進去。【AI 推導:「整個被捲動區裁掉才藏」= 現行鎖檔 1.5.1 的行為(1.4.3 起),升版前 1.2.8 照畫;依 `../ContextMenu/context-menu.spec.md`「怎麼收起」既有一句「DS 的錨定浮層在錨點不在畫面上時藏起來、不指著別處」,沒有 user 原話】
     - **黏在捲動區邊上的東西蓋住的那幾條也算看不到**(2026-12-23):捲動區掛 `data-covered-edges` 時,`scroll-padding` 就是被蓋住的寬(DataTable 的釘選欄與黏頂表頭),錨點整個在那底下 = 藏;錨點自己在黏住的那一塊裡(釘選欄的「⋮」、表頭選單)那一軸不扣。機械閘 `scripts/gates/browser/data-table-header-scroll-sync.mjs` B9。
     - ② 判的錨點 = 登記處的 anchor → virtualRef → Trigger:右鍵選單判**整個觸發區**(ContextMenuTrigger 為了密度登記的),不是定位用的那一點(`../ContextMenu/context-menu.tsx` `ContextMenuAnchor`)—— 指標打開時那一點寬高都是 0,判它會被「沒有版面」判成看不到,滑鼠打開的選單就一律隱形。錨點失去版面時不畫出來仍照 `../Tooltip/tooltip.spec.md`「錨點失去版面」。機械閘 `scripts/gates/browser/overlay-cover-anchor-invariant.mjs` P 列。
@@ -174,9 +174,8 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 
 焦點 / 鍵盤 / ARIA 行為分兩層——**DS 覆寫**(改 Radix 預設)與 **Radix 內建**(沿用)：
 
-- **開啟焦點(DS 覆寫)**：落點規則同 `../Dialog/dialog.spec.md`「A11y 預設」開啟落點(body 第一個可用的控件 → footer 按鈕 → content 容器本身;同一支 `firstOpenFocusTarget`)。不用 Radix 預設,因為它會先 focus 右上 ×、順帶叫出提示。Popover 自己的四點:
+- **開啟焦點(DS 覆寫)**：落點規則同 `../Dialog/dialog.spec.md`「A11y 預設」開啟落點(body 裡看得到的第一個欄位 → body 第一個可用的控件 → footer 按鈕 → 說明圖示 ⓘ → content 容器本身;同一支 `firstOpenFocusTarget`);產品要停在別的地方也照那一段。不用 Radix 預設,因為它會先 focus 右上 ×、順帶叫出提示。Popover 自己的三點:
   - body = `PopoverBody`,或自己組的、帶 `data-popover-body` 的那一區(例:DataTable 欄位顯示面板釘在清單上方、不跟清單捲的搜尋框)。自己組 body 要用 `PopoverBody`、不用裸 `SurfaceBody`,否則找不到 body,會落在標題列的按鈕;閘 `scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs` (7)。
-  - consumer 傳了 `onOpenAutoFocus` 就**整個取代**這個預設(Dialog / Sheet 是 consumer 先跑、沒擋才接預設):只擋不接,落點就要自己給。
   - 只認控件:body 只含 `a[href]` / `[tabindex]` / `contenteditable` 這類內容時焦點落在 content 容器,要聚焦哪一個由 consumer 用 `onOpenAutoFocus` 指定。
   - 欄位類浮層(Select / Combobox / DatePicker / TimePicker)不照這條,住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」三。
 - **關閉返回**:關閉的那一刻就還、不等收起動畫(`../../../ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」)。有 `PopoverTrigger` → 還給觸發點;**沒有觸發點**(`PopoverAnchor` 定位、普通按鈕或受控 `open` 開的)→ 還給開啟那一刻記下的開啟者(Esc、選完收起都還;指標按在浮層與開啟者以外的地方收起 = 使用者把注意力移到別處,不搶)。consumer 自己在 `onCloseAutoFocus` 還了(或 `preventDefault()`)就不再接手。實作與 Dialog 同一支 `../../lib/overlay-focus-return.ts`(`useTriggerlessFocusReturn` / `useExitStartFocusReturn`);閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-popover-anchor / F-popover-anchor-outside。
@@ -186,6 +185,7 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 - **點外 / 焦點被移走即關(Radix 內建,non-modal)**:**滑鼠點到別處、程式把焦點移走**時焦點可以離開,一離開就自動關閉;**不是**「Tab 可以走出去」。JSX 寫在這一層裡面的另一個浮層不算外面,不管錨在哪裡。**DS 覆寫(2026-11-24)**:從這一層開出來的另一層(錨點在這一層裡、比這一層晚開,含它再往下開的層)也不算外面 —— 判準 `../../lib/overlay-nesting.ts`,規則住 `../../patterns/overlay-surface/overlay-surface.spec.md`「Esc / 點外面關閉」
 - **例外:選單類浮層按 Tab = 收起並往下走**(DropdownMenu、單選下拉);多選下拉的搜尋框在浮層裡時照上面「Tab 留在面板裡」,在欄位裡時照頁面順序走、浮層收起。兩類怎麼分住 `../../../ds-canonical/references/keyboard-model-canonical.md`「彈出框開著時按 `Tab`」。
 - **ARIA(Radix 內建)**：trigger 自動 `aria-expanded` / `aria-controls`，content `role="dialog"`
+- **內容自己給 `id` 時,觸發鈕的 `aria-controls` 指到那個 `id`(DS 覆寫)**【AI 推導 2026-12-27】:Radix 寫的是它自己產的 id,指不到東西;指不到,DS 拿它找浮層的地方(按住 `Enter`、並存對話框的捲動、收合列的焦點接力)也會找不到。DropdownMenu 同一條
 - **Accessible name(DS 覆寫)**:`<PopoverTitle>` 掛載時自動把 id 接上 content 的 `aria-labelledby`(`popover.tsx` `PopoverTitleContext`;Radix Popover 沒有這條接線);consumer 自傳 `aria-label` / `aria-labelledby` 一律優先。**沒有 `<PopoverTitle>` 的浮層要自傳 `aria-label`**,否則 `role="dialog"` 沒有名字。
 - **× 的讀屏名稱(DS 覆寫)**:取值順序 = `closeAriaLabel` 參數 > `I18nProvider` 的 `popover.close` > DS 預設「關閉」(`../../lib/i18n/README.md`「Fallback chain」)。參數用在逐個換(例:`../Calendar/calendar.spec.md`「字串可覆寫」裡清單 / 詳情的關閉),全站換語言用 `I18nProvider`。名字用 close、不用 dismiss:Popover 的 × 是關閉浮層,屬 `onClose` 那一類(`../../../ds-canonical/references/props-naming.md`「關閉 / 移除類 callback canonical」)。閘:`popover.anatomy.stories.tsx` `EditableTitleHeaderProbe` 的 play。
 
@@ -200,7 +200,7 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 
 ## Inspector
 
-`Inspector` 切換 PopoverContent 六個關鍵維度:`side` / `align`(12 種定位組合;撞到視窗邊自動翻到另一側)、`sideOffset`(與 trigger 距離)、`width`(288 / 320 / 384)、`showHeader` / `showFooter`。浮層內容 = 範例共用的「依狀態篩選」(`../../stories-helpers/scene/status-filter-popover.tsx`,展示 / 設計規格 / 設計原則同一份)。Header / Body / Footer padding 屬 `overlay-surface`,由 `ColorMatrix` 的 token 表 + 該 pattern spec 覆蓋。
+`Inspector` 切換 PopoverContent 六個關鍵維度:`side` / `align`(12 種定位組合;放不下時照 `../../tokens/elevation/elevation.spec.md`「擺放」)、`sideOffset`(與 trigger 距離)、`width`(288 / 320 / 384)、`showHeader` / `showFooter`。浮層內容 = 範例共用的「依狀態篩選」(`../../stories-helpers/scene/status-filter-popover.tsx`,展示 / 設計規格 / 設計原則同一份)。Header / Body / Footer padding 屬 `overlay-surface`,由 `ColorMatrix` 的 token 表 + 該 pattern spec 覆蓋。
 
 對應 anatomy story:保留 `Overview` + `Inspector` + `ColorMatrix` + `SizeMatrix`(寬度 `width` 對照表) + `StateBehavior`(open / close / animation) + 元件特有 `EditableTitleHeader`(可編輯標題的標題列) + `Accessibility`;另有 test-only `EditableTitleHeaderProbe`(× 讀屏名稱與可編輯標題列幾何的量測,不進側欄與文件頁)。
 

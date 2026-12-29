@@ -141,6 +141,7 @@ CheckboxGroup / RadioGroup / FieldGroup
 | 表格 | 第一行盒 `--table-first-line`(一行字 + 上下框寬);內容高度可預期的表見例外 2 | `../../components/DataTable/data-table.spec.md`「四、行高模式」 |
 | 浮層標題列的 × / 返回 / 操作區 | 標題一行 `--surface-chrome-slot-h` | `../overlay-surface/overlay-surface.spec.md`「SurfaceHeader」 |
 | Steps 指示點、水平連接線 | 步驟名第一行(`1lh`) | `../../components/Steps/steps.spec.md`「Indicator 永遠 inline 對齊 label 第一行」「Connector 幾何」 |
+| 手風琴標題的箭頭 | 標題第一行(`1lh`) | `../../components/Accordion/accordion.tsx`(列尾格子 `ItemSuffix` 靠頂) |
 | DescriptionList 值裡的頭像、Tag | 值的第一行(`1lh`) | `../../components/DescriptionList/description-list.spec.md`「標籤與值的對齊」 |
 | Calendar 左欄第一列 ↔ 右邊工具列 | 工具列那一列 | `../../components/Calendar/calendar-parts.spec.md`「頂部對齊」 |
 
@@ -162,7 +163,7 @@ CheckboxGroup / RadioGroup / FieldGroup
 | `ItemPrefix` / `ItemSuffix` / `itemPrefixAlignVariants` | `line-slot` + 清單統一寬度 `--item-prefix-slot` / 列尾跟前綴同一條線 / 例外 1 的文字塊高 | `item-anatomy.tsx` |
 | `FIRST_LINE_SLOT` | `line-slot-[var(--table-first-line)]` | `../../components/DataTable/data-table.tsx` |
 | `nakedCellTagAreaInsetView` / `Edit` | `line-bleed-[--tag-height-*]/[第一行盒(編輯扣框寬)]` | `../../components/Field/field-wrapper.tsx` |
-| `CHROME_UNBOUNDED_SLOT` / `ACTIONS_GROUP_SLOT` | `line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h)]` | `../overlay-surface/overlay-surface.tsx` |
+| `CHROME_UNBOUNDED_SLOT` / `ACTIONS_GROUP_SLOT` | `line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h)]` | `../overlay-surface/overlay-surface.css` |
 | `VALUE_TAG_LINE` | `line-bleed-[var(--tag-height-md)]`(錨線一行字) | `../../components/DescriptionList/description-list.tsx` |
 
 - **呼叫處直接用底層、自己加版面小事**(撐滿寬、不縮、間距不是底層設定):Switch 開關格 `line-slot shrink-0`(欄位控件裡只對第一行的只有它;Checkbox / Radio 經 SelectionItem 跟前綴同一條線,不另開欄位控件預設)、Steps 水平連接線 `line-slot flex-1`、名字後面 / 行尾的小盒 `LINE_SLOT_BOX`(`line-slot shrink-0 gap-2`)。

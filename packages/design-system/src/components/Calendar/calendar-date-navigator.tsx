@@ -8,7 +8,7 @@
  * ── 消費的 SSOT ──
  * - components: [DateGrid(格子長相 / 今天 / 選中 / 鄰月日子 / 鍵盤 / 讀屏 / 月份標題與星期列的語系,date-grid.spec.md;DatePicker 選單同一張)]
  * - lib: [date-locale(DEFAULT_DATE_LOCALE、resolveWeekStartsOn:週起始日跟語系,同 Calendar / DatePicker)]
- * - 再點已選的那天:react-day-picker 單選送 undefined,改用第二個參數 triggerDate(同 DatePicker 單日,date-picker.tsx「再選已選日 = 選這一天(BL-041)」)
+ * - 再點已選的那天:react-day-picker 單選送 undefined,改用第二個參數 triggerDate。照樣交出去:這是「前往那天」,不是選值(選值的 DatePicker 重選同一天不通知)
  * - 不另寫格子、字串、間距或顏色:全部是 DateGrid 的;本零件只管「顯示哪個月」與「點了交給誰」。
  *
  * 世界級:Google 日曆左上的小月曆「Use the small calendar in the top left corner to select a date.」
@@ -67,7 +67,7 @@ export function CalendarDateNavigator({
       month={month}
       onMonthChange={setMonth}
       today={today}
-      // 再點已選的那天 = 照樣交出去(lib 單選送 undefined,改用 triggerDate;同 DatePicker 單日)
+      // 再點已選的那天 = 照樣交出去(lib 單選送 undefined,改用 triggerDate)
       onSelect={(selectedDate, triggerDate) => onReferenceDateChange(selectedDate ?? triggerDate)}
       aria-label={ariaLabel ?? t('calendar', 'dateNavigator', '日期導覽')} // i18n-allow: DS 預設
       // 左右內距 = loose:小月曆住在行事曆頁的左欄(不是掛在欄位上的浮層),與同一欄的來源清單列、分組標題同一條左右邊

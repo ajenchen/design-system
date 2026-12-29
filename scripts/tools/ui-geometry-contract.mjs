@@ -34,6 +34,12 @@ const TOKENS_DIR = 'packages/design-system/src/tokens'
 const PAGE_TOP_DIV = ':not(header):not([data-slot]):not([role="toolbar"]):has(:is(h1, h2, h3, h4, h5, h6, [role="heading"]))'
 const PAGE_TOP_DIV_HEADER = `#app-shell-main > :first-child${PAGE_TOP_DIV}, #app-shell-main > :first-child > :first-child${PAGE_TOP_DIV}`
 
+/**
+ * 開關、勾選框、單選圓點畫成 `<button role="…">`,但尺寸走自己的刻度(switch.spec.md「尺寸」軌道高 20),不是欄位高的控件,也不是一列 → 量按鈕高、量列高的規則都不選。
+ * SegmentedControl 的每一項也是 role="radio",它是欄位高:Radix 給它的 data-state 是 on / off,單選圓點是 checked / unchecked,靠這個分開。
+ */
+const NOT_SELECTION_MARK = ':not([role="switch"], [role="checkbox"], [role="radio"]:is([data-state="checked"], [data-state="unchecked"]))'
+
 // ── 來源表:一列 = 一條幾何規格 ──────────────────────────────────────────────────────────────
 export const SOURCES = [
   {
@@ -84,7 +90,7 @@ export const SOURCES = [
     section: 'Layer 1 — Token shared',
     quote: '`--field-height-sm`(button sm 透過 button family 連動)',
     controlsOf: 'chrome-header-height',
-    select: 'button, [role="combobox"]',
+    select: `button${NOT_SELECTION_MARK}, [role="combobox"]`,
     see: [
       { spec: 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md', section: '4. Dismiss icon button', quote: 'header 內**所有 field-height 控件**(Button / Input / Select / SegmentedControl / Combobox 等)一律 `sm`' },
       { spec: 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md', section: '4.5 Chrome header avatar SSOT', quote: 'Chrome header avatar = **24px,density-fixed,row-size-fixed**' },
@@ -103,7 +109,7 @@ export const SOURCES = [
       { spec: 'packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md', section: '列的上下留白', quote: '同一條公式把欄位高換成「欄位高與頭像取大的」(`--item-row-min-h`' },
     ],
     // SidebarMenuButton(含 className 覆寫)與 SidebarMenuItem 裡手刻的列(直接放 <a> / <button>)
-    select: '[data-sidebar="menu-button"], [data-sidebar="menu-item"] > :is(a, button):not([data-sidebar])',
+    select: '[data-sidebar="menu-button"], [data-sidebar="menu-item"] > :is(a, button):not([data-sidebar])' + NOT_SELECTION_MARK,
     sizesFrom: { file: 'packages/design-system/src/components/Sidebar/sidebar.tsx', exportName: 'sidebarMeta' },
     paddingFrom: 'packages/design-system/src/components/Field/field-wrapper.tsx',
     tierTokenFamily: 'field-height',
@@ -223,13 +229,13 @@ export function buildUiGeometryContract() {
       const fields = read(src.paddingFrom).match(/^export const fieldRowPaddingY\b[^=]*=\s*\{([^{}]+)\}/m)
       if (!fields) throw new ContractSourceError(`${where}:讀不到 ${src.paddingFrom} fieldRowPaddingY`)
       const padding = [...fields[1].matchAll(/\b(\w+)\s*:\s*(['"])(py-\[[^\s'"]+\])\2/g)]
+      requireMarker({ file: src.sizesFrom.file, text: 'size: ROW_PADDING_BY_SIZE,' }, where)
       const tiers = Object.keys(meta.meta.sizes).map((size) => {
         const token = `--${src.tierTokenFamily}-${size}`
         requireTokenDefined(token, where)
         const matches = padding.filter(([, key]) => key === size)
         const paddingClass = matches[0]?.[3]
         if (matches.length !== 1) throw new ContractSourceError(`${where}:fieldRowPaddingY.${size} 需要唯一的列內距 class`)
-        requireMarker({ file: src.sizesFrom.file, text: `${size}: ROW_PADDING_BY_SIZE.${size}` }, where)
         requireMarker({ file: 'packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx', text: `fieldRowPaddingY.${size}` }, where)
         return { size, token, paddingClass }
       })

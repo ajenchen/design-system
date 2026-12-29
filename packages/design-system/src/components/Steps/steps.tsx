@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — foundational composite(Steps + StepItem + orientation/state/connector 邏輯緊密耦合,拆檔會讓 props drilling 複雜化超過可讀 gain)
 import * as React from 'react'
+import { useControllable } from '@/design-system/hooks/use-controllable'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { Check, X } from 'lucide-react'
 import { cva, type VariantProps } from 'class-variance-authority'
@@ -263,17 +264,9 @@ const Steps = React.forwardRef<HTMLOListElement, StepsProps>(
     },
     ref,
   ) => {
-    const [internalValue, setInternalValue] = React.useState<string | undefined>(defaultValue)
-    const isControlled = valueProp !== undefined
-    const value = isControlled ? valueProp : internalValue
-
-    const setValue = React.useCallback(
-      (next: string) => {
-        if (!isControlled) setInternalValue(next)
-        onValueChange?.(next)
-      },
-      [isControlled, onValueChange],
-    )
+    const [value, setValue] = useControllable<string | undefined>({
+      value: valueProp, defaultValue, onChange: onValueChange as (next: string | undefined) => void,
+    })
 
     const items = React.useMemo(() => flattenChildren(children), [children])
 
@@ -636,7 +629,7 @@ function VerticalConnectorLine() {
       className={cn(
         // leading-compact:connector 的 0.5lh 須跟 scanning label 同行高(1.3)→ 起點對齊 circle 中心
         // (circle 對齊 label 第一行;label 已 leading-compact)。否則 connector 繼承 li 根 1.5 → 0.5lh 偏大 → 起點偏低。
-        'absolute w-px leading-compact',
+        'absolute w-0 border-l border-l-transparent leading-compact',
         isBlue ? 'bg-info' : 'bg-border',
       )}
       style={{
@@ -696,15 +689,16 @@ function HorizontalLayout({
         {!item.isLast && (
           // 一行高格子(styles/base.css `line-slot`):1px 的線置中在步驟名第一行;撐滿剩餘寬(flex-1)是這裡自己的版面
           <div className="line-slot flex-1" style={{ minWidth: CONNECTOR_MIN_HORIZONTAL_PX }} aria-hidden>
-            <div data-steps-connector="horizontal" className={cn('h-px w-full', isBlue ? 'bg-info' : 'bg-border')} />
+            <div data-steps-connector="horizontal" className={cn('h-0 w-full border-t border-t-transparent', isBlue ? 'bg-info' : 'bg-border')} />
           </div>
         )}
       </div>
       {/* Row 2: description — 在 item 寬度內 wrap(含 connector 佔的空間);左緣對齊 label(indicator 欄寬 + gap-3)。
           `leading-normal`(1.5)= 搬進 header 之前這一列從 li 根(text-body / text-body-lg,皆 1.5)繼承的行高;
-          header 自己是 leading-compact(StepItemHeader),不寫這一行這列會矮一截 —— N51 只改點擊範圍,畫面不變 */}
+          header 自己是 leading-compact(StepItemHeader),不寫這一行這列會矮一截 —— N51 只改點擊範圍,畫面不變
+          縫寫成跟 `gap-3` 同一個算式,不寫死 12:gap-3 跟著字級走,寫死的話字級 20 時說明偏左 3px(BL-1450) */}
       {description && (
-        <div className="min-w-0 leading-normal" style={{ paddingLeft: indicatorBox + 12 }}>
+        <div className="min-w-0 leading-normal" style={{ paddingLeft: `calc(${indicatorBox}px + var(--spacing) * 3)` }}>
           {description}
         </div>
       )}

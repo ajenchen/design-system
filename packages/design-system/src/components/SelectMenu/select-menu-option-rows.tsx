@@ -10,12 +10,14 @@
 // - 設計規則:./select-menu.spec.md
 import * as React from 'react'
 import { useCommandState } from 'cmdk'
-import { CommandItem } from '@/design-system/components/Command/command'
+import type { CommandItem } from '@/design-system/components/Command/command'
 import { WindowedRows, useWindowedRowAttributes, widestTextIndex } from '@/design-system/lib/windowed-rows'
 import type { SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu-option'
 
 /** 列要的共同資料(一組裡每一列都一樣) */
 interface OptionRowShared {
+  /** 一列用哪一顆:選項可以帶頭像的 `CommandItem`,或不帶頭像的 `PlainCommandItem` */
+  Item: typeof CommandItem
   multiple: boolean
   isSelected: (value: string) => boolean
   onSelect: (value: string) => void
@@ -36,10 +38,10 @@ export function SelectMenuOptionRows({ options, size, virtualScroll, positionOff
   return <VirtualOptionRows options={options} size={size} positionOffset={positionOffset} setSize={setSize} {...shared} />
 }
 
-function OptionRow({ option, multiple, isSelected, onSelect, renderLabel }: OptionRowShared & { option: SelectMenuOption }) {
+function OptionRow({ Item, option, multiple, isSelected, onSelect, renderLabel }: OptionRowShared & { option: SelectMenuOption }) {
   const rowAttributes = useWindowedRowAttributes()
   return (
-    <CommandItem
+    <Item
       // cmdk 以 value 當 identity(2026-07-06);搜尋從資料篩,不經 cmdk(select-menu-search.ts)
       value={option.value}
       disabled={option.disabled} disabledReason={option.disabledReason}
@@ -57,7 +59,7 @@ function OptionRow({ option, multiple, isSelected, onSelect, renderLabel }: Opti
       {...rowAttributes}
     >
       {renderLabel ? renderLabel(option) : option.label}
-    </CommandItem>
+    </Item>
   )
 }
 

@@ -59,7 +59,9 @@ function evalChannel(expr, l, c) {
 
 /** 由 light 段重算所有 `--color-<hue>-<n>` → { 'blue-4': {l,c,h} }。 */
 export function computeLadder(css) {
-  const block = lightBlock(css)
+  const light = lightBlock(css)
+  // 12 個色相共用的公式(`--_cN`)先代回去;沒有宣告的留著,那一階就讀不到
+  const block = light.replace(/var\((--_c\d+)\)/gu, (whole, name) => light.match(new RegExp(`${name}:\\s*([^;]+);`, 'u'))?.[1] ?? whole)
   const bases = new Map()
   for (const m of block.matchAll(/--color-([a-z-]+?)-6:\s*oklch\(([\d.]+)\s+([\d.]+)\s+([\d.]+)\)/gu)) {
     bases.set(m[1], { l: +m[2], c: +m[3], h: +m[4] })
@@ -141,12 +143,15 @@ export function check(css, tsx) {
 }
 
 function selftest() {
-  const css = ':root {\n  --color-blue-6: oklch(0.54 0.22 258);\n  --color-blue-4: oklch(from var(--color-blue-6) calc(l + (1 - l) * 0.40) calc(c * 0.75) h);\n}\n[data-theme="dark"] {\n  --color-blue-6: oklch(0.63 0.22 258);\n}\n'
+  const css = ':root {\n  --color-blue-6: oklch(0.54 0.22 258);\n  --color-blue-4: oklch(from var(--color-blue-6) calc(l + (1 - l) * 0.40) calc(c * 0.75) h);\n  --_c5: calc(l + (1 - l) * 0.20) calc(c * 0.90) h;\n  --color-blue-5: oklch(from var(--color-blue-6) var(--_c5));\n  --color-blue-7: oklch(from var(--color-blue-6) var(--_c7));\n}\n[data-theme="dark"] {\n  --color-blue-6: oklch(0.63 0.22 258);\n  --_c5: calc(l * 0.82) calc(c * 0.98) h;\n  --_c7: calc(l + (1 - l) * 0.20) calc(c * 0.88) h;\n}\n'
   const cases = [
     { n: '綁定且吻合 = PASS', tsx: "  [0, 'oklch(0.72 0.17 258)'], // = --color-blue-4\n", e: 0 },
     { n: '值偏離 = 該抓', tsx: "  [0, 'oklch(0.76 0.13 252)'], // = --color-blue-4\n", e: 1 },
     { n: '缺綁定 = 該抓', tsx: "  [0, 'oklch(0.72 0.17 258)'],\n", e: 1 },
     { n: '綁到不存在的階 = 該抓', tsx: "  [0, 'oklch(0.72 0.17 258)'], // = --color-blue-99\n", e: 1 },
+    { n: '公式寫成共用變數,讀淺色那一份 = PASS', tsx: "  [0, 'oklch(0.63 0.20 258)'], // = --color-blue-5\n", e: 0 },
+    { n: '公式寫成共用變數、值偏離 = 該抓', tsx: "  [0, 'oklch(0.44 0.21 258)'], // = --color-blue-5\n", e: 1 },
+    { n: '共用公式只寫在深色 = 該抓', tsx: "  [0, 'oklch(0.44 0.20 258)'], // = --color-blue-7\n", e: 1 },
     { n: '雙引號、值偏離 = 該抓', tsx: '  [0, "oklch(0.76 0.13 252)"], // = --color-blue-4\n', e: 1 },
     { n: '夾一個 #hex = 該抓', tsx: "  [0, 'oklch(0.72 0.17 258)'], // = --color-blue-4\n  [1, '#3366ff'],\n", e: 1 },
     { n: '有綁定、換成別種寫法 = 該抓', tsx: "  [0, 'oklch(72% 0.17 258)'], // = --color-blue-4\n", e: 1 },

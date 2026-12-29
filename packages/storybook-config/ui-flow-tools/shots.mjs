@@ -8,7 +8,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import { checkFlow } from './check-flow.mjs'
 import { pool } from './shot-cache.mjs'
 import { launchBrowser } from './browser.mjs'
-import { loadedFiles, localPage, storyUrl, waitForStory } from './local-storybook.mjs'
+import { finishReads, loadedFiles, localPage, storyUrl, waitForStory } from './local-storybook.mjs'
 
 const viewport = { width: 1440, height: 900 }
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
@@ -299,11 +299,33 @@ export async function syncShots({ graph, story, dest, mode, source }, replay) {
   console.log(story, 'anchors.json OK', measured.length, '條連線')
 }
 
-// 截圖工具只會暫停動畫到截圖結束。先固定無限循環，PNG 和規格才能取到同一幀。
+// 延遲載入的內容下載時，畫面不動也沒有動畫。檔案讀完、放上畫面，而且這段時間沒有再讀新的，才算停下來。
 async function settle(page) {
+  const deadline = performance.now() + 15000
+  for (;;) {
+    await finishReads(page)
+    const files = loadedFiles(page).length
+    await still(page)
+    if (!(await finishReads(page)) && loadedFiles(page).length === files) return
+    if (performance.now() > deadline) throw Error('畫面持續讀取新的檔案，等不到停下來')
+  }
+}
+
+// 截圖工具只會暫停動畫到截圖結束。先固定無限循環，PNG 和規格才能取到同一幀。
+async function still(page) {
   await page.evaluate(async () => {
     const ready = async () => {
       await document.fonts.ready
+      // 檔案到了之後，React 會分段畫，或把畫好的內容壓著一小段時間才放上來。兩件都記在它的根上。
+      const roots = Array.from(document.querySelectorAll('*')).flatMap((el) =>
+        Object.keys(el)
+          .filter((key) => key.startsWith('__reactContainer$'))
+          .map((key) => el[key]?.stateNode)
+          .filter(Boolean),
+      )
+      for (const [field, none] of [['callbackNode', null], ['timeoutHandle', -1]])
+        for (const [root, work] of roots.map((one) => [one, one[field] ?? none]))
+          while (work !== none && root[field] === work) await new Promise(requestAnimationFrame)
       let still = 0
       while (still < 2) {
         await new Promise(requestAnimationFrame)
@@ -328,7 +350,7 @@ async function settle(page) {
       await Promise.race([
         ready(),
         new Promise((_, reject) => {
-          timer = setTimeout(() => reject(Error('字型或轉場沒有完成')), 6000)
+          timer = setTimeout(() => reject(Error('字型、轉場或延遲載入的內容沒有完成')), 6000)
         }),
       ])
     } finally {
@@ -500,16 +522,31 @@ export async function capture(browser, origin, graph, id, outgoing, record, stri
         // 規格較大的畫面要錄好幾秒。畫面就緒後，之前排定的計時（例如通知自動關閉）不再往下走，
         // 讓截圖和規格停在同一刻。之後才排定的計時照常執行，取景工具自己的逾時不受影響。
         const schedule = window.setTimeout
-        let held = false
-        window.__ufHold = () => {
-          held = true
+        // held = 多長（毫秒）以上的計時不再往下走。Infinity 是都照走，0 是全部停住。
+        // 先停長的那一步只停當時已經排定的；之後排定的（包括取景工具自己的逾時）照走，到全部停住為止。
+        let held = Infinity
+        window.__ufHold = (from = 0) => {
+          held = from
         }
         window.setTimeout = function (run, delay, ...args) {
-          if (held || typeof run !== 'function') return schedule.call(this, run, delay, ...args)
-          return schedule.call(this, (...values) => held || run(...values), delay, ...args)
+          if (held === 0 || typeof run !== 'function') return schedule.call(this, run, delay, ...args)
+          const early = held === Infinity
+          return schedule.call(this, (...values) => held === 0 || (early && delay >= held) || run(...values), delay, ...args)
         }
       })
     await page.goto(u.href, { waitUntil: 'domcontentloaded', timeout: 30000 })
+    // 要留著通知的那一格，重播一就緒就停住 2 秒以上的計時（通知 4 秒自動關閉），不然電腦慢時還沒拍，通知就收走了。
+    // 捲軸 0.6 秒的收起計時照走，等它收完才全部停住。
+    if (graph.nodes[id].keepToast)
+      await page.evaluate((selector) => {
+        const watch = new MutationObserver(() => {
+          if (!document.querySelector(selector)) return
+          watch.disconnect()
+          window.__ufHold?.(2000)
+        })
+        watch.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-flow-ready'] })
+        if (document.querySelector(selector)) window.__ufHold?.(2000)
+      }, '[data-flow-ready="' + id + '"]')
     const locator = await waitForStory(page, '[data-flow-ready="' + id + '"]', 30000).catch((error) => {
       throw Error('畫面沒有就緒 ' + (errors[0] || error.message))
     })

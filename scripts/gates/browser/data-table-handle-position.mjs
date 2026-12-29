@@ -189,8 +189,6 @@ try {
               key,
               old: id(old),
               current: id(n),
-              oldShell: old.hasAttribute("data-row-shell"),
-              shell: n.hasAttribute("data-row-shell"),
             });
           state.rows.set(key, n);
         }
@@ -222,7 +220,6 @@ try {
             buttonRect: br.toJSON(),
             rowRect: rr?.toJSON() ?? null,
             dy: rr ? br.top + br.height / 2 - rr.top - rr.height / 2 : null,
-            shell: row?.hasAttribute("data-row-shell") ?? false,
           });
         }
         state.frames.push({

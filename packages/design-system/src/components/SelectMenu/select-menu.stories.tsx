@@ -9,7 +9,7 @@ import { expect, userEvent, within } from 'storybook/test'
 import { ChevronDown, Settings, Tag as TagIcon } from 'lucide-react'
 import { SelectMenu } from './select-menu'
 import { Button } from '@/design-system/components/Button/button'
-import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 // 2026-12-03 BL-213 起公開(按鈕觸發時直接用):tags 由 '!dev'(內部元件不進側欄)改 'autodocs',同其他公開元件的展示頁
@@ -250,10 +250,10 @@ const statusOptions = [
 const SingleSelectDemo = () => {
   const [value, setValue] = useState<string>('in_stock')
   return (
-    <ExampleGroup className="max-w-xs">
-      <ExampleCaption>庫存狀態</ExampleCaption>
-      <Select options={statusOptions} value={value} onChange={setValue} aria-label="庫存狀態" />
-    </ExampleGroup>
+    <Field className="max-w-xs">
+      <FieldLabel>庫存狀態</FieldLabel>
+      <Select options={statusOptions} value={value} onChange={setValue} />
+    </Field>
   )
 }
 
@@ -277,10 +277,10 @@ const countries = [
 const SearchableDemo = () => {
   const [value, setValue] = useState<string>('jp')
   return (
-    <ExampleGroup className="max-w-xs">
-      <ExampleCaption>出貨國家</ExampleCaption>
-      <Select aria-label="國家" options={countries} value={value} onChange={setValue} searchable clearable placeholder="選擇國家…" />
-    </ExampleGroup>
+    <Field className="max-w-xs">
+      <FieldLabel>出貨國家</FieldLabel>
+      <Select options={countries} value={value} onChange={setValue} searchable clearable placeholder="選擇國家…" />
+    </Field>
   )
 }
 
@@ -300,10 +300,10 @@ export const MultiSelect: StoryObj<{ searchable: boolean }> = {
   render: ({ searchable }) => {
     const [value, setValue] = useState<string[]>(['electronics'])
     return (
-      <ExampleGroup className="max-w-sm">
-        <ExampleCaption>商品分類（可複選）</ExampleCaption>
-        <Combobox options={categoryOptions} value={value} onChange={setValue} searchable={searchable} aria-label="商品分類" />
-      </ExampleGroup>
+      <Field className="max-w-sm">
+        <FieldLabel>商品分類（可複選）</FieldLabel>
+        <Combobox options={categoryOptions} value={value} onChange={setValue} searchable={searchable} />
+      </Field>
     )
   },
 }

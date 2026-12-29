@@ -13,6 +13,7 @@
  */
 
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import {
   HOSTED_RADIOS_SELECTOR,
   TOOLBAR_MIN_CONTROLS,
@@ -21,10 +22,12 @@ import {
   isTextEntryElement,
   listToolbarControls,
   pickRovingTabStop,
+  keyStateOf,
   resolveToolbarKey,
   setRovingTabIndex,
   usesOwnArrows,
 } from '@/design-system/lib/roving-list-keyboard'
+import { isLaidOut, whenLaidOut } from '@/design-system/lib/when-laid-out'
 
 /** 焦點在哪一顆控件上:取**最裡面**的那一顆 —— 有值的下拉與日期,外框自己是一顆,裡面的「移除」「清除」又各是一顆;取外框的話,從裡面那顆按 → 永遠回到它自己 */
 const controlAt = (controls: HTMLElement[], target: HTMLElement): HTMLElement | undefined => controls.filter((el) => el.contains(target)).pop()
@@ -47,7 +50,7 @@ export function useToolbarKeyboard<T extends HTMLElement>(): {
   onFocusCapture: (event: React.FocusEvent) => void
 } {
   const rootRef = React.useRef<T | null>(null)
-  const observerRef = React.useRef<MutationObserver | null>(null)
+  const stopRef = React.useRef<(() => void) | null>(null)
   const remembered = React.useRef<HTMLElement | null>(null)
   /** 本函式改過 tabindex 的控件 → 改之前的值(null = 原本沒有);變回 group 時照這張還原 */
   const original = React.useRef(new Map<HTMLElement, string | null>())
@@ -55,11 +58,12 @@ export function useToolbarKeyboard<T extends HTMLElement>(): {
   const roleRef = React.useRef(role)
   const sync = React.useCallback(() => {
     const root = rootRef.current
-    if (!root) return
+    // 整塊藏著時一顆控件都走不到,不是真的沒有:留著藏之前的身分與停點
+    if (!root || !isLaidOut(root)) return
     const controls = listToolbarControls(root)
     const next = controls.length >= TOOLBAR_MIN_CONTROLS && !controls.some((el) => usesOwnArrows(root, el)) ? 'toolbar' : 'group'
-    roleRef.current = next
-    setRole(next)
+    // 一樣就不設:設同一個值,React 有時還是會把宿主重畫一次才發現沒變
+    if (roleRef.current !== next) { roleRef.current = next; setRole(next) }
     for (const el of original.current.keys()) if (!el.isConnected) original.current.delete(el)
     if (next === 'group') {
       for (const [el, value] of original.current) {
@@ -78,17 +82,26 @@ export function useToolbarKeyboard<T extends HTMLElement>(): {
     }
   }, [])
   // 身分換了,分段跟著重畫一次、把每一項寫回 -1:停點要重給
-  React.useLayoutEffect(sync, [role, sync])
+  useLayoutEffect(sync, [role, sync])
   const ref = React.useCallback((el: T | null) => {
-    observerRef.current?.disconnect()
-    observerRef.current = null
+    stopRef.current?.()
+    stopRef.current = null
     rootRef.current = el
     if (!el) return
     sync()
     // tabindex 不在監看清單裡:這裡自己寫 tabindex,不能讓它觸發自己
     const observer = new MutationObserver(sync)
     observer.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'aria-disabled', 'style', 'class'] })
-    observerRef.current = observer
+    // 再出現的那一格重判(一開始就藏著、打開後裡面什麼都沒變時,沒有別的東西會叫)
+    // 收合也在看同一個元素(`useOverflowCollapse`),收完高度可能變回來:排在它後面看,同一輪看到的才是收完的樣子,瀏覽器不會往頁面丟「ResizeObserver loop」錯誤
+    let shown: ResizeObserver | undefined
+    let on = true
+    queueMicrotask(() => {
+      if (!on || typeof ResizeObserver === 'undefined') return
+      shown = new ResizeObserver(whenLaidOut(el, sync))
+      shown.observe(el)
+    })
+    stopRef.current = () => { on = false; observer.disconnect(); shown?.disconnect() }
   }, [sync])
   const onFocusCapture = React.useCallback((event: React.FocusEvent) => {
     const root = rootRef.current
@@ -112,14 +125,10 @@ export function useToolbarKeyboard<T extends HTMLElement>(): {
     const radioItems = radios && root.contains(radios) ? controls.filter((el) => radios.contains(el)) : []
     const radioIndex = radioItems.indexOf(current)
     const action = resolveToolbarKey({
-      key: event.key,
+      ...keyStateOf(event),
       controlIsTextEntry: isTextEntryElement(target),
       radioIndex: radioIndex >= 0 ? radioIndex : undefined,
       radioCount: radioItems.length,
-      defaultPrevented: event.defaultPrevented,
-      metaKey: event.metaKey,
-      ctrlKey: event.ctrlKey,
-      altKey: event.altKey,
     })
     applyRovingAction(action, { event, item: current, controls: radioItems, items: controls })
   }, [])

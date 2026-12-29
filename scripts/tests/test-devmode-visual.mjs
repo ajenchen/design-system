@@ -17,6 +17,11 @@
  * 需要一個跑著的 Storybook:預設 dev server `http://localhost:6006`(`npm run storybook`);
  * `SB_URL=<origin>`(或 `SB_PORT=<port>`)可指到任何一份 Storybook,例如靜態建置。
  *
+ * `--part=1/2`、`--part=2/2`:CI 分兩格跑(ci.yml verify-browser-cursor 的 b、c)。第 2 份只有流程畫布的「畫布手勢」,其餘都在第 1 份;不寫 = 全部。
+ * 為什麼這樣切(2026-12-27 本機 4 核實測):手勢跟其他十一案同時開、一條線跑到底要 411 秒,CI 那一格貼近 15 分上限;拆開後第 1 份 162 秒、第 2 份(手勢分兩半同時跑)263 秒。
+ * 為什麼流程畫布一次最多三案(2026-12-28 本機 4 核實測,各一趟):十一案一起開,機器上另有 4 核在忙時只過 13/17,四案等畫布出現超過 15–21 秒,印成產品失敗;
+ * 一次三案同樣的忙法 17/17。空機器上兩種都 17/17,總時間一樣(150、152 秒),最高負載 18.8 → 6.7。時限不動,案數不變。
+ *
  * **2026-09-25 根因修正(M37:沒量到被讀成沒發生)**:
  *   · 舊版在**同一個 `--single-process` 瀏覽器**上每個案例 `newContext()` + `close()` —— 共用啟動參數
  *     (lib/launch-browser.mjs 檔頭)明說這樣「第一個過、第二個當場崩」:實測第 2 個案例就
@@ -43,16 +48,25 @@ import { spawn } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
 import {
-  INSTRUMENT_FAIL_MARKER,
+  closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER,
   StoryRenderInstrumentError,
   launchBrowserOrSkip,
   openStory,
 } from '../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
+import { runLanes } from '../lib/browser-lanes.mjs'
 import { describeCjkFont, probeCjkFont } from '../lib/cjk-font-probe.mjs'
 
 /** 儀器失效:沒量到(story / manager / 目標元素 / 伺服器),不是 addon 的問題。 */
 class InstrumentStepError extends Error {}
+
+const GESTURES = '畫布手勢'
+const PART_ARG = process.argv.find((a) => a.startsWith('--part='))?.slice('--part='.length)
+if (PART_ARG !== undefined && !['1/2', '2/2'].includes(PART_ARG)) {
+  console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:--part 只有 1/2 與 2/2,收到「${PART_ARG}」`)
+  process.exit(1)
+}
+const inPart = (name) => !PART_ARG || (name === GESTURES) === (PART_ARG === '2/2')
 
 // 小面板可省略「DS Devmode」標題，短內容也可以不溢出。直接量實際的面板根節點。
 async function measurePanel(page) {
@@ -104,7 +118,7 @@ if (process.argv.includes('--selftest-panel')) {
       await assert.rejects(measurePanel(page), InstrumentStepError)
     }
     console.log('DS Devmode 面板與分界自測通過（3 正例、8 反例）')
-  } finally { await browser.close() }
+  } finally { await closeBrowserBetweenRounds(browser) }
   process.exit(0)
 }
 
@@ -126,8 +140,15 @@ else {
 }
 console.log(`Storybook:${BASE}${staticServer ? '(本次自起的靜態站,來源 storybook-static)' : '(外部指定)'}`)
 const OUT_DIR = 'tmp'
-// 每一步「等某個東西出現」的上限 —— 只是等不到的上限,不是「已經好了」的代理;成功一律由那個東西真的出現決定
-const STEP_TIMEOUT_MS = 20_000
+// 每一步「等某個東西出現」的上限 —— 只是等不到的上限,不是「已經好了」的代理;成功一律由那個東西真的出現決定。
+// 流程畫布的案例同時開十幾個瀏覽器,機器忙時光是把頁面打開就要 23–30 秒(4 核同開 22 個實測),20 秒會把慢讀成沒有。
+const STEP_TIMEOUT_MS = 60_000
+// 流程畫布的案例最晚跑到什麼時候,從這支腳本開始算。CI 那一格 15 分鐘會整格被砍,砍掉就看不出停在哪一案;要在那之前自己停下來並指名。
+// 從案例開始算不行:前面的面板案例和取景先花掉的時間會把它推過 15 分鐘。
+const RUN_LIMIT_MS = 10 * 60_000
+const timeLeft = () => Math.max(1, Math.round(RUN_LIMIT_MS - performance.now()))
+// 開頁健康檢查自己的上限,30 秒是 scripts/lib/storybook-render-health.mjs 允許的最大值。
+const HEALTH_TIMEOUT_MS = 30_000
 // 工具列開關(manager.tsx 的 ToggleButton:role=switch、aria-label 固定、狀態在 aria-checked)。
 // 2026-11-25 升 Storybook 10 前是 IconButton 的 title 文字(Enable / Disable …)—— 文字是狀態的代理,
 // 現在直接量開關本身的狀態(M37)。
@@ -193,6 +214,13 @@ async function addonStep(label, promise) {
   try { return await promise } catch (error) { throw new AddonStepError(`${label}:${firstLine(error)}`) }
 }
 
+/** 在瀏覽器裡跑的程式、整個案例,都可能一直不回來。到時限就指名是哪一步,算沒量到。 */
+async function capped(label, promise, ms = STEP_TIMEOUT_MS) {
+  let timer
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new InstrumentStepError(`${label}:等了 ${Math.round(ms / 1000)} 秒沒有回來`)), ms) })
+  try { return await Promise.race([promise, late]) } finally { clearTimeout(timer) }
+}
+
 // ── 前置:伺服器與 story 索引。連不上 / 案例指向不存在的 story → 儀器失效(舊版會一路 SKIP 到 exit 0)──
 let indexEntries
 try {
@@ -224,7 +252,7 @@ async function runCase(t) {
         label: t.storyId,
         waitFor: t.targetSelector,
         timeoutMs: STEP_TIMEOUT_MS,
-        healthTimeoutMs: STEP_TIMEOUT_MS,
+        healthTimeoutMs: HEALTH_TIMEOUT_MS,
       })
     } catch (error) {
       throw new InstrumentStepError(error instanceof StoryRenderInstrumentError ? `story「${t.storyId}」:${error.detail}` : firstLine(error))
@@ -238,8 +266,8 @@ async function runCase(t) {
         waitFor: DEVMODE_TOGGLE,
         timeoutMs: STEP_TIMEOUT_MS,
         // manager bundle 比單則 story 重得多:共用預設 5s 在機器忙的時候不夠(2026-09-25 實測:與全 story 掃描並跑時
-        // manager #root 5s 內仍空 → 誤判儀器失效)。上限拉到與其他步驟相同,成功仍由 #root 真的有內容決定。
-        healthTimeoutMs: STEP_TIMEOUT_MS,
+        // manager #root 5s 內仍空 → 誤判儀器失效)。上限拉到它允許的最大值,成功仍由 #root 真的有內容決定。
+        healthTimeoutMs: HEALTH_TIMEOUT_MS,
       })
     } catch (error) {
       if (error instanceof StoryRenderInstrumentError && error.kind === 'wait-for-timeout') {
@@ -363,7 +391,7 @@ async function runCase(t) {
     console.log(`  Panel: ${anatomyPath}`)
     return shots
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 
@@ -377,16 +405,19 @@ const FLOW_TOOLS = path.resolve('packages/storybook-config/ui-flow-tools')
 
 function runTool(label, args) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'] })
+    // 比案例的時限早 5 秒停,才來得及收掉它的瀏覽器、印出它做到哪;同時到的話,這支腳本先結束,它會留在機器上繼續跑
+    const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'], timeout: Math.max(1, timeLeft() - 5_000) })
     let text = ''
     child.stdout.on('data', (data) => (text += data))
     child.stderr.on('data', (data) => (text += data))
     child.on('error', reject)
-    child.on('exit', (code) => {
+    child.on('exit', (code, signal) => {
       if (code === 0) return resolve(text)
-      // 工具用 2 表示情境沒有擺成(儀器失效),其他都是產品失敗。
-      const Failure = code === 2 ? InstrumentStepError : AddonStepError
-      reject(new Failure(`${label} exit ${code}\n${text.trim().slice(-1500)}`))
+      // 工具用 2 表示情境沒有擺成(儀器失效);到時限被停掉、被系統收掉,也都是沒量到。其他都是產品失敗。
+      // 到時限要看 child.killed:瀏覽器先被收掉,它剩下的項目會全部失敗,用 1 結束,看起來像產品壞。
+      const stopped = child.killed ? '到時限被停掉' : signal && `被外面收掉(${signal})`
+      const Failure = code === 2 || stopped ? InstrumentStepError : AddonStepError
+      reject(new Failure(`${label} ${stopped || `exit ${code}`}\n${text.trim().slice(-1500)}`))
     })
   })
 }
@@ -411,22 +442,31 @@ async function runFlowCases() {
       ['備註指錯元素時中止', checkNoteTargets],
       ['畫布文字的對比', () => checkContrast(server.origin)],
       ['面板一開始收著，打開在右側', () => checkPanelStart(server.origin)],
-      ['畫布手勢', () => runTool('check-gestures', [path.join(FLOW_TOOLS, 'check-gestures.mjs'), url, graph])],
+      // 兩半同時跑,都跑完才算;一半紅了也等另一半,兩邊的原因都印
+      [GESTURES, async () => {
+        const halves = await Promise.allSettled([1, 2].map((half) => runTool(`check-gestures 第 ${half} 半`, [path.join(FLOW_TOOLS, 'check-gestures.mjs'), url, graph, `--half=${half}`])))
+        const red = halves.filter(({ reason }) => reason).map(({ reason }) => reason)
+        if (red.length) throw new (red.every((r) => r instanceof InstrumentStepError) ? InstrumentStepError : AddonStepError)(red.map((r) => r.message).join('\n'))
+      }],
       ['取景與原型交接', () => runTool('check-handoff', [path.join(FLOW_TOOLS, 'check-handoff.mjs'), url, graph])],
       ['面板的元件名稱', () => withFlow(server.origin, checkComponentNames)],
       ['真實範例的元件名稱', () => checkOwnership(server.origin)],
       ['等待時的回饋', () => checkWaiting(server.origin)],
       ['名稱晚到時版面不動、標題區對齊', () => checkLateNames(server.origin)],
-    ]
-    const settled = await Promise.allSettled(cases.map(([, run]) => run()))
-    return cases.map(([name], i) => {
-      const { status, reason } = settled[i]
-      if (status === 'fulfilled') console.log(`  ✓ ${name}`)
-      else console.error(`  ✗ ${name}:${reason?.message ?? reason}`)
-      return status === 'fulfilled'
-        ? { t: { name, storyId: FLOW_STORY }, ok: true, shots: [] }
-        : { t: { name, storyId: FLOW_STORY }, ok: false, kind: reason instanceof InstrumentStepError ? 'instrument' : 'addon', reason: firstLine(reason) }
-    })
+    ].filter(([name]) => inPart(name))
+    // 每一案跑完就印,不等全部:有一案不回來時,看得出是哪一案。
+    // 一次最多三案(為什麼:檔頭)
+    return await runLanes({ items: cases, lanes: 3, openLane: async () => null, closeLane: async () => {}, run: async ([name, run]) => {
+      const t = { name, storyId: FLOW_STORY }, started = Date.now()
+      try {
+        await capped(`「${name}」沒有跑完`, run(), timeLeft())
+        console.log(`  ✓ ${name}(${Math.round((Date.now() - started) / 1000)} 秒)`)
+        return { t, ok: true, shots: [] }
+      } catch (reason) {
+        console.error(`  ✗ ${name}:${reason?.message ?? reason}`)
+        return { t, ok: false, kind: reason instanceof InstrumentStepError ? 'instrument' : 'addon', reason: firstLine(reason) }
+      }
+    } })
   } finally {
     await server?.stop()
     fs.rmSync(root, { recursive: true, force: true })
@@ -465,7 +505,7 @@ async function checkNoteTargets() {
     judge('規格沒有這個元素', await outcome(async () => checkNoteSpecs(boxes, spec({ ...boxes[0], width: boxes[0].width - 4 }))), /沒有可檢閱的規格/)
     if (wrong.length) throw new AddonStepError(wrong.join('；'))
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 
@@ -478,7 +518,7 @@ async function checkContrast(origin) {
     const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查畫布的對比。' })
     try {
       const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage()
-      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(FLOW_STORY)}&viewMode=story&globals=theme:${theme}`, { label: FLOW_STORY, waitFor: '.uf-notes[aria-pressed="true"]', timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: STEP_TIMEOUT_MS })
+      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(FLOW_STORY)}&viewMode=story&globals=theme:${theme}`, { label: FLOW_STORY, waitFor: '.uf-notes[aria-pressed="true"]', timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: HEALTH_TIMEOUT_MS })
       const shown = await page.evaluate(() => document.documentElement.dataset.theme)
       if (shown !== theme) throw new InstrumentStepError(`主題沒有切到 ${theme}，實得 ${shown}`)
       const zoom = page.getByRole('button', { name: '放大', exact: true })
@@ -499,7 +539,7 @@ async function checkContrast(origin) {
         wrong.push(...failed.map((text) => `${theme} ${step} ${text}`))
       }
     } finally {
-      await browser.close()
+      await closeBrowserBetweenRounds(browser)
     }
   }))
   if (wrong.length) throw new AddonStepError(`對比不足:${wrong.join('；')}`)
@@ -563,22 +603,59 @@ async function checkPanelStart(origin) {
       const { width } = await page.locator('#storybook-panel-root').boundingBox()
       if (Math.abs(width - 400) > 2) throw new AddonStepError(`${name}，打開的面板應該寬 400 px，實得 ${width}`)
       if (await inspect.getAttribute('aria-checked') === 'true') {
-        // 分頁列兩端的箭頭晚一點才出現，會再擠掉一截。連續兩次量到同一個位置才算數。
-        const tab = await page.waitForFunction(() => {
+        // 分頁列放不下時，兩端的箭頭晚一點才出現，又擠掉一截，分頁再自己捲回來。中間那一下本來就會被切到，
+        // 所以等到箭頭在、位置停住、整個露出來；一直沒露出來才算沒過（2026-12-26 run 51872726511：慢機器量到中間那一下）。
+        const settled = await page.waitForFunction(() => {
           const el = [...document.querySelectorAll('[role="tab"]')].find((one) => one.textContent.trim() === 'DS Devmode')
+          if (!el) return false
+          const list = el.closest('[role="tablist"]'), room = list.parentElement
           const { x, y, width, height } = el.getBoundingClientRect(), spot = [x, y, width].join()
-          const still = window.tabSpot === spot
-          window.tabSpot = spot
-          const cut = [1, width / 2, width - 1].filter((at) => !el.contains(document.elementFromPoint(x + at, y + height / 2))).length
-          return still && { selected: el.ariaSelected === 'true', cut }
-        }, null, { polling: 500, timeout: STEP_TIMEOUT_MS }).then((handle) => handle.jsonValue())
-        if (!tab.selected || tab.cut) throw new AddonStepError(`${name}，DS Devmode 分頁${tab.selected ? '沒有整個露出來' : '沒有被選中'}`)
+          const still = window.tabState?.spot === spot
+          // 內縮 2 px 取樣:字寬有小數，分頁右緣比看得到的右緣多不到 1 px 是正常的（實量 0.4），緊貼邊緣取樣會把它當成被切掉。切掉 3 px 以上照樣量得到。
+          const cut = [2, width / 2, width - 2].filter((at) => !el.contains(document.elementFromPoint(x + at, y + height / 2))).length
+          const arrows = list.scrollWidth <= room.clientWidth || !!room.parentElement.querySelector('[aria-label^="Scroll "]')
+          window.tabState = { spot, selected: el.ariaSelected === 'true', cut, arrows }
+          return still && arrows && window.tabState.selected && !cut
+        }, null, { polling: 500, timeout: STEP_TIMEOUT_MS }).then(() => true, () => false)
+        if (!settled) {
+          const tab = await page.evaluate(() => window.tabState)
+          // 工具列與面板都開了、分頁卻不在 = addon 沒有反應，不是沒量到
+          if (!tab) throw new AddonStepError(`${name}，找不到 DS Devmode 分頁`)
+          if (!tab.arrows) throw new InstrumentStepError(`${name}，分頁列放不下，兩端的箭頭卻一直沒有出現`)
+          throw new AddonStepError(`${name}，DS Devmode 分頁${!tab.selected ? '沒有被選中' : tab.cut ? '沒有整個露出來' : '的位置一直停不下來'}`)
+        }
       }
       if (story !== NAMED_STORY) continue
       await nextStory()
       if (!await hide.isVisible()) throw new AddonStepError(`${name}打開後，換範例時面板自己關了`)
       others.sort((a) => (a === NAMED_STORY ? 1 : -1))
     }
+    // 側欄和面板都關著時，Storybook 當成全螢幕。點元素只該打開面板，讀者關掉的側欄不能跟著回來。
+    const tree = page.locator('#storybook-explorer-tree')
+    for (const [name, key] of [['關掉側欄', 'Alt+s'], ['進全螢幕', 'Alt+f']]) {
+      await page.evaluate(() => sessionStorage.clear())
+      await open(NAMED_STORY)
+      await instrumentStep('範例沒有出現', example.waitFor({ timeout: STEP_TIMEOUT_MS }))
+      await inspect.click()
+      await hide.click()
+      await seen('面板關不起來', show)
+      await page.locator('body').press(key)
+      await instrumentStep(`${name}之後側欄還在`, tree.waitFor({ state: 'hidden', timeout: STEP_TIMEOUT_MS }))
+      await example.click()
+      await seen(`${name}再點元素，面板沒有打開`, page.locator('#storybook-panel-root'))
+      await page.waitForTimeout(500) // 固定等待:要證明側欄沒有自己回來,沒有畫面可等,留時間讓它真的會回來時看得到
+      if (await tree.isVisible()) throw new AddonStepError(`${name}再點元素，側欄自己打開了`)
+    }
+    // Dev Mode 會攔下畫布裡的按下。檢視模式選單開著時，點空白處也要收。
+    await page.evaluate(() => sessionStorage.clear())
+    await open(NAMED_STORY)
+    await instrumentStep('範例沒有出現', example.waitFor({ timeout: STEP_TIMEOUT_MS }))
+    await inspect.click()
+    const opened = page.locator('.mode-menu[open]')
+    await instrumentStep('檢視模式選單打不開', page.locator('.mode-menu > summary').click({ timeout: STEP_TIMEOUT_MS }).then(() => opened.waitFor({ timeout: STEP_TIMEOUT_MS })))
+    const preview = await page.locator('#storybook-preview-iframe').boundingBox()
+    await page.mouse.click(preview.x + preview.width - 40, preview.y + preview.height - 40)
+    await addonStep('檢視模式選單開著，點畫布空白處沒有收', opened.waitFor({ state: 'hidden', timeout: STEP_TIMEOUT_MS }))
     await page.evaluate(() => sessionStorage.clear())
     await open(NAMED_STORY)
     await show.click()
@@ -590,7 +667,7 @@ async function checkPanelStart(origin) {
     if (await show.isVisible()) await show.click()
     await seen('讀者移到下方的面板，下次沒有留在下方', toRight)
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 
@@ -600,9 +677,12 @@ async function withFlow(origin, run, prepare) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
     await prepare?.(page)
     await page.goto(`${origin}/?path=/story/${encodeURIComponent(FLOW_STORY)}`)
-    return await run(page, page.frameLocator('#storybook-preview-iframe'))
+    const canvas = page.frameLocator('#storybook-preview-iframe')
+    // 畫布還沒打開 = 沒量到,不能算成畫布沒有反應。
+    await instrumentStep('流程畫布沒有打開', canvas.locator('.uf-world').waitFor({ timeout: STEP_TIMEOUT_MS }))
+    return await run(page, canvas)
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 
@@ -671,8 +751,10 @@ const OWNERSHIP = [
   ['design-system-components-datatable-展示--virtual-scroll', [['[role="table"]', { component: 'DataTable' }], ['[role="cell"]', { within: 'DataTable' }]]],
   // 行事曆收到產品的函式，格線又在裡面一層。格線、星期列和日期格仍是行事曆的，格子裡的內容不標。
   ['design-system-components-calendar-展示--product-composed-toolbar', [['[role="grid"]', { within: 'Calendar' }], ['[role="columnheader"]', { within: 'Calendar' }], ['[role="gridcell"]', { within: 'Calendar' }], ['[role="gridcell"] *', null]]],
-  // 圖示先交給 Empty，再由 Empty 交給 Avatar 畫。
+  // 圖示先交給 Empty，再由 Empty 交給 Avatar 畫。用的是只畫底圈的那一份頭像，沒有匯出。
   ['design-system-components-dialog-展示--empty-tab-panel', [['[data-avatar-size] svg', { within: 'Avatar' }]]],
+  // 月曆明細的分類用不帶頭像的那一份下拉，照樣是 Select。
+  ['design-system-components-calendar-設計規格--detail-open', [['[data-calendar-detail-field="category"] [data-tag-root]', { component: 'Select' }]]],
   // 檔案清單的格線在裡面一層，又收到產品的函式（每一列的動作）。
   ['design-system-components-fileupload-展示--open-from-page-and-file-actions', [['[data-file-upload-list]', { within: 'FileUpload' }], ['[data-file-upload-row]', { within: 'FileUpload' }]]],
   // 範本 App 用安裝的套件，不是原始碼。
@@ -685,7 +767,7 @@ async function checkOwnership(origin) {
     const wrong = []
     for (const [story, cases] of OWNERSHIP) {
       if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
-      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { label: story, waitFor: cases[0][0], timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: STEP_TIMEOUT_MS })
+      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { label: story, waitFor: cases[0][0], timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: HEALTH_TIMEOUT_MS })
       await page.evaluate(() => {
         window.__STORYBOOK_ADDONS_CHANNEL__.on('ds-devmode/inspect', (payload) => (window.__inspected = payload))
         window.__STORYBOOK_ADDONS_CHANNEL__.emit('ds-devmode/toggle', 'live')
@@ -706,7 +788,7 @@ async function checkOwnership(origin) {
     }
     if (wrong.length) throw new AddonStepError(wrong.join('\n'))
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 const NAMED_STORY = 'design-system-components-button-展示--default'
@@ -714,7 +796,41 @@ async function checkWaiting(origin) {
   const never = () => {}
   const status = (canvas, text) =>
     addonStep(`沒有顯示「${text}」`, canvas.getByText(text).first().waitFor({ timeout: STEP_TIMEOUT_MS }))
+  // 先載的圖都載完。提示要等全部載完才收，只等第一張就看，別張還在路上時會誤判
+  const loaded = (canvas, what) => capped(`${what},先載的圖沒有載完`, canvas.locator('.uf-world').evaluate(async (world) => {
+    const early = () => [...world.querySelectorAll('.uf-open img')].filter((img) => img.loading !== 'lazy')
+    while (!early().length || !early().every((img) => img.complete)) await new Promise((next) => setTimeout(next, 50))
+  }))
+  // 資料到齊、瀏覽器手上的工作都做完之後，提示要已經收掉
+  const quiet = async (canvas, what) => {
+    await addonStep(`${what},資料到齊後沒有畫出連線`, canvas.locator('.uf-transition').first().waitFor({ state: 'attached' }))
+    await loaded(canvas, what)
+    // 閒置通知一定要寫時限:畫面上有動畫、機器又忙時,瀏覽器一直沒有空檔,不寫就永遠不回來
+    const left = await capped(`${what},瀏覽器手上的工作沒有做完`, canvas.locator('.uf-world').evaluate(async (world) => {
+      for (let i = 0; i < 2; i++) await new Promise((next) => requestIdleCallback(next, { timeout: 1000 }))
+      return world.hasAttribute('data-uf-waiting')
+    }))
+    if (left) throw new AddonStepError(`${what},資料到齊後仍顯示載入提示`)
+  }
+  // 連線資料晚到，圖已經先畫好。沒有圖片雜湊的資料不會讓圖再載一次，提示收不收不能只靠圖的載入事件
+  const lateMap = (what, strip) => {
+    let release
+    const gate = new Promise((resolve) => (release = resolve))
+    return withFlow(origin, async (_, canvas) => {
+      await status(canvas, '正在載入流程連線…')
+      await loaded(canvas, what)
+      release()
+      await quiet(canvas, what)
+    }, (page) => page.route('**/anchors.json', async (route) => {
+      const response = await route.fetch()
+      const map = strip(await response.json())
+      await gate
+      await route.fulfill({ response, json: map })
+    }))
+  }
   await Promise.all([
+    lateMap('流程連線晚到', (map) => map),
+    lateMap('沒有圖片雜湊的流程連線晚到', ({ images: _images, thumbs: _thumbs, ...map }) => map),
     withFlow(origin, async (_, canvas) => {
       await status(canvas, '正在載入流程連線…')
     }, (page) => page.route('**/anchors.json', never)),
@@ -724,8 +840,7 @@ async function checkWaiting(origin) {
     withFlow(origin, async (page, canvas) => {
       const image = canvas.locator('[data-step="list"] img').first()
       await image.waitFor()
-      await canvas.locator('.uf-transition').first().waitFor({ state: 'attached' })
-      if (await canvas.locator('[data-uf-waiting]').count()) throw new AddonStepError('資料到齊後仍顯示載入提示')
+      await quiet(canvas, '一般打開')
       await page.route('**/iframe.html*', never)
       await image.click()
       await status(canvas, '的規格…')
@@ -758,7 +873,7 @@ async function checkWaiting(origin) {
         await page.clock.resume()
         await addonStep('名稱到齊後沒有顯示，或提示仍留著', panel.locator('.layers > .fact:not(.parts) [data-ds-component="Button"]').first().waitFor({ timeout: STEP_TIMEOUT_MS }).then(() => note.waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS })))
       } finally {
-        await browser.close()
+        await closeBrowserBetweenRounds(browser)
       }
     })(),
   ])
@@ -1024,12 +1139,12 @@ async function checkLateNames(origin) {
     if (wrong.length) throw new AddonStepError(wrong.join('；'))
     if (!cutNames) throw new InstrumentStepError('階層裡沒有放不下的名稱，量不出每一列是不是一行')
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 
 const results = []
-for (const t of tests) {
+for (const t of tests.filter(({ name }) => inPart(name))) {
   console.log(`\n=== ${t.name}: ${t.desc} ===`)
   try {
     const shots = await runCase(t)
@@ -1064,5 +1179,6 @@ if (instrument.length > 0) {
   console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrument.length} 個案例沒有量到(儀器失效,不是 addon 的問題;沒量到不等於通過):`)
   for (const r of instrument) console.error(`   - ${r.t.name}(${r.t.storyId}):${r.reason}`)
 }
+if (!results.length) console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:沒有任何案例跑過`)
 if (staticServer) await staticServer.stop()
-process.exit(passed.length === results.length ? 0 : 1)
+process.exit(results.length && passed.length === results.length ? 0 : 1)

@@ -28,6 +28,7 @@ const config: StorybookConfig = {
       ? {
           name: addon,
           options: {
+            strict: true, // 自己出貨:授權核對不了就中止(使用端預設只警告,見該外掛檔頭)
             extraNotices: [{
               title: '@qijenchen/design-system: third-party material adapted into its own source',
               path: fileURLToPath(new URL('../packages/design-system/THIRD_PARTY_NOTICES.md', import.meta.url)),

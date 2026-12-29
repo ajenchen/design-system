@@ -5,7 +5,7 @@
 // ── 為什麼存在 ──
 // 「就地編輯(edit-in-place)」的鍵盤結算契約 —— Enter=commit / Esc=cancel + **中文 IME 組字 guard** ——
 // 原本在兩處各寫一份、且**已分歧**:
-//   - DataTable `cell-registry.tsx` makeKeyHandler:有 IME guard(2026-07-05 D4 fix)
+//   - DataTable `cell-registry.tsx` 自己寫的那一份(已併進本檔、刪掉):有 IME guard(2026-07-05 D4 fix)
 //   - InlineEdit `inline-edit.tsx`:**無 IME guard** → 中文使用者按 Enter 確認選字時,會把半截組字
 //     提交並退出 edit(Esc 則丟棄整個 draft)= latent bug。
 // 2026-07-09 edit-in-place SSOT 研究(6-agent + 世界級)結論:**不抽大的共用狀態機**(兩 host 的 draft
@@ -31,6 +31,7 @@
 // 剛被關掉)不取消編輯。2026-10-01 前這裡只在 React handler 處理,Radix 在 document 捕獲階段早一步把浮層關了(一下少兩層,待辦總帳 N68)。
 
 import type * as React from 'react'
+import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { escapeLayerProps, isEscapeForControl, type EscapeLayerProps } from '@/design-system/lib/overlay-escape'
 
@@ -86,6 +87,22 @@ export function makeEditSettleKeyHandler(opts: EditSettleKeyOptions) {
       }
     }
   }
+}
+
+/**
+ * 離開編輯時要不要送出:草稿跟進編輯時的值(`base`)一樣 = 沒有要改(編輯中外面換了值、改了又改回來也算),送出去會把別人剛存的蓋掉;
+ * 跟此刻的值一樣 = 已經是這個值。InlineEdit 與 DataTable 打字的格同一條(inline-edit.spec.md「編輯中外面換了值」)。
+ */
+export const isDraftChanged = <T>(draft: T, base: T, current: T) => draft !== base && draft !== current
+
+/**
+ * 多行編輯器進編輯(掛成 `ref`,取代 `autoFocus`):先把游標放到最後、再聚焦。瀏覽器自動聚焦時,單行的游標在最後、多行的在最前,
+ * 同一個動作接著打的字會插在不同地方。順序不能反:聚焦那一下瀏覽器才把游標捲進畫面,聚焦完才搬的話,設了最高行數的欄看不到游標。
+ * 用滑鼠點進來的不捲:使用者正看著點的那一行,捲走的話連點兩下會選到別行的字;一打字瀏覽器自己捲到游標。
+ */
+export const focusAtEnd = (el: HTMLTextAreaElement | null) => {
+  el?.setSelectionRange(el.value.length, el.value.length)
+  el?.focus({ preventScroll: getLastUserInput().kind === 'pointer' })
 }
 
 export interface EditSettleKeyProps extends EscapeLayerProps {

@@ -28,7 +28,7 @@ export const Overview: Story = {
           {[{ label: '可評分', disabled: false }, { label: '已停用', disabled: true }].map(({ label, disabled }) => (
             <ExampleGroup key={label}>
               <ExampleCaption>{label}</ExampleCaption>
-              <Rating defaultValue={4} disabled={disabled} aria-label={label} />
+              <Rating defaultValue={4} disabled={disabled} aria-label="商品評分" />
             </ExampleGroup>
           ))}
         </div>

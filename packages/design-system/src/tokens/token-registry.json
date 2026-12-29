@@ -31,6 +31,19 @@
       "why": "原料:上面有語意色那一層用途名字包著它,元件經語意色取值(token-system.spec.md「三類」第 1 題)。產品不讀(現行規定 token-system.spec.md 舊版 L1 Primitive 列;user 2026-11-10 token 第 1 題甲)。設計系統裡只有分類色用途的標籤、頭像、月曆直接讀(color.spec.md「Primitive 色票與 Tag / Avatar 的消費」段;月曆事件方塊同段 CAT_EVENT)"
     },
     {
+      "match": "--color-neutral-9-opaque",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [
+        "components/PeoplePicker"
+      ],
+      "why": "原料,跟 --color- 那一列同一條規則;只多開放 PeoplePicker 頭像上的移除鈕直接讀這一顆:它疊在頭像邊緣上,要反相底的實色版,半透明的 --color-neutral-9 會混進底下的東西。語意色裡沒有同樣用途的:--tooltip 在深色主題仍是深底,--foreground 是文字色、不當底(color.spec.md「--inverse-* namespace」)"
+    },
+    {
       "match": "--black-",
       "class": "raw",
       "owner": "color",
@@ -74,6 +87,105 @@
         "components/Calendar"
       ],
       "why": "原料:上面有語意色那一層用途名字包著它,元件經語意色取值(token-system.spec.md「三類」第 1 題)。產品不讀(現行規定 token-system.spec.md 舊版 L1 Primitive 列;user 2026-11-10 token 第 1 題甲)。設計系統裡只有分類色用途的標籤、頭像、月曆直接讀(color.spec.md「Primitive 色票與 Tag / Avatar 的消費」段;月曆事件方塊同段 CAT_EVENT)"
+    },
+    {
+      "match": "--_c1",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 1 階的公式(淺、深各一份),12 個色相共用,只給 primitives.css 自己的 --color-{色相}-1 算色用;深色只換這一條公式,色階不必再抄一次(color.spec.md「每一階的公式」)。元件與產品讀算好的色階或語意色,不讀公式"
+    },
+    {
+      "match": "--_c2",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 2 階的公式,跟 --_c1 那一列同一條規則"
+    },
+    {
+      "match": "--_c3",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 3 階的公式,跟 --_c1 那一列同一條規則"
+    },
+    {
+      "match": "--_c4",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 4 階的公式,跟 --_c1 那一列同一條規則"
+    },
+    {
+      "match": "--_c5",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 5 階的公式,跟 --_c1 那一列同一條規則"
+    },
+    {
+      "match": "--_c7",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 7 階的公式,跟 --_c1 那一列同一條規則"
+    },
+    {
+      "match": "--_c8",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 8 階的公式,跟 --_c1 那一列同一條規則"
+    },
+    {
+      "match": "--_c9",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 9 階的公式,跟 --_c1 那一列同一條規則"
+    },
+    {
+      "match": "--_c10",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [],
+      "why": "色階第 10 階的公式,跟 --_c1 那一列同一條規則"
     },
     {
       "match": "--border",
@@ -276,16 +388,6 @@
       "why": "元素自己會捲又用 --surface 當底時怎麼畫,顏色就是 --surface:隨明暗主題切換(淺色不透明,一般底色;深色半透明,同一個顏色的底圖,瀏覽器才不會把自動隱藏的捲軸畫成黑滑塊)。經 semantic.css 的 bg-scroller-surface 用,產品寫 class、不讀這顆"
     },
     {
-      "match": "--seam-l",
-      "class": "ignore",
-      "why": "工具類 seam-yield-left / seam-yield-right(styles/base.css)自己傳給自己的內部變數:要裁掉的左欄多寬,值就是 --seam-yield 那一顆。元件只掛類名,不讀也不寫它,不是設計數值"
-    },
-    {
-      "match": "--seam-r",
-      "class": "ignore",
-      "why": "工具類 seam-yield-left / seam-yield-right(styles/base.css)自己傳給自己的內部變數:要裁掉的右欄多寬,值就是 --seam-yield 那一顆。元件只掛類名,不讀也不寫它,不是設計數值"
-    },
-    {
       "match": "--border-on-disabled",
       "class": "shared",
       "owner": "color",
@@ -298,7 +400,7 @@
       "why": "停用灰底上的框:隨明暗主題切換、屬於框線那一組 → 語意色。產品不讀,只在欄位接成一排時用;兩個主題的值為什麼不同住 components/FieldControlGroup/field-control-group.spec.md「停用的那一格」"
     },
     {
-      "match": "--seam-yield",
+      "match": "--border-seam",
       "class": "shared",
       "owner": "color",
       "home": "tokens/color/semantic.css",
@@ -306,8 +408,32 @@
       "spec": "tokens/color/color.spec.md",
       "product": "no",
       "dsReaders": "any",
-      "secondReader": "components/SegmentedControl/segmented-control.tsx",
-      "why": "相連的兩格共用一條線時,被蓋住的那格要裁掉多寬:隨明暗主題切換(深色的 --surface、--border 半透明,兩格各畫一條會疊亮;淺色不透明,不裁),FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-yield-left / seam-yield-right)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
+      "scale": "--border-",
+      "why": "相連的兩格共用一條線,右邊那格的左框畫多淡:隨明暗主題切換(深色的底半透明、疊了兩次,要抵掉;淺色不透明,沒有值、照用自己的框色),FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-row)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
+    },
+    {
+      "match": "--border-seam-off",
+      "class": "shared",
+      "owner": "color",
+      "home": "tokens/color/semantic.css",
+      "target": "tokens/color/semantic.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "scale": "--border-",
+      "why": "同 --border-seam 那一組:讓線的那一邊畫什麼。深色 = 透明;淺色沒有值、照用自己的框色。FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-row)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
+    },
+    {
+      "match": "--border-seam-corner",
+      "class": "shared",
+      "owner": "color",
+      "home": "tokens/color/semantic.css",
+      "target": "tokens/color/semantic.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "scale": "--border-",
+      "why": "同 --border-seam 那一組:兩格的上、下框在角落那一點也重疊,深色各圓掉一個框寬;淺色沒有值、照舊直角。FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-row)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
     },
     {
       "match": "--surface",
@@ -908,7 +1034,7 @@
       "spec": "tokens/uiSize/uiSize.spec.md",
       "product": "read",
       "dsReaders": "any",
-      "why": "應用程式外框區域(側欄頂部、全域頂部列、產品頁首)共用的高度,隨密度切換 → 共用刻度。產品可讀:uiSize.spec.md「任何跨整個 app 的 chrome 區域……都用同一個 token」並給產品寫法 h-[var(--chrome-header-height)](migration-plan (e) 不問表第一列,user 未推翻)"
+      "why": "應用程式外框區域(側欄頂部、全域頂部列、產品頁首)共用的高度,隨密度切換 → 共用刻度。產品可讀:uiSize.spec.md「任何跨整個 app 的 chrome 區域……都用同一個 token」並給產品寫法 h-[var(--chrome-header-height)](AI 判定不必問的一列,user 未推翻)"
     },
     {
       "match": "--sidebar-",
@@ -977,6 +1103,17 @@
       "why": "儲存格滑過外框色,表格在執行期設定(試算表覆蓋層開著時設 transparent)、輸入框讀它(沒設 = --border-hover)。2026-11-15 前叫 --cell-hover-outline-color、說明住 field.spec.md:開頭對不到主人、規格不在主人那裡 → 改名、說明搬到 data-table.spec.md「儲存格滑過外框色」,值與行為不變(稽核 P16)。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
     },
     {
+      "match": "--action-bar-min-size",
+      "class": "component",
+      "owner": "action-bar",
+      "home": "hooks/use-overflow-items.ts",
+      "target": null,
+      "spec": "patterns/action-bar/action-bar.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "why": "工具列收到底還要多寬:useOverflowCollapse 執行期量好寫在工具列身上,Toolbar 拿來當最窄寬(同一排有欄位時由欄位讓)。拿掉工具列就沒有意義,產品不讀不寫"
+    },
+    {
       "match": "--tab-height-",
       "class": "component",
       "owner": "Tabs",
@@ -999,6 +1136,28 @@
       "why": "分頁列吃容器內距那一層的內距值:ChromeHeader / SurfaceHeader 的 tabsSlot(HEADER_TABS_SLOT_WRAPPER_CLASS)在 [data-tabs-inset] 那一層寫(= --layout-space-loose),Tabs menu 模式的捲動容器讀它把左邊推回頁首邊、內距放進捲動內容(沒設 = 0:單獨使用時沒有容器內距)—— home 是寫入端(執行期才有值,沒有預設宣告)。設計系統裡別的元件要寫它(token-system.spec.md 判斷流程第 0 題 (c));拿掉 Tabs 就沒有意義 → Tabs 的值,開頭照同主人的 --tab-。0.1.0-beta.168 BL-632 新增時叫 --tabs-inset、沒登記(合回後 CI token-creation-invariant C1 / C2 紅),同一版改名登記,值與行為不變。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
     },
     {
+      "match": "--action-bar-room",
+      "class": "component",
+      "owner": "action-bar",
+      "home": ["components/FileItem/file-item.tsx", "hooks/use-overflow-items.ts", "patterns/action-bar/_plain-actions.tsx"],
+      "target": null,
+      "spec": "patterns/action-bar/action-bar.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "why": "工具列收了東西時,全部攤開要多寬(px):執行期由 hooks/use-overflow-items.ts 寫在容器的 style,沒有預設宣告;styles/base.css 用屬性認、拿它撐出跟外層要的寬。檔案卡列尾收進「⋯」時共用同一條:FileItem 在卡片最外層寫起點 0,列尾那一排(_plain-actions.tsx)改寫成收掉的寬 —— home 是三個寫入端。拿掉收合就沒有意義 → 工具列的值。0.1.0-beta.168 新增。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
+    },
+    {
+      "match": "--action-bar-gap",
+      "class": "component",
+      "owner": "action-bar",
+      "home": ["components/FileItem/file-item.tsx", "hooks/use-overflow-items.ts"],
+      "target": null,
+      "spec": "patterns/action-bar/action-bar.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "why": "同 --action-bar-room 那一段:容器量到的間隔(px),讓撐寬的那一段不多佔一道間隔;檔案卡寫固定的 0.5rem(卡片的 gap-2)。0.1.0-beta.168 新增"
+    },
+    {
       "match": "--tag-height-",
       "class": "component",
       "owner": "Tag",
@@ -1019,6 +1178,17 @@
       "product": "no",
       "dsReaders": "any",
       "why": "頭像堆疊往左疊的量:選人元件讀它是為了把頭像疊起來,沒有頭像就沒有重疊量 → 頭像的值。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名。產品端原有一處覆寫登記在 known.productExternal(work-management repo;user 2026-11-10 token 第 6 題甲,但「先不要動wm」),該 repo 2026-11-28 讀回 404,登記已移除(BL-051)。user 2026-11-10 拍板 token 第 2 題甲:第二階段搬到主人資料夾(分五批,每批畫面零差異),第三批 2026-11-11 已搬到 components/Avatar/avatar.css,名字與值不變。值與用法 2026-11-15 從 uiSize.spec.md 搬到 avatar.spec.md「頭像堆疊(疊在一起時)」段,spec 改指它(規則 1;稽核 P15)"
+    },
+    {
+      "match": "--aspect-ratio-value",
+      "class": "component",
+      "owner": "AspectRatio",
+      "home": "components/AspectRatio/aspect-ratio.tsx",
+      "target": "components/AspectRatio/aspect-ratio.tsx",
+      "spec": "components/AspectRatio/aspect-ratio.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "why": "比例框自己的比例(寬 / 高):AspectRatio 在執行期寫在框上(= ratio),直接放在框裡的圖表讀它當預設比例、照框填滿(chart.tsx;chart.spec.md「定位」,BL-1183)—— home 是寫入端(執行期才有值,沒有預設宣告)。拿掉 AspectRatio 就沒有意義 → AspectRatio 的值;主人以外的資料夾讀它,閘 C1 要登記(token-system.spec.md 判斷流程第 0 題「主人以外有人讀它」)。產品不讀不覆寫(product: no,同其他元件的值)。【AI 推導】"
     },
     {
       "match": "--avatar-size",
@@ -1217,6 +1387,12 @@
       "quote": "難道不是我們的 token 變成只有sm(2px),md(4px),lg(8px)和full,然後其他不准用？所以就是把sm退場然後把xs改名sm？ 目前整個ds都沒有實際消費者，所以不用顧及改名會造成breaking change",
       "quoteDate": "2026-11-15",
       "note": "原題:AI 11-15 先提出改名的代價(照 Tailwind 習慣寫 rounded-sm 會靜默拿到 2px),user 回「可是現在完全沒有人用sm」,再回本則(前句反問、後句直述,同一則訊息)。AI 同日兩次回「圓角照你說的做…現在的 sm（4px）退場，xs（2px）改名成 sm」,user 之後的訊息沒有反對。【AI 判讀 2026-11-16:反問句 + 「不用顧及改名」= 要做;代價 user 已看過】。值不變(2px),只改名;舊的 --radius-sm(4px,與 --radius-md 同值)同時退場,名字由這一檔接手 —— 4px 一律 --radius-md / rounded-md。歷史與理由:radius.spec.md「歷史」。變更帳本:packages/design-system/ds-changes.json(0.1.0-beta.149 節,surface token)。"
+    },
+    {
+      "name": "--scrollbar-track",
+      "quote": "照你建議",
+      "quoteDate": "2026-12-28",
+      "note": "原題:「「捲軸軌道底色」這個沒人用的設定名稱，這一版要直接拿掉嗎？」,同一則訊息寫了 AI 建議拿掉、會寫進升版說明;user 回本則。範圍只有這個名字,--scrollbar-thumb 不動。捲軸軌道底色(= --muted)。0.1.0-beta.167 時只有資料表在 Firefox 那條路讀它;0.1.0-beta.168 資料表的捲軸全交給瀏覽器畫,沒有元件讀了。規格本來就叫產品不要改捲軸顏色(data-table.spec.md「產品不寫 ::-webkit-scrollbar」)。沒有 Tailwind 轉接名。變更帳本:packages/design-system/ds-changes.json(0.1.0-beta.168 節,surface token)。"
     }
   ]
 }

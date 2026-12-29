@@ -1,14 +1,14 @@
-// @story-history: hasInteractiveStates 由 Default 與設計規格 ColorMatrix 涵蓋，尺寸對照見 SizeMatrix。
-import { useState } from 'react'
+// @story-history: hasInteractiveStates 由設計規格 ColorMatrix 涵蓋,尺寸對照見 SizeMatrix。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { Button } from '@/design-system/components/Button/button'
+import { demoNavigate } from '@/design-system/stories-helpers/scene/demo-actions'
 import {
   Breadcrumb,
   BreadcrumbList,
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbPage,
+  BreadcrumbSeparator,
 } from './breadcrumb'
 
 const meta: Meta<typeof Breadcrumb> = {
@@ -24,56 +24,69 @@ export default meta
 
 type Story = StoryObj<typeof Breadcrumb>
 
-const pages = [
-  { title: '首頁', href: '/' },
-  { title: '專案', href: '/projects' },
-  { title: '官網改版', href: '/projects/website' },
-  { title: '行銷活動', href: '/projects/website/campaigns' },
-  { title: '年度會員專屬回饋活動電子報', href: '/projects/website/campaigns/newsletter' },
-]
-
 export const Default: Story = {
-  name: '用路徑確認目前頁面',
+  name: '預設',
+  render: () => (
+    <Breadcrumb>
+      <BreadcrumbList>
+        <BreadcrumbItem>
+          <BreadcrumbLink href="/" onClick={demoNavigate('首頁')}>首頁</BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          <BreadcrumbLink href="/projects" onClick={demoNavigate('專案')}>專案</BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          <BreadcrumbPage>新增專案</BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
+  ),
+}
+
+export const InteractiveEllipsis: Story = {
+  name: '超過四層，中間收進 ⋯',
   parameters: {
     docs: {
-      description: {
-        story: '按省略按鈕回到「官網改版」，再逐層進入電子報。超過四層時，保留「行銷活動」方便辨認電子報所屬的分類。',
-      },
+      description: { story: '首頁和目前頁面一直看得到，中間各層收進 ⋯，點開可以選。用 `items` 傳整條路徑，要不要收由元件決定。連結是 router 的 Link 時加 `asChild`。' },
     },
   },
-  render: function ProjectPath() {
-    const [current, setCurrent] = useState(pages.length - 1)
-    const next = pages[current + 1]
-    const items = pages.slice(0, current + 1).map(({ title, href }, index) =>
-      index === current
-        ? { label: title }
-        : {
-            asChild: true,
-            label: (
-              <a href={href} onClick={(event) => {
-                event.preventDefault()
-                setCurrent(index)
-              }}>{title}</a>
-            ),
-          },
-    )
-    return (
-      <section className="flex max-w-2xl flex-col items-start gap-[var(--layout-space-tight)]">
-        {current >= 2 && (
-          <Breadcrumb className="w-full">
-            <BreadcrumbList items={items} itemsAfterCollapse={2} />
-          </Breadcrumb>
-        )}
-        {current === 1 && (
-          <Button variant="link" standalone onClick={() => setCurrent(0)}>回到首頁</Button>
-        )}
-        <h3 className="text-h3 text-foreground" aria-live="polite">{pages[current].title}</h3>
-        {next && (
-          <Button variant="link" standalone onClick={() => setCurrent(current + 1)}>查看{next.title}</Button>
-        )}
-      </section>
-    )
+  render: () => (
+    <Breadcrumb>
+      <BreadcrumbList
+        items={[
+          { asChild: true, label: <a href="/" onClick={demoNavigate('首頁')}>首頁</a> },
+          { asChild: true, label: <a href="/projects" onClick={demoNavigate('專案')}>專案</a> },
+          { asChild: true, label: <a href="/projects/website" onClick={demoNavigate('官網改版')}>官網改版</a> },
+          { asChild: true, label: <a href="/projects/website/campaigns" onClick={demoNavigate('行銷活動')}>行銷活動</a> },
+          { label: '電子報設計' },
+        ]}
+      />
+    </Breadcrumb>
+  ),
+}
+
+export const LongNames: Story = {
+  name: '名稱很長，放不下時截斷',
+  parameters: {
+    docs: {
+      description: { story: '路徑維持一行。放不下時最上層先變窄，目前頁面最後才縮。滑過被截斷的字可看全文。' },
+    },
   },
+  render: () => (
+    <div className="max-w-md">
+      <Breadcrumb>
+        <BreadcrumbList
+          items={[
+            { label: 'Global Platform Infrastructure Group', href: '#' },
+            { label: 'Product Engineering Team', href: '#' },
+            { label: 'Design System Component Refactor Sprint 23' },
+          ]}
+        />
+      </Breadcrumb>
+    </div>
+  ),
 }
 
 // ── Router Link + 自動摺疊(2026-07-19 回歸防線)────────────────────────────

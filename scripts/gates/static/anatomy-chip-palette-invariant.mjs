@@ -42,6 +42,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { loadCategoricalMaps } from '../../lib/categorical-color-maps.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
@@ -86,10 +87,7 @@ export function expand(value, table, depth = 0) {
 
 /** CAT_SUBTLE_TOKENS(categorical 淡底配對)→ { hue: { bg, text } } */
 export function parseCatSubtle(tsSource) {
-  const block = tsSource.match(/export const CAT_SUBTLE_TOKENS[^=]*=\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
-  const out = {}
-  for (const m of block.matchAll(/'?([\w-]+)'?\s*:\s*\{\s*bg:\s*'([^']+)'\s*,\s*text:\s*'([^']+)'\s*\}/g)) out[m[1]] = { bg: m[2], text: m[3] }
-  return out
+  return loadCategoricalMaps(tsSource).CAT_SUBTLE_TOKENS ?? {}
 }
 
 const unwrap = (n) => { while (n && (ts.isAsExpression(n) || ts.isParenthesizedExpression(n) || ts.isSatisfiesExpression(n))) n = n.expression; return n }

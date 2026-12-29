@@ -344,11 +344,6 @@ function fixture(t, { role = 'authority', manifestBytes = AUTHORITY_MANIFEST, lo
   return root
 }
 
-function executable(path, source) {
-  write(path, source, { mode: 0o755 })
-  chmodSync(path, 0o755)
-}
-
 function materializeFakeInstall(stage, manifest, { platformId = TEST_PLATFORM_ID } = {}) {
   const lock = JSON.parse(readFileSync(join(stage, 'package-lock.json'), 'utf8'))
   const active = manifest.packageContent.packages.filter(record => record.platforms.includes(platformId))
@@ -385,7 +380,7 @@ function harness(root, {
         materializeFakeInstall(options.cwd, JSON.parse(readFileSync(manifestPath, 'utf8')), { platformId })
         if (mutateTrackedOnCi) write(join(root, 'tracked.txt'), 'mutated by subprocess\n')
       }
-      return { status: 0, stdout: '', stderr: '' }
+      return { status: 0, stdout: npmArgsOf(args)[1] === 'signatures' ? '{"invalid":[],"missing":[],"verified":[]}' : '', stderr: '' }
     }
     if (
       (String(command).endsWith('/claude') && args[0] === '--version')

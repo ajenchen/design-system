@@ -19,7 +19,8 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join, posix, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { REFERENCE_STORYBOOK, bringReferenceBuild, collectMemberDiagnostics, describeEscaped, escapedDescendants, fitAnnotationMessage, gateMetaFailureAnnotations, laneResultFailed, memberDiagnosticsTrigger, printResult, runGateMetaTests } from '../tools/run-gate-meta-tests.mjs'
+import { REFERENCE_STORYBOOK, bringReferenceBuild, collectMemberDiagnostics, fitAnnotationMessage, gateMetaBudgetWarnings, gateMetaFailureAnnotations, laneResultFailed, memberDiagnosticsTrigger, printResult, runGateMetaTests } from '../tools/run-gate-meta-tests.mjs'
+import { describeEscaped, escapedDescendants } from '../lib/member-process.mjs'
 import { ANNOTATION_MESSAGE_LIMIT } from '../gates/static/ci-tail-keep-annotations.mjs'
 import {
   captureFrozenRepositoryManifest,
@@ -813,6 +814,12 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
   assert.equal(laneResultFailed(green), false)
   assert.deepEqual(printed({ GITHUB_ACTIONS: 'true' }, green), [], '綠的不印')
   assert.deepEqual(gateMetaFailureAnnotations({ ...green, notRun: ['x.mjs'] }).length, 1, '沒跑到也是讓結束碼變 1 的一項')
+  // 單支用到預算八成:綠的也先提醒,不改結束碼;撞滿的已經有紅的指名行,不再提醒一次
+  const near = { ...green, timings: [['near', 80_000, 'passed'], ['under', 79_999, 'passed'], ['over', 100_000, 'timed-out']].map(([stem, durationMs, status]) => ({ file: `test-${stem}.mjs`, durationMs, budgetMs: 100_000, status })) }
+  assert.deepEqual(gateMetaBudgetWarnings(near).map(line => line.slice(0, line.indexOf('::', 2))), ['::warning title=gate-meta core test-near.mjs 快用完單支預算'])
+  assert.equal(laneResultFailed(near), false, '只提醒')
+  const warned = []; printResult(near, { out: line => warned.push(line), err: line => warned.push(line), environment: { GITHUB_ACTIONS: 'true' } })
+  assert.deepEqual(warned.filter(line => line.startsWith('::')), gateMetaBudgetWarnings(near))
   // 則數上限:GitHub 每步每種最多存 10 則 → 12 項 = 9 則逐支 + 1 則彙總(彙總點名剩下 3 支);每則 ≤ ANNOTATION_MESSAGE_LIMIT 位元組
   const many = { ...green, failed: Array.from({ length: 12 }, (_, index) => ({ stem: `m${index}`, file: `test-m${index}.mjs`, status: 'failed', code: 1, durationMs: 1000, budgetMs: 60_000, detail: Array.from({ length: 400 }, (__, line) => `第 ${line} 行 輸出 ${'字'.repeat(30)}`).join('\n') })) }
   const capped = gateMetaFailureAnnotations(many)

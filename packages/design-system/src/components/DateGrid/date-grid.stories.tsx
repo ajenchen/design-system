@@ -93,3 +93,24 @@ export const Range: Story = {
     )
   },
 }
+
+// 專案側欄的截止日:常駐的月曆,今天以前不能選(disabled)
+export const Inline: Story = {
+  name: '行內 — 專案截止日',
+  render: () => {
+    const [deadline, setDeadline] = useState<Date | undefined>(storyDate(20))
+    return (
+      <Card title="專案截止日" desc="月曆常駐在專案側欄，不用點開。今天以前的日期不能選。">
+        <DateGrid
+          mode="single"
+          selected={deadline}
+          onSelect={setDeadline}
+          defaultMonth={STORY_TODAY}
+          today={STORY_TODAY}
+          locale={zhTW}
+          disabled={{ before: STORY_TODAY }}
+        />
+      </Card>
+    )
+  },
+}

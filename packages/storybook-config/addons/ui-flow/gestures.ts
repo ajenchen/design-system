@@ -507,7 +507,8 @@ export function bindGestures(pane: HTMLElement, camera: Camera, fit: () => void)
   window.addEventListener('click', click, opt)
   window.addEventListener('auxclick', click, opt)
   pane.addEventListener('dragstart', (e) => e.preventDefault(), opt)
-  pane.addEventListener(
+  // A notice over the canvas is part of it to the wheel.
+  pane.parentElement!.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault()

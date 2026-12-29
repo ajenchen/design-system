@@ -30,3 +30,13 @@ export function editingRowIndexesOf(editingCellId: string | null | undefined, ro
   })
   return hits
 }
+
+/** 哪幾欄凍結在左 / 右;不在裡面的在中間 */
+interface PinnedColumns { start: readonly string[]; end: readonly string[] }
+
+/** 凍結設定由 `from` 換成 `to` 時,正在編輯的那一格的欄會不會換到另一區(左凍結 / 中間 / 右凍結)。 */
+export function editingCellMovesRegion(editingCellId: string, from: PinnedColumns, to: PinnedColumns): boolean {
+  if (from === to) return false
+  const isEditing = (id: string) => editingCellId.endsWith(cellEditId('', id))
+  return from.start.some(isEditing) !== to.start.some(isEditing) || from.end.some(isEditing) !== to.end.some(isEditing)
+}

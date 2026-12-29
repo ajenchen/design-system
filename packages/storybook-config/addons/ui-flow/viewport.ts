@@ -76,7 +76,12 @@ function controls(world: HTMLElement, origin: DOMRect, unit: number) {
     area: bounds(el),
     pen: Number(el.style.getPropertyValue('--uf-pen')) || 1,
   }))
-  return { labels, cards, arrows, lines }
+  const edges = Array.from(world.querySelectorAll<HTMLElement>('.uf-edge'), (el) => ({
+    el,
+    area: bounds(el.parentElement!),
+    zoom: 1 / (Number(el.style.scale) || 1),
+  }))
+  return { labels, cards, arrows, lines, edges }
 }
 
 /** The plane has stable geometry. Only the camera moves, so every frame and wire
@@ -322,6 +327,13 @@ function camera(
       if (one.pen === pen || (endFrame && !near(one.area, 8))) continue
       one.el.style.setProperty('--uf-pen', String(pen))
       one.pen = pen
+    }
+    for (const one of items.edges) {
+      // On the move, a tenth of a pixel is nothing to see. Settle draws it exactly.
+      if (one.zoom === scale || (endFrame && (Math.abs(one.zoom / scale - 1) < 0.1 || !near(one.area, 8)))) continue
+      one.el.style.scale = String(1 / scale)
+      one.el.style.width = one.el.style.height = 100 * scale + '%'
+      one.zoom = scale
     }
     for (const arrow of items.arrows) {
       if (arrow.size === size) continue

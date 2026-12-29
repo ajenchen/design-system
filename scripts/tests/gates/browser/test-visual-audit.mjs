@@ -373,4 +373,38 @@ try {
     ok(text !== source && problems(text).length > 0, `對照組「${name}」被抓到(${problems(text).join('、') || '沒抓到 —— 查法壞了'})`)
   }
 }
-console.log(`\n✅ test-visual-audit:${checks} 題全過(判定表 + 合成 DOM 讀值兩面(幾何、文字對比)+ CLI base 解析 + 截圖路徑無固定睡眠 + 狀態圖檔名)`)
+// ── 重拍參考版那一步蓋進舊樹的檔要齊(visual-regression.yml「Recapture the reference commit in the same container」)──
+// 那一步拿今天的截圖程式去拍上一個發行版的樹,程式讀的資料檔舊樹不一定有;少蓋一個,重拍一開始就死,而且只有真的重拍時才會跑到。
+// 從截圖程式沿 import 走一遍:讀到的每個 scripts/data/*.json、scripts/lib 以外的程式,都要是那一步蓋進去的,或寫在 OLD_TREE_HAS。
+{
+  const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../../..')
+  const ENTRY = 'scripts/gates/browser/visual-audit.mjs'
+  /** 不蓋:套件自己的原始碼,拍的是哪一版就用哪一版的 */
+  const OLD_TREE_HAS = ['packages/governance/src/closed-tool-execution.mjs']
+  const missing = (workflow, extra = '') => {
+    const step = workflow.split(/^ {6}- name: /m).find((s) => s.startsWith('Recapture the reference commit')) ?? ''
+    const copied = [...step.matchAll(/^ *cp (?:-R )?"\$GITHUB_WORKSPACE\/([^"]+)" (\S+)$/gm)].filter((m) => m[1].replace(/\.$/, '') === m[2]).map((m) => m[2])
+    const covered = (file) => OLD_TREE_HAS.includes(file) || copied.some((c) => (c.endsWith('/') ? file.startsWith(c) : file === c))
+    const seen = new Set(), queue = [ENTRY], needs = new Set()
+    while (queue.length) {
+      const file = queue.pop()
+      if (seen.has(file)) continue
+      seen.add(file); needs.add(file)
+      const code = maskComments(readFileSync(join(REPO, file), 'utf-8') + (file === ENTRY ? extra : ''), { kind: 'ts' })
+      for (const [, to] of code.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"](\.[^'"]+)['"]/g)) queue.push(join(dirname(file), to))
+      for (const [data] of code.matchAll(/scripts\/data\/[\w./-]+\.json/g)) needs.add(data)
+    }
+    return { files: seen.size, gone: [...needs].filter((file) => !covered(file)).sort() }
+  }
+  const workflow = readFileSync(join(REPO, '.github/workflows/visual-regression.yml'), 'utf-8')
+  const now = missing(workflow)
+  ok(now.files > 10 && now.gone.length === 0, `重拍參考版那一步把截圖程式要讀的檔都蓋進舊樹(走過 ${now.files} 支;少蓋:${now.gone.join('、') || '無'})`)
+  const line = '          cp "$GITHUB_WORKSPACE/scripts/data/visual-contrast-known.json" scripts/data/visual-contrast-known.json\n'
+  for (const [name, got, want] of [
+    ['拿掉一行 cp', missing(workflow.replace(line, '')), 'scripts/data/visual-contrast-known.json'],
+    ['整行註解掉', missing(workflow.replace(line, `#${line}`)), 'scripts/data/visual-contrast-known.json'],
+    ['程式多讀一個檔', missing(workflow, "\nreadFileSync('scripts/data/new-list.json')\n"), 'scripts/data/new-list.json'],
+    ['程式多用一支 scripts/lib 以外的', missing(workflow, "\nimport '../static/ci-tail-keep-annotations.mjs'\n"), 'scripts/gates/static/ci-tail-keep-annotations.mjs'],
+  ]) ok(got.gone.length === 1 && got.gone[0] === want, `對照組「${name}」被抓到(${got.gone.join('、') || '沒抓到'})`)
+}
+console.log(`\n✅ test-visual-audit:${checks} 題全過(判定表 + 合成 DOM 讀值兩面(幾何、文字對比)+ CLI base 解析 + 截圖路徑無固定睡眠 + 狀態圖檔名 + 重拍參考版的檔齊全)`)

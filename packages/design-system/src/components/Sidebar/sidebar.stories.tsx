@@ -1,9 +1,10 @@
 // @story-history: 尺寸與互動狀態由設計規格 SizeMatrix、StateBehavior 和 Inspector 示範。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, within } from 'storybook/test'
 import {
   Folder, FileText, Plus, MoreVertical,
-  User, LogOut, Settings, StarOff,
+  StarOff,
   Mail, Calendar, RefreshCw,
   type LucideIcon,
 } from 'lucide-react'
@@ -30,16 +31,14 @@ import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-vie
 import { ItemAvatar, ItemLabel, ItemInlineAction, ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
-import { Avatar } from '@/design-system/components/Avatar/avatar'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuGroup,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
+import { AccountMenuItems, WorkspaceBrand } from '@/design-system/components/AppShell/_demo-helpers'
 import { DataTable, type DataTableProps } from '@/design-system/components/DataTable/data-table'
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import { demoPersonData, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
@@ -57,23 +56,6 @@ export default meta
 type Story = StoryObj
 
 // ── 共用元件 ─────────────────────────────────────────────────────────────
-
-/**
- * Workspace 品牌 header——Avatar 方塊 + workspace 名稱。
- * 不加 padding——SidebarHeader 已用 loose token 提供水平 padding。
- *
- * Chrome typography:`text-body-lg font-medium`(16px)——跟 page title 同級。
- */
-// @canonical-pattern: chrome-header-brand
-// Consumer 抄此 pattern 用於 SidebarHeader 內 brand。raw <Avatar size={24}>(chrome header 非 row context)。
-// Per header-canonical.spec.md「跨家族共同視覺契約」與 sidebar.spec.md「Chrome 內容的約束」。
-const WorkspaceBrand = () => (
-  // @layout-space-magic-ok: WorkspaceBrand:Avatar ↔ 工作區名稱 8px —— 規格沒寫 8 這個值(layoutSpace.spec.md「刻意固定值 OK」表只把這類列為 micro / 控件內部間距,sidebar.spec.md「Chrome 內的 text element」只定字級),不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-  <div className="flex items-center gap-2 min-w-0 group-data-[collapsible=icon]:justify-center">
-    <Avatar size={24} shape="square" color="blue" solid alt="Acme Inc" />
-    <span className="text-body-lg font-medium truncate group-data-[collapsible=icon]:hidden">Acme Inc</span>
-  </div>
-)
 
 /**
  * User footer——帳號入口(當前使用者)。整行 = 帳號選單(DropdownMenu)觸發點,
@@ -96,7 +78,7 @@ const WorkspaceBrand = () => (
 // Consumer 抄此 pattern 用於 SidebarMenuButton 含 Avatar prefix 時必走 asChild + <button type="button"> wrap
 // + data-sidebar="menu-label" min-w-0 flex-1 truncate。不走會被 SidebarMenuButton 隱式 wrap 進
 // ItemLabel 致 Avatar+text 垂直 stack(2026-05-27 user 抓的 bug)。
-// 選單 baseline = dropdown-menu.stories.tsx Groups(DropdownMenuLabel + DropdownMenuGroup 分組)。
+// 選單內容與 AppShell 展示同一份(_demo-helpers.tsx AccountMenuItems)。
 // 打開的樣子看本檔最後兩則 test-only 快照(M15;BL-317)。
 const UserFooter = ({ menuOpen = false }: { menuOpen?: boolean }) => (
   <SidebarMenu>
@@ -111,17 +93,7 @@ const UserFooter = ({ menuOpen = false }: { menuOpen?: boolean }) => (
           </DropdownMenuTrigger>
         </SidebarMenuButton>
         <DropdownMenuContent align="start" minWidth={280}>
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>
-              <span className="block truncate">Alan Chen</span>
-              <span className="block truncate text-caption font-normal text-fg-secondary">Design｜D-0042｜EMP-1001</span>
-            </DropdownMenuLabel>
-            <DropdownMenuItem startIcon={User}>個人資料</DropdownMenuItem>
-            <DropdownMenuItem startIcon={Settings}>設定</DropdownMenuItem>
-          </DropdownMenuGroup>
-          <DropdownMenuGroup>
-            <DropdownMenuItem startIcon={LogOut}>登出</DropdownMenuItem>
-          </DropdownMenuGroup>
+          <AccountMenuItems />
         </DropdownMenuContent>
       </DropdownMenu>
     </SidebarMenuItem>
@@ -469,7 +441,7 @@ export const GroupAction: Story = {
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
-            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroup>
               <SidebarGroupLabel>所有專案</SidebarGroupLabel>
               <SidebarGroupAction icon={Plus} aria-label="建立專案" onClick={createProject} />
               <SidebarGroupContent>
@@ -514,7 +486,7 @@ export const LongGroupTitles: Story = {
           </SidebarHeader>
           <SidebarContent>
             {groups.map((group) => (
-              <SidebarGroup key={group.title} {...group.props} className="group-data-[collapsible=icon]:hidden">
+              <SidebarGroup key={group.title} {...group.props}>
                 <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <TreeView aria-label={group.title} selectedIds={new Set(group.items.some((p) => p.id === activeId) ? [activeId] : [])} onSelectedChange={(ids) => { const first = Array.from(ids)[0]; if (first) setActiveId(first) }}>
@@ -567,7 +539,7 @@ export const NavCountBadge: Story = {
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
-            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroup>
               <SidebarGroupLabel>所有專案</SidebarGroupLabel>
               <SidebarGroupContent>
                 <TreeView aria-label="所有專案" defaultExpandedIds={['checkout']} selectedIds={new Set(project ? [activeId] : [])} onSelectedChange={(ids) => { const first = Array.from(ids)[0]; if (first) setActiveId(first) }}>
@@ -784,13 +756,13 @@ export const MixedContent: Story = {
               </SidebarGroupContent>
             </SidebarGroup>
 
-            {/* User data:TreeView,icon 模式整區隱藏(下方 group 手動加 group-data-[collapsible=icon]:hidden)。
+            {/* User data:TreeView,收成細列時整組由側欄自己藏(sidebar.spec.md「規則 3」),不用加 class。
                 `collapsible` 讓整個 group 可收合——label 尾端自動加 chevron button 作為
                 Collapsible.Trigger(label 本身維持 presentation div,不升格為 button),
                 content 用 Radix Collapsible 包起來。
-                群組之間的分隔線由 SidebarGroup 的 [&+&]:before 自動處理。
+                群組之間的分隔線由 SidebarGroup 自動處理。
                 標題右邊的加號 = 這一組的「新增一筆」,跟收合箭頭並排(sidebar.spec.md「行內動作的命中區 = 懸停底色」)。 */}
-            <SidebarGroup collapsible value="projects" open={projectsOpen} onOpenChange={setProjectsOpen} className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroup collapsible value="projects" open={projectsOpen} onOpenChange={setProjectsOpen}>
               <SidebarGroupLabel>Projects</SidebarGroupLabel>
               <SidebarGroupAction icon={Plus} aria-label="建立專案" onClick={createProject} />
               <SidebarGroupContent>
@@ -833,9 +805,10 @@ export const MixedContent: Story = {
             </SidebarGroup>
 
             {/* Favorites:扁平清單 + hover-reveal inline actions。
+                四列圖示一樣 → 每一列傳 tooltip,收成細列時滑過或聚焦才分得出是哪一個(sidebar.spec.md「規則 1」)。
                 每個 item 傳 `id` 就自動參與整個 sidebar 的 single-selection——
                 選 alpha 會自動 deselect Due soon / TreeView 的選項,反之亦然。 */}
-            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroup>
               <SidebarGroupLabel>Favorites</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu ref={favoritesRef}>
@@ -845,6 +818,7 @@ export const MixedContent: Story = {
                         id={fav.id}
                         data-favorite-row={fav.id}
                         startIcon={Folder}
+                        tooltip={fav.label}
                         actionsReveal="hover"
                         inlineActionsSlot={<FavoriteRowActions project={fav.label} menuOpen={openMenu === fav.id} onUnfavorite={() => unfavorite(fav.id)} />}
                       >
@@ -859,6 +833,7 @@ export const MixedContent: Story = {
                     <SidebarMenuItem>
                       <SidebarMenuButton
                         startIcon={Folder}
+                        tooltip="發票寄送（已封存）"
                         disabled
                         actionsReveal="hover"
                         inlineActionsSlot={<FavoriteRowActions project="發票寄送" onUnfavorite={() => setShowArchived(false)} />}
@@ -1086,6 +1061,13 @@ export const AccountMenuOpen: Story = {
   tags: ['test-only'],
   args: { openMenu: 'account' },
   render: MixedContent.render,
+  // 身份資訊在名字下面一行、左緣對齊(sidebar.spec.md「SidebarFooter user 區必單行」);DropdownMenuLabel 把直接放進去的幾個元素左右並排,分開寫會擠在同一行
+  play: async () => {
+    const menu = within(await within(document.body).findByRole('menu'))
+    const [name, identity] = [menu.getByText('Alan Chen'), menu.getByText(/EMP-1001/)].map((el) => el.getBoundingClientRect())
+    await expect(identity.top).toBeGreaterThanOrEqual(name.bottom)
+    await expect(identity.left).toBe(name.left)
+  },
 }
 
 export const FavoriteMenuOpen: Story = {

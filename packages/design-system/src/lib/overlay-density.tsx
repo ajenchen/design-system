@@ -27,7 +27,9 @@
  */
 
 import * as React from "react"
+import { useLayoutEffect } from "@/design-system/hooks/effects"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
+import { watchDensity } from "@/design-system/lib/watch-density"
 
 export type DensityTier = "md" | "lg"
 
@@ -39,25 +41,19 @@ export interface OverlayDensityAttrs {
 
 type Axis = "data-ui-size" | "data-layout-space"
 
-/** 會改變「某一區密度」的三個屬性(讀的時候看、開著的期間盯的也是這三個)。 */
-export const DENSITY_ATTRIBUTES = ["data-density", "data-ui-size", "data-layout-space"] as const
-
 const tierOf = (v: string | null): DensityTier | undefined => (v === "md" || v === "lg" ? v : undefined)
 
 /** 從某個元素往外找某一軸的檔位:同一個元素上明寫的單軸屬性勝過 data-density(與 CSS 寫法同一條規則)。 */
 export function resolveAxisTier(start: Element | null, axis: Axis): DensityTier | undefined {
   for (let el: Element | null = start; el; el = el.parentElement) {
-    const own = tierOf(el.getAttribute(axis))
-    if (own) return own
-    const both = tierOf(el.getAttribute("data-density"))
-    if (both) return both
+    const tier = tierOf(el.getAttribute(axis)) ?? tierOf(el.getAttribute("data-density"))
+    if (tier) return tier
   }
   return undefined
 }
 
 /** 某個節點所在那一區的兩軸檔位。 */
 export function readRegionDensity(node: Element | null): OverlayDensityAttrs {
-  if (!node) return {}
   const out: OverlayDensityAttrs = {}
   const ui = resolveAxisTier(node, "data-ui-size")
   const ls = resolveAxisTier(node, "data-layout-space")
@@ -115,7 +111,7 @@ export function useRegisterOverlayNode<T extends HTMLElement>(
   kind: "trigger" | "anchor",
   forwardedRef: React.ForwardedRef<T>,
 ) {
-  const registry = React.useContext(OverlayAnchorContexts[family])
+  const registry = useOverlayAnchorRegistry(family)
   return useComposedRefs<T>(React.useCallback((node: T | null) => {
     if (registry) registry[kind].current = node
   }, [registry, kind]), forwardedRef)
@@ -123,8 +119,8 @@ export function useRegisterOverlayNode<T extends HTMLElement>(
 
 /** `<PopoverAnchor virtualRef>` 用:Radix 走 virtualRef 時不畫元素,callback ref 永遠拿不到節點 → 改登記 ref 本身。 */
 export function useRegisterVirtualAnchor(family: OverlayFamily, virtualRef: VirtualAnchorRef | undefined) {
-  const registry = React.useContext(OverlayAnchorContexts[family])
-  React.useLayoutEffect(() => {
+  const registry = useOverlayAnchorRegistry(family)
+  useLayoutEffect(() => {
     if (!registry || !virtualRef) return
     registry.virtualAnchor.current = virtualRef
     return () => {
@@ -136,12 +132,8 @@ export function useRegisterVirtualAnchor(family: OverlayFamily, virtualRef: Virt
 /** virtualRef 的 current 是元素就用它;是量測物件就用它的 contextElement(Floating UI 虛擬元素的慣例:「This property is useful if your
  *  `getBoundingClientRect` method is derived from a real element」,https://floating-ui.com/docs/virtual-elements );都沒有 = null。 */
 export function elementOfVirtual(v: unknown): Element | null {
-  if (v instanceof Element) return v
-  if (v && typeof v === "object" && "contextElement" in v) {
-    const ctx = (v as { contextElement?: unknown }).contextElement
-    if (ctx instanceof Element) return ctx
-  }
-  return null
+  const element = v instanceof Element ? v : (v as { contextElement?: unknown } | null | undefined)?.contextElement
+  return element instanceof Element ? element : null
 }
 
 /** 密度要從哪一個節點往外讀:錨點 → virtualRef 指到的元素 → 觸發點。 */
@@ -170,7 +162,7 @@ export function useTriggerRegionDensity<T extends Element>(
   family: OverlayFamily,
   forwardedRef?: React.Ref<T>,
 ): { attrs: OverlayDensityAttrs; ref: (node: T | null) => void } {
-  const registry = React.useContext(OverlayAnchorContexts[family])
+  const registry = useOverlayAnchorRegistry(family)
   const [attrs, setAttrs] = React.useState<OverlayDensityAttrs>({})
   const [mounted, setMounted] = React.useState<T | null>(null)
   const read = React.useCallback(() => {
@@ -182,10 +174,8 @@ export function useTriggerRegionDensity<T extends Element>(
     setMounted(node)
   }, [read]), forwardedRef)
   React.useEffect(() => {
-    if (!mounted || typeof MutationObserver === "undefined") return
-    const observer = new MutationObserver(read)
-    observer.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: [...DENSITY_ATTRIBUTES] })
-    return () => observer.disconnect()
+    if (!mounted) return
+    return watchDensity(read)
   }, [mounted, read])
   return { attrs, ref }
 }

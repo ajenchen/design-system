@@ -7,7 +7,7 @@
  * 根因:`<TooltipTrigger asChild>` 經 Slot 把 Tooltip 自己的 `data-state`(`closed` / `delayed-open` / `instant-open`)合併進子元素的
  * props;Radix Toggle 把收到的 props 展開在自己的 `data-state` **之後** → 選中記號被提示的狀態蓋掉,選中與未選同色。
  * (觸發鈕本身的 `data-state` 由觸發鈕展開在後面的情形,DS 的解法是把 TooltipTrigger 放最內側 —— `../components/DatePicker/date-picker.tsx`;
- * Toggle 是展開在前,放哪一側都會被蓋,所以在這一層把注入的那一份丟掉。Button 的 `pressed` 另以 `aria-pressed` 鏡像樣式兜底,`../components/Button/button.tsx`。)
+ * Toggle 是展開在前,放哪一側都會被蓋,所以在這一層把注入的那一份丟掉。Button 的按下樣式只認 `aria-pressed`,不受影響,`../components/Button/button.tsx`。)
  *
  * 消費者:`../components/Chip/chip.tsx`(長標籤截斷才開的 Tooltip,恆包)、`../components/SegmentedControl/segmented-control.tsx`(純圖示款的 Tooltip)。
  * 閘:`scripts/gates/browser/agent-message-overflow-invariant.mjs` E / F(filter Chip、SegmentedControl 純圖示款選中那顆 `data-state="on"` 且框 / 字 = primary)。

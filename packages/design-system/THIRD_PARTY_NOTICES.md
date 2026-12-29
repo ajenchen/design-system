@@ -1,6 +1,6 @@
 # Third-party notices
 
-`@qijenchen/design-system` is licensed under the MIT License (see `LICENSE`). Parts of it were adapted from the open-source projects below. Their MIT licenses require that the copyright notice and permission notice be kept with all copies or substantial portions, so each one is reproduced here verbatim.
+`@qijenchen/design-system` is licensed under the MIT License (see `LICENSE`). Parts of it were adapted from, or bundle files of, the open-source projects below. Their MIT licenses require that the copyright notice and permission notice be kept with all copies or substantial portions, so each one is reproduced here verbatim.
 
 This file ships in the npm package (`package.json` `files`) and lives next to the source in the GitHub repository.
 
@@ -74,6 +74,36 @@ SOFTWARE.
 MIT License
 
 Copyright (c) 2023 Emil Kowalski
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## React DayPicker (`react-day-picker`)
+
+- Project: https://github.com/gpbl/react-day-picker
+- License file: `LICENSE` in the npm package, version 10.0.3 (https://registry.npmjs.org/react-day-picker/-/react-day-picker-10.0.3.tgz)
+- Used in: `dist/index.css`, which bundles the package's `style.css` (imported by `src/components/DateGrid/date-grid.tsx`) with its comments removed. Its JavaScript is not bundled; it is a runtime dependency and ships with its own license.
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2014-2026 Giampaolo Bellavite <io@gpbl.dev> and contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

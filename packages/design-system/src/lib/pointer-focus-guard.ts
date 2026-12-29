@@ -70,33 +70,32 @@ interface GuardEvent {
 // Radix 自己在 Slider 1.6 改成 `focus({ focusVisible: false })`(https://unpkg.com/@radix-ui/react-slider@1.6.1/dist/index.mjs `onPointerDown`),
 // 同一個意思:**按著指標時落下的焦點就是指標給的**。這裡直接問這件事本身(M37):document 層記「指標按著」(pointerdown 起,click / pointercancel /
 // dragstart / 真的按鍵 / 1 秒後止 —— 觸控的相容 mousedown 在 pointerup 之後才送,所以不在 pointerup 就止),那段時間裡聚焦一律掛 data-pointer-focus。
-const pressingDocs = new WeakMap<Document, { down: boolean; timer: ReturnType<typeof setTimeout> | null }>()
+// 狀態由標成純呼叫的 installPointerPressTracking 回傳:沒有人讀它的包(按鈕、對話框只用到上面判鍵的那一支)打包時整段不帶。
+const press = /* @__PURE__ */ installPointerPressTracking()
 
-/** 安裝「指標按著」的追蹤(一個 document 只裝一次;SSR 沒有 document 時不做事) */
-export function installPointerPressTracking(doc: Document | undefined = typeof document === 'undefined' ? undefined : document): void {
-  if (!doc || pressingDocs.has(doc)) return
-  const state: { down: boolean; timer: ReturnType<typeof setTimeout> | null } = { down: false, timer: null }
-  pressingDocs.set(doc, state)
-  const release = () => { state.down = false; if (state.timer) { clearTimeout(state.timer); state.timer = null } }
-  doc.addEventListener('pointerdown', () => { release(); state.down = true }, true)
-  doc.addEventListener('pointerup', () => { if (state.down && !state.timer) state.timer = setTimeout(release, 1000) }, true)
-  doc.addEventListener('click', release, true)
-  doc.addEventListener('pointercancel', release, true)
-  doc.addEventListener('dragstart', release, true)
-  doc.addEventListener('keydown', (e) => { if (isKeyboardModalityKey(e)) release() }, true)
+function installPointerPressTracking(): { down: boolean } {
+  const state = { down: false }
+  if (typeof document === 'undefined') return state
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const release = () => { state.down = false; clearTimeout(timer); timer = undefined }
+  document.addEventListener('pointerdown', () => { release(); state.down = true }, true)
+  document.addEventListener('pointerup', () => { if (state.down && !timer) timer = setTimeout(release, 1000) }, true)
+  document.addEventListener('click', release, true)
+  document.addEventListener('pointercancel', release, true)
+  document.addEventListener('dragstart', release, true)
+  document.addEventListener('keydown', (e) => { if (isKeyboardModalityKey(e)) release() }, true)
+  return state
 }
 
-/** 此刻是不是「指標按著的那一下」(installPointerPressTracking 沒裝過 = false) */
+/** 此刻是不是「指標按著的那一下」(只追蹤這一頁的 document;別的 document = false) */
 export function pointerPressActive(doc: Document): boolean {
-  return pressingDocs.get(doc)?.down ?? false
+  return doc === document && press.down
 }
 
 /** 聚焦的那一刻要不要掛 `data-pointer-focus`:指標按著的那一下聚焦的,或瀏覽器本來就判不畫(純函式,判定表在閘裡) */
 export function focusIsPointer(pressing: boolean, browserFocusVisible: boolean): boolean {
   return pressing || !browserFocusVisible
 }
-
-if (typeof document !== 'undefined') installPointerPressTracking(document)
 
 /** 掛在「修飾鍵+點擊」控件與「按下時自己聚焦」控件(Tabs 分頁、Slider 拇指)上的四個事件(React 事件或原生事件都可以;只讀 currentTarget / target / key 與修飾鍵) */
 export const pointerFocusGuard = {
@@ -107,8 +106,7 @@ export const pointerFocusGuard = {
   onFocus(e: GuardEvent): void {
     if (e.target !== e.currentTarget) return
     const el = e.currentTarget
-    if (focusIsPointer(pointerPressActive(el.ownerDocument), el.matches(':focus-visible'))) el.setAttribute(POINTER_FOCUS_ATTR, '')
-    else el.removeAttribute(POINTER_FOCUS_ATTR)
+    el.toggleAttribute(POINTER_FOCUS_ATTR, focusIsPointer(pointerPressActive(el.ownerDocument), el.matches(':focus-visible')))
   },
   onKeyDown(e: GuardEvent & KeyLike): void {
     if (e.target !== e.currentTarget) return
@@ -118,6 +116,19 @@ export const pointerFocusGuard = {
     if (e.target !== e.currentTarget) return
     e.currentTarget.removeAttribute(POINTER_FOCUS_ATTR)
   },
+}
+
+/** 焦點還在 `el` 上時等下一個鍵盤操作鍵,按下(捕獲階段)或失焦就結束,`done` 只叫一次;`byKey` = 是按鍵結束的 */
+export function untilNextKey(el: HTMLElement, done: (byKey: boolean) => void): void {
+  const stop = (byKey: boolean) => {
+    el.removeEventListener('keydown', onKeyDown, true)
+    el.removeEventListener('blur', onBlur)
+    done(byKey)
+  }
+  const onBlur = () => stop(false)
+  const onKeyDown = (e: KeyboardEvent) => { if (isKeyboardModalityKey(e)) stop(true) }
+  el.addEventListener('keydown', onKeyDown, true)
+  el.addEventListener('blur', onBlur)
 }
 
 /**
@@ -135,14 +146,7 @@ export function focusFromPointer(el: HTMLElement): boolean {
   }
   // 再掛一次:自己掛了 `pointerFocusGuard` 的控件(日期區間兩端)聚焦時重判,剛用過鍵盤就把記號拿掉
   el.setAttribute(POINTER_FOCUS_ATTR, '')
-  const clear = () => {
-    el.removeAttribute(POINTER_FOCUS_ATTR)
-    el.removeEventListener('keydown', onKeyDown, true)
-    el.removeEventListener('blur', clear)
-  }
-  const onKeyDown = (e: KeyboardEvent) => { if (isKeyboardModalityKey(e)) clear() }
-  el.addEventListener('keydown', onKeyDown, true)
-  el.addEventListener('blur', clear)
+  untilNextKey(el, () => el.removeAttribute(POINTER_FOCUS_ATTR))
   return true
 }
 
@@ -152,7 +156,7 @@ export function focusFromPointer(el: HTMLElement): boolean {
 // 唯讀欄位滑鼠點下去**不變**;鍵盤進來才出 1px 主色邊框。user 2026-11-11(逐字):「確認 polaris真的就是這樣的話那就照你建議」——
 // 查證成立:Shopify Polaris 現行 `s-text-field` 唯讀滑鼠點 0 變化、Tab 才出藍環,它自己的 CSS 有唯讀專屬的
 // `.input-wrapper.read-only:has(input:focus, textarea:focus) { box-shadow: none; }`,鍵盤另掛 `keyboard-focus` class
-//(https://shopify.dev/docs/api/app-home/latest/web-components/forms/text-field 官方範例「Store URL」實機讀「shadow root」 樣式)。
+//(https://shopify.dev/docs/api/app-home/latest/web-components/forms/text-field 官方範例「Store URL」實機讀「shadow-root」 樣式)。
 //
 // **為什麼要 JS**:div 型唯讀宿主(Select / Combobox / DatePicker / TimePicker / NumberInput 觸發器、唯讀三兄弟)滑鼠點時瀏覽器自己就判
 // `:focus-visible` 不成立,CSS 寫 `:focus-visible` 就夠;但唯讀的 `<input>` / `<textarea>` 兩大引擎都當成文字輸入,滑鼠點也判成立 ——
@@ -190,9 +194,7 @@ export function isInReadonlyField(el: Element): boolean {
 }
 
 /** 焦點落進唯讀欄位那一刻要不要掛 `data-pointer-focus`:模態是指標,或瀏覽器本來就判不畫 */
-export function readonlyFocusIsPointer(pointerModality: boolean, browserFocusVisible: boolean): boolean {
-  return pointerModality || !browserFocusVisible
-}
+export const readonlyFocusIsPointer = focusIsPointer
 
 const installedDocuments = new WeakSet<Document>()
 
@@ -218,8 +220,7 @@ export function installReadonlyPointerFocusGuard(doc: Document | undefined = typ
   doc.addEventListener('focusin', (e) => {
     const el = e.target
     if (!(el instanceof Element) || !isInReadonlyField(el)) return
-    if (readonlyFocusIsPointer(pointerModality, el.matches(':focus-visible'))) el.setAttribute(POINTER_FOCUS_ATTR, '')
-    else el.removeAttribute(POINTER_FOCUS_ATTR)
+    el.toggleAttribute(POINTER_FOCUS_ATTR, readonlyFocusIsPointer(pointerModality, el.matches(':focus-visible')))
   }, true)
   doc.addEventListener('focusout', (e) => {
     const el = e.target

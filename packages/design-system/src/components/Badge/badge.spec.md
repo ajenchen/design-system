@@ -138,7 +138,9 @@ Badge 是通知計數指示器，用於未讀數量、待辦計數、狀態紅�
 
 ## 字體例外：`text-[10px]`（documented micro-indicator 例外）
 
-數字用 `text-[10px]` 加 `leading-none`,不用 `text-footnote`:它的行高是 1.3、語意是法律文字與來源標注,而數字要在 16×16 的圓裡置中。這個例外只給 Badge 與 OverflowIndicator:
+數字用 `text-[10px]`,不用 `text-footnote`:它的語意是法律文字與來源標注。這個例外只給 Badge 與 OverflowIndicator:
+
+- **行高跟著外層,不另寫 `leading-*`**:寫在字級前面,會不會被 `tailwind-merge` 刪掉要看裝到哪一版;寫在字級後面,就跟外層不一致,數字上下偏半個像素。
 
 - **為什麼不用 12px(caption)**:16×16 的圓裡 12px 的字沒有留白。
 - **為什麼不加新字級 token**:全系統只有這兩處用,為它們開一個 token 太多。

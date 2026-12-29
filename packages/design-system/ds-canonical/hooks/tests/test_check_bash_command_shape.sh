@@ -5,7 +5,8 @@
 #   2. 對照組:判定表改壞一格 → selftest 紅(結束碼 1);deny 清單跟判定表的 denySha256 對不上 → 儀器失效(2)
 #   3. hook 介面:換寫法的丟改動指令 → exit 2 且點名規則;開分支 / 切分支 / 唯讀 → 放行
 #   4. deny 檔讀不到 → 放行但經 context 通道告訴模型「這次沒比對」(不能靜默)
-#   5. emulate sh 提示:有 $ / * / =開頭的字且第一行不是 emulate sh → 提示;反之安靜;第一行把加引號的 heredoc 交給 bash / sh → 安靜(沒加引號仍提示)
+#   5. emulate sh 提示:有 $ / * / =開頭的字且第一行不是 emulate sh → 提示;反之安靜;第一行把加引號的 heredoc 交給 bash / sh → 安靜(沒加引號仍提示);
+#      機器上找得到 zsh → 照提示;找不到 → 安靜(BL-871)
 #   6. 不是 Bash → 安靜
 #   7. set -e 提示:有一行 set -e / set -o errexit 且沒交給 bash / sh 子程序 → 提示;交給子程序、set +e、字串裡的 set -e → 安靜
 
@@ -26,15 +27,21 @@ PASS=0; FAIL=0; FAILED=""
 ok() { PASS=$((PASS + 1)); echo "  ✅ $1"; }
 bad() { FAIL=$((FAIL + 1)); FAILED="$FAILED\n  - $1"; echo "  ❌ $1"; }
 
+# 有 zsh 的家目錄(預設)與沒有的:這台機器自己有沒有裝 zsh,都測得到「有」那一面
+WITH_ZSH="$TMP_ROOT/with-zsh"; NO_ZSH="$TMP_ROOT/no-zsh"
+mkdir -p "$WITH_ZSH/.local/bin" "$NO_ZSH"
+printf '#!/bin/sh\n' > "$WITH_ZSH/.local/bin/zsh"; chmod +x "$WITH_ZSH/.local/bin/zsh"
+TEST_HOME="$WITH_ZSH"
+
 run_hook() {
   local cmd="$1" corpus="${2:-}"
   local payload
   payload=$(jq -nc --arg c "$cmd" '{hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:$c}}')
   set +e
   if [ -n "$corpus" ]; then
-    OUT=$(printf '%s' "$payload" | GOVERNANCE_CORPUS_ROOT="$corpus" bash "$HOOK" 2>"$TMP_ROOT/err")
+    OUT=$(printf '%s' "$payload" | HOME="$TEST_HOME" GOVERNANCE_CORPUS_ROOT="$corpus" bash "$HOOK" 2>"$TMP_ROOT/err")
   else
-    OUT=$(printf '%s' "$payload" | env -u GOVERNANCE_CORPUS_ROOT bash "$HOOK" 2>"$TMP_ROOT/err")
+    OUT=$(printf '%s' "$payload" | env -u GOVERNANCE_CORPUS_ROOT HOME="$TEST_HOME" bash "$HOOK" 2>"$TMP_ROOT/err")
   fi
   RC=$?
   ERR=$(cat "$TMP_ROOT/err")
@@ -106,6 +113,21 @@ for cmd in $'emulate sh\nls $HOME' 'emulate sh; echo *.md' 'ls -la /x' 'git -C /
   run_hook "$cmd"
   if [ "$RC" = 0 ] && [ -z "$OUT" ]; then ok "安靜:$(head -1 <<<"$cmd")"; else bad "不該提示:rc=$RC out=$OUT:$cmd"; fi
 done
+
+TEST_HOME="$NO_ZSH"
+if command -v zsh >/dev/null 2>&1 || grep -qs zsh /etc/shells || [ -x /opt/homebrew/bin/zsh ] || [ -x /usr/local/bin/zsh ]; then
+  run_hook 'ls $HOME'
+  if [ "$RC" = 0 ] && jq -e '.governanceContext.message | test("emulate sh")' <<<"$OUT" >/dev/null 2>&1; then ok "這台有 zsh → 照提示(沒有 zsh 的那一面這台測不到)"; else bad "這台有 zsh 卻沒提示:rc=$RC out=$OUT"; fi
+else
+  for cmd in 'ls $HOME' 'echo *.md' '[ a == b ] && echo x' $'cd /x\nls $HOME'; do
+    run_hook "$cmd"
+    if [ "$RC" = 0 ] && [ -z "$OUT" ]; then ok "沒有 zsh → 安靜:$(head -1 <<<"$cmd")"; else bad "沒有 zsh 不該提示:rc=$RC out=$OUT:$cmd"; fi
+  done
+  # 只關掉 emulate sh 那一條:set -e 在 bash 一樣不生效,照提示
+  run_hook $'set -e\nls $HOME'
+  if [ "$RC" = 0 ] && jq -e '.governanceContext.message | test("set -e") and (test("emulate sh") | not)' <<<"$OUT" >/dev/null 2>&1; then ok "沒有 zsh 時 set -e 照提示"; else bad "沒有 zsh 時 set -e 的提示不對:rc=$RC out=$OUT"; fi
+fi
+TEST_HOME="$WITH_ZSH"
 
 echo "Test 7: set -e 提示"
 for cmd in $'emulate sh\nset -e\nfalse' 'set -euo pipefail; false' $'cd /x && set -o errexit\nfalse'; do

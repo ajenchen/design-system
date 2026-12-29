@@ -24,7 +24,7 @@
 | 表單提交驗證(何時顯錯 / 提交可點性) | 手刻 `useState(showErrors)` + `submitAttempt` 旗標自組顯錯時機 | `useFormValidation`(Field 家族 hook;提交鈕何時可點照 `components/Field/form-validation.spec.md` 情境表(新建 / 更新 / 需要填的欄位只有一個;新建表單又只有一個要填時,照「只有一個」那一列),點擊時 validate 顯錯;搭 `<FieldError>`)|
 | 全頁 / 區域 loading | `<div className="absolute inset-0 flex center"><Spinner /></div>` | `<Skeleton>`,或具 accessible name 的 `role="status"` wrapper 包 `<CircularProgress>`。只有轉圈時不放進 `<Empty>`;有一句話說明在載入什麼(例「正在載入訂單…」)才可以(`components/Empty/empty.spec.md`「禁止事項」) |
 | 確認對話框 | raw `<div className="fixed inset-0 bg-black/50">...<button>OK</button>` | `<Dialog>` + `<DialogHeader>` etc |
-| 分隔線 | `<hr className="..." />` or `<div className="h-px bg-..."/>` | 使用端自己決定這裡要分隔 → `<Separator />`;元件固定結構或自動分組的線 → 那個元件自己的 CSS border(`components/Separator/separator.spec.md`「何時用 / 何時不用（判斷法）」) |
+| 分隔線 | `<hr className="..." />` or `<div className="h-px bg-..."/>` | 使用端自己決定這裡要分隔 → `<Separator />`,直線旁邊是按鈕的改用 `<ButtonDivider />`;元件固定結構或自動分組的線 → 那個元件自己的 CSS border(`components/Separator/separator.spec.md`「何時用 / 何時不用（判斷法）」) |
 | 標籤分類 / 狀態 chip | `<span className="inline-flex px-2 py-0.5 bg-... rounded">...</span>` | `<Tag color="..." />` or `<Badge />` |
 | 使用者頭像 | `<img className="w-8 h-8 rounded-full" />` | `<Avatar>` |
 | 浮層(彈出資訊) | `<div className="absolute bg-white shadow p-3">...</div>` | `<Popover>` / `<HoverCard>` / `<Tooltip>`(視語義選) |
@@ -54,8 +54,8 @@
 | 視覺 pattern | 既有 primitive | 典型觸發情境 |
 |------|---------|---------|
 | 單列 row:prefix(icon/avatar) + content + suffix(action) | `patterns/element-anatomy/item-anatomy.*` — `<MenuItem>` canonical + slot components | 任何「列表項目」元件(Menu/Tree/Sidebar/TableRow/StepItem/FileItem...) |
-| 浮層容器的 Header + Body + Footer(border-b/t + padding token) | `patterns/overlay-surface/` — `SurfaceHeader/Body/Footer` | Dialog / Popover / Drawer / Sheet / 任何 elevation-200 浮層的結構化 sub-components |
-| **固定高度 chrome header(toolbar / page top bar / panel 標題列,border-b + px-loose + 高度 token)** | `patterns/header-canonical/` — `<ChromeHeader>`(`tabsSlot` / `leadingRail`;沒有密度參數,跟著所在那一塊走;要固定密度就設在那一塊的最外層,標題列和內容一起變,見 `tokens/density/density.spec.md`「Canonical 情境 3 — 局部覆蓋」)+ `header-canonical.spec.md` 設計契約 + `Patterns/Header Anatomy` story | Sidebar header / FileViewer Toolbar+InfoPanel / AppShell `header` slot / 未來 Drawer top bar |
+| 浮層容器的 Header + Body + Footer(border-b/t + padding token) | `patterns/overlay-surface/` — `SurfaceHeader/Body/Footer` | Dialog / Popover / Sheet / 任何 elevation-200 浮層的結構化 sub-components |
+| **固定高度 chrome header(toolbar / page top bar / panel 標題列,border-b + px-loose + 高度 token)** | `patterns/header-canonical/` — `<ChromeHeader>`(`tabsSlot` / `leadingRail`;沒有密度參數,跟著所在那一塊走;要固定密度就設在那一塊的最外層,標題列和內容一起變,見 `tokens/density/density.spec.md`「Canonical 情境 3 — 局部覆蓋」)+ `header-canonical.spec.md` 設計契約 + `Patterns/Header Anatomy` story | Sidebar header / FileViewer Toolbar+InfoPanel / AppShell `header` slot |
 | **垂直居中 icon + title + description(+ action)** | `components/Empty/` — `<Empty>` 元件 | **「告訴使用者狀態」的 surface**:空資料 / 拖放邀請(FileUpload)/ 首次引導 / 無權限。載入中照上表「全頁 / 區域 loading」那一列(只有轉圈時不用它);容器裡載入失敗也不用它,用 `Alert` + 重試(`empty.spec.md`「何時不用」);整頁都載入不出來才用它,加「重新載入」(`empty.spec.md`「整頁狀態」) |
 | 橫向操作按鈕列（gap-2 分組）| `patterns/action-bar/` | Toolbar、page header actions、form footer buttons |
 | 水平溢出處理(捲動/收合,**隱藏捲軸+ fade-mask** UX)| `patterns/horizontal-overflow/` | Tabs / ChipGroup / 未來 Steps 的溢出(刻意隱藏 scrollbar) |

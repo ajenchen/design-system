@@ -7,13 +7,20 @@
  *   2. 之後才停用(`useTabsDisabledFallback`):每個分頁畫出來時登記自己的值、元素與停不停用。目前的那一頁停用、還有可用的
  *      → 在瀏覽器畫出來之前換過去(layout effect),看不到停用的那一刻。
  *   3. 產品控制(傳 `value`):不替產品換,只在開發模式提醒。
+ * 另外管刪掉分頁:① 焦點接到隔壁(`relayRemoved`)。② 選中的那一顆被刪掉、產品沒有同時改選別的 → 選隔壁(隔壁也不在了就第一顆),不管焦點在哪(tabs.spec.md「刪掉分頁」;產品控制也通知,換不換由產品)。
+ *   當時一顆都不剩(清空、之後再填回來)→ 不選;之後焦點走到哪一顆就選哪一顆。本來就沒有選中的、選中的還沒載入的都不管。
+ *   DS 自己判:Radix 分頁從 1.2.6 到 1.2.8 拿掉了一聚焦就切換(只剩方向鍵、Home、End 走過去才切),靠它的話刪完內容空白(BL-1450)。
  */
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { dsDevSubjectOf, dsDevWarn } from '@/design-system/lib/dev-warnings'
-import { restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { orderBeforeRemoval, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
+import { giveBack, isFocusLost, noteDetachingFocus, pointAtContent, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 
 interface RegisteredTab {
   el: HTMLElement
+  /** 包著動作鈕(`inlineAction`)的那一塊;畫在分頁列外面,用 DOM 找不到它屬於誰 */
+  action: { readonly current: HTMLElement | null }
   disabled: boolean
   /** 變成停用之前焦點在這個分頁上。瀏覽器一停用就拿掉焦點,換頁時再看已經是 body → 要在畫之前記下來 */
   hadFocus: boolean
@@ -22,9 +29,27 @@ interface RegisteredTab {
 export interface TabsRegistry {
   /** 分頁登記自己;回傳的函式撤掉登記 */
   register: (value: string, tab: RegisteredTab) => () => void
+  /** 內容登記自己:帶產品自己的 `id` 時,分頁的 `aria-controls` 換成那一個(tabs.spec.md「Trigger ↔ panel IDREF 鐵律」) */
+  registerPanel: (value: string, panel: HTMLElement) => void
+  /** 焦點到了 `value` 這一顆:回傳選中的是不是別顆;選中的已經被刪掉、也還沒選到別顆 → 另外重看要不要選它 */
+  focused: (value: string) => boolean
+  /** 畫面要換到 `value` 了(TabsBeforeSwap) */
+  swap: (value: string) => void
+  /** 換頁(Radix 要換,或 DS 自己換),順便記下從哪一頁換走 */
+  pick: (value: string) => void
 }
 
 export const TabsRegistryContext = React.createContext<TabsRegistry | null>(null)
+
+/**
+ * 換頁真的要換上畫面時說一聲,要放在整排分頁的**前面**:React 換上畫面時照順序走,它的 insertion effect 先跑,
+ * 分頁撤掉登記、停用的分頁丟掉焦點都在後面。放在 Tabs 自己身上就太晚(子元件先跑);重畫當下說又太早:用 `startTransition` 換時那一遍可能還沒換上。
+ * 整塊藏著(React `Activity`)時照樣會跑;class 的 `getSnapshotBeforeUpdate` 不會,再出現時會拿舊的那一頁判焦點。
+ */
+export function TabsBeforeSwap({ value, swap }: { value: string; swap: (value: string) => void }) {
+  React.useInsertionEffect(() => { swap(value) }, [swap, value])
+  return null
+}
 
 /** 產品自己會在 effect 裡換頁時,等它換完再看要不要提醒 */
 const CONTROLLED_WARNING_DELAY_MS = 100
@@ -58,7 +83,7 @@ export function initialTabValue(defaultValue: string, children: React.ReactNode,
   return tabs.find((tab) => !tab.disabled)?.value ?? defaultValue
 }
 
-const inDocumentOrder = (a: RegisteredTab, b: RegisteredTab) =>
+const inDocumentOrder = ([, a]: [string, RegisteredTab], [, b]: [string, RegisteredTab]) =>
   a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
 
 const panelOf = (tab: RegisteredTab) => tab.el.ownerDocument.getElementById(tab.el.getAttribute('aria-controls') ?? '')
@@ -82,42 +107,99 @@ function focusIsLost(from: RegisteredTab): boolean {
   return focused === null || focused.contains(from.el) || Boolean(panelOf(from)?.contains(focused))
 }
 
-export function useTabsDisabledFallback({ value, controlled, select }: {
+/** 這個元素在分頁、或它的動作鈕上 */
+const holds = ({ el, action }: RegisteredTab, it: Node | null) => el.contains(it) || !!action.current?.contains(it)
+
+/**
+ * 分頁被拿掉的那一刻(還在畫面上)焦點在它、它的動作鈕、它的內容、或從它們開的浮層裡 → 拿掉之後接到隔壁(keyboard-model-canonical.md「鍵盤移除接力」)。
+ * 在這裡接,產品晚一點才拿掉(等伺服器回應、確認框先關)也接得到。選中的換到哪一顆不看焦點,由 `useTabsDisabledFallback` 選。
+ */
+function relayRemoved(tab: RegisteredTab): void {
+  const { el } = tab, list = el.closest('[role="tablist"]')
+  if (!list) return
+  const read = () => [...list.querySelectorAll<HTMLElement>('[role="tab"]')], order = orderBeforeRemoval(list, el, read)
+  const held = restingFocusOf(document.activeElement, { contains: (it) => holds(tab, it) || !!panelOf(tab)?.contains(it) })
+  if (!held) return
+  const all = order(), at = all.indexOf(el)
+  const next = () => removalRelayTarget(all, at, null, read)
+  // 選單、對話框還開著 → 由它關閉那一步接
+  if (held.layers[0]) return replaceRemovedOpener([held.element, ...held.layers], next, 'builtin')
+  noteDetachingFocus(held.element)
+  queueMicrotask(() => {
+    const to = !el.isConnected && isFocusLost(document.activeElement, list) && next()
+    if (to) giveBack(to)
+  })
+}
+
+export function useTabsDisabledFallback({ value, controlled, manual, select }: {
   value: string
   controlled: boolean
+  /** 手動切換(`activationMode="manual"`):聚焦不選 */
+  manual: boolean
   select: (value: string) => void
 }): TabsRegistry {
   const tabs = React.useRef(new Map<string, RegisteredTab>())
-  // 換頁前一刻(畫之前)焦點在不在要離開的那一頁;畫完內容已經卸載,看不到了
+  const panels = React.useRef(new Map<string, HTMLElement>())
+  /** 畫面上是哪一頁;由 TabsBeforeSwap 在換上畫面前一刻寫 */
   const valueRef = React.useRef(value)
+  /** 換頁前一刻焦點在不在要離開的那一頁;換完內容已經卸載,看不到了 */
   const heldFocus = React.useRef(false)
-  if (valueRef.current !== value) {
-    const leaving = tabs.current.get(valueRef.current)
-    heldFocus.current = leaving !== undefined && holdsFocus(leaving)
-    valueRef.current = value
-  }
   const shownValue = React.useRef(value)
-  /** 已經替哪一頁換過;React 嚴格模式會把 effect 跑兩次,不記就通知兩次 */
+  /** 已經從哪一頁換走(DS 換的、或 Radix 換的);React 嚴格模式會把 effect 跑兩次、產品也可能慢一拍才改 `value`,不記就通知兩次。焦點到了不是 `pickedValue` 的那一顆就重算 */
   const leftValue = React.useRef<string | null>(null)
+  const pickedValue = React.useRef<string | null>(null)
+  /** 選中的那一顆被拿掉的當下:它自己,與接替的順序(後面的由近到遠,再來前面的由近到遠);看過一次就清掉,之後才填回來的不算 */
+  const removed = React.useRef<{ el: HTMLElement; heirs: string[] } | null>(null)
   const warned = React.useRef(false)
-  // 只有目前那一頁停用時才加一,平常分頁登記不會讓 Tabs 多畫一次
-  const [checks, setChecks] = React.useState(0)
+  // 只有目前那一頁停用、或已經不在時才加一,平常分頁登記不會讓 Tabs 多畫一次
+  // `gone[0]` = 選中著被刪掉的那一頁;不帶值 = 照舊那一頁,只重看一次(每次都是新陣列,effect 才會再跑)
+  const [gone, recheck] = React.useReducer((last: unknown[], value: string | undefined) => [value ?? last[0]], [])
 
   const registry = React.useMemo<TabsRegistry>(() => ({
+    registerPanel: (tabValue, panel) => {
+      panels.current.set(tabValue, panel)
+      pointAtContent(tabs.current.get(tabValue)?.el, panel)
+    },
     register: (tabValue, tab) => {
       tabs.current.set(tabValue, tab)
-      if (tabs.current.get(valueRef.current)?.disabled) setChecks((n) => n + 1)
+      const panel = panels.current.get(tabValue)
+      if (panel) pointAtContent(tab.el, panel)
+      if (tabs.current.get(valueRef.current)?.disabled) recheck(undefined)
       return () => {
+        if (tabValue === valueRef.current) {
+          const order = [...tabs.current].sort(inDocumentOrder).map(([other]) => other), at = order.indexOf(tabValue)
+          removed.current = { el: tab.el, heirs: [...order.slice(at + 1), ...order.slice(0, at).reverse()] }
+          recheck(tabValue)
+        }
         if (tabs.current.get(tabValue) === tab) tabs.current.delete(tabValue)
+        relayRemoved(tab)
       }
     },
-  }), [])
+    focused: (tabValue) => {
+      if (tabValue !== pickedValue.current) {
+        leftValue.current = null
+        if (!tabs.current.has(valueRef.current)) recheck(undefined)
+      }
+      return tabValue !== valueRef.current
+    },
+    swap: (next) => {
+      if (valueRef.current === next) return
+      const leaving = tabs.current.get(valueRef.current)
+      heldFocus.current = leaving !== undefined && holdsFocus(leaving)
+      valueRef.current = next
+    },
+    pick: (tabValue) => {
+      leftValue.current = valueRef.current
+      pickedValue.current = tabValue
+      select(tabValue)
+    },
+  }), [select])
 
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (shownValue.current !== value) {
       const left = tabs.current.get(shownValue.current)
       shownValue.current = value
-      leftValue.current = null
+      leftValue.current = pickedValue.current = null
       // 離開的那一頁是停用的、焦點原本在那裡 → 交給換到的分頁(一般切頁時離開的那一頁沒停用,不動焦點)
       // 內容與它打開的浮層在這次更新的下一輪才卸載(Radix Presence),浮層還在時會把焦點搶回去 → 等卸載完再接,仍在瀏覽器畫出來之前
       if (left?.disabled && heldFocus.current) {
@@ -127,12 +209,17 @@ export function useTabsDisabledFallback({ value, controlled, select }: {
       }
       heldFocus.current = false
     }
-    if (controlled || leftValue.current === value || !tabs.current.get(value)?.disabled) return
-    const next = [...tabs.current].filter(([, tab]) => !tab.disabled).sort(([, a], [, b]) => inDocumentOrder(a, b))[0]
-    if (!next) return
-    leftValue.current = value
-    select(next[0])
-  }, [checks, value, controlled, select])
+    const current = tabs.current.get(value), left = removed.current
+    removed.current = null
+    if (leftValue.current === value || (current ? controlled || !current.disabled : !left && gone[0] !== value)) return
+    const usable = [...tabs.current].filter(([, tab]) => !tab.disabled).sort(inDocumentOrder)
+    const next = current ? usable[0]?.[0]
+      // 還在畫面上 = 只是暫時藏著、或換了 `value`,不是被刪掉
+      : left && !left.el.isConnected ? left.heirs.find((heir) => usable.some(([other]) => other === heir)) ?? usable[0]?.[0]
+        : manual ? undefined : usable.find(([, tab]) => holds(tab, document.activeElement))?.[0]
+    if (next !== undefined) registry.pick(next)
+    // 不放相依:拿掉的那一次更新當下就選。等到下一次重畫,產品在自己的 effect 裡改選的會被這裡蓋掉(React 18)
+  })
 
   React.useEffect(() => {
     if (process.env.NODE_ENV !== 'production') {
@@ -149,7 +236,7 @@ export function useTabsDisabledFallback({ value, controlled, select }: {
       }, CONTROLLED_WARNING_DELAY_MS)
       return () => window.clearTimeout(timer)
     }
-  }, [checks, value, controlled])
+  }, [gone, value, controlled])
 
   return registry
 }

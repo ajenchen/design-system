@@ -72,9 +72,14 @@ html[data-uf-walking] * {
 }
 /* A real key may have been pressed inside the prototype iframe, so
    :focus-visible in the outer document alone cannot identify a return. */
-html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
-  outline: 3px solid var(--uf-blue);
-  outline-offset: 2px;
+html:not([data-uf-pointer]) .uf-app :is(button, a):focus {
+  outline: 2px solid var(--ring);
+  outline-offset: var(--stack-gap);
+}
+/* The tabs and the canvas reach the edge of the window, which would cut off a line
+   drawn outside. */
+html:not([data-uf-pointer]) .uf-app .uf-toolbar nav button:focus {
+  outline-offset: -2px;
 }
 .uf-brand,
 .uf-toolbar nav,
@@ -195,23 +200,63 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
   content: '400%';
   visibility: hidden;
 }
+/* The layer under the canvas, see useField. It scrolls 4000px to every side, while the
+   canvas stays pinned to it and as large as it is. */
+.uf-field {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  grid-template: calc(100% + 8000px) / calc(100% + 8000px);
+  overflow: auto;
+  overscroll-behavior: none;
+  overflow-anchor: none;
+  scrollbar-width: none;
+  touch-action: none;
+}
+.uf-field::-webkit-scrollbar {
+  display: none;
+}
+.uf-field > * {
+  grid-area: 1 / 1;
+  position: sticky;
+}
 .uf-scroll {
   z-index: 1;
-  flex: 1;
-  position: relative;
+  top: 0;
+  left: 0;
+  width: calc(100% - 8000px);
+  height: calc(100% - 8000px);
   /* Only the camera moves the plane. A browser can handle the wheel on its own
      before the page may cancel it. Left scrollable, the canvas would then slide
      by the full turn of the wheel while it zooms on the pointer. Focus and
      scripts can still reveal what lies outside. */
   overflow: hidden;
-  overscroll-behavior: none;
+  /* Anything else keeps a turn of the wheel from the layer under it. */
+  overscroll-behavior: auto;
   overflow-anchor: none;
   touch-action: none;
   -webkit-touch-callout: none;
   background: var(--uf-bg);
   cursor: grab;
-  outline-offset: -3px;
   user-select: none;
+}
+/* Whatever the canvas shows at its edge would cover a line of its own, and a layer
+   inside it would scroll away. */
+.uf-scroll:focus {
+  outline: none;
+}
+.uf-ring {
+  z-index: 5;
+  top: 0;
+  left: 0;
+  width: calc(100% - 8000px);
+  height: calc(100% - 8000px);
+  pointer-events: none;
+}
+html:not([data-uf-pointer]) .uf-scroll:focus + .uf-ring {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 .uf-scroll[data-hand='true'] *,
 .uf-scroll[data-hand='true'] {
@@ -221,7 +266,7 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
 .uf-scroll[data-moving='true'] {
   cursor: grabbing !important;
 }
-.uf-scroll:where([data-moving], [data-hand]) .uf-frame {
+.uf-scroll:where([data-moving], [data-hand]) .uf-edge {
   outline-color: var(--uf-rule);
 }
 .uf-extent {
@@ -292,11 +337,22 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
 }
 .uf-frame {
   position: absolute;
-  outline: 1px solid #20242e35;
   background: var(--surface);
   box-shadow:
     0 2px 5px #1728430e,
     0 6px 16px #1728430c;
+}
+/* An outline of the frame itself would grow with the plane, and a browser rounds one
+   below a pixel up again. The camera undoes its scale on this layer. */
+.uf-edge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: top left;
+  outline: 1px solid #20242e35;
+  pointer-events: none;
 }
 .uf-app .uf-open {
   display: block;
@@ -437,15 +493,34 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   object-fit: fill;
   display: block;
 }
-html:not([data-uf-pointer]) .uf-frame:has(:focus),
-.uf-scroll:not([data-quiet]) .uf-frame:hover,
-.uf-frame[data-picked='true'] {
-  outline: 2px solid var(--uf-blue);
+/* A 2px blue frame around a screen means one thing: the keyboard is on it. Inspecting marks
+   the element that was picked. An action turns the title of the screen it led to blue, and
+   the 1px line every screen already has. */
+html:not([data-uf-pointer]) .uf-open:focus + .uf-edge {
+  outline: 2px solid var(--ring);
+}
+html:not([data-uf-pointer]) .uf-app .uf-open:focus {
+  outline: none;
 }
 html:not([data-uf-pointer]) .uf-title:focus,
-.uf-scroll:not([data-quiet]) .uf-frame:hover .uf-title,
+.uf-scroll:not([data-quiet]) .uf-title:hover,
 .uf-frame[data-picked='true'] .uf-title {
   color: var(--uf-blue);
+}
+.uf-frame[data-picked='true'] .uf-edge {
+  outline-color: var(--uf-blue);
+}
+/* Forced colours paint every title and line alike. The screen an action led to is the current
+   one, so it is marked like any other current item: its title is filled. */
+@media (forced-colors: active) {
+  .uf-frame[data-picked='true'] .uf-edge {
+    outline-color: Highlight;
+  }
+  .uf-frame[data-picked='true'] .uf-title b {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+  }
 }
 .uf-wires {
   position: absolute;
@@ -810,9 +885,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
 .uf-app * {
   box-sizing: border-box;
 }
-.uf-scroll {
-  min-height: 0;
-}
 .uf-journey:last-child {
   padding-bottom: var(--layout-space-bottom);
 }
@@ -888,16 +960,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
   pointer-events: none;
   background: var(--surface);
 }
-.uf-frame-border {
-  position: absolute;
-  top: 0;
-  left: 0;
-  pointer-events: none;
-  outline: 2px solid var(--uf-blue);
-}
-.uf-stage[data-ready='false'] .uf-frame-border {
-  visibility: hidden;
-}
 .uf-slot iframe {
   border: 0;
   display: block;
@@ -919,30 +981,22 @@ html:not([data-uf-pointer]) .uf-action:focus {
   position: absolute;
   visibility: visible;
   pointer-events: none;
-  outline: 2px solid var(--uf-blue);
-  outline-offset: -1px;
 }
 /* The outer, unscaled surface paints the pin when it owns the guides.
    Retain the inner rectangles for hit testing and measuring distances. */
-html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
-.uf-stage:has([data-uf-measures] [data-mark='selection']) [data-uf-recorded] {
+html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection] {
   outline-style: none !important;
   box-shadow: none !important;
 }
+/* It floats over the canvas and is pinned to the same layer, so the wheel finds that
+   layer under it as well. */
 .uf-progress {
   display: flex;
   align-items: center;
   gap: var(--layout-space-tight);
-  position: absolute;
   z-index: 6;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 42px;
   padding: 0 var(--layout-space-tight);
   background: var(--surface);
-  border-top: 1px solid var(--uf-rule);
-  white-space: nowrap;
 }
 .uf-progress button {
   padding: var(--uf-compact) var(--uf-inset);
@@ -957,15 +1011,13 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
 }
 .uf-progress {
   box-shadow: 0 4px 18px #1224441c;
+  place-self: end start;
   bottom: var(--uf-gutter);
   border-radius: var(--uf-overlay-radius);
   left: 50%;
-  right: auto;
   transform: translateX(-50%);
-  max-width: 96%;
-  height: auto;
+  max-width: calc((100% - 8000px) * 0.96);
   min-height: 44px;
-  white-space: normal;
   border: 1px solid var(--uf-rule);
   font-size: var(--font-body-size);
 }
@@ -992,7 +1044,6 @@ html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
 }
 @container uf (max-width:640px) {
   .uf-progress {
-    width: max-content;
     gap: var(--uf-icon-gap);
   }
 }

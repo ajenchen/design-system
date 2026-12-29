@@ -181,7 +181,7 @@ export function readMiddleRowCells(root: Element, boxHeight: (el: Element) => nu
       if (!n.textContent?.trim() || !p || p.closest('.sr-only, [role="alert"], [data-dt-cell-error]') || getComputedStyle(p).visibility === 'hidden') continue
       const range = document.createRange()
       range.selectNodeContents(n)
-      Array.from(range.getClientRects()).forEach(take)
+      Array.from(range.getClientRects?.() ?? []).forEach(take)
     }
     if (!first.r) box.querySelectorAll(CONTROL).forEach((el) => take(el.getBoundingClientRect()))
     const t = first.r

@@ -31,7 +31,7 @@
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
+  closeBrowsersAtExit, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
@@ -235,13 +235,15 @@ try {
   results.push({ id: 'B3', storyId: UNDECLARED_STORY, label: '管理介面:沒宣告的範例,工具列「主題」與「介面密度」都在',
     pass: undeclared.theme === 1 && undeclared.density === 1, detail: `「主題」${undeclared.theme} 個、「介面密度」${undeclared.density} 個` })
 } catch (error) {
-  if (!(error instanceof StoryRenderInstrumentError) && !(error instanceof Instrument)) throw error
   instrumentFailure = error
 } finally {
-  await browser.close()
   await server.stop()
 }
 if (instrumentFailure) {
+  if (!(instrumentFailure instanceof StoryRenderInstrumentError) && !(instrumentFailure instanceof Instrument)) {
+    console.error(instrumentFailure) // 非預期的例外:這支檢查自己壞了
+    process.exit(1)
+  }
   // 沒量到 ≠ 沒問題:儀器失效 exit 2,不是產品裁決,也絕不算通過(selftest 亦同)
   console.error(`✗ INSTRUMENT-FAIL theme-switch:${instrumentFailure.message}`)
   process.exit(2)
@@ -274,3 +276,5 @@ if (failed.length) {
   process.exit(1)
 }
 console.log(`\n✓ theme-switch:整頁主題同一幀換完、自管主題的範例不被工具列蓋掉、工具列上也沒有「主題」(${results.length} 條)`)
+// 判定印完才關:關不掉的瀏覽器會讓 `browser.close()` 等滿 Playwright 的 30 秒。上面直接結束行程的幾條路,由 Playwright 在行程結束時收掉它
+await closeBrowsersAtExit([browser])

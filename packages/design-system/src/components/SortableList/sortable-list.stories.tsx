@@ -48,8 +48,6 @@ const PROJECT_VIEWS: ProjectView[] = [
 function ProjectViewsPanel({ defaultOpen }: PanelProps) {
   const [views, setViews] = React.useState(PROJECT_VIEWS)
   const [current, setCurrent] = React.useState('calendar')
-  // 拖曳中 Esc 的範圍 = 整個面板(標題列 ×、底部「新增檢視」也在面板裡;sortable-list.spec.md「鍵盤」Esc 列)
-  const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
   const addView = () => {
     const id = `view-${views.length + 1}`
     setViews((prev) => [...prev, { id, name: `清單檢視 ${prev.length + 1}`, type: 'list' }])
@@ -61,7 +59,7 @@ function ProjectViewsPanel({ defaultOpen }: PanelProps) {
       <PopoverTrigger asChild>
         <Button variant="tertiary" startIcon={currentView && VIEW_ICONS[currentView.type]}>{`檢視：${currentView?.name ?? ''}`}</Button>
       </PopoverTrigger>
-      <PopoverContent ref={setPanelElement} align="start">
+      <PopoverContent align="start">
         <PopoverHeader>
           <PopoverTitle>檢視</PopoverTitle>
         </PopoverHeader>
@@ -71,7 +69,6 @@ function ProjectViewsPanel({ defaultOpen }: PanelProps) {
             onReorder={(next) => setViews(next.flatMap((id) => views.filter((v) => v.id === id)))}
             getItemName={(id) => views.find((v) => v.id === id)?.name}
             itemKind={{ text: '檢視' }}
-            escapeLayerElement={panelElement}
           >
             {views.map((view) => (
               <SortableListItem
@@ -122,13 +119,12 @@ const LOCKED_BOARD_COLUMN = 'todo'
 
 function BoardColumnsPanel({ defaultOpen }: PanelProps) {
   const [columns, setColumns] = React.useState(BOARD_COLUMNS)
-  const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
   return (
     <Popover defaultOpen={defaultOpen}>
       <PopoverTrigger asChild>
         <Button variant="tertiary">調整欄位順序</Button>
       </PopoverTrigger>
-      <PopoverContent ref={setPanelElement} align="start">
+      <PopoverContent align="start">
         <PopoverHeader>
           <PopoverTitle>看板欄位順序</PopoverTitle>
         </PopoverHeader>
@@ -142,7 +138,6 @@ function BoardColumnsPanel({ defaultOpen }: PanelProps) {
             getItemName={(id) => columns.find((c) => c.id === id)?.name}
             announceOrder={columns.map((c) => c.id)}
             itemKind="column"
-            escapeLayerElement={panelElement}
           >
             {columns.map((column) => (
               <SortableListItem key={column.id} id={column.id} locked={column.id === LOCKED_BOARD_COLUMN} dragHandleLabel={`拖曳重排「${column.name}」`}>
@@ -180,13 +175,12 @@ const DASHBOARD_WIDGETS = [
 function DashboardWidgetsPanel({ defaultOpen }: PanelProps) {
   const [widgets, setWidgets] = React.useState(DASHBOARD_WIDGETS)
   const [hidden, setHidden] = React.useState<Record<string, boolean>>({ churn: true })
-  const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
   return (
     <Popover defaultOpen={defaultOpen}>
       <PopoverTrigger asChild>
         <Button variant="tertiary">編輯小工具</Button>
       </PopoverTrigger>
-      <PopoverContent ref={setPanelElement} align="start">
+      <PopoverContent align="start">
         <PopoverHeader>
           <PopoverTitle>儀表板小工具</PopoverTitle>
         </PopoverHeader>
@@ -196,7 +190,6 @@ function DashboardWidgetsPanel({ defaultOpen }: PanelProps) {
             onReorder={(next) => setWidgets(next.flatMap((id) => widgets.filter((w) => w.id === id)))}
             getItemName={(id) => widgets.find((w) => w.id === id)?.name}
             itemKind="item"
-            escapeLayerElement={panelElement}
           >
             {widgets.map((widget) => {
               const visible = !hidden[widget.id]

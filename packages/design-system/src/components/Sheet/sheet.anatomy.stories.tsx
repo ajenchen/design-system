@@ -175,7 +175,7 @@ export const Accessibility = {
   render: () => (
     <ExampleSection title="無障礙設計" paragraph>
       <DocText>面板使用對話框語意，請用 SheetTitle 提供可見的標題。開啟時焦點移入面板，Tab 和 Shift+Tab 在面板內循環。</DocText>
-      <DocText>按 Esc 一次只關閉最上層。接了表單驗證的欄位改過時，第一下先還原欄位，第二下才關閉面板。也可按關閉按鈕或點擊遮罩。關閉後焦點回到觸發按鈕。</DocText>
+      <DocText>按 Esc 一次只關閉最上層。接了表單驗證的欄位改過時，第一下先還原欄位，第二下才關閉面板。也可按關閉按鈕或點擊遮罩。還有沒存的修改時，會先問要不要放棄。關閉後焦點回到觸發按鈕。</DocText>
     </ExampleSection>
   ),
 }

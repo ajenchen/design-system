@@ -15,7 +15,7 @@ import { DEFAULT_DATE_LOCALE } from '@/design-system/lib/date-locale'
 import { MoreVertical, Trash2 } from 'lucide-react'
 import { Calendar, type CalendarCategory, type CalendarEvent, type CalendarEventDetailField, type CalendarLabels, type CalendarProps } from './calendar'
 import { calendarEventIsReadOnly, normalizeEvents, parseEventDate } from './calendar-layout'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
 import { DescriptionItem, DescriptionList } from '@/design-system/components/DescriptionList/description-list'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Button } from '@/design-system/components/Button/button'
@@ -25,6 +25,7 @@ import type { SelectOption } from '@/design-system/components/Select/select'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { DiscardChangesDialog } from '@/design-system/stories-helpers/scene/discard-changes-dialog'
 
 type CalendarDemoProps = Omit<CalendarProps, 'onDateClick' | 'onEventClick' | 'eventDetail' | 'shouldOpenDetail' | 'onCreateEvent' | 'hideCreate' | 'readOnlyDates'> & {
   /**
@@ -145,6 +146,9 @@ export interface CalendarDemoWords {
   date: string
   cancel: string
   create: string
+  discardTitle: string
+  discardBody: string
+  discardConfirm: string
   created: string
   allDay: string
   assignee: string
@@ -163,6 +167,9 @@ const demoWordsZh = (noun: string): CalendarDemoWords => ({
   date: '日期',
   cancel: '取消',
   create: '新增',
+  discardTitle: '要放棄未儲存的修改?',
+  discardBody: `「新增${noun}」填的內容還沒儲存,關閉會遺失這些內容。`,
+  discardConfirm: '不儲存並關閉',
   created: `${noun}已新增`,
   allDay: '全天',
   assignee: '負責人',
@@ -177,6 +184,9 @@ export function CalendarDemo({
 }: CalendarDemoProps) {
   const [events, setEvents] = React.useState<CalendarEvent[]>(initialEvents)
   const [createOpen, setCreateOpen] = React.useState(false)
+  const [discardOpen, setDiscardOpen] = React.useState(false)
+  // 打開時帶進去的那一天不算改過:有沒有改過跟它比,不跟表單的初始值比
+  const [openedDate, setOpenedDate] = React.useState('')
   const form = useFormValidation({
     initialValues: { title: '', date: isoOf(today ?? new Date()) },
     validate: { title: (v) => (String(v).trim() ? undefined : words.nameRequired) },
@@ -206,6 +216,7 @@ export function CalendarDemo({
     slotTime.current = details && !details.allDay ? format(on, 'HH:mm') : null
     form.reset()
     form.setFieldValue('date', isoOf(on))
+    setOpenedDate(isoOf(on))
     setCreateOpen(true)
   }
   const updateEvent = (target: CalendarEvent, patch: Partial<CalendarEvent>) =>
@@ -281,7 +292,7 @@ export function CalendarDemo({
           </DialogContent>
         </Dialog>
       )}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      <Dialog open={createOpen} onOpenChange={(next) => (!next && (form.values.title !== '' || form.values.date !== openedDate) ? setDiscardOpen(true) : setCreateOpen(next))}>
         {/* 兩個欄位的短表單,開著的時候內容高度不變 → hug(dialog.spec「高度軸」判準,同建立專案) */}
         <DialogContent height="hug" portalContainer={portalContainer}>
           <DialogHeader><DialogTitle>{words.createTitle}</DialogTitle></DialogHeader>
@@ -299,9 +310,12 @@ export function CalendarDemo({
             </div>
           </DialogBody>
           <DialogFooter>
-            <DialogClose asChild><Button variant="tertiary">{words.cancel}</Button></DialogClose>
+            <Button variant="tertiary" onClick={() => setCreateOpen(false)}>{words.cancel}</Button>
             <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>{words.create}</Button>
           </DialogFooter>
+          <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onConfirm={() => setCreateOpen(false)} title={words.discardTitle} cancelLabel={words.cancel} confirmLabel={words.discardConfirm} portalContainer={portalContainer}>
+            {words.discardBody}
+          </DiscardChangesDialog>
         </DialogContent>
       </Dialog>
     </>

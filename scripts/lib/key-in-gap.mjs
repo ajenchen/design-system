@@ -1,0 +1,31 @@
+/**
+ * 真的按鍵要落在很短的空檔裡(新的一層剛進畫面、下面幾層還沒重畫;焦點正在換手)時用這一支,不要靠固定毫秒去撞。
+ *
+ * 固定等幾毫秒再按,在快的機器上碰巧對,在慢的機器上太早或太晚都變成平常的按法 —— 弄壞對照就不紅(2026-12-26,CI 與另一台機器都中過)。
+ * 作法:頁面在空檔開始的那一刻叫 `holdForKey(上限)`,它通知外面「現在按」,然後忙到瀏覽器說有輸入在排隊才放手;
+ * 外面先 `listenNow(page)`、再做會打開空檔的那一步、`await` 它回傳的函式、按鍵,最後 `mustBeHeld` 確認真的排進去了。等不到一律是儀器失效,不當成通過。
+ */
+import { InstrumentError, WAIT_CAP_MS } from './ds-source-harness.mjs'
+
+/** 頁面端。至少忙 6 毫秒:React 一段工作做滿 5 毫秒才讓出,不讓出的話後面的重繪會接著在同一段裡做完 */
+export const holdForKey = (capMs) => {
+  window.__now()
+  const from = performance.now(), spent = () => performance.now() - from, pending = () => navigator.scheduling.isInputPending()
+  while ((!pending() || spent() < 6) && spent() < capMs);
+  window.__held = pending()
+}
+
+const signals = new WeakMap()
+/** 等頁面說「現在按」:頁面這時在忙、問不到,只能由它自己送出來。先 await 這一支再去做會觸發的那一步,回傳的函式才是要等的 */
+export async function listenNow(page) {
+  if (!signals.has(page)) await page.exposeFunction('__now', () => signals.get(page)())
+  const seen = new Promise((done) => signals.set(page, () => done(true)))
+  return async () => {
+    const late = page.waitForTimeout(WAIT_CAP_MS) // 固定等待:只是上限,通知一到就往下走;等滿 = 儀器失效
+    if (!await Promise.race([seen, late])) throw new InstrumentError('等不到要按下一鍵的時刻')
+  }
+}
+
+export async function mustBeHeld(page, what) {
+  if (!await page.evaluate(() => window.__held)) throw new InstrumentError(`${what} Esc 沒有排在頁面忙的那一段裡`)
+}

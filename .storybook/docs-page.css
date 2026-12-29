@@ -1,6 +1,6 @@
 /* 自動「文件」頁:只寫 Storybook 的哪個節點套文件樣式的哪個樣式名。
    樣子與數值的唯一正本 = packages/design-system/src/stories-helpers/document.css,這裡不寫字級、顏色、距離。
-   除此之外只留三件 Storybook 專屬的事:頁面底色、把 Storybook 預設樣式歸零、Markdown 多包的那層 div。 */
+   除此之外只留四件 Storybook 專屬的事:頁面底色、把 Storybook 預設樣式歸零、Markdown 多包的那層 div、手機寬時還原圖示的位置。 */
 @reference "tailwindcss";
 @reference "../packages/design-system/src/tokens/typography/typography.css";
 @reference "../packages/design-system/src/tokens/color/semantic.css";
@@ -57,6 +57,15 @@
 
     /* Storybook 給行內程式碼的外框、外距、上下內距,與寫死的淺色主題字色(深色主題下看不見)→ 字色跟著所在的句子 */
     & :not(pre) > code { border: 0; margin: 0; padding-block: 0; color: inherit; }
+  }
+
+  /* 參數表右上角的還原圖示(Storybook 自己放的):手機寬時放在表格上面一行,這一行換掉 Storybook 給表格的上外距 */
+  & :has(> .docblock-argstable):has(> div > button) {
+    @apply document-table-action-row;
+    & > div:has(> button) { @apply document-table-action; }
+    @variant max-sm {
+      & > .docblock-argstable { margin-block-start: 0; }
+    }
   }
 
   /* 參數表(Storybook 的 <Controls />):外框、表頭、格子、說明字 = 文件樣式的表格;最後一欄的控制項是 Storybook 的,不改 */

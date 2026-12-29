@@ -319,7 +319,7 @@ const stage = args[0] === 'ci'
       ? 'vulnerability'
       : 'unexpected'
 if (stage === process.env.FAKE_SETUP_FAIL_STAGE) process.exit(stage === 'install' ? 31 : stage === 'signature' ? 32 : 33)
-if (stage === 'signature') process.exit(0)
+if (stage === 'signature') { console.log(JSON.stringify({ invalid: [], missing: [], verified: [] })); process.exit(0) }
 if (stage === 'vulnerability') {
   const vulnerabilities = JSON.parse(process.env.FAKE_SETUP_AUDIT_VULNERABILITIES)
   console.log(JSON.stringify({
@@ -601,7 +601,7 @@ test('fresh exact dual-overlay lock supports verified install, audits, and the a
   assert.deepEqual(value.ordered(), [
     'runtime-factory',
     'verified-npm:ci --legacy-peer-deps --ignore-scripts --registry=https://registry.npmjs.org/',
-    'verified-npm:audit signatures --registry=https://registry.npmjs.org/',
+    'verified-npm:audit signatures --json --include-attestations --registry=https://registry.npmjs.org/',
     'verified-npm:audit --audit-level=high --json --registry=https://registry.npmjs.org/',
     'runtime-cleanup',
     `check:--repo ${value.root} --hooks-off`,
@@ -723,7 +723,7 @@ test('dependency-only setup authenticates dependencies without executing install
   assert.deepEqual(value.ordered(), [
     'runtime-factory',
     'verified-npm:ci --legacy-peer-deps --ignore-scripts --registry=https://registry.npmjs.org/',
-    'verified-npm:audit signatures --registry=https://registry.npmjs.org/',
+    'verified-npm:audit signatures --json --include-attestations --registry=https://registry.npmjs.org/',
     'verified-npm:audit --audit-level=high --json --registry=https://registry.npmjs.org/',
     'runtime-cleanup',
   ])
@@ -833,13 +833,13 @@ for (const [stage, expected] of [
   ['signature', [
     'runtime-factory',
     'verified-npm:ci --legacy-peer-deps --ignore-scripts --registry=https://registry.npmjs.org/',
-    'verified-npm:audit signatures --registry=https://registry.npmjs.org/',
+    'verified-npm:audit signatures --json --include-attestations --registry=https://registry.npmjs.org/',
     'runtime-cleanup',
   ]],
   ['vulnerability', [
     'runtime-factory',
     'verified-npm:ci --legacy-peer-deps --ignore-scripts --registry=https://registry.npmjs.org/',
-    'verified-npm:audit signatures --registry=https://registry.npmjs.org/',
+    'verified-npm:audit signatures --json --include-attestations --registry=https://registry.npmjs.org/',
     'verified-npm:audit --audit-level=high --json --registry=https://registry.npmjs.org/',
     'runtime-cleanup',
   ]],
@@ -852,7 +852,7 @@ for (const [stage, expected] of [
     const expectedSteps = expected || [
       'runtime-factory',
       'verified-npm:ci --legacy-peer-deps --ignore-scripts --registry=https://registry.npmjs.org/',
-      'verified-npm:audit signatures --registry=https://registry.npmjs.org/',
+      'verified-npm:audit signatures --json --include-attestations --registry=https://registry.npmjs.org/',
       'verified-npm:audit --audit-level=high --json --registry=https://registry.npmjs.org/',
       'runtime-cleanup',
       `check:--repo ${value.root} --hooks-off`,
@@ -982,7 +982,7 @@ test('platform and command contract is closed and native Windows is unsupported'
   assert.throws(() => assertSupportedSetupPlatform('win32'), /native Windows is unsupported/)
   assert.deepEqual(SETUP_GOVERNANCE_NPM_STEPS, [
     ['ci', '--legacy-peer-deps', '--ignore-scripts', '--registry=https://registry.npmjs.org/'],
-    ['audit', 'signatures', '--registry=https://registry.npmjs.org/'],
+    ['audit', 'signatures', '--json', '--include-attestations', '--registry=https://registry.npmjs.org/'],
     ['audit', '--audit-level=high', '--json', '--registry=https://registry.npmjs.org/'],
   ])
   const source = readFileSync('scripts/setup-governance.mjs', 'utf8')
@@ -2703,10 +2703,23 @@ test('template onboarding docs only tell a product to do what works there', () =
   assert.doesNotMatch(text['02'], /執行 `npm run deploy-url` 可隨時/)
   // README「Governance model」:產品不能自己加 skill
   assert.doesNotMatch(text['05'], /產品自有 skill 必/)
-  // 產品的 CSS 在 apps/<app>/src/,照抄的 @source 要跟範本實際那一行同一條
-  const source = /@source '[^']+design-system\/src[^']+';/.exec(readFileSync('apps/template/src/globals.css', 'utf8'))?.[0]
-  assert.ok(source, 'apps/template/src/globals.css 的 @source 沒讀到')
-  assert.ok(text['05'].includes(source), `docs/05 的 @source 要是 ${source}`)
+  // 掃設計系統的那幾行只教一種寫法:疑難排解指到範本那一份,不另抄一份
+  assert.match(text['05'], /漏了掃設計系統的 `@source` 那幾行:照 `apps\/template\/src\/globals\.css` 抄/)
+  assert.doesNotMatch(text['05'], /@source (?:not )?['"]/)
+})
+
+test('the design-system scan lines are the same everywhere a product copies them, and skip the shipped examples', () => {
+  // 去掉各檔自己的相對路徑開頭,只比設計系統 src 底下的樣式;引號與副檔名順序不算不同
+  const lines = (source, prefix) => [...source.matchAll(/^@source (not )?(['"])([^'"]+)\2;$/gm)]
+    .filter(([, , , path]) => path.includes(prefix))
+    .map(([, not, , path]) => `${not ?? ''}${path.slice(path.indexOf(prefix) + prefix.length).replace(/\{([^}]+)\}/g, (_, list) => `{${list.split(',').sort()}}`)}`)
+    .sort()
+  // 正本 = 設計系統自己的入口(範例與範例用的零件由 Storybook 那一份再加回來)
+  const canonical = lines(readFileSync('src/globals.css', 'utf8'), 'packages/design-system/src/')
+  assert.deepEqual(canonical, ['**/*.{js,jsx,ts,tsx}', 'not **/*.stories.tsx', 'not stories-helpers/**/*.{ts,tsx}'])
+  for (const path of ['apps/template/src/globals.css', 'template/ds-product-template/.storybook/storybook.css', 'packages/design-system/README.md']) {
+    assert.deepEqual(lines(readFileSync(path, 'utf8'), 'node_modules/@qijenchen/design-system/src/'), canonical, `${path}: 掃設計系統的 @source 要跟 src/globals.css 同一種寫法`)
+  }
 })
 
 test('current product docs bind provider-neutral bootstrap, runtime, five-step release, and delivery authority', () => {

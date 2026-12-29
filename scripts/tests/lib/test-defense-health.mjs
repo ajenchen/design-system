@@ -18,7 +18,7 @@ import {
   lastSkillRun, lastSkillRunAcross, newestDeepAuditEvidenceAcross, newestSkillRun, remoteRepositoryKey, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, windowByPrs,
   readThresholdLedger,
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, frozenListDueFindings,
-  FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth, goalsHealth, alignmentReadings, readGoalReviewBase, goalReviewVerdicts, goalGapHandover,
+  FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth, goalsHealth, alignmentReadings, readDerivedLinesDiff, readGoalReviewBase, goalReviewVerdicts, goalGapHandover,
   checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS, GOAL_REVIEW_PACKAGE, countLedgerReadings, versionStops, versionSkills,
   CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countRuleSections, declaredListGrowth, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
   formatHandinLines, formatHookDebtLines, handinsAwaitingReview, HOOK_REPLAY_BASELINE_FILE, hookDebtCounts, readHandinFolders,
@@ -29,6 +29,7 @@ import {
   alignmentRowLines, mergePointCounts, formatMergePointCounts, promiseReadings, PROMISE_NOTICE_MINUTES, currentSessionFile, formatHookLoadLines, formatVersionProgressLines, readReleaseCadence, hookLoadOf, hookLoadState, startLoadsHooks, versionProgress,
   ciJobCost, ciRedUnread, claudeProjectTranscriptDir, describeUnreadJobLists, formatCiCostLines, formatCiRedUnreadLines, formatHookLatencyLines, governanceCostFindings, governanceTimeText,
   hookLatencyReading, hookLatencySamplesFromText, jobListProblem, onlyAdvisoryRed, readCiRedUnread, readHookLatency, readJobPages,
+  CI_COST_PR_RATIO, CI_COST_PR_RUNS, ciCostAgainstMain, formatPrCiCostLines, readCiCost, readPrCiCost,
   ciCostDelta, ciCostSnapshot, localVsCiSteps, readRunJobCost,
   applyDefenseVerdicts, formatPreToolStopLine, preToolStopReading, ciJobFingerprint, DEFENSE_VERDICTS_FILE, formatVerdictLines, judgeByVerdicts, recordDefenseVerdict, verdictFingerprint, verdictRecordProblems,
 } from '../../lib/defense-health.mjs'
@@ -2251,6 +2252,19 @@ test('S4 判定紀錄:判過 keep 且被判的定義沒變 → 不再列、發�
   assert.deepEqual(prints({ run: '# ci-parallel: 2\nnode a.mjs\n# 換一句說明\nnode b.mjs' }), parallel(2), '標記沒動、只改說明 → 指紋不變')
   const heredoc = (line) => prints({ run: `cat > x.conf <<'EOF'\n${line}\nEOF\nnode a.mjs` })
   heredoc('# a=1').forEach((value, index) => assert.notEqual(value, heredoc('# a=2')[index], 'here-document 裡的 # 可能是資料,不當註解'))
+  // BL-941:引號跨行時,裡面 # 開頭的一行、空行與縮排都是資料;引號收掉之後照舊
+  for (const [label, run] of Object.entries({
+    '單引號': (data) => `node -e '\n${data}\n'\nnode a.mjs`, '雙引號': (data) => `body="\n${data}\n"\nnode a.mjs`, "$' 引號": (data) => `body=$'it\\'s\n${data}\n'\nnode a.mjs`,
+    '指令替換裡的引號': (data) => `x="$(node -e '\n${data}\n')"\nnode a.mjs`,
+  })) for (const [from, to] of [['# a=1', '# a=2'], ['a', '  a'], ['a', 'a\n']]) {
+    const after = prints({ run: run(to) })
+    prints({ run: run(from) }).forEach((value, index) => assert.notEqual(value, after[index], `${label}裡「${from}」改成「${JSON.stringify(to)}」→ 指紋要變`))
+  }
+  for (const [label, run] of Object.entries({
+    '引號收掉之後': (note) => `node -e '\n1\n'\n${note}\nnode a.mjs`, '行尾註解裡的撇號不是引號': (note) => `node a.mjs # it's\n${note}\nnode b.mjs`,
+    '跳脫的引號不是引號': (note) => `echo it\\'s\n${note}\nnode b.mjs`, '引號裡的另一種引號': (note) => `echo "it's" '"'\n${note}\nnode b.mjs`,
+    '跨行的指令替換裡': (note) => `x="$(node a.mjs "$Y" \\\n--all\n${note}\n)"\nnode b.mjs`,
+  })) assert.deepEqual(prints({ run: run('# 說明一') }), prints({ run: run('# 說明二\n') }), `${label},整行註解照舊不算`)
   const row = (overrides = {}) => ({ kind: 'ci-cost', key: 'slow', verdict: 'keep', reason: '唯一擋 Windows 捲軸幾何的閘', window: { prs: 3, runs: 48 }, commit: 'c'.repeat(40), fingerprint: fp, at: '2026-12-15T05:00:00Z', ...overrides })
   const record = (...rows) => ({ schemaVersion: 1, verdicts: rows })
   const zeroCatch = { ok: true, candidates: ['cheap › Lint', 'slow › Gate'] }
@@ -2306,6 +2320,67 @@ test('S4 判定紀錄:判過 keep 且被判的定義沒變 → 不再列、發�
     assert.throws(() => recordDefenseVerdict({ repoRoot: dir, kind: 'ci-cost', key: 'slow', verdict: 'maybe', reason: 'x', prs: 3, runs: 1, git, readDoc: () => COST_DOC }), /verdict 要是/)
     assert.throws(() => recordDefenseVerdict({ repoRoot: dir, kind: 'false-red', key: 'slow', verdict: 'keep', reason: 'x', prs: 3, runs: 1, git, readDoc: () => COST_DOC }), /--record-verdict 要是/)
   } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+// ── BL-526:只讀 main 時,做到一半的這一版變慢要等合併後才看得到 ──
+test('這個 PR 的 CI 比 main:82 分對 33 分 → 到期、指名長在哪個 job 幾格;一樣快 → 不列;拿最慢的一輪比;讀不到 / 沒有 PR 各兩面', () => {
+  // slow 從 2 格變 4 格、最久一格 80 分;另外多一個 main 沒有的 job
+  const doc = { jobs: { ...COST_DOC.jobs, slow: { ...COST_DOC.jobs.slow, strategy: { matrix: { part: ['a', 'b', 'c', 'd'] } } }, extra: { name: 'Extra', steps: [] } } }
+  const slowRun = [cell('CI scope', 0, 1), ...['a', 'b', 'c', 'd'].map((part) => cell(`Slow browser (${part})`, 1, 81)), cell('Cheap lint', 1, 3), cell('Catcher', 1, 20), cell('Fresh gate', 1, 25), cell('Extra', 1, 6), cell('Verify', 81, 82)]
+  const branch = 'claude/topic'
+  const api = ({ pr, main = [{ id: 1 }], jobsOf = () => costRun(0).jobs }) => (paths) => paths.map((path) => {
+    const run = (row, event, head_branch) => ({ status: 'completed', conclusion: 'success', event, head_branch, head_sha: `s${row.id}`, ...row })
+    if (path.includes('/runs?branch=main&event=push')) return ok({ workflow_runs: main.map((row) => run(row, 'push', 'main')) })
+    if (path.includes(`/runs?branch=${encodeURIComponent(branch)}&event=pull_request`)) return pr ? ok({ workflow_runs: pr.map((row) => run(row, 'pull_request', branch)) }) : { ok: false, code: 500, text: '' }
+    const id = Number(/runs\/(\d+)\/jobs/.exec(path)?.[1])
+    const jobs = jobsOf(id).map((job, index) => ({ ...job, id: index + 1, run_id: id }))
+    return ok({ total_count: jobs.length, jobs })
+  })
+  const read = (setup, head = branch) => {
+    const args = { repository: 'o/r', githubBatch: api(setup), git: () => ({ ok: true, stdout: `${head}\n` }), readCiDocsAt: (shas) => new Map(shas.map((sha) => [sha, sha === 's1' ? COST_DOC : doc])) }
+    const main = readCiCost({ ...args, catches: catchRows(1) })
+    assert.equal(main.ok, true, JSON.stringify(main))
+    return readPrCiCost({ ...args, main })
+  }
+  const jobsOf = (id) => (id === 9 ? slowRun : costRun(0).jobs)
+  const keys = (ciCostPr) => governanceCostFindings({ ciCostPr }).map((item) => item.key)
+
+  // 該列的:紅的那一輪也算;另外兩輪是少跑的草稿輪,不能把它蓋掉
+  const over = read({ pr: [{ id: 11 }, { id: 9, conclusion: 'failure' }, { id: 12 }], jobsOf })
+  assert.deepEqual([over.over, over.runId, over.rounds, over.wallMinutes, over.mainWallMinutes], [true, 9, CI_COST_PR_RUNS, 82, 33])
+  assert.deepEqual(over.grew.map((row) => [row.key, row.delta]), [['slow', 320 - 59]])
+  assert.deepEqual(over.onlyPr.map((row) => row.key), ['extra'])
+  assert.deepEqual(keys(over), ['defense-health/ci-cost-pr'], '鍵不帶讀數')
+  const text = formatPrCiCostLines(over).join('\n')
+  assert.match(text, /🔴 .*run 9.*牆鐘 82\.0 分,main 33\.0 分 = 2\.48 倍.*slow 多 261\.0 分\(main 2 格、最久一格 30\.0 分 → 這個 PR 4 格、最久一格 80\.0 分\).*main 沒有的:extra 5\.0 分/)
+  assert.equal(defenseMergeStop({ findings: defenseFindings({ ...fullHealth(), ciCostPr: over }, items) }).stop, true, '沒有待辦點名 → 合併前停')
+
+  // 不該列的:一樣快;慢的那一輪在窗外或被取消(時間是被切斷的)
+  for (const pr of [[{ id: 11 }], [{ id: 11 }, { id: 12 }, { id: 13 }, { id: 9 }], [{ id: 9, conclusion: 'cancelled' }, { id: 11 }]]) {
+    const same = read({ pr, jobsOf })
+    assert.deepEqual([same.ok, same.over, same.grew.length], [true, false, 0], JSON.stringify(pr))
+    assert.deepEqual(keys(same), [])
+    assert.match(formatPrCiCostLines(same)[0], /ⓘ/)
+  }
+  // 門檻兩側:剛好到倍數 → 列;差一點 → 不列
+  const base = { ok: true, wallMinutes: 100, machineMinutes: 100, rows: [], runs: [{ id: 1 }] }
+  const at = (wallMinutes, machineMinutes = 100) => ciCostAgainstMain(base, [{ ...base, wallMinutes, machineMinutes }]).over
+  assert.deepEqual([at(100 * CI_COST_PR_RATIO), at(100 * CI_COST_PR_RATIO - 0.1), at(100, 100 * CI_COST_PR_RATIO)], [true, false, true])
+
+  // 沒有東西要比 → 不出聲
+  for (const [setup, head] of [[{ pr: [{ id: 9 }], jobsOf }, 'main'], [{ pr: [{ id: 9 }], jobsOf }, 'HEAD'], [{ pr: [] }]]) assert.equal(read(setup, head), null)
+  assert.deepEqual(keys(null), [])
+  // 讀不到 → 量不到,不當成沒變慢
+  for (const [setup, reason] of [[{ pr: null }, /HTTP 500/], [{ pr: [{ id: 9, conclusion: 'cancelled' }] }, /都沒跑完/], [{ pr: [{ id: 9, head_branch: 'other' }] }, /篩選沒生效/], [{ pr: [{ id: 9 }], jobsOf: (id) => (id === 9 ? [] : costRun(0).jobs) }, /這個 PR\(run 9\).*一輪都讀不到/]]) {
+    const unread = read(setup)
+    assert.equal(unread.ok, false, JSON.stringify(setup))
+    assert.match(unread.reason, reason)
+    assert.deepEqual(keys(unread), ['defense-health/unmeasured/ci-cost-pr'])
+  }
+  // main 那一邊讀不到:已由 unmeasured/ci-cost 點名,這裡印出來、不再出一項
+  const noMain = ciCostAgainstMain({ ok: false, reason: 'x' }, [base])
+  assert.deepEqual([noMain.ok, keys(noMain)], [false, []])
+  assert.match(formatPrCiCostLines(noMain)[0], /量不到/)
 })
 
 // ── 0.1.0-beta.167 S5:合回點的 CI 成本(合回前後每個 job 的機器分鐘、本機對 CI 同一步)──
@@ -2608,7 +2683,7 @@ test('BL-862 AI 推的畫面還沒給使用者看過:逐件列、說停在哪與
   const row = { decision: '分隔線撐滿', shown: '看過:頁首那張圖' }
   assert.equal(stopOf(healthOf([waiting, seen(row)])).stop, true, '改寫成看過沒帶原話 → 照停')
   assert.equal(stopOf(healthOf([waiting, seen({ ...row, quote: '可以' })])).stop, false, '帶原話 → 放行')
-  assert.match(linesOf([waiting, seen({ ...row, quote: '可以' })]), /ⓘ AI 推的畫面,還沒給使用者看過:0 件\(看過 2 件、畫面看不出來 1 件\)/)
+  assert.match(linesOf([waiting, seen({ ...row, quote: '可以' })]), /ⓘ AI 推的畫面,還沒給使用者看過:0 件\(只算登記過的;看過 2 件、畫面看不出來 1 件\)/)
   // 只存個數的舊包照印,不說成 0 件都看過
   assert.match(linesOf([{ pkg: 'old', basis: { c: 2 } }]), /0 件\(.*另有 1 個舊包只存了個數,認不出是哪幾個\)/)
   // 查過、補不回來的分開印,而且說清楚那幾個有沒有沒看過的畫面量不到
@@ -2616,6 +2691,55 @@ test('BL-862 AI 推的畫面還沒給使用者看過:逐件列、說停在哪與
   const both = linesOf([{ pkg: 'old', basis: { c: 2 } }, lost('x', 1, '草稿沒留下'), lost('y', 3, '草稿沒留下'), lost('z', 1, '草稿對不上')])
   assert.match(both, /另有 1 個舊包只存了個數,認不出是哪幾個;另有 3 包共 5 個查過、補不回來是哪幾個\(草稿沒留下:x、y;草稿對不上:z\),裡面有沒有還沒看過的畫面量不到\)/)
   assert.doesNotMatch(linesOf([lost('x', 1, '草稿沒留下')]), /認不出是哪幾個/)
+})
+
+test('規格新寫的 AI 推導沒有登記:逐句列、合併前停、點名也不放行;ref 寫到那一行就放行;原本就有的不算新;讀不到 = 量不到', () => {
+  const spec = 'packages/design-system/src/components/X/x.spec.md'
+  const diffOf = (added, removed = []) => ['--- a/' + spec, '+++ b/' + spec, '@@ -1 +1 @@', ...removed.map((line) => '-' + line), ...added.map((line) => '+' + line)].join('\n')
+  const healthOf = (derivedDiff, ...refs) => fullHealth({ alignment: alignmentReadings({ version: 'v', backlogItems: [], derivedDiff, ledger: { alignments: [{ version: 'v', packages: [{ pkg: 'p', at: '2026-01-01', basis: { c: 0, derived: [] }, derivedShown: refs.map((ref, i) => ({ decision: `決定 ${i}`, shown: '看不到:只有讀屏聽得到', ref })) }] }] } }) })
+  const keysOf = (health, named = items) => stopOf(health, named).findings.map((item) => item.key)
+  const linesOf = (health) => formatDefenseHealthLines({ ...health, findings: defenseFindings(health, items) }).join('\n')
+  const key = 'defense-health/derived-lines/v'
+  const one = '- 連點「刪除」只算一下【AI 推導 2026-01-02】。閘 `x.mjs`。'
+  const missing = healthOf(diffOf([one, '- 沒有標記的句子。']))
+  for (const named of [items, [...items, { id: 'BL-9', status: 'open', evidence: [key] }]]) assert.deepEqual(keysOf(missing, named), [key], '沒登記 → 停;未結待辦點名也照停')
+  assert.match(linesOf(missing), /沒有登記使用者看過沒有:1 句 —— 現在不能發版\n +- packages.*x\.spec\.md:.*只算一下/)
+  assert.match(linesOf(missing), /還沒給使用者看過:0 件\(只算登記過的;/)
+  // 登記到那一行(引文裡有「」也認)→ 放行;寫到別的檔、別的句子 → 照停
+  const done = healthOf(diffOf([one]), `${spec} 「連點「刪除」只算一下」`)
+  assert.deepEqual(keysOf(done), [])
+  assert.match(linesOf(done), /還沒給使用者看過:0 件/)
+  for (const ref of [`${spec} 「另外一句完全不同的話」`, 'packages/design-system/src/components/Y/y.spec.md 「連點「刪除」只算一下」', spec]) assert.deepEqual(keysOf(healthOf(diffOf([one]), ref)), [key], ref)
+  // 逐句看:同一行登記了哪一句就只清哪一句,別句多一段引文、舊句的錨點都抵不掉它;標記寫在句號後面、AI 判斷也算
+  const two = '- 關掉後焦點留在原處。【AI 判斷】另外一種情形是接到下一列【AI 推導】。'
+  const [first, second] = [`${spec} 「關掉後焦點留在原處」`, `${spec} 「另外一種情形是接到下一列」`]
+  assert.deepEqual(keysOf(healthOf(diffOf([two]), first, `${spec} 「關掉後焦點留在原處。【AI 判斷】」`)), [key])
+  assert.deepEqual(keysOf(healthOf(diffOf([two], ['- 關掉後焦點留在原處。【AI 判斷】']), first)), [key], '舊句登記過,同一行再加一句')
+  assert.deepEqual(keysOf(healthOf(diffOf([two]), `${first}、${second}`)), [])
+  // 標記的其他寫法:括號、標記裡前後有別的字、沒有空白、兩個標記中間沒有句號、標記自己佔表格一格、標記寫在條目開頭
+  const countOf = (added, removed = [], ...refs) => healthOf(diffOf(added, removed), ...refs).alignment.unregistered.length
+  for (const mark of ['【AI推導】', '(AI 推導:見下)', '(AI 判斷)', '【分界為 AI 推導 2026-01-02】', '【這句判準是 AI 推導】']) assert.equal(countOf([`- 關掉後焦點留在原處${mark}。`]), 1, mark)
+  assert.equal(countOf(['- 關掉後焦點留在原處【AI 推導】,刪掉的那一列接到下一列【AI 推導】。'], [], first), 1)
+  assert.equal(countOf(['| 雙擊 | 只算一次 |【AI 推導】|'], ['| 拖曳 | 取消 |【AI 推導】|']), 1)
+  assert.equal(countOf(['- 【AI 推導】拖到一半按 Esc 就取消。'], ['- 【AI 推導】拖到一半按 Esc 就送出。']), 1)
+  assert.equal(countOf(['- 【AI 推導】拖到一半按 Esc 就取消。'], [], `${spec} 「拖到一半按 Esc 就取消」`), 0)
+  // 這一版還沒有合回過任何一包(沒有表)→ 照列、照停
+  const bare = fullHealth({ alignment: alignmentReadings({ version: 'v', backlogItems: [], derivedDiff: diffOf([one]), ledger: { alignments: [], merges: [] } }) })
+  assert.deepEqual([bare.alignment.table, keysOf(bare)], [null, [key]])
+  assert.match(linesOf(bare), /沒有登記使用者看過沒有:1 句/)
+  // 那一句原本就有,只改了同一行別的句子,或整句搬到別處 → 不算新的;那一句自己改了 → 算
+  assert.deepEqual(keysOf(healthOf(diffOf(['- 連點「刪除」只算一下【AI 推導 2026-01-02】。閘 `y.mjs`。'], [one]))), [])
+  assert.deepEqual(keysOf(healthOf(diffOf(['- 連點「刪除」算兩下【AI 推導 2026-01-02】。閘 `x.mjs`。'], [one]))), [key])
+  const blind = healthOf(null)
+  assert.deepEqual(keysOf(blind), ['defense-health/unmeasured/derived-lines/v'])
+  assert.match(linesOf(blind), /讀不到,不知道有沒有漏登/)
+})
+
+test('起算點:在這條分支上、還沒併進 main 才用;否則從跟 main 分開的地方;git 讀不到 = null', () => {
+  const ask = (ancestorOf, ok = true) => { const seen = []; const text = readDerivedLinesDiff((args) => { if (args[0] === 'merge-base') return { ok: ancestorOf.includes(args.at(-1)) }; seen.push(args); return { ok, stdout: 'x' } }); return [text, seen[0].slice(seen[0].indexOf('--no-color') + 1, seen[0].indexOf('--')).length] }
+  assert.deepEqual(ask(['HEAD']), ['x', 2])
+  assert.deepEqual([ask([]), ask(['HEAD', 'origin/main'])], [['x', 1], ['x', 1]])
+  assert.equal(ask(['HEAD'], false)[0], null)
 })
 
 test('凍結名單同一個長度第二次出現要重新點名(G-26):main 上早就有的點名不算', () => {

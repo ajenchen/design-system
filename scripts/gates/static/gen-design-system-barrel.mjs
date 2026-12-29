@@ -5,9 +5,9 @@
  *         `<camel>Meta`、標 @internal 的符號一律不進 root front-door;tokens / hooks / lib 這些 `export *` 來源同樣遵守 @internal
  *         (符號層排除該符號、檔頭模組層排除整個模組,2026-10-07 起)。
  *   紅: CI verify-static 重跑本產生器後 `git diff --exit-code` index.ts 不同 → 紅;規則本身由 scripts/tests/gates/static/test-gen-design-system-barrel.mjs
- *         的十二格判定表守(對照組 `--generator` 跑 2026-10-07 之前的版本,符號層 / 模組層 / 每個出口都標 / 貼身 JSDoc 四格必紅;
+ *         的十四格判定表守(對照組 `--generator` 跑 2026-10-07 之前的版本,符號層 / 模組層 / 每個出口都標 / 貼身 JSDoc 四格必紅;
  *         跑 2026-10-27 之前的版本,lib 子目錄那一格必紅)。內部單元漏標 @internal 時 index.ts 不會變,由同一支的 C12 對真的 repo 跑 `--check` 抓。
- *   綠: 來源與 index.ts 同步、十二格全過時綠;純語法層解析,沒有時間或環境相依,同一份 worktree 重複跑結果恆等。
+ *   綠: 來源與 index.ts 同步、十四格全過時綠;純語法層解析,沒有時間或環境相依,同一份 worktree 重複跑結果恆等。
  */
 import fs from 'fs'
 import path from 'path'
@@ -225,6 +225,12 @@ function collectModuleExports(absPath) {
     } else if (ts.isExportDeclaration(stmt)) {
       if (stmt.moduleSpecifier) {
         if (!ts.isStringLiteral(stmt.moduleSpecifier)) throw new Error(`[gen-barrel] ${absPath}: 非字面 module specifier`)
+        // 檔頭標了模組層 @internal 的檔可以具名轉出口外部套件(lib/compose-refs.ts,BL-1365):整個檔都不進 root,不必追來源。
+        // 公開的檔照舊停下來(resolveModule):第三方的名字要不要變成 DS 的公開出口,由人決定
+        if (moduleInternal && !/^(\.|@\/)/.test(stmt.moduleSpecifier.text) && stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
+          for (const el of stmt.exportClause.elements) mergeExport(el.name.text, stmt.isTypeOnly || el.isTypeOnly ? 'type' : 'value', `${stmt.moduleSpecifier.text}#${(el.propertyName ?? el.name).text}`, true)
+          continue
+        }
         const target = resolveModule(absPath, stmt.moduleSpecifier.text)
         if (!stmt.exportClause) {
           // export * from './x' — 遞迴合併(origin + @internal 旗標透傳,同 binding 不算 ambiguous)

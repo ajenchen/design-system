@@ -6,15 +6,6 @@
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#使用規則 「貼齊視窗邊的外殼不圓角」
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#使用規則 「其他短邊 ≤ 10px 的色塊、標記」
  * @implements packages/design-system/src/tokens/radius/radius.spec.md#禁止事項 「照 Tailwind 習慣寫 `rounded-sm` 想拿 4px,會靜默拿到 2px —— 所以不要靠名字猜,照上表的用途選;寫錯了會被 `scripts/gates/browser/radius-usage-invariant.mjs` 量出來(短邊 > 10px 的元素用 2px = 紅;短邊 ≤ 10px 的元素用 4px 也是紅)」
- *   判定改了一處:PROBE 認外殼時跳過帶記號 lifted-item 的元素(規格「機器判定」欄的意思 → 浮層外殼 新寫的定義),selftest ② 加兩面對照;
- *   judgeRadius 對 0px 外殼不判的那一行(本來就有)現在有規格句可指(「貼齊視窗邊的外殼不圓角」)
- *   本檔改量整張 UI 幾何對照表(tools/ui-geometry/contract.json,圓角是其中一列;另量頁首高、頁首按鈕高、側欄單行列高、可壓縮的項目 ↔ 後面第一個操作的間距):
- *   DS 自己的每一則 story 都量,「對照表新加一列,DS 範例 0 誤擋」由這支在 CI 持續證明;圓角的判法、例外清單、--selftest 原有六格一字未改
- *   按鈕包不包一層、單一顆或一組判定相同;共用外框 / 拼成一條 / 送出自己表單的鈕三種量得到的性質不判;頁首高那一列加手刻 <header>(橫排帶底線)
- *   action-bar.spec.md「搜尋框 / 標題」),形狀判定表改用出貨的對照表;不在那一列範圍的兩型改用量得到的性質排除、不登記 pending:
- *   一串裡以只有圖示的移除鈕結尾的一筆(layoutSpace.spec.md 總原則 ③ 第 3 條)、不縮且寬度由內容決定的操作群裡(action-bar.spec.md「操作群」列);
- *   單欄位 + 送出它的鈕由範例改成表單(form-validation.spec.md「需要填的欄位只有一個」),既有的「送出自己表單」性質排除。
- *   頁首高那一列不量頁面裡有框區塊(四邊框或 --elevation-100、四角圓、不浮起來)第一個子項的 <header>(radius.spec.md「不浮起來的容器」)
  * @gate-contract
  *   保證: 建置好的 Storybook 裡,每一則 story 都照 UI 幾何對照表(packages/design-system/tools/ui-geometry/contract.json;產生器
  *         scripts/tools/ui-geometry-contract.mjs 從規格原句與 componentMeta 產生,本檔先驗它沒漂移)量;其中圓角那一列 ——
@@ -52,7 +43,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, requireFreshStorybookBuild, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, requireFreshStorybookBuild, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { MAX_INSTRUMENT_FAILURES } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { entryMatch, judgeRadius } from '../../lib/radius-usage.mjs'
@@ -132,12 +123,12 @@ export async function scan(server, ids, contract) {
           if (instrument.length) failures.push(`${id}:${instrument.join(';')}`)
         } catch (e) {
           failures.push(`${id}:${String(e?.message ?? e).split('\n')[0].slice(0, 240)}`)
-          try { await browser.close() } catch {}
+          try { await closeBrowserBetweenRounds(browser) } catch {}
           browser = await launchBrowser()
           page = await browser.newPage({ viewport: VIEWPORT })
         }
       }
-    } finally { try { await browser.close() } catch {} }
+    } finally { try { await closeBrowserBetweenRounds(browser) } catch {} }
   }
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, ids.length) }, worker))
   return { results, failures }
@@ -294,7 +285,7 @@ export async function realBuildControls(server, contract, entries) {
         } else if (!after.length) bad.push(`[${c.what}] 應該 ${c.rule} 紅,實得 0 個`)
         else console.log(`  ✓ ${c.what} → ${c.rule} 紅 ${after.length} 個(注入前 0 個;例:${describe(after[0])})`)
       }
-    } finally { try { await browser.close() } catch {} }
+    } finally { try { await closeBrowserBetweenRounds(browser) } catch {} }
   }
   return bad
 }
@@ -447,7 +438,7 @@ export async function shapeTable(contract) {
         bad.push(`[④ ${what}] 應該紅 1 個、量到 ${redHeight}px,實得紅 ${red.length} 個(量到 ${rows.map((m) => m.height).join(' / ') || '0 處'})`)
       }
     }
-  } finally { try { await browser.close() } catch {} }
+  } finally { try { await closeBrowserBetweenRounds(browser) } catch {} }
   return { bad, n: SHAPE_TABLE.length + HEADER_TABLE.length + PRECISION_TABLE.length + markers.length }
 }
 

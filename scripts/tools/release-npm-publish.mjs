@@ -24,6 +24,7 @@ import {
   waitForPublishedPackage,
 } from './release-npm-lib.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { releaseTagCommitSteps } from '../lib/release-tag-commit.mjs'
 
 const OBJECT_ID = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/
 
@@ -63,27 +64,10 @@ async function requestGitHubJson(token, path) {
 }
 
 async function resolveTagCommit(token, repository, tag) {
-  const encoded = tag.split('/').map(encodeURIComponent).join('/')
-  const path = `/repos/${repository}/git/ref/tags/${encoded}`
-  const reference = await requestGitHubJson(token, path)
-  let commit
-  if (reference?.object?.type === 'commit') {
-    commit = reference.object.sha
-  } else if (reference?.object?.type === 'tag' && OBJECT_ID.test(reference.object.sha || '')) {
-    const tagObject = await requestGitHubJson(token, `/repos/${repository}/git/tags/${reference.object.sha}`)
-    if (tagObject?.tag !== tag || tagObject?.object?.type !== 'commit') {
-      throw new Error(`release tag ${tag} does not directly target a commit`)
-    }
-    commit = tagObject.object.sha
-  } else {
-    throw new Error(`release tag ${tag} has an unsupported Git object type`)
-  }
-  const confirmed = await requestGitHubJson(token, path)
-  if (confirmed?.object?.type !== reference.object.type || confirmed?.object?.sha !== reference.object.sha) {
-    throw new Error(`release tag ${tag} moved during remote verification`)
-  }
-  if (!OBJECT_ID.test(commit || '')) throw new Error(`release tag ${tag} did not resolve to a full commit ID`)
-  return commit
+  const steps = releaseTagCommitSteps(repository, tag)
+  let step = steps.next()
+  while (!step.done) step = steps.next(await requestGitHubJson(token, `/${step.value}`))
+  return step.value
 }
 
 async function assertStableReleaseTag({ token, repository, tag, gitHead }) {

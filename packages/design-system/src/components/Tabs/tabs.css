@@ -61,3 +61,12 @@
 [data-layout-space] {
   --tab-height-lg: var(--chrome-header-height);   /* md 48 / lg 56 —— 獨立 tabs 取代 chrome header */
 }
+
+/* ── 放不下時才出現的「⌄」前面那一段留白(tablist 尾端)──
+   用屬性、不換 class,放 `@layer base` 讓產品自己寫的內距一律蓋得過:理由住 styles/base.css「⌄」那一段(ChipGroup 同一種做法)。
+   這一份要扣掉最後一個分頁右邊留的焦點框位置(tabs.tsx `TABS_FOCUS_ROOM_PX`),合起來 = 一份 loose。 */
+@layer base {
+  [data-end-room='tabs'] {
+    padding-right: calc(var(--layout-space-loose) - var(--tab-focus-room, 0px));
+  }
+}

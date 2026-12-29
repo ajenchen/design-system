@@ -99,149 +99,160 @@
   --color-neutral-8-opaque: color-mix(in srgb, black var(--_na8), white);
   --color-neutral-9-opaque: color-mix(in srgb, black var(--_na9), white);
 
+  /* 色相階梯的公式(檔頭「Scale 推導規則」):每個主題一份,12 個色相共用;色階只在這一段宣告,深色只換公式與 -6(同上面灰階的 --_na*) */
+  --_c1: calc(l + (1 - l) * 0.90) calc(c * 0.14) h;
+  --_c2: calc(l + (1 - l) * 0.75) calc(c * 0.22) h;
+  --_c3: calc(l + (1 - l) * 0.58) calc(c * 0.45) h;
+  --_c4: calc(l + (1 - l) * 0.40) calc(c * 0.75) h;
+  --_c5: calc(l + (1 - l) * 0.20) calc(c * 0.90) h;
+  --_c7: calc(l * 0.82) calc(c * 0.93) h;
+  --_c8: calc(l * 0.62) calc(c * 0.82) h;
+  --_c9: calc(l * 0.44) calc(c * 0.65) h;
+  --_c10: calc(l * 0.28) calc(c * 0.48) h;
+
   /* Blue */
   --color-blue-6:  oklch(0.54 0.22 258);
-  --color-blue-1:  oklch(from var(--color-blue-6) calc(l + (1 - l) * 0.90) calc(c * 0.14) h);
-  --color-blue-2:  oklch(from var(--color-blue-6) calc(l + (1 - l) * 0.75) calc(c * 0.22) h);
-  --color-blue-3:  oklch(from var(--color-blue-6) calc(l + (1 - l) * 0.58) calc(c * 0.45) h);
-  --color-blue-4:  oklch(from var(--color-blue-6) calc(l + (1 - l) * 0.40) calc(c * 0.75) h);
-  --color-blue-5:  oklch(from var(--color-blue-6) calc(l + (1 - l) * 0.20) calc(c * 0.90) h);
-  --color-blue-7:  oklch(from var(--color-blue-6) calc(l * 0.82) calc(c * 0.93) h);
-  --color-blue-8:  oklch(from var(--color-blue-6) calc(l * 0.62) calc(c * 0.82) h);
-  --color-blue-9:  oklch(from var(--color-blue-6) calc(l * 0.44) calc(c * 0.65) h);
-  --color-blue-10: oklch(from var(--color-blue-6) calc(l * 0.28) calc(c * 0.48) h);
+  --color-blue-1:  oklch(from var(--color-blue-6) var(--_c1));
+  --color-blue-2:  oklch(from var(--color-blue-6) var(--_c2));
+  --color-blue-3:  oklch(from var(--color-blue-6) var(--_c3));
+  --color-blue-4:  oklch(from var(--color-blue-6) var(--_c4));
+  --color-blue-5:  oklch(from var(--color-blue-6) var(--_c5));
+  --color-blue-7:  oklch(from var(--color-blue-6) var(--_c7));
+  --color-blue-8:  oklch(from var(--color-blue-6) var(--_c8));
+  --color-blue-9:  oklch(from var(--color-blue-6) var(--_c9));
+  --color-blue-10: oklch(from var(--color-blue-6) var(--_c10));
 
   /* Deep Orange */
   --color-deep-orange-6:  oklch(0.58 0.19 38);
-  --color-deep-orange-1:  oklch(from var(--color-deep-orange-6) calc(l + (1 - l) * 0.90) calc(c * 0.14) h);
-  --color-deep-orange-2:  oklch(from var(--color-deep-orange-6) calc(l + (1 - l) * 0.75) calc(c * 0.22) h);
-  --color-deep-orange-3:  oklch(from var(--color-deep-orange-6) calc(l + (1 - l) * 0.58) calc(c * 0.45) h);
-  --color-deep-orange-4:  oklch(from var(--color-deep-orange-6) calc(l + (1 - l) * 0.40) calc(c * 0.75) h);
-  --color-deep-orange-5:  oklch(from var(--color-deep-orange-6) calc(l + (1 - l) * 0.20) calc(c * 0.90) h);
-  --color-deep-orange-7:  oklch(from var(--color-deep-orange-6) calc(l * 0.82) calc(c * 0.93) h);
-  --color-deep-orange-8:  oklch(from var(--color-deep-orange-6) calc(l * 0.62) calc(c * 0.82) h);
-  --color-deep-orange-9:  oklch(from var(--color-deep-orange-6) calc(l * 0.44) calc(c * 0.65) h);
-  --color-deep-orange-10: oklch(from var(--color-deep-orange-6) calc(l * 0.28) calc(c * 0.48) h);
+  --color-deep-orange-1:  oklch(from var(--color-deep-orange-6) var(--_c1));
+  --color-deep-orange-2:  oklch(from var(--color-deep-orange-6) var(--_c2));
+  --color-deep-orange-3:  oklch(from var(--color-deep-orange-6) var(--_c3));
+  --color-deep-orange-4:  oklch(from var(--color-deep-orange-6) var(--_c4));
+  --color-deep-orange-5:  oklch(from var(--color-deep-orange-6) var(--_c5));
+  --color-deep-orange-7:  oklch(from var(--color-deep-orange-6) var(--_c7));
+  --color-deep-orange-8:  oklch(from var(--color-deep-orange-6) var(--_c8));
+  --color-deep-orange-9:  oklch(from var(--color-deep-orange-6) var(--_c9));
+  --color-deep-orange-10: oklch(from var(--color-deep-orange-6) var(--_c10));
 
   /* Orange */
   --color-orange-6:  oklch(0.73 0.17 57);
-  --color-orange-1:  oklch(from var(--color-orange-6) calc(l + (1 - l) * 0.90) calc(c * 0.14) h);
-  --color-orange-2:  oklch(from var(--color-orange-6) calc(l + (1 - l) * 0.75) calc(c * 0.22) h);
-  --color-orange-3:  oklch(from var(--color-orange-6) calc(l + (1 - l) * 0.58) calc(c * 0.45) h);
-  --color-orange-4:  oklch(from var(--color-orange-6) calc(l + (1 - l) * 0.40) calc(c * 0.75) h);
-  --color-orange-5:  oklch(from var(--color-orange-6) calc(l + (1 - l) * 0.20) calc(c * 0.90) h);
-  --color-orange-7:  oklch(from var(--color-orange-6) calc(l * 0.82) calc(c * 0.93) h);
-  --color-orange-8:  oklch(from var(--color-orange-6) calc(l * 0.62) calc(c * 0.82) h);
-  --color-orange-9:  oklch(from var(--color-orange-6) calc(l * 0.44) calc(c * 0.65) h);
-  --color-orange-10: oklch(from var(--color-orange-6) calc(l * 0.28) calc(c * 0.48) h);
+  --color-orange-1:  oklch(from var(--color-orange-6) var(--_c1));
+  --color-orange-2:  oklch(from var(--color-orange-6) var(--_c2));
+  --color-orange-3:  oklch(from var(--color-orange-6) var(--_c3));
+  --color-orange-4:  oklch(from var(--color-orange-6) var(--_c4));
+  --color-orange-5:  oklch(from var(--color-orange-6) var(--_c5));
+  --color-orange-7:  oklch(from var(--color-orange-6) var(--_c7));
+  --color-orange-8:  oklch(from var(--color-orange-6) var(--_c8));
+  --color-orange-9:  oklch(from var(--color-orange-6) var(--_c9));
+  --color-orange-10: oklch(from var(--color-orange-6) var(--_c10));
 
   /* Amber */
   --color-amber-6:  oklch(0.79 0.16 76);
-  --color-amber-1:  oklch(from var(--color-amber-6) calc(l + (1 - l) * 0.90) calc(c * 0.14) h);
-  --color-amber-2:  oklch(from var(--color-amber-6) calc(l + (1 - l) * 0.75) calc(c * 0.22) h);
-  --color-amber-3:  oklch(from var(--color-amber-6) calc(l + (1 - l) * 0.58) calc(c * 0.45) h);
-  --color-amber-4:  oklch(from var(--color-amber-6) calc(l + (1 - l) * 0.40) calc(c * 0.75) h);
-  --color-amber-5:  oklch(from var(--color-amber-6) calc(l + (1 - l) * 0.20) calc(c * 0.90) h);
-  --color-amber-7:  oklch(from var(--color-amber-6) calc(l * 0.82) calc(c * 0.93) h);
-  --color-amber-8:  oklch(from var(--color-amber-6) calc(l * 0.62) calc(c * 0.82) h);
-  --color-amber-9:  oklch(from var(--color-amber-6) calc(l * 0.44) calc(c * 0.65) h);
-  --color-amber-10: oklch(from var(--color-amber-6) calc(l * 0.28) calc(c * 0.48) h);
+  --color-amber-1:  oklch(from var(--color-amber-6) var(--_c1));
+  --color-amber-2:  oklch(from var(--color-amber-6) var(--_c2));
+  --color-amber-3:  oklch(from var(--color-amber-6) var(--_c3));
+  --color-amber-4:  oklch(from var(--color-amber-6) var(--_c4));
+  --color-amber-5:  oklch(from var(--color-amber-6) var(--_c5));
+  --color-amber-7:  oklch(from var(--color-amber-6) var(--_c7));
+  --color-amber-8:  oklch(from var(--color-amber-6) var(--_c8));
+  --color-amber-9:  oklch(from var(--color-amber-6) var(--_c9));
+  --color-amber-10: oklch(from var(--color-amber-6) var(--_c10));
 
   /* Yellow */
   --color-yellow-6:  oklch(0.87 0.17 90);
-  --color-yellow-1:  oklch(from var(--color-yellow-6) calc(l + (1 - l) * 0.90) calc(c * 0.14) h);
-  --color-yellow-2:  oklch(from var(--color-yellow-6) calc(l + (1 - l) * 0.75) calc(c * 0.22) h);
-  --color-yellow-3:  oklch(from var(--color-yellow-6) calc(l + (1 - l) * 0.58) calc(c * 0.45) h);
-  --color-yellow-4:  oklch(from var(--color-yellow-6) calc(l + (1 - l) * 0.40) calc(c * 0.75) h);
-  --color-yellow-5:  oklch(from var(--color-yellow-6) calc(l + (1 - l) * 0.20) calc(c * 0.90) h);
-  --color-yellow-7:  oklch(from var(--color-yellow-6) calc(l * 0.82) calc(c * 0.93) h);
-  --color-yellow-8:  oklch(from var(--color-yellow-6) calc(l * 0.62) calc(c * 0.82) h);
-  --color-yellow-9:  oklch(from var(--color-yellow-6) calc(l * 0.44) calc(c * 0.65) h);
-  --color-yellow-10: oklch(from var(--color-yellow-6) calc(l * 0.28) calc(c * 0.48) h);
+  --color-yellow-1:  oklch(from var(--color-yellow-6) var(--_c1));
+  --color-yellow-2:  oklch(from var(--color-yellow-6) var(--_c2));
+  --color-yellow-3:  oklch(from var(--color-yellow-6) var(--_c3));
+  --color-yellow-4:  oklch(from var(--color-yellow-6) var(--_c4));
+  --color-yellow-5:  oklch(from var(--color-yellow-6) var(--_c5));
+  --color-yellow-7:  oklch(from var(--color-yellow-6) var(--_c7));
+  --color-yellow-8:  oklch(from var(--color-yellow-6) var(--_c8));
+  --color-yellow-9:  oklch(from var(--color-yellow-6) var(--_c9));
+  --color-yellow-10: oklch(from var(--color-yellow-6) var(--_c10));
 
   /* Lime */
   --color-lime-6:  oklch(0.81 0.20 122);
-  --color-lime-1:  oklch(from var(--color-lime-6) calc(l + (1 - l) * 0.90) calc(c * 0.14) h);
-  --color-lime-2:  oklch(from var(--color-lime-6) calc(l + (1 - l) * 0.75) calc(c * 0.22) h);
-  --color-lime-3:  oklch(from var(--color-lime-6) calc(l + (1 - l) * 0.58) calc(c * 0.45) h);
-  --color-lime-4:  oklch(from var(--color-lime-6) calc(l + (1 - l) * 0.40) calc(c * 0.75) h);
-  --color-lime-5:  oklch(from var(--color-lime-6) calc(l + (1 - l) * 0.20) calc(c * 0.90) h);
-  --color-lime-7:  oklch(from var(--color-lime-6) calc(l * 0.82) calc(c * 0.93) h);
-  --color-lime-8:  oklch(from var(--color-lime-6) calc(l * 0.62) calc(c * 0.82) h);
-  --color-lime-9:  oklch(from var(--color-lime-6) calc(l * 0.44) calc(c * 0.65) h);
-  --color-lime-10: oklch(from var(--color-lime-6) calc(l * 0.28) calc(c * 0.48) h);
+  --color-lime-1:  oklch(from var(--color-lime-6) var(--_c1));
+  --color-lime-2:  oklch(from var(--color-lime-6) var(--_c2));
+  --color-lime-3:  oklch(from var(--color-lime-6) var(--_c3));
+  --color-lime-4:  oklch(from var(--color-lime-6) var(--_c4));
+  --color-lime-5:  oklch(from var(--color-lime-6) var(--_c5));
+  --color-lime-7:  oklch(from var(--color-lime-6) var(--_c7));
+  --color-lime-8:  oklch(from var(--color-lime-6) var(--_c8));
+  --color-lime-9:  oklch(from var(--color-lime-6) var(--_c9));
+  --color-lime-10: oklch(from var(--color-lime-6) var(--_c10));
 
   /* Green */
   --color-green-6:  oklch(0.70 0.23 142);
-  --color-green-1:  oklch(from var(--color-green-6) calc(l + (1 - l) * 0.90) calc(c * 0.14) h);
-  --color-green-2:  oklch(from var(--color-green-6) calc(l + (1 - l) * 0.75) calc(c * 0.22) h);
-  --color-green-3:  oklch(from var(--color-green-6) calc(l + (1 - l) * 0.58) calc(c * 0.45) h);
-  --color-green-4:  oklch(from var(--color-green-6) calc(l + (1 - l) * 0.40) calc(c * 0.75) h);
-  --color-green-5:  oklch(from var(--color-green-6) calc(l + (1 - l) * 0.20) calc(c * 0.90) h);
-  --color-green-7:  oklch(from var(--color-green-6) calc(l * 0.82) calc(c * 0.93) h);
-  --color-green-8:  oklch(from var(--color-green-6) calc(l * 0.62) calc(c * 0.82) h);
-  --color-green-9:  oklch(from var(--color-green-6) calc(l * 0.44) calc(c * 0.65) h);
-  --color-green-10: oklch(from var(--color-green-6) calc(l * 0.28) calc(c * 0.48) h);
+  --color-green-1:  oklch(from var(--color-green-6) var(--_c1));
+  --color-green-2:  oklch(from var(--color-green-6) var(--_c2));
+  --color-green-3:  oklch(from var(--color-green-6) var(--_c3));
+  --color-green-4:  oklch(from var(--color-green-6) var(--_c4));
+  --color-green-5:  oklch(from var(--color-green-6) var(--_c5));
+  --color-green-7:  oklch(from var(--color-green-6) var(--_c7));
+  --color-green-8:  oklch(from var(--color-green-6) var(--_c8));
+  --color-green-9:  oklch(from var(--color-green-6) var(--_c9));
+  --color-green-10: oklch(from var(--color-green-6) var(--_c10));
 
   /* Turquoise */
   --color-turquoise-6:  oklch(0.64 0.09 196);
-  --color-turquoise-1:  oklch(from var(--color-turquoise-6) calc(l + (1 - l) * 0.90) calc(c * 0.14) h);
-  --color-turquoise-2:  oklch(from var(--color-turquoise-6) calc(l + (1 - l) * 0.75) calc(c * 0.22) h);
-  --color-turquoise-3:  oklch(from var(--color-turquoise-6) calc(l + (1 - l) * 0.58) calc(c * 0.45) h);
-  --color-turquoise-4:  oklch(from var(--color-turquoise-6) calc(l + (1 - l) * 0.40) calc(c * 0.75) h);
-  --color-turquoise-5:  oklch(from var(--color-turquoise-6) calc(l + (1 - l) * 0.20) calc(c * 0.90) h);
-  --color-turquoise-7:  oklch(from var(--color-turquoise-6) calc(l * 0.82) calc(c * 0.93) h);
-  --color-turquoise-8:  oklch(from var(--color-turquoise-6) calc(l * 0.62) calc(c * 0.82) h);
-  --color-turquoise-9:  oklch(from var(--color-turquoise-6) calc(l * 0.44) calc(c * 0.65) h);
-  --color-turquoise-10: oklch(from var(--color-turquoise-6) calc(l * 0.28) calc(c * 0.48) h);
+  --color-turquoise-1:  oklch(from var(--color-turquoise-6) var(--_c1));
+  --color-turquoise-2:  oklch(from var(--color-turquoise-6) var(--_c2));
+  --color-turquoise-3:  oklch(from var(--color-turquoise-6) var(--_c3));
+  --color-turquoise-4:  oklch(from var(--color-turquoise-6) var(--_c4));
+  --color-turquoise-5:  oklch(from var(--color-turquoise-6) var(--_c5));
+  --color-turquoise-7:  oklch(from var(--color-turquoise-6) var(--_c7));
+  --color-turquoise-8:  oklch(from var(--color-turquoise-6) var(--_c8));
+  --color-turquoise-9:  oklch(from var(--color-turquoise-6) var(--_c9));
+  --color-turquoise-10: oklch(from var(--color-turquoise-6) var(--_c10));
 
   /* Indigo */
   --color-indigo-6:  oklch(0.52 0.26 265);
-  --color-indigo-1:  oklch(from var(--color-indigo-6) calc(l + (1 - l) * 0.90) calc(c * 0.14) h);
-  --color-indigo-2:  oklch(from var(--color-indigo-6) calc(l + (1 - l) * 0.75) calc(c * 0.22) h);
-  --color-indigo-3:  oklch(from var(--color-indigo-6) calc(l + (1 - l) * 0.58) calc(c * 0.45) h);
-  --color-indigo-4:  oklch(from var(--color-indigo-6) calc(l + (1 - l) * 0.40) calc(c * 0.75) h);
-  --color-indigo-5:  oklch(from var(--color-indigo-6) calc(l + (1 - l) * 0.20) calc(c * 0.90) h);
-  --color-indigo-7:  oklch(from var(--color-indigo-6) calc(l * 0.82) calc(c * 0.93) h);
-  --color-indigo-8:  oklch(from var(--color-indigo-6) calc(l * 0.62) calc(c * 0.82) h);
-  --color-indigo-9:  oklch(from var(--color-indigo-6) calc(l * 0.44) calc(c * 0.65) h);
-  --color-indigo-10: oklch(from var(--color-indigo-6) calc(l * 0.28) calc(c * 0.48) h);
+  --color-indigo-1:  oklch(from var(--color-indigo-6) var(--_c1));
+  --color-indigo-2:  oklch(from var(--color-indigo-6) var(--_c2));
+  --color-indigo-3:  oklch(from var(--color-indigo-6) var(--_c3));
+  --color-indigo-4:  oklch(from var(--color-indigo-6) var(--_c4));
+  --color-indigo-5:  oklch(from var(--color-indigo-6) var(--_c5));
+  --color-indigo-7:  oklch(from var(--color-indigo-6) var(--_c7));
+  --color-indigo-8:  oklch(from var(--color-indigo-6) var(--_c8));
+  --color-indigo-9:  oklch(from var(--color-indigo-6) var(--_c9));
+  --color-indigo-10: oklch(from var(--color-indigo-6) var(--_c10));
 
   /* Purple */
   --color-purple-6:  oklch(0.52 0.20 294);
-  --color-purple-1:  oklch(from var(--color-purple-6) calc(l + (1 - l) * 0.90) calc(c * 0.14) h);
-  --color-purple-2:  oklch(from var(--color-purple-6) calc(l + (1 - l) * 0.75) calc(c * 0.22) h);
-  --color-purple-3:  oklch(from var(--color-purple-6) calc(l + (1 - l) * 0.58) calc(c * 0.45) h);
-  --color-purple-4:  oklch(from var(--color-purple-6) calc(l + (1 - l) * 0.40) calc(c * 0.75) h);
-  --color-purple-5:  oklch(from var(--color-purple-6) calc(l + (1 - l) * 0.20) calc(c * 0.90) h);
-  --color-purple-7:  oklch(from var(--color-purple-6) calc(l * 0.82) calc(c * 0.93) h);
-  --color-purple-8:  oklch(from var(--color-purple-6) calc(l * 0.62) calc(c * 0.82) h);
-  --color-purple-9:  oklch(from var(--color-purple-6) calc(l * 0.44) calc(c * 0.65) h);
-  --color-purple-10: oklch(from var(--color-purple-6) calc(l * 0.28) calc(c * 0.48) h);
+  --color-purple-1:  oklch(from var(--color-purple-6) var(--_c1));
+  --color-purple-2:  oklch(from var(--color-purple-6) var(--_c2));
+  --color-purple-3:  oklch(from var(--color-purple-6) var(--_c3));
+  --color-purple-4:  oklch(from var(--color-purple-6) var(--_c4));
+  --color-purple-5:  oklch(from var(--color-purple-6) var(--_c5));
+  --color-purple-7:  oklch(from var(--color-purple-6) var(--_c7));
+  --color-purple-8:  oklch(from var(--color-purple-6) var(--_c8));
+  --color-purple-9:  oklch(from var(--color-purple-6) var(--_c9));
+  --color-purple-10: oklch(from var(--color-purple-6) var(--_c10));
 
   /* Magenta */
   --color-magenta-6:  oklch(0.57 0.24 342);
-  --color-magenta-1:  oklch(from var(--color-magenta-6) calc(l + (1 - l) * 0.90) calc(c * 0.14) h);
-  --color-magenta-2:  oklch(from var(--color-magenta-6) calc(l + (1 - l) * 0.75) calc(c * 0.22) h);
-  --color-magenta-3:  oklch(from var(--color-magenta-6) calc(l + (1 - l) * 0.58) calc(c * 0.45) h);
-  --color-magenta-4:  oklch(from var(--color-magenta-6) calc(l + (1 - l) * 0.40) calc(c * 0.75) h);
-  --color-magenta-5:  oklch(from var(--color-magenta-6) calc(l + (1 - l) * 0.20) calc(c * 0.90) h);
-  --color-magenta-7:  oklch(from var(--color-magenta-6) calc(l * 0.82) calc(c * 0.93) h);
-  --color-magenta-8:  oklch(from var(--color-magenta-6) calc(l * 0.62) calc(c * 0.82) h);
-  --color-magenta-9:  oklch(from var(--color-magenta-6) calc(l * 0.44) calc(c * 0.65) h);
-  --color-magenta-10: oklch(from var(--color-magenta-6) calc(l * 0.28) calc(c * 0.48) h);
+  --color-magenta-1:  oklch(from var(--color-magenta-6) var(--_c1));
+  --color-magenta-2:  oklch(from var(--color-magenta-6) var(--_c2));
+  --color-magenta-3:  oklch(from var(--color-magenta-6) var(--_c3));
+  --color-magenta-4:  oklch(from var(--color-magenta-6) var(--_c4));
+  --color-magenta-5:  oklch(from var(--color-magenta-6) var(--_c5));
+  --color-magenta-7:  oklch(from var(--color-magenta-6) var(--_c7));
+  --color-magenta-8:  oklch(from var(--color-magenta-6) var(--_c8));
+  --color-magenta-9:  oklch(from var(--color-magenta-6) var(--_c9));
+  --color-magenta-10: oklch(from var(--color-magenta-6) var(--_c10));
 
   /* Red */
   --color-red-6:  oklch(0.46 0.22 25);
-  --color-red-1:  oklch(from var(--color-red-6) calc(l + (1 - l) * 0.90) calc(c * 0.14) h);
-  --color-red-2:  oklch(from var(--color-red-6) calc(l + (1 - l) * 0.75) calc(c * 0.22) h);
-  --color-red-3:  oklch(from var(--color-red-6) calc(l + (1 - l) * 0.58) calc(c * 0.45) h);
-  --color-red-4:  oklch(from var(--color-red-6) calc(l + (1 - l) * 0.40) calc(c * 0.75) h);
-  --color-red-5:  oklch(from var(--color-red-6) calc(l + (1 - l) * 0.20) calc(c * 0.90) h);
-  --color-red-7:  oklch(from var(--color-red-6) calc(l * 0.82) calc(c * 0.93) h);
-  --color-red-8:  oklch(from var(--color-red-6) calc(l * 0.62) calc(c * 0.82) h);
-  --color-red-9:  oklch(from var(--color-red-6) calc(l * 0.44) calc(c * 0.65) h);
-  --color-red-10: oklch(from var(--color-red-6) calc(l * 0.28) calc(c * 0.48) h);
+  --color-red-1:  oklch(from var(--color-red-6) var(--_c1));
+  --color-red-2:  oklch(from var(--color-red-6) var(--_c2));
+  --color-red-3:  oklch(from var(--color-red-6) var(--_c3));
+  --color-red-4:  oklch(from var(--color-red-6) var(--_c4));
+  --color-red-5:  oklch(from var(--color-red-6) var(--_c5));
+  --color-red-7:  oklch(from var(--color-red-6) var(--_c7));
+  --color-red-8:  oklch(from var(--color-red-6) var(--_c8));
+  --color-red-9:  oklch(from var(--color-red-6) var(--_c9));
+  --color-red-10: oklch(from var(--color-red-6) var(--_c10));
 
   /* Elevation */
   --elevation-100:        0 8px  16px var(--black-a02);
@@ -292,92 +303,40 @@
   --color-neutral-8-opaque: color-mix(in srgb, white var(--_na8), black);
   --color-neutral-9-opaque: color-mix(in srgb, white var(--_na9), black);
 
+  /* 色相階梯的公式;1..4 是同一條半透明公式(2026-07-04 Q10 拍板統一 step-1) */
+  --_c1: l c h / calc(0.12 / l);
+  --_c2: l c h / calc(0.18 / l);
+  --_c3: l c h / calc(0.24 / l);
+  --_c4: l c h / calc(0.30 / l);
+  --_c5: calc(l * 0.82) calc(c * 0.98) h;
+  --_c7: calc(l + (1 - l) * 0.20) calc(c * 0.88) h;
+  --_c8: calc(l + (1 - l) * 0.40) calc(c * 0.65) h;
+  --_c9: calc(l + (1 - l) * 0.58) calc(c * 0.35) h;
+  --_c10: calc(l + (1 - l) * 0.75) calc(c * 0.14) h;
+
   /* Blue */
   /* 2026-07-16 user 拍板:dark 主色對比升級 — 0.60→0.63(≈#2C84FF,對齊 Apple dark systemBlue)。
      card/table/浮層 surface 上互動文字 4.07-4.10:1(AA ✗)→ 4.63-4.67:1(AA ✓);canvas 5.53:1。
      其餘 1-10 階不手動指定,由本基準經下方既有相對公式自動推導(單一基準,設計語言不變)。 */
   --color-blue-6:  oklch(0.63 0.22 258);
-  --color-blue-1:  oklch(from var(--color-blue-6) l c h / calc(0.12 / l));
-  --color-blue-2:  oklch(from var(--color-blue-6) l c h / calc(0.18 / l));
-  --color-blue-3:  oklch(from var(--color-blue-6) l c h / calc(0.24 / l));
-  --color-blue-4:  oklch(from var(--color-blue-6) l c h / calc(0.30 / l));
-  --color-blue-5:  oklch(from var(--color-blue-6) calc(l * 0.82) calc(c * 0.98) h);
-  --color-blue-7:  oklch(from var(--color-blue-6) calc(l + (1 - l) * 0.20) calc(c * 0.88) h);
-  --color-blue-8:  oklch(from var(--color-blue-6) calc(l + (1 - l) * 0.40) calc(c * 0.65) h);
-  --color-blue-9:  oklch(from var(--color-blue-6) calc(l + (1 - l) * 0.58) calc(c * 0.35) h);
-  --color-blue-10: oklch(from var(--color-blue-6) calc(l + (1 - l) * 0.75) calc(c * 0.14) h);
 
   /* Deep Orange */
   --color-deep-orange-6:  oklch(0.63 0.18 38);
-  --color-deep-orange-1:  oklch(from var(--color-deep-orange-6) l c h / calc(0.12 / l));
-  --color-deep-orange-2:  oklch(from var(--color-deep-orange-6) l c h / calc(0.18 / l));
-  --color-deep-orange-3:  oklch(from var(--color-deep-orange-6) l c h / calc(0.24 / l));
-  --color-deep-orange-4:  oklch(from var(--color-deep-orange-6) l c h / calc(0.30 / l));
-  --color-deep-orange-5:  oklch(from var(--color-deep-orange-6) calc(l * 0.82) calc(c * 0.98) h);
-  --color-deep-orange-7:  oklch(from var(--color-deep-orange-6) calc(l + (1 - l) * 0.20) calc(c * 0.88) h);
-  --color-deep-orange-8:  oklch(from var(--color-deep-orange-6) calc(l + (1 - l) * 0.40) calc(c * 0.65) h);
-  --color-deep-orange-9:  oklch(from var(--color-deep-orange-6) calc(l + (1 - l) * 0.58) calc(c * 0.35) h);
-  --color-deep-orange-10: oklch(from var(--color-deep-orange-6) calc(l + (1 - l) * 0.75) calc(c * 0.14) h);
 
   /* Orange */
   --color-orange-6:  oklch(0.76 0.16 57);
-  --color-orange-1:  oklch(from var(--color-orange-6) l c h / calc(0.12 / l)); /* 2026-07-04 Q10 拍板:統一 dark step-1 alpha 公式(原 opaque l*0.18 為 2026-05 遷移漏轉;Radix Colors dark alpha 全色相一致) */
-  --color-orange-2:  oklch(from var(--color-orange-6) l c h / calc(0.18 / l));
-  --color-orange-3:  oklch(from var(--color-orange-6) l c h / calc(0.24 / l));
-  --color-orange-4:  oklch(from var(--color-orange-6) l c h / calc(0.30 / l));
-  --color-orange-5:  oklch(from var(--color-orange-6) calc(l * 0.82) calc(c * 0.98) h);
-  --color-orange-7:  oklch(from var(--color-orange-6) calc(l + (1 - l) * 0.20) calc(c * 0.88) h);
-  --color-orange-8:  oklch(from var(--color-orange-6) calc(l + (1 - l) * 0.40) calc(c * 0.65) h);
-  --color-orange-9:  oklch(from var(--color-orange-6) calc(l + (1 - l) * 0.58) calc(c * 0.35) h);
-  --color-orange-10: oklch(from var(--color-orange-6) calc(l + (1 - l) * 0.75) calc(c * 0.14) h);
 
   /* Amber */
   --color-amber-6:  oklch(0.82 0.15 76);
-  --color-amber-1:  oklch(from var(--color-amber-6) l c h / calc(0.12 / l)); /* 2026-07-04 Q10:同上統一 alpha 公式 */
-  --color-amber-2:  oklch(from var(--color-amber-6) l c h / calc(0.18 / l));
-  --color-amber-3:  oklch(from var(--color-amber-6) l c h / calc(0.24 / l));
-  --color-amber-4:  oklch(from var(--color-amber-6) l c h / calc(0.30 / l));
-  --color-amber-5:  oklch(from var(--color-amber-6) calc(l * 0.82) calc(c * 0.98) h);
-  --color-amber-7:  oklch(from var(--color-amber-6) calc(l + (1 - l) * 0.20) calc(c * 0.88) h);
-  --color-amber-8:  oklch(from var(--color-amber-6) calc(l + (1 - l) * 0.40) calc(c * 0.65) h);
-  --color-amber-9:  oklch(from var(--color-amber-6) calc(l + (1 - l) * 0.58) calc(c * 0.35) h);
-  --color-amber-10: oklch(from var(--color-amber-6) calc(l + (1 - l) * 0.75) calc(c * 0.14) h);
 
   /* Yellow */
   --color-yellow-6:  oklch(0.89 0.17 90);
-  --color-yellow-1:  oklch(from var(--color-yellow-6) l c h / calc(0.12 / l));
-  --color-yellow-2:  oklch(from var(--color-yellow-6) l c h / calc(0.18 / l));
-  --color-yellow-3:  oklch(from var(--color-yellow-6) l c h / calc(0.24 / l));
-  --color-yellow-4:  oklch(from var(--color-yellow-6) l c h / calc(0.30 / l));
-  --color-yellow-5:  oklch(from var(--color-yellow-6) calc(l * 0.82) calc(c * 0.98) h);
-  --color-yellow-7:  oklch(from var(--color-yellow-6) calc(l + (1 - l) * 0.20) calc(c * 0.88) h);
-  --color-yellow-8:  oklch(from var(--color-yellow-6) calc(l + (1 - l) * 0.40) calc(c * 0.65) h);
-  --color-yellow-9:  oklch(from var(--color-yellow-6) calc(l + (1 - l) * 0.58) calc(c * 0.35) h);
-  --color-yellow-10: oklch(from var(--color-yellow-6) calc(l + (1 - l) * 0.75) calc(c * 0.14) h);
 
   /* Lime */
   --color-lime-6:  oklch(0.84 0.19 122);
-  --color-lime-1:  oklch(from var(--color-lime-6) l c h / calc(0.12 / l)); /* 2026-07-04 Q10:同上統一 alpha 公式 */
-  --color-lime-2:  oklch(from var(--color-lime-6) l c h / calc(0.18 / l));
-  --color-lime-3:  oklch(from var(--color-lime-6) l c h / calc(0.24 / l));
-  --color-lime-4:  oklch(from var(--color-lime-6) l c h / calc(0.30 / l));
-  --color-lime-5:  oklch(from var(--color-lime-6) calc(l * 0.82) calc(c * 0.98) h);
-  --color-lime-7:  oklch(from var(--color-lime-6) calc(l + (1 - l) * 0.20) calc(c * 0.88) h);
-  --color-lime-8:  oklch(from var(--color-lime-6) calc(l + (1 - l) * 0.40) calc(c * 0.65) h);
-  --color-lime-9:  oklch(from var(--color-lime-6) calc(l + (1 - l) * 0.58) calc(c * 0.35) h);
-  --color-lime-10: oklch(from var(--color-lime-6) calc(l + (1 - l) * 0.75) calc(c * 0.14) h);
 
   /* Green */
   --color-green-6:  oklch(0.73 0.23 142);
-  --color-green-1:  oklch(from var(--color-green-6) l c h / calc(0.12 / l));
-  --color-green-2:  oklch(from var(--color-green-6) l c h / calc(0.18 / l));
-  --color-green-3:  oklch(from var(--color-green-6) l c h / calc(0.24 / l));
-  --color-green-4:  oklch(from var(--color-green-6) l c h / calc(0.30 / l));
-  --color-green-5:  oklch(from var(--color-green-6) calc(l * 0.82) calc(c * 0.98) h);
-  --color-green-7:  oklch(from var(--color-green-6) calc(l + (1 - l) * 0.20) calc(c * 0.88) h);
-  --color-green-8:  oklch(from var(--color-green-6) calc(l + (1 - l) * 0.40) calc(c * 0.65) h);
-  --color-green-9:  oklch(from var(--color-green-6) calc(l + (1 - l) * 0.58) calc(c * 0.35) h);
-  --color-green-10: oklch(from var(--color-green-6) calc(l + (1 - l) * 0.75) calc(c * 0.14) h);
 
   /* Turquoise */
   /* 2026-07-16 user 拍板修正:原 oklch(0.57 0.10 225)為複製 spec 假想範例的錯值 — 全 12 色相唯一
@@ -385,63 +344,18 @@
      修回 H=196(同 light,Apple systemBlue/Teal dark 同樣色相恆定);L 照 11 色相經驗律內插
      (L≤0.58 → +0.05 / L≥0.70 → +0.03;0.64 居中 → +0.04)= 0.68;C 照 ×0.95 2dp 慣例 = 0.09。 */
   --color-turquoise-6:  oklch(0.68 0.09 196);
-  --color-turquoise-1:  oklch(from var(--color-turquoise-6) l c h / calc(0.12 / l));
-  --color-turquoise-2:  oklch(from var(--color-turquoise-6) l c h / calc(0.18 / l));
-  --color-turquoise-3:  oklch(from var(--color-turquoise-6) l c h / calc(0.24 / l));
-  --color-turquoise-4:  oklch(from var(--color-turquoise-6) l c h / calc(0.30 / l));
-  --color-turquoise-5:  oklch(from var(--color-turquoise-6) calc(l * 0.82) calc(c * 0.98) h);
-  --color-turquoise-7:  oklch(from var(--color-turquoise-6) calc(l + (1 - l) * 0.20) calc(c * 0.88) h);
-  --color-turquoise-8:  oklch(from var(--color-turquoise-6) calc(l + (1 - l) * 0.40) calc(c * 0.65) h);
-  --color-turquoise-9:  oklch(from var(--color-turquoise-6) calc(l + (1 - l) * 0.58) calc(c * 0.35) h);
-  --color-turquoise-10: oklch(from var(--color-turquoise-6) calc(l + (1 - l) * 0.75) calc(c * 0.14) h);
 
   /* Indigo */
   --color-indigo-6:  oklch(0.57 0.25 265);
-  --color-indigo-1:  oklch(from var(--color-indigo-6) l c h / calc(0.12 / l));
-  --color-indigo-2:  oklch(from var(--color-indigo-6) l c h / calc(0.18 / l));
-  --color-indigo-3:  oklch(from var(--color-indigo-6) l c h / calc(0.24 / l));
-  --color-indigo-4:  oklch(from var(--color-indigo-6) l c h / calc(0.30 / l));
-  --color-indigo-5:  oklch(from var(--color-indigo-6) calc(l * 0.82) calc(c * 0.98) h);
-  --color-indigo-7:  oklch(from var(--color-indigo-6) calc(l + (1 - l) * 0.20) calc(c * 0.88) h);
-  --color-indigo-8:  oklch(from var(--color-indigo-6) calc(l + (1 - l) * 0.40) calc(c * 0.65) h);
-  --color-indigo-9:  oklch(from var(--color-indigo-6) calc(l + (1 - l) * 0.58) calc(c * 0.35) h);
-  --color-indigo-10: oklch(from var(--color-indigo-6) calc(l + (1 - l) * 0.75) calc(c * 0.14) h);
 
   /* Purple */
   --color-purple-6:  oklch(0.57 0.19 294);
-  --color-purple-1:  oklch(from var(--color-purple-6) l c h / calc(0.12 / l));
-  --color-purple-2:  oklch(from var(--color-purple-6) l c h / calc(0.18 / l));
-  --color-purple-3:  oklch(from var(--color-purple-6) l c h / calc(0.24 / l));
-  --color-purple-4:  oklch(from var(--color-purple-6) l c h / calc(0.30 / l));
-  --color-purple-5:  oklch(from var(--color-purple-6) calc(l * 0.82) calc(c * 0.98) h);
-  --color-purple-7:  oklch(from var(--color-purple-6) calc(l + (1 - l) * 0.20) calc(c * 0.88) h);
-  --color-purple-8:  oklch(from var(--color-purple-6) calc(l + (1 - l) * 0.40) calc(c * 0.65) h);
-  --color-purple-9:  oklch(from var(--color-purple-6) calc(l + (1 - l) * 0.58) calc(c * 0.35) h);
-  --color-purple-10: oklch(from var(--color-purple-6) calc(l + (1 - l) * 0.75) calc(c * 0.14) h);
 
   /* Magenta */
   --color-magenta-6:  oklch(0.62 0.23 342);
-  --color-magenta-1:  oklch(from var(--color-magenta-6) l c h / calc(0.12 / l));
-  --color-magenta-2:  oklch(from var(--color-magenta-6) l c h / calc(0.18 / l));
-  --color-magenta-3:  oklch(from var(--color-magenta-6) l c h / calc(0.24 / l));
-  --color-magenta-4:  oklch(from var(--color-magenta-6) l c h / calc(0.30 / l));
-  --color-magenta-5:  oklch(from var(--color-magenta-6) calc(l * 0.82) calc(c * 0.98) h);
-  --color-magenta-7:  oklch(from var(--color-magenta-6) calc(l + (1 - l) * 0.20) calc(c * 0.88) h);
-  --color-magenta-8:  oklch(from var(--color-magenta-6) calc(l + (1 - l) * 0.40) calc(c * 0.65) h);
-  --color-magenta-9:  oklch(from var(--color-magenta-6) calc(l + (1 - l) * 0.58) calc(c * 0.35) h);
-  --color-magenta-10: oklch(from var(--color-magenta-6) calc(l + (1 - l) * 0.75) calc(c * 0.14) h);
 
   /* Red */
   --color-red-6:  oklch(0.51 0.21 25);
-  --color-red-1:  oklch(from var(--color-red-6) l c h / calc(0.12 / l)); /* 2026-07-04 Q10:同上統一 alpha 公式 */
-  --color-red-2:  oklch(from var(--color-red-6) l c h / calc(0.18 / l));
-  --color-red-3:  oklch(from var(--color-red-6) l c h / calc(0.24 / l));
-  --color-red-4:  oklch(from var(--color-red-6) l c h / calc(0.30 / l));
-  --color-red-5:  oklch(from var(--color-red-6) calc(l * 0.82) calc(c * 0.98) h);
-  --color-red-7:  oklch(from var(--color-red-6) calc(l + (1 - l) * 0.20) calc(c * 0.88) h);
-  --color-red-8:  oklch(from var(--color-red-6) calc(l + (1 - l) * 0.40) calc(c * 0.65) h);
-  --color-red-9:  oklch(from var(--color-red-6) calc(l + (1 - l) * 0.58) calc(c * 0.35) h);
-  --color-red-10: oklch(from var(--color-red-6) calc(l + (1 - l) * 0.75) calc(c * 0.14) h);
 
   /* Elevation — dark mode 陰影是輔助信號（主信號是 surface color）
      遞進：a09 → a15 → a25 → a45（步進 ×1.67 一致，dark 最輕 = light 最重，自然 mode shift） */
