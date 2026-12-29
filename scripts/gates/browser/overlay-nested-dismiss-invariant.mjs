@@ -2042,6 +2042,15 @@ const topMost = async (page, name) => {
   const span = (k) => diff.reduce(([lo, hi], d) => [Math.min(lo, d[k]), Math.max(hi, d[k])], [Infinity, -Infinity]).join('–')
   return `被蓋住(${w}×${h} 裡 ${diff.length} 點不同、最多差 ${span(2).split('–')[1]},橫 ${span(0)}、直 ${span(1)};什麼都沒動再拍一張${seen.equals(still) ? '一樣' : '就不一樣'})`
 }
+/**
+ * 要按的那一個被別的東西擋住 = 使用者也按不到 → 這一列紅,寫明被什麼擋;不讓例外把整片中斷(後面的列與弄壞都沒跑)。
+ * 只接這一種:找不到、還在動、頁面例外等照舊丟出去(量具失效,不得讀成產品紅)。所有列都經過這裡,列裡直接 `.click()` 就好。
+ */
+const blockedIsRed = (row) => ({ ...row, run: (at) => row.run(at).catch((error) => {
+  const said = String(error?.message).replace(/\x1b\[\d+m/g, ''), by = [...said.matchAll(/- (<.*) intercepts pointer events/g)].at(-1)?.[1]
+  if (!by) throw error
+  return [false, `按不到 ${/waiting for (.*)/.exec(said)?.[1] ?? '要按的那一個'}:被 ${by.slice(0, 160)} 擋住`]
+}) })
 const OPEN_ROWS = [
   maskRow('O-mask-dialog', 'mask-dialog', '對話框開著,在遮罩上按右鍵', 1),
   maskRow('O-mask-sheet', 'mask-sheet', '側板開著,在遮罩上按右鍵', 1),
@@ -2462,7 +2471,7 @@ const OPEN_ROWS = [
   openRow('O-sheet-select', 'sheet-select', '側板裡的下拉剛打開就按 Esc', ['欄位'], []),
   openRow('O-dialog-code-popover', 'dialog-code-popover', '對話框裡由程式打開的面板剛掛上就按 Esc', ['程式'], ['面板']),
   openRow('O-dialog-date', 'dialog-date', '對話框裡的日期剛打開就按 Esc', ['欄位'], []),
-]
+].map(blockedIsRed)
 const NOT_REJUDGED = (({ file, apply }) => ({ file, apply }))(MUTANTS.find((m) => m.id === 'esc-layers-not-rejudged'))
 const OPEN_MUTANTS = [
   { id: 'outside-after-close', group: 'outside', what: '已經在關,產品的「框外」回呼還是照叫:送出後跳出「要放棄修改嗎?」(修前)', file: 'lib/outside-while-open.ts', red: [...['no-preference', 'reduce'].flatMap((motion) => ['對話框', '側板', '小面板', '選單', '檢視器'].map((kind) => outsideRow(motion, kind).id)), 'O-outside-press'],
@@ -2504,7 +2513,8 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(src, /const kept = mountedOf\(keep\), last/, 'const kept = (applied.current as any)?.first ?? mountedOf(keep), last'), /applied\.current = \{ stay, /, 'applied.current = { ...{ first: kept }, stay, ') },
   { id: 'keep-undo-first', group: 'mask', what: '重畫一次就先放開整頁、再停用一次:頁面大時打一個字就要整頁重算樣式', file: 'lib/overlay-coexistence.ts', red: ['O-keep-inline'],
     apply: (src) => replaceOnce(src, /const undo = suppressOutside\(\(\) => stay\)/, 'last?.undo(); const undo = suppressOutside(() => stay)') },
-  { id: 'keep-late-off', group: 'mask', what: '重畫、換掉保留的節點時整頁重做,連後來疊上來的確認框、下拉也停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-inline', 'O-keep-swap', 'O-keep-page', 'O-stack-apart', 'O-stack-nested', 'O-over-load', 'O-ask-open', 'O-ask-frame', 'O-stack-body'],
+  // 後來疊上來的那一層被停用 → 「要放棄修改?」的「取消」被遮罩擋住;按 Esc 關不掉上面那層,下面那個就一直暗著;收到一半再打開,上面那層也按不到
+  { id: 'keep-late-off', group: 'mask', what: '重畫、換掉保留的節點時整頁重做,連後來疊上來的確認框、下拉也停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-inline', 'O-keep-swap', 'O-keep-page', 'O-stack-apart', 'O-stack-nested', 'O-over-load', 'O-ask-open', 'O-ask-frame', 'O-stack-body', 'O-mask-back-coexist', 'O-stack-dim', 'O-reopen-on-top'],
     apply: (src) => replaceOnce(src, /, \.\.\.around\.filter\([^\n]*?\)\)\]/, ', ...later.slice(0, 1)]') },
   { id: 'keep-late-frame', group: 'mask', what: '只認掛在 body、這個對話框容器裡的層,掛在整頁外框的確認框照樣停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-ask-frame'],
     apply: (src) => replaceOnce(src, /, \.\.\.layers, \.\.\.shown\]/, ', ...layers.filter((el) => [document.body, kept[0]?.parentElement].includes(el.parentElement!)), ...shown]') },
