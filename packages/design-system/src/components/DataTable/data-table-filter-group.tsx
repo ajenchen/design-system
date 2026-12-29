@@ -178,10 +178,10 @@ function ConjunctionLabel({
   //   規則與依據住 data-table.spec.md「巢狀群組的間距」;閘 data-table-filter-group-spacing-invariant.mjs 的 M 段
   // data-panel-conjunction = 給閘定位這一欄用(同 data-panel-add-row 的寫法),不影響畫面
   // 有「介於」時,這一欄的寬 = And / Or 兩個字裡比較寬的那個 + 下拉的內距、框、箭頭(箭頭 16 + 縫 8 = 1.5rem),最寬 5rem:中文 64、英文 77,省下的寬給右邊三格。
-  //   看不見的那一格(fit)每一列都一樣,所以各列同寬,換 And / Or、加減條件都不變。字用 CSS 畫,不進 DOM 文字(讀屏、測試找字只看到真的那一個)
+  //   看不見的那一格(fit)每一列都一樣,所以各列同寬,換 And / Or、加減條件都不變。高 0 也要裁掉往下凸的字(overflow-clip),否則條件列那一層多出直向捲動;不用 hidden:那會變成捲動容器。字用 CSS 畫,不進 DOM 文字(讀屏、測試找字只看到真的那一個)
   const narrow = layout.narrow && NARROW[mode]
   const fit = (chrome: string) => (layout.fit || narrow) && (
-    <span aria-hidden className={cn('invisible h-0 whitespace-pre text-body before:content-[attr(data-fit)]', narrow && narrow.fit)} data-fit={`${labels.and}\n${labels.or}`} style={{ paddingInlineEnd: `calc(${chrome})` }} />
+    <span aria-hidden className={cn('invisible h-0 overflow-clip whitespace-pre text-body before:content-[attr(data-fit)]', narrow && narrow.fit)} data-fit={`${labels.and}\n${labels.or}`} style={{ paddingInlineEnd: `calc(${chrome})` }} />
   )
   // 純文字那兩種不參與撐寬、不折行:產品把「當」換成比「且 / 或」寬的字時,第一列照樣跟下面對齊,字往右伸進間距
   const text = (value: string) => (layout.fit ? <span className="w-0 whitespace-nowrap">{value}</span> : narrow ? <span className={narrow.text}>{value}</span> : value)

@@ -541,6 +541,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /<ScrollArea\n[\s\S]*?<\/ScrollArea>/, '<div data-panel-rows="" ref={(root) => { viewportRef.current = root?.closest<HTMLElement>(\'[data-slot="surface-body"]\') ?? null }} className="flex flex-col gap-[var(--layout-space-tight)]">{children}</div>'),
   },
   {
+    id: 'filter-rows-scroll-down',
+    what: '量字寬的那一格不裁,往下凸 6px:條件列那一層自己能上下捲、冒出直捲軸',
+    file: FILTER_GROUP,
+    expectRed: ['filter-w-rows-scroll-only'],
+    apply: (src) => replaceOnce(src, /invisible h-0 overflow-clip/, 'invisible h-0'),
+  },
+  {
     id: 'filter-focus-not-revealed',
     what: '修前:窄視窗要左右捲時,鍵盤停到只露一截的控件不捲過去(刪除鈕只剩 1–25px)',
     file: FILTER,
@@ -1258,12 +1265,13 @@ window.__probeRowsFixed = async (to) => {
   const host = document.getElementById('scene-host'), body = host.querySelector('[data-slot="surface-body"]'), scroller = window.__rowsScroller()
   body.scrollTop = body.scrollHeight
   scroller.scrollLeft = to
+  scroller.scrollTop = 1e4
   for (let i = 0; i < 2; i++) await new Promise((next) => requestAnimationFrame(next))
   const r = (n) => Math.round(n * 100) / 100, box = (el) => { const b = el.getBoundingClientRect(); return [r(b.left), r(b.right), r(b.top)] }
   const cs = getComputedStyle(body), edge = body.getBoundingClientRect(), buttons = [...host.querySelectorAll('[data-panel-add-row] button')], last = [...body.querySelectorAll('[data-panel-row-remove]')].at(-1)
   const group = last.closest('[data-panel-filter-group]') ?? last
   return {
-    at: r(scroller.scrollLeft), room: scroller.scrollWidth - scroller.clientWidth, bodyRoom: body.scrollWidth - body.clientWidth, stop: scroller.hasAttribute('tabindex'),
+    at: r(scroller.scrollLeft), room: scroller.scrollWidth - scroller.clientWidth, bodyRoom: body.scrollWidth - body.clientWidth, down: scroller === body ? 0 : Math.max(scroller.scrollTop, scroller.scrollHeight - scroller.clientHeight), stop: scroller.hasAttribute('tabindex'),
     fixed: [...host.querySelectorAll('[data-slot="surface-header"] :is(h1, h2, h3, button)'), ...buttons].map(box),
     left: r(buttons[0].getBoundingClientRect().left - edge.left - body.clientLeft - parseFloat(cs.paddingLeft)),
     right: r(edge.left + body.clientLeft + body.clientWidth - parseFloat(cs.paddingRight) - buttons.at(-1).getBoundingClientRect().right),
@@ -2033,9 +2041,16 @@ async function runChecks(page) {
       await scene(sc)
       const rest = await page.evaluate(() => window.__probeRowsFixed(0)), end = await page.evaluate(() => window.__probeRowsFixed(1e4))
       const same = JSON.stringify(rest.fixed) === JSON.stringify(end.fixed)
-      if (rest.at !== 0 || !(end.at > TOL) || !same || end.bodyRoom || end.stop || Math.abs(rest.left) > TOL || Math.abs(rest.right) > TOL || Math.abs(end.rowsRight) > TOL || !near(rest.gap, rest.tight)) moved.push({ sc, width, rest, end })
+      if (rest.at !== 0 || !(end.at > TOL) || !same || rest.down || end.down || end.bodyRoom || end.stop || Math.abs(rest.left) > TOL || Math.abs(rest.right) > TOL || Math.abs(end.rowsRight) > TOL || !near(rest.gap, rest.tight)) moved.push({ sc, width, rest, end })
     }
-    check('filter-w-rows-scroll-only', 'contract', '桌機把視窗縮窄到條件列放不下(平鋪 492 / 516,巢狀 492 / 540,有「介於」平鋪 540、巢狀 640):捲到最右時,標題、×、「加篩選 / 清除全部」跟沒捲時同一個位置;那一排左右貼齊主體內距、離最後一條照原本的縫,條件列(巢狀 = 群組框)右緣跟「清除全部」對齊;不多一個 Tab 停靠點', moved.length === 0, moved.slice(0, 2))
+    // 條件列那一層只左右捲:直向是面板主體的事。放得下的寬也一樣(「介於」量字寬的那一格曾經往下凸 6px)
+    for (const [sc, width] of [['filter-w-plain', 1280], ['filter-w-every-op', 1280], ['filter-w-every-op-nested', 1280]]) {
+      await page.setViewportSize({ width, height: 800 })
+      await scene(sc)
+      const rest = await page.evaluate(() => window.__probeRowsFixed(0))
+      if (rest.down) moved.push({ sc, width, rest })
+    }
+    check('filter-w-rows-scroll-only', 'contract', '桌機把視窗縮窄到條件列放不下(平鋪 492 / 516,巢狀 492 / 540,有「介於」平鋪 540、巢狀 640):捲到最右時,標題、×、「加篩選 / 清除全部」跟沒捲時同一個位置;那一排左右貼齊主體內距、離最後一條照原本的縫,條件列(巢狀 = 群組框)右緣跟「清除全部」對齊;不多一個 Tab 停靠點;條件列那一層直向捲不動(含 1280 寬)', moved.length === 0, moved.slice(0, 2))
   } finally {
     await page.setViewportSize(VIEWPORT)
   }

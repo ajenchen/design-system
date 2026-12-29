@@ -400,7 +400,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
           {/* 兩把量尺排在輸入框後面:同一格疊放,先後不影響畫面,但欄位(inline-flex)的基線取自這一格的第一個項目 ——
               量尺在前時基線變成高 0 的量尺底緣,行內排版的欄位整個往下掉 2px(2026-10-13 逐像素比對抓到),輸入框在前就與修前同一條基線 */}
           <span aria-hidden className="invisible col-start-1 row-start-1 justify-self-start h-0 overflow-hidden whitespace-nowrap pointer-events-none inline-flex items-center gap-2">{closedValue}</span>
-          <span aria-hidden className="invisible col-start-1 row-start-1 justify-self-start h-0 whitespace-pre pointer-events-none">{`${search} `}</span>
+          <span aria-hidden className="invisible col-start-1 row-start-1 justify-self-start h-0 overflow-clip whitespace-pre pointer-events-none">{`${search} `}</span>
           {showSelectedOverlay && (
             // 2026-05-16 Bug B 真 root cause fix(Claude+Codex M31 Step 5 比稿 consensus,user 指出修了很多次還沒好
             // + codex cite W3C CSS Overflow / MDN / Mozilla Bug 972664#c1):
