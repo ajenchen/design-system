@@ -9,8 +9,8 @@
  *   保證: 手勢捲 1.2 秒,第 0.3 秒把主執行緒卡住 600ms;卡住期間瀏覽器送出的畫面,看的那一塊跟前一張不一樣至少 MIN_MOVES 次(= 瀏覽器自己帶著走)。
  *         五格:佔版面的直捲軸、橫捲軸、浮動的直捲軸(Mac 預設;無頭瀏覽器不畫它的把手,塗一段色塊代替)、墊底的骨架(把列藏起來只看它)、沒有捲動時間軸的瀏覽器的骨架(拿掉 ScrollTimeline 再開表格)。
  *         卡住是自己造的,數次數不比毫秒,跟機器快慢無關。
- *         另外滾輪、觸控、鍵盤、拖把手、程式捲各捲一次,每一張畫面骨架都要跟內容對齊(差 ≤ MAX_OFF px);沒有捲動時間軸的瀏覽器也一樣。停著不捲、滑鼠移開時,或手指點一下沒有捲、離開後,頁面上不准留著捲動時間軸的動畫。
- *   紅: 位置由程式寫,主執行緒一忙就停在原地(0.1.0-beta.168 收這顆之前就是:0 次);`--selftest` 讓捲動時間軸不能用、沒有它的那一格藏掉跟著內容捲的那一條,五格都必須量到沒動;把帶著骨架的動畫拿掉,五種捲法都必須量到沒對齊。
+ *         另外滾輪、觸控、鍵盤、拖把手、程式捲各捲一次,每一張畫面骨架都要跟內容對齊(差 ≤ MAX_OFF px);沒有捲動時間軸的瀏覽器也一樣。停著不捲、滑鼠移開時,或手指點一下沒有捲、離開後,頁面上不准留著捲動時間軸的動畫;沒有 scrollend 的瀏覽器(Safari 26.0、26.1)也一樣。
+ *   紅: 位置由程式寫,主執行緒一忙就停在原地(0.1.0-beta.168 收這顆之前就是:0 次);`--selftest` 讓捲動時間軸不能用、沒有它的那一格藏掉跟著內容捲的那一條,五格都必須量到沒動;把帶著骨架的動畫拿掉,五種捲法都必須量到沒對齊;瀏覽器說有 scrollend 卻收不到時,停下來必須還留著動畫。
  *   綠: 五格都至少動 MIN_MOVES 次、五種捲法都對齊。
  *   缺前置: 沒有 Chromium → 略過(launchBrowserOrSkip;CI 一定有)。不需要 storybook 建置。
  *   儀器失效(exit 2): 卡住期間拍到的畫面不到 MIN_SHOTS 張、對照組量到有在動。
@@ -93,7 +93,7 @@ const measure = async (cell, broken) => {
   } finally { await browser.close() }
 }
 
-/** 五種捲法各從頭捲一次;回骨架離內容最遠幾 px(對一輪花樣取餘數)。`mode`:'' = 照常、'old' = 沒有捲動時間軸(看跟著內容捲的那一條)、'broken' = 把動畫拿掉 */
+/** 五種捲法各從頭捲一次;回骨架離內容最遠幾 px(對一輪花樣取餘數)。`mode`:'' = 照常、'old' = 沒有捲動時間軸(看跟著內容捲的那一條)、'noend' = 沒有 scrollend、'broken' = 把動畫拿掉、'lostend' = 瀏覽器說有 scrollend 但收不到(對照組) */
 const WAYS = {
   滑鼠滾輪: async (page, cdp) => cdp.send('Input.synthesizeScrollGesture', { x: 300, y: 300, yDistance: -1530, speed: 3000, preventFling: true, gestureSourceType: 'mouse' }),
   觸控: async (page, cdp) => {
@@ -134,12 +134,13 @@ const align = async (mode) => {
     await installPendingTimerLedger(page, { currentDocument: true })
     await page.addStyleTag({ content: css })
     if (mode === 'old') await page.evaluate(() => { delete window.ScrollTimeline })
+    if (mode.endsWith('end')) await page.evaluate((none) => { if (none && (!delete window.onscrollend || 'onscrollend' in window)) throw new Error('拿不掉 onscrollend'); window.addEventListener('scrollend', (e) => e.stopImmediatePropagation(), true) }, mode === 'noend')
     await page.addScriptTag({ content: code })
     await page.waitForSelector('[data-row-index]', { state: 'attached' })
     await untilSettled(page, '打開表格')
     const cdp = await page.context().newCDPSession(page), out = []
     // 停著時不准留一支永遠不會播完的動畫:剛打開、每一種捲完(滑鼠移開)都看
-    const idle = async (name) => { await page.mouse.move(5, 5); await untilSettled(page, name); const left = await page.evaluate(() => document.getAnimations().filter((a) => a.timeline !== document.timeline).length); if (left) stuck.push(`${name} ${left} 支`) }
+    const idle = async (name) => { await page.mouse.move(5, 5); await untilSettled(page, name); const left = await page.evaluate(() => document.getAnimations().filter((a) => a.timeline !== document.timeline).length); if (left) stuck.push(`${mode === 'noend' ? '沒有 scrollend 時' : ''}${name} ${left} 支`) }
     await idle('剛打開')
     for (const [name, scroll] of Object.entries(WAYS)) {
       await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop = 0 })
@@ -172,12 +173,12 @@ for (const cell of CELLS) {
   else if (selftest ? follows : !follows) rc ||= selftest ? 2 : 1
   console.log(`${seen && follows !== selftest ? '✓' : '✗'} ${selftest ? '[對照:拿掉帶著它的東西] ' : ''}${cell.name}:主執行緒卡住 ${HOLD_MS}ms 的期間拍到 ${shots} 張,動了 ${moves} 次(${selftest ? '必須少於' : '要至少'} ${MIN_MOVES} 次)${seen ? '' : ` —— 畫面不到 ${MIN_SHOTS} 張,量不到`}`)
 }
-for (const mode of selftest ? ['broken'] : ['', 'old']) {
+for (const mode of selftest ? ['broken'] : ['', 'old', 'noend']) {
   for (const { name, moving, frames, rest, top } of await align(mode)) {
     const off = Math.max(moving, rest), seen = top > 100 && frames > 0, on = off <= MAX_OFF
     if (!seen) rc = 2
     else if (selftest ? on : !on) rc ||= selftest ? 2 : 1
-    console.log(`${seen && on !== selftest ? '✓' : '✗'} ${{ '': '', old: '[沒有捲動時間軸的瀏覽器] ', broken: '[對照:拿掉帶著它的動畫] ' }[mode]}${name}:捲了 ${Math.round(top)}px,骨架跟內容最多差 ${off.toFixed(2)}px(${selftest ? '必須超過' : '要在'} ${MAX_OFF}px${selftest ? '' : ' 以內'})${seen ? '' : ' —— 沒捲到,量不到'}`)
+    console.log(`${seen && on !== selftest ? '✓' : '✗'} ${{ '': '', old: '[沒有捲動時間軸的瀏覽器] ', noend: '[沒有 scrollend 的瀏覽器] ', broken: '[對照:拿掉帶著它的動畫] ' }[mode]}${name}:捲了 ${Math.round(top)}px,骨架跟內容最多差 ${off.toFixed(2)}px(${selftest ? '必須超過' : '要在'} ${MAX_OFF}px${selftest ? '' : ' 以內'})${seen ? '' : ' —— 沒捲到,量不到'}`)
   }
 }
 {
@@ -186,7 +187,14 @@ for (const mode of selftest ? ['broken'] : ['', 'old']) {
   else if (selftest ? ok : !ok) rc ||= selftest ? 2 : 1
   console.log(`${held && ok !== selftest ? '✓' : '✗'} ${selftest ? '[對照:收不到手指離開] ' : ''}手指點一下、沒有捲:按著時骨架的動畫 ${held} 支(要有),離開後剩 ${left} 支(${selftest ? '必須還在' : '要 0'})`)
 }
-if (!selftest) {
+if (selftest) {
+  stuck.length = 0
+  await align('lostend')
+  // 滑鼠碰過表格的捲法移開就拿掉,跟 scrollend 無關;只有這三種靠它
+  const left = ['觸控', '鍵盤', '程式捲'].filter((name) => stuck.some((s) => s.startsWith(name))), ok = left.length === 3
+  if (!ok) rc = 2
+  console.log(`${ok ? '✓' : '✗'} [對照:收不到 scrollend] 停下來還留著動畫的捲法:${stuck.join('、') || '沒有'}(觸控、鍵盤、程式捲必須都在)`)
+} else {
   if (stuck.length) rc ||= 1
   console.log(`${stuck.length ? '✗' : '✓'} 停著不捲時,頁面上沒有留著捲動時間軸的動畫(留著的話,等「動畫都停了」的程式會一直等):${stuck.join('、') || '0 支'}`)
 }

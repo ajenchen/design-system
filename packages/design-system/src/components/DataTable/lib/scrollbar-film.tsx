@@ -88,7 +88,7 @@ export function SkeletonFilm({ cycle, total, height = `calc(100% + ${cycle}px)`,
   useLayoutEffect(() => {
     const el = ref.current!, box = el.closest<HTMLElement>('[data-datatable-hscroll]'), { ScrollTimeline } = window as Window & { ScrollTimeline?: Timeline }
     if (!box || !cycle) return
-    let run: Animation | undefined, over = false, moving = false
+    let run: Animation | undefined, over = false, moving = false, held = false, timer: ReturnType<typeof setTimeout> | undefined
     const write = () => { el.style.translate = `0 ${-(box.scrollTop % cycle)}px` }
     const stop = () => { run?.cancel(); run = undefined }
     const play = () => {
@@ -96,20 +96,28 @@ export function SkeletonFilm({ cycle, total, height = `calc(100% + ${cycle}px)`,
       stop()
       if (ScrollTimeline && max > 0) run = el.animate({ translate: ['0 0', `0 ${-cycle}px`] }, { timeline: new ScrollTimeline({ source: box, axis: 'y' }), fill: 'both', iterations: max / cycle })
     }
+    const rest = () => { moving = false; if (!over && !held) stop() }
     const off = new AbortController(), on = { passive: true, signal: off.signal }
     write()
-    box.addEventListener('scroll', () => { moving = true; write(); if (!run) play() }, on)
-    box.addEventListener('scrollend', () => { moving = false; if (!over) stop() }, on)
-    box.addEventListener('touchstart', () => run || play(), on)
+    box.addEventListener('scroll', () => {
+      moving = true
+      write()
+      if (!run) play()
+      // Safari 26.0、26.1 有捲動時間軸、沒有 scrollend(26.2 起才有;https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollend_event ):
+      // 150 毫秒沒有再捲就當停了,同表格自己判停的時間(data-table.tsx `SCROLL_END_MS`)
+      if (!('onscrollend' in window)) { clearTimeout(timer); timer = setTimeout(rest, 150) }
+    }, on)
+    box.addEventListener('scrollend', rest, on)
+    box.addEventListener('touchstart', () => { held = true; if (!run) play() }, on)
     // 點一下、沒有捲:不會有 scrollend,手指離開就拿掉。放開後還在滑的由捲動事件掛著,停下來再拿
-    for (const end of ['touchend', 'touchcancel'] as const) box.addEventListener(end, (e) => e.touches.length || moving || over || stop(), on)
+    for (const end of ['touchend', 'touchcancel'] as const) box.addEventListener(end, (e) => { held = e.touches.length > 0; if (!moving) rest() }, on)
     box.addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch' && !e.buttons) { over = true; if (!run) play() } }, on)
     box.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { over = false; stop() } }, on)
     // 捲得動多遠變了,掛著的那一段要照新的重掛
     again.current = () => { if (run) play() }
     const ro = new ResizeObserver(again.current)
     ro.observe(box)
-    return () => { off.abort(); ro.disconnect(); stop() }
+    return () => { off.abort(); ro.disconnect(); clearTimeout(timer); stop() }
   }, [cycle])
   useLayoutEffect(() => again.current?.(), [total])
   return <div ref={ref} className="absolute inset-0" style={{ height, willChange: cycle ? 'transform' : undefined }}>{children}</div>
