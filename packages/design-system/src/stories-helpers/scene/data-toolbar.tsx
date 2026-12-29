@@ -119,18 +119,17 @@ function PanelButton({ itemProps: { ref, ...itemProps }, icon, label, active, op
     return () => collapse.disconnect()
   }, [open])
   const setButton = React.useCallback((el: HTMLButtonElement | null) => { buttonRef.current = el; ref(el) }, [ref])
-  const panel = <PopoverContent align="end" width={width} className="p-0">{children}</PopoverContent>
   return (
     <>
       <Popover open={at === 'button'} onOpenChange={onOpenChange}>
         <PopoverTrigger asChild>
           <Button {...itemProps} ref={setButton} variant="text" size="sm" iconOnly startIcon={icon} aria-label={label} pressed={active} />
         </PopoverTrigger>
-        {panel}
+        <PopoverContent align="end" width={width} className="p-0">{children}</PopoverContent>
       </Popover>
       <Popover open={at === 'more'} onOpenChange={onOpenChange}>
         <PopoverAnchor virtualRef={moreRef as React.RefObject<HTMLElement>} />
-        {panel}
+        <PopoverContent align="end" width={width} className="p-0">{children}</PopoverContent>
       </Popover>
     </>
   )
