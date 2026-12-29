@@ -2163,12 +2163,15 @@ const OPEN_ROWS = [
         if (load) { await page.evaluate((from) => window.__show(from), turn ? one : 'plain-open'); await d.settle(300) }
         await page.mouse.move(1, 1); await page.evaluate((scene) => window.__show(scene), turn ? show + '-turn' : one); await d.settle()
         if (!load) { await page.locator('[data-open="下層"]').click(); await page.locator('[data-layer="編輯任務"]').waitFor({ timeout: WAIT_CAP_MS }); await d.settle(); await page.locator('[data-open="上層"]').click() }
-        await up.waitFor({ timeout: WAIT_CAP_MS }); await d.settle(300)
+        // 按了沒打開 = 這一列紅,不是量不到
+        const opened = await up.waitFor({ timeout: WAIT_CAP_MS }).then(() => true, (error) => { if (error.name !== 'TimeoutError') throw error; return false }); await d.settle(300); return opened
       }
-      await open(`${show}-plain`)
+      const never = (way) => [false, [...got.map(([one, bad]) => `${one}:${bad.join('、') || '對'}`), `${way}:打開上面那個,等了 ${WAIT_CAP_MS / 1000} 秒沒有出現`].join(';')]
+      if (!await open(`${show}-plain`)) return never('沒傳的')
       const plain = `${await topMost(page, '選範本')}、${await state()}`; got.push(['沒傳的', plain === '在最上面、剩 2 層、助理不能用' ? [] : [`${plain}(要在最上面、剩 2 層、助理不能用)`]])
       for (const way of ways) {
-        await open(show, way.startsWith('換頁')); const bad = [], under = way === '底下先關'
+        if (!await open(show, way.startsWith('換頁'))) return never(way)
+        const bad = [], under = way === '底下先關'
         const now = `${await topMost(page, '選範本')}、${await state()}`; if (now !== '在最上面、剩 2 層、助理能用') { got.push([way, [`${now}(要在最上面、剩 2 層、助理能用)`]]); continue }
         // AI 助理佔左半邊:下面那個一半壓在它上面。只看畫面上的顏色,不管是誰把它弄暗的
         await page.evaluate(() => { document.querySelector('[data-ink="助理"]').parentElement.style.cssText += ';position:fixed;inset:0 50% 0 0;background:#fff' }); await page.mouse.move(1, 1); await d.settle()
@@ -2439,7 +2442,9 @@ const OPEN_ROWS = [
       const left = await page.evaluate(() => window.__openCount())
       await page.evaluate(() => window.__show('keep-swap-inline')); await d.settle(300)
       await page.locator('[data-open="確認"]').click(); await d.settle()
-      const field = await page.locator('[data-open="欄位"]').boundingBox(); await page.mouse.click(field.x + field.width / 2, field.y + field.height / 2)
+      const field = await page.locator('[data-open="欄位"]').boundingBox({ timeout: WAIT_CAP_MS }).catch((error) => { if (error.name !== 'TimeoutError') throw error; return null })
+      if (!field) return [false, `按入口鈕後剩 ${left} 層(要 1);按「轉給別的部門」,等了 ${WAIT_CAP_MS / 1000} 秒確認框沒有出現`]
+      await page.mouse.click(field.x + field.width / 2, field.y + field.height / 2)
       await page.locator('[role="option"]').first().waitFor({ timeout: WAIT_CAP_MS }).catch(() => {}); await d.settle() // 確認框被停用時下拉打不開 = 這一列紅
       await page.evaluate(() => window.__swap()); await d.settle()
       const [list, upper] = await page.evaluate(() => ['[role="option"]', '[data-upper]'].map((sel) => { const el = document.querySelector(sel); return !el ? '沒打開' : el.closest('[inert]') ? '停用了' : '還能用' }))
@@ -2663,7 +2668,7 @@ const OPEN_MUTANTS = [
   // 晚一次提交 → 所有「同一下打開兩層」的都反過來:一起再打開的、確認框掛在外框上的
   { id: 'ask-under-late', group: 'mask', what: '並存的那一個晚一次提交才開:同一下打開、並排寫在後面的確認框先掛上,反而被它蓋住', file: 'components/Dialog/dialog.tsx', red: ['O-ask-open', 'O-reopen-on-top', 'O-ask-frame'],
     apply: (src) => replaceOnce(replaceOnce(src, /  const seen = useCoexistOpen\(open, persistentElements\)/, '  const [late, setLate] = React.useState(false); React.useLayoutEffect(() => setLate(open), [open])\n$&'), /open=\{open\} onOpenChange=\{setOpen\}/, 'open={open && (late || !persistentElements)} onOpenChange={setOpen}') },
-  { id: 'area-gives-back', group: 'mask', what: '並存區域不見就把開關交還給 Radix:它手上是舊的那一份,觸發鈕第一下打不開、關掉後自己跳出來', file: 'components/Dialog/dialog.tsx', red: ['O-area-flips', 'O-plain-open'],
+  { id: 'area-gives-back', group: 'mask', what: '並存區域不見就把開關交還給 Radix:它手上是舊的那一份,觸發鈕第一下打不開、關掉後自己跳出來', file: 'components/Dialog/dialog.tsx', red: ['O-area-flips', 'O-plain-open', 'O-stack-nested', 'O-keep-swap'],
     apply: (src) => replaceOnce(src, /open=\{open\} onOpenChange=\{setOpen\}/, 'open={persistentElements || seen.keep ? open : openProp} defaultOpen={defaultOpen} onOpenChange={setOpen}') },
   { id: 'parts-apart', group: 'mask', what: '遮罩、本體各自掛上各自拿掉(Radix 原樣):收到一半又打開,遮罩接在容器最後、蓋住自己的本體', file: 'lib/overlay-portal.tsx', red: ['O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-nested', 'O-stack-load', 'O-stack-three', 'O-reopen-on-top'],
     // 只把遮罩另外送進同一個殼。連它也包一個 Layer 的話,遮罩會變成名單上的另一層,壞的是「誰在上面」;O-over-own 以前就是這樣才紅,它量的「有自己的遮罩」由 over-own-maskless 弄壞。

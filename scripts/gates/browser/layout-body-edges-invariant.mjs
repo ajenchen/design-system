@@ -2637,7 +2637,7 @@ async function selftestBrowser(browser, server, ex) {
       const now = pickCo(await measureStory(page, server.origin, server.notFound, COEXIST_STORY, density, { exSel, triggers: false, explore: false }))
       const nowRed = now.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
       const hostOnly = pickCo(await measureStory(page, server.origin, server.notFound, COEXIST_STORY, density, {
-        exSel, triggers: false, explore: false, beforeMeasure: (p) => p.evaluate(() => document.querySelectorAll('[data-app-shell-coexistence] > [data-coexistence-mask]').forEach((el) => el.remove())),
+        exSel, triggers: false, explore: false, beforeMeasure: (p) => p.evaluate(() => { const own = document.querySelectorAll('[data-app-shell-coexistence] > [data-overlay-host] > [data-coexistence-mask]'); if (!own.length) throw new Error('σ:找不到跟對話框同一層的那段遮罩,拿不掉'); own.forEach((el) => el.remove()) }),
       }))
       const hRed = hostOnly.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
       if (!(hostOnly.length === 1 && hostOnly[0].modal === true && !hRed.length)) problems.push(`σ @${density}:只剩宿主那段遮罩(不是對話框的兄弟節點)應仍認得出擋住頁面、DialogBody 量成 fill、綠;實得 ${JSON.stringify(hostOnly.map((r) => ({ modal: r.modal })))} ${JSON.stringify(hRed)}`)
