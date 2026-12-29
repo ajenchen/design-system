@@ -1826,6 +1826,7 @@ const Again = ({ kind, two }: any) => { const [open, set] = React.useState<any>(
     return <>{two && box('底下', keep)}{kind === '側板' ? <Sheet {...of('上面')}><SheetContent data-layer="上面"><SheetHeader><SheetTitle>編輯任務</SheetTitle></SheetHeader><SheetBody>{field}</SheetBody></SheetContent></Sheet> : kind.endsWith('檢視器') ? <FileViewer {...of('上面')} files={NOTE} persistentElements={area} data-layer="上面" /> : box('上面', area)}</> }}</Aside> }
 const BOTH = ['對話框>對話框', '對話框>檢視器', '檢視器>檢視器']
 // 兩個並存的一個疊一個,開關都由程式給:__both(開不開, 哪幾個);__told = 哪一個自己叫了要關
+w.__react = parseInt(React.version)
 const Both = ({ kinds }: any) => { const [open, set] = React.useState<any>({}); w.__both = (on: boolean, ...which: string[]) => set((o: any) => ({ ...o, ...Object.fromEntries(which.map((k) => [k, on])) }))
   React.useState(() => { w.__told = [] })
   return <Aside>{(keep: any) => kinds.map((kind: string, i: number) => { const layer = ['下面', '上面'][i], root = { open: !!open[layer], onOpenChange: (on: boolean) => { if (!on) w.__told.push(layer); w.__both(on, layer) }, persistentElements: keep }
@@ -2347,7 +2348,9 @@ const OPEN_ROWS = [
         const ink = async () => { if (pair !== '對話框>對話框') return ''; if (!await page.locator('[data-ink="下面"]').count()) return ';下面的顏色 不在了'; const { x, y } = await page.locator('[data-ink="下面"]').evaluate((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x + 4), y: Math.round(r.y + r.height / 2) } }), shot = PNG.sync.read(await page.screenshot({ caret: 'hide' })); return ';下面的顏色 ' + [...shot.data.subarray((y * shot.width + x) * 4, (y * shot.width + x) * 4 + 3)] }
         const before = await ink()
         // turn = 兩個怎麼掛上,兩種各有弄壞只在那一種看得出來:React 的排程器一輪不到 5 毫秒就接著把上面那個也掛完(scheduler `frameInterval`),快的機器多半一口氣、慢的多半分兩口氣。
-        // 照時間等不一定碰得到,所以由這裡撥它看的時鐘:凍住 = 一口氣掛完;每要一格就往前撥 = 下面掛上後讓出來,而且下一格比上面那個還早到(要不要等它掛上只有這時候看得出來)。真的照那一種掛了才算量過
+        // 照時間等不一定碰得到,所以由這裡撥它看的時鐘:凍住 = 一口氣掛完;每要一格就往前撥 = 下面掛上後讓出來,而且下一格比上面那個還早到(要不要等它掛上只有這時候看得出來)。真的照那一種掛了才算量過。
+        // React 19 把一般更新併進同步那一批、中間不讓出:同一次更新一定一口氣掛完(19.3.1 量 36 次、startTransition 18 次,沒有一次分開),撥時鐘沒用。
+        // 所以 19 起改由這裡分兩次開:下面掛上、過了一格,才開上面。18 不能也這樣開:那就只是疊上去,both-late-body、both-kept-as-body 都不會紅
         const met = await page.evaluate(([ms, turn, cap]) => new Promise((done) => {
           window.__both(false, '下面', '上面')
           setTimeout(() => {
@@ -2356,7 +2359,8 @@ const OPEN_ROWS = [
             const on = (layer) => !!document.querySelector(`[data-layer="${layer}"][data-state="open"]`)
             // 一口氣掛完的,兩個在同一批。看掛上過沒有、不看開著沒有:弄壞的可能一掛上就自己關掉
             const came = new Set(), holds = (node, layer) => node instanceof Element && (node.matches(`[data-layer="${layer}"]`) || !!node.querySelector(`[data-layer="${layer}"]`))
-            let ahead = 0, met
+            const apart = turn === '分兩口氣' && window.__react >= 19
+            let ahead = 0, met, asked = !apart
             const watch = new MutationObserver((rows) => {
               const now = ['下面', '上面'].filter((layer) => rows.some(({ addedNodes }) => [...addedNodes].some((node) => holds(node, layer))))
               if (turn === '一口氣') met ||= now.length === 2
@@ -2366,10 +2370,10 @@ const OPEN_ROWS = [
             if (turn === '一口氣') performance.now = () => start
             else {
               performance.now = () => clock() + ahead
-              window.requestAnimationFrame = (run) => { const one = {}, under = on('下面'); due.add(one); ahead += 10; queueMicrotask(() => { if (due.delete(one)) { met ||= under && !on('上面'); run(performance.now()) } }); return one }
+              window.requestAnimationFrame = (run) => { const one = {}, under = on('下面'); due.add(one); ahead += 10; queueMicrotask(() => { if (due.delete(one)) { const between = under && !on('上面'); met ||= between; run(performance.now()); if (between && !asked) { asked = true; window.__both(true, '上面') } } }); return one }
               window.cancelAnimationFrame = (one) => { if (!due.delete(one)) drop.call(window, one) }
             }
-            window.__both(true, '下面', '上面')
+            window.__both(true, '下面', ...apart ? [] : ['上面'])
             const look = () => { if (came.size < 2 && clock() < start + cap) { setTimeout(look, 10); return } watch.disconnect(); Object.assign(window, { requestAnimationFrame: ask, cancelAnimationFrame: drop }); delete performance.now; done(!!met) }
             setTimeout(look, 10)
           }, ms)
