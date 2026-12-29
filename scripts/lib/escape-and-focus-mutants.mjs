@@ -1516,7 +1516,7 @@ export const MUTANTS = [
     what: '唯讀的單選沒有值時改畫另一個外框:聚焦中值由空變有(或反過來),外框重掛、焦點掉到 body',
     file: 'components/Select/select.tsx',
     expectRed: ['F-locked-value-swap'],
-    apply: (src) => replaceOnce(src, /<div ref=\{rendered\.frame\} /, "<div key={value ? 'value' : 'empty'} ref={rendered.frame} "),
+    apply: (src) => replaceOnce(src, /<div ref=\{fieldRef\} /, "<div key={value ? 'value' : 'empty'} ref={fieldRef} "),
   },
   {
     id: 'held-stop-dropped',
@@ -3764,7 +3764,7 @@ export const MUTANTS = [
     what: 'DatePicker 唯讀 / 停用不接 ref(2026-12-23 前)',
     file: 'components/DatePicker/date-picker.tsx',
     expectRed: ['S-date-ref-modes'],
-    apply: (src) => replaceOnce(src, /          ref=\{ref\}\n(          className=\{cn\(fieldWrapperStyles\(\{ mode: resolvedMode[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*ariaLabel: accessibleName)/, '$1'),
+    apply: (src) => replaceOnce(src, /ref=\{readonlyFrameRef\}(\n          className=\{cn\(fieldWrapperStyles\(\{ mode: resolvedMode[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*ariaLabel: accessibleName)/, 'ref={fieldTriggerRef}$1'),
   },
   {
     id: 'covered-copy-not-told',
