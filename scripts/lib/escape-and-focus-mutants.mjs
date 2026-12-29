@@ -1509,7 +1509,7 @@ export const MUTANTS = [
     what: '標籤版的單選沒有值時自己畫一格不截斷的字:停用的提示字折行、跑出框外,滑過也沒有全文(修前)',
     file: 'components/Select/select.tsx',
     expectRed: ['T-hint-inside', 'T-hint-full'],
-    apply: (src) => replaceOnce(src, / : 'truncate', value \?/, " : '', value ?"),
+    apply: (src) => replaceOnce(src, / : 'truncate', value \?/, " : value && 'truncate', value ?"),
   },
   {
     id: 'locked-empty-other-frame',
