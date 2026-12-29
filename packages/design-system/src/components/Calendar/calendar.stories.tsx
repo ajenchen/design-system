@@ -1447,15 +1447,16 @@ export const ViewsComingSoon: Story = {
   ),
 }
 
-// 工單(客服 / 維運排程):事件方塊自己畫 —— 優先度 + 工單編號 + 標題,一列、鋪滿外層
+// 工單(客服 / 維運排程):事件方塊自己畫 —— 優先度 + 工單編號 + 標題,一列、鋪滿外層。
+// 編號寫在事件標題的開頭:按鈕的讀屏名稱是「標題、日期」,方塊上看得到編號,名稱裡就要有(calendar.spec.md「自訂方塊多畫的識別字」)
 const TICKET_PRIORITY_COLOR = { P1: 'red', P2: 'orange', P3: 'blue' } as const
 type TicketMeta = { key: string; priority: keyof typeof TICKET_PRIORITY_COLOR }
 const ticketEvents: CalendarEvent[] = [
-  { id: 'tk1', title: '資料庫遷移', start: `${thisMonth}-07`, end: `${thisMonth}-08`, allDay: true, color: 'neutral', metadata: { key: 'OPS-142', priority: 'P1' } satisfies TicketMeta },
-  { id: 'tk2', title: '憑證到期更換', start: `${thisMonth}-10`, end: `${thisMonth}-11`, allDay: true, color: 'neutral', metadata: { key: 'OPS-151', priority: 'P2' } satisfies TicketMeta },
-  { id: 'tk3', title: '客戶退款爭議', start: `${thisMonth}-15`, end: `${thisMonth}-16`, allDay: true, color: 'neutral', metadata: { key: 'SUP-388', priority: 'P1' } satisfies TicketMeta },
-  { id: 'tk4', title: '說明中心文章校對', start: `${thisMonth}-15`, end: `${thisMonth}-16`, allDay: true, color: 'neutral', metadata: { key: 'SUP-391', priority: 'P3' } satisfies TicketMeta },
-  { id: 'tk5', title: '備份還原演練', start: `${thisMonth}-22`, end: `${thisMonth}-23`, allDay: true, color: 'neutral', metadata: { key: 'OPS-160', priority: 'P2' } satisfies TicketMeta },
+  { id: 'tk1', title: 'OPS-142 資料庫遷移', start: `${thisMonth}-07`, end: `${thisMonth}-08`, allDay: true, color: 'neutral', metadata: { key: 'OPS-142', priority: 'P1' } satisfies TicketMeta },
+  { id: 'tk2', title: 'OPS-151 憑證到期更換', start: `${thisMonth}-10`, end: `${thisMonth}-11`, allDay: true, color: 'neutral', metadata: { key: 'OPS-151', priority: 'P2' } satisfies TicketMeta },
+  { id: 'tk3', title: 'SUP-388 客戶退款爭議', start: `${thisMonth}-15`, end: `${thisMonth}-16`, allDay: true, color: 'neutral', metadata: { key: 'SUP-388', priority: 'P1' } satisfies TicketMeta },
+  { id: 'tk4', title: 'SUP-391 說明中心文章校對', start: `${thisMonth}-15`, end: `${thisMonth}-16`, allDay: true, color: 'neutral', metadata: { key: 'SUP-391', priority: 'P3' } satisfies TicketMeta },
+  { id: 'tk5', title: 'OPS-160 備份還原演練', start: `${thisMonth}-22`, end: `${thisMonth}-23`, allDay: true, color: 'neutral', metadata: { key: 'OPS-160', priority: 'P2' } satisfies TicketMeta },
 ]
 
 /**
@@ -1467,6 +1468,8 @@ const ticketEvents: CalendarEvent[] = [
 function TicketTile({ event }: { event: CalendarEvent }) {
   // 剛新增的工單還沒有編號與優先度 → 只寫標題
   const ticket = event.metadata as TicketMeta | undefined
+  // 標題開頭的編號拆出來換次要字色;標題被改成沒有編號時照標題原樣寫,方塊與名稱永遠是同一句
+  const key = ticket && event.title.startsWith(`${ticket.key} `) ? ticket.key : null
   const { ref: textRef, isTruncated } = useTruncated<HTMLSpanElement>()
   return (
     // 放不下時,滑過整個方塊就出編號加完整標題(同內建事件方塊)
@@ -1476,10 +1479,10 @@ function TicketTile({ event }: { event: CalendarEvent }) {
         <span className="flex h-full w-full min-w-0 items-center gap-1 rounded-[inherit] px-1 text-body hover:bg-neutral-hover">
           {/* 優先度不縮;工單編號與標題是同一行文字,一起截斷、省略號在行尾(同內建事件方塊的時間與標題) */}
           {ticket && <span className="shrink-0"><Tag size="sm" color={TICKET_PRIORITY_COLOR[ticket.priority]}>{ticket.priority}</Tag></span>}
-          <span ref={textRef} className="min-w-0 truncate text-foreground">{ticket && <><span className="text-fg-secondary tabular-nums">{ticket.key}</span> </>}{event.title}</span>
+          <span ref={textRef} className="min-w-0 truncate text-foreground">{key && <span className="text-fg-secondary tabular-nums">{key}</span>}{key ? event.title.slice(key.length) : event.title}</span>
         </span>
       </TooltipTrigger>
-      <TooltipContent>{ticket && `${ticket.key} `}{event.title}</TooltipContent>
+      <TooltipContent>{event.title}</TooltipContent>
     </Tooltip>
   )
 }
@@ -1506,7 +1509,7 @@ export const TicketTiles: Story = {
         locale={LOCALE}
         noun="工單"
         renderEventTile={(event) => <TicketTile event={event} />}
-        // 方塊的讀屏名稱只有標題與日期,編號在詳情裡看得到、讀得到;系統給的編號不能改
+        // 系統給的編號不能改;標題裡的編號跟著標題走
         renderExtra={(event) => (
           <Field>
             <FieldLabel>工單編號</FieldLabel>
