@@ -118,6 +118,7 @@ user 2026-12-23 原話(逐字):「不是說過不要管手機了嗎？我們的�
 ## shadcn 元件規範
 
 **結構**:公開元件 `{name}.{tsx,spec.md,stories.tsx,anatomy.stories.tsx,principles.stories.tsx}`;內部元件的範例只要一份參考(`packages/design-system/src/story-governance/category-matrix.json` 的 `internal`)。tsx 用 forwardRef + cva + VariantProps + cn() + `{Component, componentVariants}` export。Import:DS 內部直接指到檔 `@/design-system/components/{Name}/{name}`;使用端只用套件公開匯出(根入口或 subpath,見「Public component vs Internal primitive」)。`npx shadcn add` 後**立刻 grep 移除 shadcn compat alias**。
+`asChild` 只在傳進來的元素會變成那個元件本身時才收(例:Button、DropdownMenuItem)。DS 在裡面固定包了一層的(例:PopoverContent、DialogTitle),傳了只會改到那層包裝,從型別拿掉;TooltipContent 例外,照收。
 
 **cva 適用**:className-only 差異 → cva;style 物件 → object map + `style={{}}`;不同 JSX 樹 → conditional rendering。例子 → `packages/design-system/ds-canonical/references/cva-patterns.md`。
 
