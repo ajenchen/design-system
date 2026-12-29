@@ -11,7 +11,7 @@
  * 另一個代價:開、關各讓整頁每個元素重算一次樣式(背景 2000 列約 120ms / 次)。
  *
  * ── 做法(兩件,缺一不可)────────────────────────────────────────────
- * 1. 遮罩帶 `data-modal-mask`(`modalMaskProps`);`styles/base.css` 在遮罩直接掛在 `body` 底下時把 `body` 固定成 `pointer-events: auto`
+ * 1. 遮罩帶 `data-modal-mask`(`modalMaskProps`);`styles/base.css` 在遮罩(連同自己的殼)掛在 `body` 底下時把 `body` 固定成 `pointer-events: auto`
  *   —— 擋外部指標的改由遮罩本身(它蓋滿視窗、自己吃指標),畫在遮罩上面的照常可點、可滑過。
  *   遮罩傳到別的容器(`portalContainer` 舞台)時不套:遮罩只蓋舞台,舞台外既不在遮罩上也不在遮罩下,照舊整頁點不到。
  * 2. 按在畫在遮罩上面的東西不算「點外面」(`withModalMaskOutsidePress` 接 `onPointerDownOutside`):Radix 把元件樹外的每一下按壓都當成

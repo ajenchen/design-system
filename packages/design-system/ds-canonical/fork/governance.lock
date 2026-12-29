@@ -1199,7 +1199,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/5a0d134a2645114c8caac20458070b00a7f0fd55b3e8805b7325cb4cf52fa15e.blob",
-      "sha256": "583beac441f2f2bc88630da73a00d38bfb4da0b1c1e11152b1e9a87030837418",
+      "sha256": "932f8fddd4a7ee824496857b2b81da9a5d757694ba8da609cd63ecc3cdf74ebe",
       "source": "scripts/lib/storybook-render-health.mjs",
       "classification": null,
       "destination": "scripts/lib/storybook-render-health.mjs"

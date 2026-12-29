@@ -2648,7 +2648,7 @@ const SOURCE_ROWS = [
           for (const el of kept) {
             const r = el.getBoundingClientRect(), inner = [el, ...el.querySelectorAll('*')]
             if (inner.some((n) => n.checkVisibility({ visibilityProperty: true }))) out.push('讀得到')
-            if (document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2).some((n) => n.closest('body > [data-state="closed"], [data-radix-popper-content-wrapper]'))) out.push('點得到') // 含遮罩
+            if (document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2).some((n) => n.closest('body > [data-overlay-host] > [data-state="closed"], [data-radix-popper-content-wrapper]'))) out.push('點得到') // 含遮罩
             for (const n of inner) { n.focus?.(); if (el.contains(document.activeElement)) { out.push('拿得到焦點'); break } }
           }
           return [kept.length, out.join('、')]
@@ -3684,6 +3684,7 @@ const SOURCE_MUTANTS = [
   { id: 'closed-viewer-asks-twice', group: 'close-each', what: '不是 modal 的檢視器當場還過焦點,內容拿掉後又問一次', file: 'components/FileViewer/file-viewer.tsx', red: ['M-close-asks-once'],
     apply: (src) => replaceOnce(src, /onCloseAutoFocus=\{exitFocus\.onCloseAutoFocus\}/, 'onCloseAutoFocus={handleCloseAutoFocus}') },
   { id: 'closed-hold-seen', group: 'close-each', what: '減少動態時多留的那一格看得見', css: '@keyframes overlay-hold { from, to { opacity: 1 } }', red: ['M-close-still-hidden'] },
+  { id: 'closed-mask-in-the-way', group: 'close-each', what: '那一格裡,對話框的遮罩還擋著點擊', css: '[data-modal-mask][data-state="closed"] { visibility: visible !important; pointer-events: auto !important }', red: ['M-close-still-hidden'] },
   { id: 'closed-hold-in-the-way', group: 'close-each', what: '那一格裡,錨定浮層外面那一層還擋著點擊', css: '[data-radix-popper-content-wrapper] { pointer-events: auto !important }', red: ['M-close-still-hidden'] },
   { id: 'closed-keeps-esc-layers', group: 'close-each', what: '按 Esc 那一刻開著的浮層直接拿著節點(修前):下一次按 Esc 之前關掉的,連同開它的整張表收不回來', file: 'lib/overlay-escape.ts', red: ['M-close-frees-each'],
     apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /let openAtPress = new WeakSet<Element>\(\)/, 'let openAtPress: Element[] = []'), /openAtPress\.has\(layer\)/, 'openAtPress.includes(layer)'), /openAtPress = new WeakSet\(openNow\(doc\)\)/, 'openAtPress = openNow(doc)') },

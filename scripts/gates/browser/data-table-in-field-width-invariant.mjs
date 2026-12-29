@@ -195,10 +195,10 @@ async function measureDialog(page, origin, { control }) {
   if (control) await assertControlInjected(page, DIALOG_STORY)
   await page.mouse.move(0, 0)
   await page.locator('#storybook-root button[aria-haspopup="dialog"]').first().click()
-  await page.waitForSelector('body > [role="dialog"] [aria-label="依專案設定"] [role="columnheader"]', { timeout: 10_000 })
+  await page.waitForSelector('body > [data-overlay-host] > [role="dialog"] [aria-label="依專案設定"] [role="columnheader"]', { timeout: 10_000 })
   const s = await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
   if (!s.ok) throw new StoryRenderInstrumentError('打開「個人設定」之後欄寬重算等不到靜止')
-  return page.evaluate(readTable, { scope: 'body > [role="dialog"]', label: '依專案設定' })
+  return page.evaluate(readTable, { scope: 'body > [data-overlay-host] > [role="dialog"]', label: '依專案設定' })
 }
 
 async function measure() {

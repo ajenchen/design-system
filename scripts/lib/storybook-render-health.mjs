@@ -5,6 +5,7 @@ const DEFAULT_PORTAL_SELECTORS = [
   'body > [data-radix-portal]',
   'body > [data-sonner-toaster]',
   'body > [role="dialog"]',
+  'body > [data-overlay-host] > [role="dialog"]',
   'body > [role="menu"]',
   'body > [role="listbox"]',
 ]

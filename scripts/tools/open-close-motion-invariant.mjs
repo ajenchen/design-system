@@ -99,7 +99,7 @@ requireFreshStorybookBuild(BUILD, [
 // ── 成員:每一個宣告開合動畫的元件(全 DS grep `animate-in|animate-out|animate-collapsible|animate-accordion` 不截斷,
 //    依 tokens/motion/motion.spec.md「開合動畫」消費者表)。target = 播動畫的那個元素(遮罩與本體分開算)。
 //    open / close 只用真實操作(點擊、Esc、方向鍵、聚焦),不呼叫元件內部 API。
-const PORTALED = 'body > [data-state]'                                   // Dialog / Sheet / FileViewer 的遮罩與本體(Radix Portal 直接掛在 body)
+const PORTALED = 'body > [data-overlay-host] > [data-state]'               // Dialog / Sheet / FileViewer 的遮罩與本體(掛在 body 的殼裡,lib/overlay-portal.tsx)
 const POPPER = '[data-radix-popper-content-wrapper] > [data-state]'       // Tooltip / Popover / HoverCard / DropdownMenu(含子選單)
 // 把這一次要點的觸發點裡的箭頭標起來(量具只量被標的那一顆;先清掉上一顆)
 async function tagChevron(page, trigger) {
@@ -344,8 +344,8 @@ const INSTRUMENT = () => {
     requestAnimationFrame(tick)
   }
   requestAnimationFrame(tick)
-  // W:開著的對話框換寬 —— 對話框本體(Radix Portal 直接掛在 body 的 role=dialog)上的寬度過渡、進場第一格的寬、每一格的寬與水平中心
-  const RESIZE_TARGET = 'body > [role="dialog"]'
+  // W:開著的對話框換寬 —— 對話框本體(body 底下的殼裡那個 role=dialog)上的寬度過渡、進場第一格的寬、每一格的寬與水平中心
+  const RESIZE_TARGET = 'body > [data-overlay-host] > [role="dialog"]'
   const resize = { armed: false, runs: [], enterWidths: [], samples: [] }
   const resizeTarget = () => document.querySelector(RESIZE_TARGET)
   orig.call(window, 'transitionrun', (e) => {
@@ -440,12 +440,12 @@ const BREAK_RESIZE = ({ story }) => {
     const style = document.createElement('style')
     style.id = '__selftest_resize'
     style.textContent = `@media (prefers-reduced-motion: no-preference){
-  body > [role="dialog"]{transition-timing-function:linear !important;margin-left:50% !important;margin-right:0 !important}
+  body > [data-overlay-host] > [role="dialog"]{transition-timing-function:linear !important;margin-left:50% !important;margin-right:0 !important}
 }
 @media (prefers-reduced-motion: reduce){
-  body > [role="dialog"]{transition:max-width .25s linear !important}
+  body > [data-overlay-host] > [role="dialog"]{transition:max-width .25s linear !important}
 }
-@starting-style{ body > [role="dialog"]{max-width:0 !important} }`
+@starting-style{ body > [data-overlay-host] > [role="dialog"]{max-width:0 !important} }`
     host.appendChild(style)
   }
   new MutationObserver(install).observe(document, { childList: true, subtree: true })
@@ -642,7 +642,7 @@ const RESIZE = {
   key: 'Dialog 開著換寬', story: 'design-system-components-dialog-展示--with-tabs-in-header',
   open: (p) => p.locator('#storybook-root button[aria-haspopup="dialog"]').first().click(),
   // 標題列的分頁 —— 認「對話框裡、文字是一般 / 成員的那一個」
-  to: (label) => (p) => p.locator('body > [role="dialog"] [role="tab"]').filter({ hasText: new RegExp(`^${label}$`) }).first().click(),
+  to: (label) => (p) => p.locator('body > [data-overlay-host] > [role="dialog"] [role="tab"]').filter({ hasText: new RegExp(`^${label}$`) }).first().click(),
 }
 async function runResize(mode) {
   const tag = `[${RESIZE.key}]`
@@ -654,7 +654,7 @@ async function runResize(mode) {
     await page.evaluate(() => { window.__handoffDelay = 0; window.__resizeArm() })
     await RESIZE.open(page)
     const present = await page.waitForFunction(() => !!window.__resizeReport().now, null, { timeout: 8_000, polling: 'raf' }).then(() => true, () => false)
-    if (!present) return instrument.push(`${tag} W0 打開之後 8 秒內找不到對話框本體(body > [role=dialog])`)
+    if (!present) return instrument.push(`${tag} W0 打開之後 8 秒內找不到對話框本體(body > [data-overlay-host] > [role=dialog])`)
     if (!(await waitQuiet(page))) return instrument.push(`${tag} W0 打開之後 8 秒內動畫沒停`)
     const opened = await page.evaluate(() => window.__resizeReport())
     if (mode === 'R' && !opened.reduce) return instrument.push(`${tag} W0 matchMedia(prefers-reduced-motion: reduce) 不成立 —— 模擬沒生效`)
