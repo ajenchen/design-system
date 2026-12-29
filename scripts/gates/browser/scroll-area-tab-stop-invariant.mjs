@@ -110,7 +110,8 @@ export function judge(cases) {
       const scrolls = v.dy > SLACK || v.dx > SLACK
       if (v.tabindex === '0' && !scrolls) bad.push(`${c.name}:第 ${i + 1} 個捲動區放得下(縱 ${v.dy}px / 橫 ${v.dx}px)卻是 Tab 停點`)
       if (c.bothWays && scrolls && v.tabindex !== '0') bad.push(`${c.name}:第 ${i + 1} 個捲動區放不下(縱 ${v.dy}px / 橫 ${v.dx}px)卻不是 Tab 停點,鍵盤捲不到`)
-      if (c.mustFit && scrolls) bad.push(`${c.name}:第 ${i + 1} 個捲動區應放得下,量到縱 ${v.dy}px / 橫 ${v.dx}px(視窗寬不對,這一格沒量到「放得下」那一面)`)
+      // axis x + mustFit:只判左右(行事曆的時間格本來就要上下捲)
+      if (c.mustFit && (c.axis === 'x' ? v.dx > SLACK : scrolls)) bad.push(`${c.name}:第 ${i + 1} 個捲動區應放得下,量到縱 ${v.dy}px / 橫 ${v.dx}px(視窗寬不對,這一格沒量到「放得下」那一面)`)
       if (v.label && !v.role) bad.push(`${c.name}:第 ${i + 1} 個捲動區有名稱「${v.label}」卻沒有角色`)
       if (v.rootLabel) bad.push(`${c.name}:名稱「${v.rootLabel}」落在沒有角色的根層,鍵盤停的是 Viewport、念不到`)
       if (v.role === 'region' && !scrolls) bad.push(`${c.name}:第 ${i + 1} 個捲動區放得下卻標成具名區域`)
@@ -169,6 +170,8 @@ const SELFTEST_TABLE = [
   ['正確:窄視窗只有捲動區自己捲', [{ name: '說明表格(500)', mustScroll: true, axis: 'x', narrow: true, pageDx: 0, squeezed: [], viewports: [{ tabindex: '0', dy: 0, dx: 400 }] }], true],
   ['窄視窗:跟著窄的示範把整頁撐寬(BL-1274 修前)', [{ name: '分頁「預設」(500)', mustScroll: false, narrow: true, shrinks: true, pageDx: 226, squeezed: [], viewports: [] }], false],
   ['正確:跟著窄的示範沒有捲動區、整頁沒被撐寬', [{ name: '分頁「預設」(500)', mustScroll: false, narrow: true, shrinks: true, pageDx: 0, squeezed: [], viewports: [] }], true],
+  ['桌機窄視窗:工具列還能收,整塊卻先左右捲(範例最小寬太大)', [{ name: '行事曆(500)', mustScroll: false, axis: 'x', mustFit: true, viewports: [{ tabindex: '0', dy: 0, dx: 12 }, { tabindex: null, dy: 756, dx: 0 }] }], false],
+  ['正確:桌機窄視窗放得下,只有時間格上下捲', [{ name: '行事曆(500)', mustScroll: false, axis: 'x', mustFit: true, viewports: [{ tabindex: null, dy: 0, dx: 0 }, { tabindex: null, dy: 756, dx: 0 }] }], true],
   ['1px 捨入當放得下', [{ name: '對話框', mustScroll: false, viewports: [{ tabindex: null, dy: 1, dx: 0 }] }], true],
 ]
 
@@ -477,9 +480,10 @@ const STORIES = [
   ['標籤「元件檢閱器」的結構圖(視窗寬 768)', 'design-system-components-tag-設計規格--inspector', true, ['[aria-label="Size"] [role=radio]:last-child', '[aria-label="Icon"] [role=radio]:last-child', '[aria-label="Dismiss"] [role=radio]:last-child', '[aria-label="Solid"] [role=radio]:last-child'], { width: 768, axis: 'x', narrow: true, named: { index: 0, label: '尺寸示意圖' } }],
   ['輸入欄位「元件檢閱器」的結構圖(視窗寬 500)', 'design-system-components-input-設計規格--inspector', false, ['[aria-label="startIcon"] [role=radio]:last-child', '[aria-label="loading"] [role=radio]:last-child'], { width: 500, narrow: true, shrinks: true }],
   ['數字欄位「元件檢閱器」的結構圖(視窗寬 500)', 'design-system-components-numberinput-設計規格--inspector', false, ['[aria-label="endAction"] [role=radio]:last-child'], { width: 500, narrow: true, shrinks: true }],
-  ['行事曆「團隊行事曆」(視窗寬 500)', 'design-system-components-calendar-展示--team-week-view', true, null, { width: 500, axis: 'x', narrow: true }],
-  ['行事曆「工具列由產品自己組」(視窗寬 500)', 'design-system-components-calendar-展示--product-composed-toolbar', true, null, { width: 500, axis: 'x', narrow: true }],
-  ['行事曆「多個來源」(視窗寬 500)', 'design-system-components-calendar-展示--workspace-event-sources', true, null, { width: 500, axis: 'x', narrow: true }],
+  // 桌機把視窗縮到最窄(500):工具列照規格收進「…」、表單跟著縮,都放得下 —— 範例外框的最小寬太大會先左右捲、切掉主按鈕
+  ['行事曆「團隊行事曆」(視窗寬 500)', 'design-system-components-calendar-展示--team-week-view', false, null, { width: 500, axis: 'x', narrow: true, mustFit: true }],
+  ['行事曆「工具列由產品自己組」(視窗寬 500)', 'design-system-components-calendar-展示--product-composed-toolbar', false, null, { width: 500, axis: 'x', narrow: true, mustFit: true }],
+  ['行事曆「多個來源」(視窗寬 500)', 'design-system-components-calendar-展示--workspace-event-sources', false, null, { width: 500, axis: 'x', narrow: true, mustFit: true }],
   ['標題列「溢出機制」(視窗寬 500)', 'design-system-patterns-action-bar--overflow', true, null, { width: 500, axis: 'x', narrow: true }],
   ['Item Anatomy「檢閱器」(視窗寬 500)', 'design-system-patterns-item-anatomy--inspector', true, null, { width: 500, axis: 'x', narrow: true }],
   ['Item Anatomy「檢閱器」前綴與後綴都開(視窗寬 500)', 'design-system-patterns-item-anatomy--inspector', true, ['[aria-label="有無後綴"] [role=radio]:first-child'], { width: 500, axis: 'x', narrow: true }],
@@ -487,7 +491,7 @@ const STORIES = [
   ['Item Anatomy「檢閱器」(視窗寬 768)', 'design-system-patterns-item-anatomy--inspector', false, null, { width: 768, narrow: true, mustFit: true }],
   ['Item Anatomy「檢閱器」(視窗寬 900)', 'design-system-patterns-item-anatomy--inspector', false, null, { width: 900, narrow: true, mustFit: true }],
   ['Item Anatomy「對齊容器」(視窗寬 500)', 'design-system-patterns-item-anatomy--alignment-threshold', true, null, { width: 500, axis: 'x', narrow: true }],
-  ['樹「步驟引導」(視窗寬 500)', 'design-system-components-treeview-展示--stepper', true, null, { width: 500, axis: 'x', narrow: true }],
+  ['樹「步驟引導」(視窗寬 500)', 'design-system-components-treeview-展示--stepper', false, null, { width: 500, axis: 'x', narrow: true, mustFit: true }],
   ['表格「選取 + 批次操作」:工具列收進「⋯」、不另外捲(視窗寬 500)', 'design-system-components-datatable-展示--with-bulk-actions', false, null, { width: 500, narrow: true, shrinks: true }],
   ['表格「專案排程全功能整合」:工具列收進「⋯」、不另外捲(視窗寬 500)', 'design-system-components-datatable-展示--roadmap-all-in-one', false, null, { width: 500, narrow: true, shrinks: true }],
   ['分頁「預設」(視窗寬 500)', 'design-system-components-tabs-展示--default', false, null, { width: 500, narrow: true, shrinks: true }],
