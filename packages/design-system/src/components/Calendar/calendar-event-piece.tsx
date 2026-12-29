@@ -5,6 +5,7 @@ import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { cn } from '@/lib/utils'
 import { CAT_EVENT, CAT_EVENT_OPEN, CAT_ACCENT, CAT_EVENT_NEUTRAL, type CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { calendarPieceWidth } from './calendar-geometry'
 import type { CalendarEventSegment, CalendarLayoutPiece } from './calendar-layout'
@@ -227,7 +228,7 @@ const collapseSpaces = (text: string) => text.replace(/\s+/gu, ' ').trim()
 function CustomEventPieceShell({ nameOf, event, children, ...shell }: Omit<MonthEventPieceShellProps, 'name'> & { nameOf: (title: string) => string }) {
   const ref = React.useRef<HTMLElement>(null)
   const [text, setText] = React.useState('')
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
     const read = () => setText(collapseSpaces(el.innerText ?? ''))
