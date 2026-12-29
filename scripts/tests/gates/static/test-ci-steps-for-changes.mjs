@@ -81,7 +81,7 @@
  *   綠: 真 repo 三支觸發檔;別名五條裡要瀏覽器的三條在 verify-browser-datatable、不進瀏覽器的兩條在 verify-static(每個 PR 都跑);純讀 repo,本機約 5 秒
  */
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -95,7 +95,7 @@ import { draftShapeProblems, SHARED_DRAFT_FILES } from '../../../gates/static/me
 import { ciCostSnapshot, ciJobCost, MERGE_POINT_LEDGER } from '../../../lib/defense-health.mjs'
 import { PRECOMMIT_HANDOFFS, precommitHandoffProblems } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, isHookSuiteLine, localCommand, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
-import { browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nodeTestGlobFiles, resolveExtensionless, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scannableSource, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { browserFootprintHit, SPEC_FILE, specReadsOfSource, browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nodeTestGlobFiles, resolveExtensionless, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scannableSource, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
 import { maskComments } from '../../../lib/source-comments.mjs'
 import { isGateMember } from '../../../lib/gate-meta-test-inventory.mjs'
@@ -2542,6 +2542,121 @@ for (const [list, bad] of [
     assert.match(precommitHandoffProblems({ handoff, hookText: renamed, scripts, doc: ciDoc, tracked }).problems.join('\n'), /對不到任何已追蹤檔/)
     assert.match(precommitHandoffProblems({ handoff, hookText: '#!/usr/bin/env sh\n', scripts, doc: ciDoc, tracked }).problems.join('\n'), /找不到 CHANGED_DATATABLE= 那一行/)
   })
+}
+
+// (十)規格檔只選到讀得到它的瀏覽器 job;推的對不對,拿真的跑起來讀了哪些檔核對
+{
+  const ciDoc = yaml.parse(readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8'))
+  const SRC = 'packages/design-system/src'
+  // 走真的入口(selectForGroups):草稿跟上次驗過的比、合併前跟 main 比
+  const round = (file, premerge) => selectForGroups({ groups: [{ jobs: null, files: [file], oldRefs: [], basis: 'x' }], doc: ciDoc, premerge, readFile: () => null })
+  const sel = (file) => round(file, false)
+  check('合併前那一輪:只改一份規格檔,瀏覽器 job 照舊全選(推漏了要在合併前看得到);不指明是草稿的也照舊', () => {
+    const file = `${SRC}/components/Button/button.spec.md`
+    const browser = selectableJobs(ciDoc).filter((job) => ciDoc.jobs[job].env?.GOVERNANCE_BROWSER_REQUIRED === '1')
+    assert.ok(browser.length > 20, `${browser.length}`)
+    for (const run of [round(file, true).run, selectJobs({ files: [file], doc: ciDoc }).run]) assert.deepEqual(browser.filter((job) => !run.includes(job)), [])
+    assert.ok(browser.some((job) => !sel(file).run.includes(job)), '草稿那一輪也全選 = 收窄沒生效')
+  })
+  check('草稿那一輪只改一份規格檔 → 依改動、大半瀏覽器 job 不選;真的讀它的那個 job 照選。對照組:同一個資料夾的 .tsx 照舊每個都選', () => {
+    const all = selectableJobs(ciDoc).length
+    for (const [file, reader] of [[`${SRC}/components/Button/button.spec.md`, 'verify-browser-footer-gutter'], [`${SRC}/tokens/radius/radius.spec.md`, 'verify-browser-doc-headings'], [`${SRC}/components/DataTable/data-table.spec.md`, 'verify-browser-datatable'], [`${SRC}/tokens/elevation/elevation.spec.md`, 'verify-browser-overlay-placement']]) {
+      const r = sel(file)
+      assert.equal(r.mode, 'selective', `${file}:${r.fullReasons.join(' / ')}`)
+      assert.ok(r.run.includes(reader), `${file}:讀它的 ${reader} 沒選到`)
+      assert.ok(r.run.length <= all / 2, `${file} 選到 ${r.run.length}/${all}:${r.run.join(', ')}`)
+    }
+    assert.equal(sel(`${SRC}/components/Button/button.tsx`).run.length, all)
+    for (const file of [`${SRC}/components/Button/button.stories.tsx`, `${SRC}/components/Button/button.mdx`, `${SRC}/styles/base.css`]) assert.ok(PRODUCT_INPUTS.some((re) => re.test(file)), file)
+  })
+  check('沒有產品檔 import 規格檔(有的話建出來的 Storybook 會跟著變,規格檔就要算產品建置輸入)', () => {
+    const hits = spawnSync('git', ['grep', '-nE', String.raw`(from|import|require|import\.meta\.glob)[ (]*\[?['"\x60][^'"\x60]*\.md(\?[^'"\x60]*)?['"\x60]`, '--', SRC, 'packages/storybook-config', 'apps', '.storybook', 'src', ':!*.md'], { cwd: ROOT, encoding: 'utf8' })
+    assert.ok([0, 1].includes(hits.status), hits.stderr)
+    assert.equal(hits.stdout, '')
+  })
+  check('推讀不讀得到:寫到檔名尾巴 = 那一份;檔名是算出來的、只寫副檔名、列資料夾沒寫收哪種檔 = 每一份;不相干的不算', () => {
+    const any = (text) => Boolean(specReadsOfSource(text).any)
+    assert.deepEqual(specReadsOfSource("read(`${DS}/tokens/x/x.spec.md`)").tails, ['tokens/x/x.spec.md'])
+    assert.deepEqual(specReadsOfSource("join(DS, 'x.spec.md')"), { tails: ['x.spec.md'], any: null })
+    for (const text of ['read(`${dir}/${name}.spec.md`)', "read(name + '.spec.md')", 'read(`${dir}/x-${kind}.spec.md`)', '/\\.spec\\.md$/.test(f)', "f.endsWith('.md')", 'for (const n of readdirSync(dir)) read(join(dir, n))', 'globSync(pattern).map(read)']) assert.ok(any(text), text)
+    for (const text of ["readdirSync(dir).filter((f) => f.endsWith('.tsx'))", 'globSync(`${DS}/**/*.{ts,tsx}`)', 'const row = { ...T.md, x: 1 }', 'const px = ICON_SIZE.md']) assert.ok(!any(text), text)
+  })
+  // 追蹤:每一支瀏覽器檢查真的啟動一次(不准開瀏覽器,跑到要開的那一刻為止),記它與它開的 Node 子行程讀了哪些規格檔
+  const work = mkdtempSync(join(tmpdir(), 'ci-spec-reads-'))
+  try {
+    const tracer = join(work, 'trace.mjs')
+    writeFileSync(tracer, `import fs from 'node:fs'
+import cp from 'node:child_process'
+import { syncBuiltinESMExports } from 'node:module'
+import { fileURLToPath } from 'node:url'
+const append = fs.appendFileSync
+const note = (p) => { try { const s = p instanceof URL ? fileURLToPath(p) : String(p); if (s.endsWith('.spec.md')) append(process.env.SPEC_READS_OUT, s + '\\n') } catch {} }
+for (const o of [fs, fs.promises]) for (const k of ['readFileSync', 'readFile', 'openSync', 'open', 'createReadStream', 'copyFileSync', 'copyFile']) { const f = o[k]; if (typeof f === 'function') o[k] = function (p, ...r) { note(p); return f.call(this, p, ...r) } }
+for (const k of ['spawn', 'spawnSync', 'execFile', 'execFileSync']) { const f = cp[k]; cp[k] = function (c, ...r) { if (/chrom|headless/i.test(String(c))) throw new Error('spec-reads: no browser'); return f.call(this, c, ...r) } }
+syncBuiltinESMExports()
+`)
+    // 逐支啟動約 150 支:同時跑 4 支
+    const run = (command, args, options) => new Promise((done) => {
+      const child = spawn(command, args, options)
+      child.on('error', (error) => done({ error, status: null }))
+      child.on('close', (status, signal) => done({ status, signal }))
+    })
+    const eachOf = async (list, lanes, work) => {
+      const queue = [...list.entries()], out = []
+      await Promise.all(Array.from({ length: lanes }, async () => { while (queue.length) { const [i, one] = queue.shift(); out[i] = await work(one, i) } }))
+      return out
+    }
+    const readsOf = async (args, out) => {
+      writeFileSync(out, '')
+      const r = await run(process.execPath, args, { cwd: ROOT, stdio: 'ignore', timeout: 20_000, killSignal: 'SIGKILL', env: { ...process.env, SPEC_READS_OUT: out, NODE_OPTIONS: `--import ${tracer}` } })
+      assert.ok(!r.error && (r.status !== null || r.signal === 'SIGKILL'), `${args[0]} 沒跑起來:${r.error ?? r.signal}`)
+      return [...new Set(readFileSync(out, 'utf8').split('\n').filter(Boolean).map((p) => resolve(ROOT, p).slice(ROOT.length + 1)))].filter((p) => SPEC_FILE.test(p))
+    }
+    const missed = (reads, hit) => reads.filter((file) => !hit(file))
+    // 弄壞一次:檔名用拼接組出來的檢查,真的讀了檔;只認整條路徑的推法漏掉它(= 那個 job 不會被選到),現行推法不漏
+    const FAKES = (() => {
+      const head = `import { readFileSync, readdirSync } from 'node:fs'\nimport { join } from 'node:path'\nconst DS = 'packages/design-system/src'\n`
+      return [['joined', "for (const n of ['button']) readFileSync(join(DS, 'components', 'Button', n + '.spec.md'))"], ['template', "const n = 'radius'\nreadFileSync(`${DS}/tokens/${n}/${n}.spec.md`)"], ['tail', "readFileSync(join(DS, 'tokens', 'radius', 'radius.spec.md'))"], ['folder', "const dir = join(DS, 'tokens', 'radius')\nfor (const n of readdirSync(dir)) readFileSync(join(dir, n))"]].map(([name, body]) => ({ name, text: `${head}${body}\n`, script: join(work, `${name}.mjs`) }))
+    })()
+    for (const { script, text } of FAKES) writeFileSync(script, text)
+    const fakeReads = await eachOf(FAKES, 4, ({ name, script }) => readsOf([script], join(work, `${name}.out`)))
+    check('弄壞:只認整條路徑的推法,對用拼接組路徑、列整個資料夾的檢查會漏 → 追蹤抓得到;現行推法不漏', () => {
+      for (const [i, { name, text }] of FAKES.entries()) {
+        const reads = fakeReads[i]
+        assert.ok(reads.length > 0, `${name}:追蹤沒看到它讀規格檔(量具失效)`)
+        const { tails, any } = specReadsOfSource(text)
+        assert.deepEqual(missed(reads, (file) => text.includes(`'${file}'`)), reads, `${name}:只認整條路徑的推法應該漏掉`)
+        assert.deepEqual(missed(reads, (file) => any || tails.some((tail) => file.endsWith(tail))), [], name)
+      }
+    })
+    const gates = new Map()
+    const { scripts } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+    for (const job of selectableJobs(ciDoc)) for (const step of ciDoc.jobs[job].steps ?? []) for (const raw of commandLines(step.run)) {
+      const line = raw.replace(/npm run (?:-s )?([\w:-]+)/g, (whole, name) => scripts[name] ?? whole)
+      for (const m of line.matchAll(/node\s+(scripts\/gates\/browser\/[\w-]+\.mjs)([^;&|]*)/g)) {
+        const selftest = /--selftest/.test(m[2])
+        if (!gates.has(m[1]) || (gates.get(m[1]) && !selftest)) gates.set(m[1], selftest)
+      }
+    }
+    const gateReads = await eachOf([...gates], 4, ([gate, selftest], i) => readsOf([gate, ...(selftest ? ['--selftest'] : [])], join(work, `gate-${i}.out`)))
+    check('真的檢查:ci.yml 跑的每一支瀏覽器檢查,啟動到開瀏覽器前讀到的每一份規格檔,選 job 時都推得到', () => {
+      assert.ok(gates.size >= 140, `只找到 ${gates.size} 支`)
+      const problems = []
+      const seen = new Set()
+      let readers = 0
+      for (const [i, gate] of [...gates.keys()].entries()) {
+        const reads = gateReads[i]
+        if (reads.length) readers += 1
+        reads.forEach((file) => seen.add(file))
+        const fp = footprint([gate])
+        for (const file of missed(reads, (x) => browserFootprintHit(x, fp).why)) problems.push(`${gate} 讀了 ${file}`)
+      }
+      assert.ok(readers >= 5 && seen.size >= 5, `只有 ${readers} 支、${seen.size} 份規格檔被讀到 —— 追蹤可能失效`)
+      assert.deepEqual(problems, [], '改這幾份規格時,讀它的檢查不會被選到')
+    })
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
 }
 
 console.log(`✓ ci-steps-for-changes:${passed} 格全過(樣式判讀 ${TABLE.length} 格、真腳本 footprint 與修前對照、真 ci.yml spec / 樣式外兩面、--run 執行器含舊寫法對照組、夜間 harness 依改動挑選、分片分母推導、CI 依改動選 job、fan-in 與全套必過檢查、hook 測試只跑改到的那幾支、pre-commit 交 CI 的那組不在 CI 消失)`)
