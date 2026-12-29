@@ -210,6 +210,8 @@ const GRACE_MS = EXPECTED_CHANGE_CAP_MS
 const SOURCE_ROOT = resolveSourceRoot()
 const CLICK_OUTSIDE_ANCHOR = /if \(!tableRef\.current\?\.contains\(target\)\) \{/
 const DATA_TABLE = 'components/DataTable/data-table.tsx'
+/** 量到真高時不當場把下面的列推開。弄的是「位置晚一格」的突變都要連這個一起關,不然少寫的位置當場就補回來、紅不了 */
+const PUSH_LATE = (src) => replaceOnce(src, /(\n    onChange: \(\) => \{\n      const S = shellRef\.current)\n      placeGrownRows\(\)\n/, '$1\n')
 const DRAG_SCROLL = 'lib/drag-auto-scroll.ts'
 const FILTERED_IDS_ANCHOR = /\(\) => filteredFlatRows\.map\(r => r\.id\), \[filteredFlatRows\]/
 const FILTER_CLEAR_ANCHOR = /if \(!enabled \|\| preserveSelectionOnFilter\) return/
@@ -3641,10 +3643,10 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /text-fg-muted:not\(svg\)/, 'text-fg-muted') },
   { id: 'bar-asked-after', group: 'width', what: '直捲軸的總高改完才問它在不在原處:變矮時被瀏覽器夾低,當成有人在拖,再打開的下一格表身跳五六列(修前)', file: DATA_TABLE, red: ['Q-hide-dense-first'],
     apply: (src) => replaceOnce(src, /(      const proxy = vProxyRef\.current\n      const synced = [^\n]*\n)(      const ours = [^\n]*\n)(      if \(vInner\) [^\n]*\n)/, '$1$3$2') },
-  { id: 'shown-rows-late', group: 'width', what: '再打開的那一格不先畫好:量到真的列高、照著排要到下一格(修前)', file: DATA_TABLE, red: ['Q-hide-dense-first'],
-    apply: (src) => replaceOnce(src, /      S\.shown = true\n      requestAnimationFrame\([^\n]*\n/, '') },
-  { id: 'shown-once', group: 'width', what: '再打開的那一格只先畫一次:欄寬換好、列再折一次行,那一次又晚一格', file: DATA_TABLE, red: ['Q-hide-dense-first'],
-    apply: (src) => replaceOnce(src, /queueMicrotask\(\(\) => \{ S\.shown = true; /, 'queueMicrotask(() => { ') },
+  { id: 'shown-rows-late', group: 'width', what: '再打開的那一格不先畫好,量到真高時也不當場推開:照真的列高排要到下一格(修前)', file: DATA_TABLE, red: ['Q-hide-dense-first'],
+    apply: (src) => replaceOnce(PUSH_LATE(src), /      S\.shown = true\n      requestAnimationFrame\([^\n]*\n/, '') },
+  { id: 'shown-once', group: 'width', what: '再打開的那一格只先畫一次,量到真高時也不當場推開:欄寬換好、列再折一次行,那一次又晚一格', file: DATA_TABLE, red: ['Q-hide-dense-first'],
+    apply: (src) => replaceOnce(PUSH_LATE(src), /queueMicrotask\(\(\) => \{ S\.shown = true; /, 'queueMicrotask(() => { ') },
   { id: 'shown-lanes-late', group: 'width', what: '再打開的那一格,三區等高重量完晚一格才寫上去', file: ROW_HEIGHT_WATCH, red: ['Q-hide-swap-first'],
     apply: (src) => replaceOnce(src, /if \(reshown\) flushSync\(remeasure\)\n {4}else remeasure\(\)/, 'void reshown; void flushSync; remeasure()') },
   { id: 'row-only-as-tall-as-cells', group: 'width', what: '列的最矮高只靠格子撐:中間一欄都沒有時只剩 1px,虛擬捲動拿它當列高,全部疊在一起(修前)', file: DATA_TABLE, red: ['Q-all-pinned'],
@@ -3689,7 +3691,7 @@ const SOURCE_MUTANTS = [
   { id: 'bar-clamp-before-event', group: 'jump', what: '瀏覽器夾低位置後、捲動事件還沒到就量:被當成有人捲走,再長高就停在半路(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /\n +if \(bar\?\.end && left < 1\) [^\n]*\n/, '\n') },
   { id: 'grown-rows-late', group: 'jump', what: '量到真高只排程重畫,不當場把下面的列推開:畫面先送出去,相鄰兩列疊在一起(修前)', file: DATA_TABLE, red: ['Q-grown-overlap'],
-    apply: (src) => replaceOnce(src, /(\n    onChange: \(\) => \{\n      const S = shellRef\.current)\n      placeGrownRows\(\)\n/, '$1\n') },
+    apply: PUSH_LATE },
   { id: 'grown-rows-no-total', group: 'jump', what: '當場推開列、總高只算不寫(算的那一下也更新列的位置),留到重畫才寫:中間那一刻內容比列短,正好碰上剛接著看的觀察者時頁面還會多丟「ResizeObserver loop」錯誤', file: DATA_TABLE, red: ['Q-grown-swapped'],
     apply: (src) => replaceOnce(src, / {4}rowsContainerRef\.current\?\.style\.setProperty\('height', `\$\{v\.getTotalSize\(\)\}px`\)\n/, '    v.getTotalSize()\n') },
   { id: 'grown-rows-not-virtual', group: 'jump', what: '當場推開不看還是不是只畫看得到的列:資料同一刻換少、改成整張直接畫,列高被寫死,列之間空一截(修前)', file: DATA_TABLE, red: ['Q-grown-fewer'],
