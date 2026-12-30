@@ -39,7 +39,7 @@
  * (https://mui.com/x/react-data-grid/components/toolbar/)。
  */
 import * as React from 'react'
-import { useLayoutEffect } from '@/design-system/hooks/effects'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { DropdownMenu, PlainDropdownMenuContent as DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -55,7 +55,9 @@ import {
 } from './calendar-toolbar-context'
 // 末端「…」的實作(產品放的與 Calendar 自己接上的同一份;@internal)
 import { CalendarToolbarOverflowMenu } from './calendar-toolbar-overflow'
+import { calendarFontOf, calendarTextRuler } from './calendar-geometry'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
 /**
  * 導覽區:把今天 / 上一段 / 下一段包成 `<nav aria-label>`(calendar.spec.md「A11y 預設」第一條)。名稱跟著檢視換
@@ -124,7 +126,10 @@ export function CalendarTitle() {
  * `Button tertiary sm` + 向下箭頭,點開 `DropdownMenu` 單選(RadioItem;停用項照帶原因;選完就關 = action-bar.spec.md「列裡有單選分段時」);
  * 寬回來就變回分段。分段控制不收進「…」(segmented-control.spec.md「規模限制」不支援 overflow)—— 換不換由工具列的 `useOverflowCollapse`
  * 依寬度決定(`menuFallback`,calendar.tsx 註冊),這裡只照 `viewSwitchAsMenu` 畫。
- * 下拉鈕的寬 = 最寬那一項的字寬(各項疊在同一格、只顯示目前那一項)【AI 推導】:換檢視時按鈕不變寬窄,工具列在第幾階只看工具列寬、不看目前選哪一個。
+ * 下拉鈕就是一顆普通的 Button:只放目前那一項的字,寬跟著字走。工具列在第幾階仍只看工具列寬、不看目前選哪一個:
+ * 判斷時以最寬那一項留位(`menuWidthOf`),目前那一項比較窄時多出來的由標題吃掉 —— 不然同一個寬度下換一次檢視,「新事件」就跟著收起或跑出來【AI 推導】。
+ * 寬跟著字走的對照(2026-12-30 實量):Google Calendar 同一頁換檢視,Week 104 / Month 110 / Schedule 129(https://calendar.google.com/calendar/embed?src=en.usa%23holiday%40group.v.calendar.google.com ,換 mode=WEEK / MONTH / AGENDA);
+ * Primer 下拉版 Raw 99 / Blame 111 / Preview 123(https://primer.style/react/storybook/?path=/story/components-segmentedcontrol-features--variant-narrow-action-menu)。
  * 世界級:Primer「For narrow spaces, use icons only or replace the control with an ActionMenu.」、`variant` 的 `'dropdown'` 畫
  * `<ActionMenu.Button>{getChildText(selectedChild)}</ActionMenu.Button>`(https://primer.style/product/components/segmented-control/guidelines/ ;
  * https://github.com/primer/react/blob/2cd07c3840298950d5d8ae677c88b38cf7594ea0/packages/react/src/SegmentedControl/SegmentedControl.tsx#L159-L172);Spectrum「the selected item is displayed inside the menu button when collapsed」
@@ -140,7 +145,13 @@ export interface CalendarViewSwitchProps {
 
 export function CalendarViewSwitch({ priority = DEFAULT_VIEW_SWITCH_PRIORITY }: CalendarViewSwitchProps = {}) {
   const { view, viewOptions, viewNames, viewSwitchName, viewSwitchMenuName, onViewChange, registerViewSwitch: register, viewSwitchAsMenu } = useCalendarToolbar('CalendarViewSwitch')
-  const registerViewSwitch = register(priority)
+  const names = useLatest(viewOptions.map((item) => viewNames[item.view]))
+  const menuWidthOf = React.useCallback((el: HTMLElement) => {
+    const width = calendarTextRuler(calendarFontOf(el))
+    // 量字與排版差不到 0.05px:往上取整,每一種檢視算出來才是同一個數
+    return Math.ceil(layoutBorderBox(el).width - width(el.textContent ?? '') + Math.max(...names.current.map(width)) - 0.05)
+  }, [names])
+  const registerViewSwitch = register(priority, menuWidthOf)
   const onValueChange = onViewChange as (next: string) => void
   if (viewOptions.length <= 1) return null
   if (viewSwitchAsMenu) {
@@ -148,14 +159,7 @@ export function CalendarViewSwitch({ priority = DEFAULT_VIEW_SWITCH_PRIORITY }: 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button ref={registerViewSwitch} variant="tertiary" size="sm" endIcon={ChevronDown} aria-label={viewSwitchMenuName} data-calendar-view-menu="" className={TOOLBAR_ITEM_NO_SHRINK}>
-            {/* 各項的字疊在同一格(看不見、讀屏略過),按鈕寬 = 最寬那一項;只顯示目前那一項 */}
-            <span className="inline-grid">
-              {viewOptions.map((item) => (
-                <span key={item.view} aria-hidden className={`col-start-1 row-start-1${item.view === view ? '' : ' invisible'}`}>
-                  {viewNames[item.view]}
-                </span>
-              ))}
-            </span>
+            {viewNames[view]}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" aria-label={viewSwitchName}>

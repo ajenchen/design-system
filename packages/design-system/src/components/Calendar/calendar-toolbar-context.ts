@@ -77,8 +77,8 @@ export interface CalendarToolbarContextValue extends CalendarToolbarCollapseValu
  * 由 `useCalendarToolbarCollapse` 建(calendar.tsx 呼叫),併進 `CalendarToolbarContextValue` 給零件讀。
  */
 export interface CalendarToolbarCollapseValue {
-  /** 檢視切換註冊(`priority` = 零件的 prop,不傳 0;menuFallback:那一階換成下拉鈕、永遠不進「…」) */
-  registerViewSwitch: (priority: number) => (el: HTMLElement | null) => void
+  /** 檢視切換註冊(`priority` = 零件的 prop,不傳 0;menuFallback:那一階換成下拉鈕、永遠不進「…」;`menuWidthOf` = 下拉鈕換成最寬那一項時多寬) */
+  registerViewSwitch: (priority: number, menuWidthOf: (el: HTMLElement) => number) => (el: HTMLElement | null) => void
   /** 「新事件」註冊(`priority` 不傳 1) */
   registerCreate: (priority: number) => (el: HTMLElement | null) => void
   /** 產品項目註冊(`CalendarToolbarItem` 的外框;索引由 `allocateToolbarItemIndex` 配) */
@@ -157,7 +157,7 @@ export function useCalendarToolbarCollapse() {
   }, [])
 
   const value: CalendarToolbarCollapseValue = {
-    registerViewSwitch: (priority) => collapse.registerItem(TOOLBAR_VIEW_SWITCH_INDEX, { priority, menuFallback: true }),
+    registerViewSwitch: (priority, menuWidthOf) => collapse.registerItem(TOOLBAR_VIEW_SWITCH_INDEX, { priority, menuFallback: true, menuWidthOf }),
     registerCreate: (priority) => {
       const register = collapse.registerItem(TOOLBAR_CREATE_INDEX, { priority })
       return cachedRef(`create\u0000${priority}`, () => (el) => {

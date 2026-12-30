@@ -400,6 +400,13 @@ export interface OverflowCollapseItemOptions {
    *(https://react-spectrum.adobe.com/react-spectrum/ActionGroup.html);本 DS 的元件名也是 `DropdownMenu`。`Fallback` 同 `iconOnlyFallback`。
    */
   menuFallback?: boolean
+  /**
+   * 下拉鈕**換成別的項目時最寬會多寬**(版面盒,含內距;給 `menuFallback` 用)。按鈕照目前那一項的字自然寬,
+   * 但收不收只能看工具列多寬、不能看此刻選哪一項 —— 不然同一個寬度下換一次檢視,旁邊的按鈕就跟著收起或放回來。
+   * 給了 = 判斷時一律以這個寬留位,比它窄的那一段由列裡撐開的項目(標題)吃掉;不給 = 照此刻畫的寬。
+   * 量的當下呼叫,要給不變的函式(跟 `ref` 一起記住)。
+   */
+  menuWidthOf?: (el: HTMLElement) => number
 }
 
 export interface OverflowCollapseTriggerOptions {
@@ -489,7 +496,7 @@ export interface UseOverflowCollapseResult<C extends HTMLElement> {
 }
 
 /** `key` = 登記時的全部選項(同一項換了選項 = 另一支 ref) */
-interface CollapseItemRecord { el: HTMLElement; key: string; priority: number; group: string; iconOnlyFallback: boolean; menuFallback: boolean }
+interface CollapseItemRecord { el: HTMLElement; key: string; priority: number; group: string; iconOnlyFallback: boolean; menuFallback: boolean; menuWidthOf?: (el: HTMLElement) => number }
 interface CollapseDecision { indices: number[]; groupOf: Map<number, string>; iconOnly: number[]; menu: number[]; overflowsAfterCollapse: boolean }
 /** 一步收合:`label` = 這一顆收成只剩圖示;`menu` = 這一顆換成下拉選單鈕;`collapse` = 這一顆收進觸發鈕 */
 interface CollapseStep { kind: 'label' | 'menu' | 'collapse'; i: number; group: string; priority: number; key: number; reduce: number }
@@ -903,7 +910,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       const prev = items.current.get(index)
       if (el) {
         if (prev && prev.el !== el) untrack(prev.el)
-        items.current.set(index, { el, key, priority, group, iconOnlyFallback, menuFallback })
+        items.current.set(index, { el, key, priority, group, iconOnlyFallback, menuFallback, menuWidthOf: options.menuWidthOf })
         track(el)
         // 換樣子重掛前握著焦點 → 還給新的那一顆(鍵盤使用者縮放視窗時焦點不掉到 body)
         // 只有「換成另一個元素」才是重掛;同一個元素重新接上 = 焦點沒離開過,只清掉紀錄、不動焦點
@@ -1146,8 +1153,11 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     const formOf = new Map<number, { full: number; compact: number }>()
     for (const [i, r] of records) {
       if (!r.iconOnlyFallback && !r.menuFallback) continue
-      const now = axis.outer(r.el)
       const form = shownCompact.has(i) ? 'compact' : 'full'
+      const drawn = axis.outer(r.el)
+      // 下拉鈕照目前那一項的字自然寬:以最寬那一項留位,收不收就跟此刻選哪一項無關(`menuWidthOf`);多留的這裡補進總寬
+      const now = form === 'compact' && r.menuWidthOf ? Math.max(drawn, r.menuWidthOf(r.el) + drawn - axis.box(r.el)) : drawn
+      natural += now - drawn
       const look = lookOf(r.el)
       const known = formWidths.current.get(i)
       const next: { full?: FormWidth; compact?: FormWidth } = { ...((known?.[form]?.look ?? look) === look && known), [form]: { width: now, look } }
