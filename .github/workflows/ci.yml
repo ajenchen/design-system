@@ -2000,6 +2000,7 @@ jobs:
     # 不需要建置(原始碼直接打包進空白頁)。
     name: Verify browser(range-latest dependencies)
     runs-on: ubuntu-24.04
+    # react18 那一格(BL-1142)= React 18 抽驗:DS 鎖檔是 React 19,18 只在這裡跑浮層、焦點、表單、日期幾支(清單在腳本的 REACT18_GATES)。
     # 上限 25、拆三格,各同時 3 支。normal = 每支平常那一趟;strict-1 / strict-2 = 使用端開發模式那幾趟(React 開發版 + StrictMode,BL-666)輪流分。
     # 分兩格時 strict 那格的這一步跑到 21.1 分、其中一支撞 600 秒被砍(run 52160883778);那一支拆成三趟後照逐支秒數重排,一格要約 22 分以上,離上限太近,所以再分一格。
     # 重排估計:normal 約 19 分、strict-1 約 14 分、strict-2 約 11 分;實際值讀 CI。
@@ -2010,7 +2011,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['normal', 'strict-1', 'strict-2']
+        part: ['normal', 'strict-1', 'strict-2', 'react18']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'

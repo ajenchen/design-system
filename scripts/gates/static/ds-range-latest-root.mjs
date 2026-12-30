@@ -43,7 +43,7 @@
  *
  * 用法:
  *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir>                 造樹(dir 必須不存在或是空的)
- *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir> --run [--part=normal|strict-1|strict-2] [--jobs=<n>] [--gate-timeout=<秒>]   造樹,接著在這棵樹上跑整條 lane(同時跑 n 支,預設 2;
+ *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir> --run [--part=normal|strict-1|strict-2|react18] [--jobs=<n>] [--gate-timeout=<秒>]   造樹,接著在這棵樹上跑整條 lane(同時跑 n 支,預設 2;
  *        每支上限預設 600 秒,逾時砍掉、記紅 —— 2026-12-03 本機實測 field-label-binding 在 React 19 的樹上印完 PASS 卻不結束,
  *        沒有每支上限時整條 lane 卡到 job 逾時、看不出是哪一支)。--part 只跑一份:normal = 每支平常那一趟、strict-1 / strict-2 = 使用端開發模式那幾趟照順序輪流分成兩份;CI 三格各跑一份,合起來 = 整條(--selftest 驗)
  *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir> --pin=<名稱@版本>,…   造樹,但某些套件釘在指定版本(本機兩面對照用:例 --pin=@radix-ui/react-popover@1.1.15)
@@ -201,11 +201,23 @@ export const measuredRows = (text) => /^ {2}[✓✗] \S/m.test(text)
 
 /** 這一格要跑的趟:part = normal(每支一趟)/ strict-1、strict-2(使用端開發模式那幾趟,照順序輪流分:長的不會擠在同一格);沒給 = 全部都跑。認不得回 null,不默默跑全部 */
 export function laneRuns(part = null, lane = RANGE_LATEST_LANE) {
+  if (part === 'react18') return react18Runs(lane)
   const normal = splitRuns(lane), strict = splitRuns(strictRuns(lane))
   if (part === null) return [...normal, ...strict]
   const parts = { normal, 'strict-1': strict.filter((_, i) => i % 2 === 0), 'strict-2': strict.filter((_, i) => i % 2 === 1) }
   return Object.hasOwn(parts, part) ? parts[part] : null
 }
+
+/**
+ * React 18 抽驗(2026-12-30,BL-1142):DS 自己的鎖檔換到 React 19 之後,18(peer `>=18` 仍支援)改在這一格跑 —— 同一棵範圍內最新依賴的樹,
+ * react / react-dom 釘 18,只跑最抓得到版本差的幾支:浮層、焦點、表單、日期。不在「整條 lane = 三份合起來」裡,只由 `--part=react18` 跑。
+ */
+export const REACT18_PINS = { react: '18.3.1', 'react-dom': '18.3.1' }
+export const REACT18_GATES = [
+  'overlay-nested-dismiss-invariant.mjs', 'overlay-placement-invariant.mjs', 'escape-and-focus-contract-invariant.mjs',
+  'form-validation-contract-invariant.mjs', 'datepicker-typeable-open.mjs', 'calendar-outside-dismiss-invariant.mjs',
+]
+export const react18Runs = (lane = RANGE_LATEST_LANE) => splitRuns(lane.filter((g) => REACT18_GATES.includes(g.gate)))
 
 /** `--part` 收的名字;CI 一格一個(ci.yml verify-browser-range-latest) */
 export const LANE_PARTS = ['normal', 'strict-1', 'strict-2']
@@ -280,7 +292,7 @@ const repoRangeFloorProblems = () => rangeFloorProblems(readJson('packages/desig
 
 /** 產品範本的鎖檔可以跟根目錄鎖檔不同版的依賴(理由必填) */
 export const TEMPLATE_LOCK_EXEMPT = {
-  react: 'DS 自己的 CI 裝 React 18、產品範本裝 React 19,兩個主版都支援',
+  react: 'peer 範圍收 18 與 19;DS 自己的 CI 與產品範本裝 19,18 由 verify-browser-range-latest 的 react18 那一格抽驗',
   'react-dom': '同 react',
 }
 const lockedVersion = (packages, name) => (packages[`packages/design-system/node_modules/${name}`]
@@ -631,7 +643,7 @@ if (isMain) {
   const JOBS = Math.max(1, Number(arg('jobs') ?? 2) || 2)
   const PART = arg('part') ?? null
   const runs = laneRuns(PART)
-  if (!runs) { console.error(`✗ --part=${PART} 認不得(只收 ${LANE_PARTS.join(' / ')})`); process.exit(1) }
+  if (!runs) { console.error(`✗ --part=${PART} 認不得(只收 ${LANE_PARTS.join(' / ')} / react18)`); process.exit(1) }
   const GATE_TIMEOUT_S = Math.max(1, Number(arg('gate-timeout') ?? 600) || 600)
   if (existsSync(resolve(process.cwd(), outArg)) && readdirSync(resolve(process.cwd(), outArg)).length) {
     console.error(`✗ ${resolve(process.cwd(), outArg)} 不是空的(怕蓋掉別的東西,請給新的目錄)`)
@@ -644,6 +656,7 @@ if (isMain) {
     if (at <= 0) { console.error(`✗ --pin 格式是 名稱@版本:${spec}`); process.exit(1) }
     return [spec.slice(0, at), spec.slice(at + 1)]
   }))
+  if (PART === 'react18') Object.assign(pins, { ...REACT18_PINS, ...pins })
   const dependencies = { ...pkg.peerDependencies, ...pkg.dependencies, ...pins }
 
   // 輸出樹裡 DS 的資料夾直接建到 src 那一層(下面 cpSync 複製進既有資料夾,結果與先建上一層相同);路徑寫到 src 為止,
