@@ -1332,12 +1332,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:8ec8e4b753bb2333ec8f355f3b432a2602d702525be02a6fa342797da3726c13",
+      "hash": "sha256:b3d95aa54e5becf4d6440e255df27fb2e95a0d9378da8643fa3f0808de9b60ac",
       "id": "exact-sync-all",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/sync-all.mjs",
-      "size": 133117,
+      "size": 133662,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 903,
-      "hash": "sha256:04deaadc1aba319a64807bf729c35a348db67e74e8021643dace6f832221f6ed",
+      "hash": "sha256:19a44675398409a047c26186f0c285af6106de39d569986214efae6bf81f8566",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
