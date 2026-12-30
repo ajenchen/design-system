@@ -81,8 +81,8 @@
  *   綠: 真 repo 三支觸發檔;別名五條裡要瀏覽器的三條在 verify-browser-datatable、不進瀏覽器的兩條在 verify-static(每個 PR 都跑);純讀 repo,本機約 5 秒
  */
 import assert from 'node:assert/strict'
-import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -1781,6 +1781,31 @@ for (const [list, bad] of [
       assert.ok(!footprint([shell]).closure.includes(program), `${shell} 的 import 閉包已經有 ${program},對照組不再代表修前`)
       assert.ok(readsOfLine(`node ${shell}`).fp.closure.includes(program), `${shell} 開起來的那一支 import 的 ${program} 沒算進去`)
     }
+  })
+  check('刪掉或改名(點名它的檔沒跟著改)→ 選到的 job 不得比只改它少;對照組:只收存在的檔的閉包看不到它', () => {
+    // 真的刪:工作樹的一份副本,檔從 git 清單與磁碟都拿掉,再用副本裡的選格工具選
+    const copy = mkdtempSync(join(tmpdir(), 'ci-steps-gone-'))
+    try {
+      const inCopy = (cmd, ...a) => execFileSync(cmd, a, { cwd: copy, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 })
+      const files = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0').filter((f) => f && existsSync(join(ROOT, f)))
+      for (const f of files) { mkdirSync(dirname(join(copy, f)), { recursive: true }); cpSync(join(ROOT, f), join(copy, f), { verbatimSymlinks: true, recursive: true }) }
+      symlinkSync(join(ROOT, 'node_modules'), join(copy, 'node_modules'))
+      inCopy('git', 'init', '-q')
+      const gone = [
+        ['scripts/lib/data-table-visible-band.mjs', 'verify-browser-datatable'], // import 的
+        ['scripts/lib/data-table-baseline-judge.mjs', 'verify-browser-datatable-baseline'], // 被開起來的程式 import 的
+        ['scripts/data/data-table-baseline-declared.json', 'verify-browser-datatable-baseline'], // 被開起來的程式寫到的資料檔
+        ['packages/design-system/ds-canonical/hooks/lib/_hook_integrity.sh', 'verify-browser-control-groups'], // 相對自己位置讀的
+      ]
+      for (const [file, job] of gone) { rmSync(join(copy, file)); assert.ok(selectJobs({ files: [file], doc: ciDoc }).run.includes(job), `對照:只改 ${file} 沒有選到 ${job}`) }
+      inCopy('git', 'add', '-A')
+      const probe = `const m = await import('./scripts/gates/static/ci-steps-for-changes.mjs'); const { readFileSync } = await import('node:fs'); const yaml = (await import('yaml')).default
+        const doc = yaml.parse(readFileSync('.github/workflows/ci.yml', 'utf8'))
+        console.log(JSON.stringify({ runs: ${JSON.stringify(gone.map(([f]) => f))}.map((f) => m.selectJobs({ files: [f], doc }).run), plain: [...m.importClosure('scripts/gates/browser/data-table-scroll-perception.mjs')].includes('scripts/lib/data-table-visible-band.mjs') }))`
+      const { runs, plain } = JSON.parse(inCopy(process.execPath, '--input-type=module', '-e', probe))
+      for (const [i, [file]] of gone.entries()) assert.deepEqual(selectJobs({ files: [file], doc: ciDoc }).run.filter((job) => !runs[i].includes(job)), [], `刪掉 ${file} 之後少選了 job`)
+      assert.equal(plain, false, '閉包本身已經收不存在的檔,對照組不再代表修前')
+    } finally { rmSync(copy, { recursive: true, force: true }) }
   })
   check('對照組:修前的量法(一行找不到腳本 = 保守)對參考建置 / film 的 shell 行判成對不出;逐指令判讀(lineFacts)判得出', () => {
     const lines = ['verify-browser-datatable-dpr2', 'verify-browser-film', 'build-reference-artifact'].flatMap((job) => ciDoc.jobs[job].steps.flatMap((step) => commandLines(step.run).map((line) => ({ job, line, functions: new Set([...String(step.run ?? '').matchAll(/(?:^|[\s;{(])([A-Za-z_][\w-]*)\s*\(\)\s*\{/gm)].map((m) => m[1])) }))))

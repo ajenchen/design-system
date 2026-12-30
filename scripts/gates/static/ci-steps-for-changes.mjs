@@ -952,6 +952,45 @@ export function hiddenReads(closure) {
   return out
 }
 
+/**
+ * 還有人點名、現在卻不在的檔(刪掉或改名;BL-1506):import / 開起來的程式 / 相對自己位置讀的檔 / 被開起來的程式寫到的檔。
+ * 閉包只收存在的檔,檔一刪,讀它的那條線就跟著消失 —— 刪掉共用程式反而比改它選到更少的 job。這裡把斷掉的那一端留著:
+ * 點名它的檔若也改了,那個檔自己在改動清單裡;沒改,就還點名著它 —— 兩種都選得到,不必另外讀舊的那棵樹。
+ */
+const LOCAL_IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)['"](\.{1,2}\/[^'"]+)['"]/g
+const goneCache = new Map()
+export function goneReads(files, { launched = [] } = {}) {
+  const key = `${[...files].sort().join('\n')}\u0000${[...launched].sort().join('\n')}`
+  if (goneCache.has(key)) return goneCache.get(key)
+  const gone = new Set()
+  const missing = (path) => { if (path && !path.startsWith('..') && !existsSync(join(ROOT, path))) gone.add(path) }
+  const named = new Set(launched)
+  for (const file of files) {
+    if (!existsSync(join(ROOT, file))) { missing(file); continue }
+    if (!/\.(?:mjs|cjs|js)$/.test(file) || !statSync(join(ROOT, file)).isFile()) continue
+    const text = stripCodeCommentLines(readFileSync(join(ROOT, file), 'utf8'))
+    const at = (target) => relative(ROOT, resolve(dirname(join(ROOT, file)), target.replace(/[?#].*$/, '')))
+    for (const m of text.matchAll(LOCAL_IMPORT)) {
+      const target = at(m[1])
+      if (existsSync(join(ROOT, resolveExtensionless(target)))) continue
+      // 不寫副檔名的 require:補得到的那幾種都算
+      for (const path of /\.[A-Za-z0-9]+$/.test(target.split('/').pop()) ? [target] : ['.js', '.cjs', '.mjs', '.json', '/index.js'].map((tail) => target + tail)) missing(path)
+    }
+    for (const m of text.matchAll(LAUNCHED)) missing(m[1])
+    for (const m of text.matchAll(RELATIVE_FILE)) missing(at(m[1] ?? m[2]))
+    if (/^scripts\/tests\/tools\//.test(file)) for (const target of gateMetaSelftestTargets(text)) missing(target)
+    if (named.has(file)) for (const m of scannableSource(text).matchAll(PATH_LITERAL)) if (/\.[A-Za-z0-9]+$/.test(m[1])) missing(m[1])
+  }
+  goneCache.set(key, gone)
+  return gone
+}
+/** import 閉包 + 閉包裡還點名著、已經不在的檔 */
+const closureWithGone = (files) => {
+  const closure = new Set()
+  for (const f of files) importClosure(f, closure)
+  return new Set([...closure, ...goneReads(new Set([...files, ...closure]))])
+}
+
 const readsCache = new Map()
 export function readsOfLine(line, functions = new Set()) {
   const key = `${[...functions].sort().join(',')}\u0000${line}`
@@ -980,11 +1019,12 @@ export function readsOfLine(line, functions = new Set()) {
   const aliases = [...new Set([...facts.aliases, ...legacy.aliases])]
   const base = footprint(new Set(files))
   const hidden = hiddenReads(base.closure)
+  const gone = goneReads(new Set([...files, ...base.closure, ...hidden.closure]), { launched: hidden.closure })
   const foreign = FOREIGN_TREE_PROGRAM.test(String(line).trim())
   const out = {
     files,
     aliases,
-    fp: { closure: [...new Set([...base.closure, ...hidden.closure])], paths: [...new Set([...(foreign ? [] : base.paths), ...facts.paths, ...hidden.paths])], globs: foreign ? [] : base.globs },
+    fp: { closure: [...new Set([...base.closure, ...hidden.closure])], paths: [...new Set([...(foreign ? [] : base.paths), ...facts.paths, ...hidden.paths, ...gone])], globs: foreign ? [] : base.globs },
     whole: wholeRepoScripts(files),
     enumerates: enumeratingScripts(files),
     unknown: facts.unknown,
@@ -1142,8 +1182,7 @@ export function selectJobs({ files, doc, self = {}, full = [], draft = false }) 
     const add = (why) => { if (reasons[key]) reasons[key].add(why) }
     const hitOf = draft && job?.env?.GOVERNANCE_BROWSER_REQUIRED === '1' ? browserFootprintHit : (f, fp) => { const why = footprintHit(f, fp); return { why, known: Boolean(why) } }
     const shell = job?.defaults?.run?.shell ?? doc?.defaults?.run?.shell ?? null
-    const shellClosure = new Set()
-    for (const f of shell ? scriptsOfCommand(String(shell).replace('{0}', '')).files : []) importClosure(f, shellClosure)
+    const shellClosure = closureWithGone(shell ? scriptsOfCommand(String(shell).replace('{0}', '')).files : [])
     for (const f of files) if (shellClosure.has(f)) { classified.add(f); add(`每一步都經過的 shell 包裝改了(${f})`) }
     if (self.workflowJobs?.has(key)) add('ci.yml 裡這個 job 的定義改了')
     for (const up of buildUpstreams(doc, job)) {
@@ -1158,8 +1197,7 @@ export function selectJobs({ files, doc, self = {}, full = [], draft = false }) 
             if (files.length && r.unknown.length) add(`它等的 job ${up} 有一行對不出它讀什麼(${r.unknown[0]})—— 保守選`)
             continue
           }
-          const closure = new Set()
-          for (const f of scriptsOfCommand(line).files) importClosure(f, closure)
+          const closure = closureWithGone(scriptsOfCommand(line).files)
           for (const f of files) if (closure.has(f)) { classified.add(f); add(`它等的 job ${up} 的準備步驟的程式改了(${f})`) }
         }
       }
@@ -1169,8 +1207,7 @@ export function selectJobs({ files, doc, self = {}, full = [], draft = false }) 
       const functions = shellFunctions(step.run)
       for (const line of commandLines(step.run)) {
         if (PREP.some((re) => re.test(line))) {
-          const closure = new Set()
-          for (const f of scriptsOfCommand(line).files) importClosure(f, closure)
+          const closure = closureWithGone(scriptsOfCommand(line).files)
           for (const f of files) if (closure.has(f)) { classified.add(f); add(`準備步驟的程式改了(${f})`) }
           continue
         }
