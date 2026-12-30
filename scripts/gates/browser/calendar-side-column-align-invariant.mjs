@@ -6,6 +6,7 @@
 // @implements packages/design-system/src/components/Select/select.spec.md#plain 模式 「色票的顏色 = 選了以後畫面上真的會出現的那一階,不另挑淡底」
 // @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#導覽小月曆 「一天最多一顆,不管幾個事件、哪個來源」
 // @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#標記點 「水平置中,離格頂 4px;兩種密度相同」
+// @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#標記點 「沒傳 = 畫面與讀屏名稱都不變;`DatePicker` 不傳」
 /**
  * @gate-contract
  *   保證: 行事曆頁「左欄小月曆 + 右邊行事曆」並排時(2026-12-04 D15 乙;calendar-parts.spec.md「導覽小月曆」頂部對齊列),兩種密度(md / lg)都量
@@ -23,7 +24,8 @@
  *             每顆 3px、水平置中、離格頂 4,不碰數字的字形框,離填色格的焦點白線(離邊 2–3px)1px;平常與鄰月 = --fg-muted、選中 = --on-emphasis;
  *             有點的日子讀屏名稱說得出幾個事件,沒點的不說;取消勾選「團隊會議」,只剩別的來源的日子。
  *         SC8 同一種點在 DateGrid 設計規格「狀態行為」的標記點範例:鄰月 = --fg-muted、不能選 = --fg-disabled、選中 = --on-emphasis、今天照常,而且沒有給標記的那幾張月曆一顆都沒有。
- *   紅: --selftest 逐一造壞(各自點名的格必須紅):左欄上方讓出量拿掉、左欄被主區上方內距往下推 12、側欄沒有新增入口、新來源沒有勾選、色票改成淡底那一階、選項沒有色票、＋的選單沒有小標、列出已經加過的、進場動畫拉長而沒等它收完就量(照等的那一組要全綠)。
+ *         SC9 日期選擇器打開的月曆(單日、區間兩張)沒有標記點,讀屏也不念事件:DateGrid 是共用的,小月曆的點不可以跟著長過去。
+ *   紅: --selftest 逐一造壞(各自點名的格必須紅):左欄上方讓出量拿掉、左欄被主區上方內距往下推 12、側欄沒有新增入口、新來源沒有勾選、色票改成淡底那一階、選項沒有色票、＋的選單沒有小標、列出已經加過的、日期選擇器長出標記點或念出事件、進場動畫拉長而沒等它收完就量(照等的那一組要全綠)。
  *   綠: 全部量到且照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等工具列與小月曆出現);量不到 = 儀器失效(exit 2)。
  *
  * Run: `node scripts/gates/browser/calendar-side-column-align-invariant.mjs [--selftest]`(讀 `<cwd>/storybook-static`)
@@ -35,6 +37,7 @@ import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 const SELFTEST = process.argv.includes('--selftest')
 const STORY = 'design-system-components-calendar-展示--sidebar-date-navigator-and-sources'
 const DOT_STORY = 'design-system-internal-dategrid-設計規格--state-behavior'
+const PICKER_STORIES = [['單日', 'default', 1], ['區間', 'range-picker', 2]]
 
 // 進場動畫拉長:等動畫收完的量法照樣要綠,沒等的要紅
 const SLOW_ENTER = '[data-state="open"] { animation-duration: 1500ms !important; }'
@@ -59,6 +62,8 @@ const MUTANTS = [
   { name: '選中的日子點沒有換色', expect: ['SC7'], css: 'td[data-selected] > button::before { color: var(--fg-muted) !important; }' },
   { name: '不能選的點用平常的顏色', expect: ['SC8'], css: 'td[data-disabled] > button::before { color: var(--fg-muted) !important; }' },
   { name: '沒給標記的月曆也有點', expect: ['SC8'], css: 'td > button::before { content: "" !important; }' },
+  { name: '日期選擇器也長出標記點', expect: ['SC9'], pickerMark: true },
+  { name: '日期選擇器的日子念出事件', expect: ['SC9'], pickerName: true },
   { name: '鄰月的點用更淡的顏色', expect: ['SC8'], css: 'td[data-outside] > button::before { color: var(--fg-disabled) !important; }' },
   { name: '有點的日子讀屏只念日期', expect: ['SC7'], dropCount: true },
   { name: '進場動畫拉長、照等', expect: [], add: true, css: SLOW_ENTER },
@@ -147,6 +152,12 @@ export function judgeDotStates(cells) {
   const silent = dots.filter((c) => !/場會議/.test(c.name))
   if (silent.length) wrong.push(`${silent.map((c) => c.day).join('、')} 有點卻沒念`)
   return { id: 'SC8 每一種狀態的標記點', ok: wrong.length === 0, detail: wrong.slice(0, 4).join(';') || `${dots.length} 顆:${Object.keys(seen).join('、')}各有,顏色都對;其他 ${last} 張月曆 0 顆` }
+}
+
+/** SC9:日期選擇器打開的月曆,一顆點都沒有、一天都不念事件 */
+export function judgePicker(cells, kind) {
+  const marked = cells.filter((c) => c.dot || /事件/.test(c.name))
+  return { id: `SC9 日期選擇器沒有標記點(${kind})`, ok: marked.length === 0, detail: marked.length ? `${marked.slice(0, 4).map((c) => c.day).join('、')} 有點或念了事件` : `${cells.length} 格都沒有` }
 }
 
 export function judgeDots(cells, days, id) {
@@ -308,6 +319,20 @@ async function main() {
       await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(DOT_STORY)}&viewMode=story`, { waitFor: () => document.querySelectorAll('[role="grid"] td button').length > 100, settleFrames: 5, notFound: server.notFound })
       if (mutant?.css) await page.addStyleTag({ content: mutant.css })
       results.push(judgeDotStates(await page.evaluate(readDots, 'body')))
+    }
+    if (!mutant || mutant.expect.includes('SC9')) {
+      for (const [kind, story, grids] of PICKER_STORIES) {
+        const trigger = '#storybook-root [aria-haspopup="dialog"], #storybook-root [role="combobox"]'
+        await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(`design-system-components-datepicker-展示--${story}`)}&viewMode=story`, { waitFor: () => !!document.querySelector('#storybook-root [aria-haspopup="dialog"], #storybook-root [role="combobox"]'), settleFrames: 5, notFound: server.notFound })
+        await page.locator(trigger).first().click()
+        await page.waitForFunction((n) => document.querySelectorAll('[role="dialog"] [role="grid"]').length === n, grids, { timeout: 10000 })
+        // 掛上真的那個 class / 真的那句話:DatePicker 一旦把標記傳進 DateGrid,格子就長這樣
+        if (mutant?.pickerMark) await page.evaluate(() => document.querySelector('[role="dialog"] td:has(button)').classList.add('day-marked'))
+        if (mutant?.pickerName) await page.evaluate(() => { const b = document.querySelector('[role="dialog"] td button'); b.setAttribute('aria-label', `${b.getAttribute('aria-label')}，1 個事件`) })
+        const cells = await page.evaluate(readDots, '[role="dialog"]')
+        if (cells.length < 28 * grids) throw new StoryRenderInstrumentError({ storyId: story, kind: 'probe', reason: `日期選擇器只讀到 ${cells.length} 格` })
+        results.push(judgePicker(cells, kind))
+      }
     }
     return results
   }
