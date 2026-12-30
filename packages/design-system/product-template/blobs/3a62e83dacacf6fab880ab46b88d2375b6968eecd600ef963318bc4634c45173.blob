@@ -468,6 +468,9 @@ const TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 = ';2026-12-06 DS 161 session 到�
 const TAR_ACCEPTED_RISK_EXTENSION_2026_12_22 = ';2026-12-22 到期由 2027-01-13 延到 2027-04-13:user 原話「第一題照你建議」,回覆的題目「安裝工具的安全例外要不要延期」(那時沒寫日期);同日把日期寫出來再問,user 同意到 2027-04-13;每週上游檢查照舊、上游一換就移除;兩面對照見 governance/planning/2026-12-02-tar-advisories-evidence.md「round15」'
 // 2026-12-08(DS 0.1.0-beta.162 session,協調者轉達 user 原話):12-07 新發的 GHSA-5qxq / GHSA-343g 兩列共用的出處(到期同其餘 13 列)。
 const TAR_ACCEPTED_RISK_2026_12_08_SOURCE = '2026-12-08 DS 162 session(協調者轉達);回覆提案「tar 又出了兩則安全公告(跟 12/3 那兩則同一個毛病:遇到被竄改的套件檔,安裝程序會記憶體爆掉當掉,不會執行程式),同不同意比照前幾次,限期接受到 2027/1/13,到期自動擋下。你回「同意」或「不同意」就好」;條件實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round14」'
+// 2026-12-29 新發、打得到 npm 的幾則共用的原話與出處(到期同其餘列)。
+const TAR_ACCEPTED_RISK_2026_12_29_QUOTE = '可以'
+const TAR_ACCEPTED_RISK_2026_12_29_SOURCE = '2026-12-30T00:09:27.041Z user 回覆;回覆的題目「可以讓我把上面 11 則 `tar` 公告都先接受到 2027-04-13，過期就自動擋下嗎？」;題目全文與條件實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round16」'
 export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
   Object.freeze({ source: 1251052, url: 'https://github.com/advisories/GHSA-25mm-r35j-6hgm', severity: 'high', range: '>=7.5.22 <8.0.0', disposition: 'exposure-0',
     mechanism: 'UnpackSync 遇到失敗項目串流永不結束(只在 x({ sync: true }) 不帶 file / new UnpackSync())',
@@ -549,6 +552,30 @@ export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
     quoteSource: TAR_ACCEPTED_RISK_2026_12_08_SOURCE + TAR_ACCEPTED_RISK_EXTENSION_2026_12_22,
     mechanism: 'GNU K 長 linkpath(上限 1 MiB)段數不受限,非同步保留路徑 getDirs() 平方級展開 → 攔不到的 OOM(通報示範的 hardlink 被 pacote 略過;K 後接一般檔就經 pacote 進保留路徑)',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round14(2026-12-08,GHSA-5qxq / GHSA-343g:同一個落點換一般檔就打得到 pacote)」' }),
+  Object.freeze({ source: 1255020, url: 'https://github.com/advisories/GHSA-hjrx-998g-jwmr', severity: 'low', range: '<8.1.1', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_29_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
+    mechanism: 'GNU 稀疏檔的延續區塊沒跳過,藏在資料裡的表頭被當成另一個檔解出來(GNU tar 看不到那個檔)',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
+  Object.freeze({ source: 1255021, url: 'https://github.com/advisories/GHSA-9pfw-68pj-348w', severity: 'low', range: '<=8.1.2', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_29_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
+    mechanism: 'PAX 欄位名前面多一個空白時 node-tar 忽略、GNU tar 照用 → 同一個檔兩邊讀到不同檔名',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
+  Object.freeze({ source: 1255028, url: 'https://github.com/advisories/GHSA-2h56-6pjq-xv8m', severity: 'low', range: '<=8.1.5', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_29_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
+    mechanism: '表頭的檢查碼寫滿 8 位數時 node-tar 判成壞表頭,把檔案內容當表頭讀 → 解出藏在內容裡的檔(GNU tar 只看到外層那個檔)',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
+  Object.freeze({ source: 1255029, url: 'https://github.com/advisories/GHSA-5vw7-xqq4-x9hg', severity: 'moderate', range: '>=7.0.0 <8.1.4', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_29_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
+    mechanism: '重新打包時超深路徑讓表頭編碼平方級吃 CPU;`npm diff` 比對 node_modules 裡的套件時,`@` 開頭的檔名會被當成另一個封存讀進來重新打包(安裝與 npm pack 不受影響)',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
+  Object.freeze({ source: 1255070, url: 'https://github.com/advisories/GHSA-5mp5-f8vr-fwgg', severity: 'moderate', range: '<=8.0.3', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_29_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
+    mechanism: '超過大小上限的 PAX 表頭被 node-tar 靜靜略過 → 同一份封存與別的 tar 工具讀到的檔名不同',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
+  Object.freeze({ source: 1255071, url: 'https://github.com/advisories/GHSA-qm2x-gh7j-rqqf', severity: 'moderate', range: '<=8.0.2', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_29_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
+    mechanism: 'node-tar 拒收一個表頭之後,把它的內容當表頭讀,PAX 欄位套到下一個檔 → 解出別的 tar 工具看不到的檔',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
 ])
 // 歷史釘版才會被報出的列(鍵 = 歷史修補層版本;BL-194,0.1.0-beta.161)。修補層 7.5.24 真修 ph3c(範圍 >=7.0.0 <7.5.24),
 // 現行修補層上不再被報出,所以移出 TAR_ADVISORY_DISPOSITIONS;但下游 160 → 161 的升級交易跑 160 的程式、釘版留在 7.5.22,

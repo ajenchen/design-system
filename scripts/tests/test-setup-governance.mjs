@@ -1193,9 +1193,16 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
           // 2026-12-07T15:34Z 上游新發兩則(BL-212 round14;本機以治理版 npm 11.19.0 全新快取稽核 DS 鎖檔逐字)
           { source: 1251785, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-5qxq-cgm8-6j7r', severity: 'high', cwe: ['CWE-400', 'CWE-407'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
           { source: 1251786, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-343g-5v7x-x325', severity: 'high', cwe: ['CWE-400', 'CWE-407'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
+          // 2026-12-29 上游新發(round16;治理版 npm 11.21.3 全新快取稽核 DS 鎖檔逐字)
+          { source: 1255020, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-hjrx-998g-jwmr', severity: 'low', cwe: ['CWE-436'], cvss: { score: 0, vectorString: null }, range: '<8.1.1' },
+          { source: 1255021, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-9pfw-68pj-348w', severity: 'low', cwe: ['CWE-436'], cvss: { score: 0, vectorString: null }, range: '<=8.1.2' },
+          { source: 1255028, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-2h56-6pjq-xv8m', severity: 'low', cwe: ['CWE-436'], cvss: { score: 0, vectorString: null }, range: '<=8.1.5' },
+          { source: 1255029, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-5vw7-xqq4-x9hg', severity: 'moderate', cwe: ['CWE-407'], cvss: { score: 0, vectorString: null }, range: '>=7.0.0 <8.1.4' },
+          { source: 1255070, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-5mp5-f8vr-fwgg', severity: 'moderate', cwe: ['CWE-436'], cvss: { score: 0, vectorString: null }, range: '<=8.0.3' },
+          { source: 1255071, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-qm2x-gh7j-rqqf', severity: 'moderate', cwe: ['CWE-436'], cvss: { score: 0, vectorString: null }, range: '<=8.0.2' },
         ],
         effects: ['npm'],
-        range: '<=8.0.1',
+        range: '<=8.1.5',
         nodes: ['node_modules/npm-runtime-tar-patch', 'node_modules/npm/node_modules/tar'],
         fixAvailable: { name: 'tar', version: '8.0.5', isSemVerMajor: true },
       },

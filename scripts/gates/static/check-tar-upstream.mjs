@@ -31,7 +31,7 @@ import { TAR_ADVISORY_DISPOSITIONS, TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS
 
 /**
  * 上次查到的上游狀態(2026-12-06 讀回:registry tar 7.x 最新 7.5.24、8.x 最新 8.1.3;npm latest / next-11 的 dependencies.tar
- * 都是 ^7.5.22;限期接受的 12 則修正版都在 8.x(8.0.0 / 8.0.2)。0.1.0-beta.161 修補層升 7.5.24 真修 GHSA-ph3c,該列移到
+ * 都是 ^7.5.22;限期接受的每一則修正版都在 8.x(逐則見證據檔)。0.1.0-beta.161 修補層升 7.5.24 真修 GHSA-ph3c,該列移到
  * TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS,不再是「已知但卡住的 7.x 修正」,所以 knownSevenLineFixes 清空;BL-194)。
  * 上游跟這份不同就紅;處理完(逐則實跑、換掉 accepted-risk 或確認無關)再把這份改成新的狀態。
  */
