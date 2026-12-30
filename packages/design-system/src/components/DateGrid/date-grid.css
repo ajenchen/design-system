@@ -42,7 +42,7 @@
     left: 50%;
     width: 40%;
     height: 1.5px;
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
     translate: -50%;
     background: var(--primary);
   }
@@ -61,7 +61,7 @@
     left: 50%;
     width: 3px;
     height: 3px;
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
     translate: -50%;
     background: currentColor;
   }

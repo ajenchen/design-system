@@ -4428,7 +4428,7 @@ async function selftest() {
         const titled = anchoredDoc.items.find((it) => it.kind === 'engineering' && OPEN.has(it.status) && it.title.length > 12 && !/["\\]/.test(it.title) && JSON.stringify(anchoredDoc).split(it.title).length === 2)
         const selfAnchored = (path, anchor, raw) => {
           row.landed[row.landed.length - 1] = { at: `${path}:1`, anchor }
-          return applyDrafts({ ...base, itemsDoc: anchoredDoc, drafts: [{ pkg: 'self', raw }] }).problems.filter((p) => p.includes('套用後才有的問題') && p.includes('錨點「'))
+          return applyDrafts({ ...base, itemsDoc: anchoredDoc, drafts: [{ pkg: 'self', raw }] }).problems.filter((p) => p.includes('套用後才有的問題') && p.includes(`錨點「${anchor}」`)) // 只數這一列的:真的待辦也可能錨在同一條帳上
         }
         const ledgerAnchor = `"id":${JSON.stringify(lastEntry.id)}`
         const titleAnchor = `"title": ${JSON.stringify(titled.title)}`
