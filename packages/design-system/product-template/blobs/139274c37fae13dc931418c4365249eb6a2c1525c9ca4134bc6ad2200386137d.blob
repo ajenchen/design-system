@@ -471,6 +471,9 @@ const TAR_ACCEPTED_RISK_2026_12_08_SOURCE = '2026-12-08 DS 162 session(協調者
 // 2026-12-29 新發、打得到 npm 的幾則共用的原話與出處(到期同其餘列)。
 const TAR_ACCEPTED_RISK_2026_12_29_QUOTE = '可以'
 const TAR_ACCEPTED_RISK_2026_12_29_SOURCE = '2026-12-30T00:09:27.041Z user 回覆;回覆的題目「可以讓我把上面 11 則 `tar` 公告都先接受到 2027-04-13，過期就自動擋下嗎？」;題目全文與條件實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round16」'
+// 2026-12-30 新發的一則(GHSA-q375):沒有實跑,打不打得到不知道;不當成打不到,列限期接受。原話只能由 user 給,空著就擋。
+const TAR_ACCEPTED_RISK_2026_12_30_QUOTE = '可以'
+const TAR_ACCEPTED_RISK_2026_12_30_SOURCE = '2026-12-30T03:11:07.100Z user 回覆;回覆的題目「可以讓我把上面這 4 則 `tar` 公告都先接受到 2027-04-13，過期就自動擋下嗎？」;題目全文見 governance/planning/2026-12-02-tar-advisories-evidence.md「round17」'
 export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
   Object.freeze({ source: 1251052, url: 'https://github.com/advisories/GHSA-25mm-r35j-6hgm', severity: 'high', range: '>=7.5.22 <8.0.0', disposition: 'exposure-0',
     mechanism: 'UnpackSync 遇到失敗項目串流永不結束(只在 x({ sync: true }) 不帶 file / new UnpackSync())',
@@ -592,6 +595,10 @@ export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
     quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
     mechanism: '路徑裡一長串重複的 c: 讓解開時的磁碟代號處理平方級吃 CPU → 很小的封存就讓安裝卡住(實測最長 36 秒)',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
+  Object.freeze({ source: 1255163, url: 'https://github.com/advisories/GHSA-q375-c72j-q2hj', severity: 'low', range: '<=8.2.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_30_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_30_SOURCE,
+    mechanism: '沒有實跑,打不打得到不知道;通報標題(原文):Windows Drive Root Bypasses preservePaths False in PackBase.#finish() via Post-Strip winchars.decode()',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round17(2026-12-30 新發一則:沒有實跑)」' }),
 ])
 // 歷史釘版才會被報出的列(鍵 = 歷史修補層版本;BL-194,0.1.0-beta.161)。修補層 7.5.24 真修 ph3c(範圍 >=7.0.0 <7.5.24),
 // 現行修補層上不再被報出,所以移出 TAR_ADVISORY_DISPOSITIONS;但下游 160 → 161 的升級交易跑 160 的程式、釘版留在 7.5.22,

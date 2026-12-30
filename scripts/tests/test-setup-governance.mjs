@@ -1205,6 +1205,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
           { source: 1255083, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-844h-fxvq-x544', severity: 'moderate', cwe: ['CWE-436'], cvss: { score: 0, vectorString: null }, range: '<=8.0.4' },
           { source: 1255085, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-p4w4-63wp-74wq', severity: 'moderate', cwe: ['CWE-436'], cvss: { score: 0, vectorString: null }, range: '<=8.0.4' },
           { source: 1255091, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-fv35-hr65-fh5c', severity: 'moderate', cwe: ['CWE-407'], cvss: { score: 0, vectorString: null }, range: '>=6.1.9 <8.0.0' },
+          { source: 1255163, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-q375-c72j-q2hj', severity: 'low', cwe: ['CWE-180'], cvss: { score: 0, vectorString: null }, range: '<=8.2.0' },
         ],
         effects: ['npm'],
         range: '<=8.1.5',
