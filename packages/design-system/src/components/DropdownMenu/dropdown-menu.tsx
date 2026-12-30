@@ -637,14 +637,11 @@ function useChoiceItem(
   } as const
 }
 
-/** 勾選項切了留在選單裡接著勾;單選項沒有這一條,選完就關(判準 = checkbox.spec.md「選單裡」(d)) */
-const keepOpen = (e: Event) => e.preventDefault()
-
 // ── CheckboxItem ──
 // 兩種外觀、同一種行為(2026-11-27 H41;判準 SSOT = checkbox.spec.md「與 Switch 的分界」的「選單裡」):
 //   indicator="checkbox"(預設)= 從一組裡挑幾個(顯示哪幾欄、篩選哪幾個狀態)→ 前綴勾選框;
 //   indicator="switch" = 單獨一個即時生效的設定(全寬顯示、隱藏已完成)→ 列尾開關。
-// 兩者都是整列點擊切換、選單不關(onSelect preventDefault)、row = role="menuitemcheckbox" + aria-checked(Radix CheckboxItem:
+// 兩者都是整列點擊切換、選單不關(onSelect preventDefault;單選項沒有這一條,選完就關,判準同上「選單裡」(d))、row = role="menuitemcheckbox" + aria-checked(Radix CheckboxItem:
 // https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/menu/src/menu.tsx#L844-L845 );
 // 指示器只是畫面(MenuItem 內 aria-hidden + inert)。對齊 Fluent MenuItemSwitch = MenuItemCheckbox 換外觀(同 role、persistOnClick)——
 // https://github.com/microsoft/fluentui/blob/b9b6302a1b00e739e18c799cd1e74a62cd2a7ea7/packages/react-components/react-menu/library/src/components/MenuItemSwitch/useMenuItemSwitch.tsx#L44
@@ -676,7 +673,7 @@ const DropdownMenuCheckboxItem = /* @__PURE__ */ named('DropdownMenuCheckboxItem
 >(({ checked, checkboxColor, indicator = 'checkbox', ...props }, ref) => {
   const { item, row, explain, cursorByKeyboard } = useChoiceItem(props, ref)
   return explain(
-    <DropdownMenuPrimitive.CheckboxItem onSelect={keepOpen} checked={checked} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave, cursorByKeyboard)}>
+    <DropdownMenuPrimitive.CheckboxItem onSelect={(e) => e.preventDefault()} checked={checked} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave, cursorByKeyboard)}>
       <PlainMenuItem
         {...row}
         checkbox={indicator === 'checkbox'}
