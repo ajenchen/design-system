@@ -197,7 +197,7 @@
       "reviewedBeforeSha256": "3cc7c8ae45f240af2963312228ff21abc4dec4b505adbe0b90ecc5e52a4ce596",
       "userVerbatim": "可以",
       "approvedAt": "2026-12-30T01:56:15Z",
-      "attributionCause": "只有範例上方的說明句換了,月曆本身沒變(原因:範例改寫,date-grid.stories.tsx;提交 24d353cc5)"
+      "attributionCause": "只有範例上方的說明句換了,月曆本身沒變(原因:範例改寫,date-grid.stories.tsx;併在主線 e4d7266bb)"
     },
     {
       "file": "dategrid-single.png",
