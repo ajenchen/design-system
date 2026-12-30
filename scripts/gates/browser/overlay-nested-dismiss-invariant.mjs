@@ -190,7 +190,7 @@ const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes=
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').filter(Boolean) ?? null
 /** `--version-dependent`(selftest):基準 + 只跑 versionDependent 的突變(該紅哪幾列由這棵樹量到的 Radix 行為決定)。覆蓋率由完整 selftest 驗,這一趟不驗 */
 const VERSION_DEPENDENT = process.argv.includes('--version-dependent')
-if (VERSION_DEPENDENT && (ONLY || process.argv.some((a) => a.startsWith('--shard=')))) { console.error('✗ --version-dependent 不與 --only / --shard 併用'); process.exit(2) }
+if (VERSION_DEPENDENT && (ONLY || process.argv.some((a) => a.startsWith('--shard=') && !a.endsWith('/2')))) { console.error('✗ --version-dependent 不與 --only 併用;分片只收兩片(--shard=0/2 點外關閉、--shard=1/2 剛打開就按 Esc)'); process.exit(2) }
 /**
  * `--shard=<k>/<n>`(selftest):只跑分到第 k 片的突變(MUTANTS 見 bodyShards;OPEN_MUTANTS 照秒數,見 OPEN_SECS)。CI 把對照組拆成 n 片平行跑
  * (ci.yml verify-browser-nested-dismiss 的 matrix;同 escape-and-focus-contract-invariant.mjs):各片各自驗「每個突變剛好紅它的 expectRed」;
@@ -2963,11 +2963,15 @@ function judgeShards(n) {
   const secs = new Array(n).fill(0), of = spreadBySeconds(BASE_PARTS, (part) => BASE_PART_SECS[BASE_PARTS.indexOf(part)], secs)
   return { of, secs }
 }
-const BODY = SHARD ? (SELFTEST ? bodyShards : judgeShards)(SHARD.n) : null
+// `--version-dependent` 的兩片就是兩段各一片(2026-12-30:合成一趟本機 551 秒、每支上限 600):第 0 片 = 點外關閉(基準 + 版本相依突變),第 1 片 = 剛打開就按 Esc
+const versionShards = () => ({ of: new Map([...BASE_PARTS, ...MUTANTS].map((one) => [one, 0])), secs: [1, 0] })
+const BODY = SHARD ? (VERSION_DEPENDENT ? versionShards : SELFTEST ? bodyShards : judgeShards)(SHARD.n) : null
 /** 一列大約幾秒(2026-12-29 本機量的,沒寫的當 1 秒);只給分片排時間用,不影響判定 */
 const OPEN_SECS = { 'O-mask-popover': 2, 'O-mask-back': 6, 'O-mask-back-sheet': 6, 'O-mask-back-coexist': 6, 'O-keep-trigger': 3, 'O-outside-對話框': 3, 'O-outside-側板': 3, 'O-outside-小面板': 2, 'O-outside-選單': 2, 'O-outside-檢視器': 3, 'O-outside-對話框-減少動態': 2, 'O-outside-側板-減少動態': 2, 'O-outside-選單-減少動態': 2, 'O-outside-檢視器-減少動態': 2, 'O-outside-press': 2, 'O-reopen': 4, 'O-stack-apart': 11, 'O-stack-outer': 6, 'O-stack-nested': 6, 'O-stack-viewer': 6, 'O-stack-load': 5, 'O-stack-three': 2, 'O-stack-clear': 5, 'O-own-host': 2, 'O-reopen-over': 5, 'O-reopen-both': 28, 'O-keep-given': 2, 'O-over-modal': 6, 'O-over-own': 2, 'O-over-load': 3, 'O-ask-open': 8, 'O-plain-open': 2, 'O-area-flips': 4, 'O-reopen-on-top': 31, 'O-load-order': 2, 'O-ask-frame': 3, 'O-stack-body': 7, 'O-keep-gone': 2, 'O-keep-page': 4, 'O-keep-own': 3, 'O-keep-inline': 2, 'O-keep-swap': 2, 'O-agent-close': 6, 'O-agent-close-modal': 12, 'O-dbl-dialog': 4, 'O-dbl-under': 4, 'O-dbl-sheet': 4, 'O-dbl-coexist': 4, 'O-dbl-beside': 4, 'O-dbl-dirty': 4, 'O-dbl-next': 2, 'O-late-layer': 2, 'O-late-control': 2, 'O-dirty-gone': 2 }
 /** 剛打開那一段的固定對照:每一組各一兩列,別的突變也該綠(同 SAMPLE_ROWS) */
 const OPEN_SAMPLE = ['O-mask-popover', 'O-plain-open', 'O-over-gone', 'O-outside-press', 'O-dbl-word', 'O-dbl-inside', 'O-next-key-kept', 'O-dirty-menu', 'O-dialog-menu']
+/** `--version-dependent` 兩片時,點外關閉那一段大約佔多少(換成 OPEN_SECS 的單位;2026-12-30 本機:點外 158 秒、剛打開那一段整段約 360 秒 ≈ OPEN_SECS 合計) */
+const OPEN_CLICK_SECS = 110
 const openLaunch = () => launchBrowserOrSkip({ args: ['--disable-lcd-text'] }, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' })
 // 這一段的突變比 CI 的片數少:只分在前幾片(第 0 片跑現行原始碼,其餘每片至少一個突變),多出來的片明講不跑,其他段照跑。
 // 夾錯了照樣會紅:分到空的那一片 runSourceRows 報儀器失效
@@ -2975,10 +2979,17 @@ const openLaunch = () => launchBrowserOrSkip({ args: ['--disable-lcd-text'] }, {
 // `--version-dependent`(verify-browser-range-latest 的 react18 那一格)也只為它們跑這一段。
 const OPEN_HERE_MUTANTS = OPEN_MUTANTS.filter((m) => !m.react18Only || REACT_MAJOR < 19)
 const OPEN_REACT18 = VERSION_DEPENDENT && SELFTEST ? OPEN_HERE_MUTANTS.filter((m) => m.react18Only) : []
-const OPEN_SHARD = SHARD && { k: SHARD.k, n: SELFTEST ? Math.min(SHARD.n, OPEN_HERE_MUTANTS.length + 1) : SHARD.n }
-const OPEN_HERE = !OPEN_SHARD || OPEN_SHARD.k < OPEN_SHARD.n
-if (!OPEN_HERE) console.log(`· overlay-nested-dismiss 剛打開就按 Esc:分片 ${SHARD.k}/${SHARD.n} 不跑這一段(${OPEN_HERE_MUTANTS.length} 個突變只分在第 0–${OPEN_SHARD.n - 1} 片)`)
-if (!ONLY && (!VERSION_DEPENDENT || OPEN_REACT18.length) && OPEN_HERE && await runSourceRows({ name: 'overlay-nested-dismiss 剛打開就按 Esc', harness: OPEN_HARNESS, rows: OPEN_ROWS, mutants: VERSION_DEPENDENT ? OPEN_REACT18 : OPEN_HERE_MUTANTS, partial: VERSION_DEPENDENT, selftest: SELFTEST, shard: OPEN_SHARD, secs: OPEN_SECS, sample: FULL ? undefined : OPEN_SAMPLE, ahead: BODY?.secs, launch: openLaunch })) process.exitCode = 1
+const OPEN_SHARD = !VERSION_DEPENDENT && SHARD && { k: SHARD.k, n: SELFTEST ? Math.min(SHARD.n, OPEN_HERE_MUTANTS.length + 1) : SHARD.n }
+const OPEN_HERE = VERSION_DEPENDENT ? true : !OPEN_SHARD || OPEN_SHARD.k < OPEN_SHARD.n
+// 第 1 片沒有點外關閉那一段;這棵樹沒有剛打開那一段的版本相依突變 = 這一片沒有東西可驗,不准讀成通過
+if (VERSION_DEPENDENT && SHARD?.k === 1 && !OPEN_REACT18.length) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:--version-dependent --shard=1/2 在 React ${RADIX.react} 上沒有任何案例可跑`); process.exit(2) }
+if (!OPEN_HERE) console.log(`· overlay-nested-dismiss 剛打開就按 Esc:分片 ${SHARD.k}/${SHARD.n} 不跑這一段`)
+const openRows = (over) => runSourceRows({ name: 'overlay-nested-dismiss 剛打開就按 Esc', harness: OPEN_HARNESS, rows: OPEN_ROWS, mutants: VERSION_DEPENDENT ? OPEN_REACT18 : OPEN_HERE_MUTANTS, partial: VERSION_DEPENDENT, selftest: SELFTEST, shard: OPEN_SHARD || null, secs: OPEN_SECS, sample: FULL ? undefined : OPEN_SAMPLE, ahead: BODY?.secs, launch: openLaunch, ...over })
+if (VERSION_DEPENDENT && SHARD && OPEN_REACT18.length) {
+  // 兩片:「現行原始碼」的列照秒數分到兩片(第 0 片另有點外關閉那一段,算進 ahead),版本相依突變整組放第 1 片。案例與不分片那一趟相同
+  if (await openRows({ selftest: false, shard: SHARD, ahead: [OPEN_CLICK_SECS, 0] })) process.exitCode = 1
+  if (SHARD.k === 1 && await openRows({ shard: SHARD, ahead: [Number.MAX_SAFE_INTEGER, 0] })) process.exitCode = 1
+} else if (!ONLY && (!VERSION_DEPENDENT || OPEN_REACT18.length) && OPEN_HERE && await openRows()) process.exitCode = 1
 
 // 指名的突變分在別片時照樣紅(要排在下面「這一片不跑」的前面,不然會以 0 結束)
 const NOT_HERE = SELFTEST ? onlyNotRunning({ only: ONLY, ids: MUTANTS.map((m) => m.id), shard: BODY && SHARD, shardOf: (id) => BODY.of.get(MUTANTS.find((m) => m.id === id)) }) : null

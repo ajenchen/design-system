@@ -217,7 +217,9 @@ export const REACT18_GATES = [
   'overlay-nested-dismiss-invariant.mjs', 'overlay-placement-invariant.mjs', 'escape-and-focus-contract-invariant.mjs',
   'form-validation-contract-invariant.mjs', 'datepicker-typeable-open.mjs', 'calendar-outside-dismiss-invariant.mjs',
 ]
-export const react18Runs = (lane = RANGE_LATEST_LANE) => splitRuns(lane.filter((g) => REACT18_GATES.includes(g.gate)))
+/** 只在這一格拆片的(整條 lane 那一格量的是 React 19,沒有這幾個案例):一趟本機 551 秒、每支上限 600(2026-12-30) */
+export const REACT18_SHARDS = { 'overlay-nested-dismiss-invariant.mjs': 2 }
+export const react18Runs = (lane = RANGE_LATEST_LANE) => splitRuns(lane.filter((g) => REACT18_GATES.includes(g.gate)).map((g) => ({ ...g, shards: REACT18_SHARDS[g.gate] ?? g.shards })))
 
 /** `--part` 收的名字;CI 一格一個(ci.yml verify-browser-range-latest) */
 export const LANE_PARTS = ['normal', 'strict-1', 'strict-2']
@@ -579,6 +581,7 @@ function shardSelftest() {
     ...[{ strictShards: 1 }, { strictShards: 2, strict: '理由' }, { strictShards: 2, shards: 2 }].filter((bad) => !laneClassificationProblems(undefined, [{ ...RANGE_LATEST_LANE[0], ...bad }]).some((p) => p.includes('的 strictShards 要是'))).map((bad) => `strictShards 寫成 ${JSON.stringify(bad)} 應該紅`),
     ...(splitRuns([{ gate: 'a', args: [], strictShards: 2 }]).length === 1 && splitRuns(strictRuns([{ gate: 'a', args: [], strict: true, strictShards: 2 }])).length === 2 ? [] : ['strictShards 只拆使用端開發模式那一趟']),
     ...bad.map((n) => `分列:切 ${n} 片時有列漏掉、重複,或有一片是空的`),
+    ...(react18Runs().filter((r) => REACT18_SHARDS[r.gate]).map((r) => r.args.at(-1)).join() === '--shard=0/2,--shard=1/2' ? [] : ['react18 那一格拆片的那一支要剛好 0/2、1/2 各一趟(少一片 = 那一段沒人量)']),
     ...(refused ? [] : ['分列:秒數寫了不存在的列應該丟錯']),
     ...(JSON.stringify(redLines(['── 原始碼 ──', '  ✓ A-row 綠', '  ✗ B-row 紅', '      實得:{"open":1}', '  ✓ C-row 綠', '      實得:不該帶上', '  ✗ D-row 紅 | 開了 2 層', ...Array(60).fill('  ✓ 後面還很長'), '✗ 1 條不符'].join('\n'))) === JSON.stringify(['  ✗ B-row 紅', '      實得:{"open":1}', '  ✗ D-row 紅 | 開了 2 層', '✗ 1 條不符']) ? [] : ['紅的那幾行要原樣挑出來,不管後面還有多長']),
     ...(measuredRows('── 原始碼 ──\n  ✓ A-row   說明') && !measuredRows('· 分片 0/3 不跑\n✓ 沒有列') ? [] : ['一列都沒量的那一片要認得出來']),
