@@ -110,9 +110,9 @@
  *     真的 registry.npmjs.org、真憑證鏈、真簽章由發布後模式(--published)驗。
  *   · 發布後模式抓到問題時版號已經發布(immutable),只能走下一個修補版;它是讀回,不是閘。
  *   · 設計系統 https-open 的升級停在弱點差集(出處驗證要 GitHub Release BOM + Sigstore attestation,發布前不存在),那一格升級後不跑 CI 步驟。
- *   · 設計系統的升級跑的是**本 commit** 的升級交易 + git apply,不是 base repo 裡的 `npm run sync-all -- --apply`:base 由 npm 上的上一版建出,
- *     0.1.0-beta.163 以前的 sync-all 沒有封閉網路車道(那些 repo 第一次升到 164 要在連得到外網的機器做);sync-all --apply 另要 GitHub 遠端。
- *     上一版 ≥ 164 之後可改跑 base 自己的 sync-all(協調者 2026-12-14 第 4 點,記為後續)。
+ *   · http-closed 的升級跑兩段(BL-1508):本 commit 的升級交易,再加上一版建的產品自己的 `npm run sync-all -- --apply --to <候選>`(改動由它套上)。
+ *     後者是**已發布的上一版**的 sync-all:本 commit 若改壞 sync-all 自己那一段,這一格到下一版才看得到;當下由
+ *     scripts/tests/test-sync-all-transaction.mjs「有設公司鏡像」那一輪擋。
  *   · 命名空間只切網路;檔案系統、行程、主機端 veth 位址上的其他服務仍看得到。主機端探針的 DNS 用主機的。
  *   · 只驗新出的版本(BL-525):升級回合 = 上一個 npm 版建的專案升到候選;更舊的版本建的專案不保證、不驗(props-naming.md「相容政策」的升級路徑)。
  *   · 只在 Linux + 免密碼 sudo 跑得起來(macOS 本機一律 exit 2);整段只有 CI 證得了。
@@ -186,6 +186,7 @@ import {
   judgeIsolationProbes,
   leafCertificateExtensions,
   lockDownloadReport,
+  lockRecordedThroughMirror,
   modeById,
   nodeVersionMatches,
   BLOCKED_HOSTS,
@@ -209,6 +210,9 @@ import {
   planCiSteps,
   planPublished,
   previousPublishedVersion,
+  closedUpgradeProvenanceProblems,
+  productUpgradeProblems,
+  trustRegistryTestKey,
   probeReachable,
   readCiWorkflowSteps,
   readGitlabCiJob,
@@ -230,6 +234,8 @@ const DESIGN_SYSTEM_SOURCE = resolve(SCRIPTS_DIR, '../packages/design-system')
 const ACCOUNTING_FILE = 'tools/codemods/accounting.mjs'
 const MINUTE = 60_000
 const REGISTRY_CONFIG = 'governance/npm-registry.json'
+/** 產品 repo 裡放 npm 官方簽章公鑰清單(PINNED_NPM_REGISTRY_KEYS)的那支檔。 */
+const UPGRADE_KEYS_FILE = 'scripts/verify-upgrade-provenance.mjs'
 /** 對照組 (e) 寫進設定檔的網址:非 http(s) scheme,≤ 0.1.0-beta.162(只收 https)與 ≥ 0.1.0-beta.163(收 https / http)都擋;port 9 = discard,不會真的連。 */
 export const CONTROL_E_REGISTRY = 'ftp://127.0.0.1:9/'
 const BOOTSTRAP_LIB = 'scripts/lib/governance-dependency-bootstrap.mjs'
@@ -465,7 +471,7 @@ function mirrorOptionsFor(cell, ctx, extraTarballs = []) {
     ...(mode.auth ? { requireToken: ctx.token } : {}),
     endpoints: { ...cell.endpoints },
     localTarballs: [...ctx.candidates.map((item) => item.path), ...extraTarballs],
-    ...(ctx.plan.kind === 'design-system' && cell.round === 'upgrade' ? { upstreamVersions: true } : {}),
+    ...(ctx.plan.kind === 'design-system' && cell.round === 'upgrade' ? { upstreamVersions: true, advisorySnapshot: true } : {}),
   }
 }
 
@@ -652,7 +658,10 @@ function pathNodeVersion() {
   return pathNode
 }
 
-/** provider CLI 那一段(setup:all 裡的 setup-provider-cli-toolchain.mjs)有沒有走這一格的 registry、而且照封閉網路的規則跑。 */
+/**
+ * provider CLI 那一段(setup:all 裡的 setup-provider-cli-toolchain.mjs)有沒有走這一格的 registry、而且照封閉網路的規則跑。
+ * before = 從鏡像的哪一筆請求算起。sync-all 升級時已把它裝好,setup:all 只驗不再下載,所以升級那一輪從 sync-all 開始算。
+ */
 function providerCliEvidence(cell, dir, setup, mirror, before) {
   const done = /✅ provider CLI toolchain \S+:/.exec(setup.output)?.[0] ?? null
   if (!done) return { ok: false, detail: 'setup:all 輸出沒有「✅ provider CLI toolchain …」完成行' }
@@ -667,7 +676,7 @@ function providerCliEvidence(cell, dir, setup, mirror, before) {
   if (mirror) {
     const downloaded = mirror.requests().slice(before).filter((record) => record.method === 'GET' && record.status === 200)
       .map((record) => decodePath(record.path)).filter((file) => names.some((name) => file.startsWith(`/${name}/-/`)))
-    if (!downloaded.length) return { ok: false, detail: `setup:all 那段時間這一格的 registry 沒有送出任何 provider CLI 套件(${names.slice(0, 3).join('、')}…)的 tarball —— 不是經這條封閉的路裝的` }
+    if (!downloaded.length) return { ok: false, detail: `安裝那段時間這一格的 registry 沒有送出任何 provider CLI 套件(${names.slice(0, 3).join('、')}…)的 tarball —— 不是經這條封閉的路裝的` }
     return { ok: true, detail: `${done};provider CLI 套件經這一格的 registry 下載 ${downloaded.length} 個(例 ${downloaded[0]})` }
   }
   return { ok: false, detail: '封閉格沒有鏡像紀錄(量不到 provider CLI 走哪個 registry)' }
@@ -698,13 +707,14 @@ function governanceCheckStep(cell, dir, envs, setup, { label, source }) {
 }
 
 /** 跑這個 repo 自己的 CI 步驟(該格的 ciScope;封閉格另補 build / build-storybook、逐項記五項)。回 { setup } 或 null。 */
-function runRepoCi(cell, ctx, envs, dir, { mirror, label }) {
-  const result = runRepoCiSteps(cell, ctx, envs, dir, { mirror, label })
+function runRepoCi(cell, ctx, envs, dir, options) {
+  const { label } = options
+  const result = runRepoCiSteps(cell, ctx, envs, dir, options)
   cell.requireItems(label, [1, 2, 3, 5])
   return result
 }
 
-function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
+function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label, providerCliSince = null }) {
   const ci = repoCiPlan(cell, ctx, dir)
   if (!ci) return null
   let setup = null
@@ -733,7 +743,7 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
       const notice = result.output.includes(PLAYWRIGHT_BROWSER_NOTICE_CODE)
       cell.item(5, label, notice && result.status === 0, notice ? (result.status === 0 ? `setup:all 印出 ${PLAYWRIGHT_BROWSER_NOTICE_CODE} 而且結束碼 0` : `印了 ${PLAYWRIGHT_BROWSER_NOTICE_CODE},但 setup:all 結束碼 ${result.status}`) : `setup:all 輸出沒有 ${PLAYWRIGHT_BROWSER_NOTICE_CODE}(BL-021:封閉網路裝不到瀏覽器要照實提醒、不得讓 setup:all 失敗)`)
       if (cell.mode.closedNetwork) {
-        const provider = providerCliEvidence(cell, dir, result, mirror, before)
+        const provider = providerCliEvidence(cell, dir, result, mirror, providerCliSince ?? before)
         cell.item(3, label, provider.ok, provider.detail)
       }
       if (!cell.requireSuccess(result, `(${label})${step.label}(CI 的「${step.source}」;鎖定安裝 + 簽章 + 弱點 + 治理檢查)`)) return null
@@ -1364,6 +1374,14 @@ async function upgradeRound(cell, ctx, state) {
   if (!base) { cell.requireItems('upgrade', [4]); return }
   const baseLock = JSON.parse(readFileSync(join(base.dir, 'package-lock.json'), 'utf8'))
   if (baseLock.packages?.[`node_modules/${ctx.plan.init.package}`]?.version !== ctx.previousVersion && designSystem) cell.fail(`base 鎖檔的 ${ctx.plan.init.package} 不是上一版 ${ctx.previousVersion}`)
+  if (designSystem && cell.mode.closedNetwork) {
+    const { lock, moved } = lockRecordedThroughMirror(baseLock, state.registry)
+    if (!moved || !lock.packages['node_modules/npm']?.resolved?.startsWith(state.registry)) instrument(`[${cell.label}] base 的鎖檔換不成記鏡像網址的樣子(改了 ${moved} 筆,npm = ${lock.packages['node_modules/npm']?.resolved})`)
+    writeFileSync(join(base.dir, 'package-lock.json'), `${JSON.stringify(lock, null, 2)}\n`)
+    base.sha = gitCommit(cell, base.dir, envs.base, 'lock recorded through the company mirror')
+    if (!base.sha) return
+    cell.note(`upgrade base 的鎖檔是經公司鏡像產生的樣子:${moved} 筆記這個 registry 的網址`)
+  }
   if (cell.failures.length) return
   if (!remediateBaseOwnCritical(cell, envs, state, base, ctx)) return
   console.log(`· [${cell.label}] base:${ctx.plan.init.package}@${ctx.previousVersion},protected base ${base.sha.slice(0, 12)}`)
@@ -1379,12 +1397,12 @@ async function upgradeRound(cell, ctx, state) {
   } else {
     const upgraded = await designSystemFullUpgrade(cell, ctx, state, envs, base, { npmOnlyControl })
     cell.item(4, 'upgrade', upgraded, upgraded
-      ? `升級交易 ${ctx.previousVersion} → ${ctx.plan.init.version} 整段跑完,出處車道 npm-registry-signature、兩個套件 integrity = 候選、patch 已套上提交`
-      : '升級交易沒有走完(原因見上面的失敗)')
+      ? `${ctx.previousVersion} 建的產品跑它自己的 npm run sync-all -- --apply --to ${ctx.plan.init.version} 整支跑完,出處車道 npm-registry-signature、兩個套件 integrity = 候選、改動已提交`
+      : `${ctx.previousVersion} 建的產品沒有升上 ${ctx.plan.init.version}(原因見上面的失敗)`)
     if (!upgraded || !applyUpgradeNotes(cell, base.dir, envs.base)) return
     if (!await commitUpgradeAccount(cell, ctx, base.dir, envs.base)) return
   }
-  const ci = runRepoCi(cell, ctx, envs, base.dir, { mirror: state.mirror, label: 'upgrade' })
+  const ci = runRepoCi(cell, ctx, envs, base.dir, { mirror: state.mirror, label: 'upgrade', providerCliSince: state.providerCliSince })
   if (!ci) return
   assertInstallNotices(cell, ci.setup, 'upgrade')
   assertLockThroughRegistry(cell, ctx, base.dir, { registry: state.registry, mirror: state.mirror, label: 'upgrade', npmCache: envs.base.npm_config_cache })
@@ -1463,7 +1481,7 @@ async function assertPinnedNpmRegistryKeysCurrent(cell) {
   if (!problems.length) cell.note(`內附的 npm 官方公鑰清單與 ${CANONICAL_NPM_REGISTRY}-/npm/v1/keys 一致`)
 }
 
-/** 宣告封閉網路的設計系統升級:整段交易 → git apply → commit(之後由呼叫端跑 CI 步驟)。npm-only 先跑 (j)。 */
+/** 宣告封閉網路的設計系統升級:本 commit 的整段交易(patch 只驗套得上)→ 產品自己的 sync-all --apply → commit(之後由呼叫端跑 CI 步驟)。npm-only 先跑 (j)。 */
 async function designSystemFullUpgrade(cell, ctx, state, envs, base, { npmOnlyControl }) {
   const candidate = ctx.plan.init.version
   const patchPath = join(cell.dir, 'upgrade.patch')
@@ -1481,23 +1499,41 @@ async function designSystemFullUpgrade(cell, ctx, state, envs, base, { npmOnlyCo
   }
   const green = runUpgradeTransaction(cell, 'upgrade transaction', { dir: base.dir, baseSha, candidate, env: envs.setup, full: { patchPath, npmReleaseKeys: keys } })
   if (!cell.requireSuccess(green, `升級交易 ${ctx.previousVersion} → ${candidate}(宣告 closedNetwork,整段)`)) return false
-  const provenance = green.result?.provenance
-  if (provenance?.lane !== 'npm-registry-signature') cell.fail(`升級出處不是 npm-registry-signature 車道:${JSON.stringify(provenance)}`)
-  if (provenance?.registry !== state.registry) cell.fail(`出處的 registry ${provenance?.registry} ≠ ${state.registry}`)
-  if (JSON.stringify(provenance?.keyids) !== JSON.stringify([state.mirror.signingKey.keyid])) cell.fail(`出處的 keyids ${JSON.stringify(provenance?.keyids)} 不是鏡像替候選簽的那一把`)
-  for (const name of REQUIRED_DESIGN_SYSTEM_PACKAGES) {
-    const recorded = (provenance?.packages || []).find((item) => item?.name === name)
-    const expected = ctx.candidates.find((item) => item.name === name)
-    if (recorded?.version !== candidate || recorded?.integrity !== expected?.integrity) cell.fail(`出處的 ${name} ${recorded?.version}(${recorded?.integrity})不是候選的位元組`)
-  }
+  const expectedProvenance = { version: candidate, registry: state.registry, keyid: state.mirror.signingKey.keyid, packed: ctx.candidates }
+  for (const problem of closedUpgradeProvenanceProblems(green.result?.provenance, expectedProvenance)) cell.fail(problem)
   for (const needle of ['GOV-NPM-REGISTRY-NOTICE', '設計系統的發布來源', 'tuf-repo-cdn.sigstore.dev']) {
     if (!green.output.includes(needle)) cell.fail(`升級輸出沒有「${needle}」(沒驗的 GitHub / Sigstore 要照實列出)`)
   }
   if (!existsSync(patchPath)) { cell.fail('升級交易成功卻沒有寫出 patch'); return false }
   if (cell.failures.length) return false
-  if (!cell.requireSuccess(cell.consumer('git apply', ['git', 'apply', '--binary', '--index', patchPath], { cwd: base.dir, env: envs.base }), 'git apply 重建的 patch')) return false
-  if (!gitCommit(cell, base.dir, envs.base, `upgrade ${ctx.previousVersion} → ${candidate}`)) return false
-  cell.note(`升級交易:${ctx.previousVersion} → ${candidate}(出處 npm-registry-signature、integrity 相符),patch 已套上提交`)
+  if (!cell.requireSuccess(cell.consumer('git apply --check', ['git', 'apply', '--check', '--binary', '--index', patchPath], { cwd: base.dir, env: envs.base }), 'git apply --check 重建的 patch')) return false
+  return productOwnUpgrade(cell, ctx, state, envs, base, expectedProvenance)
+}
+
+/**
+ * 產品自己的升級指令(BL-1508):上一版建的產品在斷網裡跑它自己的 `npm run sync-all -- --apply --to <候選>`,改動留在它的工作樹、提交。
+ * 上面那一段跑的是本 commit 的交易主體,看不到 sync-all 自己另做的那份副本;那份副本漏帶 governance/npm-registry.json 就是這樣漏掉的(BL-217)。
+ * 產品 repo 只多一件真產品沒有的事:提交的公鑰清單加鏡像的測試金鑰(候選還沒發布,npm 官方金鑰簽不了)。整支檔升級時會換成候選的,下面核對沒留下來。
+ */
+function productOwnUpgrade(cell, ctx, state, envs, base, expectedProvenance) {
+  const from = ctx.previousVersion
+  const to = expectedProvenance.version
+  // 真產品升級前本來就裝好了,sync-all 先核對目前裝的那一版
+  const install = cell.consumer('upgrade base npm ci', ['npm', 'ci', '--legacy-peer-deps', '--ignore-scripts', '--no-audit', '--no-fund', `--registry=${state.registry}`], { cwd: base.dir, env: envs.user })
+  if (!cell.requireSuccess(install, `(upgrade base)npm ci(${from} 的鎖檔)`)) return false
+  const keysPath = join(base.dir, UPGRADE_KEYS_FILE)
+  writeFileSync(keysPath, trustRegistryTestKey(readFileSync(keysPath, 'utf8'), state.mirror.signingKey))
+  if (!gitCommit(cell, base.dir, envs.base, 'test only: trust the key that signed the unpublished candidate')) return false
+  // sync-all 不在 main 上套升級(GOV-UPGRADE-009),照升級文件開專用分支
+  if (!cell.requireSuccess(cell.consumer('upgrade branch', ['git', 'switch', '-q', '-c', `automation/design-system-${to}`], { cwd: base.dir, env: envs.base }), '開升級分支')) return false
+  state.providerCliSince = state.mirror.requests().length
+  const step = cell.consumer('upgrade sync-all --apply', ['npm', 'run', '--silent', 'sync-all', '--', '--apply', '--to', to, '--json'], { cwd: base.dir, env: envs.setup, timeoutMs: 25 * MINUTE })
+  const problems = productUpgradeProblems(step, { from, ...expectedProvenance })
+  for (const problem of problems) cell.fail(problem)
+  if (problems.length) return false
+  if (readFileSync(keysPath, 'utf8').includes(state.mirror.signingKey.keyid)) { cell.fail(`升級後 ${UPGRADE_KEYS_FILE} 還留著測試金鑰 —— 不是候選出貨的那一份`); return false }
+  if (!gitCommit(cell, base.dir, envs.base, `upgrade ${from} → ${to}`)) return false
+  cell.note(`升級:${from} 建的產品跑它自己的 npm run sync-all -- --apply --to ${to} 結束碼 0(出處 npm-registry-signature、integrity 相符),改動已提交`)
   return true
 }
 

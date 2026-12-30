@@ -10,6 +10,8 @@
 //     pacote lib/registry.js),並在 /-/npm/v1/keys 回「上游公鑰 + 鏡像公鑰」—— 與 Artifactory 文件描述的
 //     「virtual repo 內 local repo 用自己的 ECDSA key 簽」同一個模型(https://docs.jfrog.com/artifactory/docs/npm-repositories)。
 //   · /-/npm/v1/keys、/-/npm/v1/attestations/…、/-/npm/v1/security/advisories/bulk 預設轉送上游;各自可關掉(模擬沒轉送的鏡像)。
+//     `advisorySnapshot: true`(升級回合用,BL-1508):弱點通報照樣向上游問,但同一個套件、同一組版本在這個鏡像的一生只問一次,之後回同一份答案。
+//     升級比的是升級前後兩次稽核的差集;上游兩次答得不一樣,沒動過的套件會被當成這次升級新帶進來的弱點。上游回錯不記,照原樣轉回。
 //   · `tamper` 列的套件,tarball 位元組被改一個 → 安裝端必須以 lock 的 SHA-512 擋下(EINTEGRITY)。
 //   · `requireToken`:要求 Authorization: Bearer <token>,否則 401(模擬要認證的鏡像)。
 //   · `publicOrigin`(0.1.0-beta.164,只准連官方那一格):對外的網址換成另一個 origin(例 https://registry.npmjs.org)——
@@ -26,6 +28,7 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 
 const UPSTREAM_DEFAULT = 'https://registry.npmjs.org/'
+const ADVISORIES_BULK = '/-/npm/v1/security/advisories/bulk'
 
 /** npm tarball(gzip 的 tar)裡的 package/package.json。 */
 export function readPackageJsonFromTarball(bytes) {
@@ -81,6 +84,7 @@ export async function startFakeNpmMirror({
   endpoints = {},
   rewriteTarballs = true,
   upstreamVersions = false,
+  advisorySnapshot = false,
   onRequest = null,
   // 伺服器關閉閒置 keep-alive 連線的毫秒數(Node 預設 5000)。測試把它調短,用來重現「事件迴圈被 spawnSync 卡住時,
   // 用戶端拿到池裡已被伺服器關掉的連線」(scripts/tests/lib/test-verified-exact-npm-runtime.mjs)。
@@ -95,6 +99,8 @@ export async function startFakeNpmMirror({
   const recordBeforeSend = new WeakMap()
   // 上游 tarball 不可變(同名同版同位元組),轉送過一次就留在記憶體,同一個鏡像行程重跑安裝時不再向上游拿。
   const upstreamTarballs = new Map()
+  // advisorySnapshot:`<套件> <版本們>` → 上游第一次的答案
+  const advisoryAnswers = new Map()
   const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
   const spkiDer = publicKey.export({ type: 'spki', format: 'der' })
   const mirrorKey = Object.freeze({
@@ -196,6 +202,21 @@ export async function startFakeNpmMirror({
         if (!forward.advisories || !upstream || request.method !== 'POST') { record.status = 404; send(response, 404, { error: 'not found' }); return }
         const chunks = []
         for await (const chunk of request) chunks.push(chunk)
+        if (advisorySnapshot && inner === ADVISORIES_BULK) {
+          const body = Buffer.concat(chunks)
+          const asked = Object.entries(JSON.parse(request.headers['content-encoding'] === 'gzip' ? gunzipSync(body) : body))
+          const keyOf = ([name, versions]) => `${name} ${[...versions].sort().join(' ')}`
+          const unknown = asked.filter((entry) => !advisoryAnswers.has(keyOf(entry)))
+          if (unknown.length) {
+            const result = await upstreamRequest(inner.slice(1), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(unknown)) })
+            if (!result.ok) { record.status = result.status; send(response, result.status, Buffer.from(await result.arrayBuffer())); return }
+            const answers = await result.json()
+            for (const entry of unknown) advisoryAnswers.set(keyOf(entry), answers[entry[0]] ?? null)
+          }
+          record.status = 200
+          send(response, 200, Object.fromEntries(asked.map((entry) => [entry[0], advisoryAnswers.get(keyOf(entry))]).filter(([, answer]) => answer)))
+          return
+        }
         const result = await upstreamRequest(inner.slice(1), {
           method: 'POST',
           headers: { 'content-type': request.headers['content-type'] || 'application/json', ...(request.headers['content-encoding'] ? { 'content-encoding': request.headers['content-encoding'] } : {}) },
@@ -307,7 +328,7 @@ export async function startFakeNpmMirror({
  * 另開行程跑鏡像(鎖定安裝鏈用 spawnSync,同一個行程裡的伺服器會被卡死):
  *   node scripts/lib/fake-npm-mirror.mjs --config <json>
  * config:{ tls?: { keyPath, certPath }, host?, port?, localTarballs?: [路徑], upstream?, pathPrefix?, tamper?, requireToken?, endpoints?, keepAliveTimeoutMs?,
- *          publicOrigin?, upstreamVersions?, readyFile, requestLog? }。port 省略 = 由系統挑;同一個 port 重開(例:換成竄改模式)時鎖檔記的網址照樣指得到。啟動後把 { origin, registry, signingKey } 寫進 readyFile;每個請求一行 JSON 追加到 requestLog。
+ *          publicOrigin?, upstreamVersions?, advisorySnapshot?, readyFile, requestLog? }。port 省略 = 由系統挑;同一個 port 重開(例:換成竄改模式)時鎖檔記的網址照樣指得到。啟動後把 { origin, registry, signingKey } 寫進 readyFile;每個請求一行 JSON 追加到 requestLog。
  * 上游請求在本行程用內建 fetch;要經代理就以 NODE_USE_ENV_PROXY=1 啟動本行程(CI 直連,不需要)。
  */
 export async function serveFakeNpmMirrorFromConfig(configPath) {
@@ -324,6 +345,7 @@ export async function serveFakeNpmMirrorFromConfig(configPath) {
     requireToken: config.requireToken ?? null,
     endpoints: config.endpoints ?? {},
     upstreamVersions: config.upstreamVersions === true,
+    advisorySnapshot: config.advisorySnapshot === true,
     onRequest: config.requestLog ? (record) => appendFileSync(config.requestLog, `${JSON.stringify(record)}\n`) : null,
     keepAliveTimeoutMs: config.keepAliveTimeoutMs ?? null,
     publicOrigin: config.publicOrigin ?? null,

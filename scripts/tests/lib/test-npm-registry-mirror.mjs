@@ -894,6 +894,43 @@ test('fake mirror upstreamVersions: local version wins, other versions of the sa
   }
 })
 
+test('fake mirror advisorySnapshot(BL-1508):上游兩次答得不一樣,沒動過的套件照回第一次那份;版本換了才重問;上游回錯不記', async () => {
+  const { startFakeNpmMirror } = await import('../../lib/fake-npm-mirror.mjs')
+  const questions = []
+  let down = false
+  // 上游每問一次就換一個通報編號
+  const upstreamFetch = async (url, init) => {
+    if (down) return new Response('{}', { status: 503 })
+    const asked = JSON.parse(init.body)
+    questions.push(asked)
+    return new Response(JSON.stringify(Object.fromEntries(Object.keys(asked).filter((name) => name !== 'clean').map((name) => [name, [{ id: questions.length }]]))), { status: 200 })
+  }
+  for (const advisorySnapshot of [true, false]) {
+    questions.length = 0
+    const mirror = await startFakeNpmMirror({ upstream: 'https://upstream.invalid/', upstreamFetch, advisorySnapshot })
+    const ask = async (body, encode = (text) => text, headers = {}) => {
+      const response = await fetch(`${mirror.registry}-/npm/v1/security/advisories/bulk`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: encode(JSON.stringify(body)) })
+      return response.ok ? response.json() : response.status
+    }
+    try {
+      const before = await ask({ left: ['1.0.0', '2.0.0'], clean: ['1.0.0'], moved: ['1.0.0'] })
+      if (!advisorySnapshot) {
+        assert.notDeepEqual(await ask({ left: ['1.0.0', '2.0.0'], clean: ['1.0.0'], moved: ['1.0.0'] }), before, '預設照舊每次轉送')
+        continue
+      }
+      down = true
+      assert.equal(await ask({ left: ['1.0.0', '2.0.0'], moved: ['2.0.0'] }), 503, '要問新的而上游回錯:照原樣轉回')
+      down = false
+      const after = await ask({ left: ['2.0.0', '1.0.0'], clean: ['1.0.0'], moved: ['2.0.0'] }, gzipSync, { 'content-encoding': 'gzip' })
+      assert.deepEqual(before, { left: [{ id: 1 }], moved: [{ id: 1 }] })
+      assert.deepEqual(after, { left: [{ id: 1 }], moved: [{ id: 2 }] })
+      assert.deepEqual(questions[1], { moved: ['2.0.0'] }, '只問沒問過的')
+    } finally {
+      await mirror.close()
+    }
+  }
+})
+
 // 0.1.0-beta.164(BL-514):鏡像在子行程(spawnFakeNpmMirror)時,每筆請求的紀錄要在回應送出前寫進紀錄檔 —— 共用安裝驗證的對照組
 // (scripts/lib/registry-install-runner.mjs controlAnonymous401 等)都是用戶端讀完回應就讀紀錄檔。修前紀錄等回應的 close 才寫:
 // 本機連打 300 次漏 3–6 次,main CI 的 http-closed/fresh 漏一次就判儀器失效、擋下發布。這裡連打 400 次,一次都不准漏

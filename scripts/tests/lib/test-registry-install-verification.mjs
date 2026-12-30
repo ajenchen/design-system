@@ -44,6 +44,9 @@ import {
   SCOPE_SKIP_REASON,
   UsageError,
   advanceProblems,
+  closedUpgradeProvenanceProblems,
+  productUpgradeProblems,
+  trustRegistryTestKey,
   upgradeAuditSummary,
   npmCacheHoldsIntegrity,
   advanceRuns,
@@ -57,6 +60,7 @@ import {
   judgeIsolationProbes,
   leafCertificateExtensions,
   lockDownloadReport,
+  lockRecordedThroughMirror,
   modeById,
   nodeVersionMatches,
   npmRunChain,
@@ -281,6 +285,53 @@ test('逐條交代在產品的 repo 也跑得完:沒有設計系統原始碼就�
   assert.match(caller, /ctx\.candidates\.find\(\(item\) => item\.name === DESIGN_SYSTEM_PACKAGE\)/)
   assert.match(caller, /accountingProgram\(\{ tarball: candidate\.path, scratch: cell\.dir \}\)/)
   assert.match(caller, /record\.to !== ctx\.plan\.init\.version\) \{ cell\.fail\(/)
+})
+
+test('斷網升級跑產品自己的 sync-all(BL-1508):沒升上去要帶出它自己指名的原因;出處不是候選、測試金鑰加不進清單都要紅', () => {
+  const key = { expires: null, keyid: 'SHA256:test', keytype: 'ecdsa-sha2-nistp256', scheme: 'ecdsa-sha2-nistp256', key: 'QUJD' }
+  const version = '0.1.0-beta.169'
+  const registry = 'http://10.0.0.5:8081/'
+  const packed = ['@qijenchen/design-system', '@qijenchen/storybook-config'].map((name, index) => ({ name, version, integrity: `sha512-${index}` }))
+  const provenance = { lane: 'npm-registry-signature', registry, keyids: [key.keyid], packages: packed }
+  const expected = { from: '0.1.0-beta.168', version, registry, keyid: key.keyid, packed }
+  const step = (status, report) => ({ status, stdout: typeof report === 'string' ? report : JSON.stringify(report), output: '最後一行' })
+
+  assert.deepEqual(closedUpgradeProvenanceProblems(provenance, expected), [])
+  assert.deepEqual(productUpgradeProblems(step(0, { ready: true, provenance }), expected), [])
+  // 紅:原因是 sync-all 報告裡的那一句,不是只說結束碼;INFO 不算原因
+  const blocked = { ready: false, diagnostics: [{ ruleId: 'GOV-UPGRADE-005', severity: 'INFO', message: '去看文件' }, { ruleId: 'GOV-UPGRADE-008', severity: 'BLOCKER', message: 'npm lock differs' }] }
+  assert.deepEqual(productUpgradeProblems(step(1, blocked), expected), ['0.1.0-beta.168 建的產品自己的 npm run sync-all -- --apply --to 0.1.0-beta.169 沒有升上去(結束碼 1):GOV-UPGRADE-008 npm lock differs'])
+  assert.match(productUpgradeProblems(step(1, '不是 JSON'), expected)[0], /最後一行$/)
+  assert.equal(productUpgradeProblems(step(0, { ready: false, provenance }), expected).length, 1, '結束碼 0 但報告沒說升好 = 紅')
+  for (const [change, needle] of [
+    [{ lane: 'github-release' }, 'npm-registry-signature 車道'],
+    [{ registry: 'https://registry.npmjs.org/' }, '的 registry'],
+    [{ keyids: ['SHA256:other'] }, 'keyids'],
+    [{ packages: [packed[0], { ...packed[1], integrity: 'sha512-x' }] }, '@qijenchen/storybook-config'],
+    [{ packages: [packed[0]] }, '@qijenchen/storybook-config'],
+  ]) {
+    const problems = productUpgradeProblems(step(0, { ready: true, provenance: { ...provenance, ...change } }), expected)
+    assert.equal(problems.length, 1, needle)
+    assert.ok(problems[0].includes(needle), problems[0])
+  }
+
+  // 鎖檔換成記鏡像網址:只動官方網址那幾筆的主機,版本、integrity、別處下載的都不動
+  const locked = { lockfileVersion: 3, packages: { '': { name: 'p' }, 'node_modules/npm': { version: '11.9.0', resolved: 'https://registry.npmjs.org/npm/-/npm-11.9.0.tgz', integrity: 'sha512-n' }, 'node_modules/own': { resolved: 'https://elsewhere.test/own.tgz' }, 'apps/a': {} } }
+  assert.deepEqual(lockRecordedThroughMirror(locked, registry), { moved: 1, lock: { ...locked, packages: { ...locked.packages, 'node_modules/npm': { ...locked.packages['node_modules/npm'], resolved: `${registry}npm/-/npm-11.9.0.tgz` } } } })
+
+  // 測試金鑰加進真的那份清單:官方那幾把一把不少;清單改寫法就說加不進去
+  const source = readFileSync(join(ROOT, 'scripts/verify-upgrade-provenance.mjs'), 'utf8')
+  const trusted = trustRegistryTestKey(source, key)
+  assert.ok(trusted.includes(`Object.freeze([\n  Object.freeze(${JSON.stringify(key)}),\n`))
+  assert.equal(trusted.replace(`  Object.freeze(${JSON.stringify(key)}),\n`, ''), source)
+  assert.throws(() => trustRegistryTestKey('export const KEYS = []', key), InstrumentFailure)
+
+  // 呼叫端:真的跑產品 package.json 的 sync-all、套真的改動,不是把本次程式算好的 patch 貼上去
+  const runner = readFileSync(join(ROOT, 'scripts/lib/registry-install-runner.mjs'), 'utf8')
+  const upgrade = runner.slice(runner.indexOf('async function designSystemFullUpgrade('), runner.indexOf('/** npm tarball(gzip 的 tar)解到 dir'))
+  assert.match(upgrade, /return productOwnUpgrade\(/)
+  assert.match(upgrade, /\['npm', 'run', '--silent', 'sync-all', '--', '--apply', '--to', to, '--json'\]/)
+  for (const applied of upgrade.match(/'git', 'apply'[^\]]*/g)) assert.match(applied, /'--check'/)
 })
 
 const TEMPLATE = join(ROOT, 'template/ds-product-template')
