@@ -401,6 +401,7 @@ async function runCase(t) {
 const FLOW_STORY = 'design-system-internal-uiflow-展示--manage-orders'
 const PLAIN_FLOW_STORY = 'design-system-internal-uiflow-展示--view-orders'
 const TASK_FLOW_STORIES = ['design-system-internal-uiflow-展示--two-tasks', 'design-system-internal-uiflow-展示--four-tasks']
+const DOTS_STORY = 'design-system-components-carousel-展示--product-image-gallery'
 const BOARD_STORY = 'design-system-components-appshell-展示--board-view-by-status'
 const COVERED_FLOW_STORY = 'design-system-internal-uiflow-展示--covered-cards'
 const FLOW_TOOLS = path.resolve('packages/storybook-config/ui-flow-tools')
@@ -425,7 +426,7 @@ function runTool(label, args) {
 }
 
 async function runFlowCases() {
-  for (const story of [FLOW_STORY, PLAIN_FLOW_STORY, ...TASK_FLOW_STORIES, BOARD_STORY, COVERED_FLOW_STORY]) if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
+  for (const story of [FLOW_STORY, PLAIN_FLOW_STORY, ...TASK_FLOW_STORIES, BOARD_STORY, DOTS_STORY, COVERED_FLOW_STORY]) if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-ui-flow-'))
   let server
   try {
@@ -804,6 +805,22 @@ async function checkCoveredCard(origin) {
         window.__STORYBOOK_ADDONS_CHANNEL__.emit('ds-devmode/toggle', 'live')
       })
     }
+
+    // 圓點比可點的範圍小。點在圓點外、仍按得到它的地方，選到的還是圓點，不是後面的圖片。
+    await open(DOTS_STORY, '[aria-roledescription="carousel"] button')
+    const dot = await page.evaluate(() => {
+      for (const el of document.querySelectorAll('[aria-roledescription="carousel"] button')) {
+        const { x, y, width, height } = el.getBoundingClientRect()
+        const px = x + width / 2, py = y - 4
+        if (document.elementFromPoint(px, py) === el) return { name: '圓點外圍', x: px, y: py, tag: 'button', box: { width, height } }
+      }
+      return null
+    })
+    if (!dot) throw new InstrumentStepError('輪播範例裡沒有可點範圍比自己大的圓點')
+    await page.mouse.move(dot.x, dot.y)
+    await answers('滑過', dot)
+    await page.mouse.click(dot.x, dot.y)
+    await answers('點選', dot)
 
     // 畫布先答取景時存下的位置，按「檢查原型」後改由載入的原型回答。兩段都要選到同一個元素。
     await open(COVERED_FLOW_STORY, '[data-step] img')

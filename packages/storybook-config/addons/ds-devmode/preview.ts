@@ -30,9 +30,9 @@ import {
 import {
   adjacent,
   elementPath,
-  hasGeneratedBox,
   hasLayer,
   isLayer,
+  isStretched,
   label,
   layerAt,
   layerContext,
@@ -503,7 +503,7 @@ function pin(el: Element, root = entry) {
 let stretched: EventTarget | null = null
 let lastMove: MouseEvent | null = null
 function onMouseOver(e: MouseEvent) {
-  stretched = isLayer(e.target) && hasGeneratedBox(e.target) ? e.target : null
+  stretched = isLayer(e.target) && isStretched(e.target) ? e.target : null
   hoverAt(e)
 }
 

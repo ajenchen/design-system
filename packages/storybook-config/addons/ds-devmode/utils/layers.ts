@@ -20,20 +20,41 @@ export function hasLayer(el: Element) {
   )
 }
 
-// A generated box can stretch a control over a whole card or cell.
-export function hasGeneratedBox(el: Element) {
+// A link or button can cover a whole card, cell or field with a generated box. Its box is then placed by
+// an ancestor, is as large as that ancestor, and lies over something else in it. A control that only makes
+// its own target larger places the box itself, so it stays the answer everywhere it can be pressed.
+export function isStretched(el: Element) {
+  if (getComputedStyle(el).position !== 'static') return false
+  let frame = el.parentElement
+  let shared = false
+  for (let inner = el; frame; inner = frame, frame = frame.parentElement) {
+    shared ||= Array.from(frame.childNodes).some(node => node !== inner && (node instanceof Element || !!node.nodeValue?.trim()))
+    if (getComputedStyle(frame).position !== 'static') break
+  }
+  if (!frame || !shared) return false
+  const { clientWidth, clientHeight } = frame
   return ['::before', '::after'].some(pseudo => {
-    const { content, pointerEvents } = getComputedStyle(el, pseudo)
-    return content !== 'none' && content !== 'normal' && pointerEvents !== 'none'
+    const { content, pointerEvents, position, width, height } = getComputedStyle(el, pseudo)
+    return (
+      content !== 'none' &&
+      content !== 'normal' &&
+      pointerEvents !== 'none' &&
+      position === 'absolute' &&
+      parseFloat(width) > clientWidth - 1 &&
+      parseFloat(height) > clientHeight - 1
+    )
   })
 }
 
 // The browser answers with the control that owns the generated box. Inspecting
 // wants what is drawn there: the first layer below whose own box has the point.
 export function layerAt(hit: Element, x: number, y: number): Element {
+  // The browser hits whole pixels, so an edge between two pixels still belongs to the element.
   const holds = (el: Element) =>
-    Array.from(el.getClientRects()).some(r => r.left <= x && x < r.right && r.top <= y && y < r.bottom)
-  if (holds(hit) || !hasGeneratedBox(hit)) return hit
+    Array.from(el.getClientRects()).some(
+      r => Math.floor(r.left) <= x && x < Math.ceil(r.right) && Math.floor(r.top) <= y && y < Math.ceil(r.bottom),
+    )
+  if (holds(hit) || !isStretched(hit)) return hit
   const stack = document.elementsFromPoint(x, y)
   // Keyboard clicks carry no position of their own.
   if (stack[0] !== hit) return hit
