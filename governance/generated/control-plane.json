@@ -1606,7 +1606,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:347876d68ad35ea0574ce7d9a95e8099d6a9085aa45016a86d9272f7a09c76e4",
+      "hash": "sha256:8cb0173fed03af5888ddfcbc490e33cc523efcc73b2316c9cee7c4d2e4851d50",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2974,12 +2974,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:58283bd4748c327480855c65363306247c7a6205f84d106c14677529077c57fa",
+      "hash": "sha256:9a43fe8b47d0c53c658274a5fdc5bb75561d080501a1111e2dda762f4c1362f5",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 444415,
+      "size": 445773,
       "type": "file"
     },
     {

@@ -4918,6 +4918,22 @@ const PUSH_CHECK_FILES = ['scripts/tools/public-push-check.mjs', 'scripts/tools/
 const isWrite = line => !line.startsWith('GET ')
 const isReportHealth = line => /event=schedule|event=workflow_run/.test(line)
 
+/**
+ * 每一份都改的:假 GitHub 沒答的查詢 = 讀不到,發版工具照規則隔 5 秒再讀,這裡只把那 5 秒縮成 1 毫秒(每份省 10 秒空等)。
+ * 讀幾次、讀不到停在哪都不變;真的等多久由 retryUnreadable 那一條測試守。
+ */
+const NO_IDLE = ['export const GH_READ_WAIT_MS = 5000\n', 'export const GH_READ_WAIT_MS = 1\n']
+/**
+ * 兩段跟「先做哪一步、停在哪」無關、每份答案又都一樣的本機計算,只留 REAL 那幾個情境的原樣那一份照跑真的,其餘換成固定答案:
+ *   - 掃整個 repo 的資訊架構(約 4 秒)→ 讀不到(照舊是一項沒人點名的發現,停點照停)
+ *   - 合併前那一輪要跑哪些 job(約 9 秒;main 就是這個 head,沒有改動)→ 一個都不准略過(比真的那份嚴:每個 job 都要有綠)
+ */
+const FIXED = [
+  ['      readRepositoryIa: () => readRepositoryIaViaGate(ROOT),\n', "      readRepositoryIa: () => ({ error: '測試沒有掃' }),\n"],
+  ["scope = (args) => run(process.execPath, ['scripts/gates/static/ci-steps-for-changes.mjs', ...args], { allowFailure: true })", `scope = () => ({ ok: true, stdout: '{"mode":"pre-merge","skip":{}}', stderr: '' })`],
+]
+const REAL = new Set(['merged', 'json', 'stopped', 'pushReady', 'notify'])
+
 /** 一個情境 = 一份複本。edits = [[原文, 換成], …] 改複本裡的發版工具(原文必須剛好出現一次);回 { code, out, requests }。 */
 async function playRelease(base, name, scene, edits = []) {
   const dir = join(base, name)
@@ -4980,7 +4996,7 @@ async function runPlays(items) {
   const failures = []
   const worker = async () => {
     for (let item = queue.shift(); item; item = queue.shift()) {
-      const play = await playRelease(base, item.name, item.scene, item.edits)
+      const play = await playRelease(base, item.name, item.scene, [NO_IDLE, ...(item.expected === null && REAL.has(item.kind) ? [] : FIXED), ...(item.edits ?? [])])
       const problems = item.expect(play)
       if (item.expected === null && problems.length) failures.push(`${item.name}:${problems.join(';')}\n${play.out.slice(-1500)}`)
       if (item.expected && !problems.some(problem => item.expected.test(problem))) failures.push(`${item.name} 弄壞了沒有紅在該紅的地方(${item.expected}):${problems.join(';') || '沒有問題'}\n${play.out.slice(-1500)}`)
