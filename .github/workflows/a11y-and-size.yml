@@ -84,3 +84,55 @@ jobs:
         run: npm run build 2>&1 | tail -10
       - name: Run size-limit
         run: npx --no-install size-limit 2>&1 | tail -60
+
+  # macOS 的 Chromium(BL-1076):其餘瀏覽器檢查只在 Linux 跑。這裡每天挑結果跟作業系統有關的六支跑一次,
+  # 不在 PR 上跑、不是必過。不需要 Storybook 的三支排前面,建置壞了它們照樣有裁決。
+  # Windows 沒接:受管安裝(setup:dependencies)不支援原生 Windows;直接 npm ci 又會被弱點稽核擋(鎖檔裡 npm 內附的 tar)
+  platform-chrome:
+    name: Platform-dependent browser checks
+    needs: [request-gate]
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ['macos-15']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: '0'
+      GOVERNANCE_BROWSER_REQUIRED: '1'
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version-file: .node-version, cache: 'npm' }
+      - run: npm run --silent setup:dependencies
+      - id: browser
+        run: npx --no-install playwright install chromium
+      # 一支紅了其餘照跑:一次看完全部
+      - name: Scrollbar thumb follows the hand (classic vs overlay scrollbars)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        run: node scripts/gates/browser/data-table-scrollbar-follows.mjs
+      - name: Modifier keys (Alt / Ctrl / Cmd)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        run: node scripts/gates/browser/modifier-keys-invariant.mjs
+      - name: Ctrl wheel zoom, media keys and containers
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        run: node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --source
+      - name: Build libraries and Storybook (for the two geometry checks)
+        id: build
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        run: |
+          npm run build:lib
+          npm run build-storybook
+      - name: Steps connector geometry (system CJK font)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node scripts/gates/browser/steps-connector-geometry-invariant.mjs
+      # 小月曆的點離數字多遠跟系統字型有關(Mac 的 SF 在 Linux 上量不到)
+      - name: Calendar side column dots and alignment (system UI font)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node scripts/gates/browser/calendar-side-column-align-invariant.mjs
+      - name: Header tabs slot geometry (system CJK font)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node scripts/gates/browser/header-tabs-slot-invariants.mjs

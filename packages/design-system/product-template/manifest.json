@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "7dabaa0d9d53e762307a70a783b2950e072f40f4110c028688d441f69a07bd7e",
+      "sha256": "c6c0cef6139193c6decb43a3152e0c0148cc0716a26927e83cb27701da612bc5",
       "mode": "644"
     },
     {
@@ -1640,7 +1640,7 @@
     },
     {
       "path": "scripts/lib/launch-browser.mjs",
-      "sha256": "fee1941dfc5339809344aec9a71ff53485089d21d2b7be6f539b41764b724f31",
+      "sha256": "6a75fe0627b3ba1d524275882794dc52046d0b23c3cae203d9fc648cd7cb7c1d",
       "mode": "644"
     },
     {

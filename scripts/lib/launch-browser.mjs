@@ -81,6 +81,12 @@ export const SANDBOX_ARGS = ['--single-process', '--no-sandbox']
 export const SYSTEM_BROWSER_ARGS = Object.freeze(SANDBOX_ARGS.filter((arg) => arg !== '--single-process'))
 
 /**
+ * launchBrowser 帶哪一組參數:GitHub 的 Windows / macOS runner 是完整機器、沒有外層沙箱,不帶 `--single-process`
+ *(a11y-and-size.yml 的 platform-chrome;它在那兩個平台帶了會不會壞沒有量過)。Linux 與本機照舊。
+ */
+export const launchArgsFor = (platform = process.platform, env = process.env) => (env.GITHUB_ACTIONS === 'true' && platform !== 'linux' ? SYSTEM_BROWSER_ARGS : SANDBOX_ARGS)
+
+/**
  * 「剛開就自己關掉」:Playwright 等瀏覽器連上時,瀏覽器自己結束了(當掉)。只對這一種再開一次:還沒有頁面、還沒有任何判定,
  * 重開不會把紅變成綠;第二次又掛就照原樣丟出去。找不到執行檔、參數錯、等到逾時都不是這一種,不重開。
  * 錨(2026-12-24):夜間整套最近五輪有三輪各紅在這裡(run 51237944262 browser-4、51338803769 browser-3、51499207979 browser-5 與 browser-6),
@@ -155,7 +161,7 @@ export function capBrowserClose(browser, capMs = BROWSER_CLOSE_CAP_MS) {
  */
 export async function launchBrowser(options = {}, { browserType = chromium, closeCapMs = BROWSER_CLOSE_CAP_MS, ...launchContext } = {}) {
   const { args = [], ...rest } = options
-  const browser = await launchAgainIfClosedAtStart(() => launchProvisionedChromium(browserType, { headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] }, launchContext))
+  const browser = await launchAgainIfClosedAtStart(() => launchProvisionedChromium(browserType, { headless: true, ...rest, args: [...launchArgsFor(), ...args] }, launchContext))
   capBrowserClose(browser, closeCapMs)
   const newContext = browser.newContext.bind(browser)
   browser.newContext = async (...contextArgs) => attachStaticRoutes(await newContext(...contextArgs))

@@ -3636,3 +3636,16 @@ test('公開站建置會產生流程畫布的縮圖,而且線上少了會被讀�
   assert.match(check({ 'ui-flow/a--x/anchors.json': '{"images":{}}' }).problems[0], /沒有列任何畫面/)
   assert.match(check({ 'index.json': '{"entries":{}}' }).problems[0], /一則都沒驗到/)
 })
+
+test('非 Linux runner 不帶 --single-process;Linux 與本機照舊;平台格走受管安裝', async () => {
+  const { launchArgsFor, SANDBOX_ARGS, SYSTEM_BROWSER_ARGS } = await import('../../../scripts/lib/launch-browser.mjs')
+  assert.deepEqual(launchArgsFor('linux', { GITHUB_ACTIONS: 'true' }), SANDBOX_ARGS)
+  assert.deepEqual(launchArgsFor('darwin', {}), SANDBOX_ARGS)
+  assert.deepEqual(launchArgsFor('win32', { GITHUB_ACTIONS: 'true' }), SYSTEM_BROWSER_ARGS)
+  // 這一格不在 PR 上跑:所在的 workflow 沒有 pull_request
+  assert.doesNotMatch(readWorkflow('a11y-and-size.yml'), /^\s{2}pull_request/m)
+  // 受管安裝不支援原生 Windows:這一格不得排 Windows,裝套件照受管安裝(簽章與弱點稽核都在裡面)
+  const job = readWorkflow('a11y-and-size.yml').split(/^ {2}platform-chrome:$/m)[1].split(/^ {2}[\w-]+:$/m)[0]
+  assert.doesNotMatch(job, /windows-/)
+  assert.match(job, /- run: npm run --silent setup:dependencies\n/)
+})
