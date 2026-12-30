@@ -3531,7 +3531,7 @@ function LeaveGroupScene({ kind, stop, bar }) {
     <button type="button" data-twice="after">匯出</button></div>
 }
 // F-tab-press-once:每次通知記進 window.__tabHeard;kept = 產品收到了但不肯換
-// action = 分頁尾的動作鈕(畫在分頁列外面):⋯ 選單的「刪除」,或直接刪的 ✕;late = 等伺服器回應才拿掉(hold = 由 window.__tabDrop() 放行);window.__tabReload() = 整排清空、下一輪再填回來;window.__tabSwap() = 整批換成另一組;follow = 產品在自己的 effect 裡才改選「時程」;picks = 拿掉的同時產品自己改選「時程」;quiet = 產品沒有叫 focusAfterCollectionRemoval
+// action = 分頁尾的動作鈕(畫在分頁列外面):⋯ 選單的「刪除」,或直接刪的 ✕;late = 等伺服器回應才拿掉(hold = 由 window.__tabDrop() 放行);window.__tabReload() = 整排清空、window.__tabRefill() 才填回來;window.__tabSwap() = 整批換成另一組;follow = 產品在自己的 effect 裡才改選「時程」;picks = 拿掉的同時產品自己改選「時程」;quiet = 產品沒有叫 focusAfterCollectionRemoval
 function TabContextScene({ uncontrolled, kept, action, late, picks, quiet, follow }) {
   const [views, setViews] = React.useState([['list', '清單'], ['board', '看板'], ['calendar', '行事曆'], ['timeline', '時程']])
   const [view, setView] = React.useState('list')
@@ -3543,7 +3543,7 @@ function TabContextScene({ uncontrolled, kept, action, late, picks, quiet, follo
     if (late === 'hold') window.__tabDrop = drop; else if (late) setTimeout(drop, 100); else drop()
   }
   const changed = (next) => { window.__tabHeard.push(next); if (!uncontrolled && !kept) setView(next) }
-  React.useEffect(() => { window.__tabHeard = []; window.__dropTab = (value) => setViews((all) => all.filter(([v]) => v !== value)); window.__tabReload = () => { const all = views; setViews([]); setTimeout(() => setViews(all), 50) }; window.__tabSwap = () => setViews([['year', '年度'], ['quarter', '季度']]) }, []) // __dropTab = 別人刪掉的,不經過這裡的「刪除」
+  React.useEffect(() => { window.__tabHeard = []; window.__dropTab = (value) => setViews((all) => all.filter(([v]) => v !== value)); window.__tabReload = () => { const all = views; setViews([]); window.__tabRefill = () => setViews(all) }; window.__tabSwap = () => setViews([['year', '年度'], ['quarter', '季度']]) }, []) // __dropTab = 別人刪掉的,不經過這裡的「刪除」
   React.useEffect(() => { if (follow && !views.some(([v]) => v === view)) setView('timeline') }, [follow, views, view])
   const more = (value, name) => action === 'dots'
     ? <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-tab-action={value} aria-label={name + '的更多動作'}>⋯</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem data-act="remove" onSelect={() => remove(value)}>刪除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
@@ -6976,6 +6976,8 @@ async function runChecks(page, only, claim = () => true) {
     }
     if (popover) { if (act === 'own') await d.press('Escape'); else await page.click('[data-own]'); await page.waitForSelector('[role="dialog"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('浮出面板收不掉') }) }
     else if (dialog) { await page.evaluate((hold) => window.__dropOpener(hold), act === 'busy'); await page.waitForSelector(DIALOG, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('對話框收不掉') }) } else {
+      // 產品晚 `late` 毫秒才關面板:計時扣住,該按的都按完、也真的過了那麼久才放;不扣住,機器忙時還沒按完就關了,量不到
+      const closing = late > 0 ? await holdTimers(late) : null
       await d.focus('[data-nav]'); await page.keyboard.press('Enter')
       if (act === 'press') { await page.keyboard.press('Tab'); await page.mouse.click(VIEWPORT.width - 10, VIEWPORT.height - 10) }
       if (act === 'taken') await page.click('[data-stay]')
@@ -6993,6 +6995,7 @@ async function runChecks(page, only, claim = () => true) {
       if (act === 'wide' || act === 'asked') { await page.evaluate(() => { window.__late = 0 }); await page.mouse.click(VIEWPORT.width - 10, VIEWPORT.height - 10) }
       if (act === 'kept') { await page.focus('[data-covering] textarea'); await page.keyboard.press('a') }
       if (late > 0 && !(await page.evaluate(() => !!document.querySelector('#app-shell-main').closest('[inert]')))) throw new InstrumentError('還沒按完,產品就關掉面板了')
+      if (closing) { await page.waitForTimeout(late); await closing.fire('all'); await closing.end() } // 固定等待:修前試 10 格就放棄,要等過它放棄的時候才關
       if (act === 'kept') await page.evaluate(() => window.__narrow(false))
       await page.waitForFunction(() => !document.querySelector('#app-shell-main').closest('[inert]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('產品關掉面板之後主內容還停用著') })
     }
@@ -8706,7 +8709,10 @@ async function runChecks(page, only, claim = () => true) {
   const wants = { panel: 'BUTTON:篩選', kept: 'BUTTON:套用', menu: 'BUTTON:更多', page: 'INPUT:search' }
   for (const [kind, hows] of [['panel', ['mouse', 'key', 'gone']], ['kept', ['mouse', 'key']], ['menu', ['mouse']], ['page', ['gone']]]) for (const how of hows) {
     await showToast('toastLayer')
+    let expiry = null
     if (how === 'gone') {
+      // 自己收走的計時先扣住:不扣,機器忙時還沒按到它就收走了。滑鼠移上去時產品自己取消這個計時,移開才從剩下的時間接著數
+      expiry = await holdTimers(1500)
       await page.evaluate(() => window.__toast({ title: '已儲存', duration: 1500 }))
       await page.waitForFunction(() => window.__snap('toast').toasts === 2, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('第二則通知沒跳出來') })
     }
@@ -8717,7 +8723,8 @@ async function runChecks(page, only, claim = () => true) {
     else {
       await d.click(`${TOAST}[data-front="true"] >> text=已儲存`)
       needs((await snap('toast')).onToast, `${kind}:點通知本體後焦點不在通知裡(量不到自己消失那一格)`, how)
-      await away()
+      if (await expiry.count()) throw new InstrumentError(`${kind}:滑鼠在通知上,自己收走的計時沒有停`)
+      await expiry.end(); await away()
       await page.waitForFunction(() => window.__snap('toast').toasts === 1, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('那一則通知沒有自己消失') })
     }
     await d.settle()
@@ -9305,7 +9312,9 @@ async function runChecks(page, only, claim = () => true) {
   const tabLeft = { tab: await leftWhileRemoving('tabContextHold', onward), tabOwn: await leftWhileRemoving('tabContextHoldOwn', onward), blank: await leftWhileRemoving('tabContextHold', blank), blankQuiet: await leftWhileRemoving('tabContextHoldQuiet', blank), kept: await leftWhileRemoving('tabContextHoldKept', async () => {}), follow: await leftWhileRemoving('tabContextHoldFollow', blank) }
   // 整排清空、再填回來(重新載入):不是刪掉選中的那一顆
   await scene('tabContext'); await page.evaluate(() => window.__tabReload())
-  await page.waitForSelector('[data-view="list"]', { state: 'detached', timeout: WAIT_CAP_MS }); await page.waitForSelector('[data-view="list"]', { timeout: WAIT_CAP_MS }); await d.settle()
+  // 看到清空了才填回來:原本 50 毫秒後自己填回來,機器忙時那一瞬間沒看到,就一直等下去
+  await page.waitForSelector('[data-view="list"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('F-tab-removed:整排沒有清空') })
+  await page.evaluate(() => window.__tabRefill()); await waitSel('[data-view="list"]', 'F-tab-removed:整排沒有填回來')
   tabLeft.reload = await tabsSeen(true)
   await scene('tabContext'); await page.evaluate(() => window.__tabSwap()); await page.waitForSelector('[data-view="year"]', { timeout: WAIT_CAP_MS }); await d.settle()
   tabLeft.swap = await tabsSeen(true)
