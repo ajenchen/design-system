@@ -782,7 +782,7 @@ test('發布後讀回只留一支(BL-559):等傳播與 exit 3 分類留在第一
   // workflow:一個 job,先等(id verify,寫 version output)再跑共用驗證(讀同一步的 version);不再有第二個 job 重建一次
   const workflow = readFileSync(join(ROOT, '.github/workflows/verify-published-consumer.yml'), 'utf8')
   const jobIds = [...workflow.slice(workflow.indexOf('\njobs:\n')).matchAll(/^  ([a-z][a-z0-9-]*):\n/gm)].map((match) => match[1])
-  assert.deepEqual(jobIds, ['verify', 'published-template-deploy', 'report-scheduled-failure'])
+  assert.deepEqual(jobIds, ['verify', 'published-template-deploy', 'tool-advisories', 'report-scheduled-failure'])
   const verifyJob = workflow.slice(workflow.indexOf('\n  verify:\n'), workflow.indexOf('\n  published-template-deploy:'))
   const wait = verifyJob.indexOf('verify-fresh-consumer-from-packed-release.mjs --published="$REQUESTED_VERSION"')
   const shared = verifyJob.indexOf('node scripts/lib/registry-install-runner.mjs "${args[@]}"')
@@ -791,7 +791,23 @@ test('發布後讀回只留一支(BL-559):等傳播與 exit 3 分類留在第一
   assert.match(verifyJob, /PUBLISHED_VERSION: \$\{\{ steps\.verify\.outputs\.version \}\}/)
   assert.match(verifyJob, /outcome: \$\{\{ steps\.verify\.outputs\.outcome \}\}/)
   assert.ok(verifyJob.indexOf('--isolation-self-check --mode=https-open') > 0, '對照組 (offline) 的命名空間自檢在同一個 job')
-  assert.match(workflow, /needs: \[verify\]\n\s+if: failure\(\) && github\.event_name == 'schedule'/)
+  assert.match(workflow, /needs: \[verify, tool-advisories\]\n\s+if: failure\(\) && github\.event_name == 'schedule'/)
+  // 哪一個 job 紅就替哪一個開 issue(BL-1514:工具公告那個 job 紅了也要有人被通知)。取出那一步的 shell,gh 換成印參數
+  const reportStep = workflow.slice(workflow.indexOf('- name: Open or update the issue'))
+  const reportDir = mkdtempSync(join(tmpdir(), 'daily-report-step-'))
+  const reportFile = join(reportDir, 'step.sh')
+  writeFileSync(reportFile, `gh() { if [ "$2" = list ]; then echo "$EXISTING"; else echo "$2 $4" | head -1; fi; }\n${reportStep.slice(reportStep.indexOf('run: |\n') + 7).replace(/^ {10}/gm, '')}`)
+  const reported = (verify, tools, existing = '') => {
+    const result = spawnSync('bash', ['-eo', 'pipefail', '--', reportFile], { encoding: 'utf8', env: { PATH: process.env.PATH, VERIFY_RESULT: verify, TOOLS_RESULT: tools, RUN_URL: 'https://run.example', EXISTING: existing } })
+    assert.equal(result.status, 0, result.stderr)
+    return result.stdout.trim().split('\n').filter(Boolean)
+  }
+  const [TOOLS_ISSUE, VERIFY_ISSUE] = ['create 每日檢查:開發工具的安全公告要處理', 'create 每日檢查:npm 上最新發布版建不起全新專案']
+  assert.deepEqual(reported('success', 'failure'), [TOOLS_ISSUE])
+  assert.deepEqual(reported('failure', 'success'), [VERIFY_ISSUE])
+  assert.deepEqual(reported('failure', 'failure'), [TOOLS_ISSUE, VERIFY_ISSUE])
+  assert.deepEqual(reported('success', 'failure', '7').map((line) => line.split(' ')[0]), ['comment'], '已經有同一張就留言')
+  rmSync(reportDir, { recursive: true, force: true })
 })
 
 test('沒逐則認列的弱點通報:候選版與發布後的讀回只提醒並抄進紀錄,每日排程判失敗(開 issue)', () => {

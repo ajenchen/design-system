@@ -1007,6 +1007,9 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
  * npm 本身那筆只准剛好 node_modules/npm、直接相依、effects 為空;其餘非直接相依(節點含修補層別名的除外,別名本身是直接 devDependency)。via 的通報物件必須是這個套件自己的,
  * effects 與經由的名字都必須同樣在裡面(反覆剔除到穩定;一個出界,牽連到的全部出界)。形狀不完整的一律不算(fail closed)。
  */
+/** 治理用 npm 自己、它內建的樹、範本的修補層別名(這棵樹有自己的把關:逐則認列、換版就回到逐則擋) */
+export const insideGovernanceNpm = (node) => node === NPM_RUNTIME_ROOT_NODE || node.startsWith(`${NPM_RUNTIME_ROOT_NODE}/`) || /^node_modules\/npm-runtime-[^/]+-patch$/.test(node)
+
 export function governanceNpmRuntimeConfinedFindings(findings, { aliasNodes = [] } = {}) {
   const runtimeNode = (node) => typeof node === 'string' && (node.startsWith(`${NPM_RUNTIME_ROOT_NODE}/node_modules/`) || aliasNodes.includes(node))
   const confined = new Set()
@@ -1122,6 +1125,7 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   const counted = { critical: 0, high: 0, moderate: 0 }
   const remediated = []
   const untriaged = []
+  const ownAdvisories = (finding) => finding.via.filter((via) => via && typeof via === 'object')
   const failures = []
   const tools = []
   for (const [name, finding] of entries) {
@@ -1139,7 +1143,8 @@ export function evaluateVerifiedHighVulnerabilityAudit({
     } catch (error) {
       if (carriesExpiredAcceptance(finding)) throw error
       if (untriagedRuntimeAdvisories === 'report' && confinedToRuntime.has(name)) failures.push({ name, finding, error })
-      else if (toolOnlyFinding?.(finding)) tools.push({ name, finding, error })
+      // 自己帶通報、節點又全在治理用 npm 裡的不走工具這條:它不開 issue、沒有期限,照舊擋
+      else if (toolOnlyFinding?.(finding) && !(finding.nodes.every(insideGovernanceNpm) && ownAdvisories(finding).length)) tools.push({ name, finding, error })
       else throw error
     }
   }
@@ -1162,6 +1167,10 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   // 認列過的通報等級或範圍變了:打在工具上也照擋
   for (const tool of tools) if (advisoryClasses(tool.finding).includes('changed')) throw tool.error
   const viaNames = ({ finding }) => finding.via.filter((via) => typeof via === 'string')
+  // 自己沒有通報、只是被牽連的工具:沿經由找得到帶通報的那一筆工具才提醒,找不到照擋
+  const traced = new Set(tools.filter((tool) => ownAdvisories(tool.finding).length).map((tool) => tool.name))
+  while (tools.some((tool) => !traced.has(tool.name) && viaNames(tool).some((name) => traced.has(name)) && Boolean(traced.add(tool.name))));
+  for (const tool of tools) if (!traced.has(tool.name)) throw tool.error
   const reportable = new Set()
   const derived = []
   for (const failure of failures) {

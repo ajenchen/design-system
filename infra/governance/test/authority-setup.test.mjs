@@ -298,6 +298,15 @@ function successfulRunnerResult(args) {
     npm: npmFinding('moderate', ['minimatch']),
   })
   assert.deepEqual(both.result.vulnerabilityAudit.toolFindings.map((item) => item.name), ['minimatch'], '兩份都是工具 → 只提醒')
+  // 上一種再加一筆 npm 樹裡、自己帶通報的:它不開 issue、沒有期限,不得搭便車,跟它單獨出現時一樣擋
+  const crossing = { minimatch: { ...bundled('minimatch', 'moderate', [advisory('minimatch', 'moderate')]), nodes: ['node_modules/minimatch', 'node_modules/npm/node_modules/minimatch'] } }
+  const npmOwn = { name: 'npm', severity: 'high', isDirect: true, via: [advisory('npm', 'high')], effects: [], range: '*', nodes: ['node_modules/npm'], fixAvailable: false }
+  await assert.rejects(() => install({ npm: npmOwn }), /npm audit npm /, 'npm 自己的公告,單獨')
+  await assert.rejects(() => install({ ...crossing, npm: { ...npmOwn, via: ['minimatch', advisory('npm', 'high')] } }), /npm audit npm /, 'npm 自己的公告 + 跨兩處的工具')
+  await assert.rejects(() => install({ ...crossing, ssri: bundled('ssri', 'high', [advisory('ssri', 'high')]), npm: npmFinding('high', ['minimatch', 'ssri']) }), /ssri/, 'npm 內建套件的公告 + 跨兩處的工具')
+  const dragged = (via) => ({ chalk: { ...bundled('chalk', 'moderate', via, []), nodes: ['node_modules/npm/node_modules/chalk'] } })
+  assert.deepEqual((await install({ ...crossing, ...dragged(['minimatch']) })).result.vulnerabilityAudit.toolFindings.map((item) => item.name).sort(), ['chalk', 'minimatch'], '只是被那一筆牽連的照提醒')
+  await assert.rejects(() => install({ ...crossing, ...dragged(['nowhere']) }), /chalk/, '找不到是被誰牽連 → 照擋')
 
   for (const [why, findings, pattern] of [
     ['critical', newOne('critical'), /unremediated critical finding:/],

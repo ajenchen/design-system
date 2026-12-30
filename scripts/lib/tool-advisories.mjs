@@ -9,13 +9,13 @@
 //
 // 三個使用者:
 //   setup-authority-governance.mjs  安裝後的稽核:工具只提醒(進產品的、critical、到期的、認列過又變了的照擋)
-//   introduced-tool-advisories.mjs  必過的那一支:這次改動新帶進來的、提醒過期的 → 擋
-//   同上 --open-issues              每日排程:每則新公告開一張 issue,開立日就是期限的起點
-import { GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS, GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT } from './governance-dependency-bootstrap.mjs'
+//   introduced-tool-advisories.mjs  必過的那一支:這次改動新帶進來的 → 擋;不讀 issue,不必給 PR 的檢查多開權限
+//   同上 --daily                    每日排程(本來就能寫 issue):每則新公告開一張,開立日是期限的起點;過期就紅,排程連著紅沒人接,合併會停
+import { GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS, GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT, insideGovernanceNpm } from './governance-dependency-bootstrap.mjs'
 
 export const TOOL_ADVISORY_CODE = 'GOV-TOOL-ADVISORY'
 // 提醒最多掛幾天。AI 推導,user 沒說過這個數字:接受 tar 通報那次的延期就是四週。改這個數字要先問。
-// @value-source: packages/design-system/ds-canonical/references/engineering-check-rules.md 「提醒的 issue 開立滿 28 天還沒處理也擋」
+// @value-source: packages/design-system/ds-canonical/references/engineering-check-rules.md 「提醒的 issue 開立滿 28 天還沒處理,每日排程就紅」
 export const TOOL_ADVISORY_GRACE_DAYS = 28
 const PRODUCT_WORKSPACE = 'packages/design-system'
 
@@ -56,7 +56,7 @@ export function shippedLockNodes(lock) {
 export function toolOnlyFinding(lock) {
   const shipped = shippedLockNodes(lock)
   return (finding) => Array.isArray(finding?.nodes) && finding.nodes.length > 0
-    && finding.nodes.every((node) => Boolean(lock.packages[node]) && !shipped.has(node))
+    && finding.nodes.every((node) => node.includes('node_modules/') && Boolean(lock.packages[node]) && !lock.packages[node].link && !shipped.has(node))
 }
 
 /** 安裝時印的提醒(沒有就回空陣列) */
@@ -64,13 +64,11 @@ export function toolAdvisoryNotice(receipt) {
   const items = receipt?.toolFindings ?? []
   if (!items.length) return []
   return [
-    `⚠️  ${TOOL_ADVISORY_CODE}:有新公告打到不進產品的開發工具,只提醒、不擋。每日排程會開 issue,開立後 ${TOOL_ADVISORY_GRACE_DAYS} 天還沒處理就擋:`,
+    `⚠️  ${TOOL_ADVISORY_CODE}:有新公告打到不進產品的開發工具,只提醒、不擋。每日排程會開 issue,開立後 ${TOOL_ADVISORY_GRACE_DAYS} 天還沒處理,每日檢查轉紅、合併會停:`,
     ...items.map((item) => `   · ${item.name} ${item.severity} ← ${item.advisories.join(', ') || '(經由其他套件)'}`),
   ]
 }
 
-// npm 自己帶的那棵樹有自己的把關(逐則認列 + 換版就回到逐則擋),這裡不重判
-const insideGovernanceNpm = (path) => path === 'node_modules/npm' || path.startsWith('node_modules/npm/') || /^node_modules\/npm-runtime-[^/]+-patch$/.test(path)
 const identity = (packages, path) => `${packages[path]?.name ?? path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length)}@${packages[path]?.version ?? '?'}`
 const countOf = (packages) => {
   const count = new Map()
@@ -103,11 +101,14 @@ const GHSA = /GHSA(?:-[a-z0-9]{4}){3}/i
 export const advisoryIdOf = (advisory) => GHSA.exec(advisory)?.[0] ?? advisory
 export const toolAdvisoryIssueTitle = (advisory) => `開發工具的安全公告:${advisoryIdOf(advisory)}`
 
-/** 純函式:要掛提醒的公告 → [{ advisory, severity, packages }]。npm 自己帶的那棵樹另有每日檢查,不重開 issue;low 本來就不擋。 */
-export function toolAdvisories(findings) {
+/**
+ * 純函式:要掛提醒的公告 → [{ advisory, severity, packages }]。isTool = toolOnlyFinding(鎖檔);整份鎖檔都是工具時不給。
+ * 不列:會進產品的與 critical(安裝那一步就擋)、npm 自己帶的那棵樹(自己有把關)、low(本來就不擋)。
+ */
+export function toolAdvisories(findings, isTool = () => true) {
   const found = new Map()
   for (const [name, finding] of findings) {
-    if (!['moderate', 'high', 'critical'].includes(finding.severity) || finding.nodes.every(insideGovernanceNpm)) continue
+    if (!['moderate', 'high'].includes(finding.severity) || finding.nodes.every(insideGovernanceNpm) || !isTool(finding)) continue
     for (const advisory of finding.advisories) {
       const entry = found.get(advisory) ?? { advisory, severity: finding.severity, packages: [] }
       entry.packages.push(name)
