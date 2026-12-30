@@ -45,7 +45,7 @@ interface AgendaViewProps {
   detailOpenIn: (host: 'grid' | 'list', id: string) => boolean
 }
 
-/** 議程載入中畫幾格骨架(日期欄 + 兩行高的一列)【AI 推導】 */
+/** 議程載入中畫幾格骨架(日期欄 + 一筆事件的兩行:標題、時間地點)【AI 推導】 */
 const AGENDA_LOADING_DAYS = 3
 
 export function AgendaView({ gridRef, days, events, locale, labels, listName, framed, loading, todayMs, formatters, rowText, look, detailOpenIn }: AgendaViewProps) {
@@ -101,8 +101,11 @@ export function AgendaView({ gridRef, days, events, locale, labels, listName, fr
                   </div>
                   <div role="list" className="flex flex-col gap-[var(--calendar-gap)] min-w-0">
                     {loading ? (
-                      // 骨架高 = 兩行字,上下留白同事件列:載入完不跳
-                      <div role="listitem" className={ROW_TEXT_PADDING.reading.md}><Skeleton aria-hidden className="h-[calc(2lh+var(--item-gap-label-desc-reading))] w-full" /></div>
+                      // 兩條骨架 = 標題 + 時間地點,各佔一行(1lh)置中、從事件列的字那條線開始;上下留白與行距同事件列 → 載入完不跳(skeleton.principles.stories.tsx「使用指引」同一種畫法)
+                      <div role="listitem" className={cn('flex flex-col gap-[var(--item-gap-label-desc-reading)] ps-[calc(var(--calendar-accent-inset)+var(--calendar-accent-w)+var(--calendar-text-inset))] pe-[var(--calendar-text-inset)]', ROW_TEXT_PADDING.reading.md)}>
+                        <div className="flex items-center h-[1lh]"><Skeleton aria-hidden className="h-4 w-24 max-w-full" /></div>
+                        <div className="flex items-center h-[1lh]"><Skeleton aria-hidden className="h-3 w-40 max-w-full" /></div>
+                      </div>
                     ) : rows.map(({ entry, segment }) => eventListItem(entry, segment, rowText(entry, day), detailOpenIn('grid', entry.event.id), look))}
                   </div>
                 </div>

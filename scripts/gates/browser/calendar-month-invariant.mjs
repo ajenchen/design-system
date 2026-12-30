@@ -4114,6 +4114,7 @@ const BLOCKS = {
   //   V6 深色不透出格線:深色主題下「Q3 規劃工作坊」(14:00–16:30,跨過 15:00 與 16:00 兩條整點線)方塊裡,整點線那一列像素 = 方塊底色(每色版差 ≤ 2)。
   //   V7 議程【AGENDA(定)】:第一天那一格 日期框離格左 / 格頂 = loose、事件欄左緣 = 格左 + loose + 最寬日期欄 + loose、日期與事件之間沒有直線、天與天之間一條 1px 線。
   //   V7R 兩行的列【AGENDA-ROW(定)】:V7R-date 日期對標題 / 星期對第二行 / 日期框 24 / 置中;V7R-row 留白、色條、字的左緣、列距 4;V7R-text 第幾天、過夜、起、至、地點;V7R-weight 標題 14 / 500、第二行 14 / 400【AGENDA-TITLE(定)】;V7R-name 讀屏名稱念得到第幾天與地點;V7R-month 每天寫月份;V7R-today 今天的藍底左右多出 8、不佔欄寬【AGENDA-DATE(定)】。
+  //   V7S 議程載入中:兩條骨架,列高、中線、左緣跟真的兩行列一樣,md / lg。
   //   V8 鍵盤【VIEW-KB(定)】:整個格陣只有一個 Tab 停靠點,停在今天(7/15)的 07:00 那一格。
   // 詳情標籤欄(calendar.spec.md「事件詳情浮層」「標籤欄多寬」、field-group.spec.md「標籤欄寬」):標籤在左,標籤欄寬由整組最長的標籤決定、
   // 有上限、超過就換行。四種語言 × 會議 / 任務(含產品加的欄位)/ 只能看 / 欄位名特別長的會議。四種語言的字寬差很多,只看中文看不出歪。
@@ -4523,6 +4524,19 @@ const BLOCKS = {
         check('V11-empty', near(empty.innerBottom, empty.contentBottom) && empty.contBottom - empty.bottom > 0.5,
           `議程整段沒有事件:框內緣底 ${f(empty.innerBottom)} /「沒有事件」那一列底 ${f(empty.contentBottom)}(規格相等);框底 → 容器內距框底 ${f(empty.contBottom - empty.bottom)}(規格 > 0)`)
       } else instrumentFails.push({ cell: 'V11-empty', detail: '按 › 8 次都沒翻到「沒有事件」的一段(範例資料變了?)' })
+    }
+    // V7S 載入中的骨架 = 一筆事件的兩行(calendar-views.spec.md「議程」範圍):跟真的第一列比 —— 列高、兩行的中線、字的左緣都一樣(載入完不跳),灰條不拉滿
+    for (const density of ['md', 'lg']) {
+      const row = async (loading) => (await openCalendarView(STORY.inspector, { label: `議程 ${loading ? '載入中' : '載入完'} ${density}`, args: `views[0]:agenda;defaultView:agenda;loading:!${loading}`, density, mutate })) ? page.evaluate(() => {
+        const list = document.querySelector('[data-calendar-agenda-day] > [role="list"]'), item = list?.firstElementChild
+        if (!item) return null
+        const b = item.getBoundingClientRect(), bars = [...item.querySelectorAll('[aria-hidden="true"].animate-pulse')], desc = item.querySelector('[data-item-desc]') ?? item.parentElement.querySelector('[data-item-desc]')
+        return { h: b.height, w: b.width, lines: (bars.length ? bars : desc ? [...desc.children] : []).map((el) => { const r = el.getBoundingClientRect(); return { mid: (r.top + r.bottom) / 2 - b.top, left: r.left - b.left, w: r.width } }), busy: list.parentElement.parentElement.getAttribute('aria-busy') }
+      }) : null
+      const real = await row(false), load = await row(true)
+      if (!real || real.lines.length !== 2 || !load) { instrumentFails.push({ cell: `V7S-${density}`, detail: '元件檢閱器的議程找不到真的兩行列或載入中的列' }); continue }
+      check(`V7S-${density}`, load.busy === 'true' && load.lines.length === 2 && near(load.h, real.h) && load.lines.every((l, i) => near(l.mid, real.lines[i].mid) && near(l.left, real.lines[i].left) && l.w < load.w / 2),
+        `議程載入中:${load.lines.length} 條骨架(規格 2)、列高 ${f(load.h)} / 真的事件 ${f(real.h)}、每條的中線 ${load.lines.map((l) => f(l.mid)).join(' / ')}(真的兩行 ${real.lines.map((l) => f(l.mid)).join(' / ')})、左緣 ${load.lines.map((l) => f(l.left)).join(' / ')}(真的字 ${real.lines.map((l) => f(l.left)).join(' / ')})、寬 ${load.lines.map((l) => f(l.w)).join(' / ')}(規格 不拉滿,列寬 ${f(load.w)})`)
     }
     // V11-overflow 放不下才停在容器高、框裡捲:情境(不是突變)= 範例外層壓到 320 高,框被縮到容器剩下的高 ——
     // 框底 = 容器內距框底(±0.5)、捲動區內容比可視高、捲得到底(捲到底後最後一天底 = 捲動區底)
@@ -5243,6 +5257,8 @@ const MUTANTS = [
   { name: '現在時間線往下偏 12', block: 'views', expect: ['V4'], css: '[data-calendar-now] { margin-top: 12px !important; }' },
   { name: '一開始沒捲到 07:00(捲回 0 時)', block: 'views', expect: ['V5'], dom: () => { const v = document.querySelector('[role="grid"] [data-radix-scroll-area-viewport]'); if (v) v.scrollTop = 0 } },
   { name: '方塊拿掉不透明墊底(深色淡底半透明,透出格線)', block: 'views', expect: ['V6'], css: '[data-calendar-view] [data-calendar-start] { background-color: transparent !important; background-image: none !important; }' },
+  { name: '議程載入骨架變回一整塊', block: 'views', expect: ['V7S-md', 'V7S-lg'], dom: () => { for (const el of document.querySelectorAll('[data-calendar-agenda-day] [role="listitem"]:has(> div > .animate-pulse)')) { el.lastElementChild.remove(); el.style.paddingInline = '0'; el.firstElementChild.style.height = '44px'; el.firstElementChild.firstElementChild.style.cssText = 'width:100%;height:44px' } } },
+  { name: '議程載入骨架比真的事件矮(少了行距)', block: 'views', expect: ['V7S-md', 'V7S-lg'], css: '[data-calendar-agenda-day] [role="listitem"]:has(> div > .animate-pulse) { gap: 0 !important; }' },
   { name: '議程日期只寫日、沒有月份', block: 'views', expect: ['V7R-month'], dom: () => { for (const d of document.querySelectorAll('[data-calendar-agenda-day]')) { const w = document.createTreeWalker(d.querySelector('[data-calendar-agenda-date] > [aria-hidden]'), NodeFilter.SHOW_TEXT); w.nextNode().nodeValue = String(Number(d.dataset.calendarAgendaDay.slice(8))) } } },
   { name: '議程日期欄改靠左', block: 'views', expect: ['V7R-date'], css: '[data-calendar-agenda-date] { align-items: flex-start !important; }' },
   { name: '議程今天的藍底撐寬日期欄(沒有負外距)', block: 'views', expect: ['V7R-today'], css: '[data-calendar-agenda-date] > [aria-hidden] > * { margin-inline: 0 !important; }' },
