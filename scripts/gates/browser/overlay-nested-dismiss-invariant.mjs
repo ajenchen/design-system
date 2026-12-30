@@ -77,6 +77,7 @@
  *                          O-agent-close-modal = 同上,底下還開著並存對話框:鍵盤收起後下一下 Esc 直接關對話框;
  *                          O-agent-close = AI 面板收成入口鈕,用什麼關焦點都回入口鈕,滑鼠、手指關的不畫鍵盤框、不跳提示;
  *                          O-mask-agent* = AI 面板浮層的遮罩同一條(接著 Esc 關得掉);O-press-document = 對 document 派按下不丟例外;O-press-no-point = 派沒有座標的按下照樣算點外面;
+ *                          O-press-viewer-twice = 檔案檢視器同 T-nested-middle-twice;
  *                          O-mask-blur = 左鍵:先離開正在填的那一格、再問要不要關,各一次;O-mask-back* = 問了又留下來,回到寫到一半的那一欄;O-mask-coexist* = 並存對話框、產品擋住點外面(遮罩分兩段時的外段也量);
  *                          O-keep-* = 並存的保留區寫成行內函式、或保留的節點本身換掉,對話框不關、後來疊上來的層照常能用;-trigger = 打開它的那一顆在常駐區裡,Esc 照樣關得掉;
  *                          -page = 開著時頁面換了一塊,新的也停用;-own = 產品自己掛了點外面的回呼,常駐區照樣不算框外;
@@ -122,6 +123,8 @@
  *   N-reanchored-earlier   清單之前就開著的浮層、後來改錨到清單第一列 → 按它 → 清單關(錨點在清單裡、但早開)
  *   T-<寫法>-esc           三層對話框用鍵盤一層一層打開(焦點每次進到新的那一層)→ 按三次 Esc → 每次只關最上面那一層、焦點回開它的那顆按鈕
  *   T-<寫法>-outside       同一疊用滑鼠打開 → 按在露出來的下面那一層上、最後按在頁面上 → 每次只關最上面那一層、焦點同上;再開一層用中鍵按頁面,一樣
+ *   T-nested-middle*       三層都開著、用中鍵按旁邊(按下當下就關):接著的左鍵不被吃掉;頁面忙時連按兩下只通知一次 [-twice];產品在同一下又打開就留著 [-reopen];
+ *                          產品在 document 上擋住往上傳也照樣關 [-stopped]
  *   T-<寫法>-cover         三層、兩層、一層、全關,每一步各量一次:遮罩張數 = 層數、鋪滿視窗、淺深色都看得見;露出來的下面那一層按下去是最上面那張遮罩;
  *                          頁面與被蓋住的層 aria-hidden、最上面那一層沒有;滾輪在頁面與被蓋住的層上都捲不動,最上面那一層自己捲得動,全關之後頁面捲得動
  *                          寫法 = nested(一層寫在另一層裡;第一、三層用 DialogTrigger,第二層由產品自己的狀態打開;開著收起動畫)/
@@ -241,6 +244,28 @@ const MUTANTS = [
     expectRed: REACT_MAJOR >= 19 ? ['T-nested-middle'] : [],
     redOnlyElsewhere: REACT_MAJOR >= 19 ? [] : ['T-nested-middle'],
     apply: (src) => replaceOnce(src, /if \(event\.defaultPrevented \|\| press\.type !== 'pointerdown' \|\| !press\.eventPhase\) return/, 'return'),
+  },
+  {
+    id: 'press-close-on-timer',
+    what: '按下當下就關的那一下等計時器才關、每一下各排一個(修前:連按兩下通知兩次,又打開的會被關掉)',
+    file: 'lib/overlay-modal-mask.ts',
+    expectRed: ['T-nested-middle-twice', 'T-nested-middle-reopen'],
+    apply: (src) => replaceOnce(src, / {4}closing = close\n {4}window\.setTimeout\(finishPress\)/, '    window.setTimeout(close)'),
+  },
+  {
+    id: 'press-close-late-listener',
+    what: '按下時才接 window 上的聽者:排在產品自己的後面,產品又打開的會被關掉',
+    file: 'lib/overlay-modal-mask.ts',
+    expectRed: ['T-nested-middle-reopen'],
+    apply: (src) => replaceOnce(replaceOnce(src, /\nif \(typeof window !== 'undefined'\) window\.addEventListener\('pointerdown', finishPress\)/, ''),
+      / {4}closing = close\n/, "    closing = close\n    window.addEventListener('pointerdown', finishPress, { once: true })\n"),
+  },
+  {
+    id: 'press-close-no-fallback',
+    what: '拿掉墊底的計時器:有人在 document 上擋住往上傳時,那一下關不掉',
+    file: 'lib/overlay-modal-mask.ts',
+    expectRed: ['T-nested-middle-stopped'],
+    apply: (src) => replaceOnce(src, /\n {4}window\.setTimeout\(finishPress\)/, ''),
   },
   {
     id: 'selectmenu-any-popper',
@@ -716,6 +741,9 @@ function StackScene({ kind }) {
   const [open, setOpen] = React.useState([false, false, false])
   const set = (i, next) => setOpen((o) => o.map((v, j) => (j === i ? next : v)))
   window.__closeScene = () => setOpen([false, false, false])
+  // closed = 元件通知第三層關閉幾次;reopen = 產品自己把第三層打開(T-nested-middle-* 用)
+  const calls = React.useRef(0)
+  window.__stack = { closed: () => calls.current, reopen: () => set(2, true) }
   const nested = kind === 'nested'
   const opener = (i) => {
     const byTrigger = nested && i !== 1
@@ -726,7 +754,7 @@ function StackScene({ kind }) {
     const { title, rows, ...size } = STACK[i]
     const last = i === STACK.length - 1
     return (
-      <Dialog open={open[i]} onOpenChange={(next) => set(i, next)}>
+      <Dialog open={open[i]} onOpenChange={(next) => { if (i === 2 && !next) calls.current += 1; set(i, next) }}>
         {nested && opener(i)}
         <DialogContent id={'stack-' + (i + 1)} {...size}>
           <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
@@ -1618,9 +1646,10 @@ async function runChecks(page, only = null) {
     const got = { ...dom, moves }
     return Object.keys(want).filter((k) => !same(got[k], want[k])).map((k) => `${n} 層時 ${k} = ${JSON.stringify(got[k])},應為 ${JSON.stringify(want[k])}`)
   }
+  const MIDDLE_EDGES = ['T-nested-middle-twice', 'T-nested-middle-reopen', 'T-nested-middle-stopped']
   const STACK_CLOSED = [{ open: [1, 2], focus: '3' }, { open: [1], focus: '2' }, { open: [], focus: '1' }]
   for (const [kind, motion, how] of [['nested', 'no-preference', '一層寫在另一層裡'], ['flat', 'reduce', '三層並排寫在頁面上']]) {
-    if (!want(`T-${kind}-esc`, `T-${kind}-cover`, `T-${kind}-outside`, ...(kind === 'nested' ? ['T-nested-middle'] : []))) continue
+    if (!want(`T-${kind}-esc`, `T-${kind}-cover`, `T-${kind}-outside`, ...(kind === 'nested' ? ['T-nested-middle', ...MIDDLE_EDGES] : []))) continue
     await page.emulateMedia({ reducedMotion: motion })
     const stackScene = async () => {
       await page.evaluate((k) => window.__setScene('stack', k), kind)
@@ -1693,12 +1722,51 @@ async function runChecks(page, only = null) {
     check(`T-${kind}-middle`, 'contract', `三層對話框(${how})都開著,用中鍵按旁邊關掉最上面一層,接著兩下左鍵 → 每一下都關一層,沒有哪一下被吃掉`,
       same(after, STACK_CLOSED), { after })
     }
+    if (kind === 'nested' && want(...MIDDLE_EDGES)) {
+    // 按下到關掉之間不能有空檔(lib/overlay-modal-mask.ts closeAfterPress;修前等計時器才關,2026-12-30)
+    const threeOpen = async () => {
+      await stackScene()
+      for (const n of [1, 2, 3]) { await pressOn(`[data-opens="${n}"]`, `打開第 ${n} 層的按鈕`); await opened(n) }
+      return pointOf(2)
+    }
+    const result = async () => { await d.settle(); await d.focusStable(); return { open: (await stackNow()).open, closed: await page.evaluate(() => window.__stack.closed()) } }
+    // 兩下之間只讓微工作跑、不讓計時器跑 = 頁面忙的時候連按兩下;真滑鼠兩下之間計時器有沒有跑到看機器快慢,所以在頁面裡送。
+    // 兩個事件先建好:第二下是在關掉之前就按下的,時刻比關掉早(lib/outside-while-open.ts 照時刻判)
+    let at = await threeOpen()
+    await page.evaluate(PRESS_TWICE, at)
+    await stackGone(3)
+    const twice = await result()
+    check('T-nested-middle-twice', 'contract', '三層對話框都開著,頁面忙的時候用中鍵在旁邊連按兩下 → 最上面一層關掉、只通知產品一次',
+      same(twice, { open: [1, 2], closed: 1 }), twice)
+    at = await threeOpen()
+    const before = await page.evaluate(() => { window.addEventListener('pointerdown', () => window.__stack.reopen(), { once: true }); return window.__stack.closed() })
+    await page.mouse.click(...at, { button: 'middle' })
+    const reopen = await result()
+    check('T-nested-middle-reopen', 'contract', '三層對話框都開著,用中鍵按旁邊,產品在同一下又把最上面一層打開 → 它留著,不會晚一步又被關掉',
+      same(reopen, { open: [1, 2, 3], closed: before + 1 }), { ...reopen, before })
+    at = await threeOpen()
+    await page.evaluate(() => { document.addEventListener('pointerdown', (e) => e.stopPropagation(), { once: true }) })
+    await page.mouse.click(...at, { button: 'middle' })
+    await stackGone(3)
+    const stopped = (await result()).open
+    check('T-nested-middle-stopped', 'contract', '三層對話框都開著,產品在 document 上擋住「按下」往上傳,用中鍵按旁邊 → 最上面一層照樣關',
+      same(stopped, [1, 2]), { stopped })
+    }
     await finish()
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })
   return checks
 }
 
+/** 頁面端:在 [x, y] 用中鍵連按兩下 */
+const PRESS_TWICE = async ([x, y]) => {
+  const target = document.elementFromPoint(x, y) ?? document.body
+  const press = () => new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, pointerType: 'mouse', button: 1, buttons: 4, clientX: x, clientY: y })
+  for (const event of [press(), press()]) {
+    target.dispatchEvent(event)
+    for (let k = 0; k < 20; k += 1) await null
+  }
+}
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 const VIEWPORT = { width: 1280, height: 960 }
 
@@ -1924,6 +1992,7 @@ const SCENES: any = {
   'three': <Three />, 'own-host': <OwnHost />, 'over-viewer-clear': <OverViewer />, ...Object.fromEntries(BOTH.map((pair) => ['both-' + pair, <Both kinds={pair.split('>')} />])), 'over-sheet': <Over base={Sheet} content={SheetContent} />, 'over-dialog': <Over />, 'over-own': <Over own />, 'over-viewer': <Over viewer />, 'over-swap': <Over swap />, 'over-load': <Over load base={Sheet} content={SheetContent} />, 'over-load-viewer': <Over load viewer />, 'keep-given': <Given />, 'keep-given-shell': <Given shell />, ...Object.fromEntries(Object.entries({ inside: { inside: true }, outer: { inside: true, outer: true }, body: {}, nested: { inside: true, nested: true }, viewer: { inside: true, viewer: true }, load: { load: true } } as any).flatMap(([id, how]: any) => [['both-' + id, <OverCoexist {...how} given />], ['both-' + id + '-plain', <OverCoexist {...how} />], ['both-' + id + '-turn', <OverCoexist {...how} given key="換頁" />]])), 'keep-gone': <KeepGone />,
   'plain-open': <PlainOpen />, 'ask-frame': <AskFrame />, 'ask-frame-same': <AskFrame same />, 'ask-inside': <AskOnOpen inside />, 'ask-inside-under': <AskOnOpen inside under />, 'ask-after': <AskOnOpen />, 'ask-after-under': <AskOnOpen under />, 'area-gone': <AreaFlips key="gone" from />, 'area-comes': <AreaFlips key="comes" from={false} />, 'ask-after-viewer': <AskOnOpen viewer />, 'ask-before-viewer': <AskOnOpen viewer before />,
   'mask-dialog': <Box><input aria-label="標題" /></Box>, 'mask-sheet': <Side><input aria-label="標題" /></Side>, 'mask-dirty': <Dirty><input aria-label="標題" /></Dirty>,
+  'mask-viewer-box': <Stage>{(stage: any) => <FileViewer defaultOpen files={NOTE} portalContainer={stage} onOpenChange={hear('關')} />}</Stage>,
   'mask-back': <DirtyNote />, 'mask-back-sheet': <DirtyNote kind="側板" />, 'mask-back-coexist': <DirtyNote kind="並存" />,
   'mask-blur': <Dialog open onOpenChange={hear('問要不要關')}><DialogContent><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" onBlur={hear('離開欄位')} /></DialogBody></DialogContent></Dialog>,
   // 宿主 700 寬、主畫面至少 560 → 面板成浮層
@@ -2657,6 +2726,14 @@ const OPEN_ROWS = [
       const left = await page.evaluate(() => window.__openCount())
       return [!errors.length && left === 0, errors.length ? `丟了 ${errors.join('、')}` : `還開著 ${left} 層`]
     } },
+  { id: 'O-press-viewer-twice', group: 'mask', show: 'mask-viewer-box', motion: 'no-preference', what: '檔案檢視器放在頁面的一塊裡,頁面忙的時候用中鍵在它外面連按兩下 → 關掉、只通知產品一次',
+    run: async ({ page, d }) => {
+      await d.settle()
+      await page.evaluate(() => { window.__heard = [] }); await page.evaluate(PRESS_TWICE, [20, 580])
+      await d.settle()
+      const { left, heard } = await page.evaluate(() => ({ left: window.__openCount(), heard: window.__heard.length }))
+      return [left === 0 && heard === 1, `還開著 ${left} 層,通知 ${heard} 次`]
+    } },
   { id: 'O-press-document', group: 'mask', show: 'mask-dialog', motion: 'no-preference', what: '程式對 document、window 派按下(測試模擬「點外面」的寫法)→ 不丟例外',
     run: async ({ page, d }) => {
       await d.settle()
@@ -2908,6 +2985,8 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /(if \(active && active !== document\.body && !panelWrapRef\.current\?\.contains\(active\)\)) return/, '$1 { const taken = fabShellRef.current?.querySelector<HTMLButtonElement>(\'button\'); if (taken && active.matches(\'[role$="dialog"]\')) giveBack(taken, true); return }') },
   { id: 'agent-close-tip', group: 'mask', what: 'AI 面板關掉後一律當成鍵盤走到入口鈕:滑鼠、手指關完冒出鍵盤框與提示', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['O-agent-close'],
     apply: (src) => replaceOnce(src, /else giveBack\(fab, true\)/, 'else fab.focus({ preventScroll: true, focusVisible: true } as FocusOptions)') },
+  { id: 'press-viewer-twice', group: 'mask', what: '檔案檢視器不看自己是不是已經關了:連按兩下通知兩次', file: 'components/FileViewer/file-viewer.tsx', red: ['O-press-viewer-twice'],
+    apply: (src) => replaceOnce(src, /\{ if \(open\) setOpen\(false\) \}\)/, 'setOpen(false))') },
   { id: 'press-document-throws', group: 'mask', what: '當成按到的一定是元素(對 document 派按下就丟例外)', file: 'lib/press-run.ts', red: ['O-press-document'],
     apply: (src) => replaceOnce(src, /target\.closest\?\.(?=\('\[data-modal-mask\], \[data-coexistence-mask\]'\), layer)/, 'target.closest') },
   { id: 'press-needs-point', group: 'mask', what: '當成按下一定有座標(沒有座標的按下就丟例外,對話框關不掉)', file: 'lib/overlay-modal-mask.ts', red: ['O-press-no-point'],
@@ -2975,7 +3054,7 @@ const BASE_PARTS = Array.from({ length: BASE_CUTS.length + 1 }, (_, k) => ({ has
 /** BASE_PARTS 每一份大約幾秒;只給判定的分片排時間用 */
 const BASE_PART_SECS = [60, 60, 100, 60]
 /** 一列大約幾秒(本機量的,沒寫的當 2 秒)、每一趟的準備(打包、掛上)、整張表一趟;只給分片排時間用,不影響判定 */
-const BODY_ROW_SECS = { 'E-page-handover': 45, 'E-page-keycode': 45, 'I-popover-blank': 4, 'I-dialog-blank': 4, 'I-sheet-blank': 4, 'N-esc': 4, 'N-detail-focus': 4, 'N-detail-click': 4, 'T-nested-esc': 6, 'T-nested-cover': 6, 'T-nested-outside': 6, 'T-nested-middle': 6, 'T-flat-esc': 6, 'T-flat-cover': 6, 'T-flat-outside': 6 }, PREP_SECS = 4, TABLE_SECS = 250
+const BODY_ROW_SECS = { 'E-page-handover': 45, 'E-page-keycode': 45, 'I-popover-blank': 4, 'I-dialog-blank': 4, 'I-sheet-blank': 4, 'N-esc': 4, 'N-detail-focus': 4, 'N-detail-click': 4, 'T-nested-esc': 6, 'T-nested-cover': 6, 'T-nested-outside': 6, 'T-nested-middle': 6, 'T-nested-middle-twice': 6, 'T-nested-middle-reopen': 6, 'T-nested-middle-stopped': 6, 'T-flat-esc': 6, 'T-flat-cover': 6, 'T-flat-outside': 6 }, PREP_SECS = 4, TABLE_SECS = 250
 /**
  * MUTANTS 分到各片:照 `rowsFor` 要量的列的秒數。整張表走一趟的(第 0 片的基準、依賴環境的乾淨基準)由各條 lane 分著走,換同一個依賴環境的突變放同一片、
  * 只付一趟乾淨基準。`--full` 時每個突變都是一整趟。回傳 `of`(突變 → 片號)、`secs`(各片這一段大約幾秒)。

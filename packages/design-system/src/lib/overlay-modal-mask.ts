@@ -61,10 +61,21 @@ export function pressedAboveModalMask({ target, clientX = -1, clientY = -1 }: Po
 /** 接 modal 內容的 `onPointerDownOutside`:按在畫在遮罩上面的東西 → 不關;連點的後半段也不關(`lib/press-run.ts`) */
 export const withModalMaskOutsidePress = /* @__PURE__ */ outsidePressGuard(pressedAboveModalMask)
 
+/** 這一下要關、還沒關的那一層。同一刻只會有一個:modal 開著時只有最上面那一層聽得到點外面 */
+let closing: (() => void) | undefined
+const finishPress = () => {
+  const close = closing
+  closing = undefined
+  close?.()
+}
+// 載入時就接上(排在產品自己接在 window 上的前面),不是按下時才接:有人擋住往上傳時,不會留下一支等著下次才跑的
+if (typeof window !== 'undefined') window.addEventListener('pointerdown', finishPress)
+
 /**
  * 接 modal 內容的 `onInteractOutside`(Radix 在 `onPointerDownOutside` 之後叫它、它回來才關):按下事件還在派送中就要關的那一下
- *(左鍵以外的鍵;Radix 只把左鍵延到 click),派送完才關。當場關的話,React 19 會在同一次派送裡重掛下面那一層的
+ *(左鍵以外的鍵;Radix 只把左鍵延到 click),等它走到最後一站 window 才關。當場關的話,React 19 會在同一次派送裡重掛下面那一層的
  * `pointerdown` 聽者,它收不到這一下,「按在自己裡面」的記號清不掉,下一下就被吃掉(三層、一層寫在另一層裡;2026-12-30)。
+ * 也不等計時器:等的空檔裡再按一下會叫兩次關閉,產品又打開的會被關掉。計時器只墊底:有人在 document 上擋住往上傳時,window 收不到。
  */
 export const closeAfterPress = <E extends CustomEvent<{ originalEvent: Event }>>(handler: ((event: E) => void) | undefined, close: () => void) =>
   (event: E) => {
@@ -72,5 +83,6 @@ export const closeAfterPress = <E extends CustomEvent<{ originalEvent: Event }>>
     const press = event.detail.originalEvent
     if (event.defaultPrevented || press.type !== 'pointerdown' || !press.eventPhase) return
     event.preventDefault()
-    window.setTimeout(close)
+    closing = close
+    window.setTimeout(finishPress)
   }

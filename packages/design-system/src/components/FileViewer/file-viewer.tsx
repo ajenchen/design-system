@@ -1350,7 +1350,7 @@ const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElem
           // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。並存:使用端的先跑、常駐區接著由上方 keepInside 判,
           // 通知由 withToastInteraction 接(lib/toast-focus.ts,同 DialogContent):點它、焦點進去都不關
           onFocusOutside={keepInside(props.onFocusOutside)}
-          {...(isModal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside), onInteractOutside: closeAfterPress(props.onInteractOutside, () => setOpen(false)) }
+          {...(isModal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside), onInteractOutside: closeAfterPress(props.onInteractOutside, () => { if (open) setOpen(false) }) }
             : { onPointerDownOutside: keepInside(props.onPointerDownOutside), onInteractOutside: withToastInteraction(keepInside(props.onInteractOutside)) })}
           tabIndex={-1}
           className={cn(
