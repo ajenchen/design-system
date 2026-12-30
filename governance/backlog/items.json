@@ -191,7 +191,8 @@
         "2026-12-04 PR #187 CI「overlay nested dismiss」第 0/5 片紅:efde52360 週數格整格 onClick 的略過判斷與日期格逐字相同,calendar-outside-dismiss 閘 month-cell-no-skip 突變錨點命中 2 次 → INSTRUMENT-FAIL。ci3 d4217e21d 錨點帶下一行 dayStopOf(e.currentTarget) 只認日期格;修前 1 / 修後 0,突變照舊紅月檢視 5 列。週數格整格點擊另由 calendar-month-invariant WN6-cell 量。",
         "2026-12-05 夜:0.1.0-beta.160 協調者派出 BL-004 剩下三件(複本 b160-cal,另兩位做時區 / 跨天拖研究),user 說暫緩後全部停止;複本工作樹 0 改動、0 commit,研究沒有成果檔,沒有半成品",
         "2026-12-19 協調者全掃該做卻沒排 168 的項(第 61 輪 2041c8cab 的 commit 訊息點名):本項維持暫緩不排 168,依據是 blockedReason 裡 user 原話「這可以放入暫緩等我說開始才開始」",
-        "2026-12-23 補給使用者看圖(https://claude.ai/artifact/WF1WSCk9mWKCHyeb157fu4 第 6 件):週與日檢視:全天區最多 3 列、整點實線半點虛線、滑過空白時段不變色。他 07:54:15Z 在頁首留言「都可以」(討論串 14afab7b-55db-42db-bd36-6e3a22174997)"
+        "2026-12-23 補給使用者看圖(https://claude.ai/artifact/WF1WSCk9mWKCHyeb157fu4 第 6 件):週與日檢視:全天區最多 3 列、整點實線半點虛線、滑過空白時段不變色。他 07:54:15Z 在頁首留言「都可以」(討論串 14afab7b-55db-42db-bd36-6e3a22174997)",
+        "2026-12-30 走畫面時又查到不開顯示用時區這一條,就是這一項暫緩的其中一件,不另開;Google 日曆可以開第二時區、也可以替單一事件選時區(https://support.google.com/calendar/answer/37064)"
       ],
       "parts": [
         {
@@ -73457,12 +73458,13 @@
         "none": "選單選完收不收是元件的操作行為;八塊量的是治理與檢查本身,沒有這個組成"
       },
       "orderReason": "排 0.1.0-beta.169。①:範例「Calendar 月檢視,工具列寬約 500」:換過檢視後選單留著開,下一次按鈕是在關它",
-      "suggestion": "已在 0.1.0-beta.169 的整合分支。前後圖他 2026-12-30T13:54:08Z 看過,沒問題。剩:(1) 為什麼原本不收已經回他;選單單選的預設值該不該反過來,等他回;(2) PR 上綠",
+      "suggestion": "已在 0.1.0-beta.169 的整合分支。前後圖他 2026-12-30T13:54:08Z 看過,沒問題;為什麼原本不收已經回他。他 2026-12-30T14:22:41Z 同意把單選選單的預設反過來、放進這一版,由 BL-1535 做;疊上去之後這幾處為了讓它收而多寫的一併拿掉。剩:PR 上綠",
       "evidence": [
         "根因:單選的選單項預設選完不關;每一項傳 onSelect 之後選完就關、焦點回到鈕上。滑鼠與鍵盤都量過",
-        "修正 4671acf33;檢查 calendar-toolbar-parts 的 NW12,弄壞成不收會紅。一起改的:段落樣式、分裂按鈕的樣式、螢光筆顏色;列密度、排序、成員權限照舊留著開",
+        "修正 4671acf33;檢查 calendar-toolbar-parts 的 NW12,弄壞成不收會紅。一起改的:段落樣式、分裂按鈕的樣式、螢光筆顏色;列密度、排序留著開;成員權限跟著 BL-1535 的新預設變成選完就收",
         "讀程式看,0.1.0-beta.160、162、165、166、167 都一樣,舊版沒有實跑",
-        "found-by/not-user-followup:瀏覽器檢查時查到"
+        "found-by/not-user-followup:瀏覽器檢查時查到",
+        "他 2026-12-30T14:22:41Z 同意預設值反過來的原話登在 BL-1535(同一句話只對應一項)"
       ],
       "source": [
         {
@@ -73479,7 +73481,7 @@
           "source": 0,
           "sentence": "改後看起來沒問題，但原本不收的 root cause?",
           "state": "open",
-          "reason": "「改後看起來沒問題」:看過前後圖,畫面沒問題;「原本不收的 root cause?」:單選的選單項預設選完不關,這幾處沒有另外改;預設值該不該反過來還在查;接手 BL-1527(本項)"
+          "reason": "「改後看起來沒問題」:看過前後圖,畫面沒問題;「原本不收的 root cause?」:單選的選單項預設選完不關,這幾處沒有另外改,他同意把預設值反過來(BL-1535);接手 BL-1527(本項)"
         }
       ]
     },
@@ -73554,7 +73556,7 @@
       "rootCause": "table-skeleton-visible-behind-text-ios-safari",
       "status": "in-progress",
       "orderReason": "排 0.1.0-beta.169,先修:使用者 2026-12-30 在手機上看到。他說過「169 表格只修翻頁鍵問題？可以」,那時還沒有這一件;這一件是他之後自己回報的,協調者排進這一版",
-      "suggestion": "根因找到了,修法:短表的底也自成一層,跟長表同一種做法。剩:(1) 沒參與的人複查;(2) 檢查在 WebKit 上量,弄壞會紅;(3) 看一次捲很遠會不會又露白(BL-1485);(4) 桌機深色最多差 2 階的細小色差,照比圖規則處理;(5) 疊進整合分支;(6) PR 上綠;(7) 請使用者用手機看一次",
+      "suggestion": "根因找到了。試過讓短表的底也自成一層,不收,正在改方向。新做法要過:(1) 在 WebKit 上量,弄壞會紅;(2) 一次捲很遠不會又露白(BL-1485);(3) 桌機畫面 0 差;(4) 沒參與的人複查;(5) 疊進整合分支、PR 上綠;(6) 請使用者用手機看一次",
       "source": [
         {
           "date": "2026-12-30",
@@ -73589,7 +73591,7 @@
       ],
       "evidence": [
         "使用者附的截圖:iPhone Safari、深色、十列的清單,停著沒有在捲;每一列的字後面都有一條灰條,長短不一,跟骨架一樣。桌機的 Chrome 這一版比圖沒有抓到",
-        "根因(已重現):短表墊的骨架自成一層,蓋住它的底沒有,WebKit 把骨架畫到底的上面。用 WebKitGTK 重現,底也自成一層之後灰條 0;不是 iPhone 實機。骨架是 BL-1485 加的",
+        "根因(在 WebKitGTK 重現,不是 iPhone 實機):短表墊的骨架自成一層,蓋住它的底沒有;外層有真的捲得動的左右捲動容器時,WebKit 把底排到骨架下面。骨架是 BL-1485 加的",
         "found-by/user-followup",
         "一次捲很遠會不會又露白(BL-1485):現有量法量不出來,要另外看"
       ],
@@ -73606,14 +73608,15 @@
       },
       "title": "議程裡跨午夜的時段事件,讀屏念的日期寫法跟同一份清單的其他事件不一樣",
       "rootCause": "agenda-overnight-name-uses-time-only-format",
-      "status": "open",
+      "status": "in-progress",
       "valueGate": "①",
       "orderReason": "排 0.1.0-beta.169。①:範例「團隊行事曆:議程」,用讀屏聽跨午夜的那一筆,日期寫法跟規格寫的(同詳情的開始、結束兩欄)不同。0.1.0-beta.168 就這樣,不是這一版改壞的",
-      "suggestion": "跨過午夜的時段事件,讀屏名稱的起訖改用跟滿 24 小時的時段事件同一份寫法(含日期格式的設定);同一天結束的照舊只念時刻。看得見的字不改。檢查補一筆跨午夜的事件,弄壞會紅",
+      "suggestion": "修好,已在 0.1.0-beta.169 的整合分支。剩:PR 上綠",
       "evidence": [
         "規格 packages/design-system/src/components/Calendar/calendar-views.spec.md「議程」:讀屏名稱 = 標題 + 完整起訖,寫法與語系同詳情的開始、結束兩欄",
         "根因:components/Calendar/calendar.tsx 的 agendaRowText,不滿 24 小時的一律走只有時刻的那一份;跨過午夜時瀏覽器自己補上日期,所以寫法不同",
-        "found-by/not-user-followup:照問法走這一版改到的畫面時查到"
+        "found-by/not-user-followup:照問法走這一版改到的畫面時查到",
+        "修正 76d15018b"
       ],
       "verifiedAt": "e4d7266bb"
     },
@@ -73776,6 +73779,28 @@
           "reason": "「Google calendar的也是自然生長，你查證」:查過了,對(Week 104、Month 110.3、Schedule 129.1);規格還沒寫進去;接手 BL-1536(本項)"
         }
       ]
+    },
+    {
+      "id": "BL-1537",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "none": "就地編輯的操作行為;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "title": "就地編輯打到一半變成不能改時,打好的字直接不見,也沒有告訴使用者",
+      "rootCause": "inline-edit-lock-drops-draft-silently",
+      "status": "open",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.169。①:產品「工作項目詳情」的標題:正在打字時這一筆變成不能改(權限被收回、單子被鎖),畫面跳回舊值,打的字沒了、沒有提示。讀產品程式看會走到這一條,還沒有在產品頁實際重現",
+      "suggestion": "不提交這一點照舊。要改的是不能無聲丟掉:留住打的字,或明白說「已鎖定,剛打的字沒有存」並可以複製。先查同類產品怎麼做;規格沒寫、又看得到,做法要先給使用者選,選定才改規格、元件與檢查。表單欄位的三態、行事曆詳情用的是同一條,一起對",
+      "evidence": [
+        "照規格做的,不是程式寫錯:packages/design-system/src/components/InlineEdit/inline-edit.spec.md「編輯中變成不能改」寫放棄草稿、回到檢視、不提交;那是 AI 推導,使用者沒有定過",
+        "重現:點值進編輯,打字不按 Enter,由外面把 editable 改成 false;回到檢視顯示舊值,onCommit 沒被叫,改回 true 再進編輯也是舊值",
+        "範例裡沒有會在編輯中改掉 editable 的;同類產品怎麼做還沒查到一手來源",
+        "現有檢查 datepicker-typeable-open 的 H-lock-inline 量的是現在這個行為,改了要一起換",
+        "found-by/not-user-followup:照問法走這一版改到的畫面時查到"
+      ],
+      "verifiedAt": "e4d7266bb"
     }
   ],
   "nonTaskPrompts": [
