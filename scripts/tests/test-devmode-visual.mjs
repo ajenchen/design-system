@@ -836,6 +836,26 @@ async function checkCoveredCard(origin) {
     await page.mouse.click(only.x, only.y)
     await answers('點選', only)
 
+    // 只蓋住卡片一半的按鈕沒有鋪滿，那一半選到的還是按鈕。現有的元件都沒有這種，自己放一張。
+    for (const [name, inset] of [['只蓋左半', '0 50% 0 0'], ['只蓋上半', '0 0 50% 0']]) {
+      // 選取會停住滑過，每張都要重新開始。
+      await page.evaluate(() => {
+        window.__inspected = null
+        window.__STORYBOOK_ADDONS_CHANNEL__.emit('ds-devmode/toggle', 'live')
+      })
+      const half = await page.evaluate(([name, inset]) => {
+        document.querySelector('#half-covered')?.remove()
+        document.body.insertAdjacentHTML('beforeend', `<div id="half-covered" style="position:fixed;inset:0 auto auto 0;z-index:9999;width:300px;height:200px;background:white"><style>#half-covered button::before{content:"";position:absolute;inset:${inset}}</style><button style="width:60px;height:24px">開啟</button><p style="position:absolute;right:0;bottom:0">A-1025</p></div>`)
+        const el = document.querySelector('#half-covered button'), { width, height } = el.getBoundingClientRect()
+        return { name, x: 100, y: 60, tag: 'button', box: { width, height }, covered: document.elementFromPoint(100, 60) === el }
+      }, [name, inset])
+      if (!half.covered) throw new InstrumentStepError(`${name}的按鈕沒有蓋到要量的點`)
+      await page.mouse.move(half.x, half.y)
+      await answers('滑過', half)
+      await page.mouse.click(half.x, half.y)
+      await answers('點選', half)
+    }
+
     // 畫布先答取景時存下的位置，按「檢查原型」後改由載入的原型回答。兩段都要選到同一個元素。
     await open(COVERED_FLOW_STORY, '[data-step] img')
     const recorded = await page.evaluate(async (story) => {
