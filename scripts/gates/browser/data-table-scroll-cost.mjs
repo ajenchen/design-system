@@ -109,7 +109,7 @@
  * 對照組:`--selftest` 把預算全設 0 必紅(證明三個計數器都在數);**每一趟**另跑 1px 儀器三面對照
  *   (A 掛載暫態:舊法假紅 / 新法 0 · B 捲動引發的真回歸:仍紅且呼叫點指名 · C 與捲動無關的背景噪音:不誤報),
  *   跑在同一個 page 的合成頁上(single-process sandbox 開第二個 page 會 SIGTRAP)。
- * **story 沒量到 = 儀器失效(exit 1,訊息標 INSTRUMENT-FAIL),不是產品裁決,也不是「不適用」**(2026-09-25,M37):
+ * **story 沒量到 = 儀器失效(exit 1;結尾標 INSTRUMENT-FAIL,產品同時超標時不標),不是產品裁決,也不是「不適用」**(2026-09-25,M37):
  *   每則 story 經 lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)開啟 —— 等 Storybook 回報渲染完成、
  *   通過 render-health、捲動區出現、版面連續靜止 SETTLE_FRAMES 個影格,才開始量。取代原本的 load + 固定睡 1500ms
  *   (「過了 1.5 秒」只是「掛載副作用跑完」的代理)。等不到 / DevTools hook 樁沒接上 / 捲動區沒出現 / 沒有垂直溢出
@@ -439,7 +439,7 @@ const PRODUCT_COVERED_CSS = '[data-file-viewer] [data-radix-scroll-area-viewport
 const OVERLAY_SCROLL_OFF = '[data-radix-scroll-area-viewport]{will-change:auto !important;background:none !important}'
 // @value-role: fixture — 卡住多久、手勢捲多遠多快,是造情境的輸入;判準只有「有沒有動」
 // 只數後半段,所以卡 1.2 秒:忙的機器一秒送不到 35 張時,後半仍有近 20 張
-const HOLD_MS = 1200
+const OVERLAY_HOLD_MS = 1200
 const HOLD_AFTER_MS = 300
 const HOLD_SPEED = 300
 // 真的不動時瀏覽器一張畫面都不送,跟「沒拍到」分不出來 → 左上角放一個自己會動的小點讓它一直送,比的時候不看那一角
@@ -458,10 +458,10 @@ const overlayHeldScroll = async (page, selector) => {
     await page.mouse.move(at.x, at.y); await untilSettled(page)
     await beat(page, true)
     await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 })
-    await blockOnceScrolling(page, { after: HOLD_AFTER_MS, hold: HOLD_MS })
+    await blockOnceScrolling(page, { after: HOLD_AFTER_MS, hold: OVERLAY_HOLD_MS })
     // 手勢要捲過整段卡住的時間;捲得動的距離不夠長的話,卡住前就到底了 → 照剩下的距離放慢
-    const distance = Math.min(at.room, HOLD_SPEED * (HOLD_AFTER_MS + HOLD_MS) / 1000)
-    await cdp.send('Input.synthesizeScrollGesture', { x: at.x, y: at.y, yDistance: -distance, speed: Math.max(1, Math.round(distance * 1000 / (HOLD_AFTER_MS + HOLD_MS))), preventFling: true, gestureSourceType: 'mouse' })
+    const distance = Math.min(at.room, HOLD_SPEED * (HOLD_AFTER_MS + OVERLAY_HOLD_MS) / 1000)
+    await cdp.send('Input.synthesizeScrollGesture', { x: at.x, y: at.y, yDistance: -distance, speed: Math.max(1, Math.round(distance * 1000 / (HOLD_AFTER_MS + OVERLAY_HOLD_MS))), preventFling: true, gestureSourceType: 'mouse' })
     await beat(page, false); await untilSettled(page)
     const [from, to] = await page.evaluate(() => window.__held ?? [0, 0]), end = await page.evaluate((sel) => document.querySelector(sel).scrollTop, selector)
     await cdp.send('Page.stopScreencast')
@@ -965,7 +965,22 @@ let failed = 0
 let controlBad = 0, controlSeen = 0
 // 儀器失效(沒量到):與 failed(預算判定)分開計 —— selftest 的「預算 0 必紅」不得吸收它
 const instrumentFailures = []
-const instrument = (id, why) => { instrumentFailures.push(id); console.log(`✗ INSTRUMENT-FAIL story「${id}」${why} —— 這是儀器失效(沒量到),不是產品裁決`) }
+// 逐條印出來就知道是「沒量到」的那幾條:同時也算進 failed(照樣紅),結尾才分得出它不是產品超標
+let instrumentBad = 0
+// 標記只由結尾 closingLines 印:CI 的自動重跑看的是「這一步的輸出裡有沒有這個字」,中途印了,產品同時超標也會被拿去重跑
+const withoutMarker = (text) => String(text).replaceAll(INSTRUMENT_FAIL_MARKER, '儀器失效')
+/** 結尾那幾行。product > 0(真的超標)時整份輸出都不得出現標記;對照組、沒量到的只寫「可能是跟著紅的」 */
+const closingLines = ({ product, control, bad, unmeasured }) => {
+  const notProduct = [
+    control && `${control} 條對照組不成立(上面寫「對照組」的 ✗)`, bad && `${bad} 條寫「儀器失效」的 ✗`,
+    unmeasured.length && `${unmeasured.length} 則 story 沒量到(${unmeasured.join('、')})`,
+  ].filter(Boolean).join('、')
+  return [
+    product > 0 && `✗ ${product} 條超出捲動成本預算`,
+    notProduct && (product > 0 ? `✗ 另外有 ${notProduct}:可能是跟著產品那幾條紅的,先看產品那幾條` : `✗ ${INSTRUMENT_FAIL_MARKER} ${notProduct} —— 這是儀器失效,不是產品裁決`),
+  ].filter(Boolean)
+}
+const instrument = (id, why) => { instrumentFailures.push(id); console.log(`✗ story「${id}」${why} —— 這是儀器失效(沒量到),不是產品裁決`) }
 try {
   browser = await launchBrowser()
   const page = await browser.newPage({ viewport: { width: 1400, height: 800 } })
@@ -1035,7 +1050,7 @@ try {
       })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push(id); console.log(`✗ ${error.message}`); continue
+      instrumentFailures.push(id); console.log(`✗ ${withoutMarker(error.message)}`); continue
     }
     const hasHook = await page.evaluate(() => window.__REACT_DEVTOOLS_GLOBAL_HOOK__.renderers.size > 0)
     if (!hasHook) { instrument(id, ':React 沒接上 DevTools hook 樁,commit 計數器無效'); continue }
@@ -1205,17 +1220,17 @@ try {
     for (const [key, label] of ROW_OPS) {
       const v = rowOp?.[key], did = { toggle: true, edit: rowOp?.editing, commit: rowOp?.committed }[key]
       if (v == null) { console.log(`⏭  ${short} R6 ${label}:這一則沒有可操作的對象(兩則都沒有 = 儀器失效,見下)`); continue }
-      if (v === 0 || !did) { console.log(`✗ ${short} R6 ${label}:按了卻沒有任何列重算${did ? '' : '(畫面也沒有到預期的狀態:沒進編輯器 / 格裡的字沒變)'}—— ${INSTRUMENT_FAIL_MARKER} 沒按到(儀器失效),不當成通過`); failed++; continue }
+      if (v === 0 || !did) { console.log(`✗ ${short} R6 ${label}:按了卻沒有任何列重算${did ? '' : '(畫面也沒有到預期的狀態:沒進編輯器 / 格裡的字沒變)'}—— 沒按到(儀器失效),不當成通過`); failed++; instrumentBad++; continue }
       checks.push([`R6 單列操作只重畫那一列:${label},真的重算的列元素`, v, BUDGET.rowOpFresh, `${v} ≤ ${BUDGET.rowOpFresh}(一列的左 / 中 / 右三段)`])
     }
     if (rowOp?.commitHeader && rowOp.committed) {
-      if (!rowOp.commitHeader.alive) { console.log(`✗ ${short} R6 送出一格編輯:重畫計數器一個元件都沒數到 —— ${INSTRUMENT_FAIL_MARKER} 儀器失效`); failed++ }
+      if (!rowOp.commitHeader.alive) { console.log(`✗ ${short} R6 送出一格編輯:重畫計數器一個元件都沒數到 —— 儀器失效`); failed++; instrumentBad++ }
       else checks.push(['R6 送出一格編輯時表頭重畫的元件數(資料換了、可選的列沒換)', rowOp.commitHeader.header, BUDGET.commitHeader, `${rowOp.commitHeader.header} ≤ ${BUDGET.commitHeader}`])
     }
     if (r.changedPerStep === 0 && !SELFTEST) { console.log(`✗ ${short}:60px 步進沒有換列,量到的不是換列路徑(儀器對照失敗)`); failed++ }
     // 等不到穩態 = **儀器失效**,不是產品壞了。不得默默放行(那就是「沒量到當成沒發生」),
     // 也不得把它算成 1px 超標去指控產品 —— 指控一個不存在的問題比沉默更貴。
-    if (!r.settled) { console.log(`✗ ${short}:1px 段開始前等不到穩態(120 幀內 getBoundingClientRect 一直有新呼叫)—— ${INSTRUMENT_FAIL_MARKER} 儀器失效,這一趟的 1px 數字無效,不據此判定產品`); failed++ }
+    if (!r.settled) { console.log(`✗ ${short}:1px 段開始前等不到穩態(120 幀內 getBoundingClientRect 一直有新呼叫)—— 儀器失效,這一趟的 1px 數字無效,不據此判定產品`); failed++; instrumentBad++ }
     if (r.renderedErr) { console.log(`✗ ${short}:fiber 歸因計數器丟例外(${r.renderedErr}),R4/R5 無效`); failed++ }
     for (const [name, v, budget, detail] of checks) {
       const ok = v <= budget
@@ -1283,7 +1298,7 @@ try {
       frame = (await openStory(page, `${BASE}/__frame-host.html?${encodeURIComponent(story)}`, { previewFrame: '#story', storyId: STORIES[0], label: `內嵌框(${STORIES[0]})`, waitFor: '[data-datatable-hscroll] [data-row-drag-source]', settleFrames: SETTLE_FRAMES, notFound: server.notFound })).frame
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push('S0b'); console.log(`✗ ${error.message}`)
+      instrumentFailures.push('S0b'); console.log(`✗ ${withoutMarker(error.message)}`)
     }
     if (frame) {
       const real = await hoverScrollStartProbe(page, frame, browser)
@@ -1313,7 +1328,7 @@ try {
       await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(STORIES[0])}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push('S7'); console.log(`✗ ${error.message}`); opened = false
+      instrumentFailures.push('S7'); console.log(`✗ ${withoutMarker(error.message)}`); opened = false
     }
     if (opened) {
       const real = await bedRasterProbe(page, browser)
@@ -1411,7 +1426,7 @@ try {
       if (!ctrlOk) { failed++; controlBad++ }
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push('S0c'); console.log(`✗ ${error.message}`)
+      instrumentFailures.push('S0c'); console.log(`✗ ${withoutMarker(error.message)}`)
     } finally { await closeBrowserBetweenRounds(scaled) }
   }
   // S0e:整頁組合
@@ -1455,7 +1470,7 @@ try {
       }
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push('S0e'); console.log(`✗ ${error.message}`)
+      instrumentFailures.push('S0e'); console.log(`✗ ${withoutMarker(error.message)}`)
     } finally { await closeBrowserBetweenRounds(scaled) }
   }
   // S0f:同一則從 Storybook 外殼裡看。外殼的地標焦點框是 Storybook 自己畫的,藏起來的那一句在 packages/storybook-config 的 managerHead
@@ -1488,7 +1503,7 @@ try {
       }
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push('S0f'); console.log(`✗ ${error.message}`)
+      instrumentFailures.push('S0f'); console.log(`✗ ${withoutMarker(error.message)}`)
     } finally { await closeBrowserBetweenRounds(shell) }
   }
   // S0h:放不下的分頁列
@@ -1512,7 +1527,7 @@ try {
       }
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push('S0h'); console.log(`✗ ${error.message}`)
+      instrumentFailures.push('S0h'); console.log(`✗ ${withoutMarker(error.message)}`)
     } finally { await closeBrowserBetweenRounds(row) }
   }
   // S0i:浮層裡的捲動區
@@ -1535,7 +1550,7 @@ try {
       if (!real.measured) { instrument('S0i', `:${name}:捲得動的距離 ${real.room}、最後捲到 ${real.end}、後半段拍到 ${real.shots} 張`); continue }
       const ok = real.moved > 0
       if (!ok) failed++
-      console.log(`${ok ? '✓' : '✗'} S0i ${name}:主執行緒卡住 ${HOLD_MS}ms,後半段拍到 ${real.shots} 張,畫面自己動了 ${real.moved} 次(要 > 0)${ok ? '' : ';先看浮層裡的捲動區有沒有自己一層或不透明的底(styles/base.css「浮層裡的捲動區」)'}`)
+      console.log(`${ok ? '✓' : '✗'} S0i ${name}:主執行緒卡住 ${OVERLAY_HOLD_MS}ms,後半段拍到 ${real.shots} 張,畫面自己動了 ${real.moved} 次(要 > 0)${ok ? '' : ';先看浮層裡的捲動區有沒有自己一層或不透明的底(styles/base.css「浮層裡的捲動區」)'}`)
       const style = await page.addStyleTag({ content: OVERLAY_SCROLL_OFF }); await untilSettled(page)
       const [ctrl] = await untilSeen(`S0i 對照組(${name})`, () => overlayHeldScroll(page, selector), (r) => r.measured), ctrlOk = ctrl.moved === 0
       await style.evaluate((el) => el.remove())
@@ -1545,7 +1560,7 @@ try {
       if (name === '選單') { // 前一次沒捲到、再量:上一次的監聽沒拿掉的話,這裡會讀成「沒動」
         // 先回到頂端:量的時候才不會因為歸零又捲一下,把舊監聽用掉
         await page.evaluate((sel) => { document.querySelector(sel).scrollTop = 0 }, selector); await untilSettled(page)
-        await blockOnceScrolling(page, { after: HOLD_AFTER_MS, hold: HOLD_MS })
+        await blockOnceScrolling(page, { after: HOLD_AFTER_MS, hold: OVERLAY_HOLD_MS })
         const [again] = await untilSeen(`S0i 對照組(${name},前一次沒捲到)`, () => overlayHeldScroll(page, selector), (r) => r.measured)
         if (!again.measured) { instrument('S0i', ` 對照組(${name},前一次沒捲到):最後捲到 ${again.end}、後半段拍到 ${again.shots} 張`); continue }
         console.log(`${again.moved > 0 ? '✓' : '✗'} S0i 對照組(${name},前一次沒捲到、再量):後半段拍到 ${again.shots} 張,動了 ${again.moved} 次(要 > 0;0 = 重量會把沒捲到讀成沒動)`)
@@ -1553,7 +1568,7 @@ try {
       }
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push('S0i'); console.log(`✗ ${error.message}`)
+      instrumentFailures.push('S0i'); console.log(`✗ ${withoutMarker(error.message)}`)
     } finally { await shell.close() }
   }
   {
@@ -1575,7 +1590,7 @@ try {
       }
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push('S0i'); console.log(`✗ ${error.message}`)
+      instrumentFailures.push('S0i'); console.log(`✗ ${withoutMarker(error.message)}`)
     } finally { await shell.close() }
   }
   if (!dndMeasured) instrument(STORIES.join('、'), ':R7 每一則都沒量到拖曳容器 —— 找不到可拖曳的列或把手沒出現,不是「不適用」')
@@ -1586,6 +1601,16 @@ try {
     const ctrlOk = unmeasuredRowOps([none, none]).length === ROW_OPS.length && unmeasuredRowOps([]).length === ROW_OPS.length
       && unmeasuredRowOps([none, { toggle: 3, edit: 1, commit: 1 }]).length === 0 && unmeasuredRowOps([{ ...none, toggle: 3 }, { ...none, edit: 0 }]).join() === ROW_OPS[2][1]
     console.log(`${ctrlOk ? '✓' : '✗'} R6 對照組(選擇器全部對不到):三項都判儀器失效、至少一則量到就不報`)
+    if (!ctrlOk) { failed++; controlBad++ }
+  }
+  // 對照組:結尾寫什麼。CI 看到標記就自動重跑,所以產品真的超標時不得出現;只有沒量到 / 對照組壞時一定要出現
+  {
+    const none = { product: 0, control: 0, bad: 0, unmeasured: [] }
+    const marked = (over) => closingLines({ ...none, ...over }).join('\n').includes(INSTRUMENT_FAIL_MARKER)
+    const alone = [{ control: 1 }, { bad: 1 }, { unmeasured: ['a'] }]
+    const ctrlOk = alone.every((x) => marked(x)) && alone.every((x) => !marked({ ...x, product: 1 }) && closingLines({ ...none, ...x, product: 1 }).length === 2)
+      && !marked({ product: 1 }) && !closingLines(none).length && !withoutMarker(`${INSTRUMENT_FAIL_MARKER} x`).includes(INSTRUMENT_FAIL_MARKER)
+    console.log(`${ctrlOk ? '✓' : '✗'} 結尾對照組:產品超標又有對照組不成立(或沒量到)時不印儀器失效的標記,只有後者時才印`)
     if (!ctrlOk) { failed++; controlBad++ }
   }
   // ── R6 試算表三步(2026-12-18,BL-678 (1)):方向鍵在畫面內移格游標、Shift+方向鍵拉範圍、Shift+點格 ──
@@ -1599,7 +1624,7 @@ try {
       await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(KEY_SCROLL_STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-cell-id]', settleFrames: SETTLE_FRAMES, notFound: server.notFound })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push(KEY_SCROLL_STORY); console.log(`✗ ${error.message}`); opened = false
+      instrumentFailures.push(KEY_SCROLL_STORY); console.log(`✗ ${withoutMarker(error.message)}`); opened = false
     }
     if (opened) {
       const sheetFacts = () => page.evaluate(() => {
@@ -1664,7 +1689,7 @@ try {
       await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(KEY_SCROLL_STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-cell-id]', settleFrames: SETTLE_FRAMES, notFound: server.notFound })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push(KEY_SCROLL_STORY); console.log(`✗ ${error.message}`); opened = false
+      instrumentFailures.push(KEY_SCROLL_STORY); console.log(`✗ ${withoutMarker(error.message)}`); opened = false
     }
     if (opened) {
       // 點第三列的一格放格游標,往下按到捲動盒第一次動(= 格游標到了可視範圍的邊緣),之後每按一下捲一列
@@ -1714,7 +1739,7 @@ try {
       await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(OPEN_CARD_STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-cell-id] [data-state] > [data-avatar-size]', settleFrames: SETTLE_FRAMES, notFound: server.notFound })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push(OPEN_CARD_STORY); console.log(`✗ ${error.message}`); opened = false
+      instrumentFailures.push(OPEN_CARD_STORY); console.log(`✗ ${withoutMarker(error.message)}`); opened = false
     }
     if (opened) {
       const r = await openCardScrollProbe(page)
@@ -1737,7 +1762,7 @@ try {
         await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(OPEN_CARD_STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-cell-id] [data-state] > [data-avatar-size]', settleFrames: SETTLE_FRAMES, notFound: server.notFound })
       } catch (error) {
         if (!(error instanceof StoryRenderInstrumentError)) throw error
-        instrumentFailures.push(OPEN_CARD_STORY); console.log(`✗ ${error.message}`); break
+        instrumentFailures.push(OPEN_CARD_STORY); console.log(`✗ ${withoutMarker(error.message)}`); break
       }
       const r = await pendingCardCrawlProbe(page)
       if (!r.found) { instrument(OPEN_CARD_STORY, ':S3 表身中段找不到有名片的頭像'); break }
@@ -1764,7 +1789,7 @@ try {
       await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(REST_STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: SETTLE_FRAMES, notFound: server.notFound })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push(REST_STORY); console.log(`✗ ${error.message}`); opened = false
+      instrumentFailures.push(REST_STORY); console.log(`✗ ${withoutMarker(error.message)}`); opened = false
     }
     if (opened) {
       const at = await page.evaluate(() => { const b = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 } })
@@ -1833,7 +1858,7 @@ try {
       await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(REST_STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: SETTLE_FRAMES, notFound: server.notFound })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push(REST_STORY); console.log(`✗ ${error.message}`); opened = false
+      instrumentFailures.push(REST_STORY); console.log(`✗ ${withoutMarker(error.message)}`); opened = false
     }
     if (opened) {
       await page.mouse.move(2, 2) // 指標不在表格上
@@ -1879,7 +1904,7 @@ try {
       await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(GROW_STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: SETTLE_FRAMES, notFound: server.notFound })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push(GROW_STORY); console.log(`✗ ${error.message}`); opened = false
+      instrumentFailures.push(GROW_STORY); console.log(`✗ ${withoutMarker(error.message)}`); opened = false
     }
     if (opened) {
       const m = await page.evaluate(async () => {
@@ -1918,7 +1943,7 @@ try {
       await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(REST_STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: SETTLE_FRAMES, notFound: server.notFound })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push(REST_STORY); console.log(`✗ ${error.message}`); opened = false
+      instrumentFailures.push(REST_STORY); console.log(`✗ ${withoutMarker(error.message)}`); opened = false
     }
     if (opened) {
       const rest = (label, m) => {
@@ -2077,20 +2102,21 @@ try {
   }
 } catch (error) {
   printNotFound()
-  throw error
+  // 中途丟錯時若已經量到產品超標,錯誤訊息裡的標記也要拿掉(同 closingLines)
+  throw !SELFTEST && failed - controlBad - instrumentBad > 0 ? new Error(withoutMarker(error?.stack ?? error)) : error
 } finally {
   await closeBrowserBetweenRounds(browser)
   await server.stop()
   await probeServer.stop()
   rmSync(probeDir, { recursive: true, force: true })
 }
-// 儀器失效優先於任何判定(兩種模式都是)
-if (instrumentFailures.length) {
-  console.log(`✗ 儀器失效:${instrumentFailures.length} 則 story 沒量到(${instrumentFailures.join('、')})—— 這一趟的預算判定${SELFTEST ? '與對照組結論' : ''}不成立,不是產品裁決`)
-  printNotFound()
-  process.exit(1)
-}
+// --selftest 的預算是 0,超標是預期的,不算產品裁決
+const overBudget = SELFTEST ? 0 : failed - controlBad - instrumentBad
+const closing = closingLines({ product: overBudget, control: controlBad, bad: instrumentBad, unmeasured: instrumentFailures })
+// 有 story 沒量到:兩種模式都紅,selftest 的「預算 0 必紅」不得吸收它
+if (instrumentFailures.length) { for (const line of closing) console.log(line); printNotFound(); process.exit(1) }
 if (SELFTEST) { const ok = failed > 0 && controlBad === 0 && controlSeen > 0; console.log(ok ? '✓ selftest:預算 0 時計數器讓閘變紅,且正向對照組(全選)有量到表頭與舊列 render' : `✗ selftest:${failed ? '' : '預算 0 仍綠;'}${controlBad ? '對照組沒量到;' : ''}${controlSeen ? '' : '沒有任何 story 跑到對照組'}`); if (!ok) printNotFound(); process.exit(ok ? 0 : 1) }
 if (failed) printNotFound()
-console.log(failed ? `✗ ${failed} 條超出捲動成本預算` : '✓ 捲動成本:舊列不重繪、只建拆換進換出的列')
+for (const line of closing) console.log(line)
+if (!failed) console.log('✓ 捲動成本:舊列不重繪、只建拆換進換出的列')
 process.exit(failed ? 1 : 0)
