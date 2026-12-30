@@ -2952,14 +2952,14 @@ export const MUTANTS = [
     what: 'DateGrid 的 ‹ › 寫在 render 裡(每次重畫都卸載重建,焦點掉到 body;2026-12-22 前)',
     file: 'components/DateGrid/date-grid.tsx',
     expectRed: ['F-month-nav'],
-    apply: (src) => replaceOnce(src, /NextMonthButton: NextMonthNavButton,/, 'NextMonthButton: (p) => <NextMonthNavButton {...p} />,'),
+    apply: (src) => replaceOnce(src, /components=\{DATE_GRID_COMPONENTS\}/, 'components={{ ...DATE_GRID_COMPONENTS, NextMonthButton: (p) => <NextMonthNavButton {...p} /> }}'),
   },
   {
     id: 'month-nav-container-inline',
     what: 'DateGrid 單月的 ‹ › 容器寫在 render 裡(容器重建,裡面的按鈕跟著重建;2026-12-22 前)',
     file: 'components/DateGrid/date-grid.tsx',
     expectRed: ['F-month-nav'],
-    apply: (src) => replaceOnce(src, /Nav: MonthNav,/, 'Nav: (p) => <MonthNav {...p} />,'),
+    apply: (src) => replaceOnce(src, /components=\{DATE_GRID_COMPONENTS\}/, 'components={{ ...DATE_GRID_COMPONENTS, Nav: (p) => <MonthNav {...p} /> }}'),
   },
   {
     id: 'select-opens-on-cmdk-root',

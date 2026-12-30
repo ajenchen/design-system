@@ -92,12 +92,14 @@ function selftest() {
   dev.delete('dialog/unknown-width-tier')
   const r4 = judgeTable({ table, clauses, env: envWith({ devWarnings: dev }) })
   check('開發提醒代號消失 → 紅', r4.problems.some((p) => p.includes('dialog/unknown-width-tier')), r4.problems[0])
-  // 5. 缺口指到已結的待辦 → 紅(從表裡現取一個缺口項;寫死編號會在那一項結案、缺口移走後失去對象)
-  const gapItem = table.families.flatMap((f) => f.gaps ?? []).flatMap((g) => [g.item ?? []].flat()).find(Boolean)
-  check('表裡有指到待辦的缺口(否則下一格不算數)', Boolean(gapItem))
-  const backlog = new Map(env.backlog)
-  backlog.set(gapItem, 'done')
-  const r5 = judgeTable({ table, clauses, env: envWith({ backlog }) })
+  // 5. 缺口指到已結的待辦 → 紅。缺口與待辦編號都合成:表裡最後一筆指到待辦的缺口補上之後,現取的寫法沒有對象(2026-12-30 BL-916 結時就空了)
+  const t5 = clone(table)
+  const gapItem = 'BL-SELFTEST'
+  t5.families.find((f) => f.id === 'motion').gaps = [{ what: '合成的缺口', item: gapItem, defended: 'partial' }]
+  const r5With = (status) => judgeTable({ table: t5, clauses, env: envWith({ backlog: new Map(env.backlog).set(gapItem, status) }) })
+  const r5Open = r5With('open')
+  check('對照:缺口指的待辦還沒結 → 綠(否則下一格不算數)', r5Open.problems.length === 0, r5Open.problems[0])
+  const r5 = r5With('done')
   check(`缺口指的 ${gapItem} 已結 → 紅並指名`, r5.problems.some((p) => p.includes(gapItem) && p.includes('已結')), r5.problems[0])
   // 6. 族沒有自動防線也沒寫缺口 → 紅
   const t6 = clone(table)

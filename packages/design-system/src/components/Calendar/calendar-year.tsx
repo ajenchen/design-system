@@ -1,5 +1,6 @@
 // @internal — Calendar 內部的年檢視(calendar-views.spec.md「年檢視」);不從 index 匯出
 // (scripts/gates/static/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 calendar.tsx 用。
+// @story-baseline: packages/design-system/src/components/Calendar/calendar.stories.tsx#TeamYearView
 import * as React from 'react'
 import { CalendarDays } from 'lucide-react'
 import { cn } from '@/lib/utils'

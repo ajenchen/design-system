@@ -74,7 +74,7 @@ import { CalendarEventDetailPopover } from './calendar-event-detail'
 import { dateSegmentSlotOptions } from '@/design-system/components/DatePicker/range-format'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { isStrayRepeat } from '@/design-system/lib/press-run'
-import { useCalendarLabels, type CalendarEvent, type CalendarLabels, type CalendarProps } from './calendar-props'
+import { calendarNavNames, useCalendarLabels, type CalendarEvent, type CalendarLabels, type CalendarProps } from './calendar-props'
 import { resolveEventColor, type EventPieceMode } from './calendar-event-piece'
 import { shownDayNearToday } from './calendar-grid-helpers'
 import { agendaTimeTextOf, dayRangeText, formatRangeText, timeOnlyRangeTextOf, timeRangeTextOf, useCalendarFormatters } from './calendar-formatters'
@@ -500,15 +500,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const handleNext = () => stepPeriod(1)
   const [todayNonce, setTodayNonce] = React.useState(0)
   // ‹ › 與導覽區的讀屏名稱:月檢視照舊用個別參數,週 / 日 / 議程用 labels(calendar-views.spec.md「API」labels 那條)
-  const viewName = { month: labels.viewMonth, week: labels.viewWeek, day: labels.viewDay, year: labels.viewYear, agenda: labels.viewAgenda }
-  const navName = view === 'month' ? navAriaLabel : labels.viewNav(viewName[view])
-  const [prevName, nextName] = {
-    month: [prevAriaLabel, nextAriaLabel],
-    week: [labels.weekPrev, labels.weekNext],
-    day: [labels.dayPrev, labels.dayNext],
-    year: [labels.yearPrev, labels.yearNext],
-    agenda: [labels.agendaPrev(agendaDays), labels.agendaNext(agendaDays)],
-  }[view]
+  const names = calendarNavNames(labels, view, agendaDays, { nav: navAriaLabel, prev: prevAriaLabel, next: nextAriaLabel })
   // 工具列窄寬(calendar.spec.md「工具列」窄寬那條;action-bar.spec.md 第七節,2026-12-04 D14 / BL-183 延伸):工具列容器 = 收合 hook 的容器。
   // 標題不註冊(列裡唯一可壓縮,hook 以下限計);檢視切換 priority 預設 0 + menuFallback(第一階換成下拉鈕、永遠不進「…」);
   // 「新事件」= 主按鈕:priority 預設 1、不給 iconOnlyFallback(保留字),收進末端「…」;產品包了 CalendarToolbarItem 的項目照它給的 priority 一起排
@@ -525,9 +517,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   }, [toolbarContainerRef, toolbarKeyboardRef])
   // 工具列零件讀的那一份(./calendar-toolbar.tsx;預設排法與產品自己組的 `toolbar` 讀同一份)
   const toolbarContext: CalendarToolbarContextValue = {
-    navName,
-    prevName,
-    nextName,
+    ...names,
     onPrev: handlePrev,
     onNext: handleNext,
     onToday: handleToday,
@@ -539,12 +529,11 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     titleAs: TitleTag,
     view,
     viewOptions,
-    viewNames: viewName,
     viewSwitchName: labels.viewSwitch,
     onViewChange: setView,
     ...toolbarCollapse.value,
     viewSwitchAsMenu: toolbarCollapse.viewSwitchAsMenu,
-    viewSwitchMenuName: labels.viewSwitchMenu(viewName[view]),
+    viewSwitchMenuName: labels.viewSwitchMenu(names.viewNames[view]),
     titleMinWidth,
     moreLabel: labels.toolbarMore,
     moreAppliedLabel: labels.toolbarMoreApplied,

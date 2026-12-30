@@ -357,6 +357,19 @@ export function useCalendarLabels(overrides: Partial<CalendarLabels> | undefined
   return useI18nLabels('calendar', DEFAULT_LABELS, overrides)
 }
 
+/** 檢視切換的五個名稱,與這一個檢視的導覽區、‹ › 讀屏名稱。月檢視用 Calendar 的個別參數(`month`),其他檢視用 labels(calendar-views.spec.md「API」labels 那條) */
+export function calendarNavNames(labels: CalendarLabels, view: CalendarView, agendaDays: number, month: { nav: string; prev: string; next: string }) {
+  const viewNames = { month: labels.viewMonth, week: labels.viewWeek, day: labels.viewDay, year: labels.viewYear, agenda: labels.viewAgenda }
+  const [prevName, nextName] = {
+    month: [month.prev, month.next],
+    week: [labels.weekPrev, labels.weekNext],
+    day: [labels.dayPrev, labels.dayNext],
+    year: [labels.yearPrev, labels.yearNext],
+    agenda: [labels.agendaPrev(agendaDays), labels.agendaNext(agendaDays)],
+  }[view]
+  return { viewNames, navName: view === 'month' ? month.nav : labels.viewNav(viewNames[view]), prevName, nextName }
+}
+
 interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onSelect'> {
   /** 聚焦日期(月 view 的那個月) */
   referenceDate?: Date

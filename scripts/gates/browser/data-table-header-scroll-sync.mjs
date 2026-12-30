@@ -140,7 +140,7 @@ const instrument = (name, detail) => {
   const declared = /^const OVERLAY_SCROLL_ACTIVE_MS = ([\d+ ]+)$/m
   if (!declared.test(source)) instrument('B5 收起時間', 'data-table.tsx 找不到 `const OVERLAY_SCROLL_ACTIVE_MS = <毫秒>`')
   else {
-    const ms = (SELFTEST ? source.replace(declared, 'const OVERLAY_SCROLL_ACTIVE_MS = 3000') : source).match(declared)[1].split('+').reduce((sum, part) => sum + Number(part), 0)
+    const ms = (SELFTEST ? source.replace(declared, (line, ms) => line.replace(ms, '3000')) : source).match(declared)[1].split('+').reduce((sum, part) => sum + Number(part), 0)
     check('B5:data-table.tsx 的 OVERLAY_SCROLL_ACTIVE_MS(捲軸收起時間)是 550ms', ms === 550, `讀到 ${ms}ms`)
   }
 }
