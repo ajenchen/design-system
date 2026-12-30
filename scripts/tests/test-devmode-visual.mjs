@@ -402,6 +402,7 @@ const FLOW_STORY = 'design-system-internal-uiflow-展示--manage-orders'
 const PLAIN_FLOW_STORY = 'design-system-internal-uiflow-展示--view-orders'
 const TASK_FLOW_STORIES = ['design-system-internal-uiflow-展示--two-tasks', 'design-system-internal-uiflow-展示--four-tasks']
 const DOTS_STORY = 'design-system-components-carousel-展示--product-image-gallery'
+const CHECKBOX_STORY = 'design-system-components-datatable-展示--boolean-control'
 const BOARD_STORY = 'design-system-components-appshell-展示--board-view-by-status'
 const COVERED_FLOW_STORY = 'design-system-internal-uiflow-展示--covered-cards'
 const FLOW_TOOLS = path.resolve('packages/storybook-config/ui-flow-tools')
@@ -426,7 +427,7 @@ function runTool(label, args) {
 }
 
 async function runFlowCases() {
-  for (const story of [FLOW_STORY, PLAIN_FLOW_STORY, ...TASK_FLOW_STORIES, BOARD_STORY, DOTS_STORY, COVERED_FLOW_STORY]) if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
+  for (const story of [FLOW_STORY, PLAIN_FLOW_STORY, ...TASK_FLOW_STORIES, BOARD_STORY, DOTS_STORY, CHECKBOX_STORY, COVERED_FLOW_STORY]) if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-ui-flow-'))
   let server
   try {
@@ -821,6 +822,19 @@ async function checkCoveredCard(origin) {
     await answers('滑過', dot)
     await page.mouse.click(dot.x, dot.y)
     await answers('點選', dot)
+
+    // 格子裡只有一顆核取方塊，它鋪滿的地方沒有別的內容，整格選到的都是它。
+    await open(CHECKBOX_STORY, '[role="cell"] [role="checkbox"]')
+    const only = await page.locator('[role="cell"] [role="checkbox"]').first().evaluate((el) => {
+      const cell = el.closest('[role="cell"]').getBoundingClientRect(), { width, height, right } = el.getBoundingClientRect()
+      const px = (right + cell.right) / 2, py = cell.y + cell.height / 2
+      return document.elementFromPoint(px, py) === el ? { name: '核取方塊旁的空白', x: px, y: py, tag: 'button', box: { width, height } } : null
+    })
+    if (!only) throw new InstrumentStepError('表格範例的核取方塊沒有鋪滿格子')
+    await page.mouse.move(only.x, only.y)
+    await answers('滑過', only)
+    await page.mouse.click(only.x, only.y)
+    await answers('點選', only)
 
     // 畫布先答取景時存下的位置，按「檢查原型」後改由載入的原型回答。兩段都要選到同一個元素。
     await open(COVERED_FLOW_STORY, '[data-step] img')
