@@ -120,16 +120,34 @@ async function askBrowserPid(browser) {
 }
 
 /**
+ * 讓這個瀏覽器的 close() 最多等 capMs:還沒關掉就強制結束它,close() 等它真的結束才回來(下一輪開始時它已經不在,不會搶處理器)。
+ * 為什麼在這裡做:Playwright 自己的上限是 30 秒(原因見 closeBrowsersAtExit),逐支改用 closeBrowserBetweenRounds 會漏 ——
+ * GitHub 上捲軸跟隨那支每一輪空等 30 秒,一步 11 分多半在等。close() 丟的錯照原樣往外丟;問不到行程編號的照舊由 Playwright 在 30 秒後強制關。
+ */
+function capClose(browser, capMs) {
+  const close = browser.close.bind(browser)
+  browser.close = async (...closeArgs) => {
+    const timer = setTimeout(async () => {
+      const pid = await Promise.race([browserPids.get(browser), null]) // 還沒回就當沒有,不等
+      if (pid) try { process.kill(pid, 'SIGKILL') } catch { /* 剛好自己結束了 */ }
+    }, capMs)
+    try { return await close(...closeArgs) } finally { clearTimeout(timer) }
+  }
+}
+
+/**
  * 起 Chromium。開出來的每個 context(newContext / newPage)都接上 static-route-registry.mjs 登記的請求攔截供檔
  *(2026-12-13:本機不准開連接埠時,a11y-static-server.mjs 改登記攔截;沒有任何登記時什麼都不裝,行為不變)。
  * 用 setup 裝好、與 package-lock 對版的那一份瀏覽器(playwright-runtime.mjs launchProvisionedChromium,BL-021:映像的
  * PLAYWRIGHT_BROWSERS_PATH 只有別版時不再撞上;找不到時錯誤第一行指名要的 revision 與安裝法)。
- * 第二個參數只給測試注入(browserType / root / environment);一般呼叫不用給。
+ * browser.close() 有上限(capClose):直接 `await browser.close()` 的檢查也不會每次空等 30 秒。
+ * 第二個參數只給測試注入(browserType / root / environment / closeCapMs);一般呼叫不用給。
  */
-export async function launchBrowser(options = {}, { browserType = chromium, ...launchContext } = {}) {
+export async function launchBrowser(options = {}, { browserType = chromium, closeCapMs = BROWSER_CLOSE_CAP_MS, ...launchContext } = {}) {
   const { args = [], ...rest } = options
   const browser = await launchAgainIfClosedAtStart(() => launchProvisionedChromium(browserType, { headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] }, launchContext))
   browserPids.set(browser, askBrowserPid(browser))
+  capClose(browser, closeCapMs)
   const newContext = browser.newContext.bind(browser)
   browser.newContext = async (...contextArgs) => attachStaticRoutes(await newContext(...contextArgs))
   const newPage = browser.newPage.bind(browser)
