@@ -1356,6 +1356,27 @@ test('真的失敗、被訊號結束,都照舊是產品紅,不會被歸成逾時
   assert.equal(cell.failures.length, 3)
 }))
 
+test('步驟自己結束了、留下的背景程序占住輸出到上限:訊息寫出它的結束碼', () => withTimeoutCell(async (cell, cwd) => {
+  const code = 'require("node:child_process").spawn("sleep", ["2"], { stdio: "inherit" }).unref(); process.exit(1)'
+  assert.throws(() => timeoutStep(cell, cwd, code, 700), (error) => error instanceof InstrumentFailure && /結束碼 1 結束/.test(error.message))
+}))
+
+// 斷網那一格的步驟都走命名空間:換成假的 sudo,不用 root 也走得到同一段
+test('走命名空間的步驟逾時,一樣是儀器失效', () => withTimeoutCell(async (cell, cwd) => {
+  writeFileSync(join(cwd, 'sudo'), '#!/bin/sh\nexec sleep 30\n', { mode: 0o755 })
+  cell.plan = { name: 'ri-timeout-test' }
+  const path = process.env.PATH
+  process.env.PATH = `${cwd}:${path}`
+  try { assert.throws(() => timeoutStep(cell, cwd, '', 300), InstrumentFailure) } finally { process.env.PATH = path }
+}))
+
+test('別格先有真的失敗、這一格才逾時:仍判產品紅;主迴圈每一格都經過 judgeCell', () => withTimeoutCell(async (cell, cwd) => {
+  await judgeCell(cell, [{ failures: ['別格的失敗'] }, cell], () => timeoutStep(cell, cwd, 'setInterval(() => {}, 1000)', 300))
+  assert.equal(cell.failures.length, 1)
+  const runner = readFileSync(join(ROOT, 'scripts/lib/registry-install-runner.mjs'), 'utf8')
+  assert.deepEqual(runner.match(/.*\brunCell\(cell, ctx\).*/g)?.filter((line) => !line.includes('function ')).map((line) => line.trim()), ['await judgeCell(cell, cells, () => runCell(cell, ctx))'])
+}))
+
 test('先有真的失敗、後來才逾時:仍判產品紅,兩件都列出來', () => withTimeoutCell(async (cell, cwd) => {
   await judgeCell(cell, [cell], () => {
     cell.requireSuccess(timeoutStep(cell, cwd, 'process.exit(1)', 60_000), '前一步')

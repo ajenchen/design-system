@@ -142,7 +142,7 @@
  *         --published 對真的 registry.npmjs.org 在一般網路再驗已發布的那一版。
  *   紅: 任一斷言不過 → exit 1,指名哪一格、哪一步(封閉格指名第幾項)、輸出最後幾行;每個對照組(上方清單)把被保證的東西弄壞一次,
  *       沒照預期紅也是 exit 1。環境不夠(非 Linux、沒有免密碼 sudo、缺指令)、隔離自檢不成立、對照組量不到結果、參數寫錯、讀不到候選
- *       = 儀器失效 exit 2(不冒充紅綠)。
+ *       = 儀器失效 exit 2(不冒充紅綠)。單步超過上限也是;前面已經有格子紅了,後面才儀器失效 → 仍 exit 1,沒量到的一起列出(judgeCell)。
  *   綠: 每個指定的 (模式, 回合) 都跑完、斷言全過、對照組全照預期紅 → exit 0;不是抽籤:鎖檔逐筆比對不抽樣、每格開頭的隔離對照組
  *       先證明儀器看得到「連不到」。產品標 --first-release 的升級回合印 SKIPPED(不算綠,摘要照列)。
  *   最後一行 `REGISTRY-INSTALL-RESULT {...}`(每格的結論);有 GITHUB_STEP_SUMMARY 就寫一張表。
@@ -346,14 +346,13 @@ export class Cell {
     const command = which(argv[0], env.PATH)
     if (!command) instrument(`找不到 ${argv[0]}(PATH=${env.PATH})`)
     const clean = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== undefined && value !== null))
-    if (!this.plan) return this.measured(label, timeoutMs, run(`${this.label} ${label}`, [command, ...argv.slice(1)], { cwd, env: clean, timeoutMs }))
-    const wrapped = inNamespaceArgv(this.plan, { uid: process.getuid(), gid: process.getgid(), env: clean, command, args: argv.slice(1) })
-    return this.measured(label, timeoutMs, run(`${this.label} ${label}`, wrapped, { cwd, env: process.env, timeoutMs }))
+    const wrapped = this.plan ? inNamespaceArgv(this.plan, { uid: process.getuid(), gid: process.getgid(), env: clean, command, args: argv.slice(1) }) : [command, ...argv.slice(1)]
+    return this.measured(label, timeoutMs, run(`${this.label} ${label}`, wrapped, { cwd, env: this.plan ? process.env : clean, timeoutMs }))
   }
 
   /** 逾時 = 這一步沒量到,不是產品的判定:儀器失效(照樣不放行)。對照組逾時也走這裡,不得當成「如預期紅」。 */
   measured(label, timeoutMs, step) {
-    if (step.error?.code === 'ETIMEDOUT') instrument(`[${this.label}] ${label} 超過單步上限 ${timeoutMs / 1000} 秒,沒跑完,這一步沒量到。最後幾行:\n${tail(step.output)}`)
+    if (step.error?.code === 'ETIMEDOUT') instrument(`[${this.label}] ${label} 超過單步上限 ${timeoutMs / 1000} 秒${step.status === null ? ',沒跑完' : `(自己已用結束碼 ${step.status} 結束,但留下的背景程序占住輸出)`},這一步沒量到。最後幾行:\n${tail(step.output)}`)
     return step
   }
 }
