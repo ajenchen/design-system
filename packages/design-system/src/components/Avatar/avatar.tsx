@@ -479,7 +479,7 @@ const inHoverCard: InCard = (avatar, card, appTheme) => (
 // HoverCard / themeRef stable across scroll 時 skip re-render。對齊 codex Profile Plan step 5
 // (filter Avatar/PeoplePicker/FieldSurfaceProvider remounts)。
 // code-quality-allow: long-function — size × shape × color × solid × status × badgeCount × hoverCard × img-fallback 多軸 prop 組合,拆 sub-fn 會跨 fn 傳 imgError state + isTableScrolling observer 結果(2026-11-21 複查仍成立:主體約 170 行,各軸的契約見 avatar.spec.md)
-function createAvatar<P extends AvatarProps>(useOverlays: UseOverlays, inCard: InCard | null) {
+function createAvatar<P extends AvatarProps>(useOverlays: UseOverlays, inCard: InCard | null): React.MemoExoticComponent<React.ForwardRefExoticComponent<P & React.RefAttributes<HTMLDivElement>>> {
   const AvatarInner = React.forwardRef<HTMLDivElement, P>((avatarProps, ref) => {
     const { size = 32, shape = 'circle', src, alt, icon: Icon, color = 'neutral', solid = false, status: _status, badgeCount: _badgeCount, badgeAriaLabel: _badgeAriaLabel, hoverCard, stacked = false, dismissCutout: _dismissCutout, className, style, ...props }: AvatarProps = avatarProps
     const [imgError, setImgError] = React.useState(false)
@@ -623,7 +623,7 @@ function createAvatar<P extends AvatarProps>(useOverlays: UseOverlays, inCard: I
     return wrapped && inCard ? inCard(baseEl, hoverCard, documentTheme) : baseEl
   })
   AvatarInner.displayName = 'Avatar'
-  return React.memo(AvatarInner)
+  return React.memo(AvatarInner) as unknown as React.MemoExoticComponent<React.ForwardRefExoticComponent<P & React.RefAttributes<HTMLDivElement>>>
 }
 
 // ── AvatarData ─────────────────────────────────────────────────────────────

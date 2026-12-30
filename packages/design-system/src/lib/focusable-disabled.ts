@@ -60,7 +60,7 @@ const holdsFocus = (el: HTMLElement | null) => !!el && (el.getRootNode() as Docu
  */
 export function useFocusableDisabled<T extends HTMLElement, P extends Pick<React.ButtonHTMLAttributes<T>, 'disabled' | 'onBlur' | 'onClick'>>(
   props: P, ref: React.ForwardedRef<T>, { enabled = true, busy = false }: { enabled?: boolean; busy?: boolean } = {},
-): P & { ref: React.RefCallback<T>; 'data-disabled-focusable'?: '' } {
+): P & { ref: (node: T | null) => void; 'data-disabled-focusable'?: '' } {
   const [, look] = React.useReducer((n: number) => n + 1, 0)
   const at = React.useRef<T | null>(null)
   const held = React.useRef(false)

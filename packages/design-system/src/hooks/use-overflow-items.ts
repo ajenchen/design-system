@@ -111,7 +111,8 @@ function useScrollEdgesBy<T extends HTMLElement>(judgeOf: typeof overflowJudge, 
     return () => el?.removeAttribute('data-overflow-scroller')
   }, [])
 
-  return { scrollRef, ...state }
+  // 公開型別維持原樣(React 18 型別的 RefObject<T> 本來就是 T | null);React 19 型別的 useRef 多帶 | null,只在這裡與兩處回傳收回
+  return { scrollRef: scrollRef as React.RefObject<T>, ...state }
 }
 
 /**
@@ -295,7 +296,7 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
   )
 
   return {
-    containerRef,
+    containerRef: containerRef as React.RefObject<C>,
     registerItem,
     overflowIndices,
     hasOverflow,
@@ -1690,7 +1691,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   )
 
   return {
-    containerRef,
+    containerRef: containerRef as React.RefObject<C>,
     registerItem,
     registerTrigger,
     registerDivider,

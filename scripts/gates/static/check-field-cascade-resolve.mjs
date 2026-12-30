@@ -655,7 +655,7 @@ for (const [key, el] of Object.entries(cases)) {
   const mode = /^(?:Checkbox|Switch):standalone/.test(key) ? toggleMode(html) : slot < 0 ? null : (html.slice(slot).match(/data-field-mode="([^"]*)"/)?.[1] ?? (key.startsWith('Rating:') ? ratingMode(html) : toggleMode(html)))
   const marked = /^(?!Checkbox|Switch).*:fieldDisabledExplicitEdit$/.test(key) && slot >= 0 && /\\saria-disabled="true"|\\sdisabled=""/.test(html.slice(slot))
   const upload = key.startsWith('FileUpload:') ? uploadTrigger(html) : null
-  out[key] = { mode: marked ? mode + ' 卻標成停用' : mode, ...upload, nativeReadonly: /<(input|textarea)[^>]*\\sreadonly=""/.test(html), ...(key.startsWith('Slider:') ? { size: sliderSize(html) } : {}) }
+  out[key] = { mode: marked ? mode + ' 卻標成停用' : mode, ...upload, nativeReadonly: /<(input|textarea)[^>]*\\sreadonly=""/i.test(html), ...(key.startsWith('Slider:') ? { size: sliderSize(html) } : {}) }
 }
 for (const [key, el] of Object.entries(sizeCases)) {
   const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)

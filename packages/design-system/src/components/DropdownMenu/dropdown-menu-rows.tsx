@@ -143,7 +143,7 @@ function MenuRowRun({ rows, positionOffset, setSize }: { rows: RowElement[]; pos
 
 interface TypeaheadRun {
   rows: () => RowElement[]
-  container: React.RefObject<HTMLElement>
+  container: React.RefObject<HTMLElement | null>
   /** 把第幾列畫出來 */
   draw: (index: number) => void
 }

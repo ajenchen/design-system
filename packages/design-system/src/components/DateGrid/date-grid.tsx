@@ -402,7 +402,7 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
     // 2026-09-26「縫或角裡點下去 = 點停留日」**不是**把這個盒外擴:滑過(enter)仍只從這顆圓開始,沒有框時縫與角點了照樣沒反應;
     // 只有框亮著、停留端就是那一天時,縫與角那一下點擊交給那一天(下方 DateGrid 元件裡的 handleGridClick)。
   ),
-  today: 'day-today',
+  today: 'day-today' as string, // 對外型別維持 string
   // 2026-09-07 修 M24 違反(user 抓圖:「明明都是disabled的日期,有些日期的文字比較深有些比較淺」):
   // outside 與 disabled 是兩個獨立 modifier,RDP 會把兩個 className 都串上同一格。
   // 兩條 utility 特異性相同 → 由 stylesheet 順序決勝,實測 `text-fg-muted`(neutral-7,45%)

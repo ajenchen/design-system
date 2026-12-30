@@ -1634,7 +1634,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
 
     // 兩端各一顆,差在哪一端、它的值與兩個 ref
     const rangeEndButton = (
-      end: 'start' | 'end', btnRef: React.RefObject<HTMLButtonElement>, tip: React.MutableRefObject<TipHandlers>,
+      end: 'start' | 'end', btnRef: React.MutableRefObject<HTMLButtonElement | null>, tip: React.MutableRefObject<TipHandlers>,
       textRef: React.Ref<HTMLSpanElement>, truncated: boolean, iso: string | null, text: string,
     ) => {
       // 端點鈕的讀屏名稱(date-picker.spec.md「A11y 預設」;2026-12-01 修):有值 = 端點名 + 鈕上看得到的那串值(labels.rangeEndpointValue),

@@ -2492,6 +2492,8 @@ if (process.argv[2] === CHILD_FLAG) {
   await runBrowserLaunchDecisionTable()
   await runDeclaredRestrictedDecisionTable()
   await runUiGeometryDecisionTable()
+  // 明寫結束碼:判定表在本程序裡跑 react-dom/server,React 19 的那一份留著事件迴圈裡的東西,印完不結束(同 field-label-binding-invariant.mjs)。任一格錯是丟例外,走不到這裡
+  process.exit(0)
 } else if (process.argv[2] === '--pages') {
   // 只跑逐頁打開那一段(BL-734;約半分鐘)
   await runAuditPagesBrowserProbe()
@@ -2510,4 +2512,5 @@ if (process.argv[2] === CHILD_FLAG) {
   await runUiGeometryBrowserProbe()
   await runAuditPagesBrowserProbe()
   await runSystemBrowserControlProbe()
+  process.exit(process.exitCode ?? 0) // 理由同 --decision-table 那一支
 }

@@ -74,7 +74,7 @@ export function sourceMutantShards(rows, mutants, n, secs = {}, ahead = [], samp
   return spreadBySeconds(mutants, weight, Array.from({ length: n }, (_, k) => (k === 0 ? secsOf(rows) : 0) + (ahead[k] ?? 0)))
 }
 
-export async function runSourceRows({ name, harness, rows, mutants, selftest, resolveFrom, reactMode = {}, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1, shard = null, secs, ahead, sample, launch = () => launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' }) }) {
+export async function runSourceRows({ name, harness, rows, mutants, selftest, resolveFrom, reactMode = {}, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1, shard = null, partial = false, secs, ahead, sample, launch = () => launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' }) }) {
   const root = resolveSourceRoot()
   const browsers = []
   try {
@@ -188,7 +188,8 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
     if (broken) throw broken
     // 分片:別片的突變這裡看不到,改看「有沒有突變宣告會讓它紅」,只在第 0 片驗;宣告的跟實際紅的相同由各片自己那幾個驗
     const reds = shard ? new Set(mutants.flatMap((m) => m.red)) : covered
-    const uncovered = withBase ? rows.filter((r) => !r.control && !reds.has(r.id)).map((r) => r.id) : []
+    // partial = 只帶一部分突變(某個版本才跑得到的那幾個):列的覆蓋由帶全部突變的那一趟驗
+    const uncovered = withBase && !partial ? rows.filter((r) => !r.control && !reds.has(r.id)).map((r) => r.id) : []
     if (uncovered.length) problems.push(`${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) console.log(`\n✗ ${name} 原始碼段 selftest:\n${problems.map((p) => `  - ${p}`).join('\n')}`)
     else console.log(`\n✓ ${name} 原始碼段 selftest${shard ? ` 第 ${shard.k}/${shard.n} 片` : ''}:${mine.length} 個突變(還原成修前)各自剛好紅了該紅的列${shard ? `(全部 ${mutants.length} 個,其餘在別片)` : ''}`)

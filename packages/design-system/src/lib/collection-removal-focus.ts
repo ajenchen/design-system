@@ -129,7 +129,8 @@ export function relayDetachingItem(item: HTMLElement, read: () => readonly HTMLE
  * @internal 收起就拆掉內容的一塊(手風琴的一段、思考塊)裡最外層的那個 div:放在 Radix 的 Content 裡面。內容拆掉時焦點還在裡面、或在從它打開的浮層裡 → 標題鈕;
  * 標題同時變成停用 → 它的下一站。整塊一起拿掉、產品自己搬走焦點 → 不動。
  */
-export function FoldedBody(props: React.HTMLAttributes<HTMLDivElement>) {
+// 回傳型別寫明:讓它自己推,型別檔會把整份 HTML 屬性攤開,React 19 型別的版本含 18 沒有的名字,裝 18 型別的使用端就紅
+export function FoldedBody(props: React.HTMLAttributes<HTMLDivElement>): React.ReactElement {
   const ref = React.useRef<HTMLDivElement>(null)
   useLayoutEffect(() => () => {
     const body = ref.current, content = body?.parentElement, host = content?.parentElement

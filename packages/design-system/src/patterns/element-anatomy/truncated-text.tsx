@@ -106,7 +106,7 @@ export function TruncatedText({ children, className, tooltip, display = 'inline'
             提示已經掛好;程式放的焦點(浮層打開、就地編輯)可能正在 React 的 effect 裡,flushSync 在那裡用不了、開發模式會報錯 —— 這時照常排進下一次重畫 */}
         {/* 行內那一種只裁左右、不裁上下(overflow-x: clip + overflow-y: visible):行內方塊上下也裁的話基線會改到盒底,跟同一行的字錯開、
             把那一行撐高(CSS 2 visudet「inline-block 的基線」)。父層是 flex 時它本來就是區塊子項,長相不變 */}
-        {host ? (engaged ? host(text) : measuredByHost(host(text), engage)) : text}
+        {host ? (engaged ? host(text) : measuredByHost(host(text) as React.ReactElement<React.DOMAttributes<Element>>, engage)) : text}
       </TooltipTrigger>
       <TooltipContent>{tooltip ?? children}</TooltipContent>
     </Tooltip>

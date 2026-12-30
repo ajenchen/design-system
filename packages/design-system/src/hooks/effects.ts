@@ -1,7 +1,7 @@
 import * as React from 'react'
 
 /** @internal 事件要讀的最新值:畫面換上時才寫(同 effect 之前),還沒換上的那一遍不算 */
-export function useLatest<T>(value: T) {
+export function useLatest<T>(value: T): React.MutableRefObject<T> {
   const ref = React.useRef(value)
   React.useInsertionEffect(() => { ref.current = value })
   return ref

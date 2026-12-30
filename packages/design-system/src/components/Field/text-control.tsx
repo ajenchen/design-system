@@ -68,7 +68,7 @@ export function useTextControl<E extends TextElement>({
   const displayOnly = mode === 'view' || emptyReadonly
 
   useFormReset(innerRef, value !== undefined ? null : () => { putBack(defaultValue) }, displayOnly)
-  const setRef = useComposedRefs<E>(innerRef, ref)
+  const setRef: (node: E | null) => void = useComposedRefs<E>(innerRef, ref)
 
   // 超過字數上限(field-controls.spec.md「字數計數」超過上限;Field/field-count.tsx useControlOverLimit):計數當下變色,紅框 + 說明離開欄位才出現。
   // 可以超打(allowOverLimit)與外部給的值本來就超過,是同一個狀態、同一種樣子。

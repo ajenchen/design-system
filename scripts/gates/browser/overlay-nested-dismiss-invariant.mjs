@@ -183,6 +183,7 @@ const CLOSE_GRACE_MS = EXPECTED_CHANGE_CAP_MS
 const SOURCE_ROOT = resolveSourceRoot()
 /** 這棵樹的 Radix 浮層版本與 Popover 是否延到 click 才判點外(決定 nesting-judged-at-click 該紅哪幾列;解析不到 = 儀器失效,見主流程) */
 const RADIX = radixOverlayVersions(SOURCE_ROOT)
+const REACT_MAJOR = Number.parseInt(RADIX.react ?? '0', 10)
 /** `--lanes=<n>`(selftest):突變分 n 條 lane 並行,每條一個瀏覽器(同 escape-and-focus-contract-invariant.mjs)。判定只跑一趟,不受影響。 */
 const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 2) || 2)
 /** 除錯用:`--only=<突變 id>[,<id>…]` 只跑這幾個突變(不檢查覆蓋率 —— 這一趟不算 selftest 通過,結尾會明說) */
@@ -2821,9 +2822,9 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(!blocked\(\)\) run\('ds\.openAutoFocusDuringExit'/, "run('ds.openAutoFocusDuringExit'") },
   { id: 'both-mask-early', group: 'mask', what: '遮罩畫的那一刻就看底下有沒有並存的:一起重開時底下還沒就位,不變暗(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-reopen-both'],
     apply: (src) => replaceOnce(replaceOnce(src, /\[over, setOver\] = React\.useState\(false\)/, '[over] = React.useState(() => !!layer && !!coexistingBelow(layer).length)'), /useLayoutEffect\(\(\) => setOver\([^\n]*\), \[layer\]\)/, '') },
-  { id: 'both-kept-as-body', group: 'mask', what: '還沒掛上的檢視器從保留清單濾掉:常駐區被當成本體,檢視器自己停用(修前)', file: 'components/FileViewer/file-viewer.tsx', red: ['O-reopen-both'],
+  { id: 'both-kept-as-body', versionDependent: true, react18Only: true, group: 'mask', what: '還沒掛上的檢視器從保留清單濾掉:常駐區被當成本體,檢視器自己停用(修前)', file: 'components/FileViewer/file-viewer.tsx', red: ['O-reopen-both'],
     apply: (src) => replaceOnce(src, /\[contentRef\.current!, \.\.\.persistentElements\(\)\]/, '[contentRef.current, ...persistentElements()].filter((el): el is Element => !!el)') },
-  { id: 'both-late-body', group: 'mask', what: '本體晚一格才掛上就不等:下面那個沒停用', file: 'lib/overlay-coexistence.ts', red: ['O-reopen-both'],
+  { id: 'both-late-body', versionDependent: true, react18Only: true, group: 'mask', what: '本體晚一格才掛上就不等:下面那個沒停用', file: 'lib/overlay-coexistence.ts', red: ['O-reopen-both'],
     apply: (src) => replaceOnce(src, /if \(late\) return\n/, 'if (late) { late = false; apply(); return }\n') },
   { id: 'stack-below-bright', group: 'mask', what: '上面那張遮罩留在下面那個底下一層:下面那個亮著卻按不到(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-nested', 'O-stack-load', 'O-stack-three', 'O-reopen-both', 'O-stack-clear'], // O-reopen-both 也量下面那個暗了沒
     apply: (src) => replaceOnce(src, /over && 'z-40'/, "over && 'z-30'") },
@@ -2970,10 +2971,14 @@ const OPEN_SAMPLE = ['O-mask-popover', 'O-plain-open', 'O-over-gone', 'O-outside
 const openLaunch = () => launchBrowserOrSkip({ args: ['--disable-lcd-text'] }, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' })
 // 這一段的突變比 CI 的片數少:只分在前幾片(第 0 片跑現行原始碼,其餘每片至少一個突變),多出來的片明講不跑,其他段照跑。
 // 夾錯了照樣會紅:分到空的那一片 runSourceRows 報儀器失效
-const OPEN_SHARD = SHARD && { k: SHARD.k, n: SELFTEST ? Math.min(SHARD.n, OPEN_MUTANTS.length + 1) : SHARD.n }
+// react18Only:只有 React 18 走得到(19 同一次更新一口氣掛完,沒有「分兩口氣」)。19 的樹上不帶它們;18 的樹上完整 selftest 照帶,
+// `--version-dependent`(verify-browser-range-latest 的 react18 那一格)也只為它們跑這一段。
+const OPEN_HERE_MUTANTS = OPEN_MUTANTS.filter((m) => !m.react18Only || REACT_MAJOR < 19)
+const OPEN_REACT18 = VERSION_DEPENDENT && SELFTEST ? OPEN_HERE_MUTANTS.filter((m) => m.react18Only) : []
+const OPEN_SHARD = SHARD && { k: SHARD.k, n: SELFTEST ? Math.min(SHARD.n, OPEN_HERE_MUTANTS.length + 1) : SHARD.n }
 const OPEN_HERE = !OPEN_SHARD || OPEN_SHARD.k < OPEN_SHARD.n
-if (!OPEN_HERE) console.log(`· overlay-nested-dismiss 剛打開就按 Esc:分片 ${SHARD.k}/${SHARD.n} 不跑這一段(${OPEN_MUTANTS.length} 個突變只分在第 0–${OPEN_SHARD.n - 1} 片)`)
-if (!ONLY && !VERSION_DEPENDENT && OPEN_HERE && await runSourceRows({ name: 'overlay-nested-dismiss 剛打開就按 Esc', harness: OPEN_HARNESS, rows: OPEN_ROWS, mutants: OPEN_MUTANTS, selftest: SELFTEST, shard: OPEN_SHARD, secs: OPEN_SECS, sample: FULL ? undefined : OPEN_SAMPLE, ahead: BODY?.secs, launch: openLaunch })) process.exitCode = 1
+if (!OPEN_HERE) console.log(`· overlay-nested-dismiss 剛打開就按 Esc:分片 ${SHARD.k}/${SHARD.n} 不跑這一段(${OPEN_HERE_MUTANTS.length} 個突變只分在第 0–${OPEN_SHARD.n - 1} 片)`)
+if (!ONLY && (!VERSION_DEPENDENT || OPEN_REACT18.length) && OPEN_HERE && await runSourceRows({ name: 'overlay-nested-dismiss 剛打開就按 Esc', harness: OPEN_HARNESS, rows: OPEN_ROWS, mutants: VERSION_DEPENDENT ? OPEN_REACT18 : OPEN_HERE_MUTANTS, partial: VERSION_DEPENDENT, selftest: SELFTEST, shard: OPEN_SHARD, secs: OPEN_SECS, sample: FULL ? undefined : OPEN_SAMPLE, ahead: BODY?.secs, launch: openLaunch })) process.exitCode = 1
 
 // 指名的突變分在別片時照樣紅(要排在下面「這一片不跑」的前面,不然會以 0 結束)
 const NOT_HERE = SELFTEST ? onlyNotRunning({ only: ONLY, ids: MUTANTS.map((m) => m.id), shard: BODY && SHARD, shardOf: (id) => BODY.of.get(MUTANTS.find((m) => m.id === id)) }) : null

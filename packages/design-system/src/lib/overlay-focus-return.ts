@@ -503,7 +503,7 @@ export function useFocusLayer<T extends HTMLElement>(ref: ComposableRef<T>, onFo
   }, [])
   return {
     'data-focus-layer': '',
-    ref: useComposedRefs<T>(setNode, ref),
+    ref: useComposedRefs<T>(setNode, ref) as (node: T | null) => void,
     onFocusCapture: (event: React.FocusEvent<T>, guess?: HTMLElement | null) => {
       onFocusCapture?.(event)
       const layer = event.currentTarget

@@ -220,7 +220,8 @@ export function DropdownMenuLevelProvider({ level, children }: { level: Dropdown
 }
 
 /** 觸發點:記下它,選單開著按 Tab 時從它算下一站(B11) */
-export function useMenuTriggerRef<T extends HTMLElement>(ref: React.ForwardedRef<T>) {
+// 回傳型別寫明:React 19 型別的 callback ref 推出來會帶沒匯出的內部名字,型別檔產不出來(TS4058);寫法同 React 18 的 RefCallback
+export function useMenuTriggerRef<T extends HTMLElement>(ref: React.ForwardedRef<T>): (node: T | null) => void {
   const keyboard = React.useContext(DropdownMenuKeyboardContext)
   return useComposedRefs<T>(keyboard?.triggerRef as React.Ref<T> | undefined, ref)
 }
@@ -294,7 +295,7 @@ export function triggerPointerFocusHandlers(own: TriggerFocusHandlers): Required
 }
 
 /** 子選單觸發項:記下它,子選單按 Esc 只關這一層時焦點回到它(B10) */
-export function useSubMenuTriggerRef<T extends HTMLElement>(ref: React.ForwardedRef<T>) {
+export function useSubMenuTriggerRef<T extends HTMLElement>(ref: React.ForwardedRef<T>): (node: T | null) => void {
   const level = React.useContext(DropdownMenuLevelContext)
   return useComposedRefs<T>(level?.triggerRef as React.Ref<T> | undefined, ref)
 }
@@ -400,7 +401,7 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
   const [mounted] = React.useState(() => new WeakSet<T>()) // 弱引用:收起後這裡還掛著,不留住關掉的那一份
   // 打開它的那一顆:觸發鈕跟著列一起卸載時 triggerRef 已經清空,關閉時還要從它原來的位置找落點
   const openedFromRef = React.useRef<HTMLElement | null>(null)
-  const setRef = useComposedRefs<T>(React.useCallback(
+  const setRef: (node: T | null) => void = useComposedRefs<T>(React.useCallback(
     (node: T | null) => {
       if (keyboard) keyboard.contentRef.current = node
       // 新掛上的一份內容(每次打開一份):「互動過外面」從頭記
@@ -449,7 +450,7 @@ export function useSubMenuContentKeyboard<T extends HTMLElement>(
   const keyboard = React.useContext(DropdownMenuKeyboardContext)
   const level = React.useContext(DropdownMenuLevelContext)
   const nodeRef = React.useRef<T | null>(null)
-  const setRef = useComposedRefs<T>(nodeRef as React.Ref<T>, relayItemRemoval, ref)
+  const setRef: (node: T | null) => void = useComposedRefs<T>(nodeRef as React.Ref<T>, relayItemRemoval, ref)
   return {
     ref: setRef,
     onKeyDown: skipModified((event: React.KeyboardEvent<T>) => {
