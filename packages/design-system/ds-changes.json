@@ -2819,7 +2819,9 @@
     },
     "0.1.0-beta.169": {
       "errata": [
-        {"supersedes":"0.1.0-beta.168/ds-devmode","backlog":["BL-809"]}
+        {"supersedes":"0.1.0-beta.168/ds-devmode","backlog":["BL-809"]},
+        {"supersedes":"0.1.0-beta.168/Calendar.week-head-fit","backlog":["BL-1490"]},
+        {"supersedes":"0.1.0-beta.168/Calendar.custom-tile-name","backlog":["BL-1492"]}
       ],
       "changes": [
         {"id":"0.1.0-beta.169/InlineEdit.link-value","surface":"behavior","change":"behavior","target":"InlineEdit","do":"renderRead 放 <LinkInput mode=\"view\">、值是網址而且可以改時,點值是開連結,不再進編輯;滑過或鍵盤停在這一格時,右側出現編輯鉛筆,滑鼠點鉛筆才編輯(鍵盤兩站:連結 Enter 開、編輯鈕 Enter 編輯;空值與不是網址的字照舊點了就編輯)。自己為了開連結加的 <a>、按鈕或鉛筆拿掉;測試裡點連結進編輯的,改成點鉛筆。","spec":"src/components/InlineEdit/inline-edit.spec.md「型別化 view + 多行 + 鍵盤 SSOT」","paths":["packages/design-system/src/components/InlineEdit/inline-edit.tsx","packages/design-system/src/components/InlineEdit/inline-edit.stories.tsx","packages/design-system/src/components/Field/field-context.ts","packages/design-system/src/components/LinkInput/link-input.tsx"],"backlog":["BL-1499"]},
