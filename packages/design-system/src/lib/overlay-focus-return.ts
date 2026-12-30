@@ -271,14 +271,18 @@ const recordedOpener = (layer: Element): HTMLElement | null => openerNow(layerOp
  * 卡片打開時不搬焦點,但用滑鼠按裡面的按鈕,焦點會跟著進去:
  * - 從卡片開的對話框、選單關掉時卡片已經不在 → 照掛上時記的那一筆找。
  * - 卡片收起、焦點還在裡面 → 當場還。在 React 更新畫面的當中還,它不派發 `onFocus`,剛收起的卡片不會因此再打開。
- * - 觸發點連同卡片一起被拿掉(名片裡按「移出」)→ 等這次更新拆完才知道,接到它原來位置的下一站。
+ * - 觸發點連同卡片一起被拿掉(名片裡按「移出」;用鍵盤停在觸發點上看卡片時,別人刪掉那一列)→ 等這次更新拆完才知道,接到它原來位置的下一站。
+ *   那一列是捲到看不到才拿掉的(虛擬列表)→ 不搬,同選單:捲動時卡片先被標成錨點看不到(`overlay-anchor-visibility.ts`,比產品重畫早)。
  */
 export function noteCardOpener(card: HTMLElement | null, was: HTMLElement | null, trigger: HTMLElement | null | undefined): void {
   if (trigger) recordOpener(card, trigger)
-  const opener = was?.contains(was.ownerDocument.activeElement) && recordedOpener(was)
+  const opener = was && recordedOpener(was)
   if (!opener) return
-  if (was!.dataset.state === 'closed') giveBack(opener)
-  queueMicrotask(() => { if (!was!.isConnected) returnFocusToOpener(new Event(''), opener, { noTrigger: true, modal: true }) })
+  const active = was.ownerDocument.activeElement
+  if (was.contains(active) && was.dataset.state === 'closed') giveBack(opener)
+  if (was.contains(active) || opener.contains(active)) queueMicrotask(() => {
+    if (!was.isConnected && !was.matches('[data-anchor-hidden]')) returnFocusToOpener(new Event(''), opener, { noTrigger: true, modal: true })
+  })
 }
 const OVERLAY_SELECTOR = `[role$="dialog"], ${TRANSIENT_LAYER_SELECTOR}` // `$=`:dialog 與 alertdialog
 
@@ -399,15 +403,13 @@ function landingNear(opener: HTMLElement, asked: ReadonlySet<Element> = new Set(
     if (to) return to
   }
   const home = place[gone.length]?.el ?? opener
-  const doc = opener.ownerDocument
   if (!home.isConnected || home.matches('body,html')) return null
   const cut = gone[gone.length - 1]
   if (cut && !cut.prev?.isConnected && cut.el.querySelector('main,[role="main"]')) return null
-  const prev = cut?.prev
-  const after = opener.isConnected ? opener : prev?.isConnected ? prev : null
+  const after = opener.isConnected ? opener : cut?.prev?.isConnected ? cut.prev : null
   const isAhead = (el: HTMLElement) => !!((after ?? home).compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) && !after?.contains(el)
   const layer = home.closest<HTMLElement>(OVERLAY_SELECTOR)
-  const stations = tabbableOrder(layer ?? doc.body, (el) => el.closest(OVERLAY_SELECTOR) !== layer || el.matches('[data-dismiss],[href="#app-shell-main"]') || inToastList(el))
+  const stations = tabbableOrder(layer ?? home.ownerDocument.body, (el) => el.closest(OVERLAY_SELECTOR) !== layer || el.matches('[data-dismiss],[href="#app-shell-main"]') || inToastList(el))
   return stations.find(isAhead) ?? stations.pop() ?? (canTakeFocus(layer) ? layer : null)
 }
 
@@ -643,9 +645,9 @@ function returnsElsewhere(stranded: Element, surface: Element | null, target: HT
   while (layer && layer !== surface && !seen.has(layer)) {
     seen.add(layer)
     const opener = openerOfLayer(layer)
-    const place: Place | undefined = opener ? openerPlaces.get(opener) : undefined
+    const place: Place | undefined = openerPlaces.get(opener!)
     if (opener && (opener === target || surface?.contains(opener) || place?.some(({ el }) => el === surface))) return false
-    const known: boolean = !!opener && (opener.isConnected || !!place)
+    const known = opener && (opener.isConnected || place)
     layer = (known ? opener : layer.parentElement)?.closest(CLOSING_LAYER_SELECTOR) ?? null
     if (known && !layer) return true
   }
@@ -670,12 +672,12 @@ const pressedIn = (el: Element | null | undefined): boolean => getLastUserInput(
 /** 最近那一下(滑鼠或鍵盤)按在哪一層裡、而且那一層正在收起或已經拿掉;按在 `surface` 裡、或不在任何一層裡 → null。層已經不在畫面上時,從那一下的事件路徑認。 */
 function closedLayerOfLastInput(surface: Element | null): Element | null {
   const last = getLastUserInput()
-  if (surface && inputAtOpen.get(surface) === last) return null
+  if (inputAtOpen.get(surface!) === last) return null
   if (pressedIn(surface)) return null
   const layer = last.path.find(({ el }) => el.matches(OVERLAY_SELECTOR))?.el
   if (!layer || layer === surface) return null
   // 子選單跟著父選單收的那一刻,自己還寫著開著 → 看它的開啟者那一層
-  const closing = !layer.isConnected || layer.matches(CLOSING_LAYER_SELECTOR) || !!openerOfLayer(layer)?.closest(CLOSING_LAYER_SELECTOR)
+  const closing = !layer.isConnected || layer.matches(CLOSING_LAYER_SELECTOR) || openerOfLayer(layer)?.closest(CLOSING_LAYER_SELECTOR)
   return closing ? layer : null
 }
 
@@ -736,7 +738,7 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
   const target = (canTakeFocus(live) ? live : null)
     ?? (opener ? connected(takeRemovedOpenerReplacement(opener, surface)) : null)
     ?? connected(fallback?.())
-    ?? (opener && !(surface && leftOpen.has(surface)) ? landingNear(opener) : null)
+    ?? (opener && !leftOpen.has(surface!) ? landingNear(opener) : null)
     ?? live
   if (!target) return
   const doc = target.ownerDocument
@@ -756,8 +758,8 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
   // 按在從這一層開出來、已經拿掉的那一層裡(裡面的 ⋯ 選單把這一層關掉,選單先卸載)→ 也不算按在外面;焦點這時在 body,上面那一條看不出來
   const pressedLayer = byPointer && surface ? closedLayerOfLastInput(surface) : null
   const pointerInside = byPointer && ([surface, opener, target, strandedIn].some(pressedIn)
-    || (!!surface && inputAtOpen.get(surface) === last)
-    || (!!pressedLayer && !returnsElsewhere(pressedLayer, surface, target)))
+    || inputAtOpen.get(surface!) === last
+    || (pressedLayer && !returnsElsewhere(pressedLayer, surface, target)))
   // (a) 焦點已被別的東西接走 → 不搶(沒有觸發點時還要擋掉 Radix / FocusScope 的預設,它會把焦點拉去別處)。
   //     「接走」用本檔唯一的 isFocusLost 判(2026-12-04,b160 審查 N9 一併查到):握著焦點的節點先卸載、modal 的 FocusScope 把焦點停到
   //     **包著開啟者的外殼**(對話框外框)上,那是焦點掉了、不是被接走 —— 修前只認 body,Dialog 裡的可搜尋 Select 選定後
@@ -774,7 +776,7 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
   // 焦點停在包著開啟者的外殼上(上面 (a) 第二段)時不交給 Radix 預設:外殼在浮層外面,停上去的那一下被 Radix 當成「互動過外面」,
   // 它的預設就不還焦點(Popover 非 modal 的 onInteractOutside)—— 修前鍵盤選定後焦點因此留在對話框外框。指標按在外面收起照舊不搶(下面那一行)。
   // 困在另一層收起中的浮層裡((a″))同樣不交給 Radix 預設:那一層的焦點鎖還掛著、Radix 1.3 起觸發點關閉後不再帶 aria-controls,預設那一步還不到。
-  const parkedOnShell = lost && !!active && active !== doc.body && active.isConnected
+  const parkedOnShell = lost && active !== doc.body && active?.isConnected
   if (!noTrigger && target === opener && !pointerInside && !parkedOnShell && !strandedIn) return // Radix 有觸發點:鍵盤收起 / 按在外面收起照 Radix 原樣(觸發點停用了 → Radix 還不成,由這裡還)
   event.preventDefault()
   if (byPointer && !pointerInside && !modal) return // 非 modal、按在外面收起:不搶

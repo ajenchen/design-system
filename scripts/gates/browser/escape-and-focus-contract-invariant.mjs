@@ -3612,6 +3612,14 @@ function HoverCardRowsScene({ plain = false }) {
     </Dialog></div>
   )
 }
+// F-hovercard-row-gone 的虛擬清單:只畫捲得到的那幾列
+function HoverCardVirtualScene() {
+  const [first, setFirst] = React.useState(0)
+  return <div id="card-scroll" style={{ height: 160, overflow: 'auto' }} onScroll={(event) => setFirst(Math.floor(event.currentTarget.scrollTop / 40))}><div style={{ height: 8000, position: 'relative' }}>
+    {Array.from({ length: 5 }, (_, i) => '成員 ' + (first + i + 1)).map((who, i) => <div key={who} style={{ position: 'absolute', top: (first + i) * 40 }}>
+      <HoverCard><HoverCardTrigger asChild><span tabIndex={0} data-person={who}>{who}</span></HoverCardTrigger><HoverCardContent className={HOVER_CARD_SURFACE_CLASS} data-person-card={who}>設計部</HoverCardContent></HoverCard></div>)}
+  </div></div>
+}
 // F-press-no-focus:一般按鈕的 onClick 打開各種浮層(沒有觸發點)
 function PressNoFocusScene({ kind }) {
   const [open, setOpen] = React.useState(false), [host, setHost] = React.useState(true)
@@ -3675,6 +3683,7 @@ const SCENES = {
   hoverCardFocus: () => <HoverCardFocusScene />,
   hoverCardRows: () => <HoverCardRowsScene />,
   hoverCardRowsPlain: () => <HoverCardRowsScene plain />,
+  hoverCardVirtual: () => <HoverCardVirtualScene />,
   pressDialog: () => <PressNoFocusScene kind="dialog" />,
   pressLate: () => <PressNoFocusScene kind="late" />,
   pressPopover: () => <PressNoFocusScene kind="popover" />,
@@ -8989,6 +8998,7 @@ async function runChecks(page, only, claim = () => true) {
   await page.mouse.move(2, 700)
   const mouse = { whileOpen, ...await page.evaluate(() => ({ closed: !document.querySelector('#scene-dialog[data-state="open"]'), onTrigger: !!document.activeElement?.matches('[data-open]'), focusVisible: !!document.activeElement?.matches(':focus-visible') })), after: await cardWithin() }
   needs(mouse.closed && mouse.onTrigger && !mouse.focusVisible, '滑鼠關掉後焦點沒回觸發點,或那是看得見的焦點(量不到這一條)', mouse)
+  await page.evaluate(() => document.activeElement?.blur()) // 卡片還開著就換場景(弄壞時)= 觸發點連同卡片不見,焦點會接到新場景第一站,下面的 Tab 就多走一格
   await scene('hoverCardReturn')
   await d.press('Tab'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, '鍵盤打不開對話框')
   await d.press('Escape')
@@ -9064,10 +9074,26 @@ async function runChecks(page, only, claim = () => true) {
     menu: await afterRowGone('李美玲', 'data-card-more', async () => { await waitSel('[role="menu"][data-state="open"]', '名片裡的選單沒開'); await d.click('[data-menu-remove]'); await away() }),
     dialog: await afterRowGone('李美玲', 'data-card-out', () => inConfirm(() => d.click('[data-out-yes]'))),
     dialogOthers: await afterRowGone('李美玲', 'data-card-out', () => inConfirm(async () => { await drop('李美玲'); await d.click('[data-out] button[aria-label="關閉"]') })),
+    // 用鍵盤停在人名上看名片:焦點在人名、不在名片裡
+    keyed: await (async () => {
+      await scene('hoverCardRows'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await away()
+      await page.focus('[data-role-of="王小明"]'); await page.keyboard.press('Tab'); await waitSel('[data-person-card="李美玲"][data-state="open"]', 'Tab 到人名沒開名片')
+      await drop('李美玲'); await page.waitForFunction(() => !document.querySelector('[data-person-card="李美玲"]'), null, { timeout: 3000 }).catch(() => needs(false, '名片沒有跟著那一列不見'))
+      await d.settle()
+      return nowAt()
+    })(),
+    // 虛擬清單一次捲遠:那一列是捲走的、不是被刪掉 → 不搬
+    scrolled: await (async () => {
+      await scene('hoverCardVirtual'); await away(); await page.focus('[data-person="成員 1"]'); await page.keyboard.press('Tab')
+      await waitSel('[data-person-card="成員 2"][data-state="open"]', 'Tab 到人名沒開名片')
+      await page.evaluate(() => { document.querySelector('#card-scroll').scrollTop = 4000 })
+      await waitSel('[data-person="成員 101"]', '清單沒捲過去'); await page.waitForTimeout(1500) // 固定等待:要證明別人的名片「沒有打開」,只能等滿開啟延遲
+      return `${await nowAt()} ${await page.locator('[data-person-card]').count()}`
+    })(),
     dialogKept: await afterRowGone('李美玲', 'data-card-out', () => inConfirm(() => d.click('[data-out] button[aria-label="關閉"]')), 'hoverCardRowsPlain'),
   }
-  check('F-hovercard-row-gone', 'contract', '對話框裡的人員清單:名片連同那一列一起不見(名片裡、名片的選單、名片開的確認框按「移出」;別人刪掉;正在淡出)→ 焦點到下一個人名,最後一列 → 清單後面那一顆;人名停不住焦點 → 它後面那一站,只是關掉確認框 → 對話框本身',
-    ['card', 'others', 'fading', 'menu', 'dialog', 'dialogOthers'].every((k) => rowGone[k] === '陳大文') && rowGone.last === '邀請成員' && rowGone.plain === '陳大文的權限' && rowGone.dialogKept === '對話框', rowGone)
+  check('F-hovercard-row-gone', 'contract', '對話框裡的人員清單:名片連同那一列一起不見(名片裡、名片的選單、名片開的確認框按「移出」;別人刪掉,鍵盤停在人名上時也一樣;正在淡出)→ 焦點到下一個人名,最後一列 → 清單後面那一顆;人名停不住焦點 → 它後面那一站,只是關掉確認框 → 對話框本身;虛擬清單捲走的 → 不搬、別人的名片不打開',
+    ['card', 'others', 'fading', 'menu', 'dialog', 'dialogOthers', 'keyed'].every((k) => rowGone[k] === '陳大文') && rowGone.last === '邀請成員' && rowGone.plain === '陳大文的權限' && rowGone.scrolled === 'body(對話框關了) 0' && rowGone.dialogKept === '對話框', rowGone)
   })
 
   await part(STYLED, async () => {

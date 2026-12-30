@@ -386,7 +386,7 @@ export const MUTANTS = [
     // F-return-loop 連帶(BL-1368):Alert 原來位置的下一站同樣由這裡找
     // F-hovercard-row-gone 連帶(BL-1475):名片連同人名那一列一起不見,下一個人名同樣由這裡找
     expectRed: ['F-alert-return', 'F-opener-gone', 'F-return-loop', 'F-more-gone', 'F-opener-gone-closing', 'F-hovercard-row-gone'],
-    apply: (src) => replaceOnce(src, /const after = opener\.isConnected \? opener : prev\?\.isConnected \? prev : null/, 'const after = opener.isConnected ? opener : null as Element | null; void prev'),
+    apply: (src) => replaceOnce(src, /const after = opener\.isConnected \? opener : cut\?\.prev\?\.isConnected \? cut\.prev : null/, 'const after = opener.isConnected ? opener : null as Element | null'),
   },
   {
     id: 'opener-gone-lands-in-previous',
@@ -2166,7 +2166,7 @@ export const MUTANTS = [
     what: '打開這一層的那一下也當成關掉它的(選單選一項打開說明,程式再關掉說明:讓給早就收好的選單還,沒有人還)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-menu-opened-side'],
-    apply: (src) => replaceOnce(src, /if \(surface && inputAtOpen\.get\(surface\) === last\) return null\n/, '\n'),
+    apply: (src) => replaceOnce(src, /if \(inputAtOpen\.get\(surface!\) === last\) return null\n/, '\n'),
   },
   {
     id: 'pressed-child-layer-is-outside',
@@ -3574,21 +3574,35 @@ export const MUTANTS = [
     what: '名片收起時不還焦點(2026-12-28 前,0.1.0-beta.167 也是:對話框裡按過名片的按鈕,名片一收,焦點掉到 body)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-hovercard-focus', 'F-hovercard-row-gone'],
-    apply: (src) => replaceOnce(src, /was\?\.contains\(was\.ownerDocument\.activeElement\) && recordedOpener\(was\)/, 'null'),
+    apply: (src) => replaceOnce(src, /was && recordedOpener\(was\)/, 'null as HTMLElement | null'),
+  },
+  {
+    id: 'hovercard-gone-inside-only',
+    what: '名片連同觸發點一起不見時只看焦點在不在名片裡(BL-1475 第一次修好的樣子:用鍵盤停在人名上,別人刪掉那一列,焦點掉到頁面)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-hovercard-row-gone'],
+    apply: (src) => replaceOnce(src, /if \(was\.contains\(active\) \|\| opener\.contains\(active\)\)/, 'if (was.contains(active))'),
+  },
+  {
+    id: 'hovercard-gone-by-scroll',
+    what: '虛擬列表把那一列捲走,名片也當成被刪掉:焦點跑到捲到的那一列,別人的名片自己打開',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-hovercard-row-gone'],
+    apply: (src) => replaceOnce(src, / && !was\.matches\('\[data-anchor-hidden\]'\)/, ''),
   },
   {
     id: 'hovercard-reopens-after-esc',
     what: '按 Esc 收起名片、焦點從名片裡還給人名(等畫面更新完才還),名片又自己打開',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-hovercard-focus'],
-    apply: (src) => replaceOnce(src, /(if \(was!\.dataset\.state === 'closed'\)) giveBack\(opener\)/, '$1 queueMicrotask(() => giveBack(opener))'),
+    apply: (src) => replaceOnce(src, /(if \(was\.contains\(active\) && was\.dataset\.state === 'closed'\)) giveBack\(opener\)/, '$1 queueMicrotask(() => giveBack(opener))'),
   },
   {
     id: 'hovercard-focus-past-trigger',
     what: '名片的焦點還到人名外面那一層,不還給人名',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-hovercard-focus'],
-    apply: (src) => replaceOnce(src, /(if \(was!\.dataset\.state === 'closed'\)) giveBack\(opener\)/, '$1 giveBack(opener.parentElement!)'),
+    apply: (src) => replaceOnce(src, /(if \(was\.contains\(active\) && was\.dataset\.state === 'closed'\)) giveBack\(opener\)/, '$1 giveBack(opener.parentElement!)'),
   },
   {
     id: 'hovercard-focus-dead-trigger',
@@ -3624,7 +3638,7 @@ export const MUTANTS = [
     what: '名片連同人名那一列一起不見時不接焦點(修前:掉到頁面最外層)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-hovercard-row-gone'],
-    apply: (src) => replaceOnce(src, /\n {2}queueMicrotask\(\(\) => \{ if \(!was!\.isConnected\) [^\n]*/, ''),
+    apply: (src) => replaceOnce(src, /\n {2}if \(was\.contains\(active\) \|\| opener\.contains\(active\)\) queueMicrotask\(\(\) => \{\n[^\n]*\n {2}\}\)/, ''),
   },
   {
     id: 'press-without-focus-forgotten',
