@@ -233,7 +233,8 @@ export const REACT18_LOCKED_RUNS = [
 ]
 /** 鎖檔依賴的樹:原始碼與 `rangeRoot` 相同;node_modules 是本 repo 鎖檔裝的那一份,只換掉 react / react-dom(含它自己的 scheduler) */
 export function makeLockedReact18Root(rangeRoot, out) {
-  for (const entry of ['packages', 'src', '.storybook', 'tsconfig.app.json', 'package.json']) cpSync(join(rangeRoot, entry), join(out, entry), { recursive: true })
+  // 路徑寫到真的複製的那一層(同下面造範圍樹那一段):寫成整個資料夾,依改動選 job 會把規則說明與變更帳本也當成這支讀的
+  for (const entry of ['packages/design-system/src', 'packages/design-system/tsconfig.json', 'src/globals.css', '.storybook/storybook.css', 'tsconfig.app.json', 'package.json']) cpSync(join(rangeRoot, entry), join(out, entry), { recursive: true })
   cpSync(join(REPO_ROOT, 'node_modules'), join(out, 'node_modules'), { recursive: true, verbatimSymlinks: true, filter: (p) => !['react', 'react-dom'].some((name) => p === join(REPO_ROOT, 'node_modules', name)) && !p.includes('.local-browsers') })
   for (const name of ['react', 'react-dom']) cpSync(join(rangeRoot, 'node_modules', name), join(out, 'node_modules', name), { recursive: true })
   cpSync(join(rangeRoot, 'node_modules', 'scheduler'), join(out, 'node_modules', 'react-dom', 'node_modules', 'scheduler'), { recursive: true })
