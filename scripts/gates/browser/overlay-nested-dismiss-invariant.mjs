@@ -221,7 +221,7 @@ const NEST_FIRST_ROW = '設計審查'
 
 /** 拿掉「Esc 交給各層之前先請它們重判」那一次(BL-1396) */
 // 重判那一次(overlay-escape.ts 的 rejudgeLayers)有幾種時刻只有 React 18 走得到(同下方 react18Only):19 不靠它,拿掉只紅 redOnReact19 那幾列。
-// 19 的樹照跑這些突變、要求剛好紅 redOnReact19 —— 哪天 19 又靠得到它,多紅 = 這支變紅。18 的使用端還需要,產品那一行不拿掉。
+// 19 的樹照跑這些突變、要求剛好紅 redOnReact19 —— 哪天 19 又靠得到它,多紅 = 這支變紅。18 配鎖檔的 Radix dismissable-layer 1.2.5 照紅 expectRed(1.3.1 起按下那刻才判最上層,也用不到這一次);舊鎖檔的使用端還需要,產品那一行不拿掉。
 const dropRejudge = (src) => replaceOnce(src, /( {4})rejudgeLayers\(doc\)\n( {4}\/\/ 沒有控件認領)/, '$2')
 /** 拿掉那一次就會紅的:上面那一層剛掛上、下面還沒重繪;上一層當下卸掉、下一層還沒開始聽 */
 const NOT_REJUDGED_RED = ['E-popover-select-esc-at-open', 'E-dialog-select-esc-at-open', 'E-sheet-select-esc-at-open', 'E-dialog-menu-esc-at-open',
@@ -2764,7 +2764,7 @@ const OPEN_MUTANTS = [
   { id: 'keep-page-late', group: 'mask', what: '外殼裡新長出來的頁面也當成後來疊上來的層:換頁後那一塊沒停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-page'],
     apply: (src) => replaceOnce(src, /\(target === document\.body \|\| isFloat\(el\)\)/, '(target.contains(now.stay[0]) || isFloat(el))') },
   // 兩個一起重開、上面那個晚掛上時也靠它:不看的話下面那個沒停用
-  { id: 'keep-page-unwatched', group: 'mask', what: '對話框自己沒重畫時不看頁面:換頁後新的那一塊沒停用(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-page', 'O-ask-frame', 'O-reopen-both'],
+  { id: 'keep-page-unwatched', group: 'mask', what: '對話框自己沒重畫時不看頁面:換頁後新的那一塊沒停用(修前)', file: 'lib/overlay-coexistence.ts', react18Check: true, red: ['O-keep-page', 'O-ask-frame', ...(REACT_MAJOR < 19 ? ['O-reopen-both'] : [])],
     apply: (src) => replaceOnce(src, /\n    watch\.observe\([^\n]*\n/, '\n') },
   { id: 'keep-own-replaces', group: 'mask', what: '產品自己掛的點外面回呼把常駐區那一道換掉:按 AI 助理就把對話框關掉(修前)', file: 'lib/press-run.ts', red: ['O-keep-own'],
     apply: (src) => replaceOnce(src, /if \(event\.defaultPrevented \|\| !keeps/, 'if (handler || event.defaultPrevented || !keeps') },
@@ -2777,7 +2777,7 @@ const OPEN_MUTANTS = [
   // 晚一次提交 → 所有「同一下打開兩層」的都反過來:一起再打開的、一進頁面就都開著的、確認框掛在外框上的。領號也跟著晚:只晚掛上的話,名單照號碼排回來(`joinLayers`),弄不壞
   { id: 'ask-under-late', group: 'mask', what: '並存的那一個晚一次提交才開:同一下打開、並排寫在後面的確認框先掛上,反而被它蓋住', file: 'components/Dialog/dialog.tsx', red: ['O-ask-open', 'O-reopen-on-top', 'O-ask-frame', 'O-stack-load', 'O-reopen-both', 'O-load-order'],
     apply: (src) => replaceOnce(src, /  const \[open, setOpen\] = useOpenState\(openProp, defaultOpen, onOpenChange\)/, '  const [opened, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange), [late, setLate] = React.useState(false), open = opened && (late || !persistentElements); React.useLayoutEffect(() => setLate(opened), [opened])') },
-  { id: 'area-gives-back', group: 'mask', what: '並存區域不見就把開關交還給 Radix:它手上是舊的那一份,觸發鈕第一下打不開、關掉後自己跳出來', file: 'components/Dialog/dialog.tsx', red: ['O-area-flips', 'O-plain-open', 'O-stack-nested', 'O-keep-swap'],
+  { id: 'area-gives-back', group: 'mask', what: '並存區域不見就把開關交還給 Radix:它手上是舊的那一份,觸發鈕第一下打不開、關掉後自己跳出來', file: 'components/Dialog/dialog.tsx', react18Check: true, red: ['O-area-flips', ...(REACT_MAJOR < 19 ? ['O-plain-open', 'O-stack-nested', 'O-keep-swap'] : [])],
     apply: (src) => replaceOnce(src, /open=\{open\} onOpenChange=\{setOpen\}/, 'open={persistentElements || seen.keep ? open : openProp} defaultOpen={defaultOpen} onOpenChange={setOpen}') },
   { id: 'parts-apart', group: 'mask', what: '遮罩、本體各自掛上各自拿掉(Radix 原樣):收到一半又打開,遮罩接在容器最後、蓋住自己的本體', file: 'lib/overlay-portal.tsx', red: ['O-stack-apart', 'O-stack-body', 'O-stack-outer', 'O-stack-nested', 'O-stack-load', 'O-stack-three', 'O-reopen-on-top'],
     // 只把遮罩另外送進同一個殼。連它也包一個 Layer 的話,遮罩會變成名單上的另一層,壞的是「誰在上面」;O-over-own 以前就是這樣才紅,它量的「有自己的遮罩」由 over-own-maskless 弄壞。
@@ -2982,7 +2982,8 @@ const openLaunch = () => launchBrowserOrSkip({ args: ['--disable-lcd-text'] }, {
 // react18Only:只有 React 18 走得到(19 同一次更新一口氣掛完,沒有「分兩口氣」)。19 的樹上不帶它們;18 的樹上完整 selftest 照帶,
 // `--version-dependent`(verify-browser-range-latest 的 react18 那一格)也只為它們跑這一段。
 const OPEN_HERE_MUTANTS = OPEN_MUTANTS.filter((m) => !m.react18Only || REACT_MAJOR < 19)
-const OPEN_REACT18 = VERSION_DEPENDENT && SELFTEST ? OPEN_HERE_MUTANTS.filter((m) => m.react18Only) : []
+// react18Check:19 也跑,但有幾列只有 18 走得到(清單按版本給)—— 18 那一格帶它們跑,那幾列的弄壞證明才有人驗
+const OPEN_REACT18 = VERSION_DEPENDENT && SELFTEST ? OPEN_HERE_MUTANTS.filter((m) => m.react18Only || (m.react18Check && REACT_MAJOR < 19)) : []
 const OPEN_SHARD = !VERSION_DEPENDENT && SHARD && { k: SHARD.k, n: SELFTEST ? Math.min(SHARD.n, OPEN_HERE_MUTANTS.length + 1) : SHARD.n }
 const OPEN_HERE = VERSION_DEPENDENT ? true : !OPEN_SHARD || OPEN_SHARD.k < OPEN_SHARD.n
 // 第 1 片沒有點外關閉那一段;這棵樹沒有剛打開那一段的版本相依突變 = 這一片沒有東西可驗,不准讀成通過
