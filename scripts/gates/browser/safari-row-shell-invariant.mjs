@@ -205,6 +205,7 @@ function selftest() {
     ['列字後面有灰條 → 紅,並指名那一格', bar.red && cellLine('selection dark', bar).startsWith('✗ selection dark:')],
     ['只有右緣 / 下緣 20px 內不同 → 綠', !cell(image([620, 0, 640, 300], [0, 280, 640, 300])).red],
     ['最右欄字後面(20px 外)有灰條 → 紅', cell(image([560, 60, 610, 72])).red],
+    ['最下面一列(20px 外)有灰條 → 紅', cell(image([40, 265, 200, 277])).red],
     ['兩張一樣 → 綠', !cell(clean).red && !cell(clean).blind],
     ['短表骨架帶還顯示著 → 紅', judgeCell({ base: clean, hide: clean, again: clean, nocover: band, lifted: band }, tableArea(clean, info), 2).red],
     ['對照組看不出差異 → 儀器失效', cell(clean, clean).blind],
@@ -215,6 +216,9 @@ function selftest() {
     })?.udid === 'new'],
     ['沒有 iPhone 模擬器 → 挑不到', latestIphone({ 'com.apple.CoreSimulator.SimRuntime.iOS-18-5': [] }) === null],
   ]
+  let unstable = false
+  try { judgeCell({ base: clean, hide: clean, again: image([40, 60, 200, 72]), nocover: band, lifted: band }, tableArea(clean, info), 0) } catch (error) { unstable = error instanceof Instrument }
+  cases.push(['兩張 hide 不一樣 → 儀器失效', unstable])
   for (const [name, ok] of cases) console.log(`${ok ? '✓' : '✗'} selftest:${name}`)
   return cases.every(([, ok]) => ok)
 }
