@@ -2122,6 +2122,24 @@ export function stepReads(commands, outputs, { closureOf, readText, scripts = pk
   }
   return false
 }
+/** 純函式:這一行直接執行的腳本(npm 別名展開後;不含它們 import 的)路徑 + 內容的指紋 */
+export function lineFingerprint(line, { readText, scripts = pkgScripts }) {
+  const hash = createHash('sha256')
+  for (const f of directScriptsOf([line], scripts).sort()) hash.update(`${f}\0${readText(f) ?? ''}\0`)
+  return hash.digest('hex').slice(0, 12)
+}
+/** 純函式:「不讀 Storybook」是對某一版腳本實測的 —— 指紋對不上就拿掉那一格(照舊建),stale 回給呼叫端印出來 */
+export function checkedFirstRed(firstRed, opts) {
+  const stale = []
+  const map = new Map([...firstRed].map(([line, row]) => {
+    if (!row.noStorybook) return [line, row]
+    const now = lineFingerprint(line, opts)
+    if (now === row.scriptHash) return [line, row]
+    stale.push({ line, now })
+    return [line, { ...row, noStorybook: false }]
+  }))
+  return { map, stale }
+}
 /**
  * 純函式:一步(或它的幾行)本機要先做好的準備 = 整步都是準備的(prepFixed,每一行都要)+ 夾在檢查步驟裡、這幾行讀得到它產出的。
  * 沒有 closureOf / readText(判不了)、沒有 prepFixed / prepEmbedded(舊形狀)、或準備行沒登記產出 → 照舊列(寧多勿少);順序照 s.prep。
@@ -2130,11 +2148,13 @@ export function stepReads(commands, outputs, { closureOf, readText, scripts = pk
 export function stepPrep(s, { closureOf = null, readText = null, commands = s.commands, firstRed = new Map() } = {}) {
   if (!Array.isArray(s.prepFixed) || !Array.isArray(s.prepEmbedded)) return s.prep ?? []
   const keep = new Set(s.prepFixed)
-  const unread = commands.length > 0 && commands.every((c) => firstRed.get(c.trim())?.noStorybook)
+  // 實測過不讀 Storybook 的行不拿去問「要不要建」;其餘行照原始碼判
+  const unproven = commands.filter((c) => !firstRed.get(c.trim())?.noStorybook)
   for (const line of s.prepEmbedded) {
-    if (unread && line === 'npm run build-storybook') continue
     const outputs = PREP_OUTPUTS[line]
-    if (!outputs || !closureOf || !readText || stepReads(commands, outputs, { closureOf, readText })) keep.add(line)
+    const asked = line === 'npm run build-storybook' ? unproven : commands
+    if (!asked.length) continue
+    if (!outputs || !closureOf || !readText || stepReads(asked, outputs, { closureOf, readText })) keep.add(line)
   }
   return (s.prep ?? []).filter((l) => keep.has(l))
 }
@@ -2799,7 +2819,8 @@ cli: if (isDirectRun(import.meta.url)) {
   const allSteps = ciSteps(doc)
   const planned = plan(files, allSteps, self, { inHookClosure: hookClosureOf(files, readText) })
   // 合回點(--merge-point):改到的檔對應的檢查 + 每一行輸入是全庫的(mergePointPlan;判法 = lineCross)
-  const firstRed = firstRedLines(JSON.parse(readText(FIRST_RED_DATA) ?? 'null'))
+  const { map: firstRed, stale } = checkedFirstRed(firstRedLines(JSON.parse(readText(FIRST_RED_DATA) ?? 'null')), { readText })
+  if (CHEAP_STATIC) for (const { line, now } of stale) console.log(`首紅紀錄:「${line}」的腳本改過(指紋現值 ${now}),Storybook 照舊建;重新實測後更新 ${FIRST_RED_DATA}`)
   const result = MERGE_POINT ? mergePointPlan(planned, allSteps, { readText, closureOf: (f) => footprint([f]).closure, firstRed: CHEAP_STATIC ? firstRed : new Map() }) : planned
   if (RUN) {
     // --job 寫錯 = 0 步 = 什麼都沒驗卻像通過:不在 ci.yml 的 job 名一律報錯

@@ -2715,7 +2715,7 @@ syncBuiltinESMExports()
 
 // BL-1021:首紅紀錄 → 推前先跑。紀錄裡的行要跟 ci.yml 原文一致;不看秒數都收、寫了 notFixed 的不收、實測不讀 Storybook 的不為它建;算法省不到時照樣放本機,而且不說「不值得」
 {
-  const { mergePointLinesOf, stepPrep, FIRST_RED_DATA } = await import('../../../gates/static/ci-steps-for-changes.mjs')
+  const { mergePointLinesOf, stepPrep, lineFingerprint, checkedFirstRed, FIRST_RED_DATA } = await import('../../../gates/static/ci-steps-for-changes.mjs')
   const { firstRedLines } = await import('../../../lib/check-placement.mjs')
   const { readFileSync } = await import('node:fs')
   const at = (p) => readFileSync(new URL(`../../../../${p}`, import.meta.url), 'utf8')
@@ -2728,8 +2728,16 @@ syncBuiltinESMExports()
   assert.ok(red.get('npm run test:public-surface').seconds > 60, '固定行不受單支秒數擋')
   const sb = { prep: ['npm run build:lib', 'npm run build-storybook'], prepFixed: [], prepEmbedded: ['npm run build:lib', 'npm run build-storybook'] }
   const reads = { closureOf: (f) => [f], readText: () => "'storybook-static'", firstRed: red }
-  assert.deepEqual(stepPrep(sb, { ...reads, commands: [...red.keys()] }), ['npm run build:lib'])
-  assert.deepEqual(stepPrep(sb, { ...reads, commands: [...red.keys(), 'node other.mjs'] }), sb.prep, '對照:混到沒實測過的行照舊建')
+  const unread = [...red].filter(([, row]) => row.noStorybook).map(([l]) => l)
+  assert.equal(unread.length, 8)
+  assert.deepEqual(stepPrep(sb, { ...reads, commands: unread }), ['npm run build:lib'])
+  assert.deepEqual(stepPrep(sb, { ...reads, commands: [...unread, 'node scripts/other.mjs'] }), sb.prep, '對照:混到沒實測過的行照舊建')
+  // 指紋:腳本一改,「不讀 Storybook」就不算數
+  const proven = 'node scripts/a.mjs'
+  const src = (text) => ({ readText: () => text, scripts: {} })
+  const row = new Map([[proven, { noStorybook: true, scriptHash: lineFingerprint(proven, src('old')) }]])
+  assert.deepEqual([checkedFirstRed(row, src('old')).map.get(proven).noStorybook, checkedFirstRed(row, src('old')).stale.length], [true, 0])
+  assert.deepEqual([checkedFirstRed(row, src('new')).map.get(proven).noStorybook, checkedFirstRed(row, src('new')).stale.length], [false, 1])
   const [line] = red.keys()
   const step = { job: 'verify-static', step: 'x', commands: [line], env: {} }
   assert.deepEqual(mergePointLinesOf(step, step.commands, { firstRed: red }), [line])
