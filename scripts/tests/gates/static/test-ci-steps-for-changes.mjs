@@ -969,6 +969,14 @@ try {
     for (const log of no) assert.equal(instrumentFailure(1, log), null, log)
     assert.equal(instrumentFailure(1, 'Error: spawnSync node ETIMEDOUT', { highLoad: true }), HIGH_LOAD_TIMEOUT_LABEL)
     assert.equal(instrumentFailure(1, 'Error: spawnSync node ETIMEDOUT', { highLoad: false }), null, '低負載的逾時 = 真紅')
+    // 同一份日誌還有別的紅行 = 有裁決,照紅(修前:有標記就整步記成沒量到,產品紅不算)
+    const [marked, product] = ['✗ INSTRUMENT-FAIL story 開不起來', '✗ dialog @md 底 48,應 16']
+    assert.equal(instrumentFailure(1, `${product}\n${marked}`), null, '先產品紅再沒量到')
+    assert.equal(instrumentFailure(1, `${marked}\n${product}`), null, '先沒量到再產品紅')
+    assert.equal(instrumentFailure(1, [product, ...Array(INSTRUMENT_TAIL + 5).fill('· 說明'), marked].join('\n')), null, '產品紅在最後 30 行之前也算')
+    assert.ok(instrumentFailure(1, `▶ node a.mjs\n${product}\n⏱ 3 秒,結束碼 0:node a.mjs\n▶ node b.mjs\n${marked}\n⏱ 3 秒,結束碼 1:node b.mjs\n`), '過了的那一支印的對照組不算')
+    assert.equal(instrumentFailure(1, `${product}\n✗ 逾時:600 秒內沒有結束`, { highLoad: true }), null, '高負載的逾時也不替產品紅作保')
+    assert.equal(instrumentFailure(1, '✗ 逾時:600 秒內沒有結束', { highLoad: true }), HIGH_LOAD_TIMEOUT_LABEL)
     // 尾端才算:很早出現、後面又有真錯 INSTRUMENT_TAIL 行以上 → 不吃
     assert.equal(instrumentFailure(1, ['MISSING-BUILD 早期警告', ...Array.from({ length: INSTRUMENT_TAIL + 1 }, (_, i) => `AssertionError ${i}`)].join('\n')), null)
   })

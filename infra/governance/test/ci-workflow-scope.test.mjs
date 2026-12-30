@@ -17,6 +17,8 @@ import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/
 import { browserJobsToScope, commandLines, FAN_IN_JOB, FULL_SUITE_BASE_WAIT_MS, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition, scriptsOfCommand, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { managedScriptPathsOnDisk } from '../../../scripts/lib/script-placement.mjs'
 import { runParallelScript } from '../../../scripts/lib/ci-parallel-lines.mjs'
+import { onlyNotMeasured, PASSED_SO_FAR_LINE } from '../../../scripts/lib/product-red-lines.mjs'
+import { laneFailureSummary, laneLine, redLines } from '../../../scripts/gates/static/ds-range-latest-root.mjs'
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, JOBS_PER_PAGE, expectedCiJobNames, fullSuiteNameExpression } from '../../../scripts/lib/ci-full-suite.mjs'
 import { MODE_IDS as REGISTRY_INSTALL_MODES, ROUNDS as REGISTRY_INSTALL_ROUNDS } from '../../../scripts/lib/registry-install-verification.mjs'
 import { maskComments } from '../../../scripts/lib/source-comments.mjs'
@@ -2082,7 +2084,66 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
     // 對照組:只看整步時,同一份日誌就判成該重跑
     const partClause = '&& !part) unmarked = 1'
     assert.ok(judgeRun.includes(partClause), '對照組失效:「判」裡找不到逐支看的那一段')
-    assert.equal(verdict(runStep(judgeRun.replace(partClause, '&& !part) unmarked = 0'), { tsv: tsvOf(...parallelJobs), logs: mixedParallel })), 'rerun=true', '對照組:只看整步時,產品紅會跟著別支的儀器失效一起被重跑')
+    // 崩掉的那一支沒有任何 ✗ 開頭的行:靠的就是逐支看(有 ✗ 的由下面「還有別的紅」那一段擋)
+    const crashedParallel = await parallelLog([['TypeError: Cannot read properties of null'], 1], [instrumentOut, 2])
+    assert.equal(verdict(judge(parallelJobs, crashedParallel)), 'rerun=false', '一支沒量到、另一支崩掉 → 不重跑')
+    assert.equal(verdict(runStep(judgeRun.replace(partClause, '&& !part) unmarked = 0'), { tsv: tsvOf(...parallelJobs), logs: crashedParallel })), 'rerun=true', '對照組:只看整步時,產品紅會跟著別支的儀器失效一起被重跑')
+    // 2026-12-30:有標記還不夠 —— 失敗步驟裡只要有一行紅沒說自己是沒量到,就不重跑。每一列同時驗 awk 與 scripts/lib/product-red-lines.mjs(同一套規則寫兩次)
+    const laneRun = (label, code, lines) => ({ label, code, secs: 61, text: `${lines.join('\n')}\n` })
+    // 「範圍內最新依賴」一步開十幾趟:行的樣子由那支自己的函式印(改了樣子這裡會紅)
+    const laneOut = (...runs) => {
+      const failed = runs.filter(r => r.code !== 0)
+      return [...runs.map(laneLine), ...failed.flatMap(r => ['', `──── ${r.label} 紅的行 ────`, ...redLines(r.text)]), '', ...laneFailureSummary(failed, runs.length).split('\n')]
+    }
+    const lanePass = laneRun('tree-view-move-menu-invariant.mjs', 0, ['  ✓ A-row', '✓ 全過'])
+    const laneUnmeasured = laneRun('sidebar-drag-invariant.mjs', 1, ['  ✓ A-row', '✗ INSTRUMENT-FAIL story 開不起來'])
+    const laneProduct = laneRun('data-table-popover-stack-invariant.mjs --react19-strict', 1, ['  ✓ A-row', '  ✗ B-row 按 Esc 只關最上面一層 | 關了 2 層', '✗ 1 條不符'])
+    // 真的日誌的形狀(2026-12-25 run 51862412603、51824891255;2026-12-22 run 51165835121):前面過了的對照組印一串 ✗,最後一支沒量到
+    const controls = ['✗ 表頭 一般點擊 / 降冪 → 升冪(兩態:點不回沒排序):期望 title↑ 實得 (無)', '✗ 播報 一欄 / 翻方向:期望 已依 標題 降冪排序 實得 ', '✓ 多重排序:狀態轉移、數字與 9+、長相']
+    const gapFail = '✗ INSTRUMENT-FAIL:5 次都碰到擷取送幀缺口:這台機器目前擷取不完整(不是表格);各次最長漏看 157 / 128 / 128 / 126 / 105ms'
+    const tail = (code, lines) => [`##[error]結束碼 ${code};以下是這一步輸出的最後 ${lines.length} 行(ci-tail-keep-annotations --shell 代印,全文在該步驟日誌)`, ...lines]
+    const mixedTable = [
+      ['範圍內最新依賴:一趟沒量到、別趟是產品紅', laneOut(lanePass, laneUnmeasured, laneProduct), false],
+      ['範圍內最新依賴:次序對調', laneOut(laneProduct, laneUnmeasured), false],
+      ['範圍內最新依賴:紅的每一趟都只是沒量到', laneOut(lanePass, laneUnmeasured), true],
+      ['範圍內最新依賴:同一趟裡兩種都有', laneOut(laneRun('x.mjs', 1, ['  ✗ B-row 關了 2 層', '✗ INSTRUMENT-FAIL story 開不起來'])), false],
+      ['範圍內最新依賴:逾時沒有標記', laneOut(laneUnmeasured, laneRun('y.mjs', 124, ['✗ 逾時:600 秒內沒有結束'])), false],
+      ['一支閘先印產品紅再印沒量到', ['✗ dialog @md 底 48,應 16', '✗ INSTRUMENT-FAIL story 開不起來'], false],
+      ['一支閘先印沒量到再印產品紅', ['✗ INSTRUMENT-FAIL story 開不起來', '  ✗ dialog @md 底 48,應 16'], false],
+      ['node --test 的失敗', ['✗ INSTRUMENT-FAIL story 開不起來', '✖ 關閉後焦點回到按鈕 (12ms)'], false],
+      ['FAIL 開頭', ['FAIL: 把手還在', '✗ INSTRUMENT-FAIL story 開不起來'], false],
+      ['標成註解的產品紅', ['##[error]FAIL 把手還在', '✗ INSTRUMENT-FAIL story 開不起來'], false],
+      ['兩行都說自己沒量到', ['✗ INSTRUMENT-FAIL story 開不起來', '✗ */捲動:畫面推進的幀距 —— **儀器失效**:沒有參考'], true],
+      ['過了的對照組印 ✗、有「前面的都過了」那一行、最後沒量到', [...controls, PASSED_SO_FAR_LINE, gapFail, ...tail(1, [controls[0], PASSED_SO_FAR_LINE, gapFail])], true],
+      ['同上,但後面那支也有產品紅', [...controls, PASSED_SO_FAR_LINE, '✗ 殼 12 幀', gapFail], false],
+      ['沒有那一行:分不清 ✗ 是誰印的 → 不重跑', [...controls, gapFail], false],
+      ['那一行之前宣告過沒量到、後面是產品紅', [gapFail, PASSED_SO_FAR_LINE, '✗ 殼 12 幀'], false],
+      ['同時跑:過了的那支印 ✗、紅的那支只有沒量到、結尾代印', ['▶ npm run test:data-table-link-cell', '✗ A1 緩衝不低於 consumer 的 overscan(5) | 得 0 / 99', '⏱ 423 秒,結束碼 0:npm run test:data-table-link-cell', '▶ node scripts/gates/browser/x.mjs', '✗ INSTRUMENT-FAIL 3 趟取樣都不夠', '⏱ 93 秒,結束碼 1:node scripts/gates/browser/x.mjs', '✗ 結束碼 1:node scripts/gates/browser/x.mjs', '✗ INSTRUMENT-FAIL 3 趟取樣都不夠', ...tail(1, ['✗ A1 緩衝不低於 consumer 的 overscan(5) | 得 0 / 99', '✗ 結束碼 1:node scripts/gates/browser/x.mjs'])], true],
+      ['同時跑:紅的那一支自己兩種都有', ['▶ node a.mjs', '✗ 底 48,應 16', '✗ INSTRUMENT-FAIL story 開不起來', '⏱ 9 秒,結束碼 1:node a.mjs'], false],
+      ['同時跑:標記之前依序跑的指令印的對照組 ✗(走到這裡 = 過了)', ['✗ 弄壞的那一版', '▶ node a.mjs', '✗ INSTRUMENT-FAIL story 開不起來', '⏱ 9 秒,結束碼 1:node a.mjs'], true],
+    ]
+    const mixedLog = (lines) => ({ 2: logOf(step(gate, lines, 1)) })
+    const oneRed = [job(2, 'failure', 'A'), fanInFail]
+    for (const [label, lines, want] of mixedTable) {
+      assert.equal(verdict(judge(oneRed, mixedLog(lines))), `rerun=${want}`, `混合紅:${label}`)
+      const body = lines.slice(0, lines.findIndex(line => line.startsWith('##[error]結束碼')) >>> 0).map(line => line.replace(/^##\[error\]/, ''))
+      assert.equal(onlyNotMeasured(body.join('\n')), want, `product-red-lines.mjs 要跟 awk 同一個結論:${label}`)
+    }
+    // 對照組:拿掉「還有別的紅」那一段,上面每一列不該重跑的混合紅都會被判成重跑(= 修前)
+    const redClause = 'if (!hit || stale || unmarked || red + open) bare++'
+    assert.ok(judgeRun.includes(redClause), '對照組失效:「判」裡找不到「還有別的紅」那一段')
+    const beforeFix = judgeRun.replace(redClause, 'if (!hit || stale || unmarked) bare++')
+    for (const [label, lines, want] of mixedTable.filter(([label]) => !label.startsWith('那一行之前'))) {
+      if (!want) assert.equal(verdict(runStep(beforeFix, { tsv: tsvOf(...oneRed), logs: mixedLog(lines) })), 'rerun=true', `對照組:修前 ${label} 會被整格重跑`)
+    }
+    // 「前面的指令都過了」要名副其實:只有 ci.yml 印,而且印它的步驟是一行失敗就停(-e)、那一行在最外層、不是同時跑的步驟
+    const claims = Object.entries(loadYaml(readWorkflow('ci.yml')).jobs).flatMap(([id, j]) => (j.steps ?? []).filter(s => s.run?.includes(PASSED_SO_FAR_LINE)).map(s => ({ id, run: s.run, shell: s.shell })))
+    assert.deepEqual(claims.map(c => c.id), ['verify-browser-datatable-handles'])
+    for (const { run, shell } of claims) {
+      assert.equal(shell, undefined, '用 workflow 的預設 shell(-eo pipefail)')
+      assert.ok(run.split('\n').includes(`echo '${PASSED_SO_FAR_LINE}'`), '在最外層單獨一行')
+      assert.doesNotMatch(run, /ci-parallel:|\|\| |set \+e/, '前面不能有失敗了還往下走的寫法')
+    }
     // BL-403:失敗步驟印的是 SELFTEST-STALE(突變錨點對不上原始碼,每次都紅)→ 不重跑;它跟 INSTRUMENT-FAIL 同一行(gate 印 InstrumentError 的形狀)
     const staleOut = ['', '✗ INSTRUMENT-FAIL:SELFTEST-STALE 突變錨點命中 0 次(應為 1):/alignOffset = 0, collisionPadding = OVERLAY_COLLISION_PADDING/ —— 原始碼改了,selftest 的突變要跟著改 —— 不是產品裁決,但這一趟不能算通過']
     const staleJobs = [job(2, 'failure', 'Verify browser(calendar month skeleton gate) (1/3)'), fanInFail]
@@ -2094,9 +2155,9 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
     // 前一步(通過的那一步)印過 SELFTEST-STALE 不影響後一步:每一步各自判
     assert.equal(verdict(judge([job(2, 'failure', 'A'), fanInFail], { 2: logOf(step('node scripts/a.mjs', ['✗ SELFTEST-STALE 只是警告']), step(gate, instrumentOut, 2)) })), 'rerun=true', 'SELFTEST-STALE 要在失敗的那一步自己的輸出裡')
     // 對照組:拿掉認 SELFTEST-STALE 的那一段,同一份日誌就判成該重跑 —— 證明是那一段在起作用
-    const staleClause = 'if (!hit || stale || unmarked) bare++'
+    const staleClause = 'if (!hit || stale || unmarked || red + open) bare++'
     assert.ok(judgeRun.includes(staleClause), '對照組失效:「判」裡找不到認 SELFTEST-STALE 的那一段')
-    assert.equal(verdict(runStep(judgeRun.replace(staleClause, 'if (!hit || unmarked) bare++'), { tsv: tsvOf(...staleJobs), logs: staleLogs })), 'rerun=true', '對照組:不認 SELFTEST-STALE 時,突變錨點對不上也會被重跑(BL-403 修前)')
+    assert.equal(verdict(runStep(judgeRun.replace(staleClause, 'if (!hit || unmarked || red + open) bare++'), { tsv: tsvOf(...staleJobs), logs: staleLogs })), 'rerun=true', '對照組:不認 SELFTEST-STALE 時,突變錨點對不上也會被重跑(BL-403 修前)')
     // 不該重跑:只有 fan-in 紅;日誌讀到 0 位元組
     assert.equal(verdict(judge([ok(1, 'A'), fanInFail])), 'rerun=false', '只有 fan-in 紅不重跑')
     assert.equal(verdict(judge([job(2, 'failure', 'A'), fanInFail], {})), 'rerun=false', '日誌讀不到 = 判不了,不重跑')

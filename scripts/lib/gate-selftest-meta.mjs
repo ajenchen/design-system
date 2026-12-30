@@ -42,6 +42,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { isDirectRun } from './direct-run.mjs'
 import { maskComments } from './source-comments.mjs'
+import { productRedLines } from './product-red-lines.mjs'
 import {
   BROWSER_REQUIRED_ENV,
   BROWSER_REQUIRED_MARKER,
@@ -196,6 +197,9 @@ export function runGateSelftestMeta(gate, { baseArgs, selftestArgs, once } = {})
     'prerequisite-required': `✗ baseline 缺建置 / 建置過時(exit ${base.status};輸出含 ${MISSING_BUILD_MARKER} / ${STALE_BUILD_MARKER} 或缺 storybook-static),而這個 lane 宣告 ${BROWSER_REQUIRED_ENV}=1 —— 這個 job 自己會先 build-storybook,缺了就是 job 壞了,不准略過`,
     fail: `✗ ${both ? '現況紅,或對照組沒讓閘紅(兩面同一趟,看下面哪一面)' : 'baseline 應該綠卻紅'}(exit ${base.status})${base.status === 2 ? '—— exit 2 不是略過:略過只認閘明確印出的缺前置 / 環境標記' : ''}`,
   }
+  // 同一趟裡還有別的紅行:那是裁決,第一行就要照紅講,不能寫成只有儀器失效(ci-instrument-rerun 會照那一行重跑)
+  const alsoRed = baseVerdict === 'instrument-fail' ? productRedLines(base.text) : []
+  if (alsoRed.length) explain['instrument-fail'] = `✗ baseline 應該綠卻紅(exit ${base.status}):除了沒量到的,還有 ${alsoRed.length} 行別的紅,第一行 ${alsoRed[0]}`
   if (baseVerdict !== 'pass') {
     failWith(explain[baseVerdict], base.text)
     ok = false

@@ -120,6 +120,7 @@ import { parseStatusPathsZ, splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
 import { classifyStep, GITHUB, LOCAL, measurementsOf, mergePointBudget, mergePointPart, mergePointSelection, NO_CI_REASON, PLACEMENT_BLIND, PLACEMENT_LEDGER, localFirstSelection, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
 import { formatSummary, isFailureLine, plainLine, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
+import { productRedLines } from '../../lib/product-red-lines.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -2301,12 +2302,13 @@ export const AUTO_PREP = Object.freeze(['npm run build:lib', 'npm run build-stor
  */
 export const INSTRUMENT_SIGNATURE = /INSTRUMENT-FAIL|MISSING-BUILD|先跑 `?npm run (?:build:lib|build-storybook)|getaddrinfo (?:ENOTFOUND|EAI_AGAIN)|CONNECT tunnel failed|npm error code E(?:NOTFOUND|AI_AGAIN|CONNREFUSED|CONNRESET)|browserType\.launch|Executable doesn't exist at|Failed to launch the browser process|\.npm\/_cacache|mktemp -d is unusable/
 export const INSTRUMENT_TAIL = 30
-/** 純函式:一步失敗是不是儀器量不到(回理由;不是 = null)。highLoad = 跑的期間負載超過核心數 HIGH_LOAD_FACTOR 倍 */
+/** 純函式:一步失敗是不是儀器量不到(回理由;不是 = null)。同一份日誌裡還有別的紅行 = 有裁決,照紅(scripts/lib/product-red-lines.mjs)。highLoad = 跑的期間負載超過核心數 HIGH_LOAD_FACTOR 倍 */
 export function instrumentFailure(exit, log, { highLoad = false } = {}) {
-  if (highLoad && timedOut(exit, log)) return HIGH_LOAD_TIMEOUT_LABEL
+  const verdicts = (notMeasured) => productRedLines(log, { notMeasured }).length > 0
+  if (highLoad && timedOut(exit, log) && !verdicts(TIMEOUT_SIGNATURE)) return HIGH_LOAD_TIMEOUT_LABEL
   const tail = String(log).split('\n').filter((line) => !/^\s*(?:✓|ok \d)/.test(line)).slice(-INSTRUMENT_TAIL)
   const hit = tail.find((line) => INSTRUMENT_SIGNATURE.test(line))
-  return hit ? `儀器量不到:${hit.trim().slice(0, 160)}` : null
+  return hit && !verdicts(INSTRUMENT_SIGNATURE) ? `儀器量不到:${hit.trim().slice(0, 160)}` : null
 }
 /**
  * 號主還活著嗎(0.1.0-beta.168 wp21;work-process.md「本機檢查」重檢查排隊):`kill -0 <pid>` 成功 = 活著;EPERM(行程在、只是不准送訊號 ——

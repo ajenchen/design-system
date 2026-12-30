@@ -9,7 +9,7 @@
  *        產品範本出貨的鎖檔裡,DS 直接依賴的版本也 = 根目錄鎖檔的版本(BL-911):DS 測的就是範本裝的。
  *   紅: lane 任一支閘紅 / 儀器失效 / 逾時(每支上限預設 600 秒,砍掉記紅)→ exit 1 並指名那一支;用到 harness 的新閘不在 lane 也不在
  *        NOT_IN_LANE、或 lane 裡的閘不認 `--root=`(`--check` 與 `--run` 都在安裝前驗)→ exit 1 並指名檔名;DS 某個依賴的範圍下緣不是鎖檔版本(同樣在安裝前驗)→ exit 1 並指名套件與兩個版本;產品範本的鎖檔與根目錄鎖檔對不上(同樣在安裝前驗)→ exit 1 並指名套件與兩個版本;`npm install` /
- *        `npm audit signatures`(拿不到金鑰那一類隔 5 秒、再隔 60 秒各重試一次後仍失敗;簽章不符與其他錯不重試,BL-344 檔中 auditSignaturesWithRetry)/ `npm audit --audit-level=high` 任一失敗、或解析不到關鍵套件(Radix popover / popper / dismissable-layer、
+ *        `npm audit signatures`(拿不到金鑰那一類隔 5 秒、再隔 60 秒各重試一次後仍失敗;簽章不符與其他錯不重試,BL-344 檔中 auditSignaturesWithRetry)/ `npm audit --audit-level=high`(只有服務沒回答才再問,同樣隔 5 秒、60 秒,auditVulnerabilitiesWithRetry)任一失敗、或解析不到關鍵套件(Radix popover / popper / dismissable-layer、
  *        floating-ui)→ exit 1。兩面對照(2026-12-03 本機,規格核對報告 select-calendar-review.md):同一棵範圍內最新樹換成修前原始碼
  *        (b70c5f2d5)→ overlay-cover-anchor 只紅 V-clip-top-row、calendar-outside-dismiss 紅 7 列;歸類檢查拿複製的 scripts 加一支沒歸類的
  *        harness 閘 → 指名那一支。
@@ -55,11 +55,12 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync,
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn, spawnSync } from 'node:child_process'
-import { GOVERNANCE_DEPENDENCY_REGISTRY } from '../../lib/governance-dependency-bootstrap.mjs'
+import { GOVERNANCE_DEPENDENCY_REGISTRY, isTransientAdvisoryEndpointFailure } from '../../lib/governance-dependency-bootstrap.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { scriptPathsByName } from '../../lib/script-placement.mjs'
 import { INSTRUMENT_FAIL_MARKER } from '../../lib/browser-gate-markers.mjs'
 import { sourceRowShards } from '../../lib/ds-source-rows.mjs'
+import { onlyNotMeasured } from '../../lib/product-red-lines.mjs'
 import { createMemberTerminator } from '../../lib/member-process.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -352,6 +353,72 @@ export function auditSignaturesWithRetry(run, { wait = () => {} } = {}) {
   }
 }
 
+/**
+ * `npm audit`(弱點)的重試(2026-12-30:服務回 503 直接紅)。只有「弱點服務沒回答」重試:npm 自己說 audit endpoint 出錯,
+ * 而且那一行的原因是 502 / 503 / 504、逾時或連線斷(判定 = governance-dependency-bootstrap.mjs 的 isTransientAdvisoryEndpointFailure,不另寫一份)。
+ * 只看 stderr 的 `npm warn audit` 那一行:弱點報告印在 stdout,標題裡有「503」不算。拿到答案(有弱點、401、別的錯)一律照判、不重試。
+ * 最多 RETRY_WAIT_SECONDS.length + 1 = 3 次;都不通就印沒量到、照樣紅。npm 11.9.0 的實際輸出(假服務量的)當夾具,在 --selftest。
+ */
+export function advisoryServiceUnanswered({ status, stderr = '' }) {
+  if (status === 0 || !/^npm error audit endpoint returned an error$/m.test(stderr)) return false
+  const reason = stderr.split('\n').filter((line) => /^npm warn audit /.test(line)).join('\n')
+  return isTransientAdvisoryEndpointFailure({ message: `npm audit advisory endpoint failed:${reason}` })
+}
+export function auditVulnerabilitiesWithRetry(run, { wait = () => {}, unanswered = advisoryServiceUnanswered } = {}) {
+  for (let attempt = 1; ; attempt += 1) {
+    const result = run({ attempt })
+    if (result.status === 0) return { ok: true, attempts: attempt, message: attempt === 1 ? null : `⚠ npm audit(弱點)前 ${attempt - 1} 次服務沒有回答;第 ${attempt} 次拿到答案、通過` }
+    if (!unanswered(result)) return { ok: false, attempts: attempt, message: `✗ npm audit(弱點) 失敗(結束碼 ${result.status})` }
+    const seconds = RETRY_WAIT_SECONDS[attempt - 1]
+    if (seconds === undefined) return { ok: false, attempts: attempt, message: `✗ ${INSTRUMENT_FAIL_MARKER} npm audit(弱點)問了 ${attempt} 次,服務都沒有回答(結束碼 ${result.status})—— 沒量到,紅,不放行` }
+    wait(seconds)
+  }
+}
+/** --selftest:弱點查詢重試的兩面對照。回失敗清單。 */
+export function auditVulnerabilitiesSelftest() {
+  const endpoint = (reason) => ({ status: 1, stderr: `npm warn audit ${reason}\nnpm error audit endpoint returned an error\n` })
+  const url = 'https://registry.npmjs.org/-/npm/v1/security/advisories/bulk'
+  const down = endpoint(`503 Service Unavailable - POST ${url}`)
+  const found = { status: 1, stdout: 'left  *\nSeverity: high\n503 Service Unavailable bug - https://github.com/advisories/GHSA-x\n\n1 high severity vulnerability\n', stderr: '' }
+  const refused = endpoint(`401 Unauthorized - POST ${url}`)
+  const good = { status: 0, stderr: '' }
+  // [名稱, 各次的結果, 過不過, 問幾次, 最後那句帶不帶沒量到標記]
+  const cases = [
+    ['一次就過', [good], true, 1, false],
+    ['503 一次、再問就過', [down, good], true, 2, false],
+    ['502、逾時、再問就過', [endpoint(`502 Bad Gateway - POST ${url}`), endpoint(`network timeout at: ${url}`), good], true, 3, false],
+    ['504 之後拿到「有弱點」→ 照判', [endpoint(`504 Gateway Timeout - POST ${url}`), found], false, 2, false],
+    ['三次都 503 → 沒量到、照樣紅', [down, down, down], false, 3, true],
+    ['有弱點(標題裡有 503)→ 照判、不重試', [found, good], false, 1, false],
+    ['401 → 照判、不重試', [refused, good], false, 1, false],
+  ]
+  const judge = (options) => cases.flatMap(([label, results, ok, attempts, marked]) => {
+    const waits = []
+    const got = auditVulnerabilitiesWithRetry(({ attempt }) => results[attempt - 1] ?? results.at(-1), { ...options, wait: (seconds) => waits.push(seconds) })
+    const same = got.ok === ok && got.attempts === attempts && (got.message ?? '').includes(INSTRUMENT_FAIL_MARKER) === marked && waits.length === attempts - 1 && waits.every((s, i) => i === 0 || s > waits[i - 1])
+    return same ? [] : [`${label}:得 ${JSON.stringify({ ...got, waits })}`]
+  })
+  const problems = judge({})
+  // 對照:修前(從不重試)與「什麼錯都重試」都要被這張表抓到
+  if (judge({ unanswered: () => false }).length === 0) problems.push('對照組:從不重試也過了這張表')
+  if (!judge({ unanswered: () => true }).some((p) => p.startsWith('有弱點'))) problems.push('對照組:什麼錯都重試時,「有弱點」那一列要紅')
+  return problems
+}
+
+/** 一趟趟跑完之後怎麼講:每一趟紅的都只是沒量到才帶標記;有一趟是真的紅就不帶(帶了會被 ci-instrument-rerun 整格重跑、把產品紅放過) */
+export function laneFailureSummary(failed, total) {
+  const names = failed.map((r) => r.label).join(' / ')
+  const unmeasured = failed.filter((r) => onlyNotMeasured(r.text))
+  if (unmeasured.length === failed.length) return `✗ ${INSTRUMENT_FAIL_MARKER} 範圍內最新依賴:${failed.length} / ${total} 趟沒量到(${names})—— 不是產品裁決,也不算通過`
+  return `✗ 範圍內最新依賴:${failed.length} / ${total} 趟不過(${names})—— ${unmeasured.length ? `其中 ${unmeasured.length} 趟是沒量到,其餘` : ''}消費端照範圍裝到的版本上 DS 的行為不符規格`
+}
+/** 跑完一趟就印的那一行;只是沒量到的那一趟,拿帶標記的那一行當裁決行 */
+export function laneLine({ label, code, secs, text }) {
+  const verdicts = text.split('\n').filter((l) => /^(✓|✗|✅|❌)/.test(l.trim()))
+  const verdict = (onlyNotMeasured(text) ? `${INSTRUMENT_FAIL_MARKER} ${verdicts.pop()?.trim() ?? ''}` : verdicts.pop()?.trim()) || '(沒有裁決行)'
+  return `  ${code === 0 ? '✓' : '✗'} ${label}(${secs} 秒,結束碼 ${code})${code === 0 ? '' : `:${verdict.slice(0, 200)}`}`
+}
+
 /** --selftest:範圍下緣的兩面對照。回失敗清單。 */
 export function rangeFloorSelftest() {
   const lock = { 'node_modules/a': { version: '1.4.0' }, 'node_modules/b': { version: '2.0.1' }, 'packages/design-system/node_modules/b': { version: '3.0.0' }, 'node_modules/is': { version: '19.0.0' } }
@@ -508,6 +575,9 @@ if (isMain && process.argv.includes('--selftest')) {
   const templates = templateLockSelftest()
   if (templates.length) { console.error(`✗ 兩邊鎖檔判定的對照組失敗:\n  - ${templates.join('\n  - ')}`); process.exit(1) }
   console.log('✓ 兩邊鎖檔:同一版才綠;只推任一邊、缺一個、過期豁免都紅')
+  const vulnerabilities = auditVulnerabilitiesSelftest()
+  if (vulnerabilities.length) { console.error(`✗ npm audit(弱點)重試的對照組失敗:\n  - ${vulnerabilities.join('\n  - ')}`); process.exit(1) }
+  console.log('✓ npm audit(弱點)重試:只有服務沒回答(502 / 503 / 504 / 逾時)重試、最多 3 次;拿到答案一律照判;三次都沒回答 = 沒量到、照樣紅')
   console.log('✓ npm audit signatures 重試分類:只有拿不到金鑰(EMISSINGSIGNATUREKEY / 取金鑰網路錯)重試;簽章不符與其他錯照紅;對照組(什麼錯都重試)會放行簽章不符')
   process.exit(0)
 }
@@ -571,6 +641,7 @@ if (isMain) {
 
   const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
   const registry = `--registry=${GOVERNANCE_DEPENDENCY_REGISTRY}`
+  const sleepSeconds = (seconds) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000)
   const npmStep = (label, args) => {
     const r = spawnSync(npm, args, { cwd: OUT, stdio: 'inherit' })
     if (r.status !== 0) { console.error(`✗ ${label} 失敗(結束碼 ${r.status ?? r.error?.message})`); process.exit(1) }
@@ -583,11 +654,22 @@ if (isMain) {
       process.stderr.write(r.stderr ?? '')
       return { status: r.status ?? 1, output: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? r.error.message : ''}` }
     }
-    const result = auditSignaturesWithRetry(run, { wait: (seconds) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000) })
+    const result = auditSignaturesWithRetry(run, { wait: sleepSeconds })
     if (result.message) console.error(result.message)
     if (!result.ok) process.exit(1)
   }
-  npmStep('npm audit(弱點)', ['audit', '--audit-level=high', registry])
+  {
+    const run = () => {
+      // 服務掛住不回時一次最多等 60 秒(npm 預設 5 分鐘,三次會撞上這個 job 的時限,那就讀不到是哪一種紅)
+      const r = spawnSync(npm, ['audit', '--audit-level=high', '--fetch-timeout=60000', registry], { cwd: OUT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+      process.stdout.write(r.stdout ?? '')
+      process.stderr.write(r.stderr ?? '')
+      return { status: r.status ?? r.error?.message ?? 1, stderr: r.stderr ?? '' }
+    }
+    const result = auditVulnerabilitiesWithRetry(run, { wait: sleepSeconds })
+    if (result.message) console.error(result.message)
+    if (!result.ok) process.exit(1)
+  }
 
   const lock = JSON.parse(readFileSync(join(REPO_ROOT, 'package-lock.json'), 'utf8'))
   const lockVersion = (name) => lock.packages?.[`node_modules/${name}`]?.version ?? null
@@ -605,7 +687,6 @@ if (isMain) {
   if (RUN) {
     const logDir = join(OUT, 'lane-logs')
     mkdirSync(logDir, { recursive: true })
-    const verdictLine = (text) => text.split('\n').filter((l) => /^(✓|✗|✅|❌)/.test(l.trim())).pop()?.trim() ?? '(沒有裁決行)'
     const runGate = ({ gate, args }) => new Promise((done) => {
       const started = Date.now()
       const child = spawn(process.execPath, [join(REPO_ROOT, scriptPathsByName(REPO_ROOT).get(gate) ?? join('scripts', gate)), ...args, `--root=${OUT}`], { cwd: REPO_ROOT, env: process.env })
@@ -635,14 +716,14 @@ if (isMain) {
       for (let i = next++; i < runs.length; i = next++) {
         const r = await runGate(runs[i])
         results.push(r)
-        console.log(`  ${r.code === 0 ? '✓' : '✗'} ${r.label}(${r.secs} 秒,結束碼 ${r.code})${r.code === 0 ? '' : `:${verdictLine(r.text).slice(0, 200)}`}`)
+        console.log(laneLine(r))
       }
     }))
     const failed = results.filter((r) => r.code !== 0)
     for (const r of failed) console.log(`\n──── ${r.label} 紅的行 ────\n${redLines(r.text).join('\n') || '(沒有 ✗ 行)'}`)
     for (const r of failed) console.log(`\n──── ${r.label} 輸出最後 40 行 ────\n${r.text.split('\n').slice(-40).join('\n')}`)
     if (failed.length) {
-      console.log(`\n✗ 範圍內最新依賴:${failed.length} / ${results.length} 趟不過(${failed.map((r) => r.label).join(' / ')})—— 消費端照範圍裝到的版本上 DS 的行為不符規格`)
+      console.log(`\n${laneFailureSummary(failed, results.length)}`)
       process.exit(1)
     }
     console.log(`\n✓ 範圍內最新依賴:${results.length} 趟全綠(${KEY_PACKAGES.map((n) => `${n.replace('@radix-ui/react-', '')} ${versions[n].rangeLatest}`).join('、')})`)
