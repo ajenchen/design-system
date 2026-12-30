@@ -2133,11 +2133,13 @@ export function jobListProblem(response, runId = null) {
  * 推送前預看(BL-1513):把還沒跑完的那幾輪、和這一推要開的那一輪,先當成已經跑完,排進最近的 PR CI 清單,最舊的照樣被擠出去。
  * 只換讀回的清單,判定一行都不改 —— 讀的窗只有最近幾百次,每跑完一輪就移一格,沒動程式也可能多冒一個要點名的重疊候選。
  *   live      還沒跑完的 run(GitHub 的 run 物件):當成被這一推取代;已經紅的步驟照算,還沒跑到的不猜(取代之後也不會有結果)
- *   upcoming  這一推要開的那一輪:當成全綠(紅了本來就要再推,那一推會重判)
+ *   upcoming  這一推要開的那一輪:當成全綠(紅了本來就要再推,那一推會重判)。「這條分支最新一輪」那份清單(readCiRedUnread)也排進去,
+ *             只限同一條分支:上一輪紅、修好要推,推上去最新一輪就換掉,不排進去會擋住唯一清得掉它的那一推
  * 回傳形狀同 githubBatch。
  */
 export function batchWithPendingRounds(githubBatch, { live = [], upcoming }) {
   const LIST = /\/runs\?event=pull_request&status=completed&per_page=(\d+)&page=(\d+)$/
+  const LATEST = /\/runs\?branch=([^&]+)&per_page=(\d+)$/
   const pending = [upcoming, ...live.map((run) => ({ ...run, status: 'completed', conclusion: 'cancelled' }))]
   const ids = new Set(live.map((run) => String(run.id)))
   const pushedOut = new Map([[0, pending]]) // 第 n 頁擠到下一頁的
@@ -2151,6 +2153,10 @@ export function batchWithPendingRounds(githubBatch, { live = [], upcoming }) {
       const all = [...(pushedOut.get(Number(page[2]) - 1) ?? []), ...body.workflow_runs.filter((run) => !ids.has(String(run.id)))]
       pushedOut.set(Number(page[2]), all.slice(size))
       return { ...response, text: JSON.stringify({ ...body, workflow_runs: all.slice(0, size) }) }
+    }
+    const latest = LATEST.exec(paths[index])
+    if (latest && Array.isArray(body?.workflow_runs) && decodeURIComponent(latest[1]) === upcoming.head_branch) {
+      return { ...response, text: JSON.stringify({ ...body, workflow_runs: [upcoming, ...body.workflow_runs].slice(0, Number(latest[2])) }) }
     }
     const jobsOf = /\/actions\/runs\/(\d+)\/jobs\?/.exec(paths[index])
     if (jobsOf && ids.has(jobsOf[1]) && Array.isArray(body?.jobs)) return { ...response, text: JSON.stringify({ ...body, jobs: body.jobs.map(settle) }) }

@@ -2153,6 +2153,23 @@ test('BL-538 兩次事故重播:改前(沒有這個讀數)findings 列不出;改
   }
 })
 
+test('BL-1513 上一輪紅、修好要推:推送前預看把要開的那一輪算進去 → 這一項不停;別的停點、別條分支、現在的讀數照停', () => {
+  const fix = 'f'.repeat(40)
+  const gh = (paths) => paths.map((path) => ok(/\/jobs\?/.test(path)
+    ? { total_count: 1, jobs: [{ id: 1, run_id: INCIDENT_1.id, name: 'Verify', status: 'completed', conclusion: 'failure', steps: [] }] }
+    : { workflow_runs: [INCIDENT_1] }))
+  const git = (args) => ({ ok: true, stdout: args.includes('--abbrev-ref') ? 'pkg/b163' : fix })
+  const upcoming = { ...INCIDENT_1, id: 999, head_sha: fix, conclusion: 'success', created_at: '2026-12-14T09:00:00Z' }
+  const keys = (githubBatch) => defenseFindings({ ...fullHealth(), ciRedUnread: readCiRedUnread({ repository: 'o/r', githubBatch, git, ledger: { merges: [] } }) }, items).map((item) => item.key)
+  const red = `defense-health/ci-red-unread/${INCIDENT_1.id}`
+  const now = keys(gh)
+  assert.ok(now.includes(red), '現在的讀數(開整輪前、合併那一步)照停')
+  assert.deepEqual(keys(batchWithPendingRounds(gh, { upcoming })), now.filter((key) => key !== red), '只少這一項,別的停點一項不少')
+  assert.ok(keys(batchWithPendingRounds(gh, { upcoming: { ...upcoming, head_branch: 'q' } })).includes(red), '推的是別條分支 → 清不掉這一項')
+  const down = () => [{ ok: false, code: 502, text: '' }]
+  assert.ok(keys(batchWithPendingRounds(down, { upcoming })).includes('defense-health/unmeasured/ci-red-unread'), '讀不到照舊是讀不到')
+})
+
 test('BL-538 readCiRedUnread:不在分支上 → skipped(不出發現);查詢回別條分支的 run → 量不到;沒有 run → none(不出發現)', () => {
   const gitOn = (branch) => (args) => (args.join(' ') === 'rev-parse --abbrev-ref HEAD' ? { ok: true, stdout: `${branch}\n` } : { ok: true, stdout: 'a'.repeat(40) })
   assert.equal(readCiRedUnread({ repository: 'o/r', githubBatch: () => [], git: gitOn('HEAD') }).state, 'skipped')
