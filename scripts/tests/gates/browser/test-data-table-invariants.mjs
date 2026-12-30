@@ -14,11 +14,15 @@
 //      原本是改完 → 跑 → 寫回:注入期間任何人(別的閘、別的 agent)對 storybook-static 建快照,拿到的會是**重簽過清單的
 //      注入版**,完整性核對擋不下來(清單是對的),量到 11px 字級卻以為是產品(M37:把「路徑」當成「建置身分」)。
 //      中途被中止還會把注入版留在工作樹。複本在 os.tmpdir(),結束一律刪;工作樹的建置全程唯讀。
-import { spawn } from 'node:child_process'
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+//   4) **元件邏輯的壞法改在原始碼上、再打包成那份複本**(2026-12-30;下方 SOURCE_BREAKS):原本是拿正規式去改壓縮後的 JS,
+//      原始碼換個同義寫法(`.length > 0` → `.length`)壓出來就不同,對照組過期、要等夜間才知道。現在錨點是原始碼原文,
+//      開頭就核對每一段剛好出現一次。多建一次約一分鐘;閘本身吃的仍是整份 Storybook,所以不能只打包元件。
+import { spawn, spawnSync } from 'node:child_process'
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { repoScratchDir } from '../../../lib/repo-scratch.mjs'
 import { resignBuildManifest } from '../../../lib/storybook-static-snapshot.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
@@ -45,17 +49,81 @@ if (!existsSync(STATIC)) {
   process.exit(1)
 }
 
-// 找注入目標:含 `--font-body-lg-size:` 的 built CSS(檔名帶 build hash → 動態掃,禁寫死)
+// 注入目標:含 `--font-body-lg-size:` 的 built CSS(檔名帶 build hash → 動態掃,禁寫死)
 const TOKEN_RE = /(--font-body-lg-size:)[^;}]+/
-const assetsDir = join(STATIC, 'assets')
-const target = readdirSync(assetsDir)
-  .filter((f) => f.endsWith('.css'))
-  .map((f) => join(assetsDir, f))
-  .find((p) => TOKEN_RE.test(readFileSync(p, 'utf8')))
-if (!target) {
-  console.error('✗ 找不到含 --font-body-lg-size token 的 built CSS — 無法注入,拒絕假綠(meta-test 無效)')
-  process.exit(1)
+
+// ── 元件邏輯的壞法:原始碼原文 → 改壞的寫法。各條為什麼、該紅哪一條,寫在下方 ㉒ ㉓ ㉘ 各段 ──
+const DATA_TABLE = 'packages/design-system/src/components/DataTable/data-table.tsx'
+const ROW_MOVE = 'packages/design-system/src/components/DataTable/lib/row-move.ts'
+/** 只在網址帶 bl084=<趟名> 的那幾趟生效 */
+const on = (tags) => `/bl084=(${tags})(&|$)/.test(decodeURIComponent(location.search))`
+const SOURCE_BREAKS = [
+  ['㉒', DATA_TABLE, 'for (const node of v.elementsCache.values()) {', 'for (const node of [] as Element[]) {'],
+  ['㉓', DATA_TABLE, 'virtualizer.elementsCache.get(row.id) !== el) virtualizer.measureElement(el)', 'virtualizer.elementsCache.get(row.id) !== el && !(window as any).__dtFreeze) virtualizer.measureElement(el)'],
+  ['㉘ (a)', ROW_MOVE, 'current = tree.parentOf.get(current)', 'current = undefined'],
+  ['㉘ (h)', DATA_TABLE, `const BLOCKED_TREE_SELECTOR = '[inert],[aria-hidden="true"]'`, `const BLOCKED_TREE_SELECTOR = '[inert]'`],
+  ['㉘ (l)', DATA_TABLE, 'return !!row && getRowCanDrag(row.original)', `return ${on('T11')} || (!!row && getRowCanDrag(row.original))`],
+  ['㉘ (m)', DATA_TABLE, `  if (result != null && typeof (result as PromiseLike<unknown>).then === 'function') {`, `  if (${on('T12ok|T12fail|T12drag|T12sync|T12reject')}) return true\n  if (result != null && typeof (result as PromiseLike<unknown>).then === 'function') {`],
+  ['㉘ (n)', DATA_TABLE, `if (position === 'rejected') rejectedDropRef.current = rowId`, `if (position === 'rejected' && !${on('T13')}) rejectedDropRef.current = rowId`],
+  ['㉘ (o)', DATA_TABLE, `if (!over && type === 'row' && rejectedTargetId != null)`, `if (!over && type === 'row' && (rejectedTargetId != null || ${on('T13out|T13home')}))`],
+  ['㉘ (o2)', DATA_TABLE, 'onDragCancel={resetDrag}\n          onDragEnd={handleDragEnd}', `onDragCancel={${on('T13esc')} ? handleDragEnd : resetDrag}\n          onDragEnd={handleDragEnd}`],
+  ['㉘ (p)', DATA_TABLE, 'textOrNone(row && getRowName?.(row.original))', `textOrNone(row && (${on('T14')} ? undefined : getRowName?.(row.original)))`],
+  ['㉘ (q)', DATA_TABLE, `new Set(rowMoveActionsKey.split(' ')`, `new Set((${on('T15only|T15order')} ? 'up down move-to' : rowMoveActionsKey).split(' ')`],
+  ['㉘ (r)', DATA_TABLE, '(rowMoveEnabled && rowMoveActions.length ? autoRowMoveActions : undefined)', `(rowMoveEnabled && (rowMoveActions.length || ${on('T15none')}) ? autoRowMoveActions : undefined)`],
+  ['㉘ (s)', DATA_TABLE, `.filter((action) => action !== 'move-to' || treeMove)`, `.filter((action) => action !== 'move-to' || treeMove || ${on('T15reorder')})`],
+  ['㉘ (t)', ROW_MOVE, 'isCurrent: (trip) => mounted && trip === latest,', `isCurrent: (trip) => mounted && (trip === latest || ${on('T12late')}),`],
+]
+/** 改壞後的原始碼:{ 絕對路徑: 全文 }。錨點不是剛好一處 = 原始碼改了、這一條要跟著改(先於任何建置與量測) */
+function brokenSources() {
+  const files = {}, stale = []
+  for (const [name, file, from, to] of SOURCE_BREAKS) {
+    const path = join(ROOT, file)
+    files[path] ??= readFileSync(path, 'utf8')
+    const hits = files[path].split(from).length - 1
+    if (hits === 1) files[path] = files[path].replace(from, () => to)
+    else stale.push(`${name} 在 ${file} 找到 ${hits} 處,要剛好 1 處:${from}`)
+  }
+  if (stale.length) { console.error(`✗ 原始碼裡要改壞的那段變了 —— 照現在的寫法改 SOURCE_BREAKS,meta-test 無效\n  ${stale.join('\n  ')}`); process.exit(1) }
+  return files
 }
+const STORYBOOK = join(ROOT, 'node_modules/storybook/dist/bin/dispatcher.js')
+/** 用改壞的原始碼建一份 Storybook 到 outputDir。工作樹一個字不改:另開一份設定,沿用 .storybook,只多一支換掉那幾個檔內容的外掛 */
+function buildBroken(files, outputDir) {
+  const config = repoScratchDir('data-table-meta-')
+  const own = join(ROOT, '.storybook')
+  try {
+    writeFileSync(join(config, 'main.mjs'), `import { writeFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import base from ${JSON.stringify(join(own, 'main.ts'))}
+const files = ${JSON.stringify(files)}, loaded = new Set()
+export default {
+  ...base,
+  stories: base.stories.map((glob) => relative(${JSON.stringify(config)}, join(${JSON.stringify(own)}, glob))),
+  // Storybook 以設定資料夾的上一層當專案根;這份設定不在 repo 根底下一層,兩處都指回去
+  framework: { ...base.framework, options: { ...base.framework.options, builder: { ...base.framework.options?.builder, viteConfigPath: ${JSON.stringify(join(ROOT, 'vite.config.ts'))} } } },
+  viteFinal: async (config, options) => {
+    const next = base.viteFinal ? await base.viteFinal(config, options) : config
+    return { ...next, root: ${JSON.stringify(ROOT)}, plugins: [{
+      name: 'broken-sources', enforce: 'pre',
+      load(id) { const path = id.split('?')[0]; if (path in files) { loaded.add(path); return files[path] } },
+      closeBundle() { writeFileSync(${JSON.stringify(join(config, 'loaded.json'))}, JSON.stringify([...loaded])) },
+    }, ...(next.plugins ?? [])] }
+  },
+}
+`)
+    writeFileSync(join(config, 'preview.tsx'), `import preview from ${JSON.stringify(join(own, 'preview.tsx'))}\nexport default { ...preview }\n`)
+    const built = spawnSync(process.execPath, ['--', STORYBOOK, 'build', '--config-dir', config, '--output-dir', outputDir, '--quiet'],
+      { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    const loaded = existsSync(join(config, 'loaded.json')) ? JSON.parse(readFileSync(join(config, 'loaded.json'), 'utf8')) : []
+    const missing = Object.keys(files).filter((path) => !loaded.includes(path))
+    if (built.status === 0 && !missing.length) return
+    console.error(`✗ 改壞的 Storybook ${built.status === 0 ? `沒有載入改壞的 ${missing.join('、')}` : `建不出來(exit ${built.status ?? built.signal})`} —— meta-test 無效\n${`${built.stderr}${built.stdout}`.trim().split('\n').slice(-30).join('\n')}`)
+    throw new Error('改壞的 Storybook 不能用')
+  } finally {
+    rmSync(config, { recursive: true, force: true })
+  }
+}
+const broken = brokenSources()
 
 let ok = true
 
@@ -68,8 +136,11 @@ if ((await runGate()).status !== 0) { console.error('✗ baseline run 應 PASS �
 const copyRoot = mkdtempSync(join(tmpdir(), 'data-table-meta-'))
 try {
   const copy = join(copyRoot, 'storybook-static')
-  cpSync(STATIC, copy, { recursive: true })
-  const copiedTarget = join(copy, relative(STATIC, target))
+  buildBroken(broken, copy)
+  copyFileSync(join(STATIC, 'build-info.json'), join(copy, 'build-info.json')) // 同一個 commit 建的;檔案清單在下面重簽
+  const assetsDir = join(copy, 'assets')
+  const copiedTarget = readdirSync(assetsDir).filter((f) => f.endsWith('.css')).map((f) => join(assetsDir, f)).find((p) => TOKEN_RE.test(readFileSync(p, 'utf8')))
+  if (!copiedTarget) { console.error('✗ 找不到含 --font-body-lg-size token 的 built CSS — 無法注入,拒絕假綠(meta-test 無效)'); process.exit(1) }
   writeFileSync(copiedTarget, readFileSync(copiedTarget, 'utf8').replace(TOKEN_RE, (_m, p1) => `${p1}11px`))
   // 第二~四個違規(2026-09-29,I34 / I35 / I36):在複本的 iframe.html 開頭掛兩支捕獲階段的聽者(React 掛在 root 容器,document 的捕獲聽者先跑):
   //   click —— 目標**就是**選取欄的列身格容器本身(不是裡面的勾選框)時吞掉 = 2026-09-24「把整格的 onClick 拿掉」的形狀:空白處點下去沒事、
@@ -205,31 +276,11 @@ try {
     //   格是它有定位的子代、畫在後面)→ I32「捲動區停點的框沿四邊逐點」必紅。只在框出現時生效,其他步驟的列與表頭層級不變。
     + '[data-data-table-outer]:has(.dtScrollStopRing[data-visible]) [data-datatable-rows]{z-index:5!important}</style>'
   writeFileSync(iframeHtml, html.replace('<head>', '<head>' + BREAK + BREAK_CSS))
-  // ㉒(2026-12-01,I53;BL-172):建置複本的 JS 裡,measureKeepingMountedRows「把仍掛著的列量回真實高度」那個迴圈改成空迴圈
+  // ㉒(2026-12-01,I53;BL-172):measureKeepingMountedRows「把仍掛著的列量回真實高度」那個迴圈改成空迴圈
   //   = 修前只清不量(virtualizer.measure())→ I53「寬鬆密度載入展示「自動行高」」必紅(列 0 壓到列 1)。
-  //   `elementsCache.values()` 只出現在那支輔助函式(TanStack virtual-core 自己用 forEach / get / set),打中 0 處 = 壓縮寫法變了,meta-test 無效。
-  const MEASURE_BACK_RE = /[A-Za-z_$][\w$]*\.elementsCache\.values\(\)/g
-  let measureBackHits = 0
-  for (const f of readdirSync(join(copy, 'assets')).filter((n) => n.endsWith('.js'))) {
-    const p = join(copy, 'assets', f)
-    const text = readFileSync(p, 'utf8')
-    const hits = text.match(MEASURE_BACK_RE)?.length ?? 0
-    if (hits) { writeFileSync(p, text.replace(MEASURE_BACK_RE, '[].values()')); measureBackHits += hits }
-  }
-  if (measureBackHits === 0) { console.error('✗ 建置裡找不到 measureKeepingMountedRows 的 elementsCache.values()(壓縮後的寫法變了?)—— ㉒ 打不到,meta-test 無效'); process.exit(1) }
   // ㉓(2026-12-02,I53 (d)(e);BL-175):列的 ref 裡「節點換了才量」那一次 measureElement(data-table.tsx `elementsCache.get(row.id) !== el`)
   //   前面插一個全域旗標,iframe.html 的聽者在拖曳把手按下到放開 / Esc 之間把旗標打開 = 修前「拖曳中整個略過 measureElement」→
-  //   I53「拖曳中往下捲」「拖曳中往上捲」必紅(不是儀器失效)。打中 0 處 = meta-test 無效。
-  //   只認表格自己那一處:先比 elementsCache 再量的是列的 ref(BL-1418 起;之前是整支當 ref),虛擬捲動套件自己不這樣寫。
-  const FREEZE_RE = /([A-Za-z_$][\w$]*)\.elementsCache\.get\([A-Za-z_$][\w$]*\.id\)!==([A-Za-z_$][\w$]*)&&\1\.measureElement\(\2\)/g
-  let freezeHits = 0
-  for (const f of readdirSync(join(copy, 'assets')).filter((n) => n.endsWith('.js'))) {
-    const p = join(copy, 'assets', f)
-    const text = readFileSync(p, 'utf8')
-    const hits = text.match(FREEZE_RE)?.length ?? 0
-    if (hits) { writeFileSync(p, text.replace(FREEZE_RE, '!window.__dtFreeze&&$&')); freezeHits += hits }
-  }
-  if (freezeHits === 0) { console.error('✗ 建置裡找不到表格列 ref 的 measureElement 呼叫(原始碼或壓縮後的寫法變了?)—— ㉓ 打不到,meta-test 無效'); process.exit(1) }
+  //   I53「拖曳中往下捲」「拖曳中往上捲」必紅(不是儀器失效)。
   const FREEZE_JS = '<script>document.addEventListener("pointerdown",function(e){var t=e.target;if(t&&t.closest&&t.closest("[data-hover-row-index]"))window.__dtFreeze=true},true);'
     + 'document.addEventListener("pointerup",function(){window.__dtFreeze=false},true);document.addEventListener("keydown",function(e){if(e.key==="Escape")window.__dtFreeze=false},true);'
     // ㉔(2026-12-02,I15 切密度;BL-176):I15 切密度那兩趟(網址帶 dtswitch=1),盯 data-density / data-ui-size 的 MutationObserver 一律不掛
@@ -254,41 +305,23 @@ try {
     + 'return g?[]:efp25.apply(this,arguments)}}</script>'
   writeFileSync(iframeHtml, readFileSync(iframeHtml, 'utf8').replace('<head>', '<head>' + INJECT_25))
   // ㉘(2026-12-04,T1–T8;BL-084 樹狀搬移 + BL-029 點得到的替代路徑,派工單「每條都要有兩面對照組(弄壞會紅且指名,還原會綠)」):
-  //   (a) 建置複本的 JS 裡,isRowInSubtree(lib/row-move.ts)往上走的那一步(`X=Y.parentOf.get(X)}return!1}`)改成直接停 = 子孫判斷只認自己
-  //       → T4「拖到自己的子任務」有落點、T6「量測頁 SHOP-101 的上層下拉」多出三個子任務,都紅(不是儀器失效)。打中 0 處 = meta-test 無效。
+  //   (a) isRowInSubtree(lib/row-move.ts)往上走的那一步改成直接停 = 子孫判斷只認自己
+  //       → T4「拖到自己的子任務」有落點、T6「量測頁 SHOP-101 的上層下拉」多出三個子任務,都紅(不是儀器失效)。
   //   其餘依網址的 bl084=<趟名> 只打那一趟(閘每一趟網址帶自己的標記;同一則範例的對照組不受影響):
   //   (b) T1on:把手一律藏起來 = 開了子列把手、子任務沒有把手;(c) T1off:滑過子任務時冒出一顆它的把手 = 沒開開關、子任務卻有把手;
   //   (d) T2in:拖曳中的放開被吞、改送 Esc = 放進去沒有寫回;(e) T5move:按「移動」改成按「取消」= 選單路徑沒有寫回;
   //   (f) T6judge:「上層」下拉多塞一個子任務 = 判斷回呼擋下的上層出現在清單(同 ⑤ 的塞選項寫法);
   //   (g) T7:第一個子任務的「上移」拿掉停用與原因 = 不能移的項目可以按、也沒有原因。判定在下方「㉘ 的判定」。
-  //   (h) 建置複本的 JS 裡,把手「被浮層擋住」的選擇器(data-table.tsx BLOCKED_TREE_SELECTOR)改回只認 `[inert]` = 修前的樣子
-  //       → T8「移到…」(模態對話框,設的是 aria-hidden)開著時把手照畫,紅(不是儀器失效);T8 對照組照綠。打中 0 處 = meta-test 無效。
+  //   (h) 把手「被浮層擋住」的選擇器(data-table.tsx BLOCKED_TREE_SELECTOR)改回只認 `[inert]` = 修前的樣子
+  //       → T8「移到…」(模態對話框,設的是 aria-hidden)開著時把手照畫,紅(不是儀器失效);T8 對照組照綠。
   //   (i) T9virt(bl084 核對 M3):拖曳中 elementsFromPoint 改成拿「扣掉虛擬位移的列框」找列(位移 = 列自己的 translateY,或列的定位外層的行內 top)(= BL-177 之前 dnd-kit 量法的錯:虛擬捲動的列都疊在內容最頂)
   //       → 捲到中段時指標底下找不到列,T9「虛擬捲動中段」紅在沒有落點(不是儀器失效)。
   //   (j) T9pin / T9pinR:拖曳中 elementsFromPoint 略過左右釘選區 = 釘選區的列不當落點 → T9「指標停在左側釘選欄」「指標停在右側釘選欄」各紅;T9 虛擬捲動那條照綠。
   //   (k) T10kb(2026-12-05 改寫;data-table.spec.md Handle 條「只在滑過時出現,鍵盤焦點不帶出」):鍵盤焦點(:focus-visible、不帶 data-pointer-focus)
   //       進到哪一列,就把那一列(各面板)標成滑過、被拿掉就補回 = 「鍵盤焦點帶出把手、焦點留著就不收」(12-04 BL-029 part miss158-14 那版的行為)
   //       → T10「Tab 進到列裡」紅在「鍵盤焦點帶出了把手」、「指標離開…焦點仍在那一列」紅在「鍵盤焦點留住了把手」(不是儀器失效);T10 對照組(滑過出現)照綠。
-  const SUBTREE_RE = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*)\.parentOf\.get\(\1\)\}return!1\}/g
-  let subtreeHits = 0
-  for (const f of readdirSync(join(copy, 'assets')).filter((n) => n.endsWith('.js'))) {
-    const p = join(copy, 'assets', f)
-    const text = readFileSync(p, 'utf8')
-    const hits = text.match(SUBTREE_RE)?.length ?? 0
-    if (hits) { writeFileSync(p, text.replace(SUBTREE_RE, '$1=void 0}return!1}')); subtreeHits += hits }
-  }
-  if (subtreeHits === 0) { console.error('✗ 建置裡找不到 isRowInSubtree 往上走的那一步(壓縮後的寫法變了?)—— ㉘ (a) 打不到,meta-test 無效'); process.exit(1) }
-  const BLOCKED_RE = /(['"`])\[inert\],\[aria-hidden=\\?"true\\?"\]\1/g
-  let blockedHits = 0
-  for (const f of readdirSync(join(copy, 'assets')).filter((n) => n.endsWith('.js'))) {
-    const p = join(copy, 'assets', f)
-    const text = readFileSync(p, 'utf8')
-    const hits = text.match(BLOCKED_RE)?.length ?? 0
-    if (hits) { writeFileSync(p, text.replace(BLOCKED_RE, '$1[inert]$1')); blockedHits += hits }
-  }
-  if (blockedHits === 0) { console.error('✗ 建置裡找不到把手「被浮層擋住」的選擇器 [inert],[aria-hidden="true"](改名或改寫法了?)—— ㉘ (h) 打不到,meta-test 無效'); process.exit(1) }
-  // ㉘ (l)–(t)(2026-12-06,T11–T15;BL-257 產品自己的規則;(s)(t) 2026-12-11 BL-296):建置複本的 JS 裡改壞,但改壞的那段只在網址帶指定的 bl084=<趟名> 時生效
-  //   (同一則量測頁的其他趟、對照組不受影響)。每一項打中 0 處 = meta-test 無效。
+  // ㉘ (l)–(t)(2026-12-06,T11–T15;BL-257 產品自己的規則;(s)(t) 2026-12-11 BL-296):改壞的那段只在網址帶指定的 bl084=<趟名> 時生效
+  //   (同一則量測頁的其他趟、對照組不受影響)。
   //   (l) T11:rowCanDrag 一律可以 = getRowCanDrag 不看 → 鎖定的列把手可用、拖得起來,⋯ 搬移項不停用、沒有原因(BL-316 起 T11 要的是停用帶原因)
   //   (m) T12ok / T12fail / T12drag:寫回回呼的結果不看、當下就算寫進去了(= 修前)→ 成功那趟念「已移動」時順序還沒換、失敗兩趟念了「已移動」
   //   (n) T13:放到判斷回呼擋下的列上不記 = 不呼叫 onRowDropRejected → 提示沒出現
@@ -300,36 +333,6 @@ try {
   //   (m) 另打 T12sync / T12reject(2026-12-11 BL-296):同步回 false、Promise 被拒絕也當成寫進去了 → 兩趟念了「已移動」
   //   (s) T15reorder(BL-296):非樹狀模式不濾掉「移到…」= 只傳 onRowReorder 時 ['move-to'] 照留 → DS 補出 ⋯
   //   (t) T12late(BL-296):寫回結果不看是哪一趟(isCurrent 只看表格在不在,= 修前)→ 第一筆的「已移動」在下一趟拖曳中念出來
-  const q28 =(tags) => `/bl084=(${tags})(&|$)/.test(decodeURIComponent(location.search))`
-  const ID = '[A-Za-z_$][\\w$]*'
-  const BL257_PATCHES = [
-    ['(l)', new RegExp(`return!!(${ID})&&(${ID})\\(\\1\\.original\\)\\}`, 'g'), (_, row, fn) => `return(${q28('T11')})||!!${row}&&${fn}(${row}.original)}`],
-    ['(m)', new RegExp(`function (${ID})\\((${ID}),(${ID})\\)\\{return \\2!=null&&typeof \\2\\.then=="function"\\?`, 'g'), (_, f, a, b) => `function ${f}(${a},${b}){if(${q28('T12ok|T12fail|T12drag|T12sync|T12reject')})return!0;return ${a}!=null&&typeof ${a}.then=="function"?`],
-    ['(n)', new RegExp(`==="rejected"&&\\((${ID})\\.current=(${ID})\\)`, 'g'), (_, ref, id) => `==="rejected"&&!(${q28('T13')})&&(${ref}.current=${id})`],
-    ['(o)', new RegExp(`!(${ID})&&(${ID})==="row"&&(${ID})!=null&&`, 'g'), (_, over, type, rej) => `!${over}&&${type}==="row"&&(${rej}!=null||${q28('T13out|T13home')})&&`],
-    ['(o2)', new RegExp(`onDragCancel:(${ID}),onDragEnd:(${ID})`, 'g'), (_, cancel, end) => `onDragCancel:(${q28('T13esc')}?${end}:${cancel}),onDragEnd:${end}`],
-    ['(p)', new RegExp(`(${ID})=(${ID})\\((${ID})&&\\((${ID})==null\\?void 0:\\4\\(\\3\\.original\\)\\)\\);if\\(\\1\\)return \\1`, 'g'),
-      (_, name, text, row, fn) => `${name}=${text}(${row}&&(${fn}==null||${q28('T14')}?void 0:${fn}(${row}.original)));if(${name})return ${name}`], // 鎖定原因那一處寫法一樣,後面接的是 ??,不打
-    ['(q)', new RegExp(`\\[\\.\\.\\.new Set\\((${ID})\\.split\\(" "\\)\\.filter\\(Boolean\\)\\)\\]\\.filter\\((${ID})=>\\2!=="move-to"`, 'g'),
-      (_, key, a) => `[...new Set(((${q28('T15only|T15order')})?"up down move-to":${key}).split(" ").filter(Boolean))].filter(${a}=>${a}!=="move-to"`],
-    ['(r)', new RegExp(`\\?\\?\\((${ID})&&(${ID})\\.length>0\\?(${ID}):void 0\\)`, 'g'), (_, on, list, auto) => `??(${on}&&(${list}.length>0||${q28('T15none')})?${auto}:void 0)`],
-    ['(s)', new RegExp(`\\.filter\\((${ID})=>\\1!=="move-to"\\|\\|(${ID})\\)`, 'g'), (_, a, tree) => `.filter(${a}=>${a}!=="move-to"||${tree}||${q28('T15reorder')})`],
-    ['(t)', new RegExp(`isCurrent:(${ID})=>(${ID})&&\\1===(${ID})`, 'g'), (_, n, on, latest) => `isCurrent:${n}=>${on}&&(${n}===${latest}||${q28('T12late')})`],
-  ]
-  const bl257Hits = Object.fromEntries(BL257_PATCHES.map(([k]) => [k, 0]))
-  for (const f of readdirSync(join(copy, 'assets')).filter((n) => n.endsWith('.js'))) {
-    const p = join(copy, 'assets', f)
-    let text = readFileSync(p, 'utf8')
-    let changed = false
-    for (const [k, re, fn] of BL257_PATCHES) {
-      const hits = text.match(re)?.length ?? 0
-      if (hits) { text = text.replace(re, fn); bl257Hits[k] += hits; changed = true }
-    }
-    if (changed) writeFileSync(p, text)
-  }
-  const bl257Miss = Object.entries(bl257Hits).filter(([, n]) => n === 0).map(([k]) => k)
-  if (bl257Miss.length) { console.error(`✗ 建置裡找不到 ㉘ ${bl257Miss.join(' ')} 要改壞的那段(壓縮後的寫法變了?)—— meta-test 無效`); process.exit(1) }
-  console.log(`  ㉘ (l)–(t) 打中:${Object.entries(bl257Hits).map(([k, n]) => `${k} ${n} 處`).join('、')}`)
   const INJECT_28 = '<script>(function(){var q=decodeURIComponent(location.search);'
     + 'var ghost=function(){return[].some.call(document.querySelectorAll("[aria-hidden=\\"true\\"]"),function(el){return el.querySelector(":scope > [role=\\"row\\"]")&&!el.closest("[data-data-table-outer]")})};'
     + 'if(/bl084=T1on(&|$)/.test(q)){var s=document.createElement("style");s.textContent="[data-hover-row-index]{display:none!important}";document.head.appendChild(s)}'
