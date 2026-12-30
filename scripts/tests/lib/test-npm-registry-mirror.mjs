@@ -966,7 +966,7 @@ test('fake mirror 設定檔:寫的鍵都生效;不認得的鍵、型別不對的
     const path = join(dir, 'config.json')
     writeFileSync(path, JSON.stringify({ upstream: null, readyFile: join(dir, 'ready.json'), ...config }))
     // 沒停下的話會一直開著,時限到由 spawnSync 收掉,結束碼就不是 1
-    return spawnSync(process.execPath, [MIRROR_PROGRAM, '--config', path], { encoding: 'utf8', timeout: 5_000 })
+    return spawnSync(process.execPath, ['--', MIRROR_PROGRAM, '--config', path], { encoding: 'utf8', timeout: 5_000 })
   }
   for (const [config, needle] of [
     [{ rewriteTarball: false }, /不認得這些鍵:rewriteTarball/],
@@ -980,7 +980,7 @@ test('fake mirror 設定檔:寫的鍵都生效;不認得的鍵、型別不對的
     assert.equal(result.status, 1, JSON.stringify(config))
     assert.match(result.stderr, needle)
   }
-  assert.equal(spawnSync(process.execPath, [MIRROR_PROGRAM, '--config', 'x.json', '--keep'], { encoding: 'utf8', timeout: 5_000 }).status, 2, '命令列多出來的參數')
+  assert.equal(spawnSync(process.execPath, ['--', MIRROR_PROGRAM, '--config', 'x.json', '--keep'], { encoding: 'utf8', timeout: 5_000 }).status, 2, '命令列多出來的參數')
   // 沒停下就先把開起來的鏡像收掉再判紅,不然測試會一直等它
   const stops = async (starting, needle) => {
     const mirror = await starting.catch((error) => { assert.match(error.message, needle) })
