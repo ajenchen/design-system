@@ -383,6 +383,9 @@
         "mentionPrefixes",
         "directiveEndings",
         "enumerationSeparators",
+        "retractionPhrases",
+        "retractionLeads",
+        "retractionTails",
         "courtesyTails",
         "nonUserFrames",
         "nonUserPreambles"
@@ -485,6 +488,33 @@
           "uniqueItems": true
         },
         "enumerationSeparators": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "retractionPhrases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "retractionLeads": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "retractionTails": {
           "type": "array",
           "items": {
             "type": "string",

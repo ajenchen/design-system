@@ -421,7 +421,8 @@ const CURRENT_CONSENT_FILE = 'current.json'
 export function readReleaseConsent({ branch, headSha, releaseLookup = null, reviewLookup = null, gaps = null, provenanceFor = receiptPromptProvenance } = {}) {
   // 2026-12-18:暫存的同意(settleConsentCandidates)在這裡只判不寫 —— release:status 唯讀;真的轉正 / 丟掉由 release:auto 每一輪開頭做
   //(executeAutomaticRelease)。判定結果照實說出來(stderr,理由同下方 verdicts),也進 gaps。
-  const settledLines = describeSettledConsent(settleConsentCandidates({ provenanceFor, dryRun: true }))
+  const settled = settleConsentCandidates({ provenanceFor, dryRun: true })
+  const settledLines = describeSettledConsent(settled)
   for (const line of settledLines) console.error(`   (${line})`)
   // 「這份授權已經完成過一次發布嗎」是要保證的性質,而它只能由**線上有沒有那個 release**
   // 回答。把那個查詢做成可注入的相依:預設走線上,測試才餵得出三面對照組
@@ -435,7 +436,7 @@ export function readReleaseConsent({ branch, headSha, releaseLookup = null, revi
   const verdicts = []
   // v3 優先:綁產品內容,跨分支成立
   const currentFile = resolve(consentDir(), CURRENT_CONSENT_FILE)
-  if (existsSync(currentFile)) {
+  if (existsSync(currentFile) && !settled.retracted.some((item) => item.target === 'current')) {
     try {
       const receipt = JSON.parse(readFileSync(currentFile, 'utf8'))
       // 判定吃的是**遠端 PR head**,本機不一定有那顆物件(沒 fetch 過就 ls-tree 失敗)。
@@ -608,6 +609,7 @@ const SESSION_ID_WHERE = 'session 編號 = user 說這句話的那個 session �
 /** 純函式(只看收據欄位):收據要有「對過紀錄、是 user 打的」才算 —— hook 記的與 agent 手動落地都一樣(⑤ 起手動落地不再豁免)。 */
 export function consentProvenanceGate(receipt) {
   if (receipt?.promptProvenance?.status === 'user') return { ok: true, reason: receipt.promptProvenance.reason || '對過對話紀錄:是 user 打的字' }
+  if (receipt?.promptProvenance?.status === 'withdrawn') return { ok: false, reason: `這份同意之後被收回了:${receipt.promptProvenance.reason} —— 不覆蓋` }
   if (consentSource(receipt?.source) !== 'hook-user-prompt') {
     return { ok: false, reason: `這份收據是 agent 手動落地的(manual-agent),沒有對過對話紀錄確認是你本人打的字(${receipt?.promptProvenance?.reason || '沒有核對結果;0.1.0-beta.168 起手動落地也要核對'})—— 不覆蓋。${manualConsentLandingHint(receipt)}` }
   }
@@ -802,6 +804,26 @@ function settleWithdrawals({ provenanceFor, dryRun, now, outcome, remove }) {
 const quoteOf = (receipt) => `「${String(receipt?.quote ?? '').trim().slice(0, 40)}」`
 
 /**
+ * 記下的同意到合併前都要再看一次:那一則說完到現在,同一個 session 裡 user 又說了收回的話(含送出了還沒進到對話的)→ 那份同意不算、
+ * 說出是哪一則、請 user 再說一次。hook 只認得帶「發版」的撤回,「先不要」「算了」靠這裡。讀不到紀錄 → 照舊(這裡只多擋,不改讀不到時的判定)。
+ * 收據標成 withdrawn、不刪:「一份同意一次發布」的帳(consentReleaseLedger)靠收據裡的授權編號,合併後才說「等一下」時刪掉就對不到帳。
+ */
+function markRetractedConsent({ withdrawalFor, now, outcome, dryRun }) {
+  for (const [target, name] of [['current', CURRENT_CONSENT_FILE], ['pending', PENDING_CONSENT_FILE]]) {
+    const file = resolve(consentDir(), name)
+    if (!existsSync(file)) continue
+    let receipt
+    try { receipt = JSON.parse(readFileSync(file, 'utf8')) } catch { continue }
+    if (receipt?.promptProvenance?.status !== 'user') continue
+    const later = withdrawalFor({ sessionId: receipt.prompt?.sessionId ?? receipt.promptProvenance.sessionId, at: receipt.promptProvenance.at ?? receipt.recordedAt, recordedAt: new Date(now).toISOString() })
+    if (later?.status !== 'withdrawn') continue
+    // 還在排隊的看不出是誰送的:這一輪先不算、不標記,進到對話後再定(排程送的不算 user 收回)
+    if (!dryRun && !later.undelivered) writeFileSync(file, `${JSON.stringify({ ...receipt, promptProvenance: { ...receipt.promptProvenance, status: 'withdrawn', reason: later.reason } }, null, 2)}\n`)
+    outcome.retracted.push({ target, receipt, reason: later.reason })
+  }
+}
+
+/**
  * 暫存轉正(讀同意的地方先跑):依 recordedAt 由舊到新,逐份對對話紀錄 ——
  *   user → 轉正成它原本要寫的那一份(current.json:同 writeReleaseConsent,連帶清掉較舊的 pending.json;pending.json:同 writePendingReleaseConsent),
  *          除非磁碟上已有較新的同意(那份較新,不蓋);
@@ -811,7 +833,7 @@ const quoteOf = (receipt) => `「${String(receipt?.quote ?? '').trim().slice(0, 
  * dryRun = 只判不寫(release:status 唯讀,standard-release SKILL「公開入口」):轉正與丟掉都只回報,由 release:auto 真的做。
  */
 export function settleConsentCandidates({ provenanceFor = receiptPromptProvenance, legacyFor = legacyReceiptProvenance, withdrawalFor = consentWithdrawnAfter, contentFor = consentSaidBeforeContent, dryRun = false, now = Date.now() } = {}) {
-  const outcome = { promoted: [], dropped: [], waiting: [], restored: [], withdrawn: [], withdrawalsWaiting: [], dryRun }
+  const outcome = { promoted: [], dropped: [], waiting: [], restored: [], withdrawn: [], withdrawalsWaiting: [], retracted: [], dryRun }
   const remove = (file) => { if (!dryRun) rmSync(file, { force: true }) }
   // 撤回先結算(③):還原的檔要在下面舊格式核對與暫存轉正之前回到磁碟(暫存轉正要比較磁碟上較新的那份)
   settleWithdrawals({ provenanceFor, dryRun, now, outcome, remove })
@@ -840,6 +862,7 @@ export function settleConsentCandidates({ provenanceFor = receiptPromptProvenanc
       outcome.waiting.push({ target, receipt, reason: `${provenance.reason};${manualConsentLandingHint(receipt)}`, legacy: true })
     }
   }
+  markRetractedConsent({ withdrawalFor, now, outcome, dryRun })
   const dir = candidateDir()
   if (!existsSync(dir)) return outcome
   const entries = []
@@ -908,6 +931,7 @@ export function describeSettledConsent(outcome) {
         : `排程 / 代理送來的「不要發版」${quote(record)} 不算你撤回,已還原你之前的同意(${reason})`)),
     ...(outcome.withdrawn ?? []).map(({ record, reason }) => `「不要發版」${quote(record)} 撤回成立(${reason})`),
     ...(outcome.withdrawalsWaiting ?? []).map(({ record, reason }) => `「不要發版」${quote(record)} 還沒確認是不是你打的,撤回照舊有效:${reason}`),
+    ...(outcome.retracted ?? []).map(({ receipt, reason }) => `發版同意 ${quote(receipt)} 不算了:${reason}`),
     ...outcome.promoted.map(({ receipt, reason, legacy }) => (outcome.dryRun
       ? `${kind(legacy)}發版同意 ${quote(receipt)} 已對過對話紀錄、是你打的(${reason});release:auto 下一次跑時正式記下,在那之前不算同意`
       : `${legacy ? '舊版 hook 記的' : ''}發版同意 ${quote(receipt)} 已對過對話紀錄、正式記下(${reason})`)),
@@ -6131,6 +6155,12 @@ function runAutomaticRelease({ json = false, noWait = false, maxWaitMs = 45 * 60
           }, null, 2))
           return report
         }
+      }
+      // 讀觀察到現在隔了一段時間:合併前最後再看一次 user 有沒有收回
+      const lastLook = settleConsentCandidates()
+      if (lastLook.retracted.length) {
+        for (const line of describeSettledConsent(lastLook)) console.error(`   (${line})`)
+        continue
       }
       gh([
         'pr', 'merge', `${observation.pullRequest.number}`, '--repo', observation.repository,

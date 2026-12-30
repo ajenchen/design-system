@@ -73,7 +73,7 @@ const userSaid = () => ({ status: 'user', reason: 'selftest:對話紀錄那一�
 const noLaterWithdrawal = () => null
 // 0.1.0-beta.168 包 consentrel ⑤:手動落地也要對過對話紀錄(帶 prompt_id 或 session_id);夾具裡只為了「有一份同意」而落地的,一律帶這組(對到 user 打的那一則)
 const TYPED = { prompt: PROMPT_REF, provenanceLookup: userSaid, withdrawalLookup: noLaterWithdrawal }
-const { classifyConsentPrompt, isQuestionText, loadConsentPolicy, userVoiceOfPrompt } = await import('../lib/release-consent-language.mjs')
+const { classifyConsentPrompt, retractionIn, isQuestionText, loadConsentPolicy, userVoiceOfPrompt } = await import('../lib/release-consent-language.mjs')
 const { readerVisibleStorySource } = await import('../lib/reader-visible-story.mjs')
 // BL-458 第 12 段:版號照檢視頁同一支算(import 進來呼叫,不另開子行程 —— 子行程跑 node 會被 harness 來源盤點判成未審查的執行檔)
 const { run: reviewPageRun } = await import('../gates/static/user-review-page.mjs')
@@ -2023,6 +2023,110 @@ export const PaidStampProbe: Story = {
       rmSync(resolve(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, name), { force: true })
     }
     clean(); rmSync(FILE15, { force: true })
+  }
+
+  // 17. 單獨的收回(只收緊):同一則裡、或那一則之後到合併前的任何一則 user 訊息裡有「先不要」「算了」這種話 → 不算,說出是哪一則、請 user 再說一次
+  {
+    const PENDING = resolve(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, PENDING_CONSENT_FILE)
+    const clean = () => { for (const p of [CURRENT, PENDING, resolve(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, CONSENT_CANDIDATE_DIR)]) rmSync(p, { recursive: true, force: true }) }
+    // 17a 同一則裡
+    for (const text of ['先不要\n發版', '取消\n發版', '發版\n先不要', '發版\n算了', '發版\n等一下', '發版，但先不要', '不要\n發版', '發版。我說錯了', '發版\n取消', '發版!先不要!', '發版\n先不要\u200b', '發版\n我還沒說', '發版\n等我一下', '發版\nwait', '發版。我開玩笑的', '發版\n我有說要發嗎']) {
+      const got = classifyConsentPrompt(text)
+      assert.notEqual(got.verdict, 'consent', `17a:${JSON.stringify(text)} → 不算`)
+    }
+    assert.match(classifyConsentPrompt('發版，但先不要').reason, /收回的意思「但先不要」.*再說一次「發版」/, '17a:說出是哪一段、請 user 再說一次')
+    // 17a' 對照:正常的同意、字一樣但不是在收回發版的,照舊算
+    for (const text of ['發版', '可以，發版', '可以改，發版', '發版 謝謝', '不要再問了,發版', '這題算了,發版', '取消那個改動,發版', '沒有要改的了,發版', '字體先不要動,直接發版', '我等一下要開會,先發版',
+      '發版\n<pasted_content id="a1">\n先不要\n</pasted_content id="a1">']) {
+      assert.equal(classifyConsentPrompt(text).verdict, 'consent', `17a':${JSON.stringify(text)} → 照舊算`)
+    }
+    // 17b 之後的訊息
+    const S17 = 'retract-session-0017'
+    const FILE17 = resolve(SANDBOX, 'transcripts', 'proj', `${S17}.jsonl`)
+    const ago = (minutes) => new Date(Date.now() - minutes * 60 * 1000).toISOString()
+    const row = (entry) => JSON.stringify({ sessionId: S17, ...entry })
+    const said = (promptId, text, minutes, extra = { turnOrigin: 'human', origin: { kind: 'human' } }) => row({ type: 'user', promptId, turnPromptId: promptId, timestamp: ago(minutes), ...extra, message: { role: 'user', content: text } })
+    const enqueue = (content, minutes) => row({ type: 'queue-operation', operation: 'enqueue', timestamp: ago(minutes), content })
+    const write = (...rows) => writeFileSync(FILE17, `${rows.join('\n')}\n`)
+    const land = () => writeReleaseConsent({ headSha: head, branch, quote: '發版', source: 'manual-agent', prompt: { promptId: 'p-yes-0017', sessionId: S17 }, contentLookup: () => null })
+    const YES = said('p-yes-0017', '發版', 20)
+    for (const [label, ...later] of [
+      ['「先不要」', said('p-no-0017', '先不要', 10)], ['「算了」', said('p-no-0017', '算了', 10)], ['「我有叫你發嗎?」', said('p-no-0017', '我有叫你發嗎?', 10)], ['「要問一下老闆嗎?」', said('p-no-0017', '要問一下老闆嗎?', 10)], ['「等我看完」', said('p-no-0017', '等我看完', 10)], ['「等我看完再發版」', said('p-no-0017', '等我看完再發版', 10)],
+      ['加條件「如果 CI 全綠就發版」', said('p-no-0017', '如果 CI 全綠就發版', 10)], ['隔幾句才說', said('p-mid-0017', 'Button 的圓角是多少?', 15), said('p-no-0017', '發版先暫停', 10)], ['送出了、還沒進到對話', enqueue('先不要', 10)],
+    ]) {
+      clean(); write(YES, ...later)
+      assert.throws(land, /RELEASE_CONSENT_NOT_USER.*又說了「.+」.*再說一次「發版」/, `17b:落地前就說了${label} → 不記、說出是哪一則`)
+      // 先記下、之後才說的:每一輪開頭與讀同意的地方都不再算
+      clean(); write(YES); land(); assert.equal(existsSync(CURRENT), true, '17b:先記下')
+      write(YES, ...later)
+      const gaps = []
+      assert.equal(readReleaseConsent({ branch, headSha: head, gaps }), null, `17b:記下之後說了${label} → 讀的時候就不算`)
+      assert.match(gaps.join('\n'), /不算了:.*又說了「/, '17b:說出是哪一則')
+      assert.equal(JSON.parse(readFileSync(CURRENT, 'utf8')).promptProvenance.status, 'user', '17b:唯讀的那條路不改檔')
+      const authorizationId = JSON.parse(readFileSync(CURRENT, 'utf8')).authorizationId
+      assert.equal(settleConsentCandidates().retracted.length, 1, `17b:${label} → release:auto 每一輪開頭標成收回`)
+      const marked = JSON.parse(readFileSync(CURRENT, 'utf8'))
+      const queuedOnly = label.startsWith('送出了')
+      assert.deepEqual([marked.promptProvenance.status, marked.authorizationId], [queuedOnly ? 'user' : 'withdrawn', authorizationId], `17b:${label} → 標成收回,授權編號留著(一份同意一次發布的帳靠它)`)
+      const after = []
+      assert.equal(readReleaseConsent({ branch, headSha: head, gaps: after }), null, `17b:${label} → 標了之後讀也不算`)
+      assert.match(after.join('\n'), queuedOnly ? /還沒進到對話.*再說一次「發版」/ : /被收回了:.*再說一次「發版」/, '17b:標了之後照樣說原因')
+      assert.doesNotMatch(after.join('\n'), /不用請 user 再說/, '17b:不叫人代跑落地')
+    }
+    // 17b' 對照:之後說的是別件事、不是 user 說的、或又說了一次「發版」→ 照舊算
+    for (const [label, ...later] of [
+      ['別件事', said('p-other-0017', '那條舊分支先不要刪', 10), said('p-other-0018', '等一下我要開會', 9), said('p-other-0019', '如果網頁高度在 640 以下,工具列會疊到內容嗎', 8)],
+      ['排程送的', said('p-cron-0017', '先不要', 10, { isMeta: true, promptSource: 'system', turnOrigin: 'scheduled', wakeupSource: 'schedule_wakeup' })],
+    ]) {
+      clean(); write(YES); land(); write(YES, ...later)
+      assert.equal(settleConsentCandidates().retracted.length, 0, `17b':${label} → 不動收據`)
+      assert.equal(JSON.parse(readFileSync(CURRENT, 'utf8')).promptProvenance.status, 'user', `17b':${label} → 收據沒動`)
+    }
+    clean(); write(said('p-first-0017', '發版', 30), said('p-no-0017', '先不要', 25), said('p-yes-0017', '改好了,發版', 20))
+    assert.equal(land().promptProvenance?.status, 'user', "17b':先收回、後來又說「發版」→ 算")
+    // 17b'' 排程送的「不要自己發版」先排隊、還沒進到對話 → 先停、不標記;進到對話後看得出是排程送的 → 又算
+    {
+      const text = '排程巡檢:每小時看一次 CI,不要自己發版'
+      clean(); write(YES); land(); write(YES, enqueue(text, 10))
+      assert.equal(settleConsentCandidates().retracted.length, 1, "17b'':還在排隊、不知道是誰送的 → 先停")
+      write(YES, enqueue(text, 10), said('p-cron-0017', text, 9, { isMeta: true, promptSource: 'system', turnOrigin: 'scheduled', wakeupSource: 'schedule_wakeup' }))
+      assert.equal(settleConsentCandidates().retracted.length, 0, "17b'':進到對話後是排程送的 → 不算收回")
+      assert.equal(JSON.parse(readFileSync(CURRENT, 'utf8')).promptProvenance.status, 'user', "17b'':同意還在")
+      clean(); assert.equal(land().promptProvenance?.status, 'user', "17b'':落地也照記")
+    }
+    // 17c 同意排隊時送來的「先不要」(時間比同意進對話早、比同意送出晚)→ 不算
+    clean(); write(enqueue('發版', 24), enqueue('先不要', 22), YES)
+    assert.throws(land, /RELEASE_CONSENT_NOT_USER.*又說了「先不要」/, '17c:同意還在排隊時就收回 → 不記')
+    write(enqueue('先不要', 24), enqueue('發版', 22), said('p-no-0017', '先不要', 21), YES)
+    assert.equal(land().promptProvenance?.status, 'user', '17c 對照:「先不要」比「發版」先送出 → 算')
+    // 17g 同一回合裡(AI 忙時送來,共用回合編號)發版 → 先不要 → 發版:照舊不算,寧可請 user 單獨再說一次;單獨再說的那一則算
+    {
+      const queued = (text, minutes) => row({ type: 'attachment', timestamp: ago(minutes), attachment: { type: 'queued_command', prompt: [{ text, type: 'text' }], commandMode: 'prompt', origin: { kind: 'human' }, timestamp: ago(minutes), humanTurn: true } })
+      const busy = [said('p-yes-0017', '跑全套測試', 40), queued('發版', 30), queued('先不要', 20)]
+      clean(); write(...busy); assert.throws(land, /RELEASE_CONSENT_NOT_USER.*又說了「先不要」/, '17g:最後一句是收回 → 不算')
+      for (const back of ['先不要', '先不要發版']) {
+        const again = [said('p-yes-0017', '跑全套測試', 40), queued('發版', 30), queued(back, 20), queued('發版', 10)]
+        write(...again); clean(); assert.throws(land, /RELEASE_CONSENT_NOT_USER.*又說了「先不要.*再說一次「發版」/, `17g:發版 → ${back} → 發版 在同一回合 → 不算,請 user 再說一次`)
+      }
+      write(...busy, queued('發版', 10), said('p-new-0017', '發版', 5)); clean()
+      assert.equal(writePendingReleaseConsent({ quote: '發版', source: 'hook-user-prompt', prompt: { promptId: 'p-new-0017', sessionId: S17 }, contentLookup: () => null }).promptProvenance?.status, 'user', '17g:之後單獨再說一次 → 算')
+    }
+    // 17h 字詞清單不會被一長串同樣的字卡住(轉折詞、句尾詞各重複 3000 次,後面接對不上的字):寫成「重複裡面又重複」會指數變慢
+    {
+      const policy = loadConsentPolicy()
+      const words = [...policy.retractionLeads, ...policy.retractionTails].flatMap((item) => item.replace(/^\(\?:|\)\+$/g, '').split('|')).map((word) => word.replace(/(.)\?/gu, '$1').replace(/[+*]/g, ''))
+      assert.ok(words.includes('嗯') && words.length > 30, '17h:字詞拆得出來')
+      const started = Date.now()
+      for (const word of words) for (const text of [`${word.repeat(3000)}甲`, `先不要${word.repeat(3000)}甲`]) retractionIn(text, policy)
+      assert.ok(Date.now() - started < 5000, `17h:${words.length} 個詞各重複 3000 次要在 5 秒內;實得 ${Date.now() - started} 毫秒`)
+    }
+    // 17d 合併前最後再看一次(讀觀察到合併之間 user 可能又說了話)
+    const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../tools/release-orchestrator.mjs'), 'utf8')
+    const mergeAt = source.indexOf("'pr', 'merge', `${observation.pullRequest.number}`")
+    assert.ok(mergeAt > 0 && /const lastLook = settleConsentCandidates\(\)\s*if \(lastLook\.retracted\.length\)/.test(source.slice(mergeAt - 500, mergeAt)), '17d:合併指令前緊接著再看一次')
+    // 17e 拿掉字詞清單 → 上面的例子會漏(清單真的在擋)
+    assert.equal(classifyConsentPrompt('發版，但先不要', { ...loadConsentPolicy(), retractionPhrases: ['(?!)'] }).verdict, 'consent', '17e:沒有清單 → 漏')
+    clean(); rmSync(FILE17, { force: true })
   }
 
   const urls = previewUrls(workflow, base)

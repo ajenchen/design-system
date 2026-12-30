@@ -48,6 +48,10 @@
 //    換行 行首條列記號),而且後面還接著不只是禮貌詞的下一項 → 那一處不算,例「待決:BL-507,發版,視覺基準圖」→ mention。
 // 8. 其餘 → consent。
 //
+// 9. **同一則裡單獨收回**(只收緊:只把 consent 改成 withdraw,別的判定不動)。「發版，但先不要」「不要(換行)發版」「發版。我說錯了」:
+//    拿標點與換行切開,有一小段整段就是收回的話(retractionPhrases)→ withdraw。整段才算:「這題算了,發版」「不用等我,發版」照舊 consent。
+//    之後的訊息同一份字詞(retractionIn),由 scripts/lib/user-prompt-quotes.mjs laterUserWithdrawal 用。
+//
 // AI 那一側(release-self-audit Mechanism 12:AI 是不是在請 user 說同意)用 `isReleaseRequestPhrase`,
 // 它也只是套用上面這份判定,不另寫詞表;寫在本檔下方。
 //
@@ -66,7 +70,7 @@ const WORKFLOW_PATH = resolve(ROOT, 'infra/governance/release-workflow.json')
 export function loadConsentPolicy(path = WORKFLOW_PATH) {
   const policy = JSON.parse(readFileSync(path, 'utf8')).releaseConsent
   if (!policy) throw new Error('release-workflow.json 缺 releaseConsent 判準')
-  for (const key of ['consentPhrases', 'questionMarkers', 'denialMarkers', 'priorConsentAssertions', 'aNotAQuestions', 'conditionalMarkers', 'mentionPrefixes', 'directiveEndings', 'enumerationSeparators', 'courtesyTails', 'nonUserFrames', 'nonUserPreambles']) {
+  for (const key of ['consentPhrases', 'questionMarkers', 'denialMarkers', 'priorConsentAssertions', 'aNotAQuestions', 'conditionalMarkers', 'mentionPrefixes', 'directiveEndings', 'enumerationSeparators', 'retractionPhrases', 'retractionLeads', 'retractionTails', 'courtesyTails', 'nonUserFrames', 'nonUserPreambles']) {
     if (!Array.isArray(policy[key]) || policy[key].length === 0) {
       throw new Error(`releaseConsent.${key} 必須是非空陣列 —— 判準缺一項就等於那一面沒有防線`)
     }
@@ -195,6 +199,18 @@ function consentPhraseUses(text, policy) {
 }
 
 /**
+ * 這段話裡單獨的收回意思(先不要 / 算了 / 等一下 / 我說錯了 / 等我看完 …):回那一小段,沒有 → null。純函式。
+ * 拿標點與換行切開,去掉前面的轉折詞(retractionLeads)與句尾的語助詞(retractionTails),整段等於 retractionPhrases 之一才算;
+ * 講的是別件事的(「那條分支先不要刪」「等一下我要開會」)整段不相等,不算。貼上的字(<pasted_content>)不是 user 說的,不看。
+ */
+export function retractionIn(text, policy = loadConsentPolicy()) {
+  const any = (list) => list.map((item) => `(?:${item})`).join('|')
+  const whole = new RegExp(`^(?:${any(policy.retractionLeads)})?\\s*(?:${any(policy.retractionPhrases)})\\s*(?:${any(policy.retractionTails)})?$`, 'iu')
+  const said = String(text ?? '').replace(/<pasted_content\b[\s\S]*?<\/pasted_content[^>]*>/gu, '\n').replace(/\p{Cf}/gu, '')
+  return said.split(/[\n\r，,。．.！!？?；;、：:…~～]+/u).map((part) => part.trim()).find((part) => part && whole.test(part)) ?? null
+}
+
+/**
  * @returns {{verdict: 'consent'|'withdraw'|'question'|'deferred'|'mention'|'none', reason: string}}
  *   consent  = 記錄同意
  *   withdraw = 撤回既有同意
@@ -204,6 +220,13 @@ function consentPhraseUses(text, policy) {
  *   none     = 與發版無關
  */
 export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
+  const judged = classifyByPhrase(text, policy)
+  const retraction = judged.verdict === 'consent' ? retractionIn(text, policy) : null
+  return retraction ? { verdict: 'withdraw', reason: `同一則裡有收回的意思「${retraction}」;真的要發版,請單獨再說一次「發版」` } : judged
+}
+
+/** 判定順序第 1–8 點。 */
+function classifyByPhrase(text, policy) {
   const value = typeof text === 'string' ? text : ''
   if (!value.trim()) return { verdict: 'none', reason: '空內容' }
 
@@ -307,7 +330,7 @@ export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
   //    禮貌詞後面還接著別的字的,不論中間有沒有標點 ——「發版 謝謝，但先不要」「發版 OK，開玩笑的」「發版 謝謝，算了」
   //    「發版 謝謝你們之前的幫忙,但先不要」—— 照原文比對,判定與沒有詞表時相同(mention);同意詞後面先接受詞(「發版到 npm 謝謝」)也是 mention。
   //    刻意保守的邊界:「發版 謝謝。另外那個也看一下」這種禮貌詞後面另起一句的也照原文判 mention(hook 會出聲)。
-  //    沒有禮貌詞、標點直接接字的(「發版，但先不要」= consent)是 RC-LANG-FP 既有的標點邊界,這次不動。
+  //    沒有禮貌詞、標點直接接字的,走到這一步是 consent;其中「發版，但先不要」這種單獨收回的,由第 9 點(classifyConsentPrompt)改判 withdraw。
   //    **頓號「、」不算句尾(2026-12-18,包 consentlist)**:2026-12-18 02:42 協調者的排程提示「需要擁有者決定的事(BL-507 A/B、發版、
   //    BL-634 的 4 張視覺基準圖)只記進…清單」判成 consent、hook 記成待綁定同意(來源核對已另外擋下非 user 打的那一則);user 自己打同一種列舉
   //    (「需要我決定的事(BL-507 A/B、發版、4 張視覺基準圖)先列成清單」)也判 consent。根因:directiveEndings 的標點類含「、」,
