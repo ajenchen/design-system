@@ -20044,8 +20044,8 @@
         "block": "sustainable",
         "component": "sus-checks"
       },
-      "title": "只剩:檢查總量的兩個發現鍵(scripts 下 .mjs 支數、CI job 數)等 0.1.0-beta.168 發布、比較基準換成這一版後消失再關 —— 0.1.0-beta.167 之後新增的都已逐支判完(0 併、0 退場)",
-      "suggestion": "照 knowledge-prune SKILL.md:26 與 D1「檢查版」:列出 v0.1.0-beta.161 之後新增的 .mjs 與 ci.yml job(git diff --name-status v0.1.0-beta.161 HEAD -- scripts .github/workflows/ci.yml),逐支判併入既有的、退場或留著(寫理由);判退場照 rule-placement.md 的退場程序。evidence 的兩個鍵帶讀數,每次讀數變了要換成 release:status 印的新鍵",
+      "title": "檢查的總量比上一個發布點多時逐支判:0.1.0-beta.169 新增的都已判完(0 併、0 退場),等這一版發布、比較基準換掉再關",
+      "suggestion": "照 knowledge-prune SKILL.md:26 與 D1「檢查版」:列出上一個發布點(這一版是 v0.1.0-beta.168)之後新增的 .mjs 與 ci.yml job(git diff --name-status v0.1.0-beta.168 HEAD -- scripts .github/workflows/ci.yml),逐支判併入既有的、退場或留著(寫理由);判退場照 rule-placement.md 的退場程序。evidence 的兩個鍵帶讀數,每次讀數變了要換成 release:status 印的新鍵",
       "evidence": [
         "defense-health/check-total/scripts-mjs/866",
         "defense-health/check-total/ci-jobs/45",
@@ -20071,7 +20071,13 @@
         "defense-health/check-total/scripts-mjs/929",
         "2026-12-22 規格核對(規格核對代理,沒參與實作;讀 pkg/b168 f650da80):支數已從 929 變成 913(929 那一筆之後新增 11、刪 27);CI job 47 → 48,原本沒有點名。新增的 11 支:檢查 1(bulk-action-bar-overflow-invariant)、對照測試 2、共用模組 8(ag-grid-demo、document-text-hits、ds-source-rows、git-nul-paths、permission-bits、real-marker、source-comments、story-import-reach),每支都有呼叫端;新 job build-reference-artifact 讓像素基準六片共用同一份參考建置,不是新檢查。可併 0、退場 0。下兩條是新鍵,之後數字再變要跟著換。",
         "defense-health/check-total/scripts-mjs/913",
-        "defense-health/check-total/ci-jobs/48"
+        "defense-health/check-total/ci-jobs/48",
+        "2026-12-30 逐支判(9dc90cc61 對 v0.1.0-beta.168):.mjs 797 → 810,新增 13、刪 0;CI job 48 → 49;規則段數 2671 → 2674。可併 0、退場 0。",
+        "新增的 13 支:① 沿用前一輪(BL-1506)7 支 —— ci-round-reuse(只判定)、ci-round-reuse-github(只讀 GitHub)、ci-round-companion(取消舊輪)、ci-round-compare(合併前在本機重算)、unsaid-reasons(判定理由有沒有漏測),加兩支測試(判定表一支、整條路一支)。判定只有一份,其餘是不同時機的入口,併起來會讓只讀的跟會取消別輪的混在一支。② 開發工具的公告(BL-1514)3 支 —— tool-advisories(判法)、introduced-tool-advisories(這次改動新帶進來的一律擋)與測試;發版前那一步與 PR 用同一份判法。③ inline-edit-link-invariant(BL-1499):就地編輯裡的連結;表格的連結格由 data-table-link-cell-invariant 量,是另一個元件,兩支不能互相代替。④ product-red-lines:同一步裡有真的紅就不准當成沒量到重跑,四處共用一份。⑤ settled-github-reads:已定案的 GitHub 讀回不重讀。每一支都有呼叫端",
+        "多的 CI job 是 verify-browser-nested-dismiss-parts:從原本的 b 格拆出來,量的列與判準沒變,總格數 26 → 13,不是新檢查。多的 3 段規則:截圖檢查技能「改到的畫面:照問法親手操作」、日期格「標記點」、連結欄「就地編輯裡的連結」,後兩段是使用者定的新畫面,都沒有第二份",
+        "defense-health/check-total/scripts-mjs/810",
+        "defense-health/check-total/ci-jobs/49",
+        "defense-health/check-total/rule-sections/2674"
       ],
       "verifiedAt": "2f991b841",
       "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 畫面沒有錯,是檢查總量的兩個讀數還掛著;② CI 沒有因此紅,發布狀態只列出不擋;③ 他沒有單獨說過這一件\n先前(下文的「這一版」指 0.1.0-beta.168):排 0.1.0-beta.168。依 BL-804 source[7]，與其餘已併入的治理工作同版處理。"
@@ -74141,7 +74147,7 @@
       "title": "workspace 最上面那一列與模擬系統的通知維持現在的樣子,不改;對話框的遮罩照樣蓋住它",
       "rootCause": "workspace-simulated-system-chrome-inside-page",
       "status": "dropped",
-      "suggestion": "不做。產品庫那一項同樣結成不做,沒有要還原的東西",
+      "suggestion": "不做。產品庫沒有登過待辦,試作只在分支上、沒有進主線,不會合併,所以沒有要還原的東西",
       "source": [
         {
           "date": "2026-12-30",
