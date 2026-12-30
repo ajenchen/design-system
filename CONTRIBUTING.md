@@ -28,7 +28,7 @@ Release 的 machine SSOT 是 `infra/governance/release-workflow.json`:`pr-checks
 ## TypeScript 版本
 
 - 這個 repo 用 6.0.x 建置、型別檢查與跑 eslint。範圍寫 `~6.0.3`:typescript-eslint 支援到 `<6.1.0`(<https://typescript-eslint.io/users/dependency-versions>)。
-- 使用端不必跟著升:發布的型別檔與 5.9 建出來的逐檔相同,產品範本仍寫 `^5.7.0`;設計系統套件自己帶一份 6.0.3 給升版指令用。
+- 新產品範本寫 `~6.0.3`,裝出來只有一份。既有產品不必跟著升:升版指令不改產品自己的 TypeScript 宣告,發布的型別檔與 5.9 建出來的逐檔相同;設計系統套件自己帶一份 6.0.3 給升版指令用。
 - 還不換 7:7.0 起沒有舊的程式介面(<https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/>),eslint、升版指令與用到編譯器的檢查都要它。什麼時候再看寫在待辦。
 
 ## Quality gates(merge blocker)
