@@ -9029,7 +9029,9 @@ async function runChecks(page, only, claim = () => true) {
   /** 出名片 → `then`(收起它)→ 1 秒後(被驗的時間窗:打開要等 0.7 秒)還關著嗎;再移開、滑過,要打得開 */
   const reopens = async (then, start) => {
     await scene('hoverCardRows'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開')
-    await page.mouse.move(2, 700); await (start ?? (() => page.hover(WHO)))(); await waitSel(SHOWN, '名片沒開')
+    await page.mouse.move(2, 700)
+    // 自己帶 start 的在它裡面等到名片出現就往下,不再等靜止:那一等約 0.27 秒,會吃掉要按 Esc 的時間窗(見 twice)
+    if (start) await start(); else { await page.hover(WHO); await waitSel(SHOWN, '名片沒開') }
     await then()
     needs(!(await cardOpen()), '名片沒有收起', { dialog: !!(await page.$(`${DIALOG}[data-state="open"]`)) })
     await page.waitForTimeout(1000) // 固定等待:被驗的時間窗
@@ -9038,11 +9040,19 @@ async function runChecks(page, only, claim = () => true) {
     return { again, later: await page.waitForSelector(SHOWN, { timeout: 3000 }).then(() => true, () => false) }
   }
   const esc = () => d.press('Escape')
+  let hoveredAt = 0
   const closed = {
     card: await reopens(async () => { await page.hover('[data-card-act]'); await esc() }),
     back: await reopens(async () => { await page.hover('[data-card-act]'); await page.hover(WHO); await esc() }),
-    // 兩次計時疊在一起:Tab 到人名,過一會又滑過去;第一次到了、第二次還沒到就按 Esc
-    twice: await reopens(async () => { await page.keyboard.press('Escape') }, async () => { await d.focus('[data-role-of="王小明"]'); await page.keyboard.press('Tab'); await page.waitForTimeout(400); await page.hover(WHO); await page.waitForSelector(SHOWN, { timeout: 3000 }).catch(() => {}) }), // 固定等待:Tab 到人名排的那次打開還沒到(0.7 秒),滑鼠再進來
+    // 兩次計時疊在一起:Tab 到人名,過一會又滑過去;第一次到了、第二次還沒到就按 Esc。按晚了(第二次也到了)就量不到收起之前排的那一次 → 儀器失效,不算綠
+    twice: await reopens(async () => {
+      await page.keyboard.press('Escape')
+      const late = performance.now() - hoveredAt
+      needs(late < 600, 'Esc 按得太晚,第二次計時(0.7 秒)可能已經到了', { late: Math.round(late) })
+    }, async () => {
+      await d.focus('[data-role-of="王小明"]'); await page.keyboard.press('Tab'); await page.waitForTimeout(400); hoveredAt = performance.now(); await page.hover(WHO) // 固定等待:兩次計時錯開
+      await page.waitForSelector(SHOWN, { timeout: 3000 }).catch(() => needs(false, 'Tab 到人名沒開名片'))
+    }),
     fading: await reopens(async () => { const at = await page.locator('[data-card-act]').boundingBox(); await page.mouse.move(2, 700); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出')); await page.mouse.move(at.x + 4, at.y + 4); needs(await page.evaluate(() => !!document.querySelector('[data-person-card][data-state="closed"]')), '滑進去時名片已經收完') }),
   }
   check('E-hovercard-stays-closed', 'contract', '滑進名片後、又滑回人名後、Tab 到人名又滑過時按 Esc,以及名片淡出中滑進去 → 名片都不自己再打開(修前 0.7 秒後又打開);移開再滑過 → 照樣打開',
