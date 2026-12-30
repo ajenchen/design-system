@@ -82,7 +82,7 @@ export const SYSTEM_BROWSER_ARGS = Object.freeze(SANDBOX_ARGS.filter((arg) => ar
 
 /**
  * launchBrowser 帶哪一組參數:GitHub 的 Windows / macOS runner 是完整機器、沒有外層沙箱,不帶 `--single-process`
- *(a11y-and-size.yml 的 platform-chrome;它在那兩個平台帶了會不會壞沒有量過)。Linux 與本機照舊。
+ *(它在那兩個平台帶了會不會壞沒有量過;目前沒有任何雲端工作跑在這兩個平台)。Linux 與本機照舊。
  */
 export const launchArgsFor = (platform = process.platform, env = process.env) => (env.GITHUB_ACTIONS === 'true' && platform !== 'linux' ? SYSTEM_BROWSER_ARGS : SANDBOX_ARGS)
 

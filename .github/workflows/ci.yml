@@ -348,6 +348,7 @@ jobs:
           node scripts/gates/browser/overlay-height-ssot-invariant.mjs
           # 浮層擺放只有一份(BL-352,elevation.spec.md「擺放」):side / align / sideOffset / collisionPadding 只從 overlay-geometry.ts 來。
           node scripts/gates/browser/overlay-placement-ssot-invariant.mjs --selftest
+          # 只驗判定邏輯;量 Safari 本身沒有排進每天的雲端檢查(要在 Mac 上手動跑)
           node scripts/gates/browser/safari-row-shell-invariant.mjs --selftest
           node scripts/gates/browser/overlay-placement-ssot-invariant.mjs
           # 對外彙總檔 styles/tokens.css 必須等於產生器的輸出(錨:2026-11-11 盤點抓到被手加兩行、零訊號)。

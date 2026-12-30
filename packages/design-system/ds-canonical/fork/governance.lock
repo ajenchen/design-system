@@ -1215,7 +1215,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/5af0a46760af338d51fd0f7950675f8e97f7d2f09386b8818fcd7a58e6654e75.blob",
-      "sha256": "6a75fe0627b3ba1d524275882794dc52046d0b23c3cae203d9fc648cd7cb7c1d",
+      "sha256": "2fb62697514aa58207d791427cfedd34f90db5ab88ba5e8bfa4fa892582f7955",
       "source": "scripts/lib/launch-browser.mjs",
       "classification": null,
       "destination": "scripts/lib/launch-browser.mjs"

@@ -16,6 +16,8 @@
  *   缺前置(exit 2): 不是 Mac(iOS / macOS 兩個目標都要 Mac)→ SKIPPED-ENV;Mac 上沒有 Storybook 建置 / 起不了 Safari → INSTRUMENT-FAIL。
  *   儀器失效(exit 2): 頁面沒回報、沒有列 / 骨架 / 底、同一頁拍兩次不一樣、對照組看不出差異。一律紅,不當成過。
  *
+ * 在哪裡跑:PR 上只跑 `--selftest`(Linux)。量 Safari **沒有排進每天的雲端檢查**,要在 Mac 上手動跑下面兩個目標。
+ *
  * --target=ios        iPhone 模擬器的 Safari(自己挑最新一版 iOS 的 iPhone 開機;環境變數 UDID 可指定已開好的那一台;截圖 = 螢幕合成結果)
  * --target=macos      macOS 桌面 Safari(safaridriver;呼叫端先 `sudo safaridriver --enable`)
  * --target=webkitgtk  Linux 上驗這支腳本本身用(WebKitWebDriver + xvfb-run);不是 Safari,不拿來下產品判定
@@ -414,7 +416,7 @@ if (process.argv.includes('--selftest')) process.exit((await selftest()) ? 0 : 1
 
 // Safari 只有 Mac 有:夜間與 PR 的 Linux 機器跑到這支時照「環境起不來」講,不說成儀器失效(2026-12-30,CI 163509171387)
 if (TARGET !== 'webkitgtk' && process.platform !== 'darwin') {
-  console.error(`⚠️  ${SKIPPED_ENV_MARKER}:--target=${TARGET} 要 Mac 上的 Safari,這台是 ${process.platform}(沒有驗到東西;Mac 那一格在 .github/workflows/a11y-and-size.yml)`)
+  console.error(`⚠️  ${SKIPPED_ENV_MARKER}:--target=${TARGET} 要 Mac 上的 Safari,這台是 ${process.platform}(沒有驗到東西;量 Safari 沒有排進每天的雲端檢查,要在 Mac 上手動跑)`)
   process.exit(2)
 }
 
