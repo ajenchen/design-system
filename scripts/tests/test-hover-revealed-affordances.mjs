@@ -163,13 +163,29 @@ const REGISTRY = [
   {
     // 表格連結格的「編輯連結」:2026-10-13 鉛筆改成行內小按鈕(待辦總帳 Q3b);2026-10-21(r1b DT-06)起不再自抄 gating 字串;
     // 2026-10-28 user「Q4用乙'」起鉛筆 = Button text xs,由 LinkInput 在自己外殼裡的 ItemSuffix 畫(viewEditAction),
-    // 出現時機由宿主給群組名(revealGroup)。class 契約由上面 item-anatomy 那一筆驗;這兩筆驗「真的消費 ItemSuffix hoverReveal、
+    // 出現時機由宿主給群組名(revealGroup)。class 契約由上面 item-anatomy 那一筆驗;這一筆與下面 DataTable 那一筆驗「真的消費 ItemSuffix hoverReveal、
     // 宿主真的給了 cell 群組、而且兩個檔都沒有又抄回一份」。
     label: 'LinkInput 檢視態編輯入口(消費 ItemSuffix hoverReveal,群組由宿主給)',
     file: 'packages/design-system/src/components/LinkInput/link-input.tsx',
-    anchor: '[LINK_INPUT_EDIT_ENTRY_ATTR]: \'\'',
+    anchor: '{viewEditAction && (',
     scope: 'cell',
     consumes: [/hoverReveal=\{[^}]+\}/, /hoverGroup=\{[^}]+\}/],
+  },
+  {
+    // 就地編輯的網址(0.1.0-beta.169,BL-1499):鉛筆一律滑過 / 鍵盤停留才出現,群組固定是 InlineEdit 的外殼,所以寫成固定值。
+    // 真的會出現由 scripts/gates/browser/inline-edit-link-invariant.mjs L2(滑過、鍵盤停在連結上)與 L4(停在編輯鈕上)在瀏覽器量。
+    label: 'LinkInput 就地編輯的鉛筆(消費 ItemSuffix hoverReveal,群組 cell)',
+    file: 'packages/design-system/src/components/LinkInput/link-input.tsx',
+    anchor: 'if (inlineEditEntry &&',
+    scope: 'cell',
+    consumes: [/<ItemSuffix [^>]*\bhoverReveal hoverGroup="cell"/],
+  },
+  {
+    label: 'InlineEdit 可編輯的外殼(給就地編輯的鉛筆 group/cell)',
+    file: 'packages/design-system/src/components/InlineEdit/inline-edit.tsx',
+    anchor: "editable && 'group/cell",
+    scope: 'cell',
+    consumes: [/editable && 'group\/cell /],
   },
   {
     label: 'DataTable url cell 編輯連結(給 LinkInput revealGroup: cell)',
