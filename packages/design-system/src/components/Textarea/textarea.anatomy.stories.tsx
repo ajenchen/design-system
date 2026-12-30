@@ -38,6 +38,7 @@ export const Overview: Story = {
                 ['showCount', 'boolean', 'false', '在說明列右側顯示字數'],
                 ['allowOverLimit', 'boolean', 'false', '允許超過上限，離開欄位時顯示超出字數'],
                 ['placeholder', 'string', '—', '可以編輯時的提示字。檢視、唯讀和停用時不顯示，沒有值就顯示「-」'],
+                ['showPlaceholderWhenDisabled', 'boolean', 'false', '停用又沒有值時顯示自己寫的 placeholder，不顯示「-」。提示字要說明為什麼還不能填，並在程式碼寫下理由'],
                 ['error', 'boolean', 'false', '錯誤邊框與 aria-invalid'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>

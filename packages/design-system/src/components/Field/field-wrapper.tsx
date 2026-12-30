@@ -39,7 +39,7 @@ installReadonlyPointerFocusGuard()
  * **滑鼠點不變,鍵盤進來才畫**(2026-11-11 user,逐字:「確認 polaris真的就是這樣的話那就照你建議」;Shopify Polaris 現行
  * `s-text-field` 唯讀滑鼠點 0 變化、Tab 才出藍環,它自己有唯讀專屬的 `.input-wrapper.read-only:has(input:focus, textarea:focus)
  * { box-shadow: none; }` —— https://shopify.dev/docs/api/app-home/latest/web-components/forms/text-field 官方範例「Store URL」實機讀
- * 「shadow root」樣式)。唯讀的靜止外框是一條 `--field-border-width`(1px)透明邊框(盒子在、只是看不見),轉主色不會有位移。
+ * 「shadow-root」樣式)。唯讀的靜止外框是一條 `--field-border-width`(1px)透明邊框(盒子在、只是看不見),轉主色不會有位移。
  * 判斷「這次焦點是不是滑鼠給的」= 瀏覽器 `:focus-visible` + `lib/pointer-focus-guard.ts` 的 `data-pointer-focus`(唯讀文字框滑鼠點
  * 瀏覽器也判成立,只有那一個差異由 guard 補);規則 owner = `ds-canonical/references/focus-canonical.md` 規則二「唯讀的 Field 控件」列。
  * 歷程:2026-09-07 的 `ring-*` idiom 隨 R1/R2 退役,0cad81e8 刪掉時沒補替代品 → readonly 一度**零指示**(WCAG 2.4.7);
@@ -144,7 +144,7 @@ export const nakedCellViewBorderY = 'border-y-[length:var(--field-border-width)]
 // base 空字串 = 不寫 transition-colors:hover 外框一律瞬間(tokens/motion/motion.spec.md「hover 回饋不做過渡」;
 // 2026-09-26 由底色延伸到外框,待辦總帳 L9 / N4(3))。外框規則來自 fieldDefaultChromeCompounds,單行 wrapper(下方
 // fieldWrapperStyles)、多行 Textarea、本常數三宿主共用同一份,三處必須一起不寫過渡。
-export const fieldChromeVariants = cva('', {
+export const fieldChromeVariants = /* @__PURE__ */ cva('', {
   variants: {
     mode: { edit: '', view: '', readonly: '', disabled: '' },
     variant: { default: '', naked: '' },
@@ -333,6 +333,7 @@ export function fieldWidthVariant(width: FieldWidth | null | undefined): SizingM
 /**
  * 數字寬的行內樣式;與元件自己 / consumer 的 `style` 合併 —— 後者放後面,明寫的 style 照舊勝出。不是數字 → 原樣回傳 `style`
  *(沒有 style 就是 undefined,DOM 不多一個空的 style 屬性)。
+ * 不寫最窄寬:最窄就是左右內距與框。一排裡誰不能再窄,由使用端寫 `min-w-*`(field-controls.spec.md「寬度軸」)。
  */
 export function fieldWidthStyle(width: FieldWidth | null | undefined, style?: CSSProperties): CSSProperties | undefined {
   if (typeof width !== 'number') return style
@@ -640,6 +641,19 @@ export function readonlyFieldAria(
  */
 export function ReadonlyFormValue({ mode, disabled, name, form, value }: { mode: string | undefined; disabled: boolean; name?: string; form?: string; value: string }) {
   return mode === 'readonly' && !disabled && name ? <input type="hidden" name={name} form={form} value={value} /> : null
+}
+
+/**
+ * @internal 勾選框、開關、單選組在 Field 裡唯讀時的灰框(2026-06-12 起,AI 推導):消費 fieldWrapperStyles 同一份 cva = 與 Input 唯讀同源。
+ * `rest` = 使用端給的 DOM 屬性,可以蓋掉 aria-describedby;`own` 蓋不掉。`data-field-mode` 是 Field 家族控件宿主標記(同 Input / Select 等 wrapper):
+ * 唯讀焦點只認鍵盤的判斷靠它認出「這是唯讀欄位」(lib/pointer-focus-guard.ts isInReadonlyField)。
+ */
+export function readonlyFieldFrame({ describedBy, rest, size, className, children, ...own }: Omit<React.ComponentPropsWithRef<'div'>, 'size'> & { describedBy: string | undefined; rest: object; size: 'sm' | 'md' | 'lg' }) {
+  return (
+    <div aria-describedby={describedBy} {...rest} {...own} data-readonly="true" data-field-mode="readonly" tabIndex={0} className={cn(fieldWrapperStyles({ size, mode: 'readonly', variant: 'default' }), className)}>
+      {children}
+    </div>
+  )
 }
 
 // ── Empty Value Display ─────────────────────────────────────────────────────

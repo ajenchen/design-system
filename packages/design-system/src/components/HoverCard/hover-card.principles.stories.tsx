@@ -8,12 +8,12 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ExternalLink } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from './hover-card'
-import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Button } from '@/design-system/components/Button/button'
 import { FieldLabel } from '@/design-system/components/Field/field'
+import { PersonDisplay } from '@/design-system/components/PeoplePicker/person-display'
 import { ItemContent } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { SAMPLE_PEOPLE, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
+import { SAMPLE_PEOPLE, samplePersonCard, samplePersonData } from '@/design-system/stories-helpers/scene/person-card'
 import { demoNavigate } from '@/design-system/stories-helpers/scene/demo-actions'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -104,16 +104,11 @@ export const UsageGuidance: Story = {
           title="看提示、預覽內容，還是操作面板？"
           note="Tooltip 只放一句話。HoverCard 可讓滑鼠移進卡片操作。若鍵盤也必須能進入浮層，改用 Popover。"
         >
-          {/* 兩組「範例在上、說明在下」並排:靠下對齊,兩則說明才在同一條線上(範例高度不同:頭像 32px、欄位標籤一行字)。
+          {/* 兩組「範例在上、說明在下」並排:靠下對齊,兩則說明才在同一條線上(範例高度不同:頭像加名字、欄位標籤一行字)。
               2026-10-20 前 items-center → 說明差 9.5px(獨立驗證 OV-13;說明在上的並排則靠上對齊,見 overlay-story-contract-invariant.mjs 的 R3) */}
           <div className="flex items-end gap-[var(--layout-space-loose)]">
             <ExampleGroup align="start">
-              <Avatar
-                src={SAMPLE_PEOPLE.ada.avatarSrc}
-                alt={SAMPLE_PEOPLE.ada.name}
-                size={32}
-                hoverCard={samplePersonCard(SAMPLE_PEOPLE.ada)}
-              />
+              <PersonDisplay value={samplePersonData(SAMPLE_PEOPLE.ada)} />
               <ExampleCaption>HoverCard(可點按鈕)</ExampleCaption>
             </ExampleGroup>
             <ExampleGroup align="start">

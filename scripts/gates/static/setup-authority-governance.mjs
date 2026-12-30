@@ -14,6 +14,7 @@ import {
   GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS,
   GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION,
   GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION,
+  CONSUMER_RELEASE_VULNERABILITY_POLICY,
   GOVERNANCE_VULNERABILITY_POLICIES,
   runClosedBootstrapStep,
   runVerifiedGovernanceDependencyBootstrap,
@@ -29,7 +30,6 @@ import {
 
 export const AUTHORITY_SETUP_COMMAND = 'node scripts/gates/static/setup-authority-governance.mjs'
 export const AUTHORITY_DEPENDENCY_SETUP_COMMAND = 'node scripts/gates/static/setup-authority-governance.mjs --dependencies-only'
-export const AUTHORITY_RUNTIME_VERIFY_COMMAND = 'node scripts/gates/static/setup-authority-governance.mjs --verify-runtime'
 export const AUTHORITY_MINIMUM_NODE_VERSION = GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION
 // DS 自己這棵樹鎖的 npm(BL-582 起 11.21.3)。`--root=<參考樹>` 裝的是舊 commit,那棵樹鎖的是它當時的 npm(0.1.0-beta.166 以前 = 11.19.0),
 // 只要求是認證清單之一、且 packageManager / 鎖檔根 / npm 本體三處一致 —— 與修補層歷史釘版只給參考樹的道理相同。
@@ -176,6 +176,22 @@ export async function runAuthorityAllHarnessStep({ root: requestedRoot = ROOT, e
   return runStep(process.execPath, ['infra/governance/bin/run-harnesses.mjs'], { root, env: environment, runner, timeoutMs })
 }
 
+// 逐則查核過的治理用 npm 與兩個修補層釘版。0.1.0-beta.168 起設計系統自己的安裝不給旗標時,只有釘版與這裡逐字相同,才用已發布版使用端那套判法
+//(沒認列的新一則、只在 npm 樹裡、不是 critical → 只提醒;範圍與 user 同意:lib/governance-dependency-bootstrap.mjs CONSUMER_RELEASE_VULNERABILITY_POLICY
+// 上方)。釘版不同 = 這次改動換了 npm,報告裡的通報可能是它新帶進來的 → 回到 enforce 逐則擋。
+// 換版時:先換 package.json、照 enforce 跑到全部逐則認列,**再**改這裡;同一次改兩邊等於跳過查核。
+export const ADVISORY_REVIEWED_RUNTIME_PINS = Object.freeze({
+  npm: '11.21.3',
+  'npm-runtime-brace-expansion-patch': 'npm:brace-expansion@5.0.12',
+  'npm-runtime-tar-patch': 'npm:tar@7.5.24',
+})
+
+/** 純函式:不給 --vulnerability-policy 時用哪個政策(manifest = 被安裝那棵樹的 package.json)。 */
+export function defaultAuthorityVulnerabilityPolicy(manifest) {
+  const reviewed = Object.entries(ADVISORY_REVIEWED_RUNTIME_PINS).every(([name, pin]) => manifest?.devDependencies?.[name] === pin)
+  return reviewed ? CONSUMER_RELEASE_VULNERABILITY_POLICY : 'enforce'
+}
+
 export async function runAuthorityDependencySetup({
   root: requestedRoot = ROOT,
   platform = process.platform,
@@ -183,11 +199,12 @@ export async function runAuthorityDependencySetup({
   baseEnvironment = process.env,
   runner = spawnSync,
   runtimeFactory,
-  vulnerabilityPolicy = 'enforce',
+  vulnerabilityPolicy: requestedVulnerabilityPolicy,
   programRoot: requestedProgramRoot = ROOT,
 } = {}) {
   const root = realpathSync(resolve(requestedRoot))
   const programRoot = realpathSync(resolve(requestedProgramRoot))
+  const vulnerabilityPolicy = requestedVulnerabilityPolicy ?? defaultAuthorityVulnerabilityPolicy(JSON.parse(regularBytes(root, 'package.json').toString('utf8')))
   const callerWorktree = captureGitVisibleWorktree(root)
   // 裝自己這棵樹:輸入與程式同處,整份清單交給 bootstrap(與修前逐位元相同)。
   // 裝別棵樹(--root):bootstrap 只守那棵樹的安裝輸入,程式檔在它真正所在的 programRoot 守。
@@ -200,6 +217,7 @@ export async function runAuthorityDependencySetup({
     baseEnvironment,
     runner,
     vulnerabilityPolicy,
+    advisoryNoticeAudience: 'authority',
     ...(runtimeFactory ? { runtimeFactory } : {}),
     authorityPaths: foreignTree ? DEPENDENCY_INSTALL_INPUT_PATHS : DEPENDENCY_AUTHORITY_PATHS,
     expectedNpmrcLines: GOVERNANCE_CLOSED_PROJECT_NPM_CONFIG_LINES,
@@ -307,8 +325,10 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
       : parsed.mode === 'verify-runtime'
         ? verifyAuthorityRuntime()
         : await runAuthorityGovernanceSetup()
+    const auditStatus = result.vulnerabilityAudit?.status ?? 'no audit receipt'
+    const reportPolicy = (parsed.vulnerabilityPolicy && parsed.vulnerabilityPolicy !== 'enforce') || auditStatus === 'passed-with-untriaged-runtime-advisories'
     const label = parsed.mode === 'dependencies-only'
-      ? `dependency setup${parsed.vulnerabilityPolicy && parsed.vulnerabilityPolicy !== 'enforce' ? `(vulnerability policy:${parsed.vulnerabilityPolicy};${result.vulnerabilityAudit?.status ?? 'no audit receipt'})` : ''}`
+      ? `dependency setup${reportPolicy ? `(vulnerability policy:${parsed.vulnerabilityPolicy ?? 'default'};${auditStatus})` : ''}`
       : parsed.mode === 'verify-runtime'
         ? 'runtime'
         : 'governance setup'

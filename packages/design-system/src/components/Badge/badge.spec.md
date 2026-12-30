@@ -91,7 +91,7 @@ Badge 是通知計數指示器，用於未讀數量、待辦計數、狀態紅�
 | Active toggle 的套用數（Filter [3]、Bold pressed 的套用數） | `high`（或 `medium`） | 補充「目前套用了幾個」,不是急迫 |
 | 新功能提示(dot) | `high` | 重要但可以延後 |
 | 通知中心 bell icon 的數字 | `high` 或 `critical` | 看裡面的通知,全是急迫才 critical |
-| 名字叫 Inbox / 收件匣的未讀數 | 看裡面裝什麼 | 信件、聊天訊息 → 照上面「未讀訊息」那一列;等你處理的項目、通知(提及、指派)→ `high`,同通知中心那一列。例:側欄展示「混合內容」的 Inbox 是待處理議題 → `high`【AI 推導】 |
+| 名字叫 Inbox / 收件匣的未讀數 | 看裡面裝什麼 | 信件、聊天訊息 → 照上面「未讀訊息」那一列;等你處理的項目、通知(提及、指派)→ `high`,同通知中心那一列。例:側欄展示「完整佈局」的收件匣 是待處理議題 → `high`【AI 推導】 |
 
 ### 色彩硬規則（不可違反）
 
@@ -138,7 +138,9 @@ Badge 是通知計數指示器，用於未讀數量、待辦計數、狀態紅�
 
 ## 字體例外：`text-[10px]`（documented micro-indicator 例外）
 
-數字用 `text-[10px]` 加 `leading-none`,不用 `text-footnote`:它的行高是 1.3、語意是法律文字與來源標注,而數字要在 16×16 的圓裡置中。這個例外只給 Badge 與 OverflowIndicator:
+數字用 `text-[10px]`,不用 `text-footnote`:它的語意是法律文字與來源標注。這個例外只給 Badge 與 OverflowIndicator:
+
+- **行高跟著外層,不另寫 `leading-*`**:寫在字級前面,會不會被 `tailwind-merge` 刪掉要看裝到哪一版;寫在字級後面,就跟外層不一致,數字上下偏半個像素。
 
 - **為什麼不用 12px(caption)**:16×16 的圓裡 12px 的字沒有留白。
 - **為什麼不加新字級 token**:全系統只有這兩處用,為它們開一個 token 太多。

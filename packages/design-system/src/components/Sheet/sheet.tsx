@@ -6,13 +6,19 @@ import { X as XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
+import { outsideWhileOpen } from "@/design-system/lib/outside-while-open"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
-import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
+import { ModalDescription, ModalOverlay } from "@/design-system/lib/modal-parts"
+import { withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
-import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
-import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
+import { keepsFocusOnPress, leaveBeforeRemoval, useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
+import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
+import { createOverlayPortal, useOpening } from "@/design-system/lib/overlay-portal"
+import type { Opening } from "@/design-system/lib/overlay-order"
+import { useOpenState } from "@/design-system/lib/overlay-open-state"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
-import { DescriptionPresenceContext, useDescriptionPresence, useRegisterDescription } from "@/design-system/lib/overlay-description"
+import { focusWithoutTooltip } from "@/design-system/components/Tooltip/tooltip"
+import { DescriptionPresenceContext, useDescriptionPresence } from "@/design-system/lib/overlay-description"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import {
   SurfaceHeader,
@@ -49,43 +55,26 @@ import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field
  */
 
 // Content 要知道自己是不是 modal(關閉後還焦點:modal 按遮罩收起也還、非 modal 點外面不搶;lib/overlay-focus-return.ts)。
-// Radix 沒有把 modal 暴露給 Content,由 Root 經 context 交下去(同 Dialog 的 DialogModalContext)。
-const SheetModalContext = React.createContext<boolean>(true)
-const Sheet = ({ modal, ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) => (
-  <SheetModalContext.Provider value={modal ?? true}>
-    <SheetPrimitive.Root modal={modal} {...props} />
-  </SheetModalContext.Provider>
-)
+// Radix 沒有把 modal 暴露給 Content,由 Root 經 context 交下去(同 Dialog 的 DialogRootContext)。
+const SheetRootContext = React.createContext<{ modal: boolean; opening?: Opening }>({ modal: true })
+// 開關由 DS 記(同 Dialog,lib/overlay-open-state.ts):收到一半又打開要算新的一次(lib/overlay-order.ts)
+const Sheet = ({ modal, open: openProp, defaultOpen, onOpenChange, ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) => {
+  const [open, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange), opening = useOpening(open)
+  return (
+    <SheetRootContext.Provider value={{ modal: modal ?? true, opening }}>
+      <SheetPrimitive.Root modal={modal} {...props} open={open} onOpenChange={setOpen} />
+    </SheetRootContext.Provider>
+  )
+}
 Sheet.displayName = 'Sheet'
 
 const SheetTrigger = SheetPrimitive.Trigger
 
 const SheetClose = SheetPrimitive.Close
 
-const SheetPortal = createOverlayPortal(SheetPrimitive.Portal)
+const SheetPortal = createOverlayPortal(SheetPrimitive.Portal, ignoreHeldPress, true)
 
-const SheetOverlay = React.forwardRef<
-  React.ElementRef<typeof SheetPrimitive.Overlay>,
-  React.ComponentPropsWithoutRef<typeof SheetPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <SheetPrimitive.Overlay
-    // 遮罩擋外部指標,畫在遮罩上面的(Toast、使用端疊在遮罩上的元素)照常可點,同 DialogOverlay(lib/overlay-modal-mask.ts;2026-12-16 BL-481)
-    {...modalMaskProps}
-    // 遮罩與面板同一組 何時播 / 時長 / 曲線 / 收尾 / 減少動態 = surfaceMotion(與 DialogOverlay、FileViewer 遮罩同一份;
-    // dialog.spec.md「動畫」表 Overlay 列、motion.spec.md「進出場動畫 token」表 `--motion-duration-surface` 那列:「模態面板(Dialog/Sheet/FileViewer,面積大位移遠→慢一階)」)。
-    // 2026-10-07 前這裡自己寫 animate-in/out + motion-reduce:animate-none:時長吃 tw-animate 預設 150ms/ease(沒接 token),
-    // 減少動態守衛又輸給 data-[state=…] 的權重、從沒生效(待辦總帳 T7 / T8)。這裡只寫幾何。
-    className={cn(
-      "fixed inset-0 z-50 bg-overlay",
-      surfaceMotion,
-      "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0",
-      className
-    )}
-    {...props}
-    ref={ref}
-  />
-))
-SheetOverlay.displayName = SheetPrimitive.Overlay.displayName
+const SheetOverlay = ModalOverlay
 
 // ── sheetVariants ─────────────────────────────────────────────────────────
 // side="right" 給**消費者**。top/bottom/left 給 **DS 內部基建**用(如 AppShell 的 Menu 浮層
@@ -138,7 +127,7 @@ interface SheetContentProps
 }
 
 // AutoFocus canonical(對齊 Dialog)— 見 dialog.tsx handleOpenAutoFocus 註解
-/** @internal DS 預設 open-focus(首個 body 互動元素)。2026-10-01 起 SheetContent 會**組合** consumer 的 onOpenAutoFocus(consumer 先跑、
+/** @internal DS 預設 open-focus(在 body 裡找落點)。2026-10-01 起 SheetContent 會**組合** consumer 的 onOpenAutoFocus(consumer 先跑、
  *  沒擋預設才走這支),不再被 `{...props}` 整支蓋掉;自訂前置行為(記下開啟者等)後仍可 import 接力呼叫。
  *  比對只住 lib/focus-after-trigger.ts `firstOpenFocusTarget`(Dialog / Popover 同一支):排除停用(含 `aria-disabled="true"`:忙碌 / 握著焦點時被停用的
  *  Button 不轉原生 disabled)與不在 Tab 路上的(2026-12-04 前自寫選擇器,Select 的表單鏡像輸入框 aria-hidden + tabindex=-1 會被選中,b160 審查 N9)。 */
@@ -147,10 +136,10 @@ export const handleSheetOpenAutoFocus = (e: Event) => {
   const content = e.currentTarget as HTMLElement
   const firstBodyTarget = firstOpenFocusTarget(content, '[data-sheet-body]')
   const firstFooterButton = firstOpenFocusTarget(content, '[data-sheet-footer]', 'button')
-  ;(firstBodyTarget ?? firstFooterButton ?? content).focus({ preventScroll: true })
+  focusWithoutTooltip(firstBodyTarget ?? firstFooterButton ?? firstOpenFocusTarget(content, '[data-sheet-body]', 'info') ?? content, { preventScroll: true })
 }
 
-const SheetContent = React.forwardRef<
+const SheetContent = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
 >(({ side = "right", className, style, width, children, onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus, portalContainer, ...props }, ref) => {
@@ -159,7 +148,7 @@ const SheetContent = React.forwardRef<
     width != null && (side === "right" || side === "left") ? { width: `min(${width}px, 75%)`, maxWidth: "none" } : undefined
   // 關閉後焦點還給開啟者(2026-10-01 預設,待辦總帳 OE29;同 DialogContent):受控 `open`、沒有 SheetTrigger 開的側板,Radix 沒有東西可還。
   // 內容掛上時記下開啟者,關閉時找不到 Radix 觸發點就由全 DS 一支 lib/overlay-focus-return.ts 還;consumer 自己接了的(Sidebar 的 Menu 浮層)照舊先跑、擋了預設就不接。
-  const modal = React.useContext(SheetModalContext)
+  const { modal, opening } = React.useContext(SheetRootContext)
   const focusReturn = useTriggerlessFocusReturn(modal)
   // 沒有 SheetDescription 時不寫 aria-describedby —— Radix 預設指向一個不存在的 id(lib/overlay-description.ts;獨立驗證 OV-15)
   const descriptionPresence = useDescriptionPresence('aria-describedby' in props)
@@ -175,21 +164,26 @@ const SheetContent = React.forwardRef<
     focusReturn.onCloseAutoFocus(e)
   }
   // 還焦點的時機 = 關閉的那一刻,不等收起動畫;同時撤掉這次開啟加上的 aria-hidden、淡出中的內容 inert(同 DialogContent,
-  // lib/overlay-focus-return.ts useExitStartFocusReturn;待辦總帳 R1b-FN1b)。只接 Radix modal;radixDefault = Radix modal 的預設(還給 SheetTrigger)。
+  // lib/overlay-focus-return.ts useExitStartFocusReturn;待辦總帳 R1b-FN1b)。只接 Radix modal(不是 modal 的只在拿掉前一刻離開;減少動態時當場拿掉、還焦點,同 DialogContent);radixDefault = Radix modal 的預設(還給 SheetTrigger)。
   const exitFocus = useExitStartFocusReturn({
     onCloseAutoFocus: handleCloseAutoFocus,
     onOpenAutoFocus: handleOpenAutoFocus,
-    radixDefault: (e) => { radixTriggerOf(e.currentTarget instanceof Element ? e.currentTarget : null)?.focus() },
-    modal: true,
+    modal,
   })
+  // 非 modal 側板按在外面會收起;焦點這時還在側板裡 → 收起時照還給開啟者(同 PopoverContent;lib/overlay-focus-return.ts keepsFocusOnPress)
+  const toastInteraction = withToastInteraction(props.onInteractOutside)
+  const handleInteractOutside: typeof toastInteraction = (e) => {
+    toastInteraction(e)
+    if (!e.defaultPrevented) keepsFocusOnPress(contentRef.current, e.detail.originalEvent)
+  }
   // 先取出 ref 再用(同 PopoverContent 的 attachExitFocus;理由見 DialogContent 同一段)
   const attachExitFocus = exitFocus.ref
   const composedRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
     contentRef.current = node
-    if (modal) attachExitFocus(node)
+    attachExitFocus(node, !modal && leaveBeforeRemoval)
   }, [modal, attachExitFocus]), ref)
   return (
-    <SheetPortal container={portalContainer ?? undefined}>
+    <SheetPortal container={portalContainer} blocks={modal} opening={opening}>
       <SheetOverlay />
       <SheetPrimitive.Content
         ref={composedRef}
@@ -200,9 +194,10 @@ const SheetContent = React.forwardRef<
         style={widthStyle ? { ...widthStyle, ...style } : style}
         {...descriptionPresence.descriptionPresenceProps}
         {...props}
+        onFocusCapture={focusReturn.recordOnFocusEntry(props.onFocusCapture)}
         // modal:按在畫在遮罩上面的東西不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。非 modal 側板沒有遮罩,照 Radix;
         // 只有通知(Toast)例外:點它、焦點進去都不關(lib/toast-focus.ts,同 DialogContent)
-        {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : { onInteractOutside: withToastInteraction(props.onInteractOutside) })}
+        {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : { onInteractOutside: handleInteractOutside })}
         // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層且在這一層裡面 → 留給控件;其餘照舊關閉
         {...withOverlayEscape(onEscapeKeyDown, () => contentRef.current)}
       >
@@ -213,7 +208,7 @@ const SheetContent = React.forwardRef<
       </SheetPrimitive.Content>
     </SheetPortal>
   )
-})
+}))
 SheetContent.displayName = SheetPrimitive.Content.displayName
 
 // ── SheetHeader:SurfaceHeader + Close X(對齊 DialogHeader canonical)──────────
@@ -247,7 +242,7 @@ SheetHeader.displayName = "SheetHeader"
 // 捲軸必用 ScrollArea(跨 OS 一致、不吃寬度)— 不自寫 overflow-y-auto。
 // padding 搬進 viewport inner div:左右 px-loose;上下由容器自己給(data-layout-body="fill":側板擋住頁面 = 規則 4 第 1 列,
 // 底依最後一個東西的邊緣 element 48 / bounded loose / unbounded 0;實作 tokens/layoutSpace/layoutSpace.css,同 DialogBody)。
-// data-sheet-body:讓 SheetContent onOpenAutoFocus 找得到 body 第一個互動元素
+// data-sheet-body:讓 SheetContent onOpenAutoFocus 在 body 裡找落點
 //
 // ── List-as-region 場景(menu / nav / settings list)──
 // 不再提供 `flush` variant(2026-05-01 移除)。canonical = consumer 撤左右、清單外框標 unbounded,上下由容器自己判成 0(2026-11-27 起頂部也自判):
@@ -295,23 +290,7 @@ const SheetTitle = React.forwardRef<
 ))
 SheetTitle.displayName = SheetPrimitive.Title.displayName
 
-const SheetDescription = React.forwardRef<
-  React.ElementRef<typeof SheetPrimitive.Description>,
-  React.ComponentPropsWithoutRef<typeof SheetPrimitive.Description>
->(({ className, ...props }, ref) => {
-  // 向 SheetContent 登記「有說明」:沒有任何說明時 SheetContent 不寫 aria-describedby(lib/overlay-description.ts)
-  useRegisterDescription()
-  return (
-    <SheetPrimitive.Description
-      ref={ref}
-      // title → description 間距 canonical:SheetTitle body-lg(16)+ desc body(14)→ reading-lg token
-      // (label tier 決定;對齊 Dialog canonical。Tailwind preflight reset h2/p margin=0 → 必顯式 mt)
-      className={cn("mt-[var(--item-gap-label-desc-reading-lg)] text-body text-fg-secondary break-words", className)}
-      {...props}
-    />
-  )
-})
-SheetDescription.displayName = SheetPrimitive.Description.displayName
+const SheetDescription = ModalDescription
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs

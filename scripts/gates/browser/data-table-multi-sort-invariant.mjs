@@ -40,7 +40,7 @@
  *        只讓已排序的欄 ⌄ 恆顯示(chevron-sorted-always = 成品頁沒被選的「乙」→ D2 紅、D1 是對照列必綠)/
  *        每一欄 ⌄ 都恆顯示(chevron-always → D1、D2 都紅)/
  *        C 段四種:前三種 = 0.1.0-beta.151 的三個症狀,沒有項目的欄也補一個 ⌄(menu-empty-trigger → C1、C5 的 ⌄ 格紅)/ 選單最後多一條分隔線
- *        (menu-trailing-separator → C2 紅)/ 畫出來的英文換回預設中文(labels-ignored → C3、C4 篩選那格紅)/ 第四種 = 逐欄關掉的篩選與調整寬度照樣列(column-switches-ignored → C6 關掉的三欄與把手那格紅)),各組必紅,對照列必綠;
+ *        (menu-trailing-separator → C2 紅)/ 畫出來的英文換回預設中文、自動調整寬度的圖示換成上下箭頭(labels-ignored → C3、C4 篩選那格紅)/ 第四種 = 逐欄關掉的篩選與調整寬度照樣列(column-switches-ignored → C6 關掉的三欄與把手那格紅)),各組必紅,對照列必綠;
  *        **規則本身的對照組 = 修前的建置**(`--build=<那份建置>`):R16 之前(5db512f2,三態 + 一般點擊清掉其他欄 + 選單「取消排序」清掉全部)
  *        的建置跑本閘,P / M / K / A / U 的規則列必紅(2026-11-11 實測數字寫在 commit,不抄進這裡);判定另由判定表
  *        `scripts/tests/test-data-table-sort-cycle.mjs --selftest` 以同一份修前行為當對照組。
@@ -366,10 +366,10 @@ const P_STEPS = [
 const P_ANNOUNCE = {
   // 第幾步之後播報區該是哪一句(lib/sort-cycle.ts sortChangeAnnouncement)+ 破法(丟掉 Shift)下是否仍是同一句(= 對照列)
   1: ['已依 標題 升冪排序', true],
-  5: ['已依 負責人 升冪排序,其他欄的排序已清除', true],
-  6: ['已依 狀態 升冪排序,共 2 欄排序:1 負責人 升冪,2 狀態 升冪', false],
-  10: ['已依 優先級 降冪排序,共 3 欄排序:1 負責人 升冪,2 狀態 升冪,3 優先級 降冪', false],
-  13: ['已依 標題 升冪排序,其他欄的排序已清除', true],
+  5: ['已依 負責人 升冪排序，其他欄的排序已清除', true],
+  6: ['已依 狀態 升冪排序，共 2 欄排序：1 負責人 升冪，2 狀態 升冪', false],
+  10: ['已依 優先級 降冪排序，共 3 欄排序：1 負責人 升冪，2 狀態 升冪，3 優先級 降冪', false],
+  13: ['已依 標題 升冪排序，其他欄的排序已清除', true],
 }
 if (await open(ROADMAP, ['shift-dropped'])) {
   for (const [i, [kind, col, want, note, ctl = false]] of P_STEPS.entries()) {
@@ -545,7 +545,7 @@ for (const breaks of SELFTEST ? [['menu-cancel-hidden'], ['menu-cancel-multi-hid
   const nameOk = (await page.getByRole('button', { name: '狀態', exact: true }).count()) >= 1
   check('A', '排序區的名字仍是欄標題「狀態」(數字與描述不進名字)', nameOk, '', { control: !ariaBreak })
   check('A', '播報區在表格根節點外、role=status、polite', !!a11y.live && !a11y.live.inTable && a11y.live.role === 'status' && a11y.live.politeness === 'polite', JSON.stringify(a11y.live), { control: true })
-  check('A', 'Shift 加第三欄後播報「已依 優先級 升冪排序,共 3 欄排序:…」(這一欄 + 整串結果)', a11y.live?.text === '已依 優先級 升冪排序,共 3 欄排序:1 標題 升冪,2 狀態 升冪,3 優先級 升冪', `實得「${a11y.live?.text}」`, { control: !liveBreak })
+  check('A', 'Shift 加第三欄後播報「已依 優先級 升冪排序，共 3 欄排序：…」(這一欄 + 整串結果)', a11y.live?.text === '已依 優先級 升冪排序，共 3 欄排序：1 標題 升冪，2 狀態 升冪，3 優先級 升冪', `實得「${a11y.live?.text}」`, { control: !liveBreak })
   // ── 情境 1(接上面的三欄):中間欄「狀態」的選單 —— 已排序的欄只列相反方向、按了只翻這一欄;再按「取消排序」只拿掉這一欄 ──
   if (await openColumnMenu('status', '狀態')) {
     const d = await menuDirections()
@@ -558,7 +558,7 @@ for (const breaks of SELFTEST ? [['menu-cancel-hidden'], ['menu-cancel-multi-hid
     const r = await readHeaders()
     check('M', '中間欄按「降冪排序」→ 只翻這一欄,其他欄與順位不動(R16 前:只剩這一欄)', clicked && r.state === 'title↑1 status↓2 priority↑3', `實得「${r.state || '(無)'}」`, { control: true })
     const t = await liveText()
-    check('A', '選單翻方向後播報「已依 狀態 降冪排序,共 3 欄排序:…」', t === '已依 狀態 降冪排序,共 3 欄排序:1 標題 升冪,2 狀態 降冪,3 優先級 升冪', `實得「${t}」`, { control: !liveBreak })
+    check('A', '選單翻方向後播報「已依 狀態 降冪排序，共 3 欄排序：…」', t === '已依 狀態 降冪排序，共 3 欄排序：1 標題 升冪，2 狀態 降冪，3 優先級 升冪', `實得「${t}」`, { control: !liveBreak })
   }
   if (await openColumnMenu('status', '狀態')) {
     const d = await menuDirections()
@@ -568,7 +568,7 @@ for (const breaks of SELFTEST ? [['menu-cancel-hidden'], ['menu-cancel-multi-hid
     check('M', '中間欄按「取消排序」→ 只拿掉這一欄、優先級往前補成 2(R16 前:清掉全部)', clicked && r.state === 'title↑1 priority↑2', clicked ? `實得「${r.state || '(無)'}」` : '選單裡看不到「取消排序」', { control: !cancelGone })
     if (clicked) {
       const t = await liveText()
-      check('A', '取消後播報「已取消 狀態 的排序,共 2 欄排序:…」', t === '已取消 狀態 的排序,共 2 欄排序:1 標題 升冪,2 優先級 升冪', `實得「${t}」`, { control: !liveBreak })
+      check('A', '取消後播報「已取消 狀態 的排序，共 2 欄排序：…」', t === '已取消 狀態 的排序，共 2 欄排序：1 標題 升冪，2 優先級 升冪', `實得「${t}」`, { control: !liveBreak })
     }
   }
   // ── 情境 2:三欄,第 1 欄「標題」按「取消排序」→ 後面兩欄往前補 ──
@@ -593,7 +593,7 @@ for (const breaks of SELFTEST ? [['menu-cancel-hidden'], ['menu-cancel-multi-hid
       const desc = await page.evaluate(() => document.querySelector('[role="columnheader"][data-column-id="owner"] [role="button"]')?.hasAttribute('aria-describedby'))
       check('A', '回到只有一欄排序 → 沒有順位描述', desc === false, `aria-describedby 存在=${desc}`, { control: true })
       const t = await liveText()
-      check('A', '取代全部後播報「已依 負責人 降冪排序,其他欄的排序已清除」', t === '已依 負責人 降冪排序,其他欄的排序已清除', `實得「${t}」`, { control: !liveBreak })
+      check('A', '取代全部後播報「已依 負責人 降冪排序，其他欄的排序已清除」', t === '已依 負責人 降冪排序，其他欄的排序已清除', `實得「${t}」`, { control: !liveBreak })
     }
     if (await openColumnMenu('owner', '負責人')) {
       const d = await menuDirections()
@@ -603,7 +603,7 @@ for (const breaks of SELFTEST ? [['menu-cancel-hidden'], ['menu-cancel-multi-hid
       check('M', '只有一欄排序時按「取消排序」→ 沒有排序', clicked && r.state === '', clicked ? `實得「${r.state || '(無)'}」` : '選單裡看不到「取消排序」', { control: !hideBreak })
       if (clicked) {
         const t = await liveText()
-        check('A', '取消唯一一欄後播報「已取消 負責人 的排序,目前沒有排序」', t === '已取消 負責人 的排序,目前沒有排序', `實得「${t}」`, { control: !liveBreak })
+        check('A', '取消唯一一欄後播報「已取消 負責人 的排序，目前沒有排序」', t === '已取消 負責人 的排序，目前沒有排序', `實得「${t}」`, { control: !liveBreak })
       }
     }
     // 沒排序的欄 → 兩項都列(破法只補缺的那一項,這裡兩項本來就在 → 對照列)
@@ -852,6 +852,16 @@ for (const breaks of SELFTEST ? [['menu-empty-trigger'], ['menu-trailing-separat
     check('C', 'C3 labels:⌄ 的讀屏名 = labels.columnMenu("Product")', english.name === 'Product column menu', `實得「${english.name}」`, { control: !labelBreak })
     const want = ['Sort ascending', 'Sort descending', 'Filter by this column…', 'Hide column', 'Autosize column']
     check('C', 'C3 labels:選單五項都是傳進去的字', JSON.stringify(itemsOnly(english.menu)) === JSON.stringify(want), `實得 ${JSON.stringify(english.menu)}`, { control: !labelBreak })
+    // 最後一項「自動調整寬度」的圖示畫成橫的:上下箭頭在表格裡只代表排序(data-table.spec.md「表頭 ⌄ 欄位選單」)。弄壞 = 換成升冪的上下箭頭
+    const autoFitIcon = await page.evaluate((swap) => {
+      const icons = [...([...document.querySelectorAll('[role="menu"][data-state="open"]')].at(-1)?.querySelectorAll('[role="menuitem"] svg') ?? [])]
+      if (icons.length < 2) return null
+      if (swap) icons.at(-1).innerHTML = icons[0].innerHTML
+      const box = icons.at(-1).getBBox()
+      return { width: box.width, height: box.height }
+    }, labelBreak)
+    if (!autoFitIcon) instrument('C3 自動調整寬度的圖示', '選單裡找不到圖示')
+    else check('C', 'C3 「自動調整寬度」的圖示是左右向,不跟排序的上下箭頭混', autoFitIcon.width > autoFitIcon.height, `圖形寬 ${autoFitIcon.width} × 高 ${autoFitIcon.height}`, { control: !labelBreak })
     const picked = await pickMenuItem('Sort ascending')
     const t = await page.evaluate(() => document.querySelector('[data-case="labels"] [data-sort-live-region]')?.textContent ?? null)
     if (t === null) instrument('C3 labels 播報區', '[data-case="labels"] 裡找不到 [data-sort-live-region]')

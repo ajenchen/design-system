@@ -4,7 +4,7 @@
  * 每一條斷言都附一個照錯法寫的假實作,同一條斷言在它身上必須紅 —— 證明斷言真的分得出來。
  */
 import assert from 'node:assert/strict'
-import { lanesFromArgs, runLanes } from '../../lib/browser-lanes.mjs'
+import { finishWithin, lanesFromArgs, runLanes, stuckLocator } from '../../lib/browser-lanes.mjs'
 
 const tick = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -76,4 +76,23 @@ assert.equal(lanesFromArgs(['--lanes=2']), 2)
 assert.equal(lanesFromArgs([], 3), 3)
 for (const bad of ['--lanes=0', '--lanes=', '--lanes=x', '--lanes=1.5']) assert.throws(() => lanesFromArgs([bad]), TypeError)
 await assert.rejects(() => runLanes({ items: [1], lanes: 0, openLane: () => 0, closeLane: () => 0, run: () => 0 }), TypeError)
-console.log('✓ --lanes:寫錯就丟,不改用別的數字\n全部通過')
+console.log('✓ --lanes:寫錯就丟,不改用別的數字')
+
+// 卡住的頁面:假的除錯通道(answers = 停得下來)
+const fakePage = (answers) => {
+  const sent = [], heard = {}
+  const cdp = { send: async (method) => { sent.push(method); if (method === 'Debugger.pause' && answers) heard['Debugger.paused']({ callFrames: [{ functionName: '裡面' }, { functionName: '' }, { functionName: '外面' }] }) }, once: (event, fn) => { heard[event] = fn } }
+  return { sent, context: () => ({ newCDPSession: async () => cdp }) }
+}
+const stuckPage = fakePage(true)
+const where = await stuckLocator(stuckPage)
+assert.deepEqual(stuckPage.sent, ['Debugger.enable'], '除錯通道要在卡住之前就接好')
+const forever = () => new Promise(() => {})
+const guard = (work, capMs = 20) => finishWithin(work, { capMs, where, fail: (at) => new RangeError(`停在:${at}`) })
+await assert.rejects(() => guard(forever), (error) => error instanceof RangeError && error.message === '停在:裡面 < (匿名) < 外面')
+assert.equal(await guard(async () => 7), 7)
+await assert.rejects(() => guard(async () => { throw new Error('自己的錯') }), /^Error: 自己的錯$/)
+assert.match(await (await stuckLocator(fakePage(false)))(20), /說不出來/)
+// 對照組:不設上限的寫法等不到結果(同一件做不完的工作,時限內沒有回來)
+assert.equal(await Promise.race([forever(), tick(60).then(() => '還在等')]), '還在等')
+console.log('✓ 一件做不完 → 說出停在哪、照呼叫端給的錯誤丟;做得完、自己丟錯都原樣\n全部通過')

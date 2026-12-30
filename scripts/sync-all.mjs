@@ -51,7 +51,7 @@ import {
   skippedReleaseUpgradeMessage,
 } from './lib/consumer-control-plane-policy.mjs'
 import { governanceRoutedFetch, verifiedRegistryRequest } from './lib/verified-exact-npm-runtime.mjs'
-import { npmRegistryUrl, readNpmRegistryPolicy, resolveNpmRegistryCredential } from './lib/npm-registry-mirror.mjs'
+import { NPM_REGISTRY_CONFIG_PATH, npmRegistryUrl, readNpmRegistryPolicy, resolveNpmRegistryCredential } from './lib/npm-registry-mirror.mjs'
 import { assertNoRootNpmShrinkwrap } from './lib/governance-dependency-bootstrap.mjs'
 import {
   assertClosedGitLocalConfiguration,
@@ -2542,6 +2542,12 @@ try {
   mkdirSync(evidenceDesignSystem, { recursive: true })
   for (const runtimePath of ['package.json', 'package-lock.json']) {
     cpSync(join(candidateRoot, runtimePath), join(evidenceRoot, runtimePath))
+  }
+  // 有設公司鏡像的產品,鎖檔的 npm 網址是鏡像的。副本少了這份設定,validateInstalledForkCorpus 就當成官方來源、判鎖檔不符;
+  // 中斷後的復原讀的也是這一份副本。沒有設定檔的產品不帶。
+  if (pathEntryExists(join(candidateRoot, NPM_REGISTRY_CONFIG_PATH))) {
+    mkdirSync(dirname(join(evidenceRoot, NPM_REGISTRY_CONFIG_PATH)), { recursive: true })
+    cpSync(join(candidateRoot, NPM_REGISTRY_CONFIG_PATH), join(evidenceRoot, NPM_REGISTRY_CONFIG_PATH))
   }
   cpSync(join(candidateDesignSystem, 'package.json'), join(evidenceDesignSystem, 'package.json'))
   cpSync(join(candidateDesignSystem, 'ds-canonical/fork'), join(evidenceDesignSystem, 'ds-canonical/fork'), { recursive: true })

@@ -601,6 +601,18 @@ export function renderStoryMovesSection(storyMoves, version, { short = false } =
   return lines.join('\n')
 }
 
+/** 編號清單縮短:三個以上連號寫成「頭–尾」 */
+function idRuns(ids) {
+  const runs = []
+  for (const n of ids.map((id) => Number(id.slice(3))).sort((x, y) => x - y)) {
+    const last = runs.at(-1)
+    if (last && n === last[1] + 1) last[1] = n
+    else runs.push([n, n])
+  }
+  const name = (n) => `BL-${String(n).padStart(3, '0')}`
+  return runs.flatMap(([a, b]) => (b - a < 2 ? [...new Set([a, b])].map(name) : [`${name(a)}–${name(b)}`]))
+}
+
 /**
  * 「解掉的待辦」段:這一節寫到的每個 DS 待辦編號(條目的 backlog、無使用者可見變化、勘誤補登更早條目),一個編號一行。
  * 這一節沒有任何 backlog 登記 → 空字串(不出段)。勘誤補登的條目 id 只在這一段出現,讀回驗收靠它。
@@ -622,7 +634,7 @@ export function renderBacklogSection(ledger, version, { short = false } = {}) {
     '',
   ]
   if (short) {
-    lines.push(shortenedLine(version, LEDGER_PACKAGE_PATH, '這一版太多,這裡只列編號;'), '', ids.join('、'))
+    lines.push(shortenedLine(version, LEDGER_PACKAGE_PATH, '這一版太多,這裡只列編號,連號寫成一段;'), '', idRuns(ids).join('、'))
     const backfilled = [...new Set(mentions.filter((m) => m.via === 'errata').map((m) => `\`${m.entry}\``))]
     if (backfilled.length) lines.push('', `其中補登到更早條目的:${backfilled.join('、')}`)
     return lines.join('\n')

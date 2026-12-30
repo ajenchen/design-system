@@ -65,7 +65,8 @@ const AUTO_PLACERS = [
 const SHARED_CONSUMERS = [ALERT, 'packages/design-system/src/components/Toast/toast.tsx']
 
 // ── (3) 禁手刻分隔線(action region scope)───────────────────────────────
-const HANDCRAFT = /className="[^"]*\b(?:w-px|h-px)\b[^"]*bg-divider[^"]*"|className="[^"]*bg-divider[^"]*\b(?:w-px|h-px)\b[^"]*"/
+// 2026-12-27(BL-359):1px 改用透明邊框撐的那種寫法也算手刻
+const HANDCRAFT = /className="[^"]*\b(?:w-px|h-px|border-[tl]-transparent)\b[^"]*bg-divider[^"]*"|className="[^"]*bg-divider[^"]*\b(?:w-px|h-px|border-[tl]-transparent)\b[^"]*"/
 const HANDCRAFT_SCOPE = [
   'packages/design-system/src/patterns/overlay-surface/overlay-surface.tsx',
   'packages/design-system/src/components/Dialog/dialog.tsx',
@@ -175,6 +176,7 @@ function selftest() {
     ['垂直線地板寫死 16px', inject(BUTTON_GROUP, 'min-h-[calc(var(--field-height-xs)-var(--button-divider-inset))]', 'min-h-[16px]'), '地板必須由'],
     ['Notice 拿掉「有其他操作才畫」的條件', inject(NOTICE, new RegExp(`${present('endContent')}\\s*&&\\s*showDismiss\\s*&&\\s*<ButtonDivider`), 'showDismiss && <ButtonDivider'), '有其他操作才畫'],
     ['SurfaceHeader 拿掉「有其他操作才畫」的條件', inject(AUTO_PLACERS[0].file, new RegExp(`${present('dismiss')}\\s*&&\\s*<ButtonDivider`), '<ButtonDivider'), '有其他操作才畫'],
+    ['Notice 用新寫法手刻一條', inject(NOTICE, '<ButtonDivider', '<div className="w-0 border-l border-l-transparent bg-divider" /><ButtonDivider'), '手刻'],
     ['Alert 自己再放一條', inject(ALERT, /(return\s*\(?\s*)/, '$1<><ButtonDivider />'), ALERT],
   ]
   // 2026-11-28(GOV154,C12 同族):SEPARATOR_HEIGHT 只認 class 開頭的 h-N;min-h-0 不是寫高度

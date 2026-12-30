@@ -15,7 +15,7 @@
 // 加的「裡面有開著的彈出觸發點(aria-haspopup + aria-expanded=true)就顯示」。
 // 修前(0.1.0-beta.158 規格核對抓到,fa16224c 起就這樣):hoverReveal 只認滑過 / 鍵盤焦點,點 ⋯ 開選單、指標一離開那一列,⋯ 透明度 0 消失,
 // 選單卻還開著、指向一個看不見的鈕。
-// 量(真建置、真滑鼠):側欄「混合內容」最愛那一列、樹「列上的動作」第一列 ——
+// 量(真建置、真滑鼠):側欄「完整佈局」收藏那一列、樹「列上的動作」第一列 ——
 //   H0 指標離開列、選單關著:⋯ 所在後綴的 computed opacity = 0(對照:量具看得到「藏起來」)
 //   H1 滑過那一列、點 ⋯ 開選單、等選單停穩,再把指標移到頁面右下角(不在列上、也不在選單上)→ ⋯ 所在後綴 opacity = 1
 //   H2 在遠處點一下(列與選單以外)關選單、等選單卸載、指標仍在遠處 → opacity 回到 0(開著才留,不是一直亮;
@@ -187,7 +187,7 @@ const br = await launchBrowserOrSkip({}, { cleanup: () => sv.stop() })
 const pg = await br.newPage({ viewport: { width: 1280, height: 800 } })
 const OPEN_MENU = '[role="menu"][data-state="open"]'
 const CASES = [
-  { name: '側欄', id: 'design-system-components-sidebar-展示--mixed-content', trigger: '#storybook-root button[aria-label="更多動作"][aria-haspopup="menu"]' },
+  { name: '側欄', id: 'design-system-components-sidebar-展示--icon-collapse', trigger: '#storybook-root button[aria-label="更多動作"][aria-haspopup="menu"]' },
   { name: '樹', id: 'design-system-components-treeview-展示--row-actions', trigger: '#storybook-root [role="gridcell"] button[aria-label="更多操作"][aria-haspopup="menu"]' },
 ]
 // ⋯ 所在的那一層 hoverReveal 後綴(ItemSuffix 標的 data-hover-reveal 最近祖先)的 computed opacity

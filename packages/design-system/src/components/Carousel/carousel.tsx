@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import useEmblaCarousel, { type UseEmblaCarouselType } from 'embla-carousel-react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -8,6 +9,10 @@ import { HIDE_AT_END_UNLESS_KEYBOARD } from '@/design-system/lib/focusable-disab
 import { isTextEntryElement, nestedCompositeOf } from '@/design-system/lib/roving-list-keyboard'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { formatCount } from '@/design-system/lib/format-count'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
+import { watchSpacing } from '@/design-system/lib/watch-child-sizes'
+import { useOncePer } from '@/design-system/hooks/use-once-per'
+import { isLaidOut } from '@/design-system/lib/when-laid-out'
 
 /**
  * Carousel — 圖片 / 內容水平(或垂直)輪播
@@ -71,6 +76,10 @@ function useCarousel() {
   return ctx
 }
 
+/** 捲動、拖曳、循環每一格都在改 transform,它不動版面:只有它變的那一筆不必重量 */
+const withoutTransform = (style: string | null) => style?.replace(/(^|;)\s*transform:[^;]*/, '$1')
+const onlyMoved = ({ target, attributeName, oldValue }: MutationRecord) => attributeName === 'style' && withoutTransform(oldValue) === withoutTransform((target as Element).getAttribute('style'))
+
 // ── Root ────────────────────────────────────────────────────────────────────
 
 /** 焦點所在的東西自己要用方向鍵 → 根容器不接手。組合元件用全 DS 那一份判斷;原生單選 / 滑桿與下拉的觸發欄位不是組合元件的角色,另列。 */
@@ -94,11 +103,22 @@ const Carousel = React.forwardRef<
     },
     ref,
   ) => {
-    const [carouselRef, api] = useEmblaCarousel(
+    // 整塊藏起再打開(React `Activity`、`Suspense`)時 embla 拆掉、重建一個 → 一建好就停在原本那一張(等它建好再捲,第一格會先閃第一張)。
+    // `at` = 停在第幾張,`gone` = 已經拆掉的那一個。換了一疊圖片、或藏著時產品換了 startIndex → 不接著
+    const placeRef = React.useRef<{ node?: HTMLElement; at?: number; gone?: CarouselApi }>({})
+    const isNewStart = useOncePer()
+    React.useEffect(() => { if (isNewStart(opts?.startIndex) && opts?.startIndex !== undefined) placeRef.current.at = undefined }, [isNewStart, opts?.startIndex])
+    const [setViewport, api] = useEmblaCarousel(
       // 減少動態:換張直接到位、不滑(motion.spec.md);使用端自己的斷點照留
-      { ...opts, axis: orientation === 'horizontal' ? 'x' : 'y', breakpoints: { ...opts?.breakpoints, '(prefers-reduced-motion: reduce)': { ...opts?.breakpoints?.['(prefers-reduced-motion: reduce)'], duration: 0 } } },
+      // 整塊藏著(例:切到別的分頁)時尺寸全是 0,不重算:圓點與停的那一張留著,切回來第一格就對
+      { watchResize: (embla) => isLaidOut(embla.rootNode()), ...opts, get startIndex() { const { at, gone } = placeRef.current; return (gone && at) ?? opts?.startIndex ?? at ?? 0 }, axis: orientation === 'horizontal' ? 'x' : 'y', breakpoints: { ...opts?.breakpoints, '(prefers-reduced-motion: reduce)': { ...opts?.breakpoints?.['(prefers-reduced-motion: reduce)'], duration: 0 } } },
       plugins,
     )
+    const carouselRef = React.useCallback((node: HTMLElement | null) => {
+      const place = placeRef.current
+      if (node && node !== place.node) Object.assign(place, { node, at: undefined })
+      setViewport(node)
+    }, [setViewport])
     const [canScrollPrev, setCanScrollPrev] = React.useState(false)
     const [canScrollNext, setCanScrollNext] = React.useState(false)
     const [selectedIndex, setSelectedIndex] = React.useState(0)
@@ -108,7 +128,7 @@ const Carousel = React.forwardRef<
       if (!a) return
       setCanScrollPrev(a.canScrollPrev())
       setCanScrollNext(a.canScrollNext())
-      setSelectedIndex(a.selectedScrollSnap())
+      setSelectedIndex((placeRef.current.at = a.selectedScrollSnap()))
     }, [])
 
     // reInit(動態 slide 增減 / options 變更)必刷新 scrollSnaps —— onSelect 只讀 select
@@ -130,16 +150,43 @@ const Carousel = React.forwardRef<
     }, [api, setApi])
 
     React.useEffect(() => {
-      if (!api) return
+      const place = placeRef.current
+      if (!api || api === place.gone) return
+      place.gone = undefined
+      api.on('destroy', () => { place.gone = api })
       setScrollSnaps(api.scrollSnapList())
       onSelect(api)
       api.on('reInit', onReInit)
+      // 尺寸通知在繪製前送達:當場重畫,一開始藏著、第一次打開那一格圓點就對
+      const onResize = (a: CarouselApi) => flushSync(() => onReInit(a))
+      api.on('resize', onResize)
       api.on('select', onSelect)
       return () => {
         api?.off('select', onSelect)
+        api?.off('resize', onResize)
         api?.off('reInit', onReInit) // D3 fix: previously leaked — stale closure on remount
       }
     }, [api, onSelect, onReInit])
+
+    // 間距變了、尺寸沒變時 embla 不會重算停靠點,會停在舊的位置(BL-1316)→ 自己看,每一張的位置或外框真的變了才重算。
+    // 讀 offset 系列:捲動與循環只寫 transform,這些值不變;最後一張後面的外距另外讀,embla 也算它
+    React.useEffect(() => {
+      if (!api) return
+      const read = () => api.slideNodes().map((el, i, all) => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight, i === all.length - 1 && getComputedStyle(el).margin]).join()
+      let last = ''
+      let stop = () => {}
+      const start = () => {
+        stop()
+        last = read()
+        stop = watchSpacing([api.containerNode(), ...api.slideNodes()], (records) => {
+          if (records?.every(onlyMoved)) return
+          if (read() !== last) api.reInit()
+        })
+      }
+      start()
+      api.on('reInit', start)
+      return () => { api.off('reInit', start); stop() }
+    }, [api])
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
       // 投影片裡的文字輸入(輸入框 / 多行框 / 下拉 / 可編輯區)保留自己的方向鍵:它們的 ←→ / ↑↓ 是移插入點、換選項,
@@ -149,7 +196,7 @@ const Carousel = React.forwardRef<
       // 其他本來就用方向鍵的控件(單選鈕、滑桿、分頁列、清單…)與投影片開出來的浮層(React 事件會穿過 portal 冒上來)也一樣
       if (ownsArrowKeys(e.currentTarget, e.target as Element)) return
       // 帶修飾鍵的組合留給瀏覽器(例:Alt+← 上一頁)
-      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (hasModifier(e)) return
       // 鍵盤方向對齊內容捲動方向:horizontal → ←/→;vertical → ↑/↓
       const prevKey = orientation === 'horizontal' ? 'ArrowLeft' : 'ArrowUp'
       const nextKey = orientation === 'horizontal' ? 'ArrowRight' : 'ArrowDown'
@@ -214,7 +261,7 @@ const CarouselContent = React.forwardRef<
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, children, ...props }, ref) => {
   const { carouselRef, orientation } = useCarousel()
-  // 2026-07-18 決策5:注入 slide index/total 給 CarouselItem 自動產生「第 N 張,共 M 張」a11y 位置名
+  // 2026-07-18 決策5:注入 slide index/total 給 CarouselItem 自動產生「第 N 張，共 M 張」a11y 位置名
   //   (WAI-ARIA APG carousel「N of M」https://www.w3.org/WAI/ARIA/apg/patterns/carousel/)。total 數
   //   children(可靠,不依賴 embla init 後的 scrollSnaps),不數條件渲染的空位。
   const slides = flattenChildren(children) // 只數真的會畫出來的圖
@@ -252,10 +299,10 @@ const CarouselItem = React.forwardRef<HTMLDivElement, CarouselItemInternalProps>
   ({ className, _slideIndex, _slideTotal, 'aria-label': ariaLabel, ...props }, ref) => {
     const { orientation } = useCarousel()
     const { t } = useI18n()
-    // 無 consumer aria-label 時自動位置名(第 N 張,共 M 張;I18nProvider `carousel.slideLabel` 可換);consumer 傳 aria-label 優先(可自訂內容名)。
+    // 無 consumer aria-label 時自動位置名(第 N 張，共 M 張;I18nProvider `carousel.slideLabel` 可換);consumer 傳 aria-label 優先(可自訂內容名)。
     const autoLabel =
       ariaLabel ?? (_slideIndex != null && _slideTotal != null
-        ? t('carousel', 'slideLabel', (position: number, total: number) => `第 ${formatCount(position)} 張,共 ${formatCount(total)} 張`)(_slideIndex + 1, _slideTotal)
+        ? t('carousel', 'slideLabel', (position: number, total: number) => `第 ${formatCount(position)} 張，共 ${formatCount(total)} 張`)(_slideIndex + 1, _slideTotal)
         : undefined)
     return (
       <div
@@ -311,110 +358,69 @@ const arrowWrapperClass = cn(
   HIDE_AT_END_UNLESS_KEYBOARD,
 )
 
-// code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
+// 前後兩顆同一份:差別只有方向、名稱、位置與圖示。對外的預設值寫在各自的元件上(API 表與「對外變更」的檢查讀那裡)
+function useCarouselArrow(
+  next: boolean,
+  {
+    className,
+    wrapperClassName,
+    onClick,
+    disabled,
+    variant,
+    ...props
+  }: ArrowProps,
+  ref: React.ForwardedRef<HTMLButtonElement>,
+) {
+  const { orientation, arrowPlacement, scrollPrev, scrollNext, canScrollPrev, canScrollNext, scrollSnaps } = useCarousel()
+  const outside = arrowPlacement === 'outside'
+  const canScroll = next ? canScrollNext : canScrollPrev
+  return (
+    <div
+      data-theme={arrowTheme(outside, variant)}
+      className={cn(
+        'absolute z-10 text-foreground',
+        !outside && arrowWrapperClass,
+        // 只有一個停靠位置:放外側的也收起(carousel.spec.md「邊界狀態」)
+        outside && scrollSnaps.length === 1 && HIDE_AT_END_UNLESS_KEYBOARD,
+        orientation === 'horizontal'
+          ? cn(next ? (outside ? 'right-0' : 'right-3') : outside ? 'left-0' : 'left-3', 'top-1/2 -translate-y-1/2')
+          : cn(next ? (outside ? 'bottom-0' : 'bottom-3') : outside ? 'top-0' : 'top-3', 'left-1/2 -translate-x-1/2 rotate-90'),
+        wrapperClassName,
+      )}
+    >
+      <Button
+        ref={ref}
+        variant={variant}
+        startIcon={next ? ChevronRight : ChevronLeft}
+        {...props}
+        iconOnly
+        disabled={!canScroll || disabled}
+        onClick={(e) => { (next ? scrollNext : scrollPrev)(); onClick?.(e) }}
+        // documented exception:視覺取向的 media carousel 箭頭用 rounded-full 圓形,
+        // 不用 DS default rounded-md:圓形減少視覺方塊感壓迫內容。spec「箭頭視覺規格」有明示。
+        // consumer className 疊加在後可覆寫(決策14)。
+        className={cn(arrowButtonClass(outside, variant), className)}
+      />
+    </div>
+  )
+}
+
 const CarouselPrevious = React.forwardRef<HTMLButtonElement, ArrowProps>(
-  (
-    {
-      className,
-      wrapperClassName,
-      onClick,
-      disabled,
-      variant = 'tertiary',
-      size = 'md',
-      'aria-label': ariaLabelProp,
-      ...props
-    },
-    ref,
-  ) => {
-    const { orientation, arrowPlacement, scrollPrev, canScrollPrev, scrollSnaps } = useCarousel()
-    const outside = arrowPlacement === 'outside'
+  ({ variant = 'tertiary', size = 'md', 'aria-label': ariaLabelProp, ...props }, ref) => {
     const { t } = useI18n()
     // aria-label prop → I18nProvider `carousel.previous` → DS 預設
     const ariaLabel = ariaLabelProp ?? t('carousel', 'previous', '上一張')
-    return (
-      <div
-        data-theme={arrowTheme(outside, variant)}
-        className={cn(
-          'absolute z-10 text-foreground',
-          !outside && arrowWrapperClass,
-          // 只有一個停靠位置:放外側的也收起(carousel.spec.md「邊界狀態」)
-          outside && scrollSnaps.length === 1 && HIDE_AT_END_UNLESS_KEYBOARD,
-          orientation === 'horizontal'
-            ? cn(outside ? 'left-0' : 'left-3', 'top-1/2 -translate-y-1/2')
-            : cn(outside ? 'top-0' : 'top-3', 'left-1/2 -translate-x-1/2 rotate-90'),
-          wrapperClassName,
-        )}
-      >
-        <Button
-          ref={ref}
-          variant={variant}
-          size={size}
-          startIcon={ChevronLeft}
-          aria-label={ariaLabel}
-          {...props}
-          iconOnly
-          disabled={!canScrollPrev || disabled}
-          onClick={(e) => { scrollPrev(); onClick?.(e) }}
-          // documented exception:視覺取向的 media carousel 箭頭用 rounded-full 圓形,
-          // 不用 DS default rounded-md:圓形減少視覺方塊感壓迫內容。spec「箭頭視覺規格」有明示。
-          // consumer className 疊加在後可覆寫(決策14)。
-          className={cn(arrowButtonClass(outside, variant), className)}
-        />
-      </div>
-    )
+    return useCarouselArrow(false, { ...props, variant, size, 'aria-label': ariaLabel }, ref)
   },
 )
 CarouselPrevious.displayName = 'CarouselPrevious'
 
-// code-quality-allow: long-function — 與 CarouselPrevious 結構對稱的 JSX-heavy arrow(方向/位置/邊界三態 className 組合),拆 helper 會破壞兩支對讀性
 const CarouselNext = React.forwardRef<HTMLButtonElement, ArrowProps>(
-  (
-    {
-      className,
-      wrapperClassName,
-      onClick,
-      disabled,
-      variant = 'tertiary',
-      size = 'md',
-      'aria-label': ariaLabelProp,
-      ...props
-    },
-    ref,
-  ) => {
-    const { orientation, arrowPlacement, scrollNext, canScrollNext, scrollSnaps } = useCarousel()
-    const outside = arrowPlacement === 'outside'
+  ({ variant = 'tertiary', size = 'md', 'aria-label': ariaLabelProp, ...props }, ref) => {
     const { t } = useI18n()
     // aria-label prop → I18nProvider `carousel.next` → DS 預設
     const ariaLabel = ariaLabelProp ?? t('carousel', 'next', '下一張')
-    return (
-      <div
-        data-theme={arrowTheme(outside, variant)}
-        className={cn(
-          'absolute z-10 text-foreground',
-          !outside && arrowWrapperClass,
-          // 只有一個停靠位置:放外側的也收起(carousel.spec.md「邊界狀態」)
-          outside && scrollSnaps.length === 1 && HIDE_AT_END_UNLESS_KEYBOARD,
-          orientation === 'horizontal'
-            ? cn(outside ? 'right-0' : 'right-3', 'top-1/2 -translate-y-1/2')
-            : cn(outside ? 'bottom-0' : 'bottom-3', 'left-1/2 -translate-x-1/2 rotate-90'),
-          wrapperClassName,
-        )}
-      >
-        <Button
-          ref={ref}
-          variant={variant}
-          size={size}
-          startIcon={ChevronRight}
-          aria-label={ariaLabel}
-          {...props}
-          iconOnly
-          disabled={!canScrollNext || disabled}
-          onClick={(e) => { scrollNext(); onClick?.(e) }}
-          // documented exception:同 Previous,媒體導向 carousel 箭頭圓形;consumer className 疊加可覆寫。
-          className={cn(arrowButtonClass(outside, variant), className)}
-        />
-      </div>
-    )
+    return useCarouselArrow(true, { ...props, variant, size, 'aria-label': ariaLabel }, ref)
   },
 )
 CarouselNext.displayName = 'CarouselNext'
@@ -467,14 +473,15 @@ const CarouselDots = React.forwardRef<
           className={cn(
             // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」);只留選中指示點的寬度變化 —— 在畫面上變化的兩頭緩曲線(motion.spec.md「在畫面上變化」,BL-083);150ms = 改前 Tailwind 預設時長、只有指示點讀,不開 token;只在 motion-safe 底下過渡
             // 點用畫圖示的方式上色(字色 + bg-current),三階字色:現張 foreground(繼承)、滑過 fg-secondary、其他 fg-muted
-            'rounded-full bg-current',
+            // `hc-edge`:點是拿底色畫的,強制高對比會換成按鈕底色(深色配色 = 黑),疊在深色照片或同色的頁面底上看不見 → 那個模式加一圈輪廓(forced-colors.spec.md)
+            'hc-edge rounded-full bg-current',
             orientation === 'horizontal'
               ? 'h-1.5 motion-safe:[transition:width_150ms_var(--motion-easing-standard)]'
               : 'w-1.5 motion-safe:[transition:height_150ms_var(--motion-easing-standard)]',
             // 2026-06-11 a11y(R2;Phase B codex 修重疊):hit-area 垂直擴至 24px、水平 ±3px(dot 6px+gap 6px → 中心距 12px,±3 恰相切零重疊;再寬必互搶點擊)
             // — 視覺 dot 維持 6×6 不變,僅點擊目標擴大(anatomy story 原宣稱的 hit-area 機制補真)
             // 垂直直排:兩軸對調(水平擴至 24px、垂直 ±3px)
-            'relative before:absolute before:content-[""]',
+            "relative before:absolute before:content-['']",
             orientation === 'horizontal' ? 'before:-inset-y-[9px] before:-inset-x-[3px]' : 'before:-inset-x-[9px] before:-inset-y-[3px]',
             i !== selectedIndex && 'text-fg-muted hover:text-fg-secondary',
             orientation === 'horizontal' ? (i === selectedIndex ? 'w-6' : 'w-1.5') : (i === selectedIndex ? 'h-6' : 'h-1.5'),

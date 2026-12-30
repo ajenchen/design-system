@@ -1,10 +1,10 @@
 // @anatomy-rationale:
-//   ColorMatrix N/A — 欄位外框的顏色見 Field 設計規格「色彩對照表」,選單列見 DropdownMenu 設計規格「色彩對照表」;頭像上的移除 × 跟「+N」同一組灰(person-display.tsx),見 OverflowIndicator 設計規格「尺寸對照表」。
+//   ColorMatrix N/A — 欄位外框的顏色見 Field 設計規格「色彩對照表」,選單列見 DropdownMenu 設計規格「色彩對照表」;頭像上的移除 × 是中性實心底配反相字色(person-display.tsx),跟 Tag 中性實心款同一組,見 Tag 設計規格「色彩對照表」。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
-import { useState, type ComponentProps } from 'react'
+import { useState } from 'react'
 import { SAMPLE_PEOPLE as PEOPLE_DIRECTORY, samplePersonData } from '@/design-system/stories-helpers/scene/person-card'
-import { PeoplePicker } from './people-picker'
+import { PeoplePicker, type PeoplePickerProps } from './people-picker'
 import type { PersonData } from './person-display'
 import { DocPre, DocTable, SpecLabel, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
@@ -18,7 +18,7 @@ export default meta
 type Story = StoryObj
 
 // 規格頁 / 原則頁 / 展示頁的樣本也要能操作(F-S2「畫面上看得到的按鈕都要能動」):受控元件自帶一份 state,改值會真的改
-function LivePeoplePicker({ value: initial, ...rest }: ComponentProps<typeof PeoplePicker>) {
+function LivePeoplePicker({ value: initial, ...rest }: PeoplePickerProps) {
   const [value, setValue] = useState(initial)
   return <PeoplePicker {...rest} value={value} onChange={(next) => setValue(Array.isArray(initial) ? next : next[0] ?? null)} />
 }
@@ -77,6 +77,7 @@ export const Overview: Story = {
                 ['size', "'sm' | 'md' | 'lg'", "'md'", '欄位、頭像和箭頭尺寸'],
                 ['clearable', 'boolean', 'false', '允許清空全部人選'],
                 ['placeholder', 'string', "'請選擇人員'", '未選人時的欄位提示'],
+                ['showPlaceholderWhenDisabled', 'boolean', 'false', '停用又沒有值時顯示自己寫的 placeholder，不顯示「-」。提示字要說明為什麼還不能填，並在程式碼寫下理由'],
                 ['searchIn', "'menu' | 'trigger'", "'menu'", '多選搜尋位置。選單內會保留搜尋詞，欄位內則在每次選取後清空。'],
                 ['searchPlaceholder', 'string', "'搜尋人員…'", '多選時，選單內搜尋框的提示'],
                 ['emptyText', 'string', "'沒有人員'", '查無結果時的提示'],
@@ -93,7 +94,7 @@ export const Overview: Story = {
                 ['pillWrap', 'boolean', 'true', '允許標籤換行'],
                 ['showDisplayEndIcon', 'boolean', 'false', '檢視模式顯示尾端箭頭'],
                 ['maxHeight', 'number | string', '—', '清單高度的上限，超出時捲動'],
-                ['minWidth', 'number', '—', '選單最小寬度，只能比欄位更寬'],
+                ['minWidth', 'number', '—', '選單最小寬度，只能比預設的 240px 和欄位寬更寬'],
                 ['defaultOpen', 'boolean', 'false', '一開始就展開選單'],
                 ['onOpenChange', '(open: boolean) => void', '—', '選單開關時呼叫'],
                 ['disabled', 'boolean', 'false', '停用整欄'],
@@ -135,7 +136,7 @@ export const Inspector: Story = {
     emptyText: { control: 'text' },
   },
   render: function Render(args) {
-    const [{ value }, updateArgs] = useArgs<ComponentProps<typeof PeoplePicker>>()
+    const [{ value }, updateArgs] = useArgs<PeoplePickerProps>()
     return (
       <ExampleSection
         title="元件檢閱器"

@@ -85,7 +85,7 @@
 | 類別 | 設計系統自己的元件 | 產品 |
 |---|---|---|
 | 原料 | 只有語意色引用;個別元件要直接讀,必須在該列 `dsReaders` 點名(現有:標籤、頭像、月曆的分類色,`color/color.spec.md`「Primitive 色票與 Tag / Avatar 的消費」) | 不讀 |
-| 共用刻度 | 都可以讀 | 可以讀來對齊;分類表可以逐列收緊成不讀(現有:欄位框寬 `--field-border-width`、框內字線 `--field-bleed`、相連兩格的接縫 `--seam-yield`)。動畫的時長與曲線可以讀,而且產品自己做的動效要用它們(`motion/motion.spec.md`「產品怎麼寫動效」) |
+| 共用刻度 | 都可以讀 | 可以讀來對齊;分類表可以逐列收緊成不讀(現有:欄位框寬 `--field-border-width`、框內字線 `--field-bleed`、相連兩格共用的那條線 `--border-seam` / `--border-seam-off` / `--border-seam-corner`)。動畫的時長與曲線可以讀,而且產品自己做的動效要用它們(`motion/motion.spec.md`「產品怎麼寫動效」) |
 | 元件的值 | 可以讀來跟主人對齊 | 不讀;**主人的規格點名**才可以讀 |
 
 - **產品不寫任何 token**(主題甲;分類表 `product` 因此只有 `no` / `read` 兩個值)。user 2026-11-11 對決策頁 r9 的回覆(逐字):「循環:兩態　唯讀:A　說明頁:甲　尺寸:甲　對話框寬:訂檔位　浮層密度:跟按鈕　主題:甲」。「主題:甲」選的選項原文(AI 擬、user 選,逐字):「甲 刻意不開，寫清楚 —— 原則改成「產品不能覆寫；要新品牌色，由 DS 新增一份主題」。現在只有一個品牌，真的有第二個時再開。誰:Polaris(明文不准覆寫)、React Spectrum」([Polaris 原文](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris.shopify.com/content/tools/stylelint-polaris/rules/conventions-selector-disallowed-list.mdx#L17)、[React Spectrum 原文](https://github.com/adobe/react-spectrum/blob/360e35170568dfc99a2baaa78e6b7bdd36458d91/packages/dev/docs/pages/react-spectrum/styling.mdx#L234-L242))。【AI 推導 2026-11-16】怎麼讀這一句:

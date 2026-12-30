@@ -1,17 +1,18 @@
 // @internal — Calendar 內部的事件詳情浮層(calendar.spec.md「事件詳情浮層」);不從 index 匯出
 // (scripts/gates/static/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 Calendar 資料夾裡的檔用(calendar.tsx、詳情狀態 ./calendar-detail-state.ts、參數 ./calendar-props.tsx)。
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { Popover, PopoverAnchor, PopoverBody, PopoverContent, PopoverHeader, PopoverTitle } from '@/design-system/components/Popover/popover'
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
 import { Field, FieldGroup, FieldLabel } from '@/design-system/components/Field/field'
 import { Switch } from '@/design-system/components/Switch/switch'
-import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { SingleDatePicker as DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { dateSegmentSlotOptions } from '@/design-system/components/DatePicker/range-format'
-import { Select, type SelectOption } from '@/design-system/components/Select/select'
+import { PlainSelect as Select, type SelectOption } from '@/design-system/components/Select/select'
 import { useFieldContext, type FieldSize } from '@/design-system/components/Field/field-context'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
-import { CALENDAR_EVENT_DETAIL_WIDTH_PX, calendarDetailLabelMaxPx, calendarFontOf, calendarTextRuler } from './calendar-geometry'
+import { CALENDAR_EVENT_DETAIL_WIDTH_PX, calendarDetailLabelMaxPx, calendarFontOf, calendarWidestTimePx } from './calendar-geometry'
 import { endChangePatch, parseEventDate, startChangePatch } from './calendar-layout'
 
 /**
@@ -22,15 +23,15 @@ import { endChangePatch, parseEventDate, startChangePatch } from './calendar-lay
  *   InlineEdit(各欄 renderRead / renderEdit / multiline / editable 閘;可改時「標題」也是一欄), Field + FieldLabel + FieldGroup(標籤在左、整組等寬、閱讀情境),
  *   Switch(全天:可改時直接切換;只能看時不畫這一欄【ALLDAY-VIEW(定)】), DatePicker(開始 / 結束各一個:檢視 mode="view"、編輯 showTime + defaultOpen;
  *   結束的日曆把開始日之前畫成不可選 disabledDate), Select(類別:display="tag" + clearable)]
- * - 寬:360(PopoverContent width = ./calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX,popover.spec.md「寬度」的數字固定寬;calendar.spec.md「事件詳情浮層」寬【DT-WIDTH-360(定)】,2026-12-09 起;之前是 Popover 預設 288)
- * - tokens: --layout-space-loose(標題列下內距 = 標題 → 第一欄)/ --layout-space-tight(欄與欄)/ --font-body-lg-size(標題列按鈕佔位 = 16px 標題那一行)
- *   —— 都是事件詳情的客製(calendar.spec.md「事件詳情浮層」外殼 / 標題列 / 內距,2026-11-27 user 定;Popover / overlay-surface 通則不動);
- *   版面間距大檔由外殼內一層 data-layout-space="lg"(density.spec.md「局部覆蓋」)給,其餘(左右內距、底)照元件與 layoutSpace.css
+ * - 寬:344(PopoverContent width = ./calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX,popover.spec.md「寬度」的數字固定寬;calendar.spec.md「事件詳情浮層」寬【DT-WIDTH-344(定)】)
+ * - tokens: --layout-space-loose(標題 → 第一欄、最後一欄 → 底)/ --font-body-lg-size(標題列按鈕佔位 = 16px 標題那一行)
+ *   —— 都是事件詳情的客製(calendar.spec.md「事件詳情浮層」外殼 / 標題列,2026-11-27 起,底 = loose 2026-12-29 起;原話住決策總帳 DT-CUSTOM(定);Popover / overlay-surface 通則不動);
+ *   其餘(左右內距、最上面)照 Popover、欄與欄照 FieldGroup:版面間距鎖標準,兩種密度同值
  * - 資料: ./calendar-layout.ts(detailRangeOf / startChangePatch / endChangePatch / toggleAllDayPatch:開始 / 結束兩欄的值、改了一端另一端怎麼跟、
  *   全天 end 不含 ↔ 結束欄的日期含、全天切換)
  * - spec refs: calendar.spec.md「事件詳情浮層」(定位 / 外殼 / 標題列 / 內文欄位 / 位置 / 層次 / Esc / 點外面)、../Field/field.spec.md「閱讀情境」、
  *   ../InlineEdit/inline-edit.spec.md「editable 閘」(同一場景不混放純顯示與就地編輯;不能改的值用 editable={false})、
- *   ../../tokens/layoutSpace/layoutSpace.spec.md 規則 2(通則:標頭 → 第一個元素 tight;本元件客製 loose)/ 規則 4(hug 容器底,本元件 = tight)、
+ *   ../../tokens/layoutSpace/layoutSpace.spec.md 規則 2(通則:標頭 → 第一個元素 tight;本元件客製 loose)/ 總原則 ③ 第 5 條(框對容器的框 = loose;本元件的底照它)、
  *   ../../../ds-canonical/references/keyboard-model-canonical.md「Esc 一次只關最內層」、lib/overlay-focus-return.ts returnFocusToOpener
  */
 
@@ -192,11 +193,13 @@ export function CalendarEventDetailPopover<E>({
 }: CalendarEventDetailPopoverProps<E>) {
   // 錨點每次換成新物件(Radix 才重算位置);ref 的 current 讀當下那一個
   const anchorRef = React.useRef<CalendarDetailAnchor | null>(anchor)
-  if (anchor) anchorRef.current = anchor
   const open = entry !== null && anchor !== null
   // 關閉時內容照最後那一筆畫到收起動畫結束(Radix Presence 等動畫才卸載;卸載前仍在編輯的欄位照 InlineEdit 卸載提交)
   const lastEntryRef = React.useRef(entry)
-  if (entry) lastEntryRef.current = entry
+  React.useInsertionEffect(() => {
+    if (anchor) anchorRef.current = anchor
+    if (entry) lastEntryRef.current = entry
+  })
   const shown = entry ?? lastEntryRef.current
   return (
     <Popover open={open} onOpenChange={(next) => { if (!next) onClose() }}>
@@ -210,36 +213,33 @@ export function CalendarEventDetailPopover<E>({
           // 右邊放不下由 Popover 的碰撞翻面(avoidCollisions 預設開,與 SelectMenu / DropdownMenu 同一套)翻到左側 —— 本檔不寫自己的方向邏輯
           side="right"
           align="start"
-          // 寬 = 360【DT-WIDTH-360(定)】(calendar.spec.md「事件詳情浮層」寬;值、user 原話與沿革住 calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX)
+          // 寬 = 344【DT-WIDTH-344(定)】(calendar.spec.md「事件詳情浮層」寬;值、user 原話與沿革住 calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX)
           width={CALENDAR_EVENT_DETAIL_WIDTH_PX}
           onCloseAutoFocus={onCloseAutoFocus}
           // 按下另一筆事件換詳情:按下那一刻已先關、click 已打開那一筆,延到 click 才判的點外關閉不再關它(isSwitchPress,升版回歸)
           onPointerDownOutside={(e) => { if (isSwitchPress(e.detail.originalEvent)) e.preventDefault() }}
         >
           {/* 事件詳情的客製(calendar.spec.md「事件詳情浮層」外殼 / 標題列;只寫在本元件,不改 Popover / overlay-surface 通則 ——
-              user 2026-11-27「…如果要客製化的部分是很niche的，其實用不著推回主幹吧？」):
-              版面間距大檔只動 layout-space 一軸,控制項大小照舊(density.spec.md「Canonical 情境 3 — 局部覆蓋」<div data-layout-space="lg">;
-              不寫在 PopoverContent 上 —— 浮層內容根元素只准鎖 md,scripts/gates/browser/overlay-density-lock-invariant.mjs L2)。
-              這一層要把 flex-col / min-h-0 往下傳,內文才捲得動(M25 整鏈 forward:PopoverContent flex-col overflow-hidden → 這層 → PopoverBody flex-1 min-h-0)。 */}
-          <div data-layout-space="lg" className="flex flex-col flex-1 min-h-0">
-            {/* 標題列:一般浮層的樣子 —— 標準 PopoverHeader(內建 ×)+ PopoverTitle 放事件名稱,一律如此(可改 / 只能看都一樣)【DT-TITLE(定)】。
-                浮層的名字經 PopoverTitle 自動接 aria-labelledby = 事件名稱;內文「標題」欄提交後才換。
-                標題列右側 = eventDetail.actions(沒有「儲存」鈕、沒有 footer —— 每一欄自己提交)。
-                客製(calendar.spec.md「事件詳情浮層」標題列):不畫底線(border-b-0,先例 calendar-more-list.tsx「+N」清單、agent-panel.tsx 決策卡);
-                標題 16px = text-body-lg(同 Dialog / Sheet 標題,user 2026-11-27「1. 照你建議」);右側按鈕佔位 = 標題那一行的高 24
-                (overlay-chrome-sizing.spec.md「slot = 標題那一行的高」;= Dialog 標題列 slot,overlay-surface.tsx CHROME_UNBOUNDED_SLOT 的預設
-                calc(--font-body-lg-size × 1.5))→ ⋮ / × 中線 = 標題中線。標題字底 → 第一欄頂 = loose,只由標題列的下內距給(內文頂 0;
-                同「+N」清單「只由標題列的下內距給」的寫法)。 */}
-            {/* @layout-space-magic-ok: 標題列下內距 loose(通則 tight)= 事件詳情客製,user 2026-11-27「詳情感覺可以照你建議」(標題 → 第一欄 = loose,calendar.spec.md「事件詳情浮層」標題列) */}
-            <PopoverHeader className="border-b-0 pb-[var(--layout-space-loose)] [--surface-chrome-slot-h:calc(var(--font-body-lg-size)*1.5)]" closeAriaLabel={labels.detailClose} actions={detail.actions?.(shown.event)}>
-              <PopoverTitle className="text-body-lg">{shown.event.title}</PopoverTitle>
-            </PopoverHeader>
-            {/* 內文:PopoverBody(左右 loose、hug → 底由容器自判 = tight;layoutSpace.spec.md 規則 4)。頂 0:標題 → 第一欄的 loose 由標題列下內距一個主人給 */}
-            {/* @layout-space-magic-ok: 內文頂 0(通則 tight)—— 標題列已無底線,這一段只由標題列下內距給(同 calendar-more-list.tsx「+N」清單 pt-0) */}
-            <PopoverBody className="pt-0">
-              <DetailFields entry={shown} detail={detail} labels={labels} locale={locale} weekStartsOn={weekStartsOn} readFormat={readFormat} dateFormat={dateFormat} onChange={onChange} onToggleAllDay={onToggleAllDay} />
-            </PopoverBody>
-          </div>
+              user 2026-11-27「…如果要客製化的部分是很niche的，其實用不著推回主幹吧？」)。 */}
+          {/* 標題列:一般浮層的樣子 —— 標準 PopoverHeader(內建 ×)+ PopoverTitle 放事件名稱,一律如此(可改 / 只能看都一樣)【DT-TITLE(定)】。
+              浮層的名字經 PopoverTitle 自動接 aria-labelledby = 事件名稱;內文「標題」欄提交後才換。
+              標題列右側 = eventDetail.actions(沒有「儲存」鈕、沒有 footer —— 每一欄自己提交)。
+              客製(calendar.spec.md「事件詳情浮層」標題列):不畫底線(border-b-0,先例 calendar-more-list.tsx「+N」清單、agent-panel.tsx 決策卡);
+              標題 16px = text-body-lg(同 Dialog / Sheet 標題,user 2026-11-27「1. 照你建議」);右側按鈕佔位 = 標題那一行的高 24
+              (overlay-chrome-sizing.spec.md「slot = 標題那一行的高」;= Dialog 標題列 slot,overlay-surface.tsx CHROME_UNBOUNDED_SLOT 的預設
+              calc(--font-body-lg-size × 1.5))→ ⋮ / × 中線 = 標題中線。標題字底 → 第一欄頂 = loose,跟欄與欄、底同一個值,
+              只由標題列的下內距給(內文頂 0;同「+N」清單的寫法)。 */}
+          {/* @layout-space-magic-ok: 標題列下內距 loose(通則 tight)= 事件詳情客製(標題 → 第一欄 = 欄與欄 = loose,calendar.spec.md「事件詳情浮層」外殼) */}
+          <PopoverHeader className="border-b-0 pb-[var(--layout-space-loose)] [--surface-chrome-slot-h:calc(var(--font-body-lg-size)*1.5)]" closeAriaLabel={labels.detailClose} actions={detail.actions?.(shown.event)}>
+            <PopoverTitle className="text-body-lg">{shown.event.title}</PopoverTitle>
+          </PopoverHeader>
+          {/* 內文:PopoverBody(左右 loose)。頂 0:標題 → 第一欄的 loose 由標題列下內距一個主人給。
+              底 loose:最後一欄點開就有框,框對容器的框跟左右一樣(layoutSpace.spec.md 總原則 ③ 第 5 條)。容器只認平常就有框的控件,
+              就地編輯平常沒有框、認不出來;平常與點開要同一個底(點開不跳高),所以在這裡寫定。 */}
+          {/* @layout-space-magic-ok: 內文頂 0(標題列已無底線,這一段只由標題列下內距給,同 calendar-more-list.tsx「+N」清單 pt-0)、底 loose(事件詳情客製,calendar.spec.md「事件詳情浮層」外殼) */}
+          <PopoverBody className="pt-0 pb-[var(--layout-space-loose)]">
+            <DetailFields entry={shown} detail={detail} labels={labels} locale={locale} weekStartsOn={weekStartsOn} readFormat={readFormat} dateFormat={dateFormat} onChange={onChange} onToggleAllDay={onToggleAllDay} />
+          </PopoverBody>
         </PopoverContent>
       )}
     </Popover>
@@ -247,17 +247,6 @@ export function CalendarEventDetailPopover<E>({
 }
 
 const isEditableOf = <E,>(detail: CalendarEventDetail<E>, entry: CalendarEventDetailEntry<E>) => detail.isEditable?.(entry.event) ?? true
-
-/**
- * 這個語言、這個時制最寬的一串「日期 時間」有多寬(px):內建的日期寫法,一天每個整點各寫一次(上午 / 下午不一樣寬),
- * 數字換成這個字型裡最寬的那一個 —— 選到哪一天、幾點幾分都不會更寬,不用逐日逐分量。
- */
-function widestDateTimePx(element: Element, locale: string, timed: Intl.DateTimeFormatOptions): number {
-  const width = calendarTextRuler(calendarFontOf(element))
-  const digit = [...'0123456789'].reduce((widest, next) => (width(next) > width(widest) ? next : widest))
-  const formatter = new Intl.DateTimeFormat(locale, dateSegmentSlotOptions(timed))
-  return Math.max(...Array.from({ length: 24 }, (_, hour) => width(formatter.format(new Date(2026, 11, 22, hour, 22)).replace(/\d/g, digit))))
-}
 
 /**
  * 內文欄位(calendar.spec.md「事件詳情浮層」內文欄位):**標籤在左**【FIELD-HORIZONTAL(定)】,包在一個 FieldGroup 裡 ——
@@ -298,28 +287,38 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
   // 標籤欄跟著最長的標籤,最寬到「編輯中的日期加時間不被切」為止;畫出來之前量好,打開時不跳
   const groupRef = React.useRef<HTMLDivElement | null>(null)
   const [labelMax, setLabelMax] = React.useState(0)
-  React.useLayoutEffect(() => {
-    if (groupRef.current) setLabelMax(calendarDetailLabelMaxPx(widestDateTimePx(groupRef.current, locale, readFormat.timed)))
+  useLayoutEffect(() => {
+    if (groupRef.current) setLabelMax(calendarDetailLabelMaxPx(calendarWidestTimePx(calendarFontOf(groupRef.current), new Intl.DateTimeFormat(locale, dateSegmentSlotOptions(readFormat.timed)))))
   }, [locale, readFormat])
   // 開始那一天(本地 00:00;結束欄 disabledDate 比的是日曆日)—— 只取日期那一段,與事件資料同一支解析(calendar-layout.ts parseEventDate)
   const startDay = parseEventDate(range[0].slice(0, 10))
   // 起訖拆成兩欄(2026-12-08 BL-353,user「popover內我覺得好像可以把起訖拆開」):開始、結束各自一個 Field,各自就地改一端 ——
   // 一個 Field 只有一個控件(../Field/field.spec.md「結構」control slot、FieldContext 單一 id;M4 一組控件不共用 fieldCtx.id),
   // DatePicker.Range 沒有上下兩列的排法,所以不是「一個 Field 兩列」。另一端怎麼跟:calendar-layout.ts startChangePatch / endChangePatch。
+  /** 一欄:標籤 + 控件 */
+  const row = (field: CalendarEventDetailField, label: string, control: React.ReactNode) => (
+    <Field data-calendar-detail-field={field}>
+      <FieldLabel>{label}</FieldLabel>
+      {control}
+    </Field>
+  )
+  /** 地點、說明:一欄文字;只能看而且沒有值時不列 */
+  const textRow = (field: 'location' | 'description', label: string, placeholder: string, multiline?: boolean) =>
+    picked.has(field) && (editable || !!event[field]) && row(field, label,
+      <InlineEdit multiline={multiline} value={event[field] ?? ''} label={label} placeholder={placeholder} editable={editable} onCommit={(next) => onChange({ [field]: next })} />)
   const endpoint = (which: 'start' | 'end') => {
-    const label = which === 'start' ? labels.detailStart : labels.detailEnd
-    return (
-      <Field data-calendar-detail-field={which}>
-        <FieldLabel>{label}</FieldLabel>
+    const isEnd = which === 'end'
+    const label = isEnd ? labels.detailEnd : labels.detailStart
+    return row(which, label,
         <InlineEdit<string>
-          value={which === 'start' ? range[0] : range[1]}
+          value={range[isEnd ? 1 : 0]}
           label={label}
           editable={editable}
           // 改開始 = 整筆移過去、長度不變;改結束 = 只改結束。全天的結束日「含」→ end「不含」在 calendar-layout.ts 換算。
           // 早於開始:編輯中按「確定」不提交、留在編輯中標錯(下方 renderEdit);仍帶著它離開(點外面)= InlineEdit 照常結算,這裡不交回
           // (inline-edit.spec.md「驗證」:在 onCommit 做值檢查,reject 時可不呼叫真正的資料更新)
           onCommit={(next) => {
-            const patch = which === 'start' ? startChangePatch(range, allDay, next) : endChangePatch(range, allDay, next)
+            const patch = (isEnd ? endChangePatch : startChangePatch)(range, allDay, next)
             if (patch) onChange(patch)
           }}
           // 平常:一端一行,DatePicker 的檢視(寫法 = Calendar 交進來的 readFormat;全天只有日期、有時段寫到幾點 —— 分得出全天,ALLDAY-VIEW(定))
@@ -332,7 +331,7 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
           // 同一天選了比開始早的時刻(DatePicker 沒有停用時刻的參數):不提交、留在編輯中,結束欄紅框 + 一句說明
           // (inline-edit.spec.md「驗證」:經 renderEdit 傳帶 error 的 Field 控件;form-validation.spec.md:業務驗證經 error 呈現、紅框之外必有文字訊息)
           renderEdit={(p) => {
-            const endBeforeStart = (value: string) => which === 'end' && endChangePatch(range, allDay, value) === null
+            const endBeforeStart = (value: string) => isEnd && endChangePatch(range, allDay, value) === null
             const invalid = endBeforeStart(p.value)
             return (
               <>
@@ -346,7 +345,7 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
                   weekStartsOn={weekStartsOn}
                   formatOptions={formatOptions}
                   format={dateFormat}
-                  disabledDate={which === 'end' ? (date) => date < startDay : undefined}
+                  disabledDate={isEnd ? (date) => date < startDay : undefined}
                   aria-label={label}
                   onChange={(next) => {
                     if (!next) return
@@ -358,49 +357,26 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
               </>
             )
           }}
-        />
-      </Field>
+        />,
     )
   }
   return (
-    // 欄與欄 = tight(事件詳情客製,不是 FieldGroup 通則的例外;通則一律 loose,field-group.spec.md「欄位垂直間距」)—— 152 決策頁第 3 題
-    // user 提法(逐字節錄,問句)「…field之間的間距是 tight,其他間距都按照規範…針對這種情境客製化成這樣,如何？」;user 2026-11-28(逐字節錄)
-    //「…行事曆詳情確實是我確認也覺得沒問題的…」(calendar.spec.md「事件詳情浮層」外殼)。
-    // @layout-space-magic-ok: FieldGroup 欄距 tight(通則 loose)= 事件詳情客製,依據見上三行與 calendar.spec.md「事件詳情浮層」
-    <FieldGroup ref={groupRef} orientation="horizontal" labelWidth={`fit-content(${labelMax}px)`} className="gap-[var(--layout-space-tight)]">
+    <FieldGroup ref={groupRef} orientation="horizontal" labelWidth={`fit-content(${labelMax}px)`}>
       {/* 標題:可改時才列,第一欄(Field + InlineEdit,與其他欄同一套);只能看時不列 —— 事件名稱已在標題列(同「全天」只能看時不畫的邏輯)【DT-TITLE(定)】。
           清空後提交 = 還原原值(不交回空標題) */}
-      {editable && picked.has('title') && (
-        <Field data-calendar-detail-field="title">
-          <FieldLabel>{labels.detailTitle}</FieldLabel>
-          <InlineEdit value={event.title} label={labels.detailTitle} onCommit={(next) => { if (next.trim() !== '') onChange({ title: next }) }} />
-        </Field>
+      {editable && picked.has('title') && row('title', labels.detailTitle,
+          <InlineEdit value={event.title} label={labels.detailTitle} onCommit={(next) => { if (next.trim() !== '') onChange({ title: next }) }} />,
       )}
       {picked.has('start') && endpoint('start')}
       {picked.has('end') && endpoint('end')}
       {/* 只能看時不畫這一欄【ALLDAY-VIEW(定)】:開始 / 結束的寫法已分得出全天(全天只寫日期、有時段寫到幾點),整欄不渲染 = 讀屏與 Tab 順序跟著少一欄 */}
-      {editable && picked.has('allDay') && (
-        <Field data-calendar-detail-field="allDay">
-          <FieldLabel>{labels.detailAllDay}</FieldLabel>
-          {/* 直接切換(就地編輯沒有給布林值的編輯態;同 DataTable 布林欄 data-table.spec.md「Inline Edit — per-column opt-in」boolean 列) */}
-          <Switch checked={allDay} onCheckedChange={onToggleAllDay} />
-        </Field>
+      {editable && picked.has('allDay') && row('allDay', labels.detailAllDay,
+          /* 直接切換(就地編輯沒有給布林值的編輯態;同 DataTable 布林欄 data-table.spec.md「Inline Edit — per-column opt-in」boolean 列) */
+          <Switch checked={allDay} onCheckedChange={onToggleAllDay} />,
       )}
-      {picked.has('location') && (editable || !!event.location) && (
-        <Field data-calendar-detail-field="location">
-          <FieldLabel>{labels.detailLocation}</FieldLabel>
-          <InlineEdit value={event.location ?? ''} label={labels.detailLocation} placeholder={labels.detailLocationPlaceholder} editable={editable} onCommit={(next) => onChange({ location: next })} />
-        </Field>
-      )}
-      {picked.has('description') && (editable || !!event.description) && (
-        <Field data-calendar-detail-field="description">
-          <FieldLabel>{labels.detailDescription}</FieldLabel>
-          <InlineEdit multiline value={event.description ?? ''} label={labels.detailDescription} placeholder={labels.detailDescriptionPlaceholder} editable={editable} onCommit={(next) => onChange({ description: next })} />
-        </Field>
-      )}
-      {picked.has('category') && categories && (editable || !!category) && (
-        <Field data-calendar-detail-field="category">
-          <FieldLabel>{labels.detailCategory}</FieldLabel>
+      {textRow('location', labels.detailLocation, labels.detailLocationPlaceholder)}
+      {textRow('description', labels.detailDescription, labels.detailDescriptionPlaceholder, true)}
+      {picked.has('category') && categories && (editable || !!category) && row('category', labels.detailCategory,
           <InlineEdit<string>
             value={category?.id ?? ''}
             label={labels.detailCategory}
@@ -418,8 +394,7 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
               <SelectEdit size={p.size} value={p.value} options={categoryOptions} label={labels.detailCategory}
                 onChange={(next) => { p.onChange(next); p.commit() }} />
             )}
-          />
-        </Field>
+          />,
       )}
       {detail.renderExtra?.(event)}
     </FieldGroup>

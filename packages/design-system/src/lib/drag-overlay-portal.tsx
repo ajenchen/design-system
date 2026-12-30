@@ -11,7 +11,7 @@
  * **為什麼 portal 到 body**:`<DragOverlay>` 預設就地渲染(@dnd-kit/core 6.3.1 `core.esm.js` 的 `const DragOverlay` 沒有
  * `createPortal`;官方文件「The drag overlay is not rendered in a portal by default」,https://dndkit.com/api-documentation/draggable/drag-overlay#portals,
  * 範例就是 `createPortal(<DragOverlay>…</DragOverlay>, document.body)`)。拖影是 `position: fixed`,祖先只要帶 transform / `translate`
- * (DS Dialog 置中靠 `-translate-x/y-1/2`)、filter、contain 或 will-change,定位基準就換成那個祖先,拖影被它的 overflow 裁掉;
+ * (DS Dialog 進場動畫期間)、filter、contain 或 will-change,定位基準就換成那個祖先,拖影被它的 overflow 裁掉;
  * 祖先自成疊放脈絡時(`isolation`、z-index)拖影只在那一層比大小,Toast 與 Tooltip 畫在它上面。
  * 2026-12-20 修前實測(本機,最終建置 8e8fa3578):「列拖曳把手(對話框內)」拖起一列,拖影 27 個取樣點只有 15 個看得到(右半邊超出對話框的被裁掉);
  * 頁面層的同一種拖法 27 / 27。
@@ -30,6 +30,7 @@
  */
 
 import * as React from "react"
+import { useLayoutEffect } from "@/design-system/hooks/effects"
 import { createPortal } from "react-dom"
 import { DragOverlay, useDndContext, type DropAnimation } from "@dnd-kit/core"
 import { cn } from "@/lib/utils"
@@ -69,7 +70,7 @@ export function DragOverlayPortal({ dropAnimation, children }: DragOverlayPortal
   const { active, activeNode } = useDndContext()
   const activeId = active?.id ?? null
   const [region, setRegion] = React.useState<DragRegionAttrs>({})
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (activeId == null) return
     const next = readDragRegion(activeNode)
     setRegion((prev) =>

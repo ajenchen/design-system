@@ -3,7 +3,7 @@
  *
  * ── 定位 ──
  * Primary-header 派 globalHeader 右側 / Menu 浮層(蓋住 globalHeader 時)SidebarHeader 右側的
- * 帳號入口成品元件:點 avatar 開「個人資料 / 設定 / 登出」navigation 選單。
+ * 帳號入口成品元件:點 avatar 開帳號選單,放什麼由產品決定(`children`)。
  * 是「自己」的入口,不是看「別人」的 ProfileCard(後者預設動作 Chat/通話,語義是聯絡某人)。
  * **Placement-agnostic**:哪個 mode 放哪裡是 consumer 職責,放置 canonical owner =
  * `../AppShell/app-shell.spec.md`「帳號入口(Account entry)放置 SSOT」(本元件不收 mode prop,
@@ -135,7 +135,7 @@ export const AccountMenu = React.forwardRef<HTMLButtonElement, AccountMenuProps>
     const avatar = user.avatar ?? {}
     // 在線狀態併進觸發鈕的讀屏名(BL-423):觸發鈕的 aria-label 會蓋過裡面頭像的 alt,狀態點又是 aria-hidden(avatar.spec.md「A11y 預設」),
     // 所以狀態文字接在 aria-label 後面。狀態五組字沿用 ProfileCard 的 i18n 鍵與預設字(profile-card.tsx DEFAULT_LABELS.status,同一組 —— 換語言時兩處一起換);
-    // 兩段之間的接字 = `account-menu.triggerWithStatus`,中文預設「,」不加空白(同 avatar.nameWithBadge,DS 其他讀屏句的接法)
+    // 兩段之間的接字 = `account-menu.triggerWithStatus`,中文預設「，」(同 avatar.nameWithBadge,DS 其他讀屏句的接法)
     const statusLabel = avatar.status
       ? {
           online: t('profile-card', 'statusOnline', '線上'),
@@ -145,7 +145,7 @@ export const AccountMenu = React.forwardRef<HTMLButtonElement, AccountMenuProps>
           offline: t('profile-card', 'statusOffline', '離線'),
         }[avatar.status]
       : undefined
-    const triggerWithStatus = t('account-menu', 'triggerWithStatus', (label: string, status: string) => `${label},${status}`)
+    const triggerWithStatus = t('account-menu', 'triggerWithStatus', (label: string, status: string) => `${label}，${status}`)
     const triggerAriaLabel = statusLabel ? triggerWithStatus(baseTriggerAriaLabel, statusLabel) : baseTriggerAriaLabel
     // trigger className 不重列 DropdownMenuTrigger 自帶的 class —— 2026-09-07 刪:與 DropdownMenuTrigger 自帶的
     // dropdown-menu.tsx#DropdownMenuTrigger 逐字相同,經 Radix Slot(asChild)併到同一顆按鈕上 = 同一份宣告掛兩次
@@ -183,7 +183,7 @@ export const AccountMenu = React.forwardRef<HTMLButtonElement, AccountMenuProps>
             </>
           ) : (
             <>
-              {/* Default 選單集合 = app-shell.spec.md「入口開什麼」canonical(個人資料 / 設定 / 登出,
+              {/* 產品沒給 `children` 時的預設(放什麼由產品決定,app-shell.spec.md「入口開什麼」):個人資料 / 設定 / 登出,
                   登出獨立 group —— 登出會結束整個工作階段,跟個人資料 / 設定這類一般導覽項分區,避免順手誤點 */}
               <DropdownMenuGroup>
                 <DropdownMenuLabel>{user.name}</DropdownMenuLabel>

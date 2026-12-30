@@ -50,12 +50,14 @@ export const GOVERNANCE_CLOSED_PROJECT_NPM_CONFIG_LINES = Object.freeze([
   'ignore-scripts=true',
 ])
 export const GOVERNANCE_DEPENDENCY_REQUIRED_EXECUTABLES = Object.freeze(['bash', 'git', 'jq', 'python3'])
+// 要 --include-attestations:npm 驗完把每個套件的證明一起印出來,才看得到少了哪一份(BL-1294,readVerifiedAttestations)
+export const GOVERNANCE_SIGNATURE_AUDIT_ARGS = Object.freeze(['audit', 'signatures', '--json', '--include-attestations'])
 // 鎖定安裝的三步;registry 預設官方,產品 repo 提交 governance/npm-registry.json 時換成那個鏡像(BL-217,
 // scripts/lib/npm-registry-mirror.mjs 是唯一解析處)。沒設定時與修前逐位元相同。
 export function governanceDependencyNpmSteps(registry = GOVERNANCE_DEPENDENCY_REGISTRY) {
   return Object.freeze([
     Object.freeze(['ci', '--legacy-peer-deps', '--ignore-scripts', `--registry=${registry}`]),
-    Object.freeze(['audit', 'signatures', `--registry=${registry}`]),
+    Object.freeze([...GOVERNANCE_SIGNATURE_AUDIT_ARGS, `--registry=${registry}`]),
     Object.freeze(['audit', '--audit-level=high', '--json', `--registry=${registry}`]),
   ])
 }
@@ -95,10 +97,14 @@ const REPORT_ONLY_VULNERABILITY_POLICIES = Object.freeze({
 // 並指向升級(那一版改不了,只有設計系統的新版能修)。
 // 照舊紅:已認列通報的嚴重度或範圍改變(user 同意 semver 認列時的原句「嚴重度或範圍改變」照擋)、專案自己的樹(根節點)、critical、
 // 已到期的 accepted-risk(user 2026-12-16「到期前沒換好，檢查會自動擋」)、
-// 收據對不上、筆數 / 結束碼不符、形狀出界。設計系統自己(setup-authority-governance.mjs)與發版前的消費端驗證格
-//(registry-install-runner.mjs 看到這個代號就判失敗)仍照 enforce,新的一則照舊在發版前擋下、逐則認列。
+// 收據對不上、筆數 / 結束碼不符、形狀出界。
+// 0.1.0-beta.168 起設計系統自己(setup-authority-governance.mjs 的預設;治理用 npm 或修補層釘版換過而還沒查核 → 回到 enforce)與發版前的消費端驗證格也照這個政策:整輪檢查跑到一半才公布的
+// 新一則不再擋發版,逐則印出等級與網址;發布後的讀回也只提醒。只有**每日排程**對 npm 上最新發布那一版的檢查(workflow 明寫
+// --fail-on-unreviewed-advisory)看到這個代號判失敗、開 issue —— 提醒因此有人接(判法 registry-install-verification.mjs judgeUnreviewedAdvisoryNotice)。
 // 這個範圍是 user 決定的:協調者問「已發布版本遇到發版後才公布的新通報,你選甲(只提醒)還是乙(維持照擋)?」(甲 = 發版後才公布、
 // 使用端自己處理不了的新通報只提醒,設計系統發版前那道閘仍然逐則擋),user 2026-12-16T12:30:33.065Z 回「照你建議」(session 52112fe1-170c-4504-bbc9-1b6da4397703)。
+// 「發版前那道閘仍然逐則擋」後來由 user 改掉:問「把發版前的檢查改成:不進產品的工具後來才被公告的漏洞,只要不是最高等級,就只提醒並
+// 自動記待辦、不再擋發版」(這版先放寬 npm 自帶的,其餘下一版),user 2026-12-30T03:15:32.621Z 同意。專案自己的樹不在這一版的範圍,照擋。
 // 甲只問到「新的一則」;已認列通報的嚴重度或範圍改變沒問到,協調者 12-16 決定照 user 原句照擋、不另問(本段的程式就是這個範圍)。
 export const CONSUMER_RELEASE_VULNERABILITY_POLICY = 'enforce-consumer-release'
 export const CONSUMER_RELEASE_ADVISORY_CODE = 'GOV-CONSUMER-RELEASE-ADVISORY'
@@ -134,14 +140,27 @@ export function runVulnerabilityAuditUnderPolicy(policy, run, {
   }
 }
 
-/** 純函式:消費端政策放行的那幾筆印成看得見的提醒(沒有就回空陣列)。代號 CONSUMER_RELEASE_ADVISORY_CODE 也是發版前驗證格判失敗的依據。 */
-export function consumerReleaseAdvisoryNotice(receipt) {
+export const ADVISORY_NOTICE_AUDIENCES = Object.freeze(['consumer', 'authority'])
+
+/**
+ * 純函式:消費端政策放行的那幾筆印成看得見的提醒(沒有就回空陣列);沒認列的新一則逐則一行「[等級] 網址」。代號
+ * CONSUMER_RELEASE_ADVISORY_CODE 也是每日排程檢查判失敗的依據。audience:'consumer' = 產品 repo(修法是升級);
+ * 'authority' = 設計系統自己(修法是逐則認列或換 npm,沒有「下一版」可升)。
+ */
+export function consumerReleaseAdvisoryNotice(receipt, { audience = 'consumer' } = {}) {
+  invariant(ADVISORY_NOTICE_AUDIENCES.includes(audience), `unsupported advisory notice audience:${String(audience)}`)
   const items = Array.isArray(receipt?.untriagedRuntimeFindings) ? receipt.untriagedRuntimeFindings : []
   if (!items.length) return []
+  const unreviewed = [...new Set(items.flatMap((item) => (item.unreviewedAdvisories ?? []).map((entry) => `   - [${entry.severity}] ${entry.url}`)))]
+  const authority = audience === 'authority'
   return [
-    `⚠️  ${CONSUMER_RELEASE_ADVISORY_CODE}:這一版的設計系統發布之後,上游對治理用的 npm(只在 setup、治理檢查、升級時執行,不進產品)內建的套件新登記了弱點通報,這一版沒有逐則認列過;只有設計系統的新版改得到,所以這次不擋、照常完成:`,
+    `⚠️  ${CONSUMER_RELEASE_ADVISORY_CODE}:上游對治理用的 npm(只在 setup、治理檢查、升級時執行,不進產品)內建的套件新登記了弱點通報,${authority ? '本 repo 還沒有逐則認列;不是 critical、也沒有碰到專案自己的相依' : '這一版的設計系統沒有逐則認列過;只有設計系統的新版改得到'},所以這次不擋、照常完成。沒認列的 ${unreviewed.length} 則:`,
+    ...unreviewed,
+    '   牽連到的套件:',
     ...items.map((item) => `   · ${item.name} ${item.severity} ← ${item.advisories.join(', ') || '(經由其他套件)'}(${item.reason})`),
-    '   請升級到下一版(npm run sync-all -- --apply --to <下一版>,一次一版;docs/04-ds-upgrade.md「Releases that setup no longer accepts」)。專案自己的相依、critical、到期的接受風險照舊擋。',
+    authority
+      ? '   請逐則查核後記進認列表,或換到修好的 npm(scripts/lib/governance-dependency-bootstrap.mjs);帶著它發布之後,每日的已發布版檢查會變紅並開 issue。專案自己的相依、critical、到期的接受風險、已認列通報的等級或範圍改變照舊擋。'
+      : '   請升級到下一版(npm run sync-all -- --apply --to <下一版>,一次一版;docs/04-ds-upgrade.md「Releases that setup no longer accepts」)。專案自己的相依、critical、到期的接受風險照舊擋。',
   ]
 }
 
@@ -369,6 +388,7 @@ export function runClosedBootstrapStep(command, args, {
   errorPrefix,
   timeoutMs = BOOTSTRAP_STEP_TIMEOUT_MS,
   captureStderr = false,
+  captureStdout = false,
   forwardStderr = (text) => process.stderr.write(text),
   onResult = () => {},
 } = {}) {
@@ -390,6 +410,8 @@ export function runClosedBootstrapStep(command, args, {
   // BL-121(2026-12-04):npm ci 的暫時性網路錯誤只寫在 stderr,要接住才分得出來 —— 只有
   // runClosedInstallStepWithTransientRetry 會要求;接住的 stderr 原樣轉印到 stderr(stdout 照舊走 fd 2)。
   if (captureStderr) Object.assign(options, { stdio: ['inherit', 2, 'pipe'], encoding: 'utf8' })
+  // 印得出整棵樹的證明(四百多個套件約 5 MB),預設上限 1 MB 會被截斷
+  if (captureStdout) Object.assign(options, { stdio: ['inherit', 'pipe', captureStderr ? 'pipe' : 'inherit'], encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
   const result = runner(command, args, options)
   if (captureStderr && typeof result?.stderr === 'string' && result.stderr) forwardStderr(result.stderr)
   onResult(result)
@@ -463,6 +485,12 @@ const TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 = ';2026-12-06 DS 161 session 到�
 const TAR_ACCEPTED_RISK_EXTENSION_2026_12_22 = ';2026-12-22 到期由 2027-01-13 延到 2027-04-13:user 原話「第一題照你建議」,回覆的題目「安裝工具的安全例外要不要延期」(那時沒寫日期);同日把日期寫出來再問,user 同意到 2027-04-13;每週上游檢查照舊、上游一換就移除;兩面對照見 governance/planning/2026-12-02-tar-advisories-evidence.md「round15」'
 // 2026-12-08(DS 0.1.0-beta.162 session,協調者轉達 user 原話):12-07 新發的 GHSA-5qxq / GHSA-343g 兩列共用的出處(到期同其餘 13 列)。
 const TAR_ACCEPTED_RISK_2026_12_08_SOURCE = '2026-12-08 DS 162 session(協調者轉達);回覆提案「tar 又出了兩則安全公告(跟 12/3 那兩則同一個毛病:遇到被竄改的套件檔,安裝程序會記憶體爆掉當掉,不會執行程式),同不同意比照前幾次,限期接受到 2027/1/13,到期自動擋下。你回「同意」或「不同意」就好」;條件實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round14」'
+// 2026-12-29 新發、打得到 npm 的幾則共用的原話與出處(到期同其餘列)。
+const TAR_ACCEPTED_RISK_2026_12_29_QUOTE = '可以'
+const TAR_ACCEPTED_RISK_2026_12_29_SOURCE = '2026-12-30T00:09:27.041Z user 回覆;回覆的題目「可以讓我把上面 11 則 `tar` 公告都先接受到 2027-04-13，過期就自動擋下嗎？」;題目全文與條件實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round16」'
+// 2026-12-30 新發的一則(GHSA-q375):沒有實跑,打不打得到不知道;不當成打不到,列限期接受。原話只能由 user 給,空著就擋。
+const TAR_ACCEPTED_RISK_2026_12_30_QUOTE = '可以'
+const TAR_ACCEPTED_RISK_2026_12_30_SOURCE = '2026-12-30T03:11:07.100Z user 回覆;回覆的題目「可以讓我把上面這 4 則 `tar` 公告都先接受到 2027-04-13，過期就自動擋下嗎？」;題目全文見 governance/planning/2026-12-02-tar-advisories-evidence.md「round17」'
 export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
   Object.freeze({ source: 1251052, url: 'https://github.com/advisories/GHSA-25mm-r35j-6hgm', severity: 'high', range: '>=7.5.22 <8.0.0', disposition: 'exposure-0',
     mechanism: 'UnpackSync 遇到失敗項目串流永不結束(只在 x({ sync: true }) 不帶 file / new UnpackSync())',
@@ -544,6 +572,50 @@ export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
     quoteSource: TAR_ACCEPTED_RISK_2026_12_08_SOURCE + TAR_ACCEPTED_RISK_EXTENSION_2026_12_22,
     mechanism: 'GNU K 長 linkpath(上限 1 MiB)段數不受限,非同步保留路徑 getDirs() 平方級展開 → 攔不到的 OOM(通報示範的 hardlink 被 pacote 略過;K 後接一般檔就經 pacote 進保留路徑)',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round14(2026-12-08,GHSA-5qxq / GHSA-343g:同一個落點換一般檔就打得到 pacote)」' }),
+  Object.freeze({ source: 1255020, url: 'https://github.com/advisories/GHSA-hjrx-998g-jwmr', severity: 'low', range: '<8.1.1', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_29_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
+    mechanism: 'GNU 稀疏檔的延續區塊沒跳過,藏在資料裡的表頭被當成另一個檔解出來(GNU tar 看不到那個檔)',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
+  Object.freeze({ source: 1255021, url: 'https://github.com/advisories/GHSA-9pfw-68pj-348w', severity: 'low', range: '<=8.1.2', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_29_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
+    mechanism: 'PAX 欄位名前面多一個空白時 node-tar 忽略、GNU tar 照用 → 同一個檔兩邊讀到不同檔名',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
+  Object.freeze({ source: 1255028, url: 'https://github.com/advisories/GHSA-2h56-6pjq-xv8m', severity: 'low', range: '<=8.1.5', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_29_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
+    mechanism: '表頭的檢查碼寫滿 8 位數時 node-tar 判成壞表頭,把檔案內容當表頭讀 → 解出藏在內容裡的檔(GNU tar 只看到外層那個檔)',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
+  Object.freeze({ source: 1255029, url: 'https://github.com/advisories/GHSA-5vw7-xqq4-x9hg', severity: 'moderate', range: '>=7.0.0 <8.1.4', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_29_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
+    mechanism: '重新打包時超深路徑讓表頭編碼平方級吃 CPU;`npm diff` 比對 node_modules 裡的套件時,`@` 開頭的檔名會被當成另一個封存讀進來重新打包(安裝與 npm pack 不受影響)',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
+  Object.freeze({ source: 1255070, url: 'https://github.com/advisories/GHSA-5mp5-f8vr-fwgg', severity: 'moderate', range: '<=8.0.3', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_29_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
+    mechanism: '超過大小上限的 PAX 表頭被 node-tar 靜靜略過 → 同一份封存與別的 tar 工具讀到的檔名不同',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
+  Object.freeze({ source: 1255071, url: 'https://github.com/advisories/GHSA-qm2x-gh7j-rqqf', severity: 'moderate', range: '<=8.0.2', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_29_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
+    mechanism: 'node-tar 拒收一個表頭之後,把它的內容當表頭讀,PAX 欄位套到下一個檔 → 解出別的 tar 工具看不到的檔',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
+  Object.freeze({ source: 1255082, url: 'https://github.com/advisories/GHSA-8282-h5g3-523j', severity: 'moderate', range: '<=8.0.4', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_29_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
+    mechanism: 'ustar 的 version 欄不是 00 時,node-tar 不接名稱的前半段(prefix),GNU tar 照接 → 同一個檔兩邊讀到不同路徑',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
+  Object.freeze({ source: 1255083, url: 'https://github.com/advisories/GHSA-844h-fxvq-x544', severity: 'moderate', range: '<=8.0.4', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_29_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
+    mechanism: '同一個檔同時帶 GNU 長檔名與 PAX path 時,node-tar 用 PAX、Python tarfile 用前面的長檔名 → 兩邊讀到不同檔名',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
+  Object.freeze({ source: 1255085, url: 'https://github.com/advisories/GHSA-p4w4-63wp-74wq', severity: 'moderate', range: '<=8.0.4', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_29_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
+    mechanism: '名稱結尾是斜線的一般檔被當成資料夾,原本的大小丟掉 → 檔案內容被當表頭讀,解出 GNU tar 看不到的檔',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
+  Object.freeze({ source: 1255091, url: 'https://github.com/advisories/GHSA-fv35-hr65-fh5c', severity: 'moderate', range: '>=6.1.9 <8.0.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_29_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
+    mechanism: '路徑裡一長串重複的 c: 讓解開時的磁碟代號處理平方級吃 CPU → 很小的封存就讓安裝卡住(實測最長 36 秒)',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
+  Object.freeze({ source: 1255163, url: 'https://github.com/advisories/GHSA-q375-c72j-q2hj', severity: 'low', range: '<=8.2.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_30_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_30_SOURCE,
+    mechanism: '沒有實跑,打不打得到不知道;通報標題(原文):Windows Drive Root Bypasses preservePaths False in PackBase.#finish() via Post-Strip winchars.decode()',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round17(2026-12-30 新發一則:沒有實跑)」' }),
 ])
 // 歷史釘版才會被報出的列(鍵 = 歷史修補層版本;BL-194,0.1.0-beta.161)。修補層 7.5.24 真修 ph3c(範圍 >=7.0.0 <7.5.24),
 // 現行修補層上不再被報出,所以移出 TAR_ADVISORY_DISPOSITIONS;但下游 160 → 161 的升級交易跑 160 的程式、釘版留在 7.5.22,
@@ -610,7 +682,7 @@ function judgeAdvisoryDisposition(via, url, { today, dispositions }) {
 // semver 逐則認列:GHSA-rfgr-cjwv-66j6 只打到 npm 11.19.0 內建的 7.8.5(11.21.3 內建 7.8.6 已修),只服務仍裝著 11.19.0 的使用端。
 // 打得到(第三方 package.json 的相依範圍不設長度上限地進範圍解析,只吃 CPU),所以是 accepted-risk:userQuote 只能由 user 給,空著 = 擋在
 // awaiting-user-decision;到期自動擋。節點、經由、嚴重度的判法 = assertBundledFinding;專案自己的 semver 帶這則一律真升版。
-// 不在清單的新的一則:設計系統自己與發版閘一律擋;已發布版本的使用端只提醒(見 CONSUMER_RELEASE_VULNERABILITY_POLICY 上方)。
+// 不在清單的新的一則:只在治理用 npm 樹裡、不是 critical → 只提醒;每日排程對已發布那一版的檢查照紅(見 CONSUMER_RELEASE_VULNERABILITY_POLICY 上方)。
 // 逐則實跑、CI 形狀、為什麼不用修補層、到期日的理由:governance/planning/2026-12-16-semver-advisory-evidence.md。
 export const SEMVER_ADVISORY_DISPOSITIONS = Object.freeze([
   Object.freeze({ source: 1253088, url: 'https://github.com/advisories/GHSA-rfgr-cjwv-66j6', severity: 'moderate', range: '>=7.0.0 <7.8.6', disposition: 'accepted-risk', expiresOn: '2027-01-06', userQuote: '同意',
@@ -1075,6 +1147,9 @@ export function evaluateVerifiedHighVulnerabilityAudit({
     name,
     severity: finding.severity,
     advisories: Object.freeze(finding.via.filter((via) => via && typeof via === 'object').map((via) => String(via.url || `source:${via.source}`))),
+    // 只有本版沒認列的那幾則(同一筆裡已認列的不重列),帶各自的等級;夾在中間的套件自己沒有通報 = 空
+    unreviewedAdvisories: Object.freeze(finding.via.filter((via) => via && typeof via === 'object' && classifyAdvisoryAgainstRelease(via, triagedRows) === 'new')
+      .map((via) => Object.freeze({ url: String(via.url || `source:${via.source}`), severity: String(via.severity) }))),
     // 理由照原樣、不截斷(2026-12-16):裡面是逐則的「為什麼沒過」(not-in-allowlist:<網址> …),提醒要讓使用端看到每一則沒認列的;
     // 原本截在 400 字,22 則 tar 只印得出前 4 則(整合分支 2b55fa96b Verify fresh consumer 對照組 (a) 指名不到其餘 18 則)。
     reason: String(error?.message || error).replace(/^GOV-DEPENDENCY-BOOTSTRAP-001:/, ''),
@@ -1524,12 +1599,120 @@ export async function diagnoseNpmAttestationFailure(npmOutput, {
 export async function runSignatureAuditWithDiagnosis(run, options = {}) {
   let last = null
   try {
-    return run((result) => { last = result })
+    return await run((result) => { last = result })
   } catch (error) {
     const diagnosis = await diagnoseNpmAttestationFailure(`${last?.stderr ?? ''}\n${last?.stdout ?? ''}`, options)
     if (!diagnosis) throw error
     throw new Error(`${diagnosis}\n  (${String(error?.message || error)})`)
   }
+}
+
+// ── 宣告有證明的套件,少了哪一份要看得到(BL-1294)──
+// npm 發的證明有兩份:發布證明(registry 用自己的金鑰簽,帶 keyid)與建置來源(Sigstore 無金鑰簽)。鎖定的 npm(pacote 21.5.2
+// lib/registry.js:331)只驗回來的那幾份:少一份、甚至一份都沒回,都算過而且不說。所以 npm 驗過之後再看一次清單:
+//   · 一份都沒回 → 擋:宣告有證明,卻什麼都沒驗到。
+//   · 只少發布證明 → 列出是哪些套件,不擋。這是 npm 的 CDN 造成的,不是套件壞了:發布後六、七秒發布證明還沒補上,節點把那時的回應
+//     存一年,連到那個節點的人重跑也不會好。2026-12-26 在 ORD 節點量到 caniuse-lite@1.0.30001830、@reduxjs/toolkit@2.15.0 各少一份
+//     (cf-cache-status HIT、max-age=31557600),同一天 CMH 節點兩份都在;擋下去會讓這些人裝不起來。
+//     registry 簽章、鎖檔的內容雜湊、建置來源都照舊驗過,少的只有這一份。
+//   · 說「少了」之前,有 scope 的套件換成 `/` 的網址再問一次(npm 用 `%2f`,節點把這兩種分開存);問到的要跟這個版本的內容
+//     雜湊對得上才算有,它的簽名不另外驗。沒有 scope 的只有一種網址。
+//   · 我們自己的 `@qijenchen/*` 少了建置來源 → 擋(產品靠它確認套件是這個庫的流程建出來的);只少發布證明照樣只列名 —— 每次發版後
+//     幾秒內就有人來裝,正是節點最容易存到舊回應的時候,擋了會把產品的升級鎖住。
+export const NPM_PUBLISH_ATTESTATION_RULE = 'GOV-NPM-REGISTRY-004'
+const NPM_PROVENANCE_PREDICATE = 'https://slsa.dev/provenance/v1'
+const NPM_PUBLISH_PREDICATE = 'https://github.com/npm/attestation/tree/main/specs/publish/v0.1'
+
+/** 純函式:一份 attestations 清單裡有沒有發布證明(這個種類,而且帶 registry 的 keyid)。 */
+export function hasNpmPublishAttestation(attestations) {
+  return Array.isArray(attestations) && attestations.some((entry) => entry?.predicateType === NPM_PUBLISH_PREDICATE
+    && Boolean(entry?.bundle?.dsseEnvelope?.signatures?.[0]?.keyid))
+}
+
+/** 純函式:`@qijenchen/*` 的證明清單裡沒有建置來源 → 一句說明;別的套件、或有 → null。 */
+export function missingOwnProvenance(name, version, attestations) {
+  if (!String(name).startsWith('@qijenchen/') || attestations.some((entry) => entry?.predicateType === NPM_PROVENANCE_PREDICATE)) return null
+  return `${NPM_PUBLISH_ATTESTATION_RULE}: ${name}@${version} declares npm attestations but the registry returned no build provenance`
+}
+
+const signedSha512 = (attestations, id) => {
+  for (const entry of attestations) {
+    try {
+      const subject = JSON.parse(Buffer.from(entry.bundle.dsseEnvelope.payload, 'base64').toString('utf8')).subject[0]
+      if (subject.name === npmPackagePurl(id.slice(0, id.lastIndexOf('@')), id.slice(id.lastIndexOf('@') + 1))) return subject.digest.sha512
+    } catch { /* 讀不懂的那一份不算 */ }
+  }
+  return null
+}
+
+/** 少了發布證明的 [{ id, attestations(已驗過的那幾份) }] → 換網址再問過之後仍少的 id。 */
+export async function confirmMissingPublishAttestations(lacking, { registryPolicy = null, authorization = null, environment = process.env, request = verifiedRegistryRequest } = {}) {
+  const policy = registryPolicy?.mirror ? registryPolicy : null
+  const base = policy ? npmRegistryUrl(policy, '') : GOVERNANCE_DEPENDENCY_REGISTRY
+  const still = []
+  for (const { id, attestations } of lacking) {
+    const expected = signedSha512(attestations, id)
+    let found = false
+    if (id.startsWith('@')) {
+      try {
+        const response = await request(`${base}-/npm/v1/attestations/${id}`, { label: `${id} attestations re-read`, accept: 'application/json', authorization: policy ? authorization : null, environment, registryPolicy: policy })
+        const publish = JSON.parse(response.body.toString('utf8')).attestations.filter((entry) => hasNpmPublishAttestation([entry]))
+        found = Boolean(expected) && signedSha512(publish, id) === expected
+      } catch { /* 問不到 = 還是少 */ }
+    }
+    if (!found) still.push(id)
+  }
+  return still
+}
+
+/** 只少發布證明的套件 → 一則說明;沒有就 null。 */
+export function missingPublishAttestationNotice(ids) {
+  if (!ids.length) return null
+  return `ℹ️  ${NPM_PUBLISH_ATTESTATION_RULE}: this npm registry node returned no publish attestation for ${ids.length} package(s): ${ids.join(', ')}.`
+    + ' Not blocked: the registry signature, content hash and build provenance checks are unchanged and only this one is absent; npm CDN nodes can keep an answer cached from the first seconds after a publish, before that attestation existed.'
+}
+
+/**
+ * `npm audit signatures --json --include-attestations` 的輸出 → { invalid, missing, attested, lackingPublish }。
+ * 讀不懂、有套件宣告有證明卻一份都沒回、或 `@qijenchen/*` 少了建置來源就丟錯;只少發布證明的放進 lackingPublish,由呼叫端印出來。
+ */
+export function readVerifiedAttestations(output, { errorPrefix = 'GOV-DEPENDENCY-BOOTSTRAP-001' } = {}) {
+  let report = null
+  try { report = JSON.parse(String(output ?? '')) } catch { report = null }
+  invariant(
+    [report?.invalid, report?.missing, report?.verified].every(Array.isArray),
+    `${NPM_PUBLISH_ATTESTATION_RULE}: npm audit signatures did not report the attestations it verified; verification is never skipped`,
+    errorPrefix,
+  )
+  const idsWhere = (test) => report.verified.filter((entry) => test(entry?.attestationBundles)).map((entry) => `${entry?.name}@${entry?.version}`)
+  const empty = idsWhere((list) => !Array.isArray(list) || list.length === 0)
+  invariant(empty.length === 0, `${NPM_PUBLISH_ATTESTATION_RULE}: ${empty.length} package(s) declare npm attestations but the registry returned none, so nothing was verified: ${empty.slice(0, 20).join(', ')}`, errorPrefix)
+  const own = report.verified.map((entry) => missingOwnProvenance(entry.name, entry.version, entry.attestationBundles)).filter(Boolean)
+  invariant(own.length === 0, own.join('; '), errorPrefix)
+  return { invalid: report.invalid, missing: report.missing, attested: report.verified.length,
+    lackingPublish: report.verified.filter((entry) => !hasNpmPublishAttestation(entry.attestationBundles)).map((entry) => ({ id: `${entry.name}@${entry.version}`, attestations: entry.attestationBundles })) }
+}
+
+/** 鎖定安裝與 PR CI 替候選版裝依賴共用的簽章檢查:跑 npm、失敗時列出是哪些套件(--json 沒有給人看的說明)、成功後列出少了發布證明的。 */
+export async function runNpmSignatureAudit(cli, args, { onResult = () => {}, forwardStderr = (text) => process.stderr.write(text), recheck = {}, ...step }) {
+  let last = null
+  try {
+    runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(cli, args), {
+      ...step, captureStderr: true, captureStdout: true, forwardStderr, onResult: (result) => { last = result; onResult(result) },
+    })
+  } catch (error) {
+    let report = null
+    try { report = JSON.parse(String(last?.stdout ?? '')) } catch { report = null }
+    for (const kind of ['invalid', 'missing']) for (const entry of Array.isArray(report?.[kind]) ? report[kind] : []) {
+      forwardStderr(`${kind} registry signature or attestation: ${entry?.name}@${entry?.version}${entry?.code ? ` (${entry.code})` : ''}\n`)
+    }
+    throw error
+  }
+  const { attested, lackingPublish, ...result } = readVerifiedAttestations(last?.stdout, { errorPrefix: step.errorPrefix })
+  forwardStderr(`npm registry signatures verified; ${attested} package(s) with verified attestations\n`)
+  const notice = missingPublishAttestationNotice(await confirmMissingPublishAttestations(lackingPublish, recheck))
+  if (notice) forwardStderr(`${notice}\n`)
+  return result
 }
 
 export function npmPackagePurl(name, version) {
@@ -1551,6 +1734,8 @@ export function checkNpmAttestationBundles({ name, version, integrity, body, key
   if (!list || list.length === 0) return { items, failures: [`${id}: attestations response lists no attestation`] }
   const expectedDigest = sha512HexFromIntegrity(integrity)
   if (!expectedDigest) return { items, failures: [`${id}: lock integrity has no sha512 digest to compare attestations against`] }
+  const own = missingOwnProvenance(name, version, list)
+  if (own) failures.push(own)
   for (const [index, entry] of list.entries()) {
     const label = `${id} attestation ${index + 1} (${entry?.predicateType || 'unknown predicate'})`
     const envelope = entry?.bundle?.dsseEnvelope
@@ -1620,11 +1805,13 @@ export async function verifyLockRegistryAttestations({
   childEnvironment,
   request = verifiedRegistryRequest,
   runner = spawnSync,
+  report = (line) => console.error(line),
   errorPrefix = 'GOV-NPM-REGISTRY-002',
   timeoutMs = 10 * 60 * 1_000,
 }) {
   const failures = []
   const items = []
+  const lackingPublish = []
   for (const item of packages) {
     let pathname = null
     try { pathname = new URL(item.attestations?.url).pathname } catch { pathname = null }
@@ -1658,6 +1845,7 @@ export async function verifyLockRegistryAttestations({
     }
     const checked = checkNpmAttestationBundles({ ...item, body, keys })
     failures.push(...checked.failures)
+    if (!hasNpmPublishAttestation(body.attestations)) lackingPublish.push({ id: `${item.name}@${item.version}`, attestations: body.attestations })
     items.push(...checked.items)
   }
   invariant(
@@ -1694,6 +1882,8 @@ export async function verifyLockRegistryAttestations({
       `npm attestation verification failed for ${rejected.length} bundle(s):\n  ${rejected.slice(0, 20).map((entry) => `${entry.id}: ${String(entry.message).slice(0, 200)}`).join('\n  ')}`,
       errorPrefix,
     )
+    const notice = missingPublishAttestationNotice(await confirmMissingPublishAttestations(lackingPublish, { registryPolicy: policy, authorization, environment, request }))
+    if (notice) report(notice)
     return { verified: packages.length, bundles: items.length }
   } finally {
     rmSync(tufCachePath, { recursive: true, force: true })
@@ -1724,7 +1914,7 @@ export async function runPolicyRegistrySignatureAudit({
   // 預設那一支失敗時照 runSignatureAuditWithDiagnosis 換成具名訊息(BL-485);呼叫端自己給的照它的
   const runNpm = runSignatureAudit
     ?? ((registry) => runSignatureAuditWithDiagnosis(
-      (onResult) => runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(cli, governanceDependencyNpmSteps(registry)[1]), { ...step, captureStderr: true, onResult }),
+      (onResult) => runNpmSignatureAudit(cli, governanceDependencyNpmSteps(registry)[1], { ...step, onResult, recheck: { registryPolicy, authorization: registryCredential?.header ?? null, environment: baseEnvironment } }),
       { environment: baseEnvironment, registryPolicy, authorization: registryCredential?.header ?? null },
     ))
   // 直連官方也能宣告封閉網路(BL-516):政策是 mirror:false + closedNetwork:true,要先於「沒有鏡像 → npm audit signatures」那條分出來 ——
@@ -1800,6 +1990,7 @@ export async function runPolicyRegistrySignatureAudit({
       environment: baseEnvironment,
       childEnvironment: environment,
       ...(runner ? { runner } : {}),
+      report,
       errorPrefix: 'GOV-NPM-REGISTRY-002',
     }),
   })
@@ -1866,6 +2057,7 @@ export async function runVerifiedGovernanceDependencyBootstrap({
   afterStage = () => {},
   errorPrefix = 'GOV-DEPENDENCY-BOOTSTRAP-001',
   vulnerabilityPolicy = 'enforce',
+  advisoryNoticeAudience = 'consumer',
   report = (line) => console.error(line),
 } = {}) {
   invariant(GOVERNANCE_VULNERABILITY_POLICIES.includes(vulnerabilityPolicy), `unsupported vulnerability policy:${String(vulnerabilityPolicy)}`, errorPrefix)
@@ -1936,7 +2128,7 @@ export async function runVerifiedGovernanceDependencyBootstrap({
           }),
         }), { errorPrefix })
         skippedChecks.push(...(auditReceipt?.skipped ?? []))
-        for (const line of consumerReleaseAdvisoryNotice(auditReceipt)) report(line)
+        for (const line of consumerReleaseAdvisoryNotice(auditReceipt, { audience: advisoryNoticeAudience })) report(line)
       } else if (index === 1 && (registryPolicy.mirror || registryPolicy.closedNetwork)) {
         // 直連官方的封閉網路宣告(BL-516)也走這條:runPolicyRegistrySignatureAudit 封閉網路分支(不跑要 Sigstore 的 npm audit signatures)
         signatureReceipt = await runPolicyRegistrySignatureAudit({
@@ -1959,7 +2151,7 @@ export async function runVerifiedGovernanceDependencyBootstrap({
       } else if (index === 1) {
         // 官方 registry 的 npm audit signatures:失敗時讀回 attestations 端點、換成具名訊息(BL-485);照舊不跳過
         await runSignatureAuditWithDiagnosis(
-          (onResult) => runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(npmRuntime.cli, args), { root, environment: isolated.env, runner, errorPrefix, captureStderr: true, onResult }),
+          (onResult) => runNpmSignatureAudit(npmRuntime.cli, args, { root, environment: isolated.env, runner, errorPrefix, onResult, recheck: { environment: baseEnvironment } }),
           { environment: baseEnvironment },
         )
       } else {

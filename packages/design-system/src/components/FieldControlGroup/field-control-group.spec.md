@@ -121,8 +121,9 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 - ❌ 一個 child 設 disabled / 一個設 readonly 等不同 mode(語意一體應一致)。唯一例外:只有一格的值由系統帶入、使用者不能改時,那一格可以唯讀,其他格照常編輯(範例 `field-control-group.anatomy.stories.tsx`「狀態行為」的「可編輯接唯讀」);兩格以上是系統帶入的不接成一框,改一般橫排【AI 推導】
 - ❌ 開 Cell wrapper(多一層會讓 wrapper 變成接合選擇器的直接子元素而破圓角;子 control 自己的 `width` 控寬即可)
 - ❌ Vertical 堆疊用 FieldControlGroup(用 FieldGroup;本元件僅 horizontal)
+- ❌ 讓一排換行(`flex-wrap`):圓角只在整組頭尾、第二行會往左錯開 1px,停用格與深色的行首、行尾還會少一邊框;至少留一格 `flex-1`,同「邊界案例」的極窄容器【AI 推導】
 - ❌ **在成員外面包 `<div>` / `<span>`**:接合用的 `[&>*]` 只認直接子元素,命中的會是外包那一層(沒有邊框與圓角),裡面的控件留著自己的左右圓角 → **圓角破圖**。控件必須是直接子元素;要給它 `className` 就由元件轉給控件(例:FilterValuePicker 的 `className` 直接轉給裡面的 Input / Select)
-- ❌ 用 `className="w-[Xpx]"` / `w-48` 這類寬度類別給 Field 控件定寬 —— 固定寬一律用欄位自己的 `width={X}`(數字 = px,`../Field/field-controls.spec.md`「寬度軸」)。寬度類別蓋得過外框的 `w-full`,但繞過了寬度軸的 `max-w-full`,窄容器裡會超出。例外:DataTable 篩選列的欄位 / 條件下拉用 rem(`!w-[10rem]` / `!w-[7.5rem]`)—— 要跟著使用者字級縮放,而 `width` 的數字只收 px(`../DataTable/data-table-filter-group.tsx` 註解)
+- ❌ 用 `className="w-[Xpx]"` / `w-48` 這類寬度類別給 Field 控件定寬 —— 固定寬一律用欄位自己的 `width={X}`(數字 = px,`../Field/field-controls.spec.md`「寬度軸」)。寬度類別蓋得過外框的 `w-full`,但繞過了寬度軸的 `max-w-full`,窄容器裡會超出。例外:DataTable 篩選列的欄位 / 條件 / 值三格一起分寬,寬寫在這一組的 `gridTemplateColumns`(rem)—— 每一列要對齊、要跟著使用者字級縮放,而 `width` 的數字只收 px(`../DataTable/data-table-filter-group.tsx`「三格的寬」)
 
 ## States
 
@@ -140,14 +141,14 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 - **驗證錯誤不另外抬高**(跟框色的優先序不同,那裡錯誤最前面):錯誤的成員在預設層,滑過、聚焦、開著時才跟別的成員一樣升 —— 聚焦那格旁邊是錯誤格時,共用那條線是聚焦那格的框色,錯誤格少一邊紅。
 - **世界級對照**(三家不一致):Bootstrap input-group 只把聚焦的那一格抬高、滑過不抬([_input-group.scss#L49-L53](https://github.com/twbs/bootstrap/blob/9062790fdb2379593a2973416dc5a3bfb203e4e3/scss/forms/_input-group.scss#L49-L53)),與本規則同向;Polaris Connected 也只有聚焦那一格最高([Connected.module.css#L32-L35](https://github.com/Shopify/polaris-react-archive/blob/a8ceec19306b62a0c0a5033efc633232da59ff9e/polaris-react/src/components/Connected/Connected.module.css#L32-L35)),但它的成員之間留間距、不共用線,只能對照層級順序。Ant Design 的預設 2、滑過 3 與本表同值,但把滑過、聚焦、按下放在同一層([compact-item.ts#L30-L47](https://github.com/ant-design/ant-design/blob/5632e40fceabdbcdfef7e536158aaf404898c867/components/style/compact-item.ts#L30-L47)),我們不跟。DS 內近親 SegmentedControl 也是鍵盤聚焦那一格最高(`../SegmentedControl/segmented-control.tsx`)。
 - **按鈕成員也認焦點**(AI 2026-11-13 的工程判斷,不在 user 那句話涵蓋的範圍):「聚焦」認的是焦點在不在那一格裡(`:focus-within`),不分看不看得到聚焦外觀 —— 按鈕被滑鼠點過、焦點還留在上面時也算(層級 4)。後果:按鈕在左、欄位在右時,滑鼠再滑到那個欄位,共用那條線畫的是按鈕的邊;按鈕在右的排法不受影響(按鈕在左的排法,DS 範例與產品都沒有)。Bootstrap input-group 的按鈕同樣認 `:focus`([_input-group.scss#L58-L65](https://github.com/twbs/bootstrap/blob/9062790fdb2379593a2973416dc5a3bfb203e4e3/scss/forms/_input-group.scss#L58-L65))。
-- **實作註記**:同一格又被滑過時,層級照上表不變(聚焦 / 開著留在 4、停用留在 0)。單一狀態的選擇器權重相近、誰贏看樣式表順序,所以聚焦與開著各補一條多帶 `:hover` 的規則,停用那條多帶欄位組自己的屬性(`field-control-group.tsx` 註解)。閘 `scripts/gates/browser/field-open-border-invariant.mjs` 併排欄位組那一段:K / G 量聚焦與開著的四邊像素與層級(一般、驗證錯誤兩組)、S 量停用成員(下拉、輸入框、按鈕)的層級與框色,與旁邊錯誤那格的四邊、T 量啟用的原生 Select 不被當成停用。
+- **實作註記**:同一格又被滑過時,層級照上表不變(聚焦 / 開著留在 4、停用留在 0)。單一狀態的選擇器權重相近、誰贏看樣式表順序,所以聚焦與開著各補一條多帶 `:hover` 的規則,停用那條多帶欄位組自己的屬性(`styles/base.css` 的 `field-group-disabled` 註解)。閘 `scripts/gates/browser/field-open-border-invariant.mjs` 併排欄位組那一段:K / G 量聚焦與開著的四邊像素與層級(一般、驗證錯誤兩組)、S 量停用成員(下拉、輸入框、按鈕)的層級與框色,與旁邊錯誤那格的四邊、T 量啟用的原生 Select 不被當成停用。
 
-**共用的那條線只畫一次**,由疊在上面的那一格畫(誰在上面 = 上表的層級,同層時右邊那格在上;停用的在最底層,被滑過也不算抬高):
+**共用的那條線**跟畫它的那一格的外框同色,深淺色都是(旁邊是唯讀欄位時例外,見本段最後一條)。由疊在上面的那一格畫(誰在上面 = 上表的層級,同層時右邊那格在上;停用的在最底層,被滑過也不算抬高):
 
-- 靜止時 = 右邊那格的左框;滑過、聚焦、開著的那格四邊都自己畫;驗證錯誤的那格跟右邊鄰居共用的那條線,畫的是鄰居的框色。右邊那格停用、左邊沒停用時相反:左邊那格畫。
+- 靜止時 = 右邊那格的左框;滑過、聚焦、開著的那格四邊都自己畫。右邊那格停用、左邊沒停用時相反:左邊那格畫。
+- 深色的框與底半透明,兩格各畫一條會疊亮,所以線只由一格畫:顯眼的格(滑過、聚焦、開著、錯誤、主色)優先,錯誤的那格四邊都紅;淺色照上一條,右邊鄰居會蓋掉它那一邊。怎麼算、為什麼不用遮罩 → `../../tokens/color/color.spec.md`「相連兩格共用的那條線」。
 - 每一格的底色與框色跟單獨放時相同(停用的例外,見下段):欄位停用、唯讀的灰底都在。
-- 只有一邊有看得見的框時(旁邊是唯讀欄位、文字鈕,或沒停用的主要按鈕、按下的切換鈕),有框的那格畫滿四邊。
-- **怎麼做**:淺色的底不透明,上面那格本來就蓋住下面那條;深色的框與底都是半透明,兩條疊起來會比外框亮,所以深色把被蓋住那格的那 1px 整欄裁掉,寬度讀 `--seam-yield`(`../../tokens/color/semantic.css`,淺色沒有值、不裁)。不用 `--border-opaque` 的理由同 `../SegmentedControl/segmented-control.spec.md`「Item 連體手法」。
+- 只有一邊有看得見的框時(旁邊是唯讀欄位、文字鈕,或沒停用的主要按鈕、按下的切換鈕),有框的那格畫滿四邊。唯讀的底是半透明的,蓋在旁邊的灰框上,所以那條線看起來比外框明顯一點(深淺色都是;跟 0.1.0-beta.167 一樣)。
 
 **停用的那一格**(user 2026-12-24 看過修前修後的圖與說明後同意,原話「2,3沒有問題」「聽完你解釋後我覺得可以照你建議改，讓規格沒有漂移且ssot」):接成一排時每一格都有框,停用的也有 —— 框是整排的,少一格整排就斷開;「不能用」靠淡字表示,欄位、主要按鈕與按下的切換鈕另有灰底。單獨放時照舊:停用的欄位、主要按鈕沒有框,次要、三級有自己的框(`../Field/field-controls.spec.md`「Mode」、`../Button/button.spec.md`「disabled」)。這件事只寫在這一段,別處只指過來。同 [Bootstrap input-group](https://getbootstrap.com/docs/5.3/forms/input-group/)、[Ant Space.Compact](https://ant.design/components/space#spacecompact)。
 

@@ -23,6 +23,7 @@ import {
   a11ySystemBrowserLine,
   consumerA11yCoverage,
   judgeClosedCellA11y,
+  judgeUnreviewedAdvisoryNotice,
   BLOCKED_HOSTS,
   CLOSED_A11Y_SKIP_REASON,
   CLOSED_NETWORK_ITEMS,
@@ -78,6 +79,7 @@ import {
   unnamedInReverseIsolation,
   verifyChecksOf,
 } from '../../lib/registry-install-verification.mjs'
+import { CONSUMER_RELEASE_ADVISORY_CODE, consumerReleaseAdvisoryNotice } from '../../lib/governance-dependency-bootstrap.mjs'
 import { CONTROL_E_REGISTRY, accountForUpgrade, accountingProgram, assertLockThroughRegistry, controlVerifyConsumerViolation, verifyStarterNotices, withNoticesPlugin, withReadableTitles, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
 import { CANONICAL_NPM_REGISTRY } from '../../lib/npm-registry-mirror.mjs'
 import { NPM_RUNTIME_SECONDARY_OVERLAY_VERSION } from '../../lib/verified-exact-npm-runtime.mjs'
@@ -783,13 +785,51 @@ test('發布後讀回只留一支(BL-559):等傳播與 exit 3 分類留在第一
   assert.deepEqual(jobIds, ['verify', 'published-template-deploy', 'report-scheduled-failure'])
   const verifyJob = workflow.slice(workflow.indexOf('\n  verify:\n'), workflow.indexOf('\n  published-template-deploy:'))
   const wait = verifyJob.indexOf('verify-fresh-consumer-from-packed-release.mjs --published="$REQUESTED_VERSION"')
-  const shared = verifyJob.indexOf('node scripts/lib/registry-install-runner.mjs --published=')
+  const shared = verifyJob.indexOf('node scripts/lib/registry-install-runner.mjs "${args[@]}"')
   assert.ok(wait > 0 && shared > wait, '同一個 job:先等傳播,再跑共用驗證')
   assert.match(verifyJob, /id: verify\n/)
   assert.match(verifyJob, /PUBLISHED_VERSION: \$\{\{ steps\.verify\.outputs\.version \}\}/)
   assert.match(verifyJob, /outcome: \$\{\{ steps\.verify\.outputs\.outcome \}\}/)
   assert.ok(verifyJob.indexOf('--isolation-self-check --mode=https-open') > 0, '對照組 (offline) 的命名空間自檢在同一個 job')
   assert.match(workflow, /needs: \[verify\]\n\s+if: failure\(\) && github\.event_name == 'schedule'/)
+})
+
+test('沒逐則認列的弱點通報:候選版與發布後的讀回只提醒並抄進紀錄,每日排程判失敗(開 issue)', () => {
+  const code = CONSUMER_RELEASE_ADVISORY_CODE
+  const receipt = { untriagedRuntimeFindings: [{ name: 'ssri', severity: 'high', advisories: ['https://github.com/advisories/GHSA-new0-0000-0168'], unreviewedAdvisories: [{ url: 'https://github.com/advisories/GHSA-new0-0000-0168', severity: 'high' }], reason: 'fixture' }] }
+  const output = ['前一行', ...consumerReleaseAdvisoryNotice(receipt), '✅ 完成行 scope=local-bootstrap'].join('\n')
+  const candidate = judgeUnreviewedAdvisoryNotice(output, { code, failOnUnreviewedAdvisory: parseVerifyArgs(['--candidate=a.tgz']).failOnUnreviewedAdvisory })
+  assert.equal(candidate.fail, false, '還沒發布的候選:不擋發版')
+  assert.ok(candidate.notice.includes('[high] https://github.com/advisories/GHSA-new0-0000-0168'), '逐則的等級與網址抄進紀錄')
+  assert.ok(!candidate.notice.includes('前一行') && !candidate.notice.includes('完成行'), '只抄提醒那一段')
+  // 同一則新公告、同一個已發布的版本:發布後的讀回綠,每日排程紅
+  const publishedArgs = ['--published=@qijenchen/design-system@0.1.0-beta.168']
+  const judged = (argv) => judgeUnreviewedAdvisoryNotice(output, { code, failOnUnreviewedAdvisory: parseVerifyArgs(argv).failOnUnreviewedAdvisory })
+  assert.equal(judged(publishedArgs).fail, false, '發布後的讀回:只提醒')
+  assert.equal(judged([...publishedArgs, '--fail-on-unreviewed-advisory']).fail, true, '每日排程:照紅')
+  assert.throws(() => parseVerifyArgs(['--candidate=a.tgz', '--fail-on-unreviewed-advisory']), UsageError, '候選版不收這個旗標')
+  for (const failOnUnreviewedAdvisory of [false, true]) assert.equal(judgeUnreviewedAdvisoryNotice('✅ 完成行', { code, failOnUnreviewedAdvisory }), null, '沒印代號 = 沒事')
+  // workflow 真的只在排程帶旗標:取出那一步的 shell,把 node 換成印參數,兩種事件各跑一次
+  const workflow = readFileSync(join(ROOT, '.github/workflows/verify-published-consumer.yml'), 'utf8')
+  const step = workflow.slice(workflow.indexOf('- name: Fresh consumer from the published npm version'))
+  const script = step.slice(step.indexOf('run: |\n') + 7, step.search(/\n\n  \S*#?/)).replace(/^ {10}/gm, '')
+  assert.match(step, /EVENT_NAME: \$\{\{ github\.event_name \}\}/)
+  // 步驟原文寫成腳本檔再交給 bash(不用 `bash -c <字串>`:infra/governance/lib/harness-source-inventory.mjs「forbidden shell command evaluation」)
+  const stepDir = mkdtempSync(join(tmpdir(), 'published-consumer-step-'))
+  const stepFile = join(stepDir, 'step.sh')
+  writeFileSync(stepFile, `node() { printf '%s\\n' "$@"; }\n${script}`)
+  const passed = (event) => {
+    const result = spawnSync('bash', ['-eo', 'pipefail', '--', stepFile], { encoding: 'utf8', env: { PATH: process.env.PATH, EVENT_NAME: event, PUBLISHED_VERSION: '0.1.0-beta.168' } })
+    assert.equal(result.status, 0, result.stderr)
+    return result.stdout.trim().split('\n').slice(1)
+  }
+  assert.deepEqual(passed('repository_dispatch'), publishedArgs, '發布後的讀回不帶旗標')
+  assert.deepEqual(passed('workflow_dispatch'), publishedArgs, '手動跑不帶旗標')
+  assert.deepEqual(passed('schedule'), [...publishedArgs, '--fail-on-unreviewed-advisory'], '每日排程帶旗標')
+  rmSync(stepDir, { recursive: true, force: true })
+  // 執行面真的用這支判、而且把旗標傳進去
+  const runner = readFileSync(join(ROOT, 'scripts/lib/registry-install-runner.mjs'), 'utf8')
+  assert.match(runner, /const advisory = judgeUnreviewedAdvisoryNotice\(result\.output, \{ code: CONSUMER_RELEASE_ADVISORY_CODE, failOnUnreviewedAdvisory: ctx\.options\.failOnUnreviewedAdvisory \}\)\n\s+if \(advisory\?\.fail\) cell\.fail\([^\n]+\n\s+else if \(advisory\) cell\.note\(/)
 })
 
 test('前進(BL-525 suggestion 1 括號「用候選版升到模擬的下一版驗」):模擬版號、候選彼此的相依一起改;只在一般網路發布前的全新回合跑;結束碼 / 鏡像沒送 / 裝進去的不是模擬版 → 指名', () => {

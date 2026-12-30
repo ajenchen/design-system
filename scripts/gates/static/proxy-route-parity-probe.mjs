@@ -4,10 +4,11 @@
 // @gate-contract
 //   保證: 雲端 session 內重跑 setup:all 的那一關 —— 在「sigstore 只能經代理、registry 可直連」的條件下,鎖定安裝鏈只以環境變數
 //         轉送不帶帳密的 HTTPS_PROXY 時,audit signatures 經代理通過;帶帳密的代理(照規則不轉送)或只給 npm 旗標時一定連不到
-//         tuf-repo-cdn.sigstore.dev(2026-11-26 雲端實測 E1–E4 的同形重現)。
+//         tuf-repo-cdn.sigstore.dev(2026-11-26 雲端實測 E1–E4 的同形重現)。只少發布證明時換網址再問的那一次(不經 npm,安裝鏈自己讀 registry)也經代理。
 //   紅: forward 臂沒過、或代理紀錄沒有 CONNECT tuf-repo-cdn.sigstore.dev:443 → 指名 forward 臂 exit 1;control 臂意外通過或代理紀錄
 //       多出 sigstore → 指名 control 臂 exit 1;flags-only 臂意外通過 → 指名 flags-only 臂 exit 1;前提不成立(namespace 裡 sigstore
-//       直連解析得到、或 registry 解析不到)→ INSTRUMENT-FAIL exit 2。--selftest 以判定表證明每個該紅的格子都紅。
+//       直連解析得到、或 registry 解析不到)→ INSTRUMENT-FAIL exit 2。--selftest 以判定表證明每個該紅的格子都紅;
+//       再問的那一次沒有經過代理(代理沒收到 CONNECT registry.npmjs.org:443)→ --selftest exit 1。
 //   綠: 三臂都符合預期才綠;每臂用新的 HOME(TUF 快取為空,一定真的上網),forward 臂照 npm 預設重試,兩個預期失敗的臂關閉重試,
 //       結果不靠抽籤。
 
@@ -36,7 +37,8 @@
 //             兩臂之前先驗前提(namespace 裡 sigstore 直連解析不到、registry 解析得到);前提不成立 = 儀器失效(exit 2),不算綠。
 //   --selftest
 //             本機可跑的部分:判定(帶帳密 / 無法解析 / scheme 不支援 / 轉送)、代理轉發(經代理 CONNECT 到本機的 HTTP 伺服器)、
-//             代理拒絕非 CONNECT 與非白名單埠、兩臂判定函式的判定表(該紅的格子必紅)。
+//             代理拒絕非 CONNECT 與非白名單埠、兩臂判定函式的判定表(該紅的格子必紅)、
+//             只少發布證明時再問的那一次經過代理(代理一律拒絕、只記下連線,所以不連外網)。
 //
 // 結果判定抽成純函式 evaluateProxyParityArm,--selftest 帶判定表跑。代理只轉送位元組,不終止 TLS、不看內容,不新增任何信任。
 
@@ -52,6 +54,9 @@ import { fileURLToPath } from 'node:url'
 import {
   createIsolatedGovernanceNpmEnvironment,
   GOVERNANCE_DEPENDENCY_REGISTRY,
+  governanceDependencyNpmSteps,
+  npmPackagePurl,
+  runPolicyRegistrySignatureAudit,
   sanitizeGovernanceBootstrapEnvironment,
 } from '../../lib/governance-dependency-bootstrap.mjs'
 import {
@@ -199,6 +204,39 @@ export function evaluateProxyParityArm({ arm, status, output, connectRecords }) 
   return { ok: false, reason: `unknown arm:${String(arm)}` }
 }
 
+/**
+ * 安裝鏈的簽章檢查走到「只少發布證明,換網址再問一次」:假的只有 npm 的輸出(一個套件只回了建置來源),其餘是安裝鏈自己的程式。
+ * 環境只有一個代理、registry 不在 NO_PROXY。回 { npmArgs(安裝鏈真的交給 npm 的), output, connectRecords }。
+ */
+export async function recheckThroughProxy() {
+  const [name, version, sha512] = ['@parity/only-provenance', '1.0.0', 'ab'.repeat(64)]
+  const payload = Buffer.from(JSON.stringify({ subject: [{ name: npmPackagePurl(name, version), digest: { sha512 } }] })).toString('base64')
+  const attestationBundles = [{ predicateType: 'https://slsa.dev/provenance/v1', bundle: { dsseEnvelope: { payload, signatures: [{ keyid: '' }] } } }]
+  const connectRecords = []
+  const lines = []
+  let npmArgs = null
+  const proxy = await startConnectProxy({ allowPorts: [], onRecord: (record) => connectRecords.push(record) })
+  const write = process.stderr.write
+  process.stderr.write = (text) => { lines.push(String(text)); return true }
+  try {
+    await runPolicyRegistrySignatureAudit({
+      root: ROOT,
+      cli: 'npm-cli.js',
+      environment: {},
+      runner: (_command, argv) => {
+        npmArgs = argv.slice(argv.indexOf('npm-cli.js') + 1)
+        return { status: 0, stdout: JSON.stringify({ invalid: [], missing: [], verified: [{ name, version, attestationBundles }] }), stderr: '' }
+      },
+      registryPolicy: { registry: GOVERNANCE_DEPENDENCY_REGISTRY, mirror: false },
+      baseEnvironment: { HTTPS_PROXY: `http://127.0.0.1:${proxy.port}`, NO_PROXY: 'localhost,127.0.0.1' },
+    })
+  } finally {
+    process.stderr.write = write
+    await proxy.close()
+  }
+  return { npmArgs, output: lines.join(''), connectRecords }
+}
+
 async function preconditions() {
   const failures = []
   try {
@@ -233,7 +271,8 @@ async function runArm({ arm, proxyPort, log, root }) {
   // 預期失敗的兩臂不重試:ENOTFOUND 是確定的結果,npm 預設重試 2 次、退避 10s / 60s(雲端實測 88 秒)只會拉長 CI;
   // initTUF 的 retry 就是 fetch-retries(npm lib/utils/verify-signatures.js:37-41)。轉送臂照預設。
   const retryArgs = arm === 'forward' ? [] : ['--fetch-retries=0']
-  const npmArgs = ['audit', 'signatures', `--registry=${GOVERNANCE_DEPENDENCY_REGISTRY}`, ...flagArgs, ...retryArgs]
+  // 參數讀安裝鏈那一份,不在這裡再寫一次
+  const npmArgs = [...governanceDependencyNpmSteps()[1], ...flagArgs, ...retryArgs]
   const before = readConnectRecords(log).length
   const lines = []
   const capture = (line) => { lines.push(line); console.error(line) }
@@ -267,7 +306,8 @@ async function runArm({ arm, proxyPort, log, root }) {
       maxBuffer: 64 * 1024 * 1024,
     })
     const output = `${lines.join('\n')}\n${result.stdout || ''}\n${result.stderr || ''}\n${result.error?.message || ''}`
-    process.stderr.write(`${result.stdout || ''}${result.stderr || ''}`)
+    // 成功時 stdout 是整棵樹的證明(約 5 MB),不倒進紀錄;失敗才印
+    process.stderr.write(`${result.status === 0 ? '' : result.stdout || ''}${result.stderr || ''}`)
     const records = readConnectRecords(log).slice(before)
     const hosts = [...new Set(records.filter((record) => record.method === 'CONNECT').map((record) => `${record.target}=${record.status}`))].sort()
     console.error(`proxy CONNECT targets during ${arm} arm:${hosts.length ? hosts.join(', ') : '(none)'}`)
@@ -346,7 +386,16 @@ export async function selftest() {
     await new Promise((done) => target.close(done))
   }
 
-  // 4. 三臂判定的判定表:該紅的格子必紅(弄壞會紅)。
+  // 4. 只少發布證明:安裝鏈換網址再問的那一次也經過代理。代理拒絕 → 問不到 → 照樣列名,不擋。
+  const recheck = await recheckThroughProxy()
+  assert.deepEqual(recheck.npmArgs, governanceDependencyNpmSteps()[1])
+  assert.ok(
+    recheck.connectRecords.some((record) => record.method === 'CONNECT' && record.target === `${REGISTRY_HOST}:443`),
+    `only the publish attestation was absent, and the second request did not go through the proxy(proxy saw ${JSON.stringify(recheck.connectRecords)})`,
+  )
+  assert.match(recheck.output, /no publish attestation for 1 package\(s\): @parity\/only-provenance@1\.0\.0/)
+
+  // 5. 三臂判定的判定表:該紅的格子必紅(弄壞會紅)。
   const sigstoreOk = [{ method: 'CONNECT', host: SIGSTORE_TUF_HOST, port: 443, status: 200 }]
   const controlOutput = `ℹ️  GOV-PROXY-FORWARD:HTTPS_PROXY 帶帳密,鎖定安裝鏈不轉送(照舊剝除)\nnpm error request to https://${SIGSTORE_TUF_HOST}/10.root.json failed, reason: getaddrinfo ENOTFOUND ${SIGSTORE_TUF_HOST}`
   const table = [
@@ -366,7 +415,7 @@ export async function selftest() {
     [{ arm: 'other', status: 0, output: '', connectRecords: sigstoreOk }, false],
   ]
   for (const [input, expected] of table) assert.equal(evaluateProxyParityArm(input).ok, expected, JSON.stringify(input))
-  console.log(`✅ proxy-route-parity-probe selftest:判定 ${rows.length} 列、路由 2 列、代理轉發與兩個拒絕對照、三臂判定表 ${table.length} 列`)
+  console.log(`✅ proxy-route-parity-probe selftest:判定 ${rows.length} 列、路由 2 列、代理轉發與兩個拒絕對照、少發布證明時再問的那一次、三臂判定表 ${table.length} 列`)
 }
 
 function parseArguments(argv) {

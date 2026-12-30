@@ -42,7 +42,6 @@ const ALLOW_ROW = {
   cellEl: 'render-time helper,本閘已展開其自由變數',
   colsToIds: 'render-time helper,本閘已展開其自由變數',
   getRegionCells: 'render-time helper,本閘已展開其自由變數',
-  hoverProps: 'render-time helper(回傳空物件),本閘已展開其自由變數',
   isLastInRegion: 'render-time helper,本閘已展開其自由變數',
   renderCellContent: 'render-time helper,本閘已展開其自由變數',
   inFirstLineSlot: 'render-time helper(BL-045 第一行盒包裝,只讀模組常數 FIRST_LINE_SLOT),本閘已展開其自由變數',
@@ -50,13 +49,11 @@ const ALLOW_ROW = {
   isCenter: 'renderBodyRows 的 per-region 常數;快取 key 含 regionKey,不同 region 不共用快取(primary 分配改成動態時本條失效)',
   isRight: 'renderBodyRows 的 per-region 常數;快取 key 含 regionKey',
   isPrimaryRegion: 'renderBodyRows 的 per-region 常數;快取 key 含 regionKey',
-  regionRole: 'renderBodyRows 的 per-region 常數;快取 key 含 regionKey',
-  setEditingCellId: 'useState setter,身分恆定',
   headerIdBase: 'React.useId() 回傳值,元件生命週期內恆定(欄頭 id、欄寬把手 aria-controls、格子錯誤說明 id 的前綴)',
+  cellPicks: 'React.useState 建一次、從不換的 Map;逐格只取自己那一份交給編輯器,只在選的當下讀寫(剛送出、產品還沒換上的值)',
   setRangeAnchor: 'useState setter,身分恆定',
   setRangeFocus: 'useState setter,身分恆定',
   setSelectedCellId: 'useState setter,身分恆定',
-  sharedRowHeights: '每列只讀 `.get(idx)` / `.has(idx)`;Map<number, number> 下 get 為 undefined ⇔ !has,已在 rowEl 的 per-row deps(`sharedRowHeights.get(idx)`)',
   table: 'TanStack v9 useTable 第一次回傳的包裝物件(data-table.tsx 以 useRef 固定)身分恆定,但它的 state / options 會變:state 經 tableStateForEpoch.* 個別列入、options 經 tableOptions 與各 enable* prop 列入;自訂 header / cell renderer 若讀 table 其他狀態不在本閘保證內',
   cols: 'renderBodyRows 的 per-region 參數,已在 rowEl 的 per-row deps',
   radioTabStopId: '每列只讀「自己是不是單選的 Tab 停點」(`rowId === radioTabStopId`),已在 rowEl 的 per-row deps(`row.id === radioTabStopId`;BL-366,虛擬捲動換範圍時只重畫變的兩列)',
@@ -76,7 +73,6 @@ const ALLOW_ROW = {
  */
 const PER_ROW_DEPS = {
   cols: 'cols',
-  sharedRowHeights: 'sharedRowHeights.get(idx)',
   radioTabStopId: 'row.id === radioTabStopId',
   isSelectedId: 'enabled && isSelectedId(row.id)',
   editingCellId: 'rowCellStateKey(row.id)',
@@ -162,12 +158,13 @@ const ROW_IDENTITY_DEPS = {
 }
 const ROW_IDENTITY_SHAPES = [
   ['同層可展開旗標在 rowEl 算一次、緊接著放進每列依賴', /const siblingExpand = siblingsCanExpand\(row\)\n\s*const deps: unknown\[\] = \[/],
-  ['同一個旗標交給 renderRowFresh(畫出來的與依賴比的是同一個值)', /renderRowFresh\(row, idx, opts, siblingExpand, reads\)/],
+  ['同一個旗標交給 renderRowFresh(畫出來的與依賴比的是同一個值)', /renderRowFresh\(row, idx, isLast, siblingExpand, reads\)/],
   ['命中時再比第一層欄位值(就地改欄位再傳新陣列也要重畫)', /if \(hit && depsSame && !tableStale && \(hit\.row === row \|\| sameRowData\(hit\.data, row\.original\)\)\)/],
   ['快取存這一次的列物件與第一層欄位值快照', /rowElCacheRef\.current\.set\(cacheKey, \{[^}\n]*\brow, data: rowDataSnapshot\(row\.original\), rows, reads \}\)/],
   ['自訂格讀過整張表的列,列清單換了就重畫(2026-12-25)', /const tableStale = hit != null && wholeTableStale\(hit\.reads, hit\.rows, rows\)\n\s*if \(hit && depsSame && !tableStale/],
   ['沿用的列記下這一代列清單', /hit\.row = row\n\s*hit\.rows = rows/],
   ['自訂格(cell 函式)拿到的是會記一筆的 context', /<ConsumerCell key=\{consumerCellKey\(template\)\}[^\n]* reads=\{reads\} \/>/],
+  ['純文字的自訂格,字沒變就不重畫(拖外框時每一步整張表都重畫,2026-12-28)', /const CellText = React\.memo\(TruncatedText\)\n[\s\S]*?return <CellText>\{out\}<\/CellText>/],
   ['自訂格(class / memo 元件)拿到的是會記一筆的 context', /flexRender\(template, trackCellContext\(cell\.getContext\(\), \{ current: reads \}\)/],
 ]
 /** 這兩支每一代(列清單換身分)重算一次的 helper 必須讀到的外層變數:少讀一個 = 那件事變了還拿上一代的答案 */
@@ -186,7 +183,6 @@ const OWN_ID_READS = {
   editingCellId: ['editingCellId === cellEditId(cell.row.id, cell.column.id)'],
   selectedCellId: ['selectedCellId === `${cell.row.id}:${cell.column.id}`'],
   rangeCellIdSet: ['rangeCellIdSet.has(`${cell.row.id}:${cell.column.id}`)'],
-  sharedRowHeights: ['sharedRowHeights.get(idx)', 'sharedRowHeights.has(idx)'],
 }
 /** lib/row-cache-key.ts 判定表(期望值是規則,不是抄輸出)。列物件用最小形狀:{ index, depth, parentId, original, subRows } */
 const dA = { n: 'a' }; const dB = { n: 'b' }; const dC = { n: 'c' }; const dD = { n: 'd' }; const dP = { n: 'p' }
@@ -240,7 +236,7 @@ const ALLOW_HEADER = {
   getRegionHeaders: 'render-time helper,本閘已展開其自由變數',
   headerCellEl: 'render-time helper,本閘已展開其自由變數',
   isLastInRegion: 'render-time helper,本閘已展開其自由變數',
-  centerBodyWidthRef: 'useRef;只在事件當下讀 .current(auto-fit 的上限;量測時與 centerBodyWidth state 一起寫),不是 render 輸入(2026-12-14 B-5:改讀 state 會被表頭快取關成舊寬)',
+  centerBodyWidthRef: 'useRef;只在事件當下讀 .current(auto-fit 的上限;每次重畫照算好的 centerBodyWidth 寫),不是 render 輸入(2026-12-14 B-5:改讀 state 會被表頭快取關成舊寬)',
   liveColumnResizeRef: 'useRef;只在事件當下讀寫',
   pointerResizingRef: 'useRef;只在事件當下讀寫(指標拖欄寬進行中,2026-12-22)',
   holdingSizingRef: 'useRef;只在事件當下讀寫(這一次拖曳是否已經把列凍在舊寬,2026-12-22)',
@@ -248,7 +244,6 @@ const ALLOW_HEADER = {
   headerCellCacheRef: 'useRef;逐格快取本體,不是 render 輸入 —— 每一格的鍵 = 欄陣列 + headerCellsEpoch(= 本閘驗的 headerEpochDeps)+ 位置 + 自己的寬(2026-12-22)',
   headerCellsEpoch: 'headerEpochDeps 每一項相同就回同一個號碼,是 deps 的摘要、不是另一個輸入(2026-12-22)',
   columnDragRelease: 'React.useState(createDragReleaseGuard) 建一次、從不換的物件;只在事件當下讀寫(拖過欄之後放開的那一下點擊不算排序,2026-12-25)',
-  prevColumnSizingRef: 'useRef;只在事件當下讀寫',
   tableRef: 'useRef;只在事件當下讀 .current',
   headerIdBase: ALLOW_ROW.headerIdBase,
   applyHeaderSorting: 'useCallback([table]),身分恆定;只在事件當下呼叫(表頭點擊 / 鍵盤 / ⌄ 選單),不是 render 輸入(2026-11-03 多重排序)',
@@ -257,8 +252,6 @@ const ALLOW_HEADER = {
 }
 const TARGETS = [
   { name: 'renderRowFresh', depsVar: 'epochDeps', allow: ALLOW_ROW, inherit: null },
-  // 列殼(2026-09-09)也走同一份快取,依賴同樣要列全(Codex R9);白名單與真列共用,「沒人用的白名單項」只在真列那一筆檢查
-  { name: 'renderShellRow', depsVar: 'epochDeps', allow: ALLOW_ROW, inherit: null, sharedAllow: true },
   { name: 'renderHeaderRowFresh', depsVar: 'headerEpochDeps', allow: ALLOW_HEADER, inherit: 'epochDeps' },
 ]
 
@@ -380,7 +373,7 @@ export function rowObjectUses(src, targetNames, fileName = 'x.tsx') {
 }
 /** 列物件用法檢查:回傳不合格的項 */
 function checkRowObject(src) {
-  const r = rowObjectUses(src, ['renderRowFresh', 'renderShellRow'], FILE); if (!r) return ['找不到 renderRowFresh / renderShellRow']
+  const r = rowObjectUses(src, ['renderRowFresh'], FILE); if (!r) return ['找不到 renderRowFresh']
   const bad = []; const seenRow = new Set(); const seenCell = new Set(); const seenHandoff = new Set()
   for (const u of r.uses) {
     if (u.kind === 'row') { seenRow.add(u.name); if (!(u.name in ROW_MEMBER_READS)) bad.push(`列物件成員 row.${u.name}(第 ${u.line} 行)沒有列管:沿用的列元素閉包裡是上一輪的列物件,先證明讀它不會過期再加進 ROW_MEMBER_READS`) }
@@ -436,7 +429,7 @@ export function ownIdReads(src, targetNames, names, fileName = 'x.tsx') {
   return out
 }
 function checkOwnIdReads(src) {
-  const found = ownIdReads(src, ['renderRowFresh', 'renderShellRow'], Object.keys(OWN_ID_READS), FILE); if (!found) return ['找不到 renderRowFresh / renderShellRow']
+  const found = ownIdReads(src, ['renderRowFresh'], Object.keys(OWN_ID_READS), FILE); if (!found) return ['找不到 renderRowFresh']
   const bad = []
   for (const u of found) if (!OWN_ID_READS[u.name].includes(u.text)) bad.push(`${u.name}(第 ${u.line} 行)讀的不是這一列 / 這一格自己的答案:「${u.text}」不在 OWN_ID_READS(准的寫法:${OWN_ID_READS[u.name].join(' 或 ')})`)
   for (const [name, forms] of Object.entries(OWN_ID_READS)) {
@@ -527,7 +520,7 @@ function run(src) {
     const inDeps = (k) => deps.has(k) || deps.has('tableStateForEpoch.' + k) || (inherited ? inherited.has(k) || inherited.has('tableStateForEpoch.' + k) : false)
     const ALLOW = T.allow; const used = r.used
     const missing = [...used].filter((k) => !inDeps(k) && !(k in ALLOW)).sort()
-    const staleAllow = T.sharedAllow ? [] : Object.keys(ALLOW).filter((k) => !used.has(k))
+    const staleAllow = Object.keys(ALLOW).filter((k) => !used.has(k))
     const both = Object.keys(ALLOW).filter((k) => deps.has(k))
     console.log(`${T.name} 外層變數 ${used.size} 個:${T.depsVar} 命中 ${[...used].filter(inDeps).length},白名單 ${[...used].filter((k) => k in ALLOW && !inDeps(k)).length}`)
     if (missing.length) { failed++; missingAll.push(...missing); console.log(`✗ ${T.name}:未分類的外層變數(要進 ${T.depsVar} 或白名單附理由):${missing.join(', ')}`) }
@@ -596,8 +589,9 @@ if (SELFTEST) {
     ['rowEl deps 拿掉 rowStructureKey(row)', (t) => t.replace(', rowStructureKey(row), siblingExpand,', ', siblingExpand,'), 'rowStructureKey(row)'],
     ['rowEl deps 拿掉 siblingExpand', (t) => t.replace(', rowStructureKey(row), siblingExpand,', ', rowStructureKey(row),'), 'siblingExpand'],
     ['命中時不比第一層欄位值', (t) => t.replace('if (hit && depsSame && !tableStale && (hit.row === row || sameRowData(hit.data, row.original)))', 'if (hit && depsSame && !tableStale)'), '命中時再比第一層欄位值'],
-    ['renderRowFresh 自己另掃同層(不收 rowEl 算好的旗標)', (t) => t.replace('renderRowFresh(row, idx, opts, siblingExpand, reads)', 'renderRowFresh(row, idx, opts, siblingsCanExpand(row), reads)'), '同一個旗標交給 renderRowFresh'],
+    ['renderRowFresh 自己另掃同層(不收 rowEl 算好的旗標)', (t) => t.replace('renderRowFresh(row, idx, isLast, siblingExpand, reads)', 'renderRowFresh(row, idx, isLast, siblingsCanExpand(row), reads)'), '同一個旗標交給 renderRowFresh'],
     ['讀過整張表的列也照樣沿用(改前)', (t) => t.replace('wholeTableStale(hit.reads, hit.rows, rows)', 'false'), '自訂格讀過整張表的列'],
+    ['純文字的自訂格每次都重畫', (t) => t.replace('<CellText>{out}</CellText>', '<TruncatedText>{out}</TruncatedText>'), '字沒變就不重畫'],
     ['交給 cell 函式時不記', (t) => t.replace(' reads={reads} />', ' reads={{ used: false }} />'), 'cell 函式'],
     ['列清單放回全表依賴(改前)', (t) => t.replace('    cellErrors, onCellCommit, ', '    rows, cellErrors, onCellCommit, '), 'rows:列在 epochDeps'],
     ['siblingsCanExpand 不看列清單換了沒', (t) => t.replace('if (S.rows !== rows || S.epoch !== rowRenderEpoch || S.canExpandFn !== canExpandFn) { S.rows = rows; ', 'if (S.epoch !== rowRenderEpoch || S.canExpandFn !== canExpandFn) { '), 'siblingsCanExpand 沒有讀 rows'],
@@ -626,7 +620,7 @@ if (SELFTEST) {
   // (1g) 每列只讀自己(BL-678 (2)):名字照舊、傳進去的不是自己的 id → 必紅(修前白名單只比名字,這三個都放行)
   const ownIdMutants = [
     ['選取格問別列有沒有被選', (t) => t.replace('checked={isSelectedId(rowId)}', 'checked={isSelectedId(rowId) || isSelectedId(String(cell.row.depth))}'), 'isSelectedId'],
-    ['範圍底色問的不是自己這一格', (t) => t.replace('rangeCellIdSet.has(`${cell.row.id}:${cell.column.id}`)', 'rangeCellIdSet.has(`${cell.row.id}:name`)'), 'rangeCellIdSet'],
+    ['範圍底色問的不是自己這一格', (t) => t.replace('rangeCellIdSet.has(cellSpreadsheetId)', 'rangeCellIdSet.has(`${cell.row.id}:name`)'), 'rangeCellIdSet'],
     ['區域別名改指別的 id(名字還叫 cellRowId)', (t) => t.replace('    const cellRowId = cell.row.id\n', '    const cellRowId = cell.column.id\n'), 'editingCellId'],
     ['事件閉包裡讀格游標(沒重畫的列拿到的是舊值)', (t) => t.replace('const siblingHasExpand = isFirstContent && siblingExpand', 'const siblingHasExpand = isFirstContent && siblingExpand\n    const staleCursorRead = () => selectedCellId != null'), 'selectedCellId'],
   ]

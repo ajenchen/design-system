@@ -25,7 +25,6 @@ import {
   providerCliFixtureShimBytes,
 } from '../test-fixtures/provider-cli-sync-lifecycle-fixture.mjs'
 import { compareUtf8Bytes, lifecycleSnapshotSha256, providerInventorySha256 } from '../lib/provider-lifecycle.mjs'
-import { REVIEWED_CONTROL_PLANE_UPDATE_COMMAND } from '../lib/consumer-control-plane-policy.mjs'
 import { PRODUCT_TEMPLATE_GENERATED_ENTRIES } from '../product-template-scaffold-lock.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -263,13 +262,11 @@ if (process.argv[2] === '--version') {
 const mode = fixture.FAKE_NPM_MODE
 const DS = '@qijenchen/design-system'
 const SB = '@qijenchen/storybook-config'
-// npm 11.19 的 \`audit signatures --json\` 只吐封閉的 {invalid, missing} 失敗集合,沒有 verified
-// bundle 陣列(verify-upgrade-provenance.mjs:417-422)。SLSA provenance 改由 registry 的
-// attestations endpoint 讀回,由 fakeFetchSource 提供 —— 這裡刻意不再偽造 verified,否則 fixture
-// 會比真 npm 多給資訊,掩蓋 readback 路徑的回歸。
+// 帶 --include-attestations 時真的 npm 另外回 verified(每個有證明的套件與它的證明,BL-1294);這棵假樹沒有帶證明的套件。SLSA provenance 改由 registry 的
+// attestations endpoint 讀回,由 fakeFetchSource 提供 —— 這裡刻意不偽造 verified 的內容,掩蓋不了 readback 路徑的回歸。
 if (process.argv[2] === 'audit' && process.argv[3] === 'signatures') {
   if (mode === 'signature-failure') process.exit(19)
-  process.stdout.write(JSON.stringify({ invalid: [], missing: [] }))
+  process.stdout.write(JSON.stringify({ invalid: [], missing: [], verified: [] }))
   process.exit(0)
 }
 if (process.argv[2] === 'audit' && process.argv.includes('--audit-level=high')) {
@@ -436,6 +433,7 @@ const verifiedNpmFixtureHelperUrl = pathToFileURL(join(root, 'scripts/test-fixtu
 const immutableReleaseFixtureHelperUrl = pathToFileURL(join(root, 'scripts/test-fixtures/immutable-release-fixture.mjs')).href
 const fakeFetchSource = `
 import { createHash } from 'node:crypto'
+import { registerHooks } from 'node:module'
 import { installCanonicalNpmHttpsFixture } from ${JSON.stringify(verifiedNpmFixtureHelperUrl)}
 import { immutableReleaseFixture } from ${JSON.stringify(immutableReleaseFixtureHelperUrl)}
 const npmRuntimeArtifact = JSON.parse(Buffer.from(process.env.FAKE_NPM_RUNTIME_ARTIFACT, 'base64').toString('utf8'))
@@ -448,6 +446,18 @@ installCanonicalNpmHttpsFixture({
   secondarySecurityOverlayTarballBytes: Buffer.from(process.env.FAKE_NPM_RUNTIME_SECONDARY_SECURITY_OVERLAY_TARBALL, 'base64'),
   securityOverlayArtifact: npmRuntimeSecurityOverlayArtifact,
   securityOverlayTarballBytes: Buffer.from(process.env.FAKE_NPM_RUNTIME_SECURITY_OVERLAY_TARBALL, 'base64'),
+  mirrorRegistry: process.env.FAKE_MIRROR_REGISTRY || null,
+})
+// 假套件沒有官方私鑰能簽:有鏡像那一輪只把「鎖檔套件對官方公鑰驗簽」換成照通過回(那一段另有測試),其餘照正式程式跑
+if (process.env.FAKE_MIRROR_REGISTRY) registerHooks({
+  load(url, context, nextLoad) {
+    const loaded = nextLoad(url, context)
+    if (!url.endsWith('/scripts/lib/governance-dependency-bootstrap.mjs')) return loaded
+    const anchor = "  keySource = 'official',\\n}) {\\n"
+    const source = String(loaded.source)
+    if (source.split(anchor).length !== 2) throw new Error('mirror fixture lost the registry signature entry point')
+    return { ...loaded, source: source.replace(anchor, anchor + '  return { packages: 5, attestedPackages: 0 }\\n') }
+  },
 })
 const repository = 'ajenchen/design-system'
 const version = process.env.FAKE_RELEASE_VERSION
@@ -564,7 +574,8 @@ const attestationUrls = new Map([
 globalThis.fetch = async (input) => {
   const delay = Number(process.env.FAKE_FETCH_DELAY_MS || 0)
   if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay))
-  const url = String(input)
+  // 鏡像替官方轉送:同一條路徑換回官方網址再回
+  const url = String(input).replace(process.env.FAKE_MIRROR_REGISTRY || '\\0', 'https://registry.npmjs.org/')
   if (url === releaseUrl) {
     if (mode === 'missing-release') return new Response('{}', { status: 404 })
     const release = structuredClone(immutableRelease.release)
@@ -1840,6 +1851,34 @@ try {
   console.log('✅ success: a release that ADDS a managed file applies(live comparison stages like the reconstruction;2026-09-27 beta.146 anchor)')
   must(run('git', ['add', '-A']), 'git add applied added-managed-file fixture')
   if (run('git', ['diff', '--cached', '--quiet']).status !== 0) must(run('git', ['commit', '-qm', 'applied added managed file fixture']), 'git commit applied added managed file')
+
+  // 有設公司鏡像、鎖檔的 npm 網址是鏡像的產品:交易每一份副本都要讀得到同一份設定。副本漏帶設定時,
+  // 最後那份 provider-evidence 會被當成官方來源、以「npm lock differs」擋下。上面每一輪都是沒有設定檔的產品。
+  const mirrorRegistry = 'https://npm.mirror.test/npm/'
+  const mirrorLockPath = join(repo, 'package-lock.json')
+  const mirrorConfigPath = join(repo, 'governance/npm-registry.json')
+  const officialMirrorLock = readFileSync(mirrorLockPath)
+  const mirrorLock = JSON.parse(officialMirrorLock.toString('utf8'))
+  const mirrorNpm = mirrorLock.packages['node_modules/npm']
+  mirrorNpm.resolved = mirrorNpm.resolved.replace('https://registry.npmjs.org/', mirrorRegistry)
+  writeFileSync(mirrorLockPath, JSON.stringify(mirrorLock, null, 2) + '\n')
+  writeFileSync(mirrorConfigPath, JSON.stringify({ schemaVersion: 1, registry: mirrorRegistry }, null, 2) + '\n')
+  must(run('git', ['add', '-A']), 'git add mirror product fixture')
+  must(run('git', ['commit', '-qm', 'mirror product fixture']), 'git commit mirror product fixture')
+  const mirrored = run(process.execPath, [join(repo, 'scripts/sync-all.mjs'), '--apply', '--to', dsVersion, '--json'], {
+    env: { ...baseEnv, FAKE_MIRROR_REGISTRY: mirrorRegistry, FAKE_NPM_MODE: 'success' },
+  })
+  const mirroredReport = parseReport(mirrored, 'mirror product')
+  if (
+    mirrored.status !== 0
+    || mirroredReport.ready !== true
+    || !JSON.parse(readFileSync(mirrorLockPath, 'utf8')).packages['node_modules/npm'].resolved.startsWith(mirrorRegistry)
+  ) throw new Error(`a product with governance/npm-registry.json did not upgrade cleanly:${mirrored.stdout}\n${mirrored.stderr}`)
+  console.log('✅ success: a product behind a company npm mirror upgrades(its registry file travels with every copy)')
+  rmSync(mirrorConfigPath)
+  writeFileSync(mirrorLockPath, officialMirrorLock)
+  must(run('git', ['add', '-A']), 'git add mirror fixture cleanup')
+  must(run('git', ['commit', '-qm', 'remove mirror product fixture']), 'git commit mirror fixture cleanup')
 
   writeFileSync(join(repo, 'node_modules/original-only.txt'), 'original installed tree')
 

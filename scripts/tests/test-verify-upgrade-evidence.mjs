@@ -460,7 +460,7 @@ test('protected-base reconstruction uses the independent lock-digested npm runti
   assert.match(source.slice(overlayRuntimeChoice, overlayApply), /treeRoot: sandbox,\s+runtime: npmRuntime,[\s\S]*createRuntime: \(\) => runtimeFactory\(\{\s+repositoryRoot: sandbox,/, 'the overlay runtime is chosen against, and built from, the migrated sandbox tree')
   assert.match(source, /try \{ migratedNpmRuntime\?\.cleanup\?\.\(\) \} finally \{\s+try \{ npmRuntime\?\.cleanup\?\.\(\) \}/, 'both runtimes are cleaned up')
   const baseAudit = source.indexOf('const baseVulnerabilityAudit = runPolicyVulnerabilityAudit({', baseInstall)
-  const signatureAudit = source.indexOf("'audit', 'signatures'", overlayApply)
+  const signatureAudit = source.indexOf('...GOVERNANCE_SIGNATURE_AUDIT_ARGS', overlayApply)
   const candidateAudit = source.indexOf('const candidateVulnerabilityAudit = runPolicyVulnerabilityAudit({', signatureAudit)
   const differential = source.indexOf('assertNoIntroducedAuditFindings(diffAuditFindings(baseVulnerabilityAudit.findings, candidateVulnerabilityAudit.findings', candidateAudit)
   // 2026-09-30:升級交易的弱點裁決改為差集 —— base 稽核必須在 protected base 安裝後、目標版安裝前;

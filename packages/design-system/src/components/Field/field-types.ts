@@ -95,6 +95,16 @@ export type SizingMode = 'fill' | 'hug'
 /** 欄位家族的寬度:模式詞,或數字 = 固定寬(px;窄容器裡仍不超出容器)。數字的落地住 field-wrapper.tsx `fieldWidthVariant` / `fieldWidthStyle`。 */
 export type FieldWidth = SizingMode | number
 
+/** 有提示字的欄位共用(Input / Textarea / LinkInput / NumberInput / Select / Combobox / PeoplePicker / DatePicker / DatePicker.Range / TimePicker) */
+export interface DisabledPlaceholderProps {
+  /**
+   * 停用又沒有值時,畫這個欄位寫的 `placeholder`(停用的淡色),不畫「-」。預設關。
+   * 只在提示字說得出「為什麼還不能填」時打開(例:「先選專案」),並在同一處寫 `@ds-misuse-allow: <理由>`;沒寫 `placeholder` 照舊畫「-」。
+   * 規則住 field-controls.spec.md「null / undefined 值」。
+   */
+  showPlaceholderWhenDisabled?: boolean
+}
+
 // ── Menu Empty-state Min Height(已退役,2026-09-08 user 拍板)────────────────────────────
 // 舊的「空狀態最小高度 = 欄位高度 × minRows + 16px」公式(2026-04-10 加,只寫「視覺一致」)已移除:
 // 沒有結果 / 載入中改成 `MenuItem message` 訊息列,高度由列幾何決定,與 1 筆結果等高。owner:select-menu.spec.md「Empty state」。

@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — foundational SSOT for Family 1+2 row primitives + all item-anatomy helpers(ItemContent / ItemIcon / ItemPrefix / ItemSuffix / ItemInlineAction 等),拆檔會讓 primitive 跨檔 import 滿天飛
 import * as React from "react"
+import { useLayoutEffect } from "@/design-system/hooks/effects"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import type { LucideIcon } from "lucide-react"
 import { cva } from "class-variance-authority"
@@ -10,10 +11,13 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from "@/design-system/components/Tooltip/tooltip"
-import { CircularProgress } from "@/design-system/components/CircularProgress/circular-progress"
-import { blockActivation, stripActivationHandlers } from "@/design-system/lib/focusable-disabled"
-import { useTruncated } from "@/design-system/hooks/use-truncated"
+import { ProgressRing } from "@/design-system/components/CircularProgress/progress-ring"
+import { useFocusableDisabled } from "@/design-system/lib/focusable-disabled"
+import { isCut, useTruncated } from "@/design-system/hooks/use-truncated"
 import { named } from "@/design-system/lib/named-component"
+import { watchChildSizes } from "@/design-system/lib/watch-child-sizes"
+import { hasSlotContent } from "@/design-system/lib/slot-content"
+import { whenLaidOut } from "@/design-system/lib/when-laid-out"
 import { fieldRowPaddingY } from "@/design-system/components/Field/field-wrapper"
 import { ICON_SIZE, type RowSize } from "@/design-system/tokens/uiSize/icon-size"
 
@@ -197,6 +201,17 @@ export const ROW_TEXT_PADDING: Record<RowTextKind, Record<RowSize, string>> = {
   },
 }
 
+/** @internal 選單列與選項列(MenuItem / SelectionItem)的 cva 共用:`ROW_TEXT_PADDING` 照字的種類 × 列尺寸挑 */
+export const ROW_TEXT_VARIANTS = {
+  variants: {
+    readingMode: { scanning: '', reading: '' },
+    size: { sm: '', md: '', lg: '' },
+  },
+  compoundVariants: /* @__PURE__ */ (['scanning', 'reading'] as const).flatMap((readingMode) =>
+    (['sm', 'md', 'lg'] as const).map((size) => ({ readingMode, size, class: ROW_TEXT_PADDING[readingMode][size] })),
+  ),
+}
+
 // ── Prefix 對齊高度:24px 閾值公式(唯一住處)──────────────────────────────
 //
 // item-anatomy.spec.md「24px 閾值對齊規則」:大 prefix(> 24px)+ 有說明 → 對齊容器高 = label 一行(1lh)+ label↔說明 gap
@@ -264,8 +279,8 @@ export const ROW_END_BLOCK_WHEN_DESCRIBED = [
 //
 // 列尾裡畫出來的東西最高的那一個 > 24px(欄位高的下拉、28 的角色鈕)→ 有說明時列尾對兩行字中間(同大前綴那個盒子),不論前綴;
 // 24 = 前綴的同一個閾值(上方「Prefix 對齊高度:24px 閾值公式」)。這一題要知道子元素畫出來多高,CSS 選擇器看不到 → 掛上後量:
-// useLayoutEffect 在畫面畫出來之前跑,首繪不會先錯;之後大小再變(密度切換改欄位高)由 ResizeObserver 接,
-// 列尾裡的東西換掉(呼叫端改了 endContent)由 MutationObserver 接、重量並改盯新的子元素(同 Sidebar / Tabs 的寫法)。
+// useLayoutEffect 在畫面畫出來之前跑,首繪不會先錯;之後大小再變(密度切換改欄位高)、
+// 列尾裡的東西換掉(呼叫端改了 endContent)由共用的 watchChildSizes 接。
 // 有沒有說明仍交給 CSS(ROW_END_BLOCK_WHEN_DESCRIBED 的兄弟選擇器 / MenuItem 自己的 description),說明出現 / 消失不必另盯。
 // 量 offsetHeight(版面高,不吃 transform):浮層開場的縮放動畫不會把 26px 量成 24.7。
 const ROW_END_TALL_THRESHOLD_PX = 24
@@ -286,7 +301,7 @@ function rowEndTallestChildPx(el: Element): number {
  */
 export function useRowEndTall(ref: React.RefObject<HTMLElement | null>, enabled: boolean): boolean {
   const [tall, setTall] = React.useState(false)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current
     if (!enabled || !el) {
       setTall(false)
@@ -294,16 +309,7 @@ export function useRowEndTall(ref: React.RefObject<HTMLElement | null>, enabled:
     }
     const measure = () => setTall(rowEndTallestChildPx(el) > ROW_END_TALL_THRESHOLD_PX)
     measure()
-    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure)
-    const watchChildren = () => {
-      if (!resize) return
-      resize.disconnect()
-      for (const child of Array.from(el.children)) resize.observe(child)
-    }
-    watchChildren()
-    const mutation = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => { watchChildren(); measure() })
-    mutation?.observe(el, { childList: true, subtree: true })
-    return () => { resize?.disconnect(); mutation?.disconnect() }
+    return watchChildSizes(el, whenLaidOut(el, measure), null)
   }, [ref, enabled])
   return tall
 }
@@ -443,7 +449,7 @@ export function prefixBlockAlign(text: RowTextKind, size: RowSize): "block-sm" |
 //   clamp。多行 clamp(≥2 行)刻意不顯 tooltip:truncated-text.spec.md「何時不用」(a) 明文
 //   排除多行,DS 尚無多行截斷↔補全 canonical(owner 決策前維持排除)—— gate 機械保證。
 const measureSingleLineClipped = (el: HTMLElement): boolean => {
-  if (el.scrollWidth > el.clientWidth) return true
+  if (isCut(el)) return true
   const lineHeight = parseFloat(getComputedStyle(el).lineHeight)
   if (Number.isNaN(lineHeight)) return false // line-height:normal 等不可量 → 只認橫向溢出
   const isSingleVisualLine = el.clientHeight < lineHeight * 1.5
@@ -683,9 +689,9 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
     // (truncated-text.spec.md「何時不用」(a):本 primitive 不處理多行)。
     // 名字後面 / 行尾(row-suffix.spec.md「列後面的東西:三個位置」):那一行有東西才把那一行包成橫排 ——
     // 沒用到的列 DOM 與修前相同。包 / 不包切換時字的 span 會重新掛載,所以量截斷的訂閱跟著這兩個旗標重綁(deps)。
-    const hasLabelEnd = labelEndContent != null && labelEndContent !== false
-    const hasLabelLineEnd = labelLineEndContent != null && labelLineEndContent !== false
-    const hasDescriptionLineEnd = descriptionLineEndContent != null && descriptionLineEndContent !== false
+    const hasLabelEnd = hasSlotContent(labelEndContent)
+    const hasLabelLineEnd = hasSlotContent(labelLineEndContent)
+    const hasDescriptionLineEnd = hasSlotContent(descriptionLineEndContent)
     const labelLine = hasLabelEnd || hasLabelLineEnd
     const descriptionLine = hasDescriptionLineEnd
     // 行尾與字的最小距離:那一行的 gap-2 已給 8,再補「列的右內距 − 8」(同列尾的 rowEndSuffixStyle;不傳 = 只有 8)
@@ -714,7 +720,7 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
     const labelNode = (
       <Tooltip open={labelClipped ? undefined : false}>
         <TooltipTrigger asChild>
-          <span ref={labelRef} className={cn(labelLine && "min-w-0", labelTruncate && "truncate", labelClassName)}>
+          <span ref={labelRef} className={cn(labelLine && "min-w-0", labelTruncate ? "truncate" : "break-words", labelClassName)}>
             {label}
           </span>
         </TooltipTrigger>
@@ -856,7 +862,7 @@ export function useRowAvatarScope(hasAvatar: boolean, hasDescription: boolean): 
   const scope = React.useContext(RowAvatarScopeContext)
   const describedAvatar = hasAvatar && hasDescription
   const register = scope?.register
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (register && describedAvatar) return register()
     return undefined
   }, [register, describedAvatar])
@@ -918,43 +924,11 @@ export interface ItemAvatarProps extends Omit<AvatarProps, "size"> {
   size?: RowSize
 }
 
-/** 往後找同一列的 `<ItemContent>`(`data-item-text`),讀出它的字是快速找還是閱讀;找不到 = 快速找 */
-function siblingTextKind(prefix: HTMLElement | null): RowTextKind {
-  for (let el = prefix?.nextElementSibling; el; el = el.nextElementSibling) {
-    const kind = el.getAttribute("data-item-text")
-    if (kind === "reading" || kind === "scanning") return kind
-  }
-  return "scanning"
-}
-
-/**
- * 同一列後面有 `<ItemContent>`(`data-item-text`)而且它沒有說明(`data-item-desc`,見 ItemContent)。
- * 後面不是 ItemContent 的(例:產品在格子裡手寫的兩行字)讀不到有沒有說明 → false,不碰那一列。
- * DataTable 的 `DataTableCellContent` 用 ItemContent 畫兩行字(2026-12-10 BL-409),讀得到;它的頭像只在有說明時才是大頭像,不會走到這裡。
- */
-function siblingContentWithoutDescription(prefix: HTMLElement | null): boolean {
-  for (let el = prefix?.nextElementSibling; el; el = el.nextElementSibling) {
-    if (el.hasAttribute("data-item-text")) return !el.hasAttribute("data-item-desc")
-  }
-  return false
-}
-
-/**
- * 同一列排在後面的 `<ItemContent>` 有說明時,回它、它的說明字級(`data-item-desc` = `--item-prefix-block-<字級>` 那一條)與排在它後面的列尾;
- * 沒有說明或後面不是 ItemContent → null。給 ItemAvatar 換欄後比兩行字高那一題用(下方)。
- */
-function describedSiblings(prefix: HTMLElement | null): { content: HTMLElement; kind: string; suffix: HTMLElement | null } | null {
-  for (let el = prefix?.nextElementSibling; el; el = el.nextElementSibling) {
-    if (!el.hasAttribute("data-item-text")) continue
-    const kind = el.getAttribute("data-item-desc")
-    if (!kind || !(el instanceof HTMLElement)) return null
-    let suffix: HTMLElement | null = null
-    for (let next = el.nextElementSibling; next; next = next.nextElementSibling) {
-      if (next instanceof HTMLElement && next.getAttribute("data-item-slot") === "row-end") { suffix = next; break }
-    }
-    return { content: el, kind, suffix }
-  }
-  return null
+/** 往後找同一列裡第一個符合的兄弟(ItemAvatar 找 `<ItemContent>`、再從它往後找列尾);沒有 = null */
+function siblingAfter(from: HTMLElement | null, selector: string): HTMLElement | null {
+  let el = from?.nextElementSibling
+  while (el && !el.matches(selector)) el = el.nextElementSibling
+  return (el ?? null) as HTMLElement | null
 }
 
 type TallWrite = { prefix: HTMLElement; content: HTMLElement; suffix: HTMLElement | null }
@@ -994,30 +968,35 @@ export const ItemAvatar = /* @__PURE__ */ named("ItemAvatar", /* @__PURE__ */ Re
     const tallRef = React.useRef<TallWrite | null>(null)
     // 每次畫完都再讀一次(兄弟換了字的種類、說明出現 / 消失時跟著換);讀到的字的種類變了才 setState,所以不會一直重畫
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 依賴刻意留空:讀的是兄弟元素的 DOM 屬性,不是本元件的 props / state(2026-12-10 新增)
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       const prefix = prefixRef.current
+      // 同一列的 `<ItemContent>`(`data-item-text`):它的字是快速找還是閱讀(找不到 = 快速找)、有沒有說明(`data-item-desc` = `--item-prefix-block-<字級>` 那一條)。
+      // 後面不是 ItemContent 的(例:產品在格子裡手寫的兩行字)讀不到有沒有說明 → 不碰那一列。
+      // DataTable 的 `DataTableCellContent` 用 ItemContent 畫兩行字(2026-12-10 BL-409),讀得到;它的頭像只在有說明時才是大頭像,不會走到「沒有說明」那一條。
+      const content = mode === "block" ? siblingAfter(prefix, "[data-item-text]") : null
+      const descKind = content?.dataset.itemDesc
       if (mode === "block") {
-        const kind = siblingTextKind(prefix)
+        const kind = (content?.dataset.itemText ?? "scanning") as RowTextKind
         if (kind !== text) setText(kind)
       }
       const row = prefix?.parentElement ?? null
       // 列自己已經寫了這個變數(例:MenuItem 的列)→ 不碰
       const ownedByRow = !!row && row !== rowMinRef.current && row.style.getPropertyValue("--item-row-min-h") !== ""
-      if (mode === "block" && row && !ownedByRow && siblingContentWithoutDescription(prefix)) {
+      if (content && row && !ownedByRow && descKind === undefined) {
         row.style.setProperty("--item-row-min-h", `${px}px`)
         rowMinRef.current = row
       } else if (rowMinRef.current) {
         rowMinRef.current.style.removeProperty("--item-row-min-h")
         rowMinRef.current = null
       }
-      const described = mode === "block" && sizeOverride != null && prefix ? describedSiblings(prefix) : null
+      const described = content && sizeOverride != null && descKind ? { content, suffix: siblingAfter(content, '[data-item-slot="row-end"]') } : null
       const written = tallRef.current
       if (written && (!described || written.content !== described.content || written.suffix !== described.suffix)) {
         clearTallWrite(written)
         tallRef.current = null
       }
       if (described && prefix) {
-        const box = `max(var(--item-prefix-block-${described.kind}), ${px}px)`
+        const box = `max(var(--item-prefix-block-${descKind}), ${px}px)`
         prefix.style.height = box
         described.content.style.minHeight = `${px}px`
         described.content.style.justifyContent = "center"
@@ -1025,7 +1004,7 @@ export const ItemAvatar = /* @__PURE__ */ named("ItemAvatar", /* @__PURE__ */ Re
         tallRef.current = { prefix, content: described.content, suffix: described.suffix }
       }
     })
-    React.useLayoutEffect(() => () => {
+    useLayoutEffect(() => () => {
       rowMinRef.current?.style.removeProperty("--item-row-min-h")
       if (tallRef.current) clearTallWrite(tallRef.current)
     }, [])
@@ -1134,11 +1113,11 @@ export const ItemInlineActionButton = React.forwardRef<
   //(button.spec.md「停用不給互動回饋」、menu-item.spec.md「disabled item 不可有 hover 效果」;M24 停用字色 > 弱化字色)。
   // 停用時**根本不掛**滑過 / 按住的字色與底色 class —— 連 consumer 的 hoverBgClassName 也不掛,不靠 CSS 順序或權重去壓
   //(2026-11-26 修前:游標仍是手指、滑過字色 0.45→0.65、出 neutral-hover 底色,與啟用時相同;欄位顯示面板鎖住的欄手補 class 也壓不掉)。
-  // 處理中 = 可聚焦的停用(同 Button `loading`;lib/focusable-disabled.ts):不轉原生 disabled,焦點不掉
+  // 處理中、或握著焦點時被停用 = 可聚焦的停用(同 Button;lib/focusable-disabled.ts):不轉原生 disabled,焦點不掉
+  const held = useFocusableDisabled(rest, ref, { busy: loading })
   const disabled = loading || rest.disabled === true || rest["aria-disabled"] === true || rest["aria-disabled"] === "true"
   return (
     <button
-      ref={ref}
       type={type}
       className={cn(
         // 焦點框往外(= 什麼都不寫,吃 styles/base.css 全域規則)。2026-09-10 逐站點實測翻案:
@@ -1149,16 +1128,14 @@ export const ItemInlineActionButton = React.forwardRef<
         // 依 focus-canonical「同一個底層元件被另一個元件放進貼邊位置,往內由那個外層元件承擔」,
         // 往內的 class 搬到 `tag.tsx` TagDismiss,不由 primitive 整個翻內。
         "group/action relative grid place-content-center shrink-0",
-        disabled ? "cursor-not-allowed" : "cursor-pointer",
         // 弱化 icon hover 階梯 SSOT(2026-07-30 user 拍板):fg-muted(neutral-7)→ 一階 fg-secondary
         // (neutral-8),不跳到 foreground(neutral-9)。inline-action.spec.md「Icon 色彩」+
         // tokens/color/semantic.css:53 為 rule owner。
         // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」)
-        disabled ? "text-fg-disabled" : "text-fg-muted hover:text-fg-secondary active:text-fg-secondary",
         // 自己開的浮層開著 = 維持滑過的字色(inline-action.spec.md「Overlay trigger canonical」)。判準同 REVEAL_WHILE_POPUP_OPEN(本檔):
         // 有 aria-haspopup 而且 aria-expanded="true";就地展開(Collapsible、樹與表格的展開箭頭)只寫 aria-expanded,不中。
         // `:where()` 讓它不比滑過那一條重:呼叫端把字色釘住的(例 SidebarMenuAction 當前項旁那顆釘 foreground)照舊釘住
-        !disabled && "[&:where([aria-haspopup][aria-expanded=true])]:text-fg-secondary",
+        disabled ? "cursor-not-allowed text-fg-disabled" : "cursor-pointer text-fg-muted hover:text-fg-secondary active:text-fg-secondary [&:where([aria-haspopup][aria-expanded=true])]:text-fg-secondary",
         // HoverCard 不寫 aria-haspopup:呼叫端宣告 overlayTrigger 才認 data-state
         overlayTrigger && "data-[state=open]:text-fg-secondary",
         // 2026-09-07:刪掉本地 「focus-visible:outline-2」 + 「outline-ring」 —— 與全域
@@ -1167,8 +1144,8 @@ export const ItemInlineActionButton = React.forwardRef<
         className
       )}
       style={{ width: iconPx, height: iconPx, ...style }}
-      {...(loading ? stripActivationHandlers(rest) : rest)}
-      {...(loading ? { disabled: undefined, "aria-busy": true, "aria-disabled": true, "data-disabled-focusable": "", onClick: blockActivation, onDoubleClick: blockActivation } : null)}
+      {...held}
+      {...(loading && { "aria-busy": true })}
     >
       <span
         aria-hidden
@@ -1199,7 +1176,7 @@ export const ItemInlineActionButton = React.forwardRef<
           transform: "translate(-50%, -50%)",
         }}
       />
-      {loading ? <CircularProgress size={iconPx} className="relative" /> : <Icon size={iconPx} className={cn("relative", iconClassName)} aria-hidden />}
+      {loading ? <ProgressRing sizePx={iconPx} className="relative" /> : <Icon size={iconPx} className={cn("relative", iconClassName)} aria-hidden />}
     </button>
   )
 })
@@ -1367,14 +1344,17 @@ function hoverRevealSuffixStyle(rowPaddingEnd: string | undefined, rowColumnGap:
  * ResizeObserver 在版面算完、畫面畫出來之前通知,記號與行尾藏起落在同一幀,不會先閃一下兩者同時在。全部列尾共用一個觀察者。
  */
 let rowEndShownObserver: ResizeObserver | null = null
-function observeRowEndShown(el: HTMLElement): () => void {
+/** 回呼寫在外面:在 `observeRowEndShown` 裡面建的話,這個不會消失的觀察者會一直抓著第一個列尾,連同它所在的整張表都收不回來 */
+const markRowEndShown = (entries: ResizeObserverEntry[]) => {
+  for (const entry of entries) {
+    const width = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width
+    entry.target.toggleAttribute("data-row-end-shown", width > 0)
+  }
+}
+/** @internal 不包 ItemSuffix 的那顆(SidebarMenuAction `showOnHover`)自己掛 */
+export function observeRowEndShown(el: HTMLElement): () => void {
   if (typeof ResizeObserver === "undefined") return () => {}
-  rowEndShownObserver ??= new ResizeObserver((entries) => {
-    for (const entry of entries) {
-      const width = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width
-      entry.target.toggleAttribute("data-row-end-shown", width > 0)
-    }
-  })
+  rowEndShownObserver ??= new ResizeObserver(markRowEndShown)
   rowEndShownObserver.observe(el)
   return () => {
     rowEndShownObserver?.unobserve(el)
@@ -1441,7 +1421,7 @@ export const ItemSuffix = React.forwardRef<HTMLSpanElement, ItemSuffixProps>(
     const tall = useRowEndTall(localRef, !(hoverReveal && hoverGroup === "cell"))
     // 成組切換:滑過才出現的列尾(格內浮在字上的鈕除外)出現時標 data-row-end-shown(上方 observeRowEndShown)
     const revealsAsRowEnd = hoverReveal && hoverGroup !== "cell"
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       const el = localRef.current
       return revealsAsRowEnd && el ? observeRowEndShown(el) : undefined
     }, [revealsAsRowEnd])

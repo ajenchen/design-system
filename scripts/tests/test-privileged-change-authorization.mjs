@@ -6,6 +6,7 @@ import { generateKeyPairSync } from 'node:crypto'
 import {
   mkdirSync,
   mkdtempSync,
+  rmSync,
   readFileSync,
   symlinkSync,
   writeFileSync,
@@ -159,11 +160,14 @@ function trustDocuments(records, {
   }
 }
 
+const fixtureRoots = []
 function fixture({
   signer = false,
   quorum = 1,
 } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'privileged-change-'))
+  if (!fixtureRoots.length) process.once('exit', () => fixtureRoots.forEach((dir) => rmSync(dir, { recursive: true, force: true })))
+  fixtureRoots.push(root)
   const trusted = join(root, 'trusted')
   const candidate = join(root, 'candidate')
   const write = (base, path, content) => {

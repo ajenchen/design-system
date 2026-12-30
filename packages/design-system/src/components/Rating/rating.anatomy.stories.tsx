@@ -328,7 +328,29 @@ export const StateBehavior = {
             <span className="text-caption text-fg-muted">{value ? value + ' 星' : '尚未評分'}</span>
           </div>
         </ExampleSection>
-        <ExampleSection title="儲存中與停用" description="兩者都保留原本的分數，不能改分。儲存時用 loading，超過評分期限等限制用 disabled。" />
+        <ExampleSection title="儲存中與停用" description="兩者都保留原本的分數，整塊淡化，不能改分。載入或儲存時用 loading，超過評分期限等限制用 disabled。">
+          <DocTable align="middle">
+            <thead>
+              <tr>
+                <Th>狀態</Th>
+                <Th>可評分</Th>
+                <Th>唯讀</Th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <Td>載入或儲存中</Td>
+                <Td><Rating value={4} loading aria-label="為這次體驗評分，儲存中，目前 4 星，共 5 星" /></Td>
+                <Td><Rating value={4.7} count={12843} readOnly loading aria-label="平均評分 4.7 星，共 5 星，12,843 則評論，載入中" /></Td>
+              </tr>
+              <tr>
+                <Td>停用</Td>
+                <Td><Rating value={4} disabled aria-label="為這次體驗評分，已停止評分，目前 4 星，共 5 星" /></Td>
+                <Td><Rating value={4.7} count={12843} readOnly disabled aria-label="平均評分 4.7 星，共 5 星，12,843 則評論，已停用" /></Td>
+              </tr>
+            </tbody>
+          </DocTable>
+        </ExampleSection>
       </ExampleStack>
     )
   },

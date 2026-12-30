@@ -139,6 +139,7 @@ export function installCanonicalNpmHttpsFixture({
   tarballBytes,
   securityOverlayArtifact,
   securityOverlayTarballBytes,
+  mirrorRegistry = null,
 }) {
   assert.match(artifact?.version || '', VERSION)
   assert.equal(artifact.resolved, `https://registry.npmjs.org/npm/-/npm-${artifact.version}.tgz`)
@@ -191,6 +192,8 @@ export function installCanonicalNpmHttpsFixture({
     )
     servedArtifacts.set(secondarySecurityOverlayArtifact.resolved, Buffer.from(secondarySecurityOverlayTarballBytes))
   }
+  // 鏡像轉送的是同一份位元組
+  if (mirrorRegistry) for (const [url, bytes] of [...servedArtifacts]) servedArtifacts.set(url.replace('https://registry.npmjs.org/', mirrorRegistry), bytes)
   const originalRequest = https.request
   let active = true
   https.request = function fixtureRequest(input, options, callback) {

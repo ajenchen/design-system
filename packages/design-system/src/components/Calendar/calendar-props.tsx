@@ -194,20 +194,20 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   todayPrefix: string
   /**
    * 週數欄(`showWeekNumbers`)的欄頭:看得見的字,也是欄頭(`columnheader`)的讀屏名稱(calendar.spec.md「Cell 規則」週數欄「欄頭「週」(`labels` 可換)」)。
-   * 週數欄很窄(4 + 24 + 4 + 格線 1 = 33):覆寫時用一兩個字(例 'W'),長字會溢出到旁邊的星期欄。
+   * 週數欄很窄(兩位以內的週數 4 + 24 + 4 + 格線 1 = 33;欄寬跟週數的位數長,不跟欄頭):覆寫時用一兩個字(例 'W'),長字會溢出到旁邊的星期欄。
    */
   weekNumberHeader: string
-  /** 每一週週數格(`rowheader`)的讀屏名稱,收到週數(1–53);看得見的只有數字(calendar.spec.md「A11y 預設」週數欄的名稱由 `labels` 給【AI 推導】)。 */
+  /** 每一週週數格(`rowheader`)的讀屏名稱,收到週數(照語系算是 1–53;產品給了 `getWeekNumber` 就是它回的數字);看得見的只有數字(calendar.spec.md「A11y 預設」週數欄的名稱由 `labels` 給【AI 推導】)。 */
   weekNumber: (week: number) => string
   /**
-   * 可點的事件列 / 長條(含 `renderEventTile` 的外層)的讀屏名稱(calendar.spec.md「A11y 預設」事件列那條「{標題},{開始時間 或 起訖日期}{,全天}」【AI 推導】)。
-   * 收到事件標題、`when` 與是否全天:`when` 在有時段(未滿 24 小時)的事件 = 開始時間(與畫面上的時間同一個格式,依 `locale` / `eventTimeFormat`,
+   * 可點的事件列 / 長條(含 `renderEventTile` 的外層)的讀屏名稱(calendar.spec.md「A11y 預設」事件列那條「{標題}，{開始時間 或 起訖日期}{，全天}」【AI 推導】)。
+   * 收到事件標題(自訂方塊 = 方塊上看得到的字)、`when` 與是否全天:`when` 在有時段(未滿 24 小時)的事件 = 開始時間(與畫面上的時間同一個格式,依 `locale` / `eventTimeFormat`,
    * zh-TW「上午10:00」);在長條(全天,或有時段且滿 24 小時)= 起訖日期(Intl `{ month: 'long', day: 'numeric' }`,一天 =「7月3日」、多天 =「7月20日 – 7月22日」,
    * 結束日是畫出來的最後一天)。
    */
   event: (title: string, when: string, allDay: boolean) => string
   /**
-   * 「+N」的讀屏名稱(calendar.spec.md「A11y 預設」「+N」那條「{日期},還有 {N} 個事件」)。收到完整日期(同 `day`,Intl `dateStyle: 'full'`)與
+   * 「+N」的讀屏名稱(calendar.spec.md「A11y 預設」「+N」那條「{日期}，還有 {N} 個事件」)。收到完整日期(同 `day`,Intl `dateStyle: 'full'`)與
    * 這一格沒畫出來的筆數 N。看得見的字是 `moreLabel`(預設「+N」)。
    */
   more: (fullDate: string, count: number) => string
@@ -231,6 +231,8 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   viewSwitchMenu: (viewName: string) => string
   /** 工具列末端「…」的讀屏名稱(窄到「新事件」收進去時才出現;2026-12-04) */
   toolbarMore: string
+  /** 收進「…」的項目裡有套用中的(`CalendarToolbarItem` 的 `applied`)時,「…」的名稱;`label` = `toolbarMore`(同 `Toolbar` 的 `labels.moreApplied`) */
+  toolbarMoreApplied: (label: string, applied: string[]) => string
   /**
    * 工具列(`role="toolbar"`:整條一個 Tab 停點、← → 換控件;2026-12-19 BL-633,calendar.spec.md「A11y 預設」)的讀屏名稱。
    * W3C APG Toolbar:沒有看得見的標題時「the toolbar element has a label provided by aria-label」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
@@ -265,18 +267,19 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
 // i18n-allow: DS 預設文案(中文);consumer 經 `labels` 覆寫
 const DEFAULT_LABELS: CalendarLabels = {
   // 2026-11-25 前寫死在格陣上
-  grid: (monthTitle) => `月行事曆,${monthTitle}`,
+  grid: (monthTitle) => `月行事曆，${monthTitle}`,
   // 2026-11-25 前是「2026-07-15,N 個事件」(yyyy-MM-dd,不念星期、不分今天)
-  day: (fullDate, eventCount) => `${fullDate},${formatCount(eventCount)} 個事件`,
-  // 同 DateGrid 的日期鈕名稱(date-grid.tsx labelDayButton「今天,」前綴)
-  todayPrefix: '今天,',
+  day: (fullDate, eventCount) => `${fullDate}，${formatCount(eventCount)} 個事件`,
+  // 同 DateGrid 的日期鈕名稱(date-grid.tsx labelDayButton「今天，」前綴)
+  todayPrefix: '今天，',
   // 2026-11-25 加(週數欄):欄頭「週」照規格字面;週數格念「第 27 週」(只念數字聽不出是週數)
   weekNumberHeader: '週',
-  weekNumber: (week) => `第 ${formatCount(week)} 週`,
+  // 週數是編號不是數量,不加千分位(lib/format-count.ts):跟畫面上的數字同一個寫法
+  weekNumber: (week) => `第 ${String(week)} 週`,
   // 2026-11-25 前寫死在事件方塊上「事件:{標題}」(只有標題,聽不到時間與日期)
-  event: (title, when, allDay) => `${title},${when}${allDay ? ',全天' : ''}`,
-  // 2026-11-26 加(「+N」改成按鈕):規格字面「{日期},還有 {N} 個事件」;日期用日期停靠點同一個完整日期【AI 推導】
-  more: (fullDate, count) => `${fullDate},還有 ${formatCount(count)} 個事件`,
+  event: (title, when, allDay) => `${title}，${when}${allDay ? '，全天' : ''}`,
+  // 2026-11-26 加(「+N」改成按鈕):規格字面「{日期}，還有 {N} 個事件」;日期用日期停靠點同一個完整日期【AI 推導】
+  more: (fullDate, count) => `${fullDate}，還有 ${formatCount(count)} 個事件`,
   // 同 Popover × 的 DS 預設(popover.tsx PopoverCloseButton「關閉」);浮層本身的名稱 = 標題日期,讀屏先念到是哪一天的清單【AI 推導】
   moreListClose: '關閉',
   // 2026-11-26 加(事件詳情浮層):× 同 Popover 預設「關閉」;欄位名與佔位字【AI 推導】(佔位照 InlineEdit 空值的「加上…」寫法,inline-edit.spec.md「空值」)
@@ -301,8 +304,9 @@ const DEFAULT_LABELS: CalendarLabels = {
   viewAgenda: '議程',
   viewSwitch: '檢視',
   // 2026-12-04 加(窄寬:檢視切換換成下拉鈕、「新事件」收進「…」)【字串 AI 推導;「更多操作」同 action-bar.stories.tsx 標題列的「…」】
-  viewSwitchMenu: (viewName) => `${viewName},檢視`,
+  viewSwitchMenu: (viewName) => `${viewName}，檢視`,
   toolbarMore: '更多操作',
+  toolbarMoreApplied: (label, applied) => `${label}(已套用:${applied.join('、')})`,
   // 2026-12-19 加(工具列 role="toolbar",BL-633)【字串 AI 推導;同導覽區「行事曆月份導覽」的「行事曆」開頭】
   toolbar: '行事曆工具列',
   weekPrev: '上一週',
@@ -312,14 +316,14 @@ const DEFAULT_LABELS: CalendarLabels = {
   agendaPrev: (days) => `前 ${formatCount(days)} 天`,
   agendaNext: (days) => `後 ${formatCount(days)} 天`,
   viewNav: (viewName) => `行事曆${viewName}導覽`,
-  weekGrid: (title) => `週行事曆,${title}`,
-  dayGrid: (title) => `日行事曆,${title}`,
-  agenda: (title) => `議程,${title}`,
+  weekGrid: (title) => `週行事曆，${title}`,
+  dayGrid: (title) => `日行事曆，${title}`,
+  agenda: (title) => `議程，${title}`,
   slot: (fullDate, time) => `${fullDate} ${time}`,
   allDay: '全天',
-  allDayCell: (fullDate, eventCount) => `${fullDate},全天,${formatCount(eventCount)} 個事件`,
-  goToDay: (fullDate) => `${fullDate},切到日檢視`,
-  goToWeek: (week) => `第 ${formatCount(week)} 週,切到週檢視`,
+  allDayCell: (fullDate, eventCount) => `${fullDate}，全天，${formatCount(eventCount)} 個事件`,
+  goToDay: (fullDate) => `${fullDate}，切到日檢視`,
+  goToWeek: (week) => `第 ${String(week)} 週，切到週檢視`,
   agendaEmpty: '沒有事件',
 }
 
@@ -384,6 +388,14 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
    * (calendar.spec.md「A11y 預設」週數鈕列;user 2026-12-04 選「方向鍵走得到」)。字串在 `labels`。
    */
   showWeekNumbers?: boolean
+
+  /**
+   * 週數怎麼數由產品決定(選填;只在開了 `showWeekNumbers` 時用到)。收到那一週的第一天(當地時間 00:00;照週起始日算,`hideWeekends` 藏起來的也算),
+   * 回傳要寫的週數。不傳 = 照語系算(見 `showWeekNumbers`)。例:公司週從開工那一週起一路累計、每年不歸零 ——
+   * `getWeekNumber={(firstDay) => Math.ceil(differenceInCalendarDays(firstDay, openedOn) / 7) + 1}`。
+   * 三位以上的週數,週數欄會跟著變寬(calendar.spec.md「間距」週數欄寬列)。命名見 calendar.spec.md「API(第一段)」新增的名字。
+   */
+  getWeekNumber?: (firstDay: Date) => number
 
   /**
    * 載入中(預設關;calendar.spec.md「狀態與邊界案例」載入中【Q11(定)】):工具列、星期列、日期數字照畫,每格的事件區換成一條與事件列同高的

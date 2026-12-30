@@ -160,7 +160,7 @@ Track 色鎖 `var(--secondary)`(= neutral-3,與 ProgressBar track 一致)。
 ### Label 策略:font-size 繼承 + 色鎖 neutral-7
 
 - `label` 在圓圈**右側**,字級跟著外層,顏色 `text-fg-muted`
-- 放在元件裡(Button / Field)不用 `label`(元件自己有文字);整頁載入才用
+- 放在元件裡(Button / Field)不用 `label`(元件自己有文字);放在 Empty 裡也不用,那句說明寫在 `description`(「定位」表第 4 列)
 
 ### A11y 策略
 
@@ -170,7 +170,7 @@ Track 色鎖 `var(--secondary)`(= neutral-3,與 ProgressBar track 一致)。
 | Indeterminate + 有 aria-label / label | `status` | `aria-label={aria-label ?? label}`(顯式 aria-label 優先,label 為 fallback) |
 | Indeterminate + 無 label | `aria-hidden=true` | 由父層 `aria-busy` 管理(Button 模式) |
 
-**減少動態**:旋轉對要求減少動態的人**不停止**,改放慢到 3 秒一圈(預設 1 秒;`circular-progress.tsx` 的 `motion-reduce:[animation-duration:3s]`)。停下來會像卡住;Skeleton 相反,完全停止,因為占位塊靜止後仍看得懂。
+**減少動態**:旋轉對要求減少動態的人**不停止**,改放慢到 3 秒一圈(預設 1 秒;`progress-ring.tsx` 的 `motion-reduce:[animation-duration:3s]`)。停下來會像卡住;Skeleton 相反,完全停止,因為占位塊靜止後仍看得懂。
 
 ---
 
@@ -179,7 +179,7 @@ Track 色鎖 `var(--secondary)`(= neutral-3,與 ProgressBar track 一致)。
 - **正方形**:外層 span 與內層 svg 都鎖 `size` 的寬高,使用端傳 `style` 蓋掉外層時圓形仍不變形;本體不加 margin / padding
 - **SVG 雙 circle**:track(`var(--secondary)`) + arc(`currentColor`),stroke-linecap round,rotate -90deg 從 12 點起始
 - **線寬跟著大小**:`Math.max(2, Math.round(size / 10))`
-- **不知道進度的弧長**:固定 25%(`INDETERMINATE_ARC_RATIO=0.25`),整個圈旋轉,只轉不變形(Material 的弧長會伸縮,本 DS 不跟,[來源](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/progress/internal/_circular-progress.scss#L177-L182))
+- **不知道進度的弧長**:固定 25%(`progress-ring.tsx` 沒給 `ratio` 時),整個圈旋轉,只轉不變形(Material 的弧長會伸縮,本 DS 不跟,[來源](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/progress/internal/_circular-progress.scss#L177-L182))
 - **只有不知道進度時旋轉**;有 `value` 不轉
 - **`align-middle` 鎖死**:圓圈對齊旁邊文字的小寫字母中線。放在文字旁邊時**不需**自己加 `align-middle` 或 `leading-none`
 - **數值變化時**弧長過渡 300ms(`transition-[stroke-dashoffset] duration-300`);減少動態時直接換(`motion-reduce:duration-0`)

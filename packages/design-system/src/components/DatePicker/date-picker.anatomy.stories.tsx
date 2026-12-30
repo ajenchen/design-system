@@ -12,6 +12,7 @@ import {
 } from '@/design-system/components/DateGrid/date-grid'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocDetails, DocTable, DocText, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -175,6 +176,7 @@ export const Overview = {
                 ['minuteStep', '1 | 5 | 10 | 15 | 30', '1', '每幾分鐘一格。'],
                 ['showSeconds', 'boolean', 'false', '多一欄選秒，用 secondStep 設定每幾秒一格。'],
                 ['placeholder', 'string', 'YYYY/MM/DD', '沒有值時的提示字。開啟 showTime 時，預設再加上時間格式。DatePicker.Range 傳兩個，分別給開始和結束，預設是「開始日期」和「結束日期」。'],
+                ['showPlaceholderWhenDisabled', 'boolean', 'false', '停用又沒有值時顯示自己寫的 placeholder，不顯示「-」。提示字要說明為什麼還不能填，並在程式碼寫下理由'],
                 ['onOpenChange', '(open: boolean) => void', '—', '月曆打開或關閉時通知。'],
                 ['formatOptions', 'Intl.DateTimeFormatOptions', '—', '日期寫法，用 Intl.DateTimeFormat 的選項。這個和 locale 都沒傳，寫成 YYYY/MM/DD；只傳 locale，年月日的順序照語系，月和日仍是兩位數'],
                 ['locale', 'string', "'zh-TW'", '日期照哪個語系寫，也決定月曆一週從哪天開始。只傳 formatOptions 時用 zh-TW'],
@@ -277,33 +279,35 @@ const InspectorInner = () => {
                 </span>
               ))}
             </SpecLabel>
-            <div className="flex items-center">
-              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
-                <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
-                <BpZone w={80} color={Z.input} label="flex-1" sub={isEdit ? 'trigger text' : 'text'} />
-                {showClear && (
-                  <>
-                    <BpZone w={32} color={Z.gap} label={s.gapToken} sub={`${s.gap}px`} />
-                    <BpZone w={44} color={Z.action} label={`${s.icon}px`} sub="clear" />
-                  </>
-                )}
-                {mode !== 'readonly' && (
-                  <>
-                    <BpZone w={32} color={Z.gap} label={s.gapToken} sub={`${s.gap}px`} />
-                    <BpZone w={44} color={Z.icon} label={`${s.icon}px`} sub="Calendar" />
-                  </>
-                )}
-                <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
+            <WideFigure aria-label="尺寸示意圖">
+              <div className="flex w-max items-center">
+                <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
+                  <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
+                  <BpZone w={80} color={Z.input} label="flex-1" sub={isEdit ? 'trigger text' : 'text'} />
+                  {showClear && (
+                    <>
+                      <BpZone w={32} color={Z.gap} label={s.gapToken} sub={`${s.gap}px`} />
+                      <BpZone w={44} color={Z.action} label={`${s.icon}px`} sub="clear" />
+                    </>
+                  )}
+                  {mode !== 'readonly' && (
+                    <>
+                      <BpZone w={32} color={Z.gap} label={s.gapToken} sub={`${s.gap}px`} />
+                      <BpZone w={44} color={Z.icon} label={`${s.icon}px`} sub="Calendar" />
+                    </>
+                  )}
+                  <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
+                </div>
+                <div className="ml-3 flex shrink-0 items-center" style={{ height: 52 }}>
+                  <svg width="10" height="52" className="shrink-0">
+                    <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
+                    <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
+                    <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
+                  </svg>
+                  <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
+                </div>
               </div>
-              <div className="ml-3 flex items-center" style={{ height: 52 }}>
-                <svg width="10" height="52" className="shrink-0">
-                  <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
-                  <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
-                  <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
-                </svg>
-                <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
-              </div>
-            </div>
+            </WideFigure>
             <ExampleCaption>寬度為示意比例，trigger 文字 span 實際 flex-1 填滿剩餘空間</ExampleCaption>
           </div>
         </div>

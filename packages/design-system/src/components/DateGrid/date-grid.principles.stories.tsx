@@ -39,7 +39,7 @@ export const UsageGuidance: Story = {
       <TutorialPage>
         <UsageSection kind="when">
           <TutorialList>
-            <li>產品不直接放 DateGrid。欄位選日期用 DatePicker，行事曆側欄要一直顯示月曆，用 <StoryLink kind="Design System/Components/Calendar/展示" name="側欄:導覽小月曆與來源">CalendarDateNavigator</StoryLink>。</li>
+            <li>產品不直接放 DateGrid。欄位選日期用 DatePicker，行事曆側欄要一直顯示月曆，用 <StoryLink kind="Design System/Components/Calendar/展示" name="側欄:導覽小月曆與來源">CalendarDateNavigator</StoryLink>。它只用來切換行事曆看哪一天，其他頁面要選日期用 DatePicker。</li>
             <li>生日只選一天，用 single。可出席的日子能跳著選，用 multiple。報表期間選兩端並包含中間每一天，用 range。三種選法並排在<StoryLink kind="Design System/Internal/DateGrid/設計規格" name="狀態行為">狀態行為</StoryLink>。</li>
             <li>不能選的日子底下有灰色圓圈，看 DatePicker 的<StoryLink kind="Design System/Components/DatePicker/展示" name="不可選日期:門市維修預約">不可選日期</StoryLink>。</li>
           </TutorialList>

@@ -280,10 +280,12 @@ type Input = {
   notes: { text: string; box: Box }[]
   wires: Segment[]
   taken: Rect[]
+  /** Room for texts below the screen, past what every screen has. */
+  below?: number
 }
 
 type Placed = Omit<NotePlace, 'badge' | 'beside'>
-export function placeNotes({ frame, w, h, ratio, notes, wires, taken }: Input): Placed[] {
+export function placeNotes({ frame, w, h, ratio, notes, wires, taken, below = 0 }: Input): Placed[] {
   const scale = noteScale(w)
   const width = noteWidth / scale
   // From the element's edge to the center of its mark, once the text unfolds.
@@ -305,7 +307,7 @@ export function placeNotes({ frame, w, h, ratio, notes, wires, taken }: Input): 
       Math.max(x1, x2) > frame.x - 140 - w * 0.4 &&
       Math.min(x1, x2) < frame.x + w * 1.4 + 140 &&
       Math.max(y1, y2) > frame.y - 80 &&
-      Math.min(y1, y2) < frame.y + h + 100,
+      Math.min(y1, y2) < frame.y + h + 100 + below,
   )
   for (const column of Object.values(columns)) {
     const left = column.x - 4
@@ -355,7 +357,7 @@ export function placeNotes({ frame, w, h, ratio, notes, wires, taken }: Input): 
         group.map((item) => item.spots[0].y),
         group.map((item) => item.height),
         frame.y - 12,
-        frame.y + h + 72,
+        frame.y + h + 72 + below,
         column.room,
       )
       if (!found) return

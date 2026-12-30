@@ -364,7 +364,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
                   message 是一組;沒 status 就沒 status message)。缺 statusMessage 顯 placeholder。 */}
               <DescriptionList>
                 <DescriptionItem label={labels.statusMessage}>
-                  {isMissingFieldValue(statusMessage) ? <span className="text-foreground">{FIELD_PLACEHOLDER}</span> : statusMessage}
+                  {isMissingFieldValue(statusMessage) ? <span className="text-foreground">{FIELD_PLACEHOLDER}</span> : <span className="break-words">{statusMessage}</span>}
                 </DescriptionItem>
               </DescriptionList>
             </div>

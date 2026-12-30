@@ -2,6 +2,8 @@
 //   Inspector N/A — 只有軌道和把手，單值與區間看「元件總覽」，三種高度看「尺寸對照表」，停用的顏色看「色彩對照表」，步階看「無障礙與鍵盤」。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Slider } from './slider'
+import { SyncedVolume } from './_slider-demo'
+import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { useState } from 'react'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
@@ -66,9 +68,12 @@ export const SizeMatrix: Story = {
   render: () => (
     <ExampleSection title="容器高度" description="size 只改變容器高度，依序為 h-field-sm、h-field-md 和 h-field-lg，方便與同尺寸的欄位並排。三種尺寸的軌道厚度都是 4px，把手直徑 16px，邊框 2px。" className="max-w-md">
       {(['sm', 'md', 'lg'] as const).map(size => (
-        <div key={size} className="flex items-center gap-3 px-[var(--layout-space-loose)] border border-dashed border-divider rounded-md">
+        <div key={size} className="flex items-center gap-3">
           <SpecLabel mono className="w-8">{size}</SpecLabel>
-          <Slider size={size} defaultValue={[50]} aria-label={size + ' 音量'} className="flex-1" />
+          <Field orientation="horizontal" size={size} className="flex-1">
+            <FieldLabel>音量</FieldLabel>
+            <SyncedVolume />
+          </Field>
         </div>
       ))}
     </ExampleSection>

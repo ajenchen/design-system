@@ -14,7 +14,7 @@
 //      原本是改完 → 跑 → 寫回:注入期間任何人(別的閘、別的 agent)對 storybook-static 建快照,拿到的會是**重簽過清單的
 //      注入版**,完整性核對擋不下來(清單是對的),量到 11px 字級卻以為是產品(M37:把「路徑」當成「建置身分」)。
 //      中途被中止還會把注入版留在工作樹。複本在 os.tmpdir(),結束一律刪;工作樹的建置全程唯讀。
-import { spawnSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -23,13 +23,16 @@ import { resignBuildManifest } from '../../../lib/storybook-static-snapshot.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 const GATE = join(ROOT, 'scripts/gates/browser/data-table-invariants.mjs') // 無 --check;唯一的參數是 --build=<建置目錄>(預設 storybook-static)
-const runGate = (args = []) => {
-  const result = spawnSync(process.execPath, ['--', GATE, ...args], {
-    cwd: ROOT,
-    encoding: 'utf8',
-    maxBuffer: 32 * 1024 * 1024,
-  })
-  return { status: result.status ?? 1, text: `${result.stdout ?? ''}${result.stderr ?? ''}` }
+// 閘分得開的兩半(PR 也是這樣拆)同時跑,合起來 = 每一條各一次;一條龍跑完再跑下一趟,兩趟就撞滿單支預算(2026-12-28)
+const runGate = async (args = []) => {
+  const halves = await Promise.all([0, 1].map((k) => new Promise((done) => {
+    const child = spawn(process.execPath, ['--', GATE, `--shard=${k}/2`, ...args], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] })
+    const out = { stdout: '', stderr: '' }
+    for (const name of ['stdout', 'stderr']) child[name].setEncoding('utf8').on('data', (text) => { out[name] += text })
+    child.on('error', (error) => { out.stderr += `\n${error}` })
+    child.on('close', (status) => done({ status: status ?? 1, text: `${out.stdout}${out.stderr}` }))
+  })))
+  return { status: halves.find(({ status }) => status !== 0)?.status ?? 0, text: halves.map(({ text }) => text).join('\n') }
 }
 
 // 前置:需要已 build 的 storybook-static。gate-meta lane 裡**唯一**的建置者是 lane 本身
@@ -57,7 +60,7 @@ if (!target) {
 let ok = true
 
 // 1) 現況必 PASS
-if (runGate().status !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL'); process.exit(1) }
+if ((await runGate()).status !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL'); process.exit(1) }
 
 // 2) 注入違規(--font-body-lg-size → 11px → text-body-lg @lg 字級崩)→ I6 必 FAIL —— 在**私有複本**上做,工作樹的建置不動
 // 注入是**刻意**改建置:複本的 build-info.json 檔案清單跟著重簽(2026-09-25 起快照會逐檔核對大小),
@@ -133,7 +136,8 @@ try {
     + ':(/t_title/.test(rhq)?"[data-cell-id]{align-items:flex-start!important}[data-cell-id]>span:last-child{align-self:flex-start!important}":"")'
     // ⑲(2026-12-01 驗證必修,I51「置中對靠上逐列等高」):只拿掉置中那個第一行盒(FIRST_LINE_BOX_MIDDLE:self-center + 最小高)的最小高
     //   = 只有自訂文字格的表置中後變矮(md 41 → 39)→「只有自訂文字格」那幾組必紅(驗證者第三輪:帶數字欄的組抓不到這個方向)
-    + '+"[class*=\'self-center\'][class*=\'min-h-[var(--table-first-line)]\']{min-height:0!important}";'
+    //   列自己也有最矮高(2026-12-28 起,欄全部釘住時中間那一區沒有格子可撐),一起拿掉才只剩盒在撐;不加 !important,三區等高寫在列上的行內 min-height 照留
+    + '+"[class*=\'self-center\'][class*=\'min-h-[var(--table-first-line)]\']{min-height:0!important}[data-row-index]{min-height:0}";'
     + 'document.head.appendChild(rhs)}'
     // ⑳(2026-12-01,I51「不寫 = 自動」;預設改回靠上):第一行夾具裡跟內容長、沒寫 verticalAlign 的組,夾具讀到的網址參數補上 verticalAlign:"top"
     //   = 表格把「不寫」當成 top(resolveVerticalAlign(verticalAlign ?? 'top', …) 的樣子,不是用 CSS 仿)→
@@ -213,21 +217,19 @@ try {
     if (hits) { writeFileSync(p, text.replace(MEASURE_BACK_RE, '[].values()')); measureBackHits += hits }
   }
   if (measureBackHits === 0) { console.error('✗ 建置裡找不到 measureKeepingMountedRows 的 elementsCache.values()(壓縮後的寫法變了?)—— ㉒ 打不到,meta-test 無效'); process.exit(1) }
-  // ㉓(2026-12-02,I53 (d)(e);BL-175):列的 ref 量列高那一呼叫(`X.measureElement(Y)`,單一參數;虛擬化器自己的量法是三個參數,不會中)
+  // ㉓(2026-12-02,I53 (d)(e);BL-175):列的 ref 裡「節點換了才量」那一次 measureElement(data-table.tsx `elementsCache.get(row.id) !== el`)
   //   前面插一個全域旗標,iframe.html 的聽者在拖曳把手按下到放開 / Esc 之間把旗標打開 = 修前「拖曳中整個略過 measureElement」→
   //   I53「拖曳中往下捲」「拖曳中往上捲」必紅(不是儀器失效)。打中 0 處 = meta-test 無效。
-  //   2026-12-14 照 AG 37 的 lane 結構:量高在外層列元素,ref 直接是 `X.measureElement`(條件式的真分支,`?X.measureElement:void 0`)
-  //   → 旗標打開時給 undefined = 拖曳中新掛上的列不量(同修前)。舊寫法(呼叫式)也照打。
-  const FREEZE_RE = /([A-Za-z_$][\w$]*)\.measureElement\(([A-Za-z_$][\w$]*)\)/g
-  const FREEZE_REF_RE = /\?([A-Za-z_$][\w$]*)\.measureElement:void 0/g
+  //   只認表格自己那一處:先比 elementsCache 再量的是列的 ref(BL-1418 起;之前是整支當 ref),虛擬捲動套件自己不這樣寫。
+  const FREEZE_RE = /([A-Za-z_$][\w$]*)\.elementsCache\.get\([A-Za-z_$][\w$]*\.id\)!==([A-Za-z_$][\w$]*)&&\1\.measureElement\(\2\)/g
   let freezeHits = 0
   for (const f of readdirSync(join(copy, 'assets')).filter((n) => n.endsWith('.js'))) {
     const p = join(copy, 'assets', f)
     const text = readFileSync(p, 'utf8')
-    const hits = (text.match(FREEZE_RE)?.length ?? 0) + (text.match(FREEZE_REF_RE)?.length ?? 0)
-    if (hits) { writeFileSync(p, text.replace(FREEZE_RE, '(window.__dtFreeze||$1.measureElement($2))').replace(FREEZE_REF_RE, '?(window.__dtFreeze?void 0:$1.measureElement):void 0')); freezeHits += hits }
+    const hits = text.match(FREEZE_RE)?.length ?? 0
+    if (hits) { writeFileSync(p, text.replace(FREEZE_RE, '!window.__dtFreeze&&$&')); freezeHits += hits }
   }
-  if (freezeHits === 0) { console.error('✗ 建置裡找不到列 ref 的 measureElement 呼叫 / ref(壓縮後的寫法變了?)—— ㉓ 打不到,meta-test 無效'); process.exit(1) }
+  if (freezeHits === 0) { console.error('✗ 建置裡找不到表格列 ref 的 measureElement 呼叫(原始碼或壓縮後的寫法變了?)—— ㉓ 打不到,meta-test 無效'); process.exit(1) }
   const FREEZE_JS = '<script>document.addEventListener("pointerdown",function(e){var t=e.target;if(t&&t.closest&&t.closest("[data-hover-row-index]"))window.__dtFreeze=true},true);'
     + 'document.addEventListener("pointerup",function(){window.__dtFreeze=false},true);document.addEventListener("keydown",function(e){if(e.key==="Escape")window.__dtFreeze=false},true);'
     // ㉔(2026-12-02,I15 切密度;BL-176):I15 切密度那兩趟(網址帶 dtswitch=1),盯 data-density / data-ui-size 的 MutationObserver 一律不掛
@@ -306,7 +308,8 @@ try {
     ['(n)', new RegExp(`==="rejected"&&\\((${ID})\\.current=(${ID})\\)`, 'g'), (_, ref, id) => `==="rejected"&&!(${q28('T13')})&&(${ref}.current=${id})`],
     ['(o)', new RegExp(`!(${ID})&&(${ID})==="row"&&(${ID})!=null&&`, 'g'), (_, over, type, rej) => `!${over}&&${type}==="row"&&(${rej}!=null||${q28('T13out|T13home')})&&`],
     ['(o2)', new RegExp(`onDragCancel:(${ID}),onDragEnd:(${ID})`, 'g'), (_, cancel, end) => `onDragCancel:(${q28('T13esc')}?${end}:${cancel}),onDragEnd:${end}`],
-    ['(p)', new RegExp(`(${ID})&&(${ID})\\?\\2\\(\\1\\.original\\):void 0`, 'g'), (_, row, fn) => `${row}&&${fn}&&!(${q28('T14')})?${fn}(${row}.original):void 0`],
+    ['(p)', new RegExp(`(${ID})=(${ID})\\((${ID})&&\\((${ID})==null\\?void 0:\\4\\(\\3\\.original\\)\\)\\);if\\(\\1\\)return \\1`, 'g'),
+      (_, name, text, row, fn) => `${name}=${text}(${row}&&(${fn}==null||${q28('T14')}?void 0:${fn}(${row}.original)));if(${name})return ${name}`], // 鎖定原因那一處寫法一樣,後面接的是 ??,不打
     ['(q)', new RegExp(`\\[\\.\\.\\.new Set\\((${ID})\\.split\\(" "\\)\\.filter\\(Boolean\\)\\)\\]\\.filter\\((${ID})=>\\2!=="move-to"`, 'g'),
       (_, key, a) => `[...new Set(((${q28('T15only|T15order')})?"up down move-to":${key}).split(" ").filter(Boolean))].filter(${a}=>${a}!=="move-to"`],
     ['(r)', new RegExp(`\\?\\?\\((${ID})&&(${ID})\\.length>0\\?(${ID}):void 0\\)`, 'g'), (_, on, list, auto) => `??(${on}&&(${list}.length>0||${q28('T15none')})?${auto}:void 0)`],
@@ -371,7 +374,7 @@ try {
   const oldErrorTint = '<style>[data-first-line-fixture] [data-dt-cell-error]{color:var(--error)!important}</style>'
   writeFileSync(iframeHtml, readFileSync(iframeHtml, 'utf8').replace('<head>', '<head>' + INJECT_28 + shortLoading + everyErrorAlerts + oldErrorTint))
   resignBuildManifest(copy)
-  const { status: code, text } = runGate([`--build=${copy}`])
+  const { status: code, text } = await runGate([`--build=${copy}`])
   if (code === 0) { console.error('✗ 注入違規後 gate 未 FAIL(I6 font detection 失效)'); ok = false }
   else if (/INSTRUMENT-FAIL/.test(text)) { console.error('✗ 注入違規後的紅是儀器失效(沒量到),不是偵測到違規 —— 不能算被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I6 \|/.test(text)) { console.error('✗ 注入違規後有紅,但不是 I6 抓到的 —— 不能證明 I6 會紅\n' + text.slice(-1500)); ok = false }

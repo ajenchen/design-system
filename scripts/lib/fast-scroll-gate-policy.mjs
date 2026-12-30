@@ -136,7 +136,7 @@ export const RATIO_ALPHA = 0.05
  * 1.5 倍的線由您放寬)」)。題目列給 user 看的代價就是這兩項:2026-12-17 五輪 1.23–1.43 倍、2026-12-18 放上整合分支後 1.55 / 1.59 倍。
  * 上限取 user 看過的最大讀數(1.59)進位到 1.6 —— user 接受的是看過的那個代價,不是「以後多慢都可以」。
  *
- * 不動的:`BLANK_RATIO_LIMIT`(1.25)與 `RATIO_HARD_CAP`(1.5)兩條線照舊;其他跑法、其他指標、兩邊同結構(單一捲動盒上 main 之後
+ * 不動的:`BLANK_RATIO_LIMIT`(1.25)與 `RATIO_HARD_CAP`(1.5)兩條線照舊(滑鼠滾輪快捲的推進幀距另有自己的線,見下方 `FOLLOW_COST_RATIO_CAP`);其他跑法、其他指標、兩邊同結構(單一捲動盒上 main 之後
  * 分支對 main 都是單一捲動盒)、結構讀不到或同一份建置各趟不一致 → 全部照 1.25 / 1.5 判。A/A(同一份參考建置自己比)永遠是同結構,照 1.25。
  * 規格:data-table-scroll-performance.spec.md「結構換代時的地板」。判定表與突變:scripts/tests/lib/test-fast-scroll-gate-policy.mjs「結構換代」。
  */
@@ -146,17 +146,43 @@ export const STRUCTURE_CHANGE_RATIO_CAP = 1.6
 export const STRUCTURE_CHANGE_MODE = 'mouse'
 export const STRUCTURE_CHANGE_CHECKS = ['longSum', 'frameGap']
 /**
+ * 把手跟著手動、還沒畫好的地方先鋪骨架,這兩個效果的已知代價(2026-12-29,user 核准)。
+ *
+ * 只有**滑鼠滾輪快捲(mode = mouse)的畫面推進幀距**這一項:灰區線與硬上限都是 1.5×,≤ 1.5× 過,超過照原本「超過硬上限」的規則判。
+ * 兩個效果靠捲動時間軸的動畫,掛著時瀏覽器每一格都要重畫,晚到的滾輪要等下一格:這一版中位 91ms、上一版 72ms;把動畫關掉就追平。
+ * user 看過這兩個數字,問題寫明「在上一版的 1.5 倍以內算過,超過照樣擋」,選保留兩個效果(data-table-scroll-performance.spec.md「跟手的代價」)。
+ * 不動的:其他跑法、其他指標照 1.25 / 1.5;結構換代那一種照上面的 1.6。
+ */
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「滑鼠滾輪快捲的畫面推進幀距,灰區線與硬上限都是 1.5 倍」
+export const FOLLOW_COST_RATIO_CAP = 1.5
+export const FOLLOW_COST_MODE = 'mouse'
+export const FOLLOW_COST_CHECK = 'frameGap'
+/**
  * 這一項、這種跑法、這兩份建置該用哪兩條線。`refStructure` / `mineStructure` = 各趟結構讀數的集合
  * (true = 釘選面板在共用捲動盒裡 = 單一捲動盒;false = 釘選面板自己是盒子 = 三容器;null = 讀不到)。
- * @returns {{ limit: number, cap: number, structureChange: boolean }}
+ * @returns {{ limit: number, cap: number, structureChange: boolean, followCost: boolean }}
  */
 export function ratioLimitsFor({ checkKey, mode, refStructure, mineStructure } = {}) {
   const one = (xs) => (Array.isArray(xs) && xs.length === 1 && typeof xs[0] === 'boolean' ? xs[0] : null)
   const structureChange = mode === STRUCTURE_CHANGE_MODE && STRUCTURE_CHANGE_CHECKS.includes(checkKey) && one(refStructure) === false && one(mineStructure) === true
-  return structureChange
-    ? { limit: STRUCTURE_CHANGE_RATIO_CAP, cap: STRUCTURE_CHANGE_RATIO_CAP, structureChange }
-    : { limit: BLANK_RATIO_LIMIT, cap: RATIO_HARD_CAP, structureChange }
+  const followCost = !structureChange && mode === FOLLOW_COST_MODE && checkKey === FOLLOW_COST_CHECK
+  if (structureChange) return { limit: STRUCTURE_CHANGE_RATIO_CAP, cap: STRUCTURE_CHANGE_RATIO_CAP, structureChange, followCost }
+  if (followCost) return { limit: FOLLOW_COST_RATIO_CAP, cap: FOLLOW_COST_RATIO_CAP, structureChange, followCost }
+  return { limit: BLANK_RATIO_LIMIT, cap: RATIO_HARD_CAP, structureChange, followCost }
 }
+/**
+ * **滑鼠滾輪快捲固定量 9 趟,不看結果加跑**(2026-12-29)。受測、參考、A/A 三份一樣多,一開始就定好,量到的每一趟都算。
+ * 為什麼:3 趟的中位太抖。同一份建置對參考連跑 8 次、每次 3 趟,比值在 0.97–1.58 之間跳,超過 1.5 的那一次只是抽到。
+ * 看到結果不好才加跑也不行:等於多抽幾次籤,哪邊先停由結果決定。
+ * 為什麼是 9:拿那 8 次的每一趟重抽、用本檔的判定式判,抖動縮到 CI 的程度(一趟對一趟超過 1.25 倍佔 7.8%)。三種散布裡最差的:
+ * 真的是 1.33 倍時誤紅 3 趟 7.6%、9 趟 1.7%、13 趟 0.8%;真的是 1.8 倍時漏抓 6.9%、0.5%、0.2%。13 趟放不進時限的八成,9 是放得下的最大奇數。
+ * 9 趟最壞 = 準備 156 秒 + 27 趟 × 37.3 秒 = 19.4 分,所以自己一格(verify-browser-datatable-pinned 的 c 格)。
+ */
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「滑鼠滾輪快捲固定量 9 趟」
+export const FIXED_TRIPS = { mouse: 9 }
+/** 這種跑法准不准看了結果再加跑。固定趟數的一律不准。 */
+export const mayAddTrips = (mode) => !Object.hasOwn(FIXED_TRIPS, mode)
+
 /**
  * 灰區加量的上限(2026-10-14 覆核後改):每種跑法最多再交錯量 `MAX_EXTRA_ROUNDS` 輪(每輪每個 build 一趟);
  * 而且**整個 job** 的加量合計不超過 `EXTRA_ROUNDS_JOB_BUDGET_MS` —— 三種跑法是同一個 job 裡的三次呼叫,
@@ -183,10 +209,12 @@ export function ratioLimitsFor({ checkKey, mode, refStructure, mineStructure } =
  * 上面「代價照實說」那一條照舊成立(A/A 不進加量,見 `extraRoundPlan`)。
  * **同日 A25 覆核二修補**:pinned 的追蹤改成計分(持續空白,`checkerboardDecision`),2 趟 → 9 趟(三份 × 3 輪,不記帳、不加量)。pinned job 重估:
  * 期望 ≈ 11.8 分、最壞(全落慢峰、追蹤開銷每趟 10 秒)≈ 17.2 分 + 60 秒 ≈ 18.2 分,仍在 22 分線以下(ci.yml 該 job 檔頭)。
+ * 2026-12-26 gesture / mouse 搬進 `verify-browser-datatable-pinned` 的 b 格(pinned = a 格):兩格各在自己的機器上,分帳跟原本兩個 job 時一樣。
+ * 2026-12-29 mouse 再搬到 c 格,固定趟數、不加量(`FIXED_TRIPS`);灰區加量只剩 pinned 與 gesture 用。
  */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「快的那一群一趟最慢 11 秒,一輪量兩份建置 = 22 秒,整個 job 的加量預算 60 秒放得下 2 輪(數字讀自程式註解的 CI 紀錄,沒有重量)」
 export const MAX_EXTRA_ROUNDS = 2
-// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:458 「兩個 job 各自一份 60 秒預算」
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:296 「會加量的兩格(a、b)各自一份 60 秒預算」
 export const EXTRA_ROUNDS_JOB_BUDGET_MS = 60 * 1000
 
 /** 一輪加量的牆鐘估計 = 這種跑法目前最慢那一趟 × build 數(理由見上);沒有任何一趟的時間 → NaN(呼叫端不得開輪)。 */
@@ -229,6 +257,41 @@ export function nextExtraRound({ extra, pendingCount, anyFail, spentMs, estRound
 }
 
 /**
+ * **長工合計判紅前先複量**(2026-12-27)。長工合計只算超過 50ms 的工作:一格落在 49 或 51ms,差的是整格,所以同一份建置自己比就很抖 ——
+ * 同一份 main 量 11 趟,任抽兩組各 3 趟,中位數最多差 1.56 倍;沒有門檻的工作總時間同一輪只差 1%。
+ * 3 對 3 完全分開時秩檢定的 p 剛好 0.05,等於每 20 次就有一次把抖動當成分得開。CI 兩次判紅(1.49 / 1.57 倍)的 script 總時間都只多約 5%。
+ * 所以這一項用統計判紅、趟數又不到 `CONFIRM_TRIPS` 時,兩邊交錯量到各 9 趟,再用**同一個**判定式(同樣的 1.25 / 1.5 倍、同一個秩檢定)判一次。
+ * 判綠的條件不變:沒判紅就不複量。只在量滿 9 趟時判一次,中途不看 —— 每一輪都看一次等於多抽幾次籤。
+ * 量不滿(時間放不下、有一趟沒量到)→ 維持原本的紅,不當成過。別的項目也紅 → 不複量,反正是紅。
+ * 只有 gesture:釘選欄那一格的時間放不下(最壞 17.2 分,見測試的 SLOWEST_MS);滑鼠滾輪快捲一開始就固定量 9 趟(`FIXED_TRIPS`)。
+ */
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「長工合計判紅前先複量到兩邊各 9 趟」
+export const CONFIRM_TRIPS = 9
+export const CONFIRM_MODES = ['gesture']
+export const CONFIRM_CHECK = 'longSum'
+// 灰區加量花掉的也算進來;灰區自己的 60 秒另算(`graySpentMs`):那一格最壞 15 分 + 8 分 + 1 分 ≤ 25 分;CI 一趟落在慢的那群(約 38 秒)時,6 輪 × 2 份約 7.6 分,放得下。
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「沒量滿(時間超過 8 分、有一趟沒量到)維持原本的紅」
+export const CONFIRM_JOB_BUDGET_MS = 8 * 60 * 1000
+/** 哪些要複量:`decisions` = 這種跑法每一項的判定;有任何一項不是「長工合計靠統計判紅」的紅、或量測期已記失敗 → 都不複量。 */
+export function confirmPending({ mode, decisions, measuredFail }) {
+  const reds = decisions.filter((x) => x.decision.verdict.startsWith('fail'))
+  const statistical = (x) => x.check.key === CONFIRM_CHECK && (x.decision.verdict === 'fail-separated' || x.decision.capBasis === 'rank' || x.decision.capBasis === 'log-t')
+  if (measuredFail || !CONFIRM_MODES.includes(mode) || !reds.every(statistical)) return []
+  return reds.filter((x) => Math.min(x.decision.n.mine, x.decision.n.ref) < CONFIRM_TRIPS)
+}
+/** 再量一輪放不放得下;估不出來、帳本讀不到 → 不量(維持紅)。 */
+export const confirmRoundFits = ({ spentMs, estRoundMs, budgetMs = CONFIRM_JOB_BUDGET_MS }) =>
+  Number.isFinite(estRoundMs) && estRoundMs > 0 && Number.isFinite(spentMs) && spentMs >= 0 && spentMs + estRoundMs <= budgetMs
+/**
+ * 複量之後的終判:兩邊都量滿才用新的判定,否則維持複量前那一個紅。
+ * 量滿時用分支對參考自己的判定(`r1dVerdict`),不讓 A/A 再改一次:A/A 只有首輪 3 趟,不能翻掉 9 對 9 的紅;它在先判紅那次已經擋過一次。
+ */
+export const settleConfirm = (first, now) => {
+  if (Math.min(now.n?.mine ?? 0, now.n?.ref ?? 0) < CONFIRM_TRIPS) return first
+  return { ...now, verdict: now.r1dVerdict ?? now.verdict, aaNoisy: false }
+}
+
+/**
  * 整個 job 共用的加量帳本(閘只做檔案讀寫,解讀在這裡,好讓判定表驗得到)。`text` = 帳本檔內容,檔案不存在給 null。
  * 不存在 → 已用 0;別的 job 留下的(key 不同)→ 已用 0;**讀得到卻解不開 / 已用不是數字 → NaN**(不知道還剩多少 = 不開,
  * `nextExtraRound` 會停)。NaN 寫回去是 null,下一次讀仍是 NaN —— 壞掉的帳本一路擋到 job 結束,不會被下一次呼叫重設成 0。
@@ -242,7 +305,9 @@ export function readExtraLedger(text, key) {
     return { key, spentMs: typeof j.spentMs === 'number' ? j.spentMs : NaN, rounds: Array.isArray(j.rounds) ? j.rounds : [] }
   } catch { return { key, spentMs: NaN, rounds: [] } }
 }
-export const chargeExtraLedger = (ledger, mode, ms) => ({ key: ledger.key, spentMs: ledger.spentMs + ms, rounds: [...ledger.rounds, { mode, ms }] })
+export const chargeExtraLedger = (ledger, mode, ms, kind = 'gray') => ({ key: ledger.key, spentMs: ledger.spentMs + ms, rounds: [...ledger.rounds, { mode, ms, kind }] })
+/** 灰區加量自己花掉的時間 = 全部扣掉長工合計複量那幾輪;灰區的 60 秒只跟這個比,gesture 複量過後 mouse 的灰區照樣加量。帳本壞掉(NaN)仍是 NaN。 */
+export const graySpentMs = (ledger) => ledger.spentMs - ledger.rounds.filter((r) => r.kind === 'confirm').reduce((a, r) => a + r.ms, 0)
 
 /**
  * 單側精確 Mann–Whitney:`mine` 比 `ref` 隨機地大(= 分支比較慢)的 p 值。
@@ -657,32 +722,54 @@ export function roundOrderOf(list, i) {
  *     mouse 1.19、1.29)**不是補畫幀造成,原因不明,本次不宣稱修好**;daae06da 的 mouse 幀距(163.5 / 182.1 / 190.4 對
  *     127.5 / 157.8 / 141.2 = 1.29×,3 對 3 完全分開)換了指標照樣紅。
  *
- * 判準:只算**捲動欄像素有變**的呈現幀 —— 捲動欄 = 中央捲動區最左邊 120px 的直條(roadmap story 的「標題」欄,
+ * 判準:只算**捲動位置真的換了**的呈現幀(2026-12-29 起;量的時候放的「位置條」亮度有變,`scrollPos`)。少任何一張的讀數,整趟退回原本的看法:
+ * 只算**捲動欄像素有變**的呈現幀 —— 捲動欄 = 中央捲動區最左邊 120px 的直條(roadmap story 的「標題」欄,
  * 每列文字不同);「+N」補畫(標籤欄)、頭像解碼(負責人 / 審核欄)、截圖串流重送同一張都碰不到它。`scrollSig` 由閘的
  * ANALYZE_FRAMES 對每張呈現幀算 FNV-1a(選這一條、不選整個中央區或釘選面板的實測理由寫在那裡)。
  * 定義與舊指標對齊:以第一張呈現幀為起點,平均 = (最後一張推進幀 − 第一張) ÷ 推進幀數 —— **每一張都推進時與
  * `presentedGapMean` 逐位元相同**。一張推進幀都沒有(捲了卻沒畫出來 = 畫面凍住)→ 整個觀測窗當一格(不是 NaN:
  * 「沒看到推進」不得被讀成「不適用」而放行);閘另外檢查「DOM 捲了、捲動欄卻沒變」並以偵測器失效的名義紅。
  *
- * @returns {{ advanced: number, advanceGapMean: number, advanceGapMax: number }}(沒有 scrollSig 時全 NaN)
+ * `advanceBasis`:'position' = 看位置條;'pixels' = 這一趟換回看捲動欄像素。兩種量法的數字不能互比(下方 `mixedAdvanceBasis`)。
+ *
+ * @returns {{ advanced: number, advanceGapMean: number, advanceGapMax: number, advanceBasis: 'position' | 'pixels' | null }}(沒有 scrollSig 時全 NaN、量法 null)
  */
+/** 位置條的讀數差多少才算換了位置(單位 = 條上的階;捲 1px 約 0.013 階,這裡約 2px) */
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「差 0.025 階(約 2px)以上才算」
+export const SCROLL_POS_EPS = 0.025
 export function advanceGapStats(shots, windowEndTs = null) {
-  if (!shots.length || shots.some((s) => s.scrollSig == null)) return { advanced: NaN, advanceGapMean: NaN, advanceGapMax: NaN }
+  if (!shots.length || shots.some((s) => s.scrollSig == null)) return { advanced: NaN, advanceGapMean: NaN, advanceGapMax: NaN, advanceBasis: null }
   const t0 = shots[0].ts
+  // 有「位置條」就看捲動位置真的換了沒有(2026-12-29):只剩骨架時,位置沒動、骨架自己在原地換位置,捲動欄的像素一樣會變,不能算推進。
+  // 少任何一張的讀數 → 整趟退回看像素,不混著算
+  const byPos = shots.every((s) => Number.isFinite(s.scrollPos))
+  const advanceBasis = byPos ? 'position' : 'pixels'
+  const same = (a, b) => (byPos ? Math.abs(a.scrollPos - b.scrollPos) < SCROLL_POS_EPS : a.scrollSig === b.scrollSig)
   let last = t0
   let advanced = 0
   let gapMax = 0
   for (let i = 1; i < shots.length; i++) {
-    if (shots[i].scrollSig === shots[i - 1].scrollSig) continue
+    if (same(shots[i], shots[i - 1])) continue
     gapMax = Math.max(gapMax, (shots[i].ts - last) * 1000)
     last = shots[i].ts
     advanced++
   }
   if (!advanced) {
     const whole = windowEndTs != null ? Math.max(0, (windowEndTs - t0) * 1000) : NaN
-    return { advanced: 0, advanceGapMean: whole, advanceGapMax: whole }
+    return { advanced: 0, advanceGapMean: whole, advanceGapMax: whole, advanceBasis }
   }
-  return { advanced, advanceGapMean: ((last - t0) * 1000) / advanced, advanceGapMax: gapMax }
+  return { advanced, advanceGapMean: ((last - t0) * 1000) / advanced, advanceGapMax: gapMax, advanceBasis }
+}
+
+/**
+ * 要拿來比的幾份建置(受測、參考、A/A),每一趟的推進是不是用同一種量法算的。有兩種 → 回每一份各幾趟換回舊量法,呼叫端以儀器失效紅、那一項不比。
+ * 全部同一種(包括全部換回)→ null。舊資料沒有記量法的趟不算。
+ * @param {Record<string, Array<'position' | 'pixels' | null | undefined>>} byBuild 建置名 → 各趟的 `advanceBasis`
+ */
+export function mixedAdvanceBasis(byBuild) {
+  const known = Object.entries(byBuild).map(([build, all]) => [build, all.filter(Boolean)]).filter(([, all]) => all.length)
+  if (new Set(known.flatMap(([, all]) => all)).size < 2) return null
+  return known.map(([build, all]) => `${build} ${all.length} 趟裡 ${all.filter((b) => b === 'pixels').length} 趟`).join('、')
 }
 
 /**

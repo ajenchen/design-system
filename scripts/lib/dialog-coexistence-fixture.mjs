@@ -1,5 +1,6 @@
 /**
- * Dialog 並存契約夾具的掛載(三支閘共用的唯一實作):dialog-coexistence / dialog-coexist-scroll-lock / layer-order E2。
+ * 並存契約夾具的掛載(四支閘共用的唯一實作):dialog-coexistence / dialog-coexist-scroll-lock / layer-order E1、E2 / overlay-shortcut-scope。
+ * 網址加 `?viewer` = 同一個場景,舞台裡開的是檔案檢視器(FileViewer 直接建 Radix Root,不經 Dialog,所以要另外量)。
  *
  * 為什麼不是 story:2026-09-11 user「Dialog的並存範例給我刪掉」(登記簿 A33,稽核 H02 指出上次只把它改成 test-only)。
  * 夾具原始碼 = scripts/test-fixtures/dialog-coexistence/fixture.tsx;每次跑閘都從原始碼重新打包(esbuild,瀏覽器 IIFE),

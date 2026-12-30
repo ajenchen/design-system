@@ -42,6 +42,8 @@ benchmark:
 
 **退出 edit 態(focus 分流)**:
 - **滑鼠 blur**(點外面)→ `commit`(草稿有變更才觸發 `onCommit`),**焦點刻意不送回**——回到純 view,不搶焦;點的是別的欄位時,輸入框等焦點落到那一欄才換回 view(`../../lib/focus-landing.ts`;失焦當下就換,放在 Dialog 裡焦點會落到對話框外框)
+- **編輯中外面換了值**(產品晚存完、別人改了)【AI 推導 2026-12-26】:還沒改 → 編輯的內容跟著換,離開不提交;正在改 → 留著使用者打的,離開提交打完的那一份
+- **編輯中變成不能改**(`editable` 變 `false`)【AI 推導 2026-12-28】:放棄草稿、回到檢視,不提交(同 `../Field/field-controls.spec.md`「Mode — 表單三態」);同一刻整欄被拿掉時,它來不及知道變了,照下一條以草稿提交 → 使用端在 `onCommit` 先看這一筆現在還能不能改,不能就不存(例:行事曆事件詳情的「標題」與空的「說明」,`../Calendar/calendar-detail-state.ts` `handleDetailChange`)。閘 `scripts/gates/browser/datepicker-typeable-open.mjs` H-lock-inline
 - **宿主卸載時仍在編輯 = 以草稿提交**【AI 推導】:Popover / Dialog / 詳情面板整棵被移走(即時同步把這一筆移走),或由程式關閉(產品自己的快捷鍵),都照「滑鼠 blur」結算;已按 Esc 取消、或已經結算過的不再提交。被拿掉的輸入框不發 blur,所以由 InlineEdit 在卸載時自己結算(來源 `../Calendar/calendar.spec.md`「點外面」;閘 `inline-edit.stories.tsx`「浮層卸載時提交草稿」,CI 由 `scripts/gates/browser/story-demo-focus-invariant.mjs` 跑)
 - **Enter**(鍵盤,單行;多行見 `multiline`)→ `commit`,**焦點送回 view 按鈕** + focus-visible 顯藍框(鍵盤焦點不遺失)
 - **Esc**(鍵盤)→ `cancel`(放棄草稿還原 view 態,不 commit),焦點同送回 view 按鈕。**編輯中是焦點所在控件自己的一層**:放在 Dialog / Sheet / Popover 裡第一下 Esc 只取消編輯、浮層不關,第二下才關(規則與出處 `ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」)
@@ -196,13 +198,13 @@ InlineEdit 不含 async loading state。若 commit 需要 async 儲存,consumer 
 **Keyboard**:
 | 鍵 | view 態 | edit 態 |
 |----|---------|---------|
-| `Tab` | focus view 按鈕(僅 editable;外框染 `border-primary` 藍框,**非** ring;對齊本 spec 其餘段) | 依控件內部 focus 行為 |
+| `Tab` | focus view 按鈕(僅 editable;外框染 `border-primary` 藍框,**非** ring;對齊本 spec 其餘段);值放不下時同時出全文提示(同滑過,`../../patterns/element-anatomy/truncated-text.spec.md`「A11y 預設」) | 依控件內部 focus 行為 |
 | `Enter` / `Space` | 進 edit | 單行 `Enter` commit(焦點回 view 按鈕);多行 `Enter` 換行、`Cmd/Ctrl+Enter` commit |
 | `Esc` | — | cancel(還原不 commit,焦點回 view 按鈕);自訂控件的彈出層開著時這一下只關彈出層,下一下才 cancel |
 
 **Focus 管理(分流)**:
 
-- **進 edit**:自動 focus 控件（`autoFocus`）。控件不接 `autoFocus`(例:Select 沒有這個 prop)、焦點停在 body 或宿主浮層上時,InlineEdit 把焦點交給編輯容器裡第一個可 Tab 到的元素(`../../lib/focus-after-trigger.ts` `tabbableOrder`)—— 否則焦點停在對話框本身,Enter / Esc 都到不了控件;控件自己把焦點搬進它的彈出層時不動【AI 推導】。
+- **進 edit**:自動 focus 控件（`autoFocus`）。打字的控件游標在字的最後,單行、多行都一樣(多行用 `../Field/field-edit-keys.ts` `focusAtEnd`;用鍵盤進編輯、設了 `editMaxRows` 也看得到游標,用滑鼠點進來的不捲、打字才捲到游標 —— 捲走的話連點兩下會選到別行的字),自訂 `renderEdit` 的由控件自己決定【AI 推導 2026-12-28;微軟的 Excel 快速鍵說明寫 `F2`「Edit the active cell and put the insertion point at the end of its contents」(<https://support.microsoft.com/en-us/accessibility/excel/keyboard-shortcuts-in-excel>)】。控件不接 `autoFocus`(例:Select 沒有這個 prop)、焦點停在 body 或宿主浮層上時,InlineEdit 把焦點交給編輯容器裡第一個可 Tab 到的元素(`../../lib/focus-after-trigger.ts` `tabbableOrder`)—— 否則焦點停在對話框本身,Enter / Esc 都到不了控件;控件自己把焦點搬進它的彈出層時不動【AI 推導】。
 - **有彈出層的控件(Select / Combobox / PeoplePicker / DatePicker / DatePicker.Range / TimePicker)由 `renderEdit` 傳 `defaultOpen`**:點一下進編輯就開好,焦點落點照全欄位家族的規則(`../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」三),同 DataTable 格的一步打開(`../DataTable/cell-registry.tsx`;`../DatePicker/date-picker.spec.md`「Open-pair rationale」)。不傳時焦點只落在觸發欄位、要再點一次才開【AI 推導】;來源 user 2026-11-27 原話「為何日期就地編輯點了第一下不會自動 focus?」。
 - **離開 edit**:鍵盤結算(Enter commit / Esc cancel)後焦點送回 view 按鈕 + focus-visible 藍框;**滑鼠 blur 結算刻意不回焦**(理由見「退出 edit 態(focus 分流)」段)。
 

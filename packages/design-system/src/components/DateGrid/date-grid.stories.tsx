@@ -78,7 +78,7 @@ export const Range: Story = {
     return (
       <Card
         title="營收報表時段"
-        desc="比較相鄰兩個月，選出要納入營收的起訖日。"
+        desc="這是日期選擇器打開後的月曆，選出要納入營收的起訖日。"
       >
         <DateGrid
           mode="range"
@@ -88,6 +88,27 @@ export const Range: Story = {
           today={STORY_TODAY}
           locale={zhTW}
           numberOfMonths={2}
+        />
+      </Card>
+    )
+  },
+}
+
+// 日期選擇器打開後的那張月曆,今天以前不能選(disabled)。產品用 DatePicker,不直接放 DateGrid(date-grid.spec.md「定位」)
+export const Inline: Story = {
+  name: '不能選的日子 — 專案截止日',
+  render: () => {
+    const [deadline, setDeadline] = useState<Date | undefined>(storyDate(20))
+    return (
+      <Card title="專案截止日" desc="這是日期選擇器打開後的月曆，今天以前的日期不能選。">
+        <DateGrid
+          mode="single"
+          selected={deadline}
+          onSelect={setDeadline}
+          defaultMonth={STORY_TODAY}
+          today={STORY_TODAY}
+          locale={zhTW}
+          disabled={{ before: STORY_TODAY }}
         />
       </Card>
     )

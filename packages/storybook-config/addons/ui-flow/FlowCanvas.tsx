@@ -79,6 +79,41 @@ const style = (left: number, top: number, width?: number, height?: number): CSSP
   height,
 })
 
+// Some readers work in a browser that runs on another machine and only sends pictures.
+// Their own browser acts on a wheel before this page hears of it. With Ctrl held it
+// enlarged the whole page over a canvas that does not scroll. A layer that still scrolls
+// should keep the wheel here, so the canvas lies on one, this far from every side. It is
+// pinned there: nobody sees that layer move.
+const slack = 4000
+// Go back to the middle in a pause, and at once before a side comes to its end.
+const pause = 400
+const reach = 2500
+function useField() {
+  const field = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = field.current!
+    let timer: number | undefined
+    const home = () => el.scrollTo({ left: slack, top: slack, behavior: 'instant' })
+    const onScroll = () => {
+      window.clearTimeout(timer)
+      const off = Math.max(Math.abs(el.scrollLeft - slack), Math.abs(el.scrollTop - slack))
+      if (off > reach) home()
+      else if (off) timer = window.setTimeout(home, pause)
+    }
+    el.addEventListener('scroll', onScroll, { passive: true })
+    // While hidden it cannot scroll. It would start over in the corner.
+    const observer = new ResizeObserver(home)
+    observer.observe(el)
+    home()
+    return () => {
+      window.clearTimeout(timer)
+      el.removeEventListener('scroll', onScroll)
+      observer.disconnect()
+    }
+  }, [])
+  return field
+}
+
 // Re-render only the zoom controls when the viewport scale changes.
 function ZoomButtons({ view }: { view: ReturnType<typeof useViewport> }) {
   const output = useRef<HTMLSpanElement>(null)
@@ -174,6 +209,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
   const [picked, setPicked] = useState('')
   const view = useViewport(active)
   const { world, scroll } = view
+  const field = useField()
   const inspect = useCanvasMode(root, open, close)
   const [noted, setNoted] = useState(true)
   const annotated = useMemo(() => hasNotes(graph), [graph])
@@ -472,6 +508,7 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
                         />
                       )}
                     </button>
+                    <i className="uf-edge" aria-hidden />
                   </article>
                 )
               })}
@@ -703,35 +740,38 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
             <Control onClick={retryAssets}>重新載入</Control>
           </div>
         )}
-        <div
-          ref={scroll}
-          className="uf-scroll"
-          tabIndex={0}
-          role="region"
-          aria-label="功能流程畫布"
-          onScroll={onScroll}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setPicked('')
-          }}
-          onClick={(e) => {
-            if (!(e.target as Element).closest('button, a')) setPicked('')
-          }}
-        >
-          <div className="uf-extent">
-            <div
-              ref={world}
-              className="uf-world"
-              data-plane-width={track}
-              data-base={baseWidth / layout.width}
-              data-note-scale={scenes[0]?.noteScale}
-              style={{ width: planeWidth, '--uf-start': scenes[0]?.start + 'px' } as CSSProperties}
-            >
-              {planes}
+        <div ref={field} className="uf-field" tabIndex={-1}>
+          <div
+            ref={scroll}
+            className="uf-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="功能流程畫布"
+            onScroll={onScroll}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setPicked('')
+            }}
+            onClick={(e) => {
+              if (!(e.target as Element).closest('button, a')) setPicked('')
+            }}
+          >
+            <div className="uf-extent">
+              <div
+                ref={world}
+                className="uf-world"
+                data-plane-width={track}
+                data-base={baseWidth / layout.width}
+                data-note-scale={scenes[0]?.noteScale}
+                style={{ width: planeWidth, '--uf-start': scenes[0]?.start + 'px' } as CSSProperties}
+              >
+                {planes}
+              </div>
             </div>
           </div>
+          <i className="uf-ring" aria-hidden />
+          {!problem && !visit && <Waiting key={attempt} world={world} mapped={!!data} retry={retryAssets} />}
         </div>
       </div>
-      {!problem && !visit && <Waiting key={attempt} world={world} mapped={!!data} retry={retryAssets} />}
       {inspect && magnify && <Magnifier scroll={scroll} data={layout} />}
       {inspect && visit && (
         <LiveFrame

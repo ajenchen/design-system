@@ -3,22 +3,21 @@
 // 改動:專案檢視的編輯 / 刪除對話框與匯出對話框範例沒有 → 點了用 Toast 說明;面板文字改由頁面外層的 I18nProvider(EN_US_LABELS)給。
 // ── 消費的 SSOT ──
 // - 工具列擺法:../../patterns/action-bar/action-bar.spec.md「搜尋框」(左搜尋、右操作;搜尋框 min-w-40 max-w-xs flex-1,同 stories-helpers/scene/data-toolbar.tsx)
-// - 篩選 / 排序面板:../DataTable/data-table-filter-panel.tsx DataTableFilterPanel、../DataTable/data-table-sort-manager.tsx DataTableSortManager(Popover width="hug" + p-0)
-// - 右側操作:../../patterns/action-bar/toolbar.tsx Toolbar(2026-12-19 BL-633:整條一個 Tab 停點、← → 換鈕;篩選 / 排序是只有圖示的工具操作、不包 ToolbarItem = 不收,
-//   action-bar.spec.md 第七節第 2 條;⋮ = ToolbarOverflowMenu 放固定項目 = 常駐,圖示 MoreVertical、讀屏名稱 = I18nProvider 的 toolbar.more)
+// - 篩選 / 排序面板:../DataTable/data-table-filter-panel.tsx DataTableFilterPanel、../DataTable/data-table-sort-manager.tsx DataTableSortManager(ToolbarPanelItem width="hug")
+// - 右側操作:../../patterns/action-bar/toolbar.tsx Toolbar(2026-12-19 BL-633:整條一個 Tab 停點、← → 換鈕;放不下時搜尋框先縮到下限,再依 排序 → 篩選 收進 ⋮,
+//   action-bar.spec.md 第七節「末端溢出的操作列」;⋮ = ToolbarOverflowMenu 放固定項目 = 常駐,圖示 MoreVertical、讀屏名稱 = I18nProvider 的 toolbar.more)
 // - ⋮ 的項目:../DropdownMenu/dropdown-menu.tsx(開關項 = CheckboxItem indicator="switch";停用說原因 = disabledReason)
 import { useState, type RefObject } from 'react'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
 import type { DataTableFeatures } from '@/design-system/components/DataTable/data-table'
 import { ArrowUpDown, CircleX, Download, Filter as FilterIcon, Layers, Pencil, Search, Trash2 } from 'lucide-react'
-import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
-import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Toolbar, ToolbarOverflowMenu } from '@/design-system/patterns/action-bar/toolbar'
 import { DataTableFilterPanel, isFilterTreeActive, type FilterTree } from '@/design-system/components/DataTable/data-table-filter-panel'
 import { evaluateTree } from '@/design-system/components/DataTable/filter-tree'
 import { DataTableSortManager } from '@/design-system/components/DataTable/data-table-sort-manager'
+import { ToolbarPanelItem } from '@/design-system/stories-helpers/scene/data-toolbar'
 import { toast } from '@/design-system/components/Toast/toast'
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import type { Member, Status, WorkItem, WorkItemType } from './_board-data'
@@ -63,21 +62,9 @@ function FilterPanel({
     { id: 'assignees', header: 'Assignees', meta: { type: 'multiPerson', people } },
   ]
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="text"
-          size="sm"
-          iconOnly
-          startIcon={FilterIcon}
-          aria-label="Filter"
-          pressed={isFilterTreeActive(value)}
-        />
-      </PopoverTrigger>
-      <PopoverContent align="end" width="hug" className="p-0">
-        <DataTableFilterPanel columns={filterColumns} value={value} onChange={onChange} onClose={() => setOpen(false)} />
-      </PopoverContent>
-    </Popover>
+    <ToolbarPanelItem priority={2} icon={FilterIcon} label="Filter" active={isFilterTreeActive(value)} activeLabel="applied" open={open} onOpenChange={setOpen} width="hug">
+      <DataTableFilterPanel columns={filterColumns} value={value} onChange={onChange} onClose={() => setOpen(false)} />
+    </ToolbarPanelItem>
   )
 }
 
@@ -122,21 +109,16 @@ export function BoardToolbar({
           onChange={(event) => setSearch(event.target.value)}
         />
       </div>
-      <Toolbar aria-label="Board view actions" className="justify-end">
+      <Toolbar aria-label="Board view actions" className="flex-nowrap justify-end">
         <FilterPanel value={filterTree} onChange={setFilterTree} types={filterTypes} statuses={filterStatuses} members={filterMembers} />
-        <Popover open={sortOpen} onOpenChange={setSortOpen}>
-          <PopoverTrigger asChild>
-            <Button variant="text" size="sm" iconOnly startIcon={ArrowUpDown} aria-label="Sort" pressed={sorting.length > 0} />
-          </PopoverTrigger>
-          <PopoverContent align="end" width="hug" className="p-0">
-            <DataTableSortManager
-              columns={[...BOARD_SORT_COLUMNS]}
-              sorting={sorting}
-              onSortingChange={setSorting}
-              onClose={() => setSortOpen(false)}
-            />
-          </PopoverContent>
-        </Popover>
+        <ToolbarPanelItem priority={1} icon={ArrowUpDown} label="Sort" active={sorting.length > 0} activeLabel="applied" open={sortOpen} onOpenChange={setSortOpen} width="hug">
+          <DataTableSortManager
+            columns={[...BOARD_SORT_COLUMNS]}
+            sorting={sorting}
+            onSortingChange={setSorting}
+            onClose={() => setSortOpen(false)}
+          />
+        </ToolbarPanelItem>
         <ToolbarOverflowMenu>
           <DropdownMenuItem startIcon={Pencil} onSelect={() => toast({ title: 'Edit view opens the view settings dialog in the product' })}>
             Edit view…

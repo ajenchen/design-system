@@ -319,7 +319,7 @@ const stage = args[0] === 'ci'
       ? 'vulnerability'
       : 'unexpected'
 if (stage === process.env.FAKE_SETUP_FAIL_STAGE) process.exit(stage === 'install' ? 31 : stage === 'signature' ? 32 : 33)
-if (stage === 'signature') process.exit(0)
+if (stage === 'signature') { console.log(JSON.stringify({ invalid: [], missing: [], verified: [] })); process.exit(0) }
 if (stage === 'vulnerability') {
   const vulnerabilities = JSON.parse(process.env.FAKE_SETUP_AUDIT_VULNERABILITIES)
   console.log(JSON.stringify({
@@ -601,7 +601,7 @@ test('fresh exact dual-overlay lock supports verified install, audits, and the a
   assert.deepEqual(value.ordered(), [
     'runtime-factory',
     'verified-npm:ci --legacy-peer-deps --ignore-scripts --registry=https://registry.npmjs.org/',
-    'verified-npm:audit signatures --registry=https://registry.npmjs.org/',
+    'verified-npm:audit signatures --json --include-attestations --registry=https://registry.npmjs.org/',
     'verified-npm:audit --audit-level=high --json --registry=https://registry.npmjs.org/',
     'runtime-cleanup',
     `check:--repo ${value.root} --hooks-off`,
@@ -708,9 +708,10 @@ test('canonical product template keeps both exact runtime-overlay aliases and fo
     // 2026-12-01:GHSA-qxr8-q827-836c(glob >=13.0.5 <=14.0.5,修在 14.0.6)打到 14.0.3 → glob 14.0.6、minimatch 11.0.9(glob 14.0.6 要 ^11.0.5)。
     // 2026-12-01:GHSA-ghv9-86vm-4v8m(cross-spawn critical,>=7.0.0 <7.1.0,修在 7.1.0)打到 eslint 帶進來的 7.0.6 → cross-spawn 7.1.2(7.x 最新;相依與維護者同 7.0.6)。
     // 2026-12-05:GHSA-3924-r96c-gp9w(minimatch low,>=11.0.6 <=11.0.9,修在 11.0.10)打到 11.0.9 → minimatch 11.0.10(glob 14.0.6 要 ^11.0.5)。
+    // 2026-12-30:GHSA-p9q2-3w37-w9wr(minimatch moderate,>=11.0.0 <11.0.25,修在 11.0.25)打到 11.0.10 → minimatch 11.0.25。
     'cross-spawn': '7.1.2',
     glob: '14.0.6',
-    minimatch: '11.0.10',
+    minimatch: '11.0.25',
     postcss: '8.5.23',
   })
 })
@@ -723,7 +724,7 @@ test('dependency-only setup authenticates dependencies without executing install
   assert.deepEqual(value.ordered(), [
     'runtime-factory',
     'verified-npm:ci --legacy-peer-deps --ignore-scripts --registry=https://registry.npmjs.org/',
-    'verified-npm:audit signatures --registry=https://registry.npmjs.org/',
+    'verified-npm:audit signatures --json --include-attestations --registry=https://registry.npmjs.org/',
     'verified-npm:audit --audit-level=high --json --registry=https://registry.npmjs.org/',
     'runtime-cleanup',
   ])
@@ -833,13 +834,13 @@ for (const [stage, expected] of [
   ['signature', [
     'runtime-factory',
     'verified-npm:ci --legacy-peer-deps --ignore-scripts --registry=https://registry.npmjs.org/',
-    'verified-npm:audit signatures --registry=https://registry.npmjs.org/',
+    'verified-npm:audit signatures --json --include-attestations --registry=https://registry.npmjs.org/',
     'runtime-cleanup',
   ]],
   ['vulnerability', [
     'runtime-factory',
     'verified-npm:ci --legacy-peer-deps --ignore-scripts --registry=https://registry.npmjs.org/',
-    'verified-npm:audit signatures --registry=https://registry.npmjs.org/',
+    'verified-npm:audit signatures --json --include-attestations --registry=https://registry.npmjs.org/',
     'verified-npm:audit --audit-level=high --json --registry=https://registry.npmjs.org/',
     'runtime-cleanup',
   ]],
@@ -852,7 +853,7 @@ for (const [stage, expected] of [
     const expectedSteps = expected || [
       'runtime-factory',
       'verified-npm:ci --legacy-peer-deps --ignore-scripts --registry=https://registry.npmjs.org/',
-      'verified-npm:audit signatures --registry=https://registry.npmjs.org/',
+      'verified-npm:audit signatures --json --include-attestations --registry=https://registry.npmjs.org/',
       'verified-npm:audit --audit-level=high --json --registry=https://registry.npmjs.org/',
       'runtime-cleanup',
       `check:--repo ${value.root} --hooks-off`,
@@ -982,7 +983,7 @@ test('platform and command contract is closed and native Windows is unsupported'
   assert.throws(() => assertSupportedSetupPlatform('win32'), /native Windows is unsupported/)
   assert.deepEqual(SETUP_GOVERNANCE_NPM_STEPS, [
     ['ci', '--legacy-peer-deps', '--ignore-scripts', '--registry=https://registry.npmjs.org/'],
-    ['audit', 'signatures', '--registry=https://registry.npmjs.org/'],
+    ['audit', 'signatures', '--json', '--include-attestations', '--registry=https://registry.npmjs.org/'],
     ['audit', '--audit-level=high', '--json', '--registry=https://registry.npmjs.org/'],
   ])
   const source = readFileSync('scripts/setup-governance.mjs', 'utf8')
@@ -1193,9 +1194,21 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
           // 2026-12-07T15:34Z 上游新發兩則(BL-212 round14;本機以治理版 npm 11.19.0 全新快取稽核 DS 鎖檔逐字)
           { source: 1251785, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-5qxq-cgm8-6j7r', severity: 'high', cwe: ['CWE-400', 'CWE-407'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
           { source: 1251786, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-343g-5v7x-x325', severity: 'high', cwe: ['CWE-400', 'CWE-407'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
+          // 2026-12-29 上游新發(round16;治理版 npm 11.21.3 全新快取稽核 DS 鎖檔逐字)
+          { source: 1255020, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-hjrx-998g-jwmr', severity: 'low', cwe: ['CWE-436'], cvss: { score: 0, vectorString: null }, range: '<8.1.1' },
+          { source: 1255021, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-9pfw-68pj-348w', severity: 'low', cwe: ['CWE-436'], cvss: { score: 0, vectorString: null }, range: '<=8.1.2' },
+          { source: 1255028, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-2h56-6pjq-xv8m', severity: 'low', cwe: ['CWE-436'], cvss: { score: 0, vectorString: null }, range: '<=8.1.5' },
+          { source: 1255029, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-5vw7-xqq4-x9hg', severity: 'moderate', cwe: ['CWE-407'], cvss: { score: 0, vectorString: null }, range: '>=7.0.0 <8.1.4' },
+          { source: 1255070, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-5mp5-f8vr-fwgg', severity: 'moderate', cwe: ['CWE-436'], cvss: { score: 0, vectorString: null }, range: '<=8.0.3' },
+          { source: 1255071, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-qm2x-gh7j-rqqf', severity: 'moderate', cwe: ['CWE-436'], cvss: { score: 0, vectorString: null }, range: '<=8.0.2' },
+          { source: 1255082, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-8282-h5g3-523j', severity: 'moderate', cwe: ['CWE-436'], cvss: { score: 0, vectorString: null }, range: '<=8.0.4' },
+          { source: 1255083, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-844h-fxvq-x544', severity: 'moderate', cwe: ['CWE-436'], cvss: { score: 0, vectorString: null }, range: '<=8.0.4' },
+          { source: 1255085, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-p4w4-63wp-74wq', severity: 'moderate', cwe: ['CWE-436'], cvss: { score: 0, vectorString: null }, range: '<=8.0.4' },
+          { source: 1255091, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-fv35-hr65-fh5c', severity: 'moderate', cwe: ['CWE-407'], cvss: { score: 0, vectorString: null }, range: '>=6.1.9 <8.0.0' },
+          { source: 1255163, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-q375-c72j-q2hj', severity: 'low', cwe: ['CWE-180'], cvss: { score: 0, vectorString: null }, range: '<=8.2.0' },
         ],
         effects: ['npm'],
-        range: '<=8.0.1',
+        range: '<=8.1.5',
         nodes: ['node_modules/npm-runtime-tar-patch', 'node_modules/npm/node_modules/tar'],
         fixAvailable: { name: 'tar', version: '8.0.5', isSemVerMajor: true },
       },
@@ -2703,10 +2716,23 @@ test('template onboarding docs only tell a product to do what works there', () =
   assert.doesNotMatch(text['02'], /執行 `npm run deploy-url` 可隨時/)
   // README「Governance model」:產品不能自己加 skill
   assert.doesNotMatch(text['05'], /產品自有 skill 必/)
-  // 產品的 CSS 在 apps/<app>/src/,照抄的 @source 要跟範本實際那一行同一條
-  const source = /@source '[^']+design-system\/src[^']+';/.exec(readFileSync('apps/template/src/globals.css', 'utf8'))?.[0]
-  assert.ok(source, 'apps/template/src/globals.css 的 @source 沒讀到')
-  assert.ok(text['05'].includes(source), `docs/05 的 @source 要是 ${source}`)
+  // 掃設計系統的那幾行只教一種寫法:疑難排解指到範本那一份,不另抄一份
+  assert.match(text['05'], /漏了掃設計系統的 `@source` 那幾行:照 `apps\/template\/src\/globals\.css` 抄/)
+  assert.doesNotMatch(text['05'], /@source (?:not )?['"]/)
+})
+
+test('the design-system scan lines are the same everywhere a product copies them, and skip the shipped examples', () => {
+  // 去掉各檔自己的相對路徑開頭,只比設計系統 src 底下的樣式;引號與副檔名順序不算不同
+  const lines = (source, prefix) => [...source.matchAll(/^@source (not )?(['"])([^'"]+)\2;$/gm)]
+    .filter(([, , , path]) => path.includes(prefix))
+    .map(([, not, , path]) => `${not ?? ''}${path.slice(path.indexOf(prefix) + prefix.length).replace(/\{([^}]+)\}/g, (_, list) => `{${list.split(',').sort()}}`)}`)
+    .sort()
+  // 正本 = 設計系統自己的入口(範例與範例用的零件由 Storybook 那一份再加回來)
+  const canonical = lines(readFileSync('src/globals.css', 'utf8'), 'packages/design-system/src/')
+  assert.deepEqual(canonical, ['**/*.{js,jsx,ts,tsx}', 'not **/*.stories.tsx', 'not stories-helpers/**/*.{ts,tsx}'])
+  for (const path of ['apps/template/src/globals.css', 'template/ds-product-template/.storybook/storybook.css', 'packages/design-system/README.md']) {
+    assert.deepEqual(lines(readFileSync(path, 'utf8'), 'node_modules/@qijenchen/design-system/src/'), canonical, `${path}: 掃設計系統的 @source 要跟 src/globals.css 同一種寫法`)
+  }
 })
 
 test('current product docs bind provider-neutral bootstrap, runtime, five-step release, and delivery authority', () => {

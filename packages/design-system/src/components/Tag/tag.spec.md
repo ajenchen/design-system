@@ -237,7 +237,7 @@ Dismiss 是 Inline Action，icon 色**依宿主是否有色彩分兩支**(判斷
 
 ## 邊界案例
 
-- **極長文字**:預設寬度 cap 160px(`max-w-40` 等效),超出時文字 truncate ellipsis + **自動包 Tooltip 顯示全文**(Canvas measureText 偵測截斷);`unbounded=true` 時 cap 改由 parent 注入寬度 constrain。
+- **極長文字**:預設寬度 cap 160px(`max-w-40` 等效),超出時文字 truncate ellipsis + **自動包 Tooltip 顯示全文**;畫面上有「…」就有全文、也多一個 Tab 停點,差不到 1px 也一樣;沒有「…」就都沒有;`unbounded=true` 時 cap 改由 parent 注入寬度 constrain。
 - **Dark mode**:subtle 底(step-1 alpha 公式)/ step-7 文字自動高對比,solid 對比由 `categorical-color-invariants.mjs` I4 機械驗——皆 primitives 層處理,Tag 不 own dark token(見 `color.spec.md`)。
 - **Disabled / Loading**:Tag 為純顯示 indicator,無此二 state(見「為何無 StateBehavior」);需互動 state → `Chip`。
 
@@ -265,7 +265,7 @@ Tag 是**純視覺 indicator**(非互動 control,互動版本是 Chip),預設 AR
 
 - **靜態 Tag**(無 `onRemove`):render 為 `<div data-tag-root>`(無 role、`inline-flex`,SR 等價於無語意 generic container,視覺上為 inline-level 跟隨 inline flow)。若 Tag 表達狀態語意(「進行中」「已逾期」),consumer 應在父 region 用 `aria-label` 或視覺 prefix(icon)讓 SR 理解 context
 - **Removable Tag**(`onRemove` 存在):移除鈕是 `<ItemInlineActionButton icon={X} size="md" aria-label="移除 {name}" />`(原生 `<button>`)。**名稱**先用 `removeAriaLabel`,沒有才取字串 children;**children 不是純文字(如頭像 + 名字)時必傳 `removeAriaLabel`**,否則只念得出「移除」,多個 Tag 並排分不出移除哪一個。句型可經 I18nProvider `tag.remove`(函式,`(name?) => string`,沒有名稱時參數是 undefined)換。它的焦點框**往內畫**(`tag.tsx` `TagDismiss`):上下淨空只有 3px、sm 1px,往外畫會壓到標籤邊;判準與實測 → `ds-canonical/references/focus-canonical.md`「套回實測值驗證」
-- **Keyboard**:靜態 Tag 不取得 focus;**例外:字被截斷時 `tabIndex=0`**,全文 Tooltip 才到得了鍵盤使用者(W3C Tooltip pattern 要求收到焦點就顯示,[來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/tooltip/tooltip-pattern.html#L27))。移除鈕走原生 button 鍵盤
+- **Keyboard**:靜態 Tag 不取得 focus;**例外:字被截斷時 `tabIndex=0`**(放在單選欄位的值裡除外:全文由整個欄位出,停點只有欄位),全文 Tooltip 才到得了鍵盤使用者(W3C Tooltip pattern 要求收到焦點就顯示,[來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/tooltip/tooltip-pattern.html#L27))。握著焦點時變寬、不再截斷 → 焦點留到使用者離開,那之後不進 Tab 序。移除鈕走原生 button 鍵盤
 - **不只靠顏色**:用色相區分狀態時必有文字 label 或 prefix icon(WCAG 1.4.1「不僅靠顏色傳達」)
 - **對比**:字 4.5:1 / 圖示 3:1 是目標;下面兩處先從寬、不拿 AA 門檻當改色理由,axe 量到的 color-contrast 記在 `infra/governance/baseline/a11y-baseline.json` 當已知帳:
   - **淡底(subtle)的 step-7 前景**(字;圖示與移除 × 跟字同色):yellow / lime / amber / green / orange 未達 AA,user 2026-09-29 確認維持 step-7;實測數字與原話住 `../../tokens/color/color.spec.md`「文字色 Step 原則」的「已定案維持」那段。
@@ -281,9 +281,9 @@ Tag 是**純視覺 indicator**(非互動 control,互動版本是 Chip),預設 AR
 
 ## 截斷量測不加快取
 
-Tag 用 Canvas `measureText` 判截斷(flex 內 `scrollWidth` 不可靠)。
+Tag 直接比「字真的排出來的寬」與「放它的那一格」的小數寬(`../../hooks/use-truncated.ts` `textOverflows`)。`scrollWidth` / `clientWidth` 取整數,差不到 1px 會漏;Canvas `measureText` 在瀏覽器縮放 90% / 110% 時差到 0.14px 以上、字越長差越多。
 
-**禁在 measure 內加快取**:組鍵再查表,比它想省的那兩個瀏覽器呼叫還貴(2026-09-14 同機實測退回;實作與理由住 `tag.tsx` `useTruncated` 的 `measure` 註解)。要再試,先重跑同一組對照剖析,拿到比 main 低的數字才可回來。動機與剖析數字 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
+**禁在 measure 內加快取**:組鍵再查表,比它想省的瀏覽器呼叫還貴(2026-09-14 同機實測退回;當時量的是 Canvas 量字那一版,換成現在的量法後沒有重測)。要再試,先重跑同一組對照剖析,拿到比 main 低的數字才可回來。動機與剖析數字 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

@@ -20,6 +20,8 @@
 
 import * as React from 'react'
 import { originFromInsetLayer, toLocalRect, VIEWPORT_ORIGIN } from '@/design-system/lib/fixed-layer-origin'
+import { watchShift } from '@/design-system/lib/watch-shift'
+import { ownCell, ownClosest } from './lib/own-table'
 import { POINTER_FOCUS_ATTR } from '@/design-system/lib/pointer-focus-guard'
 import { cellRowHasDivider, rowDividerAttr } from './lib/row-divider'
 
@@ -95,7 +97,7 @@ interface DataTableInteractionLayerProps {
  */
 function getCellRect(containerEl: HTMLElement | null, cellId: CellId): ActiveEditorRect | null {
   if (!containerEl) return null
-  const cellEl = containerEl.querySelector<HTMLElement>(`[data-cell-id="${cellId}"]`)
+  const cellEl = ownCell(containerEl, cellId)
   if (!cellEl) return null
   // Page-absolute coords for viewport-fixed layer(per Step 1C bug fix:layer
   // 用 position:fixed,讓 paint owner 跟 reference frame 解耦 outer container 的 positioning)。
@@ -138,7 +140,7 @@ interface CellGeometry {
 
 function getCellGeometry(containerEl: HTMLElement | null, cellId: CellId): CellGeometry | null {
   if (!containerEl) return null
-  const cellEl = containerEl.querySelector<HTMLElement>(`[data-cell-id="${cellId}"]`)
+  const cellEl = ownCell(containerEl, cellId)
   if (!cellEl) return null
   const panelEl = cellEl.closest<HTMLElement>('[data-datatable-panel]')
   if (!panelEl) return null
@@ -148,52 +150,34 @@ function getCellGeometry(containerEl: HTMLElement | null, cellId: CellId): CellG
   // 高度是整段虛擬高 —— 可視區改由捲動盒的 client box 給;中間再扣掉左右釘選區蓋住的兩段(2026-12-14 起是同一列裡的 sticky lane,
   // `lanes` = 列元素;F2 時是三個面板的共同父層)。
   const scroller = panelEl.closest<HTMLElement>('[data-datatable-hscroll]')
-  if (scroller) {
-    const sR = scroller.getBoundingClientRect()
-    const kx = scroller.offsetWidth > 0 ? sR.width / scroller.offsetWidth : 1
-    const ky = scroller.offsetHeight > 0 ? sR.height / scroller.offsetHeight : 1
-    let x0 = sR.x + scroller.clientLeft * kx
-    let x1 = x0 + scroller.clientWidth * kx
-    const top = sR.y + scroller.clientTop * ky
-    const y1 = top + scroller.clientHeight * ky
-    // 2026-12-14 單盒結構(結構與出處見 data-table.spec.md「三、三區域架構」):表頭在捲動盒裡黏頂、佔版面的直向代理捲軸疊在盒子最右 ——
-    // 列的可視區從表頭下緣開始、到代理捲軸左緣為止(main 的表頭在盒外、原生直捲軸不算 client box,兩者本來就不在可視區裡)
-    const stickyHeader = scroller.querySelector<HTMLElement>(':scope > div > .dtHeaderRowGroup')
-    const y0 = stickyHeader ? Math.max(top, stickyHeader.getBoundingClientRect().bottom) : top
-    const vProxy = scroller.parentElement?.querySelector<HTMLElement>('[data-datatable-vscroll-proxy]:not([data-overlay])')
-    if (vProxy) x1 = Math.min(x1, vProxy.getBoundingClientRect().left)
-    if (panel === 'center') {
-      const lanes = panelEl.parentElement
-      const left = lanes?.querySelector<HTMLElement>(':scope > [data-datatable-panel="left"]')
-      const right = lanes?.querySelector<HTMLElement>(':scope > [data-datatable-panel="right"]')
-      if (left) x0 = Math.max(x0, left.getBoundingClientRect().right)
-      if (right) x1 = Math.min(x1, right.getBoundingClientRect().left)
-    } else {
-      const pR = panelEl.getBoundingClientRect()
-      x0 = Math.max(x0, pR.left)
-      x1 = Math.min(x1, pR.right)
-    }
-    return {
-      rect: { x: cellR.x, y: cellR.y, width: cellR.width, height: cellR.height },
-      clipRect: { x: x0, y: y0, width: Math.max(0, x1 - x0), height: Math.max(0, y1 - y0) },
-      panel,
-    }
+  if (!scroller) return null
+  const sR = scroller.getBoundingClientRect()
+  const kx = scroller.offsetWidth > 0 ? sR.width / scroller.offsetWidth : 1
+  const ky = scroller.offsetHeight > 0 ? sR.height / scroller.offsetHeight : 1
+  let x0 = sR.x + scroller.clientLeft * kx
+  let x1 = x0 + scroller.clientWidth * kx
+  const top = sR.y + scroller.clientTop * ky
+  const y1 = top + scroller.clientHeight * ky
+  // 2026-12-14 單盒結構(結構與出處見 data-table.spec.md「三、三區域架構」):表頭在捲動盒裡黏頂、佔版面的直向代理捲軸疊在盒子最右 ——
+  // 列的可視區從表頭下緣開始、到代理捲軸左緣為止(main 的表頭在盒外、原生直捲軸不算 client box,兩者本來就不在可視區裡)
+  const stickyHeader = scroller.querySelector<HTMLElement>(':scope > div > .dtHeaderRowGroup')
+  const y0 = stickyHeader ? Math.max(top, stickyHeader.getBoundingClientRect().bottom) : top
+  const vProxy = scroller.parentElement?.querySelector<HTMLElement>('[data-datatable-vscroll-proxy]:not([data-overlay])')
+  if (vProxy) x1 = Math.min(x1, vProxy.getBoundingClientRect().left)
+  if (panel === 'center') {
+    const lanes = panelEl.parentElement
+    const left = lanes?.querySelector<HTMLElement>(':scope > [data-datatable-panel="left"]')
+    const right = lanes?.querySelector<HTMLElement>(':scope > [data-datatable-panel="right"]')
+    if (left) x0 = Math.max(x0, left.getBoundingClientRect().right)
+    if (right) x1 = Math.min(x1, right.getBoundingClientRect().left)
+  } else {
+    const pR = panelEl.getBoundingClientRect()
+    x0 = Math.max(x0, pR.left)
+    x1 = Math.min(x1, pR.right)
   }
-  const panelR = panelEl.getBoundingClientRect()
   return {
-    rect: { x: cellR.x, y: cellR.y, width: cellR.width, height: cellR.height },
-    // 裁切視窗要的是**可視區**,所以用 client 盒而不是 border 盒:
-    // `getBoundingClientRect()` 含 border 也含捲軸,而釘選區的 body panel 帶一條等同水平捲軸高的
-    // 透明 `border-bottom`(見 data-table.tsx 的 `hScrollbarGutter` —— 那是讓三區可視列高一致的補償)。
-    // 用 border 盒的話 clipRect 會比真正看得到的區域多 15px,已經被裁掉的最後一列若成為選取格,
-    // 浮層會畫進那條邊框裡。`clientLeft/clientTop` 是 border 寬,加上去才是 padding box 的原點;
-    // `clientWidth/clientHeight` 本來就不含 border 與捲軸(2026-09-04 稽核抓到,由上述補償引入)。
-    clipRect: {
-      x: panelR.x + panelEl.clientLeft,
-      y: panelR.y + panelEl.clientTop,
-      width: panelEl.clientWidth,
-      height: panelEl.clientHeight,
-    },
+    rect: cellR,
+    clipRect: { x: x0, y: y0, width: Math.max(0, x1 - x0), height: Math.max(0, y1 - y0) },
     panel,
   }
 }
@@ -207,15 +191,17 @@ function getCellGeometry(containerEl: HTMLElement | null, cellId: CellId): CellG
  *   1. window scroll(capture mode 抓 nested table body scroll + page scroll)
  *   2. window resize(viewport size change → cell width 變)
  *   3. ResizeObserver on container(column resize / table dimension 變)
+ * 格子自己移動、這三樣都沒變的情形由下方 `useRedrawWhenMoved` 看住。
  *
- * 每次事件 fire → setVersion(v+1) → 觸發 layer re-render → rect 用最新 getBoundingClientRect
+ * 每次事件 fire → 觸發 layer re-render → rect 用最新 getBoundingClientRect
  * 重算。getBoundingClientRect 本身永遠 return 當下 viewport-relative coords,沒 stale cache。
  *
  * Per codex(brief: codex-brief-rwd-future-2026-05-10):rAF coalesce 不需要 debounce,scroll
  * 跟到不延遲才對。
  */
 function useReactiveRect(containerRef: React.RefObject<HTMLElement | null>, enabled: boolean) {
-  const [, setVersion] = React.useState(0)
+  const [, redraw] = React.useReducer((v: number) => v + 1, 0)
+  const scrolledAtRef = React.useRef(0)
   React.useEffect(() => {
     if (!enabled) return
     let rafId: number | null = null
@@ -223,10 +209,11 @@ function useReactiveRect(containerRef: React.RefObject<HTMLElement | null>, enab
       if (rafId !== null) return
       rafId = requestAnimationFrame(() => {
         rafId = null
-        setVersion((v) => v + 1)
+        redraw()
       })
     }
-    window.addEventListener('scroll', force, { capture: true, passive: true })
+    const onScroll = () => { scrolledAtRef.current = performance.now(); force() }
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true })
     window.addEventListener('resize', force, { passive: true })
     const container = containerRef.current
     let ro: ResizeObserver | null = null
@@ -235,12 +222,49 @@ function useReactiveRect(containerRef: React.RefObject<HTMLElement | null>, enab
       ro.observe(container)
     }
     return () => {
-      window.removeEventListener('scroll', force, { capture: true } as EventListenerOptions)
+      window.removeEventListener('scroll', onScroll, { capture: true } as EventListenerOptions)
       window.removeEventListener('resize', force)
       if (ro) ro.disconnect()
       if (rafId !== null) cancelAnimationFrame(rafId)
     }
   }, [enabled, containerRef])
+  return { redraw, scrolledAtRef }
+}
+
+/**
+ * 看住正在畫框的那幾格,跟畫的時候不在同一處了就重畫(BL-1308)。旁邊的內容變高、左邊的面板變寬、前面的欄變寬,格子都會移動,但沒有捲動、
+ * 視窗與表格外框也沒有變大小,上面那支聽不到。移動由 `../../lib/watch-shift.ts` 看;自己變寬變窄由 ResizeObserver 看。
+ * 沒有框時一個觀察者都不留;剛捲動過先不掛(每一格畫面都會重畫),停下來才掛。
+ */
+function useRedrawWhenMoved(
+  containerRef: React.RefObject<HTMLElement | null>,
+  drawn: ReadonlyArray<readonly [CellId | null | undefined, CellRect | null | undefined]>,
+  { redraw, scrolledAtRef }: ReturnType<typeof useReactiveRect>,
+) {
+  // 刻意不給依賴:每次畫完都照這一次的位置重看
+  React.useEffect(() => {
+    if (!drawn.some(([, rect]) => rect) || typeof ResizeObserver === 'undefined') return
+    const stops: Array<() => void> = []
+    const timer = setTimeout(() => {
+      const table = containerRef.current
+      for (const [id, was] of drawn) {
+        const cell = id && was && ownCell(table, id)
+        if (!table || !cell) continue
+        const check = () => {
+          const now = cell.getBoundingClientRect()
+          if (now.x !== was.x || now.y !== was.y || now.width !== was.width || now.height !== was.height) redraw()
+        }
+        // 掛上的第一次也會叫:這一次跟著表格一起重畫時,量的是改之前的位置
+        const size = new ResizeObserver(check)
+        size.observe(cell)
+        stops.push(watchShift(cell, redraw), () => size.disconnect())
+      }
+    }, performance.now() - scrolledAtRef.current < 150 ? 150 : 0)
+    return () => {
+      clearTimeout(timer)
+      for (const stop of stops) stop()
+    }
+  })
 }
 
 /**
@@ -260,12 +284,7 @@ function useHoveredCell(
     const container = containerRef.current
     if (!container) return
 
-    const handleMouseOver = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null
-      const cellEl = target?.closest<HTMLElement>('[data-cell-id]')
-      const id = cellEl?.dataset.cellId ?? null
-      setHoveredCellId(id)
-    }
+    const handleMouseOver = (e: MouseEvent) => setHoveredCellId(ownClosest(container, e.target as HTMLElement | null, '[data-cell-id]')?.dataset.cellId ?? null)
     const handleMouseLeave = () => setHoveredCellId(null)
 
     container.addEventListener('mouseover', handleMouseOver)
@@ -341,16 +360,14 @@ export function DataTableInteractionLayer({
   const hoveredCellId = useHoveredCell(containerRef, enabled)
   // 2026-05-10 RWD/scroll sync(per user mandate:所有 overlay 在各種 RWD 和捲動時都處在正確位置(轉述)):
   // window scroll(capture)+ resize + ResizeObserver(container)→ rAF coalesced re-render → rect 重算
-  useReactiveRect(containerRef, enabled)
+  const reactive = useReactiveRect(containerRef, enabled)
   // 圖層根節點:量它自己畫出來的框 = fixed 定位基準(下方 render 的 originFromInsetLayer)
   const layerRef = React.useRef<HTMLDivElement | null>(null)
   useCellControlFocusMark(layerRef, enabled)
 
   // Contract 14 state precedence:editing > selected > hover(per RFC §State Precedence Matrix)
-  const isEditingHovered = activeEditorCellId != null && activeEditorCellId === hoveredCellId
-  const isSelectedHovered = selectedCellId != null && selectedCellId === hoveredCellId
-  const shouldShowHover = enabled && hoveredCellId != null && !isEditingHovered && !isSelectedHovered
-    && (cellShowsEditableHover ? cellShowsEditableHover(hoveredCellId) : true)
+  const shouldShowHover = enabled && hoveredCellId != null && activeEditorCellId !== hoveredCellId && selectedCellId !== hoveredCellId
+    && (cellShowsEditableHover?.(hoveredCellId) ?? true)
 
   // Issue 6 viewport clip(2026-05-10):每個 overlay rect 都跟最近 panel(left/center/right body)
   // intersect。Cell scroll 出 panel viewport(H scroll / pinned 範圍)→ rect null → 不 render;
@@ -378,17 +395,29 @@ export function DataTableInteractionLayer({
   // 給 hover / selected overlay 使用,保留。Future 若需 outer ring 復用,從 git history 取
   // commit `763b3ac`(Issue 6 viewport clip)的 implementation。
 
+  useRedrawWhenMoved(containerRef, [
+    [hoveredCellId, hoverGeo?.rect], [activeEditorCellId, activeEditorRect], [selectedCellId, selectedGeo?.rect],
+  ], reactive)
+
   if (!enabled) return null
 
   // 圖層是 position:fixed inset:0(避 outer container 缺 position:relative 找錯 reference frame)。
-  // **fixed 的基準不一定是視窗**(2026-11-26,workspace F 組 F3):表格祖先帶 transform / translate / filter(DS Dialog 的置中位移、
+  // **fixed 的基準不一定是視窗**(2026-11-26,workspace F 組 F3):表格祖先帶 transform / translate / filter(DS Dialog 的進場動畫、
   // AppShell portalContainer 舞台)時,圖層的基準換成那個祖先的 padding box,上面量到的視窗座標直接拿來定位會多偏出那個祖先的原點
   //(修前實測格子在 (1051,171)、選取框畫在 (1307,201))。用圖層自己畫出來的框當原點、畫出來的寬 ÷ 版面寬當縮放換算
   //(lib/fixed-layer-origin.ts `originFromInsetLayer`,直接量、不列舉屬性 —— M37);沒有這類祖先時原點 = 視窗,rect 原物件照用、座標逐字不變。
   // 圖層掛上之前(第一次 render)讀不到它 → 視窗;之後每次 render(捲動 / resize / 選取變動都會重畫)都重量。
   const origin = layerRef.current ? originFromInsetLayer(layerRef.current) : VIEWPORT_ORIGIN
-  const hoverLocal = hoverGeo && { rect: toLocalRect(origin, hoverGeo.rect), clipRect: toLocalRect(origin, hoverGeo.clipRect) }
-  const selectedLocal = selectedGeo && { rect: toLocalRect(origin, selectedGeo.rect), clipRect: toLocalRect(origin, selectedGeo.clipRect) }
+  // hover 與 selected 兩圈同一種畫法:可視區裁切盒裡放一圈框
+  const clippedRing = (geo: CellGeometry | null, kind: CellRingKind, cellId?: CellId) => {
+    if (!geo) return null
+    const clipRect = toLocalRect(origin, geo.clipRect)
+    return (
+      <ClipMask clipRect={clipRect}>
+        <CellRingOverlay rect={toLocalRect({ ...VIEWPORT_ORIGIN, x: clipRect.x, y: clipRect.y }, toLocalRect(origin, geo.rect))} kind={kind} cellId={cellId} />
+      </ClipMask>
+    )
+  }
   const activeEditorLocal = activeEditorRect && toLocalRect(origin, activeEditorRect)
   return (
     <div
@@ -398,33 +427,16 @@ export function DataTableInteractionLayer({
     >
       {/* HoverRing — kind=hover(1px var(--border-hover)) z 1。Wrap 在 ClipMask(panel viewport)
           內 → cell scroll 出 panel 時 outline 自動被 mask 裁切,不會 leak 到 panel 外。 */}
-      {hoverLocal && (
-        <ClipMask clipRect={hoverLocal.clipRect}>
-          <CellRingOverlay rect={toRelRect(hoverLocal.rect, hoverLocal.clipRect)} kind="hover" />
-        </ClipMask>
-      )}
+      {clippedRing(hoverGeo, 'hover')}
       {/* SelectionRing — kind=selected(DS 焦點框 `focus-ring-inset`)z 2;幾何與 hover 同一個 rect / ClipMask。
           格裡的控件被鍵盤聚焦、自己畫框時這一圈收起(上方 useCellControlFocusMark 標在圖層根節點 + data-table.css,一次只一個指示器) */}
-      {selectedLocal && (
-        <ClipMask clipRect={selectedLocal.clipRect}>
-          <CellRingOverlay
-            rect={toRelRect(selectedLocal.rect, selectedLocal.clipRect)}
-            kind="selected"
-            cellId={selectedCellId!}
-          />
-        </ClipMask>
-      )}
+      {clippedRing(selectedGeo, 'selected', selectedCellId!)}
       {/* 2026-05-10 retire RangeOuterRing(per user 抓 image 4 + verbatim「range 的 cell 本來就有顏色變化,
           那樣就夠了,不需要再有 2px 藍色的框」)。Range visual now relies purely on cell-bg
           (`--primary-subtle` via `[data-range-cell]` CSS in `data-table.css`)+ 起點格的焦點框
           (2026-09-26 起 = `focus-ring-inset`)。Outer 2px primary ring 從 Issue 6 ship 但 visual 太重 — bg-fill 已給「這些 cell 在範圍內」
           訊號,outer ring 是 redundant。calc + render 皆已 retire(變數已移除;future 若需 reinstate
           參考 git history 2026-05-10)。 */}
-      {/* {rangeOuterRingsByPanel.map((group) => (
-        <ClipMask key={group.panel} clipRect={group.clipRect}>
-          <CellRangeOuterRing rect={toRelRect(group.bbox, group.clipRect)} />
-        </ClipMask>
-      ))} */}
       {/* ActiveEditorHost — z 3,float rect,pointerEvents:auto opaque host(NOT a ring)。
           Issue 6:active editor 不 clip(editor 必可見) — user 滾出 viewport 自負責。 */}
       {activeEditorLocal && (
@@ -434,21 +446,6 @@ export function DataTableInteractionLayer({
       )}
     </div>
   )
-}
-
-/**
- * `toRelRect(cellRect, clipRect)` — Issue 6 helper(2026-05-10):
- * 把 viewport coords cell rect 轉成 ClipMask containing-block 內 relative coords。
- * ClipMask 用 panel rect 做 absolute container + overflow:hidden,內部 child absolute 定位
- * 以 mask 為 reference frame,所以 cellRect.x - clipRect.x 才對齊 cell 真實位置。
- */
-function toRelRect(cellRect: CellRect, clipRect: CellRect): CellRect {
-  return {
-    x: cellRect.x - clipRect.x,
-    y: cellRect.y - clipRect.y,
-    width: cellRect.width,
-    height: cellRect.height,
-  }
 }
 
 // ── Private primitives(per codex unified-ring-overlay-2026-05-10 Final A')──────
@@ -513,7 +510,6 @@ function CellRingOverlay({ rect, kind, cellId }: {
   cellId?: CellId
 }) {
   const ring = CELL_RING_STYLES[kind]
-  const dataAttr = kind === 'selected' && cellId ? { 'data-selected-cell-id': cellId } : {}
   return (
     <div
       aria-hidden
@@ -526,7 +522,7 @@ function CellRingOverlay({ rect, kind, cellId }: {
         transition: 'none',
         zIndex: ring.zIndex,
       }}
-      {...dataAttr}
+      data-selected-cell-id={cellId}
     />
   )
 }
@@ -541,7 +537,7 @@ function CellRingOverlay({ rect, kind, cellId }: {
  * 用在 hover / selected / range outer ring overlay,避免 cell 滾出 panel viewport(H scroll /
  * pinned 範圍)時 overlay 仍漂浮在 panel 外。Layer 是 `position: fixed` viewport-anchor,
  * ClipMask 用 panel rect 當 absolute container + `overflow: hidden` mask;child overlay 用
- * `toRelRect(cellRect, clipRect)` 算出 mask-relative 座標,在 mask 內精準定位但被 mask 邊緣裁切。
+ * `toLocalRect`(lib/fixed-layer-origin.ts)換成以 mask 為原點的座標,在 mask 內精準定位但被 mask 邊緣裁切。
  *
  * (2026-11-06 K8 同族:原本此處列的三家對照沒有一手來源,依 M22 移除;理由以上方 DS 內部判準為準。)
  */
@@ -550,11 +546,7 @@ function ClipMask({ clipRect, children }: { clipRect: CellRect; children: React.
     <div
       aria-hidden
       style={{
-        position: 'absolute',
-        left: clipRect.x,
-        top: clipRect.y,
-        width: clipRect.width,
-        height: clipRect.height,
+        ...rectStyle(clipRect),
         overflow: 'hidden',
         pointerEvents: 'none',
       }}

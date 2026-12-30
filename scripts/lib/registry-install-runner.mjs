@@ -10,6 +10,7 @@
  *   產品:  node scripts/verify-registry-install.mjs --candidate=<要發的.tgz> [--previous=<上一版.tgz>]
  *   設計系統:node scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs --mode=<m> --round=<r>(打包三個套件後呼叫本檔)
  *   發布後:  … --published=<套件>@<版號>(npm 上已發布的那一版、真的 registry.npmjs.org、真簽章)
+ *            每日排程另帶 --fail-on-unreviewed-advisory(沒逐則認列的弱點通報判失敗;沒帶 = 只提醒)
  *   CI 每格第一步:… --isolation-self-check --mode=<m>
  *   (入口登記之前,同一組參數可直接 node scripts/lib/registry-install-runner.mjs …)
  *
@@ -177,6 +178,7 @@ import {
   inNamespaceArgv,
   consumerA11yCoverage,
   judgeClosedCellA11y,
+  judgeUnreviewedAdvisoryNotice,
   isolationPlan,
   isolationProbeTargets,
   isolationSetupCommands,
@@ -736,9 +738,10 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
       }
       if (!cell.requireSuccess(result, `(${label})${step.label}(CI 的「${step.source}」;鎖定安裝 + 簽章 + 弱點 + 治理檢查)`)) return null
       if (!result.output.includes('scope=local-bootstrap')) cell.fail(`(${label})setup:all 結束碼 0 卻沒有印出 scope=local-bootstrap 的完成行`)
-      // 消費端政策(governance-dependency-bootstrap.mjs CONSUMER_RELEASE_VULNERABILITY_POLICY):已發布的舊版遇到發版後的新通報只印提醒;
-      // 這裡驗的是**還沒發布**的候選版,發版前每一則都要逐則認列,所以看到這個代號就判失敗(發版閘照舊擋新的一則)
-      if (result.output.includes(CONSUMER_RELEASE_ADVISORY_CODE)) cell.fail(`(${label})setup:all 印出 ${CONSUMER_RELEASE_ADVISORY_CODE}:候選版對治理用 npm 樹有沒逐則認列的弱點通報,發版前要先認列:\n${tail(result.output, 12)}`)
+      // 消費端政策(governance-dependency-bootstrap.mjs CONSUMER_RELEASE_VULNERABILITY_POLICY):只提醒;每日排程帶 --fail-on-unreviewed-advisory 才判失敗(開 issue)
+      const advisory = judgeUnreviewedAdvisoryNotice(result.output, { code: CONSUMER_RELEASE_ADVISORY_CODE, failOnUnreviewedAdvisory: ctx.options.failOnUnreviewedAdvisory })
+      if (advisory?.fail) cell.fail(`(${label})已發布的這一版對治理用 npm 樹有沒逐則認列的弱點通報,要在下一版認列或換 npm:\n${advisory.notice}`)
+      else if (advisory) cell.note(`(${label})這一版有沒逐則認列的弱點通報(只提醒,不擋發版):\n${advisory.notice}`)
       if (mirror) {
         if (!mirror.requests().slice(before).some((record) => record.method === 'GET' && record.status === 200 && /\/-\/[^/]+\.tgz$/.test(decodePath(record.path)))) {
           cell.fail(`⑤(${label})setup:all 那段時間鏡像沒有送出任何 tarball —— 鎖定安裝沒有經這個 registry`)

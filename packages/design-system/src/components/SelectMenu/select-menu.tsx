@@ -1,12 +1,14 @@
 // 公開元件(2026-12-03 BL-213 起;之前是 internal、只經 Select / Combobox / PeoplePicker):按鈕觸發的選值清單直接用它
 // (例:行事曆「來源」),欄位觸發的選值照舊用 Select / Combobox / PeoplePicker —— 何時用住 select-menu.spec.md「何時用」。
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { named } from '@/design-system/lib/named-component'
 import type { SelectMenuFilterOption, SelectMenuOption, SelectMenuGroupConfig } from '@/design-system/components/SelectMenu/select-menu-option'
-import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
-import { Command, CommandInput, CommandList, CommandEmpty, CommandLoading, CommandGroup, CommandItem, type CommandActiveOption } from '@/design-system/components/Command/command'
+import { Popover, PlainPopoverContent as PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { Command, CommandInput, CommandList, CommandEmpty, CommandLoading, CommandGroup, CommandItem, PlainCommandItem, type CommandActiveOption } from '@/design-system/components/Command/command'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { FIELD_TRIGGER_OWN_CLICK, fieldClickToggles, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { useCompositeFieldBlur, useOwnTreeEvents } from '@/design-system/lib/composite-field-focus'
@@ -17,7 +19,7 @@ import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { applySelectAll } from '@/design-system/lib/multi-select-ordering'
 // 觸發欄位 ↔ 清單的鍵盤橋接(方向鍵轉送 / aria-activedescendant / 開著按 Tab / 不可打字單選的空白鍵)住在 select-menu-keyboard.ts
-import { isPointerOnTrigger, useSelectMenuPopupKeys, useTriggerSearch } from '@/design-system/components/SelectMenu/select-menu-keyboard'
+import { isPointerOnTrigger, useLateSelected, useSelectMenuPopupKeys, useTriggerSearch } from '@/design-system/components/SelectMenu/select-menu-keyboard'
 import { SelectMenuLoadError, type SelectMenuOptionsError } from '@/design-system/components/SelectMenu/select-menu-load-error'
 import { SelectMenuOptionRows } from '@/design-system/components/SelectMenu/select-menu-option-rows'
 import { searchOptions } from '@/design-system/components/SelectMenu/select-menu-search'
@@ -246,7 +248,8 @@ export interface SelectMenuProps {
 // composite,自身無 DOM host(trigger 由 consumer 以 asChild children 提供),ref 簽名
 // 保留但不附著(consumer 想取 trigger DOM 直接在 children 上自己 ref)。className 合併到
 // PopoverContent(contextually 最接近 user-facing surface)。
-const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function SelectMenu({
+// 主體只有一份,一列用哪一顆由呼叫端給(做法見 menu-item.tsx 的 createRow)
+const createSelectMenu = (Item: typeof CommandItem) => named('SelectMenu', React.forwardRef<HTMLElement, SelectMenuProps>(function SelectMenu({
   options,
   groups,
   value,
@@ -259,10 +262,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   search: controlledSearch,
   onSearchChange,
   children,
-  // 文字參數:這裡只取 consumer 傳的值(…Prop),最終的字由下方 useSelectMenuText 解析(預設字住 select-menu-text.ts)
-  createLabel: createLabelProp, searchPlaceholder: searchPlaceholderProp, searchAriaLabel: searchAriaLabelProp, emptyText: emptyTextProp, loadingText: loadingTextProp,
-  searchHintText: searchHintTextProp, selectAllLabel: selectAllLabelProp, deselectAllLabel: deselectAllLabelProp, unrestrictedLabel: unrestrictedLabelProp,
-  suggestionsLabel: suggestionsLabelProp, 'aria-label': ariaLabelProp,
+  'aria-label': ariaLabelProp,
   showSelectAll = true,
   footer,
   unrestricted = false,
@@ -284,19 +284,18 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   onFieldBlur,
   fieldParts,
   className,
+  // 其餘 = 可換的字(createLabel、searchPlaceholder…;鍵 = select-menu-text.ts 的預設字),整包交給 useSelectMenuText,它只取認得的鍵
+  ...text
 }, _ref) {
   // ── DS 預設字:參數 → I18nProvider `select-menu.<鍵>` → 預設(select-menu-text.ts;lib/i18n/README.md「Fallback chain」)──
-  const { createLabel, searchPlaceholder, searchAriaLabel, emptyText, loadingText, searchHintText, selectAllLabel, deselectAllLabel, unrestrictedLabel, suggestionsLabel, ariaLabel, listboxLabel } = useSelectMenuText({
-    createLabel: createLabelProp, searchPlaceholder: searchPlaceholderProp, searchAriaLabel: searchAriaLabelProp, emptyText: emptyTextProp, loadingText: loadingTextProp, searchHintText: searchHintTextProp,
-    selectAllLabel: selectAllLabelProp, deselectAllLabel: deselectAllLabelProp, unrestrictedLabel: unrestrictedLabelProp, suggestionsLabel: suggestionsLabelProp, ariaLabel: ariaLabelProp,
-  })
+  const { createLabel, searchPlaceholder, searchAriaLabel, emptyText, loadingText, searchHintText, selectAllLabel, deselectAllLabel, unrestrictedLabel, suggestionsLabel, ariaLabel, listboxLabel } = useSelectMenuText({ ...text, ariaLabel: ariaLabelProp })
   // ── State ──
   // 2026-06-11 R2 bug fix:原手寫 `setOpen = controlledOnOpenChange ?? setInternalOpen` 在
   // uncontrolled + onOpenChange listener 場景(傳 onOpenChange 不傳 open)會讓 listener 蓋掉
   // internal setter → menu 開不了。改消費 DS 既有 useControllable(select.tsx 同 canonical):
   // uncontrolled 時 internal state 為準、onOpenChange 僅通知。
   const [open, setOpen] = useControllable<boolean>({
-    value: controlledOpen,
+    value: controlledOpen ?? undefined,
     defaultValue: defaultOpen ?? false,
     onChange: controlledOnOpenChange,
   })
@@ -364,6 +363,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   // 搜尋字在觸發欄位:多選挑選後清空關鍵字、打字 → 反白回第一個符合項(select-menu-keyboard.ts useTriggerSearch;規則 spec「搜尋關鍵字何時保留、何時清空」)
   const commandRef = React.useRef<HTMLDivElement>(null)
   const { clearAfterPick } = useTriggerSearch({ commandRef, active: open && isTriggerSearch, multiple, search, setSearch })
+  const lateSelected = useLateSelected({ commandRef, open, search, selected: selectedOption?.value }) // 已選的那一項晚到 → 反白補放到它
 
   const handleSelect = React.useCallback(
     (optionValue: string) => {
@@ -378,8 +378,6 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
         // `unrestricted` 關著時這整段必須是**結構上惰性**,不能只是「實務上碰不到」:
         // `unrestrictedValue` 有預設值,關著時若消費端剛好有個選項的值就叫 `__unrestricted__`,
         // 沒包這層 guard 的話選別的選項會把它靜默吃掉(2026-09-18 自查補)。
-        const withoutUnrestricted = (values: string[]) =>
-          unrestricted ? values.filter((v) => v !== unrestrictedValue) : values
         const isUnrestrictedRow = unrestricted && optionValue === unrestrictedValue
         let next: string[]
         if (isUnrestrictedRow) {
@@ -387,7 +385,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
         } else if (isSelected(optionValue)) {
           next = selectedValues.filter((v) => v !== optionValue)
         } else {
-          next = [...withoutUnrestricted(selectedValues), optionValue]
+          next = [...(unrestricted ? selectedValues.filter((v) => v !== unrestrictedValue) : selectedValues), optionValue]
         }
         onValueChange?.(next)
         clearAfterPick()
@@ -423,8 +421,8 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   // SSOT in `@/design-system/lib/multi-select-ordering` — 未來新 multi-select with Select All
   // footer 必 consume 此 primitive(hook `check_select_all_canonical.sh` 機械強制),
   // 不再各自 reimplement → 防 ordering policy drift。
+  const canSelectAll = showSelectAll && multiple && !isRemote && selectableOptions.length > 0 && !search
   const handleSelectAll = React.useCallback(() => {
-    if (!multiple) return
     if (allState === true) {
       // 取消全選只拿掉全選勾得到的那些:停用而已選的留著(select-menu.spec.md「架構」;DataTable 表頭同一個做法)
       const locked = new Set(visibleOptions.filter((o) => o.disabled).map((o) => o.value))
@@ -442,7 +440,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
       onValueChange?.(applySelectAll(existing, selectableOptions.map((o) => o.value)))
     }
     clearAfterPick()
-  }, [multiple, allState, visibleOptions, selectableOptions, selectedValues, onValueChange, unrestricted, unrestrictedValue, clearAfterPick])
+  }, [allState, visibleOptions, selectableOptions, selectedValues, onValueChange, unrestricted, unrestrictedValue, clearAfterPick])
 
   // ── Creatable ──
   const showCreate = React.useMemo(() => {
@@ -527,8 +525,15 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
       (unrestricted && unrestrictedValue.trim() === dataValue ? unrestrictedValue : undefined),
   })
 
+  // 清單打開的那一刻,欄位裡已經出來的提示收掉(滑鼠停在標籤上不動、用鍵盤打開時,Radix 不會自己收,會蓋在清單上):
+  // 送的是 Radix 自己「別的提示開了」的通知。通知是整頁的,所以欄位裡真的有提示開著才送,別處正在看的提示不動
+  const { triggerRef } = popupKeys
+  useLayoutEffect(() => {
+    if (open && triggerRef.current?.querySelector('[data-state$="-open"]')) document.dispatchEvent(new CustomEvent('tooltip.open'))
+  }, [open, triggerRef])
+
   // 觸發欄位 + 清單浮層 = 同一個欄位:兩邊掛同一組 focus / blur、關的那一下補量(lib/composite-field-focus.ts;Select / Combobox 的 onBlur 經這裡)
-  const fieldFocus = useCompositeFieldBlur<React.FocusEvent<HTMLDivElement>>({ onBlur: onFieldBlur, popupId: contentId, extra: fieldParts, triggerRef: popupKeys.triggerRef })
+  const fieldFocus = useCompositeFieldBlur<React.FocusEvent<HTMLDivElement>>({ onBlur: onFieldBlur, popupId: contentId, extra: fieldParts, triggerRef })
   // 觸發欄位的元件樹(含它掛在另一層的零件:「+N」浮出清單、卡片裡頭像的名片)經過哪些事件 —— 下方 onInteractOutside 用它認「按在自己的零件上」
   const ownTree = useOwnTreeEvents()
 
@@ -558,7 +563,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   return (
     <Popover open={open} onOpenChange={handlePopoverOpenChange}>
       {/* B11:可打字搜尋時焦點在觸發欄位內的輸入框,Tab 規則要掛在這裡(不可打字時掛在下方 Command) */}
-      <PopoverTrigger asChild ref={popupKeys.triggerRef} onKeyDown={popupKeys.onKeyDown} onClick={handleTriggerClick} {...fieldFocus.trigger} {...ownTree.capture}>{children}</PopoverTrigger>
+      <PopoverTrigger asChild ref={triggerRef} onKeyDown={popupKeys.onKeyDown} onClick={handleTriggerClick} {...fieldFocus.trigger} {...ownTree.capture}>{children}</PopoverTrigger>
       <RowSizeProvider value={size}>
       {/* align 沒傳 → 跟著觸發欄位在容器裡的位置(lib/overlay-placement.ts;elevation.spec.md「擺放」第 2 條) */}
       <FieldMenuAlignScope enabled={align == null}>
@@ -567,14 +572,14 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
         {...(contentId && { id: contentId })} // 沒傳就留 Radix 自己的 id:觸發鈕的 aria-controls 指著它
         {...fieldFocus.popup}
         // B11:Tab 收起時不讓 Radix 在關閉動畫後把焦點搶回觸發欄位(焦點已走到下一格);指標挑選收起 → 還焦點不畫鍵盤框(Command 同一支);最後補量欄位的 blur
-        onCloseAutoFocus={(e) => { popupKeys.onCloseAutoFocus(e); returnFocusToOpener(e, popupKeys.triggerRef.current); fieldFocus.popupClosed() }}
+        onCloseAutoFocus={(e) => { popupKeys.onCloseAutoFocus(e); returnFocusToOpener(e, triggerRef.current); fieldFocus.popupClosed() }}
         // 2026-07-17 Dim 10 a11y 修:role="dialog" 浮層 accessible name(Radix Popover 無自動命名)
         aria-label={ariaLabel}
         // w-auto override PopoverContent default w-72(rich-popover canonical)— SelectMenu 走「跟 trigger 同寬」
         // canonical(select-menu.spec.md「架構」的「視覺 vs 語意」)。minWidth = max(trigger-width, 240px sensible-min)
         // select dropdown 共識(2026-05-04 D1 verify SelectMenu spec implementation)。
         // maxWidth(2026-11-28 R93):視窗不夠寬時照浮層通則縮(overlay-geometry.ts OVERLAY_VIEWPORT_MAX_WIDTH);下限仍優先(CSS min-width 勝 max-width)
-        className={cn('p-0 w-auto rounded-lg border border-border bg-surface-raised overflow-hidden', className)}
+        className={cn('p-0 w-auto', className)}
         style={{
           boxShadow: 'var(--elevation-200)',
           minWidth: minWidth != null
@@ -609,9 +614,11 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
         <Command
           ref={commandRef}
           // 觸發欄位內輸入框的 aria-activedescendant(反白 id 由 Command 根讀,見 onActiveOptionChange prop)
-          onActiveOptionChange={onActiveOptionChange}
+          onActiveOptionChange={(active) => { lateSelected.onActiveOptionChange(); onActiveOptionChange?.(active) }}
           // B11 / L7:不可打字時焦點在浮層的清單上,Tab 與空白鍵的規則掛在這裡
-          onKeyDown={popupKeys.onKeyDown}
+          onKeyDown={(e) => { lateSelected.onKeyDown(e); popupKeys.onKeyDown(e) }}
+          onPointerMoveCapture={lateSelected.onPointerMoveCapture}
+          value={lateSelected.value}
           shouldFilter={false} // 清單已由 visibleOptions 篩好
           // 2026-07-06 cursor 起點修:單選已有值時 cmdk virtual focus 落在已選項而非第一項。
           // cmdk 1.1.1 初始 state 取 defaultValue、item mount 的 selectFirstItem 有
@@ -666,7 +673,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
                 出現條件見上方 `showUnrestricted`。 */}
             {showUnrestricted && (
               <CommandGroup>
-                <CommandItem
+                <Item
                   value={unrestrictedValue}
                   onSelect={() => handleSelect(unrestrictedValue)}
                   checkbox
@@ -679,54 +686,50 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
                   {...positionOf(1)}
                 >
                   {unrestrictedLabel}
-                </CommandItem>
+                </Item>
               </CommandGroup>
             )}
 
             {/* 選項為 0 的群組不畫(2026-09-08):cmdk 在 shouldFilter=false(搜尋在觸發點)時不會藏空群組,
                 會留下 py-2 的 16px 空白疊在「沒有選項」下面(實測 128 vs 應為 112)。 */}
             {optionGroups.map((group) => (
-              <React.Fragment key={group.key}>
-                {/* 群組之間的分隔線由 CommandGroup 自動畫(item-anatomy「Group auto-separation」:consumer 不手插 Separator;
-                    2026-09-08 修:cmdk 在搜尋字非空時不渲 Separator,手插版會讓可見群組之間沒線)。 */}
-                <CommandGroup
-                  key={group.key}
-                  // 內距與標題(MenuItem header,吃 Command 的 size context)都由 CommandGroup own(2026-09-08)
-                  heading={group.label || undefined}
-                >
-                  <SelectMenuOptionRows
-                    options={group.options}
-                    multiple={multiple} isSelected={isSelected} onSelect={handleSelect} renderLabel={renderLabel}
-                    size={size} virtualScroll={virtualScroll} positionOffset={group.positionOffset} setSize={itemCount}
-                  />
-                </CommandGroup>
-              </React.Fragment>
+              // 群組之間的分隔線由 CommandGroup 自動畫(item-anatomy「Group auto-separation」:consumer 不手插 Separator; 2026-09-08 修:cmdk 在搜尋字非空時不渲 Separator,手插版會讓可見群組之間沒線)。
+              <CommandGroup
+                key={group.key}
+                // 內距與標題(MenuItem header,吃 Command 的 size context)都由 CommandGroup own(2026-09-08)
+                heading={group.label || undefined}
+              >
+                <SelectMenuOptionRows
+                  Item={Item}
+                  options={group.options}
+                  multiple={multiple} isSelected={isSelected} onSelect={handleSelect} renderLabel={renderLabel}
+                  size={size} virtualScroll={virtualScroll} positionOffset={group.positionOffset} setSize={itemCount}
+                />
+              </CommandGroup>
             ))}
 
             {/* Creatable item */}
             {showCreate && (
-              <>
-                <CommandGroup>
-                  <CommandItem
-                    startIcon={Plus}
-                    {...positionOf(itemCount)}
-                    // 2026-07-06:`__create__` 前綴防 identity 撞名 — 選項 row 改用 opt.value 識別後,
-                    // search 恰等於某 option.value 時裸 search 會與該 row 同 value(cmdk 雙亮 + Enter
-                    // 選錯)。onSelect closure 讀 search
-                    // 不受影響。
-                    value={`__create__${search}`}
-                    // 單選:建立 = 選定,跟選既有選項一樣收起(關鍵字由「浮層關閉 → 清空」清);2026-12-22 前只清關鍵字、清單不收(產品端回報)。
-                    // 多選:清空、不收,接著挑下一個(select-menu.spec.md「搜尋關鍵字何時保留、何時清空」選建立列那一列)
-                    onSelect={() => {
-                      onCreate?.(search.trim())
-                      if (multiple) setSearch('')
-                      else setOpen(false)
-                    }}
-                  >
-                    {createLabel(search.trim())}
-                  </CommandItem>
-                </CommandGroup>
-              </>
+              <CommandGroup>
+                <Item
+                  startIcon={Plus}
+                  {...positionOf(itemCount)}
+                  // 2026-07-06:`__create__` 前綴防 identity 撞名 — 選項 row 改用 opt.value 識別後,
+                  // search 恰等於某 option.value 時裸 search 會與該 row 同 value(cmdk 雙亮 + Enter
+                  // 選錯)。onSelect closure 讀 search
+                  // 不受影響。
+                  value={`__create__${search}`}
+                  // 單選:建立 = 選定,跟選既有選項一樣收起(關鍵字由「浮層關閉 → 清空」清);2026-12-22 前只清關鍵字、清單不收(產品端回報)。
+                  // 多選:清空、不收,接著挑下一個(select-menu.spec.md「搜尋關鍵字何時保留、何時清空」選建立列那一列)
+                  onSelect={() => {
+                    onCreate?.(search.trim())
+                    if (multiple) setSearch('')
+                    else setOpen(false)
+                  }}
+                >
+                  {createLabel(search.trim())}
+                </Item>
+              </CommandGroup>
             )}
           </CommandList>
 
@@ -737,9 +740,9 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
               (提交類不進來,見 footer prop)。為什麼是按鈕列、內距寫成列的 `--item-px`(本元件沒有 header,內容左邊界是列):
               `patterns/overlay-surface/overlay-surface.spec.md`「底部區域」「要對齊誰」,機械閘 `scripts/gates/browser/overlay-footer-gutter-invariant.mjs`。
               全選鈕是普通命令按鈕、標籤會變、不加 `aria-pressed`:`select-menu.spec.md`「A11y」ARIA 段(W3C 按鈕規範原文在那裡)。 */}
-          {((showSelectAll && multiple && !isRemote && selectableOptions.length > 0 && !search) || hasSlotContent(footer)) && (
+          {(canSelectAll || hasSlotContent(footer)) && (
             <SurfaceFooter className="justify-start px-[var(--item-px,var(--field-px))]">
-              {showSelectAll && multiple && !isRemote && selectableOptions.length > 0 && !search && (
+              {canSelectAll && (
                 <Button variant="tertiary" size="sm" onClick={handleSelectAll}>
                   {allState === true ? deselectAllLabel : selectAllLabel}
                 </Button>
@@ -753,9 +756,12 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
       </RowSizeProvider>
     </Popover>
   )
-})
+}))
 
-SelectMenu.displayName = 'SelectMenu'
+const SelectMenu = /* @__PURE__ */ createSelectMenu(CommandItem)
+
+/** @internal 選項從不帶頭像的清單用:同一個主體,給了 `avatar` 也不畫。 */
+export const PlainSelectMenu = /* @__PURE__ */ createSelectMenu(PlainCommandItem)
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs
@@ -785,6 +791,6 @@ export const selectMenuMeta = {
 
 // forwardKeyToListbox / useActiveDescendant 原樣搬到 select-menu-keyboard.ts(2026-09-25,與 B11 的 Tab 規則同住一個
 // 鍵盤模組;本檔已近 800 行上限)。從這裡轉出,Select / Combobox 既有的 import 路徑不變。
-export { forwardKeyToListbox, useActiveDescendant, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch } from '@/design-system/components/SelectMenu/select-menu-keyboard'
+export { forwardKeyToListbox, useActiveDescendant, useSearchText, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch } from '@/design-system/components/SelectMenu/select-menu-keyboard'
 
 export { SelectMenu }

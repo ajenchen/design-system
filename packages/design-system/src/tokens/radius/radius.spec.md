@@ -23,7 +23,7 @@
 唯一的 bracket 寫法(也在 `radius.allow`):
 
 <!-- radius-passthrough:start -->
-- `rounded-[inherit]`:不是圓角值,是「跟著父層的圓角裁切」(token class 表達不了;實例 `ScrollArea` 的 Viewport 跟著外框裁)。量測閘不另判它,判它的父層。
+- `rounded-[inherit]`:不是圓角值,是「跟著父層的圓角裁切」(token class 表達不了;實例 `ScrollArea` 的 Viewport 跟著外框裁)。量測閘不另判它,判它的父層。大外框拆成幾條細邊畫(例:`DataTable` 的外框)也這樣寫,細邊不算小色塊;算出來的圓角跟父層不同(被別的樣式蓋掉)就照它自己的值判。【AI 推導 2026-12-29】
 <!-- radius-passthrough:end -->
 
 **「機器判定」欄的意思**(`scripts/gates/browser/radius-usage-invariant.mjs` 照這幾個詞判,詞改了閘會讀不懂而紅):

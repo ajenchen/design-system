@@ -17,7 +17,7 @@ benchmark:
 
 Hover 觸發的**可互動浮層**，基於 Radix HoverCard —— 純行為 primitive，只提供觸發邏輯、定位、動畫，不含視覺樣式。
 
-**分類**：Internal primitive——不進 root barrel front-door、不裸用;DS 內由 Avatar(`hoverCard`)/ OverflowIndicator / ProfileCard 場景組合消費(`ds-canonical/rules/ui-development.md`「Root barrel front-door 排除」,internal ≠ 禁用)(frontmatter `isInternal`:root barrel 排除,storybook `Design System/Internal/HoverCard`)。
+**分類**：Internal primitive——不進 root barrel front-door;DS 內由 Avatar(`hoverCard`)/ OverflowIndicator / ProfileCard 場景組合消費。產品要做連結 / 文件預覽時從 subpath 取用,先包成自己的預覽卡再放進畫面(外殼用 `HOVER_CARD_SURFACE_CLASS`,範例「連結預覽卡」;`ds-canonical/rules/ui-development.md`「Internal primitive」,internal ≠ 禁用)(frontmatter `isInternal`:root barrel 排除,storybook `Design System/Internal/HoverCard`)。
 
 - **是**：hover 顯示可互動內容（按鈕、連結、可選取文字——**滑鼠互動**；鍵盤進不了卡片，見「A11y 預設」）的浮層容器，定位為滑鼠 / focus 使用者的補充閱讀 surface
 - **不是**：Tooltip（純文字提示、**內容不可互動**；指標可短暫移到浮層屬 WCAG 1.4.13 hoverable grace，非「立即消失」）；也不是鍵盤可操作的互動浮層（那是 Popover）
@@ -122,9 +122,11 @@ HoverCard 是**純行為 primitive**,刻意不擁有變體:
 ## 邊界案例 / 空值
 
 - **重複快速 hover**:open / close delay 自然 debounce——滑過不停留不開卡(open delay),短暫滑出再滑回不閃爍(close delay 緩衝)
+- **點擊或按鍵之後,觸發點換到或露到滑鼠底下**:那一下之後才到滑鼠底下的(點人員欄進編輯換上來的頭像、選完一位清單收掉後露出來的下一列頭像、對話框打開時剛好在滑鼠底下的頭像),不算滑過,不開卡,手抖一下也一樣;滑鼠離開它再滑回來照開,從疊在頭像上的 × 移回來也照開。用滾輪或觸控板捲動,把觸發點帶到滑鼠底下照舊算滑過(用鍵盤捲的算按鍵,不開卡);觸控按住照開(下一條)。實作 `../../lib/radix-open-guard.ts` `appearedUnderPointer`。同樣只認滑鼠真的動過:Ariakit 的 hovercard(按下、放開、按鍵、捲動之後要再動才算;<https://github.com/ariakit/ariakit/blob/5d3fadf77ace2f26e01f639b211b2532f4aa2995/packages/ariakit-react-utils/src/hooks.ts#L595-L613>)、Headless UI 的選單與清單(比對前後座標;<https://github.com/tailwindlabs/headlessui/blob/eea57cf46fd6767ed1059012f7073b88eb159fba/packages/%40headlessui-react/src/hooks/use-tracked-pointer.ts#L13-L29>)、Radix Tooltip(聽 `pointermove`,`@radix-ui/react-tooltip` 1.5.1 dist/index.mjs:219-225)
 - **觸控**:規則與出處住 `../Tooltip/tooltip.spec.md`「出現時機」的「觸控」(跟滑鼠同一條路、同一組延遲)。HoverCard 自己的部分:按住超過 open delay 才開,手指抬起 = 指標離開,照 close delay 收;點一下時觸發點拿到焦點的瀏覽器照「A11y 預設」的聚焦開卡;觸發點在欄位裡時(人員欄位的頭像),點一下就是點欄位:清單打開、焦點離開頭像,卡不出來(照程式讀的,沒在觸控上量過;`../PeoplePicker/people-picker.spec.md`「D. 多人 length≥2 trigger SSOT(avatar stack 視覺)」的「互動」列)
+- **沒打開過**:連卡片的元件都不建(頭像每顆都帶名片,一頁可以有幾百顆);打開過一次之後元件留著,收起動畫才播得完。收著的時候頁面上沒有卡片,傳 `forceMount` 也一樣
 - **Content 為空**:純行為 primitive 不驗證 content,傳空仍渲染空浮層;consumer(如 Avatar `hoverCard`)應在無資料時不掛 hoverCard prop
-- **浮層超出 viewport**:Radix collision 自動 flip / shift,離視窗邊 `collisionPadding` = 8(與其他浮層同一個常數,唯一住處 `../../tokens/elevation/elevation.spec.md`「視窗邊緣碰撞」);高度上限 = 觸發點那一側的可用高,`maxHeight`(數字 px 或字串)只能再往更矮調(公式與常數的唯一住處 `../../tokens/elevation/elevation.spec.md`「浮層高度上限」)+ flex chain 壓縮 scroll(M25)
+- **浮層超出 viewport**:開哪一側、打開後換不換邊照 `../../tokens/elevation/elevation.spec.md`「擺放」,離視窗邊 `collisionPadding` = 8(與其他浮層同一個常數,唯一住處同檔「視窗邊緣碰撞」);高度上限 = 觸發點那一側的可用高,`maxHeight`(數字 px 或字串)只能再往更矮調(公式與常數的唯一住處 `../../tokens/elevation/elevation.spec.md`「浮層高度上限」)+ flex chain 壓縮 scroll(M25)
 - **Disabled / loading**:純行為 primitive 無此 state;fetch 中的內容(如 ProfileCard loading)由 consumer 自行渲 skeleton
 
 ---
@@ -145,10 +147,11 @@ HoverCard 是**純行為 primitive**,刻意不擁有變體:
 **Keyboard 行為**:
 
 - Tab — 進入 trigger
-- Hover / focus — 開啟 card。focus 只認看得見的焦點(`:focus-visible`):滑鼠關掉對話框後由程式還回來的焦點、滑鼠點下去的焦點都不開卡;卡片已經開著時點觸發點,卡片留著;手指點一下拿到的焦點照開(同 `../Tooltip/tooltip.spec.md`「A11y 預設」「程式搬來的焦點不顯示」)
-- Esc — 關閉
+- Hover / focus — 開啟 card。focus 只認看得見的焦點(`:focus-visible`):滑鼠關掉對話框後由程式還回來的焦點、滑鼠點下去的焦點都不開卡;卡片已經開著時點觸發點,卡片留著(中間也不收;按右鍵、觸發點自己或包著它的欄位會打開選單、清單、對話框的照收,不讓兩個疊在一起【AI 推導 2026-12-28】);手指點一下拿到的焦點照開(同 `../Tooltip/tooltip.spec.md`「A11y 預設」「程式搬來的焦點不顯示」)
+- Esc — 關閉;收起之前排的「打開」不算數(滑進卡片、滑回 trigger 都會再排一次),0.7 秒內不自己再打開;正在淡出時滑進去也不算。移開再滑過、或鍵盤走開再回來,照樣打開【AI 推導:WCAG 1.4.13 要求滑過才出現的內容,不移開指標也收得起來(<https://www.w3.org/TR/WCAG22/#content-on-hover-or-focus>);0.7 秒後又打開等於收不起來】
+- **打開之後才出現的東西也不是 Tab 停點**:量到放不下才補的捲動區、晚到的按鈕或連結,一出現就跟其他的一樣移出 Tab 順序(`hover-card.tsx` `useNoTabStops`)。Radix 只在卡片內容重畫時掃一次,不補的話同一張卡前後兩種結果:剛打開停得到、外面一重畫就停不到。同一份內容直接擺在頁上(不是滑過開的卡)時照各自的規格,放不下的捲動區仍是停點。【AI 判斷 2026-12-27:照本節第一句「進不了卡片」補齊,不是新的行為】
 
-**Focus**:non-modal hover/focus surface — focus 開啟 surface,**不 trap**,focus 仍在 trigger,Esc 關閉。Visible ring(`outline: 2px solid var(--ring)`,幾何 `ds-canonical/references/focus-canonical.md`「框怎麼畫」)。
+**Focus**:non-modal hover/focus surface — focus 開啟 surface,**不 trap**,focus 仍在 trigger,Esc 關閉。**用滑鼠按過卡片裡的按鈕,焦點會跟著進去**:卡片一收起(`Esc`、滑鼠移開)就還給 trigger,剛收起的卡片不因此再打開;從那顆按鈕開的對話框關掉後也還給 trigger(用鍵盤關的照上一節開卡)。trigger 停不住焦點(沒補 `tabIndex` 的字)→ 往外第一個停得住的(對話框裡 = 對話框本身),都沒有就不搬;其餘照 `ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」。trigger 自己不見了(名片裡按「移出」、別人刪掉那一列;卡片一起不見、正在收起,或從卡片開的對話框還開著)→ 它原來位置的下一站,同那一節「開啟者不見了」那一列【AI 推導】。Visible ring(`outline: 2px solid var(--ring)`,幾何 `ds-canonical/references/focus-canonical.md`「框怎麼畫」)。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

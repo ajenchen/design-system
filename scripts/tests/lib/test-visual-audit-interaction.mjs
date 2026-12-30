@@ -7,7 +7,7 @@ import { PNG } from 'pngjs'
 // `--single-process --no-sandbox`,在沙箱裡三個瀏覽器測試全部在啟動就 FATAL(mach_port_rendezvous Permission denied),
 // 一條斷言都沒跑到(M17:同一個啟動參數散在各處,漏寫的那支就靜靜地什麼都沒驗)。
 // 起不來照樣讓測試紅(不走 launchBrowserOrSkip):這是 harness 成員測試,沒有「這個環境略過」的語意。
-import { launchBrowser, untilSettled } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, untilSettled } from '../../lib/launch-browser.mjs'
 import {
   executeVisualInteraction,
   normalizeVisualInteraction,
@@ -44,7 +44,7 @@ test('visual interaction manifest contract is closed and hover-only', () => {
 
 test('visual hover uses a real unique Playwright pointer target and fails closed otherwise', async (t) => {
   const browser = await launchBrowser()
-  t.after(() => browser.close())
+  t.after(() => closeBrowserBetweenRounds(browser))
   const page = await browser.newPage()
 
   await page.setContent(`
@@ -95,7 +95,7 @@ test('visual hover uses a real unique Playwright pointer target and fails closed
 
 test('visual hover has no fixed sleep: settle is required, runs before the pointer proof, and its failure is not rewrapped', async (t) => {
   const browser = await launchBrowser()
-  t.after(() => browser.close())
+  t.after(() => closeBrowserBetweenRounds(browser))
   const page = await browser.newPage()
   const hover = { action: 'hover', selector: '[data-visual-hover-target]' }
   await page.setContent('<button data-visual-hover-target style="margin:40px">Expand</button>')
@@ -123,7 +123,7 @@ test('visual hover has no fixed sleep: settle is required, runs before the point
 // 檢視頁同機量測的狀態圖(BL-329):執行端另收 click / focus;場景清單仍只收 hover(上一題)
 test('review-page states: click and keyboard focus go through real input and fail closed otherwise', async (t) => {
   const browser = await launchBrowser()
-  t.after(() => browser.close())
+  t.after(() => closeBrowserBetweenRounds(browser))
   const page = await browser.newPage()
   const settle = async () => ({ settled: true })
   assert.throws(() => normalizeVisualInteraction({ action: 'focus', selector: 'section' }), /must be exactly "hover"/)
@@ -172,7 +172,7 @@ test('review-page states: click and keyboard focus go through real input and fai
 // 同一個畫面再跑一次 = 同一組鍵(呼叫端每點一個都重開 story,靠這個找回同一個東西)
 test('review targets: one per kind, popup triggers first, disabled / off-screen / navigating links skipped, keys stable', async (t) => {
   const browser = await launchBrowser()
-  t.after(() => browser.close())
+  t.after(() => closeBrowserBetweenRounds(browser))
   const page = await browser.newPage({ viewport: { width: 800, height: 600 } })
   const html = `<section>
       <button data-nav>上個月</button>
@@ -209,7 +209,7 @@ test('review targets: one per kind, popup triggers first, disabled / off-screen 
 
 test('review example outline:示範文字、說明字、位移不改骨架;元件的顏色、內距、圖示、少一塊會改(BL-540)', async (t) => {
   const browser = await launchBrowser()
-  t.after(() => browser.close())
+  t.after(() => closeBrowserBetweenRounds(browser))
   const page = await browser.newPage({ viewport: { width: 800, height: 600 } })
   // React 會在元素上掛 __reactFiber$;這裡手掛,說明字與範例各有自己的元件
   const measure = async ({ intro = '說明', introSize = 12, name = '無線耳機', color = 'rgb(0, 0, 255)', pad = 8, icon = 'M0 0h8', extra = '', track = 200, shell = '', width = 'auto', row = 'row', align = '' }) => {
@@ -276,7 +276,7 @@ test('review example outline:示範文字、說明字、位移不改骨架;元�
 
 test('review example pixels:只有說明字變才證得出,元件動一點、少一塊、兩塊對調、距離變都證不出來(BL-1033)', async (t) => {
   const browser = await launchBrowser()
-  t.after(() => browser.close())
+  t.after(() => closeBrowserBetweenRounds(browser))
   const page = await browser.newPage({ viewport: { width: 480, height: 320 } })
   // doc = 說明字用文件樣式;不用 = 上一版手寫的說明字(認不出哪一段是說明)。list = 說明寫成清單(前面有圓點);wrap = 元件外面多包一層看不見的框
   const shoot = async ({ doc = true, intro = '在選單搜尋，勾選後保留關鍵字', list = null, size = 12, name = '前端工程', color = 'rgb(0, 0, 255)', pad = 8, gap = 8, swatch = 'rgb(200, 200, 200)', spacing = 16, extra = '', wrap = false } = {}) => {
@@ -328,7 +328,7 @@ test('review example pixels:只有說明字變才證得出,元件動一點、少
 
 test('Storybook render health rejects empty canvases and critical asset failures', async (t) => {
   const browser = await launchBrowser()
-  t.after(() => browser.close())
+  t.after(() => closeBrowserBetweenRounds(browser))
 
   const page = await browser.newPage()
   const monitor = createStorybookRenderHealthMonitor(page)
@@ -384,7 +384,7 @@ test('Storybook render health rejects empty canvases and critical asset failures
 
 test('document render health accepts product roots, rejects infrastructure-only bodies, and catches later page errors', async (t) => {
   const browser = await launchBrowser()
-  t.after(() => browser.close())
+  t.after(() => closeBrowserBetweenRounds(browser))
   const page = await browser.newPage()
   const monitor = createRenderHealthMonitor(page, { mode: 'document' })
 

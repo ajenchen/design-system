@@ -108,7 +108,7 @@ const splitList = (value) => value.split(',').map((item) => item.trim()).filter(
 export function parseVerifyArgs(argv) {
   const options = {
     candidates: [], previous: null, modes: [...MODE_IDS], rounds: [...ROUNDS], initBin: null, updateBin: null,
-    ciWorkflow: null, keep: false, isolationSelfCheck: false, published: null, firstRelease: false,
+    ciWorkflow: null, keep: false, isolationSelfCheck: false, published: null, firstRelease: false, failOnUnreviewedAdvisory: false,
   }
   const seen = new Set()
   for (const arg of argv) {
@@ -132,6 +132,7 @@ export function parseVerifyArgs(argv) {
     else if (key === 'keep' && value === undefined) options.keep = true
     else if (key === 'isolation-self-check' && value === undefined) options.isolationSelfCheck = true
     else if (key === 'first-release' && value === undefined) options.firstRelease = true
+    else if (key === 'fail-on-unreviewed-advisory' && value === undefined) options.failOnUnreviewedAdvisory = true
     else throw new UsageError(`不認得的參數:${arg}`)
   }
   for (const id of options.modes) {
@@ -140,6 +141,7 @@ export function parseVerifyArgs(argv) {
   }
   for (const round of options.rounds) if (!ROUNDS.includes(round)) throw new UsageError(`--round 不認得 ${round}(可用:${ROUNDS.join(' / ')})`)
   if (!options.modes.length) throw new UsageError('--mode 是空的')
+  if (options.failOnUnreviewedAdvisory && options.published === null) throw new UsageError('--fail-on-unreviewed-advisory 只給每日排程驗已發布的那一版(--published)用')
   if (!options.rounds.length) throw new UsageError('--round 是空的')
   if (options.isolationSelfCheck) {
     if (options.candidates.length || options.previous || options.published || options.firstRelease) throw new UsageError('--isolation-self-check 不裝東西,不收 --candidate / --previous / --first-release / --published')
@@ -162,6 +164,20 @@ export function parseVerifyArgs(argv) {
     if (!path.endsWith('.tgz')) throw new UsageError(`${path} 不是 npm pack 出來的 .tgz`)
   }
   return Object.freeze(options)
+}
+
+/**
+ * setup:all 的輸出有沒有「沒逐則認列的弱點通報」提醒(code = CONSUMER_RELEASE_ADVISORY_CODE)。沒有 → null。
+ * 預設(候選版、發布後的讀回):只提醒、不擋發版,整段(逐則的等級與網址)抄進這一格的紀錄。每日排程明寫
+ * --fail-on-unreviewed-advisory → 判失敗:靠它變紅、開 issue,提醒才有人接。
+ */
+export function judgeUnreviewedAdvisoryNotice(output, { code, failOnUnreviewedAdvisory = false }) {
+  const lines = String(output ?? '').split('\n')
+  const start = lines.findIndex((line) => line.includes(code))
+  if (start < 0) return null
+  const notice = [lines[start]]
+  for (const line of lines.slice(start + 1)) { if (!line.startsWith('   ')) break; notice.push(line) }
+  return Object.freeze({ fail: failOnUnreviewedAdvisory === true, notice: notice.join('\n') })
 }
 
 /**

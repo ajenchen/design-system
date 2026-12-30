@@ -6,7 +6,7 @@
  *   保證: TreeView 的鍵盤路線(共用判定 lib/roving-list-keyboard.ts `resolveRovingKey`,以樹的輸入形狀呼叫)對每一種狀態都回
  *        tree-view.spec.md「鍵盤導覽」表寫的那個動作:列上 ↑↓ 換列、Home/End 首尾;→ 收著的資料夾先展開、展開的資料夾或葉節點
  *        進第一顆按鈕、沒有按鈕不動;← 展開的收合、否則回上一層、最外層不動;按鈕上 → / ← 在按鈕間走、第一顆再 ← 回列、
- *        最後一顆再 → 不動、↑↓ / Home / End 換列(選單鈕也一樣,X4 / X6);Tab / Shift+Tab 一下離開整棵樹(按鈕上也是,X7)。
+ *        最後一顆再 → 不動、↑↓ / Home / End 換列(選單鈕也一樣,X4 / X6;那幾格在 test-roving-list-keyboard.mjs);Tab / Shift+Tab 一下離開整棵樹(按鈕上也是,X7)。
  *        決定來源:governance/planning/2026-09-25-interaction-and-hover-remediation.md B9 + 〇節「09-26 同意清單回覆」。
  *   紅: 判定表任一格與純函式輸出不符即 exit 1(判定表列的是**期望值**,不是抄輸出);
  *        `--selftest` 用改動前的舊路線(→ 在展開的資料夾上跳第一個子項、按鈕不在方向鍵路上)當對照組,
@@ -90,8 +90,7 @@ const TABLE = [
   ['第 1 顆按 ← → 回到列', act('ArrowLeft', 0, 2), 'item'],
   ['按鈕上 ↓ → 下一列', act('ArrowDown', 0, 2), 'item-next'],
   ['按鈕上 ↑ → 上一列', act('ArrowUp', 1, 2), 'item-prev'],
-  ['選單觸發鈕上 ↓ → 下一列(X6:同側欄,開選單用 Enter / 空白鍵)', act('ArrowDown', 0, 2), 'item-next'],
-  ['選單觸發鈕上 ↑ → 上一列', act('ArrowUp', 0, 2), 'item-prev'],
+  ['第 1 顆按鈕上 ↑ → 上一列', act('ArrowUp', 0, 2), 'item-prev'],
   ['外層已 preventDefault 的 ↓ → 不搶', act('ArrowDown', 0, 2, { defaultPrevented: true }), 'none'],
   ['按鈕上 Alt+↓ → 不搶', act('ArrowDown', 0, 2, { altKey: true }), 'none'],
   ['按鈕上 Enter → 交給按鈕(原生啟動)', act('Enter', 0, 2), 'activate-control'],

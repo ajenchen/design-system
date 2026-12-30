@@ -89,7 +89,7 @@ v3 改的三件事,現行規則各住一處:
 | `is_set` | 已設定 | `none` | ✓ | ✓ |
 | `is_not_set` | 未設定 | `none` | ✓ | ✓ |
 
-**default op**:`equals`。`currency` 共用同一組,顯示照 `column.meta.precision/prefix`。
+**default op**:`equals`。`currency` 共用同一組。格子的顯示照 `column.meta.precision/prefix`;篩選框跟編輯格子時一樣,是原始數字(`../NumberInput/number-input.spec.md`「格式化選項」)。
 **沒有「介於」**(`between` 已砍):同一欄疊兩條 `gte X` 且 `lte Y` 就是區間(第 7 節),而且區間沒有單一控件可以填 —— 本 DS 沒有 NumberRangeInput。日期欄有「介於」,因為一個 `<DatePickerRange>` 就填得了。
 
 ### `date` / `datetime`(9 ops — `includeTime` 旗標切 ValueShape)
@@ -115,6 +115,7 @@ v3 改的三件事,現行規則各住一處:
 | 值的控件 | `date_single` / `date_range` | `datetime_single` / `datetime_range` |
 | 比對 | 只比日期(兩邊都截到當天 00:00,`is` 也是) | 比到毫秒,同一天不同時刻不算相等 |
 | `is_relative` | 以整天算(`today` = 今天 00:00 到 23:59:59) | 相同,不受影響 |
+| 值的日期寫法 | 照這一欄的 `formatOptions`、`locale`,跟格子同一種;有寫時、分就拿掉(選的是整天) | 跟格子一樣是日期加時間(`./data-table.spec.md`「含時間的日期格」) |
 
 **條件沒帶日期欄位時**(產品自己組的、以前存的條件;面板建的一律自己帶 `datePrecision` 與 `weekStartsOn`):`evaluateTree` 第三個參數傳了 `columns` → 照那一欄的定義補,比對照上表。沒傳 → 只有日期欄才有的運算照只比日期;`is` / `is_not` 每種欄型都用,看不出是不是日期欄,格值或條件值是 `Date` 才照日期比,兩邊都是字串就照字串比(同一天不同時刻不算相等)。
 **只有日期的字串**(`2026-06-01`)照當地那一天 00:00 讀,跟日期格顯示的同一天;篩選與排序用同一支。
@@ -257,6 +258,11 @@ v3 改的三件事,現行規則各住一處:
   - 面板建立條件時把那個值寫進 `condition.weekStartsOn`(與 `datePrecision` 同一處寫入);沒帶的條件:傳了 `columns` 照那一欄,沒傳用週日(見「條件沒帶日期欄位時」)
   - 同一欄的日期格編輯器與篩選值的日期選擇器用同一個值,畫面上的週與篩出來的週一致
   - 依據:user 2026-11-24 先問「應該是不同的設定？但都可以有預設？世界級的設計如何設計？」,看過研究與 CLDR 實測後選「跟語系的 CLDR (Recommended)」(選項為 AI 擬)。不照 Jira:它的 `startOfWeek` 跟站台設定走(官方沒寫 `endOfWeek`;https://support.atlassian.com/jira-software-cloud/docs/jql-functions/)、日期欄位跟個人語系走(https://jira.atlassian.com/browse/JRACLOUD-71611),兩者可能不同週
+- **欄名跟資料的鍵不是同一個**(取值函式 `accessorFn`、另給 `id`、巢狀路徑 `'owner.name'`):`evaluateTree` 傳了 `columns` → 照那一欄自己的取值方式拿值,跟排序、畫格子同一個來源;沒傳 → 拿不到值,怎麼篩都 0 筆。`accessorFn` 的第二個參數(第幾列)這裡沒有,給 -1
+  - 資料裡剛好**有**跟欄同名的鍵就拿它(那一欄的取值函式可能只是排序用的名次);看有沒有這個鍵,不看值空不空。每一列都有這個鍵、放的不是物件時,傳不傳 `columns` 答案都一樣
+  - 同名的鍵放的是**整個物件**(`id: 'dept'`、取值函式拿 `row.dept?.title`;清單裡放物件也算)→ 照取值方式拿。照舊讀那個物件的 `name` 只有人員欄,和沒寫 `meta.type` 的欄(篩選面板不列它,只有自己組的條件碰得到)。取值函式給什麼就比什麼,跟格子畫的一樣:`{ id: 3, name: '開發' }` 拿 `id`,格子畫 3,就用 3 比
+  - 資料會省略空欄位(後端沒值就不送那個鍵)時,那幾列也走取值函式:函式寫了替代值(`row.size ?? '-'`、`rank[row.status] ?? 99`),那幾列就算有值,「沒有設定」找不到。替代值寫在 `cell`、不寫在取值函式,或先把空值補成 `null`
+- **巢狀路徑沒給 `id` 的欄有兩個名字**:篩選面板交出來的 `field` 是 `owner.name`,表格自己認的是 `owner_name`(TanStack 把「.」換成「_」)。條件裡兩種都認得,面板兩種都顯示欄名。排序面板交出來的是表格認的那一個(表格才會排),存過的 `owner.name` 也認得出是哪一欄;兩個都存過 → 只列表格真的在排的 `owner_name`
 - **空值只有一種判法**(格的值與條件的值同一個,`filter-tree.ts` `isEmptyValue`):`null` / `undefined` / 空字串 / 空陣列。多選、多人清空後的值是 `[]`,跟從沒填過一樣 —— `is_not_set` 找得到、`is_set` 不列出(排序同一條,`data-table.spec.md`);條件的值選了又全部取消(`[]`)= 沒填,照本段第一條 pass-through
 - **空白的數字格不是 0**:`equals` / `gt` / `gte` / `lt` / `lte` 都不列出它(要找空白格用 `is_not_set`);同空白的日期格
 

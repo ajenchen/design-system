@@ -1,16 +1,17 @@
 import * as React from 'react'
 import { type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
-import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
+import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
 import type { InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { readonlyTabStopProps, readonlyFieldAria, ReadonlyFormValue, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
-import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
-import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
+import { disabledPlaceholder, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useStopFollows, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
 import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FieldEndActions } from '@/design-system/components/Field/field-end-actions'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
+import { toHalfWidth } from '@/design-system/lib/half-width'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 // ── Format ──────────────────────────────────────────────────────────────────
@@ -26,28 +27,42 @@ export interface NumberFormatOptions {
   locale?: string
 }
 
+/** 沒有值:空字串也算(後端、表單常拿它當「沒填」;number-input.spec.md「邊界案例」Empty) */
+const isBlank = (value: unknown): value is null | undefined | '' => value == null || value === ''
+
 function formatNumber(
   value: number | null | undefined,
   options: NumberFormatOptions = {},
 ): string {
-  if (value == null) return ''
+  if (isBlank(value)) return ''
   const { precision, prefix = '', suffix = '', locale = 'en-US' } = options
   // 2026-07-18 決策4:precision guard —— 負數/小數/超界進 Intl.NumberFormat 會 RangeError(crash)。
   //   clamp 回合法 Intl 範圍 [0,20](spec canonical ≤6);超界 dev-warn。維持 number 型別(對齊世界級 4 家)。
   let safePrecision = precision
   if (precision != null) {
-    const rounded = Math.round(precision)
-    if (rounded !== precision || precision < 0 || precision > 6) {
+    const whole = Math.round(precision)
+    if (whole !== precision || precision < 0 || precision > 6) {
       if (process.env.NODE_ENV !== 'production') {
         dsDevWarn('number-input/precision-out-of-range', `[DS] NumberInput precision ${precision} 超出 canonical 範圍 0-6(或非整數)→ clamp。請傳 0-6 整數。`)
       }
     }
-    safePrecision = Math.min(20, Math.max(0, rounded))
+    safePrecision = Math.min(20, Math.max(0, whole))
   }
   const formatted = safePrecision != null
     ? value.toLocaleString(locale, { minimumFractionDigits: safePrecision, maximumFractionDigits: safePrecision })
     : value.toLocaleString(locale)
   return `${prefix}${formatted}${suffix}`
+}
+
+/**
+ * 去掉這個語系的千分位符號(en-US「,」、fr-FR 窄空白,打一般空白也算):畫面平常就顯示它,照著打、整串貼回來要讀得懂。
+ * 只去小數點前面的 —— 千分位不會在小數點後面,「1.234,5」照舊讀不懂。編輯中的小數點一律是「.」,所以千分位是「.」的語系(de-DE)不去。
+ */
+function withoutGroups(raw: string, locale = 'en-US'): string {
+  const group = new Intl.NumberFormat(locale).formatToParts(1234567).find((part) => part.type === 'group')?.value
+  if (!group || group === '.') return raw
+  const [whole] = raw.split('.', 1)
+  return whole.split(group.trim() ? group : /\s/).join('') + raw.slice(whole.length)
 }
 
 // Phase B1(2026-05-05):NumberInputDisplay 退場。
@@ -63,7 +78,7 @@ export interface NumberInputProps
   // 留著 = 寫了不報錯也不生效(Input 同款,input.tsx InputProps 上方註解)。寬度走下方 `width`,高度由 `size` 決定。
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size' | 'value' | 'defaultValue' | 'onChange' | 'type' | 'width' | 'height'>,
     Omit<VariantProps<typeof fieldWrapperStyles>, 'mode' | 'variant' | 'width'>,
-    NumberFormatOptions {
+    NumberFormatOptions, DisabledPlaceholderProps {
   /** Field mode */
   mode?: FieldMode
   /**
@@ -120,6 +135,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
       width,
       className,
       disabled: disabledProp,
+      showPlaceholderWhenDisabled,
       readOnly,
       id: idProp,
       onBlur: onBlurProp,
@@ -140,7 +156,9 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > Field 的 view / readonly / disabled > readOnly > 'edit';Field 的 edit 不蓋 readOnly,BL-364)
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
-    const emptyDisplay = useFieldEmptyDisplay()
+    const frameRef = React.useRef<HTMLDivElement>(null)
+    useStopFollows(resolvedMode, frameRef)
+    const emptyDisplay = useFieldEmptyDisplay(disabledPlaceholder(resolvedMode, showPlaceholderWhenDisabled, props.placeholder))
 
     // 2026-07-05 D4 draft state:controlled value 回寫會吃掉輸入中間態('-'、'1.'、'0.0' 等
     // parse 後 lossy 的 raw 字串)— 例:已有值 5 全選打「-」→ onChange(null) 回寫把 DOM 重設
@@ -155,13 +173,25 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     // 宣告於 non-edit early return 之前(Rules-of-Hooks,
     // 同 LinkInput 2026-07-04 修法)。
     const [draft, setDraft] = React.useState<string | null>(null)
+    // 變成不能編輯就放棄打到一半的字:輸入框換掉時瀏覽器不送失焦(Field/field-controls.spec.md「Mode — 表單三態」)
+    if (draft !== null && resolvedMode !== 'edit') setDraft(null)
     const inputRef = React.useRef<HTMLInputElement | null>(null)
     const setRef = useComposedRefs<HTMLInputElement>(inputRef, ref)
 
     // view / readonly / disabled 都顯示格式化值(span 取代 input)
     if (resolvedMode !== 'edit') {
       return (
+        // `host`:唯讀時焦點停在外框,外框自己當提示的觸發點
+        <TruncatedText
+          className={cn(
+            'flex-1',
+            resolvedMode === 'disabled' && 'text-fg-disabled cursor-not-allowed',
+            // 2026-07-09 空值符號前景 + M24:fieldEmptyColorClass = disabled→fg-disabled / else→foreground(同 readonly value 色)
+            isBlank(value) && fieldEmptyColorClass(resolvedMode),
+          )}
+          host={(text) => (
         <div
+          ref={frameRef}
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, size, width: fieldWidthVariant(width) }), className)}
           style={fieldWidthStyle(width)}
           data-field-mode={resolvedMode}
@@ -173,18 +203,12 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         >
           {/* 放不下就截斷、滑過看全文(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」;data-table.spec.md 十一「截斷必顯 `...`」)。
               2026-12-22 前是沒有裁切的 span:窄欄的金額被外層直接切掉,沒有省略號也沒有提示,切過的數字會被當成完整的數字讀 */}
-          <TruncatedText
-            className={cn(
-              'flex-1',
-              resolvedMode === 'disabled' && 'text-fg-disabled cursor-not-allowed',
-              // 2026-07-09 空值符號前景 + M24:fieldEmptyColorClass = disabled→fg-disabled / else→foreground(同 readonly value 色)
-              value == null && fieldEmptyColorClass(resolvedMode),
-            )}
-          >
-            {value == null ? emptyDisplay : formatNumber(value, { precision, prefix, suffix, locale })}
-          </TruncatedText>
+          {text}
           <ReadonlyFormValue mode={resolvedMode} disabled={disabled} name={props.name} form={props.form} value={value == null ? '' : String(value)} />
         </div>
+        )}>
+          {isBlank(value) ? emptyDisplay : formatNumber(value, { precision, prefix, suffix, locale })}
+        </TruncatedText>
       )
     }
 
@@ -193,12 +217,14 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
       setDraft(e.target.value)
       if (!onChange) return
       // 先去掉前後空白:Number(' ') 是 0,全選按空白會把值改成 0
-      const raw = e.target.value.trim()
+      const raw = toHalfWidth(e.target.value).trim()
       if (raw === '' || raw === '-') {
         onChange(null)
         return
       }
-      const parsed = Number(raw)
+      let parsed = Number(raw)
+      // 讀不懂才去千分位(只剩千分位的「,」照舊是讀不懂:Number('') 是 0)
+      if (Number.isNaN(parsed)) parsed = Number(withoutGroups(raw, locale) || NaN)
       // 只收有限的數:Infinity、1e999 不是 NaN,但不是使用者能存的數值
       if (Number.isFinite(parsed)) {
         onChange(parsed)
@@ -207,6 +233,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
 
     return (
       <div
+        ref={frameRef}
         className={cn(
           fieldWrapperStyles({ mode: 'edit', variant: variant, size, error, width: fieldWidthVariant(width) }),
           // 整個外框都是輸入處:文字游標 + 點內距 / 邊框就聚焦 input(同 Input;待辦總帳 N53③,

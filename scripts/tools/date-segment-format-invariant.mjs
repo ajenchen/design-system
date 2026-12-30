@@ -23,7 +23,7 @@
  *                      date-picker.spec.md「預設語系 zh-TW」):不傳 →「2026年7月」「日 一 二 三 四 五 六」;"en-US" → react-day-picker 內建英文
  *                      「July 2026」「Su Mo Tu We Th Fr Sa」(與修前相同);"de-DE" →「Juli 2026」、週一起「M D M D F S S」。
  *         EP-VALUE / EP-EMPTY / EP-I18N  DatePicker.Range 端點鈕的讀屏名稱(date-picker.spec.md「A11y 預設」,2026-12-01 bug 修正:修前 aria-label
- *                      一律是端點名,蓋掉鈕上的日期):有值 = 端點名 + 鈕上那串值(預設「開始日期,2026/07/08」「結束日期,2026/07/09」;2026-12-01 BL-128 起端點名中文預設)、
+ *                      一律是端點名,蓋掉鈕上的日期):有值 = 端點名 + 鈕上那串值(預設「開始日期，2026/07/08」「結束日期，2026/07/09」;2026-12-01 BL-128 起端點名中文預設)、
  *                      沒值 = 端點名(「開始日期」「結束日期」)、I18nProvider `date-picker.rangeEndpointValue` 給函式 → 名稱照它接。
  *         GRID-LANG    DateGrid 根節點的 lang = 實際用的語系(不傳 = zh-TW、字串照字串、date-fns 物件照它的 code),使用端傳 lang 勝過(date-grid.spec.md「Locale」;
  *                      修前字串語系不交給 react-day-picker,它自己填 en-US → 中文日期用英文語音念);
@@ -173,8 +173,8 @@ const ROWS = [
     (o) => /\bdetailDateFormat = eventDateFormat\?\.format\b/.test(o.src.calendar) && /dateFormat=\{detailDateFormat\}/.test(o.src.calendar)
       && count(o.src.detail, 'format={dateFormat}') === 2 && /readFormat=\{readFormat\} dateFormat=\{dateFormat\}/.test(o.src.detail)],
   // 端點鈕的讀屏名稱(2026-12-01 bug 修正:修前 aria-label 一律是端點名,蓋掉鈕上的日期)
-  ['EP-VALUE', 'DatePicker.Range 有值:端點鈕讀屏名稱 = 端點名 + 鈕上那串值(「開始日期,2026/07/08」「結束日期,2026/07/09」)',
-    (o) => o.ep['ep-value'].start === '開始日期,2026/07/08' && o.ep['ep-value'].end === '結束日期,2026/07/09'],
+  ['EP-VALUE', 'DatePicker.Range 有值:端點鈕讀屏名稱 = 端點名 + 鈕上那串值(「開始日期，2026/07/08」「結束日期，2026/07/09」)',
+    (o) => o.ep['ep-value'].start === '開始日期，2026/07/08' && o.ep['ep-value'].end === '結束日期，2026/07/09'],
   ['EP-EMPTY', 'DatePicker.Range 沒值:端點鈕讀屏名稱 = 端點名(「開始日期」「結束日期」)',
     (o) => o.ep['ep-empty'].start === '開始日期' && o.ep['ep-empty'].end === '結束日期'],
   ['EP-I18N', 'I18nProvider date-picker.rangeEndpointValue 給函式 → 端點鈕讀屏名稱照它接(「開始日期: 2026/07/08」)',
@@ -296,28 +296,22 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /\n\s*lang=\{props\.lang \?\? localeCode\}/, '') },
   { id: 'range-empty-placeholder', what: 'DatePicker.Range 唯讀 / 停用兩端都空仍畫「開始日期 → 結束日期」(= 2026-12-22 前)', file: DATE_PICKER,
     expectRed: ['RANGE-EMPTY'],
-    apply: (src) => replaceOnce(src, /\{!startIso && !endIso \? \(/, '{false ? (') },
+    apply: (src) => replaceOnce(src, /\{!twoEnds \? \(/, '{false ? (') },
   { id: 'range-half-dash', what: 'DatePicker.Range 只空一端也整欄畫「-」(蓋掉有值的那一端)', file: DATE_PICKER,
     expectRed: ['RANGE-HALF'],
-    apply: (src) => replaceOnce(src, /\{!startIso && !endIso \? \(/, '{!startIso || !endIso ? (') },
+    apply: (src) => replaceOnce(src, /\{!twoEnds \? \(/, '{!startIso || !endIso ? (') },
   { id: 'range-half-placeholder', what: 'DatePicker.Range 唯讀只空一端,空的那端畫提示字「結束日期」(= 2026-12-22 前)', file: DATE_PICKER,
     expectRed: ['RANGE-HALF'],
-    apply: (src) => replaceOnce(src, /(\{endIso \? formatDateOrDateTime\(endIso, [^\n]*\) : )emptyDisplay\}/, '$1resolvedPlaceholder[1]}') },
+    apply: (src) => replaceOnce(src, /(<span className=\{cn\(RANGE_END_TEXT_CLASS, !endIso [^\n]*>\{endIso \? endText : )endEmpty\}/, '$1resolvedPlaceholder[1]}') },
   { id: 'endpoint-name-only', what: 'DatePicker.Range 端點鈕讀屏名稱改回只用端點名(= 2026-12-01 前:aria-label 蓋掉已選的值)', file: DATE_PICKER,
     expectRed: ['EP-VALUE', 'EP-I18N'],
-    apply: (src) => replaceOnce(
-      replaceOnce(src, /const startAriaLabel = startIso \? labels\.rangeEndpointValue\(resolvedPlaceholder\[0\], startText\) : resolvedPlaceholder\[0\]/, 'const startAriaLabel = resolvedPlaceholder[0]'),
-      /const endAriaLabel = endIso \? labels\.rangeEndpointValue\(resolvedPlaceholder\[1\], endText\) : resolvedPlaceholder\[1\]/, 'const endAriaLabel = resolvedPlaceholder[1]') },
-  { id: 'endpoint-empty-still-joined', what: 'DatePicker.Range 沒值時也接值(讀屏念兩次端點名「開始日期,開始日期」)', file: DATE_PICKER,
+    apply: (src) => replaceOnce(src, /aria-label=\{iso \? labels\.rangeEndpointValue\(name, text\) : name\}/, 'aria-label={name}') },
+  { id: 'endpoint-empty-still-joined', what: 'DatePicker.Range 沒值時也接值(讀屏念兩次端點名「開始日期，開始日期」)', file: DATE_PICKER,
     expectRed: ['EP-EMPTY'],
-    apply: (src) => replaceOnce(
-      replaceOnce(src, /startIso \? (labels\.rangeEndpointValue\(resolvedPlaceholder\[0\], startText\)) : resolvedPlaceholder\[0\]/, '$1'),
-      /endIso \? (labels\.rangeEndpointValue\(resolvedPlaceholder\[1\], endText\)) : resolvedPlaceholder\[1\]/, '$1') },
+    apply: (src) => replaceOnce(src, /iso \? (labels\.rangeEndpointValue\(name, text\)) : name/, '$1') },
   { id: 'endpoint-joiner-no-i18n', what: '端點名接值的寫法不讀 I18nProvider(只用 DS 預設)', file: DATE_PICKER,
     expectRed: ['EP-I18N'],
-    apply: (src) => replaceOnce(
-      replaceOnce(src, /labels\.rangeEndpointValue\(resolvedPlaceholder\[0\]/, 'DEFAULT_DATE_PICKER_LABELS.rangeEndpointValue(resolvedPlaceholder[0]'),
-      /labels\.rangeEndpointValue\(resolvedPlaceholder\[1\]/, 'DEFAULT_DATE_PICKER_LABELS.rangeEndpointValue(resolvedPlaceholder[1]') },
+    apply: (src) => replaceOnce(src, /labels\.rangeEndpointValue\(name/, 'DEFAULT_DATE_RANGE_LABELS.rangeEndpointValue(name') },
   { id: 'calendar-default-path-changed', what: 'Calendar 議程沒傳 eventDateFormat 也套平台寫法(預設被改)', file: CALENDAR,
     expectRed: ['DEF-CAL'],
     apply: (src) => replaceOnce(src, /formatRangeText\(agendaDateTime, entry\.start, entry\.end, detailDateFormat\)/,

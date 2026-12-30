@@ -1,9 +1,6 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「**Left / Right 區**:寬度 = 該區欄寬總和,**算出來的不是量出來的**」
- *   「Left / Right 區:寬度 = 該區欄寬總和,算出來的不是量出來的」沒變;本檔在單盒建置上實跑 R1–R5 全綠、--selftest 對照組照預期紅,判定不用改
- *   「Left / Right 區:寬度 = 該區欄寬總和,算出來的不是量出來的」沒變,判定不用改
- *   已知限制改成「兩層以上的半透明底只補最近一層」;「Left / Right 區:寬度 = 該區欄寬總和,算出來的不是量出來的」沒變,判定不用改
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「(6) **欄寬只算一次,header 與 body 寫同一個整數**(橫軸)。」
  * DataTable 釘選欄拖拉欄寬:面板寬必須跟著欄寬即時變、放開後一致(2026-09-09;user:「釘選欄位的欄寬調整功能被你搞壞了…
  * 拖拉沒有在 ui 上及時反應回饋之外,有時甚至不會生效,實際拖拉的寬度跟視覺上顯示的完全對不起來」)。
@@ -20,7 +17,7 @@
  *     外側 3px 不得被自己格的 overflow:hidden 裁掉、也不得被 DOM 順序在後的鄰格蓋住(main 上右半不可點)。
  *   R5(2026-10-20,r1b 複核 D2)全表每一顆欄寬把手:名稱彼此分得出來(「調整 {欄標題} 欄寬」)、`aria-controls` 指向自己那一欄的
  *     columnheader(WCAG 2.4.6 / APG Window Splitter)。舊 bug:每顆都叫「調整欄寬」、沒有 aria-controls,讀屏器分不出誰調哪一欄。
- * `--selftest`:注入 `[data-datatable-header-panel="left"]{width:140px!important}` 讓面板寬凍住 → R1 / R2 必須紅;R3 的兩種破法
+ * `--selftest`:把左欄的表頭與表身面板凍在注入當下量到的寬 → R1 / R2 必須紅;R3 的兩種破法
  *   (`[role="columnheader"]{overflow:hidden}` / `[role="separator"]{z-index:auto}`)**分開各注入一次**,各自都必須讓右 2px 打不到把手。
  *   R5:把每顆把手改回同名「調整欄寬」並拿掉 aria-controls(= 2026-10-20 前的寫法)→ R5 必須紅。
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)—— Storybook 回報渲染完成(含 play)
@@ -59,7 +56,11 @@ try {
   await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, {
     waitFor: '[data-datatable-hscroll] [role="row"]', settleFrames: 10, notFound: server.notFound,
   })
-  if (SELFTEST) await page.addStyleTag({ content: '[data-datatable-header-panel="left"]{width:140px!important}[data-datatable-panel="left"]{width:140px!important}' })
+  // 面板寬凍住:凍在當下量到的寬,範例改欄寬時起始(R0)才照樣對得上。寫進樣式表,不寫在元素上(React 改欄寬時會蓋掉)
+  if (SELFTEST) {
+    const width = await page.evaluate(() => document.querySelector('[data-datatable-panel="left"]').getBoundingClientRect().width)
+    await page.addStyleTag({ content: `[data-datatable-header-panel="left"],[data-datatable-panel="left"]{width:${width}px!important}` })
+  }
   // R4 對照組:把把手線的底色凍成透明 → 拖拉中量不到主色,R4 必須紅(儀器要先證明它會紅)
   if (SELFTEST) await page.addStyleTag({ content: '[data-datatable-header-panel="left"] [role="separator"]>span{background-color:transparent!important}' })
   const lineColor = () => page.evaluate(() => {

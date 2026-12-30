@@ -39,6 +39,26 @@ export function formatRangeText(formatter: Intl.DateTimeFormat, start: Date, end
 }
 
 /**
+ * @internal 事件的時間區間字:formatRange + eventTimeFormat;零長度只寫一個時刻。
+ * 算過的記住:區間字是整個週檢視最花時間的一項,量完欄寬重畫、每分鐘更新現在線時,問的都是同一批起訖。換了 `formatter`(語系、時制)要另外拿一支。
+ */
+export function timeRangeTextOf(formatter: Intl.DateTimeFormat): (start: Date, end: Date) => string {
+  const known = new Map<string, string>()
+  return (start, end) => {
+    const key = `${start.getTime()}|${end.getTime()}`
+    const text = known.get(key) ?? (end.getTime() === start.getTime() ? formatter.format(start) : formatRangeText(formatter, start, end))
+    known.set(key, text)
+    return text
+  }
+}
+
+/** @internal 起訖日期(畫出來的第一天 – 最後一天);同一天就寫一個 */
+export function dayRangeText(formatter: Intl.DateTimeFormat, { firstDay, lastDay }: { firstDay: Date; lastDay: Date }): string {
+  const first = formatter.format(firstDay), last = formatter.format(lastDay)
+  return first === last ? first : `${first} – ${last}`
+}
+
+/**
  * Calendar 本體的格式化器(依 locale / eventTimeFormat / eventDateFormat 各 memo 一次;Calendar 本體呼叫一次)。
  * `eventTimeFormatKey` = eventTimeFormat 的內容(JSON),時間格的刻度也拿它當相依。
  */

@@ -47,7 +47,8 @@ paths:
 user 2026-12-23 原話(逐字):「不是說過不要管手機了嗎？我們的設計系統不是為手機特別做的，我們頂多支援桌機的rwd到較小尺寸的螢幕而已，有講過吧？」(2026-09-18 那次的原話在 `packages/design-system/src/components/Combobox/combobox.spec.md`「單一路徑（不分裝置）」)
 
 - **窄寬只處理一種情況**:桌機的版面縮到比較小的螢幕。怎麼收照各元件規格,只看自己有多寬,不看是什麼裝置。
-- **不為手機另做元件、變體、參數、樣式或行為**。手機上看到的就是桌機那一套。早就有的照舊、不當先例,例如:表格的浮動捲軸在主要用手指操作的裝置上不接指標(跟瀏覽器自己的捲軸一樣);右下角浮層離視窗邊的距離照 sonner 的預設(Toast 用的就是它);`ContextMenu` 用手指或筆按住 700ms 打開(滑鼠用右鍵)。〔例外這一句是 AI 推導 2026-12-23〕
+- **最窄做到視窗寬 500**:桌機瀏覽器的視窗大約只能縮到這裡(<https://lists.w3.org/Archives/Public/w3c-wai-ig/2024JanMar/0215.html>)。範例、檢查、說明與給 user 看的圖都不用更窄的視窗;只有比 500 窄才會壞的,不列待辦、不為它改【AI 推導 2026-12-29】。
+- **不為手機另做元件、變體、參數、樣式或行為**。手機上看到的就是桌機那一套。例外只有這幾種,不當先例:表格的浮動捲軸在主要用手指操作的裝置上不接指標(跟瀏覽器自己的捲軸一樣;0.1.0-beta.168 跟浮動捲軸一起加的);早就有的照舊,例如右下角浮層離視窗邊的距離照 sonner 的預設(Toast 用的就是它);`ContextMenu` 用手指或筆按住 700ms 打開(滑鼠用右鍵)。〔例外這一句是 AI 推導 2026-12-23〕
 - **手機寬的樣子不列成要 user 選的題**,維持現在的做法。產品真的要在手機上用,由產品從既有的元件與參數挑合適的(例:步驟多就用直式的 `Steps`)。
 
 ## UI 開發 4 條核心
@@ -56,6 +57,8 @@ user 2026-12-23 原話(逐字):「不是說過不要管手機了嗎？我們的�
 2. 必用 design tokens(屬於既有刻度的色 / 字 / 間距 / 圓角禁硬寫;該不該開新 token 照 `packages/design-system/src/tokens/token-system.spec.md` 判斷流程第 0 題 —— 不開的值寫在元件自己的檔裡,不是常識值就加一行註解寫為什麼;2026-11-16 AI 推導,不是 user 決定)。確實需要新值 → 先問 user(`ui-dev-rules.md`「新增數值前必先查既有 pattern(舉一反三)」)
 3. 建新 UI 前查 pattern
 4. 用 `cn()`(`@/lib/utils`)合併 Tailwind class
+
+**要讓內容能縮,只改「最窄可以多窄」**(`min-w-0`、`min-w-*`)【AI 推導 2026-12-27】。不把內容的寬或最寬設成 0、固定值,或「目前畫出來那幾個」的寬:「自然多寬」會一起變小,放在寬由內容決定的容器(`w-fit`、格線的 `auto` 欄)裡,明明有空間卻截字或收成「+N」。一定要設時,自然寬要由別的東西補回來(現成做法:`packages/design-system/src/lib/hug-room.ts` 的墊片)。改完在這種容器裡跟上一個已發布版比一次寬。錨例 → historical-bugs.md「M32 儀器錨例」
 
 **做到這些事時再讀**:
 - slot 幾何、padding 該放哪一層、icon 尺寸從哪來、小 icon 線條補粗 → `packages/design-system/ds-canonical/references/ui-dev-rules.md`
@@ -67,7 +70,7 @@ user 2026-12-23 原話(逐字):「不是說過不要管手機了嗎？我們的�
 ## Tailwind 5 條核心(每條過真實 bug,詳 `packages/design-system/ds-canonical/references/tailwind-gotchas.md`)
 
 1. **CSS variable 必 `var()` 包覆** — `w-[var(--foo)]` 而非 `w-[--foo]`(v4 silent 失效)
-2. **自訂 utility 必在 `lib/utils.ts` 註冊 group** — 否則 tailwind-merge 誤判 strip
+2. **自訂 utility 必在 `lib/utils.ts` 註冊 group**(單純的顏色不用,預設就當顏色)— 否則 tailwind-merge 誤判 strip
 3. **禁 `shadow-sm/md/lg` / `text-xs/sm/base` / 硬寫色值**(`shadow-xl`、`text-lg` 等其他檔位一樣)— 依用途選:頁面內容層 `shadow-[var(--elevation-100)]`、浮層 `shadow-[var(--elevation-200)]`(`elevation.spec.md`「層級」);字級照 `typography.spec.md`「Token 表」的用途欄
 4. **禁 shadcn compat alias**(`bg-popover` / `text-muted-foreground` / `bg-accent` 等)— 這些名稱在本系統沒有值:寫了沒有顏色,深色模式也不聯動;依用途查 `color.spec.md` 用途表選語意色
 5. **禁 primitive 色名作 utility**(`bg-neutral-3` / `text-blue-6`)— 依用途選語意色;也不要換成 `bg-[var(--color-blue-6)]` 讀原料(`color.spec.md`「禁止事項」;只有 Tag / Avatar / Calendar 的類別色例外)
@@ -116,6 +119,7 @@ user 2026-12-23 原話(逐字):「不是說過不要管手機了嗎？我們的�
 ## shadcn 元件規範
 
 **結構**:公開元件 `{name}.{tsx,spec.md,stories.tsx,anatomy.stories.tsx,principles.stories.tsx}`;內部元件的範例只要一份參考(`packages/design-system/src/story-governance/category-matrix.json` 的 `internal`)。tsx 用 forwardRef + cva + VariantProps + cn() + `{Component, componentVariants}` export。Import:DS 內部直接指到檔 `@/design-system/components/{Name}/{name}`;使用端只用套件公開匯出(根入口或 subpath,見「Public component vs Internal primitive」)。`npx shadcn add` 後**立刻 grep 移除 shadcn compat alias**。
+`asChild` 只在傳進來的元素會變成那個元件本身時才收(例:Button、DropdownMenuItem)。DS 在裡面固定包了一層的(例:PopoverContent、DialogTitle),傳了只會改到那層包裝,從型別拿掉;TooltipContent 例外,照收。
 
 **cva 適用**:className-only 差異 → cva;style 物件 → object map + `style={{}}`;不同 JSX 樹 → conditional rendering。例子 → `packages/design-system/ds-canonical/references/cva-patterns.md`。
 

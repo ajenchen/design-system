@@ -19,3 +19,24 @@
 :root {
   --avatar-stack-overlap: 2px;
 }
+
+/* 頭像堆疊挖空的選擇器(理由與結構契約住 avatar.tsx 同名常數的註解)。
+   cutout / own-cutout:前一項裡有頭像(不是 +N)、沒收起來 → 這一項的圓挖掉左邊那顆;own 再疊上自己的挖空。 */
+@utility avatar-stack-cutout {
+  :has(> [data-avatar-stack]:not([data-overflow-indicator])):not([hidden]) ~ * > [data-avatar-stack] > & {
+    mask-image: var(--avatar-stack-mask, var(--avatar-stack-cutout));
+  }
+}
+@utility avatar-stack-own-cutout {
+  :has(> [data-avatar-stack]:not([data-overflow-indicator])):not([hidden]) ~ * > [data-avatar-stack] > & {
+    mask-image: var(--avatar-stack-mask, var(--avatar-stack-cutout)), var(--avatar-own-cutout);
+    mask-composite: var(--avatar-stack-composite, intersect), var(--avatar-own-composite);
+  }
+}
+/* 前一項的移除 × 顯示時(滑過或鍵盤焦點在裡面),這一項也讓出它的縫;後半條:中間隔著收起來的那幾位。 */
+@utility avatar-stack-prev-dismiss {
+  :is(:has(> [data-collection-remove]):is(:hover, :has(:focus-visible)) + *, :has(> [data-collection-remove]):is(:hover, :has(:focus-visible)):has(+ [hidden]) ~ *) > [data-avatar-stack] > & {
+    --avatar-stack-mask: var(--avatar-stack-cutout, linear-gradient(#000 0 0)), var(--avatar-prev-dismiss-cutout);
+    --avatar-stack-composite: intersect, intersect;
+  }
+}

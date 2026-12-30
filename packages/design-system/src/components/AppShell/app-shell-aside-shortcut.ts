@@ -6,8 +6,10 @@ import * as React from 'react'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { isBehindModal } from './modal-background'
 
-export function useAsideShortcut(rootRef: React.RefObject<HTMLElement | null>, open: boolean, setOpen: (open: boolean) => void): void {
+/** `hasAside`:這一頁有沒有給右側面板。沒有就不接也不攔 —— 接了畫面沒有反應,開關卻記成開,換到有面板的頁時面板自己打開 */
+export function useAsideShortcut(rootRef: React.RefObject<HTMLElement | null>, hasAside: boolean, open: boolean, setOpen: (open: boolean) => void): void {
   React.useEffect(() => {
+    if (!hasAside) return
     const onKey = (e: KeyboardEvent) => {
       // 輸入法組字中、modal 開著時不接(與 Sidebar ⌘B 同兩條;判準 lib/ime-composition.ts、./modal-background.ts)
       if (isImeComposing(e)) return
@@ -20,5 +22,5 @@ export function useAsideShortcut(rootRef: React.RefObject<HTMLElement | null>, o
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, setOpen, rootRef])
+  }, [hasAside, open, setOpen, rootRef])
 }

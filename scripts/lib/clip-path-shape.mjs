@@ -15,7 +15,7 @@
  * 呼叫端:`scripts/tests/test-overlay-mask-geometry.mjs`(判定表 + 產生器的輸出)、`scripts/gates/browser/dialog-coexistence-invariant.mjs` AS8(頁面上每一個遮罩元素)—— 同一支函式。
  *
  * ── 解析:`maskClipGeometry(shape)` ──
- * 量洞的閘(並存對話框 AS 段、網址註冊表 S8 / S10)要知道「外框多大、洞在哪」。洞的形狀住在命中層的 path(`maskShape` 的 `hitPath`,
+ * 量洞的閘(並存對話框 AS 段、UrlRegistryDemo 的 S8 / S10)要知道「外框多大、洞在哪」。洞的形狀住在命中層的 path(`maskShape` 的 `hitPath`,
  * 2026-12-03 起 clip-path 的同一個一筆畫);接受裸的 path data 或 `path(evenodd, '…')`。認兩種寫法:
  *   一筆畫:`M0 0H{W}V{H}H0` + 每個洞 `V{sy}H{sx}{一圈}H0` + `Z`;
  *   多段(2026-12-03 前的格式,對照組會注入):第一段是外框,其餘每段一個洞。

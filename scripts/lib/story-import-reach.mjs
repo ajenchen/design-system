@@ -15,6 +15,14 @@ const TRY = ['', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.mdx', '.json', '/index.
 const CODE = /\.(tsx?|jsx?|mjs|mdx)$/
 const UNKNOWN_HINT = /import\.meta\.glob|\bimport\(/ // 先用字面篩一次,有才剖語法(註解裡提到不算)
 
+/** 匯入的字 → repo 相對路徑;第三方套件回 undefined,解析不到檔回 null(`has` = 這棵樹有沒有這個檔) */
+export function resolveDsImport(has, from, spec) {
+  const alias = ALIASES.find(([prefix]) => spec.startsWith(prefix))
+  if (!alias && !spec.startsWith('.')) return undefined
+  const bare = (alias ? alias[1] + spec.slice(alias[0].length) : posix.join(posix.dirname(from), spec)).replace(/\?.*$/, '')
+  return TRY.map((ext) => posix.normalize(bare + ext)).find((p) => has(p)) ?? null
+}
+
 /** 有沒有追不下去的載入:`import(不是字串)` 或 `import.meta.glob` */
 function hasUnknownLoad(path, text) {
   if (!UNKNOWN_HINT.test(text)) return false
@@ -49,11 +57,9 @@ export function createImportReach(tree, isTarget) {
     else {
       for (const { fileName } of ts.preProcessFile(text, true, true).importedFiles) {
         if (fileName.startsWith('@qijenchen/')) { fact.stop = `${path} 從套件名稱引用 ${fileName}`; break }
-        const alias = ALIASES.find(([prefix]) => fileName.startsWith(prefix))
-        if (!alias && !fileName.startsWith('.')) continue // 第三方套件
-        const bare = (alias ? alias[1] + fileName.slice(alias[0].length) : posix.join(posix.dirname(path), fileName)).replace(/\?.*$/, '')
-        const hit = TRY.map((ext) => posix.normalize(bare + ext)).find((p) => tree.has(p))
-        if (!hit) { fact.stop = `${path} 的 ${fileName} 解析不到檔`; break }
+        const hit = resolveDsImport(tree.has, path, fileName)
+        if (hit === undefined) continue // 第三方套件
+        if (hit === null) { fact.stop = `${path} 的 ${fileName} 解析不到檔`; break }
         fact.next.push(hit)
       }
     }

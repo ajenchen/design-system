@@ -135,9 +135,10 @@ const ROLES = ['bounded', 'unbounded', 'element']
  * pattern = AB(容器 / 包層給左右內距)/ C(每一列自帶)。目前登記的處所沒有 capped / pinned(2026-11-11 盤點)。
  */
 export const SIDES = {
-  'sidebar-mixed-folder': { last: 'bounded', box: 'fill', pattern: 'AB' },
-  'sidebar-mixed-file': { last: 'bounded', box: 'fill', pattern: 'AB' },
-  'sidebar-mixed-ios': { last: 'bounded', box: 'fill', pattern: 'AB' },
+  // 完整佈局範例點專案 / 收藏 / 查看更多後,主區只有一張有完整外框的表格 = bounded → 底 = loose(layoutSpace.spec.md 規則 4 第 2 列;不是第 1 列的 bottom,主區撐滿也一樣)
+  'sidebar-child-project': { last: 'bounded', box: 'fill', pattern: 'AB' },
+  'sidebar-favorite-project': { last: 'bounded', box: 'fill', pattern: 'AB' },
+  'sidebar-more-project': { last: 'bounded', box: 'fill', pattern: 'AB' },
   'sidebar-dashboard-table': { last: 'bounded', box: 'fill', pattern: 'AB' },
   'sidebar-project-table': { last: 'bounded', box: 'fill', pattern: 'AB' },
   'appshell-active-sprint': { last: 'bounded', box: 'fill', pattern: 'AB' },
@@ -311,7 +312,7 @@ function selftest() {
   const good = caseIds.flatMap((id) => DENSITIES.map((d) => row(id, d)))
   expect(judge(good).length === 0, `照規則的形狀應綠,實得 ${JSON.stringify(judge(good))}`)
   // 左:表格包層改 tight(md 12 / lg 16)必紅;右:內容貼右邊(0)必紅;左右沒量到 = 儀器失效
-  const leftTight = judge(['md', 'lg'].map((d) => row('sidebar-mixed-ios', d, { left: T[d].tight })))
+  const leftTight = judge(['md', 'lg'].map((d) => row('sidebar-child-project', d, { left: T[d].tight })))
   expect(leftTight.length === 2 && leftTight.every((s) => s.includes('左 =') && s.includes('規則 1 / 6')), `左改 tight 應兩密度都紅,實得 ${JSON.stringify(leftTight)}`)
   const rightFlush = judge([row('appshell-readout', 'md', { right: 0 })])
   expect(rightFlush.some((s) => s.includes('右 = 0px')), `右貼邊應紅,實得 ${JSON.stringify(rightFlush)}`)
@@ -321,7 +322,7 @@ function selftest() {
   expect(judge([row('popover-list-region', 'md', { rowLeft: 8, rowRight: 8 })]).some((s) => s.includes('規則 1 C')), '列沒貼齊容器應紅')
   expect(judge([row('fileitem-upload-manager', 'md', { pattern: 'AB' })]).some((s) => s.includes('pattern = AB')), 'pattern 與登記不符應紅')
   // 底:四種角色 / 容器各一格該紅
-  expect(judge([row('sidebar-mixed-ios', 'md', { bottom: 12 })]).some((s) => s.includes('bounded region → 容器底 = loose')), '表格 → 底用 tight 應紅(規則 4 第 2 列)')
+  expect(judge([row('sidebar-child-project', 'md', { bottom: 12 })]).some((s) => s.includes('bounded region → 容器底 = loose')), '表格 → 底用 tight 應紅(規則 4 第 2 列)')
   expect(judge([row('fileviewer-info-panel', 'lg', { bottom: 24 })]).some((s) => s.includes('撐滿 = bottom')), '撐滿的面板最後是欄位 → 底只有 loose 應紅(規則 4 第 1 列)')
   expect(judge([row('dialog-body', 'md', { bottom: 12 })]).some((s) => s.includes('撐滿 = bottom')), 'modal 最後是文字 → 底只有 tight 應紅(規則 4 第 1 列)')
   expect(judge([row('surface-body', 'md', { bottom: 48 })]).some((s) => s.includes('與頂部同值')), '貼內容的浮層收尾給 48 應紅(規則 4 第 4 列)')
@@ -352,7 +353,7 @@ function selftest() {
   const asA5 = judge([row(CENTERED[0], 'md', { centered: false, bottom: 0 })])
   expect(asA5.some((s) => s.includes('底 = 0px,應 48')), `拿掉 centered(A5 的判法)時修後的底 0 應紅「應 48」,實得 ${JSON.stringify(asA5)}`)
   // 登記不符:最後一個東西換了角色 / 容器種類換了 → 紅(即使距離照新角色算是對的)
-  expect(judge([row('sidebar-mixed-ios', 'md', { last: 'element', bottom: 48 })]).some((s) => s.includes('登記的是 bounded')), '最後一個東西角色與登記不符應紅')
+  expect(judge([row('sidebar-child-project', 'md', { last: 'element', bottom: 48 })]).some((s) => s.includes('登記的是 bounded')), '最後一個東西角色與登記不符應紅')
   expect(judge([row('surface-body', 'md', { box: 'fill', bottom: 48 })]).some((s) => s.includes('容器種類 = fill')), '容器種類與登記不符應紅')
   // 儀器失效:err / token 讀不到 / 密度沒套上
   expect(judge([{ id: 'x', density: 'md', err: '找不到標頭' }]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER)), '找不到標頭應判儀器失效')

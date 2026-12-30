@@ -25,7 +25,7 @@
     "entries": [
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-        "sha256": "eee61bee6a5ea077dd6fdc0dac6791ab98c1a5e204b46522adde3c9d0404a567",
+        "sha256": "8c718cabfb31668fc9abc4c831ab43a8687c6d45e4bed5971ad5cb0b431875fa",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/lib/_turn_boundary.sh",
@@ -396,6 +396,7 @@
         "scripts/tests/lib/test-visual-audit-interaction.mjs",
         "scripts/tests/test-2-scenario-architecture.mjs",
         "scripts/tests/test-action-divider-placement.mjs",
+        "scripts/tests/test-agent-decision-card-authoring-rules.mjs",
         "scripts/tests/test-agent-fab-drag-zones.mjs",
         "scripts/tests/test-app-shell-layout-model.mjs",
         "scripts/tests/test-authority-decision-evidence.mjs",
@@ -473,7 +474,7 @@
             "timeoutMs": 420000
           },
           {
-            "path": "scripts/gates/browser/overlay-placement-invariant.mjs",
+            "path": "scripts/tests/gates/browser/test-overlay-placement-invariant.mjs",
             "timeoutMs": 780000
           },
           {
@@ -493,13 +494,13 @@
           "scripts/gates/browser/form-gap-token-invariant.mjs",
           "scripts/gates/browser/menu-message-row-invariant.mjs",
           "scripts/gates/browser/overlay-height-cap-invariant.mjs",
-          "scripts/gates/browser/overlay-placement-invariant.mjs",
           "scripts/gates/browser/pagination-narrow-ladder-invariant.mjs",
           "scripts/gates/browser/sidebar-handle-scrollbar-hit-invariant.mjs",
           "scripts/gates/browser/switch-thumb-ring-invariant.mjs",
           "scripts/tests/gates/browser/test-a11y-corpus-invariant.mjs",
           "scripts/tests/gates/browser/test-global-body-font-invariant.mjs",
           "scripts/tests/gates/browser/test-header-tabs-slot-invariants.mjs",
+          "scripts/tests/gates/browser/test-overlay-placement-invariant.mjs",
           "scripts/tests/gates/browser/test-storybook-third-party-notices-invariant.mjs"
         ]
       },
@@ -709,7 +710,6 @@
         "totalTimeoutMs": 6660000,
         "members": [
           "scripts/gates/browser/dialog-height-invariant.mjs",
-          "scripts/gates/browser/radio-group-tab-stop-invariant.mjs",
           "scripts/gates/browser/select-all-footer-invariant.mjs",
           "scripts/gates/browser/sidebar-label-matches-header-invariant.mjs",
           "scripts/gates/browser/sidebar-main-follows-selection-invariant.mjs",
@@ -721,6 +721,7 @@
           "scripts/gates/browser/virtual-cursor-modality-invariant.mjs",
           "scripts/tests/gates/browser/test-button-variant-invariant.mjs",
           "scripts/tests/gates/browser/test-data-table-scroll-perception.mjs",
+          "scripts/tests/gates/browser/test-radio-group-tab-stop-invariant.mjs",
           "scripts/tests/tools/test-i18n-labels-override-invariant.mjs"
         ]
       },
@@ -783,16 +784,16 @@
             "timeoutMs": 900000
           },
           {
-            "path": "scripts/gates/browser/overflow-reveal-selected-invariant.mjs",
-            "timeoutMs": 420000
-          },
-          {
             "path": "scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs",
             "timeoutMs": 600000
           },
           {
             "path": "scripts/gates/browser/section-gap-invariant.mjs",
             "timeoutMs": 540000
+          },
+          {
+            "path": "scripts/tests/gates/browser/test-overflow-reveal-selected-invariant.mjs",
+            "timeoutMs": 420000
           }
         ],
         "totalTimeoutMs": 7620000,
@@ -807,14 +808,14 @@
           "scripts/gates/browser/dialog-width-invariant.mjs",
           "scripts/gates/browser/field-text-left-edge-invariant.mjs",
           "scripts/gates/browser/header-content-sides-invariant.mjs",
-          "scripts/gates/browser/overflow-reveal-selected-invariant.mjs",
           "scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs",
-          "scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs",
           "scripts/gates/browser/readonly-focus-pointer-invariant.mjs",
           "scripts/gates/browser/section-gap-invariant.mjs",
           "scripts/gates/browser/select-tab-leave-invariant.mjs",
           "scripts/gates/browser/textarea-fill-height-invariant.mjs",
-          "scripts/tests/gates/browser/test-agent-logo-continuity-invariant.mjs"
+          "scripts/tests/gates/browser/test-agent-logo-continuity-invariant.mjs",
+          "scripts/tests/gates/browser/test-overflow-reveal-selected-invariant.mjs",
+          "scripts/tests/gates/browser/test-people-picker-sole-person-parity-invariant.mjs"
         ]
       },
       {
@@ -825,7 +826,7 @@
         "memberTimeoutMs": 300000,
         "memberTimeoutOverrides": [
           {
-            "path": "scripts/gates/browser/overlay-shortcut-scope-invariant.mjs",
+            "path": "scripts/tests/gates/browser/test-overlay-shortcut-scope-invariant.mjs",
             "timeoutMs": 720000
           },
           {
@@ -835,7 +836,7 @@
         ],
         "totalTimeoutMs": 5040000,
         "members": [
-          "scripts/gates/browser/overlay-shortcut-scope-invariant.mjs",
+          "scripts/tests/gates/browser/test-overlay-shortcut-scope-invariant.mjs",
           "scripts/tests/tools/test-data-table-baseline-invariant.mjs"
         ]
       },
@@ -934,14 +935,24 @@
         ],
         "totalTimeoutMs": 2400000,
         "members": [
+          "scripts/gates/browser/command-highlight-gone-invariant.mjs",
+          "scripts/gates/browser/control-value-invariant.mjs",
           "scripts/gates/browser/drag-announcement-invariant.mjs",
+          "scripts/gates/browser/field-group-columns-invariant.mjs",
           "scripts/gates/browser/field-view-font-size-invariant.mjs",
+          "scripts/gates/browser/hidden-return-invariant.mjs",
+          "scripts/gates/browser/hidden-return-views-invariant.mjs",
           "scripts/gates/browser/i18n-en-us-labels-invariant.mjs",
+          "scripts/gates/browser/modifier-keys-invariant.mjs",
+          "scripts/gates/browser/no-change-no-notify-invariant.mjs",
           "scripts/gates/browser/overlay-cover-anchor-invariant.mjs",
           "scripts/gates/browser/overlay-density-lock-invariant.mjs",
+          "scripts/gates/browser/overlay-follow-anchor-invariant.mjs",
           "scripts/gates/browser/overlay-height-ssot-invariant.mjs",
           "scripts/gates/browser/overlay-placement-ssot-invariant.mjs",
+          "scripts/gates/browser/picker-open-invariant.mjs",
           "scripts/gates/browser/sortable-list-invariant.mjs",
+          "scripts/gates/browser/unit-test-dom-invariant.mjs",
           "scripts/gates/static/agent-panel-dismissable-layer-invariant.mjs",
           "scripts/gates/static/anatomy-chip-palette-invariant.mjs",
           "scripts/gates/static/calendar-render-contract-invariant.mjs",
@@ -1074,7 +1085,7 @@
         "memberTimeoutMs": 180000,
         "memberTimeoutOverrides": [
           {
-            "path": "scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs",
+            "path": "scripts/tests/gates/browser/test-inner-click-outside-dismiss-invariant.mjs",
             "timeoutMs": 600000
           },
           {
@@ -1084,7 +1095,7 @@
         ],
         "totalTimeoutMs": 2340000,
         "members": [
-          "scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs",
+          "scripts/tests/gates/browser/test-inner-click-outside-dismiss-invariant.mjs",
           "scripts/tests/gates/browser/test-overlay-nested-dismiss-invariant.mjs"
         ]
       },
@@ -1095,12 +1106,12 @@
         "memberTimeoutMs": 180000,
         "memberTimeoutOverrides": [
           {
-            "path": "scripts/gates/browser/data-table-click-outside-invariant.mjs",
-            "timeoutMs": 600000
-          },
-          {
             "path": "scripts/gates/browser/datepicker-range-active-underline-invariant.mjs",
             "timeoutMs": 1800000
+          },
+          {
+            "path": "scripts/tests/gates/browser/test-data-table-click-outside-invariant.mjs",
+            "timeoutMs": 600000
           },
           {
             "path": "scripts/tests/gates/browser/test-data-table-panel-reset-clear-invariant.mjs",
@@ -1113,8 +1124,8 @@
         ],
         "totalTimeoutMs": 3900000,
         "members": [
-          "scripts/gates/browser/data-table-click-outside-invariant.mjs",
           "scripts/gates/browser/datepicker-range-active-underline-invariant.mjs",
+          "scripts/tests/gates/browser/test-data-table-click-outside-invariant.mjs",
           "scripts/tests/gates/browser/test-data-table-panel-reset-clear-invariant.mjs",
           "scripts/tests/test-audit-consumer-a11y.mjs"
         ]

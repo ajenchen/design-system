@@ -284,7 +284,7 @@ const InspectorInner = () => {
               <PropGroupTitle>Typography</PropGroupTitle>
               <PropRow label="Font"><TkVal token="text-[10px]" value="10px" /></PropRow>
               <PropRow label="Weight"><TkVal token="font-medium" value="500" /></PropRow>
-              <PropRow label="Line-h"><TkVal token="leading-none" value="1" /></PropRow>
+              <PropRow label="Line-h">跟著外層</PropRow>
             </div>
           )}
 

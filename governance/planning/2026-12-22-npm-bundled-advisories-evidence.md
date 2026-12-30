@@ -138,11 +138,14 @@ CI 每個 job 都是全新 HOME —— 不存在「別的使用者的回應」�
 舊形狀由對照組判漂移。
 
 ## minimatch
-2026-11-05:見 NPM_BUNDLED_GLOB_ADVISORY_CLOSURE 上方說明。只認列 npm 內建那一份(根樹那份已真升到 11.0.10);
+2026-11-05:見 NPM_BUNDLED_GLOB_ADVISORY_CLOSURE 上方說明。只認列 npm 內建那一份(根樹那份已真升到 11.0.25);
 根樹再出現 minimatch 節點(overrides 被拿掉、某個相依改釘)= 專案自己的相依又受影響 → 必紅。
 2026-12-05:上游 2026-12-04T21:52Z 發 GHSA-3924-r96c-gp9w(low,>=11.0.6 <=11.0.9,修正 11.0.10,registry source 1251593,
 `__proto__` 選項污染 minimatch 共用快取)打到根樹的 11.0.9 → 這筆多出根樹節點、本分支擋下(這道閘當場抓到,不認列):
 根與範本 overrides 真升 11.0.10(glob 14.0.6 要 ^11.0.5)。內建 10.2.5 不在範圍,via 照舊兩則。
+2026-12-30:上游發 GHSA-p9q2-3w37-w9wr(moderate,>=11.0.0 <11.0.25,修正 11.0.25,registry source 1255162,
+合併規則列時重算鍵值,編譯時間超線性)打到根樹的 11.0.10 → `setup:dependencies` 停在 @eslint/config-array(經 minimatch),不認列:
+根與範本 overrides 真升 11.0.25,相依跟著要 brace-expansion ^5.1.6、@isaacs/nonrecursive-glob-match ^1.1.13。內建 10.2.5 不在範圍,via 照舊兩則。
 2026-12-02:上游 2026-12-01T18:06Z 發 GHSA-c859-jr93-m5j4(minimatch,moderate,>=7.4.0 <=11.0.7,修正 11.0.8):
 `minimatch.escape()` 的輸出比對到的比字面多或少(開頭 ! / #、跳脫的反斜線遇到大括號展開、windowsPathsNoEscape + magicalBraces)。
 根樹 minimatch 已是 11.0.9(package-lock.json `node_modules/minimatch`,≥ 修正版)→ 不認列;只剩 npm 11.19.0 內建的 10.2.5。

@@ -110,12 +110,14 @@ Checkbox、RadioGroup、Switch 都照這一段;各自的色彩表與開關軌道
 - **文字**:標籤、說明、前面的圖示都變 `text-fg-disabled`。
 - **控件**:方框與圓 = `bg-disabled` + 透明框 + `fg-disabled` 的勾 / 橫槓 / 點;開關改用整體降透明度,因為它的開與關主要靠顏色分辨,換成灰階會看不出來(`../../tokens/color/color.spec.md`「兩種 disabled 策略:何時用哪個」)。
 - **行為**:不可點、不可聚焦、滑過不變色。
+- **照控件的狀態**:控件停用了,同一列的文字與圖示就跟著變、游標是禁止符號,不用在列上再寫一次 `disabled`(整組停用只傳到控件)。說明裡再放一列勾選框或單選時,內外兩列各看自己的控件,一列停用或唯讀不影響另一列。
 - **整組停用**:`<RadioGroup disabled>` 一個參數;CheckboxGroup 沒有這個參數,用 `<Field disabled>` 或逐個傳。`<Field disabled>` 與自己傳 `disabled` 同效,不用兩處都傳。
 
 ### 唯讀
 
 - **在 Field 裡、沒有自己的標籤**(單一 Checkbox、Switch,以及整個 RadioGroup):改畫唯讀灰框 + 值,跟 Input 唯讀同一種樣子。值 = 勾 / 叉 / 橫槓;單選 = 選中那一項的名稱(選項包在產品自己的元件裡也一樣)。可以 Tab 到。唯讀時它是一筆資料,所以不畫成一顆鎖住的控件(正本與出處 → `../Field/field-controls.spec.md`「Mode — 表單三態」)。
-- **單獨用、或帶自己的標籤**(含 CheckboxGroup 的選項):顏色照平常,只鎖互動 —— 點控件、點文字都不變,不在 Tab 順序。滑過也不變色:指標停在文字上時,`<label for>` 會讓控件一起進入 `:hover`,所以每個狀態另外釘回自己的靜止值。游標在控件與文字上都是一般箭頭,不是手形。
+- **單獨用、或帶自己的標籤**(含 CheckboxGroup 的選項):顏色照平常,只鎖互動 —— 點控件、點文字都不變,不在 Tab 順序(單選群組例外,見下)。滑過也不變色:指標停在文字上時,`<label for>` 會讓控件一起進入 `:hover`,所以每個狀態另外釘回自己的靜止值。游標在控件與文字上都是一般箭頭,不是手形。
+- **單選群組例外,單獨用的唯讀也走得到**:Tab 停在選中的那一個、方向鍵走得過去,選取不變(閘 `scripts/gates/browser/radio-group-tab-stop-invariant.mjs` 的方向鍵那一段)。理由:唯讀的內容使用者要讀得到,WAI-ARIA 1.2 `aria-readonly`(適用角色有 `radiogroup`)寫「Readonly elements are relevant to the user, and application authors SHOULD NOT restrict navigation to the element or its focusable descendants.」(<https://www.w3.org/TR/wai-aria-1.2/#aria-readonly>)【AI 推導】。
 - 只傳 `checked` 不傳 `onCheckedChange` 不是唯讀:值鎖住了,仍可聚焦、可點。唯讀一律傳 `readOnly`。
 
 ### 錯誤與載入

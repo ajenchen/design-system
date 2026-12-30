@@ -157,7 +157,7 @@ SegmentedControl 必須能塞進 `Field` 容器（就像 `Input` / `Button` / `S
 
 | 容器 | `width` | 例 | 原因 |
 |---|---|---|---|
-| **小容器 / 狹窄上下文** | `'fill'` | Mobile viewport、窄 Sidebar 面板、Dialog / Sheet 內、Field 表單 row(搭配 Field 容器寬度) | 它通常是該區塊的主要寬度元件,留白反而浪費 |
+| **小容器 / 狹窄上下文** | `'fill'` | 窄 Sidebar 面板、Dialog / Sheet 內、Field 表單 row(搭配 Field 容器寬度) | 它通常是該區塊的主要寬度元件,留白反而浪費 |
 | **寬容器 / toolbar / 跟其他 control 並排** | `'hug'`(預設) | Desktop 一般頁面 toolbar、Filter bar、Chart 上方 density 切換 | 撐滿會搶走同行其他元素的空間 |
 
 ### 常見誤解
@@ -201,15 +201,16 @@ Button 的 `iconOnly` 是 **per-instance** prop，SegmentedControl 的 `iconOnly
 
 Items 之間 `-ml-px`（除了第一個）讓相鄰 border 重疊、視覺上只有一條線。第一個 item `rounded-l-md`，最後一個 `rounded-r-md`，中間 `rounded-none`。
 
-**共用的那條線只畫一次**,由疊在上面的那一項畫(選中 > 滑過 > 右邊那一項),兩個主題都跟畫線那一項的外框同色,外框顏色跟單獨的欄位相同。
+**共用的那條線**跟畫它的那一項的外框同色,深淺色都是。由疊在上面的那一項畫(選中 > 滑過 > 右邊那一項)。深色的框與底半透明,怎麼做到、為什麼不用遮罩 → `../../tokens/color/color.spec.md`「相連兩格共用的那條線」。
 
-- 鍵盤聚焦只多一圈外描邊、框色不變:深色不換人畫,焦點停在選中項旁邊時選中項的框照樣完整;淺色那條線由聚焦的那一項蓋住、選中項少那一邊。
-- 深色要特別處理:框與底都是半透明,兩項各畫一條疊起來會比外框亮,所以把被蓋住那一項的那 1px 整欄裁掉(`--seam-yield`,`../../tokens/color/semantic.css`;原則同 `../SplitButton/split-button.spec.md`「四型的組成」)。不改用 `--border-opaque`、也不把底整圈收到框內(`bg-clip-padding`):兩種都會讓整組比旁邊單獨的欄位暗一截。
+- 鍵盤聚焦只多一圈外描邊、框色不變。焦點停在選中項旁邊時,深色由選中項畫、它的框照樣完整;淺色那條線由聚焦的那一項蓋住、選中項少那一邊。
+- 不支援換行:圓角只在整組頭尾、第二行會往左錯開 1px,深色每行最右那一項還會少右框【AI 推導】。
 
 ### disabled
 
 - **整個 SegmentedControl disabled**：所有 item 變灰，不可互動，整組不進 Tab 序（個別的原因也不生效）
 - **個別 item disabled、沒給原因**：該 item 灰化、方向鍵跳過，其他仍可選
+- **正停在上面的那一個被停用**：有沒有給原因，焦點都留著，方向鍵從它往兩邊走（`ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」）
 - Disabled item 不得是當前 value——consumer 必須確保 value 永遠落在可選 item 上
 - **停用、但說明原因(`disabledReason`,0.1.0-beta.158,BL-096)**:「看得到但還不能用」的選項(例:方案沒有的報表期間)傳 `disabled` + `disabledReason="…"`。有原因的停用項:**方向鍵停得到、Enter / 空白 / 點擊不切換、值不變**;**滑過與聚焦出 Tooltip 說原因**。通則與外部依據住 `ds-canonical/references/keyboard-model-canonical.md`「一串裡停用、但說明原因的項目:停得到」,這裡只寫分段自己的:
   - **Tooltip**:在上方(分段是橫排,上下不蓋到相鄰的選項;選單直排所以改側邊【AI 推導】),時機沿用 DS Tooltip(滑過 0.5 秒、鍵盤停到立刻出、`Esc` 收提示)。**只有圖示時**同一顆 Tooltip 先寫名稱、下一行寫原因,兩件都不能少。
@@ -275,6 +276,7 @@ SegmentedControl 只有「選中 / 未選」兩種 **state**、沒有強調層�
 - Tab — 進入 group(focus 落在選中項;無選中時落在上次 focus 過的 item——Radix roving focus 記住停留點,初次進入才是第一項)
 - ←/→ — 在 item 間移動 roving focus,到頭繞回(只移焦點,不切換選取)。對應 WAI-ARIA APG toolbar pattern 的水平導覽鍵(radio group pattern 的方向鍵會連同選取,本元件不採)([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/toolbar/toolbar-pattern.html#L33-L34))
 - ↑/↓ — 同 ←/→(Radix `toggle-group` 沿用雙軸 roving,APG toolbar pattern 允許上下鍵重複左右鍵的作用)
+- 只有橫的:收到 `orientation` 當沒收到,排法與上面兩組鍵都不變【AI 推導 2026-12-28】
 - Enter / Space — 選取目前 focus 的 item(停在有原因的停用項上時不選、值不變;見「狀態 › disabled」)
 - **放在工具列裡**(`role="toolbar"` 的 `Toolbar`、行事曆工具列;2026-12-19 BL-633):上面四條換成工具列的 —— 每一項是工具列的控件,整條工具列只有一個 Tab 停點;`←` `→` / `Home` / `End` 照工具列走(最後一項按 `→` 到組外下一顆)、`↑` `↓` 在本組裡移、到頭繞回(只移焦點)、`Enter` / `Space` 照舊選取。依據(APG 工具列範例裡的 radio group)與跨元件規則 → `../../../ds-canonical/references/keyboard-model-canonical.md`「工具列:整條一站 + ← →」。實作:工具列宿主用 `ToolbarRadiosContext` 給此刻的 role,是 `toolbar` 時本元件交出停點(根不帶 tabindex、每一項先 `tabIndex=-1`)、根標 `data-toolbar-radios`;不開關 Radix 的 `rovingFocus`,那會讓整組重掛、焦點掉到頁面【AI 推導】
 

@@ -2,10 +2,9 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
-  Folder, FileText, Plus, MoreVertical,
-  User, LogOut, Settings, StarOff,
+  Folder, Plus, MoreVertical,
+  StarOff,
   Mail, Calendar, RefreshCw,
-  type LucideIcon,
 } from 'lucide-react'
 import {
   SidebarProvider,
@@ -30,16 +29,14 @@ import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-vie
 import { ItemAvatar, ItemLabel, ItemInlineAction, ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
-import { Avatar } from '@/design-system/components/Avatar/avatar'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuGroup,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
+import { AccountMenuItems, WorkspaceBrand } from '@/design-system/components/AppShell/_demo-helpers'
 import { DataTable, type DataTableProps } from '@/design-system/components/DataTable/data-table'
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import { demoPersonData, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
@@ -59,29 +56,11 @@ type Story = StoryObj
 // ── 共用元件 ─────────────────────────────────────────────────────────────
 
 /**
- * Workspace 品牌 header——Avatar 方塊 + workspace 名稱。
- * 不加 padding——SidebarHeader 已用 loose token 提供水平 padding。
- *
- * Chrome typography:`text-body-lg font-medium`(16px)——跟 page title 同級。
- */
-// @canonical-pattern: chrome-header-brand
-// Consumer 抄此 pattern 用於 SidebarHeader 內 brand。raw <Avatar size={24}>(chrome header 非 row context)。
-// Per header-canonical.spec.md「跨家族共同視覺契約」與 sidebar.spec.md「Chrome 內容的約束」。
-const WorkspaceBrand = () => (
-  // @layout-space-magic-ok: WorkspaceBrand:Avatar ↔ 工作區名稱 8px —— 規格沒寫 8 這個值(layoutSpace.spec.md「刻意固定值 OK」表只把這類列為 micro / 控件內部間距,sidebar.spec.md「Chrome 內的 text element」只定字級),不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-  <div className="flex items-center gap-2 min-w-0 group-data-[collapsible=icon]:justify-center">
-    <Avatar size={24} shape="square" color="blue" solid alt="Acme Inc" />
-    <span className="text-body-lg font-medium truncate group-data-[collapsible=icon]:hidden">Acme Inc</span>
-  </div>
-)
-
-/**
  * User footer——帳號入口(當前使用者)。整行 = 帳號選單(DropdownMenu)觸發點,
- * 點開「個人資料 / 設定 / 登出」。Rule owner = `app-shell.spec.md`
+ * 點開帳號選單。Rule owner = `app-shell.spec.md`
  * 「帳號入口(Account entry)放置 SSOT」:primary-sidebar mode 帳號家 = SidebarFooter,
  * 入口開帳號選單、不是 ProfileCard——ProfileCard 是看「別人」的人員卡
- * (預設動作 Chat / 通話,用在自己身上不對);職稱 / 員工編號等身份資訊歸
- * 帳號選單頂部 DropdownMenuLabel 第二行(text-caption)。
+ * (預設動作 Chat / 通話,用在自己身上不對)。選單放什麼由產品決定。
  *
  * Avatar 尺寸遵守 item-layout.spec 的預設:
  * 無 description → inline 模式 24px @ md(20/24/24 for sm/md/lg)
@@ -90,13 +69,13 @@ const WorkspaceBrand = () => (
  */
 // a11y(2026-07-30 帳號選單 rewrite;取代 2026-04-25 <div role='group'> + Avatar hoverCard 結構):
 // SidebarMenuButton asChild → DropdownMenuTrigger asChild → 單一 <button type="button">
-// Trigger 的 DOM id 必須留在按鈕，不能交給 SidebarMenuButton 當成切換頁面的 id。
+// Trigger 的 DOM id 留在按鈕；包反了(Trigger 在外)也不會被當成頁面(sidebar.spec.md「Single selection」)。
 // = 整行唯一 interactive element,無 nested-interactive;aria-expanded / keyboard 由 Radix DropdownMenu 提供。
 // @canonical-pattern: sidebar-menu-button-with-avatar
 // Consumer 抄此 pattern 用於 SidebarMenuButton 含 Avatar prefix 時必走 asChild + <button type="button"> wrap
 // + data-sidebar="menu-label" min-w-0 flex-1 truncate。不走會被 SidebarMenuButton 隱式 wrap 進
 // ItemLabel 致 Avatar+text 垂直 stack(2026-05-27 user 抓的 bug)。
-// 選單 baseline = dropdown-menu.stories.tsx Groups(DropdownMenuLabel + DropdownMenuGroup 分組)。
+// 選單內容與 AppShell 展示同一份(_demo-helpers.tsx AccountMenuItems)。
 // 打開的樣子看本檔最後兩則 test-only 快照(M15;BL-317)。
 const UserFooter = ({ menuOpen = false }: { menuOpen?: boolean }) => (
   <SidebarMenu>
@@ -111,17 +90,7 @@ const UserFooter = ({ menuOpen = false }: { menuOpen?: boolean }) => (
           </DropdownMenuTrigger>
         </SidebarMenuButton>
         <DropdownMenuContent align="start" minWidth={280}>
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>
-              <span className="block truncate">Alan Chen</span>
-              <span className="block truncate text-caption font-normal text-fg-secondary">Design｜D-0042｜EMP-1001</span>
-            </DropdownMenuLabel>
-            <DropdownMenuItem startIcon={User}>個人資料</DropdownMenuItem>
-            <DropdownMenuItem startIcon={Settings}>設定</DropdownMenuItem>
-          </DropdownMenuGroup>
-          <DropdownMenuGroup>
-            <DropdownMenuItem startIcon={LogOut}>登出</DropdownMenuItem>
-          </DropdownMenuGroup>
+          <AccountMenuItems />
         </DropdownMenuContent>
       </DropdownMenu>
     </SidebarMenuItem>
@@ -134,7 +103,7 @@ const UserFooter = ({ menuOpen = false }: { menuOpen?: boolean }) => (
  * 自畫 bg-surface;Element canonical:ChromeHeader 內部用 `<header>`)。
  * Trigger 是唯一的 sidebar 切換入口。
  * 主區放真實頁面內容(D6 甲,user 10-21「D6 照你建議」:不做手刻指標卡、不亂造元件),而且**跟著選到的項目走**
- * (2026-11-06 #56 甲):資料夾 → 裡面的檔案清單;檔案 → 這個檔案的版本紀錄(2026-11-10 PR #172 留言起;原本是屬性清單);專案 → 這個專案的議題;Due soon 等主導覽 →
+ * (2026-11-06 #56 甲):專案 → 這個專案的議題;「即將到期」等主導覽 →
  * 同範本 DashboardPage 的做法(DS 元件組成的真實內容:「今日待處理」DataTable;apps/template/src/App.tsx)。
  * 每一頁主區都只有一張表格、標頭標題已說明這頁是什麼,所以不在主區重複放區段標題與說明(app-shell.spec.md「Main 內塞什麼」,user 2026-11-11)。
  * 標頭的字 = 側欄選中項的字(sidebar.spec.md「選中項的字 = 那一頁標頭的字」):`title` 一律從側欄那份資料讀(MAIN_NAV 的 `navLabel`、樹 / 收藏 / 專案的 label),
@@ -182,7 +151,7 @@ const PENDING_ISSUES: IssueRow[] = [
   { key: 'ENG-1037', title: '對帳報表匯出 CSV 金額少了千分位', assignee: TEAM.張詠晴, due: '2026/11/11' },
   { key: 'ENG-1029', title: '支付失敗通知信的重試連結過期', assignee: TEAM.王俊傑, due: '2026/11/12' },
 ]
-// 專案 → 這個專案的議題(「新增專案與未讀數」新建的專案還沒有議題 → DataTable 自己的空狀態)
+// 專案 → 這個專案的議題(剛建立的專案還沒有議題 → DataTable 自己的空狀態)
 const PROJECT_ISSUES: Record<string, IssueRow[]> = {
   結帳流程改版: [
     { key: 'ENG-1042', title: '結帳頁 Apple Pay 按鈕在 Safari 17 不出現', assignee: TEAM.林雅婷, due: '2026/11/10' },
@@ -205,61 +174,15 @@ const PROJECT_ISSUES: Record<string, IssueRow[]> = {
     { key: 'ENG-1029', title: '支付失敗通知信的重試連結過期', assignee: TEAM.王俊傑, due: '2026/11/12' },
     { key: 'ENG-1026', title: '簡訊通知在夜間時段不應發送', assignee: TEAM.王俊傑, due: '2026/11/20' },
   ],
-}
-
-type FileRow = { name: string; updatedAt: string; updatedBy: PersonData }
-const FILE_COLUMNS: DataTableProps<FileRow>['columns'] = [
-  { accessorKey: 'name', header: '名稱', meta: { type: 'string', width: 280 } },
-  { accessorKey: 'updatedAt', header: '最後修改', meta: { type: 'date', width: 160 } },
-  { accessorKey: 'updatedBy', header: '修改者', meta: { type: 'person', width: 180 } },
-]
-// 資料夾 → 裡面的檔案(「混合內容」專案樹的資料夾;有子節點的資料夾就是樹上那幾個子節點)
-const FOLDER_FILES: Record<string, FileRow[]> = {
-  web: [
-    { name: 'frontend', updatedAt: '2026/11/09', updatedBy: TEAM.林雅婷 },
-    { name: 'backend', updatedAt: '2026/11/08', updatedBy: TEAM.陳柏翰 },
-    { name: 'README.md', updatedAt: '2026/10/30', updatedBy: TEAM.張詠晴 },
+  會員等級重算: [
+    { key: 'ENG-1022', title: '退貨後的消費金額沒有扣回', assignee: TEAM.陳柏翰, due: '2026/11/24' },
+    { key: 'ENG-1019', title: '年度重算跑超過維護時段', assignee: TEAM.王俊傑, due: '2026/11/26' },
   ],
-  frontend: [
-    { name: 'src', updatedAt: '2026/11/09', updatedBy: TEAM.林雅婷 },
-    { name: 'public', updatedAt: '2026/10/21', updatedBy: TEAM.林雅婷 },
-    { name: 'package.json', updatedAt: '2026/11/06', updatedBy: TEAM.陳柏翰 },
-    { name: 'vite.config.ts', updatedAt: '2026/10/15', updatedBy: TEAM.林雅婷 },
+  運費試算: [
+    { key: 'ENG-1016', title: '超取材積超過上限仍可選擇', assignee: TEAM.林雅婷, due: '2026/11/25' },
   ],
-  backend: [
-    { name: 'api', updatedAt: '2026/11/08', updatedBy: TEAM.陳柏翰 },
-    { name: 'migrations', updatedAt: '2026/11/03', updatedBy: TEAM.王俊傑 },
-    { name: 'Dockerfile', updatedAt: '2026/10/27', updatedBy: TEAM.王俊傑 },
-  ],
-  mobile: [
-    { name: 'iOS', updatedAt: '2026/11/07', updatedBy: TEAM.張詠晴 },
-    { name: 'Android', updatedAt: '2026/11/05', updatedBy: TEAM.王俊傑 },
-  ],
-  ios: [
-    { name: 'Podfile', updatedAt: '2026/11/07', updatedBy: TEAM.張詠晴 },
-    { name: 'Podfile.lock', updatedAt: '2026/11/07', updatedBy: TEAM.張詠晴 },
-    { name: 'Info.plist', updatedAt: '2026/10/22', updatedBy: TEAM.王俊傑 },
-  ],
-  android: [
-    { name: 'build.gradle', updatedAt: '2026/11/05', updatedBy: TEAM.王俊傑 },
-    { name: 'gradle.properties', updatedAt: '2026/11/04', updatedBy: TEAM.王俊傑 },
-    { name: 'proguard-rules.pro', updatedAt: '2026/10/24', updatedBy: TEAM.王俊傑 },
-  ],
-  docs: [
-    { name: '上線檢查清單.md', updatedAt: '2026/11/04', updatedBy: TEAM.張詠晴 },
-    { name: '付款流程說明.md', updatedAt: '2026/10/28', updatedBy: TEAM.林雅婷 },
-  ],
-  design: [
-    { name: '色彩 token.fig', updatedAt: '2026/11/02', updatedBy: TEAM.林雅婷 },
-    { name: '元件清單.fig', updatedAt: '2026/10/25', updatedBy: TEAM.林雅婷 },
-  ],
-  infra: [
-    { name: 'terraform', updatedAt: '2026/11/01', updatedBy: TEAM.王俊傑 },
-    { name: 'k8s', updatedAt: '2026/10/29', updatedBy: TEAM.王俊傑 },
-  ],
-  analytics: [
-    { name: '每週營收.sql', updatedAt: '2026/11/03', updatedBy: TEAM.張詠晴 },
-    { name: '轉換漏斗.sql', updatedAt: '2026/10/31', updatedBy: TEAM.張詠晴 },
+  營收週報: [
+    { key: 'ENG-1012', title: '週報的退款金額重複計算', assignee: TEAM.張詠晴, due: '2026/11/27' },
   ],
 }
 
@@ -279,7 +202,7 @@ function MainTable<T extends object>({ label, columns, data }: { label: string; 
 }
 
 /**
- * Due soon 等主導覽:同範本 DashboardPage 的做法 —— 一張 DataTable,不做 DS 規定的 dashboard 版型。
+ * 「即將到期」等主導覽:同範本 DashboardPage 的做法 —— 一張 DataTable,不做 DS 規定的 dashboard 版型。
  * 2026-11-15 前這一頁的標頭是「Dashboard」:區段標題拿掉後(2026-11-11),標頭說不出下面是「今天到期或快到期的議題」→
  * 側欄項目與標頭一起改成「Due soon」(同一份字,MAIN_NAV)【AI 推導 2026-11-15:要改字、改成哪個字都是 AI 的讀法與選字;
  * user 2026-11-11 回第三批頁的原話是問句「第二題要確保sidebar menu item 的文案跟標頭是一樣的吧？」】。
@@ -291,52 +214,93 @@ const ProjectIssuesView = ({ project }: { project: string }) => (
   <MainTable label="進行中的議題" columns={ISSUE_COLUMNS} data={PROJECT_ISSUES[project] ?? []} />
 )
 
-/**
- * 選到檔案 → 這個檔案的版本紀錄(DataTable:版本 / 說明 / 修改者 / 時間)。
- * 2026-11-10 前是 `max-w-2xl` 包一份 DescriptionList(位置 / 最後修改 / 修改者);那個寬度沿用自改版前「Sprint 42」摘要,
- * description-list.spec.md、layoutSpace.spec.md 都沒有依據。user 2026-11-10 PR #172 留言(逐字):
- * 「為何 description list 沒有撐滿容器寬度？設計原則是？而且我不想要提供主內容是 description list的範例，太浪費空間了」;
- * 同日補充(逐字):「我的意思是不想要看到description list類型的主內容，我建議改成table之類的」。
- * 版面同資料夾 → 檔案清單(layoutSpace「Page 情境」:表格直接接在標頭下,撐滿主區、只扣頁面左右 loose)。日期寫死(story-determinism-invariant)。
- */
-type FileVersionRow = { version: string; note: string; author: PersonData; at: string }
-const FILE_VERSION_COLUMNS: DataTableProps<FileVersionRow>['columns'] = [
-  { accessorKey: 'version', header: '版本', meta: { type: 'string', width: 120 } },
-  { accessorKey: 'note', header: '說明', meta: { type: 'string', width: 360 } },
-  { accessorKey: 'author', header: '修改者', meta: { type: 'person', width: 180 } },
-  { accessorKey: 'at', header: '時間', meta: { type: 'date', width: 160 } },
-]
-// 最新一筆 = 資料夾清單上 README.md 的「最後修改 2026/10/30、張詠晴」(FOLDER_FILES.web)
-const FILE_VERSIONS: Record<string, FileVersionRow[]> = {
-  readme: [
-    { version: '第 12 版', note: '補上發版流程與上線檢查清單的位置', author: TEAM.張詠晴, at: '2026/10/30' },
-    { version: '第 11 版', note: '本機開發改用 pnpm 9', author: TEAM.陳柏翰, at: '2026/10/18' },
-    { version: '第 10 版', note: '加入測試環境金流金鑰的申請方式', author: TEAM.林雅婷, at: '2026/09/26' },
-    { version: '第 9 版', note: '說明結帳流程改版的議題放在哪個專案', author: TEAM.林雅婷, at: '2026/09/12' },
-    { version: '第 8 版', note: 'Node.js 版本需求改成 20', author: TEAM.陳柏翰, at: '2026/08/29' },
-    { version: '第 7 版', note: '新增前端與 API 的資料夾說明', author: TEAM.王俊傑, at: '2026/08/14' },
-  ],
-}
-
-/**
- * 專案樹:資料夾 → 檔案清單、檔案 → 這個檔案的版本紀錄(兩者都是 layoutSpace「Page 情境」:表格直接接在標頭下,同 MainTable)。
- * 頂部依 layoutSpace.spec.md 規則 2「標頭 → bounded region = loose」:標頭下第一個東西是有框的 DataTable(bounded region),
- * 所以 pt = loose(md 16 / lg 24),四邊同為 loose。
- * 閘 `scripts/gates/browser/header-first-gap-invariant.mjs`(2026-11-10 前兩處誤寫 tight —— 抄當時的 TableSection(第一個是區段標題 = element = tight)沒依第一個東西的角色重推規則 2)。
- */
-function ProjectTreeView({ node }: { node: ProjectNode }) {
-  if (node.icon === Folder) return <MainTable label={`${node.label} 裡的檔案`} columns={FILE_COLUMNS} data={FOLDER_FILES[node.id] ?? []} />
-  // 樹上唯一的檔案是 README.md(iOS / Android 是 Mobile App 底下的平台資料夾,見 PROJECTS_TREE)
-  return <MainTable label={`${node.label} 的版本紀錄`} columns={FILE_VERSION_COLUMNS} data={FILE_VERSIONS[node.id] ?? []} />
-}
-
 // ── 1. 完整佈局(icon 收合模式,預設推薦)────────────────────────────────
+
+// 專案由使用者建立、底下可以再放子專案 → TreeView(sidebar.spec.md「判斷規則」;user 2026-12-23,BL-876)。
+type ProjectNode = { id: string; label: string; children?: ProjectNode[] }
+const PROJECTS_SEED: ProjectNode[] = [
+  { id: 'checkout', label: '結帳流程改版', children: [{ id: 'payment-page', label: '付款頁' }, { id: 'refund', label: '退款流程' }] },
+  { id: 'reconcile', label: '對帳批次' },
+  { id: 'notify', label: '支付失敗通知' },
+]
+const PROJECTS_TREE: ProjectNode[] = [
+  ...PROJECTS_SEED,
+  { id: 'membership', label: '會員等級重算' },
+  { id: 'shipping', label: '運費試算' },
+  { id: 'sales-report', label: '營收週報' },
+]
+const findProject = (projects: ProjectNode[], id: string) => projects.flatMap((p) => [p, ...(p.children ?? [])]).find((n) => n.id === id)
+// 收藏:沿用上面同一批專案名(稽核 M095:原本 alpha / beta / gamma 是佔位符)
+const FAVORITES_SEED = [
+  { id: 'fav-checkout', label: '結帳流程改版' },
+  { id: 'fav-reconcile', label: '對帳批次' },
+  { id: 'fav-notify', label: '支付失敗通知' },
+]
+
+/** 收藏列的兩顆動作鈕(寫法同 TreeView 展示的 DocRowActions:⋯ = 真的 DropdownMenu、＋ = 宣告式行內動作):
+ *  「更多動作 → 取消收藏」把這一列拿掉;「新增」在這個專案新增一筆議題(Toast 回報,同 UD-B26「送出跳 Toast」)。 */
+function FavoriteRowActions({ project, onUnfavorite, menuOpen = false }: { project: string; onUnfavorite: () => void; menuOpen?: boolean }) {
+  return (
+    <>
+    <DropdownMenu defaultOpen={menuOpen}>
+      {/* TooltipTrigger 放最內側:放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open
+          (lib/toggle-under-tooltip.tsx 檔頭;scripts/gates/browser/context-menu-invariant.mjs Z2) */}
+      <Tooltip>
+        <DropdownMenuTrigger asChild>
+          <TooltipTrigger asChild>
+            <ItemInlineActionButton icon={MoreVertical} aria-label="更多動作" />
+          </TooltipTrigger>
+        </DropdownMenuTrigger>
+        <TooltipContent>更多動作</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem startIcon={StarOff} onClick={onUnfavorite}>取消收藏</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+    <ItemInlineAction action={{ icon: Plus, label: '新增', onClick: () => toast({ variant: 'success', title: `已在「${project}」新增一筆議題` }) }} />
+    </>
+  )
+}
 
 export const IconCollapse: Story = {
   name: '完整佈局',
-  parameters: { docs: { description: { story: '先選一個頁面，再按左上角的開關或 Cmd/Ctrl+B。收合後，底色仍會標出目前頁面。滑過圖示可查看名稱。' } } },
-  render: () => {
+  parameters: { docs: { description: { story: '先選專案裡的「付款頁」，再切到「收件匣」。底色只標示目前頁面。按「專案」旁的加號，清單最上面會多一個專案。滑過收藏的專案，可從「更多動作」取消收藏。按左上角的開關或 Cmd/Ctrl+B 收合後，主導覽和收藏只留圖示，專案和未讀數會隱藏。' } } },
+  // openMenu 只有檔尾兩則 test-only 快照會給;這一則不給 = 選單都關著
+  render: ({ openMenu }: { openMenu?: string }) => {
+    // 單一 active state 跨整個 sidebar——SidebarProvider 內建 single-selection,
+    // 每個 SidebarMenuButton 只要傳 `id`,點擊自動 setActiveId、isActive 自動算。
+    // TreeView 的 selectedIds 需要手動同步(TreeView 有自己的 selection state)。
     const [activeId, setActiveId] = React.useState<string>(MAIN_NAV[0].id)
+    // Show-more 展示:預設只顯示前 3 個專案,點「查看更多」展開全部。剛建立的放最上面、不算進那 3 個,按完就看得到
+    const [showAllProjects, setShowAllProjects] = React.useState(false)
+    const [createdProjects, setCreatedProjects] = React.useState<ProjectNode[]>([])
+    const visibleProjects = [...createdProjects, ...(showAllProjects ? PROJECTS_TREE : PROJECTS_SEED)]
+    const remainingCount = PROJECTS_TREE.length - PROJECTS_SEED.length
+    const currentProject = findProject([...createdProjects, ...PROJECTS_TREE], activeId)
+    // 群組收著時按「建立專案」也要看得到結果 → 一併展開
+    const [projectsOpen, setProjectsOpen] = React.useState(true)
+    const createProject = () => {
+      const n = createdProjects.length + 1
+      setCreatedProjects([{ id: `new-project-${n}`, label: n === 1 ? '未命名專案' : `未命名專案 ${n}` }, ...createdProjects])
+      setProjectsOpen(true)
+    }
+    const [favorites, setFavorites] = React.useState(FAVORITES_SEED)
+    const [showArchived, setShowArchived] = React.useState(true)
+    const currentPage = currentProject ?? favorites.find((x) => x.id === activeId)
+    const favoritesRef = React.useRef<HTMLUListElement>(null)
+    const inboxRef = React.useRef<HTMLButtonElement>(null)
+    // 拿掉一列:焦點給下一列 → 上一列 → 收件匣;拿掉的正是目前頁面時,頁面也照同一個順序換過去
+    const unfavorite = (id: string) => {
+      const index = favorites.findIndex((x) => x.id === id)
+      const list = favoritesRef.current
+      focusAfterCollectionRemoval(list, {
+        removed: list?.querySelector(`[data-favorite-row="${id}"]`)?.closest('li'),
+        selector: '[data-favorite-row]',
+        fallback: inboxRef.current,
+      })
+      if (id === activeId) setActiveId((favorites[index + 1] ?? favorites[index - 1])?.id ?? 'inbox')
+      setFavorites(favorites.filter((x) => x.id !== id))
+    }
 
     return (
       <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
@@ -345,32 +309,130 @@ export const IconCollapse: Story = {
             <WorkspaceBrand />
           </SidebarHeader>
           <SidebarContent>
+            {/* 主導覽——`id` prop 讓每個 button 自動接 SidebarProvider 的 single-selection,
+                不需要 consumer 手動 isActive + onClick */}
             <SidebarGroup>
               <SidebarGroupContent>
                 <SidebarMenu>
+                  {/* 側欄只有「要你處理的未讀」標數量,其他列不放(sidebar.spec.md「側欄的數量徽章」)。徽章是列鈕的同層兄弟、不在按鈕裡,
+                      所以數字併進列鈕的讀屏名、徽章本身 aria-hidden(badge.spec.md「aria-label 模式」) */}
                   {MAIN_NAV.map((item) => (
                     <SidebarMenuItem key={item.id}>
                       <SidebarMenuButton
                         id={item.id}
+                        ref={item.id === 'inbox' ? inboxRef : undefined}
                         startIcon={item.icon}
                         tooltip={item.label}
+                        aria-label={item.id === 'inbox' ? '收件匣, 12 則未讀' : undefined}
                       >
                         {item.label}
                       </SidebarMenuButton>
+                      {item.id === 'inbox' && <SidebarMenuBadge count={12} max={99} variant="high" aria-hidden />}
                     </SidebarMenuItem>
                   ))}
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
+
+            {/* User data:TreeView,收成細列時整組由側欄自己藏(sidebar.spec.md「規則 3」),不用加 class。
+                `collapsible` 讓整個 group 可收合——label 尾端自動加 chevron button 作為
+                Collapsible.Trigger(label 本身維持 presentation div,不升格為 button),
+                content 用 Radix Collapsible 包起來。
+                群組之間的分隔線由 SidebarGroup 自動處理。
+                標題右邊的加號 = 這一組的「新增一筆」,跟收合箭頭並排(sidebar.spec.md「行內動作的命中區 = 懸停底色」)。 */}
+            <SidebarGroup collapsible value="projects" open={projectsOpen} onOpenChange={setProjectsOpen}>
+              <SidebarGroupLabel>專案</SidebarGroupLabel>
+              <SidebarGroupAction icon={Plus} aria-label="建立專案" onClick={createProject} />
+              <SidebarGroupContent>
+                <TreeView
+                  aria-label="專案"
+                  defaultExpandedIds={['checkout']}
+                  selectedIds={new Set(currentProject ? [activeId] : [])}
+                  onSelectedChange={(ids) => {
+                    const first = Array.from(ids)[0]
+                    if (first) setActiveId(first)
+                  }}
+                >
+                  {visibleProjects.map((proj) => (
+                    <TreeItem key={proj.id} id={proj.id} icon={Folder} label={proj.label}>
+                      {proj.children?.map((child) => (
+                        <TreeItem key={child.id} id={child.id} icon={Folder} label={child.label} />
+                      ))}
+                    </TreeItem>
+                  ))}
+                </TreeView>
+                {/* Section 底部的「查看更多」——variant="meta" 自動:
+                    - fg-muted 文字(視覺退到 meta 層)
+                    - font-normal(從 nav 的 medium 退下來)
+                    - 不參與 single-selection(不會變 active,不需 id)
+                    - hover 時升到 foreground,跟其他 row 共用 row rhythm
+                    label x 自然跟上方 tree items 錯位是 feature(meta != data 視覺訊號)*/}
+                {remainingCount > 0 && (
+                  <SidebarMenu>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        variant="meta"
+                        onClick={() => setShowAllProjects((v) => !v)}
+                      >
+                        {showAllProjects ? '顯示更少' : `查看更多 (${remainingCount})`}
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  </SidebarMenu>
+                )}
+              </SidebarGroupContent>
+            </SidebarGroup>
+
+            {/* 收藏:扁平清單 + hover-reveal inline actions。
+                四列圖示一樣 → 每一列傳 tooltip,收成細列時滑過或聚焦才分得出是哪一個(sidebar.spec.md「規則 1」)。
+                每個 item 傳 `id` 就自動參與整個 sidebar 的 single-selection——
+                選「對帳批次」會自動取消主導覽 / 專案樹的選項,反之亦然。 */}
+            <SidebarGroup>
+              <SidebarGroupLabel>收藏</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu ref={favoritesRef}>
+                  {favorites.map((fav) => (
+                    <SidebarMenuItem key={fav.id}>
+                      <SidebarMenuButton
+                        id={fav.id}
+                        data-favorite-row={fav.id}
+                        startIcon={Folder}
+                        tooltip={fav.label}
+                        actionsReveal="hover"
+                        inlineActionsSlot={<FavoriteRowActions project={fav.label} menuOpen={openMenu === fav.id} onUnfavorite={() => unfavorite(fav.id)} />}
+                      >
+                        {fav.label}
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                  {/* 停用的收藏(已封存專案):host disabled 時 inline actions
+                      整組不渲染——hover 也不出現 ⋯,不可操作就不暗示可操作
+                      (sidebar.spec.md「Host disabled 時」+ inline-action.spec.md 宿主 disabled 規則)。 */}
+                  {showArchived && (
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        startIcon={Folder}
+                        tooltip="發票寄送（已封存）"
+                        disabled
+                        actionsReveal="hover"
+                        inlineActionsSlot={<FavoriteRowActions project="發票寄送" onUnfavorite={() => setShowArchived(false)} />}
+                      >
+                        發票寄送（已封存）
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
           </SidebarContent>
           <SidebarFooter>
-            <UserFooter />
+            <UserFooter menuOpen={openMenu === 'account'} />
           </SidebarFooter>
         </Sidebar>
 
-        <PageContent title={navLabel(activeId)}>
-          <PendingIssuesView />
+        <PageContent title={currentPage?.label ?? navLabel(activeId)}>
+          {currentPage ? <ProjectIssuesView project={currentPage.label} /> : <PendingIssuesView />}
         </PageContent>
+        <Toaster />
       </SidebarProvider>
     )
   },
@@ -426,14 +488,8 @@ export const ActionHoverState: Story = {
 // `ItemInlineActionButton`,API 從 children 改成 icon prop,刻意不留 children 後備(sidebar.spec.md「API 破壞性變更」,M23(f));
 // 尺寸(16 圖示 / 18 懸停底色)由那顆 primitive 決定;位置 = 標題列自己的列尾槽(ItemSuffix,h-[1lh]),跟收合箭頭同一套公式,icon 收合模式整顆隱藏。
 // 專案名稱取自代理整頁示範同一個假資料世界(結帳流程改版 …),「建立專案」把待排程的下一個專案加進群組。
-// 專案由使用者建立、底下可以再放子專案 → TreeView(sidebar.spec.md「判斷規則」;user 2026-12-23,BL-876)。
-const PROJECTS_SEED: { id: string; label: string; children?: { id: string; label: string }[] }[] = [
-  { id: 'checkout', label: '結帳流程改版', children: [{ id: 'payment-page', label: '付款頁' }, { id: 'refund', label: '退款流程' }] },
-  { id: 'reconcile', label: '對帳批次' },
-  { id: 'notify', label: '支付失敗通知' },
-]
 const PROJECTS_BACKLOG = ['會員等級重算', '發票寄送']
-// 只給量測閘用(test-only):量不可收合群組的加號、未讀數與主區跟著選到的專案換。給人看的加號與未讀數在「混合內容」。
+// 只給量測閘用(test-only):量不可收合群組的加號、未讀數與主區跟著選到的專案換。給人看的加號與未讀數在「完整佈局」。
 export const GroupAction: Story = {
   name: '新增專案與未讀數',
   tags: ['test-only'],
@@ -460,7 +516,7 @@ export const GroupAction: Story = {
                       所以數字併進列鈕的讀屏名、徽章本身 aria-hidden(badge.spec.md「aria-label 模式」) */}
                   {MAIN_NAV.map((item) => (
                     <SidebarMenuItem key={item.id}>
-                      <SidebarMenuButton id={item.id} startIcon={item.icon} tooltip={item.label} aria-label={item.id === 'inbox' ? 'Inbox, 12 unread' : undefined}>
+                      <SidebarMenuButton id={item.id} startIcon={item.icon} tooltip={item.label} aria-label={item.id === 'inbox' ? '收件匣, 12 則未讀' : undefined}>
                         {item.label}
                       </SidebarMenuButton>
                       {item.id === 'inbox' && <SidebarMenuBadge count={12} max={99} variant="high" aria-hidden />}
@@ -469,7 +525,7 @@ export const GroupAction: Story = {
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
-            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroup>
               <SidebarGroupLabel>所有專案</SidebarGroupLabel>
               <SidebarGroupAction icon={Plus} aria-label="建立專案" onClick={createProject} />
               <SidebarGroupContent>
@@ -514,7 +570,7 @@ export const LongGroupTitles: Story = {
           </SidebarHeader>
           <SidebarContent>
             {groups.map((group) => (
-              <SidebarGroup key={group.title} {...group.props} className="group-data-[collapsible=icon]:hidden">
+              <SidebarGroup key={group.title} {...group.props}>
                 <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <TreeView aria-label={group.title} selectedIds={new Set(group.items.some((p) => p.id === activeId) ? [activeId] : [])} onSelectedChange={(ids) => { const first = Array.from(ids)[0]; if (first) setActiveId(first) }}>
@@ -539,7 +595,7 @@ export const LongGroupTitles: Story = {
 // ── 1c. 收件匣未讀數(SidebarMenuBadge)──────────────────────────────────
 // 側欄只有「要你處理的未讀」標數量,其他列不放(sidebar.spec.md「側欄的數量徽章」)。level 照 badge.spec.md「具體場景對照」Inbox 那一列:這個 Inbox 裝的是待處理議題,不是信件或私訊 → high。
 // 徽章是列鈕的同層兄弟、不在按鈕裡,所以數字併進列鈕的讀屏名、徽章本身 aria-hidden(badge.spec.md「aria-label 模式」:由父層整合主內容 + 計數,不念兩次)。
-// 只給量測閘用(test-only):scripts/gates/browser/sidebar-main-follows-selection-invariant.mjs 量「點專案、點導覽,主區跟著換」。給人看的未讀數在「混合內容」。
+// 只給量測閘用(test-only):scripts/gates/browser/sidebar-main-follows-selection-invariant.mjs 量「點專案、點導覽,主區跟著換」。給人看的未讀數在「完整佈局」。
 export const NavCountBadge: Story = {
   name: '收件匣未讀數',
   tags: ['test-only'],
@@ -558,7 +614,7 @@ export const NavCountBadge: Story = {
                 <SidebarMenu>
                   {MAIN_NAV.map((item) => (
                     <SidebarMenuItem key={item.id}>
-                      <SidebarMenuButton id={item.id} startIcon={item.icon} tooltip={item.label} aria-label={item.id === 'inbox' ? 'Inbox, 12 unread' : undefined}>
+                      <SidebarMenuButton id={item.id} startIcon={item.icon} tooltip={item.label} aria-label={item.id === 'inbox' ? '收件匣, 12 則未讀' : undefined}>
                         {item.label}
                       </SidebarMenuButton>
                       {item.id === 'inbox' && <SidebarMenuBadge count={12} max={99} variant="high" aria-hidden />}
@@ -567,7 +623,7 @@ export const NavCountBadge: Story = {
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
-            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroup>
               <SidebarGroupLabel>所有專案</SidebarGroupLabel>
               <SidebarGroupContent>
                 <TreeView aria-label="所有專案" defaultExpandedIds={['checkout']} selectedIds={new Set(project ? [activeId] : [])} onSelectedChange={(ids) => { const first = Array.from(ids)[0]; if (first) setActiveId(first) }}>
@@ -621,7 +677,7 @@ export const NavBadgeTruncationProbe: Story = {
                     const unread = NAV_BADGE_PROBE[item.id]
                     return (
                       <SidebarMenuItem key={item.id}>
-                        <SidebarMenuButton id={item.id} startIcon={item.icon} tooltip={item.label} aria-label={unread ? `${item.label}, ${badgeCount(unread)} unread` : undefined}>
+                        <SidebarMenuButton id={item.id} startIcon={item.icon} tooltip={item.label} aria-label={unread ? `${item.label}, ${badgeCount(unread)} 則未讀` : undefined}>
                           {item.label}
                         </SidebarMenuButton>
                         {unread ? <SidebarMenuBadge count={unread} max={99} variant="high" aria-hidden /> : null}
@@ -653,235 +709,6 @@ export const NavBadgeTruncationProbe: Story = {
         <PageContent title={project?.label ?? navLabel(activeId)}>
           {project ? <ProjectIssuesView project={project.label} /> : <PendingIssuesView />}
         </PageContent>
-      </SidebarProvider>
-    )
-  },
-}
-
-// ── 2. 混合內容(SidebarMenu + TreeView)─────────────────────────────────
-
-const PROJECTS_TREE: ProjectNode[] = [
-  { id: 'web', label: 'Web App', icon: Folder, children: [
-    { id: 'frontend', label: 'frontend', icon: Folder },
-    { id: 'backend', label: 'backend', icon: Folder },
-    { id: 'readme', label: 'README.md', icon: FileText },
-  ]},
-  // iOS / Android = 兩個平台的資料夾(真實 repo 的 mobile/ios、mobile/android;2026-11-10 前畫成程式碼檔圖示、點了顯示屬性清單)
-  { id: 'mobile', label: 'Mobile App', icon: Folder, children: [
-    { id: 'ios', label: 'iOS', icon: Folder },
-    { id: 'android', label: 'Android', icon: Folder },
-  ]},
-  { id: 'docs', label: 'Docs', icon: Folder },
-  { id: 'design', label: 'Design System', icon: Folder },
-  { id: 'infra', label: 'Infrastructure', icon: Folder },
-  { id: 'analytics', label: 'Analytics', icon: Folder },
-]
-
-// 收藏(Favorites 群組):真實專案名,沿用同檔「新增專案與未讀數」的專案(稽核 M095:原本 alpha / beta / gamma 是佔位符)
-const FAVORITES_SEED = [
-  { id: 'fav-checkout', label: '結帳流程改版' },
-  { id: 'fav-reconcile', label: '對帳批次' },
-  { id: 'fav-notify', label: '支付失敗通知' },
-]
-type ProjectNode = { id: string; label: string; icon: LucideIcon; children?: ProjectNode[] }
-const findProject = (projects: ProjectNode[], id: string) => projects.flatMap((p) => [p, ...(p.children ?? [])]).find((n) => n.id === id)
-
-/** 收藏列的兩顆動作鈕(寫法同 TreeView 展示的 DocRowActions:⋯ = 真的 DropdownMenu、＋ = 宣告式行內動作):
- *  「更多動作 → 取消收藏」把這一列拿掉;「新增」在這個專案新增一筆議題(Toast 回報,同 UD-B26「送出跳 Toast」)。 */
-function FavoriteRowActions({ project, onUnfavorite, menuOpen = false }: { project: string; onUnfavorite: () => void; menuOpen?: boolean }) {
-  return (
-    <>
-    <DropdownMenu defaultOpen={menuOpen}>
-      {/* TooltipTrigger 放最內側:放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open
-          (lib/toggle-under-tooltip.tsx 檔頭;scripts/gates/browser/context-menu-invariant.mjs Z2) */}
-      <Tooltip>
-        <DropdownMenuTrigger asChild>
-          <TooltipTrigger asChild>
-            <ItemInlineActionButton icon={MoreVertical} aria-label="更多動作" />
-          </TooltipTrigger>
-        </DropdownMenuTrigger>
-        <TooltipContent>更多動作</TooltipContent>
-      </Tooltip>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem startIcon={StarOff} onClick={onUnfavorite}>取消收藏</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-    <ItemInlineAction action={{ icon: Plus, label: '新增', onClick: () => toast({ variant: 'success', title: `已在「${project}」新增一筆議題` }) }} />
-    </>
-  )
-}
-
-export const MixedContent: Story = {
-  name: '混合內容',
-  parameters: { docs: { description: { story: '先選下方專案，再切到上方的 Inbox。底色只標示目前頁面。按「Projects」旁的加號，清單最上面會多一個專案。未讀數只標在 Inbox，其他列不放。收合側欄後，專案樹和未讀數會隱藏。' } } },
-  // openMenu 只有檔尾兩則 test-only 快照會給;這一則不給 = 選單都關著
-  render: ({ openMenu }: { openMenu?: string }) => {
-    // 單一 active state 跨整個 sidebar——SidebarProvider 內建 single-selection,
-    // 每個 SidebarMenuButton 只要傳 `id`,點擊自動 setActiveId、isActive 自動算。
-    // TreeView 的 selectedIds 需要手動同步(TreeView 有自己的 selection state)。
-    const [activeId, setActiveId] = React.useState<string>('frontend')
-    const isInMainNav = MAIN_NAV.some((n) => n.id === activeId)
-    // Show-more 展示:預設只顯示前 2 個 project,點「查看更多」展開全部。剛建立的放最上面、不算進那 2 個,按完就看得到
-    const [showAllProjects, setShowAllProjects] = React.useState(false)
-    const [createdProjects, setCreatedProjects] = React.useState<ProjectNode[]>([])
-    const visibleProjects = [...createdProjects, ...(showAllProjects ? PROJECTS_TREE : PROJECTS_TREE.slice(0, 2))]
-    const remainingCount = PROJECTS_TREE.length - 2
-    const currentProject = findProject([...createdProjects, ...PROJECTS_TREE], activeId)
-    // 群組收著時按「建立專案」也要看得到結果 → 一併展開
-    const [projectsOpen, setProjectsOpen] = React.useState(true)
-    const createProject = () => {
-      const n = createdProjects.length + 1
-      setCreatedProjects([{ id: `new-project-${n}`, label: n === 1 ? 'New project' : `New project ${n}`, icon: Folder }, ...createdProjects])
-      setProjectsOpen(true)
-    }
-    const [favorites, setFavorites] = React.useState(FAVORITES_SEED)
-    const [showArchived, setShowArchived] = React.useState(true)
-    const currentFavorite = favorites.find((x) => x.id === activeId)
-    const favoritesRef = React.useRef<HTMLUListElement>(null)
-    const inboxRef = React.useRef<HTMLButtonElement>(null)
-    // 拿掉一列:焦點給下一列 → 上一列 → Inbox;拿掉的正是目前頁面時,頁面也照同一個順序換過去
-    const unfavorite = (id: string) => {
-      const index = favorites.findIndex((x) => x.id === id)
-      const list = favoritesRef.current
-      focusAfterCollectionRemoval(list, {
-        removed: list?.querySelector(`[data-favorite-row="${id}"]`)?.closest('li'),
-        selector: '[data-favorite-row]',
-        fallback: inboxRef.current,
-      })
-      if (id === activeId) setActiveId((favorites[index + 1] ?? favorites[index - 1])?.id ?? 'inbox')
-      setFavorites(favorites.filter((x) => x.id !== id))
-    }
-
-    return (
-      <SidebarProvider activeId={activeId} onActiveChange={setActiveId}>
-        <Sidebar collapsible="icon">
-          <SidebarHeader>
-            <WorkspaceBrand />
-          </SidebarHeader>
-          <SidebarContent>
-            {/* 主導覽——`id` prop 讓每個 button 自動接 SidebarProvider 的 single-selection,
-                不需要 consumer 手動 isActive + onClick */}
-            <SidebarGroup>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {/* 側欄只有「要你處理的未讀」標數量,其他列不放(sidebar.spec.md「側欄的數量徽章」)。徽章是列鈕的同層兄弟、不在按鈕裡,
-                      所以數字併進列鈕的讀屏名、徽章本身 aria-hidden(badge.spec.md「aria-label 模式」) */}
-                  {MAIN_NAV.map((item) => (
-                    <SidebarMenuItem key={item.id}>
-                      <SidebarMenuButton
-                        id={item.id}
-                        ref={item.id === 'inbox' ? inboxRef : undefined}
-                        startIcon={item.icon}
-                        tooltip={item.label}
-                        aria-label={item.id === 'inbox' ? 'Inbox, 12 unread' : undefined}
-                      >
-                        {item.label}
-                      </SidebarMenuButton>
-                      {item.id === 'inbox' && <SidebarMenuBadge count={12} max={99} variant="high" aria-hidden />}
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-
-            {/* User data:TreeView,icon 模式整區隱藏(下方 group 手動加 group-data-[collapsible=icon]:hidden)。
-                `collapsible` 讓整個 group 可收合——label 尾端自動加 chevron button 作為
-                Collapsible.Trigger(label 本身維持 presentation div,不升格為 button),
-                content 用 Radix Collapsible 包起來。
-                群組之間的分隔線由 SidebarGroup 的 [&+&]:before 自動處理。
-                標題右邊的加號 = 這一組的「新增一筆」,跟收合箭頭並排(sidebar.spec.md「行內動作的命中區 = 懸停底色」)。 */}
-            <SidebarGroup collapsible value="projects" open={projectsOpen} onOpenChange={setProjectsOpen} className="group-data-[collapsible=icon]:hidden">
-              <SidebarGroupLabel>Projects</SidebarGroupLabel>
-              <SidebarGroupAction icon={Plus} aria-label="建立專案" onClick={createProject} />
-              <SidebarGroupContent>
-                <TreeView
-                  aria-label="Projects"
-                  defaultExpandedIds={['web']}
-                  selectedIds={new Set(isInMainNav ? [] : [activeId])}
-                  onSelectedChange={(ids) => {
-                    const first = Array.from(ids)[0]
-                    if (first) setActiveId(first)
-                  }}
-                >
-                  {visibleProjects.map((proj) => (
-                    <TreeItem key={proj.id} id={proj.id} icon={proj.icon} label={proj.label}>
-                      {proj.children?.map((child) => (
-                        <TreeItem key={child.id} id={child.id} icon={child.icon} label={child.label} />
-                      ))}
-                    </TreeItem>
-                  ))}
-                </TreeView>
-                {/* Section 底部的「查看更多」——variant="meta" 自動:
-                    - fg-muted 文字(視覺退到 meta 層)
-                    - font-normal(從 nav 的 medium 退下來)
-                    - 不參與 single-selection(不會變 active,不需 id)
-                    - hover 時升到 foreground,跟其他 row 共用 row rhythm
-                    label x 自然跟上方 tree items 錯位是 feature(meta != data 視覺訊號)*/}
-                {remainingCount > 0 && (
-                  <SidebarMenu>
-                    <SidebarMenuItem>
-                      <SidebarMenuButton
-                        variant="meta"
-                        onClick={() => setShowAllProjects((v) => !v)}
-                      >
-                        {showAllProjects ? '顯示更少' : `查看更多 (${remainingCount})`}
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  </SidebarMenu>
-                )}
-              </SidebarGroupContent>
-            </SidebarGroup>
-
-            {/* Favorites:扁平清單 + hover-reveal inline actions。
-                每個 item 傳 `id` 就自動參與整個 sidebar 的 single-selection——
-                選 alpha 會自動 deselect Due soon / TreeView 的選項,反之亦然。 */}
-            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-              <SidebarGroupLabel>Favorites</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu ref={favoritesRef}>
-                  {favorites.map((fav) => (
-                    <SidebarMenuItem key={fav.id}>
-                      <SidebarMenuButton
-                        id={fav.id}
-                        data-favorite-row={fav.id}
-                        startIcon={Folder}
-                        actionsReveal="hover"
-                        inlineActionsSlot={<FavoriteRowActions project={fav.label} menuOpen={openMenu === fav.id} onUnfavorite={() => unfavorite(fav.id)} />}
-                      >
-                        {fav.label}
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
-                  {/* Disabled favorite(已封存專案):host disabled 時 inline actions
-                      整組不渲染——hover 也不出現 ⋯,不可操作就不暗示可操作
-                      (sidebar.spec.md「Host disabled 時」+ inline-action.spec.md 宿主 disabled 規則)。 */}
-                  {showArchived && (
-                    <SidebarMenuItem>
-                      <SidebarMenuButton
-                        startIcon={Folder}
-                        disabled
-                        actionsReveal="hover"
-                        inlineActionsSlot={<FavoriteRowActions project="發票寄送" onUnfavorite={() => setShowArchived(false)} />}
-                      >
-                        發票寄送（已封存）
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  )}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          </SidebarContent>
-          <SidebarFooter>
-            <UserFooter menuOpen={openMenu === 'account'} />
-          </SidebarFooter>
-        </Sidebar>
-
-        <PageContent title={(isInMainNav ? navLabel(activeId) : (currentProject ?? currentFavorite)?.label) ?? ''}>
-          {isInMainNav ? <PendingIssuesView />
-            : currentFavorite ? <ProjectIssuesView project={currentFavorite.label} />
-            : currentProject && <ProjectTreeView node={currentProject} />}
-        </PageContent>
-        <Toaster />
       </SidebarProvider>
     )
   },
@@ -1079,18 +906,18 @@ export const IntegrationSidebar: Story = {
 }
 
 // ── 選單打開快照(test-only)───────────────────────────────────────────────
-// 側欄裡兩種選單各拍一則打開的樣子(M15;BL-317):同一時間只能有一個選單開著,所以分兩則。畫面就是「混合內容」那一則,
+// 側欄裡兩種選單各拍一則打開的樣子(M15;BL-317):同一時間只能有一個選單開著,所以分兩則。畫面就是「完整佈局」那一則,
 // 只服務截圖與自動檢查,不是給讀者看的範例(story-rules「Technical probe visibility」)。
 export const AccountMenuOpen: Story = {
-  name: '混合內容 — 帳號選單打開',
+  name: '完整佈局 — 帳號選單打開',
   tags: ['test-only'],
   args: { openMenu: 'account' },
-  render: MixedContent.render,
+  render: IconCollapse.render,
 }
 
 export const FavoriteMenuOpen: Story = {
-  name: '混合內容 — 收藏列選單打開',
+  name: '完整佈局 — 收藏列選單打開',
   tags: ['test-only'],
   args: { openMenu: 'fav-checkout' },
-  render: MixedContent.render,
+  render: IconCollapse.render,
 }

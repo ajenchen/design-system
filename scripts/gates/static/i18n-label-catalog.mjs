@@ -70,7 +70,7 @@ function selftest() {
     'src/components/Foo/foo.tsx': [
       "import { useI18n, useI18nLabels } from '@/design-system/lib/i18n/i18n-context'",
       "import { BASE } from './defaults'",
-      "const DEFAULTS = { ...BASE, count: (n: number) => `已選 ${n} 項`, place: (o: { label: string; side: 'before' | 'after' }) => `${o.label}${o.side}` }",
+      "const DEFAULTS = { ...BASE, count: (n: number) => `已選 ${n} 項`, place: (o: { label: string; side: 'before' | 'after' }) => `${o.label}${o.side}`, applied: (names: string[], sides: ('before' | 'after')[]) => `${names.join('、')}${sides.length}` }",
       'function useWrap(ck: string, d: { more: string }, o?: Partial<{ more: string }>) { return useI18nLabels(ck, d, o) }',
       'export function Foo() {',
       '  const { t } = useI18n()',
@@ -82,6 +82,7 @@ function selftest() {
   }
   const EXPECT_TS_BODY = [
     "  foo: {",
+    "    applied: (names: string[], sides: ('before' | 'after')[]) => string",
     "    close: string",
     "    count: (n: number) => string",
     "    more: string",
@@ -120,6 +121,7 @@ function selftest() {
   bad('動態鍵 → 紅', "import { useI18n } from '@/design-system/lib/i18n/i18n-context'\nexport function B(k: string) { const { t } = useI18n(); return t('foo', k, '字') }\n")
   bad('同一個鍵兩種型別 → 紅', "import { useI18n } from '@/design-system/lib/i18n/i18n-context'\nexport function B() { const { t } = useI18n(); return t('foo', 'title', (n: number) => `${n}`) }\n")
   bad('函式參數用有名字的型別 → 紅', "import { useI18n } from '@/design-system/lib/i18n/i18n-context'\nclass Row { id = '' }\nexport function B() { const { t } = useI18n(); return t('foo', 'rowName', (r: Row) => `列 ${r.id}`) }\n")
+  bad('陣列的元素是有名字的型別 → 紅', "import { useI18n } from '@/design-system/lib/i18n/i18n-context'\nclass Row { id = '' }\nexport function B() { const { t } = useI18n(); return t('foo', 'rowNames', (rows: Row[]) => `${rows.length} 列`) }\n")
   bad('keyPrefix 不是字面值 → 紅', "import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'\nconst p = 'x' as string\nexport function B() { return useI18nLabels('foo', { a: '甲' }, undefined, { keyPrefix: p }) }\n")
   let ok = true
   for (const c of cases) { console.log(`${c.ok ? '✅' : '❌'} ${c.name}${c.ok || !c.detail ? '' : `:${c.detail}`}`); ok &&= c.ok }

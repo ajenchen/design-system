@@ -29721,21 +29721,208 @@
       "ci": {
         "runId": "51803382446",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
         "roundsRead": {
-          "state": "pending",
-          "rounds": null,
+          "state": "measured",
+          "rounds": 1,
           "green": false,
-          "runs": [],
-          "reason": "run 51803382446 還沒跑完",
+          "runs": [{"id":"51803382446","sha":"120ba92cdbc2b1743285267b64dd6798faf2d374","attempts":1,"conclusion":"failure"}],
           "cancelled": ["51803363774"],
           "shas": ["120ba92cdbc2b1743285267b64dd6798faf2d374"],
-          "closed": false,
+          "closed": true,
+          "pull": 201,
           "earlier": []
         },
         "firstFailures": {
           "state": "unmeasured",
           "reason": "run 51803382446 第 1 次跑的 job 清單:94 個 job 還沒跑完"
+        }
+      }
+    },
+    {
+      "id": "168-mp-next57",
+      "at": "2026-12-26T21:16:49.085Z",
+      "version": "0.1.0-beta.168",
+      "head": "1592bf3591935ee509a585691122da22c9b94163",
+      "covers": [
+        "91c80062fadb0d152bb63fd9e3351db12a3c8a6f",
+        "1592bf3591935ee509a585691122da22c9b94163"
+      ],
+      "packages": [
+        {
+          "name": "NARROW",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "核對報告在各台自己的分支,沒有交到疊包的夾子,必修數沒有逐份核實",
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 1838,
+          "output": 518027,
+          "cacheRead": 223479861,
+          "cacheWrite": 2966936,
+          "total": 226966662,
+          "fresh": 3486801
+        },
+        "since": "2026-12-26T17:00:00Z",
+        "until": "2026-12-26T20:40:00Z",
+        "session": "50f16865-148f-542d-986d-26c406b5eb18",
+        "models": [
+          "claude-opus-5-6"
+        ],
+        "stops": {
+          "untagged": {"blocks":4,"amended":0,"acted":4,"rewordOnly":0,"noReply":0,"fresh":3219053}
+        },
+        "preToolStops": {}
+      },
+      "coordinatorAgents": [],
+      "skills": [],
+      "contextCost": {
+        "calls": 806,
+        "toolCalls": 1301,
+        "contextTokens": 226448635,
+        "over300kTokens": 10963869,
+        "subagentContextTokens": 0,
+        "fixedLoad": {
+          "at": "2026-12-26T20:26:20.335Z",
+          "files": ["~/design-system/CLAUDE.md","~/design-system/AGENTS.md","~/design-system/.claude/rules/meta-patterns.md","~/design-system/.claude/rules/work-process.md","~/workspace/CLAUDE.md","~/workspace/AGENTS.md"],
+          "instructionsChars": 57662,
+          "instructionsCjk": 12940,
+          "skillListingChars": 28147,
+          "skillListingCjk": 1965,
+          "estTokens": 54463
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": {
+          "calls": 10,
+          "p50Ms": 8,
+          "p90Ms": 13,
+          "byEvent": {"SessionStart":{"calls":10,"p50Ms":8,"p90Ms":13}}
+        },
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": ["52000244043"],
+          "wallMinutes": 43.48,
+          "machineMinutes": 1379.23,
+          "jobs": {"build-browser-artifact":1.93,"build-reference-artifact":2.65,"container-closed-git":1.68,"governance-control-plane":4.05,"hooks-ci-replay":14.75,"hooks-linux":16.55,"pack-release-candidate":3.35,"verify-authority-candidate":1.12,"verify-browser-a11y":20.17,"verify-browser-agent":21.52,"verify-browser-calendar-month":44.87,"verify-browser-control-groups":62.08,"verify-browser-cursor":12.6,"verify-browser-datatable":22.62,"verify-browser-datatable-baseline":31.55,"verify-browser-datatable-dpr2":11.05,"verify-browser-datatable-handles":30.38,"verify-browser-datatable-perception":14.42,"verify-browser-datatable-pinned":22.38,"verify-browser-datepicker-range-underline":12.82,"verify-browser-doc-headings":12,"verify-browser-escape-focus-control":411.12,"verify-browser-field-dialog-steps":22.6,"verify-browser-field-edges":12,"verify-browser-film":12.95,"verify-browser-focus-inputs":23.25,"verify-browser-footer-gutter":9.38,"verify-browser-horizontal-overflow":18.23,"verify-browser-interaction":22.02,"verify-browser-layout":16.5,"verify-browser-layout-edges":39.5,"verify-browser-nested-dismiss":157.78,"verify-browser-overlay":12.55,"verify-browser-overlay-rows":5.28,"verify-browser-range-latest":33.58,"verify-browser-searchable-fields":85.2,"verify-browser-searchable-menu-focus":12.92,"verify-browser-select-all":11.52,"verify-browser-sidebar-keyboard":8.8,"verify-browser-sweeps":14.8,"verify-browser-tree-navigation":12.42,"verify-fresh-consumer":13.52,"verify-nightly-harness-for-changes":41.62,"verify-static":15.6},
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next54"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "52000244043",
+        "firstReadback": "failure",
+        "rounds": null,
+        "roundsRead": {
+          "state": "pending",
+          "rounds": null,
+          "green": false,
+          "runs": [{"id":"52000244043","sha":"1592bf3591935ee509a585691122da22c9b94163","attempts":1,"conclusion":"failure"}],
+          "reason": "run 52008373796 還沒跑完",
+          "shas": ["1592bf3591935ee509a585691122da22c9b94163","9a4516f9f4527cb31fcaebee70f4226ff1e3c4e5","276b2b4d0c585713b5a08fcc52dfd5205ee4b799","d061749f3fa67ba41717144c825863cabf20f813","965da0449fb9e17bd7071c81c1cd5745d748ffc5","c75f43d787ddc43e36e20c8f222dee17da36a4f1","4de513c1cef251473ca0fc4892334803b96c93cc","132324399eda9e1f40e5e70e873392c30418d0c4","645e7058e072c430ad8c4d0b76d2a28cc2fea226","f6c9349812209a17c0ace296f0c40697c8f0dfc7","d358b64dd1483abf9c939ff4e52277856f7a6c65","67ef07e19dea9424ef6cbb7e8fe60df2f1b1565f","24592f17ca71276b34ef70e28d2a2d2bcc1caac2","fccb9db07c5bc934cd1c50212aa6b38736fe17ac","fc5a2fb7d501fb9e1148fb85a4617b0cf20e7037","ddb06e994933315ec40154a035635b19ea362c7f","b5d5da66b4758e2b91e9c72092a475a6f77a28d3","98e607075e620a5a32fa97db5b4fa8b83740b2fb","db162ff95f31e1c9b6564cca9bb4d15cb2c6cce4","4a4e9c239fdd35df30640d714f12ba574b2e1f78","da6d6d092e09c54b2fda183c88738b3f16371786","1f1ce672c6ad6d4fd8bd96f10b918ec28250d554","e13af90b1eeaefeacbc4d1e80d59ff356d86004d","8a2df26ab09d3328b12b5409a1811fcf33a9483b","4973910f384f8495265307e5360c2b7dc57cbe21","ffb685150f46e88585ee350a88265f685be7cebd","305a04880e1059433fa86566419c127b35c5ee2e","ac93c701330677c6ffd0ee0875f4aea06c84ef56","80e2c70e5ff0280a10e251a6e353389511aea910","4079c2c4436c27be56361d75976ce8b52ff1adba","ebc44ccdd04765edb985b6888901c8060af37d4d","ddfc702992a9e61da2aaabac4ff0cf9f7c4f7015","cb9f0f6fc0256d4c9bde067d8bb450c9899043ee","f65db49f81bcd9da2ba818366ebbf1b164c48714","c6d521e9a14fa24edd0dd627fcb6c34ac2407553","76c13978cb0789cce9e615aca3748a77c5b83090","696ef0fcdd06dda1f1f86a1d6544063241a61333","a0f5d59dba0c90e27a5c77578fe52066a6700f9b","dfe74f663f89c4a095eae7ed1b33b843d8335956","1dc4b306ebbec61ce343aa6d44cdcc78d31af870","5cb689e39eec1acf82a7dc7a9d40dcfa3ff8dbb7","7c35ac60294e5f024aeadcabd47036985ec558c0","854a640b050e5cbecee4270984bef1ed5490ebf9","827fa1e76869a24b6e3af2b08f7e9789afea24f4","08dfd35f75fcafcda82844b96dc11b9853813040","2464240627cd11a1f94aec2f49c018a40129c487","7230f32cf4d59556cfd977acd3860ddf86fffd27","2084763027c5993887e1ad71875ea8298a76dca4","1ee423935eacf16ea231c1f5589db8e521f75499","9cb48b8f5160d14a02e5220eeb60a8119e251756","c7f2099a8a2ce565f1b6a63d7449fbc7e829b58e","91b1db69c16fbe52b98f1382366f4786f4110f6a"],
+          "closed": false,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"governance-control-plane","jobName":"Governance control plane(套件測試 + provider-neutral 殘留)","step":"Slow static gates that used to run only nightly"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(0/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(1/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(3/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-browser-interaction","jobName":"Verify browser(component + interaction gates) (b)","step":"AppShell, menu keyboard, disabled reason, calendar header and pagination invariants (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (0/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (1/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (2/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (3/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (4/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (5/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable","jobName":"Verify browser(DataTable pixel gates) (a)","step":"DataTable pixel invariants (browser)"},{"job":"verify-browser-cursor","jobName":"Verify browser(docs race + virtual cursor + devmode) (b)","step":"Devmode gate (browser)"},{"job":"verify-browser-sweeps","jobName":"Verify browser(DS-wide story sweeps) (b)","step":"BulkActionBar overflow collapse (browser, DS source harness)"},{"job":"verify-browser-escape-focus-control","jobName":"Verify browser(escape and focus contract control group) (1/20)","step":"Escape and focus contract — control group (browser)"},{"job":"verify-browser-escape-focus-control","jobName":"Verify browser(escape and focus contract control group) (16/20)","step":"Escape and focus contract — control group (browser)"},{"job":"verify-browser-escape-focus-control","jobName":"Verify browser(escape and focus contract control group) (18/20)","step":"Escape and focus contract — control group (browser)"},{"job":"verify-browser-field-dialog-steps","jobName":"Verify browser(field, dialog and steps gates + changed-component visual audit) (c)","step":"Radio group and dialog coexistence invariants (browser)"},{"job":"verify-browser-nested-dismiss","jobName":"Verify browser(overlay nested dismiss) (1/10)","step":"Nested overlay dismiss + spreadsheet click-outside (browser)"},{"job":"verify-browser-range-latest","jobName":"Verify browser(range-latest dependencies) (normal)","step":"Source-harness gates on range-latest dependencies (browser)"},{"job":"verify-browser-range-latest","jobName":"Verify browser(range-latest dependencies) (strict)","step":"Source-harness gates on range-latest dependencies (browser)"},{"job":"verify-browser-searchable-fields","jobName":"Verify browser(searchable field keys + tag overflow room) (c)","step":"PeoplePicker sole person = single field, no remove x on hover (browser)"},{"job":"verify-browser-searchable-fields","jobName":"Verify browser(searchable field keys + tag overflow room) (d)","step":"PeoplePicker sole person control groups 2/4 (browser)"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (a)","step":"Registered test scripts nothing was running"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (b)","step":"Focus and drag invariants (static)"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (c)","step":"Governance records, public surface and release notes invariants (static)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
+        }
+      }
+    },
+    {
+      "id": "168-mp-next58",
+      "at": "2026-12-29T02:23:37.001Z",
+      "version": "0.1.0-beta.168",
+      "head": "9e1caf6aff5e72fe80c4b1a45f39ebfccf7e4216",
+      "covers": [
+        "cca80c39180fe91e34d1980d453c4528d6927393"
+      ],
+      "packages": [
+        {
+          "name": "bugs168",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"from":"draft"},
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "兩條疊合線合回一條,必修數分散在各包自己的複查報告,沒有逐份彙總",
+          "returns": 0,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        }
+      ],
+      "unmeasured": {
+        "transcript": "兩條線的工作分在很多個對話,這一次合回沒有把它們的花費彙總起來"
+      },
+      "coordinator": null,
+      "coordinatorAgents": [],
+      "skills": [],
+      "contextCost": null,
+      "ciCost": {
+        "after": null,
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next57"
+        },
+        "local": null,
+        "unmeasured": [
+          "合回後(run 52304532265):讀不到 run 52304532265(HTTP 403)",
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "52304532265",
+        "firstReadback": "failure",
+        "rounds": null,
+        "roundsRead": {
+          "state": "unmeasured",
+          "rounds": null,
+          "green": false,
+          "runs": [],
+          "reason": "編號 52304532265 在 GitHub 的輪與 job 兩邊都讀不到(過期、沒有權限或記錯)"
+        },
+        "head": "c726ac2128a266f4e747684d222336bdcab11427",
+        "firstFailures": {
+          "state": "unmeasured",
+          "reason": "讀不到 run 52304532265(HTTP 403;過期或沒有權限)"
         }
       }
     }
@@ -33008,6 +33195,18 @@
           "at": "2026-12-25T17:06:12.005Z"
         },
         {
+          "pkg": "T2main",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":30000,"metric":"fresh","wallMinutes":10,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只替兩項待辦各加一條證據,沒有程式;事實由協調者實測)"},
+          "at": "2026-12-25T20:41:08.487Z"
+        },
+        {
           "pkg": "T2red",
           "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
           "items": {},
@@ -33603,6 +33802,535 @@
           "budget": {"agents":1,"tokens":900000,"metric":"fresh","wallMinutes":240,"governanceSharePercent":85,"source":"派工單沒寫預算;實作者照開工時的範圍補:代理 1 個、治理佔比 = 改到的檔裡量具佔多數,出貨檔 1 支"},
           "review": {"reports":1,"overreach":null,"reason":"../browser-red/browser-red.md:沒寫「做多 N 處」"},
           "at": "2026-12-22T05:56:24.515Z"
+        },
+        {
+          "pkg": "bugs168",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":141,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-26T04:51:47.441Z"
+        },
+        {
+          "pkg": "bugs168b",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"部分","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"部分","G12":"部分","G13":"不適用","G14":"部分","G15":"不適用","G16":"滿足","G17":"部分","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G4":"BL-1120","G5":"BL-1120","G6":"BL-220","G9":"BL-1060","G11":"BL-804","G12":"BL-1259","G14":"BL-804","G17":"BL-1261","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":66,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":true,"receipts":[{"path":"state-compare-bugs-1.json","diffs":40,"unexplained":0},{"path":"state-compare-bugs-2.json","diffs":0,"unexplained":0},{"path":"state-compare-bugs-3.json","diffs":0,"unexplained":0},{"path":"state-compare-bugs-4.json","diffs":120,"unexplained":0},{"path":"state-compare-bugs-5.json","diffs":712,"unexplained":0},{"path":"state-compare-bugs-6.json","diffs":1512,"unexplained":0},{"path":"state-compare-bugs-7.json","diffs":150,"unexplained":0},{"path":"state-compare-bugs-8.json","diffs":200,"unexplained":0},{"path":"state-compare-bugs-9.json","diffs":56,"unexplained":0},{"path":"state-compare-bugs-10.json","diffs":1512,"unexplained":0},{"path":"state-compare-bugs-11.json","diffs":125,"unexplained":0}]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":30},
+          "review": {"reports":38,"overreach":0,"usage":{"unmeasured":"bugs-1.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-2.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-3.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-4.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-5.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-6.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-7.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-8.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-9.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-10.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-11.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-12.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-13.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-14.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-15.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-16.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-17.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-18.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-19.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-20.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-21.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-22.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-23.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-24.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-25.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-26.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-27.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-28.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-29.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-30.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-31.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-32.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-33.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-34.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-35.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-36.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-37.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-38.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2026-12-26T06:16:24.679Z"
+        },
+        {
+          "pkg": "bugs168c",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"部分","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"部分","G12":"部分","G13":"不適用","G14":"部分","G15":"不適用","G16":"滿足","G17":"部分","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G4":"BL-1120","G5":"BL-1120","G6":"BL-220","G9":"BL-1060","G11":"BL-804","G12":"BL-1259","G14":"BL-804","G17":"BL-1261","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":10,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":1},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-26T06:13:53.236Z"
+        },
+        {
+          "pkg": "bugs168d",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"部分","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"部分","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G4":"BL-1120","G5":"BL-1120","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G17":"BL-1261","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":14,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":true,"receipts":[{"path":"state-compare-bugs-1.json","diffs":0,"unexplained":0},{"path":"state-compare-bugs-2.json","diffs":116,"unexplained":0},{"path":"state-compare-bugs-3.json","diffs":0,"unexplained":0}]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":7,"overreach":0,"usage":{"unmeasured":"bugs-1.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-2.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-3.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-4.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-5.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-6.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-7.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2026-12-26T07:08:21.087Z"
+        },
+        {
+          "pkg": "bugs168dot",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"滿足","G4":"不適用","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"用 Cell 逐條換色的長條、散佈,提示框的色點跟著那一條;空心的用框線的顏色","ref":"packages/design-system/src/components/Chart/chart.spec.md 「空心的(`fill: 'none'`)色點用框線的顏色」;協調者對話(回四格前後圖那一問;前半是我們的問題,他貼回來再答「可以」) 2026-12-29T16:33:23Z","shown":"看過:使用者看過提示框色點的前後對照圖(示範資料,不是現有範例;圖上是長條,含空心的那一條),同意。散佈圖是同一條規則,沒有另外給圖","quote":"圖表提示框的小色塊照右邊「改好後」的樣子，可以嗎？可以"},{"decision":"花紋、把圖形包進自己的元件、或軸寫了 allowDuplicatedCategory={false} 時,色點照系列色","shown":"看不到:這三種的色點跟 0.1.0-beta.167 一樣,畫面沒有變","ref":"packages/design-system/src/components/Chart/chart.spec.md 「(同名的類別只留一個)時,色點照系列色」"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只改寫登記,沒有核對報告)"},
+          "at": "2026-12-29T16:34:39.429Z"
+        },
+        {
+          "pkg": "bugs168e",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"部分","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"部分","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G4":"BL-1120","G5":"BL-1120","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G17":"BL-1261","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":115,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":true,"receipts":[{"path":"state-compare-bugs-1.json","diffs":718,"unexplained":0}]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":19,"overreach":0,"usage":{"unmeasured":"bugs-1.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-2.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-3.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-4.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-5.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-6.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-7.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-8.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-9.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-10.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-11.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-12.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-13.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-14.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-15.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-16.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-17.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-18.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-19.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2026-12-26T08:24:44.795Z"
+        },
+        {
+          "pkg": "bugs168f",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"部分","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"部分","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G4":"BL-1120","G5":"BL-1120","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G17":"BL-1261","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-26T08:32:17.222Z"
+        },
+        {
+          "pkg": "bugs168g",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"部分","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"部分","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G4":"BL-1120","G5":"BL-1120","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G17":"BL-1261","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":61,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":16,"overreach":1,"where":["bugs-2.md"],"usage":{"unmeasured":"bugs-1.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-2.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-3.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-4.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-5.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-6.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-7.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-8.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-9.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-10.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-11.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-12.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-13.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-14.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-15.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-16.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2026-12-26T11:11:18.600Z"
+        },
+        {
+          "pkg": "bugs168h",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"滿足","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G5":"BL-1304","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":6,"derived":[{"decision":"標題旁放欄位時,標題的最小寬由使用端照「下限」那條寫,元件不替它保寬","item":"BL-1362","shown":"看過:使用者 2026-12-27 04:19Z 在決定頁問最小寬是不是由使用端自己評估、越短越好又看得懂就好;這就是 action-bar.spec.md「下限」本來的規則(0.1.0-beta.167 就有),照既有規格,沒有新決定"},{"decision":"側欄一列同時有徽章與滑過才出現的按鈕時,兩者輪流用同一個位置","item":"BL-1321","shown":"看過:使用者 2026-12-27 03:56Z 在決定頁同意,並說不是一律這樣、可以因產品而異;規格已寫明是預設"},{"decision":"打字打到一半外面換了值,留著使用者打的,離開時存他打的那一份","item":"BL-1080","shown":"看過:使用者 2026-12-27 03:54Z 在決定頁同意,條件是確認為最佳實務;查過成立(Blueprint DateInput、MUI X useGridCellEditing、AWS Cloudscape inline-editor 都留打字的人那一份;反例只有 Ant Typography 的 Editable)"},{"decision":"字放不下時,滑過欄位任何一處都出全文","item":"BL-1353","shown":"看過:使用者 2026-12-27 04:06Z 在決定頁有條件同意(確認過 Carbon 真的這樣、場景可以比擬、符合 DS 一致的設計);三個條件查過成立"},{"decision":"篩選列三格重新分寬","item":"BL-1305","shown":"看過:2026-12-26 使用者對著「重新分三格寬」的圖定案,也看過定版前後圖"},{"decision":"圖表軸標題的字色","item":"BL-1341","shown":"看過:2026-12-26 使用者看過改前與改後的放大圖,只談了標題位置;沒有另外對字色表示同意"}]},
+          "consumerImpact": {"files":119,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-27T05:08:35.587Z"
+        },
+        {
+          "pkg": "bugs168i",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"滿足","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G5":"BL-1304","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":6,"derived":[{"decision":"標題旁放欄位時,標題的最小寬由使用端照「下限」那條寫,元件不替它保寬","item":"BL-1362","shown":"看過:使用者 2026-12-27 04:19Z 在決定頁問最小寬是不是由使用端自己評估、越短越好又看得懂就好;這就是 action-bar.spec.md「下限」本來的規則(0.1.0-beta.167 就有),照既有規格,沒有新決定"},{"decision":"側欄一列同時有徽章與滑過才出現的按鈕時,兩者輪流用同一個位置","item":"BL-1321","shown":"看過:使用者 2026-12-27 03:56Z 在決定頁同意,並說不是一律這樣、可以因產品而異;規格已寫明是預設"},{"decision":"打字打到一半外面換了值,留著使用者打的,離開時存他打的那一份","item":"BL-1080","shown":"看過:使用者 2026-12-27 03:54Z 在決定頁同意,條件是確認為最佳實務;查過成立(Blueprint DateInput、MUI X useGridCellEditing、AWS Cloudscape inline-editor 都留打字的人那一份;反例只有 Ant Typography 的 Editable)"},{"decision":"字放不下時,滑過欄位任何一處都出全文","item":"BL-1353","shown":"看過:使用者 2026-12-27 04:06Z 在決定頁有條件同意(確認過 Carbon 真的這樣、場景可以比擬、符合 DS 一致的設計);三個條件查過成立"},{"decision":"篩選列三格重新分寬","item":"BL-1305","shown":"看過:2026-12-26 使用者對著「重新分三格寬」的圖定案,也看過定版前後圖"},{"decision":"圖表軸標題的字色","item":"BL-1341","shown":"看過:2026-12-26 使用者看過改前與改後的放大圖,只談了標題位置;沒有另外對字色表示同意"}]},
+          "consumerImpact": {"files":57,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-27T07:32:57.594Z"
+        },
+        {
+          "pkg": "bugs168j",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"滿足","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G5":"BL-1304","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":6,"derived":[{"decision":"標題旁放欄位時,標題的最小寬由使用端照「下限」那條寫,元件不替它保寬","item":"BL-1362","shown":"看過:使用者 2026-12-27 04:19Z 在決定頁問最小寬是不是由使用端自己評估、越短越好又看得懂就好;這就是 action-bar.spec.md「下限」本來的規則(0.1.0-beta.167 就有),照既有規格,沒有新決定"},{"decision":"側欄一列同時有徽章與滑過才出現的按鈕時,兩者輪流用同一個位置","item":"BL-1321","shown":"看過:使用者 2026-12-27 03:56Z 在決定頁同意,並說不是一律這樣、可以因產品而異;規格已寫明是預設"},{"decision":"打字打到一半外面換了值,留著使用者打的,離開時存他打的那一份","item":"BL-1080","shown":"看過:使用者 2026-12-27 03:54Z 在決定頁同意,條件是確認為最佳實務;查過成立(Blueprint DateInput、MUI X useGridCellEditing、AWS Cloudscape inline-editor 都留打字的人那一份;反例只有 Ant Typography 的 Editable)"},{"decision":"字放不下時,滑過欄位任何一處都出全文","item":"BL-1353","shown":"看過:使用者 2026-12-27 04:06Z 在決定頁有條件同意(確認過 Carbon 真的這樣、場景可以比擬、符合 DS 一致的設計);三個條件查過成立"},{"decision":"篩選列三格重新分寬","item":"BL-1305","shown":"看過:2026-12-26 使用者對著「重新分三格寬」的圖定案,也看過定版前後圖"},{"decision":"圖表軸標題的字色","item":"BL-1341","shown":"看過:2026-12-26 使用者看過改前與改後的放大圖,只談了標題位置;沒有另外對字色表示同意"}]},
+          "consumerImpact": {"files":72,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-27T08:15:11.604Z"
+        },
+        {
+          "pkg": "bugs168k",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"滿足","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G5":"BL-1304","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":6,"derived":[{"decision":"標題旁放欄位時,標題的最小寬由使用端照「下限」那條寫,元件不替它保寬","item":"BL-1362","shown":"看過:使用者 2026-12-27 04:19Z 在決定頁問最小寬是不是由使用端自己評估、越短越好又看得懂就好;這就是 action-bar.spec.md「下限」本來的規則(0.1.0-beta.167 就有),照既有規格,沒有新決定"},{"decision":"側欄一列同時有徽章與滑過才出現的按鈕時,兩者輪流用同一個位置","item":"BL-1321","shown":"看過:使用者 2026-12-27 03:56Z 在決定頁同意,並說不是一律這樣、可以因產品而異;規格已寫明是預設"},{"decision":"打字打到一半外面換了值,留著使用者打的,離開時存他打的那一份","item":"BL-1080","shown":"看過:使用者 2026-12-27 03:54Z 在決定頁同意,條件是確認為最佳實務;查過成立(Blueprint DateInput、MUI X useGridCellEditing、AWS Cloudscape inline-editor 都留打字的人那一份;反例只有 Ant Typography 的 Editable)"},{"decision":"字放不下時,滑過欄位任何一處都出全文","item":"BL-1353","shown":"看過:使用者 2026-12-27 04:06Z 在決定頁有條件同意(確認過 Carbon 真的這樣、場景可以比擬、符合 DS 一致的設計);三個條件查過成立"},{"decision":"篩選列三格重新分寬","item":"BL-1305","shown":"看過:2026-12-26 使用者對著「重新分三格寬」的圖定案,也看過定版前後圖"},{"decision":"圖表軸標題的字色","item":"BL-1341","shown":"看過:2026-12-26 使用者看過改前與改後的放大圖,只談了標題位置;沒有另外對字色表示同意"}]},
+          "consumerImpact": {"files":234,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-27T19:09:36.873Z"
+        },
+        {
+          "pkg": "bugs168l",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"滿足","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G5":"BL-1304","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":6,"derived":[{"decision":"標題旁放欄位時,標題的最小寬由使用端照「下限」那條寫,元件不替它保寬","item":"BL-1362","shown":"看過:使用者 2026-12-27 04:19Z 在決定頁問最小寬是不是由使用端自己評估、越短越好又看得懂就好;這就是 action-bar.spec.md「下限」本來的規則(0.1.0-beta.167 就有),照既有規格,沒有新決定"},{"decision":"側欄一列同時有徽章與滑過才出現的按鈕時,兩者輪流用同一個位置","item":"BL-1321","shown":"看過:使用者 2026-12-27 03:56Z 在決定頁同意,並說不是一律這樣、可以因產品而異;規格已寫明是預設"},{"decision":"打字打到一半外面換了值,留著使用者打的,離開時存他打的那一份","item":"BL-1080","shown":"看過:使用者 2026-12-27 03:54Z 在決定頁同意,條件是確認為最佳實務;查過成立(Blueprint DateInput、MUI X useGridCellEditing、AWS Cloudscape inline-editor 都留打字的人那一份;反例只有 Ant Typography 的 Editable)"},{"decision":"字放不下時,滑過欄位任何一處都出全文","item":"BL-1353","shown":"看過:使用者 2026-12-27 04:06Z 在決定頁有條件同意(確認過 Carbon 真的這樣、場景可以比擬、符合 DS 一致的設計);三個條件查過成立"},{"decision":"篩選列三格重新分寬","item":"BL-1305","shown":"看過:2026-12-26 使用者對著「重新分三格寬」的圖定案,也看過定版前後圖"},{"decision":"圖表軸標題的字色","item":"BL-1341","shown":"看過:2026-12-26 使用者看過改前與改後的放大圖,只談了標題位置;沒有另外對字色表示同意"}]},
+          "consumerImpact": {"files":151,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-28T00:24:28.855Z"
+        },
+        {
+          "pkg": "bugs168m",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"滿足","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G5":"BL-1304","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":6,"derived":[{"decision":"標題旁放欄位時,標題的最小寬由使用端照「下限」那條寫,元件不替它保寬","item":"BL-1362","shown":"看過:使用者 2026-12-27 04:19Z 在決定頁問最小寬是不是由使用端自己評估、越短越好又看得懂就好;這就是 action-bar.spec.md「下限」本來的規則(0.1.0-beta.167 就有),照既有規格,沒有新決定"},{"decision":"側欄一列同時有徽章與滑過才出現的按鈕時,兩者輪流用同一個位置","item":"BL-1321","shown":"看過:使用者 2026-12-27 03:56Z 在決定頁同意,並說不是一律這樣、可以因產品而異;規格已寫明是預設"},{"decision":"打字打到一半外面換了值,留著使用者打的,離開時存他打的那一份","item":"BL-1080","shown":"看過:使用者 2026-12-27 03:54Z 在決定頁同意,條件是確認為最佳實務;查過成立(Blueprint DateInput、MUI X useGridCellEditing、AWS Cloudscape inline-editor 都留打字的人那一份;反例只有 Ant Typography 的 Editable)"},{"decision":"字放不下時,滑過欄位任何一處都出全文","item":"BL-1353","shown":"看過:使用者 2026-12-27 04:06Z 在決定頁有條件同意(確認過 Carbon 真的這樣、場景可以比擬、符合 DS 一致的設計);三個條件查過成立"},{"decision":"篩選列三格重新分寬","item":"BL-1305","shown":"看過:2026-12-26 使用者對著「重新分三格寬」的圖定案,也看過定版前後圖"},{"decision":"圖表軸標題的字色","item":"BL-1341","shown":"看過:2026-12-26 使用者看過改前與改後的放大圖,只談了標題位置;沒有另外對字色表示同意"}]},
+          "consumerImpact": {"files":11,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-28T01:26:57.470Z"
+        },
+        {
+          "pkg": "bugs168n",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"滿足","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G5":"BL-1304","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":6,"derived":[{"decision":"標題旁放欄位時,標題的最小寬由使用端照「下限」那條寫,元件不替它保寬","item":"BL-1362","shown":"看過:使用者 2026-12-27 04:19Z 在決定頁問最小寬是不是由使用端自己評估、越短越好又看得懂就好;這就是 action-bar.spec.md「下限」本來的規則(0.1.0-beta.167 就有),照既有規格,沒有新決定"},{"decision":"側欄一列同時有徽章與滑過才出現的按鈕時,兩者輪流用同一個位置","item":"BL-1321","shown":"看過:使用者 2026-12-27 03:56Z 在決定頁同意,並說不是一律這樣、可以因產品而異;規格已寫明是預設"},{"decision":"打字打到一半外面換了值,留著使用者打的,離開時存他打的那一份","item":"BL-1080","shown":"看過:使用者 2026-12-27 03:54Z 在決定頁同意,條件是確認為最佳實務;查過成立(Blueprint DateInput、MUI X useGridCellEditing、AWS Cloudscape inline-editor 都留打字的人那一份;反例只有 Ant Typography 的 Editable)"},{"decision":"字放不下時,滑過欄位任何一處都出全文","item":"BL-1353","shown":"看過:使用者 2026-12-27 04:06Z 在決定頁有條件同意(確認過 Carbon 真的這樣、場景可以比擬、符合 DS 一致的設計);三個條件查過成立"},{"decision":"篩選列三格重新分寬","item":"BL-1305","shown":"看過:2026-12-26 使用者對著「重新分三格寬」的圖定案,也看過定版前後圖"},{"decision":"圖表軸標題的字色","item":"BL-1341","shown":"看過:2026-12-26 使用者看過改前與改後的放大圖,只談了標題位置;沒有另外對字色表示同意"}]},
+          "consumerImpact": {"files":38,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-28T03:10:35.104Z"
+        },
+        {
+          "pkg": "bugs168o",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"滿足","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G5":"BL-1304","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"拖寬到一半按 Esc,回到開始拖的寬,外面的對話框或面板不關","shown":"還沒:表格欄寬、側板、AI 面板拖到一半按 Esc,以前停在拖到的寬、外面的對話框整個關掉","item":"BL-1450","ref":"packages/design-system/src/patterns/resize-handle/resize-handle.spec.md 「拖到一半按 `Esc` = 取消:回到開始拖的尺寸」"},{"decision":"頁碼連點只算一下","shown":"還沒:第 6 頁連點 7,以前跳到第 8 頁,現在第 7 頁","item":"BL-1450","ref":"packages/design-system/src/components/Pagination/pagination.spec.md 「連點的第二下以後落在別頁上 → 不換」"},{"decision":"會捲動的一排連點只算一下(縮圖、分頁、標籤)","shown":"還沒:點完那一排捲動、滑鼠底下換成旁邊那一個,以前第二下選到旁邊","item":"BL-1450","ref":"packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md 「連點的第二下以後落在別項上 → 不選它」"},{"decision":"檔案檢視器開著時清單變了,跟著同一個檔","shown":"還沒:正在看第 3 張,第 1 張被刪,以前畫面自己換成下一張","item":"BL-1450","ref":"packages/design-system/src/components/FileViewer/file-viewer.spec.md 「看的是檔案、不是第幾個 → 跟著同一個檔」"},{"decision":"滑鼠只是經過,子選單不留著","shown":"還沒:子選單剛冒出來那一刻移走,以前一直留著","item":"BL-1450","ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md 「子選單剛冒出來的那一刻滑鼠就移到別項、或移出選單 → 子選單關掉」"},{"decision":"整組分頁換成另一組時選第一個","shown":"還沒:以前內容整塊空白","item":"BL-1450","ref":"packages/design-system/src/components/Tabs/tabs.spec.md 「整批換成另一組分頁、隔壁也不在了,就選第一顆能用的」"},{"decision":"上傳清單整欄被停用時,焦點留在原本那一列","shown":"還沒:以前鍵盤位置掉回頁面最前面","item":"BL-1450","ref":"packages/design-system/src/components/FileUpload/file-upload.spec.md 「移除鈕收走,焦點留在原本那一列」"},{"decision":"載入失敗的圖切走再回來,說明留著","shown":"還沒:以前先變回「載入中」再換回說明","item":"BL-1450","ref":"packages/design-system/src/components/FileViewer/file-viewer.spec.md 「時說明與縮圖的圖示留著、背景再抓一次」"},{"decision":"用滑鼠提起的只念放開放下與 Esc 取消","shown":"還沒:讀屏以前教方向鍵與空白鍵,那時按了沒有作用;畫面不變,只有開讀屏聽得到","item":"BL-1450","ref":"packages/design-system/ds-canonical/references/drag-canonical.md 「用指標提起,只念放開放下、Esc 取消」"}],
+          "consumerImpact": {"files":1,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-28T11:34:52.777Z"
+        },
+        {
+          "pkg": "bugs168p",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"滿足","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G5":"BL-1304","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"pkg":"bugs168o","decision":"拖寬到一半按 Esc,回到開始拖的寬,外面的對話框或面板不關","shown":"看過:成品頁第 17 件「拖寬到一半按 Esc，會回到原本的寬」的前後圖與說明","quote":"我把有問題的都列出來給你了，其他沒問題的部分應該沒問題，妳自己自動移出成品","ref":"成品頁留言 2026-12-28T12:38:21Z(comment e27fc370-fb8d-4d07-99ae-e9de7861b11e,整則;他另外留言問過的那幾件不算)"},{"pkg":"bugs168o","decision":"會捲動的一排連點只算一下(縮圖、分頁、標籤)","shown":"看過:成品頁第 19 件「放不下、會捲動的一排，連點不會選到旁邊」的前後圖與說明","quote":"我把有問題的都列出來給你了，其他沒問題的部分應該沒問題，妳自己自動移出成品","ref":"成品頁留言 2026-12-28T12:38:21Z(comment e27fc370-fb8d-4d07-99ae-e9de7861b11e,整則;他另外留言問過的那幾件不算)"},{"pkg":"bugs168o","decision":"檔案檢視器開著時清單變了,跟著同一個檔","shown":"看過:成品頁第 20 件「檔案檢視器開著時，別的檔案被刪，畫面不會自己換掉」;那一件沒有圖,只看文字說明","quote":"我把有問題的都列出來給你了，其他沒問題的部分應該沒問題，妳自己自動移出成品","ref":"成品頁留言 2026-12-28T12:38:21Z(comment e27fc370-fb8d-4d07-99ae-e9de7861b11e,整則;他另外留言問過的那幾件不算)"},{"pkg":"bugs168o","decision":"滑鼠只是經過,子選單不留著","shown":"看過:成品頁第 21 件「滑鼠快速掃過有子選單的項目，子選單不會卡著不關」;那一件沒有圖,只看文字說明","quote":"我把有問題的都列出來給你了，其他沒問題的部分應該沒問題，妳自己自動移出成品","ref":"成品頁留言 2026-12-28T12:38:21Z(comment e27fc370-fb8d-4d07-99ae-e9de7861b11e,整則;他另外留言問過的那幾件不算)"},{"pkg":"bugs168o","decision":"整組分頁換成另一組時選第一個","shown":"看過:成品頁第 22 件「整組分頁換成另一組時，內容不會變空白」;那一件沒有圖,只看文字說明","quote":"我把有問題的都列出來給你了，其他沒問題的部分應該沒問題，妳自己自動移出成品","ref":"成品頁留言 2026-12-28T12:38:21Z(comment e27fc370-fb8d-4d07-99ae-e9de7861b11e,整則;他另外留言問過的那幾件不算)"},{"pkg":"bugs168o","decision":"上傳清單整欄被停用時,焦點留在原本那一列","shown":"看過:成品頁第 26 件「三個很少遇到的小地方」的 ①;那一件沒有圖,只看文字說明","quote":"我把有問題的都列出來給你了，其他沒問題的部分應該沒問題，妳自己自動移出成品","ref":"成品頁留言 2026-12-28T12:38:21Z(comment e27fc370-fb8d-4d07-99ae-e9de7861b11e,整則;他另外留言問過的那幾件不算)"},{"pkg":"bugs168o","decision":"載入失敗的圖切走再回來,說明留著","shown":"看過:成品頁第 26 件「三個很少遇到的小地方」的 ②;那一件沒有圖,只看文字說明","quote":"我把有問題的都列出來給你了，其他沒問題的部分應該沒問題，妳自己自動移出成品","ref":"成品頁留言 2026-12-28T12:38:21Z(comment e27fc370-fb8d-4d07-99ae-e9de7861b11e,整則;他另外留言問過的那幾件不算)"},{"pkg":"bugs168o","decision":"用滑鼠提起的只念放開放下與 Esc 取消","shown":"看過:成品頁第 26 件「三個很少遇到的小地方」的 ③;那一件沒有圖,只看文字說明","quote":"我把有問題的都列出來給你了，其他沒問題的部分應該沒問題，妳自己自動移出成品","ref":"成品頁留言 2026-12-28T12:38:21Z(comment e27fc370-fb8d-4d07-99ae-e9de7861b11e,整則;他另外留言問過的那幾件不算)"},{"decision":"停著的那一項被別人停用,焦點接到下一項","shown":"看過:成品頁第 23 件「鍵盤停著的那一項突然不見或不能用，不會掉回頁面開頭」;那一件沒有圖,只看文字說明,這是「變成不能選」那一種","quote":"我把有問題的都列出來給你了，其他沒問題的部分應該沒問題，妳自己自動移出成品","ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md 「別人把它停用也一樣**(權限變了、名額滿了)【AI 推導】」;成品頁留言 2026-12-28T12:38:21Z(comment e27fc370-fb8d-4d07-99ae-e9de7861b11e,整則;他另外留言問過的那幾件不算)"},{"decision":"樹狀表上層被產品收起,子列的焦點接到收起的那一列(鍵盤規格那一列)","shown":"看過:成品頁第 23 件「鍵盤停著的那一項突然不見或不能用，不會掉回頁面開頭」;那一件沒有圖,只看文字說明,這是「表格是接到收起的那一列」那一句","quote":"我把有問題的都列出來給你了，其他沒問題的部分應該沒問題，妳自己自動移出成品","ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md 「焦點在子列,產品從外面把上層收起,或把那一列移到收著的列底下【AI 判斷】」;成品頁留言 2026-12-28T12:38:21Z(comment e27fc370-fb8d-4d07-99ae-e9de7861b11e,整則;他另外留言問過的那幾件不算)"},{"decision":"樹狀表上層被產品收起,子列的焦點接到收起的那一列(表格規格)","shown":"看過:成品頁第 23 件「鍵盤停著的那一項突然不見或不能用，不會掉回頁面開頭」;那一件沒有圖,只看文字說明,同一句,寫在表格規格裡","quote":"我把有問題的都列出來給你了，其他沒問題的部分應該沒問題，妳自己自動移出成品","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「上層被收起也接**【AI 判斷 2026-12-28】」;成品頁留言 2026-12-28T12:38:21Z(comment e27fc370-fb8d-4d07-99ae-e9de7861b11e,整則;他另外留言問過的那幾件不算)"},{"decision":"上傳清單的一列被別人刪掉,焦點接到下一列本身,不是移除鈕","shown":"看過:成品頁第 23 件「鍵盤停著的那一項突然不見或不能用，不會掉回頁面開頭」;那一件沒有圖,只看文字說明,這是「上傳清單」那一種","quote":"我把有問題的都列出來給你了，其他沒問題的部分應該沒問題，妳自己自動移出成品","ref":"packages/design-system/src/components/FileUpload/file-upload.spec.md 「不是按 ×、從外面被拿掉的(別人刪了它),焦點接到**下一列本身**」;成品頁留言 2026-12-28T12:38:21Z(comment e27fc370-fb8d-4d07-99ae-e9de7861b11e,整則;他另外留言問過的那幾件不算)"},{"decision":"連點兩下,第二下剛好落在對話框裡的按鈕、勾選框、連結上也不算","shown":"看過:成品頁第 24 件「連點兩下「刪除」，不會直接按到確認框裡的「刪除」」;那一件沒有圖,只看文字說明","quote":"我把有問題的都列出來給你了，其他沒問題的部分應該沒問題，妳自己自動移出成品","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「也不算按到對話框裡的東西**【AI 判斷 2026-12-28】」;成品頁留言 2026-12-28T12:38:21Z(comment e27fc370-fb8d-4d07-99ae-e9de7861b11e,整則;他另外留言問過的那幾件不算)"},{"decision":"關閉的那一刻,裡面的欄位收到一次 onBlur","shown":"看不到:只有產品的程式收得到,畫面不變","ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md 「焦點停在裡面的欄位時,那個欄位收到一次 `onBlur`」"},{"decision":"不是 modal 的對話框、側板,收起途中焦點留在裡面,內容拿掉才還","shown":"還沒:按 Esc 後馬上按 Shift+Tab,以前停在頁面別處;只有鍵盤位置不同","item":"BL-1473","ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md 「不是 modal 的對話框、側板等內容拿掉時才還,在那之前焦點留在裡面」"},{"decision":"hideWhenDetached={false} 的浮層,按鈕捲走時不收","shown":"看不到:只有產品自己寫了這個設定才走這一條,跟 0.1.0-beta.167 一樣不收","ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md 「`hideWhenDetached={false}` 的不判、不收(AI 判斷 2026-12-28)」"},{"decision":"確認框跟被刪的那一項同一次整份拿掉時,焦點也接到下一項","shown":"還沒:產品寫成一次拿掉時,以前鍵盤位置掉回頁面最前面","item":"BL-1450","ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md 「浮層沒走關閉、跟那一項同一次更新整份拿掉」"},{"decision":"清單開著時反白的那一項變成停用,反白留在原處","shown":"還沒:以前按 ↓ 跳回第一項,現在從原處往下找","item":"BL-1450","ref":"packages/design-system/src/components/Command/command.spec.md 「反白停著的那一項後來才變成停用(別人先選走了、名額滿了)→ 反白留在原處」"},{"decision":"表格第一次捲動停下才把兩側補到 10 列","shown":"還沒:第一下捲得比較即時;差在快慢,畫面樣子不變","item":"BL-905","ref":"packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「第一次捲動停下的那次重畫才把兩側補到 10**」"},{"decision":"頁面忙的時候捲表格,捲軸把手與骨架跟著手走","shown":"還沒:以前把手停在原地,等這一批列畫完才跳過去","item":"BL-905","ref":"packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「捲軸把手不等主執行緒(2026-12-28,BL-905)」"},{"decision":"沒有虛擬捲動的表,列直接放在面板裡,不多包一層","shown":"看不到:只有頁面結構少一層,量過畫面逐像素相同的位置由畫面基準守","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「外面不另包一層【AI 推導 2026-12-28」"},{"decision":"按著直捲軸拖時捲動盒不帶動它,放開才對一次","shown":"還沒:表裡有換行的列時,以前拖到最底看不到最後一列(規則那一句)","item":"BL-1450","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「**例外**【AI 判斷 2026-12-28】:按著直捲軸時捲動盒不帶動它,放開才對一次」"},{"decision":"拖直捲軸到最底,一次就看得到最後一列","shown":"還沒:表裡有換行的列時,以前要再拖一次(「捲軸」表那一列)","item":"BL-1450","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「拖直捲軸,表裡有換行的列(畫出來才知道多高)【AI 判斷 2026-12-28】」"},{"decision":"每一欄都釘住的長表,列照列高排好","shown":"還沒:以前中間沒有欄位時,列疊成一團","item":"BL-1450","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「中間那一區的列也一樣高【AI 推導 2026-12-28】」"},{"decision":"字型晚載入時列高再量一次","shown":"看不到:量的時機,列高的結果照舊是三區取最高","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「每次有字型載完就全量重量一次,卸載時移除,不輪詢」"},{"decision":"打開時列高只量一趟","shown":"看不到:少量一趟,量到的高一樣,只有打開比較快","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「打開時只量一趟**【AI 推導 2026-12-28】」"},{"decision":"表格的選取、排序、欄寬沒有變就不通知產品","shown":"還沒:產品接在通知後面的事以前會白做一次","item":"BL-1450","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「沒有變就不通知**【AI 推導 2026-12-28】」"},{"decision":"由欄選單打開篩選面板,帶入的欄位直接在第一條","shown":"還沒:焦點停在那一條的「篩選欄位」,以前要自己按「加篩選」","item":"BL-947","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「由欄選單帶入欄位時補的就是帶入的那一條,只送一次 `onChange`」"},{"decision":"表格格子進編輯,游標在字的最後,換行欄也一樣","shown":"還沒:以前換行欄用鍵盤進編輯時游標在最前面","item":"BL-1450","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「進編輯時游標在字的最後,換行欄跟單行一樣」"},{"decision":"遮住背景的兩種寫法都認,列上的把手跟著收","shown":"看不到:工程上認得兩種標記,把手收起的樣子不變","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「擋住有兩種寫法、兩種都認」"},{"decision":"產品每次重畫都換欄位定義時,關掉對話框焦點回格子裡那顆鈕","shown":"還沒:以前鍵盤位置掉回頁面最前面","item":"BL-1474","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「格子整格重新掛上,焦點仍在同一列、同一欄、同一個位置的那一顆」"},{"decision":"單選重選目前這一項,不通知產品","shown":"還沒:篩選面板重選同一個欄位,以前填好的值被清空","item":"BL-1450","ref":"packages/design-system/src/components/Field/field-controls.spec.md 「重選目前這一項要不要通知？**【AI 推導 2026-12-28】」"},{"decision":"標題等就地編輯,游標在字的最後,單行多行都一樣","shown":"還沒:以前多行用鍵盤進編輯時游標在最前面","item":"BL-1450","ref":"packages/design-system/src/components/InlineEdit/inline-edit.spec.md 「打字的控件游標在字的最後,單行、多行都一樣」"},{"decision":"頁尾放不下時怎麼安排,規格列了三種例子","shown":"看不到:只是給產品看的例子,元件沒有照這三種做什麼","ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md 「括號裡三種做法是例子【AI 推導】」"},{"decision":"要求減少動態時,浮層收起後多留看不見的一格","shown":"看不到:多留的那一格是透明的,看到的照樣是直接消失","ref":"packages/design-system/src/tokens/motion/motion.spec.md 「減少動態時,浮層收起後多留看不見的一格才卸載**」"}],
+          "consumerImpact": {"files":4,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-28T14:00:12.816Z"
+        },
+        {
+          "pkg": "bugs168q",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"滿足","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G5":"BL-1304","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"pkg":"bugs168o","decision":"頁碼連點只算一下","shown":"看過:成品頁第 18 件「頁碼連點兩下，不會多跳一頁」","quote":"都沒問題","ref":"成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"pkg":"bugs168p","decision":"不是 modal 的對話框、側板,收起途中焦點留在裡面,內容拿掉才還","shown":"看不到:跟 0.1.0-beta.167 一樣,按 Esc 後馬上按 Tab 或 Shift+Tab 都回到打開它的那顆;這一版中途弄壞又修好","ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md 「不是 modal 的對話框、側板等內容拿掉時才還,在那之前焦點留在裡面」;2026-12-28 兩版各量對話框、側板 × 兩種鍵"},{"pkg":"bugs168p","decision":"確認框跟被刪的那一項同一次整份拿掉時,焦點也接到下一項","shown":"看過:成品頁第 83 件(確認框跟被刪那一項同時拿掉)","quote":"都沒問題","ref":"成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"pkg":"bugs168p","decision":"清單開著時反白的那一項變成停用,反白留在原處","shown":"看過:成品頁第 82 件(反白那一項變停用,留在原處)","quote":"都沒問題","ref":"成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"pkg":"bugs168p","decision":"按著直捲軸拖時捲動盒不帶動它,放開才對一次","shown":"看過:成品頁第 76 件(拖直捲軸到最底),這是規則那一句","quote":"都沒問題","ref":"成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"pkg":"bugs168p","decision":"拖直捲軸到最底,一次就看得到最後一列","shown":"看過:成品頁第 76 件(拖直捲軸到最底):線上版 120 筆要拖 4 次","quote":"都沒問題","ref":"成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"pkg":"bugs168p","decision":"每一欄都釘住的長表,列照列高排好","shown":"看過:成品頁第 77 件(每一欄都釘住)","quote":"都沒問題","ref":"成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"pkg":"bugs168p","decision":"表格的選取、排序、欄寬沒有變就不通知產品","shown":"看過:成品頁第 85 件(沒有變就不通知);畫面兩版一樣,只看文字說明","quote":"都沒問題","ref":"成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"pkg":"bugs168p","decision":"由欄選單打開篩選面板,帶入的欄位直接在第一條","shown":"看過:成品頁第 81 件(欄選單帶入篩選欄位):線上版也會帶入,差別只在鍵盤停在哪","quote":"都沒問題","ref":"成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"pkg":"bugs168p","decision":"表格格子進編輯,游標在字的最後,換行欄也一樣","shown":"看過:成品頁第 78 件(換行欄進編輯):線上版用滑鼠點進去也一樣在最前面","quote":"都沒問題","ref":"成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"pkg":"bugs168p","decision":"產品每次重畫都換欄位定義時,關掉對話框焦點回格子裡那顆鈕","shown":"看過:成品頁第 84 件(欄位定義換新)","quote":"都沒問題","ref":"成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"pkg":"bugs168p","decision":"單選重選目前這一項,不通知產品","shown":"看過:成品頁第 80 件(單選重選目前這一項)","quote":"都沒問題","ref":"成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"pkg":"bugs168p","decision":"標題等就地編輯,游標在字的最後,單行多行都一樣","shown":"看過:成品頁第 79 件(就地編輯多行):線上版用滑鼠點進去也一樣在最前面","quote":"都沒問題","ref":"成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"decision":"那一欄藏起來或拿掉,焦點接到同一列的下一欄","shown":"看過:成品頁第 70 件(那一欄藏起或拿掉)","quote":"都沒問題","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「**那一欄藏起來、或拿掉了**【AI 推導 2026-12-28】」;成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"decision":"從格裡打開的對話框還開著時,欄拿掉不搬焦點","shown":"看不到:對話框開著時焦點本來就在裡面,畫面不變","ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md 「從格裡打開的對話框還開著時不動【AI 推導 2026-12-28】」"},{"decision":"三區等高量的是不帶行內 min-height 的自然高度","shown":"看不到:只把原句補上「行內」兩個字,量法不變","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「**量的那一條**【AI 推導 2026-12-02,BL-176】」"},{"decision":"沒有欄位名、只當標記用的頭像不必寫出名字","shown":"看不到:只寫清楚這條規則管到哪,元件沒有變","ref":"packages/design-system/src/components/PeoplePicker/people-picker.spec.md 「沒有欄位名、只當標記用的頭像不在此限（例：看板卡片右上角），名字在滑過出現的名片裡【AI 推導】」"},{"decision":"名片按 Esc 收起後 0.7 秒內不自己再打開","shown":"還沒:以前滑進名片又按 Esc,名片收起後又自己打開","item":"BL-1475","ref":"packages/design-system/src/components/HoverCard/hover-card.spec.md 「移開再滑過、或鍵盤走開再回來,照樣打開【AI 推導」"},{"decision":"名片開著時點人名,名片留著","shown":"還沒:以前點下去名片先消失再打開","item":"BL-1475","ref":"packages/design-system/src/components/HoverCard/hover-card.spec.md 「不讓兩個疊在一起【AI 推導 2026-12-28】」"},{"decision":"在名片裡移出那個人,焦點接到下一站(名片規格)","shown":"還沒:以前鍵盤位置掉回頁面最前面","item":"BL-1475","ref":"packages/design-system/src/components/HoverCard/hover-card.spec.md 「同那一節「開啟者不見了」那一列【AI 推導】」"},{"decision":"在名片裡移出那個人,焦點接到下一站(鍵盤規格那一列)","shown":"還沒:同一件事,寫在鍵盤規格的表裡","item":"BL-1475","ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md 「它原來位置的下一站,同上面「不見了」那一列(AI 推導)」"},{"decision":"Safari 按按鈕打開的浮層,關掉後焦點回那顆按鈕","shown":"還沒:以前在 Safari 關掉對話框,鍵盤位置掉回頁面最前面","item":"BL-1476","ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md 「按了沒拿到焦點的那一顆也算開啟者,是 AI 推導」"}],
+          "consumerImpact": {"files":59,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-28T14:54:09.315Z"
+        },
+        {
+          "pkg": "bugs168r",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"滿足","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G5":"BL-1304","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"pkg":"bugs168q","decision":"名片按 Esc 收起後 0.7 秒內不自己再打開","shown":"看過:成品頁第 86 件「名片按 Esc 關掉以後」","quote":"都沒問題","ref":"成品頁留言 2026-12-28T15:03:08Z(comment c06c699d-e7d7-4d51-8648-8dc7339291cb,整則;當時頁上是第 86 到 91 件)"},{"pkg":"bugs168q","decision":"名片開著時點人名,名片留著","shown":"看過:成品頁第 87 件(名片開著時點打開它的那一個)","quote":"都沒問題","ref":"成品頁留言 2026-12-28T15:03:08Z(comment c06c699d-e7d7-4d51-8648-8dc7339291cb,整則;當時頁上是第 86 到 91 件)"},{"pkg":"bugs168q","decision":"在名片裡移出那個人,焦點接到下一站(名片規格)","shown":"看過:成品頁第 88 件(名片裡按「移出」之後鍵盤停在哪)","quote":"都沒問題","ref":"成品頁留言 2026-12-28T15:03:08Z(comment c06c699d-e7d7-4d51-8648-8dc7339291cb,整則;當時頁上是第 86 到 91 件)"},{"pkg":"bugs168q","decision":"在名片裡移出那個人,焦點接到下一站(鍵盤規格那一列)","shown":"看過:成品頁第 88 件(名片裡按「移出」),同一件寫在鍵盤規格的那一列","quote":"都沒問題","ref":"成品頁留言 2026-12-28T15:03:08Z(comment c06c699d-e7d7-4d51-8648-8dc7339291cb,整則;當時頁上是第 86 到 91 件)"},{"pkg":"bugs168q","decision":"Safari 按按鈕打開的浮層,關掉後焦點回那顆按鈕","shown":"看過:成品頁第 89 件(Safari 按按鈕打開的對話框關掉以後)","quote":"都沒問題","ref":"成品頁留言 2026-12-28T15:03:08Z(comment c06c699d-e7d7-4d51-8648-8dc7339291cb,整則;當時頁上是第 86 到 91 件)"}],
+          "consumerImpact": {"files":7,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-28T15:11:57.344Z"
+        },
+        {
+          "pkg": "bugs168s",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"滿足","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G5":"BL-1304","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"表格第一次捲動停下才把兩側補到 10 列","shown":"還沒:第一下捲得比較即時;差在快慢,畫面樣子不變","item":"BL-905","ref":"packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「第一次捲動停下的那次重畫才把兩側補到 10**」"},{"decision":"頁面忙的時候捲表格,捲軸把手與骨架跟著手走","shown":"還沒:以前把手停在原地,等這一批列畫完才跳過去","item":"BL-905","ref":"packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「捲軸把手不等主執行緒(2026-12-28,BL-905)」"},{"decision":"欄位只顯示月和日、原本有值時,只打月和日沿用原值那一年","shown":"還沒:產品自己把日期欄設成只寫月和日才碰得到;畫面看不出年份","item":"BL-1450","ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md 「補了今年畫面也看不出來,等於悄悄換掉年份【AI 推導】」"},{"decision":"頁面忙的時候,浮層裡的內容照樣捲得動(捲動區自己一層)","shown":"看過:看得出來的只有三張標準圖差一點點像素,三張的前後對照都給他看過","quote":"都可以改","ref":"標準圖頁留言 2026-12-28T15:22:28Z(comment 20068b3a-e049-4429-8661-4b350e56a661,整則;留在「請你看這三張」這個標題上)"}],
+          "consumerImpact": {"files":15,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-28T15:33:20.628Z"
+        },
+        {
+          "pkg": "bugs168seen",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"滿足","G4":"不適用","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"文件頁的 Show code:自己寫 render 的範例印原始碼,只寫參數的照舊印元件寫法","shown":"看過:使用者在文件頁 Show code 的前後對照圖上留言同意","quote":"可以","ref":"packages/design-system/ds-canonical/rules/story-rules.md 「自己寫 `render` 的範例印原始碼，只寫參數的照舊印元件寫法」;成品頁 Show code 前後圖留言 2026-12-29T15:38:18Z"},{"decision":"自訂事件方塊範例:打開工單詳情多一欄「優先度」,用跟方塊同色的標籤,排在「工單編號」前面,只能看","shown":"看過:使用者在「工單詳情補上優先度」那一件的前後圖上留言同意","quote":"可以","ref":"packages/design-system/src/components/Calendar/calendar.stories.tsx 「方塊上有的識別資訊,打開後也找得到」;成品頁那一件的標題留言 2026-12-29T15:20:26Z"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只改寫登記,沒有核對報告)"},
+          "at": "2026-12-29T15:40:28.598Z"
+        },
+        {
+          "pkg": "bugs168t",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"滿足","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G5":"BL-1304","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"pkg":"bugs168s","decision":"頁面忙的時候,浮層裡的內容照樣捲得動(捲動區自己一層)","shown":"看過:成品頁第 96 件,代價是 7 處顏色差一點點(差最多的是深色下拉的兩個圓角,8 點、最多 20 階),附 1 倍螢幕的圖;1.25 倍還在補量,差得更多要再給他看。更早另外看過三張標準圖的前後對照,答「都可以改」(標準圖頁留言 2026-12-28T15:22:28Z,comment 20068b3a-e049-4429-8661-4b350e56a661,整則)","quote":"都可以","ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md 「**頁面忙的時候照樣捲得動**【AI 推導 2026-12-28,依同機實測】」;成品頁留言 2026-12-28T16:46:05Z(comment 4bf2aeec-eb8a-4fbb-a7a6-2b0aebd23616,整則;當時頁上只有這一件)"},{"decision":"產品的三個「框外」回呼只在浮層開著時叫,已經在關就不叫","shown":"看過:成品頁第 69 件(填完按「完成」,不再跳「要放棄修改嗎?」)","quote":"這兩件沒問題","ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md 「**產品的三個「框外」回呼只在這一層開著時叫**」;成品頁留言 2026-12-28T14:14:08Z(comment bb7a25cd-32ce-451b-b136-c73b23e16383,整則;指第 68、69 件)"},{"decision":"收起動畫播到一半再按打開它的那顆鈕,重新打開並留著,焦點進到裡面","shown":"看過:成品頁第 90 件(不擋頁面的小面板、側板、對話框收起途中再按)","quote":"都沒問題","ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md 「**收起途中再按打開它的那顆鈕 = 重新打開**【AI 推導 2026-12-28】」;成品頁留言 2026-12-28T15:03:08Z(comment c06c699d-e7d7-4d51-8648-8dc7339291cb,整則;當時頁上是第 86 到 91 件)"}],
+          "consumerImpact": {"files":14,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-28T15:37:02.524Z"
+        },
+        {
+          "pkg": "bugs168tile",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"滿足","G4":"不適用","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"自訂事件方塊的讀屏名稱 = 方塊上看得到的字 + 時間;方塊沒寫出完整標題時後面補上標題,只有圖就只念標題","shown":"看不到:畫面沒有變(展示全部範例改前改後 36 張逐像素 0 差),只有讀屏與語音操作有差。使用者 2026-12-29 問原本的設計沒錯為何要改,當天把「由元件把方塊上看得到的字放進讀屏名稱」講給他聽,他還沒有對這個做法表示意見;「沒寫完整標題時補上標題」沒有講過","ref":"packages/design-system/src/components/Calendar/calendar.spec.md 「標題那一段換成方塊上看得到的字」"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只改寫登記,沒有核對報告)"},
+          "at": "2026-12-29T15:18:03.722Z"
+        },
+        {
+          "pkg": "bugs168u",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"滿足","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G5":"BL-1304","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"pkg":"bugs168s","decision":"欄位只顯示月和日、原本有值時,只打月和日沿用原值那一年","shown":"看過:成品頁第 92 件,附了 0.1.0-beta.167 存成 2001 年的對照圖","quote":"都可以","ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md 「補了今年畫面也看不出來,等於悄悄換掉年份【AI 推導】」;成品頁留言 2026-12-28T15:55:29Z(comment d30ec93a-a725-4794-8952-dce683f44ccb,整則;當時頁上是第 92、93 件)"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-28T15:58:57.132Z"
+        },
+        {
+          "pkg": "bugs168v",
+          "goals": {"G1":"不適用","G2":"滿足","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"滿足","G13":"不適用","G14":"不適用","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"並存對話框疊兩個時,下面那個整塊變暗(對話框規格)","shown":"看過:成品頁第 66 件(從「新增專案」再打開「選負責人」),附 0.1.0-beta.167 與現在兩張圖","quote":"可以","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「(並存疊並存也一樣【AI 推導 2026-12-28】」;成品頁留言 2026-12-28T13:57:17Z(第 66 件標題,thread f82a7e11,整則)"},{"decision":"並存對話框疊兩個時,下面那個整塊變暗(層級表那一列)","shown":"看過:成品頁第 66 件的同一件事,寫在層級表第 4 列","quote":"可以","ref":"packages/design-system/src/tokens/elevation/elevation.spec.md 「(疊兩個時,下面那個自己鋪遮罩色變暗【AI 推導 2026-12-28】」;成品頁留言 2026-12-28T13:57:17Z(第 66 件標題,thread f82a7e11,整則)"},{"decision":"變暗那一層畫在下面那個本體的最上面","shown":"看不到:只寫清楚由哪一層畫,畫面就是下面那個整塊變暗那一件","ref":"packages/design-system/src/tokens/elevation/elevation.spec.md 「最後畫,蓋過本體裡的一切;第 4 列)【AI 推導 2026-12-28】」"},{"decision":"側板或一般對話框開著時再打開並存對話框,照一般對話框開在最上面","shown":"看過:成品頁第 67 件(「編輯議題」側板按「新增客戶」),附 0.1.0-beta.167 與現在兩張圖","quote":"可以","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「只關它自己,`portalContainer` 不看【AI 推導 2026-12-28】」;成品頁留言 2026-12-28T13:57:38Z(第 67 件「現在」圖,thread 3a0567fe,整則)"},{"decision":"並存對話框疊兩個時,按暗掉的地方只關上面那個","shown":"看過:成品頁第 71 件(疊了兩個,按暗掉的地方):以前兩個一起關,現在鍵盤位置回到下面那個","quote":"都沒問題","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「按遮罩只關上面那一層(本檔「疊層」)」;成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"decision":"並存對話框開著時按 AI 助理,不算點外面","shown":"看過:成品頁第 73 件(設定了「點外面要先問要不要放棄修改」的對話框,按 AI 助理;同一件也給他看了按打開它的那顆按鈕):以前會跟著關掉","quote":"都沒問題","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「兩個都跑,產品的先;常駐區照樣不算框外【AI 推導 2026-12-28】」;成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"decision":"產品自己掛了點外面的回呼時,產品的先跑、DS 的後跑","shown":"看不到:只有先後順序,兩個都會跑,畫面上的結果就是按 AI 助理不關那一件","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「兩個都跑,產品的先;常駐區照樣不算框外【AI 推導 2026-12-28】」"},{"decision":"並存對話框開著時,頁面新換上的那一塊按不到","shown":"看過:成品頁第 74 件(後面的頁面換了內容,例如上面多出一條橫幅)","quote":"都沒問題","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「新的那一塊佔版面,跟著停用【AI 推導 2026-12-28】」;成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"decision":"並存對話框上再打開的確認框、下拉,底下重畫時照常能按","shown":"看過:成品頁第 75 件(打開確認框或下拉選單時,後面剛好更新)","quote":"都沒問題","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「比它晚打開的浮層(確認框、下拉、側板)不管掛在哪裡都照常能用」;成品頁留言 2026-12-28T14:29:14Z(comment 5a517f2d-ebc1-4a36-bc5c-94ed0f7fbe95,整則;當時表上是第 18、70 到 85 件)"},{"decision":"從小面板裡打開的並存對話框,按外面收起後焦點回到打開它的那一顆","shown":"看過:成品頁第 100 件(小面板裡打開的對話框按暗處,只關對話框、小面板留著,焦點回「另存成檢視」)","quote":"可以","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「只有打開它的那一顆在另一個還開著的對話框或小面板裡時才還(本檔「疊層」)【AI 推導 2026-12-28】」;成品頁留言 2026-12-28T16:52:07Z(comment d3f0ba93-8448-4f9e-b908-7ea6d9656c3e,整則;留在第 100 件「現在」那格)"},{"pkg":"bugs168s","decision":"頁面忙的時候,浮層裡的內容照樣捲得動(捲動區自己一層)","shown":"看過:成品頁第 96 件(1 倍螢幕,7 處顏色差一點點),補量的 1.25 倍是第 97 件:導覽卡的圖示邊緣 16 點、最多 20 階。第 96 件答「都可以」(成品頁留言 2026-12-28T16:46:05Z,comment 4bf2aeec-eb8a-4fbb-a7a6-2b0aebd23616,整則)","quote":"可以","ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md 「**頁面忙的時候照樣捲得動**【AI 推導 2026-12-28,依同機實測】」;成品頁留言 2026-12-28T16:48:47Z(comment 6807b362-25a6-4356-a621-918a7b5c09ad,整則;留在第 97 件標題)"},{"decision":"底下已有掛在頁面最外層的並存對話框時,上面這一個也掛最外層","shown":"還沒:以前上面那個被蓋住,按 Esc、點旁邊都沒反應;兩個對話框掛的地方不同才碰得到","item":"BL-1450","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「`portalContainer` 不看【AI 推導 2026-12-28】—— 那個容器在頁面裡」"},{"decision":"常駐區中途才傳或中途不傳,打到一半的字留著","shown":"還沒:以前打到一半的字會不見;產品把常駐區寫成「面板開著才傳」才碰得到,規格寫明要一直傳","item":"BL-1450","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「傳了又變成沒傳 → 字留著,當作沒有東西要保留【AI 推導 2026-12-28】」"},{"decision":"點旁邊問「要放棄修改?」、選留下來,焦點回到剛才在寫的那一欄","shown":"還沒:以前焦點停在對話框外框,要再點一次那一欄才能接著打","item":"BL-1450","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「回到正在填的那一格,接著打【AI 推導 2026-12-28,同本節「回到打開它的那個元素」」"},{"decision":"按標籤或附件的 × 後先問、選取消,焦點留在原本那顆 ×","shown":"還沒:以前鍵盤位置已經跑到下一顆 ×,再按一次會刪到別的;0.1.0-beta.167 也這樣","item":"BL-1450","ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md 「按了 × 而那一項還在(產品先問、按了「取消」,或不讓刪)→ 焦點留在原本那顆 ×【AI 推導】」"}],
+          "consumerImpact": {"files":1,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給 token 數字,這是估計;90 分鐘是派工寫的第一件期限"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
+          "at": "2026-12-29T02:34:26.851Z"
+        },
+        {
+          "pkg": "bugs168w",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"滿足","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只新開一項待辦,沒有核對報告)"},
+          "at": "2026-12-29T02:40:20.395Z"
+        },
+        {
+          "pkg": "bugs168wk",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"滿足","G4":"不適用","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"字級調大或語言的星期字比較長時,週檢視的星期縮成一個字,日期框不超出那一欄","shown":"看過:附改前改後並排圖,問「週檢視放不下時星期只寫一個字母」能不能照右邊放進這一版,他說沒問題。沒有另外給他看別種語言的圖","quote":"週檢視那題沒問題","ref":"packages/design-system/src/components/Calendar/calendar-views.spec.md 「「星期 + 日期框」超出這一欄時也縮,日期框不超出欄」;對話 2026-12-29T14:52Z(逐字節錄,後半句講另一題)"},{"decision":"標題 16 只用在行事曆事件詳情,有底線的浮層與「+N」清單照舊 14","shown":"看不到:這句只寫適用範圍,別的浮層一個都沒變,沒有前後可比;這個範圍沒有單獨問過使用者。事件詳情標題 16 本身他看過 16 / 14 並排圖,見待辦 BL-1497","ref":"packages/design-system/src/components/Calendar/calendar.spec.md 「只適用事件詳情,有底線的浮層與「+N」清單照通則 14」、packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md 「「只適用事件詳情」=【AI 推導】」"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只改寫登記,沒有核對報告)"},
+          "at": "2026-12-29T14:56:19.183Z"
+        },
+        {
+          "pkg": "bugs168x",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只補兩項待辦的證據,沒有核對報告)"},
+          "at": "2026-12-29T02:42:34.510Z"
+        },
+        {
+          "pkg": "bugs168y",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":1},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只更正與補待辦的證據,沒有核對報告)"},
+          "at": "2026-12-29T03:24:32.113Z"
+        },
+        {
+          "pkg": "bugs168z",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"大尺寸表格的自訂格裡,沒寫尺寸的連結跟著表格放大","shown":"還沒:以前字 14、現在 16,跟旁邊內建的連結格一樣大","item":"BL-1228"},{"decision":"帳號選單最上面,部門與員工編號排在名字下面一行","shown":"還沒:以前擠在名字右邊","item":"BL-1450"},{"decision":"篩選面板「欄位」那一格的箭頭跟旁邊兩格一樣淡","shown":"還沒:以前比旁邊深一階,每個箭頭只差 28 個點","item":"BL-1450"},{"decision":"載入中而且有外框的表,底邊只有一條線","shown":"還沒:修之前貼著兩條線;0.1.0-beta.167 沒有這種載入中的樣子","item":"BL-1450"},{"decision":"欄位名稱是沒有空白的長字時,在字中間換行","shown":"還沒:以前整串不換行,跑出表單、整頁可以左右捲","item":"BL-1226"},{"decision":"瀏覽器放大縮小時,對話框標頭的底線維持一條細線","shown":"還沒:以前有時糊成兩條淡的,看起來比別的線粗;第 37 件看的是內容裡的分隔線,不是這一條","item":"BL-359"},{"decision":"浮層標題下面有說明、右邊又有外框按鈕時,按鈕跟標題那一行對齊","shown":"還沒:以前按鈕比標題低,標準密度 4px、寬鬆 6px","item":"BL-1450"},{"decision":"名片的名字、狀態很長又沒有空白時,在字中間換行","shown":"還沒:以前畫到名片外面被切掉","item":"BL-1450"},{"decision":"表格填滿外框時,拖外框變高變矮,表格同時跟上","shown":"還沒:以前先空一塊或超出,停手約 0.1 秒才對齊","item":"BL-1237"},{"decision":"有頁碼的寬表格跟別的東西並排時,留在自己的範圍裡左右捲","shown":"還沒:以前整張表超出右邊","item":"BL-1400"},{"decision":"手機或很窄的視窗裡,篩選面板的三格一起變窄,填得到值也刪得掉條件","shown":"還沒:以前右邊那幾格超出畫面,填不到也刪不掉","item":"BL-927"},{"decision":"側欄裡放檔案樹、選單又同時有圖示和頭像時,樹的間距照平常","shown":"還沒:以前箭頭到圖示 16、圖示到名字 12,現在都是 8;選單與樹的左邊不保證對齊","item":"BL-616"},{"decision":"手機寬度下,12 則範例整頁不再左右捲","shown":"還沒:以前整頁被撐寬 28 到 522px;只改範例,元件沒動","item":"BL-1274"},{"pkg":"bugs168v","decision":"點旁邊問「要放棄修改?」、選留下來,焦點回到剛才在寫的那一欄","shown":"看過:成品頁第 102 件「寫到一半不小心點到旁邊」的前後對照圖","quote":"可以","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T03:31:54Z(comment ae7a364a-3aa7-4223-b32c-e0f0ed6c357f,整則;留在第 102 件的圖上)","at":"2026-12-29T04:45:20.365Z"},{"pkg":"bugs168v","decision":"按標籤或附件的 × 後先問、選取消,焦點留在原本那顆 ×","shown":"看過:成品頁第 103 件「按 × 之後又選取消」的前後對照圖","quote":"可以","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T03:32:53Z(comment 68cfcd61-e71c-4df3-a918-3ef19c3a266b,整則;留在第 103 件的圖上)","at":"2026-12-29T04:45:20.365Z"},{"decision":"刪掉一項後產品把整份清單重新給一次、每一項都換了編號,焦點接到同一個位置的那一項","shown":"還沒:以前焦點跑到上傳區、清單外框或頁面最前面","item":"BL-1450","ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md 「新清單也沒有接得住的才用退路【AI 推導】」","at":"2026-12-29T04:45:20.365Z"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":1},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只補登推導與待辦的證據,沒有核對報告)"},
+          "at": "2026-12-29T04:52:42.031Z"
+        },
+        {
+          "pkg": "bugs168za",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"用滑鼠、手指收起 AI 面板,焦點也回到入口鈕;收起後按空白鍵或 Enter 會再打開它","shown":"看過:成品頁第 104 件「用滑鼠收掉助理後，鍵盤要不要留在圓鈕上」的前後對照圖;同一串先回「這題沒問題」,說明照建議改會怎樣之後再回這一句","quote":"照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T03:33:19Z(comment dce4aae8-53b9-4be7-a6f3-262349fbed21,整則;留在第 104 件的圖上)","item":"BL-1450"},{"decision":"還沒有任何一次使用者輸入時,程式派的點擊收起 AI 面板不搬焦點","shown":"看不到:要產品的程式自己派點擊才碰得到,人用滑鼠、手指、鍵盤都走不到;第 104 件沒有講到這一種","ref":"packages/design-system/src/components/AgentPanel/agent-panel.spec.md 「程式派的點擊(還沒有任何一次使用者輸入)不搬」"},{"decision":"這個 PR 最慢的一輪 CI 到 main 的 1.5 倍就列出來判合併或退場","shown":"看不到:只決定防線整理時列哪幾個檢查工作,產品與範例的畫面都不變","ref":"packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md 「這個 PR 最慢的一輪到 main 的 1.5 倍就列」"},{"decision":"期間欄位就地編輯,點一下開好日曆時從開始日期那一端選起","shown":"看不到:0.1.0-beta.167 就是這樣,這一版只把規格裡的原話換成指到正本","ref":"packages/design-system/src/components/DatePicker/date-picker.spec.md 「做法與「從開始端起」【AI 推導】」"},{"pkg":"bugs168z","decision":"名片的名字、狀態很長又沒有空白時,在字中間換行","shown":"還沒:以前名字畫到名片外面被切掉;狀態放長網址以前就會換行,看不出差別","item":"BL-1450"},{"pkg":"bugs168z","decision":"手機或很窄的視窗裡,篩選面板的三格一起變窄,填得到值也刪得掉條件","shown":"還沒:以前值那一格寬 0、刪除鈕被蓋住;現在三格先變窄,390 寬還放不下,要在面板裡往右捲才看得到刪除鈕","item":"BL-927"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":1},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只補登推導與更正說明,沒有核對報告)"},
+          "at": "2026-12-29T05:43:42.050Z"
+        },
+        {
+          "pkg": "bugs168zb",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"從 AI 面板連到主畫面,鍵盤位置跟到主畫面;產品攔下來沒跳、之後按 × 或 Esc 收起面板,就回到入口鈕","shown":"還沒:用鍵盤操作時看得到,差在藍框停在哪裡,排版不變。以前面板晚 0.4 秒才收起,藍框就不見、要從頭按起;被攔下來後再按 × 收起,會跑到主畫面","item":"BL-1390","ref":"packages/design-system/src/components/AgentPanel/agent-panel.spec.md 「按 × 或 Esc 是明確要關面板」"},{"decision":"用鍵盤收起 AI 面板、底下還有對話框時,入口鈕不跳提示,下一下 Esc 直接關對話框","shown":"還沒:以前收起面板後入口鈕旁邊會跳出提示,下一下 Esc 只收掉提示、對話框還在;現在不跳提示,那一下就關對話框","item":"BL-1450","ref":"packages/design-system/src/components/AgentPanel/agent-panel.spec.md 「入口鈕不跳提示,下一下 Esc 直接關那個對話框」"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":1},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只補登推導,沒有核對報告)"},
+          "at": "2026-12-29T06:08:10.727Z"
+        },
+        {
+          "pkg": "bugs168zc",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"pkg":"bugs168h","decision":"標題旁放欄位時,標題的最小寬由使用端照「下限」那條寫,元件不替它保寬","shown":"看不到:不是新決定,0.1.0-beta.167 就是這條規則(action-bar.spec.md「下限」),這一版沒有改","item":"BL-1362"},{"pkg":"bugs168h","decision":"圖表軸標題的字色","shown":"還沒:以前軸標題與參考線的字比刻度數字淺,現在同色;他看過改前改後的圖時只談了標題位置,沒有講字色","item":"BL-1341"},{"pkg":"bugs168i","decision":"標題旁放欄位時,標題的最小寬由使用端照「下限」那條寫,元件不替它保寬","shown":"看不到:不是新決定,0.1.0-beta.167 就是這條規則(action-bar.spec.md「下限」),這一版沒有改","item":"BL-1362"},{"pkg":"bugs168i","decision":"圖表軸標題的字色","shown":"還沒:以前軸標題與參考線的字比刻度數字淺,現在同色;他看過改前改後的圖時只談了標題位置,沒有講字色","item":"BL-1341"},{"pkg":"bugs168j","decision":"標題旁放欄位時,標題的最小寬由使用端照「下限」那條寫,元件不替它保寬","shown":"看不到:不是新決定,0.1.0-beta.167 就是這條規則(action-bar.spec.md「下限」),這一版沒有改","item":"BL-1362"},{"pkg":"bugs168j","decision":"圖表軸標題的字色","shown":"還沒:以前軸標題與參考線的字比刻度數字淺,現在同色;他看過改前改後的圖時只談了標題位置,沒有講字色","item":"BL-1341"},{"pkg":"bugs168k","decision":"標題旁放欄位時,標題的最小寬由使用端照「下限」那條寫,元件不替它保寬","shown":"看不到:不是新決定,0.1.0-beta.167 就是這條規則(action-bar.spec.md「下限」),這一版沒有改","item":"BL-1362"},{"pkg":"bugs168k","decision":"圖表軸標題的字色","shown":"還沒:以前軸標題與參考線的字比刻度數字淺,現在同色;他看過改前改後的圖時只談了標題位置,沒有講字色","item":"BL-1341"},{"pkg":"bugs168l","decision":"標題旁放欄位時,標題的最小寬由使用端照「下限」那條寫,元件不替它保寬","shown":"看不到:不是新決定,0.1.0-beta.167 就是這條規則(action-bar.spec.md「下限」),這一版沒有改","item":"BL-1362"},{"pkg":"bugs168l","decision":"圖表軸標題的字色","shown":"還沒:以前軸標題與參考線的字比刻度數字淺,現在同色;他看過改前改後的圖時只談了標題位置,沒有講字色","item":"BL-1341"},{"pkg":"bugs168m","decision":"標題旁放欄位時,標題的最小寬由使用端照「下限」那條寫,元件不替它保寬","shown":"看不到:不是新決定,0.1.0-beta.167 就是這條規則(action-bar.spec.md「下限」),這一版沒有改","item":"BL-1362"},{"pkg":"bugs168m","decision":"圖表軸標題的字色","shown":"還沒:以前軸標題與參考線的字比刻度數字淺,現在同色;他看過改前改後的圖時只談了標題位置,沒有講字色","item":"BL-1341"},{"pkg":"bugs168n","decision":"標題旁放欄位時,標題的最小寬由使用端照「下限」那條寫,元件不替它保寬","shown":"看不到:不是新決定,0.1.0-beta.167 就是這條規則(action-bar.spec.md「下限」),這一版沒有改","item":"BL-1362"},{"pkg":"bugs168n","decision":"圖表軸標題的字色","shown":"還沒:以前軸標題與參考線的字比刻度數字淺,現在同色;他看過改前改後的圖時只談了標題位置,沒有講字色","item":"BL-1341"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":1},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只更正說明與補證據,沒有核對報告)"},
+          "at": "2026-12-29T08:05:21.678Z"
+        },
+        {
+          "pkg": "bugs168zd",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"pkg":"bugs168z","decision":"大尺寸表格的自訂格裡,沒寫尺寸的連結跟著表格放大","shown":"看過:成品頁第 105 件的前後對照圖,連結的字跟旁邊的格子一樣大","quote":"沒問題","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T06:04:17Z(comment 0c2ae585-5bed-4a69-8a70-85661f760877,整則;留在第 105 件)","at":"2026-12-29T09:41:44.898Z"},{"pkg":"bugs168z","decision":"篩選面板「欄位」那一格的箭頭跟旁邊兩格一樣淡","shown":"看過:成品頁第 107 件的前後對照圖,三格的箭頭一樣淡","quote":"沒問題","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T06:05:29Z(comment 5b890c10-c511-4838-a72b-901df0e86a14,整則;留在第 107 件)","at":"2026-12-29T09:41:44.898Z"},{"pkg":"bugs168z","decision":"載入中而且有外框的表,底邊只有一條線","shown":"看過:成品頁第 108 件的前後對照圖,底邊從兩條線變一條","quote":"沒問題","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T06:05:39Z(comment b296b879-2f32-416b-a83e-c3efd5df1b94,整則;留在第 108 件)","at":"2026-12-29T09:41:44.898Z"},{"pkg":"bugs168z","decision":"欄位名稱是沒有空白的長字時,在字中間換行","shown":"看過:成品頁第 109 件的前後對照圖,長字在字中間換行;同一則另外問了卡片頂部的內距,那一問不算在這一件","quote":"這個卡片的頂部內距是tight?其他沒問題","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T06:06:59Z(comment 18d4dffe-6572-4889-ba1d-8b4feda9d17f,整則;留在第 109 件)","at":"2026-12-29T09:41:44.898Z"},{"pkg":"bugs168z","decision":"瀏覽器放大縮小時,對話框標頭的底線維持一條細線","shown":"看過:成品頁第 110 件的前後對照圖,標頭底線是一條細線","quote":"沒問題","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T06:07:09Z(comment 99998b67-26fc-406d-b51f-57d804f9d680,整則;留在第 110 件)","at":"2026-12-29T09:41:44.898Z"},{"pkg":"bugs168z","decision":"浮層標題下面有說明、右邊又有外框按鈕時,按鈕跟標題那一行對齊","shown":"看過:成品頁第 111 件的前後對照圖,按鈕跟標題那一行對齊","quote":"沒問題","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T06:07:49Z(comment 430300f1-0c5c-4c31-9c2a-66b00fc35bb1,整則;留在第 111 件)","at":"2026-12-29T09:41:44.898Z"},{"pkg":"bugs168z","decision":"名片的名字、狀態很長又沒有空白時,在字中間換行","shown":"看過:成品頁第 112 件的前後對照圖,名字在字中間換行,不被切掉","quote":"沒問題","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T06:09:12Z(comment 3a51095a-eb5a-410c-bf0d-b79e6991d298,整則;留在第 112 件)","at":"2026-12-29T09:41:44.898Z"},{"pkg":"bugs168z","decision":"表格填滿外框時,拖外框變高變矮,表格同時跟上","shown":"看過:成品頁第 113 件的前後對照圖,拖外框時表格同時跟上","quote":"沒問題","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T06:09:32Z(comment dcd0dd34-33c7-4489-80ab-9f430ea684da,整則;留在第 113 件)","at":"2026-12-29T09:41:44.898Z"},{"pkg":"bugs168z","decision":"有頁碼的寬表格跟別的東西並排時,留在自己的範圍裡左右捲","shown":"看過:成品頁第 114 件的前後對照圖,寬表格留在自己的範圍裡捲;同一則另外問了版面間距,那一問不算在這一件","quote":"這裡有按照layout space的排版原則？其他沒問題","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T06:12:49Z(comment 4a87ab1c-8d54-46cc-a497-203c71aac82d,整則;留在第 114 件)","at":"2026-12-29T09:41:44.898Z"},{"pkg":"bugs168z","decision":"側欄裡放檔案樹、選單又同時有圖示和頭像時,樹的間距照平常","shown":"看過:成品頁第 116 件的前後對照圖,樹的間距照平常","quote":"沒問題","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T06:17:44Z(comment 69568f70-8fa9-4f56-9447-8c1255a0f3b3,整則;留在第 116 件)","at":"2026-12-29T09:41:44.898Z"},{"pkg":"bugs168z","decision":"刪掉一項後產品把整份清單重新給一次、每一項都換了編號,焦點接到同一個位置的那一項","shown":"看過:成品頁第 118 件的前後對照圖,焦點接到同一個位置的那一項","quote":"沒問題","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T06:20:12Z(comment 9b60b731-6132-4be6-8878-a2bc30c76262,整則;留在第 118 件)","at":"2026-12-29T09:41:44.898Z"},{"pkg":"bugs168z","decision":"手機或很窄的視窗裡,篩選面板的三格一起變窄,填得到值也刪得掉條件","shown":"看過:成品頁第 122 件的前後對照圖,桌機把視窗縮窄、面板寬 510:三格一起變窄,值看得到、條件刪得掉,左右捲的只有條件那幾列,標題與底排固定不動。決定那一句裡的「手機」是舊寫法,圖沒有手機,他看的也不是手機","quote":"沒問題","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T07:21:41Z(comment b963f83d-8c97-4526-b43a-a9035bd8ee40,整則;留在第 122 件)","at":"2026-12-29T09:41:44.898Z"},{"decision":"工具列的篩選、排序收進「⋮」後,有套用時「⋮」是按下的樣子","shown":"看過:成品頁第 127 件的兩張圖,他照建議選一;程式不在這一份裡,由另一份合回","quote":"除了這題待討論之外，其他都照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T09:19:34Z(comment e91ee6e0-bcbd-42d4-8967-9c03387273fc,整則;除外的是第 129 件「停用又沒有值」;同一頁是第 127 到 135 件)","at":"2026-12-29T09:41:44.898Z"},{"decision":"標籤在左邊的一般表單,同一組欄位的標籤欄一樣寬,輸入框對齊","shown":"看過:成品頁第 128 件的前後對照圖","quote":"除了這題待討論之外，其他都照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T09:19:34Z(comment e91ee6e0-bcbd-42d4-8967-9c03387273fc,整則;除外的是第 129 件「停用又沒有值」;同一頁是第 127 到 135 件)","at":"2026-12-29T09:41:44.898Z"},{"decision":"表格格子裡的錯誤字跟表單欄位底下的錯誤字同一個較深的紅","shown":"看過:成品頁第 130 件的前後對照圖","quote":"除了這題待討論之外，其他都照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T09:19:34Z(comment e91ee6e0-bcbd-42d4-8967-9c03387273fc,整則;除外的是第 129 件「停用又沒有值」;同一頁是第 127 到 135 件)","at":"2026-12-29T09:41:44.898Z"},{"decision":"撐滿對話框的多行輸入框,下方留白跟左右一樣是 16","shown":"看過:成品頁第 131 件的前後對照圖","quote":"除了這題待討論之外，其他都照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T09:19:34Z(comment e91ee6e0-bcbd-42d4-8967-9c03387273fc,整則;除外的是第 129 件「停用又沒有值」;同一頁是第 127 到 135 件)","at":"2026-12-29T09:41:44.898Z"},{"decision":"打開帳號選單時,目前頁的底色留在原頁","shown":"看過:成品頁第 132 件的前後對照圖;程式不在這一份裡,由另一份合回","quote":"除了這題待討論之外，其他都照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T09:19:34Z(comment e91ee6e0-bcbd-42d4-8967-9c03387273fc,整則;除外的是第 129 件「停用又沒有值」;同一頁是第 127 到 135 件)","at":"2026-12-29T09:41:44.898Z"},{"decision":"行事曆每月 1 號放不下「7月1日」時只寫「1」,不折行","shown":"看過:成品頁第 133 件的前後對照圖;程式不在這一份裡,由另一份合回","quote":"除了這題待討論之外，其他都照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T09:19:34Z(comment e91ee6e0-bcbd-42d4-8967-9c03387273fc,整則;除外的是第 129 件「停用又沒有值」;同一頁是第 127 到 135 件)","at":"2026-12-29T09:41:44.898Z"},{"decision":"分頁列窄到約 400 時就先收掉總筆數(以前 394)","shown":"看過:成品頁第 134 件的前後對照圖","quote":"除了這題待討論之外，其他都照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T09:19:34Z(comment e91ee6e0-bcbd-42d4-8967-9c03387273fc,整則;除外的是第 129 件「停用又沒有值」;同一頁是第 127 到 135 件)","at":"2026-12-29T09:41:44.898Z"},{"decision":"「20 筆/頁」選單寬由 112 變 103,照裡面的字算","shown":"看過:成品頁第 135 件第一條,只有文字說明、沒有圖","quote":"除了這題待討論之外，其他都照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T09:19:34Z(comment e91ee6e0-bcbd-42d4-8967-9c03387273fc,整則;除外的是第 129 件「停用又沒有值」;同一頁是第 127 到 135 件)","at":"2026-12-29T09:41:44.898Z"},{"decision":"大尺寸分頁籤連底線由 49 變 48 高,跟標題列一樣高","shown":"看過:成品頁第 135 件第二條,只有文字說明、沒有圖","quote":"除了這題待討論之外，其他都照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T09:19:34Z(comment e91ee6e0-bcbd-42d4-8967-9c03387273fc,整則;除外的是第 129 件「停用又沒有值」;同一頁是第 127 到 135 件)","at":"2026-12-29T09:41:44.898Z"},{"decision":"寬度照內容算的表格,每欄少 1","shown":"看過:成品頁第 135 件第三條,只有文字說明、沒有圖","quote":"除了這題待討論之外，其他都照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T09:19:34Z(comment e91ee6e0-bcbd-42d4-8967-9c03387273fc,整則;除外的是第 129 件「停用又沒有值」;同一頁是第 127 到 135 件)","at":"2026-12-29T09:41:44.898Z"},{"pkg":"bugs168p","decision":"頁面忙的時候捲表格,捲軸把手與骨架跟著手走","shown":"看過:使用者在自己的電腦(Windows、沒有顯示卡加速)捲這一版與上一版的表格,兩次都答快速滑時左邊固定欄沒有比中間慢、沒有露出灰條,也都答這一版比較順;題目沒有單獨問捲軸把手(bugs168p 這一筆)","quote":"沒有","ref":"實機測試頁(slug efd1bdd9-e76a-4d53-87bd-878515cc5697)第 1 題按的答案,run/202612290824-zsxo(08:25:38Z)與 run/202612290859-d2dh(09:02:01Z);題目「這一版快速滑時，左邊固定欄有沒有比中間慢、露出灰條？」","at":"2026-12-29T09:41:44.898Z"},{"pkg":"bugs168s","decision":"頁面忙的時候捲表格,捲軸把手與骨架跟著手走","shown":"看過:使用者在自己的電腦(Windows、沒有顯示卡加速)捲這一版與上一版的表格,兩次都答快速滑時左邊固定欄沒有比中間慢、沒有露出灰條,也都答這一版比較順;題目沒有單獨問捲軸把手(bugs168s 這一筆)","quote":"沒有","ref":"實機測試頁(slug efd1bdd9-e76a-4d53-87bd-878515cc5697)第 1 題按的答案,run/202612290824-zsxo(08:25:38Z)與 run/202612290859-d2dh(09:02:01Z);題目「這一版快速滑時，左邊固定欄有沒有比中間慢、露出灰條？」","at":"2026-12-29T09:41:44.898Z"},{"pkg":"bugs168zb","decision":"從 AI 面板連到主畫面,鍵盤位置跟到主畫面;產品攔下來沒跳、之後按 × 或 Esc 收起面板,就回到入口鈕","shown":"看不到:使用者 2026-12-29T08:07:17Z 說鍵盤操作不用給他看,所以沒有給他看過;差在鍵盤框停在哪裡,用滑鼠時不畫鍵盤框,排版不變","ref":"packages/design-system/src/components/AgentPanel/agent-panel.spec.md 「按 × 或 Esc 是明確要關面板」","at":"2026-12-29T09:41:44.898Z"},{"pkg":"bugs168zb","decision":"用鍵盤收起 AI 面板、底下還有對話框時,入口鈕不跳提示,下一下 Esc 直接關對話框","shown":"看不到:使用者 2026-12-29T08:07:17Z 說鍵盤操作不用給他看,所以沒有給他看過;只有用鍵盤收起時才不同,用滑鼠收起本來就不跳提示","ref":"packages/design-system/src/components/Tooltip/tooltip.spec.md 「AI 面板用鍵盤收起、底下還有對話框時,入口鈕拿到焦點不顯示」","at":"2026-12-29T09:41:44.898Z"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":1},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只登記使用者的回覆,沒有核對報告)"},
+          "at": "2026-12-29T09:42:26.344Z"
+        },
+        {
+          "pkg": "bugs168ze",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"pkg":"bugs168p","decision":"表格第一次捲動停下才把兩側補到 10 列","shown":"看不到:補的是可視範圍外面的列,停住的畫面跟 0.1.0-beta.167 一樣;另一台量過,起步的好處量不出來","ref":"packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「第一次捲動停下的那次重畫才把兩側補到 10」","at":"2026-12-29T10:02:41.005Z"},{"pkg":"bugs168s","decision":"表格第一次捲動停下才把兩側補到 10 列","shown":"看不到:跟 bugs168p 那一筆是同一件事又登了一次,可視範圍裡的列沒有變","ref":"packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「第一次捲動停下的那次重畫才把兩側補到 10」","at":"2026-12-29T10:02:41.005Z"},{"pkg":"bugs168z","decision":"帳號選單最上面,部門與員工編號排在名字下面一行","shown":"看不到:他要拿掉這種混合內容,範例已經不在,帳號選單放什麼由產品自己決定","ref":"5b148606f","at":"2026-12-29T10:02:28.851Z"},{"pkg":"bugs168z","decision":"手機寬度下,12 則範例整頁不再左右捲","shown":"還沒:不看手機,以桌機把視窗縮到 500 為準。12 則裡 9 則看得出差別:以前整頁多出 76 到 388、右邊被切掉,現在跟著視窗縮;另外 3 則在 500 寬本來就沒有超出。表格工具列收進「⋯」另外登了看過","item":"BL-1274","at":"2026-12-29T10:02:28.851Z"},{"decision":"表格工具列放不下時,放不下的操作收進「⋯」","shown":"看過:成品頁第 119 件「表格工具列放不下時，收進「⋯」」","quote":"沒問題","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T07:14:53Z(comment 5540ff23-ac64-474d-9c51-6731297c2b8a,整則;留在第 119 件)","at":"2026-12-29T10:02:28.851Z"},{"pkg":"bugs168v","decision":"底下已有掛在頁面最外層的並存對話框時,上面這一個也掛最外層","shown":"看不到:只有產品把兩個對話框掛在不同地方才碰得到,設計系統的範例沒有這種寫法;看得到的結果(新的在上面、按得到)另外登了看過","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「底下那個掛在 `body` 時,這一次也掛 `body`」","at":"2026-12-29T10:02:28.851Z"},{"decision":"並存對話框上再開一個並存對話框,新的在上面、按得到,助理照樣能用","shown":"看過:成品頁第 123 件,在訂單上按「查看客戶」那一張","quote":"沒問題","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T07:27:38Z(comment 6bdf8ab9-f0ee-4a8e-8bc5-ecaf367cc859,整則;留在第 123 件)","at":"2026-12-29T10:02:28.851Z"},{"pkg":"bugs168v","decision":"常駐區中途才傳或中途不傳,打到一半的字留著","shown":"還沒:中途不傳(收起助理)那一半另外登了看過;中途才傳(打開助理)那一半沒有給他看過圖。以前打到一半的字會不見","item":"BL-1450","at":"2026-12-29T10:02:28.851Z"},{"decision":"並存對話框開著時收起助理,對話框裡打到一半的字留著","shown":"看過:成品頁第 124 件的前後對照圖,收起助理後剛打的字還在","quote":"沒問題","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T07:28:16Z(comment b59f7721-d291-4ad8-b3a2-419e0428495f,整則;留在第 124 件)","at":"2026-12-29T10:02:28.851Z"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":1},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只改寫登記,沒有核對報告)"},
+          "at": "2026-12-29T10:06:29.881Z"
+        },
+        {
+          "pkg": "bugs168zf",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"pkg":"bugs168p","decision":"頁面忙的時候捲表格,捲軸把手與骨架跟著手走","shown":"看過:對話裡單獨問他要不要保留兩個效果(捲軸把手跟著手動、還沒畫好的地方先鋪灰條),代價是滑鼠滾輪連續快捲時約 91 毫秒對上一版 72 毫秒,慢約 20 毫秒;他選保留。這一題是看文字選的,沒有附圖。補充:他在自己的電腦實際捲過兩次,都答快速滑時左邊固定欄沒有比中間慢、沒有露出灰條,那兩次沒有單獨問把手。這一筆是行為本身","quote":"照你建議","ref":"session 48fe394d-3265-5602-9308-93797ec5f8bb 2026-12-29T09:38:01Z(event f918ff03-d47e-8993-a9cc-fa4142447d0d,整則;回 09:36:00Z 的題目「保留兩個效果，接受慢約 20 毫秒」);補充:實機測試頁(slug efd1bdd9-e76a-4d53-87bd-878515cc5697)run/202612290824-zsxo 與 run/202612290859-d2dh 第 1 題"},{"pkg":"bugs168s","decision":"頁面忙的時候捲表格,捲軸把手與骨架跟著手走","shown":"看過:對話裡單獨問他要不要保留兩個效果(捲軸把手跟著手動、還沒畫好的地方先鋪灰條),代價是滑鼠滾輪連續快捲時約 91 毫秒對上一版 72 毫秒,慢約 20 毫秒;他選保留。這一題是看文字選的,沒有附圖。補充:他在自己的電腦實際捲過兩次,都答快速滑時左邊固定欄沒有比中間慢、沒有露出灰條,那兩次沒有單獨問把手。這一筆是同一件事又登了一次","quote":"照你建議","ref":"session 48fe394d-3265-5602-9308-93797ec5f8bb 2026-12-29T09:38:01Z(event f918ff03-d47e-8993-a9cc-fa4142447d0d,整則;回 09:36:00Z 的題目「保留兩個效果，接受慢約 20 毫秒」);補充:實機測試頁(slug efd1bdd9-e76a-4d53-87bd-878515cc5697)run/202612290824-zsxo 與 run/202612290859-d2dh 第 1 題"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":1},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只改寫登記,沒有核對報告)"},
+          "at": "2026-12-29T10:06:56.299Z"
+        },
+        {
+          "pkg": "bugs168zg",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"pkg":"bugs168z","decision":"手機寬度下,12 則範例整頁不再左右捲","shown":"看過:桌機把視窗縮到 500 寬,他看的是步驟引導那一則的前後圖,沒有每一則都看。12 則裡 8 則看得出差別:以前整頁多出 76 到 308、右邊被切掉,現在跟著視窗縮;「權限改變」在 0.1.0-beta.167 沒有這一則;另外 3 則(列後面的三個位置、選取與批次操作、專案排程)在 500 寬本來就沒有超出。他問的左側選單寬度由產品自己決定,元件沒有限制;範例左側的 240 是側欄沒設時的最小寬。當時頁面寫「12 則都修好」,數字以這裡為準。表格工具列收進「⋯」另外登了看過","quote":"看起來沒問題，但消費者應該在此情況下會自行rwd把左側菜單寬度變小？","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T10:17:19Z(comment 28e64ef5-7cef-497d-a852-d071b95369b4,整則;留在「現在」那張圖)"},{"pkg":"bugs168h","decision":"圖表軸標題的字色","shown":"看過:定案是軸標題用主要文字色加 500,字級跟刻度一樣是 12;刻度、參考線、圓環中央、雷達分類字維持次要文字色。這一筆(bugs168h)原本登的是「標題跟刻度同色」,那個樣子他 09:56:36Z 回過「照你建議」,已被這一則取代","quote":"可以","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T10:20:42Z(comment 37ffe292-c921-4ecf-af78-4aa61b504aa6,整則;留在「主要字色、500 粗」那張圖)"},{"pkg":"bugs168i","decision":"圖表軸標題的字色","shown":"看過:定案是軸標題用主要文字色加 500,字級跟刻度一樣是 12;刻度、參考線、圓環中央、雷達分類字維持次要文字色。這一筆(bugs168i)原本登的是「標題跟刻度同色」,那個樣子他 09:56:36Z 回過「照你建議」,已被這一則取代","quote":"可以","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T10:20:42Z(comment 37ffe292-c921-4ecf-af78-4aa61b504aa6,整則;留在「主要字色、500 粗」那張圖)"},{"pkg":"bugs168j","decision":"圖表軸標題的字色","shown":"看過:定案是軸標題用主要文字色加 500,字級跟刻度一樣是 12;刻度、參考線、圓環中央、雷達分類字維持次要文字色。這一筆(bugs168j)原本登的是「標題跟刻度同色」,那個樣子他 09:56:36Z 回過「照你建議」,已被這一則取代","quote":"可以","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T10:20:42Z(comment 37ffe292-c921-4ecf-af78-4aa61b504aa6,整則;留在「主要字色、500 粗」那張圖)"},{"pkg":"bugs168k","decision":"圖表軸標題的字色","shown":"看過:定案是軸標題用主要文字色加 500,字級跟刻度一樣是 12;刻度、參考線、圓環中央、雷達分類字維持次要文字色。這一筆(bugs168k)原本登的是「標題跟刻度同色」,那個樣子他 09:56:36Z 回過「照你建議」,已被這一則取代","quote":"可以","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T10:20:42Z(comment 37ffe292-c921-4ecf-af78-4aa61b504aa6,整則;留在「主要字色、500 粗」那張圖)"},{"pkg":"bugs168l","decision":"圖表軸標題的字色","shown":"看過:定案是軸標題用主要文字色加 500,字級跟刻度一樣是 12;刻度、參考線、圓環中央、雷達分類字維持次要文字色。這一筆(bugs168l)原本登的是「標題跟刻度同色」,那個樣子他 09:56:36Z 回過「照你建議」,已被這一則取代","quote":"可以","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T10:20:42Z(comment 37ffe292-c921-4ecf-af78-4aa61b504aa6,整則;留在「主要字色、500 粗」那張圖)"},{"pkg":"bugs168m","decision":"圖表軸標題的字色","shown":"看過:定案是軸標題用主要文字色加 500,字級跟刻度一樣是 12;刻度、參考線、圓環中央、雷達分類字維持次要文字色。這一筆(bugs168m)原本登的是「標題跟刻度同色」,那個樣子他 09:56:36Z 回過「照你建議」,已被這一則取代","quote":"可以","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T10:20:42Z(comment 37ffe292-c921-4ecf-af78-4aa61b504aa6,整則;留在「主要字色、500 粗」那張圖)"},{"pkg":"bugs168n","decision":"圖表軸標題的字色","shown":"看過:定案是軸標題用主要文字色加 500,字級跟刻度一樣是 12;刻度、參考線、圓環中央、雷達分類字維持次要文字色。這一筆(bugs168n)原本登的是「標題跟刻度同色」,那個樣子他 09:56:36Z 回過「照你建議」,已被這一則取代","quote":"可以","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T10:20:42Z(comment 37ffe292-c921-4ecf-af78-4aa61b504aa6,整則;留在「主要字色、500 粗」那張圖)"},{"pkg":"bugs168v","decision":"常駐區中途才傳或中途不傳,打到一半的字留著","shown":"看過:是看文字,沒有附圖。頁面「由我定的幾件，不用回」那一節第 4 條寫「對話框開著時收起或打開 AI 助理，打到一半的字會留著。」,他對整節回一句,沒有單獨講這一條。收起助理那一半另外有看過前後圖。以前打到一半的字會不見","quote":"都沒問題","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T08:12:41Z(comment 62fcc967-338a-4181-9b56-920b002d4e95,整則;留在「由我定的幾件，不用回」這一節的標題;當時線上是 08:02:35Z 發的那一版,到他留言前沒有再發過)"},{"decision":"行事曆週數三位以上時,左右各留 12","shown":"看過:公司週累計到 1024 那一件,月曆左欄週數 1022 到 1026、欄變寬的那張圖。他先問左右邊距的邏輯,再確認 12 是不是 4 + 8;回他「對,4 是格子的內距,8 是文字的內距」之後才答這一句","quote":"那沒問題","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T10:23:39Z(comment e289c623-57d7-4f20-96e5-8f95d1a50930,整則;留在「公司週累計到 1024」那張圖)"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":1},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只改寫登記,沒有核對報告)"},
+          "at": "2026-12-29T10:38:39.231Z"
+        },
+        {
+          "pkg": "bugs168zh",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":1},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只改寫登記,沒有核對報告)"},
+          "derivedShown": [{"pkg":"bugs168zz","decision":"並存對話框疊兩個時,下面那個變暗的做法換成上面那個的遮罩蓋住它(對話框規格)","shown":"看過:是看文字,沒有附圖;他對五條一起回一句。第 1 條寫兩個對話框疊著時,下面那個一樣會變暗,只是換了做法,跟第 66 件看過的那張比只差在陰影和圓角邊緣,肉眼看不出來。這一筆是對話框規格。","quote":"照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T10:43:58Z(comment 9154118a-5cb8-4424-84cf-89f58d9d4a3a,整則;留在「由我定的幾件，不用回」那一節的五條清單,第 1 條)","at":"2026-12-29T10:49:29.586Z"},{"pkg":"bugs168zz","decision":"並存對話框疊兩個時,下面那個變暗的做法換成上面那個的遮罩蓋住它(層級表那一列)","shown":"看過:是看文字,沒有附圖;他對五條一起回一句。第 1 條寫兩個對話框疊著時,下面那個一樣會變暗,只是換了做法,跟第 66 件看過的那張比只差在陰影和圓角邊緣,肉眼看不出來。這一筆是層級表那一列。","quote":"照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T10:43:58Z(comment 9154118a-5cb8-4424-84cf-89f58d9d4a3a,整則;留在「由我定的幾件，不用回」那一節的五條清單,第 1 條)","at":"2026-12-29T10:49:29.586Z"},{"pkg":"bugs168zz","decision":"對話框並不並存只看打開的那一刻,之後不改判","shown":"看過:是看文字,沒有附圖;他對五條一起回一句。第 2 條寫底下的對話框先關掉時,上面那個維持原樣,要等它也關掉才能用 AI 助理。","quote":"照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T10:43:58Z(comment 9154118a-5cb8-4424-84cf-89f58d9d4a3a,整則;留在「由我定的幾件，不用回」那一節的五條清單,第 2 條)","at":"2026-12-29T10:49:29.586Z"},{"pkg":"bugs168zz","decision":"重新整理時好幾層都開著,照頁面上寫的順序疊","shown":"看過:是看文字,沒有附圖;他對五條一起回一句。第 3 條寫重新整理後原本開著的幾層都還在,前後順序跟一個一個打開時一樣。","quote":"照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T10:43:58Z(comment 9154118a-5cb8-4424-84cf-89f58d9d4a3a,整則;留在「由我定的幾件，不用回」那一節的五條清單,第 3 條)","at":"2026-12-29T10:49:29.586Z"},{"pkg":"bugs168zz","decision":"文件頁的表格在視窗窄時框裡左右捲,說明欄至少 160","shown":"看過:是看文字,沒有附圖;他對五條一起回一句。第 5 條寫文件頁的大表格在視窗窄時在自己的框裡左右捲,說明欄不會被擠窄;清單上沒有寫 160 這個數字。只有設計系統自己的文件頁看得到。","quote":"照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T10:43:58Z(comment 9154118a-5cb8-4424-84cf-89f58d9d4a3a,整則;留在「由我定的幾件，不用回」那一節的五條清單,第 5 條)","at":"2026-12-29T10:49:29.586Z"}],
+          "at": "2026-12-29T12:26:53.948Z"
+        },
+        {
+          "pkg": "bugs168zw",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"表格欄位選單的「自動調整寬度」用左右箭頭,不再跟排序同一個圖示","shown":"看過:成品頁「表格欄位選單：「自動調整寬度」換圖示」那一件","quote":"沒問題","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「圖示 = `MoveHorizontal` 左右箭頭,跟選單裡「全寬顯示」同一個」;成品頁留言 2026-12-29T11:32:55Z(標題留言,thread f1841d4e)"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":1},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只改寫登記,沒有核對報告)"},
+          "at": "2026-12-29T11:41:47.742Z"
+        },
+        {
+          "pkg": "bugs168zx",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"pkg":"bugs168zy","decision":"行事曆每月 1 號的「7月1日」放不下時只寫「1」","shown":"看過:成品頁第 133 件的前後對照圖。同一件在 bugs168zd 已經登過,上一筆寫「還沒」是漏查","quote":"除了這題待討論之外，其他都照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T09:19:34Z(comment e91ee6e0-bcbd-42d4-8967-9c03387273fc,整則;除外的是第 129 件「停用又沒有值」;同一頁是第 127 到 135 件)"},{"pkg":"bugs168zy","decision":"側欄打開帳號選單時,目前頁的底色留在原來那一頁","shown":"看過:成品頁第 132 件的前後對照圖。同一件在 bugs168zd 已經登過,上一筆寫「還沒」是漏查","quote":"除了這題待討論之外，其他都照你建議","ref":"成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T09:19:34Z(comment e91ee6e0-bcbd-42d4-8967-9c03387273fc,整則;除外的是第 129 件「停用又沒有值」;同一頁是第 127 到 135 件)"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":1},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只改寫登記,沒有核對報告)"},
+          "at": "2026-12-29T11:10:44.998Z"
+        },
+        {
+          "pkg": "bugs168zy",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"週數由產品自己數時,四位數在畫面上不加逗號、整欄照最長的週數變寬","shown":"看過:看了整件(含「公司週累計到 1024」那張圖,月曆左欄週數 1022 到 1026,沒有逗號、欄變寬),只問了左右邊距,最後回「那沒問題」;逗號沒有單獨講。參數名稱、只收數字、讀屏怎麼念畫面上看不到,他沒有看過","quote":"那沒問題","ref":"packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md 「收進這一版,參數叫 `getWeekNumber`、收那一週的第一天、只收數字、四位數在畫面與讀屏名稱都不加逗號、三位以上整欄變寬」、packages/design-system/src/components/Calendar/calendar.spec.md 「週數是編號不是數量,畫面(1024)與讀屏名稱」、packages/design-system/src/components/Calendar/calendar.spec.md 「三位以上的週數,整欄變寬」、packages/design-system/src/components/Calendar/calendar.spec.md 「與日期格同一套(格子內距 4 + 24 框置中);三位以上」;成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T10:23:39Z(comment e289c623-57d7-4f20-96e5-8f95d1a50930,整則;留在「公司週累計到 1024」那張圖)"},{"decision":"行事曆每月 1 號的「7月1日」放不下時只寫「1」","shown":"還沒:桌機把視窗縮窄時看得到。以前月檢視縮到 500 左右、週檢視縮到 768 就折成兩行以上,上半截頂進星期列;現在寫「1」,一行","item":"BL-1450","ref":"packages/design-system/src/components/Calendar/calendar.spec.md 「放不下就只寫「1」**,不折行、不切字」"},{"decision":"圖表軸標題遇到沒有 500 字重的中文字型,靠顏色分主次","shown":"看不到:只寫明字型缺 500 時瀏覽器會照一般粗細畫,元件沒有另外做什麼","ref":"packages/design-system/src/components/Chart/chart.spec.md 「沒有 500 字重的中文字型會照一般粗細畫,那時靠顏色分」"},{"decision":"產品自己畫的圖表軸標題不自動套主要文字色,要自己給","shown":"看不到:給產品工程師的寫法,自己畫的標題照舊由產品決定","ref":"packages/design-system/src/components/Chart/chart.spec.md 「不會套;把軸包進自己的元件再放進圖表時也認不到」"},{"decision":"停用欄位的提示字,說得出為什麼還不能填才打開;沒寫提示字照舊畫「-」","shown":"看不到:預設關,畫面照舊是「-」;什麼時候打開是給產品工程師的準則","ref":"packages/design-system/src/components/Field/field-controls.spec.md 「提示字說得出為什麼還不能填才打開」、packages/design-system/src/components/Field/field-controls.spec.md 「不拿元件的預設字」"},{"decision":"側欄打開帳號選單時,目前頁的底色留在原來那一頁","shown":"還沒:選單觸發鈕包在列外面的寫法才碰得到。以前一打開,目前頁的底色就跑到帳號那一列;現在留在原來那一頁","item":"BL-1450","ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md 「那個不算:打開帳號選單,「目前頁」不動」"},{"decision":"週數的讀屏名稱不加千分位逗號","shown":"看不到:只差在讀屏念的字,畫面上的週數本來就沒有逗號","ref":"packages/design-system/src/lib/i18n/README.md 「週數是編號不是數量,也不加,寫」"},{"decision":"表格外框拆成細邊畫時,圓角跟著父層的不當小色塊量","shown":"看不到:只管檢查怎麼量,畫面沒有變","ref":"packages/design-system/src/tokens/radius/radius.spec.md 「細邊不算小色塊;算出來的圓角跟父層不同」"},{"decision":"左右兩欄的對話框,視窗窄時怎麼排由產品決定,設計系統不收窄版示範","shown":"看不到:寫給產品工程師的分工,元件沒有變。他看過做好的窄版圖後說這種範例太客製化、應該避免,所以窄版沒有收進來","ref":"packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md 「視窗窄到放不下兩欄時怎麼排,由產品依自己的內容決定」;成品頁留言 2026-12-29T10:42:16Z(comment 19a3b3bf-7e6b-4f4f-bec3-986bb0a6cb27)"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(只補登推導與點名,沒有改規格)"},
+          "at": "2026-12-29T11:02:57.442Z"
+        },
+        {
+          "pkg": "bugs168zz",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"並存的檔案檢視器收起途中,焦點留在裡面,內容拿掉才還","shown":"看不到:使用者 2026-12-29T08:07:17Z 說鍵盤操作不用給他看,所以沒有給他看過;一關就按 Shift+Tab 才不同,以前停在頁面別處,畫面不變","ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md 「以及並存(`persistentElements`)的檔案檢視器,等內容拿掉時才還」"},{"decision":"範例、檢查與說明用的視窗最窄 500","shown":"看不到:只管範例與檢查用多寬的視窗,元件沒有變","ref":"packages/design-system/ds-canonical/rules/ui-development.md 「只有比 500 窄才會壞的,不列待辦、不為它改」"},{"decision":"側欄「完整佈局」收件匣的未讀數用 high","shown":"看不到:只是把既有的寫進規格,0.1.0-beta.167 的側欄範例就是 `high`,顏色沒有變","ref":"packages/design-system/src/components/Badge/badge.spec.md 「例:側欄展示「完整佈局」的收件匣 是待處理議題」"},{"decision":"行事曆日期沒換、事件整份換了編號,焦點接到原來位置的那一列","shown":"看不到:使用者 2026-12-29T08:07:17Z 說鍵盤操作不用給他看,所以沒有給他看過;差在鍵盤框停在哪一列,用滑鼠時不畫鍵盤框","ref":"packages/design-system/src/components/Calendar/calendar-views.spec.md 「日期沒換、只是事件整份換了編號」"},{"decision":"「+N」卡裡按 × 後選取消,焦點停在打開它的那顆「+N」","shown":"看不到:使用者 2026-12-29T08:07:17Z 說鍵盤操作不用給他看,所以沒有給他看過;差在鍵盤框停在哪裡,用滑鼠時不畫鍵盤框","ref":"packages/design-system/src/components/Combobox/combobox.spec.md 「卡片已經收掉,停在打開它的那顆「+N」」"},{"decision":"有列長高的表格快捲時,跟真列交界那一列骨架被切一截,不另外加機制去對齊","shown":"看不到:跟 0.1.0-beta.167 一樣,兩版快捲途中各拍一張,交界那一列都被切一截","ref":"packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「跟真列交界的那一列骨架會被切掉一截」"},{"decision":"篩選面板條件列要左右捲時,鍵盤停到的控件捲進來,滑鼠點不會讓整排跳","shown":"看不到:使用者 2026-12-29T08:07:17Z 說鍵盤操作不用給他看,所以沒有給他看過;鍵盤停到露一半的控件會自己捲到看得完整;用滑鼠點,畫面不動","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「這時鍵盤停到的控件會捲進來、連同焦點框看得完整,滑鼠點不會讓整排左右跳」、packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md 「停到的控件沒有看得完整才捲進來」"},{"decision":"對話框縮窄的換算例子改用 500 寬的視窗","shown":"看不到:只換了例子的視窗寬,算法跟 0.1.0-beta.167 一樣(四邊各留 48)","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「視窗縮到 500 寬時 `sm` 仍是 400、其餘三檔都是 404」"},{"decision":"有自己網址的對話框寫在頁面層,不寫在小面板裡","shown":"看不到:給產品工程師的寫法,元件沒有變","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「有自己網址的對話框寫在頁面層,不要寫在小面板」"},{"decision":"對話框並不並存只看打開的那一刻,之後不改判","shown":"還沒:底下那個先關掉時,上面那個照舊是一般對話框,常駐區等它也關掉才能用","item":"BL-1450","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「看的是打開的那一刻,之後不改判」"},{"decision":"重新整理時好幾層都開著,照頁面上寫的順序疊","shown":"還沒:重新整理後哪一層在上面,跟一個一個打開相同","item":"BL-1450","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「一進頁面就好幾層都開著(例如重新整理)」"},{"decision":"側欄沒有動作鈕的群組、或刪掉最後一列後整組不見時,焦點交給一直在的那一項","shown":"看不到:使用者 2026-12-29T08:07:17Z 說鍵盤操作不用給他看,所以沒有給他看過;差在鍵盤框停在哪裡(完整佈局清空收藏後到收件匣),用滑鼠時不畫鍵盤框","ref":"packages/design-system/src/components/Sidebar/sidebar.spec.md 「交給側欄裡一直在的那一項」"},{"pkg":"bugs168zb","decision":"用鍵盤收起 AI 面板、底下還有對話框時,入口鈕不跳提示,下一下 Esc 直接關對話框","shown":"看不到:使用者 2026-12-29T08:07:17Z 說鍵盤操作不用給他看,所以沒有給他看過;只有用鍵盤收起時才不同,用滑鼠收起本來就不跳提示","ref":"packages/design-system/src/components/Tooltip/tooltip.spec.md 「底下還有對話框時,入口鈕拿到焦點不顯示」"},{"decision":"文件頁的表格在視窗窄時框裡左右捲,說明欄至少 160","shown":"還沒:只有設計系統自己的文件頁看得到,產品畫面沒有","item":"BL-1450","ref":"packages/design-system/src/tokens/typography/typography.spec.md 「視窗窄時表格照內容要的寬排,放不下在框裡捲」"},{"pkg":"bugs168z","decision":"手機或很窄的視窗裡,篩選面板的三格一起變窄,填得到值也刪得掉條件","shown":"看過:成品頁第 122 件的前後對照圖,桌機把視窗縮窄、面板寬 510:三格一起變窄,值看得到、條件刪得掉,左右捲的只有條件那幾列,標題與底排固定不動。決定那一句裡的「手機」是舊寫法,圖沒有手機,他看的也不是手機","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「「且 / 或」先縮到剛好放得下字」;成品頁(slug 9e36e812-7ee8-43cd-ae84-a500d194ae8f)留言 2026-12-29T07:21:41Z(comment b963f83d-8c97-4526-b43a-a9035bd8ee40,整則;留在第 122 件)","quote":"沒問題"},{"pkg":"bugs168v","decision":"側板或一般對話框開著時再打開並存對話框,照一般對話框開在最上面","shown":"看過:成品頁第 67 件(「編輯議題」側板按「新增客戶」);2026-12-29 同一個情境重拍,淺色深色跟他看的那一版逐點相同,這次只改規格的字","quote":"可以","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「底下已經有照一般開著的對話框、側板或檢視器時」;成品頁留言 2026-12-28T13:57:38Z(第 67 件「現在」圖,thread 3a0567fe,整則)"},{"decision":"並存對話框疊兩個時,下面那個變暗的做法換成上面那個的遮罩蓋住它(對話框規格)","shown":"還沒:第 66 件看過的那一版之後換了做法。同一個情境重拍,差在下面那個框的陰影(1 階)與四個圓角(最多 18 階),肉眼看不出來","item":"BL-1450","ref":"packages/design-system/src/components/Dialog/dialog.spec.md 「底下已經有並存的對話框或檢視器,這一個也傳了」"},{"decision":"並存對話框疊兩個時,下面那個變暗的做法換成上面那個的遮罩蓋住它(層級表那一列)","shown":"還沒:跟對話框規格那一句是同一件事,寫在層級表第 4 列","item":"BL-1450","ref":"packages/design-system/src/tokens/elevation/elevation.spec.md 「疊兩個時,上面那個的遮罩也在這一列」"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(只補登推導與點名,沒有改規格)"},
+          "at": "2026-12-29T10:03:06.000Z"
         },
         {
           "pkg": "bulkbar",
@@ -34857,6 +35585,18 @@
           "returns": {"count":0},
           "review": {"reports":1,"overreach":0},
           "at": "2026-12-24T00:51:56.219Z"
+        },
+        {
+          "pkg": "latch168",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":2,"c":0,"derived":[]},
+          "consumerImpact": {"files":1,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":true,"receipts":[{"path":"state-compare-latch.json","diffs":0,"unexplained":0}]},
+          "budget": {"agents":0,"tokens":300000,"metric":"fresh","wallMinutes":60,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":0},
+          "review": {"reports":2,"overreach":0,"usage":{"unmeasured":"latch168-1.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);latch168-2.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2026-12-26T03:11:02.976Z"
         },
         {
           "pkg": "lg2",
@@ -36174,23 +36914,23 @@
       "conflicts": [
         {
           "goal": "G5",
-          "packages": [{"pkg":"B1","item":"BL-1008"},{"pkg":"B912","item":"BL-912"},{"pkg":"BL-905","item":"BL-905"},{"pkg":"MEASURE","item":"BL-1235"},{"pkg":"R861","item":"BL-861"},{"pkg":"audit2-delta","item":"BL-826"},{"pkg":"b-title","item":"BL-279"},{"pkg":"calendar","item":"BL-838"},{"pkg":"cdocs","item":"BL-592"},{"pkg":"ci","item":"BL-055"},{"pkg":"consumer","item":"BL-734"},{"pkg":"coord-v3b","item":"BL-803"},{"pkg":"derived77","item":"BL-862"},{"pkg":"devmode","item":"BL-861"},{"pkg":"dsrc","item":"BL-556"},{"pkg":"first-pick","item":"BL-809"},{"pkg":"goals","item":"BL-279"},{"pkg":"hook3a","item":"BL-760"},{"pkg":"lg2","item":"BL-656"},{"pkg":"misc","item":"BL-286"},{"pkg":"newcomp","item":"BL-757"},{"pkg":"prod","item":"BL-626"},{"pkg":"prune","item":"BL-804"},{"pkg":"prune2-main","item":"BL-804"},{"pkg":"strip","item":"BL-818"},{"pkg":"table","item":"BL-672"},{"pkg":"takeover","item":"BL-328"},{"pkg":"tblb","item":"BL-709"},{"pkg":"tblb-r3","item":"BL-731"},{"pkg":"ui","item":"BL-675"}]
+          "packages": [{"pkg":"B1","item":"BL-1008"},{"pkg":"B912","item":"BL-912"},{"pkg":"BL-905","item":"BL-905"},{"pkg":"MEASURE","item":"BL-1235"},{"pkg":"R861","item":"BL-861"},{"pkg":"audit2-delta","item":"BL-826"},{"pkg":"b-title","item":"BL-279"},{"pkg":"bugs168b","item":"BL-1120"},{"pkg":"bugs168c","item":"BL-1120"},{"pkg":"bugs168d","item":"BL-1120"},{"pkg":"bugs168e","item":"BL-1120"},{"pkg":"bugs168f","item":"BL-1120"},{"pkg":"bugs168g","item":"BL-1120"},{"pkg":"bugs168h","item":"BL-1304"},{"pkg":"bugs168i","item":"BL-1304"},{"pkg":"bugs168j","item":"BL-1304"},{"pkg":"bugs168k","item":"BL-1304"},{"pkg":"bugs168l","item":"BL-1304"},{"pkg":"bugs168m","item":"BL-1304"},{"pkg":"bugs168n","item":"BL-1304"},{"pkg":"bugs168o","item":"BL-1304"},{"pkg":"bugs168p","item":"BL-1304"},{"pkg":"bugs168q","item":"BL-1304"},{"pkg":"bugs168r","item":"BL-1304"},{"pkg":"bugs168s","item":"BL-1304"},{"pkg":"bugs168t","item":"BL-1304"},{"pkg":"bugs168u","item":"BL-1304"},{"pkg":"calendar","item":"BL-838"},{"pkg":"cdocs","item":"BL-592"},{"pkg":"ci","item":"BL-055"},{"pkg":"consumer","item":"BL-734"},{"pkg":"coord-v3b","item":"BL-803"},{"pkg":"derived77","item":"BL-862"},{"pkg":"devmode","item":"BL-861"},{"pkg":"dsrc","item":"BL-556"},{"pkg":"first-pick","item":"BL-809"},{"pkg":"goals","item":"BL-279"},{"pkg":"hook3a","item":"BL-760"},{"pkg":"lg2","item":"BL-656"},{"pkg":"misc","item":"BL-286"},{"pkg":"newcomp","item":"BL-757"},{"pkg":"prod","item":"BL-626"},{"pkg":"prune","item":"BL-804"},{"pkg":"prune2-main","item":"BL-804"},{"pkg":"strip","item":"BL-818"},{"pkg":"table","item":"BL-672"},{"pkg":"takeover","item":"BL-328"},{"pkg":"tblb","item":"BL-709"},{"pkg":"tblb-r3","item":"BL-731"},{"pkg":"ui","item":"BL-675"}]
         },
         {
           "goal": "G11",
-          "packages": [{"pkg":"B912","item":"BL-912"},{"pkg":"coord-w","item":"BL-753"},{"pkg":"g-audit-rules","item":"BL-997"},{"pkg":"goal","item":"BL-719"},{"pkg":"prune2-main","item":"BL-965"},{"pkg":"readout","item":"BL-279"},{"pkg":"writers","item":"BL-279"}]
+          "packages": [{"pkg":"B912","item":"BL-912"},{"pkg":"bugs168b","item":"BL-804"},{"pkg":"bugs168c","item":"BL-804"},{"pkg":"coord-w","item":"BL-753"},{"pkg":"g-audit-rules","item":"BL-997"},{"pkg":"goal","item":"BL-719"},{"pkg":"prune2-main","item":"BL-965"},{"pkg":"readout","item":"BL-279"},{"pkg":"writers","item":"BL-279"}]
         },
         {
           "goal": "G12",
-          "packages": [{"pkg":"B912","item":"BL-912"},{"pkg":"b168-fix2-speed","item":"BL-804"},{"pkg":"b168-hooks","item":"BL-872"},{"pkg":"film-style","item":"BL-216"},{"pkg":"fix2-blockers","item":"BL-804"},{"pkg":"goal","item":"BL-719"},{"pkg":"hook3a","item":"BL-760"},{"pkg":"lg2","item":"BL-780"},{"pkg":"mem","item":"BL-760"},{"pkg":"newcomp","item":"BL-814"},{"pkg":"prod","item":"BL-711"},{"pkg":"readout","item":"BL-711"},{"pkg":"strip","item":"BL-837"},{"pkg":"takeover","item":"BL-328"},{"pkg":"tblb-r3","item":"BL-011"}]
+          "packages": [{"pkg":"B912","item":"BL-912"},{"pkg":"b168-fix2-speed","item":"BL-804"},{"pkg":"b168-hooks","item":"BL-872"},{"pkg":"bugs168b","item":"BL-1259"},{"pkg":"bugs168c","item":"BL-1259"},{"pkg":"bugs168d","item":"BL-1258"},{"pkg":"bugs168e","item":"BL-1258"},{"pkg":"bugs168f","item":"BL-1258"},{"pkg":"bugs168g","item":"BL-1258"},{"pkg":"bugs168h","item":"BL-1258"},{"pkg":"bugs168i","item":"BL-1258"},{"pkg":"bugs168j","item":"BL-1258"},{"pkg":"bugs168k","item":"BL-1258"},{"pkg":"bugs168l","item":"BL-1258"},{"pkg":"bugs168m","item":"BL-1258"},{"pkg":"bugs168n","item":"BL-1258"},{"pkg":"bugs168o","item":"BL-1258"},{"pkg":"bugs168p","item":"BL-1258"},{"pkg":"bugs168q","item":"BL-1258"},{"pkg":"bugs168r","item":"BL-1258"},{"pkg":"bugs168s","item":"BL-1258"},{"pkg":"bugs168t","item":"BL-1258"},{"pkg":"bugs168u","item":"BL-1258"},{"pkg":"film-style","item":"BL-216"},{"pkg":"fix2-blockers","item":"BL-804"},{"pkg":"goal","item":"BL-719"},{"pkg":"hook3a","item":"BL-760"},{"pkg":"lg2","item":"BL-780"},{"pkg":"mem","item":"BL-760"},{"pkg":"newcomp","item":"BL-814"},{"pkg":"prod","item":"BL-711"},{"pkg":"readout","item":"BL-711"},{"pkg":"strip","item":"BL-837"},{"pkg":"takeover","item":"BL-328"},{"pkg":"tblb-r3","item":"BL-011"}]
         },
         {
           "goal": "G14",
-          "packages": [{"pkg":"BL-905","item":"BL-905"},{"pkg":"MEASURE","item":"BL-1235"},{"pkg":"film-style","item":"BL-216"},{"pkg":"found","item":"BL-509"},{"pkg":"hook3a","item":"BL-699"},{"pkg":"newcomp","item":"BL-757"},{"pkg":"table","item":"BL-672"}]
+          "packages": [{"pkg":"BL-905","item":"BL-905"},{"pkg":"MEASURE","item":"BL-1235"},{"pkg":"bugs168b","item":"BL-804"},{"pkg":"bugs168c","item":"BL-804"},{"pkg":"film-style","item":"BL-216"},{"pkg":"found","item":"BL-509"},{"pkg":"hook3a","item":"BL-699"},{"pkg":"newcomp","item":"BL-757"},{"pkg":"table","item":"BL-672"}]
         },
         {
           "goal": "G4",
-          "packages": [{"pkg":"G804","item":"BL-313"},{"pkg":"H1","item":"BL-905"},{"pkg":"M13tools","item":"BL-1199"},{"pkg":"al","item":"BL-828"},{"pkg":"al2","item":"BL-828"},{"pkg":"b168-hooks","item":"BL-804"},{"pkg":"checks1","item":"BL-279"},{"pkg":"close","item":"BL-279"},{"pkg":"coord-vis1","item":"BL-782"},{"pkg":"coordtk","item":"BL-807"},{"pkg":"g22-rounds","item":"BL-313"},{"pkg":"goals","item":"BL-279"},{"pkg":"hook3a","item":"BL-760"},{"pkg":"landing-spec","item":"BL-808"},{"pkg":"merge","item":"BL-338"},{"pkg":"prod","item":"BL-711"},{"pkg":"readout","item":"BL-804"},{"pkg":"readout2","item":"BL-338"},{"pkg":"spec2","item":"BL-770"},{"pkg":"spec4","item":"BL-808"}]
+          "packages": [{"pkg":"G804","item":"BL-313"},{"pkg":"H1","item":"BL-905"},{"pkg":"M13tools","item":"BL-1199"},{"pkg":"al","item":"BL-828"},{"pkg":"al2","item":"BL-828"},{"pkg":"b168-hooks","item":"BL-804"},{"pkg":"bugs168b","item":"BL-1120"},{"pkg":"bugs168c","item":"BL-1120"},{"pkg":"bugs168d","item":"BL-1120"},{"pkg":"bugs168e","item":"BL-1120"},{"pkg":"bugs168f","item":"BL-1120"},{"pkg":"bugs168g","item":"BL-1120"},{"pkg":"checks1","item":"BL-279"},{"pkg":"close","item":"BL-279"},{"pkg":"coord-vis1","item":"BL-782"},{"pkg":"coordtk","item":"BL-807"},{"pkg":"g22-rounds","item":"BL-313"},{"pkg":"goals","item":"BL-279"},{"pkg":"hook3a","item":"BL-760"},{"pkg":"landing-spec","item":"BL-808"},{"pkg":"merge","item":"BL-338"},{"pkg":"prod","item":"BL-711"},{"pkg":"readout","item":"BL-804"},{"pkg":"readout2","item":"BL-338"},{"pkg":"spec2","item":"BL-770"},{"pkg":"spec4","item":"BL-808"}]
         },
         {
           "goal": "G7",
@@ -36198,7 +36938,7 @@
         },
         {
           "goal": "G1",
-          "packages": [{"pkg":"K313","item":"BL-804"},{"pkg":"M13tools","item":"BL-1198"},{"pkg":"consumer","item":"BL-626"},{"pkg":"coord-mpalign","item":"BL-773"},{"pkg":"derived77","item":"BL-862"},{"pkg":"g22-rounds","item":"BL-313"},{"pkg":"menus","item":"BL-767"},{"pkg":"prod","item":"BL-626"},{"pkg":"readout","item":"BL-313"},{"pkg":"readout2","item":"BL-313"},{"pkg":"ui-flow-canvas-focus","item":"BL-912"},{"pkg":"vis3","item":"BL-708"},{"pkg":"wc","item":"BL-757"}]
+          "packages": [{"pkg":"K313","item":"BL-804"},{"pkg":"M13tools","item":"BL-1198"},{"pkg":"bugs168b","item":"BL-804"},{"pkg":"bugs168c","item":"BL-804"},{"pkg":"bugs168d","item":"BL-804"},{"pkg":"bugs168e","item":"BL-804"},{"pkg":"bugs168f","item":"BL-804"},{"pkg":"bugs168g","item":"BL-804"},{"pkg":"bugs168h","item":"BL-804"},{"pkg":"bugs168i","item":"BL-804"},{"pkg":"bugs168j","item":"BL-804"},{"pkg":"bugs168k","item":"BL-804"},{"pkg":"bugs168l","item":"BL-804"},{"pkg":"bugs168m","item":"BL-804"},{"pkg":"bugs168n","item":"BL-804"},{"pkg":"bugs168o","item":"BL-804"},{"pkg":"bugs168p","item":"BL-804"},{"pkg":"bugs168q","item":"BL-804"},{"pkg":"bugs168r","item":"BL-804"},{"pkg":"bugs168s","item":"BL-804"},{"pkg":"bugs168t","item":"BL-804"},{"pkg":"bugs168u","item":"BL-804"},{"pkg":"consumer","item":"BL-626"},{"pkg":"coord-mpalign","item":"BL-773"},{"pkg":"derived77","item":"BL-862"},{"pkg":"g22-rounds","item":"BL-313"},{"pkg":"menus","item":"BL-767"},{"pkg":"prod","item":"BL-626"},{"pkg":"readout","item":"BL-313"},{"pkg":"readout2","item":"BL-313"},{"pkg":"ui-flow-canvas-focus","item":"BL-912"},{"pkg":"vis3","item":"BL-708"},{"pkg":"wc","item":"BL-757"}]
         },
         {
           "goal": "G2",
@@ -36206,7 +36946,7 @@
         },
         {
           "goal": "G9",
-          "packages": [{"pkg":"align","item":"BL-657"},{"pkg":"checks1","item":"BL-794"},{"pkg":"compare","item":"BL-844"},{"pkg":"page","item":"BL-756"},{"pkg":"prod","item":"BL-711"},{"pkg":"prune","item":"BL-804"},{"pkg":"prune2-main","item":"BL-965"},{"pkg":"tblb-r3","item":"BL-731"}]
+          "packages": [{"pkg":"align","item":"BL-657"},{"pkg":"bugs168b","item":"BL-1060"},{"pkg":"bugs168c","item":"BL-1060"},{"pkg":"bugs168d","item":"BL-1060"},{"pkg":"bugs168e","item":"BL-1060"},{"pkg":"bugs168f","item":"BL-1060"},{"pkg":"bugs168g","item":"BL-1060"},{"pkg":"bugs168h","item":"BL-1060"},{"pkg":"bugs168i","item":"BL-1060"},{"pkg":"bugs168j","item":"BL-1060"},{"pkg":"bugs168k","item":"BL-1060"},{"pkg":"bugs168l","item":"BL-1060"},{"pkg":"bugs168m","item":"BL-1060"},{"pkg":"bugs168n","item":"BL-1060"},{"pkg":"bugs168o","item":"BL-1060"},{"pkg":"bugs168p","item":"BL-1060"},{"pkg":"bugs168q","item":"BL-1060"},{"pkg":"bugs168r","item":"BL-1060"},{"pkg":"bugs168s","item":"BL-1060"},{"pkg":"bugs168t","item":"BL-1060"},{"pkg":"bugs168u","item":"BL-1060"},{"pkg":"checks1","item":"BL-794"},{"pkg":"compare","item":"BL-844"},{"pkg":"page","item":"BL-756"},{"pkg":"prod","item":"BL-711"},{"pkg":"prune","item":"BL-804"},{"pkg":"prune2-main","item":"BL-965"},{"pkg":"tblb-r3","item":"BL-731"}]
         },
         {
           "goal": "G3",
@@ -36214,15 +36954,19 @@
         },
         {
           "goal": "G6",
-          "packages": [{"pkg":"cdocs","item":"BL-592"},{"pkg":"consumer","item":"BL-711"},{"pkg":"v-uiflow-deploy","item":"BL-995"}]
-        },
-        {
-          "goal": "G18",
-          "packages": [{"pkg":"cdocs","item":"BL-592"},{"pkg":"ci","item":"BL-220"},{"pkg":"consumer","item":"BL-711"},{"pkg":"coordtk","item":"BL-807"},{"pkg":"goals","item":"BL-804"},{"pkg":"prune2-main","item":"BL-965"}]
+          "packages": [{"pkg":"bugs168b","item":"BL-220"},{"pkg":"bugs168c","item":"BL-220"},{"pkg":"bugs168d","item":"BL-220"},{"pkg":"bugs168e","item":"BL-220"},{"pkg":"bugs168f","item":"BL-220"},{"pkg":"bugs168g","item":"BL-220"},{"pkg":"bugs168h","item":"BL-220"},{"pkg":"bugs168i","item":"BL-220"},{"pkg":"bugs168j","item":"BL-220"},{"pkg":"bugs168k","item":"BL-220"},{"pkg":"bugs168l","item":"BL-220"},{"pkg":"bugs168m","item":"BL-220"},{"pkg":"bugs168n","item":"BL-220"},{"pkg":"bugs168o","item":"BL-220"},{"pkg":"bugs168p","item":"BL-220"},{"pkg":"bugs168q","item":"BL-220"},{"pkg":"bugs168r","item":"BL-220"},{"pkg":"bugs168s","item":"BL-220"},{"pkg":"bugs168t","item":"BL-220"},{"pkg":"bugs168u","item":"BL-220"},{"pkg":"cdocs","item":"BL-592"},{"pkg":"consumer","item":"BL-711"},{"pkg":"v-uiflow-deploy","item":"BL-995"}]
         },
         {
           "goal": "G17",
-          "packages": [{"pkg":"consumer","item":"BL-711"},{"pkg":"g-audit-rules","item":"BL-997"},{"pkg":"gapclose","item":"BL-711"},{"pkg":"readout","item":"BL-711"},{"pkg":"readout2","item":"BL-711"}]
+          "packages": [{"pkg":"bugs168b","item":"BL-1261"},{"pkg":"bugs168c","item":"BL-1261"},{"pkg":"bugs168d","item":"BL-1261"},{"pkg":"bugs168e","item":"BL-1261"},{"pkg":"bugs168f","item":"BL-1261"},{"pkg":"bugs168g","item":"BL-1261"},{"pkg":"consumer","item":"BL-711"},{"pkg":"g-audit-rules","item":"BL-997"},{"pkg":"gapclose","item":"BL-711"},{"pkg":"readout","item":"BL-711"},{"pkg":"readout2","item":"BL-711"}]
+        },
+        {
+          "goal": "G18",
+          "packages": [{"pkg":"bugs168b","item":"BL-220"},{"pkg":"bugs168c","item":"BL-220"},{"pkg":"bugs168d","item":"BL-220"},{"pkg":"bugs168e","item":"BL-220"},{"pkg":"bugs168f","item":"BL-220"},{"pkg":"bugs168g","item":"BL-220"},{"pkg":"bugs168h","item":"BL-220"},{"pkg":"bugs168i","item":"BL-220"},{"pkg":"bugs168j","item":"BL-220"},{"pkg":"bugs168k","item":"BL-220"},{"pkg":"bugs168l","item":"BL-220"},{"pkg":"bugs168m","item":"BL-220"},{"pkg":"bugs168n","item":"BL-220"},{"pkg":"bugs168o","item":"BL-220"},{"pkg":"bugs168p","item":"BL-220"},{"pkg":"bugs168q","item":"BL-220"},{"pkg":"bugs168r","item":"BL-220"},{"pkg":"bugs168s","item":"BL-220"},{"pkg":"bugs168t","item":"BL-220"},{"pkg":"bugs168u","item":"BL-220"},{"pkg":"cdocs","item":"BL-592"},{"pkg":"ci","item":"BL-220"},{"pkg":"consumer","item":"BL-711"},{"pkg":"coordtk","item":"BL-807"},{"pkg":"goals","item":"BL-804"},{"pkg":"prune2-main","item":"BL-965"}]
+        },
+        {
+          "goal": "G19",
+          "packages": [{"pkg":"bugs168b","item":"BL-1258"},{"pkg":"bugs168c","item":"BL-1258"},{"pkg":"bugs168d","item":"BL-1258"},{"pkg":"bugs168e","item":"BL-1258"},{"pkg":"bugs168f","item":"BL-1258"},{"pkg":"bugs168g","item":"BL-1258"},{"pkg":"bugs168h","item":"BL-1258"},{"pkg":"bugs168i","item":"BL-1258"},{"pkg":"bugs168j","item":"BL-1258"},{"pkg":"bugs168k","item":"BL-1258"},{"pkg":"bugs168l","item":"BL-1258"},{"pkg":"bugs168m","item":"BL-1258"},{"pkg":"bugs168n","item":"BL-1258"},{"pkg":"bugs168o","item":"BL-1258"},{"pkg":"bugs168p","item":"BL-1258"},{"pkg":"bugs168q","item":"BL-1258"},{"pkg":"bugs168r","item":"BL-1258"},{"pkg":"bugs168s","item":"BL-1258"},{"pkg":"bugs168t","item":"BL-1258"},{"pkg":"bugs168u","item":"BL-1258"},{"pkg":"goalrev-bl807","item":"BL-852"}]
         }
       ]
     }
@@ -37424,6 +38168,1433 @@
       "saidAt": "2026-12-25T17:31:45Z",
       "doneAt": null,
       "reason": "使用者 17:20Z 說可以重說一次發版,趁這次把 5 則範例說明文字補好,並等產品端登記與重跑"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "台灣時間中午 12 點到 12 點 15 分合併",
+      "due": {
+        "from": "2026-12-26T04:00Z",
+        "to": "2026-12-26T04:15Z"
+      },
+      "saidAt": "2026-12-26T02:50:00Z",
+      "doneAt": null,
+      "reason": "表格拖曳把手的三個問題這一版修"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "台灣時間下午 1 點半到 2 點合併",
+      "due": {
+        "from": "2026-12-26T05:30Z",
+        "to": "2026-12-26T06:00Z"
+      },
+      "saidAt": "2026-12-26T03:29:20Z",
+      "doneAt": null,
+      "reason": "使用者要確認是 bug 的都這一版修,不留下一版"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)下午 5 點 15 分左右推最後一輪",
+      "due": {
+        "from": "2026-12-26T08:15Z",
+        "to": "2026-12-26T08:15Z"
+      },
+      "saidAt": "2026-12-26T07:45:00Z",
+      "doneAt": null,
+      "reason": "多人欄位重做版縮小檔案、拖曳把手檢查跑完,推前整包再檢查一次"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)下午 5 點 30 分左右推最後一輪",
+      "due": {
+        "from": "2026-12-26T08:30Z",
+        "to": "2026-12-26T08:30Z"
+      },
+      "saidAt": "2026-12-26T07:59:00Z",
+      "doneAt": null,
+      "reason": "推前檢查抓到幾處說明與登記要補,多人欄位最後一版的複查晚幾分鐘到"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)下午 5 點 45 分左右推最後一輪",
+      "due": {
+        "from": "2026-12-26T08:45Z",
+        "to": "2026-12-26T08:45Z"
+      },
+      "saidAt": "2026-12-26T08:22:00Z",
+      "doneAt": null,
+      "reason": "推前把 CI 的檢查先跑一遍,抓到兩支會紅的,修好再推"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)下午 6 點左右推最後一輪",
+      "due": {
+        "from": "2026-12-26T09:00Z",
+        "to": "2026-12-26T09:00Z"
+      },
+      "saidAt": "2026-12-26T08:33:30Z",
+      "doneAt": null,
+      "reason": "推前預跑又抓到兩處會紅的(表單驗證檢查的弄壞對照沒跟上範例的新寫法),修好重跑再推"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)晚上 7 點 15 分左右檢查全綠(修一行檢查登記後重推一次)",
+      "due": {
+        "from": "2026-12-26T10:15Z",
+        "to": "2026-12-26T10:15Z"
+      },
+      "saidAt": "2026-12-26T09:05:00Z",
+      "doneAt": null,
+      "reason": "預跑抓到一個弄壞對照的期望值漏登記,這一輪那一片一定會紅;等這一輪讀完一次修齊再推"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)晚上 7 點 40 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T10:40Z",
+        "to": "2026-12-26T10:40Z"
+      },
+      "saidAt": "2026-12-26T09:09:30Z",
+      "doneAt": null,
+      "reason": "原本排下一版的 9 件真的錯,理由只有「以前就這樣」,不成立,趁要再推一次時一起修"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)晚上 7 點 50 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T10:50Z",
+        "to": "2026-12-26T10:50Z"
+      },
+      "saidAt": "2026-12-26T09:47:50Z",
+      "doneAt": null,
+      "reason": "換深淺主題停頓那一件,複查發現修法會讓拆掉的表格欄一直佔著記憶體,要換一種做法重做"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)晚上 8 點 20 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T11:20Z",
+        "to": "2026-12-26T11:20Z"
+      },
+      "saidAt": "2026-12-26T10:17:40Z",
+      "doneAt": null,
+      "reason": "推之前的整庫掃描找到一個真的錯(頁籤旁的小箭頭不跟著頁籤移、壓到字),等它修好一次推,比推了再補一輪快"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)晚上 8 點 40 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T11:40Z",
+        "to": "2026-12-26T11:40Z"
+      },
+      "saidAt": "2026-12-26T10:22:28Z",
+      "doneAt": null,
+      "reason": "把頁籤那件的同一種寫法全庫掃完,多找到三處真的錯(其中一處是這版新加的),分三台同時修、一次推"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)晚上 9 點左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T12:00Z",
+        "to": "2026-12-26T12:00Z"
+      },
+      "saidAt": "2026-12-26T10:27:30Z",
+      "doneAt": null,
+      "reason": "同一種寫法另一半也掃完,再找到八處,一起修完一次推"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)晚上 9 點 45 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T12:45Z",
+        "to": "2026-12-26T12:45Z"
+      },
+      "saidAt": "2026-12-26T10:48:00Z",
+      "doneAt": null,
+      "reason": "使用者要求確認是 bug 的這版都修完,原本要留下一版的十件改成這版同時修"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)晚上 10 點 10 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T13:10Z",
+        "to": "2026-12-26T13:10Z"
+      },
+      "saidAt": "2026-12-26T11:26:00Z",
+      "doneAt": null,
+      "reason": "逐件核對抓到兩件只修了一半(表格換底色時換主題照舊多算、圖表其他字還是套件的灰),補完再推;多人欄也晚 15 分鐘"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)晚上 10 點 45 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T13:45Z",
+        "to": "2026-12-26T13:45Z"
+      },
+      "saidAt": "2026-12-26T11:41:30Z",
+      "doneAt": null,
+      "reason": "多人欄確定分兩步放進這一版(後一步約 21:15 交);同時多修三件剛驗出的真 bug(頁籤「+」在門檻寬度一直閃、固定欄表格資料晚到後列高對不齊、日期區間間距)"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)晚上 11 點左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T14:00Z",
+        "to": "2026-12-26T14:00Z"
+      },
+      "saidAt": "2026-12-26T12:27:47Z",
+      "doneAt": null,
+      "reason": "「更多」鈕那一支複查又抓到兩種情況會判錯,要從根修一次;同類再找到的也這版一起修"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)晚上 11 點 20 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T14:20Z",
+        "to": "2026-12-26T14:20Z"
+      },
+      "saidAt": "2026-12-26T12:50:03Z",
+      "doneAt": null,
+      "reason": "一支量字寬的檢查受機器字型影響而紅,要改成代表真實使用者的字型;左鍵選單等浮層原本要暫緩,實測找到修法,改成這版一起修"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)晚上 11 點 35 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T14:35Z",
+        "to": "2026-12-26T14:35Z"
+      },
+      "saidAt": "2026-12-26T13:13:17Z",
+      "doneAt": null,
+      "reason": "中間版要等弄壞對照整支跑完與登記補好才推,晚約 6 分鐘;一輪檢查約 36 分鐘,最後版要等中間版那一輪讀完才能推"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)晚上 12 點左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T15:00Z",
+        "to": "2026-12-26T15:00Z"
+      },
+      "saidAt": "2026-12-26T13:22:49Z",
+      "doneAt": null,
+      "reason": "人員欄與標籤欄旁的標題複查抓到根因沒修完(只有 0 或 1 人時沒算進去、那一排會凸出),要從同一支規則改好再收,不趕著推"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)晚上 12 點 30 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T15:30Z",
+        "to": "2026-12-26T15:30Z"
+      },
+      "saidAt": "2026-12-26T13:53:40Z",
+      "doneAt": null,
+      "reason": "浮層平滑捲動那件複查退回重做;浮層共用程式的檔案大小快滿,要先把重複的程式併掉才放得下剩下的修正;日期區間改 8 也要重核"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)凌晨 1 點 30 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T16:30Z",
+        "to": "2026-12-26T16:30Z"
+      },
+      "saidAt": "2026-12-26T14:41:44Z",
+      "doneAt": null,
+      "reason": "標籤欄與人員欄、浮層平滑捲動兩件複查退回重做;標籤欄那件又在單選與日期欄位查到三處要補,補完再驗才推;GitHub 一輪檢查約 38 到 45 分鐘"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "換到新帳號接手後約 4 小時檢查全綠(使用者手機時間(UTC+9)清晨 5 點 30 分左右)",
+      "due": {
+        "from": "2026-12-26T20:30Z",
+        "to": "2026-12-26T20:30Z"
+      },
+      "saidAt": "2026-12-26T15:40:00Z",
+      "doneAt": null,
+      "reason": "收尾時複查抓到整頁卡死與標籤欄兩個錯,還有十幾件要補,舊帳號額度不夠做完;這一輪推上去的不是最後版,新帳號收齊再推一次"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)清晨 4 點半到 6 點之間檢查全綠",
+      "due": {
+        "from": "2026-12-26T19:30Z",
+        "to": "2026-12-26T21:00Z"
+      },
+      "saidAt": "2026-12-26T16:12:00Z",
+      "doneAt": null,
+      "reason": "新帳號接手後重排:14 台分頭修完剩下的、另一台複查,全部收齊只推一次;有一輪複查退回就落在 6 點"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)凌晨 3 點 40 分到 5 點之間檢查全綠",
+      "due": {
+        "from": "2026-12-26T18:40Z",
+        "to": "2026-12-26T20:00Z"
+      },
+      "saidAt": "2026-12-26T16:15:00Z",
+      "doneAt": null,
+      "reason": "使用者問為何要那麼久:把排在同一台接著做的事拆開到 20 台,並先推一次中間版讓 GitHub 同時驗已收的部分"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)清晨 4 點 45 分左右檢查全綠,有一輪退回約 5 點 45 分",
+      "due": {
+        "from": "2026-12-26T19:45Z",
+        "to": "2026-12-26T20:45Z"
+      },
+      "saidAt": "2026-12-26T17:25:00Z",
+      "doneAt": null,
+      "reason": "窄排四條線改到同樣的檔、兩兩衝突,要先合成一版再複查;同根因又找到輸入框、捲動區、面板切回來三件,這一版收;收齊後要重拍標準圖,GitHub 一輪約 43 分鐘"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)清晨 5 點 15 分左右檢查全綠,有一輪退回約 6 點 15 分",
+      "due": {
+        "from": "2026-12-26T20:15Z",
+        "to": "2026-12-26T21:15Z"
+      },
+      "saidAt": "2026-12-26T18:14:00Z",
+      "doneAt": null,
+      "reason": "窄排四條線的合成第一版,複查抓到一種排法會讓整頁凍住、藏著的區塊會消失,要從分寬的那段改成一定停得下來再收;表格高度第二段與頁籤也各退回重做"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)清晨 5 點 30 分到 6 點 15 分之間檢查全綠",
+      "due": {
+        "from": "2026-12-26T20:30Z",
+        "to": "2026-12-26T21:15Z"
+      },
+      "saidAt": "2026-12-26T18:35:00Z",
+      "doneAt": null,
+      "reason": "窄排複查抓到這一版自己帶進來的錯:長標題旁邊的輸入框打字時游標捲不見,窄排要多一個第三版才定稿,之後才能疊合與檢查"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)清晨 6 點 15 分到 6 點 30 分之間檢查全綠,最後一版再有紅要修約 7 點 15 分",
+      "due": {
+        "from": "2026-12-26T21:15Z",
+        "to": "2026-12-26T22:15Z"
+      },
+      "saidAt": "2026-12-26T19:44:00Z",
+      "doneAt": null,
+      "reason": "窄排第三版讓下拉選單超過大小上限 257 位元組,要先瘦下來;同時多推一次中間版讓 GitHub 先驗它,最後一版才不會一次驗太多東西"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "檢查全綠、使用者醒來單獨回「發版」之後約 15 分鐘內合併",
+      "due": {
+        "from": "2026-12-27T00:30Z",
+        "to": "2026-12-27T02:00Z"
+      },
+      "saidAt": "2026-12-26T19:44:00Z",
+      "doneAt": null,
+      "reason": "使用者要求確認是 bug 的這版全部修完,檢查全綠的時間往後;他在睡,發版要等他本人說"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)清晨 7 點 20 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T22:20Z",
+        "to": "2026-12-26T22:20Z"
+      },
+      "saidAt": "2026-12-26T20:33:00Z",
+      "doneAt": null,
+      "reason": "拖寬加速還差一種畫面沒對上,20:45Z 先推一版讓 GitHub 找其他紅"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)清晨 6 點 52 分推最後一版,7 點 45 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T22:45Z",
+        "to": "2026-12-26T22:45Z"
+      },
+      "saidAt": "2026-12-26T21:06:18Z",
+      "doneAt": null,
+      "reason": "第六中間版多併三件、晚了 14 分才推,要等它的檢查讀完;又找到兩件比 0.1.0-beta.167 差的要收"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)早上 7 點 10 分左右推最後一版,8 點左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T23:00Z",
+        "to": "2026-12-26T23:00Z"
+      },
+      "saidAt": "2026-12-26T21:32:45Z",
+      "doneAt": null,
+      "reason": "複查又找到兩個比 0.1.0-beta.167 差的地方(窄排先藏著的工具列、大資料表同頁有自動欄寬的小表單),都收進這一版"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)早上 7 點 25 分左右推最後一版,8 點 20 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T23:20Z",
+        "to": "2026-12-26T23:20Z"
+      },
+      "saidAt": "2026-12-26T21:46:42Z",
+      "doneAt": null,
+      "reason": "表格每一列都放欄位時,打開會隨列數越來越慢、比 0.1.0-beta.167 明顯慢,要修(BL-1410)"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)早上 8 點左右推最後一版,8 點 50 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T23:50Z",
+        "to": "2026-12-26T23:50Z"
+      },
+      "saidAt": "2026-12-26T21:53:48Z",
+      "doneAt": null,
+      "reason": "欄位窄到放不下、又有 200 列時打開仍會放大,改成整批一起量"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)早上 8 點 40 分左右推最後一版,9 點 30 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-27T00:30Z",
+        "to": "2026-12-27T00:30Z"
+      },
+      "saidAt": "2026-12-26T22:17:52Z",
+      "doneAt": null,
+      "reason": "標籤欄、單人欄與多人欄逐個量寬,份數一多就變慢,要改成整批一起量"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)早上 8 點 55 分左右推最後一版,9 點 40 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-27T00:40Z",
+        "to": "2026-12-27T00:40Z"
+      },
+      "saidAt": "2026-12-26T22:42:31Z",
+      "doneAt": null,
+      "reason": "標籤欄整批一起量還要一陣子才交,先推一版讓 GitHub 驗大部分"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)早上 9 點左右推最後一版,9 點 50 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-27T00:50Z",
+        "to": "2026-12-27T00:50Z"
+      },
+      "saidAt": "2026-12-26T23:12:01Z",
+      "doneAt": null,
+      "reason": "第八版晚了 3 分鐘推,而上一輪沒讀完不能推下一輪"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)早上 9 點 20 分左右推最後一版,10 點 10 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-27T01:10Z",
+        "to": "2026-12-27T01:10Z"
+      },
+      "saidAt": "2026-12-26T23:24:38Z",
+      "doneAt": null,
+      "reason": "標籤欄整批一起量被退了 5 條,要改好重新複查;接在它後面的四件也要跟著各自再驗一次"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)早上 9 點 28 分左右推最後一版,10 點 20 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-27T01:20Z",
+        "to": "2026-12-27T01:20Z"
+      },
+      "saidAt": "2026-12-27T00:03:17Z",
+      "doneAt": null,
+      "reason": "複查又找到兩欄格線裡標籤停在「+N」、空著卻收成「+2」,要等它們收完"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)早上 9 點 45 分左右推最後一版,10 點 35 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-27T01:35Z",
+        "to": "2026-12-27T01:35Z"
+      },
+      "saidAt": "2026-12-27T00:20:07Z",
+      "doneAt": null,
+      "reason": "旁邊空著卻收成「+2」的修法,要先補回表格那道保護與檢查"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)早上 9 點 40 分左右先推一版讓檢查跑,10 點 27 分左右推最後一版,11 點 15 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-27T02:15Z",
+        "to": "2026-12-27T02:15Z"
+      },
+      "saidAt": "2026-12-27T00:26:35Z",
+      "doneAt": null,
+      "reason": "兩個修法各弄壞別的排法(撐開的小排不收標籤、長標題被壓到看不見),要修穩再收"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)早上 11 點 45 分左右最後一版檢查全綠",
+      "due": {
+        "from": "2026-12-27T02:45Z",
+        "to": "2026-12-27T02:45Z"
+      },
+      "saidAt": "2026-12-27T00:57:32Z",
+      "doneAt": null,
+      "reason": "拿掉欄位分寬那一層,要重新驗過"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)中午 12 點 30 分左右最後一版檢查全綠",
+      "due": {
+        "from": "2026-12-27T03:30Z",
+        "to": "2026-12-27T03:30Z"
+      },
+      "saidAt": "2026-12-27T01:16:08Z",
+      "doneAt": null,
+      "reason": "多選欄位收成「+N」的新做法第一版複查退回,要多一輪"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)下午 1 點左右最後一版檢查全綠",
+      "due": {
+        "from": "2026-12-27T04:00Z",
+        "to": "2026-12-27T04:00Z"
+      },
+      "saidAt": "2026-12-27T01:26:23Z",
+      "doneAt": null,
+      "reason": "標籤欄與多人欄的計算要併成一套,第二版晚 15 分鐘"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)下午 2 點左右最後一版檢查全綠",
+      "due": {
+        "from": "2026-12-27T05:00Z",
+        "to": "2026-12-27T05:00Z"
+      },
+      "saidAt": "2026-12-27T02:08:16Z",
+      "doneAt": null,
+      "reason": "放不下收成「+N」的欄位重做一輪、浮層複查退回一次,含登記的頭最早 02:50Z"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)下午 2 點半左右最後一版檢查全綠",
+      "due": {
+        "from": "2026-12-27T05:30Z",
+        "to": "2026-12-27T05:30Z"
+      },
+      "saidAt": "2026-12-27T02:41:06Z",
+      "doneAt": null,
+      "reason": "多選標籤與多人欄位的寬度規則改簡單,要拿掉一個選項、清檢查、重新複查一輪"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "使用者手機時間(UTC+9)13:17 左右疊好最後一版",
+      "due": {
+        "from": "2026-12-27T04:17Z",
+        "to": "2026-12-27T04:17Z"
+      },
+      "saidAt": "2026-12-27T04:02:18Z",
+      "doneAt": null
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "使用者手機時間(UTC+9)13:20 左右疊好最後一版",
+      "due": {
+        "from": "2026-12-27T04:20Z",
+        "to": "2026-12-27T04:20Z"
+      },
+      "saidAt": "2026-12-27T04:03:39Z",
+      "doneAt": null,
+      "reason": "登記要跑約 6 分鐘,最後兩顆小修 13:08 到 13:10 才到"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)下午 2 點 45 分最後一版檢查全綠",
+      "due": {
+        "from": "2026-12-27T05:45Z",
+        "to": "2026-12-27T05:45Z"
+      },
+      "saidAt": "2026-12-27T04:17:12Z",
+      "doneAt": null,
+      "reason": "檢查檔要換上重跑、像素登記與一支檢查的修正 13:28 到 13:35 才到"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)下午 3 點左右最後一版檢查全綠",
+      "due": {
+        "from": "2026-12-27T06:00Z",
+        "to": "2026-12-27T06:00Z"
+      },
+      "saidAt": "2026-12-27T04:41:22Z",
+      "doneAt": null,
+      "reason": "中間改說過 14:50;推送前先在本機把 CI 的檢查跑一遍,抓到三支舊檢查會紅"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)15:05 左右最後一版檢查全綠",
+      "due": {
+        "from": "2026-12-27T06:05Z",
+        "to": "2026-12-27T06:05Z"
+      },
+      "saidAt": "2026-12-27T04:50:57Z",
+      "doneAt": null,
+      "reason": "等表單重設通知那個修正"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)15:10 左右最後一版檢查全綠",
+      "due": {
+        "from": "2026-12-27T06:10Z",
+        "to": "2026-12-27T06:10Z"
+      },
+      "saidAt": "2026-12-27T05:04:58Z",
+      "doneAt": null,
+      "reason": "多收了數字欄和重設通知兩個修正,登記要重跑"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)16:05 左右最後一版檢查全綠",
+      "due": {
+        "from": "2026-12-27T07:05Z",
+        "to": "2026-12-27T07:05Z"
+      },
+      "saidAt": "2026-12-27T05:08:28Z",
+      "doneAt": null,
+      "reason": "9 件待辦還沒結案會擋發版檢查"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)16:15 左右最後一版檢查全綠",
+      "due": {
+        "from": "2026-12-27T07:15Z",
+        "to": "2026-12-27T07:15Z"
+      },
+      "saidAt": "2026-12-27T05:31:25Z",
+      "doneAt": null,
+      "reason": "這輪推送比預計晚了 7 分鐘,中間換過三次版本清紅"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)17:10 左右最後一版檢查全綠",
+      "due": {
+        "from": "2026-12-27T08:10Z",
+        "to": "2026-12-27T08:10Z"
+      },
+      "saidAt": "2026-12-27T06:09:38Z",
+      "doneAt": null,
+      "reason": "深色主題那條線原本要留到 169,重看後認定不該留,改成這版修,多推一輪"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)17:30 左右最後一版檢查全綠",
+      "due": {
+        "from": "2026-12-27T08:30Z",
+        "to": "2026-12-27T08:30Z"
+      },
+      "saidAt": "2026-12-27T06:47:08Z",
+      "doneAt": null,
+      "reason": "推送前的掃描兩次卡在下載,晚約 15 分;重驗又抓到 4 件比上一版差的,第二次推等它們修完"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)18:30 左右最後一版檢查全綠",
+      "due": {
+        "from": "2026-12-27T09:30Z",
+        "to": "2026-12-27T09:30Z"
+      },
+      "saidAt": "2026-12-27T06:58:26Z",
+      "doneAt": null,
+      "reason": "使用者要求沒比上一版差、但不符合最佳實務的錯也在這版修,多了幾件"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "檢查全綠 09:30Z,使用者回覆發版後約 15 分內合併發布",
+      "due": {
+        "from": "2026-12-27T09:45Z",
+        "to": "2026-12-27T09:45Z"
+      },
+      "saidAt": "2026-12-27T07:52:24Z",
+      "doneAt": null,
+      "reason": "每輪複查抓到比上一版差的情況就退回重修,加上使用者要求這一版不留 bug"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "第三次推的定稿",
+      "due": {
+        "from": "2026-12-27T08:26Z",
+        "to": "2026-12-27T08:26Z"
+      },
+      "saidAt": "2026-12-27T08:13:03Z",
+      "doneAt": null,
+      "reason": "每輪複查抓到比上一版差的情況就退回重修,加上使用者要求這一版不留 bug"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)18:30–18:40 最後一版檢查全綠",
+      "due": {
+        "from": "2026-12-27T09:30Z",
+        "to": "2026-12-27T09:40Z"
+      },
+      "saidAt": "2026-12-27T08:13:00Z",
+      "doneAt": null,
+      "reason": "第三次推的修正多,時間很緊"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)19:30 左右最後一版檢查全綠",
+      "due": {
+        "from": "2026-12-27T10:30Z",
+        "to": "2026-12-27T10:30Z"
+      },
+      "saidAt": "2026-12-27T08:20:49Z",
+      "doneAt": null,
+      "reason": "又找到兩種列變高後收不回來的情況,是規格寫明支援的用法,照使用者的要求這版修,多推一次"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)19:30 左右最後一版檢查全綠,可能會再延後;18:10 給確定的數字和時間",
+      "due": {
+        "from": "2026-12-27T10:30Z",
+        "to": "2026-12-27T10:30Z"
+      },
+      "saidAt": "2026-12-27T08:41:00Z",
+      "doneAt": null,
+      "reason": "正在分六區把同一類的錯再找一遍,找到的這版一次修完,找完才知道要多久"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)18:25 給確定時間,不是 18:10;19:30 檢查全綠很可能守不住,要看盤出幾個",
+      "due": {
+        "from": "2026-12-27T10:30Z",
+        "to": "2026-12-27T10:30Z"
+      },
+      "saidAt": "2026-12-27T08:53:36Z",
+      "doneAt": null,
+      "reason": "使用者要求把該修的先全部盤出來再一次修,所以補做時機盤點與逐元件對規格,找到的要先定哪些這版修"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)20:45 檢查全綠、能請他說發版;第四輪若有紅要再修一次,最晚約 22:00",
+      "due": {
+        "from": "2026-12-27T11:45Z",
+        "to": "2026-12-27T13:00Z"
+      },
+      "saidAt": "2026-12-27T09:23:35Z",
+      "doneAt": null,
+      "reason": "使用者要求先全部盤完再一次修;盤出約 70 處,全部這一版修"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)20:45 守不住,先求對;19:30 給他新的時間",
+      "due": {
+        "from": "2026-12-27T13:00Z",
+        "to": "2026-12-27T13:00Z"
+      },
+      "saidAt": "2026-12-27T09:41:42Z",
+      "doneAt": null,
+      "reason": "使用者要求只留真的錯:這一批拿掉 14 件,已推上去的約 144 件正在逐件再過一次"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)大約 23:00 檢查全綠、能請他說發版(原本 19:30);再紅一輪約 24:30",
+      "due": {
+        "from": "2026-12-27T14:00Z",
+        "to": "2026-12-27T15:30Z"
+      },
+      "saidAt": "2026-12-27T10:17:55Z",
+      "doneAt": null,
+      "reason": "不修的理由重看一遍:沒人用到不能單獨當理由,原本判不修的幾件改回要修"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)大約 23:15 檢查全綠、能請他說發版(原本 23:00)",
+      "due": {
+        "from": "2026-12-27T14:15Z",
+        "to": "2026-12-27T14:15Z"
+      },
+      "saidAt": "2026-12-27T10:46:12Z",
+      "doneAt": null,
+      "reason": "改回要修的幾件還在收,最後一版晚約 15 分"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)12/28 05:00 檢查全綠、能請他說發版(原本 23:15)",
+      "due": {
+        "from": "2026-12-27T20:00Z",
+        "to": "2026-12-27T20:00Z"
+      },
+      "saidAt": "2026-12-27T11:22:00Z",
+      "doneAt": null,
+      "reason": "換到另一個帳號接手,環境、分工與各台重新起跑,收尾的件都含一次退回重做的時間"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)12/28 大約 00:30 檢查全綠、能請他說發版(原本 05:00)",
+      "due": {
+        "from": "2026-12-27T15:30Z",
+        "to": "2026-12-27T15:30Z"
+      },
+      "saidAt": "2026-12-27T11:28:00Z",
+      "doneAt": null,
+      "reason": "改成兩批收,收尾的幾步同時做"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "使用者手機時間(UTC+9)12/28 10:15 左右請他看過最後的改動、答一句再發版(原本 00:30 檢查全綠)",
+      "due": {
+        "from": "2026-12-28T01:15Z",
+        "to": "2026-12-28T01:15Z"
+      },
+      "saidAt": "2026-12-27T17:23:00Z",
+      "doneAt": null,
+      "reason": "他同意發版之後又修了看得到的錯,要等他看過再發"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)約 15:35 檢查全綠",
+      "due": {
+        "from": "2026-12-28T06:35Z",
+        "to": "2026-12-28T06:35Z"
+      },
+      "saidAt": "2026-12-28T04:43:00Z",
+      "doneAt": null,
+      "reason": "接手後重排,最後一版還在收"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)約 19:05 檢查全綠",
+      "due": {
+        "from": "2026-12-28T10:05Z",
+        "to": "2026-12-28T10:05Z"
+      },
+      "saidAt": "2026-12-28T07:45:00Z",
+      "doneAt": null,
+      "reason": "鍵盤跑掉與選錯的四件、騰大小那包要先過複查"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)約 20:15 檢查全綠",
+      "due": {
+        "from": "2026-12-28T11:15Z",
+        "to": "2026-12-28T11:15Z"
+      },
+      "saidAt": "2026-12-28T09:07:00Z",
+      "doneAt": null,
+      "reason": "省大小那幾顆重看又補一處、表格滑過底色這版修"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)約 22:30 檢查全綠、請他說發版",
+      "due": {
+        "from": "2026-12-28T13:30Z",
+        "to": "2026-12-28T13:30Z"
+      },
+      "saidAt": "2026-12-28T09:21:00Z",
+      "doneAt": null,
+      "reason": "只記不修的 37 件全部重判成這版修"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "最後一版推上去(使用者手機時間(UTC+9)約 20:45)",
+      "due": {
+        "from": "2026-12-28T11:45Z",
+        "to": "2026-12-28T11:45Z"
+      },
+      "saidAt": "2026-12-28T09:21:00Z",
+      "doneAt": null,
+      "reason": "只記不修的 37 件全部重判成這版修,最後一版跟著往後"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "使用者手機時間(UTC+9)約 22:30 檢查全綠、請他說發版",
+      "due": {
+        "from": "2026-12-28T13:30Z",
+        "to": "2026-12-28T13:30Z"
+      },
+      "saidAt": "2026-12-28T09:21:00Z",
+      "doneAt": null,
+      "reason": "只記不修的 37 件全部重判成這版修,最後一版跟著往後"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "最後一版推上去(台灣時間約 20:45)",
+      "due": {
+        "from": "2026-12-28T12:45Z",
+        "to": "2026-12-28T12:45Z"
+      },
+      "saidAt": "2026-12-28T10:39:00Z",
+      "doneAt": null,
+      "reason": "表格捲動、拖捲軸到底、格子裡放欄位的速度這三件同改一處,最晚的 11:30Z 才交,要疊在一起再驗一次"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "台灣時間約 22:30 檢查全綠、請他說發版",
+      "due": {
+        "from": "2026-12-28T14:30Z",
+        "to": "2026-12-28T14:30Z"
+      },
+      "saidAt": "2026-12-28T10:39:00Z",
+      "doneAt": null,
+      "reason": "表格捲動、拖捲軸到底、格子裡放欄位的速度這三件同改一處,最晚的 11:30Z 才交,要疊在一起再驗一次"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "最後一版推上去(台灣時間約 21:45)",
+      "due": {
+        "from": "2026-12-28T13:45Z",
+        "to": "2026-12-28T13:45Z"
+      },
+      "saidAt": "2026-12-28T11:58:00Z",
+      "doneAt": null,
+      "reason": "量到使用者說的「捲軸慢一步」是捲軸把手由程式抄位置,要改成由瀏覽器直接帶,13:00Z 定稿"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "台灣時間約 23:20 檢查全綠、請他說發版",
+      "due": {
+        "from": "2026-12-28T15:20Z",
+        "to": "2026-12-28T15:20Z"
+      },
+      "saidAt": "2026-12-28T11:58:00Z",
+      "doneAt": null,
+      "reason": "量到使用者說的「捲軸慢一步」是捲軸把手由程式抄位置,要改成由瀏覽器直接帶,13:00Z 定稿"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "最後一版推上去(台灣時間約 22:20)",
+      "due": {
+        "from": "2026-12-28T14:20Z",
+        "to": "2026-12-28T14:20Z"
+      },
+      "saidAt": "2026-12-28T12:51:00Z",
+      "doneAt": null,
+      "reason": "捲動那件 13:20Z 才定稿,資料表檔案大小要先騰空間才放得下,最後一版的頭 13:45Z 才拿到"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "台灣時間約 24:00 檢查全綠、請他說發版",
+      "due": {
+        "from": "2026-12-28T16:00Z",
+        "to": "2026-12-28T16:00Z"
+      },
+      "saidAt": "2026-12-28T12:51:00Z",
+      "doneAt": null,
+      "reason": "捲動那件 13:20Z 才定稿,資料表檔案大小要先騰空間才放得下,最後一版的頭 13:45Z 才拿到"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "最後一版推上去(台灣時間約 23:00)",
+      "due": {
+        "from": "2026-12-28T15:00Z",
+        "to": "2026-12-28T15:00Z"
+      },
+      "saidAt": "2026-12-28T13:32:00Z",
+      "doneAt": null,
+      "reason": "13:15Z 之後又收了 10 包以上,加上新查到「送出後又跳出要放棄修改嗎」要修,疊合與重驗往後"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "台灣時間約 24:45 檢查全綠、請他說發版",
+      "due": {
+        "from": "2026-12-28T16:45Z",
+        "to": "2026-12-28T16:45Z"
+      },
+      "saidAt": "2026-12-28T13:32:00Z",
+      "doneAt": null,
+      "reason": "13:15Z 之後又收了 10 包以上,加上新查到「送出後又跳出要放棄修改嗎」要修,疊合與重驗往後"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "最後一版推上去(台灣時間約 23:40)",
+      "due": {
+        "from": "2026-12-28T15:40Z",
+        "to": "2026-12-28T15:40Z"
+      },
+      "saidAt": "2026-12-28T14:06:00Z",
+      "doneAt": null,
+      "reason": "中繼版整套雲端檢查找到約 40 個紅燈,其中 4 個是產品真的錯(嚴格模式的列高、收起表格後的焦點、點面板外面、忙時捲不動),加上總大小超過上限要清多餘程式"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "台灣時間約 01:15 檢查全綠、請他說發版",
+      "due": {
+        "from": "2026-12-28T17:15Z",
+        "to": "2026-12-28T17:15Z"
+      },
+      "saidAt": "2026-12-28T14:06:00Z",
+      "doneAt": null,
+      "reason": "中繼版整套雲端檢查找到約 40 個紅燈,其中 4 個是產品真的錯(嚴格模式的列高、收起表格後的焦點、點面板外面、忙時捲不動),加上總大小超過上限要清多餘程式"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "最後一版推上去(台灣時間約 00:15)",
+      "due": {
+        "from": "2026-12-28T16:15Z",
+        "to": "2026-12-28T16:15Z"
+      },
+      "saidAt": "2026-12-28T15:17:00Z",
+      "doneAt": null,
+      "reason": "兩個並存對話框那件複查又抓到一條必修(編輯框打開的同一下又開確認框,底下那層認錯),要改判法並重跑檢查;等待期間先把其餘的推去雲端跑"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "台灣時間約 01:50 檢查全綠、請他說發版",
+      "due": {
+        "from": "2026-12-28T17:50Z",
+        "to": "2026-12-28T17:50Z"
+      },
+      "saidAt": "2026-12-28T15:17:00Z",
+      "doneAt": null,
+      "reason": "兩個並存對話框那件複查又抓到一條必修(編輯框打開的同一下又開確認框,底下那層認錯),要改判法並重跑檢查;等待期間先把其餘的推去雲端跑"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "最後一版推上去(台灣時間約 00:30)",
+      "due": {
+        "from": "2026-12-28T16:30Z",
+        "to": "2026-12-28T16:30Z"
+      },
+      "saidAt": "2026-12-28T15:55:00Z",
+      "doneAt": null,
+      "reason": "兩個並存對話框的檢查一片要 7 分鐘、比估的慢;雲端第一輪找到 5 段規格的檢查登記沒跟上;多人欄表格打開變慢查到原因,這版一起修"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "台灣時間約 02:05 檢查全綠、請他說發版",
+      "due": {
+        "from": "2026-12-28T18:05Z",
+        "to": "2026-12-28T18:05Z"
+      },
+      "saidAt": "2026-12-28T15:55:00Z",
+      "doneAt": null,
+      "reason": "兩個並存對話框的檢查一片要 7 分鐘、比估的慢;雲端第一輪找到 5 段規格的檢查登記沒跟上;多人欄表格打開變慢查到原因,這版一起修"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "最後一版推上去(台灣時間約 01:00)",
+      "due": {
+        "from": "2026-12-28T17:00Z",
+        "to": "2026-12-28T17:00Z"
+      },
+      "saidAt": "2026-12-28T16:05:00Z",
+      "doneAt": null,
+      "reason": "兩個並存對話框那件複查又抓到一條改壞既有的(確認框畫在整頁外框時按不動),判法要重寫,16:25Z 交、再複查一次"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "台灣時間約 02:40 檢查全綠、請他說發版",
+      "due": {
+        "from": "2026-12-28T18:40Z",
+        "to": "2026-12-28T18:40Z"
+      },
+      "saidAt": "2026-12-28T16:05:00Z",
+      "doneAt": null,
+      "reason": "兩個並存對話框那件複查又抓到一條改壞既有的(確認框畫在整頁外框時按不動),判法要重寫,16:25Z 交、再複查一次"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "最後一版推上去(台灣時間約 01:30)",
+      "due": {
+        "from": "2026-12-28T17:30Z",
+        "to": "2026-12-28T17:30Z"
+      },
+      "saidAt": "2026-12-28T16:33:00Z",
+      "doneAt": null,
+      "reason": "兩個並存對話框那件又抓到一條改壞既有的(沒自己控制開關的對話框第一下打不開),使用者要追根究底修好才進,要改成開關只有一個主人並把所有切換情況跑過"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "台灣時間約 03:10 檢查全綠、請他說發版",
+      "due": {
+        "from": "2026-12-28T19:10Z",
+        "to": "2026-12-28T19:10Z"
+      },
+      "saidAt": "2026-12-28T16:33:00Z",
+      "doneAt": null,
+      "reason": "兩個並存對話框那件又抓到一條改壞既有的(沒自己控制開關的對話框第一下打不開),使用者要追根究底修好才進,要改成開關只有一個主人並把所有切換情況跑過"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "最後一版推上去(台灣時間約 02:10)",
+      "due": {
+        "from": "2026-12-28T18:10Z",
+        "to": "2026-12-28T18:10Z"
+      },
+      "saidAt": "2026-12-28T16:49:00Z",
+      "doneAt": null,
+      "reason": "兩個並存對話框那件把所有情況列出來跑,又抓到同一個根因的兩種樣子(兩層一起關到一半又打開、一進頁面就同時開著),收成同一個修法一次修完;等待期間先把其餘的推去雲端完整跑一輪"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "台灣時間約 04:00 檢查全綠、請他說發版",
+      "due": {
+        "from": "2026-12-28T20:00Z",
+        "to": "2026-12-28T20:00Z"
+      },
+      "saidAt": "2026-12-28T16:49:00Z",
+      "doneAt": null,
+      "reason": "兩個並存對話框那件把所有情況列出來跑,又抓到同一個根因的兩種樣子(兩層一起關到一半又打開、一進頁面就同時開著),收成同一個修法一次修完;等待期間先把其餘的推去雲端完整跑一輪"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "最後一輪推上去(台灣約 20:45)",
+      "due": {
+        "from": "2026-12-29T12:45Z",
+        "to": "2026-12-29T12:45Z"
+      },
+      "saidAt": "2026-12-29T11:33:00Z",
+      "doneAt": null,
+      "reason": "12-29 這一天改過三次(原說 20:00 前,再說 21:30 到 22:30),中間沒有當場記,這裡一次補。原因:推上去的一輪先紅在登記與檢查沒跟上,浮層與表格各有一支檢查要改,表格逐像素登記要在最後的樹重產,兩張標準圖要重拍"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "台灣 22:30 前檢查全綠、請他決定發版",
+      "due": {
+        "from": "2026-12-29T14:30Z",
+        "to": "2026-12-29T14:30Z"
+      },
+      "saidAt": "2026-12-29T11:33:00Z",
+      "doneAt": null,
+      "reason": "12-29 這一天改過三次(原說 20:00 前,再說 21:30 到 22:30),中間沒有當場記,這裡一次補。原因:推上去的一輪先紅在登記與檢查沒跟上,浮層與表格各有一支檢查要改,表格逐像素登記要在最後的樹重產,兩張標準圖要重拍"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "台灣 22:30 前請他決定發版(他說「發版」之後才合併發布)",
+      "due": {
+        "from": "2026-12-29T14:30Z",
+        "to": "2026-12-29T14:30Z"
+      },
+      "saidAt": "2026-12-29T11:33:00Z",
+      "doneAt": null,
+      "reason": "12-29 這一天改過三次(原說 20:00 前,再說 21:30 到 22:30),中間沒有當場記,這裡一次補。原因:推上去的一輪先紅在登記與檢查沒跟上,浮層與表格各有一支檢查要改,表格逐像素登記要在最後的樹重產,兩張標準圖要重拍"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "最後一輪推上去(台灣約 21:35 到 21:45)",
+      "due": {
+        "from": "2026-12-29T13:35Z",
+        "to": "2026-12-29T13:45Z"
+      },
+      "saidAt": "2026-12-29T13:04:30Z",
+      "doneAt": null,
+      "reason": "唯讀欄位焦點那件複查退回要重做,重做後又查到讀屏會少念說明、錯誤、必填,正在補;表格與檔案檢視的大小超過上限,要先收掉重複的寫法"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "檢查全綠、請他決定發版(台灣約 22:30 到 22:50)",
+      "due": {
+        "from": "2026-12-29T14:30Z",
+        "to": "2026-12-29T14:50Z"
+      },
+      "saidAt": "2026-12-29T13:04:30Z",
+      "doneAt": null,
+      "reason": "唯讀欄位焦點那件複查退回要重做,重做後又查到讀屏會少念說明、錯誤、必填,正在補;表格與檔案檢視的大小超過上限,要先收掉重複的寫法"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "最後一輪推上去(台灣 12-30 約 00:25)",
+      "due": {
+        "from": "2026-12-29T16:25Z",
+        "to": "2026-12-29T16:25Z"
+      },
+      "saidAt": "2026-12-29T16:02:50Z",
+      "doneAt": null,
+      "reason": "13:04(UTC)之後中間改過 7 次沒有當場記,這裡一次補;每次都是又查到要修的。這一次是慢機器上的檢查誤紅與圖表提示框色點,一起收"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "檢查全綠、請他決定發版(台灣 12-30 約 01:25)",
+      "due": {
+        "from": "2026-12-29T17:25Z",
+        "to": "2026-12-29T17:25Z"
+      },
+      "saidAt": "2026-12-29T16:02:50Z",
+      "doneAt": null,
+      "reason": "13:04(UTC)之後中間改過 7 次沒有當場記,這裡一次補;每次都是又查到要修的。這一次是慢機器上的檢查誤紅與圖表提示框色點,一起收"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "台灣 12-30 約 01:25 請他決定發版(他說「發版」之後才合併發布)",
+      "due": {
+        "from": "2026-12-29T17:25Z",
+        "to": "2026-12-29T17:25Z"
+      },
+      "saidAt": "2026-12-29T16:02:50Z",
+      "doneAt": null,
+      "reason": "13:04(UTC)之後中間改過 7 次沒有當場記,這裡一次補;每次都是又查到要修的。這一次是慢機器上的檢查誤紅與圖表提示框色點,一起收"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "最後一輪推上去(台灣 12-30 約 00:35)",
+      "due": {
+        "from": "2026-12-29T16:35Z",
+        "to": "2026-12-29T16:35Z"
+      },
+      "saidAt": "2026-12-29T16:22:00Z",
+      "doneAt": null,
+      "reason": "焦點檢查的弄壞名單有同一類過期的,要一次查完"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "檢查全綠、請他決定發版(台灣 12-30 約 01:35)",
+      "due": {
+        "from": "2026-12-29T17:35Z",
+        "to": "2026-12-29T17:35Z"
+      },
+      "saidAt": "2026-12-29T16:22:00Z",
+      "doneAt": null,
+      "reason": "焦點檢查的弄壞名單有同一類過期的,要一次查完"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "台灣 12-30 約 01:35 請他決定發版(他說「發版」之後才合併發布)",
+      "due": {
+        "from": "2026-12-29T17:35Z",
+        "to": "2026-12-29T17:35Z"
+      },
+      "saidAt": "2026-12-29T16:22:00Z",
+      "doneAt": null,
+      "reason": "焦點檢查的弄壞名單有同一類過期的,要一次查完"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "stacked-version-ready",
+      "what": "最後一輪推上去(台灣 12-30 約 00:40 到 00:45)",
+      "due": {
+        "from": "2026-12-29T16:40Z",
+        "to": "2026-12-29T16:45Z"
+      },
+      "saidAt": "2026-12-29T16:32:58Z",
+      "doneAt": "2026-12-29T16:49:17Z",
+      "reason": "檢查抓到圖表選擇器的寫法不合規則,已改好;還要登記他對圖的回答"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "檢查全綠、請他決定發版(台灣 12-30 約 01:45)",
+      "due": {
+        "from": "2026-12-29T17:45Z",
+        "to": "2026-12-29T17:45Z"
+      },
+      "saidAt": "2026-12-29T16:32:58Z",
+      "doneAt": null,
+      "reason": "檢查抓到圖表選擇器的寫法不合規則,已改好;還要登記他對圖的回答"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "台灣 12-30 約 01:45 請他決定發版(他說「發版」之後才合併發布)",
+      "due": {
+        "from": "2026-12-29T17:45Z",
+        "to": "2026-12-29T17:45Z"
+      },
+      "saidAt": "2026-12-29T16:32:58Z",
+      "doneAt": null,
+      "reason": "檢查抓到圖表選擇器的寫法不合規則,已改好;還要登記他對圖的回答"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "檢查全綠、可以合併(台灣 12-30 約 01:55)",
+      "due": {
+        "from": "2026-12-29T17:55Z",
+        "to": "2026-12-29T17:55Z"
+      },
+      "saidAt": "2026-12-29T16:50:08Z",
+      "doneAt": null,
+      "reason": "有一組雲端檢查超過時限被切掉,拆成兩格;發版同意要綁最後一版的預覽"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "台灣 12-30 約 01:20 新預覽出來請他說「發版」,約 01:55 檢查全綠才合併發布",
+      "due": {
+        "from": "2026-12-29T17:55Z",
+        "to": "2026-12-29T17:55Z"
+      },
+      "saidAt": "2026-12-29T16:50:08Z",
+      "doneAt": null,
+      "reason": "有一組雲端檢查超過時限被切掉,拆成兩格;發版同意要綁最後一版的預覽"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "最後一版約 04:45 推、檢查全綠可以合併(台灣 12-30 約 06:15)",
+      "due": {
+        "from": "2026-12-29T22:15Z",
+        "to": "2026-12-29T22:15Z"
+      },
+      "saidAt": "2026-12-29T19:49:51.974Z",
+      "doneAt": null,
+      "reason": "量到表格捲動有三處還沒做好(拖直捲軸、換行的列短暫疊在一起、按住 PageDown),決定修好再推"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "ds-released",
+      "what": "使用者起床在最後預覽說「發版」之後才合併發布(台灣 12-30 約 11:00)",
+      "due": {
+        "from": "2026-12-30T03:00Z",
+        "to": "2026-12-30T03:00Z"
+      },
+      "saidAt": "2026-12-29T19:49:51.974Z",
+      "doneAt": null,
+      "reason": "量到表格捲動有三處還沒做好(拖直捲軸、換行的列短暫疊在一起、按住 PageDown),決定修好再推"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "最後一版 05:00 前推(原說 04:45),檢查全綠可以合併照舊約 06:15(台灣 12-30)",
+      "due": {
+        "from": "2026-12-29T22:15Z",
+        "to": "2026-12-29T22:15Z"
+      },
+      "saidAt": "2026-12-29T20:28Z",
+      "doneAt": null,
+      "reason": "按住 PageDown 出現灰條那件還在做最後驗證"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "05:07 已推上雲端(原說 05:00 前),05:25 左右再推最後一小顆,檢查全綠可以合併從 06:15 延到約 06:30(台灣 12-30)",
+      "due": {
+        "from": "2026-12-29T22:30Z",
+        "to": "2026-12-29T22:30Z"
+      },
+      "saidAt": "2026-12-29T21:08:19Z",
+      "doneAt": null,
+      "reason": "檢查抓到第二輪帶進來的 6 件紅,都是檢查或寫法,不是畫面"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "06:30 看不到整輪檢查結果了;使用者同意新公告的處理後約 1 小時看得到(沒有說確切時刻;區間是 AI 推導:最早 = 當下就同意,最晚 = 原說的發布時刻台灣 12-30 約 11:00)",
+      "due": {
+        "from": "2026-12-29T22:20:30Z",
+        "to": "2026-12-30T03:00Z"
+      },
+      "saidAt": "2026-12-29T21:20:30Z",
+      "doneAt": null,
+      "reason": "安裝工具 tar 新出兩則安全公告,雲端每一格都停在安裝;放行要使用者本人同意,已問、還沒回"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者回覆後約 1 小時 15 分看得到整輪檢查結果(原說約 1 小時;沒有說確切時刻,區間是 AI 推導:最早 = 當下就回覆,最晚 = 原說的發布時刻台灣 12-30 約 11:00)",
+      "due": {
+        "from": "2026-12-29T22:54:45Z",
+        "to": "2026-12-30T03:00Z"
+      },
+      "saidAt": "2026-12-29T21:39:45.905Z",
+      "doneAt": null,
+      "reason": "新公告又多了幾則,整理清楚後重問一次"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者回覆後約 1 小時 20 分看得到整輪檢查結果(原說約 1 小時 15 分;沒有說確切時刻,區間是 AI 推導,算法同上一筆)",
+      "due": {
+        "from": "2026-12-29T23:14:05Z",
+        "to": "2026-12-30T03:00Z"
+      },
+      "saidAt": "2026-12-29T21:54:05.016Z",
+      "doneAt": null,
+      "reason": "題目少列一則要他決定的公告,補上後再問一次"
     }
   ]
 }

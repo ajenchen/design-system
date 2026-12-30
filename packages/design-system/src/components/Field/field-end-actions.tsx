@@ -7,6 +7,7 @@
 // 清除 × 按下就知道自己會卸載,可以先交焦點再清;`endAction` 是使用端給的,按下當時不知道它會不會消失(顯示密碼不會、清除搜尋會、送出後才消失也可能)。
 // 所以等它真的卸載、而且當時握著焦點才交;交的時間點在 DOM 換完之後 —— 整個欄位一起卸載時不會搶,輸入框的 onFocus 也照常送出。
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { ItemInlineAction, inlineActionList, type InlineActionConfig, type RowSize } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 interface ActionKeys { labels: readonly string[]; keys: readonly number[]; next: number }
@@ -39,7 +40,7 @@ function useActionKeys(labels: readonly string[]): readonly number[] {
 /** 一顆;卸載那一刻焦點在它身上就記下來(版面效果收尾,DOM 還在) */
 function FieldEndAction({ action, size, leftWithFocus }: { action: InlineActionConfig; size: RowSize; leftWithFocus: React.MutableRefObject<boolean> }) {
   const ref = React.useRef<HTMLButtonElement>(null)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const button = ref.current
     return () => { if (button?.contains(button.ownerDocument.activeElement)) leftWithFocus.current = true }
   }, [leftWithFocus])
@@ -60,7 +61,7 @@ export function FieldEndActions({ action, size, inputRef }: FieldEndActionsProps
   const actions = inlineActionList(action)
   const keys = useActionKeys(actions.map((a) => a.label))
   const leftWithFocus = React.useRef(false)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!leftWithFocus.current) return
     leftWithFocus.current = false
     const input = inputRef.current

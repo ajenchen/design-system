@@ -1,10 +1,12 @@
 // code-quality-allow: file-size — foundational composite(Field + FieldLabel + FieldDescription + FieldError + context + 8 layout variants),拆檔會讓 Field 家族互相 import 循環
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { InfoTooltip } from '@/design-system/components/InfoTooltip/info-tooltip'
+import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { cn } from '@/lib/utils'
 import { named } from '@/design-system/lib/named-component'
-import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
+import { useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { focusFromPointer } from '@/design-system/lib/pointer-focus-guard'
 import { isOwnPointerTarget } from '@/design-system/lib/pointer-press'
@@ -62,7 +64,7 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs' // (本行原
 import type { FieldMode, FieldVariant, FieldOrientation, FieldSize, FieldControlLayout, FieldContextValue, NestedFieldDescription } from './field-context'
 import { FieldContext, FieldDirectDescriptionContext, FieldGroupLabelWidthContext, FieldGroupOrientationContext, useFieldContext, useFieldDescriptionIdentity, useFieldRegionSize, resolveGroupPreferredSize, FIELD_TEXT_CLASS } from './field-context'
 import { FieldDescriptionRow, useFieldCountRegistry } from './field-count'
-import { groupColumns, isPlainRow } from './field-columns'
+import { groupColumns, isPlainRow, useMarkInlineLayout } from './field-columns'
 
 // ── Internal helpers ────────────────────────────────────────────────────────
 
@@ -72,30 +74,26 @@ const MIN_H_CLASS: Record<FieldSize, string> = {
   lg: 'min-h-field-lg',
 }
 
-const FIELD_HEIGHT_VAR: Record<FieldSize, string> = {
-  sm: 'var(--field-height-sm)',
-  md: 'var(--field-height-md)',
-  lg: 'var(--field-height-lg)',
-}
-
 // Label / Description / Error 的字體 = field-context.ts FIELD_TEXT_CLASS(text-body 14px,不隨 field size 變;字數計數同一個值)
 
 type SlotKind = 'label' | 'labelAction' | 'description' | 'error' | 'control'
 
+const SLOT_BY_NAME: ReadonlyMap<string | undefined, SlotKind> = /* @__PURE__ */ new Map([
+  ['FieldLabel', 'label'],
+  ['FieldLabelAction', 'labelAction'],
+  ['FieldDescription', 'description'],
+  ['FieldError', 'error'],
+])
+
 function resolveSlotKind(node: React.ReactNode): SlotKind {
   if (!React.isValidElement(node)) return 'control'
-  const displayName = (node.type as { displayName?: string } | null | undefined)?.displayName
-  if (displayName === 'FieldLabel') return 'label'
-  if (displayName === 'FieldLabelAction') return 'labelAction'
-  if (displayName === 'FieldDescription') return 'description'
-  if (displayName === 'FieldError') return 'error'
-  return 'control'
+  return SLOT_BY_NAME.get((node.type as { displayName?: string } | null | undefined)?.displayName) ?? 'control'
 }
 
 /**
  * 偵測 control children 的 fieldLayout——任一 control 宣告為 'block' 即整個 area 切 block 模式。
  *
- * Convention：block primitive 在自己的元件檔案掛 static `fieldLayout = 'block'` 屬性,
+ * Convention：block primitive 在自己的元件檔案用 `withStatics` 掛 `fieldLayout: 'block'`,
  * Field 在 render 時讀 `child.type.fieldLayout`。預設 'inline'。
  * 同一個元件依 variant 分屬兩種時(FileUpload:`dropzone` 是區塊、`button` 是行內,field.spec.md「如何宣告 block primitive」),
  * 宣告寫成「收這個元素的 props、回傳 'block' | 'inline'」的函式。
@@ -179,18 +177,20 @@ export interface FieldProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
 //
 // 範圍(field.spec.md「閱讀情境」):最外層 FieldGroup;不在組裡的 Field,範圍就是它自己。標籤色、沒有框的值的內縮、同組同高三件事同一個範圍。
 // 最外層 FieldGroup 建 `scope`,內層 FieldGroup 原樣往下傳(labelWidth 是最近一層有寫的,scope 不是)。
+/** 向上一層登記一個值(null = 收回;key = 登記者的 id) */
+type RegisterEntry<T> = (key: string, value: T | null) => void
 interface FieldScopeValue {
   /** 同組同高:登記這一列的控件偏好(null = 收回)。key = 該 Field 的 id */
-  registerPreferredSize: (key: string, size: FieldSize | null) => void
+  registerPreferredSize: RegisterEntry<FieldSize>
   /** 整組沒寫 size 的列共用的尺寸(field-context.ts resolveGroupPreferredSize);沒有人登記 = null */
   preferredSize: FieldSize | null
 }
 interface FieldGroupContextValue {
   /** 有值 = 這個 Field / FieldGroup 在某個 FieldGroup 裡(值 = 最外層那一組的範圍) */
   scope?: FieldScopeValue
-  /** 控件宣告撐滿(Textarea `height="fill"`)的 Field / 內層 FieldGroup 向最近一層 FieldGroup 登記(false = 收回;key = 登記者的 id):
+  /** 控件宣告撐滿(Textarea `height="fill"`)的 Field / 內層 FieldGroup 向最近一層 FieldGroup 登記(null = 收回):
    *  有人撐滿時這一組也在所在的 flex 直欄裡長高,一路長到撐滿層(field.spec.md「FieldContext」表 registerControlHeight 列) */
-  registerFill?: (key: string, fill: boolean) => void
+  registerFill?: RegisterEntry<true>
 }
 
 // 閱讀情境的兩顆元件內變數 --scope-label-color / --scope-value-inset:設在讀它的元素自己身上(標籤 / 沒有框的值)、只有 Field 自己讀;不是 token、不登記
@@ -207,6 +207,30 @@ const isContentSizedLabel = (width: number | string | undefined): width is strin
 const FRAMELESS_VALUE_INSET_CLASS = '[&_[data-field-frameless-value]]:ml-[var(--scope-value-inset,0px)]'
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const FieldGroupContext = React.createContext<FieldGroupContextValue>({})
+
+/** 收登記的那一層:現在登記著的值 + 給下層用的登記函式;值沒變不重繪 */
+function useEntryRegistry<T>(): [T[], RegisterEntry<T>] {
+  const [entries, setEntries] = React.useState<ReadonlyMap<string, T>>(() => new Map())
+  const register = React.useCallback<RegisterEntry<T>>((key, value) => {
+    setEntries((current) => {
+      if ((current.get(key) ?? null) === value) return current
+      const next = new Map(current)
+      if (value == null) next.delete(key)
+      else next.set(key, value)
+      return next
+    })
+  }, [])
+  return [[...entries.values()], register]
+}
+
+/** 去登記的那一層:繪製前登記,值換了重登,卸載收回;上面沒有人收 = 不做事 */
+function useRegisterEntry<T>(register: RegisterEntry<T> | undefined, key: string, value: T | null) {
+  useLayoutEffect(() => {
+    if (!register) return undefined
+    register(key, value)
+    return () => register(key, null)
+  }, [register, key, value])
+}
 // Field 收到的 <FieldLabelAction>(null = 沒有),只包住 Field 的 label 節點:FieldLabel 讀它、畫在標籤行右端
 const FieldLabelActionContext = React.createContext<React.ReactNode[] | null>(null)
 
@@ -252,20 +276,11 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     const ownLayout = scope && !isPlainRow({ className, style }) ? '' : undefined
 
     // 把 children 依 slot 類型分組
-    const labelNodes: React.ReactNode[] = []
-    const labelActionNodes: React.ReactNode[] = []
-    const controlNodes: React.ReactNode[] = []
-    const descriptionNodes: React.ReactElement<{ id?: string }>[] = []
-    const errorNodes: React.ReactNode[] = []
-
-    flattenChildren(children).forEach((child) => {
-      const slot = resolveSlotKind(child)
-      if (slot === 'label') labelNodes.push(child)
-      else if (slot === 'labelAction') labelActionNodes.push(child)
-      else if (slot === 'description' && React.isValidElement<{ id?: string }>(child)) descriptionNodes.push(child)
-      else if (slot === 'error') errorNodes.push(child)
-      else controlNodes.push(child)
-    })
+    const slots: Record<SlotKind, React.ReactNode[]> = { label: [], labelAction: [], description: [], error: [], control: [] }
+    flattenChildren(children).forEach((child) => slots[resolveSlotKind(child)].push(child))
+    const { label: labelNodes, labelAction: labelActionNodes, control: controlNodes, error: errorNodes } = slots
+    // 認得出是說明的一定是元素(resolveSlotKind 讀的是元素的型別)
+    const descriptionNodes = slots.description as React.ReactElement<{ id?: string }>[]
 
     // 標籤行的次要動作(FieldLabelAction;field.spec.md「Field 次要 action 的預留位置」):交給 FieldLabel 畫在標籤行右端。
     // 沒有 FieldLabel 就沒有標籤行 = 沒有這個位置 → 不畫(同 Polaris Labelled:`labelMarkup = label ? (…{actionMarkup}…) : null`,
@@ -286,10 +301,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     //   (順序住 field.spec.md「Control 偏好尺寸」;實際組合在下方 resolvedPreferredSize。InlineEdit 進 Field 不指定 size 時自動收 sm)
     // 靜態偵測只看得到直接子元件;包 wrapper / memo / HOC 時由 control 於掛載時註冊補位,
     // 讓 Field 的控件槽高度也跟上(control 自身尺寸走 useResolvedFieldSize 同步解析)。
-    const [registeredSize, setRegisteredSize] = React.useState<FieldSize | null>(null)
-    const registerPreferredSize = React.useCallback((preferred: FieldSize) => {
-      setRegisteredSize((current) => (current === preferred ? current : preferred))
-    }, [])
+    const [registeredSize, registerPreferredSize] = React.useState<FieldSize | null>(null)
     // Control 自己驗出來的錯誤說明(FieldContext.registerControlError;LinkInput 的網址不合法、Input / Textarea 的超過字數上限):
     // 使用端的 <FieldError> 有字時以使用端為準,一個欄位只畫一行。沒有 control 宣告(其他所有用法)時 controlError 一直是 null,畫面不變。
     const [controlError, registerControlError] = React.useState<string | null>(null)
@@ -334,7 +346,16 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     // Field 的 id 只給一個控件(field-context.ts useFieldControlIdentity):排隊領,隊伍第一個拿到;它卸載時由下一個接手。
     // 一起掛上時 layout effect 由前往後跑,隊伍第一個就是畫面上的第一個;後來才出現、重掛、換位置的會排錯 → settleControlId 照 DOM 先後換過來。
     const controlIdQueue = React.useRef<Array<{ setTaken: (taken: boolean) => void; ownId: string }>>([])
+    // 使用端自己給 `id` 的控件不領 Field 的 id,登記在這裡;畫面上排最前面的是它時,標籤改指它(field.spec.md「一個 Field 放一組控件」)
+    const ownControlIds = React.useRef<string[]>([])
+    const [ownControlId, setOwnControlId] = React.useState<string>()
     const settleControlId = React.useCallback(() => {
+      let target = document.getElementById(id), targetId: string | undefined
+      for (const ownId of ownControlIds.current) {
+        const el = document.getElementById(ownId)
+        if (el && !(target && target.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) [target, targetId] = [el, ownId]
+      }
+      setOwnControlId(targetId)
       const [holder, ...others] = controlIdQueue.current
       if (!others.length) return
       // 剛接手、還沒重繪的那一個,元素上還是自己的 id → 先找自己的,再找 Field 的
@@ -352,7 +373,9 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
       const claim = { setTaken, ownId }
       controlIdQueue.current.push(claim)
       setTaken(controlIdQueue.current[0] !== claim)
+      if (ownControlIds.current.length) resettle()
       return () => {
+        if (ownControlIds.current.length) resettle()
         const wasFirst = controlIdQueue.current[0] === claim
         controlIdQueue.current = controlIdQueue.current.filter((queued) => queued !== claim)
         if (!wasFirst) return
@@ -360,30 +383,29 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
         settleControlId()
       }
     }, [settleControlId])
+    // 掛上、卸下或換 `id` 都讓 Field 重繪一次,由下面那個 effect 對(卸下的當下元素還在畫面上,對不準)
+    const [, resettle] = React.useReducer((n: number) => n + 1, 0)
+    const registerOwnControlId = React.useCallback((ownId: string) => {
+      ownControlIds.current.push(ownId)
+      resettle()
+      return () => {
+        ownControlIds.current.splice(ownControlIds.current.indexOf(ownId), 1)
+        resettle()
+      }
+    }, [])
     // 換位置沒有人掛上或卸下 → 每次重繪後對一次;只有一個控件時什麼都不做
-    React.useLayoutEffect(settleControlId)
-    const registerFillToGroup = groupCtx.registerFill
-    React.useLayoutEffect(() => {
-      if (!registerFillToGroup) return undefined
-      registerFillToGroup(id, fillsHeight)
-      return () => registerFillToGroup(id, false)
-    }, [registerFillToGroup, id, fillsHeight])
+    useLayoutEffect(settleControlId)
+    useRegisterEntry(groupCtx.registerFill, id, fillsHeight || null)
 
     const detectedSize = detectPreferredSize(controlNodes)
     const controlPreferredSize = detectedSize ?? registeredSize
     // 同組同高(field.spec.md「閱讀情境」;繪製前登記):在組裡、自己沒寫 size 的列把控件偏好登記給範圍;
     // 自己寫了 size 的列不登記(那一列的控件偏好已被它蓋掉,不該再帶動別列)。
-    const registerToScope = scope?.registerPreferredSize
-    const ownPreferenceForScope = sizeProp == null ? controlPreferredSize : null
-    React.useLayoutEffect(() => {
-      if (!registerToScope) return undefined
-      registerToScope(id, ownPreferenceForScope)
-      return () => registerToScope(id, null)
-    }, [registerToScope, id, ownPreferenceForScope])
+    useRegisterEntry(scope?.registerPreferredSize, id, sizeProp == null ? controlPreferredSize : null)
     // 解析順序:Field 自己寫的 → 範圍的同組偏好(各列控件偏好,不同時取最小)→ 自己控件的偏好 → 所在區域的預設尺寸 → md
     //   所在區域(2026-12-18;區域清單與各給哪一檔住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」;
     //   field-context.ts FieldSurfaceSizeContext 的 region)。收了它也算明確(sizeExplicit)→ 欄位裡的控件、按鈕整欄跟著。
-    //   不登記給範圍(上方 ownPreferenceForScope 只看控件偏好):區域值是容器給的預設,不是哪一列控件的偏好。
+    //   不登記給範圍(上方 useRegisterEntry 只交控件偏好):區域值是容器給的預設,不是哪一列控件的偏好。
     const regionSize = useFieldRegionSize()
     const resolvedPreferredSize = sizeProp ?? scope?.preferredSize ?? controlPreferredSize ?? regionSize
     const size: FieldSize = resolvedPreferredSize ?? 'md'
@@ -414,12 +436,14 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
         registerControlHeight,
         claimControlId,
         settleControlId,
+        registerOwnControlId,
+        ownControlId,
         orientation,
         controlLayout,
         labelAuto: effectiveLabelWidth == null || isContentSizedLabel(effectiveLabelWidth),
         hasFieldWrapper: true,
       }),
-      [id, labelId, defaultDescriptionId, descriptionId, registerDescription, nestedDescriptionIds, errorId, mode, variant, disabled, required, invalid, size, sizeExplicit, registerPreferredSize, registerControlError, countId, registerControlCount, registerControlHeight, claimControlId, settleControlId, orientation, controlLayout, effectiveLabelWidth]
+      [id, labelId, defaultDescriptionId, descriptionId, registerDescription, nestedDescriptionIds, errorId, mode, variant, disabled, required, invalid, size, sizeExplicit, registerPreferredSize, registerControlError, countId, registerControlCount, registerControlHeight, claimControlId, settleControlId, registerOwnControlId, ownControlId, orientation, controlLayout, effectiveLabelWidth]
     )
 
     // Control area：兩種佈局模型,「第一行內容中線」都錨在 field-height/2,
@@ -436,73 +460,38 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     // 第一個 item 的文字自然落在 field-height/2。額外加 paddingTop 會 double padding。
     //
     // 控件宣告撐滿(fillsHeight):控件那一層長高(grow)、改成直欄(控件在裡面以 grow 撐滿;inline 的 items-center 會讓控件縮回自己的高)
-    const controlArea =
-      controlLayout === 'block' ? (
+    const isBlock = controlLayout === 'block', isHorizontal = orientation === 'horizontal'
+    const content = (
+      <>
         <div
-          className={cn('flex flex-col items-start min-w-0', fillsHeight && 'grow')}
+          className={isBlock
+            ? cn('flex flex-col items-start min-w-0', fillsHeight && 'grow')
+            : cn('flex items-center min-w-0', MIN_H_CLASS[size], isHorizontal && FRAMELESS_VALUE_INSET_CLASS, fillsHeight && 'grow flex-col items-stretch')}
           data-field-slot="control"
-          data-field-control-layout="block"
+          data-field-control-layout={controlLayout}
         >
           {controlNodes}
         </div>
-      ) : (
-        <div
-          className={cn('flex items-center min-w-0', MIN_H_CLASS[size], orientation === 'horizontal' && FRAMELESS_VALUE_INSET_CLASS, fillsHeight && 'grow flex-col items-stretch')}
-          data-field-slot="control"
-          data-field-control-layout="inline"
-        >
-          {controlNodes}
-        </div>
-      )
+        {descriptionArea}
+        {errorNodes}
+        {controlErrorNode}
+      </>
+    )
 
-    // Horizontal：grid 兩欄，label 在左、content 欄堆疊（control → description → error）
-    if (orientation === 'horizontal') {
-      return (
-        <FieldContext.Provider value={contextValue}>
-          <div
-            ref={ref}
-            // 撐滿:根在所在的 flex 直欄裡長高;grid 的那一列跟著撐到根的高(auto 列預設撐滿),右欄以 self-stretch 跟上(標籤仍靠上)
-            className={cn('grid gap-x-3 items-start', fillsHeight && 'grow', className)}
-            style={{
-              // label 欄寬直接寫進欄定義(2026-11-15 前經元件內變數 --field-label-width 轉一手:那個名字的開頭
-              // 跟共用刻度 --field-* 同一族,看起來像全系統的值;它只在這個元素上設、只在這個元素上讀,稽核 P20)。
-              // 沒有人給寬 → 不寫,掛 data-field-label-auto:在 FieldGroup 裡跟整組共用一條標籤欄,不在組裡由標籤撐開(兩種欄定義都住 ./field.css「標籤欄」)
-              ...(effectiveLabelWidth == null ? null : { gridTemplateColumns: `${effectiveLabelWidth} minmax(0, 1fr)` }),
-              ...style,
-            }}
-            data-field-label-auto={effectiveLabelWidth == null ? '' : undefined}
-            data-field-own-layout={ownLayout}
-            data-field-orientation="horizontal"
-            data-field-scope={scope ? undefined : ''}
-            data-field-mode={mode}
-            data-field-size={size}
-            data-field-disabled={disabled ? '' : undefined}
-            data-field-invalid={invalid ? '' : undefined}
-            data-field-fill={fillsHeight ? '' : undefined}
-            {...props}
-          >
-            {labelArea}
-            <div className={cn('flex flex-col gap-1 min-w-0', fillsHeight && 'self-stretch')}>
-              {controlArea}
-              {descriptionArea}
-              {errorNodes}
-              {controlErrorNode}
-            </div>
-          </div>
-        </FieldContext.Provider>
-      )
-    }
-
-    // Vertical（預設）：單欄 flex-col
+    // Vertical(預設):單欄 flex-col。Horizontal:grid 兩欄,label 在左、content 欄堆疊(control → description → error)
     return (
       <FieldContext.Provider value={contextValue}>
         <div
           ref={ref}
-          // 撐滿:根在所在的 flex 直欄裡長高(控件那一層再往下長,見上方 controlArea)
-          className={cn('flex flex-col gap-1 min-w-0', fillsHeight && 'grow', className)}
-          style={style}
+          // 撐滿:根在所在的 flex 直欄裡長高(控件那一層再往下長);grid 的那一列跟著撐到根的高(auto 列預設撐滿),右欄以 self-stretch 跟上(標籤仍靠上)
+          className={cn(isHorizontal ? 'grid gap-x-3 items-start' : 'flex flex-col gap-1 min-w-0', fillsHeight && 'grow', className)}
+          // label 欄寬直接寫進欄定義(2026-11-15 前經元件內變數 --field-label-width 轉一手:那個名字的開頭
+          // 跟共用刻度 --field-* 同一族,看起來像全系統的值;它只在這個元素上設、只在這個元素上讀,稽核 P20)。
+          // 沒有人給寬 → 不寫,掛 data-field-label-auto:在 FieldGroup 裡跟整組共用一條標籤欄,不在組裡由標籤撐開(兩種欄定義都住 ./field.css「標籤欄」)
+          style={isHorizontal && effectiveLabelWidth != null ? { gridTemplateColumns: `${effectiveLabelWidth} minmax(0, 1fr)`, ...style } : style}
+          data-field-label-auto={isHorizontal && effectiveLabelWidth == null ? '' : undefined}
           data-field-own-layout={ownLayout}
-          data-field-orientation="vertical"
+          data-field-orientation={orientation}
           data-field-scope={scope ? undefined : ''}
           data-field-mode={mode}
           data-field-size={size}
@@ -512,10 +501,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
           {...props}
         >
           {labelArea}
-          {controlArea}
-          {descriptionArea}
-          {errorNodes}
-          {controlErrorNode}
+          {isHorizontal ? <div className={cn('flex flex-col gap-1 min-w-0', fillsHeight && 'self-stretch')}>{content}</div> : content}
         </div>
       </FieldContext.Provider>
     )
@@ -568,7 +554,7 @@ const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
     const ctx = useFieldContext()
     const required = requiredProp ?? ctx?.required ?? false
     const disabled = ctx?.disabled ?? false
-    const htmlFor = htmlForProp ?? ctx?.id
+    const htmlFor = htmlForProp ?? ctx?.ownControlId ?? ctx?.id
     // 純顯示(`<Field mode="view">`)底下沒有輸入框可對:`<label for>` 指向不存在的控件 = a11y 錯(axe label 類規則),
     // 改渲 span(同 id,控件的 aria-labelledby 照樣接得到)。
     // 直接讀 ctx.mode(不走 useResolvedFieldMode):這是 Field 讀自己的 mode prop,不是子控件解析 cascade;
@@ -609,7 +595,7 @@ const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
 
     // 沒有人給標籤欄寬(labelAuto)時,inline 也上下各補同一個值:一行 = 剛好 field-height、位置不變;超過上限換行時第一行照樣對值的第一行
     // (寫了 labelWidth 的維持上面 2):齊頂)
-    const horizontalLinePad = `calc((${FIELD_HEIGHT_VAR[size]} - 1lh) / 2)`
+    const horizontalLinePad = `calc((var(--field-height-${size}) - 1lh) / 2)`
     const horizontalPadStyle: React.CSSProperties | undefined =
       isHorizontal && controlLayout === 'block' ? { paddingTop: horizontalLinePad }
         : isHorizontal && ctx?.labelAuto ? { paddingBlock: horizontalLinePad }
@@ -642,7 +628,7 @@ const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
         if (!isViewMode && !disabled && !e.defaultPrevented) focusLabelledControl(e.currentTarget, e.target)
       },
     }
-    // 外層只轉「點在空白處」的那一下(= 自己、那層 inline-flex,有次要動作時再加標籤行那一層);label.click() 走瀏覽器原生的 label 行為。
+    // 外層只轉「點在空白處」的那一下(= 自己、那層 inline-flex、裝 ⓘ 的格子,有次要動作時再加標籤行那一層);label.click() 走瀏覽器原生的 label 行為。
     // 點在 <label>、ⓘ、次要動作上的不轉(各自有自己的行為)
     const forwardBlankClick = (e: React.MouseEvent<HTMLElement>) => {
       const target = e.target as Element
@@ -650,13 +636,13 @@ const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
       if (!blank) return
       e.currentTarget.querySelector<HTMLLabelElement>('label')?.click()
     }
-    // 有次要動作時這一層在標籤行裡要能縮(min-w-0,長標籤換行、動作不被擠走)、點了算空白處(data-field-label-row);沒有時跟原本一模一樣
+    // 這一層與裡面的字都要能縮到外層那麼寬(max-w-full / min-w-0),長字才斷得開、ⓘ 與動作不被擠走;有次要動作時點了算空白處(data-field-label-row)
     const labelLine = (
       <span
-        className={cn('inline-flex items-center gap-1', labelAction != null && 'min-w-0')}
+        className="inline-flex items-start gap-1 min-w-0 max-w-full"
         data-field-label-row={labelAction != null ? '' : undefined}
       >
-        <TextTag {...(split ? labelAttrs : {})}>
+        <TextTag {...(split ? labelAttrs : {})} className="min-w-0">
           {required && (
             <span
               aria-hidden="true"
@@ -669,8 +655,9 @@ const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
         </TextTag>
         {/* ⓘ = 公開元件 InfoTooltip(長相、游標、讀屏名稱的理由都住 info-tooltip.tsx / info-tooltip.spec.md)。
             size="md" 明寫:標籤字級固定 text-body、不隨欄位尺寸變(field-context.ts FIELD_TEXT_CLASS),
-            所以 ⓘ 固定 16,不跟著外面可能有的列尺寸走 */}
-        {showInfo && info && <InfoTooltip info={info} size="md" />}
+            所以 ⓘ 固定 16,不跟著外面可能有的列尺寸走。
+            放在一行高格子(ItemPrefix)裡:標籤換行時 ⓘ 留在第一行(element-anatomy.spec.md「第一行中線」);格子裡 ⓘ 上下的空白照舊算標籤的空白處 */}
+        {showInfo && info && <ItemPrefix data-field-label-row=""><InfoTooltip info={info} size="md" /></ItemPrefix>}
       </span>
     )
     return (
@@ -679,6 +666,9 @@ const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
         className={cn(
           FIELD_TEXT_CLASS,
           'font-normal select-none',
+          // 沒有空白的長字在字中間斷,不撐開表單、不蓋到值上(field-group.spec.md「標籤欄寬」)。標籤在左、欄寬看標籤內容時要連最小寬一起縮,
+          // 不然欄照樣被長字撐開;其餘不縮最小寬 —— 縮了,放在寬照內容的地方(表格格子)時連一般英文標籤都會被斷開
+          isHorizontal && ctx?.labelAuto ? 'wrap-anywhere' : 'break-words',
           // 停用優先(M24);否則讀標籤色變數(./field.css 在閱讀情境把它設在標籤自己身上 = fg-secondary;表單不設 → 後備 foreground;field.spec.md「閱讀情境」)
           disabled ? 'text-fg-disabled' : LABEL_COLOR_CLASS,
           horizontalInlineClass,
@@ -726,14 +716,10 @@ const FieldLabelAction = /* @__PURE__ */ named('FieldLabelAction', /* @__PURE__ 
     const disabled = Boolean(disabledProp) || (ctx?.disabled ?? false)
     // 按了之後自己變停用(例:「重設」把值改回預設 → 自己停用)/ 整個 Field 在握著焦點時被停用:焦點留在原處,不掉到 body
     //(keyboard-model-canonical.md「按了之後自己變停用:焦點留在原處」;與 Button 同一份 lib/focusable-disabled.ts)。停用長相看 `disabled`,兩種一樣
-    const focusable = useFocusableDisabled({ disabled })
+    const held = useFocusableDisabled({ ...props, disabled }, ref)
     return (
       <button
-        ref={ref}
         type={type ?? 'button'}
-        disabled={focusable.nativeDisabled}
-        aria-disabled={focusable.focusableDisabled || undefined}
-        data-disabled-focusable={focusable.focusableDisabled ? '' : undefined}
         aria-describedby={describedBy ?? ctx?.labelId}
         className={cn(
           FIELD_TEXT_CLASS,
@@ -746,10 +732,7 @@ const FieldLabelAction = /* @__PURE__ */ named('FieldLabelAction', /* @__PURE__ 
           className
         )}
         data-field-slot="label-action"
-        {...(focusable.focusableDisabled ? stripActivationHandlers(props) : props)}
-        onFocus={(e) => { focusable.onFocus(); props.onFocus?.(e) }}
-        onBlur={(e) => { focusable.onBlur(); props.onBlur?.(e) }}
-        {...(focusable.focusableDisabled ? { onClick: blockActivation, onDoubleClick: blockActivation } : null)}
+        {...held}
       />
     )
   }
@@ -864,58 +847,34 @@ const FieldGroup = /* @__PURE__ */ named('FieldGroup', /* @__PURE__ */ React.for
     // 外層看內容的寬不往內傳:那由共用的標籤欄帶進來(./field.css「標籤欄」)
     const outerLabelWidth = React.useContext(FieldGroupLabelWidthContext)
     const groupLabelWidth = labelWidth ?? (isContentSizedLabel(outerLabelWidth) ? undefined : outerLabelWidth)
-    const [preferences, setPreferences] = React.useState<Readonly<Record<string, FieldSize>>>({})
-    const registerPreferredSize = React.useCallback((key: string, size: FieldSize | null) => {
-      setPreferences((current) => {
-        if (size == null) {
-          if (!(key in current)) return current
-          const next = { ...current }
-          delete next[key]
-          return next
-        }
-        return current[key] === size ? current : { ...current, [key]: size }
-      })
-    }, [])
-    const preferredSize = resolveGroupPreferredSize(Object.values(preferences))
+    const [preferences, registerPreferredSize] = useEntryRegistry<FieldSize>()
+    const preferredSize = resolveGroupPreferredSize(preferences)
     const ownScope = React.useMemo<FieldScopeValue>(
       () => ({ registerPreferredSize, preferredSize }),
       [registerPreferredSize, preferredSize],
     )
     const scope = parent.scope ?? ownScope
     // 撐滿(Field 的控件宣告撐滿,Textarea height="fill"):組裡有人撐滿 → 這一組也在所在的 flex 直欄裡長高,內層組再往外一層登記
-    const [fillers, setFillers] = React.useState<ReadonlySet<string>>(() => new Set())
-    const registerFill = React.useCallback((key: string, fill: boolean) => {
-      setFillers((current) => {
-        if (current.has(key) === fill) return current
-        const next = new Set(current)
-        if (fill) next.add(key)
-        else next.delete(key)
-        return next
-      })
-    }, [])
-    const fillsHeight = fillers.size > 0
-    const groupKey = React.useId()
-    const registerFillToParent = parent.registerFill
-    React.useLayoutEffect(() => {
-      if (!registerFillToParent) return undefined
-      registerFillToParent(groupKey, fillsHeight)
-      return () => registerFillToParent(groupKey, false)
-    }, [registerFillToParent, groupKey, fillsHeight])
+    const [fillers, registerFill] = useEntryRegistry<true>()
+    const fillsHeight = fillers.length > 0
+    useRegisterEntry(parent.registerFill, React.useId(), fillsHeight || null)
     const groupCtxValue = React.useMemo(
       () => ({ scope, registerFill }),
       [scope, registerFill],
     )
+    const columns = groupColumns({ className, style }, props.children)
+    const groupRef = useMarkInlineLayout(columns, ref)
     return (
       <FieldGroupContext.Provider value={groupCtxValue}>
         <FieldGroupOrientationContext.Provider value={orientationProp ?? outerOrientation}>
           <FieldGroupLabelWidthContext.Provider value={groupLabelWidth}>
             <div
-              ref={ref}
+              ref={groupRef}
               // 直欄(display / flex-direction)與「整組共用一條標籤欄」的 grid 都住 ./field.css「標籤欄」(@layer base:使用端的 class 一律蓋得過,例 hidden)
               className={cn('min-w-0 gap-[var(--layout-space-loose)]', fillsHeight && 'grow', className)}
               style={isContentSizedLabel(labelWidth) ? { '--group-label-column': labelWidth, ...style } as React.CSSProperties : style}
               data-field-group=""
-              data-field-columns={groupColumns({ className, style }, props.children)}
+              data-field-columns={columns}
               data-field-scope={parent.scope ? undefined : ''}
               {...props}
             />

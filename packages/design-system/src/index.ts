@@ -193,6 +193,7 @@ export type {
 } from './components/Carousel/index'
 export {
   ChartContainer,
+  ChartLabelList,
   ChartLegend,
   ChartLegendContent,
   ChartStyle,
@@ -201,6 +202,7 @@ export {
 } from './components/Chart/index'
 export type {
   ChartConfig,
+  ChartLabelListProps,
 } from './components/Chart/index'
 export {
   Checkbox,
@@ -385,6 +387,7 @@ export {
   useFormValidation,
 } from './components/Field/index'
 export type {
+  DisabledPlaceholderProps,
   FieldGroupProps,
   FieldLabelActionProps,
   FieldLabelProps,
@@ -817,6 +820,7 @@ export type {
 //   - components/AgentPanel:HoleMorphSpec
 //   - components/AgentPanel:RIPPLE_KEYTIMES
 //   - components/AgentPanel:RIPPLE_SPLINES
+//   - components/AgentPanel:RippleOut
 //   - components/AgentPanel:SETTLE
 //   - components/AgentPanel:SWELL
 //   - components/AgentPanel:useBeginAnimationsOnMount
@@ -827,8 +831,13 @@ export type {
 //   - components/Avatar:AVATAR_STACK_CUTOUT_CLASS
 //   - components/Avatar:AVATAR_STACK_GAP_PX
 //   - components/Avatar:AVATAR_STACK_ITEM_CLASS
+//   - components/Avatar:AVATAR_STACK_LABEL_CUTOUT_CLASS
+//   - components/Avatar:AVATAR_STACK_LABEL_CUTOUT_STYLE
 //   - components/Avatar:AVATAR_STACK_OVERLAP_PX
 //   - components/Avatar:AVATAR_STACK_OWN_CUTOUT_CLASS
+//   - components/Avatar:AVATAR_STACK_PREV_DISMISS_CLASS
+//   - components/Avatar:DataAvatar
+//   - components/Avatar:IconAvatar
 //   - components/Avatar:PRESENCE_SOLID_HUE
 //   - components/Avatar:PresenceDotShape
 //   - components/Avatar:PresenceDotShapeProps
@@ -841,6 +850,10 @@ export type {
 //   - components/Avatar:presenceDotSizeOnAvatar
 //   - components/Button:ButtonGroupContext
 //   - components/Combobox:findInlineSearchMirror
+//   - components/DatePicker:SingleDatePicker
+//   - components/Dialog:PlainDialogContent
+//   - components/DropdownMenu:DROPDOWN_MENU_MIN_WIDTH_PX
+//   - components/DropdownMenu:PlainDropdownMenuItem
 //   - components/DropdownMenu:floatingLayerClass
 //   - components/Field:FieldVariantInternal
 //   - components/Field:WithFieldVariantInternal
@@ -850,25 +863,47 @@ export type {
 //   - components/LinkInput:LinkInputViewEditAction
 //   - components/LinkInput:LinkInputViewOpenAction
 //   - components/LinkInput:isLinkInputValueLinkable
+//   - components/Popover:PlainPopoverContent
 //   - components/Popover:PopoverSurface
+//   - components/Select:PlainSelect
+//   - components/SelectMenu:PlainSelectMenu
 //   - components/SelectMenu:forwardKeyToListbox
 //   - components/SelectMenu:isRemoveLastValueKey
 //   - components/SelectMenu:moveHighlightToFirst
 //   - components/SelectMenu:routeTypingToSearch
 //   - components/SelectMenu:useActiveDescendant
+//   - components/SelectMenu:useSearchText
 //   - components/Sheet:handleSheetOpenAutoFocus
 //   - components/Toast:ToastSurface
 //   - components/Toast:ToastSurfaceProps
+//   - components/Tooltip:focusWithoutTooltip
 //   - components/Tooltip:markFocusAsHover
 //   - hooks/use-input-modality.ts:dispatchRelayedKey(subpath 仍有)
 //   - hooks/use-input-modality.ts:getCursorMover(subpath 仍有)
 //   - hooks/use-input-modality.ts:getLastUserInput(subpath 仍有)
+//   - hooks/use-input-modality.ts:isPointerStill(subpath 仍有)
 //   - hooks/use-input-modality.ts:isRealPointerMove(subpath 仍有)
 //   - hooks/use-input-modality.ts:isRelayedKey(subpath 仍有)
 //   - hooks/use-overflow-items.ts:FIT_EPSILON_PX(subpath 仍有)
 //   - hooks/use-overflow-items.ts:decideCollapsedCount(subpath 仍有)
+//   - hooks/use-overflow-items.ts:useOverflowMenuOpen(subpath 仍有)
+//   - hooks/use-overflow-items.ts:useOverlaidScrollEdges(subpath 仍有)
+//   - hooks/use-truncated.ts:clippedTextInside(subpath 仍有)
+//   - hooks/use-truncated.ts:isCut(subpath 仍有)
+//   - hooks/use-truncated.ts:observeShared(subpath 仍有)
+//   - hooks/use-truncated.ts:textOverflows(subpath 仍有)
+//   - hooks/use-truncated.ts:useFieldFocusTruncated(subpath 仍有)
+//   - hooks/use-truncated.ts:watchTruncateInside(subpath 仍有)
+//   - lib/collection-removal-focus.ts:FOLDED_FOCUS_ATTR(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/collection-removal-focus.ts:FoldedBody(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/collection-removal-focus.ts:RemoveButtonRelay(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/collection-removal-focus.ts:focusableContainer(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/collection-removal-focus.ts:noteFoldedRemoval(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/collection-removal-focus.ts:orderBeforeRemoval(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/collection-removal-focus.ts:relayDetachingItem(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/collection-removal-focus.ts:removalRelayTarget(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/collection-removal-focus.ts:removeButtonOf(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/collection-removal-focus.ts:unfoldedStop(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:CompositeFieldParts(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:FIELD_KEYBOARD_OPEN_ATTR(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:FIELD_OPEN_ATTR(lib 沒有 subpath,只供 DS 內部相對 import)
@@ -882,22 +917,30 @@ export type {
 //   - lib/composite-field-focus.ts:useOwnTreeEvents(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/i18n/i18n-context.tsx:resolveI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/i18n/i18n-context.tsx:useI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-coexistence.ts:focusInLaterFloat(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-coexistence.ts:partsAbove(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-coexistence.ts:suppressOutside(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-coexistence.ts:useCoexistOpen(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-coexistence.ts:useKeptOverlayShard(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - patterns/element-anatomy:FocusedTextTip
 //   - patterns/element-anatomy:LINE_END_ICON_COLOR
 //   - patterns/element-anatomy:LINE_END_TEXT_ATTR
 //   - patterns/element-anatomy:REVEAL_WHILE_POPUP_OPEN
 //   - patterns/element-anatomy:ROW_END_BLOCK_WHEN_DESCRIBED
+//   - patterns/element-anatomy:ROW_TEXT_VARIANTS
 //   - patterns/element-anatomy:RowAvatarScope
 //   - patterns/element-anatomy:RowSizeProvider
 //   - patterns/element-anatomy:descriptionTextClass
 //   - patterns/element-anatomy:hoverRevealSelfClassName
 //   - patterns/element-anatomy:inlineActionList
+//   - patterns/element-anatomy:observeRowEndShown
 //   - patterns/element-anatomy:prefixBlockAlign
 //   - patterns/element-anatomy:rowEndSuffixStyle
 //   - patterns/element-anatomy:useRowAvatarScope
 //   - patterns/element-anatomy:useRowEndTall
 //   - patterns/header-canonical:ChromeHeaderDefaultRoleContext
 //   - patterns/header-canonical:HeaderSizeRegion
+//   - tokens/elevation/overlay-geometry.ts:OVERLAY_AVAILABLE_HEIGHT_VAR(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_COVER_PLACEMENT(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_POINTER_OFFSET(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_PREFERRED_PLACEMENT(subpath 仍有)
@@ -905,14 +948,26 @@ export type {
 //   - tokens/elevation/overlay-geometry.ts:VIEWPORT_CORNER_OFFSET(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:anchorAlign(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:fieldMenuAlign(subpath 仍有)
+//   - tokens/elevation/overlay-geometry.ts:frameSideOffset(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:groupAlignOffset(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:lockedSideOffsets(subpath 仍有)
+//   - tokens/elevation/overlay-geometry.ts:repositionSubMenus(subpath 仍有)
+//   - tokens/elevation/overlay-geometry.ts:verticalSide(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:viewportCornerAvailableHeight(subpath 仍有)
+//   - tokens/motion/disclosure-indicator-motion.ts:DISCLOSURE_TIMING(subpath 仍有)
 // 出口全部是 @internal 的 tokens / hooks / lib 模組整個不進 front-door(2026-10-07;檔頭標模組層 @internal,或每個出口都標):
+//   - hooks/effects.ts(每個出口都標 @internal;subpath 仍有)
+//   - hooks/use-form-reset.ts(每個出口都標 @internal;subpath 仍有)
+//   - hooks/use-once-per.ts(每個出口都標 @internal;subpath 仍有)
+//   - hooks/use-pick.ts(每個出口都標 @internal;subpath 仍有)
+//   - lib/anchored-geometry.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/attr-value.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/compose-refs.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/content-block-width.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/context-menu-relay.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/date-locale.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/dev-warnings.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/drag-auto-scroll.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/drag-overlay-portal.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/file-type-icon.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/fixed-layer-origin.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -920,28 +975,44 @@ export type {
 //   - lib/focus-after-trigger.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/focus-landing.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/focusable-disabled.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/font-load.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/format-bytes.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/format-count.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/half-width.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/hug-room.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/ime-composition.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/in-step.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/inert.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/landing-claims.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/layout-box.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/max-lines-class.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/modal-parts.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/modifier-keys.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/named-component.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/outside-while-open.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overflow-judge.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-anchor-visibility.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-density.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-description.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-early-press.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-escape.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-focus-return.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-held-key.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-mask-geometry.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-modal-mask.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-nesting.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-open-state.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-order.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-placement.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-portal.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-scroll-handoff.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/pointer-focus-guard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/pointer-press.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/press-run.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/press-settle.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/radio-arrow-press.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/radix-open-guard.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/roving-group-entry.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/roving-list-keyboard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/scroll-behavior.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/slot-content.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -950,6 +1021,11 @@ export type {
 //   - lib/toolbar-keyboard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/toolbar-radios-context.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/touch-hover.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/watch-child-sizes.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/watch-density.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/watch-scrollable.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/watch-shift.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/when-laid-out.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/windowed-rows.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - tokens/motion/closed-end-state.ts(每個出口都標 @internal;subpath 仍有)
 
@@ -958,8 +1034,10 @@ export * from './tokens/categorical-color'
 export * from './tokens/color/document-theme'
 export { MODAL_AVAILABLE_HEIGHT, MODAL_VIEWPORT_INSET, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COLLISION_PADDING, OVERLAY_COVER_AVAILABLE_HEIGHT, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_LIST_MAX_HEIGHT, OVERLAY_LIST_ROWS, OVERLAY_SIDE_OFFSET, OVERLAY_VIEWPORT_MAX_WIDTH, capHeight, coverAnchorHidden, coverAnchorPosition, halfRowCap, sideFallbackPlacement } from './tokens/elevation/overlay-geometry'
 export type { OverlayAlign, OverlayClipEdges, OverlayPlacement, OverlayRect, OverlaySide, OverlaySize } from './tokens/elevation/overlay-geometry'
+export { disclosureIndicatorMotion } from './tokens/motion/disclosure-indicator-motion'
 export * from './tokens/motion/disclosure-motion'
 export * from './tokens/motion/motion'
+export * from './tokens/motion/overlay-indicator-motion'
 export * from './tokens/motion/overlay-motion'
 export * from './tokens/uiSize/icon-size'
 export * from './tokens/uiSize/stack-gap'
@@ -972,7 +1050,8 @@ export * from './hooks/use-is-touch-device'
 export * from './hooks/use-known-options'
 export { useOverflowCollapse, useOverflowIndices, useScrollEdges } from './hooks/use-overflow-items'
 export type { OverflowCollapseItemOptions, OverflowCollapseTriggerOptions, UseOverflowCollapseOptions, UseOverflowCollapseResult, UseOverflowIndicesOptions, UseOverflowIndicesResult, UseScrollEdgesResult } from './hooks/use-overflow-items'
-export * from './hooks/use-truncated'
+export { useTruncated } from './hooks/use-truncated'
+export type { UseTruncatedOptions } from './hooks/use-truncated'
 
 // ─── Lib utilities ────────────────────────────────────────────────────────
 export { COLLECTION_REMOVE_SELECTOR, focusAfterCollectionRemoval } from './lib/collection-removal-focus'

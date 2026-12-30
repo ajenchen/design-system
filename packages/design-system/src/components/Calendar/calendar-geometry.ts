@@ -72,7 +72,7 @@ export const CALENDAR_CELL_MIN_HEIGHT_PX =
 
 /**
  * 窄寬度門檻:**欄寬**(一個日期格的外框寬,含它自己的右格線)≤ 這個值就是「窄」—— 星期縮一字(`Intl` `weekday: 'narrow'`)、
- * 1 號只顯示「1」(calendar.spec.md「窄寬度」【Q8(定)、總帳更正 #8】)。有時段的事件拿掉時間更早開始,見下一個常數。
+ * 1 號只顯示「1」(calendar.spec.md「窄寬度」【Q8(定)、總帳更正 #8】)。週檢視放不下「星期 + 日期框」時也縮(`calendarWeekdayMinPx`)。1 號與有時段的事件更早開始縮,見 `calendarMonthDayMinPx` 與下一個常數。
  * 值 60【AI 推導,實量後回報 user】:起點取 FullCalendar 的 micro 門檻(欄寬 ≤ 60 拿掉時間、星期縮一字、只顯示「+N」;
  * `dayMicroWidth = 60` 與 `cellIsMicro = measuredColWidth <= dayMicroWidth`,
  * <https://github.com/fullcalendar/fullcalendar/blob/main/packages/preact/src/daygrid/components/DayGridLayoutNormal.tsx#L78>)。
@@ -84,18 +84,25 @@ export const CALENDAR_NARROW_COLUMN_MAX_PX = 60
 
 /**
  * 只留標題的門檻:有時段的事件,一段的寬(欄寬 × 橫跨幾欄;沒跨日 = 欄寬)≤ 這個值就不寫開始時間、只留標題(calendar.spec.md「窄寬度」)。
- * 值 134 = 時間與標題並排時,標題連兩個中文字都放不下的最寬欄寬:可放字的寬 = 欄寬 − 25(格線 1 + 格子左右內距 8 + 色條與間隔 8 + 右內距 8);
- * 最長的時間字「上午10:00」連間隔約 68,加兩個字 28、省略號約 14 = 約 110 → 135 起才放得下(2026-12-24 逐個欄寬實量:61–119 標題 0 字、120 起 1 字、135 起 2 字)。
+ * 134 怎麼算出來的見規格同一段「為什麼是 134」;2026-12-24 逐個欄寬實量:61–119 標題 0 字、120 起 1 字、135 起 2 字。
+ * 時間字更長的語言再往上加,見 `calendarTitleOnlyMaxPx`。
  */
 export const CALENDAR_TITLE_ONLY_COLUMN_MAX_PX = 134
+/** 134 是照這一串時間字推的 */
+const TITLE_ONLY_TIME_TEXT = '上午10:00' // i18n-dev-only: 只拿去量寬度當基準,不會畫出來也不會念出來
+/** 它的寬(上方 68 − 間隔 4)。沒有中文字型的機器會把「上午」畫得更窄,那時照這個數字比 */
+const TITLE_ONLY_TIME_PX = 64
+/** 標題的刪節號留的寬(上方的 14) */
+const TITLE_ONLY_ELLIPSIS_PX = 14
 
 /**
  * 這一段寫不寫開始時間(calendar.spec.md「窄寬度」先留標題):月格與週 / 日的全天列同一支。`columnWidthPx` = 欄寬、`columns` = 橫跨幾欄;
+ * `titleOnlyMaxPx` = `calendarTitleOnlyMaxPx`;
  * null = 還沒量到,或不看欄寬的地方(「+N」清單、議程)→ 照寫。時間格的方塊標題在前,放不放得下由那一行自己決定(calendar-event-piece.tsx)。
  */
-export function calendarFitsTime(columnWidthPx: number | null, columns: number | null): boolean {
+export function calendarFitsTime(columnWidthPx: number | null, columns: number | null, titleOnlyMaxPx: number): boolean {
   if (columnWidthPx === null || columns === null) return true
-  return columnWidthPx > CALENDAR_NARROW_COLUMN_MAX_PX && columnWidthPx * columns > CALENDAR_TITLE_ONLY_COLUMN_MAX_PX
+  return columnWidthPx > CALENDAR_NARROW_COLUMN_MAX_PX && columnWidthPx * columns > titleOnlyMaxPx
 }
 
 /**
@@ -107,21 +114,22 @@ export function calendarFitsTime(columnWidthPx: number | null, columns: number |
 export const CALENDAR_TITLE_MIN_WIDTH_PX = 128
 
 /**
- * 事件詳情浮層的寬(PopoverContent `width` 數字;calendar.spec.md「事件詳情浮層」寬【DT-WIDTH-360(定)】)。
- * user 2026-12-09 看了起訖拆兩列後 Popover 預設 288 的詳情:「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」,再問「還是詳情先選360？」(問句;協調者回同意、轉為指示)。
+ * 事件詳情浮層的寬(PopoverContent `width` 數字;calendar.spec.md「事件詳情浮層」寬【DT-WIDTH-344(定)】)。
+ * 左右內距 24 → 16 後,寬跟著收 16(360 → 344),內容寬照舊 310:欄位看起來一樣寬、日期加時間照樣放得下。
  * 只在本元件傳,Popover 的預設 288 與寬度檔位不動;視窗太窄時照 Popover 夾在 OVERLAY_VIEWPORT_MAX_WIDTH 內。
- * 沿革:同名常數 2026-12-08 前是 432(為了一列的 DatePicker.Range showTime 兩端不被裁),BL-353 起訖拆兩列後刪掉、改用 Popover 預設 288;
- * 2026-12-09 以 360 加回。開始 / 結束進編輯不被裁由 scripts/gates/browser/calendar-month-invariant.mjs DT-time-fit 讀回,寬由 DT-width 讀回(閘不 import 本常數)。
+ * 沿革:2026-12-08 前是 432(為了一列的 DatePicker.Range showTime 兩端不被裁);BL-353 起訖拆兩列後改用 Popover 預設 288,
+ * user 2026-12-09「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」→ 360;0.1.0-beta.168 起 344。
+ * 開始 / 結束進編輯不被裁由 scripts/gates/browser/calendar-month-invariant.mjs DT-time-fit 讀回,寬由 DT-width 讀回(閘不 import 本常數)。
  */
-export const CALENDAR_EVENT_DETAIL_WIDTH_PX = 360
+export const CALENDAR_EVENT_DETAIL_WIDTH_PX = 344
 
 /**
  * 事件詳情的標籤欄最寬多少(calendar.spec.md「事件詳情浮層」「標籤欄多寬」;更長就換行;BL-1056):編輯中的日期加時間不被切 ——
- * 內容寬(浮層寬 − 框線 2 − 左右內距 48)− 標籤與值的距離 12 − 編輯框(框線 2 + 左右內距 24 + 間距 8 + 圖示 16 + 字),取整數往下(半個 px 不擠掉字)。
- * 字寬由 Calendar 量當下語言最寬的那一串(calendar-event-detail.tsx `widestDateTimePx`),換語言、換時制不用改數字。
+ * 內容寬(浮層寬 − 框線 2 − 左右內距 32)− 標籤與值的距離 12 − 編輯框(框線 2 + 左右內距 24 + 間距 8 + 圖示 16 + 字),取整數往下(半個 px 不擠掉字)。
+ * 字寬由 Calendar 量當下語言最寬的那一串(`calendarWidestTimePx`),換語言、換時制不用改數字。
  */
 export function calendarDetailLabelMaxPx(dateTimeTextPx: number): number {
-  return CALENDAR_EVENT_DETAIL_WIDTH_PX - 2 - 48 - 12 - (2 + 24 + 8 + 16) - Math.ceil(dateTimeTextPx)
+  return CALENDAR_EVENT_DETAIL_WIDTH_PX - 2 - 32 - 12 - (2 + 24 + 8 + 16) - Math.ceil(dateTimeTextPx)
 }
 
 /** canvas 量字要的字型字串:不用 `font` 簡寫(有的瀏覽器取不到簡寫的計算值),自己組 */
@@ -135,6 +143,50 @@ export function calendarTextRuler(font: string | null): (text: string) => number
   if (context && font) context.font = font
   return (text) => (context ? context.measureText(text).width : 0)
 }
+/** 同一把尺,數字一律換成這個字型裡最寬的那一個:選到哪一天、幾點幾分都不會更寬,不用逐日逐分量 */
+function widestDigitRuler(font: string): (text: string) => number {
+  const width = calendarTextRuler(font)
+  const digit = [...'0123456789'].reduce((widest, next) => (width(next) > width(widest) ? next : widest))
+  return (text) => width(text.replace(/\d/g, digit))
+}
+/** 這個語言、這個時制最寬的一串字有多寬(px):一天每個整點各寫一次(上午 / 下午不一樣寬)。事件詳情的標籤欄與下方的門檻共用 */
+export function calendarWidestTimePx(font: string, formatter: Intl.DateTimeFormat): number {
+  const width = widestDigitRuler(font)
+  return Math.max(...Array.from({ length: 24 }, (_, hour) => width(formatter.format(new Date(2026, 11, 22, hour, 22)))))
+}
+/**
+ * 這個語言、這個時制只留標題的門檻(calendar.spec.md「窄寬度」):時間字比「上午10:00」寬多少,134 就加多少(BL-1061)。只加不減:時間字比較短的(24 小時制、英文)維持 134。
+ * 134 是照一般系統字型推的;使用者那台的字型把「上午10:00」或刪節號畫得更寬(例:只有 DejaVu Sans 的 Linux 多 5px),每種語言一樣再加那麼多。
+ * 差不到半個 px 不算:瀏覽器排字本來就差這麼多。
+ */
+export function calendarTitleOnlyMaxPx(font: string | null, time: Intl.DateTimeFormat): number {
+  if (!font) return CALENDAR_TITLE_ONLY_COLUMN_MAX_PX
+  const extra = calendarWidestTimePx(font, time) - Math.max(TITLE_ONLY_TIME_PX, widestDigitRuler(font)(TITLE_ONLY_TIME_TEXT))
+  const text = calendarTextRuler(font)
+  const widerFont = text(TITLE_ONLY_TIME_TEXT) + text('…') - TITLE_ONLY_TIME_PX - TITLE_ONLY_ELLIPSIS_PX
+  return CALENDAR_TITLE_ONLY_COLUMN_MAX_PX + Math.max(0, Math.ceil(extra)) + Math.max(0, Math.ceil(widerFont - 0.5))
+}
+
+/**
+ * 1 號寫「7月1日」要多寬的欄(calendar.spec.md「窄寬度」):不到就只寫「1」,不折行、不切字。
+ * `days` = 畫面上的日子;裡面有兩個 1 號(這個月與下個月)時照寬的那一個算,不會一個寫月份一個不寫。
+ * = 字(日期框字重 500)+ 框的左右內距 + 格子左右內距 + 格線;`beside` = 同一行前面還有的字(週檢視的星期,加一個空隙)。
+ */
+export function calendarMonthDayMinPx(font: string | null, monthDay: Intl.DateTimeFormat, days: readonly Date[], beside: readonly string[] = []): number {
+  const width = calendarTextRuler(font?.replace(/^(\S+) \S+/, '$1 500') ?? null)
+  const widest = Math.max(0, ...days.filter((day) => day.getDate() === 1).map((day) => width(monthDay.format(day))))
+  const before = beside.length > 0 ? Math.max(...beside.map(width)) + CALENDAR_GAP_PX : 0
+  return Math.ceil(before + widest + 2 * CALENDAR_TEXT_INSET_PX + 2 * CALENDAR_GAP_PX + CALENDAR_GRID_LINE_PX)
+}
+
+/**
+ * 週檢視表頭「星期 + 日期框」要多寬的欄(calendar-views.spec.md「窄寬度」):不到就把星期縮成一個字,日期框才不會超出這一欄(BL-1490)。
+ * `boxHeightPx` = 量到的日期框高(跟著瀏覽器字級變);框最窄就是正方形,今天那一格放不下時也會縮到這麼窄。格子的左右內距不算:用到內距還沒有超出欄。
+ */
+export function calendarWeekdayMinPx(font: string | null, weekdays: readonly string[], boxHeightPx: number): number {
+  const width = calendarTextRuler(font?.replace(/^(\S+) \S+/, '$1 500') ?? null)
+  return Math.max(0, ...weekdays.map(width)) + CALENDAR_GAP_PX + boxHeightPx + CALENDAR_GRID_LINE_PX
+}
 
 /**
  * 量到的版面尺寸是 Chromium 的 LayoutUnit(1/64 px)取整後的值:高 117 的格子可能量成 116.984。
@@ -143,15 +195,15 @@ export function calendarTextRuler(font: string | null): (text: string) => number
 const LAYOUT_UNIT_PX = 1 / 64
 
 /**
- * 每格放得下幾列 k(calendar.spec.md「每格筆數與「+N」」算式【AI 推導】):
- * k = max(1, ⌊(格高 − 格線 − 上內距 − 日期框高 − 日期到第一列 − 下內距 + 列距) ÷ (列高 + 列距)⌋)。
- * 格高 = 量到的格子外框(border-box,含自己的底線 1;最後一週沒有底線,照同一式算只是下方多 1px 空白)。
- * 每一項都讀本檔的常數 —— 畫面讀的是同一批常數設出去的 --calendar-* 與 --tag-height-md(M17:JS 與 CSS 同源)。
+ * 每格放得下幾列 k(算式與格高量哪裡:calendar.spec.md「每格筆數與「+N」」【AI 推導】)。
+ * 空隙與格線讀本檔的常數 —— 畫面讀的是同一批常數設出去的 --calendar-*(M17:JS 與 CSS 同源)。
+ * 列高收**量到的**(日期框那一列,= --tag-height-md):它跟著瀏覽器字級變(字級 16 = 24、20 = 30)。2026-12-27 前用固定的 24 算,
+ * 字級調大時多算了列數,「+N」畫到下一週底下、按不到(按下去變成在那一天新增)。
  * Calendar 量到格高後把結果當 `maxRows` 交給 calendar-layout.ts 的 `layoutMonth`;判定表與「是誰算的」靜態檢查在 scripts/tests/test-calendar-layout.mjs。
  */
-export function calendarRowsThatFit(cellHeightPx: number): number {
-  const content = cellHeightPx - CALENDAR_GRID_LINE_PX - CALENDAR_GAP_PX - CALENDAR_ROW_HEIGHT_PX - CALENDAR_GAP_PX - CALENDAR_GAP_PX
-  return Math.max(1, Math.floor((content + CALENDAR_GAP_PX + LAYOUT_UNIT_PX) / (CALENDAR_ROW_HEIGHT_PX + CALENDAR_GAP_PX)))
+export function calendarRowsThatFit(cellHeightPx: number, rowHeightPx: number): number {
+  const content = cellHeightPx - CALENDAR_GRID_LINE_PX - CALENDAR_GAP_PX - rowHeightPx - CALENDAR_GAP_PX - CALENDAR_GAP_PX
+  return Math.max(1, Math.floor((content + CALENDAR_GAP_PX + LAYOUT_UNIT_PX) / (rowHeightPx + CALENDAR_GAP_PX)))
 }
 
 /**
@@ -231,17 +283,30 @@ export function calendarMoreBlockWidth(textWidthPx: number): number {
   return Math.ceil(textWidthPx + 2 * CALENDAR_TEXT_INSET_PX + 2 * CALENDAR_GRID_LINE_PX + 2 * CALENDAR_TIME_INSET_X_PX)
 }
 
+/**
+ * 週數欄寬,跟著這個月看得到的最長週數長(calendar.spec.md「間距」週數欄寬列):
+ * 兩位以內 = 一個日期框那麼寬(33,`--calendar-week-number-w`);三位以上(產品的 `getWeekNumber`,例:一路累計的公司週)框比 24 寬,
+ * 左右內距同比 24 寬的日期框:格子內距 4 + 文字內距 8 + N 個數字 + 文字內距 8 + 格子內距 4 + 格線 1。
+ * `ch` = 一個數字的寬(週數用等寬數字),不必量字就跟著字型與瀏覽器字級走;星期列與週列兩個格陣容器都是 text-body,所以算出來一樣寬。
+ */
+export function calendarWeekNumberColumnWidth(weekNumbers: readonly number[]): string {
+  const digits = Math.max(...weekNumbers.map((week) => String(week).length))
+  if (digits <= 2) return 'var(--calendar-week-number-w)'
+  return `calc(2 * var(--calendar-gap) + 2 * var(--calendar-text-inset) + ${digits}ch + var(--calendar-grid-line))`
+}
+
 /** 設在 Calendar 根節點 style 上的元件內變數(名字用主人開頭 `--calendar-`;只有 Calendar 自己讀)。 */
 export const CALENDAR_GEOMETRY_STYLE = {
   '--calendar-gap': `${CALENDAR_GAP_PX}px`,
   '--calendar-text-inset': `${CALENDAR_TEXT_INSET_PX}px`,
-  '--calendar-cell-min-h': `${CALENDAR_CELL_MIN_HEIGHT_PX}px`,
+  // 裡面兩列(日期框、一列事件)跟著瀏覽器字級變,其餘是固定的空隙與格線(字級 16 = CALENDAR_CELL_MIN_HEIGHT_PX)
+  '--calendar-cell-min-h': `calc(${CALENDAR_CELL_MIN_HEIGHT_PX - 2 * CALENDAR_ROW_HEIGHT_PX}px + 2 * var(--tag-height-md))`,
   // 色條寬與色條離方塊左 / 上 / 下的距離(CALENDAR_ACCENT_WIDTH_PX / CALENDAR_ACCENT_INSET_PX;有底色與有時段兩種長相同一套)
   '--calendar-accent-w': `${CALENDAR_ACCENT_WIDTH_PX}px`,
   '--calendar-accent-inset': `${CALENDAR_ACCENT_INSET_PX}px`,
   // 格線寬(跨日長條的寬度式子要加回中間每一格的右格線,calendarPieceWidth)
   '--calendar-grid-line': `${CALENDAR_GRID_LINE_PX}px`,
-  // 週數欄寬 = 格子左內距 + 週數框(與日期框同一個盒:寬 = 列高單位 --tag-height-md)+ 格子右內距 + 自己的右格線
+  // 週數欄寬(兩位以內;三位以上見 calendarWeekNumberColumnWidth)= 格子左內距 + 週數框(與日期框同一個盒:寬 = 列高單位 --tag-height-md)+ 格子右內距 + 自己的右格線
   // = 4 + 24 + 4 + 1 = 33(calendar.spec.md「Cell 規則」週數欄、「間距」週數欄寬列【WEEKNUM-BOX(定)】)。
   // 週數在 24 的框裡置中 → 週數與日期數字離格線同一套算法(格子內距 4 + 24 框置中)。
   // 三項都讀既有的值:空隙與格線是上面兩個變數(CALENDAR_GAP_PX / CALENDAR_GRID_LINE_PX),框寬是 Tag 的 --tag-height-md(日期框的 min-w-[var(--tag-height-md)] 同一個)。

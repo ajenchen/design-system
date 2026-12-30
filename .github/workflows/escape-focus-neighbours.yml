@@ -1,0 +1,88 @@
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「一週以上才跑一次的排程,1 次沒綠就算」
+name: Escape and focus neighbours
+
+# 焦點與 Esc 的對照組,全部突變連「鄰居」該紅的列一起量:改壞 A,會不會連帶紅到不在它名單上的列。合併前那一輪平常只量每個突變自己該紅的列
+#(ci.yml verify-browser-escape-focus-control);哪一輪量什麼、最晚多久抓到,寫在腳本檔頭。
+# 自己一支 workflow:release:status 點名是整支算的,跟別的監看放一起,那一支有待辦點名時,這裡紅了就看不到。
+# 每週一次跑完全部、不是每晚輪幾片:輪著跑,今晚紅的那一片明晚換別片就蓋成綠,沒有人會看到。
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '11 13 * * 6'
+  # 分支上合併前就跑一輪、合併後立刻讀回(2026-12-19,0.1.0-beta.168 sched 包;BL-055 / BL-212):
+  #   push = 在非 main 分支上改這支自己的請求檔並推上去 → 用那個 commit 自己的這份 workflow 跑排程那一套;是不是給這條分支的請求由 request-gate 判。
+  #   repository_dispatch = 合併後不等下一次排程,POST /repos/<owner>/<repo>/dispatches {"event_type":"escape-focus-neighbours-run"}(只要 contents 寫入權)。
+  # 分支上 push 的 run 不算進 release:status 的「連續幾次排程沒綠」;合併後 repository_dispatch 在 main 上跑的照算(BL-746)。請求檔欄位與用法:scripts/gates/static/scheduled-run-request.mjs 檔頭。
+  push:
+    branches-ignore: [main]
+    paths: [.github/scheduled-run-request-escape-focus-neighbours.json]
+  repository_dispatch:
+    types: [escape-focus-neighbours-run]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: node scripts/gates/static/ci-tail-keep-annotations.mjs --shell {0}
+
+jobs:
+  # 排程請求閘(2026-12-19,0.1.0-beta.168 sched 包):push 觸發只是「可能有請求」(請求檔被合併 / rebase 帶進別條分支、或 GitHub 對大推送
+  # 一律觸發時也會跑),這一格判它是不是給這條分支的請求 —— 請求檔的 branch = 這次推送的分支才跑;已刪 / 別條分支 → 其他 job 略過、不紅;
+  # 形狀不合格 → 紅(M37;判法與 visual-regression.yml 的 rebake-gate 同一套,scripts/gates/static/scheduled-run-request.mjs 檔頭)。
+  # 只稀疏簽出請求檔、判定腳本(與它 import 的 visual-rebake-request.mjs)與 Node 版本正本,不裝依賴 —— 簽不到 ci-tail-keep-annotations.mjs,
+  # 所以退回 bash(infra/governance/test/ci-workflow-scope.test.mjs 退回名單)。各支排程 workflow 的這一格除了檔名逐字相同(同一支測試斷言)。
+  request-gate:
+    name: Scheduled-run request gate
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scheduled-run-request-escape-focus-neighbours.json
+            scripts/gates/static/scheduled-run-request.mjs
+            scripts/gates/static/visual-rebake-request.mjs
+            .node-version
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - id: gate
+        run: node scripts/gates/static/scheduled-run-request.mjs --gate --workflow escape-focus-neighbours.yml --github-output "$GITHUB_OUTPUT"
+
+  # 一次最多六片,不佔滿機器:四十二片約跑四小時。片數用腳本的 `--plan=<n> --neighbours` 算:每片估最長 27 分,乘 1.1 加準備約 31 分。
+  escape-focus-neighbours:
+    name: Escape and focus control group with neighbours(${{ matrix.shard }})
+    needs: [request-gate]
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        shard: ['0/42', '1/42', '2/42', '3/42', '4/42', '5/42', '6/42', '7/42', '8/42', '9/42', '10/42', '11/42', '12/42', '13/42', '14/42', '15/42', '16/42', '17/42', '18/42', '19/42', '20/42', '21/42', '22/42', '23/42', '24/42', '25/42', '26/42', '27/42', '28/42', '29/42', '30/42', '31/42', '32/42', '33/42', '34/42', '35/42', '36/42', '37/42', '38/42', '39/42', '40/42', '41/42']
+    env:
+      GOVERNANCE_BROWSER_REQUIRED: '1'
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version-file: .node-version, cache: 'npm' }
+      - run: npm run --silent setup:dependencies
+      - name: Escape and focus contract — control group with neighbours (browser)
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/gates/static/ci-install-cjk-font.mjs
+          node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --selftest --neighbours --shard="$SHARD"
+        env:
+          SHARD: ${{ matrix.shard }}

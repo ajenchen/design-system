@@ -1,6 +1,11 @@
 import * as React from 'react'
-import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
+import { focusableContainer, relayDetachingItem, removeButtonOf } from '@/design-system/lib/collection-removal-focus'
+import { canTakeFocus } from '@/design-system/lib/overlay-focus-return'
 import { Upload as UploadIcon, X } from 'lucide-react'
+import { formatBytes } from '@/design-system/lib/format-bytes'
+import { isImeComposing } from '@/design-system/lib/ime-composition'
+import { named, withStatics } from '@/design-system/lib/named-component'
 import { cn } from '@/lib/utils'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { Empty } from '@/design-system/components/Empty/empty'
@@ -15,7 +20,9 @@ import {
   isTextEntryElement,
   listRovingControls,
   pickRovingTabStop,
+  releasesArrowRight,
   removeRovingControlsFromTabOrder,
+  keyStateOf,
   resolveRovingKey,
 } from '@/design-system/lib/roving-list-keyboard'
 
@@ -132,13 +139,23 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   openRef?: React.Ref<() => void>
 }
 
-// 移除後的焦點接力:全 DS 一支 lib/collection-removal-focus.ts(2026-10-01 由本檔、Combobox、AgentPanel 輸入盒三份收成;
-// 基準是被點到的那顆 ×,焦點在列上(路線乙:列是停靠點、× 不在 Tab 路上)時照樣接到下一顆 ×、沒有則前一顆、再沒有回上傳鈕 / 拖放區)
-function focusAfterFileRemoval(current: HTMLButtonElement) {
-  // 清單容器兩種元素都可能(唯讀 ul / 可操作 grid div,見下方 fileListNode),用資料屬性找
-  const list = current.closest<HTMLElement>('[data-file-upload-list]')
-  const owner = list?.parentElement?.querySelector<HTMLElement>('[data-file-upload-owner]') ?? null
-  focusAfterCollectionRemoval(list, { removed: current, fallback: owner })
+/** 使用者按了 × 的那一列;問過才刪、晚一點才拿掉的也認得 */
+let asked: Element | null = null
+
+/**
+ * 一列。拿掉的那一刻焦點在它裡面、或在從它打開的選單與確認框裡 → 「鍵盤移除接力」(全 DS 一支 lib/collection-removal-focus.ts):下一列 → 上一列 → 上傳鈕 / 拖放區。
+ * 真的拿掉了才搬:先問再刪、按了取消,焦點還在原本那顆 ×。那一刻列還在、記得住位置,拆完才搬(`relayDetachingItem`)。
+ * 自己按 × 刪的落在 ×(收在「⋯」裡就是「⋯」);從外面被拿掉的(別人刪了它、上傳失敗後產品收走)落在**列本身**:使用者沒有要刪,停在 × 上再按一下 Enter 會刪錯檔。
+ */
+function FileRow({ as: Tag = 'div', ...props }: React.HTMLAttributes<HTMLElement> & { as?: 'div' | 'li' }) {
+  const ref = React.useRef<HTMLElement>(null)
+  useLayoutEffect(() => () => {
+    const row = ref.current, list = row?.parentElement, root = list?.parentElement
+    if (!row || !list || !root) return
+    const owner = root.querySelector<HTMLElement>('[data-file-upload-owner]'), mine = asked === row
+    relayDetachingItem(row, () => getFileRows(list), root, () => (canTakeFocus(owner) ? owner : focusableContainer(root)), mine ? {} : undefined, mine ? (el) => removeButtonOf(el) ?? el : undefined)
+  }, [])
+  return <Tag ref={ref as React.Ref<never>} {...props} />
 }
 
 // ── 鍵盤:內建檔案清單 = 一個 Tab 停靠點(2026-09-25 待辦總帳 B9「路線乙」)──
@@ -162,7 +179,13 @@ function getFileRows(list: HTMLElement): HTMLElement[] {
 // 由這裡收,使用端照實傳 `completed` 就好;要一直看得到上傳結果的地方用 FileItem `surface="upload-manager"`
 const listStatus = (status: FileUploadStatus['status']) => (status === 'completed' ? undefined : status)
 
-const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
+// `fieldLayout` = 放進 <Field> 時的控件排法(field.spec.md「如何宣告 block primitive」「已宣告 block」):拖放區是區塊控件、Field 切 block;
+// button variant 是行內的觸發鈕(field.spec.md「Button 是 control 時通常 inline」),維持 inline —— 宣告依 variant 回傳。
+// `design-system/parts` = Dev Mode 用(packages/storybook-config/addons/ds-devmode/utils/component.ts `partsOf`)
+const FileUpload = /* @__PURE__ */ withStatics({
+  fieldLayout: (props: FileUploadProps) => (props.variant === 'button' ? 'inline' : 'block'),
+  [/* @__PURE__ */ Symbol.for('@qijenchen/design-system/parts')]: [FileListGrid],
+}, /* @__PURE__ */ named('FileUpload', /* @__PURE__ */ React.forwardRef<HTMLDivElement, FileUploadProps>(
   (
     {
       onUpload,
@@ -203,7 +226,8 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     const displayOnly = mode === 'view' || mode === 'readonly'
     const invalid = useResolvedFieldInvalid()
     const emptyDisplay = useFieldEmptyDisplay()
-    const onRemove = displayOnly ? undefined : onRemoveProp
+    // 停用 = 整欄不能改,清單也不能移除;fileActions(下載、預覽)照舊
+    const onRemove = displayOnly || disabled ? undefined : onRemoveProp
     // 觸發元件帶 Field 的 id(標籤與錯誤摘要指得到)。拖放區是 {...props} 落地的元素:使用端自己的 id / aria-label 優先;
     // button 款的 props 落在外層,不影響按鈕。不掛 aria-required:它不是 button 角色准用的屬性(WAI-ARIA 1.2)。
     const isButton = variant === 'button'
@@ -288,27 +312,39 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     // ── 檔案清單鍵盤(B9 路線乙;實作取捨見上方「鍵盤:內建檔案清單 = 一個 Tab 停靠點」段)──
     // 一站 + 方向鍵只在列上有按鈕時成立:本元件的移除鈕(onRemove)或產品動作(fileActions 至少一列有東西);
     // 兩者都沒有的唯讀清單維持純 ul / li(列上沒有可操作的東西,focus-canonical「問題一」)。
-    const rowKeyboard = hasFiles && (!!onRemove || productActions.size > 0)
+    // 焦點在清單裡時按鈕被收走(停用):留到焦點離開才變回純清單,不然握著焦點的那一列會變成不可聚焦(spec「停用時焦點還在清單裡」)。
+    const [listHeld, setListHeld] = React.useState(false)
+    const rowKeyboard = hasFiles && (!!onRemove || productActions.size > 0 || listHeld)
     const listRef = React.useRef<HTMLDivElement>(null)
     // 從外面 Tab 回來落在上次停的那一列;沒停過(或那一列已被移除)→ 第一列
     // (keyboard-model-canonical.md「列上有小按鈕的一串」引 W3C「the element that had focus the last time」)。
     const [rememberedRowId, setRememberedRowId] = React.useState<string | null>(null)
+    if (listHeld && !files?.some((f) => f.id === rememberedRowId)) setListHeld(false) // 那一列被產品拿掉了,瀏覽器卻不送失焦;焦點接到別列(FileRow)時 onFocus 會再記回來
     // 停靠點判定與 Sidebar / TreeView 同一份(X1;lib/roving-list-keyboard.ts `pickRovingTabStop`):上次停的 → 第一列
     const tabStopRowId = rowKeyboard
       ? (pickRovingTabStop(files!, { remembered: files!.find((f) => f.id === rememberedRowId) ?? null })?.id ?? null)
       : null
 
     // 列裡的按鈕一律不在 Tab 路上(-1;→ 才進得去)。每次 render 後同步一次:列增減、consumer 的 description 換內容都會 re-render。
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
       const list = listRef.current
       if (!rowKeyboard || !list) return
       for (const row of getFileRows(list)) removeRovingControlsFromTabOrder(row.querySelectorAll<HTMLElement>(ROVING_CONTROL_SELECTOR))
+      // 焦點在列尾的鈕上,那顆鈕被收走 → 接到它那一列。焦點在別處(產品自己接走)不管
+      if (listHeld && list.ownerDocument.activeElement === list.ownerDocument.body)
+        getFileRows(list).find((row) => row.dataset.fileUploadRow === rememberedRowId)?.focus()
     })
 
     // 焦點用任何方式進到某一列(Tab / 方向鍵 / 點擊 / 移除後的焦點接力)→ 記住那一列
     const handleFileListFocus = (event: React.FocusEvent<HTMLDivElement>) => {
       const id = (event.target as HTMLElement).closest('[data-file-upload-row]')?.getAttribute('data-file-upload-row')
       if (id && id !== rememberedRowId) setRememberedRowId(id)
+      setListHeld(true)
+    }
+    // 切到別的視窗也會失焦,焦點其實還記在這一列 → 不算離開
+    const handleFileListBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+      const list = event.currentTarget
+      if (!list.contains(event.relatedTarget) && !list.contains(list.ownerDocument.activeElement)) setListHeld(false)
     }
 
     // 按鍵表 SSOT = file-upload.spec.md「A11y 預設 › 檔案清單鍵盤」(B9);判定與執行 = lib/roving-list-keyboard.ts。
@@ -324,16 +360,12 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       // 焦點在列裡、但不是列上可走到的東西 → 不接管
       if (!onRow && !controls.includes(target)) return
       const action = resolveRovingKey({
-        key: event.key,
+        ...keyStateOf(event),
         focus: onRow ? 'item' : 'control',
         controlCount: controls.length,
         controlIndex: onRow ? -1 : controls.indexOf(target),
         controlIsTextEntry: !onRow && isTextEntryElement(target),
-        defaultPrevented: event.defaultPrevented,
-        metaKey: event.metaKey,
-        ctrlKey: event.ctrlKey,
-        altKey: event.altKey,
-        shiftKey: event.shiftKey,
+        caretAtEnd: !onRow && !isImeComposing(event) && releasesArrowRight(target, event.repeat),
       })
       applyRovingAction(action, { event, item: row, controls, items: getFileRows(list) })
     }
@@ -354,7 +386,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           data-collection-remove
           // 不擋冒泡(BL-214):放在 FileItem `actions` 裡,整列自己略過落在鈕上的點擊(ROW_OWN_CLICK);清單也不在拖放區裡,不會開檔
           onClick={(e) => {
-            focusAfterFileRemoval(e.currentTarget)
+            asked = e.currentTarget.closest('[data-file-upload-row]')
             onRemove(f.id)
           }}
           className="text-fg-muted hover:text-fg-secondary"
@@ -398,13 +430,14 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         className={fileListClassName}
         onKeyDownCapture={handleFileListKeyDownCapture}
         onFocus={handleFileListFocus}
+        onBlur={handleFileListBlur}
       >
         {files!.map((f) => {
           // 列底貼著 FileItem 的進度條時(compact 且傳送中 / 失敗;傳完的沒有進度條),框改畫在列自己的框圖層 ::before,進度條那一段挖空
           // (file-item.spec.md「焦點框 × 貼著列底的進度條」;挖的位置由 FileItem 給,與進度條同源)。其餘列照舊畫在列上。
           const ringCutout = fileItemRingCutoutStyle({ mode: fileListMode, status: listStatus(f.status) })
           return (
-            <div
+            <FileRow
               key={f.id}
               role="row"
               data-file-upload-row={f.id}
@@ -417,22 +450,22 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                 ringCutout
                   ? ['relative', FILE_ITEM_RING_LAYER_CLASS, 'focus-visible:before:focus-ring-inset']
                   : 'focus-visible:focus-ring-inset',
-                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx#FileUpload
+                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:451
                 ringCutout && 'focus-visible:outline-none',
               )}
               style={ringCutout}
             >
               {renderFileRow(f)}
-            </div>
+            </FileRow>
           )
         })}
       </FileListGrid>
     ) : (
       <ul className={fileListClassName} aria-label={fileListLabel} data-file-upload-list="">
         {files!.map((f) => (
-          <li key={f.id} className="list-none">
+          <FileRow as="li" key={f.id} className="list-none">
             {renderFileRow(f)}
-          </li>
+          </FileRow>
         ))}
       </ul>
     )
@@ -445,6 +478,24 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         </div>
       )
     }
+
+    // 兩種樣子共用的檔案輸入
+    const fileInput = (
+      <input
+        ref={inputRef}
+        type="file"
+        className="hidden"
+        multiple={multiple}
+        accept={accept}
+        disabled={disabled}
+        onChange={(e) => {
+          // 2026-07-05 D4:dispatch 後清空 value — 瀏覽器對同路徑檔案不重發 change,
+          // 不清空則「失敗修正後重選同檔 / 刪除後重傳同檔」靜默無反應
+          filterAndDispatch(e.target.files)
+          e.target.value = ''
+        }}
+      />
+    )
 
     return (
       <div ref={ref} className={cn('w-full', hasFiles && 'flex flex-col')}>
@@ -463,20 +514,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           onDragOver={onDragOver}
           {...props}
         >
-          <input
-            ref={inputRef}
-            type="file"
-            className="hidden"
-            multiple={multiple}
-            accept={accept}
-            disabled={disabled}
-            onChange={(e) => {
-              // 2026-07-05 D4:dispatch 後清空 value — 瀏覽器對同路徑檔案不重發 change,
-              // 不清空則「失敗修正後重選同檔 / 刪除後重傳同檔」靜默無反應
-              filterAndDispatch(e.target.files)
-              e.target.value = ''
-            }}
-          />
+          {fileInput}
           <Button
             data-file-upload-owner
             variant="tertiary"
@@ -522,7 +560,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         }}
         onDragLeave={(e) => {
           onDragLeave?.(e)
-          if (isBlocked) return
+          // 不看停用 / 載入中:拖著時才變成停用的也要算離開,不然恢復之後框一直亮著
           e.preventDefault()
           dragDepth.current = Math.max(0, dragDepth.current - 1)
           if (dragDepth.current === 0) setDragOver(false)
@@ -536,9 +574,9 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         onDrop={(e) => {
           // 2026-07-05 D4:preventDefault 先於 isBlocked guard — 同 dragover,擋瀏覽器開檔導航
           e.preventDefault()
-          if (isBlocked) return
-          dragDepth.current = 0 // drop 結束整輪拖曳,計數歸零(下一輪從乾淨狀態起算)
+          dragDepth.current = 0 // drop 結束整輪拖曳,計數歸零(下一輪從乾淨狀態起算);停用 / 載入中放開也是結束
           setDragOver(false)
+          if (isBlocked) return
           filterAndDispatch(e.dataTransfer.files)
         }}
         className={cn(
@@ -574,20 +612,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         )}
         {...props}
       >
-        <input
-          ref={inputRef}
-          type="file"
-          className="hidden"
-          multiple={multiple}
-          accept={accept}
-          disabled={disabled}
-          onChange={(e) => {
-            // 2026-07-05 D4:dispatch 後清空 value — 瀏覽器對同路徑檔案不重發 change,
-            // 不清空則「失敗修正後重選同檔 / 刪除後重傳同檔」靜默無反應
-            filterAndDispatch(e.target.files)
-            e.target.value = ''
-          }}
-        />
+        {fileInput}
         {loading ? (
           <div role="status" aria-label={loadingTitle} className="flex flex-col items-center text-center">
             <div className="mb-4"><CircularProgress size={48} /></div>
@@ -609,20 +634,11 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       </div>
     )
   },
-)
-FileUpload.displayName = 'FileUpload'
+)))
 
 // 檔案清單的格線自成一支,沒有匯出:Dev Mode 靠它認出這張格線是 FileUpload 自己畫的(做法同 calendar.tsx 檔尾的 parts;畫面與行為不看它)。
 function FileListGrid({ listRef, ...props }: React.ComponentProps<'div'> & { listRef: React.Ref<HTMLDivElement> }) {
   return <div ref={listRef} role="grid" {...props} />
-}
-
-// ── helper: bytes formatter ───────────────────────────────────────────────
-function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
-  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`
-  return `${(n / (1024 * 1024 * 1024)).toFixed(1)} GB`
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────
@@ -663,13 +679,5 @@ export const fileUploadMeta = {
     ring: ['--ring'],
   },
 } as const
-
-// 放進 <Field> 時的控件排法(field.spec.md「如何宣告 block primitive」「已宣告 block」):拖放區是區塊控件、Field 切 block;
-// button variant 是行內的觸發鈕(field.spec.md「Button 是 control 時通常 inline」),維持 inline —— 宣告依 variant 回傳。
-;(FileUpload as unknown as { fieldLayout: (props: FileUploadProps) => 'block' | 'inline' }).fieldLayout = (props) =>
-  props.variant === 'button' ? 'inline' : 'block'
-
-// Dev Mode 用(packages/storybook-config/addons/ds-devmode/utils/component.ts `partsOf`)
-Object.assign(FileUpload, { [Symbol.for('@qijenchen/design-system/parts')]: [FileListGrid] })
 
 export { FileUpload }

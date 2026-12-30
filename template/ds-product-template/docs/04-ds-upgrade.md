@@ -183,7 +183,7 @@ npm run sync-all -- --apply --to X.Y.Z
 
 Do not run `governance:check` yet: from 0.1.0-beta.168 on it stops with `GOV-DS-UPGRADE-002` until you have answered every required change (next paragraph). `setup:all` at the end runs it for you.
 
-Before running the codemod, read `node_modules/@qijenchen/design-system/ds-changes.json` (every section after the old version up to the new one), then, before committing the version bump, run `npm run ds:migrate -- upgrade --root . --source apps/<app>/src` once with one `--source` per product app (it refuses to run over uncommitted files in those folders, and a stamp under `.git/` refuses the same from → to twice; outside a git top level there is no stamp, so do not run it again); it applies the mechanical renames and lists every entry's status with file:line, the action, and the spec section. Then answer every required change with `npm run ds:migrate -- account --root . --from <old-version>` (`governance/consumer-governance.md`, "Accounting for an upgrade"): until each one has an answer, `setup:all` stops and removes the `node_modules` it installed. Finish with `npm run setup:all` and then `npm run verify:consumer`. When one of your own dependencies has a critical advisory, `setup:all` stops and, from 0.1.0-beta.168 on, prints the version to move to and the command to run. `verify:consumer` runs the checks of the required CI job: governance check, typecheck, import lint, build, and `audit:a11y`.
+Before running the codemod, read `node_modules/@qijenchen/design-system/ds-changes.json` (every section after the old version up to the new one), then, before committing the version bump, run `npm run ds:migrate -- upgrade --root . --source apps/<app>/src` once with one `--source` per product app (it refuses to run over uncommitted files in those folders, and a stamp under `.git/` refuses the same from → to twice; outside a git top level there is no stamp, so do not run it again); it applies the mechanical renames and lists every entry's status with file:line, the action, and the spec section. Then answer every required change with `npm run ds:migrate -- account --root . --from <old-version>` (`governance/consumer-governance.md`, "Accounting for an upgrade"): until each one has an answer, `setup:all` stops and removes the `node_modules` it installed. Commit everything the upgrade and you changed (`git add -A`, then `git commit`): the checks read the files Git tracks, and an upgrade that also deletes files stops with `GOV-INVENTORY-001: tracked repository path missing` until the deletion is committed. Finish with `npm run setup:all` and then `npm run verify:consumer`. When one of your own dependencies has a critical advisory, `setup:all` stops and, from 0.1.0-beta.168 on, prints the version to move to and the command to run. `verify:consumer` runs the checks of the required CI job: governance check, typecheck, import lint, build, and `audit:a11y`.
 
 Review all generated changes, run product CI, then open a PR. Mutable values such as `beta`, `latest`, `^0.1.0`, or `*` are rejected in a consumer release.
 
@@ -196,14 +196,14 @@ The upgrade transaction does not edit product files. Make these changes in the u
 1. **Move `vite` to 6.4.6.** Until then `npm run setup:all` stops with `npm audit contains an unremediated critical finding:vite` and prints the command for your repository. It has to cover the root and every app that declares `vite` at once, for example `npm install --save-exact --save-dev --workspace=apps/template --workspace=apps/<app> --include-workspace-root vite@6.4.6`. Do not follow npm's own suggestion to run `npm audit fix --force`: it changes the npm version that the design system pins, and `setup:all` then stops.
 2. **Add the third-party notices plugin** to each app's `vite.config.ts` ("Check the product build after an upgrade" below). Without it `audit:a11y` fails with `third-party-notices`.
 3. **Make truncated header titles readable.** `lint:imports` reports `truncated-label` for a header title that has `truncate` and no way to read the full text. Import `TruncatedText` from `@qijenchen/design-system`, replace `truncate` with a minimum width, and wrap the text: `<h1 className="text-body-lg font-medium flex-1 min-w-40"><TruncatedText display="block">{title}</TruncatedText></h1>`. Without the minimum width the title pushes the header wider instead of being shortened.
-4. **Add 17 labels and remove 1 if you maintain a complete label catalog**, that is, an object that ends with `satisfies I18nLabelCatalog`. Products that use `EN_US_LABELS`, the built-in Traditional Chinese, or only a few labels (`I18nLabels`) change nothing. Delete `close` from `date-picker`. TypeScript reports the missing labels in two rounds: first the ones that belong to eight existing components, then `slider`, `sortable-list`, `split-button`, and `toolbar`. Copy your language from the block below and merge each entry into the component of the same name.
+4. **Add 20 labels and remove 1 if you maintain a complete label catalog**, that is, an object that ends with `satisfies I18nLabelCatalog`. Products that use `EN_US_LABELS`, the built-in Traditional Chinese, or only a few labels (`I18nLabels`) change nothing. Delete `close` from `date-picker`. TypeScript reports the missing labels in two rounds: first the ones that belong to eight existing components, then `slider`, `sortable-list`, `split-button`, and `toolbar`. Copy your language from the block below and merge each entry into the component of the same name.
 5. **Update tests that find an upload button by its full accessible name.** Inside a `Field`, the name of `FileUpload` is now the field label followed by the button text, for example `CSV file Choose file`.
 
 ```ts
 export const zhHant = {
   'boolean-value': { mixed: '部分勾選' },
-  calendar: { toolbar: '行事曆工具列' },
-  'data-table': { cellErrorCount: (count) => `${count} 格有錯` },
+  calendar: { toolbar: '行事曆工具列', toolbarMoreApplied: (label, applied) => `${label}（已套用：${applied.join('、')}）` },
+  'data-table': { cellErrorCount: (count) => `${count} 格有錯`, rowLevel: (level) => `第 ${level} 層` },
   'date-picker': { today: '今天' },
   'file-viewer': { imageLoadFailed: '圖片載入失敗。請下載後檢視。', imageLoadFailedNoDownload: '圖片載入失敗。', previewUnavailableNoDownload: (mimeType) => `無法在瀏覽器中預覽此檔案類型（${mimeType}）。` },
   'profile-card': { statusDoNotDisturb: '請勿打擾' },
@@ -212,13 +212,13 @@ export const zhHant = {
   'sortable-list': { locked: '已鎖定' },
   'split-button': { more: '更多選項' },
   'time-picker': { nowDisabledReason: '現在的時間不可選' },
-  toolbar: { more: '更多操作' },
+  toolbar: { more: '更多操作', moreApplied: (label, applied) => `${label}（已套用：${applied.join('、')}）` },
 }
 
 export const zhHans = {
   'boolean-value': { mixed: '部分选中' },
-  calendar: { toolbar: '日历工具栏' },
-  'data-table': { cellErrorCount: (count) => `${count} 个单元格有错误` },
+  calendar: { toolbar: '日历工具栏', toolbarMoreApplied: (label, applied) => `${label}（已应用：${applied.join('、')}）` },
+  'data-table': { cellErrorCount: (count) => `${count} 个单元格有错误`, rowLevel: (level) => `第 ${level} 层` },
   'date-picker': { today: '今天' },
   'file-viewer': { imageLoadFailed: '图片加载失败。请下载后查看。', imageLoadFailedNoDownload: '图片加载失败。', previewUnavailableNoDownload: (mimeType) => `无法在浏览器中预览此文件类型（${mimeType}）。` },
   'profile-card': { statusDoNotDisturb: '请勿打扰' },
@@ -227,13 +227,13 @@ export const zhHans = {
   'sortable-list': { locked: '已锁定' },
   'split-button': { more: '更多选项' },
   'time-picker': { nowDisabledReason: '当前时间不可选' },
-  toolbar: { more: '更多操作' },
+  toolbar: { more: '更多操作', moreApplied: (label, applied) => `${label}（已应用：${applied.join('、')}）` },
 }
 
 export const ja = {
   'boolean-value': { mixed: '一部選択' },
-  calendar: { toolbar: '予定表のツールバー' },
-  'data-table': { cellErrorCount: (count) => `${count} 個のセルにエラーがあります` },
+  calendar: { toolbar: '予定表のツールバー', toolbarMoreApplied: (label, applied) => `${label}（適用中：${applied.join('、')}）` },
+  'data-table': { cellErrorCount: (count) => `${count} 個のセルにエラーがあります`, rowLevel: (level) => `レベル ${level}` },
   'date-picker': { today: '今日' },
   'file-viewer': { imageLoadFailed: '画像を読み込めませんでした。ダウンロードして表示してください。', imageLoadFailedNoDownload: '画像を読み込めませんでした。', previewUnavailableNoDownload: (mimeType) => `このファイルの種類（${mimeType}）はブラウザーでプレビューできません。` },
   'profile-card': { statusDoNotDisturb: '応答不可' },
@@ -242,13 +242,13 @@ export const ja = {
   'sortable-list': { locked: 'ロック済み' },
   'split-button': { more: 'その他のオプション' },
   'time-picker': { nowDisabledReason: '現在の時刻は選択できません' },
-  toolbar: { more: 'その他の操作' },
+  toolbar: { more: 'その他の操作', moreApplied: (label, applied) => `${label}（適用中：${applied.join('、')}）` },
 }
 
 export const de = {
   'boolean-value': { mixed: 'Teilweise ausgewählt' },
-  calendar: { toolbar: 'Kalendersymbolleiste' },
-  'data-table': { cellErrorCount: (count) => (count === 1 ? '1 Zelle enthält einen Fehler' : `${count} Zellen enthalten Fehler`) },
+  calendar: { toolbar: 'Kalendersymbolleiste', toolbarMoreApplied: (label, applied) => `${label} (angewendet: ${applied.join(', ')})` },
+  'data-table': { cellErrorCount: (count) => (count === 1 ? '1 Zelle enthält einen Fehler' : `${count} Zellen enthalten Fehler`), rowLevel: (level) => `Ebene ${level}` },
   'date-picker': { today: 'Heute' },
   'file-viewer': { imageLoadFailed: 'Das Bild konnte nicht geladen werden. Zum Ansehen herunterladen.', imageLoadFailedNoDownload: 'Das Bild konnte nicht geladen werden.', previewUnavailableNoDownload: (mimeType) => `Für diesen Dateityp (${mimeType}) ist im Browser keine Vorschau möglich.` },
   'profile-card': { statusDoNotDisturb: 'Nicht stören' },
@@ -257,7 +257,7 @@ export const de = {
   'sortable-list': { locked: 'Gesperrt' },
   'split-button': { more: 'Weitere Optionen' },
   'time-picker': { nowDisabledReason: 'Die aktuelle Uhrzeit ist nicht verfügbar' },
-  toolbar: { more: 'Weitere Aktionen' },
+  toolbar: { more: 'Weitere Aktionen', moreApplied: (label, applied) => `${label} (angewendet: ${applied.join(', ')})` },
 }
 ```
 
@@ -288,11 +288,34 @@ A release can be withdrawn from the upgrade chain: the scripts of the release be
 To get out, upgrade; nothing on the old release can be changed:
 
 1. On a clean upgrade branch (`git checkout -b governance/upgrade-<next>`), install the committed tree the way `Verify consumer` does: `npm ci --legacy-peer-deps --ignore-scripts`. The flags are the committed `.npmrc` values and the ones `setup:all` uses for its own locked install; npm checks every package against the `integrity` in `package-lock.json` and runs no install scripts. What this install leaves out, compared with `setup:all`, is the exact verified npm, the registry signature and attestation check, the vulnerability audit, the Playwright Chromium browser, the Git hooks, and the provider CLI. `sync-all --apply` does not rely on any of them from your machine: it downloads and verifies the exact npm itself, rebuilds the target in a disposable copy, checks signatures, provenance, and the release BOM there, and compares the audit of your tree with the target's (only advisories the target adds stop it).
-2. `npm run sync-all -- --apply --to <the release right after yours>` ("One release at a time"; on 0.1.0-beta.163 that is 0.1.0-beta.165, "Withdrawn releases"), then open, check, and merge the PR as usual. Repeat both steps from the merged `main` for each release.
+2. `npm run sync-all -- --apply --to <the release right after yours>` ("One release at a time"; on 0.1.0-beta.163 that is 0.1.0-beta.165, "Withdrawn releases"), then open, check, and merge the PR as usual. Repeat both steps from the merged `main` for each release. If `governance/npm-registry.json` names a company mirror, use "Behind a company npm mirror, up to 0.1.0-beta.167" below instead of this command.
 3. Go on to 0.1.0-beta.168 or later, not only to 0.1.0-beta.167. 0.1.0-beta.167 still runs the governance npm 11.19.0 and accepts GHSA-rfgr-cjwv-66j6 only until 2027-01-06; after that date its `setup:all` stops on it on purpose. The upgrade to 0.1.0-beta.168 moves `devDependencies.npm` to 11.21.3, whose bundled semver is already fixed ("Security pins in `package.json`").
-4. From 0.1.0-beta.168 on, an advisory that is published after the release and sits only inside the governance npm (its bundled packages or the template's `npm-runtime-*-patch` pins) no longer stops `setup:all`: setup finishes and prints `GOV-CONSUMER-RELEASE-ADVISORY` with the advisory URLs and the upgrade command. A change to the severity or range of an advisory the release already reviewed, advisories on your own dependencies, critical advisories, an accepted risk past its date, or an install that differs from the verified npm still stop it.
+4. From 0.1.0-beta.168 on, an advisory that the release did not review (usually published after it) and that sits only inside the governance npm (its bundled packages or the template's `npm-runtime-*-patch` pins) no longer stops `setup:all`: setup finishes and prints `GOV-CONSUMER-RELEASE-ADVISORY` with each advisory's severity and URL and the upgrade command. A change to the severity or range of an advisory the release already reviewed, advisories on your own dependencies, critical advisories, an accepted risk past its date, or an install that differs from the verified npm still stop it.
 
 While you are on an affected release, the install from step 1 is enough for `npm run governance:check`, `typecheck`, `lint:imports`, `build`, and local development. `npm run audit:a11y` also needs Chromium: install it the way `Verify consumer` does, with `npx --no-install playwright install chromium` (the version is set by the locked `playwright` package). The Git hooks and the provider CLI that `setup:all` installs are missing until you reach a release whose `setup:all` passes; do not edit the managed scripts to get past the audit.
+
+#### Behind a company npm mirror, up to 0.1.0-beta.167
+
+With `governance/npm-registry.json` committed and the `npm` entry of `package-lock.json` pointing at the mirror, `sync-all --apply` of 0.1.0-beta.167 and earlier verifies the target and then stops with `consumer package engines/npm lock differs from the installed execution runtime contract`: its last comparison copy leaves the registry file out. Upgrading to 0.1.0-beta.168 always meets this, because that release moves `npm` and the mirror's address is written for it. The stop changes nothing in your repository. From 0.1.0-beta.168 on, `sync-all` carries the file.
+
+Do not remove the registry file and do not edit the managed scripts. After step 1, run the same verified upgrade from your own 0.1.0-beta.167 scripts and apply its result yourself. It makes the same checks as `sync-all` (exact npm, disposable rebuild, signatures, release origin, and the audit comparison) and writes nothing when one fails. Commit first: it refuses a checkout with uncommitted changes. Measured on 2026-12-30 from 0.1.0-beta.167 to the 0.1.0-beta.168 packages before they were published, through a local mirror with a test signing key. The signatures of the published release behind a real company mirror, and upgrades that start before 0.1.0-beta.167, were not measured.
+
+```text
+node --input-type=module -e '
+import { writeFileSync } from "node:fs"
+import { pathToFileURL } from "node:url"
+const { reconstructExpectedUpgrade } = await import(pathToFileURL(`${process.cwd()}/scripts/verify-upgrade-evidence.mjs`).href)
+const { patchBytes, paths } = await reconstructExpectedUpgrade({
+  repository: process.cwd(), expectedBaseSha: process.argv[1], expectedVersion: process.argv[2],
+})
+writeFileSync(".git/ds-upgrade.patch", patchBytes)
+console.log(`verified upgrade written: ${paths.length} files`)
+' "$(git rev-parse HEAD)" 0.1.0-beta.168 \
+  && git apply --index --binary .git/ds-upgrade.patch \
+  && npm ci --legacy-peer-deps --ignore-scripts
+```
+
+The last line replaces the old release in `node_modules`; add `--registry=<your mirror>` to both `npm ci` commands when your own npm settings do not already use it. Then continue with "Manual proposal" from `ds:migrate`, passing `--from 0.1.0-beta.167`.
 
 ## Where to run an upgrade
 

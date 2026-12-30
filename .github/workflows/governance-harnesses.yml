@@ -56,7 +56,7 @@ jobs:
   # 一律觸發時也會跑),這一格判它是不是給這條分支的請求 —— 請求檔的 branch = 這次推送的分支才跑;已刪 / 別條分支 → 其他 job 略過、不紅;
   # 形狀不合格 → 紅(M37;判法與 visual-regression.yml 的 rebake-gate 同一套,scripts/gates/static/scheduled-run-request.mjs 檔頭)。
   # 只稀疏簽出請求檔、判定腳本(與它 import 的 visual-rebake-request.mjs)與 Node 版本正本,不裝依賴 —— 簽不到 ci-tail-keep-annotations.mjs,
-  # 所以退回 bash(infra/governance/test/ci-workflow-scope.test.mjs 退回名單)。四支排程 workflow 的這一格除了檔名逐字相同(同一支測試斷言)。
+  # 所以退回 bash(infra/governance/test/ci-workflow-scope.test.mjs 退回名單)。各支排程 workflow 的這一格除了檔名逐字相同(同一支測試斷言)。
   request-gate:
     name: Scheduled-run request gate
     if: ${{ github.event_name == 'push' }}
@@ -192,17 +192,54 @@ jobs:
           git worktree add tmp/ref-src "$REF_SHA"
           if cmp -s package-lock.json tmp/ref-src/package-lock.json; then
             echo "reference lock == candidate lock → 共用已驗證的 node_modules"
-            ln -s "$PWD/node_modules" tmp/ref-src/node_modules
+            # 硬連結而不是 symlink:理由同 ci.yml「Build the reference (main) Storybook」
+            cp -al "$PWD/node_modules" tmp/ref-src/node_modules
           else
             echo "reference lock != candidate lock → 用候選的治理程式對參考樹安裝(弱點只報告)"
             node "$GITHUB_WORKSPACE/scripts/gates/static/setup-authority-governance.mjs" --dependencies-only --root=tmp/ref-src --vulnerability-policy=report-render-only-reference
           fi
           (cd tmp/ref-src && npm run build:lib && GITHUB_SHA="$REF_SHA" npm run build-storybook)
           mv tmp/ref-src/storybook-static tmp/ref-storybook
-          [ -L tmp/ref-src/node_modules ] && rm tmp/ref-src/node_modules
           git worktree remove --force tmp/ref-src
 
       - name: Run one part of the governance harness suite
         env:
           HARNESS_PART: ${{ matrix.part }}
         run: npm run --silent test:governance-harnesses -- "--part=$HARNESS_PART"
+
+  # 浮層點外關閉那支的寬量法:每個弄壞項都量全部的列。PR 那幾輪(ci.yml verify-browser-nested-dismiss)每個弄壞項只量它該紅的列與固定對照,
+  # 連帶弄壞了沒量到的列,由這裡抓(那支檔跟 main 不同時,合併前那一輪也量全部)。照同一份分法估,每格約 13–17 分;上限 25 分,快滿就加格。
+  nested-dismiss-full:
+    name: Overlay nested dismiss, every row for every mutant
+    needs: [request-gate]
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['0/16', '1/16', '2/16', '3/16', '4/16', '5/16', '6/16', '7/16', '8/16', '9/16', '10/16', '11/16', '12/16', '13/16', '14/16', '15/16']
+    env:
+      GOVERNANCE_BROWSER_REQUIRED: '1'
+    steps:
+      - name: Checkout the triggering commit
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Every mutant walks every row (browser)
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/gates/static/ci-install-cjk-font.mjs
+          node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --selftest --full --shard="$SHARD" --lanes=3

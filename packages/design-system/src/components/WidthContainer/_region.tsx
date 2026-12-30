@@ -5,7 +5,9 @@
 // - tokens: [--layout-space-loose, --layout-space-tight]
 // - spec refs: [width-container.spec.md(版面規則), ../../tokens/layoutSpace/layoutSpace.spec.md(規則 1 的 B)]
 import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { WidthContainer } from './width-container'
+import { cn } from '@/lib/utils'
 import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
@@ -17,7 +19,7 @@ type Geometry = { region: number; content: number; left: number; right: number; 
 
 function useGeometry(regionRef: React.RefObject<HTMLDivElement | null>) {
   const [g, setG] = React.useState<Geometry | null>(null)
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const region = regionRef.current
     if (!region) return
     const read = () => {
@@ -39,7 +41,7 @@ function useGeometry(regionRef: React.RefObject<HTMLDivElement | null>) {
   return g
 }
 
-/** 一個內容區(虛線框 = 區塊邊)+ 裡面的表單;寬度由呼叫端給(模擬主區 / 面板寬)。`measured`:下面印一行量到的數字(設計規格頁用;展示頁不放)。 */
+/** 一個內容區(虛線框 = 區塊邊)+ 裡面的表單;寬度由呼叫端給(模擬主區 / 面板寬)。`measured`:下面印一行量到的數字,寬度固定(設計規格頁用);展示頁不放數字,寬度最多到視窗寬。 */
 export function Region({ width, maxWidth, measured = true, children }: { width: string; maxWidth: number | null; measured?: boolean; children?: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null)
   const g = useGeometry(ref)
@@ -55,20 +57,19 @@ export function Region({ width, maxWidth, measured = true, children }: { width: 
       </Field>
     </FieldGroup>
   )
-  const figure = (
-    <WideFigure aria-label={`寬 ${width} 的內容區`}>
-      <div ref={ref} style={{ width }} className="rounded-md border border-dashed border-border pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
-        {maxWidth === null
-          // 沒有最大寬 = 現況:使用端那一層自己給左右 loose(layoutSpace.spec.md 規則 1 的 B)
-          ? <div className="px-[var(--layout-space-loose)]">{form}</div>
-          : <WidthContainer maxWidth={maxWidth}>{form}</WidthContainer>}
-      </div>
-    </WideFigure>
+  const box = (
+    <div ref={ref} style={{ width }} className={cn('rounded-md border border-dashed border-border pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]', !measured && 'max-w-full')}>
+      {maxWidth === null
+        // 沒有最大寬 = 現況:使用端那一層自己給左右 loose(layoutSpace.spec.md 規則 1 的 B)
+        ? <div className="px-[var(--layout-space-loose)]">{form}</div>
+        : <WidthContainer maxWidth={maxWidth}>{form}</WidthContainer>}
+    </div>
   )
-  if (!measured) return figure
+  // 展示頁的區塊跟著視窗縮,右邊一直看得到;設計規格要的是標出來的那個寬,放不下時只有這一塊橫向捲
+  if (!measured) return box
   return (
     <ExampleGroup>
-      {figure}
+      <WideFigure aria-label={`寬 ${width} 的內容區`}>{box}</WideFigure>
       <SpecLabel as="p" mono>
         {children}
         {g && maxWidth !== null && ` · 可用 ${g.region}px，內容 ${g.content}px，左側 ${g.left}px，右側 ${g.right}px，置中門檻 ${maxWidth + 2 * g.loose}px`}

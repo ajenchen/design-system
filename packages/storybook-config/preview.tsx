@@ -2,7 +2,7 @@
 // Consumer product workspace use:`.storybook/preview.tsx` import { sharedPreview } from '@qijenchen/storybook-config'
 // DS repo dogfood:`.storybook/preview.tsx` 直接 import 此 default export
 
-import type { Preview } from '@storybook/react-vite'
+import type { Preview, StoryContext } from '@storybook/react-vite'
 import React, { useEffect, useLayoutEffect } from 'react'
 // 2026-05-26 fix:改 import 已 published npm package(consumer node_modules layout works),
 // 不再 relative path `../design-system/src/...`(monorepo-only path,published 後 consumer 看不到)
@@ -38,6 +38,22 @@ export const sharedGlobalTypes = {
   },
 } satisfies Preview['globalTypes']
 
+/**
+ * 文件頁的 Show code 印什麼。範例自己寫 `render`(或整個範例就是一個函式)時印原始碼:Storybook 預設會印「畫出來的 JSX」,
+ * 而建置後的元件名是壓縮過的(`<oe mode="compact" />`)、函式變空、資料整份攤開,讀者照抄不了。代價:切控制項時程式碼不跟著變。
+ * 其餘照 Storybook 預設:只寫 args 的印元件寫法(`<Button size="sm">匯出報表</Button>`),印原始碼反而只剩 `{ args }`。
+ * render 只寫在檔頭 meta 的也照預設(範例的原始碼裡沒有那段 render),名字可能是壓縮過的;要給人照抄,就把 render 寫進範例。
+ * 單則要印畫出來的,自己設 docs.source.type = 'dynamic'。
+ * 只認最外層的 render(原始碼由 Storybook 重新排版,最外層一律縮兩格),args 裡的箭頭函式、欄位定義裡的 render 不算。
+ */
+const showCodeSource = (code: string, context: Pick<StoryContext, 'parameters'>): string => {
+  const source = context.parameters.docs?.source
+  const original: string = source?.originalSource ?? ''
+  const isObject = original.trimStart().startsWith('{')
+  const ownRender = isObject ? /^ {2}(async )?render\b/m.test(original) : /=>|^\s*(async )?function\b/.test(original)
+  return ownRender && source?.type !== 'dynamic' ? original : code
+}
+
 export const sharedParameters = {
   docs: {
     // Technical probes stay addressable by direct URL and remain in the story
@@ -45,6 +61,8 @@ export const sharedParameters = {
     stories: {
       filter: (story: { tags?: string[] }) => !story.tags?.includes('test-only'),
     },
+    // Show code:自己寫 render 的範例印原始碼,見 showCodeSource。
+    source: { transform: showCodeSource },
     // Storybook 8.6 docs 生命週期競態(2026-09-10 user:「剛進 storybook 時,點進範例裡,很常會出現此時不應該出現的選單在左上角」):
     // `CsfDocsRender.renderToElement` 先 `await` DocsRenderer chunk、`DocsRenderer.render` 再 `await` @mdx-js/react chunk,
     // 兩段 await 之後都不再檢查這次 render 是否已被 teardown(core preview-api index.js:4985-5000;teardownRender 要等第一段

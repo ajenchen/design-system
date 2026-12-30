@@ -100,7 +100,7 @@ DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker
 | **range track(中間)** | 灰底矩形,**高度 = button**(28×28 @ md),左右各外擴 2px 接合相鄰 cell | `neutral-selected`;button 透明顯露 track(class 細節見 tsx)| 同上 |
 | **hover(未選中)** | 藍圈 outline(無 fill) | button hover ring 色 `primary-hover`【AI 推導:瞬時 hover 進 primary 家族 = hover 階,FileUpload / Slider thumb hover 同族;base 專屬持續選中與 focus】,無 bg(ring 寬度等 class 細節見 tsx)| outline 保留 cell 底色，與 selected fill 明確區分 |
 | **range 預覽框(停留 / 焦點)** | 同色同粗的藍色細框把「點下去會變成」的區間框起來,兩端半圓、與 track 同高;停留日就是框的那一端 | td `::after`(track 用 `::before`),1.5px `primary-hover`;class 住在 tsx `RANGE_PREVIEW_CLASSNAMES` | 只有 `DatePicker.Range` 會算出這組 modifier(它才知道正在選哪一端);DateGrid 只擁有畫法:見下方「區間預覽框」。指標跨格時框不閃(不論移得多快、走不走格子中線),見「現行機制」;框亮著時在縫或角裡點下去 = 點停留日,見「縫與角裡的點擊」 |
-| **focus-visible(鍵盤焦點)** | 非填色格:往內 2px 藍線;填色格(selected / range 端點):1px 白線退 3px,外圈留藍 | day button `focus-visible:focus-ring-inset`;填色 modifier 另掛 `EMPHASIS_FOCUS_RING_CLASSNAME`(= `[&>button]:focus-visible:focus-ring-inset-emphasis`,掛在格子上、作用在裡面的 day button;幾何 owner `styles/base.css` + `focus-canonical.md`「填色元素上的內描邊」)| 格與格只隔 4px,track / 預覽框就跑在縫裡,往外畫會壓到框線;藍底上藍線看不見、白線貼邊只是削小藍圓(2026-09-23 user 拍板 D「我會想要選D,因為 c的白線幾乎要切到文字了」,全文在 focus-canonical「填色元素上的內描邊」) |
+| **focus-visible(鍵盤焦點)** | 非填色格:往內 2px 藍線;填色格(selected / range 端點):1px 白線退 3px,外圈留藍 | day button `focus-visible:focus-ring-inset`;填色 modifier 另掛 `EMPHASIS_FOCUS_RING_CLASSNAME`(= `[&>button]:focus-visible:focus-ring-inset-emphasis`,掛在格子上、作用在裡面的 day button;幾何 owner `styles/base.css` + `focus-canonical.md`「填色元素上的內描邊」)| 格與格只隔 4px,track / 預覽框就跑在縫裡,往外畫會壓到框線;藍底上藍線看不見、白線貼邊只是削小藍圓(2026-09-23 user 拍板 D,原話見 `ds-canonical/references/focus-sources.md`「這條規則的來源總帳(M36)」,全文在 focus-canonical「填色元素上的內描邊」) |
 
 ### 鄰月日子:一條原則(2026-09-24 user 拍板;追問原話與結構化選擇逐字見 `../DatePicker/date-picker.spec.md`「區間預覽」來源總帳)
 
@@ -133,7 +133,7 @@ DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker
 - range-start / range-end → selected 規則(cell 半圓 track + button 圓)
 - range-middle → track 規則(cell 灰底矩形 + button 透明)
 - today + range-middle → track(灰底)+ today bar **維持藍色**【AI 推導,BL-269】:切白只屬藍底白字圓的選中日 / 端點;中段是淺灰底,白 bar 近乎隱形 = today 標記消失。實作:range_middle 以 `!bg-primary` 覆寫 today 的 `data-selected` 切白(RDP 的 range 中段日同樣掛 selected modifier,不覆寫會誤觸發)。對照 Ant panel.ts:cell-today 指示 = colorPrimary,in-range 只換底色、無規則隱藏 / 改色 today 指示([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/date-picker/style/panel.ts#L62-L71))
-- hover 在 selected / disabled 上被 ring-0 壓制(避免二次 hover 出現方框);RDP `mode="range"` 的 range-middle 因同樣掛 selected modifier,button hover ring 一併被壓制(這是套件行為,不是規則)。**`DatePicker.Range` 的中段不掛 selected,停留時由「區間預覽框」接手:停留日不畫單格圈,改畫框的半圓端點**(2026-09-23 user 拍板,來源總帳見 `../DatePicker/date-picker.spec.md`「區間預覽」)
+- hover 在 selected / disabled 上不畫滑過的圈(`day-no-hover-ring`,避免二次 hover 出現方框);RDP `mode="range"` 的 range-middle 因同樣掛 selected modifier,button hover ring 一併被壓制(這是套件行為,不是規則)。**`DatePicker.Range` 的中段不掛 selected,停留時由「區間預覽框」接手:停留日不畫單格圈,改畫框的半圓端點**(2026-09-23 user 拍板,來源總帳見 `../DatePicker/date-picker.spec.md`「區間預覽」)
 - **選中日 hover 底色升階**:選中日 hover 時 `bg-primary → bg-primary-hover`(「選中之上 hover = 同色相升 hover 階」家族,Checkbox / Switch checked hover 同款)
 - focus-visible + range-middle(RDP `mode="range"`)→ 中段同掛 selected 會吃到填色格的白線,但中段底是淺灰、白線看不見,以 `[&>button]:focus-visible:!focus-ring-inset` 壓回一般往內 2px 藍線(同權重靠順序不可靠);`DatePicker.Range` 的中段不掛 selected,直接走 day button 的內描邊
 - outside + selected(單月,選中日落在鄰月位置)→ 藍底白字圓照畫、不淡化(state 勝裝飾,M24);淡字選擇器以 `:not([data-selected])` 讓位。RDP `mode="range"` 單月的鄰月中段日同掛 selected,字色跟當月中段一樣深(不淡化;只在單月 range 出現)
@@ -411,7 +411,7 @@ react-day-picker 自動處理(版本 = `packages/design-system/package.json` 的
 **DS 自訂部分**(其餘 consumer 無需額外處理,保留 react-day-picker API 即可):
 - **焦點框**:day button 由本元件 classNames 覆寫為 DS 焦點幾何(`focus-visible:focus-ring-inset`,填色格 `focus-ring-inset-emphasis`,見上方 cell state 表「focus-visible」列;非 RDP 預設樣式)
 - **讀屏文案**:經 RDP `labels` API 提供中文 default(nav「上一個月 / 下一個月」、day / weekday / grid 等全繁中),consumer 傳 `labels` 可逐鍵覆寫(i18n);不在 components override 內 hardcode `aria-label`(會蓋死覆寫通道)
-- **DS 自己的字**(‹ › 名稱、「今天,」前綴、「,已選取」後綴、月份 / 年份下拉、週數與週數欄頭)也可經 I18nProvider `date-grid.*` 換(`previous` / `next` / `todayPrefix` / `selectedSuffix` / `monthDropdown` / `yearDropdown` / `weekNumber(n)` / `weekNumberHeader`);`labels` 的整支函式照舊勝過它
+- **DS 自己的字**(‹ › 名稱、「今天，」前綴、「，已選取」後綴、月份 / 年份下拉、週數與週數欄頭)也可經 I18nProvider `date-grid.*` 換(`previous` / `next` / `todayPrefix` / `selectedSuffix` / `monthDropdown` / `yearDropdown` / `weekNumber(n)` / `weekNumberHeader`);`labels` 的整支函式照舊勝過它
 - **讀屏名稱裡的日期**(日期鈕 / 格、月份格陣、星期名)跟 `locale` 的語系代碼走(Intl,同 Calendar 讀屏日期跟 `locale`),沒傳 `locale` = DS 預設語系 zh-TW(「2026年7月15日 星期三」)(閘 `scripts/tools/date-segment-format-invariant.mjs` GRID-EN / GRID-DEFAULT)
 
 ---

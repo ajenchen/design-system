@@ -47,17 +47,22 @@ console.log('✓ 還原後 PASS')
   const { join } = await import('node:path')
   const { tmpdir } = await import('node:os')
   const prim = readFileSync('packages/design-system/src/tokens/color/primitives.css', 'utf8')
-  const OLD_STEP2 = ') calc(l * 0.28) calc(c * 0.65) h);'
-  const poisoned = prim.replace(/\) l c h \/ calc\(0\.18 \/ l\)\);/g, OLD_STEP2)
-  if (poisoned === prim) { console.error('✗ I5 注入 no-op(深色 step-2 公式未命中)'); process.exit(1) }
+  const darkAt = prim.indexOf('[data-theme="dark"] {'), light = prim.slice(0, darkAt), dark = prim.slice(darkAt)
   const dir = mkdtempSync(join(tmpdir(), 'cat-color-'))
   try {
-    const file = join(dir, 'primitives.css')
-    writeFileSync(file, poisoned)
-    const r = spawnSync(process.execPath, ['--', 'scripts/gates/static/categorical-color-invariants.mjs'], { stdio: 'pipe', env: { ...process.env, CATEGORICAL_COLOR_PRIMITIVES: file } })
-    const out = String(r.stdout) + String(r.stderr)
-    if ((r.status ?? 1) === 0 || !/✗ I5 \| dark /.test(out)) { console.error('✗ 深色 step-2 退回舊公式後 I5 未紅(色階順序 detection 失效)'); ok = false }
-    else console.log('✓ 深色 step-2 退回舊公式 → I5 紅')
+    for (const [label, from, to, expect] of [
+      ['深色 step-2 退回舊公式', '--_c2: l c h / calc(0.18 / l);', '--_c2: calc(l * 0.28) calc(c * 0.65) h;', /✗ I5 \| dark /],
+      ['深色漏寫 step-2 公式(接到淺色那一份)', '--_c2: l c h / calc(0.18 / l);', '', /✗ I5 \| dark /],
+      ['深色單獨重寫一個色相的 step-2', '--color-blue-6:', '--color-blue-2: oklch(from var(--color-blue-6) calc(l * 0.28) calc(c * 0.65) h);\n  --color-blue-6:', /✗ I5 \| dark blue /],
+    ]) {
+      if (dark.split(from).length !== 2) { console.error(`✗ I5 注入 no-op(${label}:深色區找不到剛好一處)`); process.exit(1) }
+      const file = join(dir, 'primitives.css')
+      writeFileSync(file, light + dark.replace(from, to))
+      const r = spawnSync(process.execPath, ['--', 'scripts/gates/static/categorical-color-invariants.mjs'], { stdio: 'pipe', env: { ...process.env, CATEGORICAL_COLOR_PRIMITIVES: file } })
+      const out = String(r.stdout) + String(r.stderr)
+      if ((r.status ?? 1) === 0 || !expect.test(out)) { console.error(`✗ ${label} 後 I5 未紅(色階順序 detection 失效)`); ok = false }
+      else console.log(`✓ ${label} → I5 紅`)
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -75,6 +80,25 @@ const runOut = (env = {}) => {
 const thresholdLine = (out) => (out.match(/^I4 門檻 = .*$/m) ?? [''])[0]
 const baselineThreshold = thresholdLine(runOut().out)
 if (!/淺 \d\.\d\d \/ 深 \d\.\d\d/.test(baselineThreshold)) { console.error(`✗ 現況印不出門檻行(拿到「${baselineThreshold}」)`); process.exit(1) }
+
+// 2b) 由色相清單產生的兩張表(`perHue`):閘讀的是算出來的值,寫錯一樣要紅 —— 換成別的色相、token 不存在、產生出第三張前景表
+for (const [label, needle, poison, expect] of [
+  ['產生的淡底表全部接到紅色', '`var(--color-${hue}-1)`', "'var(--color-red-1)'", /✗ I1 \| CAT_SUBTLE_TOKENS\.blue/],
+  ['產生的互動表 token 打錯字', '`var(--${hue}-hover)`', '`var(--${hue}-hovr)`', /✗ I3 \| 引用 token --blue-hovr/],
+  ['產生出第三張前景表', '/** Avatar style 物件用', "export const CAT_SOLID_INDICATOR = perHue(() => 'var(--on-emphasis-dark)')\n/** Avatar style 物件用", /✗ I4 \| 單一來源.*CAT_SOLID_INDICATOR/],
+]) {
+  const before = readFileSync(target, 'utf8')
+  try {
+    const mutated = before.replace(needle, () => poison)
+    if (mutated === before) { console.error(`✗ ${label}:注入 no-op(NEEDLE 未命中)`); process.exit(1) }
+    writeFileSync(target, mutated)
+    const r = runOut()
+    if (r.status === 0 || !expect.test(r.out)) { console.error(`✗ ${label} 後閘沒有紅在那一格`); ok = false }
+    else console.log(`✓ ${label} → 紅並點名`)
+  } finally {
+    writeFileSync(target, before)
+  }
+}
 
 // 5a/5b) 字色放錯桶:turquoise 放回深字(2026-07-16 的錯)、amber 改白字 —— 寫回原檔、finally 還原
 for (const [label, needle, poison, expect] of [
@@ -115,6 +139,22 @@ try {
   const a = runOut({ CATEGORICAL_COLOR_PRIMITIVES: join(tmp, 'amber.css') })
   if (a.status === 0 || !/✗ I4 \| amber 換桶檢查[^\n]*需 user 確認/.test(a.out)) { console.error('✗ amber 調暗跨過門檻後換桶格沒紅(或沒寫「需 user 確認」)'); ok = false }
   else console.log('✓ amber 調暗跨過門檻 → 換桶格紅並寫明需 user 確認')
+
+  // 5e) semantic.css 的系列色、警示色換了色相,chart.tsx 沒跟 → I7 紅並點名那一個;只換深色也要紅
+  const semSrc = readFileSync('packages/design-system/src/tokens/color/semantic.css', 'utf8')
+  for (const [label, from, to, token] of [
+    ['第四個系列色(淺)換成藍', /(--chart-4:\s*var\(--color-)yellow-7/, '$1blue-6', 'chart-4'],
+    ['第四個系列色(深)換成藍', /(--chart-4:\s*var\(--color-)yellow-6/, '$1blue-6', 'chart-4'],
+    ['警示色換成橘', /(--warning:\s*var\(--color-)yellow-6/, '$1orange-6', 'warning'],
+  ]) {
+    const changed = semSrc.replace(from, to)
+    if (changed === semSrc) { console.error(`✗ ${label}:注入 no-op`); process.exit(1) }
+    writeFileSync(join(tmp, 'semantic.css'), changed)
+    const c = runOut({ CATEGORICAL_COLOR_SEMANTIC: join(tmp, 'semantic.css') })
+    const reds = c.out.match(/^✗ .*$/gm) ?? []
+    if (c.status === 0 || !reds.some((line) => line.startsWith(`✗ I7 | chart.tsx SOLID_HUES 的 ${token} `)) || reds.some((line) => /^✗ I\d/.test(line) && !line.startsWith('✗ I7'))) { console.error(`✗ ${label} 後 I7 沒有只紅在 ${token} 那一格`); ok = false }
+    else console.log(`✓ ${label} → I7 紅並點名 ${token}`)
+  }
 
   // 6) I6 寫死實心底字色:暫存檔寫死 orange-6 底配 text-white → 紅並點名;同一行帶 @cat-solid-ok: 理由 → 不點名
   const fixture = join(tmp, 'hardcoded-solid.tsx')

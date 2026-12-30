@@ -9,7 +9,7 @@
  *        (S) 單選(Select 不可打字 / 可打字、PeoplePicker 單選、放在對話框型面板裡的 Select):選定反白那一項 + 收起 +
  *            焦點落在「選單關著時從觸發欄位按同一個鍵會到的那一格」,浮層卸載、版面靜止之後焦點連續 STABLE_FRAMES 個影格
  *            沒被搶回觸發欄位;觸發欄位在對話框型面板裡時,那個面板不得被一起關掉、焦點留在面板裡;
- *        (M) 多選(焦點會進到面板的那幾種):開著按 Shift+Tab / Tab 焦點留在面板裡、面板不關;
+ *        (M) 多選(焦點會進到面板的那幾種):開著按 Shift+Tab / Tab 焦點留在面板裡、面板不關;選項裡的頭像上按一下就離開清單;
  *        (D) 觸發欄位宣告的彈出型別 = Tab 的走法:Tab 收起往下走 → listbox(或不寫,combobox 隱含 listbox);
  *            Tab 在面板裡繞圈 → dialog(W3C combobox-pattern.html#L410-L411)。
  *   紅: 任一條不符 → 逐則點名 exit 1。`--selftest` 注入三種已知的舊行為,全部都必須紅才算量具有效(抓到 = exit 0):
@@ -38,7 +38,7 @@
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, INSTRUMENT_FAIL_MARKER, settleAfterInteraction, waitForFocusStable } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, INSTRUMENT_FAIL_MARKER, settleAfterInteraction, waitForFocusStable } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { WAIT_CAP_MS } from '../../lib/ds-source-harness.mjs'
 
@@ -69,7 +69,7 @@ const SINGLE = [
 const MULTI = [
   { name: 'Combobox 多選', id: story('combobox-展示--modes') },
   { name: 'Combobox 可搜尋(浮層內 / 欄位內)', id: story('combobox-展示--searchable') },
-  { name: 'PeoplePicker 多選', id: story('peoplepicker-展示--multi') },
+  { name: 'PeoplePicker 多選', id: story('peoplepicker-展示--multi'), avatar: true },
 ]
 
 // ── 頁面內的量測函式 ─────────────────────────────────────────────────────────────────────
@@ -366,6 +366,19 @@ async function runPass({ inits, single, multi, oldDeclaration = false }) {
                 break
               }
             }
+            // 選項裡的頭像上按一下就到清單外的那一站(這幾則都有「全選」);停回搜尋框或清單捲動區 = 沒離開(BL-1450)
+            for (const k of s.avatar && (await probe('read')).open ? ['Tab', 'Shift+Tab'] : []) {
+              await page.focus('[data-radix-popper-content-wrapper] [cmdk-input]')
+              for (const step of ['ArrowDown', 'ArrowRight']) { await page.keyboard.press(step); await settleOr(`面板裡按 ${step}`) }
+              if (!(await page.evaluate(() => !!document.activeElement?.closest('[cmdk-item]')))) throw new Error('按 → 進不了反白那一位的頭像')
+              await page.keyboard.press(k)
+              await settleOr(`頭像上按 ${k}`)
+              await stableFocusOr(`頭像上按 ${k}`)
+              const r = await probe('read')
+              if (!r.open || !(await page.evaluate(() => document.activeElement?.matches('[data-radix-popper-content-wrapper] button')))) {
+                bad.push({ family: 'M', where, 問題: `頭像上按一下 ${k} 沒到清單外的那一站(全選)`, 細節: { 落點: r.active } })
+              }
+            }
             measured.M += 1
           } else if (opened.focusInTrigger) {
             // 焦點留在觸發欄位(searchIn='trigger')= 清單型:宣告 listbox(或不寫)
@@ -382,7 +395,7 @@ async function runPass({ inits, single, multi, oldDeclaration = false }) {
     }
   } finally {
     await page.close().catch(() => null)
-    await browser.close().catch(() => null)
+    await closeBrowserBetweenRounds(browser).catch(() => null)
   }
   return { bad, instrumentFailures, measured }
 }

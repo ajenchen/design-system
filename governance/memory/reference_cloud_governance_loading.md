@@ -24,6 +24,8 @@ metadata:
   repo 的 hook 只在「if the session started with one repository and none was added since」時帶進來
   (https://code.claude.com/docs/en/cloud-environments.md)。
 - 實測(CLI 2.1.355,每格一次):單一 repo 起點五種 hook 都跑;上一層起點、上一層加 `--add-dir` 兩個 repo 都是 0;起點 A 再加 B 只跑 A 的,跟上面官方那句不同、分不出哪個較新 → 中途加 repo 之後不保證有 hook,照只接一個 repo 開。
+- 專案(project)裡的雲端對話串一律不跑,只接一個 repo 也一樣:「a cloud thread in a [project] doesn't run hooks from a repository's
+  `.claude/settings.json`, whatever the number of repositories」(https://code.claude.com/docs/en/cloud-environments.md,2026-12-29 讀)。
 - 看到有 SessionStart 不代表 repo 的 hook 有載入:雲端平台自己的環境安裝也會觸發一則。以 `npm run release:status` 印的
   「這個工作階段有載入 / 沒載入本 repo 的 hook」為準;沒載入的那一段,擋下 0 次不是沒犯。
 

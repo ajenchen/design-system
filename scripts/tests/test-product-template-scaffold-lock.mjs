@@ -483,9 +483,10 @@ test('actual clean-room mirror closes every generated provider/fork scaffold fil
     // 2026-12-01:GHSA-qxr8-q827-836c(glob >=13.0.5 <=14.0.5,修在 14.0.6)→ glob 14.0.6、minimatch 11.0.9。
     // 2026-12-01:GHSA-ghv9-86vm-4v8m(cross-spawn critical,>=7.0.0 <7.1.0)→ cross-spawn 7.1.2。
     // 2026-12-05:GHSA-3924-r96c-gp9w(minimatch low,>=11.0.6 <=11.0.9,修在 11.0.10)→ minimatch 11.0.10。
+    // 2026-12-30:GHSA-p9q2-3w37-w9wr(minimatch moderate,>=11.0.0 <11.0.25,修在 11.0.25)打到 11.0.10 → minimatch 11.0.25。
     'cross-spawn': '7.1.2',
     glob: '14.0.6',
-    minimatch: '11.0.10',
+    minimatch: '11.0.25',
     postcss: '8.5.23',
   })
   assert.deepEqual(

@@ -127,6 +127,10 @@
  *     [--assert-max-paint-blank=<0..1>] [--assert-max-dom-blank=<0..1>](wheel / mouse 模式的舊閘;預估值只做診斷,不是白屏證據)
  *     [--selftest](對照組,見下)
  *
+ * 滑鼠滾輪(--mode=mouse)在 CI 每份固定 9 趟、不看結果加跑(lib FIXED_TRIPS)。它會錯多少(重抽推算,抖動縮到 CI 的程度,三種散布):
+ *   真的是 1.33 倍時誤紅 0.0% / 1.7% / 0.7%;真的是 1.6 倍時仍會漏 13% / 11% / 11%;真的是 1.8 倍時漏 0.5% / 0.1% / 0.0%。
+ *   只算推進幀距這一項,不含長工合計等其他項。也沒有算進換時段的漂移:同一份建置隔半小時,比值從 1.08–1.11 變成 1.25–1.26,實際的誤紅可能更高。
+ *
  * 對照組(--selftest,M32「儀器要先有對照組」):
  *   (a) 往左面板注入 5 列 React 不認識的假列(中間沒有對應)+ 1 列兩邊都有但中間格子空 → DOM 空白必須量到 ≥ 6 列;
  *   (b) 第 20 個滾輪事件前主執行緒忙等 150ms → long task 必須量到 ≥ 100ms,且忙等後的預估 paint 空白必須 > 0;
@@ -139,7 +143,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 
 import { tmpdir, cpus, loadavg, platform, release } from 'node:os'
 import { join, dirname, basename, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, INSTRUMENT_FAIL_MARKER, untilSettled } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, INSTRUMENT_FAIL_MARKER, untilSettled } from '../../lib/launch-browser.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { dtVisibleBand } from '../../lib/data-table-visible-band.mjs'
@@ -171,12 +175,15 @@ function runtimeSourceDiffers(ref) {
 }
 import { attributeLongFrames, compareAttribution, cpuInLongFrames, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
 import { pinnedMechanismPlan, pinnedComparable, gpPointerLabels, aaMechanismCheck, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, lagFreshDecision, LAG_FRESH_ROWS, restyleDecision, RESTYLE_RATIO_LIMIT } from '../../lib/fast-scroll-gate-policy.mjs'
-import { DEFAULT_GESTURE_PX, classifyRun, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, contentAtOf, stillPictureStats, stillOnDrawnClock, takeStillFrom, STILL_RETRIES, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
+import { DEFAULT_GESTURE_PX, classifyRun, mayAddTrips, mixedAdvanceBasis, confirmPending, confirmRoundFits, settleConfirm, graySpentMs, CONFIRM_TRIPS, CONFIRM_JOB_BUDGET_MS, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, contentAtOf, stillPictureStats, stillOnDrawnClock, takeStillFrom, STILL_RETRIES, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (name, def) => { const hit = process.argv.find((a) => a.startsWith(`--${name}=`)); return hit ? hit.slice(name.length + 3) : def }
 const flag = (name) => process.argv.includes(`--${name}`)
 const STORY = arg('story', 'design-system-components-datatable-展示--roadmap-all-in-one')
+// ID 欄(左釘選)固定成 100:範例自己畫 160,main 上還是 100 而且不認得這個參數(網址帶了也不影響)。不固定的話兩份建置的中央區差 60,
+// 下面「中央區不一樣大 = 儀器失效」會紅。只固定量的那張表,判準與門檻不動;160 的畫面由其他不跟 main 比的檢查看(BL-1488)。
+const STORY_QUERY = `id=${encodeURIComponent(STORY)}&viewMode=story${STORY.endsWith('--roadmap-all-in-one') ? '&args=idColumnWidth:100' : ''}`
 const RUNS = Number(arg('runs', 3))
 const MODES = arg('mode', 'gesture').split(',').map((s) => s.trim()).filter(Boolean)
 const TICKS = Number(arg('ticks', 40))
@@ -248,7 +255,7 @@ const ASSERT_BLANK_MS = arg('assert-max-blank-ms', '')
  *  斷言完全看不見它。任何超過 ~200ms 的主執行緒任務都是人感覺得到的停頓(web.dev INP 指引同一量級)。 */
 const ASSERT_LONG_TASK_MS = arg('assert-max-long-task-ms', '')
 const ASSERT_FRAME_GAP_MS = arg('assert-max-frame-gap-ms', '')
-// 列殼已停用,**任何機器、任何速度都不出殼**(data-table-scroll-performance.spec.md「快速捲動的列殼」)→ 出現一幀就紅,不看機器快慢。
+// **任何機器、任何速度都不先畫灰列**(data-table-scroll-performance.spec.md「不先畫灰列」)→ 出現一幀就紅,不看機器快慢。
 // 沒有這條時,一個只看位移就出殼的版本全綠出貨,user 的 Chrome 一次普通滾輪就把整個視窗 14 列全變骨架(2026-09-11)。
 const ASSERT_SHELL_FRAMES = arg('assert-max-shell-frames', '')
 // 正對照的忙等,**120 → 15ms**(2026-09-14)。
@@ -520,7 +527,16 @@ const ANALYZE_SHOT = async ({ b64, band }) => {
 }
 
 // ── 頁內:呈現幀分析(screencast jpeg → canvas;中央捲動區每 40px 一帶,避開上下 4px 的分隔線帶)──
-const ANALYZE_FRAMES = async ({ list, band }) => {
+// 「位置條」(2026-12-29):中央區最左邊、本來就不算進任何一項的 8px 裡,放一條 3px 寬、從頂到底由黑到白、跟著內容捲的細條。截圖裡它多亮 = 真的捲到哪裡。
+// 每一份建置都一樣放;自己一層、只有 200px 高再拉長,不會有來不及畫的時候。3px 比空白判定的取樣間隔(8px)窄,不會把空白帶變成有內容。
+const SCROLL_RULER = () => {
+  const lane = document.querySelector('[data-datatable-panel="center"]'), tall = lane?.getBoundingClientRect().height ?? 0
+  if (!(tall > 200)) return false
+  const s = document.createElement('style')
+  s.textContent = `[data-datatable-panel="center"]::after{content:"";position:absolute;top:0;left:3px;width:3px;height:200px;z-index:60;transform-origin:top;transform:scaleY(${tall / 200});will-change:transform;pointer-events:none;background:linear-gradient(#000,#fff)}`
+  document.head.append(s); return true
+}
+const ANALYZE_FRAMES = async ({ list, band, ruler }) => {
   const cb = document.querySelector('[data-datatable-hscroll]'); const left = document.querySelector('[data-datatable-panel="left"]')
   // 中央量測區 = 看得見的列帶 ∩ 中央區;左面板 = 它 ∩ 列帶(2026-11-05 Q2b:捲動盒裡還有黏頂表頭與釘選面板,面板盒子是整份內容)
   const cb0 = cb.getBoundingClientRect(), lr0 = left ? left.getBoundingClientRect() : null
@@ -577,6 +593,8 @@ const ANALYZE_FRAMES = async ({ list, band }) => {
       for (let i = 0; i < d.length; i += 4) { hsh = Math.imul(hsh ^ d[i], 0x01000193); hsh = Math.imul(hsh ^ d[i + 1], 0x01000193); hsh = Math.imul(hsh ^ d[i + 2], 0x01000193) }
       return hsh >>> 0
     }
+    // 位置條的平均亮度:整個表身高,差 1px 也分得出來
+    const posAt = () => { const h = Math.round(r.height * k), d = ctx.getImageData(Math.round((r.left + 4) * k), Math.round(r.top * k), 1, h).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i]; return n / h }
     const bands = []
     for (let y = r.top; y + 40 <= r.bottom; y += 40) bands.push(contentRows(r.left, y + 4, r.width, 32))
     // 釘選區一帶是不是露白(2026-12-16,BL-011):整帶 40px、逐點取(1px 的列分隔線、3px 的圖示點每 2px 取一點會漏)。判準與中央區不同,理由是釘選區的骨架可能沒有色條
@@ -600,7 +618,7 @@ const ANALYZE_FRAMES = async ({ list, band }) => {
     }
     // null = 這一份建置沒有這一區
     const pinBlank = (pin) => { if (!pin) return null; let n = 0; for (let y = r.top; y + 40 <= r.bottom; y += 40) if (pinBandBlank(pin.left, y, pin.width, 40)) n++; return n }
-    out.push({ ts: f.ts, ...(f.drawnTs == null ? {} : { drawnTs: f.drawnTs }), bands: bands.length, blank: bands.filter((v) => v < 1).length, leftBlank: pinBlank(pinL), rightBlank: pinBlank(pinR), widths: [pinL ? Math.round(pinL.width) : 0, Math.round(r.width), pinR ? Math.round(pinR.width) : 0], centerInk: +ink(r.left, r.top, r.width, r.height).toFixed(4), leftInk: lr ? +ink(lr.left, lr.top, lr.width, lr.height).toFixed(4) : null, scrollSig: sig(r.left + 8, r.top, Math.max(1, Math.min(120, r.width - 8)), r.height) })
+    out.push({ ts: f.ts, ...(f.drawnTs == null ? {} : { drawnTs: f.drawnTs }), bands: bands.length, blank: bands.filter((v) => v < 1).length, leftBlank: pinBlank(pinL), rightBlank: pinBlank(pinR), widths: [pinL ? Math.round(pinL.width) : 0, Math.round(r.width), pinR ? Math.round(pinR.width) : 0], centerInk: +ink(r.left, r.top, r.width, r.height).toFixed(4), leftInk: lr ? +ink(lr.left, lr.top, lr.width, lr.height).toFixed(4) : null, scrollPos: ruler ? posAt() : null, scrollSig: sig(r.left + 8, r.top, Math.max(1, Math.min(120, r.width - 8)), r.height) })
   }
   return out
 }
@@ -646,9 +664,9 @@ const analyzeGesture = (shots, frames, gestureEndFallback, windowEndTs = null) =
     bodyUsable: { left: useL, right: useR, widths: W },
     shellFrames: shellFrames.length, shellMax, gestureEnd,
     centerInkMin: shots.reduce((m, s) => Math.min(m, s.centerInk), Infinity),
-    shots: shots.map((s) => ({ ts: s.ts, blank: s.blank, bands: s.bands, leftBlank: s.leftBlank ?? null, rightBlank: s.rightBlank ?? null, centerInk: s.centerInk, leftInk: s.leftInk, scrollSig: s.scrollSig, ...(s.drawnTs == null ? {} : { drawnTs: s.drawnTs }) })),
+    shots: shots.map((s) => ({ ts: s.ts, blank: s.blank, bands: s.bands, leftBlank: s.leftBlank ?? null, rightBlank: s.rightBlank ?? null, centerInk: s.centerInk, leftInk: s.leftInk, scrollPos: s.scrollPos ?? null, scrollSig: s.scrollSig, ...(s.drawnTs == null ? {} : { drawnTs: s.drawnTs }) })),
     windowEndTs,
-    // 畫面推進的幀(捲動欄像素有變):advanced 張、平均 / 最大間隔 —— 幀距判準(理由見 lib `advanceGapStats`)
+    // 畫面推進的幀(捲動位置真的換了):advanced 張、平均 / 最大間隔 —— 幀距判準(理由見 lib `advanceGapStats`)
     ...advanceGapStats(shots, windowEndTs),
     // 捲動中最長多久沒有新畫面、只剩骨架底多久(lib `stillPictureStats`)
     ...stillPictureStats(shots, windowEndTs),
@@ -675,10 +693,13 @@ const analyzeGestureSelfCheck = () => {
   const sg = (ts, scrollSig) => ({ ts, blank: 0, bands: 17, centerInk: 0.1, leftInk: 0.1, scrollSig })
   const f0 = [{ t: 0, st: 0, shells: 0 }, { t: 400, st: 400, shells: 0 }]
   const fixup = analyzeGesture([sg(0, 1), sg(0.1, 2), sg(0.15, 2), sg(0.2, 3), sg(0.25, 3), sg(0.3, 4), sg(0.35, 4)], f0, 0, 0.4)
+  // 位置沒換、骨架自己換位置(2026-12-29):像素每張都變,只有位置換的那幾張算
+  const jump = analyzeGesture([[0, 1], [0.1, 2], [0.15, 2], [0.2, 3], [0.25, 3]].map(([t, p], i) => ({ ...sg(t, i), scrollPos: p })), f0, 0, 0.3)
   const every = analyzeGesture([sg(0, 1), sg(0.1, 2), sg(0.2, 3), sg(0.3, 4)], f0, 0, 0.4)
   const frozen = analyzeGesture([sg(0, 1), sg(0.1, 1), sg(0.2, 1)], f0, 0, 1.0)
   checks.push(
     ['捲動幀 + 補畫幀交錯 → 推進 3 張、平均 100ms(全部呈現幀是 58ms)', fixup.advanced === 3 && Math.abs(fixup.advanceGapMean - 100) < 1e-6 && fixup.presentedGapMean < 60, `${fixup.advanced} 張 / ${fixup.advanceGapMean} / 全部 ${fixup.presentedGapMean.toFixed(1)}`],
+    ['位置沒換、只有骨架自己動 → 不算推進(2 張、平均 100ms)', jump.advanced === 2 && Math.abs(jump.advanceGapMean - 100) < 1e-6, `${jump.advanced} 張 / ${jump.advanceGapMean}`],
     ['每一張都推進 → 與 presentedGapMean 相同', Math.abs(every.advanceGapMean - every.presentedGapMean) < 1e-9, `${every.advanceGapMean} vs ${every.presentedGapMean}`],
     ['捲了卻一張推進幀都沒有(畫面凍住)→ 整個觀測窗 1000ms(不是 NaN)', frozen.advanced === 0 && Math.abs(frozen.advanceGapMean - 1000) < 1e-6, `${frozen.advanced} 張 / ${frozen.advanceGapMean}`],
   )
@@ -743,7 +764,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     const errors = []; page.on('pageerror', (e) => errors.push(e.message))
     if (lateScroll) await page.addInitScript(LATE_SCROLL)
     // 元件把「這一幀是分批補列」寫進這個物件(BL-905);noBatch = 關掉分批、照舊整窗重畫((d) 的對照組)
-    await page.addInitScript((off) => { window.__dtRowRenderStats = { renders: 0, fresh: 0, missIdx: {}, epochIdx: {}, noScrollBatch: off } }, noBatch)
+    await page.addInitScript((off) => { window.__dtRowRenderStats = { renders: 0, fresh: 0, noScrollBatch: off } }, noBatch)
     await page.addInitScript(INIT, { loaf: ATTRIBUTION, ag: !!build.ag })
     // 開 story 一律走共用的 openStory(lib/launch-browser.mjs,2026-09-25):Storybook 回報渲染完成、畫面健康、
     // **被量的東西**(捲動區裡的列)出現、畫面裡每張圖載完並解碼、版面連續靜止 30 個影格才開始取樣。
@@ -756,7 +777,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     // 仍失敗就以 INSTRUMENT-FAIL 點名並紅),不再印「story 崩潰或 build 壞了」指控一個沒被量到的東西。
     // 負對照的靜態頁(build.url)不是 Storybook iframe:openStory 自動略過 render phase,只驗文件健康與同樣的等待。
     try {
-      await openStory(page, build.url ? `${base}${build.url}` : `${base}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, {
+      await openStory(page, build.url ? `${base}${build.url}` : `${base}/iframe.html?${STORY_QUERY}`, {
         waitFor: '[data-datatable-hscroll] [data-row-index]',
         // 消融實驗的 CSS 在靜止判定之前注入:量到的是注入後的穩態
         beforeSettle: CSS_INJECT || css ? (p) => p.addStyleTag({ content: `${CSS_INJECT}\n${css}` }) : null,
@@ -776,6 +797,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     if (profile) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 100 }) }
     const metrics = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]))
     const band = await page.evaluate(dtVisibleBand, 0)
+    const ruler = await page.evaluate(SCROLL_RULER)
     const setup = await page.evaluate(START_SAMPLER, { sabotage, startPx: START_PX, band })
     if (setup.crashed) return { crashed: true, errors }
     if (setup.noOverflow) return { noOverflow: true }
@@ -804,8 +826,8 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => { cast.push({ data, ts: metadata.timestamp }); cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}) })
     await cdp.send('Page.startScreencast', { format: 'png', maxWidth: VW, maxHeight: VH, everyNthFrame: 1 })
     for (const end = Date.now() + 5_000; !cast.length && Date.now() < end;) await page.waitForTimeout(10) // 截圖串流送來第一格之後才出手 —— 固定等待:輪詢間隔
-    // 正對照在所有模式都要把**兩層**防空白機制關掉(理由見 gesture 分支的長註解):
-    // 只忙等主執行緒已經不會產生空白,只關一層則變成在量機器快慢。
+    // 正對照在所有模式都要把骨架底關掉、列殼也一起(理由見 gesture 分支的註解):
+    // 只忙等主執行緒已經不會產生空白。
     if (sabotage) await page.addStyleTag({ content: '[data-row-shell-band],[data-row-shell]{display:none !important}' })
     // 第三階對照組:直接把列內容藏掉,中央區必然沒有墨跡 —— 證明的是「偵測器會紅」,
     // 不是「這台機器重現得出真實空白」。兩者要分開報,不可混為一談(見下方 tier 說明)。
@@ -835,15 +857,11 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
       await page.waitForFunction((n) => window.__fsLagSteps >= n, LAG_CONTROL_STEPS, { timeout: 60_000 }).catch(() => {})
       ticks = { applied: 1, wallMs: Date.now() - t0 }
     } else if (mode === 'gesture') {
-      // 真實呈現幀:合成手勢走原生輸入管線捲中央區;正對照 = 每個 scroll 事件忙等
-      // 正對照 = 「儀器在該紅的時候會紅」。原本只忙等主執行緒,前提是「主執行緒卡住 ⇒ 一定空白」。
-      // 2026-09-12 起這個前提**不再成立**:未掛載區已經預先鋪了骨架底(`[data-row-shell-band]`),
-      // 由合成器搬運,主執行緒卡死也照樣有東西可畫 —— CI 實測忙等 120ms 之後空白 0 幀,對照組因此失效。
-      // (那不是偵測器壞了,正是這次修正要消滅的因果。)所以正對照要**連骨架底一起關掉**:
+      // 真實呈現幀:合成手勢走原生輸入管線捲中央區。
+      // 正對照 = 「儀器在該紅的時候會紅」。只忙等主執行緒不會空白:未掛載區鋪著骨架底(`[data-row-shell-band]`),
+      // 由合成器搬運,主執行緒卡死也有東西可畫(CI 實測忙等 120ms 空白 0 幀)。所以**連骨架底一起關掉**(已在上面統一處理):
       // 沒有地板 + 主執行緒卡死 = 真的什麼都沒有,偵測器不紅就是偵測器壞了。
-      // **兩層都要關**(已在上面統一處理)。只關骨架底在快機器上會紅、在 CI 上不會 —— 因為 CI 慢,
-      // 真的**列殼**(`[data-row-shell]`)會大量出動把畫面填滿(實測 7–8 幀、最多 84 列),偵測器照樣看到內容。
-      // 正對照要證明的是「偵測器在什麼都沒有的時候會紅」,所以兩層一起拿掉,只留一個卡死的主執行緒。
+      // 列殼(`[data-row-shell]`)元件已經不畫,仍一起關:有人又加回來,它會把空白填滿,正對照就紅不了。
       if (sabotage) {
         if (busyMs > 0) await page.evaluate((ms) => { document.querySelector('[data-datatable-hscroll]').addEventListener('scroll', () => { const b = performance.now(); while (performance.now() - b < ms) { /* busy */ } }, { passive: true }) }, busyMs)
       }
@@ -920,7 +938,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     const a = analyze(raw.frames)
     let g = null
     if (gesture) {
-      const shotsG = await page.evaluate(ANALYZE_FRAMES, { list: gesture.cast, band })
+      const shotsG = await page.evaluate(ANALYZE_FRAMES, { list: gesture.cast, band, ruler })
       // 非 gesture 模式沒有自量的結束點:用最後一次 wheel 事件當 fallback(`analyzeGesture` 內部仍會以
       // DOM 取樣裡最後一次 scrollTop 變動覆寫;這裡只是避免 null 傳進去)。
       const endFallback = gesture.gestureEnd ?? (raw.wheelTs.length ? raw.wheelTs[raw.wheelTs.length - 1].t : 0)
@@ -967,7 +985,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
       perf: Object.fromEntries(['ScriptDuration', 'LayoutCount', 'RecalcStyleCount', 'LayoutDuration', 'TaskDuration'].map((k) => [k, +((m1[k] ?? 0) - (m0[k] ?? 0)).toFixed(3)])),
       profile: prof,
     }
-  } finally { await browser.close() }
+  } finally { await closeBrowserBetweenRounds(browser) }
 }
 
 const line = (r, i) => {
@@ -1028,7 +1046,7 @@ if (INJECT_RUNS) {
 // 同族三條(中央區最長連續空白 / 主執行緒長工合計 / 幀距平均)× 三種 CI 跑法全部經這裡,判準在 lib `refRatioDecision`:
 // ≤ 1.25× 過;中間灰區看單側 Mann–Whitney;> 1.5× 時,長工合計與幀距要秩檢定分得開、或對數 Welch t p ≤ 0.05、或兩邊都只有 1 趟才紅,
 // 否則走灰區同一條路(能加量就加、不能就不指控),空白則照舊直接紅(`capNeedsNoiseSupport`)。M10:同族一起換,不留「另一條不變」。
-// 幀距那條量「畫面推進的幀」(捲動欄像素有變),不再量合成器送出的全部呈現幀(理由見 lib `advanceGapStats`)。
+// 幀距那條量「畫面推進的幀」(捲動位置真的換了),不再量合成器送出的全部呈現幀(理由見 lib `advanceGapStats`)。
 const ASSERTING = ASSERT_BLANK_FRAMES !== '' || ASSERT_BLANK_MS !== '' || ASSERT_LONG_TASK_MS !== '' || ASSERT_FRAME_GAP_MS !== '' || ASSERT_SHELL_FRAMES !== ''
 const isUsable = (r) => classifyRun({ g: r.g, frames: r.frames, scrolled: r.scrolled, gesturePx: GESTURE_PX }).usable
 let runtimeDiffMemo = null
@@ -1080,7 +1098,15 @@ const valsOf = (rs, pick) => rs.map((r) => { try { return pick(r) } catch { retu
  * `na` = 這個模式沒有這項量測;其餘 verdict 見 lib `refRatioDecision`。
  * **分母要取「同一個模式」的參考值**(2026-09-12 修):原本寫死 `${REF_LABEL}/gesture`,`--mode=wheel` 找不到分母就整項退回絕對門檻。
  */
+const confirming = new Map() // `跑法|建置` → 複量前的紅(lib settleConfirm:沒量滿就用它)
 const ratioDecision = (check, label, mode, usable, canAddMore) => {
+  const now = ratioDecisionNow(check, label, mode, usable, canAddMore)
+  const first = check.key === 'longSum' ? confirming.get(`${mode}|${label}`) : null
+  return first ? settleConfirm(first, now) : now
+}
+// 這一種跑法裡,要互比的幾份建置(受測、參考、A/A)推進幀距是不是用同一種量法算的(lib mixedAdvanceBasis);不是 → 幀距那一項不比,判定段以儀器失效紅
+const advanceMix = (label, mode, usable) => mixedAdvanceBasis(Object.fromEntries([label, REF_LABEL, AA_LABEL].filter(Boolean).map((b) => [b, usable.filter((r) => r.build === b && r.mode === mode).map((r) => r.g?.advanceBasis)])))
+const ratioDecisionNow = (check, label, mode, usable, canAddMore) => {
   // 規則 G-P(2026-11-16,lib `pinnedComparable`;【AI 推導 2026-11-16】):pinned 模式只比**同一種捲動機制**。
   // 每一趟的實際機制 = 釘選面板在共用捲動盒裡(原生捲動,2026-11-05 Q2b 起)或指標被 G-P 移到中央欄(原生)→ 原生;否則元件轉發。
   // 參考轉發、受測原生時,G-P 已經把參考的指標移到中央欄 → 兩邊都是原生,三項都比;參考原生、受測轉發(例:退回 Q2b 的 PR)→
@@ -1114,12 +1140,13 @@ const ratioDecision = (check, label, mode, usable, canAddMore) => {
       aa: p ? counts(p.runs) : null, aaBlockedWhy: p?.blockedWhy ?? null,
     })
   }
+  if (check.key === 'frameGap' && advanceMix(label, mode, usable)) return { verdict: 'na' }
   const refVals = valsOf(usable.filter((r) => r.build === REF_LABEL && r.mode === mode), check.pick).filter(Number.isFinite)
   const refMedian = refVals.length ? median(refVals) : NaN
   const mineVals = valsOf(usable.filter((r) => r.build === label && r.mode === mode), check.pick)
   if (!(refMedian > 0)) return { verdict: 'no-ref', refMedian, refVals, mineVals }
   if (!mineVals.length || !mineVals.every(Number.isFinite)) return { verdict: 'na' }
-  // 這一項用哪兩條線(lib `ratioLimitsFor`;BL-709 ①):預設 1.25 / 1.5;只有「參考是三容器舊結構、受測是單一捲動盒」的滑鼠滾輪快捲
+  // 這一項用哪兩條線(lib `ratioLimitsFor`;BL-709 ①):預設 1.25 / 1.5;滑鼠滾輪快捲的推進幀距 1.5 / 1.5(跟手的代價,user 2026-12-29);只有「參考是三容器舊結構、受測是單一捲動盒」的滑鼠滾輪快捲
   // 長工合計與推進幀距改以 user 選單一捲動盒時看過的最大讀數為上限。結構 = 每一趟開 story 時量到的 `setup.pinnedInScroller`
   // (不看 G-P 移過的指標:這裡問的是建置的結構,不是這一趟滾輪落在哪一種捲動機制上);讀不到 / 各趟不一致 → 照 1.25 / 1.5。
   const structureOf = (b) => [...new Set(usable.filter((r) => r.build === b && r.mode === mode).map((r) => (typeof r.setup?.pinnedInScroller === 'boolean' ? r.setup.pinnedInScroller : null)))]
@@ -1274,9 +1301,9 @@ const probePinnedMechanism = async ({ build, base, server }) => {
   const browser = await launchBrowser()
   try {
     const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: DPR })
-    await openStory(page, `${base}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: 5, notFound: server?.notFound })
+    await openStory(page, `${base}/iframe.html?${STORY_QUERY}`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: 5, notFound: server?.notFound })
     return await page.evaluate(() => { const cb = document.querySelector('[data-datatable-hscroll]'); const left = document.querySelector('[data-datatable-panel="left"]'); return cb && left ? cb.contains(left) : null })
-  } catch (e) { console.log(`   ⚠ G-P 開跑前判定:${build.label} 的 story 開不起來(${String(e.message).split('\n')[0]})—— 機制記為讀不到,判定段逐趟依實際機制判`); return null } finally { await browser.close() }
+  } catch (e) { console.log(`   ⚠ G-P 開跑前判定:${build.label} 的 story 開不起來(${String(e.message).split('\n')[0]})—— 機制記為讀不到,判定段逐趟依實際機制判`); return null } finally { await closeBrowserBetweenRounds(browser) }
 }
 if (MODES.includes('pinned') && REF_LABEL && !SELFTEST && !INJECT_RUNS) {
   const native = new Map()
@@ -1298,8 +1325,8 @@ const measureOne = async (args) => {
   const t0 = Date.now()
   try { await measureTrip(args) } finally { tripMs.set(args.mode, [...(tripMs.get(args.mode) ?? []), { label: args.build.label, ms: Date.now() - t0 }]) }
 }
-// **灰區加量的整個 job 帳本**(2026-10-14 覆核):CI 上 gesture / mouse / pinned 是同一個 job 裡的三次呼叫,
-// 加量預算(lib `EXTRA_ROUNDS_JOB_BUDGET_MS`)要三次共用,不是每次各算一份 —— 否則三種跑法同時落灰區就是三倍。
+// **灰區加量的整個 job 帳本**(2026-10-14 覆核):CI 上 gesture / mouse 在同一台機器上先後呼叫,
+// 加量預算(lib `EXTRA_ROUNDS_JOB_BUDGET_MS`)兩次共用一本,不是每次各算一份;pinned 在同一個 job 的另一格、另一台機器,自己一本。
 // `$RUNNER_TEMP` 是 GitHub Actions 的暫存目錄,文件原文「This directory is emptied at the beginning and end of each job」
 // (https://docs.github.com/en/actions/reference/workflows-and-actions/variables),帳本放在這裡,每次呼叫讀了再記;
 // 另以 GITHUB_RUN_ID / GITHUB_RUN_ATTEMPT / GITHUB_JOB 當帳本的 key,不是這個 job 寫的一律當沒有。
@@ -1316,8 +1343,8 @@ const readLedger = () => {
   try { if (existsSync(EXTRA_LEDGER)) text = readFileSync(EXTRA_LEDGER, 'utf8') } catch { text = '' } // 讀不到 = 解不開 → NaN
   return readExtraLedger(text, LEDGER_KEY)
 }
-const chargeLedger = (mode, ms) => {
-  const next = chargeExtraLedger(readLedger(), mode, ms)
+const chargeLedger = (mode, ms, kind) => {
+  const next = chargeExtraLedger(readLedger(), mode, ms, kind)
   if (!EXTRA_LEDGER) { ledgerMem = next; return }
   try { writeFileSync(EXTRA_LEDGER, JSON.stringify(next)) } catch (e) {
     ledgerWriteFailed = true
@@ -1351,12 +1378,13 @@ try {
       // 注入模式(--inject-runs)沒有瀏覽器可加量:照原樣交給終判。
       // 加量只由 R1d 自己的 `needs-more` 觸發(`combineWithAA` 不回 needs-more),加量輪只量 branch 與 ref(lib `extraRoundPlan`;
       // A/A 那份只用首輪)—— 有沒有 A/A,加量輪數與一輪的預估都一樣(覆核 MF4)。
-      if (!SELFTEST && !INJECT_RUNS && ASSERTING && REF_LABEL) {
+      // 固定趟數的跑法(lib FIXED_TRIPS)整段跳過:不看結果加跑
+      if (!SELFTEST && !INJECT_RUNS && ASSERTING && REF_LABEL && mayAddTrips(mode)) {
         for (let extra = 1; ; extra++) {
           const decisions = ratioDecisions(mode, true)
           const pending = decisions.filter((x) => x.decision.verdict === 'needs-more')
           const anyFail = failed > failedBeforeMode || decisions.some((x) => x.decision.verdict.startsWith('fail'))
-          const spentMs = ledgerWriteFailed ? NaN : readLedger().spentMs
+          const spentMs = ledgerWriteFailed ? NaN : graySpentMs(readLedger())
           const plan = extraRoundPlan({ labels: served.map((s) => s.build.label), isAA, trips: tripMs.get(mode) })
           const estRoundMs = plan.estRoundMs
           const next = nextExtraRound({ extra, pendingCount: pending.length, anyFail, spentMs, estRoundMs })
@@ -1379,6 +1407,24 @@ try {
           const r0 = Date.now()
           for (const s of roundOrderOf(served.filter((x) => plan.run.includes(x.build.label)), i)) await measureOne({ ...s, mode, i })
           chargeLedger(mode, Date.now() - r0)
+        }
+        // 長工合計判紅 → 兩邊交錯量到各 9 趟再判一次;量不滿維持原本的紅(理由與數字見 lib CONFIRM_TRIPS)
+        const doubtful = confirmPending({ mode, decisions: ratioDecisions(mode, false), measuredFail: failed > failedBeforeMode })
+        for (const x of doubtful) confirming.set(`${mode}|${x.label}`, x.decision)
+        if (doubtful.length) {
+          console.log(`   ⟳ ${mode}:長工合計先判紅(${doubtful.map((x) => `${x.label} ${x.decision.ratio.toFixed(2)}×,${x.decision.n.mine} 對 ${x.decision.n.ref} 趟,p = ${x.decision.p.toFixed(3)}`).join('、')})—— 兩邊交錯量到各 ${CONFIRM_TRIPS} 趟再定案`)
+          const have = Math.min(...doubtful.map((x) => Math.min(x.decision.n.mine, x.decision.n.ref)))
+          for (let k = have + 1; k <= CONFIRM_TRIPS; k++) {
+            const plan = extraRoundPlan({ labels: served.map((s) => s.build.label), isAA, trips: tripMs.get(mode) })
+            const spentMs = ledgerWriteFailed ? NaN : readLedger().spentMs
+            if (!confirmRoundFits({ spentMs, estRoundMs: plan.estRoundMs })) {
+              console.log(`   ↷ ${mode}:量到第 ${k - 1} 趟停下(一輪約 ${(plan.estRoundMs / 1000).toFixed(0)} 秒、已用 ${(spentMs / 1000).toFixed(0)} / ${CONFIRM_JOB_BUDGET_MS / 1000} 秒)—— 沒量滿,維持原本的紅`)
+              break
+            }
+            const r0 = Date.now()
+            for (const s of roundOrderOf(served.filter((x) => plan.run.includes(x.build.label)), k)) await measureOne({ ...s, mode, i: k })
+            chargeLedger(mode, Date.now() - r0, 'confirm')
+          }
         }
       }
       // 追蹤趟(--trace;理由見檔頭 TRACE_DIR):pinned + --ref 計分(三份建置含 A/A × --runs 輪、同一套輪轉),其餘模式參考與受測各 1 趟不計分。
@@ -1666,6 +1712,14 @@ if (ASSERTING) {
     const miss = rs.filter((r) => r.g?.stillBasis === 'cast').length
     if (miss) { console.log(`✗ ${k}:捲動中最長多久沒有新畫面 —— **儀器失效**:${rs.length} 趟裡 ${miss} 趟拿不到合成器畫出的時刻,重量也沒有;沒量到,不是這個 build 變慢。(${INSTRUMENT_FAIL_MARKER})`); failed++ }
   }
+  // 位置條放不上去、或有一張讀不到 → 那一趟的推進換回看捲動欄像素(lib advanceGapStats)。換回幾趟一律印;要互比的幾份不是同一種量法 = 儀器失效紅
+  for (const [k, rs] of groups) {
+    const [label, mode] = k.split('/')
+    const old = rs.filter((r) => r.g?.advanceBasis === 'pixels').length
+    if (old) console.log(`·  ${k}:${rs.length} 趟裡 ${old} 趟的位置條放不上去或讀不到,推進的幀距換回舊量法(看捲動欄像素有沒有變;位置沒動、骨架自己換位置也會算進去)`)
+    const mix = ASSERT_FRAME_GAP_MS !== '' && REF_LABEL && isTested(label) && runtimeDiffers() ? advanceMix(label, mode, usableResults) : null
+    if (mix) { console.log(`✗ ${k}:畫面推進的幀距 —— **儀器失效**:換回舊量法的趟數不一致(${mix}),兩種量法的數字不能比;沒有比,不是這個 build 變慢。(${INSTRUMENT_FAIL_MARKER})`); failed++ }
+  }
   // (d) 主執行緒送出的每一幀,可視範圍都有列(lib uncoveredMainFrames):與機器快慢無關,逐趟判、0 幀才過。參考建置只是基準,不判。
   for (const [k, rs] of groups) {
     const [label, mode] = k.split('/')
@@ -1760,7 +1814,7 @@ if (ASSERTING) {
         if (!absoluteFallback(refText, false)) console.log(`   (參考「${REF_LABEL}/${mode}」的${name}是 ${refText},無法當分母;這一項沒有給絕對門檻 → **這一跑沒有判這一項**(照實印,不是通過))`)
         continue
       }
-      if (d.verdict === 'na') { console.log(`↷ ${k}:${name}——${check.key === 'stillMax' && rs.some((r) => r.g?.stillBasis === 'cast') ? '有一趟沒量到(上面的儀器失效),不比' : '這個模式沒有這項量測,不適用'}`); continue }
+      if (d.verdict === 'na') { console.log(`↷ ${k}:${name}——${check.key === 'stillMax' && rs.some((r) => r.g?.stillBasis === 'cast') ? '有一趟沒量到(上面的儀器失效),不比' : check.key === 'frameGap' && advanceMix(label, mode, usableResults) ? '兩邊的量法不同(上面的儀器失效),不比' : '這個模式沒有這項量測,不適用'}`); continue }
       const mt = (x) => (x === true ? '原生捲動' : x === false ? '元件轉發(主執行緒寫 scrollTop)' : '讀不到 / 各趟不一致')
       if (d.verdict === 'mechanism-differs') { console.log(`↷ ${k}:${name}——參考「${REF_LABEL}」的釘選欄滾輪是${mt(d.ref)}、受測是${mt(d.mine)},機制不同不比(規則 G-P:參考原生、受測轉發這一側沒有同機制路徑可對;不當通過也不當失敗)`); continue }
       if (d.verdict === 'mechanism-unmeasured') {
@@ -1795,8 +1849,8 @@ if (ASSERTING) {
       const head = `${k}:${name}中位數 ${d.mineMedian.toFixed(0)}ms`
       const ref = `參考「${REF_LABEL}/${mode}」的 ${d.refMedian.toFixed(0)}ms`
       // 印的是這一項實際用的兩條線(lib ratioLimitsFor;空白 / 持續空白不經那一支,照 1.25 / 1.5)
-      const lim = d.limits ?? { limit: BLANK_RATIO_LIMIT, cap: RATIO_HARD_CAP, structureChange: false }
-      const structureNote = lim.structureChange ? `;參考「${REF_LABEL}」是三容器舊結構、${label} 是單一捲動盒 —— 這一項的上限是 user 選單一捲動盒時看過的最大讀數 ${lim.cap}×(BL-709;兩邊同結構時照 ${BLANK_RATIO_LIMIT} / ${RATIO_HARD_CAP})` : ''
+      const lim = d.limits ?? { limit: BLANK_RATIO_LIMIT, cap: RATIO_HARD_CAP, structureChange: false, followCost: false }
+      const structureNote = lim.structureChange ? `;參考「${REF_LABEL}」是三容器舊結構、${label} 是單一捲動盒 —— 這一項的上限是 user 選單一捲動盒時看過的最大讀數 ${lim.cap}×(BL-709;兩邊同結構時照 ${BLANK_RATIO_LIMIT} / ${RATIO_HARD_CAP})` : lim.followCost ? `;這一項的上限是 user 選「把手跟手、先鋪骨架」時同意的 ${lim.cap}×(其他跑法與指標照 ${BLANK_RATIO_LIMIT} / ${RATIO_HARD_CAP})` : ''
       const within = `${ref} × ${lim.limit}(= ${(d.refMedian * lim.limit).toFixed(0)}ms)`
       const runs = `${d.n.mine} 對 ${d.n.ref} 趟:${label} ${fmtVals(d.mineVals)};${REF_LABEL} ${fmtVals(d.refVals)}`
       const pText = Number.isFinite(d.p) ? `單側 Mann–Whitney p = ${d.p.toFixed(3)}` : ''
@@ -1807,6 +1861,9 @@ if (ASSERTING) {
       const vsAAText = d.vsAA ? `對 ${AA_LABEL} 判 ${d.vsAA.verdict}(${Number.isFinite(d.vsAA.ratio) ? `${d.vsAA.ratio.toFixed(2)}×` : '-'}${Number.isFinite(d.vsAA.p) ? `、p = ${d.vsAA.p.toFixed(3)}` : ''})` : ''
       const beyond = d.beyondAA ? `;A/A 不乾淨(${d.aa.ratio.toFixed(2)}×),但分支對兩份參考都判紅(對 ${REF_LABEL} 判 ${d.r1dVerdict}、${vsAAText})→ 分支比同一份參考程式碼的兩次量測都確實慢,照紅` : ''
       if (d.verdict === 'aa-noisy') { console.log(`✓ ${head}:對 ${REF_LABEL} 判 ${d.r1dVerdict}(比值 ${d.ratio.toFixed(2)}×${Number.isFinite(d.p) ? `、${pText}` : ''}),但這一跑 A/A 不乾淨(${AA_LABEL} ÷ ${REF_LABEL} = ${d.aa.ratio.toFixed(2)}×,${d.aa.why}),而且分支${vsAAText} —— 同一份參考程式碼的兩次量測裡有一次分支沒有確實比它慢,分不出是分支還是這一跑量不準,**不指控**(${runs};A/A 各趟 ${REF_LABEL} ${fmtVals(d.aa.refVals)} / ${AA_LABEL} ${fmtVals(d.aa.aaVals)})`); continue }
+      // 長工合計紅的時候,把沒有門檻的總時間也印出來(只供判讀,不拿來判):總時間沒差、只有長工差,多半是同樣的工作落在 50ms 的哪一邊
+      const perfMs = (b, key) => `${median(results.filter((r) => r.build === b && r.mode === mode && isUsable(r)).map((r) => (r.perf?.[key] ?? NaN) * 1000)).toFixed(0)}ms`
+      const totals = check.key === 'longSum' && REF_LABEL ? `;沒有門檻的總時間中位(只供判讀)script ${label} ${perfMs(label, 'ScriptDuration')}、${REF_LABEL} ${perfMs(REF_LABEL, 'ScriptDuration')},版面 ${label} ${perfMs(label, 'LayoutDuration')}、${REF_LABEL} ${perfMs(REF_LABEL, 'LayoutDuration')}` : ''
       if (d.verdict === 'pass') console.log(`✓ ${head} ≤ ${within}${aaText}${structureNote}`)
       else if (d.verdict === 'fail-cap') {
         // 紅的理由只看 lib 給的 `capBasis`(2026-10-14 R1d):長工合計 / 幀距要秩檢定分得開、或差距大於兩邊各自的跑間差異、或沒有雜訊可估;
@@ -1817,9 +1874,9 @@ if (ASSERTING) {
           'noise-unknown': '兩邊都只有 1 趟、沒有跑間差異可估,照倍數判',
           'no-noise-allowance': '這一項是使用者看得到的空白,超過上限不看分布(放寬只給長工合計與幀距,證據見 RATIO_CHECKS)',
         }[d.capBasis] ?? `判定依據不明(${d.capBasis})`
-        console.log(`✗ ${head} > ${capped}—— 超過硬上限,而且${why}(${runs};${pText}${aaText}${beyond}${floorBeyond}${structureNote})`); failed++
+        console.log(`✗ ${head} > ${capped}—— 超過硬上限,而且${why}(${runs};${pText}${aaText}${beyond}${floorBeyond}${structureNote}${totals})`); failed++
       }
-      else if (d.verdict === 'fail-separated') { console.log(`✗ ${head} > ${within},比值 ${d.ratio.toFixed(2)}× 落在灰區而且分得開 —— 分支確實比較慢(${pText} ≤ ${RATIO_ALPHA};${runs}${aaText}${beyond}${floorBeyond})`); failed++ }
+      else if (d.verdict === 'fail-separated') { console.log(`✗ ${head} > ${within},比值 ${d.ratio.toFixed(2)}× 落在灰區而且分得開 —— 分支確實比較慢(${pText} ≤ ${RATIO_ALPHA};${runs}${aaText}${beyond}${floorBeyond}${totals})`); failed++ }
       else if (d.overCapButNoisy) console.log(`✓ ${head} > ${capped},但兩邊分布重疊,而且這個倍數在這個 job 裡同一份程式碼自己的跑間差異內(${pText};${tText} > ${RATIO_ALPHA};${runs}${aaText})—— ${d.n.mine} 對 ${d.n.ref} 趟分不出來,不指控;多出來的時間落在哪,看上方「長工歸因」${structureNote}`)
       else console.log(`✓ ${head} > ${within},比值 ${d.ratio.toFixed(2)}× 落在灰區但分不開(${pText} > ${RATIO_ALPHA};${runs}${aaText})—— 差距在這台機器的跑間雜訊內,不指控`)
     }

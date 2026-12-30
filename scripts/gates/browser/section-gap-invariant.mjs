@@ -7,9 +7,9 @@
  *         · 畫 Separator(區塊感不夠):上一塊底 → 線頂 = loose、線底 → 下一塊頂 = loose(間距不變,只是線看得見)。
  *         盤點出的兩類各量一處:FileViewer 資訊面板「說明」輸入框 → 「檔案資訊」標題(不畫線)、
  *         Separator「在 DescriptionList 區塊之間」的「基本資料」→ 線 → 「團隊資訊」(畫線);md 與 lg 兩種密度。
- *         · 表單欄位 → 跟在後面的表單按鈕列(不在浮層 footer 裡)也是這一級(user 2026-11-10 PR #172 留言):全 DS 盤點出的 8 處
- *           (Field 表單驗證 2、Rating 包在 Field 內、Select 隨 form 送出、Field 不放 form 動作、Checkbox 同意條款與 ❌ Switch 同意、Steps 精靈)
- *           各量「最後一個欄位底 → 按鈕列頂」= loose × 2。歷史紅燈:2e1f2e27 建置 8 處都是 md 16 / lg 24(只有一份 loose)。
+ *         · 表單欄位 → 跟在後面的表單按鈕列(不在浮層 footer 裡)也是這一級(user 2026-11-10 PR #172 留言):全 DS 盤點出的 7 處
+ *           (Field 表單驗證 2、Select 隨 form 送出、Field 不放 form 動作、Checkbox 同意條款與 ❌ Switch 同意、Steps 精靈)
+ *           各量「最後一個欄位底 → 按鈕列頂」= loose × 2。歷史紅燈:2e1f2e27 建置當時 8 處都是 md 16 / lg 24(只有一份 loose)。
  *         · 標題塊(2026-11-27,layoutSpace.spec.md 規則 3「標題塊」;H26 user 定案):產品畫面「標題 + 它標示的有框內容」——
  *           字列 → 下一列 = 8(固定,兩種密度都是 8;量標題字本身的框底 → 下一列頂,右邊的無框小圖示鈕撐高那一列也會紅)、
  *           有框控件列(搜尋列、放有框按鈕的標題列)→ 下一列 = tight、塊與塊 = loose。量測對象 = LayoutSpace 的 test-only 範例
@@ -36,7 +36,7 @@ import { fileURLToPath } from 'node:url'
 import { isDirectRun, missingBuildViaSymlinkControl } from '../../lib/direct-run.mjs'
 import { printSelftestLine } from '../../lib/gate-selftest-meta.mjs'
 import {
-  INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
+  closeBrowserBetweenRounds, describeUnsettled, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { DOC_HEADING_GAP_TOL_PX } from '../../lib/doc-heading-zones.mjs'
@@ -57,7 +57,6 @@ export const CASES = [
   // 表單欄位 → 跟在後面的表單按鈕列(不在浮層 footer 裡的全部;user 2026-11-10 PR #172 留言;盤點見 comments-fix/report.md)
   { id: 'form-field-update', kind: 'form', story: 'design-system-components-field-展示--form-validation', button: '儲存', label: 'Field 表單驗證(更新)欄位 → 儲存變更' },
   { id: 'form-field-create', kind: 'form', story: 'design-system-components-field-展示--form-validation', button: '建立專案', label: 'Field 表單驗證(建立)欄位 → 建立專案' },
-  { id: 'form-rating-in-field', kind: 'form', story: 'design-system-components-rating-展示--in-field', button: '送出評分', label: 'Rating 包在 Field 內 → 送出評分' },
   { id: 'form-select-submit', kind: 'form', story: 'design-system-components-select-設計原則--immediate-vs-submit-rule', button: '儲存', label: 'Select 隨 form 送出 → 儲存 / 取消' },
   { id: 'form-field-not-for-form-actions', kind: 'form', story: 'design-system-components-field-設計原則--not-for-form-actions-rule', button: '儲存', label: 'Field 不放 form 動作 → 儲存 / 取消' },
   { id: 'form-checkbox-consent', kind: 'form', story: 'design-system-components-checkbox-設計原則--usage-guidance', button: '儲存', label: 'Checkbox 同意條款 → 儲存 / 取消' },
@@ -234,7 +233,7 @@ async function measureCase(page, origin, c, density) {
     await page.waitForFunction(() => [...document.querySelectorAll('aside span')].some((s) => s.textContent === '檔案資訊' && s.getBoundingClientRect().height > 0))
       .catch((error) => { throw instrumentFrom(page, label, '點開資訊面板後等不到「檔案資訊」標題', error) })
     const settle = await settleAfterInteraction(page, { frames: SECTION_GAP_SETTLE_FRAMES })
-    if (!settle.ok) throw instrumentFrom(page, label, '點開資訊面板後版面等不到靜止', `等了 ${settle.framesWaited} 格`)
+    if (!settle.ok) throw instrumentFrom(page, label, '點開資訊面板後版面等不到靜止', describeUnsettled(settle))
     return page.evaluate(() => {
       const heading = [...document.querySelectorAll('aside span')].find((s) => s.textContent === '檔案資訊')
       const group = heading.parentElement
@@ -290,7 +289,7 @@ async function withBrowser(fn) {
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
     return await fn(page, server.origin)
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
 }
 
 /** 主跑:每一列 × 兩種密度。 */
@@ -324,7 +323,7 @@ async function titleBlockControls() {
         else el.style.setProperty('row-gap', v)
       }, [blockId, value])
       const s = await settleAfterInteraction(page, { frames: SECTION_GAP_SETTLE_FRAMES })
-      if (!s.ok) throw instrumentFrom(page, `${c.story} @${density}(標題塊對照)`, '改 row-gap 之後版面等不到靜止', `等了 ${s.framesWaited} 格`)
+      if (!s.ok) throw instrumentFrom(page, `${c.story} @${density}(標題塊對照)`, '改 row-gap 之後版面等不到靜止', describeUnsettled(s))
       return { id: c.id, kind: c.kind, density, ...(await page.evaluate(readTitleBlock, { pairs: c.pairs, blocks: c.blocks })), segments: titleBlockSegments(c) }
     }
     const broken = await setGap('12px')

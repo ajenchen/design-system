@@ -46,7 +46,7 @@ benchmark:
   lineInsetStart?: string   // line 起點 inset(eg. var(--table-cell-py))
   lineInsetEnd?: string
   onValueChange={(next) => …}   // 拖拉中每次移動 + 鍵盤每步(live)
-  onValueCommit={(final) => …}  // 放開(pointerup / pointercancel)一次,按下到放開有位移才發;鍵盤每步亦算 commit
+  onValueCommit={(final) => …}  // 放開(pointerup / pointercancel)一次,按下到放開有位移才發(按 Esc 取消的不發);鍵盤每步亦算 commit
   onDraggingChange?={(dragging) => …}  // 拖拉開始 / 結束(結束一定發)
   isolatePointerDown?: boolean  // default false;true = 按下的那一下不冒泡給祖先(只給祖先另有 pointerdown 手勢的 consumer)
 />
@@ -83,6 +83,7 @@ benchmark:
 
 - `role="separator"` + `aria-orientation`(horizontal 拖拉 → `vertical` 分隔線)+ `aria-valuenow / aria-valuemin / aria-valuetext="Npx"`(+ 有上限才 `aria-valuemax`;無上限時 valuetext 避免被讀成百分比)+ `aria-label` 必填;`tabIndex=0`;焦點框 = `focus-visible:focus-ring-inset`(內描邊,往內 2px;`resize-handle.tsx#ResizeHandle`;往內還是往外的判準 = `ds-canonical/references/focus-canonical.md`「問題二」)。
 - 鍵盤:←/→(horizontal)或 ↑/↓(vertical)每步 `step`、Home = min、End = max(有上限才);命中的鍵 preventDefault + stopPropagation(不冒泡到排序 / 欄位拖曳)。
+- 拖到一半按 `Esc` = 取消:回到開始拖的尺寸、不發 `onValueCommit`,外層浮層不關;放開前再移也不動(`ds-canonical/references/drag-canonical.md`「共同 invariant」第 8 點;【AI 推導】)。
 - `disabled` = 只畫線:無 role / tabIndex / cursor,`aria-hidden`。
 - 對照 [APG Window Splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/):Left/Right Arrow 移動垂直 splitter、Home/End 到極限。
 

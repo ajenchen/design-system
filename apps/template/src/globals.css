@@ -1,3 +1,6 @@
 @import 'tailwindcss';
 @import '@qijenchen/design-system/styles/tokens';
 @source '../../../node_modules/@qijenchen/design-system/src/**/*.{js,ts,jsx,tsx}';
+/* 設計系統的範例與範例用的零件不進產品,不掃:樣式檔少約 6%。寫法跟設計系統自己的入口同一種 */
+@source not '../../../node_modules/@qijenchen/design-system/src/**/*.stories.tsx';
+@source not '../../../node_modules/@qijenchen/design-system/src/stories-helpers/**/*.{ts,tsx}';

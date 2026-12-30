@@ -6,7 +6,7 @@
  * 那個祖先的 padding box(MDN Containing block:「If the position property is absolute or fixed, the containing block may also be
  * formed by the edge of the padding box of the nearest ancestor element that has any of the following: A filter, backdrop-filter,
  * transform, perspective, rotate, scale, or translate value other than none.」,https://developer.mozilla.org/en-US/docs/Web/CSS/Containing_block),
- * 視窗座標就多偏出那個祖先的原點。DS 自己的 Dialog 置中就靠 `-translate-x/y-1/2`(Tailwind v4 編譯成獨立的 `translate` 屬性),
+ * 視窗座標就多偏出那個祖先的原點。DS 自己的 Dialog 在進場動畫期間就帶 `transform`,
  * AppShell 也明文支援放在帶 transform 的畫布裡(`patterns/app-shell/app-shell.spec.md` portalContainer)。
  *
  * **直接量,不列舉屬性**(M37):會產生定位基準的屬性清單有瀏覽器差異(MDN 同頁「There are browser inconsistencies with perspective

@@ -58,7 +58,7 @@ consumer 可選 controlled 或 uncontrolled,同 React `<input>`。**互斥規則
 
 ### Uncontrolled 模式(Select 自管 state)
 
-不傳 `value`(可傳 `defaultValue` 設初始值,如 `<Select defaultValue="tw" onChange={...}>`),變更時 fire `onChange` 通知 consumer。**何時用**:純展示 / 一次性表單 submit / consumer 不需要 read 當前值。
+不傳 `value`(可傳 `defaultValue` 設初始值,如 `<Select defaultValue="tw" onChange={...}>`),變更時 fire `onChange` 通知 consumer(重選目前這一項不算變更,清單照收,見 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」)。**何時用**:純展示 / 一次性表單 submit / consumer 不需要 read 當前值。
 
 ### 為什麼支援 dual-mode(非 controlled-only)
 
@@ -223,6 +223,8 @@ Select 的值什麼時候套用,由 `onChange` 做什麼決定,不是 Select 本
 - 用 Tag 呈現選中值,由觸發欄位開啟 SelectMenu
 - edit 模式：Tag + ChevronDown + 可選 clear(可搜尋時打開換成搜尋圖示、關上換回,2026-12-09;規則住 `../Field/field-controls.spec.md`「下拉箭頭（Select / Combobox）與類型身份 indicator」段)
 - readonly：Tag 顯示，**ChevronDown 不顯示**（純值、不可開選單）；disabled：Tag 顯示 + **ChevronDown 保留**（類型身份 indicator，fg-disabled），不可開選單
+- **放不下時**(編輯、唯讀、停用):全文由整個欄位出,跟值是文字時一樣(`../../patterns/element-anatomy/truncated-text.spec.md`「消費者變異點」);標籤自己不出、不多一個 Tab 停點。點標籤照樣開清單(游標跟外框一樣是手指),清單開著時不出【AI 推導 2026-12-28】。
+- **檢視放不下時**:沒有外框,標籤用滿自己那一格就截字(「…」,滑過或用鍵盤停上去看得到全文),不超出,跟 Combobox 檢視只有一個標籤時一樣。寬由內容決定的外層(靠左的直排、`w-fit`、`max-content` 的欄)裡照樣是整個字的寬、最寬 160px;那種欄自己寫了不縮,標籤也不縮。最窄 10px(標籤自己的左右內距加框);要看得到一個中文字加「…」,那一格至少留 46px(`md`)。跟標題同排時,標題照 `../Field/field-controls.spec.md`「寬度軸」寫 `flex-1 min-w-40`;只寫 `min-w-0 truncate`、那一排又放不下時,字超過 160px 的標籤會少分到寬、讓給標題,字越長少越多(17 個字約少 37px,32 個字約 63px)【AI 推導 2026-12-27,BL-1356】。
 - **選項顏色 `tagVariant`** = Tag 的 `color`,只收 `CategoricalColor` —— `'neutral'` 或 12 個類別色相(唯一住所 `../../tokens/categorical-color.ts`)。欄位上(編輯 / 唯讀 / 檢視)與選單列都從同一個取值處拿顏色(`select.tsx` `optionTagColor`);沒給或認不得的值(JS、`as` 繞過型別):欄位上是 neutral Tag、選單列是純文字。**停用的欄位例外**:標籤換成停用的底與字色,不留選項的顏色,跟 Combobox 同一份(`FIELD_DISABLED_TAG_CLASS`;理由 `../../tokens/color/color.spec.md`「兩種 disabled 策略」)。
 - `tagVariant` 只有 Select 有,**不上擴到 SelectMenu primitive**(Combobox / PeoplePicker 的 Tag 不畫類別色)【AI 推導 2026-11-25】。
 - 對照表看 Tag 設計規格「色彩對照表」;選項顏色有沒有轉到標籤,由量測用的 `select.anatomy.stories.tsx` `TagColorContract` 的 play 量(每列 Tag 的底色 / 字色 = 該色 token);型別放寬回 string,同檔的 `@ts-expect-error` 就編不過(`npm run typecheck:stories`)。
@@ -251,7 +253,7 @@ Select 的值什麼時候套用,由 `onChange` 做什麼決定,不是 Select 本
 ---
 ---
 
-## Loading(2026-09-09:兩件事 = user 原話「但這跟選單的內容讀取是兩件事欸」;拆成兩個字 = AI 建議、user 採納「Props改名照你建議」)
+## Loading
 
 - `loading` = **這個值**在讀取 / 驗證 / 儲存:觸發欄位右側、ChevronDown 左邊轉圈 + 觸發點 `aria-busy`,選單照常可開可選。住 `../Field/field-controls.spec.md`「Loading state」。
 - `optionsLoading` = **選項清單**在抓:轉給 SelectMenu,指示只在選單內,**觸發點不轉圈**。住 `../SelectMenu/select-menu.spec.md`「Loading」(為什麼拆成兩個字也在那裡)。
@@ -267,7 +269,7 @@ Select 的值什麼時候套用,由 `onChange` 做什麼決定,不是 Select 本
 - **disabled 選項**:`option.disabled` forward 至 menu item——不可點選,鍵盤導覽自動跳過(cmdk `aria-disabled` 行為);帶 `disabledReason` 的方向鍵停得到、不能選,原因出在右側(`../SelectMenu/select-menu.spec.md`「邊界案例」)
 - **大量選項**:清單在高度上限內捲動,`maxHeight`(數字 px 或字串)換掉預設、不超出可用高(`../SelectMenu/select-menu.spec.md`「清單的高度上限」);長清單開 `searchable`(見「Searchable 開啟判斷」);上千個、開得慢再加 `virtualScroll`(預設關;同檔「長清單只畫看得到的列」)
 - **浮層最小寬度(`minWidth`)**:原樣轉給 SelectMenu,只能把下限往上拉(有效下限 = max(觸發欄位寬, 15rem, minWidth)),規則住 `../SelectMenu/select-menu.spec.md`「視覺 vs 語意」
-- **空值**:檢視 / 唯讀 / 停用一律「-」,傳了 placeholder 也不畫(`../Field/field-controls.spec.md`「null / undefined 值」);編輯時無選擇顯 placeholder(預設「選擇…」,省略號是單一字元,同全 DS)。預設字經 I18nProvider 換:`select.placeholder`、搜尋框提示字「搜尋…」`select.searchPlaceholder`、讀屏名稱「搜尋選項」`select.searchAriaLabel`、清除鈕「清除選取」`select.clear`
+- **空值**:檢視 / 唯讀 / 停用一律「-」,傳了 placeholder 也不畫(停用的例外 → `../Field/field-controls.spec.md`「null / undefined 值」);編輯時無選擇顯 placeholder(預設「選擇…」,省略號是單一字元,同全 DS),放不下就截斷、不折行,兩種 `display` 相同(BL-1378)。預設字經 I18nProvider 換:`select.placeholder`、搜尋框提示字「搜尋…」`select.searchPlaceholder`、讀屏名稱「搜尋選項」`select.searchAriaLabel`、清除鈕「清除選取」`select.clear`
 - **值不在選項裡**(選項還沒載入、或那一項已經下架):顯示那個值本身,不改選別的選項
 
 ---

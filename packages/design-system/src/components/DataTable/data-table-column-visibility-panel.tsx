@@ -28,7 +28,6 @@ import * as React from 'react'
 import { Eye, EyeOff, Search, RotateCcw } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
-import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { PopoverHeader, PopoverBody, PopoverFooter, PopoverTitle } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -247,11 +246,6 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   // 「恢復預設」按下後:焦點交給標題列的 ×、polite 播報結果(lib/panel-bulk-action.tsx,三個面板共用)。
   // 焦點順位照 lib 既有的「加條件鈕 → ×」:這個面板沒有加條件鈕,所以直接給 ×(PopoverHeader 內建、恆渲染)。【AI 推導 2026-11-15】
   const headerRef = React.useRef<HTMLDivElement>(null)
-  // 面板根(拖曳中 Esc 的範圍 = 整個面板,見下方 SortableList escapeLayerElement):state 接,掛上後才有;同時交給 forwardRef
-  const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
-  const panelRef = useComposedRefs<HTMLDivElement>(React.useCallback((el: HTMLDivElement | null) => {
-    setPanelElement(el)
-  }, []), ref)
   const bulk = usePanelBulkAction<PanelResetState>({
     value: current,
     isEqual: (a, b) => isPanelResetStateEqual(columnIds, a, b),
@@ -276,8 +270,7 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   const allVisible = togglableIds.every((id) => visibility[id] !== false)
 
   const handleToggle = (id: string) => {
-    const visible = visibility[id] !== false
-    onVisibilityChange({ ...visibility, [id]: !visible })
+    onVisibilityChange({ ...visibility, [id]: visibility[id] === false })
   }
 
   // 按下後播報結果(同一個 polite 區域;2026-11-21 前無聲):這顆按下去不消失、只把字換成相反的動作,焦點留在它身上,
@@ -318,10 +311,8 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
     //   DataTable state-panel 收斂成同一形狀,body 隨視窗高度自適應(高螢幕多欄不再硬卡 288px)。
     //   預設寬仍由 consumer 的 `<PopoverContent w-72>` 提供(panel root w-full 撐滿,畫面不變);產品要指定寬走 `width`
     //   (外層 PopoverContent 改 `width="hug"`,同排序 / 篩選面板)+ `minWidth` / `maxWidth`,下限 15.5rem、視窗夾限恆在(lib/panel-width.ts;2026-11-15)。
-    // 拖曳中(鍵盤或指標)按 Esc 只取消拖曳、面板不關(2026-10-01):範圍是整個面板 —— 指標拖曳時焦點可能還在搜尋框(Safari / macOS Firefox
-    // 點按鈕不移焦點),所以 Esc 層掛在面板根,不是清單上(2026-12-04 起由 SortableList 經 escapeLayerElement 掛)
     <div
-      ref={panelRef}
+      ref={ref}
       className={cn('flex flex-col h-full min-h-0 w-full', className)}
       style={{ ...panelWidthStyle({ width, minWidth, maxWidth }, VISIBILITY_PANEL_FLOOR), ...style }}
       {...props}
@@ -363,7 +354,7 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
           給私有 VisibilityRow 的 ItemPrefix;改用 SortableListItem 後前綴不經 ItemPrefix,不再需要)。 */}
       {/* 清單外框標 data-layout-region="unbounded"(自帶上下內距的清單,layoutSpace.spec.md 規則 4 表第 3 列):2026-11-27 起後面接 footer 的一般元素
           收尾 = 48,這一塊是清單、不是一般元素,底照舊 0。依據是規格:layoutSpace.spec.md 規則 4 表 unbounded 列「0(list 自帶 py 撐)」、
-          overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列(2026-09-17 user 拍板)」。user 2026-11-27 對這個面板問的是問句(逐字):
+          overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列」。user 2026-11-27 對這個面板問的是問句(逐字):
           「…他不應該變吧？那種浮層內選項的layout 我們不是有定義過了嗎？」—— AI 查證:上兩條就是那個定義。只是標記,畫面不變。 */}
       <PopoverBody className="!px-0 !py-0">
         {/* 可拖曳排序的欄位列 = 公開的 SortableList + SortableListItem(2026-12-04,BL-078;之前是本檔私有的 VisibilityRow,長相與行為不變)。
@@ -375,7 +366,6 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
           getItemName={(id) => columns.find((c) => c.id === id)?.label}
           itemKind="column"
           announceOrder={fullOrder}
-          escapeLayerElement={panelElement}
         >
           {filteredEntries.map(({ id, label }) => {
             const locked = lockedSet.has(id)

@@ -17,11 +17,12 @@
 //   · 要量長相的列(例:可聚焦的停用與原生停用滑過 / 按住同色)另用 `compileDsCss` 把**同一棵樹**的 DS 樣式用 tailwindcss 原始碼編出來、
 //     注入頁面(2026-10-07)—— 一樣不經 build:lib / storybook,`--root=` 指到基準樹時量的是基準樹自己的樣式。
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
-import { dirname, join, resolve, sep } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { compile } from 'tailwindcss'
-import { settleAfterInteraction, waitForFocusStable } from './launch-browser.mjs'
+import { describeUnsettled, settleAfterInteraction, waitForFocusStable } from './launch-browser.mjs'
 import { SELFTEST_STALE_MARKER } from './selftest-stale-marker.mjs'
 import { foreignModulesInMeta } from './repo-scratch.mjs'
 
@@ -36,6 +37,21 @@ export function shardFromArgs(argv = process.argv) {
   const n = m ? Number(m[2]) : NaN
   if (!m || !(n >= 1) || !(k >= 0 && k < n)) { console.error(`✗ --shard=${raw} 寫法不對(要 <k>/<n>,0 ≤ k < n)`); process.exit(2) }
   return { k, n }
+}
+
+/**
+ * `--only=` 指名的突變,這一趟有哪幾個跑不到、為什麼;都跑得到(或沒給)= null。兩種原因分開講:名單裡沒有(打錯字)、名單裡有但分在別片。
+ * @param {{ only: string[] | null, ids: string[], shard?: { k: number, n: number } | null, shardOf?: (id: string) => number | undefined }} o `shardOf` = 它分在第幾片;undefined = 這一趟的名單沒有它
+ */
+export function onlyNotRunning({ only, ids, shard = null, shardOf = () => undefined }) {
+  if (!only) return null
+  const missing = only.filter((id) => !ids.includes(id))
+  const elsewhere = shard ? only.filter((id) => ids.includes(id) && shardOf(id) !== shard.k) : []
+  const where = (id) => { const k = shardOf(id); return k == null ? `${id} 不在這一趟要跑的名單裡` : `${id} 在第 ${k}/${shard.n} 片(改用 --shard=${k}/${shard.n})` }
+  return [
+    missing.length ? `--only 指名的突變不存在:${missing.join(', ')}` : '',
+    elsewhere.length ? `--only 指名的突變不在第 ${shard.k}/${shard.n} 片:${elsewhere.map(where).join('、')}` : '',
+  ].filter(Boolean).join(';') || null
 }
 
 /** 等證據的天花板(不是「已發生」的代理):超過就是儀器失效 */
@@ -57,7 +73,7 @@ export const FOCUS_FRAMES = 6
 export function makeDriver(page) {
   const settle = async () => {
     const r = await settleAfterInteraction(page, { capMs: WAIT_CAP_MS })
-    if (!r.ok) throw new InstrumentError(`版面 ${WAIT_CAP_MS}ms 內等不到靜止`)
+    if (!r.ok) throw new InstrumentError(`版面 ${WAIT_CAP_MS}ms 內等不到靜止(${describeUnsettled(r)})`)
   }
   const focusStable = async () => {
     const r = await waitForFocusStable(page, { frames: FOCUS_FRAMES, capMs: WAIT_CAP_MS })
@@ -226,7 +242,23 @@ export const REACT_DEV_ENV = Object.freeze({
   apply: (src) => src.replace(/process\.env\.NODE_ENV/g, '"development"'),
 })
 /** 使用端範本裝的 React 19(root `npm ci` 一起裝,版本照鎖檔);DS 鎖檔是 React 18 時,要量 React 19 才有的行為就從這裡解析。 */
-export const REACT19_TEMPLATE = Object.freeze({ dir: join(REPO_ROOT, 'apps/template'), packages: ['react', 'react-dom'] })
+export const REACT19_TEMPLATE = Object.freeze({ dir: join(REPO_ROOT, 'apps/template'), packages: ['react', 'react-dom'], major: 19 })
+
+/**
+ * `resolveFrom` 寫了 `major` 的:從那裡解析到的真的是那個大版號才往下(BL-1472)。套件解析會一路往上找 —— `apps/template` 沒裝自己那一份時,
+ * 拿到的是 repo 根的 React 18,打包照樣成功,量的卻不是要量的版本。看版本、不看裝在哪:範圍內最新的樹整棵就是 React 19,裝在根也算。
+ */
+function requireMajor({ dir, packages, major }, harnessName) {
+  if (!major) return
+  const at = createRequire(join(dir, 'package.json'))
+  for (const name of packages) {
+    let file = null, version = null
+    try { file = at.resolve(`${name}/package.json`); version = JSON.parse(readFileSync(file, 'utf8')).version } catch { /* 哪裡都沒裝:下面照樣講 */ }
+    if (Number.parseInt(version ?? '0', 10) >= major) continue
+    const own = relative(REPO_ROOT, dir)
+    throw new InstrumentError(`${harnessName}:這一段要 ${name} ${major},${own}/node_modules 裡沒裝 —— ${file ? `往上找到的是 ${version}(${relative(REPO_ROOT, file)})` : '往上也找不到'};在 repo 根目錄跑 npm ci 就會裝(版本照鎖檔)`)
+  }
+}
 
 /**
  * `--react19-strict`(2026-12-22,BL-666):同一支閘改在**使用端開發模式**下跑 —— React 19 開發版 + 每個 createRoot 外面包 `<StrictMode>`。
@@ -253,12 +285,13 @@ export function createRoot(container, options) {
 `
 
 /**
- * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string, depEnv?: typeof POINTERDOWN_OUTSIDE_ENV | (typeof POINTERDOWN_OUTSIDE_ENV)[], resolveFrom?: { dir: string, packages: string[] }, ownsReactMode?: boolean }} options
+ * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string, depEnv?: typeof POINTERDOWN_OUTSIDE_ENV | (typeof POINTERDOWN_OUTSIDE_ENV)[], resolveFrom?: { dir: string, packages: string[], major?: number }, ownsReactMode?: boolean }} options
  *   `ownsReactMode` = harness 自己掛一般 / StrictMode 對照(見 REACT19_STRICT 的例外):`--react19-strict` 不再包一層。
  *   harness 的 import 以 DS 原始碼目錄為 resolveDir:寫 `@/design-system/components/...` 或 `./components/...` 都可以。
  *   `resolveFrom`(2026-12-18,BL-665):`resolveFrom.packages` 列的套件(含子路徑,例 `react-dom/client`)不論誰 import,一律從 `dir` 往上解析 ——
  *   整份打包只有一份 React(DS 原始碼、Radix、harness 都拿到同一份)。用途:DS 鎖檔是 React 18,要量「只在 React 19 發生」的行為時,
- *   改用 `apps/template` 照範本裝的 React 19(overlay-placement-invariant.mjs A 列)。一個都沒解析到 = 儀器失效(沒套上)。
+ *   改用 `apps/template` 照範本裝的 React 19(overlay-placement-invariant.mjs A 列)。一個都沒解析到 = 儀器失效(沒套上);
+ *   寫了 `major` 而解析到的不是那個大版號(那裡沒裝、往上找到別的)= 儀器失效,講清楚缺什麼、怎麼裝。
  * @returns {Promise<string>} 打包好的 IIFE 原始碼
  * @throws {InstrumentError} 打包不起來 = 儀器失效(不是產品裁決):突變函式丟的錯(例:`replaceOnce` 錨點命中 0 次)原樣丟回 ——
  *   InstrumentError 仍是 InstrumentError,各閘接住後印 INSTRUMENT-FAIL、照該閘檔頭寫的結束碼結束;其他打包錯誤(語法錯、解析不到模組)
@@ -275,6 +308,7 @@ export async function bundleDsHarness({ root, harness, harnessName, mutate, depE
     harness = harness.replace("'react-dom/client'", `'${STRICT_CLIENT}'`)
     if (!(Number.parseInt(radixOverlayVersions(root).react ?? '0', 10) >= 19)) resolveFrom = REACT19_TEMPLATE
   }
+  if (resolveFrom) requireMajor(resolveFrom, harnessName)
   /** 外掛裡突變函式丟的第一個錯(esbuild 只會給我們包過的 Build failed,這裡留原本那一個) */
   let mutateError = null
   /** 每個依賴環境改到的發行檔(打包完驗:一個都沒碰到 = 環境沒套上) */
@@ -377,14 +411,14 @@ function stylePackageEntry(id) {
   return resolve(dir, style)
 }
 
-/** 候選 class:以空白與引號切開的字詞;cssVars 時另加每個 `var(--x` 的 `--x`(標成使用中的主題變數;BL-394)。閘的對照組以 cssVars: false 重現修前。 */
-export function dsCssCandidates(texts, { cssVars = true } = {}) {
-  const candidates = new Set()
-  for (const text of texts) {
-    for (const token of text.split(/[\s"'`]+/)) if (token) candidates.add(token)
-    if (cssVars) for (const m of text.matchAll(/var\(\s*(--[A-Za-z0-9_-]+)/g)) candidates.add(m[1])
-  }
-  return candidates
+/**
+ * 候選 class = Tailwind 正式的掃描器從這些原始碼抽出來的字(含 `var(--x)` 裡的 `--x`,標成使用中的主題變數;BL-394)。
+ * 掃描器從 `@tailwindcss/vite` 那邊解析,跟真實建置用的是同一份。不自己切字:以前用空白與引號切,class 裡帶引號的(`[&_x[stroke='#ccc']]:…`)會漏編。
+ */
+let scannerCtor
+export function dsCssCandidates(texts) {
+  scannerCtor ??= createRequire(createRequire(join(REPO_ROOT, 'package.json')).resolve('@tailwindcss/vite'))('@tailwindcss/oxide').Scanner
+  return new Set(new scannerCtor({}).scanFiles([...texts].map((content) => ({ content, extension: 'tsx' }))))
 }
 
 /** 這棵樹 DS 原始碼(.ts / .tsx)的全文,依檔案順序;compileDsCss 與閘共用同一份清單。 */
@@ -394,17 +428,15 @@ export function dsSourceTexts(root) {
 
 /**
  * 把這棵樹的 DS 樣式(`packages/design-system/src/styles/tokens.css` = consumer 的唯一樣式入口)用 tailwindcss 原始碼編成 CSS 字串。
- * 候選 class = 樹裡所有 .ts / .tsx 以空白與引號切開的字詞(tailwindcss 只為認得的 class 產出規則,其餘略過)+ `extraSources`(harness 原始碼);
- * 另把原始碼裡每個 `var(--x` 的 `--x` 也當候選(`dsCssCandidates`)—— compile().build() 把 `--` 開頭的候選標成使用中的主題變數,
- * 真實建置(Storybook / 產品的 @source 掃描)也會從 var(--x) 抽出 --x。修前只在 TS 字串裡用 var(--radius-full) 的主題變數不會被產出,
- * 量測頁上沒照片的頭像變方形(BL-394;閘 scripts/tools/ds-harness-theme-vars-invariant.mjs)。
+ * 候選 class = 樹裡所有 .ts / .tsx + `extraSources`(harness 原始碼),由 `dsCssCandidates` 抽字 —— 跟真實建置(Storybook / 產品的 @source 掃描)同一支掃描器,
+ * 量測頁才會跟真實畫面一樣(閘 scripts/tools/ds-harness-theme-vars-invariant.mjs)。`pickCandidates` 只給那支閘的對照組換成修前的切法。
  * 量具可信度由各閘的突變證明(會紅的突變 = 那幾條 class 真的有編進來);這裡不做 lightningcss 壓平 —— Chromium 原生支援巢狀,
  * 選擇器的權重與產出順序和 build:lib 相同(`:is()` 取最高權重)。
- * `entry`(相對 repo 根的樣式檔)= 改從那一支編起:量範例頁時給 `.storybook/storybook.css`,範例頁自己的樣式才在;`appendCss` 接在那一支的檔尾(對照組用)。
+ * `entry`(相對 repo 根的樣式檔)= 改從那一支編起:量範例頁時給 `.storybook/storybook.css`,範例頁自己的樣式才在;`appendCss` 接在最後面(對照組用;沒給 `entry` 也一樣)。
  */
-export async function compileDsCss({ root, extraSources = [], cssVars = true, entry, appendCss = '' }) {
+export async function compileDsCss({ root, extraSources = [], pickCandidates = dsCssCandidates, entry, appendCss = '' }) {
   const srcDir = dsSourceDir(root)
-  const candidates = dsCssCandidates([...dsSourceTexts(root), ...extraSources], { cssVars })
+  const candidates = pickCandidates([...dsSourceTexts(root), ...extraSources])
   const entryPath = entry && resolve(root, entry)
   const loadStylesheet = async (id, base) => {
     const path = id.startsWith('.') || id.startsWith('/') ? resolve(base, id) : stylePackageEntry(id)
@@ -412,9 +444,15 @@ export async function compileDsCss({ root, extraSources = [], cssVars = true, en
   }
   const compiler = entryPath
     ? await compile(`@import "${entryPath}";\n`, { base: dirname(entryPath), loadStylesheet })
-    : await compile('@import "tailwindcss" source(none);\n@import "./tokens.css";\n', { base: join(srcDir, 'styles'), loadStylesheet })
+    : await compile(`@import "tailwindcss" source(none);\n@import "./tokens.css";\n${appendCss}`, { base: join(srcDir, 'styles'), loadStylesheet })
   return compiler.build([...candidates])
 }
+
+/**
+ * 量「畫好之後字型檔才到」用的寬字(base64):Storybook 自帶的一套,掛的時候 `sizeAdjust: '150%'`、名字用 DS 字型清單的第一個。
+ * 掛的時候用網址(`url(data:font/woff2;base64,…)`):直接給位元組時,瀏覽器不發「載完」的通知(loadingdone)。
+ */
+export const wideTestFont = () => readFileSync(join(REPO_ROOT, 'node_modules/storybook/assets/browser/nunito-sans-regular.woff2')).toString('base64')
 
 /** 突變錨點必須剛好命中一次:命中 0 次 = 原始碼改了、突變沒套上(儀器失效,不得讓「沒突變」看起來像「突變也綠」)。
  *  訊息帶 SELFTEST-STALE:每次都紅、重跑沒用(BL-403;ci-instrument-rerun 據此不自動重跑)。 */

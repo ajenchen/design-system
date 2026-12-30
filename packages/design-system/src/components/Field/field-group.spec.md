@@ -22,7 +22,6 @@
 - **為什麼是 loose**:`tokens/layoutSpace/layoutSpace.spec.md`「親疏 3 級」表把「**form fields stack(parallel inputs)**」列為「跨範疇 + parallel / independent」的例子 → 規則 3。
 - **想鬆一點或緊一點** → 整塊區域的密度一起調。表單間距是系統級設定,不是每個表單各自挑一檔(AI 建議,user 2026-09-12 採納:「照你建議並確保整個 ds 都有 ssot,不要有任何偏移」)。
 - **閱讀情境(組裡有就地編輯)也是 `loose`**,沒有例外。user 2026-11-28 否定過「就地編輯改 tight」:「這個是 field 欸，我哪有說要動這個原則？這個按照我們SSOT不是本來就是 loose嗎？為何這裡有特例？」。
-- **行事曆事件詳情的欄與欄是 `tight`,但不是本條的例外**:那是 Calendar 自己的客製(`../Calendar/calendar.spec.md`「事件詳情浮層」外殼;那裡另開版面間距大檔),不套回 FieldGroup。user 2026-11-28(逐字節錄):「…目前這樣的設計是針對行事曆詳情內容去設計的，且該內容還有套上客製化的layout space 模式，因此不是一個通用的範例，行事曆詳情確實是我確認也覺得沒問題的…」。
 
 **退役紀錄**:`gap?: 'compact' | 'normal' | 'loose'` 已在 2026-09-12 拿掉,不要加回來 —— 三檔是寫死的數字、不跟著密度變,全庫 33 個用法只有 2 個傳過;shadcn 的 `FieldGroup` 也沒有這個參數,間距由元件固定([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/field.tsx#L44))。盤點、出處更正與撤回 tight 的經過逐字住 `governance/archive/2026-12-23-spec-moved/field-group.md`。
 
@@ -42,7 +41,7 @@
 - **有一個自己寫了排法或寬,整組就照一般直欄**:位置與大小照它寫的,標籤各算各的寬;要對齊就寫死 `labelWidth`。看的是組、每一列、組裡其他東西(按鈕、連結、區塊)自己寫的 `className` 與 `style`,含斷點,也含寫在產品自己 CSS 檔裡的 class。組裡有撐滿高度的欄位(`data-field-fill`)也一樣。
 - **這些寫法不影響對齊**:顏色、邊框、圓角、內距、上下間隔、`w-full`、`max-w-full`、`min-w-0`、`relative`、`hidden`;組另外可以寫 `gap-*`、`w-80`、`max-w-[400px]`;其他東西另外可以寫 `self-start` / `self-center` / `self-end`(不帶斷點)與自己裡面的排法(`flex`、`justify-end` …)。清單住 `field-columns.ts`,只列確定不影響的;沒列到的一律當成自己排,因為少對齊一組不會弄壞版面,反過來會(0.1.0-beta.168)。
 - 單一 Field 自己寫的 `labelWidth` 只管那一列(寫 `"auto"` = 跟自己的標籤一樣寬)。群組與單一 Field 同一個名字,因為管的是同一個值【AI 推導 2026-11-15】;舊名 `horizontalLabelWidth` 已移除(`ds-canonical/references/props-naming.md`「相容政策」)。
-- 機制:純 CSS(`./field.css`「標籤欄」,subgrid),不用 JS 量。
+- 機制:純 CSS(`./field.css`「標籤欄」,subgrid),不用 JS 量寬。包在產品元件裡的行內樣式,由 `field-columns.ts` 掛上之後看 DOM 補記號,之後改了也跟著;樣式檔的 `:has()` 不認行內樣式(`[style*=…]`):有一條在,頁面上每改一次行內樣式瀏覽器就回頭重查。
 - **出處**:AI 建議(BL-1056),user 2026-12-24 看過前後圖:「1，2，3確認是最佳實務就照你建議」(1 = 本節)。最佳實務:React Spectrum 的表單把標籤放旁邊時,標籤欄是 `auto`,整張表單共用一條(`side: ['[label] auto', '[field] 1fr']`,<https://unpkg.com/@react-spectrum/s2@1.9.0/src/Form.tsx>);Elastic EUI 說明清單的欄式是 `minmax(auto, max-content)`(<https://unpkg.com/@elastic/eui@124.1.0/es/components/description_list/description_list.styles.js>)。兩家的共用層都沒有上限數字。
 
 ### 方向由組往下帶

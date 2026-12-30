@@ -80,7 +80,8 @@ Consumer 在 JSX 裡明確放置分隔線的場景：
 
 - **Vertical 方向**：`h-full` 取父容器高度——父容器無確定高度（auto）時 separator 高度為 0、不可見；需父容器有確定高度或 flex row 的 stretch 對齊。**例外(toolbar / action region 群組分隔)**:不走 Separator —— 該情境的唯一實作是 `<ButtonDivider />`(`components/Button/button-group.tsx`),線長由「該列最高元件 − inset」自動算,幾何 SSOT → `patterns/action-bar/action-bar.spec.md`「分隔線幾何」段(版面切分 divider 不適用、零 gap)
 - **空容器 / 0 寬**：horizontal `w-full` 隨父寬，父寬為 0 時無可見線；Separator 不自帶 min-width / min-height
-- **厚度固定 1px**（`h-px` / `w-px`）、非互動無 hover / focus——無 size / state 變體（見下「為何無 …」段）
+- **厚度固定 1px**、非互動無 hover / focus——無 size / state 變體（見下「為何無 …」段）
+- **縮放時也只有一條線那麼粗**【AI 推導 2026-12-27,BL-359】:1px 用透明邊框撐出來(`h-0 border-t border-t-transparent` / `w-0 border-l border-l-transparent`),顏色照舊由 `bg-divider` 畫。直接寫 `h-px` 的底色塊,瀏覽器縮放 110–175% 時同一頁有的畫成一個像素、有的兩個(0.1.0-beta.167 也是);邊框寬瀏覽器會取成整數個像素。100% 與 200% 逐像素相同。產品照常用 `bg-*` 換色、用 `h-*` / `w-*` 改長短粗細。不用 Separator、自己畫 1px 線的元件(操作選單、指令清單、按鈕群組、步驟的連接線)同一種寫法;表格的線全表另有自己的一套(`../DataTable/data-table.css`),不照這條
 
 ## 為何無 Inspector / ColorMatrix / SizeMatrix / StateBehavior
 

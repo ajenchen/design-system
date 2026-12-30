@@ -47,7 +47,7 @@ Rating 是**離散 1–5 分評分元件**——使用者對商品、服務、�
 | Prop | 型別 | 預設 | 說明 |
 |------|------|------|------|
 | `value` | `number` | — | 當前評分（controlled，0 ~ `max`）。可以點的評分遇到小數會四捨五入到整顆顯示；唯讀照原值顯示一位小數（見「邊界案例」） |
-| `defaultValue` | `number` | `0` | uncontrolled 預設值 |
+| `defaultValue` | `number` | `0` | uncontrolled 預設值;表單 `reset()` 後回到它 |
 | `onChange` | `(value: number) => void` | — | 評分改變 callback（滑鼠點星或在縫裡確認預覽都給整數；鍵盤從目前值 ±1） |
 | `max` | `number` | `5` | 滿分星數（上限見「禁止事項」） |
 | `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | 尺寸，星高與字級見「Size」。沒寫就跟 Field、表格 surface size、所在區域給的那一檔（區域清單 → `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」），都沒有才用 md；解析序同 Input 類，住 `../Field/field-controls.spec.md`「Field context cascade」表 size 列。Switch / Checkbox 自帶 fallback 'md'、不接 surface size，Rating 不是那樣 |
@@ -113,10 +113,10 @@ Rating 可直接塞進 `<Field>`,套用 Field 的標籤、說明與錯誤。
 - **送出鈕**:需要填的只有評分時,沒給分就停用(該 spec「Submit Button 狀態」第三列「需要填的欄位只有一個」,優先於「新建」)。Rating 的「沒有值」是值域內的 0(本檔「邊界案例」),所以用 `soleRequiredField: { name: 'rating', emptyValue: 0 }` 指名。
 - **送出成功** → Toast「評分已送出」(該 spec「A11y 預設 › Submit 成功宣告」),同一欄切唯讀。
 
-完整可執行版(含送出鈕與 Toast)= 本元件展示「包在 Field 內」:
+送出鈕、驗證與 Toast 的完整可執行版 = `../Field/field.stories.tsx`「建立與更新時的表單驗證」。評分欄這樣接:
 
 ```tsx
-const [submitted, setSubmitted] = useState(false) // 送出成功 → 切唯讀;<form>、送出鈕與 <Toaster /> 見展示「包在 Field 內」
+const [submitted, setSubmitted] = useState(false) // 送出成功 → 切唯讀
 const form = useFormValidation({
   initialValues: { rating: 0 },
   soleRequiredField: { name: 'rating', emptyValue: 0 }, // 沒給分時 submitDisabled = true
@@ -156,7 +156,7 @@ const form = useFormValidation({
 
 | Mode | 觸發 | 畫面 | 行為 | ARIA |
 |------|------|------|------|------|
-| **interactive**（預設）| `readOnly={false} && disabled={false} && loading={false}` | `max` 顆星,只有整顆 | hover 預覽、click 設值、預覽亮著時點縫 = 確認預覽值(見「命中區」)、鍵盤 Arrow Left/Right/Up/Down ± 1、Home=0 / End=max(必填的下限見「清除」)、Focus ring | `role="slider"` + `aria-valuenow/valuemin/valuemax` + `aria-valuetext`（`{value} 星,共 {max} 星`,見「A11y 預設」)+ `tabIndex={0}` |
+| **interactive**（預設）| `readOnly={false} && disabled={false} && loading={false}` | `max` 顆星,只有整顆 | hover 預覽、click 設值、預覽亮著時點縫 = 確認預覽值(見「命中區」)、鍵盤 Arrow Left/Right/Up/Down ± 1、Home=0 / End=max(必填的下限見「清除」)、Focus ring | `role="slider"` + `aria-valuenow/valuemin/valuemax` + `aria-valuetext`（`{value} 星，共 {max} 星`,見「A11y 預設」)+ `tabIndex={0}` |
 | **readOnly** | `readOnly={true}`、`<Field mode="readonly">` 或 `<Field mode="view">` | 精簡版:一顆實心星 + 數值 + 選填 `(count)` | 純顯示，不響應 hover / click / 鍵盤 | `role="img"` + accessible name（standalone `aria-label` **必填**,要說出分數）|
 | **disabled** | `disabled={true}` 或 `<Field disabled>` | `max` 顆星,整塊淡化(`opacity-disabled`) | 不響應 | `role="img"` + `aria-disabled="true"` |
 | **loading** | `loading={true}` | 同 disabled | 不響應;跟 disabled 差在語義,見下方判斷法 | `role="img"` + `aria-busy="true"`(screen reader 宣告「忙碌中」) |
@@ -221,10 +221,10 @@ API 同 Field 家族的 `loading?: boolean`,只有畫法不同(其他欄位是 e
 
 ## A11y 預設
 
-- **interactive**：`role="slider"` + `aria-valuenow={value}`(四捨五入後的整數,見「邊界案例」)+ `aria-valuemin={0}` + `aria-valuemax={max}` + `aria-valuetext={`{value} 星,共 {max} 星`}`(換語言經 I18nProvider `rating.valueText`,函式 `(value, max) => string`)+ `tabIndex={0}`；鍵盤 Arrow Left/Right/Up/Down ± 1、Home = 0、End = max（完整 WAI-ARIA slider keyboard pattern；必填的下限見「清除」）
+- **interactive**：`role="slider"` + `aria-valuenow={value}`(四捨五入後的整數,見「邊界案例」)+ `aria-valuemin={0}` + `aria-valuemax={max}` + `aria-valuetext={`{value} 星，共 {max} 星`}`(換語言經 I18nProvider `rating.valueText`,函式 `(value, max) => string`)+ `tabIndex={0}`；鍵盤 Arrow Left/Right/Up/Down ± 1、Home = 0、End = max（完整 WAI-ARIA slider keyboard pattern；必填的下限見「清除」）
 - **readOnly**：`role="img"` + accessible name。畫面上的數值與評論數是 `aria-hidden` 的顯示文字，**可存取名稱要自己說出分數**（畫面上有評論數就一起說）。standalone（無 Field）時 `aria-label` 必填，例：`aria-label="平均評分 4.7 星，共 5 星，12,843 則評論"`。無 tabIndex
   - `Field` 內:`aria-labelledby` 同時指向 `FieldLabel` 與數值文字(`rating.tsx` 唯讀分支),名稱念成「滿意度 4.7」(有評論數時連括號一起:「滿意度 4.7 (12,843)」—— 被 `aria-labelledby` 直接指到的節點即使 `aria-hidden` 也納入名稱,accname 演算法)—— 只指欄位標籤會只聽到「滿意度」、聽不到分數(`aria-labelledby` 優先於 `aria-label`)
-- **disabled / loading**：`aria-disabled="true"` / `aria-busy="true"` + 星 `pointer-events-none`(容器 `cursor-not-allowed`,見「視覺 Token」Disabled 列)。`role="img"` 沒有 `aria-valuetext`,分數同 readOnly 要在名稱裡:`Field` 內自動念成「滿意度 3 星,共 5 星」;standalone 沒給 `aria-label` 時念「3 星,共 5 星」,有給就照給的念(要自己說出分數)
+- **disabled / loading**：`aria-disabled="true"` / `aria-busy="true"` + 星 `pointer-events-none`(容器 `cursor-not-allowed`,見「視覺 Token」Disabled 列)。`role="img"` 沒有 `aria-valuetext`,分數同 readOnly 要在名稱裡:`Field` 內自動念成「滿意度 3 星，共 5 星」;standalone 沒給 `aria-label` 時念「3 星，共 5 星」,有給就照給的念(要自己說出分數)
 - **說明**：`Field` 內自動 `aria-describedby` 接 `FieldDescription`,四種狀態都接
 - **單顆星** `aria-hidden`：內部點擊目標是 `<span role="presentation" aria-hidden>`（非 interactive element，避免與外層 `role="slider"` 形成 axe nested-interactive 違規），語意由父層 role 獨自表達
 
@@ -243,6 +243,11 @@ API 同 Field 家族的 `loading?: boolean`,只有畫法不同(其他欄位是 e
 - **value = 0 / 未評分**:可以點的評分全空星照常渲染(`--divider` fill);唯讀顯示「★ 0」。兩者都不做特殊 empty state。
 - **非整數 value**:可以點的評分四捨五入到整顆顯示(`Math.round`:2.5 → 3 顆、4.4 → 4 顆);唯讀照原值取一位小數(4.25 → 「4.3」,整數不補小數:4 → 「4」),小數點固定是 `.`、不跟語系。
   - 鍵盤起點與讀屏念的值也是四捨五入後的整數(4.7 → 畫 5 顆、按左鍵 → 4、`aria-valuenow` = 5),畫面、鍵盤、讀屏三者同一個數(`rating.tsx` `wholeValue`)。
+- **滑鼠停在星上時按方向鍵、`Home`、`End`:收掉滑鼠的預覽,畫鍵盤改好的分數**(0.1.0-beta.168);滑鼠再動一下(不必換一顆星)才畫回預覽。最後一次操作的說了算,跟日期區間的預覽同一條(`../DatePicker/date-picker.spec.md`「滑鼠與鍵盤,最後一個輸入贏」)。【AI 推導】
+  - 同款做法(2026-12-27 讀發行檔):[Zag](https://www.npmjs.com/package/@zag-js/rating-group/v/1.49.5) `dist/rating-group.machine.js:85-104` 每一種按鍵都先清掉滑過的值再改;[Mantine](https://www.npmjs.com/package/@mantine/core/v/9.9.2) `esm/components/Rating/Rating.mjs:129-134` 按鍵改了就畫新的值。
+  - 不照的做法:[MUI](https://www.npmjs.com/package/@mui/material/v/9.6.0) `Rating/Rating.js:449-453`(「Give mouse priority over keyboard」,連送出去的也是滑鼠那一顆)、[Ant 的 Rate](https://www.npmjs.com/package/@rc-component/rate/v/1.0.2) `es/Rate.js:164`(分數改了,畫的還是滑鼠那一顆)。讀屏念的是新分數、畫面不動,看的人不知道有沒有改到。
+  - 清回沒評之後滑鼠還在那一顆上動,不把預覽畫回來(看得到空星,見「清除」);換一顆星或按過鍵才有。
+  - 變成載入中、停用、唯讀時預覽也收掉;滑鼠走了再變回可以點,不畫舊的那一顆。
 - **超界 value**:可以點的評分 `> max` 全滿、`< 0` 全空,鍵盤增減恆 clamp 0–max;唯讀先 clamp 到 0–max 再顯示(`max=5` 時 7 → 「★ 5」)。
 - **count**:只在唯讀顯示,以執行環境語系加千分位(`toLocaleString()`,`12843` → `12,843`);`count={0}` 顯示「(0)」;不傳就不顯示括號。可以點的評分忽略 `count`。
 - **readOnly + disabled / loading 同時成立**:仍是精簡版,整塊淡化(`opacity-disabled`)+ 對應的 `aria-disabled` / `aria-busy`。游標維持一般箭頭,不用禁止符號:唯讀的值本來就不能操作,不是「停用的控件」(`ds-canonical/references/hit-area-canonical.md` 滑過原則「四、其他東西滑過不變」)【AI 推導:照第四條】。

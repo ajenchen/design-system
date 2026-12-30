@@ -21,7 +21,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, dirname, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, waitForDocsRender, waitForStoryRender } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, waitForDocsRender, waitForStoryRender } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -109,10 +109,11 @@ const isDocsRendererChunk = (url) => { try { return DOCS_RENDERER_CHUNKS.has(new
 console.log(`DocsRenderer chunk:${[...DOCS_RENDERER_CHUNKS].join(', ')}`)
 try {
   /** 開管理介面並等到要點的側欄節點本身出現(openStory,document 模式:根節點有內容、無關鍵資源失敗、無頁面例外)。
+   *  健康檢查給到它允許的上限 30 秒:預設 5 秒在慢機器上不夠 —— 側欄節點已經出現,管理介面還在畫,檢查自己排不到執行,就被判成空白頁(2026-12-26 減速 6 倍實測,對照組兩次紅一次)。
    *  原本是 networkidle + 固定睡 800ms —— 代理量;缺檔時一路點下去,最後被讀成「守衛誤殺 docs」。 */
   const openManager = async (page) => {
     try {
-      await openStory(page, server.origin + `/index.html?path=/story/${TASK}`, { storybook: false, waitFor: sel(P), notFound: server.notFound, label: `管理介面(${TASK})` })
+      await openStory(page, server.origin + `/index.html?path=/story/${TASK}`, { storybook: false, waitFor: sel(P), notFound: server.notFound, label: `管理介面(${TASK})`, healthTimeoutMs: 30_000 })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       throw new DocsRaceInstrumentError(error.message)
@@ -128,7 +129,7 @@ try {
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       throw new DocsRaceInstrumentError(error.message)
-    } finally { await browser.close() }
+    } finally { await closeBrowserBetweenRounds(browser) }
   }
   /** 一次切換:delayMs 延遲 DocsRenderer chunk;selftest 時把守衛拿掉。回傳切換後 3.5s 的量測與「docs 頁本身有渲染」的對照。
    *  每次自己起一個瀏覽器:沙箱用 --single-process,關掉唯一的 page 會把整個瀏覽器帶走(示範閘同樣每個寬度各起一個)。 */
@@ -210,7 +211,7 @@ try {
         }
       }
       return { m, docsPage, routed }
-    } finally { await browser.close().catch(() => {}) }
+    } finally { await closeBrowserBetweenRounds(browser).catch(() => {}) }
   }
 
   const raced = await run({ delayMs: DELAY, disableGuard: SELFTEST })
