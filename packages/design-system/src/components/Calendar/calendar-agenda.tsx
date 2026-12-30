@@ -5,16 +5,19 @@ import { format, startOfDay } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
+import { ROW_TEXT_PADDING } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { layoutDay, type CalendarLayoutPiece, type NormalizedCalendarEvent } from './calendar-layout'
-import { eventListItem, type EventLook } from './calendar-event-piece'
+import { eventListItem, type EventListText, type EventLook } from './calendar-event-piece'
+import type { useCalendarFormatters } from './calendar-formatters'
 import { DATE_BOX_LAYOUT } from './calendar-month-grid'
 import type { CalendarEvent, CalendarLabels } from './calendar-props'
 
 /**
  * ── 消費的 SSOT ──(與 calendar.tsx 檔頭同一份,這裡只列本檔用到的)
  * - components: [ScrollArea(議程捲動區), Skeleton(載入中)]
- * - tokens: --layout-space-loose(格子四周、日期 → 事件、天與天), --divider(天與天的底線), --info + --on-emphasis(今天的日期框),
- *   --fg-secondary(「沒有事件」), --calendar-gap / --calendar-text-inset(calendar-geometry.ts 元件內變數)
+ * - tokens: --layout-space-loose(格子四周、日期 → 事件、天與天), --divider(天與天的底線、貼邊時的頂線), --info + --on-emphasis(今天的日期框),
+ *   --fg-secondary(「沒有事件」、星期), --item-gap-label-desc-reading(日期 → 星期,同事件列標題 → 第二行), --calendar-gap(calendar-geometry.ts 元件內變數)
+ * - 列的上下留白: item-anatomy.tsx ROW_TEXT_PADDING.reading.md(日期欄與事件列同一份 → 日期對標題、星期對第二行)
  * - 版面: ./calendar-layout.ts layoutDay(同「+N」清單的排序與斷開端)
  * - spec refs: calendar-views.spec.md「議程」【AGENDA(定)】、data-table.spec.md「二、高度模式」(高度跟著內容長,M23(d) 最接近的同類)
  */
@@ -22,7 +25,7 @@ import type { CalendarEvent, CalendarLabels } from './calendar-props'
 // ── 議程(calendar-views.spec.md「議程」【AGENDA(定)】)────────────────────────────────────────────────────────────
 // 丙:日期放左邊一欄、同一天只寫一次;間距全部 --layout-space-loose(格子四周、日期 → 事件、天與天 = loose + 1px + loose),日期與事件之間沒有直線。
 // 一個 CSS grid(欄 = max-content 日期 + 事件)+ 每一天一個 subgrid 列:各天的日期欄對齊同一條線、寬 = 這一段最寬的日期框。
-// 事件列 = 「+N」清單同一種列(MonthEventPiece 清單宿主:可點是原生 <button>、各一個 Tab 停靠點,D18)。
+// 事件列 = 「+N」清單同一個宿主(MonthEventPiece 清單宿主:可點是原生 <button>、各一個 Tab 停靠點,D18),內容兩行(標題 / 時間 · 第幾天 · 地點)。
 
 interface AgendaViewProps {
   /** 詳情浮層找事件的列、關閉時還焦點都從這裡找(./calendar-detail-state.ts) */
@@ -36,8 +39,8 @@ interface AgendaViewProps {
   framed: boolean
   loading: boolean
   todayMs: number
-  dayTitle: Intl.DateTimeFormat
-  rowText: (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => { time: string; nameOf: (title: string) => string }
+  formatters: Pick<ReturnType<typeof useCalendarFormatters>['formatters'], 'weekdayShort' | 'monthDay' | 'listTitle'>
+  rowText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], day: Date) => EventListText
   look: EventLook
   detailOpenIn: (host: 'grid' | 'list', id: string) => boolean
 }
@@ -45,7 +48,7 @@ interface AgendaViewProps {
 /** 議程載入中畫幾格骨架(日期框 + 一列)【AI 推導】 */
 const AGENDA_LOADING_DAYS = 3
 
-export function AgendaView({ gridRef, days, events, locale, labels, listName, framed, loading, todayMs, dayTitle, rowText, look, detailOpenIn }: AgendaViewProps) {
+export function AgendaView({ gridRef, days, events, locale, labels, listName, framed, loading, todayMs, formatters, rowText, look, detailOpenIn }: AgendaViewProps) {
   // 只列有事件的日子(D16);跨日事件在涵蓋的每一天各列一次(calendar-layout.ts layoutDay:順序同格內排序、這一天之前 / 之後還有的那一端直角)
   const dayRows = React.useMemo(
     () => (loading ? days.slice(0, AGENDA_LOADING_DAYS).map((day) => ({ day, rows: [] })) : days.map((day) => ({ day, rows: layoutDay({ day, events, locale }) })).filter((d) => d.rows.length > 0)),
@@ -54,11 +57,11 @@ export function AgendaView({ gridRef, days, events, locale, labels, listName, fr
   // 高度(calendar-views.spec.md「議程」捲動):有框時框跟著內容長 —— 收在最後一天底下(「沒有事件」只包那一列),放不下才停在容器高、框裡捲
   //(同 DataTable「表格永遠跟著資料長高,這個參數只決定上限」,data-table.spec.md「二、高度模式」;M23(d) 最接近的同類)。
   // 做法:框與捲動區都不撐(flex 0 1 auto = 內容高)、可以縮(min-h-0)—— 內容比根節點剩下的高還高時,框被縮到剩下的高、捲動區跟著縮、裡面捲。
-  // 貼邊(沒有框)照舊撐滿(flex-1),最後一天畫底線收尾。月 / 週 / 日不在此列:格子平分高度,本來就撐滿。
+  // 貼邊(沒有框)照舊撐滿(flex-1),頂端一條線、最後一天畫底線收尾;頂線畫在捲動區外面這一層,捲動時留在原位。月 / 週 / 日不在此列:格子平分高度,本來就撐滿。
   return (
     <div
       ref={gridRef}
-      className={cn('flex flex-col min-h-0 bg-surface overflow-hidden', framed ? 'rounded-md border border-divider' : 'flex-1')}
+      className={cn('flex flex-col min-h-0 bg-surface overflow-hidden', framed ? 'rounded-md border border-divider' : 'flex-1 border-t border-divider')}
       data-layout-region={framed ? 'bounded' : 'unbounded'}
       data-calendar-view="agenda"
     >
@@ -81,17 +84,26 @@ export function AgendaView({ gridRef, days, events, locale, labels, listName, fr
                     framed && 'last:border-b-0',
                   )}
                 >
-                  {/* 日期框 = 月格日期框(24、全圓、左右 8 對稱、今天實心底);寫法同「+N」清單標題;不可點(D19) */}
-                  <span
+                  {/* 日期欄兩行、水平置中:日期(月格日期框,今天實心圓)在上、星期在下;行高、間隔、上下留白同右邊的事件列 → 日期對標題、星期對第二行。
+                      日期框 24 比一行 21 高,放在一行高的盒裡置中,不撐高那一行。1 號帶月份(同月格)。讀屏念完整的「7月15日 週三」;不可點(D19) */}
+                  <div
                     aria-current={isToday ? 'date' : undefined}
-                    className={cn(DATE_BOX_LAYOUT, 'rounded-full px-[var(--calendar-text-inset)] text-body font-medium', isToday && 'bg-info text-on-emphasis')}
+                    data-calendar-agenda-date=""
+                    className={cn('relative flex flex-col items-center gap-[var(--item-gap-label-desc-reading)]', ROW_TEXT_PADDING.reading.md)}
                   >
-                    {dayTitle.format(day)}
-                  </span>
+                    <span className="sr-only">{formatters.listTitle.format(day)}</span>
+                    <span aria-hidden className="flex items-center h-[1lh]">
+                      <span className={cn(DATE_BOX_LAYOUT, 'font-medium', isToday && 'rounded-full bg-info text-on-emphasis', isToday && day.getDate() === 1 && 'px-[var(--calendar-text-inset)]')}>
+                        {day.getDate() === 1 ? formatters.monthDay.format(day) : day.getDate()}
+                      </span>
+                    </span>
+                    <span aria-hidden className="flex items-center h-[1lh] text-fg-secondary"><span className="text-caption">{formatters.weekdayShort.format(day)}</span></span>
+                  </div>
                   <div role="list" className="flex flex-col gap-[var(--calendar-gap)] min-w-0">
                     {loading ? (
-                      <div role="listitem"><Skeleton aria-hidden className="h-[var(--tag-height-md)] w-full" /></div>
-                    ) : rows.map(({ entry, segment }) => eventListItem(entry, segment, rowText(entry), detailOpenIn('grid', entry.event.id), look))}
+                      // 骨架高 = 兩行字,上下留白同事件列:載入完不跳
+                      <div role="listitem" className={ROW_TEXT_PADDING.reading.md}><Skeleton aria-hidden className="h-[calc(2lh+var(--item-gap-label-desc-reading))] w-full" /></div>
+                    ) : rows.map(({ entry, segment }) => eventListItem(entry, segment, rowText(entry, day), detailOpenIn('grid', entry.event.id), look))}
                   </div>
                 </div>
               )

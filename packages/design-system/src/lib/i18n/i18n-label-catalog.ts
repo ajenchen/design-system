@@ -92,9 +92,12 @@ export interface I18nLabelCatalog {
   calendar: {
     addEventSource: string
     agenda: (title: string) => string
+    agendaDayOf: (day: number, total: number) => string
     agendaEmpty: string
+    agendaFrom: (time: string) => string
     agendaNext: (days: number) => string
     agendaPrev: (days: number) => string
+    agendaUntil: (time: string) => string
     allDay: string
     allDayCell: (fullDate: string, eventCount: number) => string
     create: string

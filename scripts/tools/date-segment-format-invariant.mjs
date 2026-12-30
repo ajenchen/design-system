@@ -122,7 +122,13 @@ const decode = (s) => s.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(
 const text = (html) => decode(html.replace(/<[^>]+>/g, ' ')).replace(/[\s   ]+/gu, ' ').trim()
 /** 某個屬性的所有值(已解碼) */
 const attrs = (html, name) => [...html.matchAll(new RegExp(`\\s${name}="([^"]*)"`, 'g'))].map((m) => decode(m[1]))
-/** 議程那一列的時間字:事件外層(data-calendar-event-id)之後第一個 data-calendar-time 的字 */
+/** 議程那一列的讀屏名稱去掉標題:事件外層(data-calendar-event-id 那個標籤)的 aria-label —— 完整起訖只寫在這裡(看得見的第二行只寫這一天的時間) */
+function agendaRange(html, id) {
+  const tag = html.match(new RegExp(`<button[^>]*data-calendar-event-id="${id}"[^>]*>`))?.[0]
+  const name = tag?.match(/aria-label="([^"]*)"/)?.[1]
+  return name ? text(name).replace(/^Data center migration，/u, '') : null
+}
+/** 議程那一列看得見的時間字:事件外層(data-calendar-event-id)之後第一個 data-calendar-time 的字 */
 function agendaTime(html, id) {
   const at = html.indexOf(`data-calendar-event-id="${id}"`)
   if (at === -1) return null
@@ -151,7 +157,9 @@ const rangeStatic = (html) => ({ text: text(html), emptyClass: html.match(/<span
 
 /** 契約格:id → (量到的東西, 原始碼) → 通過與否。判定只有這一份(基準與每個突變共用,M37) */
 const ROWS = [
-  ['FN-CAL', 'Calendar 議程(en-US + eventDateFormat.format)滿 24 小時那一列:2026/07/15 開頭、含 2026/07/17 / 20:00 / 02:00、沒有中文',
+  ['CAL-SEEN', 'Calendar 議程滿 24 小時那一列看得見的時間:第一天只寫開始時間、沒有日期',
+    (o) => typeof o.calSeen === 'string' && o.calSeen.includes('20:00') && !/2026|02:00/u.test(o.calSeen)],
+  ['FN-CAL', 'Calendar 議程(en-US + eventDateFormat.format)滿 24 小時那一列的讀屏名稱:2026/07/15 開頭、含 2026/07/17 / 20:00 / 02:00、沒有中文',
     (o) => noCjk(o.calFn) && o.calFn.startsWith('2026/07/15') && o.calFn.includes('2026/07/17') && o.calFn.includes('20:00') && o.calFn.includes('02:00')],
   ['FN-RANGE-ALLDAY', 'DatePicker.Range 檢視合併(en-US + format)跨日全天 =「2026/07/08 – 2026/07/09」、沒有中文',
     (o) => noCjk(o.rangeFnAllDay) && /^2026\/07\/08 ?– ?2026\/07\/09$/u.test(o.rangeFnAllDay)],
@@ -167,7 +175,7 @@ const ROWS = [
     (o) => o.rangeDefaultZh === '2026/07/08至2026/07/09'],
   ['DEF-EN', '不傳 format、locale en-US:照舊「07/08/2026 – 07/09/2026」',
     (o) => /^07\/08\/2026 ?– ?07\/09\/2026$/u.test(o.rangeDefaultEn)],
-  ['DEF-CAL', 'Calendar 沒傳 eventDateFormat:議程那一列照舊 en-US(07/15/2026 開頭)',
+  ['DEF-CAL', 'Calendar 沒傳 eventDateFormat:議程那一列的讀屏名稱照舊 en-US(07/15/2026 開頭)',
     (o) => typeof o.calDefault === 'string' && o.calDefault.startsWith('07/15/2026') && o.calDefault.includes('07/17/2026')],
   ['CAL-WIRE', 'Calendar 把 eventDateFormat.format 交給詳情浮層;詳情的 DatePicker.Range 平常與編輯中都帶 format',
     (o) => /\bdetailDateFormat = eventDateFormat\?\.format\b/.test(o.src.calendar) && /dateFormat=\{detailDateFormat\}/.test(o.src.calendar)
@@ -213,11 +221,12 @@ async function measure(mutate) {
   for (const [name, h] of Object.entries(html)) if (!h || !text(h)) throw new InstrumentError(`場景 ${name} 渲染出空字串 —— 量具沒在看`)
   const thrown = Object.entries(html).filter(([, h]) => h.includes('RENDER-THREW')).map(([name, h]) => `${name}:${text(h)}`)
   if (thrown.length && !mutate) throw new InstrumentError(`現行原始碼渲染丟例外 —— ${thrown.join(' / ')}`)
-  const calFn = agendaTime(html['cal-fn'], 'mig')
-  const calDefault = agendaTime(html['cal-default'], 'mig')
-  if (!mutate && (calFn === null || calDefault === null)) throw new InstrumentError('議程裡找不到「Data center migration」那一列的時間字(data-calendar-time)—— 量具沒在看')
+  const calFn = agendaRange(html['cal-fn'], 'mig')
+  const calDefault = agendaRange(html['cal-default'], 'mig')
+  const calSeen = agendaTime(html['cal-fn'], 'mig')
+  if (!mutate && (calFn === null || calDefault === null || calSeen === null)) throw new InstrumentError('議程裡找不到「Data center migration」那一列的讀屏名稱或時間字(data-calendar-time)—— 量具沒在看')
   const out = {
-    calFn, calDefault,
+    calFn, calDefault, calSeen,
     rangeFnAllDay: text(html['range-fn-allday']), rangeFnTimed: text(html['range-fn-timed']), rangeFnCross: text(html['range-fn-cross']),
     rangeFnEdit: text(html['range-fn-edit']), singleFn: text(html['single-fn']),
     rangeDefaultZh: text(html['range-default-zh']), rangeDefaultEn: text(html['range-default-en']),
@@ -273,6 +282,9 @@ const MUTANTS = [
   { id: 'agenda-ignores-format', what: 'Calendar 議程不理 eventDateFormat.format', file: CALENDAR,
     expectRed: ['FN-CAL'],
     apply: (src) => replaceOnce(src, /formatRangeText\(agendaDateTime, entry\.start, entry\.end, detailDateFormat\)/, 'formatRangeText(agendaDateTime, entry.start, entry.end)') },
+  { id: 'agenda-seen-full-range', what: 'Calendar 議程看得見的那一行寫回完整起訖', file: CALENDAR,
+    expectRed: ['CAL-SEEN'],
+    apply: (src) => replaceOnce(src, /labels\.agendaFrom\(eventFormatters\.time\.format\(entry\.start\)\)/, 'range') },
   { id: 'detail-not-wired', what: 'Calendar 沒把 format 交給詳情浮層', file: CALENDAR,
     expectRed: ['CAL-WIRE'],
     apply: (src) => replaceOnce(src, /\n\s+dateFormat=\{detailDateFormat\}/, '') },

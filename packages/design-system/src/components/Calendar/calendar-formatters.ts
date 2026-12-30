@@ -3,6 +3,7 @@
 // 詳情開始 / 結束兩欄的日期段 = DatePicker 的預設日期寫法(兩位數月日);月格時間的預設 = DS 日期元件共用的時間寫法(12 / 24 跟語系)——
 // 同一份常數,不在 Calendar 另寫一份(DATE-TIME(定)2026-11-26;calendar.spec.md「資料語意」時間顯示、「事件詳情浮層」開始 / 結束兩欄)
 import * as React from 'react'
+import { isSameDay, subMilliseconds } from 'date-fns'
 import { DATE_RANGE_DEFAULT_DATE_OPTIONS, DEFAULT_TIME_FORMAT_OPTIONS, formatRangeWithDateSegment, formatWithDateSegment, matchRangeDayPeriods, type DateRangePart } from '@/design-system/components/DatePicker/range-format'
 import type { DateFormatOptions } from '@/design-system/components/DatePicker/date-picker'
 
@@ -49,6 +50,20 @@ export function timeRangeTextOf(formatter: Intl.DateTimeFormat): (start: Date, e
     const text = known.get(key) ?? (end.getTime() === start.getTime() ? formatter.format(start) : formatRangeText(formatter, start, end))
     known.set(key, text)
     return text
+  }
+}
+
+/**
+ * @internal 議程第二行的時間:同一天結束(含剛好 24:00)寫兩個時刻;跨過午夜的,結束那一端帶月日(「22:00 – 1月3日 02:00」)——
+ * 直接 formatRange 會把兩端都寫成含年份的完整日期,這一列的日期左欄已經有了【AI 推導】。
+ */
+export function agendaTimeTextOf(locale: string, time: Intl.DateTimeFormat, timeOptions: Intl.DateTimeFormatOptions, rangeText: (start: Date, end: Date) => string): (start: Date, end: Date) => string {
+  const usesStyle = 'timeStyle' in timeOptions || 'dateStyle' in timeOptions
+  const monthDay = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', ...(usesStyle ? {} : timeOptions) })
+  return (start, end) => {
+    if (isSameDay(start, end)) return rangeText(start, end)
+    const endText = isSameDay(start, subMilliseconds(end, 1)) ? time.format(end) : usesStyle ? `${monthDay.format(end)} ${time.format(end)}` : monthDay.format(end)
+    return `${time.format(start)} – ${endText}`
   }
 }
 

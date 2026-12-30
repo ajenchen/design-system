@@ -260,10 +260,16 @@ export const TeamDayView: Story = {
   ),
 }
 
+// 滿 24 小時的有時段事件:議程第一天寫「… 起」、最後一天寫「至 …」。只加在議程這一則:週檢視的全天列高度與標準圖不變
+const agendaEvents: CalendarEvent[] = [
+  ...weekEvents,
+  { id: 'w22', title: '資料中心搬遷', start: `${thisMonth}-18T09:00`, end: `${thisMonth}-20T17:00`, color: 'orange', categoryId: 'deadline', location: '內湖機房' },
+]
+
 /**
  * 議程 — 依時間順序列出接下來 7 天的事件,讀得到完整標題(calendar-views.spec.md「議程」)。
  */
-// 只供量測(calendar-month-invariant.mjs 直接開議程):讀者在「團隊行事曆:切換日、週、月、議程」按「議程」看同一份資料
+// 只供量測(calendar-month-invariant.mjs 直接開議程):讀者在「團隊行事曆:切換日、週、月、議程」按「議程」看同一份資料(這一則多一筆搬遷)
 export const TeamAgendaView: Story = {
   name: '團隊行事曆:議程',
   tags: ['test-only'],
@@ -277,7 +283,7 @@ export const TeamAgendaView: Story = {
   },
   render: () => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
-      <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={ALL_VIEWS} defaultView="agenda" />
+      <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={agendaEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={ALL_VIEWS} defaultView="agenda" />
     </div>
   ),
 }

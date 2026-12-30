@@ -101,7 +101,7 @@ const OVERVIEW_PROPS: [string, string][] = [
   ['prevAriaLabel / nextAriaLabel / navAriaLabel', '月檢視的前後箭頭與導覽區的讀屏名稱，換語言時一起傳。其他檢視用 labels。'],
   ['labels', '其餘的介面文字，例如檢視名稱、詳情欄位名稱，以及讀屏念出的事件數。到元件檢閱器把 locale 換成 en-US，看整套英文字。'],
   ['eventTimeFormat', '開始時間依語系顯示，繁中預設採 12 小時制。產品統一用 24 小時制時傳這個。'],
-  ['eventDateFormat', '詳情和跨日議程的日期格式預設沿用 DatePicker 與目前語系。各語系都要寫成 2026/07/15 時傳這個。'],
+  ['eventDateFormat', '詳情的日期與議程跨日事件的讀屏名稱，預設沿用 DatePicker 與目前語系。各語系都要寫成 2026/07/15 時傳這個。'],
   ['moreLabel', '決定畫面上如何顯示剩餘的事件數，預設為「+N」。'],
   ['views / view / defaultView / onViewChange', '預設只顯示月曆。提供兩種以上檢視才會出現切換按鈕。還沒開放的檢視傳 disabled 與 disabledReason，先停用並說明原因。'],
   ['scrollTime / agendaDayCount', '週與日檢視預設捲到 07:00，議程預設列出 7 天。'],

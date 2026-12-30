@@ -126,8 +126,11 @@ export const EN_US_LABELS = {
     // 合回時併入(包 B / C 的 CalendarAddEventSourceButton「新增來源」):照 DS 同一顆「加一筆」鈕的英文 Add filter / Add sort 寫法【AI 推導】
     addEventSource: 'Add source',
     agenda: (title) => `Agenda, ${title}`,
+    agendaDayOf: (day, total) => `Day ${n(day)} of ${n(total)}`,
     agendaEmpty: 'No events',
+    agendaFrom: (time) => `From ${time}`,
     agendaNext: (days) => `Next ${n(days)} ${days === 1 ? 'day' : 'days'}`,
+    agendaUntil: (time) => `Until ${time}`,
     agendaPrev: (days) => `Previous ${n(days)} ${days === 1 ? 'day' : 'days'}`,
     allDay: 'All day',
     allDayCell: (fullDate, eventCount) => `${fullDate}, all day, ${n(eventCount)} ${eventCount === 1 ? 'event' : 'events'}`,

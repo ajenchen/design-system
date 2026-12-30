@@ -12,6 +12,7 @@ import {
   startOfDay,
   getWeek,
   addWeeks,
+  differenceInCalendarDays,
 } from 'date-fns'
 import { cn } from '@/lib/utils'
 import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
@@ -74,7 +75,7 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { useCalendarLabels, type CalendarEvent, type CalendarLabels, type CalendarProps } from './calendar-props'
 import { resolveEventColor, type EventPieceMode } from './calendar-event-piece'
 import { shownDayNearToday } from './calendar-grid-helpers'
-import { dayRangeText, formatRangeText, timeRangeTextOf, useCalendarFormatters } from './calendar-formatters'
+import { agendaTimeTextOf, dayRangeText, formatRangeText, timeRangeTextOf, useCalendarFormatters } from './calendar-formatters'
 import { useCalendarMonthKeyboard } from './calendar-month-keyboard'
 import { useCalendarEventDetail } from './calendar-detail-state'
 import { useCalendarFocusKeep } from './calendar-focus-keep'
@@ -569,12 +570,27 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     () => new Intl.DateTimeFormat(detailLocale, hasDetailDateFormat ? dateSegmentSlotOptions(detailReadFormat.timed) : detailReadFormat.timed),
     [detailLocale, detailReadFormat, hasDetailDateFormat],
   )
-  const agendaRowText = (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => {
+  // 第二行只寫這一天要知道的(calendar-views.spec.md「議程」事件列):跨日的寫「第幾天」、滿 24 小時的有時段事件第一天「… 起」最後一天「至 …」、
+  // 中間的日子「全天」;完整起訖在讀屏名稱裡。
+  const agendaTimeText = React.useMemo(
+    () => agendaTimeTextOf(locale, eventFormatters.time, JSON.parse(eventTimeFormatKey) as Intl.DateTimeFormatOptions, timeRangeText),
+    [locale, eventFormatters.time, eventTimeFormatKey, timeRangeText],
+  )
+  const agendaRowText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], day: Date) => {
     const { allDay } = entry // kind 'timed' 一定不是全天(calendar-layout.ts classifyEvent)
     const range = entry.kind === 'timed' ? timeRangeText(entry.start, entry.end)
       : allDay ? dayRangeText(eventFormatters.date, entry)
       : formatRangeText(agendaDateTime, entry.start, entry.end, detailDateFormat)
-    return { time: allDay ? labels.allDay : range, nameOf: (title: string) => labels.event(title, range, allDay) }
+    const { dayCount } = entry
+    const nth = differenceInCalendarDays(day, entry.firstDay) + 1
+    const time = allDay ? labels.allDay
+      : entry.kind === 'timed' ? agendaTimeText(entry.start, entry.end)
+      : dayCount === 1 ? range
+      : nth === 1 ? labels.agendaFrom(eventFormatters.time.format(entry.start))
+      : nth === dayCount ? labels.agendaUntil(eventFormatters.time.format(entry.end))
+      : labels.allDay
+    const rest = [dayCount > 1 && labels.agendaDayOf(nth, dayCount), entry.event.location?.trim()].filter(Boolean).join(' · ')
+    return { time: null, meta: { time, rest }, nameOf: (title: string) => labels.event(title, range, allDay) }
   }
   /** 三種檢視共用的參數 */
   const viewProps = {
@@ -687,7 +703,6 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           events={normalizedEvents}
           listName={labels.agenda(periodTitle)}
           todayMs={todayDayMs}
-          dayTitle={formatters.listTitle}
           rowText={agendaRowText}
         />
       ) : (

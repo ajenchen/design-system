@@ -260,6 +260,11 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   goToDay: (fullDate: string) => string
   /** 月檢視週數鈕(有開週檢視時;點了切到那一週的週檢視,calendar.spec.md「Cell 規則」週數欄)的讀屏名稱 */
   goToWeek: (week: number) => string
+  /** 議程一列的第二行:跨日事件今天是第幾天、共幾天 */
+  agendaDayOf: (day: number, total: number) => string
+  /** 議程一列的第二行:滿 24 小時的有時段事件,第一天寫開始時間、最後一天寫結束時間 */
+  agendaFrom: (time: string) => string
+  agendaUntil: (time: string) => string
   /** 議程整段沒有事件時的字【Q11(定)】 */
   agendaEmpty: string
 }
@@ -324,6 +329,9 @@ const DEFAULT_LABELS: CalendarLabels = {
   allDayCell: (fullDate, eventCount) => `${fullDate}，全天，${formatCount(eventCount)} 個事件`,
   goToDay: (fullDate) => `${fullDate}，切到日檢視`,
   goToWeek: (week) => `第 ${String(week)} 週，切到週檢視`,
+  agendaDayOf: (day, total) => `第 ${formatCount(day)} 天，共 ${formatCount(total)} 天`,
+  agendaFrom: (time) => `${time} 起`,
+  agendaUntil: (time) => `至 ${time}`,
   agendaEmpty: '沒有事件',
 }
 
