@@ -411,7 +411,7 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <div className="p-[var(--layout-space-loose)]">
-      <ExampleSection title="按下去會開出什麼" description={<>到展示的<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:切換日、週、月、議程">團隊行事曆</StoryLink>切到「月」操作。滑過的樣子見<StoryLink kind="Design System/Components/Calendar/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>}>
+      <ExampleSection title="按下去會開出什麼" description={<>到展示的<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:切換日、週、月、議程">團隊行事曆</StoryLink>切到「月」操作，年檢視的三列到<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:年檢視">年檢視</StoryLink>操作。滑過的樣子見<StoryLink kind="Design System/Components/Calendar/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>}>
         <DocTable>
           <thead><tr><Th>動作</Th><Th>變化</Th><Th>怎麼恢復</Th></tr></thead>
           <tbody>
