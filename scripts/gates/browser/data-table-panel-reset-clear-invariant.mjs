@@ -129,6 +129,7 @@ const VIS = 'components/DataTable/data-table-column-visibility-panel.tsx'
 const WIDTH_LIB = 'components/DataTable/lib/panel-width.ts'
 const FILTER_FIRST_ROW = /(打開一次通知兩次\)\n  )useLayoutEffect(\(\(\) => \{)/
 const FILTER_PREFILL = /(\/\/ Prefill from cell [^\n]*\n  )useLayoutEffect(\(\(\) => \{)/
+const LATE_BY_ONE_TASK = `\nfunction lateByOneTask(run: () => void, deps: React.DependencyList) { React.useEffect(() => { window.setTimeout(run, 50) }, deps) }\n`
 const FILTER_ROW_MIN = /return `min\(\$\{panelFloor\} - 2 \* var\(--layout-space-loose\), max\(0px, .*?\* 9999\)\)`/
 const POPOVER = 'components/Popover/popover.tsx'
 // 2026-12-04(BL-078)起欄位顯示面板的每一列 = 公開的 SortableListItem:拖曳把手與鎖定欄分支住在這支(排序面板同一份)
@@ -674,10 +675,11 @@ const MUTANTS = [
   },
   {
     id: 'filter-first-row-late',
-    what: '篩選面板修前:沒有條件時,第一列與帶入欄位的那一列都在打開之後才補(useEffect)→ 第一次打開焦點落在「加篩選」',
+    what: '篩選面板修前:沒有條件時,第一列與帶入欄位的那一列都在打開之後才補→ 第一次打開焦點落在「加篩選」',
     file: FILTER,
     expectRed: ['filter-first-landing', 'filter-first-nested-landing', 'filter-first-prefill-landing'],
-    apply: (src) => replaceOnce(replaceOnce(src, FILTER_FIRST_ROW, '$1React.useEffect$2'), FILTER_PREFILL, '$1React.useEffect$2'),
+    // 弄壞法是「真的晚一拍」,不是改成 useEffect:React 19 的 useEffect 在打開焦點之前就跑完,改成它弄不壞(2026-12-30 雲端紅);晚一個 task 兩版 React 都壞
+    apply: (src) => replaceOnce(replaceOnce(src, FILTER_FIRST_ROW, '$1lateByOneTask$2'), FILTER_PREFILL, '$1lateByOneTask$2') + LATE_BY_ONE_TASK,
   },
   {
     id: 'filter-prefill-late',
