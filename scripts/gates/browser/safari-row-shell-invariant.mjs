@@ -10,8 +10,8 @@
  *   保證: 三則範例(短表 + 直捲、虛擬捲動、左右釘選)× 淺深色,捲下去再捲回頂、停下之後,「照原樣」與「把骨架藏起來」兩張截圖的內容區差異像素 = 0;
  *         短表的骨架帶(`data-row-shell-short`)照原樣不顯示(BL-1530)。
  *   紅: `--selftest` 用合成的圖驗裁切與判定(灰條紅、只有捲軸區不同綠、對照組看不出差 = 儀器失效);差異像素 > 0,或短表的骨架帶照原樣顯示著 → exit 1。對照組(每次都跑):把蓋住骨架的那塊底拿掉,每個主題至少一則要看得出差異;骨架提到最上層,每一格都要看得出差異。
- *   不穩不當產品紅:每個主題量之前先開一頁暖機、丟掉;要判像素紅時「照原樣」重開一次再拍,兩張不一樣 = 儀器失效;頁面沒回報或開頁失敗 → 重開 Safari 換新標記再試一次,還是沒有 = 儀器失效(`--selftest` 用假的驅動逐項驗)。
- *   截圖寫檔失敗(模擬器的截圖服務卡住):短重試 3 次,再不行就重開那一台、暖機、整格從頭重量(不把重開前後的圖混著比);一次執行最多重開 2 次,還是拍不到 = 儀器失效(`--selftest` 驗)。
+ *   不穩不當產品紅:每個主題量之前先開一頁暖機、丟掉;要判像素紅時「照原樣」重開一次再拍,兩張不一樣 = 儀器失效(`--selftest` 用假的驅動逐項驗)。
+ *   模擬器卡住(截圖寫不出來、開頁失敗、60 秒沒回報):重開那一台、暖機、整格從頭重量(不把重開前後的圖混著比);一次執行最多重開 2 次,用完之後沒回報的只重開 Safari 再量一次、拍不到的直接判;第二次還是一樣 = 儀器失效,並印出那一頁最後走到哪一步與頁面錯誤。
  *   綠: 六格的內容區差異像素全部是 0。不是抽籤:每格先把同一個樣子拍兩次,兩張完全一樣才拿來比(不一樣 = 儀器失效);捲軸會淡出,拍之前一律藏起來;同一份建置連跑 5 趟結果相同。
  *   缺前置(exit 2): 不是 Mac(iOS / macOS 兩個目標都要 Mac)→ SKIPPED-ENV;Mac 上沒有 Storybook 建置 / 起不了 Safari → INSTRUMENT-FAIL。
  *   儀器失效(exit 2): 頁面沒回報、沒有列 / 骨架 / 底、同一頁拍兩次不一樣、對照組看不出差異。一律紅,不當成過。
@@ -22,7 +22,8 @@
  * --static=<dir>      Storybook 建置(預設 storybook-static)   --out=<dir>  截圖放哪(預設 tmp/safari-row-shell)
  */
 import http from 'node:http'
-import { execFileSync, spawn } from 'node:child_process'
+import { execFile, execFileSync, spawn } from 'node:child_process'
+import { promisify } from 'node:util'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { extname, join, resolve, sep } from 'node:path'
 import { PNG } from 'pngjs'
@@ -46,20 +47,27 @@ const VARIANTS = {
 const WRAP = '#storybook-root{overflow-x:auto}#storybook-root>*{min-width:calc(100% + 8px)}'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 class Instrument extends Error {}
-class ShotFailure extends Instrument {}
+/** 模擬器卡住的兩種樣子:重開救得回來,所以整格重量一次 */
+class Stuck extends Instrument {}
+class ShotFailure extends Stuck {}
+class NoReport extends Stuck {}
 
 /** 表格自己的捲軸(兩條原生代理、交會方塊、捲動中的把手底片)五個樣式一律藏起來:它們捲完會慢慢淡出,淡到一半被拍到,同一頁兩張就不一樣(BL-1530 複查) */
 const NO_BARS = '[data-datatable-hscroll-proxy],[data-datatable-vscroll-proxy],[data-datatable-scroll-corner],.dtBarFilm{visibility:hidden!important}'
 /** 頁面裡跑:等表格出來 → 套這一格的樣式 → 捲下去再捲回頂 → 停一下 → 回報 */
 const inject = `<script>(async()=>{const q=new URLSearchParams(location.search),tag=q.get('tag');if(!tag)return;const css=${JSON.stringify(VARIANTS)}[q.get('v')];
-const w=ms=>new Promise(r=>setTimeout(r,ms));/* 固定等待:先每 0.25 秒看表格出來沒;捲完再停 2 秒,讓捲軸淡出、合成器排完層 */for(let i=0;i<120&&!document.querySelector('[data-datatable-rows] [data-row-index]');i++)await w(250);await w(1000);
+const st=m=>fetch('/__step?tag='+tag+'&s='+encodeURIComponent(String(m).slice(0,160))).catch(()=>{});st('探針開始');
+addEventListener('error',e=>st('錯誤 '+(e.message||(e.target&&(e.target.src||e.target.href))||'?')),true);addEventListener('unhandledrejection',e=>st('錯誤 '+e.reason));const ce=console.error;console.error=(...a)=>{st('console.error '+a.join(' '));ce.apply(console,a)};
+const w=ms=>new Promise(r=>setTimeout(r,ms));/* 固定等待:先每 0.25 秒看表格出來沒;捲完再停 2 秒,讓捲軸淡出、合成器排完層 */for(let i=0;i<120&&!document.querySelector('[data-datatable-rows] [data-row-index]');i++)await w(250);st('表格列 '+document.querySelectorAll('[data-datatable-rows] [data-row-index]').length);await w(1000);
 const s=document.createElement('style');s.textContent=${JSON.stringify(WRAP + NO_BARS)}+css;document.head.append(s);
-const boxes=[...document.querySelectorAll('[data-datatable-hscroll]')];for(const b of boxes)b.scrollTop=200;await w(500);for(const b of boxes)b.scrollTop=0;await w(2000);
+const boxes=[...document.querySelectorAll('[data-datatable-hscroll]')];for(const b of boxes)b.scrollTop=200;await w(500);for(const b of boxes)b.scrollTop=0;st('捲回頂');await w(2000);st('送回報');
 const t=document.querySelector('[data-data-table-outer]'),r=t&&t.getBoundingClientRect(),n=sel=>document.querySelectorAll(sel).length;
 await fetch('/__report?tag='+tag,{method:'POST',body:JSON.stringify({rows:n('[data-datatable-rows] [data-row-index]'),bands:n('[data-row-shell-band]'),short:n('[data-row-shell-short]'),shortShown:[...document.querySelectorAll('[data-row-shell-short]')].filter(e=>e.getClientRects().length).length,covers:n('[data-row-shell-cover],[data-row-shell-plate]'),dpr:devicePixelRatio,rect:r&&[r.x,r.y,r.width,r.height]})})})()</script>`
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' }
 const reports = new Map()
+const trail = new Map()
+const step = (tag, what) => { const list = trail.get(tag) ?? []; if (list.length < 12) trail.set(tag, [...list, what]) }
 const cacheControl = (file) => (file.endsWith('.html') ? 'no-store' : 'max-age=3600')
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x')
@@ -69,6 +77,8 @@ const server = http.createServer(async (req, res) => {
     reports.set(url.searchParams.get('tag'), JSON.parse(body))
     return res.end('ok')
   }
+  if (url.pathname === '/__step') { step(url.searchParams.get('tag'), url.searchParams.get('s')); return res.end('ok') }
+  if (url.searchParams.has('tag')) step(url.searchParams.get('tag'), '伺服器送出頁面')
   const file = resolve(STATIC, `.${decodeURIComponent(url.pathname)}`)
   if (!file.startsWith(STATIC + sep) || !existsSync(file)) { res.writeHead(404); return res.end() }
   try {
@@ -106,16 +116,17 @@ function bootLatestIphone() {
 /** iPhone 模擬器:openurl 開頁、simctl 拍整個螢幕。剛開機常逾時,試滿才算壞 */
 async function iosDriver() {
   const udid = process.env.UDID || bootLatestIphone()
-  const simTries = async (tries, ...args) => {
+  const exec = promisify(execFile)
+  const simTries = async (tries, timeout, ...args) => {
     for (let i = 1; ; i++) {
-      try { return execFileSync('xcrun', ['simctl', ...args], { stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 }) } catch (error) {
-        const why = String(error.stderr ?? error.message).replace(/\s+/g, ' ').slice(0, 200)
+      try { return await exec('xcrun', ['simctl', ...args], { timeout }) } catch (error) {
+        const why = String(error.stderr || error.message).replace(/\s+/g, ' ').slice(0, 200)
         if (i >= tries) throw new Instrument(`simctl ${args[0]}:${why}`)
         await sleep(8000) // 固定等待:模擬器剛開機時 simctl 會短暫回錯,隔 8 秒再試
       }
     }
   }
-  const sim = (...args) => simTries(9, ...args)
+  const sim = (...args) => simTries(9, 60_000, ...args)
   let appearance = null
   const launch = async () => {
     await sim('launch', udid, 'com.apple.mobilesafari')
@@ -137,8 +148,9 @@ async function iosDriver() {
       if (appearance) await sim('ui', udid, 'appearance', appearance)
       await launch()
     },
-    open: (url) => sim('openurl', udid, url),
-    shot: async (path) => { await simTries(3, 'io', udid, 'screenshot', path); return readFileSync(path) },
+    // 開頁平常幾秒就回;卡住時試滿 9 次要十分鐘,重開那一台比較快
+    open: (url) => simTries(2, 30_000, 'openurl', udid, url),
+    shot: async (path) => { await simTries(3, 60_000, 'io', udid, 'screenshot', path); return readFileSync(path) },
     // 狀態列(上 10%)、網址列與工具列(下 14%)、右緣的捲軸(5%)不比
     crop: ({ width, height }) => [0, Math.round(height * 0.10), Math.round(width * 0.95), Math.round(height * 0.86)],
     close: async () => {},
@@ -181,7 +193,13 @@ async function webSession(command, args, capabilities) {
     return {
       open: (url) => call('POST', `${base}/url`, { url }),
       shot: async (path) => { const png = Buffer.from(await call('GET', `${base}/screenshot`), 'base64'); writeFileSync(path, png); return png },
-      close: async () => { await call('DELETE', base).catch(() => {}); child.kill() },
+      close: async () => {
+        await call('DELETE', base).catch(() => {})
+        // 等舊的真的走了再回:重開用同一個埠,早一步會問到快死的那一個
+        const gone = child.exitCode === null && child.signalCode === null ? new Promise((r) => child.once('exit', r)) : null
+        child.kill()
+        await gone
+      },
     }
   } catch (error) { child.kill(); throw error }
 }
@@ -221,23 +239,21 @@ function differing(a, b, [x0, y0, x1, y1]) {
   return count
 }
 
-/** 開一頁、等它回報。沒回報或開頁失敗 → 重開 Safari 換新標記再試一次;還是沒有 = 儀器失效 */
-async function openReported(driver, url, tag, { inbox = reports, polls = 120, pollMs = 500 } = {}) {
-  let why = ''
-  for (const attempt of [tag, `${tag}__retry`]) {
-    try {
-      if (attempt !== tag) { console.log(`${tag}:${why},重開 Safari 再試一次`); await driver.restart() }
-      inbox.delete(attempt) // 整格重量會用同一個標記:不清掉,會讀到上一輪的回報、頁面還沒開好就拍
-      await driver.open(`${url}&tag=${attempt}`)
-      for (let i = 0; i < polls && !inbox.has(attempt); i++) await sleep(pollMs) // 固定等待:輪詢頁面回報了沒,每次 0.5 秒,最多 60 秒
-      if (inbox.has(attempt)) return { info: inbox.get(attempt), tag: attempt }
-      why = '頁面沒有回報(沒開起來或沒有表格)'
-    } catch (error) {
-      if (!(error instanceof Instrument)) throw error
-      why = error.message
-    }
+/** 開一頁、等它回報。開頁失敗或沒回報 → NoReport(整格重量由 withReboot 決定),訊息帶那一頁走到哪 */
+async function openReported(driver, url, tag, { inbox = reports, seen = trail, polls = 120, pollMs = 500 } = {}) {
+  inbox.delete(tag) // 整格重量會用同一個標記:不清掉,會讀到上一輪的回報、頁面還沒開好就拍
+  seen.delete(tag)
+  let why = '頁面沒有回報(沒開起來或沒有表格)'
+  try {
+    await driver.open(`${url}&tag=${tag}`)
+    // 上限 60 秒:綠的格子五頁加起來開頁到回報 41–73 秒(2026-12-30 Mac),單頁約 15 秒
+    for (let i = 0; i < polls && !inbox.has(tag); i++) await sleep(pollMs) // 固定等待:輪詢頁面回報了沒,每次 0.5 秒
+    if (inbox.has(tag)) return { info: inbox.get(tag), tag }
+  } catch (error) {
+    if (!(error instanceof Instrument)) throw error
+    why = error.message
   }
-  throw new Instrument(`${why}(重開 Safari 之後還是一樣)`)
+  throw new NoReport(`${tag}:${why};最後走到:${seen.get(tag)?.join(' → ') ?? '伺服器沒收到這一頁的請求'}`)
 }
 
 /** 量一格。load(variant) → { info, png };要判像素紅之前「照原樣」重開一次,兩張一樣才算數 */
@@ -270,13 +286,19 @@ async function shootPage(driver, path) {
   }
 }
 
-/** 量一格;截圖寫不出來 → reboot 後整格從頭重量一次。budget = 這次執行還能重開幾次 */
-async function withReboot(measure, reboot, budget) {
+/** 量一格;模擬器卡住 → 重開那一台、整格從頭重量一次。budget = 這次執行還能重開幾台;用完之後沒回報的只重開 Safari */
+async function withReboot(measure, driver, budget, rewarm = async () => {}) {
   try { return await measure() } catch (error) {
-    if (!(error instanceof ShotFailure) || budget.left < 1) throw error
-    budget.left--
-    console.log(`截圖拍不到(${error.message}),重開那一台、整格重量`)
-    await reboot()
+    if (!(error instanceof Stuck)) throw error
+    if (budget.left > 0) {
+      budget.left--
+      console.log(`${error.message} —— 重開那一台、整格重量`)
+      await driver.reboot()
+      await rewarm()
+    } else if (error instanceof NoReport) {
+      console.log(`${error.message} —— 重開次數用完,重開 Safari、整格重量`)
+      await driver.restart()
+    } else throw error
     return measure()
   }
 }
@@ -330,28 +352,42 @@ async function selftest() {
   cases.push(['短表骨架帶還顯示著:畫面不穩也照紅', (await measureShown(2, bars, clean)).verdict?.red === true])
   cases.push(['沒透出 → 不多拍', quiet.verdict?.red === false && quiet.loads.length === Object.keys(VARIANTS).length])
   const fake = (silentOpens, throwing = false) => {
-    const calls = [], inbox = new Map()
+    const calls = [], inbox = new Map(), seen = new Map()
     let opens = 0
-    return { calls, inbox, restart: async () => { calls.push('restart') }, open: async (url) => {
+    const driver = { calls, inbox, seen, restart: async () => { calls.push('restart') }, reboot: async () => { calls.push('reboot') }, open: async (url) => {
+      const query = new URL(url).searchParams
       calls.push('open')
-      if (opens++ >= silentOpens) inbox.set(new URL(url).searchParams.get('tag'), {})
+      if (opens++ >= silentOpens) inbox.set(query.get('tag'), { rows: 1, bands: 1, covers: 1, short: 1, shortShown: 0, ...info, v: query.get('v') })
       else if (throwing) throw new Instrument('simctl openurl:逾時')
     } }
+    return driver
   }
-  const attempt = async (driver) => { try { return await openReported(driver, 'http://x/?v=base', 't', { inbox: driver.inbox, polls: 2, pollMs: 1 }) } catch (error) { return { error } } }
+  const attempt = async (driver) => { try { return await openReported(driver, 'http://x/?v=base', 't', { inbox: driver.inbox, seen: driver.seen, polls: 2, pollMs: 1 }) } catch (error) { return { error } } }
+  const cellThrough = async (driver, left = 2) => {
+    const load = async (variant) => {
+      const page = await openReported(driver, `http://x/?v=${variant}`, variant, { inbox: driver.inbox, seen: driver.seen, polls: 2, pollMs: 1 })
+      return { info: page.info, png: variant === 'nocover' || variant === 'lifted' ? band : clean }
+    }
+    try { return { verdict: await withReboot(() => measureCell(load, tableArea), driver, { left }) } } catch (error) { return { error } }
+  }
+  const recoveries = (driver) => driver.calls.filter((c) => c !== 'open').join()
   for (const [label, throwing] of [['沒回報', false], ['開頁失敗', true]]) {
-    const once = fake(1, throwing), twice = fake(2, throwing)
-    const recovered = await attempt(once), lost = await attempt(twice)
-    cases.push([`${label}一次 → 重開 Safari 換新標記再試`, recovered.tag === 't__retry' && once.calls.join() === 'open,restart,open'])
-    cases.push([`${label}兩次 → 儀器失效,不試第三次`, lost.error instanceof Instrument && twice.calls.join() === 'open,restart,open'])
+    const once = fake(1, throwing), always = fake(Infinity, throwing), spentOnce = fake(1, throwing)
+    const a = await cellThrough(once), b = await cellThrough(always), c = await cellThrough(spentOnce, 0)
+    cases.push([`${label}一次 → 重開那一台、整格重量 → 綠`, a.verdict?.red === false && recoveries(once) === 'reboot'])
+    cases.push([`${label}兩次 → 儀器失效,不試第三次`, b.error instanceof Instrument && always.calls.join() === 'open,reboot,open'])
+    cases.push([`${label}而重開次數用完 → 只重開 Safari 再量一次`, c.verdict?.red === false && recoveries(spentOnce) === 'restart'])
   }
-  const good = { shot: async () => PNG.sync.write(clean) }
+  const lost = fake(Infinity)
+  cases.push(['沒回報的訊息講得出停在哪:沒收到請求', /伺服器沒收到這一頁的請求/.test((await attempt(lost)).error?.message)])
+  const half = fake(Infinity)
+  half.open = async () => { half.seen.set('t', ['伺服器送出頁面', '錯誤 boom']) }
+  cases.push(['沒回報的訊息講得出停在哪:走到一半與頁面錯誤', /伺服器送出頁面 → 錯誤 boom/.test((await attempt(half)).error?.message)])
   const shoot = async (failures, left = 2) => {
     let shots = 0, reboots = 0
-    const driver = { shot: async () => { if (shots++ < failures) throw new Instrument('simctl io:Error creating the image'); return good.shot() } }
-    const budget = { left }
+    const driver = { shot: async () => { if (shots++ < failures) throw new Instrument('simctl io:Error creating the image'); return PNG.sync.write(clean) }, reboot: async () => { reboots++ }, restart: async () => {} }
     const load = async (variant) => ({ info: { rows: 1, bands: 1, covers: 1, short: 1, shortShown: 0, ...info }, png: await shootPage(driver, 'x').then((png) => (variant === 'nocover' || variant === 'lifted' ? band : png)) })
-    try { return { verdict: await withReboot(() => measureCell(load, tableArea), async () => { reboots++ }, budget), reboots, shots, budget } } catch (error) { return { error, reboots, shots, budget } }
+    try { return { verdict: await withReboot(() => measureCell(load, tableArea), driver, { left }), reboots, shots } } catch (error) { return { error, reboots, shots } }
   }
   const once = await shoot(1), always = await shoot(Infinity), spent = await shoot(Infinity, 0)
   cases.push(['截圖寫檔失敗一次 → 重開那一台、整格重量 → 綠', once.verdict?.red === false && !once.verdict.blind && once.reboots === 1 && once.shots === 1 + Object.keys(VARIANTS).length])
@@ -359,7 +395,7 @@ async function selftest() {
   cases.push(['重開次數用完 → 不再重開,儀器失效', spent.error instanceof Instrument && spent.reboots === 0])
   cases.push(['建置裡的檔讓瀏覽器留著、注了探針的頁不留', cacheControl('/a/assets/x.js') !== 'no-store' && cacheControl('/a/iframe.html') === 'no-store'])
   const again = fake(Infinity)
-  again.inbox.set('t', { stale: true }).set('t__retry', { stale: true })
+  again.inbox.set('t', { stale: true })
   cases.push(['同一個標記再量一次 → 不吃上一輪的回報', (await attempt(again)).error instanceof Instrument])
   const order = []
   await measureTheme({ theme: async (name) => order.push(`theme:${name}`) }, 'dark', ['s'], async (story, theme, variant) => { order.push(variant) ; return null })
@@ -414,11 +450,9 @@ try {
       if (kind === 'warmup') return await loader(story, theme)('base', 'warmup')
       spent = { open: 0, shot: 0 }
       const began = Date.now()
-      const verdict = await withReboot(() => measureCell(loader(story, theme), driver.crop), async () => {
-        await driver.reboot()
-        // 剛開機的第一頁照樣丟掉
-        await loader(story, theme)('base', 'rewarm').catch((error) => { if (!(error instanceof Instrument)) throw error })
-      }, budget)
+      // 剛開機的第一頁照樣丟掉
+      const rewarm = () => loader(story, theme)('base', 'rewarm').catch((error) => { if (!(error instanceof Instrument)) throw error })
+      const verdict = await withReboot(() => measureCell(loader(story, theme), driver.crop), driver, budget, rewarm)
       console.log(`${name} 耗時 ${Math.round((Date.now() - began) / 1000)} 秒(開頁到回報 ${Math.round(spent.open / 1000)}、截圖 ${Math.round(spent.shot / 1000)})`)
       shortSeen += verdict.short
       if (verdict.control) exposed.add(theme)
@@ -428,7 +462,7 @@ try {
     } catch (error) {
       if (!(error instanceof Instrument)) throw error
       // 暖機失敗不算一格:照樣量,量不到會在那一格自己講
-      if (kind === 'warmup') return console.log(`暖機 ${name}:${error.message}`)
+      if (kind === 'warmup') { console.log(`暖機 ${error.message},重開 Safari`); return await driver.restart() }
       unmeasured++
       console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${name}:${error.message}`)
     }
