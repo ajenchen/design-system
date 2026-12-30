@@ -1408,7 +1408,7 @@ jobs:
           # 多重排序表頭「箭頭 + 順位數字」+ Shift+點擊(user 2026-10-30 規格 + 2026-11-11 R16 兩態 / 選單定案,data-table.spec.md「Multi-sort header」列):
           # 真瀏覽器量狀態轉移、長相、⌄ 選單、鍵盤、讀屏、與排序面板同步;破法清單見檔頭。判定表 test:data-table-sort-cycle 在 verify-static。
           npm run test:data-table-multi-sort
-          # 多重排序的對照組會印 ✗;走到這裡 = 它過了。ci-instrument-rerun 靠這一行分清楚後面沒量到時那些 ✗ 不是產品紅(product-red-lines.mjs)
+          # 多重排序的對照組會印 ✗;走到這裡 = 它過了。ci-instrument-rerun 靠這一行分清楚後面沒量到時那些 ✗ 不是產品紅(scripts/lib/product-red-lines.mjs)
           echo '▶▶ 前面的指令都過了'
           # 這裡只跑 dpr1;感知閘的 dpr2 在 verify-browser-datatable-dpr2。把手靜止捲動(data-table-handle-position 不帶 --hover)全 CI 只有這裡判。內容晚幾格由 (c) 片的 --frames 判,這裡的毫秒數只印。
           for dpr in 1; do

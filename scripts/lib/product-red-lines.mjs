@@ -12,20 +12,20 @@
  *   - PASSED_SO_FAR_LINE = 前面的指令都過了(`bash -e` 走得到這一行就是),在它之前的 ✗ 不算。
  * 分不清是不是對照組在示範的 ✗ 一律算紅(寧可不重跑)。
  */
+import { stripVTControlCharacters } from 'node:util'
+
 export const PASSED_SO_FAR_LINE = '▶▶ 前面的指令都過了'
 export const NOT_MEASURED = /INSTRUMENT-FAIL|儀器失效/
 const RED_LINE = /^(?:✗|❌|✖|✘|not ok |FAIL([: ]|$)|AssertionError)/
 const PART_START = /^▶ [a-z]+ /
 const PART_PASSED = /^⏱ [0-9]+ 秒,結束碼 0:/
 const PART_FAILED = /^⏱ [0-9]+ 秒,結束碼 [0-9]+:/
-// eslint-disable-next-line no-control-regex -- 去終端色碼,控制字元就是要找的東西
-const COLOR = /\u001b\[[0-9;?]*[ -/]*[@-~]/g
 const REPRINT = /^✗ 結束碼 [0-9]+:/
 
 /** @param {string} text @param {{ notMeasured?: RegExp }} [options] notMeasured = 呼叫端認的沒量到字樣(預設只有標記與「儀器失效」) */
 export function productRedLines(text, { notMeasured = NOT_MEASURED } = {}) {
   let settled = [], open = [], parts = false
-  for (const raw of String(text).replace(COLOR, '').split('\n')) {
+  for (const raw of stripVTControlCharacters(String(text)).split('\n')) {
     const line = raw.trim()
     if (line === PASSED_SO_FAR_LINE) { settled = []; open = []; continue }
     if (PART_START.test(line)) { if (parts) settled.push(...open); parts = true; open = []; continue }
@@ -45,7 +45,7 @@ export const TAIL_LINES = 40
  * (例:印完提示、重試之後才以 TypeError 當掉)—— 那一趟的紅不是它說的,不替它作保。
  */
 export const onlyNotMeasured = (text) => {
-  const lines = String(text).replace(COLOR, '').split('\n')
+  const lines = stripVTControlCharacters(String(text)).split('\n')
   const declared = lines.some((raw, i) => {
     const line = raw.trim()
     return /INSTRUMENT-FAIL/.test(line) && (RED_LINE.test(line) || (i >= lines.length - TAIL_LINES && !/^(?:✓|✅|✔|ok )/.test(line)))
