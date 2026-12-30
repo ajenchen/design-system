@@ -46,14 +46,32 @@ export function isStretched(el: Element) {
   })
 }
 
+const draws = 'path,line,polyline,polygon,circle,ellipse,rect,text,image,use,foreignObject'
+const clear = /^(none|rgba\(0, 0, 0, 0\))$/
+
+// An svg can lie over a layer only to say where it may be pressed. It has no colour of its own, so its size and
+// colour would describe nothing on the screen.
+function isBlank(svg: Element) {
+  const { backgroundColor, backgroundImage } = getComputedStyle(svg)
+  if (!clear.test(backgroundColor) || backgroundImage !== 'none') return false
+  return Array.from(svg.querySelectorAll(draws)).every(el => {
+    if (el.matches('image,use,foreignObject')) return false
+    const { fill, stroke } = getComputedStyle(el)
+    return clear.test(fill) && clear.test(stroke)
+  })
+}
+
 // The browser answers with the control that owns the generated box. Inspecting
 // wants what is drawn there: the first layer below whose own box has the point.
 export function layerAt(hit: Element, x: number, y: number): Element {
+  const svg = hit.closest('svg')
+  const under = svg?.parentElement
   // The browser hits whole pixels, so an edge between two pixels still belongs to the element.
   const holds = (el: Element) =>
     Array.from(el.getClientRects()).some(
       r => Math.floor(r.left) <= x && x < Math.ceil(r.right) && Math.floor(r.top) <= y && y < Math.ceil(r.bottom),
     )
+  if (svg && isLayer(under ?? null) && holds(under!) && isBlank(svg)) return under!
   if (holds(hit) || !isStretched(hit)) return hit
   const stack = document.elementsFromPoint(x, y)
   // Keyboard clicks carry no position of their own.
@@ -146,6 +164,15 @@ const names: Record<string, string> = {
   span: '區塊',
 }
 
+// An icon is a small, roughly square picture. A chart, an illustration, a connector or a shade drawn with svg is not.
+// The design system draws icons up to 72px. Computed size, so a turning spinner keeps its own.
+function isIcon(svg: Element) {
+  const { width, height } = getComputedStyle(svg)
+  const sides = [parseFloat(width), parseFloat(height)]
+  const long = Math.max(...sides)
+  return !(long > 96 || long > Math.min(...sides) * 1.5)
+}
+
 export function label(el: Element, tag: string, recorded = false) {
   const role = el.getAttribute('role') ?? ''
   const direct = el.firstChild?.nodeType === Node.TEXT_NODE && el.firstChild.nodeValue?.trim()
@@ -159,9 +186,11 @@ export function label(el: Element, tag: string, recorded = false) {
           ? roles[role]
           : direct && (tag === 'span' || tag === 'div')
             ? '文字'
-            : Object.hasOwn(names, tag)
-              ? names[tag]
-              : tag
+            : tag === 'svg' && !isIcon(el)
+              ? '圖形'
+              : Object.hasOwn(names, tag)
+                ? names[tag]
+                : tag
   // A published frame may identify a visible action. Do not serialize
   // field values, arbitrary text, hidden labels or accessibility metadata.
   const action = (recorded && el.querySelector(':scope > [data-button-label]')) || el

@@ -751,7 +751,7 @@ function LayerNav({
           </div>
         )}
       </div>
-      <Origin node={current} icon={icon} names={names} />
+      <Origin node={current} icon={icon && (!!current.icon || current.name.startsWith('圖示'))} names={names} />
       {!!parts.length && (
         <div className="fact parts">
           <div className="label">

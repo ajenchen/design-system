@@ -456,6 +456,7 @@ async function runFlowCases() {
       ['面板的元件名稱', () => withFlow(server.origin, checkComponentNames)],
       ['真實範例的元件名稱', () => checkOwnership(server.origin)],
       ['整張可點的卡片，裡面的元素仍選得到', () => checkCoveredCard(server.origin)],
+      ['不是圖示的 svg 不叫圖示', () => checkDrawings(server.origin)],
       ['等待時的回饋', () => checkWaiting(server.origin)],
       ['名稱晚到時版面不動、標題區對齊', () => checkLateNames(server.origin)],
     ].filter(([name]) => inPart(name))
@@ -1056,6 +1057,49 @@ const readTrail = (trail, component, wide) => trail.evaluate((list, { component,
   }
   return { problems, cut }
 }, { component, wide })
+
+/** svg 不一定是圖示。遮罩挖了洞時，上面有一張只管哪裡按得到、什麼都沒畫的 svg，點下去要選到畫出顏色的那一層。圖表和標尺的箭頭也不是圖示。 */
+const MASK_STORY = 'design-system-components-appshell-展示--coexisting-dialog-open-overlay'
+const CHART_STORY = 'design-system-components-chart-展示--bar-chart-revenue'
+const ARROW_STORY = 'design-system-components-button-設計規格--inspector'
+async function checkDrawings(origin) {
+  const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查 svg 的稱呼。' })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    const wrong = [], panel = page.locator('.ds-devmode-root'), heading = panel.locator('.path strong')
+    const open = async (story, inside) => {
+      await page.goto(`${origin}/?path=/story/${encodeURIComponent(story)}&panel=right`)
+      const target = page.frameLocator('#storybook-preview-iframe').locator(inside).first()
+      await instrumentStep(`「${story}」沒有「${inside}」`, target.waitFor({ state: 'attached', timeout: STEP_TIMEOUT_MS }))
+      await page.locator(DEVMODE_TOGGLE).click()
+      return target
+    }
+    const mask = await open(MASK_STORY, '[data-coexistence-mask-hit]')
+    // 遮罩可能不只一張，被上面那張蓋住的按不到。畫面排好才有，所以等到找得到為止。
+    const spot = () => mask.evaluate(() => {
+      for (let y = 8; y < innerHeight; y += 16) for (let x = 8; x < innerWidth; x += 16) if (document.elementFromPoint(x, y)?.closest('[data-coexistence-mask-hit]')) return [x, y]
+      return null
+    })
+    let at = await spot()
+    for (const end = Date.now() + STEP_TIMEOUT_MS; !at && Date.now() < end; at = await spot()) await page.waitForTimeout(50) // 固定等待:每次間隔 50 毫秒重看,等到有或時限為止
+    if (!at) throw new InstrumentStepError('遮罩上沒有一點按得到，量不到選到誰')
+    const frame = await page.locator('#storybook-preview-iframe').boundingBox()
+    await page.mouse.click(frame.x + at[0], frame.y + at[1])
+    await addonStep('點遮罩後沒有選到畫出顏色的那一層', heading.filter({ hasText: /^容器/ }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+    if (!(await panel.locator('.token', { hasText: '--overlay' }).count())) wrong.push('點遮罩後沒有寫出它的顏色 --overlay')
+
+    // 標尺的箭頭只有線條，跟圖示長得一樣，但又細又長。
+    for (const [what, story, inside, position] of [['圖表', CHART_STORY, 'svg.recharts-surface', { x: 4, y: 4 }], ['標尺的箭頭', ARROW_STORY, 'svg:not([viewBox]):has(> line)']]) {
+      const drawing = await open(story, inside)
+      await drawing.dblclick({ position })
+      await addonStep(`選到${what}後沒有叫它「圖形」`, heading.filter({ hasText: /^圖形/ }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+      if (await panel.locator('.layers > .fact', { hasText: '圖示來源' }).count()) wrong.push(`${what}不是圖示，卻寫了「圖示來源」`)
+    }
+    if (wrong.length) throw new AddonStepError(wrong.join('；'))
+  } finally {
+    await closeBrowserBetweenRounds(browser)
+  }
+}
 
 /** 元件和圖示的名稱比面板晚到。第一次選取時，從選到、出現等待提示到名稱到齊，下面的內容一次都不能移，標題區每一刻都要對齊。
  * 只有選到的不是元件時例外：名稱到齊才知道沒有「元件」可寫，那一列收掉，下面往上移那一列的高度，只移一次。之後改選 next
