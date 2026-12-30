@@ -589,6 +589,7 @@ jobs:
           npm run --silent check:bundle-size
           # 含相依、壓縮後的大小(size-limit;上限住同一份檔的 sizeLimit 段,.size-limit.mjs 只推導,上一行驗它只有這一份)。
           # 放這個 job:前面已跑 build:lib 與根目錄 build,元件入口與 app 入口全部量得到。與排程 a11y-and-size.yml 同一份設定(BL-290:只在排程量時,Calendar 超限到排程才看見)。
+          npm run --silent build:size
           npx --no-install size-limit
           npm run --silent check:naming-structure
           # Field 內的控件自帶 id → FieldLabel 的 htmlFor 指向不存在的元素,標籤關聯沉默斷掉。

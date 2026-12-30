@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:64f51fd41824a8c7ee72a980b76384206451ba0b7214d40a5432fd67e3df75f2",
+      "hash": "sha256:3aa39bb0529a96c5208ec60c4b54967a7cd9a365b06989fa5195525b2395f70e",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d551f03d32be886b5d3c2faf817d8ebd6df6c4c52ee2d8c528b63f06360fab0c",
+      "hash": "sha256:e77ba226bd89cfab31ab9e9d1aa7759c4768818a9d32b0532d97f6c048c5d75a",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132577,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:a23ca5c94fdb68cb8fd16ea63e532cef3f84619381e3c94cd228ffd1e46aa5af",
+  "inputDigest": "sha256:8e67e222cdc77921ea08c9f1cbb9bafb699594179e1b625e69eefdd97ad3f9d7",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:6028d0e51d3e0941a3ce2f09dfa2ffcf6e9cab56c898288ad7bf209573394fca",
+  "snapshotDigest": "sha256:242c3e62796e2116caa02e416ecaa8f3680efbae2123d483c72bdcdcd5c141e4",
   "sources": [
     {
       "hash": "sha256:774f12db2475c59a34118156c55e667dc658d01cd5341f53434871627b872337",
@@ -2000,7 +2000,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 18,
-      "hash": "sha256:76220d5aeb7108b18139c1015a360ea8b78e47fa0065f7cd72ea24ecaf242201",
+      "hash": "sha256:aef421fb6c3bf55d5002d6940bb8bffc43cc8971d94f3885705a3d582a28a838",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2406,12 +2406,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:01777fdbd6c76864e444346c01deb12dec8199e44b9196da9e57efe51460091a",
+      "hash": "sha256:e7edaefaa9d95a15508c1ed19f8df91361dddda2ce27a06933e31587658b6fe4",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 41873,
+      "size": 41943,
       "type": "file"
     },
     {

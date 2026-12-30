@@ -83,7 +83,7 @@ jobs:
       - name: Build production app(for aggregate budget)
         run: npm run build 2>&1 | tail -10
       - name: Run size-limit
-        run: npx --no-install size-limit 2>&1 | tail -60
+        run: npm run build:size 2>&1 | tail -10 && npx --no-install size-limit 2>&1 | tail -60
 
   # macOS 的 Chromium 與 Safari(BL-1076、BL-1530):其餘瀏覽器檢查只在 Linux 跑。這裡每天挑結果跟作業系統有關的跑一次(Chromium 六支、Safari 一支),
   # 不在 PR 上跑、不是必過。不需要 Storybook 的三支排前面,建置壞了它們照樣有裁決。
