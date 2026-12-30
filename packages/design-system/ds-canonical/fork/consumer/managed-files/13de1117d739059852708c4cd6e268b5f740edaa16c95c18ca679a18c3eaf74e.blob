@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 
 const UPSTREAM_DEFAULT = 'https://registry.npmjs.org/'
+const TLS_CONFIG_KEYS = ['certPath', 'keyPath']
 const ADVISORIES_BULK = '/-/npm/v1/security/advisories/bulk'
 
 /** npm tarball(gzip 的 tar)裡的 package/package.json。 */
@@ -47,6 +48,12 @@ export function readPackageJsonFromTarball(bytes) {
     if (path === 'package/package.json') return JSON.parse(body.toString('utf8'))
   }
   throw new Error('fake npm mirror: tarball has no package/package.json')
+}
+
+/** 設定裡不認得的鍵一律停下:照收而不生效的話,用它的測試量到的不是它以為的那種鏡像。 */
+function rejectUnknownKeys(unknown, where) {
+  const names = Object.keys(unknown)
+  if (names.length) throw new Error(`fake npm mirror: ${where}不認得這些鍵:${names.join('、')}`)
 }
 
 function npmKeyId(spkiDer) {
@@ -90,9 +97,16 @@ export async function startFakeNpmMirror({
   // 用戶端拿到池裡已被伺服器關掉的連線」(scripts/tests/lib/test-verified-exact-npm-runtime.mjs)。
   keepAliveTimeoutMs = null,
   publicOrigin = null,
+  ...unknownOptions
 } = {}) {
+  rejectUnknownKeys(unknownOptions, '設定')
+  const { keys = true, attestations = true, advisories = true, ...unknownEndpoints } = endpoints
+  rejectUnknownKeys(unknownEndpoints, 'endpoints ')
+  const forward = { keys, attestations, advisories }
+  for (const [name, value] of Object.entries({ rewriteTarballs, upstreamVersions, advisorySnapshot, 'endpoints.keys': keys, 'endpoints.attestations': attestations, 'endpoints.advisories': advisories })) {
+    if (typeof value !== 'boolean') throw new Error(`fake npm mirror: ${name} 只收 true / false,拿到 ${JSON.stringify(value)}`)
+  }
   if (!pathPrefix.startsWith('/') || !pathPrefix.endsWith('/')) throw new Error('fake npm mirror: pathPrefix must start and end with /')
-  const forward = { keys: true, attestations: true, advisories: true, ...endpoints }
   const tamperSet = new Set(tamper)
   const requests = []
   // 每個回應送出前要先寫的那筆紀錄(send 取用;見 handler 的 logRecord)
@@ -328,30 +342,25 @@ export async function startFakeNpmMirror({
  * 另開行程跑鏡像(鎖定安裝鏈用 spawnSync,同一個行程裡的伺服器會被卡死):
  *   node scripts/lib/fake-npm-mirror.mjs --config <json>
  * config:{ tls?: { keyPath, certPath }, host?, port?, localTarballs?: [路徑], upstream?, pathPrefix?, tamper?, requireToken?, endpoints?, keepAliveTimeoutMs?,
- *          publicOrigin?, upstreamVersions?, advisorySnapshot?, readyFile, requestLog? }。port 省略 = 由系統挑;同一個 port 重開(例:換成竄改模式)時鎖檔記的網址照樣指得到。啟動後把 { origin, registry, signingKey } 寫進 readyFile;每個請求一行 JSON 追加到 requestLog。
+ *          publicOrigin?, rewriteTarballs?, upstreamVersions?, advisorySnapshot?, readyFile, requestLog? }。每個鍵都會生效;不認得的鍵直接停下。port 省略 = 由系統挑;同一個 port 重開(例:換成竄改模式)時鎖檔記的網址照樣指得到。啟動後把 { origin, registry, signingKey } 寫進 readyFile;每個請求一行 JSON 追加到 requestLog。
  * 上游請求在本行程用內建 fetch;要經代理就以 NODE_USE_ENV_PROXY=1 啟動本行程(CI 直連,不需要)。
  */
 export async function serveFakeNpmMirrorFromConfig(configPath) {
   const { readFileSync, writeFileSync, appendFileSync, renameSync } = await import('node:fs')
-  const config = JSON.parse(readFileSync(configPath, 'utf8'))
+  // 只有這幾個鍵由本函式換算;其餘原樣交給 startFakeNpmMirror,認不認得由它一處判,不在這裡另抄一份鍵表
+  const { readyFile, requestLog, localTarballs = [], tls = null, ...options } = JSON.parse(readFileSync(configPath, 'utf8'))
+  if (!readyFile) throw new Error('fake npm mirror: 設定檔要有 readyFile')
+  // 這幾個是同一行程裡才給得了的(函式、位元組),寫在 JSON 裡不會是呼叫端要的東西
+  rejectUnknownKeys(Object.fromEntries(['localPackages', 'upstreamFetch', 'onRequest'].filter((name) => name in options).map((name) => [name, true])), '設定檔')
+  if (tls) rejectUnknownKeys(Object.fromEntries(Object.entries(tls).filter(([name]) => !TLS_CONFIG_KEYS.includes(name))), '設定檔的 tls ')
   const mirror = await startFakeNpmMirror({
-    tls: config.tls ? { key: readFileSync(config.tls.keyPath), cert: readFileSync(config.tls.certPath) } : null,
-    host: config.host ?? '127.0.0.1',
-    port: config.port ?? 0,
-    pathPrefix: config.pathPrefix ?? '/',
-    localPackages: (config.localTarballs ?? []).map((path) => ({ bytes: readFileSync(path) })),
-    upstream: config.upstream === undefined ? UPSTREAM_DEFAULT : config.upstream,
-    tamper: config.tamper ?? [],
-    requireToken: config.requireToken ?? null,
-    endpoints: config.endpoints ?? {},
-    upstreamVersions: config.upstreamVersions === true,
-    advisorySnapshot: config.advisorySnapshot === true,
-    onRequest: config.requestLog ? (record) => appendFileSync(config.requestLog, `${JSON.stringify(record)}\n`) : null,
-    keepAliveTimeoutMs: config.keepAliveTimeoutMs ?? null,
-    publicOrigin: config.publicOrigin ?? null,
+    ...options,
+    tls: tls ? { key: readFileSync(tls.keyPath), cert: readFileSync(tls.certPath) } : null,
+    localPackages: localTarballs.map((path) => ({ bytes: readFileSync(path) })),
+    onRequest: requestLog ? (record) => appendFileSync(requestLog, `${JSON.stringify(record)}\n`) : null,
   })
-  writeFileSync(`${config.readyFile}.tmp`, JSON.stringify({ origin: mirror.origin, registry: mirror.registry, port: mirror.port, signingKey: mirror.signingKey }))
-  renameSync(`${config.readyFile}.tmp`, config.readyFile)
+  writeFileSync(`${readyFile}.tmp`, JSON.stringify({ origin: mirror.origin, registry: mirror.registry, port: mirror.port, signingKey: mirror.signingKey }))
+  renameSync(`${readyFile}.tmp`, readyFile)
   const stop = () => { mirror.close().then(() => process.exit(0)) }
   process.on('SIGTERM', stop)
   process.on('SIGINT', stop)
@@ -362,12 +371,12 @@ const invokedDirectly = (() => {
   try { return Boolean(process.argv[1]) && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url)) } catch { return false }
 })()
 if (invokedDirectly) {
-  const index = process.argv.indexOf('--config')
-  if (index < 0 || !process.argv[index + 1]) {
+  const args = process.argv.slice(2)
+  if (args.length !== 2 || args[0] !== '--config') {
     console.error('usage: node scripts/lib/fake-npm-mirror.mjs --config <json>')
     process.exit(2)
   }
-  serveFakeNpmMirrorFromConfig(process.argv[index + 1]).catch((error) => {
+  serveFakeNpmMirrorFromConfig(args[1]).catch((error) => {
     console.error(`fake npm mirror failed:${error?.stack || error}`)
     process.exit(1)
   })
@@ -383,6 +392,9 @@ export async function spawnFakeNpmMirror(options, { workDir, env = process.env, 
   const { join } = await import('node:path')
   const { fileURLToPath } = await import('node:url')
   const dir = mkdtempSync(join(workDir, 'fake-npm-mirror-'))
+  // JSON 會默默丟掉函式:給不了子行程的,在這裡就停
+  const unsendable = Object.keys(options).filter((name) => typeof options[name] === 'function')
+  if (unsendable.length) throw new Error(`fake npm mirror: 子行程收不到函式:${unsendable.join('、')}`)
   const config = { ...options, readyFile: join(dir, 'ready.json'), requestLog: join(dir, 'requests.jsonl') }
   writeFileSync(config.requestLog, '')
   writeFileSync(join(dir, 'config.json'), JSON.stringify(config))
