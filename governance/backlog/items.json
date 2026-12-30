@@ -73342,7 +73342,7 @@
       "title": "主選單與子選單都開 virtualScroll 時,在子選單按 End 或打字跳項會丟例外",
       "rootCause": "windowed-rows-parent-claims-submenu-row",
       "valueGate": "①",
-      "suggestion": "修好了,等沒參與的人複查。剩:(1) 複查;(2) 疊進 0.1.0-beta.169 的整合分支;(3) PR 上綠;(4) 選單、下拉、可搜尋選單範例的前後畫面對照",
+      "suggestion": "修好、複查過。剩:(1) 疊進 0.1.0-beta.169 的整合分支;(2) PR 上綠",
       "status": "in-progress",
       "orderReason": "排 0.1.0-beta.169。①:規格 packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md 「`virtualScroll` 時沒畫出來的也找得到」:兩層都開時,在子選單打字跳項不是找到那一列,而是丟例外",
       "evidence": [
@@ -73350,9 +73350,10 @@
         "重現:打包給產品用的版本,兩層都很長時在子選單按 End,丟一次例外、上層多畫 60 筆、子選單關掉、焦點跳到上層號碼相同的那一列",
         "查過未結與做完的項:BL-505(做出這個選項)、BL-1222(捲動位置)、BL-1468(滑鼠反白)是別的錯,沒有同一件",
         "found-by/not-user-followup:修別件時查到",
-        "2026-12-30 改法:lib/windowed-rows.tsx 只收直接放在這一段裡的列;同樣 160 步操作,改前例外 1 次、改後 0 次",
+        "2026-12-30 改法:lib/windowed-rows.tsx 主選單只收同一層選單的列(產品自己在外面包一層也認得);同樣 160 步操作,改前例外 1 次、改後 0 次",
         "檢查:焦點與 Esc 那一支加一列 V-virtual-submenu,把新的判斷拿掉只有這一列紅;慢 6 倍也綠。整份弄壞名單沒有全跑",
-        "查過別處:下拉選單的打字跳項與移除、檔案清單、樹、日曆沒有同樣的錯;表格另開 BL-1529"
+        "查過別處:下拉選單的打字跳項與移除、檔案清單、樹、日曆沒有同樣的錯;表格另開 BL-1529",
+        "2026-12-30 複查:沒參與的人,必修 0。選單、下拉、可搜尋選單的範例前後對照 81 則、1956 格,像素、讀屏、焦點 0 處不同"
       ],
       "verifiedAt": "e4d7266bb"
     },
@@ -73619,6 +73620,26 @@
         "同一支檔找樣板範例那一段,只看檔名、拿第一則;現在那支檔只有一則,所以沒事",
         "同族查過:別支用清單找範例的檢查與工具,規則裡都帶元件名或整段標題,沒有同樣的毛病(讀程式,沒有逐支實跑)",
         "found-by/not-user-followup:做別的題目時順手發現"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1534",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "長選單只畫看得到的列時,焦點停在產品自己包了一層的那一項,打字跳項會從頭找,不是往下找",
+      "rootCause": "windowed-menu-typeahead-misses-wrapped-row",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 只有產品把選單項包一層、又開了只畫看得到的列才會遇到,沒有範例這樣用;仍然找得到,只是起點不同;② CI 沒有因此紅;③ 他沒有要求",
+      "suggestion": "打字跳項找目前那一列時,跟 BL-1523 同一種認法:看是不是同一層選單,不看是不是直接放在裡面。補一筆包了一層的情境,弄壞會紅",
+      "evidence": [
+        "修 BL-1523 時查同類找到,更早就有,不是這一版改壞的",
+        "found-by/not-user-followup:修 BL-1523 時查同類找到"
       ],
       "verifiedAt": "e4d7266bb"
     }
