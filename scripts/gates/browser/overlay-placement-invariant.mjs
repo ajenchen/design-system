@@ -2372,10 +2372,19 @@ async function runSidewaysChecks(page, settle) {
   await page.waitForFunction(() => document.querySelectorAll('[role="menu"]').length === 2, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('L-side-diagonal:滑到入口,子選單沒有打開') })
   await show({ far: WIDTH - 426, w: BROAD }, WIDTH)
   const kept = await show({ w: NARROW }), box = await page.locator(PANEL).boundingBox()
-  const to = { x: box.x + box.width - 20, y: box.y + 150 }, STEPS = 10 // 要在 Radix 的 300 毫秒保護時間內走出選單
+  const to = { x: box.x + box.width - 20, y: box.y + 150 }, STEPS = 10
+  // Radix 的斜移保護只有 300 毫秒(離開入口起算),滑鼠要在那之前走過下一列。這一段先扣住那個計時、進到子選單才放:慢機走得再久都還在保護時間內(2026-12-30 CI:走過下一列時已經超過 300 毫秒)
+  await page.evaluate(() => {
+    const set = window.setTimeout, clear = window.clearTimeout, list = []
+    let id = -1, asked = 0
+    window.setTimeout = (run, ms, ...args) => { if (ms !== 300) return set.call(window, run, ms, ...args); asked += 1; list.push({ id: --id, run: () => run(...args) }); return id }
+    window.clearTimeout = (which) => { const at = list.findIndex((one) => one.id === which); if (at < 0) clear.call(window, which); else list.splice(at, 1) }
+    window.__releaseGrace = () => { window.setTimeout = set; window.clearTimeout = clear; delete window.__releaseGrace; for (const one of list) one.run(); return asked }
+  })
   for (let i = 1; i <= STEPS; i += 1) { await page.mouse.move(from.x + (to.x - from.x) * i / STEPS, from.y + (to.y - from.y) * i / STEPS); await page.evaluate(() => new Promise((done) => requestAnimationFrame(done))) }
-  await page.waitForTimeout(400) // 固定等待:Radix 的斜移保護範圍過 300 毫秒才會收,被驗的就是「過了也沒關」
-  const open = await page.locator('[role="menu"]').count()
+  if (!await page.evaluate(() => window.__releaseGrace())) throw new InstrumentError('L-side-diagonal:離開入口時沒有排 300 毫秒的斜移保護 —— 要扣住的計時對不上,這一列又會看機器快慢')
+  await settle('[role="menu"]') // 保護時間過了,被驗的就是「過了也沒關」
+  const open = await page.locator('[role="menu"][data-state="open"]').count() // 正在收的不算開著
   check('L-side-diagonal', '子選單留在左側時,滑鼠從入口往左下斜著移、經過下一列,進到子選單 → 子選單一直開著', kept.side === 'left' && open === 2, { kept, open })
   await page.mouse.move(1, 1)
   return checks
