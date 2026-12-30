@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "b883c302977ebfe959c71276f71ca3139840ce887e920eaca0eb92fa25232eed",
+      "sha256": "b4a11c50a85577555d59e4073403b8c366a4679742817f1eb1245ea61e8f5384",
       "mode": "644"
     },
     {
@@ -1635,7 +1635,7 @@
     },
     {
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "sha256": "ea75b6001e20ddd0743eac4c5e044eaa8c607a6220679a908f9b7e7ec6731d09",
+      "sha256": "1bb4ea56abe76613e253e8af90d71d64ba291cedc2d950fd2f07bfcf04a0eafc",
       "mode": "644"
     },
     {
@@ -1710,7 +1710,7 @@
     },
     {
       "path": "scripts/lib/verified-exact-npm-runtime.mjs",
-      "sha256": "3ea3fc8a248e5a24cf2f7fc40e6ae8491246f0eac4b4624b631bd90bd1d5ffca",
+      "sha256": "34497d5f1a44428be3e14cea96e5f34fdafe24fc0f6fa4def1d491d5b181056a",
       "mode": "644"
     },
     {
@@ -1765,7 +1765,7 @@
     },
     {
       "path": "scripts/setup-governance.mjs",
-      "sha256": "0532a14059af8b445156f3215d82c6cd27a6c129a2ab57cc0bda80765fea12be",
+      "sha256": "f2c7583dc0a2f14b1400bb11badc7f1ab3011b1024badc9478f2e30f5c2e5caf",
       "mode": "644"
     },
     {
@@ -1775,7 +1775,7 @@
     },
     {
       "path": "scripts/setup-provider-cli-toolchain.mjs",
-      "sha256": "d97203a9e684d5d51cf75c032c8172344bed2b9e62bed1e86d961ef6590a90ba",
+      "sha256": "b83a5073430cb5ee6f186586ab0e016c3e3544a6a87591625dac05be808a2369",
       "mode": "644"
     },
     {
@@ -1805,7 +1805,7 @@
     },
     {
       "path": "scripts/verify-upgrade-evidence.mjs",
-      "sha256": "04678067fdfed8c42a9339becee92f24c1b9b34bd185b24854b47c47a2a52f16",
+      "sha256": "f4784fc7724fa768f384ba6a2d98c94f7e011d9b384ca896004698642e4a0724",
       "mode": "644"
     },
     {

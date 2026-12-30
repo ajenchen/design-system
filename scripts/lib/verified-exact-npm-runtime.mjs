@@ -72,22 +72,15 @@ const NPM_RUNTIME_SECONDARY_OVERLAY_TARGET = 'node_modules/tar'
 // 治理版 npm 換成 11.21.3(內建 semver 7.8.6,修 GHSA-rfgr-cjwv-66j6;registry 讀回 npm@11.21.3 dependencies.semver ^7.8.6、
 // engines.node「^20.17.0 || >=22.9.0」,容得下契約最低 Node 22.13.0 與 .node-version 24.14.0。12.2.3 的 engines.node 是
 // 「^22.22.2 || ^24.15.0 || >=26.0.0」,24.14.0 與 22.13.0 都不在內,所以不選)。
-// 11.19.0 是**歷史認證版**,每一種政策都接受:消費端的 npm 由 fork manifest 的 executionRuntime.exactNpmVersion 定,
-// 而消費端升級時跑的是**它已安裝那一版**的程式 —— 0.1.0-beta.166 以前的升級交易不對齊 devDependencies.npm,又用自己的
-// validateInstalledForkCorpus 逐字比「consumer package.json 的 npm = 目標版契約的 exactNpmVersion」(refresh-fork-launchers.mjs),
-// 所以 0.1.0-beta.167 只換 DS 自己(authority)的 npm、消費端契約留在 11.19.0;167 的升級交易起對齊 devDependencies.npm
-//(verify-upgrade-evidence.mjs alignTemplateSecurityPins),0.1.0-beta.168 才把消費端契約換成 11.21.3,下游在 167 → 168 那一次升級換掉 npm。
-// 168 仍要收 11.19.0:還沒升上 168 的下游在跑它,而 168 的共用安裝驗證升級回合也是先用 167 的範本建 base(鎖 11.19.0)再升上來。
-// 下游都升上 168 之前,11.19.0 不得移出本表(BL-582 第 (3) 點)。
+// 歷史認證版現在沒有:11.19.0 在下游都升上 0.1.0-beta.168 之後移除(BL-591;BL-582 第 (3) 點的條件)。下一次換 npm 時,舊版放回這裡直到下游換完。
 // 每一版 npm 內建的 brace-expansion / tar 原裝版本不同,修補層套用前逐字比對磁碟上的原裝版本(applyNpmRuntimeSecurityPatch),
 // 所以原裝版本跟著 npm 本體走,不是固定常數(M37:原本的單一常數只在「只認一個 npm」時剛好成立)。
 // 11.21.3 內建 brace-expansion 5.0.12(已是修補層版本,套用 = 換成同版的已驗位元組)、tar 7.5.22(修補層換成 7.5.24)、
 // minimatch 10.2.5(依 brace-expansion ^5.0.5),逐檔讀回 npm-11.21.3.tgz(registry SHA-512 與 lock 相同)。
 export const NPM_RUNTIME_CURRENT_NPM_VERSION = '11.21.3'
-export const NPM_RUNTIME_HISTORICAL_NPM_VERSIONS = Object.freeze(['11.19.0'])
+export const NPM_RUNTIME_HISTORICAL_NPM_VERSIONS = Object.freeze([])
 const NPM_RUNTIME_BUNDLED_PREIMAGES = Object.freeze({
   '11.21.3': Object.freeze({ overlayReplacedVersion: '5.0.12', secondaryReplacedVersion: '7.5.22' }),
-  '11.19.0': Object.freeze({ overlayReplacedVersion: '5.0.7', secondaryReplacedVersion: '7.5.19' }),
 })
 export const NPM_RUNTIME_CERTIFIED_NPM_VERSIONS = Object.freeze([
   NPM_RUNTIME_CURRENT_NPM_VERSION,
@@ -104,12 +97,8 @@ export function npmRuntimeBundledPreimage(npmVersion) {
 //(167 本身仍是 11.19.0:166 的驗證逐字比 `npm@11.19.0 …`)。
 // 跟 wiring 那一欄相等、而且等於治理版 npm,由 scripts/tests/test-setup-governance.mjs「canonical execution runtime is the single machine SSOT」守。
 export const NPM_RUNTIME_CONSUMER_CONTRACT_NPM_VERSION = NPM_RUNTIME_CURRENT_NPM_VERSION
-// DS 根鎖檔以外要實際跑的認證 npm:tarball SHA-512 寫死在這裡(根鎖檔只鎖得了一版 npm)。0.1.0-beta.167 用它替宣告 11.19.0 的範本產鎖檔;
-// 168 起消費端契約 = 根鎖檔那一版,正式路徑不再走這裡,這一列跟 11.19.0 的歷史認證一起留、一起拿掉(BL-582 第 (3) 點)。
-// 值 = 0.1.0-beta.166 以前根 package-lock.json node_modules/npm 的 integrity;2026-12-16 讀回 registry.npmjs.org/npm/11.19.0 dist.integrity 同值。
-const NPM_RUNTIME_OFF_LOCK_ARTIFACT_INTEGRITY = Object.freeze({
-  '11.19.0': 'sha512-SDd/hHg3KqHE5Ht2NHWxNYNtqCQ2pXAPLl6OtQhPyED5PHsRfrOtO199MZTIG2cQoQ1ZRI9t28shrD+2cr3AAw==',
-})
+// DS 根鎖檔以外要實際跑的認證 npm:tarball SHA-512 寫死在這裡(根鎖檔只鎖得了一版 npm)。現在沒有(BL-591:只為 11.19.0 留的那一列隨它移除)。
+const NPM_RUNTIME_OFF_LOCK_ARTIFACT_INTEGRITY = Object.freeze({})
 const secondaryOverlaySpecFor = (version) => `npm:${NPM_RUNTIME_SECONDARY_OVERLAY_PACKAGE}@${version}`
 const NPM_RUNTIME_SECONDARY_OVERLAY_SPEC = secondaryOverlaySpecFor(NPM_RUNTIME_SECONDARY_OVERLAY_VERSION)
 // BL-194(0.1.0-beta.161):tar 修補層 7.5.22 → 7.5.24(7.5.24 真修 GHSA-ph3c-p786-j4rp;四個呼叫點相容,
@@ -146,7 +135,7 @@ export const NPM_RUNTIME_HISTORICAL_OVERLAY_PINS = Object.freeze({
   [NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS]: Object.freeze(NPM_RUNTIME_SECONDARY_OVERLAY_HISTORICAL_VERSIONS.map(secondaryOverlaySpecFor)),
 })
 // BL-582(0.1.0-beta.167):升級交易管的釘版 = 修補層兩個別名 + npm 本體(devDependencies.npm)。本版 runtime 認證的目標 npm 是現行版;
-// 歷史認證版(11.19.0)是以前的範本給過的值,下游停在那一版時跟範本換(與修補層歷史釘版同一條規則)。
+// 歷史認證版(現在沒有,BL-591)是以前的範本給過的值,下游停在那一版時跟範本換(與修補層歷史釘版同一條規則)。
 export const NPM_RUNTIME_CERTIFIED_PINS = Object.freeze({
   ...NPM_RUNTIME_CERTIFIED_OVERLAY_PINS,
   npm: NPM_RUNTIME_CURRENT_NPM_VERSION,

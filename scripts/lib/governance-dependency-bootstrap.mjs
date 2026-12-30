@@ -42,7 +42,7 @@ import { compareVersionParts, parseVersion } from './provider-lifecycle.mjs'
 export const GOVERNANCE_DEPENDENCY_REGISTRY = 'https://registry.npmjs.org/'
 export const GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION = '22.13.0'
 // 治理版 npm(BL-582,0.1.0-beta.167 起 11.21.3):DS 自己(authority)鎖的那一版;鎖定安裝接受的是認證清單
-//(現行 + 歷史認證版 11.19.0;消費端契約 0.1.0-beta.168 起也是 11.21.3,11.19.0 留給還沒升上來的下游,理由住 verified-exact-npm-runtime.mjs NPM_RUNTIME_CERTIFIED_NPM_VERSIONS 上方)。
+//(現行 + 歷史認證版;消費端契約同為 11.21.3,歷史版現在沒有,理由住 verified-exact-npm-runtime.mjs NPM_RUNTIME_CERTIFIED_NPM_VERSIONS 上方)。
 export const GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION = NPM_RUNTIME_CURRENT_NPM_VERSION
 export const GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS = NPM_RUNTIME_CERTIFIED_NPM_VERSIONS
 export const GOVERNANCE_CLOSED_PROJECT_NPM_CONFIG_LINES = Object.freeze([
@@ -679,17 +679,9 @@ function judgeAdvisoryDisposition(via, url, { today, dispositions }) {
   return null
 }
 
-// semver 逐則認列:GHSA-rfgr-cjwv-66j6 只打到 npm 11.19.0 內建的 7.8.5(11.21.3 內建 7.8.6 已修),只服務仍裝著 11.19.0 的使用端。
-// 打得到(第三方 package.json 的相依範圍不設長度上限地進範圍解析,只吃 CPU),所以是 accepted-risk:userQuote 只能由 user 給,空著 = 擋在
-// awaiting-user-decision;到期自動擋。節點、經由、嚴重度的判法 = assertBundledFinding;專案自己的 semver 帶這則一律真升版。
-// 不在清單的新的一則:只在治理用 npm 樹裡、不是 critical → 只提醒;每日排程對已發布那一版的檢查照紅(見 CONSUMER_RELEASE_VULNERABILITY_POLICY 上方)。
-// 逐則實跑、CI 形狀、為什麼不用修補層、到期日的理由:governance/planning/2026-12-16-semver-advisory-evidence.md。
-export const SEMVER_ADVISORY_DISPOSITIONS = Object.freeze([
-  Object.freeze({ source: 1253088, url: 'https://github.com/advisories/GHSA-rfgr-cjwv-66j6', severity: 'moderate', range: '>=7.0.0 <7.8.6', disposition: 'accepted-risk', expiresOn: '2027-01-06', userQuote: '同意',
-    quoteSource: '2026-12-16 DS 0.1.0-beta.167 session(ad1ba21e);回覆協調者提案「我建議：在安裝依賴的供應鏈檢查裡，限期接受 npm 11.19.0 內建那一份 semver 7.8.5 的 GHSA-rfgr-cjwv-66j6(範圍字串超長時吃 CPU 的阻斷服務，不寫檔、不執行程式),到 2027-01-06 為止。只放行這一份、這一則；我們自己的 semver 出現這則、嚴重度或範圍改變、或出現新的一則，都照擋。0.1.0-beta.168 把治理用的 npm 換成內建修正版之後，移除這一筆；到期前沒換好，檢查會自動擋。」(scope legal-account-organization-business-decision);實跑證據 governance/planning/2026-12-16-semver-advisory-evidence.md',
-    mechanism: '範圍字串裡一長串 v / = 讓 COMPARATORTRIM 正則平方回溯(npm 11.19.0 內建 7.8.5;第三方 package.json 的相依範圍 / engines 經鎖檔或 packument 進解析,沒有長度上限)',
-    evidence: 'governance/planning/2026-12-16-semver-advisory-evidence.md「逐則實跑」' }),
-])
+// semver 逐則認列:現在沒有列。唯一那一列(GHSA-rfgr-cjwv-66j6,只打 npm 11.19.0 內建的 7.8.5)在消費端與範本都換到 11.21.3 後移除
+// (BL-591;經過:governance/planning/2026-12-16-semver-advisory-evidence.md)。新的一列要帶 user 的原話與到期日,判法同 judgeAdvisoryDisposition。
+export const SEMVER_ADVISORY_DISPOSITIONS = Object.freeze([])
 
 /** 純函式:一則 semver 通報的判定(today = 'YYYY-MM-DD',呼叫端由「現在」算)。回 null = 通過,否則回擋下的理由。 */
 export function judgeSemverAdvisory(via, { today, dispositions = SEMVER_ADVISORY_DISPOSITIONS } = {}) {
@@ -1073,7 +1065,7 @@ export function evaluateVerifiedHighVulnerabilityAudit({
     && bundledTarRecord.version === installedOverlayReceipt.secondaryVersion
     ? installedOverlayReceipt.secondaryVersion
     : null
-  // BL-582:裝上的 npm 本體(現行 11.21.3 或歷史認證版 11.19.0)。來源 = 已驗的安裝 receipt 的 npmVersion(verifyAppliedNpmRuntimeSecurityOverlay
+  // BL-582:裝上的 npm 本體(認證清單之一)。來源 = 已驗的安裝 receipt 的 npmVersion(verifyAppliedNpmRuntimeSecurityOverlay
   // 讀磁碟上 node_modules/npm/package.json 比對過;它與 runtime receipt 共用的 identityDigest 本身含 npmVersion)。不認證 → null,
   // 報告裡出現 tar / npm 那筆就不判(fail closed)。npm 內建的原裝 tar 版本跟著它走。
   const npmVersion = GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS.includes(installedOverlayReceipt.npmVersion) ? installedOverlayReceipt.npmVersion : null
@@ -2107,7 +2099,7 @@ export async function runVerifiedGovernanceDependencyBootstrap({
   const npmSteps = governanceDependencyNpmSteps(registryPolicy.registry)
   const historicalOverlay = acceptsHistoricalNpmOverlay(vulnerabilityPolicy)
   const expectedNpm = resolveExactNpmRuntimeContract(root, { historicalOverlay, registryPolicy })
-  // 認證清單(BL-582):DS 鎖現行 11.21.3、消費端契約本版仍是 11.19.0;兩者都由 resolveExactNpmRuntimeContract 綁修補層原裝版本。
+  // 認證清單(BL-582):DS 與消費端契約鎖現行 11.21.3;認證清單裡的版本都由 resolveExactNpmRuntimeContract 綁修補層原裝版本。
   invariant(GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS.includes(expectedNpm.version), `npm runtime must be one certified exact version(${GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS.join(' / ')}); found ${expectedNpm.version}`, errorPrefix)
   const snapshot = captureBootstrapAuthority(root, authorityPaths, { errorPrefix })
   const isolated = createIsolatedGovernanceNpmEnvironment(baseEnvironment, {

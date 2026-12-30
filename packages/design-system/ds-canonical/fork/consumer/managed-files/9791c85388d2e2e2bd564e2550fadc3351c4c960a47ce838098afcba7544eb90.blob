@@ -163,7 +163,7 @@ const exactKeys = (value, keys, label) => {
 //(fork manifest consumer.executionRuntime.exactNpmVersion;交易後段以本程式的 validateInstalledForkCorpus 逐字比 package.json 的 npm),
 // 範本換 npm 而交易不跟,那一次升級必定擋在那一步。166 以前的程式不管這一鍵,所以範本(消費端契約)最早在 168 才換 npm,
 // 由 167 的這一段在 167 → 168 那次跟上;目標 npm 必須是本程式認證的現行版(NPM_RUNTIME_CERTIFIED_PINS.npm),
-// 下游停在以前範本給過的版本(NPM_RUNTIME_HISTORICAL_PINS.npm,11.19.0)算範本給的值。npm 一換,套修補層的 runtime 依遷移後的樹另建
+// 下游停在以前範本給過的版本(NPM_RUNTIME_HISTORICAL_PINS.npm)算範本給的值。npm 一換,套修補層的 runtime 依遷移後的樹另建
 //(verifiedRuntimeForInstalledTree),兩邊的稽核照舊用 base 的 verified npm。
 const PRODUCT_TEMPLATE_PAYLOAD = join('node_modules', '@qijenchen', 'design-system', 'product-template')
 const NPM_RUNTIME_PIN = /^npm-runtime-[a-z0-9-]+-patch$/

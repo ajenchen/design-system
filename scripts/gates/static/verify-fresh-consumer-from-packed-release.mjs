@@ -26,7 +26,7 @@
  * 為何存在(user 2026-12-03:「要確保 npm package 也能正常建置等價環境」):tar 新公告讓下游 setup:all 紅,DS 的 CI 卻全綠 ——
  * 發布前沒有任何一道真的「打包 → 全新專案 → 真 npm 安裝 → setup:all(含依賴安全檢查)→ build」。
  *
- * 打包(--pack-only=<資料夾>):同一支 npm(鎖檔釘的 11.19.0,node_modules/npm)、同一組參數
+ * 打包(--pack-only=<資料夾>):同一支 npm(鎖檔釘的版本,node_modules/npm)、同一組參數
  *   `pack ./packages/<x> --pack-destination <dir> --json --ignore-scripts`、剝掉 npm_config_*;只有輸出資料夾不同
  *  (run-verified-npm.mjs 把目的地鎖死在 release-artifacts/,這裡由呼叫端指定)。
  *

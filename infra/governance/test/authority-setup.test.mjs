@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { mock } from 'node:test'
 import { basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { CONSUMER_RELEASE_ADVISORY_CODE, SEMVER_ADVISORY_DISPOSITIONS } from '../../../scripts/lib/governance-dependency-bootstrap.mjs'
+import { CONSUMER_RELEASE_ADVISORY_CODE, TAR_ADVISORY_DISPOSITIONS } from '../../../scripts/lib/governance-dependency-bootstrap.mjs'
 import { resolveClosedPrivateRuntimeBase } from '../../../scripts/lib/closed-tool-execution.mjs'
 import { resolveExactNpmRuntimeContract, verifiedNodeTrustArgs } from '../../../scripts/lib/verified-exact-npm-runtime.mjs'
 import {
@@ -280,10 +280,11 @@ function successfulRunnerResult(args) {
   }
   assert.equal((await install(newOne('low'))).result.vulnerabilityAudit.status, 'passed', 'low 原本就不擋')
 
-  const row = SEMVER_ADVISORY_DISPOSITIONS.find((entry) => entry.disposition === 'accepted-risk')
+  // 正式常數裡有到期日的認列列現在只剩 tar 的(semver 那一列 BL-591 移除)
+  const row = TAR_ADVISORY_DISPOSITIONS.find((entry) => entry.disposition === 'accepted-risk' && entry.severity === 'moderate')
   const acceptedPlusNew = (fields) => ({
-    semver: bundled('semver', 'moderate', [advisory('semver', row.severity, { source: row.source, url: row.url, range: row.range, ...fields }), advisory('semver', 'moderate')]),
-    npm: npmFinding('moderate', ['semver']),
+    tar: bundled('tar', 'moderate', [advisory('tar', row.severity, { source: row.source, url: row.url, range: row.range, ...fields }), advisory('tar', 'moderate')]),
+    npm: npmFinding('moderate', ['tar']),
   })
   // BL-1514:只打在不進產品的開發工具上 → 只提醒,逐筆印出;npm 自己帶的那一份一起被打到也一樣
   const onTree = (name, nodes, severity = 'high') => ({ [name]: { ...bundled(name, severity, [advisory(name, severity)], []), nodes } })
@@ -315,9 +316,9 @@ function successfulRunnerResult(args) {
     ['會進產品的(只從 peer 走得到,npm 標成 dev)', onTree('react-is', ['node_modules/react-is']), /unremediated high\/moderate finding:react-is/],
     ['同一筆打在工具與會進產品的', onTree('minimatch', ['node_modules/minimatch', 'node_modules/react-is']), /minimatch finding/],
     ['工具但是 critical', onTree('minimatch', ['node_modules/minimatch'], 'critical'), /unremediated critical finding:minimatch/],
-    ['認列過的那一則等級變了,又打在工具上', { semver: { ...bundled('semver', 'moderate', [advisory('semver', 'low', { source: row.source, url: row.url, range: row.range }), advisory('semver', 'moderate')], []), nodes: ['node_modules/semver'] } }, /semver finding/],
-    ['已認列那一則的等級變了', acceptedPlusNew({ severity: 'low' }), /semver finding/],
-    ['已認列那一則的範圍變了', acceptedPlusNew({ range: '>=7.0.0 <7.9.0' }), /semver finding/],
+    ['認列過的那一則等級變了,又打在工具上', { tar: { ...bundled('tar', 'moderate', [advisory('tar', 'low', { source: row.source, url: row.url, range: row.range }), advisory('tar', 'moderate')], []), nodes: ['node_modules/npm-runtime-tar-patch'] } }, /tar finding/],
+    ['已認列那一則的等級變了', acceptedPlusNew({ severity: 'low' }), /tar finding/],
+    ['已認列那一則的範圍變了', acceptedPlusNew({ range: '<=7.99.0' }), /tar finding/],
   ]) await assert.rejects(() => install(findings), pattern, `${why} → 照擋`)
 
   // 這次改動換了治理用 npm 或任一個修補層釘版 → 通報可能是它帶進來的,回到逐則擋;現在的 package.json 三個釘版都是查核過的那一版
@@ -338,7 +339,7 @@ function successfulRunnerResult(args) {
   const onExpiry = await at(row.expiresOn, acceptedPlusNew())
   assert.equal(onExpiry.result.vulnerabilityAudit.status, 'passed-with-untriaged-runtime-advisories')
   assert.ok(onExpiry.notice.includes(NEW_URL) && /沒認列的 1 則/.test(onExpiry.notice), '已認列的那一則不算進沒認列的清單')
-  await assert.rejects(() => at(dayAfter, acceptedPlusNew()), /semver finding/, '同意過、已到期 → 照擋')
+  await assert.rejects(() => at(dayAfter, acceptedPlusNew()), /tar finding/, '同意過、已到期 → 照擋')
 }
 
 {
@@ -439,8 +440,8 @@ await assert.rejects(
       assert.equal(calls.filter((call) => isLockedInstall(call.args)).length, 1)
       assert.equal(calls.find((call) => isLockedInstall(call.args)).cwd, tree, 'the locked install must run inside the reference tree')
     }
-    // BL-582(0.1.0-beta.167):本程式起 DS 鎖 npm 11.21.3,參考樹(main / 上一個已發布版)仍鎖 11.19.0。參考樹只要求 npm 是認證清單之一、
-    // packageManager / 鎖檔根 / npm 本體三處一致;不認證的版本(11.20.0)或三處不一致 → 紅。
+    // 參考樹只要求 npm 是認證清單之一、packageManager / 鎖檔根 / npm 本體三處一致。11.19.0 的歷史認證 BL-591 拿掉了:
+    // 仍鎖它的舊樹、其他不認證的版本(11.20.0)或三處不一致 → 紅。
     const pinReferenceNpm = (tree, { version, integrity, packageManager = `npm@${version}` }) => {
       const manifest = JSON.parse(readFileSync(join(tree, 'package.json'), 'utf8'))
       manifest.packageManager = packageManager
@@ -453,21 +454,11 @@ await assert.rejects(
       return tree
     }
     const NPM_11_19_0_INTEGRITY = 'sha512-SDd/hHg3KqHE5Ht2NHWxNYNtqCQ2pXAPLl6OtQhPyED5PHsRfrOtO199MZTIG2cQoQ1ZRI9t28shrD+2cr3AAw=='
-    {
-      const tree = pinReferenceNpm(referenceTree(), { version: '11.19.0', integrity: NPM_11_19_0_INTEGRITY })
-      const result = await runAuthorityDependencySetup({
-        root: tree,
-        platform: 'linux',
-        nodeVersion: AUTHORITY_MINIMUM_NODE_VERSION,
-        vulnerabilityPolicy: 'report-render-only-reference',
-        runtimeFactory: runtimeFactory(tree),
-        runner: (_command, args) => successfulRunnerResult(args),
-      })
-      assert.equal(result.toolchain.npm, '11.19.0', 'a reference tree still locked to the historical certified npm installs with its own npm')
-    }
+    const current = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).devDependencies.npm
     for (const [label, pin, pattern] of [
+      ['the formerly certified npm 11.19.0', { version: '11.19.0', integrity: NPM_11_19_0_INTEGRITY }, /GOV-AUTHORITY-SETUP-001:reference tree npm runtime is not certified\(11\.19\.0\)/],
       ['an uncertified npm', { version: '11.20.0', integrity: NPM_11_19_0_INTEGRITY }, /GOV-AUTHORITY-SETUP-001:reference tree npm runtime is not certified\(11\.20\.0\)/],
-      ['packageManager disagreeing with the lock', { version: '11.19.0', integrity: NPM_11_19_0_INTEGRITY, packageManager: 'npm@11.21.3' }, /GOV-AUTHORITY-SETUP-001:authority runtime declaration drifted/],
+      ['packageManager disagreeing with the lock', { version: current, integrity: NPM_11_19_0_INTEGRITY, packageManager: 'npm@11.19.0' }, /GOV-AUTHORITY-SETUP-001:authority runtime declaration drifted/],
     ]) {
       const tree = pinReferenceNpm(referenceTree(), pin)
       await assert.rejects(
@@ -483,28 +474,8 @@ await assert.rejects(
         `a reference tree pinning ${label} must fail closed`,
       )
     }
-    {
-      // 同一則只在 npm 樹裡的新通報:釘著沒查核過的 npm(這裡用另一個認證版)、不給政策 → 逐則擋;只有釘版那一處不同(查核過的那一版只提醒,見上面那一區塊)
-      const tree = pinReferenceNpm(referenceTree(), { version: '11.19.0', integrity: NPM_11_19_0_INTEGRITY })
-      const via = { source: 1299168, name: 'ssri', dependency: 'ssri', title: 'fixture', url: 'https://github.com/advisories/GHSA-new0-0000-0168', severity: 'moderate', range: '<99.0.0' }
-      const finding = (name, fields) => ({ name, severity: 'moderate', isDirect: false, range: '*', fixAvailable: false, ...fields })
-      const vulnerabilities = {
-        ssri: finding('ssri', { via: [via], effects: ['npm'], nodes: ['node_modules/npm/node_modules/ssri'] }),
-        npm: finding('npm', { isDirect: true, via: ['ssri'], effects: [], nodes: ['node_modules/npm'] }),
-      }
-      const setup = (options) => runAuthorityDependencySetup({
-        root: tree,
-        platform: 'linux',
-        nodeVersion: AUTHORITY_MINIMUM_NODE_VERSION,
-        runtimeFactory: runtimeFactory(tree),
-        runner: (_command, args) => (args?.includes('--audit-level=high')
-          ? { status: 0, stdout: JSON.stringify({ auditReportVersion: 2, vulnerabilities, metadata: { vulnerabilities: { info: 0, low: 0, moderate: 2, high: 0, critical: 0, total: 2 } } }), stderr: '' }
-          : successfulRunnerResult(args)),
-        ...options,
-      })
-      await assert.rejects(() => setup(), /unremediated high\/moderate finding:ssri/, '換過 npm、還沒查核 → 逐則擋')
-      assert.equal((await setup({ vulnerabilityPolicy: 'enforce-consumer-release' })).vulnerabilityAudit.status, 'passed-with-untriaged-runtime-advisories', '反面:擋下來的只有預設政策這一處')
-    }
+    // 「參考樹釘著沒查核過的治理工具 → 預設逐則擋」的整段安裝版本原本靠第二個認證 npm(11.19.0)造出來,拿掉之後安裝在
+    // 政策之前就擋下;那個判斷本身由上面 defaultAuthorityVulnerabilityPolicy 逐釘版那幾格守著(BL-591)。
     // 對照組:入口指到的檔沒有宣告自己是這一行(例:消費端的 setup 程式)、或入口檔不在那棵樹裡 → 仍然紅(守的是「它是 authority 樹」,沒有變少)。
     for (const [label, shape] of [
       ['an entry that does not declare itself as the authority dependency setup', { entry: 'scripts/setup-governance.mjs', declares: 'node scripts/setup-governance.mjs' }],
