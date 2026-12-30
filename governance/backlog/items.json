@@ -73517,6 +73517,88 @@
         "found-by/not-user-followup:修 BL-1523 時查同類找到"
       ],
       "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1530",
+      "oldIds": [],
+      "kind": "user-directed",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "iPhone Safari 上,表格有字的列後面看得到骨架灰條",
+      "rootCause": "table-skeleton-visible-behind-text-ios-safari",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169,先修:使用者 2026-12-30 在手機上看到。他說過「169 表格只修翻頁鍵問題？可以」,那時還沒有這一件;這一件是他之後自己回報的,協調者排進這一版",
+      "suggestion": "先查根因再改,查到補在這裡。先看的方向:短表捲得動時也墊了同一塊骨架(BL-1485,0.1.0-beta.168 加的),列的底色在 iPhone Safari 有沒有蓋住它;還沒有證據。做完要在真的 WebKit 上量,而且弄壞會紅",
+      "source": [
+        {
+          "date": "2026-12-30",
+          "quote": "手機上好像會看到骨架，不確定root cause是什麼",
+          "ref": "session 48fe394d-3265-5602-9308-93797ec5f8bb 約 2026-12-30T14:14Z(對話,他本人;由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "回報一個看得到的錯,不是新的長期目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "手機上好像會看到骨架，不確定root cause是什麼",
+          "state": "open",
+          "reason": "「手機上好像會看到骨架」:還沒修;「不確定root cause是什麼」:根因還在查;接手 BL-1530(本項)"
+        }
+      ],
+      "evidence": [
+        "使用者用手機看到;桌機的 Chrome 這一版比圖沒有抓到",
+        "同族:BL-1485(30 列以內的短表也墊骨架)。是不是它造成的還沒有證據",
+        "found-by/user-followup"
+      ],
+      "verifiedAt": "e4d7266bb",
+      "order": 204
+    },
+    {
+      "id": "BL-1531",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "議程裡跨午夜的時段事件,讀屏念的日期寫法跟同一份清單的其他事件不一樣",
+      "rootCause": "agenda-overnight-name-uses-time-only-format",
+      "status": "open",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.169。①:範例「團隊行事曆:議程」,用讀屏聽跨午夜的那一筆,日期寫法跟規格寫的(同詳情的開始、結束兩欄)不同。0.1.0-beta.168 就這樣,不是這一版改壞的",
+      "suggestion": "跨過午夜的時段事件,讀屏名稱的起訖改用跟滿 24 小時的時段事件同一份寫法(含日期格式的設定);同一天結束的照舊只念時刻。看得見的字不改。檢查補一筆跨午夜的事件,弄壞會紅",
+      "evidence": [
+        "規格 packages/design-system/src/components/Calendar/calendar-views.spec.md「議程」:讀屏名稱 = 標題 + 完整起訖,寫法與語系同詳情的開始、結束兩欄",
+        "根因:components/Calendar/calendar.tsx 的 agendaRowText,不滿 24 小時的一律走只有時刻的那一份;跨過午夜時瀏覽器自己補上日期,所以寫法不同",
+        "found-by/not-user-followup:照問法走這一版改到的畫面時查到"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1532",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "行事曆開四種檢視時,量測用的範例在 420 寬以下,工具列的「⋯」有一段跑出畫面",
+      "rootCause": "calendar-measure-stories-have-no-min-width",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 只有給檢查用、讀者看不到的範例會這樣;給讀者看的那一則最窄停在 440,工具列是完整的;② CI 沒有因此紅;③ 他沒有要求。元件照規格做:工具列收完仍放不下時標出來,再窄由放它的頁面定最小寬",
+      "suggestion": "三則量測用的範例包上跟讀者那一則同一個最小寬;元件與規格不改",
+      "evidence": [
+        "2026-12-30 在 b7347ba17 的範例建置量(寬 480、440、420、400、375、360):議程與日檢視在 420 寬時「⋯」右緣 414,工具列右緣 404,再窄就停在 414;「晚上的短事件」從 400 寬開始,停在 400",
+        "同族查過:只開月檢視的範例到 360 都放得下;「團隊行事曆:切換日、週、月、議程」最窄停在 440。行事曆頁的範例這次沒量到。表格工具列的同類是 BL-1484",
+        "規格 components/Calendar/calendar.spec.md「窄寬(工具列放不下時)」第 ④ 步",
+        "found-by/not-user-followup:照問法走這一版改到的畫面時查到"
+      ],
+      "verifiedAt": "e4d7266bb"
     }
   ],
   "nonTaskPrompts": [
