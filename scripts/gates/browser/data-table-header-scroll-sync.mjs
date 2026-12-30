@@ -1358,31 +1358,36 @@ async function runColumnCancelLane(page) {
   check('C2:之後點一下表頭照樣排序', (await sorted()) === 'ascending', `${after} → ${await sorted()}`)
 }
 
-let overlay, classic, coarse
+// 逐格量畫面的 H 段(rAF 與 screencast)單獨跑,跑完才讓不逐格量的兩組各開自己的瀏覽器同時跑:它們大半時間在等版面靜止。
+// 有上限的時間窗只有 B5(捲軸 550ms 收起,要趕在之前移過去),排在最後單獨跑,不跟別組搶。
+const opened = []
+const startLane = async (options = {}, extra) => {
+  const browser = await launchBrowserOrSkip(options, { cleanup: () => server.stop() })
+  opened.push(browser)
+  return lanePage(browser, extra)
+}
+const CLASSIC = { ignoreDefaultArgs: ['--hide-scrollbars'] }
+/** 每一組都跑完才往下走(一組丟錯也等別組收尾),再把第一個錯丟出去 */
+const together = async (...groups) => {
+  const failed = (await Promise.allSettled(groups.map((run) => run()))).find((r) => r.status === 'rejected')
+  if (failed) throw failed.reason
+}
 try {
-  overlay = await launchBrowserOrSkip({}, { cleanup: () => server.stop() })
-  const o = await lanePage(overlay)
+  const o = ONLY_PROXY ? null : await startLane()
+  const c = await startLane(CLASSIC)
   if (!ONLY_PROXY) {
     await runSyncLane(o.context, o.page, { name: 'overlay' })
-    await runNoFocusableHeaderLane(o.context, o.page)
-    await runKeyboardReachLane(o.page)
+    // 對照組的表頭破法只注入 overlay lane(證明儀器會紅一次就夠;classic lane 的對照由 7777b61c 建置實測:column-resize 也紅)
+    if (!SELFTEST) await runSyncLane(c.context, c.page, { name: 'classic' })
   }
-  await runProxyLane(o.page, 'overlay')
-  await overlay.close()
-  coarse = await launchBrowserOrSkip({}, { cleanup: () => server.stop() })
-  const m = await lanePage(coarse, { hasTouch: true, isMobile: true })
-  await runProxyLane(m.page, 'coarse', { touch: true })
-  await coarse.close()
-  classic = await launchBrowserOrSkip({ ignoreDefaultArgs: ['--hide-scrollbars'] }, { cleanup: () => server.stop() })
-  const c = await lanePage(classic)
-  // 對照組的表頭破法只注入 overlay lane(證明儀器會紅一次就夠;classic lane 的對照由 7777b61c 建置實測:column-resize 也紅)
-  await runProxyLane(c.page, 'classic')
-  if (!SELFTEST && !ONLY_PROXY) await runSyncLane(c.context, c.page, { name: 'classic' })
-  if (!ONLY_PROXY) { await runTransformLane(c.page); await runColumnCancelLane(c.page) }
+  await together(
+    async () => { if (!ONLY_PROXY) { await runNoFocusableHeaderLane(o.context, o.page); await runKeyboardReachLane(o.page) } },
+    async () => { await runProxyLane(c.page, 'classic'); if (!ONLY_PROXY) { await runTransformLane(c.page); await runColumnCancelLane(c.page) } },
+  )
+  await runProxyLane((await startLane()).page, 'overlay')
+  await runProxyLane((await startLane({}, { hasTouch: true, isMobile: true })).page, 'coarse', { touch: true })
 } finally {
-  await overlay?.close().catch(() => {})
-  await classic?.close().catch(() => {})
-  await coarse?.close().catch(() => {})
+  await Promise.all(opened.map((browser) => browser.close().catch(() => {})))
   if (server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', '))
   await server.stop()
 }
