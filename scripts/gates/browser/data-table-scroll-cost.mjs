@@ -63,8 +63,8 @@
  *        對照組(外殼的地標焦點框平常看得見)量不到 = 紅,--selftest 車道也紅。
  *        S0h:放不下的分頁列(箭頭、⌄ 兩種)橫向滾 2 次,有任何一筆回主執行緒 → 紅;滾了沒動 = 儀器失效(紅);
  *        對照組(捲動區、箭頭各自拿掉那一層)任一個量不到 = 紅,--selftest 車道也紅。
- *        S0i:對話框、側板、選單、導覽卡、檢視器裡的捲動區(1 倍;對話框與檢視器另加 1.25 倍),手勢進行中把主執行緒卡住 0.6 秒,那段時間畫面一次都沒動 → 紅;沒得捲、最後沒捲到、沒動而且拍到的畫面不到 MIN_SHOTS 張 = 看不到,重量最多 3 次,還是看不到 = 儀器失效(紅);
- *        對照組(拿掉捲動區那一層與底)還動得了 = 紅、前一次沒捲到之後再量讀成沒動 = 紅,--selftest 車道也紅。產品放進檢視器的捲動區被蓋上底色 → 紅;那一塊放不進去 = 儀器失效(紅);對照組(規則寫成檢視器裡全部)抓不到 = 紅,--selftest 車道也紅。
+ *        S0i:對話框、側板、選單、導覽卡、檢視器裡的捲動區(1 倍;對話框與檢視器另加 1.25 倍),手勢進行中把主執行緒卡住 1.2 秒,後半段畫面一次都沒動 → 紅(前半會有卡住前交出去、晚到的畫面,不算數);沒得捲、最後沒捲到、沒動而且後半段拍到的畫面不到 MIN_SHOTS 張 = 看不到,重量最多 3 次,還是看不到 = 儀器失效(紅);
+ *        對照組(拿掉捲動區那一層與底)還動得了 = 紅、前一次沒捲到之後再量讀成沒動 = 紅、晚到的畫面被算成有動或一直在動被算成沒動 = 紅,--selftest 車道也紅。產品放進檢視器的捲動區被蓋上底色 → 紅;那一塊放不進去 = 儀器失效(紅);對照組(規則寫成檢視器裡全部)抓不到 = 紅,--selftest 車道也紅。
  *        S7:一次捲 4 列、捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        兩個對照組(每一步改骨架底的高度、另鋪一份跟著內容捲的骨架)任一量不到超標 = 紅,--selftest 車道也紅。
  *        一次滾 6,000px,任何一張截圖的表身有一整帶(40px)露出底色 → 紅;沒捲到、沒有截圖 = 儀器失效(紅);
@@ -121,7 +121,7 @@ import { PNG } from 'pngjs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MIN_SHOTS, blockOnceScrolling, collectFrames, untilSeen } from '../../lib/held-scroll.mjs'
+import { MIN_SHOTS, blockOnceScrolling, collectFrames, lateHalf, untilSeen } from '../../lib/held-scroll.mjs'
 import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { INSTRUMENT_FAIL_MARKER } from '../../lib/browser-gate-markers.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
@@ -438,7 +438,8 @@ const PRODUCT_VIEWPORT = '[data-probe-product] > [data-radix-scroll-area-viewpor
 const PRODUCT_COVERED_CSS = '[data-file-viewer] [data-radix-scroll-area-viewport]{background-color:var(--surface-raised)}'
 const OVERLAY_SCROLL_OFF = '[data-radix-scroll-area-viewport]{will-change:auto !important;background:none !important}'
 // @value-role: fixture — 卡住多久、手勢捲多遠多快,是造情境的輸入;判準只有「有沒有動」
-const HOLD_MS = 600
+// 只數後半段,所以卡 1.2 秒:忙的機器一秒送不到 35 張時,後半仍有近 20 張
+const HOLD_MS = 1200
 const HOLD_AFTER_MS = 300
 const HOLD_SPEED = 300
 // 真的不動時瀏覽器一張畫面都不送,跟「沒拍到」分不出來 → 左上角放一個自己會動的小點讓它一直送,比的時候不看那一角
@@ -465,9 +466,10 @@ const overlayHeldScroll = async (page, selector) => {
     const [from, to] = await page.evaluate(() => window.__held ?? [0, 0]), end = await page.evaluate((sel) => document.querySelector(sel).scrollTop, selector)
     await cdp.send('Page.stopScreencast')
     const during = frames.filter((f) => f.at > from + 50 && f.at < to).map((f) => beyondBeat(f.data))
-    const moved = during.filter((d, i) => i && !d.equals(during[i - 1])).length
+    // 只數後半段:剛卡住時會有一兩張卡住前就交出去的畫面晚到,對照組會被它算成「動了」
+    const { shots, moved } = lateHalf(during, (a, b) => a.equals(b))
     // 動了就是動了;要說「沒動」,得真的拍到夠多張
-    return { moved, shots: during.length, room: Math.round(at.room), end: Math.round(end), measured: at.room > 40 && end > 0 && (moved > 0 || during.length >= MIN_SHOTS) }
+    return { moved, shots, room: Math.round(at.room), end: Math.round(end), measured: at.room > 40 && end > 0 && (moved > 0 || shots >= MIN_SHOTS) }
   } finally { await cdp.detach().catch(() => {}) }
 }
 
@@ -1514,6 +1516,12 @@ try {
     } finally { await closeBrowserBetweenRounds(row) }
   }
   // S0i:浮層裡的捲動區
+  { // 數法自己的對照組:晚到的一到三張不算動,整段都在變的要算,都沒變是 0
+    const same = (a, b) => a === b, still = (late) => Array.from({ length: MIN_SHOTS }, (_, i) => Math.min(i, late))
+    const got = [0, 1, 2, 3].map((late) => lateHalf(still(late), same).moved), going = lateHalf(still(MIN_SHOTS), same).moved, ok = got.every((n) => n === 0) && going > 0
+    console.log(`${ok ? '✓' : '✗'} S0i 數法:只在開頭晚到 0–3 張算成動了 ${got.join('、')} 次(都要 0),一直在動的算成 ${going} 次(要 > 0)`)
+    if (!ok) { failed++; controlBad++ }
+  }
   for (const [label, story, selector, height, press, scales = [1]] of OVERLAY_STORIES) for (const scale of scales) {
     const name = scale === 1 ? label : `${label} ${scale} 倍`
     const shell = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`, `--window-size=900,${height}`] })
@@ -1522,23 +1530,23 @@ try {
       await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { waitFor: press ?? selector, settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
       if (press) { await page.click(press); await page.waitForSelector(selector); await untilSettled(page) }
       const [real] = await untilSeen(`S0i ${name}`, () => overlayHeldScroll(page, selector), (r) => r.measured)
-      if (!real.measured) { instrument('S0i', `:${name}:捲得動的距離 ${real.room}、最後捲到 ${real.end}、卡住期間拍到 ${real.shots} 張`); continue }
+      if (!real.measured) { instrument('S0i', `:${name}:捲得動的距離 ${real.room}、最後捲到 ${real.end}、後半段拍到 ${real.shots} 張`); continue }
       const ok = real.moved > 0
       if (!ok) failed++
-      console.log(`${ok ? '✓' : '✗'} S0i ${name}:主執行緒卡住 ${HOLD_MS}ms,拍到 ${real.shots} 張,畫面自己動了 ${real.moved} 次(要 > 0)${ok ? '' : ';先看浮層裡的捲動區有沒有自己一層或不透明的底(styles/base.css「浮層裡的捲動區」)'}`)
+      console.log(`${ok ? '✓' : '✗'} S0i ${name}:主執行緒卡住 ${HOLD_MS}ms,後半段拍到 ${real.shots} 張,畫面自己動了 ${real.moved} 次(要 > 0)${ok ? '' : ';先看浮層裡的捲動區有沒有自己一層或不透明的底(styles/base.css「浮層裡的捲動區」)'}`)
       const style = await page.addStyleTag({ content: OVERLAY_SCROLL_OFF }); await untilSettled(page)
       const [ctrl] = await untilSeen(`S0i 對照組(${name})`, () => overlayHeldScroll(page, selector), (r) => r.measured), ctrlOk = ctrl.moved === 0
       await style.evaluate((el) => el.remove())
-      if (!ctrl.measured) { instrument('S0i', ` 對照組(${name}):捲得動的距離 ${ctrl.room}、最後捲到 ${ctrl.end}、卡住期間拍到 ${ctrl.shots} 張`); continue }
-      console.log(`${ctrlOk ? '✓' : '✗'} S0i 對照組(${name},捲動區沒有自己的層、沒有底):拍到 ${ctrl.shots} 張,動了 ${ctrl.moved} 次(要 0;動得了 = 這條的綠燈不構成證據)`)
+      if (!ctrl.measured) { instrument('S0i', ` 對照組(${name}):捲得動的距離 ${ctrl.room}、最後捲到 ${ctrl.end}、後半段拍到 ${ctrl.shots} 張`); continue }
+      console.log(`${ctrlOk ? '✓' : '✗'} S0i 對照組(${name},捲動區沒有自己的層、沒有底):後半段拍到 ${ctrl.shots} 張,動了 ${ctrl.moved} 次(要 0;動得了 = 這條的綠燈不構成證據)`)
       if (!ctrlOk) { failed++; controlBad++ }
       if (name === '選單') { // 前一次沒捲到、再量:上一次的監聽沒拿掉的話,這裡會讀成「沒動」
         // 先回到頂端:量的時候才不會因為歸零又捲一下,把舊監聽用掉
         await page.evaluate((sel) => { document.querySelector(sel).scrollTop = 0 }, selector); await untilSettled(page)
         await blockOnceScrolling(page, { after: HOLD_AFTER_MS, hold: HOLD_MS })
         const [again] = await untilSeen(`S0i 對照組(${name},前一次沒捲到)`, () => overlayHeldScroll(page, selector), (r) => r.measured)
-        if (!again.measured) { instrument('S0i', ` 對照組(${name},前一次沒捲到):最後捲到 ${again.end}、卡住期間拍到 ${again.shots} 張`); continue }
-        console.log(`${again.moved > 0 ? '✓' : '✗'} S0i 對照組(${name},前一次沒捲到、再量):拍到 ${again.shots} 張,動了 ${again.moved} 次(要 > 0;0 = 重量會把沒捲到讀成沒動)`)
+        if (!again.measured) { instrument('S0i', ` 對照組(${name},前一次沒捲到):最後捲到 ${again.end}、後半段拍到 ${again.shots} 張`); continue }
+        console.log(`${again.moved > 0 ? '✓' : '✗'} S0i 對照組(${name},前一次沒捲到、再量):後半段拍到 ${again.shots} 張,動了 ${again.moved} 次(要 > 0;0 = 重量會把沒捲到讀成沒動)`)
         if (again.moved === 0) { failed++; controlBad++ }
       }
     } catch (error) {
