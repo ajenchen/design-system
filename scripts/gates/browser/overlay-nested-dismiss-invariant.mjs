@@ -228,6 +228,13 @@ const NOT_REJUDGED_RED = ['E-popover-select-esc-at-open', 'E-dialog-select-esc-a
   ...CLOSING.map((k) => `E-gone-${k}`), 'E-gone-submenu', ...GONE_HOSTS.map((h) => `E-gone-select-in-${h}`), 'E-swap-menu-dialog', 'E-page-handover']
 const MUTANTS = [
   {
+    id: 'press-closes-during-dispatch',
+    what: '按下當下就關的那一下,事件還在派送就關(修前:下一層收不到這一下,下一下左鍵被吃掉)',
+    file: 'lib/overlay-modal-mask.ts',
+    expectRed: ['T-nested-middle'],
+    apply: (src) => replaceOnce(src, /if \(event\.defaultPrevented \|\| press\.type !== 'pointerdown' \|\| !press\.eventPhase\) return/, 'return'),
+  },
+  {
     id: 'selectmenu-any-popper',
     what: 'SelectMenu 把「按在任何一個 Radix popper 殼裡」都當成不是外面(2026-05-07 → 2026-11-03 的寫法;裝著欄位的 Popover 面板也是 popper 殼)',
     file: 'components/SelectMenu/select-menu.tsx',
@@ -1605,7 +1612,7 @@ async function runChecks(page, only = null) {
   }
   const STACK_CLOSED = [{ open: [1, 2], focus: '3' }, { open: [1], focus: '2' }, { open: [], focus: '1' }]
   for (const [kind, motion, how] of [['nested', 'no-preference', '一層寫在另一層裡'], ['flat', 'reduce', '三層並排寫在頁面上']]) {
-    if (!want(`T-${kind}-esc`, `T-${kind}-cover`, `T-${kind}-outside`)) continue
+    if (!want(`T-${kind}-esc`, `T-${kind}-cover`, `T-${kind}-outside`, `T-${kind}-middle`)) continue
     await page.emulateMedia({ reducedMotion: motion })
     const stackScene = async () => {
       await page.evaluate((k) => window.__setScene('stack', k), kind)
@@ -1660,6 +1667,22 @@ async function runChecks(page, only = null) {
     }
     check(`T-${kind}-outside`, 'contract', `三層對話框(${how})用滑鼠打開 → 按在第二層、第一層、頁面上 → 每次只關最上面那一層、焦點回開它的那顆按鈕;再開一層用中鍵按頁面,一樣`,
       same(byMouse, STACK_CLOSED) && same(byMiddle, STACK_CLOSED.at(-1)), { byMouse, byMiddle })
+    }
+    if (want(`T-${kind}-middle`)) {
+    // 三層都開著時用中鍵按旁邊(按下當下就關),下一下左鍵要照樣關下一層:當場關的話,React 19 在同一次派送裡重掛下面那層的 pointerdown 聽者,
+    // 它收不到這一下,「按在自己裡面」的記號清不掉,下一下被吃掉(lib/overlay-modal-mask.ts closeAfterPress;2026-12-30)
+    await stackScene()
+    for (const n of [1, 2, 3]) { await pressOn(`[data-opens="${n}"]`, `打開第 ${n} 層的按鈕`); await opened(n) }
+    const after = []
+    for (const [n, button] of [[3, 'middle'], [2, 'left'], [1, 'left']]) {
+      const at = await pointOf(n - 1)
+      if (at) await page.mouse.click(...at, { button })
+      await stackGone(n)
+      await d.settle(); await d.focusStable()
+      after.push(await stackNow())
+    }
+    check(`T-${kind}-middle`, 'contract', `三層對話框(${how})都開著,用中鍵按旁邊關掉最上面一層,接著兩下左鍵 → 每一下都關一層,沒有哪一下被吃掉`,
+      same(after, STACK_CLOSED), { after })
     }
     await finish()
   }
@@ -2939,7 +2962,7 @@ const BASE_PARTS = Array.from({ length: BASE_CUTS.length + 1 }, (_, k) => ({ has
 /** BASE_PARTS 每一份大約幾秒;只給判定的分片排時間用 */
 const BASE_PART_SECS = [60, 60, 100, 60]
 /** 一列大約幾秒(本機量的,沒寫的當 2 秒)、每一趟的準備(打包、掛上)、整張表一趟;只給分片排時間用,不影響判定 */
-const BODY_ROW_SECS = { 'E-page-handover': 45, 'E-page-keycode': 45, 'I-popover-blank': 4, 'I-dialog-blank': 4, 'I-sheet-blank': 4, 'N-esc': 4, 'N-detail-focus': 4, 'N-detail-click': 4, 'T-nested-esc': 6, 'T-nested-cover': 6, 'T-nested-outside': 6, 'T-flat-esc': 6, 'T-flat-cover': 6, 'T-flat-outside': 6 }, PREP_SECS = 4, TABLE_SECS = 250
+const BODY_ROW_SECS = { 'E-page-handover': 45, 'E-page-keycode': 45, 'I-popover-blank': 4, 'I-dialog-blank': 4, 'I-sheet-blank': 4, 'N-esc': 4, 'N-detail-focus': 4, 'N-detail-click': 4, 'T-nested-esc': 6, 'T-nested-cover': 6, 'T-nested-outside': 6, 'T-nested-middle': 6, 'T-flat-middle': 6, 'T-flat-esc': 6, 'T-flat-cover': 6, 'T-flat-outside': 6 }, PREP_SECS = 4, TABLE_SECS = 250
 /**
  * MUTANTS 分到各片:照 `rowsFor` 要量的列的秒數。整張表走一趟的(第 0 片的基準、依賴環境的乾淨基準)由各條 lane 分著走,換同一個依賴環境的突變放同一片、
  * 只付一趟乾淨基準。`--full` 時每個突變都是一整趟。回傳 `of`(突變 → 片號)、`secs`(各片這一段大約幾秒)。
