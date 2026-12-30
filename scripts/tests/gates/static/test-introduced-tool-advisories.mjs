@@ -163,6 +163,7 @@ test('發版前裝全新專案:開發工具的公告只提醒;進產品、critic
   assert.deepEqual(run(finding('tool', ['node_modules/tool'])), [{ advisory: URL_A, severity: 'high', packages: ['tool@1.0.0'] }])
   assert.deepEqual(run(finding('ui', ['node_modules/ui'])), [], '執行期相依(設計系統走得到的,標了 dev 也算)')
   assert.deepEqual(run(finding('tool', ['node_modules/tool'], { severity: 'critical' })), [], 'critical')
+  assert.deepEqual(run(finding('tool', ['node_modules/tool']), { productLock: product({ 'node_modules/@qijenchen/design-system': { version: '1.0.0', dependencies: { ui: '1', tool: '1' } } }) }), [], 'main 裡是工具,這一版改成設計系統的執行期相依 → 會進產品,照擋')
   assert.deepEqual(run(finding('tool', ['node_modules/tool']), { productLock: product({ 'node_modules/tool': { version: '1.1.0', dev: true } }) }), [], '同名但版本是這次才帶進來的')
   assert.deepEqual(run(finding('tool', ['node_modules/tool']), { baseLock: lock({ 'node_modules/ui/node_modules/tool': { version: '1.0.0' } }) }), [], 'main 裡同名同版有一份進產品 → 每日排程不開待辦,不放')
   assert.deepEqual(run(finding('tool', ['node_modules/tool']), { isTriaged: () => true }), [], '認列過的列(等級、範圍改了或到期)')
