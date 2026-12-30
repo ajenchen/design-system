@@ -2057,7 +2057,7 @@ for (const [list, bad] of [
     const green = cli(JSON.stringify(needs()))
     assert.equal(green.status, 0, green.stdout + green.stderr)
     assert.match(green.stdout, /✓ Full suite:全套綠:4 個上游都 success/)
-    // BL-578 附加(0.1.0-beta.167):合併前那一輪相對 main 依改動(mode = pre-merge)—— 名字是必過的,判:點名略過的正好 skipped、其餘(含 verify)success,
+    // BL-578 附加(0.1.0-beta.167):合併前那一輪相對 main 依改動(mode = pre-merge)—— 名字是全套那一個,判:點名略過的正好 skipped、其餘(含 verify)success,
     // 而且略過的每個 job 在比較基準 main(verified-base)那一輪 push CI 都 success(規格核對必修 1:這個 job 自己讀,與 release:auto 同一支 baseEvidenceVerdict)
     const BASE = 'a1'.repeat(20)
     const pre = (over = {}, scope = {}) => needs(over, { mode: 'pre-merge', run: '["b"]', skip: '{"c":"改到的 1 個檔都不在這個 job 讀的範圍"}', 'verified-base': BASE, 'skip-names': '{"c":["C job (x)","C job (y)"]}', ...scope })

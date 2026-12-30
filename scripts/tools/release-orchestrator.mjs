@@ -2477,8 +2477,8 @@ export function ghShim(args, { allowFailure = false, input = null, transport = c
         } catch { /* 保守向:解析失敗 → 全數視為 required */ }
       }
     }
-    // BL-340 選項 B(M37:缺席 ≠ 通過):必過的 context 在這個 head 上還沒有任何 check-run(例:草稿依改動那一輪不產生
-    // 「Full suite(合併前 exact head 全套)」、全套那一輪的它還沒開始跑)→ 補一列 expected / pending,跟 GitHub 網頁的「Expected」同義。
+    // BL-340 選項 B(M37:缺席 ≠ 通過):放行要看的 context 在這個 head 上還沒有任何 check-run(例:草稿依改動那一輪不產生
+    // 「Full suite(合併前 exact head 全套)」、全套那一輪的它還沒開始跑;GitHub 上必過的只有 Verify)→ 補一列 expected / pending,跟 GitHub 網頁的「Expected」同義。
     // 原本只過濾,缺席的必過項直接從清單消失,剩下的 Verify 綠就被讀成 complete。
     const filterRequired = rows => {
       if (!requiredContexts) return rows

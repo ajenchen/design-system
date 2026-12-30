@@ -4025,7 +4025,7 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.equal(first(obs({ pullRequest: pr({ isDraft: false, requiredChecks: [{ bucket: 'fail', state: 'FAILURE', name: 'Verify(tsc + tests + compile + build)' }] }), fullSuite: { status: 'running' } })).status, 'full-suite-running')
   assert.equal(fullSuiteStepStatus('failed', { status: 'running' }, { isDraft: true }), 'failed', '草稿上紅了照停(沒有觸發全套)')
   assert.equal(fullSuiteStepStatus('failed', { status: 'missing' }, { isDraft: false }), 'failed', '沒有在跑的全套 → 紅了照停')
-  // B6 第 3 點:選項 B 的必過檢查在五步狀態上的三種樣子
+  // B6 第 3 點:選項 B 的 Full suite 那一格(release:auto 看它,GitHub 上不是必過)在五步狀態上的三種樣子
   const fullSuiteRow = (bucket, state) => ({ bucket, state, name: FULL_SUITE_CHECK_NAME })
   const verifyPass = { bucket: 'pass', state: 'SUCCESS', name: 'Verify(tsc + tests + compile + build)' }
   assert.equal(first(obs({ pullRequest: pr({ requiredChecks: [verifyPass, fullSuiteRow('pending', 'expected')] }), fullSuite: { status: 'missing' } })).status, 'full-suite-missing', '草稿:Full suite 那一格缺席(expected)→ 觸發全套,不是 failed')
@@ -4195,7 +4195,7 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   const fullRows = JSON.parse(checksFor([...selectiveRuns.slice(0, 1), run(FULL_SUITE_CHECK_NAME, 'completed', 'success')]).read(['pr', 'checks', '190', '--repo', 'o/r', '--required', '--json', 'bucket,name,state,workflow']).stdout)
   assert.deepEqual(fullRows.map((row) => `${row.name}:${row.bucket}`), ['Verify(tsc + tests + compile + build):pass', `${FULL_SUITE_CHECK_NAME}:pass`])
   const beforeRuleset = JSON.parse(checksFor(selectiveRuns, ['Verify(tsc + tests + compile + build)']).read(['pr', 'checks', '190', '--repo', 'o/r', '--required', '--json', 'bucket,name,state,workflow']).stdout)
-  assert.deepEqual(beforeRuleset.map((row) => row.name), ['Verify(tsc + tests + compile + build)'], 'ruleset 還沒加 Full suite 時不憑空補列')
+  assert.deepEqual(beforeRuleset.map((row) => row.name), ['Verify(tsc + tests + compile + build)'], 'GitHub 必過清單沒有 Full suite 時不憑空補列')
   // 對照組:修前只過濾、不補缺席的必過項 —— 同一份草稿讀回只剩 Verify 綠,rollup 讀成 complete
   assert.equal(buildFiveStepStatus(workflow, obs({ pullRequest: pr({ requiredChecks: draftRows.filter((row) => row.state !== 'expected') }), fullSuite: { status: 'green' } })).find((step) => step.status !== 'complete').id, 'merge', '對照組:缺席的必過項不補列,只剩 Verify 綠就走到 merge')
   // (8) BL-478:pr checks --required --watch —— 紅 / 取消的必過列在這個 head 還有 run 在跑時不判紅(被取代那一輪留下的)

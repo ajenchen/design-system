@@ -1486,7 +1486,7 @@ export function fanInVerdict(needs) {
  *     例外(BL-1506,user 2026-12-30 同意):ci-scope 的 reuse 點名「沿用同一個 PR 更早一輪」的 job,證據是那一輪,不是 main ——
  *     evidence = readReuseEvidence 讀回的結果({ ok, problems });沒給 / 還在跑 / 不是綠 → 紅。
  *     base = readBaseCiEvidence 讀到的那一輪(CLI 用 workflow 的 GITHUB_TOKEN 讀);沒給 / 讀不到 / 還在跑 / 不是綠 / 讀的不是那個 commit → 紅(fail closed)。
- *   其餘(full,或 ci-scope 紅 / 輸出讀不懂 = mode 空字串,名字落到必過那一個)→ 綠 ⇔ ci-scope success、mode = full、
+ *   其餘(full,或 ci-scope 紅 / 輸出讀不懂 = mode 空字串,名字落到全套那一個)→ 綠 ⇔ ci-scope success、mode = full、
  *     點名略過的清單是空物件、verify success,而且 needs 裡其餘每一個上游都是 success(一個 skipped 都不准 —— 直接量「全套真的跑了而且綠」,
  *     不只信 verify 的結論)。
  */
