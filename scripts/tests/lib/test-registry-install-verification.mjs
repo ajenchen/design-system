@@ -211,7 +211,7 @@ test('升級回合照升級說明補聲明外掛(BL-778):上一版範本的設�
   const runner = readFileSync(join(ROOT, 'scripts/lib/registry-install-runner.mjs'), 'utf8')
   const round = runner.slice(runner.indexOf('async function upgradeRound('), runner.indexOf('/** 在消費端跑升級交易本身'))
   const adopt = round.indexOf('applyUpgradeNotes(cell, base.dir, envs.base)')
-  assert.ok(adopt > round.indexOf('designSystemFullUpgrade(') && adopt < round.indexOf('runRepoCi('))
+  assert.ok(round.indexOf('verifyUpgradedRepo(') > round.indexOf('designSystemFullUpgrade(') && adopt < round.indexOf('runRepoCi('))
   const account = round.indexOf('commitUpgradeAccount(cell, ctx, base.dir, envs.base)')
   assert.ok(account > adopt && account < round.indexOf('runRepoCi('), '補完、交代完才跑 CI 步驟')
 })
@@ -326,12 +326,14 @@ test('斷網升級跑產品自己的 sync-all(BL-1508):沒升上去要帶出它�
   assert.equal(trusted.replace(`  Object.freeze(${JSON.stringify(key)}),\n`, ''), source)
   assert.throws(() => trustRegistryTestKey('export const KEYS = []', key), InstrumentFailure)
 
-  // 呼叫端:真的跑產品 package.json 的 sync-all、套真的改動,不是把本次程式算好的 patch 貼上去
+  // 呼叫端:真的跑產品 package.json 的 sync-all;本次程式升出來的另放一個分支,兩份不同就兩份都跑產品的 CI 步驟
   const runner = readFileSync(join(ROOT, 'scripts/lib/registry-install-runner.mjs'), 'utf8')
   const upgrade = runner.slice(runner.indexOf('async function designSystemFullUpgrade('), runner.indexOf('/** npm tarball(gzip 的 tar)解到 dir'))
-  assert.match(upgrade, /return productOwnUpgrade\(/)
+  assert.match(upgrade, /const productSha = productOwnUpgrade\(/)
+  assert.match(upgrade, /'diff', '--name-only', programSha, productSha\]/)
   assert.match(upgrade, /\['npm', 'run', '--silent', 'sync-all', '--', '--apply', '--to', to, '--json'\]/)
-  for (const applied of upgrade.match(/'git', 'apply'[^\]]*/g)) assert.match(applied, /'--check'/)
+  const upgradeRoundSource = runner.slice(runner.indexOf('async function upgradeRound('), runner.indexOf('async function verifyUpgradedRepo('))
+  assert.match(upgradeRoundSource, /!state\.programUpgradeDiffers\) return\n[^\n]*PROGRAM_UPGRADE_BRANCH[^\n]*\n  await verifyUpgradedRepo\(/)
 })
 
 const TEMPLATE = join(ROOT, 'template/ds-product-template')
