@@ -2364,6 +2364,42 @@ export function diffAuditFindings(base, candidate, { installedOverlayReceipt } =
   })
 }
 
+// 一次 npm audit 說的不一定齊,有兩個來源(2026-12-30 實跑,npm 11.21.3),兩個都會讓前後鎖檔一樣的升級被判成「新增」:
+//   1. 快取。還沒有快取時,npm 拿套件自己宣告的範圍判它受不受影響(例:glob ^13.0.1,有沒事的 13.x 可選 → 沒事),不看 overrides 把它換成了
+//      哪一版;讀到快取才照真的裝的那一版判(@npmcli/metavuln-calculator lib/advisory.js 的 load / testVersion)。同一份鎖檔、
+//      全新快取:第一次 23 筆,之後 26 筆;升級前那份剛好是第一次。
+//   2. 公告庫。剛發的公告在各節點之間還沒同步時,同一個問題輪流回有、沒有(連問 14 次,6 次有),一份鎖檔在 26 與 38 筆之間跳。
+// 所以同一份鎖檔、同一份快取連問幾次,取聯集:只會補齊、不會少報,判準不變。每一次都要是合格的報告:公告端點暫時沒答(502 / 503 / 504 / 逾時)
+// 只重問那一次(retryLimit、backoffMs),其他錯誤、或重問完還是沒答,照樣紅。
+// 只問固定次數,不等它們一致:同步期間幾次剛好都問到舊節點仍可能漏。每一次各自有時限(timeoutMs);一般網路一次約 1.2 秒。
+export const DIFFERENTIAL_AUDIT_PASSES = 4
+const AUDIT_SEVERITY_ORDER = Object.freeze(['info', 'low', 'moderate', 'high', 'critical'])
+
+/** 純函式:同一份鎖檔幾次稽核的聯集。嚴重度取高的(認不得的留著,交給讀的人擋)。
+ * 範圍字串:完全相同就原樣一段(認列是逐字比的);真的不同 = 公告在這幾次之間改寫過,用 " || " 接起來 —— 偏嚴,任一段打到就算,逐字認列也會對不上。 */
+export function mergeAuditFindings(passes) {
+  const joinRanges = (left, right) => (left === undefined || left === right ? right : [...new Set([...left.split(' || '), ...right.split(' || ')])].join(' || '))
+  const merged = new Map()
+  for (const findings of passes) {
+    for (const [name, finding] of findings) {
+      const seen = merged.get(name)
+      if (!seen) { merged.set(name, finding); continue }
+      const [seenRank, rank] = [seen, finding].map(({ severity }) => AUDIT_SEVERITY_ORDER.indexOf(severity))
+      const advisoryRanges = new Map(seen.advisoryRanges)
+      for (const [key, range] of finding.advisoryRanges) advisoryRanges.set(key, joinRanges(advisoryRanges.get(key), range))
+      merged.set(name, {
+        severity: seenRank !== -1 && (rank === -1 || rank > seenRank) ? finding.severity : seen.severity,
+        range: joinRanges(seen.range, finding.range),
+        advisories: new Set([...seen.advisories, ...finding.advisories]),
+        advisoryRanges,
+        nodes: [...new Set([...seen.nodes, ...finding.nodes])],
+        viaNames: [...new Set([...seen.viaNames, ...finding.viaNames])],
+      })
+    }
+  }
+  return merged
+}
+
 export function runAuditFindingsJson(cli, root, {
   environment,
   runner = spawnSync,
@@ -2376,7 +2412,7 @@ export function runAuditFindingsJson(cli, root, {
   registry = GOVERNANCE_DEPENDENCY_REGISTRY,
   timeoutMs = 30 * 60 * 1_000,
 } = {}) {
-  for (let attempt = 1; ; attempt += 1) {
+  const auditOnce = () => {
     const result = runner(process.execPath, verifiedNpmNodeArgv(cli, differentialAuditArgs(registry)), {
       cwd: root,
       env: { ...environment, NPM_CONFIG_REGISTRY: registry, NPM_CONFIG_IGNORE_SCRIPTS: 'true', NPM_CONFIG_STRICT_SSL: 'true' },
@@ -2390,15 +2426,24 @@ export function runAuditFindingsJson(cli, root, {
     if (!Number.isInteger(result?.status) || (result.status !== 0 && result.status !== 1)) {
       throw new Error(`${prefix}:${label} npm audit returned an invalid exit status:${String(result?.status)}`)
     }
-    try {
-      const findings = parseAuditFindings(result.stdout, label, prefix)
-      return { findings, rawAuditSha256: createHash('sha256').update(Buffer.from(String(result.stdout || ''))).digest('hex') }
-    } catch (error) {
-      if (!isTransientAdvisoryEndpointFailure(error) || attempt >= retryLimit) throw error
-      const wait = backoffMs * attempt
-      report(`⚠️  ${prefix}:${label} npm audit advisory endpoint transient failure(attempt ${attempt}/${retryLimit}),retrying in ${wait}ms`)
-      sleep(wait)
+    return { findings: parseAuditFindings(result.stdout, label, prefix), raw: String(result.stdout || '') }
+  }
+  const auditAnswered = () => {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return auditOnce()
+      } catch (error) {
+        if (!isTransientAdvisoryEndpointFailure(error) || attempt >= retryLimit) throw error
+        const wait = backoffMs * attempt
+        report(`⚠️  ${prefix}:${label} npm audit advisory endpoint transient failure(attempt ${attempt}/${retryLimit}),retrying in ${wait}ms`)
+        sleep(wait)
+      }
     }
+  }
+  const passes = Array.from({ length: DIFFERENTIAL_AUDIT_PASSES }, auditAnswered)
+  return {
+    findings: mergeAuditFindings(passes.map(({ findings }) => findings)),
+    rawAuditSha256: createHash('sha256').update(Buffer.from(passes.map(({ raw }) => raw).join('\n'))).digest('hex'),
   }
 }
 

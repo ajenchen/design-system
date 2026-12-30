@@ -30,6 +30,7 @@ import {
   verifyProviderCliRuntimeForCertification,
   verifyProviderCliToolchainStatic,
 } from '../setup-provider-cli-toolchain.mjs'
+import { DIFFERENTIAL_AUDIT_PASSES } from '../lib/governance-dependency-bootstrap.mjs'
 import { resolveExactNpmRuntimeContract, verifiedNodeTrustArgs } from '../lib/verified-exact-npm-runtime.mjs'
 import { captureGitVisibleWorktree } from '../lib/worktree-fingerprint.mjs'
 
@@ -486,6 +487,9 @@ function expectedRuntimeTarget(root, authorityDigest, platform = TEST_PLATFORM_I
   return join(root, 'node_modules/.provider-cli-toolchain/content-v2', platform, authorityDigest)
 }
 
+// 裝一次的 npm 呼叫:安裝、簽章、弱點稽核(同一份鎖檔問幾次,次數住 governance-dependency-bootstrap.mjs)
+const NPM_CALLS_PER_INSTALL = 2 + DIFFERENTIAL_AUDIT_PASSES
+
 test('filesystem authority accepts trusted owners and root-owned sticky runtime bases but rejects unsafe writable entries', () => {
   assert.equal(typeof process.getuid, 'function')
   const currentUid = process.getuid()
@@ -628,11 +632,11 @@ test('installs locked provider CLIs atomically, probes real shims, and is idempo
   assert.equal(testHarness.cleanupCount, 1)
 
   const npmCalls = testHarness.npmCalls()
-  assert.equal(npmCalls.length, 3)
+  assert.equal(npmCalls.length, NPM_CALLS_PER_INSTALL)
   assert.deepEqual(npmCalls.map(call => npmArgsOf(call.args).slice(0, 2)), [
     ['ci', '--ignore-scripts'],
     ['audit', 'signatures'],
-    ['audit', '--audit-level=high'],
+    ...Array(DIFFERENTIAL_AUDIT_PASSES).fill(['audit', '--audit-level=high']),
   ])
   for (const call of npmCalls) {
     assert.equal(call.options.shell, false)
@@ -739,8 +743,8 @@ test('writer-safe setup installs and statically verifies runtime and shims witho
   assert.equal(result.staticVerified, true)
   assert.equal(result.executablesProbed, false)
   assert.equal(result.versions, null)
-  assert.equal(testHarness.calls.length, 3)
-  assert.equal(testHarness.npmCalls().length, 3)
+  assert.equal(testHarness.calls.length, NPM_CALLS_PER_INSTALL)
+  assert.equal(testHarness.npmCalls().length, NPM_CALLS_PER_INSTALL)
   assert.ok(testHarness.calls.every(call => isVerifiedNpmCall(call.command, call.args)))
 
   const verified = verifyProviderCliToolchainStatic({
@@ -753,7 +757,7 @@ test('writer-safe setup installs and statically verifies runtime and shims witho
   assert.equal(verified.executablesProbed, false)
   assert.equal(verified.versions, null)
   assert.equal(verified.target, result.target)
-  assert.equal(testHarness.calls.length, 3, 'zero-spawn static verification called the injected runner')
+  assert.equal(testHarness.calls.length, NPM_CALLS_PER_INSTALL, 'zero-spawn static verification called the injected runner')
 })
 
 test('rejects missing and stale verified npm security overlays before the first npm call', async (t) => {
@@ -1018,7 +1022,7 @@ test('--check rejects a poisoned controlled shim without rewriting it', async (t
     /provider CLI codex shim differs from authority/,
   )
   assert.equal(readFileSync(shim).equals(poisoned), true)
-  assert.equal(testHarness.npmCalls().length, 3)
+  assert.equal(testHarness.npmCalls().length, NPM_CALLS_PER_INSTALL)
 })
 
 test('rejects same-version poison in an installed runtime before it can return ready', async (t) => {
@@ -1046,7 +1050,7 @@ test('rejects same-version poison in an installed runtime before it can return r
     /installed package content differs from authority:node_modules\/@openai\/codex/,
   )
   assert.equal(testHarness.calls.length, callsBeforeReuse)
-  assert.equal(testHarness.npmCalls().length, 3)
+  assert.equal(testHarness.npmCalls().length, NPM_CALLS_PER_INSTALL)
   assert.equal(readFileSync(runtimeExecutable).equals(poisoned), true)
 })
 
@@ -1180,7 +1184,7 @@ test('content-v1 and legacy digest-only runtimes remain inert during content-v2 
   const ready = await setupProviderCliToolchain(setupOptions(root, testHarness, { check: true }))
   assert.equal(ready.status, 'ready')
   assert.equal(ready.target, migrated.target)
-  assert.equal(testHarness.npmCalls().length, 6)
+  assert.equal(testHarness.npmCalls().length, 2 * NPM_CALLS_PER_INSTALL)
 })
 
 test('fails closed for Linux runtimes that are not verified glibc', async (t) => {

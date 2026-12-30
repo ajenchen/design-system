@@ -990,12 +990,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:115396f4fd9530d28be682c015017e61f3b85e22d8e4b90e77bfed59755482de",
+      "hash": "sha256:4ee53e700c2a5fb9247b7c3d895cf19fd93407d06dd09ed66cbc0995efcd5c56",
       "id": "exact-governance-dependency-bootstrap-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "size": 175046,
+      "size": 178171,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 918,
-      "hash": "sha256:ac9e4641747db7ef722ca875aca0cc29da97bbcceed608849a0dfb8af45b79f7",
+      "hash": "sha256:10150c9cf580082bc769afd4d66ee4aab5a9db0f73ef7a1e6f0032ab72ac6539",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

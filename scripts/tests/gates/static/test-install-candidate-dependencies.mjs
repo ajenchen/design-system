@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { DIFFERENTIAL_AUDIT_PASSES } from '../../../lib/governance-dependency-bootstrap.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -307,17 +308,15 @@ test('candidate dependency install applies and verifies the exact runtime overla
     'apply-overlay',
     'verify-overlay',
     'audit signatures --json --include-attestations --registry=https://registry.npmjs.org/',
-    'audit --audit-level=high --json --registry=https://registry.npmjs.org/',
-    'audit --audit-level=high --json --registry=https://registry.npmjs.org/',
+    ...Array(2 * DIFFERENTIAL_AUDIT_PASSES).fill('audit --audit-level=high --json --registry=https://registry.npmjs.org/'),
   ])
   assert.deepEqual(calls.map(({ args }) => npmArgv(args)), [
     ['ci', '--legacy-peer-deps', '--ignore-scripts', '--registry=https://registry.npmjs.org/'],
     ['audit', 'signatures', '--json', '--include-attestations', '--registry=https://registry.npmjs.org/'],
-    ['audit', '--audit-level=high', '--json', '--registry=https://registry.npmjs.org/'],
-    ['audit', '--audit-level=high', '--json', '--registry=https://registry.npmjs.org/'],
+    ...Array(2 * DIFFERENTIAL_AUDIT_PASSES).fill(['audit', '--audit-level=high', '--json', '--registry=https://registry.npmjs.org/']),
   ])
-  // 差集的兩趟稽核:先 base(trusted)、再候選;兩邊都是 pipe 回來的 JSON,不是 inherit
-  assert.equal(calls.at(-2).options.cwd, realpathSync(trusted))
+  // 差集的兩邊稽核:先 base(trusted)、再候選;兩邊都是 pipe 回來的 JSON,不是 inherit
+  assert.equal(calls.at(-DIFFERENTIAL_AUDIT_PASSES - 1).options.cwd, realpathSync(trusted))
   assert.equal(calls.at(-1).options.cwd, realpathSync(candidate))
   assert.deepEqual(calls.at(-2).options.stdio, ['ignore', 'pipe', 'pipe'])
   for (const call of calls) {
@@ -972,7 +971,7 @@ test('differential audit blocks a candidate that introduces an advisory protecte
     assert.match(error.message, /lodash high <4\.17\.21\(package-not-vulnerable-in-base\)← https:\/\/github\.com\/advisories\/GHSA-35jh-r3h4-6jhm/)
     return true
   })
-  assert.deepEqual(audits, ['base', 'candidate'])
+  assert.deepEqual(audits, ['base', 'candidate'].flatMap((side) => Array(DIFFERENTIAL_AUDIT_PASSES).fill(side)))
 })
 
 test('differential audit blocks a new advisory on a package protected main already has a different advisory for', async () => {
