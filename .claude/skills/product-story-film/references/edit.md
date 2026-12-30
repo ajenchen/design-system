@@ -117,7 +117,7 @@
 - **氛圍（`moods`）**：故事每一種情緒的樣子，包括背景、文字和強調色、章節字卡的背光、元件的陰影、浮起時淡化其他地方的顏色和濃度。每個鏡頭用 `mood` 指定它屬於哪一種。轉折怎麼在畫面上看出來由風格決定，不限深 / 淺，數量也不限兩種。
 - **字型（`fonts`、`type`）**：`fonts.text` 是畫上去的字，`fonts.display` 是標題字；字型檔由這支片自己在 `video/src/styles.css` 用 `@import` 載入。`type` 裡每一種字寫 `face`（`text` 或 `display`）、`size`（1080 短邊下的 px，照輸出的短邊等比縮放）、`weight`、`tracking`（em），大字另寫 `leading`。
 - **章節字卡（`card`）**：`layout` 是 `side`（字在左、元件在右；直式畫面改成上下）或 `stack`（字在上、元件在下置中）；`label`、`word`、`dot` 決定有沒有章節名稱、大字、句點；`hero` 是元件可以佔的空間。
-- **轉場（`transitions`）**：故事的 `transIn` 說轉場在哪裡、做什麼用（`zoom` 換場、`bloom` 轉折），風格決定它實際的樣子和長度：`kind` 是 `zoom`（上一段放大、模糊、淡出）或 `bloom`（從中心柔和亮起），`dur` 是秒數。只有這兩種，因為品質底線只允許這兩種。
+- **轉場（`transitions`）**：故事的 `transIn` 說轉場在哪裡、做什麼用（`zoom` 換場、`bloom` 轉折），風格決定它實際的樣子和長度：`kind` 是 `zoom`（上一段放大、模糊，下一段淡入蓋上去）或 `bloom`（從中心柔和亮起），`dur` 是秒數。只有這兩種，因為品質底線只允許這兩種。
 - **動態（`motion`）**：引擎畫的東西彈進來的節奏。`tempo` 2 = 同樣的動態用一半的時間；`damping` 小於 1 會多一點回彈，大於 1 更穩。故事定的時間（字卡停多久、旁白、關鍵影格）不跟著變，片子的節奏仍由旁白決定。
 - 要配合產品介面本身的顏色（例：`emphs` 的 `bg`），跟著各個鏡頭的資料寫，不放在風格裡。
 - 不論風格怎麼寫，細邊框加短淡陰影、不發光、不做 3D、一氣呵成、字要大，都照 quality-bar 驗收。
@@ -169,7 +169,8 @@ error 一定要修好；警告逐條看，標了「當成錯誤」的也要修�
   (cd <out>/old/video && npm ci --ignore-scripts); (cd <out>/new/video && npm ci --ignore-scripts)   # 引擎沒寫設計系統版本的那一邊，再各裝同一版：npm install --ignore-scripts @qijenchen/design-system@<版本>
   bash scripts/tests/golden_engine.sh <out>/old <out>/new             # 定格、cue 都要完全相同；其他故事照自己的尺寸出定格
   ```
-- **刻意改畫面**：用 `GOLDEN_ACCEPT=<檔>` 列出允許變的定格（一行一張：`<定格檔名> <理由>`），其他定格仍要完全相同。
+- **刻意改畫面（設計系統 repo）**：在 `golden_check.sh` 的 `INTENDED` 加一筆，把同樣的修改套到基準引擎；31 張定格照樣逐像素比。
+- **刻意改畫面（手上只有兩份引擎）**：用 `GOLDEN_ACCEPT=<檔>` 列出允許變的定格（一行一張：`<定格檔名> <理由>`），其他定格仍要完全相同。
 - **不開瀏覽器的部分**（總格數、cue 清單、camlint 報告）：在 repo 根目錄跑 `node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_story_engine.mjs <空資料夾>`。改了 camlint 規則，另外跑 `node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_camlint_live.mjs`，它逐支驗 `test/known-bad.json` 和 `test/live-takes.json` 該報什麼。
 - **擷取工具**：改 `capture.cjs` 後跑 `bash scripts/tests/self_clocked.sh <暫存資料夾>`（要 Chromium、numpy、Pillow；影片部分要 ffmpeg）。它抓「自己有時鐘的動畫沒鎖住」和版面體檢誤判。
 - **聲音**：改 `scripts/audio.py`、`audio_cut2.py`、`score.py` 時，用同一份 cue 清單和 `sound.json` 前後各算一次，WAV 要逐位元組相同（刻意改聲音時除外）。

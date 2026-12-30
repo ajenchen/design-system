@@ -630,7 +630,7 @@ function LogoView({ mood, local, dur }: { mood: MoodName; local: number; dur: nu
           <BrandLogo size={size} id="end-logo" />
         </div>
         <div style={{ position: 'absolute', left: W / 2 - lockupW / 2 + mark + gap, top: H / 2 - 40 * S - 62 * S, height: mark, display: 'flex', alignItems: 'center' }}>
-          <div style={{ ...brandWord, /* @token-registry-ok: 影片片尾：品牌字的字級來自這支片的風格檔，是影片標題字級，介面字級表不涵蓋 */ fontSize: brandWord.fontSize, color: M.ink.text, lineHeight: 1, transform: `translateX(${(1 - word) * -40 * S}px)`, opacity: word, clipPath: `inset(-20% ${(1 - word) * 100}% -20% 0)` }}>{BRAND.name}</div>
+          <div style={{ ...brandWord, /* @token-registry-ok: 影片片尾：品牌字的字級來自這支片的風格檔，是影片標題字級，介面字級表不涵蓋 */ fontSize: brandWord.fontSize, color: M.ink.text, lineHeight: 1, transform: `translateX(${(1 - word) * -40 * S}px)`, opacity: word, /* 字距是負的時候，盒子比最後一個字母窄：露到底時右邊要多留一個字距 */ clipPath: `inset(-20% calc(${(1 - word) * 100}% - ${word * Math.max(0, -look().type.brandWord.tracking)}em) -20% 0)` }}>{BRAND.name}</div>
         </div>
         <div style={{ ...tagline, position: 'absolute', left: 0, right: 0, top: H / 2 + 58 * S, textAlign: 'center', /* @token-registry-ok: 影片片尾：tagline 的字級來自這支片的風格檔，是影片畫面字級，介面字級表不涵蓋 */ fontSize: tagline.fontSize, color: M.ink.sub, opacity: tag, transform: `translateY(${(1 - tag) * 14 * S}px)` }}>
           {BRAND.tagline.lead}<GradientText from={BRAND.accent.from} to={BRAND.accent.to}>{BRAND.tagline.accent}</GradientText>
@@ -665,8 +665,10 @@ export function Film({ frame, metas }: { frame: number; metas: Record<string, Ta
     const q = local / tr.dur
     if (tr.kind === 'zoom') {
       const e = ease.inOutSoft(q)
+      // the last frame stays opaque and the new shot fades in over it: fading both let the black behind them through
+      // (a quarter darker halfway, on a background that is the same before and after)
       under = (
-        <div style={{ position: 'absolute', inset: 0, transform: `scale(${1 + 0.07 * e})`, filter: `blur(${(7 * e).toFixed(2)}px)`, opacity: 1 - e }}>
+        <div style={{ position: 'absolute', inset: 0, transform: `scale(${1 + 0.07 * e})`, filter: `blur(${(7 * e).toFixed(2)}px)` }}>
           <ShotView i={prev.i} local={(prev.end - prev.start - 1) / FPS} metas={metas} />
         </div>
       )
