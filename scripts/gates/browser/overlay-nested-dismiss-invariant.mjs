@@ -232,7 +232,10 @@ const MUTANTS = [
     id: 'press-closes-during-dispatch',
     what: '按下當下就關的那一下,事件還在派送就關(修前:下一層收不到這一下,下一下左鍵被吃掉)',
     file: 'lib/overlay-modal-mask.ts',
-    expectRed: ['T-nested-middle'],
+    // 只有 React 19 會吃掉下一下(18 當場關也沒事,量到的):18 的樹要求一列都不紅
+    versionDependent: true,
+    expectRed: REACT_MAJOR >= 19 ? ['T-nested-middle'] : [],
+    redOnlyElsewhere: REACT_MAJOR >= 19 ? [] : ['T-nested-middle'],
     apply: (src) => replaceOnce(src, /if \(event\.defaultPrevented \|\| press\.type !== 'pointerdown' \|\| !press\.eventPhase\) return/, 'return'),
   },
   {
@@ -3124,7 +3127,7 @@ try {
     }
     // 靜態覆蓋:每一條契約列都要有突變宣告會讓它紅(分片時各片只看得到自己那幾個突變,動態覆蓋要所有片合起來才完整)
     if (contractIds) {
-      const claimed = new Set(MUTANTS.flatMap((m) => m.expectRed))
+      const claimed = new Set(MUTANTS.flatMap((m) => [...m.expectRed, ...(m.redOnlyElsewhere ?? [])]))
       const unclaimed = contractIds.filter((id) => !claimed.has(id))
       if (unclaimed.length) problems.push(`契約列 ${unclaimed.join(' / ')} 不在任何突變的 expectRed —— 它的綠燈是零證據`)
       const phantom = [...claimed].filter((id) => !contractIds.includes(id))
