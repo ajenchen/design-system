@@ -6,6 +6,9 @@ governance material, provider adapters, and skills—not an install-time lookup 
 An upgrade does not replace your copy of this file. From 0.1.0-beta.169 on, print the copy shipped with
 the release you are upgrading to, before you upgrade. npm does not read `governance/npm-registry.json`: behind a
 company mirror, add `--registry=<your mirror>` after `--yes` unless your own npm settings already use it.
+Releases before 0.1.0-beta.169 do not have this command: when you are upgrading to one of them, name
+0.1.0-beta.169 or later here instead of your target. It only prints the file; it needs npm (or your mirror)
+but not GitHub, and changes nothing in your repository.
 
 ```text
 npm exec --yes --package=@qijenchen/design-system@X.Y.Z -- qijenchen-ds-codemod guide
@@ -296,7 +299,7 @@ A release can be withdrawn from the upgrade chain: the scripts of the release be
 To get out, upgrade; nothing on the old release can be changed:
 
 1. On a clean upgrade branch (`git checkout -b governance/upgrade-<next>`), install the committed tree the way `Verify consumer` does: `npm ci --legacy-peer-deps --ignore-scripts`. The flags are the committed `.npmrc` values and the ones `setup:all` uses for its own locked install; npm checks every package against the `integrity` in `package-lock.json` and runs no install scripts. What this install leaves out, compared with `setup:all`, is the exact verified npm, the registry signature and attestation check, the vulnerability audit, the Playwright Chromium browser, the Git hooks, and the provider CLI. `sync-all --apply` does not rely on any of them from your machine: it downloads and verifies the exact npm itself, rebuilds the target in a disposable copy, checks signatures, provenance, and the release BOM there, and compares the audit of your tree with the target's (only advisories the target adds stop it).
-2. `npm run sync-all -- --apply --to <the release right after yours>` ("One release at a time"; on 0.1.0-beta.163 that is 0.1.0-beta.165, "Withdrawn releases"), then open, check, and merge the PR as usual. Repeat both steps from the merged `main` for each release. If `governance/npm-registry.json` names a company mirror, use "Behind a company npm mirror, up to 0.1.0-beta.167" below instead of this command.
+2. `npm run sync-all -- --apply --to <the release right after yours>` ("One release at a time"; on 0.1.0-beta.163 that is 0.1.0-beta.165, "Withdrawn releases"), then open, check, and merge the PR as usual. Repeat both steps from the merged `main` for each release. If `governance/npm-registry.json` names a company mirror and this command stops with `npm lock differs`, continue with "Behind a company npm mirror, up to 0.1.0-beta.167" below.
 3. Go on to 0.1.0-beta.168 or later, not only to 0.1.0-beta.167. 0.1.0-beta.167 still runs the governance npm 11.19.0 and accepts GHSA-rfgr-cjwv-66j6 only until 2027-01-06; after that date its `setup:all` stops on it on purpose. The upgrade to 0.1.0-beta.168 moves `devDependencies.npm` to 11.21.3, whose bundled semver is already fixed ("Security pins in `package.json`").
 4. From 0.1.0-beta.168 on, an advisory that the release did not review (usually published after it) and that sits only inside the governance npm (its bundled packages or the template's `npm-runtime-*-patch` pins) no longer stops `setup:all`: setup finishes and prints `GOV-CONSUMER-RELEASE-ADVISORY` with each advisory's severity and URL and the upgrade command. A change to the severity or range of an advisory the release already reviewed, advisories on your own dependencies, critical advisories, an accepted risk past its date, or an install that differs from the verified npm still stop it.
 
@@ -304,9 +307,22 @@ While you are on an affected release, the install from step 1 is enough for `npm
 
 #### Behind a company npm mirror, up to 0.1.0-beta.167
 
-With `governance/npm-registry.json` committed and the `npm` entry of `package-lock.json` pointing at the mirror, `sync-all --apply` of 0.1.0-beta.167 and earlier verifies the target and then stops with `consumer package engines/npm lock differs from the installed execution runtime contract`: its last comparison copy leaves the registry file out. Upgrading to 0.1.0-beta.168 always meets this, because that release moves `npm` and the mirror's address is written for it. The stop changes nothing in your repository. From 0.1.0-beta.168 on, `sync-all` carries the file.
+With `governance/npm-registry.json` committed, run `sync-all` as in step 2. In 0.1.0-beta.167 and earlier it can verify the target and then stop with `consumer package engines/npm lock differs from the installed execution runtime contract`: its last comparison copy leaves the registry file out, so it refuses an `npm` entry in `package-lock.json` (`node_modules/npm`, `resolved`) that points at the mirror. The stop changes nothing in your repository. When you see that message, run the command below. It is only for that message.
 
-Do not remove the registry file and do not edit the managed scripts. After step 1, run the same verified upgrade from your own 0.1.0-beta.167 scripts and apply its result yourself. It makes the same checks as `sync-all` (exact npm, disposable rebuild, signatures, release origin, and the audit comparison) and writes nothing when one fails. Commit first: it refuses a checkout with uncommitted changes. Measured on 2026-12-30 from 0.1.0-beta.167 to the published 0.1.0-beta.168, through a local mirror of the public npm registry with `closedNetwork` declared: npm's registry signatures were checked, attestations were not (a closed network cannot reach Sigstore). A real company mirror, and upgrades that start before 0.1.0-beta.167, were not measured.
+Expect the stop when that entry already points at the mirror, and when you move from 0.1.0-beta.167 to 0.1.0-beta.168 even if it does not: that release moves `npm`, and the new entry gets the download address your mirror gives. From 0.1.0-beta.168 on, `sync-all` carries the file.
+
+Do not remove the registry file and do not edit the managed scripts. After step 1, run the same verified upgrade from the scripts already in your repository and apply its result yourself. It makes the same checks as `sync-all` (exact npm, disposable rebuild, signatures, release origin, and the audit comparison) and writes nothing when one fails. Commit first: it refuses a checkout with uncommitted changes.
+
+Releases 0.1.0-beta.163, 0.1.0-beta.165, 0.1.0-beta.166, and 0.1.0-beta.167 all carry the script that the command below uses. Move one release at a time, and use your own row:
+
+| You have | Target in the command | `--from` afterwards | Where it can run |
+|---|---|---|---|
+| 0.1.0-beta.163 | 0.1.0-beta.165 | 0.1.0-beta.163 | Only where GitHub and Sigstore are reachable: 0.1.0-beta.163 scripts cannot upgrade in a network that reaches only npm |
+| 0.1.0-beta.165 | 0.1.0-beta.166 | 0.1.0-beta.165 | Also in a network that reaches only npm |
+| 0.1.0-beta.166 | 0.1.0-beta.167 | 0.1.0-beta.166 | Also in a network that reaches only npm |
+| 0.1.0-beta.167 | 0.1.0-beta.168 | 0.1.0-beta.167 | Also in a network that reaches only npm |
+
+Measured on 2026-12-30 with the published releases, through a local mirror of the public npm registry, with `closedNetwork` declared and GitHub, Sigstore, and `registry.npmjs.org` unreachable: from 0.1.0-beta.165, 0.1.0-beta.166, and 0.1.0-beta.167 with the `npm` entry on the mirror, `sync-all` stopped as above and the command below completed. npm's registry signatures were checked, attestations were not (a closed network cannot reach Sigstore). From 0.1.0-beta.163 the upgrade stopped at the npm signature check because Sigstore was unreachable; running it where Sigstore and GitHub are reachable was not measured behind a mirror. With the entry still on `https://registry.npmjs.org/`, the upgrade from 0.1.0-beta.167 stopped the same way behind a mirror that rewrites download addresses to its own, and the command completed. A real company mirror was not measured.
 
 ```text
 node --input-type=module -e '
@@ -323,7 +339,7 @@ console.log(`verified upgrade written: ${paths.length} files`)
   && npm ci --legacy-peer-deps --ignore-scripts
 ```
 
-The last line replaces the old release in `node_modules`; add `--registry=<your mirror>` to both `npm ci` commands when your own npm settings do not already use it. Then continue with "Manual proposal" from `ds:migrate`, passing `--from 0.1.0-beta.167`.
+The command shows the 0.1.0-beta.167 row; replace `0.1.0-beta.168` with your own target. The last line replaces the old release in `node_modules`; add `--registry=<your mirror>` to both `npm ci` commands when your own npm settings do not already use it. Then continue with "Manual proposal" from `ds:migrate`, passing the `--from` of your row.
 
 ## Where to run an upgrade
 
