@@ -35,6 +35,7 @@
  *   A 正常
  *   B 關掉列 hover 底色(`[data-hovered]` 的背景改透明)—— 若 B 明顯變快 = 成本在 hover 重繪
  *   C 關掉未掛載區的骨架底(`[data-row-shell-band]` 隱藏)—— 若 C 明顯變快 = 成本在那層貼圖
+ * 現在輪播的是 A、B、E 三組(C 併進 E;理由見下方「模式輪播」)。
  * 只動視覺覆寫,不碰任何狀態或事件路徑;拿掉網址參數就完全不存在。
  *
  * 面板只讀不寫,不碰 DataTable 任何狀態。
@@ -125,19 +126,14 @@ export function PerfDebugOverlay() {
     const phase = setInterval(() => { forcePhase = !forcePhase }, 2000)
 
     // ── 模式輪播:每 4 秒換一種,各自統計「移動中出幀間隔」 ──
-    // 消融四組。B/C 在 user 機器上量過:關掉反而更慢(53 / 79 / 144ms,且 C 只有 20 筆)——
-    // 因果上不成立,代表那是雜訊,兩者都不是元兇。所以換成更有針對性的組合:
-    //   D 關掉「hover 才出現的行內動作鈕」(data-table.tsx 表頭 `data-col-menu` 那層的「滑過才 inline-flex」)——
-    //     它一出現就改變同列的版面,是 hover 期間唯一會動到版面的東西。
-    //   E 全關(底色 + 動作鈕 + 骨架底),當作上界:E 若還是慢,成本就不在這些視覺效果裡。
+    // B 關底色、E 全關(底色 + 骨架底)。E 當作上界:E 若還是慢,成本就不在這些視覺效果裡。
+    // 只關骨架底的 C 在 user 機器上量過、關掉反而更慢(那是雜訊),不再單獨輪播;關「滑過才出現的動作鈕」的 D 認的 class 表格已經不用、什麼都關不掉,2026-12-30 拿掉。
     const OFF_BG = '[data-hovered]{background-color:transparent !important}'
-    const OFF_ACT = '[class*="-hover:inline-flex"]{display:none !important}'
     const OFF_BAND = '[data-row-shell-band]{display:none !important}'
     const MODES = [
       { key: 'A 正常', css: '' },
       { key: 'B 關底色', css: OFF_BG },
-      { key: 'D 關動作鈕', css: OFF_ACT },
-      { key: 'E 全關', css: `${OFF_BG}${OFF_ACT}${OFF_BAND}` },
+      { key: 'E 全關', css: `${OFF_BG}${OFF_BAND}` },
     ]
     const perMode: number[][] = MODES.map(() => [])
     let mode = 0
