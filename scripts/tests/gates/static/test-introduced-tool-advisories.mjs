@@ -115,11 +115,14 @@ test('必過的那一支:後來才上架的不擋;新帶進來、任一樣讀不
   assert.match(judge({ audit: (path) => (path === AUDITED_LOCKS[1] ? parsed(finding('tool', ['node_modules/tool'])) : clean), baseLock: () => lock({ 'node_modules/tool': { version: '0.9.0' } }) }), /新帶進來的:tool/, 'AI 命令列工具那份鎖檔同一套')
 })
 
+// 每一則編號都不同:標題只取編號,同編號會被當成開過了
+const other = (digit) => `https://github.com/advisories/GHSA-zzz${digit}-zzz${digit}-zzz${digit}`
+
 test('每日排程:沒開過的各開一張、開過的不重開;會進產品的、critical、npm 自己那棵、low 不開', () => {
   const audit = (path) => (path === AUDITED_LOCKS[0]
-    ? parsed(finding('tool', ['node_modules/tool']), finding('other', ['node_modules/tool'], { url: URL_B }), finding('inner', ['node_modules/npm/node_modules/tool'], { url: `${URL_B}1` }),
-      finding('small', ['node_modules/tool'], { severity: 'low', url: `${URL_B}2` }), finding('ui', ['node_modules/ui'], { url: `${URL_B}3` }), finding('worst', ['node_modules/tool'], { severity: 'critical', url: `${URL_B}4` }))
-    : parsed(finding('cli', ['node_modules/cli']), finding('cliworst', ['node_modules/cli'], { severity: 'critical', url: `${URL_B}5` })))
+    ? parsed(finding('tool', ['node_modules/tool']), finding('other', ['node_modules/tool'], { url: URL_B }), finding('inner', ['node_modules/npm/node_modules/tool'], { url: other(1) }),
+      finding('small', ['node_modules/tool'], { severity: 'low', url: other(2) }), finding('ui', ['node_modules/ui'], { url: other(3) }), finding('worst', ['node_modules/tool'], { severity: 'critical', url: other(4) }))
+    : parsed(finding('cli', ['node_modules/cli']), finding('cliworst', ['node_modules/cli'], { severity: 'critical', url: other(5) })))
   const created = []
   const { opened, problems } = daily({ audit, issues: () => [{ title: toolAdvisoryIssueTitle(URL_B), created_at: '2027-01-09T00:00:00Z' }], create: (issue) => created.push(issue) })
   assert.deepEqual(opened, [toolAdvisoryIssueTitle(URL_A)])
