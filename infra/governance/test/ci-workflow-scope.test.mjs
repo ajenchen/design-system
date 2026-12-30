@@ -16,6 +16,7 @@ import { PINNED as CJK_FONT, decide as cjkFontDecide, download as downloadCjkFon
 import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/lib/cjk-font-probe.mjs'
 import { browserJobsToScope, commandLines, FAN_IN_JOB, FULL_SUITE_BASE_WAIT_MS, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition, scriptsOfCommand, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { managedScriptPathsOnDisk } from '../../../scripts/lib/script-placement.mjs'
+import { runParallelScript } from '../../../scripts/lib/ci-parallel-lines.mjs'
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, JOBS_PER_PAGE, expectedCiJobNames, fullSuiteNameExpression } from '../../../scripts/lib/ci-full-suite.mjs'
 import { MODE_IDS as REGISTRY_INSTALL_MODES, ROUNDS as REGISTRY_INSTALL_ROUNDS } from '../../../scripts/lib/registry-install-verification.mjs'
 import { maskComments } from '../../../scripts/lib/source-comments.mjs'
@@ -1830,7 +1831,7 @@ test('Pages deployment binds and reads back the exact Storybook source', () => {
 // (4) BL-280(2026-12-06):「讀 → 判」整條接在**照真實工具行為做的**假 gh / 假 curl 上跑(那個值是誰算的一起測,M37)。
 //     舊的假 gh 不管輸出裡有沒有 ESC 都照吐,所以舊寫法 `gh api …/logs` 在這裡一直綠、在 CI 上從 2026-11-30 起 54 次全紅。
 //     現在的假 gh 照 run 47617050129 的原話拒絕輸出含 ESC 的內容;對照組:舊寫法在同一個假 gh 下紅、訊息逐字相同。
-test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每個失敗步驟都印 INSTRUMENT-FAIL 時重跑一次,權限封閉、不跑 PR 的程式', () => {
+test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每個失敗步驟都印 INSTRUMENT-FAIL 時重跑一次,權限封閉、不跑 PR 的程式', async () => {
   const source = readWorkflow('ci-instrument-rerun.yml')
   const workflow = parseWorkflowSemantics(source)
   const raw = loadYaml(source)
@@ -2015,9 +2016,9 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
     assert.equal(verdict(judge(staticJobs, passMention)), 'rerun=false', '通過的測試行提到 INSTRUMENT-FAIL 不算宣告 —— 否則產品紅燈也會被重跑')
     assert.equal(verdict(judge(staticJobs, { 2: logOf(step('node scripts/gate.mjs', [...passLines, '✗ INSTRUMENT-FAIL:story 開不起來'], 2)) })), 'rerun=true', '同一步裡真正的宣告行(✗ INSTRUMENT-FAIL)照算')
     // 對照組:拿掉「通過行不算」那一段,同一份日誌就判成該重跑 —— 證明是那一段在起作用
-    const passFilter = 'if (body !~ /^(✓|✅|✔|ok )/) hit = 1'
+    const passFilter = 'if (body !~ /^(✓|✅|✔|ok )/) hit = part = 1'
     assert.ok(judgeRun.includes(passFilter), '對照組失效:「判」裡找不到「通過行不算」那一段(改寫了?這條要跟著改)')
-    assert.equal(verdict(runStep(judgeRun.replace(passFilter, 'hit = 1'), { tsv: tsvOf(...staticJobs), logs: passMention })), 'rerun=true', '對照組:不排除通過行時,舊規則會把這一筆判成該重跑')
+    assert.equal(verdict(runStep(judgeRun.replace(passFilter, 'hit = part = 1'), { tsv: tsvOf(...staticJobs), logs: passMention })), 'rerun=true', '對照組:不排除通過行時,舊規則會把這一筆判成該重跑')
     // 不該重跑:一個帶標記、另一個是產品紅 / 逾時(cancelled)
     assert.equal(verdict(judge([job(2, 'failure', 'A'), job(3, 'failure', 'B'), fanInFail], { 2: logOf(step(gate, instrumentOut, 2)), 3: logOf(step('node scripts/b.mjs', productOut, 1)) })), 'rerun=false', '每一個失敗 job 都要帶標記')
     assert.equal(verdict(judge([job(2, 'failure', 'A'), job(3, 'cancelled', 'B'), fanInFail], { 2: logOf(step(gate, instrumentOut, 2)) })), 'rerun=false', '逾時 / 取消不是量具說它沒量到')
@@ -2048,6 +2049,26 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
     const selectiveClause = ' || [ "$name" = "$FULL_SUITE_SELECTIVE_JOB" ]'
     assert.ok(judgeRun.includes(selectiveClause), '對照組失效:「判」裡找不到認 FULL_SUITE_SELECTIVE_JOB 的那一段')
     assert.equal(verdict(runStep(judgeRun.replace(selectiveClause, ''), { tsv: tsvOf(...edges0Jobs, selectiveFail), logs: edges0Logs })), 'rerun=false', '對照組:不認依改動那一輪的 Full suite 是 fan-in 時就不重跑')
+    // BL-1506:同一步同時跑幾支 —— 每一支紅的都要自己宣告過。輸出由 ci-parallel-lines 真的跑出來(格式改了這裡會紅)
+    const say = (lines, code) => `node -e 'console.log(${JSON.stringify(lines.join('\n'))});process.exit(${code})'`
+    const parallelLog = async (...parts) => {
+      let printed = ''
+      const script = `# ci-parallel: 2\n${parts.map(([lines, code]) => say(lines, code)).join('\n')}\n`
+      const code = await runParallelScript(script, { shellArgs: ['--noprofile', '--norc', '-eo', 'pipefail'], write: (text) => { printed += text } })
+      return { 2: logOf(step(script, printed.split('\n'), code)) }
+    }
+    const parallelJobs = [job(2, 'failure', 'Verify browser(DataTable handles + dpr1 perception) (b)'), fanInFail]
+    const green = [['✗ 弄壞的那一版紅了,對', '✓ 全過'], 0]
+    const mixedParallel = await parallelLog([productOut, 1], green, [instrumentOut, 2])
+    assert.equal(verdict(judge(parallelJobs, await parallelLog(green, [instrumentOut, 2], [instrumentOut, 1]))), 'rerun=true', '紅的每一支都宣告沒量到 → 照樣重跑(綠的那一支印 ✗ 不算)')
+    assert.equal(verdict(judge(parallelJobs, mixedParallel)), 'rerun=false', '一支沒量到、另一支是產品紅 → 不重跑')
+    assert.equal(verdict(judge(parallelJobs, await parallelLog([instrumentOut, 2], [productOut, 1]))), 'rerun=false', '前後次序對調也一樣')
+    // 綠的那一支提到標記,不能替後面紅的那一支作保
+    assert.equal(verdict(judge(parallelJobs, await parallelLog([instrumentOut, 0], [productOut, 1]))), 'rerun=false', '別支的宣告不算')
+    // 對照組:只看整步時,同一份日誌就判成該重跑
+    const partClause = '&& !part) unmarked = 1'
+    assert.ok(judgeRun.includes(partClause), '對照組失效:「判」裡找不到逐支看的那一段')
+    assert.equal(verdict(runStep(judgeRun.replace(partClause, '&& !part) unmarked = 0'), { tsv: tsvOf(...parallelJobs), logs: mixedParallel })), 'rerun=true', '對照組:只看整步時,產品紅會跟著別支的儀器失效一起被重跑')
     // BL-403:失敗步驟印的是 SELFTEST-STALE(突變錨點對不上原始碼,每次都紅)→ 不重跑;它跟 INSTRUMENT-FAIL 同一行(gate 印 InstrumentError 的形狀)
     const staleOut = ['', '✗ INSTRUMENT-FAIL:SELFTEST-STALE 突變錨點命中 0 次(應為 1):/alignOffset = 0, collisionPadding = OVERLAY_COLLISION_PADDING/ —— 原始碼改了,selftest 的突變要跟著改 —— 不是產品裁決,但這一趟不能算通過']
     const staleJobs = [job(2, 'failure', 'Verify browser(calendar month skeleton gate) (1/3)'), fanInFail]
@@ -2059,9 +2080,9 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
     // 前一步(通過的那一步)印過 SELFTEST-STALE 不影響後一步:每一步各自判
     assert.equal(verdict(judge([job(2, 'failure', 'A'), fanInFail], { 2: logOf(step('node scripts/a.mjs', ['✗ SELFTEST-STALE 只是警告']), step(gate, instrumentOut, 2)) })), 'rerun=true', 'SELFTEST-STALE 要在失敗的那一步自己的輸出裡')
     // 對照組:拿掉認 SELFTEST-STALE 的那一段,同一份日誌就判成該重跑 —— 證明是那一段在起作用
-    const staleClause = 'if (!hit || stale) bare++'
+    const staleClause = 'if (!hit || stale || unmarked) bare++'
     assert.ok(judgeRun.includes(staleClause), '對照組失效:「判」裡找不到認 SELFTEST-STALE 的那一段')
-    assert.equal(verdict(runStep(judgeRun.replace(staleClause, 'if (!hit) bare++'), { tsv: tsvOf(...staleJobs), logs: staleLogs })), 'rerun=true', '對照組:不認 SELFTEST-STALE 時,突變錨點對不上也會被重跑(BL-403 修前)')
+    assert.equal(verdict(runStep(judgeRun.replace(staleClause, 'if (!hit || unmarked) bare++'), { tsv: tsvOf(...staleJobs), logs: staleLogs })), 'rerun=true', '對照組:不認 SELFTEST-STALE 時,突變錨點對不上也會被重跑(BL-403 修前)')
     // 不該重跑:只有 fan-in 紅;日誌讀到 0 位元組
     assert.equal(verdict(judge([ok(1, 'A'), fanInFail])), 'rerun=false', '只有 fan-in 紅不重跑')
     assert.equal(verdict(judge([job(2, 'failure', 'A'), fanInFail], {})), 'rerun=false', '日誌讀不到 = 判不了,不重跑')
