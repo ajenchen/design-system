@@ -24833,7 +24833,11 @@
           "source": 0,
           "sentence": "你跟tt討論？",
           "state": "open",
-          "reason": "「你跟tt討論？」:前一輪 2026-12-14 已告知產品端 session「直接跑 publish、不另跑 rehearsal」;這一版的新內容(每種網路只驗它才驗得到的、治理檢查不重跑)還沒送到,由協調者在 0.1.0-beta.168 候選穩定後轉給產品端 session,送到才改已落地;接手 BL-525(本項,排 0.1.0-beta.168)"
+          "reason": "「你跟tt討論？」:問句「你跟 tt 討論?」:哪些驗證不用重做已寫進產品庫自己的發版步驟檔並合併,不在 DS 樹;落地處還要換成這個庫裡的檔;接手 BL-525(本項)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 1,
@@ -51262,7 +51266,9 @@
         "2026-12-24 從 BL-711 接過來的還有一件:收到正式版收據時,逐項看豁免的理由(產品端防線對照表 scripts/data/consumer-uiux-coverage.json 間距那一族剩下的缺口指到本項)",
         "2026-12-30 正式版收據收到,存在 governance/consumer-receipts/workspace/0.1.0-beta.168.json:產品主線升到 0.1.0-beta.168(eb4658c96),全新安裝後 governance:check 通過、沒有新的違規",
         "2026-12-30 逐項看過 425 處豁免的理由(136 個檔):每一處都寫了具體理由,沒有空的或籠統的。271 處是間距,大多是元件內 4、8、12 的微距或使用者指定的固定尺寸,規格本來就准;其餘是使用者內文的 HTML、影片畫面的字級、等平台負責人決定的幾處",
-        "2026-12-30 對過產品主線:升級已合併;範例套件 0.3.8 已發布;「打自己的指示」那一格已畫進流程;要列給平台負責人的幾件都在產品的待決清單。剩上面寫的兩件沒有實跑:缺新的示範資料時型別檢查會不會擋、改了按鈕名稱時使用者自己的流程會不會停。都在產品庫做"
+        "2026-12-30 對過產品主線:升級已合併;範例套件 0.3.8 已發布;「打自己的指示」那一格已畫進流程;要列給平台負責人的幾件都在產品的待決清單。剩上面寫的兩件沒有實跑:缺新的示範資料時型別檢查會不會擋、改了按鈕名稱時使用者自己的流程會不會停。都在產品庫做",
+        "2026-12-30 實跑(設計系統 3b2483185 自己打包,未發布;產品主線的拋棄式副本):拿掉德文字表一個新的必填鍵,型別檢查與建置都紅,訊息指得出檔、行、缺的鍵。只試一個鍵;必填的示範資料欄位沒有另外做",
+        "2026-12-30 實跑(同一份副本):流程步驟用舊的按鈕名稱,建置會停在流程同步,四格紅;換回改好的名稱,試的三格都就緒。會停,但訊息只寫 30 秒沒就緒,沒說哪顆按鈕,另登 BL-1557"
       ],
       "quoteCoverage": [
         {
@@ -62277,7 +62283,8 @@
         "沒有量過:升到 TypeScript 7 之後建置與型別輸出有沒有變",
         "2026-12-30 約 13:52Z 問他要不要往後排,他回該做的就做(原話登在 BL-1142 source):不是同意延後,這一版做。React 19 與 TypeScript 7 分開判:React 換到 19、18 改抽驗;TypeScript 7 先量,行不行有結論才換",
         "2026-12-30T17:44:32Z 他同意這一件剩下的排下一版(原話登在 BL-1142 source)。只有 TypeScript 7 排下一版;React 19 不在內,留在這一版(BL-1542)",
-        "2026-12-30 TypeScript 5.9 換到 6.0.3(f5f3d9a51),型別輸出逐檔不變,使用端不必升;已在 0.1.0-beta.169 的整合分支"
+        "2026-12-30 TypeScript 5.9 換到 6.0.3(f5f3d9a51),型別輸出逐檔不變,使用端不必升;已在 0.1.0-beta.169 的整合分支",
+        "2026-12-30 React 19 那一半做完,已在 0.1.0-beta.169 的整合分支(BL-1542);這一項只剩 TypeScript 7"
       ],
       "source": [
         {
@@ -72427,44 +72434,84 @@
         {
           "source": 0,
           "sentence": "所以應該不用又整個重跑一次？",
-          "state": "open",
-          "reason": "「所以應該不用又整個重跑一次？」:問句;這一版照規定重跑,能不能沿用排下一版評估。接手 BL-1506(本項)"
+          "state": "landed",
+          "reason": "「所以應該不用又整個重跑一次？」:問句,當下已回「這一版還是整輪重跑一次;沿用結果列下一版評估」(messages-1229 第 200 則附註);下一版的沿用已寫進樹",
+          "landed": [
+            {
+              "at": "scripts/lib/ci-round-reuse.mjs:2",
+              "anchor": "哪些瀏覽器 job 可以沿用同一個 PR 更早一輪的綠"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 1,
           "sentence": "幹你娘都跑了一個小時跑完了，你他媽是要浪費多久時間",
           "state": "open",
-          "reason": "「都跑了一個小時跑完了，你他媽是要浪費多久時間」:只補一列公告也整輪重跑,上一顆的綠能不能沿用;接手 BL-1506(本項)"
+          "reason": "「都跑了一個小時跑完了，你他媽是要浪費多久時間」:沿用前一輪的程式與檢查在樹上,但還沒在雲端實跑一次「只差帳」,省下多少沒量到;接手 BL-1506(本項)",
+          "review": {
+            "verdict": "漏做",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 2,
           "sentence": "而且下一版要一開始就精煉檢查吧？",
-          "state": "open",
-          "reason": "「下一版要一開始就精煉檢查」:排 0.1.0-beta.169 第一件;接手 BL-1506(本項)"
+          "state": "landed",
+          "reason": "「下一版要一開始就精煉檢查」:169 一開始就做:沿用前一輪、最慢的把手那一格拆兩格(排第一件)",
+          "landed": [
+            {
+              "at": ".github/workflows/ci.yml:1323",
+              "anchor": "原本 b、c 合一格"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 2,
           "sentence": "到底為何可以跑檢查跑到近一個小時？",
           "state": "open",
-          "reason": "「為何可以跑檢查跑到近一個小時」:先逐格列出時間花在哪、哪幾格決定整輪多久;接手 BL-1506(本項)"
+          "reason": "「為何可以跑檢查跑到近一個小時」:問句,2026-12-30T03:42:55Z 回覆拆給他看:兩組檢查吃掉將近一半(浮層關閉順序 33%、焦點故意弄壞 15%,共 1,883 機器分),改一行說明也整輪重跑;落地處還要換成這個庫裡的檔;接手 BL-1506(本項)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 2,
           "sentence": "根本不符合北極星吧？",
           "state": "open",
-          "reason": "「根本不符合北極星」:照他的長期目標判每一格該留、該併、該加速;接手 BL-1506(本項)"
+          "reason": "「根本不符合北極星」:要的是「不要跑近一小時」(03:42:55Z 回「近一小時不合格」)。第八輪實測(工作清單 188 格):牆鐘 34 分 32 秒(168 約 55–60 分)、機器 1,031 分(原 1,883);兩大組 622→89 分、274→80 分。還差:那一輪 10 格紅,不是全綠的一輪;「只差帳」約 12 分那條路沒實跑;沒有逐格「留/併/加速」的清單;落地處還要換成這個庫裡的檔;接手 BL-1506(本項)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 3,
           "sentence": "可以先這樣，然後看之後是否建議同時背景補跑之類的？",
           "state": "open",
-          "reason": "「看之後是否建議同時背景補跑」:以後只重跑紅的那一格、整輪在背景補跑,要不要變成規則;已建議下一版做,做好複查過再給他看。接手 BL-1506(本項)"
+          "reason": "「看之後是否建議同時背景補跑」:問句「之後是否建議背景補跑」:05:15:56Z 已給結論「建議下一版就做」並講怎麼判。同一段答應「做好、複查過再拿給你看」還沒做:這個承諾要留在本項,不能跟著這一句結掉;落地處還要換成這個庫裡的檔;接手 BL-1506(本項)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 4,
           "sentence": "確保是最有效率的最佳實務就照你建議",
           "state": "open",
-          "reason": "「確保是最有效率的最佳實務就照你建議」:有條件的同意;沿用的判法已接上(scripts/lib/ci-round-reuse.mjs),還沒在 0.1.0-beta.169 的 PR 真的跑過一次「只差帳」、量到的時間也還沒告訴他。接手 BL-1506(本項)"
+          "reason": "「確保是最有效率的最佳實務就照你建議」:有條件同意的沿用已接上,但答應他「上線前先在雲端實跑一次、把量到的時間告訴他」還沒做;「最佳實務」只查了 Turborepo 官方文件(Bazel 只讀到摘要);接手 BL-1506(本項)",
+          "review": {
+            "verdict": "漏做",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         }
       ],
       "evidence": [
@@ -72525,56 +72572,128 @@
         {
           "source": 0,
           "sentence": "可以",
-          "state": "open",
-          "reason": "「可以」:同意題目裡 4 則 tar 公告限期接受到 2027-04-13;q375 這一版列進清單,還沒進公告庫的三則進庫後補列。接手 BL-193"
+          "state": "landed",
+          "reason": "「可以」:q375 已列限期接受到 2027-04-13,原話「可以」附題目;同題另外三則(xgqw、wq85、276f)今天查 npm 公告庫還沒有,進庫後才列得進清單",
+          "landed": [
+            {
+              "at": "scripts/lib/governance-dependency-bootstrap.mjs:493",
+              "anchor": "const TAR_ACCEPTED_RISK_2026_12_30_SOURCE"
+            },
+            {
+              "at": "scripts/lib/governance-dependency-bootstrap.mjs:615",
+              "anchor": "GHSA-q375-c72j-q2hj"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 0,
           "sentence": "但你他媽到底要因為這種事情被擋幾百次？",
-          "state": "open",
-          "reason": "「到底要因為這種事情被擋幾百次」:發版前反覆被新上架的公告擋下;接手 BL-1514(本項)"
+          "state": "landed",
+          "reason": "「到底要因為這種事情被擋幾百次」:不進產品、非 critical 的新公告改成只提醒、自動開單,不再擋。程式與測試在樹上;在 169 PR 上與真隔離環境整關還沒讀回",
+          "landed": [
+            {
+              "at": "scripts/lib/tool-advisories.mjs:4",
+              "anchor": "不是 critical 的,只提醒並自動記待辦"
+            },
+            {
+              "at": "scripts/lib/registry-install-runner.mjs:487",
+              "anchor": "只打在開發工具上的公告改成提醒(BL-1514)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 0,
           "sentence": "幹你娘，這樣到底什麼時候發得完？",
           "state": "open",
-          "reason": "「這樣到底什麼時候發得完」:問發布時間,當下在對話回答;一再延後的原因接手 BL-1514(本項)"
+          "reason": "「這樣到底什麼時候發得完」:問句,答:2026-12-30T03:13:57Z 回覆「發布完成要從 13:30 再改成台灣 14:00 前」並拆了補丁、整輪、發布各要多久(實際上架約 14:20,比這句晚);落地處還要換成這個庫裡的檔;接手 BL-1514(本項)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 0,
           "sentence": "這些公告漏洞到底干我什麼事？",
           "state": "open",
-          "reason": "「這些公告漏洞到底干我什麼事」:問哪些公告該由他決定;接手 BL-1514(本項)"
+          "reason": "「這些公告漏洞到底干我什麼事」:問句,03:13:57Z 回「幾乎沒有。這些套件只在安裝、檢查、打包時用到,不會進到產品」;做法照改:開發工具只提醒,不再拿去問他;落地處還要換成這個庫裡的檔;接手 BL-1514(本項)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 0,
           "sentence": "整個工作流程到底是不是作繭自縛？",
           "state": "open",
-          "reason": "「整個工作流程到底是不是作繭自縛」:問這道檢查擋在這裡對不對;接手 BL-1514(本項)"
+          "reason": "「整個工作流程到底是不是作繭自縛」:問句,03:13:57Z 回「是,這一塊是作繭自縛」,承認 12-16 的建議不好,並照此改了這道檢查;落地處還要換成這個庫裡的檔;接手 BL-1514(本項)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 0,
           "sentence": "業界最佳實務也都是這樣？",
           "state": "open",
-          "reason": "「業界最佳實務也都是這樣」:要查別家在發布當下遇到新公告怎麼做;接手 BL-1514(本項)"
+          "reason": "「業界最佳實務也都是這樣」:問句,03:13:57Z 回「多數不是這樣」(GitHub 只擋這次帶進來的;npm 內建與 GitLab 某些設定仍會擋);另查的一手說明寫在本項證據;落地處還要換成這個庫裡的檔;接手 BL-1514(本項)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 0,
           "sentence": "幹你娘都跑了一個小時跑完了，你他媽是要浪費多久時間",
           "state": "open",
-          "reason": "「都跑了一個小時跑完了，你他媽是要浪費多久時間」:只補一列卻整輪重跑;接手 BL-1506"
+          "reason": "「都跑了一個小時跑完了，你他媽是要浪費多久時間」:同一句登在 BL-1506:沿用前一輪的程式做了,但「只差帳」還沒在雲端實跑、花多少時間還沒量到;接手 BL-1514(本項)",
+          "review": {
+            "verdict": "漏做",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 1,
           "sentence": "確保是最有效率的最佳實務就照你建議",
-          "state": "open",
-          "reason": "「確保是最有效率的最佳實務就照你建議」:有條件的同意;npm 自帶的那一段在 0.1.0-beta.168 做,其餘開發工具與查證別家做法,接手 BL-1514(本項)"
+          "state": "landed",
+          "reason": "「確保是最有效率的最佳實務就照你建議」:條件「最有效率的最佳實務」:兩段都做了(npm 自帶那段 168;其餘開發工具這一版),別家做法查證在本項證據;雲端讀回待 169 PR",
+          "landed": [
+            {
+              "at": "scripts/lib/tool-advisories.mjs:1",
+              "anchor": "不進產品的開發工具被新公告打到時"
+            },
+            {
+              "at": ".github/workflows/ci.yml:524",
+              "anchor": "這次改動新帶進來的弱點公告(BL-1514)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 2,
           "sentence": "照建議",
-          "state": "open",
-          "reason": "「照建議」:建議是保留滿 28 天就擋的那一條,所以保留。他點到的字是另一個選項「拿掉。」,話是照建議,已在同一串寫明,其實要拿掉請他說;接手 BL-1514(本項)"
+          "state": "landed",
+          "reason": "「照建議」:「照建議」= 保留 28 天那條:常數與規則都在",
+          "landed": [
+            {
+              "at": "scripts/lib/tool-advisories.mjs:19",
+              "anchor": "export const TOOL_ADVISORY_GRACE_DAYS = 28"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         }
       ],
       "evidence": [
@@ -72587,7 +72706,9 @@
         "別家一手說明(2026-12-30 讀):GitHub dependency-review-action 的 fail-on-scopes 預設 runtime,只擋 PR 帶進來的;Google osv-scanner 的 PR 掃描 only report new vulnerabilities introduced through the pull request,既有的交給排程掃。我們多擋一種:工具只要是新帶進來的也擋",
         "不採公告快照:只解決跑到一半,發布前重查又會遇到同一則",
         "使用者 2026-12-30T18:19:25Z 在檢視頁回「2」(整則),錨在「產品那邊的開發工具有漏洞，要不要擋設計系統發版」;選項 2 = 「開發工具也改成只提醒。比較不會卡，但產品可能裝到有漏洞的工具而沒有人攔。」只有一個字,放不進引文欄,原字寫在這裡。範圍取跟 03:15:32Z 那一條一致的最窄讀法,已在同一串寫明",
-        "2026-12-30 沒參與的人弄壞這兩支共用的判定,找到兩種沒被抓到:這一版才變成會進產品的套件、鎖檔沒標開發用而設計系統走不到的套件。程式本來就判對,補了兩句測試,各弄壞一次都會紅"
+        "2026-12-30 沒參與的人弄壞這兩支共用的判定,找到兩種沒被抓到:這一版才變成會進產品的套件、鎖檔沒標開發用而設計系統走不到的套件。程式本來就判對,補了兩句測試,各弄壞一次都會紅",
+        "2026-12-30 第八輪讀回:工具那一次稽核真的跑過、判定沒問題、那一格綠;那一輪沒有可以放行的公告,所以「只提醒」還沒有雲端實例,「會進產品的照擋」只有單元測試",
+        "2026-12-30 全新專案那一關改成一定印一行稽核結果(0d70c3913),下一輪讀得到它跑過"
       ],
       "verifiedAt": "e4d7266bb"
     },
@@ -72658,50 +72779,138 @@
         {
           "source": 0,
           "sentence": "下一版還要幫行事曆元件的 date grid navigation 的date下面加上圓點來表示該日有事件，可能要先研究世界級的設計如何設計來滿足這個需求，然後再看如何滿足我們ds一致的設計語言，你看何時適合開始做就可以直接開始",
-          "state": "open",
-          "reason": "「date下面加上圓點來表示該日有事件」:先研究、再照自己的設計語言做;接手 BL-1515(本項)"
+          "state": "landed",
+          "reason": "「date下面加上圓點來表示該日有事件」:小月曆有事件的日子在數字正上方加 3px 點(他後來同意「下面」改「正上方」);研究與圖先給他選過。高對比與 169 PR 的瀏覽器檢查結果這次沒跑",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DateGrid/date-grid.spec.md:109",
+              "anchor": "數字正上方一顆 3px 的圓點"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:77",
+              "anchor": "| DAY-MARK(定) |"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 1,
           "sentence": "可以，非本月的顏色也是muted?",
-          "state": "open",
-          "reason": "「可以」= 同意那三點;「非本月的顏色也是muted」是問句,已回:是。接手 BL-1515(本項)"
+          "state": "landed",
+          "reason": "「可以」:問句「非本月也是 muted?」答:是;「可以」的三點都照做",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DateGrid/date-grid.spec.md:115",
+              "anchor": "一般、滑過、今天、鄰月 = `--fg-muted`"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 2,
           "sentence": "照你建議，都沒問題，另外也想確認，這些更多其實不會影響date picker對吧？",
-          "state": "open",
-          "reason": "「照你建議」= 主月曆看得到的事件那天就有點;「不會影響date picker對吧」是問句,已回不影響,做的時候要有檢查守住。接手 BL-1515(本項)"
+          "state": "landed",
+          "reason": "「照你建議」:主月曆看得到的事件那天就有點(同一份事件、同一份來源顯示設定);問句「不影響 date picker」答:不影響,檢查 SC9 守",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-parts.spec.md:125",
+              "anchor": "為什麼傳事件、不傳日期清單"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-side-column-align-invariant.mjs:29",
+              "anchor": "SC9 日期選擇器打開的月曆"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 3,
           "sentence": "好難決定，你再仔細研究查證最適合我們的最佳實務",
-          "state": "open",
-          "reason": "「再仔細研究查證」:改查主月曆旁邊放小月曆的四家(DayPilot、DHTMLX、Bryntum、DevExpress Windows 版),都是小月曆自己從事件算,已回給他並定案;規格要寫上出處,接手 BL-1515(本項)"
+          "state": "landed",
+          "reason": "「再仔細研究查證」:改查主月曆旁放小月曆的四家,出處寫進規格",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-parts.spec.md:125",
+              "anchor": "有配主行事曆的四家同樣由零件自己從事件算"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 4,
           "sentence": "可以",
-          "state": "open",
-          "reason": "「可以」= 同意同一份事件傳給小月曆;程式做完了,等雲端綠;接手 BL-1515(本項)"
+          "state": "landed",
+          "reason": "「可以」:同一份事件傳給小月曆(選填 events、eventSourceVisibility、onMonthChange);雲端綠尚未讀回",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-date-navigator.tsx:50",
+              "anchor": "eventSourceVisibility?: Readonly<Record<string, boolean>>"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 5,
           "sentence": "不能選的日子是跟 date picker一樣？",
-          "state": "open",
-          "reason": "「不能選的日子是跟 date picker一樣」:問句;兩邊用同一個日期格,不能選的日子點跟數字一樣變灰;接手 BL-1515(本項)"
+          "state": "landed",
+          "reason": "「不能選的日子是跟 date picker一樣」:問句,答:兩邊用同一個日期格;不能選的日子點跟數字同色(--fg-disabled)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DateGrid/date-grid.spec.md:115",
+              "anchor": "選中 = `--on-emphasis`、不能選 = `--fg-disabled`"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 5,
           "sentence": "我不是說高對比不要再問我了嗎？",
-          "state": "open",
-          "reason": "「高對比不要再問我了」:高對比怎麼做由我們照規格定,不再拿去問他;接手 BL-1515(本項)"
+          "state": "landed",
+          "reason": "「高對比不要再問我了」:高對比之後照規格定、不再拿去問他(他 2026-12-30T16:05:43Z 的指示);寫在本項紀錄",
+          "landed": [
+            {
+              "at": "governance/backlog/items.json:72698",
+              "anchor": "高對比怎麼做由我們照規格定,不再拿去問他"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 5,
           "sentence": "照你建議即可",
-          "state": "open",
-          "reason": "「照你建議即可」:不能選的日子與高對比時的點都照那張圖,已在整合分支;接手 BL-1515(本項)"
+          "state": "landed",
+          "reason": "「照你建議即可」:不能選的日子與高對比時的點照那張圖,已在樹上;高對比的瀏覽器結果這次沒跑",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DateGrid/date-grid.spec.md:115",
+              "anchor": "選中 = `--on-emphasis`、不能選 = `--fg-disabled`"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         }
       ],
       "evidence": [
@@ -73009,7 +73218,7 @@
         "none": "使用者要的一個行事曆檢視;八塊量的是治理與檢查本身,沒有這個組成"
       },
       "orderReason": "排 0.1.0-beta.169。延後理由(發布後):他提出時 0.1.0-beta.168 已經發布;2026-12-30T11:57:53Z 看過圖,同意照選項 1 做進設計系統",
-      "suggestion": "照他看過的圖做:(1) 十二張 DateGrid,大小固定、不隨視窗縮放;一列 1、2、3、4、6 張。(2) 有事件的日子一顆點,跟小月曆同一支、同位置同色,不分幾件。(3) 左右間距平均分、最小 16;上下用月曆自己的 12,兩排之間 24。(4) 點一天打開跟月檢視「+N」同一種清單;點月份名稱開那個月。鍵盤、讀屏、沒事件的日子點了怎樣他沒看過,照既有規格定【AI 推導】。規格 calendar.spec.md「不在四種裡」那一列現在寫明不做年檢視,跟實作同一顆改;其他檢視、小月曆、日期選擇器的畫面不變。月份名稱對齊第一欄藍圓的左邊,他 2026-12-30T15:59:59Z 看過說沒問題;四周的框拿掉、只留工具列下面那條線。2026-12-30T18:49:17Z 他看三張圖同意:左右留白一樣寬、點一下看清單、點兩下進那一天、放不下時捲到這個月、深色的底色方塊拿掉。程式還沒進整合分支;進了再等 PR 上綠",
+      "suggestion": "照他看過的圖做:(1) 十二張 DateGrid,大小固定、不隨視窗縮放;一列 1、2、3、4、6 張。(2) 有事件的日子一顆點,跟小月曆同一支、同位置同色,不分幾件。(3) 左右間距平均分、最小 16;上下用月曆自己的 12,兩排之間 24。(4) 點一天打開跟月檢視「+N」同一種清單;點月份名稱開那個月。鍵盤、讀屏、沒事件的日子點了怎樣他沒看過,照既有規格定【AI 推導】。規格 calendar.spec.md「不在四種裡」那一列現在寫明不做年檢視,跟實作同一顆改;其他檢視、小月曆、日期選擇器的畫面不變。月份名稱對齊第一欄藍圓的左邊,他 2026-12-30T15:59:59Z 看過說沒問題;四周的框拿掉、只留工具列下面那條線。2026-12-30T18:49:17Z 他看三張圖同意:左右留白一樣寬、點一下看清單、點兩下進那一天、放不下時捲到這個月、深色的底色方塊拿掉。程式已在 0.1.0-beta.169 的整合分支(9fc61c227)。逐句核對過,設計系統這邊沒有漏做、做錯;剩「那先照你建議」一句的判定、改前改後的截圖對照、PR 上綠",
       "source": [
         {
           "date": "2026-12-30",
@@ -73130,194 +73339,655 @@
           "goal": {
             "notTaken": "對這一件的指示,不是新的長期目標"
           }
+        },
+        {
+          "date": "2026-12-30",
+          "quote": "為何不是用點？月曆排排站的那個 grid,左右 gap 應該怎麼訂比較好？目前上下 gap是？",
+          "ref": "session 48fe394d-3265-5602-9308-93797ec5f8bb 2026-12-30T08:42:08Z(他在下一版檢視頁的留言,整則;留在年檢視標題上;由協調者逐字轉述;逐句核對時發現漏登)",
+          "goal": {
+            "notTaken": "對這一件的提問,不是新的長期目標"
+          }
         }
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "我接下來想要做以年檢視行事曆的功能，你幫我研究世界級的設計看怎樣可以符合我們一致的ds設計語言且不違背世界級的設計",
-          "state": "open",
-          "reason": "「研究世界級的設計」:研究與圖給他看過,他選了選項 1;還沒做進元件,接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「做以年檢視行事曆的功能」:12 張小月曆一頁看一整年",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:201",
+              "anchor": "一頁看一整年:12 張小月曆"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:83",
+              "anchor": "答的題目「年檢視照選項 1 做進設計系統"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):範例開得起來,12 張、365 天都在;各家做法與出處寫在規格"
+          }
         },
         {
           "source": 1,
           "sentence": "確保符合我們ds一致的設計語言且ssot且不違背世界級的設計就照你建議",
-          "state": "open",
-          "reason": "「就照你建議」= 照選項 1 做,帶條件:「確保符合我們ds一致的設計語言且ssot且不違背世界級的設計」,做完由沒參與的人逐條核對;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「照你建議」= 選項 1:點、大小固定、左右平均分、上下 12 和 24;條件的 ssot 部分 = 月曆、點、清單都用既有那一份",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:83",
+              "anchor": "答的題目「年檢視照選項 1 做進設計系統"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:206",
+              "anchor": "剩下的寬平均分在兩側與月之間"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:204",
+              "anchor": "- **有事件的日子一顆點**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):量到:有事件的 80 天都有點、沒事件的都沒有;左右每段一樣寬;上 12、排間 24"
+          }
         },
         {
           "source": 2,
           "sentence": "月曆是用ssot?",
-          "state": "open",
-          "reason": "「月曆是用ssot?」:十二張都用同一個日期格元件;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「月曆是用ssot」:問句,答:是,每一張都是 DateGrid",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:203",
+              "anchor": "- **每一張月曆 = `DateGrid`**"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-year.tsx:161",
+              "anchor": "<DateGrid {...grid} month={month} startMonth={month} endMonth={month} />"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):畫面上 12 張都由 DateGrid 畫,本檔只畫月份名稱"
+          }
         },
         {
           "source": 2,
           "sentence": "圖解",
-          "state": "open",
-          "reason": "「圖解」:圖已給;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「圖解」:要圖,圖交在檢視頁,不落程式庫;他看圖後同意的紀錄在決策總帳",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:83",
+              "anchor": "答的題目「年檢視照選項 1 做進設計系統"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):看圖後 11:57:53Z、18:49:17Z 兩次同意都有記"
+          }
         },
         {
           "source": 2,
           "sentence": "我覺得不要讓月曆rwd吧？",
-          "state": "open",
-          "reason": "「不要讓月曆rwd」:月曆大小固定;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「不要讓月曆rwd」:月曆大小固定,不隨寬度縮放",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:203",
+              "anchor": "不縮放、不被拉寬"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):寬 420、700、900、1024、1440、1920 六種,月曆都是 220"
+          }
         },
         {
           "source": 2,
           "sentence": "感覺應該是調整左右月曆 gap即可?",
-          "state": "open",
-          "reason": "「調整左右月曆 gap」:只有間距跟著寬度變;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「調整左右月曆 gap」:寬度變時只有間距跟著變",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:206",
+              "anchor": "剩下的寬平均分在兩側與月之間"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):同上六種寬,變的只有間距與一列幾張;間距 22 到 105.6"
+          }
         },
         {
           "source": 2,
           "sentence": "然後整個 grid 置中但是gap和上下左右邊距離都至少是 loose，你覺得合理嗎？",
-          "state": "open",
-          "reason": "「上下左右邊距離都至少是 loose」:左右間距最小 16;他最後同意的上下是 12 和 24;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「整個 grid 置中但是gap和上下左右邊距離都至少是 loose」:左右照做;上下由 11:57:53Z 那則蓋掉(題目寫明「上下 12 和 24」)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:206",
+              "anchor": "剩下的寬平均分在兩側與月之間"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:207",
+              "anchor": "框 → 第一排 12、兩排之間 24"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:83",
+              "anchor": "答的題目「年檢視照選項 1 做進設計系統"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):兩側相等(差 0.1 以內)、最小 16;第一排上方 12 是他後來同意的值,不是漏做"
+          }
         },
         {
           "source": 2,
           "sentence": "查證一下，我說得不見得對",
-          "state": "open",
-          "reason": "「查證一下，我說得不見得對」:查過後照選項 1,他已同意;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「查證一下，我說得不見得對」:查證後給選項 1,他 11:57:53Z 同意",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:83",
+              "anchor": "答的題目「年檢視照選項 1 做進設計系統"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):查證結果與他選的都有記;找不到寫下「上下為何不是 loose」的那一句,只看得到題目裡的 12 和 24"
+          }
         },
         {
           "source": 3,
           "sentence": "你一開始沒有把月曆的四周邊距都一起拿掉？",
-          "state": "open",
-          "reason": "「沒有把月曆的四周邊距都一起拿掉」:問句,已回;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「沒有把月曆的四周邊距都一起拿掉」:問句,答:只拿掉左右,上下留月曆自己的",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:206",
+              "anchor": "剩下的寬平均分在兩側與月之間"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:207",
+              "anchor": "框 → 第一排 12、兩排之間 24"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):左右內距量到 0、上下 12"
+          }
         },
         {
           "source": 3,
           "sentence": "所以換言之月曆的垂直距離就是用原本自己的上下內距再撐開？",
-          "state": "open",
-          "reason": "「用原本自己的上下內距再撐開」:上下用月曆自己的 12;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「用原本自己的上下內距再撐開」:是,上下 12 是月曆自己的內距,兩排之間 = 12 + 12",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:207",
+              "anchor": "框 → 第一排 12、兩排之間 24"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):月曆的內距量到 12px 0px,兩排之間沒有另加"
+          }
         },
         {
           "source": 3,
           "sentence": "然後整個 grid上下會再有 tight?",
-          "state": "open",
-          "reason": "「整個 grid上下會再有 tight」:照他看過的圖;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「整個 grid上下會再有 tight」:問句;最後同意的那一版沒有再加(11:57:53Z「上下 12 和 24」)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:207",
+              "anchor": "框 → 第一排 12、兩排之間 24"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:83",
+              "anchor": "答的題目「年檢視照選項 1 做進設計系統"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):線到第一排只有月曆自己的 12,沒有第二段"
+          }
         },
         {
           "source": 3,
           "sentence": "然後月曆原本的左右內距會拿掉？",
-          "state": "open",
-          "reason": "「月曆原本的左右內距會拿掉」:照他看過的圖;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「月曆原本的左右內距會拿掉」:會",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:206",
+              "anchor": "剩下的寬平均分在兩側與月之間"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):左右內距量到 0"
+          }
         },
         {
           "source": 4,
           "sentence": "合理的原因？",
-          "state": "open",
-          "reason": "「合理的原因」:問句,兩處差別的理由要回他;他還沒同意;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「合理的原因」:問兩處小差別。月份名稱對齊第一欄 = 跟 DateGrid 標頭同一條線;清單在日子正下方 = 不蓋住日子",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:203",
+              "anchor": "月份名稱左緣對齊第一欄("
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:210",
+              "anchor": "放不下才翻到上面,不蓋住日子"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):兩個理由都寫在規格;量到月份名稱的字與第一欄的圓左緣同一條線、清單在日子下方 8"
+          }
         },
         {
           "source": 4,
           "sentence": "年檢視點擊日期兩下是否要跟 Google Calendar 一樣進入天？",
-          "state": "open",
-          "reason": "「點擊日期兩下是否要跟 Google Calendar 一樣進入天」:問句,要查證後回他;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「點擊日期兩下是否要跟 Google Calendar 一樣進入天」:查證後照做",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:212",
+              "anchor": "關掉清單、切到那天的日檢視,跟清單標題列的日曆圖示同一個落點"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:213",
+              "anchor": "Or double-click a date to open it in Day view."
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):點兩下 7 月 17 日與沒有事件的 1 月 1 日,都進那天的日檢視;Zapier 與 Apple 兩處出處的原文我開網頁對過"
+          }
         },
         {
           "source": 5,
           "sentence": "以年檢視的內容是否一律都是滿版即可？",
-          "state": "open",
-          "reason": "「一律都是滿版即可」:問句,查證中;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「一律都是滿版即可」:問句;查證後給的是「拿掉四周的框，只留工具列下面那條線」,他 16:20:22Z、18:49:17Z 同意",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:188",
+              "anchor": "**年檢視除外:不貼邊也沒有框**"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:83",
+              "anchor": "拿掉外框只留工具列下那條線、左右留白一樣寬"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):四邊框線 1/0/0/0、內容捲到容器底邊;不貼邊時左右照舊離容器 16,不是整個滿版,這是後來同意的那一版"
+          }
         },
         {
           "source": 5,
           "sentence": "把這種排版包在一個邊框裡似乎有點多此一舉？",
-          "state": "open",
-          "reason": "「包在一個邊框裡似乎有點多此一舉」:有框、只留上線、沒有線三種各拍一張給他比;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「包在一個邊框裡似乎有點多此一舉」:框拿掉,只留工具列下面那條線",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:188",
+              "anchor": "**年檢視除外:不貼邊也沒有框**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):沒有左右下框線、沒有圓角"
+          }
         },
         {
           "source": 5,
           "sentence": "我說的是否合理？",
-          "state": "open",
-          "reason": "「我說的是否合理」:問句,查完回他;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「我說的是否合理」:問句,答:合理,要框的兩個用處在年檢視都不成立",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:188",
+              "anchor": "要框的兩個用處在年檢視都不成立"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):理由寫在規格「外殼」"
+          }
         },
         {
           "source": 5,
           "sentence": "研究一下",
-          "state": "open",
-          "reason": "「研究一下」:查各家年檢視有沒有框;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「研究一下」:要框的理由逐條對過年檢視;別家的底色也查了",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:188",
+              "anchor": "要框的兩個用處在年檢視都不成立"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:221",
+              "anchor": "`.fc-multimonth-daygrid{background:var(--fc-page-bg-color)}`"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):為什麼不要框寫了自己的兩個理由;別家年檢視有沒有框,規格沒有列出處,只列了底色的"
+          }
         },
         {
           "source": 6,
           "sentence": "跟藍圓的左邊對齊，我覺得沒問題",
-          "state": "open",
-          "reason": "「跟藍圓的左邊對齊，我覺得沒問題」:月份名稱的左緣對齊第一欄藍圓的左邊,照做;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「跟藍圓的左邊對齊，我覺得沒問題」:照做",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:203",
+              "anchor": "月份名稱左緣對齊第一欄("
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):字與第一欄的圓左緣同一條線,差 0"
+          }
         },
         {
           "source": 7,
           "sentence": "可以打開，但其他先等確認",
-          "state": "open",
-          "reason": "「可以打開」:只同意 Workspace 升版時打開年檢視;「其他先等確認」:年檢視本身他 2026-12-30T18:49:17Z 看圖同意;接手 BL-1520(本項)"
+          "state": "split",
+          "parts": [
+            {
+              "text": "可以打開，",
+              "state": "out-of-scope",
+              "to": "BL-1556",
+              "reason": "「可以打開」:同意的是 Workspace 升版時打開年檢視,屬產品那一邊,還沒打開"
+            },
+            {
+              "text": "但其他先等確認",
+              "state": "landed",
+              "reason": "「但其他先等確認」:年檢視本身他 18:49:17Z 看圖同意了",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:83",
+                  "anchor": "拿掉外框只留工具列下那條線、左右留白一樣寬"
+                }
+              ]
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):年檢視是他確認後才做進來的;設計系統這半 views 加 year 就會出現(calendar-props.tsx:538)。Workspace 還沒打開(產品那邊只列日、週、月、議程),不算在這一項"
+          }
         },
         {
           "source": 8,
           "sentence": "目前應該是所有事件都可以被點擊展開詳情，對吧？",
-          "state": "open",
-          "reason": "「所有事件都可以被點擊展開詳情」:問句,回他;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「所有事件都可以被點擊展開詳情」:問句,答:對",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:138",
+              "anchor": "- **事件一律點得開**【EVENT-OPEN(定)】"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:209",
+              "anchor": "開出那天的清單(月檢視「+N」同一份"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):7 月 17 日清單兩筆都是可按的,點第一筆開出詳情"
+          }
         },
         {
           "source": 8,
           "sentence": "此外好奇沒有事件的樣式依據？",
-          "state": "open",
-          "reason": "「沒有事件的樣式依據」:問句,回他;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「沒有事件的樣式依據」:問句,答:同議程的「沒有事件」",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:215",
+              "anchor": "沒有事件的日子照樣點得開,寫「沒有事件」"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-year.tsx:170",
+              "anchor": "<div role=\"listitem\" className=\"text-body text-fg-secondary\">{labels.agendaEmpty}</div>"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):量到 14px、次要文字色、沒有底色,跟規格寫的一樣"
+          }
         },
         {
           "source": 8,
           "sentence": "跟一條沒有底色的事件類似？",
-          "state": "open",
-          "reason": "「跟一條沒有底色的事件類似」:問句,回他;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「跟一條沒有底色的事件類似」:問句;實際是一行說明文字,不是事件的樣子",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:215",
+              "anchor": "沒有事件的日子照樣點得開,寫「沒有事件」"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-year.tsx:170",
+              "anchor": "<div role=\"listitem\" className=\"text-body text-fg-secondary\">{labels.agendaEmpty}</div>"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):沒有底色、不能按;跟沒有底色的事件字色不同(次要文字色),依據是議程那一行"
+          }
         },
         {
           "source": 9,
           "sentence": "圖解間距規格給我",
-          "state": "open",
-          "reason": "「圖解間距規格給我」:要點開一天那個清單的間距圖;圖 16:15:13Z 已放上檢視頁;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「圖解間距規格給我」:要圖,16:15:13Z 已放上檢視頁,不落程式庫;清單用月檢視「+N」同一份,間距跟著它",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:209",
+              "anchor": "開出那天的清單(月檢視「+N」同一份"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):清單是同一個元件,沒有另寫間距"
+          }
         },
         {
           "source": 10,
           "sentence": "可以，我現在在思考的是到底 workspace calendar左側側欄到底要不要放 chrome header,好像也可以不放，這樣行事曆的工具列就可以改成原本的規格，不用再魔改上下間距，只需要在今天按鈕前面維持放一個收合按鈕即可",
-          "state": "open",
-          "reason": "「可以」:年檢視拿掉四周的框、只留工具列下面那條線,照做;「左側側欄到底要不要放 chrome header」:當時還在想;他 16:40:42Z 選了維持有標題列;接手 BL-1520(本項)"
+          "state": "split",
+          "parts": [
+            {
+              "text": "可以，",
+              "state": "landed",
+              "reason": "「可以」:年檢視拿掉四周的框,只留工具列下面那條線",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/Calendar/calendar.spec.md:188",
+                  "anchor": "**年檢視除外:不貼邊也沒有框**"
+                }
+              ]
+            },
+            {
+              "text": "我現在在思考的是到底 workspace calendar左側側欄到底要不要放 chrome header,好像也可以不放，這樣行事曆的工具列就可以改成原本的規格，不用再魔改上下間距，只需要在今天按鈕前面維持放一個收合按鈕即可",
+              "state": "out-of-scope",
+              "to": "BL-1556",
+              "reason": "「左側側欄到底要不要放 chrome header」:他當時還在想,不是要求;16:40:42Z「那先照你建議」蓋掉,維持有標題列。是產品的側欄,設計系統裡找不到落點"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):四邊框線 1/0/0/0"
+          }
         },
         {
           "source": 11,
           "sentence": "那先照你建議",
-          "state": "open",
-          "reason": "「那先照你建議」:左側欄維持有標題列;在產品那一邊,設計系統不動;接手 BL-1520(本項)"
+          "state": "out-of-scope",
+          "to": "BL-1556",
+          "reason": "「那先照你建議」:Workspace 行事曆左側欄維持有標題列;是產品的側欄,設計系統裡找不到落點"
         },
         {
           "source": 12,
           "sentence": "Google Calendar也是每天都可以點，沒事件就空狀態？",
-          "state": "open",
-          "reason": "「每天都可以點，沒事件就空狀態」:問句,已回:點日期跳清單、點兩下進日檢視有出處,空的日子顯示什麼沒查到公開出處;建議每天都可點,他 2026-12-30T18:49:17Z 同意點一下看清單、點兩下進那天;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「每天都可以點，沒事件就空狀態」:每天都點得開,沒有事件寫「沒有事件」",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:215",
+              "anchor": "沒有事件的日子照樣點得開,寫「沒有事件」"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):點沒有事件的 1 月 1 日,開出「1月1日 週四 / 沒有事件」"
+          }
         },
         {
           "source": 13,
           "sentence": "好奇如上圖那種滿版的需要有自己的底色嗎？",
-          "state": "open",
-          "reason": "「滿版的需要有自己的底色嗎」:問句,18:51Z 已回:不需要;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「滿版的需要有自己的底色嗎」:問句,答:不需要",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:221",
+              "anchor": "兩種擺法都不畫自己的底色,吃容器的"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):底色量到透明,深色也一樣"
+          }
         },
         {
           "source": 13,
           "sentence": "還是就吃背景色即可？",
-          "state": "open",
-          "reason": "「還是就吃背景色即可」:對,吃背景色;深色的底色方塊拿掉;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「就吃背景色即可」:對",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:221",
+              "anchor": "兩種擺法都不畫自己的底色,吃容器的"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):深色畫面底下只有頁面底色"
+          }
         },
         {
           "source": 13,
           "sentence": "查證一下",
-          "state": "open",
-          "reason": "「查證一下」:查過 color.spec.md、FullCalendar、React Big Calendar、Atlassian、Carbon;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「查證一下」:FullCalendar、React Big Calendar 與自家色彩規格都查了",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:221",
+              "anchor": "`.fc-multimonth-daygrid{background:var(--fc-page-bg-color)}`"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:221",
+              "anchor": "兩種擺法都不畫自己的底色,吃容器的"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):出處寫在規格;color.spec.md 的「不遮蓋別人的容器」對得到"
+          }
         },
         {
           "source": 14,
           "sentence": "可以",
-          "state": "open",
-          "reason": "「可以」:同意年檢視照那三張圖做:拿掉外框只留工具列下那條線、左右留白一樣寬、點一下看清單、點兩下進那天、放不下時捲到這個月、深色底色方塊拿掉;接手 BL-1520(本項)"
+          "state": "landed",
+          "reason": "「可以」:照那三張圖做進 169",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:83",
+              "anchor": "拿掉外框只留工具列下那條線、左右留白一樣寬"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:222",
+              "anchor": "- **捲到哪裡**(一次放不下時才捲"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:212",
+              "anchor": "關掉清單、切到那天的日檢視,跟清單標題列的日曆圖示同一個落點"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:188",
+              "anchor": "**年檢視除外:不貼邊也沒有框**"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:221",
+              "anchor": "兩種擺法都不畫自己的底色,吃容器的"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視;2026-12-30,核對 751185692):用同一則範例重拍,1440 寬的淺色、深色跟他看過的圖 0 像素不同;900 寬與矮視窗只差捲軸,其餘相同;放得下不捲、放不下捲到七月那一列"
+          }
+        },
+        {
+          "source": 15,
+          "sentence": "為何不是用點？",
+          "state": "landed",
+          "reason": "「為何不是用點」:有事件的日子改成一顆點",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:204",
+              "anchor": "**有事件的日子一顆點**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視的實作;2026-12-30,核對 751185692):照最後同意的那一版判"
+          }
+        },
+        {
+          "source": 15,
+          "sentence": "月曆排排站的那個 grid,左右 gap 應該怎麼訂比較好？",
+          "state": "landed",
+          "reason": "「左右 gap 應該怎麼訂」:左右平均分,每一段一樣寬",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:206",
+              "anchor": "**左右平均分**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視的實作;2026-12-30,核對 751185692):照最後同意的那一版判"
+          }
+        },
+        {
+          "source": 15,
+          "sentence": "目前上下 gap是？",
+          "state": "landed",
+          "reason": "「目前上下 gap是」:問句,已回;框到第一排 12、兩排之間 24",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:207",
+              "anchor": "**上下只用月曆自己的內距**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與年檢視的實作;2026-12-30,核對 751185692):照最後同意的那一版判"
+          }
         }
       ],
       "evidence": [
@@ -73341,7 +74011,7 @@
         "none": "使用者要的一個行事曆檢視;八塊量的是治理與檢查本身,沒有這個組成"
       },
       "orderReason": "排 0.1.0-beta.169。延後理由(發布後):他提出時 0.1.0-beta.168 已經發布;2026-12-30T12:04:14Z 看過圖,同意照這一版做進設計系統;約 13:47Z 再同意加上每天寫月份那張間距圖",
-      "suggestion": "照他看過的圖做:日期在左、只寫一次,日期對標題那一行、星期對說明那一行;每天都寫月份,日期與星期水平置中,今天的藍底往外多出 8、不佔欄寬(2026-12-30 約 13:47Z 照間距圖同意);全天事件保留整條底色;標題字重 500;貼滿容器時議程頂端加一條線,線離工具列 tight、離事件 loose,只有議程這樣。不做成一張張卡片。元件與規格 calendar-views.spec.md 同一顆改;其他檢視的畫面不變。跟 BL-004(拖拉等操作)分開,那一項他說等他開始。載入中每一格是兩行灰條,一條標題、一條說明,下面那條比較長(他 2026-12-30T16:20:59Z 看圖同意)。都已在 0.1.0-beta.169 的整合分支;剩:PR 上綠;哪一行被截掉、滑過去就顯示那一行,他 2026-12-30T17:08:52Z 選了這個做法",
+      "suggestion": "照他看過的圖做:日期在左、只寫一次,日期對標題那一行、星期對說明那一行;每天都寫月份,日期與星期水平置中,今天的藍底往外多出 8、不佔欄寬(2026-12-30 約 13:47Z 照間距圖同意);全天事件保留整條底色;標題字重 500;貼滿容器時議程頂端加一條線,線離工具列 tight、離事件 loose,只有議程這樣。不做成一張張卡片。元件與規格 calendar-views.spec.md 同一顆改;其他檢視的畫面不變。跟 BL-004(拖拉等操作)分開,那一項他說等他開始。載入中每一格是兩行灰條,一條標題、一條說明,下面那條比較長(他 2026-12-30T16:20:59Z 看圖同意)。都已在 0.1.0-beta.169 的整合分支;逐句核對 40 句都做到;剩:PR 上綠;哪一行被截掉、滑過去就顯示那一行,他 2026-12-30T17:08:52Z 選了這個做法",
       "source": [
         {
           "date": "2026-12-30",
@@ -73484,242 +74154,1002 @@
         {
           "source": 0,
           "sentence": "此外，因為有人反應議程檢視看起來不夠清楚明瞭，所以好奇其他世界級的設計怎麼設計這個部分？",
-          "state": "open",
-          "reason": "「議程檢視看起來不夠清楚明瞭」:看其他家怎麼設計;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「議程檢視看起來不夠清楚明瞭」:兩行、日期在左、標題加重,做在 packages/design-system/src/components/Calendar/calendar-views.spec.md 「議程」",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:212",
+              "anchor": "標題在上,第二行 = 時間 · 第幾天 · 地點"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與議程實作;2026-12-30,核對 8b6a12c43):議程每一筆兩行、日期在左且每天寫月份、今天的藍底左右各多出 8 不推事件、標題加重,兩種密度量過都照規格"
+          }
         },
         {
           "source": 0,
           "sentence": "給我圖片，確保研究的是體驗和介面良好的世界級設計，並給我一個符合我們ds一致的設計語言且不違背世界級的設計的方向",
-          "state": "open",
-          "reason": "「給我圖片」「給我一個符合我們ds一致的設計語言」的方向:要的是圖與方向;圖他看過、同意照這一版做,還沒做進元件;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「給我一個符合我們ds一致的設計語言」的方向:方向圖他看過,2026-12-30T12:04:14Z 同意照那一版做;落在 packages/design-system/src/components/Calendar/calendar-views.spec.md 「議程」",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:210",
+              "anchor": "日期對第一筆的標題、星期對它的第二行"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與議程實作;2026-12-30,核對 8b6a12c43):跟他同意的間距圖用同一份資料逐像素比,日期、間距、字都相同;四項不同列給協調者"
+          }
         },
         {
           "source": 0,
           "sentence": "上述都讓我有圖可以參考，清楚言簡意賅整理在成品裡",
-          "state": "open",
-          "reason": "「有圖可以參考」:圖與說明放成品頁;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「有圖可以參考」「整理在成品裡」:圖在成品頁,不落程式庫;他看圖後同意照那一版做的紀錄在決策總帳 AGENDA-ROW(定)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:75",
+              "anchor": "答的題目「議程檢視照這版做進設計系統，可以嗎？」"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與議程實作;2026-12-30,核對 8b6a12c43):圖在成品頁,他看圖後同意的紀錄在決策總帳 AGENDA-ROW、AGENDA-DATE"
+          }
         },
         {
           "source": 1,
           "sentence": "確保符合我們一致的ds設計語言且ssot且不違背世界級的設計就可以",
-          "state": "open",
-          "reason": "「就可以」= 照那一版做,帶條件:「確保符合我們一致的ds設計語言且ssot且不違背世界級的設計」,做完由沒參與的人逐條核對;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「確保符合我們一致的ds設計語言且ssot且不違背」:同意的那一版逐項在樹上;條件三項:間距都接共用值、規格與總帳寫同一份、日期在上星期在下直條兩行 Syncfusion 有同樣做法。當時講明兩個例外(標題 500、色條到字 8)都寫進規格",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:75",
+              "anchor": "| AGENDA-ROW(定) |"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:236",
+              "anchor": "## 議程【AGENDA(定)】"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 2,
           "sentence": "感覺這是一個方向但可以不用變卡片，重點是兩行資訊，",
-          "state": "open",
-          "reason": "「可以不用變卡片，重點是兩行資訊」:不做卡片;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「感覺這是一個方向但可以不用變卡片，重點是兩行資訊」:畫面沒有卡片外框,每筆兩行;實拍看過",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:256",
+              "anchor": "**事件列**兩行【AGENDA-ROW(定)】"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:29",
+              "anchor": "內容兩行(標題 / 時間 · 第幾天 · 地點)"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-event-piece.tsx:443",
+              "anchor": "label={<span ref={truncationRef} className=\"block truncate\">{event.title}</span>}"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4545",
+              "anchor": "check('V7R-row'"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:250",
+              "anchor": "日期放左邊一欄、同一天只寫一次"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 2,
           "sentence": "感覺可以基於原設計改成兩行",
-          "state": "open",
-          "reason": "「基於原設計改成兩行」:每件事兩行;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「感覺可以基於原設計改成兩行」:保留原本日期左欄、同一天寫一次的版面,列改兩行",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:256",
+              "anchor": "**事件列**兩行【AGENDA-ROW(定)】"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:29",
+              "anchor": "內容兩行(標題 / 時間 · 第幾天 · 地點)"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-event-piece.tsx:443",
+              "anchor": "label={<span ref={truncationRef} className=\"block truncate\">{event.title}</span>}"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4545",
+              "anchor": "check('V7R-row'"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 2,
           "sentence": "另外好奇為何星期和日期要離得那麼遠？",
-          "state": "open",
-          "reason": "「星期和日期要離得那麼遠」:是問句;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「另外好奇為何星期和日期要離得那麼遠」:回了(09:01:28Z):沒有好依據,是自己排錯,說了原因;規格週檢視確實是中間留 4。現在日期與星期上下相距 2",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:251",
+              "anchor": "**日期欄**兩行、水平置中【AGENDA-ROW(定)】"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:97",
+              "anchor": "className={cn('relative flex flex-col items-center gap-[var(--item-gap-label-desc-reading)]'"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4535",
+              "anchor": "check('V7R-date'"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 2,
           "sentence": "看起來很醜欸，依據？",
-          "state": "open",
-          "reason": "「看起來很醜欸，依據？」:他同意的那一版已把日期與星期放在一起;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「看起來很醜欸，依據」:回了依據:承認沒有依據並改掉;沒有迴避",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:251",
+              "anchor": "**日期欄**兩行、水平置中【AGENDA-ROW(定)】"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:97",
+              "anchor": "className={cn('relative flex flex-col items-center gap-[var(--item-gap-label-desc-reading)]'"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4535",
+              "anchor": "check('V7R-date'"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 2,
           "sentence": "感覺可以靠左但兩者不用離這麼遠？",
-          "state": "open",
-          "reason": "「感覺可以靠左但兩者不用離這麼遠」:日期在左、星期緊接在下;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「感覺可以靠左但兩者不用離這麼遠」:日期欄在左、兩者緊接。「靠左」後來被第 10、11 則改成欄內水平置中,照最後同意的判",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:251",
+              "anchor": "**日期欄**兩行、水平置中【AGENDA-ROW(定)】"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:97",
+              "anchor": "className={cn('relative flex flex-col items-center gap-[var(--item-gap-label-desc-reading)]'"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4535",
+              "anchor": "check('V7R-date'"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:250",
+              "anchor": "日期放左邊一欄、同一天只寫一次"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 3,
           "sentence": "換兩行的話，星期和日期是否也可以換兩行？",
-          "state": "open",
-          "reason": "「星期和日期是否也可以換兩行」:照做;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「換兩行的話，星期和日期是否也可以換兩行」:V7R-date 綠",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:251",
+              "anchor": "**日期欄**兩行、水平置中【AGENDA-ROW(定)】"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:97",
+              "anchor": "className={cn('relative flex flex-col items-center gap-[var(--item-gap-label-desc-reading)]'"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4535",
+              "anchor": "check('V7R-date'"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 3,
           "sentence": "日期在上星期在下？",
-          "state": "open",
-          "reason": "「日期在上星期在下」:照做;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「日期在上星期在下」:實拍:7月15日 在上、週三在下",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:251",
+              "anchor": "**日期欄**兩行、水平置中【AGENDA-ROW(定)】"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:97",
+              "anchor": "className={cn('relative flex flex-col items-center gap-[var(--item-gap-label-desc-reading)]'"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4535",
+              "anchor": "check('V7R-date'"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 3,
           "sentence": "然後水平置中？",
-          "state": "open",
-          "reason": "「水平置中」:照他看過的圖;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「然後水平置中」:V7R-date 綠;第 9 則一度改齊左,第 10、11 則定回置中",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:251",
+              "anchor": "**日期欄**兩行、水平置中【AGENDA-ROW(定)】"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:97",
+              "anchor": "className={cn('relative flex flex-col items-center gap-[var(--item-gap-label-desc-reading)]'"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4535",
+              "anchor": "check('V7R-date'"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:76",
+              "anchor": "| AGENDA-DATE(定) |"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 3,
           "sentence": "看起來就像日曆一樣？",
-          "state": "open",
-          "reason": "「看起來就像日曆一樣」:照他看過的圖;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「看起來就像日曆一樣」:今天是實心藍底、日期在上星期在下;寫月份後今天的底是長圓形,照第 11 則那張圖",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:252",
+              "anchor": "日期 = 月格日期框(高 24"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:13",
+              "anchor": "import { DATE_BOX_LAYOUT }"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:101",
+              "anchor": "isToday && 'rounded-full bg-info text-on-emphasis"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4541",
+              "anchor": "check('V7R-today'"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 3,
           "sentence": "世界級的設計如何處理這種設計？",
-          "state": "open",
-          "reason": "「世界級的設計如何處理」:問句,已附各家做法;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「世界級的設計如何處理這種設計」:回了(09:16:41Z)Google、Syncfusion、Luma 三家;Luma 那句後來自己更正為一行。Syncfusion 我查了公開套件 35.1.46:日期一塊在前、星期一塊在後,屬實;Google 要登入,沒查",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:251",
+              "anchor": "**日期欄**兩行、水平置中【AGENDA-ROW(定)】"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 4,
           "sentence": "兩行時，槓線距離文字太近了吧？",
-          "state": "open",
-          "reason": "「槓線距離文字太近」:細條到字由 4 改 8;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「兩行時，槓線距離文字太近了吧」:量到色條到字 8(原 4),弄壞對照改回 4 會紅",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:259",
+              "anchor": "**色條到字 8**"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-event-piece.tsx:433",
+              "anchor": "'flex rounded-[inherit] gap-[var(--calendar-text-inset)]"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4545",
+              "anchor": "check('V7R-row'"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 4,
           "sentence": "圖解間距規格給我看",
-          "state": "open",
-          "reason": "「圖解間距規格給我看」:圖已給;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「圖解間距規格給我看」:間距圖解放上成品頁並回覆(09:16:41Z)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:259",
+              "anchor": "幾何:文字離上下 = 閱讀列 md"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 5,
           "sentence": "為何變成滿版模式？",
-          "state": "open",
-          "reason": "「為何變成滿版模式」:問句,已回;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「為何變成滿版模式」:回了(11:45:41Z):拿錯圖,不是縮窄造成;Workspace 的月曆有外框,我查產品程式屬實",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:39",
+              "anchor": "/** 有外框(不貼邊):框跟著內容長"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 5,
           "sentence": "以及滿版模式下，第一個天上方沒有分隔線？",
-          "state": "open",
-          "reason": "「第一個天上方沒有分隔線」:議程頂端加一條線;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「以及滿版模式下，第一個天上方沒有分隔線」:貼邊議程頂端 1px 線,標準/寬鬆/深色都在;往下捲 57,線留在原位",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:267",
+              "anchor": "**頂端一條 1px `border-divider`**、最後一天畫底線收尾【AGENDA-TOPLINE(定)】"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:79",
+              "anchor": "| AGENDA-TOPLINE(定) |"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:53",
+              "anchor": "export const TOP_LINE_CLASSNAME"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4846",
+              "anchor": "check(`V12F-${cell}`, s.borders.join('/') === (view === 'agenda'"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 5,
           "sentence": "其他檢視應該工具列和內容之間都有一條分隔線？",
-          "state": "open",
-          "reason": "「工具列和內容之間都有一條分隔線」:同上;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「其他檢視應該工具列和內容之間都有一條分隔線」:五種檢視貼邊時,工具列下都有線:議程與年是頂線;日、週、月是星期列底下那條(距工具列多一列星期)。這個差別 11:45:41Z 有跟他講明",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:267",
+              "anchor": "**頂端一條 1px `border-divider`**、最後一天畫底線收尾【AGENDA-TOPLINE(定)】"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:79",
+              "anchor": "| AGENDA-TOPLINE(定) |"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:53",
+              "anchor": "export const TOP_LINE_CLASSNAME"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4846",
+              "anchor": "check(`V12F-${cell}`, s.borders.join('/') === (view === 'agenda'"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:190",
+              "anchor": "**貼邊的框線**"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:221",
+              "anchor": "**框與捲動**:貼不貼邊都沒有框"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 5,
           "sentence": "你有明白我在講啥嗎？",
-          "state": "open",
-          "reason": "「你有明白我在講啥嗎」:問句,已回;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「你有明白我在講啥嗎」:回了「明白」並分兩件事複述",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:79",
+              "anchor": "| AGENDA-TOPLINE(定) |"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 5,
           "sentence": "先確認你知道我在講啥",
-          "state": "open",
-          "reason": "「先確認你知道我在講啥」:已複述給他確認;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「先確認你知道我在講啥」:先複述再動手,並反問「跟你說的一樣嗎」;他接著問第 7 則,表示對上",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:79",
+              "anchor": "| AGENDA-TOPLINE(定) |"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 6,
           "sentence": "那就用 500,世界級的設計的字體大小也跟我們類似？",
-          "state": "open",
-          "reason": "「那就用 500」:標題字重 500;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「那就用 500,世界級的設計的字體大小也跟我們類」:標題 14/500 量到;問句有回(11:43:07Z),12:11:46Z 補整套七家並更正「日期我們最小」,他回「可以我明白了」。各家數字我沒有重量",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:257",
+              "anchor": "標題 `text-body font-medium`(14 / 500),第二行"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:78",
+              "anchor": "| AGENDA-TITLE(定) |"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-event-piece.tsx:442",
+              "anchor": "labelClassName=\"font-medium\""
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4548",
+              "anchor": "check('V7R-weight'"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 7,
           "sentence": "線離工具列tight,離事件loose,對嗎？",
-          "state": "open",
-          "reason": "「線離工具列tight,離事件loose」:照做;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「線離工具列tight,離事件loose,對嗎」:實量:線離工具列 12、離第一筆 16(線粗 1 不算);寬鬆 16、24。跟 tight、loose 一致",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:267",
+              "anchor": "離工具列 = `--layout-space-tight`(12),離第一天的內容 = `--layout-space-loose`"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.tsx:622",
+              "anchor": "className={cn('flex flex-col w-full h-full gap-[var(--layout-space-tight)]'"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:88",
+              "anchor": "p-[var(--layout-space-loose)] border-b border-divider"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:79",
+              "anchor": "| AGENDA-TOPLINE(定) |"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 7,
           "sentence": "然後只有議程要調整？",
-          "state": "open",
-          "reason": "「然後只有議程要調整」:只改議程;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「然後只有議程要調整」:回了「只有議程」;月、週、日沒有加線。年檢視是另一件(BL-1520)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:267",
+              "anchor": "不貼邊已有外框,不另畫。月 / 週 / 日照舊撐滿"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:79",
+              "anchor": "| AGENDA-TOPLINE(定) |"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 8,
           "sentence": "此外行事曆議程的事件的標題下方的時間等詳情是否要補詳細日期？",
-          "state": "open",
-          "reason": "「標題下方的時間等詳情是否要補詳細日期」:不補,改在左邊的日期寫月份;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「此外行事曆議程的事件的標題下方的時間等詳情是否要」:回了(13:24:07Z)不補與原因:同一天每筆會重複;第二行沒有補日期。例外只有過夜事件結束那端帶月日",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:252",
+              "anchor": "**每天都寫月份**"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:76",
+              "anchor": "| AGENDA-DATE(定) |"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:102",
+              "anchor": "{formatters.monthDay.format(day)}"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4539",
+              "anchor": "check('V7R-month'"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 8,
           "sentence": "還是有其他建議的地方或格式去讓使用者可以知道這個事件在議程檢視跨月的時候可以知道是幾月的事情？",
-          "state": "open",
-          "reason": "「跨月的時候可以知道是幾月的事情」:每天的日期都寫月份;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「還是有其他建議的地方或格式去讓使用者可以知道這個」:提出改在左欄寫月份並做了;V7R-month 綠",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:252",
+              "anchor": "**每天都寫月份**"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:76",
+              "anchor": "| AGENDA-DATE(定) |"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:102",
+              "anchor": "{formatters.monthDay.format(day)}"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4539",
+              "anchor": "check('V7R-month'"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 9,
           "sentence": "如果一律都把月份寫出來，所有月日跟星期都齊左呢？",
-          "state": "open",
-          "reason": "「一律都把月份寫出來」:照做;「都齊左」他看圖後改成置中;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「如果一律都把月份寫出來，所有月日跟星期都齊左呢」:每天寫月份;「都齊左」被第 10 則他自己改成置中,照第 11 則判",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:252",
+              "anchor": "**每天都寫月份**"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:76",
+              "anchor": "| AGENDA-DATE(定) |"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:102",
+              "anchor": "{formatters.monthDay.format(day)}"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4539",
+              "anchor": "check('V7R-month'"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:251",
+              "anchor": "**日期欄**兩行、水平置中"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 9,
           "sentence": "合理嗎",
-          "state": "open",
-          "reason": "「合理嗎」:問句,已給圖;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「合理嗎」:回了(13:39:13Z)合理與理由;引的兩家我查套件屬實:react-big-calendar 1.20.0 議程日期「ddd MMM DD」、FullCalendar 6.1.22 清單日期含月份",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:251",
+              "anchor": "**日期欄**兩行、水平置中【AGENDA-ROW(定)】"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 10,
           "sentence": "第三個看起來好像比較合理，但感覺所有日月和星期都可以變回水平置中？",
-          "state": "open",
-          "reason": "「變回水平置中」:日期與星期置中;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「第三個看起來好像比較合理，但感覺所有日月和星期都」:置中差 0.01 以內(同一段程式,8b6a12c43 那次 27 格量過;這次 V7R-date 綠)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:251",
+              "anchor": "**日期欄**兩行、水平置中【AGENDA-ROW(定)】"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:97",
+              "anchor": "className={cn('relative flex flex-col items-center gap-[var(--item-gap-label-desc-reading)]'"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4535",
+              "anchor": "check('V7R-date'"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:76",
+              "anchor": "| AGENDA-DATE(定) |"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 10,
           "sentence": "合理嗎？",
-          "state": "open",
-          "reason": "「合理嗎」:問句,已回;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「合理嗎」:回了(13:43:45Z)合理,理由是月、週檢視的星期本來就置中,規格屬實",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:76",
+              "anchor": "| AGENDA-DATE(定) |"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 10,
           "sentence": "給我圖解間距規格",
-          "state": "open",
-          "reason": "「圖解間距規格」:圖已給;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「給我圖解間距規格」:給了 agenda-spacing-center.png 與數字",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:76",
+              "anchor": "| AGENDA-DATE(定) |"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 11,
           "sentence": "可以讓議程照這張間距圖做進 169 嗎？",
-          "state": "open",
-          "reason": "「照這張間距圖做進 169」:這一句是協調者的題目,他貼回來同意;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「可以讓議程照這張間距圖做進 169 嗎」:圖上 16、4、2、24、8 逐項相同",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:252",
+              "anchor": "**每天都寫月份**"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:76",
+              "anchor": "| AGENDA-DATE(定) |"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:102",
+              "anchor": "{formatters.monthDay.format(day)}"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4539",
+              "anchor": "check('V7R-month'"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:251",
+              "anchor": "**日期欄**兩行、水平置中【AGENDA-ROW(定)】"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:97",
+              "anchor": "className={cn('relative flex flex-col items-center gap-[var(--item-gap-label-desc-reading)]'"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4535",
+              "anchor": "check('V7R-date'"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:252",
+              "anchor": "**今天的藍底左右各多出 8**"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 11,
           "sentence": "確保符合我們ds一致的設計語言且SSOT 且不違背世界級的設計就可以",
-          "state": "open",
-          "reason": "「就可以」= 照間距圖做,帶條件:「確保符合我們ds一致的設計語言且SSOT 且不違背世界級的設計」,做完由沒參與的人逐條核對;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「確保符合我們ds一致的設計語言且SSOT 且不違」:三個條件:置中與月、週檢視一致;留白與間距讀同一份共用值、規格與總帳一致;每天寫月份有兩家同樣做法",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:76",
+              "anchor": "| AGENDA-DATE(定) |"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:254",
+              "anchor": "行高、兩行間隔、上下留白與事件列同一份"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 12,
           "sentence": "議程這四點就照這樣進 169，可以嗎？",
-          "state": "open",
-          "reason": "「議程這四點就照這樣進 169」:題目;四點 = 滿 24 小時的事件頭尾與中間怎麼寫、中文過夜事件沒有逗號、寬鬆密度 16 變 24、最後一天下面留白 16;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「議程這四點就照這樣進 169，可以嗎」:四點都在:中間天「全天」、過夜沒有逗號「7月17日 上午1:00」、寬鬆 24、最後一天下面 16(實量)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:260",
+              "anchor": "滿 24 小時的有時段事件第一天「上午9:00 起」、最後一天「至 下午5:00」"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.tsx:600",
+              "anchor": ": nth === 1 ? labels.agendaFrom("
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4555",
+              "anchor": "check('V7R-text'"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:260",
+              "anchor": "不滿 24 小時但過夜的,結束那一端帶月日"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-formatters.ts:86",
+              "anchor": "export function agendaTimeTextOf("
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4554",
+              "anchor": "w18: ['下午10:00 – 7月17日 上午1:00']"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:250",
+              "anchor": "**間距全部 `--layout-space-loose`**(標準密度 16 / 寬鬆密度 24)"
+            },
+            {
+              "at": "packages/design-system/src/tokens/layoutSpace/layoutSpace.css:38",
+              "anchor": "--layout-space-loose:  24px;"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4502",
+              "anchor": "check('V7', near(a.date.left"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 12,
           "sentence": "可以",
-          "state": "open",
-          "reason": "「可以」:四點照那張圖做,已在整合分支;PR 還沒綠;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「可以」:同上一句的四點",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:260",
+              "anchor": "滿 24 小時的有時段事件第一天「上午9:00 起」、最後一天「至 下午5:00」"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.tsx:600",
+              "anchor": ": nth === 1 ? labels.agendaFrom("
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4555",
+              "anchor": "check('V7R-text'"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:260",
+              "anchor": "不滿 24 小時但過夜的,結束那一端帶月日"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-formatters.ts:86",
+              "anchor": "export function agendaTimeTextOf("
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4554",
+              "anchor": "w18: ['下午10:00 – 7月17日 上午1:00']"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:250",
+              "anchor": "**間距全部 `--layout-space-loose`**(標準密度 16 / 寬鬆密度 24)"
+            },
+            {
+              "at": "packages/design-system/src/tokens/layoutSpace/layoutSpace.css:38",
+              "anchor": "--layout-space-loose:  24px;"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4502",
+              "anchor": "check('V7', near(a.date.left"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 13,
           "sentence": "應該是事件兩行的 skeleton 吧？",
-          "state": "open",
-          "reason": "「應該是事件兩行的 skeleton」:灰條改成標題、說明各一條;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「應該是事件兩行的 skeleton 吧」:兩條灰條,一條標題一條時間地點",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:264",
+              "anchor": "載入中:三格骨架"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:109",
+              "anchor": "// 兩條骨架 = 標題 + 時間地點"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4586",
+              "anchor": "check(`V7S-${density}`"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 14,
           "sentence": "可以",
-          "state": "open",
-          "reason": "「可以」:載入中的灰條照兩行的那張圖做,已在整合分支;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「可以」:下面那條較長(96、160),列高跟真的一樣 55、59;V7S 綠",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:264",
+              "anchor": "載入中:三格骨架"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-agenda.tsx:109",
+              "anchor": "// 兩條骨架 = 標題 + 時間地點"
+            },
+            {
+              "at": "scripts/gates/browser/calendar-month-invariant.mjs:4586",
+              "anchor": "check(`V7S-${density}`"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 15,
           "sentence": "感覺這種情境的描述好像不需要出現 tooltip?",
-          "state": "open",
-          "reason": "「好像不需要出現 tooltip」:他覺得說明那一行可能不用提示;給了兩個做法,他後來選了照舊要提示;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「感覺這種情境的描述好像不需要出現 tooltip」:他提的是疑問;給了兩個做法,第 16 則他選照舊要提示,照最後那一版判。實拍見下",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:262",
+              "anchor": "兩行各自截斷;截到時才出提示"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-event-piece.tsx:426",
+              "anchor": "<Tooltip open={isTruncated || metaTruncated ? undefined : false}>"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-event-piece.tsx:453",
+              "anchor": "{metaTruncated && <div>{metaText}</div>}"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 15,
           "sentence": "最佳實務是？",
-          "state": "open",
-          "reason": "「最佳實務是」:問句,已回:Carbon、Atlassian 都是被截掉就要看得到全文,沒有分標題或說明;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「最佳實務是」:回了(17:02:34Z)。Atlassian 屬實。Carbon 有一處講得太滿:它說整段說明文字被截時,結尾可以不出提示。我們第二行是單行,結論不受影響",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:262",
+              "anchor": "兩行各自截斷;截到時才出提示"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-event-piece.tsx:426",
+              "anchor": "<Tooltip open={isTruncated || metaTruncated ? undefined : false}>"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-event-piece.tsx:453",
+              "anchor": "{metaTruncated && <div>{metaText}</div>}"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         },
         {
           "source": 16,
           "sentence": "確保符合我們一致的ds 設計語言且不違背世界級的設計就照你建議",
-          "state": "open",
-          "reason": "「符合我們一致的ds 設計語言」:我們自己的清單列也是截掉就看得到全文;「不違背世界級的設計」:Carbon、Atlassian 都是被截掉就要看得到全文,沒有分標題或說明;「就照你建議」:哪一行被截掉,滑過去就顯示那一行,已在整合分支;接手 BL-1521(本項)"
+          "state": "landed",
+          "reason": "「確保符合我們一致的ds 設計語言且不違背世界級的」:實拍:只截第二行就只出第二行,兩行都截就出兩行,沒截不出;三種寬度下用滑鼠走完 22 列、兩種寬度下用鍵盤走完 22 列,全對。跟清單列的規則一致",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:262",
+              "anchor": "兩行各自截斷;截到時才出提示"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-event-piece.tsx:426",
+              "anchor": "<Tooltip open={isTruncated || metaTruncated ? undefined : false}>"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-event-piece.tsx:453",
+              "anchor": "{metaTruncated && <div>{metaText}</div>}"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:436",
+              "anchor": "議程兩行列另見"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:逐句對規格、程式與當時回覆的原文;實拍量線、間距與提示,views 區塊與 30 種弄壞自己跑過"
+          }
         }
       ],
       "evidence": [
@@ -73776,25 +75206,47 @@
           "source": 0,
           "sentence": "好奇為何 workspace task board 的 UI flow 的 dev mode 選不到board 卡片上的 status, priority 等東西？",
           "state": "open",
-          "reason": "「選不到board 卡片上的 status, priority 等東西」:原因已回給他,收窄版已在 0.1.0-beta.169 的整合分支,PR 還沒綠;接手 BL-1522(本項)"
+          "reason": "「選不到board 卡片上的 status, priority 等東西」:問句,原因已回(標題按鈕鋪滿整張卡、Dev Mode 只拿最上層);修法在樹上;落地處還要換成規格、程式或檢查;接手 BL-1522(本項)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 1,
           "sentence": "怎麼修？",
-          "state": "open",
-          "reason": "「怎麼修」是問句;修法寫在本項的建議與證據,PR 綠才算修好;接手 BL-1522(本項)"
+          "state": "landed",
+          "reason": "「怎麼修」:問句「怎麼修」:指著的點若被鋪滿整塊的連結或按鈕蓋住,往下找真正內容;產品要升版重建 Storybook 後才在任務看板看得到(尚未)",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ds-devmode/utils/layers.ts:66",
+              "anchor": "export function layerAt"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 1,
           "sentence": "確保所有增刪改都有追根究柢的修正且是最佳實務且確保不要改壞既有好的東西，目前其實用起來還算順手",
           "state": "open",
-          "reason": "「確保不要改壞既有好的東西」:收窄就是照這一句做,逐點比對不該變的 0;已在 0.1.0-beta.169 的整合分支,PR 還沒綠,接手 BL-1522(本項)"
+          "reason": "「確保不要改壞既有好的東西」:收窄版:逐點比對 1,070 則不該變的 0(本項證據);沒量 Firefox、Safari、其他視窗大小、點開才出現的選單;169 PR 雲端綠尚未讀回;落地處還要換成規格、程式或檢查;接手 BL-1522(本項)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 2,
           "sentence": "流程畫布和dev mode相關的修正，務必確保是追根究柢的最佳實務且不會改壞任何既有好的東西的修正。",
           "state": "open",
-          "reason": "「不會改壞任何既有好的東西」:逐點比對不該變的 0;這一版流程畫布與 Dev Mode 的每一件都照這一句驗;接手 BL-1522(本項)"
+          "reason": "「不會改壞任何既有好的東西」:同上一條的逐點比對;這句管整版流程畫布與 Dev Mode,我只核對到 BL-1522 這一件,其他件各自的項目另判;落地處還要換成規格、程式或檢查;接手 BL-1522(本項)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         }
       ],
       "evidence": [
@@ -73967,8 +75419,18 @@
         {
           "source": 0,
           "sentence": "好奇為何 workspace storybook 的 UI flow 以及點進去的下一層storybook都不能切換 主題等mode?",
-          "state": "open",
-          "reason": "「不能切換 主題等mode」:原因是範本把主題與密度寫死;接手 BL-1528(本項)"
+          "state": "landed",
+          "reason": "「不能切換 主題等mode」:問句,原因:範本把 theme 與 density 寫死;範本已拿掉那一行。產品既有 8 份由產品庫自己改,不在這棵樹",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/ui-flow/references/build.md:13",
+              "anchor": "沿用既有的 Storybook preset"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         }
       ],
       "evidence": [
@@ -74043,20 +75505,48 @@
         {
           "source": 0,
           "sentence": "手機上好像會看到骨架，不確定root cause是什麼",
-          "state": "open",
-          "reason": "「手機上好像會看到骨架」:修法已在整合分支,等 PR 上綠與真機看過;「不確定root cause是什麼」:找到了,蓋住骨架的底沒有自成一層;接手 BL-1530(本項)"
+          "state": "landed",
+          "reason": "「手機上好像會看到骨架」:根因找到(蓋住骨架的底沒有自成一層),WebKit 上短表不鋪墊底骨架;根因是在 WebKitGTK 重現,不是 iPhone 實機。macOS 排程檢查在 GitHub 上還沒讀回",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.css:370",
+              "anchor": "不鋪墊底骨架"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.css:372",
+              "anchor": "透出灰條(BL-1530"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 1,
           "sentence": "我用iOS safari把網頁縮放縮小到某個程度就會如圖左一看不到骨架",
-          "state": "open",
-          "reason": "「縮放縮小到某個程度就會如圖左一看不到骨架」:找根因的線索,修法已在整合分支;接手 BL-1530(本項)"
+          "state": "landed",
+          "reason": "「縮放縮小到某個程度就會如圖左一看不到骨架」:他給的條件當找根因的線索用,修法在樹上",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.css:375",
+              "anchor": "[data-row-shell-short] {"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 2,
           "sentence": "修好了",
           "state": "open",
-          "reason": "「修好了」:看的是產品庫的暫時做法;設計系統這邊的修法還沒用真的 iPhone 看過;接手 BL-1530(本項)"
+          "reason": "「修好了」:照規格判:他按「修好了」看的是產品庫兩個預覽站(修前/修後,只差 4 個檔的臨時做法);差在:設計系統的修法(data-table.css/tsx 對 WebKit 收掉短表骨架帶)他沒在真的 iPhone 看過。要等 169 發布、產品升版拿掉臨時做法後請他再看一次;接手 BL-1530(本項)",
+          "review": {
+            "verdict": "漏做",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         }
       ],
       "evidence": [
@@ -74119,7 +75609,8 @@
         "2026-12-30 讀者看得到的行事曆範例逐則開過(寬 420、460、500,標準與寬鬆密度):沒有一則「⋯」超出外框。只有「切換日、週、月、議程」切到議程、寬鬆密度、寬 460 以下,右邊留 14–18,該留 24",
         "2026-12-30 第八輪的紅:最新依賴三格與靜態檢查一格,都是同一行沒歸類;行事曆工具列那支檢查登記成不進那一組,寫了理由(8eeb67dd1)",
         "2026-12-30 第八輪另一格紅:橫向溢出 (2/3) 的自我測試找不到要弄壞的那一行,是選單增減那一顆(13670c023)改了寫法;已修(2d6741078),批次操作列同一句一起換",
-        "2026-12-30 改完在最新相依那一組重跑,三格都綠(38/38、14/14、14/14)"
+        "2026-12-30 改完在最新相依那一組重跑,三格都綠(38/38、14/14、14/14)",
+        "2026-12-30 第八輪 Dev Mode「點遮罩後沒有寫出 --overlay」那格紅的原因:檢查數得太早。面板標題先出來,顏色那一列晚一格才畫,慢機器上數到 0;放慢 6 倍時舊寫法每次都紅。改成等那一列出來,時限不變,真的沒寫出顏色照樣紅(175ac4f84)"
       ],
       "verifiedAt": "e4d7266bb"
     },
@@ -74202,13 +75693,31 @@
           "source": 0,
           "sentence": "可以把設計系統的單選選單預設改成選完就收，放進 169，Workspace 升版時跟著改嗎？",
           "state": "open",
-          "reason": "「單選選單預設改成選完就收，放進 169」:做好,已在 0.1.0-beta.169 的整合分支,還沒複查完;接手 BL-1535(本項)"
+          "reason": "「單選選單預設改成選完就收，放進 169」:設計系統那半做到(單選項預設選完就收,在樹上);「Workspace 升版時跟著改」要等 169 發布後在產品庫做,還沒做;接手 BL-1535(本項)",
+          "review": {
+            "verdict": "漏做",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 0,
           "sentence": "確保符合我們ds一致的設計語言且不違背世界級的設計就可以",
-          "state": "open",
-          "reason": "「不違背世界級的設計」:複查時逐條核對;接手 BL-1535(本項)"
+          "state": "landed",
+          "reason": "「不違背世界級的設計」:我逐條看:預設收、要連調的才由使用端明寫留著,勾選項照舊不收;跟本庫「選單裡」判準一致。世界級對照以規格那一段為準;鍵盤與雲端檢查結果這次沒跑",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:127",
+              "anchor": "單選項的預設為什麼是「選完就關」"
+            },
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx:731",
+              "anchor": "RadioItem（單選：選完就關"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         }
       ]
     },
@@ -74247,20 +75756,54 @@
         {
           "source": 0,
           "sentence": "換檢視的觸發點的客製化應該不是我親口定義的吧？",
-          "state": "open",
-          "reason": "「不是我親口定義的吧」:對,是我們自己加的;已拿掉;接手 BL-1536(本項)"
+          "state": "landed",
+          "reason": "「不是我親口定義的吧」:問句,答:對,是我們自己加的;已拿掉",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:215",
+              "anchor": "寬跟著目前那幾個字"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 0,
           "sentence": "我覺得直接照原本按鈕規格自然生長就好了吧？",
-          "state": "open",
-          "reason": "「直接照原本按鈕規格自然生長」:照做,已在整合分支;接手 BL-1536(本項)"
+          "state": "landed",
+          "reason": "「直接照原本按鈕規格自然生長」:按鈕照目前那幾個字自然寬;改前改後圖他回「好」",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:215",
+              "anchor": "寬跟著目前那幾個字"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-toolbar.tsx:129",
+              "anchor": "下拉鈕就是一顆普通的 Button"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 0,
           "sentence": "Google calendar的也是自然生長，你查證",
-          "state": "open",
-          "reason": "「Google calendar的也是自然生長，你查證」:查過了,對(Week 104、Month 110.3、Schedule 129.1);接手 BL-1536(本項)"
+          "state": "landed",
+          "reason": "「Google calendar的也是自然生長，你查證」:查證:Google 日曆嵌入版 Week 104 / Month 110 / Schedule 129,寫在程式註解",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-toolbar.tsx:131",
+              "anchor": "寬跟著字走的對照(2026-12-30 實量)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         }
       ]
     },
@@ -74385,38 +75928,104 @@
         {
           "source": 0,
           "sentence": "看不懂這個圖，跨半夜長這樣？",
-          "state": "open",
-          "reason": "「看不懂這個圖」:圖只拍到一半,已換成看得到前後兩天的圖;接手 BL-1539(本項)"
+          "state": "landed",
+          "reason": "「看不懂這個圖」:「看不懂這個圖」:原圖只拍到一半,換成看得到前後兩天的圖後他回「好」(messages-1229 第 340、345 則);產品照那版做",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:80",
+              "anchor": "| NIGHT-TIME(定) |"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 1,
           "sentence": "所以原本是什麼情況下標題下方也會有時間？",
-          "state": "open",
-          "reason": "「原本是什麼情況下標題下方也會有時間」:問句,已回:1 小時以上寫第二行、不到 1 小時跟標題同一行、當時放不下就不寫,後來改成先縮短;接手 BL-1539(本項)"
+          "state": "landed",
+          "reason": "「原本是什麼情況下標題下方也會有時間」:問句,答:1 小時以上寫第二行、不到 1 小時跟標題同一行、放不下不寫(messages-1229 第 342 則附註);現在放不下先縮成只寫開始時間",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:139",
+              "anchor": "兩行的方塊,時間分三階"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 2,
           "sentence": "確保是符合我們一致的ds設計語言且不違背世界級的設計就可以",
-          "state": "open",
-          "reason": "「符合我們一致的ds設計語言」:跟議程最後一天同一種寫法;「不違背世界級的設計就可以」:React Big Calendar 隔天也只寫結束,Google 寫開始時間會讀成當晚才開始,所以沒跟。兩個條件都對過並告訴他了;接手 BL-1539(本項)"
+          "state": "landed",
+          "reason": "「符合我們一致的ds設計語言」:隔天不到 1 小時那塊寫「至 上午12:30」,同議程最後一天的寫法;條件兩項對照寫在規格",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:144",
+              "anchor": "隔天那一塊寫結束時間「至 上午12:30」"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-time-grid.tsx:565",
+              "anchor": "labels.agendaUntil(timeFormat.format(piece.entry.end))"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 3,
           "sentence": "我有問題的都留言了，其他沒什麼問題，把其他決策過的清一清",
           "state": "open",
-          "reason": "「其他沒什麼問題」:只算當時頁上的跨午夜事件與帳號選單對照圖,不算年檢視(當時放的是舊圖);「把其他決策過的清一清」:檢視頁已決定的移掉;接手 BL-1539(本項)"
+          "reason": "「其他沒什麼問題」:檢視頁清理:跨午夜與帳號選單對照圖視為沒問題,年檢視不算(當時是舊圖)。這句落在頁面不在程式庫,出處 messages-1229 第 350 則;年檢視後來另外取得同意(第 375 則)。移掉已決定區塊這件我沒開頁面核對;落地處還要換成規格、程式或檢查;接手 BL-1539(本項)",
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 4,
           "sentence": "確保符合我們ds一致的設計語言且不違背世界級的設計就照你建議",
-          "state": "open",
-          "reason": "「符合我們ds一致的設計語言」:只寫一行的方塊本來就只寫開始時間;「不違背世界級的設計」:Google Calendar、FullCalendar、React Big Calendar 都留著開始時間、只切後面;「就照你建議」:先縮成只寫開始時間。有條件的同意,兩個條件由協調者對過;接手 BL-1539(本項)"
+          "state": "landed",
+          "reason": "「符合我們ds一致的設計語言」:放不下時先縮成只寫開始時間、連這個都放不下才不寫;三家對照寫在規格",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:139",
+              "anchor": "連開始時間都放不下就不寫"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md:82",
+              "anchor": "| TIME-STEPS(定) |"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 5,
           "sentence": "可以，不然本來空間夠的話會寫什麼？",
-          "state": "open",
-          "reason": "「可以」:剛好到 24:00 結束的也只寫時刻;「不然本來空間夠的話會寫什麼」:問句,已回:以前空間夠時寫「2026/7/16 下午10:00 – 2026/7/17 上午12:00」;接手 BL-1539(本項)"
+          "state": "landed",
+          "reason": "「可以」:剛好 24:00 結束的也只寫時刻;問句「本來寫什麼」答:以前寫兩個完整日期時刻",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:143",
+              "anchor": "起訖剛好到 24:00 的也是"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-formatters.ts:62",
+              "anchor": "export function timeOnlyRangeTextOf"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         }
       ]
     },
@@ -74645,7 +76254,8 @@
         "從 BL-1142 拆出(他 2026-12-25 同意排到這一版)",
         "2026-12-30 查到根目錄 package.json 的 react 還是 ^18.3.1,還沒疊進整合分支",
         "2026-12-30 約 17:11Z 他在對話裡又對大小那一題回「照你建議」",
-        "found-by/not-user-followup:拆項"
+        "found-by/not-user-followup:拆項",
+        "2026-12-30 程式已在 0.1.0-beta.169 的整合分支(99069813a 到 f556fefc7);剩 PR 上兩個 React 版本的檢查都綠"
       ],
       "verifiedAt": "e4d7266bb"
     },
@@ -74661,7 +76271,7 @@
         "none": "使用者看深色畫面提的行事曆底色;八塊量的是治理與檢查本身,沒有這個組成"
       },
       "orderReason": "排 0.1.0-beta.169。延後理由(發布後):他提出時 0.1.0-beta.168 已經發布;2026-12-30T19:03:41Z 看過圖,帶三個條件同意照圖做進設計系統",
-      "suggestion": "照他看過的圖做(日、週、月、議程的深色):滿版時內容直接用頁面背景色,側欄用跟頁首同一個底色。他的三個條件:(1) 不是滿版的照舊;(2) 符合設計系統一致的設計語言;(3) 底色只寫在一處、不漂移。做完由沒參與的人逐條核對。淺色畫面不變。程式還沒進整合分支;進了再等 PR 上綠",
+      "suggestion": "照他看過的圖做(日、週、月、議程的深色):滿版時內容直接用頁面背景色,側欄用跟頁首同一個底色。他的三個條件:(1) 不是滿版的照舊;(2) 符合設計系統一致的設計語言;(3) 底色只寫在一處、不漂移。做完由沒參與的人逐條核對。淺色畫面不變。程式已在 0.1.0-beta.169 的整合分支(f38dbf3a2)。逐句核對過,四句都做到;「+N」的檢查也補上了(44ade395c);剩 PR 上綠",
       "verifiedAt": "e4d7266bb",
       "evidence": [
         "依據:packages/design-system/src/tokens/color/color.spec.md「Surface 分層」—— 側欄用 bg-surface、頁面最底層用 bg-canvas,bg-surface 在深色是半透明",
@@ -74691,26 +76301,74 @@
         {
           "source": 0,
           "sentence": "我覺得小行事曆所在的那個sidebar的底色應該跟 calendar 那個 chrome header 的底色一樣？",
-          "state": "open",
-          "reason": "「sidebar的底色應該跟 calendar 那個 chrome header 的底色一樣」:問句,已回:對;接手 BL-1543(本項)"
+          "state": "landed",
+          "reason": "「sidebar的底色應該跟 calendar 那個 chrome header 的底色一樣」:問句,答:對。滿版時小月曆那一欄用側欄的底 bg-surface",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.stories.tsx:1341",
+              "anchor": "border-r border-divider bg-surface"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 0,
           "sentence": "然後這張圖的日檢視的內容應該就不會有底色了？",
-          "state": "open",
-          "reason": "「日檢視的內容應該就不會有底色了」:問句,已回:對;拍了四種檢視的圖給他看;接手 BL-1543(本項)"
+          "state": "landed",
+          "reason": "「日檢視的內容應該就不會有底色了」:問句,答:對。貼邊沒有自己的底,露出頁面底 --canvas",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:189",
+              "anchor": "貼邊 = 一定沒有框,也沒有自己的底"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-geometry.ts:120",
+              "anchor": "export const calendarFrameClass"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 1,
           "sentence": "非滿版依然照舊對嗎？",
-          "state": "open",
-          "reason": "「非滿版依然照舊對嗎」:對,只改滿版;接手 BL-1543(本項)"
+          "state": "landed",
+          "reason": "「非滿版依然照舊對嗎」:非滿版(有框)照舊:有框才是 bg-surface 容器",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-geometry.ts:121",
+              "anchor": "framed ? 'bg-surface rounded-md border border-divider"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         },
         {
           "source": 1,
           "sentence": "確保符合我們ds一致的設計語言且ssot,沒有漂移即可",
-          "state": "open",
-          "reason": "「確保符合我們ds一致的設計語言且ssot,沒有漂移即可」:有條件的同意,做完由沒參與的人核對;接手 BL-1543(本項)"
+          "state": "landed",
+          "reason": "「確保符合我們ds一致的設計語言且ssot,沒有漂移即可」:底色只寫在 calendar-geometry.ts 一處(框與墊底),各檢視引用同一個函式與常數;淺色深色的像素比對我沒重跑;「+N」的檢查照協調者說 SMA 還在補",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-geometry.ts:125",
+              "anchor": "export const CALENDAR_UNDERLAY_CLASS"
+            },
+            {
+              "at": "packages/design-system/src/components/Calendar/calendar-geometry.ts:120",
+              "anchor": "export const calendarFrameClass"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與這幾項的實作;2026-12-30,核對 751185692;只讀程式、規格與紀錄,沒跑瀏覽器檢查)"
+          }
         }
       ]
     },
@@ -74957,6 +76615,46 @@
         "release-orchestrator 讀 npm 版本、branch-cleanup 沒有時限;ci-steps-for-changes、ci-round-companion 不看 curl 結束碼(照樣擋,只是原因寫錯)",
         "test-data-table-invariants、test-sync-atomicity 等子程序沒有時限;merge-point、disposable-repository-snapshot 整包複製;data-table-hover-latency 截圖照送達順序",
         "found-by/not-user-followup:0.1.0-beta.169 合併前掃同類問題找到"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1556",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "none": "使用者對產品畫面的決定,八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "title": "產品升到 0.1.0-beta.169 時打開年檢視;行事曆左側欄維持有標題列",
+      "rootCause": "product-opens-year-view-after-169",
+      "status": "open",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.170。延後理由(發布後):要等 0.1.0-beta.169 發布並讀回,產品升版時才打得開",
+      "suggestion": "產品升版那一個 PR 裡,行事曆可選的檢視加上年檢視,照設計系統的發版說明填必填的文字鍵;左側欄的標題列不動。做完的樣子:產品上線後真的切得到年檢視,標題列還在",
+      "evidence": [
+        "「可以打開，但其他先等確認」(2026-12-30T16:02:58Z,登在 BL-1520):同意產品升版時打開;等的那個確認他 18:49:17Z 看圖回了「可以」",
+        "左側欄標題列:他 16:20:22Z 還在想要不要放,16:40:42Z 回「那先照你建議」= 維持有標題列;產品那邊已經是這樣,升版時不要拿掉",
+        "found-by/not-user-followup:逐句核對時發現產品那三句沒有項目接"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1557",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "流程步驟找不到按鈕時,建置訊息只說 30 秒沒就緒,沒說找哪一顆",
+      "rootCause": "ui-flow-sync-hides-play-error",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到,是建置時的訊息;② 照樣會停、不會放過;③ 他沒有單獨說過這一件",
+      "suggestion": "流程同步的截圖程式把主控台裡「找不到這個名稱」「找到不只一個」那一行一起印出來。拋棄式副本上試過,四格的訊息都說得出名稱;還要補檢查的弄壞與變更紀錄",
+      "evidence": [
+        "2026-12-30 產品升版實跑(BL-916)時看到:真正原因只在單獨打開那一格時的主控台",
+        "found-by/not-user-followup:產品升版實跑"
       ],
       "verifiedAt": "e4d7266bb"
     }
