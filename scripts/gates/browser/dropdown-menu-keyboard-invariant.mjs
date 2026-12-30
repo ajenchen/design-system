@@ -69,8 +69,8 @@
  *      aria-hidden、對它 focus() 拿不到焦點、在字的右邊且離列右緣 ≤ 列的右內距;停用列另要 aria-disabled(判定 judgeSwitchRow)
  *   W2 滑鼠點「全寬顯示」的字 → aria-checked 翻面、選單仍開 1 層、列尾開關跟著翻(judgeRowToggle)
  *   W3 焦點在「全寬顯示」按空白鍵、再按 Enter → 每次都同 W2
- *   W4 「子選單」的列密度(單選,每一項明寫留著):連點「精簡」「寬鬆」→ 每次都選中、兩層選單都還開著(judgeKeptOpen;對照組選完就關必紅)。
- *       沒寫的單選選完就關:calendar-toolbar-parts NW12、no-change-no-notify same-sorts、bulk-action-bar-overflow same-button 守
+ *   W4 「子選單」的列密度(單選,每一項明寫留著):滑鼠選「精簡」、Enter 選「寬鬆」、空白鍵選「標準」→ 每次都選中、兩層選單都還開著(judgeKeptOpen;對照組選完就關必紅)
+ *   W5 操作列的段落樣式(單選,沒寫 = 預設):滑鼠、Enter、空白鍵各選一次 → 每次都選中、選單關、焦點回觸發鈕(judgePickedClosed;對照組擋掉關閉 = 2026-12-30 前的寫法,必紅)
  *   CH1 Chip 展示「單選:放不下時的選單」:溢出選單每一項是 menuitem、沒有 menuitemcheckbox 與勾選框,剛好一項帶選中底色(量算繪背景色)= 目前那一類
  *       (item-anatomy.spec.md 規則 B;2026-11-27 前單選也畫勾選項 —— 對照組把角色改回 menuitemcheckbox 必紅)
  *   CH2 同一則選「工程筆記」→ 選單關、那一顆 chip 選中(對照組吞掉選單項點擊必紅)
@@ -181,6 +181,14 @@ export function judgeKeptOpen({ checked, openAfter, expectedOpen }) {
   if (openAfter !== expectedOpen) return 'fail'
   if (unmeasured(checked)) return 'instrument'
   return checked === 'true' ? 'pass' : 'fail'
+}
+
+/** 沒寫留著的單選,選了一項:觸發鈕換成那一項、選單全關、焦點回觸發鈕。還開著 = 舊寫法,判 fail */
+export function judgePickedClosed({ picked, openAfter, focusBack }) {
+  if (unmeasured(openAfter)) return 'instrument'
+  if (openAfter !== 0) return 'fail'
+  if (unmeasured(picked) || unmeasured(focusBack)) return 'instrument'
+  return picked && focusBack ? 'pass' : 'fail'
 }
 
 /**
@@ -1182,6 +1190,11 @@ async function main() {
     }
   })
 
+  const pickBy = async (row, how) => {
+    if (how === '滑鼠') { await row.click(); return }
+    await row.focus()
+    await page.keyboard.press(how)
+  }
   // W4:明寫留著的單選(列密度)連著換
   const KEPT_STORY = 'design-system-components-dropdownmenu-展示--sub-menu'
   const KEPT_TRIGGER = '#storybook-root button:has-text("檢視")'
@@ -1196,14 +1209,35 @@ async function main() {
     if (SELFTEST) await page.evaluate(() => document.addEventListener('click', (e) => {
       if (e.target instanceof Element && e.target.closest('[role="menuitemradio"]')) setTimeout(() => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), 0)
     }, true))
-    for (const name of ['精簡', '寬鬆']) {
+    for (const [name, how] of [['精簡', '滑鼠'], ['寬鬆', 'Enter'], ['標準', 'Space']]) {
       const row = page.locator('[role="menuitemradio"]', { hasText: name })
-      if (!(await row.count())) { rec(`W4 列密度點「${name}」`, SELFTEST ? 'fail' : 'instrument', '前一次選完就關了,沒有這一項可點'); continue }
-      await row.click()
+      if (!(await row.count())) { rec(`W4 列密度用 ${how} 選「${name}」`, SELFTEST ? 'fail' : 'instrument', '前一次選完就關了,沒有這一項可點'); continue }
+      await pickBy(row, how)
       await settleAfterInteraction(page, { frames: 6 })
       const checked = await page.evaluate((label) => [...document.querySelectorAll('[role="menuitemradio"]')].find((r) => (r.textContent ?? '').includes(label))?.getAttribute('aria-checked') ?? null, name)
       const openAfter = await openCount()
-      rec(`W4 列密度點「${name}」→ 選中、兩層選單都留著`, judgeKeptOpen({ checked, openAfter, expectedOpen: 2 }), `aria-checked ${checked}、開著 ${openAfter} 層`)
+      rec(`W4 列密度用 ${how} 選「${name}」→ 選中、兩層選單都留著`, judgeKeptOpen({ checked, openAfter, expectedOpen: 2 }), `aria-checked ${checked}、開著 ${openAfter} 層`)
+    }
+  })
+
+  // W5:沒寫留著的單選(段落樣式)選完就關
+  const PLAIN_TRIGGER = '#storybook-root button[aria-label$=",段落樣式"]'
+  await scenario('W5', 'design-system-patterns-action-bar--dividers', PLAIN_TRIGGER, async () => {
+    // 對照組 = 2026-12-30 前的寫法:每個單選項都擋掉「選了就關」
+    if (SELFTEST) await page.evaluate(() => document.addEventListener('menu.itemSelect', (e) => { if (e.target instanceof Element && e.target.closest('[role="menuitemradio"]')) e.preventDefault() }, true))
+    for (const [name, how] of [['標題 1', '滑鼠'], ['標題 2', 'Enter'], ['引言', 'Space']]) {
+      const title = `W5 段落樣式用 ${how} 選「${name}」→ 選中、選單關、焦點回觸發鈕`
+      if (!(await openCount())) await page.locator(PLAIN_TRIGGER).first().click()
+      if (!(await waitOpen(1))) { rec(title, 'instrument', '前提:打不開段落樣式選單'); continue }
+      await settleAfterInteraction(page, { frames: 6 })
+      await pickBy(page.locator('[role="menuitemradio"]', { hasText: name }), how)
+      await settleAfterInteraction(page, { frames: 6 })
+      const got = await page.evaluate(({ trigger, label }) => {
+        const button = document.querySelector(trigger)
+        return { picked: button ? button.getAttribute('aria-label').startsWith(label) : null, focusBack: button ? document.activeElement === button : null }
+      }, { trigger: PLAIN_TRIGGER, label: name })
+      const openAfter = await openCount()
+      rec(title, judgePickedClosed({ ...got, openAfter }), `選中 ${got.picked}、開著 ${openAfter} 層、焦點在觸發鈕 ${got.focusBack}`)
     }
   })
 
