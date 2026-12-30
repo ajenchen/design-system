@@ -954,6 +954,7 @@
           "scripts/gates/browser/overlay-height-ssot-invariant.mjs",
           "scripts/gates/browser/overlay-placement-ssot-invariant.mjs",
           "scripts/gates/browser/picker-open-invariant.mjs",
+          "scripts/gates/browser/safari-row-shell-invariant.mjs",
           "scripts/gates/browser/sortable-list-invariant.mjs",
           "scripts/gates/browser/unit-test-dom-invariant.mjs",
           "scripts/gates/static/agent-panel-dismissable-layer-invariant.mjs",

@@ -7131,7 +7131,7 @@ function DataTableInner<TData extends RowData>(
     // 已掛載的那一段用一塊不透明的底(mounted)蓋住。瀏覽器沒有捲動時間軸(Firefox、舊 Safari)時,上面再鋪一條跟著內容捲的(`all`):
     // 那裡 `under` 只能由捲動事件帶,頁面一忙就停住;多畫的磚換它照樣跟著手走
     const pitch = Math.max(1, Math.round(resolvedEstimate))
-    const bands: { key: string; top: number; height: number | string }[] = []
+    const bands: { key: string; top: number; height: number | string; short?: boolean }[] = []
     // 一段連續的列一塊:分批補列(BL-905)與捲出範圍還留著的編輯列會讓中間空一截,整條蓋到底會把那一截的骨架也蓋掉、變成全空
     const mounted: { top: number; height: number | '100%'; rows: '' | [from: number, to: number] }[] = []
     // 目前看得到的那幾列底下再墊一塊不透明的板,自己一層:瀏覽器就跳過底下被擋住的骨架,每一張畫面少疊一層。
@@ -7156,8 +7156,9 @@ function DataTableInner<TData extends RowData>(
     const shortScrolls = !useVirtual && hasVOverflow && hasHeightConstraint && rows.length > 0
     if (shortScrolls) {
       mounted.push({ top: 0, height: '100%', rows: '' })
-      bands.push({ key: 'under', top: agHeaderH, height: scrollGeomRef.current.height })
-      if (!('ScrollTimeline' in window)) bands.push({ key: 'all', top: 0, height: '100%' })
+      // `short`:短表的骨架帶多帶一個記號,WebKit 上由 data-table.css 整塊收掉(BL-1530)
+      bands.push({ key: 'under', top: agHeaderH, height: scrollGeomRef.current.height, short: true })
+      if (!('ScrollTimeline' in window)) bands.push({ key: 'all', top: 0, height: '100%', short: true })
     }
     // 載入中(loadingBody,BL-723):整個列區一條骨架帶,高度照 data-table.spec.md「十三、狀態處理職責邊界」的列數規則 ——
     // 有分頁 = 每頁筆數(有高度上限時不超過上限);有高度上限 = 剛好填滿上限(捲動盒的上限扣掉表頭與佔版面的橫向捲軸,同下方捲動盒 maxHeight 的算式);
@@ -7170,13 +7171,14 @@ function DataTableInner<TData extends RowData>(
     if (loadingBody) bands.push({ key: 'loading', top: 0, height: loadingHeight })
     // 這一區的骨架帶:每帶一個 <svg> = 列底線 + 每種對齊一個群組(資料欄靠左 / 置右 / 置中、系統欄;靠左與系統欄兩組恆畫,置右 / 置中只在有那種欄時畫)。為什麼是這個結構 → unmountedSkeletonStyle 檔頭「結構上有三件事不能改」
     // 載入中照 Skeleton 脈動(skeleton.tsx 同一組 class;只有一個元素、動的是透明度,合成器做,不重畫);捲動時的那一塊不脈動(skeleton.spec.md「A11y 預設」「動畫」的例外:一次很多格、只活幾十到幾百毫秒的佔位)
-    const skeletonBands = (cols: typeof leftCols) => bands.map(({ key, top, height, under = key === 'under', loading = key === 'loading' }: { key: string; top: number; height: number | string; under?: boolean; loading?: boolean }) => {
+    const skeletonBands = (cols: typeof leftCols) => bands.map(({ key, top, height, short, under = key === 'under', loading = key === 'loading' }: { key: string; top: number; height: number | string; short?: boolean; under?: boolean; loading?: boolean }) => {
       const { divider, groups } = unmountedSkeletonStyle(cols, resolvedWidths, pitch, !loading)
       return (
         <div
           key={key}
           aria-hidden="true"
           data-row-shell-band={key}
+          data-row-shell-short={short ? '' : undefined}
           className={cn(under ? 'w-full overflow-clip' : 'absolute left-0 w-full', loading && 'animate-pulse motion-reduce:animate-none')}
           style={{ top, height, pointerEvents: 'none', overflowAnchor: 'none', containerType: 'inline-size' as React.CSSProperties['containerType'], ...(under && { position: 'sticky', marginBottom: `-${height}px` }) }}
         >

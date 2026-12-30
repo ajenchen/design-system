@@ -1,0 +1,248 @@
+#!/usr/bin/env node
+// @font-independent: 同一頁、同一台機器的兩張截圖互比,字型換哪一套兩張一起換,不拿字寬當判準
+/**
+ * 重現條件:範例外面套一層捲得動的左右捲動容器,視窗寬 640。
+ * Safari 引擎下,表格墊底的骨架(捲得比畫面快時露出的灰條)不得從內容後面透出來(BL-1076;Chromium 上看不到)。
+ *
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical(2026-05-14 codex+Layer A) 「已掛載的那一段由一塊不透明的底蓋住」
+ *
+ * @gate-contract
+ *   保證: 三則範例(短表 + 直捲、虛擬捲動、左右釘選)× 淺深色,捲下去再捲回頂、停下之後,「照原樣」與「把骨架藏起來」兩張截圖的內容區差異像素 = 0;
+ *         短表的骨架帶(`data-row-shell-short`)照原樣不顯示(BL-1530)。
+ *   紅: `--selftest` 用合成的圖驗裁切與判定(灰條紅、只有捲軸區不同綠、對照組看不出差 = 儀器失效);差異像素 > 0,或短表的骨架帶照原樣顯示著 → exit 1。對照組(每次都跑):把蓋住骨架的那塊底拿掉,每個主題至少一則要看得出差異;骨架提到最上層,每一格都要看得出差異。
+ *   綠: 六格全部 0。
+ *   缺前置: 沒有 Storybook 建置 / 起不了瀏覽器 → INSTRUMENT-FAIL exit 2。
+ *   儀器失效(exit 2): 頁面沒回報、沒有列 / 骨架 / 底、同一頁拍兩次不一樣、對照組看不出差異。一律紅,不當成過。
+ *
+ * --target=ios        iPhone 模擬器的 Safari(呼叫端先開好模擬器,UDID 由環境變數給;截圖 = 螢幕合成結果)
+ * --target=macos      macOS 桌面 Safari(safaridriver;呼叫端先 `sudo safaridriver --enable`)
+ * --target=webkitgtk  Linux 上驗這支腳本本身用(WebKitWebDriver + xvfb-run);不是 Safari,不拿來下產品判定
+ * --static=<dir>      Storybook 建置(預設 storybook-static)   --out=<dir>  截圖放哪(預設 tmp/safari-row-shell)
+ */
+import http from 'node:http'
+import { execFileSync, spawn } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { extname, join, resolve, sep } from 'node:path'
+import { PNG } from 'pngjs'
+// 自己開的是 Safari / WebKit(不經 playwright);仍從共用啟動檔取標記:它同時讓接管線時的輸出寫完才結束
+import { INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
+
+const arg = (name, fallback) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback
+const TARGET = arg('target', 'ios')
+const STATIC = resolve(arg('static', 'storybook-static'))
+const OUT = resolve(arg('out', 'tmp/safari-row-shell'))
+const STORIES = arg('stories', 'selection-keyboard-and-shift,virtual-scroll,roadmap-all-in-one').split(',')
+const PREFIX = 'design-system-components-datatable-展示--'
+const VARIANTS = {
+  base: '',
+  hide: '[data-row-shell-band]{visibility:hidden!important}',
+  again: '[data-row-shell-band]{visibility:hidden!important}',
+  nocover: '[data-row-shell-cover],[data-row-shell-plate]{display:none!important}',
+  lifted: '[data-row-shell-band]{display:block!important;z-index:99!important}[data-row-shell-cover],[data-row-shell-plate]{display:none!important}',
+}
+/** 重現條件:表格外面有一層捲得動的左右捲動容器(內容比它寬 8px)。沒有這一層,WebKit 的合成順序不會出錯、這支永遠綠 */
+const WRAP = '#storybook-root{overflow-x:auto}#storybook-root>*{min-width:calc(100% + 8px)}'
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+class Instrument extends Error {}
+
+/** 表格自己的捲軸(兩條原生代理、交會方塊、捲動中的把手底片)五個樣式一律藏起來:它們捲完會慢慢淡出,淡到一半被拍到,同一頁兩張就不一樣(BL-1530 複查) */
+const NO_BARS = '[data-datatable-hscroll-proxy],[data-datatable-vscroll-proxy],[data-datatable-scroll-corner],.dtBarFilm{visibility:hidden!important}'
+/** 頁面裡跑:等表格出來 → 套這一格的樣式 → 捲下去再捲回頂 → 停一下 → 回報 */
+const inject = `<script>(async()=>{const q=new URLSearchParams(location.search),tag=q.get('tag');if(!tag)return;const css=${JSON.stringify(VARIANTS)}[q.get('v')];
+const w=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<120&&!document.querySelector('[data-datatable-rows] [data-row-index]');i++)await w(250);await w(1000);
+const s=document.createElement('style');s.textContent=${JSON.stringify(WRAP + NO_BARS)}+css;document.head.append(s);
+const boxes=[...document.querySelectorAll('[data-datatable-hscroll]')];for(const b of boxes)b.scrollTop=200;await w(500);for(const b of boxes)b.scrollTop=0;await w(2000);
+const t=document.querySelector('[data-data-table-outer]'),r=t&&t.getBoundingClientRect(),n=sel=>document.querySelectorAll(sel).length;
+await fetch('/__report?tag='+tag,{method:'POST',body:JSON.stringify({rows:n('[data-datatable-rows] [data-row-index]'),bands:n('[data-row-shell-band]'),short:n('[data-row-shell-short]'),shortShown:[...document.querySelectorAll('[data-row-shell-short]')].filter(e=>e.getClientRects().length).length,covers:n('[data-row-shell-cover],[data-row-shell-plate]'),dpr:devicePixelRatio,rect:r&&[r.x,r.y,r.width,r.height]})})})()</script>`
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' }
+const reports = new Map()
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x')
+  if (url.pathname === '/__report') {
+    let body = ''
+    for await (const chunk of req) body += chunk
+    reports.set(url.searchParams.get('tag'), JSON.parse(body))
+    return res.end('ok')
+  }
+  const file = resolve(STATIC, `.${decodeURIComponent(url.pathname)}`)
+  if (!file.startsWith(STATIC + sep) || !existsSync(file)) { res.writeHead(404); return res.end() }
+  try {
+    let body = readFileSync(file)
+    if (file.endsWith('iframe.html')) body = body.toString().replace('</body>', () => `${inject}</body>`)
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' })
+    res.end(body)
+  } catch { res.writeHead(404); res.end() }
+})
+
+/** iPhone 模擬器:openurl 開頁、simctl 拍整個螢幕。剛開機常逾時,試滿才算壞 */
+async function iosDriver() {
+  const udid = process.env.UDID || 'booted'
+  const sim = async (...args) => {
+    for (let i = 0; ; i++) {
+      try { return execFileSync('xcrun', ['simctl', ...args], { stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 }) } catch (error) {
+        const why = String(error.stderr ?? error.message).replace(/\s+/g, ' ').slice(0, 200)
+        if (i >= 8) throw new Instrument(`simctl ${args[0]}:${why}`)
+        await sleep(8000)
+      }
+    }
+  }
+  await sim('launch', udid, 'com.apple.mobilesafari')
+  await sleep(8000)
+  return {
+    theme: (name) => sim('ui', udid, 'appearance', name),
+    open: (url) => sim('openurl', udid, url),
+    shot: async (path) => { await sim('io', udid, 'screenshot', path); return readFileSync(path) },
+    // 狀態列(上 10%)、網址列與工具列(下 14%)、右緣的捲軸(5%)不比
+    crop: ({ width, height }) => [0, Math.round(height * 0.10), Math.round(width * 0.95), Math.round(height * 0.86)],
+    close: async () => {},
+  }
+}
+
+/** 桌面:WebDriver(safaridriver / WebKitWebDriver)開頁與拍可視區 */
+async function webDriver(command, args, capabilities) {
+  const port = Number(process.env.WD_PORT || 4499) // 同一台同時跑多份時各給一個埠
+  const child = spawn(command, [...args, ...(command === 'safaridriver' ? ['-p', String(port)] : [`--port=${port}`])], { stdio: 'ignore' })
+  let failed = null
+  child.on('error', (error) => { failed = error })
+  const call = async (method, path, body) => {
+    const response = await fetch(`http://127.0.0.1:${port}${path}`, { method, body: body && JSON.stringify(body), headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(60_000) })
+    const json = await response.json()
+    if (!response.ok) throw new Instrument(`WebDriver ${method} ${path}:${JSON.stringify(json.value).slice(0, 200)}`)
+    return json.value
+  }
+  try {
+    for (let i = 0; ; i++) {
+      if (failed) throw new Instrument(`起不了 ${command}:${failed.message}`)
+      try { await call('GET', '/status'); break } catch (error) { if (i > 40) throw new Instrument(`${command} 沒有回應:${error.message}`); await sleep(250) }
+    }
+    const { sessionId } = await call('POST', '/session', { capabilities: { alwaysMatch: capabilities } })
+    const base = `/session/${sessionId}`
+    await call('POST', `${base}/window/rect`, { width: 640, height: 900 })
+    return {
+      theme: async () => {},
+      open: (url) => call('POST', `${base}/url`, { url }),
+      shot: async (path) => { const png = Buffer.from(await call('GET', `${base}/screenshot`), 'base64'); writeFileSync(path, png); return png },
+      // 只比表格在視窗裡的那一塊;右緣與下緣各 20px 不比(表格與外層容器的捲軸在那裡淡出,拍到一半兩張就不一樣)。先夾進視窗再扣:表格比視窗寬
+      crop: tableArea,
+      close: async () => { await call('DELETE', base).catch(() => {}); child.kill() },
+    }
+  } catch (error) { child.kill(); throw error }
+}
+
+const DRIVERS = {
+  ios: iosDriver,
+  macos: () => webDriver('safaridriver', [], { browserName: 'safari' }),
+  webkitgtk: () => webDriver('WebKitWebDriver', [], { browserName: 'MiniBrowser', 'webkitgtk:browserOptions': { binary: process.env.MINIBROWSER, args: ['--automation'] } }),
+}
+
+/** 只比表格在視窗裡的那一塊;右緣與下緣各 20px 不比(表格與外層容器的捲軸在那裡淡出,拍到一半兩張就不一樣)。先夾進視窗再扣:表格比視窗寬 */
+function tableArea({ width, height }, { rect, dpr }) {
+  const [x0, y0, x1, y1] = [rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3]].map((v, i) => Math.max(0, Math.min(Math.round(v * dpr), i % 2 ? height : width)))
+  return [x0, y0, x1 - Math.round(20 * dpr), y1 - Math.round(20 * dpr)]
+}
+
+/** 一格的判定:五張截圖 + 短表骨架帶顯示幾塊。red = 產品紅;blind = 對照組看不出差異,這一格的 0 不算數 */
+function judgeCell(shots, area, shortShown) {
+  const noise = differing(shots.hide, shots.again, area)
+  if (noise) throw new Instrument(`同一頁拍兩次差 ${noise} 像素`)
+  const through = differing(shots.base, shots.hide, area)
+  const control = differing(shots.nocover, shots.hide, area), seen = differing(shots.lifted, shots.hide, area)
+  return { through, control, seen, shortShown, red: Boolean(through || shortShown), blind: !seen }
+}
+
+const cellLine = (name, v) => `${v.red ? '✗' : '✓'} ${name}:骨架透出 ${v.through} 像素(要 0)、短表骨架帶顯示 ${v.shortShown} 塊(要 0);對照:拿掉底 ${v.control}、骨架提到最上層 ${v.seen} 像素`
+
+/** 兩張截圖在裁切區裡不一樣的像素數(任一色版差超過 4) */
+function differing(a, b, [x0, y0, x1, y1]) {
+  if (a.width !== b.width || a.height !== b.height) throw new Instrument(`兩張截圖大小不同 ${a.width}×${a.height} / ${b.width}×${b.height}`)
+  if (!(x1 - x0 > 100 && y1 - y0 > 100)) throw new Instrument(`要比的區域太小 ${x1 - x0}×${y1 - y0}`)
+  let count = 0
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const i = (y * a.width + x) * 4
+    if (Math.abs(a.data[i] - b.data[i]) > 4 || Math.abs(a.data[i + 1] - b.data[i + 1]) > 4 || Math.abs(a.data[i + 2] - b.data[i + 2]) > 4) count++
+  }
+  return count
+}
+
+/** --selftest:用合成的圖驗裁切與判定(不開瀏覽器,Linux 上跑得完) */
+function selftest() {
+  const image = (...bars) => {
+    const png = new PNG({ width: 640, height: 400 })
+    png.data.fill(255)
+    for (const [x0, y0, x1, y1] of bars) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) png.data.fill(200, (y * 640 + x) * 4, (y * 640 + x) * 4 + 3)
+    return png
+  }
+  // 表格比視窗寬 8px(外層容器造成的),高 300
+  const info = { rect: [0, 0, 648, 300], dpr: 1 }, clean = image(), band = image([0, 0, 640, 400])
+  const cell = (base, lifted = band) => judgeCell({ base, hide: clean, again: clean, nocover: band, lifted }, tableArea(clean, info), 0)
+  const bar = cell(image([40, 60, 200, 72]))
+  const cases = [
+    ['列字後面有灰條 → 紅,並指名那一格', bar.red && cellLine('selection dark', bar).startsWith('✗ selection dark:')],
+    ['只有右緣 / 下緣 20px 內不同 → 綠', !cell(image([620, 0, 640, 300], [0, 280, 640, 300])).red],
+    ['最右欄字後面(20px 外)有灰條 → 紅', cell(image([560, 60, 610, 72])).red],
+    ['兩張一樣 → 綠', !cell(clean).red && !cell(clean).blind],
+    ['短表骨架帶還顯示著 → 紅', judgeCell({ base: clean, hide: clean, again: clean, nocover: band, lifted: band }, tableArea(clean, info), 2).red],
+    ['對照組看不出差異 → 儀器失效', cell(clean, clean).blind],
+  ]
+  for (const [name, ok] of cases) console.log(`${ok ? '✓' : '✗'} selftest:${name}`)
+  return cases.every(([, ok]) => ok)
+}
+if (process.argv.includes('--selftest')) process.exit(selftest() ? 0 : 1)
+
+const started = Date.now()
+let driver = null
+let red = 0
+let unmeasured = 0
+const exposed = new Set()
+let shortSeen = 0
+try {
+  if (!DRIVERS[TARGET]) throw new Instrument(`--target=${TARGET} 不認得(${Object.keys(DRIVERS).join(' / ')})`)
+  if (!existsSync(join(STATIC, 'iframe.html'))) throw new Instrument(`沒有 Storybook 建置:${STATIC}`)
+  mkdirSync(OUT, { recursive: true })
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  const origin = `http://127.0.0.1:${server.address().port}`
+  driver = await DRIVERS[TARGET]()
+  for (const theme of ['dark', 'light']) {
+    await driver.theme(theme)
+    for (const story of STORIES) {
+      const name = `${story} ${theme}`
+      try {
+        const shots = {}
+        let info = null
+        let shortShown = 0
+        for (const variant of Object.keys(VARIANTS)) {
+          const tag = `${story}__${theme}__${variant}`
+          await driver.open(`${origin}/iframe.html?viewMode=story&id=${encodeURIComponent(PREFIX + story)}&globals=theme:${theme}&v=${variant}&tag=${tag}`)
+          for (let i = 0; i < 120 && !reports.has(tag); i++) await sleep(500)
+          info = reports.get(tag)
+          if (!info) throw new Instrument(`${variant}:頁面沒有回報(沒開起來或沒有表格)`)
+          if (!info.rows || !info.bands || !info.covers || !info.rect) throw new Instrument(`${variant}:列 ${info.rows}、骨架 ${info.bands}、底 ${info.covers} —— 沒有東西可量`)
+          if (variant === 'base') { shortShown = info.shortShown; shortSeen += info.short }
+          await sleep(1000)
+          shots[variant] = PNG.sync.read(await driver.shot(join(OUT, `${tag}.png`)))
+        }
+        const verdict = judgeCell(shots, driver.crop(shots.base, info), shortShown)
+        if (verdict.control) exposed.add(theme)
+        if (verdict.red) red++
+        console.log(cellLine(name, verdict))
+        if (verdict.blind) throw new Instrument('對照組:骨架提到最上層,畫面沒有差 —— 這一格看不到骨架,0 不算數')
+      } catch (error) {
+        if (!(error instanceof Instrument)) throw error
+        unmeasured++
+        console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${name}:${error.message}`)
+      }
+    }
+    // 至少一則要在「只拿掉底」時透出來:三則都看不出差 = 弄壞不會紅
+    if (!exposed.has(theme)) { unmeasured++; console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${theme}:拿掉蓋住骨架的底,三則畫面都沒有差`) }
+  }
+  if (!shortSeen) throw new Instrument('沒有任何一則量到短表的骨架帶 —— 短表那一條沒量到')
+} catch (error) {
+  unmeasured++
+  console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${error instanceof Instrument ? error.message : error.stack}`)
+} finally {
+  await driver?.close()
+  server.close()
+}
+console.log(`${red || unmeasured ? '✗' : '✓'} safari-row-shell(${TARGET}):透出 ${red} 格、量不到 ${unmeasured} 格,耗時 ${Math.round((Date.now() - started) / 1000)} 秒`)
+process.exit(red ? 1 : unmeasured ? 2 : 0)

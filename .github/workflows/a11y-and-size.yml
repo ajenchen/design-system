@@ -136,3 +136,41 @@ jobs:
       - name: Header tabs slot geometry (system CJK font)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: node scripts/gates/browser/header-tabs-slot-invariants.mjs
+
+  # Safari 引擎(BL-1076):表格墊底的骨架在 iPhone 的 Safari 透出來,Chromium 上看不到。同一支在桌面 Safari 與 iPhone 模擬器各跑一次。
+  safari:
+    name: Safari row skeleton check (desktop and iPhone simulator)
+    needs: [request-gate]
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version-file: .node-version, cache: 'npm' }
+      - run: npm run --silent setup:dependencies
+      - id: build
+        run: |
+          npm run build:lib
+          npm run build-storybook
+      - name: Desktop Safari (safaridriver)
+        run: |
+          sudo safaridriver --enable
+          node scripts/gates/browser/safari-row-shell-invariant.mjs --target=macos --out="$RUNNER_TEMP/safari/macos"
+      - name: iPhone simulator Safari
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          UDID=$(xcrun simctl list devices available -j | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')).devices;const k=Object.keys(d).filter(x=>x.includes('iOS')).sort().pop();console.log(d[k].find(v=>v.name.includes('iPhone')).udid)")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          UDID="$UDID" node scripts/gates/browser/safari-row-shell-invariant.mjs --target=ios --out="$RUNNER_TEMP/safari/ios"
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: safari-row-shell
+          path: ${{ runner.temp }}/safari
+          if-no-files-found: ignore
+          retention-days: 14
