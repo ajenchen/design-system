@@ -19,7 +19,7 @@
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { bundleDsHarness, compileDsCss } from '../../lib/ds-source-harness.mjs'
-import { MIN_SHOTS, TRIES, blockOnceScrolling, collectFrames, untilSeen } from '../../lib/held-scroll.mjs'
+import { MIN_SHOTS, TRIES, blockOnceScrolling, collectFrames, framesWithin, untilSeen } from '../../lib/held-scroll.mjs'
 import { installPendingTimerLedger, launchBrowserOrSkip, untilSettled } from '../../lib/launch-browser.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -82,7 +82,7 @@ const measure = async (cell, broken, { early = false, lateAck = 0 } = {}) => {
     await cdp.send('Page.stopScreencast')
     const [from, to] = await page.evaluate(() => window.__held ?? [0, 0])
     // 卡住前送進去的那一張可能晚一點才送出:開頭讓 40ms
-    const held = frames.filter((f) => f.at > from + 40 && f.at < to).map((f) => f.data)
+    const held = framesWithin(frames, from + 40, to).map((f) => f.data)
     const moves = await page.evaluate(async ([shots, clip]) => {
       let last = null, moved = 0
       for (const data of shots) {

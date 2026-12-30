@@ -64,7 +64,7 @@
  *        S0h:放不下的分頁列(箭頭、⌄ 兩種)橫向滾 2 次,有任何一筆回主執行緒 → 紅;滾了沒動 = 儀器失效(紅);
  *        對照組(捲動區、箭頭各自拿掉那一層)任一個量不到 = 紅,--selftest 車道也紅。
  *        S0i:對話框、側板、選單、導覽卡、檢視器裡的捲動區(1 倍;對話框與檢視器另加 1.25 倍),手勢進行中把主執行緒卡住 1.2 秒,後半段畫面一次都沒動 → 紅(前半會有卡住前交出去、晚到的畫面,不算數);沒得捲、最後沒捲到、沒動而且後半段拍到的畫面不到 MIN_SHOTS 張 = 看不到,重量最多 3 次,還是看不到 = 儀器失效(紅);
- *        對照組(拿掉捲動區那一層與底)還動得了 = 紅、前一次沒捲到之後再量讀成沒動 = 紅、晚到的畫面被算成有動或一直在動被算成沒動 = 紅,--selftest 車道也紅。產品放進檢視器的捲動區被蓋上底色 → 紅;那一塊放不進去 = 儀器失效(紅);對照組(規則寫成檢視器裡全部)抓不到 = 紅,--selftest 車道也紅。
+ *        對照組(拿掉捲動區那一層與底)還動得了 = 紅、前一次沒捲到之後再量讀成沒動 = 紅、晚到的畫面被算成有動、沒照時間排或一直在動被算成沒動 = 紅,--selftest 車道也紅。產品放進檢視器的捲動區被蓋上底色 → 紅;那一塊放不進去 = 儀器失效(紅);對照組(規則寫成檢視器裡全部)抓不到 = 紅,--selftest 車道也紅。
  *        S7:一次捲 4 列、捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        兩個對照組(每一步改骨架底的高度、另鋪一份跟著內容捲的骨架)任一量不到超標 = 紅,--selftest 車道也紅。
  *        一次滾 6,000px,任何一張截圖的表身有一整帶(40px)露出底色 → 紅;沒捲到、沒有截圖 = 儀器失效(紅);
@@ -121,7 +121,7 @@ import { PNG } from 'pngjs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MIN_SHOTS, blockOnceScrolling, collectFrames, lateHalf, untilSeen } from '../../lib/held-scroll.mjs'
+import { MIN_SHOTS, blockOnceScrolling, collectFrames, framesWithin, lateHalf, untilSeen } from '../../lib/held-scroll.mjs'
 import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { INSTRUMENT_FAIL_MARKER } from '../../lib/browser-gate-markers.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
@@ -465,7 +465,7 @@ const overlayHeldScroll = async (page, selector) => {
     await beat(page, false); await untilSettled(page)
     const [from, to] = await page.evaluate(() => window.__held ?? [0, 0]), end = await page.evaluate((sel) => document.querySelector(sel).scrollTop, selector)
     await cdp.send('Page.stopScreencast')
-    const during = frames.filter((f) => f.at > from + 50 && f.at < to).map((f) => beyondBeat(f.data))
+    const during = framesWithin(frames, from + 50, to).map((f) => beyondBeat(f.data))
     // 只數後半段:剛卡住時會有一兩張卡住前就交出去的畫面晚到,對照組會被它算成「動了」
     const { shots, moved } = lateHalf(during, (a, b) => a.equals(b))
     // 動了就是動了;要說「沒動」,得真的拍到夠多張
@@ -1520,7 +1520,9 @@ try {
     const same = (a, b) => a === b, still = (late) => Array.from({ length: MIN_SHOTS }, (_, i) => Math.min(i, late))
     const got = [0, 1, 2, 3].map((late) => lateHalf(still(late), same).moved), going = lateHalf(still(MIN_SHOTS), same).moved, ok = got.every((n) => n === 0) && going > 0
     console.log(`${ok ? '✓' : '✗'} S0i 數法:只在開頭晚到 0–3 張算成動了 ${got.join('、')} 次(都要 0),一直在動的算成 ${going} 次(要 > 0)`)
-    if (!ok) { failed++; controlBad++ }
+    const [a, b, c] = [3, 1, 2].map((at) => ({ at })), order = framesWithin([a, b, c, { at: 9 }], 0, 4).map((f) => f.at).join('')
+    console.log(`${order === '123' ? '✓' : '✗'} S0i 數法:送到的順序是 3、1、2 的三張,比之前先排成 ${order}(要 123)`)
+    if (!ok || order !== '123') { failed++; controlBad++ }
   }
   for (const [label, story, selector, height, press, scales = [1]] of OVERLAY_STORIES) for (const scale of scales) {
     const name = scale === 1 ? label : `${label} ${scale} 倍`

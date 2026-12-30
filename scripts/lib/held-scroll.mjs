@@ -23,6 +23,9 @@ export const untilSeen = async (name, run, seen, log = console.log) => {
   }
 }
 
+/** 卡住期間的畫面,照畫面自己的時間排:瀏覽器不保證照順序送到(機器忙時約一到兩成的相鄰兩張是反的),照送到的順序比會把一次變化數成好幾次 */
+export const framesWithin = (frames, after, before) => frames.filter((f) => f.at > after && f.at < before).sort((a, b) => a.at - b.at)
+
 /**
  * 後半段拍到幾張、畫面變了幾次。卡住之前已經交出去的畫面會晚一點才送到,那不是自己在動;它只會在最前面,但晚多久跟機器快慢有關
  *(閒的時候 7ms,機器忙時量到 51ms,雲端超過 50ms),所以不訂毫秒,只看後一半的張數。自己在動的話整段都在變,後一半照樣數得到。
