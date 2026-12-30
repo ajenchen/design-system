@@ -610,7 +610,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.deepEqual(Array.isArray(actualNeeds) ? [...actualNeeds].sort() : actualNeeds, expectedNeeds, `${upstream} 的 needs`)
   }
   // ── BL-499(0.1.0-beta.164):build:lib + Storybook 建一次、瀏覽器 job 共用 artifact ──
-  // 建置 job:沒有 needs / if(每一輪都跑、與 ci-scope 平行;fan-in 與全套都等它,它紅 = 等它的瀏覽器 job 被 skipped = 兩個必過都紅),
+  // 建置 job:沒有 needs / if(每一輪都跑、與 ci-scope 平行;fan-in 與全套都等它,它紅 = 等它的瀏覽器 job 被 skipped = fan-in 與全套兩格都紅),
   // 不是瀏覽器 lane(不裝 Chromium);步驟 = 簽出 / Node / 安裝 / build:lib / build-storybook / 打包 / 上傳,上傳寫法照 pack-release-candidate。
   {
     const build = rawCi.jobs[BROWSER_BUILD_JOB]
@@ -624,7 +624,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const upload = build.steps.at(-1).with
     const releaseUpload = rawCi.jobs['pack-release-candidate'].steps.find((step) => String(step.uses).startsWith('actions/upload-artifact@')).with
     assert.deepEqual(upload, { name: 'browser-build', path: '${{ runner.temp }}/browser-build', 'if-no-files-found': 'error', 'include-hidden-files': true, 'retention-days': releaseUpload['retention-days'] })
-    assert.ok(workflow.jobs.verify.needs.includes(BROWSER_BUILD_JOB) && rawCi.jobs[FULL_SUITE_JOB].needs.includes(BROWSER_BUILD_JOB), '兩個必過(fan-in / 全套)都要等建置 job')
+    assert.ok(workflow.jobs.verify.needs.includes(BROWSER_BUILD_JOB) && rawCi.jobs[FULL_SUITE_JOB].needs.includes(BROWSER_BUILD_JOB), 'fan-in 與全套兩格都要等建置 job')
     // 每個等它的 job:下載同一個名字到同一個位置、緊接著還原,而且都在安裝依賴之後、任何閘步驟之前;不再自己建置
     const consumers = Object.keys(rawCi.jobs).filter((key) => key !== 'verify' && key !== FULL_SUITE_JOB && [rawCi.jobs[key].needs ?? []].flat().includes(BROWSER_BUILD_JOB))
     assert.equal(consumers.length, 29, `等建置 job 的有 ${consumers.length} 個(BL-499 改了 30 個;2026-12-23 收掉 verify-browser-overlay-rows-control)`)
@@ -667,7 +667,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       assert.deepEqual([steps[at].if ?? null, steps[at + 1].if ?? null], [null, null], id)
       assert.ok(!steps.some((step) => String(step.run ?? '').includes('tmp/ref-src')), `${id} 不再自己建參考`)
     }
-    assert.ok(workflow.jobs.verify.needs.includes(REFERENCE_BUILD_JOB) && rawCi.jobs[FULL_SUITE_JOB].needs.includes(REFERENCE_BUILD_JOB), '兩個必過都等它')
+    assert.ok(workflow.jobs.verify.needs.includes(REFERENCE_BUILD_JOB) && rawCi.jobs[FULL_SUITE_JOB].needs.includes(REFERENCE_BUILD_JOB), 'fan-in 與全套兩格都等它')
   }
   // 2026-09-20:原本只斷言一段寫死的前綴,而且**只驗 env 變數存在** —— 一個 job 可以同時出現在 needs 與 env,卻沒有被判斷式檢查,
   // 於是它紅了 verify 照樣綠(M37 代理錯誤)。2026-12-09(BL-340)改成 toJSON(needs) 整包交給 --fan-in 逐個判(fanInVerdict;
@@ -3291,9 +3291,9 @@ test('BL-1506 沿用更早一輪的接線:run-name 逐字、正式 PR 每輪自�
 })
 
 // ── BL-340:「Full suite(合併前 exact head 全套)」那一格(使用者 2026-12-30 定:GitHub 上不設成必過檢查,release:auto 照它判)──────────────────────
-// 只有全套那一輪才會出現必過名字而且綠:名字依 ci-scope 的 mode 分流(草稿依改動那一輪叫別的名字 → 必過 context 缺席 = Expected,不是綠)。
+// 只有全套那一輪才會出現全套那個名字而且綠:名字依 ci-scope 的 mode 分流(草稿依改動那一輪叫別的名字 → 全套那個名字缺席 = Expected,不是綠)。
 // 這裡用一個照 GitHub 運算式語意寫的小求值器(== 字串不分大小寫、&& / || 回傳運算元本身、空字串是 falsy)代 mode = full / selective / '' 三格,
-// 斷言只有 selective 得到非必過名字;弄壞運算式(兩個名字對調、改成 != 'full')或拿掉 always(),判定要指名紅。
+// 斷言只有 selective 得到依改動那個名字;弄壞運算式(兩個名字對調、改成 != 'full')或拿掉 always(),判定要指名紅。
 function evalWorkflowExpression(template, context) {
   const whole = /^\$\{\{\s*([\s\S]*?)\s*\}\}$/.exec(template)
   if (!whole) return template
@@ -3348,7 +3348,7 @@ test('BL-340:Full suite 那一格 —— 名字依 mode 分流、always()、need
   const job = raw.jobs[FULL_SUITE_JOB]
   assert.ok(job, 'ci.yml 要有 full-suite job')
   assert.equal(job.name, fullSuiteNameExpression(), 'name 運算式逐字等於 scripts/lib/ci-full-suite.mjs 的 fullSuiteNameExpression()')
-  assert.deepEqual(fullSuiteNameSplitProblems(job.name), [], '名字分流:只有 selective 得到非必過名字(full 與 ci-scope 紅的空字串都得到必過名字)')
+  assert.deepEqual(fullSuiteNameSplitProblems(job.name), [], '名字分流:只有 selective 得到依改動那個名字(full 與 ci-scope 紅的空字串都得到全套那個名字)')
   assert.equal(job.if, 'always()', '不能讓它 skipped:GitHub 把 skipped 的必過檢查當通過')
   assert.deepEqual(new Set(job.needs), new Set([FAN_IN_JOB, ...raw.jobs[FAN_IN_JOB].needs]), 'needs = verify + verify 的全部上游(直接量每一個上游真的 success)')
   assert.ok(job.needs.includes(SCOPE_JOB), '名字分流讀 needs.ci-scope,要等它')

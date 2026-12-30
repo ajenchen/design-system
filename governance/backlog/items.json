@@ -50694,7 +50694,7 @@
         "component": "quality-nightly"
       },
       "orderReason": "排 0.1.0-beta.169。延後理由(外部依賴):GitHub 的定期檢查;讀回:主線 e4d7266bb 的夜間整套、焦點深掃、套件大小、視覺回歸各一輪的結果\n先前(下文的「這一版」指 0.1.0-beta.168):排 0.1.0-beta.168(②:CI 紅 —— 主線的定期檢查現在是紅的:夜間整套 run 51300012608、視覺回歸 run 51308441420)。做的時機 = 發版第 4 步讀回(跟 BL-220 同一步)。合併前做不到:定期檢查讀的是主線自己的檔與主線的執行紀錄,這一版的修正合併之後才在主線上。合併前那一半(最後候選用請求檔跑同一套、讀到綠)留在 BL-055、BL-212,沒跑綠不得結",
-      "suggestion": "合併後對主線各送一次(只要 contents 寫入權):gh api repos/ajenchen/design-system/dispatches -f event_type=governance-harnesses-run;gh api repos/ajenchen/design-system/dispatches -f event_type=focus-deep-gates-run;gh api repos/ajenchen/design-system/dispatches -f event_type=a11y-and-size-run;gh api repos/ajenchen/design-system/dispatches -f event_type=visual-regression-run。讀回:gh api 'repos/ajenchen/design-system/actions/runs?branch=main&event=repository_dispatch&per_page=20',逐支看 conclusion = success、head_sha = 合併後的 commit。失敗時:紅在裝套件或逾時 → 先查是不是公告又變動,修好再送一次;紅在檢查本身 → 當成新的問題開一項,修正進下一個修補版;已經發布的版號不能改。不放寬檢查、不改寫紀錄。a11y-and-size.yml 若已先刪掉,那一支不用讀(套件大小在 PR 就會跑)。專用憑證(BL-121):在放憑證檔的那台電腦上(BL-573 (6);雲端工作階段沒有這個檔),照 release:auto 讀憑證的同一支程式,對 main 上一輪已跑完的短工作流程送一次 POST /actions/runs/<編號>/rerun,回 201、run_attempt 變 2、第 2 次跑完,三樣都讀到才結;不為了測它把 CI 弄紅",
+      "suggestion": "合併後對主線各送一次(只要 contents 寫入權):gh api repos/ajenchen/design-system/dispatches -f event_type=governance-harnesses-run;gh api repos/ajenchen/design-system/dispatches -f event_type=focus-deep-gates-run;gh api repos/ajenchen/design-system/dispatches -f event_type=a11y-and-size-run;gh api repos/ajenchen/design-system/dispatches -f event_type=visual-regression-run。讀回:gh api 'repos/ajenchen/design-system/actions/runs?branch=main&event=repository_dispatch&per_page=20',逐支看 conclusion = success、head_sha = 合併後的 commit。失敗時:紅在裝套件或逾時 → 先查是不是公告又變動,修好再送一次;紅在檢查本身 → 當成新的問題開一項,修正進下一個修補版;已經發布的版號不能改。不放寬檢查、不改寫紀錄。a11y-and-size.yml 要讀 platform-chrome(macOS 與 Safari)那幾格;量套件大小那個 job 若已先刪掉(BL-910)就不用讀。專用憑證(BL-121):在放憑證檔的那台電腦上(BL-573 (6);雲端工作階段沒有這個檔),照 release:auto 讀憑證的同一支程式,對 main 上一輪已跑完的短工作流程送一次 POST /actions/runs/<編號>/rerun,回 201、run_attempt 變 2、第 2 次跑完,三樣都讀到才結;不為了測它把 CI 弄紅",
       "evidence": [
         "從 BL-055 (2)、BL-212 (2)、BL-035 T7 (c) 拆出合併後才讀得到的那一半(協調者 2026-12-23 同意這樣拆)。verify-published-consumer 的主線讀回由 BL-220 讀,不在本項的四個指令裡。BL-220、BL-130、BL-216、BL-442 本來就各自寫明要等發布後,留在原項",
         "BL-121 併進來:main CI 沒有裁決時用專用憑證重跑一次。判定已用真實紀錄重播過;這把憑證還沒真的送出過一次重跑",
@@ -50751,7 +50751,7 @@
       "goalLink": {
         "none": "收掉一支重複的排程;套件大小照樣在 PR 擋"
       },
-      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 不符:使用者與產品都看不到;② 不符:這支不紅,沒弄壞任何東西;③ 不符:沒有使用者針對這一支的要求。這一版不刪是協調者 2026-12-23 決定的:刪檔指令在這裡被權限規則擋,不換方法做",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 不符:使用者與產品都看不到;② 不符:這支不紅,沒弄壞任何東西;③ 不符:沒有使用者針對這一支的要求。0.1.0-beta.168 沒做是因為當時要刪整個檔、沒有刪檔權限;現在只刪檔裡的一個 job,沒有這個限制",
       "suggestion": "只刪 size-limit 那個 job,留 platform-chrome。改的時候一起看 ci-workflow-scope.test.mjs、failure-class-registry.json 與 gate-reachability-baseline.json 的列,再跑 governance:generate 與這幾支檢查;workflow 的名字「Bundle Size」也要換",
       "evidence": [
         "2026-12-08(BL-290)起套件大小在 PR 的 verify-static 就會跑,排程那一支量的是同一件事",
@@ -77132,6 +77132,25 @@
       "suggestion": "手動記同意那條路也印同一句提示:請他單獨再說一次「發版」",
       "evidence": [
         "found-by/not-user-followup:核對 BL-1042 時看到,自動那條路有提示、手動那條沒有"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1563",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "none": "說明文件跟實際做法對齊;比對本身照跑"
+      },
+      "title": "樣板比對的說明有兩處跟實際不合:本機那條指令沒帶「一組對照都沒有就紅」的參數;「兩條都會紅」跟「只有一個地方跑」打架",
+      "rootCause": "composition-fidelity-doc-vs-command",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到;② PR 那一步帶了參數,擋得住;③ 他沒有單獨說過這一件",
+      "suggestion": "package.json 的 composition-fidelity 補上 --require-mappings;packages/design-system/ds-canonical/references/composition-fidelity.md 那一句改成會紅的是哪一條",
+      "evidence": [
+        "found-by/not-user-followup:治理改動複查時看到,舊有的",
+        "packages/design-system/ds-canonical/references/composition-fidelity.md 寫「都帶 --require-mappings」;package.json 的 npm 指令沒帶"
       ],
       "verifiedAt": "e4d7266bb"
     }

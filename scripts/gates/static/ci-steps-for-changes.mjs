@@ -1124,7 +1124,7 @@ export function plan(files, steps, self = { changedLines: new Set(), changedJobs
 // 做法:ci.yml 的 ci-scope job 先跑 `--scope`,瀏覽器 job 各自 `needs: ci-scope` + `if: <scopeCondition(自己)>`;治理類 job(非瀏覽器)照舊每次都跑。
 // 必過的 Verify(fan-in)跑 `--fan-in`:略過的 job 要嘛在 ci-scope 的略過清單而且真的是 skipped(印「依改動略過:理由」),要嘛就得 success。
 // 全套的保證不靠約定:push / 手動 一律全套;非草稿 PR 相對 main 依改動(CI 設定改了 / 分類不到 → 全套;ciScopeInputs),略過的 job 要在
-// 比較基準 main 那一輪 success —— 必過的 full-suite job 自己讀一次(fullSuiteVerdict),release:auto 合併前自己重算選法再讀一次
+// 比較基準 main 那一輪 success —— Full suite 那一格自己讀一次(fullSuiteVerdict),release:auto 合併前自己重算選法再讀一次
 //(scripts/lib/ci-full-suite.mjs classifyFullSuite),沒有就把 PR 轉正式觸發合併前那一輪並等。
 // job 名字常數與 scopeCondition 住 scripts/lib/ci-job-names.mjs(葉節點、載入不讀檔:發版腳本經 ci-full-suite 用到),這裡 re-export
 export { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib/ci-job-names.mjs'
@@ -1475,9 +1475,9 @@ export function fanInVerdict(needs) {
 }
 
 /**
- * 必過「全套」check 的判定(ci.yml full-suite job 跑 `--full-suite`,needs = verify 的全部上游 + verify,`${{ toJSON(needs) }}`)。
+ * Full suite 那一格的判定(ci.yml full-suite job 跑 `--full-suite`,needs = verify 的全部上游 + verify,`${{ toJSON(needs) }}`)。
  * 回 { mode, ok, problems, lines }。這個 job 的名字由 ci-scope 的 mode 決定(scripts/lib/ci-full-suite.mjs fullSuiteNameExpression):
- *   mode = selective(草稿 PR 依改動那一輪)→ 名字是「依改動那一輪,不是全套」,不是必過的 context;這裡 ok = true(exit 0)只印說明 ——
+ *   mode = selective(草稿 PR 依改動那一輪)→ 名字是「依改動那一輪,不是全套」,release:auto 不拿它當全套;這裡 ok = true(exit 0)只印說明 ——
  *     不能紅:紅了 run 結論變 failure、每個草稿都留紅 X,release:auto 的 rollup 也會看到紅而停。
  *   mode = pre-merge(正式 PR 相對 main 依改動那一輪,BL-578 附加;規格核對必修 1)→ 綠 ⇔ 點名略過的正好 skipped、其餘(含 verify)success,
  *     **而且**略過的每個 job 在比較基準那個 main commit(ci-scope 輸出的 verified-base = 合併 commit 的 HEAD^1,選法真的拿來比的那一個)上
@@ -2741,7 +2741,7 @@ cli: if (isDirectRun(import.meta.url)) {
     process.exit(v.ok ? 0 : 1)
   }
   if (FULL_SUITE) {
-    // 必過的「全套」check(ci.yml full-suite job):不讀 yaml、不裝依賴。名字由 ci-scope 的 mode 決定,這裡只判結果
+    // Full suite 那一格(ci.yml full-suite job):不讀 yaml、不裝依賴。名字由 ci-scope 的 mode 決定,這裡只判結果
     let needs = null
     try { needs = JSON.parse(process.env.CI_NEEDS ?? '') } catch { needs = null }
     // 兩邊共用同一個等待上限:先等 main,剩下的時間才等沿用的那一輪,加起來不超過這個 job 的時限

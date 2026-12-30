@@ -2531,7 +2531,7 @@ test('required context producer: unique, never skippable, closed selective/full 
   fail({ ...good, 'full-suite': { ...good['full-suite'], if: null } }, C, /job full-suite can be skipped/)
   fail({ ...good, verify: { ...good.verify, if: 'success()' } }, 'V', /job verify can be skipped/)
   fail({ ...good, 'ci-scope': { name: 'S', if: 'github.event.pull_request.draft == false', needs: [] } }, 'S', /job ci-scope can be skipped/, '草稿狀態這類候選可控條件(舊正則認不得)')
-  fail({ ...good, 'full-suite': { ...good['full-suite'], name: split('ci-scope', C, 'Other') } }, C, /not the closed selective\/full split/, 'selective 那一輪拿到必過名字 = 分流反了')
+  fail({ ...good, 'full-suite': { ...good['full-suite'], name: split('ci-scope', C, 'Other') } }, C, /not the closed selective\/full split/, 'selective 那一輪拿到全套那個名字 = 分流反了')
   fail({ ...good, 'full-suite': { ...good['full-suite'], name: `\${{ needs.ci-scope.outputs.mode != 'full' && 'Other' || '${C}' }}` } }, C, /not the closed selective\/full split/)
   fail({ ...good, 'full-suite': { ...good['full-suite'], needs: ['verify'] } }, C, /splits its name on ci-scope without needing it/)
   fail({ ...good, dup: { name: C, if: 'always()', needs: ['verify'] } }, C, /produced by 2 jobs/)

@@ -3932,7 +3932,7 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.equal(judge([ciRun(1), ciRun(2, { status: 'in_progress', conclusion: null })], { 1: selective }).status, 'running')
   assert.equal(judge([ciRun(1), ciRun(2, { status: 'in_progress', conclusion: null })], { 1: full }).status, 'green', '已有全套綠就不等新的')
   const gatingRed = [job('S', { conclusion: 'failure' }), job('B (a)'), job('V', { conclusion: 'failure' })]
-  assert.equal(judge([ciRun(1), ciRun(2, { conclusion: 'failure' })], { 1: selective, 2: gatingRed }).status, 'red', '最新完成的 run 裡必過那一組有紅 = 紅')
+  assert.equal(judge([ciRun(1), ciRun(2, { conclusion: 'failure' })], { 1: selective, 2: gatingRed }).status, 'red', '最新完成的 run 裡放行要看的那一組有紅 = 紅')
   assert.equal(judge([ciRun(1), ciRun(2, { conclusion: 'failure' })], { 1: selective }).status, 'unreadable', '最新完成的 run 沒讀 jobs = 判不了(不猜紅、也不猜綠)')
   // B6 第 3 點:「依改動 run 較新、全套 run 較舊而且紅」→ 不得綠
   assert.equal(judge([ciRun(1, { conclusion: 'failure' }), ciRun(2)], { 1: gatingRed, 2: selective }).status, 'missing', '較舊的全套紅、較新的依改動綠 → 不是綠(要再觸發全套)')
@@ -3944,7 +3944,7 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.equal(classifyFullSuite({ headSha: head, runs: [], expectedNames: null, ciWorkflowFile: 'ci.yml' }).status, 'unreadable')
   assert.equal(runIsFullSuiteGreen({ run: ciRun(1), jobs: full, headSha: head, expectedNames: names }).full, true)
 
-  // (2之二) R1(規格核對 2026-12-09):「全套」= 每個 job 都在、都跑了;「綠」= 必過那一組(verify、full-suite 與它們 needs 的閉包)全 success。
+  // (2之二) R1(規格核對 2026-12-09):「全套」= 每個 job 都在、都跑了;「綠」= 放行要看的那一組(verify、full-suite 與它們 needs 的閉包)全 success。
   // 提示性的 verify-authority-candidate 刻意不進 fan-in(ci.yml 該 job 檔頭),它紅不擋。真實形狀 = 0.1.0-beta.161 實際合併的 head c7c5bf05
   //(run 47834495417:Verify 與上游全 success、只有 authority candidate failure、run 結論 failure)。
   const r1Doc = { jobs: {
@@ -3955,27 +3955,27 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
     'verify-authority-candidate': { name: 'A' },
   } }
   const r1 = expectedCiJobNames(r1Doc)
-  assert.deepEqual(r1.names, ['S', 'B (a)', 'V', FULL_SUITE_CHECK_NAME, 'A'], '名字運算式逐字等於 fullSuiteNameExpression() → 展開成必過名字')
-  assert.deepEqual([...r1.gating].sort(), ['B (a)', FULL_SUITE_CHECK_NAME, 'S', 'V'].sort(), '必過那一組 = verify / full-suite 與 needs 的閉包;A 不在裡面')
+  assert.deepEqual(r1.names, ['S', 'B (a)', 'V', FULL_SUITE_CHECK_NAME, 'A'], '名字運算式逐字等於 fullSuiteNameExpression() → 展開成全套那個名字')
+  assert.deepEqual([...r1.gating].sort(), ['B (a)', FULL_SUITE_CHECK_NAME, 'S', 'V'].sort(), '放行要看的那一組 = verify / full-suite 與 needs 的閉包;A 不在裡面')
   const r1Judge = (runs, jobsByRun, gatingNames = r1.gating) => classifyFullSuite({ headSha: head, runs, jobsByRun, expectedNames: r1.names, gatingNames, ciWorkflowFile: 'ci.yml' })
   const r1Real = [job('S'), job('B (a)'), job('V'), job(FULL_SUITE_CHECK_NAME), job('A', { conclusion: 'failure' })]
   const r1Green = r1Judge([ciRun(1, { conclusion: 'failure' })], { 1: r1Real })
   assert.equal(r1Green.status, 'green', `R1 真實形狀(只有提示性 job 紅、run 結論 failure)→ 綠:${r1Green.detail}`)
-  assert.match(r1Green.detail, /必過那一組以外的 1 個 job 跑了沒綠\(A=failure\),不擋/)
+  assert.match(r1Green.detail, /放行要看的那一組以外的 1 個 job 跑了沒綠\(A=failure\),不擋/)
   assert.equal(r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)'), job('V'), job(FULL_SUITE_CHECK_NAME), job('A', { conclusion: 'skipped' })] }).status, 'missing', 'R1:authority candidate skipped = 沒跑 = 不是全套')
   assert.equal(r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)'), job('V'), job(FULL_SUITE_CHECK_NAME), job('A', { conclusion: 'cancelled' })] }).status, 'missing', '提示性 job 被取消 = 沒跑完 = 不是全套')
   assert.equal(r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)'), job('V'), job(FULL_SUITE_CHECK_NAME)] }).status, 'missing', '提示性 job 缺席 = 少了 = 不是全套')
-  assert.equal(r1Judge([ciRun(1, { conclusion: 'failure' })], { 1: [job('S'), job('B (a)', { conclusion: 'failure' }), job('V', { conclusion: 'failure' }), job(FULL_SUITE_CHECK_NAME, { conclusion: 'failure' }), job('A')] }).status, 'red', '必過那一組紅 = 紅')
+  assert.equal(r1Judge([ciRun(1, { conclusion: 'failure' })], { 1: [job('S'), job('B (a)', { conclusion: 'failure' }), job('V', { conclusion: 'failure' }), job(FULL_SUITE_CHECK_NAME, { conclusion: 'failure' }), job('A')] }).status, 'red', '放行要看的那一組紅 = 紅')
   // 對照組(弄壞一次):把 authority candidate 放回必綠那一組 → 同一份真實形狀判不綠,而且指名它
   const r1Broken = r1Judge([ciRun(1, { conclusion: 'failure' })], { 1: r1Real }, [...r1.gating, 'A'])
   assert.equal(r1Broken.status, 'red', '對照組:A 進必綠那一組 → 判紅(= 規格核對 R1 指的 c7c5bf05 自鎖)')
   assert.match(r1Broken.detail, /例「A」=failure/, '對照組:判定指名紅的是 A')
 
-  // (2之三) 選項 B 的讀回核對:全套那個名字的 Full suite 綠了,那一輪就必須是全套 —— 依改動那一輪(有 skipped)出現必過名字的綠 = 名字分流壞了 → red
+  // (2之三) 選項 B 的讀回核對:全套那個名字的 Full suite 綠了,那一輪就必須是全套 —— 依改動那一輪(有 skipped)出現全套那個名字的綠 = 名字分流壞了 → red
   const splitBroken = r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_CHECK_NAME), job('A')] })
   assert.equal(splitBroken.status, 'red')
   assert.match(splitBroken.detail, /名字分流壞了/)
-  assert.equal(r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_SELECTIVE_NAME), job('A')] }).status, 'missing', '依改動那一輪叫非必過名字 → 照常 missing(觸發全套)')
+  assert.equal(r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_SELECTIVE_NAME), job('A')] }).status, 'missing', '依改動那一輪叫依改動那個名字 → 照常 missing(觸發全套)')
 
   // (3) 讀回(注入假 GitHub):翻頁讀 jobs;run 清單讀不到 = unreadable
   const pages = { 1: { total_count: 3, jobs: full.slice(0, 2) }, 2: { total_count: 3, jobs: full.slice(2) } }
@@ -4481,9 +4481,9 @@ test('BL-578 合併前那一輪:略過的只准是選法點名的、而且在 ma
   assert.deepEqual(green.skippedKeys, ['p'])
   assert.match(green.detail, /依改動略過 1 個 job\(例 p\),它們在比較基準 main bbbbbbbbbbbb 那一輪\(run 99\)都 success/)
   // 兩面:該跑的照跑、該紅的照紅
-  assert.equal(judge(preRun, { sk: null }).status, 'red', '選法說要全套(skippable = null),那一輪卻略過、還出現必過名字的綠 → 紅(名字分流或選法壞了)')
-  assert.equal(judge([job('S'), job('P (a)'), job('P (b)'), job('Q', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_SELECTIVE_NAME)]).status, 'missing', '略過了選法要跑的 q(非必過名字那一輪)→ 不是合併前那一輪要的')
-  assert.match(judge([job('S'), job('P (a)'), job('P (b)'), job('Q', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_CHECK_NAME)]).detail, /相對 main 的改動要它跑/, '略過了選法要跑的 job 卻出現必過名字 → 紅並指名')
+  assert.equal(judge(preRun, { sk: null }).status, 'red', '選法說要全套(skippable = null),那一輪卻略過、還出現全套那個名字的綠 → 紅(名字分流或選法壞了)')
+  assert.equal(judge([job('S'), job('P (a)'), job('P (b)'), job('Q', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_SELECTIVE_NAME)]).status, 'missing', '略過了選法要跑的 q(依改動那個名字那一輪)→ 不是合併前那一輪要的')
+  assert.match(judge([job('S'), job('P (a)'), job('P (b)'), job('Q', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_CHECK_NAME)]).detail, /相對 main 的改動要它跑/, '略過了選法要跑的 job 卻出現全套那個名字 → 紅並指名')
   assert.equal(judge([job('S'), job('P', { conclusion: 'skipped' }), job('Q', { conclusion: 'failure' }), job('V', { conclusion: 'failure' }), job(FULL_SUITE_CHECK_NAME, { conclusion: 'failure' })], { runs: [ciRun(1, { conclusion: 'failure' })] }).status, 'red', '要跑的紅 = 紅')
   const baseRed = judge(preRun, { base: { ...baseGreen, jobs: [{ name: 'P (a)', status: 'completed', conclusion: 'success' }, { name: 'P (b)', status: 'completed', conclusion: 'failure' }] } })
   assert.equal(baseRed.status, 'red', '略過的 job 在 main 上那一輪紅 → 沒有等價證據,紅')
@@ -4505,11 +4505,11 @@ test('BL-578 合併前那一輪:略過的只准是選法點名的、而且在 ma
   }
   const read = (over = {}) => readFullSuiteState('o/r', head, 'ci.yml', { transport, readCiWorkflow: () => ({ ok: true, stdout: smallCi }), parseYaml: (t) => yaml.parse(t), mainSha: baseSha, selectPreMerge: () => ({ ok: true, mode: 'pre-merge', skip: { p: '改到的檔都不在它讀的範圍' }, baseSha }), readBase: () => baseGreen, ...over })
   assert.equal(read().status, 'green', read().detail)
-  assert.equal(read({ selectPreMerge: () => ({ ok: true, mode: 'full', skip: {}, baseSha }) }).status, 'red', '選法說全套,那一輪卻略過還出現必過名字的綠 → 紅(兩邊的選法對不上)')
+  assert.equal(read({ selectPreMerge: () => ({ ok: true, mode: 'full', skip: {}, baseSha }) }).status, 'red', '選法說全套,那一輪卻略過還出現全套那個名字的綠 → 紅(兩邊的選法對不上)')
   assert.equal(read({ selectPreMerge: () => ({ ok: false, detail: '本機 HEAD 不是這個 head' }) }).status, 'unreadable', '選法讀不出 → 讀不到(不放行)')
   assert.equal(read({ selectPreMerge: () => ({ ok: true, mode: 'selective', skip: {}, baseSha }) }).status, 'unreadable', 'mode 不是 full / pre-merge → 讀不到')
   assert.equal(read({ selectPreMerge: () => ({ ok: true, mode: 'pre-merge', skip: { zzz: 'x' }, baseSha }) }).status, 'unreadable', '點名的 job 對不上名字 → 讀不到')
-  assert.equal(read({ mainSha: null }).status, 'red', '沒給 mainSha = 照舊要全套(略過 + 必過名字 = 紅)')
+  assert.equal(read({ mainSha: null }).status, 'red', '沒給 mainSha = 照舊要全套(略過 + 全套那個名字 = 紅)')
 
   // readPreMergeSelection:本機 HEAD / 未提交 / 共同祖先 / 輸出讀不懂 → 讀不出;正常 → 照選法的 mode 與 skip
   const gitOk = (args) => ({ ok: true, stdout: args[0] === 'rev-parse' ? head : args[0] === 'merge-base' ? baseSha : '', stderr: '' })

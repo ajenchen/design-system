@@ -2660,9 +2660,9 @@ export function guardingCiRuns(runs, ciWorkflowFile) {
 
 /**
  * BL-340:這個 PR head 有沒有一次「全套」CI 綠(判法只有一份:scripts/lib/ci-full-suite.mjs classifyFullSuite)。
- * 讀:這個 head 的 ci.yml(展開應有的 job 名與必過那一組)、GET actions/runs?head_sha=…&event=pull_request、
+ * 讀:這個 head 的 ci.yml(展開應有的 job 名與放行要看的那一組)、GET actions/runs?head_sha=…&event=pull_request、
  * 完成而且沒被取消的 run 由新到舊逐一讀 jobs(filter=latest,翻完頁;最多 5 輪,讀到全套綠就停)——
- * 不再只讀「run 結論 success」的(R1:提示性的 verify-authority-candidate 紅會讓 run 結論 failure,但它不在必過那一組)。
+ * 不再只讀「run 結論 success」的(R1:提示性的 verify-authority-candidate 紅會讓 run 結論 failure,但它不在放行要看的那一組)。
  * 讀不到任何一樣 = unreadable(不當成綠、也不當成沒有)。transport / readCiWorkflow 只給測試注入。
  */
 export function readFullSuiteState(repository, headSha, ciWorkflowFile, {

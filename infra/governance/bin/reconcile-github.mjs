@@ -775,7 +775,7 @@ export function fetchRepositoryState(client, repo, materialized, desired) {
 // BL-340 選項 B(2026-12-09;規格核對 S3):skip 正則只認得 `[skip-` / title / commit message 這幾種字面,認不得「草稿狀態」這類
 // 候選可控的條件(meta-patterns M7 / M34:規格寬、正則窄)。改成結構檢查必過 context 的產生者:GitHub 把 skipped 的必過檢查當通過,
 // 所以產生它的 job 必須唯一,有 needs 就要 `if: always()`、沒有 needs 只准不寫 if 或 always();名字是運算式的,只准
-// 「needs.<scope>.outputs.mode == 'selective' 時給別的名字、其餘(含 scope 紅的空字串)給必過名字」這一種形狀,而且 needs 含那個 scope job
+// 「needs.<scope>.outputs.mode == 'selective' 時給別的名字、其餘(含 scope 紅的空字串)給全套那個名字」這一種形狀,而且 needs 含那個 scope job
 //(依改動那一輪必過 context 缺席 = Expected,不是綠)。
 const SPLIT_NAME = /^\$\{\{ needs\.([A-Za-z0-9_-]+)\.outputs\.mode == 'selective' && '([^']+)' \|\| '([^']+)' \}\}$/
 export function requiredContextProducerFailures(context, jobs) {

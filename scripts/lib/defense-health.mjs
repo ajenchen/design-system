@@ -3926,8 +3926,8 @@ export function formatHandinLines(handins) {
 }
 
 /**
- * 紅的 job 是不是全在必過那一組以外(純函式;0.1.0-beta.167 合回點)。必過那一組 = expectedCiJobNames 的 gating,與合併前全套判定
- * (ci-full-suite.mjs runIsFullSuiteGreen:必過那一組以外的 job「要跑過,結論不擋」)同一份名單。只有提示性 job 紅時,
+ * 紅的 job 是不是全在放行要看的那一組以外(純函式;0.1.0-beta.167 合回點)。放行要看的那一組 = expectedCiJobNames 的 gating,與合併前全套判定
+ * (ci-full-suite.mjs runIsFullSuiteGreen:放行要看的那一組以外的 job「要跑過,結論不擋」)同一份名單。只有提示性 job 紅時,
  * 讀回它不改變能不能合併;照 red-unread 點名卻會自鎖:要記讀回就得推新 commit,新的一輪同一支提示性 job 又紅、換一個 run id。
  * 名單讀不到(null)、紅的清單讀不到或空的 → false(照舊從嚴點名)。
  */
@@ -3965,7 +3965,7 @@ export function readCiRedUnread({ repository, ciWorkflowFile = 'ci.yml', githubB
   const jobs = readJobPages([`repos/${repository}/actions/runs/${verdict.run.id}/jobs?filter=latest&per_page=100`], githubBatch)[0]
   const problem = jobListProblem(jobs, verdict.run.id)
   const failedJobs = problem ? null : parseJson(jobs).jobs.filter((job) => ['failure', 'timed_out'].includes(lower(job.conclusion))).map((job) => job.name)
-  // 必過那一組是本機 HEAD 的 ci.yml 展開的;那一輪不是本機 HEAD 的 commit 時名單可能不同 → 照舊點名
+  // 放行要看的那一組是本機 HEAD 的 ci.yml 展開的;那一輪不是本機 HEAD 的 commit 時名單可能不同 → 照舊點名
   if (!problem && !verdict.localAhead && onlyAdvisoryRed(failedJobs, gatingNames)) return { ...verdict, state: 'advisory-red', branch, failedJobs, jobsProblem: null }
   return { ...verdict, branch, failedJobs, jobsProblem: problem }
 }
@@ -3980,7 +3980,7 @@ export function formatCiRedUnreadLines(readout) {
     return [`   🔴 推送後的 CI 讀到終局(BL-538):${readout.branch ?? '這條分支'} 最新一次推送的 ${where} 已終局、${run.conclusion},之後沒有再推、合回點紀錄也沒有讀回它${readout.localAhead ? '(本機 HEAD 已往前走,但還沒推)' : ''} —— 紅的 job:${jobs};${run.url ?? ''}`,
       `      處理:修好推新 commit;或讀完記進合回點紀錄(agent-token-readback.mjs --record=<合回點代號> … --ci-run=${run.id} --ci-first=${run.conclusion});或先不修就在處理它的未結待辦 evidence 寫 ${readout.key}。交件只附 run id、不等 CI 的,由收件的協調者讀到終局`]
   }
-  const text = { none: `${readout.branch ?? '這條分支'} 在 GitHub 上沒有 CI 紀錄(沒推過)`, running: `${where} 還沒終局`, green: `${where} ${run?.conclusion}`, cancelled: `${where} 被取消(沒有結論)`, 'advisory-red': `${where} ${run?.conclusion},紅的只有必過那一組以外的提示性 job(${(readout.failedJobs ?? []).join('、')}),結論不擋合併、不點名`, 'read-back': `${where} ${run?.conclusion},合回點紀錄已讀回`, skipped: readout.reason }[readout.state] ?? readout.state
+  const text = { none: `${readout.branch ?? '這條分支'} 在 GitHub 上沒有 CI 紀錄(沒推過)`, running: `${where} 還沒終局`, green: `${where} ${run?.conclusion}`, cancelled: `${where} 被取消(沒有結論)`, 'advisory-red': `${where} ${run?.conclusion},紅的只有放行要看的那一組以外的提示性 job(${(readout.failedJobs ?? []).join('、')}),結論不擋合併、不點名`, 'read-back': `${where} ${run?.conclusion},合回點紀錄已讀回`, skipped: readout.reason }[readout.state] ?? readout.state
   return [`   ⓘ 推送後的 CI 讀到終局(BL-538):${text}`]
 }
 

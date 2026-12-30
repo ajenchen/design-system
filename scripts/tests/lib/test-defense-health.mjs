@@ -2305,12 +2305,12 @@ test('BL-538 readCiRedUnread:不在分支上 → skipped(不出發現);查詢回
 })
 
 // 0.1.0-beta.167 合回點實際事故:pkg/b166 run 49730870440(d2e5f391)97 個 job 只有提示性的 verify-authority-candidate 紅
-// (ci-full-suite.mjs:必過那一組以外,結論不擋)。改前照 red-unread 點名 → 記讀回要推新 commit → 新一輪同一支又紅、換 run id → 自鎖
-test('0.1.0-beta.167 readCiRedUnread:紅的只有必過那一組以外的提示性 job → advisory-red 不點名;名單讀不到 / 必過的紅 / 本機往前走 → 照舊點名', () => {
+// (ci-full-suite.mjs:放行要看的那一組以外,結論不擋)。改前照 red-unread 點名 → 記讀回要推新 commit → 新一輪同一支又紅、換 run id → 自鎖
+test('0.1.0-beta.167 readCiRedUnread:紅的只有放行要看的那一組以外的提示性 job → advisory-red 不點名;名單讀不到 / 必過的紅 / 本機往前走 → 照舊點名', () => {
   const ADVISORY = 'Verify authority candidate without credentials'
   const GATING = ['CI scope', 'Verify static(tsc + tests + build) (b)', 'Verify', 'Full suite(合併前 exact head 全套)']
   assert.equal(onlyAdvisoryRed([ADVISORY], GATING), true)
-  assert.equal(onlyAdvisoryRed([ADVISORY, 'Verify'], GATING), false, '必過那一組有一個紅 → 照舊')
+  assert.equal(onlyAdvisoryRed([ADVISORY, 'Verify'], GATING), false, '放行要看的那一組有一個紅 → 照舊')
   assert.equal(onlyAdvisoryRed([ADVISORY], null), false, '名單讀不到 → 從嚴')
   assert.equal(onlyAdvisoryRed([ADVISORY], []), false, '名單空的 → 從嚴')
   assert.equal(onlyAdvisoryRed([], GATING), false, '紅的清單空的 → 從嚴')
@@ -2331,7 +2331,7 @@ test('0.1.0-beta.167 readCiRedUnread:紅的只有必過那一組以外的提示�
   assert.deepEqual(after.failedJobs, [ADVISORY])
   assert.deepEqual(keyOf(after), [], '提示性 job 紅不點名')
   assert.match(formatCiRedUnreadLines(after).join('\n'), /ⓘ 推送後的 CI 讀到終局.*提示性 job.*Verify authority candidate/)
-  // 對照組:必過那一組也紅 → 照舊點名;本機 HEAD 往前走(名單可能不是那一輪的)→ 照舊點名
+  // 對照組:放行要看的那一組也紅 → 照舊點名;本機 HEAD 往前走(名單可能不是那一輪的)→ 照舊點名
   assert.equal(read([ADVISORY, 'Verify'], GATING).state, 'red-unread')
   assert.deepEqual(keyOf(read([ADVISORY, 'Verify'], GATING)), ['defense-health/ci-red-unread/49730870440'])
   const ahead = read([ADVISORY], GATING, 'f'.repeat(40))

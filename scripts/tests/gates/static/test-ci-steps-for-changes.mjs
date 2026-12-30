@@ -2023,7 +2023,7 @@ for (const [list, bad] of [
     const { [SCOPE_JOB]: _scope, ...withoutScope } = needs()
     red(withoutScope, /needs 裡沒有 ci-scope/)
   })
-  check('全套必過檢查判定(--full-suite,BL-340 選項 B):全套那一輪每個上游都 success、skip 空;selective 不判(exit 0);ci-scope 紅 / mode 空 = 紅', () => {
+  check('Full suite 那一格的判定(--full-suite,BL-340 選項 B):全套那一輪每個上游都 success、skip 空;selective 不判(exit 0);ci-scope 紅 / mode 空 = 紅', () => {
     const needs = (over = {}, scope = {}, result = 'success') => ({
       [SCOPE_JOB]: { result, outputs: { mode: 'full', run: '["b","c"]', skip: '{}', ...scope } },
       a: { result: 'success', outputs: {} }, b: { result: 'success', outputs: {} }, c: { result: 'success', outputs: {} }, [FAN_IN_JOB]: { result: 'success', outputs: {} }, ...over,
@@ -2045,11 +2045,11 @@ for (const [list, bad] of [
     const { [SCOPE_JOB]: _scope, ...withoutScope } = needs()
     red(withoutScope, /needs 裡沒有 ci-scope/)
     red(null, /讀不到 needs/)
-    // selective(草稿依改動那一輪):這一輪這個 job 叫非必過名字,只印說明、exit 0(紅了會在每個草稿留紅 X、release:auto 看到紅會停)
+    // selective(草稿依改動那一輪):這一輪這個 job 叫依改動那個名字,只印說明、exit 0(紅了會在每個草稿留紅 X、release:auto 看到紅會停)
     const selective = fullSuiteVerdict(needs({ c: { result: 'skipped' } }, { mode: 'selective', skip: '{"c":"x"}' }))
     assert.deepEqual([selective.mode, selective.ok, selective.problems], ['selective', true, []])
     assert.match(selective.lines[0], /不是全套/)
-    // 對照組(fail closed):ci-scope 紅了,它的 outputs 寫 selective 也不採信 —— mode 當空字串、判紅(名字那一層同樣落到必過名字)
+    // 對照組(fail closed):ci-scope 紅了,它的 outputs 寫 selective 也不採信 —— mode 當空字串、判紅(名字那一層同樣落到全套那個名字)
     const scopeRed = fullSuiteVerdict(needs({ c: { result: 'skipped' } }, { mode: 'selective', skip: '{"c":"x"}' }, 'failure'))
     assert.deepEqual([scopeRed.mode, scopeRed.ok], ['', false], 'ci-scope 沒成功時不信它的 mode')
     // CLI:讀 CI_NEEDS、印 ::notice / ::error、exit 0 / 1(ci.yml 的 full-suite job 原樣呼叫這一行)
@@ -2249,7 +2249,7 @@ for (const [list, bad] of [
     // 對照組:同一份「只改 CI 設定以外的 workflow」草稿(premerge = false)照舊依改動 —— 全套是合併前那一輪才有的規則
     const draftWf = selectForGroups({ doc: ciDoc, groups: [{ jobs: null, files: ['.github/workflows/verify-published-consumer.yml'], oldRefs: [], basis: 'main 最新' }] })
     assert.notEqual(draftWf.mode, 'full', '草稿那一輪不套合併前的 CI 設定全套規則')
-    assert.equal(selectForGroups({ doc: ciDoc, groups: [{ jobs: null, files: ['governance/backlog/items.json'], oldRefs: [], basis: 'main' }] }).mode, 'selective', '草稿依改動照舊叫 selective(非必過名字)')
+    assert.equal(selectForGroups({ doc: ciDoc, groups: [{ jobs: null, files: ['governance/backlog/items.json'], oldRefs: [], basis: 'main' }] }).mode, 'selective', '草稿依改動照舊叫 selective(依改動那個名字)')
     // CLI:--pre-merge 只跟 --scope、不跟 --ci
     const run = (...a) => spawnSync(process.execPath, ['--', 'scripts/gates/static/ci-steps-for-changes.mjs', ...a], { cwd: ROOT, encoding: 'utf8' })
     const cliPre = run('--scope', '--pre-merge', '--files=governance/backlog/items.json', '--json')
@@ -2758,4 +2758,4 @@ syncBuiltinESMExports()
   passed += 1
 }
 
-console.log(`✓ ci-steps-for-changes:${passed} 格全過(樣式判讀 ${TABLE.length} 格、真腳本 footprint 與修前對照、真 ci.yml spec / 樣式外兩面、--run 執行器含舊寫法對照組、夜間 harness 依改動挑選、分片分母推導、CI 依改動選 job、fan-in 與全套必過檢查、hook 測試只跑改到的那幾支、pre-commit 交 CI 的那組不在 CI 消失)`)
+console.log(`✓ ci-steps-for-changes:${passed} 格全過(樣式判讀 ${TABLE.length} 格、真腳本 footprint 與修前對照、真 ci.yml spec / 樣式外兩面、--run 執行器含舊寫法對照組、夜間 harness 依改動挑選、分片分母推導、CI 依改動選 job、fan-in 與 Full suite 那一格、hook 測試只跑改到的那幾支、pre-commit 交 CI 的那組不在 CI 消失)`)
