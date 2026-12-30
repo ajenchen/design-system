@@ -2129,6 +2129,35 @@ export function jobListProblem(response, runId = null) {
   return null
 }
 
+/**
+ * 推送前預看(BL-1513):把還沒跑完的那幾輪、和這一推要開的那一輪,先當成已經跑完,排進最近的 PR CI 清單,最舊的照樣被擠出去。
+ * 只換讀回的清單,判定一行都不改 —— 讀的窗只有最近幾百次,每跑完一輪就移一格,沒動程式也可能多冒一個要點名的重疊候選。
+ *   live      還沒跑完的 run(GitHub 的 run 物件):當成被這一推取代;已經紅的步驟照算,還沒跑到的不猜(取代之後也不會有結果)
+ *   upcoming  這一推要開的那一輪:當成全綠(紅了本來就要再推,那一推會重判)
+ * 回傳形狀同 githubBatch。
+ */
+export function batchWithPendingRounds(githubBatch, { live = [], upcoming }) {
+  const LIST = /\/runs\?event=pull_request&status=completed&per_page=(\d+)&page=(\d+)$/
+  const pending = [upcoming, ...live.map((run) => ({ ...run, status: 'completed', conclusion: 'cancelled' }))]
+  const ids = new Set(live.map((run) => String(run.id)))
+  const pushedOut = new Map([[0, pending]]) // 第 n 頁擠到下一頁的
+  const settle = (job) => (lower(job?.status) === 'completed' ? job
+    : { ...job, status: 'completed', conclusion: (job?.steps ?? []).some((step) => lower(step?.conclusion) === 'failure') ? 'failure' : 'cancelled' })
+  return (paths) => githubBatch(paths).map((response, index) => {
+    const body = response?.ok ? parseJson(response) : null
+    const page = LIST.exec(paths[index])
+    if (page && Array.isArray(body?.workflow_runs)) {
+      const size = Number(page[1])
+      const all = [...(pushedOut.get(Number(page[2]) - 1) ?? []), ...body.workflow_runs.filter((run) => !ids.has(String(run.id)))]
+      pushedOut.set(Number(page[2]), all.slice(size))
+      return { ...response, text: JSON.stringify({ ...body, workflow_runs: all.slice(0, size) }) }
+    }
+    const jobsOf = /\/actions\/runs\/(\d+)\/jobs\?/.exec(paths[index])
+    if (jobsOf && ids.has(jobsOf[1]) && Array.isArray(body?.jobs)) return { ...response, text: JSON.stringify({ ...body, jobs: body.jobs.map(settle) }) }
+    return response
+  })
+}
+
 /** 讀不到的 job 清單 → 指名哪一輪、缺什麼(純函式;零捕獲 / 檢查重疊 / 假紅的量不到理由共用)。problems = [{ runId, problem }]。 */
 export function describeUnreadJobLists(problems, what) {
   const shown = problems.slice(0, 5).map((item) => `run ${item.runId} ${item.problem}`).join('、')

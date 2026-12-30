@@ -24,7 +24,7 @@ import {
   BLOCK_MARKER, FRESH_CONSUMER_CELL_NAMES, FRESH_CONSUMER_CHECK_NAME, HEAD_BOUND_SOURCES, INFO_SOURCES, REQUIRED_SOURCES, SELF_AUDIT_GENERATOR, SELF_AUDIT_KIND,
   SELF_AUDIT_NAME, SELF_AUDIT_SCHEMA_VERSION,
   RELEASE_ROOT_POINTER, checkCurrentRecord, readReleaseRootPointer, selfAuditPaths, verifyRecordAt, writeReleaseRootPointer,
-  classifyDefenseStop, classifyFreshConsumerCheck, collectSelfAudit, defenseStopReadout, detectConsentRequest, generatorBlobSha, gitBlobSha, readSelfAuditRecord, recordDigest, stopCheck,
+  classifyDefenseStop, classifyFreshConsumerCheck, collectSelfAudit, defenseStopReadout, detectConsentRequest, roundStops, generatorBlobSha, gitBlobSha, readSelfAuditRecord, recordDigest, stopCheck,
   verifySelfAuditRecord, writeSelfAuditRecord,
 } from '../../tools/release-self-audit.mjs'
 
@@ -484,6 +484,17 @@ check('fresh-consumer:手把紅 / 零筆標成 ok(sha256 照算)→ 照證據重
   assert.deepEqual(codes(makeRecord(setFreshItem('ok', freshRuns(), { checkName: 'Verify static' }))), ['item-evidence'])
 })
 // defense-health(2026-12-13 BL-480):162 發版自我稽核 0 未解、要了同意,release:auto 隨即停在 DEFENSE_ESCALATION_UNTRACKED。
+// BL-1513:推送前問的清單 = 版號、發版說明長度、防線健康三份各自原本的判定;少一份或讀不到都要列出來
+check('開整輪之前的清單:都清了 = 空;每一種沒清、讀不到各列得出來', () => {
+  const clean = { versionBump: { status: 'ok' }, notesLength: { state: 'fits' }, defense: { registered: true, stop: false, findings: [] } }
+  assert.deepEqual(roundStops(clean), [])
+  const key = 'defense-health/overlap/a › b'
+  assert.deepEqual(roundStops({ ...clean, defense: { registered: true, stop: true, findings: [{ key, detail: '重疊' }] } }), [`沒人點名 ${key}:重疊`])
+  assert.match(roundStops({ ...clean, defense: { registered: true, stop: true, findings: [{ key: 'defense-health/unmeasured/overlap', detail: 'HTTP 502' }] } })[0], /^讀不到\(不是不合格\)/)
+  assert.match(roundStops({ ...clean, versionBump: { status: 'unresolved', reason: 'not-bumped', tag: 'v1' } }).join(), /^版號:/)
+  assert.deepEqual(roundStops({ ...clean, notesLength: { state: 'too-long', reason: '太長' } }), ['發版說明:太長'])
+  assert.equal(roundStops({}).length, 3, '三份都讀不到 → 三項都列,不當成沒事')
+})
 // 判定與合併那一步同一支:defenseStopReadout 內部呼叫 defenseMergeStop,這裡餵真的 health 形狀而不是手寫讀回。
 const finding = (key, trackedBy) => ({ kind: 'skill-due', key, detail: 'x', trackedBy })
 check('defense-health 判定表:沒點名 / 讀不到待辦 / 沒有 findings / 全點名 / 沒登記停點 / 形狀不對', () => {

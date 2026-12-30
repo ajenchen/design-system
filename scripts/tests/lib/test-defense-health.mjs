@@ -22,7 +22,7 @@ import {
   checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS, GOAL_REVIEW_PACKAGE, countLedgerReadings, versionStops, versionSkills,
   CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countRuleSections, declaredListGrowth, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
   formatHandinLines, formatHookDebtLines, handinsAwaitingReview, HOOK_REPLAY_BASELINE_FILE, hookDebtCounts, readHandinFolders,
-  contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir,
+  contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir, batchWithPendingRounds,
 } from '../../lib/defense-health.mjs'
 import { recordCompletedAudit } from '../../tools/verify-deep-audit-coverage.mjs'
 import {
@@ -446,6 +446,48 @@ test('合併前停點的停點登記在機器正本:release-workflow.json 合併
   assert.equal(workflow.steps.filter((step) => step.stops).length, 1, '只有合併那一步有停點')
   const orchestrator = readFileSync(new URL('../../tools/release-orchestrator.mjs', import.meta.url), 'utf8')
   assert.match(orchestrator, /defenseMergeStop\(report\.defenseHealth\)/)
+})
+
+test('推送前預看(BL-1513):還在跑的輪與要開的那一輪先算進窗,最舊的被擠出去 → 看得到跑完才會冒出來的重疊候選', async () => {
+  const { measureOverlap } = await import('../../lib/defense-overlap.mjs')
+  const at = (n) => new Date(Date.UTC(2026, 11, 1) + n * 3600e3).toISOString()
+  const make = (id, over = {}) => ({ id, workflow_id: 1, event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 1, head_branch: 'p', head_sha: 's', created_at: at(id), ...over })
+  // 300 次剛好滿窗;最舊那一次 A 單獨紅(= 反例),後面兩次 A、B 一起紅
+  const reds = { 1: ['failure', 'success'], 100: ['failure', 'failure'], 200: ['failure', 'failure'] }
+  const runs = Array.from({ length: 300 }, (_, i) => make(300 - i, reds[300 - i] ? { conclusion: 'failure' } : {}))
+  const jobsBody = (id, [a, b], over = {}) => ({ total_count: 2, jobs: [['A', a], ['B', b]].map(([name, conclusion], i) => ({ id: id * 10 + i, run_id: id, name, status: 'completed', conclusion, steps: [{ name: `${name} check`, conclusion }], ...over })) })
+  const extra = {}
+  const raw = (paths) => paths.map((path) => {
+    const page = /&page=(\d+)$/.exec(path)
+    const id = Number(/runs\/(\d+)\/jobs/.exec(path)?.[1])
+    const body = id ? extra[id] ?? jobsBody(id, reds[id]) : { workflow_runs: runs.slice((page[1] - 1) * 100, page[1] * 100) }
+    return { ok: true, code: 200, text: JSON.stringify(body) }
+  })
+  const list = (n) => `repos/o/r/actions/workflows/ci.yml/runs?event=pull_request&status=completed&per_page=100&page=${n}`
+  const doc = { jobs: { a: { name: 'A', steps: [{ name: 'A check', run: 'x' }] }, b: { name: 'B', steps: [{ name: 'B check', run: 'y' }] } } }
+  const measure = (batch) => {
+    const seen = [1, 2, 3].flatMap((n) => JSON.parse(batch([list(n)])[0].text).workflow_runs)
+    const jobsByRun = new Map(seen.filter((run) => run.conclusion !== 'success').map((run) => {
+      const response = batch([`repos/o/r/actions/runs/${run.id}/jobs?filter=latest&per_page=100`])[0]
+      assert.equal(jobListProblem(response, run.id), null, '還沒跑完的 job 也要讀得進來')
+      return [String(run.id), JSON.parse(response.text).jobs]
+    }))
+    return { seen, result: measureOverlap({ history: { ok: true, window: seen.length, runs: seen, jobsByRun }, doc }) }
+  }
+  const candidates = (batch) => measure(batch).result.candidates.map((pair) => pair.a).sort()
+  const upcoming = make(999, { head_branch: 'p' })
+  assert.deepEqual(candidates(raw), ['B › B check'], '修前(照現在的讀數):A 還有一次單獨紅,不是候選')
+  assert.deepEqual(candidates(batchWithPendingRounds(raw, { upcoming })), ['A › A check', 'B › B check'], '這一推跑完、最舊那次被擠掉 → A 會變成沒人點名的候選,推之前就看得到')
+  const { seen } = measure(batchWithPendingRounds(raw, { upcoming }))
+  assert.deepEqual([seen.length, new Set(seen.map((run) => run.id)).size, seen[0].id, seen.at(-1).id], [300, 300, 999, 2], '跨頁不重複、不漏')
+  // 還在跑的那一輪:已經紅的步驟算數(A 單獨紅 = 反例回來了),還沒跑到的不猜
+  extra[500] = jobsBody(500, ['failure', 'success'])
+  const live = [make(500, { status: 'in_progress', conclusion: null, head_branch: 'q' })]
+  assert.deepEqual(candidates(batchWithPendingRounds(raw, { live, upcoming })), ['B › B check'])
+  extra[500] = jobsBody(500, [null, null], { status: 'in_progress', steps: [{ name: 'A check', conclusion: null }] })
+  assert.deepEqual(candidates(batchWithPendingRounds(raw, { live, upcoming })), ['A › A check', 'B › B check'], '還沒有結果的步驟不當成反例')
+  const down = () => [{ ok: false, code: 502, text: '' }]
+  assert.equal(batchWithPendingRounds(down, { upcoming })([list(1)])[0].ok, false, '讀不到照舊是讀不到')
 })
 
 test('假紅歸族:同一個 job 名歸一族;matrix 的 (i/n) 後綴不影響點名;沒人點名 = 未歸族', () => {

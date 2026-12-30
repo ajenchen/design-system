@@ -21,6 +21,9 @@
  * 誰會被擋:要推進這個公開 repo 的人。沒有私有 repo 權限的協作者推自己的 fork 再開 PR(那個網址不是這個 repo,這支不跑)。
  * 發版流程在 GitHub Actions 裡的推送(CI=true)來源就是已掃過的 commit,不跑。
  *
+ * 推送前另判一件事(BL-1513):這一推會不會開一輪注定要重來的整輪檢查。只在目標分支的 PR 已經是正式(不是草稿)時判 ——
+ * 那時每推一次就開一輪合併前整輪;草稿照常推、不多花時間。判法見 checkRound:合併會停的事現在就停,不等整輪跑完。
+ *
  * 合併前再認一次:`release:auto` 合併前用 headVerdict 查這個 head 有沒有掃過而且過了(有人用 --no-verify 或從網頁推的,在這裡停下)。
  *
  * 用法:
@@ -54,6 +57,39 @@ export const pushedCommits = (stdin) => [...new Set(stdin.split('\n').map((line)
 
 /** 要推上去的分支 / 標籤名稱(名稱本身也會公開) */
 export const pushedNames = (stdin) => [...new Set(stdin.split('\n').map((line) => line.trim().split(/\s+/)).filter((p) => p.length === 4 && !ZERO.test(p[1])).map((p) => p[2].replace(/^refs\/(?:heads|tags)\//, '')))]
+
+/** pre-push 的 stdin → 內容真的有變的分支(刪分支、標籤、沒有變的不算) */
+export const pushedBranches = (stdin) => stdin.split('\n').map((line) => line.trim().split(/\s+/))
+  .filter((p) => p.length === 4 && !ZERO.test(p[1]) && p[1] !== p[3] && p[2].startsWith('refs/heads/'))
+  .map((p) => ({ sha: p[1], branch: p[2].slice('refs/heads/'.length) }))
+
+const RETRY = '再推一次就會重讀;一直讀不到,先看 gh api rate_limit 與登入的帳號有沒有這個 repo 的權限'
+
+/**
+ * 這一推會不會開一輪注定重來的整輪(BL-1513)。只管 PR 已是正式的分支;規則都是合併那一步的那一份(deps.stops),這裡不另寫。
+ *   PR 讀不到、停點讀不到 → 擋(讀不到 ≠ 沒事;跟合併那一步同一個方向)
+ *   上一輪還沒結束 → 照推:停點用「還在跑的那幾輪、和這一推要開的那一輪都算進去」的讀數判(deps.stops 的 live),
+ *   因為每跑完一輪,看最近幾百次的窗就移一格。只多了帳或說明、可以沿用前一輪(BL-1506)的那一推也走同一條,不另開例外
+ *   要推的不是現在這份工作樹 → 擋:停點讀的是工作樹裡的待辦與帳,判的會是別份內容
+ * @returns {{ ok: boolean, message: string | null }} message null = 不歸這裡管(沒有 PR、草稿)
+ */
+export function checkRound(pushes, deps) {
+  const ready = []
+  for (const push of pushes) {
+    const pull = deps.pullRequest(push.branch)
+    if (pull.state === 'unreadable') return { ok: false, message: `讀不到 ${push.branch} 的 PR 是草稿還是正式,不知道這一推會不會開整輪(${pull.detail ?? '沒有訊息'};不是不合格)。${RETRY}` }
+    if (pull.state === 'ready') ready.push(push)
+  }
+  if (!ready.length) return { ok: true, message: null }
+  for (const { sha } of ready) {
+    if (sha !== deps.head() || deps.dirty()) return { ok: false, message: `要推的 ${sha.slice(0, 12)} 不是這個資料夾現在的內容(HEAD 不同,或有沒提交的改動)。到那個 commit、提交乾淨再推` }
+  }
+  const live = deps.liveRounds()
+  if (live === null) return { ok: false, message: `讀不到現在有哪幾輪檢查還在跑(不是不合格)。${RETRY}` }
+  const stops = deps.stops({ live, sha: ready[0].sha, branch: ready[0].branch })
+  if (stops.length) return { ok: false, message: `PR 已經是正式,這一推會開一輪整輪檢查,但合併那一步會停在下面 ${stops.length} 項。先一次清完再推(還要分次推就先把 PR 轉回草稿):\n${stops.map((line) => `  - ${line}`).join('\n')}${stops.some((line) => line.startsWith('讀不到')) ? `\n讀不到的那幾項:${RETRY}` : ''}` }
+  return { ok: true, message: '合併會停的事都清了' }
+}
 
 /** 同一份要公開的內容 → 同一個代號(開頭是 head,後面是 head + 名稱 + 附帶文字的指紋);掃過就沿用 */
 export const outgoingId = ({ heads, names = [], texts = [] }) =>
@@ -113,6 +149,37 @@ export async function checkOutgoing({ heads, names, texts }, deps) {
  */
 export const outgoingBundleArgs = (file, refs) => ['bundle', 'create', file, ...refs, '--not', 'refs/remotes/origin/main']
 
+/** checkRound 真的 I/O:PR、上一輪、停點都用發版工具現成的讀法 */
+async function liveRoundDeps(root) {
+  // git 跑 pre-push 時會帶 GIT_DIR 這類變數;停點會去讀別的工作樹,帶著就會讀錯地方
+  for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_PREFIX']) delete process.env[name]
+  const [{ curlGitHub, loadReleaseWorkflow, lookupBranchPullRequest }, { readRoundStopsLive }] = await Promise.all([import('./release-orchestrator.mjs'), import('./release-self-audit.mjs')])
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).trim()
+  return {
+    head: () => git('rev-parse', 'HEAD^{commit}'),
+    dirty: () => git('status', '--porcelain', '--untracked-files=no') !== '',
+    pullRequest: (branch) => {
+      const found = lookupBranchPullRequest(PUBLIC_REPOSITORY, branch)
+      if (found.state !== 'found') return { state: found.state === 'none' ? 'none' : 'unreadable', detail: found.detail }
+      const { state, isDraft, number, headRefOid } = found.pullRequest
+      if (state !== 'OPEN') return { state: 'none' }
+      return typeof isDraft === 'boolean' ? { state: isDraft ? 'draft' : 'ready', number, head: headRefOid } : { state: 'unreadable', detail: '回應沒有寫是不是草稿' }
+    },
+    liveRounds: () => liveRoundsOf(curlGitHub('GET', `repos/${PUBLIC_REPOSITORY}/actions/workflows/${loadReleaseWorkflow().automation.ciWorkflow.file}/runs?event=pull_request&per_page=100`)),
+    stops: ({ live, sha, branch }) => readRoundStopsLive({
+      live,
+      upcoming: { id: Number.MAX_SAFE_INTEGER, event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 1, head_sha: sha, head_branch: branch, created_at: new Date().toISOString() },
+    }),
+  }
+}
+
+/** 還沒結束的那幾輪;讀不到或形狀不對 → null(純函式) */
+export function liveRoundsOf(response) {
+  let runs = null
+  try { runs = response?.ok ? JSON.parse(response.text).workflow_runs : null } catch { return null }
+  return Array.isArray(runs) ? runs.filter((run) => run.status !== 'completed') : null
+}
+
 /** 真的 I/O:gh(REST)+ git plumbing(不動工作目錄) */
 export function liveDeps(root) {
   const git = (args, input) => execFileSync('git', args, { cwd: root, input, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'] }).trim()
@@ -165,6 +232,14 @@ async function main(argv) {
     if (process.env.CI === 'true' || !targetsPublic(value('url')[0] ?? '')) return 0
     const stdin = readFileSync(0, 'utf8')
     names = pushedNames(stdin)
+    const branches = pushedBranches(stdin)
+    if (branches.length) {
+      // 先判這個、再送掃描:會被換掉的 head 不必掃
+      let round
+      try { round = checkRound(branches, await liveRoundDeps(root)) } catch (error) { round = { ok: false, message: `讀停點時出錯:${String(error?.message ?? error).split('\n')[0]}` } }
+      if (round.message) console.error(`${round.ok ? '✓' : '✗'} 開整輪之前:${round.message}`)
+      if (!round.ok) return 1
+    }
     const pushed = pushedCommits(stdin)
     const isNew = pushed.length ? execFileSync('git', ['rev-list', ...pushed, '--not', `--remotes=${value('remote')[0] ?? 'origin'}`], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).trim() : ''
     heads = isNew ? pushed : []
@@ -174,4 +249,7 @@ async function main(argv) {
   return ok ? 0 : 1
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main(process.argv.slice(2))
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // 不用 top-level await:main 會動態載入發版工具,而發版工具又 import 本檔,等在這裡會互等
+  main(process.argv.slice(2)).then((code) => { process.exitCode = code }, (error) => { console.error(error); process.exitCode = 1 })
+}

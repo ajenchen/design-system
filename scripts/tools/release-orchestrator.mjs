@@ -5902,6 +5902,17 @@ export function executeAutomaticRelease(options = {}) {
   } finally { flushReportHealth(pendingHealth) }
 }
 
+const DEFENSE_STOP_RESUME = '修好那一項,或在 governance/backlog/items.json 開一項(或在既有未結項)的 evidence 加一條「整條等於」上面 key 的字串(只寫 workflow 檔名 / job 名、寫在 title 或敘述裡、多一個字少一個字都不算;鍵帶讀數的,讀數變了要重寫)→ npm run release:auto'
+
+/**
+ * 開整輪之前先問「走到合併那一步會不會停在防線健康」(BL-1513;純函式)。判定就是合併那一步那一支 defenseMergeStop、同一份讀回,
+ * 不另寫規則:合併前停點清不掉的 head 一定會被換掉,那一輪(約一小時)白跑。合併那一步照舊再判一次(整輪跑的期間讀數會變)。
+ */
+export function stopBeforeFullRound(workflow, health) {
+  return workflow.steps.find(step => step.id === 'merge')?.stops?.includes(DEFENSE_MERGE_STOP)
+    ? defenseMergeStop(health) : { stop: false, findings: [] }
+}
+
 function runAutomaticRelease({ json = false, noWait = false, maxWaitMs = 45 * 60 * 1000 }, pendingHealth) {
   const workflow = loadReleaseWorkflow()
   const deadline = Date.now() + maxWaitMs
@@ -6014,6 +6025,16 @@ function runAutomaticRelease({ json = false, noWait = false, maxWaitMs = 45 * 60
       invariant(incomplete.status !== 'full-suite-red', `PR #${observation.pullRequest.number} 的 head ${observation.headSha} 沒過合併前全套(判定 scripts/lib/ci-full-suite.mjs:${observation.fullSuite?.detail ?? ''})—— 不合併;照 detail 修好(紅在 head 就推上去,紅在 main 的等價證據就讓 main 那一輪重新取得裁決)再跑 release:auto`)
       invariant(incomplete.status !== 'full-suite-unreadable', `讀不到 PR #${observation.pullRequest.number} 的 head ${observation.headSha} 有沒有過合併前全套(判定 scripts/lib/ci-full-suite.mjs:${observation.fullSuite?.detail ?? ''})—— 讀不到 ≠ 綠,不合併;GitHub API 恢復後重跑 release:auto`)
       if (incomplete.status === 'full-suite-missing' && !fullSuiteTriggered.has(observation.headSha)) {
+        const early = stopBeforeFullRound(workflow, report.defenseHealth)
+        if (early.stop) {
+          console.log(JSON.stringify({
+            status: 'FULL_SUITE_NOT_STARTED', headSha: observation.headSha,
+            why: '合併那一步會停在 DEFENSE_ESCALATION_UNTRACKED,補了就要換 head:先清掉再開整輪',
+            findings: early.findings.map(item => ({ key: item.key, detail: item.detail })),
+            resume: DEFENSE_STOP_RESUME,
+          }, null, 2))
+          return report
+        }
         fullSuiteTriggered.add(observation.headSha)
         const number = `${observation.pullRequest.number}`
         // 正式 PR 先轉回草稿再轉正式:ready_for_review 只在「草稿 → 正式」那一下觸發(ci.yml on.pull_request.types)
@@ -6046,7 +6067,7 @@ function runAutomaticRelease({ json = false, noWait = false, maxWaitMs = 45 * 60
           status: 'DEFENSE_ESCALATION_UNTRACKED',
           workflows: mergeStop.workflows,
           findings: mergeStop.findings.map(item => ({ key: item.key, detail: item.detail })),
-          resume: '修好那一項,或在 governance/backlog/items.json 開一項(或在既有未結項)的 evidence 加一條「整條等於」上面 key 的字串(只寫 workflow 檔名 / job 名、寫在 title 或敘述裡、多一個字少一個字都不算;鍵帶讀數的,讀數變了要重寫)→ npm run release:auto',
+          resume: DEFENSE_STOP_RESUME,
         }, null, 2))
         return report
       }
