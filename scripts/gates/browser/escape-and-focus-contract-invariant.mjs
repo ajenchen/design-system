@@ -4303,6 +4303,8 @@ async function runChecks(page, only, claim = () => true) {
       end: () => page.evaluate(() => window.__heldTimers?.end()),
     }
   }
+  /** 固定等待,在頁面裡計時:產品在這之前排的、不比它長的計時一定先到,機器多慢都一樣(從外面等,頁面卡住時會先等完) */
+  const outwait = (ms) => page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms) }), ms)
   /** `selector` 的收起動畫停在第一格,`go()` 才往下播(照產品自己的長度):要在「還在收」的時候做的事做完再放,機器多慢都落在裡面 */
   const holdExit = async (selector) => {
     const style = await page.addStyleTag({ content: `${selector} { animation-play-state: paused !important }` })
@@ -4699,7 +4701,7 @@ async function runChecks(page, only, claim = () => true) {
     else if (end === '外面') await d.click('[data-time-out]')
     else if (end === '走到確定') { for (let i = 0; i < 6 && !(await page.evaluate(() => document.activeElement?.textContent.trim() === '確定')); i += 1) await page.keyboard.press('Tab'); await page.keyboard.press('Enter') }
     else await page.keyboard.press(end)
-    await d.settle(); if (lag) { await page.waitForTimeout(lag + 100); await d.settle() } // 固定等待:晚存的時間就是這一格要驗的條件,等滿它,每一筆都存回來了才讀值
+    await d.settle(); if (lag) { await outwait(lag + 100); await d.settle() } // 固定等待:晚存的時間就是這一格要驗的條件,等滿它,每一筆都存回來了才讀值
     const where = await page.evaluate((sel) => { const c = document.querySelector(sel), a = document.activeElement; return a === c ? '格' : a?.getAttribute('role') === 'grid' ? '表格' : a === document.body ? 'body' : `${a?.tagName}` }, cell)
     return [kept, await editing(), where, ...(await page.evaluate(() => [window.__calls.cellTime ?? 0, window.__timeCell.at]))]
   }
@@ -5707,7 +5709,7 @@ async function runChecks(page, only, claim = () => true) {
       return { left: r.left + 4, icon: icon.left + icon.width / 2, avatar: avatar && avatar.left + avatar.width / 2, clear: clear && clear.left + clear.width / 2, text: texts[0].getBoundingClientRect().left + (input ? 30 : 10), middle: r.left + r.width / 2, right: r.right - 4, y: r.top + r.height / 2, cut: texts.some((el) => el.scrollWidth > el.clientWidth || (!input && wide(el) > el.clientWidth + 1)) }
     }, name)
     needs(at.cut === cut && at[spot], `滑過外框:input-${name} 的字${cut ? '放得下' : '放不下'},或沒有 ${spot} 那一處`, at)
-    if (early) await page.waitForTimeout(400) // 固定等待:剛收掉一個的 300 毫秒內,下一個不等 500 就出:那樣按下去時已經出了
+    if (early) await outwait(400) // 固定等待:剛收掉一個的 300 毫秒內,下一個不等 500 就出:那樣按下去時已經出了
     const wait = early ? await holdTimers(500) : null
     await page.mouse.move(at[spot], at.y)
     if (early) {
@@ -6012,7 +6014,7 @@ async function runChecks(page, only, claim = () => true) {
   const switched = {}
   for (const from of ['disabled', 'readonly', 'view']) {
     await scene('truncatedModes'); await page.evaluate((mode) => window.__fieldMode(mode), from); await d.settle()
-    await page.waitForTimeout(200) // 固定等待:掛上 100 毫秒後會再量一次,等它量完才換
+    await outwait(200) // 固定等待:掛上 100 毫秒後會再量一次,等它量完才換
     await page.evaluate(() => window.__fieldMode('edit')); await d.settle(); await d.focus('[data-host-before]')
     for (let i = 0; i < 12; i++) {
       await d.press('Tab')
@@ -8613,10 +8615,14 @@ async function runChecks(page, only, claim = () => true) {
   const tabOut = async () => { for (let i = 0; i < 8; i += 1) { await d.press('Tab'); if (!(await onToast())) return } throw new InstrumentError('按了 8 下 Tab 還在通知裡') }
   const resume = {}
   for (const how of ['tab', 'click', 'close', 'hover', 'window']) {
+    // 三則的倒數先扣住:不扣,機器忙時還沒全部跳出來、還沒進去,第一則就收走了。進去(或滑鼠停上去)時產品自己停掉倒數
+    const countdown = await holdTimers(shortMs)
     await toasts([short('已儲存'), short('已複製'), short('已移動')])
     if (how === 'hover') { const box = await page.locator(`${TOAST}[data-front="true"]`).boundingBox(); await page.mouse.move(box.x + 20, box.y + box.height / 2) } else await away()
     await d.press('Alt+t'); await d.press('Tab')
     needs(await onToast(), '按 Alt+T 後焦點沒進通知', how)
+    if (await countdown.count()) throw new InstrumentError(`${how}:焦點在通知裡,倒數沒有停`)
+    await countdown.end()
     if (how === 'click') await page.locator('input[name="search"]').click()
     else if (how === 'close') { for (let i = 0; i < 4 && (await snap('toast')).active !== 'BUTTON:關閉通知'; i += 1) await d.press('Tab'); await d.press('Enter') }
     // 切到別的視窗:瀏覽器也送 focusout,但焦點還在原本那一格(無畫面的瀏覽器切不了視窗,補送同一個事件)
@@ -9016,19 +9022,19 @@ async function runChecks(page, only, claim = () => true) {
   await page.hover('[data-plain]'); await waitSel('[data-card-plain]', '滑過沒開卡')
   // 記下它有沒有收過:只看最後在不在,會漏掉「先收、過一下又打開」
   await page.evaluate(() => { const card = document.querySelector('[data-card-plain]').closest('[data-state]'); window.__cardLeft = false; new MutationObserver(() => { window.__cardLeft ||= card.dataset.state !== 'open' }).observe(card, { attributeFilter: ['data-state'] }) })
-  await d.click('[data-plain]'); await page.waitForTimeout(1500) // 固定等待:要證明卡片「沒有關掉」,只能等滿關卡延遲再看
+  await d.click('[data-plain]'); await outwait(1500) // 固定等待:要證明卡片「沒有關掉」,只能等滿關卡延遲再看
   const plain = await page.evaluate(() => !!document.querySelector('[data-card-plain]') && !window.__cardLeft)
   await page.click('[data-plain]', { button: 'right' })
   const rightCloses = await page.evaluate(() => window.__cardLeft)
   await page.mouse.move(2, 700)
   await scene('hoverCardReturn')
   await page.hover('[data-menu]'); await waitSel('[data-card-menu]', '滑過沒開卡')
-  await d.click('[data-menu]'); await waitSel('[role="menu"][data-state="open"]', '選單沒開'); await page.waitForTimeout(1500) // 固定等待:要證明卡片「沒有疊在選單上」,只能等滿開關卡的延遲再看
+  await d.click('[data-menu]'); await waitSel('[role="menu"][data-state="open"]', '選單沒開'); await outwait(1500) // 固定等待:要證明卡片「沒有疊在選單上」,只能等滿開關卡的延遲再看
   const overMenu = await page.evaluate(() => !!document.querySelector('[data-card-menu]'))
   await page.mouse.move(2, 700)
   await scene('hoverCardReturn')
   await page.hover('[data-open]'); await waitSel('[data-card]', '滑過沒開卡')
-  await d.click('[data-open]'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await page.waitForTimeout(1500) // 固定等待:要證明卡片「沒有蓋在對話框上」,只能等滿開關卡的延遲再看
+  await d.click('[data-open]'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await outwait(1500) // 固定等待:要證明卡片「沒有蓋在對話框上」,只能等滿開關卡的延遲再看
   const overDialog = await page.evaluate(() => !!document.querySelector('[data-card]'))
   await scene('hoverCardReturn')
   const at = await page.locator('[data-plain]').boundingBox()
@@ -9038,7 +9044,7 @@ async function runChecks(page, only, claim = () => true) {
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await page.waitForFunction(() => !!document.activeElement?.matches('[data-plain]'), null, { timeout: 1500 }).catch(() => {})
   const tapFocused = await page.evaluate(() => !!document.activeElement?.matches('[data-plain]'))
-  await page.waitForTimeout(1500) // 固定等待:卡片可能先開又關,等滿開關卡的延遲後才算數
+  await outwait(1500) // 固定等待:卡片可能先開又關,等滿開關卡的延遲後才算數
   const tapped = await page.evaluate(() => !!document.querySelector('[data-card-plain]'))
   await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false })
   await touch.detach()
@@ -9087,16 +9093,16 @@ async function runChecks(page, only, claim = () => true) {
       const el = document.activeElement
       return { at: el === document.body ? 'body' : el?.getAttribute('data-person') ?? (el?.matches('[data-search]') ? '搜尋框' : el?.matches('#scene-dialog') ? '對話框' : el?.outerHTML.slice(0, 60)), ring: !!el?.matches(':focus-visible'), dialog: !!document.querySelector('#scene-dialog[data-state="open"]') }
     })
-    await page.waitForTimeout(1500) // 固定等待:要證明名片「沒有自己再打開」,只能等滿開啟延遲再看
+    await outwait(1500) // 固定等待:要證明名片「沒有自己再打開」,只能等滿開啟延遲再看
     return { ...now, again: await page.evaluate((card) => !!document.querySelector(card), PERSON_CARD) }
   }
   const away = () => page.mouse.move(2, 700)
   // 滑進名片會重新起算開啟延遲:等過了再按 Esc,量的才是焦點還回去會不會打開它
-  const esc = async () => { await page.waitForTimeout(1000); await d.press('Escape') } // 固定等待:等過名片的開啟延遲(700 毫秒)
+  const esc = async () => { await outwait(1000); await d.press('Escape') } // 固定等待:等過名片的開啟延遲(700 毫秒)
   const personCard = {
     away: await afterPersonCard('name', 'data-card-act', away),
     esc: await afterPersonCard('name', 'data-card-act', esc),
-    detail: await afterPersonCard('name', 'data-card-open', async () => { await waitSel('[data-detail][data-state="open"]', '名片裡的按鈕沒開對話框'); await away(); await page.waitForTimeout(600); await d.click('[data-detail] button[aria-label="關閉"]') }), // 固定等待:名片先收完(關閉延遲加淡出),對話框才關
+    detail: await afterPersonCard('name', 'data-card-open', async () => { await waitSel('[data-detail][data-state="open"]', '名片裡的按鈕沒開對話框'); await away(); await outwait(600); await d.click('[data-detail] button[aria-label="關閉"]') }), // 固定等待:名片先收完(關閉延遲加淡出),對話框才關
     menu: await afterPersonCard('name', 'data-card-more', async () => { await waitSel('[role="menu"][data-state="open"]', '名片裡的選單沒開'); await d.press('Escape'); await esc() }),
     deadName: await afterPersonCard('plain', 'data-card-act', away),
     hoverOnly: await afterPersonCard('name', null, away),
@@ -9126,7 +9132,7 @@ async function runChecks(page, only, claim = () => true) {
     return nowAt()
   }
   const away = async () => { await page.mouse.move(2, 700) }
-  const inConfirm = async (then) => { await waitSel('[data-out][data-state="open"]', '名片裡的按鈕沒開確認框'); await away(); await page.waitForTimeout(600); await then() } // 固定等待:名片先收完(關閉延遲加淡出)
+  const inConfirm = async (then) => { await waitSel('[data-out][data-state="open"]', '名片裡的按鈕沒開確認框'); await away(); await outwait(600); await then() } // 固定等待:名片先收完(關閉延遲加淡出)
   const drop = (who) => page.evaluate((p) => window.__removePerson(p), who)
   const rowGone = {
     card: await afterRowGone('李美玲', 'data-card-remove'),
@@ -9150,7 +9156,7 @@ async function runChecks(page, only, claim = () => true) {
       await scene('hoverCardVirtual'); await away(); await page.focus('[data-person="成員 1"]'); await page.keyboard.press('Tab')
       await waitSel('[data-person-card="成員 2"][data-state="open"]', 'Tab 到人名沒開名片')
       await page.evaluate(() => { document.querySelector('#card-scroll').scrollTop = 4000 })
-      await waitSel('[data-person="成員 101"]', '清單沒捲過去'); await page.waitForTimeout(1500) // 固定等待:要證明別人的名片「沒有打開」,只能等滿開啟延遲
+      await waitSel('[data-person="成員 101"]', '清單沒捲過去'); await outwait(1500) // 固定等待:要證明別人的名片「沒有打開」,只能等滿開啟延遲
       return `${await nowAt()} ${await page.locator('[data-person-card]').count()}`
     })(),
     dialogKept: await afterRowGone('李美玲', 'data-card-out', () => inConfirm(() => d.click('[data-out] button[aria-label="關閉"]')), 'hoverCardRowsPlain'),
@@ -9175,7 +9181,7 @@ async function runChecks(page, only, claim = () => true) {
     await then(timers)
     needs(!(await cardOpen()), '名片沒有收起', { dialog: !!(await page.$(`${DIALOG}[data-state="open"]`)) })
     await timers.fire('all'); await timers.end()
-    await page.waitForTimeout(1000) // 固定等待:被驗的時間窗
+    await outwait(1000) // 固定等待:被驗的時間窗
     const again = await cardOpen()
     // 移開再滑過:這一次排的 0.7 秒一到就要開著。同樣扣住再放,不等固定幾秒(慢的機器光是滑過就超過 3 秒,沒壞也會紅)
     await page.mouse.move(2, 700); await d.settle()
@@ -9270,7 +9276,7 @@ async function runChecks(page, only, claim = () => true) {
     scroll: await afterTabMenu(async () => { await page.mouse.move(700, 500); await page.mouse.wheel(0, 40) }, ['ArrowRight']),
     // 右鍵沒有 click,放開後滿 1 秒才算放手(lib/pointer-focus-guard.ts):那 1 秒內「按著」就會擋住切換,滿了才輪到「焦點是還回來的」擋
     scrollLate: await afterTabMenu(async () => {
-      await page.evaluate(() => new Promise((done) => setTimeout(done, 1000))) // 固定等待:在頁面裡用同樣的 1000 毫秒,排在那一個之後,機器多慢都是它先到
+      await outwait(1000) // 固定等待:同樣的 1000 毫秒,排在那一個之後
       await page.mouse.move(700, 500); await page.mouse.wheel(0, 40)
     }, ['ArrowRight']),
   }
