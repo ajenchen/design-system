@@ -117,14 +117,14 @@ DropdownMenu                    ← Radix Root，管理開關狀態
 |---|---|---|
 | **Item** | 執行一次性動作（複製、刪除、開啟連結）;互斥單選、選了就完成的(切分頁、設定狀態)加 `selected` 標出目前這一項 | 執行後關閉選單 |
 | **CheckboxItem** | 切換一個布林:預設勾選外觀 = 從一組裡挑幾個(顯示/隱藏欄位);`indicator="switch"` 開關外觀 = 單獨一個即時生效的設定(全寬顯示)。選哪個外觀的判準只住 `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」 | 整列點了就切換，選單保持開啟(兩種外觀同一套行為) |
-| **RadioItem** | 從互斥選項中選一,讀屏念得出選中哪一項（檢視、段落樣式、排序方式） | 選完就關，焦點回觸發鈕(user 2026-12-30 同意)。一次要調好幾組、或要連著換來看效果的（列密度、排序方式）才留著:每一項明寫 `onSelect={(e) => e.preventDefault()}`【AI 推導】 |
+| **RadioItem** | 從互斥選項中選一,讀屏念得出選中哪一項（檢視、段落樣式、排序方式） | 選完就關，焦點回觸發鈕(出處見下)。一次要調好幾組、或要連著換來看效果的（列密度、排序方式）才留著:每一項明寫 `onSelect={(e) => e.preventDefault()}`【AI 推導】 |
 | **SubTrigger** | 展開下一層選單 | 不執行動作，展開子選單 |
 | **Label** | 群組標題，提供語義分類 | 不可互動 |
 | **Separator** | 視覺分隔，劃分邏輯群組 | 不可互動 |
 
 CheckboxItem 和 RadioItem 雖然涉及「選擇」，但它們控制的是**即時生效的設定**（toggle），不是「選一個值填回 field」。互斥單選用哪一種、選完關不關,判準住 `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」(d)。
 
-**單選項的預設為什麼是「選完就關」**(2026-12-30):2026-05-22 本檔寫的就是「選中後關閉選單」,同一天的程式卻照勾選項的寫法擋掉關閉;2026-06-05 一次文件對齊程式,把這一格改成「保持開啟」,沒有人拍板過。之後選完該關的地方要逐一傳 `onSelect`,漏一處就要按兩次才打開。改回原本的規格:預設關,要留著的才明寫。用滑鼠、`Enter`、空白鍵選都一樣關,跟本 DS 其他單選一致(`../SelectMenu/select-menu.spec.md`「單選 vs 多選」與「A11y 預設」的 `Space`;DatePicker 選日;分頁與單選 Chip 的溢出選單)。user 2026-12-30 同意改成這樣。
+**單選項的預設為什麼是「選完就關」**(2026-12-30):2026-05-22 本檔寫的就是「選中後關閉選單」,同一天的程式卻照勾選項的寫法擋掉關閉;2026-06-05 一次文件對齊程式,把這一格改成「保持開啟」,沒有人拍板過。之後選完該關的地方要逐一傳 `onSelect`,漏一處就要按兩次才打開。改回原本的規格:預設關,要留著的才明寫。用滑鼠、`Enter`、空白鍵選都一樣關,跟本 DS 其他單選一致(`../SelectMenu/select-menu.spec.md`「單選 vs 多選」與「A11y 預設」的 `Space`;DatePicker 選日;分頁與單選 Chip 的溢出選單)。user 2026-12-30 對「預設改成選完就收」同意(逐字)「確保符合我們ds一致的設計語言且不違背世界級的設計就可以」。
 
 各家(讀發佈的原始碼):
 - **選完就關**:[Radix 2.3.1](https://unpkg.com/@radix-ui/react-menu@2.3.1/dist/index.mjs)(沒擋就關)、[Carbon 1.123.0](https://unpkg.com/@carbon/react@1.123.0/es/components/Menu/MenuItem.js)(單選項與一般項目同一條,`requestCloseRoot`)、[Primer 38.50.0](https://unpkg.com/@primer/react@38.50.0/dist/ActionList/Item.js)(`Enter`、空白鍵也關)、[Fluent 9.25.10](https://unpkg.com/@fluentui/react-menu@9.25.10/lib-commonjs/components/MenuItem/useMenuItemBase.cjs)(`persistOnItemClick` 預設 false)、[React Aria 3.54.0](https://unpkg.com/react-aria@3.54.0/dist/private/menu/useMenuItem.mjs)(滑鼠與 `Enter` 關,空白鍵不關)。
