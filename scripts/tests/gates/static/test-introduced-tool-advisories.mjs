@@ -74,6 +74,11 @@ test('這次改動新帶進來的:多一份、換版本 → 列出;main 早就�
   const second = { 'node_modules/ui/node_modules/tool': { version: '1.0.0', dev: true } }
   assert.equal(at(['node_modules/tool', 'node_modules/ui/node_modules/tool'], lock(second), lock()).length, 2, '同一則公告多打到一份')
   assert.deepEqual(at(['node_modules/tool'], lock({ 'node_modules/tool': { version: '1.1.0', dev: true } }), lock()), ['node_modules/tool(tool@1.1.0)'])
+  // 外面那份 main 早就中,這次換 npm 又在它裡面多帶一份 → 要列
+  const both = ['node_modules/tool', 'node_modules/npm/node_modules/tool']
+  const newNpm = lock({ 'node_modules/npm/node_modules/tool': { version: '1.0.1', dev: true } })
+  assert.deepEqual(at(both, newNpm, lock()), ['node_modules/npm/node_modules/tool(tool@1.0.1)'], 'npm 裡新帶進來的一份')
+  assert.deepEqual(at(both, lock(), lock()), [], '兩份 main 都早就有')
   const moved = lock({ 'node_modules/other/node_modules/tool': { version: '3.0.0' } })
   const before = lock({ 'node_modules/another/node_modules/tool': { version: '3.0.0' } })
   assert.deepEqual(at(['node_modules/other/node_modules/tool'], moved, before), [], '同一版換位置')

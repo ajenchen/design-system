@@ -87,7 +87,8 @@ export function introducedAdvisoryNodes(findings, headLock, baseLock) {
   const base = countOf(baseLock.packages)
   const introduced = []
   for (const [name, finding] of findings) {
-    const nodes = finding.nodes.filter((node) => !insideGovernanceNpm(node))
+    // 整筆都在 npm 裡才歸它自己的把關;跨兩處的,npm 裡面多帶進的那一份也要比
+    const nodes = finding.nodes.every(insideGovernanceNpm) ? [] : finding.nodes
     const fresh = nodes.filter((node) => {
       const id = identity(headLock.packages, node)
       return !headLock.packages[node] || head.get(id) > (base.get(id) ?? 0)

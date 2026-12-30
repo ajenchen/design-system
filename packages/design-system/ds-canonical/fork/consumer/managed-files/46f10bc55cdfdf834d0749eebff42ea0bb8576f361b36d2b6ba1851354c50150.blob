@@ -1001,15 +1001,15 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
   invariant(false, `npm audit contains an unremediated high/moderate finding:${name}(${shape})`)
 }
 
+/** 治理用 npm 自己、它內建的樹、範本的修補層別名(這棵樹有自己的把關:逐則認列、換版就回到逐則擋) */
+export const insideGovernanceNpm = (node) => node === NPM_RUNTIME_ROOT_NODE || node.startsWith(`${NPM_RUNTIME_ROOT_NODE}/`) || /^node_modules\/npm-runtime-[^/]+-patch$/.test(node)
+
 /**
  * 純函式(2026-12-16,說明在 CONSUMER_RELEASE_VULNERABILITY_POLICY 上方):回傳整筆關在治理工具 npm 的樹裡的發現名稱。
  * 一筆算在裡面 = 節點全部是 npm 內建樹(node_modules/npm/node_modules/…)或 aliasNodes(已驗的修補層別名,由呼叫端從安裝 receipt 推導);
  * npm 本身那筆只准剛好 node_modules/npm、直接相依、effects 為空;其餘非直接相依(節點含修補層別名的除外,別名本身是直接 devDependency)。via 的通報物件必須是這個套件自己的,
  * effects 與經由的名字都必須同樣在裡面(反覆剔除到穩定;一個出界,牽連到的全部出界)。形狀不完整的一律不算(fail closed)。
  */
-/** 治理用 npm 自己、它內建的樹、範本的修補層別名(這棵樹有自己的把關:逐則認列、換版就回到逐則擋) */
-export const insideGovernanceNpm = (node) => node === NPM_RUNTIME_ROOT_NODE || node.startsWith(`${NPM_RUNTIME_ROOT_NODE}/`) || /^node_modules\/npm-runtime-[^/]+-patch$/.test(node)
-
 export function governanceNpmRuntimeConfinedFindings(findings, { aliasNodes = [] } = {}) {
   const runtimeNode = (node) => typeof node === 'string' && (node.startsWith(`${NPM_RUNTIME_ROOT_NODE}/node_modules/`) || aliasNodes.includes(node))
   const confined = new Set()

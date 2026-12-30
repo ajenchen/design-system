@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:5efdc0c618a2e7498796be7779be9731af6db6d7f3c13c281cbb4fab11355567",
+      "hash": "sha256:30b47e27eeda7f5d0d7f41fc77a2599b217fde7e913490c3ec352ece43f69d72",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:348c1d35a106a6258f37deae3d44017e34046376f81b8b9af83b536f73ac6199",
+      "hash": "sha256:8511705506bfa21b7ebac589e663d6fe5abbbf8b74cdd099fa284c5c86131e9d",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132577,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:1f9e30a125d9564a1a324352a76f7f7afad448a9a82a8975d1b769ca4cd49733",
+  "inputDigest": "sha256:edcfa71cf91f0a3a0dd5e29abdfd36f93393e3783ecee23c7cbaab82bfb69ee7",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:38f80056c9fe1afd6e1262d1a4514c6e01f4a2811193927d42f785c5f19c5692",
+  "snapshotDigest": "sha256:4293de54fa9b04a2ac85708fa3e2c68829985d4bc9cf76e966b4d1d0b0eb14ba",
   "sources": [
     {
       "hash": "sha256:774f12db2475c59a34118156c55e667dc658d01cd5341f53434871627b872337",
@@ -667,7 +667,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:f3cbc4e4dba325618c65dc8d8262d812ca69ab5c7a7881d3f3379f8348dd2067",
+      "hash": "sha256:cd9c16248452459aa59ec9e65f50dea8f450a031862a8ba87ae274e9194c8168",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1502,7 +1502,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ea902d913f91eea9049577e8a528762e381aad565dc1e891fbfa6b994b749392",
+      "hash": "sha256:ea75b6001e20ddd0743eac4c5e044eaa8c607a6220679a908f9b7e7ec6731d09",
       "id": "exact-governance-dependency-bootstrap-library",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3378,7 +3378,7 @@
         "scripts/generated/"
       ],
       "files": 914,
-      "hash": "sha256:b4e72630028eda9531fbeb8517e72747052f027e15032648858906b47aa130b7",
+      "hash": "sha256:4673adbde8aac17842d05d367bc9bfb6c6d47a9f04ad30843b59ea0a52901b5f",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
