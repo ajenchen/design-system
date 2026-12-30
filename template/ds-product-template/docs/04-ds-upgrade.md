@@ -298,7 +298,7 @@ While you are on an affected release, the install from step 1 is enough for `npm
 
 With `governance/npm-registry.json` committed and the `npm` entry of `package-lock.json` pointing at the mirror, `sync-all --apply` of 0.1.0-beta.167 and earlier verifies the target and then stops with `consumer package engines/npm lock differs from the installed execution runtime contract`: its last comparison copy leaves the registry file out. Upgrading to 0.1.0-beta.168 always meets this, because that release moves `npm` and the mirror's address is written for it. The stop changes nothing in your repository. From 0.1.0-beta.168 on, `sync-all` carries the file.
 
-Do not remove the registry file and do not edit the managed scripts. After step 1, run the same verified upgrade from your own 0.1.0-beta.167 scripts and apply its result yourself. It makes the same checks as `sync-all` (exact npm, disposable rebuild, signatures, release origin, and the audit comparison) and writes nothing when one fails. Commit first: it refuses a checkout with uncommitted changes. Measured from 0.1.0-beta.167 to 0.1.0-beta.168 on 2026-12-30.
+Do not remove the registry file and do not edit the managed scripts. After step 1, run the same verified upgrade from your own 0.1.0-beta.167 scripts and apply its result yourself. It makes the same checks as `sync-all` (exact npm, disposable rebuild, signatures, release origin, and the audit comparison) and writes nothing when one fails. Commit first: it refuses a checkout with uncommitted changes. Measured on 2026-12-30 from 0.1.0-beta.167 to the 0.1.0-beta.168 packages before they were published, through a local mirror with a test signing key. The signatures of the published release behind a real company mirror, and upgrades that start before 0.1.0-beta.167, were not measured.
 
 ```text
 node --input-type=module -e '
@@ -310,9 +310,9 @@ const { patchBytes, paths } = await reconstructExpectedUpgrade({
 })
 writeFileSync(".git/ds-upgrade.patch", patchBytes)
 console.log(`verified upgrade written: ${paths.length} files`)
-' "$(git rev-parse HEAD)" 0.1.0-beta.168
-git apply --index --binary .git/ds-upgrade.patch
-npm ci --legacy-peer-deps --ignore-scripts
+' "$(git rev-parse HEAD)" 0.1.0-beta.168 \
+  && git apply --index --binary .git/ds-upgrade.patch \
+  && npm ci --legacy-peer-deps --ignore-scripts
 ```
 
 The last line replaces the old release in `node_modules`; add `--registry=<your mirror>` to both `npm ci` commands when your own npm settings do not already use it. Then continue with "Manual proposal" from `ds:migrate`, passing `--from 0.1.0-beta.167`.
