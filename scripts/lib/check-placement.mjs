@@ -419,7 +419,7 @@ export function localFirstSelection(lines, measurements, cap, firstRed = new Map
   const red = lines.filter((line) => firstRed.has(String(line.command).trim()))
   const result = (state, why, chosen = new Set(), { saved = null, cost = null, prep = null } = {}) => {
     const forced = state === 'no-ci' ? new Set() : new Set(red.map((line) => line.key))
-    const text = forced.size ? `首輪紅過的 ${forced.size} 行一律先跑(先 git fetch origin main);其餘:${why}` : why
+    const text = forced.size ? `首輪紅過的 ${forced.size} 行一律先跑(先把 origin/main 抓到最新);其餘:${why}` : why
     return {
       state: forced.size ? 'worth' : state, why: text, savedSeconds: saved, costSeconds: cost, prepSeconds: prep,
       placement: new Map(lines.map(({ key, step }) => [key, { place: state === 'no-ci' || chosen.has(step) || forced.has(key) ? LOCAL : GITHUB, why: text, seconds: secondsOf(key) }])),
