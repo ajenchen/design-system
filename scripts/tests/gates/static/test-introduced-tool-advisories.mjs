@@ -47,6 +47,7 @@ const daily = (over) => runDailyToolAdvisories(deps(over))
 
 test('會進產品:沒標 dev 的、相依走得到的(含 peer 與它的下游);同名的另一份各自判', () => {
   assert.deepEqual([...shippedLockNodes(lock())].sort(), ['node_modules/react', 'node_modules/react-dep', 'node_modules/ui', 'node_modules/ui/node_modules/shared'])
+  assert.ok(shippedLockNodes(lock({ 'node_modules/app-only': { version: '1.0.0' } })).has('node_modules/app-only'), '沒標 dev 的:設計系統走不到也會進產品(app 自己的執行期相依)')
   assert.throws(() => shippedLockNodes({ packages: {} }), /算不出/, '讀不出設計系統那一格 → 不能當成沒有東西會進產品')
   assert.throws(() => shippedLockNodes(null), /算不出/)
 })

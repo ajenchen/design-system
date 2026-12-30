@@ -83,6 +83,7 @@ const table = [
   ['改 CI 設定 → 整輪', { list: [candidate({ files: ['.github/workflows/ci.yml'] })] }, FULL(/CI 設定|全套/)],
   ['改產品原始碼 → 整輪', { list: [candidate({ files: ['packages/design-system/src/components/Button/button.tsx'] })] }, FULL(NOT_RECORDS)],
   ['改元件規格說明(會進建置)→ 整輪', { list: [candidate({ files: ['packages/design-system/src/components/Button/button.spec.md'] })] }, FULL(NOT_RECORDS)],
+  ['改 .github 裡的說明 → 整輪(那個資料夾是流程設定,不當帳)', { list: [candidate({ files: ['.github/pull_request_template.md'] })] }, FULL(NOT_RECORDS)],
   ['只改發版工具 → 整輪(不是帳也不是說明)', { list: [candidate({ files: ['scripts/tools/release-orchestrator.mjs'] })] }, FULL(NOT_RECORDS)],
   ['只改一支瀏覽器檢查 → 整輪', { list: [candidate({ files: ['scripts/gates/browser/context-menu-invariant.mjs'] })] }, FULL(NOT_RECORDS)],
   ['刪掉一支共用程式 → 整輪', { list: [candidate({ files: ['scripts/lib/a-program-that-is-gone.mjs'] })] }, FULL(/./)],
