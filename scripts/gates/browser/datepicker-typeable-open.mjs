@@ -72,7 +72,7 @@
 
 import { join } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { lanesFromArgs, runLanes } from '../../lib/browser-lanes.mjs'
+import { DEFAULT_BROWSER_LANES, lanesFromArgs, runLanes } from '../../lib/browser-lanes.mjs'
 import { closeBrowserBetweenRounds, openStory, StoryRenderInstrumentError, launchBrowser, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction } from '../../lib/launch-browser.mjs'
 import { InstrumentError, REACT19_STRICT, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 import { ciShardCount } from '../../lib/ci-shard-count.mjs'
@@ -620,8 +620,13 @@ const H_MUTANTS=[
   {title:'時刻借今天來寫',file:H_TP,red:['T-dst'],run:['T-off-step'],apply:(s)=>replaceOnce(s,/new Date\(2000, 0, 1, parts\.hours, parts\.minutes, parts\.seconds\)/,'new Date(new Date().setHours(parts.hours, parts.minutes, parts.seconds, 0))')},
 ]
 /** H 段與 G 段的對照組彼此獨立:分給幾個瀏覽器同時做(這支幾乎都在等版面靜止,一個瀏覽器用不到一成 CPU);結果照原本的順序印 */
-const LANES=lanesFromArgs()
-const inLanes=(items,run)=>runLanes({items,lanes:LANES,openLane:async()=>null,closeLane:async()=>{},run}) // 每件工作自己開、自己關瀏覽器(時區、起始腳本各不同)
+// 幾乎都在等畫面靜止:四條同時跑時整台 4 核只用 12%(2026-12-30 本機),所以條數照核心數的三倍開、最多 12。
+// `--source` 給範圍內最新依賴那條 lane 用,旁邊同時還有別支閘,照共用預設。
+const LANES=lanesFromArgs(process.argv,process.argv.includes('--source')?DEFAULT_BROWSER_LANES:DEFAULT_BROWSER_LANES*3)
+/** 每件工作花幾秒(計時那一行印最久的幾件) */
+const spent=[]
+// 每件工作自己開、自己關瀏覽器(時區、起始腳本各不同),前一件留下的東西帶不到下一件
+const inLanes=(items,run,nameOf)=>runLanes({items,lanes:LANES,openLane:async()=>null,closeLane:async()=>{},run:async(item)=>{ const t=Date.now(); try { return await run(item) } finally { spent.push([nameOf(item),Date.now()-t]) } }})
 let hCss=null,hBase=null
 const bundleH=(mutate)=>bundleDsHarness({root:H_ROOT,harness:H_HARNESS,harnessName:'datepicker-values.tsx',mutate})
 /** 跑指定的列(同一時區共用一個瀏覽器);回 { 列: null | 不符的說明 } */
@@ -665,8 +670,11 @@ async function runH(ids,mutant){
 async function sourceSection(selftest){
   const rows=[]
   try {
-    const base=Object.assign({},...await inLanes(Object.keys(H_ROWS),(id)=>runH([id]))); for(const [id,r] of Object.entries(H_ROWS)) rows.push([`${id} ${r.title}`,base[id]===null,base[id]??''])
-    if(selftest&&rows.every(([,ok])=>ok)) for(const [m,res] of await inLanes(mineOf(H_MUTANTS,'H 段'),async(m)=>[m,await runH([...m.red,...m.run],m)])){
+    // 現況與對照組排在同一列一起做(現況在前);判的順序不變:現況有一列紅,對照組的結果就不算
+    const ids=Object.keys(H_ROWS), controls=selftest?mineOf(H_MUTANTS,'H 段'):[]
+    const done=await inLanes([...ids,...controls],(it)=>typeof it==='string'?runH([it]):runH([...it.red,...it.run],it),(it)=>typeof it==='string'?it:`對照組「${it.title}」`)
+    const base=Object.assign({},...done.slice(0,ids.length)); for(const [id,r] of Object.entries(H_ROWS)) rows.push([`${id} ${r.title}`,base[id]===null,base[id]??''])
+    if(selftest&&rows.every(([,ok])=>ok)) for(const [m,res] of controls.map((m,i)=>[m,done[ids.length+i]])){
       const red=Object.keys(res).filter(id=>res[id]!==null)
       rows.push([`對照組「${m.title}」剛好紅 ${m.red.join(' / ')}`,JSON.stringify([...red].sort())===JSON.stringify([...m.red].sort()),red.map(id=>`${id}:${res[id]}`).join(' | ')||'(無)'])
     }
@@ -722,6 +730,8 @@ const settle=async(what)=>{
 }
 const ck=(t,p,d='')=>{out.push(`${p?'✓':'✗'} ${t}${d?' | '+d:''}`);if(!p)fail++}
 
+// A–F 段一個分頁依序做;G 段各組自己開瀏覽器、H 段不靠 Storybook,三邊同時跑,結果照 A–H 的順序印
+const storyRows=(async()=>{
 // A) 滑鼠點文字區
 await reload()
 const inp=await pg.$('input'); const b=await inp.boundingBox()
@@ -887,6 +897,9 @@ for(const [end,sel] of [['開始端',START],['結束端',END]]){
   if(r.日曆){ await pg.keyboard.press('Escape'); await settle('區間關日曆') }
 }
 
+})()
+storyRows.catch(()=>{}) // 例外留到下面 await 時丟
+
 // ── G) 按下不失焦、開著點不關、點圖示焦點留輸入框、打一半不被驗證、× 清一半的字(2026-12-09,dptype)────────────────
 // 規則:field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」;每一流程換一份新文件(整頁導覽),量事件(focusout / 焦點進過日曆)不只量最後狀態。
 const G_ROWS={
@@ -1008,12 +1021,15 @@ const runAll=async(init)=>{
     return {...await runG(gp),...await runG(gp,1,'t')}
   } finally { await closeBrowserBetweenRounds(b) }
 }
-const g0=await runAll(null)
+const gControls=SELFTEST?mineOf(G_CONTROLS,'G 段'):[]
+const gRuns=inLanes([null,...gControls],(c)=>runAll(c?.init??null),(c)=>c?`對照組「${c.title}」`:'G 段現況'); gRuns.catch(()=>{})
+await storyRows; const storySeconds=((Date.now()-ledger.t0)/1000).toFixed(1)
+const [g0,...gDone]=await gRuns
 for(const [id,t] of Object.entries(G_ROWS)) ck(`${id} ${t}`, g0[id]?.ok, g0[id]?.detail??'沒有量到')
 for(const id of G_T) ck(`${id}t 日期加時間那一格:${G_ROWS[id]}`, g0[id+'t']?.ok, g0[id+'t']?.detail??'沒有量到')
 if(SELFTEST){
   if(Object.values(g0).some(r=>!r.ok)) { out.push('✗ selftest:不動頁面的 G 段就紅了(先修產品,對照組才有意義)'); fail++ }
-  else for(const [c,r] of await inLanes(mineOf(G_CONTROLS,'G 段'),async(c)=>[c,await runAll(c.init)])){
+  else for(const [c,r] of gControls.map((c,i)=>[c,gDone[i]])){
     const red=[...Object.keys(G_ROWS),...G_T.map(i=>i+'t')].filter(id=>!r[id]?.ok)
     const want=[...c.red,...c.red.filter(i=>G_T.includes(i)).map(i=>i+'t')]
     const pass=JSON.stringify(red.sort())===JSON.stringify(want.sort())
@@ -1023,5 +1039,5 @@ if(SELFTEST){
 
 for(const row of await hRows) ck(...row)
 
-console.log(out.join('\n')); console.log(`\n${ledgerLine()}`); console.log(fail?`\n✗ ${fail} 項未通過`:'\n✓ 全部通過')
+console.log(out.join('\n')); console.log(`\n${ledgerLine()};A–F 段 ${storySeconds} 秒;最久的 ${spent.sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,ms])=>`${n} ${(ms/1000).toFixed(0)}`).join('、')}`); console.log(fail?`\n✗ ${fail} 項未通過`:'\n✓ 全部通過')
 await closeBrowserBetweenRounds(br); await sv.stop(); process.exit(fail?1:0)
