@@ -17,7 +17,7 @@ Windows「對比佈景主題」(`@media (forced-colors: active)`)會把作者寫
 | 選中、目前、按下、開著、今天(月曆的藍底日期) | 底 `Highlight`、字與圖示 `HighlightText`;停用 = 底 `GrayText`、字 `Canvas` |
 | 這些東西的焦點框 | 往內 4px 畫在填色上,`HighlightText`:框的內外兩側都是填色(只退 2px 會跟頁面底同色,看起來只是色塊小一圈) |
 | 日期面板的今天底線、區間預覽框 | `Highlight`;落在選中的格子上換 `HighlightText`(今天、選中、焦點疊在同一天時三個都看得見) |
-| 日期的標記點(有事件的日子)【AI 推導 2026-12-30:跟數字同色是一般模式就有的規則,`../../components/DateGrid/date-grid.spec.md`「標記點」】 | 跟那一格的數字同色:平常 `CanvasText`、選中 `HighlightText`、不能選 `GrayText` |
+| 日期的標記點(有事件的日子)【AI 推導 2026-12-30:選中、不能選跟數字同色是一般模式就有的規則,`../../components/DateGrid/date-grid.spec.md`「標記點」;平常用 `CanvasText` 是這裡另外推的】 | 跟那一格的數字同色:平常 `CanvasText`、選中 `HighlightText`、不能選 `GrayText` |
 | 只用主色畫出來的線與塊:拖曳的落點線、拖拉中的寬度把手、現在時間線、進度(含成功、失敗)、滑桿已選的那一段、通知圓點、步驟已完成的連接線 | `Highlight`(認「裡面什麼都沒有的 `bg-primary` / `bg-info` / `bg-notification` / `bg-success` / `bg-error`」) |
 | 只靠底色說「從哪裡到哪裡」的:進度條與滑桿的軌道、行事曆有底色的事件、輪播的指示點 | 畫 1px 輪廓(class `hc-edge`,只在這個模式有樣式)。軌道不填實心:填了跟進度幾乎同色,看不出到哪。指示點的底會變成按鈕底色(深色配色是黑的),疊在深色照片、或放外側跟頁面底同色時,靠這一圈看見;深淺照片都分得開(底與框是一對對比色) |
 | 停用但停得到的(`aria-disabled`,能說原因的那種) | 字與圖示 `GrayText`、滑桿已選的那一段 `GrayText`(原生 `disabled` 瀏覽器自己會換)。連裡面的字一起換;停用選項的說明裡再放東西時,最近的那一層說了算:能用的選項那一整列照自己的控件(裡面又套停用的,仍是停用色),按鈕與連結用瀏覽器給它們的字色(同一般模式:`selection-item.spec.md`「照控件的狀態」) |

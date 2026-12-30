@@ -104,13 +104,15 @@ DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker
 
 ### 標記點(選填 `markedDays()`;user 2026-12-30 定位置、大小、顏色,BL-1515)
 
+位置、大小、顏色的決定與原話見 `../Calendar/calendar-decision-ledger.spec.md`【DAY-MARK(定)】。
+
 數字正上方一顆 3px 的圓點,表示那天有東西(目前只有 Calendar 導覽小月曆用:有事件的日子,`../Calendar/calendar-parts.spec.md`「導覽小月曆」)。沒傳 = 畫面與讀屏名稱都不變;`DatePicker` 不傳。
 
 | 項目 | 規則 |
 |---|---|
-| 哪幾天、念什麼 | 同一個函式決定:`<DateGrid {...markedDays((那天, 完整日期) => 字)} />`,回傳字 = 畫點,而且讀屏名稱改念這串字(「今天，」前綴與「，已選取」後綴照接);回 `undefined` = 不標。這樣不會有點卻念不出來(WCAG 1.4.1) |
+| 哪幾天、念什麼 | 同一個函式決定:`<DateGrid {...markedDays((那天, 完整日期) => 字)} />`,回傳字 = 畫點,而且讀屏名稱改念這串字(「今天，」前綴與「，已選取」後綴照接);回 `undefined` = 不標。這樣不會有點卻念不出來([WCAG 1.3.1](https://www.w3.org/TR/WCAG22/#info-and-relationships)) |
 | 位置 | 水平置中,離格頂 4px;兩種密度相同。class = `date-grid.css` `day-marked` |
-| 顏色 | 一般、滑過、今天、鄰月 = `--fg-muted`;選中 = `--on-emphasis`、不能選 = `--fg-disabled`【AI 推導】,都跟那一格的數字同色 |
+| 顏色 | 一般、滑過、今天、鄰月 = `--fg-muted`;選中 = `--on-emphasis`、不能選 = `--fg-disabled`【AI 推導】,後兩種跟那一格的數字同色 |
 | 跟別的狀態 | 今天的短線在數字下方,兩者並存。選中時的焦點白線在離格邊 2–3px,點從 4px 開始,中間隔 1px;一般的焦點藍線只到 2px,隔 2px |
 | 適用 | `mode="single"`。區間的灰底與預覽框沒有配過標記點,要用時先定樣子 |
 
@@ -130,8 +132,8 @@ DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker
 
 | 名字 | ① 既有 DS 詞彙 | ② 世界級 | ③ 同字別義 |
 |---|---|---|---|
-| `markedDays` | 本節的中文就叫標記點;函式回一組參數、展開進元件 | 沒有共同的名字:各家多半讓產品自己畫那一格 | DS 沒有別的 `marked*`。不叫 `event*`:格子不知道那天有的是什麼 |
-| `dayName` | 讀屏名稱(accessible name)的「名稱」 | react-day-picker 10 `labels.labelDayButton(date, modifiers)` 同形:給日期、回讀屏的字(整句;`dayName` 只換日期那一段,今天與已選取照接) | 不是星期幾的名字(那是 `labelWeekday`) |
+| `markedDays` | 本節的中文就叫標記點;函式回一組參數、展開進元件 | 沒查到可直接沿用的名字 | DS 沒有別的 `marked*`。不叫 `event*`:格子不知道那天有的是什麼 |
+| `dayName` | 讀屏名稱(accessible name)的「名稱」 | react-day-picker 10 [`labels.labelDayButton(date, modifiers)`](https://github.com/gpbl/react-day-picker/blob/v10.0.3/packages/react-day-picker/src/labels/labelDayButton.ts) 同形:給日期、回讀屏的字(整句;`dayName` 只換日期那一段,今天與已選取照接) | 不是星期幾的名字(那是 `labelWeekday`) |
 
 ### 鄰月日子:一條原則(2026-09-24 user 拍板;追問原話與結構化選擇逐字見 `../DatePicker/date-picker.spec.md`「區間預覽」來源總帳)
 

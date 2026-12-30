@@ -151,7 +151,7 @@ HoverCard 是**純行為 primitive**,刻意不擁有變體:
 - Esc — 關閉;收起之前排的「打開」不算數(滑進卡片、滑回 trigger 都會再排一次),0.7 秒內不自己再打開;正在淡出時滑進去也不算。移開再滑過、或鍵盤走開再回來,照樣打開【AI 推導:WCAG 1.4.13 要求滑過才出現的內容,不移開指標也收得起來(<https://www.w3.org/TR/WCAG22/#content-on-hover-or-focus>);0.7 秒後又打開等於收不起來】
 - **打開之後才出現的東西也不是 Tab 停點**:量到放不下才補的捲動區、晚到的按鈕或連結,一出現就跟其他的一樣移出 Tab 順序(`hover-card.tsx` `useNoTabStops`)。Radix 只在卡片內容重畫時掃一次,不補的話同一張卡前後兩種結果:剛打開停得到、外面一重畫就停不到。同一份內容直接擺在頁上(不是滑過開的卡)時照各自的規格,放不下的捲動區仍是停點。【AI 判斷 2026-12-27:照本節第一句「進不了卡片」補齊,不是新的行為】
 
-**Focus**:non-modal hover/focus surface — focus 開啟 surface,**不 trap**,focus 仍在 trigger,Esc 關閉。**用滑鼠按過卡片裡的按鈕,焦點會跟著進去**:卡片一收起(`Esc`、滑鼠移開)就還給 trigger,剛收起的卡片不因此再打開;從那顆按鈕開的對話框關掉後也還給 trigger(用鍵盤關的照上一節開卡)。trigger 停不住焦點(沒補 `tabIndex` 的字)→ 往外第一個停得住的(對話框裡 = 對話框本身),都沒有就不搬;其餘照 `ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」。trigger 自己不見了(名片裡按「移出」、別人刪掉那一列;卡片一起不見、正在收起,或從卡片開的對話框還開著;焦點在卡片裡或用鍵盤停在 trigger 上都算)→ 它原來位置的下一站,同那一節「開啟者不見了」那一列;虛擬列表把那一列捲走才拿掉的不搬【AI 推導】。Visible ring(`outline: 2px solid var(--ring)`,幾何 `ds-canonical/references/focus-canonical.md`「框怎麼畫」)。
+**Focus**:non-modal hover/focus surface — focus 開啟 surface,**不 trap**,focus 仍在 trigger,Esc 關閉。**用滑鼠按過卡片裡的按鈕,焦點會跟著進去**:卡片一收起(`Esc`、滑鼠移開)就還給 trigger,剛收起的卡片不因此再打開;從那顆按鈕開的對話框關掉後也還給 trigger(用鍵盤關的照上一節開卡)。trigger 停不住焦點(沒補 `tabIndex` 的字)→ 往外第一個停得住的(對話框裡 = 對話框本身),都沒有就不搬;其餘照 `ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」。trigger 自己不見了(名片裡按「移出」、別人刪掉那一列;卡片一起不見、正在收起,或從卡片開的對話框還開著;焦點在卡片裡或用鍵盤停在 trigger 上都算)→ 它原來位置的下一站,同那一節「開啟者停用了…、或不見了」那一列;虛擬列表把那一列捲走才拿掉的不搬【AI 推導】。Visible ring(`outline: 2px solid var(--ring)`,幾何 `ds-canonical/references/focus-canonical.md`「框怎麼畫」)。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

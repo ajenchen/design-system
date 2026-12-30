@@ -269,7 +269,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 - 頭像與標籤堆疊(變數值 = 項目數 − 索引,聚焦時 = 項目數 + 1;由那一列 `isolate` 圈住):頭像堆疊列 `avatar.tsx` `AVATAR_STACK_CLASS`;Tag 堆疊由 `OverflowTagList` 畫,它的四個容器 —— Combobox 檢視態的 Tag 列、唯讀 / 停用欄位外框、編輯態的 Tag 區、AgentPanel 附件列 —— 都掛 `overflow-tag-list.tsx` `TAG_ROW_CONTAINER_CLASS`。
 - 欄位裡的箭頭、清除鈕、標籤;輪播與檔案檢視器的翻頁鈕;拖曳插入線;捲動提示;代理面板內的把手與底部抽屜。
 - 表格:格線、游標環、就地編輯格;樹狀表第一欄的展開箭頭疊在同一格開詳情的延伸點擊範圍(連結 / 按鈕的 `::before`)上(`z-1`,`../../components/DataTable/data-table.spec.md`「Nested rows」的「Click 分權」)。
-- 就地編輯的網址:連結疊在整格編輯鈕上(`z-1`,`../../components/LinkInput/link-input.spec.md`「Link 狀態」)—— 編輯鈕在樹上排後面,不墊高點到的就是它。
+- 就地編輯的網址:連結疊在整格編輯鈕上(`z-1`,`../../components/LinkInput/link-input.spec.md`「就地編輯裡的連結」)—— 編輯鈕在樹上排後面,不墊高點到的就是它。
 - 調整寬度把手:側欄直捲軸(`z-[2]`)疊在把手(`z-1`)之上,重疊那段由捲軸收。
 - 行事曆週 / 日時間格:事件方塊與「+N」方塊(`z-1`,後面的時段格不蓋住從前面畫下來的方塊)、現在時間線(`z-2`,疊在方塊上、不擋點擊;`../../components/Calendar/calendar-views.spec.md`)。
 - 看板範例:卡片的負責人頭像疊在整張卡的點擊範圍(標題鈕的 `::after`)上、黏頂的欄頭列疊在捲過去的卡片上(都是 `z-1`)。
