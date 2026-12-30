@@ -114,7 +114,7 @@ export function YearView(props: YearViewProps) {
     const shown = monthsRef.current!.children[referenceDate.getMonth()]
     revealInScroll(shown)
     revealInScroll(shown.querySelector('[data-today]'))
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- referenceDate 只在切進來與按「今天」那一刻讀;換年保留捲動位置
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- referenceDate 只在切進來與按「今天」那一刻讀,換年保留捲動位置(2026-12-30 新增;calendar-views.spec.md「年檢視」捲到哪裡)
   }, [columns, focusResetKey, isNewReset])
   const marks = React.useMemo(() => {
     const counts = new Map<number, number>()
