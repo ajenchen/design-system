@@ -12,6 +12,7 @@
 // @implements infra/governance/release-workflow.json#steps.id=merge 「product-verification-missing」
 // @implements infra/governance/release-workflow.json#steps.id=merge 「public-text-unscanned」
 // @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「與發版同意」
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「沒清完,`release:auto` 不開整輪」
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'

@@ -52,7 +52,7 @@
 
 ## 合回點
 
-本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前跑一次 `--merge-point --cheap-static --run`,它照「本機檢查」挑划算的先跑,印「這次不用先在本機跑」就直接推送)→ 推送 → 讀回 CI。上一輪 CI 還沒讀完不推新版,後面的包先在本機合好、收成下一次推送。全套只在 CI 跑:草稿 PR 依改動選 job,合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)與發版同意。CI 紅:先找根因 → 修 → 再驗 → 只推修正、不夾下一包(新紅才不會被延續的紅淹沒)。推最後一輪前先清空 `npm run release:status` 的 pr-checks(含升版號)與防線健康;沒清完,`release:auto` 不開整輪、PR 已是正式時 pre-push 不送出(`scripts/tools/public-push-check.mjs`)。本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)。
+本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫、本機跑得快的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前跑一次 `--merge-point --cheap-static --run`,它照「本機檢查」挑划算的先跑,印「這次不用先在本機跑」就直接推送)→ 推送 → 讀回 CI。上一輪 CI 還沒讀完不推新版,後面的包先在本機合好、收成下一次推送。全套只在 CI 跑:草稿 PR 依改動選 job,合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)與發版同意。CI 紅:先找根因 → 修 → 再驗 → 只推修正、不夾下一包(新紅才不會被延續的紅淹沒)。推最後一輪前清空 `npm run release:status` 的 pr-checks(含升版號)與防線健康。本段 DS repo 專用;使用端合併前跑範本 `.github/workflows/audit.yml` 那五項(沒接 GitHub 就本機跑)。
 
 發版說明的登記照 `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。
 

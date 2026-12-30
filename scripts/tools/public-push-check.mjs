@@ -7,6 +7,7 @@
  * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「600 秒內沒有結論就當掃不了;掃不了不算過。」
  * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「從 fork 來的 PR 由維護者以 `--head=<commit>` 補掃」
  * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「- **推送**:`.husky/pre-push` 自動叫 `scripts/tools/public-push-check.mjs`,掃 main 之後到要推的 head 之間的每一個 commit(訊息、路徑、內容、新圖片上的字),已經推上去但沒掃過的也算;同一個 head 掃過就沿用。」
+ * @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「PR 已是正式時 pre-push 不送出(草稿不判);讀不到也不放行」
  *
  * 為什麼在推送前:推上去那一刻就已經公開,事後 CI 才紅來不及。禁用字清單是私密的,只放在私有 repo 的 Actions secret,
  * 這裡讀不到也不該讀到;所以把「main 之後到這個 head 的 commit」包成一份 git bundle,推到私有 repo 的暫存分支 `outgoing`
