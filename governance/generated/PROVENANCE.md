@@ -83,7 +83,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | deep-audit-waived-self-review-library | `scripts/lib/waived-self-review.mjs` | `sha256:9638e8d96dab5200d63f1c811ed78b67aa20ce67fe2357cfb385d67e60e004cb` |
 | deep-audit-waived-self-review-tests | `scripts/tests/tools/test-import-waived-self-review.mjs` | `sha256:1640bb6634f171f1a0c6e024cc949482d141c436103c6da4265ee73d17d0f55b` |
 | design-system-migration-tools | `packages/design-system/tools` | `sha256:877030dc900c56dd6fff12da475ca0b1626d5bab2b7998554af01f1c60ea1e71` |
-| design-system-package-contract | `packages/design-system/package.json` | `sha256:d876bbb40e2f42f543ca8ce06bffe17c0b114be1b6e52814a022e872798d57e9` |
+| design-system-package-contract | `packages/design-system/package.json` | `sha256:44319579db4b8b89546170003866f24a494b89665d0a31beacead6c39d235a81` |
 | design-system-utility-registry | `packages/design-system/src/tokens/utility-registry.json` | `sha256:0bf3d20a395a05026ab8771060beaadd45a9298fea100ed1b8ec339c7fcf5cf4` |
 | design-system-utility-registry-schema | `packages/design-system/src/tokens/utility-registry.schema.json` | `sha256:eed218d5fad817f203c73233565afd3767ade2179d736dc92ce6d5a9d563f519` |
 | development-container-contract | `.devcontainer/` | `sha256:c9036a6f222838d3c7aa0a6d6a051fd0444ea0d60cf7db3e01b80265d272e586` |
@@ -217,7 +217,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-playwright-runtime-tests | `infra/governance/test/playwright-runtime.test.mjs` | `sha256:41227d321a41dbcfdc8c31d7a354124bc0a9bec96d4c7e9bf95c9f5f0b3de33b` |
 | governance-playwright-setup-cli | `scripts/gates/static/ensure-playwright-browsers.mjs` | `sha256:4dab5789b9f325986da03d4a6bcbb140c818af3e4e9f0a11d1b3406be72a9f76` |
 | governance-precommit-entrypoint | `.husky/pre-commit` | `sha256:14576be820596fef405188b35a4226f064985429b7bea7b486569758225072fd` |
-| governance-root-script-registry | `package.json` | `sha256:31822d30099a638b4ce03e22c7ff96c9a2b87d816f5eaae38eff4fa1517e7c18` |
+| governance-root-script-registry | `package.json` | `sha256:9e4a877e6ff41af94b188c53ff4a588a9afbc9b045da26eb2a168517f381dc3b` |
 | governance-runtime-dependency-closure-library | `scripts/lib/runtime-dependency-closure.mjs` | `sha256:7b62005925db6916b43bfb7238e1cec3721848332e641ff0614f75176f621ca6` |
 | governance-runtime-ignore-policy | `infra/governance/runtime/.gitignore` | `sha256:240a3e0d37d2e86b614063f5347eb02d4f99ca6c254de6b82871ff8d95532a7d` |
 | governance-trust-registry-corpus | `infra/governance/trust/` | `sha256:7ca35caafa680838f9aac85754f08d5ac6f87192cb84157cbbfe9040e3b5ad0c` |
@@ -322,7 +322,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:08e4d2a094a7f3e1bac92fbad96ecd1f4cf54501bbed95a27ae768eb44304827` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:779c815392fd78d42a9e8d516d1a3e87bcd74cb8d1bbc7cfdfa13f1886c55b25` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:1f89ebd44f6f1a066fc81f5915b1ac73ce66f889aa6419dc443292a92a026fea` |
-| repository-automation-corpus | `scripts` | `sha256:1c5a83c5686b8f1c2247523dacb8f6b64b373e5d765eaa0696b30e6d71ed0a28` |
+| repository-automation-corpus | `scripts` | `sha256:d61cab819c2bb136acb0b835d976f509128defd31044056114a824d9df9f35a5` |
 | repository-ignore-boundary | `.gitignore` | `sha256:bce0640208138660a8bd367b881b5fa0051edd0f1b6227832522e55ed6c53151` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |
@@ -335,14 +335,14 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | standard-release-workflow | `infra/governance/release-workflow.json` | `sha256:7cedf6ba32d39368788ead89383282f6022796a65be55f969cefafe8194884b4` |
 | standard-release-workflow-schema | `infra/governance/schemas/release-workflow.schema.json` | `sha256:f205e8e3be7a69300e97bee37f235763a8c82a21b8e09c1c6235110bef2d84f3` |
 | standard-release-workflow-tests | `infra/governance/test/release-workflow.test.mjs` | `sha256:be371dd34c1d24aadaeb2b1c2f6b8428639f79d1168cb8d6b254b791f8c928f4` |
-| storybook-package-contract | `packages/storybook-config/package.json` | `sha256:e807793b903b3f7b9e709a44b10d51731f811be89467908fb45e37328e9222c6` |
+| storybook-package-contract | `packages/storybook-config/package.json` | `sha256:fae4e528f22961eeb0b4dbfddb25cd6fdbe2dba9e8f8d41bef4e3640901ffb49` |
 | visual-baseline-review-policy | `infra/governance/visual-baseline-review-policy.json` | `sha256:339179f3bb7805f067c40cb22509734fa3f1cf2834129e64f6e0bf08aa70b334` |
 | visual-baseline-review-policy-schema | `infra/governance/schemas/visual-baseline-review-policy.schema.json` | `sha256:29eb02c844515e6e94a063503c4682e8a1a87a3976b26067e725e5491cc6bc45` |
 | workflow-identity-adversarial-tests | `infra/governance/test/workflow-identity-sync.test.mjs` | `sha256:2936425b0e19c008126740996a0287c3f56fd699d12590d5d51fbce91bb6316a` |
 | workflow-identity-manager | `infra/governance/bin/sync-workflow-identities.mjs` | `sha256:8b8ffc42c6d8946981605d66d72295f3ecd702087453f1236a69bcf4c24b7a30` |
 | workflow-identity-proposal-schema | `infra/governance/schemas/workflow-identity-proposal.schema.json` | `sha256:b661ebc3db93c72357f0e73e25b63da827a5e7b1ef6c5163e8cbe12e470c2a84` |
 | workflow-static-validation-helper | `scripts/workflow-static-validation.mjs` | `sha256:b974c96acdc7f53296b22a41275fc5d0625c959c9949f561c97a8a22d9df0f00` |
-| workspace-lockfile | `package-lock.json` | `sha256:ae590772ea802c0958c19d89d5f4c1355bf7e2f3fd7045afb61cca634fa71bc3` |
+| workspace-lockfile | `package-lock.json` | `sha256:6c4d58a077fab97d0ce8e5902c196a21cc00082f5b1bf6e582c06fe366044c7e` |
 
 ## Provider skill parity
 

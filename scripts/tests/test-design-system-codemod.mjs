@@ -71,7 +71,7 @@ function typecheck(root) {
   walk('src')
   const program = ts.createProgram(files, {
     strict: true, noEmit: true, jsx: ts.JsxEmit.Preserve, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
-    target: ts.ScriptTarget.ES2022, types: [], skipLibCheck: true, baseUrl: root,
+    target: ts.ScriptTarget.ES2022, types: [], skipLibCheck: true,
   })
   return ts.getPreEmitDiagnostics(program).map((d) => ts.flattenDiagnosticMessageText(d.messageText, ' '))
 }
@@ -711,7 +711,7 @@ function typecheckSites(root) {
   walk('src')
   const program = ts.createProgram(files, {
     strict: true, noEmit: true, jsx: ts.JsxEmit.Preserve, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
-    target: ts.ScriptTarget.ES2022, types: [], skipLibCheck: true, baseUrl: root,
+    target: ts.ScriptTarget.ES2022, types: [], skipLibCheck: true,
   })
   return ts.getPreEmitDiagnostics(program).filter((d) => d.file).map((d) => ({ path: relative(root, d.file.fileName), line: d.file.getLineAndCharacterOfPosition(d.start).line + 1, code: d.code }))
 }
@@ -1090,7 +1090,7 @@ test('packed npm archive ships the ledger and both CLIs; upgrade runs against th
   cpSync(join(REPO_ROOT, 'node_modules/typescript'), join(runtimeModules, 'typescript'), { recursive: true })
   cpSync(join(REPO_ROOT, 'node_modules/pngjs'), join(runtimeModules, 'pngjs'), { recursive: true })
   const manifest = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
-  assert.equal(manifest.dependencies.typescript, '5.9.3')
+  assert.equal(manifest.dependencies.typescript, '6.0.3')
   assert.equal(manifest.dependencies.pngjs, '7.0.0')
   assert.equal(manifest.bin['qijenchen-ds-codemod'], './tools/codemods/cli.mjs')
   assert.equal(manifest.bin['qijenchen-ds-visual-baseline'], './tools/visual-baseline/cli.mjs')

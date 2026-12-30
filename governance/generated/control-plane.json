@@ -664,7 +664,7 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:d876bbb40e2f42f543ca8ce06bffe17c0b114be1b6e52814a022e872798d57e9",
+      "hash": "sha256:44319579db4b8b89546170003866f24a494b89665d0a31beacead6c39d235a81",
       "id": "design-system-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1894,12 +1894,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:31822d30099a638b4ce03e22c7ff96c9a2b87d816f5eaae38eff4fa1517e7c18",
+      "hash": "sha256:9e4a877e6ff41af94b188c53ff4a588a9afbc9b045da26eb2a168517f381dc3b",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 41795,
+      "size": 41823,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 916,
-      "hash": "sha256:1c5a83c5686b8f1c2247523dacb8f6b64b373e5d765eaa0696b30e6d71ed0a28",
+      "hash": "sha256:d61cab819c2bb136acb0b835d976f509128defd31044056114a824d9df9f35a5",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2983,7 +2983,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e807793b903b3f7b9e709a44b10d51731f811be89467908fb45e37328e9222c6",
+      "hash": "sha256:fae4e528f22961eeb0b4dbfddb25cd6fdbe2dba9e8f8d41bef4e3640901ffb49",
       "id": "storybook-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3046,7 +3046,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ae590772ea802c0958c19d89d5f4c1355bf7e2f3fd7045afb61cca634fa71bc3",
+      "hash": "sha256:6c4d58a077fab97d0ce8e5902c196a21cc00082f5b1bf6e582c06fe366044c7e",
       "id": "workspace-lockfile",
       "mode": "0644",
       "ownerRepo": "design-system",

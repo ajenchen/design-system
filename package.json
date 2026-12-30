@@ -361,7 +361,7 @@
     "size-limit": "^12.1.0",
     "storybook": "10.6.9",
     "tw-animate-css": "^1.5.0",
-    "typescript": "^5.5.4",
+    "typescript": "~6.0.3",
     "typescript-eslint": "8.71.0",
     "vite": "6.4.6"
   },
@@ -369,6 +369,7 @@
     "cross-spawn": "7.1.2",
     "glob": "14.0.6",
     "minimatch": "11.0.25",
-    "postcss": "8.5.23"
+    "postcss": "8.5.23",
+    "typescript": "~6.0.3"
   }
 }

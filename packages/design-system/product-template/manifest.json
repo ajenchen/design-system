@@ -1380,7 +1380,7 @@
     },
     {
       "path": "apps/template/tsconfig.json",
-      "sha256": "fa72bf448b84a9d84985b09ed97f38b4cb3fbba3d6402e70a897b39044bdb55e",
+      "sha256": "837c8c8303046adc8c53d910b1474dec91887f5c2e1c85b7ee9f1b9f0585c104",
       "mode": "644"
     },
     {
@@ -1540,7 +1540,7 @@
     },
     {
       "path": "package-lock.json",
-      "sha256": "11a28c17ec8f1503be1394d9fb29d6761a16489f7e67162ffd7082583548917a",
+      "sha256": "0ef967c4e64c0649e734d42fb82e9aa52d025fb3a0c7c407e2700c0a71a74365",
       "mode": "644"
     },
     {
