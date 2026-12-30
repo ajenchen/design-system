@@ -2713,4 +2713,27 @@ syncBuiltinESMExports()
   }
 }
 
+// BL-1021:首紅紀錄 → 推前先跑。紀錄裡的行要跟 ci.yml 原文一致;便宜的收、超過上限的不收;算法省不到時照樣放本機,而且不說「不值得」
+{
+  const { mergePointLinesOf, FIRST_RED_DATA } = await import('../../../gates/static/ci-steps-for-changes.mjs')
+  const { firstRedLines } = await import('../../../lib/check-placement.mjs')
+  const { readFileSync } = await import('node:fs')
+  const at = (p) => readFileSync(new URL(`../../../../${p}`, import.meta.url), 'utf8')
+  const data = JSON.parse(at(FIRST_RED_DATA))
+  const red = firstRedLines(data)
+  const ci = at('.github/workflows/ci.yml').split('\n').map((l) => l.trim().replace(/^(- )?run: /, ''))
+  assert.deepEqual([...red.keys()].filter((line) => !ci.includes(line)), [], 'ci.yml 找不到這幾行,推送前就少跑')
+  assert.equal(red.size, 10)
+  assert.ok(data.reds.some((r) => r.localSeconds > data.maxLocalSeconds && !red.has(r.line)), '超過秒數上限的要被擋掉')
+  const [line] = red.keys()
+  const step = { job: 'verify-static', step: 'x', commands: [line], env: {} }
+  assert.deepEqual(mergePointLinesOf(step, step.commands, { firstRed: red }), [line])
+  const lines = [{ key: 'k1', step: 's', command: line, whole: true, prep: [] }, { key: 'k2', step: 's', command: 'node other.mjs', whole: true, prep: [] }]
+  const cap = { state: 'measured', hitSteps: [], recorded: 10, ciMedianSeconds: 1000 }
+  const picked = localFirstSelection(lines, { ciReadable: true, local: new Map() }, cap, red)
+  assert.deepEqual([picked.state, picked.placement.get('k1').place, picked.placement.get('k2').place], ['worth', LOCAL, GITHUB])
+  assert.equal(localFirstSelection(lines, { ciReadable: true, local: new Map() }, cap).state, 'none', '對照:沒有首紅紀錄照舊判不值得')
+  passed += 1
+}
+
 console.log(`✓ ci-steps-for-changes:${passed} 格全過(樣式判讀 ${TABLE.length} 格、真腳本 footprint 與修前對照、真 ci.yml spec / 樣式外兩面、--run 執行器含舊寫法對照組、夜間 harness 依改動挑選、分片分母推導、CI 依改動選 job、fan-in 與全套必過檢查、hook 測試只跑改到的那幾支、pre-commit 交 CI 的那組不在 CI 消失)`)

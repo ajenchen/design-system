@@ -38062,7 +38062,7 @@
               "landed": [
                 {
                   "at": "scripts/lib/check-placement.mjs:405",
-                  "anchor": "export function localFirstSelection(lines, measurements, cap) {"
+                  "anchor": "export function localFirstSelection(lines, measurements, cap, firstRed = new Map()) {"
                 },
                 {
                   "at": "packages/design-system/ds-canonical/rules/work-process.md:54",

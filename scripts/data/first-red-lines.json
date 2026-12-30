@@ -1,0 +1,72 @@
+{
+ "about": "推上去第一次讀回就紅、而且在那一輪的頭本機重現過的檢查行(line = ci.yml 原文)。--merge-point --cheap-static 的挑選算法(check-placement localFirstSelection)讀它:紅過、本機秒數不超過上限的行,推前先跑(要先建 lib 的由執行器先建)。新一輪有新的首紅就加一列;node 與 npm run 兩種叫法都收,照 ci.yml 原文比(BL-1021)。",
+ "maxLocalSeconds": 60,
+ "reds": [
+  {
+   "run": "52712767555",
+   "head": "a39e2f9b5",
+   "line": "node scripts/gates/static/schedule-deferral-gate.mjs --base=origin/main",
+   "localSeconds": 1
+  },
+  {
+   "run": "52712767555",
+   "head": "a39e2f9b5",
+   "line": "node scripts/gates/static/named-constant-drift-invariant.mjs",
+   "localSeconds": 1
+  },
+  {
+   "run": "52712767555",
+   "head": "a39e2f9b5",
+   "line": "node scripts/tests/test-hover-revealed-affordances.mjs",
+   "localSeconds": 2
+  },
+  {
+   "run": "52712767555",
+   "head": "a39e2f9b5",
+   "line": "node scripts/gates/static/code-quality-audit.mjs --scope=all --check",
+   "localSeconds": 6
+  },
+  {
+   "run": "52729891366",
+   "head": "43aff6514",
+   "line": "npm run test:gate-reachability",
+   "localSeconds": 45
+  },
+  {
+   "run": "52755236611",
+   "head": "90f58b5a0",
+   "line": "node scripts/tests/gates/static/test-exemption-expiry-invariant.mjs",
+   "localSeconds": 3
+  },
+  {
+   "run": "52755236611",
+   "head": "90f58b5a0",
+   "line": "node scripts/tests/gates/static/test-check-dangling-infra-ref.mjs",
+   "localSeconds": 5
+  },
+  {
+   "run": "52767003848",
+   "head": "cb819b226",
+   "line": "npm run test:public-surface",
+   "localSeconds": 20
+  },
+  {
+   "run": "52712767555",
+   "head": "a39e2f9b5",
+   "line": "node scripts/gates/static/hook-ci-replay-invariant.mjs --shard=\"$REPLAY_SHARD\" --added-since=\"$REPLAY_ADDED_SINCE\"",
+   "localSeconds": 818
+  },
+  {
+   "run": "第六輪",
+   "head": "bee3034e2",
+   "line": "npm run --silent test:setup-governance",
+   "localSeconds": 21
+  },
+  {
+   "run": "第六輪",
+   "head": "bee3034e2",
+   "line": "npm run test:benchmark-citation",
+   "localSeconds": 1
+  }
+ ]
+}

@@ -11,7 +11,7 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「負載超過核心數 2 倍時的逾時記成沒量到」 value:HIGH_LOAD_FACTOR
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「草稿 PR 依改動選 job」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫」
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前跑一次 `--merge-point --cheap-static --run`,它照「本機檢查」挑划算的先跑,印「這次不用先在本機跑」就直接推送」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前跑一次 `--merge-point --cheap-static --run`,它挑划算的與首輪紅過的先跑,印「這次不用先在本機跑」就直接推送」
  * @gate-contract
  *   保證: --fan-in(必過檢查 Verify 的判定):綠 ⇔ ci-scope 成功、輸出讀得懂,而且每個上游 job 要嘛 success、要嘛正好是 ci-scope 點名
  *         「依改動略過」而且結果真的是 skipped(逐個印理由);--full-suite(必過檢查 Full suite 的判定,BL-340 選項 B):mode = full 那一輪
@@ -118,7 +118,7 @@ import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { parseStatusPathsZ, splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
-import { classifyStep, GITHUB, LOCAL, measurementsOf, mergePointBudget, mergePointPart, mergePointSelection, NO_CI_REASON, PLACEMENT_BLIND, PLACEMENT_LEDGER, localFirstSelection, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
+import { firstRedLines, classifyStep, GITHUB, LOCAL, measurementsOf, mergePointBudget, mergePointPart, mergePointSelection, NO_CI_REASON, PLACEMENT_BLIND, PLACEMENT_LEDGER, localFirstSelection, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
 import { formatSummary, isFailureLine, plainLine, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
 import { productRedLines } from '../../lib/product-red-lines.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
@@ -1809,12 +1809,12 @@ export function ciOnlyEnvRefs(line, s) {
  * 純函式:這一步哪幾行合回點收(MERGE_POINT_KINDS、非瀏覽器、不是只在 CI 的行、不引用本機沒有值的 CI 環境變數(ciOnlyEnvRefs)、
  * 拆得成一行一個單位、runnerUnits 不會整步 SKIP)
  */
-export function mergePointLinesOf(s, commands, { closureOf = null, readText = null } = {}) {
+export function mergePointLinesOf(s, commands, { closureOf = null, readText = null, firstRed = new Map() } = {}) {
   if (s.browser || s.commands.some(isHookSuiteLine) || s.commands.some(SHELL_LINE) || tmpPathsOf(s.commands).size > 0) return []
   // runnerUnits 整步 SKIP 的兩種(env 是只在 CI 有的值 —— 例 fan-in 的 CI_NEEDS: ${{ toJSON(needs) }};讀 uses: 簽出的資料夾):本機跑不了,不收
   if (ciOnlyEnvEntries(s).length) return []
   if ((s.checkoutDirs ?? []).length) return []
-  return commands.filter((line) => !CI_ONLY.test(line) && !ciOnlyEnvRefs(line, s).length && MERGE_POINT_KINDS.includes(lineCrossKind(line, s, { closureOf, readText })?.kind))
+  return commands.filter((line) => !CI_ONLY.test(line) && !ciOnlyEnvRefs(line, s).length && (firstRed.has(line.trim()) || MERGE_POINT_KINDS.includes(lineCrossKind(line, s, { closureOf, readText })?.kind)))
 }
 /** 合回點收的每一行的步驟鍵(check-placement mergePointSelection / 帳本 ciCost.local.seconds 的鍵) */
 export const mergePointLineKey = (s, line) => stepKey(s.job, s.step, mergePointPart(line))
@@ -1828,19 +1828,21 @@ export function localFirstLines(picked, steps, opts = {}) {
   const total = new Map(steps.map((s) => [stepKey(s.job, s.step), s.commands.length]))
   return (picked ?? []).flatMap((s) => (s.mergePointLines ?? mergePointLinesOf(s, s.commands, opts)).map((line, _, lines) => {
     const step = stepKey(s.job, s.step)
-    return { key: mergePointLineKey(s, line), step, whole: total.get(step) === lines.length, prep: stepPrep(s, { ...opts, commands: [line] }).filter((l) => AUTO_PREP.includes(l)) }
+    return { key: mergePointLineKey(s, line), step, command: line, whole: total.get(step) === lines.length, prep: stepPrep(s, { ...opts, commands: [line] }).filter((l) => AUTO_PREP.includes(l)) }
   }))
 }
 /** 純函式:localFirstLines 的行 + 帳本 → 值得先在本機跑哪幾行;省下的只認整步都能先跑的步驟(mergePointBudget saved) */
-export const localFirstOf = (lines, measurements, merges) => localFirstSelection(lines, measurements, mergePointBudget(merges, new Set(lines.filter((l) => l.whole).map((l) => l.step)), { saved: true }))
-export function mergePointPlan(planned, steps, { closureOf = null, readText = null } = {}) {
+export const localFirstOf = (lines, measurements, merges, firstRed) => localFirstSelection(lines, measurements, mergePointBudget(merges, new Set(lines.filter((l) => l.whole).map((l) => l.step)), { saved: true }), firstRed)
+/** 首紅紀錄:推前要先跑哪幾行由它決定(check-placement firstRedLines) */
+export const FIRST_RED_DATA = 'scripts/data/first-red-lines.json'
+export function mergePointPlan(planned, steps, { closureOf = null, readText = null, firstRed = new Map() } = {}) {
   const prior = new Map((planned?.picked ?? []).map((p) => [`${p.job}\u0000${p.step}`, p]))
   const picked = []
   let added = 0
   for (const s of steps) {
     const before = prior.get(`${s.job}\u0000${s.step}`) ?? null
     const had = new Set(before?.commands ?? [])
-    const collected = mergePointLinesOf(s, s.commands, { closureOf, readText })
+    const collected = mergePointLinesOf(s, s.commands, { closureOf, readText, firstRed })
     const extra = collected.filter((line) => !had.has(line))
     if (!collected.length) { if (before) picked.push(before); continue }
     added += extra.length
@@ -2794,7 +2796,8 @@ cli: if (isDirectRun(import.meta.url)) {
   const allSteps = ciSteps(doc)
   const planned = plan(files, allSteps, self, { inHookClosure: hookClosureOf(files, readText) })
   // 合回點(--merge-point):改到的檔對應的檢查 + 每一行輸入是全庫的(mergePointPlan;判法 = lineCross)
-  const result = MERGE_POINT ? mergePointPlan(planned, allSteps, { readText, closureOf: (f) => footprint([f]).closure }) : planned
+  const firstRed = firstRedLines(JSON.parse(readText(FIRST_RED_DATA) ?? 'null'))
+  const result = MERGE_POINT ? mergePointPlan(planned, allSteps, { readText, closureOf: (f) => footprint([f]).closure, firstRed: CHEAP_STATIC ? firstRed : new Map() }) : planned
   if (RUN) {
     // --job 寫錯 = 0 步 = 什麼都沒驗卻像通過:不在 ci.yml 的 job 名一律報錯
     const jobs = argValue('--job')?.split(',').map((j) => j.trim()).filter(Boolean) ?? null
@@ -2818,7 +2821,7 @@ cli: if (isDirectRun(import.meta.url)) {
     const cheapOnly = CHEAP_STATIC && measurements.ciReadable
     const runPicked = result.picked.filter((s) => !jobs || jobs.includes(s.job))
     // 全庫靜態檢查值得先在本機跑哪幾支(check-placement localFirstSelection):--cheap-static(推送前)與 --package(包收據)同一套算法
-    const localFirst = cheapOnly || (PACKAGE_ONLY && !MERGE_POINT) ? localFirstOf(localFirstLines(MERGE_POINT ? result.picked : runPicked, allSteps, { closureOf: closureOfFile, readText }), measurements, ledgerMerges) : null
+    const localFirst = cheapOnly || (PACKAGE_ONLY && !MERGE_POINT) ? localFirstOf(localFirstLines(MERGE_POINT ? result.picked : runPicked, allSteps, { closureOf: closureOfFile, readText }), measurements, ledgerMerges, cheapOnly ? firstRed : undefined) : null
     const collectedKeys = result.picked.flatMap((s) => (s.mergePointLines ?? []).map((line) => ({ key: mergePointLineKey(s, line) })))
     const mergePointPlacement = !MERGE_POINT ? null : cheapOnly ? localFirst.placement : mergePointSelection(collectedKeys, measurements, budget, { measure: args.includes('--measure-lines') })
     const cheapPlacement = MERGE_POINT ? null : localFirst?.placement ?? null
