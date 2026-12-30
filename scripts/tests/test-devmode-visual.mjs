@@ -401,6 +401,8 @@ async function runCase(t) {
 const FLOW_STORY = 'design-system-internal-uiflow-展示--manage-orders'
 const PLAIN_FLOW_STORY = 'design-system-internal-uiflow-展示--view-orders'
 const TASK_FLOW_STORIES = ['design-system-internal-uiflow-展示--two-tasks', 'design-system-internal-uiflow-展示--four-tasks']
+const BOARD_STORY = 'design-system-components-appshell-展示--board-view-by-status'
+const COVERED_FLOW_STORY = 'design-system-internal-uiflow-展示--covered-cards'
 const FLOW_TOOLS = path.resolve('packages/storybook-config/ui-flow-tools')
 
 function runTool(label, args) {
@@ -423,7 +425,7 @@ function runTool(label, args) {
 }
 
 async function runFlowCases() {
-  for (const story of [FLOW_STORY, PLAIN_FLOW_STORY, ...TASK_FLOW_STORIES]) if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
+  for (const story of [FLOW_STORY, PLAIN_FLOW_STORY, ...TASK_FLOW_STORIES, BOARD_STORY, COVERED_FLOW_STORY]) if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-ui-flow-'))
   let server
   try {
@@ -451,6 +453,7 @@ async function runFlowCases() {
       ['取景與原型交接', () => runTool('check-handoff', [path.join(FLOW_TOOLS, 'check-handoff.mjs'), url, graph])],
       ['面板的元件名稱', () => withFlow(server.origin, checkComponentNames)],
       ['真實範例的元件名稱', () => checkOwnership(server.origin)],
+      ['整張可點的卡片，裡面的元素仍選得到', () => checkCoveredCard(server.origin)],
       ['等待時的回饋', () => checkWaiting(server.origin)],
       ['名稱晚到時版面不動、標題區對齊', () => checkLateNames(server.origin)],
     ].filter(([name]) => inPart(name))
@@ -736,6 +739,107 @@ async function checkComponentNames(page, canvas) {
   if (shown !== 'Button') throw new AddonStepError(`面板應顯示 Button，實得 ${shown}`)
   const again = await redrawn(false)
   if (again !== 0) throw new AddonStepError(`點選一個元件卻重算了 ${again} 張畫面`)
+}
+
+/**
+ * 標題按鈕的可點範圍蓋滿整張卡片，瀏覽器在卡片裡只回報那顆按鈕。滑過、點選、流程畫布和載入的原型都要選到指著的元素。
+ * 用真的滑鼠：同一顆按鈕裡移動不會再有 mouseover，派送事件量不到這一段。
+ */
+const CARD = '[data-work-item-card]:has([data-tag-root])'
+async function checkCoveredCard(origin) {
+  const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查整張可點的卡片。' })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    const wrong = []
+    const open = async (story, waitFor) => {
+      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { label: story, waitFor, timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: HEALTH_TIMEOUT_MS })
+      await page.evaluate(() => {
+        window.__STORYBOOK_ADDONS_CHANNEL__.on('ds-devmode/inspect', (payload) => (window.__inspected = payload))
+        window.__STORYBOOK_ADDONS_CHANNEL__.emit('ds-devmode/toggle', 'live')
+      })
+    }
+    // 四個點都從畫面量。除了標題，都要真的被標題按鈕蓋住，否則這一案什麼都沒量到。
+    const points = (selector) => page.locator(selector).first().evaluate((card) => {
+      const parts = { 狀態圖示: card.querySelector(':scope > :last-child svg'), 優先度標籤: card.querySelector('[data-tag-root]'), 標題: card.querySelector('[data-card-title]'), 空白處: card }
+      return Object.entries(parts).map(([name, el]) => {
+        const { x, y, width, height } = el.getBoundingClientRect()
+        const [px, py] = name === '空白處' ? [x + 5, y + height / 2] : name === '標題' ? [x + 5, y + 8] : [x + width / 2, y + height / 2]
+        return { name, x: px, y: py, tag: el.localName, box: { width, height }, covered: document.elementFromPoint(px, py)?.closest('[data-card-title]') !== null }
+      })
+    })
+    // 量相鄰距離時，另一個元素只有外框，沒有標籤名。
+    const answers = async (where, want, peer = false) => {
+      const got = () => page.evaluate((peer) => {
+        const info = window.__inspected, box = peer ? info?.compareRect : info?.rect
+        return box ? { tag: peer ? null : info.tag, box } : null
+      }, peer)
+      const same = (one) => one && (peer || one.tag === want.tag) && ['width', 'height'].every((side) => Math.abs(one.box[side] - want.box[side]) < 1)
+      const end = Date.now() + 5_000
+      let last = await got()
+      while (!same(last) && Date.now() < end) {
+        await page.waitForTimeout(50) // 固定等待:每次間隔 50 毫秒重讀,等到對或 5 秒為止
+        last = await got()
+      }
+      if (!same(last)) wrong.push(`${where}${want.name}:應選到 <${want.tag}> ${want.box.width}×${want.box.height}，實得 ${last ? `<${last.tag ?? '另一個元素'}> ${last.box.width}×${last.box.height}` : '沒有選取'}`)
+    }
+
+    await open(BOARD_STORY, CARD)
+    const spots = await points(CARD)
+    if (spots.some(({ covered }) => !covered)) throw new InstrumentStepError(`看板範例的標題按鈕沒有蓋滿卡片:${spots.filter(({ covered }) => !covered).map(({ name }) => name).join('、')}`)
+    // 從標題進去，再一路在同一顆按鈕裡移動。
+    const [status, tag, title, blank] = spots
+    for (const spot of [title, status, tag, blank, title]) {
+      await page.mouse.move(spot.x, spot.y)
+      await answers('滑過', spot)
+    }
+    for (const spot of spots) {
+      await page.mouse.click(spot.x, spot.y)
+      await answers('點選', spot)
+      if (spot === status) {
+        await page.mouse.move(tag.x, tag.y)
+        await answers('量相鄰距離', tag, true)
+      }
+      await page.evaluate(() => {
+        window.__inspected = null
+        window.__STORYBOOK_ADDONS_CHANNEL__.emit('ds-devmode/toggle', 'live')
+      })
+    }
+
+    // 畫布先答取景時存下的位置，按「檢查原型」後改由載入的原型回答。兩段都要選到同一個元素。
+    await open(COVERED_FLOW_STORY, '[data-step] img')
+    const recorded = await page.evaluate(async (story) => {
+      const response = await fetch(`ui-flow/${encodeURIComponent(story)}/board.spec.bin`)
+      if (!response.ok) return null
+      const { nodes } = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json()
+      const at = nodes.findIndex(({ spec }) => spec.recorded.startsWith('標籤'))
+      const icon = nodes.slice(0, Math.max(at, 0)).findLast(({ spec }) => spec.tag === 'svg')
+      return icon && [['優先度標籤', nodes[at].spec], ['狀態圖示', icon.spec]].map(([name, { tag, rect }]) => ({ name, tag, rect, box: rect }))
+    }, COVERED_FLOW_STORY)
+    if (!recorded) wrong.push('流程畫布:取景檔裡沒有卡片裡的狀態圖示與優先度標籤')
+    else {
+      const image = await page.locator('[data-step="board"] img').first().boundingBox()
+      const at = ({ rect: { x, y, width, height } }) => [image.x + ((x + width / 2) / 1440) * image.width, image.y + ((y + height / 2) / 900) * image.height]
+      for (const spot of recorded) {
+        await page.mouse.click(...at(spot))
+        await answers('流程畫布點選', spot)
+      }
+      // 用最後選的圖示檢查原型:它的位置不隨字寬變,兩種瀏覽器設定量出來一樣。
+      const spot = recorded.at(-1)
+      const owner = await page.evaluate(() => {
+        const key = window.__inspected?.layers?.path.at(-1).key
+        window.__inspected = null
+        window.__STORYBOOK_ADDONS_CHANNEL__.emit('ds-devmode/request-live', key)
+        return key
+      })
+      await addonStep('流程畫布按「檢查原型」後沒有載入原型', page.waitForFunction((key) => window.__inspected?.layers && window.__inspected.layers.path.at(-1).key !== key, owner, { timeout: STEP_TIMEOUT_MS }))
+      await answers('流程畫布檢查原型', spot)
+      await page.mouse.move(...at(recorded[0]))
+      await answers('流程畫布檢查原型後量相鄰距離', recorded[0], true)
+    }
+    if (wrong.length) throw new AddonStepError(wrong.join('；'))
+  } finally {
+    await closeBrowserBetweenRounds(browser)
+  }
 }
 
 /** 每個等待點都要有回饋，正常速度下不得閃出提示，卡住時說得出原因和下一步。 */

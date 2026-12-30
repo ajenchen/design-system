@@ -20,6 +20,31 @@ export function hasLayer(el: Element) {
   )
 }
 
+// A generated box can stretch a control over a whole card or cell.
+export function hasGeneratedBox(el: Element) {
+  return ['::before', '::after'].some(pseudo => {
+    const { content, pointerEvents } = getComputedStyle(el, pseudo)
+    return content !== 'none' && content !== 'normal' && pointerEvents !== 'none'
+  })
+}
+
+// The browser answers with the control that owns the generated box. Inspecting
+// wants what is drawn there: the first layer below whose own box has the point.
+export function layerAt(hit: Element, x: number, y: number): Element {
+  const holds = (el: Element) =>
+    Array.from(el.getClientRects()).some(r => r.left <= x && x < r.right && r.top <= y && y < r.bottom)
+  if (holds(hit) || !hasGeneratedBox(hit)) return hit
+  const stack = document.elementsFromPoint(x, y)
+  // Keyboard clicks carry no position of their own.
+  if (stack[0] !== hit) return hit
+  return stack.find(el => isLayer(el) && holds(el)) ?? hit
+}
+
+export function layerFromPoint(x: number, y: number) {
+  const hit = document.elementFromPoint(x, y)
+  return hit && layerAt(hit, x, y)
+}
+
 export function elementPath(el: Element) {
   const path: Element[] = []
   for (let cur: Element | null = el; isLayer(cur); cur = cur.parentElement) path.unshift(cur)

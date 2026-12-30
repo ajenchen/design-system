@@ -1,6 +1,8 @@
 import type { Meta } from '@storybook/react-vite'
 import { userEvent, waitFor, within } from 'storybook/test'
 import { createUiFlow, defineUiFlow } from '@qijenchen/storybook-config/ui-flow'
+import { BoardCard } from '../../components/AppShell/_board-card'
+import { BOARD_ITEMS, BOARD_STATUSES, BOARD_TYPES } from '../../components/AppShell/_board-data'
 import { OrderFlow } from './order-flow'
 
 const button = (name: string) => ({ role: 'button', name })
@@ -175,6 +177,36 @@ const several = (title: string, ids: string[]) => {
 const two = several('兩條任務', ['first', 'second'])
 const four = several('四條任務', ['form', 'cancelled', 'first', 'second'])
 
+// 標題按鈕的可點範圍蓋滿整張卡片。畫布上仍要點得到卡片裡的狀態。
+const board = createUiFlow({
+  ...defineUiFlow({
+    title: '查看看板',
+    start: 'board',
+    nodes: {
+      board: {
+        title: '工作看板',
+        detail: '依狀態查看工作',
+        run: (doc) => see(doc, 'button', 'Group notifications by project'),
+      },
+    },
+  }),
+  // 不畫負責人:範例頭像來自外部網站,取景不連外。
+  prototype: () => (
+    <div className="flex w-80 flex-col gap-[var(--layout-space-tight)] p-[var(--layout-space-loose)]">
+      {BOARD_ITEMS.filter((item) => item.priority && item.statusId === 'st-todo').map((item) => (
+        <BoardCard
+          key={item.id}
+          item={item}
+          type={BOARD_TYPES.find((type) => type.id === item.typeId)}
+          status={BOARD_STATUSES.find((status) => status.id === item.statusId)}
+          assignees={[]}
+          onOpen={() => {}}
+        />
+      ))}
+    </div>
+  ),
+})
+
 export default {
   title: 'Design System/Internal/UiFlow/展示',
   parameters: { layout: 'fullscreen' },
@@ -206,4 +238,11 @@ export const FourTasks = {
   name: '四條任務',
   tags: ['ui-flow', 'test-only'],
   play: four.play,
+}
+
+export const CoveredCards = {
+  ...board,
+  name: '整張可點的卡片',
+  tags: ['ui-flow', 'test-only'],
+  play: board.play,
 }
