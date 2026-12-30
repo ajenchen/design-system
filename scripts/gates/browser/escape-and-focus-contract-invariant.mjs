@@ -4163,6 +4163,7 @@ const shardMins = (n, pool) => {
   })
 }
 /** 加量以後,最長一片(CI 的時間)先以這個分數為目標 */
+// @value-source: .github/workflows/ci.yml 「先以最長一片 7 分為目標」
 const EXTRA_TARGET_MIN = 7
 // @value-source: .github/workflows/ci.yml 「加量以後最長一片不超過 15 分」
 const EXTRA_LIMIT_MIN = 15
