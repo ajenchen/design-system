@@ -1571,7 +1571,7 @@ export async function untilSettled(target, what = '互動', { frames = 10, capMs
 //
 // 要保證的性質(逐字):**截圖那一格的像素只由「畫面的最終狀態」決定,不由「怎麼走到這個狀態」的時序決定。**
 // 做法(都在靜止判定成立之後、截圖之前):
-//   (1) 每個無限動畫(document.getAnimations() 裡 endTime 無限、正在跑的)暫停在第 0 毫秒 —— 使用者看到的第一格;有限動畫此時已跑完(靜止判定);
+//   (1) 每個無限動畫(document.getAnimations() 裡 endTime 無限、正在跑的)暫停在第 0 毫秒 —— 使用者看到的第一格;跟著捲動位置走的(ScrollTimeline)不碰;有限動畫此時已跑完(靜止判定);
 //       SVG 的 SMIL 動畫(<animate> / <animateTransform> …)不在 getAnimations() 裡,同一件事用每個 <svg> 的 pauseAnimations() + setCurrentTime(0) 做;
 //   (2) 清掉這個分頁的圖片解碼 / 光柵快取(CDP Memory.simulatePressureNotification critical),再等 frames 格靜止 ——
 //       截圖那一格的圖一律從原始位元組、在最終尺寸重新解碼與光柵。圖片就緒那一步也不再呼叫 decode()(它鎖住的原尺寸解碼清不掉)。
@@ -1596,6 +1596,7 @@ export async function prepareStableScreenshot(page, { frames = 3, capMs = 10_000
   const frozenAnimations = await page.evaluate(() => {
     let n = 0
     for (const animation of document.getAnimations()) {
+      if (animation.timeline !== document.timeline) continue // 跟著捲動位置走的:位置由捲動決定、不會自己動;它的時間是百分比,寫 0 毫秒會丟錯
       const end = animation.effect?.getComputedTiming?.().endTime
       if (Number.isFinite(end) || animation.playState !== 'running') continue
       animation.pause()

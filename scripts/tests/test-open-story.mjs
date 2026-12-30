@@ -705,6 +705,19 @@ try {
     check('prepareStableScreenshot:轉圈相隔 350ms 各拍一次 —— 沒先準備的兩張不同(5 次內可達);先準備的兩張逐位元組相同(停在第 0 毫秒)',
       bareDiffer && stableA === stableB && prepA.frozenAnimations >= 1 && prepB.frozenAnimations >= 1,
       `沒準備:${bareDiffer ? '不同' : '相同(對照組失效)'};準備後:${stableA === stableB ? '相同' : '不同'}(停住 ${prepA.frozenAnimations} / ${prepB.frozenAnimations} 個無限動畫)`)
+    // (a'') 跟著捲動位置走的動畫(表格的捲軸把手)跟轉圈同頁:照樣拍得到,轉圈照停在第 0 毫秒,捲動那一個不碰(它的時間是百分比,寫 0 毫秒會丟錯)
+    await page.goto('about:blank'); await page.setContent(SPIN_HTML.replace('</body>', '<div id="rows" style="height:80px;overflow:auto"><div style="height:400px">Invoices</div></div><div id="thumb">Scroll position</div></body>'))
+    await page.evaluate(() => {
+      const source = document.getElementById('rows')
+      document.getElementById('thumb').animate({ opacity: [0, 1] }, { timeline: new window.ScrollTimeline({ source, axis: 'y' }), fill: 'both' })
+      source.scrollTop = 160 // 捲到一半
+    })
+    await page.waitForFunction(() => getComputedStyle(document.getElementById('thumb')).opacity === '0.5')
+    const scrollPrep = await prepareStableScreenshot(page, { label: 'scroll-linked' }).catch((error) => ({ error: short(error.message) }))
+    const linked = await page.evaluate(() => ({ state: document.getElementById('thumb').getAnimations()[0].playState, opacity: getComputedStyle(document.getElementById('thumb')).opacity,
+      spinner: document.getElementById('spinner').getAnimations().map((a) => `${a.playState} ${a.currentTime}`).join() }))
+    check('prepareStableScreenshot:頁上有跟著捲動位置走的動畫 → 照樣準備好,那個動畫不停、留在捲到的位置;同頁的轉圈停在第 0 毫秒',
+      scrollPrep.frozenAnimations === 1 && linked.state === 'running' && linked.opacity === '0.5' && linked.spinner === 'paused 0', JSON.stringify({ ...scrollPrep, ...linked }))
     // (a') SVG 的 SMIL 動畫(<animate>,不在 document.getAnimations() 裡;AgentPanel 標誌類 story 就是這種,MASTER-TODO 3k / SH-x4):
     //      沒先準備的兩張相隔 350ms 不同(5 次內可達);先準備的兩張逐位元組相同(停在第 0 秒),frozenSvgTimelines ≥ 1
     const SMIL_HTML = `<!doctype html><html><body style="margin:0;background:#fff"><svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Assistant is thinking">
