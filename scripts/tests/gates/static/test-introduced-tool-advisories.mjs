@@ -11,10 +11,12 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { AUDITED_LOCKS, judgeIntroducedAdvisories, runDailyToolAdvisories } from '../../../gates/static/introduced-tool-advisories.mjs'
+import { AUDITED_LOCKS, judgeFreshProductAdvisories, judgeIntroducedAdvisories, runDailyToolAdvisories } from '../../../gates/static/introduced-tool-advisories.mjs'
+import { quietsToolAdvisories } from '../../../lib/registry-install-runner.mjs'
+import { INSTALL_MODES } from '../../../lib/registry-install-verification.mjs'
 import { parseAuditFindings } from '../../../lib/governance-dependency-bootstrap.mjs'
 import {
-  introducedAdvisoryNodes, overdueToolAdvisories, readToolAdvisoryIssues, shippedLockNodes, toolAdvisories, toolAdvisoryIssueTitle, toolAdvisoryNotice, toolOnlyFinding,
+  introducedAdvisoryNodes, overdueToolAdvisories, preReleaseToolAdvisories, readToolAdvisoryIssues, shippedLockNodes, toolAdvisories, toolAdvisoryIssueTitle, toolAdvisoryNotice, toolOnlyFinding,
 } from '../../../lib/tool-advisories.mjs'
 
 const URL_A = 'https://github.com/advisories/GHSA-aaaa-bbbb-cccc'
@@ -146,4 +148,41 @@ test('每日排程:掛過期限 → 紅並指名;讀不到公告或 issue、開�
 test('安裝時印的提醒', () => {
   assert.deepEqual(toolAdvisoryNotice({}), [])
   assert.match(toolAdvisoryNotice({ toolFindings: [{ name: 'tool', severity: 'high', advisories: [URL_A] }] }).join('\n'), /GOV-TOOL-ADVISORY[\s\S]*tool high ← https/)
+})
+
+test('發版前裝全新專案:開發工具的公告只提醒;進產品、critical、這次帶進來、認列過又變了、npm 自帶的都照擋;查不到就丟錯', () => {
+  const product = (extra = {}) => ({ packages: {
+    '': { dependencies: { '@qijenchen/design-system': '1' }, devDependencies: { tool: '1' } },
+    'node_modules/@qijenchen/design-system': { version: '1.0.0', dependencies: { ui: '1' } },
+    'node_modules/ui': { version: '1.0.0', dev: true },
+    'node_modules/tool': { version: '1.0.0', dev: true },
+    'node_modules/npm/node_modules/tool': { version: '1.0.0', dev: true },
+    ...extra,
+  } })
+  const run = (item, over = {}) => preReleaseToolAdvisories({ report: { auditReportVersion: 2, vulnerabilities: { [item.name]: item } }, productLock: product(), baseLock: lock(), ...over })
+  assert.deepEqual(run(finding('tool', ['node_modules/tool'])), [{ advisory: URL_A, severity: 'high', packages: ['tool@1.0.0'] }])
+  assert.deepEqual(run(finding('ui', ['node_modules/ui'])), [], '執行期相依(設計系統走得到的,標了 dev 也算)')
+  assert.deepEqual(run(finding('tool', ['node_modules/tool'], { severity: 'critical' })), [], 'critical')
+  assert.deepEqual(run(finding('tool', ['node_modules/tool']), { productLock: product({ 'node_modules/tool': { version: '1.1.0', dev: true } }) }), [], '同名但版本是這次才帶進來的')
+  assert.deepEqual(run(finding('tool', ['node_modules/tool']), { baseLock: lock({ 'node_modules/ui/node_modules/tool': { version: '1.0.0' } }) }), [], 'main 裡同名同版有一份進產品 → 每日排程不開待辦,不放')
+  assert.deepEqual(run(finding('tool', ['node_modules/tool']), { isTriaged: () => true }), [], '認列過的列(等級、範圍改了或到期)')
+  assert.deepEqual(run(finding('tool', ['node_modules/npm/node_modules/tool'])), [], 'npm 自帶的那棵另有把關')
+  const both = { auditReportVersion: 2, vulnerabilities: { tool: finding('tool', ['node_modules/tool']), ui: finding('ui', ['node_modules/ui']) } }
+  assert.deepEqual(run(finding('tool', ['node_modules/tool']), { report: both }), [], '同一則也打到進產品的 → 整則照擋')
+  assert.throws(() => run(finding('tool', ['node_modules/tool']), { report: { message: '503' } }), /形狀不對/)
+  assert.throws(() => run(finding('tool', ['node_modules/tool']), { baseLock: {} }), /算不出/)
+  const report = { auditReportVersion: 2, vulnerabilities: { tool: finding('tool', ['node_modules/tool']) } }
+  assert.deepEqual(judgeFreshProductAdvisories({ report, productLock: product(), baseLock: (path) => { assert.equal(path, 'package-lock.json', '比的是主鎖檔,不是 AI 命令列工具那份'); return lock() } }).omit, [URL_A])
+  const unread = judgeFreshProductAdvisories({ report, productLock: product(), baseLock: () => { throw new Error('shallow') } })
+  assert.deepEqual(unread.omit, [], 'main 的鎖檔讀不到 → 一則都不放')
+  assert.match(unread.lines.join(), /讀不到/)
+})
+
+test('只提醒只發生在:設計系統 × 發版前 × 全新回合 × 這一格查得到弱點', () => {
+  const ctx = { plan: { kind: 'design-system' }, published: null }
+  const on = INSTALL_MODES.flatMap((mode) => ['fresh', 'upgrade'].filter((round) => quietsToolAdvisories({ round, endpoints: mode.endpoints[round] }, ctx)).map((round) => `${mode.id}/${round}`))
+  assert.deepEqual(on, ['https-open/fresh'], '弱點端點關著的那一格不稽核(稽核拿到 404 會停在儀器失效)')
+  const cell = { round: 'fresh', endpoints: { advisories: true } }
+  assert.equal(quietsToolAdvisories(cell, { ...ctx, published: '1.0.0' }), false)
+  assert.equal(quietsToolAdvisories(cell, { ...ctx, plan: { kind: 'product' } }), false)
 })

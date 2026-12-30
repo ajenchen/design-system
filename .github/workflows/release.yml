@@ -226,6 +226,8 @@ jobs:
         with:
           ref: ${{ needs.resolve-release-request.outputs.release_commit }}
           persist-credentials: false
+          # 發版前全新專案那一關要比 main 的鎖檔(BL-1514);淺層取不到就一則開發工具公告都不放
+          fetch-depth: 0
 
       # Node 取版本檔:DS 的 workflow 只准讀根的 .node-version(scripts/gates/static/node-version-ssot-invariant.mjs N3);
       # 全新專案讀的是範本帶出去的 scripts/.node-version,N2 守它與根逐位元組相同 —— 所以這裡的 node 就是建出來那個 repo 的 setup-node 那一版,

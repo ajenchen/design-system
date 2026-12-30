@@ -3793,6 +3793,8 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
+          # 發版前全新專案那一關要比 main 的鎖檔(BL-1514);淺層取不到就一則開發工具公告都不放
+          fetch-depth: 0
 
       # 讀正本 .node-version;全新專案帶的 scripts/.node-version 與它逐位元組相同(node-version-ssot N2 / N3)。
       # 共用驗證讀建出來那個 repo 的 setup-node 設定,PATH 上的 node 不是那一版就儀器失效。

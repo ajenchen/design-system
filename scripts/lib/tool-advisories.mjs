@@ -31,11 +31,12 @@ function resolveFrom(packages, from, name) {
 }
 
 /** 純函式:鎖檔 → 會進產品的節點路徑。形狀不對就丟錯(讀不到不能當成沒有)。 */
-export function shippedLockNodes(lock) {
+export function shippedLockNodes(lock, root = PRODUCT_WORKSPACE) {
   const packages = lock?.packages
-  if (!packages || typeof packages !== 'object' || !packages[PRODUCT_WORKSPACE]) throw new Error(`鎖檔讀不出 ${PRODUCT_WORKSPACE},算不出哪些套件會進產品`)
+  if (!packages || typeof packages !== 'object' || !packages[root]) throw new Error(`鎖檔讀不出 ${root},算不出哪些套件會進產品`)
   const shipped = new Set(Object.keys(packages).filter((path) => path.includes('node_modules/') && !packages[path].link && packages[path].dev !== true))
-  const queue = [PRODUCT_WORKSPACE]
+  const queue = [root]
+  if (root.includes('node_modules/')) shipped.add(root)
   const seen = new Set(queue)
   while (queue.length) {
     const from = queue.pop()
@@ -53,10 +54,41 @@ export function shippedLockNodes(lock) {
 }
 
 /** 純函式:回一支「這一筆發現是不是只打在工具上」的判定。有一個節點會進產品、或鎖檔裡沒有 → false。 */
-export function toolOnlyFinding(lock) {
-  const shipped = shippedLockNodes(lock)
+export function toolOnlyFinding(lock, root) {
+  const shipped = shippedLockNodes(lock, root)
   return (finding) => Array.isArray(finding?.nodes) && finding.nodes.length > 0
     && finding.nodes.every((node) => node.includes('node_modules/') && Boolean(lock.packages[node]) && !lock.packages[node].link && !shipped.has(node))
+}
+
+const INSTALLED_PRODUCT_ROOT = 'node_modules/@qijenchen/design-system'
+
+/**
+ * 純函式:發版前裝全新專案的那一關,哪些公告只提醒(BL-1514;user 2026-12-30T18:19Z 同意擴到這一關)。
+ * 回 [{ advisory, severity, packages }];不在清單裡的照原樣交給使用端的把關(擋)。一則公告要同時符合才列:
+ *   不是 critical;不是本版認列過的那幾列(等級、範圍改了或認列到期照擋);打到的每一個節點在全新專案裡都不進產品、不在 npm 自帶的樹,
+ *   而且同名同版在 main 的鎖檔裡也是工具 —— 不在的是這次帶進來的(或每日排程開不到它的待辦),照擋。
+ * report = 全新專案的 `npm audit --json`;isTriaged(via) = 這一則本版是否認列過。鎖檔或報告形狀不對就丟錯。
+ */
+export function preReleaseToolAdvisories({ report, productLock, baseLock, isTriaged = () => false }) {
+  if (report?.auditReportVersion !== 2 || !report.vulnerabilities) throw new Error('全新專案的 npm audit 報告形狀不對')
+  const toolOnly = toolOnlyFinding(productLock, INSTALLED_PRODUCT_ROOT)
+  const baseShipped = shippedLockNodes(baseLock)
+  const nodesOfBase = Object.keys(baseLock.packages).filter((path) => path.includes('node_modules/'))
+  const inBase = new Set(nodesOfBase.filter((path) => !baseShipped.has(path)).map((path) => identity(baseLock.packages, path)))
+  // main 裡同名同版只要有一份進產品,每日排程就不替它開待辦 —— 不放
+  for (const path of nodesOfBase) if (baseShipped.has(path)) inBase.delete(identity(baseLock.packages, path))
+  const found = new Map()
+  const blocked = new Set()
+  for (const [name, finding] of Object.entries(report.vulnerabilities)) {
+    for (const via of finding.via.filter((item) => item && typeof item === 'object')) {
+      const known = toolOnly(finding) && !finding.nodes.some(insideGovernanceNpm) && finding.nodes.every((node) => inBase.has(identity(productLock.packages, node)))
+      if (!known || !['moderate', 'high'].includes(via.severity) || finding.severity === 'critical' || isTriaged(via)) { blocked.add(via.url); continue }
+      const entry = found.get(via.url) ?? { advisory: via.url, severity: via.severity, packages: [] }
+      entry.packages.push(...finding.nodes.map((node) => identity(productLock.packages, node)).filter((id) => !entry.packages.includes(id)))
+      found.set(via.url, entry)
+    }
+  }
+  return [...found.values()].filter((entry) => entry.advisory && !blocked.has(entry.advisory)).sort((left, right) => (left.advisory < right.advisory ? -1 : 1))
 }
 
 /** 安裝時印的提醒(沒有就回空陣列) */

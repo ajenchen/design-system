@@ -164,7 +164,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { readPackageJsonFromTarball, spawnFakeNpmMirror } from './fake-npm-mirror.mjs'
 import { A11Y_NOT_MEASURED_RULE, CANONICAL_NPM_REGISTRY } from './npm-registry-mirror.mjs'
-import { CONSUMER_RELEASE_ADVISORY_CODE } from './governance-dependency-bootstrap.mjs'
+import { CONSUMER_RELEASE_ADVISORY_CODE, GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS, GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT, isTransientAdvisoryEndpointFailure } from './governance-dependency-bootstrap.mjs'
 import { findSystemChromium } from './playwright-runtime.mjs'
 import { captureGitVisibleWorktree } from './worktree-fingerprint.mjs'
 import {
@@ -480,7 +480,27 @@ function mirrorOptionsFor(cell, ctx, extraTarballs = []) {
     endpoints: { ...cell.endpoints },
     localTarballs: [...ctx.candidates.map((item) => item.path), ...extraTarballs],
     ...(ctx.plan.kind === 'design-system' && cell.round === 'upgrade' ? { upstreamVersions: true, advisorySnapshot: true } : {}),
+    ...(quietsToolAdvisories(cell, ctx) ? { omitAdvisoriesFile: omitAdvisoriesFileOf(cell) } : {}),
   }
+}
+
+// 只有設計系統發版前裝全新專案這一關:只打在開發工具上的公告改成提醒(BL-1514)。發布後的讀回、升級回合、產品自己的 setup:all 不變
+// 弱點端點沒開的那一格(http-closed 全新)本來就不查弱點:不稽核、不寫清單
+export const quietsToolAdvisories = (cell, ctx) => ctx.plan.kind === 'design-system' && cell.round === 'fresh' && !ctx.published && cell.endpoints.advisories === true
+const omitAdvisoriesFileOf = (cell) => join(cell.dir, 'omit-advisories.json')
+
+/**
+ * 全新專案建好、還沒跑 CI 步驟之前:稽核一次,交給設計系統自己那支判哪幾則只提醒、寫給鏡像拿掉,之後的 setup:all 就看不到它們。
+ * 那支不出貨(產品 repo 沒有這一關),所以開子行程、不 import。稽核查不到 = auditBase 判儀器失效;那支結束碼非 0 = 紅。
+ */
+function quietPreReleaseToolAdvisories(cell, ctx, envs, state, repo) {
+  if (!state.mirror || !quietsToolAdvisories(cell, ctx)) return
+  const reportFile = join(cell.dir, 'fresh-audit.json')
+  writeFileSync(reportFile, JSON.stringify(auditBase(cell, envs, state, repo, 'fresh npm audit(分出只提醒的開發工具公告)', { retryLimit: GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT })))
+  const judge = resolve(dirname(fileURLToPath(import.meta.url)), '../gates/static/introduced-tool-advisories.mjs')
+  const result = run(`${cell.label} 開發工具公告判定`, [process.execPath, judge, `--fresh-product=${repo.dir}`, `--report=${reportFile}`, `--omit=${omitAdvisoriesFileOf(cell)}`])
+  if (result.status !== 0) cell.fail(`開發工具公告判定沒跑完(結束碼 ${result.status}):\n${tail(result.output)}`)
+  else for (const line of result.stdout.split('\n').filter(Boolean)) cell.note(line)
 }
 
 const startMirror = (cell, options) => spawnFakeNpmMirror(options, { workDir: cell.dir, env: { ...process.env, NODE_USE_ENV_PROXY: '1' } })
@@ -1134,6 +1154,7 @@ async function freshRound(cell, ctx, state) {
   authLine(cell, envs, state.registry)
   const repo = buildRepo(cell, ctx, envs, state, { dir: join(cell.dir, 'repo'), version: ctx.plan.init.version, closedNetwork: cell.mode.closedNetwork, label: 'fresh' })
   if (!repo) { cell.requireItems('fresh', [1, 2, 3, 5]); return }
+  quietPreReleaseToolAdvisories(cell, ctx, envs, state, repo)
   const ci = runRepoCi(cell, ctx, envs, repo.dir, { mirror: state.mirror, label: 'fresh' })
   if (!ci) return
   assertInstallNotices(cell, ci.setup, 'fresh')
@@ -1214,10 +1235,16 @@ function packSimulatedNext(cell, ctx, envs) {
 }
 
 /** base 的 `npm audit --json`(經受測的 registry;只讀鎖檔)。回不出合格報告 = 儀器失效(判不了,不是被測物的錯)。 */
-function auditBase(cell, envs, state, base, label) {
-  const step = cell.consumer(label, ['npm', 'audit', '--json', '--package-lock-only', `--registry=${state.registry}`], { cwd: base.dir, env: envs.user })
+function auditBase(cell, envs, state, base, label, { retryLimit = 1 } = {}) {
+  let step
   let report = null
-  try { report = JSON.parse(step.stdout) } catch { report = null }
+  // 弱點端點暫時性的 502 / 503 / 504、逾時:次數與退避同鎖定安裝的稽核;其他失敗不重試
+  for (let attempt = 1; ; attempt += 1) {
+    step = cell.consumer(label, ['npm', 'audit', '--json', '--package-lock-only', `--registry=${state.registry}`], { cwd: base.dir, env: envs.user })
+    try { report = JSON.parse(step.stdout) } catch { report = null }
+    if (report?.auditReportVersion === 2 || attempt >= retryLimit || !isTransientAdvisoryEndpointFailure(new Error(`npm audit advisory endpoint failed:${step.output}`))) break
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS * attempt)
+  }
   if (![0, 1].includes(step.status) || report?.auditReportVersion !== 2) {
     instrument(`[${cell.label}] (${label})npm audit 沒回合格的報告(結束碼 ${step.status}):\n${tail(step.output, 5)}`)
   }

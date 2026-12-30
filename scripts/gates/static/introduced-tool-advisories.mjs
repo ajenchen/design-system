@@ -8,6 +8,7 @@
 //
 // 用法:
 //   node scripts/gates/static/introduced-tool-advisories.mjs          必過:只比新帶進來的,不連 GitHub
+//   … --fresh-product=<dir> --report=<audit.json> --omit=<out.json>  發版前裝全新專案那一關呼叫:哪幾則只提醒(registry-install-runner.mjs)
 //   node scripts/gates/static/introduced-tool-advisories.mjs --daily  每日排程:還沒開過的公告各開一張 issue,再判過期(要 issues: write)
 // 哪些算工具、為什麼只提醒:scripts/lib/tool-advisories.mjs 檔頭。
 // 為什麼不是把 verify-authority-candidate 改成必過:那支跑 main 的程式,列必過會把修它的 PR 鎖死(ci.yml 該 job 檔頭)。
@@ -19,9 +20,9 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { changedBase } from '../../lib/git-changed-files.mjs'
-import { createIsolatedGovernanceNpmEnvironment, runAuditFindingsJson } from '../../lib/governance-dependency-bootstrap.mjs'
+import { classifyAdvisoryAgainstRelease, createIsolatedGovernanceNpmEnvironment, releaseTriagedAdvisoryRows, runAuditFindingsJson } from '../../lib/governance-dependency-bootstrap.mjs'
 import {
-  TOOL_ADVISORY_CODE, TOOL_ADVISORY_GRACE_DAYS, introducedAdvisoryNodes, overdueToolAdvisories, readToolAdvisoryIssues, toolAdvisories, toolAdvisoryIssueTitle, toolOnlyFinding,
+  TOOL_ADVISORY_CODE, TOOL_ADVISORY_GRACE_DAYS, introducedAdvisoryNodes, overdueToolAdvisories, preReleaseToolAdvisories, readToolAdvisoryIssues, toolAdvisories, toolAdvisoryIssueTitle, toolOnlyFinding,
 } from '../../lib/tool-advisories.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../../../', import.meta.url)))
@@ -61,6 +62,20 @@ export function runDailyToolAdvisories({ audit, headLock, issues, create, now })
   }
   const problems = overdueToolAdvisories(advisories, existing, now).map((item) => `提醒過期(期限 ${item.due}):${item.packages.join('、')} ${item.severity} ← ${item.advisory}。升到修好的版本;沒有修正版就請 user 決定要不要限期接受`)
   return { opened, problems }
+}
+
+/**
+ * 發版前裝全新專案:回 { omit: [公告網址], lines: [要印的提醒] }。main 的鎖檔讀不到 → 一則都不放(照原樣擋)並寫明。
+ */
+export function judgeFreshProductAdvisories({ report, productLock, baseLock }) {
+  let base
+  try { base = baseLock(AUDITED_LOCKS[0]) } catch (error) { return { omit: [], lines: [`${TOOL_ADVISORY_CODE}:${unreadable(' main 的鎖檔', error)};開發工具公告一則都不放`] } }
+  const rows = releaseTriagedAdvisoryRows({})
+  const quiet = preReleaseToolAdvisories({ report, productLock, baseLock: base, isTriaged: (via) => classifyAdvisoryAgainstRelease(via, rows) !== 'new' })
+  return {
+    omit: quiet.map((item) => item.advisory),
+    lines: quiet.map((item) => `⚠️ ${TOOL_ADVISORY_CODE}:只提醒、不擋發版:${item.advisory} ${item.severity} ← ${item.packages.join('、')}。待辦由每日排程開 issue,開立後 ${TOOL_ADVISORY_GRACE_DAYS} 天沒處理,每日檢查轉紅`),
+  }
 }
 
 /** 真的 I/O */
@@ -103,6 +118,14 @@ function liveDeps() {
 
 if (isDirectRun(import.meta.url)) {
   const args = process.argv.slice(2)
+  const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3)
+  if (args.length === 3 && option('fresh-product') && option('report') && option('omit')) {
+    const read = (path) => JSON.parse(readFileSync(path, 'utf8'))
+    const { omit, lines } = judgeFreshProductAdvisories({ report: read(option('report')), productLock: read(join(option('fresh-product'), 'package-lock.json')), baseLock: liveDeps().baseLock })
+    writeFileSync(option('omit'), JSON.stringify(omit))
+    for (const line of lines) console.log(line)
+    process.exit(0)
+  }
   if (args.length && (args.length > 1 || args[0] !== '--daily')) { console.error(`不認得的參數:${args.join(' ')}`); process.exit(2) }
   const { opened, problems } = args.length ? runDailyToolAdvisories({ ...liveDeps(), now: Date.now() }) : { opened: [], problems: judgeIntroducedAdvisories(liveDeps()) }
   for (const title of opened) console.log(`開了 issue:${title}`)

@@ -20,7 +20,7 @@
 // 出貨的檔只能 import 也出貨的模組,所以「是不是被直接執行」照出貨檔的寫法自己判(兩邊 realpath 相等;同 verify-upgrade-evidence.mjs)。
 
 import { createHash, createSign, generateKeyPairSync } from 'node:crypto'
-import { realpathSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { createServer as createHttpServer } from 'node:http'
 import { createServer as createHttpsServer } from 'node:https'
 import { resolve } from 'node:path'
@@ -92,6 +92,7 @@ export async function startFakeNpmMirror({
   rewriteTarballs = true,
   upstreamVersions = false,
   advisorySnapshot = false,
+  omitAdvisoriesFile = null,
   onRequest = null,
   // 伺服器關閉閒置 keep-alive 連線的毫秒數(Node 預設 5000)。測試把它調短,用來重現「事件迴圈被 spawnSync 卡住時,
   // 用戶端拿到池裡已被伺服器關掉的連線」(scripts/tests/lib/test-verified-exact-npm-runtime.mjs)。
@@ -115,6 +116,12 @@ export async function startFakeNpmMirror({
   const upstreamTarballs = new Map()
   // advisorySnapshot:`<套件> <版本們>` → 上游第一次的答案
   const advisoryAnswers = new Map()
+  // omitAdvisoriesFile:呼叫端寫進一串公告網址,弱點通報的回覆拿掉那幾則(每次讀;檔案還沒寫 = 全給;讀不懂就丟錯)
+  const omitted = (answers) => {
+    if (!omitAdvisoriesFile || !existsSync(omitAdvisoriesFile)) return answers
+    const urls = new Set(JSON.parse(readFileSync(omitAdvisoriesFile, 'utf8')))
+    return Object.fromEntries(Object.entries(answers).map(([name, list]) => [name, list.filter((item) => !urls.has(item.url))]).filter(([, list]) => list.length))
+  }
   const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
   const spkiDer = publicKey.export({ type: 'spki', format: 'der' })
   const mirrorKey = Object.freeze({
@@ -228,7 +235,7 @@ export async function startFakeNpmMirror({
             for (const entry of unknown) advisoryAnswers.set(keyOf(entry), answers[entry[0]] ?? null)
           }
           record.status = 200
-          send(response, 200, Object.fromEntries(asked.map((entry) => [entry[0], advisoryAnswers.get(keyOf(entry))]).filter(([, answer]) => answer)))
+          send(response, 200, omitted(Object.fromEntries(asked.map((entry) => [entry[0], advisoryAnswers.get(keyOf(entry))]).filter(([, answer]) => answer))))
           return
         }
         const result = await upstreamRequest(inner.slice(1), {
@@ -237,6 +244,8 @@ export async function startFakeNpmMirror({
           body: Buffer.concat(chunks),
         })
         record.status = result.status
+        // 上游回不出來就原樣轉回去(查不到照樣紅);只有查到了、而且有要拿掉的清單才改內容
+        if (result.ok && inner === ADVISORIES_BULK && omitAdvisoriesFile && existsSync(omitAdvisoriesFile)) { send(response, result.status, omitted(await result.json())); return }
         send(response, result.status, Buffer.from(await result.arrayBuffer()), { 'content-type': result.headers.get('content-type') || 'application/json' })
         return
       }
