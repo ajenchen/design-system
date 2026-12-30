@@ -582,7 +582,7 @@
       "path": "governance/planning/2026-12-30-product-upgrade-168-evidence.md",
       "status": "reference",
       "executable": false,
-      "reason": "Evidence for BL-916: what an independent reader found on the product's main line after it moved to 0.1.0-beta.168 (release order and checks, what stays unchanged and waits for an owner, the AI edit flow, how an update treats edited flows). Reference only."
+      "reason": "Evidence for BL-916: what a reader who did not write the upgrade found on the product's main line after it moved to 0.1.0-beta.168 (release order and checks, what stays unchanged and waits for an owner, the AI edit flow, how an update treats edited flows). Reference only."
     }
   ]
 }

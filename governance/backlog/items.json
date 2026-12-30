@@ -38509,7 +38509,8 @@
         "2026-12-30 檢查的總量比 0.1.0-beta.168 多,逐支判過,可併 0、退場 0,理由在 BL-442",
         "defense-health/check-total/scripts-mjs/811",
         "defense-health/check-total/ci-jobs/49",
-        "defense-health/check-total/rule-sections/2674"
+        "defense-health/check-total/rule-sections/2675",
+        "規則檔段數 2674 → 2675:多的一段是行事曆規格的「年檢視」。使用者 2026-12-30 同意做的新檢視,別的段沒有寫到,不併"
       ],
       "verifiedAt": "c31c1d5e1"
     },
