@@ -4304,7 +4304,7 @@ async function runChecks(page, only, claim = () => true) {
     }
   }
   /** 固定等待,在頁面裡計時:產品在這之前排的、不比它長的計時一定先到,機器多慢都一樣(從外面等,頁面卡住時會先等完) */
-  const outwait = (ms) => page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms) }), ms)
+  const outwait = (ms) => page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms) }), ms) // 固定等待:這就是「等滿 ms」那支本身;為什麼要等滿,寫在每個呼叫的地方
   /** `selector` 的收起動畫停在第一格,`go()` 才往下播(照產品自己的長度):要在「還在收」的時候做的事做完再放,機器多慢都落在裡面 */
   const holdExit = async (selector) => {
     const style = await page.addStyleTag({ content: `${selector} { animation-play-state: paused !important }` })
