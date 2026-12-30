@@ -35,7 +35,7 @@ import {
   applyDefenseVerdicts, formatPreToolStopLine, preToolStopReading, ciJobFingerprint, DEFENSE_VERDICTS_FILE, formatVerdictLines, judgeByVerdicts, recordDefenseVerdict, verdictFingerprint, verdictRecordProblems,
 } from '../../lib/defense-health.mjs'
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from '../../lib/governance-runtime-evidence.mjs'
-import { defenseHealthForReport, readBranchProtections, skillRunGitDirectories, withGitHubReadBudget } from '../../tools/release-orchestrator.mjs'
+import { defenseHealthForReport, readBranchProtections, shimCheckRows, skillRunGitDirectories, withGitHubReadBudget } from '../../tools/release-orchestrator.mjs'
 import { settledReadStore, settledReads } from '../../lib/settled-github-reads.mjs'
 
 const items = [
@@ -3009,4 +3009,19 @@ test('G-09 說好的時間快到了或過了就提醒先告訴使用者(兩面):
   assert.ok(soon.includes('還沒做完') && !soon.includes('--done-at='), '還沒到:照舊')
   for (const part of ['協調者先告訴使用者新的時間與原因', '--promise=a … --reason=', '先不做哪幾項只能由使用者決定']) assert.ok(text.includes(part), `要寫出該做的事:${part}`)
   assert.ok(summarizeReleaseReport([text, '   ⓘ 一般資訊']).lines.includes(text), '本機預設只印要處理的行:這一行要留著')
+})
+
+test('合併前讀 check 清單:沒讀齊 = 讀不到(null),不得拿讀到的那幾個當全部', () => {
+  const answer = (body) => ({ ok: true, code: 200, text: JSON.stringify(body) })
+  const run = (name) => ({ name, status: 'completed', conclusion: 'success', app: { name: 'GitHub Actions' } })
+  assert.equal(shimCheckRows('o/r', 'sha', () => answer({ total_count: 150, check_runs: [run('a'), run('b')] })), null, '總數 150、只回 2 筆')
+  assert.equal(shimCheckRows('o/r', 'sha', () => answer({ message: 'x' })), null, '回應沒有清單')
+  assert.equal(shimCheckRows('o/r', 'sha', () => answer({ total_count: 1, check_runs: [run('a')] })).length, 1, '讀齊就照列')
+  const forbidden = (runs) => (method, path) => {
+    if (path.includes('check-runs')) return { ok: false, code: 403, text: '' }
+    if (path.includes('/jobs')) return answer({ total_count: 1, jobs: [run('Verify consumer')] })
+    return answer(runs)
+  }
+  assert.equal(shimCheckRows('o/r', 'sha', forbidden({ total_count: 25, workflow_runs: [{ id: 1 }] })), null, '403 退路:輪次沒讀齊')
+  assert.equal(shimCheckRows('o/r', 'sha', forbidden({ total_count: 1, workflow_runs: [{ id: 1, name: 'ci' }] })).length, 1, '403 退路:讀齊就照列')
 })

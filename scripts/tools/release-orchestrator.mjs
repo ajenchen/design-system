@@ -2210,10 +2210,15 @@ export function shimCheckRows(repository, headSha, transport = curlGitHub) {
     const runs = []
     let body = JSON.parse(response.text)
     for (let page = 1; ; page += 1) {
-      const batch = body.check_runs || []
+      if (!Array.isArray(body.check_runs)) return null
+      const batch = body.check_runs
       runs.push(...batch)
       const total = Number.isInteger(body.total_count) ? body.total_count : null
-      if (batch.length < 100 || (total !== null && runs.length >= total)) break
+      if (total !== null && runs.length >= total) break
+      if (batch.length < 100) {
+        if (total !== null) return null // 不滿一頁卻比總數少 = 沒讀齊,不是只有這些
+        break
+      }
       const next = transport('GET', `repos/${repository}/commits/${headSha}/check-runs?per_page=100&page=${page + 1}`)
       if (!next.ok) return null
       body = JSON.parse(next.text)
@@ -2239,10 +2244,13 @@ export function shimCheckRows(repository, headSha, transport = curlGitHub) {
   // 但 Actions 讀取權可用 — required check(如 WM 的「Verify consumer」)本就是 Actions job,
   // 由 runs?head_sha → jobs 推導同一份列表,語意等價。
   if (response.code !== 403) return null
-  const runsResponse = transport('GET', `repos/${repository}/actions/runs?head_sha=${headSha}&per_page=20`)
+  const runsResponse = transport('GET', `repos/${repository}/actions/runs?head_sha=${headSha}&per_page=100`)
   if (!runsResponse.ok) return null
+  const listedRuns = JSON.parse(runsResponse.text)
+  // 讀不齊 = 讀不到:以前只讀 20 輪也不看總數,排在後面那一輪的 check 會從清單消失
+  if (!Array.isArray(listedRuns.workflow_runs) || listedRuns.workflow_runs.length < (listedRuns.total_count ?? 0)) return null
   const rows = []
-  for (const run of JSON.parse(runsResponse.text).workflow_runs || []) {
+  for (const run of listedRuns.workflow_runs) {
     const runJobs = readRunJobs((path) => transport('GET', path), `repos/${repository}/actions/runs/${run.id}/jobs`)
     // BL-281 同族(2026-12-06):以前讀不到某一輪的 jobs 就 `continue` —— 那一輪的 check 從清單消失,
     // 「剩下的都綠」就被讀成全綠(讀不到 ≠ 沒有)。整份讀不齊 = 讀不到,交給呼叫端 fail closed。
