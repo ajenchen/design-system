@@ -2880,6 +2880,7 @@
         {"id":"0.1.0-beta.169/DataTable.page-key-hold","target":"DataTable 焦點在列裡時按住 PageUp / PageDown","note":"大量列的表格,勾完一列接著按住 PageDown 或 PageUp,不再出現整片沒有字;按住時由表格自己一次捲一頁。只按一次、焦點在捲動區、其他按鍵都照舊。產品不用改。","spec":"src/components/DataTable/data-table-scroll-performance.spec.md「快滾時分批補列」","paths":["packages/design-system/src/components/DataTable/data-table.tsx"]}
       ],
       "noVisibleChange": [
+        {"paths":["packages/design-system/src/components/Button/button.tsx","packages/design-system/src/components/Tabs/tabs.tsx","packages/design-system/src/components/DataTable/data-table.tsx","packages/design-system/src/components/DateGrid/date-grid.css"],"reason":"樣式檔變小:三支元件的註解不再被 Tailwind 當成樣式名稱掃進去,行事曆年檢視今天與打開那一天的圈改寫在樣式檔;程式與畫面不變。"},
         {"backlog":["BL-1075","BL-1486"],"reason":"DS 自己的發版工具與安裝檢查:0.1.0-beta.168 就做完,這裡補登編號;套件內容不變。"},
         {"backlog":["BL-220"],"reason":"DS 自己的發布後檢查:0.1.0-beta.168 發布後,每天從 npm 建一個全新專案的那一輪讀到綠;套件內容不變。"},
         {"backlog":["BL-1057"],"reason":"DS 自己的畫面比對:日期格範圍的標準圖換成現在的樣子,只差範例的說明句;元件不變。"},

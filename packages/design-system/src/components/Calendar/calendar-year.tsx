@@ -36,7 +36,7 @@ function YearDayButton(props: React.ComponentProps<typeof DATE_GRID_COMPONENTS.D
   return <DATE_GRID_COMPONENTS.DayButton {...props} aria-haspopup="dialog" aria-expanded={Boolean(props.modifiers.opened)} />
 }
 
-/** 每張月曆都一樣的參數。標頭由本檔畫(月份名稱是按鈕),月曆自己的標頭與內距收掉;今天 = 月格的實心圓,滑過 / 打開的圈往外讓一條縫,在實心底上看得出來 */
+/** 每張月曆都一樣的參數。標頭由本檔畫(月份名稱是按鈕),月曆自己的標頭與內距收掉;今天、打開的那一天 = date-grid.css day-filled / day-opened */
 const MONTH_GRID = {
   hideNavigation: true,
   showOutsideDays: false,
@@ -44,10 +44,9 @@ const MONTH_GRID = {
   classNames: {
     month: '',
     month_caption: 'hidden',
-    today: cn('[&>button]:bg-info [&>button]:text-on-emphasis [&>button]:hover:bg-info [&>button]:before:!text-on-emphasis [&>button]:ring-offset-[length:var(--calendar-day-ring)] [&>button]:ring-offset-canvas', EMPHASIS_FOCUS_RING_CLASSNAME),
+    today: cn('day-filled', EMPHASIS_FOCUS_RING_CLASSNAME),
   },
 }
-const OPENED_CLASSNAME = '[&>button]:ring-[length:var(--calendar-day-ring)] [&>button]:ring-primary-hover'
 
 /** 月份名稱的字對齊第一欄的左緣(同 DateGrid 標頭):抵掉按鈕自己的邊框 1、內距 8、字的內距 4 */
 const MONTH_NAME_FLUSH_CLASSNAME = '-ms-[calc(var(--calendar-grid-line)+var(--calendar-text-inset)+var(--calendar-gap))]'
@@ -140,7 +139,7 @@ export function YearView(props: YearViewProps) {
     today,
     dayName: marks.dayName,
     modifiers: { ...marks.modifiers, opened: (moreListKey !== null && opened) || false },
-    modifiersClassNames: { ...marks.modifiersClassNames, opened: OPENED_CLASSNAME },
+    modifiersClassNames: { ...marks.modifiersClassNames, opened: 'day-opened' },
     onDayClick: (date, _, e) => {
       // 點兩下的第二下(detail = 連點第幾下;鍵盤是 0)→ 日檢視。第一下照樣立刻開清單,不等
       if (e.detail === 2 && onGoToDay) return onGoToDay(date)
