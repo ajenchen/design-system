@@ -7,13 +7,15 @@
  * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#何時用 「外部連結點了是開連結,按鉛筆才編輯」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#極長 URL（邊界） 「值不是能開的網址時不套,照原字顯示」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#就地編輯裡的連結 「滑過或鍵盤停在這一格才出現,圖示位置同欄位的鉛筆),連結鋪滿整格」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#極長 URL（邊界） 「檢視、唯讀、停用與 DataTable 連結格都一樣」
  * @gate-contract
  *   保證: InlineEdit 的 `renderRead` 放 `<LinkInput mode="view">` 時,跟表格的連結格同一套:
  *     L1 整格(含 1px 透明框)每一點不是連結就是鉛筆,沒有一點落在底下的編輯鈕;L2 鉛筆平常不出現,滑過或鍵盤停在這一格才出現,
  *     24 大、無框、圖示中心離格右緣 = 框寬 + 欄位內距 + 圖示一半(同 LinkInput 欄位的鉛筆);L3 點連結開連結、不進編輯,點鉛筆進編輯、不開連結;
  *     L4 鍵盤兩站:連結、編輯鈕(名字不同),鉛筆不另外停一站、讀屏不唸,停在編輯鈕時也看得到鉛筆、整格外框是焦點藍;Enter 在編輯鈕上進編輯,Esc 取消後焦點回編輯鈕;
  *     L5 值不是網址:沒有連結、沒有鉛筆、不套 `label`,點了直接編輯;L6 空值照舊是提示字;L7 `editable={false}`:沒有鉛筆、沒有編輯鈕,連結照開;
- *     L8 值不是連結的欄位(對照)完全不變:沒有鉛筆、點了進編輯;L9 檢視與編輯同高,三種尺寸字的位置都跟純文字欄一樣
+ *     L8 值不是連結的欄位(對照)完全不變:沒有鉛筆、點了進編輯;L9 檢視與編輯同高,三種尺寸字的位置都跟純文字欄一樣;
+ *     L10 就地編輯以外的三處(表格連結格、唯讀欄、停用欄)值不是網址時同樣照原字、沒有連結;對照:表格裡是網址的那一列照舊是連結、顯示 `label`
  *   紅: `--selftest` 逐一弄壞 InlineEdit 交出「進編輯」、`group/cell`、鎖定時不交、LinkInput 鋪滿 / 墊高 / 邊框 / 鉛筆不停 Tab / 不唸 / 無框 / 焦點藍框 / 不套 label,各自必須紅它負責的那幾條
  *   綠: 現行原始碼每一條都符合。量不到、弄壞沒套上 = 儀器失效(exit 2)
  * @font-independent: 只比同一頁兩欄文字的左緣是不是同一條線,兩欄同字型,換哪個字型答案都一樣
@@ -30,6 +32,9 @@ import { createRoot } from 'react-dom/client'
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
+const tableRows = [{ id: 'text', link: 'report.pdf' }, { id: 'link', link: '${URL0}' }]
+const tableColumns: any = [{ id: 'link', accessorKey: 'link', header: '會議連結', meta: { type: 'url', linkLabel: '加入會議', width: 240 } }]
 function Row({ id, first, label, plain, size = 'sm', ...rest }: any) {
   const link = (v: string) => <LinkInput mode="view" size={size} value={v} label="加入會議" />
   const [value, set] = React.useState(first)
@@ -46,7 +51,11 @@ createRoot(document.getElementById('root')!).render(<div style={{ width: 440, pa
   <Row id="plain-lg" size="lg" first="3 樓會議室" label="大尺寸地點" plain />
   <Row id="link-lg" size="lg" first="${URL0}" label="大尺寸連結" />
   <Row id="locked" first="${URL0}" label="上次連結" editable={false} />
-</FieldGroup></div>)
+</FieldGroup>
+  <div data-outside="readonly"><LinkInput mode="readonly" value="report.pdf" label="加入會議" aria-label="唯讀" /></div>
+  <div data-outside="disabled"><LinkInput disabled value="report.pdf" label="加入會議" aria-label="停用" /></div>
+  <div data-outside="table"><DataTable columns={tableColumns} data={tableRows} getRowId={(row: any) => row.id} aria-label="會議" /></div>
+</div>)
 `
 const CELL = (id) => `[data-row="${id}"] [data-editing]`
 
@@ -162,6 +171,12 @@ async function measure(browser, code, css) {
   await page.mouse.move(lb.x + 30, lb.y + lb.height / 2); await settle()
   ck('L7', '鎖定的沒有鉛筆、沒有編輯鈕', (await cell('locked').locator('button').count()) === 0)
   ck('L7', '鎖定的連結照開', (await opened(() => page.mouse.click(lb.x + 30, lb.y + lb.height / 2))) === URL0)
+  for (const id of ['readonly', 'disabled']) {
+    const at = page.locator(`[data-outside="${id}"]`), text = (await at.innerText()).trim()
+    ck('L10', `${id}:照原字、沒有連結`, text === 'report.pdf' && (await at.locator('a').count()) === 0, text)
+  }
+  const table = page.locator('[data-outside="table"]'), links = await table.locator('a').allInnerTexts(), tableText = await table.innerText()
+  ck('L10', '表格連結格:不是網址照原字,是網址照舊顯示 label', tableText.includes('report.pdf') && links.length === 1 && links[0].trim() === '加入會議' && tableText.split('加入會議').length === 2, `${tableText} | ${links}`)
   if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors[0]}`)
   return out
 }
@@ -184,7 +199,7 @@ const MUTANTS = [
                 aria-label="編輯連結"
                 aria-hidden`, ['L2']],
   ['鉛筆沒對齊欄位鉛筆', LI, /gap-2 -mr-1'/, "gap-2'", ['L2']],
-  ['不是網址也套 label(修前)', LI, /if \(!isLinkable\(value\)\) return value\n/, 'if (!isLinkable(value)) return label || value\n', ['L5']],
+  ['不是網址也套 label(修前)', LI, /if \(!isLinkable\(value\)\) return value\n/, 'if (!isLinkable(value)) return label || value\n', ['L5', 'L10']],
 ]
 
 const browsers = []

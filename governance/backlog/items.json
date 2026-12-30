@@ -71608,7 +71608,7 @@
       "id": "BL-1499",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "order": 198,
       "rootCause": "inline-edit-link-has-no-edit-entry",
       "goalLink": {
@@ -71624,7 +71624,8 @@
         "同族,一起修:LinkInput 的值不是網址時仍顯示 label(packages/design-system/src/components/LinkInput/link-input.tsx 的 linkDisplayText 有 label 就用 label)。例:值是 report.pdf、label 是「加入 Teams 會議」,畫面是點不開的「加入 Teams 會議」。讀程式看到的,還沒有在畫面上量",
         "2026-12-30 使用者回「可以」(整則),轉述自成品頁「會議連結:點連結就開會議,按鉛筆才修改」那一段的留言,2026-12-30T01:55:49Z(整則)。回的題目:「會議連結照這個樣子放進下一版，可以嗎？」,附三張圖:平常、滑過、按鉛筆後。只涵蓋這三張圖",
         "2026-12-30 使用者回「可以」(整則),轉述自成品頁的留言,2026-12-30T07:16:05Z(整則)。回的題目:「會議連結這三種情況照這樣做，可以嗎？」,附一張圖:還沒填、填的不是網址、不能改。只涵蓋這三種情況;鍵盤停在連結、停在編輯鈕的樣子不在圖上,照現在的做法【AI 推導】",
-        "檢查 scripts/gates/browser/inline-edit-link-invariant.mjs:30 條全過,12 種弄壞都抓到(Chromium,做在 0.1.0-beta.168 合併前的一棵樹上)"
+        "檢查 scripts/gates/browser/inline-edit-link-invariant.mjs:30 條全過,12 種弄壞都抓到(Chromium,做在 0.1.0-beta.168 合併前的一棵樹上)",
+        "2026-12-30T07:53:17Z 使用者回「照你建議」(整則),同一頁「連結欄填的不是網址時,照填的字顯示」最後一句的留言。回的題目:「表格的連結格、唯讀和停用的欄位，也照改後這樣顯示，可以嗎？」,附改前改後圖。這三處用同一支示意重拍,跟他看過的「改後」位元組相同;檢查多量這三處(33 條全過,12 種弄壞都抓到)"
       ],
       "source": [
         {
@@ -71656,14 +71657,38 @@
         {
           "source": 0,
           "sentence": "為何不是跟放 link input 的表格 cell 類似邏輯在 hover 連結型的就地編輯時，在後綴位置(跟link input的後綴鉛筆相同的位置)會出現編輯inline action?",
-          "state": "open",
-          "reason": "「在 hover 連結型的就地編輯時，在後綴位置(跟link input的後綴鉛筆相同的位置)會出現編輯inline action」:還沒做,接手 BL-1499(本項)"
+          "state": "landed",
+          "reason": "「在 hover 連結型的就地編輯時，在後綴位置(跟link input的後綴鉛筆相同的位置)會出現編輯inline action」:照表格連結格做了,滑過時右側出現鉛筆,圖示位置同欄位的鉛筆",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/InlineEdit/inline-edit.spec.md:136",
+              "anchor": "滑過才出現的鉛筆 = 滑鼠唯一的編輯入口,由 LinkInput 自己畫"
+            },
+            {
+              "at": "packages/design-system/src/components/LinkInput/link-input.spec.md:140",
+              "anchor": "本元件在右側槽畫一顆跟表格連結格同款的鉛筆"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:原話逐句對規格、程式與使用者看過的三張圖;畫面檢查與弄壞對照自己跑過"
+          }
         },
         {
           "source": 1,
           "sentence": "要記得列待辦",
-          "state": "open",
-          "reason": "「要記得列待辦」:列在這一筆,排 0.1.0-beta.169;接手 BL-1499(本項)"
+          "state": "landed",
+          "reason": "「要記得列待辦」:列在這一筆,已做完",
+          "landed": [
+            {
+              "at": "governance/backlog/items.json:71617",
+              "anchor": "\"title\": \"就地編輯的連結跟表格的連結格同一套"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:原話逐句對規格、程式與使用者看過的三張圖;畫面檢查與弄壞對照自己跑過"
+          }
         },
         {
           "source": 2,
@@ -71672,18 +71697,35 @@
           "parts": [
             {
               "text": "可以，",
-              "state": "open",
-              "reason": "「可以」:同意照這個做法補進設計系統、放下一版;還沒做,接手 BL-1499(本項)"
+              "state": "landed",
+              "reason": "「可以」:照這個做法補進設計系統,放在 0.1.0-beta.169",
+              "landed": [
+                {
+                  "at": "packages/design-system/src/components/InlineEdit/inline-edit.spec.md:134",
+                  "anchor": "**值是連結**(0.1.0-beta.169,BL-1499)"
+                }
+              ]
             },
             {
               "text": "workspace是否要先補丁並列入待辦等下次版更再移除補丁？",
-              "state": "open",
-              "reason": "「workspace是否要先補丁並列入待辦等下次版更再移除補丁」:產品那邊先補並自己列待辦(UP-85);設計系統補好、產品升版後才拿掉,接手 BL-1499(本項)"
+              "state": "landed",
+              "reason": "「workspace是否要先補丁並列入待辦等下次版更再移除補丁」:產品已先補、列在產品自己的待辦;什麼時候拿掉、怎麼換寫在這一版的變更說明,產品升版時照做",
+              "landed": [
+                {
+                  "at": "packages/design-system/ds-changes.json:2822",
+                  "anchor": "自己為了開連結加的 <a>、按鈕或鉛筆拿掉"
+                }
+              ]
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30:原話逐句對規格、程式與使用者看過的三張圖;畫面檢查與弄壞對照自己跑過"
+          }
         }
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "e4d7266bb",
+      "doneRef": "0.1.0-beta.169"
     },
     {
       "id": "BL-1500",

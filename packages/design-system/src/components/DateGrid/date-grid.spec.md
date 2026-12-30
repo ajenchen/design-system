@@ -110,7 +110,7 @@ DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker
 |---|---|
 | 哪幾天、念什麼 | 同一個函式決定:`<DateGrid {...markedDays((那天, 完整日期) => 字)} />`,回傳字 = 畫點,而且讀屏名稱改念這串字(「今天，」前綴與「，已選取」後綴照接);回 `undefined` = 不標。這樣不會有點卻念不出來(WCAG 1.4.1) |
 | 位置 | 水平置中,離格頂 4px;兩種密度相同。class = `date-grid.css` `day-marked` |
-| 顏色 | 一般、滑過、今天、鄰月 = `--fg-muted`;選中 = `--on-emphasis`、不能選 = `--fg-disabled`,都跟那一格的數字同色 |
+| 顏色 | 一般、滑過、今天、鄰月 = `--fg-muted`;選中 = `--on-emphasis`、不能選 = `--fg-disabled`【AI 推導】,都跟那一格的數字同色 |
 | 跟別的狀態 | 今天的短線在數字下方,兩者並存。選中時的焦點白線在離格邊 2–3px,點從 4px 開始,中間隔 1px;一般的焦點藍線只到 2px,隔 2px |
 | 適用 | `mode="single"`。區間的灰底與預覽框沒有配過標記點,要用時先定樣子 |
 
