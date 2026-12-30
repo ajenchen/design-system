@@ -121,7 +121,7 @@ export const RANGE_LATEST_LANE = [
   { gate: 'action-bar-toolbar-invariant.mjs', args: ['--source'], strict: true },
   { gate: 'datepicker-typeable-open.mjs', args: ['--source'], strict: true },
   { gate: 'drag-runtime-contract.mjs', args: ['--sortable-only'], strict: true },
-  { gate: 'overlay-shortcut-scope-invariant.mjs', args: ['--source'], strict: true },
+  { gate: 'overlay-shortcut-scope-invariant.mjs', args: ['--source', '--selftest', '--version-dependent'], strict: true }, // 版本相依突變只在 React 18 有(react18 那一格)
   { gate: 'people-picker-sole-person-parity-invariant.mjs', args: ['--source'], strict: true },
   // 原始碼段(G)量 ScrollArea 裡的層蓋不蓋得過右側面板、捲軸在不在黏頂列上面:捲動區與捲軸的定位樣式是 Radix 給的(2026-12-25)
   { gate: 'layer-order-invariant.mjs', args: ['--source'], strict: true },
@@ -216,6 +216,7 @@ export const REACT18_PINS = { react: '18.3.1', 'react-dom': '18.3.1' }
 export const REACT18_GATES = [
   'overlay-nested-dismiss-invariant.mjs', 'overlay-placement-invariant.mjs', 'escape-and-focus-contract-invariant.mjs',
   'form-validation-contract-invariant.mjs', 'datepicker-typeable-open.mjs', 'calendar-outside-dismiss-invariant.mjs',
+  'overlay-shortcut-scope-invariant.mjs',
 ]
 /** 只在這一格拆片的(整條 lane 那一格量的是 React 19,沒有這幾個案例):一趟本機 551 秒、每支上限 600(2026-12-30) */
 export const REACT18_SHARDS = { 'overlay-nested-dismiss-invariant.mjs': 2 }
