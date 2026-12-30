@@ -17,7 +17,7 @@
  *         (3) class 裡帶單引號、雙引號的寫法(QUOTED)編得出規則,量測頁上的元素真的吃到那個值。
  *   紅: 任一主題變數沒被產出 → 指名變數與原始碼出處,exit 1;兩邊圓角不相等 → 印兩邊的值,exit 1;帶引號的 class 沒編出來 → 指名那一條,exit 1。
  *       --selftest(對照組):compileDsCss 以修前的候選法(只用空白與引號切)重編 —— 靜態那一層必須紅、而且指名 PROBE_VAR,帶引號的兩條 class 也必須紅;
- *       量測頁上讀 PROBE_VAR 的元素必須紅(修前 0px ≠ PROBE_VALUE);用現行 CSS 兩者都綠、頭像圓角與 Storybook 相等。
+ *       量測頁上讀 PROBE_VAR 的元素必須紅(修前 0px ≠ PROBE_VALUE);用現行 CSS 兩者都綠、頭像圓角與 Storybook 相等,拿掉 --radius-full 宣告就不等。
  *       PROBE_VAR 是對照組自己帶的主題變數(只有量測頁的行內 style 讀它):修前候選法漏不漏得掉一個變數,看它在 DS 裡還有沒有別的讀法 ——
  *       任何一支 .css 寫了 var(--x),tailwind 就會產出它(2026-12-30:DateGrid 的樣式檔開始讀 --radius-full,拿它當對照的這一組就紅不了)。
  *   綠: 0 個沒產出的變數、兩邊圓角相等時 exit 0。只讀原始碼與建置;純幾何、無動畫,重複跑恆等。
@@ -122,7 +122,7 @@ async function staticLayer(pickCandidates) {
   if (!refs.has(ANCHOR_VAR)) throw new InstrumentError(`原始碼的 var() 引用裡讀不到 ${ANCHOR_VAR}(共 ${refs.size} 個)—— 引用解析壞了`)
   if (dsSourceTexts(REPO_ROOT).length === 0) throw new InstrumentError('讀不到 DS 原始碼')
   const css = await compileDsCss({ root: REPO_ROOT, extraSources: [HARNESS], pickCandidates, appendCss: PROBE_CSS })
-  return { css, missing: missingThemeVars({ themeVars, refs, declared: declaredVariables(css) }), used: [...refs.keys()].filter((n) => themeVars.has(n)).length }
+  return { css, missing: missingThemeVars({ themeVars, refs, declared: declaredVariables(css) }), used: [...refs.keys()].filter((n) => n !== PROBE_VAR && themeVars.has(n)).length }
 }
 
 const HARNESS = `
@@ -190,10 +190,12 @@ async function main() {
     const c1 = now.missing.length === 0 && names.includes(PROBE_VAR)
     lines.push(`${c1 ? '✓' : '✗'} 靜態對照:現行 0 個沒產出;修前候選法 ${names.length} 個沒產出${names.includes(PROBE_VAR) ? `(含 ${PROBE_VAR})` : `(沒指名 ${PROBE_VAR})`}`)
     if (!c1) red++
-    const b = await browserLayer([now.css, before.css])
+    // 第三份 = 現行 CSS 拿掉 --radius-full 的宣告:證明「頭像圓角 = Storybook」那個比對在變數沒產出時會不等
+    const noAnchor = now.css.replace(new RegExp(`${ANCHOR_VAR}\\s*:[^;}]*;?`, 'g'), '')
+    const b = await browserLayer([now.css, before.css, noAnchor])
     const [p, p0] = b.harness.map((h) => h.probe)
-    const c2 = b.sb.radius === b.harness[0].radius && p === PROBE_VALUE && p0 !== PROBE_VALUE
-    lines.push(`${c2 ? '✓' : '✗'} 瀏覽器對照:頭像 Storybook ${b.sb.radius}、量測頁現行 ${b.harness[0].radius}(應相等);讀 ${PROBE_VAR} 的元素現行 ${p}(應 ${PROBE_VALUE})、修前 ${p0}(應不等)`)
+    const c2 = b.sb.radius === b.harness[0].radius && b.sb.radius !== b.harness[2].radius && p === PROBE_VALUE && p0 !== PROBE_VALUE
+    lines.push(`${c2 ? '✓' : '✗'} 瀏覽器對照:頭像 Storybook ${b.sb.radius}、量測頁現行 ${b.harness[0].radius}(應相等)、拿掉 ${ANCHOR_VAR} 宣告 ${b.harness[2].radius}(應不等);讀 ${PROBE_VAR} 的元素現行 ${p}(應 ${PROBE_VALUE})、修前 ${p0}(應不等)`)
     if (!c2) red++
     const [q, q0] = b.harness.map((h) => h.quoted)
     const c3 = QUOTED_WANT.every((w, i) => q[i] === w && q0[i] !== w)
