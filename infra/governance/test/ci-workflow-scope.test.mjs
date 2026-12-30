@@ -3518,6 +3518,11 @@ const FULL_HISTORY_UNSEEN = {
     reason: '像素基準閘自己算合併基底(git merge-base HEAD origin/main)、讀那個 commit 的宣告清單與範例檔;git 指令包在小函式裡,逐行偵測看不到',
     files: ['scripts/tools/data-table-baseline-invariant.mjs'],
   },
+  // 2026-12-30 發版前全新專案那一關要比 main 的鎖檔(BL-1514)
+  'verify-fresh-consumer': {
+    reason: '共用安裝驗證用相對路徑開子行程跑 introduced-tool-advisories.mjs --fresh-product,靜態走訪只認得 scripts/ 開頭的路徑;它經 changedBase 找 origin/main 的合併基底、讀那一版的鎖檔,淺簽出就一則開發工具公告都不放',
+    files: ['scripts/lib/git-changed-files.mjs'],
+  },
 }
 function checkoutDepthProblems(doc) {
   const problems = []
