@@ -285,7 +285,8 @@ const H_ROWS={
       ['時間','time','08:00','09:30',{},1],['日期','date','2026-12-25','2026-12-26',{},3],['日期加時間','date',at(25),at(26),dt,3],['區間','range',['2026-12-10','2026-12-12'],['2026-12-11','2026-12-13'],{},3], // 遍數 = 0.1.0-beta.167
     ]) for(const opened of [false,true]){
       await h.show({kind,value:from,props:{locale:'en-GB',...props}})
-      if(opened){ await h.d.click(kind==='range'?'#field [data-range-end="start"]':hField); await h.d.press('Escape') }
+      // 等面板真的卸掉才換值:版面靜止不等於收完,收起的尾端換值會少一遍 React 的附帶重畫、讀成「少畫」(2026-12-30 CI 紅;本機 Escape 後約 100ms 換值 3/3 重現)
+      if(opened){ await h.d.click(kind==='range'?'#field [data-range-end="start"]':hField); await h.d.press('Escape'); await h.d.waitFor(`() => !document.querySelector('[data-radix-popper-content-wrapper]')`,'面板卸掉') }
       await h.page.evaluate(()=>{ window.__renders=0 }); await h.page.evaluate((v)=>window.__setValue(v),to); await h.d.settle()
       const got=await h.page.evaluate(()=>window.__renders); if(got!==want*rounds) bad.push(`${name}${opened?'(開過再收)':''}:畫了 ${got} 遍,要 ${want*rounds}`)
     }
