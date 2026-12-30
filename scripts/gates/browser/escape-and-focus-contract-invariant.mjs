@@ -4235,6 +4235,46 @@ async function runChecks(page, only, claim = () => true) {
     await page.waitForSelector(selector, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${what}(等不到 ${selector})`) })
     await d.settle(); await d.focusStable()
   }
+  // ── 要在「時間到之前」按下去的情境:時間由量具給,不靠機器夠快(2026-12-30 CI:Esc 晚到 826 毫秒,量不到)──
+  /**
+   * 從現在起,頁面排的 `ms` 毫秒計時先扣住;`fire()` 照排的先後放一個(或 `fire('all')` 全放),放的當下頁面讀到的時間就是它到的那一刻(排的時間 + ms)。
+   * 產品自己取消的(clearTimeout)照樣取消,不會被放。`end()` 還原,還扣著的照原本的毫秒數交還瀏覽器。
+   */
+  const holdTimers = async (ms) => {
+    await page.evaluate((ms) => {
+      if (window.__heldTimers) throw new Error('holdTimers:上一次沒有還原')
+      const set = window.setTimeout, clear = window.clearTimeout, list = []
+      let id = -1
+      window.setTimeout = (run, delay, ...args) => {
+        if (delay !== ms || typeof run !== 'function') return set.call(window, run, delay, ...args)
+        list.push({ id: --id, at: performance.now(), run: () => run(...args) })
+        return id
+      }
+      window.clearTimeout = (which) => { const at = list.findIndex((one) => one.id === which); if (at < 0) clear.call(window, which); else list.splice(at, 1) }
+      window.__heldTimers = {
+        count: () => list.length,
+        fire: (all) => {
+          for (const one of list.splice(0, all ? list.length : 1)) {
+            const now = performance.now
+            performance.now = () => one.at + ms
+            try { one.run() } finally { performance.now = now }
+          }
+        },
+        end: () => { window.setTimeout = set; window.clearTimeout = clear; delete window.__heldTimers; for (const one of list.splice(0)) set.call(window, one.run, ms) },
+      }
+    }, ms)
+    return {
+      count: () => page.evaluate(() => window.__heldTimers.count()),
+      fire: async (all) => { await page.evaluate((all) => window.__heldTimers.fire(all), all === 'all'); await d.settle() },
+      end: () => page.evaluate(() => window.__heldTimers?.end()),
+    }
+  }
+  /** `selector` 的收起動畫停在第一格,`go()` 才往下播(照產品自己的長度):要在「還在收」的時候做的事做完再放,機器多慢都落在裡面 */
+  const holdExit = async (selector) => {
+    const style = await page.addStyleTag({ content: `${selector} { animation-play-state: paused !important }` })
+    return { go: () => style.evaluate((el) => el.remove()) }
+  }
+
   const closeOverlay = async () => {
     await page.evaluate(() => { window.__closeScene?.() })
     await page.waitForFunction(() => !document.querySelector('#scene-dialog[data-state="open"]') && !document.querySelector('#scene-popover[data-state="open"]') && document.body.style.pointerEvents !== 'none', null, { timeout: WAIT_CAP_MS })
@@ -5624,8 +5664,12 @@ async function runChecks(page, only, claim = () => true) {
     }, name)
     needs(at.cut === cut && at[spot], `滑過外框:input-${name} 的字${cut ? '放得下' : '放不下'},或沒有 ${spot} 那一處`, at)
     if (early) await page.waitForTimeout(400) // 固定等待:剛收掉一個的 300 毫秒內,下一個不等 500 就出:那樣按下去時已經出了
+    const wait = early ? await holdTimers(500) : null
     await page.mouse.move(at[spot], at.y)
-    if (early) { await page.mouse.down(); await page.mouse.up() }
+    if (early) {
+      needs(await wait.count() === 1, `滑過外框:input-${name} 按下去之前,提示的 500 毫秒沒有在等`, { waiting: await wait.count() })
+      await page.mouse.down(); await page.mouse.up(); await wait.fire('all'); await wait.end() // 按完時間才到:沒取消的這時候跳出來
+    }
     await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: tip ? 2500 : 900 }).catch(() => {}) // 滑過停 500 才出;不該出的等滿才算
     await d.settle()
     if (then) {
@@ -7043,22 +7087,20 @@ async function runChecks(page, only, claim = () => true) {
 
   await part(STYLED, async () => {
   const escTab = {}
-  // 量這一列時把收起動畫放慢到 1200ms(同 select-tab-leave 的注入):Esc → 確認收起已開始 → Tab 三步都經 CDP 來回,
-  // 產品的 150ms 空窗在慢的 runner 上會被整段跨過 —— 2026-10-21 selftest 四條 lane 並行時實測 Tab 晚到 8ms、或連「收起已開始」都沒看到
-  // 就已卸載,兩次都成了儀器失效(M32 第四題:機器慢的時候還會綠嗎)。放慢不改變被量的事:修前焦點要等內容卸載才還(Tab 落在
-  // 空窗裡照樣被吃掉),修後在收起開始那一刻就還,與動畫多長無關。
-  const EXIT_SLOW_CSS = '[data-radix-popper-content-wrapper] [data-state="closed"] { animation-duration: 1200ms !important; transition-duration: 1200ms !important }'
+  // 量這一列時把收起動畫停住,按完 Tab 才放(holdExit):Esc → 確認收起已開始 → Tab 三步都經 CDP 來回,產品的 150ms 空窗在慢的 runner 上會被整段跨過
+  // (2026-10-21 四條 lane 並行時實測 Tab 晚到 8ms;之後放慢到 1200ms,仍是賭機器夠快,2026-12-30 改成停住)。停住不改變被量的事:
+  // 修前焦點要等內容卸載才還(Tab 落在空窗裡照樣被吃掉),修後在收起開始那一刻就還,與動畫多長無關。
   const escTabRun = async (key, open, contentSel, next, inside) => {
     await scene('leave')
     await open()
-    const slow = await page.addStyleTag({ content: EXIT_SLOW_CSS })
+    const exit = await holdExit('[data-radix-popper-content-wrapper] [data-state="closed"]')
     try {
       await page.evaluate(() => window.__exitWatch())
       await page.keyboard.press('Escape')
       // 收起動畫已經開始、內容還在(Radix 等內容卸載才還焦點的那段空窗)才按 Tab
       await page.waitForFunction((sel) => !!document.querySelector(`${sel}[data-state="closed"]`), contentSel, { timeout: WAIT_CAP_MS })
         .catch(() => { throw new InstrumentError(`${key}:Esc 之後等不到收起動畫開始(${contentSel})`) })
-      await page.keyboard.press('Tab')
+      await page.keyboard.press('Tab'); await exit.go()
       // 等內容真的卸載(修前的焦點歸還發生在這一刻)再讀焦點,不靠「版面靜止」剛好等得夠久
       await page.waitForFunction(() => window.__exitEndAt != null, null, { timeout: WAIT_CAP_MS })
         .catch(() => { throw new InstrumentError(`${key}:收起動畫播不完(浮層內容一直沒卸載)`) })
@@ -7069,7 +7111,7 @@ async function runChecks(page, only, claim = () => true) {
       if (inside) await d.press('Tab')
       escTab[key] = { ...(await snap('leave')), next, ...(inside && { first, stayed: first.active === inside && !first.blur[key] }) }
     } finally {
-      await slow.evaluate((n) => n.remove()).catch(() => {})
+      await exit.go().catch(() => {})
     }
   }
   for (const c of LEAVE) {
@@ -7082,7 +7124,7 @@ async function runChecks(page, only, claim = () => true) {
   })
 
   await part(STYLED, async () => {
-  // N-esc-tab-modal(2026-10-27,待辦總帳 R1b-FN1b):Dialog / Sheet 的收起動畫 250ms,同上放慢到 1200ms(理由同上 —— 被量的事與動畫多長無關)
+  // N-esc-tab-modal(2026-10-27,待辦總帳 R1b-FN1b):Dialog / Sheet 的收起動畫 250ms,同上停住、按完才放(理由同上 —— 被量的事與動畫多長無關)
   const MODAL_EXIT = [
     { key: 'dialog', next: 'BUTTON:之後一', close: async () => { await page.keyboard.press('Escape') } },
     { key: 'sheet', next: 'BUTTON:之後二', close: async () => { await page.keyboard.press('Escape') } },
@@ -7106,7 +7148,7 @@ async function runChecks(page, only, claim = () => true) {
       await page.evaluate(({ key, hold }) => window.__openByCode[key](hold), { key: c.key, hold: !!c.hold })
     } else { await d.focus(`[data-exit-trigger="${c.key}"]`); await d.press('Enter') }
     await waitSel(`${probe}[data-state="open"]`, `${c.key} 沒開`)
-    const slow = await page.addStyleTag({ content: `${probe}[data-state="closed"] { animation-duration: 1200ms !important; transition-duration: 1200ms !important }` })
+    const exit = await holdExit(`${probe}[data-state="closed"]`)
     try {
       await page.evaluate((sel) => window.__exitWatchFor(sel), probe)
       await c.close()
@@ -7114,7 +7156,7 @@ async function runChecks(page, only, claim = () => true) {
         .catch(() => { throw new InstrumentError(`${c.key}:關閉之後等不到收起動畫開始`) })
       // 收起動畫期間(內容還在)量:觸發鈕的祖先鏈有沒有 aria-hidden、內容 inert 了沒
       const during = await page.evaluate(({ sel, trig }) => ({ hidden: window.__hiddenPath(trig), inert: document.querySelector(sel)?.inert ?? null, present: !!document.querySelector(sel) }), { sel: probe, trig: `[data-exit-trigger="${c.key}"]` })
-      await page.keyboard.press('Tab')
+      await page.keyboard.press('Tab'); await exit.go()
       await page.waitForFunction(() => window.__exitEndAt != null, null, { timeout: WAIT_CAP_MS })
         .catch(() => { throw new InstrumentError(`${c.key}:收起動畫播不完(內容一直沒卸載)`) })
       await d.settle(); await d.focusStable()
@@ -7122,14 +7164,14 @@ async function runChecks(page, only, claim = () => true) {
       needs(during.present && t.tabAt != null && t.exitEndAt != null && t.tabAt < t.exitEndAt, `${c.key}:Tab 沒落在收起動畫期間(量不到那段空窗)`, { during, ...t })
       modalExit[nameOf(c)] = { ...(await snap()), during, next: c.next }
     } finally {
-      await slow.evaluate((n) => n.remove()).catch(() => {})
+      await exit.go().catch(() => {})
     }
   }
   check('N-esc-tab-modal', 'contract', 'Dialog / Sheet 由觸發鈕開、FileViewer 由一般按鈕受控開:Esc 收起後、收起動畫還在播時按 Tab → 焦點走到觸發鈕的下一格;同一段空窗裡觸發鈕的祖先鏈沒有 aria-hidden、淡出中的內容 inert;對話框裡的「儲存」非同步關閉、程式打開(打開時焦點不在任何一顆上)也一樣(修前 Tab 被吃掉:焦點等內容卸載才回觸發鈕,期間觸發鈕在 aria-hidden 底下)',
     MODAL_EXIT.every((c) => { const got = modalExit[nameOf(c)]; return got.active === c.next && got.during.hidden.length === 0 && got.during.inert === true }), modalExit)
   })
 
-  // ── N-esc-tab-in-dialog(2026-12-28,BL-1464):同上放慢到 1200ms;每一下都要落在裡層還沒卸載的時候,否則量不到 ──
+  // ── N-esc-tab-in-dialog(2026-12-28,BL-1464):收起動畫同上停住;每一下都要落在裡層還沒卸載的時候,否則量不到 ──
   await part(STYLED, async () => {
   const nested = {}
   for (const key of [...['dialog', 'sheet'].flatMap((host) => ['menu', 'popover', 'confirm'].map((kind) => `${host}-${kind}`)), 'dialog-menu-lines']) {
@@ -7138,7 +7180,7 @@ async function runChecks(page, only, claim = () => true) {
     await waitSel('[data-nest-host][data-state="open"]', `${key}:外層沒開`)
     await d.focus('[data-nest-more]'); await d.press('Enter')
     await waitSel('[data-nest-probe][data-state="open"]', `${key}:裡層沒開`)
-    const slow = await page.addStyleTag({ content: '[data-nest-probe][data-state="closed"] { animation-duration: 1200ms !important; transition-duration: 1200ms !important }' })
+    const exit = await holdExit('[data-nest-probe][data-state="closed"]')
     // 裡層離開畫面的那一刻(同一個微任務)再按一下 Tab:外層的焦點圈要等後面的計時器才恢復,真的按鍵打不準這段,用送出的事件
     await page.evaluate(() => {
       const probe = document.querySelector('[data-nest-probe]')
@@ -7155,7 +7197,7 @@ async function runChecks(page, only, claim = () => true) {
       await page.keyboard.press('Escape')
       await page.waitForFunction(() => !!document.querySelector('[data-nest-probe][data-state="closed"]'), null, { timeout: WAIT_CAP_MS })
         .catch(() => { throw new InstrumentError(`${key}:Esc 之後等不到裡層開始收`) })
-      // 焦點在收起那一刻就回「更多」;沒回來是產品的事,照樣往下按、由落點判紅(等在淡出的 1200ms 裡)
+      // 焦點在收起那一刻就回「更多」;沒回來是產品的事,照樣往下按、由落點判紅
       await page.waitForFunction(() => document.activeElement?.matches('[data-nest-more]'), null, { timeout: 300 }).catch(() => {})
       const stops = []
       // End 把第一下 Tab 的反白收掉:輸入框自己會留著反白,不收掉就看不出繞回來那一下有沒有重新反白
@@ -7168,11 +7210,12 @@ async function runChecks(page, only, claim = () => true) {
         }))
       }
       needs(await page.evaluate(() => !!document.querySelector('[data-nest-probe]')), `${key}:按完時裡層已經卸載(量不到淡出那段)`, stops)
+      await exit.go()
       await page.waitForFunction(() => window.__nestGone !== null, null, { timeout: WAIT_CAP_MS })
         .catch(() => { throw new InstrumentError(`${key}:裡層一直沒離開畫面`) })
       nested[key] = [...stops, `離開畫面那一刻:${await page.evaluate(() => window.__nestGone)}`].join(' → ')
     } finally {
-      await slow.evaluate((n) => n.remove()).catch(() => {})
+      await exit.go().catch(() => {})
     }
   }
   await scene('nestedExit-corner')
@@ -7210,7 +7253,7 @@ async function runChecks(page, only, claim = () => true) {
     maskPress.dialog.active === 'BUTTON:新增成員' && maskPress.sheet.active === 'BUTTON:編輯成員' && Object.values(maskPress).every((got) => got.offPage.length === 0), maskPress)
   })
 
-  // ── F-opener-gone-closing(2026-12-28,BL-1450):存完那一列移走,落在收起動畫裡;放慢到 1200ms 的理由同 N-esc-tab-modal ──
+  // ── F-opener-gone-closing(2026-12-28,BL-1450):存完那一列移走,落在收起動畫裡;停住的理由同 N-esc-tab-modal ──
   await part(STYLED, async () => {
   const goneClosing = {}
   for (const key of ['dialog', 'sheet', 'fileviewer']) {
@@ -7218,19 +7261,20 @@ async function runChecks(page, only, claim = () => true) {
     await scene('modalExit')
     await d.focus(opener); await d.press('Enter')
     await waitSel(`${probe}[data-state="open"]`, `${key} 沒開`)
-    const slow = await page.addStyleTag({ content: `${probe}[data-state="closed"] { animation-duration: 1200ms !important; transition-duration: 1200ms !important }` })
+    const exit = await holdExit(`${probe}[data-state="closed"]`)
     try {
       await page.evaluate((sel) => window.__exitWatchFor(sel), probe)
       await page.keyboard.press('Escape')
       await page.waitForFunction((sel) => !!document.querySelector(`${sel}[data-state="closed"]`), probe, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${key}:關閉之後等不到收起動畫開始`) })
       const { back, goneAt } = await page.evaluate(({ sel, k }) => { const back = !!document.activeElement?.matches(sel); window.__goneOpener(k); return { back, goneAt: performance.now() } }, { sel: opener, k: key })
+      await exit.go()
       await page.waitForFunction(() => window.__exitEndAt != null, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${key}:收起動畫播不完(內容一直沒卸載)`) })
       await d.settle(); await d.focusStable()
       const t = await page.evaluate((sel) => ({ exitEndAt: window.__exitEndAt, left: !!document.querySelector(sel) }), opener)
       needs(goneAt < t.exitEndAt && !t.left, `${key}:打開它的那一顆不是在收起動畫裡不見的`, { goneAt, ...t })
       goneClosing[key] = { active: (await snap()).active, back } // back = 收起那一刻有沒有先還給它(由 N-esc-tab-modal 判,這裡只留紀錄)
     } finally {
-      await slow.evaluate((n) => n.remove()).catch(() => {})
+      await exit.go().catch(() => {})
     }
   }
   check('F-opener-gone-closing', 'contract', '焦點已還給打開它的那一顆,收起動畫還在播時那一顆不見了(存完那一列移走;Dialog / Sheet / FileViewer)→ 收完後焦點到它原來位置的下一站,不掉到頁面',
@@ -9013,7 +9057,7 @@ async function runChecks(page, only, claim = () => true) {
     last: await afterRowGone('陳大文', 'data-card-remove'),
     plain: await afterRowGone('李美玲', 'data-card-remove', null, 'hoverCardRowsPlain'),
     others: await afterRowGone('李美玲', 'data-card-act', () => drop('李美玲')),
-    fading: await afterRowGone('李美玲', 'data-card-act', async () => { await away(); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出')); await drop('李美玲') }),
+    fading: await afterRowGone('李美玲', 'data-card-act', async () => { const exit = await holdExit('[data-person-card][data-state="closed"]'); await away(); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出')); await drop('李美玲'); await exit.go() }),
     menu: await afterRowGone('李美玲', 'data-card-more', async () => { await waitSel('[role="menu"][data-state="open"]', '名片裡的選單沒開'); await d.click('[data-menu-remove]'); await away() }),
     dialog: await afterRowGone('李美玲', 'data-card-out', () => inConfirm(() => d.click('[data-out-yes]'))),
     dialogOthers: await afterRowGone('李美玲', 'data-card-out', () => inConfirm(async () => { await drop('李美玲'); await d.click('[data-out] button[aria-label="關閉"]') })),
@@ -9027,34 +9071,47 @@ async function runChecks(page, only, claim = () => true) {
   // ── E-hovercard-stays-closed(hover-card.spec.md「A11y 預設」Esc)──
   const cardOpen = () => page.evaluate(() => !!document.querySelector('[data-person-card][data-state="open"]'))
   const WHO = '[data-person="李美玲"]', SHOWN = '[data-person-card][data-state="open"]'
-  /** 出名片 → `then`(收起它)→ 1 秒後(被驗的時間窗:打開要等 0.7 秒)還關著嗎;再移開、滑過,要打得開 */
+  /**
+   * 出名片 → `then`(收起它;0.7 秒的計時從這裡起扣住,見 holdTimers)→ 收好了才讓還排著的那幾個到 → 1 秒後還關著嗎;再移開、滑過,要打得開。
+   */
   const reopens = async (then, start) => {
     await scene('hoverCardRows'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開')
     await page.mouse.move(2, 700)
-    // 自己帶 start 的在它裡面等到名片出現就往下,不再等靜止:那一等約 0.27 秒,會吃掉要按 Esc 的時間窗(見 twice)
-    if (start) await start(); else { await page.hover(WHO); await waitSel(SHOWN, '名片沒開') }
-    await then()
+    if (!start) { await page.hover(WHO); await waitSel(SHOWN, '名片沒開') }
+    const timers = await holdTimers(OPEN_DELAY)
+    if (start) await start(timers)
+    await then(timers)
     needs(!(await cardOpen()), '名片沒有收起', { dialog: !!(await page.$(`${DIALOG}[data-state="open"]`)) })
+    await timers.fire('all'); await timers.end()
     await page.waitForTimeout(1000) // 固定等待:被驗的時間窗
     const again = await cardOpen()
     await page.mouse.move(2, 700); await d.settle(); await page.hover(WHO)
     return { again, later: await page.waitForSelector(SHOWN, { timeout: 3000 }).then(() => true, () => false) }
   }
-  const esc = () => d.press('Escape')
-  let hoveredAt = 0
+  const OPEN_DELAY = 700
+  /** 按 Esc;沒有剛好排著一次「打開」,就量不到「收起之前排的打開不算數」 */
+  const esc = async (timers) => {
+    const queued = await timers.count()
+    needs(queued === 1, '按 Esc 之前應該剛好排著一次「打開」', { queued })
+    await d.press('Escape')
+  }
   const closed = {
-    card: await reopens(async () => { await page.hover('[data-card-act]'); await esc() }),
-    back: await reopens(async () => { await page.hover('[data-card-act]'); await page.hover(WHO); await esc() }),
-    // 兩次計時疊在一起:Tab 到人名,過一會又滑過去;第一次到了、第二次還沒到就按 Esc。按晚了(第二次也到了)就量不到收起之前排的那一次 → 儀器失效,不算綠
-    twice: await reopens(async () => {
-      await page.keyboard.press('Escape')
-      const late = performance.now() - hoveredAt
-      needs(late < 600, 'Esc 按得太晚,第二次計時(0.7 秒)可能已經到了', { late: Math.round(late) })
-    }, async () => {
-      await d.focus('[data-role-of="王小明"]'); await page.keyboard.press('Tab'); await page.waitForTimeout(400); hoveredAt = performance.now(); await page.hover(WHO) // 固定等待:兩次計時錯開
-      await page.waitForSelector(SHOWN, { timeout: 3000 }).catch(() => needs(false, 'Tab 到人名沒開名片'))
+    card: await reopens(async (timers) => { await page.hover('[data-card-act]'); await esc(timers) }),
+    back: await reopens(async (timers) => { await page.hover('[data-card-act]'); await page.hover(WHO); await esc(timers) }),
+    // 兩次計時疊在一起:Tab 到人名,又滑過去;第一次到了(名片出來)、第二次還沒到就按 Esc
+    twice: await reopens(esc, async (timers) => {
+      await d.focus('[data-role-of="王小明"]'); await page.keyboard.press('Tab'); await page.hover(WHO)
+      const queued = await timers.count()
+      needs(queued === 2, 'Tab 到人名又滑過去,應該排著兩次「打開」', { queued })
+      await timers.fire(); await waitSel(SHOWN, 'Tab 到人名沒開名片')
     }),
-    fading: await reopens(async () => { const at = await page.locator('[data-card-act]').boundingBox(); await page.mouse.move(2, 700); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出')); await page.mouse.move(at.x + 4, at.y + 4); needs(await page.evaluate(() => !!document.querySelector('[data-person-card][data-state="closed"]')), '滑進去時名片已經收完') }),
+    // 淡出停在第一格才滑進去,滑完才讓它收完
+    fading: await reopens(async () => {
+      const at = await page.locator('[data-card-act]').boundingBox(), exit = await holdExit('[data-person-card][data-state="closed"]')
+      await page.mouse.move(2, 700); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出'))
+      await page.mouse.move(at.x + 4, at.y + 4); needs(await page.evaluate(() => !!document.querySelector('[data-person-card][data-state="closed"]')), '滑進去時名片已經收完')
+      await exit.go(); await page.waitForSelector('[data-person-card]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片一直沒收完'))
+    }),
   }
   check('E-hovercard-stays-closed', 'contract', '滑進名片後、又滑回人名後、Tab 到人名又滑過時按 Esc,以及名片淡出中滑進去 → 名片都不自己再打開(修前 0.7 秒後又打開);移開再滑過 → 照樣打開',
     Object.values(closed).every(({ again, later }) => !again && later), closed)
