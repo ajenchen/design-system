@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "ab0763647f48faed3f535bfd5af762680781bf31f84eb5b519ba29b7461a1aa4",
+    "forkCorpusLockSha256": "f416994da0529aa82eeab1ad171e1c3aa6fd9353fd7336cf2031f300ade97381",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -120,7 +120,7 @@
       "scripts/lib/fake-npm-mirror.mjs": "063c9a0358dfdcd4f8f2af58222ad616f7c349cdb8aa92582548aed910fd9cdb",
       "scripts/lib/governance-dependency-bootstrap.mjs": "97ee1e7560773ee9db1bac331acc151f4486c01f3c6b3bc13242085ffd53bab9",
       "scripts/lib/launch-browser.mjs": "0dfea4e44611da1e029f4b5a8a5c57792afbaeb34ba218f38e99b57587ef347c",
-      "scripts/lib/npm-registry-mirror.mjs": "51aa68cd07bc627cf24ee718d732c03ad544abc71edd7c69a3c556997fa6c63b",
+      "scripts/lib/npm-registry-mirror.mjs": "5375e4c028567756ca4478512b4d5602afaa127a0c83d52ffac19dd278686813",
       "scripts/lib/playwright-runtime.mjs": "954eeb568fa2f30e351ddd07a89c0f79d5d1e61f2b2021baa8a2dae848bce3aa",
       "scripts/lib/product-workspaces.mjs": "09f8bf5922e3ad0487d7d9718655b788d5719ac78aa31efa9bc9b49b3bb16ea8",
       "scripts/lib/provider-lifecycle.mjs": "d62ba2d9048f44f8f75ba03ea7684b036c4949743217669082430e4b090922a3",
@@ -147,7 +147,7 @@
       "scripts/setup-governance.mjs": "0532a14059af8b445156f3215d82c6cd27a6c129a2ab57cc0bda80765fea12be",
       "scripts/setup-provider-cli-toolchain.mjs": "dda6aea918a1822f53c7a9a6f01c7bf888fb235b7a091831376bb3b1b50f88ec",
       "scripts/setup-workspace.mjs": "3f6fcb054221e267f4269a0b8dc14898861707d7c7b1a037c7e150847fcfad46",
-      "scripts/sync-all.mjs": "b3d95aa54e5becf4d6440e255df27fb2e95a0d9378da8643fa3f0808de9b60ac",
+      "scripts/sync-all.mjs": "a8a7cf4d77502be4cee8ffc0851024d3028b50ebbb5bdc00bf1e1ebeaa3afe8a",
       "scripts/sync-exact-workspace-dependencies.mjs": "29ce6aaab16fd7a939eff6e556e8548291fad28df88d578627153c9508bf6e31",
       "scripts/verify-consumer-css-entry.mjs": "34359bf88b5081c12cde6b7d4a92248833659a5dffa76db60d5107dd0e26ac7f",
       "scripts/verify-registry-install.mjs": "68a258d5863aad5ead1bcaa926cb4afa2de072526f8c1d859aeff587674bb1a5",

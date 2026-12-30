@@ -6,6 +6,7 @@
 //   · 四個擋下點(provider 視圖 / 快照本體 / 前一版雜湊 / immutableHead)都先問它,源碼形狀斷言守住接線。
 //   · 下一版用 DS 發版第 5 步同一支 nextConsumerVersion(release-orchestrator.mjs 只轉出口,不另算一份)。
 //   · compareReleaseVersions 的 SemVer 先後(sync-all 把 GitHub 已發布清單排成由新到舊再交給 nextConsumerVersion)。
+import { CANONICAL_NPM_REGISTRY_POLICY, upgradeGuideCommand } from '../lib/npm-registry-mirror.mjs'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -50,6 +51,20 @@ test('all four refresh-fork-launchers block sites a skipped release can hit ask 
   const sync = readFileSync(new URL('../sync-all.mjs', import.meta.url), 'utf8')
   assert.match(sync, /nextConsumerVersion\(skipped\.installed, await listPublishedDesignSystemVersions\(\), null\)/)
   assert.match(sync, /message: `transaction exception:\$\{await skippedReleaseFailureMessage\(error\) \?\? transactionFailureMessage\(error\)\}`/)
+})
+
+test('a stopped upgrade names the target release guide, only after the rollback succeeded', () => {
+  const sync = readFileSync(new URL('../sync-all.mjs', import.meta.url), 'utf8')
+  assert.match(sync, /rollbackTransaction\('unexpected transaction exception'\)\n\s+cleanupTransaction\(\)\n(?:\s+\/\/[^\n]*\n)*\s+report\.diagnostics\.push\(\{ ruleId: 'GOV-UPGRADE-005', severity: 'INFO', message: upgradeGuideHint\(dsTarget\) \}\)\n\s+\} catch \(rollbackError\)/)
+  assert.match(sync, /try \{ policy = readNpmRegistryPolicy\(repoRoot\) \} catch \{[^\n]*\}\n\s+return `[^`]*\$\{upgradeGuideCommand\(policy, target\)\}`/)
+  const tail = '--package=@qijenchen/design-system@9.9.9 -- qijenchen-ds-codemod guide'
+  assert.equal(upgradeGuideCommand(null, '9.9.9'), `npm exec --yes ${tail}`)
+  assert.equal(upgradeGuideCommand(CANONICAL_NPM_REGISTRY_POLICY, '9.9.9'), `npm exec --yes ${tail}`)
+  // npm 不讀 governance/npm-registry.json:只有這個檔、沒有自己的 npm 設定的專案,少了網址就去連官方
+  assert.equal(upgradeGuideCommand({ mirror: true, registry: 'https://npm.example.com/api/npm/' }, '9.9.9'), `npm exec --yes --registry=https://npm.example.com/api/npm/ ${tail}`)
+  assert.equal(upgradeGuideCommand({ mirror: true, registry: "https://npm.example.com/a;b'c/" }, '9.9.9'), `npm exec --yes --registry='https://npm.example.com/a;b%27c/' ${tail}`)
+  const { bin } = JSON.parse(readFileSync(new URL('../../packages/design-system/package.json', import.meta.url), 'utf8'))
+  assert.equal(bin['qijenchen-ds-codemod'], './tools/codemods/cli.mjs', '訊息裡的指令名要真的存在')
 })
 
 test('message names the exact next release when known, and never guesses when it is not', () => {

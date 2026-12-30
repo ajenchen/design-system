@@ -3,6 +3,14 @@
 Every consumer snapshot uses exact versions. An upgrade is a reviewed change to code, package lock,
 governance material, provider adapters, and skills—not an install-time lookup of “latest”.
 
+An upgrade does not replace your copy of this file. From 0.1.0-beta.169 on, print the copy shipped with
+the release you are upgrading to, before you upgrade. npm does not read `governance/npm-registry.json`: behind a
+company mirror, add `--registry=<your mirror>` after `--yes` unless your own npm settings already use it.
+
+```text
+npm exec --yes --package=@qijenchen/design-system@X.Y.Z -- qijenchen-ds-codemod guide
+```
+
 ## Automated proposal
 
 The design-system authority owns the five-step release SSOT. Its last step (`consumer`) reaches two
@@ -298,7 +306,7 @@ While you are on an affected release, the install from step 1 is enough for `npm
 
 With `governance/npm-registry.json` committed and the `npm` entry of `package-lock.json` pointing at the mirror, `sync-all --apply` of 0.1.0-beta.167 and earlier verifies the target and then stops with `consumer package engines/npm lock differs from the installed execution runtime contract`: its last comparison copy leaves the registry file out. Upgrading to 0.1.0-beta.168 always meets this, because that release moves `npm` and the mirror's address is written for it. The stop changes nothing in your repository. From 0.1.0-beta.168 on, `sync-all` carries the file.
 
-Do not remove the registry file and do not edit the managed scripts. After step 1, run the same verified upgrade from your own 0.1.0-beta.167 scripts and apply its result yourself. It makes the same checks as `sync-all` (exact npm, disposable rebuild, signatures, release origin, and the audit comparison) and writes nothing when one fails. Commit first: it refuses a checkout with uncommitted changes. Measured on 2026-12-30 from 0.1.0-beta.167 to the 0.1.0-beta.168 packages before they were published, through a local mirror with a test signing key. The signatures of the published release behind a real company mirror, and upgrades that start before 0.1.0-beta.167, were not measured.
+Do not remove the registry file and do not edit the managed scripts. After step 1, run the same verified upgrade from your own 0.1.0-beta.167 scripts and apply its result yourself. It makes the same checks as `sync-all` (exact npm, disposable rebuild, signatures, release origin, and the audit comparison) and writes nothing when one fails. Commit first: it refuses a checkout with uncommitted changes. Measured on 2026-12-30 from 0.1.0-beta.167 to the published 0.1.0-beta.168, through a local mirror of the public npm registry with `closedNetwork` declared: npm's registry signatures were checked, attestations were not (a closed network cannot reach Sigstore). A real company mirror, and upgrades that start before 0.1.0-beta.167, were not measured.
 
 ```text
 node --input-type=module -e '

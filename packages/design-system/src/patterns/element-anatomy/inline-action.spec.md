@@ -153,7 +153,7 @@ Q2. 位置在哪?
 | **FileItem**(compact、rich) | Button iconOnly xs | 固定 24;compact 放在一行高格子裡溢出,不撐高列 |
 | **DataTable header cell internal**(排序 / ⌄ 選單 / 篩選 / 釘選) | **Inline Action**(`ItemInlineActionButton` 接 DropdownMenu) | 跟欄名一體 |
 | **DataTable body cell internal — 編輯態、欄位自帶的**(清除 ×、⌄、日曆) | **Inline Action**(跟欄位同一顆) | 欄位元件自己處理 |
-| **DataTable body cell internal — 檢視態滑過才出現的動作**(網址格 / 標題格的「編輯」;自訂格的動作;以後的複製同一列) | **Button iconOnly `variant="text"` `size="xs"`**(24、無框) | 跟同一列的操作欄長得一樣;細節見表下 |
+| **DataTable body cell internal — 檢視態滑過才出現的動作**(網址格 / 標題格的「編輯」;自訂格的動作;以後的複製同一列);**就地編輯裡連結的「編輯」**同這一列(BL-1499) | **Button iconOnly `variant="text"` `size="xs"`**(24、無框) | 跟同一列的操作欄長得一樣;細節見表下 |
 | **DataTable row dedicated action column**(編輯 / 刪除 / 更多 ⋯) | Button iconOnly xs(固定 24) | 獨立的一欄 |
 | **Breadcrumb 中段折疊 ⋯**(`BreadcrumbEllipsis`) | **Inline Action**(`ItemInlineActionButton` `size="md"`,接 DropdownMenu) | 跟麵包屑文字同一行 |
 | **浮層角落的關閉**(Dialog / Sheet / Popover / Coachmark) | Button iconOnly `dismiss` **sm** | 按鈕群的位置;尺寸住 `patterns/overlay-surface/overlay-chrome-sizing.spec.md`「Chrome dismiss size canonical」 |

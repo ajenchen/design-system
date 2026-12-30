@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { transformSync } from 'esbuild'
 import { dirname, join, relative, resolve } from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import ts from 'typescript'
 import { PNG } from 'pngjs'
 import { extract as extractTar } from '../../node_modules/npm/node_modules/tar/dist/esm/index.js'
@@ -28,7 +28,7 @@ import {
 } from '../../packages/design-system/tools/codemods/index.mjs'
 import { compareVersions, entriesBetween, ledgerShapeProblems } from '../../packages/design-system/tools/changes/ledger.mjs'
 import { ACCOUNT_PATH, accountUpgrade } from '../../packages/design-system/tools/codemods/accounting.mjs'
-import { runCodemodCli } from '../../packages/design-system/tools/codemods/cli.mjs'
+import { readUpgradeGuide, runCodemodCli } from '../../packages/design-system/tools/codemods/cli.mjs'
 import {
   applyAtomicOperations,
   compareUtf8Bytes,
@@ -1278,4 +1278,24 @@ test('account 指令:還有沒交代的結束碼 1、交代完 0;--dry-run 不�
   assert.equal(cli(), 1)
   answer(root, Object.fromEntries(recordAt(root).dsUpgrade.entries.map((row) => [row.id, { outcome: 'not-applicable', note: '這一頁沒有這種畫面' }])))
   assert.equal(cli(), 0)
+})
+
+test('guide 指令:印出這一版範本的升級文件,逐位元等於範本那份;多給參數擋下;缺檔或內容不符 = 儀器失效,不印半份', () => {
+  const guide = readFileSync(new URL('../../template/ds-product-template/docs/04-ds-upgrade.md', import.meta.url), 'utf8')
+  const printed = []
+  const write = process.stdout.write
+  process.stdout.write = (chunk) => { printed.push(String(chunk)); return true }
+  try { assert.equal(runCodemodCli(['guide']), 0) } finally { process.stdout.write = write }
+  assert.equal(printed.join(''), guide)
+  assert.throws(() => runCodemodCli(['guide', '--root', '.']), /guide does not accept options/)
+  const payload = mkdtempSync(join(tmpdir(), 'design-system-codemod-guide-'))
+  mkdirSync(join(payload, 'blobs'))
+  const at = pathToFileURL(`${payload}/`)
+  const sha256 = 'a'.repeat(64)
+  for (const files of [[], [{ path: 'docs/04-ds-upgrade.md', sha256 }]]) {
+    writeFileSync(join(payload, 'manifest.json'), JSON.stringify({ files }))
+    assert.throws(() => readUpgradeGuide(at), CodemodInstrumentError)
+  }
+  writeFileSync(join(payload, 'blobs', `${sha256}.blob`), '被改過的內容')
+  assert.throws(() => readUpgradeGuide(at), /does not match its sha256/)
 })

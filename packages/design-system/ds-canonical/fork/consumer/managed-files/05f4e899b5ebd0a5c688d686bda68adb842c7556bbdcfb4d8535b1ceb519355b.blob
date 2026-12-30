@@ -283,6 +283,16 @@ export function a11yNotMeasuredNotice(policy) {
     + '交付時請設定 DS_REQUIRE_BROWSER=1 再跑 npm run verify:consumer，避免只跑靜態檢查。'
 }
 
+/**
+ * 看某一版升級文件的指令。npm 自己不讀 governance/npm-registry.json,設了鏡像就把網址帶進去;不帶的話會去連官方網址,封閉網路裡裝不到。
+ * 帳密不印:要登入的鏡像由使用者自己的 npm 設定提供。
+ */
+export function upgradeGuideCommand(policy, version) {
+  const url = policy?.mirror ? policy.registry : null
+  const registry = url ? ` --registry=${/^[\w.:/%~+-]+$/.test(url) ? url : `'${url.replaceAll("'", '%27')}'`}` : ''
+  return `npm exec --yes${registry} --package=@qijenchen/design-system@${version} -- qijenchen-ds-codemod guide`
+}
+
 /** 給日誌看的一行(不含任何憑證)。 */
 export function describeNpmRegistryPolicy(policy) {
   return policy?.mirror

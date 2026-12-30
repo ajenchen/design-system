@@ -34,7 +34,7 @@ benchmark:
 | 態 | 視覺 | 行為 |
 |----|------|------|
 | **view**（靜止） | 純值 / 格式化 renderRead,寬度 fill 容器,**透明邊框（預留、不可見）、無底色**(視覺 = 純內容) | editable 時隱形 Pressable 提供 click / 鍵盤 Tab focus / Enter·Space 進 edit |
-| **view + hover**（editable 限定） | **灰色底色 `bg-neutral-hover` + `rounded-md`**(**非邊框**)+ cursor | 提示「這裡可點擊編輯」 |
+| **view + hover**（editable 限定） | **灰色底色 `bg-neutral-hover` + `rounded-md`**(**非邊框**)+ cursor | 提示「這個值可以改」(跟表格可編輯格的淺框同義);點底色就進 edit,值是連結時點底色是開連結、鉛筆才進 edit(「型別化 view」的「值是連結」) |
 | **view + focus-visible**（editable 限定,鍵盤） | 外框染 **`border-primary` 藍框**(消費 Field edit focus 語言,**非 Button ring**) | Enter / Space → 進 edit |
 | **edit** | **真正的 Field 控件**(`mode="edit"` 完整 chrome:border + focus 藍框 + input) | 回歸 field-controls edit canonical;blur/Enter → commit、Esc → cancel |
 
@@ -105,7 +105,7 @@ InlineEdit 本體只給:**對齊盒(左右外伸,依標籤位置)+ 委派 view �
 
 **「底色範圍 = 輸入框範圍」不變量**:view 與 edit 兩態共用同一對齊盒(同寬、同一條 `--field-border-width` 邊框盒),幾何同源(`fieldViewGeometry` = edit 幾何減 chrome),故 hover 底色與 edit 輸入框逐 pixel 對齊、態切換零位移。
 
-**點得到的範圍 = 底色範圍**:隱形 Pressable 用 `-inset-[var(--field-border-width)]` 往外多蓋一條框寬,蓋滿外框(含那圈 1px 透明邊框),滑過底色亮到哪、點下去就進 edit 到哪;只蓋到 `inset-0` 的話,外圈 1px 亮著卻點不進去(`ds-canonical/references/hit-area-canonical.md`)。調的是命中區、不是底色:底色要與 edit 輸入框逐 pixel 對齊,不能縮。Atlassian inline-edit 也是同一個盒 —— 點擊與滑過底色掛在同一個元素上([`read-view.js#L56`](https://cdn.jsdelivr.net/npm/@atlaskit/inline-edit@16.4.5/dist/es2019/internal/read-view.js))。
+**點得到的範圍 = 底色範圍**:隱形 Pressable 用 `-inset-[var(--field-border-width)]` 往外多蓋一條框寬,蓋滿外框(含那圈 1px 透明邊框),滑過底色亮到哪、點下去就進 edit 到哪(值是連結時,同一範圍改由連結鋪滿,點下去是開連結,見「型別化 view」的「值是連結」);只蓋到 `inset-0` 的話,外圈 1px 亮著卻點不進去(`ds-canonical/references/hit-area-canonical.md`)。調的是命中區、不是底色:底色要與 edit 輸入框逐 pixel 對齊,不能縮。Atlassian inline-edit 也是同一個盒 —— 點擊與滑過底色掛在同一個元素上([`read-view.js#L56`](https://cdn.jsdelivr.net/npm/@atlaskit/inline-edit@16.4.5/dist/es2019/internal/read-view.js))。
 
 **尺寸預設 = `sm`**（2026-07-09 原記 user 拍板〔UD-J12〕,查無原話 —— 2026-12-19 改標 AI 推導,BL-269）:view 態無邊框、視覺即純文字,尺寸過大會使版面鬆散;consumer 可傳 `size` 覆寫,標題場景另用 `readClassName` 疊大字級。
 
@@ -131,6 +131,15 @@ InlineEdit 為**泛型 `<T>`**（非只 string）:`value: T` / `onCommit: (next:
 
 **顯示 Tag 的寫法**:`renderRead={(v) => <Select mode="view" display="tag" value={v} options={opts} />}` —— 跟 DataTable 格子消費同一份格式化(`cell-registry.tsx` SelectCell view 分支);view 與 edit 用同一個 Select、只切 mode,格式不會分歧。示範見 `inline-edit.stories.tsx` `MetadataFields`(「詳情欄位就地編輯」的狀態那一列)。
 
+**值是連結**(0.1.0-beta.169,BL-1499):`renderRead` 放 `<LinkInput mode="view" size={同一個 size} value={v} label={…} />`,不自己畫 `<a>`、不自己放鉛筆。可以改而且值是網址時,跟表格的連結格同一套(`../DataTable/data-table.spec.md`「Navigate-valued cell 通用類別」第 1–3 條):
+
+- **滑鼠**:鉛筆以外整格(含透明框)都是連結,點了開連結、不進編輯;滑過才出現的鉛筆 = 滑鼠唯一的編輯入口,由 LinkInput 自己畫。
+- **鍵盤與讀屏**:兩站 —— 連結(Enter 開)、本元件的編輯鈕「編輯 {label}」(Enter 進編輯,焦點藍框畫在整格);停在任一站時鉛筆都看得到。鉛筆不另外停一站、讀屏不唸,免得同一件事停兩次、唸兩次。
+- **空值、不是網址的字**:沒有連結可開,照一般欄位點了就編輯、沒有鉛筆。**`editable={false}`**:沒有鉛筆也沒有編輯鈕,連結照樣能開。
+- 怎麼接:本元件把「進編輯」交給 `renderRead` 裡的控件(`../Field/field-context.ts` `useFieldSurfaceEditEntry`,`null` = 不能改);檢視時值本身能點的控件從這裡拿,自己畫鉛筆,本元件不必知道是哪一種值。
+- **同類元件**(【AI 推導 2026-12-29】):檢視時值本身能點的欄位控件目前只有 LinkInput。信箱、電話還沒有自己的控件(LinkInput 只收網址,不會把它們變成連結),現在是純文字、點了直接編輯;以後做成控件時用同一個 `useFieldSurfaceEditEntry`,不另訂規則。檔案是一次一串、各有自己的動作(FileUpload / FileItem),不放進本元件。
+- 閘 `scripts/gates/browser/inline-edit-link-invariant.mjs`。
+
 **鍵盤結算 SSOT**:Enter=commit / Esc=cancel + **中文 IME 組字 guard** 住 `../Field/field-edit-keys.ts`(`makeEditSettleKeyHandler`,宿主經 `editSettleKeyProps` 取用),InlineEdit、LinkInput 與 DataTable 格共用。三處的草稿放哪、焦點怎麼走各自不同(單一實例 vs 整張表),所以只共用這一段按鍵,**不抽成共用狀態機**(見 `../Field/field-controls.spec.md`「Field 框架地圖」段)。
 
 ## 世界級對照
@@ -151,7 +160,7 @@ InlineEdit 為**泛型 `<T>`**（非只 string）:`value: T` / `onCommit: (next:
 ## 何時用
 
 - **標題就地編輯**:任務/文件/專案標題,平常是大標題純文字,點一下改（`as="h1"` + `readClassName` 帶標題字級）。
-- **detail pane metadata 就地編輯**:單一值欄位（負責人備註、外部連結、簡短描述）平常純文字呈現,點擊即編。
+- **detail pane metadata 就地編輯**:單一值欄位（負責人備註、簡短描述）平常純文字呈現,點擊即編;外部連結點了是開連結,按鉛筆才編輯(「型別化 view」的「值是連結」)。
 - 語意 = **「這個值大部分時間是被閱讀的,偶爾才編輯」**——閱讀優先、編輯次要。
 
 ## 何時不用

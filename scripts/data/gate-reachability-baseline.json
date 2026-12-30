@@ -73,7 +73,7 @@
     "packages/design-system/src/components/FileViewer/file-viewer.spec.md": 3,
     "packages/design-system/src/components/HoverCard/hover-card.spec.md": 5,
     "packages/design-system/src/components/InfoTooltip/info-tooltip.spec.md": 4,
-    "packages/design-system/src/components/InlineEdit/inline-edit.spec.md": 8,
+    "packages/design-system/src/components/InlineEdit/inline-edit.spec.md": 7,
     "packages/design-system/src/components/Input/input.spec.md": 3,
     "packages/design-system/src/components/LinkInput/link-input.spec.md": 4,
     "packages/design-system/src/components/Menu/menu-item.spec.md": 1,

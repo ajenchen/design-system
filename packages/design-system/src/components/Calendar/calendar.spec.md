@@ -388,7 +388,7 @@ interface CalendarEvent {
 | 地點 | 文字;空值顯示「加上地點…」 | InlineEdit 預設 `<Input>` | `inline-edit.spec.md`「空值」 |
 | 說明 | 多行文字;空值顯示「加上說明…」 | InlineEdit `multiline` | `inline-edit.spec.md`「型別化 view + 多行 + 鍵盤 SSOT」 |
 | 類別 | 類別 Tag(字 = 類別名、色 = 類別色;`Select` 檢視 `display="tag"`);空值顯示「選擇類別…」 | InlineEdit → `Select`(`display="tag"`,選項帶類別色 = `SelectOption.tagVariant`、`clearable`);選了 → `categoryId` 與 `color` 一起交回;清空(×)→ 兩個一起交回 `null`,欄位回到「選擇類別…」、事件的顏色回到來源色 → blue | 【COLORFIELD(定)】欄名「類別」、產品傳 `{ id, name, color }` 清單、沒傳就不顯示;【COLOR-CLEAR(定)】可以清空(類別一定要填的產品,在 `onEventChange` 收到 `null` 時不寫回);`color` 一起換【AI 推導:月格畫的是 `event.color`,同一下換才不會一筆事件兩種顏色】;不用圓點(Badge dot 已佔用) |
-| 額外 | `eventDetail.renderExtra(event)` | 產品自己放 | 例:與會者、會議連結、任務的截止日 / 負責人 / 狀態;放在同一個 FieldGroup 裡(同一個閱讀情境範圍),用 `Field` + `InlineEdit` 組成;標籤在左、標籤欄等寬由組往下帶,產品不用寫(直接回 `Field`,好幾欄用 `<>…</>` 包,不包 `div`) |
+| 額外 | `eventDetail.renderExtra(event)` | 產品自己放 | 例:與會者、會議連結、任務的截止日 / 負責人 / 狀態;放在同一個 FieldGroup 裡(同一個閱讀情境範圍),用 `Field` + `InlineEdit` 組成(連結照 `../InlineEdit/inline-edit.spec.md`「值是連結」,`renderRead` 放 `<LinkInput mode="view">`);標籤在左、標籤欄等寬由組往下帶,產品不用寫(直接回 `Field`,好幾欄用 `<>…</>` 包,不包 `div`) |
 
 - 欄位順序 = 上表由上而下【AI 推導】。可編輯時空欄位照樣列出(顯示 placeholder);`isEditable` 為 false 時空欄位不列、各欄位 InlineEdit `editable={false}`(不亮、不灰)【AI 推導】;「標題」「全天」只能看時不列(見上表)。
 - **起訖為什麼是兩個 Field**【DT-SPLIT(定);原話見總帳】:一個 Field 只有一個控件槽(`../Field/field.spec.md`,`FieldContext` 一個 id,標籤只指一個控件),`../DatePicker/date-picker.spec.md` 的 `DatePicker.Range` 只有橫排兩端一種排法 —— 所以不是一個 Field 兩列【AI 推導】。

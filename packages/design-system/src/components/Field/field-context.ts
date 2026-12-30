@@ -474,6 +474,26 @@ export function FieldSurfaceEditableProvider({
 }
 
 /**
+ * 就地編輯的「進編輯」(InlineEdit 可編輯的檢視態給 `renderRead` 裡的控件;BL-1499)。值本身有點擊動作的控件(LinkInput 的連結)
+ * 蓋住了 InlineEdit 整格的編輯鈕,要自己畫編輯入口,就從這裡拿。`null` = 不在可編輯的檢視態裡(表單、表格格、`editable={false}`)。
+ */
+const FieldSurfaceEditEntryContext = /* @__PURE__ */ React.createContext<(() => void) | null>(null)
+
+export function FieldSurfaceEditEntryProvider({
+  onEdit,
+  children,
+}: {
+  onEdit: (() => void) | null
+  children: React.ReactNode
+}): React.ReactElement {
+  return React.createElement(FieldSurfaceEditEntryContext.Provider, { value: onEdit }, children)
+}
+
+export function useFieldSurfaceEditEntry(): (() => void) | null {
+  return React.useContext(FieldSurfaceEditEntryContext)
+}
+
+/**
  * 空值顯示分流(2026-07-08 user 拍板,verbatim「...都用"-"...我從頭到尾哪裡有說要用全形的」):
  *
  * | 情境                                           | 空值顯示 |

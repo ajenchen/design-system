@@ -1405,7 +1405,7 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "019a86f5a3428778f24812e9337703d4d8ab99fe583bb69bffe775672a3025a2",
+      "sha256": "eaed6f4feea5135f857ca22a4570c10bb406488776bc08c9b7fd73c048631592",
       "mode": "644"
     },
     {
@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "c0ff1c3216e8fb16ab89f6ea2f4c2c9e192d91eba70b1b9b3096f2748346c23b",
+      "sha256": "0784999d2e2062786b733afadc8f114696a5cdf54f433409577800ef2f13a311",
       "mode": "644"
     },
     {
@@ -1645,7 +1645,7 @@
     },
     {
       "path": "scripts/lib/npm-registry-mirror.mjs",
-      "sha256": "51aa68cd07bc627cf24ee718d732c03ad544abc71edd7c69a3c556997fa6c63b",
+      "sha256": "5375e4c028567756ca4478512b4d5602afaa127a0c83d52ffac19dd278686813",
       "mode": "644"
     },
     {
@@ -1785,7 +1785,7 @@
     },
     {
       "path": "scripts/sync-all.mjs",
-      "sha256": "b3d95aa54e5becf4d6440e255df27fb2e95a0d9378da8643fa3f0808de9b60ac",
+      "sha256": "a8a7cf4d77502be4cee8ffc0851024d3028b50ebbb5bdc00bf1e1ebeaa3afe8a",
       "mode": "644"
     },
     {

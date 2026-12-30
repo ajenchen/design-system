@@ -17,11 +17,16 @@
 //       每一條填 changed / not-applicable / backlog。還有沒交代的 → 結束碼 1 = 升版還沒完成。--dry-run 只印不寫。
 //       --source 省略 = 整個產品。只給一部分而還有沒看的檔 → 只印報告(寫明看了哪些、還剩哪些),不寫紀錄,結束碼 1。
 //       --from 省略 = 接著上一份紀錄;第一次用、版號已經 commit 的要明給。
+//   guide
+//       印出這一版範本的升級文件(docs/04-ds-upgrade.md)。升級不改產品自己的那一份,停在舊版的專案看不到新版補的走法;
+//       `npm exec --yes --package=@qijenchen/design-system@<版> -- qijenchen-ds-codemod guide` 不用先升級;npm 不讀 governance/npm-registry.json,
+//       走公司鏡像而自己的 npm 設定沒指過去時,加 --registry=<鏡像>。
 //   plan  [--from <版>] [--root] [--source]... [--output <proposal.json>]   只規劃(digest 綁定)
 //   check --proposal <檔> [--root]                                         驗 proposal 已套用 / 無須改
 //   apply --proposal <檔> --expected-proposal-digest <sha256> [--root]     套用規劃好的 proposal
 //
 // 結束碼:0 = 完成;1 = 擋下(輸入錯、檔案在規劃後被動過等);2 = 儀器失效(讀不到帳本 / 版本,或讀不出升版前的版本)。
+import { createHash } from 'node:crypto'
 import { readFileSync, realpathSync } from 'node:fs'
 import { relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -35,11 +40,14 @@ import {
 import { accountUpgrade } from './accounting.mjs'
 import { canonicalJson, writeAtomicFile } from '../shared/safe-filesystem.mjs'
 
+const TEMPLATE_PAYLOAD = new URL('../../product-template/', import.meta.url)
+const UPGRADE_GUIDE = 'docs/04-ds-upgrade.md'
+
 function fail(message) {
   throw new Error(`design-system codemod CLI blocked:${message}`)
 }
 
-const COMMANDS = new Set(['upgrade', 'account', 'plan', 'check', 'apply'])
+const COMMANDS = new Set(['upgrade', 'account', 'guide', 'plan', 'check', 'apply'])
 
 function parse(argv) {
   const [command, ...tokens] = argv
@@ -74,6 +82,16 @@ function relativeOutput(root, value) {
   return path.split(sep).join('/')
 }
 
+/** 這一版範本的升級文件;清單裡沒有、缺檔或內容與雜湊不符 → 儀器失效,不印半份。 */
+export function readUpgradeGuide(payload = TEMPLATE_PAYLOAD) {
+  try {
+    const entry = JSON.parse(readFileSync(new URL('manifest.json', payload), 'utf8')).files.find((file) => file.path === UPGRADE_GUIDE)
+    const body = readFileSync(new URL(`blobs/${entry.sha256}.blob`, payload))
+    if (createHash('sha256').update(body).digest('hex') !== entry.sha256) throw new Error('content does not match its sha256')
+    return body.toString('utf8')
+  } catch (error) { throw new CodemodInstrumentError(`${UPGRADE_GUIDE} is unavailable in this package (reinstall it):${error.message}`) }
+}
+
 function readProposal(root, value) {
   if (!value) fail('--proposal is required')
   let proposal
@@ -82,6 +100,11 @@ function readProposal(root, value) {
 }
 
 export function runCodemodCli(argv = process.argv.slice(2), { installed = null, readGit } = {}) {
+  if (argv[0] === 'guide') {
+    if (argv.length > 1) fail('guide does not accept options')
+    process.stdout.write(readUpgradeGuide())
+    return 0
+  }
   const options = parse(argv)
   const sourceRoots = options.sources.length ? options.sources : ['.']
   // 輸出路徑先驗,才開始改檔或寫紀錄:路徑不合就什麼都沒動

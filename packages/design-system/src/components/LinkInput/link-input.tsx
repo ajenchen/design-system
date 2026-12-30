@@ -12,7 +12,7 @@ import type { VariantProps } from 'class-variance-authority'
 import { cn, lineClampClass } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
 import { readonlyFieldAria, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, fieldDisplayTextClass, FIELD_TEXT_ENTRY_CURSOR, focusFieldInputFromChrome, nakedCellRowModeAlign, nakedCellViewBorderY } from '@/design-system/components/Field/field-wrapper'
-import { disabledPlaceholder, useHeldStop, useStopFollows, useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { disabledPlaceholder, useHeldStop, useStopFollows, useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass, useFieldSurfaceEditEntry } from '@/design-system/components/Field/field-context'
 import { ItemInlineAction, ItemPrefix, ItemSuffix, type ItemSuffixHoverGroup } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { Button } from '@/design-system/components/Button/button'
@@ -186,13 +186,13 @@ export function isLinkInputValueLinkable(value: unknown): boolean {
 
 /**
  * 一個網址值在畫面上顯示的字 —— 連結、一般文字、停用的灰字**同一份**(2026-10-21,r1b fields F2 收成一支):
- * 有 `label` 用 label;能點的顯示主機名(`formatHostname`);其他顯示原字串 —— 不走 formatHostname:`mailto:` / `tel:` / `javascript:` / `data:`
+ * 能點的有 `label` 用 label、沒有就顯示主機名(`formatHostname`);不能點的一律顯示原字串(套 label 會變成點不開的「加入會議」,BL-1499)—— 不走 formatHostname:`mailto:` / `tel:` / `javascript:` / `data:`
  * 解析得動、hostname 卻是空的,會整格空白(2026-10-13 探針實測)。2026-10-21 前停用那一支另寫 `label || formatHostname(value)`,
  * 這幾種值在停用時被畫成「-」(看起來像沒填;唯讀 / 檢視顯示原字串,link-input.spec.md「readonly / disabled」)。
  */
 function linkDisplayText(value: string, label?: string): string {
-  if (label) return label
-  return isLinkable(value) ? formatHostname(toWebUrl(value) ?? value) : value
+  if (!isLinkable(value)) return value
+  return label || formatHostname(toWebUrl(value) ?? value)
 }
 
 /**
@@ -381,6 +381,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // 2026-07-04 Rules-of-Hooks 修:hooks 必在 view early return 之前宣告,
     // 否則 mode 於 render 間切換 view↔edit 會改變 hook 呼叫數 → React #310 crash
     // (同 beta.76 Combobox 同款修法;僅搬位置,hook 邏輯不變)。
+    const inlineEditEntry = useFieldSurfaceEditEntry()
     const [editing, setEditing] = React.useState(false)
     const [typing, setTyping] = React.useState(false) // 打了字還沒結算:這時產品換成網址,輸入框也不換成連結
     const [leaving, setLeaving] = React.useState(false) // 送出後等焦點落定的那一下:輸入框先不卸載
@@ -468,6 +469,30 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     if (resolvedMode === 'view') {
       // 值:網址連結(renderLinkValue),或宿主給 viewOpenAction 時「開這一筆的詳情」的按鈕(renderOpenValue;盒子與延伸範圍同一套)
       const renderViewValue = (v: string) => viewOpenAction ? renderOpenValue(v, viewOpenAction, openNameId) : renderLinkValue(v, label, valueIcon)
+      // 就地編輯(InlineEdit 可編輯的檢視態)裡、值是連結:連結鋪滿整格(定位祖先 = InlineEdit 的外殼,連它的透明框一起蓋),疊在 InlineEdit
+      // 整格的編輯鈕上面;後綴位置畫鉛筆 = 滑鼠的編輯入口(link-input.spec.md「Link 狀態」)。值不是連結 → 往下走,點了照 InlineEdit 直接編輯。
+      // `z-1`:編輯鈕在樹上排後面,不墊高會蓋住連結;這一層自己不定位(定位了延伸區就只到這裡),靠 flex 子項的 z-index 生效。
+      if (inlineEditEntry && value && isLinkable(value) && !viewOpenAction && !showDisplayEndIcon) {
+        return (
+          <div className={cn(fieldDisplayTextClass(size), 'z-1 flex flex-1 min-w-0 items-center gap-2 -mr-1')} data-field-mode="view">
+            <span className={cn('flex-1 hover-reveal-overlay-content', LINK_HOST_CLASS)}>{renderLinkAnchor(value, label, true, valueIcon)}</span>
+            {/* 鍵盤與讀屏用 InlineEdit 自己的編輯鈕(同一件事不停兩次 Tab、不唸兩次),這顆只給滑鼠。外層 -mr-1 = Button xs 圖示兩側的 4,圖示右緣對齊欄位鉛筆 */}
+            <ItemSuffix {...{ [LINK_INPUT_EDIT_ENTRY_ATTR]: '' }} hoverReveal hoverGroup="cell" className="relative">
+              <Button
+                variant="text"
+                size="xs"
+                iconOnly
+                startIcon={Pencil}
+                aria-label={t('link-input', 'editLink', '編輯連結')} // i18n-allow: DS default inline-action label(同一個鍵)
+                aria-hidden
+                tabIndex={-1}
+                data-link-edit=""
+                onClick={inlineEditEntry}
+              />
+            </ItemSuffix>
+          </div>
+        )
+      }
       if (!showDisplayEndIcon && !viewEditAction) {
         // 2026-05-14 I2 fix(spec contract (e) view typography canonical):非 D-path bare anchor / span 必套 `fieldDisplayTextClass(size)`(sm/md→text-body,lg→text-body-lg)
         // — 對齊跨 Field family view 視覺尺寸統一。原無 font-size class → 用 browser default 字體 → 跟其他 Field view 不一致(user 抓 I2)。truncate 同需,長 URL ellipsis(I1)。
