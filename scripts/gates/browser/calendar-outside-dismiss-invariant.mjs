@@ -566,11 +566,12 @@ async function runTurnChecks(page, checks) {
 async function runTitleChecks(page, checks) {
   const title = '[data-calendar-title] > span'
   const read = () => page.$eval(title, (el) => ({ text: el.textContent, cut: el.scrollWidth > el.clientWidth, same: el === window.__title }))
-  const tip = async () => {
+  // 應該有提示的兩處給到上限(1.5 秒在慢機器上會讀成「沒有提示」);應該沒有的那一處照舊 1.5 秒
+  const tip = async (timeout = WAIT_CAP_MS) => {
     await page.mouse.move(1, 790)
     await page.waitForSelector('[role="tooltip"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('提示收不起來') })
     await page.hover(title)
-    return page.waitForSelector('[role="tooltip"]', { state: 'attached', timeout: 1500 }).then(() => true, () => false)
+    return page.waitForSelector('[role="tooltip"]', { state: 'attached', timeout }).then(() => true, () => false)
   }
   const scene = (date) => showScene(page, { kind: 'title', key: `title-${date}`, view: 'week', width: TITLE_WIDTH, date }, title)
     .then(() => page.$eval(title, (el) => { window.__title = el }))
@@ -606,7 +607,7 @@ async function runTitleChecks(page, checks) {
   checks.push({ id: 'C-tip-long', kind: 'control', title: '標題一開始就放不下 → 有全文提示', pass: longTip, detail: { ...long, tip: longTip } })
   await step('上一週'); await nextFrames(page)
   const shrunk = await read(); want('T-shrink', shrunk, false)
-  const shrunkTip = await tip()
+  const shrunkTip = await tip(1500)
   checks.push({ id: 'T-shrink', kind: 'contract', title: '標題換成放得下的字 → 沒有提示、節點不換', pass: !shrunkTip && shrunk.same, detail: { ...shrunk, tip: shrunkTip } })
 }
 

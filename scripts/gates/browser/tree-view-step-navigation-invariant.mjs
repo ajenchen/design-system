@@ -76,6 +76,8 @@ requireFreshStorybookBuild(BUILD, [
 ])
 
 class InstrumentFailure extends Error {}
+/** 要落在連點時間窗內的兩下:機器慢到超過窗,量到的是兩個動作 —— 那是沒量到,不是產品壞(上限值:含指令來回) */
+const assertWithinWindow = (tag, ms) => { if (ms >= WINDOW_MS) throw new InstrumentFailure(`${tag} 兩下相隔最多 ${ms}ms,超過連點時間窗 ${WINDOW_MS}ms,這一次量不到`) }
 
 // ── 改壞版(selftest):在真建置上注入,每一種對應規格的一條 ──
 // 共同:記下每一下 click 的 detail / pointerType(量具自檢用),記下每一列 aria-expanded 翻了幾次
@@ -380,9 +382,11 @@ const SECTIONS = {
     await s.reset('pageless', { selected: 'p2a', expanded: ['p2'] })
     await s.gesture('pageless', 'p1', async () => {
       const p = await s.textPoint('pageless', 'p1')
+      const t0 = Date.now()
       await page.mouse.click(p.x, p.y)
       await page.waitForTimeout(250) // 固定等待:兩下的間隔就是被驗的條件(250ms 內算同一次)
       await page.mouse.click(p.x, p.y)
+      assertWithinWindow(tag, Date.now() - t0)
     })
     st = await s.state('pageless'); fl = await s.flips(); f = await s.focusRow()
     const cl = await s.clicks()
@@ -411,9 +415,11 @@ const SECTIONS = {
     await s.reset('pageless', { selected: 'p2a', expanded: ['p2'] })
     await s.gesture('pageless', 'p1', async () => {
       const p = await s.textPoint('pageless', 'p1')
+      const t0 = Date.now()
       await page.touchscreen.tap(p.x, p.y)
       await page.waitForTimeout(150) // 固定等待:兩下的間隔就是被驗的條件(150ms = 手指快點)
       await page.touchscreen.tap(p.x, p.y)
+      assertWithinWindow(tag, Date.now() - t0)
     })
     let st = await s.state('pageless'); let fl = await s.flips()
     let cl = await s.clicks()
@@ -422,7 +428,7 @@ const SECTIONS = {
     await s.reset('pageless', { selected: 'p1a', expanded: ['p1'] })
     await s.gesture('pageless', 'p1', async () => {
       const p = await s.textPoint('pageless', 'p1')
-      for (let i = 0; i < 4; i++) { if (i) await page.waitForTimeout(150); await page.touchscreen.tap(p.x, p.y) } // 固定等待:兩下的間隔就是被驗的條件(150ms = 手指快點)
+      for (let i = 0, last = 0; i < 4; i++) { if (i) await page.waitForTimeout(150); const t0 = last || Date.now(); last = Date.now(); await page.touchscreen.tap(p.x, p.y); if (i) assertWithinWindow(tag, Date.now() - t0) } // 固定等待:兩下的間隔就是被驗的條件(150ms = 手指快點)
     })
     st = await s.state('pageless'); fl = await s.flips(); cl = await s.clicks()
     if (cl.split(',').length !== 4 || !cl.split(',').every((c) => c.endsWith('t'))) throw new InstrumentFailure(`${tag} 觸控快點四下送出的是 ${cl}`)

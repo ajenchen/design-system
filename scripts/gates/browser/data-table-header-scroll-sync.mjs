@@ -1134,12 +1134,15 @@ async function runProxyLane(page, name, { touch = false } = {}) {
     for (const [axis, sel, warm] of [['h', '[data-datatable-hscroll-proxy]', [60, 0]], ['v', '[data-datatable-vscroll-proxy]', [0, 60]]]) {
       const hit = () => page.evaluate(([x, y, sel]) => !!document.elementFromPoint(x, y)?.closest(sel), [at[axis].x, at[axis].y, sel])
       await boxTo(page, 0, 0)
-      await page.mouse.move(mid.x, mid.y); await page.mouse.wheel(...warm); await page.waitForTimeout(120) // 固定等待:同上,趕在收起之前移過去
+      await page.mouse.move(mid.x, mid.y); const wheeledAt = Date.now(); await page.mouse.wheel(...warm); await page.waitForTimeout(120) // 固定等待:同上,趕在收起之前移過去
       await page.mouse.move(at[axis].x, at[axis].y, { steps: 2 })
+      const arrivedMs = Date.now() - wheeledAt // 上限值:捲軸實際收到指標只會比這個早
       await page.waitForTimeout(1000) // 固定等待:收起時間是 550ms,量的就是「過了這段時間還在不在」
       const stay = await hit()
       await page.mouse.move(mid.x, mid.y)
-      await page.waitForTimeout(800) // 固定等待:同上,移開之後過了收起時間
+      // 移開之後等它收起:輪詢、上限 5 秒(固定等 800ms 只比 550ms 的收起時間多 250ms,慢機器會誤紅)
+      for (const until = Date.now() + 5000; (await hit()) && Date.now() < until;) await page.waitForTimeout(50) // 固定等待:輪詢間隔
+      if (!stay && arrivedMs >= 500) { instrument(`B5 ${lane} ${axis}`, `滾輪到指標停上捲軸花了 ${arrivedMs}ms,超過收起時間(550ms),這一次量不到`); continue }
       check(`B5 ${lane}:指標停在${axis === 'h' ? '橫' : '直'}捲軸上不收`, stay, stay ? '1 秒後仍打得到捲軸' : '1 秒後打到底下的格')
       if (!SELFTEST) check(`B5 ${lane}:移開${axis === 'h' ? '橫' : '直'}捲軸後收起`, !(await hit()), '邊緣打到的要是表格內容')
     }

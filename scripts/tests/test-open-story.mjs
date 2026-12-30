@@ -493,7 +493,7 @@ try {
   // 取代「點開浮層後固定睡 N 毫秒」。兩面都要成立才算這支 helper 有用(M32:對照組要打在真的判準上):
   //   (a) 點了之後浮層要**好幾個影格**才出現(每格都在改 DOM,模擬慢機器上一格一格推進的更新):固定睡 260ms 看不到浮層
   //       —— 這正是 overlay-footer-gutter / dialog-height 把「還沒開」讀成「不適用」的形狀;helper 等得到。
-  //   (b) 浮層出現後跑 400ms 開啟過渡:固定睡 260ms 量到過渡中途的值;helper 等到過渡跑完。
+  //   (b) 浮層出現後跑 3 秒開啟過渡:固定睡 260ms 量到過渡中途的值;helper 等到過渡跑完。
   //   (c) 點了什麼都沒發生:helper 很快回來、ok,頁面上沒有浮層(「這一下沒開出東西」是可靠結論)。
   //   (d) 版面永遠不靜止:helper 回 ok:false(呼叫端當儀器失效),不得回 ok。
   //   (e) 寫錯參數 → TypeError。
@@ -501,7 +501,7 @@ try {
     // 沿用同一個分頁(--single-process 下不開第二個 context / 分頁,見 lib/launch-browser.mjs);setContent 不走網路
     const interactionPage = page
     const INTERACTION_HTML = `<!doctype html><html><head><style>
-      #ov { transition: opacity 400ms linear; opacity: 0 } #ov.on { opacity: 1 }
+      #ov { transition: opacity 3000ms linear; opacity: 0 } #ov.on { opacity: 1 }
     </style></head><body>
       <button id="late">慢慢開</button><button id="fade">淡入</button><button id="noop">沒反應</button><button id="busy">一直變</button>
       <div id="progress"></div>
@@ -509,7 +509,7 @@ try {
       // IIFE:setContent 以 document.write 換內容、全域物件沿用,頂層 const 第二次宣告會讓整段腳本拋錯(按鈕全沒反應)
       (() => {
         const mount = () => { const d = document.createElement('div'); d.id = 'ov'; d.textContent = 'overlay'; document.body.appendChild(d); requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('on'))) }
-        document.getElementById('late').onclick = () => { let n = 0; const step = () => { document.getElementById('progress').textContent = String(++n); if (n < 45) requestAnimationFrame(step); else mount() }; requestAnimationFrame(step) }
+        document.getElementById('late').onclick = () => { let n = 0; const step = () => { document.getElementById('progress').textContent = String(++n); if (n < 300) requestAnimationFrame(step); else mount() }; requestAnimationFrame(step) }
         document.getElementById('fade').onclick = mount
         document.getElementById('busy').onclick = () => { const tick = () => { document.body.dataset.t = String(performance.now()); requestAnimationFrame(tick) }; tick() }
       })()
