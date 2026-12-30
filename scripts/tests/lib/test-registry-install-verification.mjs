@@ -84,7 +84,7 @@ import {
   verifyChecksOf,
 } from '../../lib/registry-install-verification.mjs'
 import { CONSUMER_RELEASE_ADVISORY_CODE, consumerReleaseAdvisoryNotice } from '../../lib/governance-dependency-bootstrap.mjs'
-import { CONTROL_E_REGISTRY, accountForUpgrade, accountingProgram, assertLockThroughRegistry, controlVerifyConsumerViolation, verifyStarterNotices, withNoticesPlugin, withReadableTitles, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
+import { CONTROL_E_REGISTRY, Cell, accountForUpgrade, accountingProgram, assertLockThroughRegistry, controlVerifyConsumerViolation, judgeCell, verifyStarterNotices, withNoticesPlugin, withReadableTitles, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
 import { CANONICAL_NPM_REGISTRY } from '../../lib/npm-registry-mirror.mjs'
 import { NPM_RUNTIME_SECONDARY_OVERLAY_VERSION } from '../../lib/verified-exact-npm-runtime.mjs'
 import { captureGitVisibleWorktree } from '../../lib/worktree-fingerprint.mjs'
@@ -1336,3 +1336,31 @@ test("升級回合的 base 先修產品自己的 critical(0.1.0-beta.168:上一�
   const remediate = runner.slice(runner.indexOf("function remediateBaseOwnCritical("), runner.indexOf("async function upgradeRound("))
   for (const call of ["ownCriticalRemediations(before, manifests, { candidates: ctx.expected.map((item) => item.name), lock })", "remediationCommands(fixes, { options: common })", "base.sha = sha", "還是 critical"]) assert.ok(remediate.includes(call), `remediateBaseOwnCritical 沒有 ${call}`)
 })
+
+// 單步逾時:沒量到,不是產品的判定
+const withTimeoutCell = async (work) => {
+  const scratch = mkdtempSync(join(tmpdir(), 'registry-install-timeout-'))
+  try { await work(new Cell({ mode: modeById('http-closed'), round: 'fresh', scratch }), scratch) } finally { rmSync(scratch, { recursive: true, force: true }) }
+}
+const timeoutStep = (cell, cwd, code, timeoutMs) => cell.consumer('步驟', [process.execPath, '-e', code], { cwd, env: { PATH: process.env.PATH }, timeoutMs })
+
+test('單步逾時是儀器失效,不是產品紅,也不會放行', () => withTimeoutCell(async (cell, cwd) => {
+  await assert.rejects(judgeCell(cell, [cell], () => timeoutStep(cell, cwd, 'setInterval(() => {}, 1000)', 300)),
+    (error) => error instanceof InstrumentFailure && /超過單步上限 0\.3 秒/.test(error.message))
+  assert.deepEqual(cell.failures, [])
+}))
+
+test('真的失敗、被訊號結束,都照舊是產品紅,不會被歸成逾時', () => withTimeoutCell(async (cell, cwd) => {
+  for (const code of ['process.exit(1)', 'process.kill(process.pid, "SIGTERM")', 'console.error("ETIMEDOUT"); process.exit(1)'])
+    assert.equal(cell.requireSuccess(timeoutStep(cell, cwd, code, 60_000), '步驟'), false)
+  assert.equal(cell.failures.length, 3)
+}))
+
+test('先有真的失敗、後來才逾時:仍判產品紅,兩件都列出來', () => withTimeoutCell(async (cell, cwd) => {
+  await judgeCell(cell, [cell], () => {
+    cell.requireSuccess(timeoutStep(cell, cwd, 'process.exit(1)', 60_000), '前一步')
+    timeoutStep(cell, cwd, 'setInterval(() => {}, 1000)', 300)
+  })
+  assert.equal(cell.failures.length, 2)
+  assert.match(cell.failures[1], /沒量到/)
+}))

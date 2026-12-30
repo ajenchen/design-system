@@ -289,7 +289,7 @@ function run(label, argv, { cwd, env = process.env, timeoutMs = 10 * MINUTE, inp
 const sudo = (label, argv, options = {}) => run(label, ['sudo', '-n', ...argv], options)
 
 /** 一格(模式 × 回合)的狀態:失敗清單、筆記、消費端怎麼跑。 */
-class Cell {
+export class Cell {
   constructor({ mode, round, scratch }) {
     this.mode = mode
     this.round = round
@@ -346,9 +346,15 @@ class Cell {
     const command = which(argv[0], env.PATH)
     if (!command) instrument(`找不到 ${argv[0]}(PATH=${env.PATH})`)
     const clean = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== undefined && value !== null))
-    if (!this.plan) return run(`${this.label} ${label}`, [command, ...argv.slice(1)], { cwd, env: clean, timeoutMs })
+    if (!this.plan) return this.measured(label, timeoutMs, run(`${this.label} ${label}`, [command, ...argv.slice(1)], { cwd, env: clean, timeoutMs }))
     const wrapped = inNamespaceArgv(this.plan, { uid: process.getuid(), gid: process.getgid(), env: clean, command, args: argv.slice(1) })
-    return run(`${this.label} ${label}`, wrapped, { cwd, env: process.env, timeoutMs })
+    return this.measured(label, timeoutMs, run(`${this.label} ${label}`, wrapped, { cwd, env: process.env, timeoutMs }))
+  }
+
+  /** 逾時 = 這一步沒量到,不是產品的判定:儀器失效(照樣不放行)。對照組逾時也走這裡,不得當成「如預期紅」。 */
+  measured(label, timeoutMs, step) {
+    if (step.error?.code === 'ETIMEDOUT') instrument(`[${this.label}] ${label} 超過單步上限 ${timeoutMs / 1000} 秒,沒跑完,這一步沒量到。最後幾行:\n${tail(step.output)}`)
+    return step
   }
 }
 
@@ -1726,7 +1732,7 @@ export async function verifyRegistryInstall(argv) {
         const cell = new Cell({ mode, round, scratch })
         cells.push(cell)
         console.log(`\n── ${cell.label}:${mode.label} ──`)
-        await runCell(cell, ctx)
+        await judgeCell(cell, cells, () => runCell(cell, ctx))
       }
     }
   } finally {
@@ -1735,6 +1741,14 @@ export async function verifyRegistryInstall(argv) {
     process.off('SIGTERM', onSignal)
   }
   return { cells, scratch }
+}
+
+/** 量到一半儀器失效:已經有格子記到失敗 → 仍判紅(exit 1),把沒量到的那一步也列出來;都沒有失敗才交給 runCli 判 exit 2。 */
+export async function judgeCell(cell, cells, work) {
+  try { await work() } catch (error) {
+    if (!(error instanceof InstrumentFailure) || !cells.some((item) => item.failures.length)) throw error
+    cell.fail(`沒量到:${error.message}`)
+  }
 }
 
 export function summarize(cells) {
