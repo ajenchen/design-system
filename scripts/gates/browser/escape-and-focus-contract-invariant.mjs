@@ -9115,8 +9115,11 @@ async function runChecks(page, only, claim = () => true) {
     await timers.fire('all'); await timers.end()
     await page.waitForTimeout(1000) // 固定等待:被驗的時間窗
     const again = await cardOpen()
-    await page.mouse.move(2, 700); await d.settle(); await page.hover(WHO)
-    return { again, later: await page.waitForSelector(SHOWN, { timeout: 3000 }).then(() => true, () => false) }
+    // 移開再滑過:這一次排的 0.7 秒一到就要開著。同樣扣住再放,不等固定幾秒(慢的機器光是滑過就超過 3 秒,沒壞也會紅)
+    await page.mouse.move(2, 700); await d.settle()
+    const next = await holdTimers(OPEN_DELAY)
+    await page.hover(WHO); await next.fire('all'); await next.end()
+    return { again, later: await cardOpen() }
   }
   const OPEN_DELAY = 700
   /** 按 Esc;沒有剛好排著一次「打開」,就量不到「收起之前排的打開不算數」 */
