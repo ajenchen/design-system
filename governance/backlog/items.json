@@ -38409,7 +38409,9 @@
         "defense-health/unmeasured/overlap/scheduled",
         "defense-health/overlap/Verify browser(overlay nested dismiss) › Calendar, inner parts, spreadsheet and panel click-outside (browser)",
         "defense-health/overlap/Verify static(tsc + tests + build) › Registered test scripts nothing was running",
-        "defense-health/overlap/Verify browser(searchable menu focus) › Searchable menu keeps focus in its search box (browser)"
+        "defense-health/overlap/Verify browser(searchable menu focus) › Searchable menu keeps focus in its search box (browser)",
+        "defense-health/ci-cost-pr",
+        "2026-12-30 在分支上跑自我稽核才會判的一項:這個 PR 最慢的一輪比主線長到 1.5 倍以上(上一條鍵)。不在分支上時整項不讀,所以之前沒看到。要不要併或改每晚跑,跟本項的檢查收斂一起判;門檻不動"
       ],
       "verifiedAt": "c31c1d5e1"
     },
@@ -50532,7 +50534,18 @@
         "defense-health/schedule-cause/visual-regression.yml/Monitor visual regression drift(curated scenarios)/Visual regression diff(scope=all)",
         "defense-health/schedule-cause/visual-regression.yml/Monitor visual regression drift(curated scenarios)/Install and audit with the lock-verified npm runtime",
         "2026-12-26 已發布版的安裝驗證又紅在另一步(run 51925170336,協調者讀紀錄):它驗的是 npm 上的 0.1.0-beta.167,全新專案跑 setup:all 停在弱點稽核(29 個)。根因是 0.1.0-beta.167 已經發布的內容,改這一版的程式不會讓它變綠;0.1.0-beta.168 的候選包用同一套四格驗過都綠。讀回條件:0.1.0-beta.168 發布之後,這支排程驗 0.1.0-beta.168 讀到一次綠(跟 BL-220 同一步讀)",
-        "defense-health/schedule-cause/verify-published-consumer.yml/Verify published consumer(npm exact version → wait → shared install verification)/Fresh consumer from the published npm version(shared install verification)"
+        "defense-health/schedule-cause/verify-published-consumer.yml/Verify published consumer(npm exact version → wait → shared install verification)/Fresh consumer from the published npm version(shared install verification)",
+        "defense-health/schedule-cause/governance-harnesses.yml/All-Harness(browser-7)/Install locked dependencies once",
+        "defense-health/schedule-cause/governance-harnesses.yml/All-Harness(browser-8)/Install locked dependencies once",
+        "defense-health/schedule-cause/governance-harnesses.yml/All-Harness(browser-9)/Install locked dependencies once",
+        "defense-health/schedule-cause/governance-harnesses.yml/All-Harness(browser-10)/Install locked dependencies once",
+        "defense-health/schedule-cause/governance-harnesses.yml/All-Harness(browser-11)/Install locked dependencies once",
+        "defense-health/schedule-cause/governance-harnesses.yml/All-Harness(browser-12)/Install locked dependencies once",
+        "defense-health/schedule-cause/governance-harnesses.yml/All-Harness(browser-13)/Install locked dependencies once",
+        "defense-health/schedule-cause/governance-harnesses.yml/All-Harness(core-2)/Install locked dependencies once",
+        "defense-health/schedule-cause/governance-harnesses.yml/All-Harness(core-3)/Install locked dependencies once",
+        "defense-health/schedule-cause/governance-harnesses.yml/All-Harness(non-meta-2)/Install locked dependencies once",
+        "2026-12-30 主線的夜間整套現在分 18 格,原本只點名 8 格;同一個原因(主線那一版裝套件被弱點公告擋下)會在每一格各出一個鍵,其餘 10 格一起接。照主線 c31c1d5e1 那份工作流程檔逐格算出來的,還沒讀到 2026-12-30 那一輪的結果;紅在別的步驟會是別的鍵,不算在這裡"
       ],
       "verifiedAt": "c31c1d5e1"
     },
