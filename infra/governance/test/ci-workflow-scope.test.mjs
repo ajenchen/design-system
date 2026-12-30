@@ -3120,8 +3120,9 @@ test('BL-340 依改動選 job 的接線:ci-scope 用同一份對照、草稿才�
   assert.equal(scope.steps[0].with['fetch-depth'], 0, '要比上次驗過的 PR head / main:完整歷史')
   const select = scope.steps.find((step) => step.id === 'select')
   assert.equal(select.run.trim(), 'node scripts/gates/static/ci-steps-for-changes.mjs --scope --ci', '對照只有一份:CI 端呼叫本機在用的同一支')
-  assert.deepEqual(select.env, { CI_SCOPE_EVENT: '${{ github.event_name }}', CI_SCOPE_DRAFT: '${{ github.event.pull_request.draft }}' })
-  for (const key of ['run', 'skip', 'mode', 'verified-head', 'verified-base', 'prior']) assert.equal(scope.outputs[key], `\${{ steps.select.outputs.${key} }}`)
+  assert.deepEqual(select.env, { CI_SCOPE_EVENT: '${{ github.event_name }}', CI_SCOPE_DRAFT: '${{ github.event.pull_request.draft }}', GITHUB_TOKEN: '${{ github.token }}' }, '沿用更早一輪(BL-1506)要讀同一個 PR 的舊輪')
+  assert.deepEqual(scope.permissions, { contents: 'read', actions: 'read' }, '只多 actions: read,不給任何 write')
+  for (const key of ['run', 'skip', 'mode', 'verified-head', 'verified-base', 'prior', 'reuse']) assert.equal(scope.outputs[key], `\${{ steps.select.outputs.${key} }}`)
   const restore = scope.steps.find((step) => String(step.uses ?? '').startsWith('actions/cache/restore@'))
   assert.equal(restore.if, "github.event_name == 'pull_request'", 'PR 都讀上次驗過的狀態(只有草稿依它選;正式那一輪接著記)')
   assert.equal(restore.with.path, 'tmp/ci-verified')
@@ -3140,6 +3141,32 @@ test('BL-340 依改動選 job 的接線:ci-scope 用同一份對照、草稿才�
   const noNeeds = structuredClone(raw)
   delete noNeeds.jobs[job].needs
   assert.ok(!selectableJobs(noNeeds).includes(job))
+})
+
+// ── BL-1506(user 2026-12-30 同意):只差帳或說明時沿用同一個 PR 更早一輪 —— 一推不取消正式 PR 的舊輪,改由 ci-round-companion 取消用不到的、舊輪跑完補按放行那一格
+test('BL-1506 沿用更早一輪的接線:run-name 逐字、正式 PR 每輪自成一組、companion 只由 main 的程式執行而且權限封閉', async () => {
+  const { ROUND_RUN_NAME, parseRoundTitle } = await import('../../../scripts/lib/ci-round-reuse-github.mjs')
+  const raw = loadYaml(readWorkflow('ci.yml'))
+  assert.equal(raw['run-name'], ROUND_RUN_NAME)
+  assert.deepEqual(parseRoundTitle(`PR #201 合併前 ${'a'.repeat(40)}`), { pr: 201, draft: false, merge: 'a'.repeat(40) })
+  const groupOf = (github) => evaluateExpression(raw.concurrency.group, { github })
+  const pr = (draft, run_id) => ({ event_name: 'pull_request', ref: 'refs/pull/201/merge', run_id, event: { pull_request: { draft } } })
+  assert.notEqual(groupOf(pr(false, 1)), groupOf(pr(false, 2)), '正式 PR:新的一推不得取消舊的(可能要沿用它)')
+  assert.equal(groupOf(pr(true, 1)), groupOf(pr(true, 2)), '草稿:照舊只留最新一輪')
+  const push = (run_id) => ({ event_name: 'push', ref: 'refs/heads/main', run_id, event: {} })
+  assert.equal(groupOf(push(1)), groupOf(push(2)), 'main:照舊')
+  assert.equal(raw.concurrency['cancel-in-progress'], true)
+  const source = readWorkflow('ci-round-companion.yml')
+  const companion = loadYaml(source)
+  assert.deepEqual(companion.on, { workflow_run: { workflows: ['CI'], types: ['requested', 'completed'] } }, 'workflow_run:用 main 上的設定與程式')
+  assert.deepEqual(companion.permissions, {}, '頂層不給任何權限')
+  const job = companion.jobs.companion
+  assert.deepEqual(Object.keys(companion.jobs), ['companion'])
+  assert.deepEqual(job.permissions, { contents: 'read', actions: 'write' }, '取消與重跑只要 actions: write')
+  for (const condition of ["github.event.workflow_run.event == 'pull_request'", "github.event.workflow_run.path == '.github/workflows/ci.yml'", 'github.event.workflow_run.head_repository.full_name == github.repository']) assert.ok(job.if.includes(condition), `if 缺條件:${condition}`)
+  assert.deepEqual(job.steps[0].with, { 'persist-credentials': false, 'fetch-depth': 0 }, '簽出的是預設分支:不得帶 ref')
+  assert.equal(job.steps.at(-1).run, 'node scripts/tools/ci-round-companion.mjs "--${MODE}=${RUN_ID}"')
+  assert.doesNotMatch(source.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n'), /secrets\.|head_sha|head_branch|npm (?:ci|install)|\bref:/, '不讀 secret、不簽出 PR、不裝套件')
 })
 
 // ── BL-340 選項 B(user 2026-12-09 授權「可以」):第二個必過檢查「Full suite(合併前 exact head 全套)」──────────────────────
@@ -3355,8 +3382,12 @@ const SHALLOW_UNREACHED = {
     'scripts/gates/browser/data-table-fast-scroll.mjs': (job) => (job.steps ?? []).flatMap((s) => commandLines(s.run)).some((l) => /data-table-fast-scroll\.mjs/.test(l) && /--ref\b/.test(l))
       ? '這個 job 有一行 data-table-fast-scroll 帶 --ref(比值模式會 git diff origin/main...HEAD)' : null,
   },
-  verify: { 'scripts/gates/static/ci-steps-for-changes.mjs': (job) => (job.steps ?? []).flatMap((s) => commandLines(s.run)).some((l) => /ci-steps-for-changes\.mjs/.test(l) && !/ --fan-in$/.test(l)) ? 'ci-steps-for-changes 不只跑 --fan-in(判定只讀 toJSON(needs))' : null },
-  'full-suite': { 'scripts/gates/static/ci-steps-for-changes.mjs': (job) => (job.steps ?? []).flatMap((s) => commandLines(s.run)).some((l) => /ci-steps-for-changes\.mjs/.test(l) && !/ --full-suite$/.test(l)) ? 'ci-steps-for-changes 不只跑 --full-suite(判定只讀 toJSON(needs))' : null },
+  verify: { 'scripts/gates/static/ci-steps-for-changes.mjs': (job) => (job.steps ?? []).flatMap((s) => commandLines(s.run)).some((l) => /ci-steps-for-changes\.mjs/.test(l) && !/ --fan-in$/.test(l)) ? 'ci-steps-for-changes 不只跑 --fan-in(判定只讀 toJSON(needs))' : null,
+    // 比兩次合併結果的 git 指令(mergedChanges)只有 ci-scope 與 release:auto 叫;這個模式只用同一檔的判定函式
+    'scripts/lib/ci-round-reuse.mjs': (job) => (job.steps ?? []).flatMap((s) => commandLines(s.run)).some((l) => /ci-steps-for-changes\.mjs/.test(l) && !/ --fan-in$/.test(l)) ? 'ci-steps-for-changes 不只跑 --fan-in(判定只讀 toJSON(needs))' : null },
+  'full-suite': { 'scripts/gates/static/ci-steps-for-changes.mjs': (job) => (job.steps ?? []).flatMap((s) => commandLines(s.run)).some((l) => /ci-steps-for-changes\.mjs/.test(l) && !/ --full-suite$/.test(l)) ? 'ci-steps-for-changes 不只跑 --full-suite(判定只讀 toJSON(needs))' : null,
+    // 比兩次合併結果的 git 指令(mergedChanges)只有 ci-scope 與 release:auto 叫;這個模式只用同一檔的判定函式
+    'scripts/lib/ci-round-reuse.mjs': (job) => (job.steps ?? []).flatMap((s) => commandLines(s.run)).some((l) => /ci-steps-for-changes\.mjs/.test(l) && !/ --full-suite$/.test(l)) ? 'ci-steps-for-changes 不只跑 --full-suite(判定只讀 toJSON(needs))' : null },
 }
 // 完整歷史、但靜態走訪看不到讀歷史的那一行的 job:寫理由,並機械驗理由裡點名的檔真的讀歷史
 const FULL_HISTORY_UNSEEN = {

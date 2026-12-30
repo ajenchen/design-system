@@ -1487,8 +1487,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 17,
-      "hash": "sha256:6e861c1050b16f386c6119d845754f9c96d350ce0defd104987adf90949ea6d8",
+      "files": 18,
+      "hash": "sha256:5dfae13a59bf966b6efdc745d1b7c336da20b6d5b5ebc1cbe4d27292f5f9f21c",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1606,7 +1606,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:92d1d5deb9dab10c6f0fb178e77aad4a57193b71eea6590e73724eaea179685d",
+      "hash": "sha256:e93d5362a70cc66af5b49be6720f5e0a0e7d2b9a8d03bdbb8e9ef7e6962b9bc7",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2865,8 +2865,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 903,
-      "hash": "sha256:628035e13b3a8f34f1201ae7254aee3d0df2ea1f9a196342fc22866905f1e69f",
+      "files": 909,
+      "hash": "sha256:1e030318144a87e297fff2dbf7540211397a22fe22a97e3f7b2116b41c058f1a",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2947,12 +2947,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:422c1d479b6c2db97b8012a30712969eb3519bcf8351b9626361957d25ae0e29",
+      "hash": "sha256:51a24c3550b80dc51084f0c89ce5dd0951efb2b8e0d9fe400b57205aeb414b02",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-orchestrator.mjs",
-      "size": 465673,
+      "size": 468551,
       "type": "file"
     },
     {

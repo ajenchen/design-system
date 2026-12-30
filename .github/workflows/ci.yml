@@ -2,6 +2,9 @@
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)」
 # @implements packages/design-system/ds-canonical/skills/product-story-film/SKILL.md#Preconditions 「會開瀏覽器的工具（capture、lint、stills、cues、render）都經 `scripts/playwright_launch.cjs` 開 Chromium：依序找工作資料夾（從目前目錄往上）、全域模組資料夾（`NODE_PATH`）、skill 所在的 repo，用第一份瀏覽器真的裝好的 Playwright；都沒裝時，錯誤訊息列出每一份試過的」
 name: CI
+# 合併前那一輪能不能沿用更早一輪(BL-1506),要知道每一輪是哪個 PR、是不是草稿、併的是哪個 main:GitHub 的 run 清單不寫,只能寫在名字裡。
+# 逐字 = scripts/lib/ci-round-reuse-github.mjs ROUND_RUN_NAME(ci-workflow-scope 斷言);不是 PR 的那幾種是空字串,GitHub 照舊用預設名字。
+run-name: "${{ github.event_name == 'pull_request' && format('PR #{0} {1} {2}', github.event.pull_request.number, github.event.pull_request.draft && '草稿' || '合併前', github.sha) || '' }}"
 
 on:
   push:
@@ -16,8 +19,10 @@ on:
 permissions:
   contents: read
 
+# 正式 PR 的每一輪自成一組:下一顆只差帳或說明時,要沿用還在跑的這一輪,不能一推就取消它。用不到的舊輪由 ci-round-companion.yml 取消。
+# 草稿、main、手動照舊:同一條分支只留最新一輪。
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && github.run_id || github.ref }}
   cancel-in-progress: true
 
 # 任何步驟失敗,輸出最後幾行自動變成 check-run 註解;步驟仍照 `bash --noprofile --norc -eo pipefail` 跑,輸出與結束碼原樣
@@ -46,6 +51,10 @@ jobs:
     name: CI scope(依改動選 job)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: read
+      # 讀同一個 PR 更早的輪(沿用它的綠,BL-1506)
+      actions: read
     outputs:
       run: ${{ steps.select.outputs.run }}
       skip: ${{ steps.select.outputs.skip }}
@@ -54,6 +63,8 @@ jobs:
       verified-base: ${{ steps.select.outputs.verified-base }}
       prior: ${{ steps.select.outputs.prior }}
       skip-names: ${{ steps.select.outputs.skip-names }}
+      # 沿用同一個 PR 更早一輪的 job(scripts/lib/ci-round-reuse.mjs):{ job: { runId, head } };沒有 = {}
+      reuse: ${{ steps.select.outputs.reuse }}
       # 草稿依改動那一輪可以不跑的對照組(scripts/lib/ci-control-scope.mjs);其他輪次是空物件
       controls: ${{ steps.select.outputs.controls }}
     steps:
@@ -88,6 +99,7 @@ jobs:
         env:
           CI_SCOPE_EVENT: ${{ github.event_name }}
           CI_SCOPE_DRAFT: ${{ github.event.pull_request.draft }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/gates/static/ci-steps-for-changes.mjs --scope --ci
 
   # 建置只做一次(BL-499):build:lib 與 Storybook 在這裡建好、上傳,要建置的瀏覽器 job needs 這裡、下載同一份,核對過才放回工作樹。
@@ -771,6 +783,9 @@ jobs:
           node scripts/tests/lib/test-replay-path-scope.mjs
           # 本機檢查清單工具(work-process.md「本機檢查」照它跑)認得腳本裡的 glob 樣式(BL-237):改任何 *.spec.md 要列出 test:reciprocal-pointers,漏列 = 推上去才紅。
           node scripts/tests/gates/static/test-ci-steps-for-changes.mjs
+          # 合併前那一輪沿用同一個 PR 更早一輪的綠(BL-1506):判定表;接上流程後 ci-scope、Full suite、release:auto、取消與補按四處同一個答案
+          node scripts/tests/lib/test-ci-round-reuse.mjs
+          node scripts/tests/lib/test-ci-round-reuse-hookup.mjs
           # 範圍內最新依賴 lane 的歸類(BL-323):verify-browser-range-latest 的 --run 也先驗這一項,但那一行帶 $RUNNER_TEMP,本機清單工具標「只在 CI」不列;
           # 放在必過的靜態 job,本機清單才列得到。--check 不造樹、不連網。
           node scripts/gates/static/ds-range-latest-root.mjs --check

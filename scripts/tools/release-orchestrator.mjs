@@ -20,6 +20,7 @@ import { SETTLED_NOT_USER, consentPromptProvenance, consentSessionProvenance, co
 import { nextConsumerVersion, withdrawnRelease, withdrawnReleaseMessage } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
+import { readReuseEvidence, readReusePlan } from '../lib/ci-round-reuse-github.mjs'
 import { classifyFullSuite, expectedCiJobNames, readBaseCiEvidence as readBaseCiEvidenceVia, readRunJobs, runIsFullSuiteGreen, skippableJobs } from '../lib/ci-full-suite.mjs'
 import { fullOutputRequested, summarizeReleaseReport, writeFullOutput } from '../lib/output-summary.mjs'
 import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, mainFolderGitDir, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readLocalHookLatency, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readHandinFolders, readJobPages, parseCandidateRecord } from '../lib/defense-health.mjs'
@@ -2535,6 +2536,7 @@ export function readFullSuiteState(repository, headSha, ciWorkflowFile, {
   mainSha = null,
   selectPreMerge = (head, main) => readPreMergeSelection(head, main),
   readBase = (sha) => readBaseCiEvidence(repository, sha, ciWorkflowFile, { transport }),
+  readReuse = (options) => readReuseState({ repository, ciWorkflowFile, transport, ...options }),
   transport = curlGitHub,
   // release-workflow.json 的 automation.ciWorkflow.file 只寫檔名(ci.yml),本機讀要接 .github/workflows/(同檔 `cronAddedOnDefaultBranch` 的寫法)。
   // 2026-12-10(0.1.0-beta.162 合回點 2):原本 git show <sha>:ci.yml 永遠讀不到,release:status 的 pr-checks 一直停在 full-suite-unreadable
@@ -2566,6 +2568,7 @@ export function readFullSuiteState(repository, headSha, ciWorkflowFile, {
   try { runs = JSON.parse(response.text).workflow_runs } catch { return unreadable('run 清單不是 JSON') }
   if (!Array.isArray(runs)) return unreadable('run 清單沒有 workflow_runs')
   const jobsByRun = {}
+  const reuseByRun = {}
   const finished = guardingCiRuns(runs, ciWorkflowFile)
     .filter((r) => r.head_sha === headSha && r.event === 'pull_request' && r.status === 'completed' && r.conclusion !== 'cancelled')
     .sort((a, b) => `${b.created_at}`.localeCompare(`${a.created_at}`) || (b.id ?? 0) - (a.id ?? 0))
@@ -2573,9 +2576,34 @@ export function readFullSuiteState(repository, headSha, ciWorkflowFile, {
   for (const candidate of finished) {
     const jobs = readRunJobs((path) => transport('GET', path), `repos/${repository}/actions/runs/${candidate.id}/jobs?filter=latest`)
     jobsByRun[candidate.id] = jobs
-    if (jobs && runIsFullSuiteGreen({ run: candidate, jobs, headSha, expectedNames: expected.names, gatingNames: expected.gating, skippable }).full) break
+    // 略過了「相對 main 要跑」的 job:只可能是沿用同一個 PR 更早一輪(BL-1506)→ 自己重算、讀回。沒給 mainSha(要真的全套)→ 不准沿用
+    const reused = mainSha && jobs ? Object.keys(expected.jobs).filter((key) => !Object.hasOwn(skippable?.byKey ?? {}, key) && jobs.some((j) => j?.conclusion === 'skipped' && j?.name === expected.jobs[key].skippedName)) : []
+    if (reused.length) {
+      const byKey = skippableJobs(expected, reused)?.byKey
+      if (byKey) reuseByRun[candidate.id] = { byKey, ...readReuse({ runId: candidate.id, names: Object.fromEntries(Object.entries(byKey).map(([key, entry]) => [key, entry.names])) }) }
+    }
+    if (jobs && runIsFullSuiteGreen({ run: candidate, jobs, headSha, expectedNames: expected.names, gatingNames: expected.gating, skippable: reuseByRun[candidate.id] ? { byKey: { ...reuseByRun[candidate.id].byKey, ...skippable?.byKey } } : skippable }).full && (reuseByRun[candidate.id]?.status ?? 'green') === 'green') break
   }
-  return classifyFullSuite({ headSha, runs, jobsByRun, expectedNames: expected.names, gatingNames: expected.gating, ciWorkflowFile, skippable, base })
+  return classifyFullSuite({ headSha, runs, jobsByRun, expectedNames: expected.names, gatingNames: expected.gating, ciWorkflowFile, skippable, base, reuseByRun })
+}
+
+/**
+ * BL-1506(user 2026-12-30 同意):那一輪略過的這些 job(names)是不是真的可以沿用同一個 PR 更早一輪、而且那一輪逐格綠。
+ * 不信那一輪自己報的:從 GitHub 找更早的輪、在本機比內容重算(與 ci-scope 同一支 readReusePlan),再逐格讀回(readReuseEvidence)。
+ * 比內容要本機 HEAD = 這個 head 而且沒有未提交的改動(readPreMergeSelection 已先擋)。回 { status: 'green' | 'running' | 'red', detail }。
+ */
+export function readReuseState({ repository, ciWorkflowFile, runId, names, transport, compare = compareRounds }) {
+  const { plan } = readReusePlan({ repository, workflowFile: ciWorkflowFile, runId, names, transport, compare })
+  const missing = Object.keys(names).filter((key) => !plan.reuse[key])
+  if (missing.length) return { status: 'red', detail: `run ${runId} 略過 ${missing.length} 個 job(例 ${missing[0]}),卻不能沿用更早一輪:${plan.run[missing[0]] ?? plan.why}` }
+  const verdict = readReuseEvidence({ repository, runId, reuse: plan.reuse, names, transport })
+  const from = [...new Set(Object.values(plan.reuse).map((x) => x.runId))].join('、')
+  return { status: verdict.status, detail: verdict.ok ? `沿用 run ${from}` : `run ${runId} 沿用的 run ${from}:${verdict.problems[0] ?? '還沒跑完'}` }
+}
+/** 本機比兩次「併進 main 之後」的內容(scripts/lib/ci-round-reuse.mjs 的指令;不 import 選法,理由同 readPreMergeSelection)。讀不到 → null */
+function compareRounds(old, base) {
+  const out = run(process.execPath, ['scripts/tools/ci-round-compare.mjs', `--old=${old}`, `--base=${base}`, '--json'], { allowFailure: true })
+  try { const parsed = out.ok ? JSON.parse(out.stdout) : null; return parsed?.compared && parsed.selection ? parsed : null } catch { return null }
 }
 
 /**

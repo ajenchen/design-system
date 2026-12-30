@@ -1,0 +1,50 @@
+# @implements AGENTS.md#Git / release canonical 「protected `main` + required CI 不可繞過」
+name: CI round companion
+
+# 合併前那一輪可以沿用同一個 PR 更早一輪的綠(BL-1506,只差帳或說明時),所以 ci.yml 不再一推就取消正式 PR 的舊輪。這支補兩個動作:
+#   新的一輪開始 → 取消一定用不到的舊輪(草稿、main 前進過、不只差帳或說明),機器讓出來。
+#   舊輪跑完     → 較新的一輪若只剩放行那一格紅(等舊輪等到時限),補按一次。
+# 判定在 scripts/tools/ci-round-companion.mjs。workflow_run 用的是 main 上的這份設定與程式,PR 改不到;只取 PR 的 git 物件來比內容,不簽出、不執行。
+# 取消或補按沒成功都不影響放行:放行只看必過的 Full suite 與 release:auto 自己的讀回。
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [requested, completed]
+
+permissions: {}
+
+concurrency:
+  group: ci-round-companion-${{ github.event.workflow_run.id }}-${{ github.event.action }}
+  cancel-in-progress: false
+
+jobs:
+  companion:
+    name: Cancel superseded rounds, resume waiting ones
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.action == 'completed' || github.event.workflow_run.run_attempt == 1)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout the protected default branch
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+
+      - name: Act on the earlier or later rounds of the same PR
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          MODE: ${{ github.event.action == 'completed' && 'finished' || 'superseded' }}
+        run: node scripts/tools/ci-round-companion.mjs "--${MODE}=${RUN_ID}"
