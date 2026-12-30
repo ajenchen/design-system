@@ -95,6 +95,7 @@
  * 開 story 一律經 lib/launch-browser.mjs 的 openStory(開不起來 = 儀器失效,exit 2,`--selftest` 下也不算如預期紅)。
  *   node scripts/gates/browser/data-table-header-scroll-sync.mjs [--build=<storybook 建置目錄>] [--selftest]
  */
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, isAbsolute, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -130,6 +131,18 @@ const check = (name, pass, detail = '') => {
 const instrument = (name, detail) => {
   instrumentFail = true
   console.log(`✗ ${INSTRUMENT_FAIL_MARKER} ${name} | ${detail}`)
+}
+
+// B5 的收起時間(不靠時間的判定):下面「移開後收起」是輪詢到上限 5 秒(慢機不誤紅),量不出收得太慢 —— 值本身在這裡守。
+// `--selftest` 把宣告換成 3000 判同一支,必須紅
+{
+  const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
+  const declared = /^const OVERLAY_SCROLL_ACTIVE_MS = ([\d+ ]+)$/m
+  if (!declared.test(source)) instrument('B5 收起時間', 'data-table.tsx 找不到 `const OVERLAY_SCROLL_ACTIVE_MS = <毫秒>`')
+  else {
+    const ms = (SELFTEST ? source.replace(declared, 'const OVERLAY_SCROLL_ACTIVE_MS = 3000') : source).match(declared)[1].split('+').reduce((sum, part) => sum + Number(part), 0)
+    check('B5:data-table.tsx 的 OVERLAY_SCROLL_ACTIVE_MS(捲軸收起時間)是 550ms', ms === 550, `讀到 ${ms}ms`)
+  }
 }
 
 const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html', snapshot: true })
