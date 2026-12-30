@@ -218,15 +218,32 @@ test('只轉出口的檔併成一行:改名、預設匯出、同一個名字轉�
     'export { A, A as A2, b as c, D as default } from "./x.js";\nimport "./side.js";\nexport { default as E } from "./e.js";\n')
 })
 
-test('有一條不合就整支不動:有自己的程式、檔頭指示、引進來沒轉出去、整包引入', () => {
+test('有一條不合就整支不動:有自己的程式、檔頭指示、引進來沒轉出去、整包引入、帶屬性的引入', () => {
   for (const code of [
     'import { A } from "./x.js";\nconst b = 1;\nexport {\n  A,\n  b\n};\n',
     '"use client";\nimport { A } from "./x.js";\nexport {\n  A\n};\n',
     'import { A, B } from "./x.js";\nexport {\n  A\n};\n',
     'import * as X from "./x.js";\nexport {\n  X\n};\n',
     'export { A } from "./x.js";\nexport const b = 1;\n',
+    'import j from "./a.json" with { type: "json" };\nexport {\n  j\n};\n',
   ]) assert.equal(once(code), code)
 })
+
+// 使用端把每個名字引進來、再打包一次,從接好的程式讀出每個名字的值。名字指到不存在的東西會建不起來,指錯會讀到別的值。
+// 不用 node 去跑產物:測試不准執行臨時產生的程式(infra/governance/lib/harness-source-inventory.mjs)。
+async function linkedValues(chunks, names) {
+  const [{ output }] = await build({
+    configFile: false, logLevel: 'silent',
+    build: { write: false, minify: false, lib: { entry: 'consumer', formats: ['es'] } },
+    plugins: [{
+      name: 'virtual-consumer', enforce: 'pre',
+      resolveId: (id, from) => (id.endsWith('/consumer') ? 'consumer' : path.posix.join(from === 'consumer' ? '.' : path.posix.dirname(from), id)),
+      load: (id) => (id === 'consumer' ? `import { ${names.join(', ')} } from './entry.js'\nexport const values = [${names.join(', ')}]\n` : chunks.get(id)),
+    }],
+  })
+  const constants = new Map(parseAst(output[0].code).body.flatMap((node) => (node.type === 'VariableDeclaration' ? node.declarations.map(({ id, init }) => [id.name, init]) : [])))
+  return Object.fromEntries(constants.get('values').elements.map((item, index) => [names[index], constants.get(item.name).value]))
+}
 
 test('真的打包一次:有沒有這一步,對外的名字與值都一樣', async () => {
   const files = { entry: "export { one, two as second } from 'values'\nexport { default as Third } from 'third'\n", values: 'export const one = 1\nexport const two = 2\n', third: 'export default 3\n' }
@@ -236,13 +253,16 @@ test('真的打包一次:有沒有這一步,對外的名字與值都一樣', asy
       build: { write: false, minify: false, modulePreload: false, rollupOptions: { input: { entry: 'entry' }, preserveEntrySignatures: 'strict', output: { preserveModules: true, entryFileNames: '[name].js' } } },
       plugins: [...plugins, { name: 'virtual-reexports', enforce: 'pre', resolveId: (id) => (files[id] ? id : null), load: (id) => files[id] }],
     })
-    return output.find((chunk) => chunk.name === 'entry').code
+    const code = output.find((chunk) => chunk.name === 'entry').code
+    return { code, values: await linkedValues(new Map(output.map((chunk) => [chunk.fileName, chunk.code])), exportedNames(code)) }
   }
-  const [before, after] = [await run([]), await run([reexportOncePlugin()])]
+  const [{ code: before, values: valuesBefore }, { code: after, values: valuesAfter }] = [await run([]), await run([reexportOncePlugin()])]
   assert.match(before, /^import /m)
   assert.doesNotMatch(after, /^import /m)
   assert.deepEqual(exportedNames(after), ['Third', 'one', 'second'])
   assert.deepEqual(exportedNames(after), exportedNames(before))
+  assert.deepEqual(valuesBefore, { one: 1, second: 2, Third: 3 })
+  assert.deepEqual(valuesAfter, valuesBefore)
 })
 
 test('出貨檔:沒有一支還把名字寫兩次;每一支元件入口對外的名字,來源那一支都真的有', () => {
