@@ -14,7 +14,7 @@
  *   缺前置: 沒有 Storybook 建置 / 起不了瀏覽器 → INSTRUMENT-FAIL exit 2。
  *   儀器失效(exit 2): 頁面沒回報、沒有列 / 骨架 / 底、同一頁拍兩次不一樣、對照組看不出差異。一律紅,不當成過。
  *
- * --target=ios        iPhone 模擬器的 Safari(呼叫端先開好模擬器,UDID 由環境變數給;截圖 = 螢幕合成結果)
+ * --target=ios        iPhone 模擬器的 Safari(自己挑最新一版 iOS 的 iPhone 開機;環境變數 UDID 可指定已開好的那一台;截圖 = 螢幕合成結果)
  * --target=macos      macOS 桌面 Safari(safaridriver;呼叫端先 `sudo safaridriver --enable`)
  * --target=webkitgtk  Linux 上驗這支腳本本身用(WebKitWebDriver + xvfb-run);不是 Safari,不拿來下產品判定
  * --static=<dir>      Storybook 建置(預設 storybook-static)   --out=<dir>  截圖放哪(預設 tmp/safari-row-shell)
@@ -75,9 +75,33 @@ const server = http.createServer(async (req, res) => {
   } catch { res.writeHead(404); res.end() }
 })
 
+/** simctl 清單 → 最新一版 iOS 裡的第一台 iPhone;沒有就是 null */
+function latestIphone(devices) {
+  const version = (runtime) => (/\.iOS-(\d+)-(\d+)/.exec(runtime) ?? []).slice(1).map(Number)
+  const runtimes = Object.keys(devices).filter((k) => version(k).length).sort((a, b) => version(b)[0] - version(a)[0] || version(b)[1] - version(a)[1])
+  for (const runtime of runtimes) {
+    const phone = devices[runtime].find((d) => d.isAvailable !== false && d.name.startsWith('iPhone'))
+    if (phone) return { udid: phone.udid, name: phone.name, runtime }
+  }
+  return null
+}
+
+function bootLatestIphone() {
+  const xcrun = (...args) => execFileSync('xcrun', ['simctl', ...args], { encoding: 'utf8', timeout: 300_000 })
+  let phone
+  try {
+    phone = latestIphone(JSON.parse(xcrun('list', 'devices', 'available', '-j')).devices)
+    if (!phone) throw new Error('這台機器沒有 iPhone 模擬器')
+    xcrun('boot', phone.udid)
+    xcrun('bootstatus', phone.udid, '-b')
+  } catch (error) { throw new Instrument(`iPhone 模擬器開不起來:${String(error.stderr || error.message).slice(0, 200)}`) }
+  console.log(`iPhone 模擬器:${phone.name}(${phone.runtime.split('.').at(-1)})`)
+  return phone.udid
+}
+
 /** iPhone 模擬器:openurl 開頁、simctl 拍整個螢幕。剛開機常逾時,試滿才算壞 */
 async function iosDriver() {
-  const udid = process.env.UDID || 'booted'
+  const udid = process.env.UDID || bootLatestIphone()
   const sim = async (...args) => {
     for (let i = 0; ; i++) {
       try { return execFileSync('xcrun', ['simctl', ...args], { stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 }) } catch (error) {
@@ -184,6 +208,12 @@ function selftest() {
     ['兩張一樣 → 綠', !cell(clean).red && !cell(clean).blind],
     ['短表骨架帶還顯示著 → 紅', judgeCell({ base: clean, hide: clean, again: clean, nocover: band, lifted: band }, tableArea(clean, info), 2).red],
     ['對照組看不出差異 → 儀器失效', cell(clean, clean).blind],
+    ['模擬器挑最新一版 iOS 的 iPhone(9 不算比 18 新、iPad 不算)', latestIphone({
+      'com.apple.CoreSimulator.SimRuntime.iOS-9-3': [{ name: 'iPhone 6', udid: 'old' }],
+      'com.apple.CoreSimulator.SimRuntime.iOS-18-5': [{ name: 'iPad Air', udid: 'pad' }, { name: 'iPhone 16', udid: 'new' }],
+      'com.apple.CoreSimulator.SimRuntime.tvOS-26-0': [{ name: 'Apple TV', udid: 'tv' }],
+    })?.udid === 'new'],
+    ['沒有 iPhone 模擬器 → 挑不到', latestIphone({ 'com.apple.CoreSimulator.SimRuntime.iOS-18-5': [] }) === null],
   ]
   for (const [name, ok] of cases) console.log(`${ok ? '✓' : '✗'} selftest:${name}`)
   return cases.every(([, ok]) => ok)

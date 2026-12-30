@@ -85,7 +85,7 @@ jobs:
       - name: Run size-limit
         run: npx --no-install size-limit 2>&1 | tail -60
 
-  # macOS 的 Chromium(BL-1076):其餘瀏覽器檢查只在 Linux 跑。這裡每天挑結果跟作業系統有關的六支跑一次,
+  # macOS 的 Chromium 與 Safari(BL-1076、BL-1530):其餘瀏覽器檢查只在 Linux 跑。這裡每天挑結果跟作業系統有關的跑一次(Chromium 六支、Safari 一支),
   # 不在 PR 上跑、不是必過。不需要 Storybook 的三支排前面,建置壞了它們照樣有裁決。
   # Windows 沒接:受管安裝(setup:dependencies)不支援原生 Windows;直接 npm ci 又會被弱點稽核擋(鎖檔裡 npm 內附的 tar)
   platform-chrome:
@@ -136,37 +136,16 @@ jobs:
       - name: Header tabs slot geometry (system CJK font)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: node scripts/gates/browser/header-tabs-slot-invariants.mjs
-
-  # Safari 引擎(BL-1076):表格墊底的骨架在 iPhone 的 Safari 透出來,Chromium 上看不到。同一支在桌面 Safari 與 iPhone 模擬器各跑一次。
-  safari:
-    name: Safari row skeleton check (desktop and iPhone simulator)
-    needs: [request-gate]
-    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
-    runs-on: macos-26
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with: { node-version-file: .node-version, cache: 'npm' }
-      - run: npm run --silent setup:dependencies
-      - id: build
-        run: |
-          npm run build:lib
-          npm run build-storybook
-      - name: Desktop Safari (safaridriver)
+      # Safari 引擎(BL-1530):表格墊底的骨架在 iPhone 的 Safari 透出來,Chromium 上看不到。同一支在桌面 Safari 與 iPhone 模擬器各跑一次
+      - name: Desktop Safari, row skeleton (safaridriver)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           sudo safaridriver --enable
           node scripts/gates/browser/safari-row-shell-invariant.mjs --target=macos --out="$RUNNER_TEMP/safari/macos"
-      - name: iPhone simulator Safari
+      - name: iPhone simulator Safari, row skeleton
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: |
-          UDID=$(xcrun simctl list devices available -j | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')).devices;const k=Object.keys(d).filter(x=>x.includes('iOS')).sort().pop();console.log(d[k].find(v=>v.name.includes('iPhone')).udid)")
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
-          UDID="$UDID" node scripts/gates/browser/safari-row-shell-invariant.mjs --target=ios --out="$RUNNER_TEMP/safari/ios"
-      - name: Upload screenshots
+        run: node scripts/gates/browser/safari-row-shell-invariant.mjs --target=ios --out="$RUNNER_TEMP/safari/ios"
+      - name: Upload Safari screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
