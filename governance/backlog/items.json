@@ -72126,7 +72126,7 @@
       "id": "BL-1514",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "in-progress",
       "goalLink": {
         "block": "speed",
         "component": "speed-scope"
@@ -72135,7 +72135,7 @@
       "rootCause": "release-blocked-by-advisories-published-mid-run",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.169。延後理由(發布後):要等 0.1.0-beta.168 發布。使用者 2026-12-30T03:15:32.621Z 同意分兩段:0.1.0-beta.168 先放寬 npm 自帶的那些工具,其餘下一版;本項接的是「其餘」",
-      "suggestion": "0.1.0-beta.168 那一段(治理用 npm 自帶的樹裡,新公布、不是 critical 的通報只提醒,已發布版的每日檢查照紅、照開單)由程式那一顆做,這裡接剩下的:(1) 先決:「這次改動新帶進來的」差集(GOV-CANDIDATE-DEPS-002)現在只是提示,先變必過;它只比套件名與通報,同一則多出新節點看不出來,一起補。(2) 其他只用在安裝、檢查、打包的開發工具也只提醒:逐節點照鎖檔版本對通報範圍,會自動開單、有到期日,到期轉擋。(3) 比較另一條路:整輪開始存一份公告快照,整輪照它判,發布前再查一次。(4) 照樣擋的不變:會進到產品的套件、這次改動新帶進來的、critical。他的同意帶條件「確保是最有效率的最佳實務」,動手前把別家的一手說明逐句對過、寫進本項",
+      "suggestion": "程式做完了。剩三件:(1) 在 0.1.0-beta.169 的 PR 上讀回:必過那一支跑得完;合併後讀回每日排程真的讀得到、開得了單。(2) 28 天是 AI 推導,使用者只同意「只提醒並自動記待辦、不再擋發版」,報告時明講給他。(3) 殘留:上游還沒出修正版的開發工具公告,產品那棵樹也有的(例:minimatch 由 storybook 帶進來),仍會從發布前的全新專案檢查擋發版。要動使用端的把關,須另外問使用者;他沒答應前照擋",
       "source": [
         {
           "date": "2026-12-30",
@@ -72208,9 +72208,13 @@
         "2026-12-30T00:09Z 之後因新公告換掉兩輪;03:02Z 又上架一則時整輪已全綠,只能補列再跑一次",
         "2026-12-30 只放寬 npm 自帶的樹擋不住 minimatch 那一則(GHSA-p9q2-3w37-w9wr,moderate,>=11.0.0 <11.0.25):打的是設計系統自己釘的 11.0.10,由其他開發工具帶進來;有修正版,直接升。這一點在問他之前已告訴他:「這一版只放寬 npm 自帶的那些工具」",
         "還有兩個會中途擋的地方:上游只改一則舊通報的範圍;scripts/setup-provider-cli-toolchain.mjs 的 --audit-level=high",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "0.1.0-beta.169 做法:會進產品 199 個、工具 555 個(鎖檔沒標 dev 的,加上從 packages/design-system 相依含 peer 走得到的)。工具、不是 critical、沒有到期或變動過的認列 → 只提醒;使用端照舊全擋",
+        "新帶進來的由 verify-static 裡的 introduced-tool-advisories.mjs 擋;開單滿 28 天的由每日排程判紅,連兩天紅、沒有待辦接手時合併會停(不放進 PR,免得多要讀 issue 的權限);它數「套件@版本有幾份」,同一則多打到一份看得出來",
+        "別家一手說明(2026-12-30 讀):GitHub dependency-review-action 的 fail-on-scopes 預設 runtime,只擋 PR 帶進來的;Google osv-scanner 的 PR 掃描 only report new vulnerabilities introduced through the pull request,既有的交給排程掃。我們多擋一種:工具只要是新帶進來的也擋",
+        "不採公告快照:只解決跑到一半,發布前重查又會遇到同一則"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "cf18e1f98"
     },
     {
       "id": "BL-1515",
