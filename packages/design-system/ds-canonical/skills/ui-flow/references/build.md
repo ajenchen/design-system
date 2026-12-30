@@ -10,7 +10,7 @@
 
 以下為手動取景方式。改用自動同步時，先移除建置時會複製舊取景的 staticDirs。
 
-沿用既有的 Storybook preset、DS token 樣式與 Dev Mode。若沒有靜態資源路徑，將 `{ from: './ui-flow', to: '/ui-flow' }` 加到 `.storybook/main.ts` 的 staticDirs，並建立 `.storybook/ui-flow`。已有 public 對應時直接使用 public/ui-flow。依專案的取景條件設定 globals。改變外觀或視窗尺寸要重新取景並比對。
+沿用既有的 Storybook preset、DS token 樣式與 Dev Mode。若沒有靜態資源路徑，將 `{ from: './ui-flow', to: '/ui-flow' }` 加到 `.storybook/main.ts` 的 staticDirs，並建立 `.storybook/ui-flow`。已有 public 對應時直接使用 public/ui-flow。流程 story 不寫 `globals`，寫了工具列就換不了主題與密度；取景用 preset 的 `initialGlobals`。原型自己會寫整頁主題時（例如產品的外觀設定），讓它在流程裡跟著頁面，否則工具列切深色後原型仍是原本的主題。改變外觀或視窗尺寸要重新取景並比對。
 
 ```tsx
 import { composeStories, type Meta } from '@storybook/react-vite'
@@ -24,7 +24,6 @@ export default {
   // 商店和訂單都是舉例，標題照專案自己的目錄寫
   title: 'Apps/shop/訂單',
   id: 'shop-orders',
-  globals: { theme: 'light', density: 'md' },
 } satisfies Meta
 
 const flow = createUiFlow({ graph, prototype: OrderPage, steps })

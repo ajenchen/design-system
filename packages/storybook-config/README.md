@@ -55,7 +55,6 @@ export default {
   title: 'Apps/shop/訂單',
   id: 'shop-orders',
   tags: ['ui-flow'],
-  globals: { theme: 'light', density: 'md' },
 } satisfies Meta
 
 async function orderPage() {
