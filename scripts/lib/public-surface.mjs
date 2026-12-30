@@ -17,10 +17,10 @@
 // 路徑別名照 DS tsconfig。
 // 本檔不判對錯、不讀帳本;比對與帳本對照在 public-surface-invariant.mjs。
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, extname, join, relative, sep } from 'node:path'
 import ts from 'typescript'
-import { foreignModuleFiles } from './repo-scratch.mjs'
+import { foreignModuleFiles, repoScratchDir } from './repo-scratch.mjs'
 import { maskComments } from './source-comments.mjs'
 
 export class SurfaceInstrumentError extends Error {}
@@ -90,27 +90,61 @@ export function enumerateSubpaths(pkgDir) {
 // node_modules 裡的套件照一般解析(它自己巢狀的依賴),找不到才退回 anchor。
 // 建完 program 再驗前提(共用的那一份判斷:scripts/lib/repo-scratch.mjs foreignModuleFiles):載入的 node_modules 檔都要在 repo
 //(或 TypeScript 自己的 lib)裡;repo 缺某個套件、往 repo 上層借到別人的 = 前提不成立 → 儀器失效,不比。
-function createProgram(pkgDir, roots, repoRoot) {
+// 起點與工作樹的 React 型別大版號不同時(2026-12-30,BL-1142:DS 自己換裝 React 19),起點那一側用**起點自己的** React 型別推:
+// 推導出來的回傳型別跟著裝的型別走(useRef(value) 在 18 是 MutableRefObject、19 是 RefObject),拿 19 去推舊原始碼 =
+// 推出一份消費端從沒拿到過的型別,跟今天比就是假的收窄。起點版號讀起點自己的鎖檔;那一版型別用別名裝在 `types-react-<大版號>`。
+// 拿不到 = 儀器失效,不當通過。
+export function reactTypesFor(lockedVersion, repoRoot) {
+  const major = (v) => String(v ?? '').split('.')[0]
+  const read = (dir) => { try { return JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).version } catch { return null } }
+  const installed = read(join(repoRoot, 'node_modules', '@types', 'react'))
+  if (!installed || !lockedVersion) throw new SurfaceInstrumentError(`起點的 React 型別拿不到:裝的 @types/react ${installed ?? '讀不到'}、起點鎖檔 ${lockedVersion ?? '讀不到'} —— 沒比到不是通過`)
+  if (major(installed) === major(lockedVersion)) return null
+  const dir = join(repoRoot, 'node_modules', `types-react-${major(lockedVersion)}`)
+  if (major(read(dir)) !== major(lockedVersion)) throw new SurfaceInstrumentError(`起點的 React 型別拿不到:起點鎖檔是 @types/react ${lockedVersion},裝的是 ${installed},而 node_modules/types-react-${major(lockedVersion)} 沒有那一版 —— 根 package.json 要以這個別名裝上(npm:@types/react@${lockedVersion});沒比到不是通過`)
+  return dir
+}
+
+function createProgram(pkgDir, roots, repoRoot, reactTypes = null, emit = null) {
   const options = {
     allowJs: true, checkJs: false, noEmit: true, strict: true, skipLibCheck: true, types: [],
     jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler, resolveJsonModule: true, allowImportingTsExtensions: true,
     baseUrl: pkgDir, paths: { '@/design-system/*': ['./src/*'], '@/lib/*': ['./src/lib/*'] },
+    // 產出宣告時:baseUrl 的棄用訊息在 TypeScript 6 會讓整次產出被跳過
+    ...(emit && { noEmit: false, declaration: true, emitDeclarationOnly: true, rootDir: pkgDir, outDir: emit, ignoreDeprecations: '6.0' }),
   }
   const host = ts.createCompilerHost(options, true)
   const anchor = join(repoRoot, PKG_REL, 'src', 'index.ts')
   host.resolveModuleNameLiterals = (literals, containingFile) => literals.map((lit) => {
     const name = lit.text
+    // 起點那一側:整棵樹(含第三方套件自己的型別檔)的 react 都指到起點那一版,不混兩版
+    if (reactTypes && (name === 'react' || name.startsWith('react/'))) {
+      const file = join(reactTypes, `${name === 'react' ? 'index' : name.slice('react/'.length)}.d.ts`)
+      if (existsSync(file)) return { resolvedModule: { resolvedFileName: file, extension: ts.Extension.Dts, isExternalLibraryImport: true } }
+    }
     const bare = !name.startsWith('.') && !name.startsWith('@/') && !name.startsWith('/')
     if (bare && !/[\\/]node_modules[\\/]/.test(containingFile)) return ts.resolveModuleName(name, anchor, options, host)
     const r = ts.resolveModuleName(name, containingFile, options, host)
     return !r.resolvedModule && bare ? ts.resolveModuleName(name, anchor, options, host) : r
   })
+  if (reactTypes) {
+    // 第三方型別檔用 `/// <reference types="react" />` 指的那一條也要指到同一版
+    host.resolveTypeReferenceDirectiveReferences = (refs, containingFile, redirected, opts) => refs.map((ref) => {
+      const name = typeof ref === 'string' ? ref : ref.fileName
+      if (name === 'react') return { resolvedTypeReferenceDirective: { primary: true, resolvedFileName: join(reactTypes, 'index.d.ts'), isExternalLibraryImport: true } }
+      return ts.resolveTypeReferenceDirective(name, containingFile, opts, host, redirected)
+    })
+  }
   const program = ts.createProgram({ rootNames: roots, options, host })
   const foreign = foreignModuleFiles(program.getSourceFiles().map((sf) => sf.fileName), { root: repoRoot, allow: [dirname(ts.getDefaultLibFilePath(options))] })
   if (foreign.length) {
     throw new SurfaceInstrumentError(`前提不成立:量 ${pkgDir} 時載入了 repo(${repoRoot})以外的 node_modules 檔 ${foreign.length} 個(例 ${foreign.slice(0, 3).join('、')})` +
       ' —— 新舊兩邊不是同一份依賴,比不出 DS 自己的差異(scripts/lib/repo-scratch.mjs foreignModuleFiles)')
+  }
+  if (reactTypes) {
+    const mixed = program.getSourceFiles().map((sf) => toPosix(sf.fileName)).filter((f) => f.includes('/node_modules/@types/react/'))
+    if (mixed.length) throw new SurfaceInstrumentError(`起點那一側同時載入了兩版 React 型別(例 ${mixed[0]})—— 沒比到不是通過`)
   }
   return program
 }
@@ -642,15 +676,47 @@ export function effectiveCssValue(byContext, name, context) {
  * treeRoot = 含 packages/design-system 的樹根(工作樹 = repo 根;舊 tag = git archive 解開的暫存資料夾)。
  * repoRoot = 真的 repo 根(取 node_modules)。
  */
+/**
+ * 把一棵樹的宣告檔產出成另一棵「只有宣告」的樹(消費端真的拿到的型別):原始碼用 `reactTypes`(null = 裝的那一版)推,
+ * 產出的 x.d.ts 存成 x.ts,量法照舊讀得到。起點與工作樹的 React 型別不同版時兩側都走這一步,再用**同一版**型別讀宣告比對 ——
+ * 差異只剩 DS 自己發出去的宣告不同,React 型別兩版本身的差異不算。任何一支該產的沒產出 = 儀器失效。
+ */
+export function declarationTree(treeRoot, repoRoot, reactTypes = null) {
+  const pkgDir = join(treeRoot, PKG_REL)
+  const out = repoScratchDir('public-surface-dts-', { root: repoRoot })
+  const outPkg = join(out, PKG_REL)
+  // TypeScript 原始碼換成產出的宣告;其他檔(樣式、手寫宣告、.js / .mjs / .json)照搬
+  cpSync(join(pkgDir, 'src'), join(outPkg, 'src'), { recursive: true, filter: (from) => statSync(from).isDirectory() || !/\.tsx?$/.test(from) || from.endsWith('.d.ts') })
+  cpSync(join(pkgDir, 'package.json'), join(outPkg, 'package.json'))
+  const moduleRoots = [...enumerateSubpaths(pkgDir).values()].filter((s) => s.module && s.file).map((s) => s.file)
+  // src 以外的入口(tools 的 .js / .mjs)照搬整個資料夾
+  for (const top of new Set(moduleRoots.map((f) => relative(pkgDir, f).split(sep)[0]))) {
+    if (top !== 'src') cpSync(join(pkgDir, top), join(outPkg, top), { recursive: true, filter: (from) => !from.endsWith('node_modules') })
+  }
+  const program = createProgram(pkgDir, moduleRoots, repoRoot, reactTypes, outPkg)
+  const result = program.emit(undefined, (file, text) => {
+    const to = file.replace(/\.d\.ts$/, '.ts')
+    mkdirSync(dirname(to), { recursive: true })
+    writeFileSync(to, text)
+  }, undefined, true)
+  // 判產出完整看檔案本身:emitSkipped 不能用(被 import 的 package.json 沒有宣告可產,也算 skipped)
+  const missing = program.getSourceFiles().map((sf) => sf.fileName).filter((f) => f.startsWith(`${toPosix(pkgDir)}/`) && !f.includes('/node_modules/') && /\.tsx?$/.test(f) && !f.endsWith('.d.ts'))
+    .filter((f) => !existsSync(join(outPkg, relative(pkgDir, f)).replace(/\.tsx$/, '.ts')))
+  if (result.diagnostics.length || missing.length) {
+    throw new SurfaceInstrumentError(`宣告產出不完整(${missing.length} 支沒產出,例 ${missing.slice(0, 4).map((f) => relative(pkgDir, f)).join('、')};${result.diagnostics.slice(0, 2).map((d) => ts.flattenDiagnosticMessageText(d.messageText, ' ')).join(';')})—— 沒比到不是通過`)
+  }
+  return out
+}
+
 /** (a) 子路徑與每個子路徑的出口名(值 / 型別)。measureSurface 與 measureExports 共用 */
-function openExports(treeRoot, repoRoot) {
+function openExports(treeRoot, repoRoot, reactTypes = null) {
   const pkgDir = join(treeRoot, PKG_REL)
   const srcDir = join(pkgDir, 'src')
   if (!existsSync(srcDir)) throw new SurfaceInstrumentError(`讀不到 ${srcDir}`)
   const subpaths = enumerateSubpaths(pkgDir)
   const moduleRoots = [...subpaths.values()].filter((s) => s.module && s.file).map((s) => s.file)
   if (!moduleRoots.length) throw new SurfaceInstrumentError(`${pkgDir} 的 exports 沒有任何模組子路徑`)
-  const program = createProgram(pkgDir, moduleRoots, repoRoot)
+  const program = createProgram(pkgDir, moduleRoots, repoRoot, reactTypes)
   const checker = program.getTypeChecker()
   const exportsMap = new Map()
   const entries = []
@@ -686,8 +752,17 @@ export function measureExports(treeRoot, repoRoot) {
   return { subpaths, exports: exportsMap }
 }
 
-export function measureSurface(treeRoot, repoRoot) {
-  const { pkgDir, srcDir, subpaths, exportsMap, program, checker, entries } = openExports(treeRoot, repoRoot)
+export function measureSurface(treeRoot, repoRoot, { reactTypes = null, viaDeclarations = false } = {}) {
+  if (viaDeclarations) {
+    // 出口、預設值、樣式讀原始碼;成員與簽名讀產出的宣告
+    const source = measureSurface(treeRoot, repoRoot, { reactTypes })
+    const decls = declarationTree(treeRoot, repoRoot, reactTypes)
+    try {
+      const { members, anchorMembers, signatures } = measureSurface(decls, repoRoot)
+      return { ...source, members, anchorMembers, signatures }
+    } finally { rmSync(decls, { recursive: true, force: true }) }
+  }
+  const { pkgDir, srcDir, subpaths, exportsMap, program, checker, entries } = openExports(treeRoot, repoRoot, reactTypes)
   const { members, anchorMembers, signatures } = collectMembers(checker, program, srcDir, entries)
   const { defaults, cvaVariants } = collectDefaults(checker, program, srcDir, entries)
   const cssFiles = walkFiles(srcDir).filter((abs) => abs.endsWith('.css')).map((abs) => [toPosix(relative(pkgDir, abs)), readFileSync(abs, 'utf8')])

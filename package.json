@@ -361,6 +361,7 @@
     "size-limit": "^12.1.0",
     "storybook": "10.6.9",
     "tw-animate-css": "^1.5.0",
+    "types-react-18": "npm:@types/react@18.3.32",
     "typescript": "~6.0.3",
     "typescript-eslint": "8.71.0",
     "vite": "6.4.6"

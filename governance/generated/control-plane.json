@@ -1894,12 +1894,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:9e4a877e6ff41af94b188c53ff4a588a9afbc9b045da26eb2a168517f381dc3b",
+      "hash": "sha256:24801697fedee9bd1724f831433e9f1762f2ce766f3faf344fb632909374be09",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 41823,
+      "size": 41873,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 918,
-      "hash": "sha256:77b98a3ffa048d71f24a2280155b9e676b4f90fe87040d863b2ea061aa0349a8",
+      "hash": "sha256:d0a7b0a03952397cf7013af7ba8c6f8539ab697db89c4c2c6799afe11e60e36d",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3046,12 +3046,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:9bcf4736d03e122c0982fd488faf113e81d5169915fdf9c1ef07e71d8eec3c9f",
+      "hash": "sha256:892bf5eb0aa81f37de5010fa25bd8434bdfca7e5b80a191ccdeb0f07a7505867",
       "id": "workspace-lockfile",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package-lock.json",
-      "size": 379862,
+      "size": 380354,
       "type": "file"
     }
   ],
