@@ -186,7 +186,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-control-plane-clis | `infra/governance/bin/` | `sha256:0e0dd745b3644d471184ffdc321097088302605dbf711f267b6a3ad88a4bd044` |
 | governance-control-plane-libraries | `infra/governance/lib/` | `sha256:3b900e6a2dfc7e9a8e7d67f1780d873424cd4b7b4d04e5617c442964449fd507` |
 | governance-control-plane-schemas | `infra/governance/schemas/` | `sha256:56b833dd6736071312f46c059a162821db4e654c765fb9e71b29aba6cfcfbaac` |
-| governance-control-plane-tests | `infra/governance/test/` | `sha256:4131fef1a08075b01bcce0125787d37a0c999f25695e3f994e28d2dfa62b2f27` |
+| governance-control-plane-tests | `infra/governance/test/` | `sha256:183d0f8294cd4a04ce296922301e2e7a022fc1bb9ec6c942f30203b2815ff896` |
 | governance-fleet-inventory | `infra/governance/inventory/` | `sha256:e010996f4d03655f6110103b3eadb53237416dce99c2b33f24a6f67704628839` |
 | governance-github-desired-state | `infra/governance/desired/` | `sha256:fe610176e424c370977ac625c878ce95e8bce0c80eff66e4f8847123ee01d030` |
 | governance-harness-authority-contracts | `infra/governance/providers/harness-authority-contracts.json` | `sha256:643c2f29f937d62b0a5d989756c8cff6fdbbd9946c22d8e79cbdc0cbf0b2c621` |
@@ -334,7 +334,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | standard-release-orchestrator | `scripts/tools/release-orchestrator.mjs` | `sha256:3beaebe6695bb6e505bb9b088636605821af761b830273e84db39a14872053db` |
 | standard-release-workflow | `infra/governance/release-workflow.json` | `sha256:7cedf6ba32d39368788ead89383282f6022796a65be55f969cefafe8194884b4` |
 | standard-release-workflow-schema | `infra/governance/schemas/release-workflow.schema.json` | `sha256:f205e8e3be7a69300e97bee37f235763a8c82a21b8e09c1c6235110bef2d84f3` |
-| standard-release-workflow-tests | `infra/governance/test/release-workflow.test.mjs` | `sha256:43f4a3b3081d0c406d5e933c5dbc91310097b364a4a38b8cd81444241081186e` |
+| standard-release-workflow-tests | `infra/governance/test/release-workflow.test.mjs` | `sha256:be371dd34c1d24aadaeb2b1c2f6b8428639f79d1168cb8d6b254b791f8c928f4` |
 | storybook-package-contract | `packages/storybook-config/package.json` | `sha256:e807793b903b3f7b9e709a44b10d51731f811be89467908fb45e37328e9222c6` |
 | visual-baseline-review-policy | `infra/governance/visual-baseline-review-policy.json` | `sha256:339179f3bb7805f067c40cb22509734fa3f1cf2834129e64f6e0bf08aa70b334` |
 | visual-baseline-review-policy-schema | `infra/governance/schemas/visual-baseline-review-policy.schema.json` | `sha256:29eb02c844515e6e94a063503c4682e8a1a87a3976b26067e725e5491cc6bc45` |

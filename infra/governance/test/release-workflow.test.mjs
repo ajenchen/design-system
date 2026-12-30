@@ -2626,6 +2626,11 @@ test('curlGitHubParallel:回傳與 paths 同序(完成順序與送出順序不�
     const half = withGitHubReadBudget('測試', () => [curlGitHub('GET', `${base}/trickle/one`, { token: 'x' })], { ms: 1200, store: { get: () => null, set() {}, prune() {} }, print: () => {} })
     const halves = withGitHubReadBudget('測試', () => curlGitHubParallel([`${base}/whole`, `${base}/trickle/a`], { token: 'x' }), { ms: 1200, store: { get: () => null, set() {}, prune() {} }, print: () => {} })
     assert.deepEqual([...half, ...halves].map(response => [response.ok, response.timedOut === true]), [[false, true], [true, false], [false, true]])
+    // 沒有時限也一樣:每次都傳到一半就斷 → 再讀兩次仍斷,回讀不到
+    const cutWaits = []
+    const cut = curlGitHub('GET', `${base}/cut/one`, { token: 'x', wait: ms => { cutWaits.push(ms) } })
+    assert.deepEqual([cut.ok, cut.code, cutWaits], [false, 0, [3000, 3000]])
+    assert.equal(curlGitHubParallel([`${base}/whole`, `${base}/cut/two`], { token: 'x', retry: path => curlGitHub('GET', path, { token: 'x', wait: () => {} }) })[1].ok, false)
     assert.equal(curlGitHub('GET', `${base}/outside`, { token: 'x' }).ok, true, '那一段結束就沒有時限了')
     waits = []
     curlGitHubParallel([`${base}/status/502/jobs`], { token: 'x', wait: ms => { waits.push(ms) }, serverErrorRetries: 0 })
