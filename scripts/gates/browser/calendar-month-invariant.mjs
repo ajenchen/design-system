@@ -210,6 +210,7 @@
  *           V12F 框 —— 不貼邊:格子區四邊各 1、圓角、標 bounded、最後一列(週 / 月格 / 時間格最後一格 / 議程最後一天)底線 0;貼邊:四邊 0(議程只有頂邊 1,而且頂線在捲動區外面)、標 unbounded、最後一列底線 1;
  *           V12M 邊距 —— 不貼邊:格子區離容器左右 = loose、離容器底 = loose(議程框跟著內容長:≥ loose);貼邊:格子區左右下 = 容器的邊;
  *           V12B 底 —— 不貼邊:格子區 = --surface、事件與「+N」的墊底 = --canvas 疊 --surface;貼邊與年檢視(沒有框):格子區沒有底、墊底 = --canvas;
+ *           時間格的「+N」與日檢視的方塊由 V12B-more 量(檢閱器餵四場重疊的會議;畫不出「+N」= 儀器失效)
  *           V12T 工具列 —— 不貼邊:第一顆鈕左緣 / 最後一顆鈕右緣 = 框的兩緣;貼邊:離容器邊 = loose;
  *           V12P 頂(2026-11-29,BL-073)—— 沒有頁首的範例:容器宣告 data-layout-body="fill"、容器內緣 → 第一個控件頂 = tight(layoutSpace.spec.md 規則 2 開頭;
  *           兩種擺法都一樣)。每一種各一個對照組(MUTANTS,block 'viewShell';V12P 兩個:外層改回手寫 p-loose、外層沒宣告只手寫頂 tight)。
@@ -1713,6 +1714,8 @@ const AGENDA_HUG = () => {
  * 最後一列:月格最後一週的格子、時間格第 48 格(每一天一格)、議程最後一天。loose 用探針量(--layout-space-loose 可能是 var() 鏈,不讀字串)。
  * 以原始碼序列化傳入,不得引用外部變數。
  */
+/** V12B-more 餵給檢閱器的事件:同一天 9:30 四場重疊,週檢視一欄放不下、收成「+N」 */
+const OVERLAPPING_MEETINGS = ['產品週會', '設計評審', '客戶訪談', '招募面談'].map((title, i) => ({ id: `overlap-${i}`, title, start: '2026-07-15T09:30', end: '2026-07-15T10:30', color: 'blue' }))
 const VIEW_SHELL = () => {
   const toolbar = document.querySelector('[data-calendar-toolbar]')
   const root = toolbar?.parentElement, region = toolbar?.nextElementSibling, cont = root?.parentElement
@@ -1752,7 +1755,7 @@ const VIEW_SHELL = () => {
     contInnerTop: c.top + parseFloat(getComputedStyle(cont).borderTopWidth), firstTop: controls.length ? r(controls[0]).top : NaN,
     contDeclared: cont.getAttribute('data-layout-body'),
     borders: ['Top', 'Right', 'Bottom', 'Left'].map((side) => parseFloat(rcs[`border${side}Width`])), radius: parseFloat(rcs.borderTopLeftRadius),
-    mark: region.getAttribute('data-layout-region'), bg: rcs.backgroundColor, bgImage: rcs.backgroundImage, surface, layered, plain, masks,
+    mark: region.getAttribute('data-layout-region'), bg: rcs.backgroundColor, bgImage: rcs.backgroundImage, surface, layered, plain, masks, moreCount: region.querySelectorAll('[data-calendar-more-day]').length,
     lastLines: lastCells && [...new Set(lastCells.map((el) => parseFloat(getComputedStyle(el).borderBottomWidth)))],
     region: { left: g.left, right: g.right, bottom: g.bottom }, cont: { left: c.left, right: c.right, bottom: c.bottom },
     first: controls.length ? r(controls[0]).left : NaN, last: controls.length ? r(controls[controls.length - 1]).right : NaN,
@@ -4829,7 +4832,7 @@ const BLOCKS = {
       const f = (n) => (Number.isFinite(n) ? n.toFixed(2) : String(n))
       const L = s.loose
       // V12B 底:有框 = --surface、墊底 = 頁面底疊 --surface;貼邊與年檢視(貼不貼邊都沒有框)= 透明、墊底 = 頁面底
-      // 議程的列沒有墊底;檢閱器日檢視那一天沒有事件,墊底由同一個元件的週檢視量
+      // 議程的列沒有墊底;檢閱器日檢視那一天沒有事件,墊底由下面的 V12B-more 量
       if ((view === 'month' || view === 'week') && s.masks.length === 0) { instrumentFails.push({ cell: `V12B-${cell}`, detail: '格子區裡沒有蓋住格線的事件,量不到墊底' }); continue }
       const wantBg = flush || view === 'year' ? 'rgba(0, 0, 0, 0)' : s.surface, wantMask = flush ? s.plain : s.layered, off = s.masks.filter((x) => x !== wantMask)
       check(`V12B-${cell}`, s.bg === wantBg && s.bgImage === 'none' && off.length === 0,
@@ -4850,6 +4853,25 @@ const BLOCKS = {
         check(`V12T-${cell}`, near(s.first - s.cont.left, L) && near(s.cont.right - s.last, L),
           `貼邊:第一顆鈕離容器左 ${f(s.first - s.cont.left)}、最後一顆鈕離容器右 ${f(s.cont.right - s.last)}(規格 loose ${f(L)})`)
       }
+    }
+    // V12B-more:檢閱器自己的事件沒有重疊,週檢視畫不出「+N」、日檢視那一天沒有事件。用它的 events 控制項餵四場 9:30 重疊的會議再量;
+    // 週檢視沒有「+N」、日檢視沒有方塊 = 儀器失效,不是綠
+    for (const view of ['week', 'day']) for (const flush of [false, true]) for (const density of ['md', 'lg']) {
+      const cell = `V12B-more-${view}-${flush ? 'flush' : 'framed'}-${density}`
+      if (!(await openCalendarView(STORY.inspector, { label: `重疊的會議 ${cell}`, density, mutate, args: `views[0]:${view};defaultView:${view};flush:!${flush}` }))) continue
+      await page.evaluate(({ storyId, events }) => {
+        // scrollTime 一起換:示範殼的 key 帶它,換了才重新掛載、讀到新的事件
+        window.__STORYBOOK_ADDONS_CHANNEL__.emit('updateStoryArgs', { storyId, updatedArgs: { events, scrollTime: '09:00' } })
+      }, { storyId: STORY.inspector, events: OVERLAPPING_MEETINGS })
+      await page.waitForFunction((v) => document.querySelector(v === 'week' ? '[data-calendar-more-day]' : '[data-calendar-start]'), view, { timeout: 5000 }).catch(() => {})
+      await frames(8)
+      const s = await page.evaluate(VIEW_SHELL)
+      if (!s || s.view !== view || s.mark !== (flush ? 'unbounded' : 'bounded') || s.masks.length === 0 || (view === 'week' && s.moreCount === 0)) {
+        instrumentFails.push({ cell, detail: s ? `開出來的是 ${s.view}、${s.mark};墊底 ${s.masks.length} 個、其中「+N」${s.moreCount} 個(週檢視至少要有一個「+N」)` : '找不到工具列 / 格子區 / 容器' })
+        continue
+      }
+      const want = flush ? s.plain : s.layered, off = s.masks.filter((x) => x !== want)
+      check(cell, off.length === 0, `${flush ? '貼邊' : '不貼邊'}:墊底 ${s.masks.length} 個(「+N」${s.moreCount} 個)、不符 ${off.length} 個${off.length ? `(${off[0]};規格 ${want})` : ''}`)
     }
   },
   // ── 近午夜的短事件畫過 24:00(calendar-views.spec.md「事件方塊」位置【MIDNIGHT-EXTEND(定)】;2026-12-09 BL-356)──
@@ -4983,6 +5005,7 @@ const REMOUNT_WITHOUT_RESIZE_OBSERVER = async () => {
 /** midnight 的格名(週 / 日 × 擺法 × 密度);V13E 只有 day */
 const MIDNIGHT_CELLS = (prefix, { views = ['week', 'day'], modes = ['framed', 'flush'] } = {}) =>
   views.flatMap((view) => modes.flatMap((mode) => ['md', 'lg'].map((density) => `${prefix}-${view}-${mode}-${density}`)))
+const MORE_MASK_CELLS = (mode) => ['week', 'day'].flatMap((view) => ['md', 'lg'].map((d) => `V12B-more-${view}-${mode}-${d}`))
 const VIEW_SHELL_CELLS = (prefix, mode = null) => ['month', 'week', 'day', 'year', 'agenda'].flatMap((view) =>
   (mode ? [mode] : ['framed', 'flush']).flatMap((m) => ['md', 'lg'].map((density) => `${prefix}-${view}-${m}-${density}`)))
 // 每個突變:套在哪個區塊、預期哪幾格紅(其他格紅不算數,也不要求綠)
@@ -5550,7 +5573,9 @@ const MUTANTS = [
   { name: '貼邊時格子區畫回框', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12F', 'flush'), css: '[data-calendar-toolbar][data-flush] + * { border: 1px solid currentColor !important; }' },
   { name: '貼邊時格子區又有自己的底', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12B', 'flush'), css: '[data-calendar-toolbar][data-flush] + * { background-color: var(--surface) !important; }' },
   { name: '有框時格子區沒有底', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12B', 'framed').filter((c) => !c.includes('year')), css: '[data-calendar-toolbar]:not([data-flush]) + * { background-color: transparent !important; }' },
-  { name: '貼邊時事件的墊底還多一層 --surface(深色亮一階)', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12B', 'flush').filter((c) => /month|week/.test(c)), css: '[data-calendar-toolbar][data-flush] + * { --calendar-underlay: linear-gradient(var(--surface), var(--surface)) !important; }' },
+  { name: '貼邊時事件的墊底還多一層 --surface(深色亮一階)', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12B', 'flush').filter((c) => /month|week/.test(c)).concat(MORE_MASK_CELLS('flush')), css: '[data-calendar-toolbar][data-flush] + * { --calendar-underlay: linear-gradient(var(--surface), var(--surface)) !important; }' },
+  { name: '貼邊時只有「+N」留著舊的墊底', block: 'viewShell', expect: MORE_MASK_CELLS('flush').filter((c) => c.includes('week')), css: '[data-calendar-toolbar][data-flush] + * [data-calendar-more-day] { background-image: linear-gradient(var(--surface), var(--surface)) !important; }' },
+  { name: '有框時只有「+N」少墊一層', block: 'viewShell', expect: MORE_MASK_CELLS('framed').filter((c) => c.includes('week')), css: '[data-calendar-toolbar]:not([data-flush]) + * [data-calendar-more-day] { background-image: none !important; }' },
   { name: '年檢視不貼邊時又畫自己的底(深色浮出一塊)', block: 'viewShell', expect: ['V12B-year-framed-md', 'V12B-year-framed-lg'], css: '[data-calendar-toolbar]:not([data-flush]) + [data-calendar-view="year"] { background-color: var(--surface) !important; }' },
   { name: '貼邊的議程與年檢視沒有頂線', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12F', 'flush').filter((c) => /agenda|year/u.test(c)), css: '[data-calendar-toolbar][data-flush] + :is([data-calendar-view="agenda"], [data-calendar-view="year"]) { border-top-width: 0 !important; }' },
   { name: '最後一列底線反了(不貼邊畫、貼邊不畫)', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12F').filter((c) => !c.includes('year')),
