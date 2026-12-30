@@ -328,7 +328,6 @@
               "prefix",
               "createdBy",
               "target",
-              "ruleset",
               "chatWorkingBranch",
               "cleanup",
               "reason"
@@ -344,10 +343,6 @@
               },
               "target": {
                 "const": "exact-release-tag-commit"
-              },
-              "ruleset": {
-                "type": "string",
-                "pattern": "^fleet/[a-z0-9-]+$"
               },
               "chatWorkingBranch": {
                 "const": false

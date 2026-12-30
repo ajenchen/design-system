@@ -555,15 +555,13 @@ export function validateDesiredGithub(inventory, desired) {
     invariant(typeof profile.immutableReleases === 'boolean', `${profileName} must declare immutableReleases`)
     invariant(Array.isArray(profile.requiredChecks) && profile.requiredChecks.length > 0, `${profileName} must define required checks`)
     if (profileName === 'design-system-authority') {
-      // BL-340 選項 B(user 2026-12-09 授權):第二個必過檢查「Full suite(合併前 exact head 全套)」—— 同一支 ci.yml 的 full-suite job,
-      // 只有全套那一輪才會出現這個名字而且綠(名字依 ci-scope 的 mode 分流;草稿依改動那一輪 Verify 綠 ≠ 全套綠)。封閉集合:恰好這兩個。
-      invariant(profile.requiredChecks.length === 2, 'design-system-authority must define exactly two required checks (Verify and Full suite)')
-      const contexts = profile.requiredChecks.map(check => check.context).sort()
+      // 必過檢查恰好一個:Verify。使用者 2026-12-30 定:GitHub 上不加「Full suite(合併前 exact head 全套)」(BL-340),放回來要紅。
+      // 草稿依改動那一輪 Verify 綠 ≠ 全套綠:由 release:auto 合併前自己照 exact head 判(scripts/lib/ci-full-suite.mjs),不靠這一份設定。
+      invariant(profile.requiredChecks.length === 1, 'design-system-authority must define exactly one required check (Verify)')
       invariant(
-        contexts[0] === 'Full suite(合併前 exact head 全套)'
-          && contexts[1] === 'Verify(tsc + tests + compile + build)'
-          && profile.requiredChecks.every(check => check.workflow === '.github/workflows/ci.yml'),
-        'design-system-authority required checks must be the canonical CI Verify job and the CI Full suite job',
+        profile.requiredChecks[0].context === 'Verify(tsc + tests + compile + build)'
+          && profile.requiredChecks[0].workflow === '.github/workflows/ci.yml',
+        'design-system-authority required check must be the canonical CI Verify job',
       )
     } else if (profileName === 'published-template') {
       invariant(profile.requiredChecks.length === 1, 'published-template must define exactly one required check')
@@ -661,7 +659,7 @@ export function validateDesiredGithub(inventory, desired) {
     }
     invariant(profileName !== 'product-consumer' || baseTrustedChecks === 0, 'product-consumer required check must use native pull-request workflow provenance')
     invariant(profileName !== 'published-template' || baseTrustedChecks === 0, 'published-template must rely on its normal pull-request workflow without a Governance App verdict')
-    // 數量不在這裡寫死:由下面 canonicalRulesets(依 profile)推出,逐一比名稱、目標、條件與規則(BL-486 起發版 repo 多一條 release-source)
+    // 數量不在這裡寫死:由下面 canonicalRulesets(依 profile)推出,逐一比名稱、目標、條件與規則
     const rulesetNames = new Set()
     const ruleTypesByRulesetName = new Map()
     for (const ruleset of profile.rulesets) {
@@ -749,20 +747,8 @@ export function validateDesiredGithub(inventory, desired) {
         ],
       },
     ]
-    // BL-486:發版 repo 的 release-source/<tag>(Release 發版當下建、指向 tag commit;Recover 補建 GitHub Release 靠它)禁刪、禁強推;
-    // BL-533 B#2:也禁一般前進(update)—— 建好之後指向的 commit 不得再變。新建不擋:managed ruleset 一律不准 bypass_actors,
-    // 擋新建就連 release.yml 用 GITHUB_TOKEN 建這條分支也擋掉;有人先建一條指錯的,release.yml「Pin release-source branch」
-    // 讀到已存在、不是發版 commit → 停(fail closed)。
-    // 分支命名空間的機器正本是 infra/governance/release-workflow.json automation.automationBranchNamespaces。
-    if (profileName === 'design-system-authority') {
-      canonicalRulesets.push({
-        name: `${desired.managedRulesetPrefix}release-source-integrity`,
-        target: 'branch',
-        rollout: 'always',
-        include: ['refs/heads/release-source/*'],
-        rules: ['deletion', 'non_fast_forward', 'update'],
-      })
-    }
+    // 使用者 2026-12-30 定:release-source/<tag> 不加保護規則(BL-486),所以三種 repo 都是這三條,多一條要紅。
+    // 有人先建一條指錯的,release.yml「Pin release-source branch」讀到已存在、不是發版 commit → 停。
     invariant(
       profile.rulesets.length === canonicalRulesets.length,
       `${profileName} must contain exactly the canonical rulesets: ${canonicalRulesets.map(item => item.name).join(', ')}`,

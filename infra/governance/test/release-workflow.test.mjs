@@ -1163,7 +1163,7 @@ test('BL-487:派送前記下同 workflow、同 sha 最新那一輪,只認比它�
   assert.match(publishBlock, /waitForRun\(observation\.repository, publishPlan\.watchWorkflowFile, publishPlan\.watchSha, baselineRunId\)/)
 })
 
-test('BL-486:release-source/ 是自動化分支 —— 登記在機器正本、ruleset 與 release.yml 對得上、不推不開 PR、分支清理排除', () => {
+test('BL-486:release-source/ 是自動化分支 —— 登記在機器正本、與 release.yml 對得上、不推不開 PR、分支清理排除', () => {
   const entry = automationBranchNamespace(workflow, `${RELEASE_SOURCE_PREFIX}v1.2.3`)
   assert.ok(entry, 'release-workflow.json 要登記 release-source/')
   assert.equal(entry.chatWorkingBranch, false)
@@ -1172,13 +1172,9 @@ test('BL-486:release-source/ 是自動化分支 —— 登記在機器正本、r
   assert.match(entry.reason, /1 chat = 1 working branch \+ 1 PR/, '說明要寫明它不算進 1 chat = 1 branch')
   assert.equal(automationBranchNamespace(workflow, 'pkg/b163-eng1'), null)
   assert.equal(automationBranchNamespace(workflow, 'feature/release-source/x'), null, '只認開頭')
-  // 機器正本 ↔ desired ruleset ↔ release.yml 三處對得上
+  // 使用者 2026-12-30 定:GitHub 上不加保護規則;desired 裡不准有套在這個命名空間的
   const desired = JSON.parse(readFileSync(resolve(ROOT, 'infra/governance/desired/github.json'), 'utf8'))
-  const ruleset = desired.profiles['design-system-authority'].rulesets.find(item => item.name === entry.ruleset)
-  assert.ok(ruleset, `desired/github.json 要有 ${entry.ruleset}`)
-  assert.equal(ruleset.target, 'branch')
-  assert.deepEqual(ruleset.conditions.ref_name.include, [`refs/heads/${entry.prefix}*`])
-  assert.deepEqual(ruleset.rules.map(rule => rule.type).sort(), ['deletion', 'non_fast_forward', 'update'], '禁刪、禁強推、禁一般前進;不擋新建(BL-533 B#2)')
+  assert.ok(!desired.profiles['design-system-authority'].rulesets.some(item => item.conditions.ref_name.include.some(ref => ref.startsWith(`refs/heads/${entry.prefix}`))), 'desired 不准有 release-source 的規則集')
   const release = readFileSync(resolve(ROOT, entry.createdBy), 'utf8')
   assert.match(release, new RegExp(`ref="heads/${entry.prefix.replace('/', '\\/')}\\$RELEASE_TAG"`), 'release.yml 建的分支名要在登記的命名空間裡')
   // 驗證層:沒登記 → validateReleaseWorkflow 擋

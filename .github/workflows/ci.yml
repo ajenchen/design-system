@@ -3691,19 +3691,20 @@ jobs:
           key: ci-verified-pr${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   full-suite:
-    # 第二個必過檢查(BL-340 選項 B,2026-12-09;user 授權「可以」—— 協調者問「我就照 B 改 GitHub 的合併保護設定，改完讀回確認」)。
-    # 怎樣算過、名字怎麼分流只住 scripts/lib/ci-full-suite.mjs。為什麼要它:草稿 PR 依改動選 job 之後,Verify 綠 ≠ 全套綠。它關兩個空窗:
+    # 全套的彙整(BL-340)。使用者 2026-12-30 定:GitHub 上不把它設成必過檢查;擋合併的是 release:auto(它自己照 exact head 判全套)。
+    # 下面兩個空窗因此只有走 release:auto 才關得住,網頁手動合併擋不到。
+    # 怎樣算過、名字怎麼分流只住 scripts/lib/ci-full-suite.mjs。為什麼要它:草稿 PR 依改動選 job 之後,Verify 綠 ≠ 全套綠。兩個空窗:
     #   (1) 轉正式後全套那一輪的必過 job 要約 35–40 分鐘才建立(run 48017343495 實測),這段時間 exact head 上最新的 Verify 是上一輪依改動的綠,網頁手動合併會被放行;
     #   (2) 轉正式後重跑草稿時期的舊 run(沿用原事件 payload,draft = true)會造出新的依改動綠。
-    # 名字依 ci-scope 的 mode 分流(ci-workflow-scope 測試逐字斷言):selective(草稿依改動)→「依改動那一輪,不是全套」,必過的 context 在那一輪根本不存在
-    #(GitHub 顯示 Expected;草稿本來就不能合併);其餘(full、pre-merge,或 ci-scope 紅、mode 是空字串)→ 必過的名字。
+    # 名字依 ci-scope 的 mode 分流(ci-workflow-scope 測試逐字斷言):selective(草稿依改動)→「依改動那一輪,不是全套」,全套的名字在那一輪根本不存在
+    #(草稿本來就不能合併);其餘(full、pre-merge,或 ci-scope 紅、mode 是空字串)→ 全套的名字。
     # `if: always()` 必要(理由同 verify)。needs = verify 的全部上游 + verify:直接看每一個上游真的 success,不只信 verify 的結論。
     # 依改動那一輪 exit 0、只印說明 —— 紅了會在每個草稿留紅 X,release:auto 的 rollup 也會看到紅而停。
     # 合併前那一輪(pre-merge)不是每個 job 都跑,名字裡的「全套」指每個 job 都有綠的證據:略過的看比較基準 main commit(ci-scope 的 verified-base = 合併 commit 的 HEAD^1)
     # 上 push 那一輪,都要 success。
     # 本 job 自己用 GITHUB_TOKEN 讀(與 release:auto 同一支 readBaseCiEvidence;權限因此只多 actions: read):讀不到 / 不是綠 → 紅;還在跑 → 每 30 秒重讀,
     # 最多 20 分(FULL_SUITE_BASE_WAIT_MS),所以 timeout-minutes 給 25(每個 job 的上限,ci-workflow-scope 斷言)。
-    # 必過 context 由 infra/governance/desired/github.json 經 reconcile 寫進 ruleset fleet/verified-main;release:auto 合併前另由 classifyFullSuite 自己重算、重讀一次(兩層各自擋)。
+    # release:auto 合併前由 classifyFullSuite 自己重算、重讀一次。
     # 步驟名(release-orchestrator 的 MAIN_CI_FULL_SUITE_STEP)與 job 名(ci-instrument-rerun.yml 的 FULL_SUITE_JOB)都被釘住,改名要一起改。
     name: ${{ needs.ci-scope.outputs.mode == 'selective' && 'Full suite(依改動那一輪,不是全套)' || 'Full suite(合併前 exact head 全套)' }}
     runs-on: ubuntu-24.04

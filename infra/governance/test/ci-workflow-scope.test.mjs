@@ -75,7 +75,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-12-04(BL-168 第 0 項):verify-browser-datatable-baseline(新 job,DataTable 逐像素基準對照閘,六片 matrix;成本實測在 ci.yml 該 job 檔頭)。
   // 2026-12-07(BL-279):hooks-ci-replay(新 job,六片 matrix,上限 15;三片時上端 16.8 分會超過):會擋的 hook 在 PR 上對 DS 樹全樹重播 + PR 新增檔的新檔重播;分片換算寫在 scripts/gates/static/hook-ci-replay-invariant.mjs 檔頭「耗時」。
   // 2026-12-09(BL-340):ci-scope(新 job,依改動選瀏覽器 job;判讀 = scripts/gates/static/ci-steps-for-changes.mjs --scope,下方「BL-340」另驗)。
-  // 2026-12-09(BL-340 選項 B):full-suite(新 job,第二個必過檢查,只有全套那一輪才會出現必過名字;下方「BL-340 選項 B」另驗)。
+  // 2026-12-09(BL-340 選項 B):full-suite(新 job,全套的彙整,只有全套那一輪才會出現全套的名字;GitHub 上不設成必過,使用者 2026-12-30 定;下方「BL-340 選項 B」另驗)。
   // 2026-12-14(BL-499,0.1.0-beta.164):build-browser-artifact(新 job,build:lib + Storybook 建一次、上傳 artifact;30 個瀏覽器建置 job needs 它、下載後經
   // scripts/lib/browser-build-artifact.mjs 核對 commit = HEAD 才放回工作樹;下方「BL-499」另驗)。
   // 2026-12-27(BL-1450):verify-browser-overlay-placement(自 verify-browser-calendar-month;那一格 24.9 分、上限 25,浮層擺放的對照組佔 17.4 分)。
@@ -1884,10 +1884,9 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
   const fanIn = raw.jobs.decide.env.FAN_IN_JOB
   assert.equal(fanIn, ci.jobs.verify.name, 'FAN_IN_JOB 必須等於 ci.yml verify 的 name')
   assert.ok(desired.profiles['design-system-authority'].requiredChecks.some(check => check.context === fanIn), 'FAN_IN_JOB 必須是 required check 的 context')
-  // BL-340 選項 B:第二個 fan-in = full-suite 全套那一輪的名字(= 名字常數 = 第二個 required check 的 context)
+  // BL-340 選項 B:第二個 fan-in = full-suite 全套那一輪的名字(= 名字常數)
   const fullSuiteFanIn = raw.jobs.decide.env.FULL_SUITE_JOB
   assert.equal(fullSuiteFanIn, FULL_SUITE_CHECK_NAME, 'FULL_SUITE_JOB 必須等於 scripts/lib/ci-full-suite.mjs 的 FULL_SUITE_CHECK_NAME')
-  assert.ok(desired.profiles['design-system-authority'].requiredChecks.some(check => check.context === fullSuiteFanIn), 'FULL_SUITE_JOB 必須是 required check 的 context')
   // BL-403:同一個 job 依 mode 分流的另一個名字(依改動那一輪)也是 fan-in —— 兩個名字都只住 scripts/lib/ci-full-suite.mjs
   const selectiveFanIn = raw.jobs.decide.env.FULL_SUITE_SELECTIVE_JOB
   assert.equal(selectiveFanIn, FULL_SUITE_SELECTIVE_NAME, 'FULL_SUITE_SELECTIVE_JOB 必須等於 scripts/lib/ci-full-suite.mjs 的 FULL_SUITE_SELECTIVE_NAME')
@@ -3291,7 +3290,7 @@ test('BL-1506 沿用更早一輪的接線:run-name 逐字、正式 PR 每輪自�
   assert.doesNotMatch(source.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n'), /secrets\.|head_sha|head_branch|npm (?:ci|install)|\bref:/, '不讀 secret、不簽出 PR、不裝套件')
 })
 
-// ── BL-340 選項 B(user 2026-12-09 授權「可以」):第二個必過檢查「Full suite(合併前 exact head 全套)」──────────────────────
+// ── BL-340:「Full suite(合併前 exact head 全套)」那一格(使用者 2026-12-30 定:GitHub 上不設成必過檢查,release:auto 照它判)──────────────────────
 // 只有全套那一輪才會出現必過名字而且綠:名字依 ci-scope 的 mode 分流(草稿依改動那一輪叫別的名字 → 必過 context 缺席 = Expected,不是綠)。
 // 這裡用一個照 GitHub 運算式語意寫的小求值器(== 字串不分大小寫、&& / || 回傳運算元本身、空字串是 falsy)代 mode = full / selective / '' 三格,
 // 斷言只有 selective 得到非必過名字;弄壞運算式(兩個名字對調、改成 != 'full')或拿掉 always(),判定要指名紅。
@@ -3343,7 +3342,7 @@ function fullSuiteNameSplitProblems(template) {
   return problems
 }
 
-test('BL-340 選項 B:Full suite 必過檢查 —— 名字依 mode 分流、always()、needs 收齊、三處名字同一個字串、跨 workflow 唯一', async () => {
+test('BL-340:Full suite 那一格 —— 名字依 mode 分流、always()、needs 收齊、名字只住一處、跨 workflow 唯一、GitHub 上不設成必過', async () => {
   const source = readWorkflow('ci.yml')
   const raw = loadYaml(source)
   const job = raw.jobs[FULL_SUITE_JOB]
@@ -3376,14 +3375,11 @@ test('BL-340 選項 B:Full suite 必過檢查 —— 名字依 mode 分流、alw
   const badShape = structuredClone(semantics)
   badShape[FULL_SUITE_JOB].name = notFull
   assert.match(requiredContextProducerFailures(FULL_SUITE_CHECK_NAME, badShape).join('\n'), /not the closed selective\/full split/)
-  // 名字只住一處:ci.yml 的運算式(上面逐字)、desired 的 context、release:auto 讀的展開名(expectedCiJobNames)三者同一個字串
+  // 使用者 2026-12-30 定:GitHub 的必過檢查只有 Verify,不加 Full suite;放回來要紅
   const desired = JSON.parse(readFileSync(resolve(ROOT, 'infra/governance/desired/github.json'), 'utf8'))
   const authority = desired.profiles['design-system-authority'].requiredChecks
-  assert.deepEqual(authority.map((check) => check.context).sort(), [FULL_SUITE_CHECK_NAME, raw.jobs[FAN_IN_JOB].name].sort(), 'desired 的必過檢查恰好是 Verify 與 Full suite')
-  const fullCheck = authority.find((check) => check.context === FULL_SUITE_CHECK_NAME)
-  const verifyCheck = authority.find((check) => check.context === raw.jobs[FAN_IN_JOB].name)
-  assert.equal(fullCheck.workflow, '.github/workflows/ci.yml')
-  assert.deepEqual(fullCheck.workflowIdentity, verifyCheck.workflowIdentity, '兩個必過檢查來自同一份 ci.yml,身分必須相同')
+  assert.deepEqual(authority.map((check) => check.context), [raw.jobs[FAN_IN_JOB].name], 'desired 的必過檢查恰好是 Verify')
+  // 名字只住一處:ci.yml 的運算式(上面逐字)與 release:auto 讀的展開名(expectedCiJobNames)同一個字串
   const expanded = expectedCiJobNames(raw)
   assert.ok(expanded.names.includes(FULL_SUITE_CHECK_NAME), 'release:auto 展開的 job 名要有必過的 Full suite 名字')
   assert.ok(expanded.gating.includes(FULL_SUITE_CHECK_NAME) && expanded.gating.includes(raw.jobs[FAN_IN_JOB].name), '必過那一組含 Verify 與 Full suite')

@@ -1,12 +1,12 @@
 /**
  * @implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「exact-head-full-ci-green」
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,Full suite 那一格與 release:auto 都照它判」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「合併前 exact head 要過「合併前全套」」
  * 合併前 exact head 一定要有一次「全套」CI 綠(BL-340,2026-12-09;0.1.0-beta.167 起「全套」= 全部跑過,或合併前那一輪略過的 job
  *   在比較基準 main 那一輪 push CI 都 success 的等價證據,見下「合併前那一輪」)—— release:auto 的 pr-checks 完成條件 exact-head-full-ci-green
  *(infra/governance/release-workflow.json)。
  * 「合併前全套」怎樣算過只住本檔(全盤稽核 167 P7):rules/work-process.md「合回點」、release:auto 的合併前停點(release-orchestrator 的
- * fullSuiteStepStatus 與合併前停下的訊息)、必過檢查名(FULL_SUITE_CHECK_NAME;infra/governance/desired/github.json 的 context 由
+ * fullSuiteStepStatus 與合併前停下的訊息)、全套那一格的名字(FULL_SUITE_CHECK_NAME;ci.yml 的名字由
  * ci-workflow-scope 測試斷言逐字相同)都只引這裡,不另寫判法。
  *
  * 為什麼要這一條:PR CI 依改動選 job 之後(scripts/gates/static/ci-steps-for-changes.mjs --scope;草稿 PR 跟上次驗過的狀態選,
@@ -33,14 +33,14 @@
  *   第二個例外(BL-1506,user 2026-12-30 同意):跟同一個 PR 更早一輪正式的合併前檢查只差帳、待辦、公告文字或說明時,瀏覽器 job 沿用那一輪的綠。
  *   條件與判定只住 scripts/lib/ci-round-reuse.mjs(同一個 main、24 小時內、那一組逐格第 1 次就 success;那一組紅或讀不到 → 那一組照跑,那一輪別組紅不影響)。
  *   Full suite 逐格讀回那一輪;release:auto 不信雲端報的,自己從 GitHub 找更早的輪重算再讀回(readReuseState)。
- * 選項 B(user 2026-12-09 授權:「可以」—— 協調者問「我就照 B 改 GitHub 的合併保護設定，改完讀回確認」):GitHub 的必過檢查再加一個
- *   「Full suite(合併前 exact head 全套)」,只有全套那一輪、或合併前那一輪略過的 job 在比較基準 main 上都有綠的等價證據
+ * GitHub 上不把「Full suite(合併前 exact head 全套)」設成必過檢查(使用者 2026-12-30 定,取代他 2026-12-09 同意加的那一次);擋合併的是 release:auto 照本檔判。
+ *   這一格本身照跑:只有全套那一輪、或合併前那一輪略過的 job 在比較基準 main 上都有綠的等價證據
  *  (那個 job 自己用 GITHUB_TOKEN 讀:readBaseCiEvidence + baseEvidenceVerdict,與 release:auto 同一支;規格核對必修 1)時,才會出現這個名字而且綠。名字依 ci-scope 的 mode 分流(fullSuiteNameExpression):
- *   草稿依改動那一輪 job 叫另一個名字 → 必過的 context 在那一輪根本不存在(GitHub 顯示 Expected,草稿本來就不能合併);
- *   ci-scope 紅(mode 空字串)落到必過的名字、而且判紅 —— fail closed。名字常數只住本檔:ci.yml 的 name 運算式、
- *   infra/governance/desired/github.json 的 context、release-orchestrator 讀的名字由 infra/governance/test/ci-workflow-scope.test.mjs 斷言三者相同。
- *   讀回時另核:必過名字的 job 綠了,那一輪就必須是全套,或略過的只有選法點名、而且在 main 那一輪都 success 的(其餘 skipped = 名字分流壞了
- *   → red,GitHub 那一層的機器擋失效,修 ci.yml)。
+ *   草稿依改動那一輪 job 叫另一個名字 → 全套的名字在那一輪根本不存在(草稿本來就不能合併);
+ *   ci-scope 紅(mode 空字串)落到全套的名字、而且判紅 —— fail closed。名字常數只住本檔:ci.yml 的 name 運算式與
+ *   release-orchestrator 讀的名字由 infra/governance/test/ci-workflow-scope.test.mjs 斷言相同。
+ *   讀回時另核:全套名字的 job 綠了,那一輪就必須是全套,或略過的只有選法點名、而且在 main 那一輪都 success 的(其餘 skipped = 名字分流壞了
+ *   → red,修 ci.yml)。
  */
 
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition as ciScopeCondition } from './ci-job-names.mjs'
@@ -49,7 +49,7 @@ const RED = new Set(['failure', 'timed_out', 'startup_failure', 'action_required
 const JOB_RED = new Set(['failure', 'timed_out', 'startup_failure', 'action_required', 'cancelled', 'stale'])
 
 /**
- * 必過檢查的名字(GitHub ruleset 19814669 的 context;infra/governance/desired/github.json 同一字串)。名字裡的「全套」= 全部跑過,
+ * 全套那一格的名字(GitHub 沒有把它設成必過檢查,見檔頭)。名字裡的「全套」= 全部跑過,
  * 或合併前那一輪略過的 job 在比較基準 main 那一輪都 success(等價證據,那個 job 自己讀;規格核對必修 1 選擇保留名字、不改 ruleset 的 context)。
  */
 export const FULL_SUITE_CHECK_NAME = 'Full suite(合併前 exact head 全套)'

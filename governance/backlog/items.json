@@ -13928,11 +13928,11 @@
       "id": "BL-340",
       "oldIds": [],
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "dropped",
       "rootCause": "pr-ci-runs-full-suite-for-any-change",
       "valueGate": "③",
-      "title": "只剩協調者用 GitHub API 把「Full suite(合併前 exact head 全套)」加進 main 的必過檢查(規則集 19814669);照改到的檔選 job 已上線",
-      "suggestion": "照改到的檔選 job(同 scripts/ci-steps-for-changes.mjs 的對照,本機已在用):只改待辦 / 交接 / 說明文字的提交只跑治理類;產品原始碼與範例改到才跑對應的瀏覽器檢查;合併前最後一個 commit 與 nightly 照跑全套(work-process.md「合回點」全套只在 CI 的保證不變)。先量:近 20 個 PR 提交改到的檔類型 × 實際需要的 job",
+      "title": "不做:把「Full suite(合併前 exact head 全套)」加進主線必過檢查;照改到的檔選檢查已上線",
+      "suggestion": "不做。使用者 2026-12-30 決定不加這一道。原本的做法:照改到的檔選 job(同 scripts/ci-steps-for-changes.mjs 的對照,本機已在用):只改待辦 / 交接 / 說明文字的提交只跑治理類;產品原始碼與範例改到才跑對應的瀏覽器檢查;合併前最後一個 commit 與 nightly 照跑全套(work-process.md「合回點」全套只在 CI 的保證不變)。先量:近 20 個 PR 提交改到的檔類型 × 實際需要的 job",
       "evidence": [
         "user 2026-12-07「好奇ds有那麼多ci是合理的嗎？主因是因為AI無法時時刻刻都按照規範所以才需要每個規則都有機械閘才能確保產出？」",
         "check-runs:f3525712 90 個(產品類 76 / 約 871 機器分鐘;治理類約 14 / 約 42 機器分鐘);1fc18be7(只改待辦)90 個、48a360de(只改待辦)89 個",
@@ -13958,7 +13958,8 @@
         "2026-12-22 ci 包:指令:R=repos/ajenchen/design-system/rulesets/19814669; gh api $R > before.json; jq '{name,target,enforcement,bypass_actors,conditions,rules}' before.json > rollback.json; jq --arg n 'Full suite(合併前 exact head 全套)' '(.rules[]|select(.type==\"required_status_checks\")|.parameters.required_status_checks) += [{context:$n,integration_id:15368}]' rollback.json > put.json; diff <(jq -S . rollback.json) <(jq -S . put.json)(只能多一筆); gh api --method PUT $R --input put.json。讀回:gh api $R --jq '.rules[]|select(.type==\"required_status_checks\").parameters.required_status_checks'(要兩筆)。回退:gh api --method PUT $R --input rollback.json",
         "2026-12-29 只改規格檔(*.spec.md)時,原本 34 個瀏覽器 job 全選到;草稿 PR 那一輪改成只選讀得到那一份的(scripts/gates/static/ci-steps-for-changes.mjs browserFootprintHit):按鈕 8、圓角 7、表格 14、層級 12 個。檔名是算出來的、只寫副檔名、列資料夾沒寫收哪種檔 → 每一份都算。scripts/tests/gates/static/test-ci-steps-for-changes.mjs 真的啟動每一支瀏覽器檢查到開瀏覽器前為止,讀到的規格檔都要選得到;拿掉「推不準就算」那一條會紅。開瀏覽器之後才讀的檔追不到,所以合併前那一輪、本機與夜間照舊全選。省下的雲端時間還沒讀回",
         "2026-12-30 使用者同意「合併前最後一個 commit 照跑全套」有一個例外:只多了帳或說明文字時,沿用前一輪的瀏覽器檢查。範圍與出處在 BL-1506;其餘照跑全套",
-        "2026-12-30 讀回:還沒做。main 的必過檢查只有「Verify(tsc + tests + compile + build)」一筆"
+        "2026-12-30 讀回:還沒做。main 的必過檢查只有「Verify(tsc + tests + compile + build)」一筆",
+        "2026-12-30 期望設定跟著改成沒有這一道:infra/governance/desired/github.json、schema、model-validation 與對應測試;放回來會紅"
       ],
       "verifiedAt": "e4d7266bb",
       "source": [
@@ -13993,7 +13994,16 @@
           "state": "open",
           "reason": "「主因是因為AI無法時時刻刻都按照規範所以才需要每個規則都有機械閘才能確保產出？」:還沒對到落地處,接手 BL-340(本項,排 0.1.0-beta.168、該做的項)(G-02 補表,0.1.0-beta.168 quote 包;做完改落地或寫去處)"
         }
-      ]
+      ],
+      "userHold": {
+        "date": "2026-12-30",
+        "quote": "不要",
+        "ref": "session 48fe394d-3265-5602-9308-93797ec5f8bb 2026-12-30T18:16:59Z(他在下一版檢視頁的留言,整則;答的是「GitHub 多加兩道保護」那一段的「兩道都加上去，可以嗎？我建議可以。」;由協調者逐字轉述)。這一件是其中一道:主線必過檢查多加「Full suite」",
+        "goal": {
+          "notTaken": "只決定這兩道保護不加,不是長期目標"
+        }
+      },
+      "droppedReason": "剩下的那一步(把「Full suite(合併前 exact head 全套)」加進主線必過檢查)使用者 2026-12-30 說不要,取代他 2026-12-09 的「可以」。照改到的檔選檢查早已上線。release:auto 合併前照樣自己等整套過,沒有放寬;剩下的空窗是在網頁手動合併時 GitHub 不會擋。重開條件:使用者提起,或真的有沒跑完整套就被手動合併的"
     },
     {
       "id": "BL-341",
@@ -22638,11 +22648,11 @@
       "id": "BL-486",
       "oldIds": [],
       "kind": "engineering",
-      "status": "in-progress",
+      "status": "dropped",
       "valueGate": "②",
       "rootCause": "release-recover-github-token-workflow-file-not-on-any-branch",
-      "title": "只剩協調者用 GitHub API 建 fleet/release-source-integrity 規則集(保護 release-source 分支);發版當下建分支、補建 Release 的具名診斷都已上線",
-      "suggestion": "(a)〔建議,不需新憑證〕Release.yml 發版當下(tag == main head,這時 tag 上每支 workflow 都在 main 上,GITHUB_TOKEN 建得了)同時建 refs/heads/release-source/<tag> 指向 tag commit,並以 ruleset 保護 release-source/*(禁刪、禁強推),日後 Recover 一定建得了 Release;release-source/* 登記成自動化分支命名空間:分支清理流程排除它,「1 chat = 1 branch」的說明寫明它不是 chat 開的工作分支(機器正本 infra/governance/release-workflow.json)。(b)Recover 改用有 workflows 權限的 GitHub App token:要 user 建 App 或 secret,屬 human-only,不採。另:Recover 在 gh release create 前先逐檔比 tag 上的 workflow 與所有遠端分支,缺的時候以具名診斷「tag 上這幾支 workflow 不在任何分支、需要 release-source/<tag>」失敗,不留不透明的 403",
+      "title": "不做:替 release-source 分支加保護規則;發版當下建分支、補建 Release 的具名診斷已上線",
+      "suggestion": "不做。使用者 2026-12-30 決定不加這一道。原本的做法:(a)〔建議,不需新憑證〕Release.yml 發版當下(tag == main head,這時 tag 上每支 workflow 都在 main 上,GITHUB_TOKEN 建得了)同時建 refs/heads/release-source/<tag> 指向 tag commit,並以 ruleset 保護 release-source/*(禁刪、禁強推),日後 Recover 一定建得了 Release;release-source/* 登記成自動化分支命名空間:分支清理流程排除它,「1 chat = 1 branch」的說明寫明它不是 chat 開的工作分支(機器正本 infra/governance/release-workflow.json)。(b)Recover 改用有 workflows 權限的 GitHub App token:要 user 建 App 或 secret,屬 human-only,不採。另:Recover 在 gh release create 前先逐檔比 tag 上的 workflow 與所有遠端分支,缺的時候以具名診斷「tag 上這幾支 workflow 不在任何分支、需要 release-source/<tag>」失敗,不留不透明的 403",
       "evidence": [
         "162 session 回報(2026-12-13):Release Recover run 49088835108(main 908917564)前面步驟全過,最後一步「Create, publish, and verify exact release assets」失敗:`gh release create v0.1.0-beta.162 failed (exit 1): HTTP 403: Resource not accessible by integration (…/releases)`;該 job 的權杖權限是 Contents: write。2026-09-15 補建 131(run 35037493189, job 104609798009)同一步同一個錯,131 的 Release 最後作者是 ajenchen 不是 github-actions[bot]",
         "162 session 實測:逐檔比 tag 上的 workflow blob 與所有遠端分支 —— 162 只有 .github/workflows/release-recover.yml 不在任何分支(補建本身就是改這支 workflow 修出來的),131 有 8 支不在;兩次失敗都對得上。162 的處理:用 user 的憑證推 refs/heads/release-source/v0.1.0-beta.162 → 0aceb2207(tag commit),推之前確認只會觸發 ci.yml push:main 與 visual-regression 的路徑篩選、兩者都不觸發(實際 0 個 run),推完 tag 上每支 workflow 都在分支上了,release:auto 第 14 輪重派 Recover(結果待 162 回傳)",
@@ -22660,14 +22670,24 @@
         "2026-12-22 ci 包:要送的 JSON(= infra/governance/desired/github.json 的 fleet/release-source-integrity 去掉 rollout):{\"bypass_actors\":[],\"conditions\":{\"ref_name\":{\"exclude\":[],\"include\":[\"refs/heads/release-source/*\"]}},\"enforcement\":\"active\",\"name\":\"fleet/release-source-integrity\",\"rules\":[{\"type\":\"deletion\"},{\"type\":\"non_fast_forward\"},{\"type\":\"update\"}],\"target\":\"branch\"}",
         "2026-12-22 ci 包:指令:jq '.profiles[\"design-system-authority\"].rulesets[]|select(.name==\"fleet/release-source-integrity\")|del(.rollout)' infra/governance/desired/github.json > rs.json; gh api --method POST repos/ajenchen/design-system/rulesets --input rs.json。讀回:gh api repos/ajenchen/design-system/rules/branches/release-source%2Fv0.1.0-beta.167 --jq '.[].type'(要有 deletion / non_fast_forward / update)。回退:gh api --method DELETE repos/ajenchen/design-system/rulesets/<新增那筆的 id>",
         "2026-12-22 ci 包:規格核對的非必修:infra/governance/desired/github.json 記的 ci.yml、release.yml 身分又跟現況不同,reconcile-github 因此永遠不能整批套用;要在 origin 是 GitHub 的 clone 跑 workflow-identities 提案再套用。main 上本來就這樣、CI 不紅,這一版不擋。價值閘 recordOnly。",
-        "2026-12-30 讀回:還沒做。規則集只有 base-integrity、immutable-release-tags、verified-main 三筆"
+        "2026-12-30 讀回:還沒做。規則集只有 base-integrity、immutable-release-tags、verified-main 三筆",
+        "2026-12-30 期望設定跟著改成沒有這一道:infra/governance/desired/github.json、schema、model-validation 與對應測試;放回來會紅"
       ],
       "goalLink": {
         "block": "quality",
         "component": "quality-classes"
       },
       "verifiedAt": "e4d7266bb",
-      "orderReason": "排 0.1.0-beta.169。延後理由(外部依賴):使用者同意改 GitHub 保護設定;讀回:gh api repos/ajenchen/design-system/rulesets 列得出 fleet/release-source-integrity\n先前(下文的「這一版」指 0.1.0-beta.168):排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:"
+      "orderReason": "排 0.1.0-beta.169。延後理由(外部依賴):使用者同意改 GitHub 保護設定;讀回:gh api repos/ajenchen/design-system/rulesets 列得出 fleet/release-source-integrity\n先前(下文的「這一版」指 0.1.0-beta.168):排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:",
+      "userHold": {
+        "date": "2026-12-30",
+        "quote": "不要",
+        "ref": "session 48fe394d-3265-5602-9308-93797ec5f8bb 2026-12-30T18:16:59Z(他在下一版檢視頁的留言,整則;答的是「GitHub 多加兩道保護」那一段的「兩道都加上去，可以嗎？我建議可以。」;由協調者逐字轉述)。這一件是其中一道:release-source 分支的保護規則",
+        "goal": {
+          "notTaken": "只決定這兩道保護不加,不是長期目標"
+        }
+      },
+      "droppedReason": "剩下的那一步(建 fleet/release-source-integrity 規則集)使用者 2026-12-30 說不要。發版當下建 release-source 分支、補建 Release 的具名診斷都早已上線,照舊;分支先被建成指錯的,發版那一步會停。剩下的空窗是建好之後有寫入權限的人還是刪得掉、改得動。重開條件:使用者提起,或真的有這種分支被刪或被改"
     },
     {
       "id": "BL-487",
@@ -72435,7 +72455,7 @@
       "rootCause": "release-blocked-by-advisories-published-mid-run",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.169。延後理由(發布後):要等 0.1.0-beta.168 發布。使用者 2026-12-30T03:15:32.621Z 同意分兩段:0.1.0-beta.168 先放寬 npm 自帶的那些工具,其餘下一版;本項接的是「其餘」",
-      "suggestion": "程式做完了。剩三件:(1) 在 0.1.0-beta.169 的 PR 上讀回:必過那一支跑得完;合併後讀回每日排程真的讀得到、開得了單。(2) 28 天是 AI 推導,使用者只同意「只提醒並自動記待辦、不再擋發版」,報告時明講給他。(3) 使用者 2026-12-30T18:19:25Z 選「2」:發布前全新專案檢查也改成只提醒(只放 main 鎖檔裡同名同版的工具公告;產品那邊解析到別的版本仍會擋)。還沒在真的隔離環境跑過整關,0.1.0-beta.169 的 PR 上讀回。產品自己的 setup:all 不變",
+      "suggestion": "程式做完了。剩兩件要讀回:(1) 在 0.1.0-beta.169 的 PR 上:必過那一支跑得完;合併後讀回每日排程真的讀得到、開得了單。(2) 發布前裝全新產品的那道檢查:只有開發工具有漏洞時改成只提醒;最高等級、會進到產品的套件、這次新帶進來的照樣擋(使用者 2026-12-30T18:19:25Z 選「2」)。還沒在真的隔離環境跑過整關,在同一個 PR 上讀回。產品自己的 setup:all 不變。28 天是 AI 推導,使用者 2026-12-30T18:18:07Z 看過後說「照建議」= 保留;不用再改",
       "source": [
         {
           "date": "2026-12-30",
@@ -72451,6 +72471,14 @@
           "ref": "session 48fe394d-3265-5602-9308-93797ec5f8bb 2026-12-30T03:15:32.621Z(對話,他本人;整則)。回的題目:「可以讓我把發版前的檢查改成：不進產品的工具後來才被公告的漏洞，只要不是最高等級，就只提醒並自動記待辦、不再擋發版嗎？（這版先放寬 npm 自帶的，其餘下一版）」。取代他 2026-12-16T12:30:33.065Z「照你建議」裡「設計系統發版前那道閘仍然逐則擋」那一半",
           "goal": {
             "notTaken": "一道檢查擋不擋,不是新的長期目標"
+          }
+        },
+        {
+          "date": "2026-12-30",
+          "quote": "照建議",
+          "ref": "session 48fe394d-3265-5602-9308-93797ec5f8bb 2026-12-30T18:18:07Z(他在下一版檢視頁的留言,整則;錨在「開發工具的漏洞提醒，放太久要不要擋」那一段;由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "對這一件的指示,不是新的長期目標"
           }
         }
       ],
@@ -72502,6 +72530,12 @@
           "sentence": "確保是最有效率的最佳實務就照你建議",
           "state": "open",
           "reason": "「確保是最有效率的最佳實務就照你建議」:有條件的同意;npm 自帶的那一段在 0.1.0-beta.168 做,其餘開發工具與查證別家做法,接手 BL-1514(本項)"
+        },
+        {
+          "source": 2,
+          "sentence": "照建議",
+          "state": "open",
+          "reason": "「照建議」:建議是保留滿 28 天就擋的那一條,所以保留。他點到的字是另一個選項「拿掉。」,話是照建議,已在同一串寫明,其實要拿掉請他說;接手 BL-1514(本項)"
         }
       ],
       "evidence": [

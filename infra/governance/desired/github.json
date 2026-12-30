@@ -91,26 +91,6 @@
             "semanticSha256": "599ec3aa8d3ab63e7c23f7a44bd1d377db2e9c245ae5b330ae8b9bf935183546",
             "semanticVersion": 2
           }
-        },
-        {
-          "context": "Full suite(合併前 exact head 全套)",
-          "forbidCandidateControlledSkip": true,
-          "integration": "githubActions",
-          "releaseRequiredEvents": [
-            "push"
-          ],
-          "requireUnconditionalPullRequest": true,
-          "requiredEvents": [
-            "pull_request"
-          ],
-          "trustSource": "repository-workflow",
-          "workflow": ".github/workflows/ci.yml",
-          "workflowIdentity": {
-            "contentSha256": "2a6a810d66aded63edc074cde348523ed77baee5ad7708c3039653e8571591d2",
-            "gitBlobSha": "70475be71624a95b3aab22220f59525136e1a4a7",
-            "semanticSha256": "599ec3aa8d3ab63e7c23f7a44bd1d377db2e9c245ae5b330ae8b9bf935183546",
-            "semanticVersion": 2
-          }
         }
       ],
       "rulesets": [
@@ -196,32 +176,6 @@
             }
           ],
           "target": "tag"
-        },
-        {
-          "bypass_actors": [],
-          "conditions": {
-            "ref_name": {
-              "exclude": [],
-              "include": [
-                "refs/heads/release-source/*"
-              ]
-            }
-          },
-          "enforcement": "active",
-          "name": "fleet/release-source-integrity",
-          "rollout": "always",
-          "rules": [
-            {
-              "type": "deletion"
-            },
-            {
-              "type": "non_fast_forward"
-            },
-            {
-              "type": "update"
-            }
-          ],
-          "target": "branch"
         }
       ],
       "tagPolicy": {

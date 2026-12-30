@@ -67,7 +67,7 @@ jobs:
     env:
       # = ci.yml `verify` 的 name(required check 的 context);改名時 ci-workflow-scope 測試會紅。「讀」「判」兩步共用這一份
       FAN_IN_JOB: Verify(tsc + tests + compile + build)
-      # = ci.yml `full-suite` 全套那一輪的 name(第二個 required check 的 context;scripts/lib/ci-full-suite.mjs FULL_SUITE_CHECK_NAME);
+      # = ci.yml `full-suite` 全套那一輪的 name(scripts/lib/ci-full-suite.mjs FULL_SUITE_CHECK_NAME;GitHub 沒有把它設成必過);
       # 依改動那一輪它叫別的名字、而且不會紅。改名時 ci-workflow-scope 測試會紅
       FULL_SUITE_JOB: Full suite(合併前 exact head 全套)
       # = 同一個 job 在依改動那一輪的名字(scripts/lib/ci-full-suite.mjs FULL_SUITE_SELECTIVE_NAME;BL-403:名字依 mode 分流,兩個都只彙整上游)
