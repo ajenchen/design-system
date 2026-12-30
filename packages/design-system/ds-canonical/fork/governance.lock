@@ -1175,7 +1175,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/46f10bc55cdfdf834d0749eebff42ea0bb8576f361b36d2b6ba1851354c50150.blob",
-      "sha256": "139274c37fae13dc931418c4365249eb6a2c1525c9ca4134bc6ad2200386137d",
+      "sha256": "97ee1e7560773ee9db1bac331acc151f4486c01f3c6b3bc13242085ffd53bab9",
       "source": "scripts/lib/governance-dependency-bootstrap.mjs",
       "classification": null,
       "destination": "scripts/lib/governance-dependency-bootstrap.mjs"
@@ -1335,7 +1335,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "5567041e9fabbd8d4fcbd37df457ce0caf31ad5127060e6bfb38bbc8b3b50a01",
+      "sha256": "d3d20d687c4597b32645784563c5696e2ca95c3c08fef9ddb0ad7569a17f0325",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1423,7 +1423,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/ad079d8ec3ae0e9397fdd58ee4bb4520f88816bd9b3079a6bd26e4eb01e9ab0f.blob",
-      "sha256": "c871a3df6db8702f43c67250c98cfa87fe58f2cc44267c957709c601aa3f6098",
+      "sha256": "20950951c7d9ce63dfa3b52448190ea1cfb96e91cafdb8de793ef20e4947d144",
       "source": "scripts/lib/registry-install-verification.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-verification.mjs"
@@ -1591,7 +1591,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/fd421afcc55cead7ffd70bd214db278a2c6cbd2609f67887925e656be09d31af.blob",
-      "sha256": "c7b8aa6e8a502c100ccf3b1b813e0c71af1ea8d32e712c39eb9f2502271a80f0",
+      "sha256": "9556bd068941ac25165f3797bcd1b41dff1d40bcb6e91eed68e41e01a42639b9",
       "source": "scripts/lib/registry-install-runner.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-runner.mjs"

@@ -97,10 +97,14 @@ const REPORT_ONLY_VULNERABILITY_POLICIES = Object.freeze({
 // 並指向升級(那一版改不了,只有設計系統的新版能修)。
 // 照舊紅:已認列通報的嚴重度或範圍改變(user 同意 semver 認列時的原句「嚴重度或範圍改變」照擋)、專案自己的樹(根節點)、critical、
 // 已到期的 accepted-risk(user 2026-12-16「到期前沒換好，檢查會自動擋」)、
-// 收據對不上、筆數 / 結束碼不符、形狀出界。設計系統自己(setup-authority-governance.mjs)與發版前的消費端驗證格
-//(registry-install-runner.mjs 看到這個代號就判失敗)仍照 enforce,新的一則照舊在發版前擋下、逐則認列。
+// 收據對不上、筆數 / 結束碼不符、形狀出界。
+// 0.1.0-beta.168 起設計系統自己(setup-authority-governance.mjs 的預設;治理用 npm 或修補層釘版換過而還沒查核 → 回到 enforce)與發版前的消費端驗證格也照這個政策:整輪檢查跑到一半才公布的
+// 新一則不再擋發版,逐則印出等級與網址;發布後的讀回也只提醒。只有**每日排程**對 npm 上最新發布那一版的檢查(workflow 明寫
+// --fail-on-unreviewed-advisory)看到這個代號判失敗、開 issue —— 提醒因此有人接(判法 registry-install-verification.mjs judgeUnreviewedAdvisoryNotice)。
 // 這個範圍是 user 決定的:協調者問「已發布版本遇到發版後才公布的新通報,你選甲(只提醒)還是乙(維持照擋)?」(甲 = 發版後才公布、
 // 使用端自己處理不了的新通報只提醒,設計系統發版前那道閘仍然逐則擋),user 2026-12-16T12:30:33.065Z 回「照你建議」(session 52112fe1-170c-4504-bbc9-1b6da4397703)。
+// 「發版前那道閘仍然逐則擋」後來由 user 改掉:問「把發版前的檢查改成:不進產品的工具後來才被公告的漏洞,只要不是最高等級,就只提醒並
+// 自動記待辦、不再擋發版」(這版先放寬 npm 自帶的,其餘下一版),user 2026-12-30T03:15:32.621Z 同意。專案自己的樹不在這一版的範圍,照擋。
 // 甲只問到「新的一則」;已認列通報的嚴重度或範圍改變沒問到,協調者 12-16 決定照 user 原句照擋、不另問(本段的程式就是這個範圍)。
 export const CONSUMER_RELEASE_VULNERABILITY_POLICY = 'enforce-consumer-release'
 export const CONSUMER_RELEASE_ADVISORY_CODE = 'GOV-CONSUMER-RELEASE-ADVISORY'
@@ -136,14 +140,27 @@ export function runVulnerabilityAuditUnderPolicy(policy, run, {
   }
 }
 
-/** 純函式:消費端政策放行的那幾筆印成看得見的提醒(沒有就回空陣列)。代號 CONSUMER_RELEASE_ADVISORY_CODE 也是發版前驗證格判失敗的依據。 */
-export function consumerReleaseAdvisoryNotice(receipt) {
+export const ADVISORY_NOTICE_AUDIENCES = Object.freeze(['consumer', 'authority'])
+
+/**
+ * 純函式:消費端政策放行的那幾筆印成看得見的提醒(沒有就回空陣列);沒認列的新一則逐則一行「[等級] 網址」。代號
+ * CONSUMER_RELEASE_ADVISORY_CODE 也是每日排程檢查判失敗的依據。audience:'consumer' = 產品 repo(修法是升級);
+ * 'authority' = 設計系統自己(修法是逐則認列或換 npm,沒有「下一版」可升)。
+ */
+export function consumerReleaseAdvisoryNotice(receipt, { audience = 'consumer' } = {}) {
+  invariant(ADVISORY_NOTICE_AUDIENCES.includes(audience), `unsupported advisory notice audience:${String(audience)}`)
   const items = Array.isArray(receipt?.untriagedRuntimeFindings) ? receipt.untriagedRuntimeFindings : []
   if (!items.length) return []
+  const unreviewed = [...new Set(items.flatMap((item) => (item.unreviewedAdvisories ?? []).map((entry) => `   - [${entry.severity}] ${entry.url}`)))]
+  const authority = audience === 'authority'
   return [
-    `⚠️  ${CONSUMER_RELEASE_ADVISORY_CODE}:這一版的設計系統發布之後,上游對治理用的 npm(只在 setup、治理檢查、升級時執行,不進產品)內建的套件新登記了弱點通報,這一版沒有逐則認列過;只有設計系統的新版改得到,所以這次不擋、照常完成:`,
+    `⚠️  ${CONSUMER_RELEASE_ADVISORY_CODE}:上游對治理用的 npm(只在 setup、治理檢查、升級時執行,不進產品)內建的套件新登記了弱點通報,${authority ? '本 repo 還沒有逐則認列;不是 critical、也沒有碰到專案自己的相依' : '這一版的設計系統沒有逐則認列過;只有設計系統的新版改得到'},所以這次不擋、照常完成。沒認列的 ${unreviewed.length} 則:`,
+    ...unreviewed,
+    '   牽連到的套件:',
     ...items.map((item) => `   · ${item.name} ${item.severity} ← ${item.advisories.join(', ') || '(經由其他套件)'}(${item.reason})`),
-    '   請升級到下一版(npm run sync-all -- --apply --to <下一版>,一次一版;docs/04-ds-upgrade.md「Releases that setup no longer accepts」)。專案自己的相依、critical、到期的接受風險照舊擋。',
+    authority
+      ? '   請逐則查核後記進認列表,或換到修好的 npm(scripts/lib/governance-dependency-bootstrap.mjs);帶著它發布之後,每日的已發布版檢查會變紅並開 issue。專案自己的相依、critical、到期的接受風險、已認列通報的等級或範圍改變照舊擋。'
+      : '   請升級到下一版(npm run sync-all -- --apply --to <下一版>,一次一版;docs/04-ds-upgrade.md「Releases that setup no longer accepts」)。專案自己的相依、critical、到期的接受風險照舊擋。',
   ]
 }
 
@@ -665,7 +682,7 @@ function judgeAdvisoryDisposition(via, url, { today, dispositions }) {
 // semver 逐則認列:GHSA-rfgr-cjwv-66j6 只打到 npm 11.19.0 內建的 7.8.5(11.21.3 內建 7.8.6 已修),只服務仍裝著 11.19.0 的使用端。
 // 打得到(第三方 package.json 的相依範圍不設長度上限地進範圍解析,只吃 CPU),所以是 accepted-risk:userQuote 只能由 user 給,空著 = 擋在
 // awaiting-user-decision;到期自動擋。節點、經由、嚴重度的判法 = assertBundledFinding;專案自己的 semver 帶這則一律真升版。
-// 不在清單的新的一則:設計系統自己與發版閘一律擋;已發布版本的使用端只提醒(見 CONSUMER_RELEASE_VULNERABILITY_POLICY 上方)。
+// 不在清單的新的一則:只在治理用 npm 樹裡、不是 critical → 只提醒;每日排程對已發布那一版的檢查照紅(見 CONSUMER_RELEASE_VULNERABILITY_POLICY 上方)。
 // 逐則實跑、CI 形狀、為什麼不用修補層、到期日的理由:governance/planning/2026-12-16-semver-advisory-evidence.md。
 export const SEMVER_ADVISORY_DISPOSITIONS = Object.freeze([
   Object.freeze({ source: 1253088, url: 'https://github.com/advisories/GHSA-rfgr-cjwv-66j6', severity: 'moderate', range: '>=7.0.0 <7.8.6', disposition: 'accepted-risk', expiresOn: '2027-01-06', userQuote: '同意',
@@ -1130,6 +1147,9 @@ export function evaluateVerifiedHighVulnerabilityAudit({
     name,
     severity: finding.severity,
     advisories: Object.freeze(finding.via.filter((via) => via && typeof via === 'object').map((via) => String(via.url || `source:${via.source}`))),
+    // 只有本版沒認列的那幾則(同一筆裡已認列的不重列),帶各自的等級;夾在中間的套件自己沒有通報 = 空
+    unreviewedAdvisories: Object.freeze(finding.via.filter((via) => via && typeof via === 'object' && classifyAdvisoryAgainstRelease(via, triagedRows) === 'new')
+      .map((via) => Object.freeze({ url: String(via.url || `source:${via.source}`), severity: String(via.severity) }))),
     // 理由照原樣、不截斷(2026-12-16):裡面是逐則的「為什麼沒過」(not-in-allowlist:<網址> …),提醒要讓使用端看到每一則沒認列的;
     // 原本截在 400 字,22 則 tar 只印得出前 4 則(整合分支 2b55fa96b Verify fresh consumer 對照組 (a) 指名不到其餘 18 則)。
     reason: String(error?.message || error).replace(/^GOV-DEPENDENCY-BOOTSTRAP-001:/, ''),
@@ -2037,6 +2057,7 @@ export async function runVerifiedGovernanceDependencyBootstrap({
   afterStage = () => {},
   errorPrefix = 'GOV-DEPENDENCY-BOOTSTRAP-001',
   vulnerabilityPolicy = 'enforce',
+  advisoryNoticeAudience = 'consumer',
   report = (line) => console.error(line),
 } = {}) {
   invariant(GOVERNANCE_VULNERABILITY_POLICIES.includes(vulnerabilityPolicy), `unsupported vulnerability policy:${String(vulnerabilityPolicy)}`, errorPrefix)
@@ -2107,7 +2128,7 @@ export async function runVerifiedGovernanceDependencyBootstrap({
           }),
         }), { errorPrefix })
         skippedChecks.push(...(auditReceipt?.skipped ?? []))
-        for (const line of consumerReleaseAdvisoryNotice(auditReceipt)) report(line)
+        for (const line of consumerReleaseAdvisoryNotice(auditReceipt, { audience: advisoryNoticeAudience })) report(line)
       } else if (index === 1 && (registryPolicy.mirror || registryPolicy.closedNetwork)) {
         // 直連官方的封閉網路宣告(BL-516)也走這條:runPolicyRegistrySignatureAudit 封閉網路分支(不跑要 Sigstore 的 npm audit signatures)
         signatureReceipt = await runPolicyRegistrySignatureAudit({

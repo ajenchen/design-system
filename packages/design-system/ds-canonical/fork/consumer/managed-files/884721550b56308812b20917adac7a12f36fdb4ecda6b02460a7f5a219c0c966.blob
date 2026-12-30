@@ -14,7 +14,7 @@ Node.js version source: CI `setup-node`, the dev container image, and `scripts/c
 Netlify is pinned in its UI as the template README says). Session-start hooks never install or repair
 dependencies.
 
-If `npm run setup:all` stops on an advisory published after your release, follow the template
+If `npm run setup:all` stops on an advisory your release did not review, follow the template
 `docs/04-ds-upgrade.md`, "Releases that setup no longer accepts" (the only description, including which
 advisories from 0.1.0-beta.168 on print `GOV-CONSUMER-RELEASE-ADVISORY` and let setup complete).
 

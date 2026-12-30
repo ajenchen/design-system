@@ -144,7 +144,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:6e3ad1d5e188f06c620a0aa39689d4745c32b162de96dc584d1fe9584b1a5b29",
+      "hash": "sha256:aa28a329a8a8eb57f4af0e601989014f5fdf9048ac8a59abea2608d9bba8bd0e",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -990,12 +990,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:139274c37fae13dc931418c4365249eb6a2c1525c9ca4134bc6ad2200386137d",
+      "hash": "sha256:97ee1e7560773ee9db1bac331acc151f4486c01f3c6b3bc13242085ffd53bab9",
       "id": "exact-governance-dependency-bootstrap-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "size": 171238,
+      "size": 173647,
       "type": "file"
     },
     {
@@ -1488,7 +1488,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 17,
-      "hash": "sha256:12fbdd1771e7c05fbb93e42170653804239e68aa29c31090875d0c9789c02ab2",
+      "hash": "sha256:6e861c1050b16f386c6119d845754f9c96d350ce0defd104987adf90949ea6d8",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1505,21 +1505,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:50e4d76a91de31596163f1d2b13cdd7ea6328e872d5408aa827a17b4adb7f165",
+      "hash": "sha256:d3cb00ca9af3cf1db6732fbff2d88a0ece0dbeaf3b6f5b0a8ab0ba461016589e",
       "id": "governance-authority-setup-cli",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/setup-authority-governance.mjs",
-      "size": 18166,
+      "size": 19795,
       "type": "file"
     },
     {
-      "hash": "sha256:69d86bec4b3339cd5df5072376eea2b605440d7f7b2c08c74a090cd5d54409e1",
+      "hash": "sha256:884184eb23668643491d1cf33bdf8ca03dc643c2b1a826b35ebf05f646080492",
       "id": "governance-authority-setup-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/authority-setup.test.mjs",
-      "size": 21200,
+      "size": 29387,
       "type": "file"
     },
     {
@@ -1606,7 +1606,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:093d79be773d17db691887c7ba842f548558f790d457d41f6d15153280d290b5",
+      "hash": "sha256:924cc61080be855d42880e4cc85ba80850233d17d24b95d6000554f8369cb062",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2281,7 +2281,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 5,
-      "hash": "sha256:72d65c29111adf237f2a5027c86da7f9d9e0d78838eea227e3b9b9820e5628de",
+      "hash": "sha256:855071868a661cc3e986953facbe8749832adc50bb5aa4e8bcb2531082ea3798",
       "id": "product-template-documentation",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 903,
-      "hash": "sha256:a9df253e594d3b61a8d5c1e3a0a142f78aee07a66ddce76a7c7d7afe9cf04d27",
+      "hash": "sha256:d276b9803e6a5439db626677c2226ef8ac0f0235c6a0618cf9985c9117ace373",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

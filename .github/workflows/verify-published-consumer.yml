@@ -98,10 +98,14 @@ jobs:
       - name: Fresh consumer from the published npm version(shared install verification)
         env:
           PUBLISHED_VERSION: ${{ steps.verify.outputs.version }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
           [ -n "${PUBLISHED_VERSION:-}" ] || { echo "等傳播那一步沒有寫出版號(儀器失效)"; exit 2; }
-          node scripts/lib/registry-install-runner.mjs --published="@qijenchen/design-system@$PUBLISHED_VERSION"
+          # 沒逐則認列的弱點通報(只在治理用 npm 樹裡、不是 critical):發布後的讀回只提醒、不擋發版;每日排程判失敗,下面的 job 開 issue
+          args=(--published="@qijenchen/design-system@$PUBLISHED_VERSION")
+          if [ "$EVENT_NAME" = schedule ]; then args+=(--fail-on-unreviewed-advisory); fi
+          node scripts/lib/registry-install-runner.mjs "${args[@]}"
 
   # 2026-12-06(BL-279;rule-placement.md「觸發層級」T3:沒有 commit 也會變壞 → 排程):範本 repo 的鏡像與已發布的
   # .storybook/main.ts 會在本 repo 沒有任何 commit 時壞掉(鏡像 workflow 失敗、範本 repo 被改)。這一支原本只在

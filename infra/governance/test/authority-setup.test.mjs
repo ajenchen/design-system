@@ -2,15 +2,19 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { mock } from 'node:test'
 import { basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { CONSUMER_RELEASE_ADVISORY_CODE, SEMVER_ADVISORY_DISPOSITIONS } from '../../../scripts/lib/governance-dependency-bootstrap.mjs'
 import { resolveClosedPrivateRuntimeBase } from '../../../scripts/lib/closed-tool-execution.mjs'
 import { resolveExactNpmRuntimeContract, verifiedNodeTrustArgs } from '../../../scripts/lib/verified-exact-npm-runtime.mjs'
 import {
+  ADVISORY_REVIEWED_RUNTIME_PINS,
   AUTHORITY_DEPENDENCY_SETUP_COMMAND,
   AUTHORITY_MINIMUM_NODE_VERSION,
   DEPENDENCY_INSTALL_INPUT_PATHS,
   DEPENDENCY_PROGRAM_PATHS,
+  defaultAuthorityVulnerabilityPolicy,
   runAuthorityDependencySetup,
   runAuthorityGovernanceSetup,
 } from '../../../scripts/gates/static/setup-authority-governance.mjs'
@@ -233,6 +237,87 @@ function successfulRunnerResult(args) {
 }
 
 {
+  // 0.1.0-beta.168:設計系統自己的安裝(npm run setup:dependencies / setup:all,不給旗標)與已發布版使用端同一套判法。
+  // 只有「本版沒認列、整筆關在治理用 npm 樹、不是 critical」只提醒;其餘每一種各一格照擋。逐則印等級與網址。
+  const NEW_URL = 'https://github.com/advisories/GHSA-new0-0000-0168'
+  const advisory = (name, severity, fields = {}) => ({ source: 1299168, name, dependency: name, title: 'fixture', url: NEW_URL, severity, range: '<99.0.0', ...fields })
+  const bundled = (name, severity, via, effects = ['npm']) => ({ name, severity, isDirect: false, via, effects, range: '*', nodes: [`node_modules/npm/node_modules/${name}`], fixAvailable: false })
+  const npmFinding = (severity, via) => ({ name: 'npm', severity, isDirect: true, via, effects: [], range: '*', nodes: ['node_modules/npm'], fixAvailable: false })
+  const newOne = (severity, tweak = () => {}) => {
+    const findings = { ssri: bundled('ssri', severity, [advisory('ssri', severity)]), npm: npmFinding(severity, ['ssri']) }
+    tweak(findings)
+    return findings
+  }
+  const install = async (findings, options = {}) => {
+    const count = (severity) => Object.values(findings).filter((finding) => finding.severity === severity).length
+    const counts = { info: 0, low: count('low'), moderate: count('moderate'), high: count('high'), critical: count('critical'), total: Object.keys(findings).length }
+    const printed = []
+    const spy = mock.method(console, 'error', (line) => printed.push(String(line)))
+    try {
+      const result = await runAuthorityDependencySetup({
+        root: ROOT,
+        platform: 'linux',
+        nodeVersion: AUTHORITY_MINIMUM_NODE_VERSION,
+        runtimeFactory: runtimeFactory(ROOT),
+        runner: (_command, args) => (args?.includes('--audit-level=high')
+          ? { status: counts.high + counts.critical > 0 ? 1 : 0, stdout: JSON.stringify({ auditReportVersion: 2, vulnerabilities: findings, metadata: { vulnerabilities: counts } }), stderr: '' }
+          : successfulRunnerResult(args)),
+        ...options,
+      })
+      return { result, notice: printed.join('\n') }
+    } finally { spy.mock.restore() }
+  }
+
+  for (const severity of ['moderate', 'high']) {
+    const { result, notice } = await install(newOne(severity))
+    assert.equal(result.vulnerabilityAudit.status, 'passed-with-untriaged-runtime-advisories', `${severity}:只提醒`)
+    assert.ok(notice.includes(CONSUMER_RELEASE_ADVISORY_CODE), `${severity}:印代號`)
+    assert.ok(notice.split('\n').includes(`   - [${severity}] ${NEW_URL}`), `${severity}:逐則一行,帶等級與網址`)
+    assert.match(notice, /沒認列的 1 則/)
+    assert.match(notice, /逐則查核後記進認列表/, '設計系統自己的修法')
+    assert.doesNotMatch(notice, /sync-all/, '設計系統自己沒有「升級到下一版」可做')
+    await assert.rejects(() => install(newOne(severity), { vulnerabilityPolicy: 'enforce' }), /unremediated high\/moderate finding:ssri/, `${severity}:明寫 enforce 照舊全擋`)
+  }
+  assert.equal((await install(newOne('low'))).result.vulnerabilityAudit.status, 'passed', 'low 原本就不擋')
+
+  const row = SEMVER_ADVISORY_DISPOSITIONS.find((entry) => entry.disposition === 'accepted-risk')
+  const acceptedPlusNew = (fields) => ({
+    semver: bundled('semver', 'moderate', [advisory('semver', row.severity, { source: row.source, url: row.url, range: row.range, ...fields }), advisory('semver', 'moderate')]),
+    npm: npmFinding('moderate', ['semver']),
+  })
+  for (const [why, findings, pattern] of [
+    ['critical', newOne('critical'), /unremediated critical finding:/],
+    ['專案自己的樹', newOne('high', (value) => { value.ssri.nodes = ['node_modules/ssri'] }), /unremediated high\/moderate finding:ssri/],
+    ['同一筆同時打在專案自己的那一份與 npm 內建那一份', {
+      minimatch: { ...bundled('minimatch', 'moderate', [advisory('minimatch', 'moderate')]), nodes: ['node_modules/minimatch', 'node_modules/npm/node_modules/minimatch'] },
+      npm: npmFinding('moderate', ['minimatch']),
+    }, /minimatch finding/],
+    ['已認列那一則的等級變了', acceptedPlusNew({ severity: 'low' }), /semver finding/],
+    ['已認列那一則的範圍變了', acceptedPlusNew({ range: '>=7.0.0 <7.9.0' }), /semver finding/],
+  ]) await assert.rejects(() => install(findings), pattern, `${why} → 照擋`)
+
+  // 這次改動換了治理用 npm 或任一個修補層釘版 → 通報可能是它帶進來的,回到逐則擋;現在的 package.json 三個釘版都是查核過的那一版
+  const manifest = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+  assert.equal(defaultAuthorityVulnerabilityPolicy(manifest), 'enforce-consumer-release')
+  for (const name of ['npm', 'npm-runtime-brace-expansion-patch', 'npm-runtime-tar-patch']) {
+    assert.equal(ADVISORY_REVIEWED_RUNTIME_PINS[name], manifest.devDependencies[name], `${name} 的查核記錄 = 現在的釘版`)
+    for (const pin of [`${manifest.devDependencies[name]}9`, undefined]) assert.equal(defaultAuthorityVulnerabilityPolicy({ devDependencies: { ...manifest.devDependencies, [name]: pin } }), 'enforce', `${name}=${pin} → 逐則擋`)
+  }
+  assert.equal(defaultAuthorityVulnerabilityPolicy({}), 'enforce')
+
+  // 同意到期:同一份報告,到期日當天只提醒新的那一則,隔天照擋
+  const at = async (day, findings) => {
+    mock.timers.enable({ apis: ['Date'], now: new Date(`${day}T12:00:00Z`) })
+    try { return await install(findings) } finally { mock.timers.reset() }
+  }
+  const dayAfter = new Date(Date.parse(`${row.expiresOn}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+  const onExpiry = await at(row.expiresOn, acceptedPlusNew())
+  assert.equal(onExpiry.result.vulnerabilityAudit.status, 'passed-with-untriaged-runtime-advisories')
+  assert.ok(onExpiry.notice.includes(NEW_URL) && /沒認列的 1 則/.test(onExpiry.notice), '已認列的那一則不算進沒認列的清單')
+  await assert.rejects(() => at(dayAfter, acceptedPlusNew()), /semver finding/, '同意過、已到期 → 照擋')
+}
+
+{
   const calls = []
   await runAuthorityGovernanceSetup({
     root: ROOT,
@@ -373,6 +458,28 @@ await assert.rejects(
         pattern,
         `a reference tree pinning ${label} must fail closed`,
       )
+    }
+    {
+      // 同一則只在 npm 樹裡的新通報:釘著沒查核過的 npm(這裡用另一個認證版)、不給政策 → 逐則擋;只有釘版那一處不同(查核過的那一版只提醒,見上面那一區塊)
+      const tree = pinReferenceNpm(referenceTree(), { version: '11.19.0', integrity: NPM_11_19_0_INTEGRITY })
+      const via = { source: 1299168, name: 'ssri', dependency: 'ssri', title: 'fixture', url: 'https://github.com/advisories/GHSA-new0-0000-0168', severity: 'moderate', range: '<99.0.0' }
+      const finding = (name, fields) => ({ name, severity: 'moderate', isDirect: false, range: '*', fixAvailable: false, ...fields })
+      const vulnerabilities = {
+        ssri: finding('ssri', { via: [via], effects: ['npm'], nodes: ['node_modules/npm/node_modules/ssri'] }),
+        npm: finding('npm', { isDirect: true, via: ['ssri'], effects: [], nodes: ['node_modules/npm'] }),
+      }
+      const setup = (options) => runAuthorityDependencySetup({
+        root: tree,
+        platform: 'linux',
+        nodeVersion: AUTHORITY_MINIMUM_NODE_VERSION,
+        runtimeFactory: runtimeFactory(tree),
+        runner: (_command, args) => (args?.includes('--audit-level=high')
+          ? { status: 0, stdout: JSON.stringify({ auditReportVersion: 2, vulnerabilities, metadata: { vulnerabilities: { info: 0, low: 0, moderate: 2, high: 0, critical: 0, total: 2 } } }), stderr: '' }
+          : successfulRunnerResult(args)),
+        ...options,
+      })
+      await assert.rejects(() => setup(), /unremediated high\/moderate finding:ssri/, '換過 npm、還沒查核 → 逐則擋')
+      assert.equal((await setup({ vulnerabilityPolicy: 'enforce-consumer-release' })).vulnerabilityAudit.status, 'passed-with-untriaged-runtime-advisories', '反面:擋下來的只有預設政策這一處')
     }
     // 對照組:入口指到的檔沒有宣告自己是這一行(例:消費端的 setup 程式)、或入口檔不在那棵樹裡 → 仍然紅(守的是「它是 authority 樹」,沒有變少)。
     for (const [label, shape] of [
