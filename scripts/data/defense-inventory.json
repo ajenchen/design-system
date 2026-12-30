@@ -390,6 +390,7 @@
     "gate:scripts/gates/browser/hover-reveal-uniform-actions-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/i18n-en-us-labels-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/inline-edit-empty-delegated-invariant.mjs": "ui-render",
+    "gate:scripts/gates/browser/inline-edit-link-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/layer-order-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/layout-body-edges-invariant.mjs": "ui-render",

@@ -32,8 +32,8 @@
     "verify:consumer": "npm run governance:check && npm run typecheck && npm run lint:imports && npm run build && npm run audit:a11y"
   },
   "dependencies": {
-    "@qijenchen/design-system": "0.1.0-beta.168",
-    "@qijenchen/storybook-config": "0.1.0-beta.168",
+    "@qijenchen/design-system": "0.1.0-beta.169",
+    "@qijenchen/storybook-config": "0.1.0-beta.169",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
