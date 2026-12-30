@@ -72214,7 +72214,7 @@
         "別家一手說明(2026-12-30 讀):GitHub dependency-review-action 的 fail-on-scopes 預設 runtime,只擋 PR 帶進來的;Google osv-scanner 的 PR 掃描 only report new vulnerabilities introduced through the pull request,既有的交給排程掃。我們多擋一種:工具只要是新帶進來的也擋",
         "不採公告快照:只解決跑到一半,發布前重查又會遇到同一則"
       ],
-      "verifiedAt": "cf18e1f98"
+      "verifiedAt": "e4d7266bb"
     },
     {
       "id": "BL-1515",
