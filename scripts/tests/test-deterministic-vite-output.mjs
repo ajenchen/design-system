@@ -11,7 +11,7 @@ import {
   normalizeViteEmptyCssPlaceholders,
   orderedModuleGraphPlugin,
 } from '../../packages/design-system/vite-deterministic-output.mjs'
-import { devDisplayNamesPlugin, displayNamesReadAtRuntime } from '../../packages/design-system/vite-dev-display-names.mjs'
+import { devDisplayNamesPlugin, displayNamesReadAtRuntime, guardOnce } from '../../packages/design-system/vite-dev-display-names.mjs'
 import { stripComments, stripCssComments } from '../../packages/design-system/vite-strip-comments.mjs'
 import { listedNames, reexportAll, reexportOnce, reexportOncePlugin } from '../../packages/design-system/vite-reexport-once.mjs'
 
@@ -115,6 +115,13 @@ test('只在同一行加上判斷,行數不變;執行時會讀的、`named()` �
   assert.equal(plugin.transform("X.displayName = 'X'", '/elsewhere/x.tsx'), null)
 })
 
+test('一個檔有好幾行同樣的判斷時只寫一次:先後與行數不變;只有一行的、函式裡的、行尾有註解的照舊', () => {
+  const guard = "if (process.env.NODE_ENV !== 'production') "
+  assert.equal(guardOnce(`${guard}A.displayName = 'A'\nconst b = 1\n;${guard}(B as { displayName?: string }).displayName = 'B'\n${guard}C.displayName = A.displayName\nend`),
+    `\nconst b = 1\n\n${guard}{ A.displayName = 'A'; (B as { displayName?: string }).displayName = 'B'; C.displayName = A.displayName }\nend`)
+  for (const code of [`${guard}A.displayName = 'A'\nb`, `${guard}A.displayName = 'A'\n  ${guard}B.displayName = 'B'`, `${guard}A.displayName = 'A' // x\n${guard}B.displayName = 'B'`]) assert.equal(guardOnce(code), code)
+})
+
 const load = async (mode, code) => {
   const [{ output }] = await build({
     configFile: false, logLevel: 'silent', mode,
@@ -132,7 +139,11 @@ test('打包好的元件庫:開發時有名字,正式版只剩執行時會讀的
   for (const out of [dev, prod]) assert.match(out, /\bFieldLabel\.displayName = "FieldLabel"/)
   // 執行時會讀的每一個名字,在出貨檔裡都沒有被加上判斷
   const shipped = globSync('dist/**/*.js', { cwd: root }).map((file) => readFileSync(path.join(root, file), 'utf8')).join('\n')
-  const guarded = new Set([...shipped.matchAll(/^\s*if \(process\.env\.NODE_ENV !== "production"\) .*displayName = "(\w+)"|named\(process\.env\.NODE_ENV !== "production" \? "(\w+)"/gm)].map(([, assigned, named]) => assigned ?? named))
+  const guarded = new Set([
+    ...[...shipped.matchAll(/^\s*if \(process\.env\.NODE_ENV !== "production"\) (?:\{\n(?:  .*\n)+?\}|.*)/gm)].flatMap(([block]) => [...block.matchAll(/\.displayName = "(\w+)"/g)]),
+    ...shipped.matchAll(/named\(process\.env\.NODE_ENV !== "production" \? "(\w+)"/g),
+  ].map(([, name]) => name))
+  assert.doesNotMatch(shipped, /^if \(process\.env\.NODE_ENV !== "production"\) \w+\.displayName = .*\n(?:\S.*\n)?if \(process\.env\.NODE_ENV !== "production"\) \w+\.displayName = /m)
   assert.ok(guarded.size > 100)
   assert.deepEqual([...displayNamesReadAtRuntime(sources)].filter((name) => guarded.has(name)), [])
 })
