@@ -117,7 +117,7 @@ jobs:
           # 只是在描述對照組,不算 —— 真實資料試跑(2026-12-06,38 個失敗的 PR run)抓到 46650663010 / 46623005978 兩次:
           # Verify static 紅在缺 @gate-contract(產品裁決),同一步前面通過的自測行寫著「→ INSTRUMENT-FAIL exit 2」,舊規則會判成該重跑
           # 同一步自己的宣告行(不是通過行)帶 SELFTEST-STALE = 突變錨點對不上原始碼,每次都紅:這一步不算可重跑(BL-403)
-          # 同時跑多支指令的步驟(ci-parallel-lines.mjs 逐支印「▶ 指令 … ⏱ N 秒,結束碼 C:指令」):每一支紅的都要自己宣告過 ——
+          # 同時跑多支指令的步驟(scripts/lib/ci-parallel-lines.mjs 逐支印「▶ 指令 … ⏱ N 秒,結束碼 C:指令」):每一支紅的都要自己宣告過 ——
           # 一支沒量到、另一支是產品紅時,整步的輸出裡有標記,以前會被當成可重跑,第二次綠就放行(BL-1506)
           cat > "$work/failing-steps.awk" <<'AWK'
           BEGIN { esc = sprintf("%c", 27) }
@@ -127,7 +127,7 @@ jobs:
           grouped { next }
           /##\[error\]Process completed with exit code [0-9]+\./ { failing++; if (!hit || stale || unmarked) bare++; hit = 0; stale = 0; part = 0; unmarked = 0; next }
           { body = $0; sub(/^[0-9T:.Z-]+ /, "", body) }
-          body ~ /^▶ (node|npm run) / { part = 0 }
+          body ~ /^▶ [a-z]+ / { part = 0 }
           body ~ /^⏱ [0-9]+ 秒,結束碼 [0-9]+:/ { if (body !~ /^⏱ [0-9]+ 秒,結束碼 0:/ && !part) unmarked = 1; part = 0 }
           /SELFTEST-STALE/ { body = $0; sub(/^[0-9T:.Z-]+ /, "", body); sub(/^[ \t]+/, "", body); if (body !~ /^(✓|✅|✔|ok )/) stale = 1 }
           /INSTRUMENT-FAIL/ { body = $0; sub(/^[0-9T:.Z-]+ /, "", body); sub(/^[ \t]+/, "", body); if (body !~ /^(✓|✅|✔|ok )/) hit = part = 1 }
