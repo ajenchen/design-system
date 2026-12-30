@@ -11,7 +11,7 @@
  *         短表的骨架帶(`data-row-shell-short`)照原樣不顯示(BL-1530)。
  *   紅: `--selftest` 用合成的圖驗裁切與判定(灰條紅、只有捲軸區不同綠、對照組看不出差 = 儀器失效);差異像素 > 0,或短表的骨架帶照原樣顯示著 → exit 1。對照組(每次都跑):把蓋住骨架的那塊底拿掉,每個主題至少一則要看得出差異;骨架提到最上層,每一格都要看得出差異。
  *   綠: 六格的內容區差異像素全部是 0。不是抽籤:每格先把同一個樣子拍兩次,兩張完全一樣才拿來比(不一樣 = 儀器失效);捲軸會淡出,拍之前一律藏起來;同一份建置連跑 5 趟結果相同。
- *   缺前置: 沒有 Storybook 建置 / 起不了瀏覽器 → INSTRUMENT-FAIL exit 2。
+ *   缺前置(exit 2): 不是 Mac(iOS / macOS 兩個目標都要 Mac)→ SKIPPED-ENV;Mac 上沒有 Storybook 建置 / 起不了 Safari → INSTRUMENT-FAIL。
  *   儀器失效(exit 2): 頁面沒回報、沒有列 / 骨架 / 底、同一頁拍兩次不一樣、對照組看不出差異。一律紅,不當成過。
  *
  * --target=ios        iPhone 模擬器的 Safari(自己挑最新一版 iOS 的 iPhone 開機;環境變數 UDID 可指定已開好的那一台;截圖 = 螢幕合成結果)
@@ -25,7 +25,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { extname, join, resolve, sep } from 'node:path'
 import { PNG } from 'pngjs'
 // 自己開的是 Safari / WebKit(不經 playwright);仍從共用啟動檔取標記:它同時讓接管線時的輸出寫完才結束
-import { INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, SKIPPED_ENV_MARKER } from '../../lib/launch-browser.mjs'
 
 const arg = (name, fallback) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback
 const TARGET = arg('target', 'ios')
@@ -224,6 +224,12 @@ function selftest() {
 }
 if (process.argv.includes('--selftest')) process.exit(selftest() ? 0 : 1)
 
+// Safari 只有 Mac 有:夜間與 PR 的 Linux 機器跑到這支時照「環境起不來」講,不說成儀器失效(2026-12-30,CI 163509171387)
+if (TARGET !== 'webkitgtk' && process.platform !== 'darwin') {
+  console.error(`⚠️  ${SKIPPED_ENV_MARKER}:--target=${TARGET} 要 Mac 上的 Safari,這台是 ${process.platform}(沒有驗到東西;Mac 那一格在 .github/workflows/a11y-and-size.yml)`)
+  process.exit(2)
+}
+
 const started = Date.now()
 let driver = null
 let red = 0
@@ -278,5 +284,6 @@ try {
   await driver?.close()
   server.close()
 }
-console.log(`${red || unmeasured ? '✗' : '✓'} safari-row-shell(${TARGET}):透出 ${red} 格、量不到 ${unmeasured} 格,耗時 ${Math.round((Date.now() - started) / 1000)} 秒`)
+// 只有沒量到時,總結這行也帶標記:少了它,讀輸出的工具會當成產品紅,不在另一台重量
+console.log(`${red ? '✗' : unmeasured ? `✗ ${INSTRUMENT_FAIL_MARKER}:` : '✓'} safari-row-shell(${TARGET}):透出 ${red} 格、量不到 ${unmeasured} 格,耗時 ${Math.round((Date.now() - started) / 1000)} 秒`)
 process.exit(red ? 1 : unmeasured ? 2 : 0)
