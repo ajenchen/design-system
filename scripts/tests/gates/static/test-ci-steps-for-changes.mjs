@@ -1786,11 +1786,11 @@ for (const [list, bad] of [
     // 真的刪:工作樹的一份副本,檔從 git 清單與磁碟都拿掉,再用副本裡的選格工具選
     const copy = mkdtempSync(join(tmpdir(), 'ci-steps-gone-'))
     try {
-      const inCopy = (cmd, ...a) => execFileSync(cmd, a, { cwd: copy, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 })
+      const inCopy = { cwd: copy, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 }
       const files = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0').filter((f) => f && existsSync(join(ROOT, f)))
       for (const f of files) { mkdirSync(dirname(join(copy, f)), { recursive: true }); cpSync(join(ROOT, f), join(copy, f), { verbatimSymlinks: true, recursive: true }) }
       symlinkSync(join(ROOT, 'node_modules'), join(copy, 'node_modules'))
-      inCopy('git', 'init', '-q')
+      execFileSync('git', ['init', '-q'], { ...inCopy, shell: false })
       const gone = [
         ['scripts/lib/data-table-visible-band.mjs', 'verify-browser-datatable'], // import 的
         ['scripts/lib/data-table-baseline-judge.mjs', 'verify-browser-datatable-baseline'], // 被開起來的程式 import 的
@@ -1798,13 +1798,13 @@ for (const [list, bad] of [
         ['packages/design-system/ds-canonical/hooks/lib/_hook_integrity.sh', 'verify-browser-control-groups'], // 相對自己位置讀的
       ]
       for (const [file, job] of gone) { rmSync(join(copy, file)); assert.ok(selectJobs({ files: [file], doc: ciDoc }).run.includes(job), `對照:只改 ${file} 沒有選到 ${job}`) }
-      inCopy('git', 'add', '-A')
-      const probe = `const m = await import('./scripts/gates/static/ci-steps-for-changes.mjs'); const { readFileSync } = await import('node:fs'); const yaml = (await import('yaml')).default
-        const doc = yaml.parse(readFileSync('.github/workflows/ci.yml', 'utf8'))
-        console.log(JSON.stringify({ runs: ${JSON.stringify(gone.map(([f]) => f))}.map((f) => m.selectJobs({ files: [f], doc }).run), plain: [...m.importClosure('scripts/gates/browser/data-table-scroll-perception.mjs')].includes('scripts/lib/data-table-visible-band.mjs') }))`
-      const { runs, plain } = JSON.parse(inCopy(process.execPath, '--input-type=module', '-e', probe))
-      for (const [i, [file]] of gone.entries()) assert.deepEqual(selectJobs({ files: [file], doc: ciDoc }).run.filter((job) => !runs[i].includes(job)), [], `刪掉 ${file} 之後少選了 job`)
-      assert.equal(plain, false, '閉包本身已經收不存在的檔,對照組不再代表修前')
+      execFileSync('git', ['add', '-A'], { ...inCopy, shell: false })
+      // 用副本裡那支工具自己的指令選(CI scope 走同一條)
+      for (const [file] of gone) {
+        const { run } = JSON.parse(execFileSync(process.execPath, ['scripts/gates/static/ci-steps-for-changes.mjs', '--scope', `--files=${file}`, '--json'], { ...inCopy, shell: false }))
+        assert.deepEqual(selectJobs({ files: [file], doc: ciDoc }).run.filter((job) => !run.includes(job)), [], `刪掉 ${file} 之後少選了 job`)
+      }
+      assert.deepEqual([...importClosure('scripts/lib/刪掉了.mjs')], [], '閉包本身已經收不存在的檔,對照組不再代表修前')
     } finally { rmSync(copy, { recursive: true, force: true }) }
   })
   check('對照組:修前的量法(一行找不到腳本 = 保守)對參考建置 / film 的 shell 行判成對不出;逐指令判讀(lineFacts)判得出', () => {
