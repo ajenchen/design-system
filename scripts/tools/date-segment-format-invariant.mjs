@@ -122,11 +122,11 @@ const decode = (s) => s.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(
 const text = (html) => decode(html.replace(/<[^>]+>/g, ' ')).replace(/[\s   ]+/gu, ' ').trim()
 /** 某個屬性的所有值(已解碼) */
 const attrs = (html, name) => [...html.matchAll(new RegExp(`\\s${name}="([^"]*)"`, 'g'))].map((m) => decode(m[1]))
-/** 議程那一列的讀屏名稱去掉標題:事件外層(data-calendar-event-id 那個標籤)的 aria-label —— 完整起訖只寫在這裡(看得見的第二行只寫這一天的時間) */
+/** 議程那一列的讀屏名稱去掉標題與最後的「第幾天」(`labels` 的字,不是日期格式):事件外層(data-calendar-event-id 那個標籤)的 aria-label —— 完整起訖只寫在這裡(看得見的第二行只寫這一天的時間) */
 function agendaRange(html, id) {
   const tag = html.match(new RegExp(`<button[^>]*data-calendar-event-id="${id}"[^>]*>`))?.[0]
   const name = tag?.match(/aria-label="([^"]*)"/)?.[1]
-  return name ? text(name).replace(/^Data center migration，/u, '') : null
+  return name ? text(name).replace(/^Data center migration，/u, '').replace(/ · 第 \d+ 天，共 \d+ 天$/u, '') : null
 }
 /** 議程那一列看得見的時間字:事件外層(data-calendar-event-id)之後第一個 data-calendar-time 的字 */
 function agendaTime(html, id) {

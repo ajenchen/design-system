@@ -480,9 +480,9 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
 
   /**
    * 事件的**日期段**寫法 —— 與 DatePicker 同一組設定(`DateFormatOptions` = `formatOptions` + `locale` + 日期段寫法函式 `format`,產品給 DatePicker 的那一份可以原樣傳進來)。
-   * 套用的地方:詳情開始 / 結束兩欄(平常與編輯中的字;編輯中那兩個 `DatePicker` 的語系也是它)、議程裡滿 24 小時的有時段事件的起訖日期時刻
-   * (兩處同一份寫法,calendar.spec.md「事件詳情浮層」開始 / 結束)。不套用:格陣與工具列的標題、星期名、議程左欄的日期(月 + 日 + 星期的標題寫法)、
-   * 讀屏名稱裡的日期 —— 那些跟 `locale` 走。
+   * 套用的地方:詳情開始 / 結束兩欄(平常與編輯中的字;編輯中那兩個 `DatePicker` 的語系也是它)、議程裡滿 24 小時的有時段事件讀屏名稱的起訖日期時刻
+   * (兩處同一份寫法,calendar.spec.md「事件詳情浮層」開始 / 結束;看得見的第二行只寫這一天的時間)。不套用:格陣與工具列的標題、星期名、議程左欄的日期(月 + 日 + 星期的標題寫法)、
+   * 其他讀屏名稱裡的日期 —— 那些跟 `locale` 走。
    * `formatOptions` 只取日期欄位(年 / 月 / 日 / 星期 / 紀元 / `dateStyle`),時間段一律照 `eventTimeFormat`、時區一律是瀏覽器的【AI 推導】;
    * `locale` 管這一段整串字(Intl 一個格式化器排日期與時間,區間的連接字也跟它;例 zh-TW 跨日寫「至」)。
    * `format`(函式)= 日期段整段由它寫(`formatOptions` 的日期欄位不再作用),時間段、日期與時間之間的字、區間連接字仍照 `locale`(DatePicker 同一條)。

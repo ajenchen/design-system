@@ -45,7 +45,7 @@ interface AgendaViewProps {
   detailOpenIn: (host: 'grid' | 'list', id: string) => boolean
 }
 
-/** 議程載入中畫幾格骨架(日期框 + 一列)【AI 推導】 */
+/** 議程載入中畫幾格骨架(日期欄 + 兩行高的一列)【AI 推導】 */
 const AGENDA_LOADING_DAYS = 3
 
 export function AgendaView({ gridRef, days, events, locale, labels, listName, framed, loading, todayMs, formatters, rowText, look, detailOpenIn }: AgendaViewProps) {

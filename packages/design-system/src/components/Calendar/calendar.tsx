@@ -563,7 +563,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const nowMs = todayProp ? todayProp.getTime() : clockMs
   // 事件的時間區間字(週 / 日方塊第二行、議程、讀屏名稱)
   const timeRangeText = React.useMemo(() => timeRangeTextOf(eventFormatters.time), [eventFormatters.time])
-  // 議程一列的時間字與讀屏名稱(calendar-views.spec.md「議程」事件列,D17):有時段寫起訖、全天寫「全天」、滿 24 小時的有時段長條寫起訖日期時刻
+  // 議程一列的讀屏名稱(calendar-views.spec.md「議程」事件列):標題 + 完整起訖 + 第幾天、地點;滿 24 小時的有時段事件,起訖寫日期時刻
   // (與詳情開始 / 結束兩欄同一份寫法與語系:eventDateFormat 有傳就一起換,calendar.spec.md「事件詳情浮層」開始 / 結束兩欄)
   const hasDetailDateFormat = detailDateFormat !== undefined
   const agendaDateTime = React.useMemo(
@@ -590,7 +590,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       : nth === dayCount ? labels.agendaUntil(eventFormatters.time.format(entry.end))
       : labels.allDay
     const rest = [dayCount > 1 && labels.agendaDayOf(nth, dayCount), entry.event.location?.trim()].filter(Boolean).join(' · ')
-    return { time: null, meta: { time, rest }, nameOf: (title: string) => labels.event(title, range, allDay) }
+    return { time: null, meta: { time, rest }, nameOf: (title: string) => [labels.event(title, range, allDay), rest].filter(Boolean).join(' · ') }
   }
   /** 三種檢視共用的參數 */
   const viewProps = {

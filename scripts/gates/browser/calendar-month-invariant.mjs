@@ -4113,7 +4113,7 @@ const BLOCKS = {
   //   V5 只有時間格捲:一開始捲到 07:00(scrollTop = 7 × 58,半小時一格 29【SLOT-29(定)】);往下捲 200 後星期列與全天列不動。
   //   V6 深色不透出格線:深色主題下「Q3 規劃工作坊」(14:00–16:30,跨過 15:00 與 16:00 兩條整點線)方塊裡,整點線那一列像素 = 方塊底色(每色版差 ≤ 2)。
   //   V7 議程【AGENDA(定)】:第一天那一格 日期框離格左 / 格頂 = loose、事件欄左緣 = 格左 + loose + 最寬日期欄 + loose、日期與事件之間沒有直線、天與天之間一條 1px 線。
-  //   V7R 兩行的列【AGENDA-ROW(定)】:V7R-date 日期對標題 / 星期對第二行 / 日期框 24 / 置中;V7R-row 留白、色條、字的左緣、列距 4;V7R-text 第幾天、過夜、起、至、地點;V7R-weight 標題 14 / 500、第二行 14 / 400【AGENDA-TITLE(定)】。
+  //   V7R 兩行的列【AGENDA-ROW(定)】:V7R-date 日期對標題 / 星期對第二行 / 日期框 24 / 置中;V7R-row 留白、色條、字的左緣、列距 4;V7R-text 第幾天、過夜、起、至、地點;V7R-weight 標題 14 / 500、第二行 14 / 400【AGENDA-TITLE(定)】;V7R-name 讀屏名稱念得到第幾天與地點。
   //   V8 鍵盤【VIEW-KB(定)】:整個格陣只有一個 Tab 停靠點,停在今天(7/15)的 07:00 那一格。
   // 詳情標籤欄(calendar.spec.md「事件詳情浮層」「標籤欄多寬」、field-group.spec.md「標籤欄寬」):標籤在左,標籤欄寬由整組最長的標籤決定、
   // 有上限、超過就換行。四種語言 × 會議 / 任務(含產品加的欄位)/ 只能看 / 欄位名特別長的會議。四種語言的字寬差很多,只看中文看不出歪。
@@ -4469,7 +4469,7 @@ const BLOCKS = {
               id: row.dataset.calendarEventId, day: day.dataset.calendarAgendaDay, top: b.top, bottom: b.bottom, titleMid: mid(label), metaMid: mid(desc), gap: desc.top - label.bottom,
               pad: [label.top - b.top, b.bottom - desc.bottom], right: b.right - label.right, text: label.left - b.left,
               bar: bar && [bar.left - b.left, bar.top - b.top, b.bottom - bar.bottom, bar.width, label.left - bar.right], padWant: (field - label.height) / 2,
-              meta: row.querySelector('[data-item-desc]').lastElementChild.textContent,
+              meta: row.querySelector('[data-item-desc]').lastElementChild.textContent, name: (row.closest('[aria-label]') ?? row).getAttribute('aria-label') ?? '',
               font: [...row.querySelector('[data-item-desc]').children].map((el) => { const deep = el.querySelector('.truncate') ?? el, cs = getComputedStyle(deep); return `${parseFloat(cs.fontSize)}/${cs.fontWeight}` }).join(' '),
             }
           })
@@ -4488,10 +4488,12 @@ const BLOCKS = {
         badRow.length ? `「${badRow[0].id}」文字離上 / 下 ${badRow[0].pad.map(f).join(' / ')}(規格 ${f(badRow[0].padWant)})、兩行間 ${f(badRow[0].gap)}(2)、離右 ${f(badRow[0].right)}(8)、字離左 ${f(badRow[0].text)}(12)、色條 左 / 上 / 下 / 寬 / 到字 ${badRow[0].bar ? badRow[0].bar.map(f).join(' / ') : '沒有'}(2 / 2 / 2 / 2 / 8)` : `${rows.length} 列:留白、色條、字的左緣都對;事件之間 ${[...new Set(gaps.map(f))].join(' / ')}(規格 4)`)
       const fonts = [...new Set(rows.map((x) => x.font))]
       check('V7R-weight', fonts.length === 1 && fonts[0] === '14/500 14/400', `標題、第二行的字級 / 字重 ${fonts.join('、')}(規格 14/500 14/400)`)
+      const flat = (o) => JSON.stringify(o).replace(/[\s\u202f\u00a0]+/gu, '')
+      const unread = rows.filter((x) => x.meta.split(' · ').slice(1).some((part) => !flat(x.name).includes(flat(part).slice(1, -1))))
+      check('V7R-name', unread.length === 0, unread.length ? `「${unread[0].name}」少念了「${unread[0].meta}」的第幾天或地點` : `${rows.length} 列的讀屏名稱都念得到第幾天與地點`)
       const metaOf = (id) => rows.filter((x) => x.id === id).map((x) => x.meta)
       const seen = { w1: metaOf('w1'), w18: metaOf('w18'), w22: metaOf('w22') }
       const want = { w1: ['全天 · 第 3 天，共 5 天', '全天 · 第 4 天，共 5 天', '全天 · 第 5 天，共 5 天'], w18: ['下午10:00 – 7月17日 上午1:00'], w22: ['上午9:00 起 · 第 1 天，共 3 天 · 內湖機房', '全天 · 第 2 天，共 3 天 · 內湖機房', '至 下午5:00 · 第 3 天，共 3 天 · 內湖機房'] }
-      const flat = (o) => JSON.stringify(o).replace(/[\s\u202f\u00a0]+/gu, '')
       check('V7R-text', flat(seen) === flat(want), `第二行 ${JSON.stringify(seen)}(規格 ${JSON.stringify(want)})`)
       // V11 議程有框時框跟著內容長:少量事件 → 框的內緣底 = 最後一天底;前提 = 捲動區沒有溢出(內容比可視矮)、這一則有框
       // 換到只有兩筆的那一則:團隊那一則改兩行後比視窗高,量不到「框收在最後一天底下」
@@ -5234,6 +5236,7 @@ const MUTANTS = [
   { name: '方塊拿掉不透明墊底(深色淡底半透明,透出格線)', block: 'views', expect: ['V6'], css: '[data-calendar-view] [data-calendar-start] { background-color: transparent !important; background-image: none !important; }' },
   { name: '議程日期欄靠上(不跟標題同一份上下留白)', block: 'views', expect: ['V7R-date'], css: '[data-calendar-agenda-date] { padding-top: 0 !important; }' },
   { name: '議程兩行列的色條到字改回 4', block: 'views', expect: ['V7R-row'], css: '[data-calendar-agenda-day] [data-calendar-list-row] > :first-child { gap: 4px !important; }' },
+  { name: '議程的讀屏名稱沒念第幾天與地點', block: 'views', expect: ['V7R-name'], dom: () => { for (const el of document.querySelectorAll('[data-calendar-agenda-day] [data-calendar-event-id]')) { const b = el.closest('[aria-label]') ?? el; b.setAttribute('aria-label', (b.getAttribute('aria-label') ?? '').split(' · ')[0]) } } },
   { name: '議程標題改回一般字重', block: 'views', expect: ['V7R-weight'], css: '[data-calendar-agenda-day] [data-item-desc] > :first-child { font-weight: 400 !important; } [data-calendar-agenda-day] [data-item-desc] > :first-child * { font-weight: inherit !important; }' },
   { name: '議程跨日事件少寫第幾天', block: 'views', expect: ['V7R-text'], dom: () => { for (const el of document.querySelectorAll('[data-calendar-agenda-day] [data-item-desc] > :last-child')) el.textContent = el.textContent.replace(/第 \d+ 天，共 \d+ 天/u, '') } },
   { name: '議程日期與事件之間畫回直線', block: 'views', expect: ['V7'], css: '[data-calendar-agenda-day] > :last-child { border-left: 1px solid currentColor !important; }' },
