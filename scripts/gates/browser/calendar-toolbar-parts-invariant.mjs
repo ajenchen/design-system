@@ -32,6 +32,7 @@
  *             NW6 的門檻以四種裡最寬的那顆下拉鈕算。
  *         NW15 檢視清單當場增減,工具列在第幾階跟用那份清單重新開頁一樣:元件檢閱器停在日檢視,每 6px 一個寬把清單在「日、週」與四種之間來回換;
  *             按鈕上的字沒變(還是「日」),看尺寸看不出來,要靠重新登記才會重量。
+ *         NW16 下拉鈕的選單開著時清單增減:選單照樣開著、換成新的那幾項、焦點還在選單裡;按 Esc 關掉後停在跟重新開頁一樣的那一階,焦點還在工具列裡。
  *         NW12 下拉鈕用滑鼠選一項、用鍵盤選一項:檢視換了、選單收起、焦點回到下拉鈕,再按一下就開(不是先關掉留著的那一份)。
  *         工具列鍵盤(2026-12-19 BL-633;keyboard-model-canonical.md「工具列:整條一站 + ← →」,calendar-parts.spec.md「鍵盤 = 工具列的」):
  *         TB1 工具列容器 role=toolbar、有名稱;
@@ -58,7 +59,7 @@
  *       分段上 ↑ ↓ 不到工具列 → TB4;
  *       另以判定表(純函式 judgeNarrow / judgeFocusRoundtrip / judgeProductCollapse,拿正式量到的資料改一格)證明 NW3 / NW4 / NW5 / NW11 會紅,
  *       以及「改了 priority 收的順序沒跟著變」(PR1)、「篩選比新增晚收」(PO1-order)、「同時兩顆「…」」(PO1-single)、「清單增減了、階沒跟著變」(NW15)會紅。
- *       NW15 修前(清單變了不重新登記)的建置上實跑是紅的(2026-12-30)。
+ *       NW15 修前(清單變了不重新登記)的建置上實跑是紅的(2026-12-30);NW16 在「清單一變就重掛下拉鈕」的建置上實跑是紅的(同日)。
  *       NW11 修前(use-overflow-items.ts 只在焦點「不在」新元素裡才接力)的建置上實跑是紅的(2026-12-04,cal2 報告 (12))。
  *   綠: 全部量到且照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等工具列與格陣出現);開不起來、
  *       縮放範圍沒走到全部四階、零件寬量不到 = 儀器失效(exit 2)。
@@ -237,6 +238,13 @@ export function judgeLiveViews(live, fresh) {
   const differs = fresh.filter((s) => s.few !== s.all).length
   return { id: 'NW15-live-views 檢視清單當場增減 = 重新開頁', ok: live.length > 0 && live.length === fresh.length && differs > 0 && !bad.length,
     detail: bad.length ? `不同 ${bad.length} 格(${bad.slice(0, 4).join(';')})` : `${live.length} 個寬,其中 ${differs} 個寬兩份清單的階不同` }
+}
+
+/** NW16(純函式):cases = 選單開著時換清單的每一案 { name, open, focusInMenu, items, wantItems, stage, wantStage, focusInBar } */
+export function judgeOpenMenuSwap(cases) {
+  const bad = cases.filter((c) => !c.open || !c.focusInMenu || c.items !== c.wantItems || c.stage !== c.wantStage || !c.focusInBar)
+  return { id: 'NW16-open-menu 選單開著時清單增減:選單與焦點都在,關掉後才重算', ok: cases.length === 4 && !bad.length,
+    detail: (bad.length ? bad : cases).map((c) => `${c.name}:選單${c.open ? `開著 ${c.items} 項` : '不見了'}、焦點${c.focusInMenu ? '在選單' : '掉了'};關掉後階 ${c.stage}(重開 ${c.wantStage})、焦點${c.focusInBar ? '在工具列' : '掉了'}`).join(';') }
 }
 
 /**
@@ -646,7 +654,38 @@ async function main() {
     const live = (await walk([['all', ALL], ['few', FEW]])).map((r) => ({ w: r.w, all: stageOf(r.all), few: stageOf(r.few) }))
     await openWith(ALL)
     const all = await walk(null)
-    return { live, fresh: few.map((r, i) => ({ w: r.w, few: stageOf(r.now), all: stageOf(all[i].now) })) }
+    const fresh = few.map((r, i) => ({ w: r.w, few: stageOf(r.now), all: stageOf(all[i].now) }))
+    // NW16:下拉鈕開著選單時換清單。兩個寬 —— 減了就放得下並排的、怎麼減都是下拉鈕的 —— 各減一次、加一次
+    const both = fresh.find((r) => r.few === 1 && r.all === 1)?.w
+    const back = fresh.find((r) => r.few === 0 && r.all === 1)?.w
+    const lastFew = fresh.find((r) => r.few === 1 && r.all === 2)?.w
+    if (![both, back, lastFew].every((w) => w > 0)) throw new StoryRenderInstrumentError({ storyId: STORY_INSPECTOR, kind: 'probe', reason: `選不出選單開著時的檢查寬(${both}/${back}/${lastFew})` })
+    const openMenu = []
+    for (const [w, from, to, key] of [[back, ALL, FEW, 'few'], [both, ALL, FEW, 'few'], [both, FEW, ALL, 'all'], [lastFew, FEW, ALL, 'all']]) {
+      await openWith(from)
+      await page.evaluate(setWidthInPage, w)
+      await openMenuFrom(page, '[data-calendar-toolbar] > [data-calendar-view-menu]', '[role="menuitemradio"]')
+      await page.waitForFunction((sel) => Boolean(document.activeElement?.closest(sel)), OPEN_MENU, { timeout: 2000 }).catch(() => null)
+      const during = await page.evaluate(async ({ storyId, views, sel }) => {
+        (window.__STORYBOOK_ADDONS_CHANNEL__ ?? window.__STORYBOOK_PREVIEW__?.channel).emit('updateStoryArgs', { storyId, updatedArgs: { views } })
+        for (let i = 0; i < 30; i++) await new Promise((r) => requestAnimationFrame(() => r()))
+        const menu = document.querySelector(sel)
+        return { open: Boolean(menu), focusInMenu: Boolean(menu?.contains(document.activeElement)), items: menu?.querySelectorAll('[role="menuitemradio"]').length ?? 0 }
+      }, { storyId: STORY_INSPECTOR, views: to, sel: OPEN_MENU })
+      if (during.open) await page.keyboard.press('Escape')
+      await page.waitForFunction(() => !document.querySelector('[role="menu"]'), null, { timeout: 3000 }).catch(() => null)
+      await page.evaluate(setWidthInPage, w) // 寬不變,只等它靜止
+      const after = await page.evaluate(() => {
+        const bar = document.querySelector('[data-calendar-toolbar]')
+        const seen = (el) => Boolean(el && el.getClientRects().length > 0)
+        return { focusInBar: bar.contains(document.activeElement), s: {
+          segmented: seen(bar.querySelector(':scope > [role="radiogroup"]')), menu: seen(bar.querySelector(':scope > [data-calendar-view-menu]')),
+          createVisible: seen([...bar.children].find((el) => el.tagName === 'BUTTON' && el.textContent?.trim() === '新事件')),
+          moreVisible: seen(bar.querySelector(':scope > [data-calendar-toolbar-more]')), overflowing: bar.hasAttribute('data-overflowing') } }
+      })
+      openMenu.push({ name: `寬 ${w} ${key === 'few' ? '減到兩種' : '加到四種'}`, ...during, wantItems: to.length, stage: stageOf(after.s), wantStage: fresh.find((r) => r.w === w)[key], focusInBar: after.focusInBar })
+    }
+    return { live, fresh, openMenu }
   }
 
   /** NW8 / NW9:實量的門檻中間各取一個寬,點開下拉鈕 / 「…」 */
@@ -891,6 +930,7 @@ async function main() {
         results.push(judgeViewStages(await sweepViews(page, req)))
         runOnce.liveViews = await measureLiveViews(page)
         results.push(judgeLiveViews(runOnce.liveViews.live, runOnce.liveViews.fresh))
+        results.push(judgeOpenMenuSwap(runOnce.liveViews.openMenu))
         runOnce.focusRoundtrip = await measureFocusRoundtrip(page, req)
         results.push(judgeFocusRoundtrip(runOnce.focusRoundtrip))
       }
@@ -953,6 +993,9 @@ async function main() {
       const { live, fresh } = clone(runOnce.liveViews)
       const r = judgeLiveViews(live.map((s, i) => ({ ...s, all: fresh[i].few })), fresh)
       judged.push({ name: '判定表:清單增減了、階沒跟著變', expect: ['NW15'], caught: !r.ok, red: r.ok ? [] : [r.id] })
+      // 第一版修法的實況:清單一變就重掛下拉鈕,選單被關掉、焦點掉到日期格
+      const o = judgeOpenMenuSwap(clone(runOnce.liveViews.openMenu).map((c) => ({ ...c, open: false, focusInMenu: false, items: 0, focusInBar: false })))
+      judged.push({ name: '判定表:選單開著時清單一變就被關掉', expect: ['NW16'], caught: !o.ok, red: o.ok ? [] : [o.id] })
     }
     return judged
   }
