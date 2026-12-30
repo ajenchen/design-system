@@ -299,7 +299,7 @@ export const SizeMatrix = {
 // 標記的日子涵蓋每一種長相:鄰月 30、不能選 2、一般 9、今天 15、選中 22
 const MEETING_COUNTS = new Map([[storyDate(0), 1], [storyDate(2), 1], [storyDate(9), 2], [storyDate(15), 1], [storyDate(22), 3], [storyDate(32), 1]].map(([day, count]) => [Number(day), count]))
 
-const MarkedDemo = () => {
+const SingleMarkedDemo = () => {
   const [selected, setSelected] = useState<Date | undefined>(storyDate(22))
   return (
     <div className="w-fit bg-surface-raised border border-border rounded-md">
@@ -318,9 +318,6 @@ const MarkedDemo = () => {
 }
 
 const ModeDemo = () => {
-  const [single, setSingle] = useState<Date | undefined>(
-    storyDate(10),
-  )
   const [multiple, setMultiple] = useState<Date[]>([
     storyDate(5),
     storyDate(12),
@@ -333,21 +330,6 @@ const ModeDemo = () => {
 
   return (
     <div className="flex flex-wrap gap-6 items-start">
-      <div className="flex flex-col gap-2 min-w-0">
-        <SpecLabel strong>mode="single"</SpecLabel>
-        <div className="bg-surface-raised border border-border rounded-md">
-          <DateGrid
-            mode="single"
-            selected={single}
-            onSelect={setSingle}
-            defaultMonth={STORY_TODAY}
-            today={STORY_TODAY}
-            locale={zhTW}
-          />
-        </div>
-        <div className="max-w-[260px]"><DocText>選一天回傳 Date。未設 required 時，再按同一天會清空選取。</DocText></div>
-      </div>
-
       <div className="flex flex-col gap-2 min-w-0">
         <SpecLabel strong>mode="multiple"</SpecLabel>
         <div className="bg-surface-raised border border-border rounded-md">
@@ -386,10 +368,10 @@ export const StateBehavior = {
   render: () => {
     return (
       <ExampleStack>
-        <ExampleSection title="標記點" description="有會議的日子在數字上方有一顆點。點的顏色在一般日子和鄰月相同，選中和不能選的日子跟數字同色。">
-          <MarkedDemo />
+        <ExampleSection title="單選與標記點" description="selected 傳入目前選取。單選時選一天，onSelect 回傳 Date；未設 required 時，再按同一天會清空選取。有會議的日子在數字上方有一顆點，點的顏色在一般日子和鄰月相同，選中和不能選的日子跟數字同色。">
+          <SingleMarkedDemo />
         </ExampleSection>
-        <ExampleSection title="選取值與回呼" description="用 selected 傳入目前選取，onSelect 收到的值取決於 mode。">
+        <ExampleSection title="多選與範圍" description="onSelect 收到的值取決於 mode。">
           <ModeDemo />
         </ExampleSection>
       </ExampleStack>
