@@ -2622,6 +2622,10 @@ test('curlGitHubParallel:回傳與 paths 同序(完成順序與送出順序不�
     assert.deepEqual(timed.map(response => [response.ok, response.timedOut === true]), [[true, false], [false, true], [false, true], [false, true]])
     assert.match(noted[0], /^⏳ 測試:讀 GitHub/)
     assert.match(noted.at(-1), /還有 3 個請求沒讀到/)
+    // 只收到半份內容(curl 照樣印 200)→ 讀不到,單發與平行都一樣
+    const half = withGitHubReadBudget('測試', () => [curlGitHub('GET', `${base}/trickle/one`, { token: 'x' })], { ms: 1200, store: { get: () => null, set() {}, prune() {} }, print: () => {} })
+    const halves = withGitHubReadBudget('測試', () => curlGitHubParallel([`${base}/whole`, `${base}/trickle/a`], { token: 'x' }), { ms: 1200, store: { get: () => null, set() {}, prune() {} }, print: () => {} })
+    assert.deepEqual([...half, ...halves].map(response => [response.ok, response.timedOut === true]), [[false, true], [true, false], [false, true]])
     assert.equal(curlGitHub('GET', `${base}/outside`, { token: 'x' }).ok, true, '那一段結束就沒有時限了')
     waits = []
     curlGitHubParallel([`${base}/status/502/jobs`], { token: 'x', wait: ms => { waits.push(ms) }, serverErrorRetries: 0 })

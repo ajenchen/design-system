@@ -1908,7 +1908,8 @@ export function curlGitHub(method, path, { headers = [], body = null, token = nu
     if (result.error) throw result.error
     const raw = `${result.stdout}`
     const marker = raw.lastIndexOf('__HTTP_STATUS__:')
-    const code = marker >= 0 ? Number(raw.slice(marker + 16).trim()) : 0
+    // 讀到一半就斷(時限到、連線斷)時 curl 照樣印 200:結束碼不是 0 的 GET 不算有回應,不把半份內容當成讀到
+    const code = marker >= 0 && !(method === 'GET' && result.status !== 0) ? Number(raw.slice(marker + 16).trim()) : 0
     const text = marker >= 0 ? raw.slice(0, marker).replace(/\n$/, '') : raw
     // 瞬時網路抖動(HTTP 0 = curl 連線層失敗)重試兩次再定論,避免長輪詢被單次抖動打斷
     if (code === 0 && attempt < 2 && (method === 'GET' || CURL_EXIT_NOT_SENT.has(result.status))) {
@@ -1981,14 +1982,14 @@ export function curlGitHubParallel(paths, { token = null, retry = path => curlGi
     const readBatch = (indexes, parallelMax) => {
       const left = readTimeLeft(deadline)
       const args = [...curlTimeArgs(left, Math.ceil(indexes.length / parallelMax)), '-sS', '--parallel', '--parallel-max', String(parallelMax), ...gitHubBaseHeaders(token ?? governanceGitHubToken()),
-        '-w', '%{urlnum} %{http_code} %header{retry-after}|%header{x-ratelimit-remaining}\n']
+        '-w', '%{urlnum} %{http_code} %header{retry-after}|%header{x-ratelimit-remaining}|%{exitcode}\n']
       for (const index of indexes) args.push('-o', join(dir, `${index}.json`), gitHubApiUrl(paths[index]))
       const result = spawnSync('curl', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, ...(left === null ? {} : { timeout: Math.max(0, Math.ceil(left)) + 2000 }) })
       if (result.error && result.error.code !== 'ETIMEDOUT') throw result.error
       const meta = new Map()
       for (const line of `${result.stdout}`.split('\n')) {
-        const match = /^(\d+) (\d{3})(?: ([^|]*)\|(.*))?$/.exec(line.trim())
-        if (match && indexes[Number(match[1])] !== undefined) meta.set(indexes[Number(match[1])], { code: Number(match[2]), retryAfter: match[3]?.trim() || null, remaining: match[4]?.trim() || null })
+        const match = /^(\d+) (\d{3})(?: ([^|]*)\|([^|]*)(?:\|(\d+))?)?$/.exec(line.trim())
+        if (match && indexes[Number(match[1])] !== undefined) meta.set(indexes[Number(match[1])], { code: Number(match[5] ?? 0) === 0 ? Number(match[2]) : 0, retryAfter: match[3]?.trim() || null, remaining: match[4]?.trim() || null })
       }
       return meta
     }
