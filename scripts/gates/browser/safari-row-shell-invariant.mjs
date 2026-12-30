@@ -49,7 +49,7 @@ class Instrument extends Error {}
 const NO_BARS = '[data-datatable-hscroll-proxy],[data-datatable-vscroll-proxy],[data-datatable-scroll-corner],.dtBarFilm{visibility:hidden!important}'
 /** 頁面裡跑:等表格出來 → 套這一格的樣式 → 捲下去再捲回頂 → 停一下 → 回報 */
 const inject = `<script>(async()=>{const q=new URLSearchParams(location.search),tag=q.get('tag');if(!tag)return;const css=${JSON.stringify(VARIANTS)}[q.get('v')];
-const w=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<120&&!document.querySelector('[data-datatable-rows] [data-row-index]');i++)await w(250);await w(1000);
+const w=ms=>new Promise(r=>setTimeout(r,ms));/* 固定等待:先每 0.25 秒看表格出來沒;捲完再停 2 秒,讓捲軸淡出、合成器排完層 */for(let i=0;i<120&&!document.querySelector('[data-datatable-rows] [data-row-index]');i++)await w(250);await w(1000);
 const s=document.createElement('style');s.textContent=${JSON.stringify(WRAP + NO_BARS)}+css;document.head.append(s);
 const boxes=[...document.querySelectorAll('[data-datatable-hscroll]')];for(const b of boxes)b.scrollTop=200;await w(500);for(const b of boxes)b.scrollTop=0;await w(2000);
 const t=document.querySelector('[data-data-table-outer]'),r=t&&t.getBoundingClientRect(),n=sel=>document.querySelectorAll(sel).length;
@@ -83,12 +83,12 @@ async function iosDriver() {
       try { return execFileSync('xcrun', ['simctl', ...args], { stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 }) } catch (error) {
         const why = String(error.stderr ?? error.message).replace(/\s+/g, ' ').slice(0, 200)
         if (i >= 8) throw new Instrument(`simctl ${args[0]}:${why}`)
-        await sleep(8000)
+        await sleep(8000) // 固定等待:模擬器剛開機時 simctl 會短暫回錯,隔 8 秒再試,最多 8 次
       }
     }
   }
   await sim('launch', udid, 'com.apple.mobilesafari')
-  await sleep(8000)
+  await sleep(8000) // 固定等待:Safari 第一次啟動沒有可等的訊號;還沒好的話頁面不會回報,判成儀器失效、不當成過
   return {
     theme: (name) => sim('ui', udid, 'appearance', name),
     open: (url) => sim('openurl', udid, url),
@@ -114,7 +114,7 @@ async function webDriver(command, args, capabilities) {
   try {
     for (let i = 0; ; i++) {
       if (failed) throw new Instrument(`起不了 ${command}:${failed.message}`)
-      try { await call('GET', '/status'); break } catch (error) { if (i > 40) throw new Instrument(`${command} 沒有回應:${error.message}`); await sleep(250) }
+      try { await call('GET', '/status'); break } catch (error) { if (i > 40) throw new Instrument(`${command} 沒有回應:${error.message}`); await sleep(250) } // 固定等待:驅動程式開好沒有事件可等,每 0.25 秒問一次狀態
     }
     const { sessionId } = await call('POST', '/session', { capabilities: { alwaysMatch: capabilities } })
     const base = `/session/${sessionId}`
@@ -214,12 +214,12 @@ try {
         for (const variant of Object.keys(VARIANTS)) {
           const tag = `${story}__${theme}__${variant}`
           await driver.open(`${origin}/iframe.html?viewMode=story&id=${encodeURIComponent(PREFIX + story)}&globals=theme:${theme}&v=${variant}&tag=${tag}`)
-          for (let i = 0; i < 120 && !reports.has(tag); i++) await sleep(500)
+          for (let i = 0; i < 120 && !reports.has(tag); i++) await sleep(500) // 固定等待:輪詢頁面回報了沒,每次 0.5 秒,最多 60 秒
           info = reports.get(tag)
           if (!info) throw new Instrument(`${variant}:頁面沒有回報(沒開起來或沒有表格)`)
           if (!info.rows || !info.bands || !info.covers || !info.rect) throw new Instrument(`${variant}:列 ${info.rows}、骨架 ${info.bands}、底 ${info.covers} —— 沒有東西可量`)
           if (variant === 'base') { shortShown = info.shortShown; shortSeen += info.short }
-          await sleep(1000)
+          await sleep(1000) // 固定等待:拍的是螢幕合成結果,回報後留 1 秒給合成;拍太早,同一頁兩張不一樣,判成儀器失效
           shots[variant] = PNG.sync.read(await driver.shot(join(OUT, `${tag}.png`)))
         }
         const verdict = judgeCell(shots, driver.crop(shots.base, info), shortShown)
