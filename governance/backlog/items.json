@@ -8956,10 +8956,10 @@
         }
       ],
       "order": 31,
-      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:user 2026-12-03 在本 chat 交代;之後同一 chat 定 160 範圍「下版要把所有該做的待辦都做完，不包括那些我還沒說要開始的」",
+      "orderReason": "排 0.1.0-beta.169。延後理由(外部依賴):GitHub 的每日排程;讀回:verify-published-consumer 今天自己跑的那一輪是綠的(約 2026-12-30T10:00Z)\n先前(下文的「這一版」指 0.1.0-beta.168):排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:user 2026-12-03 在本 chat 交代;之後同一 chat 定 160 範圍「下版要把所有該做的待辦都做完，不包括那些我還沒說要開始的」",
       "rootCause": "no-prepublish-fresh-consumer-e2e",
       "status": "in-progress",
-      "verifiedAt": "2f991b841",
+      "verifiedAt": "e4d7266bb",
       "evidence": [
         "scripts/test-product-template-init.mjs(ci.yml 約 621 行):打包 + 跑 qijenchen-ds-init + 比對檔案 + 盤點治理 corpus,但 git / npm 都是記錄呼叫的替身(PATH 只有替身、不連網)—— 沒有真安裝、沒跑依賴安全檢查、沒 build",
         "governance-harnesses.yml(夜間):只驗 DS 自己的 setup:dependencies / build:lib / harness",
@@ -8976,7 +8976,8 @@
         "2026-12-10 讀回 verify-published-consumer 每日排程:首跑 12-07 47816171439(schedule,eae977678)job 146618802109「Verify published consumer(npm exact version → empty folder → setup:all → build)」success;12-08 48072556551、12-09 48336538404 紅,兩個檢查 job 都停在「Install locked dependencies once」(tar 兩則新公告,BL-212),同 run 的「Open or update the published-consumer issue」148419563271 success → 開了 issue #191「每日檢查:npm 上最新發布版建不起全新專案」(12-09 15:28Z)。= 排程與警報都照設計動作;npm 上 161 現在確實建不起全新專案,要 162 發布後讀回下一輪轉綠、#191 跟著處理。",
         "0.1.0-beta.167 install 包 BL-559(ab86e0f8):verify-published-consumer.yml 只剩一個 verify job(① verify-fresh-consumer-from-packed-release.mjs --published 等傳播 ② 共用驗證 registry-install-runner.mjs --published);每日排程的讀回改讀這一個 job 的結論(第一步 pass 之後 job 紅 = 共用驗證紅)",
         "2026-12-22 ci 包:每日排程首跑讀回了:main run 49810891287(2026-12-16 schedule)success,發布後那一輪 run 49747186490 也 success;12-17 起紅在裝相依(npm 撤掉 / 重編安全公告,167 的對帳把少一則也擋下)。這一版改成:公告少了照樣能裝、多一則或變嚴重才擋;使用端遇到發布後才出現的公告改成提醒。",
-        "2026-12-24 逐句核對:第 1 句做到。第 2 句的機制都在(發版後與每天各驗一次、沒過就不算發完、事後才公布的弱點改成提醒),但 0.1.0-beta.167 的每日檢查從 12-17 起一直紅,修正在這一版裡,要發布後那一次讀回綠了才能判"
+        "2026-12-24 逐句核對:第 1 句做到。第 2 句的機制都在(發版後與每天各驗一次、沒過就不算發完、事後才公布的弱點改成提醒),但 0.1.0-beta.167 的每日檢查從 12-17 起一直紅,修正在這一版裡,要發布後那一次讀回綠了才能判",
+        "2026-12-30 讀 GitHub:0.1.0-beta.168 發布後兩輪都綠,run 52693715308(06:19:49Z,手動)、52695648762(06:33:55Z,發布後自動),頭 e4d7266bb。昨天 09:58Z 的每日排程還是紅的(那時主線是 0.1.0-beta.167);本項等的是每日排程那一輪"
       ],
       "suggestion": "(a) 與 BL-217 同批:BL-217 (5) 的本機假鏡像同時供應本 commit 用 release 同一打包方式打出的三個套件 + 轉送官方其餘套件 → CI 新步驟在空資料夾跑解出來的 qijenchen-ds-init + 真 npm 安裝 + setup:all + build,必過才能合併(優先擴既有 test-product-template-init 所在 job,需連網的部分獨立一步);兩面對照:拿掉 round9 兩列 accepted-risk → 這步必紅、指名 not-in-allowlist。(b) 發布後:請 workspace 在空資料夾用 npm 上的 160 實跑同一段並回報原文(本機沙箱剝代理連不到 registry)。",
       "quoteCoverage": [
@@ -13945,9 +13946,10 @@
         "2026-12-22 ci 包:要送的 JSON(以 2026-12-22 讀回的現況為底,只多一筆必過檢查):{\"name\":\"fleet/verified-main\",\"target\":\"branch\",\"enforcement\":\"active\",\"bypass_actors\":[],\"conditions\":{\"ref_name\":{\"exclude\":[],\"include\":[\"~DEFAULT_BRANCH\"]}},\"rules\":[{\"type\":\"pull_request\",\"parameters\":{\"required_approving_review_count\":0,\"dismiss_stale_reviews_on_push\":false,\"required_reviewers\":[],\"require_code_owner_review\":false,\"require_last_push_approval\":false,\"required_review_thread_resolution\":true,\"require_extra_approval_for_unattributed_changes\":true,\"allowed_merge_methods\":[\"merge\",\"squash\",\"rebase\"]}},{\"type\":\"required_status_checks\",\"parameters\":{\"strict_required_status_checks_policy\":true,\"do_not_enforce_on_create\":false,\"required_status_checks\":[{\"context\":\"Verify(tsc + tests + compile + build)\",\"integration_id\":15368},{\"context\":\"Full suite(合併前 exact head 全套)\",\"integration_id\":15368}]}}]}",
         "2026-12-22 ci 包:指令:R=repos/ajenchen/design-system/rulesets/19814669; gh api $R > before.json; jq '{name,target,enforcement,bypass_actors,conditions,rules}' before.json > rollback.json; jq --arg n 'Full suite(合併前 exact head 全套)' '(.rules[]|select(.type==\"required_status_checks\")|.parameters.required_status_checks) += [{context:$n,integration_id:15368}]' rollback.json > put.json; diff <(jq -S . rollback.json) <(jq -S . put.json)(只能多一筆); gh api --method PUT $R --input put.json。讀回:gh api $R --jq '.rules[]|select(.type==\"required_status_checks\").parameters.required_status_checks'(要兩筆)。回退:gh api --method PUT $R --input rollback.json",
         "2026-12-29 只改規格檔(*.spec.md)時,原本 34 個瀏覽器 job 全選到;草稿 PR 那一輪改成只選讀得到那一份的(scripts/gates/static/ci-steps-for-changes.mjs browserFootprintHit):按鈕 8、圓角 7、表格 14、層級 12 個。檔名是算出來的、只寫副檔名、列資料夾沒寫收哪種檔 → 每一份都算。scripts/tests/gates/static/test-ci-steps-for-changes.mjs 真的啟動每一支瀏覽器檢查到開瀏覽器前為止,讀到的規格檔都要選得到;拿掉「推不準就算」那一條會紅。開瀏覽器之後才讀的檔追不到,所以合併前那一輪、本機與夜間照舊全選。省下的雲端時間還沒讀回",
-        "2026-12-30 使用者同意「合併前最後一個 commit 照跑全套」有一個例外:只多了帳或說明文字時,沿用前一輪的瀏覽器檢查。範圍與出處在 BL-1506;其餘照跑全套"
+        "2026-12-30 使用者同意「合併前最後一個 commit 照跑全套」有一個例外:只多了帳或說明文字時,沿用前一輪的瀏覽器檢查。範圍與出處在 BL-1506;其餘照跑全套",
+        "2026-12-30 讀回:還沒做。main 的必過檢查只有「Verify(tsc + tests + compile + build)」一筆"
       ],
-      "verifiedAt": "c31c1d5e1",
+      "verifiedAt": "e4d7266bb",
       "source": [
         {
           "date": "2026-12-09",
@@ -13960,7 +13962,7 @@
           "ref": "0.1.0-beta.161 對話(session 9bca3397,2026-12-07T12:35Z);162 協調者 2026-12-11 從該對話紀錄逐字核對"
         }
       ],
-      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:",
+      "orderReason": "排 0.1.0-beta.169。延後理由(外部依賴):使用者同意改 GitHub 保護設定;讀回:gh api repos/ajenchen/design-system/rulesets/19814669 的必過檢查裡有「Full suite(合併前 exact head 全套)」\n先前(下文的「這一版」指 0.1.0-beta.168):排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 該做卻沒排版本)。先前:",
       "quoteCoverage": [
         {
           "source": 0,
@@ -22640,14 +22642,15 @@
         "2026-12-22 ci 包:0.1.0-beta.168 發布前做、用 GitHub API 直接新增一筆,由協調者執行;本包只讀沒寫。原本寫的「合併後」指的是 0.1.0-beta.163 那次合併,早就過了。2026-12-22 讀回:線上只有 fleet/base-integrity、fleet/immutable-release-tags、fleet/verified-main 三筆,沒有 fleet/release-source-integrity;release-source 分支已有 162、165、166、167 四條。發布 0.1.0-beta.168 時建新分支那一步同時證明這條規則不擋新建。",
         "2026-12-22 ci 包:要送的 JSON(= infra/governance/desired/github.json 的 fleet/release-source-integrity 去掉 rollout):{\"bypass_actors\":[],\"conditions\":{\"ref_name\":{\"exclude\":[],\"include\":[\"refs/heads/release-source/*\"]}},\"enforcement\":\"active\",\"name\":\"fleet/release-source-integrity\",\"rules\":[{\"type\":\"deletion\"},{\"type\":\"non_fast_forward\"},{\"type\":\"update\"}],\"target\":\"branch\"}",
         "2026-12-22 ci 包:指令:jq '.profiles[\"design-system-authority\"].rulesets[]|select(.name==\"fleet/release-source-integrity\")|del(.rollout)' infra/governance/desired/github.json > rs.json; gh api --method POST repos/ajenchen/design-system/rulesets --input rs.json。讀回:gh api repos/ajenchen/design-system/rules/branches/release-source%2Fv0.1.0-beta.167 --jq '.[].type'(要有 deletion / non_fast_forward / update)。回退:gh api --method DELETE repos/ajenchen/design-system/rulesets/<新增那筆的 id>",
-        "2026-12-22 ci 包:規格核對的非必修:infra/governance/desired/github.json 記的 ci.yml、release.yml 身分又跟現況不同,reconcile-github 因此永遠不能整批套用;要在 origin 是 GitHub 的 clone 跑 workflow-identities 提案再套用。main 上本來就這樣、CI 不紅,這一版不擋。價值閘 recordOnly。"
+        "2026-12-22 ci 包:規格核對的非必修:infra/governance/desired/github.json 記的 ci.yml、release.yml 身分又跟現況不同,reconcile-github 因此永遠不能整批套用;要在 origin 是 GitHub 的 clone 跑 workflow-identities 提案再套用。main 上本來就這樣、CI 不紅,這一版不擋。價值閘 recordOnly。",
+        "2026-12-30 讀回:還沒做。規則集只有 base-integrity、immutable-release-tags、verified-main 三筆"
       ],
       "goalLink": {
         "block": "quality",
         "component": "quality-classes"
       },
-      "verifiedAt": "2f991b841",
-      "orderReason": "排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:"
+      "verifiedAt": "e4d7266bb",
+      "orderReason": "排 0.1.0-beta.169。延後理由(外部依賴):使用者同意改 GitHub 保護設定;讀回:gh api repos/ajenchen/design-system/rulesets 列得出 fleet/release-source-integrity\n先前(下文的「這一版」指 0.1.0-beta.168):排 0.1.0-beta.168(user 2026-12-19「為何要我講才有？這不就是我原話的目標之一嗎？那全面到底還有多少你遺漏的？」(BL-720 source[0]);G5「不要一直把該做的東西往後面的版本排」;協調者全掃:價值閘 ①②③ 或 user 原話、沒排這一版的一律排這一版 —— 只剩讀回或 user 看預覽:這一版收尾前讀回或放上預覽頁,讀得到就結項)。先前:"
     },
     {
       "id": "BL-487",
@@ -38794,7 +38797,7 @@
       "oldIds": [],
       "title": "Dev Mode 與流程畫布的體驗全盤檢查與修正:面板看得出選中的是哪個 DS 公開元件;捲動、拖拉、平移、選取的回饋速度與所有情境都量過、該修的修完",
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
       "order": 132,
       "orderReason": "排 0.1.0-beta.168(user 2026-12-22「反正你要確保整個都要合乎目標確保可以滿足各種使用情境且各種使用情境的體驗都良好」)",
       "rootCause": "devmode-uiflow-experience-not-measured-across-scenarios",
@@ -39033,7 +39036,8 @@
         "2026-12-24 會動的只剩一種情況:重新整理後第一次就選到不是元件的東西,名稱還沒到。那一列先在,名稱到了收掉,下面往上移一次(選到之後約 0.3 秒,限速 10 Mbps 時約 2.6 秒);名稱到齊後再選 30 次,一次都沒有動。沒有更簡單又不動的做法:載入中先不放那一列,換成選到元件時每次往下推,更常遇到;名稱到了留著空白列,就是他要拿掉的樣子;提早載入名稱是先前為了開啟速度刻意不做的",
         "2026-12-24 檢查跟著改:test-devmode-visual.mjs「名稱晚到時版面不動、標題區對齊」加兩格(只填色的圖示、不在任何元件裡的圖示)和一條規則,標題區任何一列都不能沒有值或只寫「無」「—」;選到不是元件的東西時,只准往上移剛好一列,名稱到齊後離開再選回來不准再移。起點的建置紅在六格:四格是「元件」寫「無」或留白,兩格是「描邊寬度 —」;只留描邊那一處沒修的建置只紅在描邊。修後整支 18/18 通過;component.test.mjs 與 check-flow.test.mjs 196 則通過",
         "2026-12-24 「子層」「同層」的小卡放不下時,名稱和元件名都看得懂。協調者在手機的前後圖上看到「按鈕 · 更多部署操作」只剩半個字、也沒有「…」;根因是 6decf284d 起名稱最先縮、又沒有最小寬,390 px 寬的手機只剩 5 px,面板 320 px 以下整個消失。改成兩個名稱各留六個字寬,多出來的先給元件名,放不下就截成「…」:390 px 時是「按鈕 · 更多…」加「ItemInline…」。放得下的小卡逐像素不變,每張小卡的高度也不變,名稱晚到時下面照樣不動",
-        "2026-12-24 test-devmode-visual.mjs「名稱晚到時版面不動、標題區對齊」加一格,選到一段文字、子層的兩個名稱都很長:名稱被截短時至少要留六個字寬,再窄就不能比元件名短。沒修的建置只紅在這一格,寫出名稱只剩 2.9 px;修好的建置綠。「階層」清單不動:那裡的名稱本來就至少留兩個字寬,截短有「…」"
+        "2026-12-24 test-devmode-visual.mjs「名稱晚到時版面不動、標題區對齊」加一格,選到一段文字、子層的兩個名稱都很長:名稱被截短時至少要留六個字寬,再窄就不能比元件名短。沒修的建置只紅在這一格,寫出名稱只剩 2.9 px;修好的建置綠。「階層」清單不動:那裡的名稱本來就至少留兩個字寬,截短有「…」",
+        "2026-12-30 讀主線 run 52688981575:verify-browser-cursor 現在分三格,4.3、3.7、5.3 分,都在上限 15 分以內,不用搬"
       ],
       "quoteCoverage": [
         {
@@ -39672,7 +39676,11 @@
               "reason": "「共用規則檔照你建議」:同意在 M36 (a) 加「使用條件與理由要寫出處,沒有就標推導」那一句,由那一項做"
             }
           ],
-          "reason": "一句回兩題,分開寫"
+          "reason": "一句回兩題,分開寫",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30,底 aa340b5ce;兩段分別由 BL-1023、BL-1013 做完"
+          }
         },
         {
           "source": 14,
@@ -39956,8 +39964,8 @@
               "state": "landed",
               "landed": [
                 {
-                  "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:586",
-                  "anchor": "<NamesNote key={names} names={names} /> : "
+                  "at": "packages/storybook-config/addons/ds-devmode/Panel.tsx:538",
+                  "anchor": "const originOf = ({ component, within }: Identity) => component ?? (within && within + ' 內')"
                 }
               ],
               "reason": "「圖可以」:答的是 Dev Mode 標題區那張圖,照圖定案。圖裡沒有元件時寫「無」、分不清時留白,這兩種寫法他 16:38:05Z 在手機上看到後要拿掉,以後來那句為準(下面最後一列);圖上其他的照舊"
@@ -39966,7 +39974,7 @@
               "text": "其他全速修一修發版",
               "state": "out-of-scope",
               "to": "BL-1031",
-              "reason": "「其他全速修一修發版」:答的是問他可不可以排下一版的 5 件,他要這一版修完再發:BL-1025、BL-1031、BL-1028、BL-999、BL-1001,各由自己那一項做完。修完之後發不發版,發版流程會再請他說一次"
+              "reason": "「其他全速修一修發版」:答的是問他可不可以排下一版的 5 件,他要這一版修完再發:BL-1025、BL-1031、BL-1028、BL-999、BL-1001,各由自己那一項做完。五件都在 0.1.0-beta.168 做完,0.1.0-beta.168 已發布"
             },
             {
               "text": "研究看怎樣安排資源和機器最有效率",
@@ -39974,7 +39982,11 @@
               "to": "BL-804",
               "reason": "「研究看怎樣安排資源和機器最有效率」:跟 2026-12-24T09:00:29Z「仔細研究看要怎麼最有效率分配資源和機器，確保全速前進」是同一個要求,由 BL-804 接;這一次怎麼排、排得準不準記在那一項的證據"
             }
-          ]
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2026-12-30,底 aa340b5ce;判的是每一段都有落地處或去處,不是整句都做到;「研究看怎樣安排資源和機器最有效率」還沒做到,由未結的 BL-804 接"
+          }
         },
         {
           "source": 19,
@@ -40001,7 +40013,8 @@
           }
         }
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "e4d7266bb",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-810",
@@ -50524,7 +50537,7 @@
         "block": "quality",
         "component": "quality-nightly"
       },
-      "orderReason": "排 0.1.0-beta.168(②:CI 紅 —— 主線的定期檢查現在是紅的:夜間整套 run 51300012608、視覺回歸 run 51308441420)。做的時機 = 發版第 4 步讀回(跟 BL-220 同一步)。合併前做不到:定期檢查讀的是主線自己的檔與主線的執行紀錄,這一版的修正合併之後才在主線上。合併前那一半(最後候選用請求檔跑同一套、讀到綠)留在 BL-055、BL-212,沒跑綠不得結",
+      "orderReason": "排 0.1.0-beta.169。延後理由(外部依賴):GitHub 的定期檢查;讀回:主線 e4d7266bb 的夜間整套、焦點深掃、套件大小、視覺回歸各一輪的結果\n先前(下文的「這一版」指 0.1.0-beta.168):排 0.1.0-beta.168(②:CI 紅 —— 主線的定期檢查現在是紅的:夜間整套 run 51300012608、視覺回歸 run 51308441420)。做的時機 = 發版第 4 步讀回(跟 BL-220 同一步)。合併前做不到:定期檢查讀的是主線自己的檔與主線的執行紀錄,這一版的修正合併之後才在主線上。合併前那一半(最後候選用請求檔跑同一套、讀到綠)留在 BL-055、BL-212,沒跑綠不得結",
       "suggestion": "合併後對主線各送一次(只要 contents 寫入權):gh api repos/ajenchen/design-system/dispatches -f event_type=governance-harnesses-run;gh api repos/ajenchen/design-system/dispatches -f event_type=focus-deep-gates-run;gh api repos/ajenchen/design-system/dispatches -f event_type=a11y-and-size-run;gh api repos/ajenchen/design-system/dispatches -f event_type=visual-regression-run。讀回:gh api 'repos/ajenchen/design-system/actions/runs?branch=main&event=repository_dispatch&per_page=20',逐支看 conclusion = success、head_sha = 合併後的 commit。失敗時:紅在裝套件或逾時 → 先查是不是公告又變動,修好再送一次;紅在檢查本身 → 當成新的問題開一項,修正進下一個修補版;已經發布的版號不能改。不放寬檢查、不改寫紀錄。a11y-and-size.yml 若已先刪掉,那一支不用讀(套件大小在 PR 就會跑)。專用憑證(BL-121):在放憑證檔的那台電腦上(BL-573 (6);雲端工作階段沒有這個檔),照 release:auto 讀憑證的同一支程式,對 main 上一輪已跑完的短工作流程送一次 POST /actions/runs/<編號>/rerun,回 201、run_attempt 變 2、第 2 次跑完,三樣都讀到才結;不為了測它把 CI 弄紅",
       "evidence": [
         "從 BL-055 (2)、BL-212 (2)、BL-035 T7 (c) 拆出合併後才讀得到的那一半(協調者 2026-12-23 同意這樣拆)。verify-published-consumer 的主線讀回由 BL-220 讀,不在本項的四個指令裡。BL-220、BL-130、BL-216、BL-442 本來就各自寫明要等發布後,留在原項",
@@ -50563,9 +50576,10 @@
         "defense-health/schedule-cause/governance-harnesses.yml/All-Harness(core-2)/Install locked dependencies once",
         "defense-health/schedule-cause/governance-harnesses.yml/All-Harness(core-3)/Install locked dependencies once",
         "defense-health/schedule-cause/governance-harnesses.yml/All-Harness(non-meta-2)/Install locked dependencies once",
-        "2026-12-30 主線的夜間整套現在分 18 格,原本只點名 8 格;同一個原因(主線那一版裝套件被弱點公告擋下)會在每一格各出一個鍵,其餘 10 格一起接。照主線 c31c1d5e1 那份工作流程檔逐格算出來的,還沒讀到 2026-12-30 那一輪的結果;紅在別的步驟會是別的鍵,不算在這裡"
+        "2026-12-30 主線的夜間整套現在分 18 格,原本只點名 8 格;同一個原因(主線那一版裝套件被弱點公告擋下)會在每一格各出一個鍵,其餘 10 格一起接。照主線 c31c1d5e1 那份工作流程檔逐格算出來的,還沒讀到 2026-12-30 那一輪的結果;紅在別的步驟會是別的鍵,不算在這裡",
+        "2026-12-30 主線 e4d7266bb:焦點深掃 run 52710220905、視覺回歸 run 52710223471 已手動啟動,夜間整套與套件大小等排程自己跑,四個結果都還沒讀到。專用憑證還沒有真的重跑過:最近 5 輪都判不用重跑(例 run 52685987956,那一格不是量具失效)"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "e4d7266bb"
     },
     {
       "id": "BL-910",
@@ -56262,20 +56276,21 @@
       "status": "done",
       "valueGate": "recordOnly",
       "rootCause": "exemption-marker-waives-whole-file",
-      "orderReason": "排 0.1.0-beta.169。這一版不改:每個標記只關自己那一條規則(不像 @ds-misuse-allow 一次關三十幾條),18 條要逐條改成帶行號,最後候選前改風險大;產品端 0.1.0-beta.168 分支共 11 處用到,要先數清楚會多擋幾筆",
+      "orderReason": "排 0.1.0-beta.168(在這一版做完)。原本排 0.1.0-beta.169,當時的理由:每個標記只關自己那一條規則(不像 @ds-misuse-allow 一次關三十幾條),18 條要逐條改成帶行號,最後候選前改風險大;產品端 0.1.0-beta.168 分支共 11 處用到,要先數清楚會多擋幾筆",
       "evidence": [
         "check_consumer_app_invariants.sh 逐條以 grep -q '@<標記>:' 對整個檔判:nav-row-handcraft-ok、cat-solid-ok、count-in-label-ok、search-right-ok、dialog-chrome-ok、section-header-ok、two-pane-dialog-ok、header-control-size-ok、dropdown-item-control-ok、selectmenu-direct-ok、field-width-ok、footer-cancel-variant-ok、size-param-classname-ok、empty-value-ok、landmark-muted-ok、form-validation-ok、submit-disabled-ok、handcraft-table-ok",
         "產品升級分支的用量:landmark-muted-ok 3、count-in-label-ok 2、footer-cancel-variant-ok 2、nav-row-handcraft-ok 1、section-header-ok 1、dropdown-item-control-ok 1、size-param-classname-ok 1,其餘 0",
         "check_consumer_app_invariants.sh _r3_judge:拿掉標記管的那一處再判一次,那一條還在就照擋;共用 _r3_drop_allowed,lint-ds-internal-imports.mjs exemptLines 同一個判法(寫在程式後面的只管自己那一行)",
         "弄壞證明:把 check_consumer_app_invariants.sh 換回整檔判法,test_check_consumer_ds_primitive_misuse.sh 紅 36 格(寫在檔頭、兩處只寫一句、寫在程式後面);把 lint-ds-internal-imports.mjs 換回舊寫法,test-setup-governance.mjs「plain mistakes」那一支紅;還原全綠",
-        "產品端實跑:10 處用到標記的程式(10 個檔)多擋 0 筆,不用改寫;把標記拿掉或搬到檔頭,其中 8 檔會紅,證明量得到;產品 lint 新舊輸出相同"
+        "產品端實跑:10 處用到標記的程式(10 個檔)多擋 0 筆,不用改寫;把標記拿掉或搬到檔頭,其中 8 檔會紅,證明量得到;產品 lint 新舊輸出相同",
+        "2026-12-30 更正排程理由:原本寫著「這一版不改」,實際在 0.1.0-beta.168 做完"
       ],
       "suggestion": "JSX 分析器那幾條(C7、C12、C18、C26–C31)已有行號,命中的行沒有理由才報;其餘用文字比對的先帶出行號。共用 _r3_drop_allowed 的「同一行或緊接的下一行」。同時統一一處差別:寫在程式後面的標記,lint 連下一行也放行,寫入檢查不放行。產品端先數會多出幾筆,升版說明一條。",
       "goalLink": {
         "block": "quality",
         "component": "quality-downstream-ai"
       },
-      "verifiedAt": "2f991b841",
+      "verifiedAt": "e4d7266bb",
       "doneRef": "0.1.0-beta.168"
     },
     {
