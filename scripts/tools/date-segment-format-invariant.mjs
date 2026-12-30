@@ -8,6 +8,7 @@
  *         calendar.spec.md「事件詳情浮層」日期段格式:
  *         FN-CAL       Calendar 議程(locale en-US、eventTimeFormat 24 小時、eventDateFormat { locale: 'en-US', format })滿 24 小時的有時段事件那一列的時間字
  *                      = 「2026/07/15, 20:00 – 2026/07/17, 02:00」這一型:以 2026/07/15 開頭、含 2026/07/17、20:00、02:00,沒有中文;
+ *         FN-CAL-NIGHT 同一份設定,不滿 24 小時但過夜的那一列,讀屏名稱兩端一樣寫日期段與時刻(「2026/07/18, 22:00 – 2026/07/19, 01:00」這一型);
  *         FN-RANGE-ALLDAY   DatePicker.Range 檢視 + formatRange(en-US + format)跨日全天 = 「2026/07/08 – 2026/07/09」(連接字是英文的「–」),沒有中文;
  *         FN-RANGE-TIMED    同一天有時段(+ 24 小時 formatOptions)= 以 2026/07/15 開頭、日期只寫一次(同一天合併)、含 10:30 與 11:30,沒有中文;
  *         FN-RANGE-CROSS    跨日有時段 = 兩端各寫日期段(2026/07/15、2026/07/17)、含 20:00 與 02:00,沒有中文;
@@ -80,8 +81,9 @@ const platformDate = (d: Date) => d.getFullYear() + '/' + String(d.getMonth() + 
 const H23: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
 const YMD: Intl.DateTimeFormatOptions = { year: 'numeric', month: '2-digit', day: '2-digit' }
 const REF = new Date(2026, 6, 14)
-// 議程:滿 24 小時的有時段事件(7/15 20:00 → 7/17 02:00)才用日期段寫法(calendar-views.spec.md「議程」D17)
-const EVENTS = [{ id: 'mig', title: 'Data center migration', start: '2026-07-15T20:00', end: '2026-07-17T02:00', color: 'blue' as const }]
+// 議程:起訖不在同一天的有時段事件(滿 24 小時 7/15 20:00 → 7/17 02:00;過夜 7/18 22:00 → 7/19 01:00)用日期段寫法(calendar-views.spec.md「議程」D17)
+const EVENTS = [{ id: 'mig', title: 'Data center migration', start: '2026-07-15T20:00', end: '2026-07-17T02:00', color: 'blue' as const },
+  { id: 'night', title: 'Data center migration', start: '2026-07-18T22:00', end: '2026-07-19T01:00', color: 'blue' as const }]
 const agenda = (extra: Record<string, unknown>) => (
   <Calendar views={['agenda']} defaultView="agenda" defaultReferenceDate={REF} today={REF} events={EVENTS} locale="en-US" eventTimeFormat={H23} {...extra} />
 )
@@ -161,6 +163,8 @@ const ROWS = [
     (o) => typeof o.calSeen === 'string' && o.calSeen.includes('20:00') && !/2026|02:00/u.test(o.calSeen)],
   ['FN-CAL', 'Calendar 議程(en-US + eventDateFormat.format)滿 24 小時那一列的讀屏名稱:2026/07/15 開頭、含 2026/07/17 / 20:00 / 02:00、沒有中文',
     (o) => noCjk(o.calFn) && o.calFn.startsWith('2026/07/15') && o.calFn.includes('2026/07/17') && o.calFn.includes('20:00') && o.calFn.includes('02:00')],
+  ['FN-CAL-NIGHT', 'Calendar 議程不滿 24 小時但過夜那一列的讀屏名稱:兩端都寫日期段與時刻(2026/07/18 22:00、2026/07/19 01:00),與滿 24 小時的同一份寫法',
+    (o) => noCjk(o.calNight) && /^2026\/07\/18\D+22:00.*2026\/07\/19\D+01:00$/u.test(o.calNight)],
   ['FN-RANGE-ALLDAY', 'DatePicker.Range 檢視合併(en-US + format)跨日全天 =「2026/07/08 – 2026/07/09」、沒有中文',
     (o) => noCjk(o.rangeFnAllDay) && /^2026\/07\/08 ?– ?2026\/07\/09$/u.test(o.rangeFnAllDay)],
   ['FN-RANGE-TIMED', 'DatePicker.Range 檢視合併同一天有時段:2026/07/15 開頭、日期只寫一次、含 10:30 與 11:30、沒有中文',
@@ -223,10 +227,11 @@ async function measure(mutate) {
   if (thrown.length && !mutate) throw new InstrumentError(`現行原始碼渲染丟例外 —— ${thrown.join(' / ')}`)
   const calFn = agendaRange(html['cal-fn'], 'mig')
   const calDefault = agendaRange(html['cal-default'], 'mig')
+  const calNight = agendaRange(html['cal-fn'], 'night')
   const calSeen = agendaTime(html['cal-fn'], 'mig')
-  if (!mutate && (calFn === null || calDefault === null || calSeen === null)) throw new InstrumentError('議程裡找不到「Data center migration」那一列的讀屏名稱或時間字(data-calendar-time)—— 量具沒在看')
+  if (!mutate && (calFn === null || calDefault === null || calNight === null || calSeen === null)) throw new InstrumentError('議程裡找不到「Data center migration」那一列的讀屏名稱或時間字(data-calendar-time)—— 量具沒在看')
   const out = {
-    calFn, calDefault, calSeen,
+    calFn, calDefault, calNight, calSeen,
     rangeFnAllDay: text(html['range-fn-allday']), rangeFnTimed: text(html['range-fn-timed']), rangeFnCross: text(html['range-fn-cross']),
     rangeFnEdit: text(html['range-fn-edit']), singleFn: text(html['single-fn']),
     rangeDefaultZh: text(html['range-default-zh']), rangeDefaultEn: text(html['range-default-en']),
@@ -264,7 +269,7 @@ const MUTANTS = [
     expectRed: ['FN-RANGE-ALLDAY', 'FN-RANGE-TIMED', 'FN-RANGE-CROSS'],
     apply: (src) => replaceOnce(src, /\n {2}if \(input\.format\) return formatRangeWithDateSegment\(formatter, start, end, input\.format\)/, '') },
   { id: 'connector-hardcoded-zh', what: '跨日的連接字寫死「至」(不跟 locale)', file: RANGE_FORMAT,
-    expectRed: ['FN-CAL', 'FN-RANGE-ALLDAY', 'FN-RANGE-CROSS'],
+    expectRed: ['FN-CAL', 'FN-CAL-NIGHT', 'FN-RANGE-ALLDAY', 'FN-RANGE-CROSS'],
     apply: (src) => replaceOnce(src, /\$\{connector\.text\}/, '至') },  // 2026-12-02 連接字抽成 rangeConnectorSpan(回 { text, from, to })
   { id: 'same-day-written-twice', what: '同一天也兩端各寫日期段(不合併)', file: RANGE_FORMAT,
     expectRed: ['FN-RANGE-TIMED'],
@@ -280,8 +285,11 @@ const MUTANTS = [
     expectRed: ['FN-SINGLE'],
     apply: (src) => replaceOnce(src, /if \(options\.format\) \{\n(\s+)const slotted/, 'if (false) {\n$1const slotted') },
   { id: 'agenda-ignores-format', what: 'Calendar 議程不理 eventDateFormat.format', file: CALENDAR,
-    expectRed: ['FN-CAL'],
+    expectRed: ['FN-CAL', 'FN-CAL-NIGHT'],
     apply: (src) => replaceOnce(src, /formatRangeText\(agendaDateTime, entry\.start, entry\.end, detailDateFormat\)/, 'formatRangeText(agendaDateTime, entry.start, entry.end)') },
+  { id: 'agenda-overnight-time-range', what: 'Calendar 議程過夜那一列的讀屏名稱走回時間區間的寫法', file: CALENDAR,
+    expectRed: ['FN-CAL-NIGHT'],
+    apply: (src) => replaceOnce(src, /entry\.kind === 'timed' && isSameDay\(entry\.start, entry\.end\)/, "entry.kind === 'timed'") },
   { id: 'agenda-seen-full-range', what: 'Calendar 議程看得見的那一行寫回完整起訖', file: CALENDAR,
     expectRed: ['CAL-SEEN'],
     apply: (src) => replaceOnce(src, /labels\.agendaFrom\(eventFormatters\.time\.format\(entry\.start\)\)/, 'range') },

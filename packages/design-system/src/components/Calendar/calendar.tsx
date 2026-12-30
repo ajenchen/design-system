@@ -13,6 +13,7 @@ import {
   getWeek,
   addWeeks,
   differenceInCalendarDays,
+  isSameDay,
 } from 'date-fns'
 import { cn } from '@/lib/utils'
 import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
@@ -563,7 +564,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const nowMs = todayProp ? todayProp.getTime() : clockMs
   // 事件的時間區間字(週 / 日方塊第二行、議程、讀屏名稱)
   const timeRangeText = React.useMemo(() => timeRangeTextOf(eventFormatters.time), [eventFormatters.time])
-  // 議程一列的讀屏名稱(calendar-views.spec.md「議程」事件列):標題 + 完整起訖 + 第幾天、地點;滿 24 小時的有時段事件,起訖寫日期時刻
+  // 議程一列的讀屏名稱(calendar-views.spec.md「議程」事件列):標題 + 完整起訖 + 第幾天、地點;起訖不在同一天的有時段事件,兩端寫日期時刻
   // (與詳情開始 / 結束兩欄同一份寫法與語系:eventDateFormat 有傳就一起換,calendar.spec.md「事件詳情浮層」開始 / 結束兩欄)
   const hasDetailDateFormat = detailDateFormat !== undefined
   const agendaDateTime = React.useMemo(
@@ -578,7 +579,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   )
   const agendaRowText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], day: Date) => {
     const { allDay } = entry // kind 'timed' 一定不是全天(calendar-layout.ts classifyEvent)
-    const range = entry.kind === 'timed' ? timeRangeText(entry.start, entry.end)
+    const range = entry.kind === 'timed' && isSameDay(entry.start, entry.end) ? timeRangeText(entry.start, entry.end)
       : allDay ? dayRangeText(eventFormatters.date, entry)
       : formatRangeText(agendaDateTime, entry.start, entry.end, detailDateFormat)
     const { dayCount } = entry
