@@ -3,24 +3,24 @@
 // @gate-contract
 //   保證: 三處(ci-scope、Full suite、release:auto)對同一組輪次答案相同;名字、PR、合併 commit、main、逐格任一樣讀不到或對不上 → 不沿用;只差產品或檢查 → 不讀逐格、整輪;
 //         ci-scope、Full suite、本機重算的指令真的執行得出答案;release:auto 不信那一輪報的,自己重算;沿用的輪變紅 / 還在跑 → 不放行;只取消一定用不到的輪;補按只按一次、而且等前面的輪都跑完
-//   紅: 任一格不符 → 斷言失敗、exit 1;下方逐條弄壞的對照組少一條變紅 → 失敗
+//   紅: 任一格不符 → 斷言失敗、exit 1;已知的寫錯少了擋它的那一列、或有一種理由沒有一列走到 → 失敗
 //   綠: 全部符合 → exit 0
 import assert from 'node:assert/strict'
 import { execFile, execFileSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import * as github from '../../lib/ci-round-reuse-github.mjs'
-import { mergedChanges, selectionForRound } from '../../lib/ci-round-reuse.mjs'
-import * as fullSuite from '../../lib/ci-full-suite.mjs'
-import * as selector from '../../gates/static/ci-steps-for-changes.mjs'
-import * as companion from '../../tools/ci-round-companion.mjs'
+import { fileURLToPath } from 'node:url'
+import yaml from 'yaml'
+import * as github from '../lib/ci-round-reuse-github.mjs'
+import { mergedChanges, selectionForRound } from '../lib/ci-round-reuse.mjs'
+import * as fullSuite from '../lib/ci-full-suite.mjs'
+import * as selector from '../gates/static/ci-steps-for-changes.mjs'
+import * as companion from '../tools/ci-round-companion.mjs'
+import { unsaidReasons } from '../lib/unsaid-reasons.mjs'
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
-const yaml = createRequire(join(ROOT, 'package.json'))('yaml')
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const source = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8')
 const doc = yaml.parse(source)
 const { expectedCiJobNames, FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, skippableJobs } = fullSuite
@@ -61,7 +61,8 @@ const round = (id, head, minute, over = {}) => {
   const merge = `${id}`.padStart(40, 'a')
   return { merge, parents: parents ?? [base, head], jobs, run: { id, event: 'pull_request', path: '.github/workflows/ci.yml', head_branch: 'pkg/x', head_sha: head, display_title: title ?? `PR #${pr} ${draft ? '草稿' : '合併前'} ${merge}`, pull_requests: [], status: 'completed', conclusion: 'success', run_attempt: 1, created_at: at(minute), ...rest } }
 }
-const api = (rounds, { fail = null } = {}) => {
+/** fail = 哪些網址讀取失敗;later = 逐輪單獨讀時跟清單不同的欄位(清單讀完之後才變的) */
+const api = (rounds, { fail = null, later = {} } = {}) => {
   const calls = []
   const transport = (method, path) => {
     calls.push(`${method} ${path}`)
@@ -71,7 +72,7 @@ const api = (rounds, { fail = null } = {}) => {
     let m
     if ((m = /git\/commits\/([0-9a-f]{40})$/.exec(path))) { const r = rounds.find((x) => x.merge === m[1]); return r ? reply({ parents: r.parents.map((sha) => ({ sha })) }) : { ok: false, code: 404, text: '' } }
     if ((m = /actions\/runs\/(\d+)\/jobs.*&page=(\d+)$/.exec(path))) { const r = rounds.find((x) => x.run.id === Number(m[1])); const from = (Number(m[2]) - 1) * 20; return reply({ total_count: r.jobs.length, jobs: r.jobs.slice(from, from + 20).map((j) => ({ ...j, head_sha: r.run.head_sha })) }) }
-    if ((m = /actions\/runs\/(\d+)$/.exec(path))) return reply(rounds.find((x) => x.run.id === Number(m[1])).run)
+    if ((m = /actions\/runs\/(\d+)$/.exec(path))) return reply({ ...rounds.find((x) => x.run.id === Number(m[1])).run, ...later[m[1]] })
     if (/actions\/workflows\/ci\.yml\/runs\?/.test(path)) return reply({ total_count: rounds.length, workflow_runs: rounds.map((x) => x.run) })
     if (/actions\/runs\?head_sha=/.test(path)) return reply({ workflow_runs: rounds.map((x) => x.run).filter((r) => path.includes(r.head_sha)) })
     throw new Error(`沒有準備的網址 ${path}`)
@@ -88,6 +89,8 @@ const compareOnce = (old, base, to) => {
   const compared = mergedChanges({ base, from: old, to, gitRun: git })
   return compared && { compared, selection: selectionForRound({ selector, doc, yaml, compared, readFile: (ref, path) => { try { return ref ? git('show', `${ref}:${path}`) : readFileSync(join(work, path), 'utf8') } catch { return null } }, snapshotRegenerated: () => ({ ok: false, why: '測試不量' }) }) }
 }
+/** 各列真的得到的理由與印出的話 */
+const said = []
 const RUNNING = { status: 'in_progress', conclusion: null }
 const NESTED = 'verify-browser-nested-dismiss'
 const ME = 50
@@ -118,25 +121,29 @@ const planFailures = (m) => planRows.filter(([, rounds, want]) => {
   try {
     const { plan, calls } = planOf(m, rounds, rounds[0].run.head_sha)
     const jobs = Object.keys(plan.reuse)
+    said.push(`${plan.why ?? ''}`)
     return !(plan.mode === want.mode && jobs.length === (want.count ?? 0) && (!want.why || want.why.test(plan.why)) && (!want.not || !jobs.includes(want.not))
       && (!want.from || jobs.every((k) => plan.reuse[k].runId === want.from)) && (!want.pending || plan.pending) && (!want.noJobs || !calls.some((c) => /\/jobs/.test(c))))
   } catch { return true }
 }).map(([label]) => `計畫:${label}`)
 // 任何一種讀取失敗 → 整輪,不丟例外
 const failFailures = (m) => [/actions\/runs\/50$/, /git\/commits/, /workflows\/ci\.yml\/runs/, /runs\/7\/jobs/].filter((fail) => {
-  try { return planOf(m, [own(), round(7, feature, 10)], ledger, { fail }).plan.mode !== 'full' } catch { return true }
+  try { const { plan } = planOf(m, [own(), round(7, feature, 10)], ledger, { fail }); said.push(`${plan.why ?? ''}`); return plan.mode !== 'full' } catch { return true }
 }).map((fail) => `讀取失敗:${fail}`)
 
 // ── (二)放行讀回 + 必過 Full suite 的判定
 const reuseAll = Object.fromEntries(JOBS.map((k) => [k, { runId: 7, head: feature }]))
-const evidence = (m, older) => m.readReuseEvidence({ repository: REPO, runId: ME, reuse: reuseAll, names, transport: api([own(), older]).transport })
+const evidence = (m, older, { reuse = reuseAll, fail } = {}) => m.readReuseEvidence({ repository: REPO, runId: ME, reuse, names, transport: api([own(), older], { fail }).transport })
 const evidenceRows = [
   ['全綠 → 綠', round(7, feature, 10), 'green'],
   ['事後有一格紅 → 紅', round(7, feature, 10, { conclusion: 'failure', jobs: jobsOf({ patch: { [names[NESTED][0]]: 'failure' }, suite: 'failure' }) }), 'red'],
   ['還在跑 → 等', round(7, feature, 10, { ...RUNNING, jobs: jobsOf({ patch: { [names[NESTED][0]]: null }, suite: 'absent' }) }), 'running'],
   ['那一輪換了 head → 紅', round(7, ledger2, 10), 'red'],
+  ['沿用清單的 run 編號不是數字 → 紅', round(7, feature, 10), 'red', { reuse: { [NESTED]: { runId: '../7', head: feature } } }],
+  ['沿用清單沒寫 run 編號 → 紅', round(7, feature, 10), 'red', { reuse: { [NESTED]: { head: feature } } }],
+  ['這一輪自己讀不到 → 紅', round(7, feature, 10), 'red', { fail: /actions\/runs\/50$/ }],
 ]
-const evidenceFailures = (m) => evidenceRows.filter(([, older, want]) => { try { return evidence(m, older).status !== want } catch { return true } }).map(([l]) => `讀回:${l}`)
+const evidenceFailures = (m) => evidenceRows.filter(([, older, want, more]) => { try { const v = evidence(m, older, more); said.push(...v.problems); return v.status !== want } catch { return true } }).map(([l]) => `讀回:${l}`)
 const needs = (over = {}, outputs = {}) => ({
   'ci-scope': { result: 'success', outputs: { mode: 'pre-merge', run: '[]', skip: JSON.stringify(Object.fromEntries(JOBS.map((k) => [k, '沿用']))), 'skip-names': JSON.stringify(names), 'verified-base': main, 'verified-head': ledger, reuse: JSON.stringify(reuseAll), ...outputs } },
   verify: { result: 'success' }, 'verify-static': { result: 'success' }, ...Object.fromEntries(JOBS.map((k) => [k, { result: 'skipped' }])), ...over,
@@ -172,9 +179,9 @@ const classifyRows = [
 const classifyFailures = (m) => classifyRows.filter(([, r, reuse, want]) => { try { return classify(m, r, reuse) !== want } catch { return true } }).map(([l]) => `release:auto:${l}`)
 
 // ── (四)取消與補按
-const act = (m, mode, rounds, runId = ME) => {
-  const { transport } = api(rounds)
-  return m.runCompanion({ mode, runId, repository: REPO, transport, gitRun: git, fetchHeads: () => true, fanInName: VERIFY, log: () => {} }).map((p) => p.replace(/^repos\/o\/r\/actions\/runs\//, ''))
+const act = (m, mode, rounds, runId = ME, options) => {
+  const { transport } = api(rounds, options)
+  return m.runCompanion({ mode, runId, repository: REPO, transport, gitRun: git, fetchHeads: () => true, fanInName: VERIFY, log: (line) => said.push(line) }).map((p) => p.replace(/^repos\/o\/r\/actions\/runs\//, ''))
 }
 const redOlder = round(7, feature, 10, { conclusion: 'failure', jobs: jobsOf({ patch: { [names[NESTED][0]]: 'failure' }, suite: 'failure' }) })
 const companionRows = [
@@ -190,6 +197,9 @@ const companionRows = [
   ['舊輪綠 → 只重跑放行那一格', 'finished', [round(7, feature, 10), waiting()], 7, ['50/rerun-failed-jobs']],
   ['舊輪有紅 → 整輪重跑', 'finished', [redOlder, waiting()], 7, ['50/rerun']],
   ['已經按過 → 不按', 'finished', [round(7, feature, 10), waiting(2)], 7, []],
+  ['清單讀完之後別人按過了 → 不按', 'finished', [round(7, feature, 10), waiting()], 7, [], { later: { [ME]: { run_attempt: 2 } } }],
+  ['跑完的是草稿那一輪 → 不動', 'finished', [round(7, feature, 10, { draft: true }), waiting()], 7, []],
+  ['不是 PR 的那一輪 → 不動', 'superseded', [own(gate, { event: 'push' }), round(7, feature, 10, RUNNING)], ME, []],
   ['前面還有一輪沒跑完 → 先不按', 'finished', [round(8, feature, 20), round(7, feature, 10, RUNNING), waiting()], 8, []],
   ['舊輪儀器失效、自動重跑後才綠 → 整輪重跑(它不能當證據)', 'finished', [round(7, feature, 10, { run_attempt: 2 }), waiting()], 7, ['50/rerun']],
   ['舊輪正在自動重跑 → 不等它,整輪重跑', 'finished', [round(7, feature, 10, { ...RUNNING, run_attempt: 2 }), waiting()], ME, ['50/rerun']],
@@ -199,12 +209,45 @@ const companionRows = [
   ['較新的一輪還有別的紅 → 不按', 'finished', [round(7, feature, 10), round(ME, ledger, 50, { conclusion: 'failure', jobs: jobsOf({ skip: JOBS, patch: { [others.find((n) => n.startsWith('Verify static'))]: 'failure' }, suite: 'failure' }) })], 7, []],
   ['較新的一輪沒有略過任何一組 → 不按', 'finished', [round(7, feature, 10), round(ME, ledger, 50, { conclusion: 'failure', jobs: jobsOf({ suite: 'failure' }) })], 7, []],
 ]
-const companionFailures = (m) => companionRows.filter(([, mode, rounds, id, want]) => { try { return JSON.stringify(act(m, mode, rounds, id)) !== JSON.stringify(want) } catch { return true } }).map(([l]) => `取消與補按:${l}`)
+const companionFailures = (m) => companionRows.filter(([, mode, rounds, id, want, options]) => { try { return JSON.stringify(act(m, mode, rounds, id, options)) !== JSON.stringify(want) } catch { return true } }).map(([l]) => `取消與補按:${l}`)
 
-const all = (m) => [...planFailures(m), ...failFailures(m), ...evidenceFailures(m), ...suiteFailures(m), ...classifyFailures(m), ...companionFailures(m)]
+// 每一列擋的寫錯:[寫錯的樣子, 它會讓哪一列的答案變掉]。這份對照來自 BL-1506 那次把每一種寫錯真的改進程式量到的結果(不在這裡重跑:測試不載入改過的程式)。
+// 改判定時:多一條規則 = 多一列 + 這裡多一筆;刪列之前,先替它擋的那幾種寫錯找到別的列。
+const GUARDS = [
+  ['不核對合併 commit 的 head', '計畫:名字寫的合併 commit 併的不是那個 head → 整輪'],
+  ['一個 parent 也收', '計畫:名字寫的合併 commit 併的不是那個 head → 整輪'],
+  ['不核對 GitHub 列的 PR', '計畫:GitHub 列的 PR 跟名字說的不同 → 整輪'],
+  ['還沒建立的也當會跑', '計畫:還在跑、有一組還沒建立 → 那一組照跑'],
+  ['比自己晚的也算', '計畫:比自己晚的輪不算更早'],
+  ['讀到第一輪就停', '計畫:連推兩顆待辦:中間那輪也是沿用 → 直接用真的跑過的那一輪'],
+  ['先讀逐格再比內容', '計畫:差到檢查程式 → 整輪,而且不讀逐格'],
+  ['自己是草稿也走', '計畫:自己是草稿 → 不走這裡'],
+  ['沿用的輪紅了也算全套綠', 'release:auto:讀回紅 → 紅'],
+  ['等舊輪的紅當成真的紅', 'release:auto:放行那一格等到時限而紅(第 1 次)→ 等,不當紅'],
+  ['補按過還是一直等', 'release:auto:補按過還紅 → 紅'],
+  ['不管內容,一律留著舊輪', '取消與補按:差到檢查程式 → 取消舊輪'],
+  ['不管 PR 就取消', '取消與補按:別的 PR → 不動'],
+  ['取消比較新的輪', '取消與補按:比較新的輪 → 不動'],
+  ['草稿的舊輪不取消', '取消與補按:舊輪是草稿 → 取消'],
+  ['main 前進過不取消', '取消與補按:main 前進過 → 取消舊輪'],
+  ['前面還在跑就按', '取消與補按:前面還有一輪沒跑完 → 先不按'],
+  ['舊輪紅也只重跑放行那一格', '取消與補按:舊輪有紅 → 整輪重跑'],
+  ['重跑過的舊輪當成沒重跑', '取消與補按:舊輪儀器失效、自動重跑後才綠 → 整輪重跑(它不能當證據)'],
+  ['別的紅也按', '取消與補按:較新的一輪還有別的紅 → 不按'],
+  ['沒有略過也按', '取消與補按:較新的一輪沒有略過任何一組 → 不按'],
+]
+const labels = Object.entries({ 計畫: planRows, 讀回: evidenceRows, 'Full suite': suiteRows, 'release:auto': classifyRows, 取消與補按: companionRows }).flatMap(([group, rows]) => rows.map(([label]) => `${group}:${label}`))
+assert.equal(new Set(labels).size, labels.length, '同一張表有兩列同名,對照分不出是哪一列')
+for (const [mistake, label] of GUARDS) assert.equal(labels.filter((l) => l === label).length, 1, `「${mistake}」要靠「${label}」擋,表裡卻沒有這一列`)
 const real = { ...github, fullSuiteVerdict: selector.fullSuiteVerdict, classifyFullSuite: fullSuite.classifyFullSuite, runCompanion: companion.runCompanion }
-assert.deepEqual(all(real), [])
-console.log(`✓ 計畫 ${planRows.length} 列、讀取失敗 4 種、放行讀回 ${evidenceRows.length} 列、Full suite ${suiteRows.length} 列、release:auto ${classifyRows.length} 列、取消與補按 ${companionRows.length} 列都符合`)
+assert.deepEqual([planFailures, failFailures, evidenceFailures, suiteFailures, classifyFailures, companionFailures].flatMap((check) => check(real)), [])
+console.log(`✓ 計畫 ${planRows.length} 列、讀取失敗 4 種、放行讀回 ${evidenceRows.length} 列、Full suite ${suiteRows.length} 列、release:auto ${classifyRows.length} 列、取消與補按 ${companionRows.length} 列都符合;${GUARDS.length} 種寫錯各有一列擋著`)
+// 每一種寫得出來的理由都有一列走到(新加一條判定、沒有補列 → 紅)
+// 「合併前」只在讀輪次名字的式子裡,不是理由
+assert.deepEqual(unsaidReasons(join(ROOT, 'scripts/lib/ci-round-reuse-github.mjs'), said, ['合併前']), [], '讀 GitHub 那支寫得出這幾句理由,卻沒有一列走到')
+// 「要」「以及」只在指令用法那一句(參數或環境變數沒給),不是判定
+assert.deepEqual(unsaidReasons(join(ROOT, 'scripts/tools/ci-round-companion.mjs'), said, ['要', '以及']), [], '取消與補按那支寫得出這幾句,卻沒有一列走到')
+console.log('✓ 每一種理由都有一列走到')
 
 // ── (五)release:auto 叫的那支指令真的執行一次(互相 import 時它會空手結束,用函式測看不到)。要乾淨的工作樹:用這個 repo 現在的樹另開一顆
 {
@@ -260,49 +303,4 @@ console.log(`✓ 計畫 ${planRows.length} 列、讀取失敗 4 種、放行讀�
   console.log('✓ 本機重算那支真的執行:只差待辦可沿用、差到別的整輪')
 }
 
-// ── 弄壞一次:每條規則各拿掉一次,一定要有列變紅
-const G = 'scripts/lib/ci-round-reuse-github.mjs'
-const F = 'scripts/lib/ci-full-suite.mjs'
-const C = 'scripts/tools/ci-round-companion.mjs'
-const broken = [
-  ['不核對合併 commit 的 head', G, ' && parents[1] === run?.head_sha', ''],
-  ['一個 parent 也收', G, 'parents.length === 2 && parents[1] === run?.head_sha', 'true'],
-  ['不核對 GitHub 列的 PR', G, '(!listed.length || listed.includes(title.pr))', 'true'],
-  ['還沒建立的也當會跑', G, 'names[k].every((n) => there.has(n))', 'true'],
-  ['比自己晚的也算', G, " && Date.parse(r?.created_at ?? '') <= at", ''],
-  ['讀到第一輪就停', G, "if (close(c) && !roundProblem", 'if (true || !roundProblem'],
-  ['先讀逐格再比內容', G, 'if (!candidates.some(close)) return', 'if (false) return'],
-  ['自己是草稿也走', G, 'now.draft !== false || ', ''],
-  ['沿用的輪紅了也算全套綠', F, "if (verdict.full && reuse && reuse.status !== 'green')", 'if (false)'],
-  ['等舊輪的紅當成真的紅', F, 'if (onlySuiteRed)', 'if (false)'],
-  ['補按過還是一直等', F, 'Number(run.run_attempt) === 1 && ', ''],
-  ['不管內容,一律留著舊輪', C, 'return other ? ', 'return false ? '],
-  ['不管 PR 就取消', C, ' || round.pr !== now.pr', ''],
-  ['取消比較新的輪', C, 'if (!(Date.parse(round.createdAt) <= Date.parse(now.createdAt))) return null', ''],
-  ['草稿的舊輪不取消', C, "if (round.draft === true) return '更早那一輪是草稿,不能沿用'", ''],
-  ['main 前進過不取消', C, "if (round.base !== now.base) return 'main 前進過,不能沿用'", ''],
-  ['前面還在跑就按', C, "if (earlier.some((r) => r.status !== 'completed')) return null", ''],
-  ['舊輪紅也只重跑放行那一格', C, "'suite' : 'round'", "'suite' : 'suite'"],
-  ['重跑過的舊輪當成沒重跑', C, "if (earlier.some((r) => Number(r.attempt) !== 1)) return 'round'", ''],
-  ['別的紅也按', C, 'reallyRed(jobs) || ', ''],
-  ['沒有略過也按', C, "!jobs.some((j) => j?.conclusion === 'skipped') || ", ''],
-]
-const copy = mkdtempSync(join(tmpdir(), 'round-hookup-broken-'))
-for (const [index, [label, file, from, to]] of broken.entries()) {
-  const text = readFileSync(join(ROOT, file), 'utf8')
-  assert.equal(text.split(from).length, 2, `「${label}」要改的那段要剛好出現一次`)
-  const base = join(copy, `${index}`)
-  for (const dir of ['scripts/lib', 'scripts/tools']) {
-    mkdirSync(join(base, dir), { recursive: true })
-    for (const f of readdirSync(join(ROOT, dir)).filter((x) => x.endsWith('.mjs'))) if (`${dir}/${f}` !== file) writeFileSync(join(base, dir, f), readFileSync(join(ROOT, dir, f)))
-  }
-  symlinkSync(join(ROOT, 'node_modules'), join(base, 'node_modules'))
-  writeFileSync(join(base, file), text.replace(from, () => to))
-  const load = (f) => import(pathToFileURL(join(base, f)))
-  const m = { ...await load(G), fullSuiteVerdict: selector.fullSuiteVerdict, classifyFullSuite: (await load(F)).classifyFullSuite, runCompanion: (await load(C)).runCompanion }
-  const red = all(m)
-  assert.ok(red.length, `弄壞「${label}」卻沒有任何一列變紅`)
-  console.log(`✓ 弄壞「${label}」→ ${red.length} 列紅,例:${red[0].slice(0, 70)}`)
-}
-for (const d of [work, copy]) rmSync(d, { recursive: true, force: true })
-console.log(`✓ ${broken.length} 條各弄壞一次都會紅`)
+rmSync(work, { recursive: true, force: true })

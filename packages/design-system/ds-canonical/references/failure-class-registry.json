@@ -235,6 +235,12 @@
    "retire": "量具失效(INSTRUMENT-FAIL)在 CI 歸零一季、防線健康連續一季零出手 → 退場"
   },
   {
+   "id": "workflow:ci-round-companion.yml",
+   "trigger": "pr-ci",
+   "reason": "T4",
+   "retire": "合併前不再沿用更早一輪的綠(BL-1506 撤回),或 GitHub 自己能只取消用不到的舊輪、跑完再補按 → 退場"
+  },
+  {
    "id": "workflow:a11y-and-size.yml",
    "trigger": "scheduled",
    "reason": "T4",

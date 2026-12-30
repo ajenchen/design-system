@@ -689,6 +689,7 @@
     "workflow:a11y-and-size.yml": "nightly",
     "workflow:changeset-version.yml": "service",
     "workflow:ci-instrument-rerun.yml": "pr-ci-surface",
+    "workflow:ci-round-companion.yml": "pr-ci-surface",
     "workflow:ci.yml": "pr-ci-surface",
     "workflow:composition-fidelity.yml": "service",
     "workflow:deploy-storybook.yml": "release-install",

@@ -24,6 +24,8 @@
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME } from './ci-full-suite.mjs'
 import { splitNulPaths } from './git-nul-paths.mjs'
 
+// 使用者 2026-12-30 同意的範圍(BL-1506)
+// @value-source: governance/backlog/items.json 「前一輪超過 24 小時、或主線有新東西進來,全部重跑」
 export const REUSE_MAX_AGE_MS = 24 * 60 * 60_000
 const OID = /^[0-9a-f]{40}$/
 /** 帳與說明:不進瀏覽器建置的紀錄檔。會進建置的說明不算:元件原始碼資料夾裡的,以及 .storybook/main.ts 併進授權聲明檔的兩份 THIRD_PARTY_NOTICES.md。 */
