@@ -66,6 +66,7 @@ const MUTANTS = [
   { name: '沒給標記的月曆也有點', expect: ['SC8'], css: 'td > button::before { content: "" !important; }' },
   { name: '日期選擇器也長出標記點', expect: ['SC9'], pickerMark: true },
   { name: '日期選擇器的日子念出事件', expect: ['SC9'], pickerName: true },
+  { name: '側欄小月曆的鄰月日子也長出點', expect: ['SC7'], css: '[data-calendar-side-column] td[data-outside] > button::before { content: "" !important; }' },
   { name: '鄰月的點用更淡的顏色', expect: ['SC8'], css: 'td[data-outside] > button::before { color: var(--fg-disabled) !important; }' },
   { name: '有點的日子讀屏只念日期', expect: ['SC7'], dropCount: true },
   { name: '進場動畫拉長、照等', expect: [], add: true, css: SLOW_ENTER },
@@ -117,7 +118,7 @@ export function judge(m, density) {
   return results
 }
 
-/** SC7:小月曆每一格的標記點。範例的事件 2026-07:每一天有沒有、幾個(照事件的起訖手寫,不是抄輸出)。跨到 8 月的事件另加在 `SPILL` */
+/** SC7:小月曆每一格的標記點。範例的事件 2026-07:每一天有沒有、幾個(照事件的起訖手寫,不是抄輸出)。鄰月那幾格(6 / 28–30、8 / 1)沒有事件,一顆點都不該有;鄰月有點長怎樣由 SC8 量 */
 const DOT_DAYS = { 7: 1, 8: 1, 9: 1, 10: 1, 15: 1, 16: 1, 17: 2, 18: 1, 19: 1, 20: 1, 21: 1, 23: 1, 24: 1, 27: 1, 28: 1 }
 const DOT_DAYS_NO_MEETINGS = { 9: 1, 16: 1, 17: 2, 18: 1, 19: 1, 20: 1, 21: 1, 23: 1, 24: 1, 27: 1, 28: 1 }
 const readDots = (root) => [...document.querySelectorAll(`${root} [role="grid"] td`)].map((td) => {
@@ -174,6 +175,7 @@ export function judgeDots(cells, days, id) {
   const got = Object.fromEntries(cells.filter((c) => c.dot && !c.outside).map((c) => [Number(c.day.slice(8)), Number(/，(\d+) 個事件/.exec(c.name)?.[1] ?? 0)]))
   if (JSON.stringify(got) !== JSON.stringify(days)) wrong.push(`有點的日子與讀屏念的個數 ${JSON.stringify(got)},應為 ${JSON.stringify(days)}`)
   for (const c of cells) {
+    if (c.dot && c.outside) wrong.push(`${c.day} 是鄰月、沒有事件,卻有點`)
     if (!c.dot) { if (/個事件/.test(c.name)) wrong.push(`${c.day} 沒有點卻念了事件`); continue }
     wrong.push(...dotLook(c))
   }
