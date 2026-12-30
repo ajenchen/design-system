@@ -1215,7 +1215,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/5af0a46760af338d51fd0f7950675f8e97f7d2f09386b8818fcd7a58e6654e75.blob",
-      "sha256": "0dfea4e44611da1e029f4b5a8a5c57792afbaeb34ba218f38e99b57587ef347c",
+      "sha256": "6bb3e4f5b06fa2b6656fb5a878895f6517e1698662a055e142ae8d050296033a",
       "source": "scripts/lib/launch-browser.mjs",
       "classification": null,
       "destination": "scripts/lib/launch-browser.mjs"
@@ -1527,7 +1527,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e71c65f45c6af7ce12b6b3c0d8028f185da5b719e2050c9b2a6b243d41ae4878.blob",
-      "sha256": "fc88aac37987e7514bd87d907edb193ae0dcbbe199396e33b676db13a836135e",
+      "sha256": "b20b6460f07e17467ad2cb4708ea1e33843ed26a44b3d48411a909e2174623c8",
       "source": "scripts/audit-consumer-a11y.mjs",
       "classification": null,
       "destination": "scripts/audit-consumer-a11y.mjs"

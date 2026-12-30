@@ -23,7 +23,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { respondA11yStaticRequest, startA11yStaticServer, staticTransportAfterListenError } from '../../lib/a11y-static-server.mjs'
-import { launchBrowserOrSkip, SANDBOX_ARGS } from '../../lib/launch-browser.mjs'
+import { capBrowserClose, launchBrowserOrSkip, SANDBOX_ARGS } from '../../lib/launch-browser.mjs'
 import { attachStaticRoutes, registerStaticRoute, registeredStaticOrigins } from '../../lib/static-route-registry.mjs'
 
 let fail = 0
@@ -99,7 +99,7 @@ try {
   report(afterStop === 0 && !registeredStaticOrigins().includes(late.origin), 'stop() 之後拿不到、登記撤銷')
 
   // 對照組:沒經 launchBrowser 的瀏覽器(另一個行程裡的瀏覽器一樣)拿不到 —— 證明檔是攔截給的,不是真的有東西在聽那個埠
-  const raw = await chromium.launch({ headless: true, args: SANDBOX_ARGS })
+  const raw = capBrowserClose(await chromium.launch({ headless: true, args: SANDBOX_ARGS }))
   try {
     const rawPage = await raw.newPage()
     const got = await rawPage.goto(`${early.origin}/`, { timeout: 15_000 }).then(async () => rawPage.locator('#who').count().catch(() => 0), () => 0)

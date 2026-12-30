@@ -356,8 +356,8 @@ async function verifyDevWarningsConsumerPath() {
     if (!existsSync(link)) symlinkSync(join(REPO_ROOT, 'node_modules', pkg), link, 'dir')
   }
   const { chromium } = await import(pathToFileURL(join(REPO_ROOT, 'node_modules/playwright/index.mjs')).href)
-  const { SANDBOX_ARGS } = await import(pathToFileURL(join(REPO_ROOT, 'scripts/lib/launch-browser.mjs')).href)
-  const browserStarts = () => chromium.launch({ headless: true, args: [...SANDBOX_ARGS] }).then((browser) => browser.close().then(() => true), () => false)
+  const { SANDBOX_ARGS, capBrowserClose } = await import(pathToFileURL(join(REPO_ROOT, 'scripts/lib/launch-browser.mjs')).href)
+  const browserStarts = () => chromium.launch({ headless: true, args: [...SANDBOX_ARGS] }).then((browser) => capBrowserClose(browser).close().then(() => true), () => false)
   if (await browserStarts()) console.log('✓ Chromium 開得起來(不用裝)')
   else {
     runNode(join(REPO_ROOT, 'node_modules/playwright/cli.js'), ['install', 'chromium'])
@@ -388,7 +388,7 @@ async function verifyDevWarningsConsumerPath() {
   // 不成立 = 儀器失效,不在這裡自己補字寬
   const { startA11yStaticServer } = await import(pathToFileURL(join(REPO_ROOT, 'scripts/lib/a11y-static-server.mjs')).href)
   const fontServer = await startA11yStaticServer({ rootDirectory: devProbe, defaultFile: 'index.html' })
-  const fontBrowser = await chromium.launch({ headless: true, args: [...SANDBOX_ARGS] })
+  const fontBrowser = capBrowserClose(await chromium.launch({ headless: true, args: [...SANDBOX_ARGS] }))
   let font
   try {
     const page = await fontBrowser.newPage()

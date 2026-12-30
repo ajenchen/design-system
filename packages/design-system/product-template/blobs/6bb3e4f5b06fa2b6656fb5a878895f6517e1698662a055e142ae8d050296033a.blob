@@ -136,6 +136,16 @@ function capClose(browser, capMs) {
 }
 
 /**
+ * 給不經 launchBrowser、自己選瀏覽器的程式用(audit-consumer-a11y.mjs、dogfood-prepublish-verify.mjs):開好就接上同一個關閉上限,回同一個瀏覽器。
+ * 它們帶 SANDBOX_ARGS 的 --single-process,一樣會收到關閉卻不結束、每次空等 30 秒。
+ */
+export function capBrowserClose(browser, capMs = BROWSER_CLOSE_CAP_MS) {
+  browserPids.set(browser, askBrowserPid(browser))
+  capClose(browser, capMs)
+  return browser
+}
+
+/**
  * 起 Chromium。開出來的每個 context(newContext / newPage)都接上 static-route-registry.mjs 登記的請求攔截供檔
  *(2026-12-13:本機不准開連接埠時,a11y-static-server.mjs 改登記攔截;沒有任何登記時什麼都不裝,行為不變)。
  * 用 setup 裝好、與 package-lock 對版的那一份瀏覽器(playwright-runtime.mjs launchProvisionedChromium,BL-021:映像的
@@ -146,8 +156,7 @@ function capClose(browser, capMs) {
 export async function launchBrowser(options = {}, { browserType = chromium, closeCapMs = BROWSER_CLOSE_CAP_MS, ...launchContext } = {}) {
   const { args = [], ...rest } = options
   const browser = await launchAgainIfClosedAtStart(() => launchProvisionedChromium(browserType, { headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] }, launchContext))
-  browserPids.set(browser, askBrowserPid(browser))
-  capClose(browser, closeCapMs)
+  capBrowserClose(browser, closeCapMs)
   const newContext = browser.newContext.bind(browser)
   browser.newContext = async (...contextArgs) => attachStaticRoutes(await newContext(...contextArgs))
   const newPage = browser.newPage.bind(browser)

@@ -59,7 +59,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { launchProvisionedChromium, PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, playwrightExecutableRelativePaths, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
 import { BROWSER_RELAUNCH_LOG_ENV } from '../lib/browser-gate-markers.mjs'
-import { launchAgainIfClosedAtStart } from '../lib/launch-browser.mjs'
+import { capBrowserClose, launchAgainIfClosedAtStart } from '../lib/launch-browser.mjs'
 import { bundleDsHarness, REPO_ROOT } from '../lib/ds-source-harness.mjs'
 import { repoScratchDir } from '../lib/repo-scratch.mjs'
 import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift } from '../tools/ui-geometry-contract.mjs'
@@ -1080,7 +1080,7 @@ async function runTextFitBrowserProbe() {
     ['同上,外面還有一排會換行、看得到字的', `<div style="display:flex;flex-wrap:wrap"><p>Filters</p>${shortCard}</div>`, 'text-cut'],
     ['多行的程式碼只留一行高', `<pre style="margin:0;width:160px;height:20px;overflow:hidden">order\n${LONG}</pre>`, 'text-cut'],
   ]
-  const browser = await launchAgainIfClosedAtStart(() => launchProvisionedChromium(chromium, auditBrowserLaunchOptions(null)))
+  const browser = capBrowserClose(await launchAgainIfClosedAtStart(() => launchProvisionedChromium(chromium, auditBrowserLaunchOptions(null))))
   try {
     const page = await browser.newPage({ viewport: { width: 1024, height: 768 } })
     for (const [name, body, expected] of samples) {
@@ -1426,7 +1426,7 @@ function geometryTargetsEntry() {
 // 只有完整自測才開瀏覽器。四個目標在同一個頁面量測，異常亦須移除量具。
 async function checkGeometryTargets() {
   const measure = geometryTargetsEntry()
-  const browser = await launchAgainIfClosedAtStart(() => launchProvisionedChromium(chromium, auditBrowserLaunchOptions()))
+  const browser = capBrowserClose(await launchAgainIfClosedAtStart(() => launchProvisionedChromium(chromium, auditBrowserLaunchOptions())))
   try {
     const page = await browser.newPage({ offline: true })
     const fixture = GEOMETRY_PAGE('48px')
