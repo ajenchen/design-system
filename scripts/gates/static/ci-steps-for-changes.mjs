@@ -2122,9 +2122,11 @@ export function stepReads(commands, outputs, { closureOf, readText, scripts = pk
   }
   return false
 }
-/** 純函式:這一行直接執行的腳本(npm 別名展開後;不含它們 import 的)路徑 + 內容的指紋 */
+/** 純函式:這一行展開 npm 別名後的指令文字(別名只改參數也算改)+ 直接執行的腳本路徑與內容(不含它們 import 的)的指紋 */
 export function lineFingerprint(line, { readText, scripts = pkgScripts }) {
   const hash = createHash('sha256')
+  const expand = (text, depth) => { hash.update(`${text}\0`); if (depth > 6) return; for (const m of text.matchAll(/\bnpm(?:\s+--?[\w-]+)*\s+run\s+(?:--silent\s+)?([\w:.-]+)/g)) if (typeof scripts[m[1]] === 'string') expand(scripts[m[1]], depth + 1) }
+  expand(line, 0)
   for (const f of directScriptsOf([line], scripts).sort()) hash.update(`${f}\0${readText(f) ?? ''}\0`)
   return hash.digest('hex').slice(0, 12)
 }

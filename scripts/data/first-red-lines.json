@@ -1,5 +1,5 @@
 {
- "about": "推上去第一次讀回就紅、而且在那一輪的頭本機重現過的檢查行(line = ci.yml 原文;BL-1021)。--merge-point --cheap-static 推前一律先跑沒有 notFixed 的每一行(要先建 lib 的由執行器先建),不看單支秒數。拿前四輪看:只有一輪的紅全在這幾支裡;四次推送各在本機多跑約 3 分(合約 13 分),換那一輪約 40 分。不跑的行在 notFixed 寫理由。localSeconds = 本機單獨量到的秒數,十行合計 157 秒,另加 build:lib 約 25 秒。test:public-surface 72 秒是四支全跑完;紅的那幾輪第一支就停,只量到約 20 秒。readsStorybook: false = 原始碼判會說「有讀」、但 2026-12-30 用 strace 追過這一行與它叫起的子行程確實沒讀 storybook-static/,所以不為它建 Storybook;scriptHash = 實測當時這一行直接執行的腳本指紋,對不上就照舊建並印一句(不含它們 import 的檔:整個引用閉包約 590 檔、常常在改,蓋進來等於每次都對不上)。新一輪有新的首紅就加一列;node 與 npm run 兩種叫法都收,照 ci.yml 原文比。",
+ "about": "推上去第一次讀回就紅、而且在那一輪的頭本機重現過的檢查行,加上推前別的指令抓到、漏掉就會讓第一次讀回紅的行(第七輪推前四支,照當時回報收,沒另外重現)(line = ci.yml 原文;BL-1021)。--merge-point --cheap-static 推前一律先跑沒有 notFixed 的每一行(要先建 lib 的由執行器先建),不看單支秒數。拿前四輪看:只有一輪的紅全在這幾支裡;四次推送各在本機多跑約 3 分(合約 13 分),換那一輪約 40 分。不跑的行在 notFixed 寫理由。localSeconds = 本機單獨量到的秒數,十三行合計 176 秒,另加 build:lib 約 25 秒。test:public-surface 72 秒是四支全跑完;紅的那幾輪第一支就停,只量到約 20 秒。readsStorybook: false = 原始碼判會說「有讀」、但 2026-12-30 用 strace 追過這一行與它叫起的子行程確實沒讀 storybook-static/,所以不為它建 Storybook;scriptHash = 實測當時這一行直接執行的腳本指紋,對不上就照舊建並印一句(不含它們 import 的檔:整個引用閉包約 590 檔、常常在改,蓋進來等於每次都對不上)。import 的檔改了抓不到,這時本機可能紅或漏,CI 照跑。新一輪有新的首紅就加一列;node 與 npm run 兩種叫法都收,照 ci.yml 原文比。",
  "reds": [
   {
    "run": "52712767555",
@@ -7,7 +7,7 @@
    "line": "node scripts/gates/static/schedule-deferral-gate.mjs --base=origin/main",
    "localSeconds": 1,
    "readsStorybook": false,
-   "scriptHash": "1ffa55f8ade5"
+   "scriptHash": "0639fd56bbad"
   },
   {
    "run": "52712767555",
@@ -21,7 +21,7 @@
    "line": "node scripts/tests/test-hover-revealed-affordances.mjs",
    "localSeconds": 2,
    "readsStorybook": false,
-   "scriptHash": "be6e3adb45f2"
+   "scriptHash": "9b4f76f26fc9"
   },
   {
    "run": "52712767555",
@@ -35,7 +35,7 @@
    "line": "npm run test:gate-reachability",
    "localSeconds": 45,
    "readsStorybook": false,
-   "scriptHash": "ff12e6374a75"
+   "scriptHash": "999f62ad4ae5"
   },
   {
    "run": "52755236611",
@@ -43,7 +43,7 @@
    "line": "node scripts/tests/gates/static/test-exemption-expiry-invariant.mjs",
    "localSeconds": 3,
    "readsStorybook": false,
-   "scriptHash": "0d5a6dc9b5f6"
+   "scriptHash": "ef609eb54722"
   },
   {
    "run": "52755236611",
@@ -51,7 +51,7 @@
    "line": "node scripts/tests/gates/static/test-check-dangling-infra-ref.mjs",
    "localSeconds": 5,
    "readsStorybook": false,
-   "scriptHash": "f82c3f788193"
+   "scriptHash": "8689c414940a"
   },
   {
    "run": "52767003848",
@@ -59,7 +59,7 @@
    "line": "npm run test:public-surface",
    "localSeconds": 72,
    "readsStorybook": false,
-   "scriptHash": "6d5f9fc4f76e"
+   "scriptHash": "2d6f10844170"
   },
   {
    "run": "52712767555",
@@ -74,7 +74,7 @@
    "line": "npm run --silent test:setup-governance",
    "localSeconds": 21,
    "readsStorybook": false,
-   "scriptHash": "3203cf802d5d"
+   "scriptHash": "f1f883521619"
   },
   {
    "run": "第六輪",
@@ -82,7 +82,39 @@
    "line": "npm run test:benchmark-citation",
    "localSeconds": 1,
    "readsStorybook": false,
-   "scriptHash": "3811bca0a2d0"
+   "scriptHash": "7fa67400b05e"
+  },
+  {
+   "run": "第七輪推前",
+   "head": "f7c98b623 之前",
+   "line": "node scripts/gates/static/calendar-geometry-invariant.mjs",
+   "localSeconds": 1,
+   "readsStorybook": false,
+   "scriptHash": "19029025099c"
+  },
+  {
+   "run": "第七輪推前",
+   "head": "f7c98b623 之前",
+   "line": "npm run test:gate-control-group",
+   "localSeconds": 1,
+   "readsStorybook": false,
+   "scriptHash": "100185dfb8e4"
+  },
+  {
+   "run": "第七輪推前",
+   "head": "f7c98b623 之前",
+   "line": "npm run test:release-notes-coverage",
+   "localSeconds": 17,
+   "readsStorybook": false,
+   "scriptHash": "7e3ccd5afa88"
+  },
+  {
+   "run": "第七輪推前",
+   "head": "f7c98b623 之前",
+   "line": "npm run test:gate-reachability",
+   "localSeconds": 45,
+   "readsStorybook": false,
+   "scriptHash": "999f62ad4ae5"
   }
  ]
 }
