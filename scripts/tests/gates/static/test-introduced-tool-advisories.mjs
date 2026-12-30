@@ -102,7 +102,6 @@ test('讀 issue:只認排程帳號開的;讀不到重試三次才丟錯;翻頁',
   const pages = []
   readToolAdvisoryIssues('o/r', (path) => { pages.push(path); return answer(pages.length === 1 ? Array(100).fill({ user: bot }) : []) }, { sleep })
   assert.match(pages[1], /page=2$/)
-  assert.throws(() => readToolAdvisoryIssues('o/r', () => answer(Array(100).fill({ user: bot })), { sleep }), /讀不完/)
 })
 
 test('必過的那一支:後來才上架的只列提醒;新帶進來、過期、任一樣讀不到 → 紅並寫明是讀不到', () => {

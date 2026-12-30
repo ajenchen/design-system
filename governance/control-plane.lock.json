@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:7e83d02caaef24ab8f98921132a509ee2381e63c287974dfabdb1a1e86aff44e",
+      "hash": "sha256:aef7b5a4da12c439e1fd10f815643b1c1db08f980161dba1119d601c1c91ce95",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:bf450fc56e803b17f4be33cc0335581f3c001f274e5b5656486445e3403ec1c2",
+      "hash": "sha256:ba8a9276ef3cd8c97483197a4e26c7021a5d86dbc04e17e95debad4491bd1dfa",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132577,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:7eacc8c1d6b8f1e3441b096b31b3b43d2c22aa9e70eec78d365293565fbaf925",
+  "inputDigest": "sha256:484a8bb6190f58d9053cb23caaa740b49320f2a0d36e59a9da8973cd3d2d54e5",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:df508afdd20d9adeb30aeb43ca301f67f9f3b52bef55acaa88758a9381579b51",
+  "snapshotDigest": "sha256:6e42b9d44c5b8cb837a7c3d34e2a0fd7f36d4a97d5a731dfc95a84e99782e079",
   "sources": [
     {
       "hash": "sha256:774f12db2475c59a34118156c55e667dc658d01cd5341f53434871627b872337",
@@ -667,7 +667,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:7d8d2863c182c777ef4a1a4a7e9688f1e0b8ad8e6788bea9c50fa11dd63c1198",
+      "hash": "sha256:691da6cee5adffd507f8002a71a8ef380f00d67c553826c76640533aa84c52bb",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2017,12 +2017,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0156fc6724ca206e6b9997524d8cf53ebac5d090e3ce2349dd40c8a5e2d35713",
+      "hash": "sha256:1583a66353f441a614c7722f0ada2a07652c2b65b12e5fd000d36e3b31fc0773",
       "id": "governance-authority-setup-cli",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/setup-authority-governance.mjs",
-      "size": 20135,
+      "size": 20355,
       "type": "file"
     },
     {
@@ -3378,7 +3378,7 @@
         "scripts/generated/"
       ],
       "files": 914,
-      "hash": "sha256:a1b807dfccf0a11bcf83f1939c835a12aac77a4a1da38d6cb619947fbfbe7596",
+      "hash": "sha256:f587018e57803a8920cb31f2ecd9dca538e4efdb789829f88ebf0cfd7df5e5cc",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

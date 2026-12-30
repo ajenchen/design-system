@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「DS 的 `setup:governance`(`setup:all` 的一段)用釘死版本的 npm 裝依賴、Node 不得低於最低版本,接著裝瀏覽器、跑治理檢查,過程不得改動 git 看得到的檔案。」
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「照擋的是:會進產品的、critical、已同意但到期的、認列過而等級或範圍變了的。」
 // @gate-contract
 //   保證: 這棵樹用認證過的 npm、夠新的 Node、照鎖檔裝好依賴與瀏覽器;安裝過程沒有改到任何進版控的檔
 //   紅: Node 太舊、npm 不在認證清單、packageManager 與鎖檔不一致、安裝改到鎖檔或安裝程式自己 → 指名並紅

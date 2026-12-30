@@ -1,5 +1,6 @@
 // 不進產品的開發工具被新公告打到時,發版前的檢查怎麼判(BL-1514;只給設計系統自己,不出貨)。
 // @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「只打在不進產品的開發工具上的公告(AI 命令列工具那棵樹也算)只提醒,每日排程各開一張 issue」
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「會進產品 = 鎖檔沒標 `dev` 的,加上從 `packages/design-system` 的相依(含 peer)走得到的;鎖檔裡找不到的當會進產品。」
 // 同意的範圍記在 BL-1514:不進產品、後來才被公告、不是 critical 的,只提醒並自動記待辦、不再擋發版。
 //
 // 會進產品 = 裝了設計系統套件就會跟著進產品的節點,兩邊聯集:npm 沒標 dev 的,加上從 packages/design-system 的相依(含 peer)一路走到底的。
@@ -14,9 +15,9 @@ import { GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS, GOVERNANCE_AUDIT_TRANSIENT_RETRY
 
 export const TOOL_ADVISORY_CODE = 'GOV-TOOL-ADVISORY'
 // 提醒最多掛幾天。AI 推導,user 沒說過這個數字:接受 tar 通報那次的延期就是四週。改這個數字要先問。
+// @value-source: packages/design-system/ds-canonical/references/engineering-check-rules.md 「提醒的 issue 開立滿 28 天還沒處理也擋」
 export const TOOL_ADVISORY_GRACE_DAYS = 28
 const PRODUCT_WORKSPACE = 'packages/design-system'
-const DAY_MS = 86_400_000
 
 /** 鎖檔的一個節點往外找相依 name 會落在哪個節點(Node 的解析順序:自己底下 → 一層層往上)。找不到 → null */
 function resolveFrom(packages, from, name) {
@@ -118,17 +119,17 @@ export function toolAdvisories(findings) {
 
 /** 純函式:哪些公告的期限過了。issues = readToolAdvisoryIssues 的結果;同一則開過幾張,從最早那張算(關掉再開不會重算)。 */
 export function overdueToolAdvisories(advisories, issues, now) {
+  const DAY = 86_400_000
   return advisories.flatMap((entry) => {
     const opened = issues.filter((issue) => issue.title === toolAdvisoryIssueTitle(entry.advisory)).map((issue) => Date.parse(issue.created_at))
     if (!opened.length) return []
     if (opened.some(Number.isNaN)) throw new Error(`issue 的開立日讀不懂:${toolAdvisoryIssueTitle(entry.advisory)}`)
-    const due = Math.min(...opened) + TOOL_ADVISORY_GRACE_DAYS * DAY_MS
+    const due = Math.min(...opened) + TOOL_ADVISORY_GRACE_DAYS * DAY
     return now > due ? [{ ...entry, due: new Date(due).toISOString().slice(0, 10) }] : []
   })
 }
 
 const ISSUE_AUTHOR = 'github-actions[bot]'
-const MAX_PAGES = 30
 
 /**
  * 讀排程開過的 issue(I/O;清單含 PR,在這裡濾掉;request 注入:(path) => { ok, code, text })。只認排程那個帳號開的 —— 公開庫誰都能開同名的 issue。
@@ -147,10 +148,9 @@ export function readToolAdvisoryIssues(repository, request, { sleep, retryLimit 
     }
   }
   const issues = []
-  for (let number = 1; number <= MAX_PAGES; number += 1) {
+  for (let number = 1; ; number += 1) {
     const body = page(number)
     issues.push(...body.filter((issue) => issue?.user?.login === ISSUE_AUTHOR && !issue.pull_request))
     if (body.length < 100) return issues
   }
-  throw new Error(`issue 與 PR 超過 ${MAX_PAGES * 100} 筆,讀不完`)
 }

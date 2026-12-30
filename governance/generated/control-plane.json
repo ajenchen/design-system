@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:7d8d2863c182c777ef4a1a4a7e9688f1e0b8ad8e6788bea9c50fa11dd63c1198",
+      "hash": "sha256:691da6cee5adffd507f8002a71a8ef380f00d67c553826c76640533aa84c52bb",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1505,12 +1505,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0156fc6724ca206e6b9997524d8cf53ebac5d090e3ce2349dd40c8a5e2d35713",
+      "hash": "sha256:1583a66353f441a614c7722f0ada2a07652c2b65b12e5fd000d36e3b31fc0773",
       "id": "governance-authority-setup-cli",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/setup-authority-governance.mjs",
-      "size": 20135,
+      "size": 20355,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 914,
-      "hash": "sha256:a1b807dfccf0a11bcf83f1939c835a12aac77a4a1da38d6cb619947fbfbe7596",
+      "hash": "sha256:f587018e57803a8920cb31f2ecd9dca538e4efdb789829f88ebf0cfd7df5e5cc",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
