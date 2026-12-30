@@ -698,9 +698,12 @@ const NPM_BUNDLED_GLOB_ADVISORY_CLOSURE = Object.freeze([
   '@npmcli/arborist', '@npmcli/config', '@npmcli/map-workspaces', '@npmcli/metavuln-calculator',
   '@sigstore/tuf', '@tufjs/models', 'ignore-walk', 'libnpmdiff', 'libnpmexec', 'libnpmfund',
   'libnpmpack', 'libnpmpublish', 'npm-packlist', 'pacote', 'sigstore', 'tuf-js',
+  // 2026-12-30:GHSA-ph72 的範圍蓋到整個 glob 13,經 glob 受影響的內建套件多出下面這些(自己都沒有通報)
+  '@npmcli/package-json', '@npmcli/run-script', '@sigstore/sign', 'cacache', 'libnpmaccess', 'libnpmorg',
+  'libnpmsearch', 'libnpmteam', 'libnpmversion', 'make-fetch-happen', 'npm-profile', 'npm-registry-fetch',
 ])
 const NPM_BUNDLED_GLOB_NAMES = Object.freeze([...NPM_BUNDLED_GLOB_ADVISORY_ROOTS, ...NPM_BUNDLED_GLOB_ADVISORY_CLOSURE])
-const NPM_BUNDLED_GLOB_EFFECTS = Object.freeze(['npm', ...NPM_BUNDLED_GLOB_NAMES])
+const NPM_BUNDLED_GLOB_EFFECTS = Object.freeze(['npm', 'init-package-json', ...NPM_BUNDLED_GLOB_NAMES])
 
 // npm 內建套件的認列清單(= 上限,判法在 assertBundledFinding)。advisories = 逐則認列過的通報;nameVia = 准許經由的名字;
 // effects = 准許影響到的上層。只認 npm 內建那一份:專案自己的相依受影響一律真升版。各則的曝險與經過:
@@ -768,7 +771,7 @@ export const NPM_BUNDLED_TRIAGED_FINDINGS = Object.freeze({
       Object.freeze({ source: 1253802, range: '<=4.0.0', url: 'https://github.com/advisories/GHSA-fc4x-77cm-c82f', severity: 'high' }),
     ]),
   }),
-  'init-package-json': Object.freeze({ nameVia: Object.freeze(['promzard']), effects: Object.freeze(['npm']) }),
+  'init-package-json': Object.freeze({ nameVia: Object.freeze(['promzard', '@npmcli/package-json']), effects: Object.freeze(['npm']) }),
   // 沒有任何 npm 帶修正版(minimatch 11 會讓 npm 自己的 glob 13 壞掉)。樣式全部來自我們自己的 workspaces / 套件 files 與已簽章的 TUF 資料
   minimatch: Object.freeze({
     effects: NPM_BUNDLED_GLOB_EFFECTS,
@@ -785,6 +788,8 @@ export const NPM_BUNDLED_TRIAGED_FINDINGS = Object.freeze({
       Object.freeze({ source: 1250742, range: '>=9.0.0 <13.0.7', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate' }),
       Object.freeze({ source: 1250818, range: '>=13.0.5 <=14.0.5', url: 'https://github.com/advisories/GHSA-qxr8-q827-836c', severity: 'moderate' }),
       Object.freeze({ source: 1251594, range: '<=14.0.5', url: 'https://github.com/advisories/GHSA-c6wh-w8c3-cv3g', severity: 'moderate' }),
+      // 只在呼叫端帶 includeChildMatches: false 時成立;npm 內用到 glob 的 5 支檔都沒帶,全樹除 glob 自己外沒有這個字
+      Object.freeze({ source: 1255212, range: '>=10.4.0 <=15.0.4', url: 'https://github.com/advisories/GHSA-ph72-6qx5-m2gq', severity: 'moderate' }),
     ]),
   }),
   ...Object.fromEntries(NPM_BUNDLED_GLOB_ADVISORY_CLOSURE.map((name) => [name, Object.freeze({ nameVia: NPM_BUNDLED_GLOB_NAMES, effects: NPM_BUNDLED_GLOB_EFFECTS })])),
@@ -794,6 +799,8 @@ const NPM_METAVULNERABILITY_VIA_CEILING = Object.freeze([
   '@npmcli/arborist', '@npmcli/config', '@npmcli/map-workspaces', '@npmcli/metavuln-calculator',
   '@sigstore/tuf', 'glob', 'init-package-json', 'libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmpack', 'libnpmpublish',
   'minimatch', 'pacote', 'semver', 'tar',
+  '@npmcli/package-json', '@npmcli/run-script', 'cacache', 'libnpmaccess', 'libnpmorg', 'libnpmsearch', 'libnpmteam',
+  'libnpmversion', 'make-fetch-happen', 'npm-profile', 'npm-registry-fetch',
 ])
 
 /** 純函式:本版逐則認列過的通報列(url / severity / range,加上只供指名的 source)。消費端政策用它分「新的一則」與「已認列的被改了」。 */

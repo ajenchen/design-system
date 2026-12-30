@@ -146,6 +146,14 @@ CI 每個 job 都是全新 HOME —— 不存在「別的使用者的回應」�
 2026-12-30:上游發 GHSA-p9q2-3w37-w9wr(moderate,>=11.0.0 <11.0.25,修正 11.0.25,registry source 1255162,
 合併規則列時重算鍵值,編譯時間超線性)打到根樹的 11.0.10 → `setup:dependencies` 停在 @eslint/config-array(經 minimatch),不認列:
 根與範本 overrides 真升 11.0.25,相依跟著要 brace-expansion ^5.1.6、@isaacs/nonrecursive-glob-match ^1.1.13。內建 10.2.5 不在範圍,via 照舊兩則。
+2026-12-30:根與範本樹的 glob 14.0.6 落在 GHSA-c2rc-mfgr-7g6v(>=14.0.0 <14.0.9)與 GHSA-hp5p-9wvv-f553(>=14.0.6 <14.0.8)→ 不認列,overrides 真升 14.0.9;
+同一次根鎖檔的 js-yaml 4.3.2 → 4.3.3(GHSA-2xrw-5p2q-h55j)、ws 8.23.1 → 8.23.2(GHSA-rx28-c24h-x234)。同日上游再發 GHSA-ph72-6qx5-m2gq(moderate,>=10.4.0 <=15.0.4,registry source 1255212),14.0.9 也中 → 根與範本 overrides 改真升 glob 15.0.5
+(path-scurry 跟著到 4.1.2)。
+npm 內建的 glob 13.0.6 也中這一則,沒有可升的修正版(同 c6wh 的做法認列,只認 npm 內建那一份節點)。曝險查法(npm 11.19.0 與 11.21.3 各一份):
+公告條件是呼叫端帶 `includeChildMatches: false`;內建樹裡 import glob 的只有 5 支(cacache `lib/util/glob.js`、`@npmcli/package-json`
+`lib/normalize.js`、`@npmcli/map-workspaces` `lib/index.js`、`lib/commands/help.js`、`lib/commands/help-search.js`),
+`grep -r includeChildMatches` 除 glob 自己外沒有任何命中 → 條件不成立。
+範圍蓋到整個 glob 13,經 glob 受影響的內建套件因此多出 12 個只有名字經由的項目,一併列入准許名單。
 2026-12-02:上游 2026-12-01T18:06Z 發 GHSA-c859-jr93-m5j4(minimatch,moderate,>=7.4.0 <=11.0.7,修正 11.0.8):
 `minimatch.escape()` 的輸出比對到的比字面多或少(開頭 ! / #、跳脫的反斜線遇到大括號展開、windowsPathsNoEscape + magicalBraces)。
 根樹 minimatch 已是 11.0.9(package-lock.json `node_modules/minimatch`,≥ 修正版)→ 不認列;只剩 npm 11.19.0 內建的 10.2.5。

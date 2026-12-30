@@ -710,8 +710,10 @@ test('canonical product template keeps both exact runtime-overlay aliases and fo
     // 2026-12-01:GHSA-ghv9-86vm-4v8m(cross-spawn critical,>=7.0.0 <7.1.0,修在 7.1.0)打到 eslint 帶進來的 7.0.6 → cross-spawn 7.1.2(7.x 最新;相依與維護者同 7.0.6)。
     // 2026-12-05:GHSA-3924-r96c-gp9w(minimatch low,>=11.0.6 <=11.0.9,修在 11.0.10)打到 11.0.9 → minimatch 11.0.10(glob 14.0.6 要 ^11.0.5)。
     // 2026-12-30:GHSA-p9q2-3w37-w9wr(minimatch moderate,>=11.0.0 <11.0.25,修在 11.0.25)打到 11.0.10 → minimatch 11.0.25。
+    // 2026-12-30:GHSA-c2rc-mfgr-7g6v(glob >=14.0.0 <14.0.9)、GHSA-hp5p-9wvv-f553(>=14.0.6 <14.0.8)打到 14.0.6 → glob 14.0.9;
+    // 同日 GHSA-ph72-6qx5-m2gq(>=10.4.0 <=15.0.4)又蓋到 14.0.9 → glob 15.0.5(要 minimatch ^11.0.13、path-scurry ^4.1.2)。
     'cross-spawn': '7.1.2',
-    glob: '14.0.6',
+    glob: '15.0.5',
     minimatch: '11.0.25',
     postcss: '8.5.23',
   })
@@ -1638,6 +1640,23 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       v.glob.via = [...structuredClone(globAdvisories), { ...withdrawnGlobAdvisory, range: '<=14.0.6' }, 'minimatch']
     })), /npm audit glob finding has advisories that are not verified:drifted:https:\/\/github\.com\/advisories\/GHSA-c6wh-w8c3-cv3g\(/, 'c6wh 帶著改過的範圍回來必擋')
     assert.throws(() => evaluate(mutate((v) => { v.glob.severity = 'high' })), /npm audit glob finding severity differs from its advisories/, 'glob 整筆嚴重度升、沒有一則通報說得出來必擋')
+    // 2026-12-30:GHSA-ph72 公告庫各節點回的不一樣 → 有這則、沒這則(上面各案)兩種都放行;內容改了、或出現在 npm 以外照擋。
+    const optionGlobAdvisory = { source: 1255212, name: 'glob', dependency: 'glob', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-ph72-6qx5-m2gq', severity: 'moderate', range: '>=10.4.0 <=15.0.4' }
+    const withOption = (v, advisory = optionGlobAdvisory) => {
+      v.glob.via = [...structuredClone(globAdvisories), { ...advisory }, 'minimatch']
+      v.glob.range = '9.0.0 - 15.0.4'
+      v.glob.effects = ['cacache', 'npm']
+      v.cacache = { name: 'cacache', severity: 'moderate', isDirect: false, via: ['glob'], effects: ['npm'], range: '*', nodes: ['node_modules/npm/node_modules/cacache'] }
+      v.npm.via = [...npmVia, 'cacache']
+    }
+    assert.ok(evaluate(mutate((v) => withOption(v))).remediatedFindings.includes('cacache'), 'GHSA-ph72 在 npm 內建樹上(含經由它的 cacache)→ 放行')
+    assert.throws(() => evaluate(mutate((v) => withOption(v, { ...optionGlobAdvisory, range: '>=10.4.0 <=15.0.5' }))),
+      /npm audit glob finding has advisories that are not verified:drifted:https:\/\/github\.com\/advisories\/GHSA-ph72-6qx5-m2gq\(/, 'GHSA-ph72 範圍改寫必紅')
+    assert.throws(() => evaluate(mutate((v) => { withOption(v); v.glob.nodes = ['node_modules/glob', 'node_modules/npm/node_modules/glob'] })),
+      /npm audit glob finding is not on the npm-bundled glob node\(/, 'GHSA-ph72 打到專案自己的 glob 必紅')
+    assert.throws(() => evaluate(mutate((v) => { withOption(v); v.cacache.nodes = ['node_modules/cacache'] })),
+      /npm audit cacache finding is not on the npm-bundled cacache node\(/, '經由 glob 的套件出現在 npm 以外必紅')
+
     // 修前的 minimatch(c3ed2c36d 鎖檔,根樹 11.0.9 被 GHSA-3924-r96c-gp9w 打到;12-05 實跑逐字):根樹 + 內建兩個節點、三則 → 必紅,只能真升版。
     assert.throws(() => evaluate(mutate((v) => {
       v.minimatch.nodes = ['node_modules/minimatch', 'node_modules/npm/node_modules/minimatch']
@@ -1693,14 +1712,14 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.throws(() => evaluate(mutate((v) => {
       v['@joshwooding/vite-plugin-react-docgen-typescript'] = { name: '@joshwooding/vite-plugin-react-docgen-typescript', severity: 'moderate', isDirect: false, via: ['glob'], effects: ['@storybook/react-vite'], range: '0.8.0 - 0.9.0', nodes: ['node_modules/@joshwooding/vite-plugin-react-docgen-typescript'] }
     })), /unremediated high\/moderate finding:@joshwooding\/vite-plugin-react-docgen-typescript\(/, '根樹經 glob 受影響的套件必紅並指名')
-    // 內建套件:認列的是「只經兩個根、只在內建樹」這個性質,名字清單逐字釘 12-01 那 16 個。
+    // 內建套件:認列的是「只經兩個根、只在內建樹」這個性質,名字清單是 12-01 那 16 個 + 12-30 GHSA-ph72 帶進來的 12 個。
     assert.throws(() => evaluate(mutate((v) => {
       v.libnpmfund.via = [...v.libnpmfund.via, { source: 1249998, name: 'libnpmfund', dependency: 'libnpmfund', url: 'https://github.com/advisories/GHSA-yyyy-yyyy-yyyy', severity: 'moderate', range: '<7.0.5' }]
     })), closureMessage('libnpmfund', 'has advisories that are not verified:not-in-allowlist:'), '內建套件帶自己的通報必紅')
-    // 11-05 那 29 個裡、12-01 已不受影響的(例:cacache)又出現 → 不在清單,必紅(多一個節點 fail closed)。
+    // 清單外的內建套件出現 → 必紅(多一個節點 fail closed)。
     assert.throws(() => evaluate(mutate((v) => {
-      v.cacache = { name: 'cacache', severity: 'moderate', isDirect: false, via: ['glob'], effects: ['npm'], range: '>=17.0.5', nodes: ['node_modules/npm/node_modules/cacache'] }
-    })), /unremediated high\/moderate finding:cacache\(/, '11-05 清單裡已退出的內建套件再出現必紅')
+      v['@npmcli/git'] = { name: '@npmcli/git', severity: 'moderate', isDirect: false, via: ['glob'], effects: ['npm'], range: '*', nodes: ['node_modules/npm/node_modules/@npmcli/git'] }
+    })), /unremediated high\/moderate finding:@npmcli\/git\(/, '清單外的內建套件經 glob 出現必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v.pacote.nodes = ['node_modules/npm/node_modules/pacote', 'node_modules/pacote']
     })), closureMessage('pacote', 'is not on the npm-bundled '), '內建套件多出根樹節點必紅')
@@ -1727,11 +1746,11 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.throws(() => evaluate(mutate((v) => {
       v.npm.via = [...v.npm.via, 'ssri']
     })), /npm metavulnerability differs/, 'npm via 多一條必紅')
-    // 對照組:11-05 的 26 個名字,多出的 12 個不在上限裡。
+    // 對照組:11-05 的 26 個名字(12-30 起又在上限裡),但這份報告沒有它們的發現 → via 對不上,照擋。
     assert.throws(() => evaluate(mutate((v) => {
       v.npm.via = [...npmVia, '@npmcli/package-json', '@npmcli/run-script', 'cacache', 'init-package-json', 'libnpmaccess', 'libnpmorg',
         'libnpmsearch', 'libnpmteam', 'libnpmversion', 'make-fetch-happen', 'npm-profile', 'npm-registry-fetch']
-    })), /npm metavulnerability differs from the verified tar overlay closure:indirect-via:@npmcli\/package-json;/, 'npm 11-05 的 26 個名字 via 必須被判成漂移')
+    })), /npm metavulnerability differs from the verified tar overlay closure:via-not-in-report:@npmcli\/package-json;/, 'npm via 指到報告裡沒有的名字必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v.npm.via = v.npm.via.filter((entry) => entry !== 'minimatch')
     })), /npm metavulnerability differs from the verified tar overlay closure:effect-without-via:minimatch\(/, 'minimatch 說影響到 npm、npm 的經由卻沒有它 = 報告自相矛盾,必紅')
@@ -2021,23 +2040,23 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     // 上面 promzard 對沒認列它的版本就是這個形狀。經由鏈互相指(npm 內建樹真的有環)也要收斂;鏈上沒有任何新一則 → 照擋。
     const bundled = (name, via, effects) => ({ name, severity: 'moderate', isDirect: false, via, effects, range: '*', nodes: [`node_modules/npm/node_modules/${name}`], fixAvailable: false })
     const chain = (leafVia, tweak = () => {}) => semverMutate((v) => {
-      v.ssri = bundled('ssri', leafVia, ['cacache'])
-      v.cacache = bundled('cacache', ['ssri', 'make-fetch-happen'], ['make-fetch-happen', 'npm', 'pacote'])
-      v['make-fetch-happen'] = bundled('make-fetch-happen', ['cacache'], ['cacache', 'npm'])
-      v.pacote.via = [...v.pacote.via, 'cacache']
-      v.npm.via = [...v.npm.via, 'cacache', 'make-fetch-happen']
+      v.ssri = bundled('ssri', leafVia, ['@npmcli/git'])
+      v['@npmcli/git'] = bundled('@npmcli/git', ['ssri', '@npmcli/agent'], ['@npmcli/agent', 'npm', 'pacote'])
+      v['@npmcli/agent'] = bundled('@npmcli/agent', ['@npmcli/git'], ['@npmcli/git', 'npm'])
+      v.pacote.via = [...v.pacote.via, '@npmcli/git']
+      v.npm.via = [...v.npm.via, '@npmcli/git', '@npmcli/agent']
       tweak(v)
     })
     const newLeaf = [{ source: 1299005, name: 'ssri', dependency: 'ssri', title: 'fixture', url: 'https://github.com/advisories/GHSA-ssri-0000-0005', severity: 'moderate', range: '<14.0.0' }]
-    assert.throws(() => consumerEvaluate(chain(newLeaf), 'fail', decided), /npm audit (contains an unremediated high\/moderate finding:(ssri|cacache)|pacote finding)/, '設計系統自己:新一則與經由它的每一層照擋')
+    assert.throws(() => consumerEvaluate(chain(newLeaf), 'fail', decided), /npm audit (contains an unremediated high\/moderate finding:(ssri|@npmcli\/git)|pacote finding)/, '設計系統自己:新一則與經由它的每一層照擋')
     const chained = consumerEvaluate(chain(newLeaf), 'report', decided).untriagedRuntimeFindings
-    assert.deepEqual(chained.map((item) => item.name), ['cacache', 'make-fetch-happen', 'npm', 'pacote', 'ssri'], '消費端:新一則與經由它的每一層都放行、都列出')
+    assert.deepEqual(chained.map((item) => item.name), ['@npmcli/agent', '@npmcli/git', 'npm', 'pacote', 'ssri'], '消費端:新一則與經由它的每一層都放行、都列出')
     assert.throws(() => consumerEvaluate(semverMutate((v) => {
       v.npm.via.push({ source: 1299006, name: 'npm', dependency: 'npm', title: 'fixture', url: 'https://github.com/advisories/GHSA-npm0-0000-0006', severity: 'moderate', range: '*' })
     }), 'report', decided), /npm metavulnerability differs/, 'npm 自己帶的通報(不是經由內建套件)→ 照擋')
-    assert.throws(() => consumerEvaluate(chain(['cacache'], (v) => { v.cacache.effects.push('ssri') }), 'report', decided), /unremediated high\/moderate finding:(ssri|cacache|make-fetch-happen)|pacote finding/, '一圈互相指、沒有任何新一則 = 形狀變了 → 照擋')
-    assert.throws(() => consumerEvaluate(chain(newLeaf, (v) => { v['make-fetch-happen'].via.push('left-pad') }), 'report', decided), /unremediated high\/moderate finding:make-fetch-happen|pacote finding has advisories/, '其中一層還經由報告裡沒有的套件 → 照擋')
-    assert.throws(() => consumerEvaluate(chain(newLeaf, (v) => { v['make-fetch-happen'].nodes.push('node_modules/make-fetch-happen') }), 'report', decided), /unremediated high\/moderate finding:|pacote finding has advisories/, '其中一層落在專案自己的相依 → 照擋')
+    assert.throws(() => consumerEvaluate(chain(['@npmcli/git'], (v) => { v['@npmcli/git'].effects.push('ssri') }), 'report', decided), /unremediated high\/moderate finding:(ssri|@npmcli\/git|@npmcli\/agent)|pacote finding/, '一圈互相指、沒有任何新一則 = 形狀變了 → 照擋')
+    assert.throws(() => consumerEvaluate(chain(newLeaf, (v) => { v['@npmcli/agent'].via.push('left-pad') }), 'report', decided), /unremediated high\/moderate finding:@npmcli\/agent|pacote finding has advisories/, '其中一層還經由報告裡沒有的套件 → 照擋')
+    assert.throws(() => consumerEvaluate(chain(newLeaf, (v) => { v['@npmcli/agent'].nodes.push('node_modules/@npmcli/agent') }), 'report', decided), /unremediated high\/moderate finding:|pacote finding has advisories/, '其中一層落在專案自己的相依 → 照擋')
     const newPlusChanged = semverMutate((v) => {
       v.semver.via[0].range = '>=7.0.0 <7.9.0'
       v.semver.via.push({ source: 1299004, name: 'semver', dependency: 'semver', title: 'fixture', url: 'https://github.com/advisories/GHSA-new0-0000-0004', severity: 'moderate', range: '<7.9.0' })
