@@ -3410,7 +3410,7 @@ export const MUTANTS = [
     file: 'lib/overlay-escape.ts',
     expectRed: ['E-coexist-child-esc'],
     // 2026-12-26 起不必辨認是不是自己開出來的:Esc 交給各層之前先請它們重判,那一層自己收到(BL-1396);弄壞 = 拿掉那一次重判
-    // 只有 React 18 走得到:19 拿掉它一列都不紅。19 的樹照跑、要求剛好紅 redOnReact19(空),哪天又靠得到就變紅;18 配 Radix dismissable-layer 1.2.5 的樹要求紅 expectRed
+    // 只有 React 18 走得到:19 拿掉它一列都不紅。19 的樹照跑、要求剛好紅 redOnReact19(空),哪天又靠得到就變紅;18 配 Radix dismissable-layer 1.2.5 的樹要求紅 expectRed(verify-browser-range-latest 的 react18-locked 那一格驗)
     redOnReact19: [],
     apply: (src) => replaceOnce(src, /( {4})rejudgeLayers\(doc\)\n( {4}\/\/ 沒有控件認領)/, '$2'),
   },

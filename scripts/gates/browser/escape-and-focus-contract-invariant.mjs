@@ -620,7 +620,9 @@ const REACT_MAJOR = Number.parseInt(radixOverlayVersions(SOURCE_ROOT).react ?? '
  */
 const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 12) || 12)
 /** 除錯用:`--only=<突變 id>[,<id>…]` 只跑這幾個突變(不檢查覆蓋率 —— 這一趟不算 selftest 通過,結尾會明說) */
-if (SELFTEST && REACT_MAJOR >= 19) console.log('\n⚠ 下列突變(或其中幾列)只在 React 18 + 鎖檔依賴(Radix dismissable-layer 1.2.x)會紅,CI 沒有那一格,這一趟沒有驗到:coexist-child-escape-swallowed')
+const LOCKED18 = process.argv.includes('--react18-locked')
+if (LOCKED18 && !(REACT_MAJOR === 18 && /^1\.2\./.test(radixOverlayVersions(SOURCE_ROOT).layer ?? ''))) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:--react18-locked 要 React 18 + @radix-ui/react-dismissable-layer 1.2.x,這棵樹是 React ${radixOverlayVersions(SOURCE_ROOT).react} + ${radixOverlayVersions(SOURCE_ROOT).layer}`); process.exit(1) }
+if (SELFTEST && REACT_MAJOR >= 19) console.log('\nℹ coexist-child-escape-swallowed 在 React 19 驗不到,由 verify-browser-range-latest 的 react18-locked 那一格驗(React 18 + 鎖檔的 Radix)')
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').filter(Boolean) ?? null
 /**
  * `--shard=<k>/<n>`(selftest):只跑第 k 片突變,照要走的秒數平均分(下方 shardOf)。CI 把對照組拆成 n 片平行跑(ci.yml
@@ -9965,7 +9967,7 @@ try {
     const extra = planExtra(SHARD?.n, pool)
     if (extra.asked) console.log(`\n· 名單或列有改:${extra.asked} 個突變要加量,這一輪加了 ${extra.taken} 個${extra.taken < extra.asked ? `;其餘 ${extra.asked - extra.taken} 個放進去最長一片會超過 ${extra.limit} 分,由每週那一輪量` : ''}`)
     const picked = SHARD && shardOf(SHARD.n, pool)
-    const RUN = (ONLY ? pool.filter((m) => ONLY.includes(m.id)) : pool)
+    const RUN = (LOCKED18 ? pool.filter((m) => m.redOnReact19) : ONLY ? pool.filter((m) => ONLY.includes(m.id)) : pool)
       .filter((m) => !picked || picked.get(m) === SHARD.k)
       // 久的先跑,免得最長的那一個留到最後、其他 lane 空等
       .sort((a, b) => secsOf(b) - secsOf(a))
@@ -9976,7 +9978,7 @@ try {
     // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)
     const envs = [...new Set(RUN.map((m) => m.env).filter(Boolean))]
     const queue = [
-      ...(withBaseline ? [{ id: '基準', title: '現行原始碼(selftest 基準,必須全綠)', only: null }] : []),
+      ...(withBaseline ? [{ id: '基準', title: '現行原始碼(selftest 基準,必須全綠)', only: LOCKED18 ? new Set(RUN.flatMap((m) => [...(rowsFor(m) ?? [])])) : null }] : []),
       ...envs.map((env) => ({ id: `乾淨基準 ${env.id}`, title: `乾淨基準(依賴環境:${env.title};現行原始碼、不突變 —— 必須全綠)`, env, only: null })),
       ...RUN.map((m) => ({ id: m.id, title: `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, m, env: m.env, only: rowsFor(m) })),
     ]
@@ -10007,13 +10009,13 @@ try {
       for (const id of red) covered.add(id)
     }
     // 靜態覆蓋:每一條契約列都要有突變宣告會讓它紅(分片時各片只看得到自己那幾個突變,動態覆蓋要所有片合起來才完整)
-    if (contractIds) {
+    if (contractIds && !LOCKED18) {
       const claimed = new Set(MUTANTS.flatMap((m) => m.expectRed))
       const unclaimed = contractIds.filter((id) => !claimed.has(id))
       if (unclaimed.length) problems.push(`契約列 ${unclaimed.join(' / ')} 不在任何突變的 expectRed —— 它的綠燈是零證據`)
     }
     if (ONLY) problems.push(`只跑了 --only 指名的 ${RUN.length} 個突變(除錯用):這一趟不算 selftest 通過`)
-    else if (!SHARD && !CHANGED) {
+    else if (!SHARD && !CHANGED && !LOCKED18) {
       const uncovered = contractIds.filter((id) => !covered.has(id))
       if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     }
@@ -10022,7 +10024,9 @@ try {
       for (const p of problems) console.log(`  - ${p}`)
       process.exitCode = 1
     } else {
-      console.log(SHARD
+      console.log(LOCKED18
+        ? `\n✓ React 18 + 鎖檔依賴:基準(這幾個突變量的列)全綠,${RUN.map((m) => `${m.id} 剛好紅了 ${m.expectRed.length} 列`).join(';')}`
+        : SHARD
         ? `\n✓ selftest 第 ${SHARD.k + 1} / ${SHARD.n} 片:${RUN.length} 個根因突變各自剛好紅了該紅的列,對照列全程綠(${contractIds ? `全部 ${MUTANTS.length} 個突變的 expectRed 涵蓋契約 ${contractIds.length} 條` : '基準與契約覆蓋在第 0 片驗'};其餘片在 CI 同一個 matrix 的另一格跑)`
         : `\n✓ selftest:${RUN.length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條${CHANGED ? '都有突變宣告' : '全被覆蓋'}),對照列全程綠 —— 量具會紅`)
     }

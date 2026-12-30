@@ -184,13 +184,17 @@ const SOURCE_ROOT = resolveSourceRoot()
 /** 這棵樹的 Radix 浮層版本與 Popover 是否延到 click 才判點外(決定 nesting-judged-at-click 該紅哪幾列;解析不到 = 儀器失效,見主流程) */
 const RADIX = radixOverlayVersions(SOURCE_ROOT)
 const REACT_MAJOR = Number.parseInt(RADIX.react ?? '0', 10)
+// `--react18-locked`(verify-browser-range-latest 的 react18-locked 那一格):只跑「只在 React 18 + 鎖檔依賴會紅」的弄壞、只量它們的列。
+// 依賴不是那個組合 = 量不到,一律紅(Radix dismissable-layer 1.3 起按下那刻才判最上層,這幾個弄壞會安靜地綠)
+const LOCKED18 = process.argv.includes('--react18-locked')
+if (LOCKED18 && !(REACT_MAJOR === 18 && /^1\.2\./.test(RADIX.layer ?? ''))) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:--react18-locked 要 React 18 + @radix-ui/react-dismissable-layer 1.2.x,這棵樹是 React ${RADIX.react} + ${RADIX.layer}`); process.exit(1) }
 /** `--lanes=<n>`(selftest):突變分 n 條 lane 並行,每條一個瀏覽器(同 escape-and-focus-contract-invariant.mjs)。判定只跑一趟,不受影響。 */
 const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 2) || 2)
 /** 除錯用:`--only=<突變 id>[,<id>…]` 只跑這幾個突變(不檢查覆蓋率 —— 這一趟不算 selftest 通過,結尾會明說) */
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').filter(Boolean) ?? null
 /** `--version-dependent`(selftest):基準 + 只跑 versionDependent 的突變(該紅哪幾列由這棵樹量到的 Radix 行為決定)。覆蓋率由完整 selftest 驗,這一趟不驗 */
 const VERSION_DEPENDENT = process.argv.includes('--version-dependent')
-if (SELFTEST && REACT_MAJOR >= 19) console.log('\n⚠ 下列突變(或其中幾列)只在 React 18 + 鎖檔依賴(Radix dismissable-layer 1.2.x)會紅,CI 沒有那一格,這一趟沒有驗到:esc-layers-not-rejudged、esc-eaten-by-closing-layer、open-layers-not-rejudged')
+if (SELFTEST && REACT_MAJOR >= 19) console.log('\nℹ 下列突變(或其中幾列)在 React 19 驗不到,由 verify-browser-range-latest 的 react18-locked 那一格驗(React 18 + 鎖檔的 Radix):esc-layers-not-rejudged、esc-eaten-by-closing-layer、open-layers-not-rejudged')
 if (VERSION_DEPENDENT && (ONLY || process.argv.some((a) => a.startsWith('--shard=') && !a.endsWith('/2')))) { console.error('✗ --version-dependent 不與 --only 併用;分片只收兩片(--shard=0/2 點外關閉、--shard=1/2 剛打開就按 Esc)'); process.exit(2) }
 /**
  * `--shard=<k>/<n>`(selftest):只跑分到第 k 片的突變(MUTANTS 見 bodyShards;OPEN_MUTANTS 照秒數,見 OPEN_SECS)。CI 把對照組拆成 n 片平行跑
@@ -222,7 +226,7 @@ const NEST_FIRST_ROW = '設計審查'
 
 /** 拿掉「Esc 交給各層之前先請它們重判」那一次(BL-1396) */
 // 重判那一次(overlay-escape.ts 的 rejudgeLayers)有幾種時刻只有 React 18 走得到(同下方 react18Only):19 不靠它,拿掉只紅 redOnReact19 那幾列。
-// 19 的樹照跑這些突變、要求剛好紅 redOnReact19 —— 哪天 19 又靠得到它,多紅 = 這支變紅。18 配鎖檔的 Radix dismissable-layer 1.2.5 照紅 expectRed(1.3.1 起按下那刻才判最上層,也用不到這一次);舊鎖檔的使用端還需要,產品那一行不拿掉。
+// 19 的樹照跑這些突變、要求剛好紅 redOnReact19 —— 哪天 19 又靠得到它,多紅 = 這支變紅。18 配鎖檔的 Radix dismissable-layer 1.2.5 照紅 expectRed(1.3.1 起按下那刻才判最上層,也用不到這一次);舊鎖檔的使用端還需要,產品那一行不拿掉。由 verify-browser-range-latest 的 react18-locked 那一格驗。
 const dropRejudge = (src) => replaceOnce(src, /( {4})rejudgeLayers\(doc\)\n( {4}\/\/ 沒有控件認領)/, '$2')
 /** 拿掉那一次就會紅的:上面那一層剛掛上、下面還沒重繪;上一層當下卸掉、下一層還沒開始聽 */
 const NOT_REJUDGED_RED = ['E-popover-select-esc-at-open', 'E-dialog-select-esc-at-open', 'E-sheet-select-esc-at-open', 'E-dialog-menu-esc-at-open',
@@ -3022,7 +3026,11 @@ const OPEN_HERE = VERSION_DEPENDENT ? true : !OPEN_SHARD || OPEN_SHARD.k < OPEN_
 if (VERSION_DEPENDENT && SHARD?.k === 1 && !OPEN_REACT18.length) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:--version-dependent --shard=1/2 在 React ${RADIX.react} 上沒有任何案例可跑`); process.exit(2) }
 if (!OPEN_HERE) console.log(`· overlay-nested-dismiss 剛打開就按 Esc:分片 ${SHARD.k}/${SHARD.n} 不跑這一段`)
 const openRows = (over) => runSourceRows({ name: 'overlay-nested-dismiss 剛打開就按 Esc', harness: OPEN_HARNESS, rows: OPEN_ROWS, mutants: VERSION_DEPENDENT ? OPEN_REACT18 : OPEN_HERE_MUTANTS, partial: VERSION_DEPENDENT, selftest: SELFTEST, shard: OPEN_SHARD || null, secs: OPEN_SECS, sample: FULL ? undefined : OPEN_SAMPLE, ahead: BODY?.secs, launch: openLaunch, ...over })
-if (VERSION_DEPENDENT && SHARD && OPEN_REACT18.length) {
+if (LOCKED18) {
+  const mutants = OPEN_MUTANTS.filter((m) => m.id === 'open-layers-not-rejudged')
+  const wanted = new Set([...OPEN_SAMPLE, ...mutants.flatMap((m) => m.red)])
+  if (await openRows({ rows: OPEN_ROWS.filter((row) => wanted.has(row.id)), mutants, selftest: true, partial: true })) process.exitCode = 1
+} else if (VERSION_DEPENDENT && SHARD && OPEN_REACT18.length) {
   // 兩片:「現行原始碼」的列照秒數分到兩片(第 0 片另有點外關閉那一段,算進 ahead),版本相依突變整組放第 1 片。案例與不分片那一趟相同
   if (await openRows({ selftest: false, shard: SHARD, ahead: [OPEN_CLICK_SECS, 0] })) process.exitCode = 1
   if (SHARD.k === 1 && await openRows({ shard: SHARD, ahead: [Number.MAX_SAFE_INTEGER, 0] })) process.exitCode = 1
@@ -3064,7 +3072,7 @@ try {
     const withBaseline = !SHARD || SHARD.k === 0
     if (!withBaseline) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟量${FULL ? '全部列' : '它該紅的列與固定對照'},紅的列必須剛好等於 expectRed`)
     const covered = new Set()
-    const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : VERSION_DEPENDENT ? MUTANTS.filter((m) => m.versionDependent) : MUTANTS)
+    const RUN = (LOCKED18 ? MUTANTS.filter((m) => m.redOnReact19) : ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : VERSION_DEPENDENT ? MUTANTS.filter((m) => m.versionDependent) : MUTANTS)
       .filter((m) => !BODY || BODY.of.get(m) === SHARD.k)
     // 第 0 片有基準與靜態覆蓋要跑,可以一個突變都不分到
     if (!RUN.length && SHARD?.k !== 0) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
@@ -3075,7 +3083,7 @@ try {
     const queue = [
       ...[...(withBaseline ? [{ title: '現行原始碼(selftest 基準 = 一趟完整判定,必須全綠)' }] : []),
         ...envs.map((env) => ({ title: `乾淨基準(依賴環境:${env.title};現行原始碼、不突變 —— 必須全綠)`, env }))]
-        .flatMap((one) => BASE_PARTS.map((only, part) => ({ ...one, only, part }))),
+        .flatMap((one) => (LOCKED18 ? [new Set(RUN.flatMap((m) => [...rowsFor(m)]))] : BASE_PARTS).map((only, part) => ({ ...one, only, part }))),
       ...RUN.map((m) => ({ title: `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, m, env: m.env, only: rowsFor(m) })),
     ]
     const results = new Array(queue.length)
@@ -3103,7 +3111,7 @@ try {
     if (rejected) throw rejected.reason
     for (const [i, { m, env, part }] of queue.entries()) {
       if (part) continue
-      const result = m ? results[i] : { label: results[i].label, checks: results.slice(i, i + BASE_PARTS.length).flatMap((one) => one.checks) }
+      const result = m ? results[i] : { label: results[i].label, checks: results.slice(i, i + (LOCKED18 ? 1 : BASE_PARTS.length)).flatMap((one) => one.checks) }
       const twice = result.checks.map((c) => c.id).filter((id, k, all) => all.indexOf(id) !== k)
       if (twice.length) throw new InstrumentError(`${result.label}:${twice.join(' / ')} 量了兩次(BASE_CUTS 切在一段的中間)`)
       report(result)
@@ -3126,7 +3134,7 @@ try {
       for (const id of red) covered.add(id)
     }
     // 靜態覆蓋:每一條契約列都要有突變宣告會讓它紅(分片時各片只看得到自己那幾個突變,動態覆蓋要所有片合起來才完整)
-    if (contractIds) {
+    if (contractIds && !LOCKED18) {
       const claimed = new Set(MUTANTS.flatMap((m) => [...m.expectRed, ...(m.redOnlyElsewhere ?? [])]))
       const unclaimed = contractIds.filter((id) => !claimed.has(id))
       if (unclaimed.length) problems.push(`契約列 ${unclaimed.join(' / ')} 不在任何突變的 expectRed —— 它的綠燈是零證據`)
@@ -3134,7 +3142,7 @@ try {
       if (phantom.length) problems.push(`突變的 expectRed 寫了不是契約列的 ${phantom.join(' / ')}(列名改了沒跟上,或把對照列當契約)`)
     }
     if (ONLY) problems.push(`只跑了 --only 指名的 ${RUN.length} 個突變(除錯用):這一趟不算 selftest 通過`)
-    else if (!SHARD && !VERSION_DEPENDENT) {
+    else if (!SHARD && !VERSION_DEPENDENT && !LOCKED18) {
       const uncovered = contractIds.filter((id) => !covered.has(id))
       if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     }
@@ -3143,7 +3151,9 @@ try {
       for (const p of problems) console.log(`  - ${p}`)
       process.exitCode = 1
     } else {
-      console.log(VERSION_DEPENDENT
+      console.log(LOCKED18
+        ? `\n✓ React 18 + 鎖檔依賴:基準(這幾個突變量的列)全綠,${RUN.map((m) => `${m.id} 剛好紅了 ${m.expectRed.length} 列`).join(';')}`
+        : VERSION_DEPENDENT
         ? `\n✓ selftest(版本相依):基準全綠,${RUN.map((m) => `${m.id} 紅 [${m.expectRed.join(', ') || '無'}]`).join(';')}(這棵樹 popover ${RADIX.popover}、${RADIX.deferOutside ? '延到 click 才判點外' : '按下當下判點外'});其餘突變由完整 selftest 驗`
         : SHARD
         ? `\n✓ selftest 第 ${SHARD.k + 1} / ${SHARD.n} 片:${RUN.length} 個根因突變各自剛好紅了該紅的列,對照列全程綠(${contractIds ? `全部 ${MUTANTS.length} 個突變的 expectRed 涵蓋契約 ${contractIds.length} 條` : '基準與契約覆蓋在第 0 片驗'};其餘片在 CI 同一個 matrix 的另一格跑)`
