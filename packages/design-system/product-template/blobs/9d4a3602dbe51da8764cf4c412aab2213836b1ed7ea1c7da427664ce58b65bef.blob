@@ -183,7 +183,7 @@ npm run sync-all -- --apply --to X.Y.Z
 
 Do not run `governance:check` yet: from 0.1.0-beta.168 on it stops with `GOV-DS-UPGRADE-002` until you have answered every required change (next paragraph). `setup:all` at the end runs it for you.
 
-Before running the codemod, read `node_modules/@qijenchen/design-system/ds-changes.json` (every section after the old version up to the new one), then, before committing the version bump, run `npm run ds:migrate -- upgrade --root . --source apps/<app>/src` once with one `--source` per product app (it refuses to run over uncommitted files in those folders, and a stamp under `.git/` refuses the same from → to twice; outside a git top level there is no stamp, so do not run it again); it applies the mechanical renames and lists every entry's status with file:line, the action, and the spec section. Then answer every required change with `npm run ds:migrate -- account --root . --from <old-version>` (`governance/consumer-governance.md`, "Accounting for an upgrade"): until each one has an answer, `setup:all` stops and removes the `node_modules` it installed. Finish with `npm run setup:all` and then `npm run verify:consumer`. When one of your own dependencies has a critical advisory, `setup:all` stops and, from 0.1.0-beta.168 on, prints the version to move to and the command to run. `verify:consumer` runs the checks of the required CI job: governance check, typecheck, import lint, build, and `audit:a11y`.
+Before running the codemod, read `node_modules/@qijenchen/design-system/ds-changes.json` (every section after the old version up to the new one), then, before committing the version bump, run `npm run ds:migrate -- upgrade --root . --source apps/<app>/src` once with one `--source` per product app (it refuses to run over uncommitted files in those folders, and a stamp under `.git/` refuses the same from → to twice; outside a git top level there is no stamp, so do not run it again); it applies the mechanical renames and lists every entry's status with file:line, the action, and the spec section. Then answer every required change with `npm run ds:migrate -- account --root . --from <old-version>` (`governance/consumer-governance.md`, "Accounting for an upgrade"): until each one has an answer, `setup:all` stops and removes the `node_modules` it installed. Commit everything the upgrade and you changed (`git add -A`, then `git commit`): the checks read the files Git tracks, and an upgrade that also deletes files stops with `GOV-INVENTORY-001: tracked repository path missing` until the deletion is committed. Finish with `npm run setup:all` and then `npm run verify:consumer`. When one of your own dependencies has a critical advisory, `setup:all` stops and, from 0.1.0-beta.168 on, prints the version to move to and the command to run. `verify:consumer` runs the checks of the required CI job: governance check, typecheck, import lint, build, and `audit:a11y`.
 
 Review all generated changes, run product CI, then open a PR. Mutable values such as `beta`, `latest`, `^0.1.0`, or `*` are rejected in a consumer release.
 
@@ -288,11 +288,34 @@ A release can be withdrawn from the upgrade chain: the scripts of the release be
 To get out, upgrade; nothing on the old release can be changed:
 
 1. On a clean upgrade branch (`git checkout -b governance/upgrade-<next>`), install the committed tree the way `Verify consumer` does: `npm ci --legacy-peer-deps --ignore-scripts`. The flags are the committed `.npmrc` values and the ones `setup:all` uses for its own locked install; npm checks every package against the `integrity` in `package-lock.json` and runs no install scripts. What this install leaves out, compared with `setup:all`, is the exact verified npm, the registry signature and attestation check, the vulnerability audit, the Playwright Chromium browser, the Git hooks, and the provider CLI. `sync-all --apply` does not rely on any of them from your machine: it downloads and verifies the exact npm itself, rebuilds the target in a disposable copy, checks signatures, provenance, and the release BOM there, and compares the audit of your tree with the target's (only advisories the target adds stop it).
-2. `npm run sync-all -- --apply --to <the release right after yours>` ("One release at a time"; on 0.1.0-beta.163 that is 0.1.0-beta.165, "Withdrawn releases"), then open, check, and merge the PR as usual. Repeat both steps from the merged `main` for each release.
+2. `npm run sync-all -- --apply --to <the release right after yours>` ("One release at a time"; on 0.1.0-beta.163 that is 0.1.0-beta.165, "Withdrawn releases"), then open, check, and merge the PR as usual. Repeat both steps from the merged `main` for each release. If `governance/npm-registry.json` names a company mirror, use "Behind a company npm mirror, up to 0.1.0-beta.167" below instead of this command.
 3. Go on to 0.1.0-beta.168 or later, not only to 0.1.0-beta.167. 0.1.0-beta.167 still runs the governance npm 11.19.0 and accepts GHSA-rfgr-cjwv-66j6 only until 2027-01-06; after that date its `setup:all` stops on it on purpose. The upgrade to 0.1.0-beta.168 moves `devDependencies.npm` to 11.21.3, whose bundled semver is already fixed ("Security pins in `package.json`").
 4. From 0.1.0-beta.168 on, an advisory that is published after the release and sits only inside the governance npm (its bundled packages or the template's `npm-runtime-*-patch` pins) no longer stops `setup:all`: setup finishes and prints `GOV-CONSUMER-RELEASE-ADVISORY` with the advisory URLs and the upgrade command. A change to the severity or range of an advisory the release already reviewed, advisories on your own dependencies, critical advisories, an accepted risk past its date, or an install that differs from the verified npm still stop it.
 
 While you are on an affected release, the install from step 1 is enough for `npm run governance:check`, `typecheck`, `lint:imports`, `build`, and local development. `npm run audit:a11y` also needs Chromium: install it the way `Verify consumer` does, with `npx --no-install playwright install chromium` (the version is set by the locked `playwright` package). The Git hooks and the provider CLI that `setup:all` installs are missing until you reach a release whose `setup:all` passes; do not edit the managed scripts to get past the audit.
+
+#### Behind a company npm mirror, up to 0.1.0-beta.167
+
+With `governance/npm-registry.json` committed and the `npm` entry of `package-lock.json` pointing at the mirror, `sync-all --apply` of 0.1.0-beta.167 and earlier verifies the target and then stops with `consumer package engines/npm lock differs from the installed execution runtime contract`: its last comparison copy leaves the registry file out. Upgrading to 0.1.0-beta.168 always meets this, because that release moves `npm` and the mirror's address is written for it. The stop changes nothing in your repository. From 0.1.0-beta.168 on, `sync-all` carries the file.
+
+Do not remove the registry file and do not edit the managed scripts. After step 1, run the same verified upgrade from your own 0.1.0-beta.167 scripts and apply its result yourself. It makes the same checks as `sync-all` (exact npm, disposable rebuild, signatures, release origin, and the audit comparison) and writes nothing when one fails. Commit first: it refuses a checkout with uncommitted changes. Measured from 0.1.0-beta.167 to 0.1.0-beta.168 on 2026-12-30.
+
+```text
+node --input-type=module -e '
+import { writeFileSync } from "node:fs"
+import { pathToFileURL } from "node:url"
+const { reconstructExpectedUpgrade } = await import(pathToFileURL(`${process.cwd()}/scripts/verify-upgrade-evidence.mjs`).href)
+const { patchBytes, paths } = await reconstructExpectedUpgrade({
+  repository: process.cwd(), expectedBaseSha: process.argv[1], expectedVersion: process.argv[2],
+})
+writeFileSync(".git/ds-upgrade.patch", patchBytes)
+console.log(`verified upgrade written: ${paths.length} files`)
+' "$(git rev-parse HEAD)" 0.1.0-beta.168
+git apply --index --binary .git/ds-upgrade.patch
+npm ci --legacy-peer-deps --ignore-scripts
+```
+
+The last line replaces the old release in `node_modules`; add `--registry=<your mirror>` to both `npm ci` commands when your own npm settings do not already use it. Then continue with "Manual proposal" from `ds:migrate`, passing `--from 0.1.0-beta.167`.
 
 ## Where to run an upgrade
 
