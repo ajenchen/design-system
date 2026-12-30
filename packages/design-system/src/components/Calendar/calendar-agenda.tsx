@@ -103,8 +103,8 @@ export function AgendaView({ gridRef, days, events, locale, labels, listName, fr
                     {loading ? (
                       // 兩條骨架 = 標題 + 時間地點,各佔一行(1lh)置中、從事件列的字那條線開始;上下留白與行距同事件列 → 載入完不跳(skeleton.principles.stories.tsx「使用指引」同一種畫法)
                       <div role="listitem" className={cn('flex flex-col gap-[var(--item-gap-label-desc-reading)] ps-[calc(var(--calendar-accent-inset)+var(--calendar-accent-w)+var(--calendar-text-inset))] pe-[var(--calendar-text-inset)]', ROW_TEXT_PADDING.reading.md)}>
-                        <div className="flex items-center h-[1lh]"><Skeleton aria-hidden className="h-4 w-24 max-w-full" /></div>
-                        <div className="flex items-center h-[1lh]"><Skeleton aria-hidden className="h-3 w-40 max-w-full" /></div>
+                        <div className="flex items-center h-[1lh]"><Skeleton aria-hidden className="h-[var(--calendar-skeleton-title-h)] w-[var(--calendar-skeleton-title-w)] max-w-full" /></div>
+                        <div className="flex items-center h-[1lh]"><Skeleton aria-hidden className="h-[var(--calendar-skeleton-detail-h)] w-[var(--calendar-skeleton-detail-w)] max-w-full" /></div>
                       </div>
                     ) : rows.map(({ entry, segment }) => eventListItem(entry, segment, rowText(entry, day), detailOpenIn('grid', entry.event.id), look))}
                   </div>

@@ -318,4 +318,10 @@ export const CALENDAR_GEOMETRY_STYLE = {
   // 與 JS 常數 2 對不上卻沒人發現(BL-384),所以刪掉,不留第二個要同步的值。
   '--calendar-time-inset-x': 'calc(var(--calendar-gap) / 2)',
   '--calendar-now-line-w': 'calc(2 * var(--calendar-grid-line))',
+  // 議程載入中那兩條骨架的高與寬:標題 16 × 96、時間地點 12 × 160(calendar-views.spec.md「議程」載入中)。
+  // 用 rem:字跟著瀏覽器字級放大時,灰條跟著同一個比例。
+  '--calendar-skeleton-title-h': '1rem',
+  '--calendar-skeleton-title-w': '6rem',
+  '--calendar-skeleton-detail-h': '0.75rem',
+  '--calendar-skeleton-detail-w': '10rem',
 } as React.CSSProperties
