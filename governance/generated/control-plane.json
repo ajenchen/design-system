@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 914,
-      "hash": "sha256:ffcb10ced248cd9b9fe10bee7958a3457adabfc84f4e53370de25475700034f8",
+      "hash": "sha256:c34b230d807b6b4c1ea620e1a75bfed94b044a40f22e51e77ca264527eb1c56d",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2947,12 +2947,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ac4060c357a6bb44083c52dac00a49959ca89a727fb0a0c9d65af96400e038cc",
+      "hash": "sha256:285a88cac98abccf58957397100dfed8af787d1f43b7820c1770bda2eaec8d90",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-orchestrator.mjs",
-      "size": 472775,
+      "size": 474921,
       "type": "file"
     },
     {

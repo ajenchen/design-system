@@ -31,7 +31,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { classifyConsentPrompt, loadConsentPolicy, retractionIn, userVoiceOfPrompt } from './release-consent-language.mjs'
+import { PASTED_CONTENT, classifyConsentPrompt, loadConsentPolicy, retractionIn, userVoiceOfPrompt } from './release-consent-language.mjs'
 import { promptRecordOrigin, userVoiceText } from '../../packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs'
 
 /** 比對用:⏎ 與所有空白拿掉。 */
@@ -538,7 +538,7 @@ export function consentPromptProvenance({ promptId, sessionId, quote, recordedAt
       const said = userVoiceText(record)
       if (!said) return { status: 'not-user', reason: `對話紀錄裡 prompt_id ${promptId} 那一則的內文是通知 / 摘要`, file, at }
       if (!quoteKey(said).includes(key)) return { status: 'mismatch', reason: `對話紀錄裡 prompt_id ${promptId} 那一則 user 說的話不含收據的原話(原話在轉述 / 通知框裡)`, file, at }
-      return { status: 'user', reason: `對話紀錄裡 prompt_id ${promptId} 那一則是 user 打的字(${reason})`, file, at, voice: said }
+      return { status: 'user', reason: `對話紀錄裡 prompt_id ${promptId} 那一則是 user 打的字(${reason})`, file, at, voice: said, mergedHint: mergedSendHint(record) }
     }
     const queued = queuedConsentProvenance(text, { promptId, key, recorded, allowWindow: !record })
     if (queued) return { ...queued, file }
@@ -563,15 +563,60 @@ export function consentPromptProvenance({ promptId, sessionId, quote, recordedAt
 // 而且那之後 user 沒有再說撤回(排程 / 代理送的撤回不算,同包 ③)。
 
 /**
+ * 這一筆是 user 分幾次送出、被併在一起的(Claude Code 紀錄多一個 mergedSendUuids 欄位)→ 給人看的一句提示,否則空字串(BL-1042)。
+ * 只改提示、不改判定:整則照舊判一次,不拆開救 —— 後面那句是不是在收回,字詞列不完,救錯一次就是沒同意就發版。
+ */
+export const mergedSendHint = (entry) => (Array.isArray(entry?.mergedSendUuids) && entry.mergedSendUuids.length
+  ? ';這一則是兩則以上被併在一起送進來的,整則一起判 —— 請 user 單獨再說一次「發版」' : '')
+
+/**
+ * user 不是打在對話框、而是夾在工具結果裡的話:選項題的回答與選項旁自己打的備註(annotations 的 notes)、拒絕某個動作時順手打的字。
+ * 夾在工具結果後面的字與圖。欄位照 Claude Code 的工具定義;錯誤訊息裡剛好有同一句英文的也會收(只列給人讀,寧可多列)。
+ */
+const REFUSAL_SAID = 'the user said:'
+/** 一則裡不是文字的部分(手機傳的截圖常常只有圖):給人看的一句,沒有就空字串。 */
+function attachedNote(content) {
+  const others = Array.isArray(content) ? content.filter((block) => block?.type && !['text', 'tool_result'].includes(block.type)) : []
+  return others.map((block) => (block.type === 'image' ? '[圖片,要打開看]' : `[附件 ${block.type},要打開看]`)).join('')
+}
+
+/** 紀錄寫明是排程 / 別台 / 背景通知 / 系統送的。沒見過的來源不算(列給人讀、排隊的不當成已送達);判得出是不是 user 仍只看 promptRecordOrigin。 */
+const MACHINE_ORIGINS = ['task-notification', 'task_notification', 'peer', 'scheduled']
+/** 整則從頭到尾就是背景通知的框(一個或連著幾個);框外有任何字就不算,照列。進到對話時前面會多一段系統說明,跟排隊那筆字不相等。 */
+const ONLY_NOTIFICATION = /^\s*(?:<task-notification>(?:(?!<\/?task-notification>)[\s\S])*<\/task-notification>\s*)+$/u
+
+function sentByMachine(entry) {
+  const queued = entry.type === 'attachment' ? entry.attachment : null
+  if (queued) return queued.isMeta === true || queued.commandMode === 'task-notification' || MACHINE_ORIGINS.includes(queued.origin?.kind)
+  return entry.isCompactSummary === true || entry.isVisibleInTranscriptOnly === true || typeof entry.wakeupSource === 'string' || entry.isMeta === true
+    || entry.promptSource === 'system' || typeof entry.sourceToolUseID === 'string' || [entry.turnOrigin, entry.origin?.kind].some((value) => MACHINE_ORIGINS.includes(value))
+}
+
+function saidInToolResult(entry) {
+  const { answers = null, annotations = null } = entry.toolUseResult && typeof entry.toolUseResult === 'object' ? entry.toolUseResult : {}
+  const questions = [...new Set([...Object.keys(answers ?? {}), ...Object.keys(annotations ?? {})])]
+  const lines = questions.map((question) => {
+    const notes = annotations?.[question]?.notes
+    return `${question} → ${[answers?.[question] ?? '(沒選)'].flat().join('、')}${notes ? `(備註:${notes})` : ''}`
+  })
+  const refusals = entry.message.content.filter((block) => block?.type === 'tool_result' && block.is_error === true)
+    .map((block) => plainText(block.content)).filter((text) => text.includes(REFUSAL_SAID))
+    .map((text) => ({ kind: 'refusal', raw: text.slice(text.indexOf(REFUSAL_SAID) + REFUSAL_SAID.length).trim() }))
+  const beside = sentByMachine(entry) ? '' : [plainText(entry.message.content), attachedNote(entry.message.content)].filter((text) => text.trim()).join('\n')
+  return [...(lines.length ? [{ kind: 'answer', raw: lines.join('\n') }] : []), ...refusals, ...(beside ? [{ kind: 'beside', raw: beside }] : [])]
+}
+
+/**
  * session 紀錄裡時間不晚於 until 的每一則訊息(prompt 本身與 AI 忙時送來的排隊訊息;子代理紀錄不收),附來源判定與 user 說的話
  *(voice,只有 user 打的才有)。回傳 { said(依時間由舊到新), read(讀到幾份紀錄), sent(每一次送出的排隊紀錄), waiting(其中還沒進到對話的) }。
  * 只帶 session 那條路(consentSessionProvenance)與帶編號落地的「之後沒有再撤回」(consentWithdrawnAfter)共用。
  */
-function sessionMessages({ sessionId, until, transcripts, roots, policy }) {
+function sessionMessages({ sessionId, until, transcripts, roots, policy, answers = null }) {
   const files = [...new Set([...transcripts.filter(Boolean), ...findSessionTranscripts([String(sessionId).toLowerCase()], roots)])].filter((file) => existsSync(file))
   const said = []
   const waiting = []
   let read = 0
+  let unreadable = 0
   for (const file of files) {
     let text
     try { text = readFileSync(file, 'utf8'); read += 1 } catch { continue }
@@ -579,11 +624,20 @@ function sessionMessages({ sessionId, until, transcripts, roots, policy }) {
     for (const line of text.split('\n')) {
       if (!line.startsWith('{')) continue
       let entry
-      try { entry = JSON.parse(line) } catch { continue }
+      try { entry = JSON.parse(line) } catch { unreadable += 1; continue }
       if (typeof entry?.promptId === 'string') turn = entry.promptId
       if (entry?.isSidechain === true) continue
+      if (answers && entry?.type === 'user' && hasToolResult(entry.message?.content)) {
+        const time = Date.parse(String(entry.timestamp ?? ''))
+        const items = saidInToolResult(entry)
+        if (items.length && !Number.isFinite(time)) unreadable += 1
+        if (time <= until) for (const item of items) answers.push({ at: entry.timestamp, time, ...item })
+        continue
+      }
       if (entry?.type === 'queue-operation' && entry.operation === 'enqueue') {
-        waiting.push({ at: entry.timestamp, time: Date.parse(String(entry.timestamp ?? '')), voice: userVoiceOfPrompt(plainText(entry.content), policy), raw: plainText(entry.content) })
+        const time = Date.parse(String(entry.timestamp ?? ''))
+        if (!Number.isFinite(time)) unreadable += 1
+        waiting.push({ at: entry.timestamp, time, voice: userVoiceOfPrompt(plainText(entry.content), policy), raw: plainText(entry.content), note: attachedNote(entry.content) })
         continue
       }
       const queued = entry?.type === 'attachment' && entry.attachment?.type === 'queued_command' ? entry.attachment : null
@@ -593,26 +647,41 @@ function sessionMessages({ sessionId, until, transcripts, roots, policy }) {
       else if (entry?.type === 'user' && entry.message?.role === 'user' && !hasToolResult(entry.message.content)) { raw = plainText(entry.message.content); at = entry.timestamp }
       else continue
       const time = Date.parse(String(at ?? ''))
+      if (!Number.isFinite(time)) unreadable += 1
       if (!Number.isFinite(time) || time > until) continue
       const { origin, reason } = promptRecordOrigin(entry)
       const voice = origin === 'user' ? userVoiceOfPrompt(userVoiceText(entry), policy) : ''
-      said.push({ file, at, time, origin, reason, raw, voice, promptId: queued ? turn : (entry.promptId ?? turn) })
+      // 紀錄有沒有寫明是誰送的(排隊訊息沒寫 origin 時,promptRecordOrigin 判 not-user —— 記同意時對,判「不是 user 收回的」時不夠)
+      const known = origin === 'user' || sentByMachine(entry)
+      const note = attachedNote(queued ? queued.prompt : entry.message.content)
+      said.push({ file, at, time, origin, known, reason, raw, voice, note, mergedHint: mergedSendHint(entry), promptId: queued ? turn : (entry.promptId ?? turn) })
     }
   }
   said.sort((a, b) => a.time - b.time)
-  // 已經進到對話的那些,來源看對話那一筆(排程 / 代理送的在排隊紀錄裡看不出來;不是 user 送的要整則相等才認);waiting 只留還沒進到對話的,sent = 全部(對送出時間用)
-  const delivered = (row) => said.some((item) => item.time >= row.time - 1000 && (item.origin === 'user' ? arrivedIn(item.raw, row.raw) : quoteKey(item.raw) === quoteKey(row.raw)))
-  return { said, read, sent: waiting, waiting: waiting.filter((row) => !delivered(row)) }
+  // 已經進到對話的那些,來源看對話那一筆(排隊紀錄沒寫是誰送的);waiting 只留還沒進到對話的,sent = 全部(對送出時間用)。
+  // 分不出就留在 waiting(先停、請 user 再說一次):沒寫來源的那一則不算已送達;user 那一則要是他自己打的字(貼上、引用同一句不算);
+  // 排程 / 代理送的要整則相等,而且一則只抵一筆排隊(同一句排了兩筆,另一筆可能是 user 的)
+  const used = new Set()
+  const delivered = (row) => {
+    const arrived = said.filter((item) => item.time >= row.time - 1000)
+    if (!row.raw.trim()) return arrived.some((item) => item.origin === 'user' && !item.raw.trim() && item.note === row.note) // 只有圖的
+    if (arrived.some((item) => item.origin === 'user' && arrivedIn(withoutPaste(item.voice), withoutPaste(row.voice)))) return true
+    const other = arrived.find((item) => item.origin !== 'user' && item.known && !used.has(item) && quoteKey(item.raw) === quoteKey(row.raw))
+    if (other) used.add(other)
+    return Boolean(other)
+  }
+  return { said, read, unreadable, sent: waiting, waiting: waiting.filter((row) => !delivered(row)) }
 }
 
 /** 一則 user 訊息照發版同意判準的判定(記在那一則上,同一則不重判)。 */
 const consentVerdictOf = (item, policy) => (item.verdict ??= classifyConsentPrompt(item.voice, policy).verdict)
 
-/** 排隊的那段字是不是已經在進到對話的這一則裡:整則或完整幾行相等(幾則併成一則);夠長的才認「含這段字」。 */
-function arrivedIn(raw, sent) {
-  const key = quoteKey(sent)
-  const whole = quoteKey(raw)
-  return whole === key || String(raw).split('\n').some((line) => quoteKey(line) === key) || (key.length >= QUOTE_MIN_CHARS && whole.includes(key))
+const withoutPaste = (text) => String(text ?? '').replace(PASTED_CONTENT, '\n')
+
+/** 排隊的那段字是不是已經在進到對話的這一則裡:整則相等,或是完整的一段(幾則併成一則,各佔幾行)。 */
+function arrivedIn(said, sent) {
+  const lines = (text) => `\n${String(text).split('\n').map(quoteKey).filter(Boolean).join('\n')}\n`
+  return Boolean(quoteKey(sent)) && lines(said).includes(lines(sent))
 }
 
 /** 那一則送出的時間:同一句話最近一筆排隊紀錄(在它進對話前 CONSENT_QUEUED_WINDOW_MS 內、沒被更早的同一句用掉);沒有 → 它自己的時間。 */
@@ -668,7 +737,7 @@ export function consentSessionProvenance({ sessionId, quote, recordedAt = null, 
   }
   if (users.length) {
     const last = users[users.length - 1]
-    return { status: 'mismatch', reason: `session ${sessionId} 裡你 ${last.at} 打的那一則含這段字,但整則不是發版同意(判為 ${consentVerdictOf(last, policy)})`, file: last.file, at: last.at }
+    return { status: 'mismatch', reason: `session ${sessionId} 裡你 ${last.at} 打的那一則含這段字,但整則不是發版同意(判為 ${consentVerdictOf(last, policy)})${last.mergedHint}`, file: last.file, at: last.at }
   }
   const others = said.filter((item) => item.origin !== 'user' && quoteKey(item.raw).includes(key))
   if (others.length) {
@@ -697,6 +766,32 @@ export function consentWithdrawnAfter({ sessionId, at, recordedAt = null, transc
   if (!read) return { status: 'unmeasured', reason: `本機找不到 session ${sessionId} 的對話紀錄,確認不了之後 user 有沒有再說撤回` }
   const later = laterUserWithdrawal(said, afterMs, policy, { sent, waiting })
   return later ? { status: 'withdrawn', reason: withdrawnLaterReason(sessionId, at, later), at: later.at, ...(later.undelivered ? { undelivered: true } : {}) } : null
+}
+
+/**
+ * 同意之後 user 還說了什麼,逐則原文(合併前印給人讀;只列、不判斷):字詞清單列不完,「是不是太趕了?」這種要人看意思。
+ * 收 user 打的、紀錄沒寫是誰打的、選項題的回答與備註、拒絕動作時打的字、還在排隊的;排程 / 代理 / 系統送的只給則數。起點同 laterUserWithdrawal(同意的送出時間)。
+ * 回傳 { status: 'read' | 'unmeasured', reason?, items: [{ at, time, text, kind, merged }], others, unreadable }(由舊到新)。
+ */
+export function messagesAfterConsent({ sessionId, at, until = Date.now(), transcripts = [], roots = transcriptRoots(), policy = loadConsentPolicy() } = {}) {
+  const afterMs = Date.parse(String(at ?? ''))
+  const none = { items: [], others: 0, unreadable: 0 }
+  if (!REFERENCE_ID.test(String(sessionId ?? '')) || !Number.isFinite(afterMs)) return { ...none, status: 'unmeasured', reason: '同意的收據沒有時間或沒有 session 編號' }
+  const answers = []
+  const { said, read, unreadable, sent, waiting } = sessionMessages({ sessionId, until, transcripts, roots, policy, answers })
+  if (!read) return { ...none, status: 'unmeasured', reason: `本機找不到 session ${sessionId} 的對話紀錄` }
+  const own = said.find((item) => item.time === afterMs && item.origin === 'user' && item.voice)
+  const from = own ? sentTimeOf(own, said, sent) : afterMs
+  const later = said.filter((item) => item !== own && (item.time > afterMs || sentTimeOf(item, said, sent) >= from))
+  const withNote = (item) => [item.raw, item.note].filter((text) => text?.trim()).join('\n')
+  const listed = later.filter((item) => item.origin === 'user' || !item.known)
+  const queued = waiting.filter((item) => item.time > from && item.time <= until)
+  const items = [
+    ...listed.map((item) => ({ at: item.at, time: item.time, text: withNote(item), kind: item.origin === 'user' ? 'user' : 'unlabeled', merged: Boolean(item.mergedHint) })),
+    ...answers.filter((item) => item.time > from).map((item) => ({ at: item.at, time: item.time, text: item.raw, kind: item.kind, merged: false })),
+    ...queued.filter((item) => !ONLY_NOTIFICATION.test(item.raw)).map((item) => ({ at: item.at, time: item.time, text: withNote(item), kind: 'queued', merged: false })),
+  ].filter((item) => item.text.trim()).sort((a, b) => a.time - b.time)
+  return { status: 'read', items, others: later.length - listed.length + queued.filter((item) => ONLY_NOTIFICATION.test(item.raw) && !later.some((one) => quoteKey(one.raw).includes(quoteKey(item.raw)))).length, unreadable }
 }
 
 // ── 舊版 hook 記的收據(2026-12-18 規格核對 r1 必修 4)──────────────────────────────────────────────────────────────

@@ -322,7 +322,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:08e4d2a094a7f3e1bac92fbad96ecd1f4cf54501bbed95a27ae768eb44304827` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:779c815392fd78d42a9e8d516d1a3e87bcd74cb8d1bbc7cfdfa13f1886c55b25` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:1f89ebd44f6f1a066fc81f5915b1ac73ce66f889aa6419dc443292a92a026fea` |
-| repository-automation-corpus | `scripts` | `sha256:ffcb10ced248cd9b9fe10bee7958a3457adabfc84f4e53370de25475700034f8` |
+| repository-automation-corpus | `scripts` | `sha256:c34b230d807b6b4c1ea620e1a75bfed94b044a40f22e51e77ca264527eb1c56d` |
 | repository-ignore-boundary | `.gitignore` | `sha256:bce0640208138660a8bd367b881b5fa0051edd0f1b6227832522e55ed6c53151` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |
@@ -331,7 +331,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | review-capability-selection-tests | `scripts/tests/test-review-capability-selection.mjs` | `sha256:5846c85269ec71bfb33ead7cecb35aa2940f6e89299688c6cffb0fdf41df7161` |
 | signed-release-tag-adversarial-tests | `infra/governance/test/signed-release-tag.test.mjs` | `sha256:77683201c8ed1570a61720580a9e1ee440e131c29816882d2723bc46dba06733` |
 | signed-release-tag-verifier | `infra/governance/lib/signed-release-tag.mjs` | `sha256:5c273ef444446af3b86ba8e1bd508c68e00d8eae7bae15cbe953cf4e51087e38` |
-| standard-release-orchestrator | `scripts/tools/release-orchestrator.mjs` | `sha256:ac4060c357a6bb44083c52dac00a49959ca89a727fb0a0c9d65af96400e038cc` |
+| standard-release-orchestrator | `scripts/tools/release-orchestrator.mjs` | `sha256:285a88cac98abccf58957397100dfed8af787d1f43b7820c1770bda2eaec8d90` |
 | standard-release-workflow | `infra/governance/release-workflow.json` | `sha256:7cedf6ba32d39368788ead89383282f6022796a65be55f969cefafe8194884b4` |
 | standard-release-workflow-schema | `infra/governance/schemas/release-workflow.schema.json` | `sha256:f205e8e3be7a69300e97bee37f235763a8c82a21b8e09c1c6235110bef2d84f3` |
 | standard-release-workflow-tests | `infra/governance/test/release-workflow.test.mjs` | `sha256:6ae64e346a141c1ee9b1742dd23598676570ab98cc5529d2e3a3d9d01a41be80` |

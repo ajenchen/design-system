@@ -198,6 +198,9 @@ function consentPhraseUses(text, policy) {
   return { directive: false, unprefixed }
 }
 
+/** 貼上的字(不是 user 自己打的)。 */
+export const PASTED_CONTENT = /<pasted_content\b[\s\S]*?<\/pasted_content[^>]*>/gu
+
 /**
  * 這段話裡單獨的收回意思(先不要 / 算了 / 等一下 / 我說錯了 / 等我看完 …):回那一小段,沒有 → null。純函式。
  * 拿標點與換行切開,去掉前面的轉折詞(retractionLeads)與句尾的語助詞(retractionTails),整段等於 retractionPhrases 之一才算;
@@ -206,7 +209,7 @@ function consentPhraseUses(text, policy) {
 export function retractionIn(text, policy = loadConsentPolicy()) {
   const any = (list) => list.map((item) => `(?:${item})`).join('|')
   const whole = new RegExp(`^(?:${any(policy.retractionLeads)})?\\s*(?:${any(policy.retractionPhrases)})\\s*(?:${any(policy.retractionTails)})?$`, 'iu')
-  const said = String(text ?? '').replace(/<pasted_content\b[\s\S]*?<\/pasted_content[^>]*>/gu, '\n').replace(/\p{Cf}/gu, '')
+  const said = String(text ?? '').replace(PASTED_CONTENT, '\n').replace(/\p{Cf}/gu, '')
   return said.split(/[\n\r，,。．.！!？?；;、：:…~～]+/u).map((part) => part.trim()).find((part) => part && whole.test(part)) ?? null
 }
 

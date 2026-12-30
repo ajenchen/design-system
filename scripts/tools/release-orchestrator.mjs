@@ -17,7 +17,7 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync, closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { classifyConsentPrompt, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
-import { SETTLED_NOT_USER, consentPromptProvenance, consentSessionProvenance, consentWithdrawnAfter, isPromptReference, legacyConsentProvenance } from '../lib/user-prompt-quotes.mjs'
+import { SETTLED_NOT_USER, consentPromptProvenance, consentSessionProvenance, consentWithdrawnAfter, isPromptReference, legacyConsentProvenance, messagesAfterConsent } from '../lib/user-prompt-quotes.mjs'
 import { nextConsumerVersion, withdrawnRelease, withdrawnReleaseMessage } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
@@ -717,7 +717,7 @@ function numberedConsentChecks(receipt, provenance, { transcripts = [], withdraw
   if (provenance?.status !== 'user') return provenance
   if (typeof provenance.voice === 'string') {
     const whole = classifyConsentPrompt(userVoiceOfPrompt(provenance.voice)).verdict
-    if (whole !== 'consent') return { ...provenance, status: 'mismatch', reason: `${provenance.reason};但那一則整則不是發版同意(判為 ${whole}),原話只取到其中一段` }
+    if (whole !== 'consent') return { ...provenance, status: 'mismatch', reason: `${provenance.reason};但那一則整則不是發版同意(判為 ${whole}),原話只取到其中一段${provenance.mergedHint ?? ''}` }
   }
   const later = withdrawalLookup({ sessionId: receipt?.prompt?.sessionId, at: provenance.at, recordedAt: receipt?.recordedAt, transcripts })
   const problem = later ?? contentLookup(receipt, provenance.at)
@@ -937,6 +937,27 @@ export function describeSettledConsent(outcome) {
       : `${legacy ? '舊版 hook 記的' : ''}發版同意 ${quote(receipt)} 已對過對話紀錄、正式記下(${reason})`)),
     ...outcome.dropped.map(({ receipt, reason, legacy }) => `${kind(legacy)}發版字眼 ${quote(receipt)} ${outcome.dryRun ? '不算同意(release:auto 會丟掉)' : '已丟掉、不算同意'}:${reason}`),
     ...outcome.waiting.map(({ receipt, reason, legacy }) => `${kind(legacy)}發版字眼 ${quote(receipt)} 還沒對過對話紀錄、不算同意:${reason}`),
+  ]
+}
+
+/**
+ * 合併前給人讀的清單:記下的那份同意之後,user 還說了 N 則、逐則原文。只列、不判斷也不擋(收回的意思字詞列不完);量不到照實說。
+ * 沒有對過的同意 → 空陣列。messagesFor 測試注入。
+ */
+export function describeMessagesAfterConsent({ messagesFor = messagesAfterConsent } = {}) {
+  const file = resolve(consentDir(), CURRENT_CONSENT_FILE)
+  if (!existsSync(file)) return []
+  let receipt
+  try { receipt = JSON.parse(readFileSync(file, 'utf8')) } catch { return [] }
+  if (receipt?.promptProvenance?.status !== 'user') return []
+  const found = messagesFor({ sessionId: receipt.prompt?.sessionId ?? receipt.promptProvenance.sessionId, at: receipt.promptProvenance.at ?? receipt.recordedAt })
+  if (found.status !== 'read') return [`同意之後 user 還說了什麼:讀不到(${found.reason})—— 合併前請自己把對話讀一遍`]
+  const who = { user: '', unlabeled: '[紀錄看不出是不是 user 打的]', answer: '[選項題的回答]', refusal: '[拒絕某個動作時說的]', beside: '[夾在工具結果後面]', queued: '[還在排隊,AI 還沒讀到]' }
+  return [
+    `發版同意 ${quoteOf(receipt)} 之後,user 還說了 ${found.items.length} 則(只列這個對話;工具不判斷,請讀意思,像是收回或拿不準就別合併、問 user):`,
+    ...found.items.map((item, index) => `  ${index + 1}. ${item.at} ${who[item.kind]}${item.merged ? '[兩則以上併成一則,分段讀]' : ''}\n     ${item.text.trim().split('\n').join('\n     ')}`),
+    ...(found.others ? [`  另有 ${found.others} 則是排程 / 代理 / 系統送的,沒列`] : []),
+    ...(found.unreadable ? [`  對話紀錄有 ${found.unreadable} 行讀不懂,可能漏列`] : []),
   ]
 }
 
@@ -5559,6 +5580,8 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
 }
 
 function printReport(workflow, observation, json, { summarize = false, deferHealth = false } = {}) {
+  // 還沒合併:release:status 就先列出同意之後 user 說的每一則 —— 合併指令前那次印完就合併,來不及讀
+  if (observation.releaseConsent && !observation.release) for (const line of describeMessagesAfterConsent()) console.error(line)
   const report = {
     schemaVersion: 1,
     authority: workflow.decisionAuthority,
@@ -6162,6 +6185,7 @@ function runAutomaticRelease({ json = false, noWait = false, maxWaitMs = 45 * 60
         for (const line of describeSettledConsent(lastLook)) console.error(`   (${line})`)
         continue
       }
+      for (const line of describeMessagesAfterConsent()) console.error(line)
       gh([
         'pr', 'merge', `${observation.pullRequest.number}`, '--repo', observation.repository,
         '--squash', '--delete-branch', '--match-head-commit', observation.pullRequest.headRefOid,
