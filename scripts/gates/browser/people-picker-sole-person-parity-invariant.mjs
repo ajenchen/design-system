@@ -2032,7 +2032,7 @@ if (isMain) {
     const missing = controlRedEnough(control)
     const instrument = [...clean.instrument, ...control.instrument.map((s) => `(對照組)${s}`)]
     if (missing.length) instrument.push(`對照組(放回修前的 ×)沒紅在:${missing.join(', ')} —— 這支閘的綠燈是零證據`)
-    if (instrument.length) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:\n  ${instrument.join('\n  ')}`); process.exit(1) }
+    if (instrument.length) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:\n  ${instrument.join('\n  ')}`); if (clean.failures.length) console.error('❌ 同時有產品紅:\n  ' + clean.failures.map((f) => f.message).join('\n  ')); process.exit(1) }
     if (clean.failures.length) { console.error('❌ people-picker-sole-person-parity FAIL:\n  ' + clean.failures.map((f) => f.message).join('\n  ')); process.exit(1) }
     console.log(`✅ people-picker-sole-person-parity PASS(三對都沒有 ×、與基準逐像素相同;儀器對照看得到堆疊的 ×;對照組放回 × 三格都紅在 ${control.failures.length} 條)`)
   } catch (error) {

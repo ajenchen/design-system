@@ -717,6 +717,10 @@ const reload=async()=>{
   }
 }
 const out=[];let fail=0
+// 逐條結果到最後才印;中途以「沒量到」停下的每一條路也要先印已經判過的(產品紅不得被蓋掉)
+let printed = false
+const printOut = () => { if (printed) return; printed = true; if (out.length) console.log(out.join('\n')) }
+process.once('exit',printOut)
 // 互動之後等「版面真的停了」(2026-09-25,待辦總帳 C5):lib/launch-browser.mjs 的 settleAfterInteraction ——
 // 連續 10 個影格沒有 DOM 變動、沒有進行中的有限長度動畫(浮層開啟動畫、roving focus 的重畫都算)。取代原本
 // 點擊 / 按鍵後固定睡 500 / 300 / 250ms:那是「浮層已開、焦點已落定」的代理(M37),慢的機器上會在開啟動畫中途量。
@@ -724,7 +728,7 @@ const out=[];let fail=0
 const settle=async(what)=>{
   const r=await settleAfterInteraction(pg,{frames:10})
   if(r.ok)return
-  console.log(out.join('\n'))
+  printOut()
   console.error(`✗ INSTRUMENT-FAIL ${what}:互動之後 ${r.framesWaited} 格內版面沒有靜止(變動 ${r.lateChanges} 次)—— 儀器失效,不是產品裁決`)
   await closeBrowserBetweenRounds(br); await sv.stop(); process.exit(1)
 }
@@ -870,7 +874,7 @@ await openStoryOrFail(DEF_ID,TRIG)
 const before1=await pg.$eval(TRIG,el=>el.textContent.trim())
 await pg.focus(TRIG); await pg.keyboard.press('Enter'); await settle('單日 Enter 開日曆')
 const onSelected=await pg.evaluate(()=>!!document.activeElement?.closest('[data-selected="true"]'))
-if(!(await pop())||!onSelected){ console.log(out.join('\n')); console.error(`✗ INSTRUMENT-FAIL 單日:開日曆後焦點不在已選的那天(日曆 ${await pop()}、在已選日 ${onSelected})—— 量不到「再選已選日」`); await closeBrowserBetweenRounds(br); await sv.stop(); process.exit(1) }
+if(!(await pop())||!onSelected){ printOut(); console.error(`✗ INSTRUMENT-FAIL 單日:開日曆後焦點不在已選的那天(日曆 ${await pop()}、在已選日 ${onSelected})—— 量不到「再選已選日」`); await closeBrowserBetweenRounds(br); await sv.stop(); process.exit(1) }
 await pg.keyboard.press('Enter'); await settle('單日在已選日按 Enter')
 const e1={日曆:await pop(),值:await pg.$eval(TRIG,el=>el.textContent.trim()),焦點在欄位:await pg.evaluate(t=>document.activeElement?.matches(t)??false,TRIG)}
 ck('單日:已選的那天按 Enter → 日曆關、值不變、焦點回欄位', !e1.日曆&&e1.值===before1&&e1.焦點在欄位, JSON.stringify({...e1,原值:before1}))
@@ -1039,5 +1043,5 @@ if(SELFTEST){
 
 for(const row of await hRows) ck(...row)
 
-console.log(out.join('\n')); console.log(`\n${ledgerLine()};A–F 段 ${storySeconds} 秒;最久的 ${spent.sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,ms])=>`${n} ${(ms/1000).toFixed(0)}`).join('、')}`); console.log(fail?`\n✗ ${fail} 項未通過`:'\n✓ 全部通過')
+printOut(); console.log(`\n${ledgerLine()};A–F 段 ${storySeconds} 秒;最久的 ${spent.sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,ms])=>`${n} ${(ms/1000).toFixed(0)}`).join('、')}`); console.log(fail?`\n✗ ${fail} 項未通過`:'\n✓ 全部通過')
 await closeBrowserBetweenRounds(br); await sv.stop(); process.exit(fail?1:0)

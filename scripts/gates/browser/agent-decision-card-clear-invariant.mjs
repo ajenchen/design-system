@@ -81,6 +81,9 @@ const OPTIONAL_STORY = 'design-system-components-agentpanel-展示--decision-car
 const REQUIRED_STORY = 'design-system-components-agentpanel-展示--decision-card-open'
 const SINGLE_STORY = 'design-system-components-agentpanel-展示--decision-card-single'
 const SELFTEST = process.argv.includes('--selftest')
+/** 三段各自的結果都登記在這裡:途中以「沒量到」停下時,已經有的產品紅從這裡印 */
+const judged = []
+const tracked = () => { const list = []; judged.push(list); return list }
 const CARD = '[class~="group/agent-option"]'
 // 按鈕文字 = agent-panel.tsx DEFAULT_DECISION_LABELS 的 DS 預設(clearSelection / cancel / previous / next / submit);DS 預設換字時兩邊一起改
 const CLEAR = '清除選取'
@@ -355,7 +358,7 @@ const tabUntil = async (until) => {
 const pickRadio = async (s, i) => { const c = s.cards[i]; await page.mouse.click(c.x + 40, c.y + 14); await flushOn(page); await settleTransitions(page) }
 
 async function runOptional(fault) {
-  const results = []
+  const results = tracked()
   const record = (id, label, pass, detail = '') => results.push({ id, label, pass, detail })
   const pre = (id, label, why) => record(id, label, false, `前置不成立:${why}`)
   await open(OPTIONAL_STORY, fault)
@@ -556,7 +559,7 @@ async function runOptional(fault) {
 }
 
 async function runRequired(fault) {
-  const results = []
+  const results = tracked()
   await open(REQUIRED_STORY, fault)
   let s = await readCard(page)
   if (!s || s.step !== '1 / 3') throw new Error(`必答對照 story 第 1 題讀不到(${s?.step})`)
@@ -695,7 +698,7 @@ const replayComposerRegistration = (page) => page.evaluate(() => {
 
 /** × = 取消(2026-11-15 A16):不送答案、Esc 是同一個動作、一次只少一層、焦點回輸入框(含輸入框晚出現)。 */
 async function runCancel(fault) {
-  const results = []
+  const results = tracked()
   const record = (id, label, pass, detail = '') => results.push({ id, label, pass, detail })
 
   // ── O28s:只有一題、預選了建議的卡按 × → 預選的建議不被當成答案送出 ──
@@ -827,6 +830,7 @@ const runFault = async (fault, { runOptional, runRequired, runCancel }) => {
     const msg = error instanceof StoryRenderInstrumentError ? error.message : (error?.message ?? String(error))
     if (!SELFTEST) {
       console.error(`✗ INSTRUMENT-FAIL 決策卡清除選取:量測途中失敗 —— ${msg}`)
+      for (const r of judged.flat().filter((x) => !x.pass)) console.error(`✗ ${r.id} | ${r.label} | ${r.detail}`) // 停下之前判過的產品紅照印,不得讓「沒量到」蓋掉
       await server.stop(); process.exit(2)
     }
     return { fault, results: [], error: msg }

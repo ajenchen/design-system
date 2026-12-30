@@ -453,6 +453,8 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
   return { ok: !problems.length, detail: `${problems.join('、')}${problems.length ? ':' : ''}捲動區 ${before.pane} → ${after.pane}${c.own ? `、清單 ${before.own} → ${after.own}` : ''}` }
 }
 
+/** 現在的原始碼判過的每一格;途中以「沒量到」停下時,已經有的產品紅從這裡印 */
+const judged = []
 /** 每一種寫法(null = 現在的原始碼)各把全部格子跑一遍,分給幾個瀏覽器同時做;回傳 寫法 → 照 CASES 順序的每一格 */
 async function runAll(variants) {
   const groups = [CASES.filter((c) => !SLOW_CASES.includes(c.id)), ...SLOW_CASES.map((id) => CASES.filter((c) => c.id === id))]
@@ -471,6 +473,7 @@ async function runAll(variants) {
       items, lanes: lanesFromArgs(process.argv, LANES), openLane, closeLane,
       run: async ({ variant, cases }, tab) => {
         const fx = await fixtureOf(variant), rows = []
+        if (!variant) judged.push(rows)
         for (const c of cases) {
           try { rows.push({ ...c, ...(await runCase(tab, fx, c)) }) } catch (error) {
             if (!error.crowded) throw error
@@ -516,6 +519,7 @@ try {
   if (error instanceof FixtureInstrumentError) console.error(`✗ ${INSTRUMENT_FAIL_MARKER} ${error.message}(${SOURCE})`)
   else if (error instanceof StoryRenderInstrumentError) console.error(`✗ ${error.message}`)
   else throw error
+  for (const r of judged.flat().filter((x) => !x.ok)) console.error(`✗ ${r.id} ${r.what} | ${r.detail}`)
   exitCode = 1
 }
 process.exit(exitCode)

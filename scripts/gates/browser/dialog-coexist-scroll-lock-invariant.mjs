@@ -466,7 +466,7 @@ if (isMain) {
     if (m === null) process.exit(0)
     printMeasurement(m)
     const v = judge(m)
-    if (v.instrument.length) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:沒量到 —— ${v.instrument.join(';')}(儀器失效,不是產品裁決)`); process.exit(1) }
+    if (v.instrument.length) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:沒量到 —— ${v.instrument.join(';')}(儀器失效,不是產品裁決)`); if (v.failures.length) console.error('❌ 同時有產品紅:\n  ' + v.failures.join('\n  ')); process.exit(1) }
     if (v.failures.length) { console.error('❌ dialog-coexist-scroll-lock FAIL:\n  ' + v.failures.join('\n  ')); process.exit(1) }
     console.log('✅ dialog-coexist-scroll-lock PASS(並存:舞台鎖住、常駐區與它開的清單照常可捲、開關無跳版;一般 modal 照舊鎖住、鎖上不改會繼承的捲軸寬變數)')
   } catch (error) {

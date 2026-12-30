@@ -733,6 +733,10 @@ try {
   await br.close(); await sv.stop(); process.exit(2)
 }
 const out=[]; let fail=0
+// 逐條結果到最後才印;中途以「沒量到」停下的每一條路也要先印已經判過的(產品紅不得被蓋掉)
+let printed = false
+const printOut = () => { if (printed) return; printed = true; if (out.length) console.log(out.join('\n')) }
+process.once('exit', printOut)
 const ck=(t,p,d='')=>{out.push(`${p?'✓':'✗'} ${t}${d?' | '+d:''}`); if(!p)fail++}
 const state = () => pg.evaluate(()=>{
   const panel=document.querySelector('[role="complementary"]')
@@ -868,5 +872,5 @@ for (const density of ['md', 'lg']) {
   }
 }
 
-console.log(out.join('\n')); console.log(fail?`\n✗ ${fail} 項未通過`:'\n✓ 全部通過')
+printOut(); console.log(fail?`\n✗ ${fail} 項未通過`:'\n✓ 全部通過')
 await br.close(); await sv.stop(); process.exit(fail?1:0)

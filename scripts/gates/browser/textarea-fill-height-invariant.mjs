@@ -182,6 +182,8 @@ async function judge(c) {
   return { detail: `框 ${fmt(m.controlTop)}–${fmt(m.controlBottom)}(高 ${fmt(m.controlHeight)}、min ${fmt(m.minHeight)})、主體可視底 ${fmt(m.visibleBottom)}、底部內距 ${fmt(m.paddingBottom)}(loose ${fmt(m.loose)} / bottom ${fmt(m.bottomToken)})${m.fillMark ? '、撐滿記號' : ''}`, problems: p }
 }
 
+/** 現況那一趟判過的每一格;途中以「沒量到」停下時,已經有的產品紅從這裡印 */
+let judged = []
 async function runAll(mutation = null) {
   await page.unrouteAll({ behavior: 'wait' })
   let rewrites = 0
@@ -195,6 +197,7 @@ async function runAll(mutation = null) {
     })
   }
   const rows = []
+  if (!mutation) judged = rows
   for (const c of CASES) {
     await page.setViewportSize({ width: c.vp[0], height: c.vp[1] })
     await openStory(page, urlOf(c.q), { waitFor: '#tf-dialog [data-tf="control"]', settleFrames: 5, notFound: fx.notFound, label: `夾具 ${c.id}` })
@@ -233,6 +236,7 @@ try {
 } catch (error) {
   if (!(error instanceof StoryRenderInstrumentError)) throw error
   console.error(`✗ ${error.message}`)
+  for (const r of judged.filter((x) => !x.ok)) console.error(`✗ ${r.id} ${r.what} | ${r.detail}`)
   exitCode = 1
 } finally {
   await browser.close()

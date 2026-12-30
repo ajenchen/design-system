@@ -768,7 +768,11 @@ if (SURVEY) {
   for (const [k, v] of [...byKey.entries()].sort()) console.log(`  ${v}×  ${k}`)
   process.exit(reportInstrumentFailures() ? 1 : 0)
 }
-if (reportInstrumentFailures()) process.exit(1)
+if (reportInstrumentFailures()) {
+  // 停下之前判過的產品紅照印,不得讓「沒量到」蓋掉(對照組是故意弄壞的,不印)
+  if (!SELFTEST) for (const b of [...crashed.map((c) => ({ 格: '整則渲不出來', story: c.story, how: c.name, 問題: c.訊息 })), ...bad].slice(0, 30)) console.error(`✗ [${b.格}] ${b.story}(${b.how}):${b.問題}`)
+  process.exit(1)
+}
 
 if (SELFTEST && BREAK) {
   // 按鈕兩格的對照組:抓到了,而且抓到的每一筆都是對應那一格(不是左緣或另一格順帶紅)

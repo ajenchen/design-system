@@ -246,6 +246,7 @@ try {
 if (instrumentFailures.length) {
   console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrumentFailures.length} 則 story 沒量到(不是產品裁決,但這一趟不算通過):`)
   for (const f of instrumentFailures) console.log(`  - ${f.story}:${String(f.detail).split('\n')[0]}`)
+  if (!CONTROL) for (const f of findings) console.log(`  ✗ ${f}`) // 量到的那幾則已有產品紅就照印
   process.exit(1)
 }
 

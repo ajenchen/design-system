@@ -246,6 +246,7 @@ if (instrumentFailure) {
   }
   // 沒量到 ≠ 沒問題:儀器失效 exit 2,不是產品裁決,也絕不算通過(selftest 亦同)
   console.error(`✗ INSTRUMENT-FAIL theme-switch:${instrumentFailure.message}`)
+  if (!SELFTEST) for (const r of results.filter((x) => !x.pass)) console.error(`✗ ${r.id} ${r.storyId} | ${r.label} | ${r.detail}`) // 停下之前已有產品紅就照印
   process.exit(2)
 }
 

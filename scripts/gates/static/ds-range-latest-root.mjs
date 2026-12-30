@@ -60,7 +60,7 @@ import { isDirectRun } from '../../lib/direct-run.mjs'
 import { scriptPathsByName } from '../../lib/script-placement.mjs'
 import { INSTRUMENT_FAIL_MARKER } from '../../lib/browser-gate-markers.mjs'
 import { sourceRowShards } from '../../lib/ds-source-rows.mjs'
-import { onlyNotMeasured } from '../../lib/product-red-lines.mjs'
+import { onlyNotMeasured, TAIL_LINES } from '../../lib/product-red-lines.mjs'
 import { createMemberTerminator } from '../../lib/member-process.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -721,7 +721,7 @@ if (isMain) {
     }))
     const failed = results.filter((r) => r.code !== 0)
     for (const r of failed) console.log(`\n──── ${r.label} 紅的行 ────\n${redLines(r.text).join('\n') || '(沒有 ✗ 行)'}`)
-    for (const r of failed) console.log(`\n──── ${r.label} 輸出最後 40 行 ────\n${r.text.split('\n').slice(-40).join('\n')}`)
+    for (const r of failed) console.log(`\n──── ${r.label} 輸出最後 ${TAIL_LINES} 行 ────\n${r.text.split('\n').slice(-TAIL_LINES).join('\n')}`)
     if (failed.length) {
       console.log(`\n${laneFailureSummary(failed, results.length)}`)
       process.exit(1)

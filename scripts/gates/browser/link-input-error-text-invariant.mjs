@@ -98,8 +98,10 @@ const stopServers = async () => { await fixture.stop(); await sv.stop() }
 const br = await launchBrowserOrSkip({}, { cleanup: stopServers })
 
 class Instrument extends Error {}
+const results = []
 const bail = async (msg) => {
   console.error(`✗ ${INSTRUMENT_FAIL_MARKER} ${msg}(儀器失效,不是產品裁決)`)
+  if (!SELFTEST) for (const r of results.filter((x) => !x.ok)) console.error(`✗ [${r.group}] ${r.name} | ${r.detail}`) // 停下之前判過的產品紅照印,不得讓「沒量到」蓋掉
   await br.close(); await stopServers(); process.exit(2)
 }
 
@@ -271,7 +273,6 @@ async function waitStatusText(key, ms) {
 }
 const countText = (n, max) => `${n} / ${max}`
 
-const results = []
 const ck = (group, name, ok, detail) => results.push({ group, name, ok: !!ok, detail })
 const J = (v) => JSON.stringify(v)
 const near = (a, b) => a != null && b != null && Math.abs(a - b) < 0.5

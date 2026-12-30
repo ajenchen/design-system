@@ -36,6 +36,19 @@ export function productRedLines(text, { notMeasured = NOT_MEASURED } = {}) {
   return [...settled, ...open]
 }
 
-/** 這份輸出的紅全部都是沒量到:至少有一行宣告(通過行提到標記不算),而且沒有任何別的紅行 */
-export const onlyNotMeasured = (text) => String(text).replace(COLOR, '').split('\n').some((raw) => /INSTRUMENT-FAIL/.test(raw) && !/^(?:✓|✅|✔|ok )/.test(raw.trim()))
-  && productRedLines(text).length === 0
+/** 讀的人看得到的尾巴:代印失敗輸出時印最後這麼多行(ds-range-latest-root) */
+export const TAIL_LINES = 40
+
+/**
+ * 這份輸出的紅全部都是沒量到:有一行宣告,而且沒有任何別的紅行。
+ * 宣告 = 提到標記的紅行,或最後 TAIL_LINES 行裡提到標記的非通過行。更早、又不是紅行的那種只是途中提了一下
+ * (例:印完提示、重試之後才以 TypeError 當掉)—— 那一趟的紅不是它說的,不替它作保。
+ */
+export const onlyNotMeasured = (text) => {
+  const lines = String(text).replace(COLOR, '').split('\n')
+  const declared = lines.some((raw, i) => {
+    const line = raw.trim()
+    return /INSTRUMENT-FAIL/.test(line) && (RED_LINE.test(line) || (i >= lines.length - TAIL_LINES && !/^(?:✓|✅|✔|ok )/.test(line)))
+  })
+  return declared && productRedLines(text).length === 0
+}

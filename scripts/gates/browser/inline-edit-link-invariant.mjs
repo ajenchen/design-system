@@ -59,8 +59,11 @@ createRoot(document.getElementById('root')!).render(<div style={{ width: 440, pa
 `
 const CELL = (id) => `[data-row="${id}"] [data-editing]`
 
+/** 每一趟判過的每一條;途中以「沒量到」停下時,已經有的產品紅從這裡印 */
+const judged = []
 async function measure(browser, code, css) {
   const out = []
+  judged.push(out)
   const ck = (group, name, ok, detail = '') => out.push({ group, name, ok: Boolean(ok), detail })
   const context = await browser.newContext({ viewport: { width: 900, height: 700 } })
   await context.route(/^https:/, (route) => route.fulfill({ contentType: 'text/html', body: 'ok' }))
@@ -238,6 +241,7 @@ try {
   }
 } catch (error) {
   console.error(error instanceof InstrumentError ? `✗ INSTRUMENT-FAIL ${error.message}` : error)
+  if (!process.argv.includes('--selftest')) for (const r of judged.flat().filter((x) => !x.ok)) console.error(`✗ [${r.group}] ${r.name} | ${r.detail}`)
   failed = error instanceof InstrumentError ? 2 : 1
 } finally {
   process.exitCode = failed

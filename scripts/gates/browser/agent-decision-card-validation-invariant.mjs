@@ -75,6 +75,8 @@ const SINGLE_STORY = 'design-system-components-agentpanel-展示--decision-card-
 const DENSITIES = ['md', 'lg']
 const FIELD_STORY = 'design-system-components-field-展示--vertical'
 const SELFTEST = process.argv.includes('--selftest')
+/** 判過的每一條(三段共用):途中以「沒量到」停下時,已經有的產品紅從這裡印 */
+const judged = []
 const CARD = '[class~="group/agent-option"]'
 const CONTROL = '[role="checkbox"], [role="radio"]'
 const OTHER_INPUT = 'input[aria-label="其他（自由輸入）"]'
@@ -266,7 +268,7 @@ const clickCenter = async (page, r) => { await page.mouse.click(r.x + r.w / 2, r
  */
 async function runCard(ref, fault) {
   const results = []
-  const record = (id, label, pass, detail = '') => results.push({ id, label, pass, detail })
+  const record = (id, label, pass, detail = '') => { const row = { id, label, pass, detail }; results.push(row); judged.push(row) }
   await open(CARD_STORY, CARD, fault)
   {
     // ── 第 1 題(單選):選「其他」、文字留空,按「下一題」──
@@ -402,7 +404,7 @@ async function runCard(ref, fault) {
  */
 async function runNoDefault(ref, fault) {
   const results = []
-  const record = (id, label, pass, detail = '') => results.push({ id, label, pass, detail })
+  const record = (id, label, pass, detail = '') => { const row = { id, label, pass, detail }; results.push(row); judged.push(row) }
   await open(NODEFAULT_STORY, CARD, fault)
   let s = await readCard(page)
   if (!s || s.cards.length !== 3) throw new Error(`不預選單選應為 3 張單選卡,讀到 ${s?.cards.length}`)
@@ -522,7 +524,7 @@ const readSpacing = () => page.evaluate(() => {
 
 async function runSpacing(fault) {
   const results = []
-  const record = (id, label, pass, detail = '') => results.push({ id, label, pass, detail })
+  const record = (id, label, pass, detail = '') => { const row = { id, label, pass, detail }; results.push(row); judged.push(row) }
   const rootLoose = {}
   const f = fault ? FAULTS[fault] : null
   for (const [story, wantStep, what] of [[CARD_STORY, true, '有小標'], [SINGLE_STORY, false, '沒有小標']]) {
@@ -583,6 +585,7 @@ for (const fault of runs) {
     const msg = error instanceof StoryRenderInstrumentError ? error.message : (error?.message ?? String(error))
     if (!SELFTEST) {
       console.error(`✗ INSTRUMENT-FAIL 決策卡驗證:量測途中失敗 —— ${msg}`)
+      for (const r of judged.filter((x) => !x.pass)) console.error(`✗ ${r.id} | ${r.label} | ${r.detail}`) // 停下之前已有產品紅就照印,不得讓「沒量到」蓋掉
       await browser.close(); await server.stop(); process.exit(2)
     }
     report.push({ fault, results: [], reached: false, error: msg })

@@ -349,11 +349,12 @@ const run = await runBrowser(CASES, null)
 if (!run.instrument.length && run.inherited === 0) run.instrument.push(NO_INHERITED)
 const counts = await runCounts(null)
 run.instrument.push(...counts.instrument)
+problems.push(...run.problems, ...counts.problems)
 if (run.instrument.length) {
   console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${run.instrument.join('\n  ')}`)
+  if (problems.length) console.error(`❌ 同時有產品紅:\n  ${problems.join('\n  ')}`)
   process.exit(1)
 }
-problems.push(...run.problems, ...counts.problems)
 if (problems.length) {
   console.log(`\n✗ 整頁預設字級:\n  ${problems.join('\n  ')}`)
   process.exit(1)

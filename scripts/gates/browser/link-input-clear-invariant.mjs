@@ -77,8 +77,10 @@ const FRAME = '[data-field-mode="edit"]:not([data-field-orientation])'
 const FIGMA = 'https://www.figma.com/design/checkout-flow'
 
 class Instrument extends Error {}
+const results = []
 const bail = async (msg) => {
   console.error(`✗ ${INSTRUMENT_FAIL_MARKER} ${msg}(儀器失效,不是產品裁決)`)
+  if (!SELFTEST) for (const r of results.filter((x) => !x.ok)) console.error(`✗ [${r.group}] ${r.name} | ${r.detail}`) // 停下之前判過的產品紅照印,不得讓「沒量到」蓋掉
   await br.close(); await stopServers(); process.exit(2)
 }
 
@@ -204,7 +206,6 @@ async function editFirst(id = CLEARABLE) {
   if (!s.input || s.value !== FIGMA || s.focus !== 'input') throw new Instrument(`按 Pencil 沒進到打字狀態:${JSON.stringify(s)}`)
 }
 
-const results = []
 const ck = (group, name, ok, detail) => results.push({ group, name, ok: !!ok, detail })
 const J = (v) => JSON.stringify(v)
 

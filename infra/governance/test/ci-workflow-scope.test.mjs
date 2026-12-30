@@ -17,7 +17,7 @@ import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/
 import { browserJobsToScope, commandLines, FAN_IN_JOB, FULL_SUITE_BASE_WAIT_MS, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition, scriptsOfCommand, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { managedScriptPathsOnDisk } from '../../../scripts/lib/script-placement.mjs'
 import { runParallelScript } from '../../../scripts/lib/ci-parallel-lines.mjs'
-import { onlyNotMeasured, PASSED_SO_FAR_LINE } from '../../../scripts/lib/product-red-lines.mjs'
+import { onlyNotMeasured, PASSED_SO_FAR_LINE, TAIL_LINES } from '../../../scripts/lib/product-red-lines.mjs'
 import { laneFailureSummary, laneLine, redLines } from '../../../scripts/gates/static/ds-range-latest-root.mjs'
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, JOBS_PER_PAGE, expectedCiJobNames, fullSuiteNameExpression } from '../../../scripts/lib/ci-full-suite.mjs'
 import { MODE_IDS as REGISTRY_INSTALL_MODES, ROUNDS as REGISTRY_INSTALL_ROUNDS } from '../../../scripts/lib/registry-install-verification.mjs'
@@ -2136,6 +2136,28 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
     for (const [label, lines, want] of mixedTable.filter(([label]) => !label.startsWith('那一行之前'))) {
       if (!want) assert.equal(verdict(runStep(beforeFix, { tsv: tsvOf(...oneRed), logs: mixedLog(lines) })), 'rerun=true', `對照組:修前 ${label} 會被整格重跑`)
     }
+    // 「▶▶」那一行只放掉前面印過的 ✗ 與標記:突變錨點對不上、同時跑的某一支紅了卻沒宣告,都是真的有一支沒過 —— 走到那一行也不放掉。
+    // 對照:把兩個歸零放回去,同一份日誌就變成重跑(= 複查抓到的樣子)
+    const keepsRed = 'body == "▶▶ 前面的指令都過了" { hit = 0; part = 0; red = 0; open = 0; next }'
+    assert.ok(judgeRun.includes(keepsRed), '對照組失效:「判」裡找不到「▶▶」那一行')
+    const clearsAll = judgeRun.replace(keepsRed, 'body == "▶▶ 前面的指令都過了" { hit = 0; stale = 0; part = 0; unmarked = 0; red = 0; open = 0; next }')
+    for (const [label, lines] of [
+      ['突變錨點對不上', ['✗ INSTRUMENT-FAIL:SELFTEST-STALE 突變錨點命中 0 次(應為 1)', PASSED_SO_FAR_LINE, gapFail]],
+      ['同時跑的某一支紅了卻沒宣告', ['▶ node a.mjs', 'TypeError: x is not a function', '⏱ 9 秒,結束碼 1:node a.mjs', PASSED_SO_FAR_LINE, gapFail]],
+    ]) {
+      assert.equal(verdict(judge(oneRed, mixedLog(lines))), 'rerun=false', `「▶▶」之前${label}:不重跑`)
+      assert.equal(verdict(runStep(clearsAll, { tsv: tsvOf(...oneRed), logs: mixedLog(lines) })), 'rerun=true', `對照組:歸零放回去,${label}就會被重跑`)
+    }
+    // 早先提過一次標記、又不是紅行,之後才當掉(中間超過最後 40 行):那一趟的紅不是它說的
+    const crashedLater = (gap) => ['INSTRUMENT-FAIL 第 1 次開不起來,再試一次', ...Array.from({ length: gap }, (_, i) => `  第 ${i} 列`), 'TypeError: x is not a function'].join('\n')
+    assert.equal(onlyNotMeasured(crashedLater(TAIL_LINES)), false, '標記在最後 40 行之外、又不是紅行 → 不算沒量到')
+    assert.equal(onlyNotMeasured(crashedLater(TAIL_LINES - 2)), true, '標記在讀的人看得到的尾巴裡 → 算')
+    assert.equal(onlyNotMeasured(crashedLater(TAIL_LINES).replace('INSTRUMENT', '✗ INSTRUMENT')), true, '標記在紅行上 → 不論多早都算')
+    // 閘自己先結束在「沒量到」時,已經判出的產品紅要自己是一行紅(以前縮排在括號裡,混合紅會被當成只有沒量到)
+    const bracketed = ['✗ INSTRUMENT-FAIL:沒量到(儀器失效,不是產品裁決)——', '  搜尋選單:等不到靜止']
+    assert.equal(onlyNotMeasured([...bracketed, '❌ 同時有 1 條產品紅:', '  點選後焦點離開搜尋框'].join('\n')), false, '產品紅自己一行 ❌ → 不重跑')
+    assert.equal(verdict(judge(oneRed, mixedLog([...bracketed, '❌ 同時有 1 條產品紅:', '  點選後焦點離開搜尋框']))), 'rerun=false', '產品紅自己一行 ❌ → 不重跑(awk)')
+    assert.equal(verdict(judge(oneRed, mixedLog([...bracketed, '  (同時有 1 條產品紅:', '  點選後焦點離開搜尋框)']))), 'rerun=true', '對照組:縮排在括號裡時認不出來,所以閘要自己印一行紅')
     // 「前面的指令都過了」要名副其實:只有 ci.yml 印,而且印它的步驟是一行失敗就停(-e)、那一行在最外層、不是同時跑的步驟
     const claims = Object.entries(loadYaml(readWorkflow('ci.yml')).jobs).flatMap(([id, j]) => (j.steps ?? []).filter(s => s.run?.includes(PASSED_SO_FAR_LINE)).map(s => ({ id, run: s.run, shell: s.shell })))
     assert.deepEqual(claims.map(c => c.id), ['verify-browser-datatable-handles'])

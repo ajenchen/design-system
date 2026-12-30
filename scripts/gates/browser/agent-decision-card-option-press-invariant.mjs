@@ -449,6 +449,11 @@ try {
   measuredSomething = true
 } catch (error) {
   console.error(`✗ INSTRUMENT-FAIL 決策卡選項卡逐點命中:量測途中失敗 —— ${error?.message ?? error}`)
+  // 停下之前已有產品紅就照印,不得讓「沒量到」蓋掉
+  if (!SELFTEST) {
+    for (const line of failures) console.error(line)
+    for (const [key, g] of groups) if (!g.pass) console.error(`✗ ${key} | ${g.n} 點,例:${g.where.join(' ')}`)
+  }
   await browser.close()
   await server.stop()
   process.exit(2)
