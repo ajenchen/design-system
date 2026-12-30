@@ -1606,7 +1606,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:e9880442dd93161b1a8f5784089f14c560da5caf433b00510929a593317ec314",
+      "hash": "sha256:a85d1b041b8581a343cc048439bdacae4f4f2cba97c013c96c3b8e7cf1cb0841",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
