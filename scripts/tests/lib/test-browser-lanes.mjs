@@ -4,6 +4,9 @@
  * 每一條斷言都附一個照錯法寫的假實作,同一條斷言在它身上必須紅 —— 證明斷言真的分得出來。
  */
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { ciShardCount } from '../../lib/ci-shard-count.mjs'
+import { REPO_ROOT } from '../../lib/repo-scratch.mjs'
 import { finishWithin, lanesFromArgs, runLanes, stuckLocator } from '../../lib/browser-lanes.mjs'
 
 const tick = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -95,4 +98,19 @@ await assert.rejects(() => guard(async () => { throw new Error('自己的錯') }
 assert.match(await (await stuckLocator(fakePage(false)))(20), /說不出來/)
 // 對照組:不設上限的寫法等不到結果(同一件做不完的工作,時限內沒有回來)
 assert.equal(await Promise.race([forever(), tick(60).then(() => '還在等')]), '還在等')
-console.log('✓ 一件做不完 → 說出停在哪、照呼叫端給的錯誤丟;做得完、自己丟錯都原樣\n全部通過')
+console.log('✓ 一件做不完 → 說出停在哪、照呼叫端給的錯誤丟;做得完、自己丟錯都原樣')
+
+// 分片的分法不能看這台開幾個瀏覽器(預設跟著核心數走):各片在不同的機器上跑,分法不一樣就會有突變沒人跑、又全綠。
+const GATE = 'scripts/gates/browser/data-table-click-outside-invariant.mjs'
+const shards = ciShardCount(GATE)
+const planOf = (lanes, how = '--plan') => {
+  const run = spawnSync(process.execPath, ['--', GATE, '--selftest', how, `--shard=1/${shards}`, `--lanes=${lanes}`], { cwd: REPO_ROOT, encoding: 'utf8' })
+  assert.equal(run.status, 0, run.stderr)
+  return JSON.parse(run.stdout.trim().split('\n').at(-1))
+}
+const samePlan = (plans) => { for (const plan of plans.slice(1)) assert.deepEqual(plan, plans[0], '開的瀏覽器數不同,分法就不同') }
+const plans = [2, 4, 8].map((lanes) => planOf(lanes))
+samePlan(plans)
+assert.deepEqual([...new Set(Object.values(plans[0]))].sort((a, b) => a - b), Array.from({ length: shards - 1 }, (_, i) => i + 1), '第 1 片以後每一片都要分到突變')
+assert.throws(() => samePlan([2, 8].map((lanes) => planOf(lanes, '--plan=by-lanes'))), assert.AssertionError, '「分法跟著瀏覽器數走」沒有讓這一格紅')
+console.log(`✓ 試算表點外那支切 ${shards} 片:開 2、4、8 個瀏覽器,${Object.keys(plans[0]).length} 個突變分法相同;對照組「分法跟著瀏覽器數走」→ 紅\n全部通過`)

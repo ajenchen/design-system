@@ -1692,9 +1692,9 @@ for (const [list, bad] of [
     const two = wf(['0/2', '1/2']); two.jobs.b = { strategy: { matrix: { shard: ['0/3', '1/3', '2/3'] } }, steps: [{ run: 'node scripts/g.mjs --shard="$SHARD"' }] }
     assert.throws(() => shardCountFromWorkflow(two, 'scripts/g.mjs'), /切法不同/)
   })
-  check('真 ci.yml:照片數判斷自己那一片的閘讀得到分母(4 / 26 / 26 / 19 / 26 / 4 / 2 / 2 / 4)', () => {
+  check('真 ci.yml:照片數判斷自己那一片的閘讀得到分母(4 / 13 / 13 / 19 / 26 / 4 / 2 / 2 / 4)', () => {
     assert.deepEqual(['calendar-month-invariant', 'data-table-click-outside-invariant', 'data-table-panel-reset-clear-invariant', 'escape-and-focus-contract-invariant', 'overlay-nested-dismiss-invariant', 'bulk-action-bar-overflow-invariant', 'datepicker-typeable-open', 'data-table-invariants', 'action-bar-toolbar-invariant']
-      .map((g) => shardCountFromWorkflow(ciDoc, `scripts/gates/browser/${g}.mjs`)), [4, 26, 26, 19, 26, 4, 2, 2, 4])
+      .map((g) => shardCountFromWorkflow(ciDoc, `scripts/gates/browser/${g}.mjs`)), [4, 13, 13, 19, 26, 4, 2, 2, 4])
   })
   // 夜間只跑一片的,其餘那幾片只有 PR 會跑;那一行不見了要在 PR 就紅,不是等夜間讀片數時才丟錯(BL-055)
   const shardedGates = () => [...new Set(['scripts/gates/browser', 'scripts/tests/gates/browser'].flatMap((dir) => readdirSync(join(ROOT, dir)).filter((f) => f.endsWith('.mjs')).flatMap((f) => {

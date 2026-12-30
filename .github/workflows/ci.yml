@@ -1890,6 +1890,7 @@ jobs:
     # 2026-12-29 每片拆 a、b 兩格:五支排在同一格時,改到浮層點外那支的那一輪(--wide=all)兩格跑滿 25 分被切掉、其餘 20–24.8 分(run 52559048885)。
     # 那一輪的秒數:a = 浮層點外那支 720–900 秒,估最久約 16.5 分;b = 月曆、內層零件、試算表點外、面板恢復預設 420–520 秒,估最久約 10.5 分。
     # 片數不變(兩格都照 --shard 分),檢查一支不少,上限不動。
+    # 2026-12-30:原本的 b 格自成一個 job(verify-browser-nested-dismiss-parts),片數各自定。
     # 不建也不下載建置:這裡的閘全走 scripts/lib/ds-source-harness.mjs(原始碼直接打包進空白頁)。
     name: Verify browser(overlay nested dismiss)
     runs-on: ubuntu-24.04
@@ -1900,7 +1901,6 @@ jobs:
       fail-fast: false
       matrix:
         shard: ['0/26', '1/26', '2/26', '3/26', '4/26', '5/26', '6/26', '7/26', '8/26', '9/26', '10/26', '11/26', '12/26', '13/26', '14/26', '15/26', '16/26', '17/26', '18/26', '19/26', '20/26', '21/26', '22/26', '23/26', '24/26', '25/26']
-        part: ['a', 'b']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1925,7 +1925,6 @@ jobs:
           node scripts/gates/static/ci-install-cjk-font.mjs
 
       - name: Nested overlay dismiss (browser)
-        if: matrix.part == 'a'
         run: |
           # 浮層裡的欄位點外關閉(user 2026-10-30「篩選 / 排序面板的欄位選單點外不關、可同時開好幾個」):點宿主空白 → 前一個關;
           # 點下一格 → 前一個關、下一格一下就開;Esc 一層一層關。判定表與突變見腳本檔頭;並行與分格的理由見 job 檔頭。
@@ -1938,16 +1937,53 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
 
+  verify-browser-nested-dismiss-parts:
+    # 浮層開著時點月曆、點元件裡的零件、試算表點外清除、面板恢復預設。2026-12-30 自 verify-browser-nested-dismiss 的 b 格拆出。
+    # 26 → 13 格:內層零件、試算表、面板三支的對照組各開 8 個瀏覽器(幾乎都在等版面靜止,開 4 個時 4 核多半只用到一核),每格放兩倍的突變。
+    # 不建也不下載建置:這裡的閘全走 scripts/lib/ds-source-harness.mjs。
+    name: Verify browser(overlay inner parts and spreadsheet)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    needs: ci-scope
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-nested-dismiss-parts')
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['0/13', '1/13', '2/13', '3/13', '4/13', '5/13', '6/13', '7/13', '8/13', '9/13', '10/13', '11/13', '12/13']
+    env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
+      GOVERNANCE_BROWSER_REQUIRED: '1'
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/gates/static/ci-install-cjk-font.mjs
+
       - name: Calendar, inner parts, spreadsheet and panel click-outside (browser)
-        if: matrix.part == 'b'
         run: |
           # 浮層開著時點月曆(BL-214 (B);calendar.spec.md「命中區」):開著的 Popover 關、點擊事件照樣冒泡到 document、不多新增。
           node scripts/gates/browser/calendar-outside-dismiss-invariant.mjs --selftest --shard="$SHARD"
+          # 試算表點外清除認的是這一張表:點另一張表、點外層表格,本表的游標與區間都要清掉。突變分到第 1 格以後各格,基準只在第 1 格(第 0 格最滿;閘自己依 --shard 判斷)。
+          node scripts/gates/browser/data-table-click-outside-invariant.mjs --selftest --shard="$SHARD"
+          # 剩下兩支互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)。試算表那支留在上面單獨跑:它有幾列要在重畫途中打斷,不跟別支搶處理器
+          # ci-parallel: 2
           # 浮層開著時點元件裡另有自己動作的零件(BL-214 同族;item-anatomy.spec.md「suffix 可以塞什麼」Inline Action 列):Popover 關、零件動作剛好一次、宿主不跟著做。
           # 另逐檔盤點 DS 原始碼的 stopPropagation()(腳本 ALLOWED_STOPS,新增一處就紅)。突變分到各格,基準只在第 0 格。
           node scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs --selftest --shard="$SHARD"
-          # 試算表點外清除認的是這一張表:點另一張表、點外層表格,本表的游標與區間都要清掉。突變分到第 1 格以後各格,基準只在第 1 格(第 0 格最滿;閘自己依 --shard 判斷)。
-          node scripts/gates/browser/data-table-click-outside-invariant.mjs --selftest --shard="$SHARD"
           # DataTable 排序 / 篩選 / 欄位顯示面板的「恢復預設」「清除全部」(2026-11-11;user 同日「重置與清除所有就是完全不同的意思，所以本來就要有兩個入口吧？」)、
           # 固定零件、寬度參數、按下後的焦點(逐條見腳本檔頭)。突變分到各格,基準只在第 0 格。
           node scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs --selftest --shard="$SHARD"
@@ -3627,7 +3663,7 @@ jobs:
     name: Verify(tsc + tests + compile + build)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    needs: [ci-scope, build-browser-artifact, build-reference-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-overlay-placement, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
+    needs: [ci-scope, build-browser-artifact, build-reference-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-nested-dismiss-parts, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-overlay-placement, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
       - name: Checkout reviewed source
@@ -3674,7 +3710,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    needs: [verify, ci-scope, build-browser-artifact, build-reference-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-overlay-placement, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
+    needs: [verify, ci-scope, build-browser-artifact, build-reference-artifact, verify-static, verify-browser-datatable, verify-browser-datatable-pinned, verify-browser-datatable-baseline, verify-browser-datatable-perception, verify-browser-datatable-dpr2, verify-browser-searchable-fields, verify-browser-tree-navigation, verify-browser-interaction, verify-browser-focus-inputs, verify-browser-overlay, verify-browser-agent, verify-browser-sweeps, verify-browser-doc-headings, verify-browser-layout-edges, verify-browser-select-all, verify-browser-field-edges, verify-browser-overlay-rows, verify-browser-datatable-handles, verify-browser-control-groups, verify-browser-searchable-menu-focus, verify-browser-field-dialog-steps, verify-browser-cursor, verify-browser-escape-focus-control, verify-browser-footer-gutter, verify-browser-a11y, verify-browser-nested-dismiss, verify-browser-nested-dismiss-parts, verify-browser-range-latest, verify-browser-sidebar-keyboard, verify-browser-layout, verify-browser-horizontal-overflow, verify-browser-datepicker-range-underline, verify-browser-calendar-month, verify-browser-overlay-placement, verify-browser-film, hooks-linux, hooks-ci-replay, governance-control-plane, container-closed-git, pack-release-candidate, verify-fresh-consumer, verify-nightly-harness-for-changes]
     if: always()
     steps:
       - name: Checkout reviewed source

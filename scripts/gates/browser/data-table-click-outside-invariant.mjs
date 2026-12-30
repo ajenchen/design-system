@@ -178,8 +178,8 @@ import {
   resolveSourceRoot,
   shardFromArgs,
 } from '../../lib/ds-source-harness.mjs'
-import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
-import { runSourceRows } from '../../lib/ds-source-rows.mjs'
+import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
+import { rowsOfMutant, runSourceRows, sourceMutantShards } from '../../lib/ds-source-rows.mjs'
 import { PNG } from 'pngjs'
 
 const SELFTEST = process.argv.includes('--selftest')
@@ -193,17 +193,26 @@ const SHARD = shardFromArgs()
 const OWNER = !SHARD || SHARD.k === 1 % SHARD.n
 if (SELFTEST && SHARD && SHARD.n > 1 && SHARD.k === 0) { console.log(`· data-table-click-outside:分片 ${SHARD.k}/${SHARD.n} 不跑(基準在第 1 片,突變分在第 1 片以後)`); process.exit(0) }
 /**
- * 本體(MUTANTS)跑在第 1 到第幾片。每個突變都要把整張表走一趟,四條 lane 並行:一片放一個跟放四個一樣久,所以四趟(含基準)放一片,
- * 其餘的片只跑原始碼段。2026-12-29 前每一片都分,格數再多每格也都付一整趟。
+ * `--lanes=<n>`:基準與每個突變彼此獨立,分給幾個瀏覽器同時做(每條線一個瀏覽器);印的順序跟一件一件跑時相同。
+ * 對照組預設核心數的兩倍、最多 8:幾乎都在等版面靜止,開 4 個時四顆核心多半只用到一顆(2026-12-30 量的)。判定預設照核心數、最多 4。
  */
-const DT_BODY_PASSES = 4, BODY_SECS = 145
+const LANES = lanesFromArgs(process.argv, DEFAULT_BROWSER_LANES * (SELFTEST ? 2 : 1))
+/**
+ * `--plan`(配 `--selftest --shard`):只印每個突變分到第幾片就結束,不開瀏覽器。scripts/tests/lib/test-browser-lanes.mjs 用它守「分法不看這台開幾個瀏覽器」;
+ * `--plan=by-lanes` 是它的對照組,故意照開幾個瀏覽器分。
+ */
+const PLAN_ONLY = process.argv.find((a) => a === '--plan' || a === '--plan=by-lanes')
+/**
+ * 本體(MUTANTS)跑在第 1 到第幾片。每個突變都要把整張表走一趟,各條 lane 並行:一片放一個跟放滿一樣久,所以一片放 PLAN_LANES 趟(含基準),
+ * 其餘的片只跑原始碼段。2026-12-29 前每一片都分,格數再多每格也都付一整趟。
+ * 分片只看固定的 PLAN_LANES,不看這台實際開幾條(LANES 跟著核心數走):各片在不同的機器上跑,分法不一樣就會有突變沒人跑、又全綠。
+ */
+const PLAN_LANES = PLAN_ONLY === '--plan=by-lanes' ? LANES : 8, DT_BODY_PASSES = PLAN_LANES, BODY_SECS = 230
 const bodyShardCount = (n) => Math.min(n - 1, Math.ceil((MUTANTS.length + 1) / DT_BODY_PASSES))
 /** 第 i 個突變在哪一片:從第 2 片起輪,最後才輪到帶基準的第 1 片 */
 const shardOfMutant = (i, n) => (n === 1 ? 0 : 1 + ((i + 1) % bodyShardCount(n)))
 /** 這一片不跑本體(判定不在此列) */
 const noBody = () => SELFTEST && !!SHARD && SHARD.n > 1 && SHARD.k > bodyShardCount(SHARD.n)
-/** `--lanes=<n>`:基準與每個突變彼此獨立,分給幾個瀏覽器同時做(每條線一個瀏覽器;預設照核心數、最多 4)。這支幾乎都在等版面靜止;印的順序跟一件一件跑時相同。 */
-const LANES = lanesFromArgs()
 const SHOT_DIR = process.argv.find((a) => a.startsWith('--shot='))?.slice('--shot='.length)
 /** 「應該清掉 / 應該變成」的列最多等多久(成立就提早往下;慢機器上晚到也不會誤紅 —— M32 第四題) */
 const GRACE_MS = EXPECTED_CHANGE_CAP_MS
@@ -1794,7 +1803,8 @@ try {
     openPage: async (browser) => (await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage(),
   })
   const rootLabel = SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT
-  if (!SELFTEST && SHARD && SHARD.k > 0) console.log(`· 判定第 ${SHARD.k}/${SHARD.n} 片:本體在第 0 片`)
+  if (PLAN_ONLY) { /* 不跑本體,分法在檔尾印 */ }
+  else if (!SELFTEST && SHARD && SHARD.k > 0) console.log(`· 判定第 ${SHARD.k}/${SHARD.n} 片:本體在第 0 片`)
   else if (noBody()) console.log(`· data-table-click-outside 本體:分片 ${SHARD.k}/${SHARD.n} 不跑(${MUTANTS.length} 個突變集中在第 1–${bodyShardCount(SHARD.n)} 片)`)
   else if (!SELFTEST) {
     const [result] = await runLanes({ items: [null], ...lanes, run: (_, { page }) => runVariant(page, `原始碼 = ${rootLabel}`, null) })
@@ -4283,12 +4293,25 @@ const AGAIN_MUTANTS = [
 const JUDGE_BODY = 212
 // 對照組的第 0 片在檔頭就結束了,所以對照組的原始碼段只分給第 1 … n−1 片
 const SOURCE_SHARD = SHARD && SHARD.n > 1 ? { k: SHARD.k - 1, n: SHARD.n - 1 } : null
-// 「再打開 / 轉場」這一組每個突變要量一分多鐘(2026-12-27 實測),照秒數分;跑本體的那幾片先把本體的時間算進去
+// 「再打開 / 轉場」這一組每個突變要量一分多鐘(2026-12-27 實測),照秒數分。它只開一個瀏覽器:H-again-late 要在重畫途中打斷,
+// 還是固定隔 12 毫秒打斷的寫法時,處理器被占滿就沒有裁決(2026-12-30 占住四核各量數輪:一個瀏覽器兩輪紅一輪,四個四輪紅三輪,八個六輪全紅);改成等重畫開始才打斷之後,同樣占住四核,一個三輪、八個六輪都綠,但只量了這一列,其他列還沒量,先不放寬
 const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 15, 'H-again-wheel': 7, 'H-again-jump': 10, 'H-again-smooth': 12 }
+// 對照組每一片在各段之前已經花掉的牆鐘秒數:前幾片跑本體;接著是「再打開」分到這一片的那幾個(基準在第 0 片)
+const bodyAhead = SELFTEST && SOURCE_SHARD ? Array.from({ length: SOURCE_SHARD.n }, (_, k) => (k < bodyShardCount(SHARD.n) ? BODY_SECS : 0)) : undefined
+const againSecs = (rows) => rows.reduce((sum, row) => sum + (AGAIN_SECS[row.id] ?? 1), 0)
+const againPlaced = bodyAhead && [...sourceMutantShards(AGAIN_ROWS, AGAIN_MUTANTS, SOURCE_SHARD.n, AGAIN_SECS, bodyAhead)]
+// 下一段一條線的秒數要乘上同時幾條線才是同一個單位
+const againAhead = bodyAhead?.map((secs, k) => PLAN_LANES * againPlaced.reduce((sum, [m, at]) => sum + (at === k ? againSecs(rowsOfMutant(AGAIN_ROWS, m)) : 0), secs + (k ? 0 : againSecs(AGAIN_ROWS))))
 const ROW_SECS = {
   'G-click-after-overlay': 6, 'M-close-frees-each': 22, 'M-close-tells-left': 8, 'M-close-still-hidden': 13, 'M-close-late-tab': 6, 'M-close-at-load': 4, 'E-renewed-opener': 10, 'Q-hide-width-quiet': 7, 'Q-hide-dense-first': 25, 'Q-hide-swap-first': 8, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-end-bottom': 7, 'Q-root-scroll': 6, 'Q-root-esc': 2, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 41,
   'Q-keep-place': 40, 'Q-keep-place-cross': 46, 'Q-keep-place-hidden': 48, 'Q-keep-place-own-scroll': 46, 'Q-keep-place-filter': 4, 'Q-keep-place-rolling': 6, 'Q-keep-place-not': 4, 'W-paged-outside': 4,
   'K-pick-tab': 17, 'K-pick-tab-sheet': 23, 'E-locked-drops-draft-cell': 12, 'E-locked-drops-draft-sheet': 5, 'E-locked-drops-draft-over': 6, 'E-over-avatar': 6, 'E-column-gone': 12, 'E-gone-to-sheet': 12, 'B-edit-pinned': 10, 'B-edit-pinned-sheet': 13, 'B-edit-covered': 5, 'D-row-edges': 4, 'D-stops': 7, 'M-scroll-frees-rows': 10,
 }
-if (await runSourceRows({ name: 'data-table-hide-again', harness: AGAIN_HARNESS, rows: AGAIN_ROWS, mutants: AGAIN_MUTANTS, selftest: SELFTEST, lanes: 1, resolveFrom: REACT19_TEMPLATE, secs: AGAIN_SECS, ...(SELFTEST ? { shard: SOURCE_SHARD, ahead: SOURCE_SHARD && Array.from({ length: SOURCE_SHARD.n }, (_, k) => (k < bodyShardCount(SHARD.n) ? BODY_SECS : 0)) } : { shard: SHARD, ahead: [JUDGE_BODY] }) })) process.exitCode = 1
-if (await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST, lanes: LANES, secs: ROW_SECS, ...(SELFTEST ? { shard: SOURCE_SHARD } : { shard: SHARD, ahead: [JUDGE_BODY, 44, 44] }) })) process.exitCode = 1
+if (PLAN_ONLY) {
+  if (!SOURCE_SHARD || !SELFTEST) throw new InstrumentError('--plan 要配 --selftest --shard=<k>/<n>(n > 1)')
+  const placed = [...againPlaced, ...sourceMutantShards(SOURCE_ROWS, SOURCE_MUTANTS, SOURCE_SHARD.n, ROW_SECS, againAhead)].map(([m, k]) => [m.id, k + 1])
+  console.log(JSON.stringify(Object.fromEntries([...MUTANTS.map((m, i) => [m.id, shardOfMutant(i, SHARD.n)]), ...placed])))
+  process.exit(0)
+}
+if (await runSourceRows({ name: 'data-table-hide-again', harness: AGAIN_HARNESS, rows: AGAIN_ROWS, mutants: AGAIN_MUTANTS, selftest: SELFTEST, lanes: 1, resolveFrom: REACT19_TEMPLATE, secs: AGAIN_SECS, ...(SELFTEST ? { shard: SOURCE_SHARD, ahead: bodyAhead } : { shard: SHARD, ahead: [JUDGE_BODY] }) })) process.exitCode = 1
+if (await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST, lanes: LANES, secs: ROW_SECS, ...(SELFTEST ? { shard: SOURCE_SHARD, ahead: againAhead } : { shard: SHARD, ahead: [JUDGE_BODY, 44, 44] }) })) process.exitCode = 1
