@@ -623,7 +623,7 @@ function createAvatar<P extends AvatarProps>(useOverlays: UseOverlays, inCard: I
     return wrapped && inCard ? inCard(baseEl, hoverCard, documentTheme) : baseEl
   })
   AvatarInner.displayName = 'Avatar'
-  return React.memo(AvatarInner) as unknown as React.MemoExoticComponent<React.ForwardRefExoticComponent<P & React.RefAttributes<HTMLDivElement>>>
+  return React.memo(AvatarInner) as React.MemoExoticComponent<React.ForwardRefExoticComponent<P & React.RefAttributes<HTMLDivElement>>>
 }
 
 // ── AvatarData ─────────────────────────────────────────────────────────────
