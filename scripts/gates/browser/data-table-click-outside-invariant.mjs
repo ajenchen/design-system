@@ -2744,7 +2744,8 @@ const SOURCE_ROWS = [
       }
       await css.evaluate((el) => el.remove())
       const flip = async (what, steps, want) => {
-        await page.evaluate(async (steps) => { for (const kind of steps) { window.__openOne(kind); await new Promise((r) => setTimeout(r)) } }, steps); await d.settle()
+        // 每一步要等畫面真的換了才走下一步:只讓出一個計時器,React 19 會把開、關、開併成一次畫,中間那一下關沒有發生
+        await page.evaluate(async (steps) => { for (const kind of steps) { window.__openOne(kind); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))) } }, steps); await d.settle()
         const now = await layers(); if (now !== want) wrong.push(`${what}:剩 ${now}(應為 ${want})`)
       }
       await flip('連續開關、停在開', ['對話框', '', '對話框', '', '對話框'], 'dialog:備註')
@@ -2756,7 +2757,15 @@ const SOURCE_ROWS = [
       const none = await page.addStyleTag({ content: '* { animation: none !important }' })
       for (const kind of ['對話框', '小面板', '選單']) { await openEach(page, d, kind); await closeEach(page, d, kind) }
       await none.evaluate((el) => el.remove())
-      await showEach(page, d, 'no-preference'); await flip('不是 modal 的收起到一半又打開', ['並存的對話框', '', '並存的對話框'], 'dialog:備註')
+      await showEach(page, d, 'no-preference'); await flip('不是 modal 的打開', ['並存的對話框'], 'dialog:備註')
+      const slow = await page.addStyleTag({ content: '[data-state="closed"] { animation-duration: 600ms !important }' }) // 收起拉長,重開一定落在收起途中
+      const half = await page.evaluateHandle((sel) => document.querySelector(sel), LAYER)
+      await page.evaluate(() => window.__openOne(''))
+      await page.waitForFunction((el) => el.isConnected && el.dataset.state === 'closed', half, { timeout: 5_000 }).catch(() => { throw new InstrumentError('不是 modal 的對話框沒有停在收起途中') })
+      await page.evaluate(() => window.__openOne('並存的對話框'))
+      await page.waitForFunction((el) => el.dataset.state === 'open', half, { timeout: 5_000 }).catch(() => { throw new InstrumentError('收起途中重開的不是同一個節點') })
+      await d.settle(); await slow.evaluate((el) => el.remove()); await half.dispose()
+      if (await layers() !== 'dialog:備註') wrong.push(`不是 modal 的收起到一半又打開:剩 ${await layers()}`)
       if (!(await page.evaluate((sel) => !!document.activeElement.closest(sel), LAYER))) wrong.push('不是 modal 的收起到一半又打開:焦點沒有回到裡面')
       return [!wrong.length, wrong.join(';') || '8 種都讀不到、點不到、拿不到焦點;連續開關只留該留的那一個;動畫全關也拿掉']
     } },
