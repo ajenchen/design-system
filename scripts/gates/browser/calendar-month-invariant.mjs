@@ -248,8 +248,10 @@
  *       n = 表的片數 —— 不成立 exit 1(少一塊 = CI 沒有任何一格跑它而照樣綠,M37「沒失敗 ↔ 過了」);
  *       --selftest 第 0 片另跑分片表的對照組(拿掉任一塊 / 任一個拆突變的單位 / 重複 / 不存在的名字 / 寫法不對各自必被點名)。
  *       每個區塊 / 突變印實量秒數(⏱),平衡分片表用。
+ *   同時做: 這一格的區塊(或突變)分給幾個行程同時量(--lanes=<n>,預設照核心數、最多 4),每一件換新瀏覽器;輸出與裁決照原順序,一件都不能少、不能重複。
  */
-// 用法:node scripts/gates/browser/calendar-month-invariant.mjs [--static=<dir>] [--selftest] [--shard=<k>/<n>] [--block=<區塊名,除錯用>]
+// 用法:node scripts/gates/browser/calendar-month-invariant.mjs [--static=<dir>] [--selftest] [--shard=<k>/<n>] [--block=<區塊名,除錯用>] [--lanes=<n>]
+import { fork } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -258,11 +260,15 @@ import { PNG } from 'pngjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { DEFAULT_BROWSER_LANES, lanesFromArgs } from '../../lib/browser-lanes.mjs'
+import { INSTRUMENT_FAIL_MARKER, closeBrowserBetweenRounds, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const SELFTEST = process.argv.includes('--selftest')
+/** 量測行程(本檔自己 fork 出來的,人不用帶):只收「做第幾件」、做完把輸出與判定交回去;排程與裁決都在父行程 */
+const LANE_WORKER = process.argv.includes('--lane-worker')
+const LANES = lanesFromArgs(process.argv, DEFAULT_BROWSER_LANES)
 // --block=<名字>:只跑那一個區塊(與它的突變);本機除錯用,CI 不帶
 const ONLY_BLOCK = arg('block', null)
 // --shard=<k>/<n>:只跑分片表第 k 片的區塊(見檔頭「分片」與下方 CALENDAR_MONTH_SHARDS);與 --block 不能同時用
@@ -356,6 +362,7 @@ if (!(TOOLTIP_DELAY_MS > 0)) throw new Error('calendar-month:讀不到 tokens/mo
 // 2026-12-03 BL-018:Calendar 本體拆檔後的 @internal 檔(月格陣、一段事件、月格鍵盤、詳情狀態、格式化器、參數、週 / 日、議程、格陣小工具)也算 —— 改了它們 storybook 就舊了
 requireFreshStorybookBuild(root, [`${CAL}/calendar.tsx`, `${CAL}/calendar-props.tsx`, `${CAL}/calendar-month-grid.tsx`, `${CAL}/calendar-event-piece.tsx`, `${CAL}/calendar-month-keyboard.ts`, `${CAL}/calendar-month-measure.ts`, `${CAL}/calendar-detail-state.ts`, `${CAL}/calendar-formatters.ts`, `${CAL}/calendar-grid-helpers.ts`, `${CAL}/calendar-time-grid.tsx`, `${CAL}/calendar-agenda.tsx`, `${CAL}/calendar-toolbar.tsx`, `${CAL}/calendar-toolbar-context.ts`, `${CAL}/calendar-more-list.tsx`, `${CAL}/calendar-event-detail.tsx`, `${CAL}/calendar-geometry.ts`, `${CAL}/calendar-layout.ts`, `${CAL}/_calendar-demo.tsx`, `${CAL}/calendar.stories.tsx`, `${CAL}/calendar.anatomy.stories.tsx`, `${CAL}/calendar.principles.stories.tsx`],
   { hint: '先 build storybook(或用 --static=<dir> 指定)' })
+// 父行程也起一份:它的快照(建置固定在開跑那一刻)交給每個量測行程當來源,量到一半有人重建也不會各量各的
 const server = await startA11yStaticServer({ rootDirectory: root, defaultFile: 'iframe.html' })
 process.once('exit', (code) => { if (code && server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', ')) })
 const index = JSON.parse(fs.readFileSync(path.join(server.snapshot?.dir ?? root, 'index.json'), 'utf8'))
@@ -740,14 +747,23 @@ function judgeWeekBox(id, b) {
 }
 
 // ── 開 story ────────────────────────────────────────────────────────────────
-const browser = await launchBrowser()
-// AxeBuilder 只收 newContext() 開出來的分頁(@axe-core/playwright 的限制)
-const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
-const page = await context.newPage()
-await installPendingTimerLedger(page, { currentDocument: true })
+// 每一件(一個區塊的主判定,或一個突變)用一個新的瀏覽器(freshPage):前一件釘住的時鐘、改過的視窗大小、媒體設定、除錯通道都帶不到下一件
+let browser = null, context = null, page = null
+async function closePages() {
+  await Promise.all([closeBrowserBetweenRounds(browser), closeBrowserBetweenRounds(hiBrowser)])
+  browser = context = page = hiBrowser = hiPage = cdp = null
+}
+async function freshPage() {
+  await closePages()
+  browser = await launchBrowser()
+  // AxeBuilder 只收 newContext() 開出來的分頁(@axe-core/playwright 的限制)
+  context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  page = await context.newPage()
+  await installPendingTimerLedger(page, { currentDocument: true })
+}
 // 4 倍像素的分頁(sourceStrip 區塊量色條四角圓用;用到才開)。open() 的 `on` 傳它就在這一頁開 story,突變照樣套。
 // 開在另一個瀏覽器行程:本機沙箱實測同一個瀏覽器再開一個不同像素比的分頁,瀏覽器直接 SIGTRAP 結束(2026-12-02)
-let hiBrowser = null, hiPage = null
+let hiBrowser = null, hiPage = null, cdp = null
 async function hiDprPage() {
   if (!hiPage) {
     hiBrowser = await launchBrowser()
@@ -793,7 +809,6 @@ async function open(id, { args = null, label = id, mutate = null, density = 'md'
 }
 
 // 瀏覽器算好的讀屏名稱(CDP Accessibility,與讀屏拿到的同一份;M32:不讀 aria-label 屬性當名稱)
-let cdp = null
 async function axNameOf(expression) {
   cdp ??= await context.newCDPSession(page)
   await cdp.send('Accessibility.enable')
@@ -5252,7 +5267,6 @@ const secondsSince = (t) => ((Date.now() - t) / 1000).toFixed(1)
   if (ONLY_BLOCK && !BLOCK_NAMES.includes(ONLY_BLOCK)) problems.push(`--block=${ONLY_BLOCK} 不是區塊名(區塊:${BLOCK_NAMES.join(' / ')})`)
   if (problems.length) {
     console.log(`✗ calendar-month 分片表 / 參數不成立(一格都沒量,不得讀成通過):\n${problems.map((p) => `  · ${p}`).join('\n')}`)
-    await hiBrowser?.close(); await browser.close(); await server.stop()
     process.exit(1)
   }
 }
@@ -5262,14 +5276,97 @@ const mutantInScope = (m) => (ONLY_BLOCK ? m.block === ONLY_BLOCK : SHARD ? OWNE
 const scopeLabel = SHARD ? `第 ${SHARD.k}/${SHARD.n} 片(${CALENDAR_MONTH_SHARDS[SHARD.k].join(' / ')})` : ONLY_BLOCK ? `只跑區塊 ${ONLY_BLOCK}` : '不分片'
 const runStarted = Date.now()
 
+// ── 分給幾個行程同時做 ──────────────────────────────────────────────────
+// 一件 = 一個區塊的主判定,或一個突變。整份檔的量法共用模組層的 page / results,同一個行程裡不能同時做兩件 → 一條 lane 一個行程(fork 本檔 + --lane-worker),
+// 行程內照舊一件一件做;每件換新瀏覽器(freshPage)。父行程照原本的順序印、照原本的條件裁決,所以日誌與判定跟一件一件跑時逐行相同,只是快。
+// 每一件必須剛好回來一次:少一件(行程死掉、漏派)或重複 = 儀器失效、紅,不讀成通過。
+/** 一個區塊的主判定 */
+async function runMain(name) {
+  const t = Date.now()
+  await BLOCKS[name](null)
+  console.log(`⏱ 區塊 ${name}:${secondsSince(t)} 秒`)
+}
+/** 一個突變;回有沒有被抓到 */
+async function runMutant(m) {
+  const t = Date.now()
+  console.log(`── 突變:${m.name}(預期 ${m.expect.join(' / ')} 紅${m.expectGreen ? `、${m.expectGreen.join(' / ')} 綠` : ''})`)
+  await BLOCKS[m.block](m)
+  const red = new Set(results.filter((x) => !x.ok).map((x) => x.id))
+  // expectGreen(兩面對照組,BL-088):同一個突變裡這幾格必須量到而且綠 —— 證明「現行判法在同一個慢條件下不誤紅」
+  const green = new Set(results.filter((x) => x.ok).map((x) => x.id))
+  const ok = m.expect.every((id) => red.has(id)) && (m.expectGreen ?? []).every((id) => green.has(id) && !red.has(id)) && instrumentFails.length === 0
+  console.log(`${ok ? '✓' : '✗'} selftest「${m.name}」:紅的格 ${[...red].join(' / ') || '(無)'}${m.expectGreen ? `;綠的格(應含 ${m.expectGreen.join(' / ')})${[...green].filter((id) => m.expectGreen.includes(id)).join(' / ') || '(無)'}` : ''}(⏱ ${m.block} ${secondsSince(t)} 秒)`)
+  return ok
+}
+const ITEMS = SELFTEST ? MUTANTS.map((m) => ({ label: `突變「${m.name}」`, mine: mutantInScope(m), run: () => runMutant(m) }))
+  : BLOCK_NAMES.map((name) => ({ label: `區塊 ${name}`, mine: mainInScope(name), run: () => runMain(name) }))
+
+/** 上一件有沒有東西留到這一件。留下的紅格會讓沒抓到的突變看起來抓到了,留下的時鐘 / 視窗會讓這一件量到別的情境 */
+async function leftovers() {
+  const seen = await page.evaluate(() => ({ url: location.href, now: Date.now(), size: `${innerWidth}×${innerHeight}`, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }))
+  return [
+    ...(results.length ? [`${results.length} 格判定`] : []), ...(instrumentFails.length ? [`${instrumentFails.length} 格沒量到`] : []),
+    ...(seen.url === 'about:blank' ? [] : [`頁面 ${seen.url}`]), ...(Math.abs(seen.now - Date.now()) < 60_000 ? [] : ['釘住的時鐘']),
+    ...(seen.size === '1280×900' ? [] : [`視窗 ${seen.size}`]), ...(seen.calm ? ['減少動態'] : []), ...(cdp || hiPage ? ['除錯通道或 4 倍像素分頁'] : []),
+  ]
+}
+if (LANE_WORKER) {
+  const print = console.log.bind(console)
+  process.on('disconnect', () => process.exit(1)) // 父行程沒了就不留著
+  process.on('message', async (index) => {
+    if (index === null) { await closePages(); await server.stop(); process.exit(0) }
+    const lines = []
+    results.length = 0; instrumentFails.length = 0
+    let caught = null, error = null
+    console.log = (...parts) => { lines.push(parts.join(' ')) }
+    try {
+      await freshPage()
+      const left = await leftovers()
+      if (left.length) throw new Error(`開工前就不乾淨,上一件的東西留到這一件:${left.join('、')}`)
+      caught = await ITEMS[index].run()
+    } catch (e) { error = String(e?.stack ?? e) } finally { console.log = print }
+    process.send({ index, lines, results, instrumentFails, caught, error })
+  })
+  process.send('ready')
+  await new Promise(() => { setInterval(() => {}, 1 << 30) }) // 等父行程派工作;由上面兩個事件結束
+}
+
+/** 把 `indexes` 分給幾個行程做,照原順序交給 onResult;回問題清單(空 = 每一件剛好回來一次、沒有例外) */
+async function runInWorkers(indexes, onResult) {
+  const args = [`--static=${server.snapshot?.dir ?? root}`, ...process.argv.slice(2), '--lane-worker'] // --static 取第一個
+  const done = new Map(), problems = []
+  let next = 0, printed = 0
+  const flush = () => { while (printed < indexes.length && done.has(indexes[printed])) onResult(done.get(indexes[printed++])) }
+  await Promise.all(Array.from({ length: Math.min(LANES, indexes.length) }, () => new Promise((finish) => {
+    const child = fork(fileURLToPath(import.meta.url), args, { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
+    let holding = null
+    const give = () => { holding = next < indexes.length && !problems.length ? indexes[next++] : null; child.send(holding) }
+    child.on('message', (message) => {
+      if (message !== 'ready') {
+        const { index, error } = message
+        if (index !== holding || done.has(index)) problems.push(`派出去的是${holding === null ? '「沒有」' : ITEMS[holding].label},回來的是${ITEMS[index]?.label ?? index}`)
+        if (error) problems.push(`${ITEMS[index].label}丟出例外:${error}`)
+        done.set(index, message); flush()
+      }
+      give()
+    })
+    child.on('close', (code, signal) => {
+      if (holding !== null) problems.push(`${ITEMS[holding].label}做到一半行程就結束了(結束碼 ${code ?? signal})`)
+      else if (code !== 0) problems.push(`量測行程結束碼 ${code ?? signal}`)
+      finish()
+    })
+  })))
+  const missing = indexes.filter((i) => !done.has(i))
+  if (missing.length) problems.push(`${missing.length} 件沒有做完:${missing.map((i) => ITEMS[i].label).join('、')}`)
+  return problems
+}
+const mineIndexes = ITEMS.flatMap((item, i) => (item.mine ? [i] : []))
+const allResults = [], allFails = []
+const take = (r) => { for (const line of r.lines) console.log(line); allResults.push(...r.results); allFails.push(...r.instrumentFails) }
+
 if (!SELFTEST) {
   console.log(`· calendar-month 主判定:${scopeLabel}`)
-  for (const [name, block] of Object.entries(BLOCKS)) {
-    if (!mainInScope(name)) continue
-    const t = Date.now()
-    await block(null)
-    console.log(`⏱ 區塊 ${name}:${secondsSince(t)} 秒`)
-  }
+  for (const detail of await runInWorkers(mineIndexes, take)) allFails.push({ cell: '量測行程', detail })
 } else {
   // 分片表的對照組(只在第 0 片或不分片時跑;純記憶體,不開頁):拿掉任一塊 / 拿掉任一個拆突變的單位 / 把一塊放進第二片 / 塞一個不存在的名字與寫法不對的單位
   // —— 各自必被點名,真表 0 個問題
@@ -5296,44 +5393,33 @@ if (!SELFTEST) {
     const ghost = CALENDAR_MONTH_SHARDS.map((s, k) => (k === 0 ? [...s, 'ghostBlock', 'detail@x'] : s))
     const ghostProblems = problemsOf(ghost)
     if (!ghostProblems.some((p) => p.includes('「ghostBlock」不是區塊名')) || !ghostProblems.some((p) => p.includes('「detail@x」寫法不對'))) misses.push('不存在的名字 / 寫法不對的單位沒被點名')
-    if (misses.length) { console.log(`✗ calendar-month 分片表對照組失效:${misses.join(';')}`); await hiBrowser?.close(); await browser.close(); await server.stop(); process.exit(1) }
+    if (misses.length) { console.log(`✗ calendar-month 分片表對照組失效:${misses.join(';')}`); process.exit(1) }
     console.log(`✓ 分片表對照組:拿掉任一塊(${BLOCK_NAMES.length} 種,主判定與它每一個突變)/ 任一個拆突變的單位各自被點名、一塊放兩片 / 不存在的名字 / 寫法不對被點名、真表 0 個問題`)
   }
   const RUN = MUTANTS.filter(mutantInScope)
   console.log(`· calendar-month selftest:${scopeLabel},${RUN.length} / ${MUTANTS.length} 個突變`)
   let caught = 0
-  for (const m of RUN) {
-    const from = results.length, fromFails = instrumentFails.length
-    const t = Date.now()
-    console.log(`── 突變:${m.name}(預期 ${m.expect.join(' / ')} 紅${m.expectGreen ? `、${m.expectGreen.join(' / ')} 綠` : ''})`)
-    await BLOCKS[m.block](m)
-    const red = new Set(results.slice(from).filter((x) => !x.ok).map((x) => x.id))
-    // expectGreen(兩面對照組,BL-088):同一個突變裡這幾格必須量到而且綠 —— 證明「現行判法在同一個慢條件下不誤紅」
-    const green = new Set(results.slice(from).filter((x) => x.ok).map((x) => x.id))
-    const ok = m.expect.every((id) => red.has(id)) && (m.expectGreen ?? []).every((id) => green.has(id) && !red.has(id)) && instrumentFails.length === fromFails
-    if (ok) caught++
-    console.log(`${ok ? '✓' : '✗'} selftest「${m.name}」:紅的格 ${[...red].join(' / ') || '(無)'}${m.expectGreen ? `;綠的格(應含 ${m.expectGreen.join(' / ')})${[...green].filter((id) => m.expectGreen.includes(id)).join(' / ') || '(無)'}` : ''}(⏱ ${m.block} ${secondsSince(t)} 秒)`)
-  }
-  await hiBrowser?.close(); await browser.close(); await server.stop()
-  const ok = RUN.length > 0 && caught === RUN.length && instrumentFails.length === 0
-  if (instrumentFails.length) { console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrumentFails.length} 格沒量到 —— 紅的不全是對照組造成的`); for (const f of instrumentFails) console.log(`  · ${f.cell}:${f.detail}`) }
+  const laneProblems = await runInWorkers(mineIndexes, (r) => { take(r); if (r.caught === true) caught++ })
+  for (const detail of laneProblems) allFails.push({ cell: '量測行程', detail })
+  const ok = RUN.length > 0 && caught === RUN.length && allFails.length === 0
+  if (allFails.length) { console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${allFails.length} 格沒量到 —— 紅的不全是對照組造成的`); for (const f of allFails) console.log(`  · ${f.cell}:${f.detail}`) }
   if (!RUN.length) console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:這一次沒有任何突變可跑(${scopeLabel})—— 不得讀成通過`)
   console.log(ok
     ? `✅ calendar-month selftest:${RUN.length} 個突變全被抓到(${scopeLabel}${RUN.length < MUTANTS.length ? `;全部 ${MUTANTS.length} 個由各片合起來跑` : ''};⏱ ${secondsSince(runStarted)} 秒)`
     : `✗ calendar-month selftest:${RUN.length - caught} 個突變沒讓預期的格紅 —— 量具無效`)
+  await server.stop()
   process.exit(ok ? 0 : 1)
 }
 
-await hiBrowser?.close(); await browser.close()
-await server.stop()
-if (!results.length) instrumentFails.push({ cell: scopeLabel, detail: '0 格有判定(區塊都沒量到東西)' })
+if (!allResults.length) allFails.push({ cell: scopeLabel, detail: '0 格有判定(區塊都沒量到東西)' })
 console.log(`⏱ calendar-month 主判定合計 ${secondsSince(runStarted)} 秒(${scopeLabel})`)
-const failed = results.filter((x) => !x.ok)
-if (instrumentFails.length) {
-  console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrumentFails.length} 格沒量到 —— 不是產品裁決,但這次不能宣稱月格合規:`)
-  for (const f of instrumentFails) console.log(`  · ${f.cell}:${f.detail}`)
+const failed = allResults.filter((x) => !x.ok)
+if (allFails.length) {
+  console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${allFails.length} 格沒量到 —— 不是產品裁決,但這次不能宣稱月格合規:`)
+  for (const f of allFails) console.log(`  · ${f.cell}:${f.detail}`)
 }
-console.log(failed.length || instrumentFails.length
-  ? `✗ calendar-month ${failed.length} 格失敗(${failed.map((x) => x.id).join(' / ')})、${instrumentFails.length} 格沒量到(SSOT:calendar.spec.md「工具列」「Cell 規則」「間距」「A11y 預設」)`
-  : `✅ calendar-month PASS(${results.length} 格)`)
-process.exit(failed.length || instrumentFails.length ? 1 : 0)
+console.log(failed.length || allFails.length
+  ? `✗ calendar-month ${failed.length} 格失敗(${failed.map((x) => x.id).join(' / ')})、${allFails.length} 格沒量到(SSOT:calendar.spec.md「工具列」「Cell 規則」「間距」「A11y 預設」)`
+  : `✅ calendar-month PASS(${allResults.length} 格)`)
+await server.stop()
+process.exit(failed.length || allFails.length ? 1 : 0)
