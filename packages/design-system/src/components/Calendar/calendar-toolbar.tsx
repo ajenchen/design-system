@@ -121,7 +121,7 @@ export function CalendarTitle() {
  * 項目順序 = `views` 的順序;只開一種檢視時不畫 —— 看 `views` 有幾項(停用的也算),不看回呼有沒有傳(M23(f))。
  * 停用的項目照畫、不能切;有原因的方向鍵停得到、出原因(BL-096)。不內建單字母快捷鍵。
  * 窄 = 下拉鈕(D14 乙,user 2026-12-04「d14 選乙」):標題縮到下限、工具列還放不下時的**第一階**換成一顆寫著目前檢視的
- * `Button tertiary sm` + 向下箭頭,點開 `DropdownMenu` 單選(RadioItem;停用項照帶原因;選了之後選單保持開啟 = dropdown-menu.spec.md「Item 類型」RadioItem 列);
+ * `Button tertiary sm` + 向下箭頭,點開 `DropdownMenu` 單選(RadioItem;停用項照帶原因;選完就關 = action-bar.spec.md「列裡有單選分段時」);
  * 寬回來就變回分段。分段控制不收進「…」(segmented-control.spec.md「規模限制」不支援 overflow)—— 換不換由工具列的 `useOverflowCollapse`
  * 依寬度決定(`menuFallback`,calendar.tsx 註冊),這裡只照 `viewSwitchAsMenu` 畫。
  * 下拉鈕的寬 = 最寬那一項的字寬(各項疊在同一格、只顯示目前那一項)【AI 推導】:換檢視時按鈕不變寬窄,工具列在第幾階只看工具列寬、不看目前選哪一個。

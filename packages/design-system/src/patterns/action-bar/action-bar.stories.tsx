@@ -125,7 +125,7 @@ function CloseToolbar({ children }: { children: (close: () => void) => ReactNode
 }
 
 /**
- * 段落樣式(富文字編輯器工具列):無框(text)、寫著目前的樣式 + 向下箭頭的下拉鈕,選單單選(RadioItem,選了之後選單保持開啟 =
+ * 段落樣式(富文字編輯器工具列):無框(text)、寫著目前的樣式 + 向下箭頭的下拉鈕,選單單選(RadioItem,選完就關 =
  * dropdown-menu.spec.md「Item 類型」RadioItem 列)。寬 = 最長那一項的字寬:各項的字疊在同一格(看不見、讀屏略過),只顯示目前那一項,
  * 換樣式時按鈕不變寬窄 —— 這個寬度做法(疊放全部選項名)同 Calendar 工具列窄寬時的檢視下拉鈕(calendar-toolbar.tsx CalendarViewSwitch)。
  * 字靠左、箭頭靠右(text-start):照 action-bar.spec.md 第五節例外寫的「字和箭頭中間會空一段」,同 Select 的值靠左(select.tsx 值那一格

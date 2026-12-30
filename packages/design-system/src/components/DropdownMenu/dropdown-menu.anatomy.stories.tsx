@@ -631,7 +631,7 @@ export const StateBehavior = {
       <ExampleSection title="開啟與收起" description={<>開啟時淡入，從 95% 放大至原尺寸，依方向滑入 8 px。收起時淡出並縮至 95%。兩者都用 <code>--motion-duration-overlay</code>（150 ms），縮放原點為 <code className="max-md:whitespace-normal">--radix-dropdown-menu-content-transform-origin</code>。實際開關見展示的<StoryLink kind="Design System/Components/DropdownMenu/展示" name="基本">基本</StoryLink>。</>} />
 
       <ExampleSection title="選完是否收起" paragraph>
-        <DocText>執行一般動作後收起選單。<StoryLink kind="Design System/Components/DropdownMenu/展示" name="勾選項">勾選</StoryLink>、開關和單選都立即生效，選單維持開啟。滑過<StoryLink kind="Design System/Components/DropdownMenu/展示" name="子選單">子選單入口</StoryLink>約 100 ms 後展開，上一層保持開啟。</DocText>
+        <DocText>執行一般動作後收起選單。<StoryLink kind="Design System/Components/DropdownMenu/展示" name="勾選項">勾選</StoryLink>、開關和單選都立即生效，選單維持開啟；單選要選完就關，在每一項傳 <code>{'onSelect={() => {}}'}</code>。滑過<StoryLink kind="Design System/Components/DropdownMenu/展示" name="子選單">子選單入口</StoryLink>約 100 ms 後展開，上一層保持開啟。</DocText>
         <DocText>各種關閉方式的焦點移動見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="無障礙與鍵盤">鍵盤操作</StoryLink>。</DocText>
       </ExampleSection>
     </ExampleStack>
