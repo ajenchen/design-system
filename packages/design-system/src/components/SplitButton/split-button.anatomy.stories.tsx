@@ -95,7 +95,7 @@ function HighlighterSplit({ size }: { size?: SplitButtonSize }) {
       menuLabel="螢光筆顏色"
       menu={
         <DropdownMenuRadioGroup value={mark} onValueChange={setMark}>
-          {MARK_COLORS.map((c) => <DropdownMenuRadioItem key={c} value={c}>{c}</DropdownMenuRadioItem>)}
+          {MARK_COLORS.map((c) => <DropdownMenuRadioItem key={c} value={c} onSelect={() => {}}>{c}</DropdownMenuRadioItem>)}
         </DropdownMenuRadioGroup>
       }
     />

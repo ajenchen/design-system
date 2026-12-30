@@ -151,7 +151,7 @@ function ParagraphStyleMenu() {
       {/* 編輯器工具列靠左 → align="start"(同「溢出機制」群組溢出那則) */}
       <DropdownMenuContent align="start" aria-label="段落樣式">
         <DropdownMenuRadioGroup value={style} onValueChange={setStyle}>
-          {PARAGRAPH_STYLES.map((name) => <DropdownMenuRadioItem key={name} value={name}>{name}</DropdownMenuRadioItem>)}
+          {PARAGRAPH_STYLES.map((name) => <DropdownMenuRadioItem key={name} value={name} onSelect={() => {}}>{name}</DropdownMenuRadioItem>)}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>

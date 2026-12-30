@@ -108,7 +108,7 @@ function StyledFormatSplit({ label, menuLabel, icon, options, priority, menuAlig
   const name = `${label}(${style})`
   const menu = (
     <DropdownMenuRadioGroup value={style} onValueChange={(next) => { setStyle(next); onApply(`${label}:${next}`) }}>
-      {options.map((o) => <DropdownMenuRadioItem key={o} value={o}>{o}</DropdownMenuRadioItem>)}
+      {options.map((o) => <DropdownMenuRadioItem key={o} value={o} onSelect={() => {}}>{o}</DropdownMenuRadioItem>)}
     </DropdownMenuRadioGroup>
   )
   return (

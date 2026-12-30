@@ -52,7 +52,6 @@ import {
   DEFAULT_VIEW_SWITCH_PRIORITY,
   TOOLBAR_ITEM_NO_SHRINK,
   useCalendarToolbar,
-  type CalendarView,
 } from './calendar-toolbar-context'
 // 末端「…」的實作(產品放的與 Calendar 自己接上的同一份;@internal)
 import { CalendarToolbarOverflowMenu } from './calendar-toolbar-overflow'
@@ -142,6 +141,7 @@ export interface CalendarViewSwitchProps {
 export function CalendarViewSwitch({ priority = DEFAULT_VIEW_SWITCH_PRIORITY }: CalendarViewSwitchProps = {}) {
   const { view, viewOptions, viewNames, viewSwitchName, viewSwitchMenuName, onViewChange, registerViewSwitch: register, viewSwitchAsMenu } = useCalendarToolbar('CalendarViewSwitch')
   const registerViewSwitch = register(priority)
+  const onValueChange = onViewChange as (next: string) => void
   if (viewOptions.length <= 1) return null
   if (viewSwitchAsMenu) {
     return (
@@ -151,7 +151,7 @@ export function CalendarViewSwitch({ priority = DEFAULT_VIEW_SWITCH_PRIORITY }: 
             {/* 各項的字疊在同一格(看不見、讀屏略過),按鈕寬 = 最寬那一項;只顯示目前那一項 */}
             <span className="inline-grid">
               {viewOptions.map((item) => (
-                <span key={item.view} aria-hidden className={item.view === view ? 'col-start-1 row-start-1' : 'invisible col-start-1 row-start-1'}>
+                <span key={item.view} aria-hidden className={`col-start-1 row-start-1${item.view === view ? '' : ' invisible'}`}>
                   {viewNames[item.view]}
                 </span>
               ))}
@@ -159,9 +159,10 @@ export function CalendarViewSwitch({ priority = DEFAULT_VIEW_SWITCH_PRIORITY }: 
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" aria-label={viewSwitchName}>
-          <DropdownMenuRadioGroup value={view} onValueChange={(next) => onViewChange(next as CalendarView)}>
+          {/* 每一項的 onSelect 不擋預設 = 選完就關(單選項沒傳時會留著);action-bar.spec.md 第七節「列裡有單選分段時」 */}
+          <DropdownMenuRadioGroup value={view} onValueChange={onValueChange}>
             {viewOptions.map((item) => (
-              <DropdownMenuRadioItem key={item.view} value={item.view} disabled={item.disabled} disabledReason={item.disabledReason}>
+              <DropdownMenuRadioItem key={item.view} value={item.view} disabled={item.disabled} disabledReason={item.disabledReason} onSelect={() => {}}>
                 {viewNames[item.view]}
               </DropdownMenuRadioItem>
             ))}
@@ -171,7 +172,7 @@ export function CalendarViewSwitch({ priority = DEFAULT_VIEW_SWITCH_PRIORITY }: 
     )
   }
   return (
-    <SegmentedControl ref={registerViewSwitch} size="sm" className={TOOLBAR_ITEM_NO_SHRINK} aria-label={viewSwitchName} value={view} onValueChange={(next) => onViewChange(next as CalendarView)}>
+    <SegmentedControl ref={registerViewSwitch} size="sm" className={TOOLBAR_ITEM_NO_SHRINK} aria-label={viewSwitchName} value={view} onValueChange={onValueChange}>
       {viewOptions.map((item) => (
         <SegmentedControlItem key={item.view} value={item.view} disabled={item.disabled} disabledReason={item.disabledReason}>
           {viewNames[item.view]}

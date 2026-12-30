@@ -25,6 +25,7 @@
  *             差在門檻 ±1.5px 內不判 —— 標題縮到下限才進下一階、進了就該進;
  *         NW8 下拉鈕:名稱以按鈕上看得到的字開頭(Label in Name);點開的單選選單 = views 的順序、目前那一項 aria-checked;
  *         NW9 「…」點開有「新事件」。
+ *         NW12 下拉鈕用滑鼠選一項、用鍵盤選一項:檢視換了、選單收起、焦點回到下拉鈕,再按一下就開(不是先關掉留著的那一份)。
  *         工具列鍵盤(2026-12-19 BL-633;keyboard-model-canonical.md「工具列:整條一站 + ← →」,calendar-parts.spec.md「鍵盤 = 工具列的」):
  *         TB1 工具列容器 role=toolbar、有名稱;
  *         TB2 整條只有一個 Tab 停點(進頁還沒碰過時數工具列裡 tabIndex ≥ 0 的東西 = 1)、在裡面按 Tab 焦點離開工具列、Shift+Tab 回到上次停的那一顆;
@@ -43,7 +44,7 @@
  *         PO1-mark 收起的篩選打勾後,「…」變成按下的樣子、名稱說出「篩選」;還沒打勾、放寬到篩選回到列上時是平常的樣子(action-bar.spec.md 第七節「收起來的項目有套用中的條件」)。
  *         PR1 同一則把篩選的 priority 換成 2(test-only 量測頁):收的先後跟著變成 檢視切換 → 「新增任務」→ 篩選,且與上面那一則不同。
  *   紅: --selftest 逐一造壞(各自點名的格必須紅):改一處預設排法(新事件搬到檢視切換前面)、子項間距改 12、標題不再撐開、
- *       標題下限被壓成 40、檢視切換多出 40 的左外距(hook 量不到)、下拉選單少一項、「…」選單空了;
+ *       標題下限被壓成 40、檢視切換多出 40 的左外距(hook 量不到)、下拉選單少一項、「…」選單空了、選完選單不收(NW12);
  *       收起的產品項仍留在列上(外框 hidden 被行內樣式蓋掉)、「…」選單裡少了收起的篩選、篩選的子選單少了「只看指派給我的」;
  *       收起的篩選套用了、「…」看不出來(PO1-mark);
  *       工具列鍵盤:改前的每顆一站(每顆 tabindex 0、方向鍵不到工具列)→ TB2 / TB3;分段上的 ← → 不到工具列(第一版:分段自己管 ← →)→ TB3;
@@ -147,6 +148,8 @@ const MUTANTS = [
     css: '[data-calendar-toolbar] > :not([data-calendar-title]) { flex-shrink: 1 !important; }' },
   { name: '下拉選單少一項', expect: ['NW8'], menus: true,
     menuDom: () => { document.querySelector('[role="menu"] [role="menuitemradio"]')?.remove() } },
+  { name: '下拉選單選完不收(要按兩次才開)', expect: ['NW12'], menus: true,
+    menuDom: () => { document.addEventListener('menu.itemSelect', (e) => e.preventDefault(), true) } },
   { name: '「…」選單空了', expect: ['NW9'], menus: true,
     moreDom: () => { for (const el of document.querySelectorAll('[role="menu"] [role="menuitem"]')) el.remove() } },
   // 用行內樣式:Tailwind 的 [hidden] 在 @layer base 裡是 !important,分層的 !important 勝過後注入的未分層 !important,
@@ -526,7 +529,21 @@ async function main() {
     check('NW8-menu 下拉鈕名稱以看得到的字開頭、選單 = views 順序、目前那一項打勾',
       visibleText === CURRENT_VIEW && name.startsWith(visibleText) && JSON.stringify(items.map((i) => i.name)) === JSON.stringify(VIEW_NAMES) && items.filter((i) => i.checked === 'true').map((i) => i.name).join() === CURRENT_VIEW,
       `按鈕字「${visibleText}」名稱「${name}」;選單 ${items.map((i) => `${i.name}${i.checked === 'true' ? '✓' : ''}`).join(' / ')}`)
-    await page.keyboard.press('Escape')
+    // 真的滑鼠 / 鍵盤:按鈕只按一下(openMenuFrom 會先把留著的選單關掉,量不到這一種)
+    const pressTrigger = async () => { const b = await menuBtn.boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2) }
+    const settled = async (open) => page.waitForFunction(({ sel, open }) => Boolean(document.querySelector(sel)) === open, { sel: OPEN_MENU, open }, { timeout: 2000 }).then(() => true, () => false)
+    const picks = []
+    for (const [how, target] of [['滑鼠', '月'], ['鍵盤', '日']]) {
+      if (how === '滑鼠') await page.locator(`${OPEN_MENU} [role="menuitemradio"]`, { hasText: target }).click()
+      else { await page.keyboard.press('Home'); await page.keyboard.press('Enter') }
+      const closed = await settled(false)
+      const now = await menuBtn.evaluate((el) => ({ label: el.getAttribute('aria-label') ?? '', focused: el === document.activeElement }))
+      await pressTrigger()
+      picks.push({ how, ok: closed && now.label.startsWith(target) && now.focused && await settled(true), detail: `${how}選「${target}」:選單${closed ? '收起' : '還開著'}、鈕「${now.label}」、焦點${now.focused ? '在' : '不在'}鈕上` })
+      if (!picks.at(-1).ok) break
+    }
+    check('NW12 下拉選完就收、再按一下就開', picks.length === 2 && picks.every((p) => p.ok), picks.map((p) => p.detail).join(';'))
+    for (let i = 0; i < 2 && !(await page.evaluate((sel) => !document.querySelector(sel), OPEN_MENU)); i++) await page.keyboard.press('Escape')
     await page.evaluate(setWidthInPage, Math.floor((req[1] + req[2]) / 2))
     const more = page.locator('[data-calendar-toolbar] > [data-calendar-toolbar-more]')
     if (!(await more.isVisible())) { check('NW9-more 「…」裡有新事件', false, '量到的第三階寬沒有出現「…」'); return results }

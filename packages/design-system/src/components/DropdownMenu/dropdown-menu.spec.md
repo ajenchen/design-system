@@ -117,12 +117,12 @@ DropdownMenu                    ← Radix Root，管理開關狀態
 |---|---|---|
 | **Item** | 執行一次性動作（複製、刪除、開啟連結）;互斥單選、選了就完成的(切分頁、設定狀態)加 `selected` 標出目前這一項 | 執行後關閉選單 |
 | **CheckboxItem** | 切換一個布林:預設勾選外觀 = 從一組裡挑幾個(顯示/隱藏欄位);`indicator="switch"` 開關外觀 = 單獨一個即時生效的設定(全寬顯示)。選哪個外觀的判準只住 `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」 | 整列點了就切換，選單保持開啟(兩種外觀同一套行為) |
-| **RadioItem** | 從互斥選項中選一、選完還要留在選單裡看結果（排序方式） | 選中後選單保持開啟 |
+| **RadioItem** | 從互斥選項中選一、選完還要留在選單裡看結果（排序方式） | 選中後選單保持開啟;分段收成的下拉與換樣式(段落樣式、分裂按鈕的樣式)每一項傳 `onSelect={() => {}}`,選完就關,讀屏照樣念得出選中哪一項【AI 推導】 |
 | **SubTrigger** | 展開下一層選單 | 不執行動作，展開子選單 |
 | **Label** | 群組標題，提供語義分類 | 不可互動 |
 | **Separator** | 視覺分隔，劃分邏輯群組 | 不可互動 |
 
-CheckboxItem 和 RadioItem 雖然涉及「選擇」，但它們控制的是**即時生效的設定**（toggle），不是「選一個值填回 field」。互斥單選用 RadioItem 還是 Item + `selected`,只看選了之後要不要留在選單裡(判準住 `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」(d))。
+CheckboxItem 和 RadioItem 雖然涉及「選擇」，但它們控制的是**即時生效的設定**（toggle），不是「選一個值填回 field」。互斥單選用哪一種、選完關不關,判準住 `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」(d)。
 
 **選單項是連結(`asChild`)**:`<DropdownMenuItem asChild><a href="/settings">設定</a></DropdownMenuItem>`,選單項就是包進來的那個元素(連結、router Link、按鈕)。列高、留白、整列寬與停用時按了不做事都跟一般項目一樣,不論那個元素原本怎麼排字。裝不下這一列的元素(自己畫字、不收 `children`,或沒有接 `ref` 的元件)照一般項目畫、放在字的位置,點這一列或按 `Enter` 時替使用者按它。
 
