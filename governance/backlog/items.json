@@ -8815,7 +8815,8 @@
         "待辦正本沒有既有的鏡像項(grep 鏡像 / mirror / Artifactory / Nexus / verdaccio:只有範本鏡像、技能鏡像等無關項)",
         "0.1.0-beta.160 a5dbe843a(+83be8c25f 端到端):產品 repo 提交 governance/npm-registry.json(https only、不帶帳密、不從環境變數讀來源;沒設定 = 官方逐位元不變),8 支下游腳本(含 provider CLI 安裝 setup-provider-cli-toolchain.mjs 與範本建置鎖檔驗證 product-template-scaffold-lock.mjs)讀同一支 scripts/lib/npm-registry-mirror.mjs;lock resolved 接受官方或鏡像同路徑,integrity 照舊比 lock / BOM SHA-512;憑證只收參照;公鑰 / 來源證明 / 弱點端點鏡像優先、官方備援、都不通 fail closed 指名端點。一手來源:docs.npmjs.com config#registry / #replace-registry-host、docs.jfrog.com npm-repositories、help.sonatype.com configuring-npm、pnpm.io/npmrc、yarnpkg.com yarnrc#npmRegistryServer。測試 scripts/test-npm-registry-mirror.mjs 兩面;CI verify-fresh-consumer 全程經 TLS 假鏡像。",
         "2026-12-04 發布前補兩件(都在 0.1.0-beta.160 內):55525b880 鏡像模式 npm ci 之後讀鏡像公鑰會拿到已關的閒置連線(socket hang up → 退回官方公鑰,連不到官方或鏡像自簽就 setup:all 紅;PR #187 verify-fresh-consumer 首跑紅的根因),改一請求一連線並加兩面測試;829f041cb 本項的單元測試 test-npm-registry-mirror.mjs 接進 PR CI 必過的 verify-static(以前只在夜間)。",
-        "2026-12-04 PR #187(65824a3e4,CI run 47259545977)DataTable pixel / pinned wheel 兩個 job 的「Build the reference (main) Storybook」0 分紅:本項把 scripts/lib/npm-registry-mirror.mjs 加進安裝守護清單,BL-195 讓 lock 與 main 不同 → setup-authority-governance --root=<main 樹> 對 main 樹讀這個檔 → ENOENT。ci3 babe1535d:守護清單拆成「安裝輸入」(被安裝的樹)與「安裝程式」(執行中的這份,另拍快照逐階段比對),authority-setup.test.mjs 加三題(只有安裝輸入的參考樹裝得起來 / 改到參考樹 lock 必紅 / 改到程式必紅)並接進 PR CI 必過的 verify-static;突變兩面(改回整份清單 → 同 CI 的 ENOENT;拿掉程式比對 → 測試紅)。"
+        "2026-12-04 PR #187(65824a3e4,CI run 47259545977)DataTable pixel / pinned wheel 兩個 job 的「Build the reference (main) Storybook」0 分紅:本項把 scripts/lib/npm-registry-mirror.mjs 加進安裝守護清單,BL-195 讓 lock 與 main 不同 → setup-authority-governance --root=<main 樹> 對 main 樹讀這個檔 → ENOENT。ci3 babe1535d:守護清單拆成「安裝輸入」(被安裝的樹)與「安裝程式」(執行中的這份,另拍快照逐階段比對),authority-setup.test.mjs 加三題(只有安裝輸入的參考樹裝得起來 / 改到參考樹 lock 必紅 / 改到程式必紅)並接進 PR CI 必過的 verify-static;突變兩面(改回整份清單 → 同 CI 的 ENOENT;拿掉程式比對 → 測試紅)。",
+        "2026-12-30 補修:sync-all 升級時用的暫存副本漏帶產品的鏡像設定(governance/npm-registry.json),設了鏡像的產品升不上去;0.1.0-beta.168 起修好,回歸測試在 scripts/tests/test-sync-all-transaction.mjs。執行升級的是產品手上那一版的程式,所以 0.1.0-beta.167 → 0.1.0-beta.168 這一次還是舊程式,有設鏡像的要照文件的走法"
       ],
       "doneRef": "0.1.0-beta.160"
     },
@@ -38404,7 +38405,9 @@
         "defense-health/overlap/Verify browser(field, dialog and steps gates + changed-component visual audit) › Radio group and dialog coexistence invariants (browser)",
         "defense-health/overlap/Verify browser(overlay + theme gates) › Overlay and theme invariants (browser)",
         "defense-health/overlap/Verify static(tsc + tests + build) › Focused governance and release SSOT checks",
-        "defense-health/unmeasured/overlap/scheduled"
+        "defense-health/unmeasured/overlap/scheduled",
+        "defense-health/overlap/Verify browser(overlay nested dismiss) › Calendar, inner parts, spreadsheet and panel click-outside (browser)",
+        "defense-health/overlap/Verify static(tsc + tests + build) › Registered test scripts nothing was running"
       ],
       "verifiedAt": "c31c1d5e1"
     },
@@ -71747,7 +71750,8 @@
       "suggestion": "查最後那一步滑鼠移動有沒有送到把手:記下每一次滑鼠事件與把手位置;另外在一般速度量一次",
       "evidence": [
         "2026-12-29 量(真滑鼠、7 步拖到底馬上放開、放慢 4 倍、完整版 Chrome 159、有換行欄的長表):120 輪裡 2 輪把手停在 94%,表格停在離底 2036 與 2834。分版本:修正拖直捲軸之前 1/60、修正途中的一版 1/30、49b1d5145 0/30。到底後停 0.15 秒才放開,60 輪都到底。一般速度沒有量",
-        "已排除:把手有到底的 178 輪,表格全部到底,所以不是 BL-1498 那種表格沒跟上;放開後 0.3 與 0.8 秒表格才第一次改寫把手,不是被表格蓋掉。沒有表格的普通捲動盒同樣做法 180 輪都沒有,所以不能說是瀏覽器本來就這樣",
+        "已排除:把手有到底的 178 輪,表格全部到底,所以不是 BL-1498 那種表格沒跟上;放開後 0.3 與 0.8 秒表格才第一次改寫把手,不是被表格蓋掉。沒有表格的普通捲動盒同樣做法 180 輪都沒有,所以不能說是瀏覽器本來就這樣(2026-12-30 更正:那 180 輪只是沒有碰到,見下一列)",
+        "2026-12-30 更正:瀏覽器行為,AG Grid 37 與純原生捲動盒同樣會發生;真人碰不碰得到量測中。同一套拖法(Chrome 159、放慢 4 倍、最後一步之後 16 毫秒放手),只改倒數第二步到最後一步的間隔,沒到底的輪數:隔 2 毫秒,純原生捲動盒 28/30、AG Grid 37 15/15、0.1.0-beta.167 一般表 15/15、這一版一般表 13/15、這一版換行長表 13/15;隔 16 毫秒依序 3/30、0/15、0/15、2/15、1/15;隔 40 毫秒這五種都是 0。隔 16 毫秒輪數少,分不出這一版比別人容易或一樣。原因(讀 Chromium 159 的 cc/input/scrollbar_controller.cc 330 行):拖把手時一張畫面只處理一次滑鼠移動。0.1.0-beta.167 的換行長表三種間隔都是 15/15 停不到底,是另一條:拖的途中內容變長;這一版沒有這一條(隔 40 毫秒 0/15)。逐輪輸出還沒有第二個人核對",
         "found-by/not-user-followup:複查拖直捲軸的修正時量到"
       ],
       "verifiedAt": "c31c1d5e1",
@@ -71813,6 +71817,44 @@
         "2026-12-29 第一次畫出(毫秒,中位,括號是最小–最大;完整版 Chrome 159、同一台機器交錯、每趟新瀏覽器、產品用舊的只換設計系統),0.1.0-beta.167 → c31c1d5e1 → fcf529b5b:一般速度各 40 趟 329(295–404)→ 369(311–428)→ 375(317–450);放慢 4 倍各 25 趟 1,247(1,086–1,961)→ 1,572(1,206–2,421)→ 1,454(1,168–1,787)。多出來的在 c31c1d5e1 就有。放慢 4 倍,c31c1d5e1 多出 325 毫秒:只把 DataTable 換回 0.1.0-beta.167 是 1,326,拿回 246;連其他 12 個元件一起換回是 1,271,拿回 301。各組範圍都有重疊。另一個人量的長工作總和(一般速度 534 → 599、放慢 4 倍 2,535 → 2,888)方向相同,逐次的數字沒有推上來,沒有核對",
         "試過、少了次數但沒有變快的:useControllable 的三個 useLatest 併成一個(599 → 598);提示框第一次打開才掛內容層(599 → 600);兩個一起 593,在抖動範圍內。資料表兩處少量一次(syncSharedRowHeights、fillHeightRoom)合計省 6 到 7 毫秒,接近抖動。都沒有收進來",
         "found-by/not-user-followup:發版前跟上一版比首頁時量到"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1506",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-scope"
+      },
+      "title": "合併前最後一顆只多了公告清單、帳或說明文字時,雲端檢查還是整輪重跑:上一顆已經綠的能不能沿用",
+      "rootCause": "final-full-suite-has-no-evidence-carry-over",
+      "valueGate": "③",
+      "orderReason": "排 0.1.0-beta.169。延後理由(發布後):評估要拿 0.1.0-beta.168 最後幾顆的整輪結果回放,發布了才齊(AI 推導)。這一版照規定整輪跑,不在發版途中改合併的條件",
+      "suggestion": "先評估再決定做不做,不先放寬「最後一顆整輪綠才合併」。(1) 列出每一格真的讀哪些檔:讀的檔內容都沒變才算等價,有一格說不清就照跑;產生檔、範本鎖檔、安裝清單改了,安裝與下游那幾格一定要重跑。(2) 草稿那一輪已經逐格記著上一次綠在哪一顆(ci.yml 的 ci-scope),看能不能用同一份紀錄。(3) 拿這一版最後幾顆回放:少跑幾格、有沒有漏掉後來會紅的。(4) 要改必過檢查「Full suite(合併前 exact head 全套)」的意思,先附回放結果問使用者;他 2026-12-09 同意的是最後一顆跑全套(BL-340)",
+      "source": [
+        {
+          "date": "2026-12-30",
+          "quote": "所以應該不用又整個重跑一次？",
+          "ref": "session 48fe394d-3265-5602-9308-93797ec5f8bb 2026-12-30T01:13:53.736Z(對話,他本人;同一則前半是引協調者的話:tar 公告照同意補一行)。問句,不是決定;當下回答是這一版照規定整輪重跑一次",
+          "goal": {
+            "notTaken": "問這一輪要不要重跑,不是長期目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "所以應該不用又整個重跑一次？",
+          "state": "open",
+          "reason": "「所以應該不用又整個重跑一次？」:問句;這一版照規定重跑,能不能沿用排下一版評估。接手 BL-1506(本項)"
+        }
+      ],
+      "evidence": [
+        "2026-12-30 查過未結的項:BL-340 是平常的提交照改到的檔選格,而且寫明合併前最後一顆照跑全套;BL-867 是單格太久;BL-1021 是第一次就全過。都不是這一件,所以另開",
+        "found-by/user-followup"
       ],
       "verifiedAt": "c31c1d5e1"
     }
