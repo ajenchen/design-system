@@ -121,10 +121,10 @@ const SubMenuDemo = () => {
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             {/* RadioGroup 內必用 RadioItem(spec 結構表):Radix 給 menuitemradio 語義 +
-                aria-checked,選中底色與「選後保持開啟」由元件內建,不用手動 selected / onSelect */}
+                aria-checked,選中底色由元件內建,不用手動 selected。單選選完就關;列密度要連著換來看效果,所以明寫留著 */}
             <DropdownMenuRadioGroup value={density} onValueChange={setDensity}>
               {(['compact', 'standard', 'comfortable'] as const).map((d) => (
-                <DropdownMenuRadioItem key={d} value={d}>
+                <DropdownMenuRadioItem key={d} value={d} onSelect={(e) => e.preventDefault()}>
                   {densityLabels[d]}
                 </DropdownMenuRadioItem>
               ))}
@@ -428,7 +428,7 @@ const RadioDemo = () => {
         <DropdownMenuLabel>排序方式</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={sort} onValueChange={setSort}>
           {options.map((opt) => (
-            <DropdownMenuRadioItem key={opt.value} value={opt.value}>
+            <DropdownMenuRadioItem key={opt.value} value={opt.value} onSelect={(e) => e.preventDefault()}>
               {opt.label}
             </DropdownMenuRadioItem>
           ))}
@@ -465,7 +465,7 @@ function WorkItemTypeMenuDemo() {
         <DropdownMenuLabel>變更類型</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={type} onValueChange={setType}>
           {WORK_ITEM_TYPES.map((t) => (
-            <DropdownMenuRadioItem key={t.value} value={t.value} startContent={workItemTypeBadge(t.value)} description={t.description}>{t.label}</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem key={t.value} value={t.value} onSelect={(e) => e.preventDefault()} startContent={workItemTypeBadge(t.value)} description={t.description}>{t.label}</DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />

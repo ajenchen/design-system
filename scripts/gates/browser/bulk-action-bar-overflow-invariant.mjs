@@ -55,7 +55,7 @@
  *                    單獨放又放得下時一打開就全部有字;窄到比有字的每一顆都窄(寬 60)時也不折行;拖窄、拖寬過來也一樣;
  *        icon-density 先只剩圖示、有幾顆收在「⋯」裡,從寬鬆換回標準密度 → 跟直接用標準密度打開一樣(寬剛好多放得下一顆時,那一顆放回來);
  *        icon-still  只剩圖示、按鈕是產品自己的元素(只剩圖示時換 class、換行內樣式)→ 掛好之後什麼都不做,畫面一次都不改;
- *        same-button 換字不重裝:已換成下拉鈕的分段選另一項(字長不同)→ 選單還開著、鈕是同一個元素;先只剩圖示、還有字的鈕換字 → 同一個元素;
+ *        same-button 換字不重裝:已換成下拉鈕的分段選另一項(字長不同)→ 選單收起、鈕是同一個元素,再打開選回來也一樣;先只剩圖示、還有字的鈕換字 → 同一個元素;
  *        lines       分兩、三組的 Toolbar 由寬到窄(末端溢出;以及第一組沒有收合鈕的群組溢出):分隔線左邊有看得見的按鈕、後面那一組也還有才畫,「⋯」不算;
  *                    藏掉的線不再佔位:剛好放得下「第一組 + ⋯」的寬,第一組不被多收一顆;
  *        focus-back  從勾選框進列 → 開「⋯」鍵盤選「封存」、或在列上按「清除選取」清掉選取 → 焦點回勾選框,不跑去列後面的「下一頁」;
@@ -624,16 +624,20 @@ async function runVariant(page, label, mutate) {
     const firstButton = (mark) => page.evaluate((mark) => { const el = [...document.querySelectorAll('[data-bar] button')].find((b) => b.getClientRects().length && b.textContent); if (mark) el.marked = true; return { text: el.textContent, same: el.marked === true, menu: el.getAttribute('aria-haspopup') === 'menu' } }, mark)
     await show(1280, { swap: { width: 300 } })
     if (!(await firstButton(true)).menu) throw new InstrumentError('300px 時分段沒有換成下拉鈕 —— 量不到')
-    await page.locator('[data-bar] button[aria-haspopup="menu"]', { hasText: '全部' }).click()
-    await page.locator('[role="menuitemradio"]', { hasText: '等待主管核准' }).click()
-    await d.settle()
-    const chosen = { ...await firstButton(), open: await page.locator('[role="menuitemradio"]').count() > 0 }
-    await page.keyboard.press('Escape')
+    // 選完選單自己收;再打開、選回來:鈕要一直是同一顆
+    const switchTo = async (from, to) => {
+      await page.locator('[data-bar] button[aria-haspopup="menu"]', { hasText: from }).click()
+      await page.locator('[role="menuitemradio"]', { hasText: to }).click()
+      await d.settle()
+      return { ...await firstButton(), open: await page.locator('[role="menuitemradio"]').count() > 0 }
+    }
+    const chosen = await switchTo('全部', '等待主管核准')
+    const repicked = chosen.open ? { open: true } : await switchTo('等待主管核准', '全部')
     await show(1280, { swap: { width: 900, name: '追蹤' } }); await firstButton(true)
     await show(1280, { swap: { width: 900, name: '取消追蹤' } }, true)
     const relabeled = await firstButton()
-    add('same-button', chosen.same && chosen.open && chosen.text === '等待主管核准' && relabeled.same && relabeled.text === '取消追蹤',
-      `下拉鈕選「${chosen.text}」:選單${chosen.open ? '還開著' : '被關掉'}、${chosen.same ? '同一顆' : '重裝了'};換字「${relabeled.text}」:${relabeled.same ? '同一顆' : '重裝了'}`)
+    add('same-button', chosen.same && !chosen.open && chosen.text === '等待主管核准' && repicked.same && !repicked.open && repicked.text === '全部' && relabeled.same && relabeled.text === '取消追蹤',
+      `下拉鈕選「${chosen.text}」:選單${chosen.open ? '還開著' : '被關掉'}、${chosen.same ? '同一顆' : '重裝了'};重開再選回「${repicked.text}」:選單${repicked.open ? '還開著' : '被關掉'}、${repicked.same ? '同一顆' : '重裝了'};換字「${relabeled.text}」:${relabeled.same ? '同一顆' : '重裝了'}`)
     // 看得見的依序:b = 按鈕、d = 分隔線、t = 「⋯」
     const row = async (groups, keep) => { await show(1280, { groups }, keep); return page.evaluate(() => [...document.querySelector('[data-bar]').children].filter((el) => el.getClientRects().length).map((el) => (el.hasAttribute('data-action-divider') ? 'd' : el.dataset.toolbarTrigger === '' ? 't' : 'b')).join('')) }
     const lone = [], seenRows = new Set()

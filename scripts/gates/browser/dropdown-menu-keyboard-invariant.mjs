@@ -12,6 +12,7 @@
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#浮層規格 「目前那一項變矮前看得到,變矮後也看得到;自己把它捲走的不拉回來。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#浮層規格 「子選單照樣開著,反白的還是開它的那一項。」
  * @implements packages/design-system/src/components/Chip/chip.spec.md#menu — 水平捲動 + show-all navigator dropdown 「選單項跟可見的 chip 一起停用,不能從選單改選取」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「才留著:每一項明寫 `onSelect={(e) => e.preventDefault()}`」
  * @font-independent: 選單項包使用端元素那一段的 Range 只取每一列字的左緣與上緣,跟同一個選單裡的一般項目比相對位置;字都靠左排、同一個字級,換字型兩邊一起動
  * @gate-contract
  *   保證: 選單開著時真按鍵的結果符合待辦總帳 B10 / B11 —— 子選單 Esc 每按一次只少一層、焦點回上一層打開它的那一項;
@@ -68,6 +69,8 @@
  *      aria-hidden、對它 focus() 拿不到焦點、在字的右邊且離列右緣 ≤ 列的右內距;停用列另要 aria-disabled(判定 judgeSwitchRow)
  *   W2 滑鼠點「全寬顯示」的字 → aria-checked 翻面、選單仍開 1 層、列尾開關跟著翻(judgeRowToggle)
  *   W3 焦點在「全寬顯示」按空白鍵、再按 Enter → 每次都同 W2
+ *   W4 「子選單」的列密度(單選,每一項明寫留著):連點「精簡」「寬鬆」→ 每次都選中、兩層選單都還開著(judgeKeptOpen;對照組選完就關必紅)。
+ *       沒寫的單選選完就關:calendar-toolbar-parts NW12、no-change-no-notify same-sorts、bulk-action-bar-overflow same-button 守
  *   CH1 Chip 展示「單選:放不下時的選單」:溢出選單每一項是 menuitem、沒有 menuitemcheckbox 與勾選框,剛好一項帶選中底色(量算繪背景色)= 目前那一類
  *       (item-anatomy.spec.md 規則 B;2026-11-27 前單選也畫勾選項 —— 對照組把角色改回 menuitemcheckbox 必紅)
  *   CH2 同一則選「工程筆記」→ 選單關、那一顆 chip 選中(對照組吞掉選單項點擊必紅)
@@ -170,6 +173,14 @@ export function judgeRowToggle({ before, after, openAfter, switchStateAfter }) {
   if (!['true', 'false'].includes(before) || !['true', 'false'].includes(after)) return 'fail'
   const mirrors = switchStateAfter === (after === 'true' ? 'checked' : 'unchecked')
   return after !== before && openAfter === 1 && mirrors ? 'pass' : 'fail'
+}
+
+/** 明寫留著的單選,選了一項:那一項選中、`expectedOpen` 層選單都還開著。關掉了(層數變少)= 量到了「選完就關」,判 fail */
+export function judgeKeptOpen({ checked, openAfter, expectedOpen }) {
+  if (unmeasured(openAfter) || unmeasured(expectedOpen)) return 'instrument'
+  if (openAfter !== expectedOpen) return 'fail'
+  if (unmeasured(checked)) return 'instrument'
+  return checked === 'true' ? 'pass' : 'fail'
 }
 
 /**
@@ -1168,6 +1179,31 @@ async function main() {
       await settleAfterInteraction(page, { frames: 6 })
       const after = await ariaCheckedOf('全寬顯示')
       rec(`W3 焦點在「全寬顯示」按 ${key === ' ' ? '空白鍵' : 'Enter'} → 整列切換、選單不關、列尾開關跟著翻面`, judgeRowToggle({ before, after, openAfter: await openCount(), switchStateAfter: await switchState('全寬顯示') }), `aria-checked ${before} → ${after},開著 ${await openCount()} 層`)
+    }
+  })
+
+  // W4:明寫留著的單選(列密度)連著換
+  const KEPT_STORY = 'design-system-components-dropdownmenu-展示--sub-menu'
+  const KEPT_TRIGGER = '#storybook-root button:has-text("檢視")'
+  await scenario('W4', KEPT_STORY, KEPT_TRIGGER, async () => {
+    await page.locator(KEPT_TRIGGER).first().click()
+    await waitOpen(1)
+    await page.locator('[role="menuitem"][aria-haspopup="menu"]', { hasText: '列密度' }).focus()
+    await page.keyboard.press('ArrowRight')
+    if (!(await waitOpen(2))) { rec('W4', 'instrument', '前提:打不開「列密度」子選單'); return }
+    await settleAfterInteraction(page, { frames: 6 })
+    // 對照組 = 選完就關:點了單選項之後送一個 Esc
+    if (SELFTEST) await page.evaluate(() => document.addEventListener('click', (e) => {
+      if (e.target instanceof Element && e.target.closest('[role="menuitemradio"]')) setTimeout(() => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), 0)
+    }, true))
+    for (const name of ['精簡', '寬鬆']) {
+      const row = page.locator('[role="menuitemradio"]', { hasText: name })
+      if (!(await row.count())) { rec(`W4 列密度點「${name}」`, SELFTEST ? 'fail' : 'instrument', '前一次選完就關了,沒有這一項可點'); continue }
+      await row.click()
+      await settleAfterInteraction(page, { frames: 6 })
+      const checked = await page.evaluate((label) => [...document.querySelectorAll('[role="menuitemradio"]')].find((r) => (r.textContent ?? '').includes(label))?.getAttribute('aria-checked') ?? null, name)
+      const openAfter = await openCount()
+      rec(`W4 列密度點「${name}」→ 選中、兩層選單都留著`, judgeKeptOpen({ checked, openAfter, expectedOpen: 2 }), `aria-checked ${checked}、開著 ${openAfter} 層`)
     }
   })
 

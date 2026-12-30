@@ -625,7 +625,6 @@ function useChoiceItem(
   return {
     item: {
       ...rowDefaults,
-      onSelect: (e: Event) => e.preventDefault(),
       className: cn(radixItemClass, radixCursorClass(cursorByKeyboard), checkedClass, explained && explainedDisabledClass, className),
       ...item,
       onPointerMoveCapture: radixGrab(props.onPointerMoveCapture),
@@ -637,6 +636,9 @@ function useChoiceItem(
     explain, cursorByKeyboard,
   } as const
 }
+
+/** 勾選項切了留在選單裡接著勾;單選項沒有這一條,選完就關(判準 = checkbox.spec.md「選單裡」(d)) */
+const keepOpen = (e: Event) => e.preventDefault()
 
 // ── CheckboxItem ──
 // 兩種外觀、同一種行為(2026-11-27 H41;判準 SSOT = checkbox.spec.md「與 Switch 的分界」的「選單裡」):
@@ -674,7 +676,7 @@ const DropdownMenuCheckboxItem = /* @__PURE__ */ named('DropdownMenuCheckboxItem
 >(({ checked, checkboxColor, indicator = 'checkbox', ...props }, ref) => {
   const { item, row, explain, cursorByKeyboard } = useChoiceItem(props, ref)
   return explain(
-    <DropdownMenuPrimitive.CheckboxItem checked={checked} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave, cursorByKeyboard)}>
+    <DropdownMenuPrimitive.CheckboxItem onSelect={keepOpen} checked={checked} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave, cursorByKeyboard)}>
       <PlainMenuItem
         {...row}
         checkbox={indicator === 'checkbox'}
@@ -729,7 +731,7 @@ const DropdownMenuSeparator = React.forwardRef<
 ))
 DropdownMenuSeparator.displayName = 'DropdownMenuSeparator' // 名字不能改,同 DropdownMenuLabel
 
-// ── RadioItem（單選，排序方式等）──
+// ── RadioItem（單選：選完就關；一次要調好幾項的才由使用端明寫 onSelect={(e) => e.preventDefault()} 留著）──
 // Radix handles checked state;checked 底色套在外層 Radix RadioItem 本身(parent-bg
 // pattern,詳下方 2026-05-31 #10 註解),內層 MenuItem 恆 bg-transparent! 讓它透出。
 interface DropdownMenuRadioItemProps

@@ -12,7 +12,7 @@
  * 量不到必須回 'instrument',不得被讀成 pass 或 fail(M37 第八個形狀:沒觀察到 ≠ 沒發生)。
  */
 import assert from 'node:assert/strict'
-import { judgeChipGroupDisabledMenu, judgeChipSingleMenu, judgeChipSinglePick, judgeDisabledOwnElement, judgeEscStep, judgeFabReturn, judgeFunctionStyled, judgeItemRemoval, judgeMenuShrink, judgeOpeningPress, judgeQuickReturn, judgeOwnElementPress, judgeOwnElementRow, judgeRowToggle, judgeSwitchRow, judgeTabOut } from '../../../gates/browser/dropdown-menu-keyboard-invariant.mjs'
+import { judgeChipGroupDisabledMenu, judgeChipSingleMenu, judgeChipSinglePick, judgeDisabledOwnElement, judgeEscStep, judgeFabReturn, judgeFunctionStyled, judgeItemRemoval, judgeKeptOpen, judgeMenuShrink, judgeOpeningPress, judgeQuickReturn, judgeOwnElementPress, judgeOwnElementRow, judgeRowToggle, judgeSwitchRow, judgeTabOut } from '../../../gates/browser/dropdown-menu-keyboard-invariant.mjs'
 
 /** 開關列契約全對的一格(其餘格各改一個欄位) */
 const SW_OK = { role: 'menuitemcheckbox', ariaChecked: 'false', switchState: 'unchecked', switchHidden: true, switchFocused: false, switchAfterLabel: true, endGap: 12, endGapMax: 13 }
@@ -124,6 +124,12 @@ const cases = [
   ['整列切換:開關沒跟著翻', judgeRowToggle({ before: 'true', after: 'false', openAfter: 1, switchStateAfter: 'checked' }), 'fail'],
   ['整列切換:切換後 aria-checked 量不到', judgeRowToggle({ before: 'true', after: null, openAfter: 1, switchStateAfter: 'checked' }), 'instrument'],
   ['整列切換:層數量不到', judgeRowToggle({ before: 'true', after: 'false', openAfter: Number.NaN, switchStateAfter: 'unchecked' }), 'instrument'],
+  // ── 明寫留著的單選(列密度)──
+  ['留著的單選:選中、兩層都還開著', judgeKeptOpen({ checked: 'true', openAfter: 2, expectedOpen: 2 }), 'pass'],
+  ['留著的單選:選完就關了、列已卸載', judgeKeptOpen({ checked: null, openAfter: 0, expectedOpen: 2 }), 'fail'],
+  ['留著的單選:沒選中', judgeKeptOpen({ checked: 'false', openAfter: 2, expectedOpen: 2 }), 'fail'],
+  ['留著的單選:選中與否量不到', judgeKeptOpen({ checked: null, openAfter: 2, expectedOpen: 2 }), 'instrument'],
+  ['留著的單選:層數量不到', judgeKeptOpen({ checked: 'true', openAfter: Number.NaN, expectedOpen: 2 }), 'instrument'],
   // ── 單選 Chip 溢出選單(2026-11-27,規則 B)──
   ['Chip 單選選單:全是 menuitem、一項選中底色 = 目前那類', judgeChipSingleMenu({ items: 8, checkboxItems: 0, checkboxes: 0, selectedTexts: ['設計規範'], chipOnText: '設計規範' }), 'pass'],
   ['Chip 單選選單:舊長相 —— 全是勾選項', judgeChipSingleMenu({ items: 0, checkboxItems: 8, checkboxes: 0, selectedTexts: ['設計規範'], chipOnText: '設計規範' }), 'fail'],

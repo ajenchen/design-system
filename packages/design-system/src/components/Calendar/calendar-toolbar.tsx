@@ -159,10 +159,9 @@ export function CalendarViewSwitch({ priority = DEFAULT_VIEW_SWITCH_PRIORITY }: 
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" aria-label={viewSwitchName}>
-          {/* 每一項的 onSelect 不擋預設 = 選完就關(單選項沒傳時會留著);action-bar.spec.md 第七節「列裡有單選分段時」 */}
           <DropdownMenuRadioGroup value={view} onValueChange={onValueChange}>
             {viewOptions.map((item) => (
-              <DropdownMenuRadioItem key={item.view} value={item.view} disabled={item.disabled} disabledReason={item.disabledReason} onSelect={() => {}}>
+              <DropdownMenuRadioItem key={item.view} value={item.view} disabled={item.disabled} disabledReason={item.disabledReason}>
                 {viewNames[item.view]}
               </DropdownMenuRadioItem>
             ))}

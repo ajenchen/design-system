@@ -173,7 +173,8 @@ createRoot(document.getElementById('root')!).render(<App />)
 const click = (role, name, exact = true) => (page) => page.getByRole(role, { name, exact }).first().click()
 /** 打開 `field`,挑 `item`:選單項、選項、日期 */
 const choose = (field, item) => async (page) => { await click('combobox', field)(page); await click('option', item, false)(page) }
-const fromMenu = (item, role = 'menuitem') => async (page) => { await page.locator('[aria-haspopup=menu]').last().click(); await click(role, item)(page) }
+/** 上一步的選單還開著就直接點,不去按被擋住的鈕:該關沒關照樣有裁決(「開 1」) */
+const fromMenu = (item, role = 'menuitem') => async (page) => { if (!await page.locator('[role=menu]').count()) await page.locator('[aria-haspopup=menu]').last().click(); await click(role, item)(page) }
 const onDay = (n) => (page) => page.getByRole('gridcell').getByRole('button', { name: new RegExp(`5月${n}日`) }).first().click()
 const editCell = (id, choosing) => async (page) => { await page.locator(`[data-cell-id="r1:${id}"]`).click(); await choosing(page) }
 /** 每一步 [名稱, 通知了什麼, 之後開著幾層, 動作] */
@@ -205,9 +206,9 @@ process.exitCode ||= await runSourceRows({
     sameRow('same-page', 'pages', '頁碼點目前這一頁', [['點這一頁', '', 0, (page) => page.locator('[aria-current=page]').click()], ['點第 3 頁', '3', 0, click('button', /3/, false)]]),
     sameRow('same-tabs', 'tabs', '分頁 ⌄ 裡重選目前這一頁', [['重選', '', 0, fromMenu('看板')], ['換', '報表', 0, fromMenu('報表')]]),
     sameRow('same-chips', 'chips', '單選標籤 ⌄ 裡重選目前這一個', [['重選', '', 0, fromMenu('看板')], ['換', '報表', 0, fromMenu('報表')]]),
-    sameRow('same-sorts', 'sorts', '選單裡的單選每次都通知(再打開認不出是哪一組,寧可多送)', [['重選', '新到舊', 1, fromMenu('新到舊', 'menuitemradio')], ['換', '舊到新', 1, click('menuitemradio', '舊到新')]]),
-    sameRow('same-late-sorts', 'late-sorts', '產品還沒換上:選單單選換一項、收起,再打開換回來,兩下都送', [['換', '舊到新', 0, async (page) => { await fromMenu('舊到新', 'menuitemradio')(page); await page.keyboard.press('Escape') }], ['換回', '新到舊', 0, async (page) => { await fromMenu('新到舊', 'menuitemradio')(page); await page.keyboard.press('Escape') }]]),
-    sameRow('same-two-groups', 'two-groups', '產品還沒換上:同一個選單兩組單選、值同名,排序換一項、再打開換回來,兩下都送', [['排序換', '排序 負責人', 0, async (page) => { await fromMenu('按負責人排', 'menuitemradio')(page); await page.keyboard.press('Escape') }], ['排序換回', '排序 狀態', 0, async (page) => { await fromMenu('按狀態排', 'menuitemradio')(page); await page.keyboard.press('Escape') }]]),
+    sameRow('same-sorts', 'sorts', '選單裡的單選每次都通知(再打開認不出是哪一組,寧可多送),選完就關', [['重選', '新到舊', 0, fromMenu('新到舊', 'menuitemradio')], ['換', '舊到新', 0, fromMenu('舊到新', 'menuitemradio')]]),
+    sameRow('same-late-sorts', 'late-sorts', '產品還沒換上:選單單選換一項、收起,再打開換回來,兩下都送', [['換', '舊到新', 0, fromMenu('舊到新', 'menuitemradio')], ['換回', '新到舊', 0, fromMenu('新到舊', 'menuitemradio')]]),
+    sameRow('same-two-groups', 'two-groups', '產品還沒換上:同一個選單兩組單選、值同名,排序換一項、再打開換回來,兩下都送', [['排序換', '排序 負責人', 0, fromMenu('按負責人排', 'menuitemradio')], ['排序換回', '排序 狀態', 0, fromMenu('按狀態排', 'menuitemradio')]]),
     sameRow('same-late-cells', 'cells', '產品還沒換上:表格格子換一項(編輯器拆掉)再換回來,兩下都送', [['狀態', 'stage 待付款', 0, editCell('stage', click('option', '待付款'))], ['負責人', 'who 陳柏宇', 0, editCell('who', click('option', '陳柏宇', false))], ['到期日', 'due 2026-05-06', 0, editCell('due', onDay(6))], ['狀態換回', 'stage 急件', 0, editCell('stage', click('option', '急件'))], ['負責人換回', 'who 林怡君', 0, editCell('who', click('option', '林怡君', false))], ['到期日換回', 'due 2026-05-04', 0, editCell('due', onDay(4))]]),
     sameRow('same-cells', 'cells', '表格格子重選同一項:結束編輯,不送儲存', [['狀態', '', 0, editCell('stage', click('option', '急件'))], ['負責人', '', 0, editCell('who', click('option', '林怡君', false))], ['到期日', '', 0, editCell('due', onDay(4))], ['狀態換一項', 'stage 待付款', 0, editCell('stage', click('option', '待付款'))]]),
     sameRow('same-filter', 'filter', '篩選面板重選同一個欄位、同一個條件:已經填的值還在', [['欄位', '', 1, async (page) => { await click('combobox', '篩選欄位')(page); await click('option', '狀態')(page) }], ['條件', '', 1, async (page) => { const now = page.getByRole('combobox', { name: '篩選運算子' }), name = (await now.innerText()).trim(); await now.click(); await click('option', name)(page) }]]),
