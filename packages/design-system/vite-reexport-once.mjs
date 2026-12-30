@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 /**
  * 只轉出口的檔(每個元件的 `index.js`、整包的 `index.js`):打包工具先 `import { X } from "…"`、再 `export { X }`,每個名字寫兩次。
  * 併成一行 `export { X } from "…"`:來源的先後、對外的名字都不變,使用端打包出來的程式也一樣。
@@ -32,15 +34,46 @@ export function reexportOnce(code, parse) {
   return result
 }
 
+/**
+ * 轉出口的那一行把來源的名字全部列了一遍:名單來源自己已經寫過,改成 `export * from "…"`。
+ * 只動名單跟來源對外的名字一個不少、一個不多、都沒改名的那一行(`namesOf` 給來源對外的名字,不知道就給 undefined);
+ * `export *` 不帶預設匯出,來源有 `default` 的照舊。行數與先後都不變。
+ */
+export function reexportAll(code, parse, namesOf) {
+  let result = code
+  for (const node of parse(code).body.toReversed()) {
+    if (node.type !== 'ExportNamedDeclaration' || !node.source || node.attributes?.length) continue
+    const names = namesOf(node.source.value)
+    const same = names?.length === node.specifiers.length && !names.includes('default')
+      && node.specifiers.every(({ local, exported }) => local.name === exported.name && names.includes(local.name))
+    if (same) result = `${result.slice(0, node.start)}export * from ${code.slice(node.source.start, node.source.end)};${result.slice(node.end)}`
+  }
+  return result
+}
+
+/** 一支檔自己列出來的對外名字。打包工具給的 `chunk.exports` 會多出檔裡沒有的名字(從別支轉手的),所以讀程式。 */
+export function listedNames(code, parse) {
+  const body = parse(code).body
+  if (body.some(({ type, declaration }) => type === 'ExportAllDeclaration' || (type === 'ExportNamedDeclaration' && declaration))) return undefined // 只看清單列不完
+  return body.flatMap((node) => (node.type === 'ExportNamedDeclaration' ? node.specifiers.map(({ exported }) => exported.name ?? exported.value) : node.type === 'ExportDefaultDeclaration' ? ['default'] : []))
+}
+
 /** 這些檔的對照表本來就是空的(沒有自己的程式),不用跟著改 */
 export function reexportOncePlugin() {
   return {
     name: 'qijenchen-reexport-once',
     apply: 'build',
     generateBundle(_options, bundle) {
-      for (const output of Object.values(bundle)) {
-        if (output.type === 'chunk') output.code = reexportOnce(output.code, (code) => this.parse(code))
+      const parse = (code) => this.parse(code)
+      const chunks = Object.values(bundle).filter(({ type }) => type === 'chunk')
+      for (const chunk of chunks) chunk.code = reexportOnce(chunk.code, parse)
+      const source = new Map(chunks.map(({ fileName, code }) => [fileName, code]))
+      const names = new Map()
+      const namesOf = (file) => {
+        if (!names.has(file)) names.set(file, source.has(file) ? listedNames(source.get(file), parse) : undefined)
+        return names.get(file)
       }
+      for (const chunk of chunks) chunk.code = reexportAll(chunk.code, parse, (from) => namesOf(path.posix.join(path.posix.dirname(chunk.fileName), from)))
     },
   }
 }

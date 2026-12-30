@@ -13,7 +13,7 @@ import {
 } from '../../packages/design-system/vite-deterministic-output.mjs'
 import { devDisplayNamesPlugin, displayNamesReadAtRuntime } from '../../packages/design-system/vite-dev-display-names.mjs'
 import { stripComments, stripCssComments } from '../../packages/design-system/vite-strip-comments.mjs'
-import { reexportOnce, reexportOncePlugin } from '../../packages/design-system/vite-reexport-once.mjs'
+import { listedNames, reexportAll, reexportOnce, reexportOncePlugin } from '../../packages/design-system/vite-reexport-once.mjs'
 
 test('empty CSS placeholders are independent of checkout-path length', () => {
   const short = 'export const value = 1\n/* empty css     */\n'
@@ -211,11 +211,27 @@ test('出貨檔併進去的第三方都附了授權:JS 一個都沒併,樣式只
 
 // 只轉出口的檔:每個名字只寫一次。漏轉、轉錯名字、動到有程式的檔都要紅。
 const once = (code) => reexportOnce(code, parseAst)
-const exportedNames = (code) => parseAst(code).body.flatMap((node) => (node.type === 'ExportNamedDeclaration' ? node.specifiers.map(({ exported }) => exported.name ?? exported.value) : [])).sort()
+/** 一支檔對外的名字;`export *` 照來源檔算(`read` 給來源的程式),不帶預設匯出 */
+const exportedNames = (code, read) => parseAst(code).body.flatMap((node) => {
+  if (node.type === 'ExportNamedDeclaration') return node.specifiers.map(({ exported }) => exported.name ?? exported.value)
+  return node.type === 'ExportAllDeclaration' ? exportedNames(...read(node.source.value)).filter((name) => name !== 'default') : []
+}).sort()
 
 test('只轉出口的檔併成一行:改名、預設匯出、同一個名字轉兩次、只為副作用的引入都照舊', () => {
   assert.equal(once('import { A, b as c, D } from "./x.js";\nimport "./side.js";\nimport E from "./e.js";\nexport {\n  A,\n  A as A2,\n  c,\n  D as default,\n  E\n};\n'),
     'export { A, A as A2, b as c, D as default } from "./x.js";\nimport "./side.js";\nexport { default as E } from "./e.js";\n')
+})
+
+test('來源的名字全部轉出去的那一行改成 export *;少一個、改名、有預設匯出、不知道來源有什麼的照舊', () => {
+  const from = { './all.js': ['A', 'B'], './more.js': ['C', 'D'], './named.js': ['E'], './def.js': ['F', 'default'] }
+  const all = (code) => reexportAll(code, parseAst, (file) => from[file])
+  assert.equal(all('export { A, B } from "./all.js";\nexport { C } from "./more.js";\nexport { E as G } from "./named.js";\nexport { F, default } from "./def.js";\nexport { H } from "pkg";\nimport "./side.js";\n'),
+    'export * from "./all.js";\nexport { C } from "./more.js";\nexport { E as G } from "./named.js";\nexport { F, default } from "./def.js";\nexport { H } from "pkg";\nimport "./side.js";\n')
+  assert.equal(all('export { A, A as B } from "./all.js";\n'), 'export { A, A as B } from "./all.js";\n')
+  // 來源的名單讀它自己的程式;它又整支轉出別支時,列不完就當作不知道
+  assert.deepEqual(listedNames('const A = 1;\nexport {\n  A,\n  A as B\n};\nexport { C } from "./c.js";\n', parseAst), ['A', 'B', 'C'])
+  assert.deepEqual(listedNames('export default 1;\n', parseAst), ['default'])
+  assert.equal(listedNames('export { A } from "./a.js";\nexport * from "./b.js";\n', parseAst), undefined)
 })
 
 test('有一條不合就整支不動:有自己的程式、檔頭指示、引進來沒轉出去、整包引入、帶屬性的引入', () => {
@@ -246,7 +262,7 @@ async function linkedValues(chunks, names) {
 }
 
 test('真的打包一次:有沒有這一步,對外的名字與值都一樣', async () => {
-  const files = { entry: "export { one, two as second } from 'values'\nexport { default as Third } from 'third'\n", values: 'export const one = 1\nexport const two = 2\n', third: 'export default 3\n' }
+  const files = { entry: "export { one, two as second } from 'values'\nexport { default as Third } from 'third'\nexport { four, five } from 'whole'\n", whole: 'export const four = 4\nexport const five = 5\n', values: 'export const one = 1\nexport const two = 2\n', third: 'export default 3\n' }
   const run = async (plugins) => {
     const { output } = await build({
       configFile: false, logLevel: 'silent',
@@ -254,27 +270,34 @@ test('真的打包一次:有沒有這一步,對外的名字與值都一樣', asy
       plugins: [...plugins, { name: 'virtual-reexports', enforce: 'pre', resolveId: (id) => (files[id] ? id : null), load: (id) => files[id] }],
     })
     const code = output.find((chunk) => chunk.name === 'entry').code
-    return { code, values: await linkedValues(new Map(output.map((chunk) => [chunk.fileName, chunk.code])), exportedNames(code)) }
+    const chunks = new Map(output.map((chunk) => [chunk.fileName, chunk.code]))
+    const names = exportedNames(code, (from) => [chunks.get(path.posix.normalize(from))])
+    return { code, names, values: await linkedValues(chunks, names) }
   }
-  const [{ code: before, values: valuesBefore }, { code: after, values: valuesAfter }] = [await run([]), await run([reexportOncePlugin()])]
+  const [{ code: before, names: namesBefore, values: valuesBefore }, { code: after, names: namesAfter, values: valuesAfter }] = [await run([]), await run([reexportOncePlugin()])]
   assert.match(before, /^import /m)
   assert.doesNotMatch(after, /^import /m)
-  assert.deepEqual(exportedNames(after), ['Third', 'one', 'second'])
-  assert.deepEqual(exportedNames(after), exportedNames(before))
-  assert.deepEqual(valuesBefore, { one: 1, second: 2, Third: 3 })
+  assert.match(after, /^export \* from "\.\/_virtual\/whole\.js";$/m)
+  assert.deepEqual(namesAfter, ['Third', 'five', 'four', 'one', 'second'])
+  assert.deepEqual(namesAfter, namesBefore)
+  assert.deepEqual(valuesBefore, { one: 1, second: 2, Third: 3, four: 4, five: 5 })
   assert.deepEqual(valuesAfter, valuesBefore)
 })
 
 test('出貨檔:沒有一支還把名字寫兩次;每一支元件入口對外的名字,來源那一支都真的有', () => {
   const dist = path.join(root, 'dist')
   const names = new Map(globSync('**/*.js', { cwd: dist }).map((file) => [path.join(dist, file), readFileSync(path.join(dist, file), 'utf8')]))
+  const namesOf = (file) => exportedNames(names.get(file), (from) => [names.get(path.resolve(path.dirname(file), from)), () => assert.fail('來源那一支不該再整支轉出')])
   let single = 0
   for (const [file, code] of names) {
     assert.equal(once(code), code, `${path.relative(dist, file)} 還把名字寫兩次`)
+    const listed = namesOf(file) // 兩個 `export *` 帶同一個名字時兩個都不算,產品就引不到
+    assert.equal(new Set(listed).size, listed.length, `${path.relative(dist, file)} 有名字從兩支來`)
     for (const node of parseAst(code).body) {
       if (node.type !== 'ExportNamedDeclaration' || !node.source) continue
       single += 1
       const source = exportedNames(names.get(path.resolve(path.dirname(file), node.source.value)))
+      assert.notDeepEqual(node.specifiers.map(({ local, exported }) => (local.name === exported.name ? local.name : '')).sort(), source, `${path.relative(dist, file)}:${node.source.value} 還把來源的名單抄一遍`)
       for (const { local } of node.specifiers) assert.ok(source.includes(local.name ?? local.value), `${path.relative(dist, file)}:${node.source.value} 沒有 ${local.name}`)
     }
   }
@@ -284,5 +307,5 @@ test('出貨檔:沒有一支還把名字寫兩次;每一支元件入口對外的
   const listed = [...barrel.matchAll(/^export \{([^}]*)\} from /gm)].flatMap(([, list]) => list.split(',').map((name) => name.trim().split(' as ').at(-1)).filter(Boolean))
   const starred = [...barrel.matchAll(/^export \* from '\.\/(.*)'/gm)].flatMap(([, from]) => exportedNames(names.get(path.join(dist, `${from}.js`)) ?? ''))
   assert.ok(listed.length > 300)
-  assert.deepEqual(exportedNames(names.get(path.join(dist, 'index.js'))), [...new Set([...listed, ...starred])].sort())
+  assert.deepEqual(namesOf(path.join(dist, 'index.js')), [...new Set([...listed, ...starred])].sort())
 })
