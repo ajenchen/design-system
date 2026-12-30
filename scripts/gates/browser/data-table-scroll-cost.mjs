@@ -3,6 +3,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「拖直捲軸時,寫完表身位置就在同一次處理裡換列」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「補發的那一筆只寫骨架的位置,不掛骨架的捲動動畫」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#快滾時分批補列 「位置由主執行緒寫的也不進入」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#快滾時分批補列 「焦點在列裡、按住翻頁鍵的重複鍵由表格自己捲」
 // @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「指標進到那段字之前不量截斷、不掛提示的觸發層」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「內建的文字、數字格只有一層截斷提示」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 固定 10 列 「停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5),第一次捲動停下的那次重畫才把兩側補到 10」
@@ -887,7 +888,7 @@ const scrollRace = (page, { axis, from }) => page.evaluate(async ({ axis, from }
 // 不靠機器快慢:位置比列先到的寫法,每一張都整片沒有列。`late` = 對照組,擋掉表格自己補發的捲動事件(= 等瀏覽器那一筆)。
 // **照新版瀏覽器的派送時機**(2026-12-29,同一份建置兩版對照):捲動事件處理途中寫了別的捲動盒,鎖定的 Chromium 147 在同一個畫面更新裡就派送那一盒的事件,
 // Chrome 159 要到下一個。鎖定版因此看不到缺列;這裡把瀏覽器給表身的那一筆留到畫面送出之後再給,兩版量到的才一樣。
-// `by`:bar = 拖把手;key = 按住 PageDown(每張三下,一次跳過一個視窗高以上);write = 產品直接寫同樣遠的位置(表格分不出是誰捲的、照規格分批,當 key 的對照組)
+// `by`:bar = 拖把手;key = 按住 PageDown(每張三下,一次跳過一個視窗高以上);row = 同 key,焦點在列裡的勾選框(第一張那三下不是重複鍵,`first` = 有沒有被表格攔下);write = 產品直接寫同樣遠的位置(表格分不出是誰捲的、照規格分批,當 key 的對照組)
 const barDrag = (page, { late = false, by = 'bar' } = {}) => page.evaluate(async ({ late, by }) => {
   // 有的範例有好幾張表,取捲得動的那一張
   const box = [...document.querySelectorAll('[data-datatable-hscroll]')].find((b) => b.scrollHeight - b.clientHeight > 200)
@@ -910,13 +911,15 @@ const barDrag = (page, { late = false, by = 'bar' } = {}) => page.evaluate(async
   }
   bar.scrollTop = 0; box.scrollTop = 0; await wait(30)
   const stop = box.querySelector('[data-datatable-scroll-stop]')
-  if (by === 'key') stop.focus({ preventScroll: true })
+  const from = by === 'row' ? box.querySelector('[data-row-index="3"] [role="checkbox"]') : stop
+  if (by === 'key' || by === 'row') from?.focus({ preventScroll: true })
+  let first = false
   if (by === 'bar') window.addEventListener('scroll', hold, true)
   const seen = [], channel = new MessageChannel(), painted = () => new Promise((done) => requestAnimationFrame(() => { channel.port1.onmessage = done; channel.port2.postMessage(0) }))
   const step = (i) => {
     if (by === 'bar') bar.scrollTop = (bar.scrollHeight - bar.clientHeight) * i / 8
     else if (by === 'write') box.scrollTop += box.clientHeight * 2.5
-    else for (let n = 0; n < 3; n++) stop.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true, repeat: i > 1 }))
+    else for (let n = 0; n < 3; n++) { const e = new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true, repeat: i > 1 }); from?.dispatchEvent(e); if (i === 1 && e.defaultPrevented) first = true }
   }
   if (by === 'bar') press('pointerdown', 1)
   for (let i = 1; i <= 8; i++) { step(i); await painted(); seen.push([Math.round(box.scrollTop), gap()]); give() }
@@ -925,7 +928,7 @@ const barDrag = (page, { late = false, by = 'bar' } = {}) => page.evaluate(async
   window.removeEventListener('scroll', hold, true)
   if (by === 'bar') press('pointerup', 0)
   await wait(30)
-  return { moved: new Set(seen.map(([at]) => at)).size, worst: Math.max(...seen.map(([, g]) => g)), empty: seen.filter(([, g]) => g > 2).length, of: seen.length, far: box.scrollHeight / box.clientHeight }
+  return { moved: new Set(seen.map(([at]) => at)).size, worst: Math.max(...seen.map(([, g]) => g)), empty: seen.filter(([, g]) => g > 2).length, of: seen.length, far: box.scrollHeight / box.clientHeight, first, held: !!from && document.activeElement === from }
 }, { late, by })
 
 // 補發的捲動事件不掛骨架的捲動動畫。數「在哪一種捲動事件裡掛的」,不數樣式計算:多算的那一次只在 Chrome 159 看得到,鎖定的 Chromium 147 看不到。
@@ -1826,6 +1829,14 @@ try {
           const keyOk = key.worst <= BUDGET.barGap
           console.log(`${keyOk ? '✓' : '✗'} ${short} S5 按住 PageDown 的途中:送出 ${key.of} 張,最空的一張 ${key.worst}% 沒有列、${key.empty} 張缺列(≤ ${BUDGET.barGap}%)`)
           if (!keyOk) failed++
+          // 合成的按鍵瀏覽器自己不捲,所以沒有動 = 表格沒有接重複鍵(交給瀏覽器跑捲動動畫,修前),是產品的錯,不是沒量到
+          const row = await barDrag(page, { by: 'row' })
+          if (!row?.held) instrument(REST_STORY, ':S5 焦點在列裡按住 PageDown:列裡沒有勾選框,或焦點沒留在上面')
+          else {
+            const rowOk = row.moved >= 6 && row.worst <= BUDGET.barGap && !row.first
+            console.log(`${rowOk ? '✓' : '✗'} ${short} S5 焦點在列裡的勾選框、按住 PageDown:重複鍵讓表格捲了 ${row.moved} 個位置(≥ 6;不到 = 交給瀏覽器跑捲動動畫,列跟不上),最空的一張 ${row.worst}% 沒有列(≤ ${BUDGET.barGap}%);不是重複鍵的那幾下${row.first ? '被表格攔下(按一次要等整頁畫完才動)' : '照舊交給瀏覽器'}`)
+            if (!rowOk) failed++
+          }
           const write = await barDrag(page, { by: 'write' }); const writeOk = !!write && write.worst > 50
           console.log(`${writeOk ? '✓' : '✗'} ${short} S5 按住 PageDown 的對照組(同樣的距離、照快滾分批補):最空的一張 ${write?.worst}% 沒有列(必須 > 50%)`)
           if (!writeOk) { failed++; controlBad++ }

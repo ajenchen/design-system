@@ -171,15 +171,15 @@ const ROWS_TABLE = [
 const MAIN_DRIVES = [
   /const onVProxyScroll = (?:(?!\n  \}, \[)[\s\S])*?\n    noteDriven\(shellRef\)\n(?:(?!\n  \}, \[)[\s\S])*?\n    writeScroll\(cb, 'y', to\)\n/,
   /\n +body\.scrollTop = body\.scrollHeight\n[^\n]+\n +noteDriven\(shellRef\)\n/,
-  /\n    e\.preventDefault\(\)\n    noteDriven\(shellRef\)\n    cb\.scrollTop \+= dy\n/,
-  /\n    e\.preventDefault\(\)\n    noteDriven\(shellRef\)\n    if \(rowsJump\) /,
+  /\n    e\.preventDefault\(\)\n    noteDriven\(shellRef\)\n[^\n]+\n    else box\.scrollTop \+= dy\n/,
+  /\n    e\.preventDefault\(\)\n    noteDriven\(shellRef\)\n    if \(edge && rowsJump\) virtualizer/,
   /\n    if \(\/\^\(Page\|Home\|End\)\/\.test\(e\.key\) && !isTextEntryElement\(from\) && smoothUnlessReduced\(\) === 'auto'\) noteDriven\(shellRef\)\n/,
   /\n      if \(options\.behavior\) noteDriven\(shellRef\)\n/,
   /\n      noteDriven\(shellRef\)\n      cb\.scrollBy\(/,
 ]
 const NOTES_NOW = /\nconst noteDriven = [^\n]*\{ shell\.current\.drivenAt = performance\.now\(\) \}\n/
 /** 只有這幾處記:不捲動的鍵、打字也記的話,同時快甩整段都不分批(2026-12-29) */
-const NOTE_COUNT = MAIN_DRIVES.length + 2 // 拖直捲軸、貼回最底那兩段頭尾各記一次
+const NOTE_COUNT = MAIN_DRIVES.length + 1 // 拖直捲軸、貼回最底那兩段頭尾各記一次(+2);翻頁鍵與 Home / End 是同一行記的(−1)
 const mainNeverBatches = (src) => (src.match(/noteDriven\(shellRef\)/g) ?? []).length === NOTE_COUNT && /&& now - S\.drivenAt > SCROLL_END_MS,/.test(src) && NOTES_NOW.test(src) && MAIN_DRIVES.every((at) => at.test(src))
 const runRows = (fn, label) => { let wrong = 0; for (const [name, o, want] of ROWS_TABLE) { const got = fn(o); const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) wrong++; if (label === 'real') { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 分批選列|${name}${ok ? '' : ` → ${got}(期望 ${want})`}`) } } return wrong }
 runRows(real.batchRowIndexes, 'real')
@@ -203,7 +203,7 @@ if (SELFTEST) {
     ['拖著走時沒記時刻', src.replace(MAIN_DRIVES[0], (m) => m.replace(/\n    noteDriven\(shellRef\)/, ''))],
     ['貼著底時沒記時刻', src.replace(MAIN_DRIVES[1], (m) => m.replace(/\n +noteDriven\(shellRef\)/, ''))],
     ...['翻頁鍵與上下鍵', 'Home / End', '減少動態時列裡的鍵', '捲到指定列', '停在捲軸上滾'].map((what, i) => [`${what}沒記時刻`, src.replace(MAIN_DRIVES[2 + i], (m) => m.replace(/[^\n]*noteDriven\(shellRef\)\n/, ''))]),
-    ['任何鍵都記時刻', src.replace(/\n    const box = centerBodyRef\.current, own = [^\n]*/, (m) => `${m}\n    if (own) noteDriven(shellRef)`)],
+    ['任何鍵都記時刻', src.replace(/\n    const from = [^\n]*, box = centerBodyRef\.current, own = [^\n]*/, (m) => `${m}\n    if (own) noteDriven(shellRef)`)],
     ['判分批時不看記下的時刻', src.replace(/ && now - S\.drivenAt > SCROLL_END_MS,/, ',')],
   ]) { const red = broken !== src && !mainNeverBatches(broken); if (!red) fail++; console.log(`${red ? '✓' : '✗'} 對照組|主執行緒寫的照樣分批:${name} → ${red ? '會紅' : '沒紅'}`) }
   for (const [name, wrong] of [
