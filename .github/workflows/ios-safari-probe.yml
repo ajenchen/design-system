@@ -1,0 +1,23 @@
+# 一次性量測:在 iPhone 模擬器的 Safari 開公開的範例站,看表格墊底的灰條有沒有透出來。量完就刪這條分支,不合併。
+name: iOS Safari probe
+on:
+  push:
+    branches: ['claude/ios-safari-probe-*']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ios-probe
+      - run: python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install pillow
+      - run: |
+          xcrun simctl list devices available | grep iPhone | head -20
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];k=sorted([x for x in d if 'iOS' in x])[-1];print([v['udid'] for v in d[k] if 'iPhone' in v['name']][0])")
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b | tail -2
+          xcrun simctl ui "$UDID" appearance dark
+          UDID="$UDID" PY="$RUNNER_TEMP/v/bin/python" OUT="$RUNNER_TEMP/shots" node .github/ios-probe/probe.mjs
