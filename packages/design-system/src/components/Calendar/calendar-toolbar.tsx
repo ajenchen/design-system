@@ -42,7 +42,7 @@ import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { DropdownMenu, PlainDropdownMenuContent as DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 

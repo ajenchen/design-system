@@ -35,7 +35,7 @@ import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
-  DropdownMenuContent,
+  PlainDropdownMenuContent as DropdownMenuContent,
   PlainDropdownMenuItem as DropdownMenuItem, // 這裡的選單從不放頭像 → 不帶頭像與名片那一套
   DropdownMenuSeparator,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'

@@ -25,7 +25,7 @@ import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { isPointerStill, markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input-modality'
 import { readOnceAs, treatTouchAsHover } from '@/design-system/lib/touch-hover'
 import { useWindowedRowAttributes } from '@/design-system/lib/windowed-rows'
-import { MenuBody } from './dropdown-menu-rows'
+import { MenuBody, MenuRows } from './dropdown-menu-rows'
 // 停用原因的接法(停得到、按了不做事、側邊 Tooltip、讀屏念原因)住在 dropdown-menu-disabled-reason.tsx(2026-12-08 拆檔,見該檔檔頭)
 import { explainedDisabledClass, useDisabledItem } from './dropdown-menu-disabled-reason'
 import { useOwnElement, type OwnElementProps } from './dropdown-menu-own-element' // asChild
@@ -289,7 +289,8 @@ interface DropdownMenuContentProps
   virtualScroll?: boolean
 }
 
-const DropdownMenuContent = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<
+// 主體只有一份,`virtualScroll` 開了用哪一套畫列由呼叫端給(同 menu-item.tsx 的 createRow)
+const createContent = (VirtualRows?: typeof MenuRows) => outsideWhileOpen(React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   DropdownMenuContentProps
 >(({ className, size = 'md', side = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.side, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, align = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.align, minWidth, maxHeight, virtualScroll, children, onKeyDown, onCloseAutoFocus, onEscapeKeyDown, onInteractOutside, style, ...props }, ref) => {
@@ -352,12 +353,17 @@ const DropdownMenuContent = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<
       {...menuKeyboard.escapeProps}
       onInteractOutside={menuKeyboard.onInteractOutside}
     >
-      <FieldMenuAlignContext.Provider value={false}><MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody></FieldMenuAlignContext.Provider>
+      <FieldMenuAlignContext.Provider value={false}><MenuBody size={size} Rows={virtualScroll && VirtualRows}>{children}</MenuBody></FieldMenuAlignContext.Provider>
     </DropdownMenuPrimitive.Content>
   </DropdownMenuPortal>
   )
 }))
+const DropdownMenuContent = /* @__PURE__ */ createContent(MenuRows)
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName
+
+/** @internal DS 內部從不開 `virtualScroll` 的選單用:跟 `DropdownMenuContent` 同一個主體,只是不收 `virtualScroll`。 */
+export const PlainDropdownMenuContent = /* @__PURE__ */ createContent() as React.ForwardRefExoticComponent<Omit<DropdownMenuContentProps, 'virtualScroll'> & React.RefAttributes<HTMLDivElement>>
+PlainDropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName
 
 // ── SubContent ──
 const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /* @__PURE__ */ React.forwardRef<
@@ -412,7 +418,7 @@ const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /
       onKeyDown={subKeyboard.onKeyDown}
       {...subKeyboard.escapeProps}
     >
-      <MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody>
+      <MenuBody size={size} Rows={virtualScroll && MenuRows}>{children}</MenuBody>
     </DropdownMenuPrimitive.SubContent>
   )
 }))
