@@ -14,7 +14,7 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前跑一次 `--merge-point --cheap-static --run`,它挑划算的與首輪紅過的先跑,印「這次不用先在本機跑」就直接推送」
  * @gate-contract
  *   保證: --fan-in(必過檢查 Verify 的判定):綠 ⇔ ci-scope 成功、輸出讀得懂,而且每個上游 job 要嘛 success、要嘛正好是 ci-scope 點名
- *         「依改動略過」而且結果真的是 skipped(逐個印理由);--full-suite(必過檢查 Full suite 的判定,BL-340 選項 B):mode = full 那一輪
+ *         「依改動略過」而且結果真的是 skipped(逐個印理由);--full-suite(Full suite 那一格的判定,BL-340):mode = full 那一輪
  *         綠 ⇔ ci-scope success、skip 是空物件、verify 與其餘每個上游都 success(一個 skipped 都不准);mode = selective 那一輪名字不是必過的,
  *         不判(exit 0);mode = pre-merge(正式 PR,相對 main 依改動)那一輪:skip 點名的要 skipped、其餘每個上游 success,而且略過的每個 job
  *         在比較基準 main commit(ci-scope 的 verified-base)那一輪 push CI 都 success(GITHUB_TOKEN 讀;讀不到 / 還在跑到期 / 不是綠 → 紅);
@@ -35,7 +35,7 @@
  *             本機 `--scope --files=a,b` 印同一份判定(兩面對照用)。
  *   --fan-in  ci.yml 的必過 fan-in(Verify)呼叫:每個上游要嘛 success、要嘛是 ci-scope 點名略過而且真的是 skipped(fanInVerdict),
  *             略過的逐個印「依改動略過」與理由;ci-scope 沒成功 / 輸出讀不懂 = 紅(不知道該跑哪些就不放行)。
- *   --full-suite ci.yml 的 full-suite job 呼叫(必過檢查「Full suite(合併前 exact head 全套)」;名字依 mode 分流,見 scripts/lib/ci-full-suite.mjs):
+ *   --full-suite ci.yml 的 full-suite job 呼叫(「Full suite(合併前 exact head 全套)」;名字依 mode 分流,見 scripts/lib/ci-full-suite.mjs):
  *             全套那一輪每個上游都要 success;合併前那一輪(pre-merge)略過的每個 job 要在比較基準 main 那一輪 push CI success
  *             (這個 job 用 GITHUB_TOKEN 讀,readBaseCiEvidence + baseEvidenceVerdict;fullSuiteVerdict);草稿依改動那一輪名字不是必過的,印說明、不判。
  *   合併前 exact head 一定要過合併前全套(不是約定;怎樣算過只住 scripts/lib/ci-full-suite.mjs,release:auto 用它的 classifyFullSuite —— pr-checks 完成條件
