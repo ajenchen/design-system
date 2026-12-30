@@ -208,8 +208,8 @@ export const Inspector: StoryObj<InspectorArgs> = {
   render: (args) => (
     <div data-layout-body="fill" className={args.flush ? 'h-screen bg-surface' : 'h-screen px-[var(--layout-space-loose)] bg-canvas'}>
       <CalendarDemo
-        // defaultView / scrollTime 只在掛載(與切檢視)時用:控制面板換了就重新掛載,畫面才跟著換
-        key={`${args.defaultView}|${args.scrollTime}|${(args.views ?? []).join(',')}`}
+        // defaultView / scrollTime 只在掛載(與切檢視)時用:控制面板換了就重新掛載,畫面才跟著換;只增減 views 不重新掛載,跟產品當場增減一樣
+        key={`${args.views?.includes(args.defaultView ?? 'month') ? args.defaultView : ''}|${args.scrollTime}`}
         views={args.views && args.views.length > 0 ? args.views : undefined}
         defaultView={args.views?.includes(args.defaultView ?? 'month') ? args.defaultView : undefined}
         scrollTime={args.scrollTime}

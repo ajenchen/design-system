@@ -404,7 +404,7 @@ export interface OverflowCollapseItemOptions {
    * 下拉鈕**換成別的項目時最寬會多寬**(版面盒,含內距;給 `menuFallback` 用)。按鈕照目前那一項的字自然寬,
    * 但收不收只能看工具列多寬、不能看此刻選哪一項 —— 不然同一個寬度下換一次檢視,旁邊的按鈕就跟著收起或放回來。
    * 給了 = 判斷時一律以這個寬留位,比它窄的那一段由列裡撐開的項目(標題)吃掉;不給 = 照此刻畫的寬。
-   * 量的當下呼叫,要給不變的函式(跟 `ref` 一起記住)。
+   * 量的當下呼叫。選項沒變時要給同一個函式;選項增減、換字時給新的一個 —— 換了才會重新登記、重量(只剩短的那幾項時按鈕的寬可能沒變,看尺寸看不出來)。
    */
   menuWidthOf?: (el: HTMLElement) => number
 }
@@ -892,6 +892,17 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     }
   }, [])
 
+  /** 每一個 `menuWidthOf` 的號碼:併進登記的鍵,換了函式 = 換一支 ref = 重新登記、重量 */
+  const menuWidthIds = React.useRef(new WeakMap<(el: HTMLElement) => number, number>())
+  const nextMenuWidthId = React.useRef(1)
+  /** 每一項上次登記時的 `menuWidthOf`:換了 = 選項增減或換字,沒畫出來的那一種樣子(分段)的寬也不準了 */
+  const lastMenuWidthOf = React.useRef(new Map<number, (el: HTMLElement) => number>())
+  const menuWidthId = (fn?: (el: HTMLElement) => number) => {
+    if (!fn) return 0
+    if (!menuWidthIds.current.has(fn)) menuWidthIds.current.set(fn, nextMenuWidthId.current++)
+    return menuWidthIds.current.get(fn)
+  }
+
   const cached = (key: string, make: () => (el: HTMLElement | null) => void) => {
     let ref = refCache.current.get(key)
     if (!ref) { ref = make(); refCache.current.set(key, ref) }
@@ -904,12 +915,16 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     // 兩個都給時以 menuFallback 為準(見 OverflowCollapseItemOptions)
     const menuFallback = options.menuFallback ?? false
     const iconOnlyFallback = !menuFallback && (options.iconOnlyFallback ?? false)
-    const key = `item\u0000${index}\u0000${priority}\u0000${group}\u0000${iconOnlyFallback}\u0000${menuFallback}`
+    const key = `item\u0000${index}\u0000${priority}\u0000${group}\u0000${iconOnlyFallback}\u0000${menuFallback}\u0000${menuWidthId(options.menuWidthOf)}`
     return cached(key, () => (el) => {
       version.current++
       const prev = items.current.get(index)
       if (el) {
         if (prev && prev.el !== el) untrack(prev.el)
+        if (options.menuWidthOf) {
+          if (lastMenuWidthOf.current.has(index) && lastMenuWidthOf.current.get(index) !== options.menuWidthOf) formWidths.current.delete(index)
+          lastMenuWidthOf.current.set(index, options.menuWidthOf)
+        }
         items.current.set(index, { el, key, priority, group, iconOnlyFallback, menuFallback, menuWidthOf: options.menuWidthOf })
         track(el)
         // 換樣子重掛前握著焦點 → 還給新的那一顆(鍵盤使用者縮放視窗時焦點不掉到 body)

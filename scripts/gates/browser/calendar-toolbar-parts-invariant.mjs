@@ -30,6 +30,8 @@
  *             鈕寬 − 字寬四種都一樣(±0.5;字寬用 Range 另外量,不讀元件算的)。兩種密度。
  *         NW14 同一個寬度換檢視,旁邊的按鈕不跟著收起或跑出來:第二、第三階的門檻往窄 28、往寬 3 逐 1px,四種檢視都在同一階、都沒有溢出;
  *             NW6 的門檻以四種裡最寬的那顆下拉鈕算。
+ *         NW15 檢視清單當場增減,工具列在第幾階跟用那份清單重新開頁一樣:元件檢閱器停在日檢視,每 6px 一個寬把清單在「日、週」與四種之間來回換;
+ *             按鈕上的字沒變(還是「日」),看尺寸看不出來,要靠重新登記才會重量。
  *         NW12 下拉鈕用滑鼠選一項、用鍵盤選一項:檢視換了、選單收起、焦點回到下拉鈕,再按一下就開(不是先關掉留著的那一份)。
  *         工具列鍵盤(2026-12-19 BL-633;keyboard-model-canonical.md「工具列:整條一站 + ← →」,calendar-parts.spec.md「鍵盤 = 工具列的」):
  *         TB1 工具列容器 role=toolbar、有名稱;
@@ -55,7 +57,8 @@
  *       工具列鍵盤:改前的每顆一站(每顆 tabindex 0、方向鍵不到工具列)→ TB2 / TB3;分段上的 ← → 不到工具列(第一版:分段自己管 ← →)→ TB3;
  *       分段上 ↑ ↓ 不到工具列 → TB4;
  *       另以判定表(純函式 judgeNarrow / judgeFocusRoundtrip / judgeProductCollapse,拿正式量到的資料改一格)證明 NW3 / NW4 / NW5 / NW11 會紅,
- *       以及「改了 priority 收的順序沒跟著變」(PR1)、「篩選比新增晚收」(PO1-order)、「同時兩顆「…」」(PO1-single)會紅。
+ *       以及「改了 priority 收的順序沒跟著變」(PR1)、「篩選比新增晚收」(PO1-order)、「同時兩顆「…」」(PO1-single)、「清單增減了、階沒跟著變」(NW15)會紅。
+ *       NW15 修前(清單變了不重新登記)的建置上實跑是紅的(2026-12-30)。
  *       NW11 修前(use-overflow-items.ts 只在焦點「不在」新元素裡才接力)的建置上實跑是紅的(2026-12-04,cal2 報告 (12))。
  *   綠: 全部量到且照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等工具列與格陣出現);開不起來、
  *       縮放範圍沒走到全部四階、零件寬量不到 = 儀器失效(exit 2)。
@@ -68,6 +71,7 @@ import { join } from 'node:path'
 import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 /** 對照組同時開幾個瀏覽器(--lanes=<n>) */
@@ -75,6 +79,7 @@ const LANES = lanesFromArgs()
 const VIEWPORT = { width: 1280, height: 800 }
 
 const STORY_DEFAULT = 'design-system-components-calendar-展示--team-week-view'
+const STORY_INSPECTOR = 'design-system-components-calendar-設計規格--inspector'
 const STORY_COMPOSED = 'design-system-components-calendar-展示--toolbar-parts-default-composition'
 /** 產品自己組的工具列(篩選 + 產品自己的「更多」,新增放在「更多」裡、不畫 DS 的「新事件」;沒有檢視切換):只判 NW1 / NW2 / NW10。
  *  2026-12-04 前這一則也放了 DS 的「新事件」,窄時會跟產品的「更多」同時出現兩顆溢出鈕(cal2 核對 N2;calendar.spec.md「工具列」窄寬條「限制」) */
@@ -224,6 +229,14 @@ export function judgeViewStages(views) {
   const reached = new Set(views[0].samples.map(stageOf))
   return { id: 'NW14-view-switch 同寬換檢視不換階、不溢出', ok: views.length === VIEW_NAMES.length && [1, 2, 3].every((k) => reached.has(k)) && !bad.length && !over.length,
     detail: bad.length || over.length ? `不同階 ${bad.length} 格(${bad.slice(0, 4).join(';')});溢出 ${over.length} 格(${over.slice(0, 4).join(';')})` : `${views[0].samples.length} 個寬 × ${views.length} 種檢視,走到第 ${[...reached].join('、')} 階` }
+}
+
+/** NW15(純函式):live / fresh = 每個寬的階 [{ w, few, all }](few = 日、週;all = 四種);live = 當場增減後量到的、fresh = 用那份清單重新開頁量到的 */
+export function judgeLiveViews(live, fresh) {
+  const bad = live.flatMap((s, i) => ['few', 'all'].filter((k) => s[k] !== fresh[i]?.[k]).map((k) => `${s.w}:${k === 'all' ? '加到四種' : '減到兩種'} 階 ${s[k]}、重開 ${fresh[i]?.[k]}`))
+  const differs = fresh.filter((s) => s.few !== s.all).length
+  return { id: 'NW15-live-views 檢視清單當場增減 = 重新開頁', ok: live.length > 0 && live.length === fresh.length && differs > 0 && !bad.length,
+    detail: bad.length ? `不同 ${bad.length} 格(${bad.slice(0, 4).join(';')})` : `${live.length} 個寬,其中 ${differs} 個寬兩份清單的階不同` }
 }
 
 /**
@@ -583,6 +596,59 @@ async function main() {
     return out
   }
 
+  /** NW15:三趟同一組寬 —— 兩種檢視重開、四種檢視重開、同一頁當場來回換 */
+  async function measureLiveViews(page) {
+    const FEW = ['day', 'week'], ALL = ['day', 'week', 'month', 'agenda']
+    const openWith = async (views) => {
+      const args = [...views.map((v, i) => `views[${i}]:${v}`), 'defaultView:day'].join(';')
+      await openStory(page, `${storyUrl(STORY_INSPECTOR)}&args=${encodeURIComponent(args)}`, {
+        waitFor: () => !!document.querySelector('[data-calendar-toolbar] [data-calendar-title]'), settleFrames: 5, notFound: server.notFound,
+      })
+    }
+    // 整段在頁面裡跑:逐寬設寬(→ 換清單)→ 等連兩格不變 → 讀
+    const walk = async (swaps) => {
+      const got = await page.evaluate(async ({ storyId, swaps, from, to, step }) => {
+        const bar = document.querySelector('[data-calendar-toolbar]')
+        const root = bar.parentElement
+        const channel = window.__STORYBOOK_ADDONS_CHANNEL__ ?? window.__STORYBOOK_PREVIEW__?.channel
+        if (!channel) return { missing: '頁面上沒有 Storybook 頻道' }
+        const seen = (el) => Boolean(el && el.getClientRects().length > 0)
+        const read = () => ({
+          segmented: seen(bar.querySelector(':scope > [role="radiogroup"]')), menu: seen(bar.querySelector(':scope > [data-calendar-view-menu]')),
+          createVisible: seen([...bar.children].find((el) => el.tagName === 'BUTTON' && el.textContent?.trim() === '新事件')),
+          moreVisible: seen(bar.querySelector(':scope > [data-calendar-toolbar-more]')), overflowing: bar.hasAttribute('data-overflowing'),
+        })
+        const frame = () => new Promise((r) => requestAnimationFrame(() => r()))
+        const settled = async () => {
+          await frame(); await frame()
+          let last = JSON.stringify(read()); let same = 0
+          for (let i = 0; i < 30 && same < 2; i++) { await frame(); const now = JSON.stringify(read()); same = now === last ? same + 1 : 0; last = now }
+          return read()
+        }
+        const swap = async (views) => { channel.emit('updateStoryArgs', { storyId, updatedArgs: { views } }); for (let i = 0; i < 4; i++) await frame() }
+        root.style.flex = 'none'
+        const out = []
+        for (let w = from; w >= to; w -= step) {
+          root.style.width = `${w}px`
+          const row = { w }
+          if (!swaps) row.now = await settled()
+          else { await settled(); for (const [key, views] of swaps) { await swap(views); row[key] = await settled() } }
+          out.push(row)
+        }
+        return bar.isConnected ? { out } : { missing: '換清單時整個行事曆重新掛載了,量不到「當場」' }
+      }, { storyId: STORY_INSPECTOR, swaps, from: 700, to: 340, step: 6 })
+      if (got.missing) throw new StoryRenderInstrumentError({ storyId: STORY_INSPECTOR, kind: 'probe', reason: got.missing })
+      return got.out
+    }
+    await openWith(FEW)
+    const few = await walk(null)
+    // 接著同一頁當場換:每個寬先加到四種、再減回兩種
+    const live = (await walk([['all', ALL], ['few', FEW]])).map((r) => ({ w: r.w, all: stageOf(r.all), few: stageOf(r.few) }))
+    await openWith(ALL)
+    const all = await walk(null)
+    return { live, fresh: few.map((r, i) => ({ w: r.w, few: stageOf(r.now), all: stageOf(all[i].now) })) }
+  }
+
   /** NW8 / NW9:實量的門檻中間各取一個寬,點開下拉鈕 / 「…」 */
   async function checkMenus(page, req, mutant) {
     const results = []
@@ -791,6 +857,9 @@ async function main() {
       for (const density of ['md', 'lg']) {
         runOnce.menuButtons[density] = await measureMenuButtons(page, { density })
         results.push(judgeMenuButtons(density, runOnce.menuButtons[density]))
+        // 每一階的門檻都由中文字寬算出來(BL-276):中文不是真的中文字型畫的就不判
+        const font = await probeCjkFont(page)
+        if (!font.ok) throw new StoryRenderInstrumentError({ storyId: STORY_DEFAULT, kind: 'probe', reason: describeCjkFont(font) })
         sweeps.push(await sweep(page, { density, title: 'same', dir: 'shrink' }))
         sweeps.push(await sweep(page, { density, title: 'cross', dir: 'shrink' }))
       }
@@ -820,6 +889,8 @@ async function main() {
       if (!mutant) {
         runOnce.req = req
         results.push(judgeViewStages(await sweepViews(page, req)))
+        runOnce.liveViews = await measureLiveViews(page)
+        results.push(judgeLiveViews(runOnce.liveViews.live, runOnce.liveViews.fresh))
         runOnce.focusRoundtrip = await measureFocusRoundtrip(page, req)
         results.push(judgeFocusRoundtrip(runOnce.focusRoundtrip))
       }
@@ -876,6 +947,12 @@ async function main() {
       m.afterArrow = { ...m.after }
       const r = judgeFocusRoundtrip(m)
       judged.push({ name: '判定表:換回分段後焦點停在外框', expect: ['NW11'], caught: !r.ok, red: r.ok ? [] : [r.id] })
+    }
+    {
+      // 修前的實況:加了檢視,階還停在只有兩種時的那一階
+      const { live, fresh } = clone(runOnce.liveViews)
+      const r = judgeLiveViews(live.map((s, i) => ({ ...s, all: fresh[i].few })), fresh)
+      judged.push({ name: '判定表:清單增減了、階沒跟著變', expect: ['NW15'], caught: !r.ok, red: r.ok ? [] : [r.id] })
     }
     return judged
   }
