@@ -948,8 +948,9 @@ const readPieceTexts = () => page.evaluate(() => [...document.querySelectorAll('
     short.parentElement.append(probe)
     const room = short.parentElement.getBoundingClientRect().width, w = probe.getBoundingClientRect().width, rangeW = rectOf(timeText).width
     probe.remove()
-    const drawn = getComputedStyle(short, '::after').display !== 'none' && short.getBoundingClientRect().width >= w - 0.5 && short.scrollHeight <= short.clientHeight + 1
-    steps = { want: rangeW <= room ? '整段' : w <= room ? '短' : '不寫', got: [time !== 'none' && '整段', drawn && '短'].filter(Boolean).join('+') || '不寫', near: Math.min(Math.abs(rangeW - room), Math.abs(w - room)) < 0.5, short: probe.textContent, room }
+    const shortW = short.getBoundingClientRect().width
+    const drawn = getComputedStyle(short, '::after').display !== 'none' && shortW > 1 && short.scrollHeight <= short.clientHeight + 1, half = drawn && shortW < w - 0.5
+    steps = { want: rangeW <= room ? '整段' : w <= room ? '短' : '不寫', got: [time !== 'none' && '整段', drawn && (half ? '短(被切)' : '短')].filter(Boolean).join('+') || '不寫', near: Math.min(Math.abs(rangeW - room), Math.abs(w - room)) < 0.5, short: probe.textContent, room }
   }
   const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 12)
   const hit = document.elementFromPoint(x, y)
@@ -5146,6 +5147,8 @@ const MUTANTS = [
   // 很窄的方塊裡時間自己折成兩行、上半截露在標題底下(2026-12-24 改寫法時真的發生過:週檢視 1280、四筆並排)
   { name: '週檢視窄方塊的時間折成兩行、露出半截', block: 'titleEllipsis', expect: ['EL1'], css: '[data-calendar-block] [data-calendar-time] { white-space: normal !important; }' },
   { name: '兩行方塊放不下整段就什麼都不寫(沒有第二階)', block: 'titleEllipsis', expect: ['EL2'], css: '[data-calendar-time-short]::after { display: none !important; }' },
+  { name: '兩行方塊的短寫法放不下還硬畫、被切一半(沒有第三階)', block: 'titleEllipsis', expect: ['EL2'], css: '[data-calendar-time-short]::before { display: none !important; }' },
+  { name: '兩行方塊整段放得下也只寫開始時間(沒有第一階)', block: 'titleEllipsis', expect: ['EL2'], css: '[data-calendar-block] [data-calendar-time] { flex-basis: 200% !important; }' },
   { name: '兩行方塊的短寫法跟整段一起畫', block: 'titleEllipsis', expect: ['EL2'], css: '[data-calendar-time-short] { flex: none !important; width: max-content !important; }' },
   // 長條改看欄寬、不看自己那一段的寬(= 沒把橫跨幾欄算進去):長條的時間在 134 以下被拿掉
   { name: '跨日長條只看一欄的寬', block: 'narrowTime', expect: ['NT3'], dom: () => {
