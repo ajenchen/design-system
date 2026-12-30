@@ -106,7 +106,7 @@ const FORCED_CASES = [
   { name: '日期區間起點', story: `${DS}datepicker-展示--range-popover-open`, on: 'td[class*="before:rounded-l-full"]' },
   { name: '日期區間中段(DatePicker,沒有 aria-selected)', story: `${DS}datepicker-展示--range-popover-open`, on: 'td[class*="before:bg-neutral-selected"][class*="before:-inset-x"]', textOnFill: 'button' },
   { name: '日期區間預覽框', story: `${DS}datepicker-展示--range-preview-extend`, on: 'td[class*="after:range-lines"]:not([class*="before:bg-neutral-selected"])' },
-  { name: '今天底線(日期面板)', story: 'design-system-internal-dategrid-設計原則--locale-rule', on: 'td[class*="after:bg-primary"]' },
+  { name: '今天底線(日期面板)', story: 'design-system-internal-dategrid-設計原則--locale-rule', on: 'td.day-today' },
   { name: '選單開著的按鈕', story: `${DS}dropdownmenu-展示--radio-items`, press: 'button[aria-haspopup]', on: 'button[aria-haspopup][aria-expanded=true]' },
   { name: '月曆事件詳情開著', story: `${DS}calendar-設計規格--detail-open`, on: '[data-calendar-event-id][data-detail-open]' },
   { name: '區間格(試算表)', story: `${DS}datatable-展示--spreadsheet-cursor-contract`, press: 'text=Wireless Bluetooth Headphones #1', keys: ['Shift+ArrowDown'], on: '[data-range-cell]:not(:first-child)', nth: 1 },
@@ -141,6 +141,9 @@ const FORCED_PAIRS = [
   { name: '選中又有鍵盤焦點:框往內 4px(側欄目前項)', story: `${DS}sidebar-展示--row-sync`, focus: true, sel: '[data-sidebar=menu-button][data-active=true]', prop: 'outlineOffset', want: '-4px', broke: '@layer theme{[data-active=true]{outline-offset:-2px!important}}' },
   { name: '已選又反白的那一列:框往內 4px', story: `${DS}select-展示--clearable`, press: '[role=combobox]', sel: '[cmdk-item].bg-neutral-selected[aria-selected=true]', prop: 'outlineOffset', want: '-4px', broke: '@layer theme{[cmdk-item]{outline-offset:-2px!important}}' },
   { name: '選中日期的焦點框換成 HighlightText', story: 'design-system-internal-dategrid-展示--single', sel: '[role=gridcell][aria-selected=true]', prop: '--on-emphasis', want: 'HighlightText', broke: '[role=gridcell]{--on-emphasis:Highlight!important}' },
+  { name: '日期的標記點畫得出來', story: 'design-system-internal-dategrid-設計規格--state-behavior', sel: 'td.day-marked:not([data-selected]) > button:not(:disabled,[aria-disabled=true])', pseudo: '::before', prop: 'backgroundColor', want: 'CanvasText', broke: null },
+  { name: '不能選的日子,標記點用停用色', story: 'design-system-internal-dategrid-設計規格--state-behavior', sel: 'td.day-marked:not([data-selected]) > button:is(:disabled,[aria-disabled=true])', pseudo: '::before', prop: 'backgroundColor', want: 'GrayText', broke: null },
+  { name: '選中的日子,標記點跟填色上的數字同色', story: 'design-system-internal-dategrid-設計規格--state-behavior', sel: 'td.day-marked[data-selected] > button', pseudo: '::before', prop: 'backgroundColor', want: 'HighlightText', broke: '@layer theme{.day-marked>button::before{background:CanvasText!important}}' },
   { name: '成功的進度條畫得出來', story: `${DS}progressbar-設計規格--color-matrix`, sel: '.bg-success:empty', prop: 'backgroundColor', want: 'Highlight', broke: null },
   { name: '失敗的進度條畫得出來', story: `${DS}progressbar-設計規格--color-matrix`, sel: '.bg-error:empty', prop: 'backgroundColor', want: 'Highlight', broke: null },
   { name: '進度條的軌道有輪廓', story: `${DS}progressbar-設計規格--color-matrix`, sel: '[role=progressbar]', prop: 'outlineStyle', want: 'solid', broke: null },
@@ -167,7 +170,7 @@ const FORCED_PAIRS = [
 /** 把一個元素(含裡面)的狀態撥回「沒有」;`window.__restoreState()` 還原。頁面內執行。 */
 function clearState(root) {
   const undo = []
-  const STATE_CLASS = /^(hover:|\[&>button\]:|after:|before:)*!?(bg-(neutral-selected|primary|primary-subtle|info)|(text|border)-primary|text-on-emphasis|range-(lines|clip-start|clip-end))$/
+  const STATE_CLASS = /^(hover:|\[&>button\]:|after:|before:)*!?(bg-(neutral-selected|primary|primary-subtle|info)|(text|border)-primary|text-on-emphasis|range-(lines|clip-start|clip-end)|day-today)$/
   const OFF = { active: 'inactive', on: 'off', checked: 'unchecked', indeterminate: 'unchecked', open: 'closed' }
   for (const node of [root, ...root.querySelectorAll('*')]) {
     const saved = [...node.attributes].map((a) => [a.name, a.value])
@@ -394,7 +397,7 @@ try {
     }
   }
   // 填了底之後,疊在上面的東西也要看得清;不是選中的不能被填
-  for (const { name, story, sel, prop, want, broke, focus, html, dark, press } of FORCED_PAIRS) {
+  for (const { name, story, sel, prop, want, broke, focus, html, dark, press, pseudo = null } of FORCED_PAIRS) {
     await page.emulateMedia({ forcedColors: 'active', colorScheme: dark ? 'dark' : 'light' })
     await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { notFound: server.notFound })
     await page.addStyleTag({ content: '*,::before,::after{transition:none!important}' }) // 勾選框有顏色過渡,不關掉會讀到換色途中的值
@@ -403,19 +406,19 @@ try {
     if (SELFTEST && broke) await page.addStyleTag({ content: broke })
     if (SELFTEST && !broke) await page.evaluate(dropForcedRules)
     if (focus) { await page.keyboard.press('Tab'); await page.locator(focus === true ? sel : focus).first().focus() } // 先按一次鍵,程式聚焦才算鍵盤焦點
-    const [got, target] = await page.evaluate(([s, k, color]) => {
+    const [got, target] = await page.evaluate(([s, k, color, part]) => {
       const el = document.querySelector(s)
       if (!el) return [null, null]
-      if (!/^[A-Z]/.test(color)) return [getComputedStyle(el)[k], color]
+      if (!/^[A-Z]/.test(color)) return [getComputedStyle(el, part)[k], color]
       const probe = document.createElement('i')
       probe.style.cssText = `forced-color-adjust:none;color:${color}`
       document.body.append(probe)
-      const pair = [k.startsWith('--') ? (() => { probe.style.color = getComputedStyle(el).getPropertyValue(k); return getComputedStyle(probe).color })() : getComputedStyle(el)[k], null]
+      const pair = [k.startsWith('--') ? (() => { probe.style.color = getComputedStyle(el).getPropertyValue(k); return getComputedStyle(probe).color })() : getComputedStyle(el, part)[k], null]
       probe.style.color = color
       pair[1] = getComputedStyle(probe).color
       probe.remove()
       return pair
-    }, [sel, prop, want])
+    }, [sel, prop, want, pseudo])
     if (got === null) throw new StoryRenderInstrumentError({ storyId: story, kind: 'no-measurement', reason: `找不到 ${sel}` })
     ck(`C5 ${name}`, got === target, `實際 ${got} / 應為 ${want} ${target}`)
   }
