@@ -6,7 +6,7 @@
  *        也就是「DS 測的版本 = 消費端拿到的版本」(BL-214 (C));lane 涵蓋每一支用 ds-source-harness 的閘(新閘沒歸類就紅),
  *        而且每支真的量這棵樹(認 `--root=`),這棵樹過了 registry 簽章與高風險弱點稽核。範圍的另一端也守:DS 每個依賴的範圍下緣 =
  *        鎖檔版本,所以消費端裝得到的最舊版就是其他每條 CI lane 跑的那一版,不必另造一棵下緣樹(BL-294)。
- *        產品範本照出貨的鎖檔安裝時,DS 直接依賴解析到的版本也 = 根目錄鎖檔的版本(BL-911):DS 測的就是範本裡的 DS 用的(精確釘版而範本根那一筆是別版時,npm 把釘的那版另裝在 DS 底下,比那一版;其他寫法一律比鎖檔裡那一筆)。
+ *        產品範本照出貨的鎖檔安裝時,DS 直接依賴解析到的版本也 = 根目錄鎖檔的版本(BL-911):DS 測的就是範本裡的 DS 用的(範本自己也宣告、DS 又是精確釘版時,範本根那一筆是範本的,npm 把釘的那版另裝在 DS 底下,比那一版;其他一律比鎖檔裡那一筆)。
  *   紅: lane 任一支閘紅 / 儀器失效 / 逾時(每支上限預設 600 秒,砍掉記紅)→ exit 1 並指名那一支;用到 harness 的新閘不在 lane 也不在
  *        NOT_IN_LANE、或 lane 裡的閘不認 `--root=`(`--check` 與 `--run` 都在安裝前驗)→ exit 1 並指名檔名;DS 某個依賴的範圍下緣不是鎖檔版本(同樣在安裝前驗)→ exit 1 並指名套件與兩個版本;產品範本的鎖檔與根目錄鎖檔對不上(同樣在安裝前驗)→ exit 1 並指名套件與兩個版本;`npm install` /
  *        `npm audit signatures`(拿不到金鑰那一類隔 5 秒、再隔 60 秒各重試一次後仍失敗;簽章不符與其他錯不重試,BL-344 檔中 auditSignaturesWithRetry)/ `npm audit --audit-level=high`(只有服務沒回答才再問,同樣隔 5 秒、60 秒,auditVulnerabilitiesWithRetry)任一失敗、或解析不到關鍵套件(Radix popover / popper / dismissable-layer、
@@ -284,13 +284,15 @@ export const TEMPLATE_LOCK_EXEMPT = {
 const lockedVersion = (packages, name) => (packages[`packages/design-system/node_modules/${name}`]
   ?? packages[`node_modules/@qijenchen/design-system/node_modules/${name}`] ?? packages[`node_modules/${name}`])?.version
 /**
- * 產品裡 DS 實際解析到的版本。出貨的鎖檔拿掉了內部套件那幾層,安裝時 npm 才補:範本根那一筆滿足不了 DS 的精確釘版,就在 DS 底下另裝
- * 釘的那一版(範本根留給產品自己的宣告,例:typescript)。只有精確釘版推得出來;範圍寫法、鎖檔裡 DS 自己那層、整個找不到,都照鎖檔。
+ * 產品裡 DS 實際解析到的版本。出貨的鎖檔拿掉了內部套件那幾層,安裝時 npm 才補:範本根那一筆是範本自己宣告的(例:typescript)而版本跟 DS 的
+ * 精確釘版不同,npm 就在 DS 底下另裝釘的那一版。其他情形(範圍寫法、範本沒宣告、鎖檔裡有 DS 自己那層、整個找不到)都照鎖檔 ——
+ * 範本沒宣告的那一筆只為 DS 而在,停在舊版 = 範本鎖檔沒重解。
  */
 const templateResolvedVersion = (packages, name, range) => {
   const locked = lockedVersion(packages, name)
   const own = packages[`packages/design-system/node_modules/${name}`] ?? packages[`node_modules/@qijenchen/design-system/node_modules/${name}`]
-  return locked && !own && /^\d+\.\d+\.\d+$/.test(range) ? range : locked
+  const declared = ['', 'apps/template'].some((at) => packages[at]?.dependencies?.[name] || packages[at]?.devDependencies?.[name])
+  return locked && !own && declared && /^\d+\.\d+\.\d+$/.test(range) ? range : locked
 }
 /** DS 直接依賴在兩邊版本不同的問題(空陣列 = 每一個都相等);任一邊找不到也算問題 */
 export function templateLockProblems(dependencies, lockPackages, templatePackages, exempt = TEMPLATE_LOCK_EXEMPT) {
@@ -457,8 +459,9 @@ export function templateLockSelftest() {
     ['只推根目錄鎖檔 → 紅', names, lock('1.5.0'), template('1.4.0'), 1],
     ['只推產品範本的鎖檔 → 紅', names, lock('1.4.0'), template('1.5.0'), 1],
     ['產品範本的鎖檔缺一個 → 紅', names, lock('1.4.0'), missing, 1],
-    ['精確釘版、範本根是別版(npm 另裝釘的那版在 DS 底下)→ 綠', { a: '1.5.0', react: '*' }, lock('1.5.0'), template('1.4.0'), 0],
-    ['精確釘版、根目錄鎖檔沒跟上 → 紅', { a: '1.5.0', react: '*' }, lock('1.4.0'), template('1.4.0'), 1],
+    ['精確釘版、範本根是別版(npm 另裝釘的那版在 DS 底下)→ 綠', { a: '1.5.0', react: '*' }, lock('1.5.0'), template('1.4.0', { '': { devDependencies: { a: '^1.0.0' } } }), 0],
+    ['精確釘版、根目錄鎖檔沒跟上 → 紅', { a: '1.5.0', react: '*' }, lock('1.4.0'), template('1.4.0', { 'apps/template': { dependencies: { a: '^1.0.0' } } }), 1],
+    ['精確釘版、範本自己沒宣告、範本鎖檔停在舊版 → 紅', { a: '1.5.0', react: '*' }, lock('1.5.0'), template('1.4.0'), 1],
     ['精確釘版、範本鎖檔裡 DS 底下是舊版 → 紅', { a: '1.5.0', react: '*' }, lock('1.5.0'), template('1.5.0', { 'node_modules/@qijenchen/design-system/node_modules/a': { version: '1.4.0' } }), 1],
     ['精確釘版、範本鎖檔整個沒有 → 紅', { a: '1.4.0', react: '*' }, lock('1.4.0'), missing, 1],
     ['範圍寫法、範本根是舊版 → 紅', { a: '^1.5.0', react: '*' }, lock('1.5.0'), template('1.4.0'), 1],
