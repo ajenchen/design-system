@@ -916,6 +916,42 @@ export const footprintHit = (file, fp) => {
  */
 export const FOREIGN_TREE_PROGRAM = /^node "\$GITHUB_WORKSPACE\/scripts\/gates\/static\/setup-authority-governance\.mjs" --dependencies-only --root=tmp\/[\w.-]+(?: --vulnerability-policy=[\w-]+)?$/
 
+/**
+ * 閉包看不到、實際會讀的檔(BL-1506;實際跑瀏覽器檢查、逐檔記下它開了什麼,跟這份對照比出來的)。closure = footprint 的 import 閉包。兩種:
+ *   1. 程式開了另一支程式:`spawnSync(process.execPath, ['scripts/….mjs'` 逐字寫的、runGateSelftestMeta('scripts/tools/….mjs') 點名的 —— 那一支 import 的檔也要算;
+ *   2. 用相對自己的位置讀檔:`new URL('../../x', import.meta.url)`、`resolve(dirname(fileURLToPath(import.meta.url)), '../../x')` —— 不是從 repo 根寫起,PATH_LITERAL 認不得。
+ * 只收指名到檔的,不收整個資料夾:資料夾照收會讓只改說明文件也選到它(產品原始碼那些資料夾已由 PRODUCT_INPUTS 選到每個瀏覽器 job)。
+ * 組出來的路徑(變數、樣板字串)照樣看不到:量測檔寫明,不當成沒有。
+ */
+const LAUNCHED = /\b(?:spawn|spawnSync|execFile|execFileSync|fork)\(\s*process\.execPath\s*,\s*\[\s*(?:['"]--['"]\s*,\s*)?['"](scripts\/[\w./-]+\.mjs)['"]/g
+const RELATIVE_FILE = /(?:new URL\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*,\s*import\.meta\.url|dirname\(fileURLToPath\(import\.meta\.url\)\)\s*,\s*['"](\.{1,2}\/[^'"]+)['"])/g
+const hiddenCache = new Map()
+export function hiddenReads(closure) {
+  const key = [...closure].sort().join('\n')
+  if (hiddenCache.has(key)) return hiddenCache.get(key)
+  const known = new Set(closure)
+  const more = new Set()
+  const paths = new Set()
+  const queue = [...closure]
+  while (queue.length) {
+    const file = queue.pop()
+    if (!/^scripts\/.*\.(?:mjs|cjs|js)$/.test(file) || !existsSync(join(ROOT, file))) continue
+    const text = stripCodeCommentLines(readFileSync(join(ROOT, file), 'utf8'))
+    const programs = [...text.matchAll(LAUNCHED)].map((m) => m[1])
+    if (/^scripts\/tests\/tools\//.test(file)) programs.push(...gateMetaSelftestTargets(text).filter((target) => /^scripts\/(?:tools|gates)\//.test(target)))
+    for (const program of programs) for (const f of importClosure(program)) if (!known.has(f) && !more.has(f)) { more.add(f); queue.push(f) }
+    for (const m of text.matchAll(RELATIVE_FILE)) {
+      const target = relative(ROOT, resolve(dirname(join(ROOT, file)), m[1] ?? m[2]))
+      if (trackedSet.has(target)) paths.add(target)
+    }
+  }
+  // 被開起來的那幾支自己寫到的檔(指名到檔的才收)
+  if (more.size) for (const path of footprint(more).paths) if (trackedSet.has(path)) paths.add(path)
+  const out = { closure: [...more], paths: [...paths] }
+  hiddenCache.set(key, out)
+  return out
+}
+
 const readsCache = new Map()
 export function readsOfLine(line, functions = new Set()) {
   const key = `${[...functions].sort().join(',')}\u0000${line}`
@@ -943,11 +979,12 @@ export function readsOfLine(line, functions = new Set()) {
   }
   const aliases = [...new Set([...facts.aliases, ...legacy.aliases])]
   const base = footprint(new Set(files))
+  const hidden = hiddenReads(base.closure)
   const foreign = FOREIGN_TREE_PROGRAM.test(String(line).trim())
   const out = {
     files,
     aliases,
-    fp: { closure: base.closure, paths: [...new Set([...(foreign ? [] : base.paths), ...facts.paths])], globs: foreign ? [] : base.globs },
+    fp: { closure: [...new Set([...base.closure, ...hidden.closure])], paths: [...new Set([...(foreign ? [] : base.paths), ...facts.paths, ...hidden.paths])], globs: foreign ? [] : base.globs },
     whole: wholeRepoScripts(files),
     enumerates: enumeratingScripts(files),
     unknown: facts.unknown,

@@ -1764,6 +1764,24 @@ for (const [list, bad] of [
       assert.ok(sel(['infra/governance/lib/harness-registry.mjs']).reasons[job]?.some((w) => /腳本本身或它 import 的 infra\/governance\/lib\/harness-registry\.mjs/.test(w)), `${job}:--root 那一行的程式閉包照算`)
     }
   })
+  check('閉包看不到、實際會讀的檔:程式開的另一支程式、相對自己位置讀的檔 → 選到那個 job;對照組:只走 import 閉包的量法漏掉它們', () => {
+    const rows = [
+      // runGateSelftestMeta 點名 scripts/tools/ 那一支:它 import 的、它寫到的資料檔
+      ...['shifted-date', 'data-table-baseline-judge', 'visual-audit-annotations', 'visual-audit-exit-policy', 'git-path-at-rev', 'story-import-reach'].map((name) => [`scripts/lib/${name}.mjs`, 'verify-browser-datatable-baseline']),
+      ['scripts/data/data-table-baseline-declared.json', 'verify-browser-datatable-baseline'],
+      ['scripts/lib/data-table-visible-band.mjs', 'verify-browser-datatable-perception'], // spawnSync(process.execPath, ['scripts/gates/…'
+      ['packages/design-system/ds-canonical/hooks/lib/_hook_integrity.sh', 'verify-browser-control-groups'], // resolve(dirname(fileURLToPath(import.meta.url)), '../../…')
+    ]
+    for (const [file, job] of rows) for (const draft of [true, false]) {
+      const r = selectJobs({ files: [file], doc: ciDoc, draft })
+      assert.ok(r.run.includes(job), `只改 ${file}(${draft ? '草稿' : '合併前依改動'})沒有選到 ${job}`)
+    }
+    // 對照組:同一支外殼只走 import 閉包 → 看不到被它開起來的那一支(修前的量法)
+    for (const [shell, program] of [['scripts/tests/tools/test-data-table-baseline-invariant.mjs', 'scripts/lib/data-table-baseline-judge.mjs'], ['scripts/tests/tools/test-foreground-opaque-invariant.mjs', 'scripts/lib/token-registry-lookup.mjs']]) {
+      assert.ok(!footprint([shell]).closure.includes(program), `${shell} 的 import 閉包已經有 ${program},對照組不再代表修前`)
+      assert.ok(readsOfLine(`node ${shell}`).fp.closure.includes(program), `${shell} 開起來的那一支 import 的 ${program} 沒算進去`)
+    }
+  })
   check('對照組:修前的量法(一行找不到腳本 = 保守)對參考建置 / film 的 shell 行判成對不出;逐指令判讀(lineFacts)判得出', () => {
     const lines = ['verify-browser-datatable-dpr2', 'verify-browser-film', 'build-reference-artifact'].flatMap((job) => ciDoc.jobs[job].steps.flatMap((step) => commandLines(step.run).map((line) => ({ job, line, functions: new Set([...String(step.run ?? '').matchAll(/(?:^|[\s;{(])([A-Za-z_][\w-]*)\s*\(\)\s*\{/gm)].map((m) => m[1])) }))))
       .filter(({ line }) => !PREP.some((re) => re.test(line)))
