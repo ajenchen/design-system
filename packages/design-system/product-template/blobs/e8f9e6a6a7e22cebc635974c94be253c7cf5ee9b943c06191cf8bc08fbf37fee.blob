@@ -200,6 +200,34 @@ Review all generated changes, run product CI, then open a PR. Mutable values suc
 
 A release may also change protected control-plane paths (`.github/**`, `.npmrc`, `governance/bin/**`, `scripts/**`) or `package.json#scripts`. That no longer stops the ordinary flow: `GOV-UPGRADE-BOOTSTRAP-001/002` were retired on 2026-08-12 and now only print an `INFO` line. During the transaction only the scripts already on your protected `main` execute (the provider module loads from the protected-base sandbox); the incoming `scripts/**` and package scripts enter the PR diff as data, are reviewed with it, and run only in runs after the merge. The two IDs stay as stable compatibility names; they do not mean an established v2 consumer should repeat the one-time legacy bootstrap.
 
+### Changes your product makes for 0.1.0-beta.169
+
+The upgrade transaction does not edit product files. Make these changes in the upgrade PR.
+
+1. **Decide for each single-choice menu whether it stays open.** Choosing a `DropdownMenuRadioItem` now closes the menu. Where people change several groups in one menu, or try options and watch the result (row density, sort order), keep it open with `onSelect={(event) => event.preventDefault()}` on every item. Where one choice finishes the task (language, status, permission, view), change nothing; an empty `onSelect={() => {}}` that you added only to close the menu can go. An end-to-end test that picks several options in one open menu has to open the menu again before each pick.
+2. **Remove your own link or pencil from inline-edited links.** When `InlineEdit` shows a `<LinkInput mode="view">` that holds a URL, clicking the value now opens the link, and a pencil on the right starts editing. Delete any `<a>`, button, or pencil that you added for this. A test that clicked the link to start editing has to click the pencil instead.
+3. **Do not use the `LinkInput` label for text that is not a URL.** The label now replaces the value only when the value can be opened as a link; any other value appears as it was typed. Use plain text if you relied on the label there.
+4. **Add 3 labels if you maintain a complete label catalog**, that is, an object that ends with `satisfies I18nLabelCatalog`, or a complete `CalendarLabels` object. Products that use `EN_US_LABELS`, the built-in Traditional Chinese, or only a few labels (`I18nLabels`) change nothing. Copy your language from the block below into `calendar`.
+5. **Update tests that read the Calendar agenda by its visible text.** Each day now shows its date above its weekday, and each event shows its title above its time and place. Find a day or an event by its accessible name instead.
+
+```ts
+export const zhHant = {
+  calendar: { agendaDayOf: (day, total) => `第 ${day} 天，共 ${total} 天`, agendaFrom: (time) => `${time} 起`, agendaUntil: (time) => `至 ${time}` },
+}
+
+export const zhHans = {
+  calendar: { agendaDayOf: (day, total) => `第 ${day} 天，共 ${total} 天`, agendaFrom: (time) => `${time} 起`, agendaUntil: (time) => `至 ${time}` },
+}
+
+export const ja = {
+  calendar: { agendaDayOf: (day, total) => `${day} 日目（全 ${total} 日）`, agendaFrom: (time) => `${time} から`, agendaUntil: (time) => `${time} まで` },
+}
+
+export const de = {
+  calendar: { agendaDayOf: (day, total) => `Tag ${day} von ${total}`, agendaFrom: (time) => `Ab ${time}`, agendaUntil: (time) => `Bis ${time}` },
+}
+```
+
 ### Changes your product makes for 0.1.0-beta.168
 
 The upgrade transaction does not edit product files. Make these changes in the upgrade PR. A product created from the 0.1.0-beta.167 template needs the first three.
