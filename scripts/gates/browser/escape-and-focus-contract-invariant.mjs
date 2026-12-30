@@ -4244,15 +4244,17 @@ async function runChecks(page, only, claim = () => true) {
     await page.evaluate((ms) => {
       if (window.__heldTimers) throw new Error('holdTimers:上一次沒有還原')
       const set = window.setTimeout, clear = window.clearTimeout, list = []
-      let id = -1
+      let id = -1, asked = 0
       window.setTimeout = (run, delay, ...args) => {
         if (delay !== ms || typeof run !== 'function') return set.call(window, run, delay, ...args)
+        asked += 1
         list.push({ id: --id, at: performance.now(), run: () => run(...args) })
         return id
       }
       window.clearTimeout = (which) => { const at = list.findIndex((one) => one.id === which); if (at < 0) clear.call(window, which); else list.splice(at, 1) }
       window.__heldTimers = {
         count: () => list.length,
+        asked: () => asked,
         fire: (all) => {
           for (const one of list.splice(0, all ? list.length : 1)) {
             const now = performance.now
@@ -4265,6 +4267,7 @@ async function runChecks(page, only, claim = () => true) {
     }, ms)
     return {
       count: () => page.evaluate(() => window.__heldTimers.count()),
+      asked: () => page.evaluate(() => window.__heldTimers.asked()), // 一共排過幾次(含產品自己取消的)
       fire: async (all) => { await page.evaluate((all) => window.__heldTimers.fire(all), all === 'all'); await d.settle() },
       end: () => page.evaluate(() => window.__heldTimers?.end()),
     }
@@ -9098,12 +9101,15 @@ async function runChecks(page, only, claim = () => true) {
   const closed = {
     card: await reopens(async (timers) => { await page.hover('[data-card-act]'); await esc(timers) }),
     back: await reopens(async (timers) => { await page.hover('[data-card-act]'); await page.hover(WHO); await esc(timers) }),
-    // 兩次計時疊在一起:Tab 到人名,又滑過去;第一次到了(名片出來)、第二次還沒到就按 Esc
-    twice: await reopens(esc, async (timers) => {
+    // 兩次計時疊在一起:Tab 到人名,又滑過去;第一次到了(名片出來)、第二次還沒到就按 Esc。
+    // @radix-ui/react-hover-card 1.3.3 起,排新的之前自己取消舊的:一共排過兩次、只剩一次,到了之後就沒有還排著的,Esc 照按、照樣不能再打開
+    twice: await reopens(() => d.press('Escape'), async (timers) => {
       await d.focus('[data-role-of="王小明"]'); await page.keyboard.press('Tab'); await page.hover(WHO)
-      const queued = await timers.count()
-      needs(queued === 2, 'Tab 到人名又滑過去,應該排著兩次「打開」', { queued })
+      const asked = await timers.asked(), queued = await timers.count()
+      needs(asked === 2 && queued >= 1, 'Tab 到人名又滑過去,應該一共排過兩次「打開」', { asked, queued })
       await timers.fire(); await waitSel(SHOWN, 'Tab 到人名沒開名片')
+      const left = await timers.count()
+      needs(left === queued - 1, '第一次到了之後,還排著的次數不對', { asked, queued, left })
     }),
     // 淡出停在第一格才滑進去,滑完才讓它收完
     fading: await reopens(async () => {
