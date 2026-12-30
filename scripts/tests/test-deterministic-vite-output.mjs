@@ -5,7 +5,7 @@ import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import postcss from 'postcss'
-import { build } from 'vite'
+import { build, parseAst } from 'vite'
 import {
   deterministicViteOutputPlugin,
   normalizeViteEmptyCssPlaceholders,
@@ -13,6 +13,7 @@ import {
 } from '../../packages/design-system/vite-deterministic-output.mjs'
 import { devDisplayNamesPlugin, displayNamesReadAtRuntime } from '../../packages/design-system/vite-dev-display-names.mjs'
 import { stripComments, stripCssComments } from '../../packages/design-system/vite-strip-comments.mjs'
+import { reexportOnce, reexportOncePlugin } from '../../packages/design-system/vite-reexport-once.mjs'
 
 test('empty CSS placeholders are independent of checkout-path length', () => {
   const short = 'export const value = 1\n/* empty css     */\n'
@@ -206,4 +207,62 @@ test('出貨檔併進去的第三方都附了授權:JS 一個都沒併,樣式只
   const { version } = JSON.parse(readFileSync('node_modules/react-day-picker/package.json', 'utf8'))
   assert.ok(notices.includes(readFileSync('node_modules/react-day-picker/LICENSE', 'utf8').trimEnd()), '授權全文跟裝著的那一版不同')
   assert.ok(notices.includes(`react-day-picker-${version}.tgz`), '版本跟裝著的不同')
+})
+
+// 只轉出口的檔:每個名字只寫一次。漏轉、轉錯名字、動到有程式的檔都要紅。
+const once = (code) => reexportOnce(code, parseAst)
+const exportedNames = (code) => parseAst(code).body.flatMap((node) => (node.type === 'ExportNamedDeclaration' ? node.specifiers.map(({ exported }) => exported.name ?? exported.value) : [])).sort()
+
+test('只轉出口的檔併成一行:改名、預設匯出、同一個名字轉兩次、只為副作用的引入都照舊', () => {
+  assert.equal(once('import { A, b as c, D } from "./x.js";\nimport "./side.js";\nimport E from "./e.js";\nexport {\n  A,\n  A as A2,\n  c,\n  D as default,\n  E\n};\n'),
+    'export { A, A as A2, b as c, D as default } from "./x.js";\nimport "./side.js";\nexport { default as E } from "./e.js";\n')
+})
+
+test('有一條不合就整支不動:有自己的程式、檔頭指示、引進來沒轉出去、整包引入', () => {
+  for (const code of [
+    'import { A } from "./x.js";\nconst b = 1;\nexport {\n  A,\n  b\n};\n',
+    '"use client";\nimport { A } from "./x.js";\nexport {\n  A\n};\n',
+    'import { A, B } from "./x.js";\nexport {\n  A\n};\n',
+    'import * as X from "./x.js";\nexport {\n  X\n};\n',
+    'export { A } from "./x.js";\nexport const b = 1;\n',
+  ]) assert.equal(once(code), code)
+})
+
+test('真的打包一次:有沒有這一步,對外的名字與值都一樣', async () => {
+  const files = { entry: "export { one, two as second } from 'values'\nexport { default as Third } from 'third'\n", values: 'export const one = 1\nexport const two = 2\n', third: 'export default 3\n' }
+  const run = async (plugins) => {
+    const { output } = await build({
+      configFile: false, logLevel: 'silent',
+      build: { write: false, minify: false, modulePreload: false, rollupOptions: { input: { entry: 'entry' }, preserveEntrySignatures: 'strict', output: { preserveModules: true, entryFileNames: '[name].js' } } },
+      plugins: [...plugins, { name: 'virtual-reexports', enforce: 'pre', resolveId: (id) => (files[id] ? id : null), load: (id) => files[id] }],
+    })
+    return output.find((chunk) => chunk.name === 'entry').code
+  }
+  const [before, after] = [await run([]), await run([reexportOncePlugin()])]
+  assert.match(before, /^import /m)
+  assert.doesNotMatch(after, /^import /m)
+  assert.deepEqual(exportedNames(after), ['Third', 'one', 'second'])
+  assert.deepEqual(exportedNames(after), exportedNames(before))
+})
+
+test('出貨檔:沒有一支還把名字寫兩次;每一支元件入口對外的名字,來源那一支都真的有', () => {
+  const dist = path.join(root, 'dist')
+  const names = new Map(globSync('**/*.js', { cwd: dist }).map((file) => [path.join(dist, file), readFileSync(path.join(dist, file), 'utf8')]))
+  let single = 0
+  for (const [file, code] of names) {
+    assert.equal(once(code), code, `${path.relative(dist, file)} 還把名字寫兩次`)
+    for (const node of parseAst(code).body) {
+      if (node.type !== 'ExportNamedDeclaration' || !node.source) continue
+      single += 1
+      const source = exportedNames(names.get(path.resolve(path.dirname(file), node.source.value)))
+      for (const { local } of node.specifiers) assert.ok(source.includes(local.name ?? local.value), `${path.relative(dist, file)}:${node.source.value} 沒有 ${local.name}`)
+    }
+  }
+  assert.ok(single > 100)
+  // 整包的入口要跟原始碼那份名單一個不少、一個不多(`export *` 那幾行照來源檔算)
+  const barrel = stripComments(readFileSync(path.join(root, 'src/index.ts'), 'utf8'))
+  const listed = [...barrel.matchAll(/^export \{([^}]*)\} from /gm)].flatMap(([, list]) => list.split(',').map((name) => name.trim().split(' as ').at(-1)).filter(Boolean))
+  const starred = [...barrel.matchAll(/^export \* from '\.\/(.*)'/gm)].flatMap(([, from]) => exportedNames(names.get(path.join(dist, `${from}.js`)) ?? ''))
+  assert.ok(listed.length > 300)
+  assert.deepEqual(exportedNames(names.get(path.join(dist, 'index.js'))), [...new Set([...listed, ...starred])].sort())
 })
