@@ -620,6 +620,7 @@ const REACT_MAJOR = Number.parseInt(radixOverlayVersions(SOURCE_ROOT).react ?? '
  */
 const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 12) || 12)
 /** 除錯用:`--only=<突變 id>[,<id>…]` 只跑這幾個突變(不檢查覆蓋率 —— 這一趟不算 selftest 通過,結尾會明說) */
+if (SELFTEST && REACT_MAJOR >= 19) console.log('\n⚠ 下列突變(或其中幾列)只在 React 18 + 鎖檔依賴(Radix dismissable-layer 1.2.x)會紅,CI 沒有那一格,這一趟沒有驗到:coexist-child-escape-swallowed')
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').filter(Boolean) ?? null
 /**
  * `--shard=<k>/<n>`(selftest):只跑第 k 片突變,照要走的秒數平均分(下方 shardOf)。CI 把對照組拆成 n 片平行跑(ci.yml

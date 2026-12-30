@@ -190,6 +190,7 @@ const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes=
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').filter(Boolean) ?? null
 /** `--version-dependent`(selftest):基準 + 只跑 versionDependent 的突變(該紅哪幾列由這棵樹量到的 Radix 行為決定)。覆蓋率由完整 selftest 驗,這一趟不驗 */
 const VERSION_DEPENDENT = process.argv.includes('--version-dependent')
+if (SELFTEST && REACT_MAJOR >= 19) console.log('\n⚠ 下列突變(或其中幾列)只在 React 18 + 鎖檔依賴(Radix dismissable-layer 1.2.x)會紅,CI 沒有那一格,這一趟沒有驗到:esc-layers-not-rejudged、esc-eaten-by-closing-layer、open-layers-not-rejudged')
 if (VERSION_DEPENDENT && (ONLY || process.argv.some((a) => a.startsWith('--shard=') && !a.endsWith('/2')))) { console.error('✗ --version-dependent 不與 --only 併用;分片只收兩片(--shard=0/2 點外關閉、--shard=1/2 剛打開就按 Esc)'); process.exit(2) }
 /**
  * `--shard=<k>/<n>`(selftest):只跑分到第 k 片的突變(MUTANTS 見 bodyShards;OPEN_MUTANTS 照秒數,見 OPEN_SECS)。CI 把對照組拆成 n 片平行跑
@@ -1612,7 +1613,7 @@ async function runChecks(page, only = null) {
   }
   const STACK_CLOSED = [{ open: [1, 2], focus: '3' }, { open: [1], focus: '2' }, { open: [], focus: '1' }]
   for (const [kind, motion, how] of [['nested', 'no-preference', '一層寫在另一層裡'], ['flat', 'reduce', '三層並排寫在頁面上']]) {
-    if (!want(`T-${kind}-esc`, `T-${kind}-cover`, `T-${kind}-outside`, `T-${kind}-middle`)) continue
+    if (!want(`T-${kind}-esc`, `T-${kind}-cover`, `T-${kind}-outside`, ...(kind === 'nested' ? ['T-nested-middle'] : []))) continue
     await page.emulateMedia({ reducedMotion: motion })
     const stackScene = async () => {
       await page.evaluate((k) => window.__setScene('stack', k), kind)
@@ -1668,7 +1669,8 @@ async function runChecks(page, only = null) {
     check(`T-${kind}-outside`, 'contract', `三層對話框(${how})用滑鼠打開 → 按在第二層、第一層、頁面上 → 每次只關最上面那一層、焦點回開它的那顆按鈕;再開一層用中鍵按頁面,一樣`,
       same(byMouse, STACK_CLOSED) && same(byMiddle, STACK_CLOSED.at(-1)), { byMouse, byMiddle })
     }
-    if (want(`T-${kind}-middle`)) {
+    // 只有寫在另一層裡的那一種會吃掉下一下;平放的當場關也沒事(量到的),所以不立那一列
+    if (kind === 'nested' && want('T-nested-middle')) {
     // 三層都開著時用中鍵按旁邊(按下當下就關),下一下左鍵要照樣關下一層:當場關的話,React 19 在同一次派送裡重掛下面那層的 pointerdown 聽者,
     // 它收不到這一下,「按在自己裡面」的記號清不掉,下一下被吃掉(lib/overlay-modal-mask.ts closeAfterPress;2026-12-30)
     await stackScene()
@@ -2740,6 +2742,7 @@ const OPEN_ROWS = [
   openRow('O-dialog-date', 'dialog-date', '對話框裡的日期剛打開就按 Esc', ['欄位'], []),
 ].map(blockedIsRed)
 const NOT_REJUDGED = (({ file, apply }) => ({ file, apply }))(MUTANTS.find((m) => m.id === 'esc-layers-not-rejudged'))
+const STILL_NEEDS_REJUDGE = ['O-dialog-dialog', 'O-dialog-dialog-twice', 'O-sheet-dialog', 'O-popover-dialog']
 const OPEN_MUTANTS = [
   { id: 'outside-after-close', group: 'outside', what: '已經在關,產品的「框外」回呼還是照叫:送出後跳出「要放棄修改嗎?」(修前)', file: 'lib/outside-while-open.ts', red: [...['no-preference', 'reduce'].flatMap((motion) => ['對話框', '側板', '小面板', '選單', '檢視器'].map((kind) => outsideRow(motion, kind).id)), 'O-outside-press'],
     apply: (src) => replaceOnce(src, /if \(node\?\.dataset\.state === 'closed' && /, 'if (false && ') },
@@ -2934,7 +2937,10 @@ const OPEN_MUTANTS = [
     apply: (src) => replaceOnce(src, /stray = target !== first && target/, 'stray = !target.contains(first!) && target') },
   { id: 'dbl-asked-late', group: 'dbl', what: '第一下在不在這一層裡,到第二下才問(點字變輸入框之後問不到,對話框裡點兩下選不到字)', file: 'lib/press-run.ts', red: ['O-dbl-word'],
     apply: (src) => replaceOnce(src, /!path\.includes\(layer\)/, '!layer.contains(first!)') },
-  { id: 'open-layers-not-rejudged', group: 'open', what: 'Esc 交給各層之前不請它們重判誰是最上層(修前:剛打開那一刻上下兩層同時在聽)', ...NOT_REJUDGED, red: OPEN_ROWS.filter((row) => row.group === 'open').map((row) => row.id) },
+  { id: 'open-layers-not-rejudged', group: 'open', what: 'Esc 交給各層之前不請它們重判誰是最上層(修前:剛打開那一刻上下兩層同時在聽)', ...NOT_REJUDGED,
+    // 19 只有「對話框上的確認框剛打開」那幾列還靠這一次重判;其餘只有 18 + Radix 1.2.x 走得到
+    red: OPEN_ROWS.filter((row) => row.group === 'open' && (REACT_MAJOR < 19 || STILL_NEEDS_REJUDGE.includes(row.id))).map((row) => row.id),
+    redOnlyElsewhere: OPEN_ROWS.filter((row) => row.group === 'open' && REACT_MAJOR >= 19 && !STILL_NEEDS_REJUDGE.includes(row.id)).map((row) => row.id) },
   { id: 'open-next-key-eaten', group: 'next', what: '只給浮層的那支一次性監聽不認是不是同一下', file: 'lib/overlay-escape.ts', red: ['O-next-key-kept'],
     apply: (src) => replaceOnce(src, /if \(again === event\) again\.stopPropagation\(\)/, 'again.stopPropagation()') },
   { id: 'late-layer-closed', group: 'next', what: '補派的那一下不看按下時開著哪幾層:後來才打開的那一層被關掉(修前)', file: 'lib/overlay-escape.ts', red: ['O-late-layer', 'O-late-control'],
@@ -2962,7 +2968,7 @@ const BASE_PARTS = Array.from({ length: BASE_CUTS.length + 1 }, (_, k) => ({ has
 /** BASE_PARTS 每一份大約幾秒;只給判定的分片排時間用 */
 const BASE_PART_SECS = [60, 60, 100, 60]
 /** 一列大約幾秒(本機量的,沒寫的當 2 秒)、每一趟的準備(打包、掛上)、整張表一趟;只給分片排時間用,不影響判定 */
-const BODY_ROW_SECS = { 'E-page-handover': 45, 'E-page-keycode': 45, 'I-popover-blank': 4, 'I-dialog-blank': 4, 'I-sheet-blank': 4, 'N-esc': 4, 'N-detail-focus': 4, 'N-detail-click': 4, 'T-nested-esc': 6, 'T-nested-cover': 6, 'T-nested-outside': 6, 'T-nested-middle': 6, 'T-flat-middle': 6, 'T-flat-esc': 6, 'T-flat-cover': 6, 'T-flat-outside': 6 }, PREP_SECS = 4, TABLE_SECS = 250
+const BODY_ROW_SECS = { 'E-page-handover': 45, 'E-page-keycode': 45, 'I-popover-blank': 4, 'I-dialog-blank': 4, 'I-sheet-blank': 4, 'N-esc': 4, 'N-detail-focus': 4, 'N-detail-click': 4, 'T-nested-esc': 6, 'T-nested-cover': 6, 'T-nested-outside': 6, 'T-nested-middle': 6, 'T-flat-esc': 6, 'T-flat-cover': 6, 'T-flat-outside': 6 }, PREP_SECS = 4, TABLE_SECS = 250
 /**
  * MUTANTS 分到各片:照 `rowsFor` 要量的列的秒數。整張表走一趟的(第 0 片的基準、依賴環境的乾淨基準)由各條 lane 分著走,換同一個依賴環境的突變放同一片、
  * 只付一趟乾淨基準。`--full` 時每個突變都是一整趟。回傳 `of`(突變 → 片號)、`secs`(各片這一段大約幾秒)。
