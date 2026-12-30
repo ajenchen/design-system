@@ -27,12 +27,14 @@
  *         SC9 日期選擇器打開的月曆(單日、區間兩張)沒有標記點,讀屏也不念事件:DateGrid 是共用的,小月曆的點不可以跟著長過去。
  *   紅: --selftest 逐一造壞(各自點名的格必須紅):左欄上方讓出量拿掉、左欄被主區上方內距往下推 12、側欄沒有新增入口、新來源沒有勾選、色票改成淡底那一階、選項沒有色票、＋的選單沒有小標、列出已經加過的、日期選擇器長出標記點或念出事件、進場動畫拉長而沒等它收完就量(照等的那一組要全綠)。
  *   綠: 全部量到且照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等工具列與小月曆出現);量不到 = 儀器失效(exit 2)。
+ *       中文字型:SC7–SC9 讀點之前先確認中文由真的中文字型畫(scripts/lib/cjk-font-probe.mjs probeCjkFont);前提不成立 = 儀器失效。
  *
  * Run: `node scripts/gates/browser/calendar-side-column-align-invariant.mjs [--selftest]`(讀 `<cwd>/storybook-static`)
  */
 import { join } from 'node:path'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, settleAfterInteraction, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 const STORY = 'design-system-components-calendar-展示--sidebar-date-navigator-and-sources'
@@ -135,6 +137,13 @@ const readDots = (root) => [...document.querySelectorAll(`${root} [role="grid"] 
     ...(dot && { w: parseFloat(s.width), h: parseFloat(s.height), top: parseFloat(s.top), off: parseFloat(s.left) + shift + parseFloat(s.width) / 2 - b.width / 2, color: s.backgroundColor, want: token(td.hasAttribute('data-disabled') ? '--fg-disabled' : td.hasAttribute('data-selected') ? '--on-emphasis' : '--fg-muted'), gap: digitTop - parseFloat(s.top) - parseFloat(s.height) }),
   }
 }).filter(Boolean)
+
+/** 讀標記點之前先確認這張月曆的中文由真的中文字型畫:「點有沒有碰到數字」照字型的度量算。不成立 = 儀器失效,不判點 */
+async function readDotCells(page, root, storyId) {
+  const font = await probeCjkFont(page, { within: `${root} [role="grid"]` })
+  if (!font.ok) throw new StoryRenderInstrumentError({ storyId, kind: 'probe', reason: describeCjkFont(font) })
+  return page.evaluate(readDots, root)
+}
 
 /** 一顆點的大小、位置、顏色;回傳不對的地方 */
 const dotLook = (c) => [
@@ -305,10 +314,10 @@ async function main() {
       if (!m) throw new StoryRenderInstrumentError({ storyId: STORY, kind: 'probe', reason: `量不到左欄 / 工具列 / 主區(${density})` })
       results.push(...judge(m, density))
       if (mutant?.dropCount) await page.evaluate(() => document.querySelectorAll('[data-calendar-side-column] td button').forEach((b) => b.setAttribute('aria-label', b.getAttribute('aria-label').replace(/，\d+ 個事件/, ''))))
-      results.push(judgeDots(await page.evaluate(readDots, '[data-calendar-side-column]'), DOT_DAYS, `SC7 標記點@${density}`))
+      results.push(judgeDots(await readDotCells(page, '[data-calendar-side-column]', STORY), DOT_DAYS, `SC7 標記點@${density}`))
       const meetings = page.getByRole('group', { name: '我的行事曆' }).getByRole('checkbox', { name: '團隊會議' })
       await meetings.click()
-      results.push(judgeDots(await page.evaluate(readDots, '[data-calendar-side-column]'), DOT_DAYS_NO_MEETINGS, `SC7 藏起團隊會議@${density}`))
+      results.push(judgeDots(await readDotCells(page, '[data-calendar-side-column]', STORY), DOT_DAYS_NO_MEETINGS, `SC7 藏起團隊會議@${density}`))
       await meetings.click()
       if (density === 'md' && (!mutant?.css || mutant.add)) {
         if (!mutant?.noAddEntry) results.push(judgeMenu(await runMenu(page, mutant)))
@@ -318,7 +327,7 @@ async function main() {
     if (!mutant || mutant.expect.includes('SC8')) {
       await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(DOT_STORY)}&viewMode=story`, { waitFor: () => document.querySelectorAll('[role="grid"] td button').length > 100, settleFrames: 5, notFound: server.notFound })
       if (mutant?.css) await page.addStyleTag({ content: mutant.css })
-      results.push(judgeDotStates(await page.evaluate(readDots, 'body')))
+      results.push(judgeDotStates(await readDotCells(page, 'body', DOT_STORY)))
     }
     if (!mutant || mutant.expect.includes('SC9')) {
       for (const [kind, story, grids] of PICKER_STORIES) {
@@ -329,7 +338,7 @@ async function main() {
         // 掛上真的那個 class / 真的那句話:DatePicker 一旦把標記傳進 DateGrid,格子就長這樣
         if (mutant?.pickerMark) await page.evaluate(() => document.querySelector('[role="dialog"] td:has(button)').classList.add('day-marked'))
         if (mutant?.pickerName) await page.evaluate(() => { const b = document.querySelector('[role="dialog"] td button'); b.setAttribute('aria-label', `${b.getAttribute('aria-label')}，1 個事件`) })
-        const cells = await page.evaluate(readDots, '[role="dialog"]')
+        const cells = await readDotCells(page, '[role="dialog"]', story)
         if (cells.length < 28 * grids) throw new StoryRenderInstrumentError({ storyId: story, kind: 'probe', reason: `日期選擇器只讀到 ${cells.length} 格` })
         results.push(judgePicker(cells, kind))
       }
