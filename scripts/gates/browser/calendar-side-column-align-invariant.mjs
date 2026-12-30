@@ -7,6 +7,7 @@
 // @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#導覽小月曆 「一天最多一顆,不管幾個事件、哪個來源」
 // @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#標記點 「水平置中,離格頂 4px;兩種密度相同」
 // @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#標記點 「沒傳 = 畫面與讀屏名稱都不變;`DatePicker` 不傳」
+// @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#標記點 「點到數字的距離 = 點的下緣到數字筆畫最上緣(放大 8 倍截圖,0–9 每個數字都量;不是量字框)」
 /**
  * @gate-contract
  *   保證: 行事曆頁「左欄小月曆 + 右邊行事曆」並排時(2026-12-04 D15 乙;calendar-parts.spec.md「導覽小月曆」頂部對齊列),兩種密度(md / lg)都量
@@ -25,6 +26,8 @@
  *             有點的日子讀屏名稱說得出幾個事件,沒點的不說;取消勾選「團隊會議」,只剩別的來源的日子。
  *         SC8 同一種點在 DateGrid 設計規格「狀態行為」的單選月曆(第一張):鄰月 = --fg-muted、不能選 = --fg-disabled、選中 = --on-emphasis、今天照常,而且沒有給標記的那幾張月曆一顆都沒有。
  *         SC9 日期選擇器打開的月曆(單日、區間兩張)沒有標記點,讀屏也不念事件:DateGrid 是共用的,小月曆的點不可以跟著長過去。
+ *         SC10 點的下緣到數字筆畫最上緣的距離 = date-grid.spec.md「標記點」那張表(照實際畫字的系統字型查;兩種密度、一般與今天、0–9;放大 8 倍截圖數像素)。
+ *             SC7 只用字型度量估「沒碰到」,估不準 1px;這一格量真的筆畫。表上沒有的字型只要求沒碰到,並印出量到的數。
  *   紅: --selftest 逐一造壞(各自點名的格必須紅):左欄上方讓出量拿掉、左欄被主區上方內距往下推 12、側欄沒有新增入口、新來源沒有勾選、色票改成淡底那一階、選項沒有色票、＋的選單沒有小標、列出已經加過的、日期選擇器長出標記點或念出事件、進場動畫拉長而沒等它收完就量(照等的那一組要全綠)。
  *   綠: 全部量到且照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等工具列與小月曆出現);量不到 = 儀器失效(exit 2)。
  *       中文字型:SC7–SC9 讀點之前先確認中文由真的中文字型畫(scripts/lib/cjk-font-probe.mjs probeCjkFont);前提不成立 = 儀器失效。
@@ -32,8 +35,12 @@
  * Run: `node scripts/gates/browser/calendar-side-column-align-invariant.mjs [--selftest]`(讀 `<cwd>/storybook-static`)
  */
 import { join } from 'node:path'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, settleAfterInteraction, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { chromium } from 'playwright'
+import { PNG } from 'pngjs'
+import { capBrowserClose, INSTRUMENT_FAIL_MARKER, launchAgainIfClosedAtStart, launchBrowser, openStory, settleAfterInteraction, StoryRenderInstrumentError, SYSTEM_BROWSER_ARGS } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { attachStaticRoutes } from '../../lib/static-route-registry.mjs'
+import { launchProvisionedChromium } from '../../lib/playwright-runtime.mjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
@@ -60,6 +67,8 @@ const MUTANTS = [
   { name: '進場動畫拉長而沒有等它收完就量', expect: ['SC5', 'SC6'], add: true, noSettle: true, css: SLOW_ENTER + HOLD_ENTER },
   { name: '標記點改放到數字下面', expect: ['SC7'], css: 'td > button::before { top: auto !important; bottom: 3px !important; }' },
   { name: '標記點往上 1px(貼到焦點白線)', expect: ['SC7'], css: 'td > button::before { top: 3px !important; }' },
+  { name: '標記點往下 1px', expect: ['SC7', 'SC10'], css: 'td > button::before { top: 5px !important; }' },
+  { name: '數字往上 1px(點沒動)', expect: ['SC10'], css: 'td > button { padding-bottom: 2px !important; }' },
   { name: '標記點 4px', expect: ['SC7'], css: 'td > button::before { width: 4px !important; height: 4px !important; }' },
   { name: '選中的日子點沒有換色', expect: ['SC7'], css: 'td[data-selected] > button::before { color: var(--fg-muted) !important; }' },
   { name: '不能選的點用平常的顏色', expect: ['SC8'], css: 'td[data-disabled] > button::before { color: var(--fg-muted) !important; }' },
@@ -181,6 +190,46 @@ export function judgeDots(cells, days, id) {
   }
   const gaps = cells.filter((c) => c.dot).map((c) => c.gap)
   return { id, ok: wrong.length === 0, detail: wrong.slice(0, 4).join(';') || `${Object.keys(got).length} 天有點;離數字至少 ${Math.min(...gaps).toFixed(2)}` }
+}
+
+/** SC10 的期望值:date-grid.spec.md「標記點」那張表(標準密度;寬鬆每格高 4,各多 2) */
+const INK_GAPS = { Roboto: [1.9, 2.1], Inter: [1.7, 1.8], 'DejaVu Sans': [0.6, 0.8] }
+const INK_SCALE = 8
+
+/** SC10:把點塗紅、數字塗黑,截圖數「紅的最後一排」到「黑的第一排」。數字逐一換成 0–9,量完整組就換頁,不必還原 */
+async function readInkGaps(page) {
+  await page.addStyleTag({ content: 'td.day-marked > button { background: #fff !important; color: #000 !important; box-shadow: none !important; } td.day-marked > button::before { background: #f00 !important; } td.day-marked > button::after { background: #fff !important; }' })
+  const gaps = []
+  for (const [kind, today] of [['一般', false], ['今天', true]]) {
+    const button = page.locator(`[data-calendar-side-column] td.day-marked${today ? '[data-today]' : ':not([data-today])'} > button`).first()
+    for (let digit = 0; digit < 10; digit++) {
+      const box = await button.evaluate((el, d) => { el.textContent = String(d); const { x, y, width, height } = el.getBoundingClientRect(); return { x, y, width, height } }, digit)
+      const png = PNG.sync.read(await page.screenshot({ clip: box }))
+      let dot = -1, ink = -1
+      for (let y = 0; y < png.height; y++) for (let x = 0; x < png.width; x++) {
+        const [r, g] = png.data.subarray((y * png.width + x) * 4)
+        if (r > 250 && g < 128) dot = y
+        if (r < 128 && ink < 0) ink = y
+      }
+      if (dot < 0 || ink < 0) throw new StoryRenderInstrumentError({ storyId: STORY, kind: 'probe', reason: `${kind}的「${digit}」截圖裡找不到${dot < 0 ? '點' : '數字'}` })
+      gaps.push({ kind, digit, gap: (ink - dot - 1) / INK_SCALE })
+    }
+  }
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('DOM.enable'); await cdp.send('CSS.enable')
+  const { root } = await cdp.send('DOM.getDocument')
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '[data-calendar-side-column] td.day-marked > button' })
+  const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId })
+  await cdp.detach()
+  return { gaps, font: fonts[0]?.familyName }
+}
+
+export function judgeInk({ gaps, font }, density) {
+  const range = INK_GAPS[font]?.map((v) => v + (density === 'lg' ? 2 : 0))
+  // 截圖一格 = 1/8px,表寫到 0.1:容差取一格
+  const wrong = gaps.filter(({ gap }) => (range ? gap < range[0] - 1 / INK_SCALE || gap > range[1] + 1 / INK_SCALE : gap <= 0))
+  const all = gaps.map(({ gap }) => gap)
+  return { id: `SC10 點到數字筆畫@${density}`, ok: wrong.length === 0, detail: `${font}:${Math.min(...all)}–${Math.max(...all)}px,規格 ${range ? range.map((v) => v.toFixed(1)).join('–') : '沒有這種字型,只要求沒碰到'}${wrong.length ? `;不對的 ${wrong.slice(0, 4).map((w) => `${w.kind}「${w.digit}」${w.gap}`).join('、')}` : ''}` }
 }
 
 /** SC6:＋的選單,全程用鍵盤走。回報每一步看到的東西,判定在 judgeMenu */
@@ -330,6 +379,24 @@ async function main() {
       await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(DOT_STORY)}&viewMode=story`, { waitFor: () => document.querySelectorAll('[role="grid"] td button').length > 100, settleFrames: 5, notFound: server.notFound })
       if (mutant?.css) await page.addStyleTag({ content: mutant.css })
       results.push(judgeDotStates(await readDotCells(page, 'body', DOT_STORY)))
+    }
+    if (!mutant || mutant.expect.includes('SC10')) {
+      // 另開一個不帶 --single-process 的:帶著它,字整個低 1px(2026-12-30 實測,同一份字型),使用者的瀏覽器沒有這回事
+      const sharpBrowser = capBrowserClose(await launchAgainIfClosedAtStart(() => launchProvisionedChromium(chromium, { headless: true, args: [...SYSTEM_BROWSER_ARGS] })))
+      try {
+        const sharp = await sharpBrowser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: INK_SCALE })
+        await attachStaticRoutes(sharp.context())
+        for (const density of ['md', 'lg']) {
+          await openStory(sharp, url, {
+            waitFor: () => !!document.querySelector('[data-calendar-side-column] td.day-marked'), settleFrames: 5, notFound: server.notFound,
+            beforeSettle: async (p) => { await p.evaluate((d) => document.documentElement.setAttribute('data-density', d), density) },
+          })
+          if (mutant?.css) await sharp.addStyleTag({ content: mutant.css })
+          results.push(judgeInk(await readInkGaps(sharp), density))
+        }
+      } finally {
+        await sharpBrowser.close()
+      }
     }
     if (!mutant || mutant.expect.includes('SC9')) {
       for (const [kind, story, grids] of PICKER_STORIES) {
