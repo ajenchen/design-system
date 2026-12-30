@@ -178,19 +178,15 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
       const placed = !Number.isNaN(cap)
       const remember = (height: number) => (placed ? (open.tallest = Math.max(open.tallest, height)) : height)
       if (opensVertically(o) && placed) {
-        const drawn = node.offsetHeight
-        const pressed = drawn + 1 > cap
+        const pressed = node.offsetHeight + 1 > cap
         // 剛被壓到才放寬量一次(之前整份都露得出來,沒有捲過),量完交回;一直被壓著就不再放寬 —— 會把裡面捲到一半的推回去(BL-1361)
-        remember(pressed && !open.pressed && open.tallest <= cap ? spread() : drawn)
+        remember(pressed && !open.pressed && open.tallest <= cap ? spread() : node.offsetHeight)
         open.pressed = pressed
         ownCap = false
       }
-      const width = node.offsetWidth
-      // 寬與「已經改到上下側」在 Radix 還沒擺過時也記(高不記,理由在上面):內容的寬跟著 `data-side-fallback` 變的,一改擺就變窄;不記的話會判回左右側,
-      // 多交給 Radix 一次舊的擺法 —— 那一次可能比新的晚算完、蓋掉新的(floating-ui 不分先後),打開時就在下方與右側之間多換一次
-      open.widest = Math.max(open.widest, width)
+      if (placed) open.widest = Math.max(open.widest, node.offsetWidth)
       next = resolvePlacement(o, reference, {
-        width,
+        width: node.offsetWidth,
         // 已經改到上下側 → 要不要回左右側拿它判。拿現在的寬判,內容的寬跟著開在哪一側變時會來回換個不停,又都是同步換,整頁凍住
         widest: open.widest,
         get height() { return spread() },
@@ -200,7 +196,10 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
         drawn: open.pressed ? Infinity : node.offsetHeight,
         edges: visibleEdgesOf(node, viewport),
       }, viewport)
-      open.side = next?.fallbackSide ?? (placed ? next?.side ?? (opensVertically(o) ? o.side : undefined) : undefined)
+      if (placed) open.side = next?.fallbackSide ?? next?.side ?? (opensVertically(o) ? o.side : undefined)
+      // Radix 還沒擺過就先不掛 `data-side-fallback`:內容的寬跟著它變的,一掛就變窄、判回左右側,多交給 Radix 一次舊的擺法 —— 那一次可能比新的晚算完、
+      // 蓋掉新的(floating-ui 不分先後),打開時就多換一次側。擺過的那一刻寬已經記下,再掛。不改成「先記下寬」:內容掛上後自己收窄的,要照新的寬判
+      else if (next) delete next.fallbackSide
     }
     if (!ownCap) node?.style.removeProperty(OVERLAY_AVAILABLE_HEIGHT_VAR) // 交回 Radix 擺 → 上限也交回
     const pace = paced.current

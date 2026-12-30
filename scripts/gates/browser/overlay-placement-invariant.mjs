@@ -72,6 +72,7 @@
  *            L-side-holds = 同上,變窄之後觸發點被推走、視窗縮小 → 這一側還放得下就留著,放不下才回首選側;
  *            L-side-rejudges = 同上,第一次打開、首選側放得下 → 開在首選側;內容沒變窄過 → 照當時的位置重判;關掉再打開 → 照現在的內容開;
  *            L-side-diagonal = 子選單留在左側時,滑鼠往左下斜著移進去 → 子選單一直開著;
+ *            L-side-self-narrow = 內容第一次提交太寬、掛上後自己收窄到右側放得下 → 照新的寬重判,停在右側;
  *            L-side-own-width = 開在左右側、內容在左側寬右側窄:觸發點推到右側放得下的地方 → 換到右側就停,不被拉回左側;
  *            L-chase-alive = 虛擬錨點跟著浮層走、判定永遠停不下來 → 頁面照樣有回應。
  *            對照列 C-list-below-fits:欄位在上半部 → 先到、晚到都開在下面。
@@ -251,8 +252,9 @@ const MUTANTS = [
     what: '浮層變大小時晚一格才換位置 —— 內容變長的那一格超出視窗',
     file: 'lib/overlay-placement.ts',
     // L-side-*:晚一格時 Radix 已經翻回首選側,判定讀到的就是首選側,不會再拉回對側
-    expectRed: ['S-content-grows', 'L-side-stays', 'L-side-holds', 'L-side-diagonal'],
-    // 固定晚一格,不寫成交給 React 自己排:那樣打開的頭幾格會跟 Radix 的擺放搶先後,L-wide-by-side 有時也紅
+    // L-wide-by-side:Radix 擺好的那一刻沒有馬上判,內容已經變窄 → 打開時離開下方一次
+    expectRed: ['S-content-grows', 'L-side-stays', 'L-side-holds', 'L-side-diagonal', 'L-wide-by-side'],
+    // 固定晚一格,不寫成交給 React 自己排:那樣打開的頭幾格會跟 Radix 的擺放搶先後,紅哪幾列不固定
     apply: (src) => replaceOnce(src, /\(\) => flushSync\(evaluate\)/, '() => { requestAnimationFrame(() => flushSync(evaluate)) }'),
   },
   {
@@ -497,7 +499,8 @@ const MUTANTS = [
     id: 'first-commit-counts',
     what: '還沒擺過就記高 —— 記到第一次提交時多出來的那一列,放得下也開到另一側',
     file: 'lib/overlay-placement.ts',
-    expectRed: ['L-first-commit', 'L-grow-once'],
+    // L-side-self-narrow:第一次提交的寬也跟著算數
+    expectRed: ['L-first-commit', 'L-grow-once', 'L-side-self-narrow'],
     apply: (src) => replaceOnce(src, /const placed = !Number\.isNaN\(cap\)/, 'const placed = true'),
   },
   {
@@ -505,7 +508,7 @@ const MUTANTS = [
     what: '被可用高壓住時不放寬就記 —— 記到的是壓過的高,永遠以為放得下',
     file: 'lib/overlay-placement.ts',
     expectRed: ['L-grow-once', 'L-late-options'],
-    apply: (src) => replaceOnce(src, /remember\(pressed && [^\n]* \? spread\(\) : drawn\)/, 'remember(drawn)'),
+    apply: (src) => replaceOnce(src, /remember\(pressed && [^\n]* \? spread\(\) : node\.offsetHeight\)/, 'remember(node.offsetHeight)'),
   },
   {
     id: 'tallest-is-current',
@@ -523,10 +526,17 @@ const MUTANTS = [
   },
   {
     id: 'first-turn-forgotten',
-    what: 'Radix 還沒擺過時改到下方不記 —— 內容跟著變窄就判回右側,晚算完的那一次把已經擺好的下方蓋掉',
+    what: 'Radix 還沒擺過就掛 data-side-fallback,內容跟著變窄 —— 判回右側,晚算完的那一次把已經擺好的下方蓋掉',
     file: 'lib/overlay-placement.ts',
     expectRed: ['L-wide-by-side'],
-    apply: (src) => replaceOnce(src, /next\?\.fallbackSide \?\? \(placed \? /, '(placed ? next?.fallbackSide ?? '),
+    apply: (src) => replaceOnce(src, /\n +else if \(next\) delete next\.fallbackSide/, ''),
+  },
+  {
+    id: 'first-commit-width-kept',
+    what: '第一次提交的寬也記成最寬的一次 —— 內容掛上後自己收窄、右側放得下了,還停在下方',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['L-side-self-narrow'],
+    apply: (src) => replaceOnce(src, /if \(placed\) (open\.widest = [^\n]*)([^]*?)if \(placed\) open\.side = ([^\n]*)[^]*?else if \(next\) [^\n]*/, '$1$2open.side = next?.fallbackSide ?? (placed ? $3 : undefined)'),
   },
   {
     id: 'sideways-flips-back',
@@ -728,6 +738,7 @@ const VERTICAL = { popover: 'bottom', 'popover-top': 'top', 'popover-side': 'bot
 const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { Popover, PopoverAnchor, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
@@ -977,6 +988,33 @@ function RestlessScene({ card, side, by, inner, chase, widths }) {
     </>
   )
 }
+/** 內容第一次提交寬 360(左右都放不下),掛上後自己收成 120(右側放得下);when = 在哪個時機收 */
+function SelfNarrow({ when }) {
+  const [wide, setWide] = React.useState(true), narrow = () => setWide(false)
+  React.useLayoutEffect(() => { if (when === 'layout') narrow(); if (when === 'microtask') queueMicrotask(() => flushSync(narrow)) }, [])
+  React.useEffect(() => { if (when === 'effect') narrow() }, [])
+  return <div data-self="" style={{ width: wide ? 360 : 120, height: 60 }}>內容</div>
+}
+function SelfNarrowScene({ family, when }) {
+  const at = { position: 'fixed', left: family === 'submenu' ? 100 : 200, top: 200, width: 80, height: 32 }, body = <SelfNarrow when={when} />
+  // 子選單等母選單擺好再打開:入口還沒有位置時量不到放不放得下
+  const [ready, setReady] = React.useState(false)
+  React.useEffect(() => { const t = setTimeout(() => flushSync(() => setReady(true)), 100); return () => clearTimeout(t) }, [])
+  const [Root, Trigger, Content] = { popover: [Popover, PopoverTrigger, PopoverContent], hovercard: [HoverCard, HoverCardTrigger, HoverCardContent], tooltip: [Tooltip, TooltipTrigger, TooltipContent] }[family] ?? []
+  return (
+    <>
+      <style>{'[data-radix-popper-content-wrapper] > :has([data-self]) { width: max-content !important; min-width: 0 !important; max-width: none !important }'}</style>
+      {Root ? <Root open><Trigger asChild><button data-anchor="" style={at}>開</button></Trigger><Content side="right">{body}</Content></Root> : (
+        <DropdownMenu open modal={false}>
+          <DropdownMenuTrigger asChild><button style={at}>選單</button></DropdownMenuTrigger>
+          <DropdownMenuContent align="start" minWidth={200}>
+            <DropdownMenuSub open={ready}><DropdownMenuSubTrigger data-anchor="">移動到</DropdownMenuSubTrigger><DropdownMenuSubContent>{body}</DropdownMenuSubContent></DropdownMenuSub>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </>
+  )
+}
 /** 同一個浮層,內容可多可少(big)、可換位置(top)、可關(closed);tall = 內容的高 */
 function VerticalScene({ family, big, top, closed, tall = big ? 220 : 16, count = big ? 8 : 2 }) {
   const at = { position: 'fixed', left: 160, top, width: 80, height: 32 }, open = !closed
@@ -1031,12 +1069,14 @@ function VerticalScene({ family, big, top, closed, tall = big ? 220 : 16, count 
 }
 function Scene() {
   const [s, setS] = React.useState(null)
-  window.__scene = setS
+  // self-narrow 同步掛上(同使用者點開):不然 useEffect 在擺好之前還是之後才跑,要看 React 版本與機器快慢
+  window.__scene = (next) => (next?.kind === 'self-narrow' ? flushSync(() => setS(next)) : setS(next))
   if (!s) return <p id="idle">待命</p>
   if (s.kind === 'dialog') return <FieldsDialog width={s.width} />
   if (s.kind === 'list') return <ListScene key={s.which} which={s.which} top={s.top} ready={s.ready} more={s.more} remote={s.remote} />
   if (s.kind === 'vertical') return <VerticalScene {...s} />
   if (s.kind === 'sideways') return <SidewaysScene key={s.family} {...s} />
+  if (s.kind === 'self-narrow') return <SelfNarrowScene key={JSON.stringify(s)} {...s} />
   if (s.kind === 'restless') return <RestlessScene key={JSON.stringify(s)} {...s} />
   if (s.kind === 'date-time') return <DateTimeScene key={s.which} which={s.which} />
   if (s.kind === 'side') return <SideScene family={s.family} vw={s.vw} />
@@ -2423,10 +2463,12 @@ async function runRestlessChecks(code) {
         const step = () => {
           const at = document.querySelector('[data-radix-popper-content-wrapper] > *')?.dataset.side
           if (s.widths && !sides.length && at !== 'left' && (waited += 1) < 90) return requestAnimationFrame(step)
-          if (at) sides.push(at)
+          if (at && (s.kind !== 'self-narrow' || document.querySelector('[data-self]'))) sides.push(at) // 子選單晚一點才開,開了才數
           if (s.widths ? sides.includes('right') : sides.length >= 20) after += 1
           if (after < 13 && sides.length < 90) return requestAnimationFrame(step)
-          changed.disconnect(); done({ sides, late, back })
+          changed.disconnect(); 
+          const self = document.querySelector('[data-self]')
+          done({ sides, late, back, self: self && { width: self.offsetWidth, beside: self.getBoundingClientRect().left >= document.querySelector('[data-anchor]').getBoundingClientRect().right, turned: !!document.querySelector('[data-side-fallback]') } })
         }
         requestAnimationFrame(step)
       }), { kind: 'restless', ...scene }).catch(() => null),
@@ -2436,16 +2478,20 @@ async function runRestlessChecks(code) {
     if (!seen) await close()
     if (errors.length) throw new InstrumentError(`頁面例外:${errors.join(' | ')}`)
     const sides = seen?.sides
-    return { ...scene, frozen: !seen, turns: sides?.filter((side, i) => i && side !== sides[i - 1]).length, late: seen?.late, back: seen?.back, end: sides?.at(-1) }
+    return { ...scene, frozen: !seen, turns: sides?.filter((side, i) => i && side !== sides[i - 1]).length, late: seen?.late, back: seen?.back, self: seen?.self ?? undefined, end: sides?.at(-1) }
   }
   const wide = []
   for (const scene of [{ side: 'right', by: 'data-side' }, { side: 'left', by: 'data-side' }, { side: 'right', by: 'data-side-fallback' }, { side: 'right', by: 'data-side', card: true }, { side: 'right', by: 'data-side', inner: true }, { side: 'right', by: 'data-side', inner: true, card: true }]) wide.push(await read(scene))
   const own = []
   for (const scene of [{ side: 'right', widths: [220, 100] }, { side: 'right', widths: [220, 100], card: true }]) own.push(await read(scene))
+  const narrowed = []
+  // React 18 的 useEffect 在擺好之後才跑:那時已經改到下方,照「左右側改到上下之後,內容變窄 → 不換回左右側」留著,不是這一列要量的 → 只在 19 量
+  for (const family of ['popover', 'hovercard', 'tooltip', 'submenu']) for (const when of ['layout', 'microtask', ...(treeReactMajor >= 19 ? ['effect'] : [])]) narrowed.push(await read({ kind: 'self-narrow', family, when }))
   const chase = await read({ side: 'bottom', chase: true })
   await close()
   return [
     { id: 'L-wide-by-side', kind: 'contract', title: '開在左右側、內容的寬跟著開在哪一側變(小窗左右各一、看改擺記號的、名片;寬寫在外框上、寫在內容裡)→ 換一次就停在下方,不來回閃、頁面不凍住', pass: wide.every((m) => !m.frozen && m.turns <= 1 && m.back === 0 && m.end === 'bottom'), detail: wide },
+    { id: 'L-side-self-narrow', kind: 'contract', title: '開在右側、內容第一次提交寬 360 左右都放不下,掛上後自己收成 120(小窗、名片、提示、子選單 × 在哪個時機收)→ 照新的寬重判,停在右側', pass: narrowed.every((m) => !m.frozen && m.self?.width === 120 && m.self.beside && !m.self.turned), detail: narrowed },
     { id: 'L-side-own-width', kind: 'contract', title: '開在左右側、內容在左側寬右側窄(小窗、名片):觸發點推到右側放得下的地方 → 換到右側就停,不被拉回左側', pass: own.every((m) => !m.frozen && m.turns === 1 && m.late === 0 && m.end === 'right'), detail: own },
     { id: 'L-chase-alive', kind: 'contract', title: '虛擬錨點跟著浮層走、判定永遠停不下來 → 頁面照樣有回應', pass: !chase.frozen, detail: chase },
   ]
