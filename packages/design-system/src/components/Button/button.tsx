@@ -116,7 +116,7 @@ const buttonVariants = cva(
     // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」)
     'cursor-pointer select-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
     // 2026-05-12 Round 4.5 fix(codex M31 Layer C 抓):`aria-disabled` visual 分支補(aria-disabled 給語意 + visual,但不 suppress functionality;functionality 由 consumer 阻 e.g.
-    // RowDragHandle listeners 只在 canDrag spread)。**故意不加** `aria-disabled:pointer-events-none`
+    // RowDragHandle listeners 只在 canDrag spread)。**故意不加** 「aria-disabled:pointer-events-none」
     // — Round 4 RowDragHandle Tooltip flicker fix root cause:aria-disabled buttons 必保 pointer events
     // 讓 Radix Tooltip pointerenter 通過。
     // 2026-09-29(待辦總帳 N46 停用游標全站掃):原生 `disabled` 原本也掛 `pointer-events-none`(「完全 inactive」),

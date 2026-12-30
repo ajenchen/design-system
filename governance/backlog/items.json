@@ -50742,7 +50742,7 @@
     },
     {
       "id": "BL-910",
-      "title": "刪掉 .github/workflows/a11y-and-size.yml:套件大小已在每個 PR 跑,這支只是每天再量一次同一件事",
+      "title": ".github/workflows/a11y-and-size.yml 裡量套件大小那個 job 刪掉:已在每個 PR 跑,每天再量一次是同一件事。同一支裡 macOS 與 Safari 的檢查要留",
       "kind": "engineering",
       "rootCause": "redundant-scheduled-workflow-a11y-and-size",
       "status": "open",
@@ -50752,12 +50752,13 @@
         "none": "收掉一支重複的排程;套件大小照樣在 PR 擋"
       },
       "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 不符:使用者與產品都看不到;② 不符:這支不紅,沒弄壞任何東西;③ 不符:沒有使用者針對這一支的要求。這一版不刪是協調者 2026-12-23 決定的:刪檔指令在這裡被權限規則擋,不換方法做",
-      "suggestion": "由有權限的人刪檔,同一個提交拿掉它在 scheduled-run-request.mjs、ci-workflow-scope.test.mjs、defense-inventory.json、failure-class-registry.json、gate-reachability-baseline.json 的列,再跑 governance:generate 與這幾支檢查。BL-675 也是等刪檔,可以同一次做",
+      "suggestion": "只刪 size-limit 那個 job,留 platform-chrome。改的時候一起看 ci-workflow-scope.test.mjs、failure-class-registry.json 與 gate-reachability-baseline.json 的列,再跑 governance:generate 與這幾支檢查;workflow 的名字「Bundle Size」也要換",
       "evidence": [
         "2026-12-08(BL-290)起套件大小在 PR 的 verify-static 就會跑,排程那一支量的是同一件事",
         "2026-12-23 登記改成 PR 檢查時確認:不刪不會紅",
         "2026-12-24 刪檔時同一個提交要改的地方,對 20df8cf99 逐處查過:ci-workflow-scope.test.mjs 有三處(讀這支檔的那個斷言、排程清單、ANNOTATED_WORKFLOWS)、scheduled-run-request.mjs 的 SCHEDULED_RUN_WORKFLOWS、defense-inventory.json 與 failure-class-registry.json 各一列、gate-reachability-baseline.json 的 triggerDeviations 與它的數字。其他檔提到這個檔名的是歷史說明或測試自己造的資料;沒有真的刪檔試跑過",
-        "2026-12-24 請求檔 .github/scheduled-run-request-a11y-and-size.json 還在的話要一起刪:名單拿掉這一支、請求檔留著,ci-workflow-scope.test.mjs 會紅(「不是任何排程 workflow 的請求檔」)。這幾個請求檔本來就要在合併前最後一個提交刪掉"
+        "2026-12-24 請求檔 .github/scheduled-run-request-a11y-and-size.json 還在的話要一起刪:名單拿掉這一支、請求檔留著,ci-workflow-scope.test.mjs 會紅(「不是任何排程 workflow 的請求檔」)。這幾個請求檔本來就要在合併前最後一個提交刪掉",
+        "2026-12-30 這支多了 platform-chrome(BL-1076、BL-1530),不能整支刪;原本「刪檔」的做法只剩 size-limit 那個 job 適用,不用再等刪檔權限"
       ],
       "verifiedAt": "2f991b841"
     },

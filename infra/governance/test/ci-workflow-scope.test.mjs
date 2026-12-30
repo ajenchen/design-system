@@ -3361,9 +3361,9 @@ test('BL-340:Full suite 那一格 —— 名字依 mode 分流、always()、need
   assert.equal(verdictStep.run.trim(), 'node scripts/gates/static/ci-steps-for-changes.mjs --full-suite')
   // 兩面對照(求值器真的在判):弄壞運算式 → 指名哪一格錯
   const swapped = job.name.replace(`'${FULL_SUITE_SELECTIVE_NAME}'`, '@@').replace(`'${FULL_SUITE_CHECK_NAME}'`, `'${FULL_SUITE_SELECTIVE_NAME}'`).replace('@@', `'${FULL_SUITE_CHECK_NAME}'`)
-  assert.match(fullSuiteNameSplitProblems(swapped).join('\n'), /mode「full」→「Full suite\(依改動那一輪,不是全套\)」/, '對照組:兩個名字對調 → full 那一輪拿到非必過名字')
+  assert.match(fullSuiteNameSplitProblems(swapped).join('\n'), /mode「full」→「Full suite\(依改動那一輪,不是全套\)」/, '對照組:兩個名字對調 → full 那一輪拿到依改動的名字')
   const notFull = job.name.replace("== 'selective'", "!= 'full'")
-  assert.match(fullSuiteNameSplitProblems(notFull).join('\n'), /mode「」→「Full suite\(依改動那一輪,不是全套\)」/, '對照組:改成 != full → ci-scope 紅(空字串)時必過 context 缺席而不是紅')
+  assert.match(fullSuiteNameSplitProblems(notFull).join('\n'), /mode「」→「Full suite\(依改動那一輪,不是全套\)」/, '對照組:改成 != full → ci-scope 紅(空字串)時全套那個名字缺席而不是紅')
   // reconcile 的結構檢查(S3)對真 ci.yml 綠;拿掉 always() / 運算式不是那一種形狀 → 紅並指名
   const { requiredContextProducerFailures } = await import('../bin/reconcile-github.mjs')
   const semantics = parseWorkflowSemantics(source).jobs
@@ -3381,9 +3381,9 @@ test('BL-340:Full suite 那一格 —— 名字依 mode 分流、always()、need
   assert.deepEqual(authority.map((check) => check.context), [raw.jobs[FAN_IN_JOB].name], 'desired 的必過檢查恰好是 Verify')
   // 名字只住一處:ci.yml 的運算式(上面逐字)與 release:auto 讀的展開名(expectedCiJobNames)同一個字串
   const expanded = expectedCiJobNames(raw)
-  assert.ok(expanded.names.includes(FULL_SUITE_CHECK_NAME), 'release:auto 展開的 job 名要有必過的 Full suite 名字')
-  assert.ok(expanded.gating.includes(FULL_SUITE_CHECK_NAME) && expanded.gating.includes(raw.jobs[FAN_IN_JOB].name), '必過那一組含 Verify 與 Full suite')
-  assert.ok(!expanded.gating.includes(raw.jobs['verify-authority-candidate'].name), '提示性的 verify-authority-candidate 不在必過那一組(R1)')
+  assert.ok(expanded.names.includes(FULL_SUITE_CHECK_NAME), 'release:auto 展開的 job 名要有全套那個 Full suite 名字')
+  assert.ok(expanded.gating.includes(FULL_SUITE_CHECK_NAME) && expanded.gating.includes(raw.jobs[FAN_IN_JOB].name), 'release:auto 放行要看的那一組含 Verify 與 Full suite')
+  assert.ok(!expanded.gating.includes(raw.jobs['verify-authority-candidate'].name), '提示性的 verify-authority-candidate 不在放行要看的那一組(R1)')
   // job 名跨 workflow 唯一(GitHub「About protected branches」:make sure that job names are unique across all workflows)
   const clash = []
   for (const file of readdirSync(resolve(ROOT, '.github/workflows')).filter((f) => /\.ya?ml$/.test(f))) {

@@ -3971,7 +3971,7 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.equal(r1Broken.status, 'red', '對照組:A 進必綠那一組 → 判紅(= 規格核對 R1 指的 c7c5bf05 自鎖)')
   assert.match(r1Broken.detail, /例「A」=failure/, '對照組:判定指名紅的是 A')
 
-  // (2之三) 選項 B 的讀回核對:必過名字的 Full suite 綠了,那一輪就必須是全套 —— 依改動那一輪(有 skipped)出現必過名字的綠 = 名字分流壞了 → red
+  // (2之三) 選項 B 的讀回核對:全套那個名字的 Full suite 綠了,那一輪就必須是全套 —— 依改動那一輪(有 skipped)出現必過名字的綠 = 名字分流壞了 → red
   const splitBroken = r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_CHECK_NAME), job('A')] })
   assert.equal(splitBroken.status, 'red')
   assert.match(splitBroken.detail, /名字分流壞了/)
@@ -4028,7 +4028,7 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   // B6 第 3 點:選項 B 的必過檢查在五步狀態上的三種樣子
   const fullSuiteRow = (bucket, state) => ({ bucket, state, name: FULL_SUITE_CHECK_NAME })
   const verifyPass = { bucket: 'pass', state: 'SUCCESS', name: 'Verify(tsc + tests + compile + build)' }
-  assert.equal(first(obs({ pullRequest: pr({ requiredChecks: [verifyPass, fullSuiteRow('pending', 'expected')] }), fullSuite: { status: 'missing' } })).status, 'full-suite-missing', '草稿:必過的 Full suite 缺席(expected)→ 觸發全套,不是 failed')
+  assert.equal(first(obs({ pullRequest: pr({ requiredChecks: [verifyPass, fullSuiteRow('pending', 'expected')] }), fullSuite: { status: 'missing' } })).status, 'full-suite-missing', '草稿:Full suite 那一格缺席(expected)→ 觸發全套,不是 failed')
   assert.equal(first(obs({ pullRequest: pr({ isDraft: false, requiredChecks: [verifyPass, fullSuiteRow('pending', 'pending')] }), fullSuite: { status: 'running' } })).status, 'pending', '正式 + Full suite pending → 等(pending:runner 走 gh pr checks --required --watch,有時限)')
   assert.equal(first(obs({ pullRequest: pr({ isDraft: false, requiredChecks: [verifyPass, fullSuiteRow('fail', 'FAILURE')] }), fullSuite: { status: 'red' } })).status, 'failed', 'Full suite 紅 → 紅(必過項紅先講紅)')
   assert.equal(fullSuiteStepStatus('complete', { status: 'red' }), 'full-suite-red')
@@ -4190,7 +4190,7 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   const run = (name, status, conclusion) => ({ name, status, conclusion, app: { name: 'GitHub Actions' } })
   const selectiveRuns = [run('Verify(tsc + tests + compile + build)', 'completed', 'success'), run(FULL_SUITE_SELECTIVE_NAME, 'completed', 'success'), run('Verify static(tsc + tests + build)', 'completed', 'success')]
   const draftRows = JSON.parse(checksFor(selectiveRuns).read(['pr', 'checks', '190', '--repo', 'o/r', '--required', '--json', 'bucket,name,state,workflow']).stdout)
-  assert.deepEqual(draftRows.map((row) => `${row.name}:${row.bucket}:${row.state}`), ['Verify(tsc + tests + compile + build):pass:success', `${FULL_SUITE_CHECK_NAME}:pending:expected`], '草稿依改動那一輪:必過的 Full suite 補成 expected,非必過名字不列')
+  assert.deepEqual(draftRows.map((row) => `${row.name}:${row.bucket}:${row.state}`), ['Verify(tsc + tests + compile + build):pass:success', `${FULL_SUITE_CHECK_NAME}:pending:expected`], '草稿依改動那一輪:Full suite 那一格補成 expected,依改動的名字不列')
   assert.equal(buildFiveStepStatus(workflow, obs({ pullRequest: pr({ requiredChecks: draftRows }), fullSuite: { status: 'missing' } })).find((step) => step.status !== 'complete').status, 'full-suite-missing', '讀回接到五步狀態:草稿 → 觸發全套')
   const fullRows = JSON.parse(checksFor([...selectiveRuns.slice(0, 1), run(FULL_SUITE_CHECK_NAME, 'completed', 'success')]).read(['pr', 'checks', '190', '--repo', 'o/r', '--required', '--json', 'bucket,name,state,workflow']).stdout)
   assert.deepEqual(fullRows.map((row) => `${row.name}:${row.bucket}`), ['Verify(tsc + tests + compile + build):pass', `${FULL_SUITE_CHECK_NAME}:pass`])

@@ -3906,7 +3906,7 @@ function DataTableInner<TData extends RowData>(
         body.style.maxHeight = `${left}px`
         body.style.maxHeight = `${Math.max(left, table.clientHeight)}px`
       } else if (paged || column || lifted) {
-        // 產品改了外框的 display(`hidden md:block`):外框不是直排,裡面那一層不會自己縮 → 同一種量法(撐這一層的內距、讀外框真的拿到多少)直接壓在它身上
+        // 產品改了外框的 display(「hidden md:block」):外框不是直排,裡面那一層不會自己縮 → 同一種量法(撐這一層的內距、讀外框真的拿到多少)直接壓在它身上
         // 抽離版面的也量:不寫的話,換回一般、重量的那一下捲動盒整個攤開,捲動位置被夾回最上面
         const loose = lifted || own.display !== 'flex'
         // 上限先壓成 0:清掉的話捲動盒整個攤開,捲動位置被夾回最上面。撐的是框線不是內距:直捲軸絕對定位在這一層裡,內距變高它也變高、位置歸 0
@@ -6557,7 +6557,7 @@ function DataTableInner<TData extends RowData>(
     // 原因:`--muted` 是半透明(light `oklch(0 0 0 / 4%)` / dark `oklch(1 0 0 / …)`),
     // panel 與 row 各畫一層會在重疊處疊成兩層 → 讓給捲軸的那條 strip(只有 panel)比欄位區
     // 淺一階,深色模式則反過來偏暗(2026-09-03 user 抓到)。只留一層,兩邊才會同色。
-    // 下內距 = 線寬 `--table-row-divider-width`(data-table.css;跟列的下分隔線、表頭偽元素的高同一個值,2026-12-12 BL-447 前寫死 `pb-px`):
+    // 下內距 = 線寬 `--table-row-divider-width`(data-table.css;跟列的下分隔線、表頭偽元素的高同一個值,2026-12-12 BL-447 前寫死 「pb-px」):
     // 分隔線改由偽元素畫(不佔盒模型)之後,若 row 不留這一條線寬,內容盒會從 39 變 40,`items-center` 的文字中心跟著下移 0.5px ——
     // body row 的線是含在自己 border-box 內的(39 看得到的區域 + 1 線),留同一條線寬才是同一條規則:表頭格在看得到的區域置中。
     // 整列仍是 headerRowHeight(border-box)40,不影響對齊。

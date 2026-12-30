@@ -2811,7 +2811,7 @@ export const MAIN_CI_ARTIFACT_TRANSFER_STEPS = Object.freeze(['Upload the shared
 // fan-in job(required check「Verify」)只檢查上游的結果:上游沒有裁決時它跟著紅,本身不是裁決;
 // rerun-failed-jobs 會連它一起重跑。兩個步驟名都由 release-workflow.test.mjs 對 ci.yml 釘住,改名會紅。
 export const MAIN_CI_FAN_IN_STEP = 'Every verify job must have succeeded'
-// BL-340 選項 B:必過的「Full suite」job 也是 fan-in(needs = verify 的全部上游 + verify);上游沒有裁決時它跟著紅,同一類
+// 「Full suite」那一格(GitHub 上不是必過檢查,release:auto 照它判)也是 fan-in(needs = verify 的全部上游 + verify);上游沒有裁決時它跟著紅,同一類
 export const MAIN_CI_FULL_SUITE_STEP = 'Every job of the full suite must have succeeded'
 const MAIN_CI_FAN_IN_STEPS = new Set([MAIN_CI_FAN_IN_STEP, MAIN_CI_FULL_SUITE_STEP])
 const REQUESTED_CI_RERUNS = new Set() // main 與 PR 兩段共用(run id 不重複)

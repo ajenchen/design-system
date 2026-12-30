@@ -335,6 +335,4 @@ export const CALENDAR_GEOMETRY_STYLE = {
   '--calendar-skeleton-title-w': '6rem',
   '--calendar-skeleton-detail-h': '0.75rem',
   '--calendar-skeleton-detail-w': '10rem',
-  // 年檢視的日子:打開時的圈、實心底外的那條縫,同粗(= DateGrid 滑過日子的圈)
-  '--calendar-day-ring': '1.5px',
 } as React.CSSProperties

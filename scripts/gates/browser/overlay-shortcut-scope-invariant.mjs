@@ -71,7 +71,7 @@
  *   --shard:原始碼段的對照組分給幾格 CI 跑;第 0 片另跑現行原始碼那一整趟與 storybook 那一段。只能跟 --selftest 一起用。
  */
 import { join } from 'node:path'
-import { InstrumentError, replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, radixOverlayVersions, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 import { motionRows, runSourceRows, traceMove } from '../../lib/ds-source-rows.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
@@ -1792,7 +1792,10 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /failed && src === file\.url \?/, 'failed ?') },
   { id: 'viewer-thumb-source-stays-failed', group: 'viewer-thumb-source', what: '再選到時只重抓原圖,不重抓給的縮圖', file: VIEWER, red: ['viewer-thumb-source-recovers'],
     apply: (s) => replaceOnce(s, /thumbSource\(files\[activeIndex\]\)/, 'files[activeIndex]?.url') },
-  { id: 'viewer-thumb-keeps-same-img', group: 'viewer-thumb-source', what: '重新載入時不換掉壞掉的那張 <img>', file: VIEWER, red: ['viewer-thumb-fails-as-selected'],
+  { id: 'viewer-thumb-never-reloads', group: 'viewer-thumb-source', what: '再選到失敗的縮圖不重新載入', file: VIEWER, red: ['viewer-thumb-source-recovers', 'viewer-thumb-fails-as-selected'],
+    apply: (s) => replaceOnce(s, /return last\?\.failed \? new Map\(all\)\.set\(activeSrc, \{ failed: false, retries: last\.retries \+ 1 \}\) : all/, 'return all') },
+  // react18Only:只有 React 18 把「記下失敗」與點下去的那次分開算、前後抵銷;19 同一次畫面就拿掉壞圖,換不換 key 都一樣(2026-12-30)
+  { id: 'viewer-thumb-keeps-same-img', react18Only: true, group: 'viewer-thumb-source', what: '重新載入時不換掉壞掉的那張 <img>', file: VIEWER, red: ['viewer-thumb-fails-as-selected'],
     apply: (s) => replaceOnce(s, /key=\{`\$\{src\} \$\{retries\}`\}/, 'key={src}') },
   { id: 'viewer-failed-always-download', group: 'viewer-failed', what: '沒有下載鈕也叫人下載', file: VIEWER, red: ['viewer-image-failed-locked'],
     apply: (s) => replaceOnce(s, /allowDownload \? labels\.imageLoadFailed : labels\.imageLoadFailedNoDownload/, 'labels.imageLoadFailed') },
@@ -1867,7 +1870,11 @@ const MEDIA_MUTANTS = [
 /** 每一組的一列大約幾秒(2026-12-27 本機量的;沒寫的約 1 秒)。只給分片排時間用,不影響判定 */
 const GROUP_SECS = { 'chart-tooltip-title': 2.5, 'chart-tooltip-data': 16, 'chart-tooltip-heard': 8, 'chart-tooltip-keys': 8, 'chart-tooltip-closed': 2.5, wheel: 3.2, 'viewer-arrow': 3.5, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2 }
 const secs = Object.fromEntries(MEDIA_ROWS.map((row) => [row.id, GROUP_SECS[row.group] ?? 1]))
-const sourceExit = await runSourceRows({ name: 'overlay-shortcut-scope', harness: MEDIA_HARNESS, rows: MEDIA_ROWS, mutants: MEDIA_MUTANTS, selftest: SELFTEST, shard: SHARD, secs, route: mediaPage })
+// react18Only 的突變只在 React 18 的樹上帶;`--version-dependent`(範圍內最新依賴那一格與 react18 那一格)只跑現行原始碼加這幾個
+const HERE_MUTANTS = MEDIA_MUTANTS.filter((m) => !m.react18Only || Number.parseInt(radixOverlayVersions(resolveSourceRoot()).react ?? '0', 10) < 19)
+const VERSION_DEPENDENT = process.argv.includes('--version-dependent')
+const RUN_MUTANTS = VERSION_DEPENDENT ? HERE_MUTANTS.filter((m) => m.react18Only) : HERE_MUTANTS
+const sourceExit = await runSourceRows({ name: 'overlay-shortcut-scope', harness: MEDIA_HARNESS, rows: MEDIA_ROWS, mutants: RUN_MUTANTS, partial: VERSION_DEPENDENT, selftest: SELFTEST && RUN_MUTANTS.length > 0, shard: SHARD, secs, route: mediaPage })
 // --source:只跑原始碼段(不需要 storybook 建置);分片時 storybook 那一段只在第 0 片跑
 if (process.argv.includes('--source') || (SHARD && SHARD.k > 0)) process.exit(sourceExit)
 

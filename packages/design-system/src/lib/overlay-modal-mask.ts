@@ -60,3 +60,17 @@ export function pressedAboveModalMask({ target, clientX = -1, clientY = -1 }: Po
 
 /** 接 modal 內容的 `onPointerDownOutside`:按在畫在遮罩上面的東西 → 不關;連點的後半段也不關(`lib/press-run.ts`) */
 export const withModalMaskOutsidePress = /* @__PURE__ */ outsidePressGuard(pressedAboveModalMask)
+
+/**
+ * 接 modal 內容的 `onInteractOutside`(Radix 在 `onPointerDownOutside` 之後叫它、它回來才關):按下事件還在派送中就要關的那一下
+ *(左鍵以外的鍵;Radix 只把左鍵延到 click),派送完才關。當場關的話,React 19 會在同一次派送裡重掛下面那一層的
+ * `pointerdown` 聽者,它收不到這一下,「按在自己裡面」的記號清不掉,下一下就被吃掉(三層、一層寫在另一層裡;2026-12-30)。
+ */
+export const closeAfterPress = <E extends CustomEvent<{ originalEvent: Event }>>(handler: ((event: E) => void) | undefined, close: () => void) =>
+  (event: E) => {
+    handler?.(event)
+    const press = event.detail.originalEvent
+    if (event.defaultPrevented || press.type !== 'pointerdown' || !press.eventPhase) return
+    event.preventDefault()
+    window.setTimeout(close)
+  }

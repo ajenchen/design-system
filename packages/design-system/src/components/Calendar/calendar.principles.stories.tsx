@@ -50,7 +50,7 @@ export const UsageGuidance: Story = {
             <li>核對發版與輪值有沒有重疊，用月檢視。只有全天事件時不開週檢視和日檢視，那裡只會是空的時間格。月檢視和議程照樣有內容。</li>
             <li>跨天找空檔用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:切換日、週、月、議程">週檢視</StoryLink>，同時段會議太多時切到日檢視並排核對。</li>
             <li>只需依序讀接下來的行程，用議程跳過沒有活動的日子。</li>
-            <li>找某一天、跳到某個月，或看一年裡哪些日子有事，用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:年檢視">年檢視</StoryLink>。它只標出有沒有事件，要讀內容就切到其他檢視。</li>
+            <li>找某一天、跳到某個月，或看一年裡哪些日子有事，用<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:年檢視">年檢視</StoryLink>。它只標出哪些日子有事件，點日期看當天的清單。要一次讀好幾天的內容，就切到其他檢視。</li>
             <li>排班只看上班日時隱藏週末，工廠以「第 29 週」溝通時顯示週次，兩者都能在<StoryLink kind="Design System/Components/Calendar/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>切換比較。</li>
             <li>週檢視還沒做好時，仍把它放在切換鈕上停用，寫明「即將推出」。</li>
             <li>公司假日只供查閱：日期格不接受新增，假日點得開、只能看。新增假日從工具列進入。</li>

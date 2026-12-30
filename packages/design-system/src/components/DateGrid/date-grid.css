@@ -51,6 +51,29 @@
   }
 }
 
+/* 年檢視的今天:月格日期框那一套實心藍圓白字;圈往外讓 1.5px 的縫,在藍底上才看得出來 */
+@utility day-filled {
+  & > button {
+    --tw-ring-offset-width: 1.5px;
+    --tw-ring-offset-shadow: 0 0 0 1.5px var(--canvas);
+    color: var(--on-emphasis);
+  }
+  & > button,
+  & > button:hover {
+    background: var(--info);
+  }
+  & > button::before {
+    color: var(--on-emphasis) !important;
+  }
+}
+
+/* 年檢視打開清單的那一天:滑過的圈留著(day_button 的 「hover:ring-[1.5px]」 同粗同色) */
+@utility day-opened {
+  & > button {
+    box-shadow: var(--tw-ring-offset-shadow), 0 0 0 calc(1.5px + var(--tw-ring-offset-width)) var(--primary-hover);
+  }
+}
+
 /* 標記點(marked-days.ts):數字正上方一顆 3px,離格頂 4px —— 填色格的焦點白線在離邊 2–3px,中間隔 1px。
    平常淡灰,選中、不能選的日子跟數字同色;背景用 currentColor,同 Carousel 指示點 */
 @utility day-marked {

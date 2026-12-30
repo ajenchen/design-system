@@ -516,11 +516,12 @@ async function measureHiddenOthers(page, mutate) {
     return rows.flatMap(([when, seen]) => Object.keys(want).filter((name) => seen[name] !== want[name]).map((name) => `${when}(${name}):${seen[name]},應為 ${want[name]}`))
   } finally { dispose() }
 }
+// 「晚一格才畫」的弄壞法是真的晚一個 task,不是拿掉 flushSync:React 19 下拿掉它仍趕得上第一格(2026-12-30),晚一個 task 兩版都壞
 const HIDDEN_OTHERS = [
   ['輪播的圓點', 'components/Carousel/carousel.tsx', /watchResize: \(embla\) => isLaidOut\(embla\.rootNode\(\)\), /, /=> flushSync\(\(\) => onReInit\(a\)\)/, '=> onReInit(a)', ['輪播']],
-  ['捲動箭頭與選單鈕', 'hooks/use-overflow-items.ts', /if \(el\.clientWidth === 0\) return/, /\n  flushSync\(\(\) => (\{ if \(inStep\(runs\)\) [^\n]*\})\)\n/, '\n  $1\n', ['頁籤,捲動', '頁籤,選單', '標籤列'], 'lib/in-step.ts'], // 整頁一起量,當場重畫的那一步在共用的檔(BL-1375)
-  ['月曆的月檢視', 'components/Calendar/calendar-month-measure.ts', /if \(size\.width === 0\) return/, /\(\) => flushSync\(measure\)/, 'measure', ['月曆,月']],
-  ['月曆的日檢視', 'components/Calendar/calendar-time-grid.tsx', /if \(outer === 0\) return/, /\(\) => flushSync\(measure\)/, 'measure', ['月曆,日']],
+  ['捲動箭頭與選單鈕', 'hooks/use-overflow-items.ts', /if \(el\.clientWidth === 0\) return/, /\n  flushSync\(\(\) => (\{ if \(inStep\(runs\)\) [^\n]*\})\)\n/, '\n  window.setTimeout(() => $1, 50)\n', ['頁籤,捲動', '頁籤,選單', '標籤列'], 'lib/in-step.ts'], // 整頁一起量,當場重畫的那一步在共用的檔(BL-1375)
+  ['月曆的月檢視', 'components/Calendar/calendar-month-measure.ts', /if \(size\.width === 0\) return/, /\(\) => flushSync\(measure\)/, '() => window.setTimeout(measure, 50)', ['月曆,月']],
+  ['月曆的日檢視', 'components/Calendar/calendar-time-grid.tsx', /if \(outer === 0\) return/, /\(\) => flushSync\(measure\)/, '() => window.setTimeout(measure, 50)', ['月曆,日']],
 ]
 // P21:產品的單元測試環境沒有尺寸通知,元件要照樣掛得上(那裡沒有版面,沒有東西可量)
 const BARE_HARNESS = `

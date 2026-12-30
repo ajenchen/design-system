@@ -58,6 +58,7 @@
  *      沒有收合動畫時,← 當下卸載(減少動態時 DS 多留看不見的一格,不會這樣;2026-12-28 BL-1473 前也是當下卸載);dismissable-layer 1.2 的根那一層要等下一個工作的重繪才掛回 Esc 監聽,
  *      空檔裡的 Esc 沒有任何一層收到、選單不關(0.1.0-beta.161 CI 開合動畫閘 R0「關閉之後 8 秒內目標仍開著」第 8 / 11 輪紅)。
  *      修法 lib/overlay-escape.ts rejudgeLayersOnEscape(所有浮層共用;2026-12-26 BL-1396)。
+ *      React 19 起節點離開 DOM 的同一個工作裡就接回監聽,沒有空檔:L 認出這一種,改判「一定有一層接到、主選單照樣關」。這個方向的空檔只有拿 React 18 的建置跑本檔才量得到(CI 的 18 抽驗格沒有這一支);同一道保險在 18 由 escape-and-focus-contract 的 E-coexist-child-esc 守。
  *      dismissable-layer 1.3 起每一層都一直聽、按下時才認誰在最上面,沒有這段空檔:結果要求一樣,量具由「多開一層監聽有沒有變多」認是哪一種(BL-1436)
  *   Q  同上但 Esc 連按三下不等(第二、三下落在前一層的收合動畫中)→ 最後 0 層、焦點在「更多動作」
  *   T  第三層按 Tab → 0 層、焦點 = 關著時在觸發鈕上按 Tab 的落點(「分享」)
@@ -1008,15 +1009,28 @@ async function main() {
     // 有沒有空檔看監聽數,不看版本:多開一層監聽沒變多 = 只有最上層在聽,第二層收起後要等重繪才接回(有空檔);
     // 變多 = 每一層都一直聽、按下時才認誰在最上面(dismissable-layer 1.3 起),那就一定要有一層接到。兩種都要量到自己那一種才算數
     const everyLayerListens = (await keydownListeners()) > oneLayer
+    // 只有最上層在聽時,空檔有多長看 React:18 要等下一個工作才重繪、接回監聽;19 在節點離開 DOM 的同一個工作裡就接回,沒有空檔。
+    // 從頁面上真的在跑的那一份認(19 起元素的記號換成 react.transitional.element),不讀套件版本
+    const reactCatchesUp = await page.evaluate(() => {
+      const marks = [Symbol.for('react.element'), Symbol.for('react.transitional.element')]
+      for (const el of document.querySelectorAll('*')) {
+        const key = Object.keys(el).find((k) => k.startsWith('__reactProps$'))
+        const child = key && [el[key].children].flat().find((c) => marks.includes(c?.$$typeof))
+        if (child) return child.$$typeof === marks[1]
+      }
+      return null
+    })
+    if (reactCatchesUp === null) { rec('L', 'instrument', '前提:頁面上認不出是哪一版 React'); return }
+    const noGap = everyLayerListens || reactCatchesUp
     // 同一段送鍵:送 ←,第二層的節點一離開 DOM(MutationObserver;沒有收合動畫,當下卸載)就送 Esc。
     // 此刻 dismissable-layer 1.2 的根那一層還沒掛回 Esc 監聽(要等下一個工作的重繪);真按鍵落不落在這段空檔看機器快慢
     // (CI 開合動畫閘 R0 第 8 / 11 輪紅、第 7 / 9 輪綠),這一格把它釘住。修法 lib/overlay-escape.ts rejudgeLayersOnEscape
     // 「這一下 Esc 有沒有任何一層 Radix 接到」在 document 的 capture 讀:Radix 各層的監聽都掛在這裡、比這一支早掛就先跑,接到就 preventDefault;
     // DS 的保險每一下都把自己重掛成最後一個,一定排在這一支後面(它留住之後不往下傳,在 <html> 讀就什麼都收不到)。
-    // 有空檔的 Radix:讀到還沒被 preventDefault = 落在空檔裡(本格要量的情形);接到了 = 沒量到空檔,儀器失效,不算通過。沒有空檔的相反:沒人接到才是儀器失效。
+    // 有空檔時:讀到還沒被 preventDefault = 落在空檔裡(本格要量的情形);接到了 = 沒量到空檔,儀器失效,不算通過。沒有空檔的相反:沒人接到才是儀器失效。
     // 對照組 = 修前(DS 沒有那道保險):讀完就停在這裡,DS 的保險與 React 的事件系統都收不到 —— 只拿掉 DS 那一段,Radix 的行為原封不動。
-    // 沒有空檔的 Radix 自己會收好,拿掉 DS 那一段紅不了 → 改在 window 就攔下,一層都收不到
-    const atEsc = await page.evaluate(([withoutGuard, everyLayerListens]) => new Promise((done) => {
+    // 沒有空檔時 Radix 自己會收好,拿掉 DS 那一段紅不了 → 改在 window 就攔下,一層都收不到
+    const atEsc = await page.evaluate(([withoutGuard, noGap]) => new Promise((done) => {
       const from = document.activeElement
       const timer = setTimeout(() => { mo.disconnect(); done(null) }, 3000)
       const mo = new MutationObserver(() => {
@@ -1027,7 +1041,7 @@ async function main() {
         const focus = (target?.textContent ?? '').trim()
         let layerTookIt = null
         const probe = (e) => { if (e.key !== 'Escape') return; layerTookIt = e.defaultPrevented; if (withoutGuard) e.stopImmediatePropagation() }
-        const at = withoutGuard && everyLayerListens ? window : document
+        const at = withoutGuard && noGap ? window : document
         at.addEventListener('keydown', probe, true)
         target?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
         at.removeEventListener('keydown', probe, true)
@@ -1035,15 +1049,15 @@ async function main() {
       })
       mo.observe(document.body, { childList: true, subtree: true })
       from?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }))
-    }), [SELFTEST, everyLayerListens])
+    }), [SELFTEST, noGap])
     await waitOpen(0)
     await waitActive('更多動作')
     const openAfter = await openCount(); const text = await activeText()
     // 前提:送 Esc 那一刻只剩一層、焦點已回到「移動到」(← 已生效),而且接到這一下的跟這一版 Radix 的聽法對得上 —— 不成立就是沒量到
-    const tookIt = everyLayerListens && !SELFTEST // 對照組在 window 攔下時誰都收不到
+    const tookIt = noGap && !SELFTEST // 對照組在 window 攔下時誰都收不到
     const measured = atEsc?.n === 1 && atEsc.focus === '移動到' && atEsc.layerTookIt === tookIt
     const v = measured ? judgeEscStep({ openBefore: 1, openAfter, activeText: text, expectedText: '更多動作' }) : 'instrument'
-    rec(`L 沒有收合動畫:← 收起第二層、它一離開 DOM 就按 Esc(${everyLayerListens ? '這一版 Radix 每一層都一直聽,沒有空檔' : '落在沒有任何一層接 Esc 的空檔'};1 層 → 應剩 0 層,焦點「更多動作」)`, v,
+    rec(`L 沒有收合動畫:← 收起第二層、它一離開 DOM 就按 Esc(${everyLayerListens ? '這一版 Radix 每一層都一直聽,沒有空檔' : reactCatchesUp ? '這一版 React 當下就把監聽接回主選單,沒有空檔' : '落在沒有任何一層接 Esc 的空檔'};1 層 → 應剩 0 層,焦點「更多動作」)`, v,
       measured ? `剩 ${openAfter} 層,焦點「${text}」` : `送 Esc 時 DOM 裡的選單 ${atEsc?.n ?? '量不到'} 層、焦點「${atEsc?.focus ?? '量不到'}」、有一層接到 ${atEsc?.layerTookIt ?? '量不到'}(要 1 層、「移動到」、${tookIt ? '有' : '沒有'}一層接到)`)
   })
   await page.emulateMedia({ reducedMotion: null })
