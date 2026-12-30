@@ -58,7 +58,13 @@ export function listedNames(code, parse) {
   return body.flatMap((node) => (node.type === 'ExportNamedDeclaration' ? node.specifiers.map(({ exported }) => exported.name ?? exported.value) : node.type === 'ExportDefaultDeclaration' ? ['default'] : []))
 }
 
-/** 這些檔的對照表本來就是空的(沒有自己的程式),不用跟著改 */
+/** 只轉出口的檔沒有自己的程式,對照表是空的(一個來源都沒有):檔尾指過去的那一行與那個檔都不出 */
+export function dropEmptyMap(chunk, bundle) {
+  if (!chunk.map || chunk.map.sources.length) return
+  chunk.code = chunk.code.replace(/\/\/# sourceMappingURL=\S+\n?$/, '')
+  delete bundle[chunk.sourcemapFileName]
+}
+
 export function reexportOncePlugin() {
   return {
     name: 'qijenchen-reexport-once',
@@ -74,6 +80,7 @@ export function reexportOncePlugin() {
         return names.get(file)
       }
       for (const chunk of chunks) chunk.code = reexportAll(chunk.code, parse, (from) => namesOf(path.posix.join(path.posix.dirname(chunk.fileName), from)))
+      for (const chunk of chunks) dropEmptyMap(chunk, bundle)
     },
   }
 }

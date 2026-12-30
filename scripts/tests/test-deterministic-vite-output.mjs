@@ -245,6 +245,23 @@ test('來源的名字全部轉出去的那一行改成 export *;少一個、改�
   assert.equal(listedNames('export { A } from "./a.js";\nexport * from "./b.js";\n', parseAst), undefined)
 })
 
+test('出貨檔:空的對照表不出,有自己程式的每一支都有對照表、檔尾也指得到', () => {
+  const dist = path.join(root, 'dist')
+  const files = globSync('**/*.js', { cwd: dist })
+  let own = 0
+  for (const file of files) {
+    const code = readFileSync(path.join(dist, file), 'utf8')
+    const hasOwn = parseAst(code).body.some((node) => !(/^Export(All|Named)/.test(node.type) && node.source) && node.type !== 'ImportDeclaration')
+    const [, mapFile] = code.match(/^\/\/# sourceMappingURL=(\S+)$/m) ?? []
+    assert.equal(Boolean(mapFile), hasOwn, `${file} ${hasOwn ? '少了對照表' : '帶著空的對照表'}`)
+    if (!mapFile) continue
+    own += 1
+    assert.ok(JSON.parse(readFileSync(path.join(dist, path.dirname(file), mapFile), 'utf8')).sources.length > 0, file)
+  }
+  assert.ok(own > 300 && own < files.length)
+  assert.equal(globSync('**/*.js.map', { cwd: dist }).length, own, '有對照表沒有檔案指過去')
+})
+
 test('有一條不合就整支不動:有自己的程式、檔頭指示、引進來沒轉出去、整包引入、帶屬性的引入', () => {
   for (const code of [
     'import { A } from "./x.js";\nconst b = 1;\nexport {\n  A,\n  b\n};\n',
