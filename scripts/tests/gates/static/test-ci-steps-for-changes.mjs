@@ -2740,6 +2740,13 @@ syncBuiltinESMExports()
   assert.deepEqual([checkedFirstRed(row, src('new')).map.get(proven).noStorybook, checkedFirstRed(row, src('new')).stale.length], [false, 1])
   const alias = (flags) => ({ readText: () => 'same', scripts: { x: `node scripts/a.mjs ${flags}` } })
   assert.notEqual(lineFingerprint('npm run x', alias('--check')), lineFingerprint('npm run x', alias('--selftest')), '別名只改參數也要換指紋')
+  const { runSummary } = await import('../../../gates/static/ci-steps-for-changes.mjs')
+  const miss = (mustMeasure) => runSummary([{ status: 'OK' }, { status: 'UNMEASURED', mustMeasure }], { ciReadable: true }).exitCode
+  assert.deepEqual([miss(true), miss(false)], [2, 0], '首輪紅過的行沒量到就非 0;其餘沒量到照舊交 CI')
+  const { spawnSync } = await import('node:child_process')
+  const noBase = spawnSync(process.execPath, ['scripts/gates/static/ci-steps-for-changes.mjs', '--base=refs/heads/no-such-branch'], { cwd: new URL('../../../../', import.meta.url), encoding: 'utf8' })
+  assert.equal(noBase.status, 2)
+  assert.ok(noBase.stderr.includes('--unshallow') && !noBase.stderr.includes('    at '), '找不到基準要給補法、不印堆疊')
   const [line] = red.keys()
   const step = { job: 'verify-static', step: 'x', commands: [line], env: {} }
   assert.deepEqual(mergePointLinesOf(step, step.commands, { firstRed: red }), [line])

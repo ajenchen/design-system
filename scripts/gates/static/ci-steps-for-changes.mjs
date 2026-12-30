@@ -2229,7 +2229,7 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
     if (mergePoint && s.mergePointLines?.length) {
       const selection = mergePointPlacement ?? mergePointSelection(s.mergePointLines.map((line) => ({ key: mergePointLineKey(s, line) })), measurements, null)
       const collected = new Set(s.mergePointLines)
-      const piece = (commands, extra) => ({ ...unit, ...extra, prep: stepPrep(s, { closureOf, readText, commands, firstRed }), script: `${commands.map(localCommand).join('\n')}\n` })
+      const piece = (commands, extra) => ({ ...unit, ...extra, prep: stepPrep(s, { closureOf, readText, commands, firstRed }), mustMeasure: commands.some((c) => firstRed.has(c.trim())), script: `${commands.map(localCommand).join('\n')}\n` })
       const decide = (p, verdict) => (verdict.place === LOCAL ? p : { ...p, skip: toCi(verdict.why) })
       const rest = s.commands.filter((line) => !collected.has(line))
       const stepCross = s.wholeReasons?.length ? `整步要跑:${s.wholeReasons[0]}` : null
@@ -2655,7 +2655,10 @@ export function runSummary(results, { ciReadable = false, cheapOnly = false, not
   if (skipAll) lines.push(`  ${NOT_WORTH}:${notWorth}`)
   const noneRan = nothingRan && !skipAll
   if (noneRan) lines.push(`  ${CHEAP_NONE_RAN}`)
-  const exitCode = count('FAIL') || results.changedMidRun ? 1 : noneRan || (count('UNMEASURED') && !ciReadable) ? 2 : 0
+  // 首輪紅過的行沒量到 = 這趟要防的事沒防到:有 CI 也不給綠(BL-1021)
+  const missed = results.filter((r) => r.status === 'UNMEASURED' && r.mustMeasure).length
+  if (missed) lines.push(`  首輪紅過的行有 ${missed} 支沒量到,這趟不算過。缺版本標籤或主線時:git fetch --tags origin && git fetch origin main(淺 clone 兩個指令都加 --unshallow,只加一次即可),再重跑`)
+  const exitCode = count('FAIL') || results.changedMidRun ? 1 : noneRan || missed || (count('UNMEASURED') && !ciReadable) ? 2 : 0
   return { lines, exitCode }
 }
 
@@ -2813,7 +2816,16 @@ cli: if (isDirectRun(import.meta.url)) {
   // 回放(--head):用那個 commit 的 ci.yml 與 package.json 別名;腳本內容(import 閉包 / 路徑字面)讀工作樹 —— 近似,量測檔寫明
   const doc = yaml.parse(readAt(head, CI_WORKFLOW))
   if (head) pkgScripts = JSON.parse(readAt(head, 'package.json')).scripts ?? {}
-  const files = changedFiles({ base: argValue('--base'), head, files: argValue('--files') })
+  const askedBase = argValue('--base')
+  if (askedBase && !argValue('--files') && spawnSync('git', ['rev-parse', '--verify', '--quiet', `${askedBase}^{commit}`], { cwd: ROOT }).status !== 0) {
+    console.error(`✗ ci-steps-for-changes:找不到比對基準 ${askedBase}。先 git fetch --tags origin && git fetch origin main:refs/remotes/origin/main(淺 clone 加 --unshallow),再重跑`)
+    process.exit(2)
+  }
+  if (CHEAP_STATIC) {
+    const main = spawnSync('git', ['log', '-1', '--format=%h %cI', 'origin/main'], { cwd: ROOT, encoding: 'utf8' })
+    console.log(main.status === 0 ? `比對用的主線 origin/main = ${main.stdout.trim()}(過期會假紅假綠,先 git fetch origin main)` : '找不到主線 origin/main:git fetch origin main:refs/remotes/origin/main(淺 clone 加 --unshallow)')
+  }
+  const files = changedFiles({ base: askedBase, head, files: argValue('--files') })
   const from = argValue('--files') ? null : (argValue('--base') ?? git('merge-base', head ?? 'HEAD', 'origin/main').trim())
   const self = from ? selfChanges(files, { from, to: head, yaml }) : { changedLines: new Set(), changedJobs: new Set(), changedAliases: new Set(), pkgGlobal: files.includes('package.json') }
   const textCache = new Map()
