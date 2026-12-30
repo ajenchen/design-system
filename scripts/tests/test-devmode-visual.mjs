@@ -1086,7 +1086,8 @@ async function checkDrawings(origin) {
     const frame = await page.locator('#storybook-preview-iframe').boundingBox()
     await page.mouse.click(frame.x + at[0], frame.y + at[1])
     await addonStep('點遮罩後沒有選到畫出顏色的那一層', heading.filter({ hasText: /^容器/ }).waitFor({ timeout: STEP_TIMEOUT_MS }))
-    if (!(await panel.locator('.token', { hasText: '--overlay' }).count())) wrong.push('點遮罩後沒有寫出它的顏色 --overlay')
+    // 面板第一次有內容時，標題先出來，顏色那一段晚一格才畫（ds-devmode/Panel.tsx 的 filled）。等顏色本身，不在標題出來那一刻就數。
+    await addonStep('點遮罩後沒有寫出它的顏色 --overlay', panel.locator('.token', { hasText: '--overlay' }).first().waitFor({ timeout: STEP_TIMEOUT_MS }))
 
     // 標尺的箭頭只有線條，跟圖示長得一樣，但又細又長。
     for (const [what, story, inside, position] of [['圖表', CHART_STORY, 'svg.recharts-surface', { x: 4, y: 4 }], ['標尺的箭頭', ARROW_STORY, 'svg:not([viewBox]):has(> line)']]) {
@@ -1202,6 +1203,8 @@ async function checkLateNames(origin) {
       const select = async () => {
         await (title === '圖示' ? layer.dblclick() : layer.click({ position: at, modifiers: deep ? ['ControlOrMeta'] : [] }))
         await instrumentStep(`「${story}」沒有選到「${title}」`, heading.filter({ hasText: new RegExp('^' + title) }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+        // 第一次選取時標題先到，下面的內容晚一格才畫。後面量的是內容，所以連內容一起等。
+        await addonStep(`「${story}」選到「${title}」後面板沒有內容`, panel.locator('.grid').waitFor({ timeout: STEP_TIMEOUT_MS }))
       }
       await select()
       // 放不放得下、斷不斷行，看的是中文字寬。面板裡的中文不是中文字型畫的，量到的不算數。
