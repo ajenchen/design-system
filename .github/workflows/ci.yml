@@ -520,6 +520,12 @@ jobs:
           # 相容政策(2026-11-15,user:「我認為還是 beta 的狀況下都不要再顧及所有向後相容的部分」;ds-canonical/references/props-naming.md「相容政策」):
           # 0.x / 預發布版 DS 原始碼不得有 @deprecated、不得拿「向後相容 / 保留一版」當理由。
           npm run test:compat-policy
+      # 這次改動新帶進來的弱點公告(BL-1514);第 d 格簽出完整歷史,比得到 main 的鎖檔。只讀 npm 與 git,不用 GitHub 的權限。
+      - name: Newly introduced advisories
+        if: matrix.part == 'd'
+        run: |
+          node --test scripts/tests/gates/static/test-introduced-tool-advisories.mjs
+          node scripts/gates/static/introduced-tool-advisories.mjs
       - name: Registered test scripts nothing was running
         if: matrix.part == 'a'
         run: |
