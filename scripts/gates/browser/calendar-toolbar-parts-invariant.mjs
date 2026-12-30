@@ -32,7 +32,9 @@
  *             NW6 的門檻以四種裡最寬的那顆下拉鈕算。
  *         NW15 檢視清單當場增減,工具列在第幾階跟用那份清單重新開頁一樣:元件檢閱器停在日檢視,每 6px 一個寬把清單在「日、週」與四種之間來回換;
  *             按鈕上的字沒變(還是「日」),看尺寸看不出來,要靠重新登記才會重量。
- *         NW16 下拉鈕的選單開著時清單增減:選單照樣開著、換成新的那幾項、焦點還在選單裡;按 Esc 關掉後停在跟重新開頁一樣的那一階,焦點還在工具列裡。
+ *         NW16 下拉鈕的選單開著時清單增減:選單照樣開著、換成新的那幾項、焦點還在選單裡;關掉後停在跟重新開頁一樣的那一階,焦點在的地方跟沒換清單時一樣。
+ *             按 Esc 關 ×4、選一項關、點外面關、選單開著時改變寬度各一次。
+ *         NW17 產品自己接 `useOverflowCollapse`、每次重畫都給新的 `menuWidthOf`:放寬縮窄都停得下來(每個寬重畫 ≤ 10 次)、不會整塊不見、樣子跟給固定函式的一樣。
  *         NW12 下拉鈕用滑鼠選一項、用鍵盤選一項:檢視換了、選單收起、焦點回到下拉鈕,再按一下就開(不是先關掉留著的那一份)。
  *         工具列鍵盤(2026-12-19 BL-633;keyboard-model-canonical.md「工具列:整條一站 + ← →」,calendar-parts.spec.md「鍵盤 = 工具列的」):
  *         TB1 工具列容器 role=toolbar、有名稱;
@@ -72,6 +74,8 @@ import { join } from 'node:path'
 import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { build } from 'esbuild'
+import { mountHarness, REPO_ROOT } from '../../lib/ds-source-harness.mjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
@@ -162,6 +166,8 @@ const MUTANTS = [
   // 元件量不到字寬 = 只剩目前那一項的寬可用:日 / 週 / 月 與議程在不同的寬度收起「新事件」
   { name: '判階只看目前那一項的寬(換檢視時新事件跟著收起、跑出來)', expect: ['NW14'], views: true,
     dom: () => { CanvasRenderingContext2D.prototype.measureText = () => ({ width: 0 }) } },
+  // 拿每次重畫都不同的東西判斷「選項變了」= 量、重畫、再量,停不下來(拿函式是不是同一個來判斷就是這樣)
+  { name: '每次重畫都當成選項變了(重畫停不下來)', expect: ['NW17'], inlineKey: 'String(Math.random())' },
   { name: '下拉選單少一項', expect: ['NW8'], menus: true,
     menuDom: () => { document.querySelector('[role="menu"] [role="menuitemradio"]')?.remove() } },
   { name: '下拉選單選完不收(要按兩次才開)', expect: ['NW12'], menus: true,
@@ -240,11 +246,43 @@ export function judgeLiveViews(live, fresh) {
     detail: bad.length ? `不同 ${bad.length} 格(${bad.slice(0, 4).join(';')})` : `${live.length} 個寬,其中 ${differs} 個寬兩份清單的階不同` }
 }
 
-/** NW16(純函式):cases = 選單開著時換清單的每一案 { name, open, focusInMenu, items, wantItems, stage, wantStage, focusInBar } */
+/** NW17 的夾具:同一條工具列兩份,一份每次重畫給同一個 `menuWidthOf`、一份每次給新函式;`key` = 新函式那一份的 `menuKey` 怎麼寫(弄壞 = 每次都不同) */
+const inlineFnHarness = (key) => `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { useOverflowCollapse } from '@/design-system/hooks/use-overflow-items'
+window.__renders = { same: 0, inline: 0 }
+const same = () => 90
+function Bar({ kind }) {
+  window.__renders[kind]++
+  const { containerRef, registerItem, registerTrigger, menuIndices } = useOverflowCollapse()
+  const ref = registerItem(0, { priority: 1, menuFallback: true, menuWidthOf: kind === 'inline' ? () => 90 : same, menuKey: kind === 'inline' ? ${key} : undefined })
+  return <div data-bar={kind} ref={containerRef} role="toolbar" style={{ display: 'flex', gap: 8, width: '100%', minWidth: 0 }}>
+    {menuIndices.includes(0) ? <button key="menu" data-form="menu" ref={ref} style={{ flex: 'none', width: 60 }}>日</button> : <div key="full" data-form="full" ref={ref} style={{ flex: 'none', width: 200 }}>日週月議程</div>}
+    <button ref={registerItem(1, { priority: 2 })} style={{ flex: 'none', width: 80 }}>新增</button>
+    <button ref={registerTrigger()} style={{ flex: 'none', width: 32 }}>…</button>
+  </div>
+}
+class Catch extends React.Component { state = { e: null }; static getDerivedStateFromError(e) { return { e } } render() { return this.state.e ? <p data-crash={this.props.name} /> : this.props.children } }
+function App() {
+  const [w, setW] = React.useState(600)
+  window.__setW = setW
+  return <><div style={{ width: w }}><Catch name="same"><Bar kind="same" /></Catch></div><div style={{ width: w }}><Catch name="inline"><Bar kind="inline" /></Catch></div><i data-ready>好</i></>
+}
+createRoot(document.getElementById('root')).render(<App />)`
+
+/** NW17(純函式):rows = 每個寬 { w, same, inline },各是 { form, renders, crashed } */
+export function judgeInlineFn(rows) {
+  const bad = rows.filter((r) => r.inline.crashed || r.inline.form !== r.same.form || r.inline.renders > 10)
+  return { id: 'NW17-inline-fn 每次重畫都給新的 menuWidthOf 也停得下來', ok: rows.length > 0 && new Set(rows.map((r) => r.same.form)).size === 2 && !bad.length,
+    detail: (bad.length ? bad : rows).map((r) => `寬 ${r.w}:${r.inline.crashed ? '整塊不見' : r.inline.form}(固定函式 ${r.same.form})、重畫 ${r.inline.renders} 次`).join(';') }
+}
+
+/** NW16(純函式):cases = 選單開著時換清單的每一案 { name, open, focusInMenu, items, wantItems, stage, wantStage, focusInBar, wantFocusInBar } */
 export function judgeOpenMenuSwap(cases) {
-  const bad = cases.filter((c) => !c.open || !c.focusInMenu || c.items !== c.wantItems || c.stage !== c.wantStage || !c.focusInBar)
-  return { id: 'NW16-open-menu 選單開著時清單增減:選單與焦點都在,關掉後才重算', ok: cases.length === 4 && !bad.length,
-    detail: (bad.length ? bad : cases).map((c) => `${c.name}:選單${c.open ? `開著 ${c.items} 項` : '不見了'}、焦點${c.focusInMenu ? '在選單' : '掉了'};關掉後階 ${c.stage}(重開 ${c.wantStage})、焦點${c.focusInBar ? '在工具列' : '掉了'}`).join(';') }
+  const bad = cases.filter((c) => !c.open || !c.focusInMenu || c.items !== c.wantItems || c.stage !== c.wantStage || c.focusInBar !== c.wantFocusInBar)
+  return { id: 'NW16-open-menu 選單開著時清單增減:選單與焦點都在,關掉後才重算', ok: cases.length === 7 && !bad.length,
+    detail: (bad.length ? bad : cases).map((c) => `${c.name}:選單${c.open ? `開著 ${c.items} 項` : '不見了'}、焦點${c.focusInMenu ? '在選單' : '掉了'};關掉後階 ${c.stage}(重開 ${c.wantStage})、焦點${c.focusInBar ? '在' : '不在'}工具列(沒換清單時${c.wantFocusInBar ? '在' : '不在'})`).join(';') }
 }
 
 /**
@@ -660,21 +698,28 @@ async function main() {
     const back = fresh.find((r) => r.few === 0 && r.all === 1)?.w
     const lastFew = fresh.find((r) => r.few === 1 && r.all === 2)?.w
     if (![both, back, lastFew].every((w) => w > 0)) throw new StoryRenderInstrumentError({ storyId: STORY_INSPECTOR, kind: 'probe', reason: `選不出選單開著時的檢查寬(${both}/${back}/${lastFew})` })
-    const openMenu = []
-    for (const [w, from, to, key] of [[back, ALL, FEW, 'few'], [both, ALL, FEW, 'few'], [both, FEW, ALL, 'all'], [lastFew, FEW, ALL, 'all']]) {
+    /** 開選單 →(換清單)→(改寬)→ 照 `how` 關掉 → 讀;`to` 不給 = 對照:同一種關法、沒換清單,焦點該在哪裡 */
+    const swapWhileOpen = async ({ w, from, to, how, resizeTo }) => {
       await openWith(from)
       await page.evaluate(setWidthInPage, w)
       await openMenuFrom(page, '[data-calendar-toolbar] > [data-calendar-view-menu]', '[role="menuitemradio"]')
       await page.waitForFunction((sel) => Boolean(document.activeElement?.closest(sel)), OPEN_MENU, { timeout: 2000 }).catch(() => null)
-      const during = await page.evaluate(async ({ storyId, views, sel }) => {
-        (window.__STORYBOOK_ADDONS_CHANNEL__ ?? window.__STORYBOOK_PREVIEW__?.channel).emit('updateStoryArgs', { storyId, updatedArgs: { views } })
-        for (let i = 0; i < 30; i++) await new Promise((r) => requestAnimationFrame(() => r()))
+      const during = await page.evaluate(async ({ storyId, views, sel, resizeTo }) => {
+        const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(() => r())) }
+        if (views) (window.__STORYBOOK_ADDONS_CHANNEL__ ?? window.__STORYBOOK_PREVIEW__?.channel).emit('updateStoryArgs', { storyId, updatedArgs: { views } })
+        await frames(20)
+        if (resizeTo) { document.querySelector('[data-calendar-toolbar]').parentElement.style.width = `${resizeTo}px`; await frames(12) }
         const menu = document.querySelector(sel)
         return { open: Boolean(menu), focusInMenu: Boolean(menu?.contains(document.activeElement)), items: menu?.querySelectorAll('[role="menuitemradio"]').length ?? 0 }
-      }, { storyId: STORY_INSPECTOR, views: to, sel: OPEN_MENU })
-      if (during.open) await page.keyboard.press('Escape')
+      }, { storyId: STORY_INSPECTOR, views: to ?? null, sel: OPEN_MENU, resizeTo })
+      if (during.open) {
+        if (how === '選一項') await page.locator(`${OPEN_MENU} [role="menuitemradio"]`, { hasText: '週' }).click()
+        else if (how === '點外面') await page.mouse.click(VIEWPORT.width - 5, VIEWPORT.height - 5)
+        else await page.keyboard.press('Escape')
+      }
       await page.waitForFunction(() => !document.querySelector('[role="menu"]'), null, { timeout: 3000 }).catch(() => null)
-      await page.evaluate(setWidthInPage, w) // 寬不變,只等它靜止
+      const at = resizeTo ?? w
+      await page.evaluate(setWidthInPage, at) // 寬不變,只等它靜止
       const after = await page.evaluate(() => {
         const bar = document.querySelector('[data-calendar-toolbar]')
         const seen = (el) => Boolean(el && el.getClientRects().length > 0)
@@ -683,9 +728,41 @@ async function main() {
           createVisible: seen([...bar.children].find((el) => el.tagName === 'BUTTON' && el.textContent?.trim() === '新事件')),
           moreVisible: seen(bar.querySelector(':scope > [data-calendar-toolbar-more]')), overflowing: bar.hasAttribute('data-overflowing') } }
       })
-      openMenu.push({ name: `寬 ${w} ${key === 'few' ? '減到兩種' : '加到四種'}`, ...during, wantItems: to.length, stage: stageOf(after.s), wantStage: fresh.find((r) => r.w === w)[key], focusInBar: after.focusInBar })
+      return { ...during, focusInBar: after.focusInBar, stage: stageOf(after.s), at }
+    }
+    const outside = await swapWhileOpen({ w: back, from: ALL, how: '點外面' })
+    const openMenu = []
+    for (const c of [
+      { w: back, from: ALL, to: FEW, how: 'Esc' }, { w: both, from: ALL, to: FEW, how: 'Esc' }, { w: both, from: FEW, to: ALL, how: 'Esc' }, { w: lastFew, from: FEW, to: ALL, how: 'Esc' },
+      { w: back, from: ALL, to: FEW, how: '選一項' }, { w: back, from: ALL, to: FEW, how: '點外面' }, { w: both, from: ALL, to: FEW, how: 'Esc', resizeTo: back },
+    ]) {
+      const got = await swapWhileOpen(c)
+      openMenu.push({ name: `寬 ${c.w}${c.resizeTo ? ` 開著時改成 ${c.resizeTo}` : ''} ${c.to === FEW ? '減到兩種' : '加到四種'}(${c.how}關)`, ...got, wantItems: c.to.length,
+        wantStage: fresh.find((r) => r.w === got.at)[c.to === FEW ? 'few' : 'all'], wantFocusInBar: c.how === '點外面' ? outside.focusInBar : true })
     }
     return { live, fresh, openMenu }
+  }
+
+  /** NW17:用原始碼現編的夾具,放寬縮窄各走一遍 */
+  async function measureInlineFn(page, key = "''") {
+    const src = join(REPO_ROOT, 'packages/design-system/src')
+    const built = await build({ stdin: { contents: inlineFnHarness(key), loader: 'tsx', resolveDir: REPO_ROOT }, bundle: true, write: false, format: 'iife', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' }, alias: { '@/design-system': src, '@/lib': join(src, 'lib') } })
+    // 弄壞那一趟會整塊不見,掛載本身可能報錯;判定看畫面,掛不起來才是儀器失效
+    await mountHarness(page, built.outputFiles[0].text, '[data-ready]').catch(() => null)
+    const rows = []
+    for (const w of [600, 250, 230, 600, 250]) {
+      const row = await page.evaluate(async (w) => {
+        if (!window.__setW) return null
+        window.__renders.same = window.__renders.inline = 0
+        window.__setW(w)
+        for (let i = 0; i < 20; i++) await new Promise((r) => requestAnimationFrame(() => r()))
+        const of = (kind) => ({ form: document.querySelector(`[data-bar="${kind}"] > [data-form]`)?.dataset.form ?? null, renders: window.__renders[kind], crashed: Boolean(document.querySelector(`[data-crash="${kind}"]`)) })
+        return { w, same: of('same'), inline: of('inline') }
+      }, w)
+      if (!row) throw new StoryRenderInstrumentError({ storyId: '(NW17 夾具)', kind: 'probe', reason: '夾具沒掛起來' })
+      rows.push(row)
+    }
+    return rows
   }
 
   /** NW8 / NW9:實量的門檻中間各取一個寬,點開下拉鈕 / 「…」 */
@@ -873,7 +950,7 @@ async function main() {
       results.push(...judgeToolbarKeyboard(await measureToolbarKeyboard(page, mutant)))
       if (mutant) return { results, sweeps }
     }
-    if (!mutant || (!mutant.narrow && !mutant.menus && !mutant.product && !mutant.productMenu && !mutant.menuWidth && !mutant.views)) {
+    if (!mutant || (!mutant.narrow && !mutant.menus && !mutant.product && !mutant.productMenu && !mutant.menuWidth && !mutant.views && !mutant.inlineKey)) {
       const def = await measure(page, STORY_DEFAULT, mutant)
       const composed = await measure(page, STORY_COMPOSED, null)
       if (!def || !composed) throw new StoryRenderInstrumentError({ storyId: def ? STORY_COMPOSED : STORY_DEFAULT, kind: 'probe', reason: `量不到工具列或格子區(預設 ${Boolean(def)}、零件組 ${Boolean(composed)})` })
@@ -911,6 +988,7 @@ async function main() {
       sweeps.push(await sweep(page, { density: 'md', title: 'same', dir: 'shrink', mutant }))
       if (mutant.expect.includes('NW10')) sweeps.push(await sweep(page, { density: 'md', title: 'same', dir: 'shrink', mutant, kind: 'product' }))
     }
+    if (mutant?.inlineKey) results.push(judgeInlineFn(await measureInlineFn(page, mutant.inlineKey)))
     if (mutant?.menuWidth) results.push(judgeMenuButtons('md', await measureMenuButtons(page, { density: 'md', mutant })))
     if (mutant?.views) results.push(judgeViewStages(await sweepViews(page, runOnce.req, mutant)))
     results.push(...judgeNarrow(sweeps, { floor: FLOOR }))
@@ -931,6 +1009,7 @@ async function main() {
         runOnce.liveViews = await measureLiveViews(page)
         results.push(judgeLiveViews(runOnce.liveViews.live, runOnce.liveViews.fresh))
         results.push(judgeOpenMenuSwap(runOnce.liveViews.openMenu))
+        results.push(judgeInlineFn(await measureInlineFn(page)))
         runOnce.focusRoundtrip = await measureFocusRoundtrip(page, req)
         results.push(judgeFocusRoundtrip(runOnce.focusRoundtrip))
       }

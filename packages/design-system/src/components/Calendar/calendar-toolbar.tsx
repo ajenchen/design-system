@@ -145,17 +145,16 @@ export interface CalendarViewSwitchProps {
 
 export function CalendarViewSwitch({ priority = DEFAULT_VIEW_SWITCH_PRIORITY }: CalendarViewSwitchProps = {}) {
   const { view, viewOptions, viewNames, viewSwitchName, viewSwitchMenuName, onViewChange, registerViewSwitch: register, viewSwitchAsMenu } = useCalendarToolbar('CalendarViewSwitch')
-  // 名字串成一條當依賴:檢視增減、換語言時換一個函式,工具列才會重新登記、重量
-  const names = viewOptions.map((item) => viewNames[item.view]).join('\n')
-  const menuWidthOf = React.useCallback((el: HTMLElement) => {
+  const names = viewOptions.map((item) => viewNames[item.view])
+  const menuWidthOf = (el: HTMLElement) => {
     const ruler = calendarTextRuler(calendarFontOf(el))
     // canvas 不看字距:讀者把字距調大時自己加
     const spacing = parseFloat(getComputedStyle(el).letterSpacing) || 0
     const width = (text: string) => ruler(text) + spacing * [...text].length
     // 量字與排版差不到 0.05px:往上取整,每一種檢視算出來才是同一個數
-    return Math.ceil(layoutBorderBox(el).width - width(el.textContent ?? '') + Math.max(...names.split('\n').map(width)) - 0.05)
-  }, [names])
-  const registerViewSwitch = register(priority, menuWidthOf)
+    return Math.ceil(layoutBorderBox(el).width - width(el.textContent ?? '') + Math.max(...names.map(width)) - 0.05)
+  }
+  const registerViewSwitch = register(priority, menuWidthOf, names.join('\n'))
   const onValueChange = onViewChange as (next: string) => void
   if (viewOptions.length <= 1) return null
   if (viewSwitchAsMenu) {

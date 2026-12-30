@@ -404,9 +404,14 @@ export interface OverflowCollapseItemOptions {
    * 下拉鈕**換成別的項目時最寬會多寬**(版面盒,含內距;給 `menuFallback` 用)。按鈕照目前那一項的字自然寬,
    * 但收不收只能看工具列多寬、不能看此刻選哪一項 —— 不然同一個寬度下換一次檢視,旁邊的按鈕就跟著收起或放回來。
    * 給了 = 判斷時一律以這個寬留位,比它窄的那一段由列裡撐開的項目(標題)吃掉;不給 = 照此刻畫的寬。
-   * 量的當下呼叫。選項沒變時要給同一個函式;選項增減、換字時給新的一個 —— 換了才會重新登記、重量(只剩短的那幾項時按鈕的寬可能沒變,看尺寸看不出來)。
+   * 量的當下呼叫最近一次給的那一個;每次重畫都給新函式也可以。選項會當場增減、換字的,另給 `menuKey`。
    */
   menuWidthOf?: (el: HTMLElement) => number
+  /**
+   * 下拉鈕此刻是哪幾項(例:各項的字接成一串),給 `menuFallback` 用。變了 = 選項增減或換字 → 當場重量;
+   * 不給 = 選項不會變。要另外給,是因為選項變了、按鈕上目前那一項的字常常沒變,看尺寸看不出來。
+   */
+  menuKey?: string
 }
 
 export interface OverflowCollapseTriggerOptions {
@@ -496,7 +501,7 @@ export interface UseOverflowCollapseResult<C extends HTMLElement> {
 }
 
 /** `key` = 登記時的全部選項(同一項換了選項 = 另一支 ref) */
-interface CollapseItemRecord { el: HTMLElement; key: string; priority: number; group: string; iconOnlyFallback: boolean; menuFallback: boolean; menuWidthOf?: (el: HTMLElement) => number }
+interface CollapseItemRecord { el: HTMLElement; key: string; priority: number; group: string; iconOnlyFallback: boolean; menuFallback: boolean }
 interface CollapseDecision { indices: number[]; groupOf: Map<number, string>; iconOnly: number[]; menu: number[]; overflowsAfterCollapse: boolean }
 /** 一步收合:`label` = 這一顆收成只剩圖示;`menu` = 這一顆換成下拉選單鈕;`collapse` = 這一顆收進觸發鈕 */
 interface CollapseStep { kind: 'label' | 'menu' | 'collapse'; i: number; group: string; priority: number; key: number; reduce: number }
@@ -892,19 +897,12 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     }
   }, [])
 
-  /** 每一個 `menuWidthOf` 的號碼:併進登記的鍵,換了函式 = 換一支 ref = 重新登記、重量 */
-  const menuWidthIds = React.useRef(new WeakMap<(el: HTMLElement) => number, number>())
-  const nextMenuWidthId = React.useRef(1)
-  /** 每一項上次登記時的 `menuWidthOf`:換了 = 選項增減或換字,沒畫出來的那一種樣子(分段)的寬也不準了 */
-  const lastMenuWidthOf = React.useRef(new Map<number, (el: HTMLElement) => number>())
+  /** 每一項最近一次給的 `menuWidthOf`:不拿函式換了沒來判斷要不要重量 —— 每次重畫都給新函式的,會重畫、重量個不停 */
+  const menuWidths = React.useRef(new Map<number, (el: HTMLElement) => number>())
+  /** 每一項上次登記時的 `menuKey`:換了 = 選項增減或換字,沒畫出來的那一種樣子(分段)的寬也不準了 */
+  const lastMenuKey = React.useRef(new Map<number, string>())
   /** 選單開著時選項變了的下拉鈕:重畫另一種樣子會把它拆掉重裝(選單被關掉、焦點掉了),先記著,等選單收完再忘掉那個寬、重量。`menu` = 那份選單的 id */
   const staleForms = React.useRef(new Map<number, { el: HTMLElement; menu: string | null }>())
-  const menuWidthId = (fn?: (el: HTMLElement) => number) => {
-    if (!fn) return 0
-    if (!menuWidthIds.current.has(fn)) menuWidthIds.current.set(fn, nextMenuWidthId.current++)
-    return menuWidthIds.current.get(fn)
-  }
-
   const cached = (key: string, make: () => (el: HTMLElement | null) => void) => {
     let ref = refCache.current.get(key)
     if (!ref) { ref = make(); refCache.current.set(key, ref) }
@@ -917,20 +915,24 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     // 兩個都給時以 menuFallback 為準(見 OverflowCollapseItemOptions)
     const menuFallback = options.menuFallback ?? false
     const iconOnlyFallback = !menuFallback && (options.iconOnlyFallback ?? false)
-    const key = `item\u0000${index}\u0000${priority}\u0000${group}\u0000${iconOnlyFallback}\u0000${menuFallback}\u0000${menuWidthId(options.menuWidthOf)}`
+    const menuKey = options.menuKey ?? ''
+    const key = `item\u0000${index}\u0000${priority}\u0000${group}\u0000${iconOnlyFallback}\u0000${menuFallback}\u0000${menuKey}`
+    if (options.menuWidthOf) menuWidths.current.set(index, options.menuWidthOf)
+    else menuWidths.current.delete(index)
     return cached(key, () => (el) => {
       version.current++
       const prev = items.current.get(index)
       if (el) {
         if (prev && prev.el !== el) untrack(prev.el)
-        if (options.menuWidthOf) {
-          const last = lastMenuWidthOf.current.get(index)
-          lastMenuWidthOf.current.set(index, options.menuWidthOf)
+        if (menuFallback) {
+          const last = lastMenuKey.current.get(index)
+          lastMenuKey.current.set(index, menuKey)
+          const changed = last !== undefined && last !== menuKey
           const waiting = staleForms.current.get(index)
-          if (last && last !== options.menuWidthOf && el.getAttribute('aria-expanded') === 'true') staleForms.current.set(index, { el, menu: el.getAttribute('aria-controls') })
-          else if ((last && last !== options.menuWidthOf) || (waiting && waiting.el !== el)) { staleForms.current.delete(index); formWidths.current.delete(index) }
+          if (changed && el.getAttribute('aria-expanded') === 'true') staleForms.current.set(index, { el, menu: el.getAttribute('aria-controls') })
+          else if (changed || (waiting && waiting.el !== el)) { staleForms.current.delete(index); formWidths.current.delete(index) }
         }
-        items.current.set(index, { el, key, priority, group, iconOnlyFallback, menuFallback, menuWidthOf: options.menuWidthOf })
+        items.current.set(index, { el, key, priority, group, iconOnlyFallback, menuFallback })
         track(el)
         // 換樣子重掛前握著焦點 → 還給新的那一顆(鍵盤使用者縮放視窗時焦點不掉到 body)
         // 只有「換成另一個元素」才是重掛;同一個元素重新接上 = 焦點沒離開過,只清掉紀錄、不動焦點
@@ -1176,7 +1178,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       const form = shownCompact.has(i) ? 'compact' : 'full'
       const drawn = axis.outer(r.el)
       // 下拉鈕照目前那一項的字自然寬:以最寬那一項留位,收不收就跟此刻選哪一項無關(`menuWidthOf`);多留的這裡補進總寬
-      const now = form === 'compact' && r.menuWidthOf ? Math.max(drawn, r.menuWidthOf(r.el) + drawn - axis.box(r.el)) : drawn
+      const widest = form === 'compact' && r.menuFallback ? menuWidths.current.get(i) : undefined
+      const now = widest ? Math.max(drawn, widest(r.el) + drawn - axis.box(r.el)) : drawn
       natural += now - drawn
       const look = lookOf(r.el)
       const known = formWidths.current.get(i)
