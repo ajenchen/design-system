@@ -2119,7 +2119,7 @@ function readJobPagesOnce(paths, githubBatch) {
  * runId 給了才比 run_id。讀不到與不完整分開講:#198 那一次只寫「讀不到或不完整」,事後分不出是哪一種。
  */
 export function jobListProblem(response, runId = null) {
-  if (!response?.ok) return `HTTP ${response?.code ?? '?'}`
+  if (!response?.ok) return response?.timedOut ? '時限內沒讀到' : `HTTP ${response?.code ?? '?'}`
   const body = parseJson(response)
   if (!Array.isArray(body?.jobs)) return '回應不是 job 清單'
   if (runId !== null && !body.jobs.every((job) => String(job.run_id) === String(runId))) return 'job 的 run_id 對不上'

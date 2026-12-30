@@ -80,7 +80,7 @@ import { classifyConsentPrompt, isReleaseRequestPhrase, loadConsentPolicy, userV
 import {
   PRODUCT_VISIBLE, buildFiveStepStatus, ciTimeoutHeadroomForReport, classifyVersionBump, collectLiveObservation, defenseHealthForReport,
   loadReleaseWorkflow, packageVersion, productContentDigest, readCommitCheckRuns, readReleaseNotesLengthState, readVersionBump, releaseContentDigest,
-  scheduledMonitorsForReport, versionBumpMessage,
+  scheduledMonitorsForReport, versionBumpMessage, withGitHubReadBudget,
 } from './release-orchestrator.mjs'
 import { DEFENSE_MERGE_STOP, batchWithPendingRounds, defenseMergeStop, readDefenseHealth } from '../lib/defense-health.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
@@ -563,12 +563,14 @@ export function readDefenseStopLive({ rounds = null } = {}) {
   const registered = Boolean(workflow.steps.find((step) => step.id === 'merge')?.stops?.includes(DEFENSE_MERGE_STOP))
   if (!registered) return defenseStopReadout({ registered })
   const repository = workflow.automation.repository
-  const monitors = scheduledMonitorsForReport(repository)
-  const ciHeadroom = ciTimeoutHeadroomForReport(repository)
-  return defenseStopReadout({ registered, health: defenseHealthForReport(repository, monitors, {
-    ciHeadroom, version: packageVersion(workflow),
-    ...(rounds ? { read: (options) => readDefenseHealth({ ...options, githubBatch: batchWithPendingRounds(options.githubBatch, rounds) }) } : {}),
-  }) })
+  return withGitHubReadBudget('合併前會不會停', () => {
+    const monitors = scheduledMonitorsForReport(repository)
+    const ciHeadroom = ciTimeoutHeadroomForReport(repository)
+    return defenseStopReadout({ registered, health: defenseHealthForReport(repository, monitors, {
+      ciHeadroom, version: packageVersion(workflow),
+      ...(rounds ? { read: (options) => readDefenseHealth({ ...options, githubBatch: batchWithPendingRounds(options.githubBatch, rounds) }) } : {}),
+    }) })
+  })
 }
 
 /**

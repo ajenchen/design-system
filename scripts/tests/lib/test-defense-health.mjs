@@ -7,6 +7,7 @@
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -34,7 +35,8 @@ import {
   applyDefenseVerdicts, formatPreToolStopLine, preToolStopReading, ciJobFingerprint, DEFENSE_VERDICTS_FILE, formatVerdictLines, judgeByVerdicts, recordDefenseVerdict, verdictFingerprint, verdictRecordProblems,
 } from '../../lib/defense-health.mjs'
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from '../../lib/governance-runtime-evidence.mjs'
-import { readBranchProtections, skillRunGitDirectories } from '../../tools/release-orchestrator.mjs'
+import { defenseHealthForReport, readBranchProtections, skillRunGitDirectories, withGitHubReadBudget } from '../../tools/release-orchestrator.mjs'
+import { settledReadStore, settledReads } from '../../lib/settled-github-reads.mjs'
 
 const items = [
   { id: 'BL-1', status: 'open', title: '修 governance-harnesses.yml 的預算' },
@@ -488,6 +490,127 @@ test('推送前預看(BL-1513):還在跑的輪與要開的那一輪先算進窗,
   assert.deepEqual(candidates(batchWithPendingRounds(raw, { live, upcoming })), ['A › A check', 'B › B check'], '還沒有結果的步驟不當成反例')
   const down = () => [{ ok: false, code: 502, text: '' }]
   assert.equal(batchWithPendingRounds(down, { upcoming })([list(1)])[0].ok, false, '讀不到照舊是讀不到')
+})
+
+test('跑完的那幾輪讀過就沿用(settledReads):第二次不重讀;讀不到、還在跑、不完整、重跑過的都不沿用;讀不到照實回、同一段只試一遍', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'settled-reads-'))
+  try {
+    const listPath = 'repos/o/r/actions/workflows/ci.yml/runs?event=pull_request&status=completed&per_page=100&page=1'
+    const jobsPath = (id) => `repos/o/r/actions/runs/${id}/jobs?filter=latest&per_page=100`
+    const runs = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 } // id → 第幾次嘗試
+    const unfinished = new Set()
+    const short = new Set()
+    const broken = new Map() // id → 一頁最多幾筆才讀得到(0 = 怎麼讀都 502)
+    let asked = []
+    const github = (paths) => paths.map((path) => {
+      asked.push(path)
+      const ok = (body) => ({ ok: true, code: 200, text: JSON.stringify(body) })
+      if (path === listPath) return ok({ workflow_runs: Object.entries(runs).map(([id, attempt]) => ({ id: Number(id), status: unfinished.has(id) ? 'in_progress' : 'completed', run_attempt: attempt })) })
+      const [, id, size, page = 1] = /runs\/(\d+)\/.*per_page=(\d+)(?:&page=(\d+))?/.exec(path)
+      if (broken.has(id) && Number(size) > broken.get(id)) return { ok: false, code: 502, text: '' }
+      const jobs = Array.from({ length: 60 }, (_, at) => ({ id: at, run_id: Number(id), run_attempt: runs[id], name: `j${at}`, status: 'completed', conclusion: 'success' }))
+      return ok({ total_count: short.has(id) ? 61 : 60, jobs: jobs.slice((page - 1) * size, page * size) })
+    })
+    const store = settledReadStore(dir)
+    // 一次 = 一段新的讀(像再推一次);回每一輪的問題(null = 讀全)
+    const once = (ids, make = () => settledReads(github, { store })) => {
+      const reader = make()
+      asked = []
+      reader.read([listPath])
+      const problems = reader.read(ids.map(jobsPath)).map((response, at) => jobListProblem(response, ids[at]))
+      return { reader, problems, jobs: asked.filter((path) => path.includes('/jobs')) }
+    }
+    broken.set('2', 50)
+    broken.set('3', 0)
+    const first = once(['1', '2', '3'])
+    assert.deepEqual(first.problems, [null, null, 'HTTP 502'], '一頁太大才 502 的,換小一點的頁讀得到;怎麼讀都 502 → 照實讀不到')
+    assert.deepEqual(first.jobs.filter((path) => path.includes('/runs/3/')).map((path) => /per_page=(\d+)/.exec(path)[1]), ['100', '50', '25'], '同一個網址不重讀,三種頁各一次就定論')
+    assert.deepEqual(first.reader.unread(), [{ runId: '3', problem: 'HTTP 502' }], '指名是哪一輪')
+    // 別的段落再問同一輪:直接照實回,不再等一遍
+    asked = []
+    assert.equal(jobListProblem(first.reader.read([jobsPath('3')])[0], '3'), 'HTTP 502')
+    assert.deepEqual(asked, [])
+    // 再推一次:讀過的兩輪一個請求都不送,只重讀上次讀不到的;好了就讀得到
+    broken.delete('3')
+    const second = once(['1', '2', '3'])
+    assert.deepEqual([second.problems, [...new Set(second.jobs.map((path) => /runs\/(\d+)/.exec(path)[1]))]], [[null, null, null], ['3']])
+    assert.deepEqual(once(['1', '2', '3']).jobs, [])
+    // 重跑過 = 另一次嘗試:不拿舊的那一次
+    runs[1] = 2
+    const rerun = once(['1'])
+    assert.equal(rerun.jobs.length, 1)
+    assert.equal(JSON.parse(rerun.reader.read([jobsPath('1')])[0].text).jobs[0].run_attempt, 2)
+    // 清單說還在跑、讀回不完整:每次都重讀
+    unfinished.add('4')
+    short.add('5')
+    for (const round of [1, 2]) {
+      const again = once(['4', '5'])
+      assert.deepEqual(again.problems.map((problem) => problem === null), [true, false], `第 ${round} 次`)
+      assert.ok(['4', '5'].every((id) => again.jobs.some((path) => path.includes(`/runs/${id}/`))), `第 ${round} 次都要重讀`)
+    }
+    // 沒讀過 run 清單 = 不知道跑完沒有 → 不沿用
+    asked = []
+    settledReads(github, { store }).read([jobsPath('2')])
+    assert.equal(asked.length, 1)
+    // 存檔壞掉 = 沒存過
+    for (const name of readdirSync(dir)) writeFileSync(join(dir, name), 'x')
+    assert.deepEqual([once(['2']).problems, once(['2']).jobs.length], [[null], 0], '壞檔重讀、讀到就補好')
+    // 只留最近用到的幾份
+    settledReadStore(dir, { keep: 1 }).prune()
+    assert.equal(readdirSync(dir).length, 1)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('某個 commit 的檔案內容不會變:讀過就沿用;收到一半的(對不上 git blob)不存', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'settled-files-'))
+  try {
+    const sha = 'a'.repeat(40)
+    const content = Buffer.from('jobs: {}\n')
+    const blob = createHash('sha1').update(`blob ${content.length}\0`).update(content).digest('hex')
+    const path = `repos/o/r/contents/.github/workflows/ci.yml?ref=${sha}`
+    let asked = 0
+    let body = { encoding: 'base64', content: content.subarray(0, 4).toString('base64'), sha: blob }
+    const read = (of = path) => settledReads((paths) => paths.map(() => { asked += 1; return { ok: true, code: 200, text: JSON.stringify(body) } }), { store: settledReadStore(dir) }).read([of])[0]
+    read()
+    body = { ...body, content: content.toString('base64') }
+    read()
+    assert.equal(asked, 2, '收到一半的那次沒有存')
+    assert.equal(Buffer.from(JSON.parse(read().text).content, 'base64').toString(), 'jobs: {}\n')
+    assert.equal(asked, 2)
+    read(path.replace(sha, 'main'))
+    read(path.replace(sha, 'main'))
+    assert.equal(asked, 4, '分支名會動,不沿用')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('讀 GitHub 有總時限(withGitHubReadBudget):時間到 → 防線健康量不到、指名哪幾輪、合併前照樣停;開始就印;巢狀沿用外層', () => {
+  const ids = [11, 12, 13]
+  let clock = 0
+  const printed = []
+  const fetched = []
+  const answer = (body) => ({ ok: true, code: 200, text: JSON.stringify(body) })
+  const jobs = (id) => ({ total_count: 1, jobs: [{ id: 1, run_id: id, run_attempt: 1, name: 'A', status: 'completed', conclusion: 'failure', steps: [] }] })
+  // 每個 job 清單 60 秒;job 清單的時限一到就照傳輸端的樣子回 timedOut
+  const fetch = (paths, { deadline = Infinity } = {}) => paths.map((path) => {
+    assert.match(printed[0] ?? '', /^⏳ 測試:讀 GitHub/, '送出第一個請求之前就印')
+    fetched.push(path)
+    const id = Number(/runs\/(\d+)\/jobs/.exec(path)?.[1])
+    if (!id) return path.includes('event=pull_request') ? answer({ workflow_runs: ids.map((run) => ({ id: run, event: 'pull_request', status: 'completed', conclusion: 'failure', run_attempt: 1, head_sha: 'a'.repeat(40), head_branch: 'p' })) }) : { ok: false, code: 404, text: '' }
+    if (clock + 60_000 > deadline) return { ok: false, code: 0, text: '', timedOut: true }
+    clock += 60_000
+    return answer(jobs(id))
+  })
+  const options = { ms: 100_000, now: () => clock, print: (line) => printed.push(line), store: { get: () => null, set() {}, prune() {} }, fetch }
+  const health = withGitHubReadBudget('測試', () => {
+    assert.deepEqual(printed, [], '一個請求都還沒送')
+    assert.equal(withGitHubReadBudget('裡面', () => 'x', { print: () => assert.fail('巢狀不另開一段') }), 'x')
+    return defenseHealthForReport('o/settled-budget', null, { ciHeadroom: { ok: false, reason: 'x' } })
+  }, options)
+  assert.equal(health.zeroCatch.ok, false)
+  assert.match(health.zeroCatch.reason, /run 12 時限內沒讀到、run 13 時限內沒讀到/)
+  assert.ok(stopOf(health).findings.some((item) => item.key === 'defense-health/unmeasured/zero-catch'), '讀不到照樣停')
+  assert.ok(printed.some((line) => /讀不到 2 輪.*12\(時限內沒讀到\)、13\(時限內沒讀到\)/.test(line)), printed.join('\n'))
+  assert.equal(fetched.filter((path) => /runs\/1[23]\/jobs/.test(path)).length, 2, '時間到就不換頁再試')
 })
 
 test('假紅歸族:同一個 job 名歸一族;matrix 的 (i/n) 後綴不影響點名;沒人點名 = 未歸族', () => {

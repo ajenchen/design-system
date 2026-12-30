@@ -33,6 +33,7 @@ import { isDirectRun } from '../lib/direct-run.mjs'
 import { observeBranchProtectionPolicy } from './check-branch-protection.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../lib/git-output-cap.mjs'
 import { spawnGitRunner } from '../lib/git-path-at-rev.mjs'
+import { settledReadStore, settledReads } from '../lib/settled-github-reads.mjs'
 import { RELEASE_SOURCE_PREFIX } from './release-source-coverage.mjs'
 import { describeReleaseChannelLag, readReleaseChannelLag, releaseFollowTags, releaseNpmDistTag } from './release-npm-lib.mjs'
 import { scheduleDeferralStatus } from '../gates/static/schedule-deferral-gate.mjs'
@@ -1831,6 +1832,55 @@ function governanceGitHubToken() {
   try { token = readFileSync(GOVERNANCE_TOKEN_PATH, 'utf8').trim() } catch { /* fallthrough */ }
   return token || process.env.GH_TOKEN || process.env.GITHUB_TOKEN || ''
 }
+/**
+ * 一段讀 GitHub 的工作(防線健康、推送前預看、合併前停點)的總時限:時間到就照實回「讀不到」(timedOut,不是 ok),由各自的判定照「讀不到 ≠ 沒事」擋下。
+ * 0.1.0-beta.169:curl 沒有時限、每個 5xx 各重試好幾次,推送前那一支卡超過 8 分鐘、一個字都不印。
+ *   - 送出第一個請求之前先印一行在做什麼(stderr;release:auto 每輪都會進來,十分鐘內讀過、一個請求都不用送的那幾輪不印);結束時指名讀不到的是哪幾輪、有幾個請求沒讀到
+ *   - 跑完的那幾輪讀過就沿用(settled-github-reads.mjs);時間到之前讀到的都已存下,再跑一次從那裡接著讀
+ *   - job 清單只用前面一部分時間,剩下的留給後面的段落(保護設定、這條分支的 CI)
+ * 巢狀呼叫沿用外層那一段(同一個時限、同一份「讀不到」的紀錄)。只管 GET;會改東西的請求不看它。
+ */
+export const GITHUB_READ_BUDGET_MS = 4 * 60 * 1000
+const GITHUB_JOB_READ_SHARE = 0.65
+let gitHubReads = null
+const readTimedOut = () => ({ code: 0, ok: false, text: '', timedOut: true })
+export function withGitHubReadBudget(what, fn, { ms = GITHUB_READ_BUDGET_MS, now = Date.now, store = settledReadStore(settledReadsDirectory()), print = line => console.error(line), fetch = curlGitHubParallel } = {}) {
+  if (gitHubReads) return fn()
+  const minutes = Math.round(ms / 6000) / 10
+  const started = now()
+  const budget = { deadline: started + ms, missed: 0, now }
+  budget.jobDeadline = started + ms * GITHUB_JOB_READ_SHARE
+  let announced = false
+  budget.announce = () => { if (!announced) print(`⏳ ${what}:讀 GitHub 上最近的檢查紀錄(最多 ${minutes} 分鐘)`); announced = true }
+  const settled = settledReads((paths, options = {}) => { budget.announce(); return fetch(paths, options.jobs ? { deadline: budget.jobDeadline, serverErrorRetries: 0 } : {}) }, { store, note: line => print(`   ${line}`) })
+  budget.batch = settled.read
+  gitHubReads = budget
+  try { return fn() } finally {
+    gitHubReads = null
+    const unread = settled.unread()
+    if (unread.length) print(`   讀不到 ${unread.length} 輪(讀不到不等於沒事,照樣擋):${unread.map(item => `${item.runId}(${item.problem})`).join('、')}`)
+    if (budget.missed) print(`   ${minutes} 分鐘到了,還有 ${budget.missed} 個請求沒讀到;讀到的都存下了,再跑一次會從那裡接著讀`)
+  }
+}
+/** 讀過的紀錄放哪:發版在乾淨副本跑時跟 session 專案共用同一份(同一個 repo 才算;同 skillRunGitDirectories),不進版控 */
+function settledReadsDirectory() {
+  const common = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' })
+  const own = common.status === 0 && common.stdout.trim() ? common.stdout.trim() : gitOwnedPath(ROOT, '.git/')
+  return join(skillRunGitDirectories(own).at(-1), 'governance-runtime', 'settled-github-reads')
+}
+/** 給 githubBatch 用:在上面那一段裡就走沿用 + 時限,不在就照舊直接讀 */
+const gitHubReadBatch = paths => (gitHubReads ? gitHubReads.batch(paths) : curlGitHubParallel(paths))
+/** 這個請求還有多少時間(毫秒);沒有時限 → null */
+const readTimeLeft = (deadline = null) => {
+  const limits = [deadline, gitHubReads?.deadline].filter(Number.isFinite)
+  return limits.length ? Math.min(...limits) - (gitHubReads?.now ?? Date.now)() : null
+}
+const missedRead = () => { if (gitHubReads) gitHubReads.missed += 1; return readTimedOut() }
+/** 單一請求最多幾秒(GitHub 自己的上限是 10 秒回 502;連線卡死時不陪它等) */
+const GITHUB_REQUEST_MAX_SECONDS = 30
+// rounds = 這一批要排幾輪(平行上限以外的在排隊;--max-time 從每個請求自己開始算):平分剩下的時間,讓 curl 自己準時收尾、印得出每一個的狀態碼
+const curlTimeArgs = (left, rounds = 1) => (left === null ? [] : ['--connect-timeout', '10', '--max-time', String(Math.max(1, Math.min(GITHUB_REQUEST_MAX_SECONDS, Math.round(left / 1000 / rounds))))])
+
 const gitHubApiUrl = path => (/^https?:/.test(path) ? path : `https://api.github.com/${path.replace(/^\//, '')}`)
 const gitHubBaseHeaders = token => ['-H', `Authorization: Bearer ${token}`,
   '-H', 'Accept: application/vnd.github+json', '-H', 'User-Agent: release-orchestrator']
@@ -1843,6 +1893,7 @@ const CURL_EXIT_NOT_SENT = new Set([5, 6, 7, 35])
 // 會改東西的(PUT / POST / PATCH / DELETE)收到 5xx、或送出後斷線都不重送:伺服器可能已經做完,照實回碼,由下一輪讀回狀態判;
 // 只有 curl 說請求還沒送出去(CURL_EXIT_NOT_SENT)才重試。`wait(ms)` 可注入(測試不真的睡)。
 export function curlGitHub(method, path, { headers = [], body = null, token = null, follow = false, wait = ms => sleep(ms) } = {}) {
+  if (method === 'GET') gitHubReads?.announce()
   const url = gitHubApiUrl(path)
   // follow:job 日誌回 302 轉到儲存主機;curl -L 換主機時不帶自訂的 Authorization 過去(7.58 起;ci-instrument-rerun.yml「讀」同一條)
   const args = ['-sS', ...(follow ? ['-L'] : []), '-X', method, ...gitHubBaseHeaders(token || governanceGitHubToken()),
@@ -1851,16 +1902,22 @@ export function curlGitHub(method, path, { headers = [], body = null, token = nu
   if (body !== null) args.push('-H', 'Content-Type: application/json', '--data-binary', '@-')
   args.push(url)
   for (let attempt = 0; ; attempt += 1) {
-    const result = spawnSync('curl', args, { encoding: 'utf8', input: body ?? '', maxBuffer: (follow ? 128 : 16) * 1024 * 1024 })
+    const left = method === 'GET' ? readTimeLeft() : null
+    if (left !== null && left <= 0) return missedRead()
+    const result = spawnSync('curl', [...curlTimeArgs(left), ...args], { encoding: 'utf8', input: body ?? '', maxBuffer: (follow ? 128 : 16) * 1024 * 1024 })
     if (result.error) throw result.error
     const raw = `${result.stdout}`
     const marker = raw.lastIndexOf('__HTTP_STATUS__:')
     const code = marker >= 0 ? Number(raw.slice(marker + 16).trim()) : 0
     const text = marker >= 0 ? raw.slice(0, marker).replace(/\n$/, '') : raw
     // 瞬時網路抖動(HTTP 0 = curl 連線層失敗)重試兩次再定論,避免長輪詢被單次抖動打斷
-    if (code === 0 && attempt < 2 && (method === 'GET' || CURL_EXIT_NOT_SENT.has(result.status))) { wait(3000); continue }
+    if (code === 0 && attempt < 2 && (method === 'GET' || CURL_EXIT_NOT_SENT.has(result.status))) {
+      if (left !== null && left <= 3000) return missedRead()
+      wait(3000)
+      continue
+    }
     const delay = method === 'GET' && code >= 500 ? gitHubRetryDelayMs({ code }, attempt) : null
-    if (delay !== null) { wait(delay); continue }
+    if (delay !== null && (left === null || left > delay)) { wait(delay); continue }
     return { code, ok: code >= 200 && code < 300, text }
   }
 }
@@ -1884,6 +1941,9 @@ export function curlGitHub(method, path, { headers = [], body = null, token = nu
  *   - 5xx 分開處理:照 octokit plugin-retry 的預設,最多再讀 GITHUB_SERVER_ERROR_RETRIES 次、第 n 次前等 n² 秒
  *    (https://github.com/octokit/plugin-retry.js src/error-request.ts 的 retryAfter = (retryCount + 1)²)。
  *   - 再讀一律一個一個送(官方:避開次級限流要「serially instead of concurrently」);第一批平行上限 12,遠低於官方寫的同時 100 個。
+ *   - `serverErrorRetries`:5xx 最多再讀幾次(預設照上面);job 清單給 0 —— 一頁太大的 5xx 重讀同一個網址不會好,由 settledReads 換小一點的頁。
+ *   - `deadline`(毫秒時刻)或 withGitHubReadBudget 的時限:有時限就分批送(每批 GITHUB_TIMED_BATCH 個),時間到還沒讀到的回 timedOut
+ *    (code 0、ok false),已讀到的照常回。
  *   同一輪要再讀的幾個合起來等一次(取最長的那個等待,每個都不短於自己的下限)。再讀仍不行 → 回最後那一次的 HTTP 碼
  *  (呼叫端照實記量不到、指名碼),不讀成綠。`wait(ms)` 可注入(測試記下每一輪等多久、不真的睡)。
  */
@@ -1902,18 +1962,29 @@ export function gitHubRetryDelayMs({ code, retryAfter = null, remaining = null, 
   if (code >= 500 && code <= 599) return attempt < GITHUB_SERVER_ERROR_RETRIES ? 1000 * (attempt + 1) ** 2 : null
   return null
 }
-export function curlGitHubParallel(paths, { token = null, retry = path => curlGitHub('GET', path), wait = ms => sleep(ms) } = {}) {
+const GITHUB_PARALLEL_MAX = 12
+const GITHUB_TIMED_BATCH = 4 * GITHUB_PARALLEL_MAX
+export function curlGitHubParallel(paths, { token = null, retry = path => curlGitHub('GET', path), wait = ms => sleep(ms), deadline = null, serverErrorRetries = GITHUB_SERVER_ERROR_RETRIES } = {}) {
   if (!paths.length) return []
+  gitHubReads?.announce()
+  // 剩不到一分鐘就一批只送不必排隊的那麼多
+  const batchSize = (readTimeLeft(deadline) ?? 0) > 60_000 ? GITHUB_TIMED_BATCH : GITHUB_PARALLEL_MAX
+  if (readTimeLeft(deadline) !== null && paths.length > batchSize) {
+    const options = { token, retry, wait, deadline, serverErrorRetries }
+    return [...curlGitHubParallel(paths.slice(0, batchSize), options), ...curlGitHubParallel(paths.slice(batchSize), options)]
+  }
+  if ((readTimeLeft(deadline) ?? 1) <= 0) return paths.map(() => missedRead())
   let dir
   try { dir = mkdtempSync(join(tmpdir(), 'release-monitors-')) } catch { return paths.map(path => retry(path)) }
   try {
     // 一批讀:回 Map<paths 的索引, { code, retryAfter, remaining }>(curl 印 -w 的順序是完成順序,以 %{urlnum} 對回)
     const readBatch = (indexes, parallelMax) => {
-      const args = ['-sS', '--parallel', '--parallel-max', String(parallelMax), ...gitHubBaseHeaders(token ?? governanceGitHubToken()),
+      const left = readTimeLeft(deadline)
+      const args = [...curlTimeArgs(left, Math.ceil(indexes.length / parallelMax)), '-sS', '--parallel', '--parallel-max', String(parallelMax), ...gitHubBaseHeaders(token ?? governanceGitHubToken()),
         '-w', '%{urlnum} %{http_code} %header{retry-after}|%header{x-ratelimit-remaining}\n']
       for (const index of indexes) args.push('-o', join(dir, `${index}.json`), gitHubApiUrl(paths[index]))
-      const result = spawnSync('curl', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
-      if (result.error) throw result.error
+      const result = spawnSync('curl', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, ...(left === null ? {} : { timeout: Math.max(0, Math.ceil(left)) + 2000 }) })
+      if (result.error && result.error.code !== 'ETIMEDOUT') throw result.error
       const meta = new Map()
       for (const line of `${result.stdout}`.split('\n')) {
         const match = /^(\d+) (\d{3})(?: ([^|]*)\|(.*))?$/.exec(line.trim())
@@ -1922,9 +1993,11 @@ export function curlGitHubParallel(paths, { token = null, retry = path => curlGi
       return meta
     }
     const readBody = index => { try { return readFileSync(join(dir, `${index}.json`), 'utf8') } catch { return null } }
-    const first = readBatch(paths.map((_, index) => index), 12)
+    const first = readBatch(paths.map((_, index) => index), GITHUB_PARALLEL_MAX)
+    const timeUp = () => (readTimeLeft(deadline) ?? 1) <= 0
     const settled = new Map()
-    if (paths.every((_, index) => !first.get(index)?.code)) {
+    if (timeUp()) paths.forEach((_, index) => { if (!first.get(index)?.code) settled.set(index, missedRead()) })
+    if (!settled.size && paths.every((_, index) => !first.get(index)?.code)) {
       const probe = retry(paths[0])
       if (!probe?.code) return paths.map((_, index) => (index === 0 && probe ? probe : { code: 0, ok: false, text: '' }))
       settled.set(0, probe)
@@ -1933,7 +2006,7 @@ export function curlGitHubParallel(paths, { token = null, retry = path => curlGi
     const responses = paths.map((path, index) => {
       if (settled.has(index)) return settled.get(index)
       const code = first.get(index)?.code || 0
-      if (code === 0) return retry(path)
+      if (code === 0) return timeUp() ? missedRead() : retry(path)
       const text = readBody(index)
       if (text === null) return retry(path)
       headers.set(index, first.get(index))
@@ -1944,18 +2017,22 @@ export function curlGitHubParallel(paths, { token = null, retry = path => curlGi
       const due = []
       responses.forEach((response, index) => {
         if (!response || response.ok) return
+        if (response.code >= 500 && (attempts.get(index) ?? 0) >= serverErrorRetries) return
         const delay = gitHubRetryDelayMs({ code: response.code, ...(headers.get(index) ?? {}), text: response.text }, attempts.get(index) ?? 0)
         if (delay !== null) due.push({ index, delay })
       })
       if (!due.length) return responses
-      wait(Math.max(...due.map(item => item.delay)))
+      const pause = Math.max(...due.map(item => item.delay))
+      // 等不到下一次就結束:照實回最後那一次的碼,不把時間等光
+      if ((readTimeLeft(deadline) ?? Infinity) <= pause) return responses
+      wait(pause)
       const indexes = due.map(item => item.index)
       for (const index of indexes) attempts.set(index, (attempts.get(index) ?? 0) + 1)
       const again = readBatch(indexes, 1)
       for (const index of indexes) {
         const code = again.get(index)?.code || 0
         const text = code ? readBody(index) : null
-        if (text === null) { responses[index] = retry(paths[index]); headers.delete(index); continue }
+        if (text === null) { responses[index] = timeUp() ? missedRead() : retry(paths[index]); headers.delete(index); continue }
         responses[index] = { code, ok: code >= 200 && code < 300, text }
         headers.set(index, again.get(index))
       }
@@ -4031,7 +4108,7 @@ export function readCiTimeoutHeadroom(repository, {
 
 let ciHeadroomCache = null
 /** printReport 用的入口:任何失敗都變成一行「讀不到」(不丟錯;防線健康把它當一項量不到的發現)。完整讀回 10 分鐘內重用(release:auto 每輪都印)。 */
-export function ciTimeoutHeadroomForReport(repository, { read = repo => readCiTimeoutHeadroom(repo, { githubBatch: paths => curlGitHubParallel(paths) }), nowMs = Date.now() } = {}) {
+export function ciTimeoutHeadroomForReport(repository, { read = repo => readCiTimeoutHeadroom(repo, { github: path => (gitHubReads ? gitHubReads.batch([path])[0] : curlGitHub('GET', path)), githubBatch: gitHubReadBatch }), nowMs = Date.now() } = {}) {
   if (ciHeadroomCache && ciHeadroomCache.repository === repository && nowMs - ciHeadroomCache.at < MONITOR_CACHE_TTL_MS) {
     return ciHeadroomCache.readout
   }
@@ -5491,7 +5568,7 @@ export function skillRunGitDirectories(absoluteGitDir, { env = process.env, git 
 export function readBranchProtections({
   repositories = JSON.parse(readFileSync(resolve(ROOT, 'infra/governance/inventory/managed-repos.json'), 'utf8')).repositories.map(repo => repo.github),
   integrations = Object.values(JSON.parse(readFileSync(resolve(ROOT, 'infra/governance/desired/github.json'), 'utf8')).integrations).map(item => item.slug),
-  batch = paths => curlGitHubParallel(paths),
+  batch = gitHubReadBatch,
   observe = observeBranchProtectionPolicy,
 } = {}) {
   const got = new Map()
@@ -5534,7 +5611,7 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
       monitors: monitorsReadout?.listing?.ok ? monitorsReadout.monitors : null,
       ciWorkflowFile: loadReleaseWorkflow().automation.ciWorkflow.file,
       workflowRunFiles: listWorkflowRunWorkflows(),
-      githubBatch: paths => curlGitHubParallel(paths),
+      githubBatch: gitHubReadBatch,
       // 防線健康用它讀 ci.yml(約 435 KB)、凍結名單(createGitPathReader)、分支的 log --name-status:共用執行器(緩衝上限 GIT_OUTPUT_MAX_BYTES;預設 1 MiB 會 ENOBUFS)
       git: spawnGitRunner(ROOT),
       readBacklog: () => readBacklogItems(ROOT),
@@ -5665,6 +5742,9 @@ export function reportHealthWaits(steps) {
 
 /** 讀那一段,放進 report(--json 與合併前停點都讀 report 上的這幾格)。 */
 function attachReportHealth(report, observation) {
+  return withGitHubReadBudget('防線健康', () => readReportHealth(report, observation))
+}
+function readReportHealth(report, observation) {
   // 排程監看的最新結論:單次紅**只講不擋**(連續 2 次沒綠又沒人點名才由防線健康升級、合併前停,BL-279 T3),而且**全部**讀 —— 清單從 .github/workflows 機械列出(listScheduledWorkflows),
   // 不手寫檔名。視覺回歸週跑 2026-08-12 起連紅六週沒人看見之後只補了它一支,其餘六個排程 job 照樣沒有觀眾(SM9)。
   const monitors = scheduledMonitorsForReport(observation.repository)

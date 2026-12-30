@@ -41,6 +41,7 @@ import {
   cronAddedOnDefaultBranch,
   curlGitHub,
   curlGitHubParallel,
+  withGitHubReadBudget,
   gitHubRetryDelayMs,
   describeAge,
   formatScheduledMonitorLines,
@@ -2610,6 +2611,22 @@ test('curlGitHubParallel:回傳與 paths 同序(完成順序與送出順序不�
       assert.deepEqual(single(method, '/no-tls', base.replace('http:', 'https:')), [0, [3000, 3000]], `${method} TLS 交握沒完成:還沒送出去,重試兩次`)
     }
 
+    // 有時限的讀(withGitHubReadBudget):先印一行;時間到 → 讀到的照回,沒讀到的回 timedOut(不是 ok),不再等、不再重打;時限外照舊
+    const noted = []
+    const began = Date.now()
+    const timed = withGitHubReadBudget('測試', () => [
+      ...curlGitHubParallel([`${base}/in-time`, `${base}/slow/8000/late`], { token: 'x' }),
+      curlGitHub('GET', `${base}/after`, { token: 'x' }), curlGitHubParallel([`${base}/after-too`], { token: 'x' })[0],
+    ], { ms: 1500, store: { get: () => null, set() {}, prune() {} }, print: line => noted.push(line) })
+    assert.ok(Date.now() - began < 5000, `時限 1.5 秒,用了 ${Date.now() - began} 毫秒`)
+    assert.deepEqual(timed.map(response => [response.ok, response.timedOut === true]), [[true, false], [false, true], [false, true], [false, true]])
+    assert.match(noted[0], /^⏳ 測試:讀 GitHub/)
+    assert.match(noted.at(-1), /還有 3 個請求沒讀到/)
+    assert.equal(curlGitHub('GET', `${base}/outside`, { token: 'x' }).ok, true, '那一段結束就沒有時限了')
+    waits = []
+    curlGitHubParallel([`${base}/status/502/jobs`], { token: 'x', wait: ms => { waits.push(ms) }, serverErrorRetries: 0 })
+    assert.deepEqual(waits, [], 'job 清單的 5xx 不重讀同一個網址(換小一點的頁由 settledReads 做)')
+
     // 整批都在連線層失敗(斷網 / 代理拒絕):只探第一個一次,探不通就整批照實回 0 —— 不逐一重打(每個約 6 秒,N 個就是一分多鐘)
     retried.length = 0
     const dead = curlGitHubParallel([`${base}/drop/a`, `${base}/drop/b`, `${base}/drop/c`], { token: 'x', retry: path => { retried.push(path); return { code: 0, ok: false, text: '' } } })
@@ -4897,7 +4914,7 @@ if (args.includes('--parallel')) {
 }
 `
 const ORCHESTRATOR = 'scripts/tools/release-orchestrator.mjs'
-const PUSH_CHECK_FILES = ['scripts/tools/public-push-check.mjs', 'scripts/tools/release-self-audit.mjs', 'scripts/lib/defense-health.mjs']
+const PUSH_CHECK_FILES = ['scripts/tools/public-push-check.mjs', 'scripts/tools/release-self-audit.mjs', 'scripts/lib/defense-health.mjs', 'scripts/lib/settled-github-reads.mjs']
 const isWrite = line => !line.startsWith('GET ')
 const isReportHealth = line => /event=schedule|event=workflow_run/.test(line)
 
@@ -5009,6 +5026,7 @@ const EXPECT = {
     ...(play.code === 1 ? [] : [`結束碼 ${play.code}`]),
     ...(/✗ 開整輪之前:PR 已經是正式[\s\S]*(?:沒人點名|讀不到\(不是不合格\)) defense-health\//.test(play.out) ? [] : ['沒有在推送前停下、點名停在哪']),
     ...(play.out.includes('公開前的禁用字檢查') ? ['停下之後還去掃描'] : []),
+    ...(play.out.startsWith('⏳ 推送之前先看合併會不會停') ? [] : ['開始讀的時候沒有印在做什麼']),
   ],
   // 對照組:草稿 → 不判停點,也不多讀那一段;照舊走到禁用字掃描(這裡的 gh 一定失敗)
   pushDraft: play => [

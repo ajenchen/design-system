@@ -154,9 +154,10 @@ export const outgoingBundleArgs = (file, refs) => ['bundle', 'create', file, ...
 async function liveRoundDeps(root) {
   // git 跑 pre-push 時會帶 GIT_DIR 這類變數;停點會去讀別的工作樹,帶著就會讀錯地方
   for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_PREFIX']) delete process.env[name]
-  const [{ curlGitHub, loadReleaseWorkflow, lookupBranchPullRequest }, { readRoundStopsLive }] = await Promise.all([import('./release-orchestrator.mjs'), import('./release-self-audit.mjs')])
+  const [{ curlGitHub, loadReleaseWorkflow, lookupBranchPullRequest, withGitHubReadBudget }, { readRoundStopsLive }] = await Promise.all([import('./release-orchestrator.mjs'), import('./release-self-audit.mjs')])
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).trim()
   return {
+    budget: (fn) => withGitHubReadBudget('推送之前先看合併會不會停', fn),
     head: () => git('rev-parse', 'HEAD^{commit}'),
     dirty: () => git('status', '--porcelain', '--untracked-files=no') !== '',
     pullRequest: (branch) => {
@@ -237,7 +238,10 @@ async function main(argv) {
     if (branches.length) {
       // 先判這個、再送掃描:會被換掉的 head 不必掃
       let round
-      try { round = checkRound(branches, await liveRoundDeps(root)) } catch (error) { round = { ok: false, message: `讀停點時出錯:${String(error?.message ?? error).split('\n')[0]}` } }
+      try {
+        const deps = await liveRoundDeps(root)
+        round = deps.budget(() => checkRound(branches, deps))
+      } catch (error) { round = { ok: false, message: `讀停點時出錯:${String(error?.message ?? error).split('\n')[0]}` } }
       if (round.message) console.error(`${round.ok ? '✓' : '✗'} 開整輪之前:${round.message}`)
       if (!round.ok) return 1
     }
