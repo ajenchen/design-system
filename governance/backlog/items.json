@@ -73342,14 +73342,17 @@
       "title": "主選單與子選單都開 virtualScroll 時,在子選單按 End 或打字跳項會丟例外",
       "rootCause": "windowed-rows-parent-claims-submenu-row",
       "valueGate": "①",
-      "suggestion": "上一層只收自己這一段的列,子選單裡的列不算;DropdownMenu 與 ContextMenu 共用同一支,一起量。補一道檢查:兩層都開時按 End、打字跳項",
-      "status": "open",
+      "suggestion": "修好了,等沒參與的人複查。剩:(1) 複查;(2) 疊進 0.1.0-beta.169 的整合分支;(3) PR 上綠;(4) 選單、下拉、可搜尋選單範例的前後畫面對照",
+      "status": "in-progress",
       "orderReason": "排 0.1.0-beta.169。①:規格 packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md 「`virtualScroll` 時沒畫出來的也找得到」:兩層都開時,在子選單打字跳項不是找到那一列,而是丟例外",
       "evidence": [
         "根因(讀 lib/windowed-rows.tsx 的 onFocus 對得上):子選單在 DOM 裡就在上一層裡面,焦點進到子選單的列時,上一層也把它當成自己的列,拿它的列號查自己的資料",
-        "丟例外是找到的人回報的,登記時沒有另外重現",
+        "重現:打包給產品用的版本,兩層都很長時在子選單按 End,丟一次例外、上層多畫 60 筆、子選單關掉、焦點跳到上層號碼相同的那一列",
         "查過未結與做完的項:BL-505(做出這個選項)、BL-1222(捲動位置)、BL-1468(滑鼠反白)是別的錯,沒有同一件",
-        "found-by/not-user-followup:修別件時查到"
+        "found-by/not-user-followup:修別件時查到",
+        "2026-12-30 改法:lib/windowed-rows.tsx 只收直接放在這一段裡的列;同樣 160 步操作,改前例外 1 次、改後 0 次",
+        "檢查:焦點與 Esc 那一支加一列 V-virtual-submenu,把新的判斷拿掉只有這一列紅;慢 6 倍也綠。整份弄壞名單沒有全跑",
+        "查過別處:下拉選單的打字跳項與移除、檔案清單、樹、日曆沒有同樣的錯;表格另開 BL-1529"
       ],
       "verifiedAt": "e4d7266bb"
     },
@@ -73491,6 +73494,27 @@
         "found-by/user-followup",
         "查過未結項,沒有同一件;BL-1522 是選取,不是主題",
         "2026-12-30T11:22:16Z 他回「確保是有效率的最佳實務就照你建議」,題目第 3 點是「8 份都改成能切換主題和密度,檢查過就直接上線」,第 4 點是產品庫發版檢查的 gzip"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1529",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "表格的格子裡再放一張表時,外層可能把裡面那張的列當成自己的",
+      "rootCause": "data-table-outer-claims-nested-table-row",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 只有表格裡再放一張表才會遇到,沒有重現;有沒有產品這樣用還沒查;② CI 沒有因此紅;③ 他沒有要求。0.1.0-beta.169 的表格只修按住翻頁鍵",
+      "suggestion": "先重現:外層很長、只畫看得到的列,焦點停在裡面那張表再捲遠。會留錯列就改成只收屬於本表的列,跟 BL-1523 同一種改法;拖曳來源那一列的滑過樣式一起看",
+      "evidence": [
+        "讀 components/DataTable/data-table.tsx 看出來的,兩處:焦點在哪一列、拖曳來源的滑過樣式;沒有重現",
+        "根因跟 BL-1523 同一類,不是同一支檔,所以另開",
+        "found-by/not-user-followup:修 BL-1523 時查同類找到"
       ],
       "verifiedAt": "e4d7266bb"
     }
