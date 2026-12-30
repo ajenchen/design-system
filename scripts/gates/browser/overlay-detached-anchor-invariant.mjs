@@ -39,9 +39,10 @@ process.on('exit', (code) => { if (code && server.notFound.length) console.error
 const STORY = 'design-system-components-agentpanel-展示--task-assistant'
 const CLOSE = 'button[aria-label="關閉面板"]'
 
-/** 逐幀記錨點有沒有版面、每個浮層看不看得見。讀在那一幀畫完之後(rAF 裡再排一個 message 工作)—— rAF 當下 ResizeObserver 還沒跑,會讀到沒畫出來的中間狀態。 */
-const SAMPLER = (ms) => new Promise((done) => {
-  const frames = []; const t0 = performance.now()
+/** 逐幀記錨點有沒有版面、每個浮層看不看得見。讀在那一幀畫完之後(rAF 裡再排一個 message 工作)—— rAF 當下 ResizeObserver 還沒跑,會讀到沒畫出來的中間狀態。
+ *  `untilGone`:取樣先開始、按下去是另一次來回,機器忙時會晚到 —— 先等到錨點真的沒有版面(最多等這麼久)才起算 `ms`;從頭起算的話,晚到就量不到。 */
+const SAMPLER = ({ ms, untilGone = 0 }) => new Promise((done) => {
+  const frames = []; const t0 = performance.now(); let goneAt = null
   const afterPaint = new MessageChannel()
   const schedule = () => requestAnimationFrame(() => afterPaint.port2.postMessage(0))
   afterPaint.port1.onmessage = () => {
@@ -59,7 +60,10 @@ const SAMPLER = (ms) => new Promise((done) => {
       return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), visible, transform: w.style.transform || getComputedStyle(w).transform, wrapperVisibility: cs.visibility }
     })
     frames.push({ t: Math.round(performance.now() - t0), anchorGone, seen })
-    if (performance.now() - t0 < ms) schedule()
+    const now = performance.now()
+    if (anchorGone) goneAt ??= now
+    const waiting = untilGone > 0 && goneAt === null
+    if (waiting ? now - t0 < untilGone : now - (untilGone ? goneAt : t0) < ms) schedule()
     else done(frames)
   }
   schedule()
@@ -123,7 +127,7 @@ if (SELFTEST) {
       tip.style.cssText = 'padding:8px 12px;background:#333;color:#fff'
       wrap.appendChild(tip); document.body.appendChild(wrap)
     }, { close: CLOSE, anchorGone, x, y, visible })
-    return drawnHits(await page.evaluate(SAMPLER, 200)).length
+    return drawnHits(await page.evaluate(SAMPLER, { ms: 200 })).length
   }
   rec(await probe({ anchorGone: true, x: 0, y: 8 }) > 0, '對照組：錨點沒有版面、可見的假浮層在 (0,8) → 判紅')
   rec(await probe({ anchorGone: true, x: 600, y: 300 }) > 0, '對照組：錨點沒有版面、可見的假浮層留在畫面中間 → 也判紅')
@@ -148,7 +152,7 @@ if (await fresh('前提 + A')) {
 
   // A：指標停在鈕上 → 點擊關閉(user 的原始操作)
   {
-    const sampling = page.evaluate(SAMPLER, 1200)
+    const sampling = page.evaluate(SAMPLER, { ms: 1200, untilGone: 10_000 })
     await page.mouse.down(); await page.mouse.up()
     const frames = await sampling
     const hits = drawnHits(frames)
@@ -161,7 +165,7 @@ if (await fresh('前提 + A')) {
 if (await fresh('B')) {
   // B 自己的前提:tooltip 沒開就關面板,量不到任何東西卻會是綠的(舊版沒驗這一步)
   rec(await hoverClose(), 'B 前提：指標停在關閉鈕上 → tooltip 已開(否則 B 是空轉)')
-  const sampling = page.evaluate(SAMPLER, 1500)
+  const sampling = page.evaluate(SAMPLER, { ms: 1500, untilGone: 10_000 })
   await page.evaluate(() => {
     const btn = document.querySelector('button[aria-label="關閉面板"]')
     btn?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 0 }))

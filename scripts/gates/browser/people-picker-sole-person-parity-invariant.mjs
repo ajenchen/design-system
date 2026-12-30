@@ -62,7 +62,7 @@
  *         開著、或藏著掛上再打開之後,整頁換字距或使用者調瀏覽器字級讓標籤自己變寬變窄:跟一開始就那樣打開相同(BL-1428),頁面收到 0 次「ResizeObserver loop」錯誤(BL-1429)。
  *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
-import { InstrumentError, REACT19_STRICT, replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, REACT19_STRICT, replaceOnce, shardFromArgs, WAIT_CAP_MS } from '../../lib/ds-source-harness.mjs'
 import { DEFAULT_BROWSER_LANES, lanesFromArgs } from '../../lib/browser-lanes.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 import path from 'node:path'
@@ -1553,26 +1553,31 @@ const listFollowsRow = { id: 'list-follows', group: 'open', show: 'late-inside',
     await page.evaluate(([f, grid]) => window.__mix([{ mode: 'edit', width: 600, grid, f }], true), [[...(grid ? [['folding']] : []), ['deep', [kind, value]]], grid])
     if (hover) await page.evaluate(() => document.querySelector('[data-case="mix"] > [data-t="box"]').setAttribute('data-hover-narrow', ''))
     await page.locator(`[data-case="mix"] ${kind === 'menu' ? 'button' : '[role="combobox"]'}`).first().click(); await page.waitForSelector('[role="option"], [role="menuitem"]')
-    await page.evaluate((hover) => {
+    await page.evaluate(([hover, cap]) => {
       const painted = () => new Promise((next) => requestAnimationFrame(() => { const { port1, port2 } = new MessageChannel(); port1.onmessage = next; port2.postMessage(0) })), box = document.querySelector('[data-case="mix"] > [data-t="box"]'), list = document.querySelector('[data-radix-popper-content-wrapper]').firstElementChild
-      const field = [...box.querySelectorAll('[aria-controls]')].find((e) => e.getAttribute('aria-controls') === list.id) ?? box.querySelector('[aria-expanded="true"]'); let loops = 0, cells = 0, own = 0; const off = [], widths = new Set(), hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }; addEventListener('error', hear)
+      const field = [...box.querySelectorAll('[aria-controls]')].find((e) => e.getAttribute('aria-controls') === list.id) ?? box.querySelector('[aria-expanded="true"]'); let loops = 0, cells = 0, own = 0, on = true, left = true; const off = [], widths = new Set(), hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }; addEventListener('error', hear)
       const look = async (name, frames) => { for (let i = 0; i < frames; i++) { await painted(); cells++; const px = field.getBoundingClientRect().width, want = Math.max(list.matches('[role="menu"]') ? 0 : 240, own, px), wide = list.getBoundingClientRect().width; widths.add(Math.round(px)); if (Math.abs(wide - want) > 0.6) off.push(`${name} 第 ${i + 1} 格:清單 ${Math.round(wide)}、欄位 ${Math.round(px)}`) } }
       window.__looked = (async () => {
         for (let i = 0; i < 4; i++) await painted()
         const min = list.style.minWidth; list.style.minWidth = '0'; own = list.getBoundingClientRect().width; list.style.minWidth = min // 清單的內容自己要多寬,跟字型走
         if (hover) for (let i = 0; i < 30; i++) await painted() // 剛打開時還在逐格看;等它睡了再移,才量得到叫不叫得醒
         window.__looking = true
-        if (hover) await look(`滑鼠${hover}`, 30)
+        if (hover) { // 滑鼠由外面移,到得早晚看機器忙不忙:每一格都看,看到它真的離開那一列,再多看 30 格(2026-12-30:只看固定 30 格,晚到就量不到)
+          const until = performance.now() + cap; on = box.matches(':hover')
+          while (box.matches(':hover') && performance.now() < until) await look(`滑鼠${hover}之前`, 1)
+          left = !box.matches(':hover'); await look(`滑鼠${hover}`, 30)
+        }
         else {
           for (const px of [480, 380, 300, 420, 600]) { box.style.width = `${px}px`; await look(`${px}px`, 3) }
           for (const [px, late, frames] of [[320, 0, 16], [560, 300, 40]]) { box.style.transition = `width 200ms linear ${late}ms`; box.style.width = `${px}px`; await look(`過場${late ? '晚 0.3 秒' : ''}到 ${px}px`, frames) }
           box.style.animation = 'list-follows 400ms steps(4) both'; await look('分四段變窄的動畫', 32) // 段與段之間沒有事件,要自己逐格看
         }
-        removeEventListener('error', hear); window.__looking = false; return { loops, cells, off, moved: widths.size > 1 }
+        removeEventListener('error', hear); window.__looking = false; return { loops, cells, off, moved: widths.size > 1, on, left }
       })()
-    }, hover)
+    }, [hover, WAIT_CAP_MS])
     if (hover) { await page.waitForFunction(() => window.__looking); const at = await page.locator('[role="option"], [role="menuitem"]').first().boundingBox(); await (hover === '移出頁面' ? page.mouse.move(-30, -30) : page.mouse.move(at.x + at.width / 2, at.y + at.height / 2)) }
     const got = await page.evaluate(() => window.__looked), name = `${kind}${grid ? ' 兩欄格線' : ''}${hover ? ` 滑鼠${hover}` : ''}`
+    if (!got.on || !got.left) throw new InstrumentError(`list-follows 前提沒成立:${name} 的滑鼠${got.on ? '沒有離開' : '一開始就不在'}那一列`)
     if (!got.moved && kind !== 'menu') throw new InstrumentError(`list-follows 前提沒成立:${name} 的欄位寬沒有變`)
     cells += got.cells; if (got.loops || got.off.length) bad.push(`${name}:錯誤 ${got.loops} 次 ${got.off[0] ?? ''}`)
     await page.keyboard.press('Escape'); await page.waitForSelector('[role="option"], [role="menuitem"]', { state: 'detached' })
