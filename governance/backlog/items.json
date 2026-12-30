@@ -13938,7 +13938,8 @@
         "2026-12-22 ci 包:合併前做、用 GitHub API 直接寫一筆,由協調者執行;本包只讀沒寫。不走 reconcile-github --apply:它只要有一筆衝突就整批拒絕(infra/governance/bin/reconcile-github.mjs),而 desired/github.json 記的 ci.yml、release.yml 身分跟 main 不同,governance/planning/2026-12-09-work-process-evidence-v14.md:18 早就記過。前提已成立:main(0.1.0-beta.167)有這個 job 而且是綠的。2026-12-22 讀回 ruleset 19814669「fleet/verified-main」的必過檢查只有「Verify(tsc + tests + compile + build)」一筆;名字正本 = scripts/lib/ci-full-suite.mjs FULL_SUITE_CHECK_NAME。",
         "2026-12-22 ci 包:要送的 JSON(以 2026-12-22 讀回的現況為底,只多一筆必過檢查):{\"name\":\"fleet/verified-main\",\"target\":\"branch\",\"enforcement\":\"active\",\"bypass_actors\":[],\"conditions\":{\"ref_name\":{\"exclude\":[],\"include\":[\"~DEFAULT_BRANCH\"]}},\"rules\":[{\"type\":\"pull_request\",\"parameters\":{\"required_approving_review_count\":0,\"dismiss_stale_reviews_on_push\":false,\"required_reviewers\":[],\"require_code_owner_review\":false,\"require_last_push_approval\":false,\"required_review_thread_resolution\":true,\"require_extra_approval_for_unattributed_changes\":true,\"allowed_merge_methods\":[\"merge\",\"squash\",\"rebase\"]}},{\"type\":\"required_status_checks\",\"parameters\":{\"strict_required_status_checks_policy\":true,\"do_not_enforce_on_create\":false,\"required_status_checks\":[{\"context\":\"Verify(tsc + tests + compile + build)\",\"integration_id\":15368},{\"context\":\"Full suite(合併前 exact head 全套)\",\"integration_id\":15368}]}}]}",
         "2026-12-22 ci 包:指令:R=repos/ajenchen/design-system/rulesets/19814669; gh api $R > before.json; jq '{name,target,enforcement,bypass_actors,conditions,rules}' before.json > rollback.json; jq --arg n 'Full suite(合併前 exact head 全套)' '(.rules[]|select(.type==\"required_status_checks\")|.parameters.required_status_checks) += [{context:$n,integration_id:15368}]' rollback.json > put.json; diff <(jq -S . rollback.json) <(jq -S . put.json)(只能多一筆); gh api --method PUT $R --input put.json。讀回:gh api $R --jq '.rules[]|select(.type==\"required_status_checks\").parameters.required_status_checks'(要兩筆)。回退:gh api --method PUT $R --input rollback.json",
-        "2026-12-29 只改規格檔(*.spec.md)時,原本 34 個瀏覽器 job 全選到;草稿 PR 那一輪改成只選讀得到那一份的(scripts/gates/static/ci-steps-for-changes.mjs browserFootprintHit):按鈕 8、圓角 7、表格 14、層級 12 個。檔名是算出來的、只寫副檔名、列資料夾沒寫收哪種檔 → 每一份都算。scripts/tests/gates/static/test-ci-steps-for-changes.mjs 真的啟動每一支瀏覽器檢查到開瀏覽器前為止,讀到的規格檔都要選得到;拿掉「推不準就算」那一條會紅。開瀏覽器之後才讀的檔追不到,所以合併前那一輪、本機與夜間照舊全選。省下的雲端時間還沒讀回"
+        "2026-12-29 只改規格檔(*.spec.md)時,原本 34 個瀏覽器 job 全選到;草稿 PR 那一輪改成只選讀得到那一份的(scripts/gates/static/ci-steps-for-changes.mjs browserFootprintHit):按鈕 8、圓角 7、表格 14、層級 12 個。檔名是算出來的、只寫副檔名、列資料夾沒寫收哪種檔 → 每一份都算。scripts/tests/gates/static/test-ci-steps-for-changes.mjs 真的啟動每一支瀏覽器檢查到開瀏覽器前為止,讀到的規格檔都要選得到;拿掉「推不準就算」那一條會紅。開瀏覽器之後才讀的檔追不到,所以合併前那一輪、本機與夜間照舊全選。省下的雲端時間還沒讀回",
+        "2026-12-30 使用者同意「合併前最後一個 commit 照跑全套」有一個例外:只多了帳或說明文字時,沿用前一輪的瀏覽器檢查。範圍與出處在 BL-1506;其餘照跑全套"
       ],
       "verifiedAt": "c31c1d5e1",
       "source": [
@@ -38412,7 +38413,7 @@
         "defense-health/overlap/Verify browser(searchable menu focus) › Searchable menu keeps focus in its search box (browser)",
         "defense-health/ci-cost-pr",
         "2026-12-30 在分支上跑自我稽核才會判的一項:這個 PR 最慢的一輪比主線長到 1.5 倍以上(上一條鍵)。不在分支上時整項不讀,所以之前沒看到。要不要併或改每晚跑,跟本項的檢查收斂一起判;門檻不動",
-        "2026-12-30 CI run 52678217430 第 1 次,「Verify browser(DataTable pixel gates) (c)」(job 163026518835)的 S0i 對照組紅:對照組在忙的機器上多算一次(檢視器那一格拍到 18 張、動了 1 次,要 0;同一格其餘對照組都拍到 33 張、動 0 次)。使用者同意後只重跑那一格:run 52678217430 第 2 次(job 163051296458),2026-12-30T05:31Z 完成,整輪綠。0.1.0-beta.168 沒有帶量法修正;修正與這一筆排 0.1.0-beta.169,判準「要 0」與張數門檻不動。根因:卡住主執行緒之前最後交出去的一兩張畫面會晚到,被對照組算成「動了」。用雲端同版瀏覽器(1217)另外量:閒的時候晚 7ms(3 趟都有 1 次);另開 10 個佔 CPU 的程序時最晚 51ms(12 趟裡 11 趟有,都在最開頭,之後 0 次),原本固定只讓 50ms。改成只數卡住那段的後一半張數(張數門檻一樣拿後一半比),卡住的時間由 0.6 秒改成 1.2 秒;另加數法自己的對照組",
+        "2026-12-30 CI run 52678217430 第 1 次,「Verify browser(DataTable pixel gates) (c)」(job 163026518835)的 S0i 對照組紅:對照組在忙的機器上多算一次(檢視器那一格拍到 18 張、動了 1 次,要 0;同一格其餘對照組都拍到 33 張、動 0 次)。使用者同意後只重跑那一格:run 52678217430 第 2 次(job 163051296458),2026-12-30T05:31:25Z 完成,整輪綠。0.1.0-beta.168 沒有帶量法修正;修正與這一筆排 0.1.0-beta.169,判準「要 0」與張數門檻不動。根因:卡住主執行緒之前最後交出去的一兩張畫面會晚到,被對照組算成「動了」。用雲端同版瀏覽器(1217)另外量:閒的時候晚 7ms(3 趟都有 1 次);另開 10 個佔 CPU 的程序時最晚 51ms(12 趟裡 11 趟有,都在最開頭,之後 0 次),原本固定只讓 50ms。改成只數卡住那段的後一半張數(張數門檻一樣拿後一半比),卡住的時間由 0.6 秒改成 1.2 秒;另加數法自己的對照組",
         "2026-12-30 根因再補一個(另開佔 CPU 的程序重壓,26 趟重現 5 趟):除了最後一兩張晚到,瀏覽器也不保證照順序送畫面,照送到的順序比會把一次變化數成好幾次。兩支卡住主執行緒量捲動的檢查改成先照畫面自己的時間排,所以同族 data-table-scrollbar-follows.mjs 也一起改了",
         "defense-health/false-red/Verify browser(DataTable pixel gates)",
         "2026-12-30 上一條鍵的出處就是 run 52678217430 那一格。量法修正在 0.1.0-beta.169 的整輪讀到綠、而且這一輪移出最近的窗之後,就把上一條鍵拿掉;修正之後同一格再重跑才綠,是新的問題,不算在這條鍵裡",
@@ -71862,7 +71863,7 @@
       "rootCause": "final-full-suite-has-no-evidence-carry-over",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.169,而且是第一件(他 2026-12-30:「下一版要一開始就精煉檢查吧？」)。延後理由(發布後):評估要拿 0.1.0-beta.168 最後幾顆的整輪結果回放,發布了才齊(AI 推導)。這一版照規定整輪跑,不在發版途中改合併的條件",
-      "suggestion": "先評估再決定做不做,不先放寬「最後一顆整輪綠才合併」。(1) 列出每一格真的讀哪些檔:讀的檔內容都沒變才算等價,有一格說不清就照跑;產生檔、範本鎖檔、安裝清單改了,安裝與下游那幾格一定要重跑。(2) 草稿那一輪已經逐格記著上一次綠在哪一顆(ci.yml 的 ci-scope),看能不能用同一份紀錄。(3) 拿這一版最後幾顆回放:少跑幾格、有沒有漏掉後來會紅的。(4) 要改必過檢查「Full suite(合併前 exact head 全套)」的意思,先附回放結果問使用者;他 2026-12-09 同意的是最後一顆跑全套(BL-340)。(5) 他也問整輪為什麼要近一個小時:同一次先量每一格的時間、決定整輪長短的是哪幾格,再判留、併、加速;不靠少檢查換時間。(6) 他問以後能不能同時背景補跑;當下建議的做法:哪一格紅了,馬上在另一台機器重量一次,不等整輪跑完;第二次過而且是檢查自己量錯才不擋、自動登記去修,產品真的有錯照擋。這會改合併的規則:「檢查自己量錯」由誰、用什麼判,要先寫清楚,不能靠第二次綠就算;做好複查過給他看,他同意才生效",
+      "suggestion": "只差帳或說明文字時沿用前一輪瀏覽器檢查:他 2026-12-30 已同意,照 evidence 那一條的範圍接上;ci-scope、Full suite 判定、發版工具用同一份判法;在 0.1.0-beta.169 的 PR 上真的跑一次「只差帳」,量到的時間告訴他。其餘照舊先評估:(1) 列出每一格真的讀哪些檔:讀的檔內容都沒變才算等價,有一格說不清就照跑;產生檔、範本鎖檔、安裝清單改了,安裝與下游那幾格一定要重跑。(2) 草稿那一輪已經逐格記著上一次綠在哪一顆(ci.yml 的 ci-scope),看能不能用同一份紀錄。(3) 拿這一版最後幾顆回放:少跑幾格、有沒有漏掉後來會紅的。(4) 要改必過檢查「Full suite(合併前 exact head 全套)」的意思,超出這次同意的範圍就先附回放結果問使用者(他 2026-12-09 同意的是最後一顆跑全套,BL-340;這次的同意只改掉「只差帳或說明文字」那一種)。(5) 他也問整輪為什麼要近一個小時:同一次先量每一格的時間、決定整輪長短的是哪幾格,再判留、併、加速;不靠少檢查換時間。(6) 他問以後能不能同時背景補跑;當下建議的做法:哪一格紅了,馬上在另一台機器重量一次,不等整輪跑完;第二次過而且是檢查自己量錯才不擋、自動登記去修,產品真的有錯照擋。這會改合併的規則:「檢查自己量錯」由誰、用什麼判,要先寫清楚,不能靠第二次綠就算;做好複查過給他看,他同意才生效",
       "source": [
         {
           "date": "2026-12-30",
@@ -71937,7 +71938,10 @@
       ],
       "evidence": [
         "2026-12-30 查過未結的項:BL-340 是平常的提交照改到的檔選格,而且寫明合併前最後一顆照跑全套;BL-867 是單格太久;BL-1021 是第一次就全過。都不是這一件,所以另開",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "2026-12-30T06:02:22Z 使用者在下一版檢視頁留言「確保是最有效率的最佳實務就照你建議」(整則;同一天同樣的字已登在 BL-1514,待辦檢查不讓同日同字登兩項,所以記在這裡,見 BL-1512)。題目:「下一版起，只多了帳或說明文字時，可以沿用前一輪的瀏覽器檢查來合併嗎？」",
+        "2026-12-30 他同意時頁上寫的範圍:只多了待辦、帳、公告文字、說明文件才沿用;沿用的只有 169 格瀏覽器檢查,安裝、建置、打包、規則檢查那 31 格每次照跑;前一輪有紅的那一組要在新的一顆重跑到綠;前一輪超過 24 小時、或主線有新東西進來,全部重跑。頁上也寫了代價:時好時壞的問題,合併前少一次機會看到。超出這個範圍要再問",
+        "2026-12-30 時間:現在 58 分是實際量到的,改後約 13 分是推算、還沒在雲端跑過;當下答應他上線前先在雲端實跑一次,把量到的時間告訴他。「最佳實務」那個條件查了兩家:Turborepo 官方文件;Bazel 只讀到摘要,沒看到原文"
       ],
       "verifiedAt": "c31c1d5e1"
     },
@@ -72043,7 +72047,7 @@
         "none": "使用者指出的一個零件要多標什麼;八塊量的是治理與檢查本身,沒有這個組成"
       },
       "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「下一版還要幫行事曆元件的 date grid navigation 的date下面加上圓點來表示該日有事件」(出處:對話 2026-12-30T03:45:50.434Z,他本人)",
-      "suggestion": "照他說的順序:(1) 先研究別家怎麼標有事件的日子(行事曆產品與有日曆格的設計系統各至少三家,一手來源):圓點放哪、多大、幾顆、今天 / 選中 / 鄰月 / 停用時怎麼變、讀屏唸什麼。(2) 對照自己的設計語言:DateGrid 是格子的正本,圓點的顏色與大小先找既有的 token 與小圓點樣式,日期選擇器共用同一張格子、不可以跟著長出圓點。(3) 做完給他看成品再定樣子;資料怎麼交給零件(新的對外介面)也先問。(4) 規格 calendar-parts.spec.md「標哪一天」那一列現在寫「不標有事件的日子」,跟實作同一顆改",
+      "suggestion": "樣子已定(他 2026-12-30 同意):圓點在日期數字正上方、直徑 3px、--fg-muted,選中的藍底上白色(--on-emphasis);主月曆看得到的事件,那天就有點。取代他一開始說的「下面」。他問過非本月,已回同樣 --fg-muted。由 AI 定、不是他說的:一天最多一顆;不能選的日子用 --fg-disabled。還要做:(1) 日期選擇器共用同一張格子,不可以跟著長出圓點,要有檢查守住(他特別問過)。(2) 讀屏唸什麼照無障礙規範定。(3) 資料怎麼交給零件是新的對外介面,先問。(4) 規格 calendar-parts.spec.md「標哪一天」那一列現在寫「不標有事件的日子」,跟實作同一顆改。(5) 產品那邊的暫時寫法,這一項出了就拆",
       "source": [
         {
           "date": "2026-12-30",
@@ -72051,6 +72055,22 @@
           "ref": "session 48fe394d-3265-5602-9308-93797ec5f8bb 2026-12-30T03:45:50.434Z(對話,他本人;整則)。取代他 2026-12-02 對「有事件的日子要不要標出來？」答的「不用」(BL-182)",
           "goal": {
             "notTaken": "一個零件要多標什麼,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-30",
+          "quote": "可以，非本月的顏色也是muted?",
+          "ref": "session 48fe394d-3265-5602-9308-93797ec5f8bb 2026-12-30T05:28:58Z(他在下一版檢視頁的留言,整則)。答的是 05:17:36Z 列的三點:數字正上方、--fg-muted(選中的藍底上白色)、3px",
+          "goal": {
+            "notTaken": "一個零件的樣子,不是長期目標"
+          }
+        },
+        {
+          "date": "2026-12-30",
+          "quote": "照你建議，都沒問題，另外也想確認，這些更多其實不會影響date picker對吧？",
+          "ref": "session 48fe394d-3265-5602-9308-93797ec5f8bb 2026-12-30T05:49:08Z(他在下一版檢視頁的留言,整則)。那一頁問的是產品那邊的暫時寫法,建議是:主月曆看得到的事件,那天就有點",
+          "goal": {
+            "notTaken": "一個零件的樣子,不是長期目標"
           }
         }
       ],
@@ -72060,6 +72080,18 @@
           "sentence": "下一版還要幫行事曆元件的 date grid navigation 的date下面加上圓點來表示該日有事件，可能要先研究世界級的設計如何設計來滿足這個需求，然後再看如何滿足我們ds一致的設計語言，你看何時適合開始做就可以直接開始",
           "state": "open",
           "reason": "「date下面加上圓點來表示該日有事件」:先研究、再照自己的設計語言做;接手 BL-1515(本項)"
+        },
+        {
+          "source": 1,
+          "sentence": "可以，非本月的顏色也是muted?",
+          "state": "open",
+          "reason": "「可以」= 同意那三點;「非本月的顏色也是muted」是問句,已回:是。接手 BL-1515(本項)"
+        },
+        {
+          "source": 2,
+          "sentence": "照你建議，都沒問題，另外也想確認，這些更多其實不會影響date picker對吧？",
+          "state": "open",
+          "reason": "「照你建議」= 主月曆看得到的事件那天就有點;「不會影響date picker對吧」是問句,已回不影響,做的時候要有檢查守住。接手 BL-1515(本項)"
         }
       ],
       "evidence": [
@@ -72192,7 +72224,8 @@
       "evidence": [
         "2026-12-30 實跑:BL-193 已有同一天的「可以」,BL-1499 與 BL-1057 再登各自的「可以」就紅,三題問的不是同一件事",
         "2026-12-01 已因不同天的短句誤判改過一次,加了日期;同一天的這次才遇到",
-        "found-by/not-user-followup:登記使用者回覆時碰到"
+        "found-by/not-user-followup:登記使用者回覆時碰到",
+        "2026-12-30 又遇到一次:「確保是最有效率的最佳實務就照你建議」同一天回了兩題(BL-1514、BL-1506),第二題只能記在 evidence"
       ]
     },
     {
@@ -72215,6 +72248,27 @@
         "2026-12-30 最後一次換(f4f28f348)是換頭自己造成的:01:27:53Z 在 d18fa875b 還沒有那個候選,那一輪被取消、01:37:29Z 結束後窗移一格才出現,01:38:41Z 推下一顆時已經在,推之前沒有再跑一次",
         "found-by/not-user-followup:發版前檢討時算到",
         "2026-12-30 之後又換一次:02:01:29Z 開跑的那一輪 02:59:33Z 全綠,03:02Z 有一則新公告進公告庫,整輪作廢再跑(58.1 分,非換不可)。連同前面共推 9 次、換掉 8 輪、145.7 分,其中非換不可 88.5 分、收齊再推就能避免 57.2 分。最後一輪(b7347ba17)有一格是檢查自己量錯而紅,經使用者同意只重跑那一格,沒有再換"
+      ]
+    },
+    {
+      "id": "BL-1516",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "verifiedAt": "c31c1d5e1",
+      "goalLink": {
+        "block": "no-miss",
+        "component": "miss-review"
+      },
+      "title": "0.1.0-beta.168 合併後,主線自動跑的那一輪雲端檢查被人工停掉,要補跑到綠並逐格讀回",
+      "rootCause": "main-ci-cancelled-to-free-runners-for-release",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.169,而且要在那一版的分支開始收東西之前先補完。延後理由(發布後):要等 0.1.0-beta.168 發布。它占滿名額會擋到發布,所以發布跑完才補",
+      "suggestion": "(1) 發布流程與範本更新用完機器後,補跑 run 52688981575(主線 e4d7266bb)。(2) 逐格讀回:ci.yml 展開的每一格都在,而且都成功;少一格、被略過或被取消都不算。(3) 沒補完之前,0.1.0-beta.168 不能說五步完成。(4) 正式站的 Storybook 要這一輪成功才部署(deploy-storybook.yml),補完要確認已換成 0.1.0-beta.168。(5) 讓發布流程自動先拿到機器的做法另外設計、複查過再接",
+      "evidence": [
+        "2026-12-30 約 05:56Z 停掉 run 52688981575:49 格綠、148 格被停、2 格彙整跟著紅,沒有真的紅。停的原因:它排滿名額,發布流程排在 111 格後面;停掉後發布 05:57Z 就開始",
+        "停掉不等於驗過:同一棵樹(3b8329679038f38161322e406bc3855034dbb951)合併前在 run 52678217430 整輪綠過,但主線這一輪還沒有結果",
+        "found-by/not-user-followup:發布途中讓出機器"
       ]
     }
   ],
