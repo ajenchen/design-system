@@ -4113,7 +4113,7 @@ const BLOCKS = {
   //   V5 只有時間格捲:一開始捲到 07:00(scrollTop = 7 × 58,半小時一格 29【SLOT-29(定)】);往下捲 200 後星期列與全天列不動。
   //   V6 深色不透出格線:深色主題下「Q3 規劃工作坊」(14:00–16:30,跨過 15:00 與 16:00 兩條整點線)方塊裡,整點線那一列像素 = 方塊底色(每色版差 ≤ 2)。
   //   V7 議程【AGENDA(定)】:第一天那一格 日期框離格左 / 格頂 = loose、事件欄左緣 = 格左 + loose + 最寬日期欄 + loose、日期與事件之間沒有直線、天與天之間一條 1px 線。
-  //   V7R 兩行的列【AGENDA-ROW(定)】:V7R-date 日期對標題 / 星期對第二行 / 日期框 24 / 置中;V7R-row 留白、色條、字的左緣、列距 4;V7R-text 第幾天、過夜、起、至、地點;V7R-weight 標題 14 / 500、第二行 14 / 400【AGENDA-TITLE(定)】;V7R-name 讀屏名稱念得到第幾天與地點。
+  //   V7R 兩行的列【AGENDA-ROW(定)】:V7R-date 日期對標題 / 星期對第二行 / 日期框 24 / 置中;V7R-row 留白、色條、字的左緣、列距 4;V7R-text 第幾天、過夜、起、至、地點;V7R-weight 標題 14 / 500、第二行 14 / 400【AGENDA-TITLE(定)】;V7R-name 讀屏名稱念得到第幾天與地點;V7R-month 每天寫月份;V7R-today 今天的藍底左右多出 8、不佔欄寬【AGENDA-DATE(定)】。
   //   V8 鍵盤【VIEW-KB(定)】:整個格陣只有一個 Tab 停靠點,停在今天(7/15)的 07:00 那一格。
   // 詳情標籤欄(calendar.spec.md「事件詳情浮層」「標籤欄多寬」、field-group.spec.md「標籤欄寬」):標籤在左,標籤欄寬由整組最長的標籤決定、
   // 有上限、超過就換行。四種語言 × 會議 / 任務(含產品加的欄位)/ 只能看 / 欄位名特別長的會議。四種語言的字寬差很多,只看中文看不出歪。
@@ -4473,7 +4473,9 @@ const BLOCKS = {
               font: [...row.querySelector('[data-item-desc]').children].map((el) => { const deep = el.querySelector('.truncate') ?? el, cs = getComputedStyle(deep); return `${parseFloat(cs.fontSize)}/${cs.fontWeight}` }).join(' '),
             }
           })
-          return { numMid: mid(numLine.firstElementChild.getBoundingClientRect()), numHeight: numLine.firstElementChild.getBoundingClientRect().height, weekMid: mid(weekLine.getBoundingClientRect()),
+          const box = numLine.firstElementChild.getBoundingClientRect(), num = textRect(numLine.firstElementChild), col = day.querySelector('[data-calendar-agenda-date]').getBoundingClientRect(), list = day.lastElementChild.getBoundingClientRect(), cell = day.getBoundingClientRect()
+          return { iso: day.dataset.calendarAgendaDay, today: day.querySelector('[aria-current="date"]') !== null, word: numLine.textContent, listLeft: list.left - cell.left, colWidth: col.width, over: [num.left - box.left, box.right - num.right], numWidth: num.width, weekWidth: textRect(weekLine).width,
+            numMid: mid(numLine.firstElementChild.getBoundingClientRect()), numHeight: numLine.firstElementChild.getBoundingClientRect().height, weekMid: mid(weekLine.getBoundingClientRect()),
             off: Math.abs((textRect(numLine).left + textRect(numLine).right) - (textRect(weekLine).left + textRect(weekLine).right)) / 2, rows }
         })
         return days
@@ -4482,6 +4484,13 @@ const BLOCKS = {
       if (rows.length < 5 || !rows.some((x) => x.bar) || !rows.some((x) => !x.bar)) instrumentFails.push({ cell: 'V7R', detail: '範例裡要同時有帶色條與不帶色條的列(資料變了?)' })
       const badDate = r.filter((d) => !near(d.numMid, d.rows[0].titleMid) || !near(d.weekMid, d.rows[0].metaMid) || !near(d.numHeight, 24) || d.off > 0.5)
       check('V7R-date', badDate.length === 0, badDate.length ? `${badDate[0].rows[0].day}:日期中線 ${f(badDate[0].numMid)} / 標題 ${f(badDate[0].rows[0].titleMid)}、星期 ${f(badDate[0].weekMid)} / 第二行 ${f(badDate[0].rows[0].metaMid)}、日期框高 ${f(badDate[0].numHeight)}(規格 24)、兩行水平中心差 ${f(badDate[0].off)}` : `${r.length} 天:日期對標題、星期對第二行、日期框 24、兩行水平置中`)
+      // 欄寬 = 最寬那一天的字(今天的藍底不算);每天寫月份;藍底左右各多出 8
+      const today = r.find((d) => d.today), widestText = Math.max(...r.flatMap((d) => [d.numWidth, d.weekWidth]), 24)
+      const words = r.filter((d) => d.word !== `${Number(d.iso.slice(5, 7))}月${Number(d.iso.slice(8))}日`)
+      check('V7R-month', words.length === 0, words.length ? `${words[0].iso} 寫「${words[0].word}」(規格 每天都寫月份)` : `${r.length} 天都寫月份:${r.map((d) => d.word).join('、')}`)
+      if (!today || !r.some((d) => !d.today)) instrumentFails.push({ cell: 'V7R-today', detail: '範例裡要同時有今天與別天' })
+      else check('V7R-today', today.over.every((v) => near(v, 8)) && r.every((d) => near(d.colWidth, widestText) && near(d.listLeft, today.listLeft)),
+        `今天的藍底左右多出 ${today.over.map(f).join(' / ')}(規格 8 / 8);欄寬 ${f(today.colWidth)}(規格 = 最寬的字 ${f(widestText)},藍底不佔);事件左緣 ${[...new Set(r.map((d) => f(d.listLeft)))].join(' / ')}(規格 每天相同)`)
       const badRow = rows.filter((x) => !x.pad.every((p) => near(p, x.padWant)) || !near(x.gap, 2) || !near(x.right, 8) || !near(x.text, 12) || (x.bar && !x.bar.every((v, i) => near(v, [2, 2, 2, 2, 8][i]))))
       const gaps = r.flatMap((d) => d.rows.slice(1).map((x, i) => x.top - d.rows[i].bottom))
       check('V7R-row', badRow.length === 0 && gaps.length > 0 && gaps.every((g) => near(g, 4)),
@@ -5234,6 +5243,9 @@ const MUTANTS = [
   { name: '現在時間線往下偏 12', block: 'views', expect: ['V4'], css: '[data-calendar-now] { margin-top: 12px !important; }' },
   { name: '一開始沒捲到 07:00(捲回 0 時)', block: 'views', expect: ['V5'], dom: () => { const v = document.querySelector('[role="grid"] [data-radix-scroll-area-viewport]'); if (v) v.scrollTop = 0 } },
   { name: '方塊拿掉不透明墊底(深色淡底半透明,透出格線)', block: 'views', expect: ['V6'], css: '[data-calendar-view] [data-calendar-start] { background-color: transparent !important; background-image: none !important; }' },
+  { name: '議程日期只寫日、沒有月份', block: 'views', expect: ['V7R-month'], dom: () => { for (const d of document.querySelectorAll('[data-calendar-agenda-day]')) { const w = document.createTreeWalker(d.querySelector('[data-calendar-agenda-date] > [aria-hidden]'), NodeFilter.SHOW_TEXT); w.nextNode().nodeValue = String(Number(d.dataset.calendarAgendaDay.slice(8))) } } },
+  { name: '議程日期欄改靠左', block: 'views', expect: ['V7R-date'], css: '[data-calendar-agenda-date] { align-items: flex-start !important; }' },
+  { name: '議程今天的藍底撐寬日期欄(沒有負外距)', block: 'views', expect: ['V7R-today'], css: '[data-calendar-agenda-date] > [aria-hidden] > * { margin-inline: 0 !important; }' },
   { name: '議程日期欄靠上(不跟標題同一份上下留白)', block: 'views', expect: ['V7R-date'], css: '[data-calendar-agenda-date] { padding-top: 0 !important; }' },
   { name: '議程兩行列的色條到字改回 4', block: 'views', expect: ['V7R-row'], css: '[data-calendar-agenda-day] [data-calendar-list-row] > :first-child { gap: 4px !important; }' },
   { name: '議程的讀屏名稱沒念第幾天與地點', block: 'views', expect: ['V7R-name'], dom: () => { for (const el of document.querySelectorAll('[data-calendar-agenda-day] [data-calendar-event-id]')) { const b = el.closest('[aria-label]') ?? el; b.setAttribute('aria-label', (b.getAttribute('aria-label') ?? '').split(' · ')[0]) } } },

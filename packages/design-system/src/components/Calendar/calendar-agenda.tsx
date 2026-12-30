@@ -85,7 +85,7 @@ export function AgendaView({ gridRef, days, events, locale, labels, listName, fr
                   )}
                 >
                   {/* 日期欄兩行、水平置中:日期(月格日期框,今天實心圓)在上、星期在下;行高、間隔、上下留白同右邊的事件列 → 日期對標題、星期對第二行。
-                      日期框 24 比一行 21 高,放在一行高的盒裡置中,不撐高那一行。1 號帶月份(同月格)。讀屏念完整的「7月15日 週三」;不可點(D19) */}
+                      日期框 24 比一行 21 高,放在一行高的盒裡置中,不撐高那一行。每一天都寫月份;今天的底左右各多出 8,用等量的負外距抵掉,不佔欄寬。讀屏念完整的「7月15日 週三」;不可點(D19) */}
                   <div
                     aria-current={isToday ? 'date' : undefined}
                     data-calendar-agenda-date=""
@@ -93,8 +93,8 @@ export function AgendaView({ gridRef, days, events, locale, labels, listName, fr
                   >
                     <span className="sr-only">{formatters.listTitle.format(day)}</span>
                     <span aria-hidden className="flex items-center h-[1lh]">
-                      <span className={cn(DATE_BOX_LAYOUT, 'font-medium', isToday && 'rounded-full bg-info text-on-emphasis', isToday && day.getDate() === 1 && 'px-[var(--calendar-text-inset)]')}>
-                        {day.getDate() === 1 ? formatters.monthDay.format(day) : day.getDate()}
+                      <span className={cn(DATE_BOX_LAYOUT, 'font-medium', isToday && 'rounded-full bg-info text-on-emphasis px-[var(--calendar-text-inset)] -mx-[var(--calendar-text-inset)]')}>
+                        {formatters.monthDay.format(day)}
                       </span>
                     </span>
                     <span aria-hidden className="flex items-center h-[1lh] text-fg-secondary"><span className="text-caption">{formatters.weekdayShort.format(day)}</span></span>
