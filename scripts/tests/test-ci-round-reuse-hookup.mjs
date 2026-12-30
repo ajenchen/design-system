@@ -44,6 +44,7 @@ const feature = commit({ 'packages/design-system/src/a.ts': '1' }, 'feature')
 const ledger = commit({ [LEDGER]: '2' }, 'ledger')
 const ledger2 = commit({ [LEDGER]: '3' }, 'ledger2')
 const gate = commit({ 'scripts/gates/browser/theme-switch-invariant.mjs': '2' }, 'gate')
+const adapter = commit({ 'governance/generated/adapters/claude-hook.mjs': '1' }, 'adapter')
 const H = (c) => c.repeat(40)
 
 // ── 假的 GitHub:輪次用一行描述
@@ -59,7 +60,7 @@ const jobsOf = ({ skip = [], patch = {}, suite = 'success', suiteName = FULL_SUI
 const round = (id, head, minute, over = {}) => {
   const { draft = false, pr = PR, base = main, jobs = jobsOf(), title, parents, ...rest } = over
   const merge = `${id}`.padStart(40, 'a')
-  return { merge, parents: parents ?? [base, head], jobs, run: { id, event: 'pull_request', path: '.github/workflows/ci.yml', head_branch: 'pkg/x', head_sha: head, display_title: title ?? `PR #${pr} ${draft ? '草稿' : '合併前'} ${merge}`, pull_requests: [], status: 'completed', conclusion: 'success', run_attempt: 1, created_at: at(minute), ...rest } }
+  return { merge, parents: parents ?? [base, head], jobs, run: { id, event: 'pull_request', path: '.github/workflows/ci.yml', head_branch: 'pkg/x', head_sha: head, display_title: title ?? `PR #${pr} ${draft ? '草稿' : '合併前'} ${merge}`, pull_requests: [], status: 'completed', conclusion: 'success', run_attempt: 1, created_at: at(minute), run_started_at: rest.created_at ?? at(minute), ...rest } }
 }
 /** fail = 哪些網址讀取失敗;later = 逐輪單獨讀時跟清單不同的欄位(清單讀完之後才變的) */
 const api = (rounds, { fail = null, later = {} } = {}) => {
@@ -96,6 +97,9 @@ const NESTED = 'verify-browser-nested-dismiss'
 const ME = 50
 const own = (head = ledger, over = {}) => round(ME, head, 50, { jobs: [], ...RUNNING, ...over })
 
+// 隔兩天重跑:GitHub 只換這次嘗試的 run_started_at,created_at 不變
+const LATE = { run_attempt: 2, run_started_at: '2027-01-01T01:50:00Z' }
+
 // ── (一)ci-scope 的計畫:[說明, 輪次, 預期 { mode, reuse 幾個, why?, runs?, noJobs? }]
 const planRows = [
   ['只差待辦、更早一輪全綠 → 全部沿用', [own(), round(7, feature, 10)], { mode: 'reuse', count: JOBS.length, from: 7 }],
@@ -115,6 +119,9 @@ const planRows = [
   ['連推兩顆待辦:中間那輪也是沿用 → 直接用真的跑過的那一輪', [own(ledger2), round(8, ledger, 30, { jobs: jobsOf({ skip: JOBS }) }), round(7, feature, 10)], { mode: 'reuse', count: JOBS.length, from: 7 }],
   ['比自己晚的輪不算更早', [own(), round(60, feature, 55)], { mode: 'full', why: /沒有更早的輪/ }],
   ['超過 24 小時 → 整輪', [own(), round(7, feature, 10, { created_at: '2026-12-28T01:00:00Z' })], { mode: 'full' }],
+  ['隔兩天重跑同一輪(建立時間不變)→ 整輪', [own(ledger, LATE), round(7, feature, 10)], { mode: 'full', why: /24 小時/ }],
+  ['同一天重跑 → 照樣沿用', [own(ledger, { run_attempt: 2, run_started_at: '2026-12-30T05:00:00Z' }), round(7, feature, 10)], { mode: 'reuse', count: JOBS.length, from: 7 }],
+  ['這次嘗試的開始時間讀不到 → 整輪', [own(ledger, { run_started_at: null }), round(7, feature, 10)], { mode: 'full', why: /時間讀不到/ }],
 ]
 const planOf = (m, rounds, to, options) => { const { transport, calls } = api(rounds, options); return { ...m.readReusePlan({ repository: REPO, workflowFile: 'ci.yml', runId: ME, names, transport, compare: compareFor(to) }), calls } }
 const planFailures = (m) => planRows.filter(([, rounds, want]) => {
@@ -133,7 +140,7 @@ const failFailures = (m) => [/actions\/runs\/50$/, /git\/commits/, /workflows\/c
 
 // ── (二)放行讀回 + 必過 Full suite 的判定
 const reuseAll = Object.fromEntries(JOBS.map((k) => [k, { runId: 7, head: feature }]))
-const evidence = (m, older, { reuse = reuseAll, fail } = {}) => m.readReuseEvidence({ repository: REPO, runId: ME, reuse, names, transport: api([own(), older], { fail }).transport })
+const evidence = (m, older, { reuse = reuseAll, fail, mine } = {}) => m.readReuseEvidence({ repository: REPO, runId: ME, reuse, names, transport: api([own(ledger, mine), older], { fail }).transport })
 const evidenceRows = [
   ['全綠 → 綠', round(7, feature, 10), 'green'],
   ['事後有一格紅 → 紅', round(7, feature, 10, { conclusion: 'failure', jobs: jobsOf({ patch: { [names[NESTED][0]]: 'failure' }, suite: 'failure' }) }), 'red'],
@@ -141,6 +148,7 @@ const evidenceRows = [
   ['那一輪換了 head → 紅', round(7, ledger2, 10), 'red'],
   ['沿用清單的 run 編號不是數字 → 紅', round(7, feature, 10), 'red', { reuse: { [NESTED]: { runId: '../7', head: feature } } }],
   ['沿用清單沒寫 run 編號 → 紅', round(7, feature, 10), 'red', { reuse: { [NESTED]: { head: feature } } }],
+  ['隔兩天重跑 → 紅(跟重算同一個時間)', round(7, feature, 10), 'red', { mine: LATE }],
   ['這一輪自己讀不到 → 紅', round(7, feature, 10), 'red', { fail: /actions\/runs\/50$/ }],
 ]
 const evidenceFailures = (m) => evidenceRows.filter(([, older, want, more]) => { try { const v = evidence(m, older, more); said.push(...v.problems); return v.status !== want } catch { return true } }).map(([l]) => `讀回:${l}`)
@@ -187,6 +195,7 @@ const redOlder = round(7, feature, 10, { conclusion: 'failure', jobs: jobsOf({ p
 const companionRows = [
   ['只差待辦 → 留著舊輪', 'superseded', [own(), round(7, feature, 10, RUNNING)], ME, []],
   ['差到檢查程式 → 取消舊輪', 'superseded', [own(gate), round(7, feature, 10, RUNNING)], ME, ['7/cancel']],
+  ['差到治理產生的 adapter → 取消舊輪', 'superseded', [own(adapter), round(7, gate, 10, RUNNING)], ME, ['7/cancel']],
   ['舊輪是草稿 → 取消', 'superseded', [own(), round(7, feature, 10, { ...RUNNING, draft: true })], ME, ['7/cancel']],
   ['新的是草稿 → 取消舊輪', 'superseded', [own(ledger, { draft: true }), round(7, feature, 10, RUNNING)], ME, ['7/cancel']],
   ['main 前進過 → 取消舊輪', 'superseded', [own(), round(7, feature, 10, { ...RUNNING, base: H('9') })], ME, ['7/cancel']],
@@ -219,6 +228,10 @@ const GUARDS = [
   ['不核對 GitHub 列的 PR', '計畫:GitHub 列的 PR 跟名字說的不同 → 整輪'],
   ['還沒建立的也當會跑', '計畫:還在跑、有一組還沒建立 → 那一組照跑'],
   ['比自己晚的也算', '計畫:比自己晚的輪不算更早'],
+  ['重跑時還用建立時間(重算)', '計畫:隔兩天重跑同一輪(建立時間不變)→ 整輪'],
+  ['重跑時還用建立時間(讀回)', '讀回:隔兩天重跑 → 紅(跟重算同一個時間)'],
+  ['開始時間讀不到就用建立時間', '計畫:這次嘗試的開始時間讀不到 → 整輪'],
+  ['取消那支另有一份帳的名單', '取消與補按:差到治理產生的 adapter → 取消舊輪'],
   ['讀到第一輪就停', '計畫:連推兩顆待辦:中間那輪也是沿用 → 直接用真的跑過的那一輪'],
   ['先讀逐格再比內容', '計畫:差到檢查程式 → 整輪,而且不讀逐格'],
   ['自己是草稿也走', '計畫:自己是草稿 → 不走這裡'],

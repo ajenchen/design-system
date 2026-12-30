@@ -31,7 +31,7 @@
  *   要的 job」集合,不拿名字或數量當全套的代理),而且略過的每個 job 在比較基準 main 那一輪 push CI 必須 completed / success
  *  (baseEvidenceVerdict:等價證據要量;讀不到 = unreadable、還在跑 = running、不是綠 = red)。沒給 skippable = 照舊全套(最嚴)。
  *   第二個例外(BL-1506,user 2026-12-30 同意):跟同一個 PR 更早一輪正式的合併前檢查只差帳、待辦、公告文字或說明時,瀏覽器 job 沿用那一輪的綠。
- *   條件與判定只住 scripts/lib/ci-round-reuse.mjs(同一個 main、24 小時內、那一組逐格第 1 次就 success;那一輪或那一組紅、讀不到 → 照跑)。
+ *   條件與判定只住 scripts/lib/ci-round-reuse.mjs(同一個 main、24 小時內、那一組逐格第 1 次就 success;那一組紅或讀不到 → 那一組照跑,那一輪別組紅不影響)。
  *   Full suite 逐格讀回那一輪;release:auto 不信雲端報的,自己從 GitHub 找更早的輪重算再讀回(readReuseState)。
  * 選項 B(user 2026-12-09 授權:「可以」—— 協調者問「我就照 B 改 GitHub 的合併保護設定，改完讀回確認」):GitHub 的必過檢查再加一個
  *   「Full suite(合併前 exact head 全套)」,只有全套那一輪、或合併前那一輪略過的 job 在比較基準 main 上都有綠的等價證據

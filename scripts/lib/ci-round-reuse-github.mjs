@@ -28,7 +28,7 @@ export function readRoundHeader({ repository, run, transport }) {
     // 名字說的 PR 跟 GitHub 列的不同 → 當讀不到(null),不猜是哪一個
     pr: title && (!listed.length || listed.includes(title.pr)) ? title.pr : null,
     draft: title ? title.draft : null, head: exact ? parents[1] : null, base: exact ? parents[0] : null,
-    status: run?.status ?? null, conclusion: run?.conclusion ?? null, createdAt: run?.created_at ?? null, attempt: run?.run_attempt ?? null, jobs: null, planned: null,
+    status: run?.status ?? null, conclusion: run?.conclusion ?? null, createdAt: run?.created_at ?? null, startedAt: run?.run_started_at ?? null, attempt: run?.run_attempt ?? null, jobs: null, planned: null,
   }
 }
 
@@ -61,7 +61,8 @@ export function readEarlierRuns({ repository, workflowFile, run, transport, perP
 /**
  * 整套:從 GitHub 找更早的輪、比內容、判哪些可沿用。回 { now, nowMs, plan };讀不到 → plan 是整輪、寫明理由(不丟例外)。
  *   runId = 要判的那一輪;compare(old, base) → { compared, selection }(沒有 = null)。
- *   時間以那一輪自己的建立時間為準:ci-scope、Full suite、release:auto 三處什麼時候問,答案都一樣。
+ *   「現在」= 那一輪這次嘗試的開始時間(run_started_at):ci-scope、Full suite、release:auto 三處什麼時候問,答案都一樣;
+ *   不用建立時間 —— 重跑同一輪時它不會變,隔兩天重跑會把過期的輪當成 24 小時內。讀不到 → 整輪。
  * 逐格讀很慢(一輪約 10 頁),所以先只比內容:沒有一輪是「只差帳或說明」就不讀;有的話從新的讀到第一輪跑滿的為止(再舊的用不到)。
  */
 export function readReusePlan({ repository, workflowFile, runId, names, transport, compare, maxRounds = 12 }) {
@@ -70,7 +71,7 @@ export function readReusePlan({ repository, workflowFile, runId, names, transpor
   if (!run) return full('讀不到這一輪自己')
   const own = readRoundHeader({ repository, run, transport })
   const now = roundNow(own)
-  const nowMs = Date.parse(own.createdAt ?? '')
+  const nowMs = Date.parse(own.startedAt ?? '')
   if (now.event !== 'pull_request' || now.draft !== false || !now.pr || !now.head || !now.base) return full('這一輪不是正式 PR,或它併的是哪個 main 讀不到', now, nowMs)
   const runs = readEarlierRuns({ repository, workflowFile, run, transport })
   if (!runs) return full('讀不到更早的輪', now, nowMs)
@@ -103,5 +104,5 @@ export function readReuseEvidence({ repository, runId, reuse, names, transport }
     const from = json(transport('GET', `repos/${repository}/actions/runs/${id}`))
     if (from) rounds[id] = withJobs({ repository, round: readRoundHeader({ repository, run: from, transport }), transport, names })
   }
-  return reuseEvidenceVerdict({ now: roundNow(own), reuse, names, rounds, nowMs: Date.parse(own.createdAt ?? '') })
+  return reuseEvidenceVerdict({ now: roundNow(own), reuse, names, rounds, nowMs: Date.parse(own.startedAt ?? '') })
 }

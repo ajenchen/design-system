@@ -6,7 +6,7 @@
  *   ci-round-companion.yml 取消用不到的舊輪、舊輪跑完後補按放行那一格(scripts/tools/ci-round-companion.mjs)。
  *
  * 判定(每一條不成立就照跑,寧多勿少;讀不到 = 不成立):
- *   範圍:只差帳、待辦、公告與說明(RECORD_FILES,加上只是照來源重生的範本快照)才沿用。差到程式、設定、檢查、鎖檔、刪或加了程式 → 整輪。
+ *   範圍:只差帳、待辦、公告與說明(RECORD_FILES,加上只是照來源重生、裡面變的又全是 .md 的範本快照)才沿用。差到程式、設定、檢查、鎖檔、刪或加了程式 → 整輪。
  *   比什麼:CI 驗的是「併進 main 之後的內容」,所以比的是兩次合併結果的檔(mergedChanges),不是兩顆提交;合併不起來 → 整輪。
  *   更早那一輪要是:同一個 PR、pull_request 事件、同一支流程、合併前那一種(草稿少跑對照組)、main 相同、24 小時內、沒被取消、每個欄位都讀得到。
  *   單一 job:選法說它讀到改過的檔 → 跑;那一輪那個 job 有一格紅、被取消、缺席、同名出現兩次、重跑過才綠、或讀不到第幾次 → 不用那一輪。
@@ -30,7 +30,9 @@ export const REUSE_MAX_AGE_MS = 24 * 60 * 60_000
 const OID = /^[0-9a-f]{40}$/
 /** 帳與說明:不進瀏覽器建置的紀錄檔。會進建置的說明不算:元件原始碼資料夾裡的,以及 .storybook/main.ts 併進授權聲明檔的兩份 THIRD_PARTY_NOTICES.md。 */
 export const RECORD_FILES = [
-  /^governance\/(?:backlog|merge-points|planning|generated)\//,
+  /^governance\/(?:backlog|merge-points|planning)\//,
+  // 只改帳時會跟著重算的兩份;同資料夾的 adapters/*.mjs 是程式、providers/*.json 是設定,不算
+  /^governance\/generated\/(?:control-plane\.json|PROVENANCE\.md)$/,
   /^governance\/control-plane\.lock\.json$/,
   /^packages\/design-system\/ds-changes\.json$/,
   /^(?!packages\/design-system\/src\/|apps\/|\.github\/)(?!(?:.*\/)?THIRD_PARTY_NOTICES\.md$).+\.md$/,
@@ -83,8 +85,24 @@ export function roundProblem({ now, round, nowMs }) {
   return null
 }
 
-/** 改到的檔裡,不是帳也不是說明的那些;selection = selectForGroups 的結果(regenerated = 只是照來源重生的範本快照) */
-export const notRecords = (selection) => selection.files.filter((f) => !selection.regenerated?.includes(f) && !RECORD_FILES.some((re) => re.test(f)))
+const SNAPSHOT_MANIFEST = 'packages/design-system/product-template/manifest.json'
+/**
+ * 範本快照的兩份清單(manifest.json 的文字)之間,變的是不是全是 .md。讀不到、格式不認得、版號等其他欄位也變了 → false。
+ * 「照來源重生」只說它跟來源一致:前一輪的快照要是過期,這一推補重生也會帶進前一輪沒驗到的程式。
+ */
+export function snapshotDocsOnly(before, after) {
+  try {
+    const [old, now] = [before, after].map((text) => {
+      const { files, ...rest } = JSON.parse(text)
+      return { rest: JSON.stringify(rest), files: new Map(files.map((f) => [f.path, JSON.stringify(f)])) }
+    })
+    if (old.rest !== now.rest) return false
+    return [...new Set([...old.files.keys(), ...now.files.keys()])].every((p) => old.files.get(p) === now.files.get(p) || /\.md$/.test(p))
+  } catch { return false }
+}
+
+/** 改到的檔裡,不是帳也不是說明的那些;selection = selectionForRound 的結果(regenerated = 只是照來源重生的範本快照,snapshotDocs = 裡面變的全是 .md) */
+export const notRecords = (selection) => selection.files.filter((f) => !(selection.snapshotDocs === true && selection.regenerated?.includes(f)) && !RECORD_FILES.some((re) => re.test(f)))
 
 /**
  * candidates = 同一個 PR 更早的輪(順序不拘,這裡自己照建立時間排,新的在前;時間讀不到的當最新):[{ round, compared, selection }]。
@@ -171,12 +189,13 @@ export function mergedChanges({ base, from, to, gitRun }) {
       return oid
     }
     const [before, after] = [tree(from), tree(to)]
-    return { base, from, to, before, files: splitNulPaths(gitRun('diff', '--name-only', '-z', '--no-renames', before, after)) }
+    return { base, from, to, before, after, files: splitNulPaths(gitRun('diff', '--name-only', '-z', '--no-renames', before, after)) }
   } catch { return null }
 }
 
 /** 差的內容拿去選:compared = mergedChanges 的結果。selector = ci-steps-for-changes.mjs 的匯出(那支 import 這裡,這裡不反過來 import)。 */
 export function selectionForRound({ selector, doc, yaml, compared, readFile, snapshotRegenerated }) {
-  return selector.selectForGroups({ doc, premerge: true, readFile, groups: [{ jobs: null, files: compared.files, oldRefs: [compared.before], basis: `更早一輪 ${compared.from.slice(0, 12)}` }],
+  const selection = selector.selectForGroups({ doc, premerge: true, readFile, groups: [{ jobs: null, files: compared.files, oldRefs: [compared.before], basis: `更早一輪 ${compared.from.slice(0, 12)}` }],
     snapshotRegenerated, selfOf: (oldRefs, changed) => selector.scopeSelf(changed, oldRefs, { doc, yaml, read: readFile }) })
+  return { ...selection, snapshotDocs: Boolean(selection.regenerated?.length) && snapshotDocsOnly(readFile(compared.before, SNAPSHOT_MANIFEST), readFile(compared.after, SNAPSHOT_MANIFEST)) }
 }

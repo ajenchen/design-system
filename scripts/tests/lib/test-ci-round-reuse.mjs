@@ -12,8 +12,8 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import yaml from 'yaml'
 import { expectedCiJobNames, FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME } from '../../lib/ci-full-suite.mjs'
-import { mergedChanges, planRound, reuseEvidenceVerdict } from '../../lib/ci-round-reuse.mjs'
-import { selectableJobs, selectForGroups } from '../../gates/static/ci-steps-for-changes.mjs'
+import { mergedChanges, planRound, reuseEvidenceVerdict, selectionForRound } from '../../lib/ci-round-reuse.mjs'
+import { scopeSelf, selectableJobs, selectForGroups } from '../../gates/static/ci-steps-for-changes.mjs'
 import { unsaidReasons } from '../../lib/unsaid-reasons.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -38,6 +38,14 @@ const cache = new Map()
 const selectionOf = (files, more) => { const key = `${files.join()}${Boolean(more)}`; if (!cache.has(key)) cache.set(key, select(files, more)); return cache.get(key) }
 /** 一輪更早的:round 改幾欄、差哪些檔;compared / selection 可以整個換掉 */
 const candidate = ({ round = {}, files = LEDGER, more, ...over } = {}) => { const r = round === null ? null : prior(round); return { round: r, compared: { base: H('0'), from: r?.head, to: H('b'), files }, selection: selectionOf(files, more), ...over } }
+// 只差範本快照:清單從 before 變成 after(真的 selectionForRound;快照本身跟來源一致)
+const manifestOf = (files, more = {}) => JSON.stringify({ schemaVersion: 1, designSystemVersion: '1.0.0', files: Object.entries(files).map(([path, sha256]) => ({ path, sha256, mode: '644' })), ...more })
+const TEMPLATE = { 'docs/a.md': '1', 'src/App.tsx': '1' }
+const snapshotCandidate = (after, before = manifestOf(TEMPLATE), files = SNAPSHOT) => {
+  const compared = { base: H('0'), from: H('a'), to: H('b'), before: H('e'), after: H('f'), files }
+  const readFile = (ref, path) => (path === SNAPSHOT[0] ? { [H('e')]: before, [H('f')]: after }[ref] ?? null : null)
+  return candidate({ compared, selection: selectionForRound({ selector: { selectForGroups, scopeSelf }, doc, yaml, compared, readFile, snapshotRegenerated: () => ({ ok: true }) }) })
+}
 const RUNNING = { status: 'in_progress', conclusion: null }
 // 中間那一輪自己也是沿用:瀏覽器 job 一格都沒跑(GitHub 不列,或列成 skipped)
 const reusedRound = (over = {}) => ({ round: { runId: 8, head: H('c'), createdAt: '2026-12-30T01:30:00Z', planned: [], jobs: [job(FULL_SUITE_CHECK_NAME)], ...over } })
@@ -48,7 +56,15 @@ const NOT_RECORDS = /不只改帳或說明/
 const table = [
   ['只改待辦、更早一輪全綠 → 全部沿用', { list: [candidate()] }, { mode: 'reuse', runCount: 0, cancel: [] }],
   ['只改規則說明(.md)→ 全部沿用', { list: [candidate({ files: ['packages/design-system/ds-canonical/rules/work-process.md'] })] }, { mode: 'reuse', runCount: 0 }],
-  ['改範本說明、快照只是照來源重生 → 沿用', { list: [candidate({ files: SNAPSHOT, more: { snapshotRegenerated: () => ({ ok: true }) } })] }, { mode: 'reuse' }],
+  ['改範本說明、快照只是照來源重生 → 沿用', { list: [snapshotCandidate(manifestOf({ ...TEMPLATE, 'docs/a.md': '2' }))] }, { mode: 'reuse' }],
+  ['前一輪快照過期、這一推只補重生、內容含非 .md → 整輪', { list: [snapshotCandidate(manifestOf({ 'docs/a.md': '2', 'src/App.tsx': '2' }), undefined, SNAPSHOT.slice(0, 1))] }, FULL(NOT_RECORDS)],
+  ['重生後多一個非 .md 的檔 → 整輪', { list: [snapshotCandidate(manifestOf({ ...TEMPLATE, 'src/B.tsx': '1' }))] }, FULL(NOT_RECORDS)],
+  ['重生後少一個非 .md 的檔 → 整輪', { list: [snapshotCandidate(manifestOf({ 'docs/a.md': '1' }))] }, FULL(NOT_RECORDS)],
+  ['重生後版號也變 → 整輪', { list: [snapshotCandidate(manifestOf(TEMPLATE, { designSystemVersion: '1.0.1' }))] }, FULL(NOT_RECORDS)],
+  ['快照的舊清單讀不到 → 整輪', { list: [snapshotCandidate(manifestOf(TEMPLATE), null)] }, FULL(NOT_RECORDS)],
+  ['改待辦、治理那兩份跟著重算 → 沿用', { list: [candidate({ files: [...LEDGER, 'governance/control-plane.lock.json', 'governance/generated/PROVENANCE.md', 'governance/generated/control-plane.json'] })] }, { mode: 'reuse', runCount: 0 }],
+  ['改治理產生的 adapter → 整輪', { list: [candidate({ files: ['governance/generated/adapters/claude-hook.mjs'] })] }, FULL(NOT_RECORDS)],
+  ['改治理產生的 providers/*.json → 整輪', { list: [candidate({ files: ['governance/generated/providers/claude.json'] })] }, FULL(NOT_RECORDS)],
   ['快照不是單純重生 → 整輪', { list: [candidate({ files: SNAPSHOT })] }, FULL(/不只改帳|全套/)],
   ['還在跑、它自己要跑這些 job → 沿用、不取消它、等它的結果', { list: [candidate({ round: { ...RUNNING, jobs: [job(cell)] } })] }, { mode: 'reuse', runCount: 0, cancel: [], pending: true }],
   ['還在跑、不知道它要跑什麼 → 整輪', { list: [candidate({ round: { ...RUNNING, jobs: [], planned: null } })] }, FULL(/不知道它有沒有要跑/)],
@@ -219,6 +235,14 @@ const GUARDS = [
   ['不限帳與說明', '快照不是單純重生 → 整輪'],
   ['元件規格也當說明', '改元件規格說明(會進建置)→ 整輪'],
   ['重生的快照不認', '改範本說明、快照只是照來源重生 → 沿用'],
+  ['重生的快照不看內容', '前一輪快照過期、這一推只補重生、內容含非 .md → 整輪'],
+  ['快照只看兩邊都有的檔', '重生後多一個非 .md 的檔 → 整輪'],
+  ['快照不看少掉的檔', '重生後少一個非 .md 的檔 → 整輪'],
+  ['快照不看其他欄位', '重生後版號也變 → 整輪'],
+  ['快照清單讀不到當沒變', '快照的舊清單讀不到 → 整輪'],
+  ['治理產生的程式也當帳', '改治理產生的 adapter → 整輪'],
+  ['治理產生的設定也當帳', '改治理產生的 providers/*.json → 整輪'],
+  ['治理重算的兩份不當帳', '改待辦、治理那兩份跟著重算 → 沿用'],
   ['不看重跑', '有一格重跑過才綠 → 那個 job 照跑'],
   ['讀不到第幾次當第一次', '有一格讀不到第幾次 → 那個 job 照跑'],
   ['紅的也當綠', '有一格紅 → 那個 job 照跑,其餘沿用'],
