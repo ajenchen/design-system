@@ -262,7 +262,7 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   goToWeek: (week: number) => string
   /** 議程一列的第二行:跨日事件今天是第幾天、共幾天 */
   agendaDayOf: (day: number, total: number) => string
-  /** 議程一列的第二行:滿 24 小時的有時段事件,第一天寫開始時間、最後一天寫結束時間 */
+  /** 議程一列的第二行:滿 24 小時的有時段事件,第一天寫開始時間、最後一天寫結束時間(`agendaUntil` 也用在週 / 日檢視:過夜事件隔天那一塊不到 1 小時) */
   agendaFrom: (time: string) => string
   agendaUntil: (time: string) => string
   /** 議程整段沒有事件時的字【Q11(定)】 */

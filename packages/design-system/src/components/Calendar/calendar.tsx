@@ -76,7 +76,7 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { useCalendarLabels, type CalendarEvent, type CalendarLabels, type CalendarProps } from './calendar-props'
 import { resolveEventColor, type EventPieceMode } from './calendar-event-piece'
 import { shownDayNearToday } from './calendar-grid-helpers'
-import { agendaTimeTextOf, dayRangeText, formatRangeText, timeRangeTextOf, useCalendarFormatters } from './calendar-formatters'
+import { agendaTimeTextOf, dayRangeText, formatRangeText, timeOnlyRangeTextOf, timeRangeTextOf, useCalendarFormatters } from './calendar-formatters'
 import { useCalendarMonthKeyboard } from './calendar-month-keyboard'
 import { useCalendarEventDetail } from './calendar-detail-state'
 import { useCalendarFocusKeep } from './calendar-focus-keep'
@@ -564,6 +564,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const nowMs = todayProp ? todayProp.getTime() : clockMs
   // 事件的時間區間字(週 / 日方塊第二行、議程、讀屏名稱)
   const timeRangeText = React.useMemo(() => timeRangeTextOf(eventFormatters.time), [eventFormatters.time])
+  // 週 / 日的方塊只寫時刻(calendar-views.spec.md「過夜事件」)
+  const timeOnlyRangeText = React.useMemo(() => timeOnlyRangeTextOf(eventFormatters.time, timeRangeText), [eventFormatters.time, timeRangeText])
   // 議程一列的讀屏名稱(calendar-views.spec.md「議程」事件列):標題 + 完整起訖 + 第幾天、地點;起訖不在同一天的有時段事件,兩端寫日期時刻
   // (與詳情開始 / 結束兩欄同一份寫法與語系:eventDateFormat 有傳就一起換,calendar.spec.md「事件詳情浮層」開始 / 結束兩欄)
   const hasDetailDateFormat = detailDateFormat !== undefined
@@ -577,11 +579,13 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     () => agendaTimeTextOf(locale, eventFormatters.time, JSON.parse(eventTimeFormatKey) as Intl.DateTimeFormatOptions, timeRangeText),
     [locale, eventFormatters.time, eventTimeFormatKey, timeRangeText],
   )
+  /** 有時段事件的完整起訖(議程、週 / 日方塊與「+N」清單的讀屏名稱同一份):同一天只寫時刻,不在同一天的兩端寫日期時刻 */
+  const fullRangeText = (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => (entry.kind === 'timed' && isSameDay(entry.start, entry.end)
+    ? timeRangeText(entry.start, entry.end)
+    : formatRangeText(agendaDateTime, entry.start, entry.end, detailDateFormat))
   const agendaRowText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], day: Date) => {
     const { allDay } = entry // kind 'timed' 一定不是全天(calendar-layout.ts classifyEvent)
-    const range = entry.kind === 'timed' && isSameDay(entry.start, entry.end) ? timeRangeText(entry.start, entry.end)
-      : allDay ? dayRangeText(eventFormatters.date, entry)
-      : formatRangeText(agendaDateTime, entry.start, entry.end, detailDateFormat)
+    const range = allDay ? dayRangeText(eventFormatters.date, entry) : fullRangeText(entry)
     const { dayCount } = entry
     const nth = differenceInCalendarDays(day, entry.firstDay) + 1
     const time = allDay ? labels.allDay
@@ -724,7 +728,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           scrollTime={scrollTime}
           eventTimeFormat={JSON.parse(eventTimeFormatKey) as Intl.DateTimeFormatOptions}
           timeFormat={eventFormatters.time}
-          timeRangeText={timeRangeText}
+          timeRangeText={timeOnlyRangeText}
+          fullRangeText={fullRangeText}
           barText={eventText}
         />
       )}

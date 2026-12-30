@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { flushSync } from 'react-dom'
-import { addDays, format } from 'date-fns'
+import { addDays, format, isSameDay } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { useOncePer } from '@/design-system/hooks/use-once-per'
 import { hasModifier } from '@/design-system/lib/modifier-keys'
@@ -98,7 +98,10 @@ interface TimeGridViewProps {
   scrollTime: string
   eventTimeFormat: Intl.DateTimeFormatOptions
   timeFormat: Intl.DateTimeFormat
+  /** 看得見的時間區間:只寫時刻(過夜的也是) */
   timeRangeText: (start: Date, end: Date) => string
+  /** 讀屏名稱裡的完整起訖(過夜的兩端帶日期,同議程) */
+  fullRangeText: (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => string
   formatters: { weekdayShort: Intl.DateTimeFormat; weekdayNarrow: Intl.DateTimeFormat; monthDay: Intl.DateTimeFormat; fullDate: Intl.DateTimeFormat; listTitle: Intl.DateTimeFormat }
   /** 全天列長條的時間字與讀屏名稱(Calendar 本體的 eventText,同月格;`columnWidth`、`titleOnlyMax` = 這裡量到的欄寬與門檻,放不放得下時間同一支判斷) */
   barText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null, columnWidth?: number | null, titleOnlyMax?: number) => { time: string | null; nameOf: (title: string) => string }
@@ -124,7 +127,7 @@ function TimeColumnSizer({ texts }: { texts: readonly string[] }) {
 export function TimeGridView(props: TimeGridViewProps) {
   const {
     gridRef, entrySlotRef: entryRef, view, days, todayMs, nowMs, events, locale, labels, gridName, framed, loading, onDateActivate, onGoToDay, onNavigate,
-    isShown, focusResetKey, scrollTime, eventTimeFormat, timeFormat, timeRangeText, formatters, barText, moreLabel,
+    isShown, focusResetKey, scrollTime, eventTimeFormat, timeFormat, timeRangeText, fullRangeText, formatters, barText, moreLabel,
     look, detailOpenIn,
   } = props
   const { eventColorOf, barOf, eventModeOf, renderEventTile } = look
@@ -531,7 +534,6 @@ export function TimeGridView(props: TimeGridViewProps) {
                     >
                       <span className="sr-only">{labels.slot(dayName(iso, day), timeFormat.format(date))}</span>
                       {pieces.map((piece) => {
-                        const rangeText = timeRangeText(piece.entry.start, piece.entry.end)
                         const minutes = piece.endMinute - piece.startMinute
                         const area = `(100% - ${piece.reserve}px)`
                         return (
@@ -558,11 +560,12 @@ export function TimeGridView(props: TimeGridViewProps) {
                               },
                               // 每一塊至少一行【SHORT-30(定)】:不到 30 分的已在版面撐成 30 分(CALENDAR_TIME_EVENT_MIN_MINUTES)
                               lines: minutes >= 2 * CALENDAR_SLOT_MINUTES ? 2 : 1,
-                              startText: timeFormat.format(piece.entry.start),
-                              rangeText,
+                              // 隔天那一塊寫幾點結束:寫開始時間會像是那天晚上才開始(calendar-views.spec.md「過夜事件」)
+                              startText: isSameDay(piece.entry.start, day) ? timeFormat.format(piece.entry.start) : labels.agendaUntil(timeFormat.format(piece.entry.end)),
+                              rangeText: timeRangeText(piece.entry.start, piece.entry.end),
                             }}
                             time={null}
-                            nameOf={(title) => labels.event(title, rangeText, false)}
+                            nameOf={(title) => labels.event(title, fullRangeText(piece.entry), false)}
                             detailOpen={detailOpenIn('grid', piece.entry.event.id)}
                           />
                         )
@@ -596,7 +599,7 @@ export function TimeGridView(props: TimeGridViewProps) {
                             fallbackFocus={() => slotOf(`${iso}|${slot}`)}
                             renderRows={() => more.entries.map((entry) => eventListItem(entry,
                               { isStart: true, isEnd: true, continuesBefore: false, continuesAfter: false, isSegmentRepeat: false },
-                              { time: timeFormat.format(entry.start), nameOf: (title) => labels.event(title, timeRangeText(entry.start, entry.end), false) },
+                              { time: timeFormat.format(entry.start), nameOf: (title) => labels.event(title, fullRangeText(entry), false) },
                               detailOpenIn('list', entry.event.id), look))}
                           />
                         )
