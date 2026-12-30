@@ -923,16 +923,22 @@ try {
     const link = new URL(url.href)
     link.searchParams.set('args', 'node:' + deepest)
     link.searchParams.set('uf', 'play')
-    await page.addInitScript(() => {
+    // 記住有沒有走到過。走到就放手，還在點的那一下可能馬上把對話框關掉，連同就緒的記號一起拿走。
+    await page.addInitScript((ready) => {
+      window.arrived = false
+      new MutationObserver(() => {
+        window.arrived ||= !!document.querySelector(ready)
+      }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-flow-ready'] })
       window.held = window.reached = 0
       const walking = () => document.documentElement.hasAttribute('data-uf-walking')
       window.addEventListener('pointerdown', () => walking() && window.held++, true)
       document.addEventListener('pointerdown', (e) => walking() && e.isTrusted && window.reached++, true)
-    })
+    }, '[data-flow-ready="' + deepest + '"]')
     await page.goto(link.href, { waitUntil: 'commit' })
-    const ready = page.locator('[data-flow-ready="' + deepest + '"]')
-    for (let i = 0; i < 400 && !(await ready.count()); i++) await page.mouse.click(40 + (i % 5) * 20, 860)
-    await ready.waitFor({ timeout: 21000 }).catch(() => assert.fail(deepest + ' 走步驟時點一下畫面就停在中間'))
+    // 快速入口失敗會換一頁重走，換頁那一刻讀不到，當成還沒走到。
+    const arrived = () => page.evaluate(() => window.arrived).catch(() => false)
+    for (let i = 0; i < 400 && !(await arrived()); i++) await page.mouse.click(40 + (i % 5) * 20, 860)
+    await page.waitForFunction(() => window.arrived, null, { timeout: 21000 }).catch(() => assert.fail(deepest + ' 走步驟時點一下畫面就停在中間'))
     const { held, reached } = await page.evaluate(() => ({ held: window.held, reached: window.reached }))
     assert(held > 0, '沒有一下點在走步驟的途中，量不到')
     assert.equal(reached, 0, '走步驟的途中，點的那一下傳到了畫面')
