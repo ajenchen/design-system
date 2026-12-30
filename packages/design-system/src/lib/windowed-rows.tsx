@@ -254,9 +254,10 @@ export function WindowedRows({
   useLayoutEffect(() => follow(false))
 
   const onFocus = (event: React.FocusEvent<HTMLDivElement>) => {
-    // 只收直接放在這一段裡的列:子選單的內容在 DOM 裡就在上層選單裡面、在 React 樹裡也冒泡到這裡,它的列號是它自己的
+    // 只收同一層選單的列:子選單的內容在 DOM 裡就在上層選單裡面、在 React 樹裡也冒泡到這裡,它的列號是它自己的。
+    // 不比「上一層元素就是這裡」:產品可以在一列外面包自己的元素
     const row = (event.target as Element).closest<HTMLElement>('[data-windowed-row]')
-    if (row?.parentElement === event.currentTarget) setFocusedKey(rowKey(Number(row.dataset.windowedRow)))
+    if (row && row.closest('[role=menu]') === event.currentTarget.closest('[role=menu]')) setFocusedKey(rowKey(Number(row.dataset.windowedRow)))
   }
 
   const children: React.ReactNode[] = []

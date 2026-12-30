@@ -2805,7 +2805,14 @@ export const MUTANTS = [
     what: 'virtualScroll:子選單的列也當成上層自己的列(上層前面多出幾筆,就把開著子選單的那一列移出 DOM,子選單跟著不見;修前)',
     file: 'lib/windowed-rows.tsx',
     expectRed: ['V-virtual-submenu'],
-    apply: (src) => replaceOnce(src, /if \(row\?\.parentElement === event\.currentTarget\)/, 'if (row)'),
+    apply: (src) => replaceOnce(src, /if \(row && row\.closest\('\[role=menu\]'\) === [^\n]*?\)\)/, 'if (row)'),
+  },
+  {
+    id: 'virtual-boxed-row-missed',
+    what: 'virtualScroll:產品在一列外面包了自己的元素,就不記焦點在它身上(前面多出幾筆就把那一列移出 DOM)',
+    file: 'lib/windowed-rows.tsx',
+    expectRed: ['V-virtual-data', 'V-virtual-place', 'V-virtual-moved'],
+    apply: (src) => replaceOnce(src, /if \(row && row\.closest\('\[role=menu\]'\) === [^\n]*?\)\)/, 'if (row?.parentElement === event.currentTarget)'),
   },
   {
     id: 'virtual-focus-by-index',

@@ -3108,6 +3108,8 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Tab' && window.__ta
 // 選單那 600 項放在單選群組裡、帶標題與分隔線:群組要往裡面分、標題與分隔線不算第幾項。
 const BIN_COUNT = 600
 const BINS = Array.from({ length: BIN_COUNT }, (_, i) => ({ value: 'b' + (i + 1), label: 'ABCDE'[i % 5] + (i + 1) + ' 貨位', disabled: i === 0 || i === BIN_COUNT - 1 }))
+// 產品在一列外面包自己的元素:E 開頭的都這樣,V-virtual-data 停的 E590 就是其中一筆
+const BoxedItem = (props) => <div><DropdownMenuItem {...props} /></div>
 function LongListScene({ virtual }) {
   const [bin, setBin] = React.useState(null)
   // 開著的時候前面多出幾筆(V-virtual-data)
@@ -3121,7 +3123,7 @@ function LongListScene({ virtual }) {
     <div>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild><button type="button" data-long="menu">移到貨位</button></DropdownMenuTrigger>
-        <DropdownMenuContent virtualScroll={virtual}><DropdownMenuRadioGroup><DropdownMenuLabel>全部貨位</DropdownMenuLabel>{bins.map((b) => <DropdownMenuItem key={b.value} disabled={b.disabled}>{b.label}</DropdownMenuItem>)}<DropdownMenuSeparator /></DropdownMenuRadioGroup></DropdownMenuContent>
+        <DropdownMenuContent virtualScroll={virtual}><DropdownMenuRadioGroup><DropdownMenuLabel>全部貨位</DropdownMenuLabel>{bins.map((b) => React.createElement(b.label[0] === 'E' ? BoxedItem : DropdownMenuItem, { key: b.value, disabled: b.disabled }, b.label))}<DropdownMenuSeparator /></DropdownMenuRadioGroup></DropdownMenuContent>
       </DropdownMenu>
       <div data-long="select" style={{ width: 240 }}><Select aria-label="貨位" options={bins} value={bin} onChange={setBin} virtualScroll={virtual} /></div>
       <React.Suspense><LateContent job={job} /></React.Suspense>
