@@ -175,6 +175,7 @@ test('發版前裝全新專案:開發工具的公告只提醒;進產品、critic
   assert.throws(() => run(finding('tool', ['node_modules/tool']), { baseLock: {} }), /算不出/)
   const report = { auditReportVersion: 2, vulnerabilities: { tool: finding('tool', ['node_modules/tool']) } }
   assert.deepEqual(judgeFreshProductAdvisories({ report, productLock: product(), baseLock: (path) => { assert.equal(path, 'package-lock.json', '比的是主鎖檔,不是 AI 命令列工具那份'); return lock() } }).omit, [URL_A])
+  assert.match(judgeFreshProductAdvisories({ report: { auditReportVersion: 2, vulnerabilities: {} }, productLock: product(), baseLock: () => lock() }).lines.join(), /稽核完:0 筆發現,只提醒 0 則/, '沒有公告也印一行')
   const unread = judgeFreshProductAdvisories({ report, productLock: product(), baseLock: () => { throw new Error('shallow') } })
   assert.deepEqual(unread.omit, [], 'main 的鎖檔讀不到 → 一則都不放')
   assert.match(unread.lines.join(), /讀不到/)

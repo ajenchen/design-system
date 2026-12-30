@@ -74,7 +74,8 @@ export function judgeFreshProductAdvisories({ report, productLock, baseLock }) {
   const quiet = preReleaseToolAdvisories({ report, productLock, baseLock: base, isTriaged: (via) => classifyAdvisoryAgainstRelease(via, rows) !== 'new' })
   return {
     omit: quiet.map((item) => item.advisory),
-    lines: quiet.map((item) => `⚠️ ${TOOL_ADVISORY_CODE}:只提醒、不擋發版:${item.advisory} ${item.severity} ← ${item.packages.join('、')}。待辦由每日排程開 issue,開立後 ${TOOL_ADVISORY_GRACE_DAYS} 天沒處理,每日檢查轉紅`),
+    // 一定印一行:一則都沒放時也看得出稽核真的跑了(PR 上讀回用)
+    lines: [`${TOOL_ADVISORY_CODE}:全新專案稽核完:${Object.keys(report.vulnerabilities).length} 筆發現,只提醒 ${quiet.length} 則,其餘照原樣交給使用端的把關`, ...quiet.map((item) => `⚠️ ${TOOL_ADVISORY_CODE}:只提醒、不擋發版:${item.advisory} ${item.severity} ← ${item.packages.join('、')}。待辦由每日排程開 issue,開立後 ${TOOL_ADVISORY_GRACE_DAYS} 天沒處理,每日檢查轉紅`)],
   }
 }
 
