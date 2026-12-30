@@ -981,8 +981,15 @@ test('fake mirror 設定檔:寫的鍵都生效;不認得的鍵、型別不對的
     assert.match(result.stderr, needle)
   }
   assert.equal(spawnSync(process.execPath, [MIRROR_PROGRAM, '--config', 'x.json', '--keep'], { encoding: 'utf8', timeout: 5_000 }).status, 2, '命令列多出來的參數')
-  await assert.rejects(startFakeNpmMirror({ upstream: null, rewriteTarball: false }), /不認得這些鍵:rewriteTarball/)
-  await assert.rejects(spawnFakeNpmMirror({ upstream: null, upstreamFetch: () => {} }, { workDir: scratch() }), /子行程收不到函式:upstreamFetch/)
+  // 沒停下就先把開起來的鏡像收掉再判紅,不然測試會一直等它
+  const stops = async (starting, needle) => {
+    const mirror = await starting.catch((error) => { assert.match(error.message, needle) })
+    if (!mirror) return
+    await (mirror.stop ?? mirror.close)()
+    assert.fail(`沒有停下:${needle}`)
+  }
+  await stops(startFakeNpmMirror({ upstream: null, rewriteTarball: false }), /不認得這些鍵:rewriteTarball/)
+  await stops(spawnFakeNpmMirror({ upstream: null, upstreamFetch: () => {} }, { workDir: scratch() }), /子行程收不到函式:upstreamFetch/)
 })
 
 // 0.1.0-beta.164(BL-514):鏡像在子行程(spawnFakeNpmMirror)時,每筆請求的紀錄要在回應送出前寫進紀錄檔 —— 共用安裝驗證的對照組
