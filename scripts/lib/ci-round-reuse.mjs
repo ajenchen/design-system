@@ -30,7 +30,8 @@ export const REUSE_MAX_AGE_MS = 24 * 60 * 60_000
 const OID = /^[0-9a-f]{40}$/
 /** 帳與說明:不進瀏覽器建置的紀錄檔。會進建置的說明不算:元件原始碼資料夾裡的,以及 .storybook/main.ts 併進授權聲明檔的兩份 THIRD_PARTY_NOTICES.md。 */
 export const RECORD_FILES = [
-  /^governance\/(?:backlog|merge-points|planning)\//,
+  // 只收帳本身的兩種格式:放進這三個資料夾的程式不是帳
+  /^governance\/(?:backlog|merge-points|planning)\/.+\.(?:json|md)$/,
   // 只改帳時會跟著重算的兩份;同資料夾的 adapters/*.mjs 是程式、providers/*.json 是設定,不算
   /^governance\/generated\/(?:control-plane\.json|PROVENANCE\.md)$/,
   /^governance\/control-plane\.lock\.json$/,
@@ -85,19 +86,23 @@ export function roundProblem({ now, round, nowMs }) {
   return null
 }
 
-const SNAPSHOT_MANIFEST = 'packages/design-system/product-template/manifest.json'
+const SNAPSHOT_DIR = 'packages/design-system/product-template/'
+const SNAPSHOT_MANIFEST = `${SNAPSHOT_DIR}manifest.json`
 /**
- * 範本快照的兩份清單(manifest.json 的文字)之間,變的是不是全是 .md。讀不到、格式不認得、版號等其他欄位也變了 → false。
+ * 範本快照變的是不是全是 .md:兩份清單(manifest.json 的文字)之間變的全是 .md,而且 changed(快照裡改到的檔)除了清單,
+ * 都是那幾份 .md 的舊內容或新內容 —— 前一輪的內容檔被改壞、清單沒改,這一推重生還原它,只比清單看不到。讀不到、格式不認得、版號等其他欄位也變了 → false。
  * 「照來源重生」只說它跟來源一致:前一輪的快照要是過期,這一推補重生也會帶進前一輪沒驗到的程式。
  */
-export function snapshotDocsOnly(before, after) {
+export function snapshotDocsOnly(before, after, changed) {
   try {
     const [old, now] = [before, after].map((text) => {
       const { files, ...rest } = JSON.parse(text)
       return { rest: JSON.stringify(rest), files: new Map(files.map((f) => [f.path, JSON.stringify(f)])) }
     })
     if (old.rest !== now.rest) return false
-    return [...new Set([...old.files.keys(), ...now.files.keys()])].every((p) => old.files.get(p) === now.files.get(p) || /\.md$/.test(p))
+    const differ = [...new Set([...old.files.keys(), ...now.files.keys()])].filter((p) => old.files.get(p) !== now.files.get(p))
+    const contents = differ.flatMap((p) => [old, now].filter(({ files }) => files.has(p)).map(({ files }) => `${SNAPSHOT_DIR}blobs/${JSON.parse(files.get(p)).sha256}.blob`))
+    return differ.every((p) => /\.md$/.test(p)) && changed.every((f) => f === SNAPSHOT_MANIFEST || contents.includes(f))
   } catch { return false }
 }
 
@@ -197,5 +202,5 @@ export function mergedChanges({ base, from, to, gitRun }) {
 export function selectionForRound({ selector, doc, yaml, compared, readFile, snapshotRegenerated }) {
   const selection = selector.selectForGroups({ doc, premerge: true, readFile, groups: [{ jobs: null, files: compared.files, oldRefs: [compared.before], basis: `更早一輪 ${compared.from.slice(0, 12)}` }],
     snapshotRegenerated, selfOf: (oldRefs, changed) => selector.scopeSelf(changed, oldRefs, { doc, yaml, read: readFile }) })
-  return { ...selection, snapshotDocs: Boolean(selection.regenerated?.length) && snapshotDocsOnly(readFile(compared.before, SNAPSHOT_MANIFEST), readFile(compared.after, SNAPSHOT_MANIFEST)) }
+  return { ...selection, snapshotDocs: Boolean(selection.regenerated?.length) && snapshotDocsOnly(readFile(compared.before, SNAPSHOT_MANIFEST), readFile(compared.after, SNAPSHOT_MANIFEST), selection.regenerated) }
 }
