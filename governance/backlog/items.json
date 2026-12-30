@@ -46306,7 +46306,8 @@
       "evidence": [
         "2026-12-22 產品清單試跑:一個表格的橘色淡底標籤 8 個都被報,對比 3.82(字 #c36100、底 #fff3e7),產品改不了這個顏色",
         "定案的原話與實測範圍 2.46–3.82 住 packages/design-system/src/tokens/color/color.spec.md「文字色 Step 原則」:淡底上 yellow / lime / amber / green / orange 維持 step-7(2026-09-29 重新確認);tag.spec.md 的驗證那一條也寫明從寬、照記帳",
-        "2026-12-25 0.1.0-beta.168 候選裝進產品又遇到同一類:Message Center 的 Status 選單,黃標籤 3.13(字 #c17f00、底 #fff7e8)、綠標籤 3.71(字 #009400、底 #e9fbe7),自己讀色算的;顏色跟 0.1.0-beta.167 相同,是新版檢查才算得出"
+        "2026-12-25 0.1.0-beta.168 候選裝進產品又遇到同一類:Message Center 的 Status 選單,黃標籤 3.13(字 #c17f00、底 #fff7e8)、綠標籤 3.71(字 #009400、底 #e9fbe7),自己讀色算的;顏色跟 0.1.0-beta.167 相同,是新版檢查才算得出",
+        "2026-12-30T18:22:00Z 使用者再定:用對 token 的顏色、對比題以後都不問(原話登在 BL-1519)。這一件只是檢查要不要認這組顏色,照工程判,不拿顏色去問他"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -49359,7 +49360,8 @@
       "suggestion": "先查各產品用在哪裡、有沒有語意更準的既有色票;有就照相容政策給遷移方式再收掉,沒有就把用途寫清楚",
       "evidence": [
         "產品 Message Center 用它混 40% / 60% 當分組底色",
-        "2026-12-23 頭像移除鈕改用 `--secondary` 後,設計系統元件裡沒有使用者"
+        "2026-12-23 頭像移除鈕改用 `--secondary` 後,設計系統元件裡沒有使用者",
+        "2026-12-30T18:22:00Z 使用者再定:用對 token 的顏色、對比題以後都不問(原話登在 BL-1519)。這一件是變數留或收,照相容政策判,不拿顏色去問他"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -63891,7 +63893,7 @@
           }
         }
       ],
-      "blockedReason": "user 2026-12-26 說先不管、列為暫緩(userHold);範圍是他原本定義好的設計、對比 3.43 以上,之後量到的同類也照這一條,不再拿去問他",
+      "blockedReason": "user 2026-12-26 說先不管、列為暫緩(userHold);範圍是他原本定義好的設計、對比 3.43 以上,之後量到的同類也照這一條,不再拿去問他。2026-12-30 他再定:用對 token 的顏色、對比題都不問,不分 3.43 以上或以下(原話登在 BL-1519)",
       "quoteCoverage": [
         {
           "source": 0,
@@ -72546,7 +72548,8 @@
         "0.1.0-beta.169 做法:會進產品 199 個、工具 555 個(鎖檔沒標 dev 的,加上從 packages/design-system 相依含 peer 走得到的)。工具、不是 critical、沒有到期或變動過的認列 → 只提醒;使用端照舊全擋",
         "新帶進來的由 verify-static 裡的 introduced-tool-advisories.mjs 擋;開單滿 28 天的由每日排程判紅,連兩天紅、沒有待辦接手時合併會停(不放進 PR,免得多要讀 issue 的權限);它數「套件@版本有幾份」,同一則多打到一份看得出來",
         "別家一手說明(2026-12-30 讀):GitHub dependency-review-action 的 fail-on-scopes 預設 runtime,只擋 PR 帶進來的;Google osv-scanner 的 PR 掃描 only report new vulnerabilities introduced through the pull request,既有的交給排程掃。我們多擋一種:工具只要是新帶進來的也擋",
-        "不採公告快照:只解決跑到一半,發布前重查又會遇到同一則"
+        "不採公告快照:只解決跑到一半,發布前重查又會遇到同一則",
+        "使用者 2026-12-30T18:19:25Z 在檢視頁回「2」(整則),錨在「產品那邊的開發工具有漏洞，要不要擋設計系統發版」;選項 2 = 「開發工具也改成只提醒。比較不會卡，但產品可能裝到有漏洞的工具而沒有人攔。」只有一個字,放不進引文欄,原字寫在這裡。範圍取跟 03:15:32Z 那一條一致的最窄讀法,已在同一串寫明"
       ],
       "verifiedAt": "e4d7266bb"
     },
@@ -72910,9 +72913,9 @@
       "id": "BL-1519",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "dropped",
       "verifiedAt": "e4d7266bb",
-      "valueGate": "recordOnly",
+      "valueGate": "③",
       "rootCause": "dark-primary-hover-fill-white-foreground-contrast",
       "goalLink": {
         "block": "quality",
@@ -72920,14 +72923,41 @@
       },
       "title": "深色主題裡主色底滑過時變亮,上面的白字、白勾對比只有 2.78",
       "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 不符:顏色照現在的定義畫,0.1.0-beta.168 就是這樣,不是新壞的;② 不符:沒有檢查因此變紅,不擋升版;③ 不符:使用者沒有提過這一件",
-      "suggestion": "先逐一量,再決定要不要改:深色的主要按鈕、勾選框、開關、日期選擇器與月曆選中的日子、助理面板,滑過時底是 --primary-hover,確認上面放的是不是白色、是字還是圖案。改顏色會動到每個產品,要先做前後圖給使用者選,不預先動手。只處理低於 3.43 的;3.43 以上、原本就定好的照 BL-1202 不再問",
+      "suggestion": "不改。量到的數字在證據裡",
       "evidence": [
         "2026-12-30 用現在的顏色值算,白色(--on-emphasis)對底色:深色平常 3.70、滑過 2.78;淺色平常 5.19、滑過 3.56。月曆選中的日子滑過時,在畫面上也量到 2.78",
         "門檻:WCAG 2 一般字 4.5(1.4.3)、圖案 3(1.4.11);2.78 兩個都不到",
         "同族查過:BL-1202 是深色主題裡「可以按的字」站在卡片上,使用者說 3.43 以上、原本定好的先不管,2.78 不在那個範圍;BL-167 是類別色實心底配白,以綠色為基準已定案,不含主色,不重問",
         "程式裡把 --primary-hover 當底的:packages/design-system/src/components/Switch/switch-track.tsx、Button/button.tsx、DatePicker/date-picker.tsx、DateGrid/date-grid.tsx、AgentPanel/agent-panel.tsx、Checkbox/checkbox.tsx。只有月曆的格子在畫面上量過",
         "found-by/not-user-followup:做小月曆圓點時量到"
-      ]
+      ],
+      "source": [
+        {
+          "date": "2026-12-30",
+          "quote": "維持現在這樣，有正確使用 token 即可，有正確使用 token的情況下以後就不要再問此類問題，",
+          "ref": "session 48fe394d-3265-5602-9308-93797ec5f8bb 2026-12-30T18:22:00Z(他在下一版檢視頁的留言,整則;錨在「深色主題：滑過藍色按鈕時，白字不夠清楚」;由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "出題的規則,寫進技能;不是新的長期目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "維持現在這樣，有正確使用 token 即可，有正確使用 token的情況下以後就不要再問此類問題，",
+          "state": "open",
+          "reason": "「維持現在這樣，有正確使用 token 即可」:這一件不改;「以後就不要再問此類問題」:寫進 packages/design-system/ds-canonical/skills/propose-options/SKILL.md「題目交給 user 之前必過四道篩」第 (1) 問;接手 BL-1519(本項)"
+        }
+      ],
+      "userHold": {
+        "date": "2026-12-30",
+        "quote": "維持現在這樣，有正確使用 token 即可，有正確使用 token的情況下以後就不要再問此類問題，",
+        "ref": "session 48fe394d-3265-5602-9308-93797ec5f8bb 2026-12-30T18:22:00Z(他在下一版檢視頁的留言,整則;錨在「深色主題：滑過藍色按鈕時，白字不夠清楚」;由協調者逐字轉述)",
+        "goal": {
+          "notTaken": "出題的規則,寫進技能;不是新的長期目標"
+        }
+      },
+      "droppedReason": "使用者 2026-12-30 決定維持現狀:底與字都用對了 token。沒有修,是決定不改。重開條件:使用者提起,或查到有地方用錯 token"
     },
     {
       "id": "BL-1520",
