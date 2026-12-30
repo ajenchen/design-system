@@ -2297,7 +2297,7 @@ export const MUTANTS = [
     // F-return-loop 連帶(BL-1368):收起動畫播完才還焦點,就來不及在播完之前從 Alert 再打開同一個對話框
     // F-own-id-linked 連帶(BL-1450):收起動畫播到一半又打開時,按鈕的 aria-controls 靠同一支觀察者「收起過、又打開」那一段補對;不認收起 = 也不認又打開,Radix 寫回的那個指不到東西
     expectRed: ['N-esc-tab', 'N-esc-tab-modal', 'N-esc-tab-in-dialog', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-return-loop', 'F-own-id-linked', 'F-mask-middle-press'],
-    apply: (src) => replaceOnce(src, /if \(closed && !handledRef\.current && node\.isConnected\) \{/, 'if (false) {'),
+    apply: (src) => replaceOnce(src, /if \(closed && !handled\.has\(node\) && node\.isConnected\) \{/, 'if (false) {'),
   },
   ...[
     ['wrap-while-fading-off', '裡層淡出期間不替外層繞圈(BL-1464 修前)', /\n {4}doc\.addEventListener\('keydown', wrapWhileFading\)/, ''],
