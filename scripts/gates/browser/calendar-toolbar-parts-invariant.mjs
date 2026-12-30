@@ -35,6 +35,7 @@
  *         NW16 下拉鈕的選單開著時清單增減:選單照樣開著、換成新的那幾項、焦點還在選單裡;關掉後停在跟重新開頁一樣的那一階,焦點在的地方跟沒換清單時一樣。
  *             按 Esc 關 ×4、選一項關、點外面關、選單開著時改變寬度各一次。
  *         NW17 產品自己接 `useOverflowCollapse`、每次重畫都給新的 `menuWidthOf`:放寬縮窄都停得下來(每個寬重畫 ≤ 10 次)、不會整塊不見、樣子跟給固定函式的一樣。
+ *         NW18 整頁放一個行事曆的四則範例,視窗 420、寬鬆密度:「⋯」在外框內距以內、整頁不比視窗寬(最小寬 466 的由來見 calendar.stories.tsx `CalendarScreen`)。
  *         NW12 下拉鈕用滑鼠選一項、用鍵盤選一項:檢視換了、選單收起、焦點回到下拉鈕,再按一下就開(不是先關掉留著的那一份)。
  *         工具列鍵盤(2026-12-19 BL-633;keyboard-model-canonical.md「工具列:整條一站 + ← →」,calendar-parts.spec.md「鍵盤 = 工具列的」):
  *         TB1 工具列容器 role=toolbar、有名稱;
@@ -85,6 +86,13 @@ const VIEWPORT = { width: 1280, height: 800 }
 
 const STORY_DEFAULT = 'design-system-components-calendar-展示--team-week-view'
 const STORY_INSPECTOR = 'design-system-components-calendar-設計規格--inspector'
+/** NW18:整頁放一個行事曆的範例(calendar.stories.tsx `CalendarScreen`);`agenda` = 進去後切到議程(下拉鈕最寬) */
+const FRAME_STORIES = [
+  { name: '切換檢視,停在議程', story: STORY_DEFAULT, agenda: true },
+  { name: '日檢視', story: 'design-system-components-calendar-展示--team-day-view' },
+  { name: '議程', story: 'design-system-components-calendar-展示--team-agenda-view' },
+  { name: '週檢視還沒開放', story: 'design-system-components-calendar-展示--views-coming-soon' },
+]
 const STORY_COMPOSED = 'design-system-components-calendar-展示--toolbar-parts-default-composition'
 /** 產品自己組的工具列(篩選 + 產品自己的「更多」,新增放在「更多」裡、不畫 DS 的「新事件」;沒有檢視切換):只判 NW1 / NW2 / NW10。
  *  2026-12-04 前這一則也放了 DS 的「新事件」,窄時會跟產品的「更多」同時出現兩顆溢出鈕(cal2 核對 N2;calendar.spec.md「工具列」窄寬條「限制」) */
@@ -166,6 +174,7 @@ const MUTANTS = [
   // 元件量不到字寬 = 只剩目前那一項的寬可用:日 / 週 / 月 與議程在不同的寬度收起「新事件」
   { name: '判階只看目前那一項的寬(換檢視時新事件跟著收起、跑出來)', expect: ['NW14'], views: true,
     dom: () => { CanvasRenderingContext2D.prototype.measureText = () => ({ width: 0 }) } },
+  { name: '整頁範例沒有最小寬(「⋯」跑出外框)', expect: ['NW18'], frame: true, css: '[data-layout-body]{min-width:0!important}' },
   // 拿每次重畫都不同的東西判斷「選項變了」= 量、重畫、再量,停不下來(拿函式是不是同一個來判斷就是這樣)
   { name: '每次重畫都當成選項變了(重畫停不下來)', expect: ['NW17'], inlineKey: 'String(Math.random())' },
   { name: '下拉選單少一項', expect: ['NW8'], menus: true,
@@ -244,6 +253,13 @@ export function judgeLiveViews(live, fresh) {
   const differs = fresh.filter((s) => s.few !== s.all).length
   return { id: 'NW15-live-views 檢視清單當場增減 = 重新開頁', ok: live.length > 0 && live.length === fresh.length && differs > 0 && !bad.length,
     detail: bad.length ? `不同 ${bad.length} 格(${bad.slice(0, 4).join(';')})` : `${live.length} 個寬,其中 ${differs} 個寬兩份清單的階不同` }
+}
+
+/** NW18(純函式):rows = 每一則 { name, right(「⋯」右緣), edge(外框內距以內的右緣), pageOver(整頁比視窗寬多少) } */
+export function judgeFrame(rows) {
+  const bad = rows.filter((r) => !(r.right <= r.edge + 0.5) || r.pageOver > 0)
+  return { id: 'NW18-frame 整頁範例的最小寬放得下收到底的工具列', ok: rows.length === FRAME_STORIES.length && !bad.length,
+    detail: (bad.length ? bad : rows).map((r) => `${r.name}:「⋯」右緣 ${r.right.toFixed(1)}、該在 ${r.edge.toFixed(1)} 以內,整頁多 ${r.pageOver}`).join(';') }
 }
 
 /** NW17 的夾具:同一條工具列兩份,一份每次重畫給同一個 `menuWidthOf`、一份每次給新函式;`key` = 新函式那一份的 `menuKey` 怎麼寫(弄壞 = 每次都不同) */
@@ -534,9 +550,10 @@ async function main() {
   const report404 = () => { if (server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', ')) }
   const storyUrl = (id) => `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`
 
-  async function open(page, id, { density = 'md', mutant = null } = {}) {
+  async function open(page, id, { density = 'md', mutant = null, anyBody = false } = {}) {
     await openStory(page, storyUrl(id), {
-      waitFor: Object.values(PRODUCT_KINDS).some((k) => k.story === id)
+      // anyBody:議程沒有格子,只等工具列
+      waitFor: anyBody ? () => !!document.querySelector('[data-calendar-toolbar] [role="radiogroup"]') : Object.values(PRODUCT_KINDS).some((k) => k.story === id)
         ? () => !!document.querySelector('[data-calendar-toolbar] [data-calendar-title]') && !!document.querySelector('[role="grid"]')
         : () => !!document.querySelector('[data-calendar-toolbar] [role="radiogroup"]') && !!document.querySelector('[role="grid"]'),
       settleFrames: 5, notFound: server.notFound,
@@ -741,6 +758,26 @@ async function main() {
         wantStage: fresh.find((r) => r.w === got.at)[c.to === FEW ? 'few' : 'all'], wantFocusInBar: c.how === '點外面' ? outside.focusInBar : true })
     }
     return { live, fresh, openMenu }
+  }
+
+  /** NW18:視窗 420(比最小寬窄)、寬鬆密度。切檢視在寬的時候做完再縮 */
+  async function measureFrames(page, { mutant = null } = {}) {
+    const rows = []
+    for (const { name, story, agenda } of FRAME_STORIES) {
+      await open(page, story, { density: 'lg', mutant, anyBody: true })
+      if (agenda) await page.locator('[data-calendar-toolbar] > [role="radiogroup"] [role="radio"]', { hasText: '議程' }).click()
+      await page.setViewportSize({ width: 420, height: VIEWPORT.height })
+      const row = await page.evaluate(async () => {
+        for (let i = 0; i < 12; i++) await new Promise((r) => requestAnimationFrame(() => r()))
+        const more = document.querySelector('[data-calendar-toolbar-more]'), frame = document.querySelector('[data-layout-body]')
+        if (!frame || !more?.getClientRects().length) return null
+        return { right: more.getBoundingClientRect().right, edge: frame.getBoundingClientRect().right - parseFloat(getComputedStyle(frame).paddingRight), pageOver: document.documentElement.scrollWidth - innerWidth }
+      })
+      await page.setViewportSize(VIEWPORT)
+      if (!row) throw new StoryRenderInstrumentError({ storyId: story, kind: 'probe', reason: '視窗 420 沒有「⋯」或外框' })
+      rows.push({ name, ...row })
+    }
+    return rows
   }
 
   /** NW17:用原始碼現編的夾具,放寬縮窄各走一遍 */
@@ -950,7 +987,7 @@ async function main() {
       results.push(...judgeToolbarKeyboard(await measureToolbarKeyboard(page, mutant)))
       if (mutant) return { results, sweeps }
     }
-    if (!mutant || (!mutant.narrow && !mutant.menus && !mutant.product && !mutant.productMenu && !mutant.menuWidth && !mutant.views && !mutant.inlineKey)) {
+    if (!mutant || (!mutant.narrow && !mutant.menus && !mutant.product && !mutant.productMenu && !mutant.menuWidth && !mutant.views && !mutant.inlineKey && !mutant.frame)) {
       const def = await measure(page, STORY_DEFAULT, mutant)
       const composed = await measure(page, STORY_COMPOSED, null)
       if (!def || !composed) throw new StoryRenderInstrumentError({ storyId: def ? STORY_COMPOSED : STORY_DEFAULT, kind: 'probe', reason: `量不到工具列或格子區(預設 ${Boolean(def)}、零件組 ${Boolean(composed)})` })
@@ -988,6 +1025,7 @@ async function main() {
       sweeps.push(await sweep(page, { density: 'md', title: 'same', dir: 'shrink', mutant }))
       if (mutant.expect.includes('NW10')) sweeps.push(await sweep(page, { density: 'md', title: 'same', dir: 'shrink', mutant, kind: 'product' }))
     }
+    if (mutant?.frame) results.push(judgeFrame(await measureFrames(page, { mutant })))
     if (mutant?.inlineKey) results.push(judgeInlineFn(await measureInlineFn(page, mutant.inlineKey)))
     if (mutant?.menuWidth) results.push(judgeMenuButtons('md', await measureMenuButtons(page, { density: 'md', mutant })))
     if (mutant?.views) results.push(judgeViewStages(await sweepViews(page, runOnce.req, mutant)))
@@ -1010,6 +1048,7 @@ async function main() {
         results.push(judgeLiveViews(runOnce.liveViews.live, runOnce.liveViews.fresh))
         results.push(judgeOpenMenuSwap(runOnce.liveViews.openMenu))
         results.push(judgeInlineFn(await measureInlineFn(page)))
+        results.push(judgeFrame(await measureFrames(page)))
         runOnce.focusRoundtrip = await measureFocusRoundtrip(page, req)
         results.push(judgeFocusRoundtrip(runOnce.focusRoundtrip))
       }
