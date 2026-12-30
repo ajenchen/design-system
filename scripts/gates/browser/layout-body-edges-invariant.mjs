@@ -136,8 +136,8 @@
  *         ω 撐滿容器裡的一串條目(BL-082 ③):Dialog「主體放清單」的「通知設定」(三列設定開關、筆距 loose)→ 不認成條目串、照一般元素 48、綠;
  *           同一份量測改用修前判法(開關算動作鈕、列本身的 <label> 不算)→ 認成條目串、紅「應 loose」;撐滿的對話框主體換成三筆「檔名 + 移除鈕」→ 紅「一串同樣的條目…應 tight」,
  *           修前判法(撐滿的不管條目串)→ 綠;底改成筆距 → 綠;
- *         β2 點了只換畫面(行事曆切到「議程」)也量得到換出來的分區,只點檢視那幾顆、沒有任何一顆打開浮層;對照組不量換出來的 → 議程那筆登記對不到、判過期;
- *           拿掉那筆登記 → 紅「第一列離上緣 0px」(換出來的分區真的有判);
+ *         β2 點了只換畫面也量得到換出來的分區(自帶夾具:一顆鈕換掉下面那一塊,沒有打開浮層);對照組不量換出來的 → 登記對不到、判過期;
+ *           換出來的列貼邊、或貼著 1px 分隔線 → 紅「第一列離上緣 0px」(分隔線不算清單自己的留白);線之外自己留 8 → 綠;
  *         標記造假兩種(Sidebar 群組改標 bounded、表格外框改標 unbounded)→ 標記檢查紅;表格的外框線由最上層四條細邊畫(`.dtFrameEdge`),另量那一圈,線寬設 0 → 量不到、不紅。
  *   分片(--shard=i/n,i 從 0 起;CI 分幾格看 ci.yml 的 matrix):story id 依字碼穩定排序後取模。每片照常判(量測、標記、0 個容器 / 0 則 story = 儀器失效);
  *         例外帳「只准變少」與 --selftest 只在第 0 片做(--selftest 帶非 0 片直接略過、印出來);過期:整筆對到的 story 都在這一片的由這一片判,
@@ -302,8 +302,6 @@ const CLICK_STORIES = [
   ['design-system-components-empty-展示--no-tasks', ['建立任務']],
   ['design-system-components-datatable-展示--row-actions', ['編輯', '更多操作 → 刪除']],
 ]
-/** --selftest β2:點了只換畫面(切檢視)的範例 */
-const SWITCH_STORY = 'design-system-components-calendar-展示--sidebar-date-navigator-and-sources'
 /** --selftest ζ:觸發欄位裡有另一個有自己行為的東西(「類別 篩選值」裡的 Tag 移除鈕;A103)。對照組按的位置由 `innerControlInPage` 找,不靠它剛好在正中央 */
 const OWN_SURFACE_STORY = 'design-system-components-datatable-展示--filter-panel-states'
 const OWN_SURFACE_TRIGGER = '類別'
@@ -498,6 +496,8 @@ export const auditRegions = (exSel = []) => {
     const saved = sc.map((n) => n.scrollTop)
     sc.forEach((n) => n.scrollTo({ top: 0, behavior: 'instant' }))
     const r = el.getBoundingClientRect()
+    // 從框線的內側量起:單邊的分隔線(貼邊議程頂端那一條,2026-12-30)不是清單自己的留白,算進去會讓貼著線的第一列看起來有 1px 內距
+    const line = getComputedStyle(el), edgeTop = parseFloat(line.borderTopWidth) || 0, edgeBottom = parseFloat(line.borderBottomWidth) || 0
     const tops = items.map((x) => x.getBoundingClientRect().top)
     sc.forEach((n) => n.scrollTo({ top: n.scrollHeight, behavior: 'instant' }))
     const bots = items.map((x) => x.getBoundingClientRect().bottom)
@@ -510,8 +510,8 @@ export const auditRegions = (exSel = []) => {
       items: items.length,
       // 格子(③ 第 2 條 (a)):標 bounded、自己沒有外框的一層,裡面同一橫排並排的有框格子最多幾格(judgeRegions:≥ 2 才算標記屬實)
       grid: el.getAttribute('data-layout-region') === 'bounded' ? K.gridOf(el) : 0,
-      firstOffset: items.length ? Math.round((Math.min(...tops) - r.top) * 10) / 10 : null,
-      lastOffset: items.length ? Math.round((r.bottom - Math.max(...bots)) * 10) / 10 : null,
+      firstOffset: items.length ? Math.round((Math.min(...tops) - r.top - edgeTop) * 10) / 10 : null,
+      lastOffset: items.length ? Math.round((r.bottom - edgeBottom - Math.max(...bots)) * 10) / 10 : null,
     })
   }
   return out
@@ -2863,19 +2863,33 @@ async function selftestBrowser(browser, server, ex) {
       if (wrong.length) problems.push(`框頂夾具:這幾種判錯 ${JSON.stringify(wrong)};實得 ${JSON.stringify(red).slice(0, 500)}`)
       else out(`  ✓ 框頂夾具:${CASES.filter((c) => c[1]).map((c) => c[0]).join('、')} → 紅;${CASES.filter((c) => !c[1]).map((c) => c[0]).join('、')} → 不收`)
     }
-    // β2(2026-12-22):點了只換畫面、沒打開浮層 → 換出來的分區也要驗
+    // β2(2026-12-22):點了只換畫面、沒打開浮層 → 換出來的分區也要驗。
+    // 2026-12-30 起用自帶的夾具,不拿某個元件當錨例:原本用「行事曆切到議程」,議程頂端加一條線之後第一列離上緣變 1px,這裡跟著失效。
+    // 同一個夾具守「從框線內側量」:貼著分隔線的第一列 = 0px 紅,線之外自己留 8 = 綠
     {
-      const KEY = 'calendar-flush-agenda-sidebar-sources'
-      const clickOnly = ['日', '週', '月', '議程']
-      const run = (measureSwitch) => measureStory(page, server.origin, server.notFound, SWITCH_STORY, 'md', { exSel, triggers: true, clickOnly, measureSwitch })
-      const only = { ...ex, structural: ex.structural.filter((x) => x.key === KEY), exceptions: [], pending: [], triggers: [] }
+      const KEY = 'selftest-switched-region'
+      const row = '<div role="listitem" style="height:32px">訂單</div>'
+      const region = (style, mark = '') => `<div data-layout-region="unbounded" ${mark} style="${style}">${row}${row}</div>`
+      const run = (style, measureSwitch = true) => measureStory(page, server.origin, server.notFound, TEXT_TOP_STORY, 'md', {
+        exSel: [{ key: KEY, sel: '[data-selftest-switched]' }], clickOnly: ['待出貨'], measureSwitch,
+        beforeMeasure: (p) => p.evaluate(({ before, after }) => {
+          const root = document.querySelector('#storybook-root')
+          root.innerHTML = `<button type="button">待出貨</button><div>${before}</div>`
+          root.querySelector('button').onclick = (e) => { e.currentTarget.nextElementSibling.innerHTML = after }
+        }, { before: region('padding-block:8px'), after: region(style, 'data-selftest-switched') }),
+      })
+      const only = { ...ex, structural: [{ key: KEY, stories: ['*'], container: '[data-selftest-switched]' }], exceptions: [], pending: [], triggers: [] }
       const stale = (got) => { const matched = new Set(); judgeRegions(got.regions, only, matched); return judgeStale(only, matched) }
-      const now = await run(true)
-      const missed = await run(false)
-      const unlisted = judgeRegions(now.regions.filter((r) => r.hits.includes(KEY)))
-      const ok = !stale(now).length && stale(missed).some((s) => s.includes(KEY)) && unlisted.some((s) => s.includes('第一列離上緣 0px'))
-      if (!ok) problems.push(`β2:切到「議程」應量到 ${KEY};不量換出來的應判它過期;拿掉登記應紅「第一列離上緣 0px」;實得 ${JSON.stringify([stale(now), stale(missed), unlisted]).slice(0, 400)}`)
-      else out('  ✓ β2:只點檢視那幾顆(沒打開任何浮層)→ 換到「議程」照樣量到;對照組不量換出來的 → 那筆登記判過期;拿掉登記 → 紅「第一列離上緣 0px」')
+      const red = (got) => judgeRegions(got.regions.filter((r) => r.hits.includes(KEY)))
+      const flush = await run('')
+      const missed = await run('', false)
+      const lined = await run('border-top:1px solid #888')
+      const padded = await run('border-top:1px solid #888;padding-block:8px')
+      const got = [stale(flush), stale(missed), red(flush), red(lined), stale(padded), red(padded)]
+      const zero = (list) => list.length === 1 && list[0].includes('第一列離上緣 0px')
+      const ok = !got[0].length && got[1].some((s) => s.includes(KEY)) && zero(got[2]) && zero(got[3]) && !got[4].length && !got[5].length
+      if (!ok) problems.push(`β2:點「待出貨」換出來的分區應量到;不量換出來的應判登記過期;列貼邊、列貼著分隔線都應紅「第一列離上緣 0px」;線之外自己留 8 應綠;實得 ${JSON.stringify(got).slice(0, 900)}`)
+      else out('  ✓ β2:點了只換畫面(沒打開任何浮層)→ 換出來的分區照樣量到;對照組不量換出來的 → 登記判過期;列貼邊、列貼著 1px 分隔線 → 紅「第一列離上緣 0px」;線之外自己留 8 → 綠')
     }
   } finally { await page.close().catch(() => {}) }
   return problems
