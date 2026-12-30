@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { RELEASE_SOURCE_PREFIX } from '../../../scripts/tools/release-source-coverage.mjs'
 import { createHash } from 'node:crypto'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
@@ -11,6 +11,8 @@ import { inspect } from 'node:util'
 import Ajv2020 from 'ajv/dist/2020.js'
 import yaml from 'yaml'
 import {
+  flushReportHealth,
+  reportHealthComesAfterPublish,
   authorizeDeepAuditPublish,
   buildFiveStepStatus,
   SESSION_FOLDER_PLATFORM_LOCKED,
@@ -4821,4 +4823,186 @@ test('G-30 (2):release:candidate --record 讀產品自己的執行紀錄;沒附�
   }
   assert.deepEqual(parseCandidateFlags(['--run', '1', '--record', 'a.log', '--record', 'b.log']).records, ['a.log', 'b.log'])
   assert.equal(Object.hasOwn(parseCandidateFlags(['--run', '1']), 'records'), false, '沒給 --record 就沒有這個鍵')
+})
+
+// ── 已合併、只差發布:先派 Release,再讀報表裡讀 GitHub 最多的那一段 ────────────────────────────────────────────
+// 真的把 release:auto 跑到底(--no-wait),只換掉 curl:PATH 最前面放一支假的,不連網路,每個請求依序記一行。
+// 在 temp 裡的複本跑(HEAD + 工作樹現在的發版工具),不寫這個 repo 的帳本或同意收據。
+const FAKE_CURL = `#!/usr/bin/env node
+const { appendFileSync, writeFileSync, readFileSync } = require('node:fs')
+const scene = JSON.parse(readFileSync(process.env.FAKE_SCENE, 'utf8'))
+const args = process.argv.slice(2)
+const after = flag => args[args.indexOf(flag) + 1]
+const method = args.includes('-X') ? after('-X') : 'GET'
+const urls = args.filter(arg => /^https?:/.test(arg)).map(url => url.replace('https://api.github.com/', ''))
+appendFileSync(process.env.FAKE_LOG, urls.map(url => method + ' ' + url + '\\n').join(''))
+const pull = { number: 7, state: scene.merged ? 'closed' : 'open', merged: scene.merged, merged_at: scene.merged ? '2026-12-30T00:00:00Z' : null, draft: false,
+  mergeable: true, mergeable_state: 'clean', html_url: '', title: 'x', body: '', commits: 1, head: { sha: scene.head, ref: 'claude/x' }, base: { ref: 'main', sha: scene.main } }
+const run = { id: 5, name: 'CI', path: '.github/workflows/ci.yml', head_sha: scene.head, head_branch: 'claude/x', event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 1, created_at: '2026-12-30T00:00:00Z' }
+const answer = url => {
+  if (method !== 'GET') return [201, {}]
+  if (url.includes('/commits/main')) return [200, { sha: scene.main, commit: { tree: { sha: scene.mainTree } }, parents: [] }]
+  if (url.includes('design-system/pulls?')) return [200, [pull]]
+  if (url.includes('design-system/pulls/7')) return [200, pull]
+  if (url.includes('/rules/branches/')) return [200, [{ type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'Verify' }] } }]]
+  if (url.includes('/check-runs')) return [200, { total_count: 1, check_runs: [{ name: 'Verify', status: 'completed', conclusion: scene.checks, app: { name: 'GitHub Actions' } }] }]
+  if (url.includes('/releases/tags/v' + scene.version)) return [404, { message: 'Not Found' }]
+  if (url.includes('/releases/tags/')) return [200, { tag_name: 'x', draft: false, immutable: true }]
+  if (url.includes('/git/ref/tags/')) return [404, { message: 'Not Found' }]
+  if (url.includes('immutable-releases')) return [200, { enabled: true }]
+  if (url.includes('/actions/workflows/release.yml/runs')) return [200, { workflow_runs: [] }]
+  if (url.includes('/actions/workflows/ci.yml/runs?head_sha=')) return scene.mainCi === 'unreadable' ? [404, {}] : [200, { workflow_runs: [{ ...run, event: 'push', head_branch: 'main', conclusion: scene.mainCi }] }]
+  if (/actions\\/runs\\?head_sha=/.test(url)) return [200, { total_count: 1, workflow_runs: [run] }]
+  if (url.includes('/actions/runs/5/jobs')) {
+    const page = Number(/[?&]page=(\\d+)/.exec(url)?.[1] || 1), size = Number(/per_page=(\\d+)/.exec(url)?.[1] || 30)
+    return [200, { total_count: scene.jobs.length, jobs: scene.jobs.slice((page - 1) * size, page * size).map((name, index) => ({ id: page * 1000 + index, run_id: 5, run_attempt: 1, head_sha: scene.head, name, status: 'completed', conclusion: 'success', steps: [] })) }]
+  }
+  if (url.includes('/contents/package-lock.json')) return [200, { packages: { 'node_modules/@qijenchen/design-system': { version: scene.previous } } }]
+  if (/contents\\/packages\\/[a-z-]+\\/package\\.json/.test(url)) return [200, { encoding: 'base64', content: Buffer.from(JSON.stringify({ version: scene.version })).toString('base64') }]
+  if (/^repos\\/[^/]+\\/[^/?]+$/.test(url)) return [200, { full_name: url.slice(6) }]
+  return [404, { message: 'Not Found' }]
+}
+if (args.includes('--parallel')) {
+  const files = args.flatMap((arg, index) => (arg === '-o' ? [args[index + 1]] : []))
+  urls.forEach((url, index) => { const [code, body] = answer(url); writeFileSync(files[index], JSON.stringify(body)); process.stdout.write(index + ' ' + code + ' |5000\\n') })
+} else {
+  const [code, body] = answer(urls[0])
+  process.stdout.write(JSON.stringify(body) + (args.includes('-w') ? after('-w').replaceAll('\\\\n', '\\n').replace('%{http_code}', code) : ''))
+}
+`
+const ORCHESTRATOR = 'scripts/tools/release-orchestrator.mjs'
+const isWrite = line => !line.startsWith('GET ')
+const isReportHealth = line => /event=schedule|event=workflow_run/.test(line)
+
+/** 一個情境 = 一份複本。edits = [[原文, 換成], …] 改複本裡的發版工具(原文必須剛好出現一次);回 { code, out, requests }。 */
+async function playRelease(base, name, scene, edits = []) {
+  const dir = join(base, name)
+  const repo = join(dir, 'repo')
+  mkdirSync(join(dir, 'bin'), { recursive: true })
+  const git = (...args) => execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+  execFileSync('git', ['clone', '-q', '--no-tags', ROOT, repo], { stdio: ['ignore', 'ignore', 'pipe'] })
+  git('checkout', '-q', '-B', 'claude/x')
+  symlinkSync(join(ROOT, 'node_modules'), join(repo, 'node_modules'))
+  let source = readFileSync(resolve(ROOT, ORCHESTRATOR), 'utf8')
+  for (const [from, to] of edits) {
+    assert.equal(source.split(from).length, 2, `${name}:要改的那一段在發版工具裡必須剛好出現一次:${from}`)
+    source = source.replace(from, () => to)
+  }
+  writeFileSync(join(repo, ORCHESTRATOR), source)
+  git('add', ORCHESTRATOR)
+  git('commit', '-q', '--allow-empty', '-m', 'test')
+  const head = git('rev-parse', 'HEAD')
+  const { version } = JSON.parse(readFileSync(join(repo, 'packages/design-system/package.json'), 'utf8'))
+  const jobs = expectedCiJobNames(yaml.parse(readFileSync(join(repo, '.github/workflows/ci.yml'), 'utf8'))).names
+  writeFileSync(join(dir, 'scene.json'), JSON.stringify({
+    checks: 'success', mainCi: 'success', head, main: head, mainTree: scene.merged ? git('rev-parse', 'HEAD^{tree}') : 'f'.repeat(40),
+    version, previous: JSON.parse(readFileSync(join(repo, 'packages/design-system/ds-canonical/fork/manifest.json'), 'utf8')).providerLifecycle.immutableHead.releaseVersion, jobs: [...jobs], ...scene,
+  }))
+  writeFileSync(join(dir, 'bin/curl'), FAKE_CURL)
+  chmodSync(join(dir, 'bin/curl'), 0o755)
+  writeFileSync(join(dir, 'log'), '')
+  const child = spawn(process.execPath, [ORCHESTRATOR, 'auto', '--no-wait'], {
+    cwd: repo,
+    env: { PATH: `${join(dir, 'bin')}:${process.env.PATH}`, HOME: dir, GH_TOKEN: 'fake', FAKE_SCENE: join(dir, 'scene.json'), FAKE_LOG: join(dir, 'log'), GOVERNANCE_RELEASE_CONSENT_DIR: join(dir, 'consent') },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  let out = ''
+  for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', chunk => { out += chunk })
+  const code = await new Promise((done, fail) => { child.on('error', fail); child.on('close', done) })
+  return { code, out, requests: readFileSync(join(dir, 'log'), 'utf8').split('\n').filter(Boolean) }
+}
+
+const writesOf = play => play.requests.filter(isWrite)
+/** 每個情境該有的樣子;回問題清單(空 = 對)。弄壞的那幾份拿同一支判,必須有問題。 */
+const EXPECT = {
+  // 已合併:建標籤、派 Release 兩個寫入都在那一段的第一個讀取之前;那一段照樣讀、照樣印
+  merged: play => [
+    ...(writesOf(play).length === 2 && /git\/refs$/.test(writesOf(play)[0]) && /dispatches$/.test(writesOf(play)[1]) ? [] : [`寫入不是「建標籤、派 Release」:${writesOf(play).join(' / ')}`]),
+    ...(play.requests.some(isReportHealth) ? [] : ['報表那一段沒有讀']),
+    ...(play.requests.findLastIndex(isWrite) < play.requests.findIndex(isReportHealth) ? [] : ['報表那一段排在派出前面']),
+    ...(/防線健康\(規則/.test(play.out) ? [] : ['防線健康沒有印']),
+  ],
+  // 必過項是紅的、還沒合併:什麼都不寫
+  unmerged: play => [
+    ...(writesOf(play).length ? [`還沒合併卻寫了:${writesOf(play).join(' / ')}`] : []),
+    ...(/pr-checks\s+failed/.test(play.out) ? [] : ['沒有走到「檢查是紅的」']),
+  ],
+  // 檢查綠了、停點沒清:停在防線健康,什麼都不寫
+  stopped: play => [
+    ...(writesOf(play).length ? [`停點沒清卻寫了:${writesOf(play).join(' / ')}`] : []),
+    ...(play.out.includes('"status": "DEFENSE_ESCALATION_UNTRACKED"') ? [] : ['沒有停在防線健康']),
+    ...(play.requests.some(isReportHealth) ? [] : ['合併前沒有讀那一段']),
+  ],
+  // 停點清了、沒有同意:停在等同意,什麼都不寫
+  unconsented: play => [
+    ...(writesOf(play).length ? [`沒有同意卻寫了:${writesOf(play).join(' / ')}`] : []),
+    ...(play.out.includes('"status": "AWAITING_USER_RELEASE_CONSENT"') ? [] : ['沒有停在等同意']),
+  ],
+  // 已合併、讀不到 main 那一輪檢查:照舊停下,不派;報表那一段照樣補印
+  mainUnreadable: play => [
+    ...(writesOf(play).length ? [`讀不到 main 的檢查卻寫了:${writesOf(play).join(' / ')}`] : []),
+    ...(play.code !== 0 && /讀不到 protected main/.test(play.out) ? [] : ['沒有因為讀不到 main 的檢查停下']),
+    ...(/防線健康\(規則/.test(play.out) ? [] : ['停下時防線健康沒有印']),
+  ],
+}
+
+test('已合併、只差發布:先派 Release 再讀報表那一段;還沒合併、停點沒清、沒有同意、main 讀不到都不派', async () => {
+  const cleared = ['? defenseMergeStop(report.defenseHealth) : { stop: false, workflows: [] }', '? { stop: false, workflows: [] } : { stop: false, workflows: [] }']
+  const open = { merged: false }
+  const plays = [
+    ['merged', { merged: true }],
+    ['unmerged', { ...open, checks: 'failure' }],
+    ['stopped', open],
+    ['unconsented', open, [cleared]],
+    ['mainUnreadable', { merged: true, mainCi: 'unreadable' }],
+  ]
+  // 弄壞的:每一份都要讓同一支判定紅,而且紅在 expected 那一項
+  const broken = [
+    ['merged', { merged: true }, [["  return steps?.find(step => step.status !== 'complete')?.id === 'publish'\n", '  return false\n']], /排在派出前面/],
+    ['merged', { merged: true }, [['  if (!pending.report) return\n', '  return\n']], /防線健康沒有印/],
+    ['unmerged', { ...open, checks: 'failure' }, [["const incomplete = report.steps.find(step => step.status !== 'complete')\n    if (!incomplete) {", "const incomplete = { id: 'publish', status: 'ready' }\n    if (!incomplete) {"]], /還沒合併卻寫了/],
+    ['stopped', open, [['      if (mergeStop.stop) {', '      if (false) {']], /沒有停在防線健康/],
+    ['unconsented', open, [cleared, ["      if (incomplete.status === 'awaiting-consent') {", '      if (false) {']], /沒有停在等同意/],
+    ['mainUnreadable', { merged: true, mainCi: 'unreadable' }, [['      if (mainRows === null) {', '      if (false) {']], /沒有因為讀不到 main 的檢查停下/],
+  ]
+  const base = mkdtempSync(join(tmpdir(), 'release-publish-first-'))
+  try {
+    const queue = [
+      ...plays.map(([kind, scene, edits]) => ({ kind, scene, edits, expected: null })),
+      ...broken.map(([kind, scene, edits, expected]) => ({ kind, scene, edits, expected })),
+    ].map((item, index) => ({ ...item, name: `${index}-${item.kind}` }))
+    const failures = []
+    const worker = async () => {
+      for (let item = queue.shift(); item; item = queue.shift()) {
+        const play = await playRelease(base, item.name, item.scene, item.edits)
+        const problems = EXPECT[item.kind](play)
+        if (item.expected === null && problems.length) failures.push(`${item.name}:${problems.join(';')}\n${play.out.slice(-1500)}`)
+        if (item.expected && !problems.some(problem => item.expected.test(problem))) failures.push(`${item.name} 弄壞了沒有紅在該紅的地方(${item.expected}):${problems.join(';') || '沒有問題'}\n${play.out.slice(-1500)}`)
+      }
+    }
+    await Promise.all(Array.from({ length: 4 }, worker))
+    assert.deepEqual(failures, [])
+  } finally { rmSync(base, { recursive: true, force: true }) }
+})
+
+test('報表那一段什麼時候延後:只有第一個沒完成的是 publish;補印只印一次,印不出來只留一行', () => {
+  const steps = (...status) => ['pr-checks', 'merge', 'publish', 'readback', 'consumer'].map((id, index) => ({ id, status: status[index] }))
+  assert.equal(reportHealthComesAfterPublish(steps('complete', 'complete', 'ready', 'blocked', 'blocked')), true)
+  assert.equal(reportHealthComesAfterPublish(steps('pending', 'pending', 'ready', 'blocked', 'blocked')), false, '還沒合併')
+  assert.equal(reportHealthComesAfterPublish(steps('complete', 'awaiting-consent', 'ready', 'blocked', 'blocked')), false, '還沒合併(等同意)')
+  assert.equal(reportHealthComesAfterPublish(steps('complete', 'complete', 'complete', 'pending', 'blocked')), false, '已發布')
+  assert.equal(reportHealthComesAfterPublish(steps('complete', 'complete', 'complete', 'complete', 'complete')), false, '全部完成')
+  assert.equal(reportHealthComesAfterPublish(undefined), false, '沒有步驟')
+  const lines = []
+  const pending = { report: { steps: [] }, observation: {} }
+  const deps = { attach: report => { report.defenseHealth = 'x' }, format: () => ['甲', '乙'], log: line => lines.push(line) }
+  const { report } = pending
+  flushReportHealth(pending, deps)
+  flushReportHealth(pending, deps)
+  assert.deepEqual(lines, ['甲', '乙'])
+  assert.equal(report.defenseHealth, 'x', '補讀的結果要放回同一份報表')
+  const failed = []
+  flushReportHealth({ report: {}, observation: {} }, { attach: () => { throw new Error('boom') }, log: line => failed.push(line) })
+  assert.equal(failed.length, 1)
+  assert.match(failed[0], /不影響已派出的發布.*boom/)
 })

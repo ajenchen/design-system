@@ -5503,7 +5503,7 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
   }
 }
 
-function printReport(workflow, observation, json, { summarize = false } = {}) {
+function printReport(workflow, observation, json, { summarize = false, deferHealth = false } = {}) {
   const report = {
     schemaVersion: 1,
     authority: workflow.decisionAuthority,
@@ -5526,18 +5526,9 @@ function printReport(workflow, observation, json, { summarize = false } = {}) {
   report.consumerOwnedUpgrades = observation.release ? summarizeConsumerOwnedUpgrades(observation) : []
   // npm 的 beta 標籤沒跟上這一版:只講不擋(理由見 npmChannelLagLines)。發布了才讀。
   report.npmChannelLag = observation.release ? npmChannelLagForReport(observation.version, workflow.automation.packages) : []
-  // 排程監看的最新結論:單次紅**只講不擋**(連續 2 次沒綠又沒人點名才由防線健康升級、合併前停,BL-279 T3),而且**全部**讀 —— 清單從 .github/workflows 機械列出(listScheduledWorkflows),
-  // 不手寫檔名。視覺回歸週跑 2026-08-12 起連紅六週沒人看見之後只補了它一支,其餘六個排程 job 照樣沒有觀眾(SM9)。
-  const monitors = scheduledMonitorsForReport(observation.repository)
-  report.scheduledMonitors = monitors.monitors
-  report.scheduledMonitorListing = { ...monitors.listing, control: monitors.control, transientFailures: monitors.transientFailures ?? null }
-  // CI 時間餘裕(R97 根層;job 逼近 timeout-minutes 時先講出來,處理方式是拆平行、不調高上限)。列出的 job 是防線健康的一項發現(BL-313)
-  const ciHeadroom = ciTimeoutHeadroomForReport(observation.repository)
-  report.ciTimeoutHeadroom = ciHeadroom
-  // 防線健康:每一項發現(排程升級、從沒成功過、量不到、假紅、零捕獲、技能到期、該由人看、凍結名單變長、合回點趨勢、CI 時間餘裕)
-  // 沒有未結待辦點名它的鍵 → release:auto 合併前擋(見 executeAutomaticRelease 的 merge 段)
-  const defenseHealth = defenseHealthForReport(observation.repository, monitors, { ciHeadroom, version: observation.version })
-  report.defenseHealth = defenseHealth
+  // 已合併、只差發布:報表的這一段先不讀,派出 Release 之後才讀、才印(reportHealthComesAfterPublish)
+  const later = deferHealth && !json && reportHealthComesAfterPublish(report.steps)
+  const health = later ? null : attachReportHealth(report, observation)
   if (json) console.log(JSON.stringify(report, null, 2))
   else {
     const text = []
@@ -5570,12 +5561,7 @@ function printReport(workflow, observation, json, { summarize = false } = {}) {
     }
     for (const line of formatConsumerOwnedUpgradeLines(report.consumerOwnedUpgrades)) print(line)
     for (const line of report.npmChannelLag) print(line)
-    for (const line of formatScheduledMonitorLines(monitors)) print(line)
-    for (const line of formatCiTimeoutHeadroomLines(ciHeadroom)) print(line)
-    if (defenseHealth.error) print(`   ⚠️ 防線健康:量不到(${defenseHealth.error})`)
-    for (const line of formatDefenseHealthLines(defenseHealth)) print(line)
-    // 排程往後移(目標缺口 G5):相對 origin/main 往後移或被拿掉的項與理由是否合格,只印;擋的是合回點與 CI
-    for (const line of scheduleDeferralStatus()) print(line)
+    if (!later) for (const line of reportHealthLines(health)) print(line)
     // BL-495:release:status 本機預設只印要處理的行(🔴 / 🚫 / ⚠️ / 🔔 / ✗ 與其子行、五步狀態),資訊行計數;全文寫進檔、印路徑。
     // CI 或 GOVERNANCE_FULL_OUTPUT=1 或 --full 照舊全文;release:auto 照舊全文(它的停點與待辦鍵都在同一份報告物件,不讀這段文字)。
     if (summarize) {
@@ -5586,6 +5572,59 @@ function printReport(workflow, observation, json, { summarize = false } = {}) {
     } else for (const line of text) console.log(line)
   }
   return report
+}
+
+/**
+ * 報表裡讀 GitHub 最多的一段(排程監看、CI 時間餘裕、防線健康)要不要排到派出 Release 之後。純函式。
+ * 只有「前面每一步都 complete、第一個沒完成的是 publish」= 內容已經在 protected main 上時才延後:這一段唯一會擋人的地方是
+ * 合併那一步(defenseMergeStop),走到 publish 時已經過了;publish 自己的核對一項都不讀它。
+ * 還沒合併(pr-checks / merge 沒完成)照舊先讀完才判 —— 延後了,合併那一步就沒有依據。
+ * 0.1.0-beta.168:從合併到派出約 11 分半;照那一版的規模重放,這一段佔 600 次讀寫裡的 576 次。
+ */
+export function reportHealthComesAfterPublish(steps) {
+  return steps?.find(step => step.status !== 'complete')?.id === 'publish'
+}
+
+/** 讀那一段,放進 report(--json 與合併前停點都讀 report 上的這幾格)。 */
+function attachReportHealth(report, observation) {
+  // 排程監看的最新結論:單次紅**只講不擋**(連續 2 次沒綠又沒人點名才由防線健康升級、合併前停,BL-279 T3),而且**全部**讀 —— 清單從 .github/workflows 機械列出(listScheduledWorkflows),
+  // 不手寫檔名。視覺回歸週跑 2026-08-12 起連紅六週沒人看見之後只補了它一支,其餘六個排程 job 照樣沒有觀眾(SM9)。
+  const monitors = scheduledMonitorsForReport(observation.repository)
+  report.scheduledMonitors = monitors.monitors
+  report.scheduledMonitorListing = { ...monitors.listing, control: monitors.control, transientFailures: monitors.transientFailures ?? null }
+  // CI 時間餘裕(R97 根層;job 逼近 timeout-minutes 時先講出來,處理方式是拆平行、不調高上限)。列出的 job 是防線健康的一項發現(BL-313)
+  const ciHeadroom = ciTimeoutHeadroomForReport(observation.repository)
+  report.ciTimeoutHeadroom = ciHeadroom
+  // 防線健康:每一項發現(排程升級、從沒成功過、量不到、假紅、零捕獲、技能到期、該由人看、凍結名單變長、合回點趨勢、CI 時間餘裕)
+  // 沒有未結待辦點名它的鍵 → release:auto 合併前擋(見 executeAutomaticRelease 的 merge 段)
+  const defenseHealth = defenseHealthForReport(observation.repository, monitors, { ciHeadroom, version: observation.version })
+  report.defenseHealth = defenseHealth
+  return { monitors, ciHeadroom, defenseHealth }
+}
+
+/** 那一段印成一行一行。 */
+function reportHealthLines({ monitors, ciHeadroom, defenseHealth }) {
+  const text = []
+  const print = line => text.push(line)
+  for (const line of formatScheduledMonitorLines(monitors)) print(line)
+  for (const line of formatCiTimeoutHeadroomLines(ciHeadroom)) print(line)
+  if (defenseHealth.error) print(`   ⚠️ 防線健康:量不到(${defenseHealth.error})`)
+  for (const line of formatDefenseHealthLines(defenseHealth)) print(line)
+  // 排程往後移(目標缺口 G5):相對 origin/main 往後移或被拿掉的項與理由是否合格,只印;擋的是合回點與 CI
+  for (const line of scheduleDeferralStatus()) print(line)
+  return text
+}
+
+/** 延後的那一段現在補讀、補印,每份報表只印一次。只講不擋:印不出來只留一行,不改已經派出的發布,也不蓋掉原本的錯。 */
+export function flushReportHealth(pending, { attach = attachReportHealth, format = reportHealthLines, log = console.log } = {}) {
+  if (!pending.report) return
+  const { report, observation } = pending
+  pending.report = null
+  try {
+    for (const line of format(attach(report, observation))) log(line)
+  } catch (error) {
+    log(`   ⚠️ 派出之後補印的報表沒有印完(不影響已派出的發布):${error instanceof Error ? error.message : error}`)
+  }
 }
 
 /**
@@ -5821,7 +5860,13 @@ function readMainCiWait(workflow, observation) {
   return MAIN_CI_WAIT_CACHE.get(key)
 }
 
-export function executeAutomaticRelease({ json = false, noWait = false, maxWaitMs = 45 * 60 * 1000 } = {}) {
+export function executeAutomaticRelease(options = {}) {
+  const pendingHealth = { report: null, observation: null }
+  // 不論怎麼離開(派出、--no-wait 返回、停下丟錯),延後的那一段都會補印
+  try { return runAutomaticRelease(options, pendingHealth) } finally { flushReportHealth(pendingHealth) }
+}
+
+function runAutomaticRelease({ json = false, noWait = false, maxWaitMs = 45 * 60 * 1000 }, pendingHealth) {
   const workflow = loadReleaseWorkflow()
   const deadline = Date.now() + maxWaitMs
   releaseDeadline = noWait ? null : deadline // 內層 watch 迴圈共用同一個期限
@@ -5837,7 +5882,10 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
     // 對不到的留著不算;每一筆都說出來。必須在讀觀察之前:這一輪的合併判定要讀到轉正後的那一份。
     for (const line of describeSettledConsent(settleConsentCandidates())) console.error(`   (${line})`)
     const observation = collectLiveObservation(workflow)
-    const report = printReport(workflow, observation, json)
+    const report = printReport(workflow, observation, json, { deferHealth: true })
+    // 在 publish 等著的那幾圈只留最新一份,不在派出前補讀;其他步驟的報表當場就印完整,沒有要補的
+    pendingHealth.report = !json && reportHealthComesAfterPublish(report.steps) ? report : null
+    pendingHealth.observation = observation
     const incomplete = report.steps.find(step => step.status !== 'complete')
     if (!incomplete) {
       // BL-578:發布那個 commit 上 main 那一輪 CI 在發布之後讀回(發布前若因「同一棵樹已在 PR head 驗過」沒等它)。
@@ -6175,6 +6223,7 @@ export function executeAutomaticRelease({ json = false, noWait = false, maxWaitM
       // mutation 一送出就記帳:帶 --no-wait 時下面的 watchRun 不會執行,若等到那之後才記,
       // 版本已經發出去但帳本永遠是空的 = 閘永遠不會紅(2026-09-20 稽核 blocker)。
       recordConsentRelease(observation.version)
+      flushReportHealth(pendingHealth)
       if (noWait) return report
       watchRun(observation.repository, waitForRun(observation.repository, publishPlan.watchWorkflowFile, publishPlan.watchSha, baselineRunId))
       continue
