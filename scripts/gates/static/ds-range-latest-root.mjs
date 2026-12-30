@@ -166,6 +166,8 @@ export const NOT_IN_LANE = {
   'test-gate-selftest-meta.mjs': '只借 onlyNotRunning 這個純函式驗紅字怎麼寫;不打包原始碼、不開瀏覽器,不經任何依賴的版本行為,也不認 --root',
   // 2026-12-28(BL-1472)
   'test-repo-scratch.mjs': '量的是 bundleDsHarness 自己:指定的地方沒裝那個大版號時講不講得清楚;套件是現做的假包,不經任何依賴的版本行為,也不認 --root',
+  // 2026-12-30(BL-1499):新閘歸類
+  'inline-edit-link-invariant.mjs': '量的是 InlineEdit 與 LinkInput 自己的連結、鉛筆與兩站焦點(DS 自己的標籤、class 與按鍵),不開浮層、不經任何第三方依賴的版本行為,也不認 --root',
 }
 
 /** 只跟「對照組怎麼跑」有關的參數:使用端開發模式那一趟不帶 */
