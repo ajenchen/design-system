@@ -308,6 +308,11 @@
             },
             "preToolStops": {
               "type": "object"
+            },
+            "preToolNotRun": {
+              "description": "寫入前會擋的 hook 沒啟動幾次(agent-token-readback.mjs 檔頭);null = 量不到",
+              "type": ["integer", "null"],
+              "minimum": 0
             }
           }
         }
