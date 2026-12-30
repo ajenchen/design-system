@@ -3,6 +3,7 @@
 // @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **預設排法 = 拆零件前的長相,不另訂排法**」
 // @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **產品自己組 = 傳 `toolbar`**:整列換成產品組的內容,容器照舊由 Calendar 給(一列 sm、子項 `gap-2`、對齊格子區兩緣、貼邊時左右 loose」
 // @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **鍵盤 = 工具列的**(2026-12-19 BL-633):工具列容器是 `role="toolbar"`(名稱 `labels.toolbar`,預設「行事曆工具列」),按鍵見 `./calendar.spec.md`「A11y 預設」—— 產品放進來的按鈕、`CalendarToolbarItem` 包的按鈕一樣自動接上,不必另寫。」
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「選完就關:分段按一下就完成,換成選單後也一樣」
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「只要有任何一項套用著,收合鈕就用跟那一項攤開時同一個按下的樣子」
 // @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **單選分段(`SegmentedControl`)放在工具列裡**」
 /**

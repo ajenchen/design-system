@@ -23,7 +23,7 @@
  *         SC7 小月曆的標記點(2026-12-30,BL-1515;calendar-parts.spec.md「標記有事件的日子」),兩種密度都量:有點的日子剛好是有事件的那幾天(期望值照範例的事件手寫);
  *             每顆 3px、水平置中、離格頂 4,不碰數字的字形框,離填色格的焦點白線(離邊 2–3px)1px;平常與鄰月 = --fg-muted、選中 = --on-emphasis;
  *             有點的日子讀屏名稱說得出幾個事件,沒點的不說;取消勾選「團隊會議」,只剩別的來源的日子。
- *         SC8 同一種點在 DateGrid 設計規格「狀態行為」的標記點範例:鄰月 = --fg-muted、不能選 = --fg-disabled、選中 = --on-emphasis、今天照常,而且沒有給標記的那幾張月曆一顆都沒有。
+ *         SC8 同一種點在 DateGrid 設計規格「狀態行為」的單選月曆(第一張):鄰月 = --fg-muted、不能選 = --fg-disabled、選中 = --on-emphasis、今天照常,而且沒有給標記的那幾張月曆一顆都沒有。
  *         SC9 日期選擇器打開的月曆(單日、區間兩張)沒有標記點,讀屏也不念事件:DateGrid 是共用的,小月曆的點不可以跟著長過去。
  *   紅: --selftest 逐一造壞(各自點名的格必須紅):左欄上方讓出量拿掉、左欄被主區上方內距往下推 12、側欄沒有新增入口、新來源沒有勾選、色票改成淡底那一階、選項沒有色票、＋的選單沒有小標、列出已經加過的、日期選擇器長出標記點或念出事件、進場動畫拉長而沒等它收完就量(照等的那一組要全綠)。
  *   綠: 全部量到且照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等工具列與小月曆出現);量不到 = 儀器失效(exit 2)。
@@ -155,7 +155,7 @@ const dotLook = (c) => [
 /** SC8:每一種狀態各有一天有點,別張月曆沒有 */
 export function judgeDotStates(cells) {
   const dots = cells.filter((c) => c.dot), last = Math.max(...cells.map((c) => c.grid)), wrong = dots.flatMap(dotLook)
-  if (dots.some((c) => c.grid !== last)) wrong.push('沒有給標記的月曆也有點')
+  if (dots.some((c) => c.grid !== 0)) wrong.push('沒有給標記的月曆也有點')
   const seen = { 鄰月: dots.some((c) => c.outside), 不能選: dots.some((c) => c.disabled), 選中: dots.some((c) => c.selected), 今天: dots.some((c) => c.today), 一般: dots.some((c) => !c.outside && !c.disabled && !c.selected && !c.today) }
   for (const [state, ok] of Object.entries(seen)) if (!ok) wrong.push(`${state}的日子沒有點`)
   const silent = dots.filter((c) => !/場會議/.test(c.name))
