@@ -556,7 +556,7 @@
  *   單選選建立列不收起 → F-create-single;多選選建立列也收起 → F-create-multi;沒有 href 的麵包屑照樣輸出 <a> → F-breadcrumb-no-href
  *
  * 用法:
- *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs                  判定(現行原始碼;段分給 --lanes=<n> 個瀏覽器同時走,預設 4)
+ *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs                  判定(現行原始碼;段分給 --lanes=<n> 個瀏覽器同時走,預設 12)
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --selftest       對照組(全部單一根因突變,個數見 MUTANTS)
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --selftest --shard=<k>/<n>   只跑第 k 片突變(CI matrix 平行;覆蓋率靜態驗)
  *   … --selftest --neighbours   突變連「鄰居」該紅的列一起量(見 rowsFor)
@@ -573,7 +573,7 @@
  *   每週(escape-focus-neighbours.yml):全部突變連鄰居一起量。紅一次,沒有未結待辦點名就停在合併前(rule-placement.md「觸發層級」T3)。
  *   所以該紅的列少寫一列、或改壞 A 會連帶紅到不在名單上的列:改的是名單或列 → 合併前紅;改的是元件 → 最晚七天。
  *   合併前認不出來、一樣最晚七天的:改到用展開寫出來的那幾個、名單檔裡突變以外的程式、這支檔裡一段以外的共用函式,
- *     還有加量以後最長一片會超過 15 分的那些(先加量快的;放不下幾個會印出來)。
+ *     還有加量以後最長一片會超過 EXTRA_TARGET_MIN 的那些(先加量快的;放不下幾個會印出來;連 EXTRA_FLOOR 都放不下就放寬,到 15 分還不夠 = 紅)。
  *     → 改突變的 expectRed 之後,交出去之前先用 --neighbours --only= 跑一次。
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --root=<dir>     改量另一棵原始碼(例:git archive 出來的修改前基準樹)
  */
@@ -609,11 +609,12 @@ const LONG_NAME_TEXT = '歐陽亞歷山卓克里斯多福二世'
 const SELFTEST = process.argv.includes('--selftest')
 const SOURCE_ROOT = resolveSourceRoot()
 /**
- * 同時走幾條 lane:完整判定分段(runWhole)、selftest 分突變。每條 lane 一個瀏覽器、一個分頁 —— 同 story-demo-focus:焦點與鍵盤事件不跨 lane 共用。
+ * 同時走幾條 lane(runJobs):每一趟判定照段拆開,發給空出來的 lane。每條 lane 一個瀏覽器、一個分頁 —— 同 story-demo-focus:焦點與鍵盤事件不跨 lane 共用。
+ * 預設 12(2026-12-30,本機 4 核):時間幾乎都在等版面與焦點靜止,4 條時 CPU 只用 18%;12 條時每一次等待的平均時間不變。
  * 2026-12-22 前:單一突變要把全部列整趟走完(大多是等版面 / 焦點靜止,CPU 約 20%;2026-10-21 加 B-leave / N-esc-tab 之後每趟多約 33 秒),全部變體循序跑要半小時以上;
  * `--lanes=1` = 循序(除錯用)。
  */
-const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 4) || 4)
+const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 12) || 12)
 /** 除錯用:`--only=<突變 id>[,<id>…]` 只跑這幾個突變(不檢查覆蓋率 —— 這一趟不算 selftest 通過,結尾會明說) */
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').filter(Boolean) ?? null
 /**
@@ -4093,15 +4094,31 @@ const NEIGHBOURS = process.argv.includes('--neighbours')
 const EXTRA = new Map()
 const rowsFor = (m) => FULL ? null : new Set([...SAMPLE_ROWS, ...(NEIGHBOURS ? neighboursOf(m) : [m]).flatMap((o) => o.expectRed), ...(EXTRA.get(m) ?? [])])
 /**
- * 一段大約幾秒(2026-12-29 本機 4 條 lane 量的;鍵 = 那一段的第一列,沒寫的平均約 2.5 秒)。只給分片排時間用,不影響判定;秒數舊了只是分得不夠平均。
+ * 一段大約幾秒(2026-12-29 本機 4 條 lane 量的,2026-12-30 重量、改了差最多的四段;鍵 = 那一段的第一列,沒寫的平均約 2.5 秒)。只給分片排時間用,不影響判定;秒數舊了只是分得不夠平均。
  * 拿它回頭算四十四格那一輪,每片跟實測差一分以內(相關 0.99)。
  */
-const PART_SECS = { 'E-link-edit': 7, 'E-calendar-tile': 11, 'E-combobox-popup': 12, 'F-datatable-person-card-still': 28, 'E-drag-table': 42, 'E-inline-edit-late': 73, 'T-truncated-host-own': 7, 'T-truncated-stops': 23, 'F-self-focus-return': 48, 'T-truncated-mode': 12, 'T-truncated-tag': 26, 'T-hint-inside': 12, 'T-truncated-cell-live': 18, 'F-remove-outside': 13, 'F-renewed-list': 13, 'T-truncated-gap': 80, 'F-fold-accordion': 16, 'F-remove-late': 7, 'F-remove-confirm': 7, 'F-table-fold': 7, 'F-opener-gone': 152, 'F-remove-asked': 84, 'F-remove-same-dialog': 15, 'F-remove-table-dialog': 16, 'F-remove-ring-key': 12, 'F-scroll-away': 64, 'F-remove-direct': 20, 'F-alert-return': 30, 'F-covered-landing': 24, 'B-leave-blank': 22, 'F-bulk-return': 54, 'N-esc-tab-modal': 20, 'N-esc-tab': 22, 'F-opener-gone-closing': 8, 'N-esc-tab-in-dialog': 26, 'F-open-landing': 7, 'F-confirm-close-parent': 25, 'F-open-landing-info-only': 10, 'F-look': 24, 'F-open-landing-fields': 7, 'F-open-landing-own': 19, 'F-own-id-linked': 15, 'F-open-landing-quiet': 14, 'F-open-no-css-object': 8, 'F-open-landing-field-first': 32, 'F-leave-page-back': 10, 'F-open-landing-list': 17, 'F-open-held-key': 48, 'F-open-landing-roving': 6, 'F-open-landing-no-option': 31, 'F-inner-still-open': 24, 'F-select-pick-in-dialog': 24, 'F-outside-button': 6, 'V-virtual-keys': 32, 'F-folded-tag': 35, 'F-toast-leave': 7, 'F-toast-action': 16, 'F-menu-opened-side': 78, 'F-toast-outside': 8, 'F-entered-from-layer': 19, 'F-toast-resume': 44, 'F-toast-layer': 23, 'F-toast-shortcut': 9, 'F-create-single': 13, 'F-toast-modal-key': 12, 'F-toast-modal-esc': 18, 'E-coexist-aside-esc': 15, 'F-hovercard-press': 18, 'E-hovercard-stays-closed': 18, 'F-press-no-focus': 18, 'F-hovercard-row-gone': 30, 'F-hovercard-focus': 38, 'F-tab-context-return': 14, 'F-roving-leave': 15, 'F-tab-removed': 31, 'F-roving-press-twice': 26, 'S-breadcrumb-collapsed': 15, 'F-aside-return': 12, 'F-unfavorite-page': 9, 'L-menu-dialog': 29 }
+const PART_SECS = { 'F-locked-value-swap': 60, 'E-link-edit': 7, 'E-calendar-tile': 11, 'E-combobox-popup': 12, 'F-datatable-person-card-still': 28, 'E-drag-table': 49, 'E-inline-edit-late': 73, 'T-truncated-host-own': 7, 'T-truncated-stops': 23, 'F-self-focus-return': 48, 'T-truncated-mode': 12, 'T-truncated-tag': 26, 'T-hint-inside': 12, 'T-truncated-cell-live': 18, 'F-remove-outside': 13, 'F-renewed-list': 15, 'T-truncated-gap': 80, 'F-fold-accordion': 16, 'F-remove-late': 7, 'F-remove-confirm': 7, 'F-table-fold': 7, 'F-opener-gone': 152, 'F-remove-asked': 84, 'F-remove-same-dialog': 15, 'F-remove-table-dialog': 16, 'F-remove-ring-key': 12, 'F-scroll-away': 64, 'F-remove-direct': 20, 'F-alert-return': 30, 'F-covered-landing': 37, 'B-leave-blank': 22, 'F-bulk-return': 54, 'N-esc-tab-modal': 20, 'N-esc-tab': 22, 'F-opener-gone-closing': 8, 'N-esc-tab-in-dialog': 26, 'F-open-landing': 7, 'F-confirm-close-parent': 25, 'F-open-landing-info-only': 10, 'F-look': 24, 'F-open-landing-fields': 7, 'F-open-landing-own': 19, 'F-own-id-linked': 15, 'F-open-landing-quiet': 14, 'F-open-no-css-object': 8, 'F-open-landing-field-first': 32, 'F-leave-page-back': 10, 'F-open-landing-list': 17, 'F-open-held-key': 48, 'F-open-landing-roving': 6, 'F-open-landing-no-option': 31, 'F-inner-still-open': 24, 'F-select-pick-in-dialog': 24, 'F-outside-button': 6, 'V-virtual-keys': 32, 'F-folded-tag': 35, 'F-toast-leave': 7, 'F-toast-action': 16, 'F-menu-opened-side': 78, 'F-toast-outside': 8, 'F-entered-from-layer': 19, 'F-toast-resume': 44, 'F-toast-layer': 23, 'F-toast-shortcut': 9, 'F-create-single': 13, 'F-toast-modal-key': 12, 'F-toast-modal-esc': 18, 'E-coexist-aside-esc': 15, 'F-hovercard-press': 18, 'E-hovercard-stays-closed': 18, 'F-press-no-focus': 18, 'F-hovercard-row-gone': 30, 'F-hovercard-focus': 38, 'F-tab-context-return': 14, 'F-roving-leave': 15, 'F-tab-removed': 31, 'F-roving-press-twice': 26, 'S-breadcrumb-collapsed': 15, 'F-aside-return': 12, 'F-unfavorite-page': 9, 'L-menu-dialog': 29 }
 /** 這幾列要走哪幾段、各幾秒(照段的順序);`rows` = null 走全部 */
 const partSecs = (rows) => PARTS.filter((part) => !rows || part.some((row) => rows.has(row))).map((part) => PART_SECS[part[0]] ?? 2.5)
 const total = (list) => list.reduce((sum, secs) => sum + secs, 0)
 /** 照順序發給空出來的 lane,全部走完要幾秒 */
 const lanesTime = (list) => { const ends = new Array(LANES).fill(0); for (const secs of list) ends[ends.indexOf(Math.min(...ends))] += secs; return Math.max(...ends) }
+/** 每一份另外要開頁(同一個弄壞的打包各份共用) */
+const MOUNT_SECS = 0.8
+/** 短的段併成一份,到這個秒數為止:一份一次開頁,拆太細時間都花在開頁 */
+const UNIT_SECS = 20
+/** 這幾列要走的段拆成幾份(每份 = 段的序號 + 估幾秒);久的段自己一份。段與段互不相依,見 runChecks 的 part */
+const unitsOf = (rows) => {
+  const units = []
+  const wanted = PARTS.map((part, no) => ({ no, secs: PART_SECS[part[0]] ?? 2.5 })).filter(({ no }) => !rows || PARTS[no].some((row) => rows.has(row)))
+  for (const { no, secs } of wanted.sort((a, b) => b.secs - a.secs || a.no - b.no)) {
+    const room = units.find((unit) => unit.secs + secs <= UNIT_SECS)
+    if (room) { room.nos.add(no); room.secs += secs } else units.push({ nos: new Set([no]), secs })
+  }
+  return units
+}
+/** 這幾趟(每一趟 = 要量的列)全部拆開、久的先發,走完要幾秒 */
+const jobsTime = (rowSets) => lanesTime(rowSets.flatMap(unitsOf).map((unit) => unit.secs + MOUNT_SECS).sort((a, b) => b - a))
 const SECS = new Map()
 /** 一個突變自己走完要幾秒(加打包約 1 秒) */
 const secsOf = (m) => { if (!SECS.has(m)) SECS.set(m, 1 + total(partSecs(rowsFor(m)))); return SECS.get(m) }
@@ -4136,30 +4153,27 @@ const verdictShard = ({ k, n }) => {
   if (shares.some((share) => !share.size) || shares.reduce((sum, share) => sum + share.size, 0) !== all.size) throw new InstrumentError(`判定切 ${n} 份時有列漏掉、重複,或有一份是空的`)
   return shares[k]
 }
-/**
- * 久的先跑(`run` 已照秒數排好);最久的那幾個要不要由全部 lane 分著走 —— 0 到 3 個,挑估起來最快的。
- * 全部各自走:最久的一條 lane 要走十五分鐘,別條都在等它;全部分著走:每一個都有 lane 在等最長的那一段。
- */
-const sharedCount = (run) => [0, 1, 2, 3].filter((count) => count <= run.length)
-  .map((count) => ({ count, secs: total(run.slice(0, count).map((m) => 1 + lanesTime(partSecs(rowsFor(m))))) + lanesTime(run.slice(count).map(secsOf)) }))
-  .reduce((best, one) => (one.secs < best.secs ? one : best)).count
 /** 切 n 片,每片估幾分(不含準備) */
 const shardMins = (n, pool) => {
   const picked = shardOf(n, pool)
-  const whole = lanesTime(partSecs(null))
   return Array.from({ length: n }, (_, k) => {
-    const run = pool.filter((m) => picked.get(m) === k).sort((a, b) => secsOf(b) - secsOf(a))
-    const count = sharedCount(run)
-    return ((k === 0 ? 1 : 0) + new Set(run.map((m) => m.env).filter(Boolean)).size) * whole
-      + total(run.slice(0, count).map((m) => 1 + lanesTime(partSecs(rowsFor(m))))) + lanesTime(run.slice(count).map(secsOf))
-  }).map((secs) => secs / 60)
+    const run = pool.filter((m) => picked.get(m) === k)
+    const whole = (k === 0 ? 1 : 0) + new Set(run.map((m) => m.env).filter(Boolean)).size
+    return jobsTime([...new Array(whole).fill(null), ...run.map(rowsFor)]) / 60
+  })
 }
+/** 加量以後,最長一片(CI 的時間)先以這個分數為目標 */
+const EXTRA_TARGET_MIN = 7
 // @value-source: .github/workflows/ci.yml 「加量以後最長一片不超過 15 分」
 const EXTRA_LIMIT_MIN = 15
+/** 要加量的至少量到幾成:目標分數放不下就放寬到放得下(到 EXTRA_LIMIT_MIN 為止),還是放不下 = 紅,不得安靜地少量 */
+const EXTRA_FLOOR = 0.5
+/** 本機估時 → CI 分鐘(實測約 1.1 倍,再加準備 1 分) */
+const ciMin = (mins) => Math.max(...mins) * 1.1 + 1
 /**
  * 加量:定義剛改過的突變(--changed / --wide)連鄰居該紅的列一起量,新加或改過的列(--rows)讓鄰居突變也量 —— 少寫一列時,只量名單上的列看不出來。
- * 照估時放,先放快的,放到最長一片換算成 CI 的時間(乘 1.1 加準備 1 分)到上限為止;本機不分片時全放。每一片各自算,輸入一樣、結果就一樣。
- * 回 { asked: 要加量的突變數, taken: 放得下的 }。
+ * 照估時放,先放快的,放到最長一片到 EXTRA_TARGET_MIN 為止;不到 EXTRA_FLOOR 就再放寬。本機不分片時全放。每一片各自算,輸入一樣、結果就一樣。
+ * 回 { asked: 要加量的突變數, taken: 放得下的, limit: 這一輪用的上限(分) }。
  */
 const planExtra = (n, pool) => {
   const wanted = new Set([...(CHANGED ?? []), ...WIDE])
@@ -4171,22 +4185,31 @@ const planExtra = (n, pool) => {
     return { m, rows, secs: total(partSecs(new Set([...SAMPLE_ROWS, ...m.expectRed, ...rows]))) - total(partSecs(rowsFor(m))) }
   }).filter((one) => one.rows.length).sort((a, b) => a.secs - b.secs)
   const take = (count) => { EXTRA.clear(); SECS.clear(); for (const { m, rows } of asked.slice(0, count)) EXTRA.set(m, rows) }
-  let [low, high] = [0, asked.length]
-  while (n && low < high) {
-    const middle = Math.ceil((low + high) / 2)
-    take(middle)
-    if (Math.max(...shardMins(n, pool)) * 1.1 + 1 <= EXTRA_LIMIT_MIN) low = middle
-    else high = middle - 1
+  /** 最長一片不超過 limit 分時放得下幾個 */
+  const fits = (limit) => {
+    let [low, high] = [0, asked.length]
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2)
+      take(middle)
+      if (ciMin(shardMins(n, pool)) <= limit) low = middle
+      else high = middle - 1
+    }
+    return low
   }
-  take(n ? low : high)
-  return { asked: asked.length, taken: EXTRA.size }
+  if (!n) { take(asked.length); return { asked: asked.length, taken: EXTRA.size, limit: null } }
+  const floor = Math.ceil(asked.length * EXTRA_FLOOR)
+  let limit = EXTRA_TARGET_MIN, count = fits(limit)
+  while (count < floor && limit < EXTRA_LIMIT_MIN) count = fits(limit += 1)
+  if (count < floor) throw new InstrumentError(`要加量的 ${asked.length} 個突變,最長一片放寬到 ${EXTRA_LIMIT_MIN} 分也只放得下 ${count} 個(至少要 ${floor} 個)—— 多分幾格(ci.yml),不要少量`)
+  take(count)
+  return { asked: asked.length, taken: EXTRA.size, limit }
 }
 /** `part` 的第一個參數:這一段要真的 DS 樣式(量長相、版面、收起動畫),量完拿掉 */
 const STYLED = { styled: true }
 
 /**
  * @param only 只走含這些列的段(rowsFor);null = 全部
- * @param claim 第幾段由不由這一條 lane 走(runWhole);沒給 = 全部自己走
+ * @param claim 第幾段由不由這一條 lane 走(runJobs);沒給 = 全部自己走
  */
 async function runChecks(page, only, claim = () => true) {
   const out = []
@@ -9609,7 +9632,7 @@ const PLAN = Number(process.argv.find((a) => a.startsWith('--plan='))?.slice('--
 if (PLAN) {
   const extra = planExtra(PLAN, MUTANTS)
   const mins = shardMins(PLAN, MUTANTS)
-  console.log(`切 ${PLAN} 片、${MUTANTS.length} 個突變${NEIGHBOURS ? '(連鄰居)' : ''}:每片估 ${mins.map((m) => m.toFixed(1)).join(' / ')} 分;最長 ${Math.max(...mins).toFixed(1)}、合計 ${total(mins).toFixed(0)}(不含準備;基準一趟 ${(lanesTime(partSecs(null)) / 60).toFixed(1)})${extra.asked ? `;要加量的突變 ${extra.asked} 個,放得下 ${extra.taken} 個` : ''}`)
+  console.log(`切 ${PLAN} 片、${MUTANTS.length} 個突變${NEIGHBOURS ? '(連鄰居)' : ''}:每片估 ${mins.map((m) => m.toFixed(1)).join(' / ')} 分;最長 ${Math.max(...mins).toFixed(1)}、合計 ${total(mins).toFixed(0)}(不含準備;基準一趟 ${(jobsTime([null]) / 60).toFixed(1)})${extra.asked ? `;要加量的突變 ${extra.asked} 個,放得下 ${extra.taken} 個(最長一片 ${extra.limit} 分以內)` : ''}`)
   process.exit(0)
 }
 
@@ -9619,42 +9642,76 @@ const VIEWPORT = { width: 1100, height: 800 }
 
 const bundle = (mutate, depEnv) => bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'escape-and-focus-contract-harness.tsx', mutate, depEnv })
 
-async function walk(page, code, only, claim) {
+/** 頁面現在跑的是哪一趟的程式:打包時蓋在最後一行,每一份走之前、走之後各核對一次。前一趟(別的弄壞)留在分頁上 = 儀器失效,不得算成這一趟的紅或綠 */
+const stampOf = (job) => job.id
+async function needStamp(page, want, when) {
+  const got = await page.evaluate(() => window.__variant ?? null)
+  if (got !== want) throw new InstrumentError(`${when},頁面上是「${got}」的程式,應是「${want}」—— 前一趟留了下來`)
+}
+
+/** 走一份:開乾淨的頁、只走這幾段 */
+async function walk(page, code, want, only, nos) {
   const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene="ctrl"]')
   try {
-    const walked = await runChecks(page, only, claim)
+    await needStamp(page, want, '開頁之後')
+    const { checks } = await runChecks(page, only, (no) => nos.has(no))
+    await needStamp(page, want, '走完之後')
     if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
-    return walked
+    return checks
   } finally {
     dispose()
   }
 }
 
-async function runVariant(page, label, mutate, depEnv, only = null) {
-  const code = await bundle(mutate, depEnv)
-  mutate?.assertApplied?.()
-  const { checks } = await walk(page, code, only)
-  return { label, checks }
-}
-
 /**
- * 完整判定那一趟(判定模式;selftest 的基準與依賴環境的乾淨基準):每條 lane 掛同一份原始碼,照順序走,別條已經領走的段跳過(段與段互不相依,突變那幾趟本來就只挑幾段走)。判的列與判準跟一條走到底相同,
- * 合回來照段的順序報;任何一列沒有人量到 = 儀器失效。
- * 為什麼:一條走到底在 CI 從 455 秒(2026-12-23)長到超過 600 秒,撞到範圍內最新依賴那條 lane 的每支上限,兩格都被砍(run 51565263133)。
- * 突變也能這樣走(mutate、only = 它要量的列):這一片最久的那幾個用,見 sharedCount。
+ * 每一趟判定(判定模式、selftest 的基準、依賴環境的乾淨基準、每一個突變)都照段拆成幾份,全部放同一個佇列、久的先發給空出來的 lane。
+ * 判的列與判準跟一條走到底相同:同一趟的各份跑同一份打包,合回來照段的順序報;有列沒量到、或同一段量了兩次 = 儀器失效。
+ * 為什麼照段拆:一趟綁在一條 lane 上時,最久的那個突變(本機 368 秒)就是整片的下限,多開 lane 也不會短(2026-12-30 量:8 / 12 / 16 條 = 376 / 354 / 345 秒)。
+ * @param jobs { id, title, m, env, only } —— only = 要量的列,null = 全部
  */
-async function runWhole(pages, label, depEnv, mutate = null, only = null) {
-  const code = await bundle(mutate, depEnv)
-  mutate?.assertApplied?.()
-  const taken = new Set()
+async function runJobs(pages, jobs, say = () => {}) {
+  const ids = new Set(jobs.map((job) => job.id))
+  if (ids.size !== jobs.length) throw new InstrumentError('有兩趟判定用同一個編號 —— 分不出頁面上是哪一趟')
+  const code = new Map()
+  /** 同一趟的各份共用一次打包(鍵 = 這一趟自己,不是檔名:兩個突變改同一支檔也各打各的) */
+  const codeOf = (job) => {
+    if (!code.has(job)) {
+      const mutate = job.m && mutantFor(SOURCE_ROOT, job.m.file, job.m.apply)
+      code.set(job, bundle(mutate, job.env).then((text) => { mutate?.assertApplied?.(); return `${text}\n;window.__variant = ${JSON.stringify(stampOf(job))}` }))
+    }
+    return code.get(job)
+  }
+  const got = new Map(jobs.map((job) => [job, []]))
+  const left = new Map()
+  const queue = jobs.flatMap((job) => { const units = unitsOf(job.only); left.set(job, units.length); return units.map((unit) => ({ job, ...unit })) }).sort((a, b) => b.secs - a.secs)
+  let next = 0
   let failure = null
-  const claim = (no) => !failure && !taken.has(no) && Boolean(taken.add(no))
-  const lanes = (await Promise.allSettled(pages.map((page) => walk(page, code, only, claim).catch((error) => { failure ??= error; throw error })))).map((r) => r.value)
+  // 任一條 lane 儀器失效就不再領新的(整趟本來就不能算通過),其他 lane 把手上那一份跑完再收
+  await Promise.all(pages.map(async (page) => {
+    for (let unit = queue[next++]; unit && !failure; unit = queue[next++]) {
+      const { job, nos } = unit
+      try {
+        if (!got.get(job).length && !job.started) { job.started = true; say('開始', job.id) }
+        got.get(job).push(...await walk(page, await codeOf(job), stampOf(job), job.only, nos))
+        left.set(job, left.get(job) - 1)
+        if (!left.get(job)) { code.delete(job); say('結束', job.id) }
+      } catch (error) {
+        // 儀器失效要說出是哪一趟(lane 並行,只印第一個失效;沒有編號就無從判斷是突變弄壞了場景還是機器慢)
+        if (error instanceof InstrumentError) error.message = `${job.m ? `突變 ${job.id}` : job.title}:${error.message}`
+        failure ??= error
+      }
+    }
+  }))
   if (failure) throw failure
-  const checks = lanes.flatMap((lane) => lane.checks).sort((a, b) => a.part - b.part)
-  const missing = [...(only ?? lanes[0].rows)].filter((row) => !checks.some((c) => c.id === row))
-  if (missing.length) throw new InstrumentError(`分給 ${pages.length} 條 lane 之後,沒有人量到 ${missing.join(' / ')}`)
-  return { label, checks }
+  return jobs.map((job) => ({ label: job.title, checks: merged(job, got.get(job)) }))
+}
+/** 一趟的各份合回來:照段的順序;該量的列一列不少,同一段不得量兩次 */
+function merged(job, checks) {
+  const want = PARTS.flatMap((part, no) => (!job.only || part.some((row) => job.only.has(row)) ? part.map((row) => `${no}:${row}`) : []))
+  const have = checks.map((c) => `${c.part}:${c.id}`)
+  const missing = [...new Set(want)].filter((key) => !have.includes(key)), extra = have.filter((key, i) => !want.includes(key) || have.indexOf(key) !== i)
+  if (missing.length || extra.length) throw new InstrumentError(`${job.title}:照段拆開之後${missing.length ? `,沒有人量到 ${missing.join(' / ')}` : ''}${extra.length ? `,多量了 ${extra.join(' / ')}` : ''}`)
+  return [...checks].sort((a, b) => a.part - b.part)
 }
 
 function report({ label, checks }) {
@@ -9667,6 +9724,28 @@ function report({ label, checks }) {
 const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
 /** 判定紅的那一行 —— 判定模式與 selftest 基準共用(CI 只跑 --selftest,基準紅就是產品裁決,不能只印「量具不可信」) */
 const verdictRedLine = (red) => `\n✗ escape-and-focus 契約:${red.length} 條不符(${red.join(' / ')})—— SSOT keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」「按了之後自己變停用」「關了之後焦點去哪」`
+
+/**
+ * 「前一個弄壞殘留到下一個」的對照(每一片都跑):同一個分頁先後開兩趟,第二趟故意換成前一趟的程式 → 核對編號那一步必須講得出來。
+ * 另故意讓一趟少量一段、多量一段 → 合回來那一步必須講得出來。講不出來 = 這兩道防線壞了,整片不能算通過。
+ */
+async function residueControl(page) {
+  const text = await bundle()
+  const stamped = (id) => `${text}\n;window.__variant = ${JSON.stringify(id)}`
+  const nos = unitsOf(new Set(['CTRL-clean']))[0].nos, only = new Set(['CTRL-clean'])
+  const caught = async (run) => { try { await run(); return null } catch (error) { if (error instanceof InstrumentError) return error.message; throw error } }
+  const checks = await walk(page, stamped('前一趟'), '前一趟', only, nos)
+  const job = { title: '對照', only }
+  const cases = [
+    ['前一趟的程式留在分頁上', await caught(() => walk(page, stamped('前一趟'), '這一趟', only, nos)), '前一趟留了下來'],
+    ['少量一段', await caught(async () => merged(job, [])), '沒有人量到'],
+    ['同一段量兩次', await caught(async () => merged(job, [...checks, ...checks])), '多量了'],
+  ]
+  merged(job, checks)
+  const silent = cases.filter(([, message, want]) => !message?.includes(want))
+  if (silent.length) throw new InstrumentError(`照段拆開的防線抓不到:${silent.map(([what]) => what).join(' / ')}`)
+  console.log(`· 照段拆開的對照:${cases.map(([what]) => what).join('、')},都抓得到`)
+}
 
 let browser
 const laneBrowsers = []
@@ -9687,7 +9766,7 @@ try {
   if (!SELFTEST) {
     const mine = SHARD && verdictShard(SHARD)
     if (mine) console.log(`· 第 ${SHARD.k}/${SHARD.n} 份:${mine.size} 列,其餘在別份`)
-    const result = await runWhole(await openLanes(LANES), `原始碼 = ${rootLabel}`, undefined, null, mine)
+    const [result] = await runJobs(await openLanes(LANES), [{ id: '判定', title: `原始碼 = ${rootLabel}`, only: mine || null }])
     report(result)
     const red = redIds(result.checks)
     if (red.length) {
@@ -9707,7 +9786,7 @@ try {
     const pool = CHANGED ? MUTANTS.filter((m) => m.expectRed.some((row) => changedRows.has(row))) : MUTANTS
     if (CHANGED) console.log(`\n· 只改了突變名單:定義有變的 ${CHANGED.length} 個,加上跟它們共用該紅列的,共 ${pool.length} / ${MUTANTS.length} 個;合併前與 main 照跑全部`)
     const extra = planExtra(SHARD?.n, pool)
-    if (extra.asked) console.log(`\n· 名單或列有改:${extra.asked} 個突變要加量,這一輪加了 ${extra.taken} 個${extra.taken < extra.asked ? `;其餘 ${extra.asked - extra.taken} 個放進去最長一片會超過 ${EXTRA_LIMIT_MIN} 分,由每週那一輪量` : ''}`)
+    if (extra.asked) console.log(`\n· 名單或列有改:${extra.asked} 個突變要加量,這一輪加了 ${extra.taken} 個${extra.taken < extra.asked ? `;其餘 ${extra.asked - extra.taken} 個放進去最長一片會超過 ${extra.limit} 分,由每週那一輪量` : ''}`)
     const picked = SHARD && shardOf(SHARD.n, pool)
     const RUN = (ONLY ? pool.filter((m) => ONLY.includes(m.id)) : pool)
       .filter((m) => !picked || picked.get(m) === SHARD.k)
@@ -9719,52 +9798,16 @@ try {
     if (!RUN.length && !CHANGED && SHARD?.k !== 0) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
     // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)
     const envs = [...new Set(RUN.map((m) => m.env).filter(Boolean))]
-    // 要走全部段的(基準、依賴環境的乾淨基準)先跑,每一趟都由全部 lane 分著走;走完再各自領突變,照佇列的順序回報。
-    // 基準兩次都卡在只用一條 lane:單獨先跑(run 51017998333)、跟突變排同一個佇列(2026-12-26 一趟長到 1,223 秒,帶基準的第 0–2 片因此最少 20.4 分,再多分幾片也不會短)。
-    const whole = [
-      ...(withBaseline ? [{ title: '現行原始碼(selftest 基準,必須全綠)' }] : []),
-      ...envs.map((env) => ({ title: `乾淨基準(依賴環境:${env.title};現行原始碼、不突變 —— 必須全綠)`, env })),
-    ]
     const queue = [
-      ...whole,
-      ...RUN.map((m) => ({ title: `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, m, env: m.env })),
+      ...(withBaseline ? [{ id: '基準', title: '現行原始碼(selftest 基準,必須全綠)', only: null }] : []),
+      ...envs.map((env) => ({ id: `乾淨基準 ${env.id}`, title: `乾淨基準(依賴環境:${env.title};現行原始碼、不突變 —— 必須全綠)`, env, only: null })),
+      ...RUN.map((m) => ({ id: m.id, title: `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, m, env: m.env, only: rowsFor(m) })),
     ]
-    const results = new Array(queue.length)
     // 每一趟開始、結束各印一行:結果要等全部走完才印,被時限砍掉時,少了這兩行就看不出停在哪一道
-    const timed = async (name, run) => {
-      const stamp = (word) => console.log(`· ${new Date().toISOString().slice(11, 19)} ${word} ${name}`)
-      stamp('開始')
-      const result = await run()
-      stamp('結束')
-      return result
-    }
-    // 排在最前面、最久的那幾個也由全部 lane 分著走(sharedCount)
-    const shared = whole.length + sharedCount(RUN)
+    const say = (word, id) => console.log(`· ${new Date().toISOString().slice(11, 19)} ${word} ${id}`)
     const lanePages = await openLanes(queue.length ? LANES : 1)
-    for (const [i, { title, m, env }] of queue.slice(0, shared).entries()) {
-      results[i] = await timed(m?.id ?? title, () => runWhole(lanePages, title, env, m && mutantFor(SOURCE_ROOT, m.file, m.apply), m && rowsFor(m))).catch((error) => {
-        if (error instanceof InstrumentError) error.message = `${m ? `突變 ${m.id}` : title}:${error.message}`
-        throw error
-      })
-    }
-    let next = shared
-    let laneFailure = null
-    const settled = await Promise.allSettled(lanePages.map(async (lanePage) => {
-      // 任一條 lane 儀器失效就不再領新的突變(整趟本來就不能算通過),其他 lane 把手上那一個跑完再收
-      for (let i = next++; i < queue.length && !laneFailure; i = next++) {
-        const { title, m, env } = queue[i]
-        try {
-          results[i] = await timed(m.id, () => runVariant(lanePage, title, mutantFor(SOURCE_ROOT, m.file, m.apply), env, rowsFor(m)))
-        } catch (error) {
-          // 儀器失效要說出是哪一個突變那一趟(lane 並行,結尾只印第一個失效;沒有 id 就無從判斷是突變弄壞了場景還是機器慢)
-          if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
-          laneFailure ??= error
-          throw error
-        }
-      }
-    }))
-    const rejected = settled.find((r) => r.status === 'rejected')
-    if (rejected) throw rejected.reason
+    const results = await runJobs(lanePages, queue, say)
+    await residueControl(lanePages[0])
     for (const [i, { m, env }] of queue.entries()) {
       const result = results[i]
       report(result)
