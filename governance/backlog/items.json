@@ -74367,6 +74367,26 @@
       },
       "order": 207,
       "orderReason": "不做:使用者看過查證後選擇維持現狀"
+    },
+    {
+      "id": "BL-1541",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "none": "產品自己的測試怎麼接進必過檢查;八塊量的是設計系統這邊的治理與檢查,沒有這個組成"
+      },
+      "title": "產品不能把自己的測試加進必過檢查:verify:consumer 整條鎖定,多接一步就被擋",
+      "rootCause": "consumer-verify-has-no-product-step",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到,擋的是產品要多加檢查;② 沒有弄壞已做好的,鎖定是照設計,產品也可能接在自己子套件的 build 後面(還沒實際跑過);③ 他沒有要求",
+      "suggestion": "鎖定的 verify:consumer 在 build 與 audit:a11y 之間固定加一步 npm run verify:product --if-present。verify:product 由產品自己定義、不鎖定;沒定義的產品行為不變,上游的步驟照舊鎖定,產品只能加、不能換掉原有的。這是新的對外約定,動手前先問使用者。做的時候一起決定:產品把 verify:product 刪掉時 --if-present 不會紅,要不要由 governance:check 印警告",
+      "evidence": [
+        "產品回報(0.1.0-beta.168):想把一支瀏覽器測試接在 build 之後,governance:check 擋下 GOV-SCRIPT-001「required package script verify:consumer drifted from immutable governance BOM」",
+        "在哪:packages/design-system/ds-canonical/fork/consumer/governance-check.mjs 逐支比對 requiredScripts,鎖定值在 packages/design-system/ds-canonical/fork/consumer/lock.json;兩處都看過",
+        "found-by/not-user-followup:產品要加自己的測試時碰到"
+      ],
+      "verifiedAt": "e4d7266bb"
     }
   ],
   "nonTaskPrompts": [
