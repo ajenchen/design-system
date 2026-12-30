@@ -8989,7 +8989,7 @@ async function runChecks(page, only, claim = () => true) {
     plain && rightCloses && !overMenu && !overDialog && tapped, { plain, rightCloses, overMenu, overDialog, tapped })
 
   // ── F-hovercard-return(不是鍵盤給的焦點不開卡;hover-card.spec.md「A11y 預設」)──
-  // 「沒有跳出來」要等過開啟延遲才算數:等 1.5 秒(卡片延遲的兩倍以上);同一場的鍵盤那一輪證明這個等法等得到卡
+  // 「沒有跳出來」要等過開啟延遲才算數:等 1.5 秒(卡片延遲的兩倍以上)
   const CARD = '[data-card]'
   const cardWithin = () => page.waitForSelector(CARD, { timeout: 1500 }).then(() => true, () => false)
   await scene('hoverCardReturn')
@@ -9002,8 +9002,12 @@ async function runChecks(page, only, claim = () => true) {
   await page.evaluate(() => document.activeElement?.blur()) // 卡片還開著就換場景(弄壞時)= 觸發點連同卡片不見,焦點會接到新場景第一站,下面的 Tab 就多走一格
   await scene('hoverCardReturn')
   await d.press('Tab'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, '鍵盤打不開對話框')
+  // 「要跳出來」不等固定幾秒(慢的機器沒壞也會紅):焦點還回來時排的 0.7 秒計時扣住再放,到了就要開著
+  const opening = await holdTimers(700)
   await d.press('Escape')
-  const keyboard = { ...await page.evaluate(() => ({ onTrigger: !!document.activeElement?.matches('[data-open]'), focusVisible: !!document.activeElement?.matches(':focus-visible') })), after: await cardWithin() }
+  const keyboard = { ...await page.evaluate(() => ({ onTrigger: !!document.activeElement?.matches('[data-open]'), focusVisible: !!document.activeElement?.matches(':focus-visible') })) }
+  await opening.fire('all'); await opening.end()
+  keyboard.after = !!(await page.$(CARD))
   check('F-hovercard-return', 'contract', '人員卡的觸發點同時是對話框的開啟鈕:滑鼠開、滑鼠點 × 關 → 對話框開著時與關掉後都不跳卡;鍵盤 Esc 關、焦點還回來 → 卡照開',
     !mouse.whileOpen && !mouse.after && keyboard.onTrigger && keyboard.focusVisible && keyboard.after, { mouse, keyboard })
 

@@ -3634,6 +3634,13 @@ export const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(event\.currentTarget\.dataset\.state === "closed"\) hideFromRadixOpen\(event\)\n\s*else /, ''),
   },
   {
+    id: 'hovercard-once-only',
+    what: '名片收過一次就再也打不開(收起之後,移開再滑過也不開)',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['E-hovercard-stays-closed'],
+    apply: (src) => replaceOnce(src, /if \(!open\) closedAt\.current = performance\.now\(\)/, 'if (open) closedAt.current = -1; else if (closedAt.current === -1) closedAt.current = Infinity'),
+  },
+  {
     id: 'hovercard-row-gone-lost',
     what: '名片連同人名那一列一起不見時不接焦點(修前:掉到頁面最外層)',
     file: 'lib/overlay-focus-return.ts',
