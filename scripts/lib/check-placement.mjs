@@ -402,19 +402,20 @@ export function mergePointSelection(lines, measurements, budget, { measure = fal
  * 回 { state, why, savedSeconds, costSeconds, prepSeconds, placement: Map(key → { place, why, seconds }) }。state:
  *   worth 有值得先跑的;none 沒有(不用先在本機跑);unmeasured 省多少或花多少量不到(沒量到 ≠ 不值得);no-ci 沒有可讀回的 CI → 全部本機。
  */
-/** 純函式:首紅紀錄(scripts/data/first-red-lines.json)→ 要推前先跑的行 Map(原文行 → { count, seconds });秒數超過上限的不收 */
+/** 純函式:首紅紀錄(scripts/data/first-red-lines.json)→ 要推前先跑的行 Map(原文行 → { count, seconds, noStorybook });寫了 notFixed 理由的不收,其餘不看秒數 */
 export function firstRedLines(data) {
   const out = new Map()
-  for (const { line, localSeconds } of data?.reds ?? []) {
-    if (!(localSeconds <= data.maxLocalSeconds)) continue
-    out.set(line, { count: (out.get(line)?.count ?? 0) + 1, seconds: localSeconds })
+  for (const { line, localSeconds, notFixed, readsStorybook } of data?.reds ?? []) {
+    if (notFixed) continue
+    const prior = out.get(line)
+    out.set(line, { count: (prior?.count ?? 0) + 1, seconds: localSeconds, noStorybook: readsStorybook === false && prior?.noStorybook !== false })
   }
   return out
 }
 
 export function localFirstSelection(lines, measurements, cap, firstRed = new Map()) {
   const secondsOf = (key) => { const s = measurements?.local?.get(key)?.seconds; return Number.isFinite(s) ? s : null }
-  // 第二個輸入:前幾輪在這一行先紅過幾次。省不省得到一輪只看時間;第一次讀回要綠,紅過而且便宜的行一律先跑,要建置的由執行器先建(BL-1021)
+  // 第二個輸入:前幾輪在這一行先紅過幾次。省不省得到一輪只看時間;第一次讀回要綠,紅過的行一律先跑,要建置的由執行器先建(BL-1021)
   const red = lines.filter((line) => firstRed.has(String(line.command).trim()))
   const result = (state, why, chosen = new Set(), { saved = null, cost = null, prep = null } = {}) => {
     const forced = state === 'no-ci' ? new Set() : new Set(red.map((line) => line.key))

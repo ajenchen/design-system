@@ -2125,11 +2125,14 @@ export function stepReads(commands, outputs, { closureOf, readText, scripts = pk
 /**
  * 純函式:一步(或它的幾行)本機要先做好的準備 = 整步都是準備的(prepFixed,每一行都要)+ 夾在檢查步驟裡、這幾行讀得到它產出的。
  * 沒有 closureOf / readText(判不了)、沒有 prepFixed / prepEmbedded(舊形狀)、或準備行沒登記產出 → 照舊列(寧多勿少);順序照 s.prep。
+ * firstRed:這幾行全部實測過不讀 Storybook(noStorybook)→ 原始碼只是寫到路徑,不建(BL-1021)。
  */
-export function stepPrep(s, { closureOf = null, readText = null, commands = s.commands } = {}) {
+export function stepPrep(s, { closureOf = null, readText = null, commands = s.commands, firstRed = new Map() } = {}) {
   if (!Array.isArray(s.prepFixed) || !Array.isArray(s.prepEmbedded)) return s.prep ?? []
   const keep = new Set(s.prepFixed)
+  const unread = commands.length > 0 && commands.every((c) => firstRed.get(c.trim())?.noStorybook)
   for (const line of s.prepEmbedded) {
+    if (unread && line === 'npm run build-storybook') continue
     const outputs = PREP_OUTPUTS[line]
     if (!outputs || !closureOf || !readText || stepReads(commands, outputs, { closureOf, readText })) keep.add(line)
   }
@@ -2144,7 +2147,7 @@ export const CHEAP_ONLY_WHY = '--cheap-static 只先跑划算的全庫靜態:這
  *  同一個 job 裡,前一步因只在 CI 而沒跑、它寫到的 tmp/<名> 後一步也讀 → 後一步一起 skip(0.1.0-beta.162 ci2 收據實測:
  *  「Build the reference (main) Storybook」只在 CI,沒跑;接著的比例閘讀 tmp/ref-storybook,本機照跑必紅在「沒有 iframe.html」——
  *  那是缺前置,不是判定;記成 SKIP 列在最後,沒驗 ≠ 過)。 */
-export function runnerUnits(picked, { envFacts = null, closureOf = null, readText = null, hookSelection = null, packageOnly = false, mergePoint = false, measurements = null, mergePointPlacement = null, cheapPlacement = null, cheapOnly = false } = {}) {
+export function runnerUnits(picked, { envFacts = null, closureOf = null, readText = null, hookSelection = null, packageOnly = false, mergePoint = false, measurements = null, mergePointPlacement = null, cheapPlacement = null, cheapOnly = false, firstRed = new Map() } = {}) {
   // 分工(check-placement):--package(包的工作副本)與 --merge-point(整合分支的合回點)都照實測判本機 / GitHub;
   // 兩者只差在 mergePointPlan 收的那幾行(mergePointLines)—— --package 判跨包交 CI,合回點裁決已定、一行一個單位照其餘判序。
   // 其餘(整步重跑、hook 全套、對不出讀什麼、讀 Storybook 建置的行)兩種模式一樣照 --package 交 CI
@@ -2204,7 +2207,7 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
     if (mergePoint && s.mergePointLines?.length) {
       const selection = mergePointPlacement ?? mergePointSelection(s.mergePointLines.map((line) => ({ key: mergePointLineKey(s, line) })), measurements, null)
       const collected = new Set(s.mergePointLines)
-      const piece = (commands, extra) => ({ ...unit, ...extra, prep: stepPrep(s, { closureOf, readText, commands }), script: `${commands.map(localCommand).join('\n')}\n` })
+      const piece = (commands, extra) => ({ ...unit, ...extra, prep: stepPrep(s, { closureOf, readText, commands, firstRed }), script: `${commands.map(localCommand).join('\n')}\n` })
       const decide = (p, verdict) => (verdict.place === LOCAL ? p : { ...p, skip: toCi(verdict.why) })
       const rest = s.commands.filter((line) => !collected.has(line))
       const stepCross = s.wholeReasons?.length ? `整步要跑:${s.wholeReasons[0]}` : null
@@ -2825,7 +2828,7 @@ cli: if (isDirectRun(import.meta.url)) {
     const collectedKeys = result.picked.flatMap((s) => (s.mergePointLines ?? []).map((line) => ({ key: mergePointLineKey(s, line) })))
     const mergePointPlacement = !MERGE_POINT ? null : cheapOnly ? localFirst.placement : mergePointSelection(collectedKeys, measurements, budget, { measure: args.includes('--measure-lines') })
     const cheapPlacement = MERGE_POINT ? null : localFirst?.placement ?? null
-    const units = runnerUnits(runPicked, { envFacts, readText, closureOf: closureOfFile, hookSelection, packageOnly: PACKAGE_ONLY, mergePoint: MERGE_POINT, measurements, mergePointPlacement, cheapPlacement, cheapOnly })
+    const units = runnerUnits(runPicked, { envFacts, readText, closureOf: closureOfFile, hookSelection, packageOnly: PACKAGE_ONLY, mergePoint: MERGE_POINT, measurements, mergePointPlacement, cheapPlacement, cheapOnly, firstRed: cheapOnly ? firstRed : new Map() })
     for (const u of units.filter((x) => x.hookSuites)) {
       const h = u.hookSuites
       console.log(`hook 測試(BL-527,work-process.md「本機檢查」):${h.mode === 'subset' ? `本機只跑 ${h.ran.length} / ${h.total} 支 —— ${h.ran.map((r) => `${r.suite}(引用 ${r.because.slice(0, 2).join(', ')}${r.because.length > 2 ? ` 等 ${r.because.length} 個` : ''})`).join('、')}` : h.mode === 'full' ? `全套 ${h.total} 支 —— ${h.reason}` : `0 支 —— ${h.reason}`}`)
