@@ -522,6 +522,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /horizontal\(size\.now\) \? size\.width : size\.widest/, 'size.width'),
   },
   {
+    id: 'first-turn-forgotten',
+    what: 'Radix 還沒擺過時改到下方不記 —— 內容跟著變窄就判回右側,晚算完的那一次把已經擺好的下方蓋掉',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['L-wide-by-side'],
+    apply: (src) => replaceOnce(src, /next\?\.fallbackSide \?\? \(placed \? /, '(placed ? next?.fallbackSide ?? '),
+  },
+  {
     id: 'sideways-flips-back',
     what: '修前(BL-1460):開在左右側的交給套件重判 —— 換到對側之後,內容一變窄就跳回首選側',
     file: 'tokens/elevation/overlay-geometry.ts',
@@ -2408,17 +2415,18 @@ async function runRestlessChecks(code) {
       page.evaluate((s) => new Promise((done) => {
         window.__scene(s)
         // late = 停下來之後的 10 格裡側別還改了幾次:一格之內換過去又換回來的,每格看一次看不到。
+        // back = 從下方、上方離開了幾次:每次換側都算,不看有沒有撞上畫面那一格(一格之內換過去又換回來的,量到幾次要看機器快慢)。
         // widths:等它擺在左側才開始記(還沒擺好的那一格寫的是首選側),看到換到右側再過 2 格算停下來;其他的看滿 20 格
-        const sides = []; let late = 0, after = 0, waited = 0
-        const changed = new MutationObserver((list) => { if (after > 2) late += list.length })
-        changed.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-side'] })
+        const sides = []; let late = 0, back = 0, after = 0, waited = 0
+        const changed = new MutationObserver((list) => { if (after > 2) late += list.length; back += list.filter((m) => ['top', 'bottom'].includes(m.oldValue)).length })
+        changed.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-side'], attributeOldValue: true })
         const step = () => {
           const at = document.querySelector('[data-radix-popper-content-wrapper] > *')?.dataset.side
           if (s.widths && !sides.length && at !== 'left' && (waited += 1) < 90) return requestAnimationFrame(step)
           if (at) sides.push(at)
           if (s.widths ? sides.includes('right') : sides.length >= 20) after += 1
           if (after < 13 && sides.length < 90) return requestAnimationFrame(step)
-          changed.disconnect(); done({ sides, late })
+          changed.disconnect(); done({ sides, late, back })
         }
         requestAnimationFrame(step)
       }), { kind: 'restless', ...scene }).catch(() => null),
@@ -2428,7 +2436,7 @@ async function runRestlessChecks(code) {
     if (!seen) await close()
     if (errors.length) throw new InstrumentError(`頁面例外:${errors.join(' | ')}`)
     const sides = seen?.sides
-    return { ...scene, frozen: !seen, turns: sides?.filter((side, i) => i && side !== sides[i - 1]).length, late: seen?.late, end: sides?.at(-1) }
+    return { ...scene, frozen: !seen, turns: sides?.filter((side, i) => i && side !== sides[i - 1]).length, late: seen?.late, back: seen?.back, end: sides?.at(-1) }
   }
   const wide = []
   for (const scene of [{ side: 'right', by: 'data-side' }, { side: 'left', by: 'data-side' }, { side: 'right', by: 'data-side-fallback' }, { side: 'right', by: 'data-side', card: true }, { side: 'right', by: 'data-side', inner: true }, { side: 'right', by: 'data-side', inner: true, card: true }]) wide.push(await read(scene))
@@ -2437,7 +2445,7 @@ async function runRestlessChecks(code) {
   const chase = await read({ side: 'bottom', chase: true })
   await close()
   return [
-    { id: 'L-wide-by-side', kind: 'contract', title: '開在左右側、內容的寬跟著開在哪一側變(小窗左右各一、看改擺記號的、名片;寬寫在外框上、寫在內容裡)→ 換一次就停在下方,不來回閃、頁面不凍住', pass: wide.every((m) => !m.frozen && m.turns <= 1 && m.end === 'bottom'), detail: wide },
+    { id: 'L-wide-by-side', kind: 'contract', title: '開在左右側、內容的寬跟著開在哪一側變(小窗左右各一、看改擺記號的、名片;寬寫在外框上、寫在內容裡)→ 換一次就停在下方,不來回閃、頁面不凍住', pass: wide.every((m) => !m.frozen && m.turns <= 1 && m.back === 0 && m.end === 'bottom'), detail: wide },
     { id: 'L-side-own-width', kind: 'contract', title: '開在左右側、內容在左側寬右側窄(小窗、名片):觸發點推到右側放得下的地方 → 換到右側就停,不被拉回左側', pass: own.every((m) => !m.frozen && m.turns === 1 && m.late === 0 && m.end === 'right'), detail: own },
     { id: 'L-chase-alive', kind: 'contract', title: '虛擬錨點跟著浮層走、判定永遠停不下來 → 頁面照樣有回應', pass: !chase.frozen, detail: chase },
   ]

@@ -186,7 +186,9 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
         ownCap = false
       }
       const width = node.offsetWidth
-      if (placed) open.widest = Math.max(open.widest, width)
+      // 寬與「已經改到上下側」在 Radix 還沒擺過時也記(高不記,理由在上面):內容的寬跟著 `data-side-fallback` 變的,一改擺就變窄;不記的話會判回左右側,
+      // 多交給 Radix 一次舊的擺法 —— 那一次可能比新的晚算完、蓋掉新的(floating-ui 不分先後),打開時就在下方與右側之間多換一次
+      open.widest = Math.max(open.widest, width)
       next = resolvePlacement(o, reference, {
         width,
         // 已經改到上下側 → 要不要回左右側拿它判。拿現在的寬判,內容的寬跟著開在哪一側變時會來回換個不停,又都是同步換,整頁凍住
@@ -198,7 +200,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
         drawn: open.pressed ? Infinity : node.offsetHeight,
         edges: visibleEdgesOf(node, viewport),
       }, viewport)
-      if (placed) open.side = next?.fallbackSide ?? next?.side ?? (opensVertically(o) ? o.side : undefined)
+      open.side = next?.fallbackSide ?? (placed ? next?.side ?? (opensVertically(o) ? o.side : undefined) : undefined)
     }
     if (!ownCap) node?.style.removeProperty(OVERLAY_AVAILABLE_HEIGHT_VAR) // 交回 Radix 擺 → 上限也交回
     const pace = paced.current
