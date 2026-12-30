@@ -4927,7 +4927,7 @@ async function playRelease(base, name, scene, edits = []) {
   writeFileSync(join(dir, 'bin/curl'), FAKE_CURL)
   chmodSync(join(dir, 'bin/curl'), 0o755)
   writeFileSync(join(dir, 'log'), '')
-  const child = spawn(process.execPath, [ORCHESTRATOR, 'auto', '--no-wait'], {
+  const child = spawn(process.execPath, [ORCHESTRATOR, 'auto', '--no-wait', ...(scene.json ? ['--json'] : [])], {
     cwd: repo,
     env: { PATH: `${join(dir, 'bin')}:${process.env.PATH}`, HOME: dir, GH_TOKEN: 'fake', FAKE_SCENE: join(dir, 'scene.json'), FAKE_LOG: join(dir, 'log'), GOVERNANCE_RELEASE_CONSENT_DIR: join(repo, '.git/governance/release-consent') },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -4967,6 +4967,8 @@ const EXPECT = {
     ...(play.requests.findLastIndex(isWrite) < play.requests.findIndex(isReportHealth) ? [] : ['報表那一段排在派出前面']),
     ...(/防線健康\(規則/.test(play.out) ? [] : ['防線健康沒有印']),
   ],
+  // --json 是一次印完整的一份:那一段的三格照舊在裡面,不延後
+  json: play => ['scheduledMonitors', 'ciTimeoutHeadroom', 'defenseHealth'].filter(key => !play.out.includes(`\n  "${key}": `)).map(key => `--json 少了 ${key}`),
   // 必過項是紅的、還沒合併:什麼都不寫
   unmerged: play => [
     ...(writesOf(play).length ? [`還沒合併卻寫了:${writesOf(play).join(' / ')}`] : []),
@@ -4996,6 +4998,7 @@ test('已合併、只差發布:先派 Release 再讀報表那一段;還沒合併
   const open = { merged: false }
   const plays = [
     ['merged', { merged: true }],
+    ['json', { merged: true, json: true }],
     ['unmerged', { ...open, checks: 'failure' }],
     ['stopped', open],
     ['unconsented', open, [cleared]],
@@ -5005,6 +5008,7 @@ test('已合併、只差發布:先派 Release 再讀報表那一段;還沒合併
   const broken = [
     ['merged', { merged: true }, [["=== 'complete')\n}\n\n/** 讀那一段", "=== 'never')\n}\n\n/** 讀那一段"]], /排在派出前面/],
     ['merged', { merged: true }, [['  if (!pending.report) return\n', '  return\n']], /防線健康沒有印/],
+    ['json', { merged: true, json: true }, [['const later = deferHealth && !json && ', 'const later = deferHealth && ']], /少了 defenseHealth/],
     ['unmerged', { ...open, checks: 'failure' }, [["const incomplete = report.steps.find(step => step.status !== 'complete')\n    if (!incomplete) {", "const incomplete = { id: 'publish', status: 'ready' }\n    if (!incomplete) {"]], /還沒合併卻寫了/],
     ['stopped', open, [['      if (mergeStop.stop) {', '      if (false) {']], /沒有停在防線健康/],
     ['unconsented', open, [cleared, ["      if (incomplete.status === 'awaiting-consent') {", '      if (false) {']], /沒有停在等同意/],
