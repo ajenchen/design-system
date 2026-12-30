@@ -174,7 +174,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | gate-meta-test-inventory-tests | `scripts/tests/test-gate-meta-test-exclusion-inventory.mjs` | `sha256:cf56f04e68ea59ecfc0fb5180388916fce6d3994b910b5e6c90113f938606982` |
 | gate-meta-test-isolation-tests | `scripts/tests/test-run-gate-meta-tests-isolation.mjs` | `sha256:c21725d5f09a416eeedcb047f1160d6bbb97350d14e22af34c0af7a5ff428242` |
 | gate-meta-test-runner | `scripts/tools/run-gate-meta-tests.mjs` | `sha256:bff6faf90aaf44ad197270d40cf0ffcdd9c7f4f9b6505d22b6ec791f8fad23c3` |
-| github-repository-governance | `.github/` | `sha256:d0364a668bad6ce8972f83fee5116b5b235a1d1c6d4c0cb59cfb7464ce958df5` |
+| github-repository-governance | `.github/` | `sha256:b83890684249f7a083f1d77eab8f5b284058ea7c4b9bfb82a62a9a0a4a2a1ad0` |
 | governance-audit-coverage-metadata | `generated/governance/audit-coverage-matrix.json` | `sha256:6c9e2b903f486f48dcb894737505dd3f3d397828132f49cac62494b1018bb06b` |
 | governance-authority-setup-cli | `scripts/gates/static/setup-authority-governance.mjs` | `sha256:d3cb00ca9af3cf1db6732fbff2d88a0ece0dbeaf3b6f5b0a8ab0ba461016589e` |
 | governance-authority-setup-tests | `infra/governance/test/authority-setup.test.mjs` | `sha256:884184eb23668643491d1cf33bdf8ca03dc643c2b1a826b35ebf05f646080492` |

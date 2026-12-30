@@ -49,13 +49,24 @@ const server = http.createServer(async (req, res) => {
   }
 })
 await new Promise((r) => server.listen(8080, '127.0.0.1', r))
-const sim = (...a) => execFileSync('xcrun', ['simctl', ...a], { stdio: ['ignore', 'pipe', 'pipe'] }).toString()
+const once = (...a) => execFileSync('xcrun', ['simctl', ...a], { stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 }).toString()
+/** 剛開機的模擬器常回 ETIMEDOUT:等一下再試,試滿才算壞 */
+async function sim(...a) {
+  for (let i = 0; ; i++) {
+    try { return once(...a) } catch (e) {
+      const why = String(e.stderr ?? e.message).replace(/\s+/g, ' ').slice(0, 200)
+      console.log(`RETRY ${i} ${a[0]}: ${why}`)
+      if (i >= 8) throw new Error(why)
+      await sleep(8000)
+    }
+  }
+}
 async function shot(story, v) {
   const tag = `${story}__${v}`
-  sim('openurl', UDID, `http://127.0.0.1:8080/iframe.html?viewMode=story&id=${encodeURIComponent(P + story)}&globals=theme:dark&tag=${tag}&v=${v}`)
+  await sim('openurl', UDID, `http://127.0.0.1:8080/iframe.html?viewMode=story&id=${encodeURIComponent(P + story)}&globals=theme:dark&tag=${tag}&v=${v}`)
   for (let i = 0; i < 60 && !reports.has(tag); i++) await sleep(500)
   await sleep(1200)
-  sim('io', UDID, 'screenshot', `${OUT}/${tag}.png`)
+  await sim('io', UDID, 'screenshot', `${OUT}/${tag}.png`)
   return reports.get(tag)
 }
 writeFileSync(`${OUT}/cmp.py`, `
@@ -71,7 +82,10 @@ if show=='1':
     i=A.resize((420,round(h*420/w)));f=io.BytesIO();i.save(f,'JPEG',quality=70);print('IMG',a,base64.b64encode(f.getvalue()).decode())
 `)
 const cmp = (a, b, show) => { const o = execFileSync(PY, [`${OUT}/cmp.py`, OUT, a, b, show ? '1' : '0']).toString(); console.log(o); return +/rows=(\d+)/.exec(o)[1] }
-await shot('virtual-scroll', 'base') // 暖機
+await sleep(15000)
+await sim('launch', UDID, 'com.apple.mobilesafari')
+await sleep(8000)
+for (let i = 0; i < 4 && !(await shot('virtual-scroll', 'base')); i++) console.log('暖機再一次') // 暖機
 for (const s of STORIES) {
   try {
     reports.clear()
