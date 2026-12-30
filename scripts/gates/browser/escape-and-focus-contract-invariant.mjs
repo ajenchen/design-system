@@ -602,6 +602,7 @@ import {
   shardFromArgs,
 } from '../../lib/ds-source-harness.mjs'
 import { MUTANTS } from '../../lib/escape-and-focus-mutants.mjs'
+import { radixOverlayVersions } from '../../lib/ds-source-harness.mjs'
 import { spreadBySeconds } from '../../lib/spread-by-seconds.mjs'
 
 /** T-truncated-link 的那一段字(harness 裡的 LONG_LINK 同一句) */
@@ -610,6 +611,7 @@ const LONG_LINK_TEXT = '二〇二六年第三季供應商對帳明細與差異�
 const LONG_NAME_TEXT = '歐陽亞歷山卓克里斯多福二世'
 const SELFTEST = process.argv.includes('--selftest')
 const SOURCE_ROOT = resolveSourceRoot()
+const REACT_MAJOR = Number.parseInt(radixOverlayVersions(SOURCE_ROOT).react ?? '0', 10)
 /**
  * 同時走幾條 lane(runJobs):每一趟判定照段拆開,發給空出來的 lane。每條 lane 一個瀏覽器、一個分頁 —— 同 story-demo-focus:焦點與鍵盤事件不跨 lane 共用。
  * 預設 12(2026-12-30,本機 4 核):時間幾乎都在等版面與焦點靜止,4 條時 CPU 只用 18%;12 條時每一次等待的平均時間不變。
@@ -9997,7 +9999,7 @@ try {
         continue
       }
       const red = redIds(result.checks)
-      const want = [...m.expectRed].sort()
+      const want = [...(REACT_MAJOR >= 19 && m.redOnReact19 ? m.redOnReact19 : m.expectRed)].sort()
       const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
       if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
       if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)

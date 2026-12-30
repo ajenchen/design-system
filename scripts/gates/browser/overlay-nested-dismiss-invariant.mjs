@@ -220,6 +220,8 @@ const SELECT_MENU_OWN = /ownTree\.owns\(e\.detail\.originalEvent\)/
 const NEST_FIRST_ROW = '設計審查'
 
 /** 拿掉「Esc 交給各層之前先請它們重判」那一次(BL-1396) */
+// 重判那一次(overlay-escape.ts 的 rejudgeLayers)有幾種時刻只有 React 18 走得到(同下方 react18Only):19 不靠它,拿掉只紅 redOnReact19 那幾列。
+// 19 的樹照跑這些突變、要求剛好紅 redOnReact19 —— 哪天 19 又靠得到它,多紅 = 這支變紅。18 的使用端還需要,產品那一行不拿掉。
 const dropRejudge = (src) => replaceOnce(src, /( {4})rejudgeLayers\(doc\)\n( {4}\/\/ 沒有控件認領)/, '$2')
 /** 拿掉那一次就會紅的:上面那一層剛掛上、下面還沒重繪;上一層當下卸掉、下一層還沒開始聽 */
 const NOT_REJUDGED_RED = ['E-popover-select-esc-at-open', 'E-dialog-select-esc-at-open', 'E-sheet-select-esc-at-open', 'E-dialog-menu-esc-at-open',
@@ -370,6 +372,7 @@ const MUTANTS = [
     what: 'Esc 交給各層之前不請它們重判:剛打開時下層先關自己、彈出層跟著沒了;上一層剛卸掉時沒有任何一層在聽,那一下不見(修前)',
     file: 'lib/overlay-escape.ts',
     expectRed: NOT_REJUDGED_RED,
+    redOnReact19: [],
     apply: dropRejudge,
   },
   {
@@ -378,6 +381,7 @@ const MUTANTS = [
     file: 'lib/overlay-escape.ts',
     // 連那一次重判一起拿掉(BL-1396):E-swap 有兩道保護 —— 先請各層重判,剛掛上的那一層自己就收得到;只拿掉這一道不會紅
     expectRed: [...CLOSING.map((k) => `E-closing-${k}`), ...SWAPS.filter(([low]) => low !== 'menu').map(([low, up]) => `E-swap-${low}-${up}`), ...NOT_REJUDGED_RED],
+    redOnReact19: [...CLOSING.map((k) => `E-closing-${k}`), 'E-swap-hovercard-dialog'],
     apply: (src) => dropRejudge(replaceOnce(src, /if \(!content \|\| !hasClosed\(content\)\) /, 'if (true) ')),
   },
   {
@@ -3082,7 +3086,7 @@ try {
         continue
       }
       const red = redIds(result.checks)
-      const want = [...m.expectRed].sort()
+      const want = [...(REACT_MAJOR >= 19 && m.redOnReact19 ? m.redOnReact19 : m.expectRed)].sort()
       const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
       if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
       if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
