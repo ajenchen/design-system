@@ -885,7 +885,9 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
   /** 交給 Radix 的 onCloseAutoFocus:已在關閉那一刻處理過 → 擋掉卸載時的第二次 */
   onCloseAutoFocus: (event: Event) => void
 } {
-  const handledRef = React.useRef(false)
+  /** 收起那一刻已經還過的內容。跟著**那一份內容**記,不是整個浮層一個記號:淡出中又打開時,上一份「卸載時還焦點」的計時器(FocusScope 的 `setTimeout`)可能還沒跑,
+   *  共用的話,新的一份很快又收起會被當成還過了 → 焦點留在淡出中的選項上,等它卸載才回去(2026-12-30)。弱引用:同下面的 `observed` */
+  const [handled] = React.useState(() => new WeakSet<Element>())
   const latest = useLatest({ onCloseAutoFocus, onOpenAutoFocus, radixDefault, modal })
   /** 已經在看的節點。弱引用:叫用的元件收起後還掛著,拿著節點或觀察者的話,關掉的那一份收不回記憶體。觀察者由節點自己留著,節點沒了就一起沒了。 */
   const [observed] = React.useState(() => new WeakSet<HTMLElement>())
@@ -905,7 +907,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
       node.dispatchEvent(event)
     }
     const returnNow = () => {
-      handledRef.current = true
+      handled.add(node)
       run('ds.closeAutoFocusAtExitStart' satisfies (typeof FOCUS_RETURN_EVENTS)[number], (event) => {
         latest.current.onCloseAutoFocus?.(event)
         noteDeclinedReturn(event)
@@ -941,7 +943,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     new MutationObserver(() => {
       const closed = node.dataset.state === 'closed'
       fading[closed ? 'add' : 'delete'](node)
-      if (closed && !handledRef.current && node.isConnected) {
+      if (closed && !handled.has(node) && node.isConnected) {
         // 先 inert 再搬焦點(見上方說明:modal 的焦點鎖可能還掛著);inert 不會同步改 activeElement,下面的判斷照舊看得到焦點在內容裡
         node.inert = true
         // 上面還疊著一個擋住整頁的 → 頁面照舊藏著,由它收的時候再放出來
@@ -952,8 +954,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
         }
         returnNow()
         leave()
-      } else if (!closed && handledRef.current) {
-        handledRef.current = false
+      } else if (!closed && handled.delete(node)) {
         declinedReturn.delete(node)
         yieldedTo.delete(node)
         node.inert = false
@@ -962,21 +963,20 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
         reopened()
       }
     }).observe(node, { attributeFilter: ['data-state'] })
-  }, [latest, observed])
+  }, [handled, latest, observed])
   const handleCloseAutoFocus = React.useCallback((event: Event) => {
     // 還開著、還看得到 = 不是關閉:外包 `Suspense` 的內容重新載入後放回來,FocusScope 重掛時會補派上一份的卸載。照做會把焦點推出去,小面板就自己關掉。
     // (`<Activity>` 藏起來時也還是 open,但看不到:照舊還焦點)
     const at = layerOf(event) as HTMLElement | null
     fading.delete(at!)
     if (at?.dataset.state === 'open' && at.checkVisibility?.()) return event.preventDefault()
-    if (handledRef.current) {
-      handledRef.current = false
-      const active = at?.ownerDocument.activeElement
+    if (at && handled.delete(at)) {
+      const active = at.ownerDocument.activeElement
       // modal:焦點還掉著(在內容裡或掉到 body)、沒被使用者帶到別處 → 照原路再還一次(見上方說明 (2));其餘擋掉第二次
-      if (!(latest.current.modal && (isFocusLost(active!, null) || at?.contains(active!)))) return event.preventDefault()
+      if (!(latest.current.modal && (isFocusLost(active!, null) || at.contains(active!)))) return event.preventDefault()
     }
     latest.current.onCloseAutoFocus?.(event)
     noteDeclinedReturn(event)
-  }, [latest])
+  }, [handled, latest])
   return { ref, onCloseAutoFocus: handleCloseAutoFocus }
 }

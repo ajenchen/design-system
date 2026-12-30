@@ -12,7 +12,7 @@
  * 量不到必須回 'instrument',不得被讀成 pass 或 fail(M37 第八個形狀:沒觀察到 ≠ 沒發生)。
  */
 import assert from 'node:assert/strict'
-import { judgeChipGroupDisabledMenu, judgeChipSingleMenu, judgeChipSinglePick, judgeDisabledOwnElement, judgeEscStep, judgeFabReturn, judgeFunctionStyled, judgeItemRemoval, judgeMenuShrink, judgeOpeningPress, judgeOwnElementPress, judgeOwnElementRow, judgeRowToggle, judgeSwitchRow, judgeTabOut } from '../../../gates/browser/dropdown-menu-keyboard-invariant.mjs'
+import { judgeChipGroupDisabledMenu, judgeChipSingleMenu, judgeChipSinglePick, judgeDisabledOwnElement, judgeEscStep, judgeFabReturn, judgeFunctionStyled, judgeItemRemoval, judgeMenuShrink, judgeOpeningPress, judgeQuickReturn, judgeOwnElementPress, judgeOwnElementRow, judgeRowToggle, judgeSwitchRow, judgeTabOut } from '../../../gates/browser/dropdown-menu-keyboard-invariant.mjs'
 
 /** 開關列契約全對的一格(其餘格各改一個欄位) */
 const SW_OK = { role: 'menuitemcheckbox', ariaChecked: 'false', switchState: 'unchecked', switchHidden: true, switchFocused: false, switchAfterLabel: true, endGap: 12, endGapMax: 13 }
@@ -42,6 +42,11 @@ const cases = [
   ['打開選單的那一下放開:按住拖過去卻沒選到', judgeOpeningPress({ ...PRESS_OK, expected: { picked: 1, openAfter: 0 } }), 'fail'],
   ['打開選單的那一下放開:選單沒蓋住指標', judgeOpeningPress({ ...PRESS_OK, under: false }), 'instrument'],
   ['打開選單的那一下放開:沒讀到選了幾項', judgeOpeningPress({ ...PRESS_OK, picked: undefined }), 'instrument'],
+  // ── 淡出中又打開、馬上再收起 ──
+  ['馬上再收起:收起那一刻就回觸發鈕', judgeQuickReturn({ opened: true, fading: true, at: '觸發鈕' }), 'pass'],
+  ['馬上再收起:焦點還在淡出中的選單裡', judgeQuickReturn({ opened: true, fading: true, at: '淡出中的選單' }), 'fail'],
+  ['馬上再收起:收起前焦點不在選單裡', judgeQuickReturn({ opened: false, fading: true, at: '觸發鈕' }), 'instrument'],
+  ['馬上再收起:收起後已經不在淡出', judgeQuickReturn({ opened: true, fading: false, at: '觸發鈕' }), 'instrument'],
   // ── 焦點那一項被拿掉 ──
   ['焦點那一項被拿掉:接到下一項、↓ 走得動', judgeItemRemoval(REMOVED_OK), 'pass'],
   ['焦點那一項被拿掉:掉到頁面', judgeItemRemoval({ ...REMOVED_OK, frames: ['頁面', '頁面'], down: '頁面' }), 'fail'],

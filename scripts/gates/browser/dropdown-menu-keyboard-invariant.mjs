@@ -29,6 +29,7 @@
  *       RM 的對照組改的是 dropdown-menu-item-removal.ts,變成停用那一組改的是 dropdown-menu-disabled-reason.tsx(REMOVAL_MUTANTS,一次一個根因),每一個都必須剛好紅它負責的那幾列、其他列照樣綠;
  *       PR 的對照組改的是 dropdown-menu-keyboard.ts(PRESS_MUTANTS,一次一個根因),同樣剛好紅它負責的那幾列;
  *       story 開不起來或層數 / 焦點量不到 = INSTRUMENT-FAIL,不算通過也不算對照組抓到
+ *       QR 的對照組改的是 lib/overlay-focus-return.ts(RETURN_MUTANTS,一次一個根因),同樣剛好紅它負責的那幾列;
  *       SH 的對照組改的是 dropdown-menu-rows.tsx(SHRINK_MUTANTS,一次一個根因),同樣剛好紅它負責的那幾列;
  *   綠: 沒弄壞時必須綠;「下一站」的正確答案由瀏覽器在選單關著時實按一次得出(不由本閘自算),每個情境重開 story,
  *       層數與焦點身分以 waitForFunction 逐影格等到再判,判定式是純函式(判定表 scripts/tests/gates/browser/test-dropdown-menu-keyboard-invariant.mjs,含量不到那幾格)
@@ -82,6 +83,8 @@
  *      修前(0.1.0-beta.168 前)除了鎖焦點的選單都掉到頁面、方向鍵從此不動。不用 story:DS 原始碼直接打包進空白頁
  *   PR 選單蓋住指標打開時,打開它的那一下放開(滑鼠、手指、右鍵選單長按)→ 沒選到項目、選單留著(項目自己接 onClick 的也沒跑到,外面只認「點外面」的浮層照樣關);按住拖到某一項再放開 → 選那一項(PRESS_CASES;judgeOpeningPress)。
  *      0.1.0-beta.168 前下拉選單的滑鼠與手指、右鍵選單的長按都會選到指標底下那一項。下拉選單自己給 id(產品可以給),右鍵選單不給。不用 story:DS 原始碼直接打包進空白頁
+ *   QR 選單收起後,淡出中又打開、馬上再收起(RETURN_CASES;judgeQuickReturn)→ 收起那一刻焦點就回觸發鈕,不等淡出播完。這幾步期間扣住
+ *      上一份內容「卸載時還焦點」的計時器(= 主執行緒忙):修前(2026-12-30 CI 紅過一次)它留下的「已經還過」讓第二次收起略過歸還。不用 story
  *   SH 選單開著時視窗變矮(每次一點、一次很多)→ 目前那一項(子選單開著時 = 開它的那一項)還整列看得到;使用者自己捲走的不拉回(SHRINK_CASES;judgeMenuShrink)。
  *      同一段另有 LOAD_CASES:子選單開在左側、滑鼠停在開它的那一項不動,內容變寬變窄 → 還開著、反白的還是那一項(修前載入完就自己關掉);
  *      MOVE_CASES:滑鼠真的離開(也包括變寬後第一下就離開)、用滾輪捲走、真的移到上一層 → 照平常收(不能為了上一條連這些都擋掉)。
@@ -229,6 +232,80 @@ export function judgeItemRemoval({ before, from, frames, down, expected }) {
 export function judgeOpeningPress({ under, picked, openAfter, outsideAfter = 0, expected }) {
   if (under !== true || unmeasured(picked) || unmeasured(openAfter)) return 'instrument'
   return picked === expected.picked && openAfter === expected.openAfter && outsideAfter === (expected.outsideAfter ?? 0) ? 'pass' : 'fail'
+}
+
+/** 淡出中又打開、馬上再收起:`opened` = 收起前那一刻焦點在不在選單裡、`fading` = 收起後它還在淡出(不在 = 沒量到);`at` = 收起那一刻焦點在哪 */
+export function judgeQuickReturn({ opened, fading, at }) {
+  if (opened !== true || fading !== true || unmeasured(at)) return 'instrument'
+  return at === '觸發鈕' ? 'pass' : 'fail'
+}
+
+// ── 淡出中又打開、馬上再收起(QR):DS 原始碼直接打包進空白頁 ──
+const RETURN_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Button } from '@/design-system/components/Button/button'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+let set
+function Menu() {
+  const [open, setOpen] = React.useState(false); set = setOpen
+  return <DropdownMenu open={open} onOpenChange={setOpen}><DropdownMenuTrigger asChild><Button data-ready data-return>更多動作</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>分享</DropdownMenuItem><DropdownMenuItem>移動到</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+}
+window.__open = (open) => flushSync(() => set(open))
+createRoot(document.getElementById('root')).render(<TooltipProvider><Menu /></TooltipProvider>)
+`
+const RETURN_AGAIN = '淡出中又打開、馬上再收起 → 收起那一刻焦點就回觸發鈕'
+const RETURN_CASES = [{ name: '打開再收起 → 收起那一刻焦點就回觸發鈕', steps: [false] }, { name: RETURN_AGAIN, steps: [false, true, false] }]
+const RETURN_MUTANTS = [
+  { id: '「已經還過」整個浮層共用一個記號(修前)', red: [RETURN_AGAIN], apply: (src) => replaceOnce(src, /const \[handled\] = React\.useState\(\(\) => new WeakSet<Element>\(\)\)/,
+    'const [handled] = React.useState(() => { let on = false; return { add: (_: Element) => { on = true }, has: (_: Element) => on, delete: (_: Element) => { const was = on; on = false; return was } } })') },
+]
+async function runQuickReturn({ repo, selftest, rec, launchBrowser, settle }) {
+  const browser = await launchBrowser(), page = await browser.newPage({ viewport: { width: 1100, height: 640 } })
+  try {
+    const css = await compileDsCss({ root: repo, extraSources: [RETURN_HARNESS] })
+    for (const mutant of selftest ? RETURN_MUTANTS : [null]) {
+      const mutate = mutant && mutantFor(repo, 'lib/overlay-focus-return.ts', mutant.apply)
+      const code = await bundleDsHarness({ root: repo, harness: RETURN_HARNESS, harnessName: 'dropdown-menu-quick-return-harness.tsx', mutate: mutate ?? undefined })
+      mutate?.assertApplied()
+      for (const c of RETURN_CASES) {
+        const mounted = await mountHarness(page, code, '[data-ready]')
+        await page.addStyleTag({ content: css })
+        await page.locator('[data-return]').focus()
+        await page.keyboard.press('Enter')
+        await page.waitForSelector('[role="menu"][data-state="open"]', { timeout: 3000 }).catch(() => { throw new InstrumentError(`${c.name}:選單打不開`) })
+        await settle(page, { frames: 20 })
+        // 主執行緒忙的時候,計時器會排到按鍵後面:這幾步期間先扣住不等時間的計時器(上一份內容「卸載時還焦點」就是),量完再放。
+        // 每一步之後等三格,收起才有淡出可量
+        const got = await page.evaluate(async (steps) => {
+          const inMenu = () => !!document.activeElement?.closest('[role="menu"][data-state="open"]')
+          const real = window.setTimeout, held = []
+          window.setTimeout = (run, ms, ...args) => (ms ? real(run, ms, ...args) : held.push(() => run(...args)))
+          let opened
+          for (const [i, open] of steps.entries()) {
+            if (i) for (let k = 0; k < 3; k++) await new Promise(requestAnimationFrame)
+            opened = inMenu()
+            window.__open(open)
+            for (let k = 0; k < 5; k++) await null // DS 在 MutationObserver(微任務)裡還焦點
+          }
+          const at = document.activeElement
+          window.setTimeout = real
+          const late = held.length
+          held.forEach((run) => run())
+          return { held: late,  opened, fading: !!document.querySelector('[role="menu"][data-state="closed"]'), at: at?.matches('[data-return]') ? '觸發鈕' : at?.closest('[role="menu"]') ? '淡出中的選單' : '別處' }
+        }, c.steps)
+        if (c.name === RETURN_AGAIN && !got.held) throw new InstrumentError(`${c.name}:沒扣到「卸載時還焦點」的計時器,量不到這一種`)
+        rec(`QR${mutant ? `(${mutant.id})` : ''} ${c.name}`, judgeQuickReturn(got), `收起那一刻焦點在${got.at}(收起前${got.opened ? '在' : '不在'}選單裡、收起後${got.fading ? '還在淡出' : '已經不在'})`, { sabotaged: !!mutant?.red.includes(c.name) })
+        mounted.dispose()
+      }
+    }
+  } catch (error) {
+    if (!(error instanceof InstrumentError)) throw error
+    rec('QR', 'instrument', error.message)
+  }
+  return browser
 }
 
 // ── 打開選單的那一下放開(PR):DS 原始碼直接打包進空白頁;項目寬到左右放不下、多到上下放不下 → 選單蓋住指標 ──
@@ -1344,6 +1421,7 @@ async function main() {
 
   // PR:打開選單的那一下放開
   await closeBrowserBetweenRounds(await runOpeningPress({ repo: REPO, selftest: SELFTEST, rec, launchBrowser, settle: settleAfterInteraction }))
+  await closeBrowserBetweenRounds(await runQuickReturn({ repo: REPO, selftest: SELFTEST, rec, launchBrowser, settle: settleAfterInteraction }))
   await closeBrowserBetweenRounds(await runMenuShrink({ repo: REPO, selftest: SELFTEST, rec, launchBrowser, settle: settleAfterInteraction }))
 
   // CH3:Chip 整排停用(另開一個瀏覽器,打包原始碼)
