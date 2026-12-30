@@ -4302,6 +4302,14 @@
       "seenIn": "edit|md|fixed|t_person",
       "change": "0.1.0-beta.168 BL-927 單選欄量字寬的那一格不再撐出捲動",
       "reason": "單選欄打字搜尋時,量字寬用的那一格(看不見、高 0)裡的字往欄位外框底下凸 2 到 4px,會多出可以捲的高度;現在連凸出去的字一起裁掉(select.tsx,699a0dd955)。那一格本來就看不見,畫面不變;位置大小、其他 class 與截圖照比"
+    },
+    {
+      "attr": "class",
+      "pattern": "(?<=^border-separate border-spacing-1 -m-1 data-\\[gap-confirms\\]:cursor-pointer )day-row-ends$",
+      "replacement": "[&_tr>td:first-child]:before:!left-0 [&_tr>td:last-child]:before:!right-0 [&_tr>td:first-child]:after:!left-0 [&_tr>td:last-child]:after:!right-0",
+      "seenIn": "edit|md|fixed|t_date",
+      "change": "0.1.0-beta.169 BL-1515 區間灰底在每列頭尾不外擴的寫法收進一個 class",
+      "reason": "日期面板的月曆表格上,區間灰底與預覽框在每一列頭尾不外擴的那四條長 class,收進樣式表的 `day-row-ends`(date-grid.tsx、date-grid.css,abf8c1555),給的值一樣、畫面不變;位置大小、其他 class 與截圖照比。只認月曆表格那一個、固定開頭後面緊接著的這一個 class"
     }
   ],
   "added": [
