@@ -1,6 +1,6 @@
-# Calendar 週 / 日 / 議程檢視(calendar 的分節)
+# Calendar 週 / 日 / 年 / 議程檢視(calendar 的分節)
 
-> **本檔是 Calendar 第二段(週 / 日 / 議程)的規格**。四種檢視共用的部分(定位、資料語意、外殼、工具列共用規則、事件詳情浮層、「+N」清單浮層、禁止事項)住 `./calendar.spec.md`,本檔只寫週 / 日 / 議程多出來的;本檔內文沒寫檔名的節名(例「見「外殼」」)指 `./calendar.spec.md` 的節。
+> **本檔是 Calendar 週 / 日 / 年 / 議程檢視的規格**。五種檢視共用的部分(定位、資料語意、外殼、工具列共用規則、事件詳情浮層、「+N」清單浮層、禁止事項)住 `./calendar.spec.md`,本檔只寫這四種多出來的;本檔內文沒寫檔名的節名(例「見「外殼」」)指 `./calendar.spec.md` 的節。
 >
 > **Layout Family**:同 `calendar.spec.md`(非 4-Family,屬 page-composite);本檔不另立 family。
 >
@@ -8,14 +8,14 @@
 
 ## 實作狀態
 
-- **已做**:API、週 / 日時間格(版面、時間欄、全天列、事件方塊、重疊與「+N」、現在時間線、點空白新增、鍵盤)、議程、檢視切換、月檢視週數點了切週檢視【Q10b(定)】(`calendar.spec.md`「Cell 規則」週數欄、「A11y 預設」週數鈕列)。
+- **已做**:API、週 / 日時間格(版面、時間欄、全天列、事件方塊、重疊與「+N」、現在時間線、點空白新增、鍵盤)、年檢視、議程、檢視切換、月檢視週數點了切週檢視【Q10b(定)】(`calendar.spec.md`「Cell 規則」週數欄、「A11y 預設」週數鈕列)。
 - **第二批(未做,BL-004)**:拖選新增(拖選中的樣子已定,見「選取與拖拉」)、時間格跨天拖(開工前補一手研究,研究第五節)、顯示用時區 `timeZone`(研究 D14)。
 
 ## API(第二段新增)
 
 ```tsx
 <Calendar
-  views={['day', 'week', 'month', 'agenda']}  // 開哪幾種、切換鈕的順序(日 → 週 → 月、議程最後);預設 ['month'](只開一種 → 不畫切換)
+  views={['day', 'week', 'month', 'year', 'agenda']}  // 開哪幾種、切換鈕的順序(日 → 週 → 月 → 年、議程最後);預設 ['month'](只開一種 → 不畫切換)
   view="week" / defaultView="week"            // 目前的檢視;defaultView 預設 = 有月開月、沒有月開第一個沒停用的(BL-435);onViewChange 同慣例
   onViewChange={(view) => …}
   onDateClick={(date, { allDay }) => …}       // 月格與全天列 allDay: true(date = 那天 00:00);時間格 allDay: false(date = 被點那一格的開始時刻)
@@ -24,11 +24,11 @@
 />
 ```
 
-- 型別 `CalendarView = 'month' | 'week' | 'day' | 'agenda'` 從根出口匯出。`views` 的一項也可以寫成 `{ view, disabled, disabledReason }`(型別 `CalendarViewOption`,0.1.0-beta.158,BL-096):照畫在切換裡、不能切,規則住 `./calendar-parts.spec.md`「檢視先開一種」。`view` 不在 `views` 裡或那一項停用了 → 開發期警告、畫預設檢視(下一條)。
+- 型別 `CalendarView = 'month' | 'week' | 'day' | 'year' | 'agenda'` 從根出口匯出。`views` 的一項也可以寫成 `{ view, disabled, disabledReason }`(型別 `CalendarViewOption`,0.1.0-beta.158,BL-096):照畫在切換裡、不能切,規則住 `./calendar-parts.spec.md`「檢視先開一種」。`view` 不在 `views` 裡或那一項停用了 → 開發期警告、畫預設檢視(下一條)。
 - **預設檢視**【DEFAULT-MONTH(定)】:沒寫 `defaultView` 也沒受控 `view` 時,`views` 裡有月而且月沒停用 → 開月;否則開第一個沒停用的(全部停用 = 違反契約,仍畫第一項)。產品要別的起始檢視 → 寫 `defaultView`,或自己控制 `view`。判斷只住 `./calendar-layout.ts` `calendarDefaultView`(閘 `scripts/tests/test-calendar-layout.mjs` V2、V3、V4)。
-- **`views` 的順序**【VIEWS-ORDER(定)】:產品照舊用陣列決定順序,排錯時 DS 發開發提醒、算不能認領的寫錯;DS 照陣列畫、不自動排序。順序必須照時間跨度由小到大 —— 日 → 週 → 月,議程放最後;停用的項目一樣算順序。提醒代號 `calendar/views-order`(只在非正式建置檢查,出口 `../../lib/dev-warnings.ts`);判斷只住 `./calendar-layout.ts` `calendarViewsOrderProblem`(同一支閘 V1、V3、V4)。世界級同一個先後:Google 日曆「In the top right, choose a view: Day, Week, Month, Year, Schedule, or 4 days.」(<https://support.google.com/calendar/answer/37189?hl=en&co=GENIE.Platform%3DDesktop>);Syncfusion Scheduler「By default, the Scheduler is configured with Day, Week, Work Week, Month, and Agenda views.」(<https://help.syncfusion.com/scheduler-sdk/react/schedule/views>);MUI X Scheduler 的 `DEFAULT_VIEWS`(原文與出處見下一條)。
-- **`views` 預設 `['month']`**【AI 推導】:週 / 日 / 議程由產品明寫才開。理由:① 不傳 `views` 的產品升級後畫面不變;② 月檢視是 `calendar.spec.md`「何時用」放在哪裡已定的「月檢視是主區的主角」;③ 只有全天事件的行事曆(公司假日、休假表)開週 / 日只會是一片空的時間格,DS 不知道產品的資料(只管週 / 日,議程列全天事件照樣有內容)。MUI X 不傳時四種全開、起始是週(`DEFAULT_VIEWS = ['day', 'week', 'month', 'agenda']`、`DEFAULT_VIEW = 'week'`,<https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler-internals/src/use-event-calendar/EventCalendarStore.ts#L22-L23>),DS 依上面的理由不照它。四種都開的樣子:範例「團隊行事曆:切換日、週、月、議程」。
-- `referenceDate` 在各檢視的意思:月 = 那個月;週 = 含它的那一週(週起始日照【WS(定)】);日 = 那一天;議程 = 從那一天起 `agendaDayCount` 天。
+- **`views` 的順序**【VIEWS-ORDER(定)】:產品照舊用陣列決定順序,排錯時 DS 發開發提醒、算不能認領的寫錯;DS 照陣列畫、不自動排序。順序必須照時間跨度由小到大 —— 日 → 週 → 月 → 年,議程放最後;停用的項目一樣算順序。提醒代號 `calendar/views-order`(只在非正式建置檢查,出口 `../../lib/dev-warnings.ts`);判斷只住 `./calendar-layout.ts` `calendarViewsOrderProblem`(同一支閘 V1、V3、V4)。世界級同一個先後:Google 日曆「In the top right, choose a view: Day, Week, Month, Year, Schedule, or 4 days.」(<https://support.google.com/calendar/answer/37189?hl=en&co=GENIE.Platform%3DDesktop>);Syncfusion Scheduler「By default, the Scheduler is configured with Day, Week, Work Week, Month, and Agenda views.」(<https://help.syncfusion.com/scheduler-sdk/react/schedule/views>);MUI X Scheduler 的 `DEFAULT_VIEWS`(原文與出處見下一條)。
+- **`views` 預設 `['month']`**【AI 推導】:週 / 日 / 年 / 議程由產品明寫才開。理由:① 不傳 `views` 的產品升級後畫面不變;② 月檢視是 `calendar.spec.md`「何時用」放在哪裡已定的「月檢視是主區的主角」;③ 只有全天事件的行事曆(公司假日、休假表)開週 / 日只會是一片空的時間格,DS 不知道產品的資料(只管週 / 日,議程列全天事件照樣有內容)。MUI X 不傳時四種全開、起始是週(`DEFAULT_VIEWS = ['day', 'week', 'month', 'agenda']`、`DEFAULT_VIEW = 'week'`,<https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler-internals/src/use-event-calendar/EventCalendarStore.ts#L22-L23>),DS 依上面的理由不照它。四種都開的樣子:範例「團隊行事曆:切換日、週、月、議程」。
+- `referenceDate` 在各檢視的意思:月 = 那個月;週 = 含它的那一週(週起始日照【WS(定)】);日 = 那一天;議程 = 從那一天起 `agendaDayCount` 天;年 = 含它的那一年。
 - **`onDateClick` 第二個參數 `{ allDay }`**【AI 推導】:時間格點空白 = 在那個時刻新增(D10),與月格的「在這天新增」是同一個動作,不另開回呼;多一個參數不破壞只收一個參數的寫法。同義先例 FullCalendar `dateClick`「Triggered when the user clicks on a date or a time.」、資訊帶 `allDay`(<https://fullcalendar.io/docs/dateClick>)。`readOnlyDates` 時時段與全天列也不能點(研究 D13)。
 - 命名三重測試(三題都過才採用):
 
@@ -42,14 +42,14 @@
 
   | 用在 | 鍵(預設字) |
   |---|---|
-  | 檢視名 | `viewMonth` / `viewWeek` / `viewDay` / `viewAgenda`(「月 / 週 / 日 / 議程」,`../SegmentedControl/segmented-control.spec.md`「何時用」) |
+  | 檢視名 | `viewMonth` / `viewWeek` / `viewDay` / `viewYear` / `viewAgenda`(「月 / 週 / 日 / 年 / 議程」,`../SegmentedControl/segmented-control.spec.md`「何時用」) |
   | 檢視切換 | 切換鈕組名 `viewSwitch`;窄時下拉鈕 `viewSwitchMenu`(收檢視名,預設「日，檢視」) |
   | 工具列 | 工具列本身 `toolbar`(「行事曆工具列」,`role="toolbar"`);末端「…」 `toolbarMore`(「更多操作」),收起的項目有套用中時 `toolbarMoreApplied`(「更多操作(已套用:篩選)」) |
-  | ‹ › | `weekPrev` / `weekNext` / `dayPrev` / `dayNext` / `agendaPrev` / `agendaNext`;導覽區 `viewNav`。月檢視照舊用參數 `prevAriaLabel` / `nextAriaLabel` |
-  | 格陣與清單 | `weekGrid` / `dayGrid` / `agenda`;時段 `slot`;全天列 `allDay` / `allDayCell`;時間格的「+N」沿用 `more`(日期段多帶時間範圍) |
-  | 日期與週數鈕 | 欄頭日期鈕 `goToDay`;月檢視週數鈕 `goToWeek` |
+  | ‹ › | `weekPrev` / `weekNext` / `dayPrev` / `dayNext` / `yearPrev` / `yearNext` / `agendaPrev` / `agendaNext`;導覽區 `viewNav`。月檢視照舊用參數 `prevAriaLabel` / `nextAriaLabel` |
+  | 格陣與清單 | `weekGrid` / `dayGrid` / `year` / `agenda`;時段 `slot`;全天列 `allDay` / `allDayCell`;時間格的「+N」沿用 `more`(日期段多帶時間範圍) |
+  | 切到別的檢視的鈕 | 欄頭日期鈕與年檢視清單的日曆圖示 `goToDay`;月檢視週數鈕 `goToWeek`;年檢視月份名稱 `goToMonth` |
   | 議程一列的第二行 | `agendaDayOf`(「第 2 天，共 5 天」)、`agendaFrom`(「上午9:00 起」)、`agendaUntil`(「至 下午5:00」) |
-  | 議程空白 | `agendaEmpty`(「沒有事件」【Q11(定)】) |
+  | 議程空白、年檢視點開沒有事件的日子 | `agendaEmpty`(「沒有事件」【Q11(定)】) |
 
 ## 工具列(各檢視)【AI 推導,除非另標】
 
@@ -57,6 +57,7 @@
 - **標題**【TITLE-MONTH(定)】(原話見 `./calendar-decision-ledger.spec.md` TITLE-MONTH 列):
   - **週 / 議程** = 這一段的年月(`{ year: 'numeric', month: 'long' }`,同 `calendar.spec.md` 月檢視標題那一支);第一天與最後一天不在同一個月(含跨年)= 月份區間。隱藏週末時,第一天與最後一天看的是畫出來的那幾天。
   - **日** = 年月日、不寫星期(`dateStyle: 'long'`)。
+  - **年** = 只有年(`{ year: 'numeric' }`:「2026年」/「2026」)。
   - **月份區間的字樣要與單一月份標題一致**【AI 推導,依兩條前例:`./calendar-formatters.ts` 長條讀屏日期、`../DatePicker/range-format.ts` `formatRangeWithDateSegment`】:`Intl` `formatRange` 排出來的每一段(年 / 月與字面字,區間連接字除外)都與單一月份標題同樣式 → 照 `formatRange`;有任何一段不同(zh-TW / ja-JP 會換成數字式「2026/7至2026/8」)→ 兩端各用單一月份標題整段寫,中間接 `Intl` 這個語系的區間連接字(`rangeConnectorSpan`,不寫死「至」「–」)。
 
     | 語系 | 同月 | 跨月 | 跨年 | 日 |
@@ -67,7 +68,7 @@
 
   - 判斷住 `./calendar-layout.ts` `calendarPeriodTitle`(寫哪一種)與 `calendarMonthRangeText`(月份區間的字);閘 `scripts/tests/test-calendar-layout.mjs` S7、S8,畫出來的字 `scripts/gates/browser/calendar-month-invariant.mjs` VT1–VT5。
   - 格陣 / 清單的讀屏名稱收同一個標題(`weekGrid` / `dayGrid` / `agenda`,見「週 / 日檢視」A11y);日期由欄頭 / 每一天的標題念。
-- **‹ ›**(D3):週 ±1 週、日 ±1 天、議程 ±`agendaDayCount` 天。**今天**:跳到含今天的那一段(議程 = 從今天起),鍵盤停靠點落在今天。
+- **‹ ›**(D3):週 ±1 週、日 ±1 天、年 ±1 年(2 月 29 日落到 2 月 28 日)、議程 ±`agendaDayCount` 天。**今天**:跳到含今天的那一段(議程 = 從今天起),鍵盤停靠點落在今天。
 
 ## 週 / 日檢視
 
@@ -194,6 +195,43 @@
 ### 窄寬度(D24)
 
 縮內容不換版面:欄寬 ≤ 60 時星期縮一字(瀏覽器字級調大、或語言的星期字比較長,「星期 + 日期框」超出這一欄時也縮,日期框不超出欄,`calendar-geometry.ts` `calendarWeekdayMinPx`【AI 推導 2026-12-29】)、1 號放不下時只寫「1」(同月格,前面的星期一起算);事件方塊照「內容」那條寫一行或兩行、截斷(每一塊至少一行,不因欄窄或事件短而不寫字【SHORT-30(定)】);並排上限本來就依欄寬。
+
+## 年檢視【YEAR(定)】
+
+一頁看一整年:12 張小月曆,有事件的日子標一顆點。給「找某一天、跳到某個月」用;讀內容去別的檢視。
+
+- **每一張月曆 = `DateGrid`**:寬、每天的間距、圓的大小都是它的(標準密度寬 220、寬鬆 248),不縮放、不被拉寬。只畫自己那個月的日期(不顯示前後月),沒有「選取」狀態。月份名稱左緣對齊第一欄(`DateGrid` 標頭同一條線;user 2026-12-30 看過真畫面「跟藍圓的左邊對齊，我覺得沒問題」)。
+- **有事件的日子一顆點**:`../DateGrid/marked-days.ts`(導覽小月曆同一支,位置、顏色、讀屏的字都同一份);有幾件都是一顆,隱藏的來源不算。哪些事件算哪幾天 = 月檢視的算法(`./calendar-layout.ts` `countEventsOnDay`:不滿 24 小時的過夜事件只算開始那天)。
+- **今天** = 月檢視的實心圓(`bg-info text-on-emphasis`),點變白。
+- **左右平均分**:月曆自己的左右內距收掉(`--item-px` 歸零),剩下的寬平均分在兩側與月之間,每一段一樣寬、最小 = `--layout-space-loose`。
+- **上下只用月曆自己的內距**(`--field-px`,12):框 → 第一排 12、兩排之間 24;同一排月份名稱對齊上緣。
+- **一列幾張 = 1、2、3、4、6**(每一列都排滿,所以沒有 5):放得下幾張就排幾張,連一張都放不下照樣一張。放得下 = n 張月曆 +(n + 1)段最小間距 ≤ 看得到的寬;月曆的寬與間距讀畫出來的,跟密度走,不寫死寬度門檻(`./calendar-layout.ts` `calendarYearColumns`)。捲動用 `ScrollArea`,捲軸不佔寬度,有沒有捲軸左右都一樣。
+- **點某一天** → 那一天外圍一圈藍框(同滑過的圈)、開出那天的清單(月檢視「+N」同一份,`calendar.spec.md`「「+N」清單浮層」)。
+  - 清單開在日子**正下方**,放不下才翻到上面,不蓋住日子;再點同一天就關、點別天就換。
+  - 標題列右上角多一顆日曆圖示(`labels.goToDay`):切到那天的日檢視;沒開日檢視就不畫。
+  - **點兩下** → 關掉清單、切到那天的日檢視,跟清單標題列的日曆圖示同一個落點;沒開日檢視時不切,照「點一下」開、關。第一下不等,清單立刻開。鍵盤不變:`Enter` 開清單,再到清單裡的日曆圖示。
+    - 出處:user 2026-12-30「年檢視點擊日期兩下是否要跟 Google Calendar 一樣進入天？」。Google 的點擊行為只有第三方文章寫到:「Or double-click a date to open it in Day view.」(<https://zapier.com/blog/google-calendar-schedule/>);官方說明只寫鍵盤 `Enter` 開清單(<https://support.google.com/calendar/answer/6101541?hl=en>)。Apple 行事曆官方說明:「Switch from Year view to a day in the previous view you used: Double-click the day.」(<https://support.apple.com/guide/calendar/icl1010/16.0/mac/26>)。
+    - Apple 進的是上一個用過的檢視,這裡固定進日檢視;第一下不等,因為兩下是同一件事往下一步(<https://devblogs.microsoft.com/oldnewthing/20041015-00/?p=37553>)【AI 推導】。
+  - 沒有事件的日子照樣點得開,寫「沒有事件」(`labels.agendaEmpty`),樣式同議程的「沒有事件」(`text-body text-fg-secondary`),一樣可以切到日檢視:空的日子也要能點兩下進那一天新增事件【AI 推導】。
+  - **連點多出來的那一下不算**:月份名稱、清單的日曆圖示、點兩下日期都會當場換檢視,滑鼠沒動,下一下會按在新畫面同一個位置。按在格子區裡、第一下卻不在目前這塊格子區的連點一律不收(`../../lib/press-run.ts` `isStrayRepeat`,分頁同一支),不會跳出新增或打開事件;停一下再點照常。
+  - 點日子是看,不是新增:不呼叫 `onDateClick`,`readOnlyDates` 時照樣點得開【AI 推導】。
+- **月份名稱是按鈕** → 切到那個月的月檢視(`labels.goToMonth`);沒開月檢視就是文字。
+- **不套用 `hideWeekends`、不顯示週數欄 `showWeekNumbers`**:每張月曆固定七欄。隱藏週末只管月 / 週檢視,日檢視與議程也不套用。
+- **載入中**:日期照畫、不畫點、讀屏不念件數,`aria-busy`;清單開著時裡面是骨架。大小不變【AI 推導】。
+- **框與捲動**:貼不貼邊都沒有框,只在工具列下面留一條 1px `border-divider`(同貼邊的議程),內容一路捲到容器底邊(容器照 `data-layout-region="unbounded"` 給底 0)。為什麼跟其他檢視不同見 `calendar.spec.md`「外殼」【FRAME-FLUSH(定)】。不貼邊時左右照舊離容器 `loose`;兩種擺法都不畫自己的底色,吃容器的(user 2026-12-30T18:49:17Z(整則逐字)「可以」,答「年檢視照這三張圖做進 169，可以嗎？我建議可以。」;深色的 `--surface` 比 `--canvas` 亮,沒有框會浮出一塊。FullCalendar 6.1.22 年檢視用頁面底色 `.fc-multimonth-daygrid{background:var(--fc-page-bg-color)}`,React Big Calendar 1.20.0 的 `.rbc-calendar` / `.rbc-month-view` 不設底色;`../../tokens/color/color.spec.md`「bg-surface = 不遮蓋別人的容器」);有框才有底,跟貼邊的其他檢視同一條(`calendar.spec.md`「外殼」【FLUSH-SURFACE(定)】)。
+- **捲到哪裡**(一次放不下時才捲:同上一條那則「可以」):切進年檢視時,目前那個月(`referenceDate`)捲進畫面;整張(月份名稱到最後一列)看得到就不動,看不到就把那一列的月份名稱對齊內容區最上面,離上緣跟第一列平常一樣,捲到底就停在底。只捲行事曆自己的捲動區,不動外層頁面,直接到位、不用動畫。按 ‹ › 換年維持捲動位置(同週 / 日檢視換段)【AI 推導】。依據:FullCalendar 6.1.22 多月檢視打開與換期間都捲到目前那個月(`@fullcalendar/multimonth` `index.js` `flushScrollReset`:「scrollEl.scrollTop = monthEl.getBoundingClientRect().top -」);自家週 / 日檢視切進來也捲到 `scrollTime`。
+- **「今天」**:回到今年、今天那個月捲進畫面(規則同上,今天那一格一定看得到)、鍵盤停靠點落在今天。
+- **鍵盤**(每張月曆就是 `DateGrid` 自己的走法):
+
+  | 鍵 | 做什麼 |
+  |---|---|
+  | `Tab` | 照畫面順序:月份名稱一站、那張月曆一站;停在今天,沒有今天停在 1 號 |
+  | 方向鍵、`Home` / `End`、`PageUp` / `PageDown` | 在那個月裡走,停在第一天 / 最後一天,不跨到隔壁月曆。[APG grid](https://www.w3.org/WAI/ARIA/apg/patterns/grid/) 右方向鍵的原文:「If focus is on the right-most cell in the row, focus does not move.」 |
+  | `Enter` / `Space` | 開 / 關那天的清單,焦點進清單第一筆 |
+  | `Esc` | 一次關一層;清單關了焦點回那一天 |
+
+- **讀屏**:整塊 `role="group"`(名稱 `labels.year`,收工具列標題);每張月曆的名稱是它的年月;日子念「2026年7月15日 星期三，1 個事件」,今天加前綴,沒有事件只念日期;日子帶 `aria-haspopup="dialog"` 與 `aria-expanded`。
+- 範例:展示「團隊行事曆:年檢視」。機械:`scripts/gates/browser/calendar-month-invariant.mjs` 區塊 `year`(Y1–Y13)、`viewShell`、`scripts/tests/test-calendar-layout.mjs` V1、V5。
 
 ## 議程【AGENDA(定)】
 

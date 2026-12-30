@@ -4,8 +4,8 @@ import * as React from 'react'
 import { useOverflowCollapse } from '@/design-system/hooks/use-overflow-items'
 import { useLatest } from '@/design-system/hooks/effects'
 
-/** 四種檢視(calendar.spec.md「四種檢視」【C5】) */
-export type CalendarView = 'month' | 'week' | 'day' | 'agenda'
+/** 五種檢視(calendar.spec.md「五種檢視」【C5】;年 = calendar-views.spec.md「年檢視」) */
+export type CalendarView = 'month' | 'week' | 'day' | 'year' | 'agenda'
 
 /**
  * 工具列的操作零件各自不縮。規則 = action-bar.spec.md 第七節「搜尋框 / 標題」:標題是列裡唯一可壓縮的項目、操作群 `shrink-0`;

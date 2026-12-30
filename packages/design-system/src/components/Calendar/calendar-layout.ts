@@ -17,7 +17,7 @@
  *
  * ── 時區 ──
  * 一律以瀏覽器本地時間分日。第一段不開 `timeZone`【AI 推導】:只改時間字、不改分格會出現「時間寫 7/14 晚上、畫在 7/15 那格」,
- * 依 calendar.spec.md「四種檢視」那條「未實作的能力不預佔 API」等第二段一起定;本檔也不預留轉換參數。
+ * 依 calendar.spec.md「五種檢視」那條「未實作的能力不預佔 API」等第二段一起定;本檔也不預留轉換參數。
  *
  * ── 判定表 ──
  * scripts/tests/test-calendar-layout.mjs(每條規則一格以上的判定表 + `--selftest` 每條規則一個突變,各自必紅)。
@@ -785,10 +785,17 @@ export function calendarEventIsReadOnly(event: { readOnly?: boolean }, source: {
   return event.readOnly === true || source?.readOnly === true
 }
 
+/**
+ * 年檢視一列幾張月曆(calendar-views.spec.md「年檢視」):12 的因數(1、2、3、4、6),每一列都排滿;放得下幾張就排幾張。
+ * 放得下 = n 張月曆 + (n + 1) 段間距(兩側與月之間),每段至少 `gap`。連一張都放不下照樣一張。
+ */
+export const calendarYearColumns = (width: number, month: number, gap: number): number =>
+  [6, 4, 3, 2].find((n) => n * month + (n + 1) * gap <= width) ?? 1
+
 // ── 檢視的順序與預設(calendar-views.spec.md「API」views;BL-435,user 2026-12-11 採乙 + 「預設開月、沒有月才開第一個」)──
 
-/** 檢視依時間跨度由小到大(日 → 週 → 月),議程放最後;views 的順序照這個先後(停用的項目一樣算) */
-export const CALENDAR_VIEW_ORDER = ['day', 'week', 'month', 'agenda'] as const
+/** 檢視依時間跨度由小到大(日 → 週 → 月 → 年),議程放最後;views 的順序照這個先後(停用的項目一樣算) */
+export const CALENDAR_VIEW_ORDER = ['day', 'week', 'month', 'year', 'agenda'] as const
 
 /**
  * views 的順序對不對(產品照陣列決定畫的順序,DS 不自動排序;排錯 → 開發提醒,寫錯類):

@@ -207,24 +207,25 @@ The upgrade transaction does not edit product files. Make these changes in the u
 1. **Decide for each single-choice menu whether it stays open.** Choosing a `DropdownMenuRadioItem` now closes the menu. Where people change several groups in one menu, or try options and watch the result (row density, sort order), keep it open with `onSelect={(event) => event.preventDefault()}` on every item. Where one choice finishes the task (language, status, permission, view), change nothing; an empty `onSelect={() => {}}` that you added only to close the menu can go. An end-to-end test that picks several options in one open menu has to open the menu again before each pick.
 2. **Remove your own link or pencil from inline-edited links.** When `InlineEdit` shows a `<LinkInput mode="view">` that holds a URL, clicking the value now opens the link, and a pencil on the right starts editing. Delete any `<a>`, button, or pencil that you added for this. A test that clicked the link to start editing has to click the pencil instead.
 3. **Do not use the `LinkInput` label for text that is not a URL.** The label now replaces the value only when the value can be opened as a link; any other value appears as it was typed. Use plain text if you relied on the label there.
-4. **Add 3 labels if you maintain a complete label catalog**, that is, an object that ends with `satisfies I18nLabelCatalog`, or a complete `CalendarLabels` object. Products that use `EN_US_LABELS`, the built-in Traditional Chinese, or only a few labels (`I18nLabels`) change nothing. Copy your language from the block below into `calendar`.
+4. **Add 8 labels if you maintain a complete label catalog**, that is, an object that ends with `satisfies I18nLabelCatalog`, or a complete `CalendarLabels` object. Products that use `EN_US_LABELS`, the built-in Traditional Chinese, or only a few labels (`I18nLabels`) change nothing. Copy your language from the block below into `calendar`.
 5. **Update tests that read the Calendar agenda by its visible text.** Each day now shows its date above its weekday, and each event shows its title above its time and place. Find a day or an event by its accessible name instead.
+6. **Turn on the year view if you want it.** Calendar has a new `year` view: twelve small months on one page, with a dot on each day that has events. It does not appear by itself; add `'year'` to `views`. If your code maps every `CalendarView` to a value, for example `Record<CalendarView, string>`, add a `year` entry, or type checking fails.
 
 ```ts
 export const zhHant = {
-  calendar: { agendaDayOf: (day, total) => `第 ${day} 天，共 ${total} 天`, agendaFrom: (time) => `${time} 起`, agendaUntil: (time) => `至 ${time}` },
+  calendar: { agendaDayOf: (day, total) => `第 ${day} 天，共 ${total} 天`, agendaFrom: (time) => `${time} 起`, agendaUntil: (time) => `至 ${time}`, goToMonth: (monthTitle) => `${monthTitle}，切到月檢視`, viewYear: '年', year: (title) => `年行事曆，${title}`, yearNext: '下一年', yearPrev: '上一年' },
 }
 
 export const zhHans = {
-  calendar: { agendaDayOf: (day, total) => `第 ${day} 天，共 ${total} 天`, agendaFrom: (time) => `${time} 起`, agendaUntil: (time) => `至 ${time}` },
+  calendar: { agendaDayOf: (day, total) => `第 ${day} 天，共 ${total} 天`, agendaFrom: (time) => `${time} 起`, agendaUntil: (time) => `至 ${time}`, goToMonth: (monthTitle) => `${monthTitle}，切换到月视图`, viewYear: '年', year: (title) => `年日历，${title}`, yearNext: '下一年', yearPrev: '上一年' },
 }
 
 export const ja = {
-  calendar: { agendaDayOf: (day, total) => `${day} 日目（全 ${total} 日）`, agendaFrom: (time) => `${time} から`, agendaUntil: (time) => `${time} まで` },
+  calendar: { agendaDayOf: (day, total) => `${day} 日目（全 ${total} 日）`, agendaFrom: (time) => `${time} から`, agendaUntil: (time) => `${time} まで`, goToMonth: (monthTitle) => `${monthTitle}、月表示に切り替え`, viewYear: '年', year: (title) => `年カレンダー、${title}`, yearNext: '翌年', yearPrev: '前年' },
 }
 
 export const de = {
-  calendar: { agendaDayOf: (day, total) => `Tag ${day} von ${total}`, agendaFrom: (time) => `Ab ${time}`, agendaUntil: (time) => `Bis ${time}` },
+  calendar: { agendaDayOf: (day, total) => `Tag ${day} von ${total}`, agendaFrom: (time) => `Ab ${time}`, agendaUntil: (time) => `Bis ${time}`, goToMonth: (monthTitle) => `${monthTitle}, zur Monatsansicht`, viewYear: 'Jahr', year: (title) => `Jahreskalender, ${title}`, yearNext: 'Nächstes Jahr', yearPrev: 'Vorheriges Jahr' },
 }
 ```
 

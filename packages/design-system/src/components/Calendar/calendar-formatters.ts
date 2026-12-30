@@ -120,6 +120,8 @@ export function useCalendarFormatters({
   const formatters = React.useMemo(
     () => ({
       monthTitle: new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long' }),
+      yearTitle: new Intl.DateTimeFormat(locale, { year: 'numeric' }),
+      monthName: new Intl.DateTimeFormat(locale, { month: 'long' }),
       weekdayShort: new Intl.DateTimeFormat(locale, { weekday: 'short' }),
       weekdayLong: new Intl.DateTimeFormat(locale, { weekday: 'long' }),
       weekdayNarrow: new Intl.DateTimeFormat(locale, { weekday: 'narrow' }),

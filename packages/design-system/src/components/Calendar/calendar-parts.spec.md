@@ -87,7 +87,7 @@ DS 給各自的標準零件和一組預設排法;預設排法不合用,產品就
 
   | 名字 | ① 既有 DS 詞彙 | ② 世界級 | ③ 同字別義 |
   |---|---|---|---|
-  | `eventSources` / `CalendarEventSource` / `eventSourceId` | 本元件 `event*` 前綴;`*Id` 指向清單裡一筆(`categoryId`) | FullCalendar `eventSources`(<https://fullcalendar.io/docs/eventSources>) | 不用 `sourceId`:DS 拖曳回呼的 `sourceId` 是「被拖的那一項」(`../TreeView/tree-view.tsx` `onDragEnd`);不用 `resource`(「四種檢視」不做的資源檢視) |
+  | `eventSources` / `CalendarEventSource` / `eventSourceId` | 本元件 `event*` 前綴;`*Id` 指向清單裡一筆(`categoryId`) | FullCalendar `eventSources`(<https://fullcalendar.io/docs/eventSources>) | 不用 `sourceId`:DS 拖曳回呼的 `sourceId` 是「被拖的那一項」(`../TreeView/tree-view.tsx` `onDragEnd`);不用 `resource`(「五種檢視」不做的資源檢視) |
   | `eventSourceVisibility` | DataTable `columnVisibility`、欄位顯示面板 `visibility`(同形狀、同「沒寫 = 顯示」) | MUI X `visibleResources`(<https://mui.com/x/react-scheduler/event-calendar/resources/>) | 無 |
   | `CalendarEventSourceItem`(`visible` / `onVisibleChange` / `actions`) | DS 清單列 = `*Item`;受控 `X` / `onXChange`(`open` / `onOpenChange`);`actions` = 詳情 `eventDetail.actions` 的操作位 | — (② 以 DS 既有寫法為準) | 無 |
   | `CalendarAddEventSourceButton` | 本元件 `CalendarCreateButton` 同造字;字經 I18nProvider `calendar.addEventSource` | — | 無 |

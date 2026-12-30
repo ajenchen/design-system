@@ -219,6 +219,7 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   viewMonth: string
   viewWeek: string
   viewDay: string
+  viewYear: string
   viewAgenda: string
   /** 檢視切換鈕組(SegmentedControl)的讀屏名稱;窄時換成下拉鈕,選單的名稱也是它 */
   viewSwitch: string
@@ -243,6 +244,8 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   weekNext: string
   dayPrev: string
   dayNext: string
+  yearPrev: string
+  yearNext: string
   agendaPrev: (days: number) => string
   agendaNext: (days: number) => string
   /** 週 / 日 / 議程工具列導覽區(`<nav>`)的讀屏名稱,收到檢視名(月檢視照舊用 `navAriaLabel`) */
@@ -250,6 +253,7 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   /** 週 / 日格陣、議程清單的名稱,收到工具列標題(週 / 議程 = 年月(跨月 = 月份區間),日 = 年月日;TITLE-MONTH) */
   weekGrid: (title: string) => string
   dayGrid: (title: string) => string
+  year: (title: string) => string
   agenda: (title: string) => string
   /** 時間格一格(半小時)只給讀屏的名稱開頭:完整日期(今天已加 `todayPrefix`)+ 那一格的開始時刻 */
   slot: (fullDate: string, time: string) => string
@@ -260,6 +264,8 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   goToDay: (fullDate: string) => string
   /** 月檢視週數鈕(有開週檢視時;點了切到那一週的週檢視,calendar.spec.md「Cell 規則」週數欄)的讀屏名稱 */
   goToWeek: (week: number) => string
+  /** 年檢視的月份名稱(有開月檢視時;點了切到那個月的月檢視)的讀屏名稱,收到月檢視標題同一份月份字 */
+  goToMonth: (monthTitle: string) => string
   /** 議程一列的第二行:跨日事件今天是第幾天、共幾天 */
   agendaDayOf: (day: number, total: number) => string
   /** 議程一列的第二行:滿 24 小時的有時段事件,第一天寫開始時間、最後一天寫結束時間(`agendaUntil` 也用在週 / 日檢視:過夜事件隔天那一塊不到 1 小時) */
@@ -306,6 +312,7 @@ const DEFAULT_LABELS: CalendarLabels = {
   viewMonth: '月',
   viewWeek: '週',
   viewDay: '日',
+  viewYear: '年',
   viewAgenda: '議程',
   viewSwitch: '檢視',
   // 2026-12-04 加(窄寬:檢視切換換成下拉鈕、「新事件」收進「…」)【字串 AI 推導;「更多操作」同 action-bar.stories.tsx 標題列的「…」】
@@ -318,17 +325,21 @@ const DEFAULT_LABELS: CalendarLabels = {
   weekNext: '下一週',
   dayPrev: '前一天',
   dayNext: '後一天',
+  yearPrev: '上一年',
+  yearNext: '下一年',
   agendaPrev: (days) => `前 ${formatCount(days)} 天`,
   agendaNext: (days) => `後 ${formatCount(days)} 天`,
   viewNav: (viewName) => `行事曆${viewName}導覽`,
   weekGrid: (title) => `週行事曆，${title}`,
   dayGrid: (title) => `日行事曆，${title}`,
+  year: (title) => `年行事曆，${title}`,
   agenda: (title) => `議程，${title}`,
   slot: (fullDate, time) => `${fullDate} ${time}`,
   allDay: '全天',
   allDayCell: (fullDate, eventCount) => `${fullDate}，全天，${formatCount(eventCount)} 個事件`,
   goToDay: (fullDate) => `${fullDate}，切到日檢視`,
   goToWeek: (week) => `第 ${String(week)} 週，切到週檢視`,
+  goToMonth: (monthTitle) => `${monthTitle}，切到月檢視`,
   agendaDayOf: (day, total) => `第 ${formatCount(day)} 天，共 ${formatCount(total)} 天`,
   agendaFrom: (time) => `${time} 起`,
   agendaUntil: (time) => `至 ${time}`,

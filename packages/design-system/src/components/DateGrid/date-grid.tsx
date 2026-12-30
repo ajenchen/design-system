@@ -305,6 +305,15 @@ function MonthNav({ 'aria-label': _ariaLabel, ...props }: React.ComponentProps<t
   return <Nav {...props} role="none" />
 }
 
+/** 換掉 DayPicker 的零件:都只能指到模組層元件(見 AnchoredMonthGrid、PreviousMonthNavButton 上方註解)。只換其中一個的,把這一份展開再蓋(行事曆年檢視的日期鈕) */
+export const DATE_GRID_COMPONENTS = {
+  MonthGrid: AnchoredMonthGrid,
+  PreviousMonthButton: PreviousMonthNavButton,
+  NextMonthButton: NextMonthNavButton,
+  Nav: MonthNav,
+  DayButton: ModifierSafeDayButton,
+}
+
 // ── 格陣的 class:唯一住處(2026-12-11 從 DayPicker 的 `classNames` 抽到模組層)──
 // DayPicker 的 `classNames` 只從這裡拿(下方 DateGrid);DatePicker anatomy「月曆與日期格配色」的對照表直接 import 這一份顯示,
 // 不另抄 class 字串(先前對照表手抄的 「h-7」 / 「p-3」 在這裡改掉後沒跟著改)。數值與為什麼的正本 = date-grid.spec.md「Spacing canonical」與狀態表。
@@ -737,15 +746,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
         labelWeekNumberHeader: () => srText.weekNumberHeader,
         ...labels,
       }}
-      components={{
-        // 月曆格陣的錨點(module 層 AnchoredMonthGrid,不可寫成 inline —— 見該處註解)
-        MonthGrid: AnchoredMonthGrid,
-        // ‹ › 與它們的容器:同樣只能指到模組層元件(見 PreviousMonthNavButton 上方註解)
-        PreviousMonthButton: PreviousMonthNavButton,
-        NextMonthButton: NextMonthNavButton,
-        Nav: MonthNav,
-        DayButton: ModifierSafeDayButton,
-      }}
+      components={DATE_GRID_COMPONENTS}
       {...props}
       defaultMonth={turnedTo ?? startRef.current.month} onMonthChange={(month) => { setTurnedTo(month); props.onMonthChange?.(month) }}
       // 根的 lang = 實際用的語系:字串語系不交給 RDP(見上方 locale),它會自己填 en-US,讀屏就用英文語音念中文日期

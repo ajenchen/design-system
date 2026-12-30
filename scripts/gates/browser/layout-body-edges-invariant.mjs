@@ -185,6 +185,26 @@ const VIEWPORT = { width: 1280, height: 900 }
 /** 一則 story 最多點幾個觸發點(2026-11-17 全站實量:最多的一則用到 11 個)。超過 → 儀器失效(不默默只量前面幾個)。 */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 16 個,超過就報儀器失效,不會默默少量(倍數是 AI 推導)」
 const TRIGGER_CAP = 16
+/**
+ * 頁面端:觸發點超過上限時才問(上限不變、沒超過的一個都不少點)。月曆每一天都是觸發點,一頁一年 = 365 個,開的是同一種清單,
+ * 逐一重開頁面點不完。只有這種能挑代表:role=grid 裡、`td[data-day]` 裡唯一的那顆日期鈕、每一顆 class 都一樣(同一個元件),而且那張 grid 裡的觸發點全都是這種
+ *(混進別的 → 這張 grid 不挑,照數量紅)。扣掉它們,其餘仍要 ≤ 上限。代表 = 第一天、最後一天、今天、第一個有標記的日子、
+ * 第一個沒有標記的日子(清單與空狀態兩種內容)。回 { days, picks: 要點的序號(含其餘觸發點), rest },不能挑 = null。
+ */
+export const repeatedDaysInPage = (sel) => {
+  const all = [...document.querySelectorAll(sel)].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 })
+  const inCell = (el) => el.tagName === 'BUTTON' && el.parentElement?.matches('[role="grid"] td[data-day]') === true && el.parentElement.childElementCount === 1
+  const kind = all.find(inCell)?.className
+  const isDay = (el) => inCell(el) && el.className === kind
+  const gridOf = (el) => el.closest('[role="grid"]')
+  const mixed = new Set(all.filter((el) => gridOf(el) && !isDay(el)).map(gridOf))
+  const days = all.filter((el) => isDay(el) && gridOf(el) && !mixed.has(gridOf(el)))
+  if (!days.length) return null
+  const marked = (el) => el.parentElement.classList.contains('day-marked')
+  const reps = new Set([days[0], days.at(-1), days.find((el) => el.parentElement.matches('[data-today]')), days.find(marked), days.find((el) => !marked(el))].filter(Boolean))
+  const inDays = new Set(days)
+  return { days: days.length, rest: all.length - days.length, picks: all.flatMap((el, i) => (!inDays.has(el) || reps.has(el) ? [i] : [])), reps: [...reps].map((el) => all.indexOf(el)) }
+}
 /** 一則 story 最多點幾個一般按鈕 + 選單觸發點(字不重複)。超過 → 儀器失效。 */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 160 個,超過就報儀器失效,不會默默少量(倍數是 AI 推導)」
 const CLICK_CAP = 160
@@ -346,6 +366,8 @@ const CONTROL_ROW_STORIES = [
 ]
 /** --selftest ψ:頂第一塊是有框的一塊(BL-082 C1)= 同一則入口鈕整頁主內容區(第一個是帶分頁列的表格、範例不寫上內距) */
 const TOP_BOUNDED_STORY = 'design-system-components-agentpanel-展示--fab'
+/** --selftest 日期鈕:一頁一年的月曆,每一天都打得開同一種清單(超過 TRIGGER_CAP,只點代表) */
+const YEAR_STORY = 'design-system-components-calendar-展示--team-year-view'
 /** --selftest ω(1):撐滿的容器最後是一串設定開關列(Dialog「主體放清單」的「通知設定」;規格「不算這一列:設定開關列」) */
 const SWITCH_ROWS_STORY = 'design-system-components-dialog-展示--list-body'
 const SWITCH_ROWS_TRIGGER = '通知設定'
@@ -1373,15 +1395,19 @@ const innerControlInPage = (el) => {
  * beforeTrigger(page) 只給 --selftest τ:每個觸發點重開之後、判定蓋住之前注入(普通 div 蓋住 / 拿掉遮罩)。
  */
 export async function measureStory(page, origin, notFound, id, density, { exSel, triggers = true, beforeMeasure = null, beforeTrigger = null, clickAt = 'own', explore = true, waitImages = true, clickOnly = null, measureSwitch = true, coverSettleMs = 5000 } = {}) {
-  const rows = [], regions = [], textTops = [], triggerMisses = [], triggerCovered = [], triggerShared = [], triggerLate = [], innerTargets = []
+  const rows = [], regions = [], textTops = [], triggerMisses = [], triggerCovered = [], triggerShared = [], triggerLate = [], innerTargets = [], triggerRepeats = []
   await openAt(page, origin, notFound, id, density)
   if (beforeMeasure) await beforeMeasure(page)
   const first = await measureRound(page, { id, density, via: 'initial' }, exSel)
   rows.push(...first.rows); regions.push(...first.regions); textTops.push(...first.textTops)
   if (!triggers) return { rows, regions, textTops, triggerMisses, triggerCovered, triggerShared, triggerLate }
   const labels = await page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 }).map((el) => (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40)), TRIGGERS)
-  if (labels.length > TRIGGER_CAP) throw new StoryRenderInstrumentError({ storyId: `${id} @${density}`, url: page.url(), kind: 'trigger-cap', reason: `觸發點 ${labels.length} 個,超過上限 ${TRIGGER_CAP}(調高 TRIGGER_CAP,不默默只量前面幾個)` })
-  for (let i = 0; i < labels.length; i++) {
+  const capFail = (reason) => { throw new StoryRenderInstrumentError({ storyId: `${id} @${density}`, url: page.url(), kind: 'trigger-cap', reason }) }
+  const repeats = labels.length > TRIGGER_CAP ? await page.evaluate(repeatedDaysInPage, TRIGGERS) : null
+  if (labels.length > TRIGGER_CAP && (!repeats || repeats.rest > TRIGGER_CAP)) capFail(`觸發點 ${labels.length} 個${repeats ? `(扣掉同一種日期鈕 ${repeats.days} 個還有 ${repeats.rest} 個)` : ''},超過上限 ${TRIGGER_CAP}(調高 TRIGGER_CAP,不默默只量前面幾個)`)
+  const repPopups = []
+  if (repeats) triggerRepeats.push({ id, density, days: repeats.days, clicked: repeats.reps.map((i) => labels[i]) })
+  for (const i of repeats?.picks ?? labels.keys()) {
     await openAt(page, origin, notFound, id, density)
     await page.evaluate(discoverContainers) // 先把現有容器打標記 → 點開之後只回新出現的
     const label = await page.evaluate(({ sel, i }) => {
@@ -1424,6 +1450,11 @@ export async function measureStory(page, origin, notFound, id, density, { exSel,
     }
     if (settled === 'shared') { triggerShared.push({ id, density, trigger: label, with: sibling.label }); continue }
     if (settled !== 'dialog') { triggerMisses.push({ id, density, trigger: label }); continue }
+    if (repeats?.reps.includes(i)) {
+      // 代表開的要是同一種浮層,不是的話沒點到的那些就不能算量過
+      repPopups.push(await page.evaluate(() => [...document.querySelectorAll('[role=dialog], [role=alertdialog]')].filter((d) => !d.hasAttribute('data-lbe-seen')).map((d) => `${d.getAttribute('role')}[${[...d.attributes].map((a) => a.name).filter((n) => n.startsWith('data-') && !n.startsWith('data-lbe')).sort().join(' ')}]`).join('、')))
+      if (repPopups.at(-1) !== repPopups[0]) capFail(`觸發點 ${labels.length} 個,超過上限 ${TRIGGER_CAP};日期鈕開的不是同一種浮層:${repPopups[0]} / 「${label}」${repPopups.at(-1)}`)
+    }
     await page.mouse.move(0, 0)
     await settleOpened(page, id, density, label, waitImages)
     await installPageKit(page)
@@ -1432,10 +1463,10 @@ export async function measureStory(page, origin, notFound, id, density, { exSel,
     rows.push(...got.rows); regions.push(...got.regions); textTops.push(...got.textTops)
   }
   // 一般按鈕 / 選單項目打開的浮層(2026-11-17 A102 審查 MF1:Empty「建立任務」、TreeView「重新命名」、DataTable 列動作 —— 只點 aria-haspopup="dialog" 時量不到、也不報)
-  if (!explore) return { rows, regions, textTops, triggerMisses, triggerCovered, triggerShared, triggerLate, innerTargets }
+  if (!explore) return { rows, regions, textTops, triggerMisses, triggerCovered, triggerShared, triggerLate, triggerRepeats, innerTargets }
   const opened = await exploreClicks(page, origin, notFound, id, density, { exSel, beforeMeasure, pristine: labels.length === 0, waitImages, clickOnly, measureSwitch })
   rows.push(...opened.rows); regions.push(...opened.regions); textTops.push(...opened.textTops); triggerMisses.push(...opened.triggerMisses)
-  return { rows, regions, textTops, triggerMisses, triggerCovered, triggerShared, triggerLate }
+  return { rows, regions, textTops, triggerMisses, triggerCovered, triggerShared, triggerLate, triggerRepeats }
 }
 
 /**
@@ -1740,7 +1771,7 @@ async function runScan(firstBrowser, server, exSel, shard = { i: 0, n: 1 }, ex =
   const workers = []
   for (const b of browsers) { try { workers.push({ b, page: await b.newPage({ viewport: VIEWPORT }) }) } catch (error) { console.log(`  · 有一個瀏覽器開不了分頁(${String(error?.message || error).split('\n')[0]}),少一個 worker`) } }
   const t0 = Date.now()
-  const rows = [], regions = [], textTops = [], triggerMisses = [], instrument = [], triggerCovered = [], triggerShared = [], triggerLate = []
+  const rows = [], regions = [], textTops = [], triggerMisses = [], instrument = [], triggerCovered = [], triggerShared = [], triggerLate = [], triggerRepeats = []
   const withContainers = new Set()
   const relaunch = async (w) => { try { await w.b.close() } catch { /* 已經掛了 */ } w.b = await launchBrowser(); w.page = await w.b.newPage({ viewport: VIEWPORT }) }
   const pass = async (density, list) => {
@@ -1756,7 +1787,7 @@ async function runScan(firstBrowser, server, exSel, shard = { i: 0, n: 1 }, ex =
         if (res.instrument) instrument.push(res.instrument)
         else {
           const got = res.got
-          rows.push(...got.rows); regions.push(...got.regions); textTops.push(...got.textTops); triggerMisses.push(...got.triggerMisses); triggerCovered.push(...(got.triggerCovered ?? [])); triggerShared.push(...(got.triggerShared ?? [])); triggerLate.push(...(got.triggerLate ?? []))
+          rows.push(...got.rows); regions.push(...got.regions); textTops.push(...got.textTops); triggerMisses.push(...got.triggerMisses); triggerCovered.push(...(got.triggerCovered ?? [])); triggerShared.push(...(got.triggerShared ?? [])); triggerRepeats.push(...(got.triggerRepeats ?? [])); triggerLate.push(...(got.triggerLate ?? []))
           if (got.rows.some((r) => !r.err)) withContainers.add(id)
         }
         if (Date.now() - s0 > 30_000) console.log(`  · 慢:${id} @${density} ${Math.round((Date.now() - s0) / 1000)} 秒`)
@@ -1804,6 +1835,7 @@ async function runScan(firstBrowser, server, exSel, shard = { i: 0, n: 1 }, ex =
     console.log(`  · 跟已展開的兄弟共用一個浮層、點了只換作用端的觸發點 ${triggerShared.length} 個(那個浮層初始那一輪已量;不算點不開;每次重量):`)
     for (const c of triggerShared) console.log(`    ${c.id} @${c.density}「${c.trigger}」← 原本展開的是「${c.with}」`)
   }
+  for (const c of triggerRepeats) console.log(`  · ${c.id} @${c.density}:同一種日期鈕 ${c.days} 個,點了 ${c.clicked.length} 個:${c.clicked.join(' / ')}`)
   if (triggerLate.length) {
     console.log(`  · 第一次取樣說「不是浮層的東西蓋住」、等到穩定就不是了的觸發點 ${triggerLate.length} 個(照穩定後的判;常出現就去查成因):`)
     for (const c of triggerLate) console.log(`    ${c.id} @${c.density}「${c.trigger}」第一次 ${c.first.by}(${c.first.page})→ ${c.ms} 毫秒後 ${c.then}`)
@@ -2184,6 +2216,23 @@ async function selftestBrowser(browser, server, ex) {
       if (!(hugNow.length >= 1 && hugNow.every((r) => r.footer && Math.abs(r.bottom - T[density].bottomToken) <= TOL) && !nowRedH.length)) problems.push(`ν @${density}:SurfaceBody 三段(hug + footer)現況應底 48、綠;實得 ${JSON.stringify(hugNow.map((r) => ({ bottom: r.bottom, footer: r.footer })))} ${JSON.stringify(nowRedH)}`)
       else if (!hRed.some((s) => s.includes('後面接 footer') && s.includes(`應 ${T[density].bottomToken}`))) problems.push(`ν @${density}:SurfaceBody 三段(hug)容器不看 footer 應紅「應 48…後面接 footer」;實得 ${JSON.stringify(hRed)}`)
       else out(`  ✓ ν @${density}:SurfaceBody 三段(hug + footer)現況底 ${hugNow[0].bottom}、綠;容器不看 footer → 紅「應 48…後面接 footer」`)
+    }
+    // 日期鈕:超過上限只點代表,代表打開的清單照量;不是同一種的照舊「沒量到」
+    {
+      const year = (beforeMeasure = null) => measureStory(page, server.origin, server.notFound, YEAR_STORY, 'md', { exSel, explore: false, beforeMeasure }).then((got) => ({ got, red: got.rows.flatMap((r) => judgeRow(r, ex).failures) }), (error) => ({ error: String(error?.message ?? error) }))
+      const now = await year()
+      const rep = now.got?.triggerRepeats[0], opened = new Set((now.got?.rows ?? []).filter((r) => r.via !== 'initial').map((r) => r.trigger))
+      if (now.error || now.red.length || !(rep?.days === 365) || rep.clicked.length !== 4 || opened.size !== 4) problems.push(`日期鈕 現況:應 365 個只點 4 個(1 月 1 日同時是第一天與第一個沒事件的)、4 個都量到清單、綠;實得 ${now.error ?? JSON.stringify({ rep, opened: [...opened], red: now.red })}`)
+      else out(`  ✓ 日期鈕 現況:365 個點 4 個(${rep.clicked.join(' / ')}),打開的清單都量到、綠`)
+      const low = await year((p) => p.addStyleTag({ content: '[data-calendar-more-list] [data-layout-body], [data-calendar-more-list][data-layout-body] { --layout-body-end: 3px !important; padding-bottom: 3px !important; }' }))
+      if (!low.red?.some((x) => x.includes(YEAR_STORY))) problems.push(`日期鈕 清單下留白改 3:應紅並指名 ${YEAR_STORY};實得 ${low.error ?? JSON.stringify(low.red)}`)
+      else out(`  ✓ 日期鈕 清單下留白改 3 → 紅:${low.red[0].slice(0, 120)}`)
+      const extra = (where, n) => (p) => p.evaluate(({ where, n }) => { for (const el of document.querySelectorAll('[data-lbe-extra]')) el.remove(); const at = document.querySelector(where); for (let i = 0; i < n; i++) { const b = document.createElement('button'); b.textContent = `別的 ${i + 1}`; b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('data-lbe-extra', ''); at.append(b) } }, { where, n })
+      for (const [name, where, n] of [['grid 外 17 個', '#storybook-root', TRIGGER_CAP + 1], ['同一張 grid 混進第二種', '#storybook-root [role="grid"] td[data-day]', 1]]) {
+        const got = await year(extra(where, n))
+        if (!got.error?.includes('超過上限')) problems.push(`日期鈕 ${name}:應照舊「沒量到」;實得 ${got.error ?? `量完了,紅 ${got.red.length} 筆`}`)
+        else out(`  ✓ 日期鈕 ${name} → 照舊沒量到:${got.error.slice(0, 140)}`)
+      }
     }
     // ε:一般按鈕 / 選單項目打開的對話框(審查 MF1)—— 點了量得到;不點(triggers:false)量不到
     for (const [story, want] of CLICK_STORIES) {

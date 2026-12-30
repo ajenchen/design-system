@@ -49,6 +49,9 @@ interface AgendaViewProps {
 /** 議程載入中畫幾格骨架(日期欄 + 一筆事件的兩行:標題、時間地點)【AI 推導】 */
 const AGENDA_LOADING_DAYS = 3
 
+/** 沒有框的內容區:撐滿,頂端一條線(貼邊的議程、年檢視;calendar-views.spec.md「議程」框的高度與捲動、「年檢視」框與捲動) */
+export const TOP_LINE_CLASSNAME = 'flex flex-col min-h-0 overflow-hidden flex-1 border-t border-divider'
+
 export function AgendaView({ gridRef, days, events, locale, labels, listName, framed, loading, todayMs, formatters, rowText, look, detailOpenIn }: AgendaViewProps) {
   // 只列有事件的日子(D16);跨日事件在涵蓋的每一天各列一次(calendar-layout.ts layoutDay:順序同格內排序、這一天之前 / 之後還有的那一端直角)
   const dayRows = React.useMemo(
@@ -62,7 +65,8 @@ export function AgendaView({ gridRef, days, events, locale, labels, listName, fr
   return (
     <div
       ref={gridRef}
-      className={cn('flex flex-col min-h-0 overflow-hidden', calendarFrameClass(framed), !framed && 'flex-1 border-t border-divider')}
+      // 有框 = 框跟著內容長(高度見上);貼邊 = 撐滿,頂端一條線
+      className={cn(framed ? 'flex flex-col min-h-0 overflow-hidden' : TOP_LINE_CLASSNAME, calendarFrameClass(framed))}
       data-layout-region={framed ? 'bounded' : 'unbounded'}
       data-calendar-view="agenda"
     >

@@ -115,7 +115,7 @@ export const CALENDAR_TITLE_MIN_WIDTH_PX = 128
 
 /**
  * 格子區的底(calendar.spec.md「外殼」長相與「貼邊 = 一定沒有框」):有框 = 一塊 --surface 的容器;貼邊 = 沒有自己的底,直接站在頁面上。
- * 月 / 週 / 日 / 議程同一份。有框時順便告訴裡面的墊底「底下多一層 --surface」(繼承的 --calendar-underlay),兩邊不會各寫各的。
+ * 月 / 週 / 日 / 議程同一份;年檢視貼不貼邊都沒有框,不用這支。有框時順便告訴裡面的墊底「底下多一層 --surface」(繼承的 --calendar-underlay),兩邊不會各寫各的。
  */
 export const calendarFrameClass = (framed: boolean): string =>
   framed ? 'bg-surface rounded-md border border-divider [--calendar-underlay:linear-gradient(var(--surface),var(--surface))]' : ''
@@ -335,4 +335,6 @@ export const CALENDAR_GEOMETRY_STYLE = {
   '--calendar-skeleton-title-w': '6rem',
   '--calendar-skeleton-detail-h': '0.75rem',
   '--calendar-skeleton-detail-w': '10rem',
+  // 年檢視的日子:打開時的圈、實心底外的那條縫,同粗(= DateGrid 滑過日子的圈)
+  '--calendar-day-ring': '1.5px',
 } as React.CSSProperties

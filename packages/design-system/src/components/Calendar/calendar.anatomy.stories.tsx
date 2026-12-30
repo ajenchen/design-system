@@ -1,6 +1,6 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
 // @anatomy-rationale:
-//   SizeMatrix N/A — Calendar 是看事件的頁面畫布(月 / 週 / 日 / 議程四種檢視),沒有 size 參數(密度只經 token 影響,calendar.spec.md「Anatomy N/A rationale」)。
+//   SizeMatrix N/A — Calendar 是看事件的頁面畫布(月 / 週 / 日 / 年 / 議程五種檢視),沒有 size 參數(密度只經 token 影響,calendar.spec.md「Anatomy N/A rationale」)。
 import { Fragment } from 'react'
 import { differenceInCalendarDays } from 'date-fns'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -179,8 +179,8 @@ export const Inspector: StoryObj<InspectorArgs> = {
     agendaDayCount: 7,
   },
   argTypes: {
-    views: { control: 'check', options: ['day', 'week', 'month', 'agenda'] },
-    defaultView: { control: 'select', options: ['month', 'week', 'day', 'agenda'] },
+    views: { control: 'check', options: ['day', 'week', 'month', 'year', 'agenda'] },
+    defaultView: { control: 'select', options: ['month', 'week', 'day', 'year', 'agenda'] },
     scrollTime: { control: 'select', options: ['00:00', '07:00', '09:00', '13:00'] },
     agendaDayCount: { control: { type: 'number', min: 1, max: 31, step: 1 } },
     readOnly: { control: 'boolean', name: '每一筆都唯讀', description: '每一筆事件都標 readOnly：照樣點得開，詳情只能看' },
@@ -401,6 +401,9 @@ const STATES: [action: string, change: React.ReactNode, restore: string][] = [
   ['按「+N」', '以那一格為中心展開當天清單，碰到視窗邊緣就推回，留 8px。標題列固定，最多露出九列半，其餘在清單裡捲動。', '按 Esc 或點清單外面'],
   ['按事件', '詳情寬 344px，開在事件右側，放不下就翻到左側。事件維持滑過時的底色。', '按 Esc、× 或點詳情外面'],
   ['在清單裡按事件', '詳情開在清單旁邊，清單留著，那一列維持醒目。', 'Esc 先關詳情，再關清單'],
+  ['在年檢視按日期', <>日期正下方開出當天清單，沒有事件時寫「沒有事件」。日期外圍有一圈藍框。</>, '按 Esc、再按同一天或點清單外面'],
+  ['在年檢視按日期兩下', '切到那天的日檢視。沒有開日檢視時，兩下就是開了又關。', '從工具列切回年檢視'],
+  ['在年檢視按月份名稱', '切到那個月的月檢視。', '從工具列切回年檢視'],
   ['按日期格的空白處', <>觸發 <code>onDateClick</code>。相鄰月份的淡色日期也一樣。</>, '由產品決定'],
 ]
 
@@ -684,6 +687,12 @@ export const Accessibility = {
           <li>載入時標示 <code>aria-busy="true"</code>，隱藏骨架的讀屏內容，暫不朗讀事件數。</li>
         </TutorialList>
         <DocText><b>週與日檢視</b>用左右鍵切換日期，上下鍵每次移動半小時。從第一格往上可到全天列，再往上是星期列。議程使用 <code>list</code>，依日期分組。</DocText>
+        <DocText><b>年檢視</b>整塊是 <code>group</code>，名稱含年份。每個月是一張 <code>grid</code>。日期讀出完整日期和事件數，沒有事件就只讀日期。</DocText>
+        <TutorialList>
+          <li>每個月有兩個 Tab 停靠點，先月份名稱，再日期。日期停在今天，沒有今天的月份停在 1 日。</li>
+          <li>方向鍵、Home、End、Page Up 和 Page Down 只在同一個月裡移動，到月初或月底就停。</li>
+          <li>按 Enter 開啟當天清單，焦點移進清單。按 Esc 關閉清單並回到那一天。清單右上的日曆圖示切到日檢視。</li>
+        </TutorialList>
         <DocText><b>事件導覽</b>按 F2 進入當天事件，用方向鍵逐筆移動。事件按鈕讀出標題和時間或日期，全天事件另讀「全天」。唯讀的事件也一樣。</DocText>
         <TutorialList>
           <li>Enter 或空白鍵開啟詳情或觸發 <code>onEventClick</code>。跨日事件按 F2 或 Esc 返回進入時的日期。</li>

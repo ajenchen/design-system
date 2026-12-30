@@ -5,7 +5,7 @@
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#工具列 「- **一列 `sm` 控件,在格子區的框外**」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「| 日期框 | 24 × 24(高 = 一列的高),離格頂 4、離格左 4」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「欄位回到「選擇類別…」、事件的顏色回到來源色 → blue」
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼(四種檢視共用)【AI 推導:既有規則落地,除非另標】 「- **貼邊 = 一定沒有框,也沒有自己的底**」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼(五種檢視共用)【AI 推導:既有規則落地,除非另標】 「- **貼邊 = 一定沒有框,也沒有自己的底**」
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#事件方塊【WEEK-LOOK(定)】 「- 時間都放不下就整個不寫,刪節號只會是標題的」
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#事件方塊【WEEK-LOOK(定)】 「- **兩行的方塊,時間分三階**」
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#事件方塊【WEEK-LOOK(定)】 「跨過半夜的事件,隔天那一塊的第二階寫幾點結束」
@@ -20,6 +20,17 @@
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#議程【AGENDA(定)】 「色條離左 / 上 / 下各 2、寬 2(同月格),**色條到字 8**」
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#議程【AGENDA(定)】 「跨日事件在涵蓋的每一天各列一次,第二行寫「第 2 天，共 5 天」」
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#議程【AGENDA(定)】 「**頂端一條 1px `border-divider`**、最後一天畫底線收尾」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#年檢視【YEAR(定)】 「寬、每天的間距、圓的大小都是它的(標準密度寬 220、寬鬆 248),不縮放、不被拉寬」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#年檢視【YEAR(定)】 「每一段一樣寬、最小 = `--layout-space-loose`」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#年檢視【YEAR(定)】 「框 → 第一排 12、兩排之間 24」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#年檢視【YEAR(定)】 「有幾件都是一顆,隱藏的來源不算」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#年檢視【YEAR(定)】 「清單開在日子**正下方**,放不下才翻到上面,不蓋住日子」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#年檢視【YEAR(定)】 「關掉清單、切到那天的日檢視,跟清單標題列的日曆圖示同一個落點;沒開日檢視時不切」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#年檢視【YEAR(定)】 「貼不貼邊都沒有框,只在工具列下面留一條 1px `border-divider`(同貼邊的議程),內容一路捲到容器底邊」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#年檢視【YEAR(定)】 「按在格子區裡、第一下卻不在目前這塊格子區的連點一律不收」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#年檢視【YEAR(定)】 「停在第一天 / 最後一天,不跨到隔壁月曆」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#年檢視【YEAR(定)】 「切進年檢視時,目前那個月(`referenceDate`)捲進畫面;整張(月份名稱到最後一列)看得到就不動」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#年檢視【YEAR(定)】 「回到今年、今天那個月捲進畫面(規則同上,今天那一格一定看得到)、鍵盤停靠點落在今天」
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#窄寬度(D24) 「「星期 + 日期框」超出這一欄時也縮,日期框不超出欄」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#窄寬度(桌機 RWD) 「長多少,134 就加多少,所以寫了時間時標題一樣看得到兩個字」
 /**
@@ -194,10 +205,11 @@
  *           「沒有事件」時框底 = 那一列底;V11-overflow 容器壓到 320 時框底 = 容器內距框底、框裡捲得到最後一天。每格各一個對照組(MUTANTS,block 'views')。
  *           VT 工具列標題【TITLE-MONTH(定)】:VT1 週(同月)=「2026年7月」、VT2 日 =「2026年7月15日」(不寫星期)、VT3 議程(同月)=「2026年7月」;
  *           VT4 / VT5 週 / 議程按 › 走到跨月 =「2026年7月至2026年8月」(兩端各寫單一月份標題、中間接語系的區間連接字;直接 formatRange 是數字式 = 紅)。
- *         V12 四種檢視 × 貼邊 / 不貼邊(區塊 viewShell;元件檢閱器 views / defaultView / flush;標準 / 寬鬆密度)【FRAME-FLUSH(定)】:
+ *         Y1–Y12 年檢視(區塊 year;calendar-views.spec.md「年檢視」【YEAR(定)】;每一條量什麼見區塊開頭)
+ *         V12 月 / 週 / 日 / 年 / 議程 × 貼邊 / 不貼邊(區塊 viewShell;元件檢閱器 views / defaultView / flush;標準 / 寬鬆密度)【FRAME-FLUSH(定)】:
  *           V12F 框 —— 不貼邊:格子區四邊各 1、圓角、標 bounded、最後一列(週 / 月格 / 時間格最後一格 / 議程最後一天)底線 0;貼邊:四邊 0(議程只有頂邊 1,而且頂線在捲動區外面)、標 unbounded、最後一列底線 1;
  *           V12M 邊距 —— 不貼邊:格子區離容器左右 = loose、離容器底 = loose(議程框跟著內容長:≥ loose);貼邊:格子區左右下 = 容器的邊;
- *           V12B 底 —— 不貼邊:格子區 = --surface、事件與「+N」的墊底 = --canvas 疊 --surface;貼邊:格子區沒有底、墊底 = --canvas;
+ *           V12B 底 —— 不貼邊:格子區 = --surface、事件與「+N」的墊底 = --canvas 疊 --surface;貼邊與年檢視(沒有框):格子區沒有底、墊底 = --canvas;
  *           V12T 工具列 —— 不貼邊:第一顆鈕左緣 / 最後一顆鈕右緣 = 框的兩緣;貼邊:離容器邊 = loose;
  *           V12P 頂(2026-11-29,BL-073)—— 沒有頁首的範例:容器宣告 data-layout-body="fill"、容器內緣 → 第一個控件頂 = tight(layoutSpace.spec.md 規則 2 開頭;
  *           兩種擺法都一樣)。每一種各一個對照組(MUTANTS,block 'viewShell';V12P 兩個:外層改回手寫 p-loose、外層沒宣告只手寫頂 tight)。
@@ -312,11 +324,12 @@ const SHARD = (() => {
 // 2026-12-29 新區塊 weekNumberCustom(產品自己數的週數;3 個突變)放第 3 片(weekNumbers 旁);秒數見回報的 ⏱。
 // 2026-12-29 新區塊 firstDay(視窗縮到 500 時 1 號的日期框;2 個突變)放第 0 片(12-22 讀回時最短的一片);秒數見回報的 ⏱。
 // 2026-12-29 新區塊 customTileName(自訂方塊的讀屏名稱;2 個突變)放第 0 片(customTile 旁);秒數見回報的 ⏱。
+// 2026-12-30 新區塊 year(年檢視;15 個突變)放第 3 片;秒數見回報的 ⏱。
 const CALENDAR_MONTH_SHARDS = [
   ['squeeze', 'namesReadOnly', 'hideWeekends', 'bars', 'rowsFit', 'rootFont', 'underlay', 'customTile', 'customTileName', 'readOnlyOpen', 'timeFormat', 'detail@0/3', 'weekdayHead', 'midnight', 'firstDay'],
   ['scroll', 'keyboardStop', 'inspector', 'namesEnglish', 'loading', 'interaction', 'matrix', 'detail@1/3', 'views', 'dateFormat', 'titleEllipsis', 'todayFirst'],
   ['layout', 'axe', 'namesClickable', 'narrow', 'scrollbar', 'segments', 'looks', 'narrowTime', 'narrowReadOnly', 'contrast', 'detail@2/3'],
-  ['weekNumbers', 'weekNumberCustom', 'moreList', 'viewShell', 'sourceStrip', 'detailLang', 'timeLang'],
+  ['weekNumbers', 'weekNumberCustom', 'moreList', 'viewShell', 'sourceStrip', 'detailLang', 'timeLang', 'year'],
 ]
 /** 分片單位 → { block, i, m }('區塊名' = @0/1);寫法不對回 null */
 function parseShardUnit(unit) {
@@ -408,6 +421,9 @@ const STORY = {
   week: storyId(/calendar-展示--team-week-view$/u),
   day: storyId(/calendar-展示--team-day-view$/u),
   agenda: storyId(/calendar-展示--team-agenda-view$/u),
+  year: storyId(/calendar-展示--team-year-view$/u),
+  yearHidden: storyId(/calendar-展示--year-hidden-source-probe$/u),
+  navigator: storyId(/calendar-展示--sidebar-date-navigator-and-sources$/u),
   // 日期段格式 eventDateFormat(calendar.spec.md「事件詳情浮層」日期段格式;2026-11-29 BL-069,dateFormat 區塊)
   platformDate: storyId(/calendar-展示--english-ui-platform-date-format$/u),
   // 來源色條(calendar.spec.md「事件的兩種長相」前綴列【CLICKUP-BAR(定)】;2026-12-01 BL-161,sourceStrip 區塊)
@@ -1708,6 +1724,8 @@ const VIEW_SHELL = () => {
   if (view === 'agenda') {
     const days = region.querySelectorAll('[data-calendar-agenda-day]')
     lastCells = days.length ? [days[days.length - 1]] : []
+  } else if (view === 'year') {
+    lastCells = null
   } else if (view === 'month') {
     const rows = [...region.querySelectorAll('[role="row"]')].filter((row) => row.querySelector('[role="gridcell"]'))
     lastCells = rows.length ? [...rows[rows.length - 1].querySelectorAll(':scope > [role="gridcell"]')] : []
@@ -1735,7 +1753,7 @@ const VIEW_SHELL = () => {
     contDeclared: cont.getAttribute('data-layout-body'),
     borders: ['Top', 'Right', 'Bottom', 'Left'].map((side) => parseFloat(rcs[`border${side}Width`])), radius: parseFloat(rcs.borderTopLeftRadius),
     mark: region.getAttribute('data-layout-region'), bg: rcs.backgroundColor, bgImage: rcs.backgroundImage, surface, layered, plain, masks,
-    lastLines: [...new Set(lastCells.map((el) => parseFloat(getComputedStyle(el).borderBottomWidth)))],
+    lastLines: lastCells && [...new Set(lastCells.map((el) => parseFloat(getComputedStyle(el).borderBottomWidth)))],
     region: { left: g.left, right: g.right, bottom: g.bottom }, cont: { left: c.left, right: c.right, bottom: c.bottom },
     first: controls.length ? r(controls[0]).left : NaN, last: controls.length ? r(controls[controls.length - 1]).right : NaN,
   }
@@ -4595,18 +4613,210 @@ const BLOCKS = {
       } else instrumentFails.push({ cell: 'V11-overflow', detail: o ? '前提沒成立:議程沒有框(範例改成貼邊了?)' : '議程找不到框、捲動區或天' })
     }
   },
-  // ── 四種檢視 × 貼邊 / 不貼邊(calendar.spec.md「外殼」【FRAME-FLUSH(定)】;calendar-views.spec.md「週 / 日檢視」外殼、「議程」框的高度與捲動)──
+  // ── 年檢視(calendar-views.spec.md「年檢視」【YEAR(定)】)── 範例 = 展示「團隊行事曆:年檢視」(今天釘在 2026-07-15),標準 / 寬鬆密度。
+  //   Y1 大小固定:每張月曆 = DateGrid 的寬(7 天 + 6 段縫),幾欄都一樣;月份名稱的字左緣 = 第一欄左緣。
+  //   Y2 左右:兩側與月之間每一段一樣寬(差 ≤ 1)、最小 = loose —— 有捲軸、沒捲軸都量。Y3 欄數:剛好放得下 / 少 1。
+  //   Y4 上下:框 → 第一排 = 12、兩排之間 = 24、同一排上緣對齊。Y5 點:有事件才有、一天一顆,位置大小顏色 = 導覽小月曆的點,今天的點變白、今天 = 實心圓。
+  //   Y6 點日子:藍框 + 清單在正下方不蓋住日子 + 內容;再點關;沒有事件寫「沒有事件」;日曆圖示 → 日檢視、月份名稱 → 月檢視。
+  //   Y7 鍵盤:每張月曆一站、方向鍵停在月頭月尾、Enter 進清單、Esc 回那一天。Y8 讀屏名稱與展開狀態。Y9 「今天」回今年、捲得到、停靠點在今天。
+  //   Y6-double 點兩下 = 關清單、進那天的日檢視,焦點在新畫面的停靠點;第一下清單就開著;沒開日檢視的不切。Y6-stray 連點換檢視,多出來的那一下不算。Y10 隱藏的來源:只有它的日子沒有點、不念件數;還有別的來源的日子照標、只念看得到的件數。Y12 切月 ↔ 年,工具列與內容區的位置不動。Y13 看得到就不捲、要捲就把月份名稱完整對齊最上面。Y11 切進來捲到目前那個月、換年維持位置、不動外層頁面。
+  async year(mutate) {
+    const f = (n) => (Number.isFinite(n) ? n.toFixed(2) : String(n))
+    const day = (iso) => page.locator(`td[data-day="${iso}"] button`)
+    const clickDay = (iso) => day(iso).click({ timeout: 3000 }).catch(() => {})  // 點不到(被蓋住)→ 下面照量到的判紅
+    const on = (part) => !mutate || mutate.part === part  // 突變只重跑它要打紅的那一段
+    const back = page.viewportSize()
+    const measure = () => page.evaluate(() => {
+      const r = (el) => el.getBoundingClientRect(), root = document.querySelector('[data-calendar-view="year"]')
+      const vp = root.querySelector('[data-radix-scroll-area-viewport]'), months = [...root.querySelectorAll('[data-calendar-year-month]')]
+      const boxes = months.map(r), row = boxes.filter((m) => Math.abs(m.top - boxes[0].top) < 0.5), V = r(vp)
+      const px = (v) => { const el = document.createElement('div'); el.style.cssText = `position:absolute;visibility:hidden;width:${v}`; root.append(el); const w = r(el).width; el.remove(); return w }
+      const nameOff = months.map((m) => { const range = document.createRange(); range.selectNodeContents(m.querySelector('button, span')); const w = document.createTreeWalker(range.commonAncestorContainer, NodeFilter.SHOW_TEXT); range.selectNodeContents(w.nextNode()); return range.getBoundingClientRect().left - r(m.querySelector('td')).left })
+      const pitch = months.flatMap((m) => { const c = [...m.querySelectorAll('tbody tr:nth-child(2) td')].map(r); return c.slice(1).map((x, i) => x.left - c[i].left) })
+      // 同一排的月高不一定一樣(4–6 週):兩排之間 = 下一排月份名稱 − 這一排最高那張的最後一列
+      const tops = [...new Set(boxes.map((b) => Math.round(b.top)))], head = (m) => r(m.firstElementChild).top, last = (m) => r([...m.querySelectorAll('tbody tr')].at(-1)).bottom
+      const rowOf = (t) => months.filter((m) => Math.round(r(m).top) === t)
+      return { cols: row.length, rowSizes: tops.map((t) => rowOf(t).length), width: boxes.map((b) => b.width), day: r(months[0].querySelector('td button')).width, pitch, nameOff,
+        gaps: [row[0].left - V.left, ...row.slice(1).map((m, i) => m.left - row[i].right), V.right - row.at(-1).right], inner: V.width, scrolls: vp.scrollHeight > vp.clientHeight + 1,
+        loose: px('var(--layout-space-loose)'), sm: px('var(--field-height-sm)'), pad: px('var(--field-px)'), top: head(months[0]) - V.top, months: months.length,
+        between: tops.slice(1).map((t, i) => head(rowOf(t)[0]) - Math.max(...rowOf(tops[i]).map(last))) }
+    })
+    try {
+      if (on('size')) for (const density of ['md', 'lg']) {
+        // 寬度從這個密度的月寬與 loose 推:先開一次量,再把視窗調到「剛好 n 張」與「少 1」
+        await page.setViewportSize({ width: 1440, height: 900 })
+        if (!(await openCalendarView(STORY.year, { label: `年檢視 ${density}`, density, mutate }))) continue
+        const base = await measure()
+        const W = 7 * base.sm + 6 * 4, chrome = 1440 - base.inner
+        const bad = { Y1: [], Y2: [], Y3: [], Y4: [] }
+        const seen = []
+        const widths = [[2, 1], [3, 2], [4, 3], [6, 4]].flatMap(([n, less]) => { const fits = n * W + (n + 1) * base.loose; return [[fits, n], [fits - 1, less]] })
+        for (const [inner, cols, height] of [[W + 60, 1, 900], ...widths.map((w) => [...w, 900]), [1406, 4, 600], [1406, 4, 1400]]) {
+          await page.setViewportSize({ width: inner + chrome, height }); await frames(6)
+          const m = await measure(), at = `${m.inner}×${height}`
+          seen.push(`${at} → ${m.cols} 欄、間距 ${f(m.gaps[0])}`)
+          if (Math.abs(m.inner - inner) > 0.5 || m.months !== 12) { instrumentFails.push({ cell: `Y-${density}`, detail: `想量內容寬 ${inner},實得 ${m.inner};月曆 ${m.months} 張` }); continue }
+          if (height === 600 && !m.scrolls) instrumentFails.push({ cell: `Y2-${density}`, detail: '視窗高 600 還沒有出現捲動,量不到「有捲軸」那一種' })
+          if (m.width.some((w) => !near(w, W)) || !near(m.day, base.sm) || m.pitch.some((p) => !near(p, base.sm + 4)) || m.nameOff.some((x) => !near(x, 0, 1))) bad.Y1.push(`${at}:月寬 ${f(m.width[0])}、日 ${f(m.day)}、日與日 ${f(m.pitch[0])}、月名離第一欄 ${f(m.nameOff[0])}`)
+          if (Math.max(...m.gaps) - Math.min(...m.gaps) > 1 || Math.min(...m.gaps) < base.loose - 0.5) bad.Y2.push(`${at}:${m.gaps.map(f).join(' / ')}`)
+          if (m.cols !== cols || m.rowSizes.some((n) => n !== cols)) bad.Y3.push(`${at}:每排 ${m.rowSizes.join('/')}(規格 ${cols})`)
+          if (!near(m.top, 12) || m.between.some((x) => !near(x, 24))) bad.Y4.push(`${at}:頂 ${f(m.top)}、兩排之間 ${m.between.map(f).join('/')}`)
+        }
+        check(`Y1-${density}`, bad.Y1.length === 0, bad.Y1[0] ?? `12 張都是 ${W} 寬、日 ${base.sm}、日與日 ${base.sm + 4},月名對齊第一欄`)
+        check(`Y2-${density}`, bad.Y2.length === 0, bad.Y2[0] ?? `每一段一樣寬且 ≥ ${base.loose}:${seen.join(';')}`)
+        check(`Y3-${density}`, bad.Y3.length === 0, bad.Y3[0] ?? '剛好放得下 / 少 1 的欄數都對')
+        check(`Y4-${density}`, bad.Y4.length === 0, bad.Y4[0] ?? '框 → 第一排 12、兩排之間 24')
+      }
+      await page.setViewportSize({ width: 1440, height: 900 })
+      if (on('dot')) {
+      // Y5 的比對對象 = 導覽小月曆真的畫出來的點
+      const DOT = (sel) => { const b = document.querySelector(sel); if (!b) return null; const s = getComputedStyle(b, '::before'), o = getComputedStyle(b); return { drawn: s.content !== 'none', at: [s.width, s.height, s.top, s.insetInlineStart, s.translate, s.borderRadius].join(' '), color: s.backgroundColor, bg: o.backgroundColor, text: o.color } }
+      if (!(await openCalendarView(STORY.navigator, { label: '導覽小月曆(點的比對對象)' }))) return
+      const navDot = await page.evaluate((sel) => { const all = [...document.querySelectorAll('td[data-day]:not([data-today]) > button')]; const b = all.find((x) => getComputedStyle(x, '::before').content !== 'none'); if (!b) return null; const s = getComputedStyle(b, '::before'); return { at: [s.width, s.height, s.top, s.insetInlineStart, s.translate, s.borderRadius].join(' '), color: s.backgroundColor } })
+      if (!navDot) { instrumentFails.push({ cell: 'Y5', detail: '導覽小月曆那一則找不到有點的日子' }); return }
+      if (!(await openCalendarView(STORY.year, { label: '年檢視', mutate }))) return
+      const [dot, many, none, today] = await Promise.all(['2026-07-16', '2026-03-18', '2026-07-22', '2026-07-15'].map((d) => page.evaluate(DOT, `td[data-day="${d}"] button`)))
+      const info = await page.evaluate(() => { const el = document.createElement('i'); el.style.cssText = 'background:var(--info);color:var(--on-emphasis)'; document.body.append(el); const s = getComputedStyle(el), v = [s.backgroundColor, s.color]; el.remove(); return v })
+      const dots = await page.evaluate(() => [...document.querySelectorAll('td[data-day] button')].filter((b) => getComputedStyle(b, '::before').content !== 'none').length)
+      const named = await page.evaluate(() => [...document.querySelectorAll('td[data-day] button')].filter((b) => /\d+ 個事件$/u.test(b.getAttribute('aria-label'))).length)
+      check('Y5', dot?.drawn && many?.drawn && !none?.drawn && dot.at === navDot.at && many.at === navDot.at && dot.color === navDot.color && today?.drawn && today.color === info[1] && today.bg === info[0] && today.text === info[1] && dots === named && dots > 60,
+        `有事件 ${JSON.stringify(dot)};三件 ${many?.at};沒有事件 ${none?.drawn ? '也有點' : '沒有點'};今天 ${JSON.stringify(today)};導覽小月曆 ${JSON.stringify(navDot)};點 ${dots} 顆 / 讀屏念件數 ${named} 天`)
+
+      if (!(await openCalendarView(STORY.yearHidden, { label: '年檢視 隱藏的來源', mutate }))) return
+      const NAME = (d) => { const b = document.querySelector(`td[data-day="${d}"] button`); return [getComputedStyle(b, '::before').content !== 'none', b.getAttribute('aria-label')] }
+      const [only, mixed] = await Promise.all(['2026-05-01', '2026-07-17'].map((d) => page.evaluate(NAME, d)))
+      check('Y10', !only[0] && only[1] === '2026年5月1日 星期五' && mixed[0] && mixed[1] === '2026年7月17日 星期五，1 個事件', `關掉「公司活動」:只有它的 5/1 ${only[0] ? '還有' : '沒有'}點、念「${only[1]}」;還有任務的 7/17 ${mixed[0] ? '有' : '沒有'}點、念「${mixed[1]}」`)
+
+      }
+      if (on('act')) {
+      // Y6 / Y7 / Y8
+      if (!(await openCalendarView(STORY.year, { label: '年檢視', mutate }))) return
+      const LIST = () => { const l = document.querySelector('[data-calendar-more-list][data-state="open"]'), b = document.querySelector('td[data-day] button[aria-expanded="true"]'); const r = l?.getBoundingClientRect(), d = b?.getBoundingClientRect(); return { day: l?.dataset.calendarMoreList ?? null, text: l?.textContent ?? null, opened: b?.closest('td').dataset.day ?? null, below: r && d ? r.top - d.bottom : null, ring: b ? getComputedStyle(b).boxShadow : null, inList: Boolean(l?.contains(document.activeElement)), focusDay: document.activeElement?.closest?.('td[data-day]')?.dataset.day ?? null } }
+      const listNow = async (iso) => { await page.waitForFunction((d) => (document.querySelector('[data-calendar-more-list][data-state="open"]')?.dataset.calendarMoreList ?? null) === d, iso, { timeout: 3000 }).catch(() => {}); await frames(20); return page.evaluate(LIST) }
+      const ringColor = await page.evaluate(() => { const el = document.createElement('i'); el.style.color = 'var(--primary-hover)'; document.body.append(el); const c = getComputedStyle(el).color; el.remove(); return c })
+      await clickDay('2026-07-17'); const one = await listNow('2026-07-17')
+      check('Y6-open', one.day === '2026-07-17' && one.opened === '2026-07-17' && one.below >= 0 && one.below <= 12 && one.ring?.includes(ringColor) && /上線前程式碼凍結/u.test(one.text) && /全員大會/u.test(one.text),
+        `點 7/17:清單 ${one.day}、離日子底 ${f(one.below)}(規格 ≥ 0,在正下方)、藍框 ${one.ring}(要有 ${ringColor})、內容「${one.text?.slice(0, 40)}」`)
+      await clickDay('2026-07-17'); const closed = await listNow(null)
+      check('Y6-toggle', closed.day === null, `再點同一天:清單 ${closed.day ?? '關了'}`)
+      await clickDay('2026-03-02'); const empty = await listNow('2026-03-02')
+      check('Y6-empty', empty.day === '2026-03-02' && /沒有事件/u.test(empty.text), `點沒有事件的 3/2:${empty.text}`)
+      await page.locator('[data-calendar-more-list]').getByRole('button', { name: '2026年3月2日 星期一，切到日檢視' }).click({ timeout: 5000 }).catch(() => {}); await frames(10)
+      const toDay = await page.evaluate(() => [document.querySelector('[data-calendar-view]')?.dataset.calendarView, document.querySelector('[data-calendar-title]')?.textContent, document.querySelector('[data-calendar-more-list][data-state="open"]') !== null])
+      check('Y6-day', toDay[0] === 'day' && toDay[1] === '2026年3月2日' && !toDay[2], `日曆圖示 → ${toDay.join('、')}`)
+      // 點兩下:逐幀看清單與檢視 —— 第一下就開、第二下之後不再出現
+      if (!(await openCalendarView(STORY.year, { label: '年檢視 點兩下', mutate }))) return
+      const WATCH = () => { const log = window.__frames = []; const tick = () => { const now = `${document.querySelector('[data-calendar-view]')?.dataset.calendarView}${document.querySelector('[data-calendar-more-list]') ? '+清單' : ''}`; if (log.at(-1) !== now) log.push(now); requestAnimationFrame(tick) }; tick() }
+      await page.evaluate(WATCH)
+      const dbl = async (iso) => { await day(iso).hover().catch(() => {}); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(120); await page.mouse.down({ clickCount: 2 }); await page.mouse.up({ clickCount: 2 }); await frames(30) }
+      const WHERE = () => ({ view: document.querySelector('[data-calendar-view]')?.dataset.calendarView, title: document.querySelector('[data-calendar-title]')?.textContent, list: document.querySelector('[data-calendar-more-list][data-state="open"]')?.dataset.calendarMoreList ?? null, stop: Boolean(document.activeElement?.closest('[data-calendar-view]')) && document.activeElement.tabIndex === 0, frames: window.__frames })
+      await dbl('2026-07-17')
+      const doubled = await page.evaluate(WHERE)
+      if (!(await openCalendarView(STORY.yearHidden, { label: '年檢視 點兩下、沒開日檢視', mutate }))) return
+      await dbl('2026-07-17')
+      const stays = await page.evaluate(WHERE)
+      check('Y6-double', doubled.view === 'day' && doubled.title === '2026年7月17日' && doubled.list === null && doubled.stop && doubled.frames.join(' → ') === 'year → year+清單 → day' && stays.view === 'year' && stays.list === null,
+        `7/17 點兩下:${doubled.frames.join(' → ')}(規格 year → year+清單 → day)、標題 ${doubled.title}、焦點${doubled.stop ? '' : '不'}在新畫面的停靠點;沒開日檢視:${stays.view}、清單 ${stays.list ?? '關了'}`)
+
+      // 連點多出來的那一下:落在新畫面同一個位置,不能跳出新增 / 打開事件;停一下再點照常
+      const multi = async (loc, times) => { const b = await loc.boundingBox({ timeout: 3000 }).catch(() => null); if (!b) return null; await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2, { clickCount: times, delay: 20 }); await frames(30); return page.evaluate(() => `${document.querySelector('[data-calendar-view]')?.dataset.calendarView ?? 'month'}${document.querySelector('[role="dialog"][data-state="open"]') ? '+跳出' : ''}`) }
+      const strays = {}
+      for (const [what, times, find] of [['月份名稱兩下', 2, () => page.getByRole('button', { name: '2026年7月，切到月檢視' })], ['日子三下', 3, () => day('2026-07-22')], ['日曆圖示兩下', 2, () => page.locator('[data-calendar-more-list]').getByRole('button', { name: /切到日檢視$/u })]]) {
+        if (!(await openCalendarView(STORY.year, { label: `年檢視 連點:${what}`, mutate }))) return
+        if (what.startsWith('日曆')) { await clickDay('2026-07-22'); await listNow('2026-07-22') }
+        strays[what] = await multi(find(), times)
+      }
+      await page.waitForTimeout(700)
+      const again = await multi(page.locator('[data-calendar-view="day"] [data-calendar-slot$="|20"]').first(), 1)
+      check('Y6-stray', Object.values(strays).join() === 'month,day,day' && again === 'day+跳出', `${Object.entries(strays).map(([k, v]) => `${k} → ${v}`).join('、')}(規格 month、day、day,都不跳出);停一下再點日檢視的空格 → ${again}(規格照常跳出新增)`)
+
+      if (!(await openCalendarView(STORY.year, { label: '年檢視', mutate }))) return
+      await page.getByRole('button', { name: '2026年3月，切到月檢視' }).click({ timeout: 5000 }).catch(() => {}); await frames(10)
+      const toMonth = await page.evaluate(() => [document.querySelectorAll('[role="gridcell"] [data-calendar-day]').length >= 28 && !document.querySelector('[data-calendar-view]') ? 'month' : 'other', document.querySelector('[data-calendar-title]')?.textContent])
+      check('Y6-month', toMonth[0] === 'month' && toMonth[1] === '2026年3月', `月份名稱 → ${toMonth.join('、')}`)
+
+      if (!(await openCalendarView(STORY.year, { label: '年檢視', mutate }))) return
+      const stops = await page.evaluate(() => [...document.querySelectorAll('[data-calendar-year-month]')].map((m) => [...m.querySelectorAll('td button')].filter((b) => b.tabIndex === 0).map((b) => b.closest('td').dataset.day)))
+      const wantStops = Array.from({ length: 12 }, (_, i) => (i === 6 ? '2026-07-15' : `2026-${String(i + 1).padStart(2, '0')}-01`))
+      const focused = () => page.evaluate(() => document.activeElement?.closest?.('td[data-day]')?.dataset.day ?? document.activeElement?.getAttribute('aria-label'))
+      const press = async (key) => { await page.keyboard.press(key); await frames(4); return focused() }
+      await day('2026-01-01').focus()
+      const walk = [await press('ArrowLeft'), await press('PageUp'), await press('PageDown'), await press('ArrowRight'), await press('ArrowDown'), await press('Tab'), await press('Tab')]
+      const wantWalk = ['2026-01-01', '2026-01-01', '2026-01-31', '2026-01-31', '2026-01-31', '2026年2月，切到月檢視', '2026-02-01']
+      check('Y7-walk', stops.every((s, i) => s.length === 1 && s[0] === wantStops[i]) && walk.join('|') === wantWalk.join('|'),
+        `停靠點 ${stops.map((s) => s.join('+')).join(' ')};1/1 起按 ← PageUp PageDown → ↓ Tab Tab = ${walk.join('、')}(規格 ${wantWalk.join('、')})`)
+      await day('2026-07-17').focus(); await page.keyboard.press('Enter'); const byKey = await listNow('2026-07-17')
+      await page.keyboard.press('Escape'); const esc = await listNow(null)
+      check('Y7-list', byKey.day === '2026-07-17' && byKey.inList && esc.day === null && esc.focusDay === '2026-07-17', `Enter:清單 ${byKey.day}、焦點${byKey.inList ? '' : '不'}在清單裡;Esc:清單 ${esc.day ?? '關了'}、焦點回 ${esc.focusDay}`)
+
+      const sr = await page.evaluate(() => { const root = document.querySelector('[data-calendar-view="year"]'), b = (d) => root.querySelector(`td[data-day="${d}"] button`); return { root: [root.getAttribute('role'), root.getAttribute('aria-label')], grids: [...root.querySelectorAll('[role="grid"]')].map((g) => g.getAttribute('aria-label')), names: ['2026-07-15', '2026-07-17', '2026-03-02'].map((d) => b(d).getAttribute('aria-label')), popup: [...root.querySelectorAll('td button')].every((x) => x.getAttribute('aria-haspopup') === 'dialog' && x.getAttribute('aria-expanded') === 'false') } })
+      check('Y8', sr.root.join() === 'group,年行事曆，2026年' && new Set(sr.grids).size === 12 && sr.grids.every((n) => /2026年\d+月/u.test(n ?? '')) && sr.names[0] === '今天，2026年7月15日 星期三，1 個事件' && sr.names[1] === '2026年7月17日 星期五，2 個事件' && sr.names[2] === '2026年3月2日 星期一' && sr.popup,
+        `整塊 ${sr.root.join(' ')};月曆名稱 ${sr.grids.slice(0, 2).join('、')}…;日子 ${sr.names.join('、')};haspopup / expanded ${sr.popup}`)
+
+      }
+      if (!on('today')) return
+      await page.setViewportSize({ width: 480, height: 700 })
+      if (!(await openCalendarView(STORY.year, { label: '年檢視 480', mutate }))) return
+      await page.getByRole('button', { name: '下一年', exact: true }).click({ timeout: 5000 }).catch(() => {}); await frames(4)
+      const next = await page.evaluate(() => document.querySelector('[data-calendar-title]')?.textContent)
+      await page.evaluate(() => document.querySelector('[data-calendar-view="year"] [data-radix-scroll-area-viewport]').scrollTo(0, 0)); await frames(4)
+      await page.getByRole('button', { name: '今天', exact: true }).click({ timeout: 5000 }).catch(() => {}); await frames(6)
+      const t = await page.evaluate(() => { const b = document.querySelector('td[data-today] button'), v = document.querySelector('[data-calendar-view="year"]'); const r = b?.getBoundingClientRect(), V = v?.getBoundingClientRect(); return { title: document.querySelector('[data-calendar-title]')?.textContent, seen: Boolean(r) && r.top >= V.top && r.bottom <= V.bottom, stop: b?.tabIndex === 0 } })
+      check('Y9', next === '2027年' && t.title === '2026年' && t.seen && t.stop, `下一年 → ${next};今天 → ${t.title}、今天${t.seen ? '' : '不'}在畫面裡、停靠點${t.stop ? '' : '不'}在今天`)
+      // Y12:切月 ↔ 年,工具列與內容區的上、左、右不動(年檢視沒有框,位置照不貼邊的其他檢視)
+      await page.setViewportSize({ width: 1440, height: 900 })
+      if (!(await openCalendarView(STORY.year, { label: '年檢視 切換檢視', mutate }))) return
+      const AT = () => { const bar = document.querySelector('[data-calendar-toolbar]'), at = (el) => { const r = el.getBoundingClientRect(); return [r.top, r.left, r.right].map((n) => Math.round(n * 100) / 100).join('/') }; return [bar.getBoundingClientRect().height, at(bar), at(bar.nextElementSibling)].join(' ') }
+      const spots = [await page.evaluate(AT)]
+      for (const name of ['月', '年']) { await page.getByRole('radio', { name, exact: true }).click({ timeout: 5000 }).catch(() => {}); await frames(10); spots.push(await page.evaluate(AT)) }
+      check('Y12', new Set(spots).size === 1, `工具列高、工具列上 / 左 / 右、內容區上 / 左 / 右:年 ${spots[0]};月 ${spots[1]};年 ${spots[2]}(規格三次一樣)`)
+      // Y11:寬的時候從 12 月的月檢視切回來(420 寬只放得下一欄)
+      await page.setViewportSize({ width: 1440, height: 900 })
+      if (!(await openCalendarView(STORY.year, { label: '年檢視 420 的 12 月', mutate }))) return
+      const SEEN = () => { const v = document.querySelector('[data-calendar-view="year"] [data-radix-scroll-area-viewport]'); if (!v) return null; const V = v.getBoundingClientRect(); return { page: scrollY, top: v.scrollTop, seen: [...document.querySelectorAll('[data-calendar-year-month]')].flatMap((m, k) => { const r = m.getBoundingClientRect(); return r.top >= V.top - 0.5 && r.bottom <= V.bottom + 0.5 ? [k + 1] : [] }) } }
+      await page.evaluate(() => new Promise((r) => setTimeout(r, 300)))
+      const wide = await page.evaluate(SEEN)
+      await page.getByRole('button', { name: '2026年12月，切到月檢視' }).click({ timeout: 5000 }).catch(() => {}); await frames(6)
+      await page.setViewportSize({ width: 420, height: 900 }); await frames(20)
+      await page.locator('[data-calendar-toolbar] [aria-haspopup]').filter({ visible: true }).first().click({ timeout: 5000 }).catch(() => {})
+      await page.locator('[role="option"], [role="menuitemradio"], [role="menuitem"]').filter({ hasText: /^年/u }).first().click({ timeout: 5000 }).catch(() => {}); await frames(20)
+      const december = await page.evaluate(SEEN)
+      await page.getByRole('button', { name: '上一年', exact: true }).click({ timeout: 5000 }).catch(() => {}); await frames(6)
+      const kept = await page.evaluate(SEEN)
+      check('Y11', wide?.top === 0 && wide.seen.includes(7) && december?.seen.includes(12) && december.page === 0 && kept?.seen[0] === december.seen[0],
+        `1440 開在 7 月:捲 ${wide?.top}、看得到 ${wide?.seen.join(' ')} 月(規格不動);420 × 900 從 12 月切進來:看得到 ${december?.seen.join(' ')} 月(規格有 12)、外層頁面捲 ${december?.page};上一年:看得到 ${kept?.seen.join(' ')} 月(規格從同一個月開始)`)
+      // Y13:今天在 7 月。900 × 900 整張看得到 → 不捲;1440 × 500 看不到 → 那一列(5–8 月)的月份名稱完整、離內容區上緣跟第一列平常一樣
+      const spotsOf = []
+      for (const [width, height] of [[900, 900], [1440, 500]]) {
+        await page.setViewportSize({ width, height })
+        if (!(await openCalendarView(STORY.year, { label: `年檢視 ${width}×${height}`, mutate }))) return
+        for (const name of ['月', '年']) { await page.getByRole('radio', { name, exact: true }).click({ timeout: 5000 }).catch(() => {}); await frames(10) } // 切進來那一下才捲
+        await page.evaluate(() => new Promise((r) => setTimeout(r, 300)))
+        spotsOf.push(await page.evaluate(() => {
+          const v = document.querySelector('[data-calendar-view="year"] [data-radix-scroll-area-viewport]'), V = v.getBoundingClientRect()
+          const names = [...document.querySelectorAll('[data-calendar-year-month]')].map((m) => m.firstElementChild.getBoundingClientRect())
+          const row = names.flatMap((n, k) => (Math.abs(n.top - names[6].top) < 1 ? [k + 1] : []))
+          return { top: v.scrollTop, scrolls: v.scrollHeight > v.clientHeight + 1, row, gap: names[6].top - V.top, first: names[0].top - V.top + v.scrollTop, whole: names[6].top >= V.top && names[6].bottom <= V.bottom }
+        }))
+      }
+      const [fits, cut] = spotsOf
+      if (!fits.scrolls || !cut.scrolls) instrumentFails.push({ cell: 'Y13', detail: '兩種視窗要都有得捲才量得出來' })
+      check('Y13', fits.top === 0 && cut.top > 0 && cut.row.join() === '5,6,7,8' && cut.whole && near(cut.gap, cut.first),
+        `900×900:捲 ${f(fits.top)}(規格 0);1440×500:捲 ${f(cut.top)}、第 ${cut.row.join(' ')} 月那一列的名稱${cut.whole ? '完整' : '被切到'}、離上緣 ${f(cut.gap)}(規格 ${f(cut.first)})`)
+    } finally { await page.setViewportSize(back) }
+  },
+  // ── 月 / 週 / 日 / 年 / 議程 × 貼邊 / 不貼邊(calendar.spec.md「外殼」【FRAME-FLUSH(定)】;calendar-views.spec.md「週 / 日檢視」外殼、「議程」框的高度與捲動)──
   // 元件檢閱器(args:views 只開那一種、defaultView、flush;標準 / 寬鬆密度)。容器 = Calendar 根節點的父層(檢閱器:沒有頁首的內容區 = data-layout-body="fill",
   // 上下由容器自判;左右不貼邊給 loose、貼邊不給)。
-  //   V12F 框:不貼邊 = 格子區四邊 1、圓角 > 0、標 bounded、最後一列(月格最後一週 / 時間格第 48 格 / 議程最後一天)底線 0(外框當那一條);
-  //            貼邊 = 四邊 0、標 unbounded(2026-11-29 起)、最後一列底線 1(自己收尾,同 DataTable 不加框)。
-  //   V12M 邊距:不貼邊 = 格子區離容器左 / 右 = loose、離容器底 = loose(議程框跟著內容長 → ≥ loose);貼邊 = 格子區左、右、下 = 容器的邊。
+  //   V12F 框:不貼邊 = 格子區四邊 1、圓角 > 0、標 bounded(年檢視除外:只有頂端 1、圓角 0、標 unbounded)、最後一列(月格最後一週 / 時間格第 48 格 / 議程最後一天;年檢視沒有列、不量底線)底線 0(外框當那一條);
+  //            貼邊 = 四邊 0(議程與年頂端留 1)、標 unbounded(2026-11-29 起)、最後一列底線 1(自己收尾,同 DataTable 不加框)。
+  //   V12M 邊距:不貼邊 = 格子區離容器左 / 右 = loose、離容器底 = loose(議程的框跟著內容長 → ≥ loose;年檢視沒有框 → 0);貼邊 = 格子區左、右、下 = 容器的邊。
   //   V12T 工具列:不貼邊 = 第一顆鈕左緣 = 框左緣、最後一顆鈕右緣 = 框右緣;貼邊 = 兩端離容器邊 = loose。loose 在頁面上現算(不寫死 16 / 24)。
   //   V12P 頂(2026-11-29,BL-073):沒有頁首的範例,容器內緣 → 第一個控件(工具列第一顆鈕)頂 = tight —— layoutSpace.spec.md 規則 2 開頭「頂部也由容器自己判」
   //        (第一個是一般元素 → tight;user「他就只是把header拿掉本身也還是body吧？…」,calendar.spec.md「外殼」四周距離);容器要宣告 data-layout-body
   //        (範例不寫上下的值)。tight 在頁面上現算。對照組:外層改回手寫 p-loose → 16 格全紅。
   async viewShell(mutate) {
-    for (const view of ['month', 'week', 'day', 'agenda']) for (const flush of [false, true]) for (const density of ['md', 'lg']) {
+    for (const view of ['month', 'week', 'day', 'year', 'agenda']) for (const flush of [false, true]) for (const density of ['md', 'lg']) {
       const cell = `${view}-${flush ? 'flush' : 'framed'}-${density}`
       const opened = await openCalendarView(STORY.inspector, { label: `元件檢閱器 ${cell}`, density, mutate, args: `views[0]:${view};defaultView:${view};flush:!${flush}` })
       if (!opened) continue
@@ -4615,26 +4825,26 @@ const BLOCKS = {
       if (!(s.tight > 0) || !(s.loose > s.tight) || !Number.isFinite(s.firstTop)) { instrumentFails.push({ cell: `V12P-${cell}`, detail: `量不到 tight ${s.tight} / loose ${s.loose} / 第一個控件頂 ${s.firstTop}(tight 與 loose 相等也分不出手寫 loose)` }); continue }
       check(`V12P-${cell}`, s.contDeclared === 'fill' && near(s.firstTop - s.contInnerTop, s.tight),
         `沒有頁首:容器內緣 → 第一個控件頂 ${(s.firstTop - s.contInnerTop).toFixed(2)}、容器宣告 data-layout-body=${s.contDeclared}(規格 tight ${s.tight}、fill —— layoutSpace.spec.md 規則 2 開頭:第一個是一般元素 → tight,由容器自判)`)
-      if (s.lastLines.length !== 1) { instrumentFails.push({ cell: `V12F-${cell}`, detail: `最後一列量到 ${s.lastLines.length} 種底線寬(${s.lastLines.join(' / ') || '沒有最後一列'})` }); continue }
+      if (s.lastLines?.length !== 1 && view !== 'year') { instrumentFails.push({ cell: `V12F-${cell}`, detail: `最後一列量到 ${s.lastLines.length} 種底線寬(${s.lastLines.join(' / ') || '沒有最後一列'})` }); continue }
       const f = (n) => (Number.isFinite(n) ? n.toFixed(2) : String(n))
       const L = s.loose
-      // V12B 底:有框 = --surface、墊底 = 頁面底疊 --surface;貼邊 = 透明、墊底 = 頁面底
+      // V12B 底:有框 = --surface、墊底 = 頁面底疊 --surface;貼邊與年檢視(貼不貼邊都沒有框)= 透明、墊底 = 頁面底
       // 議程的列沒有墊底;檢閱器日檢視那一天沒有事件,墊底由同一個元件的週檢視量
       if ((view === 'month' || view === 'week') && s.masks.length === 0) { instrumentFails.push({ cell: `V12B-${cell}`, detail: '格子區裡沒有蓋住格線的事件,量不到墊底' }); continue }
-      const wantBg = flush ? 'rgba(0, 0, 0, 0)' : s.surface, wantMask = flush ? s.plain : s.layered, off = s.masks.filter((x) => x !== wantMask)
+      const wantBg = flush || view === 'year' ? 'rgba(0, 0, 0, 0)' : s.surface, wantMask = flush ? s.plain : s.layered, off = s.masks.filter((x) => x !== wantMask)
       check(`V12B-${cell}`, s.bg === wantBg && s.bgImage === 'none' && off.length === 0,
         `${flush ? '貼邊' : '不貼邊'}:格子區底 ${s.bg}(規格 ${wantBg});墊底 ${s.masks.length} 個、不符 ${off.length} 個${off.length ? `(${off[0]};規格 ${wantMask})` : ''}`)
       if (!flush) {
-        check(`V12F-${cell}`, s.borders.every((b) => b === 1) && s.radius > 0 && s.mark === 'bounded' && s.lastLines[0] === 0,
-          `不貼邊:格子區框 ${s.borders.join('/')}、圓角 ${f(s.radius)}、標記 ${s.mark}、最後一列底線 ${s.lastLines[0]}(規格 1/1/1/1、> 0、bounded、0)`)
+        check(`V12F-${cell}`, view === 'year' ? s.borders.join('/') === '1/0/0/0' && s.radius === 0 && s.mark === 'unbounded' : s.borders.every((b) => b === 1) && s.radius > 0 && s.mark === 'bounded' && s.lastLines[0] === 0,
+          `不貼邊:格子區框 ${s.borders.join('/')}、圓角 ${f(s.radius)}、標記 ${s.mark}、最後一列底線 ${s.lastLines?.[0] ?? '沒有列'}(規格 ${view === 'year' ? '1/0/0/0、0、unbounded' : '1/1/1/1、> 0、bounded、0'})`)
         const dl = s.region.left - s.cont.left, dr = s.cont.right - s.region.right, db = s.cont.bottom - s.region.bottom
-        check(`V12M-${cell}`, near(dl, L) && near(dr, L) && (view === 'agenda' ? db >= L - 0.5 : near(db, L)),
-          `不貼邊:格子區離容器 左 ${f(dl)} / 右 ${f(dr)} / 底 ${f(db)}(規格 loose ${f(L)}${view === 'agenda' ? ';議程框跟著內容長 → 底 ≥ loose' : ''})`)
+        check(`V12M-${cell}`, near(dl, L) && near(dr, L) && (view === 'year' ? near(db, 0) : view === 'agenda' ? db >= L - 0.5 : near(db, L)),
+          `不貼邊:格子區離容器 左 ${f(dl)} / 右 ${f(dr)} / 底 ${f(db)}(規格 loose ${f(L)}${view === 'agenda' ? ';議程框跟著內容長 → 底 ≥ loose' : view === 'year' ? ';年檢視沒有框 → 底 0' : ''})`)
         check(`V12T-${cell}`, near(s.first, s.region.left) && near(s.last, s.region.right),
           `不貼邊:第一顆鈕左緣 ${f(s.first)} / 框左緣 ${f(s.region.left)};最後一顆鈕右緣 ${f(s.last)} / 框右緣 ${f(s.region.right)}(規格對齊)`)
       } else {
-        check(`V12F-${cell}`, s.borders.join('/') === (view === 'agenda' ? '1/0/0/0' : '0/0/0/0') && s.mark === 'unbounded' && s.lastLines[0] === 1,
-          `貼邊:格子區框 ${s.borders.join('/')}、標記 ${s.mark}、最後一列底線 ${s.lastLines[0]}(規格 ${view === 'agenda' ? '1/0/0/0' : '0/0/0/0'}、unbounded、1)`)
+        check(`V12F-${cell}`, s.borders.join('/') === (view === 'agenda' || view === 'year' ? '1/0/0/0' : '0/0/0/0') && s.mark === 'unbounded' && (view === 'year' || s.lastLines[0] === 1),
+          `貼邊:格子區框 ${s.borders.join('/')}、標記 ${s.mark}、最後一列底線 ${s.lastLines?.[0] ?? '沒有列'}(規格 ${view === 'agenda' || view === 'year' ? '1/0/0/0' : '0/0/0/0'}、unbounded、1)`)
         check(`V12M-${cell}`, near(s.region.left, s.cont.left) && near(s.region.right, s.cont.right) && near(s.region.bottom, s.cont.bottom),
           `貼邊:格子區 左 ${f(s.region.left)} / 右 ${f(s.region.right)} / 下 ${f(s.region.bottom)};容器 ${f(s.cont.left)} / ${f(s.cont.right)} / ${f(s.cont.bottom)}(規格貼齊)`)
         check(`V12T-${cell}`, near(s.first - s.cont.left, L) && near(s.cont.right - s.last, L),
@@ -4769,11 +4979,11 @@ const REMOUNT_WITHOUT_RESIZE_OBSERVER = async () => {
   for (let i = 0; i < 300 && document.querySelector('[role="grid"]') === before; i++) await frame()
   for (let i = 0; i < 5; i++) await frame()
 }
-/** viewShell 的格名(四種檢視 × 擺法 × 密度);mode 不給 = 兩種擺法都要 */
+/** viewShell 的格名(五種檢視 × 擺法 × 密度);mode 不給 = 兩種擺法都要 */
 /** midnight 的格名(週 / 日 × 擺法 × 密度);V13E 只有 day */
 const MIDNIGHT_CELLS = (prefix, { views = ['week', 'day'], modes = ['framed', 'flush'] } = {}) =>
   views.flatMap((view) => modes.flatMap((mode) => ['md', 'lg'].map((density) => `${prefix}-${view}-${mode}-${density}`)))
-const VIEW_SHELL_CELLS = (prefix, mode = null) => ['month', 'week', 'day', 'agenda'].flatMap((view) =>
+const VIEW_SHELL_CELLS = (prefix, mode = null) => ['month', 'week', 'day', 'year', 'agenda'].flatMap((view) =>
   (mode ? [mode] : ['framed', 'flush']).flatMap((m) => ['md', 'lg'].map((density) => `${prefix}-${view}-${m}-${density}`)))
 // 每個突變:套在哪個區塊、預期哪幾格紅(其他格紅不算數,也不要求綠)
 /**
@@ -5334,14 +5544,16 @@ const MUTANTS = [
     css: '[role="grid"][data-calendar-view] > [role="row"]:first-child > [role="columnheader"] { justify-content: flex-start !important; }' },
   { name: '議程有框時框撐滿容器(2026-11-29 前)', block: 'views', expect: ['V11', 'V11-empty'], css: '[data-calendar-view="agenda"] { flex: 1 1 0% !important; }' },
   { name: '議程框放不下也不縮(框超出容器、框裡不捲)', block: 'views', expect: ['V11-overflow'], css: '[data-calendar-view="agenda"] { flex-shrink: 0 !important; }' },
-  // 四種檢視 × 貼邊 / 不貼邊(viewShell 區塊,【FRAME-FLUSH(定)】)
+  // 五種檢視 × 貼邊 / 不貼邊(viewShell 區塊,【FRAME-FLUSH(定)】)
   { name: '不貼邊時格子區沒畫框', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12F', 'framed'), css: '[data-calendar-toolbar]:not([data-flush]) + * { border-width: 0 !important; }' },
+  { name: '年檢視不貼邊時畫回框、底留內距', block: 'viewShell', expect: ['V12F-year-framed-md', 'V12F-year-framed-lg', 'V12M-year-framed-md', 'V12M-year-framed-lg'], css: '[data-calendar-view="year"] { border: 1px solid currentColor !important; margin-bottom: 16px !important; }' },
   { name: '貼邊時格子區畫回框', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12F', 'flush'), css: '[data-calendar-toolbar][data-flush] + * { border: 1px solid currentColor !important; }' },
   { name: '貼邊時格子區又有自己的底', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12B', 'flush'), css: '[data-calendar-toolbar][data-flush] + * { background-color: var(--surface) !important; }' },
-  { name: '有框時格子區沒有底', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12B', 'framed'), css: '[data-calendar-toolbar]:not([data-flush]) + * { background-color: transparent !important; }' },
+  { name: '有框時格子區沒有底', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12B', 'framed').filter((c) => !c.includes('year')), css: '[data-calendar-toolbar]:not([data-flush]) + * { background-color: transparent !important; }' },
   { name: '貼邊時事件的墊底還多一層 --surface(深色亮一階)', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12B', 'flush').filter((c) => /month|week/.test(c)), css: '[data-calendar-toolbar][data-flush] + * { --calendar-underlay: linear-gradient(var(--surface), var(--surface)) !important; }' },
-  { name: '貼邊的議程沒有頂線', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12F', 'flush').filter((c) => c.includes('agenda')), css: '[data-calendar-toolbar][data-flush] + [data-calendar-view="agenda"] { border-top-width: 0 !important; }' },
-  { name: '最後一列底線反了(不貼邊畫、貼邊不畫)', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12F'),
+  { name: '年檢視不貼邊時又畫自己的底(深色浮出一塊)', block: 'viewShell', expect: ['V12B-year-framed-md', 'V12B-year-framed-lg'], css: '[data-calendar-toolbar]:not([data-flush]) + [data-calendar-view="year"] { background-color: var(--surface) !important; }' },
+  { name: '貼邊的議程與年檢視沒有頂線', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12F', 'flush').filter((c) => /agenda|year/u.test(c)), css: '[data-calendar-toolbar][data-flush] + :is([data-calendar-view="agenda"], [data-calendar-view="year"]) { border-top-width: 0 !important; }' },
+  { name: '最後一列底線反了(不貼邊畫、貼邊不畫)', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12F').filter((c) => !c.includes('year')),
     css: '[data-calendar-toolbar]:not([data-flush]) + * :is([role="gridcell"], [data-calendar-agenda-day]) { border-bottom: 1px solid currentColor !important; } [data-calendar-toolbar][data-flush] + * :is([role="gridcell"], [data-calendar-agenda-day]) { border-bottom-width: 0 !important; }' },
   { name: '格子區離容器的邊多 4', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12M'), css: '[data-calendar-toolbar] + * { margin-inline: 4px !important; }' },
   { name: '工具列兩端多 4 內距(不貼邊沒對齊框、貼邊不是 loose)', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12T'), css: '[data-calendar-toolbar] { padding-inline: 4px !important; }' },
@@ -5379,6 +5591,28 @@ const MUTANTS = [
   { name: '沒傳 eventDateFormat 時日期段卻寫成年在前(07/15/2026 → 2026/07/15)', block: 'dateFormat', expect: ['DF1'],
     afterOpen: () => { const f = document.querySelector('[data-calendar-event-detail] [data-calendar-detail-field="start"]'); const w = f && document.createTreeWalker(f, NodeFilter.SHOW_TEXT); for (let n = w?.nextNode(); n; n = w.nextNode()) n.nodeValue = n.nodeValue.replace(/(\d{2})\/(\d{2})\/(\d{4})/gu, '$3/$1/$2') } },
   { name: 'eventDateFormat 沒接上(範例傳了,畫面照 locale en-US)', block: 'dateFormat', expect: ['DF2'], dropFormat: true },
+  // 年檢視(year 區塊,【YEAR(定)】)
+  { name: '年檢視:月曆跟著欄寬拉寬', block: 'year', part: 'size', expect: ['Y1-md', 'Y1-lg'], css: '[data-calendar-year-month] { width: 230px !important; }' },
+  { name: '年檢視:月份名稱沒抵掉按鈕內距(離第一欄 4)', block: 'year', part: 'size', expect: ['Y1-md', 'Y1-lg'], css: '[data-calendar-year-month] > div:first-child > button { margin-inline-start: -9px !important; }' },
+  { name: '年檢視:剩下的寬都留在兩側', block: 'year', part: 'size', expect: ['Y2-md', 'Y2-lg'], css: 'div:has(> [data-calendar-year-month]) { justify-content: center !important; }' },
+  { name: '年檢視:捲軸佔寬度(右邊那一段少 15)', block: 'year', part: 'size', expect: ['Y2-md', 'Y2-lg'], css: 'div:has(> [data-calendar-year-month]) { margin-inline-end: 15px !important; }' },
+  { name: '年檢視:固定 5 欄', block: 'year', part: 'size', expect: ['Y3-md', 'Y3-lg'], css: 'div:has(> [data-calendar-year-month]) { grid-template-columns: repeat(5, max-content) !important; }' },
+  { name: '年檢視:兩排之間多 12', block: 'year', part: 'size', expect: ['Y4-md', 'Y4-lg'], css: 'div:has(> [data-calendar-year-month]) { row-gap: 12px !important; }' },
+  { name: '年檢視:點離圓頂少 1', block: 'year', part: 'dot', expect: ['Y5'], css: '[data-calendar-view="year"] td button::before { top: 3px !important; }' },
+  { name: '年檢視:今天的點沒變白', block: 'year', part: 'dot', expect: ['Y5'], css: '[data-calendar-view="year"] td[data-today] button::before { background-color: var(--fg-muted) !important; }' },
+  { name: '年檢視:清單蓋住日子', block: 'year', part: 'act', expect: ['Y6-open'], css: '[data-calendar-more-list] { margin-top: -40px !important; }' },
+  { name: '年檢視:打開的那一天沒有藍框', block: 'year', part: 'act', expect: ['Y6-open'], css: '[data-calendar-view="year"] td button { box-shadow: none !important; }' },
+  { name: '年檢視:點日子沒反應', block: 'year', part: 'act', expect: ['Y6-open', 'Y6-empty', 'Y7-list'], dom: () => document.addEventListener('click', (e) => { if (e.target.closest('td[data-day]')) e.stopPropagation() }, true) },
+  { name: '年檢視:月份名稱點了沒反應', block: 'year', part: 'act', expect: ['Y6-month'], dom: () => document.addEventListener('click', (e) => { if (e.target.closest('[data-calendar-year-month] > div:first-child')) e.stopPropagation() }, true) },
+  { name: '年檢視:方向鍵沒反應', block: 'year', part: 'act', expect: ['Y7-walk'], dom: () => document.addEventListener('keydown', (e) => { if (e.key.startsWith('Page')) e.stopImmediatePropagation() }, true) },
+  { name: '年檢視:日子沒說會開清單', block: 'year', part: 'act', expect: ['Y8'], dom: () => { for (const b of document.querySelectorAll('td[data-day] button')) b.removeAttribute('aria-haspopup') } },
+  { name: '年檢視:切進來與「今天」都沒捲到那個月', block: 'year', part: 'today', expect: ['Y9', 'Y11', 'Y13'], dom: () => { const real = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop'); Object.defineProperty(Element.prototype, 'scrollTop', { ...real, set() {} }) } },
+  { name: '年檢視:捲過頭 40(月份名稱被切掉)', block: 'year', part: 'today', expect: ['Y13'], dom: () => { const real = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop'); Object.defineProperty(Element.prototype, 'scrollTop', { ...real, set(v) { real.set.call(this, v + 40) } }) } },
+  { name: '年檢視:看得到還是往下捲', block: 'year', part: 'today', expect: ['Y13'], dom: () => { setInterval(() => { const v = document.querySelector('[data-calendar-view="year"] [data-radix-scroll-area-viewport]'); if (v && !v.hasAttribute('data-mutated')) { v.setAttribute('data-mutated', ''); v.scrollTop = 40 } }, 16) } },
+  { name: '年檢視:點兩下只當成兩次點一下', block: 'year', part: 'act', expect: ['Y6-double'], dom: () => { const real = Object.getOwnPropertyDescriptor(UIEvent.prototype, 'detail').get; Object.defineProperty(UIEvent.prototype, 'detail', { get() { return this.type === 'click' ? 1 : real.call(this) } }) } },
+  { name: '年檢視:內容區往內縮 1(切換時會跳)', block: 'year', part: 'today', expect: ['Y12'], css: '[data-calendar-view="year"] { margin-inline: 1px !important; }' },
+  { name: '年檢視:連點多出來的那一下打在新畫面上', block: 'year', part: 'act', expect: ['Y6-stray'], dom: () => { const real = Object.getOwnPropertyDescriptor(UIEvent.prototype, 'detail').get; Object.defineProperty(UIEvent.prototype, 'detail', { get() { return this.type === 'click' && !document.querySelector('[data-calendar-view="year"]') ? 1 : real.call(this) } }) } },
+  { name: '年檢視:隱藏的來源照樣標點', block: 'year', part: 'dot', expect: ['Y10'], css: '[data-calendar-view="year"] td[data-day="2026-05-01"] button::before { content: "" !important; }' },
   // 必須最後一個(todayFirst 會釘住時鐘,見該區塊註解)
   { name: '1 號的實心底被壓成 24 寬', block: 'todayFirst', expect: ['R1'], css: '[data-calendar-day="2026-07-01"] { padding: 0 !important; max-width: var(--tag-height-md) !important; }' },
 ]

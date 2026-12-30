@@ -120,6 +120,7 @@ export interface I18nLabelCatalog {
     detailTitle: string
     event: (title: string, when: string, allDay: boolean) => string
     goToDay: (fullDate: string) => string
+    goToMonth: (monthTitle: string) => string
     goToWeek: (week: number) => string
     grid: (monthTitle: string) => string
     more: (fullDate: string, count: number) => string
@@ -140,11 +141,15 @@ export interface I18nLabelCatalog {
     viewSwitch: string
     viewSwitchMenu: (viewName: string) => string
     viewWeek: string
+    viewYear: string
     weekGrid: (title: string) => string
     weekNext: string
     weekNumber: (week: number) => string
     weekNumberHeader: string
     weekPrev: string
+    year: (title: string) => string
+    yearNext: string
+    yearPrev: string
   }
   carousel: {
     dotsLabel: string

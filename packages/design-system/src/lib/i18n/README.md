@@ -86,7 +86,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 
 <!-- i18n-label-catalog:start(scripts/gates/static/i18n-label-catalog.mjs --write 產生,不要手改)-->
 
-共 47 個 componentKey、483 個鍵(其中 83 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
+共 47 個 componentKey、488 個鍵(其中 85 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
 
 | componentKey | 鍵 |
 |---|---|
@@ -97,7 +97,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 | `boolean-value` | `false` · `mixed` · `true` |
 | `breadcrumb` | `navigation` · `showCollapsed` |
 | `bulk-action-bar` | `ariaLabel` · `clear` · `count()` |
-| `calendar` | `addEventSource` · `agenda()` · `agendaDayOf()` · `agendaEmpty` · `agendaFrom()` · `agendaNext()` · `agendaPrev()` · `agendaUntil()` · `allDay` · `allDayCell()` · `create` · `dateNavigator` · `day()` · `dayGrid()` · `dayNext` · `dayPrev` · `detailAllDay` · `detailCategory` · `detailCategoryPlaceholder` · `detailClose` · `detailDescription` · `detailDescriptionPlaceholder` · `detailEnd` · `detailErrorEndBeforeStart` · `detailLocation` · `detailLocationPlaceholder` · `detailStart` · `detailTitle` · `event()` · `goToDay()` · `goToWeek()` · `grid()` · `more()` · `moreListClose` · `navigation` · `next` · `previous` · `slot()` · `today` · `todayPrefix` · `toolbar` · `toolbarMore` · `toolbarMoreApplied()` · `viewAgenda` · `viewDay` · `viewMonth` · `viewNav()` · `viewSwitch` · `viewSwitchMenu()` · `viewWeek` · `weekGrid()` · `weekNext` · `weekNumber()` · `weekNumberHeader` · `weekPrev` |
+| `calendar` | `addEventSource` · `agenda()` · `agendaDayOf()` · `agendaEmpty` · `agendaFrom()` · `agendaNext()` · `agendaPrev()` · `agendaUntil()` · `allDay` · `allDayCell()` · `create` · `dateNavigator` · `day()` · `dayGrid()` · `dayNext` · `dayPrev` · `detailAllDay` · `detailCategory` · `detailCategoryPlaceholder` · `detailClose` · `detailDescription` · `detailDescriptionPlaceholder` · `detailEnd` · `detailErrorEndBeforeStart` · `detailLocation` · `detailLocationPlaceholder` · `detailStart` · `detailTitle` · `event()` · `goToDay()` · `goToMonth()` · `goToWeek()` · `grid()` · `more()` · `moreListClose` · `navigation` · `next` · `previous` · `slot()` · `today` · `todayPrefix` · `toolbar` · `toolbarMore` · `toolbarMoreApplied()` · `viewAgenda` · `viewDay` · `viewMonth` · `viewNav()` · `viewSwitch` · `viewSwitchMenu()` · `viewWeek` · `viewYear` · `weekGrid()` · `weekNext` · `weekNumber()` · `weekNumberHeader` · `weekPrev` · `year()` · `yearNext` · `yearPrev` |
 | `carousel` | `dotsLabel` · `goToSlide()` · `next` · `previous` · `regionLabel` · `slideLabel()` |
 | `chip` | `overflowMenu()` · `scrollLeft` · `scrollRight` |
 | `coachmark` | `ariaLabel` · `doneLabel` · `finish` · `kindNewFeatures` · `kindTips` · `next` · `previous` · `skip` · `step()` |
