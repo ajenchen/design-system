@@ -2,14 +2,17 @@
  * Calendar 的導覽小月曆(BL-182,0.1.0-beta.160;規則 calendar-parts.spec.md「導覽小月曆」)
  *
  * 行事曆頁側欄的小月曆:點某一天 → 主行事曆換到含那天的期間(檢視種類不變);‹ › 只翻小月曆自己。
- * 只標一天 = 主行事曆的基準日 `referenceDate`(user 2026-12-02 Q1 選甲;不標整段期間、也不標有事件的日子 Q2);放哪由產品定(Q3:產品自己的左欄)。
+ * 只選中一天 = 主行事曆的基準日 `referenceDate`(user 2026-12-02 Q1 選甲;不標整段期間);放哪由產品定(Q3:產品自己的左欄)。
+ * 傳 `events` 時,有事件的日子在數字正上方加一顆點(user 2026-12-30 定,取代 2026-12-02 Q2「不用」;calendar-parts.spec.md「標記有事件的日子」)。
  * user 2026-12-02(逐字,governance/backlog/items.json BL-182 source):「mini calendar如何跟 date picker的選單 SSOT」—— 所以格子就是 DatePicker 選單裡那一張。
  *
  * ── 消費的 SSOT ──
- * - components: [DateGrid(格子長相 / 今天 / 選中 / 鄰月日子 / 鍵盤 / 讀屏 / 月份標題與星期列的語系,date-grid.spec.md;DatePicker 選單同一張)]
- * - lib: [date-locale(DEFAULT_DATE_LOCALE、resolveWeekStartsOn:週起始日跟語系,同 Calendar / DatePicker)]
+ * - components: [DateGrid(格子長相 / 今天 / 選中 / 鄰月日子 / 鍵盤 / 讀屏 / 月份標題與星期列的語系,date-grid.spec.md;DatePicker 選單同一張;標記點的畫法 = 同一個元件的 marked-days.ts)]
+ * - lib: [date-locale(DEFAULT_DATE_LOCALE);週起始日跟語系由 DateGrid 推]
+ * - calendar-layout.ts normalizeEvents / eventsWithVisibleSources / countEventsOnDay:哪些事件算哪幾天、藏起來的來源不算,跟 `<Calendar>` 同一份
+ * - 讀屏的字:calendar-props.tsx `labels.day`(I18nProvider `calendar.day`),月檢視日期格念的同一句
  * - 再點已選的那天:react-day-picker 單選送 undefined,改用第二個參數 triggerDate。照樣交出去:這是「前往那天」,不是選值(選值的 DatePicker 重選同一天不通知)
- * - 不另寫格子、字串、間距或顏色:全部是 DateGrid 的;本零件只管「顯示哪個月」與「點了交給誰」。
+ * - 不另寫格子、字串、間距或顏色:全部是 DateGrid 的;本零件只管「顯示哪個月」「點了交給誰」與「哪幾天有事件」。
  *
  * 世界級:Google 日曆左上的小月曆「Use the small calendar in the top left corner to select a date.」
  * (https://support.google.com/calendar/answer/6110849?hl=en&co=GENIE.Platform%3DDesktop);
@@ -20,9 +23,12 @@
  */
 import * as React from 'react'
 import { DateGrid } from '@/design-system/components/DateGrid/date-grid'
-import { DEFAULT_DATE_LOCALE, resolveWeekStartsOn, type WeekStartsOn } from '@/design-system/lib/date-locale'
+import { markedDays } from '@/design-system/components/DateGrid/marked-days'
+import { DEFAULT_DATE_LOCALE, type WeekStartsOn } from '@/design-system/lib/date-locale'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { cn } from '@/lib/utils'
+import { countEventsOnDay, eventsWithVisibleSources, normalizeEvents } from './calendar-layout'
+import { useCalendarLabels, type CalendarEvent } from './calendar-props'
 
 export interface CalendarDateNavigatorProps {
   /** 主行事曆目前的基準日(就是傳給 `<Calendar referenceDate>` 的那一個);小月曆只標這一天 */
@@ -35,6 +41,15 @@ export interface CalendarDateNavigatorProps {
   weekStartsOn?: WeekStartsOn
   /** 「今天」是哪天(同 `<Calendar today>`;測試與範例固定日期用) */
   today?: Date
+  /**
+   * 事件(就是傳給 `<Calendar events>` 的那一份):有事件的日子在數字上方加一顆點,讀屏也念得到有幾個。不傳 = 不標。
+   * 小月曆翻得到主行事曆沒載入的月份;產品只載入目前期間的話,用 `onMonthChange` 補載。
+   */
+  events?: readonly CalendarEvent[]
+  /** 哪些來源要顯示(同 `<Calendar eventSourceVisibility>`,傳同一份):藏起來的來源,它的事件不算 */
+  eventSourceVisibility?: Readonly<Record<string, boolean>>
+  /** 使用者把小月曆翻到別的月(‹ ›、或鍵盤移到鄰月)時通知,收到那個月的 1 號。`referenceDate` 換月而跟著翻的不通知 */
+  onMonthChange?: (month: Date) => void
   /** 讀屏名稱;不傳 = I18nProvider `calendar.dateNavigator` → 預設「日期導覽」 */
   'aria-label'?: string
   className?: string
@@ -48,7 +63,8 @@ const startOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1)
  * 顯示的月是自己的狀態(‹ › 只翻小月曆);`referenceDate` 換到別的月時跟著換過去(主行事曆按了 ‹ › / 今天、或點了鄰月的日子)。
  */
 export function CalendarDateNavigator({
-  referenceDate, onReferenceDateChange, locale = DEFAULT_DATE_LOCALE, weekStartsOn, today, 'aria-label': ariaLabel, className,
+  referenceDate, onReferenceDateChange, locale = DEFAULT_DATE_LOCALE, weekStartsOn, today,
+  events, eventSourceVisibility, onMonthChange, 'aria-label': ariaLabel, className,
 }: CalendarDateNavigatorProps) {
   const { t } = useI18n()
   const [month, setMonth] = React.useState(() => startOfMonth(referenceDate))
@@ -58,14 +74,26 @@ export function CalendarDateNavigator({
     setShownFor(monthKey(referenceDate))
     setMonth(startOfMonth(referenceDate))
   }
+  const normalizedEvents = React.useMemo(
+    () => events && normalizeEvents(eventsWithVisibleSources(events, eventSourceVisibility)),
+    [events, eventSourceVisibility],
+  )
+  const labels = useCalendarLabels(undefined)
   return (
     <DateGrid
       mode="single"
       locale={locale}
-      weekStartsOn={resolveWeekStartsOn(locale, weekStartsOn)}
+      weekStartsOn={weekStartsOn}
       selected={referenceDate}
       month={month}
-      onMonthChange={setMonth}
+      onMonthChange={(shown) => {
+        setMonth(shown)
+        onMonthChange?.(shown)
+      }}
+      {...(normalizedEvents && markedDays((date, fullDate) => {
+        const count = countEventsOnDay(normalizedEvents, date.getTime())
+        return count ? labels.day(fullDate, count) : undefined
+      }))}
       today={today}
       // 再點已選的那天 = 照樣交出去(lib 單選送 undefined,改用 triggerDate)
       onSelect={(selectedDate, triggerDate) => onReferenceDateChange(selectedDate ?? triggerDate)}

@@ -4,6 +4,8 @@
 // @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#來源(BL-112 / BL-127) 「打開時焦點在名稱」
 // @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#來源(BL-112 / BL-127) 「**點一個就加進側欄並收起**,焦點回＋;**已經在側欄的不列**」
 // @implements packages/design-system/src/components/Select/select.spec.md#plain 模式 「色票的顏色 = 選了以後畫面上真的會出現的那一階,不另挑淡底」
+// @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#導覽小月曆 「一天最多一顆,不管幾個事件、哪個來源」
+// @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#標記點 「水平置中,離格頂 4px;兩種密度相同」
 /**
  * @gate-contract
  *   保證: 行事曆頁「左欄小月曆 + 右邊行事曆」並排時(2026-12-04 D15 乙;calendar-parts.spec.md「導覽小月曆」頂部對齊列),兩種密度(md / lg)都量
@@ -17,6 +19,10 @@
  *             欄位上的已選值也有;選「洋紅色」加進清單後,勾選框的顏色 = 剛才那顆色票的顏色。
  *         SC6 ＋的選單(user 2026-12-22 選定;calendar-parts.spec.md「來源」側欄＋的選單),全程用鍵盤走:Enter 打開、焦點在搜尋框、有「建議」小標;每一項 = 色票(圓 14 在 16 格)、
  *             沒有勾選框、沒有已經在側欄的;打字換成搜尋結果(小標不在)、查無結果「沒有選項」;Esc 收起焦點回＋;↓ Enter 挑第二個 → 收起、焦點回＋、清單多一列而且勾選;再打開就不列它。
+ *         SC7 小月曆的標記點(2026-12-30,BL-1515;calendar-parts.spec.md「標記有事件的日子」),兩種密度都量:有點的日子剛好是有事件的那幾天(期望值照範例的事件手寫);
+ *             每顆 3px、水平置中、離格頂 4,不碰數字的字形框,離填色格的焦點白線(離邊 2–3px)1px;平常與鄰月 = --fg-muted、選中 = --on-emphasis;
+ *             有點的日子讀屏名稱說得出幾個事件,沒點的不說;取消勾選「團隊會議」,只剩別的來源的日子。
+ *         SC8 同一種點在 DateGrid 設計規格「狀態行為」的標記點範例:鄰月 = --fg-muted、不能選 = --fg-disabled、選中 = --on-emphasis、今天照常,而且沒有給標記的那幾張月曆一顆都沒有。
  *   紅: --selftest 逐一造壞(各自點名的格必須紅):左欄上方讓出量拿掉、左欄被主區上方內距往下推 12、側欄沒有新增入口、新來源沒有勾選、色票改成淡底那一階、選項沒有色票、＋的選單沒有小標、列出已經加過的、進場動畫拉長而沒等它收完就量(照等的那一組要全綠)。
  *   綠: 全部量到且照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等工具列與小月曆出現);量不到 = 儀器失效(exit 2)。
  *
@@ -28,6 +34,7 @@ import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 const STORY = 'design-system-components-calendar-展示--sidebar-date-navigator-and-sources'
+const DOT_STORY = 'design-system-internal-dategrid-設計規格--state-behavior'
 
 // 進場動畫拉長:等動畫收完的量法照樣要綠,沒等的要紅
 const SLOW_ENTER = '[data-state="open"] { animation-duration: 1500ms !important; }'
@@ -46,6 +53,14 @@ const MUTANTS = [
   { name: '＋的選單列出已經在側欄的', expect: ['SC6'], relistAdded: true },
   { name: '選項沒有色票(顏色選單與＋的選單)', expect: ['SC5', 'SC6'], add: true, css: '[role="option"] [data-prefix-type="content"] { display: none !important; }' },
   { name: '進場動畫拉長而沒有等它收完就量', expect: ['SC5', 'SC6'], add: true, noSettle: true, css: SLOW_ENTER + HOLD_ENTER },
+  { name: '標記點改放到數字下面', expect: ['SC7'], css: 'td > button::before { top: auto !important; bottom: 3px !important; }' },
+  { name: '標記點往上 1px(貼到焦點白線)', expect: ['SC7'], css: 'td > button::before { top: 3px !important; }' },
+  { name: '標記點 4px', expect: ['SC7'], css: 'td > button::before { width: 4px !important; height: 4px !important; }' },
+  { name: '選中的日子點沒有換色', expect: ['SC7'], css: 'td[data-selected] > button::before { color: var(--fg-muted) !important; }' },
+  { name: '不能選的點用平常的顏色', expect: ['SC8'], css: 'td[data-disabled] > button::before { color: var(--fg-muted) !important; }' },
+  { name: '沒給標記的月曆也有點', expect: ['SC8'], css: 'td > button::before { content: "" !important; }' },
+  { name: '鄰月的點用更淡的顏色', expect: ['SC8'], css: 'td[data-outside] > button::before { color: var(--fg-disabled) !important; }' },
+  { name: '有點的日子讀屏只念日期', expect: ['SC7'], dropCount: true },
   { name: '進場動畫拉長、照等', expect: [], add: true, css: SLOW_ENTER },
 ]
 
@@ -93,6 +108,57 @@ export function judge(m, density) {
   const want = m.tight + m.sm / 2 - m.monthPad - m.xs / 2
   check('SC3 讓出量 = tight + sm/2 − 小月曆內距 − xs/2', near(m.inset, want) && near(m.captionTop - m.columnTop, m.inset + m.monthPad), `讓出 ${m.inset} / 規格 ${want}(tight ${m.tight}、sm ${m.sm}、內距 ${m.monthPad}、xs ${m.xs})`)
   return results
+}
+
+/** SC7:小月曆每一格的標記點。範例的事件 2026-07:每一天有沒有、幾個(照事件的起訖手寫,不是抄輸出)。跨到 8 月的事件另加在 `SPILL` */
+const DOT_DAYS = { 7: 1, 8: 1, 9: 1, 10: 1, 15: 1, 16: 1, 17: 2, 18: 1, 19: 1, 20: 1, 21: 1, 23: 1, 24: 1, 27: 1, 28: 1 }
+const DOT_DAYS_NO_MEETINGS = { 9: 1, 16: 1, 17: 2, 18: 1, 19: 1, 20: 1, 21: 1, 23: 1, 24: 1, 27: 1, 28: 1 }
+const readDots = (root) => [...document.querySelectorAll(`${root} [role="grid"] td`)].map((td) => {
+  const button = td.querySelector('button')
+  if (!button) return null
+  const token = (name) => { const p = document.createElement('i'); p.style.color = `var(${name})`; td.append(p); const c = getComputedStyle(p).color; p.remove(); return c }
+  const s = getComputedStyle(button, '::before'), b = button.getBoundingClientRect()
+  const range = document.createRange(); range.selectNodeContents(button)
+  const ctx = document.createElement('canvas').getContext('2d'); const cs = getComputedStyle(button); ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
+  const m = ctx.measureText(button.textContent), line = range.getBoundingClientRect()
+  // 數字筆畫的上緣,用字型的度量估;度量取整數,會比實際偏高最多約 1px,所以下面只要求不碰到
+  const digitTop = line.top - b.top + m.fontBoundingBoxAscent * (line.height / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) - m.actualBoundingBoxAscent
+  const dot = s.content !== 'none' && s.content !== 'normal'
+  const shift = new DOMMatrix(s.transform === 'none' ? '' : s.transform).m41 + (s.translate && s.translate !== 'none' ? (s.translate.includes('%') ? parseFloat(s.translate) / 100 * parseFloat(s.width) : parseFloat(s.translate)) : 0)
+  return {
+    day: td.dataset.day, outside: td.hasAttribute('data-outside'), selected: td.hasAttribute('data-selected'), today: td.hasAttribute('data-today'), disabled: td.hasAttribute('data-disabled'), grid: [...document.querySelectorAll('[role="grid"]')].indexOf(td.closest('[role="grid"]')), name: button.getAttribute('aria-label'), dot,
+    ...(dot && { w: parseFloat(s.width), h: parseFloat(s.height), top: parseFloat(s.top), off: parseFloat(s.left) + shift + parseFloat(s.width) / 2 - b.width / 2, color: s.backgroundColor, want: token(td.hasAttribute('data-disabled') ? '--fg-disabled' : td.hasAttribute('data-selected') ? '--on-emphasis' : '--fg-muted'), gap: digitTop - parseFloat(s.top) - parseFloat(s.height) }),
+  }
+}).filter(Boolean)
+
+/** 一顆點的大小、位置、顏色;回傳不對的地方 */
+const dotLook = (c) => [
+  !(c.w === c.h && near(c.w, 3) && Math.abs(c.top - 4) <= 0.1 && Math.abs(c.off) <= 0.1) && `${c.day} 點 ${c.w}×${c.h}、離格頂 ${c.top}、偏 ${c.off}`,
+  !(c.gap >= 0) && `${c.day} 點碰到數字(估 ${c.gap.toFixed(2)})`,
+  c.color !== c.want && `${c.day} 點的顏色 ${c.color},應為 ${c.want}`,
+].filter(Boolean)
+
+/** SC8:每一種狀態各有一天有點,別張月曆沒有 */
+export function judgeDotStates(cells) {
+  const dots = cells.filter((c) => c.dot), last = Math.max(...cells.map((c) => c.grid)), wrong = dots.flatMap(dotLook)
+  if (dots.some((c) => c.grid !== last)) wrong.push('沒有給標記的月曆也有點')
+  const seen = { 鄰月: dots.some((c) => c.outside), 不能選: dots.some((c) => c.disabled), 選中: dots.some((c) => c.selected), 今天: dots.some((c) => c.today), 一般: dots.some((c) => !c.outside && !c.disabled && !c.selected && !c.today) }
+  for (const [state, ok] of Object.entries(seen)) if (!ok) wrong.push(`${state}的日子沒有點`)
+  const silent = dots.filter((c) => !/場會議/.test(c.name))
+  if (silent.length) wrong.push(`${silent.map((c) => c.day).join('、')} 有點卻沒念`)
+  return { id: 'SC8 每一種狀態的標記點', ok: wrong.length === 0, detail: wrong.slice(0, 4).join(';') || `${dots.length} 顆:${Object.keys(seen).join('、')}各有,顏色都對;其他 ${last} 張月曆 0 顆` }
+}
+
+export function judgeDots(cells, days, id) {
+  const wrong = []
+  const got = Object.fromEntries(cells.filter((c) => c.dot && !c.outside).map((c) => [Number(c.day.slice(8)), Number(/，(\d+) 個事件/.exec(c.name)?.[1] ?? 0)]))
+  if (JSON.stringify(got) !== JSON.stringify(days)) wrong.push(`有點的日子與讀屏念的個數 ${JSON.stringify(got)},應為 ${JSON.stringify(days)}`)
+  for (const c of cells) {
+    if (!c.dot) { if (/個事件/.test(c.name)) wrong.push(`${c.day} 沒有點卻念了事件`); continue }
+    wrong.push(...dotLook(c))
+  }
+  const gaps = cells.filter((c) => c.dot).map((c) => c.gap)
+  return { id, ok: wrong.length === 0, detail: wrong.slice(0, 4).join(';') || `${Object.keys(got).length} 天有點;離數字至少 ${Math.min(...gaps).toFixed(2)}` }
 }
 
 /** SC6:＋的選單,全程用鍵盤走。回報每一步看到的東西,判定在 judgeMenu */
@@ -227,10 +293,21 @@ async function main() {
       const m = await page.evaluate(read)
       if (!m) throw new StoryRenderInstrumentError({ storyId: STORY, kind: 'probe', reason: `量不到左欄 / 工具列 / 主區(${density})` })
       results.push(...judge(m, density))
+      if (mutant?.dropCount) await page.evaluate(() => document.querySelectorAll('[data-calendar-side-column] td button').forEach((b) => b.setAttribute('aria-label', b.getAttribute('aria-label').replace(/，\d+ 個事件/, ''))))
+      results.push(judgeDots(await page.evaluate(readDots, '[data-calendar-side-column]'), DOT_DAYS, `SC7 標記點@${density}`))
+      const meetings = page.getByRole('group', { name: '我的行事曆' }).getByRole('checkbox', { name: '團隊會議' })
+      await meetings.click()
+      results.push(judgeDots(await page.evaluate(readDots, '[data-calendar-side-column]'), DOT_DAYS_NO_MEETINGS, `SC7 藏起團隊會議@${density}`))
+      await meetings.click()
       if (density === 'md' && (!mutant?.css || mutant.add)) {
         if (!mutant?.noAddEntry) results.push(judgeMenu(await runMenu(page, mutant)))
         results.push(...judgeAdd(await runAdd(page, mutant)))
       }
+    }
+    if (!mutant || mutant.expect.includes('SC8')) {
+      await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(DOT_STORY)}&viewMode=story`, { waitFor: () => document.querySelectorAll('[role="grid"] td button').length > 100, settleFrames: 5, notFound: server.notFound })
+      if (mutant?.css) await page.addStyleTag({ content: mutant.css })
+      results.push(judgeDotStates(await page.evaluate(readDots, 'body')))
     }
     return results
   }

@@ -102,6 +102,29 @@ DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker
 | **range 預覽框(停留 / 焦點)** | 同色同粗的藍色細框把「點下去會變成」的區間框起來,兩端半圓、與 track 同高;停留日就是框的那一端 | td `::after`(track 用 `::before`),1.5px `primary-hover`;class 住在 tsx `RANGE_PREVIEW_CLASSNAMES` | 只有 `DatePicker.Range` 會算出這組 modifier(它才知道正在選哪一端);DateGrid 只擁有畫法:見下方「區間預覽框」。指標跨格時框不閃(不論移得多快、走不走格子中線),見「現行機制」;框亮著時在縫或角裡點下去 = 點停留日,見「縫與角裡的點擊」 |
 | **focus-visible(鍵盤焦點)** | 非填色格:往內 2px 藍線;填色格(selected / range 端點):1px 白線退 3px,外圈留藍 | day button `focus-visible:focus-ring-inset`;填色 modifier 另掛 `EMPHASIS_FOCUS_RING_CLASSNAME`(= `[&>button]:focus-visible:focus-ring-inset-emphasis`,掛在格子上、作用在裡面的 day button;幾何 owner `styles/base.css` + `focus-canonical.md`「填色元素上的內描邊」)| 格與格只隔 4px,track / 預覽框就跑在縫裡,往外畫會壓到框線;藍底上藍線看不見、白線貼邊只是削小藍圓(2026-09-23 user 拍板 D,原話見 `ds-canonical/references/focus-sources.md`「這條規則的來源總帳(M36)」,全文在 focus-canonical「填色元素上的內描邊」) |
 
+### 標記點(選填 `markedDays()`;user 2026-12-30 定位置、大小、顏色,BL-1515)
+
+數字正上方一顆 3px 的圓點,表示那天有東西(目前只有 Calendar 導覽小月曆用:有事件的日子,`../Calendar/calendar-parts.spec.md`「導覽小月曆」)。沒傳 = 畫面與讀屏名稱都不變;`DatePicker` 不傳。
+
+| 項目 | 規則 |
+|---|---|
+| 哪幾天、念什麼 | 同一個函式決定:`<DateGrid {...markedDays((那天, 完整日期) => 字)} />`,回傳字 = 畫點,而且讀屏名稱改念這串字(「今天，」前綴與「，已選取」後綴照接);回 `undefined` = 不標。這樣不會有點卻念不出來(WCAG 1.4.1) |
+| 位置 | 水平置中,離格頂 4px;兩種密度相同。class = `date-grid.css` `day-marked` |
+| 顏色 | 一般、滑過、今天、鄰月 = `--fg-muted`;選中 = `--on-emphasis`、不能選 = `--fg-disabled`,都跟那一格的數字同色 |
+| 跟別的狀態 | 今天的短線在數字下方,兩者並存。選中時的焦點白線在離格邊 2–3px,點從 4px 開始,中間隔 1px;一般的焦點藍線只到 2px,隔 2px |
+| 適用 | `mode="single"`。區間的灰底與預覽框沒有配過標記點,要用時先定樣子 |
+
+量到的距離(兩種密度,點到數字的字形框):標準 1.7px、寬鬆 3.7px【AI 推導的是 4px 這個數:離格頂 3px 會貼到焦點白線,5px 離數字不到 1px】。
+
+分成兩支【AI 推導】:DateGrid 本體只多一個選填的 `dayName`(那天在讀屏名稱裡念什麼),「哪幾天要標」放 `marked-days.ts`、點的樣子放樣式檔,因為資料表與日期選擇器都載入 DateGrid,用不到的不必多背。`dayName` 不單獨傳:點與字要一起給。
+
+命名三重測試【AI 推導】:
+
+| 名字 | ① 既有 DS 詞彙 | ② 世界級 | ③ 同字別義 |
+|---|---|---|---|
+| `markedDays` | 本節的中文就叫標記點;函式回一組參數、展開進元件 | 沒有共同的名字:各家多半讓產品自己畫那一格 | DS 沒有別的 `marked*`。不叫 `event*`:格子不知道那天有的是什麼 |
+| `dayName` | 讀屏名稱(accessible name)的「名稱」 | react-day-picker 10 `labels.labelDayButton(date, modifiers)` 同形:給日期、回讀屏的字(整句;`dayName` 只換日期那一段,今天與已選取照接) | 不是星期幾的名字(那是 `labelWeekday`) |
+
 ### 鄰月日子:一條原則(2026-09-24 user 拍板;追問原話與結構化選擇逐字見 `../DatePicker/date-picker.spec.md`「區間預覽」來源總帳)
 
 **鄰月日子只在「同一天不會在畫面上出現兩次」時顯示**:一張月曆 → 淡字顯示(月界脈絡,前後幾天可直接點);兩張以上並排 → 不渲染(同一天會在相鄰兩張各出現一次,區間 track / 端點藍圓 / 預覽框就被畫兩次;user 2026-09-23 圖一:4/26 在四月與五月面板各一顆藍圓,拍板「兩月時不顯示鄰月日子」)。
@@ -153,7 +176,7 @@ DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker
 | 停留日 | **不畫 button 的單格 hover 圈**,框的半圓端點就是它;缺口朝區間內側,方向依正在選開始日或結束日而定(user 原話:「所hover的日期的藍框不會是完整的圓形，而會是一個半圓，至於這個半圓的缺口朝向哪一邊則取決於正在選的是起始日還是結束日」) |
 | 已選端點落在框裡 | 藍圓在 button 層(z 在框之上),框的線從圓的上下切點進出,視覺連續;不另外處理 |
 
-**層次**:track = td `::before`、預覽框 = td `::after`、today bar = button 的 `::after`,三者互不衝突;button 在最上層。
+**層次**:track = td `::before`、預覽框 = td `::after`、today bar = button 的 `::after`、標記點 = button 的 `::before`,四者互不衝突;button 在最上層。
 
 **世界級對照**(讀原始碼,2026-09-23):五家有區間選擇的元件庫都在停留時預覽區間,差別只在畫法:
 
@@ -298,7 +321,7 @@ Ant 整格是手形(上表 `#L364-L367`),與本節「點得到的縫與角是手
   - **上游也不外溢**:`react-day-picker` 自己的 `style.css` 是 `border-collapse: collapse`,沒有 `border-spacing`。
   - **範圍軌道在列的頭尾要夾住**:range 的 `-2px` bridge 是用來跨過格間 4px 縫接鄰格,
     但列的第一格左邊、最後一格右邊沒有鄰格,不夾就會溢出內距(實測 2px)。
-    夾在 `month_grid`(`[&_tr>td:first-child]:before:!left-0` / `last-child`)—— 實測 react-day-picker
+    夾在 `month_grid`(`day-row-ends`,`date-grid.css`)—— 實測 react-day-picker
     **不會**把加在 `classNames.range_*` 的 class 帶到 `<td>`,掛在那裡不會生效。
 - **對齊基準是盒,不是圖示**:chevron 是 24px 按鈕、內含 16px 圖示置中,所以**圖示**在 16、**盒**在 12。
   本 DS 一律盒對盒 —— `../../patterns/overlay-surface/overlay-surface.spec.md`「Canonical pattern」3 條 invariant 第 2 條

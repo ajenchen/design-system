@@ -218,6 +218,12 @@ export function normalizeEvents<E extends CalendarLayoutEvent>(events: readonly 
   return out
 }
 
+/**
+ * 那一天(00:00 的毫秒)有幾個事件:涵蓋日 = `normalizeEvents` 算的,跟格陣畫的同一份。給導覽小月曆的標記點用(calendar-parts.spec.md「標記有事件的日子」)。
+ */
+export const countEventsOnDay = (events: readonly NormalizedCalendarEvent[], dayMs: number) =>
+  events.filter((event) => event.firstDayMs <= dayMs && dayMs <= event.lastDayMs).length
+
 // ── 格內排序(calendar.spec.md「格內排序」)──────────────────────────────────────────────────
 
 const collators = new Map<string, Intl.Collator>()

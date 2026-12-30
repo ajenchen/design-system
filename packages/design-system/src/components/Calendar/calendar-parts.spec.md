@@ -104,23 +104,30 @@ DS 給各自的標準零件和一組預設排法;預設排法不合用,產品就
 
 ## 導覽小月曆(BL-182)
 
-行事曆頁側欄的小月曆 `CalendarDateNavigator`:點某一天 → 主行事曆換到含那天的期間、檢視種類不變;‹ › 只翻小月曆自己。user 2026-12-02 三題(逐字收在 `governance/backlog/items.json` BL-182 `source`):Q1 甲 只標一天、Q2 不標有事件的日子、Q3 放產品自己的左欄;user 2026-12-02「mini calendar如何跟 date picker的選單 SSOT」。研究正本 `governance/planning/2026-12-02-mini-calendar-research.md`。
+行事曆頁側欄的小月曆 `CalendarDateNavigator`:點某一天 → 主行事曆換到含那天的期間、檢視種類不變;‹ › 只翻小月曆自己。user 2026-12-02 三題(逐字收在 `governance/backlog/items.json` BL-182 `source`):Q1 甲 只選中一天、Q2 不標有事件的日子(**2026-12-30 改成要標**,BL-1515,見下方「標記有事件的日子」)、Q3 放產品自己的左欄;user 2026-12-02「mini calendar如何跟 date picker的選單 SSOT」。研究正本 `governance/planning/2026-12-02-mini-calendar-research.md`。
 
 | 部位 | 規則 |
 |---|---|
 | 格子 | = `DateGrid` `mode="single"`,DatePicker 選單同一張(`../DateGrid/date-grid.spec.md`):格子長相、今天、鄰月日子、鍵盤(方向鍵移焦點、Enter / 空白鍵 = 點那天)、讀屏、月份標題與星期列的語系全照它,零件不另寫字串、間距或顏色;唯一的例外是左右內距 = `loose`(見「放哪、多寬」) |
-| 標哪一天 | 只標 `referenceDate`(DateGrid 的選中長相);不標整段期間、不標有事件的日子 |
+| 選中哪一天 | 只有 `referenceDate`(DateGrid 的選中長相);不標整段期間 |
+| 標記有事件的日子 | 傳 `events` 時,有事件的日子在數字正上方一顆 3px 的點(user 2026-12-30 定位置、大小、顏色);不傳就不標。哪幾天算、什麼顏色、讀屏怎麼念見表下 |
 | 點一天 | 呼叫 `onReferenceDateChange(那天)`(必填,M23(f));產品交給 `<Calendar referenceDate>`。再點已選的那天照樣交出去(這是「前往那天」,不是選值) |
-| 顯示哪個月 | 零件自己的狀態:‹ › 只翻它;`referenceDate` 換到別的月時跟著換(主行事曆按了 ‹ › / 今天、或在小月曆點了鄰月的日子) |
+| 顯示哪個月 | 零件自己的狀態:‹ › 只翻它;`referenceDate` 換到別的月時跟著換(主行事曆按了 ‹ › / 今天、或在小月曆點了鄰月的日子)。使用者翻月時呼叫選填的 `onMonthChange(那個月 1 號)`;跟著 `referenceDate` 換的不呼叫 |
 | 語系 / 週起始日 / 今天 | `locale` / `weekStartsOn` / `today` 與 `<Calendar>` 同名同義,產品傳同一份;讀屏名稱 `aria-label`,不傳 = I18nProvider `calendar.dateNavigator` →「日期導覽」 |
 | 放哪、多寬 | 放 Calendar 產品自己的左欄(user 2026-12-02 Q3),小月曆在上、來源清單在下;**欄寬由小月曆撐開、至少 `--sidebar-width`(240)**;**左右內距 = `loose`**。理由與寫法見表下 |
 | 頂部對齊(左欄與行事曆並排時) | **左欄的第一列與右邊工具列同一條中線;第一列是小月曆就對齊它的年月列**(兩種密度都成立)【RAIL-ALIGN(定);做法與數字 AI 推導】。算式見表下 |
 
+- **標記有事件的日子**(user 2026-12-30,BL-1515;取代 2026-12-02 Q2):
+  - **長相**:一天最多一顆,不管幾個事件、哪個來源。本月與鄰月的日子都是 `--fg-muted`;選中的日子跟數字一樣是 `--on-emphasis`;不能選的日子跟數字一樣是 `--fg-disabled`。畫法與量到的距離住 `../DateGrid/date-grid.spec.md`「標記點」。
+  - **哪幾天算**:`events` 與 `eventSourceVisibility` 傳 `<Calendar>` 那一份。日子跟主行事曆的格子同一個算法(`calendar-layout.ts` `normalizeEvents`:全天與滿 24 小時的跨日事件每一天都算,不滿 24 小時的只算開始那天);來源在清單裡取消勾選,它的事件就不算(`eventsWithVisibleSources`)。
+  - **讀屏**:念的句子 = 月檢視日期格的同一句(`calendar.day`,「2026年7月15日 星期三，1 個事件」),今天與已選取照 DateGrid 前後接上【AI 推導】。
+  - **還沒載入的月份**:小月曆翻得到主行事曆沒載入的月份,那裡沒有點只代表產品還沒給事件。只載入目前期間的產品接 `onMonthChange` 補載【AI 推導】。
+  - **日期選擇器不標**:它用同一張格子,但不傳標記,畫面不變。
 - **欄寬**:零件的自然寬 = DateGrid 單月 inline 的寬,實量標準密度 252、寬鬆密度 296,欄 = 這個寬 + 右側分隔線 1(253 / 297)。不縮格子(28×28 / 32×32 正圓):欄寫死 240 時每格被擠成 27.28 寬、圓變橢圓(`../DateGrid/date-grid.spec.md`「Spacing canonical」「day cell 固定」、「邊界案例」Density 條「容器(Popover / parent)以內容寬呈現」)。欄裡的來源清單寫 `w-0 min-w-full`(不撐寬欄、再撐滿欄寬),長名稱照列的規則截斷。
 - **左右內距 `loose`**(零件把 DateGrid 列的水平內距 `--item-px` 換成 `--layout-space-loose`,寫法同 `../Command/command.tsx` `gutter="surface"`;上下不動):DateGrid 預設的 12 是為了跟 trigger 欄位的字同一條線(同檔「Spacing canonical」),小月曆不掛在欄位上;換成 `loose` 後,年月、格子與同一欄的分組標題、來源清單列同一條左右邊(`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 1「讓內容對齊 `loose`，同一側只給一次」)【AI 推導,user 2026-12-05 採納】。
 - **頂部對齊怎麼算**:左欄貼齊頁首底(主區上方不給內距,左欄的分隔線從頁首底線開始,`../../patterns/action-bar/action-bar.spec.md`「分隔線幾何」),左欄上方內距 = 工具列中線 − 第一列自己的中線。第一列是小月曆 = (`--layout-space-tight` + `--field-height-sm` / 2)−(小月曆上方內距 `--field-px` + `--field-height-xs` / 2):標準密度 12 + 14 − 12 − 12 = **2**、寬鬆密度 16 + 16 − 12 − 12 = **8**。式子全用 token 寫(密度切換自動跟);工具列中線照 `./calendar.spec.md`「外殼」四周距離(上 `tight`)與「工具列」(一列 `sm`)。
   - 同一條原則的正本 = `../../patterns/element-anatomy/element-anatomy.spec.md`「第一行中線」;「並排兩塊的頂列中線在同一條線上」的 DS 先例:`../DateGrid/date-grid.spec.md`「Caption row alignment canonical」、`../Field/field.spec.md`「Control area:Inline vs Block」。外部沒有並排可抄:Google 日曆的小月曆在左側抽屜、檢視切換在最上面的橫幅(<https://support.google.com/calendar/answer/6101541?hl=en>),MUI X Scheduler 先畫 `HeaderToolbar`、小月曆在它下面的側欄(<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-scheduler/src/event-calendar/EventCalendarRoot.tsx#L208-L227>)。
-  - 範例「側欄:導覽小月曆與來源」;閘 `scripts/gates/browser/calendar-side-column-align-invariant.mjs`(兩種密度量年月列中線 = 工具列中線、左欄直線頂 = 頁首底)。
+  - 範例「側欄:導覽小月曆與來源」;閘 `scripts/gates/browser/calendar-side-column-align-invariant.mjs`(兩種密度量年月列中線 = 工具列中線、左欄直線頂 = 頁首底;SC7 量標記點)。
 - **左欄的寫法**:照 `../../patterns/overlay-surface/overlay-surface.spec.md`「左導覽 + 右內容」的程式寫法(`SidebarProvider` + 選單零件、不放 `<Sidebar>` 外框)。它不是拿來切頁的 → 外層是一般容器 `<div>`、不套 `<nav>`;它也不是 `<Sidebar>`,`../Sidebar/sidebar.spec.md`「禁止事項」「子元件應完全自適應 Sidebar 寬度」不管這一欄。
 - 世界級:Google 日曆「Use the small calendar in the top left corner to select a date.」(<https://support.google.com/calendar/answer/6110849?hl=en&co=GENIE.Platform%3DDesktop>);MUI X Scheduler MiniCalendar 點日 `store.goToDate`、只標主檢視那一天、‹ › 只翻自己(<https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler/src/event-calendar/mini-calendar/MiniCalendar.tsx>);Outlook 網頁版「Use the calendar in the folder pane on the left to go from one date to another.」(<https://support.microsoft.com/en-us/outlook/calendar-in-outlook-web-app>)。
 - 不是 `<Calendar mini>` 參數(Calendar 是自建事件格,小月曆是 DayPicker 格,一個參數切兩套 DOM,過不了 M21 第 1 題),也不公開 DateGrid 讓產品自己組(DateGrid 是 internal,`../DateGrid/date-grid.spec.md`「定位」)【AI 推導,研究 4-3】。
@@ -130,6 +137,8 @@ DS 給各自的標準零件和一組預設排法;預設排法不合用,產品就
   |---|---|---|---|
   | `CalendarDateNavigator` | Calendar 子零件 = 元件名 + 部位(`CalendarTitle`、`CalendarEventSourceItem`);`CalendarNavigation`(今天 ‹ ›)同樣是「把主行事曆帶到別的日期」,同義 | Outlook「Date Navigator」(<https://support.microsoft.com/en-US/outlook/calendar/turn-on-or-off-week-numbers-in-month-view-and-the-date-navigator-for-outlook>);Cron「mini month navigator」(<https://www.cron.com/changelog>) | 不用 `Mini*`:DS 原始碼裡 `Mini*` 只在 Sidebar 指收合細列 |
   | `referenceDate` / `onReferenceDateChange` / `locale` / `weekStartsOn` / `today` | `<Calendar>` 同名參數(同一份值傳兩處) | — (DS 內部參數名,② 以既有 Calendar 參數為準) | 無 |
+  | `events` / `eventSourceVisibility` | `<Calendar>` 同名參數(同一份值傳兩處) | FullCalendar `events`(<https://fullcalendar.io/docs/events-array>);`eventSourceVisibility` 見「來源」 | 無 |
+  | `onMonthChange` | DS 的 `on<什麼>Change`;`DateGrid` 收同名參數 | react-day-picker `onMonthChange`(<https://daypicker.dev/docs/navigation>) | 無:主行事曆換日期是 `onReferenceDateChange` |
 
 本檔搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/calendar-parts.md`。
 

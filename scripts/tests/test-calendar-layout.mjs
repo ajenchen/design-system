@@ -38,6 +38,7 @@
  *        點事件的去向(R1–R6,2026-11-29,calendar.spec.md「日期格與事件方塊:可點或唯讀」依事件分流):calendarEventOpensDetail —— 沒有 eventDetail → onEventClick、
  *        有而沒傳 shouldOpenDetail → 全部內建詳情、shouldOpenDetail 回 true / false 各走各的、收到的是被點的那一筆;R6 靜態:calendar.tsx eventModeOf 不看唯讀(每一筆都點得開)、
  *        開不開詳情只問這一支;唯讀只接在詳情能不能改(detailEditable)。`--selftest` 3 個突變 + R6 的 6 個靜態突變。
+ *        導覽小月曆的標記點(S10,2026-12-30,BL-1515;calendar-parts.spec.md「標記有事件的日子」):countEventsOnDay 數那一天幾個事件,涵蓋日 = normalizeEvents。`--selftest` 3 個突變。
  *        事件的來源(S1–S4,2026-12-01,BL-112;calendar-parts.spec.md「來源」):eventsWithVisibleSources(visibility[id] === false 才藏、沒寫 = 顯示)、
  *        calendarEventColor(事件 > 來源 > 都沒有)、calendarEventIsReadOnly(單筆 / 來源整本;只決定詳情能不能改);S4 靜態:calendar.tsx 版面吃濾過的事件、
  *        顏色只經 eventColorOf。`--selftest` 3 個突變 + S4 的 3 個靜態突變。
@@ -115,7 +116,7 @@ async function bundle(file, sources) {
   }).catch((e) => instrumentFail(`esbuild 打包 calendar-layout.ts 失敗:${e.message}`))
   writeFileSync(join(ROOT, 'scripts/.gate-bundles', file), result.outputFiles[0].text)
 }
-const EXPORTS = ['isDateOnlyString', 'parseEventDate', 'classifyEvent', 'normalizeEvents', 'getTitleCollator', 'createEventComparator', 'layoutMonth', 'layoutDay', 'layoutTimeDay', 'calendarEventOpensDetail', 'eventsWithVisibleSources', 'calendarEventColor', 'calendarEventIsReadOnly', 'calendarEventBar', 'calendarPeriodTitle', 'calendarMonthRangeText', 'calendarViewsOrderProblem', 'calendarDefaultView']
+const EXPORTS = ['isDateOnlyString', 'parseEventDate', 'classifyEvent', 'normalizeEvents', 'getTitleCollator', 'createEventComparator', 'layoutMonth', 'layoutDay', 'layoutTimeDay', 'calendarEventOpensDetail', 'eventsWithVisibleSources', 'countEventsOnDay', 'calendarEventColor', 'calendarEventIsReadOnly', 'calendarEventBar', 'calendarPeriodTitle', 'calendarMonthRangeText', 'calendarViewsOrderProblem', 'calendarDefaultView']
 const assertExports = (lib, label) => {
   const missing = EXPORTS.filter((name) => typeof lib?.[name] !== 'function')
   if (missing.length) instrumentFail(`${label} 取不到出口:${missing.join('、')}(出口名稱改了?)`)
@@ -584,6 +585,20 @@ const ROWS = [
     expectEq(b, '明寫 true 照畫、沒寫的照畫', ids(lib.eventsWithVisibleSources(events, { tasks: true })), ['m', 't', 'x', 'c'])
     expectEq(b, '都顯示時回原陣列', lib.eventsWithVisibleSources(events, { meetings: true }) === events, true)
     expectEq(b, '對不到的來源 id 也照 visibility 藏', ids(lib.eventsWithVisibleSources([{ id: 'z', eventSourceId: 'gone' }], { gone: false })), [])
+    return b
+  }],
+  ['S10', '那一天幾個事件:全天跨日每天算、不滿 24 小時只算開始那天、藏起來的來源不算;跨日光節約那天不漏', (lib) => {
+    const b = []
+    const events = [
+      { ...ev('員工旅遊', '2026-03-07', '2026-03-10'), eventSourceId: 'company' },
+      { ...ev('跨夜維護', '2026-03-09T22:00', '2026-03-10T02:00'), eventSourceId: 'tasks' },
+    ]
+    const counts = (visibility) => {
+      const { result: normalized } = captureWarnings(() => lib.normalizeEvents(lib.eventsWithVisibleSources(events, visibility)))
+      return ['06', '07', '08', '09', '10'].map((d) => lib.countEventsOnDay(normalized, day(`2026-03-${d}`).getTime()))
+    }
+    expectEq(b, '3/6–3/10 全部來源', counts(undefined), [0, 1, 1, 2, 0])
+    expectEq(b, '3/6–3/10 藏任務', counts({ tasks: false }), [0, 1, 1, 1, 0])
     return b
   }],
   ['S2', '顏色:事件自己的 > 來源的 > 都沒有(undefined,呼叫端落到 blue)', (lib) => {
@@ -1178,6 +1193,9 @@ MUTANTS.push(
   ['點事件的去向:沒有 eventDetail 也開內建詳情', (s) => replaceOnce(s, '  if (!hasDetail) return false\n', '  if (!hasDetail) return true\n', '沒有詳情'), ['R1']],
   ['點事件的去向:沒傳 shouldOpenDetail 時預設不開', (s) => replaceOnce(s, 'shouldOpenDetail ? shouldOpenDetail(event) : true', 'shouldOpenDetail ? shouldOpenDetail(event) : false', '預設不開'), ['R2']],
   ['點事件的去向:不看 shouldOpenDetail(一律內建詳情,2026-11-29 前的形狀)', (s) => replaceOnce(s, 'return shouldOpenDetail ? shouldOpenDetail(event) : true', 'return true', '不看 shouldOpenDetail'), ['R4', 'R5']],
+  ['標記點:跨日事件只算開始那天', (s) => replaceOnce(s, 'event.firstDayMs <= dayMs && dayMs <= event.lastDayMs', 'event.firstDayMs === dayMs', '只算開始'), ['S10']],
+  ['標記點:最後一天不算', (s) => replaceOnce(s, 'dayMs <= event.lastDayMs', 'dayMs < event.lastDayMs', '少最後一天'), ['S10']],
+  ['標記點:有沒有,不是幾個', (s) => replaceOnce(s, ').length\n\n// ── 格內排序', ').length && 1\n\n// ── 格內排序', '不數'), ['S10']],
   ['來源:沒寫在 visibility 裡也藏(只有明寫 true 才顯示)', (s) => replaceOnce(s, 'visibility[event.eventSourceId] !== false', 'visibility[event.eventSourceId] === true', '沒寫也藏'), ['S1']],
   ['來源:顏色改成來源優先', (s) => replaceOnce(s, 'return eventColor ?? source?.color', 'return source?.color ?? eventColor', '來源優先'), ['S2']],
   ['來源:null 當成事件自己指定的顏色(清空類別後不回到來源)', (s) => replaceOnce(s, 'return eventColor ?? source?.color', 'return eventColor !== undefined ? eventColor : source?.color', 'null 算有指定'), ['S2']],

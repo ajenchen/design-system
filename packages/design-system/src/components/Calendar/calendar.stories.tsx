@@ -1224,8 +1224,8 @@ function SidebarNavigatorCalendar() {
       {/* 欄寬至少 Sidebar 寬、由小月曆撐開(自然寬標準 252 / 寬鬆 296,左右內距 loose、格子固定不縮;calendar-parts.spec.md「導覽小月曆」放哪、多寬)。
           分隔線從頁首底線開始(主區上方不給內距,見 CalendarPage `columns`);上方內距讓小月曆的年月列與右邊工具列同一條中線 */}
       <div data-calendar-side-column="" className={`flex min-w-[var(--sidebar-width)] shrink-0 flex-col border-r border-divider ${SIDE_COLUMN_TOP_INSET}`}>
-        {/* 語系、今天與主行事曆傳同一份(calendar-parts.spec.md「導覽小月曆」語系那列) */}
-        <CalendarDateNavigator referenceDate={referenceDate} onReferenceDateChange={setReferenceDate} today={now} locale={LOCALE} />
+        {/* 語系、今天、事件與勾選的來源都與主行事曆傳同一份(calendar-parts.spec.md「導覽小月曆」) */}
+        <CalendarDateNavigator referenceDate={referenceDate} onReferenceDateChange={setReferenceDate} today={now} locale={LOCALE} events={workspaceSourceEvents} eventSourceVisibility={visibility} />
         {/* 來源清單不撐寬左欄(w-0 min-w-full:不算進欄的內容寬、再撐滿欄寬),名稱過長照列的規則截斷 */}
         <SidebarProvider className="min-h-0 w-0 min-w-full flex-col">
           <SidebarGroup>
@@ -1279,7 +1279,7 @@ export const SidebarDateNavigatorAndSources: Story = {
     docs: {
       description: {
         story:
-          '切到週檢視後，點側欄小月曆的 7 月 28 日，主行事曆會跳到該週。只在小月曆翻月時，主畫面維持原來的日期。按「我的行事曆」旁的「＋」，挑一個來源就會加進側欄。',
+          '切到週檢視後，點側欄小月曆的 7 月 28 日，主行事曆會跳到該週。只在小月曆翻月時，主畫面維持原來的日期。按「我的行事曆」旁的「＋」，挑一個來源就會加進側欄。小月曆上，有事件的日子在數字上方有一顆點，取消勾選「團隊會議」，只有會議的那幾天就沒有點。',
       },
     },
   },
