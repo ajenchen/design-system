@@ -567,6 +567,12 @@
       "reason": "Evidence for work-process.md v37: two rules disagreed on whether siblings of the same defect wait for the next version. In 0.1.0-beta.168, 25 backlog items were found as siblings of a defect being fixed and 24 of them were finished in the same version. Reference only; the rule lives in work-process.md."
     },
     {
+      "path": "governance/planning/2026-12-30-questions-answered-evidence.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for BL-1506, BL-1514, BL-525 and BL-1539: short answers to questions that have no matching code. Reference only; no rule or plan lives here."
+    },
+    {
       "path": "governance/planning/2026-12-30-work-process-evidence-v38.md",
       "status": "reference",
       "executable": false,
