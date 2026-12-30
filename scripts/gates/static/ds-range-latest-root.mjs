@@ -139,6 +139,8 @@ export const NOT_IN_LANE = {
   'data-table-invariants.mjs': '主段量 storybook-static(要先 build-storybook);只有 I37 填滿高度那幾列用 ds-source-harness 打包本 repo 的原始碼,不認 --root',
   'overlay-story-contract-invariant.mjs': '主段量真建置(--build,預設 storybook-static);打包原始碼的只有 R29 的 alreadySaid 那一段,量的是 DS 自己的字串判斷,不經依賴的版本行為',
   'calendar-month-invariant.mjs': '主段量 storybook-static(要先 build-storybook),不認 --root;打包原始碼的只有自訂事件方塊那一段,量的是 Calendar 自己怎麼把方塊上看得到的字收進讀屏名稱,不經任何依賴的版本相依行為',
+  // 2026-12-30(0.1.0-beta.169 第八輪):NW17 加了現編夾具、沒歸類 → 五格紅
+  'calendar-toolbar-parts-invariant.mjs': '主段量 storybook-static(要先 build-storybook),不認 --root;打包原始碼的只有 NW17 那一段,量的是 DS 自己的 hooks/use-overflow-items 重畫幾次、停不停得下來,寬度由瀏覽器的 ResizeObserver 給,不經任何依賴的版本相依行為',
   'calendar-detail-viewport-invariant.mjs': '判定量 storybook-static(要先 build-storybook);只有 --selftest 用 ds-source-harness 把原始碼打包成對照組的基準頁,不認 --root',
   // 2026-12-10(0.1.0-beta.162 field 包,BL-364 / BL-381):Check 3 的 mode / size 判定表改成真的打包原始碼做 SSR 探針 → 開始 import ds-source-harness
   'check-field-cascade-resolve.mjs': '判的是 DS 自己的 Field context 解析順序(field-context.ts 的 useResolvedFieldMode / useResolvedFieldSize 與各控件有沒有呼叫它),不經任何依賴的版本相依行為;ds-source-harness 只用來把原始碼打包成 node SSR 探針,不開瀏覽器、不認 --root',
