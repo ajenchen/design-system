@@ -72913,6 +72913,28 @@
         "2026-12-30 收窄版:沒參與實作的人自己重建、重跑 1,070 則逐點比對,不該變的 0;17 則有差,都是鋪滿整塊、裡面還有別的內容的。沒量:其他視窗大小、點開才出現的選單與對話框、Firefox、Safari。「寬高要鋪滿」那個條件還沒有測試守",
         "2026-12-30 併進整合分支(ca89489b2、1532c6207、fc1a6694d、1eae8559c)。「寬高要鋪滿」與「裡面還有別的內容」兩個條件都補了測試,拿掉就紅;更正上面說沒有測試守的那句"
       ]
+    },
+    {
+      "id": "BL-1523",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "主選單與子選單都開 virtualScroll 時,在子選單按 End 或打字跳項會丟例外",
+      "rootCause": "windowed-rows-parent-claims-submenu-row",
+      "valueGate": "①",
+      "suggestion": "上一層只收自己這一段的列,子選單裡的列不算;DropdownMenu 與 ContextMenu 共用同一支,一起量。補一道檢查:兩層都開時按 End、打字跳項",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169。①:規格 packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md 「`virtualScroll` 時沒畫出來的也找得到」:兩層都開時,在子選單打字跳項不是找到那一列,而是丟例外",
+      "evidence": [
+        "根因(讀 lib/windowed-rows.tsx 的 onFocus 對得上):子選單在 DOM 裡就在上一層裡面,焦點進到子選單的列時,上一層也把它當成自己的列,拿它的列號查自己的資料",
+        "丟例外是找到的人回報的,登記時沒有另外重現",
+        "查過未結與做完的項:BL-505(做出這個選項)、BL-1222(捲動位置)、BL-1468(滑鼠反白)是別的錯,沒有同一件",
+        "found-by/not-user-followup:修別件時查到"
+      ],
+      "verifiedAt": "b4daed593"
     }
   ],
   "nonTaskPrompts": [
