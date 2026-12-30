@@ -20,7 +20,7 @@
  * Exit 1 on violation(deterministic audit / protected CI gate)。
  *
  * @gate-contract
- *   保證: R1 packages/design-system/src 的正式 .ts / .tsx(路徑不含 stories / test / spec)沒有 openDelay / closeDelay / delayDuration 寫數字
+ *   保證: R1 packages/design-system/src 的正式 .ts / .tsx(範例、測試、規格檔與 stories-helpers/ 除外)沒有 openDelay / closeDelay / delayDuration 寫數字
  *         (註解行與 @motion-delay-allow 除外);R2 Tooltip / HoverCard / Avatar / OverflowIndicator 四個消費者的檔位字串都還在;
  *         R3 motion.ts 有 MOTION_DELAY_PLAIN_MS / RICH_MS / CLOSE_MS / SKIP_MS 四個 export,motion.css 沒有任何 --motion-delay-* 宣告
  *         R4 README / Storybook decorator / ds-canonical 產品範本 / apps 範本(隨範本出貨)/ repo 根 src/main.tsx / docs/figma-make-setup.md
@@ -40,7 +40,8 @@ const fails = []
 
 // ── R1:production tsx/ts 禁 numeric literal delay ──
 const prodFiles = globSync('**/*.{tsx,ts}', { cwd: DS })
-  .filter((p) => !/stories|test|spec/.test(p))
+  // 只略過範例、測試、規格檔與範例用的共用夾;用子字串比會連 AspectRatio/(a-spec-t)整夾漏讀,閘照樣綠
+  .filter((p) => !/\.(stories|test|spec)\.tsx?$|(^|\/)stories-helpers\//.test(p))
   .map((p) => join(DS, p))
 for (const f of prodFiles) {
   const src = readFileSync(f, 'utf-8')
