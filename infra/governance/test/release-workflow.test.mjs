@@ -4907,6 +4907,7 @@ async function playRelease(base, name, scene, edits = []) {
   const git = (...args) => execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
   // 物件借用 ROOT 的(--shared),不各帶一整包;而且關掉 git 的自動整理 —— 包數超過 50 時,複本裡一次 commit 就會在背景重打整庫
   //(每份吃 1.8 GB、測試結束也不停,六份同時跑把 16 GB 用滿)
+  const shallow = execFileSync('git', ['-C', ROOT, 'rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).trim() === 'true'
   execFileSync('git', ['clone', '-q', '--no-tags', '--shared', '-c', 'gc.auto=0', '-c', 'maintenance.auto=false', ROOT, repo], { stdio: ['ignore', 'ignore', 'pipe'] })
   git('checkout', '-q', '-B', 'claude/x')
   symlinkSync(join(ROOT, 'node_modules'), join(repo, 'node_modules'))
@@ -4937,8 +4938,8 @@ async function playRelease(base, name, scene, edits = []) {
   let out = ''
   for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', chunk => { out += chunk })
   const code = await new Promise((done, fail) => { child.on('error', fail); child.on('close', done) })
-  // 複本裡只該有剛才那一筆的散物件;出現整包 = 複製了整庫,或背景整理跑起來了。ROOT 是淺簽出時 git 借不了物件(只複製那一層),不看
-  if (existsSync(join(repo, '.git/objects/info/alternates'))) assert.deepEqual(readdirSync(join(repo, '.git/objects/pack')), [], `${name}:複本裡不該有整包的 git 物件`)
+  // 複本裡只該有剛才那一筆的散物件;出現整包 = 複製了整庫,或背景整理跑起來了。原庫是淺簽出時 git 借不了物件(只複製那一層),不看
+  if (!shallow) assert.deepEqual(readdirSync(join(repo, '.git/objects/pack')), [], `${name}:複本裡不該有整包的 git 物件`)
   return { code, out, requests: readFileSync(join(dir, 'log'), 'utf8').split('\n').filter(Boolean) }
 }
 
