@@ -92,14 +92,7 @@
           ]
         }
       ],
-      "gaps": [
-        {
-          "what": "候選版的收據已收到；還缺正式版的收據，逐項判讀豁免理由。182 個間距標記是出現次數。",
-          "item": "BL-916",
-          "defended": "partial",
-          "screenProbe": "@layout-space-magic-ok"
-        }
-      ],
+      "gaps": [],
       "screenProbe": "\\b(?:gap|p[xytblr]?|m[xytblr]?|space-[xy])-(?:\\[|\\d)"
     },
     {

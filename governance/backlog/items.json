@@ -46404,7 +46404,8 @@
       "suggestion": "版面間距先看同時跑三支之後的實際分鐘數再決定要不要拆片;表格像素那格要先把 data-table-invariants.mjs 從頭跑到尾的寫法拆成可分片;表格手感那格 test:data-table-link-cell 一支就要 400 秒,先拆它",
       "evidence": [
         "2026-12-22 run 51091757939:版面間距 (a) 22.8 分、表格手感 15.9 分、表格像素 (a) 13.6 分(其中一支 10.6 分);版面間距已改成同時跑三支,本機 1300 → 445 秒",
-        "2026-12-23 另一種做法:verify-browser-horizontal-overflow 與 verify-browser-datepicker-range-underline 可能放得進同一格,少一次準備;要先量兩格的分鐘數,合起來不能超過 12 分"
+        "2026-12-23 另一種做法:verify-browser-horizontal-overflow 與 verify-browser-datepicker-range-underline 可能放得進同一格,少一次準備;要先量兩格的分鐘數,合起來不能超過 12 分",
+        "2026-12-30 讀回(0.1.0-beta.169 第七輪,沒參與的人從每格起訖重算):點名的三格最長 9.7 分,都在 12 分內。另外有 5 格超過 12 分,最長 18.3 分,不在這三格裡"
       ],
       "verifiedAt": "2f991b841"
     },
@@ -51258,7 +51259,10 @@
         "補上「打自己的指示」的第一版圖畫錯(2026-12-24T09:05Z 使用者看圖指出):打「簡化」後按「詢問」「送出」,跟點「簡化文字」畫成同一格。查程式(5f1734c9 packages/platform-ui/src/rich-text/ai-prompt-menu.tsx):「詢問」與「送出」都走 sendPrompt,只送他打的字;「簡化文字」走 sendOption,多帶內建指示的代號。畫成一樣,是示範程式 ai-edit-demo.ts 的 TYPED 把打的「簡化」對到「簡化文字」寫好的結果。改法:拿掉那個對照,換一句建議清單做不到的話,兩條線接到自己的一格",
         "產品升級時照不了規則、圖上沒有的另外 6 處(聊天頁首人數小標籤、app 標誌的灰框、訊息裡的小表格、編輯訊息框、通知卡、打 @ 跳出的名單):2026-12-24T06:56Z 附圖問過,他 07:11Z「第一二題都可以」同意照舊,只在程式裡註明原因,產品升級分支已寫好,編譯結果跟改前一樣;原話登記在 BL-1017 的來源",
         "Chat「Manage chats and sections」同時勾群組和 app 時,最後那顆三點鈕的框拿掉(產品登記 DEC-23):2026-12-24T07:28Z 附改前改後的圖問過,他 07:31Z 回「可以」,只動這一顆,Chat 其他畫面照凍結不動;原話登記在 BL-1022 的來源",
-        "2026-12-24 從 BL-711 接過來的還有一件:收到正式版收據時,逐項看豁免的理由(產品端防線對照表 scripts/data/consumer-uiux-coverage.json 間距那一族剩下的缺口指到本項)"
+        "2026-12-24 從 BL-711 接過來的還有一件:收到正式版收據時,逐項看豁免的理由(產品端防線對照表 scripts/data/consumer-uiux-coverage.json 間距那一族剩下的缺口指到本項)",
+        "2026-12-30 正式版收據收到,存在 governance/consumer-receipts/workspace/0.1.0-beta.168.json:產品主線升到 0.1.0-beta.168(eb4658c96),全新安裝後 governance:check 通過、沒有新的違規",
+        "2026-12-30 逐項看過 425 處豁免的理由(136 個檔):每一處都寫了具體理由,沒有空的或籠統的。271 處是間距,大多是元件內 4、8、12 的微距或使用者指定的固定尺寸,規格本來就准;其餘是使用者內文的 HTML、影片畫面的字級、等平台負責人決定的幾處",
+        "2026-12-30 對過產品主線:升級已合併;範例套件 0.3.8 已發布;「打自己的指示」那一格已畫進流程;要列給平台負責人的幾件都在產品的待決清單。剩上面寫的兩件沒有實跑:缺新的示範資料時型別檢查會不會擋、改了按鈕名稱時使用者自己的流程會不會停。都在產品庫做"
       ],
       "quoteCoverage": [
         {
@@ -69030,7 +69034,8 @@
         "體積:Chart 上限沒有動",
         "複查第一顆:沒參與的人,2026-12-29,必修 1:資料裡有同名的分類、軸又設 allowDuplicatedCategory={false} 時,色點拿到別列的顏色;其他畫法都對",
         "2026-12-29 同名分類又只留一個時,對不出是哪一條,色點改照系列色(跟 0.1.0-beta.167 一樣)。複查:沒參與的人,2026-12-29,可收;大小與新加的檢查他沒有重跑",
-        "知道、這一版不修:四件同時成立時色點會指到別條的顏色(實測;0.1.0-beta.167 是系列色,不會指錯)—— 圖上有兩條橫軸、前一條寫 allowDuplicatedCategory={false} 而後一條沒寫、資料有同名的分類、又用 Cell 逐條換色。後一條寫 false 時則是正常的色點也退回系列色。要修時,認提示用的那一條軸"
+        "知道、這一版不修:四件同時成立時色點會指到別條的顏色(實測;0.1.0-beta.167 是系列色,不會指錯)—— 圖上有兩條橫軸、前一條寫 allowDuplicatedCategory={false} 而後一條沒寫、資料有同名的分類、又用 Cell 逐條換色。後一條寫 false 時則是正常的色點也退回系列色。要修時,認提示用的那一條軸",
+        "2026-12-30 留著的那一種少見情況拆到 BL-1549;這一項沒有剩下要做的"
       ],
       "verifiedAt": "c31c1d5e1"
     },
@@ -72471,7 +72476,8 @@
         "2026-12-30 拆最慢的一格:捲軸把手那一格拆成兩格,要依序跑的 4 條留著,互不相關的 11 條另開一格、同時跑 3 條。全部指令行 850 → 850,排序後逐行相同,檢查沒有少;總格數 200 → 201;新的一格紅了或沒出現都不放行。單格時限照舊 25 分。沒參與實作的人複查必修 0",
         "2026-12-30 第三輪(run 52736467821,頭 0acf483d1,已含拆格)跑過了:兩格各 518 秒與 360 秒,都綠;整輪 42 分。那一輪有 4 格紅,同時還有別的加速,所以 42 分不能全算是拆格省的",
         "自動取消舊輪的那支工作流程還沒進主線,GitHub 回 404,合併前一定讀不到;合併後讀回",
-        "defense-health/unmeasured/ci-round-companion.yml"
+        "defense-health/unmeasured/ci-round-companion.yml",
+        "2026-12-30 沒參與的人弄壞沿用的判定,找到一種沒被抓到:.github 裡的說明檔也當成帳。程式本來就判對,補了一例,弄壞會紅"
       ],
       "verifiedAt": "c31c1d5e1"
     },
@@ -72580,7 +72586,8 @@
         "新帶進來的由 verify-static 裡的 introduced-tool-advisories.mjs 擋;開單滿 28 天的由每日排程判紅,連兩天紅、沒有待辦接手時合併會停(不放進 PR,免得多要讀 issue 的權限);它數「套件@版本有幾份」,同一則多打到一份看得出來",
         "別家一手說明(2026-12-30 讀):GitHub dependency-review-action 的 fail-on-scopes 預設 runtime,只擋 PR 帶進來的;Google osv-scanner 的 PR 掃描 only report new vulnerabilities introduced through the pull request,既有的交給排程掃。我們多擋一種:工具只要是新帶進來的也擋",
         "不採公告快照:只解決跑到一半,發布前重查又會遇到同一則",
-        "使用者 2026-12-30T18:19:25Z 在檢視頁回「2」(整則),錨在「產品那邊的開發工具有漏洞，要不要擋設計系統發版」;選項 2 = 「開發工具也改成只提醒。比較不會卡，但產品可能裝到有漏洞的工具而沒有人攔。」只有一個字,放不進引文欄,原字寫在這裡。範圍取跟 03:15:32Z 那一條一致的最窄讀法,已在同一串寫明"
+        "使用者 2026-12-30T18:19:25Z 在檢視頁回「2」(整則),錨在「產品那邊的開發工具有漏洞，要不要擋設計系統發版」;選項 2 = 「開發工具也改成只提醒。比較不會卡，但產品可能裝到有漏洞的工具而沒有人攔。」只有一個字,放不進引文欄,原字寫在這裡。範圍取跟 03:15:32Z 那一條一致的最窄讀法,已在同一串寫明",
+        "2026-12-30 沒參與的人弄壞這兩支共用的判定,找到兩種沒被抓到:這一版才變成會進產品的套件、鎖檔沒標開發用而設計系統走不到的套件。程式本來就判對,補了兩句測試,各弄壞一次都會紅"
       ],
       "verifiedAt": "e4d7266bb"
     },
@@ -74057,7 +74064,8 @@
         "found-by/user-followup",
         "一次捲很遠會不會又露白(BL-1485):現有量法量不出來,要另外看",
         "修法 676ff3ae7。先前試過讓短表的底也自成一層,沒收",
-        "檢查 scripts/gates/browser/safari-row-shell-invariant.mjs 接在既有的 macOS 排程工作後面跑,不另開一台(424dd302e);自我測試補了最下面一列、同一頁兩次不一樣兩例(62c63d408)"
+        "檢查 scripts/gates/browser/safari-row-shell-invariant.mjs 接在既有的 macOS 排程工作後面跑,不另開一台(424dd302e);自我測試補了最下面一列、同一頁兩次不一樣兩例(62c63d408)",
+        "2026-12-30 第八輪的紅:Safari 那支在不是 Mac 的機器上把「環境起不來」說成量到不對,夜間兩格紅;改成說環境起不來(3b2483185)"
       ],
       "verifiedAt": "e4d7266bb",
       "order": 204
@@ -74107,7 +74115,8 @@
         "2026-12-30 重建 0.1.0-beta.168(e4d7266bb)與這一版(57c63a2ec)各量一次(視窗 420、寬鬆密度):議程兩版都是整頁 442、「⋯」在 410–442;日檢視 0.1.0-beta.168 是 442、這一版是 428",
         "466 = 工具列收到底 418(導覽 142 + 8 + 標題下限 128 + 24 + 最寬的檢視鈕 76 + 8 +「⋯」32)+ 左右內距 24 × 2,寬鬆密度;標準密度是 398 + 32 = 430。BL-1536 改換檢視的鈕寬之後要重算",
         "2026-12-30 更正:先前寫「讀者看得到的有三則」是錯的。三則都帶 test-only,側欄(packages/storybook-config/addons/ds-devmode/manager.tsx)與文件頁(packages/storybook-config/preview.tsx)都不列",
-        "2026-12-30 讀者看得到的行事曆範例逐則開過(寬 420、460、500,標準與寬鬆密度):沒有一則「⋯」超出外框。只有「切換日、週、月、議程」切到議程、寬鬆密度、寬 460 以下,右邊留 14–18,該留 24"
+        "2026-12-30 讀者看得到的行事曆範例逐則開過(寬 420、460、500,標準與寬鬆密度):沒有一則「⋯」超出外框。只有「切換日、週、月、議程」切到議程、寬鬆密度、寬 460 以下,右邊留 14–18,該留 24",
+        "2026-12-30 第八輪的紅:最新依賴三格與靜態檢查一格,都是同一行沒歸類;行事曆工具列那支檢查登記成不進那一組,寫了理由(8eeb67dd1)"
       ],
       "verifiedAt": "e4d7266bb"
     },
@@ -74141,15 +74150,16 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "title": "長選單只畫看得到的列時,焦點停在產品自己包了一層的那一項,打字跳項會從頭找,不是往下找",
+      "title": "長選單只畫看得到的列時,焦點停在產品自己包了一層的那一項,打字跳項會從頭找,不是往下找;那幾列的高度也用估的",
       "rootCause": "windowed-menu-typeahead-misses-wrapped-row",
       "status": "open",
       "valueGate": "recordOnly",
       "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 只有產品把選單項包一層、又開了只畫看得到的列才會遇到,沒有範例這樣用;仍然找得到,只是起點不同;② CI 沒有因此紅;③ 他沒有要求",
-      "suggestion": "打字跳項找目前那一列時,跟 BL-1523 同一種認法:看是不是同一層選單,不看是不是直接放在裡面。補一筆包了一層的情境,弄壞會紅",
+      "suggestion": "打字跳項找目前那一列時,跟 BL-1523 同一種認法:看是不是同一層選單,不看是不是直接放在裡面。量列高的地方(packages/design-system/src/lib/windowed-rows.tsx)同樣只認直接放在裡面的列,一起改;改了捲動位置會變,要附改前改後對照。補一筆包了一層的情境,弄壞會紅",
       "evidence": [
         "修 BL-1523 時查同類找到,更早就有,不是這一版改壞的",
-        "found-by/not-user-followup:修 BL-1523 時查同類找到"
+        "found-by/not-user-followup:修 BL-1523 時查同類找到",
+        "2026-12-30 掃同類時補記量列高那一處:更早就有,不是這一版改壞的"
       ],
       "verifiedAt": "e4d7266bb"
     },
@@ -74700,6 +74710,128 @@
           "reason": "「確保符合我們ds一致的設計語言且ssot,沒有漂移即可」:有條件的同意,做完由沒參與的人核對;接手 BL-1543(本項)"
         }
       ]
+    },
+    {
+      "id": "BL-1544",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-cost"
+      },
+      "title": "推播後貼部署網址的那支 hook,每個指令都起一串行程,不是推播也起",
+      "rootCause": "deploy-url-hook-runs-on-every-command",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到,只是每個指令多花一點時間;② CI 沒有因此紅;③ 他沒有單獨說過這一件",
+      "suggestion": "在登記檔加過濾條件,只有 git 指令才起行程;產生器與格式定義要先支援這一欄。過濾用整個 git,不要只收 git push。反例要照樣觸發:git -C 夾 push、前面帶變數、接在 && 後面、包在 $( ) 裡;用 sh -c 或腳本包起來的,要跟腳本現在的判定一致。看每個指令的擋下型 hook 不准加",
+      "evidence": [
+        "現況:.claude/settings.json 的 PostToolUse(Bash);登記在 packages/design-system/ds-canonical/hooks/registrations.json 的 inject_deploy_url_after_push.sh",
+        "found-by/not-user-followup:0.1.0-beta.169 的收尾檢查找到"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1545",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-cost"
+      },
+      "title": "技能清單每次都整份載入,還沒盤點哪些只需要由人叫用",
+      "rootCause": "skill-listing-always-loaded",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到,只是固定載入的字數;② CI 沒有因此紅;③ 他沒有單獨說過這一件",
+      "suggestion": "逐支看有沒有別的流程會自動叫它;完全由人叫的才設成不列進清單。發版狀態或其他技能會接著叫的不能關。每支關掉後,用原本會觸發它的情境跑一次,別家 AI 也要叫得到。能省多少先量",
+      "evidence": [
+        "現況:26 支技能,最近一次記帳的清單是 28,147 字",
+        "既有判定不推翻:governance/planning/2026-12-26-instruction-prompt-audit.md 對「對外動作的技能」判不處理,那是安全理由;這一件是成本理由",
+        "found-by/not-user-followup:0.1.0-beta.169 的收尾檢查找到"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1546",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "self-improve",
+        "component": "self-model"
+      },
+      "title": "新一代的三種模型上線後,還沒有用同一批工作對照過",
+      "rootCause": "new-models-not-compared",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到;沒有對照只是不知道能不能用便宜的;② CI 沒有因此紅;③ 他沒有單獨說過這一件",
+      "suggestion": "照 knowledge-prune 的「新模型上線:同任務對照」跑一次。工作裡故意放一支失敗、一支被跳過、一張空白截圖,三個都要回報、不能說通過;做得到的才寫進派工規則「機械工作用便宜的」",
+      "evidence": [
+        "現況:派工規則只寫機械工作的算力,沒寫可用哪一種便宜模型;governance/ 與 ds-canonical 找不到這三種的對照紀錄(記帳檔除外)",
+        "found-by/not-user-followup:0.1.0-beta.169 的收尾檢查找到"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1547",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-cost"
+      },
+      "title": "合回時沒有一起記花費,治理健檢看不出成本變多還是變少",
+      "rootCause": "merge-point-without-context-cost",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到,是量不到;② CI 沒有因此紅;③ 他沒有單獨說過這一件",
+      "suggestion": "每次合回都記花費;讀不到對話紀錄時寫量不到,不寫 0。反例:故意記一筆沒有花費的,健檢要說量不到",
+      "evidence": [
+        "現況:0.1.0-beta.169 還沒有合回紀錄。寫入 scripts/tools/agent-token-readback.mjs --record,讀出 scripts/lib/defense-health.mjs contextCostTrend",
+        "最近有資料的:子代理佔比 71.6% → 86.5%(0.1.0-beta.168),離要看的門檻 +25% 只差一點",
+        "found-by/not-user-followup:0.1.0-beta.169 的收尾檢查找到"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1548",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "self-improve",
+        "component": "self-defense"
+      },
+      "title": "檢查「派出去的代理只抽樣看、卻沒說」的那支 hook,可能看不到代理的報告",
+      "rootCause": "audit-sample-escape-misses-handback",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到;還沒重現,只是讀程式與官方說明推的;② CI 沒有因此紅;③ 他沒有單獨說過這一件",
+      "suggestion": "先重現:自動模式下派一個代理,交一份寫了抽樣的報告,看那支 hook 有沒有出聲。真的看不到,就連另一種交報告的管道一起讀;弄壞會紅。這次治理健檢列的五件裡先做這件",
+      "evidence": [
+        "現況:packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh 只讀工具回傳的內容;官方說明寫自動模式的報告走另一個工具。沒有重現漏擋",
+        "found-by/not-user-followup:0.1.0-beta.169 的收尾檢查找到"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1549",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "圖表有兩條橫軸、分類又同名時,提示框的色點會指到別條的顏色",
+      "rootCause": "tooltip-dot-wrong-axis",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 四件同時成立才碰得到:兩條橫軸、前一條把同名分類合起來而後一條沒有、資料有同名分類、又逐條換色;沒有範例這樣用;② CI 沒有因此紅;③ 他沒有單獨說過這一件",
+      "suggestion": "認提示框用的那一條橫軸。後一條把同名分類合起來時,正常的色點也退回整組的顏色,一起修",
+      "evidence": [
+        "從 BL-1401 拆出來:一般畫法已在 0.1.0-beta.168 修好,剩這一種。0.1.0-beta.167 是整組的顏色,不會指錯",
+        "found-by/not-user-followup:0.1.0-beta.169 的收尾檢查找到"
+      ],
+      "verifiedAt": "e4d7266bb"
     }
   ],
   "nonTaskPrompts": [
