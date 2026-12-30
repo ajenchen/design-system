@@ -10,6 +10,7 @@
  *   保證: 三則範例(短表 + 直捲、虛擬捲動、左右釘選)× 淺深色,捲下去再捲回頂、停下之後,「照原樣」與「把骨架藏起來」兩張截圖的內容區差異像素 = 0;
  *         短表的骨架帶(`data-row-shell-short`)照原樣不顯示(BL-1530)。
  *   紅: `--selftest` 用合成的圖驗裁切與判定(灰條紅、只有捲軸區不同綠、對照組看不出差 = 儀器失效);差異像素 > 0,或短表的骨架帶照原樣顯示著 → exit 1。對照組(每次都跑):把蓋住骨架的那塊底拿掉,每個主題至少一則要看得出差異;骨架提到最上層,每一格都要看得出差異。
+ *   不穩不當產品紅:每個主題量之前先開一頁暖機、丟掉;要判像素紅時「照原樣」重開一次再拍,兩張不一樣 = 儀器失效;頁面沒回報或開頁失敗 → 重開 Safari 換新標記再試一次,還是沒有 = 儀器失效(`--selftest` 用假的驅動逐項驗)。
  *   綠: 六格的內容區差異像素全部是 0。不是抽籤:每格先把同一個樣子拍兩次,兩張完全一樣才拿來比(不一樣 = 儀器失效);捲軸會淡出,拍之前一律藏起來;同一份建置連跑 5 趟結果相同。
  *   缺前置(exit 2): 不是 Mac(iOS / macOS 兩個目標都要 Mac)→ SKIPPED-ENV;Mac 上沒有 Storybook 建置 / 起不了 Safari → INSTRUMENT-FAIL。
  *   儀器失效(exit 2): 頁面沒回報、沒有列 / 骨架 / 底、同一頁拍兩次不一樣、對照組看不出差異。一律紅,不當成過。
@@ -111,9 +112,17 @@ async function iosDriver() {
       }
     }
   }
-  await sim('launch', udid, 'com.apple.mobilesafari')
-  await sleep(8000) // 固定等待:Safari 第一次啟動沒有可等的訊號;還沒好的話頁面不會回報,判成儀器失效、不當成過
+  const launch = async () => {
+    await sim('launch', udid, 'com.apple.mobilesafari')
+    await sleep(8000) // 固定等待:Safari 啟動沒有可等的訊號;還沒好的話頁面不會回報,重開一次再判
+  }
+  await launch()
   return {
+    restart: async () => {
+      // 本來就沒在跑時 terminate 會回錯,不算失敗;launch 起不來才算
+      try { execFileSync('xcrun', ['simctl', 'terminate', udid, 'com.apple.mobilesafari'], { stdio: 'ignore', timeout: 60_000 }) } catch {}
+      await launch()
+    },
     theme: (name) => sim('ui', udid, 'appearance', name),
     open: (url) => sim('openurl', udid, url),
     shot: async (path) => { await sim('io', udid, 'screenshot', path); return readFileSync(path) },
@@ -123,8 +132,20 @@ async function iosDriver() {
   }
 }
 
-/** 桌面:WebDriver(safaridriver / WebKitWebDriver)開頁與拍可視區 */
+/** 桌面:WebDriver(safaridriver / WebKitWebDriver)開頁與拍可視區。restart = 整個收掉再開一個 */
 async function webDriver(command, args, capabilities) {
+  let current = await webSession(command, args, capabilities)
+  return {
+    theme: async () => {},
+    open: (url) => current.open(url),
+    shot: (path) => current.shot(path),
+    crop: tableArea,
+    restart: async () => { await current.close(); current = await webSession(command, args, capabilities) },
+    close: () => current.close(),
+  }
+}
+
+async function webSession(command, args, capabilities) {
   const port = Number(process.env.WD_PORT || 4499) // 同一台同時跑多份時各給一個埠
   const child = spawn(command, [...args, ...(command === 'safaridriver' ? ['-p', String(port)] : [`--port=${port}`])], { stdio: 'ignore' })
   let failed = null
@@ -144,11 +165,8 @@ async function webDriver(command, args, capabilities) {
     const base = `/session/${sessionId}`
     await call('POST', `${base}/window/rect`, { width: 640, height: 900 })
     return {
-      theme: async () => {},
       open: (url) => call('POST', `${base}/url`, { url }),
       shot: async (path) => { const png = Buffer.from(await call('GET', `${base}/screenshot`), 'base64'); writeFileSync(path, png); return png },
-      // 只比表格在視窗裡的那一塊;右緣與下緣各 20px 不比(表格與外層容器的捲軸在那裡淡出,拍到一半兩張就不一樣)。先夾進視窗再扣:表格比視窗寬
-      crop: tableArea,
       close: async () => { await call('DELETE', base).catch(() => {}); child.kill() },
     }
   } catch (error) { child.kill(); throw error }
@@ -189,8 +207,48 @@ function differing(a, b, [x0, y0, x1, y1]) {
   return count
 }
 
+/** 開一頁、等它回報。沒回報或開頁失敗 → 重開 Safari 換新標記再試一次;還是沒有 = 儀器失效 */
+async function openReported(driver, url, tag, { inbox = reports, polls = 120, pollMs = 500 } = {}) {
+  let why = ''
+  for (const attempt of [tag, `${tag}__retry`]) {
+    try {
+      if (attempt !== tag) { console.log(`${tag}:${why},重開 Safari 再試一次`); await driver.restart() }
+      await driver.open(`${url}&tag=${attempt}`)
+      for (let i = 0; i < polls && !inbox.has(attempt); i++) await sleep(pollMs) // 固定等待:輪詢頁面回報了沒,每次 0.5 秒,最多 60 秒
+      if (inbox.has(attempt)) return { info: inbox.get(attempt), tag: attempt }
+      why = '頁面沒有回報(沒開起來或沒有表格)'
+    } catch (error) {
+      if (!(error instanceof Instrument)) throw error
+      why = error.message
+    }
+  }
+  throw new Instrument(`${why}(重開 Safari 之後還是一樣)`)
+}
+
+/** 量一格。load(variant) → { info, png };要判像素紅之前「照原樣」重開一次,兩張一樣才算數 */
+async function measureCell(load, crop) {
+  const shots = {}
+  let info = null
+  let shortShown = 0
+  let short = 0
+  for (const variant of Object.keys(VARIANTS)) {
+    const page = await load(variant)
+    info = page.info
+    if (!info.rows || !info.bands || !info.covers || !info.rect) throw new Instrument(`${variant}:列 ${info.rows}、骨架 ${info.bands}、底 ${info.covers} —— 沒有東西可量`)
+    if (variant === 'base') { shortShown = info.shortShown; short = info.short }
+    shots[variant] = page.png
+  }
+  const area = crop(shots.base, info)
+  const verdict = judgeCell(shots, area, shortShown)
+  if (verdict.through) {
+    const noise = differing(shots.base, (await load('base', 'recheck')).png, area)
+    if (noise && !shortShown) throw new Instrument(`「照原樣」拍兩次差 ${noise} 像素(第一張比藏起骨架差 ${verdict.through})—— 畫面不穩,不判產品紅`)
+  }
+  return { ...verdict, short }
+}
+
 /** --selftest:用合成的圖驗裁切與判定(不開瀏覽器,Linux 上跑得完) */
-function selftest() {
+async function selftest() {
   const image = (...bars) => {
     const png = new PNG({ width: 640, height: 400 })
     png.data.fill(255)
@@ -219,10 +277,54 @@ function selftest() {
   let unstable = false
   try { judgeCell({ base: clean, hide: clean, again: image([40, 60, 200, 72]), nocover: band, lifted: band }, tableArea(clean, info), 0) } catch (error) { unstable = error instanceof Instrument }
   cases.push(['兩張 hide 不一樣 → 儀器失效', unstable])
+
+  // 量法(假的驅動,不開瀏覽器)
+  const bars = image([40, 60, 200, 72])
+  const measure = async (...basePngs) => measureShown(0, ...basePngs)
+  const measureShown = async (shortShown, ...basePngs) => {
+    const loads = []
+    const load = async (variant) => {
+      loads.push(variant)
+      const png = variant === 'base' ? basePngs.shift() : variant === 'hide' || variant === 'again' ? clean : band
+      return { info: { rows: 1, bands: 1, covers: 1, short: 1, shortShown, ...info }, png }
+    }
+    try { return { verdict: await measureCell(load, tableArea), loads } } catch (error) { return { error, loads } }
+  }
+  const flaky = await measure(bars, clean), steady = await measure(bars, bars), quiet = await measure(clean)
+  cases.push(['「照原樣」兩張不一樣 → 儀器失效,不判紅', flaky.error instanceof Instrument && !flaky.verdict])
+  cases.push(['「照原樣」兩張一樣且透出 → 紅', steady.verdict?.red === true])
+  cases.push(['短表骨架帶還顯示著:畫面不穩也照紅', (await measureShown(2, bars, clean)).verdict?.red === true])
+  cases.push(['沒透出 → 不多拍', quiet.verdict?.red === false && quiet.loads.length === Object.keys(VARIANTS).length])
+  const fake = (silentOpens, throwing = false) => {
+    const calls = [], inbox = new Map()
+    let opens = 0
+    return { calls, inbox, restart: async () => { calls.push('restart') }, open: async (url) => {
+      calls.push('open')
+      if (opens++ >= silentOpens) inbox.set(new URL(url).searchParams.get('tag'), {})
+      else if (throwing) throw new Instrument('simctl openurl:逾時')
+    } }
+  }
+  const attempt = async (driver) => { try { return await openReported(driver, 'http://x/?v=base', 't', { inbox: driver.inbox, polls: 2, pollMs: 1 }) } catch (error) { return { error } } }
+  for (const [label, throwing] of [['沒回報', false], ['開頁失敗', true]]) {
+    const once = fake(1, throwing), twice = fake(2, throwing)
+    const recovered = await attempt(once), lost = await attempt(twice)
+    cases.push([`${label}一次 → 重開 Safari 換新標記再試`, recovered.tag === 't__retry' && once.calls.join() === 'open,restart,open'])
+    cases.push([`${label}兩次 → 儀器失效,不試第三次`, lost.error instanceof Instrument && twice.calls.join() === 'open,restart,open'])
+  }
+  const order = []
+  await measureTheme({ theme: async (name) => order.push(`theme:${name}`) }, 'dark', ['s'], async (story, theme, variant) => { order.push(variant) ; return null })
+  cases.push(['每個主題第一頁是暖機、量之前就開完', order[0] === 'theme:dark' && order[1] === 'warmup' && order[2] === 'cell'])
   for (const [name, ok] of cases) console.log(`${ok ? '✓' : '✗'} selftest:${name}`)
   return cases.every(([, ok]) => ok)
 }
-if (process.argv.includes('--selftest')) process.exit(selftest() ? 0 : 1)
+/** 一個主題:換外觀 → 暖機一頁(剛開機、剛換外觀的第一個畫面不穩,丟掉)→ 逐則量 */
+async function measureTheme(driver, theme, stories, run) {
+  await driver.theme(theme)
+  await run(stories[0], theme, 'warmup')
+  for (const story of stories) await run(story, theme, 'cell')
+}
+
+if (process.argv.includes('--selftest')) process.exit((await selftest()) ? 0 : 1)
 
 // Safari 只有 Mac 有:夜間與 PR 的 Linux 機器跑到這支時照「環境起不來」講,不說成儀器失效(2026-12-30,CI 163509171387)
 if (TARGET !== 'webkitgtk' && process.platform !== 'darwin') {
@@ -243,36 +345,32 @@ try {
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
   const origin = `http://127.0.0.1:${server.address().port}`
   driver = await DRIVERS[TARGET]()
-  for (const theme of ['dark', 'light']) {
-    await driver.theme(theme)
-    for (const story of STORIES) {
-      const name = `${story} ${theme}`
-      try {
-        const shots = {}
-        let info = null
-        let shortShown = 0
-        for (const variant of Object.keys(VARIANTS)) {
-          const tag = `${story}__${theme}__${variant}`
-          await driver.open(`${origin}/iframe.html?viewMode=story&id=${encodeURIComponent(PREFIX + story)}&globals=theme:${theme}&v=${variant}&tag=${tag}`)
-          for (let i = 0; i < 120 && !reports.has(tag); i++) await sleep(500) // 固定等待:輪詢頁面回報了沒,每次 0.5 秒,最多 60 秒
-          info = reports.get(tag)
-          if (!info) throw new Instrument(`${variant}:頁面沒有回報(沒開起來或沒有表格)`)
-          if (!info.rows || !info.bands || !info.covers || !info.rect) throw new Instrument(`${variant}:列 ${info.rows}、骨架 ${info.bands}、底 ${info.covers} —— 沒有東西可量`)
-          if (variant === 'base') { shortShown = info.shortShown; shortSeen += info.short }
-          await sleep(1000) // 固定等待:拍的是螢幕合成結果,回報後留 1 秒給合成;拍太早,同一頁兩張不一樣,判成儀器失效
-          shots[variant] = PNG.sync.read(await driver.shot(join(OUT, `${tag}.png`)))
-        }
-        const verdict = judgeCell(shots, driver.crop(shots.base, info), shortShown)
-        if (verdict.control) exposed.add(theme)
-        if (verdict.red) red++
-        console.log(cellLine(name, verdict))
-        if (verdict.blind) throw new Instrument('對照組:骨架提到最上層,畫面沒有差 —— 這一格看不到骨架,0 不算數')
-      } catch (error) {
-        if (!(error instanceof Instrument)) throw error
-        unmeasured++
-        console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${name}:${error.message}`)
-      }
+  const loader = (story, theme) => async (variant, suffix) => {
+    const url = `${origin}/iframe.html?viewMode=story&id=${encodeURIComponent(PREFIX + story)}&globals=theme:${theme}&v=${variant}`
+    const { info, tag } = await openReported(driver, url, [story, theme, variant, suffix].filter(Boolean).join('__'))
+    await sleep(1000) // 固定等待:拍的是螢幕合成結果,回報後留 1 秒給合成;拍太早,同一頁兩張不一樣,判成儀器失效
+    return { info, png: PNG.sync.read(await driver.shot(join(OUT, `${tag}.png`))) }
+  }
+  const run = async (story, theme, kind) => {
+    const name = `${story} ${theme}`
+    try {
+      if (kind === 'warmup') return await loader(story, theme)('base', 'warmup')
+      const verdict = await measureCell(loader(story, theme), driver.crop)
+      shortSeen += verdict.short
+      if (verdict.control) exposed.add(theme)
+      if (verdict.red) red++
+      console.log(cellLine(name, verdict))
+      if (verdict.blind) throw new Instrument('對照組:骨架提到最上層,畫面沒有差 —— 這一格看不到骨架,0 不算數')
+    } catch (error) {
+      if (!(error instanceof Instrument)) throw error
+      // 暖機失敗不算一格:照樣量,量不到會在那一格自己講
+      if (kind === 'warmup') return console.log(`暖機 ${name}:${error.message}`)
+      unmeasured++
+      console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${name}:${error.message}`)
     }
+  }
+  for (const theme of ['dark', 'light']) {
+    await measureTheme(driver, theme, STORIES, run)
     // 至少一則要在「只拿掉底」時透出來:三則都看不出差 = 弄壞不會紅
     if (!exposed.has(theme)) { unmeasured++; console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${theme}:拿掉蓋住骨架的底,三則畫面都沒有差`) }
   }
