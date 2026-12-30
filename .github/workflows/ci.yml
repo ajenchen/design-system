@@ -1316,9 +1316,10 @@ jobs:
   verify-browser-datatable-handles:
     # DataTable 的把手、表頭排序、修飾鍵點擊與 dpr1 感知迴圈。跟 verify-browser-datatable-perception 分開跑:那裡的對照組逾時照子行程最多重試次數推導
     # (scripts/lib/scroll-perception-budget.mjs),最壞情況再加這一批會撞 25 分上限。
-    # 兩格照實測耗時切、不照支數,不調高上限(BL-046;不拆時 main a40acfca run 46263205935 跑 23.4 分 = 上限 94%)。2026-11-29 本機逐支秒數(CI ≈ 本機 2.6 倍):
+    # 三格照實測耗時切、不照支數,不調高上限(BL-046;不拆時 main a40acfca run 46263205935 跑 23.4 分 = 上限 94%)。2026-11-29 本機逐支秒數(CI ≈ 本機 2.6 倍):
     #   a = 多重排序 188 + dpr1 感知迴圈 52(CI 上另有重試)= 240 秒,CI 估約 10–11 分;
-    #   b = 表頭捲動同步 66 + Shift+點擊 55 + 欄型排序 43 + 把手 dpr2 三趟 31 + 可視帶 23 + 列高估計 20 + 釘選 resize 10 = 248 秒,CI 估約 11 分。
+    #   b = 要一支一支跑的:把手 dpr2 三趟、表頭捲動同步;c = 其餘十一條,互不相關,同時跑 3 條。
+    #   原本 b、c 合一格,在一輪裡最後才跑完(CI 794 秒);分開後本機 b 489 秒、c 303 秒(BL-1506)。
     name: Verify browser(DataTable handles + dpr1 perception)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -1327,7 +1328,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b']
+        part: ['a', 'b', 'c']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1360,7 +1361,7 @@ jobs:
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
 
-      - name: DataTable handle, header sort and modifier-click gates (browser)
+      - name: DataTable handle position and header alignment gates (browser)
         if: matrix.part == 'b'
         run: |
           # 把手捲動閂鎖(data-table.spec.md「捲動與可視帶」):指標不動的捲動,第一個 scroll 事件之後零把手;--hover=follow = 指標有動時,
@@ -1371,7 +1372,11 @@ jobs:
           # 表頭 / 表身捲到最右端對齊(2026-10-13 user:「…往後方捲動之後，欄位的header跟body也會發生沒有對齊起來的情況…」,待辦總帳 Q2a / Q2c):
           # 根因是最後一欄的欄寬把手往外凸 3px,表頭多能捲 3px;跟 data-table-pinned-resize 量的是同一個欄寬把手,所以放這裡。量法與對照組見 data-table-header-scroll-sync.mjs 檔頭。
           npm run test:data-table-header-scroll-sync
-          # 標記以上依序跑(準備,或量每一格畫面 / 每一段時間、同機並行會改變它量的東西);以下互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+
+      - name: DataTable handle clip, layer, sort and modifier-click gates (browser)
+        if: matrix.part == 'c'
+        run: |
+          # 原本接在 b 格後面;自己一格,b 格只留要依序跑的。互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
           # ci-parallel: 3
           # 把手可視帶:整顆放得進表身可視帶才顯示,半露的列不出把手(data-table.spec.md「捲動與可視帶」)
           node scripts/gates/browser/data-table-handle-clip-invariant.mjs --selftest
@@ -1403,7 +1408,7 @@ jobs:
           # 多重排序表頭「箭頭 + 順位數字」+ Shift+點擊(user 2026-10-30 規格 + 2026-11-11 R16 兩態 / 選單定案,data-table.spec.md「Multi-sort header」列):
           # 真瀏覽器量狀態轉移、長相、⌄ 選單、鍵盤、讀屏、與排序面板同步;破法清單見檔頭。判定表 test:data-table-sort-cycle 在 verify-static。
           npm run test:data-table-multi-sort
-          # 這裡只跑 dpr1;感知閘的 dpr2 在 verify-browser-datatable-dpr2。把手靜止捲動(data-table-handle-position 不帶 --hover)全 CI 只有這裡判。內容晚幾格由 (b) 片的 --frames 判,這裡的毫秒數只印。
+          # 這裡只跑 dpr1;感知閘的 dpr2 在 verify-browser-datatable-dpr2。把手靜止捲動(data-table-handle-position 不帶 --hover)全 CI 只有這裡判。內容晚幾格由 (c) 片的 --frames 判,這裡的毫秒數只印。
           for dpr in 1; do
             LAT=on
             node scripts/gates/browser/data-table-handle-position.mjs --dpr=$dpr --out=tmp/datatable-handle-$dpr
@@ -1440,7 +1445,7 @@ jobs:
     # 感知閘在 dpr2 再跑一輪(dpr1 在 verify-browser-datatable-handles)。「指標不動時捲動,把手立刻藏起來」不在這裡重跑:
     # 那支只讀把手的 DOM 透明度,跟像素密度無關,由 verify-browser-datatable-handles 第 a 格判。自己一個 job:這一輪約 6 分鐘,原本併在 verify-browser-datatable 時,重跑一次停頓就會逾時。
     # 這裡只斷言零殼 / 擷取 / 空白(AD62):共享 runner 在 dpr2 的毫秒延遲由 raster 成本決定(8277f858:幀距正常 16ms 卻 p95 72 / 最長 100),
-    # 說的是機器不是表格。內容晚幾格由 handles (b) 片的 --frames 判,跟倍率與機器快慢無關。
+    # 說的是機器不是表格。內容晚幾格由 handles (c) 片的 --frames 判,跟倍率與機器快慢無關。
     name: Verify browser(DataTable dpr2 gates)
     runs-on: ubuntu-24.04
     # 25:感知閘最多量 5 次再加一輪延長,最壞約第 21.8 分結束(估法見下面截止時刻那段)。上限 15 的時候,2026-09-11 跑到 15.4 分被取消 ——

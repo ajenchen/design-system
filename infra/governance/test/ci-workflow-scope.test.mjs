@@ -201,7 +201,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   }
   // 2026-11-29(BL-046):verify-browser-datatable-handles 與 verify-browser-field-dialog-steps 各拆兩格 matrix(part a / b;同 verify-browser-sweeps,
   // 不調高上限、job id 不變)。main a40acfca(run 46263205935)兩個 job 23.4 / 21.8 分 = 上限 94% / 87%;切法照逐支實測耗時、不照支數
-  //(2026-11-29 本機逐支計時):handles = 第 a 格多重排序 + dpr1 感知迴圈(本機 241 秒)/ 第 b 格其餘各支(248 秒);
+  //(2026-11-29 本機逐支計時):handles = 第 a 格多重排序 + dpr1 感知迴圈(本機 241 秒)/ 第 b 格其餘各支(248 秒),b 在 2026-12-30 再拆成 b(依序跑的)/ c(同時跑的);
   // field-dialog-steps = 第 a 格 Field / Dialog 七支(216 秒)/ 第 b 格分頁插槽 / 選單訊息列 / Steps / 虛擬捲動 / Devmode + 「改到的元件」視覺稽核(178 秒 + 4–88 秒);第 a 格 2026-12-26 再拆成 a / c。
   // 守:每支閘只在它那一格跑(兩格都跑 = 一次 CI 跑兩次;放錯格 = 切法跟實測對不上)、Chromium 安裝是兩格共用的一步、
   // 感知迴圈的截止時刻跟著感知迴圈那一格而且感知迴圈排在那一步最後(截止之後不能再接別的閘)、兩格上傳的 artifact 名不同(同一輪重名,第二格的上傳會失敗)。
@@ -227,9 +227,23 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const cursor = splitJob('verify-browser-cursor', ['a', 'b', 'c'])
     cursor.onlyIn(/^npm run devmode:test -- --part=1\/2$/, 'b')
     cursor.onlyIn(/^npm run devmode:test -- --part=2\/2$/, 'c')
-    const handles = splitJob('verify-browser-datatable-handles')
+    const handles = splitJob('verify-browser-datatable-handles', ['a', 'b', 'c'])
     for (const pattern of [/^export DT_PERCEPTION_DEADLINE_EPOCH=/, /^npm run test:data-table-multi-sort$/, /^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=\$dpr /, /^node scripts\/gates\/browser\/data-table-scroll-perception\.mjs --dpr=\$dpr --peak=\$peak /, /--profile=bursts --assert=on/, /--profile=bursts --input=wheel /]) handles.onlyIn(pattern, 'a')
-    for (const pattern of [/^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=2 --selftest /, /^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=2 --hover=follow --selftest /, /^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=2 --hover=follow --out=/, /^node scripts\/gates\/browser\/data-table-handle-clip-invariant\.mjs$/, /^node scripts\/gates\/browser\/data-table-pinned-resize-invariant\.mjs$/, /^npm run test:data-table-header-scroll-sync$/, /^npm run test:data-table-column-sorting$/, /^npm run test:modifier-click-focus$/, /^npm run test:data-table-row-estimate-density$/]) handles.onlyIn(pattern, 'b')
+    // 2026-12-30(BL-1506):b 拆成 b / c。每一行剛好一次、次序照舊:少一行 = 沒人跑,兩格都有 = 跑兩次,量時間與影格的跑進同時跑那一格 = 量到別支
+    const gate = 'node scripts/gates/browser/data-table-'
+    assert.deepEqual(handles.commands.b, [
+      `${gate}handle-position.mjs --dpr=2 --selftest --out=tmp/datatable-handle-control`,
+      `${gate}handle-position.mjs --dpr=2 --hover=follow --selftest --out=tmp/datatable-handle-follow-control`,
+      `${gate}handle-position.mjs --dpr=2 --hover=follow --out=tmp/datatable-handle-follow`,
+      'npm run test:data-table-header-scroll-sync',
+    ], 'verify-browser-datatable-handles 第 b 格:依序跑的四條')
+    assert.deepEqual(handles.commands.c, [
+      ...['handle-clip-invariant.mjs', 'scroll-perception.mjs --frames', 'handle-layer-invariant.mjs', 'pinned-resize-invariant.mjs'].flatMap((line) => [`${gate}${line} --selftest`, `${gate}${line}`]),
+      'npm run test:data-table-column-sorting', 'npm run test:modifier-click-focus', 'npm run test:data-table-row-estimate-density',
+    ], 'verify-browser-datatable-handles 第 c 格:同時跑的十一條')
+    for (const step of handles.raw.steps.filter((s) => s.run && /^matrix\.part/.test(s.if ?? ''))) {
+      assert.equal(/^\s*# ci-parallel: \d+$/m.test(step.run), step.if === "matrix.part == 'c'", `verify-browser-datatable-handles:只有第 c 格同時跑(${step.name})`)
+    }
     // 截止時刻在第 a 格那一步開頭、感知迴圈在最後:截止之後只留得下 bursts + wheel 與上傳(ci.yml 該步註解)
     assert.ok(handles.commands.a[0].startsWith('export DT_PERCEPTION_DEADLINE_EPOCH='), 'verify-browser-datatable-handles 第 a 格:截止時刻必須是那一步第一行')
     assert.ok(handles.commands.a.includes('for dpr in 1; do'), 'verify-browser-datatable-handles 第 a 格:把手靜止捲動與感知迴圈跑 dpr1(把手那一支全 CI 只有這裡判,verify-browser-datatable-dpr2 不重跑)')
@@ -238,7 +252,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.deepEqual(
       handles.raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => [s.if, s.with?.name]),
       [["always() && matrix.part == 'a'", 'datatable-scroll-perception-dpr1'], ["always() && matrix.part == 'b'", 'datatable-handle-evidence']],
-      'verify-browser-datatable-handles:兩格各傳各的 artifact、名字不同(感知證據照舊叫 datatable-scroll-perception-dpr1,data-table-scroll-performance.spec.md 寫的那個)',
+      'verify-browser-datatable-handles:a、b 各傳各的 artifact、名字不同(感知證據照舊叫 datatable-scroll-perception-dpr1,data-table-scroll-performance.spec.md 寫的那個)',
     )
     // 2026-12-29:合在一格時跑滿 25 分被切掉(run 52524548811)→ 照秒數分兩格。每一行剛好一次:少一行 = 沒人跑,兩格都有 = 跑兩次
     const perception = splitJob('verify-browser-datatable-perception')
