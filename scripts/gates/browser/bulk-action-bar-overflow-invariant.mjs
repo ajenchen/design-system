@@ -1310,9 +1310,9 @@ const report = ({ label, checks }) => { console.log(`\n── ${label} ──`);
 const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
 const verdict = (red) => `\n✗ 批次操作列收合:${red.length} 格不符(${red.join(' / ')})—— SSOT bulk-action-bar.spec.md「寬度邊界」`
 
-// 一趟完整量測約 70 秒,幾乎都在等版面靜止(一個瀏覽器用不到一成 CPU),所以基準與突變排同一個佇列、預設開共用值的兩倍(`--lanes=<n>`);
+// 一趟完整量測約 250 秒,幾乎都在等版面靜止(4 核機器開 21 條時整機 CPU 約六成),所以基準與突變排同一個佇列、預設開共用值的六倍(`--lanes=<n>`):一片的每一件都有自己的瀏覽器,一輪跑完;
 // 每一件自己重新打包、自己的瀏覽器,互不共用焦點與視窗。2026-12-25 前固定 4 個、基準單獨先跑,整支 13 分以上。
-const LANES = lanesFromArgs(process.argv, DEFAULT_BROWSER_LANES * 2)
+const LANES = lanesFromArgs(process.argv, DEFAULT_BROWSER_LANES * 6)
 const lanes = pageLanes({
   launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
   openPage: async (browser) => (await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' })).newPage(),

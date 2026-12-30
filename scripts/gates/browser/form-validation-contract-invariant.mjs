@@ -185,6 +185,7 @@ import {
   settleAfterInteraction,
   waitForFocusStable,
 } from '../../lib/launch-browser.mjs'
+import { DEFAULT_BROWSER_LANES, lanesFromArgs } from '../../lib/browser-lanes.mjs'
 import { SELFTEST_STALE_MARKER } from '../../lib/selftest-stale-marker.mjs'
 import {
   FOCUS_FRAMES,
@@ -210,12 +211,13 @@ const SELFTEST = process.argv.includes('--selftest')
 const HOOK_OVERRIDE = process.argv.find((a) => a.startsWith('--hook='))?.slice('--hook='.length)
 /**
  * selftest 同時跑幾個突變(每條 lane 一個瀏覽器、一個分頁,同 escape-and-focus-contract / story-demo-focus:焦點、鍵盤、觸控不跨 lane 共用)。
- * 單一變體要把每一列整趟走完(約 90 秒,大多在等版面 / 焦點靜止);判定(非 selftest)只跑一趟,不受影響。
+ * 單一變體要把每一列整趟走完(約 120 秒,八成五在等版面 / 焦點靜止;4 核機器開 4 條時整機 CPU 只用 15%),所以預設開共用值的四倍。
+ * 判定(非 selftest)只跑一趟,不受影響。
  * `--lanes=1` = 循序(除錯用)。
  */
 /** 除錯用(同 escape-and-focus-contract 的 `--only=`):只跑指名的突變,不檢查覆蓋率,結尾明說這一趟不算 selftest 通過 */
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').filter(Boolean) ?? null
-const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 4) || 4)
+const LANES = lanesFromArgs(process.argv, DEFAULT_BROWSER_LANES * 4)
 /**
  * `--shard=<k>/<n>`(selftest):只跑 MUTANTS 裡索引 % n === k 的那一片(CI 分幾格看 ci.yml 的 matrix;寫法同 escape-and-focus-contract)。
  * 不分片時 66 個對照組在 CI 跑滿 25 分被切掉(run 51545745600)。
