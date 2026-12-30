@@ -1,7 +1,7 @@
 /**
  * 合併前那一輪:哪些瀏覽器 job 可以沿用同一個 PR 更早一輪的綠、還在跑的輪要不要取消(BL-1506)。
  * user 2026-12-30 同意(範圍:只差帳、待辦、公告文字或說明才沿用,其餘照舊整輪;下一版起)。同一份判法用在四處:
- *   ci-scope(ci-steps-for-changes.mjs --scope --ci)決定沿用哪些;必過的 Full suite(--full-suite)逐格讀回;
+ *   ci-scope(ci-steps-for-changes.mjs --scope --ci)決定沿用哪些;Full suite 那一格(--full-suite)逐格讀回;
  *   release:auto 合併前自己從 GitHub 找更早的輪重算一次(release-orchestrator.mjs readFullSuiteState),不信雲端那一輪報的;
  *   ci-round-companion.yml 取消用不到的舊輪、舊輪跑完後補按放行那一格(scripts/tools/ci-round-companion.mjs)。
  *

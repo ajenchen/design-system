@@ -5,7 +5,7 @@ name: CI round companion
 #   新的一輪開始 → 取消一定用不到的舊輪(草稿、main 前進過、不只差帳或說明),機器讓出來。
 #   舊輪跑完     → 較新的一輪若只剩放行那一格紅(等舊輪等到時限),補按一次。
 # 判定在 scripts/tools/ci-round-companion.mjs。workflow_run 用的是 main 上的這份設定與程式,PR 改不到;只取 PR 的 git 物件來比內容,不簽出、不執行。
-# 取消或補按沒成功都不影響放行:放行只看必過的 Full suite 與 release:auto 自己的讀回。
+# 取消或補按沒成功都不影響放行:放行只看 Verify、Full suite 那一格與 release:auto 自己的讀回。
 on:
   workflow_run:
     workflows: [CI]

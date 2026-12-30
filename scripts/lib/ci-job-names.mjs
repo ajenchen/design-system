@@ -7,7 +7,7 @@
 export const SCOPE_JOB = 'ci-scope'
 export const FAN_IN_JOB = 'verify'
 /**
- * 必過的「全套」job(BL-340 選項 B,user 2026-12-09 授權):只有全套那一輪才會產生必過名字的 check 而且綠。
+ * 「全套」job(BL-340;GitHub 上不是必過檢查,release:auto 照它判):只有全套那一輪才會產生全套那個名字的 check 而且綠。
  * 名字依 ci-scope 的 mode 分流(名字常數與 ci.yml 的 name 運算式只住 scripts/lib/ci-full-suite.mjs);判定 = fullSuiteVerdict(--full-suite)。
  */
 export const FULL_SUITE_JOB = 'full-suite'

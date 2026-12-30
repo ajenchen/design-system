@@ -138,7 +138,7 @@ const failFailures = (m) => [/actions\/runs\/50$/, /git\/commits/, /workflows\/c
   try { const { plan } = planOf(m, [own(), round(7, feature, 10)], ledger, { fail }); said.push(`${plan.why ?? ''}`); return plan.mode !== 'full' } catch { return true }
 }).map((fail) => `讀取失敗:${fail}`)
 
-// ── (二)放行讀回 + 必過 Full suite 的判定
+// ── (二)放行讀回 + Full suite 那一格的判定
 const reuseAll = Object.fromEntries(JOBS.map((k) => [k, { runId: 7, head: feature }]))
 const evidence = (m, older, { reuse = reuseAll, fail, mine } = {}) => m.readReuseEvidence({ repository: REPO, runId: ME, reuse, names, transport: api([own(ledger, mine), older], { fail }).transport })
 const evidenceRows = [

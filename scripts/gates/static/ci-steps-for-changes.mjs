@@ -2724,7 +2724,7 @@ cli: if (isDirectRun(import.meta.url)) {
     try { needs = JSON.parse(process.env.CI_NEEDS ?? '') } catch { needs = null }
     const v = fanInVerdict(needs)
     for (const line of v.lines) console.log(line)
-    for (const job of v.skipped) console.log(`::notice title=依改動略過::${job} 這次依改動略過(理由見上;合併前 exact head 仍要過合併前全套 —— 判定 scripts/lib/ci-full-suite.mjs,必過的 Full suite 與 release:auto 把關)`)
+    for (const job of v.skipped) console.log(`::notice title=依改動略過::${job} 這次依改動略過(理由見上;合併前 exact head 仍要過合併前全套 —— 判定 scripts/lib/ci-full-suite.mjs,Full suite 那一格與 release:auto 都照它判)`)
     for (const p of v.problems) console.log(`::error title=Verify fan-in::${p}`)
     const summary = process.env.GITHUB_STEP_SUMMARY
     if (summary) writeFileSync(summary, `### Verify fan-in\n\n${v.ok ? '通過' : '不通過'}:${v.lines.length} 個上游,依改動略過 ${v.skipped.length} 個\n\n${[...v.problems.map((p) => `- ✗ ${p}`), ...v.lines.filter((l) => l.includes('依改動略過')).map((l) => `- ${l}`)].join('\n')}\n`, { flag: 'a' })

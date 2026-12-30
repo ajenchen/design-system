@@ -64,7 +64,7 @@ export const GITHUB_JOB_NAME_MAX_BYTES = 97
 export const FULL_SUITE_SELECTIVE_NAME = 'Full suite(依改動那一輪,不是全套)'
 /**
  * ci.yml full-suite job 的 name 運算式(逐字;GitHub 文件 Contexts「Context availability」:jobs.<job_id>.name 可用 needs)。
- * mode = selective → 非必過名字;其餘(full,或 ci-scope 紅 / 沒輸出 = 空字串)→ 必過名字。
+ * 「必過名字」= 全套那個名字(release:auto 照它判;GitHub 上不是必過檢查)。mode = selective → 非必過名字;其餘(full,或 ci-scope 紅 / 沒輸出 = 空字串)→ 必過名字。
  */
 export const fullSuiteNameExpression = (scopeJob = SCOPE_JOB) =>
   `\${{ needs.${scopeJob}.outputs.mode == 'selective' && '${FULL_SUITE_SELECTIVE_NAME}' || '${FULL_SUITE_CHECK_NAME}' }}`
@@ -309,7 +309,7 @@ export function classifyFullSuite({ headSha, runs, jobsByRun = {}, expectedNames
     // 整個被略過的 matrix job 在 GitHub 上叫原名(沒有後綴),不在展開的名字裡 —— 同 runIsFullSuiteGreen:認不得的名字當必過那一組(原本這裡漏看它)
     const skipped = jobs.find((j) => (gating.has(j?.name) || !expectedSet.has(j?.name)) && j?.conclusion === 'skipped' && !skippedKeyOf(allowed(run), j?.name))
     if (skipped && jobs.some((j) => j?.name === FULL_SUITE_CHECK_NAME && j?.conclusion === 'success')) {
-      return { status: 'red', runId: run.id, detail: `run ${run.id} 必過那一組有 skipped 的 job(例「${skipped.name}」${skippable ? ',相對 main 的改動要它跑' : ''}),卻出現必過名字「${FULL_SUITE_CHECK_NAME}」的綠 —— 名字分流壞了(或選法壞了),GitHub 必過檢查那一層的機器擋失效(修 ci.yml 的 full-suite name 運算式、--full-suite 或 --scope 判定)` }
+      return { status: 'red', runId: run.id, detail: `run ${run.id} 必過那一組有 skipped 的 job(例「${skipped.name}」${skippable ? ',相對 main 的改動要它跑' : ''}),卻出現必過名字「${FULL_SUITE_CHECK_NAME}」的綠 —— 名字分流壞了(或選法壞了),那一格的綠不能當成跑過全套(修 ci.yml 的 full-suite name 運算式、--full-suite 或 --scope 判定)` }
     }
   }
   let baseBlock = null
