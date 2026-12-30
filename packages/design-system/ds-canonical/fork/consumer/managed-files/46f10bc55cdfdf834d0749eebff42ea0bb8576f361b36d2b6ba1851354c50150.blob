@@ -588,6 +588,10 @@ export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
     quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
     mechanism: '名稱結尾是斜線的一般檔被當成資料夾,原本的大小丟掉 → 檔案內容被當表頭讀,解出 GNU tar 看不到的檔',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
+  Object.freeze({ source: 1255091, url: 'https://github.com/advisories/GHSA-fv35-hr65-fh5c', severity: 'moderate', range: '>=6.1.9 <8.0.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: TAR_ACCEPTED_RISK_2026_12_29_QUOTE,
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_29_SOURCE,
+    mechanism: '路徑裡一長串重複的 c: 讓解開時的磁碟代號處理平方級吃 CPU → 很小的封存就讓安裝卡住(實測最長 36 秒)',
+    evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round16(2026-12-29 起連續新發:都打得到 npm)」' }),
 ])
 // 歷史釘版才會被報出的列(鍵 = 歷史修補層版本;BL-194,0.1.0-beta.161)。修補層 7.5.24 真修 ph3c(範圍 >=7.0.0 <7.5.24),
 // 現行修補層上不再被報出,所以移出 TAR_ADVISORY_DISPOSITIONS;但下游 160 → 161 的升級交易跑 160 的程式、釘版留在 7.5.22,
