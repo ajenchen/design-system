@@ -73433,7 +73433,7 @@
         "none": "選單選完收不收是元件的操作行為;八塊量的是治理與檢查本身,沒有這個組成"
       },
       "orderReason": "排 0.1.0-beta.169。①:範例「Calendar 月檢視,工具列寬約 500」:換過檢視後選單留著開,下一次按鈕是在關它",
-      "suggestion": "已在 0.1.0-beta.169 的整合分支。前後圖他 2026-12-30T13:54:08Z 看過,沒問題。剩:(1) 回他為什麼原本不收,查預設值該不該反過來;(2) PR 上綠",
+      "suggestion": "已在 0.1.0-beta.169 的整合分支。前後圖他 2026-12-30T13:54:08Z 看過,沒問題。剩:(1) 為什麼原本不收已經回他;選單單選的預設值該不該反過來,等他回;(2) PR 上綠",
       "evidence": [
         "根因:單選的選單項預設選完不關;每一項傳 onSelect 之後選完就關、焦點回到鈕上。滑鼠與鍵盤都量過",
         "修正 4671acf33;檢查 calendar-toolbar-parts 的 NW12,弄壞成不收會紅。一起改的:段落樣式、分裂按鈕的樣式、螢光筆顏色;列密度、排序、成員權限照舊留著開",
@@ -73535,7 +73535,7 @@
         {
           "date": "2026-12-30",
           "quote": "手機上好像會看到骨架，不確定root cause是什麼",
-          "ref": "session 48fe394d-3265-5602-9308-93797ec5f8bb 約 2026-12-30T14:14Z(對話,他本人;由協調者逐字轉述)",
+          "ref": "session 48fe394d-3265-5602-9308-93797ec5f8bb 2026-12-30T14:12:18Z(對話,附 iPhone Safari 深色截圖,整則)",
           "goal": {
             "notTaken": "回報一個看得到的錯,不是新的長期目標"
           }
@@ -73550,7 +73550,7 @@
         }
       ],
       "evidence": [
-        "使用者用手機看到;桌機的 Chrome 這一版比圖沒有抓到",
+        "使用者附的截圖:iPhone Safari、深色、十列的清單,停著沒有在捲;每一列的字後面都有一條灰條,長短不一,跟骨架一樣。桌機的 Chrome 這一版比圖沒有抓到",
         "同族:BL-1485(30 列以內的短表也墊骨架)。是不是它造成的還沒有證據",
         "found-by/user-followup"
       ],
@@ -73597,6 +73597,28 @@
         "同族查過:只開月檢視的範例到 360 都放得下;「團隊行事曆:切換日、週、月、議程」最窄停在 440。行事曆頁的範例這次沒量到。表格工具列的同類是 BL-1484",
         "規格 components/Calendar/calendar.spec.md「窄寬(工具列放不下時)」第 ④ 步",
         "found-by/not-user-followup:照問法走這一版改到的畫面時查到"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1533",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "樣板跟設計系統範例的逐像素比對,找範例時不看是哪個元件,會比錯對象",
+      "rootCause": "fidelity-story-lookup-ignores-component",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 畫面沒有錯;現在只有一組對照,找到的剛好是對的;② CI 沒有因此紅;③ 他沒有要求",
+      "suggestion": "兩處一起改:(1) 找設計系統的範例時,元件路徑和匯出名都要對得上;(2) 找樣板的範例時也看匯出名,不是拿那支檔的第一則。對不到或對到兩則以上就停下報儀器失效,不退回猜的編號。補弄壞對照:指到 Button 的 Default,拿到別的元件要紅",
+      "evidence": [
+        "scripts/gates/browser/composition-fidelity-visual-diff.mjs 的 findStoryIdByTitleExport 只比分類與範例名稱:指到 Button 的 Default 會拿到 Accordion 的 Default,指到任何元件的 Overview 也一樣(2026-12-30 拿 b7347ba17 的範例清單試)",
+        "同一支檔找樣板範例那一段,只看檔名、拿第一則;現在那支檔只有一則,所以沒事",
+        "同族查過:別支用清單找範例的檢查與工具,規則裡都帶元件名或整段標題,沒有同樣的毛病(讀程式,沒有逐支實跑)",
+        "found-by/not-user-followup:做別的題目時順手發現"
       ],
       "verifiedAt": "e4d7266bb"
     }
