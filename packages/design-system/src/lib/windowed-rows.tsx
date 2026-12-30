@@ -254,10 +254,9 @@ export function WindowedRows({
   useLayoutEffect(() => follow(false))
 
   const onFocus = (event: React.FocusEvent<HTMLDivElement>) => {
-    // 子選單的內容 Portal 出去、在 React 樹裡也冒泡到這裡,只收真的在這一段裡的
-    if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return
-    const row = event.target.closest<HTMLElement>('[data-windowed-row]')
-    if (row) setFocusedKey(rowKey(Number(row.dataset.windowedRow)))
+    // 只收直接放在這一段裡的列:子選單的內容在 DOM 裡就在上層選單裡面、在 React 樹裡也冒泡到這裡,它的列號是它自己的
+    const row = (event.target as Element).closest<HTMLElement>('[data-windowed-row]')
+    if (row?.parentElement === event.currentTarget) setFocusedKey(rowKey(Number(row.dataset.windowedRow)))
   }
 
   const children: React.ReactNode[] = []

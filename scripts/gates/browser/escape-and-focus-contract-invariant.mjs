@@ -441,12 +441,13 @@
  *                      多選(Combobox 兩種搜尋框位置)→ 不收、關鍵字清空(select-menu.spec.md「搜尋關鍵字何時保留、何時清空」;2026-12-22 產品端回報)
  *   F-breadcrumb-no-href Dialog 標題列的麵包屑第一層沒有 href → 焦點在最後一格按 Tab 繞回第一個連結、Shift+Tab 回最後一格(breadcrumb.spec.md「邊界案例」;
  *                      2026-12-22 產品端回報:修前輸出沒有 href 的 <a>,焦點鎖把它當第一格、放不上去,Tab 停住)
- *   V-virtual-keys / V-virtual-typeahead / V-virtual-scroll / V-virtual-position / V-virtual-data / V-virtual-place / V-virtual-moved / V-virtual-grown
+ *   V-virtual-keys / V-virtual-typeahead / V-virtual-scroll / V-virtual-position / V-virtual-data / V-virtual-place / V-virtual-moved / V-virtual-grown / V-virtual-submenu
  *                      長清單開 `virtualScroll`(DropdownMenu 與 Select 各 600 項、頭尾停用):DOM 裡不到 200 列,而 End / Home / ↑ 走到真正的頭尾與前一項、
  *                      打字跳得到沒畫的項目、捲到中間沒有空白、每一列標得出第幾項與共幾項(select-menu.spec.md「長清單只畫看得到的列」;BL-505);
  *                      開著時前面多出 30 筆,焦點留在同一筆、↑ 走到它的前一筆(2026-12-25 修前選單的焦點掉到 body);
  *                      捲到中間(選單那一趟是先走到最後一筆再跳回來),前面多出 30 筆、再多 1 筆、少 1 筆、少 30 筆,看到的第一筆每次都在原處(2026-12-26 修前 Select 換成別筆);
  *                      只有看到的第一筆被移到最後,其餘幾筆在原處;50 筆變 80 筆(從全部都畫改成只畫看得到的)也在原處。
+ *                      上層與子選單都開時,上層前面多出 60 筆 → 子選單照樣開著、焦點留在同一筆(修前子選單關掉、焦點跳到上層別的項目)。
  *                      CTRL-virtual-off 對照:不開 → 600 列全在 DOM、同一組按鍵成立
  *   F-folded-tag       多選的標籤、人員的頭像放不下收進「+N」:焦點停在被收的那一顆 → 交給「+N」;停在沒被收的那一顆 → 不動(2026-12-25 修前掉到 body)
  *   F-unfolded-tag     反過來:焦點停在「+N」、變寬到全部放得下 → 交給這次放回來的第一顆(標籤、頭像;唯讀的純文字標籤沒有停點 → 交給欄位),不掉到 body(BL-1223)
@@ -3128,6 +3129,22 @@ function LongListScene({ virtual }) {
   )
 }
 
+// V-virtual-submenu:上層 100 項、第 5 項開子選單(80 項),兩層都只畫看得到的列;__addAbove = 上層前面多出幾筆
+function LongSubmenuScene({ virtual }) {
+  const [added, setAdded] = React.useState(0)
+  React.useEffect(() => { window.__addAbove = setAdded }, [])
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild><button type="button" data-long="menu">移到貨位</button></DropdownMenuTrigger>
+      <DropdownMenuContent virtualScroll={virtual}>
+        {[...Array.from({ length: added }, (_, i) => 'N' + (i + 1)), ...Array.from({ length: 100 }, (_, i) => 'A' + (i + 1))].map((name) => (name === 'A5'
+          ? <DropdownMenuSub key={name}><DropdownMenuSubTrigger data-long="sub">{name + ' 倉庫'}</DropdownMenuSubTrigger><DropdownMenuSubContent virtualScroll={virtual}>{Array.from({ length: 80 }, (_, i) => <DropdownMenuItem key={i}>{'S' + (i + 1) + ' 貨位'}</DropdownMenuItem>)}</DropdownMenuSubContent></DropdownMenuSub>
+          : <DropdownMenuItem key={name}>{name + ' 倉庫'}</DropdownMenuItem>))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 // F-list-close-once-*:每一列的圖示當計數器,畫一次加一
 const CountedIcon = React.forwardRef((_props, ref) => { window.__rowDraws += 1; return <svg ref={ref} width={16} height={16} /> })
 const COUNTED = Array.from({ length: 40 }, (_, i) => ({ value: 'w' + i, label: '工單 ' + (i + 1), icon: CountedIcon }))
@@ -3967,6 +3984,8 @@ const SCENES = {
   inlineDisabled: () => <InlineDisabledScene />,
   longList: () => <LongListScene virtual />,
   longListOff: () => <LongListScene virtual={false} />,
+  longSubmenu: () => <LongSubmenuScene virtual />,
+  longSubmenuOff: () => <LongSubmenuScene virtual={false} />,
   countedList: () => <CountedListScene />,
   foldedTag: () => <FoldedTagScene />,
   foldedRows: () => <FoldedRowsScene />,
@@ -8266,6 +8285,29 @@ async function runChecks(page, only, claim = () => true) {
   const keepsWhenGrown = (mode) => everyLong(mode, ({ few, grown }) => grown.first === few.first && Math.abs(grown.firstAt - few.firstAt) < 1.5 && grown.blank <= 8)
   check('V-virtual-grown', 'contract', '開了 virtualScroll、50 筆(全部都畫)捲到中間時,前面多 30 筆變成 80 筆(只畫看得到的):看到的第一筆在原處;再變回 600 多筆,DOM 裡照樣不到 200 列',
     keepsWhenGrown('on') && everyLong('on', ({ refilled }) => refilled.drawn < 200), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, [long[key].few, long[key].grown, long[key].refilled].map((s) => `${s.first} ${s.firstAt} 共畫 ${s.drawn}`)])))
+  // 子選單在 DOM 裡就在上層選單裡面:它的列不得算成上層的列
+  const submenu = {}
+  const subStyle = await page.addStyleTag({ content: STYLE })
+  try {
+    for (const [mode, sceneName] of [['on', 'longSubmenu'], ['off', 'longSubmenuOff']]) {
+      await scene(sceneName)
+      await d.focus('[data-long="menu"]'); await d.press('Enter')
+      await waitSel('[data-long="sub"]', `${sceneName}:選單沒開`)
+      for (let i = 0; i < 4; i += 1) await d.press('ArrowDown')
+      await d.press('ArrowRight')
+      await page.waitForFunction(() => document.activeElement?.textContent.trim() === 'S1 貨位', null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${sceneName}:子選單沒開`) })
+      const at = () => page.evaluate(() => ({ active: document.activeElement?.textContent.trim().slice(0, 20) ?? null, menus: document.querySelectorAll('[role="menu"][data-state="open"]').length, opener: !!document.querySelector('[data-long="sub"]') }))
+      await d.press('End'); const end = await at()
+      await page.evaluate(() => window.__addAbove(60)); await d.settle(); const added = await at()
+      await d.press('ArrowUp'); const up = await at()
+      submenu[mode] = { end, added, up }
+    }
+  } finally {
+    await subStyle.evaluate((n) => n.remove()).catch(() => {})
+  }
+  const keepsSubmenu = ({ end, added, up }) => end.active === 'S80 貨位' && added.active === 'S80 貨位' && up.active === 'S79 貨位' && [end, added, up].every((s) => s.menus === 2 && s.opener)
+  check('V-virtual-submenu', 'contract', '上層與子選單都開了 virtualScroll,焦點在子選單裡時上層前面多出 60 筆:子選單照樣開著、焦點留在同一筆,↑ 走到它的前一筆,跟不開時一樣',
+    keepsSubmenu(submenu.on) && keepsSubmenu(submenu.off), submenu)
   check('CTRL-virtual-off', 'control', '對照:不開 → 600 列都在 DOM、沒有 aria-posinset / aria-setsize,同一組按鍵與捲動同樣成立(量具認得出兩種)',
     everyLong('off', (g) => g.opened.drawn === 600 && g.middle.drawn === 600 && g.opened.unplaced && realEnds(g) && noBlank(g)) && long['off-menu'].typed.active === 'E590 貨位' && keepsRow('off') && keepsPlace('off') && keepsRest('off') && keepsWhenGrown('off'), long)
   })

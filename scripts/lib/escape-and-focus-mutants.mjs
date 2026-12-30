@@ -2739,7 +2739,8 @@ export const MUTANTS = [
     file: 'lib/windowed-rows.tsx',
     // 總高由釘住的最後一列撐出來:尾端不釘 → 清單在最後畫出來的那一列就結束,捲動總高跟著短,連帶紅 V-virtual-scroll;
     // 50 筆變 80 筆那一刻也不夠長、捲不到原來那一筆 → V-virtual-grown
-    expectRed: ['V-virtual-keys', 'V-virtual-scroll', 'V-virtual-grown'],
+    // 子選單按 End 同樣只走到畫出來的最後一列 → V-virtual-submenu
+    expectRed: ['V-virtual-keys', 'V-virtual-scroll', 'V-virtual-grown', 'V-virtual-submenu'],
     apply: (src) => replaceOnce(replaceOnce(src, /\{ add\(i\); add\(count - 1 - i\) \}/, '{}'), /  add\(nextReachable\(count, 0, 1, unreachable\)\)\n  add\(nextReachable\(count, count - 1, -1, unreachable\)\)\n/, ''),
   },
   {
@@ -2800,11 +2801,19 @@ export const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(scrolledTo\.current > 0 && top >= 0/, 'if (!all && scrolledTo.current > 0 && top >= 0'),
   },
   {
+    id: 'virtual-submenu-rows-as-own',
+    what: 'virtualScroll:子選單的列也當成上層自己的列(上層前面多出幾筆,就把開著子選單的那一列移出 DOM,子選單跟著不見;修前)',
+    file: 'lib/windowed-rows.tsx',
+    expectRed: ['V-virtual-submenu'],
+    apply: (src) => replaceOnce(src, /if \(row\?\.parentElement === event\.currentTarget\)/, 'if (row)'),
+  },
+  {
     id: 'virtual-focus-by-index',
     what: 'virtualScroll:記焦點在第幾列、不記哪一筆(前面多出幾筆就把焦點那一列移出 DOM;2026-12-25 前)',
     file: 'lib/windowed-rows.tsx',
     // 焦點那一列被移出頁面之後,焦點接到下一項、捲過去,所以量位置的三列也紅
-    expectRed: ['V-virtual-data', 'V-virtual-place', 'V-virtual-moved', 'V-virtual-grown'],
+    // 開著子選單的那一列同樣被移出去,子選單跟著不見
+    expectRed: ['V-virtual-data', 'V-virtual-place', 'V-virtual-moved', 'V-virtual-grown', 'V-virtual-submenu'],
     apply: (src) => replaceOnce(replaceOnce(src, /setFocusedKey\(rowKey\((Number\(row\.dataset\.windowedRow\))\)\)/, 'setFocusedKey($1)'), /activeIndex \?\? indexOfKey\(count, rowKey, focusedKey\)/, 'activeIndex ?? Number(focusedKey ?? -1)'),
   },
   {
