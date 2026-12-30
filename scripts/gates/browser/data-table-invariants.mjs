@@ -6845,6 +6845,7 @@ const edge = root.getBoundingClientRect().bottom
   const FILL_PAGE = `
     import * as React from 'react'; import { createRoot } from 'react-dom/client'
     import { DataTable } from './components/DataTable/data-table'; import { TooltipProvider } from './components/Tooltip/tooltip'; import { ScrollArea } from './components/ScrollArea/scroll-area'
+    // 外框的 class 由量測端傳進來,樣式只編這一頁與元件原始碼裡寫到的,所以要在這裡寫一次(前後要留空白,貼著中文標點掃不到): block hidden md:block absolute inset-0 inset-x-0 bottom-0
     const COLS = [{ accessorKey: 'name', header: '品名', size: 200 }, { accessorKey: 'stock', header: '庫存', size: 120 }]
     const WIDE = [...COLS, ...['倉別', '供應商', '採購單', '到貨日', '備註'].map((header, i) => ({ accessorKey: 'more' + i, header, size: 200 }))]
     const rows = (n) => Array.from({ length: n }, (_, i) => ({ id: String(i), name: '棉質上衣 ' + i, stock: 40 + i }))
