@@ -4708,7 +4708,7 @@ const BLOCKS = {
       if (!(await openCalendarView(STORY.year, { label: '年檢視 點兩下', mutate }))) return
       const WATCH = () => { const log = window.__frames = []; const tick = () => { const now = `${document.querySelector('[data-calendar-view]')?.dataset.calendarView}${document.querySelector('[data-calendar-more-list]') ? '+清單' : ''}`; if (log.at(-1) !== now) log.push(now); requestAnimationFrame(tick) }; tick() }
       await page.evaluate(WATCH)
-      const dbl = async (iso) => { await day(iso).hover().catch(() => {}); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(120); await page.mouse.down({ clickCount: 2 }); await page.mouse.up({ clickCount: 2 }); await frames(30) }
+      const dbl = async (iso) => { await day(iso).hover().catch(() => {}); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(120); await page.mouse.down({ clickCount: 2 }); await page.mouse.up({ clickCount: 2 }); await frames(30) } // 固定等待:人點兩下中間的間隔,太快就不像兩下
       const WHERE = () => ({ view: document.querySelector('[data-calendar-view]')?.dataset.calendarView, title: document.querySelector('[data-calendar-title]')?.textContent, list: document.querySelector('[data-calendar-more-list][data-state="open"]')?.dataset.calendarMoreList ?? null, stop: Boolean(document.activeElement?.closest('[data-calendar-view]')) && document.activeElement.tabIndex === 0, frames: window.__frames })
       await dbl('2026-07-17')
       const doubled = await page.evaluate(WHERE)
@@ -4726,7 +4726,7 @@ const BLOCKS = {
         if (what.startsWith('日曆')) { await clickDay('2026-07-22'); await listNow('2026-07-22') }
         strays[what] = await multi(find(), times)
       }
-      await page.waitForTimeout(700)
+      await page.waitForTimeout(700) // 固定等待:等過連點的判定時間,下一下才算新的一次
       const again = await multi(page.locator('[data-calendar-view="day"] [data-calendar-slot$="|20"]').first(), 1)
       check('Y6-stray', Object.values(strays).join() === 'month,day,day' && again === 'day+跳出', `${Object.entries(strays).map(([k, v]) => `${k} → ${v}`).join('、')}(規格 month、day、day,都不跳出);停一下再點日檢視的空格 → ${again}(規格照常跳出新增)`)
 
@@ -4774,7 +4774,7 @@ const BLOCKS = {
       await page.setViewportSize({ width: 1440, height: 900 })
       if (!(await openCalendarView(STORY.year, { label: '年檢視 420 的 12 月', mutate }))) return
       const SEEN = () => { const v = document.querySelector('[data-calendar-view="year"] [data-radix-scroll-area-viewport]'); if (!v) return null; const V = v.getBoundingClientRect(); return { page: scrollY, top: v.scrollTop, seen: [...document.querySelectorAll('[data-calendar-year-month]')].flatMap((m, k) => { const r = m.getBoundingClientRect(); return r.top >= V.top - 0.5 && r.bottom <= V.bottom + 0.5 ? [k + 1] : [] }) } }
-      await page.evaluate(() => new Promise((r) => setTimeout(r, 300)))
+      await page.evaluate(() => new Promise((r) => setTimeout(r, 300))) // 固定等待:改完視窗大小,證明停住以後沒有再自己捲
       const wide = await page.evaluate(SEEN)
       await page.getByRole('button', { name: '2026年12月，切到月檢視' }).click({ timeout: 5000 }).catch(() => {}); await frames(6)
       await page.setViewportSize({ width: 420, height: 900 }); await frames(20)
@@ -4791,7 +4791,7 @@ const BLOCKS = {
         await page.setViewportSize({ width, height })
         if (!(await openCalendarView(STORY.year, { label: `年檢視 ${width}×${height}`, mutate }))) return
         for (const name of ['月', '年']) { await page.getByRole('radio', { name, exact: true }).click({ timeout: 5000 }).catch(() => {}); await frames(10) } // 切進來那一下才捲
-        await page.evaluate(() => new Promise((r) => setTimeout(r, 300)))
+        await page.evaluate(() => new Promise((r) => setTimeout(r, 300))) // 固定等待:切進來捲一次之後,證明沒有再自己捲
         spotsOf.push(await page.evaluate(() => {
           const v = document.querySelector('[data-calendar-view="year"] [data-radix-scroll-area-viewport]'), V = v.getBoundingClientRect()
           const names = [...document.querySelectorAll('[data-calendar-year-month]')].map((m) => m.firstElementChild.getBoundingClientRect())

@@ -3911,7 +3911,7 @@
     {
       "schemaVersion": 1,
       "file": "references/ds-removed-names.json",
-      "sha256": "ef4fe53b6fa0d0e96a3f1d42b1cdc4d74fc100d21884c1333877e649768de722",
+      "sha256": "078236fe0ed1daea424dcee84fdc2dc8414c76093a318aabad7a2c0b988d361f",
       "source": "packages/design-system/ds-changes.json",
       "classification": null,
       "destination": null

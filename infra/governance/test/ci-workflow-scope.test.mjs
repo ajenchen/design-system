@@ -961,7 +961,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.match(commands, /^\s*node scripts\/gates\/static\/ds-range-latest-root\.mjs --out="\$RUNNER_TEMP\/range-latest" --run --part="\$PART"(?: --jobs=\d+)?\s*$/m, '範圍內最新依賴的 job 必須造樹並跑 lane(--run),每格帶 --part')
     // 2026-12-22:三格合起來 = 整條 lane(ds-range-latest-root.mjs --selftest 驗三份剛好 = 全部);少一格 = 那一份沒人跑、每格照樣綠
     const rangeLatest = loadYaml(source).jobs['verify-browser-range-latest']
-    assert.deepEqual(rangeLatest.strategy, { 'fail-fast': false, matrix: { part: ['normal', 'strict-1', 'strict-2'] } })
+    assert.deepEqual(rangeLatest.strategy, { 'fail-fast': false, matrix: { part: ['normal', 'strict-1', 'strict-2', 'react18'] } }) // react18 = 套件支援的舊大版號抽驗(BL-1142)
     assert.ok(rangeLatest.steps.some((step) => step.env?.PART === '${{ matrix.part }}'))
     // 2026-12-08(BL-323):上面那一行帶 $RUNNER_TEMP,本機清單工具標「只在 CI」;歸類那一項另在必過的靜態 job 跑一行不帶 CI 變數的 --check,本機清單列得到
     const staticCommands = jobBlock('verify-static').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
