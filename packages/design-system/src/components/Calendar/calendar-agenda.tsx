@@ -9,6 +9,7 @@ import { ROW_TEXT_PADDING } from '@/design-system/patterns/element-anatomy/item-
 import { layoutDay, type CalendarLayoutPiece, type NormalizedCalendarEvent } from './calendar-layout'
 import { eventListItem, type EventListText, type EventLook } from './calendar-event-piece'
 import type { useCalendarFormatters } from './calendar-formatters'
+import { calendarFrameClass } from './calendar-geometry'
 import { DATE_BOX_LAYOUT } from './calendar-month-grid'
 import type { CalendarEvent, CalendarLabels } from './calendar-props'
 
@@ -61,7 +62,7 @@ export function AgendaView({ gridRef, days, events, locale, labels, listName, fr
   return (
     <div
       ref={gridRef}
-      className={cn('flex flex-col min-h-0 bg-surface overflow-hidden', framed ? 'rounded-md border border-divider' : 'flex-1 border-t border-divider')}
+      className={cn('flex flex-col min-h-0 overflow-hidden', calendarFrameClass(framed), !framed && 'flex-1 border-t border-divider')}
       data-layout-region={framed ? 'bounded' : 'unbounded'}
       data-calendar-view="agenda"
     >

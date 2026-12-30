@@ -114,6 +114,17 @@ export function calendarFitsTime(columnWidthPx: number | null, columns: number |
 export const CALENDAR_TITLE_MIN_WIDTH_PX = 128
 
 /**
+ * 格子區的底(calendar.spec.md「外殼」長相與「貼邊 = 一定沒有框」):有框 = 一塊 --surface 的容器;貼邊 = 沒有自己的底,直接站在頁面上。
+ * 月 / 週 / 日 / 議程同一份。有框時順便告訴裡面的墊底「底下多一層 --surface」(繼承的 --calendar-underlay),兩邊不會各寫各的。
+ */
+export const calendarFrameClass = (framed: boolean): string =>
+  framed ? 'bg-surface rounded-md border border-divider [--calendar-underlay:linear-gradient(var(--surface),var(--surface))]' : ''
+/**
+ * 蓋住格線的不透明墊底(長條、時間格的方塊與「+N」):跟格子區看起來同一個底 = 頁面底 --canvas,有框時再疊一層 --surface(color.spec.md「看它站在什麼上面」)。
+ */
+export const CALENDAR_UNDERLAY_CLASS = 'bg-canvas bg-[image:var(--calendar-underlay,none)]'
+
+/**
  * 事件詳情浮層的寬(PopoverContent `width` 數字;calendar.spec.md「事件詳情浮層」寬【DT-WIDTH-344(定)】)。
  * 左右內距 24 → 16 後,寬跟著收 16(360 → 344),內容寬照舊 310:欄位看起來一樣寬、日期加時間照樣放得下。
  * 只在本元件傳,Popover 的預設 288 與寬度檔位不動;視窗太窄時照 Popover 夾在 OVERLAY_VIEWPORT_MAX_WIDTH 內。

@@ -10,6 +10,7 @@ import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointe
 import { layoutDay, type CalendarEventSegment, type CalendarLayoutPiece, type CalendarMonthLayout, type NormalizedCalendarEvent } from './calendar-layout'
 import { CalendarMoreList, moreListProps } from './calendar-more-list'
 import { MonthEventPiece, eventListItem, type EventLook } from './calendar-event-piece'
+import { calendarFrameClass } from './calendar-geometry'
 import { CALENDAR_OWN_CLICK } from './calendar-grid-helpers'
 import type { CalendarEvent, CalendarLabels } from './calendar-props'
 
@@ -186,7 +187,7 @@ export function CalendarMonthGrid(props: CalendarMonthGridProps) {
   return (
       <div
         ref={gridRef}
-        className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider')}
+        className={cn('flex flex-col flex-1 min-h-0 overflow-hidden', calendarFrameClass(framed))}
         data-layout-region={framed ? 'bounded' : 'unbounded'}
         role="grid"
         aria-label={labels.grid(monthTitle)}

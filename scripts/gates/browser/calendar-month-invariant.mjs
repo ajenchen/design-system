@@ -5,6 +5,7 @@
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#工具列 「- **一列 `sm` 控件,在格子區的框外**」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「| 日期框 | 24 × 24(高 = 一列的高),離格頂 4、離格左 4」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「欄位回到「選擇類別…」、事件的顏色回到來源色 → blue」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#外殼(四種檢視共用)【AI 推導:既有規則落地,除非另標】 「- **貼邊 = 一定沒有框,也沒有自己的底**」
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#事件方塊【WEEK-LOOK(定)】 「- 時間都放不下就整個不寫,刪節號只會是標題的」
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#事件方塊【WEEK-LOOK(定)】 「- **兩行的方塊,時間分三階**」
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#事件方塊【WEEK-LOOK(定)】 「跨過半夜的事件,隔天那一塊的第二階寫幾點結束」
@@ -196,6 +197,7 @@
  *         V12 四種檢視 × 貼邊 / 不貼邊(區塊 viewShell;元件檢閱器 views / defaultView / flush;標準 / 寬鬆密度)【FRAME-FLUSH(定)】:
  *           V12F 框 —— 不貼邊:格子區四邊各 1、圓角、標 bounded、最後一列(週 / 月格 / 時間格最後一格 / 議程最後一天)底線 0;貼邊:四邊 0(議程只有頂邊 1,而且頂線在捲動區外面)、標 unbounded、最後一列底線 1;
  *           V12M 邊距 —— 不貼邊:格子區離容器左右 = loose、離容器底 = loose(議程框跟著內容長:≥ loose);貼邊:格子區左右下 = 容器的邊;
+ *           V12B 底 —— 不貼邊:格子區 = --surface、事件與「+N」的墊底 = --canvas 疊 --surface;貼邊:格子區沒有底、墊底 = --canvas;
  *           V12T 工具列 —— 不貼邊:第一顆鈕左緣 / 最後一顆鈕右緣 = 框的兩緣;貼邊:離容器邊 = loose;
  *           V12P 頂(2026-11-29,BL-073)—— 沒有頁首的範例:容器宣告 data-layout-body="fill"、容器內緣 → 第一個控件頂 = tight(layoutSpace.spec.md 規則 2 開頭;
  *           兩種擺法都一樣)。每一種各一個對照組(MUTANTS,block 'viewShell';V12P 兩個:外層改回手寫 p-loose、外層沒宣告只手寫頂 tight)。
@@ -1720,6 +1722,11 @@ const VIEW_SHELL = () => {
   }
   const loose = tokenPx('--layout-space-loose'), tight = tokenPx('--layout-space-tight')
   const controls = [...toolbar.querySelectorAll('button')].filter((b) => r(b).width > 0)
+  // V12B:格子區的底、裡面蓋住格線的墊底(長條、時間格方塊與「+N」);期望值由 token 現算
+  const paint = (css) => { const p = document.createElement('div'); p.style.cssText = `position:absolute;${css}`; root.append(p); const cs = getComputedStyle(p), v = [cs.backgroundColor, cs.backgroundImage]; p.remove(); return v }
+  const surface = paint('background:var(--surface)')[0]
+  const layered = paint('background:var(--canvas) linear-gradient(var(--surface),var(--surface))').join(' '), plain = paint('background:var(--canvas)').join(' ')
+  const masks = [...region.querySelectorAll('[data-calendar-covers]:not(:has(> * > [data-calendar-accent])), [data-calendar-start]')].map((el) => { const cs = getComputedStyle(el); return `${cs.backgroundColor} ${cs.backgroundImage}` })
   const g = r(region), c = r(cont)
   return {
     view, loose, tight,
@@ -1727,7 +1734,7 @@ const VIEW_SHELL = () => {
     contInnerTop: c.top + parseFloat(getComputedStyle(cont).borderTopWidth), firstTop: controls.length ? r(controls[0]).top : NaN,
     contDeclared: cont.getAttribute('data-layout-body'),
     borders: ['Top', 'Right', 'Bottom', 'Left'].map((side) => parseFloat(rcs[`border${side}Width`])), radius: parseFloat(rcs.borderTopLeftRadius),
-    mark: region.getAttribute('data-layout-region'),
+    mark: region.getAttribute('data-layout-region'), bg: rcs.backgroundColor, bgImage: rcs.backgroundImage, surface, layered, plain, masks,
     lastLines: [...new Set(lastCells.map((el) => parseFloat(getComputedStyle(el).borderBottomWidth)))],
     region: { left: g.left, right: g.right, bottom: g.bottom }, cont: { left: c.left, right: c.right, bottom: c.bottom },
     first: controls.length ? r(controls[0]).left : NaN, last: controls.length ? r(controls[controls.length - 1]).right : NaN,
@@ -4611,6 +4618,12 @@ const BLOCKS = {
       if (s.lastLines.length !== 1) { instrumentFails.push({ cell: `V12F-${cell}`, detail: `最後一列量到 ${s.lastLines.length} 種底線寬(${s.lastLines.join(' / ') || '沒有最後一列'})` }); continue }
       const f = (n) => (Number.isFinite(n) ? n.toFixed(2) : String(n))
       const L = s.loose
+      // V12B 底:有框 = --surface、墊底 = 頁面底疊 --surface;貼邊 = 透明、墊底 = 頁面底
+      // 議程的列沒有墊底;檢閱器日檢視那一天沒有事件,墊底由同一個元件的週檢視量
+      if ((view === 'month' || view === 'week') && s.masks.length === 0) { instrumentFails.push({ cell: `V12B-${cell}`, detail: '格子區裡沒有蓋住格線的事件,量不到墊底' }); continue }
+      const wantBg = flush ? 'rgba(0, 0, 0, 0)' : s.surface, wantMask = flush ? s.plain : s.layered, off = s.masks.filter((x) => x !== wantMask)
+      check(`V12B-${cell}`, s.bg === wantBg && s.bgImage === 'none' && off.length === 0,
+        `${flush ? '貼邊' : '不貼邊'}:格子區底 ${s.bg}(規格 ${wantBg});墊底 ${s.masks.length} 個、不符 ${off.length} 個${off.length ? `(${off[0]};規格 ${wantMask})` : ''}`)
       if (!flush) {
         check(`V12F-${cell}`, s.borders.every((b) => b === 1) && s.radius > 0 && s.mark === 'bounded' && s.lastLines[0] === 0,
           `不貼邊:格子區框 ${s.borders.join('/')}、圓角 ${f(s.radius)}、標記 ${s.mark}、最後一列底線 ${s.lastLines[0]}(規格 1/1/1/1、> 0、bounded、0)`)
@@ -5324,6 +5337,9 @@ const MUTANTS = [
   // 四種檢視 × 貼邊 / 不貼邊(viewShell 區塊,【FRAME-FLUSH(定)】)
   { name: '不貼邊時格子區沒畫框', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12F', 'framed'), css: '[data-calendar-toolbar]:not([data-flush]) + * { border-width: 0 !important; }' },
   { name: '貼邊時格子區畫回框', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12F', 'flush'), css: '[data-calendar-toolbar][data-flush] + * { border: 1px solid currentColor !important; }' },
+  { name: '貼邊時格子區又有自己的底', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12B', 'flush'), css: '[data-calendar-toolbar][data-flush] + * { background-color: var(--surface) !important; }' },
+  { name: '有框時格子區沒有底', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12B', 'framed'), css: '[data-calendar-toolbar]:not([data-flush]) + * { background-color: transparent !important; }' },
+  { name: '貼邊時事件的墊底還多一層 --surface(深色亮一階)', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12B', 'flush').filter((c) => /month|week/.test(c)), css: '[data-calendar-toolbar][data-flush] + * { --calendar-underlay: linear-gradient(var(--surface), var(--surface)) !important; }' },
   { name: '貼邊的議程沒有頂線', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12F', 'flush').filter((c) => c.includes('agenda')), css: '[data-calendar-toolbar][data-flush] + [data-calendar-view="agenda"] { border-top-width: 0 !important; }' },
   { name: '最後一列底線反了(不貼邊畫、貼邊不畫)', block: 'viewShell', expect: VIEW_SHELL_CELLS('V12F'),
     css: '[data-calendar-toolbar]:not([data-flush]) + * :is([role="gridcell"], [data-calendar-agenda-day]) { border-bottom: 1px solid currentColor !important; } [data-calendar-toolbar][data-flush] + * :is([role="gridcell"], [data-calendar-agenda-day]) { border-bottom-width: 0 !important; }' },

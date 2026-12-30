@@ -21,6 +21,7 @@ import {
   CALENDAR_SLOTS_PER_DAY,
   CALENDAR_TIME_EVENT_MIN_MINUTES,
   calendarFontOf,
+  calendarFrameClass,
   calendarMonthDayMinPx,
   calendarMoreBlockWidth,
   calendarPastMidnightPx,
@@ -391,7 +392,7 @@ export function TimeGridView(props: TimeGridViewProps) {
   return (
     <div
       ref={gridRef}
-      className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider')}
+      className={cn('flex flex-col flex-1 min-h-0 overflow-hidden', calendarFrameClass(framed))}
       data-layout-region={framed ? 'bounded' : 'unbounded'}
       data-calendar-view={view}
       role="grid"

@@ -206,7 +206,7 @@ export const Inspector: StoryObj<InspectorArgs> = {
   // 底規則 4:不貼邊格子區 bounded → loose、貼邊 unbounded → 0);左右照規則 1:不貼邊外層給 loose,
   // 貼邊外層不給(格子區貼齊容器邊、工具列自己帶 loose;calendar.spec.md「外殼」貼邊擺法)
   render: (args) => (
-    <div data-layout-body="fill" className={args.flush ? 'h-screen bg-surface' : 'h-screen px-[var(--layout-space-loose)] bg-canvas'}>
+    <div data-layout-body="fill" className={args.flush ? 'h-screen bg-canvas' : 'h-screen px-[var(--layout-space-loose)] bg-canvas'}>
       <CalendarDemo
         // defaultView / scrollTime 只在掛載(與切檢視)時用:控制面板換了就重新掛載,畫面才跟著換;只增減 views 不重新掛載,跟產品當場增減一樣
         key={`${args.views?.includes(args.defaultView ?? 'month') ? args.defaultView : ''}|${args.scrollTime}`}
@@ -651,7 +651,7 @@ export const LateNightShortEvents: Story = {
     defaultView: { control: 'radio', options: ['week', 'day'] },
   },
   render: (args) => (
-    <div data-layout-body="fill" className={args.flush ? 'h-screen bg-surface' : 'h-screen px-[var(--layout-space-loose)] bg-canvas'}>
+    <div data-layout-body="fill" className={args.flush ? 'h-screen bg-canvas' : 'h-screen px-[var(--layout-space-loose)] bg-canvas'}>
       <CalendarDemo
         key={args.defaultView}
         events={lateNightEvents}

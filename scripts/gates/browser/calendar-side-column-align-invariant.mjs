@@ -4,6 +4,7 @@
 // @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#來源(BL-112 / BL-127) 「打開時焦點在名稱」
 // @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#來源(BL-112 / BL-127) 「**點一個就加進側欄並收起**,焦點回＋;**已經在側欄的不列**」
 // @implements packages/design-system/src/components/Select/select.spec.md#plain 模式 「色票的顏色 = 選了以後畫面上真的會出現的那一階,不另挑淡底」
+// @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#導覽小月曆 「**整欄的底 = `bg-surface`**,跟頁首、側欄同色」
 // @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#導覽小月曆 「一天最多一顆,不管幾個事件、哪個來源」
 // @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#標記點 「水平置中,離格頂 4px;兩種密度相同」
 // @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#標記點 「沒傳 = 畫面與讀屏名稱都不變;`DatePicker` 不傳」
@@ -28,6 +29,7 @@
  *         SC9 日期選擇器打開的月曆(單日、區間兩張)沒有標記點,讀屏也不念事件:DateGrid 是共用的,小月曆的點不可以跟著長過去。
  *         SC10 點的下緣到數字筆畫最上緣的距離 = date-grid.spec.md「標記點」那張表(照實際畫字的系統字型查;兩種密度、一般與今天、0–9;放大 8 倍截圖數像素)。
  *             SC7 只用字型度量估「沒碰到」,估不準 1px;這一格量真的筆畫。表上沒有的字型只要求沒碰到,並印出量到的數。
+ *         SC11 左欄的底 = --surface(calendar-parts.spec.md「導覽小月曆」放哪、多寬)。
  *   紅: --selftest 逐一造壞(各自點名的格必須紅):左欄上方讓出量拿掉、左欄被主區上方內距往下推 12、側欄沒有新增入口、新來源沒有勾選、色票改成淡底那一階、選項沒有色票、＋的選單沒有小標、列出已經加過的、日期選擇器長出標記點或念出事件、進場動畫拉長而沒等它收完就量(照等的那一組要全綠)。
  *   綠: 全部量到且照規格時 exit 0。開 story 走 lib/launch-browser.mjs openStory(等工具列與小月曆出現);量不到 = 儀器失效(exit 2)。
  *       中文字型:SC7–SC9 讀點之前先確認中文由真的中文字型畫(scripts/lib/cjk-font-probe.mjs probeCjkFont);前提不成立 = 儀器失效。
@@ -56,6 +58,7 @@ const HOLD_ENTER = ' html[data-hold-enter] [data-state="open"] { animation-play-
 const holdEnter = (page, on) => page.evaluate((v) => document.documentElement.toggleAttribute('data-hold-enter', v), on)
 
 const MUTANTS = [
+  { name: '左欄沒有底(深色跟右邊的行事曆同色)', expect: ['SC11'], css: '[data-calendar-side-column] { background: none !important; }' },
   { name: '左欄上方讓出量拿掉', expect: ['SC1', 'SC3'], css: '[data-calendar-side-column] { padding-top: 0 !important; }' },
   { name: '左欄被往下推 12(直線沒接上頁首)', expect: ['SC1', 'SC2'], css: '[data-calendar-side-column] { margin-top: 12px !important; }' },
   { name: '側欄沒有新增入口(2026-12-22 前)', expect: ['SC4'], noAddEntry: true },
@@ -112,6 +115,8 @@ const read = () => {
     tight: tokenPx('var(--layout-space-tight)'), sm: tokenPx('var(--field-height-sm)'), xs: tokenPx('var(--field-height-xs)'),
     monthPad: parseFloat(getComputedStyle(month).paddingTop),
     inset: parseFloat(getComputedStyle(column).paddingTop),
+    bg: getComputedStyle(column).backgroundColor,
+    surface: (() => { const p = document.createElement('i'); p.style.backgroundColor = 'var(--surface)'; column.append(p); const v = getComputedStyle(p).backgroundColor; p.remove(); return v })(),
   }
 }
 
@@ -124,6 +129,7 @@ export function judge(m, density) {
   check('SC2 左欄直線頂 = 頁首底', m.borderRight > 0 && near(m.columnTop, m.mainTop), `左欄頂 ${m.columnTop.toFixed(2)} / 主區頂(頁首底)${m.mainTop.toFixed(2)};直線 ${m.borderRight}px`)
   const want = m.tight + m.sm / 2 - m.monthPad - m.xs / 2
   check('SC3 讓出量 = tight + sm/2 − 小月曆內距 − xs/2', near(m.inset, want) && near(m.captionTop - m.columnTop, m.inset + m.monthPad), `讓出 ${m.inset} / 規格 ${want}(tight ${m.tight}、sm ${m.sm}、內距 ${m.monthPad}、xs ${m.xs})`)
+  check('SC11 左欄的底 = --surface', m.bg === m.surface, `左欄 ${m.bg} / --surface ${m.surface}`)
   return results
 }
 

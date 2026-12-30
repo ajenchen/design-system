@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { Popover, PopoverAnchor, PopoverBody, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { halfRowCap, OVERLAY_LIST_ROWS } from '@/design-system/tokens/elevation/overlay-geometry'
-import { CALENDAR_GEOMETRY_STYLE } from './calendar-geometry'
+import { CALENDAR_GEOMETRY_STYLE, CALENDAR_UNDERLAY_CLASS } from './calendar-geometry'
 import { calendarTabStop, closeOtherMoreList } from './calendar-grid-helpers'
 
 /**
@@ -121,7 +121,7 @@ export function CalendarMoreList({ day, openKey, onOpenKeyChange, trigger, title
       {block && trigger && (
         <PopoverTrigger asChild>
           {/* 時間格的「+N」方塊【MORE-BLOCK(定)】:tertiary 按鈕樣式(../Button/button.tsx tertiary:bg-surface text-foreground border-border、
-              滑過 / 開著時字與框轉 --primary-hover、按下 --primary-active)+ 事件同一套墊底(bg-canvas + --surface 兩層,深色不透出格線,
+              滑過 / 開著時字與框轉 --primary-hover、按下 --primary-active)+ 事件同一套墊底(CALENDAR_UNDERLAY_CLASS,深色不透出格線,
               同 ./calendar-event-piece.tsx 長條墊底);形狀同事件方塊(rounded-md、左右內距 8、第一行 24 高置頂、高 = 被收那一組的時段)。
               z-1 同事件方塊(DOM 在開始那一格,畫過後面幾格不被蓋)。tabIndex -1:經格內導覽走到(F2 進格);點了開清單、不在那裡新增
               (時段格略過落在 data-calendar-more 上的點擊,./calendar-grid-helpers.ts CALENDAR_OWN_CLICK;不擋冒泡 —— 擋了別的開著的浮層不關,BL-214 (B))。 */}
@@ -140,7 +140,7 @@ export function CalendarMoreList({ day, openKey, onOpenKeyChange, trigger, title
             onPointerDown={handleTriggerPointerDown}
             className={cn(
               'absolute z-1 flex items-start rounded-md border px-[var(--calendar-text-inset)] text-body whitespace-nowrap overflow-hidden cursor-pointer',
-              'bg-canvas bg-[image:linear-gradient(var(--surface),var(--surface))]',
+              CALENDAR_UNDERLAY_CLASS,
               'text-foreground border-border hover:text-primary-hover hover:border-primary-hover active:text-primary-active active:border-primary-active',
               'data-[state=open]:text-primary-hover data-[state=open]:border-primary-hover',
             )}

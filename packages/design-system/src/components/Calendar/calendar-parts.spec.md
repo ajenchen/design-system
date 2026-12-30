@@ -114,7 +114,7 @@ DS 給各自的標準零件和一組預設排法;預設排法不合用,產品就
 | 點一天 | 呼叫 `onReferenceDateChange(那天)`(必填,M23(f));產品交給 `<Calendar referenceDate>`。再點已選的那天照樣交出去(這是「前往那天」,不是選值) |
 | 顯示哪個月 | 零件自己的狀態:‹ › 只翻它;`referenceDate` 換到別的月時跟著換(主行事曆按了 ‹ › / 今天、或在小月曆點了鄰月的日子)。使用者翻月時呼叫選填的 `onMonthChange(那個月 1 號)`;跟著 `referenceDate` 換的不呼叫 |
 | 語系 / 週起始日 / 今天 | `locale` / `weekStartsOn` / `today` 與 `<Calendar>` 同名同義,產品傳同一份;讀屏名稱 `aria-label`,不傳 = I18nProvider `calendar.dateNavigator` →「日期導覽」 |
-| 放哪、多寬 | 放 Calendar 產品自己的左欄(user 2026-12-02 Q3),小月曆在上、來源清單在下;**欄寬由小月曆撐開、至少 `--sidebar-width`(240)**;**左右內距 = `loose`**。理由與寫法見表下 |
+| 放哪、多寬 | 放 Calendar 產品自己的左欄(user 2026-12-02 Q3),小月曆在上、來源清單在下;**欄寬由小月曆撐開、至少 `--sidebar-width`(240)**;**左右內距 = `loose`**;**整欄的底 = `bg-surface`**,跟頁首、側欄同色(它就是側欄,`../../tokens/color/color.spec.md`「卡片、側欄、表格」),右邊貼邊的行事曆沒有自己的底(`./calendar.spec.md`「外殼」)。理由與寫法見表下 |
 | 頂部對齊(左欄與行事曆並排時) | **左欄的第一列與右邊工具列同一條中線;第一列是小月曆就對齊它的年月列**(兩種密度都成立)【RAIL-ALIGN(定);做法與數字 AI 推導】。算式見表下 |
 
 - **標記有事件的日子**(【DAY-MARK(定)】,BL-1515;取代 2026-12-02 Q2):

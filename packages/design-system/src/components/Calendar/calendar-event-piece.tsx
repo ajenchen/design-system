@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/compone
 import { ItemContent, ROW_TEXT_PADDING } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { observeShared, useTruncated } from '@/design-system/hooks/use-truncated'
-import { calendarPieceWidth } from './calendar-geometry'
+import { CALENDAR_UNDERLAY_CLASS, calendarPieceWidth } from './calendar-geometry'
 import type { CalendarEventSegment, CalendarLayoutPiece } from './calendar-layout'
 import type { CalendarEvent } from './calendar-props'
 
@@ -135,11 +135,11 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
     isTime ? 'absolute z-1 rounded-md' : 'relative h-[var(--tag-height-md)] rounded-md',
     !segment.isStart && (isTime ? 'rounded-t-none' : 'rounded-s-none'),
     !segment.isEnd && (isTime ? 'rounded-b-none' : 'rounded-e-none'),
-    // 不透明的格子底 = Calendar 根節點的 --surface 疊在頁面底 --canvas 上(兩層背景:surface 是圖層、canvas 是底色)。
+    // 不透明的格子底:頁面底 --canvas,格子區有框時再疊一層 --surface(calendar-geometry.ts CALENDAR_UNDERLAY_CLASS)。
     // 深色主題的類別淡底 step-1 與 --surface 都是半透明(primitives.css 深色 step-1..4 的 alpha 公式、semantic.css 深色 --surface),
     // 長條直接蓋在格線上會透出格線(研究 research3 BAR mock BARM-X1);墊這一層後,長條底下是跟格子一樣的底,格線被蓋掉。
     // 淺色主題兩者都不透明,畫面不變。消費既有 token,不另調顏色【AI 推導】。
-    underlay && 'bg-canvas bg-[image:linear-gradient(var(--surface),var(--surface))]',
+    underlay && CALENDAR_UNDERLAY_CLASS,
     className,
   )
   // 「+N」清單裡的一列:原生 <button>,不帶格陣的屬性(不是格內導覽的 widget、不算在格子的事件裡)
