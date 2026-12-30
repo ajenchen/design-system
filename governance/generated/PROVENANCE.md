@@ -217,7 +217,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-playwright-runtime-tests | `infra/governance/test/playwright-runtime.test.mjs` | `sha256:41227d321a41dbcfdc8c31d7a354124bc0a9bec96d4c7e9bf95c9f5f0b3de33b` |
 | governance-playwright-setup-cli | `scripts/gates/static/ensure-playwright-browsers.mjs` | `sha256:4dab5789b9f325986da03d4a6bcbb140c818af3e4e9f0a11d1b3406be72a9f76` |
 | governance-precommit-entrypoint | `.husky/pre-commit` | `sha256:14576be820596fef405188b35a4226f064985429b7bea7b486569758225072fd` |
-| governance-root-script-registry | `package.json` | `sha256:e24af0e33f3596b0468798a79065b45b9bc7e8a6a699aeb023269985b6aa73d2` |
+| governance-root-script-registry | `package.json` | `sha256:9a8ed4e2f10db5399ead7d72d827192d98a0af25a84b00e5b7aac42cc31729ca` |
 | governance-runtime-dependency-closure-library | `scripts/lib/runtime-dependency-closure.mjs` | `sha256:7b62005925db6916b43bfb7238e1cec3721848332e641ff0614f75176f621ca6` |
 | governance-runtime-ignore-policy | `infra/governance/runtime/.gitignore` | `sha256:240a3e0d37d2e86b614063f5347eb02d4f99ca6c254de6b82871ff8d95532a7d` |
 | governance-trust-registry-corpus | `infra/governance/trust/` | `sha256:7ca35caafa680838f9aac85754f08d5ac6f87192cb84157cbbfe9040e3b5ad0c` |
@@ -262,7 +262,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | product-template-documentation | `template/ds-product-template/docs` | `sha256:72d65c29111adf237f2a5027c86da7f9d9e0d78838eea227e3b9b9820e5628de` |
 | product-template-npm-policy | `template/ds-product-template/.npmrc` | `sha256:2984e2fb8b6ba8fad758ad0e18c3bc49be706a1e1ed56e1fc2b45ec4dfdc7f07` |
 | product-template-onboarding-banner | `template/ds-product-template/.devcontainer/onboard-banner.sh` | `sha256:762c1fda165b0f8c9d2f6e13ac313f37da65d427334328638f4445d29da50a63` |
-| product-template-package-contract | `template/ds-product-template/package.json` | `sha256:aedbf3149d129f7d4c9b6f6f0826ceb54d371e12b5c1ce83871fc8b80bab3e0b` |
+| product-template-package-contract | `template/ds-product-template/package.json` | `sha256:1835aa45742d297f71b28f94c7c23eb2e315ce7817a88809b55a33f4bcfebc26` |
 | product-template-post-create | `template/ds-product-template/.devcontainer/post-create.mjs` | `sha256:6bc05d2597a54e8f6a5a087901e92ccc89acc3d5873d96ad20814f8f539a146b` |
 | product-template-readme | `template/ds-product-template/README.md` | `sha256:4068c606576cfa72e52001c770c8e4146a0fd9abc21d47d2e62688d503f717a6` |
 | protected-root-classification-inventory | `infra/governance/protected-root-classification.json` | `sha256:334a336c5a00b6ddb57daa15144588cdb3ab91161f20173b0f8a0850dc10a26e` |
@@ -291,7 +291,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:a841d7bee2de24b78f6f2840e58d0c14cd24f6a01c9e624debb9f5d276d44bef` |
 | provider-neutral-memory | `governance/memory` | `sha256:5db1c97d72cac3c9a12292cdd483e1f27a07499e62e5a2428889dee00a556f59` |
 | provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:44b09f8c3909fe066273ce806f68e6706e2f575fed01654927b4c2d51c342123` |
-| provider-neutral-planning-ledger | `governance/planning` | `sha256:27854c73c843c0e150c7aaece03de7a50c533402adc3a24a515beab9a72a67d7` |
+| provider-neutral-planning-ledger | `governance/planning` | `sha256:d3fbc2dafbe55c1707bdf11f37c33fe16e31e3efc96e9b6cd2d9cf86e08b863a` |
 | provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:63ca63dd96ad417c5147dcb4b9f96e1d43d065cbf91a9be5b17f9c08579b74db` |
 | provider-neutral-residue-guard-tests | `scripts/tests/gates/static/test-check-provider-neutral-ssot-residue.mjs` | `sha256:079e80277af627ef477ad265d85ac7acb46e79707ff6da4b3622c988377bbbf8` |
 | provider-review-binding-library | `packages/governance/src/provider-review-binding.mjs` | `sha256:eb70029a356a6b7a88c9b8a78cfba44410a2595b2d81829e8f3218c22306b09b` |
@@ -322,7 +322,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:08e4d2a094a7f3e1bac92fbad96ecd1f4cf54501bbed95a27ae768eb44304827` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:779c815392fd78d42a9e8d516d1a3e87bcd74cb8d1bbc7cfdfa13f1886c55b25` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:1f89ebd44f6f1a066fc81f5915b1ac73ce66f889aa6419dc443292a92a026fea` |
-| repository-automation-corpus | `scripts` | `sha256:76a06205f2064a3d8e29251d6866e6af4cdf24091b76c54b691e0d1d5c80b31a` |
+| repository-automation-corpus | `scripts` | `sha256:33cfe9319876415cbcb49e2b06a1d86d949c2ba187f110fcfc742c80b0ccc12f` |
 | repository-ignore-boundary | `.gitignore` | `sha256:bce0640208138660a8bd367b881b5fa0051edd0f1b6227832522e55ed6c53151` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |
@@ -342,7 +342,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | workflow-identity-manager | `infra/governance/bin/sync-workflow-identities.mjs` | `sha256:8b8ffc42c6d8946981605d66d72295f3ecd702087453f1236a69bcf4c24b7a30` |
 | workflow-identity-proposal-schema | `infra/governance/schemas/workflow-identity-proposal.schema.json` | `sha256:b661ebc3db93c72357f0e73e25b63da827a5e7b1ef6c5163e8cbe12e470c2a84` |
 | workflow-static-validation-helper | `scripts/workflow-static-validation.mjs` | `sha256:b974c96acdc7f53296b22a41275fc5d0625c959c9949f561c97a8a22d9df0f00` |
-| workspace-lockfile | `package-lock.json` | `sha256:f5ea7ec52b0b14fd891e3b8e0229e6385fd831f2c5d9d402d7ce04373ac47b7f` |
+| workspace-lockfile | `package-lock.json` | `sha256:a36d1296083bf1368b75760eacb954ca75e06d0a9a4d96b112bcceadb814de1a` |
 
 ## Provider skill parity
 

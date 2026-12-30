@@ -1540,12 +1540,12 @@
     },
     {
       "path": "package-lock.json",
-      "sha256": "a7c82bcedfb3f4ae7b02aaf0097cc11175bcd7b78df2d9116169a7e5ad2b03e2",
+      "sha256": "0d061af7a2397311449a810a89f9898c7895345514d647b21a1c672dd64dc34e",
       "mode": "644"
     },
     {
       "path": "package.json",
-      "sha256": "aedbf3149d129f7d4c9b6f6f0826ceb54d371e12b5c1ce83871fc8b80bab3e0b",
+      "sha256": "1835aa45742d297f71b28f94c7c23eb2e315ce7817a88809b55a33f4bcfebc26",
       "mode": "644"
     },
     {
