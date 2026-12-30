@@ -5,7 +5,9 @@
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#工具列 「- **一列 `sm` 控件,在格子區的框外**」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#間距【SPACING 「| 日期框 | 24 × 24(高 = 一列的高),離格頂 4、離格左 4」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「欄位回到「選擇類別…」、事件的顏色回到來源色 → blue」
-// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#事件方塊【WEEK-LOOK(定)】 「- 時間(開始時間或區間)放不下就整個不寫,刪節號只會是標題的」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#事件方塊【WEEK-LOOK(定)】 「- 時間都放不下就整個不寫,刪節號只會是標題的」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#事件方塊【WEEK-LOOK(定)】 「- **兩行的方塊,時間分三階**」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#事件方塊【WEEK-LOOK(定)】 「跨過半夜的事件,隔天那一塊的第二階寫幾點結束」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#日期格與事件方塊:可點或唯讀 「- **事件一律點得開**【EVENT-OPEN(定)】:畫得出來的事件就有資訊可看,點了就要看得到」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「(4 + 24 + 4 + 24 + 4 + 1 = 61;兩個 24 跟著瀏覽器字級變)」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「回傳要寫的數字;不傳 = 照語系算(下方「第一週怎麼算」)」
@@ -93,7 +95,7 @@
  *           寫了時間,標題至少兩個字;只切一次;剛開始寫的那一格標題不超過三個字(沒有白白晚寫);NT7 中 / 英 / 日 / 德與 24 小時制照舊 135 起寫。
  *           唯讀的與可以改的同一條規則(元件檢閱器,欄寬 55 / 61 / 100 / 134 / 140 / 200 × 唯讀、可以改):NT4 畫面不寫時間時,讀屏名稱照樣念得到時間;
  *           NT5 滑過的提示只在標題被截短時出現、內容 = 完整標題(月格有時段的列、月格長條「公司創立紀念日」、週檢視的方塊;有沒有被截短由頁面的幾何現算)。
- *         EL 有刪節號的一定是標題(calendar-views.spec.md「事件方塊」內容;月 / 週 / 日 × 寬 1280 / 1024 / 760):EL1 看得見的時間一定整段畫完(放不下就整個不寫),提示 = 標題有沒有被截短。
+ *         EL 有刪節號的一定是標題(calendar-views.spec.md「事件方塊」內容;月 / 週 / 日 × 寬 1280 / 1024 / 760):EL1 看得見的時間一定整段畫完(放不下就整個不寫),提示 = 標題有沒有被截短;EL2 兩行方塊的時間三階:整段起訖 → 只寫開始時間(隔天那一塊寫幾點結束)→ 不寫,一次只畫一種。
  *         CR 時間字與標題在透明列 / 滑過底上的對比 ≥ 4.5,淺色與深色各量(畫面合成後的畫素)。
  *         CT renderEventTile 回傳過大的內容裁在這一段的外層裡(格子不裁左右,由外層裁;「唯讀日期 × 自訂事件方塊」的 Tag 撐成 60 高、400 寬、不換行):
  *           CT1 外層下一列的位置點不到這個方塊、沒畫到;CT2 隔壁格點不到、沒畫到;CT3 F2 進方塊後外層自己的焦點框照樣畫在外面(外 3px 兩點聚焦前後變色)。
@@ -937,9 +939,21 @@ const readPieceTexts = () => page.evaluate(() => [...document.querySelectorAll('
     const w = seen.right - seen.left, h = seen.bottom - seen.top
     time = w <= 1 || h <= 1 ? 'none' : w >= full.width - 0.5 && h >= parseFloat(getComputedStyle(timeText.parentElement).fontSize) ? 'full' : 'part'
   }
+  // 兩行方塊的時間三階:該畫哪一種(字寬跟那一行的寬比)、實際畫了哪一種
+  let steps = null
+  const short = el.querySelector('[data-calendar-time-short]')
+  if (short && timeText) {
+    const probe = document.createElement('span')
+    probe.textContent = short.getAttribute('data-calendar-time-short'); probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap'
+    short.parentElement.append(probe)
+    const room = short.parentElement.getBoundingClientRect().width, w = probe.getBoundingClientRect().width, rangeW = rectOf(timeText).width
+    probe.remove()
+    const drawn = getComputedStyle(short, '::after').display !== 'none' && short.getBoundingClientRect().width >= w - 0.5 && short.scrollHeight <= short.clientHeight + 1
+    steps = { want: rangeW <= room ? '整段' : w <= room ? '短' : '不寫', got: [time !== 'none' && '整段', drawn && '短'].filter(Boolean).join('+') || '不寫', near: Math.min(Math.abs(rangeW - room), Math.abs(w - room)) < 0.5, short: probe.textContent, room }
+  }
   const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 12)
   const hit = document.elementFromPoint(x, y)
-  return { id: el.getAttribute('data-calendar-event-id'), title: title?.textContent ?? null, clips, cut, time, timeText: timeText?.textContent ?? null, x: hit && el.contains(hit) ? x : null, y }
+  return { id: el.getAttribute('data-calendar-event-id'), title: title?.textContent ?? null, clips, cut, time, steps, timeText: timeText?.textContent ?? null, x: hit && el.contains(hit) ? x : null, y }
 }))
 /** 滑過一點、等提示:回傳提示的字(沒有 = null)。離開分兩步:Radix 讓指標「往提示走」時先不關,離開之後再動一下才判定不是往那邊走 */
 async function tipAt(x, y) {
@@ -3566,6 +3580,14 @@ const BLOCKS = {
     check('EL1', part.length === 0 && tipBad.length === 0,
       `月 / 週 / 日 × 1280 / 1024 / 760 共 ${seen.length} 筆(標題被截短 ${seen.filter((r) => r.cut).length}、時間完整 ${seen.filter((r) => r.time === 'full').length}、時間放不下沒畫 ${seen.filter((r) => r.time === 'none').length}):`
       + `時間只露出一部分 ${list(part, (r) => `${r.where}「${r.title}」${r.timeText}`) || '0 筆'};滑過 ${tips.length} 筆,提示不符 ${list(tipBad, (r) => `${r.where}「${r.title}」(標題${r.cut ? '被截短' : '放得下'},提示「${r.tip ?? '無'}」)`) || '0 筆'}(規格:時間放不下就整個不寫,有刪節號的一定是標題)`)
+    // EL2 三階(字寬剛好等於那一行的寬、差不到 0.5 的不判)
+    const steps = seen.filter((r) => r.steps && !r.steps.near), wrong = steps.filter((r) => r.steps.got !== r.steps.want)
+    const hits = (k) => steps.filter((r) => r.steps.want === k).length
+    if (!wrong.length && ![hits('整段'), hits('短'), hits('不寫')].every((n) => n > 0)) {
+      instrumentFails.push({ cell: 'EL2', detail: `前提沒成立:整段 ${hits('整段')}、短 ${hits('短')}、不寫 ${hits('不寫')}(每一階都要遇到)` })
+      return
+    }
+    check('EL2', wrong.length === 0, `兩行方塊 ${steps.length} 塊(該寫整段 ${hits('整段')}、只寫短的 ${hits('短')}、不寫 ${hits('不寫')});不符 ${list(wrong, (r) => `${r.where}「${r.title}」那一行寬 ${fmtPx(r.steps.room)},該「${r.steps.want}」、畫「${r.steps.got}」`) || '0 塊'}`)
   },
   // ── 時間字的對比(兩個主題,靜止 / 滑過;團隊行事曆「設計審查」)──
   // 量畫面上合成後的畫素:列右側空白處的底,與把時間字的計算色塗成實心塊疊在同一處的顏色(= 字在這個底上實際的顏色);標題同法。≥ 4.5(calendar.spec.md「A11y 預設」驗證)
@@ -5123,6 +5145,8 @@ const MUTANTS = [
   { name: '週 / 日方塊的時間跟標題一起截', block: 'titleEllipsis', expect: ['EL1'], css: '[data-calendar-block] div:has(> [data-calendar-time]) { display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; } [data-calendar-block] div:has(> [data-calendar-time])::before { display: none !important; } [data-calendar-block] div:has(> [data-calendar-time]) * { display: inline !important; overflow: visible !important; }' },
   // 很窄的方塊裡時間自己折成兩行、上半截露在標題底下(2026-12-24 改寫法時真的發生過:週檢視 1280、四筆並排)
   { name: '週檢視窄方塊的時間折成兩行、露出半截', block: 'titleEllipsis', expect: ['EL1'], css: '[data-calendar-block] [data-calendar-time] { white-space: normal !important; }' },
+  { name: '兩行方塊放不下整段就什麼都不寫(沒有第二階)', block: 'titleEllipsis', expect: ['EL2'], css: '[data-calendar-time-short]::after { display: none !important; }' },
+  { name: '兩行方塊的短寫法跟整段一起畫', block: 'titleEllipsis', expect: ['EL2'], css: '[data-calendar-time-short] { flex: none !important; width: max-content !important; }' },
   // 長條改看欄寬、不看自己那一段的寬(= 沒把橫跨幾欄算進去):長條的時間在 134 以下被拿掉
   { name: '跨日長條只看一欄的寬', block: 'narrowTime', expect: ['NT3'], dom: () => {
     const fix = () => document.querySelectorAll('[role="grid"] [data-calendar-covers]').forEach((el) => { if (!el.querySelector('[data-calendar-accent]')) el.querySelectorAll('[data-calendar-time]').forEach((t) => { t.removeAttribute('data-calendar-time') }) })

@@ -294,7 +294,7 @@ export function MonthEventPiece({
    * 週 / 日時間格裡的一塊(calendar-views.spec.md「事件方塊」【WEEK-LOOK(定)】):給了就不看 `grid`,畫成絕對定位的方塊 ——
    * 淡底(長條同一組色)、標題在前;屬於某個來源時字前面有一條來源色條(同長條,CLICKUP-BAR;與 WEEK-LOOK「沒有色條」的關係見
    * calendar-views.spec.md「事件方塊」【AI 解讀】);`lines` = 寫幾行字(長度 ≥ 1 小時 2 行:標題 / 時間區間;其餘 1 行「標題 開始時間」——
-   * 不到 30 分的照 30 分畫、一樣寫一行【SHORT-30(定)】)。時間那一段放不下就不寫,只留標題。
+   * 不到 30 分的照 30 分畫、一樣寫一行【SHORT-30(定)】)。兩行的先退成只寫 `startText`;時間都放不下就不寫,只留標題。
    */
   block?: { placement: TimeEventPiecePlacement; lines: 1 | 2; startText: string; rangeText: string } | null
   /**
@@ -383,9 +383,12 @@ export function MonthEventPiece({
           {block.lines === 1 && <div data-calendar-time="" className="flex items-center h-full whitespace-nowrap">{block.startText}</div>}
         </div>
         {block.lines === 2 && (
-          // 開頭那個零寬的空格子佔住第一行,時間區間放不下時才換得到下一行(一行裡唯一的一格不會換行)
-          <div className="flex flex-wrap h-[1lh] overflow-hidden before:content-[''] before:h-full">
-            <div data-calendar-time="" className="h-full whitespace-nowrap">{block.rangeText}</div>
+          // 整段起訖 → 只寫開始時間 → 不寫(calendar-views.spec.md「事件方塊」內容),都靠換行、不量字寬:整段放得下時留在這一行,把前面短寫法那一格擠到剩零寬;
+          // 放不下就換到看不見的下一行,短寫法那一格撐滿這一行。那一格裡面同一招(開頭零寬的空格子佔住第一行):連短的都放不下就也換下去。
+          // 短寫法放在 ::after:方塊的文字內容只有一份時間,用文字找事件的測試不會讀到兩個。
+          <div className="flex flex-wrap h-[1lh] overflow-hidden">
+            <div aria-hidden data-calendar-time-short={block.startText} className="flex flex-wrap h-full flex-[1_1_0] min-w-0 overflow-hidden whitespace-nowrap before:content-[''] before:h-full after:content-[attr(data-calendar-time-short)] after:h-full" />
+            <div data-calendar-time="" className="h-full whitespace-nowrap grow-[9999]">{block.rangeText}</div>
           </div>
         )}
       </>
