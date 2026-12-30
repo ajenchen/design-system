@@ -364,6 +364,7 @@ function harness(root, {
   claudeVersion,
   codexVersion,
   mutateTrackedOnCi = false,
+  audit = {},
   platformId = TEST_PLATFORM_ID,
 } = {}) {
   const calls = []
@@ -379,6 +380,10 @@ function harness(root, {
         ].find(path => lstatSync(path, { throwIfNoEntry: false })?.isFile())
         materializeFakeInstall(options.cwd, JSON.parse(readFileSync(manifestPath, 'utf8')), { platformId })
         if (mutateTrackedOnCi) write(join(root, 'tracked.txt'), 'mutated by subprocess\n')
+      }
+      if (npmArgsOf(args)[1] === '--audit-level=high') {
+        const { vulnerabilities = {}, text = JSON.stringify({ auditReportVersion: 2, vulnerabilities }) } = audit
+        return { status: Object.values(vulnerabilities).some((item) => ['high', 'critical'].includes(item.severity)) ? 1 : 0, stdout: text, stderr: '' }
       }
       return { status: 0, stdout: npmArgsOf(args)[1] === 'signatures' ? '{"invalid":[],"missing":[],"verified":[]}' : '', stderr: '' }
     }
@@ -701,6 +706,29 @@ test('installs locked provider CLIs atomically, probes real shims, and is idempo
   assert.deepEqual(captureGitVisibleWorktree(root), before)
   assert.equal(testHarness.cleanupCount, 1)
   assert.equal(lstatSync(isolated.NPM_CONFIG_USERCONFIG, { throwIfNoEntry: false }), undefined)
+})
+
+test('AI 命令列工具的公告:設計系統自己 high 只提醒並印出;使用端 high、critical、讀不到照擋,而且不留裝到一半的東西(BL-1514)', async (t) => {
+  const url = 'https://github.com/advisories/GHSA-aaaa-bbbb-cccc'
+  const found = (severity) => ({ vulnerabilities: { '@openai/codex': { name: '@openai/codex', severity, isDirect: true, range: '*', effects: [], nodes: ['node_modules/@openai/codex'], via: [{ source: 1, name: '@openai/codex', url, severity, range: '*' }] } } })
+  const install = async (audit, role = 'authority') => {
+    const root = fixture(t, { role })
+    const printed = []
+    const spy = t.mock.method(console, 'error', (line) => printed.push(String(line)))
+    try { return { root, result: await setupProviderCliToolchain(setupOptions(root, harness(root, { audit }))), printed: printed.join('\n') } } catch (error) { return { root, error } } finally { spy.mock.restore() }
+  }
+  const high = await install(found('high'))
+  assert.equal(high.result?.status, 'installed', String(high.error))
+  assert.match(high.printed, new RegExp(`GOV-TOOL-ADVISORY[\\s\\S]*@openai/codex high ← ${url}`))
+  for (const [audit, pattern, role] of [
+    [found('critical'), /blocking finding:@openai\/codex critical/], [found('high'), /blocking finding:@openai\/codex high/, 'consumer'],
+    [{ text: 'not json' }, /did not produce JSON/], [{ text: '{"error":{}}' }, /unrecognised audit payload/],
+  ]) {
+    const { root, error } = await install(audit, role)
+    assert.match(String(error), pattern)
+    assertNoStageDirectories(root)
+    assert.equal(lstatSync(join(root, 'node_modules/.bin/codex'), { throwIfNoEntry: false }), undefined, '沒過就不裝')
+  }
 })
 
 test('writer-safe setup installs and statically verifies runtime and shims without executing provider binaries', async (t) => {

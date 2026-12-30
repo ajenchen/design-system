@@ -1,0 +1,135 @@
+#!/usr/bin/env node
+/**
+ * 開發工具的公告只提醒那一套判法(BL-1514)的對照組:scripts/lib/tool-advisories.mjs 與
+ * scripts/gates/static/introduced-tool-advisories.mjs。不連網、不動 repo:鎖檔用小的假樹,另拿真的鎖檔驗一次分類。
+ *
+ * @gate-contract
+ *   保證: 會進產品的不會被當成工具、新帶進來的與過期的一定紅、讀不到一定紅
+ *   紅: 下面任一格不符 → exit 1
+ *   綠: 每一格都照預期
+ */
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { AUDITED_LOCKS, judgeToolAdvisories, openToolAdvisoryIssues } from '../../../gates/static/introduced-tool-advisories.mjs'
+import { parseAuditFindings } from '../../../lib/governance-dependency-bootstrap.mjs'
+import {
+  introducedAdvisoryNodes, overdueToolAdvisories, readToolAdvisoryIssues, shippedLockNodes, toolAdvisories, toolAdvisoryIssueTitle, toolAdvisoryNotice, toolOnlyFinding,
+} from '../../../lib/tool-advisories.mjs'
+
+const URL_A = 'https://github.com/advisories/GHSA-aaaa-bbbb-cccc'
+const URL_B = 'https://github.com/advisories/GHSA-dddd-eeee-ffff'
+const DAY = 86_400_000
+const lock = (extra = {}) => ({ packages: {
+  '': { devDependencies: { tool: '1', '@qijenchen/design-system': '*' } },
+  'packages/design-system': { dependencies: { ui: '1' }, peerDependencies: { react: '1', 'not-installed': '1' } },
+  'node_modules/@qijenchen/design-system': { link: true, resolved: 'packages/design-system' },
+  'node_modules/ui': { version: '1.0.0', dependencies: { shared: '1' } },
+  'node_modules/shared': { version: '1.0.0', dev: true },
+  'node_modules/ui/node_modules/shared': { version: '2.0.0' },
+  'node_modules/react': { version: '19.0.0', dev: true, dependencies: { 'react-dep': '1' } },
+  'node_modules/react-dep': { version: '1.0.0', dev: true },
+  'node_modules/tool': { version: '1.0.0', dev: true },
+  'node_modules/npm/node_modules/tool': { version: '1.0.0', dev: true },
+  ...extra,
+} })
+const finding = (name, nodes, { severity = 'high', url = URL_A } = {}) => ({ name, severity, isDirect: false, range: '*', effects: [], nodes, via: [{ source: 1, name, url, severity, range: '*' }] })
+const parsed = (...items) => parseAuditFindings(JSON.stringify({ auditReportVersion: 2, vulnerabilities: Object.fromEntries(items.map((item) => [item.name, item])) }))
+const clean = parsed()
+const judge = (over = {}) => judgeToolAdvisories({
+  audit: (path) => (path === AUDITED_LOCKS[0] ? parsed(finding('tool', ['node_modules/tool'])) : clean),
+  headLock: () => lock(), baseLock: () => lock(), issues: () => [], now: Date.parse('2027-01-10T00:00:00Z'), ...over,
+})
+
+test('會進產品:沒標 dev 的、相依走得到的(含 peer 與它的下游);同名的另一份各自判', () => {
+  assert.deepEqual([...shippedLockNodes(lock())].sort(), ['node_modules/react', 'node_modules/react-dep', 'node_modules/ui', 'node_modules/ui/node_modules/shared'])
+  assert.throws(() => shippedLockNodes({ packages: {} }), /算不出/, '讀不出設計系統那一格 → 不能當成沒有東西會進產品')
+  assert.throws(() => shippedLockNodes(null), /算不出/)
+})
+
+test('只打在工具上才只提醒:一個節點會進產品、鎖檔找不到、沒有節點 → 都不算', () => {
+  const only = toolOnlyFinding(lock())
+  assert.equal(only({ nodes: ['node_modules/tool'] }), true)
+  assert.equal(only({ nodes: ['node_modules/tool', 'node_modules/npm/node_modules/tool'] }), true)
+  assert.equal(only({ nodes: ['node_modules/tool', 'node_modules/ui'] }), false)
+  assert.equal(only({ nodes: ['node_modules/react-dep'] }), false, 'npm 標了 dev,但從 peer 走得到')
+  assert.equal(only({ nodes: ['node_modules/ghost'] }), false)
+  assert.equal(only({ nodes: [] }), false)
+  assert.equal(only({}), false)
+})
+
+test('真的鎖檔:react 那一族會進產品,打包與檢查用的不會', () => {
+  const real = JSON.parse(readFileSync(new URL('../../../../package-lock.json', import.meta.url), 'utf8'))
+  const shipped = shippedLockNodes(real)
+  for (const name of ['react-is', '@types/react', '@tanstack/react-table']) assert.ok(shipped.has(`node_modules/${name}`), name)
+  for (const name of ['vite', 'storybook', 'eslint', 'minimatch', 'npm', 'playwright']) assert.ok(real.packages[`node_modules/${name}`] && !shipped.has(`node_modules/${name}`), name)
+})
+
+test('這次改動新帶進來的:多一份、換版本 → 列出;main 早就有、只換位置、npm 自己那棵 → 不列', () => {
+  const at = (nodes, head, base) => introducedAdvisoryNodes(parsed(finding('tool', nodes)), head, base).flatMap((item) => item.nodes)
+  assert.deepEqual(at(['node_modules/tool'], lock(), lock()), [], '公告後來才上架')
+  const second = { 'node_modules/ui/node_modules/tool': { version: '1.0.0', dev: true } }
+  assert.equal(at(['node_modules/tool', 'node_modules/ui/node_modules/tool'], lock(second), lock()).length, 2, '同一則公告多打到一份')
+  assert.deepEqual(at(['node_modules/tool'], lock({ 'node_modules/tool': { version: '1.1.0', dev: true } }), lock()), ['node_modules/tool(tool@1.1.0)'])
+  const moved = lock({ 'node_modules/other/node_modules/tool': { version: '3.0.0' } })
+  const before = lock({ 'node_modules/another/node_modules/tool': { version: '3.0.0' } })
+  assert.deepEqual(at(['node_modules/other/node_modules/tool'], moved, before), [], '同一版換位置')
+  assert.deepEqual(at(['node_modules/npm/node_modules/tool'], lock({ 'node_modules/npm/node_modules/tool': { version: '9.0.0' } }), lock()), [], 'npm 自己那棵有自己的把關')
+  assert.throws(() => at(['node_modules/tool'], lock(), {}), /形狀不對/)
+})
+
+test('期限:開立滿 28 天才擋;從最早那張算;別的公告不受影響', () => {
+  const entries = toolAdvisories(parsed(finding('tool', ['node_modules/tool'])))
+  const opened = Date.parse('2027-01-01T00:00:00Z')
+  const issue = (at, url = URL_A) => ({ title: toolAdvisoryIssueTitle(url), created_at: new Date(at).toISOString() })
+  assert.deepEqual(overdueToolAdvisories(entries, [issue(opened)], opened + 28 * DAY), [])
+  assert.equal(overdueToolAdvisories(entries, [issue(opened)], opened + 28 * DAY + 1)[0].due, '2027-01-29')
+  assert.equal(overdueToolAdvisories(entries, [issue(opened + 20 * DAY), issue(opened)], opened + 29 * DAY).length, 1, '關掉再開不會重算')
+  assert.deepEqual(overdueToolAdvisories(entries, [issue(opened, URL_B)], opened + 99 * DAY), [])
+  assert.throws(() => overdueToolAdvisories(entries, [{ title: toolAdvisoryIssueTitle(URL_A), created_at: 'x' }], opened), /讀不懂/)
+})
+
+test('讀 issue:只認排程帳號開的;讀不到重試三次才丟錯;翻頁', () => {
+  const bot = { login: 'github-actions[bot]' }
+  const answer = (body) => ({ ok: true, code: '200', text: JSON.stringify(body) })
+  const waits = []
+  const sleep = (ms) => waits.push(ms)
+  assert.deepEqual(readToolAdvisoryIssues('o/r', () => answer([{ title: '假的', user: { login: 'someone' } }, { title: 'PR', user: bot, pull_request: {} }, { title: '真的', user: bot }]), { sleep }).map((item) => item.title), ['真的'])
+  let calls = 0
+  assert.deepEqual(readToolAdvisoryIssues('o/r', () => ((calls += 1) < 3 ? { ok: false, code: '502', text: '' } : answer([])), { sleep }), [])
+  assert.equal(waits.length, 2)
+  assert.throws(() => readToolAdvisoryIssues('o/r', () => ({ ok: false, code: '403', text: '' }), { sleep }), /試了 3 次,HTTP 403/)
+  const pages = []
+  readToolAdvisoryIssues('o/r', (path) => { pages.push(path); return answer(pages.length === 1 ? Array(100).fill({ user: bot }) : []) }, { sleep })
+  assert.match(pages[1], /page=2$/)
+  assert.throws(() => readToolAdvisoryIssues('o/r', () => answer(Array(100).fill({ user: bot })), { sleep }), /讀不完/)
+})
+
+test('必過的那一支:後來才上架的只列提醒;新帶進來、過期、任一樣讀不到 → 紅並寫明是讀不到', () => {
+  const fine = judge()
+  assert.deepEqual(fine.problems, [])
+  assert.deepEqual(fine.notes, [`tool high ← ${URL_A}`])
+  assert.match(judge({ baseLock: () => lock({ 'node_modules/tool': { version: '0.9.0' } }) }).problems.join(), /新帶進來的:tool/)
+  assert.match(judge({ issues: () => [{ title: toolAdvisoryIssueTitle(URL_A), created_at: '2026-12-01T00:00:00Z' }] }).problems.join(), /提醒過期\(期限 2026-12-29\)/)
+  const down = () => { throw new Error('HTTP 502') }
+  for (const over of [{ audit: down }, { baseLock: down }, { issues: down }]) assert.match(judge(over).problems.join(), /讀不到.*不是不合格.*HTTP 502.*重跑/)
+  assert.deepEqual(judge({ audit: () => clean, issues: down }).problems, [], '沒有公告就不必讀 issue')
+  const cli = judge({ audit: (path) => (path === AUDITED_LOCKS[1] ? parsed(finding('tool', ['node_modules/tool'])) : clean), baseLock: () => lock({ 'node_modules/tool': { version: '0.9.0' } }) })
+  assert.match(cli.problems.join(), /新帶進來的:tool/, 'AI 命令列工具那份鎖檔同一套')
+})
+
+test('每日開單:沒開過的各一張、開過的不重開、npm 自己那棵與 low 不開;讀不到 issue 不開', () => {
+  const audit = (path) => (path === AUDITED_LOCKS[0]
+    ? parsed(finding('tool', ['node_modules/tool']), finding('other', ['node_modules/other'], { url: URL_B }), finding('inner', ['node_modules/npm/node_modules/inner'], { url: `${URL_B}x` }), finding('small', ['node_modules/small'], { severity: 'low', url: `${URL_A}x` }))
+    : parsed(finding('tool', ['node_modules/tool'])))
+  const created = []
+  const opened = openToolAdvisoryIssues({ audit, issues: () => [{ title: toolAdvisoryIssueTitle(URL_B) }], create: (issue) => created.push(issue) })
+  assert.deepEqual(opened, [toolAdvisoryIssueTitle(URL_A)])
+  assert.match(created[0].body, /28 天/)
+  assert.throws(() => openToolAdvisoryIssues({ audit, issues: () => { throw new Error('x') }, create: () => assert.fail('不該開') }), /x/)
+})
+
+test('安裝時印的提醒', () => {
+  assert.deepEqual(toolAdvisoryNotice({}), [])
+  assert.match(toolAdvisoryNotice({ toolFindings: [{ name: 'tool', severity: 'high', advisories: [URL_A] }] }).join('\n'), /GOV-TOOL-ADVISORY[\s\S]*tool high ← https/)
+})

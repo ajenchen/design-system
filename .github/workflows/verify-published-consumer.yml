@@ -141,6 +141,36 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/gates/browser/verify-published-deploy.mjs --against=latest-release
 
+  # 只打在不進產品的開發工具上的公告(BL-1514):發版前只提醒,這裡每天把還沒開過的各開一張 issue;開立日是期限的起點,
+  # 過期由 PR 的 introduced-tool-advisories.mjs 擋。有公告時本 job 是綠的;讀不到公告或開不了 issue 才紅。
+  tool-advisories:
+    name: Open issues for new development tool advisories
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Open one issue per new advisory
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/gates/static/introduced-tool-advisories.mjs --open-issues
+
   report-scheduled-failure:
     name: Open or update the published-consumer issue
     needs: [verify]

@@ -540,6 +540,7 @@
     "gate:scripts/gates/static/inline-edit-view-geometry-invariant.mjs": "ui-source",
     "gate:scripts/gates/static/install-candidate-dependencies.mjs": "ci-infra",
     "gate:scripts/gates/static/interaction-ladder-invariant.mjs": "ui-source",
+    "gate:scripts/gates/static/introduced-tool-advisories.mjs": "release-install",
     "gate:scripts/gates/static/item-content-leading-coherence.mjs": "ui-source",
     "gate:scripts/gates/static/merge-point.mjs": "backlog-flow",
     "gate:scripts/gates/static/named-constant-drift-invariant.mjs": "ui-source",

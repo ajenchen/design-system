@@ -1,0 +1,156 @@
+// 不進產品的開發工具被新公告打到時,發版前的檢查怎麼判(BL-1514;只給設計系統自己,不出貨)。
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「只打在不進產品的開發工具上的公告(AI 命令列工具那棵樹也算)只提醒,每日排程各開一張 issue」
+// 同意的範圍記在 BL-1514:不進產品、後來才被公告、不是 critical 的,只提醒並自動記待辦、不再擋發版。
+//
+// 會進產品 = 裝了設計系統套件就會跟著進產品的節點,兩邊聯集:npm 沒標 dev 的,加上從 packages/design-system 的相依(含 peer)一路走到底的。
+// 後一半不能省:本 repo 的 .npmrc 開 legacy-peer-deps,npm 不走 peer,react-is 這類會被標成開發用。
+// 鎖檔裡找不到的節點一律當會進產品(從嚴)。
+//
+// 三個使用者:
+//   setup-authority-governance.mjs  安裝後的稽核:工具只提醒(進產品的、critical、到期的、認列過又變了的照擋)
+//   introduced-tool-advisories.mjs  必過的那一支:這次改動新帶進來的、提醒過期的 → 擋
+//   同上 --open-issues              每日排程:每則新公告開一張 issue,開立日就是期限的起點
+import { GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS, GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT } from './governance-dependency-bootstrap.mjs'
+
+export const TOOL_ADVISORY_CODE = 'GOV-TOOL-ADVISORY'
+// 提醒最多掛幾天。AI 推導,user 沒說過這個數字:接受 tar 通報那次的延期就是四週。改這個數字要先問。
+export const TOOL_ADVISORY_GRACE_DAYS = 28
+const PRODUCT_WORKSPACE = 'packages/design-system'
+const DAY_MS = 86_400_000
+
+/** 鎖檔的一個節點往外找相依 name 會落在哪個節點(Node 的解析順序:自己底下 → 一層層往上)。找不到 → null */
+function resolveFrom(packages, from, name) {
+  for (let base = from; ; ) {
+    const path = `${base ? `${base}/` : ''}node_modules/${name}`
+    if (packages[path]) return path
+    if (!base) return null
+    const up = base.lastIndexOf('/node_modules/')
+    base = up >= 0 ? base.slice(0, up) : ''
+  }
+}
+
+/** 純函式:鎖檔 → 會進產品的節點路徑。形狀不對就丟錯(讀不到不能當成沒有)。 */
+export function shippedLockNodes(lock) {
+  const packages = lock?.packages
+  if (!packages || typeof packages !== 'object' || !packages[PRODUCT_WORKSPACE]) throw new Error(`鎖檔讀不出 ${PRODUCT_WORKSPACE},算不出哪些套件會進產品`)
+  const shipped = new Set(Object.keys(packages).filter((path) => path.includes('node_modules/') && !packages[path].link && packages[path].dev !== true))
+  const queue = [PRODUCT_WORKSPACE]
+  const seen = new Set(queue)
+  while (queue.length) {
+    const from = queue.pop()
+    const node = packages[from]
+    for (const name of Object.keys({ ...node.dependencies, ...node.optionalDependencies, ...node.peerDependencies })) {
+      let path = resolveFrom(packages, from, name)
+      if (path && packages[path].link) path = packages[path].resolved
+      if (!path || seen.has(path)) continue // 選用而沒裝的 peer 不在鎖檔裡
+      seen.add(path)
+      queue.push(path)
+      if (path.includes('node_modules/')) shipped.add(path)
+    }
+  }
+  return shipped
+}
+
+/** 純函式:回一支「這一筆發現是不是只打在工具上」的判定。有一個節點會進產品、或鎖檔裡沒有 → false。 */
+export function toolOnlyFinding(lock) {
+  const shipped = shippedLockNodes(lock)
+  return (finding) => Array.isArray(finding?.nodes) && finding.nodes.length > 0
+    && finding.nodes.every((node) => Boolean(lock.packages[node]) && !shipped.has(node))
+}
+
+/** 安裝時印的提醒(沒有就回空陣列) */
+export function toolAdvisoryNotice(receipt) {
+  const items = receipt?.toolFindings ?? []
+  if (!items.length) return []
+  return [
+    `⚠️  ${TOOL_ADVISORY_CODE}:有新公告打到不進產品的開發工具,只提醒、不擋。每日排程會開 issue,開立後 ${TOOL_ADVISORY_GRACE_DAYS} 天還沒處理就擋:`,
+    ...items.map((item) => `   · ${item.name} ${item.severity} ← ${item.advisories.join(', ') || '(經由其他套件)'}`),
+  ]
+}
+
+// npm 自己帶的那棵樹有自己的把關(逐則認列 + 換版就回到逐則擋),這裡不重判
+const insideGovernanceNpm = (path) => path === 'node_modules/npm' || path.startsWith('node_modules/npm/') || /^node_modules\/npm-runtime-[^/]+-patch$/.test(path)
+const identity = (packages, path) => `${packages[path]?.name ?? path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length)}@${packages[path]?.version ?? '?'}`
+const countOf = (packages) => {
+  const count = new Map()
+  for (const path of Object.keys(packages)) if (path.includes('node_modules/')) count.set(identity(packages, path), (count.get(identity(packages, path)) ?? 0) + 1)
+  return count
+}
+
+/**
+ * 純函式:被公告打到的節點裡,這次改動新帶進來的。比的是「套件@版本有幾份」,不是路徑:
+ * 同一則公告多打到一份看得出來,只是換位置(npm 重排)不算新帶進來。
+ * findings = parseAuditFindings 的結果(Map)。
+ */
+export function introducedAdvisoryNodes(findings, headLock, baseLock) {
+  if (!headLock?.packages || !baseLock?.packages) throw new Error('鎖檔的形狀不對,比不出這次改動帶進了什麼')
+  const head = countOf(headLock.packages)
+  const base = countOf(baseLock.packages)
+  const introduced = []
+  for (const [name, finding] of findings) {
+    const nodes = finding.nodes.filter((node) => !insideGovernanceNpm(node))
+    const fresh = nodes.filter((node) => {
+      const id = identity(headLock.packages, node)
+      return !headLock.packages[node] || head.get(id) > (base.get(id) ?? 0)
+    })
+    if (fresh.length) introduced.push({ name, severity: finding.severity, nodes: fresh.map((node) => `${node}(${identity(headLock.packages, node)})`), advisories: [...finding.advisories].sort() })
+  }
+  return introduced.sort((left, right) => (left.name < right.name ? -1 : 1))
+}
+
+const GHSA = /GHSA(?:-[a-z0-9]{4}){3}/i
+export const advisoryIdOf = (advisory) => GHSA.exec(advisory)?.[0] ?? advisory
+export const toolAdvisoryIssueTitle = (advisory) => `開發工具的安全公告:${advisoryIdOf(advisory)}`
+
+/** 純函式:要掛提醒的公告 → [{ advisory, severity, packages }]。npm 自己帶的那棵樹另有每日檢查,不重開 issue;low 本來就不擋。 */
+export function toolAdvisories(findings) {
+  const found = new Map()
+  for (const [name, finding] of findings) {
+    if (!['moderate', 'high', 'critical'].includes(finding.severity) || finding.nodes.every(insideGovernanceNpm)) continue
+    for (const advisory of finding.advisories) {
+      const entry = found.get(advisory) ?? { advisory, severity: finding.severity, packages: [] }
+      entry.packages.push(name)
+      found.set(advisory, entry)
+    }
+  }
+  return [...found.values()].sort((left, right) => (left.advisory < right.advisory ? -1 : 1))
+}
+
+/** 純函式:哪些公告的期限過了。issues = readToolAdvisoryIssues 的結果;同一則開過幾張,從最早那張算(關掉再開不會重算)。 */
+export function overdueToolAdvisories(advisories, issues, now) {
+  return advisories.flatMap((entry) => {
+    const opened = issues.filter((issue) => issue.title === toolAdvisoryIssueTitle(entry.advisory)).map((issue) => Date.parse(issue.created_at))
+    if (!opened.length) return []
+    if (opened.some(Number.isNaN)) throw new Error(`issue 的開立日讀不懂:${toolAdvisoryIssueTitle(entry.advisory)}`)
+    const due = Math.min(...opened) + TOOL_ADVISORY_GRACE_DAYS * DAY_MS
+    return now > due ? [{ ...entry, due: new Date(due).toISOString().slice(0, 10) }] : []
+  })
+}
+
+const ISSUE_AUTHOR = 'github-actions[bot]'
+const MAX_PAGES = 30
+
+/**
+ * 讀排程開過的 issue(I/O;清單含 PR,在這裡濾掉;request 注入:(path) => { ok, code, text })。只認排程那個帳號開的 —— 公開庫誰都能開同名的 issue。
+ * 讀不到先重試(次數與退避同稽核),仍讀不到就丟錯,由呼叫端擋。
+ */
+export function readToolAdvisoryIssues(repository, request, { sleep, retryLimit = GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT, backoffMs = GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS } = {}) {
+  const page = (number) => {
+    const path = `repos/${repository}/issues?state=all&per_page=100&page=${number}`
+    for (let attempt = 1; ; attempt += 1) {
+      const response = request(path)
+      let body = null
+      try { body = response?.ok ? JSON.parse(response.text) : null } catch { body = null }
+      if (Array.isArray(body)) return body
+      if (attempt >= retryLimit) throw new Error(`讀不到排程開的 issue(試了 ${attempt} 次,HTTP ${response?.code ?? '?'})`)
+      sleep(backoffMs * attempt)
+    }
+  }
+  const issues = []
+  for (let number = 1; number <= MAX_PAGES; number += 1) {
+    const body = page(number)
+    issues.push(...body.filter((issue) => issue?.user?.login === ISSUE_AUTHOR && !issue.pull_request))
+    if (body.length < 100) return issues
+  }
+  throw new Error(`issue 與 PR 超過 ${MAX_PAGES * 100} 筆,讀不完`)
+}

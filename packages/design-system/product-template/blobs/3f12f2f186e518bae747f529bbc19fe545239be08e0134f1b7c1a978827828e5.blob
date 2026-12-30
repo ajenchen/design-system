@@ -1041,6 +1041,8 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   now = new Date(),
   // 'fail'(預設,enforce)/ 'report'(消費端政策 enforce-consumer-release):沒過認列、整筆關在治理工具 npm 樹裡的發現改列進收據、不擋
   untriagedRuntimeAdvisories = 'fail',
+  // 設計系統自己的安裝才給(BL-1514):(finding) => 這一筆是不是只打在不進產品的開發工具上。是 → 記進收據的 toolFindings、不擋。不給 = 全擋(使用端)
+  toolOnlyFinding = null,
   // 只給測試注入(例:暫填 user 原話、到期日相對於 now、重現「發版時還沒認列某一則」的舊版);正式呼叫端一律用預設值。
   tarAdvisoryDispositions = TAR_ADVISORY_DISPOSITIONS,
   tarHistoricalAdvisoryDispositions = TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS,
@@ -1121,6 +1123,7 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   const remediated = []
   const untriaged = []
   const failures = []
+  const tools = []
   for (const [name, finding] of entries) {
     if (isCriticalAuditFinding(finding)) {
       counted.critical += 1
@@ -1134,8 +1137,10 @@ export function evaluateVerifiedHighVulnerabilityAudit({
       assertRemediatedFinding(name, finding, report.vulnerabilities, { today, tarAdvisoryDispositions, tarHistoricalAdvisoryDispositions, tarOverlayVersion, tarReplacedVersion, npmVersion, semverAdvisoryDispositions, npmBundledFindings })
       remediated.push(name)
     } catch (error) {
-      if (untriagedRuntimeAdvisories !== 'report' || !confinedToRuntime.has(name) || carriesExpiredAcceptance(finding)) throw error
-      failures.push({ name, finding, error })
+      if (carriesExpiredAcceptance(finding)) throw error
+      if (untriagedRuntimeAdvisories === 'report' && confinedToRuntime.has(name)) failures.push({ name, finding, error })
+      else if (toolOnlyFinding?.(finding)) tools.push({ name, finding, error })
+      else throw error
     }
   }
   // 只有「本版沒認列的新一則」才提醒(user 12-16 採甲的範圍):同一筆裡只要有一則已認列的通報被改了嚴重度或範圍
@@ -1154,6 +1159,8 @@ export function evaluateVerifiedHighVulnerabilityAudit({
     // 原本截在 400 字,22 則 tar 只印得出前 4 則(整合分支 2b55fa96b Verify fresh consumer 對照組 (a) 指名不到其餘 18 則)。
     reason: String(error?.message || error).replace(/^GOV-DEPENDENCY-BOOTSTRAP-001:/, ''),
   }))
+  // 認列過的通報等級或範圍變了:打在工具上也照擋
+  for (const tool of tools) if (advisoryClasses(tool.finding).includes('changed')) throw tool.error
   const viaNames = ({ finding }) => finding.via.filter((via) => typeof via === 'string')
   const reportable = new Set()
   const derived = []
@@ -1183,7 +1190,12 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   return Object.freeze({
     schemaVersion: 1,
     kind: 'verified-high-vulnerability-audit-receipt',
-    status: untriaged.length ? 'passed-with-untriaged-runtime-advisories' : 'passed',
+    status: untriaged.length ? 'passed-with-untriaged-runtime-advisories' : tools.length ? 'passed-with-tool-advisories' : 'passed',
+    ...(tools.length ? { toolFindings: Object.freeze(tools.map(({ name, finding }) => Object.freeze({
+      name,
+      severity: finding.severity,
+      advisories: Object.freeze(finding.via.filter((via) => via && typeof via === 'object').map((via) => String(via.url || `source:${via.source}`))),
+    }))) } : {}),
     untriagedRuntimeFindings: Object.freeze(untriaged.sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0))),
     rawAuditSha256: createHash('sha256').update(rawBytes).digest('hex'),
     runtimeOverlayIdentity: npmRuntime.securityOverlay.identityDigest,
@@ -1271,6 +1283,7 @@ export function runVerifiedHighVulnerabilityAudit(command, args, {
   report = (line) => console.error(line),
   registry = GOVERNANCE_DEPENDENCY_REGISTRY,
   untriagedRuntimeAdvisories = 'fail',
+  toolOnlyFinding = null,
 } = {}) {
   const trustArgs = verifiedNodeTrustArgs()
   const trustArgCount = trustArgs.length
@@ -1302,6 +1315,7 @@ export function runVerifiedHighVulnerabilityAudit(command, args, {
         npmRuntime,
         installedOverlayReceipt,
         untriagedRuntimeAdvisories,
+        toolOnlyFinding,
       })
     } catch (error) {
       if (!isTransientAdvisoryEndpointFailure(error)) throw error
@@ -2058,6 +2072,8 @@ export async function runVerifiedGovernanceDependencyBootstrap({
   errorPrefix = 'GOV-DEPENDENCY-BOOTSTRAP-001',
   vulnerabilityPolicy = 'enforce',
   advisoryNoticeAudience = 'consumer',
+  // 設計系統自己的安裝才給(evaluateVerifiedHighVulnerabilityAudit 的同名參數);只在 enforce-consumer-release 政策下用
+  toolOnlyFinding = null,
   report = (line) => console.error(line),
 } = {}) {
   invariant(GOVERNANCE_VULNERABILITY_POLICIES.includes(vulnerabilityPolicy), `unsupported vulnerability policy:${String(vulnerabilityPolicy)}`, errorPrefix)
@@ -2125,6 +2141,7 @@ export async function runVerifiedGovernanceDependencyBootstrap({
             errorPrefix,
             registry,
             untriagedRuntimeAdvisories: vulnerabilityPolicy === CONSUMER_RELEASE_VULNERABILITY_POLICY ? 'report' : 'fail',
+            toolOnlyFinding: vulnerabilityPolicy === CONSUMER_RELEASE_VULNERABILITY_POLICY ? toolOnlyFinding : null,
           }),
         }), { errorPrefix })
         skippedChecks.push(...(auditReceipt?.skipped ?? []))
@@ -2349,6 +2366,7 @@ export function runAuditFindingsJson(cli, root, {
   sleep = sleepSync,
   report = (line) => console.error(line),
   registry = GOVERNANCE_DEPENDENCY_REGISTRY,
+  timeoutMs = 30 * 60 * 1_000,
 } = {}) {
   for (let attempt = 1; ; attempt += 1) {
     const result = runner(process.execPath, verifiedNpmNodeArgv(cli, differentialAuditArgs(registry)), {
@@ -2357,7 +2375,7 @@ export function runAuditFindingsJson(cli, root, {
       encoding: 'utf8',
       shell: false,
       stdio: ['ignore', 'pipe', 'pipe'],
-      timeout: 30 * 60 * 1_000,
+      timeout: timeoutMs,
       windowsHide: true,
     })
     if (result?.error) throw result.error

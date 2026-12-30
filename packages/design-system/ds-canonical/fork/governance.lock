@@ -1143,7 +1143,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/3625e02235cf166a50649a4d704cfb68fead69d0e168c481df013ebae9f6be25.blob",
-      "sha256": "dda6aea918a1822f53c7a9a6f01c7bf888fb235b7a091831376bb3b1b50f88ec",
+      "sha256": "d97203a9e684d5d51cf75c032c8172344bed2b9e62bed1e86d961ef6590a90ba",
       "source": "scripts/setup-provider-cli-toolchain.mjs",
       "classification": null,
       "destination": "scripts/setup-provider-cli-toolchain.mjs"
@@ -1175,7 +1175,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/46f10bc55cdfdf834d0749eebff42ea0bb8576f361b36d2b6ba1851354c50150.blob",
-      "sha256": "97ee1e7560773ee9db1bac331acc151f4486c01f3c6b3bc13242085ffd53bab9",
+      "sha256": "3f12f2f186e518bae747f529bbc19fe545239be08e0134f1b7c1a978827828e5",
       "source": "scripts/lib/governance-dependency-bootstrap.mjs",
       "classification": null,
       "destination": "scripts/lib/governance-dependency-bootstrap.mjs"

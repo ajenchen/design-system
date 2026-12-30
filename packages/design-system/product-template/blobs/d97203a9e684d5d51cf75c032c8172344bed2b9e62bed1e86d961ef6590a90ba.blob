@@ -28,7 +28,9 @@ import {
   createIsolatedGovernanceNpmEnvironment,
   GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS,
   GOVERNANCE_DEPENDENCY_REGISTRY,
+  isCriticalAuditFinding,
   probeMirrorAdvisoryEndpoint,
+  runAuditFindingsJson,
   runClosedBootstrapStep,
   runPolicyRegistrySignatureAudit,
   runPolicyVulnerabilityAudit,
@@ -1389,11 +1391,13 @@ export async function setupProviderCliToolchain({
       async () => runPolicyVulnerabilityAudit({
         registryPolicy,
         fallbackOn: () => true,
-        // 封閉網路宣告(BL-511):先問鏡像有沒有弱點端點;這裡的稽核只有結束碼,不能拿失敗當「端點不在」
+        // 封閉網路宣告(BL-511):先問鏡像有沒有弱點端點,不能拿失敗當「端點不在」
         closedNetworkAdvisories: registryPolicy.closedNetwork
           ? await probeMirrorAdvisoryEndpoint(registryPolicy, { environment: baseEnvironment, authorization: registryCredential?.header ?? null })
           : null,
-        run: (auditRegistry) => npmStep(['audit', '--audit-level=high', `--registry=${auditRegistry}`], AUDIT_TIMEOUT_MS),
+        run: (auditRegistry) => judgeProviderCliAdvisories(runAuditFindingsJson(npmRuntime.cli, staging, {
+          environment, runner, label: 'provider CLI', prefix: ERROR_PREFIX, registry: auditRegistry, timeoutMs: AUDIT_TIMEOUT_MS,
+        }).findings, { role: authority.role }),
       }),
     ]
     for (const [index, step] of npmSteps.entries()) {
@@ -1434,6 +1438,18 @@ export async function setupProviderCliToolchain({
       }
     }
   }
+}
+
+/**
+ * AI 命令列工具那棵樹的公告(BL-1514)。設計系統自己(role authority):只提醒、逐則印出,critical 照擋;這次改動新帶進來的由必過的
+ * introduced-tool-advisories.mjs 擋。使用端(role consumer):照舊 high 以上就擋。公告讀不到由 runAuditFindingsJson 丟錯,兩邊都擋。
+ */
+export function judgeProviderCliAdvisories(findings, { role = 'consumer', report = (line) => console.error(line) } = {}) {
+  const items = [...findings].filter(([, finding]) => ['high', 'critical'].includes(finding.severity))
+  const describe = ([name, finding]) => `${name} ${finding.severity} ← ${[...finding.advisories].sort().join(', ') || '(經由其他套件)'}`
+  const blocking = items.filter(([, finding]) => role !== 'authority' || isCriticalAuditFinding(finding))
+  invariant(blocking.length === 0, `provider CLI audit contains a blocking finding:${blocking.map(describe).join('; ')}`)
+  if (items.length) report(['⚠️  GOV-TOOL-ADVISORY:有公告打到 AI 命令列工具(不進產品),只提醒、不擋:', ...items.map((item) => `   · ${describe(item)}`)].join('\n'))
 }
 
 function isMain() {

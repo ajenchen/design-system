@@ -285,13 +285,28 @@ function successfulRunnerResult(args) {
     semver: bundled('semver', 'moderate', [advisory('semver', row.severity, { source: row.source, url: row.url, range: row.range, ...fields }), advisory('semver', 'moderate')]),
     npm: npmFinding('moderate', ['semver']),
   })
+  // BL-1514:只打在不進產品的開發工具上 → 只提醒,逐筆印出;npm 自己帶的那一份一起被打到也一樣
+  const onTree = (name, nodes, severity = 'high') => ({ [name]: { ...bundled(name, severity, [advisory(name, severity)], []), nodes } })
+  for (const severity of ['moderate', 'high']) {
+    const { result, notice } = await install(onTree('minimatch', ['node_modules/minimatch'], severity))
+    assert.equal(result.vulnerabilityAudit.status, 'passed-with-tool-advisories')
+    assert.ok(notice.includes('GOV-TOOL-ADVISORY') && notice.includes(`minimatch ${severity} ← ${NEW_URL}`), notice)
+    await assert.rejects(() => install(onTree('minimatch', ['node_modules/minimatch'], severity), { vulnerabilityPolicy: 'enforce' }), /minimatch finding/, '明寫 enforce 照舊全擋')
+  }
+  const both = await install({
+    minimatch: { ...bundled('minimatch', 'moderate', [advisory('minimatch', 'moderate')]), nodes: ['node_modules/minimatch', 'node_modules/npm/node_modules/minimatch'] },
+    npm: npmFinding('moderate', ['minimatch']),
+  })
+  assert.deepEqual(both.result.vulnerabilityAudit.toolFindings.map((item) => item.name), ['minimatch'], '兩份都是工具 → 只提醒')
+
   for (const [why, findings, pattern] of [
     ['critical', newOne('critical'), /unremediated critical finding:/],
     ['專案自己的樹', newOne('high', (value) => { value.ssri.nodes = ['node_modules/ssri'] }), /unremediated high\/moderate finding:ssri/],
-    ['同一筆同時打在專案自己的那一份與 npm 內建那一份', {
-      minimatch: { ...bundled('minimatch', 'moderate', [advisory('minimatch', 'moderate')]), nodes: ['node_modules/minimatch', 'node_modules/npm/node_modules/minimatch'] },
-      npm: npmFinding('moderate', ['minimatch']),
-    }, /minimatch finding/],
+    ['會進產品的(鎖檔沒標 dev)', onTree('@tanstack/react-table', ['node_modules/@tanstack/react-table']), /unremediated high\/moderate finding:@tanstack\/react-table/],
+    ['會進產品的(只從 peer 走得到,npm 標成 dev)', onTree('react-is', ['node_modules/react-is']), /unremediated high\/moderate finding:react-is/],
+    ['同一筆打在工具與會進產品的', onTree('minimatch', ['node_modules/minimatch', 'node_modules/react-is']), /minimatch finding/],
+    ['工具但是 critical', onTree('minimatch', ['node_modules/minimatch'], 'critical'), /unremediated critical finding:minimatch/],
+    ['認列過的那一則等級變了,又打在工具上', { semver: { ...bundled('semver', 'moderate', [advisory('semver', 'low', { source: row.source, url: row.url, range: row.range }), advisory('semver', 'moderate')], []), nodes: ['node_modules/semver'] } }, /semver finding/],
     ['已認列那一則的等級變了', acceptedPlusNew({ severity: 'low' }), /semver finding/],
     ['已認列那一則的範圍變了', acceptedPlusNew({ range: '>=7.0.0 <7.9.0' }), /semver finding/],
   ]) await assert.rejects(() => install(findings), pattern, `${why} → 照擋`)

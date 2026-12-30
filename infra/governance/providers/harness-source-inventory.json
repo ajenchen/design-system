@@ -1025,6 +1025,7 @@
           "scripts/tests/gates/static/test-hover-own-pair-invariant.mjs",
           "scripts/tests/gates/static/test-inline-edit-view-geometry-invariant.mjs",
           "scripts/tests/gates/static/test-install-candidate-dependencies.mjs",
+          "scripts/tests/gates/static/test-introduced-tool-advisories.mjs",
           "scripts/tests/gates/static/test-item-content-leading-coherence.mjs",
           "scripts/tests/gates/static/test-naming-structure-invariant.mjs",
           "scripts/tests/gates/static/test-node-version-ssot-invariant.mjs",

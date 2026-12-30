@@ -23,6 +23,7 @@ import {
 import {
   resolveExactNpmArtifact,
 } from '../../lib/verified-exact-npm-runtime.mjs'
+import { toolAdvisoryNotice, toolOnlyFinding } from '../../lib/tool-advisories.mjs'
 import {
   assertGitVisibleWorktreeUnchanged,
   captureGitVisibleWorktree,
@@ -48,6 +49,7 @@ export const DEPENDENCY_PROGRAM_PATHS = Object.freeze([
   'scripts/gates/static/setup-authority-governance.mjs',
   'scripts/lib/governance-dependency-bootstrap.mjs',
   'scripts/lib/npm-registry-mirror.mjs',
+  'scripts/lib/tool-advisories.mjs',
   'scripts/lib/verified-exact-npm-runtime.mjs',
   'scripts/lib/worktree-fingerprint.mjs',
 ])
@@ -210,7 +212,7 @@ export async function runAuthorityDependencySetup({
   // 裝別棵樹(--root):bootstrap 只守那棵樹的安裝輸入,程式檔在它真正所在的 programRoot 守。
   const foreignTree = root !== programRoot
   const programSnapshot = foreignTree ? authoritySnapshot(programRoot, DEPENDENCY_PROGRAM_PATHS) : null
-  return runVerifiedGovernanceDependencyBootstrap({
+  const dependencies = await runVerifiedGovernanceDependencyBootstrap({
     root,
     platform,
     nodeVersion,
@@ -218,6 +220,7 @@ export async function runAuthorityDependencySetup({
     runner,
     vulnerabilityPolicy,
     advisoryNoticeAudience: 'authority',
+    toolOnlyFinding: toolOnlyFinding(JSON.parse(regularBytes(root, 'package-lock.json').toString('utf8'))),
     ...(runtimeFactory ? { runtimeFactory } : {}),
     authorityPaths: foreignTree ? DEPENDENCY_INSTALL_INPUT_PATHS : DEPENDENCY_AUTHORITY_PATHS,
     expectedNpmrcLines: GOVERNANCE_CLOSED_PROJECT_NPM_CONFIG_LINES,
@@ -238,6 +241,8 @@ export async function runAuthorityDependencySetup({
       if (programSnapshot) assertAuthoritySnapshot(programRoot, programSnapshot)
     },
   })
+  for (const line of toolAdvisoryNotice(dependencies.vulnerabilityAudit)) console.error(line)
+  return dependencies
 }
 
 export async function runAuthorityGovernanceSetup(options = {}) {
@@ -326,7 +331,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
         ? verifyAuthorityRuntime()
         : await runAuthorityGovernanceSetup()
     const auditStatus = result.vulnerabilityAudit?.status ?? 'no audit receipt'
-    const reportPolicy = (parsed.vulnerabilityPolicy && parsed.vulnerabilityPolicy !== 'enforce') || auditStatus === 'passed-with-untriaged-runtime-advisories'
+    const reportPolicy = (parsed.vulnerabilityPolicy && parsed.vulnerabilityPolicy !== 'enforce') || /^passed-with-/.test(auditStatus)
     const label = parsed.mode === 'dependencies-only'
       ? `dependency setup${reportPolicy ? `(vulnerability policy:${parsed.vulnerabilityPolicy ?? 'default'};${auditStatus})` : ''}`
       : parsed.mode === 'verify-runtime'
