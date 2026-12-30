@@ -38407,7 +38407,8 @@
         "defense-health/overlap/Verify static(tsc + tests + build) › Focused governance and release SSOT checks",
         "defense-health/unmeasured/overlap/scheduled",
         "defense-health/overlap/Verify browser(overlay nested dismiss) › Calendar, inner parts, spreadsheet and panel click-outside (browser)",
-        "defense-health/overlap/Verify static(tsc + tests + build) › Registered test scripts nothing was running"
+        "defense-health/overlap/Verify static(tsc + tests + build) › Registered test scripts nothing was running",
+        "defense-health/overlap/Verify browser(searchable menu focus) › Searchable menu keeps focus in its search box (browser)"
       ],
       "verifiedAt": "c31c1d5e1"
     },
