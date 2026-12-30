@@ -2642,6 +2642,8 @@ export const CHEAP_NONE_RAN = '沒量到 —— --cheap-static 一條都沒在�
 export const NOT_WORTH = '這次不用先在本機跑,交 CI 驗'
 /** 印給人看的一句:哪幾行先在本機跑、為什麼 */
 const localFirstText = ({ state, why, placement }) => { const local = [...placement.values()].filter((v) => v.place === LOCAL).length; return `${state === 'none' ? `${NOT_WORTH}。` : ''}${why};本機 ${local} 行、交 CI ${placement.size - local} 行(scripts/lib/check-placement.mjs localFirstSelection)` }
+// 一個指令抓標籤也更新 origin/main:淺 clone 與單分支 clone 跑 `git fetch origin main` 不會更新 origin/main
+const FETCH_HINT = 'git fetch --tags origin main:refs/remotes/origin/main(淺 clone 加 --unshallow)'
 export function runSummary(results, { ciReadable = false, cheapOnly = false, notWorth = null } = {}) {
   const count = (s) => results.filter((r) => r.status === s).length
   const lines = [`DONE fails=${count('FAIL')} ok=${count('OK')} skipped=${count('SKIP')} 沒量到=${count('UNMEASURED')}${count('BASE_RED') ? ` 基底已紅=${count('BASE_RED')}` : ''}(共 ${results.length} 步)`]
@@ -2657,7 +2659,7 @@ export function runSummary(results, { ciReadable = false, cheapOnly = false, not
   if (noneRan) lines.push(`  ${CHEAP_NONE_RAN}`)
   // 首輪紅過的行沒量到 = 這趟要防的事沒防到:有 CI 也不給綠(BL-1021)
   const missed = results.filter((r) => r.status === 'UNMEASURED' && r.mustMeasure).length
-  if (missed) lines.push(`  首輪紅過的行有 ${missed} 支沒量到,這趟不算過。缺版本標籤或主線時:git fetch --tags origin && git fetch origin main(淺 clone 兩個指令都加 --unshallow,只加一次即可),再重跑`)
+  if (missed) lines.push(`  首輪紅過的行有 ${missed} 支沒量到,這趟不算過。缺版本標籤或主線時:${FETCH_HINT},再重跑`)
   const exitCode = count('FAIL') || results.changedMidRun ? 1 : noneRan || missed || (count('UNMEASURED') && !ciReadable) ? 2 : 0
   return { lines, exitCode }
 }
@@ -2817,13 +2819,15 @@ cli: if (isDirectRun(import.meta.url)) {
   const doc = yaml.parse(readAt(head, CI_WORKFLOW))
   if (head) pkgScripts = JSON.parse(readAt(head, 'package.json')).scripts ?? {}
   const askedBase = argValue('--base')
-  if (askedBase && !argValue('--files') && spawnSync('git', ['rev-parse', '--verify', '--quiet', `${askedBase}^{commit}`], { cwd: ROOT }).status !== 0) {
-    console.error(`✗ ci-steps-for-changes:找不到比對基準 ${askedBase}。先 git fetch --tags origin && git fetch origin main:refs/remotes/origin/main(淺 clone 加 --unshallow),再重跑`)
+  // 沒帶 --base 時底下拿 origin/main 算 merge-base;找不到一樣先講怎麼補,不丟堆疊
+  const neededRef = argValue('--files') ? null : (askedBase ?? 'origin/main')
+  if (neededRef && spawnSync('git', ['rev-parse', '--verify', '--quiet', `${neededRef}^{commit}`], { cwd: ROOT }).status !== 0) {
+    console.error(`✗ ci-steps-for-changes:找不到比對基準 ${neededRef}。先 ${FETCH_HINT},再重跑`)
     process.exit(2)
   }
   if (CHEAP_STATIC) {
     const main = spawnSync('git', ['log', '-1', '--format=%h %cI', 'origin/main'], { cwd: ROOT, encoding: 'utf8' })
-    console.log(main.status === 0 ? `比對用的主線 origin/main = ${main.stdout.trim()}(過期會假紅假綠,先 git fetch origin main)` : '找不到主線 origin/main:git fetch origin main:refs/remotes/origin/main(淺 clone 加 --unshallow)')
+    console.log(main.status === 0 ? `比對用的主線 origin/main = ${main.stdout.trim()}(過期會假紅假綠;更新:${FETCH_HINT})` : `找不到主線 origin/main:${FETCH_HINT}`)
   }
   const files = changedFiles({ base: askedBase, head, files: argValue('--files') })
   const from = argValue('--files') ? null : (argValue('--base') ?? git('merge-base', head ?? 'HEAD', 'origin/main').trim())
