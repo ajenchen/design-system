@@ -2832,6 +2832,7 @@
         {"id":"0.1.0-beta.169/codemod-guide","target":"qijenchen-ds-codemod guide","note":"不用先升級就能看某一版的升級文件:npm exec --yes --package=@qijenchen/design-system@<版本> -- qijenchen-ds-codemod guide。sync-all 停下而且檔案都還原時,會印出目標版的這一行,專案設了公司鏡像就帶上鏡像網址;自己打時,npm 設定沒指到鏡像的要加 --registry=<鏡像>。","spec":"tools/README.md「Design-system migration tools」","paths":["packages/design-system/tools/codemods/cli.mjs","scripts/sync-all.mjs"]}
       ],
       "noVisibleChange": [
+        {"backlog":["BL-1075","BL-1486"],"reason":"DS 自己的發版工具與安裝檢查:0.1.0-beta.168 就做完,這裡補登編號;套件內容不變。"},
         {"backlog":["BL-1516"],"reason":"DS 自己的雲端檢查:0.1.0-beta.168 合併後被停掉的那一輪補跑到綠,Storybook 站也換好了;套件內容不變。"},
         {"paths":["packages/design-system/src/components/DateGrid/date-grid.tsx","packages/design-system/src/components/DateGrid/date-grid.css"],"reason":"月曆格子的今天短線與列頭列尾收邊搬進樣式檔、多一個內部用的讀屏名稱參數;日期選擇器與 DateGrid 的畫面與讀屏名稱不變。"}
       ]
