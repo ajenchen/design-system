@@ -2107,7 +2107,7 @@ export function shimCheckRows(repository, headSha, transport = curlGitHub) {
     }
     return latestCheckRows(runs.map(item => {
       const run = suiteRun.get(item.check_suite?.id)
-      const source = run ? `${run.name}/${run.event}` : `${item.app?.slug || item.app?.name || ''}/`
+      const source = run ? `${workflowKeyOf(run)}/${run.event}` : `${item.app?.slug || item.app?.name || ''}/`
       return { item, startedAt: item.started_at, key: `${item.name}/${source}` }
     })).map(({ item }) => shimRowFromStatus(item.status, item.conclusion, item.name, item.app?.name || ''))
   }
@@ -2125,11 +2125,13 @@ export function shimCheckRows(repository, headSha, transport = curlGitHub) {
     // 每一頁都要讀(readRunJobs):只讀第一頁時,後面的 job 一樣會從清單消失。
     if (!runJobs) return null
     for (const job of runJobs) {
-      rows.push({ job, run, startedAt: job.started_at, key: `${job.name}/${run.name}/${run.event}` })
+      rows.push({ job, run, startedAt: job.started_at, key: `${job.name}/${workflowKeyOf(run)}/${run.event}` })
     }
   }
   return latestCheckRows(rows).map(({ job, run }) => shimRowFromStatus(job.status, job.conclusion, job.name, run.name || ''))
 }
+/** 哪一支 workflow:run.name 不能用 —— ci.yml 設了 run-name 之後它每一輪都不同,被取代的那一輪就去不掉(BL-474 又回來) */
+const workflowKeyOf = (run) => run.workflow_id ?? run.path ?? run.name
 function flagValue(args, flag) {
   const index = args.indexOf(flag)
   return index >= 0 ? args[index + 1] : null

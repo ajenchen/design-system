@@ -6,7 +6,8 @@
  *       (加上範本快照:是不是單純重生要裝套件才量得到,這裡不判,留著)。讀不到 → 不取消(最多浪費機器,不會少驗)。
  *   --finished=<跑完的 run>  舊輪跑完時:同一個 PR 較新的一輪如果只有放行那一格紅(等它等到時限)、還是第 1 次 → 補按一次。
  *       它前面還有別的輪沒跑完 → 先不按(只能按一次,等最後一個跑完那次再按)。
- *       更早的輪都沒有真的紅 → 只重跑放行那一格;有 → 整輪重跑,ci-scope 會重判,紅的那一組這次自己跑。
+ *       更早的輪每一輪都成功而且是第 1 次 → 只重跑放行那一格;其他(紅、被停、重跑過才綠)→ 整輪重跑,ci-scope 會重判,不能沿用的這次自己跑。
+ *       重跑過的舊輪不等它跑完:GitHub 自動重跑的那一次跑完,不保證會再叫醒這支。
  * 不執行 PR 的任何程式:只讀 GitHub API 與 git 物件。GITHUB_TOKEN 要 actions: write;只印,不改 repo。
  */
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -36,14 +37,17 @@ export function supersededWhy({ now, round, files }) {
 /** 這一輪除了放行那一格,還有沒有別的紅(逐格讀不到 = 當成有:整輪重跑比較不會漏) */
 export const reallyRed = (jobs) => !Array.isArray(jobs) || jobs.some((j) => j?.name !== FULL_SUITE_CHECK_NAME && !['success', 'skipped'].includes(j?.conclusion))
 
-/** run 只剩放行那一格紅時要不要補按:回 'suite'(只重跑紅的)、'round'(整輪重跑)或 null。earlier = 它前面的正式輪 [{ status, conclusion, jobs }] */
+/** run 只剩放行那一格紅時要不要補按:回 'suite'(只重跑紅的)、'round'(整輪重跑)或 null。earlier = 它前面的正式輪 [{ status, conclusion, attempt }] */
 export function resumeAction({ run, jobs, fanInName, earlier }) {
   if (run?.status !== 'completed' || run?.conclusion !== 'failure' || Number(run?.run_attempt) !== 1 || !Array.isArray(jobs)) return null
   if (reallyRed(jobs) || !jobs.some((j) => j?.name === FULL_SUITE_CHECK_NAME && j?.conclusion === 'failure')) return null
   // 沿用的那幾組一定是略過的;必過的 Verify 要是綠的(它紅就不是在等舊輪)
   if (!jobs.some((j) => j?.conclusion === 'skipped') || !jobs.some((j) => j?.name === fanInName && j?.conclusion === 'success')) return null
-  if (!earlier.length || earlier.some((r) => r.status !== 'completed')) return null
-  return earlier.some((r) => r.conclusion === 'failure' && reallyRed(r.jobs)) ? 'round' : 'suite'
+  if (!earlier.length) return null
+  // 重跑過的舊輪不能當證據(要第 1 次就綠):不必等它,整輪重跑,ci-scope 會重判
+  if (earlier.some((r) => Number(r.attempt) !== 1)) return 'round'
+  if (earlier.some((r) => r.status !== 'completed')) return null
+  return earlier.every((r) => r.conclusion === 'success') ? 'suite' : 'round'
 }
 
 function listRuns({ repository, branch, sinceMs, transport }) {
@@ -75,7 +79,7 @@ export function runCompanion({ mode, runId, repository, transport, fetchHeads, g
   const rounds = [run, ...runs].map((r) => ({ raw: r, header: r === run ? own : readRoundHeader({ repository, run: r, transport }) })).filter(({ header }) => header.pr === own.pr && header.draft === false)
   // 這一輪自己也在內:它可能就是等舊輪的那一輪,而舊輪在它變紅之前剛好跑完
   for (const { raw: newer } of rounds.filter(({ raw }) => raw.status === 'completed' && raw.conclusion === 'failure' && Number(raw.run_attempt) === 1 && Date.parse(raw.created_at) >= Date.parse(run.created_at))) {
-    const earlier = rounds.filter(({ raw }) => raw !== newer && Date.parse(raw.created_at) <= Date.parse(newer.created_at)).map(({ raw }) => ({ status: raw.status, conclusion: raw.conclusion, jobs: raw.conclusion === 'failure' ? jobsOf(raw.id) : null }))
+    const earlier = rounds.filter(({ raw }) => raw !== newer && Date.parse(raw.created_at) <= Date.parse(newer.created_at)).map(({ raw }) => ({ status: raw.status, conclusion: raw.conclusion, attempt: raw.run_attempt }))
     const action = resumeAction({ run: newer, jobs: jobsOf(newer.id), fanInName, earlier })
     if (!action) { log(`· run ${newer.id} 不用補按`); continue }
     // 按之前再讀一次:別人按過了就不按

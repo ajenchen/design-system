@@ -3823,6 +3823,11 @@ test('BL-474 同族:shim 的 pr checks 跟真 gh 一樣,同名只看最新一輪
   assert.deepEqual(buckets(read(superseded)), ['pass'], '同一個 workflow / 事件的同名列只看最新那一輪')
   const watch = fakeGitHubRest(routes(superseded)).read(['pr', 'checks', '194', '--repo', 'o/r', '--required', '--watch', '--interval', '10'])
   assert.equal(watch.ok, true, '--watch 也不得因被取代的那一輪丟紅')
+  // ci.yml 設了 run-name(BL-1506)→ GitHub 的 name 每一輪不同,同一支 workflow 靠 workflow_id 認;沒有 id 時靠 path
+  const named = (more) => ({ total_count: 2, workflow_runs: [{ name: `PR #194 草稿 ${'a'.repeat(40)}`, event: 'pull_request', check_suite_id: 1, ...more }, { name: `PR #194 合併前 ${'b'.repeat(40)}`, event: 'pull_request', check_suite_id: 2, ...more }] })
+  assert.deepEqual(buckets(read(superseded, named({ workflow_id: 5 }))), ['pass'], 'run 名稱不同、同一支 workflow:照樣只看最新那一輪')
+  assert.deepEqual(buckets(read(superseded, named({ path: '.github/workflows/ci.yml' }))), ['pass'])
+  assert.deepEqual(buckets(read(superseded, named({}))), ['fail', 'pass'], '對照組:只剩名字可認 → 去不掉,兩列都留')
   // 去重是「看最新」,不是「挑綠的」:新的那一輪紅 → 照樣紅
   assert.deepEqual(buckets(read([checkRun('success', 1, '2026-12-13T06:40:00Z'), checkRun('failure', 2, '2026-12-13T06:44:00Z')])), ['fail'])
   // 不同 workflow 的同名 job 不合併(真 gh 的鍵含 workflow 名):較舊的那個紅照樣看得到
@@ -3839,7 +3844,7 @@ test('BL-474 同族:shim 的 pr checks 跟真 gh 一樣,同名只看最新一輪
   const viaJobs = fakeGitHubRest([
     ...routes([]).filter(([pattern]) => !/check-runs|head_sha/.test(pattern.source)),
     [/\/check-runs/, 403],
-    [/\/actions\/runs\?head_sha=/, { workflow_runs: [{ id: 1, name: 'CI', event: 'pull_request' }, { id: 2, name: 'CI', event: 'pull_request' }] }],
+    [/\/actions\/runs\?head_sha=/, { workflow_runs: [{ id: 1, name: 'PR #194 草稿', workflow_id: 5, event: 'pull_request' }, { id: 2, name: 'PR #194 合併前', workflow_id: 5, event: 'pull_request' }] }],
     [/\/actions\/runs\/1\/jobs/, { jobs: [{ name: verify, status: 'completed', conclusion: 'failure', started_at: '2026-12-13T06:40:00Z' }] }],
     [/\/actions\/runs\/2\/jobs/, { jobs: [{ name: verify, status: 'completed', conclusion: 'success', started_at: '2026-12-13T06:44:00Z' }] }],
   ]).read(args)
