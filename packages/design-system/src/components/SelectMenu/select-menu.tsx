@@ -21,7 +21,7 @@ import { applySelectAll } from '@/design-system/lib/multi-select-ordering'
 // 觸發欄位 ↔ 清單的鍵盤橋接(方向鍵轉送 / aria-activedescendant / 開著按 Tab / 不可打字單選的空白鍵)住在 select-menu-keyboard.ts
 import { isPointerOnTrigger, useLateSelected, useSelectMenuPopupKeys, useTriggerSearch } from '@/design-system/components/SelectMenu/select-menu-keyboard'
 import { SelectMenuLoadError, type SelectMenuOptionsError } from '@/design-system/components/SelectMenu/select-menu-load-error'
-import { SelectMenuOptionRows } from '@/design-system/components/SelectMenu/select-menu-option-rows'
+import { AllOptionRows, SelectMenuOptionRows } from '@/design-system/components/SelectMenu/select-menu-option-rows'
 import { searchOptions } from '@/design-system/components/SelectMenu/select-menu-search'
 import { useSelectMenuText } from '@/design-system/components/SelectMenu/select-menu-text'
 // 「不限」列的出現條件與開發模式警告住在 select-menu-unrestricted.ts(2026-12-08 拆檔,見該檔檔頭)
@@ -248,8 +248,8 @@ export interface SelectMenuProps {
 // composite,自身無 DOM host(trigger 由 consumer 以 asChild children 提供),ref 簽名
 // 保留但不附著(consumer 想取 trigger DOM 直接在 children 上自己 ref)。className 合併到
 // PopoverContent(contextually 最接近 user-facing surface)。
-// 主體只有一份,一列用哪一顆由呼叫端給(做法見 menu-item.tsx 的 createRow)
-const createSelectMenu = (Item: typeof CommandItem) => named('SelectMenu', React.forwardRef<HTMLElement, SelectMenuProps>(function SelectMenu({
+// 主體只有一份,一列用哪一顆、一組列怎麼畫由呼叫端給(做法見 menu-item.tsx 的 createRow)
+const createSelectMenu = (Item: typeof CommandItem, OptionRows: typeof SelectMenuOptionRows) => named('SelectMenu', React.forwardRef<HTMLElement, SelectMenuProps>(function SelectMenu({
   options,
   groups,
   value,
@@ -699,7 +699,7 @@ const createSelectMenu = (Item: typeof CommandItem) => named('SelectMenu', React
                 // 內距與標題(MenuItem header,吃 Command 的 size context)都由 CommandGroup own(2026-09-08)
                 heading={group.label || undefined}
               >
-                <SelectMenuOptionRows
+                <OptionRows
                   Item={Item}
                   options={group.options}
                   multiple={multiple} isSelected={isSelected} onSelect={handleSelect} renderLabel={renderLabel}
@@ -758,10 +758,10 @@ const createSelectMenu = (Item: typeof CommandItem) => named('SelectMenu', React
   )
 }))
 
-const SelectMenu = /* @__PURE__ */ createSelectMenu(CommandItem)
+const SelectMenu = /* @__PURE__ */ createSelectMenu(CommandItem, SelectMenuOptionRows)
 
-/** @internal 選項從不帶頭像的清單用:同一個主體,給了 `avatar` 也不畫。 */
-export const PlainSelectMenu = /* @__PURE__ */ createSelectMenu(PlainCommandItem)
+/** @internal 選項從不帶頭像、也不開 `virtualScroll` 的清單用:同一個主體,給了 `avatar` 也不畫。 */
+export const PlainSelectMenu = /* @__PURE__ */ createSelectMenu(PlainCommandItem, AllOptionRows)
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs
