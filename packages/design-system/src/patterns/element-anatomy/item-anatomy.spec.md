@@ -881,6 +881,7 @@ const slotStyle = getUniformPrefixSlotStyle(size)
 - `app-shell.spec.md`
 - `avatar.spec.md`
 - `button.spec.md`
+- `calendar-decision-ledger.spec.md`
 - `command.spec.md`
 - `context-menu.spec.md`
 - `data-table.spec.md`
