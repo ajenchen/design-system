@@ -5680,8 +5680,9 @@ async function runChecks(page, only, claim = () => true) {
     const wait = early ? await holdTimers(500) : null
     await page.mouse.move(at[spot], at.y)
     if (early) {
-      needs(await wait.count() === 1, `滑過外框:input-${name} 按下去之前,提示的 500 毫秒沒有在等`, { waiting: await wait.count() })
+      const waiting = await wait.count()
       await page.mouse.down(); await page.mouse.up(); await wait.fire('all'); await wait.end() // 按完時間才到:沒取消的這時候跳出來
+      if (waiting !== 1) return `(按下去之前排著 ${waiting} 個提示)` // 滑過沒排 = 外框收不到滑過,是產品的事,由判定判紅,不是量不到
     }
     await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: tip ? 2500 : 900 }).catch(() => {}) // 滑過停 500 才出;不該出的等滿才算
     await d.settle()
