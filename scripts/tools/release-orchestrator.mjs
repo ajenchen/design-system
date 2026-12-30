@@ -5556,8 +5556,8 @@ function printReport(workflow, observation, json, { summarize = false, deferHeal
   report.consumerOwnedUpgrades = observation.release ? summarizeConsumerOwnedUpgrades(observation) : []
   // npm 的 beta 標籤沒跟上這一版:只講不擋(理由見 npmChannelLagLines)。發布了才讀。
   report.npmChannelLag = observation.release ? npmChannelLagForReport(observation.version, workflow.automation.packages) : []
-  // 已合併、只差發布:報表的這一段先不讀,派出 Release 之後才讀、才印(reportHealthComesAfterPublish)
-  const later = deferHealth && !json && reportHealthComesAfterPublish(report.steps)
+  // 已合併:報表的這一段先不讀,動作做完才讀、才印(reportHealthWaits)
+  const later = deferHealth && !json && reportHealthWaits(report.steps)
   const health = later ? null : attachReportHealth(report, observation)
   if (json) console.log(JSON.stringify(report, null, 2))
   else {
@@ -5605,14 +5605,14 @@ function printReport(workflow, observation, json, { summarize = false, deferHeal
 }
 
 /**
- * 報表裡讀 GitHub 最多的一段(排程監看、CI 時間餘裕、防線健康)要不要排到派出 Release 之後。純函式。
- * 只有「前面每一步都 complete、第一個沒完成的是 publish」= 內容已經在 protected main 上時才延後:這一段唯一會擋人的地方是
- * 合併那一步(defenseMergeStop),走到 publish 時已經過了;publish 自己的核對一項都不讀它。
- * 還沒合併(pr-checks / merge 沒完成)照舊先讀完才判 —— 延後了,合併那一步就沒有依據。
- * 0.1.0-beta.168:從合併到派出約 11 分半;照那一版的規模重放,這一段佔 600 次讀寫裡的 576 次。
+ * 報表裡讀 GitHub 最多的一段(排程監看、CI 時間餘裕、防線健康)要不要排到動作之後。純函式。
+ * 只有內容已經在 protected main 上(pr-checks 與 merge 都 complete)才延後:這一段唯一會擋人的地方是合併那一步(defenseMergeStop),
+ * 之後的發布、讀回、送到 consumer 一項都不讀它。還沒合併照舊先讀完才判 —— 延後了,合併那一步就沒有依據。
+ * 0.1.0-beta.168:這一段照規模重放佔 600 次讀寫裡的 576 次。發布前讀一次、Release 跑完後(快取 10 分鐘已過)再讀一次,
+ * 把 release:auto 的 45 分鐘用掉,範本庫的 PR 檢查綠了 15 分鐘沒有人合。
  */
-export function reportHealthComesAfterPublish(steps) {
-  return steps?.find(step => step.status !== 'complete')?.id === 'publish'
+export function reportHealthWaits(steps) {
+  return ['pr-checks', 'merge'].every(id => steps?.find(step => step.id === id)?.status === 'complete')
 }
 
 /** 讀那一段,放進 report(--json 與合併前停點都讀 report 上的這幾格)。 */
@@ -5645,15 +5645,16 @@ function reportHealthLines({ monitors, ciHeadroom, defenseHealth }) {
   return text
 }
 
-/** 延後的那一段現在補讀、補印,每份報表只印一次。只講不擋:印不出來只留一行,不改已經派出的發布,也不蓋掉原本的錯。 */
+/** 延後的那一段現在補讀、補印,每次執行只印一次。只講不擋:印不出來只留一行,不改已經做完的動作,也不蓋掉原本的錯。 */
 export function flushReportHealth(pending, { attach = attachReportHealth, format = reportHealthLines, log = console.log } = {}) {
   if (!pending.report) return
   const { report, observation } = pending
   pending.report = null
+  pending.printed = true
   try {
     for (const line of format(attach(report, observation))) log(line)
   } catch (error) {
-    log(`   ⚠️ 派出之後補印的報表沒有印完(不影響已派出的發布):${error instanceof Error ? error.message : error}`)
+    log(`   ⚠️ 延後的報表沒有印完(不影響已經做完的動作):${error instanceof Error ? error.message : error}`)
   }
 }
 
@@ -5891,9 +5892,14 @@ function readMainCiWait(workflow, observation) {
 }
 
 export function executeAutomaticRelease(options = {}) {
-  const pendingHealth = { report: null, observation: null }
-  // 不論怎麼離開(派出、--no-wait 返回、停下丟錯),延後的那一段都會補印
-  try { return runAutomaticRelease(options, pendingHealth) } finally { flushReportHealth(pendingHealth) }
+  const pendingHealth = { report: null, observation: null, printed: false }
+  // 不論怎麼離開(做完、--no-wait 返回、停下丟錯),延後的那一段都會補印;停下時先講原因,不讓人等報表讀完才看到
+  try {
+    return runAutomaticRelease(options, pendingHealth)
+  } catch (error) {
+    if (pendingHealth.report) console.error(`停下:${error instanceof Error ? error.message : error}\n(接著補印報表,印完才結束)`)
+    throw error
+  } finally { flushReportHealth(pendingHealth) }
 }
 
 function runAutomaticRelease({ json = false, noWait = false, maxWaitMs = 45 * 60 * 1000 }, pendingHealth) {
@@ -5913,8 +5919,8 @@ function runAutomaticRelease({ json = false, noWait = false, maxWaitMs = 45 * 60
     for (const line of describeSettledConsent(settleConsentCandidates())) console.error(`   (${line})`)
     const observation = collectLiveObservation(workflow)
     const report = printReport(workflow, observation, json, { deferHealth: true })
-    // 在 publish 等著的那幾圈只留最新一份,不在派出前補讀;其他步驟的報表當場就印完整,沒有要補的
-    pendingHealth.report = !json && reportHealthComesAfterPublish(report.steps) ? report : null
+    // 只留最新一份,不在動作之前補讀:派出 Release 之後補印(反正在等它跑),沒派過就等離開時才印
+    pendingHealth.report = !json && !pendingHealth.printed && reportHealthWaits(report.steps) ? report : null
     pendingHealth.observation = observation
     const incomplete = report.steps.find(step => step.status !== 'complete')
     if (!incomplete) {
