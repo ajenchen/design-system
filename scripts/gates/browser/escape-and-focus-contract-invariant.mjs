@@ -4308,6 +4308,16 @@ async function runChecks(page, only, claim = () => true) {
     const style = await page.addStyleTag({ content: `${selector} { animation-play-state: paused !important }` })
     return { go: () => style.evaluate((el) => el.remove()) }
   }
+  /** 按 Esc 收起 `selector` 那一層(記在 `window.__node`),收起動畫停在第 `ms` 毫秒(要在「收到一半」時又打開)。先掛好才按:按完再另一次來回去停,慢的機器上動畫已經播完、節點拆了(2026-12-30 CI)。回真的停在那一格沒有 */
+  const escapeHalfway = async (selector, ms) => {
+    await page.evaluate((sel) => { window.__node = document.querySelector(sel) }, selector)
+    const exit = await holdExit(`${selector}[data-state="closed"]`)
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => window.__node.dataset.state === 'closed', null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按 Esc 沒有開始收起') })
+    const halfway = await page.evaluate((at) => { const going = window.__node.getAnimations(); going.forEach((a) => { a.pause(); a.currentTime = at }); return window.__node.isConnected && going.length > 0 }, ms)
+    await exit.go() // 已經各自停住,不靠這條樣式了
+    return halfway
+  }
 
   const closeOverlay = async () => {
     await page.evaluate(() => { window.__closeScene?.() })
@@ -7542,9 +7552,7 @@ async function runChecks(page, only, claim = () => true) {
   for (const { kind, ms, row } of halfways) {
     await scene('heldKey_' + kind)
     await d.focus('[data-open]'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await now()
-    await page.evaluate((sel) => { window.__node = document.querySelector(sel) }, DIALOG)
-    await page.keyboard.press('Escape')
-    const halfway = await page.evaluate((at) => { const going = window.__node.getAnimations(); going.forEach((a) => { a.pause(); a.currentTime = at }); return going.length > 0 && window.__node.dataset.state === 'closed' }, ms)
+    const halfway = await escapeHalfway(DIALOG, ms)
     await d.focus('[data-open]'); await hold('Enter'); held[row] = await now()
     needs(halfway && await page.evaluate((sel) => document.querySelector(sel) === window.__node, DIALOG), `${kind} 收起動畫播到 ${ms} 毫秒再打開:沒有沿用同一個節點,量不到`, { halfway, ...held[row] })
     await closeOverlay()
@@ -7621,9 +7629,7 @@ async function runChecks(page, only, claim = () => true) {
   linked.loading = await link(); await own('change'); linked.loaded = await link(); await closeOverlay()
   // 收起動畫播到一半就再打開:Radix 沿用同一個節點,把按鈕寫回它自己產的 id
   await scene('ownId_popover'); await show('popover')
-  await page.evaluate(() => { window.__node = document.querySelector('#own-popover') })
-  await page.keyboard.press('Escape')
-  const halfClosed = await page.evaluate(() => { const going = window.__node.getAnimations(); going.forEach((a) => { a.pause(); a.currentTime = 30 }); return going.length > 0 && window.__node.dataset.state === 'closed' })
+  const halfClosed = await escapeHalfway('#own-popover', 30)
   await d.focus('[data-open]'); await d.press('Enter'); await waitSel('#own-popover[data-state="open"]', '收起到一半沒有再打開'); linked.reopened = await link()
   needs(halfClosed && await page.evaluate(() => document.querySelector('#own-popover') === window.__node), '收起到一半再打開:沒有沿用同一個節點,量不到', linked)
   await closeOverlay()
