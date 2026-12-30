@@ -582,14 +582,14 @@
         "2026-12-22 判定紀錄 D1:前提「等 workspace 孵化完成」在 evidence[8] 就到齊(#162 於 2026-12-18 合併、編輯核心 2026-12-21 換成 Lexical)"
       ],
       "order": 6,
-      "orderReason": "排 0.1.0-beta.169(協調者 2026-12-22 判:workspace 的編輯器已交件並合併 —— ajenchen/workspace#162,2026-12-18 —— 暫停的理由消失;這是產品端同步過來的採用升格,不進 168)。延後理由(user 原話):「到時候有時間再統一出一個 rich text toolbar就好」(出處:source[0],第六輪 E5)",
+      "orderReason": "排 0.1.0-beta.170。延後理由(user 原話):「到時候有時間再統一出一個 rich text toolbar就好」(出處:source[0],第六輪 E5)。他說的是「有時間再」,沒有指定哪一版;原話只講工具列,把產品的編輯器收進設計系統是從那句推的【AI 推導】,他沒有說過同意延後收編輯器。協調者會告訴他這一件不在 0.1.0-beta.169,他要提前就改\n先前:原排 0.1.0-beta.169(協調者 2026-12-22 判:workspace 的編輯器已交件並合併 —— ajenchen/workspace#162,2026-12-18 —— 暫停的理由消失;這是產品端同步過來的採用升格,不進 168)。延後理由(user 原話):「到時候有時間再統一出一個 rich text toolbar就好」(出處:source[0],第六輪 E5)",
       "suggestion": "結論更新(workspace 轉述 user 2026-11-28 決定,逐字 tmp/work-2026-11-25-backup/notes/decisions/ws-richtext-editor-proposal-2026-11-28.md 末段):workspace 在 apps/platform-ui 孵化(先文件 / 表單編輯器,Tasks、某產品 換上;聊天輸入框排後),編輯核心選型動工前把結論與依據傳 DS;穩定後交 DS,過 component-quality-gate 升格。DS 這邊:給硬性限制(正本路徑,見回 tt 的訊息)、工具列 (a)(b) 結論照通知、交接時審。工具列決策:(b) 已定 10px 同色 / lg 12(BL-043);(a) 決策頁 https://claude.ai/artifact/PAzW5MQGsV2EtrDaNCnw6a。",
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "到時候有時間再統一出一個 rich text toolbar就好",
           "state": "open",
-          "reason": "「到時候有時間再統一出一個 rich text toolbar就好」:前提已到齊,可以做了;接手 BL-007(本項,排 0.1.0-beta.169、該做的項)"
+          "reason": "「到時候有時間再統一出一個 rich text toolbar就好」:他說有時間再做,沒有指定哪一版;接手 BL-007(本項,排 0.1.0-beta.170)"
         }
       ],
       "decisions": [
@@ -73324,7 +73324,8 @@
         "2026-12-30 查過既有待辦,沒有年檢視的項。calendar.spec.md 現在把年檢視列為「不在四種裡」,沒寫是使用者定的",
         "2026-12-30T07:39Z 起在下一版檢視頁問他標法選哪一案,還沒回",
         "標法已定:圓點,不用底色深淺,所以不用新增顏色名稱",
-        "found-by/user-followup"
+        "found-by/user-followup",
+        "2026-12-30 為了放得下年檢視,出貨檔拿掉重複的內容,少 15.2 KB(三顆,只改打包最後一步);產品跑的程式改前改後雜湊相同。加上年檢視是 2226.0 KB,上限 2238.1"
       ],
       "verifiedAt": "e4d7266bb"
     },
@@ -74116,7 +74117,9 @@
         "466 = 工具列收到底 418(導覽 142 + 8 + 標題下限 128 + 24 + 最寬的檢視鈕 76 + 8 +「⋯」32)+ 左右內距 24 × 2,寬鬆密度;標準密度是 398 + 32 = 430。BL-1536 改換檢視的鈕寬之後要重算",
         "2026-12-30 更正:先前寫「讀者看得到的有三則」是錯的。三則都帶 test-only,側欄(packages/storybook-config/addons/ds-devmode/manager.tsx)與文件頁(packages/storybook-config/preview.tsx)都不列",
         "2026-12-30 讀者看得到的行事曆範例逐則開過(寬 420、460、500,標準與寬鬆密度):沒有一則「⋯」超出外框。只有「切換日、週、月、議程」切到議程、寬鬆密度、寬 460 以下,右邊留 14–18,該留 24",
-        "2026-12-30 第八輪的紅:最新依賴三格與靜態檢查一格,都是同一行沒歸類;行事曆工具列那支檢查登記成不進那一組,寫了理由(8eeb67dd1)"
+        "2026-12-30 第八輪的紅:最新依賴三格與靜態檢查一格,都是同一行沒歸類;行事曆工具列那支檢查登記成不進那一組,寫了理由(8eeb67dd1)",
+        "2026-12-30 第八輪另一格紅:橫向溢出 (2/3) 的自我測試找不到要弄壞的那一行,是選單增減那一顆(13670c023)改了寫法;已修(2d6741078),批次操作列同一句一起換",
+        "2026-12-30 改完在最新相依那一組重跑,三格都綠(38/38、14/14、14/14)"
       ],
       "verifiedAt": "e4d7266bb"
     },
@@ -74830,6 +74833,130 @@
       "evidence": [
         "從 BL-1401 拆出來:一般畫法已在 0.1.0-beta.168 修好,剩這一種。0.1.0-beta.167 是整組的顏色,不會指錯",
         "found-by/not-user-followup:0.1.0-beta.169 的收尾檢查找到"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1550",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "有些瀏覽器檢查等固定的短秒數,機器慢時可能誤紅,或漏抓不該出現的東西",
+      "rootCause": "browser-gates-wait-fixed-ms",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到,是檢查自己的等法;② CI 沒有因此紅;③ 他沒有單獨說過這一件",
+      "suggestion": "改成等到出現為止,上限用共用的那一個;「不該出現的」改成先等一件會發生的事再看。對照組要求動畫還在跑的,改成停住動畫再量。改哪一支都要附慢機器上的對照",
+      "evidence": [
+        "最可疑的 9 處在慢機器上各跑一次都綠,只證明有餘裕",
+        "機器慢時會漏抓的 3 處:context-menu-invariant、people-picker 那一支、escape-and-focus-contract-invariant 等「不該出現」的地方",
+        "其他幾處:test-open-story 焦點對照組睡 30ms;calendar-month-invariant 與 story-demo-focus 要求 1.5 秒動畫在 400ms 內還在跑;data-table-invariants 隔 50ms 兩次相同就當靜止",
+        "found-by/not-user-followup:0.1.0-beta.169 合併前掃同類問題找到"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1551",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "self-improve",
+        "component": "self-defense"
+      },
+      "title": "幾支檢查讀不到檔案,或一個檔都沒掃到時,照樣是綠的",
+      "rootCause": "gates-green-when-nothing-read",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到;現在都讀得到,沒有放過東西;② CI 沒有因此紅;③ 他沒有單獨說過這一件",
+      "suggestion": "讀不到、讀壞、掃到零個都要紅,寫明少了什麼。每一支補一個空資料夾或壞檔的弄壞",
+      "evidence": [
+        "check-skill-deadref 讀不到目錄就略過;audit-motion-delay 兩條規則與 audit-layout-family-frontmatter 沒有至少掃到幾個的下限;ds-range-latest-root 只在分片跑時查有沒有量",
+        "exemption-expiry-invariant、audit-consumer-a11y、frozen-list-due 讀壞的 JSON 就略過;schedule-deferral-gate 不看 git ls-files 失敗(多半變成誤紅)",
+        "found-by/not-user-followup:0.1.0-beta.169 合併前掃同類問題找到"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1552",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-nightly"
+      },
+      "title": "焦點深度檢查決定要不要跑時,檔案搬出元件資料夾會被看成沒改到",
+      "rootCause": "focus-deep-gates-misses-renames",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到,只影響那一輪跑不跑;每日排程照樣全跑;② CI 沒有因此紅;③ 他沒有單獨說過這一件",
+      "suggestion": "比對時不把搬檔合成一筆(git diff 加 --no-renames)。弄壞:把一個元件檔搬出去,要判成改到",
+      "evidence": [
+        "現況:.github/workflows/focus-deep-gates.yml 的 git diff 沒有帶",
+        "found-by/not-user-followup:0.1.0-beta.169 合併前掃同類問題找到"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1553",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-install"
+      },
+      "title": "設計系統套件的 TypeScript 寫死一個版本,其他地方寫範圍,一升級就會裝成兩份",
+      "rootCause": "typescript-pinned-in-one-package",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到;現在兩邊裝到同一版;② CI 沒有因此紅;③ 他沒有單獨說過這一件",
+      "suggestion": "寫法統一成一種;升 TypeScript 時一起改",
+      "evidence": [
+        "現況:packages/design-system/package.json 是精確 6.0.3,其他是 ~6.0.3",
+        "found-by/not-user-followup:0.1.0-beta.169 合併前掃同類問題找到"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1554",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "self-improve",
+        "component": "self-defense"
+      },
+      "title": "同一支檢查前面已經量到產品不對,後面的情境打不開時,只說「沒量到」",
+      "rootCause": "instrument-fail-hides-product-red",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到;後果是多自動重跑一次,第二次剛好綠就放過產品的錯;② CI 沒有因此紅;③ 他沒有單獨說過這一件",
+      "suggestion": "結束前先把已經量到的不對印出來,並照產品紅結束。每一支補一格弄壞",
+      "evidence": [
+        "五支七處:scroll-area-tab-stop-invariant 三處、context-menu-invariant、hover-reveal-open-menu-invariant、agent-message-overflow-invariant、overlay-story-contract-invariant(只在自我測試那一趟)。這一輪掃到的同類裡最該先做",
+        "found-by/not-user-followup:0.1.0-beta.169 合併前掃同類問題找到"
+      ],
+      "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1555",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "speed",
+        "component": "speed-timeout"
+      },
+      "title": "檢查與發版工具的零星整理:沒有時限、整包複製、看不到動態路徑",
+      "rootCause": "tooling-loose-ends",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到,多半是本機工具;② CI 沒有因此紅;③ 他沒有單獨說過這一件",
+      "suggestion": "逐處補:讀 npm 版本的那一步加時限(網路卡住會一直等,發版時會用到,先做);讀 GitHub 時看結束碼;子程序卡住時自己收;測試副本不要整包複製;選格工具認得用變數組出來的路徑;截圖照時間排",
+      "evidence": [
+        "release-orchestrator 讀 npm 版本、branch-cleanup 沒有時限;ci-steps-for-changes、ci-round-companion 不看 curl 結束碼(照樣擋,只是原因寫錯)",
+        "test-data-table-invariants、test-sync-atomicity 等子程序沒有時限;merge-point、disposable-repository-snapshot 整包複製;data-table-hover-latency 截圖照送達順序",
+        "found-by/not-user-followup:0.1.0-beta.169 合併前掃同類問題找到"
       ],
       "verifiedAt": "e4d7266bb"
     }
