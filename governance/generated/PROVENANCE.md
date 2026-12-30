@@ -256,7 +256,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | privileged-trust-root-policy | `infra/governance/privileged-trust-roots.json` | `sha256:67f8d17aa28b37baa36c4a05c134895eab96e45851159de147faf0b125040106` |
 | privileged-trust-root-schema | `infra/governance/schemas/privileged-trust-roots.schema.json` | `sha256:b5df3c7a3e1c0deafb04bd4d585159d6d8eaf47b661e32c395c507122102bbc1` |
 | product-independent-review-launcher | `packages/design-system/ds-canonical/templates/product-launchers/independent-review.mjs` | `sha256:94a6c891efccf389dbc5cf9f6505b8b85bfc759fe500e81589d934fbf16dc9cc` |
-| product-seed-package-contract | `apps/template/package.json` | `sha256:ee9bea8ec13a58c7ed3071f35d6c6ebba37a25df69ffe6e94bc226f242214cc1` |
+| product-seed-package-contract | `apps/template/package.json` | `sha256:467dc6283961cac12856ea1b81a3ef55edd4b5e5200a146d56413a006d8dc94e` |
 | product-shared-instruction | `scripts/fork-role-sources/AGENTS.product.md` | `sha256:a849b2922c4b2c1198da3119eacf7579e435e2deaa7893114fe90b50294d2899` |
 | product-template-audit-workflow | `template/ds-product-template/.github/workflows/audit.yml` | `sha256:10abae84db1009fcb2d4036b465dac94270d28971b7a284bca73ba2057142bc4` |
 | product-template-documentation | `template/ds-product-template/docs` | `sha256:130fcab1bb18f4e2e772bacc0dd6c1ef40f592670eb43af1a4d739b4fddc6413` |
@@ -322,7 +322,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:08e4d2a094a7f3e1bac92fbad96ecd1f4cf54501bbed95a27ae768eb44304827` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:779c815392fd78d42a9e8d516d1a3e87bcd74cb8d1bbc7cfdfa13f1886c55b25` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:1f89ebd44f6f1a066fc81f5915b1ac73ce66f889aa6419dc443292a92a026fea` |
-| repository-automation-corpus | `scripts` | `sha256:2099d5cb6d0be9aab8b4fe42d34b950057d7c4d144d329327de549c94f6a78f4` |
+| repository-automation-corpus | `scripts` | `sha256:1a0841ec65a0224e9e11faf2c02a4b7dad1640ce0bf349a1e2364ea80481a17c` |
 | repository-ignore-boundary | `.gitignore` | `sha256:bce0640208138660a8bd367b881b5fa0051edd0f1b6227832522e55ed6c53151` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |
@@ -342,7 +342,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | workflow-identity-manager | `infra/governance/bin/sync-workflow-identities.mjs` | `sha256:8b8ffc42c6d8946981605d66d72295f3ecd702087453f1236a69bcf4c24b7a30` |
 | workflow-identity-proposal-schema | `infra/governance/schemas/workflow-identity-proposal.schema.json` | `sha256:b661ebc3db93c72357f0e73e25b63da827a5e7b1ef6c5163e8cbe12e470c2a84` |
 | workflow-static-validation-helper | `scripts/workflow-static-validation.mjs` | `sha256:b974c96acdc7f53296b22a41275fc5d0625c959c9949f561c97a8a22d9df0f00` |
-| workspace-lockfile | `package-lock.json` | `sha256:6c4d58a077fab97d0ce8e5902c196a21cc00082f5b1bf6e582c06fe366044c7e` |
+| workspace-lockfile | `package-lock.json` | `sha256:9bcf4736d03e122c0982fd488faf113e81d5169915fdf9c1ef07e71d8eec3c9f` |
 
 ## Provider skill parity
 

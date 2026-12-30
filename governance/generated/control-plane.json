@@ -2251,7 +2251,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ee9bea8ec13a58c7ed3071f35d6c6ebba37a25df69ffe6e94bc226f242214cc1",
+      "hash": "sha256:467dc6283961cac12856ea1b81a3ef55edd4b5e5200a146d56413a006d8dc94e",
       "id": "product-seed-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 917,
-      "hash": "sha256:2099d5cb6d0be9aab8b4fe42d34b950057d7c4d144d329327de549c94f6a78f4",
+      "hash": "sha256:1a0841ec65a0224e9e11faf2c02a4b7dad1640ce0bf349a1e2364ea80481a17c",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3046,7 +3046,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:6c4d58a077fab97d0ce8e5902c196a21cc00082f5b1bf6e582c06fe366044c7e",
+      "hash": "sha256:9bcf4736d03e122c0982fd488faf113e81d5169915fdf9c1ef07e71d8eec3c9f",
       "id": "workspace-lockfile",
       "mode": "0644",
       "ownerRepo": "design-system",

@@ -1335,7 +1335,7 @@
     },
     {
       "path": "apps/template/package.json",
-      "sha256": "eb4ea5a1b1346bc7738ea0a4bd797e15ff0712bd91f97c11120e80c235ac5a1e",
+      "sha256": "67d715f74c7502a56dce94f9e5a31f35b2eeec3b94930fcdf1fc27f2a0ad051d",
       "mode": "644"
     },
     {
@@ -1540,7 +1540,7 @@
     },
     {
       "path": "package-lock.json",
-      "sha256": "0ef967c4e64c0649e734d42fb82e9aa52d025fb3a0c7c407e2700c0a71a74365",
+      "sha256": "3a685572a787c4c57f2459f3334ee9008d9443583e97c7c71c0ffd3602af40b7",
       "mode": "644"
     },
     {
