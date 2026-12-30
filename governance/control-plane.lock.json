@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:930692bdd48e0cef30f9bf1a442fcb34a7a45fe118268e675141389e7c3b88e6",
+      "hash": "sha256:a5f331aade132bd6a5a6351ce265f039bf7107f36792f05c39acbc67eafc7bfd",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:fbb70becdc14207bab3b272b5f528b418a3ba246e2cd873b362d990b9c2110b5",
+      "hash": "sha256:9f22b5f71f0facd8bd6e8b605777c7b23844ff7f56509d168e41208d3cf6cf95",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132577,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:a78d33efa58eb16d1b3ebf89e3b6a5dc7554cc9a268e77a5854edccb86cfc9e7",
+  "inputDigest": "sha256:2986e097dbe56c8eca63d2ba26fba347afbf744738207533ed24e011b9016943",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:c3b042f6ed981158a2329309c44db95d3da37ab0fb261a693f9e2e138e788c2f",
+  "snapshotDigest": "sha256:a4041ebe851d967b1b20a0367d6481c1a6c7f1dcf5690a3df1d6db8098c0120c",
   "sources": [
     {
       "hash": "sha256:774f12db2475c59a34118156c55e667dc658d01cd5341f53434871627b872337",
@@ -2118,7 +2118,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:88f669840186a8ab90fe5c0f691b8fcfdac46d43cece0ca0e75680795532e571",
+      "hash": "sha256:32c33e6ad97f31fb4e5efa34dadc23324db9e6d67abceb7942513477706d3ea1",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3486,12 +3486,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3912753adbc5ab1b4d4a1d963c67ac685e4a8500e5a79eb1dcc9ba84648934b3",
+      "hash": "sha256:6ae64e346a141c1ee9b1742dd23598676570ab98cc5529d2e3a3d9d01a41be80",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 442757,
+      "size": 442905,
       "type": "file"
     },
     {

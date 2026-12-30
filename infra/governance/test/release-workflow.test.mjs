@@ -4937,12 +4937,15 @@ async function playRelease(base, name, scene, edits = []) {
   // scene.push:改跑推送前那一支(git 餵給 pre-push 的那一行照樣從 stdin 進來);gh 換成一叫就失敗的,禁用字那一段不會真的連出去
   writeFileSync(join(dir, 'bin/gh'), '#!/bin/sh\nexit 1\n')
   chmodSync(join(dir, 'bin/gh'), 0o755)
-  const command = scene.push ? ['scripts/tools/public-push-check.mjs', '--remote=origin', '--url=https://github.com/ajenchen/design-system.git'] : [ORCHESTRATOR, 'auto', '--no-wait', ...(scene.json ? ['--json'] : [])]
-  const child = spawn(process.execPath, command, {
+  const options = {
     cwd: repo,
     env: { PATH: `${join(dir, 'bin')}:${process.env.PATH}`, HOME: dir, GH_TOKEN: 'fake', FAKE_SCENE: join(dir, 'scene.json'), FAKE_LOG: join(dir, 'log'), GOVERNANCE_RELEASE_CONSENT_DIR: join(repo, '.git/governance/release-consent') },
     stdio: ['pipe', 'pipe', 'pipe'],
-  })
+  }
+  // 兩個 spawn 各自寫死腳本路徑:argv 先算成變數,harness 盤點就審不到它跑哪一支
+  const child = scene.push
+    ? spawn(process.execPath, ['scripts/tools/public-push-check.mjs', '--remote=origin', '--url=https://github.com/ajenchen/design-system.git'], options)
+    : spawn(process.execPath, [ORCHESTRATOR, 'auto', '--no-wait', ...(scene.json ? ['--json'] : [])], options)
   child.stdin.on('error', () => {}).end(scene.push ? `refs/heads/claude/x ${head} refs/heads/claude/x ${'0'.repeat(40)}\n` : '')
   let out = ''
   for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', chunk => { out += chunk })
