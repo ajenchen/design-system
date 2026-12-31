@@ -290,6 +290,7 @@ export const EN_US_LABELS = {
     resetToDefaultDone: 'Columns reset to default',
     searchAriaLabel: 'Search columns',
     searchPlaceholder: 'Search columns…',
+    emptyText: 'No matching columns',
     showAll: 'Show all',
     showAllDone: 'All columns shown',
     showColumn: 'Show column',

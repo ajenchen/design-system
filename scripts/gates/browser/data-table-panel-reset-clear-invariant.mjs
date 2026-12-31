@@ -14,6 +14,7 @@
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「**空白的數字格不是 0**:`equals` / `gt` / `gte` / `lt` / `lte` 都不列出它」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「條件裡兩種都認得,面板兩種都顯示欄名。排序面板交出來的是表格認的那一個(表格才會排),存過的 `owner.name` 也認得出是哪一欄;兩個都存過 → 只列表格真的在排的 `owner_name`」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「這一列在面板第一次畫出來時就在,打開的焦點落在它的「篩選欄位」」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「搜尋不到欄位時,清單位置放一列「沒有符合的欄位」,讀屏念同一句,搜尋框與底部按鈕照舊」
  * @gate-contract
  *   保證: DataTable 排序面板(`DataTableSortManager`)與篩選面板(`DataTableFilterPanel`)的「恢復預設」與「清除全部」照
  *        `packages/design-system/src/components/DataTable/data-table.spec.md` L4「Header 恢復預設 / 清除全部」:
@@ -32,6 +33,7 @@
  *        (4b) 欄位顯示面板的**固定零件**(2026-11-15,data-table.spec.md L4「欄位顯示面板的固定零件」;M23(f)):搜尋框恆在(2026-11-15 前的開關
  *            參數 `searchable` 已移除,0.x 不留舊名);每一個沒鎖的欄位列都有拖曳把手,鎖定欄沒有把手、有鎖頭;
  *            consumer 的 `columnOrder` 從 `[]` 開始也拖得動(順序改了)、沒寫到的面板欄照 `columns` 接在後面照樣列出來(順序必填之後的配套,【AI 推導】)。
+ *        (4c) 搜尋不到欄位→ 清單位置一列「沒有符合的欄位」、讀屏念同一句,標題列與底部按鈕還在;清掉搜尋字就回到全部的欄。
  *            2026-11-15 前「沒接順序 = 只比顯示」「只給 columnOrder 沒給 onColumnOrderChange」兩列已拿掉:兩個參數必填,那種接法型別層不再允許。
  *        (5) 排序面板 `labels`(2026-11-15 A11 開放;data-table.spec.md「Multi-sort header」列的字串那一句):傳一整份自訂字,每個字畫在
  *            **對的元素 / 屬性**上 —— 標題、RotateCcw 鈕與 × 的讀屏名稱、加排序 / 清除全部的字、每一列拖曳把手 / 欄位下拉 / 方向下拉 / Trash 鈕的
@@ -364,6 +366,20 @@ const MUTANTS = [
     // (7):搜尋框不在 → 打開時落到清單第一列的拖曳把手
     expectRed: ['vis-search-shown', 'vis-labels-search-placeholder', 'vis-labels-search-aria', 'vis-labels-defaults', 'vis-open-landing'],
     apply: (src) => replaceOnce(src, VIS_SEARCH_BLOCK, '{false && ($&)}'),
+  },
+  {
+    id: 'vis-search-empty-blank',
+    what: '修前:搜尋不到欄位時清單整塊空白,讀屏也不念',
+    file: VIS,
+    expectRed: ['vis-search-empty'],
+    apply: (src) => replaceOnce(src, /const noMatch = !columns\.some\(\(c\) => matches\(c, ''\)\)/, 'const noMatch = false'),
+  },
+  {
+    id: 'vis-search-empty-silent',
+    what: '畫面有那一列、讀屏沒有念',
+    file: VIS,
+    expectRed: ['vis-search-empty'],
+    apply: (src) => replaceOnce(src, /\{noMatch && labels\.emptyText\}/, '{null}'),
   },
   {
     id: 'vis-drag-opt-in',
@@ -1666,6 +1682,23 @@ async function runChecks(page) {
     unlocked.length === VIS_IDS.length - 1 && unlocked.every((r) => r.handle), { rows: orderOnly.rows })
   check('vis-locked-no-handle', 'contract', '欄位顯示面板:鎖定欄沒有拖曳把手、有鎖頭', locked.length === 1 && locked.every((r) => !r.handle && r.lock), { rows: orderOnly.rows })
   check('vis-search-shown', 'contract', '欄位顯示面板:搜尋框恆在(沒有開關參數)', visModified.search && orderOnly.search, { modified: visModified.search, orderOnly: orderOnly.search })
+  // 搜尋不到欄位(4c):修前整塊空白、一個字都沒有
+  const searchFor = async (text) => {
+    await page.getByRole('textbox', { name: '搜尋欄位' }).fill(text)
+    await d.settle()
+    return page.evaluate(() => {
+      const status = document.querySelector('[data-panel-empty-status]')
+      const root = status.parentElement
+      const row = [...root.querySelectorAll('[role="presentation"]')].find((el) => el.textContent === status.textContent && el.getBoundingClientRect().height > 0)
+      return { said: status.textContent, shown: row ? Math.round(row.getBoundingClientRect().height) : 0, columns: root.querySelectorAll('[data-sortable-list-handle]').length, buttons: root.querySelectorAll('button').length }
+    })
+  }
+  const hit = await searchFor('狀態')
+  const miss = await searchFor('沒有這一欄')
+  const back = await searchFor('')
+  check('vis-search-empty', 'contract', '欄位顯示面板:搜尋不到欄位 → 清單位置一列「沒有符合的欄位」(32 高)、讀屏念同一句、標題列與底部按鈕還在;有符合的、清掉搜尋字就沒有這一列',
+    miss.said === '沒有符合的欄位' && miss.shown === 32 && miss.columns === 0 && miss.buttons >= 2 && hit.said === '' && hit.columns === 1 && back.said === '' && back.columns === unlocked.length,
+    { hit, miss, back })
   const orderPartial = await scene('vis-order-partial')
   check('vis-order-partial-listed', 'contract', `欄位顯示面板:consumer 的 columnOrder 只寫到 2 欄 → 面板照樣列出全部 ${VIS_IDS.length} 欄(沒寫到的照 columns 接在後面)`,
     // 比先後不只比列數:沒寫到的欄排到最前面也是 5 列(2026-12-31)
