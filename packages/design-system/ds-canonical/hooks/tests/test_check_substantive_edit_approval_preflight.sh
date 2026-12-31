@@ -785,6 +785,32 @@ struct_start "$TX_STRUCT" '可以,照做'; struct_ask "$TX_STRUCT" "$Q_PLAIN" '�
 expect_block "8k4. 更早說過「可以」,點名這個檔的題答先不要 → BLOCK" "data-table"
 struct_ask "$TX_STRUCT" 'button.tsx 的高度用哪個?' '4px'; struct_edit
 expect_block "8k4. 這個檔被拒絕之後,別的檔的回答不能拿來放行它 → BLOCK" "data-table"
+# 他說過「可以」之後才收回:原本只看點名這個檔的題,拒絕改檔、拒絕沒點名檔案的題都還會放行(唯讀審查 2026-12-31)
+struct_refuse() { # <紀錄> <工具> <檔> <他說的話,可空>
+  jq -nc --arg tool "$2" --arg file "$3" '{type:"assistant",message:{role:"assistant",content:[{type:"tool_use",id:"toolu_refused",name:$tool,input:{file_path:$file}}]}}' >> "$1"
+  jq -nc --arg words "$4" '{type:"user",message:{role:"user",content:[{type:"tool_result",tool_use_id:"toolu_refused",is_error:true,content:("The user doesn'"'"'t want to proceed with this tool use. The tool use was rejected."+(if $words=="" then "" else " To tell you how to proceed, the user said:\n"+$words end))}]}}' >> "$1"
+}
+DT_FILE=packages/design-system/src/components/DataTable/data-table.tsx
+struct_start "$TX_STRUCT" '可以,照做'; struct_edit
+expect_pass_silent "8k10. 對照:只說「可以」→ approved"
+struct_start "$TX_STRUCT" '可以,照做'; struct_refuse "$TX_STRUCT" Edit "$DT_FILE" ''; struct_edit
+expect_block "8k10. 說「可以」之後拒絕了改這個檔 → BLOCK" "data-table"
+struct_start "$TX_STRUCT" '可以,照做'; struct_ask "$TX_STRUCT" '要繼續嗎?' '先不要'; struct_edit
+expect_block "8k10. 說「可以」之後,沒點名檔案的題答先不要 → BLOCK" "data-table"
+struct_start "$TX_STRUCT" '可以,照做'; jq -nc '{type:"queue-operation",operation:"enqueue",content:"先不要改"}' >> "$TX_STRUCT"; struct_edit
+expect_block "8k10. 說「可以」之後送來「先不要改」還在排隊 → BLOCK" "data-table"
+struct_start "$TX_STRUCT" '可以,照做'; struct_refuse "$TX_STRUCT" Edit packages/design-system/src/components/Button/button.tsx ''; struct_edit
+expect_pass_silent "8k10. 說「可以」之後拒絕的是改別的檔 → 仍 approved"
+struct_start "$TX_STRUCT" '可以,照做'; struct_ask "$TX_STRUCT" 'button.tsx 的高度用哪個?' '不要'; struct_edit
+expect_pass_silent "8k10. 說「可以」之後拒絕的題只講別的檔 → 仍 approved"
+struct_start "$TX_STRUCT" '可以,照做'; struct_refuse "$TX_STRUCT" Read "$DT_FILE" ''; struct_edit
+expect_pass_silent "8k10. 說「可以」之後拒絕的只是讀這個檔 → 仍 approved"
+struct_start "$TX_STRUCT" '可以,照做'; struct_refuse "$TX_STRUCT" Edit "$DT_FILE" ''; struct_ask "$TX_STRUCT" "$Q_PLAIN" '改成跟文字同色'; struct_edit
+expect_pass_silent "8k10. 拒絕之後又答應了點名這個檔的題 → approved"
+struct_start "$TX_STRUCT" '研究一下 data-table.tsx 的排序箭頭' 'data-table.tsx 的排序箭頭改成跟文字同色。'; struct_refuse "$TX_STRUCT" Edit "$DT_FILE" ''; struct_ask "$TX_STRUCT" '排序箭頭用哪個顏色?' '改成跟文字同色'; struct_edit
+expect_pass_silent "8k10. 先拒絕改檔,之後在沒點名檔案的題答應 → approved(以後面的為準)"
+struct_start "$TX_STRUCT" '研究一下 data-table.tsx 的排序箭頭' 'data-table.tsx 的排序箭頭改成跟文字同色。'; struct_ask "$TX_STRUCT" '順便跑全套測試的範圍?' '不要'; struct_ask "$TX_STRUCT" '排序箭頭用哪個顏色?' '改成跟文字同色'; struct_edit
+expect_pass_silent "8k10. 先在不相干的題說不要,之後那題答應 → approved"
 struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" "$Q_PLAIN" '改成跟文字同色'; struct_ask "$TX_STRUCT" 'button.tsx 的高度用哪個?' '不要'; struct_edit
 expect_pass_silent "8k5. 這個檔同意了,之後拒絕的是別的檔 → 仍 approved"
 struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" "$Q_PLAIN" '改成跟文字同色'; struct_ask "$TX_STRUCT" '順便跑無障礙全掃的範圍?' '[No preference]' '{"annotations":{"順便跑無障礙全掃的範圍?":{"unanswered":"skipped"}}}'; struct_edit

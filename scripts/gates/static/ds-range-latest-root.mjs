@@ -199,13 +199,21 @@ export const redLines = (text) => { const lines = text.split('\n'); return lines
 /** 這一片有沒有真的量到列(每列一行 `  ✓ 列名`)。閘在某一片自己提早結束、結束碼 0 → 那幾列沒人量,不准算綠 */
 export const measuredRows = (text) => /^ {2}[✓✗] \S/m.test(text)
 
+/** 排到表單驗證後面就開始的:原本排在名單尾端,別支都做完了還剩它一支在跑(run 53015019937:最後 135 到 152 秒),把它提前整格少約 1.7 分。只換順序,一趟都沒少 */
+export const START_EARLIER = { after: 'form-validation-contract-invariant.mjs', gates: ['overlay-shortcut-scope-invariant.mjs', 'datepicker-typeable-open.mjs'] }
+export function startEarlier(runs, { after, gates } = START_EARLIER) {
+  const moved = gates.flatMap((gate) => runs.filter((r) => r.gate === gate)), rest = runs.filter((r) => !gates.includes(r.gate))
+  const at = rest.findLastIndex((r) => r.gate === after) + 1
+  return [...rest.slice(0, at), ...moved, ...rest.slice(at)]
+}
+
 /** 這一格要跑的趟:part = normal(每支一趟)/ strict-1、strict-2(使用端開發模式那幾趟,照順序輪流分:長的不會擠在同一格);沒給 = 全部都跑。認不得回 null,不默默跑全部 */
 export function laneRuns(part = null, lane = RANGE_LATEST_LANE) {
-  if (part === 'react18') return react18Runs(lane)
+  if (part === 'react18') return startEarlier(react18Runs(lane))
   if (part === 'react18-locked') return REACT18_LOCKED_RUNS
   const normal = splitRuns(lane), strict = splitRuns(strictRuns(lane))
   if (part === null) return [...normal, ...strict]
-  const parts = { normal, 'strict-1': strict.filter((_, i) => i % 2 === 0), 'strict-2': strict.filter((_, i) => i % 2 === 1) }
+  const parts = { normal: startEarlier(normal), 'strict-1': strict.filter((_, i) => i % 2 === 0), 'strict-2': strict.filter((_, i) => i % 2 === 1) }
   return Object.hasOwn(parts, part) ? parts[part] : null
 }
 
@@ -575,6 +583,12 @@ function strictColumnSelftest() {
     ...(JSON.stringify(strictCase) === JSON.stringify([['--source', '--react19-strict'], ['--react19-strict']]) ? [] : [`使用端開發模式那一趟要帶選段參數、不帶對照組參數、跳過沒標 true 的,得 ${JSON.stringify(strictCase)}`]),
     ...partProblems(LANE_PARTS.map((p) => laneRuns(p))),
     ...(partProblems(LANE_PARTS.slice(0, -1).map((p) => laneRuns(p))).length ? [] : ['少一份應該紅']),
+    // 長的提前只換順序:每一趟都還在,而且真的排在表單驗證後面;開發模式兩格的順序不動
+    ...['normal', 'react18'].flatMap((part) => {
+      const runs = laneRuns(part), names = runs.map((r) => [r.gate, ...r.args].join(' ')).sort(), at = runs.findLastIndex((r) => r.gate === START_EARLIER.after)
+      const whole = (part === 'normal' ? splitRuns(RANGE_LATEST_LANE) : react18Runs()).map((r) => [r.gate, ...r.args].join(' ')).sort()
+      return JSON.stringify(names) === JSON.stringify(whole) && at >= 0 && START_EARLIER.gates.every((gate, i) => runs[at + 1 + i]?.gate === gate) ? [] : [`--part=${part}:長的要緊接在 ${START_EARLIER.after} 後面,而且每一趟都還在`]
+    }),
     ...(laneRuns('strict') === null ? [] : ['--part=strict 已經分成兩份,舊名字要認不得(回 null),不得只跑其中一份']),
     ...(laneRuns('strcit') === null ? [] : ['--part 寫錯要認得出來(回 null),不得默默跑全部']),
     ...(dropped.length === 1 && dropped[0].startsWith(RANGE_LATEST_LANE[0].gate) ? [] : [`拿掉 ${RANGE_LATEST_LANE[0].gate} 的 strict 應該剛好紅那一支,得 ${JSON.stringify(dropped)}`]),
