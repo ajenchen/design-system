@@ -115,7 +115,7 @@ import {
 import { CATEGORY_HUES, describeTextContrast, judgeTextContrast, KNOWN_CONTRAST_PATH, readTextContrastInPage } from '../../lib/visual-audit-contrast.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { ALIGNED_FILE, ALIGNED_KIND, ALIGN_PLAN_KIND, EXAMPLE_BLOCKS_FILE, EXAMPLE_BLOCKS_KIND } from '../../lib/caption-only-change.mjs'
-import { shootAlignedPlan } from '../../lib/example-align.mjs'
+import { measureExamples, shootAlignedPlan } from '../../lib/example-align.mjs'
 import { EXAMPLE_ROOTS_PROBE, docLayoutChunkPaths } from '../../lib/example-roots-probe.mjs'
 import { HOVER_REVEAL_PROBE } from '../../lib/hover-reveal-probe.mjs'
 import { createRenderHealthMonitor } from '../../lib/storybook-render-health.mjs'
@@ -311,11 +311,11 @@ const reviewStateFile = (file, kind, key) => {
   return file.replace(/\.png$/, `--${kind}-${key}.png`)
 }
 
-/** 這一刻畫面裡範例本身的框(lib/example-roots-probe.mjs);量不到 → { roots: null, problem }。mark = 另標範例塊與要點的東西(回 targets)。 */
-async function readExampleRoots(page, { mark = false, chunks = REVIEW_STATES.docChunks } = {}) {
+/** 這一刻畫面裡範例本身的框(lib/example-roots-probe.mjs);量不到 → { roots: null, problem }。mark = 另標範例塊與要點的東西(回 targets);under = 另量說明字底下有沒有東西(證「只有說明字變」要用,多拍一張)。 */
+async function readExampleRoots(page, { mark = false, under = false, chunks = REVIEW_STATES.docChunks } = {}) {
   const docChunks = chunks.map((p) => new URL(p, storybookUrl).href)
   try {
-    return await page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks, mark })
+    return under ? await measureExamples(page, { docChunks }) : await page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks, mark })
   } catch (error) {
     return { roots: null, docText: 0, problem: `範例框量測丟例外:${String(error?.message ?? error).split('\n')[0]}` }
   }
@@ -578,9 +578,9 @@ async function auditScenario(browser, scenario, opts = {}) {
     await prepareStableScreenshot(page, { label: scenario.id ?? scenario.url })
     await page.screenshot({ path: screenshotPath, fullPage: false })
     // 檢視頁同機量測:這一張的範例框(說明字以外的那幾塊),在任何滑過之前讀
-    const staticRoots = REVIEW_STATES ? await readExampleRoots(page) : null
+    const staticRoots = REVIEW_STATES ? await readExampleRoots(page, { under: true }) : null
     // 重拍基準圖時同樣記一份,綁這張圖的位元組(寫進 example-blocks.json,不進 report.json)
-    if (UPDATE_BASELINE) exampleBlocks.set(scenario.file, { pngSha256: createHash('sha256').update(readFileSync(screenshotPath)).digest('hex'), ...(await readExampleRoots(page, { chunks: layoutChunks() })) })
+    if (UPDATE_BASELINE) exampleBlocks.set(scenario.file, { pngSha256: createHash('sha256').update(readFileSync(screenshotPath)).digest('hex'), ...(await readExampleRoots(page, { under: true, chunks: layoutChunks() })) })
 
     const contrast = await scanContrast(page, scenario.id ?? null)
     // 矩陣模式:寫死期望值的斷言只在它寫給的那一格驗(lib/visual-audit-geometry.mjs assertionsForMatrixCell);其他格略過的寫進 report

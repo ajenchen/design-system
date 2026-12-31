@@ -3297,7 +3297,7 @@ function selftest() {
       paint(10, 10, said, 8, 60)
       paint(10, top, 60, 20, tone)
       const root = { x: 10, y: top, w: 60, h: 20, at, tag: 'button', part: { s: part } }
-      return { buf: PngImage.sync.write(png), measure: { roots: [root], boxes: [root], outline: [[part, 1]], census: { button: 1 }, texts: [{ doc: true, lines: [[10, 10, said, 8]] }], docText: 1 } }
+      return { buf: PngImage.sync.write(png), measure: { roots: [root], boxes: [root], outline: [[part, 1]], census: { button: 1 }, texts: [{ doc: true, lines: [[10, 10, said, 8]], under: [0xffffffff] }], docText: 1 } }
     }
     const run = (head, { base = page(), baseHas = true, aligned = null } = {}) => {
       const one = (commit, { buf, measure }, has = true) => ({ ...rec(commit, buf), read: (f) => (f === 'x.png' && has ? buf : null), outlineOf: () => measure })

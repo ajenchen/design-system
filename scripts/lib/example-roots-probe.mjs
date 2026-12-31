@@ -28,6 +28,8 @@
 // 只取字的行框,不取整格 —— 同一格裡說明頁畫的色樣不能算成字;帶底色的字塊(行內程式碼除外)與用行內 style 指定樣子的字是示範,不列。
 // 這兩樣給 caption-only-change.mjs 證「只有說明字變」用(BL-1033)。
 //
+// hide = 量完把說明字藏起來(window.__showExampleCaptions() 放回去);texts[].under 由 example-align.mjs measureExamples 補。
+//
 // 量不到(說明模組載不進來、頁上沒有 React)→ roots = null 並寫原因;判定端把 null 當「量不到元件框」,不當成沒變。
 // 這是 page.evaluate 的函式本體:不准引用模組裡的其他東西(Playwright 只送函式原始碼進頁面)。
 //
@@ -52,7 +54,7 @@ export function docLayoutChunkPaths(modulePaths, assetNames) {
 }
 
 /** 頁面裡跑(async):回 { roots: [{ x, y, w, h, at, tag, part, inner, floating? }] | null, outline, texts, census, docText, problem?, targets?(mark 時)}。docChunks = 說明版面模組 chunk 的網址(絕對)。 */
-export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPerRoot = 6, maxClicks = 12, maxFocusRoots = 6 }) => {
+export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = false, maxClicksPerRoot = 6, maxClicks = 12, maxFocusRoots = 6 }) => {
   if (!Array.isArray(docChunks) || !docChunks.length) return { roots: null, docText: 0, problem: '沒有說明版面模組的 chunk 可以載(建置裡找不到 DOC_LAYOUT_MODULES 那幾個)' }
   const doc = new Set()
   for (const url of docChunks) {
@@ -248,6 +250,28 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
   }
   const said = texts.map(({ el, lines }) => ({ doc: docEls.has(el), lines }))
   const boxes = [...info.keys()].map(boxOf).filter(Boolean)
+  if (hide) {
+    // 說明字藏起來(不重排):認得出的整個元素藏,裡面不是說明字的照樣看得見;整頁都認不出說明字(手寫的舊頁)→ 只把每一段字的筆畫變透明。
+    // 頁上認得出說明字時,認不出的字是元件的,不藏 —— 元件的字凸到說明字底下要看得到
+    const touched = new Map()
+    const show = (el, value) => { if (!touched.has(el)) touched.set(el, el.getAttribute('style')); el.style.setProperty('transition', 'none', 'important'); el.style.setProperty('visibility', value, 'important') }
+    const drawn = [...docEls].flatMap((el) => [...el.children]).filter((child) => !docEls.has(child) && !hidden(child)) // 先看完再藏:藏了之後裡面都算看不見
+    for (const el of docEls) show(el, 'hidden')
+    for (const child of drawn) show(child, 'visible')
+    const sheet = new CSSStyleSheet()
+    if (!docText) {
+      const ranges = texts.flatMap(({ el }) => [...el.childNodes].filter((n) => n.nodeType === 3)).map((node) => { const range = document.createRange(); range.selectNodeContents(node); return range })
+      CSS.highlights.set('example-captions', new Highlight(...ranges))
+      sheet.replaceSync('::highlight(example-captions) { color: transparent; -webkit-text-fill-color: transparent }')
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
+    }
+    window.__showExampleCaptions = () => {
+      for (const [el, style] of touched) if (style === null) el.removeAttribute('style'); else el.setAttribute('style', style)
+      CSS.highlights.delete('example-captions')
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((one) => one !== sheet)
+      delete window.__showExampleCaptions
+    }
+  }
   if (!mark) return { roots, boxes, outline, texts: said, census, docText }
 
   for (const n of document.querySelectorAll('[data-review-root], [data-review-click]')) { n.removeAttribute('data-review-root'); n.removeAttribute('data-review-click') }

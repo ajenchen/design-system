@@ -14,7 +14,7 @@ import {
 } from '../../lib/visual-audit-interaction.mjs'
 import { EXAMPLE_ROOTS_PROBE } from '../../lib/example-roots-probe.mjs'
 import { alignmentPlan, proveCaptionOnly } from '../../lib/caption-only-change.mjs'
-import { alignedKeys, shootAlignedPlan } from '../../lib/example-align.mjs'
+import { alignedKeys, shootAlignedPlan, measureExamples } from '../../lib/example-align.mjs'
 import { examplesKept } from '../../lib/example-kept.mjs'
 import {
   createRenderHealthMonitor,
@@ -291,7 +291,7 @@ test('review example pixels:只有說明字變才證得出,元件動一點、少
       for (const el of document.querySelectorAll('#storybook-root *')) el.__reactFiber$x = { tag: 5, return: el.closest('button') ? own : story }
     })
     await untilSettled(page, '換測試頁', { frames: 3, pendingTimers: false }) // 剛開的瀏覽器還沒畫出第一格就截圖會截不到(2026-12-24 量:不等 488 次有 21 次,等過 254 次 0 次)
-    return { png: PNG.sync.read(await page.screenshot()), measure: await page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks: ['data:text/javascript,export const none = 1'] }) }
+    return { png: PNG.sync.read(await page.screenshot()), measure: await measureExamples(page, { docChunks: ['data:text/javascript,export const none = 1'] }) }
   }
   const proof = async (before, after) => proveCaptionOnly(await shoot(before), await shoot(after))
   const shorter = { intro: '搜尋後保留關鍵字', size: 10 }
@@ -332,7 +332,7 @@ test('review example pixels:範例只是換到別的小數位置 → 對齊重�
   const browser = await launchBrowser()
   t.after(() => closeBrowserBetweenRounds(browser))
   const page = await browser.newPage({ viewport: { width: 480, height: 320 } })
-  const measure = (p) => p.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks: ['data:text/javascript,export const none = 1'] })
+  const measure = (p) => measureExamples(p, { docChunks: ['data:text/javascript,export const none = 1'] })
   const settle = (p) => untilSettled(p, '換測試頁', { frames: 3, pendingTimers: false })
   const open = async ({ gap, body, css = '', frame = 200 }) => {
     await page.setContent(`<style>body { margin: 0; background: #fff; font: 14px/20px sans-serif } .document-caption { margin: 0 0 ${gap}px; height: 20px } .card { width: 120px; height: 40px; border-radius: 9px; background: #9ab; color: #123 } ${css}</style>
@@ -376,6 +376,20 @@ test('review example pixels:範例只是換到別的小數位置 → 對齊重�
       assert.equal(aligned.proven, proven, `說明字推了 ${shift},兩塊的間距 8 → ${between}:${aligned.reason ?? '證得出'}`)
     }
   }
+  // 元件畫在自己框外的東西,整個落在說明字的行框裡:框的逐像素比與「其餘的像素」都看不到,要靠說明字底下那一張與骨架
+  const tip = (style) => ({ css: `.card { position: relative } .card::before { content: ""; position: absolute; left: 10px; top: -16px; width: 6px; height: 6px; background: #c00; ${style} }`, body: card() })
+  const beam = (color) => ({ body: card('', `filter: drop-shadow(0 -52px 0 ${color})`) })
+  for (const [gap, by] of [8, 8.5, 14.19].flatMap((from) => [0, -5, -6.1, 6.4, -5.59].map((d) => [from, d]))) {
+    for (const [what, before, after] of [
+      ['變色', tip(''), tip('background: #00c')], ['拿掉', tip(''), tip('display: none')], ['往右 3', tip(''), tip('left: 13px')],
+      ['變寬', tip(''), tip('width: 12px')], ['往下 2', tip(''), tip('top: -14px')], ['陰影變色', beam('#c00'), beam('#00c')],
+    ]) assert.equal((await prove({ gap, ...before }, { gap: gap + by, ...after })).aligned.proven, false, `框外的東西${what}(距離 ${gap}、移 ${by}):不該證得出`)
+  }
+  // 量完把說明字放回原樣,不影響後面的拍照
+  await open({ ...here, body: card() })
+  const untouched = [await page.screenshot(), await page.content()]
+  await measure(page)
+  assert.deepEqual([await page.screenshot(), await page.content()], untouched, '量說明字底下之後頁面要跟量之前一樣')
   // 看得到的改變,量樣式最容易漏的那幾類;一律連同「換了小數位置」一起測
   const icon = (color) => `url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><rect width='20' height='20' fill='${color}'/></svg>")`
   for (const [what, before, after] of [

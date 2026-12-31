@@ -232,15 +232,15 @@ function selftestCaptionOnly() {
     png.data.fill(255)
     const fill = (x, y, w, h, value) => { for (let v = Math.max(0, y); v < Math.min(H, y + h); v++) for (let u = Math.max(0, x); u < Math.min(W, x + w); u++) { const i = (v * W + u) * 4; png.data[i] = png.data[i + 1] = png.data[i + 2] = value } }
     for (const box of drawn) fill(...box)
-    const texts = said.map(({ x = 10, y = 5, w = 40, ink = 60 }) => { fill(x, y, w, 10, ink); return { doc: !byHand, lines: [[x, y, w, 10]] } })
+    const texts = said.map(({ x = 10, y = 5, w = 40, ink = 60, under = 0xffffffff }) => { fill(x, y, w, 10, ink); return { doc: !byHand, lines: [[x, y, w, 10]], ...(under === 'none' ? {} : { under: [under] }) } })
     const roots = blocks.map(({ x = 10, y = 30, w = 60, h = 20, shade = 200, dot = null, kind = 'field', floating = false, text = true, drop = 0 }) => {
       fill(x, y, w, h, shade)
       if (text) fill(x + 5, y + 5 + drop, 20, 6, 20)
       if (dot !== null) fill(x + 2, y + 2, 1, 1, dot)
-      if (text) texts.push({ doc: false, lines: [[x + 5, y + 5 + drop, 20, 6]] })
+      if (text) texts.push({ doc: false, lines: [[x + 5, y + 5 + drop, 20, 6]], under: [null] })
       return { x, y, w, h, tag: 'div', part: { s: kind, same: `${kind}+` }, ...(floating ? { floating: true } : {}) }
     })
-    for (const [x, y, w] of own) { fill(x, y, w, 8, 120); texts.push({ doc: false, lines: [[x, y, w, 8]] }) }
+    for (const [x, y, w] of own) { fill(x, y, w, 8, 120); texts.push({ doc: false, lines: [[x, y, w, 8]], under: [0xffffffff] }) }
     const outline = [['page', roots.length + 1, 'page+'], ...roots.map(({ part }) => [part.s, 1, part.same])]
     return { png, measure: { roots: byHand ? [{ x: 0, y: 0, w: W, h: floor, tag: 'div', part: { s: 'page', same: 'page+' } }] : roots, boxes: roots.map(({ x, y, w, h }) => ({ x, y, w, h })), outline, texts, census: { textbox: roots.length }, docText: byHand ? 0 : said.length } }
   }
@@ -257,7 +257,6 @@ function selftestCaptionOnly() {
     ['上一版的說明字是手寫的,每一段的位置都對得上', page({ byHand: true }), page(shorter)],
     ['兩塊長得一樣的元件,中間各有說明字,各移各的', ...twins],
     ['兩塊元件中間沒有說明字,一起移', page({ blocks: [{}, { y: 60, shade: 180 }] }), page({ ...shorter, blocks: [{ y: 22 }, { y: 52, shade: 180 }] })],
-    ['元件裡面多了看不見的一層(骨架變了),像素全同', old, page({ ...shorter, blocks: [{ y: 22, kind: 'other' }] })],
     ['元件左邊超出畫面,骨架一樣', page({ blocks: [{ x: -10 }] }), page({ ...shorter, blocks: [{ x: -10, y: 22 }] })],
     ['元件被畫面下緣切到、沒移,骨架一樣', page({ blocks: [{ y: 85 }] }), page({ said: [{ ink: 69 }], blocks: [{ y: 85 }] })],
     ['元件往下移到被畫面下緣切到,骨架一樣', page({ blocks: [{ y: 75 }] }), page({ said: [{ w: 50 }], blocks: [{ y: 85 }] })],
@@ -300,9 +299,13 @@ function selftestCaptionOnly() {
     ['認得出說明字的那一頁少了一段範例自己的字,同一個位置換成說明字', page({ own: [[10, 88, 30]] }), page({ ...shorter, said: [{ w: 25 }, { y: 88, w: 30 }] }), /有 2 段\(1 段認不出.*有 2 段,分不出/],
     ['浮層跟觸發它的元件的距離變了', page({ said: [{}, { y: 52 }], blocks: [{}, { x: 40, y: 64, shade: 180, floating: true }] }), page({ said: [{ w: 25 }, { y: 44 }], blocks: [{ y: 22 }, { x: 40, y: 60, shade: 180, floating: true }] }), /浮層/],
     ['元件往上移,多露出原本在畫面下緣外的一段', page({ said: [{}, { y: 60 }], blocks: [{}, { y: 85, shade: 180 }] }), page({ said: [{ w: 25 }, { y: 58 }], blocks: [{ y: 28 }, { y: 83, shade: 180 }] }), GONE],
-    ['元件往下移到被畫面下緣切到,骨架不同', page({ blocks: [{ y: 75 }] }), page({ said: [{ w: 50 }], blocks: [{ y: 85, kind: 'other' }] }), /看不到的那一段要靠骨架證,但是.*樣子或結構跟舊版不同/],
-    ['元件有一段在畫面外,骨架不同(看得到的一樣)', page({ blocks: [{ x: -10 }] }), page({ ...shorter, blocks: [{ x: -10, y: 22, kind: 'other' }] }), /看不到的那一段要靠骨架證,但是.*樣子或結構跟舊版不同/],
-    ['上一版在畫面外還有一塊範例,這一版拿掉了', page({ byHand: true, floor: 300, blocks: [{}, { y: 200 }] }), page(shorter), /看不到的那一段要靠骨架證,但是舊版有的範例少了/],
+    ['元件往下移到被畫面下緣切到,骨架不同', page({ blocks: [{ y: 75 }] }), page({ said: [{ w: 50 }], blocks: [{ y: 85, kind: 'other' }] }), /元件的骨架也要一樣,但是.*樣子或結構跟舊版不同/],
+    ['元件有一段在畫面外,骨架不同(看得到的一樣)', page({ blocks: [{ x: -10 }] }), page({ ...shorter, blocks: [{ x: -10, y: 22, kind: 'other' }] }), /元件的骨架也要一樣,但是.*樣子或結構跟舊版不同/],
+    ['上一版在畫面外還有一塊範例,這一版拿掉了', page({ byHand: true, floor: 300, blocks: [{}, { y: 200 }] }), page(shorter), /元件的骨架也要一樣,但是舊版有的範例少了/],
+    ['看得到的像素全同,元件的骨架變了', old, page({ ...shorter, blocks: [{ y: 22, kind: 'other' }] }), /元件的骨架也要一樣/],
+    ['說明字底下有別的東西(這一版)', old, page({ ...shorter, said: [{ w: 25, ink: 69, under: null }] }), /說明字底下有別的東西/],
+    ['說明字底下有別的東西(上一版)', page({ said: [{ under: 0xc8c8c8ff }] }), page(shorter), /說明字底下有別的東西/],
+    ['沒量說明字底下', old, page({ ...shorter, said: [{ w: 25, ink: 69, under: 'none' }] }), /沒有量到說明字底下/],
     ['圖裡看不到任何範例', page({ blocks: [{ y: 200 }] }), page({ said: [{ w: 25 }], blocks: [{ y: 200 }] }), /看不到任何範例/],
     ['兩張圖一樣', old, page(), /沒有東西變/],
     ['兩張圖大小不同', old, { ...page(shorter), png: new PNG({ width: W, height: H - 1 }) }, /兩張圖大小不同/],

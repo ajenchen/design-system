@@ -9,8 +9,36 @@
 // 哪幾塊、搬到哪 = caption-only-change.mjs alignmentPlan;拍到的東西一不一樣也由那一支判。
 import { createHash } from 'node:crypto'
 import { PNG } from 'pngjs'
+import { GLYPH_OVERHANG } from './caption-only-change.mjs'
+import { EXAMPLE_ROOTS_PROBE } from './example-roots-probe.mjs'
 
 const near = (m, n) => Math.abs(m - n) <= 1 / 64
+
+/** 一行字的範圍(連筆畫超出行框的那 1 像素)裡只有一種顏色 → 那個顏色;有別的東西、或整行在畫面外 → null。 */
+function onlyColour(png, [left, top, width, height]) {
+  const x0 = Math.max(0, left - GLYPH_OVERHANG)
+  const x1 = Math.min(png.width, left + width + GLYPH_OVERHANG)
+  const y1 = Math.min(png.height, top + height + GLYPH_OVERHANG)
+  let only = null
+  for (let y = Math.max(0, top - GLYPH_OVERHANG); y < y1; y++) for (let x = x0; x < x1; x++) {
+    const colour = png.data.readUInt32BE((y * png.width + x) * 4)
+    if (only === null) only = colour
+    else if (only !== colour) return null
+  }
+  return only
+}
+
+/** 量範例(EXAMPLE_ROOTS_PROBE),再把說明字藏起來拍一張,每一行字補一個 under = 底下的顏色(caption-only-change.mjs 第 6 條要用)。拍完放回原樣。 */
+export async function measureExamples(page, options) {
+  const measure = await page.evaluate(EXAMPLE_ROOTS_PROBE, { ...options, hide: true })
+  try {
+    if (!Array.isArray(measure.texts)) return measure
+    const png = PNG.sync.read(await page.screenshot({ fullPage: false }))
+    return { ...measure, texts: measure.texts.map((text) => ({ ...text, under: text.lines.map((line) => onlyColour(png, line)) })) }
+  } finally {
+    await page.evaluate(() => window.__showExampleCaptions?.())
+  }
+}
 
 /** 這一塊在視窗裡看得到的那一段(整數像素,往外取整);兩版的左緣、大小、上緣都一樣,所以取到的範圍也一樣。 */
 function clipOf([left, , width, height], top, viewport) {

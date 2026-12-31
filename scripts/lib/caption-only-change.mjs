@@ -6,11 +6,11 @@
 //
 // 資料由 example-roots-probe.mjs 在頁面裡量(兩份建置各量一次,拍照那一刻):roots = 範例在哪幾塊、boxes = 頁上每個元素的框、texts = 每一段字的行框。
 //
-// 五件事全部成立才算(任一件不成立 → proven: false,reason 指名是哪一件):
+// 七件事全部成立才算(任一件不成立 → proven: false,reason 指名是哪一件):
 //   1. 兩邊都量得到,兩張圖一樣大。
 //   2. 這一版的每一塊範例,在上一版的圖裡同一個左右位置找得到 RGBA 逐像素相同的一塊(門檻 0,不用 pixelmatch 的感知門檻),只准上下移。
 //      元件的樣子、大小、裡面的字差一個像素就找不到;找到的那一塊還要正好是上一版某個元素的框(boxes)。這一版看得到的那一段,上一版要整段都看得到(往上移、多露出一段的證不了);
-//      有任何一塊超出畫面,看不到的那一段另靠骨架證(examplesKept)。
+//      超出畫面、看不到的那一段靠第 7 條的骨架證。
 //      任兩塊的上下順序、有沒有疊在一起也要跟上一版一樣:兩塊對調、多放一塊跟別塊的一部分長得一樣,每一塊單看都找得到,照樣不算。
 //   3. 說明字 = 範例以外、認得出是說明字的字。上一版整頁都認不出(手寫的說明字)時,每兩塊範例之間的段數要跟這一版一樣;
 //      認得出一些、又有認不出的,或段數對不上 → 可能是範例自己的字被拿掉。
@@ -19,6 +19,9 @@
 //      有一塊是靠對齊重拍才相同的,就改比沒有四捨五入的距離:小數位置不同時,8 → 7 的真變化會跟進位差抵消(BL-1199)。
 //   5. 其餘的像素:兩邊都不在框裡 → 必須相同;只有一邊在框裡(騰出來或新蓋到的地方)→ 另一邊那個像素必須是底色
 //      (兩張圖框外相同的像素裡最多的那一色)。上一版有、這一版拿掉的範例,說明頁自己畫的色樣、表格線,變了都落在這一條。
+//   6. 說明字底下是空的:把說明字藏起來再拍一張,每一行字的範圍都只有底色(example-align.mjs measureExamples 量,記在 texts[].under)。
+//      元件畫在自己框外的小點、陰影整個落在說明字的行框裡時,第 2、5 條都看不到(BL-1199)。
+//   7. 骨架一樣(examplesKept,不看位置與字):畫面外的、以及上面幾條看不到的,多一道。
 //
 // 純函式,不讀檔、不碰 git。兩面測試:visual-baseline-diff-report.mjs --selftest「只有說明字變」、
 // scripts/tests/lib/test-visual-audit-interaction.mjs(真的在瀏覽器裡量)。
@@ -29,7 +32,7 @@ export const EXAMPLE_BLOCKS_FILE = 'example-blocks.json'
 export const EXAMPLE_BLOCKS_KIND = 'visual-example-blocks'
 
 /** 字的筆畫與反鋸齒會超出瀏覽器給的行框 1 像素(combobox-modes.png 實測,英文大寫字的左緣)。 */
-const GLYPH_OVERHANG = 1
+export const GLYPH_OVERHANG = 1
 
 /** 要對齊重拍的清單(visual-baseline-diff-report.mjs --write-align-plan 寫):{ schemaVersion: 1, kind, scenarios: { [檔名]: { oldSha256, newSha256, pairs: alignmentPlan 的回傳 } } }。 */
 export const ALIGN_PLAN_KIND = 'visual-example-align-plan'
@@ -52,7 +55,6 @@ function visible({ x, y, w, h }, png) {
   const y1 = Math.min(png.height, y + h)
   return x1 > x0 && y1 > y0 ? { x0, y0, x1, y1 } : null
 }
-const whole = (box, png) => box.x >= 0 && box.y >= 0 && box.x + box.w <= png.width && box.y + box.h <= png.height
 /** 兩塊的關係:誰在上面、有沒有疊在一起。 */
 const relation = (m, n) => `${Math.sign(m.y - n.y)}${m.x < n.x + n.w && n.x < m.x + m.w && m.y < n.y + n.h && n.y < m.y + m.h}`
 
@@ -161,13 +163,8 @@ export function proveCaptionOnly(old, head, aligned = new Set()) {
     if (problem) return problem
   }
   if (!blocks.length) return refuse('這一版的圖裡看不到任何範例')
-  if ([...b.roots.filter((root) => !whole(root, B)), ...a.roots.filter((root) => !whole(root, A))].length) {
-    const kept = examplesKept(a, b)
-    if (kept.kept !== true) return refuse(`範例超出畫面,看不到的那一段要靠骨架證,但是${kept.detail}`)
-  }
-
   // 說明字:範例以外的字,只算圖裡看得到的
-  const linesIn = (texts, png) => texts.map(({ doc, lines }) => ({ doc, lines: lines.map(([x, y, w, h]) => ({ x, y, w, h })).filter((line) => visible(line, png)) })).filter((text) => text.lines.length)
+  const linesIn = (texts, png) => texts.map(({ doc, lines, under }) => ({ doc, lines: lines.map(([x, y, w, h], i) => ({ x, y, w, h, under: under?.[i] })).filter((line) => visible(line, png)) })).filter((text) => text.lines.length)
   const oldBlocks = blocks.map((block) => block.old)
   const newBlocks = blocks.map((block) => block.new)
   const within = (line, boxes) => boxes.some((box) => line.x + line.w / 2 >= box.x && line.x + line.w / 2 < box.x + box.w && line.y + line.h / 2 >= box.y && line.y + line.h / 2 < box.y + box.h)
@@ -209,5 +206,9 @@ export function proveCaptionOnly(old, head, aligned = new Set()) {
   const [ground] = [...tally].sort((m, n) => n[1] - m[1])[0] ?? []
   for (let i = 0; i < inA.length; i++) if (inA[i] !== inB[i] && pixel(inA[i] ? B : A, i) !== ground) return refuse(`說明字或範例騰出來的地方不是底色(${where(i)}),有別的東西`)
   if (!changedPixels) return refuse('兩張圖一樣,沒有東西變')
-  return { proven: true, blocks, captions: { old: oldLines, new: newLines }, changedPixels }
+  // 說明字蓋住的地方上面沒有比到:元件畫在自己框外的東西(偽元素、陰影)可能整個落在那裡
+  for (const line of [...oldLines, ...newLines]) if (line.under !== ground) return refuse(line.under === undefined ? '沒有量到說明字底下有沒有別的東西' : `說明字底下有別的東西(x ${line.x}、y ${line.y}),看不出它有沒有變`)
+  const kept = examplesKept(a, b)
+  if (kept.kept !== true) return refuse(`元件的骨架也要一樣,但是${kept.detail}`)
+  return { proven: true, blocks, captions: { old: oldLines.map(boxOf), new: newLines.map(boxOf) }, changedPixels }
 }
