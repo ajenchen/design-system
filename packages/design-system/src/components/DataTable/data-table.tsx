@@ -1784,6 +1784,17 @@ function listen<E extends Event>(target: EventTarget, types: string, handler: (e
   for (const name of names) target.addEventListener(name, handler as EventListener, options)
   return () => { for (const name of names) target.removeEventListener(name, handler as EventListener, options) }
 }
+/** 交還焦點時不捲動 */
+const NO_SCROLL = { preventScroll: true }
+/** ref 回呼:節點換掉或拿掉時,先收掉上一次掛的 */
+function bindEach(attach: (el: HTMLElement | null) => (() => void) | undefined) {
+  let off: (() => void) | undefined
+  return (el: HTMLElement | null) => {
+    off?.()
+    off = undefined
+    off = attach(el)
+  }
+}
 const rowPointerPos = { x: NaN, y: NaN, tracked: 0, off: () => {} }
 const onRowPointerMove = (e: PointerEvent | MouseEvent) => { rowPointerPos.x = e.clientX; rowPointerPos.y = e.clientY }
 function trackRowPointer() {
@@ -1916,7 +1927,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
     const check = () => setHostBlocked(rowEl.closest(BLOCKED_TREE_SELECTOR) != null)
     check()
     const observer = new MutationObserver(check)
-    observer.observe(document.body, { attributes: true, attributeFilter: ['inert', 'aria-hidden'], subtree: true })
+    observer.observe(document.body, { attributeFilter: ['inert', 'aria-hidden'], subtree: true })
     return () => observer.disconnect()
   }, [rowEl, mayShow])
   const handleRef = React.useRef<HTMLButtonElement | null>(null)
@@ -2023,7 +2034,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
 
     // Observe row data-hovered changes(cross-region hover delegation 設置 dataset.hovered)
     const observer = new MutationObserver(update)
-    observer.observe(rowEl, { attributes: true, attributeFilter: ['data-hovered'] })
+    observer.observe(rowEl, { attributeFilter: ['data-hovered'] })
 
     // 指標在這張表上時,它(或包著它的東西)一捲就閂上,不只看這一刻有沒有列算滑過:一次捲很多時整批列換掉,瀏覽器先補發滑鼠事件、列先熄,
     // 捲動事件才來,只認滑過就沒人閂上,滑鼠沒動、新的一列卻冒出把手。指標不在這張表上就不閂:閂鎖整頁共用,會把別張表的把手一起收掉
@@ -2731,7 +2742,7 @@ function DataTableInner<TData extends RowData>(
     // 等 editor unmount 完成後才收回焦點;焦點已被別的東西接走(user 點了其他 focusable /
     // Tab 換格後下一格 editor autoFocus)時不搶焦點。「掉了」= isFocusLost(含浮層外框接住的那種,H16)。
     requestAnimationFrame(() => {
-      if (isFocusLost(document.activeElement, tableRef.current)) home()?.focus({ preventScroll: true })
+      if (isFocusLost(document.activeElement, tableRef.current)) home()?.focus(NO_SCROLL)
     })
   }, [spreadsheetMode, moveCellCursor, editingCellIdRef])
   const [cellPicks] = React.useState<CellPicks>(() => new Map())
@@ -2753,7 +2764,7 @@ function DataTableInner<TData extends RowData>(
   const enterCellEdit = React.useCallback((rowId: string, colId: string) => {
     // 浮層編輯器疊在格子上面、格子照樣在:焦點停在格裡的大頭貼上進編輯,名單會把它記成開啟者、收起時還給它、名片自己打開。
     // 先放到這一格的落點再開(Tab 換格時焦點在上一格的編輯器裡,不動它)
-    if (experimentalActiveEditorController && !editingCellIdRef.current) editHome(tableRef.current, `${rowId}:${colId}`, spreadsheetMode)?.focus({ preventScroll: true })
+    if (experimentalActiveEditorController && !editingCellIdRef.current) editHome(tableRef.current, `${rowId}:${colId}`, spreadsheetMode)?.focus(NO_SCROLL)
     setEditingCellId(cellEditId(rowId, colId))
     moveCellCursor(null)
   }, [spreadsheetMode, moveCellCursor, experimentalActiveEditorController, editingCellIdRef])
@@ -3179,7 +3190,7 @@ function DataTableInner<TData extends RowData>(
    * 試算表模式沒有停點(centerTabStop),不受影響;按下後被別的處理器 preventDefault 的(拖曳類)不接手。
    */
   const focusStopByPointer = React.useCallback((stop: HTMLElement) => {
-    stop.focus({ preventScroll: true })
+    stop.focus(NO_SCROLL)
     stop.setAttribute(POINTER_FOCUS_ATTR, '')
     scrollStopRingRef.current?.removeAttribute('data-visible')
   }, [])
@@ -3510,7 +3521,7 @@ function DataTableInner<TData extends RowData>(
       }
       setDensityEpoch((n) => n + 1)
     })
-    mo.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-density', 'data-ui-size'] })
+    mo.observe(document.documentElement, { subtree: true, attributeFilter: ['data-density', 'data-ui-size'] })
     return () => mo.disconnect()
   }, [frame])
   useLayoutEffect(() => {
@@ -3833,7 +3844,6 @@ function DataTableInner<TData extends RowData>(
     let quietTimer = 0
     let confirmFrame = 0
     let handledAt = 0
-    const wallMs = () => performance.now()
     // 剛捲完、剛補完位置就整張藏起來(分頁籤切走):那一筆送到時捲動盒讀到 0,不是捲到最上面 → 沿用藏之前的位置
     const tell = (offset: number, scrolling: boolean) => cb(!offset && instance.scrollElement?.clientHeight === 0 ? instance.scrollOffset ?? 0 : offset, scrolling)
     // 時間到了再等一個畫面更新才算停(BL-905):主執行緒被別的工作卡住超過 150ms 時,計時器會搶在下一筆捲動事件之前跑,還在捲卻被當成停住。
@@ -3845,8 +3855,8 @@ function DataTableInner<TData extends RowData>(
     const stop = observeElementOffset(instance, (offset, isScrolling) => {
       if (quietTimer) { window.clearTimeout(quietTimer); quietTimer = 0 }
       if (confirmFrame) { cancelAnimationFrame(confirmFrame); confirmFrame = 0 }
-      if (isScrolling) { tell(offset, true); handledAt = wallMs(); return }
-      const remaining = instance.isScrolling ? handledAt + SCROLL_END_MS - wallMs() : 0
+      if (isScrolling) { tell(offset, true); handledAt = performance.now(); return }
+      const remaining = instance.isScrolling ? handledAt + SCROLL_END_MS - performance.now() : 0
       if (remaining <= 1) { settle(offset); return }
       quietTimer = window.setTimeout(() => { quietTimer = 0; settle(offset) }, remaining)
     })
@@ -4498,10 +4508,7 @@ function DataTableInner<TData extends RowData>(
       return true
     }
     const bind = (own: 'x' | 'y' | null, ref?: React.MutableRefObject<HTMLDivElement | null>, sticky = false) => {
-      let off: (() => void) | null = null
-      return (el: HTMLElement | null) => {
-        off?.()
-        off = null
+      return bindEach((el) => {
         if (ref) ref.current = el as HTMLDivElement | null
         if (!el) return
         let release: (() => void) | null = null
@@ -4525,8 +4532,8 @@ function DataTableInner<TData extends RowData>(
           else if (sticky) scrollFromOwner(e, centerBodyRef.current) // 表格這個方向沒得捲 → 外面那一層(對話框內容)
         }
         const offWheel = listen(el, 'wheel', onWheel, { passive: false })
-        off = () => { release?.(); offWheel() }
-      }
+        return () => { release?.(); offWheel() }
+      })
     }
     return [bind('x', hProxyRef), bind('y', vProxyRef), bind(null), bind(null), bind(null, undefined, true), forward] as const
   }, [])
@@ -4556,10 +4563,7 @@ function DataTableInner<TData extends RowData>(
    */
   const [pinnedLeftBind, pinnedRightBind] = React.useMemo(() => {
     const bind = () => {
-      let off: (() => void) | null = null
-      return (el: HTMLElement | null) => {
-        off?.()
-        off = null
+      return bindEach((el) => {
         if (!el) return
         const mark = (on: boolean) => { centerBodyRef.current?.toggleAttribute('data-pinned-pointer', on) }
         const onKey = (e: Event) => mark(e.type !== 'keydown')
@@ -4575,11 +4579,11 @@ function DataTableInner<TData extends RowData>(
           mark(true)
         }
         const offHover = [listen(el, 'pointerenter', enter, false), listen(el, 'pointerleave', leave, false)]
-        off = () => {
+        return () => {
           offHover.forEach((offEach) => offEach())
           leave()
         }
-      }
+      })
     }
     return [bind(), bind()] as const
   }, [])
@@ -4765,7 +4769,7 @@ function DataTableInner<TData extends RowData>(
       else setScrollLateCardRowId(id)
     }
     const observer = new MutationObserver(() => check(true))
-    observer.observe(box, { subtree: true, attributes: true, attributeFilter: ['data-state'] })
+    observer.observe(box, { subtree: true, attributeFilter: ['data-state'] })
     check(false) // 這一次 render 到掛上觀察器之間打開的
     return () => { observer.disconnect(); if (found) setScrollLateCardRowId(null) }
   }, [actionsScrollingNow, openCardRowIdNow])
@@ -5171,7 +5175,7 @@ function DataTableInner<TData extends RowData>(
   // 舊:每 row 建 `{ onMouseEnter, onMouseLeave }` + 2 arrow functions → 100 row = 200 closures/render
   // 新:表格層 single onMouseOver / onMouseOut,透過 event.target.closest 找 data-row-index
   const enterLeaveHandlers = React.useMemo(() => {
-    if (!enableHover) return { onMouseOver: undefined, onMouseOut: undefined }
+    if (!enableHover) return {}
     // **判 `Element` 不判 `HTMLElement`**(2026-09-04 user 回報「hover chevron 後table row的hover底色消失是bug吧？」
     // 的根因):lucide 圖示渲染出來的是 `<svg>`/`<path>`,屬於 `SVGElement`,`instanceof HTMLElement`
     // 恆為 false。指標移到 inline action 的圖示上時,`onMouseOut` 的 `relatedTarget` 判不出「還在同一列」
@@ -5214,7 +5218,8 @@ function DataTableInner<TData extends RowData>(
   // ── Cell render(Phase C 2026-05-05 — type-keyed registry SSOT)──
   // 命中 columnType → 走 cellRegistry(view / edit mode 同元件 with `mode` prop);
   // 無 columnType → consumer 自訂 cell.columnDef.cell。
-  const renderCellContent = (cell: ReturnType<typeof rows[number]['getVisibleCells']>[number], reads: WholeTableReads) => {
+  // editable / isEditingThisCell 由 cellEl 算好傳進來,格與內容讀同一份
+  const renderCellContent = (cell: ReturnType<typeof rows[number]['getVisibleCells']>[number], reads: WholeTableReads, editable: boolean, isEditingThisCell: boolean) => {
     const meta = cell.column.columnDef.meta
     const colType = meta?.type as ColumnType | undefined
     // title 格有字前的前置節點(BL-201)= 前置槽在欄位外框裡(Input / Textarea / LinkInput 自己截斷)→ 不包文字截斷;
@@ -5237,10 +5242,6 @@ function DataTableInner<TData extends RowData>(
     // —— 「畫不畫外殼」只問 lib/navigate-valued.ts `cellDrawsNavigateShell`(data-table.spec.md「Navigate-valued cell 通用類別」定義段)。
     const isKnownCompound = (colType && !['string', 'number', 'currency', 'url', 'title'].includes(colType))
       || cellDrawsNavigateShell(colType, cell.getValue(), meta, cell.row.original) || titleHasStartContent
-    const rowId = cell.row.id
-    const colId = cell.column.id
-    const editable = isCellEditable(meta, cell.row.original)
-    const isEditingThisCell = editingCellId === cellEditId(rowId, colId)
 
     let content: React.ReactNode
     if (colType) {
@@ -5254,8 +5255,8 @@ function DataTableInner<TData extends RowData>(
       content = (
         <MemoCellSlot
           Cell={Cell}
-          rowId={rowId}
-          colId={colId}
+          rowId={cell.row.id}
+          colId={cell.column.id}
           value={cell.getValue()}
           meta={meta ?? EMPTY_META}
           mode={cellMode}
@@ -5697,9 +5698,7 @@ function DataTableInner<TData extends RowData>(
           return
         }
         // 1st click → select only,no edit
-        setSelectedCellId(cellSpreadsheetId)
-        setRangeAnchor(cellSpreadsheetId)
-        setRangeFocus(null)
+        moveCellCursor(cellSpreadsheetId)
       }
       : undefined
     // Shift+點 = 延伸格範圍,瀏覽器預設卻把兩次點擊之間的文字一起反白(沒選到的欄也藍一片)→ 擋掉這一下的預設。
@@ -5708,7 +5707,7 @@ function DataTableInner<TData extends RowData>(
       ? (e: React.MouseEvent<HTMLElement>) => {
         if (e.button !== 0 || !e.shiftKey || rangeAnchorRef.current == null || !pressLandedInDom(e) || pressLandedOnInner(e, CELL_OWN_CLICK)) return
         e.preventDefault()
-        if (document.activeElement !== tableRef.current) tableRef.current?.focus({ preventScroll: true })
+        if (document.activeElement !== tableRef.current) tableRef.current?.focus(NO_SCROLL)
       }
       : undefined
 
@@ -5725,18 +5724,14 @@ function DataTableInner<TData extends RowData>(
     // 與同層有 chevron 的列左緣錯位(PDF「chevron 空間」問題)。同層 = 同 parent 的 subRows;
     // 頂層 = core rows。同層掃一次的結果由 rowEl 算好傳進來(siblingsCanExpand:每一層每一代算一次,同時是這一列的每列依賴 ——
     // 同層別列多了 / 少了子列,這一列自己的資料沒變也要重畫;2026-12-18 BL-677)。
-    const siblingHasExpand = isFirstContent && siblingExpand
-    const showNestedPrefix = isFirstContent && (depth > 0 || canExpand || siblingHasExpand)
+    const showNestedPrefix = isFirstContent && (depth > 0 || canExpand || siblingExpand)
     // Issue 9 cell error(2026-05-10):lookup `${rowId}:${colId}` in cellErrors map
     // editing cell 自動 clear visual error(per spec 「edit-clears-own-cell」)— consumer 走
     // onCellCommit 驗證後決定回填新 error(由 consumer 端控制 cellErrors map state)。
     const rawCellError = cellErrors?.[cellSpreadsheetId]
-    const cellErrorMessages: string[] | null = (() => {
-      if (isEditingThisCell) return null  // edit-clears-own-cell visual
-      if (rawCellError == null) return null
-      return Array.isArray(rawCellError) ? rawCellError : [rawCellError]
-    })()
-    const hasCellError = cellErrorMessages != null && cellErrorMessages.length > 0
+    // edit-clears-own-cell visual:編輯中不顯示
+    const cellErrorMessages: string[] | null = isEditingThisCell || rawCellError == null ? null : Array.isArray(rawCellError) ? rawCellError : [rawCellError]
+    const hasCellError = !!cellErrorMessages?.length
     // 出錯那一刻由表格前面的播報區唸(lib/cell-error-announcement.tsx),格裡的訊息不掛 `alert`:捲出去再捲回來會重新掛上、又唸一次
     // 格裡的訊息是 `note`:訊息已由 `aria-describedby` 念,沒有角色時瀏覽器又把它算進格的名稱,走到那一格會念兩次
     const cellErrorId = hasCellError ? cellErrorDomId(headerIdBase, cellRowId, cellColId) : undefined
@@ -5793,6 +5788,19 @@ function DataTableInner<TData extends RowData>(
         </ItemPrefix>
       </span>
     ) : null
+    // 內容那一層,有沒有錯誤訊息都是這一個(有訊息的格一定不在編輯:編輯時錯誤訊息清掉)。
+    // data-dt-cell-box = 第一行盒的記號(值 = 欄 id;編輯中沒有盒):長出內容卻沒宣告的開發提醒讀它(lib/vertical-align.ts readMiddleRowCells,BL-416)
+    const contentBox = (
+      <span data-dt-cell-box={firstLineBox ? cell.column.id : undefined} className={cn(
+        'flex-1 min-w-0 flex',
+        // 沒在編輯 → 第一行盒(上方 firstLineBox);編輯中撐滿整格(編輯框填滿)。
+        // (2026-05-12 user 抓過「錯誤列裡沒有錯誤的格置中在變高的列」—— 列高合成一套後每一列同一套對齊,那一族不再有第二條路。)
+        firstLineBox ? firstLineBoxClass : cn('self-stretch', cellAlignClass),
+        align === 'right' && 'justify-end',
+      )}>
+        {renderCellContent(cell, reads, cellEditable, isEditingThisCell)}
+      </span>
+    )
 
     return (
       <div
@@ -5899,14 +5907,7 @@ function DataTableInner<TData extends RowData>(
           <span className="flex flex-col self-stretch w-full min-w-0 gap-1">
             <span className="flex flex-1 min-w-0">
               {nestedPrefix}
-              <span data-dt-cell-box={firstLineBox ? cell.column.id : undefined} className={cn(
-                'flex-1 min-w-0 flex',
-                // 有錯誤訊息的格不在編輯(編輯時錯誤訊息清掉,走下面那支)→ 第一行盒,跟其他格同一份判斷。
-                firstLineBox ? firstLineBoxClass : cellAlignClass,
-                align === 'right' && 'justify-end',
-              )}>
-                {renderCellContent(cell, reads)}
-              </span>
+              {contentBox}
             </span>
             {/* 錯誤訊息一律從行首排(text-start),不跟欄位的靠右走(user 2026-12-05「A可以」= 丁;data-table.spec.md「Cell errors」):
                 靠右只為了資料之間比較位數,錯誤訊息不是資料 —— 跟「表頭一律靠左」同一個理由。 */}
@@ -5926,16 +5927,7 @@ function DataTableInner<TData extends RowData>(
         ) : (
           <>
             {nestedPrefix}
-            {/* data-dt-cell-box = 第一行盒的記號(值 = 欄 id;編輯中沒有盒):長出內容卻沒宣告的開發提醒讀它(lib/vertical-align.ts readMiddleRowCells,BL-416) */}
-            <span data-dt-cell-box={firstLineBox ? cell.column.id : undefined} className={cn(
-              'flex-1 min-w-0 flex',
-              // 沒在編輯 → 第一行盒(上方 firstLineBox);編輯中撐滿整格(編輯框填滿)。
-              // (2026-05-12 user 抓過「錯誤列裡沒有錯誤的格置中在變高的列」—— 列高合成一套後每一列同一套對齊,那一族不再有第二條路。)
-              firstLineBox ? firstLineBoxClass : cn('self-stretch', cellAlignClass),
-              align === 'right' && 'justify-end',
-            )}>
-              {renderCellContent(cell, reads)}
-            </span>
+            {contentBox}
           </>
         )}
       </div>
@@ -5981,8 +5973,7 @@ function DataTableInner<TData extends RowData>(
     [selection.mode, namedSet, selectableSet],
   )
   // 事件當下才讀「現在選了誰」:toggleRow 的身分不跟著選取變(它是列元素快取的全表依賴;身分一變,整張表掛著的列全部重畫)
-  const isSelectedIdRef = React.useRef(isSelectedId)
-  useLayoutEffect(() => { isSelectedIdRef.current = isSelectedId })
+  const isSelectedIdRef = useLatest(isSelectedId)
   const hasAnySelection = selection.mode === 'all' || namedSet.size > 0
   // Header tri-state checkbox value
   const visibleSelectedCount = selectableVisibleIds.filter(id => isSelectedId(id)).length
@@ -5999,8 +5990,7 @@ function DataTableInner<TData extends RowData>(
 
   // 產品的 isRowSelectable 也在事件當下經 ref 讀(2026-12-19):產品多半傳行內函式,列在 useCallback 的依賴裡 = 產品每重畫一次
   // 這支就換身分,而它是列元素快取的全表依賴。畫面上「這一列能不能選」由 rowEl 的每列依賴比每一列的答案。
-  const isRowSelectableRef = React.useRef(isRowSelectable)
-  useLayoutEffect(() => { isRowSelectableRef.current = isRowSelectable })
+  const isRowSelectableRef = useLatest(isRowSelectable)
   const toggleRow = React.useCallback((rowId: string, rowOriginal: TData, opts?: { shiftKey?: boolean }) => {
     const selectableNow = isRowSelectableRef.current
     if (selectableNow && !selectableNow(rowOriginal)) return
@@ -6082,7 +6072,7 @@ function DataTableInner<TData extends RowData>(
           if (e.key === 'Escape' && !isEscapeForControl(e)) return
           e.preventDefault()
           moveCellCursor(ownerId)
-          tableRef.current.focus({ preventScroll: true })
+          tableRef.current.focus(NO_SCROLL)
           return
         }
       }
@@ -6890,7 +6880,7 @@ function DataTableInner<TData extends RowData>(
         const stats = renderStats()
         if (stats) stats.fresh += 1
         const reads: WholeTableReads = { used: false }
-        rowElCacheRef.current.set(cacheKey, { deps, tick: rowRenderTickRef.current, draw: renderRowFresh(row, idx, isLast, siblingExpand, reads), row, data: rowDataSnapshot(row.original), rows, reads })
+        rowElCacheRef.current.set(cacheKey, { deps, tick: rowRenderTickRef.current, draw: renderRowFresh(row, idx, isLast, siblingExpand, reads, isThisRowDraggingNow, rowDrop), row, data: rowDataSnapshot(row.original), rows, reads })
       }
       const kept = rowElCacheRef.current.get(cacheKey)!
       // 只有列自己的樣式變了(量好列高寫回、上面的列長高、編輯進出)也走這裡:換列,格子照舊沿用
@@ -6902,11 +6892,11 @@ function DataTableInner<TData extends RowData>(
       return kept.el!
     }
     // siblingExpand = 同層有沒有可展開的列(rowEl 算、同時放進每列依賴;這裡只收結果,不自己掃同層 —— 畫出來的與依賴比的是同一個值)
-    const renderRowFresh = (row: typeof rows[number], idx: number, isLast: boolean, siblingExpand: boolean, reads: WholeTableReads) => {
+    // isThisRowDragging / dropSide 也由 rowEl 算好傳進來(同時是每列依賴)
+    const renderRowFresh = (row: typeof rows[number], idx: number, isLast: boolean, siblingExpand: boolean, reads: WholeTableReads, isThisRowDragging: boolean, dropSide: 'before' | 'after' | 'inside' | null) => {
       const showBorder = bordered === false || !isLast
       // 子列也各自掛 useDraggable/useDroppable;把手只看 showDragHandle(子列要 enableSubRowDrag),
       // 落點由 rowDropCollisionDetection 判:沒有 onRowMove = 只接受同一層,有 = 判斷回呼 + 結構(自己 / 子孫 / 原位)
-      const isThisRowDragging = enableRowDrag && activeDragId === row.id
 
       // 列高只有一種(2026-12-04 BL-168 (3)(7)):每一列 = 取大者(x, 內容 + 內距),不釘高、不裁切;錯誤訊息照樣撐高那一列。
       // 原本「固定列高」與「固定表的錯誤列切成自動列」(H1,2026-05-10,effectiveAutoRow)兩條路已退場。
@@ -6914,8 +6904,7 @@ function DataTableInner<TData extends RowData>(
       // 這一列置不置中只問 rowVerticalAlign(整張表的對齊 × 這一列此刻有沒有格子錯誤或宣告的額外內容;BL-168 (8)(9)),格子與列尾操作都吃這一個值。
       // 列尾操作的第一行槽與補字級每一列都套,不跟對齊 —— 列高跟對齊無關。
       const rowMiddle = rowVerticalAlign(row) === 'middle'
-      const rowTopAligned = !rowMiddle
-      const rowAlignClass = rowTopAligned ? 'items-start' : 'items-center'
+      const rowAlignClass = rowMiddle ? 'items-center' : 'items-start'
 
       // L4 row drag:handle absolute 貼齊 row 左 border,不佔 column 空間。
       // 只在 primary region render — primary 永遠 = center(v15.4 撤銷「left 優先」,
@@ -6927,7 +6916,6 @@ function DataTableInner<TData extends RowData>(
       // v15.2 SSOT 對齊 TreeView:drag 期間 suppress 全表 hover state
       // (user directive:drag 時 row 不應 hover / drag button 不應出現(轉述))
       const anyDragActive = activeDragId != null
-      const dropSide = dropIndicator?.type === 'row' && dropIndicator.id === row.id ? dropIndicator.side : null
       // 這一次畫出來的列節點(callback ref 掛上時記、解開時交給移除接力;每次重畫是新的一份)
       let attachedRow: HTMLElement | null = null
       const content = (
@@ -7121,7 +7109,7 @@ function DataTableInner<TData extends RowData>(
       order: (stops) => bodyTabOrder(box, stops),
       beforeFocus: (stop) => {
         tabKeyRef.current = null // 這一站已經照本表的順序算好,不是從表外走進來 —— onBodyFocusIn 不要再轉一次
-        return stop === scrollStopRef.current ? { preventScroll: true } : undefined
+        return stop === scrollStopRef.current ? NO_SCROLL : undefined
       },
     })
   }, [bodyTabOrder, frame])
@@ -7139,7 +7127,7 @@ function DataTableInner<TData extends RowData>(
     // 先捲回按鍵當下的位置(瀏覽器已為 DOM 那一站捲過),再聚焦:停點不捲(同 onBodyTabKey),其他控件照瀏覽器為它捲進畫面
     if (box.scrollLeft !== key.left) applyScrollX(key.left) // 橫向經 applyScrollX:代理捲軸與 scrollXRef 一起回去
     if (box.scrollTop !== key.top) box.scrollTop = key.top
-    entry.focus(entry === scrollStopRef.current ? { preventScroll: true } : undefined)
+    entry.focus(entry === scrollStopRef.current ? NO_SCROLL : undefined)
   }, [bodyTabOrder, applyScrollX])
   const onBodyTabKey = React.useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'Tab' || e.defaultPrevented || hasModifier(e)) return
@@ -7161,16 +7149,16 @@ function DataTableInner<TData extends RowData>(
         const from = order[i]
         queueMicrotask(() => {
           if (scrollStopRef.current === next && next.isConnected && box.contains(next) && box.ownerDocument.activeElement === from) {
-            next.focus({ preventScroll: true })
+            next.focus(NO_SCROLL)
           }
         })
       } else {
-        next.focus(next === scrollStopRef.current ? { preventScroll: true } : undefined)
+        next.focus(next === scrollStopRef.current ? NO_SCROLL : undefined)
       }
       return
     }
     const edge = e.shiftKey ? dom[0] : dom[dom.length - 1]
-    if (edge !== document.activeElement) edge?.focus({ preventScroll: true })
+    if (edge !== document.activeElement) edge?.focus(NO_SCROLL)
   }, [bodyTabOrder])
   const renderLaneBody = () => {
     const L = new Map<number, React.ReactNode>(), C = new Map<number, React.ReactNode>(), R = new Map<number, React.ReactNode>()
@@ -7324,7 +7312,7 @@ function DataTableInner<TData extends RowData>(
       const floating = tableRef.current?.querySelector('[data-active-editor-host],[data-active-editor-host-scaffold]'), home = () => tableRef.current && focusableContainer(tableRef.current)
       if (floating) {
         claimLanding(floating, home)
-        requestAnimationFrame(() => { if (isFocusLost(document.activeElement, tableRef.current)) home()?.focus({ preventScroll: true }) })
+        requestAnimationFrame(() => { if (isFocusLost(document.activeElement, tableRef.current)) home()?.focus(NO_SCROLL) })
       }
     } else if (!isCellEditable(columnMetaOf(table, colId), row.original)) cancelCellEdit(row.id, colId)
   }, [editingCellId, rowIndexById, rows, table, columns, columnVisibilityKey, cancelCellEdit])
@@ -7333,6 +7321,14 @@ function DataTableInner<TData extends RowData>(
   // 不對格子呼叫 scrollIntoView —— 那會直接捲 overflow:hidden 的側面板,繞過同步)。
   // 虛擬捲動下游標格還沒掛上 → 先請虛擬化器捲到那一列,掛上後下一輪 effect 再做像素級對齊。
   // 捲的那一支(scrollCellIntoView)與公開的 focusCell 共用(2026-11-29 H12;回傳「那一格此刻掛上了沒」)。
+  /** 中間的東西(`c`)被左右釘選欄蓋住時,橫捲到看得到;可視窗 = 捲動盒扣掉左右釘選寬與直捲軸寬,寫入走 applyScrollX。`from` = 從哪個位置起算 */
+  const revealX = React.useCallback((body: HTMLElement, b: DOMRect, c: DOMRect, from: number) => {
+    const kx = body.offsetWidth > 0 ? b.width / body.offsetWidth : 1
+    const viewLeft = b.left + (body.clientLeft + leftWidthRef.current) * kx
+    const viewRight = b.left + (body.clientLeft + body.clientWidth - rightWidthRef.current - vScrollbarSpacer) * kx
+    if (c.left < viewLeft) applyScrollX(from - (viewLeft - c.left) / kx)
+    else if (c.right > viewRight) applyScrollX(from + Math.min(c.right - viewRight, c.left - viewLeft) / kx)
+  }, [applyScrollX, vScrollbarSpacer])
   const scrollCellIntoView = React.useCallback((cellId: string, rowIndex: number): HTMLElement | null => {
     const body = centerBodyRef.current; const root = tableRef.current
     if (!body || !root) return null
@@ -7341,20 +7337,14 @@ function DataTableInner<TData extends RowData>(
     const c = cell.getBoundingClientRect(); const b = body.getBoundingClientRect()
     // 畫面座標的差要換回 CSS px 才能當捲動量(祖先縮放時兩者差一個倍率;同檔頭 layoutBoxHeight 的理由,2026-10-13 Q2c 同族)
     const ky = body.offsetHeight > 0 ? b.height / body.offsetHeight : 1
-    const kx = body.offsetWidth > 0 ? b.width / body.offsetWidth : 1
     // 單盒結構:表頭在捲動盒裡黏頂,列的可視窗從表頭下緣開始
     const top = b.top + agHeaderH * ky
     if (c.top < top) body.scrollTop -= (top - c.top) / ky
     else if (c.bottom > b.bottom) body.scrollTop += (c.bottom - b.bottom) / ky
-    // 橫向只管中間 lane 的格(釘選格恆在可視區);可視窗 = 捲動盒扣掉左右釘選寬與直捲軸寬,寫入走 applyScrollX。
-    if (cell.closest('[data-datatable-panel="center"]')) {
-      const viewLeft = b.left + (body.clientLeft + leftWidthRef.current) * kx
-      const viewRight = b.left + (body.clientLeft + body.clientWidth - rightWidthRef.current - vScrollbarSpacer) * kx
-      if (c.left < viewLeft) applyScrollX(scrollXRef.current - (viewLeft - c.left) / kx)
-      else if (c.right > viewRight) applyScrollX(scrollXRef.current + Math.min(c.right - viewRight, c.left - viewLeft) / kx)
-    }
+    // 橫向只管中間 lane 的格(釘選格恆在可視區)
+    if (cell.closest('[data-datatable-panel="center"]')) revealX(body, b, c, scrollXRef.current)
     return cell
-  }, [useVirtual, virtualizer, applyScrollX, agHeaderH, vScrollbarSpacer])
+  }, [useVirtual, virtualizer, revealX, agHeaderH])
   useLayoutEffect(() => {
     if (!spreadsheetMode || selectedCellId == null || cursorRowIndex == null) return
     scrollCellIntoView(selectedCellId, cursorRowIndex)
@@ -7368,15 +7358,9 @@ function DataTableInner<TData extends RowData>(
     // 指標按下時，聚焦不能把正在點的格子移出指標下方。觸控的相容滑鼠事件也由同一份追蹤處理。
     if (pointerPressActive(t.ownerDocument)) return
     const body = e.currentTarget
-    const b = body.getBoundingClientRect()
-    const kx = body.offsetWidth > 0 ? b.width / body.offsetWidth : 1
-    const c = (t.closest<HTMLElement>('[data-cell-id]') ?? t).getBoundingClientRect()
-    const viewLeft = b.left + (body.clientLeft + leftWidthRef.current) * kx
-    const viewRight = b.left + (body.clientLeft + body.clientWidth - rightWidthRef.current - vScrollbarSpacer) * kx
     // 從捲動盒此刻的位置算,不讀 scrollXRef:瀏覽器先替焦點捲過才發這個事件,scroll 事件還沒到,那份記的是捲之前的 ——
     // 拿它算會把瀏覽器剛讓出來的又捲回去(點進編輯 100 → 12 → 88,格子照樣被蓋住;BL-1355)
-    if (c.left < viewLeft) applyScrollX(body.scrollLeft - (viewLeft - c.left) / kx)
-    else if (c.right > viewRight) applyScrollX(body.scrollLeft + Math.min(c.right - viewRight, c.left - viewLeft) / kx)
+    revealX(body, body.getBoundingClientRect(), (t.closest<HTMLElement>('[data-cell-id]') ?? t).getBoundingClientRect(), body.scrollLeft)
   }
   // ── 公開的 focusCell(`apiRef`,2026-11-29 工作區 H12;data-table.spec.md「Focus」段)──
   // 不另存一份「被聚焦的格」:試算表模式寫的就是格游標(selectedCellId,同點一下那一格),一般模式直接把 DOM 焦點放到那一格的
@@ -7396,10 +7380,10 @@ function DataTableInner<TData extends RowData>(
       const cell = spreadsheetMode ? null : scrollCellIntoView(cellId, rowIndex)
       if (!spreadsheetMode && !cell && ++frames < 30) { raf = requestAnimationFrame(attempt); return }
       handledCellFocusRef.current = cellFocusRequest
-      if (spreadsheetMode) { root.focus({ preventScroll: true }); return }  // 捲動由上方游標格那個 layout effect 負責
+      if (spreadsheetMode) { root.focus(NO_SCROLL); return }  // 捲動由上方游標格那個 layout effect 負責
       if (!cell) return
       const target = cell.tabIndex >= 0 ? cell : cell.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
-      target?.focus({ preventScroll: true })
+      target?.focus(NO_SCROLL)
     }
     attempt()
     return () => cancelAnimationFrame(raf)
@@ -7460,14 +7444,14 @@ function DataTableInner<TData extends RowData>(
     if (!centerTabStop || !center || e.target !== root) return
     if (e.relatedTarget instanceof Node && root.contains(e.relatedTarget)) return
     if (!root.matches(':focus-visible') || hasTabStopBetween(root, center)) return
-    center.focus({ preventScroll: true })
+    center.focus(NO_SCROLL)
   }
   // 在捲動區按 Shift+Tab、上一站就是根節點 → 先把焦點放到根節點,瀏覽器預設的 Shift+Tab 接著從根節點往前走一站 = 跳過根節點
   // (根節點的 onFocus 看到 relatedTarget 在表內,不會又轉回來)。
   const skipRootOnShiftTab = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'Tab' || !e.shiftKey || e.target !== e.currentTarget) return
     const root = tableRef.current
-    if (root && !hasTabStopBetween(root, e.currentTarget)) root.focus({ preventScroll: true })
+    if (root && !hasTabStopBetween(root, e.currentTarget)) root.focus(NO_SCROLL)
   }
   // 2026-12-13 BL-011 第 2 步:捲動盒是 overflow-x: hidden(橫向由 applyScrollX 寫),瀏覽器不會替聚焦的捲動盒做
   // ←/→ 橫捲 —— 這裡補上,與聚焦捲動區按方向鍵的原生行為一致(直向的鍵在聚焦捲動區時也由這裡代捲,見下)。
@@ -8236,7 +8220,7 @@ function DataTableInner<TData extends RowData>(
     pointerDragRef.current = 'clientX' in e.activatorEvent // 鍵盤事件沒有座標(同 lib/drag-visual.ts snapToCursorModifier 的判法)
     // Safari 與 macOS 的 Firefox 點按鈕不移焦點:焦點留在對話框上,拖曳中按 Esc 就關掉對話框(Esc 看焦點在哪一層)→ 交給把手。Chromium 按下時已經移了,不動
     const grip = (e.activatorEvent.target as Element | null)?.closest<HTMLElement>('[data-row-drag-handle]')
-    if (grip && grip !== document.activeElement) handFocusTo(grip, { preventScroll: true })
+    if (grip && grip !== document.activeElement) handFocusTo(grip, NO_SCROLL)
     missedHoverRef.current = false
     rejectedDropRef.current = null // 上一趟取消(Esc)時沒經 handleDragEnd 清掉的那一筆
     // 新的一趟(列或欄都算:播報區是同一個):上一趟還沒出來的寫回結果不念(BL-296)
@@ -8462,6 +8446,7 @@ function DataTableInner<TData extends RowData>(
   // page/pageSize 狀態在本層、定義在 Pagination)。
   const totalRowCount = paginationEnabled ? table.getPrePaginatedRowModel().rows.length : 0
   // 載入中還沒有資料列(loadingBody)時不畫:筆數還不知道,與空表同(BL-723)
+  const { showTotal, pageSizeOptions, labels: pagerLabels, prevAriaLabel, nextAriaLabel } = paginationOpts ?? {}
   const paginationBar = showsPaginationBar ? (
     // 無條件 justify-end(2026-07-07 C16:原 paginationHasExtras 判斷式 = 平行重複 Pagination
     // 內部 hasExtras 拼寫,未來加 extra 必 drift)——完整形態 Pagination 自帶 w-full
@@ -8479,11 +8464,7 @@ function DataTableInner<TData extends RowData>(
           setPickedPageSize(next)
           paginationOpts?.onPageSizeChange?.(next)
         }}
-        showTotal={paginationOpts?.showTotal}
-        pageSizeOptions={paginationOpts?.pageSizeOptions}
-        labels={paginationOpts?.labels}
-        prevAriaLabel={paginationOpts?.prevAriaLabel}
-        nextAriaLabel={paginationOpts?.nextAriaLabel}
+        {...{ showTotal, pageSizeOptions, labels: pagerLabels, prevAriaLabel, nextAriaLabel }}
       />
     </div>
   ) : null
