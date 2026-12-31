@@ -77153,6 +77153,27 @@
         "packages/design-system/ds-canonical/references/composition-fidelity.md 寫「都帶 --require-mappings」;package.json 的 npm 指令沒帶"
       ],
       "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1571",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "每年 12 月 31 日那天,年只寫兩位數的日期欄會讀錯年:打 50 到 99 年讀成 20xx;日期帶星期的讀不出來",
+      "rootCause": "two-digit-year-century-shift-crosses-year-end",
+      "status": "in-progress",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.169。①:規格 packages/design-system/src/components/DatePicker/date-picker.spec.md「欄位自己會寫的字,原樣打回去一定是同一天」;0.1.0-beta.168 就有",
+      "suggestion": "packages/design-system/src/components/DatePicker/range-format.ts 的 parseShownDate:直接量這支格式寫幾位數(同一個今天,比這支格式寫的年跟同一種曆法寫全的年),不拿別的日子推。年底、年初、閏日與其他曆法換年那天都要驗,各配弄壞",
+      "evidence": [
+        "found-by/not-user-followup:2026-12-31 雲端檢查紅(test:date-range-format Q16);當天才會紅,之前每天都綠",
+        "原因:用 36525 天當一百年;從 2026 年起的一百年跨過 2100 年(不是閏年),實際少一天,12 月 31 日往後推就落到隔一年的 1 月 1 日,程式以為年是四位數",
+        "修正兩顆:d4e4eeb81 修好西曆年底(Q28:年底、年初、閏日共 5 個日子),但波斯曆、衣索比亞曆、科普特曆、希伯來曆換年那天會讀錯;81d84b046 改成直接比同一天的兩種寫法,10 種曆法都對(Q29),弄壞會紅"
+      ],
+      "verifiedAt": "e4d7266bb"
     }
   ],
   "nonTaskPrompts": [
