@@ -31,7 +31,7 @@ import {
 } from "@/design-system/tokens/elevation/overlay-geometry"
 
 /** 交給 Radix 的擺法(只在要改的時候有值);`fallbackSide` = 左右都放不下時實際改到哪一側(內容掛 `data-side-fallback`);`collisionPadding` = 側邊被鎖死的留在對側時用的 */
-export interface ResolvedOverlayPlacement { side: OverlaySide; align: OverlayAlign; sideOffset: number; collisionPadding?: Options['collisionPadding']; alignOffset?: number; fallbackSide?: OverlaySide }
+export interface ResolvedOverlayPlacement { side: OverlaySide; align: OverlayAlign; sideOffset: number; collisionPadding?: Options['collisionPadding']; alignOffset?: number; fallbackSide?: OverlaySide; stale?: string }
 
 /**
  * 定位用的錨點:矩形 = Radix 定位用的那一個;元素 = 找容器用(沒有元素 = 容器是視窗);
@@ -201,7 +201,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
       if (placed) open.side = next?.fallbackSide ?? next?.side ?? (opensVertically(o) ? o.side : undefined)
       // Radix 還沒擺過就先不掛 `data-side-fallback`:內容的寬跟著它變的,一掛就變窄、判回左右側,多交給 Radix 一次舊的擺法 —— 那一次可能比新的晚算完、
       // 蓋掉新的(floating-ui 不分先後),打開時就多換一次側。擺過的那一刻寬已經記下,再掛。不改成「先記下寬」:內容掛上後自己收窄的,要照新的寬判
-      else if (next) delete next.fallbackSide
+      else if (next) { delete next.fallbackSide; next.stale = node.dataset.sideFallback }
     }
     if (!ownCap) node?.style.removeProperty(OVERLAY_AVAILABLE_HEIGHT_VAR) // 交回 Radix 擺 → 上限也交回
     const pace = paced.current
@@ -231,14 +231,15 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
     watching.current = { node, stop: () => { stop(); sizes?.disconnect() } }
     evaluate()
   }, [evaluate, latest, unwatch])
-  // 參數變了(例:consumer 改 side)→ 重判;關掉時回原樣
+  // 參數變了(例:consumer 改 side)→ 重判;關掉時回原樣。`stale` = 剛拿掉上次的記號:內容大小與外殼位置不一定跟著變、沒有通知會再叫,
+  // 不補這一次就停在沒有記號、寬也沒記到的半套狀態。只在那一次補:每次換擺法都補,Radix 還沒擺好就多換一次側,會多畫一格
   const { side, align, sideOffset, avoidCollisions, fieldAlign, lockedSide } = options
   const padding = typeof options.collisionPadding === "number" ? options.collisionPadding : "object"
   useLayoutEffect(() => {
     if (!active) unwatch() // 沒啟用 → 不讀 DOM,只把擺法與上限交回
-    if (active && nodeRef.current && !watching.current) attach(nodeRef.current as T)
+    if (active && nodeRef.current) attach(nodeRef.current as T)
     else evaluate()
-  }, [active, side, align, sideOffset, avoidCollisions, padding, fieldAlign, lockedSide, attach, evaluate, unwatch])
+  }, [active, side, align, sideOffset, avoidCollisions, padding, fieldAlign, lockedSide, placement?.stale, attach, evaluate, unwatch])
   React.useEffect(() => unwatch, [unwatch])
   const moved = active ? placement : null
   const used = moved ?? options // 判出來的擺法三個值一定都有
