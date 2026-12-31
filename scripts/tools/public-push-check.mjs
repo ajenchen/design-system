@@ -24,7 +24,7 @@
  *
  * 推送前另判一件事(BL-1513):這一推會不會開一輪注定要重來的整輪檢查。只在目標分支的 PR 已經是正式(不是草稿)時判 ——
  * 那時每推一次就開一輪合併前整輪;草稿照常推、不多花時間。判法見 checkRound:合併會停的事現在就停,不等整輪跑完。
- * 停點都清了,再把首輪紅過的那幾支先跑一次(BL-1021;哪幾支 = scripts/data/first-red-lines.json,約 4 分):有紅或沒量到就不送。
+ * 停點都清了,再把首輪紅過的那幾支先跑一次(BL-1021;哪幾支 = scripts/data/first-red-lines.json,約 8 分):有紅或沒量到就不送。
  * 為什麼由掛鉤跑:0.1.0-beta.169 第九輪,名單上的「同名常數」1 秒就量得到,推之前沒有人跑,照樣紅到雲端。
  *
  * 合併前再認一次:`release:auto` 合併前用 headVerdict 查這個 head 有沒有掃過而且過了(有人用 --no-verify 或從網頁推的,在這裡停下)。
@@ -192,7 +192,7 @@ async function liveRoundDeps(root) {
       return { ok: run.status === 0, detail: (run.stderr || run.error?.message || '沒有訊息').trim().split('\n').at(-1) }
     },
     firstRed: () => {
-      console.error('· 開整輪之前:先跑首輪紅過的那幾支(約 6 分)。指令的時限不夠就改在背景推;中途被停掉 = 還沒送出去,重推即可')
+      console.error('· 開整輪之前:先跑首輪紅過的那幾支(約 8 分)。指令的時限不夠就改在背景推;中途被停掉 = 還沒送出去,重推即可')
       const run = spawnSync(process.execPath, FIRST_RED_ARGS, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
       return { status: run.status, output: `${run.stdout ?? ''}${run.stderr ?? ''}${run.error ? `\n${run.error.message}` : ''}` }
     },

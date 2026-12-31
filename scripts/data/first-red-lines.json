@@ -1,5 +1,5 @@
 {
- "about": "推上去第一次讀回就紅、而且在那一輪的頭本機重現過的檢查行,加上推前別的指令抓到、漏掉就會讓第一次讀回紅的行(第七輪推前四支,照當時回報收,沒另外重現),和紅的那一行要先有的產出(size-limit 量的是 npm run --silent build 與 build:size 建出來的)(line = ci.yml 原文;BL-1021)。--merge-point --cheap-static(PR 已是正式時 .husky/pre-push 自己跑)推前一律先跑沒有 notFixed 的每一行(要先建 lib 的由執行器先建),不看單支秒數。拿前四輪看:只有一輪的紅全在這幾支裡;四次推送各在本機多跑約 3 分(合約 13 分),換那一輪約 40 分。不跑的行在 notFixed 寫理由。localSeconds = 本機單獨量到的秒數,二十行合計 234 秒,另加 build:lib 約 25 秒。test:public-surface 72 秒是四支全跑完;紅的那幾輪第一支就停,只量到約 20 秒。readsStorybook: false = 原始碼判會說「有讀」、但 2026-12-30 用 strace 追過這一行與它叫起的子行程確實沒讀 storybook-static/,所以不為它建 Storybook;scriptHash = 實測當時這一行直接執行的腳本指紋,對不上就照舊建並印一句(不含它們 import 的檔:整個引用閉包約 590 檔、常常在改,蓋進來等於每次都對不上)。import 的檔改了抓不到,這時本機可能紅或漏,CI 照跑。新一輪有新的首紅就加一列;node 與 npm run 兩種叫法都收,照 ci.yml 原文比。",
+ "about": "推上去第一次讀回就紅、而且在那一輪的頭本機重現過的檢查行,加上推前別的指令抓到、漏掉就會讓第一次讀回紅的行(第七輪推前四支,照當時回報收,沒另外重現),和紅的那一行要先有的產出(size-limit 量的是 npm run --silent build 與 build:size 建出來的)(line = ci.yml 原文;BL-1021)。--merge-point --cheap-static(PR 已是正式時 .husky/pre-push 自己跑)推前一律先跑沒有 notFixed 的每一行(要先建 lib 的由執行器先建),不看單支秒數。2026-12-31 又收六輪(52963412109 到 53022266388):每一輪都有推前抓得到的紅,55 格裡 36 格(含弄壞對照的片段過期 15 格,由 test:gate-control-group 抓);整輪全抓得到的只有一輪,跟前四輪合起來是十輪裡兩輪;其餘是少紅幾格、早一輪修。整份一次約 8 分(三十六行加 build:lib,2026-12-31 本機實跑 490 秒),雲端一輪約 40 分。不跑的行在 notFixed 寫理由。localCommand = 本機改跑的窄版(整條太久,或要 Storybook / 瀏覽器):只跑改到的檔、只跑判定那一半,或(夜間那一行)只跑紅過的那一支;每一條都在紅的那個頭跑過、也紅。執行時標「窄版」、整條另列交 CI。localSeconds = 本機單獨量到的秒數(有 localCommand 的是窄版的)。test:public-surface 72 秒是四支全跑完;紅的那幾輪第一支就停,只量到約 20 秒。readsStorybook: false = 原始碼判會說「有讀」、但 2026-12-30 用 strace 追過這一行與它叫起的子行程確實沒讀 storybook-static/,所以不為它建 Storybook;scriptHash = 實測當時這一行直接執行的腳本指紋,對不上就照舊建並印一句(不含它們 import 的檔:整個引用閉包約 590 檔、常常在改,蓋進來等於每次都對不上)。import 的檔改了抓不到,這時本機可能紅或漏,CI 照跑。新一輪有新的首紅就加一列;node 與 npm run 兩種叫法都收,照 ci.yml 原文比。",
  "reds": [
   {
    "run": "52712767555",
@@ -65,8 +65,8 @@
    "run": "52712767555",
    "head": "a39e2f9b5",
    "line": "node scripts/gates/static/hook-ci-replay-invariant.mjs --shard=\"$REPLAY_SHARD\" --added-since=\"$REPLAY_ADDED_SINCE\"",
-   "localSeconds": 818,
-   "notFixed": "本機全量 818 秒(約 14 分),CI 分 5 片跑、要分片環境變數;不是一分鐘級的代價,交 CI"
+   "localSeconds": 47,
+   "localCommand": "node scripts/gates/static/hook-ci-replay-invariant.mjs --changed-since=origin/main"
   },
   {
    "run": "第六輪",
@@ -98,7 +98,7 @@
    "line": "npm run test:gate-control-group",
    "localSeconds": 1,
    "readsStorybook": false,
-   "scriptHash": "100185dfb8e4"
+   "scriptHash": "4e0070f89437"
   },
   {
    "run": "第七輪推前",
@@ -171,6 +171,153 @@
    "localSeconds": 2,
    "readsStorybook": false,
    "scriptHash": "472f720ae869"
+  },
+  {
+   "run": "52963412109",
+   "head": "2582306bd",
+   "line": "node --test infra/governance/test/ci-workflow-scope.test.mjs",
+   "localSeconds": 17
+  },
+  {
+   "run": "52963412109",
+   "head": "2582306bd",
+   "line": "node scripts/tests/gates/static/test-audit-data-table-row-mode-ssot.mjs",
+   "localSeconds": 1,
+   "readsStorybook": false,
+   "scriptHash": "f0fdd24cfa00"
+  },
+  {
+   "run": "52963412109",
+   "head": "2582306bd",
+   "line": "npm run test:a11y-corpus",
+   "localSeconds": 7,
+   "localCommand": "node scripts/gates/browser/a11y-corpus-invariant.mjs --index-only"
+  },
+  {
+   "run": "52963412109",
+   "head": "2582306bd",
+   "line": "node scripts/gates/static/hook-ci-replay-invariant.mjs --shard=\"$REPLAY_SHARD\" --added-since=\"$REPLAY_ADDED_SINCE\"",
+   "localSeconds": 34,
+   "localCommand": "node scripts/gates/static/hook-ci-replay-invariant.mjs --changed-since=origin/main"
+  },
+  {
+   "run": "52973881222",
+   "head": "1f294a166",
+   "line": "bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree < /dev/null",
+   "localSeconds": 10
+  },
+  {
+   "run": "52973881222",
+   "head": "1f294a166",
+   "line": "node scripts/gates/static/hook-ci-replay-invariant.mjs --shard=\"$REPLAY_SHARD\" --added-since=\"$REPLAY_ADDED_SINCE\"",
+   "localSeconds": 36,
+   "localCommand": "node scripts/gates/static/hook-ci-replay-invariant.mjs --changed-since=origin/main"
+  },
+  {
+   "run": "52985367616",
+   "head": "3aeb0dafe",
+   "line": "node scripts/tests/gates/static/test-audit-data-table-row-mode-ssot.mjs",
+   "localSeconds": 2,
+   "readsStorybook": false,
+   "scriptHash": "f0fdd24cfa00"
+  },
+  {
+   "run": "52985367616",
+   "head": "3aeb0dafe",
+   "line": "npm run test:reciprocal-pointers",
+   "localSeconds": 1
+  },
+  {
+   "run": "52985367616",
+   "head": "3aeb0dafe",
+   "line": "node scripts/gates/static/data-table-row-cache-deps-invariant.mjs",
+   "localSeconds": 1
+  },
+  {
+   "run": "52985367616",
+   "head": "3aeb0dafe",
+   "line": "node scripts/tests/test-data-table-scroll-outrun.mjs --selftest",
+   "localSeconds": 1
+  },
+  {
+   "run": "52985367616",
+   "head": "3aeb0dafe",
+   "line": "npm run check:react-hooks",
+   "localSeconds": 9,
+   "localCommand": "git diff --name-only -z --diff-filter=d origin/main...HEAD -- '*.ts' '*.tsx' '*.js' '*.mjs' '*.cjs' | xargs -0 -r npx --no-install eslint --config eslint.config.mjs --max-warnings=0 --no-warn-ignored"
+  },
+  {
+   "run": "52997650185",
+   "head": "ed27aa4ce",
+   "line": "npm run test:reciprocal-pointers",
+   "localSeconds": 1
+  },
+  {
+   "run": "52997650185",
+   "head": "ed27aa4ce",
+   "line": "node scripts/tests/gates/static/test-audit-spec-deadlinks.mjs",
+   "localSeconds": 3,
+   "localCommand": "node scripts/gates/static/audit-spec-deadlinks.mjs --check"
+  },
+  {
+   "run": "52997650185",
+   "head": "ed27aa4ce",
+   "line": "npm run test:overlay-story-contract",
+   "localSeconds": 5,
+   "localCommand": "node scripts/gates/browser/overlay-story-contract-invariant.mjs --static-only"
+  },
+  {
+   "run": "52997650185",
+   "head": "ed27aa4ce",
+   "line": "npm run test:gate-reachability",
+   "localSeconds": 29,
+   "readsStorybook": false,
+   "scriptHash": "aab9649a44ca"
+  },
+  {
+   "run": "53015019937",
+   "head": "bab710e5c",
+   "line": "node scripts/gates/static/script-placement-invariant.mjs",
+   "localSeconds": 1,
+   "readsStorybook": false,
+   "scriptHash": "b9b7510610f7"
+  },
+  {
+   "run": "53015019937",
+   "head": "bab710e5c",
+   "line": "node scripts/gates/static/gen-design-system-barrel.mjs",
+   "localSeconds": 1,
+   "localCommand": "node scripts/gates/static/gen-component-indexes.mjs --check && node scripts/gates/static/gen-design-system-barrel.mjs --check"
+  },
+  {
+   "run": "53015019937",
+   "head": "bab710e5c",
+   "line": "npm run test:owner-claims",
+   "localSeconds": 8,
+   "readsStorybook": false,
+   "scriptHash": "9c706151ba58"
+  },
+  {
+   "run": "53015019937",
+   "head": "bab710e5c",
+   "line": "node scripts/gates/static/hook-ci-replay-invariant.mjs --shard=\"$REPLAY_SHARD\" --added-since=\"$REPLAY_ADDED_SINCE\"",
+   "localSeconds": 66,
+   "localCommand": "node scripts/gates/static/hook-ci-replay-invariant.mjs --changed-since=origin/main"
+  },
+  {
+   "run": "53015019937",
+   "head": "bab710e5c",
+   "line": "node scripts/gates/static/run-nightly-harness-for-changes.mjs --shard=\"$SHARD\"",
+   "localSeconds": 40,
+   "localCommand": "node scripts/tests/gates/static/test-hook-test-fixture-guard-invariant.mjs"
+  },
+  {
+   "run": "53022266388",
+   "head": "a39b868ae",
+   "line": "node scripts/gates/static/defense-inventory-invariant.mjs --selftest",
+   "localSeconds": 1,
+   "readsStorybook": false,
+   "scriptHash": "a2cfbd5faf98"
   }
  ]
 }

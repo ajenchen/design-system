@@ -402,13 +402,13 @@ export function mergePointSelection(lines, measurements, budget, { measure = fal
  * 回 { state, why, savedSeconds, costSeconds, prepSeconds, placement: Map(key → { place, why, seconds }) }。state:
  *   worth 有值得先跑的;none 沒有(不用先在本機跑);unmeasured 省多少或花多少量不到(沒量到 ≠ 不值得);no-ci 沒有可讀回的 CI → 全部本機。
  */
-/** 純函式:首紅紀錄(scripts/data/first-red-lines.json)→ 要推前先跑的行 Map(原文行 → { count, seconds, noStorybook, scriptHash });寫了 notFixed 理由的不收,其餘不看秒數 */
+/** 純函式:首紅紀錄(scripts/data/first-red-lines.json)→ 要推前先跑的行 Map(原文行 → { count, seconds, noStorybook, scriptHash, localCommand });寫了 notFixed 理由的不收,其餘不看秒數。localCommand = 本機改跑的窄版(整條太久,或要 Storybook / 瀏覽器),在紅的那個頭單獨跑過、也紅 */
 export function firstRedLines(data) {
   const out = new Map()
-  for (const { line, localSeconds, notFixed, readsStorybook, scriptHash } of data?.reds ?? []) {
+  for (const { line, localSeconds, notFixed, readsStorybook, scriptHash, localCommand } of data?.reds ?? []) {
     if (notFixed) continue
     const prior = out.get(line)
-    out.set(line, { count: (prior?.count ?? 0) + 1, seconds: localSeconds, noStorybook: readsStorybook === false && prior?.noStorybook !== false, scriptHash: scriptHash ?? prior?.scriptHash ?? null })
+    out.set(line, { count: (prior?.count ?? 0) + 1, seconds: localSeconds, noStorybook: readsStorybook === false && prior?.noStorybook !== false, scriptHash: scriptHash ?? prior?.scriptHash ?? null, localCommand: localCommand ?? prior?.localCommand ?? null })
   }
   return out
 }

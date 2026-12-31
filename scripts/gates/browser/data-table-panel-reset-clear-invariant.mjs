@@ -2387,6 +2387,7 @@ try {
       // 不是被 esbuild 包成一般的 Build failed(2026-11-15 前:未捕捉、exit 1、沒有標記)
       const missAnchor = await bundleDsHarness({
         root: SOURCE_ROOT, harness: HARNESS, harnessName: 'data-table-panel-reset-clear-harness.tsx',
+        // 刻意對不上:這一格就是要證明對不上時會丟儀器失效
         mutate: mutantFor(SOURCE_ROOT, SORT, (src) => replaceOnce(src, /這個錨點在原始碼裡不存在_anchor_miss_control/, '')),
       }).then(() => null, (error) => error)
       if (missAnchor instanceof InstrumentError && missAnchor.message.includes('突變錨點命中 0 次')) {
