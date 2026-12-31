@@ -4350,23 +4350,23 @@ function DataTableInner<TData extends RowData>(
    * 滑鼠停在已經出現的捲軸上時不收(AG 的 `ag-scrollbar-active`;macOS 原生捲軸也是,Chromium `ui/native_theme/scrollbar_animator_mac.cc`
    * `MouseDidEnter`)—— 收了的話,捲完再移過去按,會按到底下的格子。直接寫屬性,不經 React(捲動時不重畫表格)。傳統捲軸(佔版面)不受影響。
    */
-  const overlayProxyStateRef = React.useRef({ x: { scrolling: false, timer: 0 }, y: { scrolling: false, timer: 0 }, pressed: null as 'x' | 'y' | null, hovered: null as HTMLElement | null })
+  // x / y = 那一軸「停下來」的計時器,0 = 沒有在捲
+  const overlayProxyStateRef = React.useRef({ x: 0, y: 0, pressed: null as 'x' | 'y' | null, hovered: null as HTMLElement | null })
   const syncOverlayProxy = React.useCallback((axis: 'x' | 'y') => {
     const p = axis === 'x' ? hProxyRef.current : vProxyRef.current
     if (!p || !p.hasAttribute('data-overlay')) return
     const s = overlayProxyStateRef.current
-    const on = s[axis].scrolling || s.pressed === axis || s.hovered === p
-    if (on !== p.hasAttribute('data-active')) p.toggleAttribute('data-active', on)
+    p.toggleAttribute('data-active', s[axis] > 0 || s.pressed === axis || s.hovered === p)
   }, [])
   const markOverlayProxyScrolling = React.useCallback((axis: 'x' | 'y') => {
     const p = axis === 'x' ? hProxyRef.current : vProxyRef.current
     if (!p || !p.hasAttribute('data-overlay')) return
-    const a = overlayProxyStateRef.current[axis]
-    if (!a.scrolling) { a.scrolling = true; syncOverlayProxy(axis) }
-    window.clearTimeout(a.timer)
-    a.timer = window.setTimeout(() => { a.scrolling = false; syncOverlayProxy(axis) }, OVERLAY_SCROLL_ACTIVE_MS)
+    const s = overlayProxyStateRef.current, still = !s[axis]
+    window.clearTimeout(s[axis])
+    s[axis] = window.setTimeout(() => { s[axis] = 0; syncOverlayProxy(axis) }, OVERLAY_SCROLL_ACTIVE_MS)
+    if (still) syncOverlayProxy(axis)
   }, [syncOverlayProxy])
-  React.useEffect(() => () => { const s = overlayProxyStateRef.current; window.clearTimeout(s.x.timer); window.clearTimeout(s.y.timer) }, [])
+  React.useEffect(() => () => { const s = overlayProxyStateRef.current; window.clearTimeout(s.x); window.clearTimeout(s.y) }, [])
   const onOverlayProxyHover = (axis: 'x' | 'y') => (e: React.PointerEvent<HTMLElement>) => {
     overlayProxyStateRef.current.hovered = e.type === 'pointerenter' ? e.currentTarget : null
     syncOverlayProxy(axis)
