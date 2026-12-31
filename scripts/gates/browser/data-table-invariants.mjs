@@ -2466,7 +2466,7 @@ const perRowErrorVerdict = (m0, m1, m2) => {
   }
   // (c) 呼叫端:只在非正式建置(process.env.NODE_ENV !== 'production';2026-12-11 協調者採乙案)、整張表置中、而且有自訂格或有換行欄(= 明寫 middle;BL-428)時量;
   //     量法 = readMiddleRowCells(表格根節點, 版面盒高),判定 = undeclaredExtraContentRows,分則 = splitExtraContentHits(換行欄 = meta.wrap 的欄),
-  //     兩則各經 dsDevWarn 印一次、記下這張表(dsDevSubjectOf(根節點))、逐一指名那幾列;記號:第一行盒兩支(有錯 / 沒錯)都標 data-dt-cell-box、列標 data-row-align
+  //     兩則各經 dsDevWarn 印一次、記下這張表(dsDevSubjectOf(根節點))、逐一指名那幾列;記號:第一行盒(有錯 / 沒錯兩支放的是同一個 contentBox)標 data-dt-cell-box、列標 data-row-align
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
   const holds = (t) => /if \(process\.env\.NODE_ENV !== 'production' && extraContentWarnedRef\.current\.size !== 2 && middleAligned && \(hasCustomCells \|\| middleBlockedBy === 'wrap'\)\) \{\s*const frame = requestAnimationFrame\(/.test(t)
     && /const read = root \? readMiddleRowCells\(root, layoutBoxHeight\) : null/.test(t)
@@ -2477,15 +2477,16 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     && /const wrapRows = named\(split\.wrap\)\s*if \(wrapRows\.length > 0 && !warned\.has\('wrap'\)\) \{\s*warned\.add\('wrap'\)\s*dsDevWarn\('datatable\/middle-row-height-varies', rowHeightVariesWarning\(wrapRows\), \{ subject \}\)/.test(t)
     && /const undeclaredRows = named\(split\.undeclared\)\s*if \(undeclaredRows\.length > 0 && !warned\.has\('undeclared'\)\) \{\s*warned\.add\('undeclared'\)\s*dsDevWarn\('datatable\/undeclared-extra-content', undeclaredExtraContentWarning\(undeclaredRows\), \{ subject \}\)/.test(t)
     && /const hasCustomCells = columns\.some\(\(c\) => !c\.meta\?\.type\)/.test(t)
-    && (t.match(/data-dt-cell-box=\{firstLineBox \? cell\.column\.id : undefined\}/g) ?? []).length === 2
+    && (t.match(/data-dt-cell-box=/g) ?? []).length === 1 && /const contentBox = \(\s*<span data-dt-cell-box=\{firstLineBox \? cell\.column\.id : undefined\} className=/.test(t) && (t.match(/\{contentBox\}/g) ?? []).length === 2
     && /data-row-align=\{rowMiddle \? 'middle' : 'top'\}/.test(t)
-  record('I52', '沒宣告提醒呼叫端|data-table.tsx 只在非正式建置、整張表置中且有自訂格或換行欄時以 readMiddleRowCells(根節點, layoutBoxHeight) + undeclaredExtraContentRows 判、splitExtraContentHits 分則,兩則各經 dsDevWarn 印一次(記下這張表、逐一指名那幾列);第一行盒兩支都標 data-dt-cell-box、列標 data-row-align', holds(src))
+  record('I52', '沒宣告提醒呼叫端|data-table.tsx 只在非正式建置、整張表置中且有自訂格或換行欄時以 readMiddleRowCells(根節點, layoutBoxHeight) + undeclaredExtraContentRows 判、splitExtraContentHits 分則,兩則各經 dsDevWarn 印一次(記下這張表、逐一指名那幾列);第一行盒(有錯 / 沒錯兩支同一個)標 data-dt-cell-box、列標 data-row-align', holds(src))
   const CALL_BROKEN = [
     ['拿掉開發判斷(正式建置也量、帶著字句)', "if (process.env.NODE_ENV !== 'production' && extraContentWarnedRef.current.size !== 2", 'if (extraContentWarnedRef.current.size !== 2'],
     ['改回開頭 return(量與判的函式、字句留在正式包;lib/dev-warnings.ts)', "if (process.env.NODE_ENV !== 'production' && extraContentWarnedRef.current.size !== 2 && middleAligned && (hasCustomCells || middleBlockedBy === 'wrap')) {", "if (process.env.NODE_ENV === 'production' || extraContentWarnedRef.current.size === 2 || !middleAligned || !(hasCustomCells || middleBlockedBy === 'wrap')) return"],
     ['明寫置中的換行欄表不量(只量有自訂格的表 = BL-416 原樣)', "&& (hasCustomCells || middleBlockedBy === 'wrap')) {", '&& hasCustomCells) {'],
     ['換行那一則不只提醒一次', "warned.add('wrap')\n", '\n'],
-    ['有錯誤訊息的格沒標第一行盒', "<span data-dt-cell-box={firstLineBox ? cell.column.id : undefined} className={cn(\n                'flex-1 min-w-0 flex',\n                // 有錯誤訊息的格", "<span className={cn(\n                'flex-1 min-w-0 flex',\n                // 有錯誤訊息的格"],
+    ['第一行盒沒標記號', '<span data-dt-cell-box={firstLineBox ? cell.column.id : undefined} className={cn(', '<span className={cn('],
+    ['有錯誤訊息的格另寫一個沒標記號的盒', '              {contentBox}\n', "              <span className={cn('flex-1 min-w-0 flex', firstLineBoxClass)}>{content}</span>\n"],
     ['列不標實際對齊', "data-row-align={rowMiddle ? 'middle' : 'top'}", "data-row-align={middleAligned ? 'middle' : 'top'}"],
     ['換行那一則改成自己寫字句', 'rowHeightVariesWarning(wrapRows)', "'[DataTable] 列高會變'"],
     ['沒宣告那一則改成自己寫字句', 'undeclaredExtraContentWarning(undeclaredRows)', "'[DataTable] 有列沒宣告'"],

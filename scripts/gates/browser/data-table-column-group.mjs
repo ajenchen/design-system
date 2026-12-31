@@ -1,15 +1,19 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標頭分組 「**沒有分組的欄,欄名在最下面欄名那一列,上面留空、不畫線**」
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標頭分組 「兩組之間上、下各一段短線,不連成一條」
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標頭分組 「組裡的欄叫「群組名 欄名」(「本季 目標」)」
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標頭標題換行 「欄拉寬到放得下,標頭自己變矮;左右釘選區一起變。」
+ * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#標頭分組 「**沒有分組的欄,欄名在最下面欄名那一列,上面留空**」
+ * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#標頭分組 「**每一組的左右都是上、下各一段短線**」
+ * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#標頭分組 「組裡的欄叫「群組名 欄名」(「本季 目標」)」
+ * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#標頭標題換行 「欄拉寬到放得下,標頭自己變矮;左右釘選區一起變。」
+ * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#欄位顯示面板照組列 「整組一起搬,組裡調過的先後不變」
+ * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#欄位顯示面板照組列 「有欄隱藏時按下 = 先整組顯示」
+ * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#欄位顯示面板照組列 「只在自己那一組裡換位置,拖不出去」
  * @gate-contract
- *   保證: 標頭分組與標題換行照 data-table.spec.md「標頭分組」「標頭標題換行」—— G1 長相(欄名同一列、上排留空處沒有線、組間上下兩段短線不相連、橫線內縮)、
- *         G2 釘選切開時三區每一層等高等頂、每段都有標題、G3 拉群組寬照按下時的比例分、G4 拖欄不出組 / 拖整組一起搬 / 沒分組的欄越過整組、
+ *   保證: 標頭分組與標題換行照 data-table-header.spec.md「標頭分組」「標頭標題換行」—— G1 長相(欄名同一列、每一組左右都有上下兩段短線而且不相連、兩邊都留空就不畫、橫線內縮)、
+ *         G2 釘選切開時三區每一層等高等頂、每段都有標題、G3 拉群組寬照按下時的比例分、上面留空那段線拉的是底下那一欄而且不多一顆把手、G4 拖欄不出組 / 拖整組一起搬 / 沒分組的欄越過整組、
  *         G5 藏欄後標題變窄、整組藏掉回到一行高、G6 換行:第一行對齊、排序箭頭在第一行、拉寬後標頭變矮、G7 讀屏名稱與列序號、G8 橫捲時標題留在左緣、
  *         G9 沿著標題那一列水平拖也落得到沒分組的欄旁邊、G10 滑過換行的欄名時標頭不變高、⌄ 按得到而且不蓋住排序箭頭、
- *         G11 鍵盤搬整組與拉群組寬(連按之後比例不跑掉)、G12 只畫看得到的列時,捲到中間標頭還在、跟底下的欄對齊、列序號接得上
+ *         G11 鍵盤搬整組與拉群組寬(連按之後比例不跑掉)、G12 只畫看得到的列時,捲到中間標頭還在、跟底下的欄對齊、列序號接得上、
+ *         G13 「欄位顯示」面板照組列:眼睛先補齊再整組收、組內換位拖不出去、整組搬時組裡的先後不變、搜尋帶著組名、讀屏念「組名 欄名」
  *   紅: --selftest 每一條各注入一種破法(RIGS),指名的那一條必須紅
  *   綠: 現行兩則範例與「標頭分組各種情況」全部符合
  * 用法: node scripts/gates/browser/data-table-column-group.mjs [--static=<Storybook 建置>] [--selftest]
@@ -42,6 +46,7 @@ const RIGS = {
   G10: { css: '[data-column-id="rate"]:hover [data-col-menu]{width:auto!important;margin:0!important}' },
   G11: { js: () => window.addEventListener('keydown', (e) => e.stopImmediatePropagation(), true) },
   G12: { css: '[data-case="virtual"] [data-dt-column-group]{margin-left:3px}' },
+  G13: { css: '[data-case="panel"] [role="group"]{pointer-events:none!important}' },
 }
 
 const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
@@ -65,6 +70,14 @@ const read = (scope) => page.evaluate((scope) => {
       sort: c.querySelector('[data-sort-indicator]') && rel(c.querySelector('[data-sort-indicator]').getBoundingClientRect()),
     })),
   }
+}, scope)
+/** 上面留空的格(aria-hidden):右邊有沒有短線、線的位置(同 read,相對於整個標頭) */
+const blanks = (scope) => page.evaluate((scope) => {
+  const g = document.querySelector(scope).querySelector('.dtHeaderRowGroup'), o = g.getBoundingClientRect()
+  return [...g.querySelectorAll('[role="row"][aria-rowindex="1"] > [aria-hidden]:not(.invisible)')].map((c) => {
+    const s = c.querySelector(':scope > span > span'), r = s?.getBoundingClientRect()
+    return { line: s && getComputedStyle(s).backgroundColor !== 'rgba(0, 0, 0, 0)' ? { x: r.x - o.x, y: r.y - o.y, h: r.height } : null, tab: c.querySelectorAll('[tabindex],[role]').length }
+  })
 }, scope)
 const near = (a, b, tol = 0.51) => Math.abs(a - b) <= tol
 const names = (h) => h.cells.filter((c) => !c.group)
@@ -97,6 +110,9 @@ const CHECKS = {
       if (!top.every((c) => near(c.under.x, c.x + 12) && near(c.under.w, c.w - 24) && near(c.under.h, 1))) out.push('標題底下的橫線沒有左右各內縮一個格子內距')
       if (!top[0].line || !(top[0].line.y + top[0].line.h < low.at(-1).y)) out.push('兩組之間上排沒有短線,或跟下排連成一條')
       if (top.at(-1).line) out.push('最後一組右邊多一條短線')
+      const blank = await blanks('body')
+      if (blank.map((c) => (c.line ? '有' : '無')).join('') !== '無有') out.push(`上面留空的兩格,右邊的短線應該是「無有」,得到「${blank.map((c) => (c.line ? '有' : '無')).join('')}」`)
+      else if (!near(blank[1].line.x + 1, top[0].x) || !near(blank[1].line.y, top[0].line.y) || !near(blank[1].line.h, top[0].line.h)) out.push(`第一組左邊的短線跟兩組之間那條位置或長度不同:${JSON.stringify([blank[1].line, top[0].line])}`)
       if (h.height !== 80) out.push(`標頭高 ${h.height},應該是兩行 80`)
       return out
     } }
@@ -118,7 +134,13 @@ const CHECKS = {
       const b = await page.locator('[data-case="plain"] [data-dt-column-group="thisQuarter"] [role="separator"]').boundingBox()
       await page.mouse.move(b.x + b.width / 2, b.y + 15); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2 + 105, b.y + 15, { steps: 9 }); await page.mouse.up(); await settle()
       const w = names(await read('[data-case="plain"]')).slice(2, 5).map((c) => Math.round(c.w)).join(' ')
-      return w === '150 175 200' ? [] : [`120:140:160 拉 +105 應該是 150 175 200,得到 ${w}`]
+      const out = w === '150 175 200' ? [] : [`120:140:160 拉 +105 應該是 150 175 200,得到 ${w}`]
+      const before = names(await read('[data-case="plain"]')).map((c) => Math.round(c.w)), u = await page.locator('[data-case="plain"] .dtHeaderRowGroup [role="row"][aria-rowindex="1"] > [aria-hidden] > span').boundingBox()
+      await page.mouse.move(u.x + 3, u.y + 20); await page.mouse.down(); await page.mouse.move(u.x + 43, u.y + 20, { steps: 8 }); await page.mouse.up(); await settle()
+      const after = names(await read('[data-case="plain"]')).map((c) => Math.round(c.w)).join(' ')
+      if (after !== before.map((n, i) => (i === 1 ? n + 40 : n)).join(' ')) out.push(`拉「業務」上面那段線 +40:${before.join(' ')} → ${after}`)
+      if ((await blanks('[data-case="plain"]')).some((c) => c.tab)) out.push('上面留空的格裡多一顆進得了 Tab 或讀屏會念的把手')
+      return out
     } }
   },
   async G4() {
@@ -278,6 +300,39 @@ const CHECKS = {
       }
       return out
     }) }
+  },
+  async G13() {
+    await open('column-group-states', '[data-case="panel"] [data-sortable-list-handle]')
+    const P = page.locator('[data-case="panel"]'), row = (name, i = 0) => P.locator('[role="presentation"]', { hasText: new RegExp(`^${name}$`) }).nth(i)
+    const eyes = () => P.locator('[role="presentation"] button:not([data-sortable-list-handle])').evaluateAll((els) => els.map((el) => (el.querySelector('.lucide-eye-off') ? '×' : '○')).join(''))
+    const sort = async (from, to) => {
+      const a = await from.locator('[data-sortable-list-handle]').boundingBox(), b = await to.boundingBox(), down = b.y > a.y
+      await page.mouse.move(a.x + 8, a.y + 8); await page.mouse.down(); await page.mouse.move(a.x + 8, a.y + (down ? 20 : -4), { steps: 4 })
+      await page.mouse.move(a.x + 8, b.y + b.height / 2 + (down ? 6 : -6), { steps: 12 }); await settle(); await page.mouse.up(); await settle()
+      return P.locator('[data-panel-order]').textContent()
+    }
+    return { run: async () => {
+      const out = [], is = (got, want, what) => { if (got !== want) out.push(`${what}:得到 ${got},應該是 ${want}`) }
+      is(await P.locator('[role="presentation"]').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().x - els[0].getBoundingClientRect().x)).join(' ')), '0 0 0 24 24 24 0 24 24 24', '縮排')
+      // 上季的達成率一開始是藏的:先補齊整組,再按才整組收
+      const lastQuarter = row('上季').locator('button').last()
+      is(await eyes(), '○○○○○○○○○×', '一開始的眼睛')
+      await lastQuarter.click(); await settle(); is(await eyes(), '○○○○○○○○○○', '組裡有欄藏著時按組名的眼睛')
+      await lastQuarter.click(); await settle(); is(await eyes(), '○○○○○○××××', '整組都顯示時按組名的眼睛')
+      is(await sort(row('達成率'), row('目標')), 'customer,owner,rate,target,actual,lastTarget,lastActual,lastRate', '組內換位')
+      is(await sort(row('上季'), row('本季')), 'customer,owner,lastTarget,lastActual,lastRate,rate,target,actual', '整組搬到另一組前面')
+      is(await sort(row('本季'), row('業務')), 'customer,rate,target,actual,owner,lastTarget,lastActual,lastRate', '整組搬(組裡調過的先後要留著)')
+      is(await sort(row('目標'), row('業務')), 'customer,rate,actual,target,owner,lastTarget,lastActual,lastRate', '拖出自己那一組應該只到組尾')
+      await P.locator('input').fill('目標'); await settle()
+      is((await P.locator('[role="presentation"]').allTextContents()).join(' '), '本季 目標 上季 目標', '搜尋欄名')
+      await P.locator('input').fill('上季'); await settle()
+      is((await P.locator('[role="presentation"]').allTextContents()).join(' '), '上季 目標 實際 達成率', '搜尋組名')
+      await row('實際').locator('[data-sortable-list-handle]').focus(); await page.keyboard.press('Space'); await settle()
+      const said = (await P.locator('[aria-live]').allTextContents()).join(' ')
+      if (!said.includes('上季 實際')) out.push(`提起組裡的欄,讀屏念「${said}」,沒有組名`)
+      await page.keyboard.press('Escape')
+      return out
+    } }
   },
 }
 

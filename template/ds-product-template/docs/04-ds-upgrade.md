@@ -200,6 +200,32 @@ Review all generated changes, run product CI, then open a PR. Mutable values suc
 
 A release may also change protected control-plane paths (`.github/**`, `.npmrc`, `governance/bin/**`, `scripts/**`) or `package.json#scripts`. That no longer stops the ordinary flow: `GOV-UPGRADE-BOOTSTRAP-001/002` were retired on 2026-08-12 and now only print an `INFO` line. During the transaction only the scripts already on your protected `main` execute (the provider module loads from the protected-base sandbox); the incoming `scripts/**` and package scripts enter the PR diff as data, are reviewed with it, and run only in runs after the merge. The two IDs stay as stable compatibility names; they do not mean an established v2 consumer should repeat the one-time legacy bootstrap.
 
+### Changes your product makes for 0.1.0-beta.170
+
+The upgrade transaction does not edit product files. Make these changes in the upgrade PR. A table without column groups looks and works as before.
+
+1. **Fix code that reads the `DataTable` column list.** `columns` can now also hold column groups made with `dataTableColumnGroup`, so the type of each item is wider. Only code that takes `columns` from `DataTableProps` and reads each column is affected: declare a list that holds plain columns only as `DataTableColumnDef<Row>[]`.
+2. **Pass the fourth argument on if you call `onColumnReorder` yourself.** The callback now also receives the complete new column order. Callbacks that use only the first three arguments change nothing; a wrapper that calls the callback has to pass `order` along.
+3. **Add 2 labels if you maintain a complete label catalog**, that is, an object that ends with `satisfies I18nLabelCatalog`, or a complete `DataTableColumnVisibilityPanelLabels` object. Products that use `EN_US_LABELS`, the built-in Traditional Chinese, or only a few labels (`I18nLabels`) change nothing. Copy your language from the block below into `data-table-column-visibility-panel`.
+
+```ts
+export const zhHant = {
+  'data-table-column-visibility-panel': { hideGroup: '隱藏這一組', showGroup: '顯示這一組' },
+}
+
+export const zhHans = {
+  'data-table-column-visibility-panel': { hideGroup: '隐藏这一组', showGroup: '显示这一组' },
+}
+
+export const ja = {
+  'data-table-column-visibility-panel': { hideGroup: 'このグループを非表示', showGroup: 'このグループを表示' },
+}
+
+export const de = {
+  'data-table-column-visibility-panel': { hideGroup: 'Diese Gruppe ausblenden', showGroup: 'Diese Gruppe einblenden' },
+}
+```
+
 ### Changes your product makes for 0.1.0-beta.169
 
 The upgrade transaction does not edit product files. Make these changes in the upgrade PR.

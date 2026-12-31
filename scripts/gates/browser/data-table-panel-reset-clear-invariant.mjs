@@ -142,26 +142,26 @@ const FILTER_CELLS_NARROW = /layout\.narrow && NARROW\[mode\]\.cells/
 const EMPTY_CELL = /return value === null \|\| value === undefined \|\| value === '' \|\| \(Array\.isArray\(value\) && value\.length === 0\)/
 const CELL_NUMBER = /return isEmptyValue\(value\) \|\| \(typeof value === 'string' && value\.trim\(\) === ''\) \? NaN : Number\(value\)/
 const COMPLETE_VALUE = /return !isEmptyValue\(c\.value\)/
-const VIS_RESET = /const showReset = hasDefault && !isPanelResetStateEqual\(columnIds, current, defaults\)/
+const VIS_RESET = /const showReset = hasDefault && !isSameState\(columnIds, current, defaults\)/
 // 播報句 2026-11-26 起由 labels 給(E9:欄位顯示面板 labels);錨點跟著原始碼走,不再找寫死的中文
 const VIS_RUN = /bulk\.run\(e, defaults, labels\.resetToDefaultDone\)/
 // 2026-12-01(BL-087):取值 labels prop → I18nProvider `data-table-column-visibility-panel` → 預設,一支 useI18nLabels
 const VIS_LABELS_RESOLVE = /const labels = useI18nLabels\('data-table-column-visibility-panel', DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS, labelsOverride\)/
 const VIS_TITLE = /<PopoverTitle>\{labels\.title\}<\/PopoverTitle>/
 const VIS_HAS_DEFAULT = /const hasDefault = defaultVisibility !== undefined \|\| defaultColumnOrder !== undefined/
-const VIS_ORDER_APPLY = /onColumnOrderChange\(applyPanelOrder\(fullOrder, next\.order, columnIdSet\)\)/
-const VIS_ORDER_MERGE = /applyPanelOrder\(fullOrder, next\.order, columnIdSet\)/
-const VIS_ORDER_COMPARE = /return isVisibilityEqual\(ids, a\.visibility, b\.visibility\) && isOrderEqual\(a\.order, b\.order\)/
+const VIS_ORDER_APPLY = /onColumnOrderChange\(fullOrder\.map\(\(id\) => \(columnIdSet\.has\(id\) \? queue\.shift\(\)! : id\)\)\)/
+const VIS_ORDER_MERGE = /fullOrder\.map\(\(id\) => \(columnIdSet\.has\(id\) \? queue\.shift\(\)! : id\)\)/
+const VIS_ORDER_COMPARE = / && a\.order\[i\] === b\.order\[i\]\)/
 /** 固定零件(4b):搜尋框那一塊 / 拖曳把手 / 鎖定欄分支 / 完整順序 / 拖曳在哪一份順序上找位置(把手與鎖定欄分支 2026-12-04 起在 SORTABLE) */
 const VIS_SEARCH_BLOCK = /<div className="shrink-0 px-\[var\(--layout-space-loose\)\] pt-\[var\(--layout-space-tight\)\]"[^>]*>[\s\S]*?<\/div>/
 const VIS_SEARCH_BODY_MARK = / data-popover-body=""(>)/
 const PANEL_BODY_OPEN = /<PopoverBody( ref=\{bodyRef\})? className="flex flex-col gap-\[var\(--layout-space-tight\)\]">/
 const VIS_GRIP = /<ItemInlineActionButton\s+icon=\{GripVertical\}[\s\S]*?\/>/
 const VIS_LOCK_BRANCH = /\{locked \? \(/
-const VIS_FULL_ORDER_RETURN = /return \[\.\.\.listed, \.\.\.columnIds\.filter\(\(id\) => !seen\.has\(id\)\)\]/
-const VIS_DRAG_INDEX = /const oldIdx = fullOrder\.indexOf\(id\)\s+const newIdx = fullOrder\.indexOf\(overId\)/
-const VIS_LOCK_FIRST = /return \[\.\.\.columnIds\.filter\(\(id\) => locked\.has\(id\)\), \.\.\.columnIds\.filter\(\(id\) => !locked\.has\(id\)\)\]/
-const VIS_EXPLICIT_ORDER = /if \(defaultColumnOrder\) \{/
+const VIS_FULL_ORDER_RETURN = /const fullOrder = React\.useMemo\(\(\) => mergeOrder\(columnOrder, columnIds\), /
+const VIS_DRAG_INDEX = /const from = fullOrder\.filter\(\(id\) => ids\.includes\(id\)\)\s+const next = fullOrder\.filter\(/
+const VIS_LOCK_FIRST = /defaultColumnOrder \?\? columnIds\.filter\(\(id\) => lockedSet\.has\(id\)\)\)/
+const VIS_EXPLICIT_ORDER = /mergeOrder\(\(defaultColumnOrder \?\? columnIds/
 /**
  * 欄位顯示面板的順序場景(2026-11-15 B12):面板列出的那幾欄 / 產品存的預設順序 / 面板沒列的系統欄(選取欄,只在 consumer 的 columnOrder 裡)。
  * 同一份值內插進 harness,node 端判定與 harness 場景不會各寫一份。
@@ -176,7 +176,7 @@ const VIS_SYSTEM_COL = '__select__'
 const VIS_IDS_KEY_SECOND = ['summary', 'key', 'status', 'dueDate', 'updatedAt']
 const VIS_LOCKED_FIRST_ORDER = ['key', 'summary', 'status', 'dueDate', 'updatedAt']
 const VIS_FOCUS = /focusTargets: \(\) => \[headerRef\.current\?\.querySelector<HTMLElement>\('button\[data-dismiss\]'\)\]/
-const VIS_EQUAL = /return ids\.every\(\(id\) => \(a\[id\] !== false\) === \(b\[id\] !== false\)\)/
+const VIS_EQUAL = /\(a\.visibility\[id\] !== false\) === \(b\.visibility\[id\] !== false\)/
 const SORT_RESET = /const showReset = defaultSorting !== undefined && !isSortingEqual\(sorting, defaultSorting\)/
 const FILTER_RESET = /const showReset = defaultValue !== undefined && !isFilterTreeEqual\(value, defaultValue\)/
 const SORT_CLEAR = /const showClearAll = clearable && sorting\.length > 0/
@@ -322,7 +322,7 @@ const MUTANTS = [
     file: VIS,
     // 只傳 defaultColumnOrder 的場景:預設顯示 = {}(全部顯示)→ 寫到的欄 = 0 欄 → 收起「到期日」也不出現
     expectRed: ['vis-reset-shown-unlisted', 'vis-order-default-only-shown', 'vis-order-default-only-click'],
-    apply: (src) => replaceOnce(src, VIS_RESET, 'const showReset = hasDefault && !isPanelResetStateEqual(Object.keys(defaults.visibility), current, defaults)'),
+    apply: (src) => replaceOnce(src, VIS_RESET, 'const showReset = hasDefault && !(isSameState(Object.keys(defaults.visibility), current, defaults) && current.order.join() === defaults.order.join())'),
   },
   {
     id: 'vis-reset-when-hidden',
@@ -353,7 +353,7 @@ const MUTANTS = [
     what: '欄位顯示面板「恢復預設」只比也只還原顯示、不管順序(2026-11-15 B12 前的寫法)',
     file: VIS,
     expectRed: ['vis-order-only-shown', 'vis-order-columns-click-order', 'vis-order-click-order', 'vis-order-locked-first'],
-    apply: (src) => replaceOnce(replaceOnce(src, VIS_ORDER_COMPARE, 'return isVisibilityEqual(ids, a.visibility, b.visibility)'), VIS_ORDER_APPLY, 'void columnIdSet'),
+    apply: (src) => replaceOnce(replaceOnce(src, VIS_ORDER_COMPARE, ')'), VIS_ORDER_APPLY, 'void columnIdSet'),
   },
   // ── 固定零件(4b,2026-11-15):把搜尋 / 拖曳改回選配 → 紅 ──
   {
@@ -388,28 +388,28 @@ const MUTANTS = [
     what: '欄位顯示面板修前:拖曳在 consumer 的 columnOrder 上找位置(從 [] 開始 → 找不到 → 拖了沒反應)',
     file: VIS,
     expectRed: ['vis-order-empty-drag'],
-    apply: (src) => replaceOnce(src, VIS_DRAG_INDEX, 'const oldIdx = columnOrder.indexOf(id)\n    const newIdx = columnOrder.indexOf(overId)'),
+    apply: (src) => replaceOnce(src, VIS_DRAG_INDEX, 'const from = columnOrder.filter((id) => ids.includes(id))\n    const next = columnOrder.filter('),
   },
   {
     id: 'vis-order-drops-unlisted',
     what: '欄位顯示面板修前:consumer 的 columnOrder 沒寫到的面板欄不列出來(只有 [] 時才照 columns)',
     file: VIS,
     expectRed: ['vis-order-partial-listed'],
-    apply: (src) => replaceOnce(src, VIS_FULL_ORDER_RETURN, 'return columnOrder.length > 0 ? listed : [...columnIds]'),
+    apply: (src) => replaceOnce(src, VIS_FULL_ORDER_RETURN, 'const fullOrder = React.useMemo(() => columnOrder.length > 0 ? [...new Set(columnOrder)] : [...columnIds], '),
   },
   {
     id: 'vis-default-order-ignores-lock',
     what: '欄位顯示面板沒傳 defaultColumnOrder 時預設順序照 columns 原樣(鎖定欄沒有排最前)',
     file: VIS,
     expectRed: ['vis-order-locked-first'],
-    apply: (src) => replaceOnce(src, VIS_LOCK_FIRST, 'return [...columnIds]'),
+    apply: (src) => replaceOnce(src, VIS_LOCK_FIRST, 'defaultColumnOrder ?? columnIds)'),
   },
   {
     id: 'vis-default-order-ignores-explicit',
     what: '欄位顯示面板傳了 defaultColumnOrder 也照 columns 排',
     file: VIS,
     expectRed: ['vis-order-click-order', 'vis-order-default-only-click'],
-    apply: (src) => replaceOnce(src, VIS_EXPLICIT_ORDER, 'if (defaultColumnOrder && false) {'),
+    apply: (src) => replaceOnce(src, VIS_EXPLICIT_ORDER, 'mergeOrder((columnIds'),
   },
   {
     id: 'vis-has-default-visibility-only',
@@ -437,7 +437,7 @@ const MUTANTS = [
     what: '欄位顯示面板比對預設時逐字比(沒把「沒寫 = 顯示」當成一樣)',
     file: VIS,
     expectRed: ['vis-reset-hidden-equal'],
-    apply: (src) => replaceOnce(src, VIS_EQUAL, 'return JSON.stringify(a) === JSON.stringify(b)'),
+    apply: (src) => replaceOnce(src, VIS_EQUAL, 'JSON.stringify(a.visibility) === JSON.stringify(b.visibility)'),
   },
   {
     id: 'vis-no-focus-target',
@@ -1668,7 +1668,8 @@ async function runChecks(page) {
   check('vis-search-shown', 'contract', '欄位顯示面板:搜尋框恆在(沒有開關參數)', visModified.search && orderOnly.search, { modified: visModified.search, orderOnly: orderOnly.search })
   const orderPartial = await scene('vis-order-partial')
   check('vis-order-partial-listed', 'contract', `欄位顯示面板:consumer 的 columnOrder 只寫到 2 欄 → 面板照樣列出全部 ${VIS_IDS.length} 欄(沒寫到的照 columns 接在後面)`,
-    orderPartial.rows.length === VIS_IDS.length, { rows: orderPartial.rows.map((r) => r.label) })
+    // 比先後不只比列數:沒寫到的欄排到最前面也是 5 列(2026-12-31)
+    orderPartial.rows.map((r) => r.label).join() === '鍵值,摘要,狀態,到期日,更新時間', { rows: orderPartial.rows.map((r) => r.label) })
   await scene('vis-order-empty')
   const box = await page.evaluate(() => window.__visHandleBox())
   if (box) {

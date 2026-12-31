@@ -77958,14 +77958,14 @@
       "id": "BL-1580",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "in-progress",
+      "status": "done",
       "order": 209,
       "rootCause": "data-table-column-groups-not-implemented",
       "goalLink": {
         "none": "使用者要的表格新功能"
       },
       "title": "DataTable 新增標頭分組(欄位群組 / 多層表頭),先研究 AG Grid 再動工",
-      "orderReason": "排 0.1.0-beta.170。你 2026-12-31 說列進下一版;做法的三個選擇當天看過頁面選好(source[2]–[4]),換到額度足夠的帳號後動工。做好了,等你看過畫面才收",
+      "orderReason": "排 0.1.0-beta.170。他 2026-12-31 看過成品,整頁照現在的樣子收",
       "suggestion": "順序:(1) 研究 AG Grid 37.0.0(規格裡既有的比較都對這一版)與另外幾家;(2) 列出我們的表格裡會碰到標頭的每一條路;(3) 整理成做法給使用者看;(4) 他同意才動工。\n驗收:① 使用者看過做法才動工;② 沒用分組的表格逐像素 0 差,行為不變;③ 現有表格檢查全過;④ 捲動不比 0.1.0-beta.169 差;⑤ 表格出貨大小上限不調寬,放不下就先從別處省;⑥ 分組要跟釘選、拖欄寬、換欄位順序、隱藏欄、虛擬捲動、鍵盤與讀屏一起成立,各有弄壞;⑦ 改寫 data-table-known-defects.spec.md 缺陷 D 兩處、data-table.spec.md「何時不用」那一列與「提醒分兩類」裡的欄位群組;⑧ DataTableColumnDef 型別與開發期提醒 datatable/grouped-columns 跟著改。\n限制:用既有的表頭樣式與 token,不發明新樣式;新程式與規格另開檔;AG Grid 只拿來量,不進任何 package.json 或鎖檔。畫面或規格要改既有定案的,先問他",
       "evidence": [
         "found-by/user-directed",
@@ -77973,9 +77973,12 @@
         "同族查過:待辦裡沒有登過標頭分組。BL-157、BL-1048 提到的「欄位群組」是欄位並排的寫法與範例說明,不是表格標頭",
         "2026-12-31 研究做到一半停下(source[1])。量過或讀過:AG Grid 37.0.0 的版面、收合、拖動、釘選切開、鍵盤大半;我們的表格碰到標頭的 20 多處;Ant Design、MUI X、Handsontable。還沒查:跨欄怎麼念給讀屏、AG Grid 的已知問題、沒分組時逐像素不變怎麼守、Carbon / Atlassian / Polaris",
         "2026-12-31 大小是最大的卡點:DataTable 315,362 / 316,300 位元組,最小的試作就用掉 686,還沒含排序與篩選面板、樣式、拖欄限制。先試只有用到分組的表格才載入那一塊",
-        "2026-12-31 程式、規格(packages/design-system/src/components/DataTable/data-table.spec.md「標頭分組」「標頭標題換行」)、檢查(scripts/gates/browser/data-table-column-group.mjs 十二條,每條弄壞都會紅)都寫好,還沒進主線:DataTable 316.25 / 316.3 kB、樣式檔 33.06 / 33.1 kB、發布產物 2238.1 / 2238.1 KB,上限沒動。跟 0.1.0-beta.169 逐狀態比(76 則範例 × 淺深色,2,064 格):讀屏與焦點落點全同;2,024 格逐像素相同,40 格各差 2–4 像素,都是勾選欄標頭右邊那條短線的兩端;雲端的畫面基準檢查也因為標頭的樣式名稱換了寫法而整批變紅。兩件都已還原成 0.1.0-beta.169 的寫法:沒有欄名換行時,標頭每一格的結構、樣式名稱與畫面都不變",
+        "2026-12-31 程式、規格(packages/design-system/src/components/DataTable/data-table-header.spec.md「標頭分組」「標頭標題換行」)、檢查(scripts/gates/browser/data-table-column-group.mjs 十二條,每條弄壞都會紅)都寫好,還沒進主線:DataTable 316.25 / 316.3 kB、樣式檔 33.06 / 33.1 kB、發布產物 2238.1 / 2238.1 KB,上限沒動。跟 0.1.0-beta.169 逐狀態比(76 則範例 × 淺深色,2,064 格):讀屏與焦點落點全同;2,024 格逐像素相同,40 格各差 2–4 像素,都是勾選欄標頭右邊那條短線的兩端;雲端的畫面基準檢查也因為標頭的樣式名稱換了寫法而整批變紅。兩件都已還原成 0.1.0-beta.169 的寫法:沒有欄名換行時,標頭每一格的結構、樣式名稱與畫面都不變",
         "2026-12-31 沒參與實作的人核對,四條必修都修了:沿標題那一列水平拖,搬不到沒分組的欄旁邊(檢查 G9);滑過會換行的欄名,⌄ 讓位、字重新折行、整張表往下跳(G10);檢查沒量鍵盤搬組、鍵盤拉寬與虛擬捲動(G11、G12);規格把「滑過看全文」寫成跟標竿一樣。前三條用修之前的建置跑會紅。還差:使用者看過畫面、捲動比較、雲端整輪",
-        "2026-12-31 他在成品頁問三張圖對標的表格是不是也這樣做,並說表格那幾列「確認對標的ag grid 也這麼做就沒問題」。用 AG Grid 37.0.0 community 實際操作逐列比(只裝在暫存夾):釘選切開兩段都寫標題、橫捲時標題留在左緣、拉群組照比例(100/150/110 拉 72 → 120/180/132)、點標題沒反應、藏欄標題變窄、標題換行、欄拉寬標頭變矮、排序可能多折一行、三層標頭都一樣。跟它預設不同的四點列在頁上請他選:標頭拖欄綁在組內(它要開 marryChildren)、一組都不剩時標頭回到一行高(它要開 hidePaddedHeaderRows)、標題太長滑過看全文(它要另設 headerTooltip)、面板裡寫「本季 目標」(它的面板是樹狀)"
+        "2026-12-31 他在成品頁問三張圖對標的表格是不是也這樣做,並說表格那幾列「確認對標的ag grid 也這麼做就沒問題」。用 AG Grid 37.0.0 community 實際操作逐列比(只裝在暫存夾):釘選切開兩段都寫標題、橫捲時標題留在左緣、拉群組照比例(100/150/110 拉 72 → 120/180/132)、點標題沒反應、藏欄標題變窄、標題換行、欄拉寬標頭變矮、排序可能多折一行、三層標頭都一樣。跟它預設不同的四點列在頁上請他選:標頭拖欄綁在組內(它要開 marryChildren)、一組都不剩時標頭回到一行高(它要開 hidePaddedHeaderRows)、標題太長滑過看全文(它要另設 headerTooltip)、面板裡寫「本季 目標」(它的面板是樹狀)",
+        "2026-12-31 他看過成品頁後改兩件:① 每一組左右都有上下兩段短線,上面留空那一段拖得動、但不多一顆進 Tab 的把手(檢查 G1、G3);②「欄位顯示」面板照組列,跟標竿一樣(檢查 G13;半選時先補齊再整組收,是實際操作它的面板量到的)。規格三節搬到 packages/design-system/src/components/DataTable/data-table-header.spec.md。發布產物 2,291,307 / 2,291,865 位元組、樣式檔 33,097 / 33,100、DataTable 316,185 / 316,300,上限沒動",
+        "2026-12-31 整合分支 3aeb0dafe 對 0.1.0-beta.169(311b7756f)另一台只量沒改:逐像素基準 6 片 317 則 0 差;欄位面板、排序清單、拉寬把手另拍 280 格 0 差;捲動成本兩版各 2 輪 152 條全綠,指標停在表格上捲一次的腳本時間 30 次中位 1489.9 → 1489.8 毫秒",
+        "2026-12-31 他答「照你建議」時看到的是成品頁版本 1798728781-4250(那一頁之後只留「都定案了」一句)。還沒有自動檢查碰到「組裡有鎖定欄」的面板(組名眼睛略過它、整組不能拖):測試範例放鎖定欄會讓停用字的對比多登記一筆,所以拿掉"
       ],
       "verifiedAt": "311b7756f",
       "source": [
@@ -78050,76 +78053,463 @@
           "goal": {
             "notTaken": "成品頁「其他情況」那張表的條件,只管這一件;照對標的表格做已經是長期目標"
           }
+        },
+        {
+          "date": "2026-12-31",
+          "quote": "若是如此，你研究一下群組跟群組或是其他欄位之間的分隔線是否要維持垂直分割線與header的最小邊距頂天立地？你明白我在講啥嗎？研究一下，看有什麼優缺",
+          "ref": "session 7d4473c7-fa78-5429-9b2c-a1a6e4c94603 2026-12-31T13:25:29Z(成品頁留言,他本人,整則)",
+          "goal": {
+            "notTaken": "請我研究組旁邊的直線要不要從上連到下,只管這一件"
+          }
+        },
+        {
+          "date": "2026-12-31",
+          "quote": "好奇組隱藏跟換不換行有什麼關係？",
+          "ref": "session 7d4473c7-fa78-5429-9b2c-a1a6e4c94603 2026-12-31T13:27:07Z(成品頁留言,他本人,整則)",
+          "goal": {
+            "notTaken": "問成品頁一句話的意思,只管這一件"
+          }
+        },
+        {
+          "date": "2026-12-31",
+          "quote": "其他世界級的設計如何處理d?",
+          "ref": "session 7d4473c7-fa78-5429-9b2c-a1a6e4c94603 2026-12-31T13:28:30Z(成品頁留言,他本人,整則)",
+          "goal": {
+            "notTaken": "問面板裡兩個「目標」怎麼分,只管這一件"
+          }
+        },
+        {
+          "date": "2026-12-31",
+          "quote": "確保符合我們一致的設計語言且不違背世界級的設計就照你建議",
+          "ref": "session 7d4473c7-fa78-5429-9b2c-a1a6e4c94603 2026-12-31T14:07:24Z(成品頁留言,他本人,整則)",
+          "goal": {
+            "notTaken": "組旁邊的直線選哪一種,只管這一件"
+          }
+        },
+        {
+          "date": "2026-12-31",
+          "quote": "Ag grid 是否也有類似選單？如何呈現？其他世界級的設計呢？",
+          "ref": "session 7d4473c7-fa78-5429-9b2c-a1a6e4c94603 2026-12-31T14:10:43Z(成品頁留言,他本人,整則)",
+          "goal": {
+            "notTaken": "問排序下拉怎麼寫欄名,只管這一件"
+          }
+        },
+        {
+          "date": "2026-12-31",
+          "quote": "那照你建議",
+          "ref": "session 7d4473c7-fa78-5429-9b2c-a1a6e4c94603 2026-12-31T15:18:22Z(成品頁留言,他本人,整則)",
+          "goal": {
+            "notTaken": "排序下拉維持「本季 目標」,只管這一件"
+          }
+        },
+        {
+          "date": "2026-12-31",
+          "quote": "照你建議",
+          "ref": "session 7d4473c7-fa78-5429-9b2c-a1a6e4c94603 2026-12-31T15:21:18Z(成品頁留言,他本人,整則)",
+          "goal": {
+            "notTaken": "整頁照現在的樣子收,只管這一件"
+          }
+        },
+        {
+          "date": "2026-12-31",
+          "quote": "此頁決策好的就自動移出成品",
+          "ref": "session 7d4473c7-fa78-5429-9b2c-a1a6e4c94603 2026-12-31T15:21:44Z(成品頁留言,他本人,整則)",
+          "goal": {
+            "notTaken": "成品頁上定案的內容拿掉;已經是固定做法(決定好的件從頁面拿掉)"
+          }
         }
       ],
       "quoteCoverage": [
         {
           "source": 0,
           "sentence": "幫我列一個下一版ds待辦就是表格要新增類似 ag grid 表格標頭分組的功能，所以要先研究 ag grid再動工",
-          "state": "open",
-          "reason": "「幫我列一個下一版ds待辦就是表格要新」:接手 BL-1580(本項)。要有標頭分組;先研究對標的表格、把做法給他看過,再動工。兩件都還沒做"
+          "state": "landed",
+          "reason": "「幫我列一個下一版ds待辦就是表格要新」:有標頭分組了:先研究 AG Grid 37.0.0、把做法給他看過才動工",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:9",
+              "anchor": "幾欄歸在同一個標題底下"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
         },
         {
           "source": 0,
           "sentence": "務必確保是衡量、研究評估之後，是基於我們對標的ag grid版本的框架且最接近好的UX且基本上不會改壞既有好的東西且追根究柢的最佳實務，我知道十全十美很難，就只是提醒你而已",
-          "state": "open",
-          "reason": "「務必確保是衡量、研究評估之後，是基於」:接手 BL-1580(本項)。照這一句研究:對標 AG Grid 37.0.0 的框架、好的 UX、不改壞既有、查到根因、最佳實務,逐條寫進做法;「十全十美很難」是提醒,不是可以少做"
+          "state": "landed",
+          "reason": "「務必確保是衡量、研究評估之後，是基於」:每一種操作都拿 AG Grid 37.0.0 實際比過,照它做;跟它預設不同的寫明原因;沒用到分組的表格不變",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:27",
+              "anchor": "標竿預設可以拖出去把一組拆成兩段"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:13",
+              "anchor": "沒用到的產品不會打包進去"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
         },
         {
           "source": 1,
           "sentence": "這個待辦可以等我換還有100%額度的帳號時再開始做，我目前只剩15%的額度",
-          "state": "open",
-          "reason": "「這個待辦可以等我換還有100%額度的」:接手 BL-1580(本項)。等他換到額度足夠的帳號才開工,研究也先停;還是排 0.1.0-beta.170"
+          "state": "landed",
+          "reason": "「這個待辦可以等我換還有100%額度的」:他換到額度足夠的帳號後才開工",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:7",
+              "anchor": "標頭分組(`dataTableColumnGroup`,0.1.0-beta.170)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
         },
         {
           "source": 2,
           "sentence": "照你建議",
-          "state": "open",
-          "reason": "「照你建議」:接手 BL-1580(本項)。第一版先不做整組收合(決策頁第 2 題選 1)。畫面已照做,等他看過成品才收"
+          "state": "landed",
+          "reason": "「照你建議」:第一版不做整組收合",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:18",
+              "anchor": "第一版不能把整組收起來"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
         },
         {
           "source": 3,
           "sentence": "確認符合我們一致的設計語言且不違背世界級的設計就照你建議",
-          "state": "open",
-          "reason": "「確認符合我們一致的設計語言且不違背世」:接手 BL-1580(本項)。兩組之間上下各一段短線、不連成一條;條件查過:標頭分隔線上下留內距是既有規則,MUI X 7.22、AG Grid 37.0.0 實拍同樣。畫面已照做,等他看過成品才收"
+          "state": "landed",
+          "reason": "「確認符合我們一致的設計語言且不違背世」:組旁邊的線:先照這一題做短線,後來他看過三種畫法選了「每一組左右都有上下兩段」",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:17",
+              "anchor": "每一組的左右都是上、下各一段短線"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
         },
         {
           "source": 4,
           "sentence": "確認符合我們一致的設計語言且不違背世界級的設計就照你建議",
-          "state": "open",
-          "reason": "「確認符合我們一致的設計語言且不違背世」:接手 BL-1580(本項)。沒有分組的欄,欄名放最下面那一行、上面留空(決策頁第 1 題選 1);條件查過:MUI X、Bootstrap、Kendo 預設同樣。畫面已照做,等他看過成品才收"
+          "state": "landed",
+          "reason": "「確認符合我們一致的設計語言且不違背世」:沒有分組的欄,欄名在最下面那一列",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:16",
+              "anchor": "沒有分組的欄,欄名在最下面欄名那一列,上面留空"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
         },
         {
           "source": 5,
           "sentence": "其他世界級的設計也是這樣顯示業務？",
-          "state": "open",
-          "reason": "「其他世界級的設計也是這樣顯示業務？」:接手 BL-1580(本項)。已回(同一則留言):「業務」不屬於任何一組;AG Grid 37.0.0 與 MUI X 也不寫,AG Grid 預設放兩層正中間、可以改成留在下面那一層。等他看過成品才收"
+          "state": "landed",
+          "reason": "「其他世界級的設計也是這樣顯示業務？」:已回(同一則留言):「業務」不屬於任何一組;AG Grid 37.0.0 與 MUI X 也不寫,AG Grid 預設放兩層正中間、可以改成留在下面那一層",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:16",
+              "anchor": "沒有分組的欄,欄名在最下面欄名那一列,上面留空"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
         },
         {
           "source": 5,
           "sentence": "業務上方不會再有群組名？",
-          "state": "open",
-          "reason": "「業務上方不會再有群組名？」:接手 BL-1580(本項)。已回(同一則留言):「業務」不屬於任何一組;AG Grid 37.0.0 與 MUI X 也不寫,AG Grid 預設放兩層正中間、可以改成留在下面那一層。等他看過成品才收"
+          "state": "landed",
+          "reason": "「業務上方不會再有群組名？」:已回(同一則留言):「業務」不屬於任何一組;AG Grid 37.0.0 與 MUI X 也不寫,AG Grid 預設放兩層正中間、可以改成留在下面那一層",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:16",
+              "anchor": "沒有分組的欄,欄名在最下面欄名那一列,上面留空"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
         },
         {
           "source": 6,
           "sentence": "Ag grid 也是這樣處理？",
-          "state": "open",
-          "reason": "「Ag grid 也是這樣處理？」:接手 BL-1580(本項)。已回(同一則留言):實際操作 AG Grid 37.0.0,一樣。等他看過成品才收"
+          "state": "landed",
+          "reason": "「Ag grid 也是這樣處理？」:已回(同一則留言):實際操作 AG Grid 37.0.0,一樣",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:31",
+              "anchor": "標題留在看得到的左緣"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
         },
         {
           "source": 7,
           "sentence": "Ag grid 也是這樣處理？",
-          "state": "open",
-          "reason": "「Ag grid 也是這樣處理？」:接手 BL-1580(本項)。已回(同一則留言):實際操作 AG Grid 37.0.0,一樣照比例。等他看過成品才收"
+          "state": "landed",
+          "reason": "「Ag grid 也是這樣處理？」:已回(同一則留言):實際操作 AG Grid 37.0.0,一樣照比例",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:29",
+              "anchor": "底下的欄照按下那一刻的寬度比例一起變"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
         },
         {
           "source": 8,
           "sentence": "確認對標的ag grid 也這麼做就沒問題",
-          "state": "open",
-          "reason": "「確認對標的ag grid 也這麼做就」:接手 BL-1580(本項)。逐列比過:一樣的照做、不再問;跟它預設不同的四點在同一則留言請他選,還在等他回"
+          "state": "landed",
+          "reason": "「確認對標的ag grid 也這麼做就」:逐列比過:一樣的照做、不再問;跟它預設不同的四點在同一則留言請他選;他看過後整頁定案(source[15])",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:27",
+              "anchor": "標竿預設可以拖出去把一組拆成兩段"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:33",
+              "anchor": "標竿預設留著那一列空的"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:34",
+              "anchor": "它沒有另外設 `headerTooltip` 就不出提示"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:44",
+              "anchor": "逐字:「確認對標的ag grid 也這麼做就沒問題」"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
+        },
+        {
+          "source": 9,
+          "sentence": "若是如此，你研究一下群組跟群組或是其他欄位之間的分隔線是否要維持垂直分割線與header的最小邊距頂天立地？",
+          "state": "landed",
+          "reason": "「若是如此，你研究一下群組跟群組或是其」:已回:畫了三種做法的圖(現在這樣 / 連成一條 / 每一組左右都有上下兩段)與別家的實拍,優缺寫在圖下,建議第三種;他選了(source[12])",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:17",
+              "anchor": "每一組的左右都是上、下各一段短線"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
+        },
+        {
+          "source": 9,
+          "sentence": "你明白我在講啥嗎？",
+          "state": "landed",
+          "reason": "「你明白我在講啥嗎？」:已回:畫了三種做法的圖(現在這樣 / 連成一條 / 每一組左右都有上下兩段)與別家的實拍,優缺寫在圖下,建議第三種;他選了(source[12])",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:17",
+              "anchor": "每一組的左右都是上、下各一段短線"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
+        },
+        {
+          "source": 9,
+          "sentence": "研究一下，看有什麼優缺",
+          "state": "landed",
+          "reason": "「研究一下，看有什麼優缺」:已回:畫了三種做法的圖(現在這樣 / 連成一條 / 每一組左右都有上下兩段)與別家的實拍,優缺寫在圖下,建議第三種;他選了(source[12])",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:17",
+              "anchor": "每一組的左右都是上、下各一段短線"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
+        },
+        {
+          "source": 10,
+          "sentence": "好奇組隱藏跟換不換行有什麼關係？",
+          "state": "landed",
+          "reason": "「好奇組隱藏跟換不換行有什麼關係？」:已回:沒有關係,是那一句寫得不清楚(講的是整組都藏掉之後標頭剩幾層),頁面改寫了",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:33",
+              "anchor": "一組都不剩,標頭回到一行高"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
+        },
+        {
+          "source": 11,
+          "sentence": "其他世界級的設計如何處理d?",
+          "state": "landed",
+          "reason": "「其他世界級的設計如何處理d?」:已回三種做法:照組列(AG Grid、DevExtreme)、只列欄名(MUI、Telerik)、前面加組名(DevExpress 桌面版)。「欄位顯示」面板改成照組列(檢查 G13),排序與篩選的下拉維持「本季 目標」",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:55",
+              "anchor": "「排序」「篩選」面板的欄位下拉一次只選一欄"
+            },
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:48",
+              "anchor": "組名一列,組裡的欄縮進去一層"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
+        },
+        {
+          "source": 12,
+          "sentence": "確保符合我們一致的設計語言且不違背世界級的設計就照你建議",
+          "state": "landed",
+          "reason": "「確保符合我們一致的設計語言且不違背世」:選第三種「每一組左右都有上下兩段」。條件查過:跟其他欄之間的短線同一種畫法;MUI X 9.20.0 用同一份資料實拍同樣,連「客戶」「業務」之間上面不畫也一樣。做好了(檢查 G1、G3)",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:17",
+              "anchor": "每一組的左右都是上、下各一段短線"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
+        },
+        {
+          "source": 13,
+          "sentence": "Ag grid 是否也有類似選單？",
+          "state": "landed",
+          "reason": "「Ag grid 是否也有類似選單？」:已回(同一則留言):AG Grid 沒有排序面板,最像的是篩選裡選欄的下拉;用同一份資料實際打開 AG Grid 37.0.0 與 MUI X 9.20.0,都列出兩個「目標」;DevExpress 桌面版前面加組名。建議維持「本季 目標」",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:55",
+              "anchor": "「排序」「篩選」面板的欄位下拉一次只選一欄"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
+        },
+        {
+          "source": 13,
+          "sentence": "如何呈現？",
+          "state": "landed",
+          "reason": "「如何呈現？」:已回(同一則留言):AG Grid 沒有排序面板,最像的是篩選裡選欄的下拉;用同一份資料實際打開 AG Grid 37.0.0 與 MUI X 9.20.0,都列出兩個「目標」;DevExpress 桌面版前面加組名。建議維持「本季 目標」",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:55",
+              "anchor": "「排序」「篩選」面板的欄位下拉一次只選一欄"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
+        },
+        {
+          "source": 13,
+          "sentence": "其他世界級的設計呢？",
+          "state": "landed",
+          "reason": "「其他世界級的設計呢？」:已回(同一則留言):AG Grid 沒有排序面板,最像的是篩選裡選欄的下拉;用同一份資料實際打開 AG Grid 37.0.0 與 MUI X 9.20.0,都列出兩個「目標」;DevExpress 桌面版前面加組名。建議維持「本季 目標」",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:55",
+              "anchor": "「排序」「篩選」面板的欄位下拉一次只選一欄"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
+        },
+        {
+          "source": 14,
+          "sentence": "那照你建議",
+          "state": "landed",
+          "reason": "「那照你建議」:排序下拉維持「本季 目標」",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:55",
+              "anchor": "「排序」「篩選」面板的欄位下拉一次只選一欄"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
+        },
+        {
+          "source": 15,
+          "sentence": "照你建議",
+          "state": "landed",
+          "reason": "「照你建議」:整頁照現在的樣子收",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table-header.spec.md:19",
+              "anchor": "成品頁上畫出來、寫出來的長相與操作整頁定案"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
+        },
+        {
+          "source": 16,
+          "sentence": "此頁決策好的就自動移出成品",
+          "state": "landed",
+          "reason": "「此頁決策好的就自動移出成品」:第二次講,寫進決策頁的規則;這一頁定案的內容當天拿掉",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/propose-options/SKILL.md:157",
+              "anchor": "他正在看的那一頁,題目一定案當下就拿掉"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "規格核對者(沒參與實作;2026-12-31 逐列判)"
+          }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.170"
     },
     {
       "id": "BL-1581",

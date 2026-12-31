@@ -130,7 +130,7 @@ runKeep(real.trailingRowsToKeep, 'real')
     ['捲動中才照「只留已經掛著的」,停住照常掛滿', /const trail = !scrollingNow \? trailMax : trailingRowsToKeep\(\{\n\s+edgeIndex: down \? range\.startIndex : range\.endIndex, step: down \? -1 : 1, maxRows: trailMax, belowFold: down \? 0 : rowsBelowFold,\n\s+isMounted: \(i\) => mountedRowIndexesRef\.current\.has\(i\),\n\s+\}\)\n/.test(src)],
     ['「已經掛著」= 上一次 render 真的掛出去的列號', /mountedRowIndexesRef\.current = new Set\(rowVirtualItems\.map\(\(r\) => r\.index\)\)\n/.test(src)],
     ['停捲時列範圍當場重算(把反向補滿)', /const scrollingNow = shellRef\.current\.scrolling\n/.test(src) && /outrunNow, scrollingNow, rowsBelowFold, batchNow, resolvedEstimate\]\)/.test(src)],
-    ['停捲 = 上一筆捲動處理完之後安靜滿 SCROLL_END_MS:處理完才記時刻,計時器到得太早就把剩下的等完,收到新的一筆就作廢', /if \(quietTimer\) \{ window\.clearTimeout\(quietTimer\); quietTimer = 0 \}\n\s+if \(confirmFrame\) \{ cancelAnimationFrame\(confirmFrame\); confirmFrame = 0 \}\n\s+if \(isScrolling\) \{ tell\(offset, true\); handledAt = wallMs\(\); return \}\n\s+const remaining = instance\.isScrolling \? handledAt \+ SCROLL_END_MS - wallMs\(\) : 0\n/.test(src)],
+    ['停捲 = 上一筆捲動處理完之後安靜滿 SCROLL_END_MS:處理完才記時刻,計時器到得太早就把剩下的等完,收到新的一筆就作廢', /if \(quietTimer\) \{ clearTimeout\(quietTimer\); quietTimer = 0 \}\n\s+if \(confirmFrame\) \{ cancelAnimationFrame\(confirmFrame\); confirmFrame = 0 \}\n\s+if \(isScrolling\) \{ tell\(offset, true\); handledAt = performance\.now\(\); return \}\n\s+const remaining = instance\.isScrolling \? handledAt \+ SCROLL_END_MS - performance\.now\(\) : 0\n/.test(src)],
     ['接在虛擬化器收捲動位置的那一步,每一筆都當場交出去', /\n\s+observeElementOffset: observeRowOffset,\n/.test(src) && (src.match(/const observeRowOffset = [\s\S]*?\n {2}\}, \[\]\)\n/)?.[0].match(/requestAnimationFrame\(/g) ?? []).length === 1],
     ['判停才多等一個畫面更新(主執行緒卡住時計時器會搶在下一筆捲動事件之前),捲動中的每一筆不等', /const settle = \(offset: number\) => \{\n\s+if \(document\.visibilityState === 'hidden'\) \{ tell\(offset, false\); return \}\n\s+confirmFrame = requestAnimationFrame\(/.test(src) && /if \(remaining <= 1\) \{ settle\(offset\); return \}/.test(src) && /quietTimer = 0; settle\(offset\) \}, remaining\)/.test(src)],
     ['虛擬化器的停捲判定與這裡是同一個數', /isScrollingResetDelay: SCROLL_END_MS,/.test(src)],
@@ -174,7 +174,7 @@ const MAIN_DRIVES = [
   /\n    e\.preventDefault\(\)\n    noteDriven\(shellRef\)\n[^\n]+\n    else box\.scrollTop \+= dy\n/,
   /\n    e\.preventDefault\(\)\n    noteDriven\(shellRef\)\n    if \(edge && rowsJump\) virtualizer/,
   /\n    if \(\/\^\(Page\|Home\|End\)\/\.test\(e\.key\) && !isTextEntryElement\(from\) && smoothUnlessReduced\(\) === 'auto'\) noteDriven\(shellRef\)\n/,
-  /\n      if \(options\.behavior\) noteDriven\(shellRef\)\n/,
+  /\n      if \(called\) noteDriven\(shellRef\)\n/,
   /\n      noteDriven\(shellRef\)\n      cb\.scrollBy\(/,
 ]
 const NOTES_NOW = /\nconst noteDriven = [^\n]*\{ shell\.current\.drivenAt = performance\.now\(\) \}\n/

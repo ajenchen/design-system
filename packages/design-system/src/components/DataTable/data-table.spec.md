@@ -79,7 +79,7 @@ DataTable 是基於 TanStack Table 的資料表格元件，提供排序、篩選
 | 卡片式瀏覽（圖文並列）| 自訂 grid / list | Table 是密集 row，不適合大圖 |
 | 只有 2-3 筆、不需互動,也不用跨列比較同一欄 | 直接 `<dl>` 或自訂 layout | DataTable 的 overhead 對小資料集過度工程 |
 | 試算表（公式 / cell-level 計算）| 超出範圍，用專門試算表 library | DataTable 的 `spreadsheetMode` 支援跨 cell 選取 / Shift 矩形範圍 / 方向鍵導覽 / cell 編輯,但不做公式或 cell-level 計算 |
-| 一格橫跨好幾欄或好幾列(合併儲存格) | 自訂或 TanStack 原始 API | DataTable 不合併儲存格;幾欄共用一個標題用本檔「標頭分組」 |
+| 一格橫跨好幾欄或好幾列(合併儲存格) | 自訂或 TanStack 原始 API | DataTable 不合併儲存格;幾欄共用一個標題用 `data-table-header.spec.md`「標頭分組」 |
 
 ## 層級架構(每一層建立在前一層之上,可獨立啟用)
 
@@ -218,49 +218,7 @@ DataTable 有三種尺寸（`sm`、`md`、`lg`），透過 `size` prop 控制。
 
 **判準(寫任何一條線之前)**:先答「這是哪一種邊界」,再去看**那一種**的幾何與畫法,**不要看隔壁那一格怎麼寫就照抄** —— 隔壁可能是另一種邊界,或是靠某個這一欄不會渲染的元件在畫。
 
-**Header 文字弱化。** Header 是結構標籤，不是資訊本體。字體與 body 相同但使用次要文字色，搭配 muted 背景拉出層級，讓視覺重心留在 body 的資料上。
-
-#### 標頭分組(`dataTableColumnGroup`,0.1.0-beta.170)
-
-幾欄歸在同一個標題底下,欄名才不用每一欄都重複寫(本季的目標 / 實際 / 達成率、上季的目標 / 實際 / 達成率)。範例:DataTable 展示「標頭分組」。
-
-**何時用**:同一組欄名出現兩次以上,或一群欄要靠上面那一句才看得懂。**何時不用**:只有一組、每個欄名自己就講得清楚 → 不分組;要把一格橫跨好幾欄或好幾列 → 不支援合併儲存格。**只分一層**【AI 推導】:可以巢狀,但每多一層,資料就往下推一列。
-
-**寫法**:`columns={[customer, dataTableColumnGroup<Row>({ id: 'thisQuarter', header: '本季', columns: [target, actual, rate] })]}`。手寫的 `{ header, columns }` 不收(型別擋):分組要的程式掛在這支函式建出來的定義上,沒用到的產品不會打包進去,表格也走原本的路。
-
-**長相**(user 2026-12-31,三則原話「照你建議」「確認符合我們一致的設計語言且不違背世界級的設計就照你建議」「確認符合我們一致的設計語言且不違背世界級的設計就照你建議」):
-- 群組標題在上、欄名在下,一層一列、一列一行高【一層一列、一行高是 AI 推導】。**沒有分組的欄,欄名在最下面欄名那一列,上面留空、不畫線** —— 上排全是群組名、下排全是能排序的欄名。
-- 兩組之間上、下各一段短線,不連成一條;一組旁邊是上面留空的欄,那一側的上排不畫。
-- 第一版不能把整組收起來。
-- 標題底下一條橫線標出它管到哪幾欄:`--divider`,左右各內縮一個格子內距,相鄰兩組的線不相連【AI 推導】。標題靠左、字級與字色同欄名【AI 推導】。
-
-**操作**【AI 推導;除了另外標的,都照標竿】:
-
-| 情況 | 結果 |
-|---|---|
-| 點群組標題 | 沒有反應:排序、篩選、⌄ 選單都在欄名那一列 |
-| 拖欄名 | 只在自己那一組裡換位置;沒有分組的欄經過一組時,整組當一塊,落在它前面或後面(標竿預設可以拖出去把一組拆成兩段,這裡採它的 `marryChildren`:https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/columnMove/columnMoveUtils.ts#L109 )。只看指標的左右位置,停在標題那一列或欄名那一列都一樣,所以沿著標題那一列拖,也落得到上面留空的欄旁邊(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/columnMove/columnDrag/moveColumnFeature.ts#L140 ) |
-| 拖群組標題 | 整組一起搬,底下的欄名一起變淡;落點線從標題連到欄名 |
-| 拉群組右邊的線 | 底下的欄照按下那一刻的寬度比例一起變,碰到自己的 `minWidth` / `maxWidth` 就停在那裡、其餘的補(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/columnResize/groupResizeFeature.ts );鍵盤同欄寬把手,連按時比例從第一下算 |
-| 橫捲 | 標題留在看得到的左緣,直到那一組捲完(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/headerRendering/cells/columnGroup/groupStickyLabelFeature.ts ) |
-| 釘選把一組切開 | 每一段各寫一次標題(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/documentation/ag-grid-docs/src/content/docs/column-groups/index.mdoc#L68 ) |
-| 藏掉一組裡的幾欄 | 標題跟著變窄;整組都藏就不見;一組都不剩,標頭回到一行高(標竿預設留著那一列空的,這裡採它的 `hidePaddedHeaderRows`:https://github.com/ag-grid/ag-grid/blob/release-37.0.0/documentation/ag-grid-docs/src/content/docs/column-groups/index.mdoc#L197 ) |
-| 標題太長 | 一行、「…」,滑過看全文(同本表其他欄名;跟標竿不同:它沒有另外設 `headerTooltip` 就不出提示,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/entities/colDef.ts#L60 );要完整顯示給那一組 `meta.headerWrap` |
-
-**欄的名字**:組裡的欄叫「群組名 欄名」(「本季 目標」),⌄ 選單、欄寬把手、排序與拖曳播報、排序 / 篩選面板、讀屏都用這個名字;畫面上的欄名不變。讀屏:群組標題是帶 `aria-colspan` 的 `columnheader`,自成一列;資料列的 `aria-rowindex` 從標頭列數之後開始數。
-
-**欄順序**:`onColumnReorder` 的第 4 個參數 `order` 是換好之後的整份欄順序,直接寫回 `columnOrder`;釘選區裡的先後由 `pinnedLeftColumns` / `pinnedRightColumns` 決定,有釘選欄時那兩份也要跟著換;拖整組時 `sourceId` / `targetId` 是群組的 `id`。欄順序由產品自己排時,同一組的欄要排在一起,排散了那一組會變成好幾段(「欄位顯示」面板裡拖散的也一樣:那裡一欄一列、不分組)。
-
-閘 `scripts/gates/browser/data-table-column-group.mjs`。
-
-#### 標頭標題換行(`meta.headerWrap`,0.1.0-beta.170)
-
-欄名放不下時預設一行、「…」,滑過看全文。**少了後半句會被讀錯的欄名**(「達成率（含已簽約未入帳）」)才逐欄打開 `meta.headerWrap`:字完整顯示,標頭跟著最高的那一格長。能改短的先改短,不整張表都開。範例:DataTable 展示「標題換行」。
-
-- 對齊照本檔「四、行高模式」的第一行規則:每個欄名、排序箭頭、⌄、全選框都在第一行,多出來的高往下長;短線跟著格子變長,上下照樣留內距。
-- 欄拉寬到放得下,標頭自己變矮;左右釘選區一起變。
-- 滑過這一欄,⌄ 浮在字上、字不重新折行,標頭和整張表都不動(`../../patterns/element-anatomy/row-suffix.spec.md`「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」);已排序時替 ⌄ 留它自己那一格,箭頭才不會被蓋住【AI 推導】。只有點下去排序的那一次,欄名讓出箭頭與 ⌄ 的位置,可能多折一行。
-- 逐欄打開,同標竿的 `wrapHeaderText`(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/entities/colDef.ts#L134 );標竿要另外開 `autoHeaderHeight` 標頭才會長高,這裡開了就會長【AI 推導】。
+**Header 文字弱化。** Header 是結構標籤，不是資訊本體(標頭分組、欄名換行 → `data-table-header.spec.md`)。字體與 body 相同但使用次要文字色，搭配 muted 背景拉出層級，讓視覺重心留在 body 的資料上。
 
 ### 六、外框規則
 
@@ -416,8 +374,7 @@ DataTable 不內建 toolbar。Toolbar 是外部用 action-bar pattern 組合的�
 
 DataTable 管「column + data」與「還沒有資料列時的載入中」;Error / Disabled-整表由 consumer 外層處理。Empty 自動渲 `Empty`。Dark mode / density 走 token。
 - **還沒有資料 → 傳 `loading`**(BL-723;user 2026-12-19「不是ds做不然是誰做？本來不就應該確保SSOT不漂移嗎」—— 產品在外層畫骨架拿不到欄位定義,載入完表頭會跳):表頭照 columns 照常畫(勾選欄、操作欄、釘選、欄寬與載入完相同,載入前後每一欄的位置不變;資料多到長出佔版面的直捲軸時照常讓出捲軸寬,同任何一張表長出捲軸)、表身畫骨架(未掛載區那一套圖案,但每一列的色條一樣長、不錯開,`data-table.tsx` `unmountedSkeletonStyle`,照 `Skeleton` 脈動;每一欄的色條照該欄的對齊,與資料到了之後的內容同一側 —— 置右的金額欄色條也置右,同 MUI X [`GridSkeletonLoadingOverlay`](https://raw.githubusercontent.com/mui/mui-x/master/packages/x-data-grid/src/components/GridSkeletonLoadingOverlay.tsx))、不出 Empty、不畫分頁列(筆數還不知道)、表格根節點 `aria-busy`、骨架 `aria-hidden`(`../Skeleton/skeleton.spec.md`「A11y 預設」)。
-- 骨架高度 = 有分頁:每頁筆數那麼多列(有高度上限時不超過上限)/ 有高度上限:剛好填滿 / 都沒有:10 列(同 [Fluent UI](https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react/src/components/DetailsList/ShimmeredDetailsList.base.tsx)、[AG Grid 37](https://www.ag-grid.com/react-data-grid/loading-rows/))。**禁**:外層自畫表格骨架(含塞假資料列、每格放 `Skeleton`)/ Empty 套 loading / 自定義 opacity。
-- 骨架每一列的高 = 標準列高。**列固定比它高的表(名字加說明兩行、縮圖)要傳 `estimateRowHeight` = 資料到了之後的列高**;沒傳的話資料一到每一列都變高,表格下面的內容會往下跳【AI 推導 2026-12-24:參數與行為本來就有,補寫什麼時候要傳】。
+- 骨架高度 = 有分頁:每頁筆數那麼多列(有高度上限時不超過上限)/ 有高度上限:剛好填滿 / 都沒有:10 列(同 [Fluent UI](https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react/src/components/DetailsList/ShimmeredDetailsList.base.tsx)、[AG Grid 37](https://www.ag-grid.com/react-data-grid/loading-rows/))。**禁**:外層自畫表格骨架(含塞假資料列、每格放 `Skeleton`)/ Empty 套 loading / 自定義 opacity。 骨架每一列的高 = 標準列高。**列固定比它高的表(名字加說明兩行、縮圖)要傳 `estimateRowHeight` = 資料到了之後的列高**;沒傳的話資料一到每一列都變高,表格下面的內容會往下跳【AI 推導 2026-12-24:參數與行為本來就有,補寫什麼時候要傳】。
 - **有資料、重新整理** → `loading` 不改畫面,容器疊 `<CircularProgress/>` 24px center + table `opacity-disabled` reuse:目前的資料與版面都留著;骨架只用在還不知道列長什麼樣的時候。
 
 ## 捲軸(pinned header / column + scroll canonical)
@@ -432,7 +389,7 @@ DataTable 管「column + data」與「還沒有資料列時的載入中」;Error
 | 滑鼠停在釘選欄上,捲到底(頂)再往同方向滾 | 外面的頁面不動,往回滾表格馬上動。停在中間欄,到底照舊輪到頁面。只管滾輪,而且只在表格直向捲得動、指標是滑鼠或觸控板時這樣:沒得捲的表格,停在哪裡滾都是整頁在捲;用手指滑,到底輪到頁面 |
 | 焦點在捲動區停點上,捲到底(頂、最左、最右)再按同方向的鍵 | 外面的頁面接著捲,跟焦點在瀏覽器原生捲動區上一樣;還沒到邊緣時只捲表格 |
 | 按一下捲軸(拖、點軌道) | 焦點交給捲動區停點,之後 ↓ / → / PageDown 捲整張表;不畫焦點框;試算表模式沒有這個停點,焦點留在原來的格 |
-| 拖直捲軸,表裡有換行的列(畫出來才知道多高)【AI 判斷 2026-12-28】 | 拖到軌道最底,一次就看得到最後一列;拖到最頂 = 第一列。按著時拇指不往回縮:它剩下的路對到表剩下的內容。按一下軌道、箭頭照原本的距離,不跳過列。**取捨:放開後拇指移一次,移到真正的位置,表身不動**。不這樣做,列畫出來變高、拇指就在滑鼠底下往回縮,拖到底要 2–5 次才到(0.1.0-beta.167 也是)。同類都沒有解:AG Grid 37 寫明拇指不會跟著滑鼠、「不可能避免」([row-height「Lazy Height Calculation」](https://github.com/ag-grid/ag-grid/blob/release-37.0.0/documentation/ag-grid-docs/src/content/docs/row-height/index.mdoc?plain=1#L151-L163));MUI X 9 寫明捲動時拇指大小會變([row-height「Dynamic row height」](https://github.com/mui/mui-x/blob/v9.18.0/docs/data/data-grid/row-height/row-height.md?plain=1#L51-L53));Chromium 的原生捲軸在拖到一半總高變了時,內容不跳、拇指落後([scrollbar_controller.cc](https://chromium.googlesource.com/chromium/src/+/afc0fb7bb8f9321769a0a3534028bc02ae9c4d83/cc/input/scrollbar_controller.cc#361))。閘 `scripts/gates/browser/data-table-click-outside-invariant.mjs` Q-bar-bottom |
+| 拖直捲軸 | **頁面忙的時候,滑鼠超過捲軸的一端才放開**(user 2026-12-31「可以，data-table.tsx 照 BL-1503 改，整理也一起做」):停在那一端(往下 = 最後一列,往上 = 第一列)。瀏覽器一張畫面只處理一次滑鼠移動,放開時不補([scrollbar_controller.cc](https://chromium.googlesource.com/chromium/src/+/afc0fb7bb8f9321769a0a3534028bc02ae9c4d83/cc/input/scrollbar_controller.cc#330)),所以放開那一刻自己看滑鼠到哪。只補兩端:還在捲軸範圍裡放開、按在箭頭或軌道上、右鍵、往旁邊拉遠,都照瀏覽器的;按著時載入了更多列也不補,留在原位,新的列就在下面。AG Grid 37 的捲軸只聽捲動、放開時不處理([abstractFakeScrollComp.ts](https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/abstractFakeScrollComp.ts#L116-L118))。閘 `scripts/gates/browser/data-table-scrollbar-follows.mjs`。<br>**表裡有換行的列(畫出來才知道多高)**【AI 判斷 2026-12-28】:拖到軌道最底,一次就看得到最後一列;拖到最頂 = 第一列。按著時拇指不往回縮:它剩下的路對到表剩下的內容。按一下軌道、箭頭照原本的距離,不跳過列。**取捨:放開後拇指移一次,移到真正的位置,表身不動**。不這樣做,列畫出來變高、拇指就在滑鼠底下往回縮,拖到底要 2–5 次才到(0.1.0-beta.167 也是)。同類都沒有解:AG Grid 37 寫明拇指不會跟著滑鼠、「不可能避免」([row-height「Lazy Height Calculation」](https://github.com/ag-grid/ag-grid/blob/release-37.0.0/documentation/ag-grid-docs/src/content/docs/row-height/index.mdoc?plain=1#L151-L163));MUI X 9 寫明捲動時拇指大小會變([row-height「Dynamic row height」](https://github.com/mui/mui-x/blob/v9.18.0/docs/data/data-grid/row-height/row-height.md?plain=1#L51-L53));Chromium 的原生捲軸在拖到一半總高變了時,內容不跳、拇指落後([scrollbar_controller.cc](https://chromium.googlesource.com/chromium/src/+/afc0fb7bb8f9321769a0a3534028bc02ae9c4d83/cc/input/scrollbar_controller.cc#361))。閘 `scripts/gates/browser/data-table-click-outside-invariant.mjs` Q-bar-bottom |
 | 自動隱藏的捲軸(macOS 觸控板、手指操作的裝置)出現後 | 指標停在上面就不收,移開才收;用手指時捲軸只是指示、不接手指,從邊緣滑照樣捲內容 |
 | 觸控板往下捲頁面、手指微偏,指標在橫向已經到底的表格上 | 頁面照捲。所以捲動盒與代理捲軸都**不設** `overscroll-behavior-x`:Chromium 裡手勢只要帶一點那一軸的量,整條捲動鏈就斷在那裡。要擋「橫滑到底 = 上一頁」的產品設在 `html`(鏈的終點,直向照捲) |
 | 在唯讀格的字上按住拖、雙擊 | 選得到字、可以複製;放開滑鼠才把焦點交給捲動區停點,之後方向鍵捲整張表 |
@@ -578,10 +535,10 @@ Panel 額外公開兩個正交控制(`DataTableFilterPanelProps`):`maxConditions
   - **欄位顯示面板的「恢復預設」還原這個面板改得動的全部 = 顯示 / 隱藏 + 順序**(【AI 推導 2026-11-15】;起因 user 2026-11-15 問句,逐字:「我們的面板元件本身就包含可以 drag 拖拉順序的功能，所以預設本來就應該還原排序才合理吧？至於到底要不要多一個開關可以讓消費者選擇不還原排序，這部分我不確定，你自己研究評估，看到底根據我們的情境與元件特性怎樣比較世界級」)。**不加**「不還原順序」開關、也不按項目拆成幾顆:「恢復預設」在三個面板都是回到產品存的那一份,「顯示全部」另有一顆(底部)。
   - **欄位顯示面板的預設與「一樣」怎麼算**:預設顯示 = `defaultVisibility`,沒傳 = 全部顯示;預設順序 = `defaultColumnOrder`(面板沒列的 id 略過、沒寫到的欄照 `columns` 順序接後面),沒傳 = `columns` 定義順序、鎖定欄排最前;兩個都不傳 = 按鈕不出現。「一樣」= 面板列出的每一欄(含鎖定欄)顯示 / 隱藏與順序都相同,沒寫 = 顯示(`{}` 與 `{ a: true }` 一樣)【AI 推導 2026-11-15】。還原只換面板那幾欄的位置,面板沒列的 id(例:選取欄)留原位。
   - **× 恆渲染**,關閉走 PopoverClose、`onClose` 只是通知 —— 面板必須放在 `<Popover>` 裡(M23(f))。閘 `scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs`。
-- **欄位顯示面板的固定零件**(`DataTableColumnVisibilityPanel`;照 M23(f),【AI 推導 2026-11-15】;起因 user 問句,逐字:「“是我寫範例時漏接了”為何可以漏接？這幾個面板不都是有很多地方是固定設計的「元件」嗎」):標題列(恢復預設 / ×)、搜尋、可拖曳排序的欄位列(鎖定欄除外;清單 = `SortableList` + `SortableListItem`,`../SortableList/sortable-list.spec.md`)、底部顯示全部 / 全部隱藏 —— 恆渲染,不以傳不傳某個參數當功能閘(恢復預設的出現條件見上一列)。閘 `scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs`。
+- **欄位顯示面板的固定零件**(`DataTableColumnVisibilityPanel`;照 M23(f),【AI 推導 2026-11-15】;起因 user 問句,逐字:「“是我寫範例時漏接了”為何可以漏接？這幾個面板不都是有很多地方是固定設計的「元件」嗎」):標題列(恢復預設 / ×)、搜尋、可拖曳排序的欄位列(鎖定欄除外;有標頭分組時照組列 → `data-table-header.spec.md`「欄位顯示面板照組列」;清單 = `SortableList` + `SortableListItem`,`../SortableList/sortable-list.spec.md`)、底部顯示全部 / 全部隱藏 —— 恆渲染,不以傳不傳某個參數當功能閘(恢復預設的出現條件見上一列)。閘 `scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs`。
   - **順序與鎖定**:`columnOrder` + `onColumnOrderChange` 必填(順序怎麼存只有產品能做,沒有內建 fallback);`columnOrder` 沒寫到的面板欄照 `columns` 接在後面,`[]` = 照 `columns` —— 從 `[]` 開始也拖得動。每一列不加「更多」鈕,也不加上移 / 下移的選單(user 2026-12-23,看過三種做法的圖:加鈕那張「我不要改成這樣，這樣太亂了」,最後「選甲」,甲 = 維持只用拖曳與鍵盤拖曳)。`lockedIds` 選填(哪幾欄鎖是資料)。
   - **底部「顯示全部 / 全部隱藏」**只改顯示 / 隱藏、不碰順序;鎖定欄恆顯示(產品把鎖定欄設成隱藏時,按下去會變成顯示);按下後同一個 polite 區域唸「已顯示全部欄位」/「已隱藏全部欄位」,使用者再改任何一處就清空(【AI 推導 2026-11-21】:這顆按下去不消失、只把字換成相反的動作,焦點留在它身上,讀屏不一定唸出聚焦中按鈕換了的名字)。
-  - **面板上的字**經 `labels?: Partial<DataTableColumnVisibilityPanelLabels>` 換,用法同排序面板(只給要換的鍵、其餘淺合併 `DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS`;沒給的鍵看 I18nProvider `data-table-column-visibility-panel`)。鍵 = `title`、`searchPlaceholder` / `searchAriaLabel`、`resetToDefault` / `resetToDefaultDone`、`showAll` / `hideAll` / `showAllDone` / `hideAllDone`、每一列的 `dragToReorder` 與 `hideColumn` / `showColumn`。不在 `labels` 裡的三種:欄名(`columns` 的 label)、× 的讀屏名稱(`../Popover/popover.spec.md`「A11y 預設」)、拖曳把手的讀屏操作說明與播報句(全 DS 共用的 `../../lib/drag-announcements.ts`,經 I18nProvider `drag-announcements` 換)。閘同上 (5b)。
+  - **面板上的字**經 `labels?: Partial<DataTableColumnVisibilityPanelLabels>` 換,用法同排序面板(只給要換的鍵、其餘淺合併 `DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS`;沒給的鍵看 I18nProvider `data-table-column-visibility-panel`)。鍵 = `title`、`searchPlaceholder` / `searchAriaLabel`、`resetToDefault` / `resetToDefaultDone`、`showAll` / `hideAll` / `showAllDone` / `hideAllDone`、每一列的 `dragToReorder` 與 `hideColumn` / `showColumn`、組名那一列的 `hideGroup` / `showGroup`。不在 `labels` 裡的三種:欄名(`columns` 的 label)、× 的讀屏名稱(`../Popover/popover.spec.md`「A11y 預設」)、拖曳把手的讀屏操作說明與播報句(全 DS 共用的 `../../lib/drag-announcements.ts`,經 I18nProvider `drag-announcements` 換)。閘同上 (5b)。
 - **工具面板的寬度**(三個面板 `DataTableSortManager` / `DataTableFilterPanel` / `DataTableColumnVisibilityPanel`;2026-11-15):產品改寬走 **`width` / `minWidth` / `maxWidth`**(數字 = px,共用 `lib/panel-width.ts`),不走 className(className 仍可蓋預設寬,但不是正式管道,也不帶下限)。user 2026-11-11 原話、參數名與「`minWidth` 只能把元件自己的下限往上拉」(DropdownMenu / SelectMenu 同一套)住 `../../../ds-canonical/references/props-naming.md`「尺寸參數」。規則:
   - **預設寬**:排序 30rem、篩選 640 / 巢狀 760、欄位顯示撐滿外層 `PopoverContent`(DS 範例給 `w-72` = 18rem)。
   - **視窗夾限恆在**:寬、上限、下限都夾在 `min(…, 100vw − 2rem)`(`../../tokens/elevation/overlay-geometry.ts` `OVERLAY_VIEWPORT_MAX_WIDTH`)—— 桌機把視窗縮窄時三個面板與 × 都在畫面內。
@@ -850,6 +807,7 @@ DataTable 是 composite multi-section 元件,**不套 SizeMatrix / StateBehavior
 - `checkbox.spec.md`
 - `circular-progress.spec.md`
 - `context-menu.spec.md`
+- `data-table-header.spec.md`
 - `data-table-known-defects.spec.md`
 - `data-table-scroll-performance.spec.md`
 - `description-list.spec.md`

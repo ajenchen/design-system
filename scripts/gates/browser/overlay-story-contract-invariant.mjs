@@ -160,6 +160,7 @@ const STATIC_POPOVER_OK = [
   { file: 'packages/design-system/src/components/DataTable/data-table.stories.tsx', owner: 'SortPanelStates', count: 3, why: '三種排序狀態攤開來並排比較,理由同 FilterPanelStates。頁面第一行寫明按 × 不會關閉' },
   { file: 'packages/design-system/src/components/DataTable/data-table.stories.tsx', owner: 'ColumnVisibilityPanelStates', count: 3, why: '三種欄位顯示狀態攤開來並排比較,理由同 FilterPanelStates。頁面第一行寫明按 × 不會關閉' },
   { file: 'packages/design-system/src/components/DataTable/data-table.stories.tsx', owner: 'FilterPanelLabelsAndLimitHarness', count: 6, why: 'test-only 夾具(FilterPanelLabelsAndLimit),不給讀者看:play 一次對六個面板查欄位名稱與條件上限,要同時在頁面上' },
+  { file: 'packages/design-system/src/components/DataTable/data-table.stories.tsx', owner: 'ColumnGroupStates', count: 1, why: 'test-only 夾具(標頭分組各種情況),不給讀者看:data-table-column-group 直接量攤開的「欄位顯示」面板,跟同一頁的表並排;真的浮層裡的同一個面板在 ColumnGroups' },
   { file: 'packages/design-system/src/components/DataTable/data-table.stories.tsx', owner: 'HeaderActionsFixture', count: 4, why: 'test-only 夾具,不給讀者看:overlay-header-actions-invariant 一次量四個標題列的按鈕位置,要同時在頁面上' },
   { file: 'packages/design-system/src/patterns/overlay-surface/overlay-surface.stories.tsx', owner: 'HeaderActions', count: 1, why: 'test-only 夾具,不給讀者看:只量 Popover 標題列的按鈕位置,跟 Dialog / Sheet 的標題列並排' },
   { file: 'packages/design-system/src/patterns/overlay-surface/overlay-surface.stories.tsx', owner: 'HeaderTitleTooltip', count: 1, why: 'test-only 夾具,不給讀者看:只量標題截斷時有沒有提示,跟 Dialog / Sheet 的標題並排' },
