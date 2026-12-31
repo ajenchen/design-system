@@ -2842,21 +2842,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:d5115e088df091c86481f8446b319dc0cc4eb8cc350e21d9bb3eec92f7598c40",
+      "hash": "sha256:e37ddd01a81ce76d1df1164065d0d0d36e3213513bbd87b5d3931472ebb29dd2",
       "id": "release-workflow-security-auditor",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/audit-workflow-security.mjs",
-      "size": 52598,
+      "size": 51063,
       "type": "file"
     },
     {
-      "hash": "sha256:923918d661cbfecb201c92f343a4e5e944c1929a5db628b940db771213893efd",
+      "hash": "sha256:c9f114d2b9a1aa0cda1315135f10ddfd7fe0fdb467877e8152f49666155dfd4f",
       "id": "release-workflow-security-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-workflow-security.mjs",
-      "size": 95876,
+      "size": 130502,
       "type": "file"
     },
     {
@@ -2865,8 +2865,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 919,
-      "hash": "sha256:2454e790a03a84ebdfcbe2f7a371e4e58d8c97929a369ff2b21b72f434663c41",
+      "files": 920,
+      "hash": "sha256:50c023d1c2f60e00d0df05e9f8be4c7905d2ee315555e411d126559a2bb61a96",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
