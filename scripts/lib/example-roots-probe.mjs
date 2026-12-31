@@ -266,7 +266,8 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
     }
     window.__showExampleCaptions = () => {
-      for (const [el, style] of touched) if (style === null) el.removeAttribute('style'); else el.setAttribute('style', style)
+      // 先讀一次再拿掉:Chrome 對還沒被讀過的 style 直接 removeAttribute,會留下一個空的 style=""
+      for (const [el, style] of touched) if (style === null) { el.getAttribute('style'); el.removeAttribute('style') } else el.setAttribute('style', style)
       CSS.highlights.delete('example-captions')
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter((one) => one !== sheet)
       delete window.__showExampleCaptions

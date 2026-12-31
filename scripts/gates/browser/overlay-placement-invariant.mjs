@@ -334,7 +334,7 @@ const MUTANTS = [
     id: 'popover-no-placement',
     what: 'PopoverContent 不經共用擺放(左右都放不下只翻對側、欄位類選單不判 align)',
     file: 'components/Popover/popover.tsx',
-    expectRed: ['V-popover', 'P-popover', 'L-side-stays', 'L-side-holds', ...F_END_IDS, 'S-own-max-height', 'S-exact-fit', 'S-inner-cap-changes', 'S-endless-scroll', 'S-reopen-after-scroll', 'L-late-options', 'L-typing-stays', 'L-cleared-shows-all', 'L-grow-once', 'L-visible-area', 'L-shrunk-holds', 'L-wide-by-side', 'L-half-closed-holds'],
+    expectRed: ['V-popover', 'P-popover', 'L-side-stays', 'L-side-holds', ...F_END_IDS, 'S-own-max-height', 'S-exact-fit', 'S-inner-cap-changes', 'S-endless-scroll', 'S-reopen-after-scroll', 'L-late-options', 'L-typing-stays', 'L-cleared-shows-all', 'L-grow-once', 'L-visible-area', 'L-shrunk-holds', 'L-wide-by-side', 'L-half-closed-holds', 'L-reopen-late-wide'],
     apply: (src) => replaceOnce(src, /enabled: !coverAnchor, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,/, 'enabled: false, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,'),
   },
   {
@@ -1176,8 +1176,10 @@ createRoot(document.getElementById('root')).render(<TooltipProvider><main id="re
 const RADIX_TREE = radixOverlayVersions(SOURCE_ROOT)
 const treeReactMajor = Number.parseInt(RADIX_TREE.react ?? '0', 10)
 const REACT19_FROM = treeReactMajor >= 19 ? null : REACT19_TEMPLATE
+/** 只在 React 18 的樹上量的列(19 畫不出那一格):19 的樹沒有這一列,別的突變也不必紅它 */
+const REACT18_ROWS = ['L-reopen-late-wide']
 /** 突變該紅的列:T 列在 React 18 的樹上另有 `-react19` 那一趟,同一個突變兩趟都要紅;`react18Only` 的突變只紅 React 18 那一趟 */
-const wantedRed = (m) => m.expectRed.flatMap((id) => (id.startsWith('T-') && REACT19_FROM && !m.react18Only ? [id, `${id}-react19`] : [id])).sort()
+const wantedRed = (m) => m.expectRed.filter((id) => treeReactMajor < 19 || !REACT18_ROWS.includes(id)).flatMap((id) => (id.startsWith('T-') && REACT19_FROM && !m.react18Only ? [id, `${id}-react19`] : [id])).sort()
 
 /**
  * A 列的 harness:Popover 同時有 `PopoverAnchor virtualRef` 與 `PopoverTrigger`(workspace 回報的寫法),一般模式 / StrictMode / Activity 由藏到顯

@@ -376,13 +376,16 @@ test('review example pixels:範例只是換到別的小數位置 → 對齊重�
       assert.equal(aligned.proven, proven, `說明字推了 ${shift},兩塊的間距 8 → ${between}:${aligned.reason ?? '證得出'}`)
     }
   }
-  // 元件畫在自己框外的東西,整個落在說明字的行框裡:框的逐像素比與「其餘的像素」都看不到,要靠說明字底下那一張與骨架
-  const tip = (style) => ({ css: `.card { position: relative } .card::before { content: ""; position: absolute; left: 10px; top: -16px; width: 6px; height: 6px; background: #c00; ${style} }`, body: card() })
+  // 元件畫在自己框外的東西,整個落在說明字的行框裡:框的逐像素比與「其餘的像素」都看不到,要靠說明字底下那一張與骨架。
+  // 兩組距離是挑過的:只有逐像素那一條時,除了陰影,每一種在這兩組都會被當成沒變(2026-12-31 量 8 種 × 15 組)
+  const tip = (style, text = '') => ({ css: `.card { position: relative } .card::before { content: "${text}"; position: absolute; left: 10px; top: -16px; width: 6px; height: 6px; background: #c00; ${style} }`, body: card() })
+  const word = (text) => tip('background: none; font: 8px/8px sans-serif; color: #c00', text)
+  const rule = (left) => tip(`left: ${left}px; width: 14px; height: 1px`)
   const beam = (color) => ({ body: card('', `filter: drop-shadow(0 -52px 0 ${color})`) })
-  for (const [gap, by] of [8, 8.5, 14.19].flatMap((from) => [0, -5, -6.1, 6.4, -5.59].map((d) => [from, d]))) {
+  for (const [gap, by] of [[8, -6.1], [8.5, -5.59]]) {
     for (const [what, before, after] of [
       ['變色', tip(''), tip('background: #00c')], ['拿掉', tip(''), tip('display: none')], ['往右 3', tip(''), tip('left: 13px')],
-      ['變寬', tip(''), tip('width: 12px')], ['往下 2', tip(''), tip('top: -14px')], ['陰影變色', beam('#c00'), beam('#00c')],
+      ['變寬', tip(''), tip('width: 12px')], ['往下 2', tip(''), tip('top: -14px')], ['換字', word('8'), word('3')], ['細線左移', rule(10), rule(8)], ['陰影變色', beam('#c00'), beam('#00c')],
     ]) assert.equal((await prove({ gap, ...before }, { gap: gap + by, ...after })).aligned.proven, false, `框外的東西${what}(距離 ${gap}、移 ${by}):不該證得出`)
   }
   // 量完把說明字放回原樣,不影響後面的拍照
