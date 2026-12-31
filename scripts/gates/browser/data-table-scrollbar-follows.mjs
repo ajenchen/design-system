@@ -229,7 +229,7 @@ const drag = async ({ slow, up = false, to, press = GRAB, button = 'left', add =
       const steps = Math.ceil(Math.abs(goal - from) / SEND_PX), sent = []
       for (let step = 1; step <= steps; step++) {
         sent.push(page.mouse.move(x, from + (goal - from) * step / steps))
-        if (step < steps) await new Promise((done) => setTimeout(done, SEND_MS))
+        if (step < steps) await new Promise((done) => setTimeout(done, SEND_MS)) // 固定等待:照真的滑鼠的間隔送,不等頁面忙完 —— 要驗的就是頁面忙的時候
       }
       if (add) {
         await Promise.all(sent)
