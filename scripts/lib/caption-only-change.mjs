@@ -30,6 +30,17 @@ export const EXAMPLE_BLOCKS_KIND = 'visual-example-blocks'
 /** 字的筆畫與反鋸齒會超出瀏覽器給的行框 1 像素(combobox-modes.png 實測,英文大寫字的左緣)。 */
 const GLYPH_OVERHANG = 1
 
+/** 要對齊重拍的清單(visual-baseline-diff-report.mjs --write-align-plan 寫):{ schemaVersion: 1, kind, scenarios: { [檔名]: { oldSha256, newSha256, pairs: alignmentPlan 的回傳 } } }。 */
+export const ALIGN_PLAN_KIND = 'visual-example-align-plan'
+/** visual-audit.mjs --align-plan 寫的對齊重拍檔:{ schemaVersion: 1, kind, scenarios: { [檔名]: { pngSha256, shots | problem } } };pngSha256 = 搬之前重拍到的整張圖。 */
+export const ALIGNED_FILE = 'example-aligned.json'
+export const ALIGNED_KIND = 'visual-example-aligned'
+/** 一張圖最多對齊重拍幾次;超過 → 不排,照原路問(同樣大小的東西排滿整頁時,一塊要試的位置太多)。 */
+export const MAX_ALIGNED_SHOTS = 80
+/** 瀏覽器的版面以 1/64 像素為單位;同一個大小在不同的小數位置加減出來會差這麼多。 */
+const LAYOUT_UNIT = 1 / 64
+const near = (m, n) => Math.abs(m - n) <= LAYOUT_UNIT
+
 const refuse = (reason) => ({ proven: false, reason })
 const boxOf = ({ x, y, w, h }) => ({ x, y, w, h })
 /** 框在圖裡看得到的那一段;整塊在畫面外 → null。 */
@@ -44,12 +55,43 @@ const whole = (box, png) => box.x >= 0 && box.y >= 0 && box.x + box.w <= png.wid
 /** 兩塊的關係:誰在上面、有沒有疊在一起。 */
 const relation = (m, n) => `${Math.sign(m.y - n.y)}${m.x < n.x + n.w && n.x < m.x + m.w && m.y < n.y + n.h && n.y < m.y + m.h}`
 
+/** 這一版的一塊範例與上一版的一個框:左緣與大小一樣(不四捨五入)、上緣不同 → 排對齊重拍。沒有移動的不排:原圖直接比就是答案。配不成 → null。 */
+function alignment(root, box) {
+  if (!Array.isArray(root.at) || !Array.isArray(box.at)) return null
+  const [left, top, width, height] = root.at
+  const [oldLeft, oldTop, oldWidth, oldHeight] = box.at
+  if (!near(left, oldLeft) || !near(width, oldWidth) || !near(height, oldHeight) || near(top, oldTop)) return null
+  return { key: `${root.at.join(',')}|${box.at.join(',')}`, old: box.at, new: root.at, tops: [oldTop, top] }
+}
+
 /**
- * B 圖裡這一塊,在 A 圖同一個左右位置哪裡有逐像素相同的一塊 → 那一塊的 y;沒有 → null。
- * 只看 measured(上一版量到有東西的框)裡一樣大的那幾處:元件裡的字往下掉一點、四周又沒有框線與底色時,整塊往上錯開來看也逐像素相同
- *(numberinput-modes.png 的純顯示,2026-12-25 弄壞對照抓到)。長得一樣的不只一塊(同一種欄位排好幾個)時:先看跟上一塊移一樣多的那個位置,再從上往下找。fits(y) 不成立的位置不算。
+ * 逐像素證不出的那一張,哪幾塊要對齊重拍:說明字的行高帶小數,範例就落在不同的小數位置,同一個元件邊緣差幾個點(BL-1199)。
+ * 每一對在兩個位置各拍一次、兩次都要逐像素相同(門檻照樣是 0):這一版放到上一版原來的位置,跟上一版一樣;上一版放到這一版的位置,跟這一版一樣。
+ * 只挑一個共同的位置比不夠:badge-placement.png 的徽章數字在 y 139.19 掉 1 像素,搬到 139 兩版畫得一樣(2026-12-31 量到)。
+ * 回 [{ key, old, new, tops }](old / new = 搬之前的 at);浮層不排(位置由觸發它的元件決定)。排太多 → []。
  */
-function findSame(A, B, box, { measured, movedY = 0, fits = () => true }) {
+export function alignmentPlan(oldMeasure, newMeasure, { height }) {
+  if (!Array.isArray(oldMeasure?.boxes) || !Array.isArray(newMeasure?.roots)) return []
+  const plan = new Map()
+  const add = (root) => {
+    if (root.floating || root.y >= height || root.y + root.h <= 0) return
+    for (const box of oldMeasure.boxes) {
+      const one = alignment(root, box)
+      if (one) plan.set(one.key, one)
+    }
+    for (const part of root.inner ?? []) add(part)
+  }
+  for (const root of newMeasure.roots) add(root)
+  return plan.size > MAX_ALIGNED_SHOTS ? [] : [...plan.values()]
+}
+
+/**
+ * B 圖裡這一塊,在 A 圖同一個左右位置哪裡有逐像素相同的一塊 → 那一塊的框;沒有 → null。
+ * 只看 measured(上一版量到有東西的框)裡一樣大的那幾處:元件裡的字往下掉一點、四周又沒有框線與底色時,整塊往上錯開來看也逐像素相同
+ *(numberinput-modes.png 的純顯示,2026-12-25 弄壞對照抓到)。長得一樣的不只一塊(同一種欄位排好幾個)時:先看跟上一塊移一樣多的那個位置,再從上往下找。fits(框) 不成立的位置不算。
+ * 相同有兩種:兩張圖直接比;或 aligned(對齊重拍)裡這一對搬到同一個位置後拍到的 RGBA 一樣。
+ */
+function findSame(A, B, box, { measured, movedY = 0, fits = () => true, aligned = new Set() }) {
   const seen = visible(box, B)
   const top = seen.y0 - box.y
   const bottom = seen.y1 - box.y
@@ -62,9 +104,12 @@ function findSame(A, B, box, { measured, movedY = 0, fits = () => true }) {
     }
     return true
   }
-  const spots = measured.filter((one) => one.x === box.x && one.w === box.w && one.h === box.h).map((one) => one.y).sort((m, n) => m - n)
-  const places = spots.includes(box.y - movedY) ? [box.y - movedY, ...spots] : spots
-  return places.find((y) => y + top >= 0 && y + bottom <= A.height && fits(y) && same(y)) ?? null
+  const drawnSame = (one) => one.x === box.x && one.w === box.w && one.h === box.h && one.y + top >= 0 && one.y + bottom <= A.height && same(one.y)
+  const alignedSame = (one) => { const pair = aligned.size ? alignment(box, one) : null; return pair !== null && aligned.has(pair.key) }
+  const byTop = measured.filter((one) => one.x === box.x && Math.abs(one.w - box.w) <= 1 && Math.abs(one.h - box.h) <= 1).sort((m, n) => m.y - n.y)
+  const spots = [...byTop.filter((one) => one.y === box.y - movedY), ...byTop]
+  const found = spots.find((one) => fits(one) && (drawnSame(one) || alignedSame(one)))
+  return found ? boxOf(found) : null
 }
 /** 每個像素屬於誰:0 = 都不是、1 = 說明字或範例。 */
 function coverage(png, captions, blocks) {
@@ -77,8 +122,8 @@ function coverage(png, captions, blocks) {
   return map
 }
 
-/** old / head = { png(已解碼), measure(EXAMPLE_ROOTS_PROBE 的回傳) }。回 { proven: true, blocks, captions, changedPixels } 或 { proven: false, reason }。 */
-export function proveCaptionOnly(old, head) {
+/** old / head = { png(已解碼), measure(EXAMPLE_ROOTS_PROBE 的回傳) };aligned = 對齊重拍後兩版 RGBA 一樣的那幾對(alignmentPlan 的 key)。回 { proven: true, blocks, captions, changedPixels } 或 { proven: false, reason }。 */
+export function proveCaptionOnly(old, head, aligned = new Set()) {
   const A = old?.png
   const B = head?.png
   const a = old?.measure
@@ -90,15 +135,24 @@ export function proveCaptionOnly(old, head) {
 
   // 每一塊範例(由上而下)在上一版的圖裡是哪一塊
   const blocks = []
-  for (const root of [...b.roots].sort((m, n) => m.y - n.y || m.x - n.x)) {
-    if (!visible(root, B)) continue
-    const fits = (at) => blocks.every((one) => relation(one.old, { ...root, y: at }) === relation(one.new, root))
-    const y = findSame(A, B, root, { measured: a.boxes, movedY: blocks.at(-1)?.movedY, fits })
-    if (y === null) {
-      const name = `這一版的範例(${root.tag},x ${root.x}、y ${root.y},${root.w}×${root.h})`
-      return refuse(findSame(A, B, root, { measured: a.boxes }) === null ? `元件變了:${name}在上一版的圖裡找不到逐像素相同的一塊` : `範例的排法變了:${name}在上一版有一樣的,可是跟別塊的上下順序不同、或跟別塊是同一處(兩塊對調,或多了一塊)`)
+  const place = (root) => {
+    if (!visible(root, B)) return null
+    const fits = (at) => blocks.every((one) => relation(one.old, at) === relation(one.new, root))
+    const was = findSame(A, B, root, { measured: a.boxes, movedY: blocks.at(-1)?.movedY, fits, aligned })
+    if (was !== null) { blocks.push({ old: was, new: boxOf(root), movedY: root.y - was.y, floating: root.floating === true }); return null }
+    // 範例檔自己寫的透明外框變了大小:往裡一層逐塊找。外框真的畫了什麼,會落在下面「其餘的像素」那一條
+    const inner = [...(root.inner ?? [])].sort((m, n) => m.y - n.y || m.x - n.x)
+    if (inner.length) {
+      const kept = blocks.length
+      if (inner.every((part) => place(part) === null) && blocks.length > kept) return null
+      blocks.length = kept
     }
-    blocks.push({ old: { ...boxOf(root), y }, new: boxOf(root), movedY: root.y - y, floating: root.floating === true })
+    const name = `這一版的範例(${root.tag},x ${root.x}、y ${root.y},${root.w}×${root.h})`
+    return refuse(findSame(A, B, root, { measured: a.boxes, aligned }) === null ? `元件變了:${name}在上一版的圖裡找不到逐像素相同的一塊` : `範例的排法變了:${name}在上一版有一樣的,可是跟別塊的上下順序不同、或跟別塊是同一處(兩塊對調,或多了一塊)`)
+  }
+  for (const root of [...b.roots].sort((m, n) => m.y - n.y || m.x - n.x)) {
+    const problem = place(root)
+    if (problem) return problem
   }
   if (!blocks.length) return refuse('這一版的圖裡看不到任何範例')
   if ([...b.roots.filter((root) => !whole(root, B)), ...a.roots.filter((root) => !whole(root, A))].length) {

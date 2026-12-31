@@ -13,7 +13,8 @@ import {
   normalizeVisualInteraction,
 } from '../../lib/visual-audit-interaction.mjs'
 import { EXAMPLE_ROOTS_PROBE } from '../../lib/example-roots-probe.mjs'
-import { proveCaptionOnly } from '../../lib/caption-only-change.mjs'
+import { alignmentPlan, proveCaptionOnly } from '../../lib/caption-only-change.mjs'
+import { alignedKeys, shootAlignedPlan } from '../../lib/example-align.mjs'
 import { examplesKept } from '../../lib/example-kept.mjs'
 import {
   createRenderHealthMonitor,
@@ -301,6 +302,7 @@ test('review example pixels:只有說明字變才證得出,元件動一點、少
     ['上一版的說明字是手寫的', { doc: false }, shorter, -3],
     ['說明字一個字沒改,只是離元件遠了', {}, { gap: 12 }, 4],
     ['說明是清單,圓點跟著字變小、往上移', { list }, { list, size: 10 }, -6],
+    ['元件外面多包一層什麼都沒畫的框(往裡一層逐塊比)', {}, { ...shorter, wrap: true }, -3],
     ['上下兩組,說明字都變小', { extra: below('後端工程') }, { ...shorter, extra: below('後端工程') }, -3],
   ]) {
     const result = await proof(before, after)
@@ -309,7 +311,6 @@ test('review example pixels:只有說明字變才證得出,元件動一點、少
   }
   const GONE = /找不到逐像素相同的一塊/
   for (const [what, before, after, reason] of [
-    ['元件外面多包一層看不見的框(上一版沒有這麼大的框,寧可多問)', {}, { ...shorter, wrap: true }, GONE],
     ['元件顏色差 1', {}, { ...shorter, color: 'rgb(0, 0, 254)' }, GONE],
     ['元件內距差 1', {}, { ...shorter, pad: 9 }, GONE],
     ['示範文字換了', {}, { ...shorter, name: '後端工程' }, GONE],
@@ -324,6 +325,68 @@ test('review example pixels:只有說明字變才證得出,元件動一點、少
     assert.equal(result.proven, false, `${what}:不該證得出`)
     assert.match(result.reason, reason, what)
   }
+})
+
+// 說明字的行高帶小數 → 範例落在別的小數位置,同一個元件邊緣差幾個點(BL-1199)。兩版原來的兩個位置各拍一次、都逐像素相同才收
+test('review example pixels:範例只是換到別的小數位置 → 對齊重拍證得出;元件真的變了,換到哪裡都證不出(BL-1199)', async (t) => {
+  const browser = await launchBrowser()
+  t.after(() => closeBrowserBetweenRounds(browser))
+  const page = await browser.newPage({ viewport: { width: 480, height: 320 } })
+  const measure = (p) => p.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks: ['data:text/javascript,export const none = 1'] })
+  const settle = (p) => untilSettled(p, '換測試頁', { frames: 3, pendingTimers: false })
+  const open = async ({ gap, body, css = '', frame = 200 }) => {
+    await page.setContent(`<style>body { margin: 0; background: #fff; font: 14px/20px sans-serif } .document-caption { margin: 0 0 ${gap}px; height: 20px } .card { width: 120px; height: 40px; border-radius: 9px; background: #9ab; color: #123 } ${css}</style>
+      <div id="storybook-root"><div><p class="document-caption">說明</p><div style="width: ${frame}px">${body}</div></div></div>`)
+    await page.evaluate(() => {
+      const story = { tag: 0, type: () => null, return: null }
+      const own = { tag: 0, type: () => null, return: story }
+      for (const el of document.querySelectorAll('#storybook-root *')) el.__reactFiber$x = { tag: 5, return: el.closest('.card') ? own : story }
+    })
+    await settle(page)
+  }
+  const shoot = async (what) => { await open(what); return { png: PNG.sync.read(await page.screenshot()), measure: await measure(page) } }
+  const prove = async (before, after) => {
+    const [old, head] = [await shoot(before), await shoot(after)]
+    const plan = alignmentPlan(old.measure, head.measure, head.png)
+    const shots = {}
+    for (const [side, what] of [['old', before], ['new', after]]) { await open(what); shots[side] = await shootAlignedPlan(page, plan, side, { measure, settle }) }
+    return { plain: proveCaptionOnly(old, head), aligned: proveCaptionOnly(old, head, alignedKeys(shots.old, shots.new)), plan }
+  }
+  const card = (inner = '前端工程', style = '') => `<div class="card" style="${style}">${inner}</div>`
+  // 元件裡垂直置中算出來帶小數(10.3):上緣在 28 時裡面的點落在 38,在 34.4 時落在 45 —— 同一個元件,相對位置差 1 像素
+  const [here, there] = [{ gap: 8 }, { gap: 14.4 }]
+  const centred = card('<i style="display: block; width: 8px; height: 8px; background: #c00"></i>', 'box-sizing: border-box; padding-top: 10.3px')
+  const moved = await prove({ ...here, body: centred }, { ...there, body: centred })
+  assert.equal(moved.plain.proven, false, '對照:換了小數位置,直接比證不出來(不然這一題沒有在測對齊重拍)')
+  assert.equal(moved.aligned.proven, true, moved.aligned.reason)
+  const wider = await prove({ ...here, body: centred }, { ...there, body: centred, frame: 300 })
+  assert.equal(wider.aligned.proven, true, `範例檔自己寫的透明外框變寬,裡面沒動:${wider.aligned.reason}`)
+
+  // 只在某個小數位置才看得出來的改變(0.1.0-beta.169 徽章數字的置中):原來的位置掉 1 像素,搬到整數位置兩版畫得一樣
+  const dot = (top) => card(`<i style="position: absolute; left: 10px; top: ${top}px; width: 8px; height: 8px; background: #c00"></i>`, 'position: relative')
+  for (const [name, before, after] of [['沒有移動', 8.1875, 8.1875], ['移到別的小數位置', 8.1875, 20.3]]) {
+    const { aligned } = await prove({ gap: before, body: dot(4) }, { gap: after, body: dot(4.4) })
+    assert.equal(aligned.proven, false, `裡面那一點只在 y 帶小數時掉 1 像素(${name})`)
+  }
+  // 看得到的改變,量樣式最容易漏的那幾類;一律連同「換了小數位置」一起測
+  const icon = (color) => `url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><rect width='20' height='20' fill='${color}'/></svg>")`
+  for (const [what, before, after] of [
+    ['底色差 1', { body: card('', 'background: #99aabb') }, { body: card('', 'background: #99aabc') }],
+    ['示範文字換了', { body: card() }, { body: card('後端工程') }],
+    ['漸淡的起點', { body: card('', '-webkit-mask-image: linear-gradient(to right, #000 60%, transparent)') }, { body: card('', '-webkit-mask-image: linear-gradient(to right, #000 64%, transparent)') }],
+    ['背景圖換內容', { body: card('', `background-image: ${icon('red').replaceAll('"', '&quot;')}`) }, { body: card('', `background-image: ${icon('blue').replaceAll('"', '&quot;')}`) }],
+    ['清單點的顏色', { css: '.card li::marker { color: #c00 }', body: card('<ul><li>甲</li></ul>') }, { css: '.card li::marker { color: #00c }', body: card('<ul><li>甲</li></ul>') }],
+    ['內嵌頁的內容', { body: card('<iframe width="60" height="30" srcdoc="<body style=background:red>"></iframe>') }, { body: card('<iframe width="60" height="30" srcdoc="<body style=background:blue>"></iframe>') }],
+    ['靠左變靠右', { body: card() }, { body: card('前端工程', 'margin-left: auto') }],
+  ]) {
+    const { aligned } = await prove({ ...here, ...before }, { ...there, ...after })
+    assert.equal(aligned.proven, false, `${what}:不該證得出`)
+  }
+  // 固定在視窗上的東西搬不動:那一塊沒有真的到指定的位置 → 沒有證明
+  await open({ ...here, body: card('', 'position: fixed; left: 0; top: 60px') })
+  const at = (await measure(page)).boxes.find((box) => box.y === 60).at
+  assert.deepEqual(await shootAlignedPlan(page, [{ key: 'x', old: at, new: at, tops: [70] }], 'new', { measure, settle }), { x: null })
+  assert.equal(await page.evaluate(() => document.body.style.cssText), '', '拍完要把頁面放回原樣')
 })
 
 test('Storybook render health rejects empty canvases and critical asset failures', async (t) => {

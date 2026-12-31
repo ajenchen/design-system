@@ -24,6 +24,7 @@
 //
 // texts = 頁上每一段字:{ doc: 認得出是說明字, lines: 每一行字的框 [x, y, w, h] };roots[].floating = 掛在 story 外面的浮層。
 // boxes = 頁上每個元素的框(跟 roots 同一種量法):上一版的說明字是手寫的時,roots 分不出範例在哪裡,靠它知道元件原本的位置。
+// 框的 at = [左, 上, 寬, 高],沒有四捨五入:說明字的行高帶小數,範例就落在半個像素上,同一個元件畫出來的邊緣差幾個點(BL-1199 對齊重拍要用)。
 // 只取字的行框,不取整格 —— 同一格裡說明頁畫的色樣不能算成字;帶底色的字塊(行內程式碼除外)與用行內 style 指定樣子的字是示範,不列。
 // 這兩樣給 caption-only-change.mjs 證「只有說明字變」用(BL-1033)。
 //
@@ -50,7 +51,7 @@ export function docLayoutChunkPaths(modulePaths, assetNames) {
   })
 }
 
-/** 頁面裡跑(async):回 { roots: [{ x, y, w, h, tag, part, floating? }] | null, outline, texts, census, docText, problem?, targets?(mark 時)}。docChunks = 說明版面模組 chunk 的網址(絕對)。 */
+/** 頁面裡跑(async):回 { roots: [{ x, y, w, h, at, tag, part, inner, floating? }] | null, outline, texts, census, docText, problem?, targets?(mark 時)}。docChunks = 說明版面模組 chunk 的網址(絕對)。 */
 export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPerRoot = 6, maxClicks = 12, maxFocusRoots = 6 }) => {
   if (!Array.isArray(docChunks) || !docChunks.length) return { roots: null, docText: 0, problem: '沒有說明版面模組的 chunk 可以載(建置裡找不到 DOC_LAYOUT_MODULES 那幾個)' }
   const doc = new Set()
@@ -118,7 +119,7 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
       if (b.width <= 1 || b.height <= 1) continue
       x0 = Math.min(x0, b.left); y0 = Math.min(y0, b.top); x1 = Math.max(x1, b.right); y1 = Math.max(y1, b.bottom)
     }
-    return x1 > x0 && y1 > y0 ? { x: Math.round(x0), y: Math.round(y0), w: Math.round(x1) - Math.round(x0), h: Math.round(y1) - Math.round(y0) } : null
+    return x1 > x0 && y1 > y0 ? { x: Math.round(x0), y: Math.round(y0), w: Math.round(x1) - Math.round(x0), h: Math.round(y1) - Math.round(y0), at: [x0, y0, x1 - x0, y1 - y0] } : null
   }
   const hashText = (text) => { let a = 0x811c9dc5; let b = 0x1000193; for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193) >>> 0; b = Math.imul(b + c, 0x5bd1e995) >>> 0; b ^= b >>> 13 } return a.toString(36) + (b >>> 0).toString(36) }
   const near = (v) => Math.round(v * 2) / 2
@@ -216,6 +217,8 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
   const partOf = (el) => { const it = info.get(el); return it ? { s: it.s, same: it.same, ...(arranges(el) ? { kids: it.kids.map((k) => partOf(k.el)).filter(Boolean) } : {}) } : null }
   // 說明版面自己的底色與框線(表格格子、行內程式碼、引文、說明字)不數:新舊兩版說明字的寫法不同,數了會把「說明換樣式」當成範例少一塊
   const FURNITURE = new Set(['TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD', 'CODE', 'PRE', 'KBD', 'BLOCKQUOTE', 'HR', 'HTML', 'BODY'])
+  // 範例檔自己寫的、什麼都沒畫的排列用外框,裡面每一塊的框(一層一層往下);外框變寬、裡面沒動時逐塊比用
+  const innerOf = (el) => (arranges(el) && el.tagName === 'DIV' ? [...el.children].filter((child) => !SKIP.has(child.tagName) && !hidden(child)).map((child) => { const box = boxOf(child); return box ? { ...box, tag: child.tagName.toLowerCase(), inner: innerOf(child) } : null }).filter(Boolean) : [])
   const roots = []
   const rootEls = []
   // 說明表格的格子是說明排版,不是範例:格子跟著說明字變寬變高,裡面的元件沒變。元件自己的表格(最近的 table 沒有 document-table)照算範例
@@ -227,7 +230,7 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, maxClicksPe
   const visit = (el) => {
     if (SKIP.has(el.tagName) || hidden(el)) return
     if (!hasDoc(el) && drawnByDoc(el)) return
-    if (!hasDoc(el) && !docCell(el)) { const box = boxOf(el); if (box) { roots.push({ ...box, tag: el.tagName.toLowerCase(), part: partOf(el), ...(story?.contains(el) ? {} : { floating: true }) }); rootEls.push(el) } return }
+    if (!hasDoc(el) && !docCell(el)) { const box = boxOf(el); if (box) { roots.push({ ...box, tag: el.tagName.toLowerCase(), part: partOf(el), inner: innerOf(el), ...(story?.contains(el) ? {} : { floating: true }) }); rootEls.push(el) } return }
     for (const child of el.children) visit(child)
   }
   for (const child of document.body.children) visit(child)

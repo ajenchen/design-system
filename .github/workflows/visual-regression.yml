@@ -344,6 +344,18 @@ jobs:
         run: |
           # 剛寫入的 baseline vs 立刻再拍一次:必須 0 張超標,否則渲染器仍在浮動,這批 baseline 不可信
           npm run visual-audit -- --scope=all --judge=stability 2>&1 | node scripts/gates/static/ci-tail-keep-annotations.mjs 12
+      # 說明字把範例推到別的小數位置,同一個元件的邊緣就差幾個點,直接比會說「元件變了」(BL-1199)。
+      # 兩棵樹各把那幾塊搬到兩版原來的位置再拍;逐像素相同才算沒變,拍不成的照原路給 user 看。
+      - name: Reshoot shifted examples at both versions' positions
+        if: ${{ env.UPDATE_BASELINE == 'true' }}
+        run: |
+          node scripts/gates/static/visual-baseline-diff-report.mjs \
+            --old-dir "$RUNNER_TEMP/reference-baseline" \
+            --old-blocks "$RUNNER_TEMP/reference-example-blocks.json" \
+            --new-blocks .git/governance-runtime/evidence/visual/visual-audit/example-blocks.json \
+            --write-align-plan "$RUNNER_TEMP/align-plan.json"
+          (cd reference && node scripts/gates/browser/visual-audit.mjs --static --align-plan="$RUNNER_TEMP/align-plan.json" --align-side=old && cp .git/governance-runtime/evidence/visual/visual-audit/example-aligned.json "$RUNNER_TEMP/reference-example-aligned.json")
+          node scripts/gates/browser/visual-audit.mjs --static --align-plan="$RUNNER_TEMP/align-plan.json" --align-side=new
       - name: Attribute recaptured baselines against the reference(same renderer)
         id: attribution
         if: ${{ env.UPDATE_BASELINE == 'true' }}
@@ -353,6 +365,8 @@ jobs:
             --old-dir "$RUNNER_TEMP/reference-baseline" \
             --old-blocks "$RUNNER_TEMP/reference-example-blocks.json" \
             --new-blocks .git/governance-runtime/evidence/visual/visual-audit/example-blocks.json \
+            --old-aligned "$RUNNER_TEMP/reference-example-aligned.json" \
+            --new-aligned .git/governance-runtime/evidence/visual/visual-audit/example-aligned.json \
             --since-ref "$REFERENCE_REF" \
             --out .git/governance-runtime/evidence/visual/baseline-diff
           sed -n 1,60p .git/governance-runtime/evidence/visual/baseline-diff/summary.md
