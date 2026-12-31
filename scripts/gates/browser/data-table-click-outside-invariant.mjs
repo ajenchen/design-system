@@ -220,7 +220,7 @@ const SOURCE_ROOT = resolveSourceRoot()
 const CLICK_OUTSIDE_ANCHOR = /if \(!tableRef\.current\?\.contains\(target\)\) \{/
 const DATA_TABLE = 'components/DataTable/data-table.tsx'
 /** 量到真高時不當場把下面的列推開。弄的是「位置晚一格」的突變都要連這個一起關,不然少寫的位置當場就補回來、紅不了 */
-const PUSH_LATE = (src) => replaceOnce(src, /(\n    onChange: \(\) => \{\n      const S = shellRef\.current)\n      placeGrownRows\(\)\n/, '$1\n')
+const PUSH_LATE = (src) => replaceOnce(src, /(\n    onChange: \(_, sync\) => \{\n(?:(?!\n    \}).)*?\n      const S = shellRef\.current)\n      placeGrownRows\(\)\n/s, '$1\n')
 const DRAG_SCROLL = 'lib/drag-auto-scroll.ts'
 const FILTERED_IDS_ANCHOR = /\(\) => filteredFlatRows\.map\(r => r\.id\), \[filteredFlatRows\]/
 const FILTER_CLEAR_ANCHOR = /if \(!enabled \|\| preserveSelectionOnFilter\) return/

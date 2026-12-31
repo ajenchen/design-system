@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「每次替那一邊寫位置都記住寫完讀回的值,事件到時停在那個值 = 自己寫的,不傳回去;不在那個值才帶動另一邊」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「捲動也不得讓蓋住整張表的 context 換值」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「拖直捲軸時,寫完表身位置就在同一次處理裡換列」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「補發的那一筆只寫骨架的位置,不掛骨架的捲動動畫」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#快滾時分批補列 「位置由主執行緒寫的也不進入」
@@ -46,7 +47,8 @@
  *   紅: 任一結構斷言 R0–R6 超預算(R6 = 勾一列 / 點一格進編輯 / 送出一格編輯只重算那一列的元素;試算表範例的方向鍵移格游標、Shift+方向鍵拉範圍、Shift+點格
  *        只重算答案變了的那幾列,同一趟的對照組(拿掉「格層級狀態」那一項每列依賴)必須紅)、1px 段超 12、或 1px 段開始前等不到穩態(儀器失效,不指控產品)
  *        → 印出該項與最兇呼叫點並 exit 1;--selftest 把預算全設 0 必紅。
- *        R7:沒有人在拖時捲 20 步,拖曳容器(dnd-kit DndContext)重跑 > 0 次 → 紅;同一頁真的拖起一列時計數器不動 = 紅(對照組,--selftest 車道也紅)。
+ *        R7:沒有人在拖時捲 20 步,拖曳容器(dnd-kit DndContext)重跑 > 0 次、或蓋住不只一列的 context 換了 > 2 次值(捲動開始與停下各一次)→ 紅,印出是哪一個值;
+ *        同一頁真的拖起一列時兩個計數器任一個不動 = 紅(對照組,--selftest 車道也紅)。
  *        S0:6 格滾輪後追蹤裡有任何一筆回主執行緒的命中測試 → 紅,並指名祖先鏈上「圓角 + 裁切」或 clip-path 的那一層;
  *        滾輪沒讓表格捲動、或追蹤裡不到 6 次捲動開始 = 儀器失效(紅,不當成通過);
  *        S0 對照組(注入「圓角 + overflow:hidden」)量不到回主執行緒 = 這支閘看不見它要防的事(紅,--selftest 車道也紅)。
@@ -134,14 +136,15 @@ const STATIC = process.env.DT_STATIC || join(REPO, 'storybook-static')
 const SELFTEST = process.argv.includes('--selftest')
 const KEY_SCROLL_STYLE_BUDGET = 300
 const BUDGET = SELFTEST
-  ? { attrPerRow: 0, nodesPerRow: 0, nodesBase: 0, commits: 0, gbcrFine: 0, touchedOld: 0, renderedHeader: 0, rowOpFresh: 0, commitHeader: -1, keyScrollStyle: 0, dndRuns: -1, scrollLost: -1, barGap: -1, barFilm: -1, truncReads: -1, nestedTrunc: -1, restBuffer: 0, dragFresh: -1, dragRuns: 0, dragRunsPinned: 0 }
+  ? { attrPerRow: 0, nodesPerRow: 0, nodesBase: 0, commits: 0, gbcrFine: 0, touchedOld: 0, renderedHeader: 0, rowOpFresh: 0, commitHeader: -1, keyScrollStyle: 0, dndRuns: -1, scrollLost: -1, barGap: -1, barFilm: -1, truncReads: -1, nestedTrunc: -1, restBuffer: 0, dragFresh: -1, dragRuns: 0, ctxAbove: -1, dragRunsPinned: 0 }
   // 修後實測值 × 餘裕,見檔尾記錄。commits 是「固定版本的回歸預算」(Codex R6):實測 6.0–6.15/步 = 1 次虛擬捲動
   // + 5 次新列掛載副作用鏈(Radix Tooltip 觸發器 ref-state / Radix Checkbox button ref + useSize / RowDragHandle
   // portal / dnd droppable 註冊 + Popper anchor + Tag 摺疊量測 / Avatar 圖片載入),全部只碰新列,不是整表。
   // rowOpFresh(R6)= 一列的段數(左釘選 / 中間 / 右釘選):單列操作只准那一列的元素重算
   // commitHeader(R6)= 送出一格編輯時表頭重畫的元件數:修後 0,修前每次把每個欄頭都重畫一遍
   // keyScrollStyle(S1)= 鍵盤捲一列時單次樣式重算的元素數上限:修後實測最多 55(換進來的那一列),修前每次 1532 以上(整張表)
-  : { attrPerRow: 2, nodesPerRow: 400, nodesBase: 8, commits: 8, gbcrFine: 12, touchedOld: 12, renderedHeader: 4, rowOpFresh: 3, commitHeader: 0, keyScrollStyle: KEY_SCROLL_STYLE_BUDGET, dndRuns: 0, scrollLost: 1, barGap: 2, barFilm: 0, truncReads: 0, nestedTrunc: 0, restBuffer: 6, dragFresh: 0, dragRuns: 1.25, dragRunsPinned: 2.25 }
+  : { attrPerRow: 2, nodesPerRow: 400, nodesBase: 8, commits: 8, gbcrFine: 12, touchedOld: 12, renderedHeader: 4, rowOpFresh: 3, commitHeader: 0, keyScrollStyle: KEY_SCROLL_STYLE_BUDGET, dndRuns: 0, ctxAbove: 2, scrollLost: 1, barGap: 2, barFilm: 0, truncReads: 0, nestedTrunc: 0, restBuffer: 6, dragFresh: 0, dragRuns: 1.25, dragRunsPinned: 2.25 }
+// ctxAbove(R7)= 捲 20 步裡,蓋住不只一列的 context 換了幾次值;2 = 「正在捲」開始與停下各換一次
 // scrollLost(S5)= 送進去的捲動距離與真的捲到的差(px);1 = 捲動位置的取整
 // barFilm(S5)= 表格自己補發的捲動事件裡掛了幾次骨架動畫、位置沒動的那一筆留下幾支
 // barGap(S5)= 拖直捲軸途中,送出的畫面裡可視範圍沒有列的比例(%);2 = 列高與盒高的捨入
@@ -1003,6 +1006,20 @@ try {
     window.__rendered = {}
     window.__touched = {}
     window.__dndRuns = 0
+    // R7:蓋住不只一列的 context 換了幾次值。React 19 只要列上面有一個 context 換值,就把每一列從頭走到尾找讀它的人(原速每次捲動 3.5ms),
+    // 元件一個都沒重跑,上面兩個計數都看不到;拖曳容器沒重跑也不代表沒有(BL-1477:容器 0 次,我們自己遞內容的那個 context 照樣每步換)。
+    window.__ctxAbove = {}
+    const ctxSeen = new WeakMap()
+    const overRows = (f) => {
+      const rows = new Set(), st = [f.child]
+      while (st.length) {
+        const x = st.pop(); if (!x) continue
+        const at = x.tag === 5 ? x.memoizedProps?.['data-row-index'] : null
+        if (at != null && rows.add(at).size > 1) return true
+        if (x.child) st.push(x.child); if (x.sibling) st.push(x.sibling)
+      }
+      return false
+    }
     window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
       isDisabled: false, supportsFiber: true, renderers: new Map(),
       inject(r) { const id = this.renderers.size + 1; this.renderers.set(id, r); return id },
@@ -1026,6 +1043,11 @@ try {
               // 正式建置的元件名被縮短,用它的 props 認:同時有 sensors 與 collisionDetection
               if ((f.flags & 1) && f.memoizedProps?.sensors && f.memoizedProps?.collisionDetection) window.__dndRuns++
               if (f.flags & 1) window.__rendered[where] = (window.__rendered[where] || 0) + 1
+            }
+            if (f.tag === 10) {
+              const value = f.memoizedProps.value, seen = ctxSeen.get(f) ?? ctxSeen.get(f.alternate)
+              if (seen && !Object.is(seen.value, value) && overRows(f)) { const name = value && typeof value === 'object' ? `{${Object.keys(value).slice(0, 4)}}` : String(value).slice(0, 40); window.__ctxAbove[name] = (window.__ctxAbove[name] || 0) + 1 }
+              const box = seen ?? {}; box.value = value; ctxSeen.set(f, box)
             }
             if (f.child) st.push(f.child); if (f.sibling) st.push(f.sibling)
           }
@@ -1113,7 +1135,7 @@ try {
       const gbcrCallers = Object.entries(window.__gbcrBy).sort((a, b) => b[1] - a[1]).slice(0, 6)
       if (window.__gbcrTraceOn) console.log('GBCR-CALLERS ' + JSON.stringify(gbcrCallers))
       // 換列步進
-      await frame(); attrs = 0; nodes = 0; window.__commits = 0; window.__rendered = {}; window.__touched = {}; window.__dndRuns = 0; window.__dtRowRenderStats.fresh = 0;
+      await frame(); attrs = 0; nodes = 0; window.__commits = 0; window.__rendered = {}; window.__touched = {}; window.__dndRuns = 0; window.__ctxAbove = {}; window.__dtRowRenderStats.fresh = 0;
       const perStep = { renderedOld: [], touchedOld: [], header: [] }; for (const k of Object.keys(attrNames)) delete attrNames[k]
       let changed = 0
       const steps = 20
@@ -1138,7 +1160,7 @@ try {
       }
       await frame()
       mo.disconnect()
-      return { dndRuns: window.__dndRuns, dndRunsPerStep: window.__dndRuns / steps, gbcrFine, gbcrCallers, settled, settleFrames, idlePerStep, scrollPerStep, attrsPerStep: attrs / steps, nodesPerStep: nodes / steps, changedPerStep: changed / steps, commitsPerStep: window.__commits / steps, renderedOldPerStep: (window.__rendered.rowOld || 0) / steps, renderedHeaderPerStep: (window.__rendered.header || 0) / steps, touchedOldPerStep: (window.__touched.rowOld || 0) / steps, renderedOldMax: Math.max(0, ...perStep.renderedOld), touchedOldMax: Math.max(0, ...perStep.touchedOld), headerMax: Math.max(0, ...perStep.header), renderedNewPerStep: (window.__rendered.rowNew || 0) / steps, renderedOtherPerStep: (window.__rendered.other || 0) / steps, renderedErr: window.__renderedErr || null, visible: visibleRows(), freshPerStep: window.__dtRowRenderStats.fresh / steps, attrNames }
+      return { dndRuns: window.__dndRuns, ctxAbove: window.__ctxAbove, dndRunsPerStep: window.__dndRuns / steps, gbcrFine, gbcrCallers, settled, settleFrames, idlePerStep, scrollPerStep, attrsPerStep: attrs / steps, nodesPerStep: nodes / steps, changedPerStep: changed / steps, commitsPerStep: window.__commits / steps, renderedOldPerStep: (window.__rendered.rowOld || 0) / steps, renderedHeaderPerStep: (window.__rendered.header || 0) / steps, touchedOldPerStep: (window.__touched.rowOld || 0) / steps, renderedOldMax: Math.max(0, ...perStep.renderedOld), touchedOldMax: Math.max(0, ...perStep.touchedOld), headerMax: Math.max(0, ...perStep.header), renderedNewPerStep: (window.__rendered.rowNew || 0) / steps, renderedOtherPerStep: (window.__rendered.other || 0) / steps, renderedErr: window.__renderedErr || null, visible: visibleRows(), freshPerStep: window.__dtRowRenderStats.fresh / steps, attrNames }
     }, BUDGET.gbcrFine)
     // R6 單列操作只重畫那一列(2026-12-17,BL-011;效能規格六之三「單列操作只重畫那一列」):在可視範圍中段真的用滑鼠勾一列、點一格進編輯,
     // 各數「列元素快取沒命中、真的重算」的次數(data-table.tsx `__dtRowRenderStats.fresh`,每一段算一次)。先量這個再跑下面的全選對照組(那個會改選取)。
@@ -1242,21 +1264,26 @@ try {
     }
     console.log(`   ${short} 資訊:${info};每步換列 ${r.changedPerStep.toFixed(1)} 列、可見 ${r.visible} 列;屬性變動名稱 ${JSON.stringify(r.attrNames)}`)
     // R7 拖曳容器在捲動時不重跑(2026-12-23):DndContext 重跑一次,React 就把它底下整張表的每一個節點走一遍(兩三萬個)。沒有人在拖,捲動不該碰到它。
-    // 正向對照:同一頁真的把一列拖起來,計數器必須動(>0);不動 = 計數器認不到拖曳容器,0 次不構成證據。
+    // 列上面的任何一個 context 換值,React 19 一樣走整張表(2026-12-31,BL-1477),所以兩個一起數。
+    // 正向對照:同一頁真的把一列拖起來,兩個計數器都必須動(>0);不動 = 計數器認不到,0 次不構成證據。
     {
       const handle = await dragHandlePoint(page)
       if (!handle) console.log(`⏭ ${short} R7 這一則沒有可拖曳的列`)
       else {
-        const runs = await page.evaluate(() => { window.__dndRuns = 0 }).then(async () => {
+        const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0)
+        const [runs, ctxRuns] = await page.evaluate(() => { window.__dndRuns = 0; window.__ctxAbove = {} }).then(async () => {
           await page.mouse.down(); await page.mouse.move(handle.x + 4, handle.y + 14, { steps: 4 }); await untilSettled(page)
-          const n = await page.evaluate(() => window.__dndRuns)
+          const n = await page.evaluate(() => [window.__dndRuns, Object.values(window.__ctxAbove).reduce((a, b) => a + b, 0)])
           await page.keyboard.press('Escape'); await page.mouse.up(); await untilSettled(page); return n
         })
-        if (!runs) { console.log(`✗ ${short} R7 對照組(真的拖起一列):計數器沒動 —— 認不到拖曳容器,下面的 0 次不構成證據`); failed++; controlBad++ }
+        if (!runs || !ctxRuns) { console.log(`✗ ${short} R7 對照組(真的拖起一列):計數器沒動(拖曳容器 ${runs} 次、列上面的 context ${ctxRuns} 次)—— 認不到,下面的 0 次不構成證據`); failed++; controlBad++ }
         else {
           dndMeasured++
           const ok = r.dndRuns <= BUDGET.dndRuns
           if (!ok) failed++
+          const ctx = sum(r.ctxAbove), ctxOk = ctx <= BUDGET.ctxAbove
+          if (!ctxOk) failed++
+          console.log(`${ctxOk ? '✓' : '✗'} ${short} R7 沒有人在拖的時候捲動,列上面的 context 不換值(一換,React 就把每一列走一遍):20 步共 ${ctx} 次 ≤ ${BUDGET.ctxAbove}${ctx ? ` ${JSON.stringify(r.ctxAbove)}` : ''}(對照組:拖起一列 ${ctxRuns} 次)`)
           console.log(`${ok ? '✓' : '✗'} ${short} R7 沒有人在拖的時候捲動,拖曳容器不重跑:20 步共 ${r.dndRuns} 次 ≤ ${BUDGET.dndRuns}(對照組:拖起一列 ${runs} 次)`)
         }
       }

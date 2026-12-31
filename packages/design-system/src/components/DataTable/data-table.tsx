@@ -35,7 +35,7 @@ import { dataTableFeatures, type DataTableFeatures } from './lib/table-features'
 // **v15.0 Path B**(對齊 user:source 留原位 / indicator 為 drop preview / 不 auto-shift(轉述)directive):
 // 砍 useSortable + SortableContext 用 useDraggable + useDroppable 分離 hooks(對齊 DS 內 TreeView SSOT)。
 import { DndContext, useDraggable, useDroppable, closestCenter, pointerWithin, rectIntersection, useSensor, useSensors, PointerSensor, KeyboardSensor, type DragEndEvent, type DragMoveEvent, type CollisionDetection } from '@dnd-kit/core'
-import { elementScroll, measureElement, observeElementOffset, observeElementRect, useVirtualizer, type Virtualizer, type VirtualItem } from '@tanstack/react-virtual'
+import { elementScroll, measureElement, observeElementOffset, observeElementRect, Virtualizer, type VirtualItem, type VirtualizerOptions } from '@tanstack/react-virtual'
 import { Empty } from '@/design-system/components/Empty/empty'
 // L5 分頁(2026-07-06):Pagination = 分頁完整功能 SSOT(頁碼 + showTotal + 每頁筆數選單
 // 全 own 在 Pagination)—— DataTable 只轉發 config
@@ -2532,15 +2532,56 @@ const DND_MODIFIERS = [snapToCursorModifier]
  * 拖曳容器(DndContext)與表格內容分開更新(2026-12-23,真滑鼠滾輪的卡頓根因之一)。
  * DndContext 每重跑一次,`ActiveDraggableContext` 的值就是一個新物件(@dnd-kit/core 6.3.1 `adjustScale` 每次回新的),React 18 於是把它底下
  * 每一個節點走一遍。內容若直接當 DndContext 的 children,表格每次捲動重畫都換 children → DndContext 跟著重跑 → 每一幀走一遍整張表。
- * 所以 DndContext 的 props 全部身分固定、children 是模組層的同一個元素;會變的內容經這個 context 交給 DndContentSlot。
- * DndContentSlot 自己再包一層同一種 Provider:React 找讀者時遇到同一種 Provider 就不往下走,所以交內容這一步也不會走過表格。
+ * 所以 DndContext 的 props 全部身分固定、children 是每張表同一個元素;會變的內容放在 `DndContentBox`,由 DndContentSlot 讀。
+ * 叫 DndContentSlot 重畫有兩條路:
+ * - **捲動叫的重畫**(BL-1477,2026-12-31):跟表格在同一次更新裡直接叫它(`tick`),context 不換值。context 一換值,React 19 就把畫面上每一列從頭走到尾
+ *   找讀它的人,每捲一步都付;AG Grid 37 捲動也只更新列的容器
+ *   (https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-react/src/reactUi/rows/rowContainerComp.tsx)。
+ * - 其他重畫:context 換值。React 18 遇到同一種 Provider 就不往下走,所以 DndContentSlot 自己再包一層。
  */
-const DndContentCtx = React.createContext<React.ReactNode>(null)
-function DndContentSlot() {
-  const content = React.useContext(DndContentCtx)
-  return <DndContentCtx.Provider value={null}>{content}</DndContentCtx.Provider>
+interface DndContentBox {
+  /** 這一遍要畫的內容 */
+  content?: React.ReactNode
+  /** 畫面上那一遍的 context 值,與那一遍算到哪一次「捲動叫的重畫」 */
+  given?: React.ReactNode
+  rowsTick: RowsTick
+  /** DndContentSlot 掛著才有 */
+  tick?: () => void
+  slot?: React.ReactElement
 }
-const DND_CONTENT_SLOT = <DndContentSlot />
+/** 捲動叫的重畫:叫的是哪一個 DndContentSlot(整張表重新掛上會換一個)、第幾次 */
+type RowsTick = readonly [slot: (() => void) | undefined, n: number]
+const DndContentCtx = React.createContext<React.ReactNode>(null)
+function DndContentSlot({ box }: { box: DndContentBox }) {
+  React.useContext(DndContentCtx)
+  const [, tick] = React.useReducer((n: number) => n + 1, 0)
+  useLayoutEffect(() => {
+    box.tick = tick
+    return () => { box.tick = undefined }
+  }, [box])
+  return <DndContentCtx.Provider value={null}>{box.content}</DndContentCtx.Provider>
+}
+
+/** 正在 ref 回呼裡量列高(React 提交到一半):這時不能 flushSync */
+let measuringRows = false
+/**
+ * 虛擬化器。同 react-virtual 3.15.4 的 `useVirtualizer`(MIT,packages/react-virtual/src/index.tsx),只差它不自己叫 React 重畫,由 `onChange` 叫:
+ * 才能跟 DndContentSlot 放進同一次更新。
+ */
+function useRowVirtualizer(options: VirtualizerOptions<HTMLDivElement, Element>) {
+  const [virtualizer] = React.useState(() => {
+    const v = new Virtualizer(options), measure = v.measureElement
+    v.measureElement = (node) => {
+      measuringRows = true
+      try { measure(node) } finally { measuringRows = false }
+    }
+    return v
+  })
+  virtualizer.setOptions(options)
+  useLayoutEffect(() => virtualizer._didMount(), [virtualizer])
+  useLayoutEffect(() => virtualizer._willUpdate())
+  return virtualizer
+}
 
 /** 位置由主執行緒寫(拖直捲軸、捲動鍵、捲到指定列、在捲軸上滾):那一次重畫一定跟新位置一起上畫面,不分批(規格「快滾時分批補列」) */
 const noteDriven = (shell: React.MutableRefObject<ShellMoment>) => { shell.current.drivenAt = performance.now() }
@@ -2600,6 +2641,18 @@ function DataTableInner<TData extends RowData>(
   // editingCellId: `${rowId}__${columnId}` 標識當前進 edit mode 的 cell;null = 無
   const [editingCellId, setEditingCellId] = React.useState<string | null>(null)
   const editingCellIdRef = useLatest(editingCellId)
+  const [, bumpShell] = React.useReducer((x: number) => x + 1, 0)
+  const [rowsTick, bumpRows] = React.useReducer(([by, n]: RowsTick, slot: () => void): RowsTick => [slot, by === slot ? n + 1 : 0], [undefined, 0])
+  const [dndBox] = React.useState(() => {
+    const box: DndContentBox = { rowsTick }
+    box.slot = <DndContentSlot box={box} />
+    return box
+  })
+  /** 捲動叫的重畫。兩支同一刻叫,React 放在同一次更新裡;表格先(React 18 的 `ReactDOM.render` 不合併,DndContentSlot 要讀到新內容) */
+  const bumpShellTick = React.useCallback(() => {
+    const { tick } = dndBox
+    if (tick) { bumpRows(tick); tick() } else bumpShell()
+  }, [dndBox])
   // 開、關分頁或拖曳,整張表會重新掛上(frameOf);正在編輯時先照舊的畫,編輯結束再換(BL-1347)
   const tableFrame = useHeldWhileEditing(
     { pagination: wantedPagination, enableRowDrag: wantsRowDrag, enableColumnReorder: wantsColumnReorder }, editingCellId, frameRemounts)
@@ -3435,7 +3488,7 @@ function DataTableInner<TData extends RowData>(
     const roBorder = new ResizeObserver(measure)
     roBorder.observe(body, { box: 'border-box' })
     return () => { content?.stop(); pauseContentRef.current = null; ro.disconnect(); roBorder.disconnect() }
-  }, [measureScrollbarGutters, frame])
+  }, [measureScrollbarGutters, frame, bumpShellTick])
 
   // estimate 預設 size-aware 對齊 token(--table-row-{sm,md,lg})
   // Q7 fix(2026-05-04):前用 hardcode 36 跟真高 40 差 4px,N rows 累積誤差呈現「table 慢慢長高」假象。
@@ -3623,7 +3676,6 @@ function DataTableInner<TData extends RowData>(
     batch: false, batchNext: false, batchRaf: 0, speed: 0, speedNext: 0, rowMs: 8, rowMsNext: 8, paintedRows: 0, busyMs: 0, drivenAt: -Infinity,
     full: new Set<string>(), fullNow: new Set<string>(), wide: 0,
   })
-  const [, bumpShellTick] = React.useReducer((x: number) => x + 1, 0)
   // 虛擬化器實例(useVirtualizer 每次 render 回同一個實例):render 開始時要讀它當下的 isScrolling,實例在下面才建,先用 ref 拿上一輪的
   // (上方密度觀察者也經它拿實例,在切密度那一刻記視窗頂端錨點;BL-180)
   const virtualizerRef = React.useRef<Virtualizer<HTMLDivElement, Element> | null>(null)
@@ -4044,7 +4096,7 @@ function DataTableInner<TData extends RowData>(
   const topIsBack = keepPlace && virtualizerRef.current ? standInForTop(virtualizerRef.current, rowIds) : null
   // 列高照列 id 記:刪列、插列、排序、展開子列後,每一列的高跟著它走,不必重量
   const rowKeyAt = React.useCallback((index: number) => rowIds[index]?.id ?? index, [rowIds])
-  const virtualizer = useVirtualizer({
+  const virtualizer = useRowVirtualizer({
     count: rows.length,
     getItemKey: rowKeyAt,
     // 'end' = 換資料時照列 id 把看得到的列留在原處(認最上面那一列;它自己被拿掉時由 standInForTop 換成下一個還在的)。它另外會在捲到最底時跟著列變高往下捲,這裡不要(門檻 -1 = 永遠不算在最底)
@@ -4065,8 +4117,10 @@ function DataTableInner<TData extends RowData>(
     initialMeasurementsCache: heldRow?.sizes,
     // 整張表藏起來時捲動盒的高量到 0:照著算就一列都不掛,切回來第一格只有灰色佔位、操作欄的表頭縮成空表那麼窄
     observeElementRect: observeBodyRect,
-    // 整張表剛再出現的那一格:藏著時換了密度、寬度,列高這一刻才量到真的,虛擬化器自己重畫要到下一格 → 畫出來之前先畫好(一批列只畫一次)
-    onChange: () => {
+    onChange: (_, sync) => {
+      if (sync && !measuringRows) flushSync(bumpShellTick)
+      else bumpShellTick()
+      // 整張表剛再出現的那一格:藏著時換了密度、寬度,列高這一刻才量到真的,虛擬化器自己重畫要到下一格 → 畫出來之前先畫好(一批列只畫一次)
       const S = shellRef.current
       placeGrownRows()
       if (!S.shown) return
@@ -4117,12 +4171,11 @@ function DataTableInner<TData extends RowData>(
     // CPU-throttle-reproducible verify infra):停捲判定 150ms(`SCROLL_END_MS`,
     // 同 AG Grid 37 的 `gridBodyScrollFeature.ts#L34`)。對齊 TanStack Virtual `isScrollingResetDelay` API。
     isScrollingResetDelay: SCROLL_END_MS,
-    // **收到捲動位置的那一個畫面更新裡就畫完**(`useFlushSync: true`,2026-12-22;react-virtual 的預設)。AG 37 是「捲動事件只記位置,同一個畫面更新的 rAF 裡 flushSync 提交」
+    // **收到捲動位置的那一個畫面更新裡就畫完**(`onChange` 裡的 `flushSync`,2026-12-22;同 react-virtual 預設的 `useFlushSync: true`)。AG 37 是「捲動事件只記位置,同一個畫面更新的 rAF 裡 flushSync 提交」
     // (data-table-scroll-performance.spec.md「照搬 AG Grid 參數的前提」排程列)—— 兩種都趕得上那一次送出的畫面。交給 React 排程(`false`)時,重畫排在那個畫面更新**之後**:
     // 主執行緒每一次送出畫面,捲進來的那一段都還沒有列,看得到骨架底。同機交錯、釘選欄滾輪:中央區只剩骨架底最長 275ms → 0(beta.167 也是 0)。
     // 2026-12-14 到 12-22 之間是 `false`:當時量到同步畫的長工較多,多的是同一個位置重掛緩衝列(停捲誤判,見 observeRowOffset)與反向新掛的列(見 laneRangeExtractor),
     // 兩個都修掉之後長工與 beta.167 相當。更早的兩面量測原文在 governance/planning/2026-12-17-bl011-scroll-performance-evidence.md。
-    useFlushSync: true,
   })
 
   topIsBack?.()
@@ -6550,8 +6603,6 @@ function DataTableInner<TData extends RowData>(
     },
     [],
   )
-  // ref for stable lookup in handleDragOver(避免 closure 抓舊值)
-  const reorderableColumnIdsRef = React.useRef<string[]>([])
 
   // ── Render header row for a region ──
   const renderHeaderRowFresh = (cols: Column<DataTableFeatures, TData, unknown>[], isRight: boolean) => {
@@ -8133,11 +8184,7 @@ function DataTableInner<TData extends RowData>(
     // 「被擋」只記指標底下有這張表的列、但那裡不能放的情形(BL-257 (c));每次判定先清 ——
     // 原位、表頭、表格外、還沒註冊的列、沒有指標座標 = 沒有落點,不算被擋
     rejectedDropRef.current = null
-    const activeId = args.active?.id != null ? String(args.active.id) : null
-    if (!activeId) {
-      const pointer = pointerWithin(args)
-      return pointer.length ? pointer : rectIntersection(args)
-    }
+    const activeId = String(args.active.id)
     const activeParent = parentMap.get(activeId)
     const cursor = args.pointerCoordinates
     if (!cursor) {
@@ -8154,13 +8201,7 @@ function DataTableInner<TData extends RowData>(
     const hits = table.ownerDocument.elementsFromPoint(cursor.x, cursor.y)
     const topmost = hits.find((el) => !isGhost(el))
     // 只從最上層命中開始。表頭、表格外或蓋在表上的浮層沒有這張表的列，不能穿過它找下一層。
-    const ownRow = (el: Element) => {
-      let r = table.contains(el) ? el.closest<HTMLElement>('[role="row"][data-sortable-row-id]') : null
-      while (r && r.closest('[data-data-table-outer]') !== table) {
-        r = r.parentElement?.closest<HTMLElement>('[role="row"][data-sortable-row-id]') ?? null
-      }
-      return r
-    }
+    const ownRow = (el: Element) => ownClosest(table, el, '[data-sortable-row-id]')
     if (!topmost) return []
     let row = ownRow(topmost)
     if (!row) return []
@@ -8215,8 +8256,8 @@ function DataTableInner<TData extends RowData>(
     return listen(window, 'wheel', onWheel, { passive: false, capture: true })
   }, [dragging, forwardWheel])
   // 拖列與拖欄共用同一份拖影狀態;拖的是哪一種,看 active.data.current.type。
-  // 這三支不用 useCallback:dnd-kit 每次事件都讀最新的那一支(core `useLatestValue(props)`),不比對身分
-  const handleDragStart = (e: { activatorEvent: Event; active: { id: string | number; data: { current?: { type?: 'row' | 'column'; columnId?: string } } } }) => {
+  // 這三支要用 useCallback:DndContext 的 props 換一個身分,它就整個重跑,捲動每一步都走一遍整張表(閘:data-table-scroll-cost.mjs R7)
+  const handleDragStart = React.useCallback((e: { activatorEvent: Event; active: { id: string | number; data: { current?: { type?: 'row' | 'column'; columnId?: string } } } }) => {
     const id = String(e.active.id)
     const type = e.active.data.current?.type ?? 'row'
     dragScroll.stop()
@@ -8263,7 +8304,7 @@ function DataTableInner<TData extends RowData>(
       // (對齊 user directive:ghost 跟 cursor 維持固定相對位置(轉述))
       setDragOverlay(reconstructFullRowGhost(id, tableRef.current))
     }
-  }
+  }, [columnDragRelease, rowWriteTrips, dragScroll, rowIdAt])
 
   // SSOT helper `reconstructFullRowGhost` 已搬到 `lib/drag-visual.ts`
   // —— TreeView / DataTable row / DataTable column drag 三處 consumer 共享同一 invariant。
@@ -8280,9 +8321,12 @@ function DataTableInner<TData extends RowData>(
   }, [rowTree, judgeRowMove])
 
   // 可以跟 `sourceId` 換位的每一塊,照畫面由左到右:沒有分組 = 全部可以換位的欄(別區的由落點判定擋);有分組 = 同一組(或同樣在最外層)的
+  // 順序照畫面(columnsOnScreen),不照宣告順序或欄序:照欄序時,「前一個已經整欄拖過的那一欄」會算到夾在中間的凍結欄 —— 欄只在自己那一區換位(ds-canonical/references/drag-canonical.md「欄的落點」)。
+  // 事件來了才算,不記住:欄的順序、凍結、藏起來哪幾欄都會變,記住的那一份漏跟過兩次(2026-05-06 v14.10、2026-07-06 D3)
+  const columnIdsOnScreen = React.useCallback(() => columnsOnScreen(table).map((c) => c.id).filter((id) => !isSystemColumn(id)), [table])
   const columnOrderAround = React.useCallback((sourceId: string): string[] =>
-    groupUnits()?.movable(sourceId) ?? reorderableColumnIdsRef.current,
-  [groupUnits])
+    groupUnits()?.movable(sourceId) ?? columnIdsOnScreen().filter((id) => !(table.getColumn(id)?.columnDef.meta as { locked?: boolean } | undefined)?.locked),
+  [groupUnits, columnIdsOnScreen, table])
 
   const handleDragOver = React.useCallback((e: { active: { id: string | number; data?: { current?: { type?: 'row' | 'column' } } }; over: { id: string | number } | null; collisions?: Parameters<typeof treeDropFromCollisions>[0] }) => {
     const { active, over } = e
@@ -8301,10 +8345,10 @@ function DataTableInner<TData extends RowData>(
 
   // 樹狀搬移:指標在同一列裡換段(上 / 中 / 下)時 over 不變、onDragOver 不會再觸發 → 每次移動都照落點判定重畫
   // (值沒變時 setDropIndicatorIfChanged 回傳原物件,不重畫)。只能同一層重排的表不掛這支。
-  const handleDragMove = (e: DragMoveEvent) => {
+  const handleDragMove = React.useCallback((e: DragMoveEvent) => {
     if ((e.active.data.current as { type?: 'row' | 'column' } | undefined)?.type === 'column') return
     handleDragOver(e)
-  }
+  }, [handleDragOver])
 
   // 拖曳收尾,放下與取消同一份
   const resetDrag = React.useCallback(() => {
@@ -8314,23 +8358,6 @@ function DataTableInner<TData extends RowData>(
     setDragOverlay(null)
     setDropIndicator(null)
   }, [dragScroll])
-
-  // Reorderable column ids(non-locked,non-system) — 用 TanStack runtime visible order
-  // **v14.10 fix**:之前用 columnsWithSelection 的 declaration order,user 控的 columnOrder
-  // state(tableOptions.state.columnOrder)被忽略 → side('before'/'after')算錯 → drop 落
-  // 在錯誤位置(user 報:Stock 移不到 Category/Price 之間(轉述)root cause)。
-  // 順序照畫面(columnsOnScreen):照欄序時,「前一個已經整欄拖過的那一欄」會算到夾在中間的凍結欄 —— 欄只在自己那一區換位(ds-canonical/references/drag-canonical.md「欄的落點」)。
-  const reorderableColumnIds = React.useMemo(() => {
-    return columnsOnScreen(table)
-      .map(c => c.id)
-      .filter(id => id && !isSystemColumn(id) && !(table.getColumn(id)?.columnDef.meta as { locked?: boolean } | undefined)?.locked)
-    // D3 dep-hygiene fix(2026-07-06):補 columnVisibility — memo 讀 table 的可見欄
-    // (live,受 visibility 影響)原 deps 漏列,隱藏欄位後清單 stale(隱藏欄仍在 reorderable
-    // 列表 → handleDragOver 的 drop side 計算錯位)。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [table, columnsWithSelection, tableOptions?.state?.columnOrder, columnVisibility, columnPinningState])
-  // Sync ref(handleDragOver closure 抓不到最新 reorderableColumnIds)
-  React.useEffect(() => { reorderableColumnIdsRef.current = reorderableColumnIds }, [reorderableColumnIds])
 
   // reorderOutcomeRef / drag(dnd-kit 播報 SSOT)宣告在 activeDragId 旁(2026-10-01 搬,見該處註解)
 
@@ -8344,7 +8371,7 @@ function DataTableInner<TData extends RowData>(
     if (item.data?.current?.type === 'column') {
       const units = groupUnits()
       if (units) return units.describe(id)
-      const ids = columnsOnScreen(table).map((c) => c.id).filter((colId) => !isSystemColumn(colId))
+      const ids = columnIdsOnScreen()
       const column = table.getColumn(id)
       const index = ids.indexOf(id)
       return { name: column ? resolveColumnName(column.columnDef.header, column.columnDef.meta, '') || undefined : undefined, position: index + 1 || undefined, count: ids.length }
@@ -8353,9 +8380,9 @@ function DataTableInner<TData extends RowData>(
     const index = siblings.indexOf(id)
     // 列名與選單 / 對話框同一份(rowNameOf:getRowName → title 欄;BL-257 (d))
     return { name: rowNameOf(id), position: index + 1 || undefined, count: siblings.length }
-  }, [table, allRowIds, parentMap, rowNameOf, groupUnits])
+  }, [table, allRowIds, parentMap, rowNameOf, groupUnits, columnIdsOnScreen])
 
-  const handleDragEnd = (e: DragEndEvent) => {
+  const handleDragEnd = React.useCallback((e: DragEndEvent) => {
     reorderOutcomeRef.current = null
     const { active, over } = e
     const type = (active.data.current as { type?: 'row' | 'column' } | undefined)?.type ?? 'row'
@@ -8402,7 +8429,7 @@ function DataTableInner<TData extends RowData>(
     if (!position) return
     // 同一層第 newIdx + 1 列(往下放在目標之後、往上放在它之前,都落在目標原本的位置);名字見 describeDragItem
     reorderOutcomeRef.current = afterRowWrite(onRowReorder?.(sourceId, targetId, position), { ...landed, kind: 'row' })
-  }
+  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, groupUnits, table, columnOrderAround, describeDragItem, treeMove, resolveTreeRowDrop, rowMoveOutcome, onRowMove, onRowDropRejected, rowWriteSettled, rowWriteTrips, resetDrag])
 
   // 2026-05-06 v11:column reorder collision detection — drag column 時 droppable filter
   // 只保留 column id(避免 over 觸發 row);drag row 走 rowDropCollisionDetection。
@@ -8487,6 +8514,7 @@ function DataTableInner<TData extends RowData>(
     </div>
   ) : tableContent
 
+  let given: React.ReactNode
   const wrapWithDnd = (content: React.ReactNode): React.ReactNode => {
     // 格子裡的字(切換、編輯{欄名})經 context 交給格子(cell-registry.tsx DataTableCellLabels;BL-087)
     // 列的搬移項(rowActions 裡的 DataTableRowMoveItems / DS 自動補的 ⋯)經 context 讀這張表的判斷與寫回(BL-084 + BL-029)
@@ -8560,8 +8588,12 @@ function DataTableInner<TData extends RowData>(
         </DragOverlayPortal>
       </>
     )
+    dndBox.content = dndContent
+    // 現在掛著的那個 DndContentSlot 這一遍自己會重畫,才不用靠 context 換值叫它
+    const [slot, n] = rowsTick, [drawnSlot, drawnN] = dndBox.rowsTick
+    const held = slot && slot === dndBox.tick && (slot !== drawnSlot || n !== drawnN)
     return (
-      <DndContentCtx.Provider value={dndContent}>
+      <DndContentCtx.Provider value={given = held ? dndBox.given : dndContent}>
         <DndContext
           sensors={dndSensors}
           // 量測策略用 dnd-kit 預設 `WhileDragging`(2026-09-08 撤回 v15.8 的 `Always`):
@@ -8600,7 +8632,7 @@ function DataTableInner<TData extends RowData>(
           // dnd-kit 的讀屏節點(HiddenText + LiveRegion)portal 進表格外框之前的浮層宿主,不接在外框後面(DataTableOverlayHostCtx 註解)
           accessibility={drag.accessibility}
         >
-          {DND_CONTENT_SLOT}
+          {dndBox.slot}
         </DndContext>
       </DndContentCtx.Provider>
     )
@@ -8627,6 +8659,7 @@ function DataTableInner<TData extends RowData>(
     </div>
   )
   const body = wrapWithDnd(composedContent)
+  React.useInsertionEffect(() => { Object.assign(dndBox, { given, rowsTick }) })
   return (
     <>
       {liveRegions}
