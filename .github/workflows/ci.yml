@@ -1902,8 +1902,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     # 排隊順序(BL-1538,2026-12-31 改):只靠原始碼,範圍算完就排。原本刻意等參考建置完才排,怕把要建置的長格擠到後面;格子變短以後反過來,
-    # 每一輪最晚做完的都是這兩個 job(run 53015019937、53045983910)。拿那兩輪每格的實際秒數模擬(同一批的先後 GitHub 是隨機的,各排 400 次,同時 34 與 36 台):
-    # 整輪中位 36.4–38.1 分 → 35.0–36.9 分,十次裡最慢的那一次 38.0–40.0 分 → 36.2–38.3 分。焦點與 Esc 的對照組照舊等:一起提早反而擠到月曆那幾格。
+    # 每一輪最晚做完的都是這兩個 job(run 53015019937、53045983910)。拿那兩輪每格的實際秒數模擬(先扣掉後來搬走的兩支小檢查;同一批的先後 GitHub 是隨機的,各排 400 次,同時 34 與 36 台):
+    # 整輪中位 36.4–38.1 分 → 35.0–36.9 分,十次裡最慢的那一次 38.0–40.0 分 → 36.2–38.3 分。焦點與 Esc 的對照組照舊等:三個都提早,比只提早這兩個慢 0.6–1.4 分。
     needs: ci-scope
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-nested-dismiss')
     strategy:
@@ -1955,8 +1955,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     # 排隊順序(BL-1538,2026-12-31 改):只靠原始碼,範圍算完就排。原本刻意等參考建置完才排,怕把要建置的長格擠到後面;格子變短以後反過來,
-    # 每一輪最晚做完的都是這兩個 job(run 53015019937、53045983910)。拿那兩輪每格的實際秒數模擬(同一批的先後 GitHub 是隨機的,各排 400 次,同時 34 與 36 台):
-    # 整輪中位 36.4–38.1 分 → 35.0–36.9 分,十次裡最慢的那一次 38.0–40.0 分 → 36.2–38.3 分。焦點與 Esc 的對照組照舊等:一起提早反而擠到月曆那幾格。
+    # 每一輪最晚做完的都是這兩個 job(run 53015019937、53045983910)。拿那兩輪每格的實際秒數模擬(先扣掉後來搬走的兩支小檢查;同一批的先後 GitHub 是隨機的,各排 400 次,同時 34 與 36 台):
+    # 整輪中位 36.4–38.1 分 → 35.0–36.9 分,十次裡最慢的那一次 38.0–40.0 分 → 36.2–38.3 分。焦點與 Esc 的對照組照舊等:三個都提早,比只提早這兩個慢 0.6–1.4 分。
     needs: ci-scope
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-nested-dismiss-parts')
     strategy:
@@ -3396,7 +3396,7 @@ jobs:
   verify-browser-escape-focus-control:
     # escape-and-focus 契約(Esc 由誰處理、焦點不掉到 body)的對照組;判定 = 第 0 格的基準,只在這裡跑(verify-browser-overlay 不另跑)。
     # 2026-10-14 拆自 verify-browser-select-all(待辦總帳 G10;疊在一起時貼到 25 分上限),上限沿用它的 25。
-    # 不下載建置、只 needs ci-scope:閘走 scripts/lib/ds-source-harness.mjs(原始碼直接打包進空白頁),不讀任何建置。
+    # 不下載建置:閘走 scripts/lib/ds-source-harness.mjs(原始碼直接打包進空白頁),不讀任何建置;等參考建置只為排隊順序(下面)。
     name: Verify browser(escape and focus contract control group)
     runs-on: ubuntu-24.04
     timeout-minutes: 25

@@ -604,8 +604,8 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     // BL-340:瀏覽器 job 依改動選 —— needs ci-scope、if 逐字是 scopeCondition(自己);其餘(治理類)每次都跑、不接 ci-scope
     // (verify-fresh-consumer 等打包那一個 job:它的每一格都下載同一份候選)
     assert.equal(workflow.jobs[upstream].if, browserScoped.has(upstream) ? scopeCondition(upstream) : null, `${upstream} 的 if`)
-    // BL-499:要 Storybook / build:lib 的瀏覽器 job 另外等 build-browser-artifact(下載它建的那一份);不用建置的四個照舊只等 ci-scope
-    // BL-1538:焦點與 Esc 的對照組不下載建置,卻刻意等參考建置 —— 只為排隊順序(一起提早會把月曆那幾格擠到後面),不是吃它的產出。
+    // BL-499:要 Storybook / build:lib 的瀏覽器 job 另外等 build-browser-artifact(下載它建的那一份);不用建置的(BROWSER_JOBS_WITHOUT_BUILD)照舊只等 ci-scope
+    // BL-1538:焦點與 Esc 的對照組不下載建置,卻刻意等參考建置 —— 只為排隊順序(三個都提早,模擬比只提早兩個慢),不是吃它的產出。
     // 巢狀關閉與浮層內部零件原本也等;2026-12-31 兩輪實測它們都是最晚做完的,改成範圍算完就排(理由與數字在 ci.yml 那兩個 job 的註解)。
     // 原本 needs 擋的(依改動選 job:ci-scope + if)不變。參考建置沒選到時照樣 success,不會連帶略過;它自己紅的那一輪這一個略過,fan-in 與全套把「點名要跑卻 skipped」判紅,不會假綠。
     const QUEUED_AFTER_REFERENCE = new Set(['verify-browser-escape-focus-control'])
