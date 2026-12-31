@@ -186,7 +186,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-control-plane-clis | `infra/governance/bin/` | `sha256:35295365e1f891eb7e474e580188662fb0c13929aea685ea2d896c157fa457f1` |
 | governance-control-plane-libraries | `infra/governance/lib/` | `sha256:c2c65e615288ef51e9477e4e0634e3ad1067155aa257effca938ee3541ba4074` |
 | governance-control-plane-schemas | `infra/governance/schemas/` | `sha256:5967b29d84e90d6d307d5e13b995832def24ba0b3eff993aca7411d529f506b2` |
-| governance-control-plane-tests | `infra/governance/test/` | `sha256:2c7d7c127d0bf04666cba3c8e263411ee7d4b7317e890fd1b0686aba7f2345ef` |
+| governance-control-plane-tests | `infra/governance/test/` | `sha256:e26fbaf885f758b22918019d34bb78bf075c83bd59189ed67ee7d2b0631506a7` |
 | governance-fleet-inventory | `infra/governance/inventory/` | `sha256:912ee31a7da82146f12580089906677b4db8a42c689ff86cb97203b8ef7f3c55` |
 | governance-github-desired-state | `infra/governance/desired/` | `sha256:7a55f10672e7a4c3ec3e8fcdaec2a3dfcc8cee0bd182ffed4c6a2888cdaffbd4` |
 | governance-harness-authority-contracts | `infra/governance/providers/harness-authority-contracts.json` | `sha256:0564d678141829b4c3f6f5f5f1c83cb48916dfa64a86b54912e0703bdeb7372b` |

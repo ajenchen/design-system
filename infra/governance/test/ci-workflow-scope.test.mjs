@@ -1207,7 +1207,8 @@ test('visual-regression 的渲染器釘死在與 lock 相同版本的 Playwright
       writeFileSync(join(dir, 'reference/.git/governance-runtime/evidence/visual/visual-audit/example-aligned.json'), '{}')
       writeFileSync(join(dir, 'bin/node'), `#!/bin/sh\necho "$*" >> "${dir}/calls"\ncase "$*" in *"${failing}"*) exit 1;; esac\n`, { mode: 0o755 })
       writeFileSync(join(dir, 'out'), '')
-      const { status } = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', reshootRun], { cwd: dir, encoding: 'utf8', env: { PATH: `${join(dir, 'bin')}:${process.env.PATH}`, RUNNER_TEMP: dir, GITHUB_OUTPUT: join(dir, 'out') } })
+      writeFileSync(join(dir, 'run.sh'), reshootRun)
+      const { status } = spawnSync('bash', ['-eo', 'pipefail', '--', join(dir, 'run.sh')], { cwd: dir, encoding: 'utf8', env: { PATH: `${join(dir, 'bin')}:${process.env.PATH}`, RUNNER_TEMP: dir, GITHUB_OUTPUT: join(dir, 'out') } })
       return [status, readFileSync(join(dir, 'out'), 'utf8').trim(), readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n').length]
     } finally { rmSync(dir, { recursive: true, force: true }) }
   }
