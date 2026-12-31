@@ -7,7 +7,9 @@
  * @gate-contract
  *   保證: 標頭分組與標題換行照 data-table.spec.md「標頭分組」「標頭標題換行」—— G1 長相(欄名同一列、上排留空處沒有線、組間上下兩段短線不相連、橫線內縮)、
  *         G2 釘選切開時三區每一層等高等頂、每段都有標題、G3 拉群組寬照按下時的比例分、G4 拖欄不出組 / 拖整組一起搬 / 沒分組的欄越過整組、
- *         G5 藏欄後標題變窄、整組藏掉回到一行高、G6 換行:第一行對齊、排序箭頭在第一行、拉寬後標頭變矮、G7 讀屏名稱與列序號、G8 橫捲時標題留在左緣
+ *         G5 藏欄後標題變窄、整組藏掉回到一行高、G6 換行:第一行對齊、排序箭頭在第一行、拉寬後標頭變矮、G7 讀屏名稱與列序號、G8 橫捲時標題留在左緣、
+ *         G9 沿著標題那一列水平拖也落得到沒分組的欄旁邊、G10 滑過換行的欄名時標頭不變高、⌄ 按得到而且不蓋住排序箭頭、
+ *         G11 鍵盤搬整組與拉群組寬(連按之後比例不跑掉)、G12 只畫看得到的列時,捲到中間標頭還在、跟底下的欄對齊、列序號接得上
  *   紅: --selftest 每一條各注入一種破法(RIGS),指名的那一條必須紅
  *   綠: 現行兩則範例與「標頭分組各種情況」全部符合
  * 用法: node scripts/gates/browser/data-table-column-group.mjs [--static=<Storybook 建置>] [--selftest]
@@ -36,6 +38,10 @@ const RIGS = {
   G6: { css: '.dtHeaderRowGroup [role="columnheader"]{align-items:center!important}' },
   G7: { js: () => document.querySelectorAll('[role="columnheader"][aria-label]').forEach((el) => el.removeAttribute('aria-label')) },
   G8: { css: '[data-dt-column-group]>.sticky{position:static!important}' },
+  G9: { css: '[data-dt-column-group]{pointer-events:none!important}' },
+  G10: { css: '[data-column-id="rate"]:hover [data-col-menu]{width:auto!important;margin:0!important}' },
+  G11: { js: () => window.addEventListener('keydown', (e) => e.stopImmediatePropagation(), true) },
+  G12: { css: '[data-case="virtual"] [data-dt-column-group]{margin-left:3px}' },
 }
 
 const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
@@ -73,10 +79,11 @@ async function open(id, waitFor) {
   cjkFont = await probeCjkFont(page, { within: '#storybook-root' })
   if (!cjkFont.ok) throw new StoryRenderInstrumentError({ reason: describeCjkFont(cjkFont) })
 }
-async function drag(from, to, side) {
+/** 從 `from` 拖到 `to` 的前半或後半;`along` = 全程留在起點那一列(只有左右位置變) */
+async function drag(from, to, side, along = false) {
   const f = await page.locator(from).boundingBox(), t = await page.locator(to).boundingBox()
   await page.mouse.move(f.x + 30, f.y + 15); await page.mouse.down(); await page.mouse.move(f.x + 42, f.y + 18, { steps: 4 })
-  await page.mouse.move(side === 'before' ? t.x + 8 : t.x + t.width - 8, t.y + 15, { steps: 10 }); await settle(); await page.mouse.up(); await settle()
+  await page.mouse.move(side === 'before' ? t.x + 8 : t.x + t.width - 8, (along ? f.y : t.y) + 15, { steps: 10 }); await settle(); await page.mouse.up(); await settle()
 }
 
 /** 每一條回傳問題清單(空 = 過) */
@@ -148,10 +155,10 @@ const CHECKS = {
     } }
   },
   async G6() {
-    await open('header-wrap', '[data-dt-column-group]')
+    await open('header-wrap', '.dtHeaderRowGroup [data-column-id="rate"]')
     return { run: async () => {
       const out = [], h = await read('body'), low = names(h)
-      if (h.height !== 101) out.push(`換成兩行時標頭高 ${h.height},應該是 101`)
+      if (h.height !== 61) out.push(`換成兩行時標頭高 ${h.height},應該是 61`)
       if (!low.every((c) => near(c.text.y, low[0].text.y))) out.push(`欄名第一行沒有對齊:${low.map((c) => c.text.y).join(' ')}`)
       const sorted = low.find((c) => c.sort)
       if (!near(sorted.sort.y + sorted.sort.h / 2, sorted.text.y + sorted.text.h / 2, 1)) out.push('排序箭頭不在第一行')
@@ -161,7 +168,7 @@ const CHECKS = {
       for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight')
       await settle()
       const wide = await read('body')
-      if (wide.height !== 80) out.push(`拉寬到放得下之後標頭高 ${wide.height},應該是 80`)
+      if (wide.height !== 40) out.push(`拉寬到放得下之後標頭高 ${wide.height},應該是 40`)
       if (!near(names(wide)[0].text.y, first)) out.push('標頭變矮時字跟著跳')
       return out
     } }
@@ -183,6 +190,94 @@ const CHECKS = {
       const h = await read('[data-case="pinned"]'), g = groups(h).find((c) => c.zone === 'center' && c.group === 'lastQuarter'), left = h.cells.filter((c) => c.zone === 'left').reduce((m, c) => Math.max(m, c.x + c.w), 0)
       return g.x < left - 5 && near(g.text.x, left + 12, 1) ? [] : [`標題沒有留在左緣:格 ${g.x}、字 ${g.text.x}、左緣 ${left}`]
     } }
+  },
+  async G9() {
+    await open('column-group-states', '[data-case="plain"] [data-dt-column-group]')
+    const P = '[data-case="plain"] .dtHeaderRowGroup '
+    return { run: async () => {
+      const out = [], expect = async (want, what) => { const got = order(await read('[data-case="plain"]')); if (got !== want) out.push(`${what}:得到 ${got}`) }
+      await drag(P + '[data-dt-column-group="thisQuarter"]', P + '[data-column-id="owner"]', 'before', true)
+      await expect('customer target actual rate owner lastTarget lastActual lastRate', '水平拖標題到沒分組的欄前面')
+      await drag(P + '[data-dt-column-group="lastQuarter"]', P + '[data-column-id="target"]', 'before', true)
+      await expect('customer lastTarget lastActual lastRate target actual rate owner', '水平拖標題到另一組前面')
+      return out
+    } }
+  },
+  async G10() {
+    await open('header-wrap', '.dtHeaderRowGroup [data-column-id="rate"]')
+    const cell = page.locator('.dtHeaderRowGroup [data-column-id="rate"]')
+    // 移到格子左上角滑過,量完移開;⌄ 出現前後標頭一樣高才算沒有重新折行
+    const hovered = async () => {
+      await page.mouse.move(2, 2); await settle(); const rest = (await read('body')).height
+      const b = await cell.boundingBox(); await page.mouse.move(b.x + 20, b.y + 12); await settle()
+      return cell.evaluate((el, rest) => {
+        const m = el.querySelector('[data-col-menu] button').getBoundingClientRect(), s = el.querySelector('[data-sort-indicator]')?.getBoundingClientRect()
+        const top = document.elementFromPoint(m.x + m.width / 2, m.y + m.height / 2)
+        return { rest, over: el.closest('.dtHeaderRowGroup').getBoundingClientRect().height, width: el.getBoundingClientRect().width, reach: el.querySelector('[data-col-menu]').contains(top), gap: s ? m.x - s.right : null }
+      }, rest)
+    }
+    return { run: async () => {
+      const out = [], check = async (what) => {
+        const r = await hovered()
+        if (!near(r.rest, r.over)) out.push(`${what}寬 ${r.width}:滑過時標頭 ${r.rest} → ${r.over}`)
+        if (!r.reach) out.push(`${what}寬 ${r.width}:⌄ 被蓋住、按不到`)
+        if (r.gap !== null && r.gap < 4) out.push(`${what}寬 ${r.width}:⌄ 壓到排序箭頭(間距 ${r.gap})`)
+        return r.rest
+      }
+      const heights = new Set()
+      for (let i = 0; i < 9; i++) {
+        heights.add(await check(''))
+        await cell.locator('[role="separator"]').focus(); await page.keyboard.press('ArrowRight')
+      }
+      if (heights.size < 2) out.push(`量的寬沒有跨過折行的那一刻(只有 ${[...heights].join(' ')})`)
+      for (let i = 0; i < 9; i++) await page.keyboard.press('ArrowLeft')
+      await cell.locator('[role="button"]').first().click(); await settle()
+      if (!(await cell.locator('[data-sort-indicator]').count())) out.push('點了欄名沒有排序')
+      for (let i = 0; i < 6; i++) {
+        await check('已排序,')
+        await cell.locator('[role="separator"]').focus(); await page.keyboard.press('ArrowRight')
+      }
+      return out
+    } }
+  },
+  async G11() {
+    await open('column-group-states', '[data-case="plain"] [data-dt-column-group]')
+    const G = page.locator('[data-case="plain"] [data-dt-column-group="thisQuarter"]')
+    return { run: async () => {
+      const out = [], widths = async () => names(await read('[data-case="plain"]')).filter((c) => ['target', 'actual', 'rate'].includes(c.col)).map((c) => c.w)
+      await G.locator('[role="separator"]').focus()
+      for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowRight')
+      await settle()
+      const w = await widths(), total = w[0] + w[1] + w[2]
+      if (total <= 420) out.push(`按了 40 下群組沒有變寬:${w.join(' ')}`)
+      if (![120, 140, 160].every((from, i) => near(w[i], total * from / 420, 1))) out.push(`連按 40 下之後不是 120:140:160 的比例:${w.join(' ')}`)
+      await G.focus(); await page.keyboard.press('Space'); await settle(); await page.keyboard.press('ArrowRight'); await settle(); await page.keyboard.press('Space'); await settle()
+      const got = order(await read('[data-case="plain"]'))
+      if (got !== 'customer owner lastTarget lastActual lastRate target actual rate') out.push(`鍵盤把整組往右搬一格:得到 ${got}`)
+      return out
+    } }
+  },
+  async G12() {
+    await open('column-group-states', '[data-case="virtual"] [data-dt-column-group]')
+    return { run: async () => page.evaluate(async () => {
+      const root = document.querySelector('[data-case="virtual"]'), out = [], head = root.querySelector('.dtHeaderRowGroup'), top = head.getBoundingClientRect().top
+      const scroller = [...root.querySelectorAll('*')].find((el) => el.scrollHeight > el.clientHeight + 1000 && /auto|scroll/.test(getComputedStyle(el).overflowY))
+      if (!scroller) return ['找不到上下捲的那一層']
+      scroller.scrollTop = 6000
+      for (let i = 0; i < 12; i++) await new Promise((r) => requestAnimationFrame(r))
+      const rows = [...root.querySelectorAll('[data-row-index]')], index = Math.min(...rows.map((r) => Number(r.dataset.rowIndex)))
+      if (index < 50 || new Set(rows.map((r) => r.dataset.rowIndex)).size > 100) out.push(`沒有只畫看得到的列(第一列 ${index}、共 ${rows.length})`)
+      if (Math.abs(head.getBoundingClientRect().top - top) > 0.5) out.push('捲到中間時標頭跟著走掉')
+      const row = rows.find((r) => Number(r.dataset.rowIndex) === index && r.querySelector('[data-column-id="target"]') && r.hasAttribute('aria-rowindex')) ?? rows.find((r) => r.hasAttribute('aria-rowindex'))
+      if (Number(row.getAttribute('aria-rowindex')) !== Number(row.dataset.rowIndex) + 3) out.push(`資料列序號 ${row.getAttribute('aria-rowindex')},前面有兩列標頭,應該是 ${Number(row.dataset.rowIndex) + 3}`)
+      const x = (el) => el.getBoundingClientRect()
+      const cell = (id) => x([...root.querySelectorAll(`[data-row-index] [data-column-id="${id}"]`)][0])
+      for (const [group, first, last] of [['thisQuarter', 'target', 'rate'], ['lastQuarter', 'lastTarget', 'lastRate']]) {
+        const g = x(root.querySelector(`[data-dt-column-group="${group}"]`))
+        if (Math.abs(g.left - cell(first).left) > 0.5 || Math.abs(g.right - cell(last).right) > 0.5) out.push(`${group} 的標題跟底下的欄沒有對齊:${g.left}–${g.right} / ${cell(first).left}–${cell(last).right}`)
+      }
+      return out
+    }) }
   },
 }
 
