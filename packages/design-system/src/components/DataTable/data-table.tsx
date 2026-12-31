@@ -4095,7 +4095,9 @@ function DataTableInner<TData extends RowData>(
     // 預設寫法(react-virtual 的 elementScroll)不變,只多記兩件事:位置跟著內容搬了多遠;這一筆是不是列高補償(帶數字的 adjustments)—— 密度觀察者用(BL-181,見 compensatedSinceScrollRef)
     scrollToFn: (offset, options, instance) => {
       if (options.adjustments !== undefined) compensatedSinceScrollRef.current = true
-      const withContent = options.behavior === undefined && (keepPlace || heldRow || options.adjustments !== undefined)
+      // 有人叫它捲到某一列。`behavior` 有沒有值分不出來:virtual-core 3.22.5 起每一筆都帶、沒指定就是 'instant' → 'instant' 要另看有沒有進行中的指令
+      const called = options.adjustments === undefined && options.behavior && (options.behavior !== 'instant' || instance['scrollState'])
+      const withContent = !called && (keepPlace || heldRow || options.adjustments !== undefined)
       const from = instance.scrollElement?.scrollTop ?? 0, synced = syncedScrollRef.current
       // 還沒放開直捲軸:虛擬化器替長高的列補位置不是使用者捲的,照自己寫的記,不然捲動事件一到就當成使用者接手、停在半路(2026-12-29)。
       // 補的時候頁面還沒長高,瀏覽器會夾住,長高後它再寫一次,那一次不帶 adjustments,只認得出「不是有人叫它捲」(scrollState 空的)。
@@ -4103,11 +4105,11 @@ function DataTableInner<TData extends RowData>(
       const ours = vBarRef.current && (withContent || !instance['scrollState']) && synced.boxY != null && Math.abs(from - synced.boxY) < 1
       // 換資料那一次不寫 `scrollTop`(會把產品同一刻叫的平滑捲取消),挪不動才寫
       if (!withContent || options.adjustments !== undefined || !scrollWithContent(instance.scrollElement!, offset)) elementScroll(offset, options, instance)
-      // 帶 behavior = 有人叫它捲到某一列;列高補償不算 —— 快甩途中每次重畫都會補,算了就等於整段都不分批
-      if (options.behavior) noteDriven(shellRef)
+      // 列高補償不算 —— 快甩途中每次重畫都會補,算了就等於整段都不分批
+      if (called) noteDriven(shellRef)
       if (ours) synced.boxY = instance.scrollElement!.scrollTop
       // 資料或列高變了、位置跟著內容搬的那一段不是使用者捲的:上一次重畫的位置一起搬,才不會算成捲得很快、只補幾列(BL-905 快滾時分批補列)。
-      // 帶 behavior 的是有人叫它捲到某一列,照算
+      // 有人叫它捲到某一列的(`called`),照算
       if (withContent) {
         const S = shellRef.current, to = instance.scrollElement?.scrollTop ?? 0, moved = to - from
         // 緊接著整張表就藏起來的話,瀏覽器挪的這一段不會再通知;不記,打開時會當成產品自己捲過

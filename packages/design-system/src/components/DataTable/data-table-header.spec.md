@@ -62,3 +62,9 @@
 - 欄拉寬到放得下,標頭自己變矮;左右釘選區一起變。
 - 滑過這一欄,⌄ 浮在字上、字不重新折行,標頭和整張表都不動(`../../patterns/element-anatomy/row-suffix.spec.md`「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」);已排序時替 ⌄ 留它自己那一格,箭頭才不會被蓋住【AI 推導】。只有點下去排序的那一次,欄名讓出箭頭與 ⌄ 的位置,可能多折一行。
 - 逐欄打開,同標竿的 `wrapHeaderText`(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/entities/colDef.ts#L134 );標竿要另外開 `autoHeaderHeight` 標頭才會長高,這裡開了就會長【AI 推導】。
+
+## 被引用(auto-maintained,Dim 3 reciprocal audit)
+
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+
+- `data-table.spec.md`
