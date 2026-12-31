@@ -2,11 +2,12 @@
 /**
  * ci.yml 的某一格紅了 → 在另一台機器照原文只重跑那一格,兩次結果都留紀錄(BL-1560)。
  *
- *   npm run ci:rerun-cell -- --job=<job id> [--matrix=shard=3/19] --sha=<紅那一輪的 commit> --record=<紀錄檔> [--controls=<清單或檔>] [--base=<main 那一顆>] [--setup]
+ *   npm run ci:rerun-cell -- --job=<job id> [--matrix=shard=3/19] --sha=<紅那一輪的 commit> --red-step=<第一個紅的步驟名稱> --record=<紀錄檔> [--controls=<清單或檔>] [--base=<main 那一顆>] [--setup]
  *
  * 照雲端的量法:步驟指令、步驟與 job 的 env、workflow 的預設 shell(ci-tail-keep-annotations,CI_CONTROL_SCOPE 由它加到指令上)都讀 ci.yml,不另抄一份。
  * 這支不改合併規則:第二次綠不放行任何東西,只是讓人不用等整輪跑完就知道要不要動手。
- * 同一個 commit 的同一格只重跑一次。量不出「跟雲端同一件事」的情形一律拒跑(認不得的 ${{ }}、缺加量清單、commit 不對、工作樹有改動)。
+ * 同一個 commit 的同一格只重跑一次。量不出「跟雲端同一件事」的情形一律拒跑(認不得的 ${{ }}、缺加量清單、commit 不對、工作樹有改動、
+ * 紅的那一步不在這裡會重跑的步驟裡,例如安裝依賴)。上游建置在這台失敗 = 沒量到(結束碼 2),不算這一格第二次紅。
  */
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
@@ -64,7 +65,10 @@ export function planCell(doc, { job, matrix = {}, controls = null, base = null, 
   }
   const extra = Object.keys(matrix).filter((key) => !(key in declared))
   if (extra.length) throw new Error(`job「${job}」沒有 matrix ${extra.join('、')}`)
-  const needs = [target.needs ?? []].flat().filter((id) => /^build-.*artifact$/.test(id))
+  // 只就地建這一格真的下載的成品;有的格 needs 建置只是為了排隊順序(BL-1538),跟著建只是白等
+  const artifacts = (id, action) => (doc.jobs[id]?.steps ?? []).filter((s) => String(s.uses ?? '').startsWith(`actions/${action}-artifact@`)).map((s) => s.with?.name)
+  const wantedArtifacts = artifacts(job, 'download')
+  const needs = [target.needs ?? []].flat().filter((id) => /^build-.*artifact$/.test(id) && artifacts(id, 'upload').some((name) => wantedArtifacts.includes(name)))
   return [...needs, job].flatMap((id) => {
     const source = doc.jobs[id]
     if (source.container || source.services) throw new Error(`job「${id}」要容器或服務,本機重現不了`)
@@ -74,7 +78,7 @@ export function planCell(doc, { job, matrix = {}, controls = null, base = null, 
       .filter((s) => wanted(s.if, { matrix: context.matrix, env: fillAll({ ...doc.env, ...source.env }) }))
       .map((s) => ({
         job: id,
-        name: s.name ?? s.run.split('\n')[0],
+        name: s.name ? fill(s.name, context) : `Run ${s.run.split('\n')[0]}`,
         cwd: s['working-directory'] ?? '.',
         shell: s.shell ?? doc.defaults?.run?.shell ?? 'bash -eo pipefail {0}',
         run: fill(s.run, context),
@@ -92,9 +96,9 @@ export function runCell(steps, { root, env = process.env, print = console.log })
     // 相對路徑的 shell 腳本照雲端從 repo 根解析(步驟有 working-directory 時 ci.yml 自己往上退)
     const [command, ...args] = step.shell.split(/\s+/).map((word) => (word === '{0}' ? file : word))
     const r = spawnSync(command, args, { cwd: join(root, step.cwd), env: { ...env, CI: 'true', RUNNER_TEMP: work, ...step.env }, stdio: 'inherit' })
-    if (r.status !== 0) return { status: r.status ?? 1, failedStep: step.name }
+    if (r.status !== 0) return { status: r.status ?? 1, failedStep: step.name, failedJob: step.job }
   }
-  return { status: 0, failedStep: null }
+  return { status: 0, failedStep: null, failedJob: null }
 }
 
 const git = (root, ...args) => {
@@ -110,10 +114,10 @@ function main(argv) {
     if (key === 'setup') options.setup = true
     else if (key === 'matrix' && value) options.matrix = Object.fromEntries(value.split(',').map((pair) => [pair.slice(0, pair.indexOf('=')), pair.slice(pair.indexOf('=') + 1)]))
     else if (key === 'controls') options.controls = value && existsSync(value) ? readFileSync(value, 'utf8').trim() : (value ?? '')
-    else if (['job', 'sha', 'record', 'root', 'base'].includes(key) && value) options[key] = value
+    else if (['job', 'sha', 'record', 'root', 'base', 'red-step'].includes(key) && value) options[key] = value
     else throw new Error(`不認得的參數 ${arg}`)
   }
-  for (const key of ['job', 'sha', 'record']) if (!options[key]) throw new Error(`要給 --${key}`)
+  for (const key of ['job', 'sha', 'red-step', 'record']) if (!options[key]) throw new Error(`要給 --${key}`)
   const root = resolve(options.root)
   const head = git(root, 'rev-parse', 'HEAD')
   if (git(root, 'rev-parse', `${options.sha}^{commit}`) !== head) throw new Error(`工作樹在 ${head.slice(0, 9)},不是紅那一輪的 ${options.sha}`)
@@ -123,12 +127,14 @@ function main(argv) {
   const same = (e) => e.sha === head && e.job === options.job && JSON.stringify(e.matrix) === JSON.stringify(options.matrix)
   if (earlier.some(same)) throw new Error('這一格在這個 commit 上已經重跑過一次,不再重跑(紀錄檔裡看結果)')
   const steps = planCell(yaml.load(readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8')), options)
+  if (!steps.some((step) => step.job === options.job && step.name === options['red-step'])) throw new Error(`紅的是「${options['red-step']}」,這一步在這裡不會重跑(安裝、搬檔、uses),重跑其餘的步驟說不出它還會不會紅`)
   const entry = { sha: head, job: options.job, matrix: options.matrix, controls: options.controls, host: hostname(), startedAt: new Date().toISOString() }
   // 開跑就記:中途被砍掉也算用掉這一次,紀錄上看得到沒有結果
   appendFileSync(record, `${JSON.stringify({ ...entry, result: 'started' })}\n`)
-  const { status, failedStep } = runCell(steps, { root })
-  const result = status === 0 ? 'green' : 'red'
+  const { status, failedStep, failedJob } = runCell(steps, { root })
+  const result = status === 0 ? 'green' : failedJob === options.job ? 'red' : 'not-measured'
   appendFileSync(record, `${JSON.stringify({ ...entry, result, status, failedStep, seconds: Math.round((Date.now() - Date.parse(entry.startedAt)) / 1000) })}\n`)
+  if (result === 'not-measured') throw new Error(`上游 ${failedJob} › ${failedStep} 在這台失敗(結束碼 ${status}),這一格一步都沒跑到`)
   console.log(result === 'red'
     ? `\n✗ 第二次也紅(${options.job} › ${failedStep},結束碼 ${status}):兩次都紅,當真的去修`
     : '\n第二次綠(第一次紅):兩次結果都留在紀錄檔。這不放行任何東西 —— 合併規則沒變,整輪跑完仍要重跑紅掉的那一格')

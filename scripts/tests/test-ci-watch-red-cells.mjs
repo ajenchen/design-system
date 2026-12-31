@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import yaml from 'js-yaml'
-import { MAX_CELLS, cellNames, readers, watch } from '../ci-watch-red-cells.mjs'
+import { MAX_CELLS, cellNames, readers, watch, withoutToken } from '../ci-watch-red-cells.mjs'
 
 const doc = yaml.load(`
 jobs:
@@ -17,7 +17,7 @@ assert.deepEqual(names.get('Auto (1/2)'), { job: 'auto', matrix: { shard: '1/2' 
 assert.deepEqual(names.get('Named b'), { job: 'named', matrix: { part: 'b' } })
 assert.deepEqual(names.get('Plain'), { job: 'plain', matrix: {} })
 
-const red = (name) => ({ name, status: 'completed', conclusion: 'failure' })
+const red = (name) => ({ name, status: 'completed', conclusion: 'failure', steps: [{ name: 'Setup', conclusion: 'success' }, { name: 'Gate', conclusion: 'failure' }, { name: 'After', conclusion: 'failure' }] })
 const drive = async (rounds, status = () => 0) => {
   const notes = [], measured = []
   let i = 0, clock = 0
@@ -25,7 +25,7 @@ const drive = async (rounds, status = () => 0) => {
     names, deadline: 100, now: () => clock, sleep: async () => { clock += 1 },
     findRun: async () => ({ id: 1, status: i >= rounds.length - 1 ? 'completed' : 'in_progress' }),
     listJobs: async () => rounds[Math.min(i++, rounds.length - 1)],
-    measure: async (cell) => { measured.push(`${cell.job}:${Object.values(cell.matrix).join()}`); return status(cell) },
+    measure: async (cell, step) => { assert.equal(step, 'Gate', '交給重量的是第一個紅的步驟'); measured.push(`${cell.job}:${Object.values(cell.matrix).join()}`); return status(cell) },
     note: (name, verdict) => notes.push(`${name} ${verdict}`),
   })
   return { notes, measured, result }
@@ -44,6 +44,11 @@ assert.equal(many.measured.length, MAX_CELLS)
 
 // 量不了要照實說,不能讀成綠
 assert.match((await drive([[red('Plain')]], () => 2)).notes[0], /量不了/)
+
+// 雲端沒寫是哪一步紅(機器掉線)→ 不量、照實說;重量的子行程拿不到 token
+const lost = await drive([[{ name: 'Plain', status: 'completed', conclusion: 'failure', steps: [] }]])
+assert.deepEqual([lost.measured, /量不了/.test(lost.notes[0])], [[], true])
+assert.deepEqual(withoutToken({ GITHUB_TOKEN: 'x', GH_TOKEN: 'y', PATH: 'p' }), { PATH: 'p' })
 
 // 讀失敗不等於沒紅:整輪已結束也要再讀到為止;到時限仍讀不到就照實寫
 const later = await drive([null, [red('Plain')]])

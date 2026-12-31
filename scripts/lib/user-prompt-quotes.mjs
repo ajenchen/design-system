@@ -778,9 +778,8 @@ export function consentWithdrawnAfter({ sessionId, at, recordedAt = null, transc
 
 /** 看得懂的字數:只數字母、文字、數字;空白、標點、符號、看不見的字元(零寬、填充字)都不算。 */
 const legibleLength = (text) => (String(text ?? '').replace(/\p{Default_Ignorable_Code_Point}/gu, '').match(/[\p{L}\p{N}]/gu) ?? []).length
-export const HOLD_REASON_MIN = 6
-/** 一筆放行有沒有寫到能讀:理由至少 HOLD_REASON_MIN 個字、判定人至少 1 個字。寫收據(consent-rule)與讀收據共用這一支。 */
-export const holdRulingWritten = (one) => legibleLength(one?.reason) >= HOLD_REASON_MIN && legibleLength(one?.by) >= 1
+/** 一筆放行有沒有寫到能讀:理由至少 releaseConsent.holdRulingReasonMinCharacters 個字(release-workflow.json)、判定人至少 1 個字。寫收據(consent-rule)與讀收據共用這一支。 */
+export const holdRulingWritten = (one, policy = loadConsentPolicy()) => legibleLength(one?.reason) >= policy.holdRulingReasonMinCharacters && legibleLength(one?.by) >= 1
 const holdRulingKey = (at, quote) => `${Date.parse(String(at ?? ''))}|${quoteKey(quote)}`
 
 /**
@@ -803,7 +802,7 @@ export function consentHoldsToRule({ sessionId, at, recordedAt = null, rulings =
     ...waiting.filter((item) => item.time > from),
     ...answers.filter((item) => item.time > from).map((item) => ({ at: item.at, time: item.time, voice: userVoiceOfPrompt(item.said ?? item.raw, policy) })),
   ]
-  const ruled = new Set((Array.isArray(rulings) ? rulings : []).filter(holdRulingWritten).map((one) => holdRulingKey(one.at, one.quote)))
+  const ruled = new Set((Array.isArray(rulings) ? rulings : []).filter((one) => holdRulingWritten(one, policy)).map((one) => holdRulingKey(one.at, one.quote)))
   return later.filter((item) => item.voice && holdIn(item.voice, policy) && !releaseHoldIn(item.voice, policy) && !ruled.has(holdRulingKey(item.at, item.voice)))
     .sort((a, b) => a.time - b.time).map((item) => ({ at: item.at, text: item.voice, cue: holdIn(item.voice, policy) }))
 }

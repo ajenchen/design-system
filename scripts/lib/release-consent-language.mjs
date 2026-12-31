@@ -70,6 +70,7 @@ const WORKFLOW_PATH = resolve(ROOT, 'infra/governance/release-workflow.json')
 export function loadConsentPolicy(path = WORKFLOW_PATH) {
   const policy = JSON.parse(readFileSync(path, 'utf8')).releaseConsent
   if (!policy) throw new Error('release-workflow.json 缺 releaseConsent 判準')
+  if (!Number.isInteger(policy.holdRulingReasonMinCharacters) || policy.holdRulingReasonMinCharacters < 1) throw new Error('releaseConsent.holdRulingReasonMinCharacters 必須是正整數 —— 少了它,空理由也算寫過')
   for (const key of ['consentPhrases', 'questionMarkers', 'denialMarkers', 'priorConsentAssertions', 'aNotAQuestions', 'conditionalMarkers', 'mentionPrefixes', 'directiveEndings', 'enumerationSeparators', 'holdCues', 'releaseHoldCues', 'retractionPhrases', 'retractionLeads', 'retractionTails', 'courtesyTails', 'nonUserFrames', 'nonUserPreambles']) {
     if (!Array.isArray(policy[key]) || policy[key].length === 0) {
       throw new Error(`releaseConsent.${key} 必須是非空陣列 —— 判準缺一項就等於那一面沒有防線`)

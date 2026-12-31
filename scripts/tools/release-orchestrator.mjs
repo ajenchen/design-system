@@ -16,8 +16,8 @@
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
-import { classifyConsentPrompt, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
-import { HOLD_REASON_MIN, SETTLED_NOT_USER, consentHoldsToRule, consentPromptProvenance, consentSessionProvenance, consentWithdrawnAfter, holdRulingWritten, isPromptReference, legacyConsentProvenance, messagesAfterConsent } from '../lib/user-prompt-quotes.mjs'
+import { classifyConsentPrompt, loadConsentPolicy, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
+import { SETTLED_NOT_USER, consentHoldsToRule, consentPromptProvenance, consentSessionProvenance, consentWithdrawnAfter, holdRulingWritten, isPromptReference, legacyConsentProvenance, messagesAfterConsent } from '../lib/user-prompt-quotes.mjs'
 import { nextConsumerVersion, withdrawnRelease, withdrawnReleaseMessage } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
@@ -809,7 +809,7 @@ const holdStopReason = (open) => `有 ${open.length} 句帶暫停 / 猶豫的詞
 
 /** 協調者的那一行:只收目前停著的那幾句(整則原話相等),記進收據(誰判的、判哪一句、為什麼)。明確收回發版的不在停著的清單裡,寫不進去。 */
 export function writeHoldRuling({ quote, reason, by, holdsFor = consentHoldsToRule, now = Date.now() }) {
-  invariant(holdRulingWritten({ reason, by: 'x' }), `consent-rule 要寫 --reason "為什麼講的不是發版"(至少 ${HOLD_REASON_MIN} 個字;標點、空白、看不見的字元不算)`)
+  invariant(holdRulingWritten({ reason, by: 'x' }), `consent-rule 要寫 --reason "為什麼講的不是發版"(至少 ${loadConsentPolicy().holdRulingReasonMinCharacters} 個字;標點、空白、看不見的字元不算)`)
   invariant(holdRulingWritten({ reason, by }), 'consent-rule 要寫 --by "誰判的"(標點、空白、看不見的字元不算)')
   const key = (text) => String(text ?? '').replace(/\s+/gu, '')
   const written = []

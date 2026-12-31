@@ -34,7 +34,7 @@ export function cellNames(doc) {
 /** 這一次看到的 job 清單裡,還沒處理過的紅格 */
 export const newReds = (jobs, names, seen) => jobs
   .filter((j) => j.status === 'completed' && j.conclusion === 'failure' && !seen.has(j.name))
-  .map((j) => ({ name: j.name, cell: names.get(j.name) ?? null }))
+  .map((j) => ({ name: j.name, cell: names.get(j.name) ?? null, step: (j.steps ?? []).find((s) => s.conclusion === 'failure')?.name ?? null }))
 
 export const verdictOf = (status) => (status === 0 ? '第二次綠(第一次紅):只是記下來,合併規則沒變' : status === 1 ? '第二次也紅' : '量不了(重現不了同一件事,原因見這一步的輸出)')
 
@@ -56,7 +56,8 @@ export async function watch({ findRun, listJobs, measure, names, note, sleep, de
         if (!red.cell || ['verify', 'full-suite'].includes(red.cell.job)) continue
         if (measured >= MAX_CELLS) { note(red.name, `沒有重量:這一輪已經量了 ${MAX_CELLS} 格`); continue }
         measured += 1
-        note(red.name, verdictOf(await measure(red.cell)))
+        // 沒有紅的步驟(機器掉線、整格逾時)= 不知道要重量什麼
+        note(red.name, red.step ? `${verdictOf(await measure(red.cell, red.step))}(紅在「${red.step}」)` : '量不了(雲端沒有寫是哪一步紅)')
       }
       if (run.status === 'completed') return { seen: seen.size, measured, read: true }
     }
@@ -87,6 +88,9 @@ export function readers(api, head, log = console.log) {
   }
 }
 
+/** 雲端的量測格拿不到 token,重量的也不給 */
+export const withoutToken = ({ GITHUB_TOKEN: _, GH_TOKEN: __, ...env }) => env
+
 async function main() {
   const { GITHUB_REPOSITORY: repo, GITHUB_TOKEN: token, HEAD_SHA: head, CONTROLS_FILE, BASE_SHA: base, GITHUB_STEP_SUMMARY: summary, RECORD_FILE: record = 'tmp/ci-rerun-cell.jsonl' } = process.env
   const api = async (path) => {
@@ -96,12 +100,10 @@ async function main() {
   }
   const { findRun, listJobs } = readers(api, head)
   const checkout = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim()
-  const measure = ({ job, matrix }) => {
-    const args = [`--job=${job}`, `--sha=${checkout}`, `--record=${record}`, `--controls=${CONTROLS_FILE}`, `--base=${base}`]
+  const measure = ({ job, matrix }, step) => {
+    const args = [`--job=${job}`, `--red-step=${step}`, `--sha=${checkout}`, `--record=${record}`, `--controls=${CONTROLS_FILE}`, `--base=${base}`]
     if (Object.keys(matrix).length) args.push(`--matrix=${Object.entries(matrix).map(([k, v]) => `${k}=${v}`).join(',')}`)
-    // 雲端的量測格拿不到 token,重量的也不給
-    const { GITHUB_TOKEN: _, ...env } = process.env
-    return spawnSync(process.execPath, ['scripts/ci-rerun-cell.mjs', ...args], { stdio: 'inherit', env }).status ?? 2
+    return spawnSync(process.execPath, ['scripts/ci-rerun-cell.mjs', ...args], { stdio: 'inherit', env: withoutToken(process.env) }).status ?? 2
   }
   const note = (name, verdict) => {
     console.log(`::warning title=紅格重量::${name}:${verdict}`)

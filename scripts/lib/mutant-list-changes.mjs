@@ -30,15 +30,21 @@ function readList(ts, text) {
   return { byId, fixed: JSON.stringify([source.statements.filter((node) => !isList(node)).map((node) => plain(ts, node, source)), spreads]) }
 }
 
+/** 語法樹:每個節點的種類與層次 + 字詞。只比字詞會漏掉換行改變意思的寫法(return 後面換行就變成沒有回傳值) */
+function shape(ts, node, source) {
+  const children = node.getChildren(source)
+  return children.length ? `${node.kind}(${children.map((child) => shape(ts, child, source)).join('\n')})` : `${node.kind}:${node.getText(source)}`
+}
+
 /**
- * 程式本身有沒有變:逐字詞比,註解與空白不算。一樣 → [];不一樣 → ['code'];任一版讀不懂 → null。
+ * 程式本身有沒有變:字詞與語法樹一起比,註解與不改變意思的空白不算。一樣 → [];不一樣 → ['code'];任一版讀不懂 → null。
  * @returns {string[] | null}
  */
 export function changedCode(before, after) {
   const ts = createRequire(import.meta.url)('typescript')
   const [was, now] = [before, after].map((text) => {
     const source = ts.createSourceFile('gate.mjs', maskComments(text), ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
-    return source.parseDiagnostics.length ? null : plain(ts, source, source)
+    return source.parseDiagnostics.length ? null : shape(ts, source, source)
   })
   if (was === null || now === null) return null
   return was === now ? [] : ['code']
