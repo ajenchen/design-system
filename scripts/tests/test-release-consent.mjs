@@ -55,7 +55,7 @@ const {
   npmShippedPathMatcher, readVersionBump, releaseContentDigest,
   writePendingReleaseConsent: writePendingReceipt, readPendingReleaseConsent, consentedPreviewCommit, pullRequestPreviewStatuses, bindPendingReleaseConsent,
   applyBoundReleaseConsent, PENDING_CONSENT_FILE,
-  settleConsentCandidates: settleCandidates, describeSettledConsent, describeMessagesAfterConsent, consentProvenanceGate, CONSENT_CANDIDATE_DIR,
+  settleConsentCandidates: settleCandidates, describeSettledConsent, describeMessagesAfterConsent, consentProvenanceGate, CONSENT_CANDIDATE_DIR, writeHoldRuling,
   consentSaidBeforeContent, gitOwnedPath,
 } = await import('../tools/release-orchestrator.mjs')
 // 「說話之後產品內容有沒有再變」(BL-698)看的是真的 commit 時間 —— 夾具的顏色不得取決於 HEAD 是哪天 commit 的,所以本檔一律注入「沒變」;
@@ -73,7 +73,9 @@ const userSaid = () => ({ status: 'user', reason: 'selftest:對話紀錄那一�
 const noLaterWithdrawal = () => null
 // 0.1.0-beta.168 包 consentrel ⑤:手動落地也要對過對話紀錄(帶 prompt_id 或 session_id);夾具裡只為了「有一份同意」而落地的,一律帶這組(對到 user 打的那一則)
 const TYPED = { prompt: PROMPT_REF, provenanceLookup: userSaid, withdrawalLookup: noLaterWithdrawal }
-const { classifyConsentPrompt, retractionIn, isQuestionText, loadConsentPolicy, userVoiceOfPrompt } = await import('../lib/release-consent-language.mjs')
+// 對照組量「拿掉某一條詞」時,停頓詞兩份清單一併關掉(BL-1577)
+const NO_HOLD = { holdCues: [], releaseHoldCues: [] }
+const { classifyConsentPrompt, holdIn, releaseHoldIn, isReleaseRequestPhrase, retractionIn, isQuestionText, loadConsentPolicy, userVoiceOfPrompt } = await import('../lib/release-consent-language.mjs')
 const { readerVisibleStorySource } = await import('../lib/reader-visible-story.mjs')
 // BL-458 第 12 段:版號照檢視頁同一支算(import 進來呼叫,不另開子行程 —— 子行程跑 node 會被 harness 來源盤點判成未審查的執行檔)
 const { run: reviewPageRun } = await import('../gates/static/user-review-page.mjs')
@@ -249,7 +251,7 @@ try {
   }
   //     會紅的對照組(只在記憶體裡複製判準,不寫檔):每一條新補的詞拿掉,它負責的那一句必須改判回 consent ——
   //     證明這張表量得到每一條詞,不是其中一條就讓整張表恆綠;5e 那句在每一種拿掉的版本下都必須仍是 consent(ND1)。
-  const withoutMarker = (marker) => ({ ...livePolicy, conditionalMarkers: livePolicy.conditionalMarkers.filter((item) => item !== marker) })
+  const withoutMarker = (marker) => ({ ...livePolicy, ...NO_HOLD, conditionalMarkers: livePolicy.conditionalMarkers.filter((item) => item !== marker) })
   const MARKER_ANCHORS = [
     ['給我看(?!的|過)', '改完給我看,發版'],
     ['讓我看(?!的|過)', '你部署好讓我看,沒問題就發版'],
@@ -266,7 +268,7 @@ try {
     assert.equal(classifyConsentPrompt(AI_SIDE, withoutMarker(marker)).verdict, 'consent', '5e 那一類不得被任何一條詞牽動(ND1)')
   }
   //     「了」那一面的對照:換回沒有 (?!了) 的舊寫法,「我看過了,發版」必須改判回 deferred。
-  const looseSeen = { ...livePolicy, conditionalMarkers: livePolicy.conditionalMarkers.map((item) => (item === '我看過(?!了)' ? '我看過' : item)) }
+  const looseSeen = { ...livePolicy, ...NO_HOLD, conditionalMarkers: livePolicy.conditionalMarkers.map((item) => (item === '我看過(?!了)' ? '我看過' : item)) }
   assert.equal(classifyConsentPrompt('我看過了,發版', looseSeen).verdict, 'deferred',
     '換回舊的「我看過」卻沒改判 = 這格量不到「已看過」那一面')
 
@@ -370,7 +372,7 @@ try {
   for (const [prefix, anchor] of PREFIX_ANCHORS) {
     assert.ok(livePolicy.mentionPrefixes.includes(prefix), `清單裡沒有「${prefix}」—— 這張對照表跟 release-workflow.json 漂移了`)
     assert.equal(classifyConsentPrompt(anchor).verdict, 'mention', `「${anchor}」現在應判 mention`)
-    const without = { ...livePolicy, mentionPrefixes: livePolicy.mentionPrefixes.filter((item) => item !== prefix) }
+    const without = { ...livePolicy, ...NO_HOLD, mentionPrefixes: livePolicy.mentionPrefixes.filter((item) => item !== prefix) }
     assert.equal(classifyConsentPrompt(anchor, without).verdict, 'consent', `拿掉「${prefix}」之後「${anchor}」沒有改判 = 這一條量不到`)
   }
   //     (b) 逐條拿掉新補的否定詞,它負責的那一句必須改判(前三條回到 consent;「發版延後」沒有句尾,回到 mention)。
@@ -383,7 +385,8 @@ try {
   for (const [marker, anchor, fallback] of DENIAL_ANCHORS) {
     assert.ok(livePolicy.denialMarkers.includes(marker), `清單裡沒有「${marker}」—— 這張對照表跟 release-workflow.json 漂移了`)
     assert.equal(classifyConsentPrompt(anchor).verdict, 'withdraw', `「${anchor}」現在應判 withdraw`)
-    const without = { ...livePolicy, denialMarkers: livePolicy.denialMarkers.filter((item) => item !== marker) }
+    // NO_HOLD:停頓詞清單也接得住其中幾句,開著就量不到這一條(BL-1577)
+    const without = { ...livePolicy, ...NO_HOLD, denialMarkers: livePolicy.denialMarkers.filter((item) => item !== marker) }
     assert.equal(classifyConsentPrompt(anchor, without).verdict, fallback, `拿掉「${marker}」之後「${anchor}」沒有改判 = 這一條量不到`)
   }
 
@@ -396,7 +399,8 @@ try {
     const DENIAL_SPACED = ['(?:(?<![發要能可該需准必])不', '沒(有)?人?(叫|要|請|讓)你']
     const spacedMarkers = DENIAL_SPACED.map((head) => livePolicy.denialMarkers.find((item) => item.startsWith(head)))
     assert.ok(spacedMarkers.every(Boolean), `5l:release-workflow.json denialMarkers 找不到「否定詞…發版」那兩條(${spacedMarkers.map(String).join(' / ')})`)
-    const withoutSpaced = { ...livePolicy, denialMarkers: livePolicy.denialMarkers.filter((item) => !spacedMarkers.includes(item)) }
+    // NO_HOLD:停頓詞清單也接得住其中幾句,開著就量不到這一條(BL-1577)
+    const withoutSpaced = { ...livePolicy, ...NO_HOLD, denialMarkers: livePolicy.denialMarkers.filter((item) => !spacedMarkers.includes(item)) }
     //   (a) 重現句(規格逐句):改前全部判 consent(withoutSpaced 那一欄就是改前的判準)
     const SPACED_DENIALS = [
       '不要自己發版', '先不要急著發版', '別自己發版', '不准擅自發版', '你不要自己發版，先問我', '別再發版了', '沒叫你發版',
@@ -411,7 +415,8 @@ try {
     }
     //   每一條各自量得到:只拿掉其中一條,它負責的那一句就回到 consent
     for (const [marker, anchor] of [[spacedMarkers[0], '不准擅自發版'], [spacedMarkers[1], '沒叫你發版']]) {
-      const without = { ...livePolicy, denialMarkers: livePolicy.denialMarkers.filter((item) => item !== marker) }
+      // NO_HOLD:停頓詞清單也接得住其中幾句,開著就量不到這一條(BL-1577)
+      const without = { ...livePolicy, ...NO_HOLD, denialMarkers: livePolicy.denialMarkers.filter((item) => item !== marker) }
       assert.equal(classifyConsentPrompt(anchor, without).verdict, 'consent', `5l 對照組:只拿掉「${marker.slice(0, 24)}…」之後「${anchor}」沒有回到 consent`)
     }
     //   (b) 改前改後同判(對照組不能變):同意 / 問句 / 緊貼的否定;夾的字不在清單裡的(問 / 急 / 等 / 忘了)不算否定
@@ -500,7 +505,7 @@ try {
   ]
   for (const [word, anchor] of COURTESY_ANCHORS) {
     assert.ok(livePolicy.courtesyTails.includes(word), `清單裡沒有「${word}」—— 這張對照表跟 release-workflow.json 漂移了`)
-    const without = { ...livePolicy, courtesyTails: livePolicy.courtesyTails.filter((item) => item !== word) }
+    const without = { ...livePolicy, ...NO_HOLD, courtesyTails: livePolicy.courtesyTails.filter((item) => item !== word) }
     assert.equal(classifyConsentPrompt(anchor, without).verdict, 'mention', `拿掉「${word}」之後「${anchor}」沒有改判 = 這一條量不到`)
   }
   //     (c) RC-LANG-FP 與先前鎖住的每一句(只是提到 / 否定 / 延後 / 條件 / 問句 / user 原話)在有沒有詞表時判定逐句相同 ——
@@ -583,7 +588,7 @@ try {
     assert.equal(classifyConsentPrompt(AI_SIDE, withoutMarker(marker)).verdict, 'consent', '5e 那一類不得被任何一條詞牽動(ND1)')
   }
   //     窄化那一面的對照:換回規格字面(沒有前後字)的寫法,上面三句看過預覽的同意必須改判 deferred —— 證明前後字真的在擋誤判
-  const looseWords = { ...livePolicy, conditionalMarkers: livePolicy.conditionalMarkers.map((item) => ({
+  const looseWords = { ...livePolicy, ...NO_HOLD, conditionalMarkers: livePolicy.conditionalMarkers.map((item) => ({
     '(?<![次回])(發版|發布|發佈)(前|之前)(?![的端台])': '(發版|發布|發佈)(前|之前)',
     '(?<![因認以作成行稱視])為(了)?(發版|發布|發佈)': '為(了)?(發版|發布|發佈)',
   })[item] ?? item) }
@@ -598,7 +603,7 @@ try {
   for (const [word, anchor] of NEW_QUESTION_ANCHORS) {
     assert.ok(livePolicy.questionMarkers.includes(word), `questionMarkers 裡沒有「${word}」—— 這張對照表跟 release-workflow.json 漂移了`)
     assert.equal(classifyConsentPrompt(anchor).verdict, 'question', `「${anchor}」現在應判 question`)
-    const without = { ...livePolicy, questionMarkers: livePolicy.questionMarkers.filter((item) => item !== word) }
+    const without = { ...livePolicy, ...NO_HOLD, questionMarkers: livePolicy.questionMarkers.filter((item) => item !== word) }
     assert.equal(classifyConsentPrompt(anchor, without).verdict, 'consent', `拿掉「${word}」之後「${anchor}」沒有改判 = 這一個詞量不到`)
   }
   //     5f / 5g 鎖的句子(含 user 真實原話)判定不得被這次的新詞牽動:跟拿掉全部新詞的判準逐句比
@@ -629,7 +634,7 @@ try {
       assert.throws(() => writeReleaseConsent({ headSha: head, branch, quote: text, source: 'manual-agent' }), /不構成發版同意/, `5k:${label} 不得被手動落地成同意`)
     }
     //     會紅的對照組(只在記憶體裡):判準換回本包之前的樣子(句尾條件含「、」、沒有列舉分隔)→ 上面四句改判 consent
-    const withEnumComma = { ...livePolicy, directiveEndings: livePolicy.directiveEndings.map((item) => item.replace('；;\\n]', '；;、\\n]')) }
+    const withEnumComma = { ...livePolicy, ...NO_HOLD, directiveEndings: livePolicy.directiveEndings.map((item) => item.replace('；;\\n]', '；;、\\n]')) }
     assert.notDeepEqual(withEnumComma.directiveEndings, livePolicy.directiveEndings, '5k 對照組:換回含「、」的句尾條件(這一步沒換到 = 下面的對照組量不到)')
     const beforePackage = { ...withEnumComma, enumerationSeparators: [] }
     for (const [label, text] of LISTED) {
@@ -661,7 +666,7 @@ try {
     }
     //      逐條拿掉:每一條列舉分隔都至少擋下一句(拿掉就有句子改判 consent),證明清單裡沒有量不到的條目
     for (const item of livePolicy.enumerationSeparators) {
-      const without = { ...livePolicy, enumerationSeparators: livePolicy.enumerationSeparators.filter((entry) => entry !== item) }
+      const without = { ...livePolicy, ...NO_HOLD, enumerationSeparators: livePolicy.enumerationSeparators.filter((entry) => entry !== item) }
       assert.ok(SEPARATED.some(([, text]) => classifyConsentPrompt(text, without).verdict === 'consent'), `5k' 對照組:拿掉列舉分隔「${item}」沒有任何一句改判 = 這一條量不到`)
     }
     //      另一面(改前改後同判):只有一邊是分隔的、後面只剩禮貌詞的、排程測試句、問句、否定
@@ -2159,7 +2164,83 @@ export const PaidStampProbe: Story = {
       assert.match(text, /還說了 4 則/, `17i:則數;實得 ${text}`)
       assert.match(text, /1\. .*併成一則.*\n\s+是不是太趕了\?\n\s+我再想想看\n\s+2\. .*選項題的回答.*\n\s+要現在發嗎\? → 發\(備註:等我看完圖\)\n\s+3\. .*拒絕某個動作時說的.*\n\s+這版先別動\n\s+4\. .*還在排隊.*\n\s+你以為我認真的嗎/, `17i:由舊到新、整則原文;實得 ${text}`)
       assert.ok(!text.includes('早一點說的話') && !text.includes('排程巡檢') && /另有 1 則是排程/.test(text) && /1 行讀不懂/.test(text), `17i:同意之前的不列、排程的只給則數、壞行照說;實得 ${text}`)
-      assert.equal(settleConsentCandidates().retracted.length, 0, '17i:只列、不擋')
+      // BL-1577 起:清單本身只列;裡面有暫停 / 猶豫的話(太趕、再想想、先別動)就另外由收回判定停下
+      assert.equal(settleConsentCandidates({ dryRun: true }).retracted.length, 1, '17i:有猶豫的話 → 停')
+      // 兩次送出併成一則、整則仍判同意:那一則自己要列並標併(拿掉 item.mergedHint 那個條件 → 0 則、這裡紅)
+      clean(); write(row({ ...JSON.parse(YES), mergedSendUuids: ['00000000-0000-4000-8000-000000000001'], message: { role: 'user', content: '發版\n另外那個顏色改藍色' } })); land()
+      assert.match(list(), /還說了 1 則[\s\S]*1\. .*併成一則.*\n\s+發版\n\s+另外那個顏色改藍色/, `17i:併進同意那一則的字要列出;實得 ${list()}`)
+      clean(); write(YES); land()
+      // BL-1577:同意之後任何一則有暫停 / 猶豫的意思 → 收回;接著做的話、只是題目裡帶這些字的不算
+      const after = () => consentWithdrawnAfter({ sessionId: S17, at: JSON.parse(YES).timestamp })
+      const tool = (content, extra = {}) => row({ type: 'user', timestamp: ago(9), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't9', content: 'ok', ...content }] }, ...extra })
+      const pick = (question, answer) => tool({}, { toolUseResult: { answers: { [question]: answer } } })
+      for (const [label, held, ...rows] of [
+        ['先別急', true, said('p-h-0017', '先別急', 9)],
+        ['別急著發', true, said('p-h-0017', '別急著發,我晚點看', 9)],
+        ['先不急(還在排隊)', true, enqueue('先不急', 9)],
+        ['選項題選了先不要', true, pick('要現在合併嗎?', '先不要')],
+        ['拒絕動作時說的', true, tool({ is_error: true, content: "The user doesn't want to proceed with this tool use. To tell you how to proceed, the user said:\n這版先緩緩" })],
+        ['講別件事:第一級不收回', false, said('p-h-0017', '那個圖示的顏色列成暫緩的項目就好', 9)],
+        ['接著做不是收回', false, said('p-h-0017', '發版後就把範例站換成新版,換完再把另一個也發版', 9)],
+        ['只是題目帶這些字', false, pick('要先別急、改天再合併嗎?', '照原定')],
+        ['排程送的', false, said('p-h-0017', '先別急', 9, { isMeta: true, promptSource: 'system', turnOrigin: 'scheduled' })],
+      ]) {
+        write(YES, ...rows)
+        const got = after()
+        assert.equal(got?.status ?? null, held ? 'withdrawn' : null, `17j:${label};實得 ${JSON.stringify(got)}`)
+      }
+      // 第二級:講別件事或判不出 → 停在清單裡,協調者逐句寫明才放行;明確收回的寫不進去
+      {
+        const OTHER = '那個圖示的顏色列成暫緩的項目就好'
+        // 同一則只建一次:said() 每次呼叫都重算時間,重建就變成另一則
+        const FIRST = said('p-h-0017', OTHER, 9)
+        write(YES); clean(); land(); write(YES, FIRST)
+        const stopped = () => settleCandidates({ dryRun: true }).retracted
+        assert.ok(stopped().length === 1 && stopped()[0].unruled && stopped()[0].reason.includes(OTHER), `17j:第二級先停並列原文;實得 ${JSON.stringify(stopped().map((one) => one.reason))}`)
+        for (const reason of ['', '      ', '\u200b'.repeat(6), '。。。。。。', '\u3164'.repeat(6), '······~~~', '太短了吧']) {
+          assert.throws(() => writeHoldRuling({ quote: OTHER, reason, by: '協調者' }), /--reason/, `17j:理由「${escape(reason)}」不能過`)
+        }
+        for (const by of ['', '  ', '\u200b\u200b', '——', '\u3164']) {
+          assert.throws(() => writeHoldRuling({ quote: OTHER, reason: '講的是待辦要不要做,不是發版', by }), /--by/, `17j:判定人「${escape(by)}」不能過`)
+        }
+        assert.throws(() => writeHoldRuling({ quote: '暫緩', reason: '講的是待辦不是發版', by: '協調者' }), /沒有這一句/, '17j:要整則原話')
+        const ruled = writeHoldRuling({ quote: OTHER, reason: '講的是待辦要不要做,不是發版', by: '協調者' })
+        assert.equal(stopped().length, 0, '17j:寫明後放行')
+        assert.deepEqual(JSON.parse(readFileSync(CURRENT, 'utf8')).holdRulings.map((one) => [one.quote, one.by, one.cue]), [[OTHER, '協調者', ruled.cue]], '17j:收據看得到誰判的、判哪一句')
+        write(YES, FIRST, said('p-h2-0017', '匯出功能的命名暫緩', 8))
+        assert.equal(stopped().length, 1, '17j:之後新的一句要另外判')
+        // 同樣的字之後再說一次 = 另一句:只看原話不看時間的話,這裡會變 0 句(BL-1577 核對必修 1)
+        write(YES, FIRST, said('p-h3-0017', OTHER, 8))
+        assert.ok(stopped().length === 1 && stopped()[0].reason.startsWith('有 1 句'), `17j:同字、之後再說的一句要另外判;實得 ${JSON.stringify(stopped().map((one) => one.reason))}`)
+        writeHoldRuling({ quote: OTHER, reason: '第二次講的也是那個圖示', by: '協調者' })
+        assert.equal(stopped().length, 0, '17j:第二句也寫明後放行')
+        // 收據裡手寫進去的空理由 / 空判定人,讀的那一側同一判法 → 照樣停
+        {
+          const kept = readFileSync(CURRENT, 'utf8')
+          for (const blank of [{ reason: '\u200b'.repeat(6) }, { reason: '。。。。。。' }, { by: '\u200b' }]) {
+            const receipt = JSON.parse(kept)
+            writeFileSync(CURRENT, JSON.stringify({ ...receipt, holdRulings: receipt.holdRulings.map((one) => ({ ...one, ...blank })) }))
+            assert.equal(stopped().length, 1, `17j:收據裡 ${escape(JSON.stringify(blank))} 不算寫過`)
+          }
+          writeFileSync(CURRENT, kept)
+        }
+        write(YES, said('p-h-0017', '先別急', 9))
+        assert.throws(() => writeHoldRuling({ quote: '先別急', reason: '講的是別件事情', by: '協調者' }), /沒有這一句/, '17j:明確收回的不能用理由放行')
+        clean()
+        write(YES); land()
+      }
+      write(YES, said('p-h-0017', '先別急\n第二行也要列出來', 9))
+      assert.match(after().reason, /先別急 ⏎ 第二行也要列出來/, '17j:停下來時列整則原文')
+      // 子代理交回的報告:只給則數,不列成 user 的訊息
+      write(YES, enqueue('<agent-message from="x">\n[Subagent hand-back] 先別急\n</agent-message>', 9))
+      assert.match(list(), /還說了 0 則[\s\S]*另有 1 則是排程/, `17j:代理的框只給則數;實得 ${list()}`)
+      assert.equal(after(), null, '17j:代理的話不算 user 收回')
+      // 合併前最後那一次:讀不到紀錄 → 停;平常讀收據不因此停
+      write(YES); clean(); land()
+      const unreadable = () => ({ status: 'unmeasured', reason: 'selftest:讀不到' })
+      assert.equal(settleCandidates({ withdrawalFor: unreadable, dryRun: true, holdsFor: () => [] }).retracted.length, 0, '17j:平常讀 → 照舊')
+      assert.equal(settleCandidates({ withdrawalFor: unreadable, stopOnUnmeasured: true }).retracted.length, 1, '17j:合併前 → 停')
+      assert.equal(JSON.parse(readFileSync(CURRENT, 'utf8')).promptProvenance.status, 'user', '17j:讀不到不改收據')
       const image = { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'x' } }
       const queuedImage = row({ type: 'queue-operation', operation: 'enqueue', timestamp: ago(10), sessionId: S17, content: [image] })
       for (const [label, count, expected, ...rows] of [
@@ -2181,10 +2262,31 @@ export const PaidStampProbe: Story = {
       rmSync(FILE17, { force: true }); assert.match(list(), /讀不到.*自己把對話讀一遍/, '17i:讀不到紀錄 → 照實說')
       clean(); assert.deepEqual(describeMessagesAfterConsent(), [], '17i:沒有同意 → 不印')
     }
+    // 17k 同一則:發版後面接暫停 / 猶豫的話 → 不算同意;真的同意照舊
+    {
+      const live = loadConsentPolicy()
+      for (const text of ['發版\n先別急', '發版\n先不急', '發版\n別急著發', '發版\n先不要', '發版\n等一下', '發版\n等一下再發', '發版，先不要合併', '發版\n我想一下', '發版\n先觀望', '發版\nplease wait', '發版\n先緩緩', '撤掉這次發版', '撤掉發版', '發版\n不要發這版', '發版\n這版先不要發', '發版\n取消這版', '發版\n中止這次發布', '發版\n撤掉', '發版\n撤掉吧', '發版\n不要這一版', '發版\n不要這版了', '停止發版', '終止發版', '取消剛剛的發版', '發版\n把這版撤掉', '發版撤掉', '發版\n這版不能發']) {
+        assert.notEqual(classifyConsentPrompt(text).verdict, 'consent', `17k 第一級:「${text}」不得算同意`)
+      }
+      for (const text of ['發版\n那個圖示的顏色列成暫緩的項目就好', '可以發版，不過我有點不確定', '發版\n這樣會不會太趕']) {
+        assert.ok(classifyConsentPrompt(text).verdict === 'consent' && holdIn(text, live) && !releaseHoldIn(text, live), `17k 第二級:「${text}」記下、合併前停下等判`)
+      }
+      // 明確不發的不能落到第二級(寫理由就放行);同字頭但講畫面的不算收回(BL-1577 核對必修 4)
+      for (const text of ['不要發這版', '別發這個版本', '這版不發了', '撤掉這次發版', '不要這一版', '把這版撤掉', '停止發版', '撤掉']) assert.ok(releaseHoldIn(text, live), `17k:「${text}」是第一級`)
+      for (const text of ['發版\n撤掉這版的按鈕樣式', '發版\n不要這版的陰影樣式', '發版\n撤掉側欄那條線', '發版\n停止播放的圖示改大', '發版\n這版不推薦用紅色', '發版\n這版不發現問題就好']) assert.equal(classifyConsentPrompt(text).verdict, 'consent', `17k:「${text}」講的是畫面,照舊`)
+      assert.match(classifyConsentPrompt('發版\n先別急').reason, /原文:「發版 ⏎ 先別急」/, '17k:列原文')
+      assert.equal(classifyConsentPrompt('發版\n先別急', { ...live, holdCues: [], releaseHoldCues: [] }).verdict, 'consent', '17k 對照組:拿掉清單 → 漏')
+      for (const text of ['發版', '把剩下的測試補齊再發版', '說明寫完就發版', '可以改，發版', '不用急，發版', '170說明寫完就發版']) {
+        assert.equal(classifyConsentPrompt(text).verdict, 'consent', `17k:「${text}」照舊算同意`)
+      }
+      const next = '發版後就把範例站換成新版,換完再把另一個也發版'
+      assert.ok(!['withdraw', 'deferred'].includes(classifyConsentPrompt(next).verdict) && !retractionIn(next, live) && !holdIn(next, live), '17k:接著做、不是收回')
+      assert.ok(isReleaseRequestPhrase('發版(先不急著合併)'), '17k:AI 那一側不因這份清單少擋')
+    }
     // 17d 合併前最後再看一次(讀觀察到合併之間 user 可能又說了話)
     const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../tools/release-orchestrator.mjs'), 'utf8')
     const mergeAt = source.indexOf("'pr', 'merge', `${observation.pullRequest.number}`")
-    assert.ok(mergeAt > 0 && /const lastLook = settleConsentCandidates\(\)\s*if \(lastLook\.retracted\.length\)/.test(source.slice(mergeAt - 500, mergeAt)), '17d:合併指令前緊接著再看一次')
+    assert.ok(mergeAt > 0 && /const lastLook = settleConsentCandidates\(\{ stopOnUnmeasured: true \}\)\s*if \(lastLook\.retracted\.length\)/.test(source.slice(mergeAt - 900, mergeAt)), '17d:合併指令前緊接著再看一次')
     assert.ok(source.slice(mergeAt - 120, mergeAt).includes('describeMessagesAfterConsent()'), '17d:合併指令前印出同意之後 user 說的每一則')
     // 17e 拿掉字詞清單 → 上面的例子會漏(清單真的在擋)
     assert.equal(classifyConsentPrompt('發版，但先不要', { ...loadConsentPolicy(), retractionPhrases: ['(?!)'] }).verdict, 'consent', '17e:沒有清單 → 漏')

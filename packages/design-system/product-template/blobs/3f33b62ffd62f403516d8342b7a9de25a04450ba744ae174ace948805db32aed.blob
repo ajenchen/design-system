@@ -165,6 +165,7 @@ import { gunzipSync } from 'node:zlib'
 import { readPackageJsonFromTarball, spawnFakeNpmMirror } from './fake-npm-mirror.mjs'
 import { A11Y_NOT_MEASURED_RULE, CANONICAL_NPM_REGISTRY } from './npm-registry-mirror.mjs'
 import { CONSUMER_RELEASE_ADVISORY_CODE, GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS, GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT, isTransientAdvisoryEndpointFailure } from './governance-dependency-bootstrap.mjs'
+import { summarizeOutput } from './failure-lines.mjs'
 import { findSystemChromium } from './playwright-runtime.mjs'
 import { captureGitVisibleWorktree } from './worktree-fingerprint.mjs'
 import {
@@ -250,7 +251,12 @@ export const UPGRADE_CONTROL_DEPENDENCY = Object.freeze({ name: 'minimist', vers
 const GIT_IDENTITY = ['-c', 'user.name=registry-install', '-c', 'user.email=registry-install@invalid', '-c', 'commit.gpgsign=false']
 
 const sha512 = (bytes) => `sha512-${createHash('sha512').update(bytes).digest('base64')}`
-const tail = (text, lines = 40) => String(text || '').split('\n').slice(-lines).join('\n')
+/** 只給短訊息用(幾行就講完的工具);一整步失敗用 failureExcerpt */
+const tail = (text, lines) => String(text || '').split('\n').slice(-lines).join('\n')
+/** 失敗的一步要印的:每一條失敗行與它底下的原因 + 最後 40 行。只印最後幾行時,標準錯誤裡的打包提醒會把真正的錯整段擠掉(產品 repo 發布後檢查,2026-12-31)。 */
+/** 印出來的失敗行上限,不參與判定 @value-role: output-cap */
+const EXCERPT_LINES = 240
+export const failureExcerpt = (text) => summarizeOutput(text, { tailLines: 40, maxLines: EXCERPT_LINES }).lines.join('\n')
 const instrument = (message) => { throw new InstrumentFailure(message) }
 const decodePath = (value) => { try { return decodeURIComponent(value) } catch { return value } }
 const tarballPath = (name, version) => `/${name}/-/${name.split('/').at(-1)}-${version}.tgz`
@@ -337,7 +343,7 @@ export class Cell {
 
   requireSuccess(step, label) {
     if (step.status === 0) return true
-    this.fail(`${label} 失敗,輸出最後幾行:\n${tail(step.output)}`)
+    this.fail(`${label} 失敗,失敗行與最後幾行:\n${failureExcerpt(step.output)}`)
     return false
   }
 
@@ -352,7 +358,7 @@ export class Cell {
 
   /** 逾時 = 這一步沒量到,不是產品的判定:儀器失效(照樣不放行)。對照組逾時也走這裡,不得當成「如預期紅」。 */
   measured(label, timeoutMs, step) {
-    if (step.error?.code === 'ETIMEDOUT') instrument(`[${this.label}] ${label} 超過單步上限 ${timeoutMs / 1000} 秒${step.status === null ? ',沒跑完' : `(自己已用結束碼 ${step.status} 結束,但留下的背景程序占住輸出)`},這一步沒量到。最後幾行:\n${tail(step.output)}`)
+    if (step.error?.code === 'ETIMEDOUT') instrument(`[${this.label}] ${label} 超過單步上限 ${timeoutMs / 1000} 秒${step.status === null ? ',沒跑完' : `(自己已用結束碼 ${step.status} 結束,但留下的背景程序占住輸出)`},這一步沒量到。最後幾行:\n${failureExcerpt(step.output)}`)
     return step
   }
 }
@@ -499,7 +505,7 @@ function quietPreReleaseToolAdvisories(cell, ctx, envs, state, repo) {
   writeFileSync(reportFile, JSON.stringify(auditBase(cell, envs, state, repo, 'fresh npm audit(分出只提醒的開發工具公告)', { retryLimit: GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT })))
   const judge = resolve(dirname(fileURLToPath(import.meta.url)), '../gates/static/introduced-tool-advisories.mjs')
   const result = run(`${cell.label} 開發工具公告判定`, [process.execPath, judge, `--fresh-product=${repo.dir}`, `--report=${reportFile}`, `--omit=${omitAdvisoriesFileOf(cell)}`])
-  if (result.status !== 0) cell.fail(`開發工具公告判定沒跑完(結束碼 ${result.status}):\n${tail(result.output)}`)
+  if (result.status !== 0) cell.fail(`開發工具公告判定沒跑完(結束碼 ${result.status}):\n${failureExcerpt(result.output)}`)
   else for (const line of result.stdout.split('\n').filter(Boolean)) cell.note(line)
 }
 
@@ -728,9 +734,9 @@ function governanceCheckStep(cell, dir, envs, setup, { label, source }) {
   }
   console.log(`  (${label})governance:check 照跑:${decision.reasons.join(';')}`)
   const check = cell.consumer(`${label} npm run governance:check`, ['npm', 'run', 'governance:check'], { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE })
-  cell.item(2, label, check.status === 0, `${source}:結束碼 ${check.status}(照跑的原因:${decision.reasons.join(';')})${check.status === 0 ? '' : `\n${tail(check.output)}`}`)
+  cell.item(2, label, check.status === 0, `${source}:結束碼 ${check.status}(照跑的原因:${decision.reasons.join(';')})${check.status === 0 ? '' : `\n${failureExcerpt(check.output)}`}`)
   if (check.status === 0) cell.note(`(${label})${source} 通過(照跑:${decision.reasons.join(';')})`)
-  else if (!cell.mode.closedNetwork) cell.fail(`(${label})${source} 沒過:\n${tail(check.output)}`)
+  else if (!cell.mode.closedNetwork) cell.fail(`(${label})${source} 沒過:\n${failureExcerpt(check.output)}`)
   return { ran: true, ok: check.status === 0, output: check.output }
 }
 
@@ -767,7 +773,7 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label, providerCliSince 
     if (step.kind === 'install') {
       setup = result
       const finished = result.status === 0 && result.output.includes('scope=local-bootstrap')
-      cell.item(1, label, finished, finished ? `${step.label}(CI 的「${step.source}」)結束碼 0、印出 scope=local-bootstrap 完成行` : `${step.label} 結束碼 ${result.status}${result.status === 0 ? '、卻沒有 scope=local-bootstrap 完成行' : `,輸出最後幾行:\n${tail(result.output)}`}`)
+      cell.item(1, label, finished, finished ? `${step.label}(CI 的「${step.source}」)結束碼 0、印出 scope=local-bootstrap 完成行` : `${step.label} 結束碼 ${result.status}${result.status === 0 ? '、卻沒有 scope=local-bootstrap 完成行' : `,輸出最後幾行:\n${failureExcerpt(result.output)}`}`)
       const notice = result.output.includes(PLAYWRIGHT_BROWSER_NOTICE_CODE)
       cell.item(5, label, notice && result.status === 0, notice ? (result.status === 0 ? `setup:all 印出 ${PLAYWRIGHT_BROWSER_NOTICE_CODE} 而且結束碼 0` : `印了 ${PLAYWRIGHT_BROWSER_NOTICE_CODE},但 setup:all 結束碼 ${result.status}`) : `setup:all 輸出沒有 ${PLAYWRIGHT_BROWSER_NOTICE_CODE}(BL-021:封閉網路裝不到瀏覽器要照實提醒、不得讓 setup:all 失敗)`)
       if (cell.mode.closedNetwork) {
@@ -789,7 +795,7 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label, providerCliSince 
     }
     if (step.mustPass) { if (!cell.requireSuccess(result, `(${label})${step.label}`)) return null; continue }
     if (result.status === 0) cell.note(`(${label})${step.label} 通過`)
-    else cell.fail(`(${label})${step.label} 沒過:\n${tail(result.output)}`)
+    else cell.fail(`(${label})${step.label} 沒過:\n${failureExcerpt(result.output)}`)
   }
   if (cell.mode.closedNetwork && !governanceChecked) {
     // 這個 repo 的 CI 沒有 governance:check:照樣驗一次(第 2 項不得因為 CI 沒寫就不驗;setup:all 已驗過同一棵樹就記收據、不重跑)
@@ -824,7 +830,7 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label, providerCliSince 
       if (verdict.ok) {
         cell.a11ySummary = verdict.summary
         cell.note(`(${label})${step.label}:${verdict.summary}`)
-      } else cell.fail(`(${label})${step.label} 在宣告 closedNetwork 的這一格沒過:${verdict.why}:\n${tail(a11y.output)}`)
+      } else cell.fail(`(${label})${step.label} 在宣告 closedNetwork 的這一格沒過:${verdict.why}:\n${failureExcerpt(a11y.output)}`)
     }
   }
   const buildRan = cell.mode.closedNetwork || ci.plan.some((step) => step.label === 'npm run build' && !step.skip)
@@ -1145,7 +1151,7 @@ export function controlVerifyConsumerViolation(cell, envs, dir) {
   // tsc 兩種輸出格式:非終端機「檔(行,欄): error TS…」、--pretty「檔:行:欄 - error TS…」
   const typecheck = /verify-consumer-control\.ts(?:\(\d+,\d+\):|:\d+:\d+ -) error TS2322/.test(output)
   if (result?.status !== 0 && named && typecheck) cell.note(`(fresh)違規對照組:放了 ${relativePath}(型別錯)→ npm run verify:consumer 結束碼 ${result.status},紅在 typecheck(TS2322)並指名該檔;拿掉後(上面 CI 步驟)全綠`)
-  else cell.fail(`(fresh)違規對照組:放了 ${relativePath}(型別錯),npm run verify:consumer 結束碼 ${result?.status}${named ? '' : '、輸出沒有指名該檔'}${typecheck ? '' : '、不是紅在 typecheck(找不到 TS2322)'}(必須紅在 typecheck 並指名):\n${tail(output)}`)
+  else cell.fail(`(fresh)違規對照組:放了 ${relativePath}(型別錯),npm run verify:consumer 結束碼 ${result?.status}${named ? '' : '、輸出沒有指名該檔'}${typecheck ? '' : '、不是紅在 typecheck(找不到 TS2322)'}(必須紅在 typecheck 並指名):\n${failureExcerpt(output)}`)
   assertCleanWorktree(cell, dir, 'verify:consumer 違規對照組')
 }
 
@@ -1202,7 +1208,7 @@ async function advanceToSimulatedNext(cell, ctx, envs, repo, state) {
   if (designSystem) cell.upgradeAudit = upgradeAuditSummary(result)
   const problems = advanceProblems({ kind: ctx.plan.kind, from, to, program, step, served, result, simulated })
   for (const problem of problems) cell.fail(`前進:${problem}`)
-  if (problems.length && step.status !== 0) cell.fail(`前進的升級程式輸出(最後幾行):\n${tail(step.output)}`)
+  if (problems.length && step.status !== 0) cell.fail(`前進的升級程式輸出(失敗行與最後幾行):\n${failureExcerpt(step.output)}`)
   if (!problems.length) cell.note(`前進:候選 ${from} 建的全新專案,用${program}升到模擬的下一版 ${to}(候選位元組只改版號重新打包、鏡像送出 ${file})結束碼 0${designSystem ? ';裝進去的兩個套件 = 模擬版的位元組' : ''}`)
 }
 
@@ -1423,7 +1429,7 @@ async function upgradeRound(cell, ctx, state) {
   if (!designSystem) {
     const update = cell.consumer(`upgrade ${ctx.plan.update.bin}`, ['npm', 'exec', '--yes', `--registry=${state.registry}`, `--package=${ctx.plan.update.package}@${ctx.plan.update.version}`, '--', ctx.plan.update.bin], { cwd: base.dir, env: envs.user })
     const updated = update.status === 0
-    cell.item(4, 'upgrade', updated, updated ? `產品升級指令 ${ctx.plan.update.bin}(${ctx.previousVersion} → ${ctx.plan.update.version})結束碼 0` : `產品升級指令 ${ctx.plan.update.bin} 結束碼 ${update.status}:\n${tail(update.output)}`)
+    cell.item(4, 'upgrade', updated, updated ? `產品升級指令 ${ctx.plan.update.bin}(${ctx.previousVersion} → ${ctx.plan.update.version})結束碼 0` : `產品升級指令 ${ctx.plan.update.bin} 結束碼 ${update.status}:\n${failureExcerpt(update.output)}`)
     if (!cell.requireSuccess(update, `產品升級指令 ${ctx.plan.update.bin}(${ctx.previousVersion} → ${ctx.plan.update.version})`)) return
     if (!gitCommit(cell, base.dir, envs.base, `upgrade to ${ctx.plan.update.version}`)) return
   } else if (!cell.mode.closedNetwork) {
@@ -1561,7 +1567,7 @@ async function designSystemFullUpgrade(cell, ctx, state, envs, base, { npmOnlyCo
   if (!productSha) return false
   // 結束碼 0、套得上都不等於內容對。同一棵樹 = 之後的 CI 步驟一次驗到兩份;不同(這一版改了升級內容,或改壞了)= 兩份都跑,由 CI 步驟判。
   const differs = run(`${cell.label} git diff(兩份升級結果)`, ['git', 'diff', '--name-only', programSha, productSha], { cwd: base.dir })
-  if (differs.status !== 0) instrument(`[${cell.label}] 比不出兩份升級結果差在哪:${tail(differs.output)}`)
+  if (differs.status !== 0) instrument(`[${cell.label}] 比不出兩份升級結果差在哪:${failureExcerpt(differs.output)}`)
   const paths = differs.stdout.split('\n').filter(Boolean)
   state.programUpgradeDiffers = paths.length > 0
   cell.note(paths.length

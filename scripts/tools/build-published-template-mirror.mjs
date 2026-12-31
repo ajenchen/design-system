@@ -98,6 +98,7 @@ const ALLOWLIST = [
   // 產品發版前的共用安裝驗證(BL-514,0.1.0-beta.164):入口 + 本體 + 它 import 的三支
   'scripts/verify-registry-install.mjs',
   'scripts/lib/registry-install-runner.mjs',
+  'scripts/lib/failure-lines.mjs',
   'scripts/lib/registry-install-verification.mjs',
   'scripts/lib/registry-egress-gateway.mjs',
   'scripts/lib/fake-npm-mirror.mjs',

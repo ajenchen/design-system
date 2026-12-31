@@ -411,6 +411,8 @@ const MANAGED_FILE_SOURCES = {
   //(governance-check GOV-NPM-PUBLISH-001 要求);入口是薄包裝,本體與它 import 的三支一起出貨。
   'scripts/verify-registry-install.mjs': join(ROOT, 'scripts/verify-registry-install.mjs'),
   'scripts/lib/registry-install-runner.mjs': join(ROOT, 'scripts/lib/registry-install-runner.mjs'),
+  // 安裝驗證失敗時挑出失敗行印(registry-install-runner import 它)。
+  'scripts/lib/failure-lines.mjs': join(ROOT, 'scripts/lib/failure-lines.mjs'),
   'scripts/lib/registry-install-verification.mjs': join(ROOT, 'scripts/lib/registry-install-verification.mjs'),
   'scripts/lib/registry-egress-gateway.mjs': join(ROOT, 'scripts/lib/registry-egress-gateway.mjs'),
   'scripts/lib/fake-npm-mirror.mjs': join(ROOT, 'scripts/lib/fake-npm-mirror.mjs'),

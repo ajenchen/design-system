@@ -2230,8 +2230,9 @@ async function selftestBrowser(browser, server, ex) {
       const extra = (where, n) => (p) => p.evaluate(({ where, n }) => { for (const el of document.querySelectorAll('[data-lbe-extra]')) el.remove(); const at = document.querySelector(where); for (let i = 0; i < n; i++) { const b = document.createElement('button'); b.textContent = `別的 ${i + 1}`; b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('data-lbe-extra', ''); at.append(b) } }, { where, n })
       for (const [name, where, n] of [['grid 外 17 個', '#storybook-root', TRIGGER_CAP + 1], ['同一張 grid 混進第二種', '#storybook-root [role="grid"] td[data-day]', 1]]) {
         const got = await year(extra(where, n))
+        // 通過的那一行不印標記原字:外層(gate-selftest-meta)看到標記一律判儀器失效(nightly 52946699618 browser-8)
         if (!got.error?.includes('超過上限')) problems.push(`日期鈕 ${name}:應照舊「沒量到」;實得 ${got.error ?? `量完了,紅 ${got.red.length} 筆`}`)
-        else out(`  ✓ 日期鈕 ${name} → 照舊沒量到:${got.error.slice(0, 140)}`)
+        else out(`  ✓ 日期鈕 ${name} → 照舊沒量到:${got.error.replaceAll(INSTRUMENT_FAIL_MARKER, '儀器失效').slice(0, 140)}`)
       }
     }
     // ε:一般按鈕 / 選單項目打開的對話框(審查 MF1)—— 點了量得到;不點(triggers:false)量不到

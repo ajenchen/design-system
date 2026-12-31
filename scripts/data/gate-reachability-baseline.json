@@ -145,7 +145,7 @@
     "release-self-audit.mjs:MAX_LISTED_PATHS=output-cap",
     "lib/anchored-ref.mjs:LOCATE_INDEX_MAX_BYTES=output-cap",
     "lib/launch-browser.mjs:BROWSER_CLOSE_CAP_MS=output-cap",
-    "lib/output-summary.mjs:MAX_LINES=output-cap",
+    "lib/failure-lines.mjs:MAX_LINES=output-cap",
     "lib/overlay-anchor-rows.mjs:NEAR_EDGE_PX=fixture",
     "lib/shifted-date.mjs:SHIFTED_DATE_TARGET_MS=fixture",
     "lib/storybook-static-snapshot.mjs:MAX_NAMED_FILES=output-cap",
