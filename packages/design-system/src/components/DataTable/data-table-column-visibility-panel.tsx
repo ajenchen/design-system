@@ -267,7 +267,7 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   /** 這一欄(或這一組裡有一欄)符合搜尋字;`prefix` = 上面各層的組名 */
   const matches = (column: ColumnVisibilityPanelColumn, prefix: string): boolean => column.columns
     ? column.columns.some((c) => matches(c, `${prefix}${column.label} `))
-    : (prefix + column.label).toLowerCase().includes(search.toLowerCase())
+    : (prefix + column.label).toLowerCase().includes(search.trim().toLowerCase())
   // 沒有符合的欄 = 選單沒有結果:一列訊息(data-table.spec.md「欄位顯示面板的固定零件」;長相 = menu-item.spec.md「Message row」)
   const noMatch = !columns.some((c) => matches(c, ''))
 

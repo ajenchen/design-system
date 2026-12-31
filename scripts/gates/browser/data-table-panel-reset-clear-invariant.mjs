@@ -375,6 +375,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /const noMatch = !columns\.some\(\(c\) => matches\(c, ''\)\)/, 'const noMatch = false'),
   },
   {
+    id: 'vis-search-keeps-spaces',
+    what: '搜尋字沒去掉頭尾空白:多打一個空白就說沒有符合的欄位',
+    file: VIS,
+    expectRed: ['vis-search-empty'],
+    apply: (src) => replaceOnce(src, /search\.trim\(\)\.toLowerCase\(\)/, 'search.toLowerCase()'),
+  },
+  {
     id: 'vis-search-empty-silent',
     what: '畫面有那一列、讀屏沒有念',
     file: VIS,
@@ -1694,11 +1701,12 @@ async function runChecks(page) {
     })
   }
   const hit = await searchFor('狀態')
+  const spaced = await searchFor(' 狀態 ')
   const miss = await searchFor('沒有這一欄')
   const back = await searchFor('')
-  check('vis-search-empty', 'contract', '欄位顯示面板:搜尋不到欄位 → 清單位置一列「沒有符合的欄位」(32 高)、讀屏念同一句、標題列與底部按鈕還在;有符合的、清掉搜尋字就沒有這一列',
-    miss.said === '沒有符合的欄位' && miss.shown === 32 && miss.columns === 0 && miss.buttons >= 2 && hit.said === '' && hit.columns === 1 && back.said === '' && back.columns === unlocked.length,
-    { hit, miss, back })
+  check('vis-search-empty', 'contract', '欄位顯示面板:搜尋不到欄位 → 清單位置一列「沒有符合的欄位」(32 高)、讀屏念同一句、標題列與底部按鈕還在;有符合的(頭尾多打空白也算)、清掉搜尋字就沒有這一列',
+    miss.said === '沒有符合的欄位' && miss.shown === 32 && miss.columns === 0 && miss.buttons >= 2 && hit.said === '' && hit.columns === 1 && spaced.said === '' && spaced.columns === 1 && back.said === '' && back.columns === unlocked.length,
+    { hit, spaced, miss, back })
   const orderPartial = await scene('vis-order-partial')
   check('vis-order-partial-listed', 'contract', `欄位顯示面板:consumer 的 columnOrder 只寫到 2 欄 → 面板照樣列出全部 ${VIS_IDS.length} 欄(沒寫到的照 columns 接在後面)`,
     // 比先後不只比列數:沒寫到的欄排到最前面也是 5 列(2026-12-31)
