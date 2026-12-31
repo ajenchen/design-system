@@ -2886,6 +2886,7 @@
         {"id":"0.1.0-beta.169/upgrade-audit-second-pass","target":"產品升級設計系統(sync-all --apply)時,比對升級前後弱點的那一步","note":"升級前後裝的套件一樣時,不再因為公告查詢第一次少報,就被說成「新增弱點」而停下;現在同一份鎖檔查四次、合起來再比,只擋升級後才多出來的弱點這一點不變。這一步在一般網路前後合計多約 8 秒,只連得到套件鏡像的環境多約 18 秒。產品不用改任何東西。","spec":"ds-canonical/templates/consumer-governance.md「One setup path in every environment」","paths":["scripts/lib/governance-dependency-bootstrap.mjs"],"backlog":["BL-1569"]}
       ],
       "noVisibleChange": [
+        {"backlog":["BL-1506","BL-1042"],"reason":"DS 自己的雲端檢查與發版工具:只差帳時沿用前一輪瀏覽器檢查,以及合併前列出同意之後說的每一則;元件的畫面與公開型別不變。"},
         {"backlog":["BL-852"],"reason":"私有庫每天自動掃一次公開內容,讀回綠;套件的元件與檔案不變。"},
         {"backlog":["BL-525","BL-916","BL-591","BL-1507","BL-1566","BL-1567","BL-1508","BL-1528","BL-1532","BL-1542"],"reason":"DS 自己的升級檢查、雲端設定的安全檢查、開發環境、範本說明、範例外框,以及產品那邊的升版與說明,都做完了;對話框中鍵連按那一件是這一版開發中才有的錯,沒有發布過;元件的畫面與公開型別不變。"},
         {"paths":["packages/design-system/src/components/Button/button.tsx","packages/design-system/src/components/Tabs/tabs.tsx","packages/design-system/src/components/DataTable/data-table.tsx","packages/design-system/src/components/DateGrid/date-grid.css"],"reason":"樣式檔變小:三支元件的註解不再被 Tailwind 當成樣式名稱掃進去,行事曆年檢視今天與打開那一天的圈改寫在樣式檔;程式與畫面不變。"},
