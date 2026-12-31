@@ -2477,15 +2477,15 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     && /const wrapRows = named\(split\.wrap\)\s*if \(wrapRows\.length > 0 && !warned\.has\('wrap'\)\) \{\s*warned\.add\('wrap'\)\s*dsDevWarn\('datatable\/middle-row-height-varies', rowHeightVariesWarning\(wrapRows\), \{ subject \}\)/.test(t)
     && /const undeclaredRows = named\(split\.undeclared\)\s*if \(undeclaredRows\.length > 0 && !warned\.has\('undeclared'\)\) \{\s*warned\.add\('undeclared'\)\s*dsDevWarn\('datatable\/undeclared-extra-content', undeclaredExtraContentWarning\(undeclaredRows\), \{ subject \}\)/.test(t)
     && /const hasCustomCells = columns\.some\(\(c\) => !c\.meta\?\.type\)/.test(t)
-    && (t.match(/data-dt-cell-box=\{firstLineBox \? cell\.column\.id : undefined\}/g) ?? []).length === 2
+    && (t.match(/data-dt-cell-box=\{firstLineBox \? cell\.column\.id : undefined\}/g) ?? []).length === 1 && (t.match(/\{contentBox\}/g) ?? []).length === 2
     && /data-row-align=\{rowMiddle \? 'middle' : 'top'\}/.test(t)
-  record('I52', '沒宣告提醒呼叫端|data-table.tsx 只在非正式建置、整張表置中且有自訂格或換行欄時以 readMiddleRowCells(根節點, layoutBoxHeight) + undeclaredExtraContentRows 判、splitExtraContentHits 分則,兩則各經 dsDevWarn 印一次(記下這張表、逐一指名那幾列);第一行盒兩支都標 data-dt-cell-box、列標 data-row-align', holds(src))
+  record('I52', '沒宣告提醒呼叫端|data-table.tsx 只在非正式建置、整張表置中且有自訂格或換行欄時以 readMiddleRowCells(根節點, layoutBoxHeight) + undeclaredExtraContentRows 判、splitExtraContentHits 分則,兩則各經 dsDevWarn 印一次(記下這張表、逐一指名那幾列);第一行盒只寫一份、有沒有錯誤訊息的格都用它、標 data-dt-cell-box、列標 data-row-align', holds(src))
   const CALL_BROKEN = [
     ['拿掉開發判斷(正式建置也量、帶著字句)', "if (process.env.NODE_ENV !== 'production' && extraContentWarnedRef.current.size !== 2", 'if (extraContentWarnedRef.current.size !== 2'],
     ['改回開頭 return(量與判的函式、字句留在正式包;lib/dev-warnings.ts)', "if (process.env.NODE_ENV !== 'production' && extraContentWarnedRef.current.size !== 2 && middleAligned && (hasCustomCells || middleBlockedBy === 'wrap')) {", "if (process.env.NODE_ENV === 'production' || extraContentWarnedRef.current.size === 2 || !middleAligned || !(hasCustomCells || middleBlockedBy === 'wrap')) return"],
     ['明寫置中的換行欄表不量(只量有自訂格的表 = BL-416 原樣)', "&& (hasCustomCells || middleBlockedBy === 'wrap')) {", '&& hasCustomCells) {'],
     ['換行那一則不只提醒一次', "warned.add('wrap')\n", '\n'],
-    ['有錯誤訊息的格沒標第一行盒', "<span data-dt-cell-box={firstLineBox ? cell.column.id : undefined} className={cn(\n                'flex-1 min-w-0 flex',\n                // 有錯誤訊息的格", "<span className={cn(\n                'flex-1 min-w-0 flex',\n                // 有錯誤訊息的格"],
+    ['有錯誤訊息的格沒標第一行盒', '\n              {contentBox}\n', '\n              {displayContent}\n'],
     ['列不標實際對齊', "data-row-align={rowMiddle ? 'middle' : 'top'}", "data-row-align={middleAligned ? 'middle' : 'top'}"],
     ['換行那一則改成自己寫字句', 'rowHeightVariesWarning(wrapRows)', "'[DataTable] 列高會變'"],
     ['沒宣告那一則改成自己寫字句', 'undeclaredExtraContentWarning(undeclaredRows)', "'[DataTable] 有列沒宣告'"],

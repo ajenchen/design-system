@@ -322,7 +322,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:a8c396970819ee0fa89455e1bb5fcfe048705eed3e0cba326e3c1b3b06419bed` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:d5115e088df091c86481f8446b319dc0cc4eb8cc350e21d9bb3eec92f7598c40` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:923918d661cbfecb201c92f343a4e5e944c1929a5db628b940db771213893efd` |
-| repository-automation-corpus | `scripts` | `sha256:cadc8f336eb65a70ab9edab4e0587240f3fb29b8869cb414026146167234e1cc` |
+| repository-automation-corpus | `scripts` | `sha256:005d24dac5036646a3aa11c00de7e11faf7646b4fc40b8aeccc13cebedc10087` |
 | repository-ignore-boundary | `.gitignore` | `sha256:bce0640208138660a8bd367b881b5fa0051edd0f1b6227832522e55ed6c53151` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

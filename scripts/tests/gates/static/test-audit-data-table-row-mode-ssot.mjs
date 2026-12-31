@@ -99,7 +99,7 @@ const CASES = [
   {
     name: '(f) 拿產品訊號去切列高',
     file: 'data-table.tsx',
-    needle: /^(\s*)const rowTopAligned = !rowMiddle$/m,
+    needle: /^(\s*)const rowAlignClass = rowMiddle \? /m,
     inject: (src, m) => src.replace(m[0], `${m[1]}const rowGrows = getRowHasExtraContent?.(row.original)\n${m[0]}`),
     expectRed: true,
   },
