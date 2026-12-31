@@ -77174,6 +77174,26 @@
         "修正兩顆:d4e4eeb81 修好西曆年底(Q28:年底、年初、閏日共 5 個日子),但波斯曆、衣索比亞曆、科普特曆、希伯來曆換年那天會讀錯;81d84b046 改成直接比同一天的兩種寫法,10 種曆法都對(Q29),弄壞會紅"
       ],
       "verifiedAt": "e4d7266bb"
+    },
+    {
+      "id": "BL-1575",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "可搜尋的清單:滑鼠移到停用項清掉反白後按 Enter,清單一變動反白就自己跑回來,再按 Enter 會選到沒指過的那一項",
+      "rootCause": "command-any-key-counts-as-highlight-return",
+      "status": "in-progress",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.169。①:規格 packages/design-system/src/components/Command/command.spec.md「這時 `Enter` 不選任何一項」;0.1.0-beta.168 就有",
+      "suggestion": "packages/design-system/src/components/Command/command-pointer-release.ts 的 cursorStaysReleased:現在拿「清掉之後按過任何鍵」代替「反白回來了、或字變了」;改成直接看那兩件事。配一格弄壞",
+      "evidence": [
+        "found-by/not-user-followup:2026-12-31 雲端最後一輪紅(command-highlight-gone-invariant,弄壞對照那一格第二次紅)才查出來",
+        "整輪雲端檢查全綠才算做完"
+      ],
+      "verifiedAt": "e4d7266bb"
     }
   ],
   "nonTaskPrompts": [
