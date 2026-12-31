@@ -26,7 +26,7 @@ import { routeCommandRowKeys } from "./command-row-keys"
 import { syncCommandRows, useListTabStop } from "./command-row-roles"
 import { EmptyTextContext, useEmptyText } from "./command-empty-text"
 import { ListCapContext, commandDialogHeight, useRegisterListCap } from "./command-dialog-height"
-import { CommandOrderedContent, CommandSortsContext, commandFilter } from "./command-search"
+import { CommandOrderedContent, CommandSortsContext, commandFilter, useCommandOptionPlace } from "./command-search"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { isOwnPointerTarget, keepFocusOnPointerPress } from "@/design-system/lib/pointer-press"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
@@ -664,7 +664,7 @@ const createCommandItem = (Row: typeof MenuItem) => React.forwardRef<
   const childIsMenuItem = React.isValidElement(children) && children.type === Row
   const end = hasSlotContent(shortcut) ? <CommandShortcut>{shortcut}</CommandShortcut> : endContent
   // 有原因的停用選項(BL-003):cmdk 照樣當停用(aria-disabled、不掛選取),方向鍵停得到、Tooltip 與讀屏描述見 command-disabled-reason.tsx
-  const reason = useExplainedDisabledOption(Boolean(disabled && disabledReason), disabledReason, ref)
+  const reason = useExplainedDisabledOption(Boolean(disabled && disabledReason), disabledReason, useCommandOptionPlace(ref))
   return reason.wrapRow(
     <CommandPrimitive.Item
       ref={reason.ref}

@@ -298,7 +298,7 @@ export function createRoot(container, options) {
  *   包成 InstrumentError,訊息取第一行。2026-11-15 前突變錯在 esbuild 外掛裡被包成一般的 `Build failed`,呼叫端認不出來 →
  *   未捕捉例外、exit 1、沒有標記(審查 A 第 1、2 輪)。
  */
-export async function bundleDsHarness({ root, harness, harnessName, mutate, depEnv, resolveFrom, ownsReactMode = false, platform = 'browser', format = 'iife' }) {
+export async function bundleDsHarness({ root, harness, harnessName, mutate, depEnv, resolveFrom, ownsReactMode = false, platform = 'browser', format = 'iife', nodeEnv = 'production' }) {
   const srcDir = dsSourceDir(root)
   if (!ownsReactMode && /\bStrictMode\b/.test(harness)) throw new InstrumentError(`${harnessName}:harness 自己寫了 StrictMode 對照卻沒宣告 ownsReactMode —— 加跑 --react19-strict 時一般模式那一掛會被多包一層、對照失效`)
   const strict = REACT19_STRICT && platform === 'browser' && !resolveFrom && !ownsReactMode
@@ -334,7 +334,7 @@ export async function bundleDsHarness({ root, harness, harnessName, mutate, depE
       tsconfig: resolve(root, 'packages/design-system/tsconfig.json'),
       nodePaths: [resolve(REPO_ROOT, 'node_modules')],
       logLevel: 'silent',
-      define: { 'process.env.NODE_ENV': '"production"' },
+      define: { 'process.env.NODE_ENV': JSON.stringify(nodeEnv) }, // 'development' = 量開發提醒的段落用
       loader: { '.css': 'empty', '.woff': 'empty', '.woff2': 'empty', '.svg': 'dataurl', '.png': 'dataurl' },
       plugins: [{
         name: 'ds-source-under-test',
