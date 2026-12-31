@@ -528,6 +528,7 @@ export const ColumnGroupStates: Story = {
     // 上季的「達成率」先藏起來(組名那一列的眼睛 = 還有欄隱藏)
     const [panelVisibility, setPanelVisibility] = React.useState<Record<string, boolean>>({ lastRate: false })
     const [panelOrder, setPanelOrder] = React.useState<string[]>([])
+    const [panelLocked, setPanelLocked] = React.useState(false)
     return (
       <ExampleStack>
         <div data-case="pinned" className="w-[640px]">
@@ -547,14 +548,14 @@ export const ColumnGroupStates: Story = {
           <Button onClick={() => setColumnVisibility({ target: false, actual: false, rate: false, lastTarget: false, lastActual: false, lastRate: false })}>隱藏全年</Button>
         </div>
         <Popover>
-          {[{ name: 'panel', locked: undefined }, { name: 'panel-locked', locked: ['customer', 'target'] }].map(({ name, locked }) => (
-            <div key={name} data-case={name} className="w-72">
-              <DataTableColumnVisibilityPanel columns={QUARTER_PANEL_COLUMNS} visibility={panelVisibility} onVisibilityChange={setPanelVisibility}
-                columnOrder={panelOrder} onColumnOrderChange={setPanelOrder} defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE} lockedIds={locked} />
-              <output data-panel-order>{panelOrder.join()}</output>
-            </div>
-          ))}
+          <div data-case={panelLocked ? 'panel-locked' : 'panel'} className="w-72">
+            <DataTableColumnVisibilityPanel columns={QUARTER_PANEL_COLUMNS} visibility={panelVisibility} onVisibilityChange={setPanelVisibility}
+              columnOrder={panelOrder} onColumnOrderChange={setPanelOrder} defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE} lockedIds={panelLocked ? ['customer', 'target'] : undefined} />
+            <output data-panel-order>{panelOrder.join()}</output>
+          </div>
         </Popover>
+        {/* 組裡有鎖定欄:閘按這顆 */}
+        <Button onClick={() => setPanelLocked(true)}>鎖定客戶與本季目標</Button>
         <div data-case="virtual" className="w-[900px]">
           <DataTable columns={plain} data={MANY_QUARTERS} maxHeight={320} enableColumnResize pinnedLeftColumns={['customer']} />
         </div>
