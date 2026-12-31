@@ -117,7 +117,7 @@ DropdownMenu                    ← Radix Root，管理開關狀態
 |---|---|---|
 | **Item** | 執行一次性動作（複製、刪除、開啟連結）;既有的切分頁、單選的 Chip 溢出選單、設定狀態加 `selected` 標出目前這一項;新做的互斥單選照 `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」(d) | 執行後關閉選單 |
 | **CheckboxItem** | 切換一個布林:預設勾選外觀 = 從一組裡挑幾個(顯示/隱藏欄位);`indicator="switch"` 開關外觀 = 單獨一個即時生效的設定(全寬顯示)。選哪個外觀的判準只住 `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」 | 整列點了就切換，選單保持開啟(兩種外觀同一套行為) |
-| **RadioItem** | 從互斥選項中選一,讀屏念得出選中哪一項（檢視、段落樣式、排序方式） | 選完就關，焦點回觸發鈕(出處見下)。一次要調好幾組、或要連著換來看效果的（列密度、排序方式）才留著:每一項明寫 `onSelect={(e) => e.preventDefault()}`【AI 推導】 |
+| **RadioItem** | 從互斥選項中選一,讀屏念得出選中哪一項（檢視、段落樣式、排序方式） | 選完就關，焦點回觸發鈕(出處見下)。屬於 `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」(d) 那兩種才留著:每一項明寫 `onSelect={(e) => e.preventDefault()}`【AI 推導】 |
 | **SubTrigger** | 展開下一層選單 | 不執行動作，展開子選單 |
 | **Label** | 群組標題，提供語義分類 | 不可互動 |
 | **Separator** | 視覺分隔，劃分邏輯群組 | 不可互動 |

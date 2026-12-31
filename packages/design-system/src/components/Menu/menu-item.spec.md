@@ -165,7 +165,7 @@ prefix icon 跟 label 同色（foreground），不是 fg-muted：它是 label �
 | 單選(SelectMenu / Select) | **關閉浮層** | 選完就結束 |
 | 多選 | **不關閉** | 需要繼續勾選 |
 | DropdownMenu CheckboxItem | **不關閉** | 即時生效的設定,可接著勾 |
-| DropdownMenu RadioItem | **關閉**;一次要調好幾組、要連著換來看效果的才明寫留著(`../DropdownMenu/dropdown-menu.spec.md`「Item 類型」)【AI 推導】 | 選完就結束 |
+| DropdownMenu RadioItem | **關閉**;屬於 `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」(d) 那兩種才明寫留著【AI 推導】 | 選完就結束 |
 | DropdownMenu 一般 Item | **關閉** | 執行動作後結束 |
 
 ## Group

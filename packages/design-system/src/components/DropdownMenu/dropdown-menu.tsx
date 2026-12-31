@@ -728,7 +728,7 @@ const DropdownMenuSeparator = React.forwardRef<
 ))
 DropdownMenuSeparator.displayName = 'DropdownMenuSeparator' // 名字不能改,同 DropdownMenuLabel
 
-// ── RadioItem（單選：選完就關；一次要調好幾項的才由使用端明寫 onSelect={(e) => e.preventDefault()} 留著）──
+// ── RadioItem（單選：選完就關；要留著的(哪兩種:checkbox.spec.md「選單裡」(d))才由使用端明寫 onSelect={(e) => e.preventDefault()}）──
 // Radix handles checked state;checked 底色套在外層 Radix RadioItem 本身(parent-bg
 // pattern,詳下方 2026-05-31 #10 註解),內層 MenuItem 恆 bg-transparent! 讓它透出。
 interface DropdownMenuRadioItemProps

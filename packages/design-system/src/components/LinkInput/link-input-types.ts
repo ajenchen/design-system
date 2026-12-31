@@ -55,7 +55,7 @@ export interface LinkInputProps
   placeholder?: string
   className?: string
   disabled?: boolean
-  /** 自訂顯示文字（非編輯時） */
+  /** 自訂顯示文字（非編輯時）。值不是能開的網址時不套,照原字顯示(link-input.spec.md) */
   label?: string
   /**
    * 值的前綴圖示(2026-11-27 user 定案;link-input.spec.md「值的前綴圖示」):畫在顯示的字前面、**在連結裡**,

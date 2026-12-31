@@ -14,7 +14,7 @@
  * @implements packages/design-system/src/components/Chip/chip.spec.md#menu — 水平捲動 + show-all navigator dropdown 「選單項跟可見的 chip 一起停用,不能從選單改選取」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「選完就關，焦點回觸發鈕」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「用滑鼠、`Enter`、空白鍵選都一樣關」
- * @implements packages/design-system/src/components/Menu/menu-item.spec.md#浮層關閉行為 「**關閉**;一次要調好幾組、要連著換來看效果的才明寫留著」
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#浮層關閉行為 「那兩種才明寫留著」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「才留著:每一項明寫 `onSelect={(e) => e.preventDefault()}`」
  * @font-independent: 選單項包使用端元素那一段的 Range 只取每一列字的左緣與上緣,跟同一個選單裡的一般項目比相對位置;字都靠左排、同一個字級,換字型兩邊一起動
  * @gate-contract
