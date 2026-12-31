@@ -499,7 +499,7 @@ export const ColumnGroupStates: Story = {
         <div data-case="pinned" className="w-[640px]">
           <DataTable columns={pinned} data={ACCOUNT_QUARTERS} maxHeight="none" enableColumnResize pinnedLeftColumns={['customer', 'target']} pinnedRightColumns={['lastRate']} />
         </div>
-        <div data-case="plain" className="w-[900px]">
+        <div data-case="plain" className="w-[1160px]">
           <DataTable columns={plain} data={ACCOUNT_QUARTERS} maxHeight="none" enableColumnResize enableColumnReorder enableColumnMenu
             tableOptions={{ state: { columnOrder } }}
             onColumnReorder={(_source, _target, _position, order) => setColumnOrder(order)} />

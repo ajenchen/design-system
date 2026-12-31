@@ -63,7 +63,7 @@ export const DS_DEV_WARNINGS = {
   'datatable/middle-on-editable': { kind: 'misuse', summary: '可編輯的表寫 verticalAlign="middle",退回靠上' },
   'datatable/max-height-invalid': { kind: 'misuse', summary: 'DataTable maxHeight 不是有效的 CSS 長度' },
   'datatable/standard-row-height-below-min': { kind: 'misuse', summary: 'standardRowHeight 小於該密度最矮的一檔,夾到下限' },
-  'datatable/grouped-columns': { kind: 'misuse', summary: 'DataTable 不支援欄位群組(巢狀 columns)' },
+  'datatable/grouped-columns': { kind: 'misuse', summary: 'DataTable 不收手寫的巢狀 columns,標頭分組用 dataTableColumnGroup' },
   'datatable/panel-width-below-floor': { kind: 'misuse', summary: '工具面板 width 比下限窄,照下限畫' },
   'datatable/middle-row-height-varies': { kind: 'tradeoff', summary: '明寫 verticalAlign="middle" 的表,有一列因換行欄比其他置中列高' },
   'datatable/undeclared-extra-content': { kind: 'tradeoff', summary: '置中的表裡有一列長出沒宣告的內容,比其他置中列高' },

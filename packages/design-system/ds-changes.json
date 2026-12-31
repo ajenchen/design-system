@@ -2906,7 +2906,12 @@
       ]
     },
     "0.1.0-beta.170": {
-      "changes": []
+      "changes": [],
+      "added": [
+        {"id":"0.1.0-beta.170/dataTableColumnGroup","target":"DataTable 的標頭分組 dataTableColumnGroup","note":"幾欄可以放在同一個標題底下(本季、上季各有目標、實際、達成率):columns 裡放 dataTableColumnGroup({ id, header, columns })。拖欄名只在自己那一組裡換位置,拖標題整組搬,拉標題右邊的線底下幾欄照比例變寬。拖曳後的欄順序用 onColumnReorder 的第 4 個參數寫回。沒用到的表格不變。","spec":"src/components/DataTable/data-table.spec.md「標頭分組」","paths":["packages/design-system/src/components/DataTable/data-table-column-group.tsx","packages/design-system/src/components/DataTable/lib/group-width.ts","packages/design-system/src/components/DataTable/lib/column-meta.ts","packages/design-system/src/components/DataTable/data-table-sort-manager.tsx","packages/design-system/src/components/DataTable/data-table-filter-panel.tsx","packages/design-system/src/components/DataTable/data-table.tsx","packages/design-system/src/components/DataTable/data-table.stories.tsx","packages/design-system/src/index.ts"]},
+        {"id":"0.1.0-beta.170/DataTable.headerWrap","target":"DataTable 欄定義的 meta.headerWrap","note":"選填。欄名太長、少了後半句會被讀錯時,那一欄打開 meta.headerWrap,標頭就完整顯示、換行長高;拉寬到放得下會自己變矮。不開的欄照舊一行、放不下「…」。","spec":"src/components/DataTable/data-table.spec.md「標頭標題換行」","paths":["packages/design-system/src/components/DataTable/column-types.ts","packages/design-system/src/components/DataTable/data-table.tsx","packages/design-system/src/components/DataTable/data-table.css"]},
+        {"id":"0.1.0-beta.170/DataTableProps.onColumnReorder.order","target":"DataTable 的 onColumnReorder 第 4 個參數 order","note":"換好之後的整份欄順序(含藏起來的欄),可以直接寫回 columnOrder,不用自己算。只收前三個參數的寫法不用改。","spec":"src/components/DataTable/data-table.spec.md「標頭分組」","paths":["packages/design-system/src/components/DataTable/data-table.tsx"]}
+      ]
     }
   }
 }

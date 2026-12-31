@@ -96,6 +96,21 @@ eq('available 非有限值 → 回 base', distributeColumnWidths([100, 200], [un
   ok('小數 base 也讓總和 === available', w.reduce((a, b) => a + b, 0) === 500, `Σ=${w.reduce((a, b) => a + b, 0)}`)
 }
 
+// ── 拉群組右邊的線:新的總寬怎麼分給底下的欄(lib/group-width.ts;data-table.spec.md「標頭分組」)──
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#五、Header vs Body 的視覺區隔 「碰到自己的 `minWidth` / `maxWidth` 就停在那裡、其餘的補」
+{
+  const file = join(__dirname, '../../packages/design-system/src/components/DataTable/lib/group-width.ts')
+  writeFileSync(join(__dirname, '../.gate-bundles/group-width.mjs'), (await transform(readFileSync(file, 'utf8'), { loader: 'ts', format: 'esm' })).code)
+  const { distributeGroupWidth } = await import('../.gate-bundles/group-width.mjs')
+  const free = (n) => Array.from({ length: n }, () => ({ min: 80 }))
+  eq('照比例分(AG Grid 37.0.0 實測同一組數字:200:100 拉 +90)', distributeGroupWidth([200, 100], free(2), 390), [260, 130])
+  eq('除不盡時總和仍等於新的寬', distributeGroupWidth([100, 100, 100], free(3), 401), [134, 133, 134])
+  eq('碰到上限的停住,其餘的補', distributeGroupWidth([100, 100], [{ min: 80, max: 120 }, { min: 80 }], 300), [120, 180])
+  eq('碰到下限的停住,其餘的照比例縮', distributeGroupWidth([100, 200], free(2), 230), [80, 150])
+  eq('不能改寬的欄(上下限都是自己)不動', distributeGroupWidth([120, 100, 100], [{ min: 120, max: 120 }, ...free(2)], 420), [120, 150, 150])
+  eq('全部碰到上限 → 停在上限,不硬撐', distributeGroupWidth([100, 100], [{ min: 80, max: 110 }, { min: 80, max: 110 }], 400), [110, 110])
+}
+
 if (fail) {
   console.error(`\n✗ distributeColumnWidths:${fail} 條失敗`)
   process.exit(1)

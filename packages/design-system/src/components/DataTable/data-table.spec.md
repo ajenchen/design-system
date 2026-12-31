@@ -79,7 +79,7 @@ DataTable 是基於 TanStack Table 的資料表格元件，提供排序、篩選
 | 卡片式瀏覽（圖文並列）| 自訂 grid / list | Table 是密集 row，不適合大圖 |
 | 只有 2-3 筆、不需互動,也不用跨列比較同一欄 | 直接 `<dl>` 或自訂 layout | DataTable 的 overhead 對小資料集過度工程 |
 | 試算表（公式 / cell-level 計算）| 超出範圍，用專門試算表 library | DataTable 的 `spreadsheetMode` 支援跨 cell 選取 / Shift 矩形範圍 / 方向鍵導覽 / cell 編輯,但不做公式或 cell-level 計算 |
-| 需要複雜群組 header + 合併 cell | 自訂或 TanStack 原始 API | DataTable 對 header group 的抽象層有限 |
+| 一格橫跨好幾欄或好幾列(合併儲存格) | 自訂或 TanStack 原始 API | DataTable 不合併儲存格;幾欄共用一個標題用本檔「標頭分組」 |
 
 ## 層級架構(每一層建立在前一層之上,可獨立啟用)
 
@@ -171,7 +171,7 @@ DataTable 有三種尺寸（`sm`、`md`、`lg`），透過 `size` prop 控制。
 - 【AI 歸納】**會長高的範圍決定對齊的單位**(0.1.0-beta.160 BL-168 (8)(9);0.1.0-beta.162 BL-428 起以「列高會不會因內容而變」為準):整欄都可能讓列高變(可編輯欄;換行欄在不寫的表)→ 整張表照第一行規則,只看欄定義與明寫的值(明寫 `"middle"` 的換行欄 = 產品宣告列高不變,照做置中);只有某些列在某些時候會長高 → 只有那一列照第一行規則(內容齊頂、多的往下長;勾選框、列尾操作、展開箭頭在第一行槽,拖曳把手照「Row drag」在列中心),其他列照整張表的對齊、完全不動 —— 那一列 = 此刻有 `cellErrors`,或產品用 `getRowHasExtraContent(row)` 宣告此刻有額外內容(產品自己在格子裡、只在某些條件或時間才出現的內容,例:「邀請已寄出,等待接受」;提示長怎樣由產品決定,DS 只提供紅字錯誤訊息);靠上的表兩者都沒作用。每一格、列尾操作、浮層編輯器的對齊只讀 `resolveRowVerticalAlign`(同檔)。
 - **四個邊角**【AI 推導】:① 自訂格裡放會換行的文字卻沒標 `wrap: true` → 被當成可預期而置中;那一欄標 `wrap: true`,或整張表寫 `"top"`。② 明寫 `"middle"` 的表有換行欄、列高其實會變 → 照做置中,正式網站上那幾列同列其他格的字會往下漂(user 選甲時寫明的代價),只在開發時提醒。③ 可開啟的文字欄只給 `getRowHref`、有的列回不出網址(又沒給 `onRowOpen`)→ 那幾格照文字格畫,欄標了 `wrap: true` 才換行。④ 產品自己在某一列長出內容卻沒宣告 `getRowHasExtraContent` → 置中的表裡那一列照置中長高、同列其他格往下漂;那一列宣告,或整張表寫 `"top"`。
 - **開發時提醒**(經 `../../lib/dev-warnings.ts` 的出口 `dsDevWarn` 印、每張表每則一次、逐一指名那幾列與欄,不改對齊):置中的表裡沒宣告、沒錯誤的列,**比此刻置中列裡最矮的一列高**(> 0.5px,只扣次像素;沒有「差一點可以」的容許值),而且撐高它的那一格第一行真的錯開(中線離第一行盒中線超過 1px)→ 撐高的是換行欄報 `datatable/middle-row-height-varies`,其他欄報 `datatable/undeclared-extra-content`。三個做法擇一:整張表寫 `"top"`、那一列宣告 `getRowHasExtraContent`、產品決定承擔就保留置中並認領。**不報**:每一列都有的(成員表 32 的角色下拉、每一列都手寫兩行)、只有部分列放單一控件而中線沒錯開的、DS 自己負責置中的兩行格(`DataTableCellContent` 的 `description`)、只有一列置中比不出來的 —— 誤報比沉默更貴。完整判準與量哪些表、哪些格 → `lib/vertical-align.ts` `undeclaredExtraContentRows` / `readMiddleRowCells`。
-- **提醒分兩類**:甲類寫錯(misuse)—— 寫的值沒作用、被退回或被夾 → 不能認領,只能改掉那個寫法;本元件:可編輯的表寫 `"middle"`、`maxHeight` 不是有效長度、`standardRowHeight` 夾到下限、欄位群組、浮層寬度低於下限。乙類選擇的代價(tradeoff)—— 寫法合法、有後果 → 可在消費端認領;本元件:上一條那兩則。代號 → 類別的登記表只住出口 `../../lib/dev-warnings.ts` 的 `DS_DEV_WARNINGS`;認領檔怎麼寫、測試怎麼判紅綠、哪些畫面測不到 → `../../lib/README.md`「dev-warnings.ts:開發提醒的出口與認領」。
+- **提醒分兩類**:甲類寫錯(misuse)—— 寫的值沒作用、被退回或被夾 → 不能認領,只能改掉那個寫法;本元件:可編輯的表寫 `"middle"`、`maxHeight` 不是有效長度、`standardRowHeight` 夾到下限、手寫的巢狀欄定義、浮層寬度低於下限。乙類選擇的代價(tradeoff)—— 寫法合法、有後果 → 可在消費端認領;本元件:上一條那兩則。代號 → 類別的登記表只住出口 `../../lib/dev-warnings.ts` 的 `DS_DEV_WARNINGS`;認領檔怎麼寫、測試怎麼判紅綠、哪些畫面測不到 → `../../lib/README.md`「dev-warnings.ts:開發提醒的出口與認領」。
 - **依據**(user 原話逐字):不寫 = 能置中就置中、被擋才靠上,是協調者提的,user 2026-12-01 回(節錄)「我覺得表格的小調整方向大致沒問題，…」;可預期才置中「…若完全可以預期，此時才建議有能夠垂直置中內容的彈性…」;可編輯靠上「然後此情況其實都是靠上,但一行的時候看起來內容像是垂直置中」;換行靠上「內容最多的行數是否可以預期，像是 wrap content 的那種就無法預期,」「若會無法預期則建議用自動行高跟著現行ds規則隨著內容長」(以上 2026-12-01);明寫置中就照做(2026-12-11 選甲,同一句也確認「明寫置中 = 豁免、DS 照做並提醒、認領後測試不紅」,BL-429)「確認這個符合我們ds一致的設計語言與建議且跟符合我們整個列高相關原則定義且一氣呵成且合理且有邏輯且沒有衝突且各種情境都有一翻兩瞪眼的建議且確保SSOT且確保沒有漂移且依然讓消費者有足夠的空間決定是否要垂直置中內容，就照你建議，…」;錯誤逐列(2026-12-04)「總之錯誤訊息的對齊要回到逐列，然後你要確保不會改壞既有已經做好的東西，且不會有衝突，整個邏輯脈絡乾淨清晰最ssot 且不會有漂移」;產品逐列宣告(2026-12-04)「消費者端自訂的可能某些條件或時間才會在 cell 出現的，應該也要可以讓他們用同樣的邏輯和原則處理？？」,協調者問要不要一起做,user「1. 要」。
 - **世界級兩派都有,但都照產品明寫的對齊**:預設置中 —— HTML 標準(https://html.spec.whatwg.org/multipage/rendering.html#tables-2)、Carbon(https://github.com/carbon-design-system/carbon/blob/087c138fbb1788d5dd54359f932eb542ee39accc/packages/styles/scss/components/data-table/_data-table.scss#L185-L189);預設靠上 —— Polaris(https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/DataTable/DataTable.tsx#L70-L73)、Bootstrap(https://getbootstrap.com/docs/5.3/content/tables/);有換行才靠上 —— Carbon `experimentalAutoAlign`(https://github.com/carbon-design-system/carbon/blob/087c138fbb1788d5dd54359f932eb542ee39accc/packages/react/src/components/DataTable/Table.tsx#L241-L244)。命名:`verticalAlign` 同 Polaris 與 CSS,值用 CSS 的 `top` / `middle`(DS Chart 圖例的 `verticalAlign` 同一組值),不寫 = 自動、不另加第三個值;`standardRowHeight` 為什麼不叫 `minRowHeight` → `../../../ds-canonical/references/props-naming.md`「尺寸參數」表。
 - **想矮一點**:三種寫法 —— 格裡放小一號的控件、表格 `size="sm"`、或把 `standardRowHeight` 調小(第三種只改資料列,表頭不變;連表頭一起矮用 `size="sm"`)。**比一行高的內容(縮圖、兩行字)不用設列高**:列照上面的公式自然長(那一列 = 內容 + 同一組上下內距 + 分隔線);`standardRowHeight` 只在產品要每一列(連只有一行字的列)都更高時才傳。範例「自訂標準列高:影片素材庫」示範的就是這件事:傳 48(md 那一檔 40),每一列多 8px、縮圖上下的空白也跟著變多(列高 71 → 79 = 縮圖 54 + 上下各 12 + 分隔線 1);範例說明只講自訂列高、不說明縮圖照公式長高 —— user 2026-12-12 逐字「我選「2. 改這個範例來示範自訂列高，例如傳 56:每一列都變高，縮圖上下的空白也變多。」因為本來自然的東西應該就不用特別說明」。傳 48 而不是這句舉例的 56,是照 user 後來的兩句:2026-12-12「每列多4即可」、2026-12-13「這樣的話，那個縮圖的範例的列高想再客製化+4」(40 + 4 + 4)。例(有分隔線的列):md 不寫 x、格裡 32 的下拉 → 8 + 32 + 8 + 1 = 49;x = 32 → 4 + 32 + 4 + 1 = 41。
@@ -219,6 +219,47 @@ DataTable 有三種尺寸（`sm`、`md`、`lg`），透過 `size` prop 控制。
 **判準(寫任何一條線之前)**:先答「這是哪一種邊界」,再去看**那一種**的幾何與畫法,**不要看隔壁那一格怎麼寫就照抄** —— 隔壁可能是另一種邊界,或是靠某個這一欄不會渲染的元件在畫。
 
 **Header 文字弱化。** Header 是結構標籤，不是資訊本體。字體與 body 相同但使用次要文字色，搭配 muted 背景拉出層級，讓視覺重心留在 body 的資料上。
+
+#### 標頭分組(`dataTableColumnGroup`,0.1.0-beta.170)
+
+幾欄歸在同一個標題底下,欄名才不用每一欄都重複寫(本季的目標 / 實際 / 達成率、上季的目標 / 實際 / 達成率)。範例:DataTable 展示「標頭分組」。
+
+**何時用**:同一組欄名出現兩次以上,或一群欄要靠上面那一句才看得懂。**何時不用**:只有一組、每個欄名自己就講得清楚 → 不分組;要把一格橫跨好幾欄或好幾列 → 不支援合併儲存格。**只分一層**【AI 推導】:可以巢狀,但每多一層,資料就往下推一列。
+
+**寫法**:`columns={[customer, dataTableColumnGroup<Row>({ id: 'thisQuarter', header: '本季', columns: [target, actual, rate] })]}`。手寫的 `{ header, columns }` 不收(型別擋):分組要的程式掛在這支函式建出來的定義上,沒用到的產品不會打包進去,表格也走原本的路。
+
+**長相**(user 2026-12-31,三則原話「照你建議」「確認符合我們一致的設計語言且不違背世界級的設計就照你建議」「確認符合我們一致的設計語言且不違背世界級的設計就照你建議」):
+- 群組標題在上、欄名在下,一層一列、一列一行高。**沒有分組的欄,欄名在最下面欄名那一列,上面留空、不畫線** —— 上排全是群組名、下排全是能排序的欄名。
+- 兩組之間上、下各一段短線,不連成一條;一組旁邊是上面留空的欄,那一側的上排不畫。
+- 第一版不能把整組收起來。
+- 標題底下一條橫線標出它管到哪幾欄:`--divider`,左右各內縮一個格子內距,相鄰兩組的線不相連【AI 推導】。標題靠左、字級與字色同欄名。
+
+**操作**【AI 推導;除了另外標的,都照標竿】:
+
+| 情況 | 結果 |
+|---|---|
+| 點群組標題 | 沒有反應:排序、篩選、⌄ 選單都在欄名那一列 |
+| 拖欄名 | 只在自己那一組裡換位置;沒有分組的欄經過一組時,整組當一塊,落在它前面或後面(標竿預設可以拖出去把一組拆成兩段,這裡採它的 `marryChildren`:https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/columnMove/columnMoveUtils.ts#L109 ) |
+| 拖群組標題 | 整組一起搬,底下的欄名一起變淡;落點線從標題連到欄名 |
+| 拉群組右邊的線 | 底下的欄照按下那一刻的寬度比例一起變,碰到自己的 `minWidth` / `maxWidth` 就停在那裡、其餘的補(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/columnResize/groupResizeFeature.ts );鍵盤同欄寬把手 |
+| 橫捲 | 標題留在看得到的左緣,直到那一組捲完(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/headerRendering/cells/columnGroup/groupStickyLabelFeature.ts ) |
+| 釘選把一組切開 | 每一段各寫一次標題 |
+| 藏掉一組裡的幾欄 | 標題跟著變窄;整組都藏就不見;一組都不剩,標頭回到一行高 |
+| 標題太長 | 一行、「…」,滑過看全文;要完整顯示給那一組 `meta.headerWrap` |
+
+**欄的名字**:組裡的欄叫「群組名 欄名」(「本季 目標」),⌄ 選單、欄寬把手、排序與拖曳播報、排序 / 篩選面板、讀屏都用這個名字;畫面上的欄名不變。讀屏:群組標題是帶 `aria-colspan` 的 `columnheader`,自成一列;資料列的 `aria-rowindex` 從標頭列數之後開始數。
+
+**欄順序**:`onColumnReorder` 的第 4 個參數 `order` 是換好之後的整份欄順序,直接寫回 `columnOrder`;拖整組時 `sourceId` / `targetId` 是群組的 `id`。欄順序由產品自己排時,同一組的欄要排在一起,排散了那一組會變成好幾段。
+
+閘 `scripts/gates/browser/data-table-column-group.mjs`。
+
+#### 標頭標題換行(`meta.headerWrap`,0.1.0-beta.170)
+
+欄名放不下時預設一行、「…」,滑過看全文。**少了後半句會被讀錯的欄名**(「達成率（含已簽約未入帳）」)才逐欄打開 `meta.headerWrap`:字完整顯示,標頭跟著最高的那一格長。能改短的先改短,不整張表都開。範例:DataTable 展示「標題換行」。
+
+- 對齊照本檔「四、行高模式」的第一行規則:每個欄名、排序箭頭、⌄、全選框都在第一行,多出來的高往下長;短線跟著格子變長,上下照樣留內距。
+- 欄拉寬到放得下,標頭自己變矮;左右釘選區一起變。
+- 逐欄打開,同標竿的 `wrapHeaderText`(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/entities/colDef.ts#L134 );標竿要另外開 `autoHeaderHeight` 標頭才會長高,這裡開了就會長【AI 推導】。
 
 ### 六、外框規則
 
@@ -793,6 +834,7 @@ DataTable 是 composite multi-section 元件,**不套 SizeMatrix / StateBehavior
 | `meta.onRowOpen` | DataTable 事件一律寫 `on<對象><事件>`(`onRowReorder`、`onCellCommit`、`onColumnResize`) | `onOpen`:MUI 的 `onOpen` 是元件自己的彈層要開(https://github.com/mui/material-ui/blob/595a6eb64f2c629d0bfaaad43aca86862e963d7c/docs/translations/api-docs/select/select.json#L65 ),同字不同義;`onRowAction`(React Aria,https://github.com/adobe/react-spectrum/blob/1abc52dd5ad238143f168912963ff3ad932547a4/packages/react-aria-components/src/Table.tsx#L611-L612 ):會撞本元件的 `rowActions`(列操作) |
 | `focusCell` | 動詞在前、做一件事(同 DOM `element.focus()`);「捲過去 + 放焦點 + 搬格游標」是一個動作 | `setCellFocus`(MUI X,https://github.com/mui/mui-x/blob/6c364aa6d282be7457016f77884a5c189f0e02f1/packages/x-data-grid/src/models/api/gridFocusApi.ts#L6-L11 )、`setFocusedCell`(AG Grid,https://github.com/ag-grid/ag-grid/blob/0bfa458d832add005365c62732d613f6dd34b544/packages/ag-grid-community/src/api/gridApi.ts#L361-L366 ):那兩個都不捲動,熟那兩家的人會以為要自己先捲 |
 | `meta.headerName` | = TanStack `header`(可為函式 / 元素)那個表頭的名字字串;MUI X(https://github.com/mui/mui-x/blob/v9.18.1/packages/x-data-grid/src/models/colDef/gridColDef.ts#L88-L91 )、AG Grid(https://github.com/ag-grid/ag-grid/blob/release-36.3.0/packages/ag-grid-community/src/entities/colDef.ts#L33-L34 )同名 | `label`:ColumnMeta 裡 label 一族已各有所指(`linkLabel` = 連結顯示字、`ariaLabel` = 格內控件的名字、`options[].label` = 選項字) |
+| `dataTableColumnGroup`、`meta.headerWrap` | 群組 = TanStack 與 MUI X 的 column group(https://mui.com/x/react-data-grid/column-groups/ ),前綴同 `createDataTableColumnHelper`;`wrap` = 資料格換行 `meta.wrap` 同一個字,`header` 前綴同 `meta.headerName` | `children`(AG Grid 的群組欄定義,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/entities/colDef.ts#L164 那一型):React 裡是內容插槽;`wrapHeaderText`(AG Grid):DS 的標頭類欄位一律 `header…` 開頭 |
 | `labels.columnResizeHandle` | `DataTableLabels` 裡元素的名字用名詞(`columnMenu`、`rowDragHandle`)、選單項用動詞(`hideColumn`、`filterByColumn`);把手元件叫 `ResizeHandle`(`../../patterns/resize-handle/`);TanStack `<ColumnResizeHandle`(https://tanstack.com/table/v8/docs/guide/column-sizing )、Fluent UI v9 `TableResizeHandle`(https://github.com/microsoft/fluentui/blob/8382188946052f341180ac87c0ad8884322b00c8/packages/react-components/react-table/library/src/components/TableResizeHandle/TableResizeHandle.tsx#L11-L14 ) | `resizeColumn`:在 React Spectrum 是欄選單項「Resize column」(https://github.com/adobe/react-spectrum/blob/41437456ac83aa4ede752cc1496057da79a765c5/packages/@adobe/react-spectrum/src/table/TableViewBase.tsx#L1052 ) |
 | `showSelectAll` | 照抄 SelectMenu `showSelectAll`(`../SelectMenu/select-menu.spec.md`「API 命名紀錄」)—— 同一個概念同一個字;PrimeReact DataTable(https://github.com/primefaces/primereact/blob/2e8d7ab65e0a4ada086584350986bac849f08f9e/components/lib/datatable/datatable.d.ts#L1501-L1504 )、Primer SelectPanel(https://github.com/primer/react/blob/657b86cfa4bce61eff6298df759de5f4a627f5b6/packages/react/src/SelectPanel/SelectPanel.tsx#L176-L181 )同名 | `hideSelectAll`(Ant Design Table,https://github.com/ant-design/ant-design/blob/73c2238e55f35ca33ab4f585edc75624acf70253/components/table/index.en-US.md#L289 ):DS 已有同義的 `showSelectAll`;`enableSelectAll`(`material-react-table`,https://github.com/KevinVandy/material-react-table/blob/60080592eaefd57f53abec383f449fa7d59168a0/apps/material-react-table-docs/pages/docs/guides/row-selection.mdx#L188 ):`enable*`(`enableColumnMenu` / `enableMultiSort`)開關的是整個功能,這裡多選照舊、只收全選 |
 | `meta.getRowHref`、`meta.ariaLabel`、`apiRef` / `DataTableApi`、I18nProvider `boolean-value` | 依列取值一律 `getRow…`(`getRowOptions(row)`、`getRowId`)、連結網址叫 `href`;`ariaLabel` 是 DOM 自己的屬性名(https://developer.mozilla.org/en-US/docs/Web/API/Element/ariaLabel );`apiRef` 同 MUI X(https://mui.com/x/react-data-grid/api-object/ );componentKey = 模組名 kebab-case | 沒有另外的候選 |

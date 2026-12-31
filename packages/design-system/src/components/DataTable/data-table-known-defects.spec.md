@@ -27,7 +27,7 @@
 
 | # | 什麼情況會遇到 | 現在的行為 | 產品怎麼做 | 為什麼這樣 | 什麼時候重談 |
 |---|---|---|---|---|---|
-| **D** | 用了 TanStack 的欄位群組(`columns: [...]` 巢狀) | 不支援:表頭整列空白,跟表身對不上。型別會擋;用 `as never` / `any` 繞過的,開發期印一則 `datatable/grouped-columns`(正式建置沒有) | 攤平成一層。欄陣列標 `DataTableColumnDef<Row>[]`;標成 `ColumnDef<Row>[]` 也會被擋,那一型包含群組 | 多層表頭要處理跨欄合併,以及它跟釘選、拖欄寬、虛擬捲動的交互,是一個功能、不是一個修補 | 要做多層表頭時,當新功能做 |
+| **D** | 手寫 TanStack 的巢狀欄定義(`{ header, columns: [...] }`) | 只畫得出底下的欄名,沒有群組標題。型別會擋;用 `as never` / `any` 繞過的,開發期印一則 `datatable/grouped-columns`(正式建置沒有) | 標頭分組用 `dataTableColumnGroup`(`./data-table.spec.md`「標頭分組」,0.1.0-beta.170 起)。欄陣列不要標成 TanStack 的 `ColumnDef<Row>[]`,那一型包含群組、會被擋 | 分組要的程式掛在 `dataTableColumnGroup` 建出來的定義上,沒用到的產品才不必打包 | 不改;要分組就用那支函式 |
 | **I** | `dir="rtl"` | DS 從未支援由右到左(`packages/design-system/README.md` 相容矩陣「Document direction:LTR only」),會變怎樣沒有驗證過 | 不要把 `dir="rtl"` 當成已支援 | 是整個 DS 的範圍,不是這張表的缺陷 | DS 決定支援時。寫死左右的地方:表頭凍結線 `.dtPanelBoundaryLeft` / `.dtPanelBoundaryRight`、列區凍結線 `.dtLeftBoundary` / `.dtRightBoundary`、左右釘選面板 `position: sticky` 的 `left` / `right`;`dir="rtl"` 的檢查現在一條都沒有 |
 | **J** | 瀏覽器縮放 110%、螢幕倍率 1.25 / 1.5 | 寬度用整數量(`offsetWidth` / `clientWidth`),殘差實測 ≤ 0.33px,看不到 | 不需要 | 改用 `getBoundingClientRect()` 更糟:縮放時它與 `clientWidth` 不同座標系,會算錯(`./data-table.spec.md` 六之二) | 目前不修 |
 | **U** | 正在編輯一格時去拖欄寬把手,不論拖哪一欄 | 不結算、不退出編輯:打到一半的內容留著,編輯框隨欄寬變形,放開後仍在編輯 | 不需要;這是刻意的 | 拖欄寬時保住編輯內容比中途結算合理,也與 DS 其他拖曳把手一致。把手按下時擋掉預設動作,焦點沒有離開編輯框(`../../patterns/resize-handle/resize-handle.tsx`) | 目前不修 |
@@ -106,7 +106,7 @@
 | A | 右釘選區的表頭佔位格與列的操作格同寬、同左緣 | I21;有缺口,見上 |
 | B | 三區的欄寬都只算一次,表頭與列讀同一個整數;釘選面板的寬 = 欄寬總和(有 `rowActions` 的右面板除外,見上) | I11c |
 | C | 表頭、釘選欄不會因為焦點進去而自己捲開 | I18a;Tab 的那半在 `data-table-header-scroll-sync.mjs` B10 |
-| D | 欄位群組不支援,見上 | 型別 + 開發期提醒 |
+| D | 標頭分組只收 `dataTableColumnGroup` 建的,見上 | 型別 + 開發期提醒;分組本身的閘 `data-table-column-group.mjs` |
 | E | 釘選欄的表頭格是固定寬:滑過出現 ⌄、排序箭頭出現,面板與中間欄的寬都不變 | I20 |
 | F | 同一列在三區一樣高:量三區的自然高取最大值,寫回三區。只在有列可能長高、而且有釘選區時才量(`./data-table.spec.md`「三區等高」) | I15 |
 | G | 表頭一律靠左、不跟欄位的 `align` 走,排序箭頭推不動標題(`./data-table.spec.md` 七) | 前提已消失,不需要 |

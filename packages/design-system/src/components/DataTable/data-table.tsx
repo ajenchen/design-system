@@ -382,7 +382,7 @@ export interface DataTableApi {
 export interface DataTableProps<TData extends RowData>
   extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'>,
     VariantProps<typeof dataTableVariants> {
-  /** 欄定義(不收欄位群組 —— 見 `DataTableColumnDef`) */
+  /** 欄定義,或 `dataTableColumnGroup` 建的一組(標頭分組;不收手寫的巢狀物件) */
   columns: (DataTableColumnDef<TData> | DataTableColumnGroupDef<TData>)[]
   data: TData[]
   size?: TableSize
