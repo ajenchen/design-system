@@ -155,7 +155,7 @@ export interface DataTableColumnVisibilityPanelProps extends React.HTMLAttribute
   /**
    * 產品設定的預設欄位順序(寫法同 `columnOrder`)。目前的順序與它不同 → 出現「恢復預設」,按下順序回到這一份。
    * 面板沒列的 id 略過、它沒寫到的欄照 `columns` 順序接在後面。
-   * 不傳 = `columns` 的定義順序(鎖定欄排最前),也就是回到欄位定義。
+   * 不傳 = `columns` 的定義順序(鎖定欄排最前;有分組時在自己那一層排最前),也就是回到欄位定義。
    * 不另設「不還原順序」開關(data-table.spec.md L4,【AI 推導 2026-11-15】)。
    */
   defaultColumnOrder?: string[]
@@ -185,6 +185,12 @@ const isSameState = (ids: readonly string[], a: PanelResetState, b: PanelResetSt
 const mergeOrder = (first: readonly string[], ids: readonly string[]) => [...new Set([...first, ...ids])]
 
 const leafIds = (column: ColumnVisibilityPanelColumn) => leafColumnDefs([column]).map((c) => c.id)
+
+/** 定義順序,每一層鎖定的排最前(整組都鎖才算這一組鎖定) */
+const lockedFirst = (level: readonly ColumnVisibilityPanelColumn[], locked: ReadonlySet<string>): string[] => {
+  const isLocked = (column: ColumnVisibilityPanelColumn) => leafIds(column).every((id) => locked.has(id))
+  return [...level.filter(isLocked), ...level.filter((c) => !isLocked(c))].flatMap((c) => (c.columns ? lockedFirst(c.columns, locked) : [c.id]))
+}
 
 export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, DataTableColumnVisibilityPanelProps>(({
   columns,
@@ -216,8 +222,8 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   const orderedIds = React.useMemo(() => fullOrder.filter((id) => columnIdSet.has(id)), [fullOrder, columnIdSet])
 
   // 「恢復預設」= 還原這個面板讓人改得動的全部:顯示 / 隱藏 + 順序(拖曳是固定零件,順序恆算)。【AI 推導 2026-11-15】data-table.spec.md L4
-  // 產品給了 `defaultColumnOrder` 就照它(面板沒列的 id 略過);沒給 = `columns` 的定義順序,鎖定欄排最前(回到欄位定義)
-  const defaultOrder = React.useMemo(() => mergeOrder((defaultColumnOrder ?? columnIds.filter((id) => lockedSet.has(id))).filter((id) => columnIdSet.has(id)), columnIds), [columnIds, columnIdSet, lockedSet, defaultColumnOrder])
+  // 產品給了 `defaultColumnOrder` 就照它(面板沒列的 id 略過);沒給 = `columns` 的定義順序,鎖定欄在自己那一層排最前(回到欄位定義;組裡的欄不離開自己那一組)
+  const defaultOrder = React.useMemo(() => mergeOrder((defaultColumnOrder ?? lockedFirst(columns, lockedSet)).filter((id) => columnIdSet.has(id)), columnIds), [columns, columnIds, columnIdSet, lockedSet, defaultColumnOrder])
   const current: PanelResetState = { visibility, order: orderedIds }
   // 沒傳 defaultVisibility = 預設全部顯示(沿用「沒寫 = 顯示」)
   const defaults: PanelResetState = { visibility: defaultVisibility ?? {}, order: defaultOrder }

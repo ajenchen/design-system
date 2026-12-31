@@ -206,23 +206,23 @@ The upgrade transaction does not edit product files. Make these changes in the u
 
 1. **Fix code that reads the `DataTable` column list.** `columns` can now also hold column groups made with `dataTableColumnGroup`, so the type of each item is wider. Only code that takes `columns` from `DataTableProps` and reads each column is affected: declare a list that holds plain columns only as `DataTableColumnDef<Row>[]`.
 2. **Pass the fourth argument on if you call `onColumnReorder` yourself.** The callback now also receives the complete new column order. Callbacks that use only the first three arguments change nothing; a wrapper that calls the callback has to pass `order` along.
-3. **Add 2 labels if you maintain a complete label catalog**, that is, an object that ends with `satisfies I18nLabelCatalog`, or a complete `DataTableColumnVisibilityPanelLabels` object. Products that use `EN_US_LABELS`, the built-in Traditional Chinese, or only a few labels (`I18nLabels`) change nothing. Copy your language from the block below into `data-table-column-visibility-panel`.
+3. **Add 3 labels if you maintain a complete label catalog**, that is, an object that ends with `satisfies I18nLabelCatalog`, or a complete `DataTableColumnVisibilityPanelLabels` object. Products that use `EN_US_LABELS`, the built-in Traditional Chinese, or only a few labels (`I18nLabels`) change nothing. Copy your language from the block below into `data-table-column-visibility-panel`.
 
 ```ts
 export const zhHant = {
-  'data-table-column-visibility-panel': { hideGroup: '隱藏這一組', showGroup: '顯示這一組' },
+  'data-table-column-visibility-panel': { hideGroup: '隱藏這一組', showGroup: '顯示這一組', emptyText: '沒有符合的欄位' },
 }
 
 export const zhHans = {
-  'data-table-column-visibility-panel': { hideGroup: '隐藏这一组', showGroup: '显示这一组' },
+  'data-table-column-visibility-panel': { hideGroup: '隐藏这一组', showGroup: '显示这一组', emptyText: '没有匹配的列' },
 }
 
 export const ja = {
-  'data-table-column-visibility-panel': { hideGroup: 'このグループを非表示', showGroup: 'このグループを表示' },
+  'data-table-column-visibility-panel': { hideGroup: 'このグループを非表示', showGroup: 'このグループを表示', emptyText: '一致する列がありません' },
 }
 
 export const de = {
-  'data-table-column-visibility-panel': { hideGroup: 'Diese Gruppe ausblenden', showGroup: 'Diese Gruppe einblenden' },
+  'data-table-column-visibility-panel': { hideGroup: 'Diese Gruppe ausblenden', showGroup: 'Diese Gruppe einblenden', emptyText: 'Keine passenden Spalten' },
 }
 ```
 

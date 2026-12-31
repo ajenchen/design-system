@@ -102,7 +102,7 @@ Checkbox 和 Radio 是**選擇控件**:長相共用一套,差別只有形狀和�
 | (d) 互斥選一個 | `DropdownMenuRadioItem`(讀屏念得出選中哪一項),預設選完就關:檢視、段落樣式、分裂按鈕的樣式、語言、新做的狀態選單、成員權限。只有兩種留著,每一項明寫 `onSelect={(e) => e.preventDefault()}`:一個選單裡有好幾組要一起調(寬與高);要連著換來看效果、可能再改(列密度、排序方式、變更類型)。既有的切分頁、單選的 Chip 溢出選單、設定狀態用 `DropdownMenuItem` + `selected`,一樣選完就關【AI 推導】 | 不是布林,不用勾選框(`../../patterns/element-anatomy/item-anatomy.spec.md` 規則 B「選擇語意必須對應指示器視覺」)。預設為什麼是關 = `../DropdownMenu/dropdown-menu.spec.md`「Item 類型」。留著的例子:DropdownMenu 展示「子選單」的「列密度」 |
 
 - 不要把 `<Switch>` / `<Checkbox>` 放進 `DropdownMenuItem`(`../DropdownMenu/dropdown-menu.spec.md`「禁止事項」;產品 repo 由寫入檢查擋)。
-- DataTable 欄位顯示面板不是選單:它是浮層裡可拖曳排序的清單,顯示 / 隱藏是列上的眼睛圖示鈕(`../DataTable/data-table.spec.md`「欄位顯示面板的固定零件」)。
+- DataTable 欄位顯示面板長相跟選單一樣,但不用 `DropdownMenu` 做:它是浮層裡可拖曳排序的清單,顯示 / 隱藏是列上的眼睛圖示鈕(`../DataTable/data-table.spec.md`「欄位顯示面板的固定零件」)。
 
 **來源**:(a) 是 user 2026-11-27 定的(逐字):「基本上可以照你建議，確保整個ds在相關的地方沒有衝突且任何情境都能合理解釋且不違背世界級的設計，就照你建議做」;參數名、開關畫在列尾、只看第 2 角度、(b)(c)(d) 與上面的檢驗是【AI 推導】。
 
