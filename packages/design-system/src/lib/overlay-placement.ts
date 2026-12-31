@@ -243,11 +243,10 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
   const padding = String(options.collisionPadding) // 各邊各給的一律同一個字:物件每次重繪都是新的,不拿來比
   useLayoutEffect(() => {
     if (!active) unwatch() // 沒啟用 → 不讀 DOM,只把擺法與上限交回
-    const node = nodeRef.current
-    if (active && node) {
-      node.parentElement!.style.opacity = held ? "0" : ""
-      attach(node as T)
-    } else evaluate()
+    const node = nodeRef.current, shell = node?.parentElement
+    if (shell) shell.style.opacity = active && held ? "0" : "" // 藏著的時候被停用也要放回來,不然一直看不見
+    if (active && node) attach(node as T)
+    else evaluate()
   }, [active, side, align, sideOffset, avoidCollisions, padding, fieldAlign, lockedSide, placement?.stale, held, attach, evaluate, unwatch])
   React.useEffect(() => unwatch, [unwatch])
   // 內容在 effect 裡才變寬:React 18 的 effect 裡的更新比擺位置的 flushSync 晚一輪,中間會照窄的寬畫一格(React 19 兩種一起做,沒有這一格)。

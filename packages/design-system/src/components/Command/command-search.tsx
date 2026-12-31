@@ -61,5 +61,7 @@ function useCommandOptionPlaceDev(ref: React.ForwardedRef<HTMLDivElement>): Reac
  * cmdk 1.1.1 `sort()` 把每個選項搬到群組或清單的最後面,只認得「直接放在清單裡」與「在群組裡(外面多包一層也可以)」,
  * 兩種都不是就 `appendChild(null)` 丟錯,React 把整塊收掉。`shouldFilter={false}` 不排序,不受影響。
  */
-export const useCommandOptionPlace: (ref: React.ForwardedRef<HTMLDivElement>) => React.Ref<HTMLDivElement> =
-  process.env.NODE_ENV !== 'production' ? useCommandOptionPlaceDev : (ref) => ref
+export function useCommandOptionPlace(ref: React.ForwardedRef<HTMLDivElement>): React.Ref<HTMLDivElement> {
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- 建置時就決定走哪一邊,同一份建置裡不會換
+  return process.env.NODE_ENV !== 'production' ? useCommandOptionPlaceDev(ref) : ref
+}

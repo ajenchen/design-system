@@ -79,6 +79,7 @@
  *            L-side-own-width = 開在左右側、內容在左側寬右側窄:觸發點推到右側放得下的地方 → 換到右側就停,不被拉回左側;
  *            L-reopen-late-wide = 內容在 effect 裡才變寬、右側放不下改開在下方:點一下關掉再打開 → 看得到的第一格就在下方(只在 React 18 量:
  *            React 19 的這種更新跟擺位置同一輪做完,畫不出那一格,弄壞也不會紅);
+ *            L-reopen-switched-off = 同一種小窗,打開的同一刻產品把它改成不換側 → 看得見(同樣只在 React 18 量);
  *            L-chase-alive = 虛擬錨點跟著浮層走、判定永遠停不下來 → 頁面照樣有回應。
  *            對照列 C-list-below-fits:欄位在上半部 → 先到、晚到都開在下面。
  *            S-reopen-after-scroll = 剛捲完就關掉、馬上在別處打開 → 第一格就擺對(不等上一份的捲動停下)。
@@ -545,6 +546,14 @@ const MUTANTS = [
     react18Only: true,
     expectRed: ['L-reopen-late-wide'],
     apply: (src) => replaceOnce(src, /\n    hold\(paced\.current\.turned \|\| 0\)/, ''),
+  },
+  {
+    id: 'switched-off-stays-hidden',
+    what: '藏著的時候被停用,外殼的透明沒放回來 —— 小窗開著卻一直看不見(BL-1574 第一版)',
+    file: 'lib/overlay-placement.ts',
+    react18Only: true,
+    expectRed: ['L-reopen-switched-off'],
+    apply: (src) => replaceOnce(src, /if \(shell\) shell\.style\.opacity = active && held/, 'if (shell && active) shell.style.opacity = held'),
   },
   {
     id: 'half-closed-width-lost',
@@ -1037,18 +1046,20 @@ function HalfClosedScene({ card, narrows }) {
   )
 }
 /** 使用者點開、按 Esc 關:內容第一次提交寬 120(右側放得下),effect 裡變成 360(左右都放不下) */
-function LateWide() {
+function LateWide({ onWide }) {
   const [wide, setWide] = React.useState(false)
-  React.useEffect(() => setWide(true), [])
+  React.useEffect(() => { setWide(true); onWide() }, [])
   return <div data-late="" style={{ width: wide ? 360 : 120, height: 60 }}>內容</div>
 }
-function LateWideScene() {
+/** off:第二次打開起,內容變寬的同一個 effect 裡產品把小窗改成  avoidCollisions={false} (不再換側),關掉後改回來 */
+function LateWideScene({ off }) {
+  const opened = React.useRef(0), [free, setFree] = React.useState(false)
   return (
     <>
       <style>{'[data-radix-popper-content-wrapper] > :has([data-late]) { width: max-content !important; min-width: 0 !important; max-width: none !important }'}</style>
-      <Popover>
+      <Popover onOpenChange={(open) => { if (!open) setFree(false) }}>
         <PopoverTrigger asChild><button data-anchor="" style={{ position: 'fixed', left: 200, top: 200, width: 80, height: 32 }}>開</button></PopoverTrigger>
-        <PopoverContent side="right"><LateWide /></PopoverContent>
+        <PopoverContent side="right" avoidCollisions={!free}><LateWide onWide={() => { if (off && opened.current++) setFree(true) }} /></PopoverContent>
       </Popover>
     </>
   )
@@ -1143,7 +1154,7 @@ function Scene() {
   if (s.kind === 'sideways') return <SidewaysScene key={s.family} {...s} />
   if (s.kind === 'self-narrow') return <SelfNarrowScene key={JSON.stringify(s)} {...s} />
   if (s.kind === 'half-closed') return <HalfClosedScene key={JSON.stringify(s)} {...s} />
-  if (s.kind === 'late-wide') return <LateWideScene />
+  if (s.kind === 'late-wide') return <LateWideScene off={s.off} />
   if (s.kind === 'restless') return <RestlessScene key={JSON.stringify(s)} {...s} />
   if (s.kind === 'date-time') return <DateTimeScene key={s.which} which={s.which} />
   if (s.kind === 'side') return <SideScene family={s.family} vw={s.vw} />
@@ -1177,7 +1188,7 @@ const RADIX_TREE = radixOverlayVersions(SOURCE_ROOT)
 const treeReactMajor = Number.parseInt(RADIX_TREE.react ?? '0', 10)
 const REACT19_FROM = treeReactMajor >= 19 ? null : REACT19_TEMPLATE
 /** 只在 React 18 的樹上量的列(19 畫不出那一格):19 的樹沒有這一列,別的突變也不必紅它 */
-const REACT18_ROWS = ['L-reopen-late-wide']
+const REACT18_ROWS = ['L-reopen-late-wide', 'L-reopen-switched-off']
 /** 突變該紅的列:T 列在 React 18 的樹上另有 `-react19` 那一趟,同一個突變兩趟都要紅;`react18Only` 的突變只紅 React 18 那一趟 */
 const wantedRed = (m) => m.expectRed.filter((id) => treeReactMajor < 19 || !REACT18_ROWS.includes(id)).flatMap((id) => (id.startsWith('T-') && REACT19_FROM && !m.react18Only ? [id, `${id}-react19`] : [id])).sort()
 
@@ -2540,10 +2551,10 @@ async function runRestlessChecks(code) {
     return seen
   }
   /** 點開 → 看得到的每一種樣子(還沒擺、外殼透明的不算),再按 Esc 關掉;第一次打開不算,之後 `times` 次才記 */
-  const readLateWide = async (times) => {
+  const readLateWide = async (times, off = false) => {
     await ready()
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.evaluate((s) => window.__scene(s), { kind: 'late-wide' })
+    await page.evaluate((s) => window.__scene(s), { kind: 'late-wide', off })
     const seen = []
     for (let i = 0; i <= times; i++) {
       await page.evaluate(() => {
@@ -2561,7 +2572,7 @@ async function runRestlessChecks(code) {
         requestAnimationFrame(look)
       })
       await page.mouse.click(240, 216)
-      await page.waitForFunction(() => document.querySelector('[data-late]')?.offsetWidth === 360 && window.__lateWide.at(-1) === 'bottom', null, { timeout: WAIT_CAP_MS }).catch(() => {})
+      await page.waitForFunction((end) => document.querySelector('[data-late]')?.offsetWidth === 360 && window.__lateWide.at(-1) === end, off && i ? 'right' : 'bottom', { timeout: WAIT_CAP_MS }).catch(() => {})
       const shown = await page.evaluate(() => { const list = window.__lateWide; window.__lateWide = null; return list })
       if (i) seen.push(shown.join(' → '))
       await page.keyboard.press('Escape')
@@ -2621,7 +2632,7 @@ async function runRestlessChecks(code) {
   // React 18 的 useEffect 在擺好之後才跑:那時已經改到下方,照「左右側改到上下之後,內容變窄 → 不換回左右側」留著,不是這一列要量的 → 只在 19 量
   for (const family of ['popover', 'hovercard', 'tooltip', 'submenu']) for (const when of ['layout', 'microtask', ...(treeReactMajor >= 19 ? ['effect'] : [])]) narrowed.push(await read({ kind: 'self-narrow', family, when }))
   // React 19 畫不出那一格:弄壞也不會紅,綠燈是零證據 → 只在 18 量
-  const late = treeReactMajor < 19 ? await readLateWide(20) : null
+  const late = treeReactMajor < 19 ? await readLateWide(20) : null, off = late && await readLateWide(3, true)
   const chase = await read({ side: 'bottom', chase: true })
   await close()
   return [
@@ -2629,7 +2640,7 @@ async function runRestlessChecks(code) {
     { id: 'L-half-closed-holds', kind: 'contract', title: '開在右側、寬 360 放不下改開在下方,收到一半又打開(小窗、名片;寬固定、打開後自己收成 120)→ 照新的寬停好:寬的在下方且帶著 data-side-fallback、窄的回右側;再推一下觸發點、縮窄視窗都不換側', pass: half.every((m) => m.opened.side === 'bottom' && m.opened.mark === 'bottom' && [m.reopened, m.moved, m.shrunk].every((at) => at.turns === 0 && at.side === (m.narrows ? 'right' : 'bottom') && at.mark === (m.narrows ? null : 'bottom'))), detail: half },
     { id: 'L-side-self-narrow', kind: 'contract', title: '開在右側、內容第一次提交寬 360 左右都放不下,掛上後自己收成 120(小窗、名片、提示、子選單 × 在哪個時機收)→ 照新的寬重判,停在右側', pass: narrowed.every((m) => !m.frozen && m.self?.width === 120 && m.self.beside && !m.self.turned), detail: narrowed },
     { id: 'L-side-own-width', kind: 'contract', title: '開在左右側、內容在左側寬右側窄(小窗、名片):觸發點推到右側放得下的地方 → 換到右側就停,不被拉回左側', pass: own.every((m) => !m.frozen && m.turns === 1 && m.late === 0 && m.end === 'right'), detail: own },
-    ...(late ? [{ id: 'L-reopen-late-wide', kind: 'contract', title: '開在右側、內容在 effect 裡變寬而改開在下方,關掉再點開 20 次 → 每次看得到的第一格就在下方', pass: late.every((m) => m === 'bottom'), detail: late }] : []),
+    ...(late ? [{ id: 'L-reopen-late-wide', kind: 'contract', title: '開在右側、內容在 effect 裡變寬而改開在下方,關掉再點開 20 次 → 每次看得到的第一格就在下方', pass: late.every((m) => m === 'bottom'), detail: late }, { id: 'L-reopen-switched-off', kind: 'contract', title: '同一種小窗,第二次起打開的同一刻產品把它改成 `avoidCollisions={false}` → 每次都看得見、停在右側,不會一直透明', pass: off.every((m) => m.split(' → ').at(-1) === 'right'), detail: off }] : []),
     { id: 'L-chase-alive', kind: 'contract', title: '虛擬錨點跟著浮層走、判定永遠停不下來 → 頁面照樣有回應', pass: !chase.frozen, detail: chase },
   ]
 }
