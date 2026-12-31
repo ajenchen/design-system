@@ -546,7 +546,7 @@ export const ColumnGroupStates: Story = {
         <div data-case="panel" className="w-72">
           <Popover>
             <DataTableColumnVisibilityPanel columns={QUARTER_PANEL_COLUMNS} visibility={panelVisibility} onVisibilityChange={setPanelVisibility}
-              columnOrder={panelOrder} onColumnOrderChange={setPanelOrder} lockedIds={QUARTER_LOCKED_COLUMNS} defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE} />
+              columnOrder={panelOrder} onColumnOrderChange={setPanelOrder} defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE} />
           </Popover>
           <output data-panel-order>{panelOrder.join()}</output>
         </div>
