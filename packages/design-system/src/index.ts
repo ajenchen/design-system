@@ -921,6 +921,7 @@ export type {
 //   - lib/composite-field-focus.ts:isWithinCompositeField(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:useCompositeFieldBlur(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:useOwnTreeEvents(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/drag-sortable-list.ts:sortableListCollision(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/i18n/i18n-context.tsx:resolveI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/i18n/i18n-context.tsx:useI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-coexistence.ts:focusInLaterFloat(lib 沒有 subpath,只供 DS 內部相對 import)
@@ -1064,7 +1065,8 @@ export { COLLECTION_REMOVE_SELECTOR, focusAfterCollectionRemoval } from './lib/c
 export type { CollectionRemovalFocusOptions } from './lib/collection-removal-focus'
 export { fieldOpenProps } from './lib/composite-field-focus'
 export * from './lib/drag-announcements'
-export * from './lib/drag-sortable-list'
+export { useSortableListItem, useSortableListSensors } from './lib/drag-sortable-list'
+export type { UseSortableListItemResult, UseSortableListSensorsOptions } from './lib/drag-sortable-list'
 export * from './lib/drag-visual'
 export * from './lib/i18n/en-us'
 export { I18nProvider, useI18n } from './lib/i18n/i18n-context'

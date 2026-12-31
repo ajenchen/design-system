@@ -853,7 +853,7 @@ const FIRST_LINE_BOX_MIDDLE = 'self-center min-h-[var(--table-first-line)] items
 const FIRST_LINE_SLOT = 'line-slot-[var(--table-first-line)]'
 
 // ── 標準列高 x(2026-12-01 BL-159;data-table.spec.md「四、行高模式」標準列高)──
-// 一行內容的列有多高(含列的下分隔線);內距、第一行中線(列頂 +(x − 分隔線)÷ 2)、固定列高、虛擬捲動估計值都由它推。表頭不跟(2026-12-10,下方 headerRowHeight)。
+// 一行內容的列有多高(含列的下分隔線);內距、第一行中線(列頂 +(x − 分隔線)÷ 2)、固定列高、虛擬捲動估計值都由它推。表頭不跟(2026-12-10,data-table.css `--table-header-row`)。
 // 不傳 `standardRowHeight` = 該 size 的 `--table-row-{size}`(size × 密度那一檔,畫面與 2026-12-01 前相同);
 // 傳 px 數字 = 標準密度下的值:寬鬆密度跟三檔同一條規則 +8(data-table.css「寬鬆密度:三檔統一 +0.5rem」—— 差值 = 當下的
 // `--table-row-sm` 減掉標準密度的 sm 2rem),下限 = 該密度下最矮的一檔 `--table-row-sm`(傳更小 → 夾到下限、開發時警告)。
@@ -1031,11 +1031,6 @@ const EMPTY_VIRTUAL_ITEMS: VirtualItem[] = []
 // 天生涵蓋讓給垂直捲軸的那條 strip,也不可能出現分段接縫。
 const HEADER_PANEL = 'bg-muted'
 
-/** 表頭一列的高與對齊:一行高、格子置中;有標題可以換行的那一列(data-table.spec.md「標頭標題換行」)= 至少一行高、每一格撐滿、跟著最高的那一格長。
- *  換行那一種上下各讓半條線寬、底下再留線的那 1px:只有一行時,字跟不能換行的表頭同一個位置(那邊是 38 高的格子在 39 裡置中)。 */
-const headerRowProps = (wraps: boolean) => wraps
-  ? { className: 'flex', style: { minHeight: 'var(--table-header-row)', paddingBlock: 'calc(var(--table-row-divider-width) / 2) calc(var(--table-row-divider-width) * 1.5)' } }
-  : { className: 'flex items-center h-[var(--table-header-row)] pb-[var(--table-row-divider-width)]' }
 /**
  * overlay 捲軸(macOS 預設,捲軸不佔版面、厚度量到 0)時,橫向代理捲軸疊在表身底部的那一帶高度。
  * 照 AG Grid 37.0.0 的 `INVISIBLE_SCROLLBAR_SIZE = 16`(同一情境的同一個手段;
@@ -2569,7 +2564,8 @@ const frameRemounts = (_editingCellId: string, drawn: TableFrame, wanted: TableF
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 function DataTableInner<TData extends RowData>(
   {
-    columns: columnTree, data, size = 'md', standardRowHeight, verticalAlign, getRowHasExtraContent, maxHeight: maxHeightProp,
+    columns: columnTree,
+    data, size = 'md', standardRowHeight, verticalAlign, getRowHasExtraContent, maxHeight: maxHeightProp,
     overscan = 5, emptyState, loading = false, enableHover = true, bordered,
     estimateRowHeight, tableOptions, rowActions: rowActionsProp, cellErrors,
     pinnedLeftColumns: pinnedLeftColumnsProp, pinnedRightColumns: pinnedRightColumnsProp, inlineEdit = false,
@@ -4647,8 +4643,7 @@ function DataTableInner<TData extends RowData>(
     const grouped = columnTree.filter((c) => c.columns && !('groupParts' in c))
     if (grouped.length === 0) return
     dsDevWarn('datatable/grouped-columns',
-      `[DataTable] ${grouped.length} 個欄位定義手寫了巢狀 \`columns\`,群組標題不會出現。` +
-      '標頭分組請用 dataTableColumnGroup({ id, header, columns }) 建(見 data-table.spec.md「標頭分組」)。',
+      `[DataTable] ${grouped.length} 個欄位定義手寫了巢狀 \`columns\`,群組標題不會出現;請用 dataTableColumnGroup 建(data-table-header.spec.md「標頭分組」)。`,
       { subject: dsDevSubjectOf(tableRef.current) },
     )
   }, [columnTree])
@@ -5174,8 +5169,11 @@ function DataTableInner<TData extends RowData>(
   // 資料列、拖曳影子、虛擬捲動估計值、產品自組的「+ 新增」列(dataTableStandardRowHeight)照舊跟 x。
   // 有任何一欄的欄名可以換行 → 三區的欄名列都改成「至少一行高、跟著最高的那一格長」(headerRowProps)
   const headerWraps = columns.some((c) => c.meta?.headerWrap)
-  const headerAlign = headerWraps ? 'items-start' : 'items-center'
+  const headerAlign = headerWraps && 'items-start' // 沒有欄名換行時,每一格的寫法與畫面都跟以前逐字相同
+  const SortSlot = headerWraps ? ItemPrefix : 'span' // 欄名換行時,箭頭對齊第一行
   const headerPanel = cn(HEADER_PANEL, headerWraps && 'grid') // 三區本來就等高:格線讓裡面那一列把高撐滿
+  /** 分組表格現在每一塊(欄或一組)的位置;沒有分組 = undefined */
+  const groupUnits = React.useCallback(() => columnGroups?.units(table, isSystemColumn), [columnGroups, table])
   const headerDepth = table.getHeaderGroups().length
 
   // ── Cross-region row hover (2026-04-22 D3 perf audit):event delegation 改 per-row closure
@@ -6200,6 +6198,15 @@ function DataTableInner<TData extends RowData>(
     if (enabled && header.column.id === SELECT_COL_ID) {
       // 沒有全選(單選,或多選但 showSelectAll={false},BL-408)→ 跟「可選的列為 0」一樣停用:不畫勾選框、點了不動
       const isHeaderDisabled = selectableVisibleIds.length === 0 || !selectAllEnabled
+      const headerCheckbox = selectAllEnabled && (
+        <Checkbox
+          size={size === 'lg' ? 'lg' : 'md'}
+          checked={headerCheckedState}
+          onCheckedChange={() => toggleHeaderCheckbox()}
+          aria-label={tableLabels.selectAllVisibleRows}
+          disabled={isHeaderDisabled}
+        />
+      )
       return (
         <div
           key={header.id}
@@ -6213,22 +6220,12 @@ function DataTableInner<TData extends RowData>(
           // 加了會變 39、跟隔壁差 1px。**必須帶 fieldDisplayTextClass(size)**:表頭欄間線的內縮量
           // 由 `--table-cell-py` 給,而那個 calc 含 `1lh` —— 不帶字級 class 會繼承到根字級(16/24),
           // 算出 7 而不是隔壁的 8.5,線就跟隔壁不等長(2026-09-24 實測翻案)。
-          className={cn('flex justify-center shrink-0 select-none', headerAlign, fieldDisplayTextClass(size), 'dtHeaderColDivider', !isHeaderDisabled && 'cursor-pointer')}
+          className={cn('flex items-center justify-center shrink-0 select-none', headerAlign, fieldDisplayTextClass(size), 'dtHeaderColDivider', !isHeaderDisabled && 'cursor-pointer')}
           style={{ ...columnSizeStyle(header.column, enableColumnResize, resolvedWidths), ...cellPadding }}
           // 點在全選框本身 = 它自己切換(onCheckedChange),格子略過、不再切一次;兩者都不擋冒泡(BL-214,同選取格 SELECT_CELL_OWN_CLICK)
           onClick={isHeaderDisabled ? undefined : (e) => { if (!pressLandedOnInner(e, SELECT_CELL_OWN_CLICK)) toggleHeaderCheckbox() }}
         >
-          <span className="flex h-[1lh] items-center">
-            {selectAllEnabled && (
-              <Checkbox
-                size={size === 'lg' ? 'lg' : 'md'}
-                checked={headerCheckedState}
-                onCheckedChange={() => toggleHeaderCheckbox()}
-                aria-label={tableLabels.selectAllVisibleRows}
-                disabled={isHeaderDisabled}
-              />
-            )}
-          </span>
+          {headerWraps ? <ItemPrefix>{headerCheckbox}</ItemPrefix> : headerCheckbox}
         </div>
       )
     }
@@ -6311,6 +6308,11 @@ function DataTableInner<TData extends RowData>(
         case 'autoFitColumnWidth': return autoFitColumnWidth()
       }
     }
+    // 會換行的欄名:⌄ 照格子的規則浮在字上、不讓位(掛格子的 group 與 hoverGroup)—— 讓位會重新折行,標頭變高、整張表往下跳。
+    // 已排序時箭頭在第一行最後,替 ⌄ 留它自己那一格(24 + 8),才不會蓋住箭頭;出現前後一樣寬,照樣不重新折行
+    const headerWrap = header.column.columnDef.meta?.headerWrap
+    const menuRoom = headerWrap && sortDir && columnMenu.length > 0
+    const HeaderTitle = headerWrap ? 'span' : TruncatedText
     return (
       <div
         key={header.id}
@@ -6336,7 +6338,7 @@ function DataTableInner<TData extends RowData>(
           // (main 也如此,resize-handle.spec.md 寫的是「跨 boundary 抓得到」)。缺陷 E 的「hover ⌄ 選單撐大釘選面板 max-content」
           // 修正靠的是 columnSizeStyle 給的 inline width / minWidth / maxWidth 固定寬,不是裁切;下面的 `min-w-0` 只是保險
           // (inline minWidth 一定蓋過它)。label 截斷由 TruncatedText 自管。閘:pinned-resize R3。
-          'group group/column-header relative flex gap-2 text-fg-secondary font-normal shrink-0 min-w-0 select-none', headerAlign,
+          'group group/column-header relative flex items-center gap-2 text-fg-secondary font-normal shrink-0 min-w-0 select-none', headerAlign, headerWrap && 'group/cell',
           fieldDisplayTextClass(size),
           // **表頭一律靠左,不跟著欄位的 align 走**(2026-09-04 user 拍板:「header 的規格就是要一致,
           // 只有內容會置右」)。表頭是結構標籤,一整列標題對齊同一條左緣才掃得順;數值右對齊的目的是
@@ -6369,7 +6371,7 @@ function DataTableInner<TData extends RowData>(
             // label ↔ 排序指示 8px(`gap-2`)= 緊跟在字後面的元素與字的全 DS 間距(tabs.spec.md「單個 Trigger 內部」label ─gap-2─ suffix、
             // button.spec.md icon ↔ label 實際 8px、row-suffix.spec.md「列的右端後綴與內容的最小距離」的「不變」一條 —— 推到列最右端的後綴才讀列的右內距);2026-11-12 前是 4px(`gap-1`),
             // 那是 2026-05-22 搬遷時帶進來的值,沒有規格或決策依據(SSOT = data-table.spec.md「Multi-sort header」列)。
-            'flex min-w-0 flex-1 gap-2', headerAlign,
+            'flex items-center min-w-0 flex-1 gap-2', headerAlign,
             // 這一層**不再跟著欄位 align 走**(見外層說明):表頭一律靠左。
             // 排序點擊區維持 `flex-1` 撐滿,點擊範圍不縮水。
             // hover 字色瞬間切換,不寫 transition-colors(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 由底色延伸到字色,待辦總帳 L9 / N4(3))。
@@ -6386,18 +6388,19 @@ function DataTableInner<TData extends RowData>(
             // 實測(column-resize / AppShell 兩個 story、五個欄位):上 9 / 下 10 / 左 9–12 / 右 7(右邊那 7px 是排序箭頭),
             // 四周最小 7px ≥ 4 → 依 focus-canonical「問題二」預設往外。水平捲動時把表頭捲到一半不算「設計上貼邊」(v3 判準)。
             canSort && 'rounded-md',
+            headerWrap && !menuRoom && 'hover-reveal-overlay-content',
           )}
+          // 排序中又能換行:箭頭一直都在,右邊固定讓出 ⌄ 的位置(24 + 間距 8),字不會被它蓋住
+          style={menuRoom ? { marginRight: 32 } : undefined}
         >
-          {header.column.columnDef.meta?.headerWrap
-            ? <span className="min-w-0 break-words">{flexRender(header.column.columnDef.header, header.getContext())}</span>
-            : <TruncatedText className="min-w-0">{flexRender(header.column.columnDef.header, header.getContext())}</TruncatedText>}
+          <HeaderTitle className={cn('min-w-0', headerWrap && 'break-words')}>{flexRender(header.column.columnDef.header, header.getContext())}</HeaderTitle>
           {canSort && sortDir && (
             // 排序指示 = 箭頭 + (多重排序時)順位數字,一個單位、同進同出,佔原本單一箭頭的位置(label 之後、gap-2 = 8px);
             // 寬高由「箭頭 + 數字」決定(2026-11-03;user 2026-10-30 規格,data-table.spec.md「Multi-sort header」列)。
             // 箭頭 ↔ 數字 2px(`gap-0.5`)= user 2026-10-30 視覺偏好(「不用給我看2px和4px的差異,我自己早就看過了,我認為視覺上2px比較好看,主要是不確定合理性」)
             // + AI 合理性查證(data-table.spec.md 同一列):元件內間距由該列自管;2px 比 label ↔ 指示的 8px(gap-2)更近,數字跟著箭頭成組、不跟 label 成組 ——
             // 依 tokens/layoutSpace/layoutSpace.spec.md 規則 3「gap 只看親疏不看 role」的親疏原理(Gestalt proximity)類推(同範疇的間距該規則交給元件 spec 自管)。
-            <span data-sort-indicator="" className="inline-flex h-[1lh] items-center gap-0.5 shrink-0">
+            <SortSlot data-sort-indicator="" className="inline-flex items-center gap-0.5 shrink-0">
               {/* 2026-05-18 改 per user 拍板:DataTable sort 跟 row size 變(轉述)+「做完」approval:
                   原固定 14 違反 uiSize.spec.md Icon Tier(sm/md→16, lg→20)。改 ICON_SIZE[size] 隨 DataTable size prop 變。
                   顏色不釘死(2026-08-18 user 拍板:與 label 同色連動(轉述)):繼承點擊區文字色 —
@@ -6408,7 +6411,7 @@ function DataTableInner<TData extends RowData>(
               {/* 順位數字:字級 / 行高 / 字重繼承表頭字(fieldDisplayTextClass(size),與 label 同一個),顏色繼承點擊區 = 與箭頭同一個 currentColor;
                   1–9 照寫、第 10 個以後「9+」(lib/sort-cycle.ts sortPriorityLabel)。aria-hidden:讀屏的順位走上面的 aria-describedby。 */}
               {priorityLabel && <span data-sort-priority="" aria-hidden className="shrink-0">{priorityLabel}</span>}
-            </span>
+            </SortSlot>
           )}
           {/* `hidden` 而不是 sr-only:sr-only 的字會算進排序區(role=button)的名字;被 aria-describedby 直接指到的 hidden 節點仍算描述
               (accname 1.2 §4.3.2 step 2A「not directly referenced by aria-labelledby or aria-describedby」)。 */}
@@ -6435,7 +6438,7 @@ function DataTableInner<TData extends RowData>(
             沒有滑過能力的裝置(觸控)不另外處理,跟桌機同一套 —— user 2026-09-26 對「手機上滑過才出現的按鈕」已決「先維持」、不客製
             (governance/planning/2026-09-25-interaction-and-hover-remediation.md 的 L11 那一列,含原話)。2026-11-12 AI 曾在這裡加過
             「不能滑過的裝置 ⌄ 恆顯示」(c78b35e1),做的正是當時沒被選的選項,2026-11-14 收回。2026-12-04 起(BL-006)觸控點一下表頭也露出 ⌄,跟桌機同一套。 */}
-        {columnMenu.length > 0 && <ItemSuffix data-col-menu="" className="h-[1lh]" hoverReveal hoverGroup="column-header">
+        {columnMenu.length > 0 && <ItemSuffix data-col-menu="" hoverReveal hoverGroup={headerWrap ? 'cell' : 'column-header'}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <ItemInlineActionButton
@@ -6576,9 +6579,15 @@ function DataTableInner<TData extends RowData>(
     // 整列仍是一行高(border-box)40,不影響對齊。
     // (**註解不可寫成 `return (` 之後的 JSX 註解** —— `tsc -b` 會過但 esbuild 會炸,
     //  見失敗記憶索引「JSX 註解放在根元素前」。)
+    /** 表頭一列的高與對齊:一行高、格子置中;有標題可以換行的那一列(data-table-header.spec.md「標頭標題換行」)= 至少一行高、每一格撐滿、跟著最高的那一格長。
+     *  換行那一種上下各讓半條線寬、底下再留線的那 1px:只有一行時,字跟不能換行的表頭同一個位置(那邊是 38 高的格子在 39 裡置中)。 */
+    const headerRowProps = (wraps: boolean) => wraps
+      ? { className: 'flex', style: { minHeight: 'var(--table-header-row)', paddingBlock: 'calc(var(--table-row-divider-width) / 2) calc(var(--table-row-divider-width) * 1.5)' } }
+      : { className: cn('flex items-center pb-[var(--table-row-divider-width)]', { sm: 'h-[var(--table-row-sm)]', md: 'h-[var(--table-row-md)]', lg: 'h-[var(--table-row-lg)]' }[size]) }
     // 落點線:目標是一組時,標題與那一側最外面的欄名各畫一段(edge),線從上到下連著
-    const drop = dropIndicator?.type === 'column' && dropIndicator.side !== 'inside' ? { id: dropIndicator.id, side: dropIndicator.side } : null
-    const dropIds = drop && (columnGroups?.units(table).edge(drop.id, drop.side) ?? [drop.id])
+    // 欄的落點只有前後(`columnDropSide`);`inside` 是列才有的
+    const drop = dropIndicator?.type === 'column' ? (dropIndicator as { id: string; side: 'before' | 'after' }) : null
+    const dropIds = drop && (groupUnits()?.edge(drop.id, drop.side) ?? [drop.id])
     const dropSideOf = (id: string) => (dropIds?.includes(id) ? drop!.side : null)
     const names = (
       <div role={rowRole} aria-rowindex={columnGroups && rowRole ? headerDepth : undefined} {...headerRowProps(headerWraps)}>
@@ -6651,6 +6660,7 @@ function DataTableInner<TData extends RowData>(
         widthOf={(column) => resolvedWidths.get(column.id) ?? column.getSize()}
         enableResize={enableColumnResize}
         enableReorder={enableColumnReorder}
+        actionsAfter={isRight && hasRowActions}
         minColumnWidth={MIN_COLUMN_WIDTH}
         resizeWires={columnResizeWires}
         resizeLabel={tableLabels.columnResizeHandle}
@@ -6793,7 +6803,7 @@ function DataTableInner<TData extends RowData>(
     // 2026-12-11 BL-408:表頭選取格畫不畫全選勾選框(showSelectAll)
     selectAllEnabled,
     // BL-1580:標頭分組的接點、欄名能不能換行
-    columnGroups, headerWraps,
+    columnGroups, groupUnits, headerWraps,
   ]
   // 欄頭格的輸入(不含欄寬:每一格另比自己的寬);整列表頭另依此刻的欄寬 —— 拖欄寬時列不跟著重畫(rowColumnSizing),
   // 表頭那一格要(把手的 aria-valuenow 要跟上)
@@ -7574,7 +7584,7 @@ function DataTableInner<TData extends RowData>(
       // 行為:**永遠 hug rows**,只在被約束時才 cap + body shrink + V scroll。
       // 簡單需求:有約束 → rows 沒超就 hug;超就 cap+scroll;RWD 同理。
       // 標準列高(BL-159):`--table-standard-row` 由 data-table.css `[data-table-size]` 在這個元素上宣告預設(= `--table-row-{size}`);
-      // 傳了 standardRowHeight 才用行內樣式蓋(資料列的內距、列高與估計值讀它;表頭不讀 —— headerRowHeight、data-table.css「表頭格的上下內距」)。沒傳時行內樣式不變、畫面與改前相同
+      // 傳了 standardRowHeight 才用行內樣式蓋(資料列的內距、列高與估計值讀它;表頭不讀 —— data-table.css「表頭格的上下內距」)。沒傳時行內樣式不變、畫面與改前相同
       // (列的 class 改成讀這個變數,DOM 的 class 字串跟改前不同)。
       // 每張表各自宣告 → 表格格子裡的表格不繼承外層的值。
       style={{ ...(isFillHeight && { maxHeight: height }), ...standardRowStyle, ...style }}
@@ -8054,8 +8064,8 @@ function DataTableInner<TData extends RowData>(
   // droppable,所以「左邊只剩鎖定欄」自然就是不動,不需要另外寫規則。欄另外只在自己那一區(columnZoneOf)。
   // 分組時欄只在自己那一組裡換位、一組當成一塊跟旁邊的換(data-table-column-group.tsx columnUnits);沒有分組 = 只看哪一區
   const columnScopeOf = React.useCallback(
-    (id: string) => columnGroups?.units(table).get(id)?.scope ?? columnZoneOf(id),
-    [columnGroups, table, columnZoneOf],
+    (id: string) => groupUnits()?.get(id)?.scope ?? columnZoneOf(id),
+    [groupUnits, columnZoneOf],
   )
   const keyboardCoordinateGetter = React.useMemo(
     () => createStepToNeighborCoordinateGetter((targetId, activeId, ctx) => {
@@ -8277,8 +8287,8 @@ function DataTableInner<TData extends RowData>(
 
   // 可以跟 `sourceId` 換位的每一塊,照畫面由左到右:沒有分組 = 全部可以換位的欄(別區的由落點判定擋);有分組 = 同一組(或同樣在最外層)的
   const columnOrderAround = React.useCallback((sourceId: string): string[] =>
-    columnGroups?.units(table).siblings(sourceId).filter((u) => !u.locked && !isSystemColumn(u.id)).map((u) => u.id) ?? reorderableColumnIdsRef.current,
-  [columnGroups, table])
+    groupUnits()?.movable(sourceId) ?? reorderableColumnIdsRef.current,
+  [groupUnits])
 
   const handleDragOver = React.useCallback((e: { active: { id: string | number; data?: { current?: { type?: 'row' | 'column' } } }; over: { id: string | number } | null; collisions?: Parameters<typeof treeDropFromCollisions>[0] }) => {
     const { active, over } = e
@@ -8338,12 +8348,8 @@ function DataTableInner<TData extends RowData>(
   const describeDragItem = React.useCallback((item: DragItemRef): DragItemInfo & { count: number } => {
     const id = String(item.id)
     if (item.data?.current?.type === 'column') {
-      // 分組時念的是「在自己那一組(或最外層)裡的第幾個」:跨組換不了位,拿整張表的位置來念會對不上
-      const units = columnGroups?.units(table).siblings(id).filter((u) => !isSystemColumn(u.id))
-      if (units) {
-        const at = units.findIndex((u) => u.id === id)
-        return { name: units[at]?.name || undefined, position: at + 1 || undefined, count: units.length }
-      }
+      const units = groupUnits()
+      if (units) return units.describe(id)
       const ids = columnsOnScreen(table).map((c) => c.id).filter((colId) => !isSystemColumn(colId))
       const column = table.getColumn(id)
       const index = ids.indexOf(id)
@@ -8353,7 +8359,7 @@ function DataTableInner<TData extends RowData>(
     const index = siblings.indexOf(id)
     // 列名與選單 / 對話框同一份(rowNameOf:getRowName → title 欄;BL-257 (d))
     return { name: rowNameOf(id), position: index + 1 || undefined, count: siblings.length }
-  }, [table, allRowIds, parentMap, rowNameOf, columnGroups])
+  }, [table, allRowIds, parentMap, rowNameOf, groupUnits])
 
   const handleDragEnd = React.useCallback((e: DragEndEvent) => {
     reorderOutcomeRef.current = null
@@ -8376,15 +8382,15 @@ function DataTableInner<TData extends RowData>(
     const landed = { ...describeDragItem(over), name: describeDragItem(active).name }
     if (type === 'column') {
       reorderOutcomeRef.current = { ...landed, kind: 'column' }
-      const units = columnGroups?.units(table)
+      const units = groupUnits()
       const side = columnDropSide(columnOrderAround(sourceId), sourceId, targetId)
       const moved = units?.get(sourceId)?.leaves ?? [sourceId]
       const around = units?.get(targetId)?.leaves ?? [targetId]
       // 整份欄順序(含藏起來的欄):把搬的那幾欄拿出來,接到目標那一塊的前面 / 後面
       const all = table.getAllLeafColumns().map((c) => c.id).filter((id) => !isSystemColumn(id))
       const order = all.filter((id) => !moved.includes(id))
-      const at = order.flatMap((id, i) => (around.includes(id) ? [i] : []))
-      order.splice(side === 'before' ? at[0] : at[at.length - 1] + 1, 0, ...all.filter((id) => moved.includes(id)))
+      const at = order.map((id) => around.includes(id))
+      order.splice(side === 'before' ? at.indexOf(true) : at.lastIndexOf(true) + 1, 0, ...all.filter((id) => moved.includes(id)))
       onColumnReorder?.(units?.get(sourceId)?.columnId ?? sourceId, units?.get(targetId)?.columnId ?? targetId, side, order)
       return
     }
@@ -8402,7 +8408,7 @@ function DataTableInner<TData extends RowData>(
     if (!position) return
     // 同一層第 newIdx + 1 列(往下放在目標之後、往上放在它之前,都落在目標原本的位置);名字見 describeDragItem
     reorderOutcomeRef.current = afterRowWrite(onRowReorder?.(sourceId, targetId, position), { ...landed, kind: 'row' })
-  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, columnGroups, table, columnOrderAround, describeDragItem, treeMove, resolveTreeRowDrop, rowMoveOutcome, onRowMove, onRowDropRejected, rowWriteSettled, rowWriteTrips, resetDrag])
+  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, groupUnits, table, columnOrderAround, describeDragItem, treeMove, resolveTreeRowDrop, rowMoveOutcome, onRowMove, onRowDropRejected, rowWriteSettled, rowWriteTrips, resetDrag])
 
   // 2026-05-06 v11:column reorder collision detection — drag column 時 droppable filter
   // 只保留 column id(避免 over 觸發 row);drag row 走 rowDropCollisionDetection。
@@ -8414,14 +8420,14 @@ function DataTableInner<TData extends RowData>(
     if (activeData?.type === 'column') {
       const sourceId = String(args.active.id)
       const columns = args.droppableContainers.filter(c => (c.data.current as { type?: 'row' | 'column' } | undefined)?.type === 'column')
-      const units = columnGroups?.units(table)
-      const zoneOf = (id: string) => units?.get(id)?.zone ?? columnZoneOf(id)
+      const units = groupUnits()
       const inZone = columns.filter(c => String(c.id) !== sourceId && columnScopeOf(String(c.id)) === columnScopeOf(sourceId))
       // 凍結欄蓋在捲動的欄上面:兩個都命中時,指標其實在凍結欄上
-      const under = pointerWithin({ ...args, droppableContainers: columns })
-      const top = under.find(h => zoneOf(String(h.id)) !== 'center') ?? under[0]
+      const pointerCoordinates = units?.onNames(args.pointerCoordinates, args.droppableRects) ?? args.pointerCoordinates
+      const under = pointerWithin({ ...args, pointerCoordinates, droppableContainers: columns })
+      const top = under.find((h) => (units?.get(String(h.id))?.zone ?? columnZoneOf(String(h.id))) !== 'center') ?? under[0]
       // 分組:指標下的欄換算成跟被拖的那一塊同一層的(拖沒分組的欄經過一組的子欄 → 那一組)
-      const topId = top && (units ? units.lift(String(top.id), sourceId) : String(top.id))
+      const topId = top && (units?.lift(String(top.id), sourceId) ?? String(top.id))
       if (topId === sourceId) return [] // 指標還在自己的欄頭上
       const pointer = inZone.find(c => c.id === topId)
       // 鍵盤(沒有指標)一次一格,拖影的中心就對在下一格的中心(createStepToNeighborCoordinateGetter)→ 認中心最近的那一欄。
@@ -8437,7 +8443,7 @@ function DataTableInner<TData extends RowData>(
       return targetId === null ? [] : [{ id: targetId }]
     }
     return rowDropCollisionDetection(args)
-  }, [rowDropCollisionDetection, columnZoneOf, columnScopeOf, columnOrderAround, columnGroups, table, dragScroll])
+  }, [rowDropCollisionDetection, columnZoneOf, columnScopeOf, columnOrderAround, groupUnits, dragScroll])
 
   // ── L5 分頁列(2026-07-06,詳 data-table.spec.md「L5:分頁」段)────────────────
   // 間距 tight = layoutSpace spec 規則 3「跨範疇 functional 交互」;頁碼靠右

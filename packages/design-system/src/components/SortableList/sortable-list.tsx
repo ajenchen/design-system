@@ -34,7 +34,7 @@
 import * as React from 'react'
 import { GripVertical, Lock, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
+import { DndContext, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { FieldInnerLayerProvider } from '@/design-system/components/Field/field-context'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
@@ -44,7 +44,7 @@ import { focusableContainer, relayDetachingItem } from '@/design-system/lib/coll
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { type DragItemKind, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { dragHandleCursorClass } from '@/design-system/lib/drag-visual'
-import { useSortableListItem, useSortableListSensors } from '@/design-system/lib/drag-sortable-list'
+import { sortableListCollision, useSortableListItem, useSortableListSensors } from '@/design-system/lib/drag-sortable-list'
 import { ROW_OWN_CLICK, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
@@ -140,7 +140,7 @@ export const SortableList = React.forwardRef<HTMLDivElement, SortableListProps>(
         style={surface ? ({ '--item-px': 'var(--layout-space-loose)', ...style } as React.CSSProperties) : style}
         {...props}
       >
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={(e) => { byPointerRef.current = 'clientX' in e.activatorEvent }} onDragEnd={handleDragEnd} accessibility={drag.accessibility}>
+        <DndContext sensors={sensors} collisionDetection={sortableListCollision} onDragStart={(e) => { byPointerRef.current = 'clientX' in e.activatorEvent }} onDragEnd={handleDragEnd} accessibility={drag.accessibility}>
           {drag.liveRegion}
           <SortableContext items={items as string[]} strategy={verticalListSortingStrategy}>
             {/* 清單放在 Field 裡時,每一列的控件是那一列的、不是這個 Field 的(field.spec.md「一個 Field 放一組控件」) */}
@@ -184,6 +184,11 @@ export type SortableListItemProps = {
   endContent?: React.ReactNode
   /** 鎖定:不能拖、別列排不到它的位置;把手位改成鎖頭圖示;不能點的列名稱改停用色,可點的列維持正文色(例:DataTable 永遠在第一欄的欄位) */
   locked?: boolean
+  /**
+   * 這一列底下的子清單(放一份 `SortableList gutter="none"`;例:欄位顯示面板的組名列,底下是那一組的欄)。
+   * 拖這一列時子清單跟著走;子清單是自己的一份,裡面的列只在裡面排。縮排由子清單的 `className` 給。
+   */
+  nested?: React.ReactNode
   /** 把手的讀屏名稱(例:`拖曳重排`;一排同名分不出哪一列時帶名稱:`拖曳重排「清單」`) */
   dragHandleLabel: string
 } & (SortableListItemSelectProps | SortableListItemStaticProps)
@@ -193,9 +198,9 @@ export type SortableListItemProps = {
  * 把手 = ItemInlineActionButton md + GripVertical(只有 grab 游標);拖曳中整列跟著移、來源半透。
  */
 export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListItemProps>(
-  ({ id, children, startIcon: StartIcon, endContent, locked = false, dragHandleLabel, onSelect, selectLabel, selected }, forwardedRef) => {
+  ({ id, children, startIcon: StartIcon, endContent, nested, locked = false, dragHandleLabel, onSelect, selectLabel, selected }, forwardedRef) => {
     // Conditional hooks 不行 —— 永遠呼 useSortable(經 lib/drag-sortable-list.ts),鎖定列 disabled(listeners no-op)
-    const sortable = useSortableListItem(id, { disabled: locked })
+    const sortable = useSortableListItem(id, { disabled: locked, nested: !!nested })
     // ref callback 只依賴 setNodeRef(dnd-kit 給的穩定函式)與 forwardedRef —— 先解構,依賴才寫得出來(react-hooks/exhaustive-deps)
     const { setNodeRef } = sortable
     const rowRef = React.useRef<HTMLDivElement>(null)
@@ -210,10 +215,9 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
     const selectable = onSelect !== undefined
     const { t } = useI18n()
     const lockId = React.useId()
-    return (
+    const row = (
       <MenuItem
-        ref={ref}
-        style={sortable.style}
+        {...(!nested && { ref, style: sortable.style })}
         // 外層不是 listbox:列不宣告 option(MenuItem「ARIA 單一 owner gate」);可點的列由下面那顆按鈕承接鍵盤
         role="presentation"
         selected={selectable ? selected : undefined}
@@ -264,6 +268,7 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
         <ItemLabel className={cn('block', locked && !selectable && 'text-fg-disabled')}>{children}</ItemLabel>
       </MenuItem>
     )
+    return nested ? <div ref={ref} style={sortable.style}>{row}{nested}</div> : row
   },
 )
 SortableListItem.displayName = 'SortableListItem'

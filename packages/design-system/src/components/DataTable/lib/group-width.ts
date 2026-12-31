@@ -1,5 +1,5 @@
 /**
- * 拉群組右邊的線時,新的總寬怎麼分給底下的欄(純函式;data-table.spec.md「標頭分組」)。
+ * 拉群組右邊的線時,新的總寬怎麼分給底下的欄(純函式;data-table-header.spec.md「標頭分組」)。
  *
  * 依 `starts`(按下那一刻的寬)的比例分;碰到上下限的欄停在那裡,剩下的由其他欄照比例補 ——
  * 同 AG Grid 37.0.0 `columnResize/groupResizeFeature.ts`(實測 200:100 拉 +90 → 260:130)。

@@ -378,7 +378,7 @@ export const ColumnReorder: Story = {
   },
 }
 
-/* ── 標頭分組(BL-1580;data-table.spec.md「標頭分組」):同一批數字分兩季比,欄名重複靠上面那一層分 ── */
+/* ── 標頭分組(BL-1580;data-table-header.spec.md「標頭分組」):同一批數字分兩季比,欄名重複靠上面那一層分 ── */
 interface AccountQuarter { id: string; customer: string; owner: string; target: number; actual: number; rate: number; lastTarget: number; lastActual: number; lastRate: number }
 
 const ACCOUNT_QUARTERS: AccountQuarter[] = [
@@ -391,11 +391,20 @@ const ACCOUNT_QUARTERS: AccountQuarter[] = [
 
 const quarterCol = createDataTableColumnHelper<AccountQuarter>()
 
+/** 「欄位顯示」面板的清單照標頭的組列:兩個「目標」靠上面的組名分 */
+const QUARTER_PANEL_COLUMNS: React.ComponentProps<typeof DataTableColumnVisibilityPanel>['columns'] = [
+  { id: 'customer', label: '客戶' },
+  { id: 'owner', label: '業務' },
+  { id: 'thisQuarter', label: '本季', columns: [{ id: 'target', label: '目標' }, { id: 'actual', label: '實際' }, { id: 'rate', label: '達成率' }] },
+  { id: 'lastQuarter', label: '上季', columns: [{ id: 'lastTarget', label: '目標' }, { id: 'lastActual', label: '實際' }, { id: 'lastRate', label: '達成率' }] },
+]
+const QUARTER_LOCKED_COLUMNS = ['customer']
+
 export const ColumnGroups: Story = {
   name: '標頭分組',
   render: () => {
     const columns = React.useMemo(() => [
-      quarterCol.accessor('customer', { header: '客戶', meta: { type: 'string', width: 140 } }),
+      quarterCol.accessor('customer', { header: '客戶', meta: { type: 'string', width: 140, locked: true } }),
       quarterCol.accessor('owner', { header: '業務', meta: { type: 'string', width: 110 } }),
       dataTableColumnGroup<AccountQuarter>({
         id: 'thisQuarter', header: '本季', columns: [
@@ -413,15 +422,34 @@ export const ColumnGroups: Story = {
       }),
     ], [])
     const [columnOrder, setColumnOrder] = React.useState<string[]>([])
+    const [columnVisibility, setColumnVisibility] = React.useState<Record<string, boolean>>({})
     return (
       <ExampleGroup className="max-w-5xl">
         <DocText>
-          兩季都有「目標、實際、達成率」，用上面那一層分。點欄名排序；拖欄名只在自己那一組裡換位置，拖「本季」整組一起搬；拖「本季」右側的分隔線，底下三欄照比例一起變寬。
+          兩季都有「目標、實際、達成率」，用上面那一層分。點欄名排序；拖欄名只在自己那一組裡換位置，拖「本季」整組一起搬；拖「本季」右側的分隔線，底下三欄照比例一起變寬。「欄位顯示」也照組列：按「本季」的眼睛，整組一起隱藏。
         </DocText>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="tertiary" size="sm" startIcon={Eye} className="self-end">欄位顯示</Button>
+          </PopoverTrigger>
+          <PopoverContent align="end">
+            <DataTableColumnVisibilityPanel
+              columns={QUARTER_PANEL_COLUMNS}
+              visibility={columnVisibility}
+              onVisibilityChange={setColumnVisibility}
+              columnOrder={columnOrder}
+              onColumnOrderChange={setColumnOrder}
+              lockedIds={QUARTER_LOCKED_COLUMNS}
+              defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE}
+            />
+          </PopoverContent>
+        </Popover>
         <DataTable
           columns={columns}
           data={ACCOUNT_QUARTERS}
           maxHeight="none"
+          columnVisibility={columnVisibility}
+          onColumnVisibilityChange={setColumnVisibility}
           tableOptions={{ state: { columnOrder } }}
           enableColumnResize
           enableColumnReorder
@@ -432,19 +460,16 @@ export const ColumnGroups: Story = {
   },
 }
 
-/* ── 標頭標題換行(BL-1580;data-table.spec.md「標頭標題換行」):哪一欄可以換行由產品逐欄指定 ── */
+/* ── 標頭標題換行(BL-1580;data-table-header.spec.md「標頭標題換行」):哪一欄可以換行由產品逐欄指定 ── */
 export const HeaderWrap: Story = {
   name: '標題換行',
   render: () => {
     const columns = React.useMemo(() => [
       quarterCol.accessor('customer', { header: '客戶', meta: { type: 'string', width: 160 } }),
-      dataTableColumnGroup<AccountQuarter>({
-        id: 'thisQuarter', header: '本季', columns: [
-          quarterCol.accessor('target', { header: '目標', meta: { type: 'number', width: 110 } }),
-          quarterCol.accessor('actual', { header: '實際', meta: { type: 'number', width: 120 } }),
-          quarterCol.accessor('rate', { header: '達成率（含已簽約未入帳）', meta: { type: 'number', suffix: '%', width: 150, headerWrap: true } }),
-        ],
-      }),
+      quarterCol.accessor('owner', { header: '業務', meta: { type: 'string', width: 120 } }),
+      quarterCol.accessor('target', { header: '目標', meta: { type: 'number', width: 110 } }),
+      quarterCol.accessor('actual', { header: '實際', meta: { type: 'number', width: 120 } }),
+      quarterCol.accessor('rate', { header: '達成率（含已簽約未入帳）', meta: { type: 'number', suffix: '%', width: 170, headerWrap: true } }),
     ], [])
     const [sorting, setSorting] = React.useState<SortingState>([{ id: 'actual', desc: true }])
     return (
@@ -464,7 +489,10 @@ export const HeaderWrap: Story = {
   },
 }
 
-/* 標頭分組的各種情況,給 data-table-column-group 閘量:釘選把一組切成三段(標題換行、橫捲)、可以改寬與拖欄的一張、組裡再分組並藏欄。 */
+/* 標頭分組的各種情況,給 data-table-column-group 閘量:釘選把一組切成三段(標題換行、橫捲)、可以改寬與拖欄的一張、組裡再分組並藏欄、
+   攤開的「欄位顯示」面板、筆數多到只畫看得到的列(虛擬捲動)又釘選。 */
+const MANY_QUARTERS: AccountQuarter[] = Array.from({ length: 400 }, (_, i) => ({ ...ACCOUNT_QUARTERS[i % ACCOUNT_QUARTERS.length], id: `m${i}` }))
+
 export const ColumnGroupStates: Story = {
   name: '標頭分組各種情況',
   tags: ['test-only'],
@@ -494,6 +522,9 @@ export const ColumnGroupStates: Story = {
     const nested = React.useMemo(() => [people[0], dataTableColumnGroup<AccountQuarter>({ id: 'year', header: '全年', columns: quarter(false) }), people[1]], [])
     const [columnOrder, setColumnOrder] = React.useState<string[]>([])
     const [columnVisibility, setColumnVisibility] = React.useState<Record<string, boolean>>({ rate: false })
+    // 上季的「達成率」先藏起來(組名那一列的眼睛 = 還有欄隱藏)
+    const [panelVisibility, setPanelVisibility] = React.useState<Record<string, boolean>>({ lastRate: false })
+    const [panelOrder, setPanelOrder] = React.useState<string[]>([])
     return (
       <ExampleStack>
         <div data-case="pinned" className="w-[640px]">
@@ -511,6 +542,16 @@ export const ColumnGroupStates: Story = {
           {/* 藏整組 / 全部藏:閘按這兩顆 */}
           <Button onClick={() => setColumnVisibility({ rate: false, lastTarget: false, lastActual: false, lastRate: false })}>隱藏上季</Button>
           <Button onClick={() => setColumnVisibility({ target: false, actual: false, rate: false, lastTarget: false, lastActual: false, lastRate: false })}>隱藏全年</Button>
+        </div>
+        <div data-case="panel" className="w-72">
+          <Popover>
+            <DataTableColumnVisibilityPanel columns={QUARTER_PANEL_COLUMNS} visibility={panelVisibility} onVisibilityChange={setPanelVisibility}
+              columnOrder={panelOrder} onColumnOrderChange={setPanelOrder} lockedIds={QUARTER_LOCKED_COLUMNS} defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE} />
+          </Popover>
+          <output data-panel-order>{panelOrder.join()}</output>
+        </div>
+        <div data-case="virtual" className="w-[900px]">
+          <DataTable columns={plain} data={MANY_QUARTERS} maxHeight={320} enableColumnResize pinnedLeftColumns={['customer']} />
         </div>
       </ExampleStack>
     )

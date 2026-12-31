@@ -220,6 +220,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 **規則(格,全 DS)**:表格格子裡滑過 / 鍵盤焦點 / 裡面選單開著才出現的鈕(`ItemSuffix hoverReveal hoverGroup="cell"`:網址格與標題格的編輯鉛筆 = LinkInput `viewEditAction` `revealGroup: 'cell'`,以及產品自訂格的動作),**收起同上一節(寬 0、不佔位);出現時浮在字上:不讓位、字不重新換行、整列高度不變**。
 
 - **為什麼跟列尾不同**:格的寬是欄寬,讓位會讓換行的格重新換行、整列長高。
+- **表頭 ⌄**:一行的欄名照上一節讓位;會換行的欄名(`../../components/DataTable/data-table.spec.md`「標頭標題換行」)讓位一樣會重新折行、把整張表往下推,所以照本節浮在字上【AI 推導,0.1.0-beta.170】。
 - **位置**:貼著內容右緣、對第一行。
 - **被蓋住的字**:第一行字尾用遮罩淡出 —— 鈕底下透明、往左 16px 漸淡(= Tabs 溢出的淡出寬,`../horizontal-overflow/horizontal-overflow.tsx` `FADE_WIDTH`;用遮罩、不疊底色,理由同 `../horizontal-overflow/horizontal-overflow.spec.md`「`scroll` 與 `menu` 共用的做法」);第二行以後不淡出。
 - **一格最多兩顆**(Button text xs iconOnly,`./inline-action.spec.md` 實例表),第三顆起收進「⋯」選單(那一顆算在兩顆裡;留在外面的是最常用的那一個動作【AI 推導】)。只管格子:列尾幾顆照各元件自己的規格(樹狀列最多 2 顆,`../../components/TreeView/tree-view.spec.md`「Hover-only Inline Actions」),放不下由名字截斷讓位(上一節)。
