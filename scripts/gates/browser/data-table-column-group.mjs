@@ -16,6 +16,7 @@ import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, requireStorybookBuild, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SELFTEST = process.argv.includes('--selftest')
@@ -64,7 +65,14 @@ const names = (h) => h.cells.filter((c) => !c.group)
 const groups = (h) => h.cells.filter((c) => c.group)
 const order = (h) => names(h).map((c) => c.col).join(' ')
 const settle = () => settleAfterInteraction(page, { frames: 6 })
-async function open(id, waitFor) { await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(STORY + id)}&viewMode=story`, { waitFor, settleFrames: 6, notFound: server.notFound }) }
+// 換行、截斷靠中文字寬:第一則範例開好就確認中文是用真的中文字型畫的,不成立 = 儀器失效(BL-276)
+let cjkFont = null
+async function open(id, waitFor) {
+  await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(STORY + id)}&viewMode=story`, { waitFor, settleFrames: 6, notFound: server.notFound })
+  if (cjkFont) return
+  cjkFont = await probeCjkFont(page, { within: '#storybook-root' })
+  if (!cjkFont.ok) throw new StoryRenderInstrumentError({ reason: describeCjkFont(cjkFont) })
+}
 async function drag(from, to, side) {
   const f = await page.locator(from).boundingBox(), t = await page.locator(to).boundingBox()
   await page.mouse.move(f.x + 30, f.y + 15); await page.mouse.down(); await page.mouse.move(f.x + 42, f.y + 18, { steps: 4 })
