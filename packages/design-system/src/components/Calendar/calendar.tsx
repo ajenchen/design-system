@@ -394,7 +394,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     if (view === 'agenda') return Array.from({ length: agendaDays }, (_, i) => addDays(refDay, i))
     return [refDay]
   }, [view, refDayMs, resolvedWeekStartsOn, isShown, agendaDays])
-  // 週 / 日 / 議程的標題【TITLE-MONTH(定)】:日 = 年月日;週 / 議程 = 年月,跨月 = 月份區間(calendar-layout.ts calendarPeriodTitle 決定寫哪一種)
+  // 週 / 日 / 年 / 議程的標題【TITLE-MONTH(定)】:日 = 年月日;年 = 年份;週 / 議程 = 年月,跨月 = 月份區間(calendar-layout.ts calendarPeriodTitle 決定寫哪一種)
   const periodTitleKind = view === 'month' || view === 'year' ? null : calendarPeriodTitle(view, periodDays, refDate)
   const periodTitle = view === 'year' ? formatters.yearTitle.format(refDate)
     : periodTitleKind === null ? monthTitle
@@ -491,7 +491,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     // 週 / 日的停靠點由 TimeGridView 自己記;換一個號碼 = 回到預設(今天那一欄的 scrollTime 那一格)
     setTodayNonce((n) => n + 1)
   }
-  // ‹ ›(calendar-views.spec.md「工具列」‹ ›,D3):月 ±1 個月、週 ±1 週、日 ±1 天、議程 ±agendaDays 天
+  // ‹ ›(calendar-views.spec.md「工具列」‹ ›,D3):月 ±1 個月、週 ±1 週、日 ±1 天、年 ±1 年、議程 ±agendaDays 天
   const stepPeriod = (direction: 1 | -1) => {
     const add = { month: addMonths, week: addWeeks, day: addDays, year: addYears, agenda: addDays }[view]
     setRefDate(add(refDate, view === 'agenda' ? direction * agendaDays : direction))
@@ -499,7 +499,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const handlePrev = () => stepPeriod(-1)
   const handleNext = () => stepPeriod(1)
   const [todayNonce, setTodayNonce] = React.useState(0)
-  // ‹ › 與導覽區的讀屏名稱:月檢視照舊用個別參數,週 / 日 / 議程用 labels(calendar-views.spec.md「API」labels 那條)
+  // ‹ › 與導覽區的讀屏名稱:月檢視照舊用個別參數,週 / 日 / 年 / 議程用 labels(calendar-views.spec.md「API」labels 那條)
   const names = calendarNavNames(labels, view, agendaDays, { nav: navAriaLabel, prev: prevAriaLabel, next: nextAriaLabel })
   // 工具列窄寬(calendar.spec.md「工具列」窄寬那條;action-bar.spec.md 第七節,2026-12-04 D14 / BL-183 延伸):工具列容器 = 收合 hook 的容器。
   // 標題不註冊(列裡唯一可壓縮,hook 以下限計);檢視切換 priority 預設 0 + menuFallback(第一階換成下拉鈕、永遠不進「…」);

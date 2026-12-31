@@ -2,7 +2,7 @@
 /**
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「**反白的那一項被拿掉**(點一項它就從清單移走、別人刪了它)」
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「反白停著的那一項後來才變成停用(別人先選走了、名額滿了)→ 反白留在原處,↑ / ↓ 從那裡往上、往下找」
- * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「按 `Enter`、`←` 這些不搬反白也不換字的鍵不算」
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「或搜尋字變了;按 `Enter`、`←` 這些不搬反白也不換字的鍵不算」
  * @gate-contract
  *   保證: 清單裡反白的那一項被拿掉之後,反白與清單停在哪。
  *        鍵盤 → 反白第一項、看得到;滑鼠不動連點、手指連點 → 清單停在原處,反白接到補上來的那一項(停用項跳過);整批換掉(包含 key 寫編號的)、清空再回來照樣回到最上面;反白在別項的不動;滑到停用項清掉的反白,清單捲動、按 Enter、原來那一項被拿掉都不會自己回來,搜尋字變了才回到第一項。
@@ -63,7 +63,8 @@ w.__row = (value: string) => document.querySelector('[cmdk-item][data-value="' +
 w.__read = () => { const port = w.__port(), on = document.querySelector('[cmdk-item][data-selected="true"]') as HTMLElement | null, at = on?.getBoundingClientRect(), box = port.getBoundingClientRect(); return { top: Math.round(port.scrollTop), on: on ? on.dataset.value + (at!.top >= box.top - 1 && at!.bottom <= box.bottom + 1 ? '' : '(看不到)') : '沒有反白', picked: w.__picked.join('、') } }
 root.render(<p data-harness-ready="">ready</p>)
 `
-const goneRow = (id, show, what, want, act) => ({ id: `gone-${id}`, group: 'gone', show, what: `反白的那一項被拿掉:${what}`, run: async ({ page, d }) => {
+/** 滑到停用項清掉反白的那幾列自成一組:弄壞的程式只重跑同一組,拿掉一項的那幾種弄壞不必連它們一起重跑(單支上限 180 秒);現行原始碼那一趟照樣每一列都量 */
+const goneRow = (id, show, what, want, act) => ({ id: `gone-${id}`, group: id.startsWith('cleared') ? 'cleared' : 'gone', show, what: `反白的那一項被拿掉:${what}`, run: async ({ page, d }) => {
   const read = async () => { await d.settle(); return page.evaluate(() => window.__read()) }
   /** 把那一項捲到清單中間,回它的正中央 */
   const center = async (value) => { const at = await page.evaluate((v) => { const port = window.__port(), box = port.getBoundingClientRect(), row = window.__row(v).getBoundingClientRect(); port.scrollTop += row.top - box.top - box.height / 2 + row.height / 2; const now = window.__row(v).getBoundingClientRect(); return [now.x + 60, now.y + now.height / 2] }, value); await d.settle(); return at }
@@ -173,14 +174,14 @@ process.exitCode ||= await runSourceRows({
     { id: 'gone-press-unseen', group: 'gone', what: '點到時不記,手指點的那一項沒有反白過', file: 'components/Command/command.tsx', red: ['gone-finger', 'gone-finger-held'], apply: (s) => replaceOnce(s, /if \(e\.type === 'click'\) note\(e\)/, 'void 0') },
     { id: 'gone-press-early', group: 'gone', what: '按下時就記,按著時清單一有變動就被蓋掉', file: 'components/Command/command.tsx', red: ['gone-finger', 'gone-finger-held'], apply: (s) => replaceOnce(s, /if \(e\.type === 'click'\) note\(e\)/, "if (e.type === 'pointerdown') note(e)") },
     { id: 'gone-press-off', group: 'gone', what: '停用項按下也記', file: 'components/Command/command.tsx', red: ['gone-pressed-off'], apply: (s) => replaceOnce(s, /closest<HTMLElement>\(SELECTABLE_OPTION_SELECTOR\)/, "closest<HTMLElement>('[cmdk-item]')") },
-    { id: 'gone-batch-too', group: 'gone', what: '整批換掉也當成拿掉一項', file: 'components/Command/command.tsx', red: ['gone-batch', 'gone-batch-index', 'gone-refill', 'gone-cleared-typed-field'], apply: (s) => replaceOnce(s, /top === head && /, '') },
+    { id: 'gone-batch-too', group: 'gone', what: '整批換掉也當成拿掉一項', file: 'components/Command/command.tsx', red: ['gone-batch', 'gone-batch-index', 'gone-refill'], apply: (s) => replaceOnce(s, /top === head && /, '') },
     { id: 'gone-batch-by-element', group: 'gone', what: '第一項有沒有換,比的是畫面元素不是值', file: 'components/Command/command.tsx', red: ['gone-batch-index', 'gone-remount'], apply: (s) => replaceOnce(s, /first\?\.getAttribute\('data-value'\)/, '(first as any)') },
     { id: 'gone-refill-same', group: 'gone', what: '清空的時候不重記第一項', file: 'components/Command/command.tsx', red: ['gone-refill'], apply: (s) => replaceOnce(s, /if \(active \|\| !first\) head = top/, 'if (active) head = top') },
     { id: 'gone-over-pressed', group: 'gone', what: '不看反白在不在別項,一律重新接', file: 'components/Command/command.tsx', red: ['gone-pressed'], apply: (s) => replaceOnce(s, /\(active \?\? first\) === first && /, '') },
-    { id: 'gone-cleared-empty', group: 'gone', what: '清掉反白時交給套件空字串:每掛上一列它就自己選第一項(修前)', file: 'components/Command/command-pointer-release.ts', red: ['gone-cleared-far', 'gone-cleared-enter', 'gone-cleared-enter-single', 'gone-cleared-enter-field'], apply: (s) => replaceOnce(s, /next \|\| NO_OPTION/, 'next') },
-    { id: 'gone-cleared-too', group: 'gone', what: '指標清掉的反白也補', file: 'components/Command/command.tsx', red: ['gone-cleared', 'gone-cleared-far', 'gone-cleared-enter', 'gone-cleared-enter-single', 'gone-cleared-enter-field'], apply: (s) => replaceOnce(s, /=== first && !releasedRef\.current/, '=== first') },
-    { id: 'gone-cleared-any-key', group: 'gone', what: '清掉之後按 Enter 也算結束,清單一變動就補目前掛著的第一列(修前)', file: 'components/Command/command-pointer-release.ts', red: ['gone-cleared-enter', 'gone-cleared-enter-single', 'gone-cleared-enter-field'], apply: (s) => replaceOnce(s, /const releasedRef = React\.useRef\(false\)/, "$&\n  React.useEffect(() => { window.addEventListener('keydown', (e) => { if (e.key === 'Enter') releasedRef.current = false }) }, [])") },
-    { id: 'gone-cleared-typed-late', group: 'gone', what: '清單空著時打的字不算數', file: 'components/Command/command.tsx', red: ['gone-cleared-typed-field'], apply: (s) => replaceOnce(s, /if \(text !== undefined && text !== actedAt\) releasedRef\.current = false /, '') },
+    { id: 'gone-cleared-empty', group: 'cleared', what: '清掉反白時交給套件空字串:每掛上一列它就自己選第一項(修前)', file: 'components/Command/command-pointer-release.ts', red: ['gone-cleared-far', 'gone-cleared-enter', 'gone-cleared-enter-single', 'gone-cleared-enter-field'], apply: (s) => replaceOnce(s, /next \|\| NO_OPTION/, 'next') },
+    { id: 'gone-cleared-too', group: 'cleared', what: '指標清掉的反白也補', file: 'components/Command/command.tsx', red: ['gone-cleared', 'gone-cleared-far', 'gone-cleared-enter', 'gone-cleared-enter-single', 'gone-cleared-enter-field'], apply: (s) => replaceOnce(s, /=== first && !releasedRef\.current/, '=== first') },
+    { id: 'gone-cleared-any-key', group: 'cleared', what: '清掉之後按 Enter 也算結束,清單一變動就補目前掛著的第一列(修前)', file: 'components/Command/command-pointer-release.ts', red: ['gone-cleared-enter', 'gone-cleared-enter-single', 'gone-cleared-enter-field'], apply: (s) => replaceOnce(s, /const releasedRef = React\.useRef\(false\)/, "$&\n  React.useEffect(() => { window.addEventListener('keydown', (e) => { if (e.key === 'Enter') releasedRef.current = false }) }, [])") },
+    { id: 'gone-cleared-typed-late', group: 'cleared', what: '清單空著時打的字不算數', file: 'components/Command/command.tsx', red: ['gone-cleared-typed-field'], apply: (s) => replaceOnce(s, /if \(text !== undefined && text !== actedAt\) releasedRef\.current = false /, '') },
     { id: 'off-as-shipped', group: 'off', what: '照套件的,找不到停用的那一項(修前)', file: 'components/Command/command-disabled-reason.tsx', red: ['off-down', 'off-up', 'off-letter', 'off-last'], apply: (s) => replaceOnce(s, /,\$\{HELD_DISABLED_OPTION\}/, '') },
     { id: 'off-ends-too', group: 'off', what: '頭尾鍵也把停用的那一項算進去', file: 'components/Command/command-disabled-reason.tsx', red: ['off-home', 'off-end', 'off-meta'], apply: (s) => replaceOnce(s, /const toEnd = [^\n]+/, 'const toEnd = false') },
     { id: 'off-meta-forgotten', group: 'off', what: '⌘↓ 沒當成頭尾鍵', file: 'components/Command/command-disabled-reason.tsx', red: ['off-meta'], apply: (s) => replaceOnce(s, /const toEnd = event\.metaKey \|\| /, 'const toEnd = ') },
