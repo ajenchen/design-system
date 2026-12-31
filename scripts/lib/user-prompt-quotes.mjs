@@ -31,7 +31,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { PASTED_CONTENT, classifyConsentPrompt, loadConsentPolicy, retractionIn, userVoiceOfPrompt } from './release-consent-language.mjs'
+import { PASTED_CONTENT, classifyConsentPrompt, holdIn, loadConsentPolicy, oneLine, releaseHoldIn, retractionIn, userVoiceOfPrompt } from './release-consent-language.mjs'
 import { promptRecordOrigin, userVoiceText } from '../../packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs'
 
 /** 比對用:⏎ 與所有空白拿掉。 */
@@ -603,7 +603,9 @@ function saidInToolResult(entry) {
     .map((block) => plainText(block.content)).filter((text) => text.includes(REFUSAL_SAID))
     .map((text) => ({ kind: 'refusal', raw: text.slice(text.indexOf(REFUSAL_SAID) + REFUSAL_SAID.length).trim() }))
   const beside = sentByMachine(entry) ? '' : [plainText(entry.message.content), attachedNote(entry.message.content)].filter((text) => text.trim()).join('\n')
-  return [...(lines.length ? [{ kind: 'answer', raw: lines.join('\n') }] : []), ...refusals, ...(beside ? [{ kind: 'beside', raw: beside }] : [])]
+  // said = 這則裡 user 自己選的、打的(不含題目文字):之後有沒有收回只看這一段
+  const picked = questions.flatMap((question) => [answers?.[question], annotations?.[question]?.notes].flat()).filter(Boolean).join('\n')
+  return [...(lines.length ? [{ kind: 'answer', raw: lines.join('\n'), said: picked }] : []), ...refusals, ...(beside ? [{ kind: 'beside', raw: beside }] : [])]
 }
 
 /**
@@ -698,18 +700,22 @@ function sentTimeOf(item, said, waiting) {
  * AI 忙著發版時 user 說的「先不要」只在這裡;那裡看不出是誰送的 → undelivered(先擋,進到對話後再照來源定)。沒有 → null。
  * 排程 / 代理 / 系統送的「不要發版」不算(那種撤回由同包 ③ 的撤回結算還原)。只帶 session 那條路與帶編號的落地共用這一支。
  */
-export function laterUserWithdrawal(said, afterMs, policy = loadConsentPolicy(), { sent = [], waiting = [] } = {}) {
+export function laterUserWithdrawal(said, afterMs, policy = loadConsentPolicy(), { sent = [], waiting = [], answers = [] } = {}) {
   // 同意那一則可能排過隊:它送出之後、進對話之前送來的「先不要」,時間比 afterMs 早 —— 拿雙方的送出時間比(只多抓:時間晚於 afterMs 的一律算)
   const own = said.find((item) => item.time === afterMs && item.origin === 'user' && item.voice)
   const from = own ? sentTimeOf(own, said, sent) : afterMs
-  const takesBack = (item) => item !== own && (item.time > afterMs || (item.sentTime ??= sentTimeOf(item, said, sent)) >= from) && Boolean(item.voice) && (['withdraw', 'deferred'].includes(consentVerdictOf(item, policy)) || Boolean(retractionIn(item.voice, policy)))
+  const takesBack = (item) => item !== own && (item.time > afterMs || (item.sentTime ??= sentTimeOf(item, said, sent)) >= from) && Boolean(item.voice) && (['withdraw', 'deferred'].includes(consentVerdictOf(item, policy)) || Boolean(retractionIn(item.voice, policy)) || Boolean(releaseHoldIn(item.voice, policy)))
+  // 選項題的回答與備註、拒絕動作時打的字、夾在工具結果後面的字也是 user 在同意之後說的(BL-1577)
+  const aside = answers.filter((item) => item.time > from).map((item) => ({ at: item.at, time: item.time, voice: userVoiceOfPrompt(item.said ?? item.raw, policy) }))
+    .find((item) => item.voice && (['withdraw', 'deferred'].includes(consentVerdictOf(item, policy)) || retractionIn(item.voice, policy) || releaseHoldIn(item.voice, policy)))
   const heard = said.find((item) => item.origin === 'user' && takesBack(item))
-  if (heard) return heard
+  if (heard && (!aside || heard.time <= aside.time)) return heard
+  if (aside) return aside
   const queued = waiting.find((item) => item.time > from && takesBack(item))
   return queued ? { ...queued, undelivered: true } : null
 }
 
-const withdrawnLaterReason = (sessionId, at, later) => `session ${sessionId} 裡你 ${at} 說的那一則之後,${later.at} 又說了「${later.voice.trim().slice(0, 40)}」(撤回在後;${later.undelivered ? '還沒進到對話、還不知道是不是你打的,先停;是你打的又真的要發版' : '真的要發版'},請再說一次「發版」)`
+const withdrawnLaterReason = (sessionId, at, later) => `session ${sessionId} 裡你 ${at} 說的那一則之後,${later.at} 又說了「${oneLine(later.voice)}」(撤回在後;${later.undelivered ? '還沒進到對話、還不知道是不是你打的,先停;是你打的又真的要發版' : '真的要發版'},請再說一次「發版」)`
 
 /**
  * session 紀錄裡依原話找 user 打的那一則。回傳 { status, reason, file?, at?, promptId? }(promptId = 那一則的編號;排隊訊息 = 吸收它的那一回合):
@@ -725,13 +731,14 @@ export function consentSessionProvenance({ sessionId, quote, recordedAt = null, 
   if (!REFERENCE_ID.test(String(sessionId ?? '')) || !key) return { status: 'no-reference', reason: '沒有 session 編號或原話,找不了對話紀錄' }
   const recordedMs = Date.parse(String(recordedAt ?? ''))
   const until = (Number.isFinite(recordedMs) ? recordedMs : Date.now()) + CONSENT_RECORD_SKEW_MS
-  const { said, read, sent, waiting } = sessionMessages({ sessionId, until, transcripts, roots, policy })
+  const answers = []
+  const { said, read, sent, waiting } = sessionMessages({ sessionId, until, transcripts, roots, policy, answers })
   if (!read) return { status: 'unmeasured', reason: `本機找不到 session ${sessionId} 的對話紀錄(量不到,不算通過)` }
   const users = said.filter((item) => item.origin === 'user' && item.voice && quoteKey(item.voice).includes(key))
   const consents = users.filter((item) => consentVerdictOf(item, policy) === 'consent')
   if (consents.length) {
     const best = consents[consents.length - 1]
-    const later = laterUserWithdrawal(said, best.time, policy, { sent, waiting })
+    const later = laterUserWithdrawal(said, best.time, policy, { sent, waiting, answers })
     if (later) return { status: 'withdrawn', reason: withdrawnLaterReason(sessionId, best.at, later), file: best.file, at: best.at }
     return { status: 'user', reason: `session ${sessionId} 裡 ${best.at} 那一則是你打的字、整則是發版同意(${best.reason})`, file: best.file, at: best.at, promptId: best.promptId }
   }
@@ -762,10 +769,43 @@ export function consentWithdrawnAfter({ sessionId, at, recordedAt = null, transc
   }
   const recordedMs = Date.parse(String(recordedAt ?? ''))
   const until = (Number.isFinite(recordedMs) ? recordedMs : Date.now()) + CONSENT_RECORD_SKEW_MS
-  const { said, read, sent, waiting } = sessionMessages({ sessionId, until, transcripts, roots, policy })
+  const answers = []
+  const { said, read, sent, waiting } = sessionMessages({ sessionId, until, transcripts, roots, policy, answers })
   if (!read) return { status: 'unmeasured', reason: `本機找不到 session ${sessionId} 的對話紀錄,確認不了之後 user 有沒有再說撤回` }
-  const later = laterUserWithdrawal(said, afterMs, policy, { sent, waiting })
+  const later = laterUserWithdrawal(said, afterMs, policy, { sent, waiting, answers })
   return later ? { status: 'withdrawn', reason: withdrawnLaterReason(sessionId, at, later), at: later.at, ...(later.undelivered ? { undelivered: true } : {}) } : null
+}
+
+/** 看得懂的字數:只數字母、文字、數字;空白、標點、符號、看不見的字元(零寬、填充字)都不算。 */
+const legibleLength = (text) => (String(text ?? '').replace(/\p{Default_Ignorable_Code_Point}/gu, '').match(/[\p{L}\p{N}]/gu) ?? []).length
+export const HOLD_REASON_MIN = 6
+/** 一筆放行有沒有寫到能讀:理由至少 HOLD_REASON_MIN 個字、判定人至少 1 個字。寫收據(consent-rule)與讀收據共用這一支。 */
+export const holdRulingWritten = (one) => legibleLength(one?.reason) >= HOLD_REASON_MIN && legibleLength(one?.by) >= 1
+const holdRulingKey = (at, quote) => `${Date.parse(String(at ?? ''))}|${quoteKey(quote)}`
+
+/**
+ * 第二級:同意那一則與之後 user 說的話裡,帶暫停 / 猶豫的詞、但不是明確收回發版的那些(講別件事或判不出)→ 協調者沒逐句寫明前不得合併。
+ * rulings = 收據裡已寫的 [{ quote: 整則原話, at: 那一則的時間, reason, by }];時間與整則原話都相等才算寫過 —— 同樣的字之後再說一次是另一句,要另外判。讀不到紀錄由收回判定那一支回 unmeasured,這裡回空。
+ * 回傳 [{ at, text, cue }](由舊到新)。明確收回的不在這裡(consentWithdrawnAfter),寫理由也放不過。
+ */
+export function consentHoldsToRule({ sessionId, at, recordedAt = null, rulings = [], transcripts = [], roots = transcriptRoots(), policy = loadConsentPolicy() } = {}) {
+  const afterMs = Date.parse(String(at ?? ''))
+  if (!REFERENCE_ID.test(String(sessionId ?? '')) || !Number.isFinite(afterMs)) return []
+  const recordedMs = Date.parse(String(recordedAt ?? ''))
+  const until = (Number.isFinite(recordedMs) ? recordedMs : Date.now()) + CONSENT_RECORD_SKEW_MS
+  const answers = []
+  const { said, read, sent, waiting } = sessionMessages({ sessionId, until, transcripts, roots, policy, answers })
+  if (!read) return []
+  const own = said.find((item) => item.time === afterMs && item.origin === 'user' && item.voice)
+  const from = own ? sentTimeOf(own, said, sent) : afterMs
+  const later = [
+    ...said.filter((item) => item.origin === 'user' && (item === own || item.time > afterMs || sentTimeOf(item, said, sent) >= from)),
+    ...waiting.filter((item) => item.time > from),
+    ...answers.filter((item) => item.time > from).map((item) => ({ at: item.at, time: item.time, voice: userVoiceOfPrompt(item.said ?? item.raw, policy) })),
+  ]
+  const ruled = new Set((Array.isArray(rulings) ? rulings : []).filter(holdRulingWritten).map((one) => holdRulingKey(one.at, one.quote)))
+  return later.filter((item) => item.voice && holdIn(item.voice, policy) && !releaseHoldIn(item.voice, policy) && !ruled.has(holdRulingKey(item.at, item.voice)))
+    .sort((a, b) => a.time - b.time).map((item) => ({ at: item.at, text: item.voice, cue: holdIn(item.voice, policy) }))
 }
 
 /**
@@ -782,16 +822,19 @@ export function messagesAfterConsent({ sessionId, at, until = Date.now(), transc
   if (!read) return { ...none, status: 'unmeasured', reason: `本機找不到 session ${sessionId} 的對話紀錄` }
   const own = said.find((item) => item.time === afterMs && item.origin === 'user' && item.voice)
   const from = own ? sentTimeOf(own, said, sent) : afterMs
-  const later = said.filter((item) => item !== own && (item.time > afterMs || sentTimeOf(item, said, sent) >= from))
+  // 同意那一則是兩則以上併成的 → 它自己也列(標併):併在後面那幾句是同意之後送的,整則仍判同意時不列就看不到
+  const later = said.filter((item) => (item !== own || item.mergedHint) && (item.time > afterMs || sentTimeOf(item, said, sent) >= from))
   const withNote = (item) => [item.raw, item.note].filter((text) => text?.trim()).join('\n')
   const listed = later.filter((item) => item.origin === 'user' || !item.known)
   const queued = waiting.filter((item) => item.time > from && item.time <= until)
+  // 整則都是代理 / 子代理 / 背景通知的框、框外沒有字(BL-1577 (2))→ 只給則數
+  const machineOnly = (item) => ONLY_NOTIFICATION.test(item.raw) || (Boolean(item.raw.trim()) && !userVoiceOfPrompt(item.raw, policy))
   const items = [
     ...listed.map((item) => ({ at: item.at, time: item.time, text: withNote(item), kind: item.origin === 'user' ? 'user' : 'unlabeled', merged: Boolean(item.mergedHint) })),
     ...answers.filter((item) => item.time > from).map((item) => ({ at: item.at, time: item.time, text: item.raw, kind: item.kind, merged: false })),
-    ...queued.filter((item) => !ONLY_NOTIFICATION.test(item.raw)).map((item) => ({ at: item.at, time: item.time, text: withNote(item), kind: 'queued', merged: false })),
+    ...queued.filter((item) => !machineOnly(item)).map((item) => ({ at: item.at, time: item.time, text: withNote(item), kind: 'queued', merged: false })),
   ].filter((item) => item.text.trim()).sort((a, b) => a.time - b.time)
-  return { status: 'read', items, others: later.length - listed.length + queued.filter((item) => ONLY_NOTIFICATION.test(item.raw) && !later.some((one) => quoteKey(one.raw).includes(quoteKey(item.raw)))).length, unreadable }
+  return { status: 'read', items, others: later.length - listed.length + queued.filter((item) => machineOnly(item) && !later.some((one) => quoteKey(one.raw).includes(quoteKey(item.raw)))).length, unreadable }
 }
 
 // ── 舊版 hook 記的收據(2026-12-18 規格核對 r1 必修 4)──────────────────────────────────────────────────────────────

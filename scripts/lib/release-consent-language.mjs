@@ -70,7 +70,7 @@ const WORKFLOW_PATH = resolve(ROOT, 'infra/governance/release-workflow.json')
 export function loadConsentPolicy(path = WORKFLOW_PATH) {
   const policy = JSON.parse(readFileSync(path, 'utf8')).releaseConsent
   if (!policy) throw new Error('release-workflow.json 缺 releaseConsent 判準')
-  for (const key of ['consentPhrases', 'questionMarkers', 'denialMarkers', 'priorConsentAssertions', 'aNotAQuestions', 'conditionalMarkers', 'mentionPrefixes', 'directiveEndings', 'enumerationSeparators', 'retractionPhrases', 'retractionLeads', 'retractionTails', 'courtesyTails', 'nonUserFrames', 'nonUserPreambles']) {
+  for (const key of ['consentPhrases', 'questionMarkers', 'denialMarkers', 'priorConsentAssertions', 'aNotAQuestions', 'conditionalMarkers', 'mentionPrefixes', 'directiveEndings', 'enumerationSeparators', 'holdCues', 'releaseHoldCues', 'retractionPhrases', 'retractionLeads', 'retractionTails', 'courtesyTails', 'nonUserFrames', 'nonUserPreambles']) {
     if (!Array.isArray(policy[key]) || policy[key].length === 0) {
       throw new Error(`releaseConsent.${key} 必須是非空陣列 —— 判準缺一項就等於那一面沒有防線`)
     }
@@ -214,6 +214,40 @@ export function retractionIn(text, policy = loadConsentPolicy()) {
 }
 
 /**
+ * 暫停或猶豫的話分兩級(BL-1577)。清單列不完,合併前的逐則清單仍要讀。
+ *   holdIn        = holdCues 或 releaseHoldCues 命中任一 → 回那一小段。只中 holdCues 的是「講別件事或判不出」:先停、列原文,
+ *                   由協調者逐句寫明「講的不是發版」記進收據才放行(release-orchestrator consent-rule)。
+ *   releaseHoldIn = 明確收回或暫停發版:releaseHoldCues 命中,或某一小段除了語助詞就只有那個停頓的詞(沒有別的對象)→ 要 user 再說一次。
+ * 兩者都不刪既有同意以外的東西、不把任何判定改寬。
+ */
+export function holdIn(text, policy = loadConsentPolicy()) {
+  return firstCue(said(text), [...policy.releaseHoldCues, ...policy.holdCues])
+}
+export function releaseHoldIn(text, policy = loadConsentPolicy()) {
+  const value = said(text)
+  const release = firstCue(value, policy.releaseHoldCues)
+  if (release) return release
+  // 一小段(標點、換行切開)除了語助詞整段就是停頓詞 = 沒有別的對象
+  const bare = (part) => part.replace(/[\s\p{P}\p{Extended_Pictographic}啊喔哦啦了吧嘛耶呢欸嗯]+/gu, '')
+  for (const part of value.split(/[\n\r，,。.！!？?；;、：:…~～]+/u)) {
+    const hold = firstCue(part.trim(), policy.holdCues)
+    if (hold && bare(part) === bare(hold)) return hold
+  }
+  return null
+}
+const said = (text) => String(text ?? '').replace(PASTED_CONTENT, '\n').replace(/\p{Cf}/gu, '')
+function firstCue(value, cues) {
+  for (const cue of cues) {
+    const hit = new RegExp(cue, 'iu').exec(value)
+    if (hit) return hit[0].replace(/^[\s，,。.！!？?；;、：:]+/u, '')
+  }
+  return null
+}
+
+/** 給人讀的原文:收成一行(命令列輸出一行一個判定)。 */
+export const oneLine = (text) => String(text ?? '').trim().replace(/[\t\r]+/gu, ' ').replace(/\n+/gu, ' ⏎ ')
+
+/**
  * @returns {{verdict: 'consent'|'withdraw'|'question'|'deferred'|'mention'|'none', reason: string}}
  *   consent  = 記錄同意
  *   withdraw = 撤回既有同意
@@ -225,7 +259,10 @@ export function retractionIn(text, policy = loadConsentPolicy()) {
 export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
   const judged = classifyByPhrase(text, policy)
   const retraction = judged.verdict === 'consent' ? retractionIn(text, policy) : null
-  return retraction ? { verdict: 'withdraw', reason: `同一則裡有收回的意思「${retraction}」;真的要發版,請單獨再說一次「發版」` } : judged
+  if (retraction) return { verdict: 'withdraw', reason: `同一則裡有收回的意思「${retraction}」;真的要發版,請單獨再說一次「發版」` }
+  // 同一則裡講別件事或判不出的停頓詞不在這裡擋:記下,合併前停下等協調者逐句寫明(consentHoldsToRule)
+  const hold = judged.verdict === 'consent' ? releaseHoldIn(text, policy) : null
+  return hold ? { verdict: 'deferred', reason: `同一則裡有收回或暫停發版的話「${hold}」。原文:「${oneLine(text)}」;真的要發版,請單獨再說一次「發版」` } : judged
 }
 
 /** 判定順序第 1–8 點。 */
@@ -373,7 +410,8 @@ function classifyByPhrase(text, policy) {
  * 兩面在 scripts/tests/tools/test-release-self-audit.mjs「AI 端:同意詞後面還接著字」那一段鎖住(RC-LANG-FP 規格核對必修 1)。
  */
 export function isReleaseRequestPhrase(text, policy = loadConsentPolicy()) {
-  const { verdict } = classifyConsentPrompt(text, policy)
+  // 停頓用詞只用來少收同意;這裡問的是「AI 是不是在要同意」,套上去反而少擋(BL-1577:只收緊),所以照沒有那份清單的判定
+  const { verdict } = classifyConsentPrompt(text, { ...policy, holdCues: [], releaseHoldCues: [] })
   if (verdict === 'consent') return true
   return verdict === 'mention' && consentPhraseUses(String(text), policy).unprefixed
 }
