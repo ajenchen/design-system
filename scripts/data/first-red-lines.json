@@ -1,5 +1,5 @@
 {
- "about": "推上去第一次讀回就紅、而且在那一輪的頭本機重現過的檢查行,加上推前別的指令抓到、漏掉就會讓第一次讀回紅的行(第七輪推前四支,照當時回報收,沒另外重現)(line = ci.yml 原文;BL-1021)。--merge-point --cheap-static 推前一律先跑沒有 notFixed 的每一行(要先建 lib 的由執行器先建),不看單支秒數。拿前四輪看:只有一輪的紅全在這幾支裡;四次推送各在本機多跑約 3 分(合約 13 分),換那一輪約 40 分。不跑的行在 notFixed 寫理由。localSeconds = 本機單獨量到的秒數,十三行合計 176 秒,另加 build:lib 約 25 秒。test:public-surface 72 秒是四支全跑完;紅的那幾輪第一支就停,只量到約 20 秒。readsStorybook: false = 原始碼判會說「有讀」、但 2026-12-30 用 strace 追過這一行與它叫起的子行程確實沒讀 storybook-static/,所以不為它建 Storybook;scriptHash = 實測當時這一行直接執行的腳本指紋,對不上就照舊建並印一句(不含它們 import 的檔:整個引用閉包約 590 檔、常常在改,蓋進來等於每次都對不上)。import 的檔改了抓不到,這時本機可能紅或漏,CI 照跑。新一輪有新的首紅就加一列;node 與 npm run 兩種叫法都收,照 ci.yml 原文比。",
+ "about": "推上去第一次讀回就紅、而且在那一輪的頭本機重現過的檢查行,加上推前別的指令抓到、漏掉就會讓第一次讀回紅的行(第七輪推前四支,照當時回報收,沒另外重現),和紅的那一行要先有的產出(size-limit 量的是 npm run --silent build 與 build:size 建出來的)(line = ci.yml 原文;BL-1021)。--merge-point --cheap-static(PR 已是正式時 .husky/pre-push 自己跑)推前一律先跑沒有 notFixed 的每一行(要先建 lib 的由執行器先建),不看單支秒數。拿前四輪看:只有一輪的紅全在這幾支裡;四次推送各在本機多跑約 3 分(合約 13 分),換那一輪約 40 分。不跑的行在 notFixed 寫理由。localSeconds = 本機單獨量到的秒數,二十行合計 234 秒,另加 build:lib 約 25 秒。test:public-surface 72 秒是四支全跑完;紅的那幾輪第一支就停,只量到約 20 秒。readsStorybook: false = 原始碼判會說「有讀」、但 2026-12-30 用 strace 追過這一行與它叫起的子行程確實沒讀 storybook-static/,所以不為它建 Storybook;scriptHash = 實測當時這一行直接執行的腳本指紋,對不上就照舊建並印一句(不含它們 import 的檔:整個引用閉包約 590 檔、常常在改,蓋進來等於每次都對不上)。import 的檔改了抓不到,這時本機可能紅或漏,CI 照跑。新一輪有新的首紅就加一列;node 與 npm run 兩種叫法都收,照 ci.yml 原文比。",
  "reds": [
   {
    "run": "52712767555",
@@ -115,6 +115,62 @@
    "localSeconds": 45,
    "readsStorybook": false,
    "scriptHash": "999f62ad4ae5"
+  },
+  {
+   "run": "52821805414",
+   "head": "第八輪",
+   "line": "node scripts/gates/static/ds-range-latest-root.mjs --check",
+   "localSeconds": 0.5,
+   "readsStorybook": false,
+   "scriptHash": "1aebe0958da0"
+  },
+  {
+   "run": "第九輪",
+   "head": "38c4715ad",
+   "line": "node scripts/gates/static/consumer-uiux-coverage-invariant.mjs --selftest",
+   "localSeconds": 3,
+   "readsStorybook": false,
+   "scriptHash": "084189a3207f"
+  },
+  {
+   "run": "52875661141",
+   "head": "5667f3338",
+   "line": "npm run --silent build",
+   "localSeconds": 3,
+   "readsStorybook": false,
+   "scriptHash": "a04cbca46219"
+  },
+  {
+   "run": "52875661141",
+   "head": "5667f3338",
+   "line": "npm run test:date-range-format",
+   "localSeconds": 44,
+   "readsStorybook": false,
+   "scriptHash": "3353e7b6fa8c"
+  },
+  {
+   "run": "52875661141",
+   "head": "5667f3338",
+   "line": "node scripts/gates/static/validate-knowledge-prune-run.mjs --commits-only auto",
+   "localSeconds": 4,
+   "readsStorybook": false,
+   "scriptHash": "17f54fe701e9"
+  },
+  {
+   "run": "52875661141",
+   "head": "5667f3338",
+   "line": "npm run --silent build:size",
+   "localSeconds": 1,
+   "readsStorybook": false,
+   "scriptHash": "d52704819c2d"
+  },
+  {
+   "run": "52875661141",
+   "head": "5667f3338",
+   "line": "npx --no-install size-limit",
+   "localSeconds": 2,
+   "readsStorybook": false,
+   "scriptHash": "472f720ae869"
   }
  ]
 }

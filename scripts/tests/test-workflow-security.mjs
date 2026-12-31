@@ -1746,6 +1746,13 @@ test('解析後的值:每一個條件單獨改壞都要紅', () => {
         ['WF-BASE-VERIFIER', grant('packages')], ['WF-BASE-VERIFIER', (job) => { job.env = { X: '${{ github.token }}' } }], ['WF-BASE-VERIFIER', say('node candidate/x.mjs')], ['WF-BASE-VERIFIER', say('npm run x')],
         ...off('WF-BASE-VERIFIER', 'actions/checkout'), ...off('WF-BASE-VERIFIER', 'actions/setup-node'),
         ...numb('WF-BASE-VERIFIER', 'verify-privileged-change.mjs'),
+        // 帶 matrix 條件的那一步也要看得到壞的預設;空字串 = 沒寫,蓋不掉壞的預設(BL-1576 複驗)
+        ...['job', 'doc'].flatMap((level) => ['', undefined].map((own) => ['WF-NONVACUOUS', (job, doc) => {
+          for (const other of Object.values(doc.jobs)) for (const entry of other.steps ?? []) if (String(entry.run).includes('--require-mappings')) {
+            if (own === undefined) delete entry.shell; else entry.shell = own
+            if (level === 'job') other.defaults = { run: { shell: 'true {0}' } }; else { delete other.defaults; doc.defaults = { run: { shell: 'true {0}' } } }
+          }
+        }])),
         ['WF-CI-PRIVILEGE', grant('pages')], ['WF-CI-PRIVILEGE', (job) => { job.steps.push({ uses: `Actions/deploy-pages@${'a'.repeat(40)}` }) }], ['WF-DEPLOY-ON-FAILURE', (job) => { job.env = { X: 'always() &&\npages_ready' } }],
         ['WF-NONVACUOUS', say('true && node scripts/gates/browser/composition-fidelity-visual-diff.mjs')],
         ['WF-NONVACUOUS', (job, doc) => { for (const other of Object.values(doc.jobs)) for (const entry of other.steps ?? []) if (String(entry.run).includes('--require-mappings')) entry.if = "matrix.part == 'zz'" }],

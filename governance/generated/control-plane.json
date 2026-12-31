@@ -2851,12 +2851,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0d516f2ad8ee81e81d8a10a57d21dee4f14260724d7879380447cbd8746421cd",
+      "hash": "sha256:908dc9a269da8029729d57c954c00ffc439e65052aa92312ffc5406e1c87cd83",
       "id": "release-workflow-security-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-workflow-security.mjs",
-      "size": 131440,
+      "size": 132087,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 925,
-      "hash": "sha256:da7776e24fcc9730a7e3b56f0f0a05db967c64fb9f98d16f43b87ca9c608ca37",
+      "hash": "sha256:d5ca2d47a8129a3a1775b99c3674ee806943db66ac800350a3656b5031fb20a9",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

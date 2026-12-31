@@ -185,11 +185,12 @@ export function shellCommands(run) {
   return commands
 }
 
-/** 實際生效的 shell:步驟自己的 → job 的 defaults → 整份的 defaults。auditWorkflowValues 開頭逐步記下 */
+/** 實際生效的 shell:步驟自己的 → job 的 defaults → 整份的 defaults(空字串當沒寫)。auditWorkflowValues 開頭逐步記下;以物件為鍵,改寫步驟要用 withoutIf 帶過去 */
 const effectiveShell = new WeakMap()
 const noteShells = (doc) => {
-  for (const job of Object.values(doc.jobs)) for (const step of steps(job)) effectiveShell.set(step, step.shell ?? job.defaults?.run?.shell ?? doc.defaults?.run?.shell)
+  for (const job of Object.values(doc.jobs)) for (const step of steps(job)) effectiveShell.set(step, step.shell || job.defaults?.run?.shell || doc.defaults?.run?.shell)
 }
+const withoutIf = (step) => { const copy = { ...step, if: undefined }; effectiveShell.set(copy, effectiveShell.get(step)); return copy }
 /** 會照跑整段、紅了會擋的 shell,整串相符才算:`bash -n {0}` 只查語法、`true {0}` 什麼都不跑 */
 const RUNS_ALL = /^(?:|bash|bash -eo pipefail \{0\}|node (?:\.\.\/)*scripts\/gates\/static\/ci-tail-keep-annotations\.mjs --shell \{0\})$/
 /** 這一步一定會跑、紅了會擋:沒有條件、沒有設成失敗也放行、shell 真的會跑 */
@@ -434,7 +435,7 @@ export function auditWorkflowValues(sources, { requiredPullRequest, installModes
     auditBaseVerifier(doc, need)
     const everything = allText(doc)
     // 這一步可以只在 matrix 的某一格跑,那一格要真的存在
-    const cell = (job, step) => { const at = /^matrix\.([\w-]+) == '([^']*)'$/.exec(expr(step.if)); return at && list(job.strategy?.matrix?.[at[1]]).includes(at[2]) ? { ...step, if: undefined } : step }
+    const cell = (job, step) => { const at = /^matrix\.([\w-]+) == '([^']*)'$/.exec(expr(step.if)); return at && list(job.strategy?.matrix?.[at[1]]).includes(at[2]) ? withoutIf(step) : step }
     const runs = Object.values(doc.jobs).flatMap((job) => steps(job).map((step) => cell(job, step)))
     const text = runs.flatMap((step) => shellText(String(step.run ?? '')).split(/\r?\n/)).filter((line) => !/^\s*#/.test(line) && /\bcomposition-fidelity-visual-diff\.mjs\b/.test(line) && !/\s--selftest\b/.test(line))
     const commands = runs.filter(live).flatMap((step) => shellCommands(step.run)).filter((command) => /^node \S*composition-fidelity-visual-diff\.mjs\b/.test(command) && !/ --selftest\b/.test(command))

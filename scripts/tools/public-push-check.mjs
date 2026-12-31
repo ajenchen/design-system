@@ -24,6 +24,8 @@
  *
  * 推送前另判一件事(BL-1513):這一推會不會開一輪注定要重來的整輪檢查。只在目標分支的 PR 已經是正式(不是草稿)時判 ——
  * 那時每推一次就開一輪合併前整輪;草稿照常推、不多花時間。判法見 checkRound:合併會停的事現在就停,不等整輪跑完。
+ * 停點都清了,再把首輪紅過的那幾支先跑一次(BL-1021;哪幾支 = scripts/data/first-red-lines.json,約 4 分):有紅或沒量到就不送。
+ * 為什麼由掛鉤跑:0.1.0-beta.169 第九輪,名單上的「同名常數」1 秒就量得到,推之前沒有人跑,照樣紅到雲端。
  *
  * 合併前再認一次:`release:auto` 合併前用 headVerdict 查這個 head 有沒有掃過而且過了(有人用 --no-verify 或從網頁推的,在這裡停下)。
  *
@@ -34,7 +36,7 @@
  * PUBLIC_PUSH_SCAN_REF = 用私有 repo 哪一條分支上的掃描程式(預設 main;改掃描程式時用)。
  * 結束碼:0 = 可以推;1 = 有禁用字、讀不懂、或掃不了(掃不了不算過)。
  */
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
@@ -71,6 +73,8 @@ const RETRY = '再推一次就會重讀;一直讀不到,先看 gh api rate_limit
  *   PR 讀不到、停點讀不到 → 擋(讀不到 ≠ 沒事;跟合併那一步同一個方向)
  *   上一輪還沒結束 → 照推:停點用「還在跑的那幾輪、和這一推要開的那一輪都算進去」的讀數判(deps.stops 的 live),
  *   因為每跑完一輪,看最近幾百次的窗就移一格。只多了帳或說明、可以沿用前一輪(BL-1506)的那一推也走同一條,不另開例外
+ *   停點清了才跑首輪紅過的那幾支(deps.firstRed):紅(1)、沒量到(2)、起不來都擋 —— 沒量到不算過。
+ *   跑之前先抓主線(deps.fetchMain:git push 不會更新 origin/main,舊的會假紅假綠),抓不到 = 沒量到
  *   要推的不是現在這份工作樹 → 擋:停點讀的是工作樹裡的待辦與帳,判的會是別份內容
  * @returns {{ ok: boolean, message: string | null }} message null = 不歸這裡管(沒有 PR、草稿)
  */
@@ -89,7 +93,23 @@ export function checkRound(pushes, deps) {
   if (live === null) return { ok: false, message: `讀不到現在有哪幾輪檢查還在跑(不是不合格)。${RETRY}` }
   const stops = deps.stops({ live, sha: ready[0].sha, branch: ready[0].branch })
   if (stops.length) return { ok: false, message: `PR 已經是正式,這一推會開一輪整輪檢查,但合併那一步會停在下面 ${stops.length} 項。先一次清完再推(還要分次推就先把 PR 轉回草稿):\n${stops.map((line) => `  - ${line}`).join('\n')}${stops.some((line) => line.startsWith('讀不到')) ? `\n讀不到的那幾項:${RETRY}` : ''}` }
-  return { ok: true, message: '合併會停的事都清了' }
+  const main = deps.fetchMain()
+  if (!main.ok) return { ok: false, message: `抓不到最新的主線,首輪紅過的那幾支不知道跟哪一版比(沒量到,不算過):${main.detail}。${RETRY}` }
+  const first = deps.firstRed()
+  if (first.status !== 0) return { ok: false, message: `首輪紅過的那幾支先跑,${first.status === 1 ? '有紅' : `沒量到(結束碼 ${first.status ?? '無'};不算過)`}。修好、提交再推;單獨重跑:${FIRST_RED_COMMAND}\n${firstRedReport(first.output)}` }
+  return { ok: true, message: '合併會停的事都清了,首輪紅過的那幾支也過了' }
+}
+
+/** 推送前先跑首輪紅過的那幾支:挑哪幾支、怎麼跑、結束碼都住 ci-steps-for-changes,這裡不另寫 */
+export const FIRST_RED_ARGS = Object.freeze(['scripts/gates/static/ci-steps-for-changes.mjs', '--merge-point', '--cheap-static', '--run'])
+const FIRST_RED_COMMAND = `node ${FIRST_RED_ARGS.join(' ')}`
+
+/** 比對的是哪個主線 + 最後的總結,去掉「交 CI」那幾百行;沒有總結(起不來)→ 最後 20 行(純函式) */
+export function firstRedReport(output) {
+  const lines = String(output ?? '').trimEnd().split('\n')
+  const at = lines.findLastIndex((line) => line.startsWith('DONE '))
+  const compared = lines.filter((line) => line.startsWith('比對用的主線 '))
+  return (at < 0 ? lines.slice(-20) : [...compared, ...lines.slice(at).filter((line) => !line.startsWith('  SKIP '))]).map((line) => `  ${line}`).join('\n')
 }
 
 /** 同一份要公開的內容 → 同一個代號(開頭是 head,後面是 head + 名稱 + 附帶文字的指紋);掃過就沿用 */
@@ -166,6 +186,15 @@ async function liveRoundDeps(root) {
       const { state, isDraft, number, headRefOid } = found.pullRequest
       if (state !== 'OPEN') return { state: 'none' }
       return typeof isDraft === 'boolean' ? { state: isDraft ? 'draft' : 'ready', number, head: headRefOid } : { state: 'unreadable', detail: '回應沒有寫是不是草稿' }
+    },
+    fetchMain: () => {
+      const run = spawnSync('git', ['fetch', '--quiet', '--tags', 'origin', 'main:refs/remotes/origin/main'], { cwd: root, encoding: 'utf8' })
+      return { ok: run.status === 0, detail: (run.stderr || run.error?.message || '沒有訊息').trim().split('\n').at(-1) }
+    },
+    firstRed: () => {
+      console.error('· 開整輪之前:先跑首輪紅過的那幾支(約 6 分)。指令的時限不夠就改在背景推;中途被停掉 = 還沒送出去,重推即可')
+      const run = spawnSync(process.execPath, FIRST_RED_ARGS, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
+      return { status: run.status, output: `${run.stdout ?? ''}${run.stderr ?? ''}${run.error ? `\n${run.error.message}` : ''}` }
     },
     liveRounds: () => liveRoundsOf(curlGitHub('GET', `repos/${PUBLIC_REPOSITORY}/actions/workflows/${loadReleaseWorkflow().automation.ciWorkflow.file}/runs?event=pull_request&per_page=100`)),
     stops: ({ live, sha, branch }) => readRoundStopsLive({
