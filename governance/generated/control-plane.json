@@ -3,7 +3,7 @@
     "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
     "generated": true,
     "generator": "@qijenchen/governance",
-    "generatorVersion": "0.1.0-beta.169",
+    "generatorVersion": "0.1.0-beta.170",
     "manifestId": "qijenchen-provider-neutral-governance",
     "role": "ds-author"
   },
@@ -203,7 +203,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:33a11b2fecb226664e0e39f860f55900700094c8a3b4dd51c9ad94635d9916d0",
+      "hash": "sha256:7078672b90cf6b2f11ade34f67f6855ad8f823c650a60042f7326a581b419c12",
       "id": "claude-managed-plugin-manifest",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -212,7 +212,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2fd993e2b88d02b728c61890a6ad9739532d85a67c2b907d78251ba2c1b42527",
+      "hash": "sha256:89c0b0b1805095fc8b1b3290fb5818e0bbbf0f61112b44ef2b518df4781dcee1",
       "id": "claude-managed-plugin-marketplace",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -664,7 +664,7 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:44319579db4b8b89546170003866f24a494b89665d0a31beacead6c39d235a81",
+      "hash": "sha256:b11c014209c0237b0f321408668b613be5ff99475fa9f03ad9c76f8c73bb3c65",
       "id": "design-system-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1818,7 +1818,7 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:b50f9dcd2f04f8ed6da586bde917bb5950090064457dc3e2f3d69cfce9b4062b",
+      "hash": "sha256:900f716a38f9e7f7dd2a126fe591a41a72ca571deb7367112a4ffa647cea7eb8",
       "id": "governance-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2307,7 +2307,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:315070c305ca961088885d83867646cfb1ffc1da3b53c7edf9031ee79d57b0fe",
+      "hash": "sha256:af15347da8e02d7329092e46619afcc0496111f5b528ef4a493fbb182a6664f3",
       "id": "product-template-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2496,12 +2496,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3fe8ca17f4bbdc94d9a115e187208db110d186a616b6ae8b53f4dd408bebcf88",
+      "hash": "sha256:bc704dfa262fee0af5c3edf5574cccb5292c1deeeaa93f31829508ccb22a0f96",
       "id": "provider-lifecycle-ledger",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/governance/canonical/provider-lifecycle.json",
-      "size": 140153,
+      "size": 142095,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 918,
-      "hash": "sha256:057479b6e9c7de1bc28a4d68585cd40daa13240b16bb17e6bb352f0fc50fc9b0",
+      "hash": "sha256:938cabe090b25e49336f925fa3a53c0b6d276c2c16a563b3d5662c6bffbe37d9",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2983,7 +2983,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:fae4e528f22961eeb0b4dbfddb25cd6fdbe2dba9e8f8d41bef4e3640901ffb49",
+      "hash": "sha256:98f40035eb94183c02d9b87892b266b32625bb608ca47b0c55371bd5dcc109e4",
       "id": "storybook-package-contract",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -3046,7 +3046,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3180e009dbf96b93227e12b71b7a20da40a8759dd62fa81885d28b97788b4b51",
+      "hash": "sha256:cb3f72f360b70c6e7f7da3fe5120ff061884a65079ddfc2225a40ef1f499adf0",
       "id": "workspace-lockfile",
       "mode": "0644",
       "ownerRepo": "design-system",

@@ -77917,6 +77917,27 @@
         "2026-12-31 在 311b7756f 讀過原檔:六處都還在"
       ],
       "verifiedAt": "311b7756f"
+    },
+    {
+      "id": "BL-1579",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "none": "我們自己的排程檢查少一種合格寫法;產品不受影響"
+      },
+      "title": "使用者叫先不動的項,排程檢查沒有合格的延後寫法:短句不收,每一版還要重編理由",
+      "rootCause": "schedule-deferral-rejects-short-quote-and-standing-hold",
+      "status": "in-progress",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.170。版號一改成這一版,BL-977 與 BL-769 就會讓排程檢查紅",
+      "suggestion": "已修,等複查與雲端檢查;都過了就結案",
+      "evidence": [
+        "found-by/not-user-followup:0.1.0-beta.169 發布後改排待辦時碰到",
+        "BL-977:他 2026-12-24T01:04:58Z 整則回「先照舊」,答的是「視窗很矮、人員小卡放不下時，要不要整張一起捲？」。三個字,檢查要至少 6 個字;有他的原話又不能判分診不符",
+        "BL-769:已有 userHold(「這題標示暫緩」),往後移時還是要另寫理由,而且不能跟上一版一字不差",
+        "修正:原話不到 6 個字時,本項登記與引用都附原題全文與留言編號、兩邊相同才收;有合格 userHold 的項可寫固定理由「使用者暫緩:沒有新事實」,不必每一版換字。弄壞各自紅:沒附原題、沒附編號、拿別題的短句、沒有 userHold、原話不在本項、之後他又說過話。其餘判準沒有放寬"
+      ],
+      "verifiedAt": "311b7756f"
     }
   ],
   "nonTaskPrompts": [
