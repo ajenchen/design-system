@@ -7419,7 +7419,7 @@ function DataTableInner<TData extends RowData>(
     if (root && !hasTabStopBetween(root, e.currentTarget)) root.focus({ preventScroll: true })
   }
   // 2026-12-13 BL-011 第 2 步:捲動盒是 overflow-x: hidden(橫向由 applyScrollX 寫),瀏覽器不會替聚焦的捲動盒做
-  // ←/→ 橫捲 —— 這裡補上,與聚焦捲動區按方向鍵的原生行為一致(直向 ↑/↓、PageUp/PageDown、Home/End 仍是瀏覽器原生)。
+  // ←/→ 橫捲 —— 這裡補上,與聚焦捲動區按方向鍵的原生行為一致(直向的鍵在聚焦捲動區時也由這裡代捲,見下)。
   // 只處理捲動盒自己有焦點的時候;格子裡的方向鍵(試算表移格、控件)不經過這裡。
   // 單盒結構:Tab 停點(scrollStopRef)不是捲動盒本身(捲動盒裡還有表頭與列勾選框,停點放在它們之後才能維持 main 的 Tab 順序),
   // 所以聚焦捲動區時的方向鍵 / PageUp / PageDown / Home / End / 空白鍵由這裡代為捲動盒 —— 步距取瀏覽器原生的量級
