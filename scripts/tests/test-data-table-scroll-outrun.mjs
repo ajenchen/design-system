@@ -135,7 +135,7 @@ runKeep(real.trailingRowsToKeep, 'real')
     ['判停才多等一個畫面更新(主執行緒卡住時計時器會搶在下一筆捲動事件之前),捲動中的每一筆不等', /const settle = \(offset: number\) => \{\n\s+if \(document\.visibilityState === 'hidden'\) \{ tell\(offset, false\); return \}\n\s+confirmFrame = requestAnimationFrame\(/.test(src) && /if \(remaining <= 1\) \{ settle\(offset\); return \}/.test(src) && /quietTimer = 0; settle\(offset\) \}, remaining\)/.test(src)],
     ['虛擬化器的停捲判定與這裡是同一個數', /isScrollingResetDelay: SCROLL_END_MS,/.test(src)],
     ['這一次 render 的列照捲動盒當下的位置算,提交後才升為已提交', /S\.renderOffset = offsetNow\n/.test(src) && /S\.committedRenderOffset = S\.renderOffset\n/.test(src)],
-    ['收到捲動位置的那一個畫面更新裡就畫完', /\n\s+useFlushSync: true,\n/.test(src)],
+    ['收到捲動位置的那一個畫面更新裡就畫完', /\n\s+if \(sync && !measuringRows\) flushSync\(bumpShellTick\)\n/.test(src) && /const virtualizer = useRowVirtualizer\(\{\n/.test(src)],
   ]
   for (const [name, ok] of checks) { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 呼叫端(反向與停捲)|${name}`) }
 }
