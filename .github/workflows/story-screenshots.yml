@@ -67,10 +67,10 @@ jobs:
         run: npm run --silent setup:playwright -- --with-deps
 
       - name: Build DS lib + types
-        run: npm run build:lib 2>&1 | tail -5
+        run: npm run build:lib
 
       - name: Build Storybook
-        run: npm run build-storybook 2>&1 | tail -5
+        run: npm run build-storybook
 
       - name: Screenshot stories
         env:

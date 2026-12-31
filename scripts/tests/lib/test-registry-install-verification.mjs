@@ -45,6 +45,7 @@ import {
   UsageError,
   advanceProblems,
   closedUpgradeProvenanceProblems,
+  failureExcerpt,
   productUpgradeProblems,
   trustRegistryTestKey,
   upgradeAuditSummary,
@@ -84,7 +85,7 @@ import {
   verifyChecksOf,
 } from '../../lib/registry-install-verification.mjs'
 import { CONSUMER_RELEASE_ADVISORY_CODE, consumerReleaseAdvisoryNotice } from '../../lib/governance-dependency-bootstrap.mjs'
-import { CONTROL_E_REGISTRY, Cell, accountForUpgrade, accountingProgram, assertLockThroughRegistry, controlVerifyConsumerViolation, failureExcerpt, judgeCell, verifyStarterNotices, withNoticesPlugin, withReadableTitles, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
+import { CONTROL_E_REGISTRY, Cell, accountForUpgrade, accountingProgram, assertLockThroughRegistry, controlVerifyConsumerViolation, judgeCell, verifyStarterNotices, withNoticesPlugin, withReadableTitles, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
 import { CANONICAL_NPM_REGISTRY } from '../../lib/npm-registry-mirror.mjs'
 import { NPM_RUNTIME_SECONDARY_OVERLAY_VERSION } from '../../lib/verified-exact-npm-runtime.mjs'
 import { captureGitVisibleWorktree } from '../../lib/worktree-fingerprint.mjs'
@@ -311,6 +312,9 @@ test('斷網升級跑產品自己的 sync-all(BL-1508):沒升上去要帶出它�
   const blocked = { ready: false, diagnostics: [{ ruleId: 'GOV-UPGRADE-005', severity: 'INFO', message: '去看文件' }, { ruleId: 'GOV-UPGRADE-008', severity: 'BLOCKER', message: 'npm lock differs' }] }
   assert.deepEqual(productUpgradeProblems(step(1, blocked), expected), ['0.1.0-beta.168 建的產品自己的 npm run sync-all -- --apply --to 0.1.0-beta.169 沒有升上去(結束碼 1):GOV-UPGRADE-008 npm lock differs'])
   assert.match(productUpgradeProblems(step(1, '不是 JSON'), expected)[0], /最後一行$/)
+  // 錯誤在前、後面一長串提醒:只留最後幾行就看不到它
+  const buried = ['npm error code ENOTFOUND', 'npm error network 連不到鏡像', ...Array.from({ length: 60 }, (_, i) => `npm warn 提醒 ${i}`)].join('\n')
+  assert.match(productUpgradeProblems({ ...step(1, '不是 JSON'), output: buried }, expected)[0], /連不到鏡像/)
   assert.equal(productUpgradeProblems(step(0, { ready: false, provenance }), expected).length, 1, '結束碼 0 但報告沒說升好 = 紅')
   for (const [change, needle] of [
     [{ lane: 'github-release' }, 'npm-registry-signature 車道'],

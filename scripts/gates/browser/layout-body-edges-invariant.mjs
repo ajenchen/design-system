@@ -92,7 +92,7 @@
  *         pending = 量到的現況違規、照規則修畫面會變、等 user 看過(寫 measured / want / visualChange);triggers = 點了不開 role=dialog 的觸發點。
  *         每一筆對不到任何容器(完整跑)= 過期 → 紅。**只准變少**:對照 main 的分岔點(git merge-base)與 HEAD,**每一個**有這個檔的基準都要過 ——
  *         新出現的 key、或同一個 key 整筆有任何改寫(放寬 stories / container / trigger、換種類…;只把 stories 縮成子集不算)一律紅,
- *         除非那一筆帶**新的** userQuote(user 逐字)+ quoteDate —— AI 不能自己加或放寬例外。基準都沒有這個檔 = 第一次登記,不限。
+ *         除非那一筆帶**新的** userQuote(user 逐字;短句另在 source 附原題全文與訊息編號)+ quoteDate —— AI 不能自己加或放寬例外。基準都沒有這個檔 = 第一次登記,不限。
  *   紅: (exit 1)任一容器 × 密度底距與期望值差 > 0.5px;標記與 DOM 對不上;宣告的容器種類與量到的不符;例外過期;新例外沒有 user 原話;
  *         頂(2026-11-27 H4,layoutSpace.spec.md 規則 2 開頭「頂部也由容器自己判」;只看宣告了 data-layout-body、上內距沒被 consumer 覆寫的容器):
  *         第一個東西標 unbounded → 清單外框離容器內緣 > 0.5px 紅;第一個標 bounded → 容器上內距 ≠ loose 紅(BL-082 C1,2026-12-04);第一個是一般元素 → 容器上內距 ≠ tight 紅(沒標記的清單不判)。
@@ -157,6 +157,7 @@ import {
   closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowser, launchBrowserOrSkip, openStory, ownSurfacePosition, requireFreshStorybookBuild, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
 import { printSelftestLine } from '../../lib/gate-selftest-meta.mjs'
+import { shortQuoteRefProblem } from '../../lib/user-verbatim.mjs'
 import { classifyFirst, installPageKit } from './header-first-gap-invariant.mjs'
 import { bottomWant, classifyBox, FOLLOW_STEP } from './header-content-sides-invariant.mjs'
 import { edgeRule } from '../static/gen-layout-space-edge-selectors.mjs'
@@ -894,6 +895,9 @@ export const probeContainer = ({ k, followStep, exSel }) => {
 /** story id 比對:結尾 * = 開頭相同的都算。 */
 export const storyMatches = (patterns, id) => (patterns ?? []).some((p) => (p.endsWith('*') ? id.startsWith(p.slice(0, -1)) : p === id))
 
+/** 登記的 user 原話收不收(讀例外檔與「只准變少」同一個判法):逐字一句 + 日期;「可以」這種短句,source 另附原題全文與訊息編號。回問題或 null */
+const userQuoteProblem = (x) => (typeof x.userQuote !== 'string' || !x.userQuote.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(x.quoteDate ?? '') ? 'userQuote 要逐字、quoteDate 要 YYYY-MM-DD' : shortQuoteRefProblem(x.userQuote, x.source))
+
 /** 讀例外檔 → 驗格式;回 { data } 或 { error }。 */
 export function parseExceptions(text) {
   let data
@@ -911,7 +915,8 @@ export function parseExceptions(text) {
       if (kind === 'triggers') { if (typeof x.trigger !== 'string' || !x.trigger) problems.push(`${x.key}:trigger 要寫觸發點的字(那幾則的每個觸發點都算 = "*")`) } else if (typeof x.container !== 'string' || !x.container) problems.push(`${x.key}:container 要寫容器的選擇器`)
       if (kind === 'exceptions' && !(['bottom', 'loose', 'tight'].includes(x.want) || Number.isFinite(x.want))) problems.push(`${x.key}:want 只能是 bottom / loose / tight / 數字`)
       if (kind === 'pending' && !(x.measured && DENSITIES.every((d) => Number.isFinite(x.measured[d])) && x.want && DENSITIES.every((d) => Number.isFinite(x.want[d])) && typeof x.visualChange === 'string')) problems.push(`${x.key}:pending 要寫 measured / want(md、lg 數字)與 visualChange`)
-      if (x.userQuote !== undefined && !(typeof x.userQuote === 'string' && x.userQuote.length > 4 && /^\d{4}-\d{2}-\d{2}$/.test(x.quoteDate ?? ''))) problems.push(`${x.key}:userQuote 要逐字、quoteDate 要 YYYY-MM-DD`)
+      const quoteProblem = x.userQuote === undefined ? null : userQuoteProblem(x)
+      if (quoteProblem) problems.push(`${x.key}:${quoteProblem}`)
     }
   }
   return problems.length ? { error: problems.join(';') } : { data }
@@ -1203,7 +1208,7 @@ export function judgeLedgerGrowth(ex, bases) {
   if (!withFile.length) return []
   const KINDS = ['structural', 'exceptions', 'pending', 'triggers']
   const failures = []
-  const quoted = (x) => typeof x.userQuote === 'string' && x.userQuote.length > 4 && /^\d{4}-\d{2}-\d{2}$/.test(x.quoteDate ?? '')
+  const quoted = (x) => !userQuoteProblem(x)
   for (const kind of KINDS) for (const x of ex[kind]) {
     const added = [], changed = []
     for (const b of withFile) {
@@ -2029,6 +2034,14 @@ function selftestTable() {
   expect(judgeLedgerGrowth(ex, [{ label: 'base', data: baseEx }]).filter((s) => s.includes('只准變少')).length === 3, '分岔點之後新增 3 筆、都沒有 userQuote 應紅 3 筆')
   const quoted = { ...ex, exceptions: [{ ...ex.exceptions[0], userQuote: '對話區底部維持 48 就好', quoteDate: '2026-11-17' }] }
   expect(judgeLedgerGrowth(quoted, [{ label: 'base', data: baseEx }]).every((s) => !s.includes('log48')), '新例外帶 userQuote 應不紅')
+  // 短句(「先照舊」)看不出在答哪一題:source 附原題全文與訊息編號才收;缺一個、或題目太短都不收。讀檔與「只准變少」同一個判法
+  const short = (source) => ({ ...ex, exceptions: [{ ...ex.exceptions[0], userQuote: '先照舊', quoteDate: '2026-11-17', source }] })
+  const asked = '原題:「對話區底部要不要維持 48？」', message = '訊息 0a1b2c3d-0000-4000-8000-00000000abcd'
+  for (const [source, ok] of [[`${asked} ${message}`, true], [asked, false], [message, false], [`原題:「好嗎」 ${message}`, false], [undefined, false]]) {
+    const read = parseExceptions(JSON.stringify(short(source))), grown = judgeLedgerGrowth(short(source), [{ label: 'base', data: baseEx }]).some((s) => s.includes('log48'))
+    expect(ok ? read.data && !grown : read.error?.includes('看不出在答哪一題') && grown, `短句原話,出處寫「${source}」應${ok ? '收' : '不收'},實得 ${JSON.stringify([read.error ?? '讀得進來', grown])}`)
+  }
+  expect(parseExceptions(JSON.stringify({ ...ex, exceptions: [{ ...ex.exceptions[0], userQuote: '      ', quoteDate: '2026-11-17', source: `${asked} ${message}` }] })).error?.includes('逐字'), '只有空白的 userQuote 應不收')
   // 整筆比(審查 MF4 / K9):同一個 key 放寬 stories 或 container、trigger 改 "*"、換種類 → 紅;一字不改 / stories 縮成子集 / 刪掉 → 不紅
   const L = (cur) => judgeLedgerGrowth(cur, [{ label: 'base', data: ex }])
   const widened = { ...ex, structural: [{ ...ex.structural[0], stories: [...ex.structural[0].stories, 'design-system-components-dialog-展示--large-with-table'], container: '[data-layout-body]' }] }

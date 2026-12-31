@@ -68,6 +68,7 @@
 // (2026-12-16 合回點:原本這裡自編 5 個 id,其中 4 個不在正本裡,check-agents-bootstrap A8b 抓出,改成直接讀正本)。
 import { humanOnlyAuthorityScopes } from '../../packages/design-system/ds-canonical/fork/launchers/approval-evidence.mjs'
 import { QUOTE_MIN_CHARS } from './user-prompt-quotes.mjs'
+import { SHORT_QUOTE_CHARS, isShortQuote, questionOf, shortQuoteRefProblem } from './user-verbatim.mjs'
 
 export const HUMAN_ONLY_SCOPES = Object.freeze(humanOnlyAuthorityScopes())
 
@@ -110,8 +111,6 @@ export function reasonOf(item) {
 export const DEFERRAL_KINDS = Object.freeze(['user 原話', '依賴', 'human-only', '外部依賴', '發布後', '分診不符', '使用者暫緩'])
 /** 「使用者暫緩」唯一收的內容。 */
 export const USER_HOLD_BODY = '沒有新事實'
-/** 原話(去空白)少於這個字數 = 短句,要附原題與留言編號才收。 */
-export const SHORT_QUOTE_CHARS = 6
 // AGENTS.md「分診與預算」的三種開工條件(① user / 產品看得到的錯、② CI 紅或弄壞已做好的、③ user 明確要求並附原話)
 export const TRIAGE_GATES = Object.freeze(['①', '②', '③'])
 export const USER_ITEM_KINDS = new Set(['user-directed', 'user-decision'])
@@ -151,18 +150,11 @@ export function ownQuoteCheck(doc, coverage) {
     || (!USER_ITEM_KINDS.has(item.kind) && specificTakers.has(item.id))
 }
 
-const QUESTION_RE = /原題[:\uFF1A]\s*「([^」]+)」/
-const MESSAGE_ID_RE = /(?:留言串|留言|訊息|thread)\s*([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/i
-/** 出處裡的原題全文與留言 / 訊息編號(少一個 → null)。 */
-function questionOf(text) {
-  const question = squash(QUESTION_RE.exec(text ?? '')?.[1] ?? '')
-  const id = MESSAGE_ID_RE.exec(text ?? '')?.[1]?.toLowerCase()
-  return question.length >= SHORT_QUOTE_CHARS && id ? { question, id } : null
-}
 /** 短句要答得出是哪一題:出處附原題與編號,而且本項自己的 source 有同一句、同一題、同一個編號。 */
 function shortQuoteProblems(quote, ref, item) {
+  const missing = shortQuoteRefProblem(quote, ref)
+  if (missing) return [missing]
   const asked = questionOf(ref)
-  if (!asked) return [`原話「${quote}」不到 ${SHORT_QUOTE_CHARS} 個字,看不出在答哪一題:出處要附「原題:「<原題全文>」」與「留言串 / 留言 / 訊息 <編號>」`]
   const same = (item.source ?? []).some((source) => {
     const own = questionOf(source.ref)
     return squash(source.quote) === squash(quote) && own?.question === asked.question && own.id === asked.id
@@ -174,7 +166,7 @@ export function userHoldProblems(item, quoteIsReal) {
   const hold = item.userHold
   if (!hold?.quote || !hold.ref || !hold.date) return ['這一項沒有 userHold(user 逐字叫暫緩的原話、日期、出處),不能寫使用者暫緩']
   const problems = []
-  if (squash(hold.quote).length < SHORT_QUOTE_CHARS) problems.push(...shortQuoteProblems(hold.quote, hold.ref, item))
+  if (isShortQuote(hold.quote)) problems.push(...shortQuoteProblems(hold.quote, hold.ref, item))
   else if (!(item.source ?? []).some((source) => squash(source.quote).includes(squash(hold.quote)))) problems.push('userHold 的原話不在本項自己的 source,不能確定他說的是這一項')
   else if (!quoteIsReal(hold.quote)) problems.push(`userHold 的原話「${hold.quote.slice(0, 30)}」核對不到(假原話)`)
   // 日期一律對著承載那句話的那一則 source(多則取最新):手填得比較晚,會把「之後他又說過話」蓋掉
@@ -196,7 +188,7 @@ export function reasonProblems(reason, item, { afterById, quoteIsReal, current =
   if (kind === 'user 原話') {
     const m = /「([^」]+)」\s*[(（]出處[:\uFF1A]\s*([^)）]{2,})[)）]/.exec(reason.body)
     if (!m) problems.push('user 原話格式應為「…」(出處:…)(出處不可空)')
-    else if (squash(m[1]).length < SHORT_QUOTE_CHARS) problems.push(...shortQuoteProblems(m[1], reason.body, item))
+    else if (isShortQuote(m[1])) problems.push(...shortQuoteProblems(m[1], reason.body, item))
     else if (!quoteIsReal(m[1])) problems.push(`原話「${m[1].slice(0, 30)}」不在正本 source(合回點看套用前;CI 另收這個 PR 新記進 source 的)/ 記憶檔 / 本 session 逐字稿裡(假原話)`)
   } else if (kind === '依賴') {
     const ids = reason.body.match(/BL-\d{3,}/g) ?? []

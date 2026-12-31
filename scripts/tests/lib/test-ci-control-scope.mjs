@@ -77,6 +77,25 @@ check('只改說明文件 → 不看頁面,照樣可以略過', () => assert.dee
   for (const [why, now, want] of [['沒變', "check('R1', 1)", []], ['只改註解與空行', "// 說明\n\ncheck('R1', /* 一 */ 1)", []], ['判準改了', "check('R1', 2)", ['code']], ['字串裡像註解的字改了', "check('R1 // x', 1)", ['code']], ['讀不懂', 'check(', null]]) check(`程式新舊比對:${why} → ${JSON.stringify(want)}`, () => assert.deepEqual(changedCode("check('R1', 1)", now), want))
   for (const [was, now] of [['function f(){ return 1 }', 'function f(){ return\n1 }'], ['function f(){ return /* a */ 1 }', 'function f(){ return /* a\n */ 1 }'], ['a\n++\nb', 'a++\nb']]) check(`換行改變意思不算只改空白:${JSON.stringify(now)}`, () => assert.deepEqual(changedCode(was, now), ['code']))
   for (const [was, now] of [['f(1, 2)', 'f(1,\n  2)'], ['if (a) { b() }', 'if (a) {\n  // 說明\n  b()\n}']]) check(`換行不改變意思 → 沒改:${JSON.stringify(now)}`, () => assert.deepEqual(changedCode(was, now), []))
+  // 元件原始碼與樣式檔(merge-point 要不要逐狀態對照、user-review-page 的「只改註解」都用這一支)
+  const jsx = (body, tail = '') => `/** 說明 */\nexport const A = () => ${body}${tail}\n`
+  for (const [why, path, was, now, want] of [
+    ['畫面上的字裡有網址,網址後面的字改了', 'a.tsx', jsx('<p>見 https://a.example/x 說明</p>'), jsx('<p>見 https://a.example/x 刪除全部</p>'), ['code']],
+    ['字串裡多一個空白', 'a.tsx', "const a = 'x y'", "const a = 'x  y'", ['code']],
+    ['標籤前換行,畫面上少一個空白', 'a.tsx', jsx('<p>甲 <b>乙</b></p>'), jsx('<p>甲\n  <b>乙</b></p>'), ['code']],
+    ['畫面上的字多一個空白', 'a.tsx', jsx('<p>甲 乙</p>'), jsx('<p>甲  乙</p>'), ['code']],
+    ['樣板字串裡換行', 'a.ts', 'const a = `x y`', 'const a = `x\ny`', ['code']],
+    ['屬性字串裡多一個空白', 'a.tsx', jsx('<p className="a b" />'), jsx('<p className="a  b" />'), ['code']],
+    ['只改行尾、JSDoc 與 JSX 裡的註解', 'a.tsx', jsx('<p>{/* 一 */}甲</p>', ' // 舊'), jsx('<p>{/* 二 */}甲</p>', ' // 新').replace('說明', '另一段說明'), []],
+    ['加一段 JSDoc', 'a.ts', 'export type A = { b: 1 }', '/** 一 */\nexport type A = {\n  /** 二 */\n  b: 1\n}', []],
+    ['只改縮排與空行', 'a.tsx', jsx('<div><p>甲 乙</p></div>'), jsx('<div>\n    <p>\n      甲 乙\n    </p>\n  </div>'), []],
+    ['讀不懂', 'a.tsx', jsx('<p>甲</p>'), jsx('<p>甲</div>'), null],
+    ['不認得的檔', 'a.svg', '<svg/>', '<svg />', null],
+    ['樣式檔:只改註解與縮排', 'a.css', '.a { color: red } /* 一 */', '.a {\n  color: red\n}\n/* 二 */', []],
+    ['樣式檔:字串裡多一個空白', 'a.css', '.a::before { content: "x y" }', '.a::before { content: "x  y" }', ['code']],
+    ['樣式檔:字串裡像註解的字改了', 'a.css', '.a::before { content: "/* x */" }', '.a::before { content: "/* y */" }', ['code']],
+    ['樣式檔:字串沒關', 'a.css', '.a { content: "x }', '.a { content: "x  }', null],
+  ]) check(`元件原始碼新舊比對:${why} → ${JSON.stringify(want)}`, () => assert.deepEqual(changedCode(was, now, path), want))
   // 接線:真的把比對結果接進合併前的判定(寫死成「沒改」的話,浮層那支永遠不寬量)
   check('ci-steps-for-changes 接的是 changedCode', () => assert.match(readFileSync(join(ROOT, 'scripts/gates/static/ci-steps-for-changes.mjs'), 'utf8'), /codeOf: \(gate\) => changedSince\(input\.groups, gate, changedCode\)/))
   for (const [why, over] of [['那支檔沒改', { files: [SHARED] }], ['那個 job 這一輪沒選到', { run: [] }]]) check(`合併前:名單在自己檔裡,${why} → 照原文跑`, () => assert.deepEqual(own(over), {}))

@@ -81,6 +81,7 @@ import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { GATE_META_ENTRYPOINT, gateMetaCommandTargets } from '../../lib/script-placement.mjs'
 import { describeEscaped, runChild } from '../../lib/member-process.mjs'
 import { spreadBySeconds } from '../../lib/spread-by-seconds.mjs'
+import { summarizeOutput } from '../../lib/failure-lines.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const INVENTORY = 'infra/governance/providers/harness-source-inventory.json'
@@ -446,10 +447,11 @@ if (isDirectRun(import.meta.url)) {
     console.log(`${r.status === 'OK' ? 'OK  ' : 'FAIL'} [${index + 1}/${picked.length}] ${candidate.path}(${r.seconds}s${r.timedOut ? `,超過單支上限 ${candidate.timeoutMs / 1000}s 被終止${describeEscaped(r.escaped)}` : `,exit ${r.exit}`})`)
     if (r.status !== 'OK') {
       failed.push(candidate.path)
-      const tail = r.output.trimEnd().split('\n').slice(-TAIL_LINES)
-      for (const line of tail) console.log(`       │ ${line}`)
+      const shown = summarizeOutput(r.output.trimEnd(), { tailLines: TAIL_LINES }).lines // 每一條失敗行 + 最後幾行:錯誤在前、後面一長串提醒時也看得到
+      for (const line of shown) console.log(`       │ ${line}`)
       if (process.env.GITHUB_ACTIONS === 'true') {
-        const body = tail.join('\n').slice(-3500).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
+        const text = shown.join('\n')
+        const body = (text.length > 3500 ? `${text.slice(0, 1700)}\n⋯\n${text.slice(-1700)}` : text).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
         console.log(`::error file=${candidate.path},title=夜間 harness 測試在 PR 紅(BL-291)::${body}`)
       }
     }

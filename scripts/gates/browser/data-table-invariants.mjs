@@ -74,6 +74,7 @@ import { evaluateDsDevWarnings, loadDsDevWarningRegistry, parseDsDevWarningClaim
 // T 段判定表:樹狀搬移的純函式(拖曳與列選單共用的那一份,2026-12-04 BL-084)
 import * as rowMove from '../../../packages/design-system/src/components/DataTable/lib/row-move.ts'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { summarizeOutput } from '../../lib/failure-lines.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '../../..')
@@ -224,7 +225,7 @@ async function devStorybook() {
       cwd: ROOT, env: { ...process.env, NODE_ENV: 'development' }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
     })
     if (built.status !== 0) {
-      console.error(`✗ 儀器失效:開發模式 Storybook 建不出來(exit ${built.status ?? built.signal})—— I52 提醒收集量不到,不讀成 0 則\n${`${built.stderr || ''}${built.stdout || ''}`.trim().split('\n').slice(-30).join('\n')}`)
+      console.error(`✗ 儀器失效:開發模式 Storybook 建不出來(exit ${built.status ?? built.signal})—— I52 提醒收集量不到,不讀成 0 則\n${summarizeOutput(`${built.stderr || ''}\n${built.stdout || ''}`.trim(), { tailLines: 30 }).lines.join('\n')}`)
       await browser.close().catch(() => {})
       await server.stop()
       rmSync(devStorybookTemp, { recursive: true, force: true })

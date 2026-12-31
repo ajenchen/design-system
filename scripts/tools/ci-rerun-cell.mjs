@@ -4,7 +4,7 @@
  *
  *   npm run ci:rerun-cell -- --job=<job id> [--matrix=shard=3/19] --sha=<紅那一輪的 commit> --red-step=<第一個紅的步驟名稱> --record=<紀錄檔> [--controls=<清單或檔>] [--base=<main 那一顆>] [--setup]
  *
- * 照雲端的量法:步驟指令、步驟與 job 的 env、workflow 的預設 shell(ci-tail-keep-annotations,CI_CONTROL_SCOPE 由它加到指令上)都讀 ci.yml,不另抄一份。
+ * 照雲端的量法:步驟指令、步驟與 job 的 env、步驟 → job → workflow 的 shell 與工作目錄(ci-tail-keep-annotations,CI_CONTROL_SCOPE 由它加到指令上)都讀 ci.yml,不另抄一份。
  * 這支不改合併規則:第二次綠不放行任何東西,只是讓人不用等整輪跑完就知道要不要動手。
  * 同一個 commit 的同一格只重跑一次。量不出「跟雲端同一件事」的情形一律拒跑(認不得的 ${{ }}、缺加量清單、commit 不對、工作樹有改動、
  * 紅的那一步不在這裡會重跑的步驟裡,例如安裝依賴)。上游建置在這台失敗 = 沒量到(結束碼 2),不算這一格第二次紅。
@@ -54,6 +54,14 @@ function wanted(condition, { matrix, env }) {
   throw new Error(`認不得的步驟條件「${text}」:本機重現不了這一格`)
 }
 
+/** 步驟自己寫的 → job 的 defaults.run → workflow 的 defaults.run(與雲端同一個順序;空字串 = 沒寫,往外找) */
+const runSetting = (doc, job, step, key) => step[key] || job.defaults?.run?.[key] || doc.defaults?.run?.[key]
+/** 只收帶 {0} 的寫法:雲端把 `bash` 這種名稱換成另一串旗標,照字面跑會變成一支空的 bash、什麼都沒跑也是綠 */
+function runShell(shell = 'bash -eo pipefail {0}') {
+  if (!shell.split(/\s+/).includes('{0}')) throw new Error(`shell「${shell}」沒有 {0},這裡不知道雲端實際怎麼跑,重現不了`)
+  return shell
+}
+
 /** 要跑的步驟清單;建置類的上游 job(build-*-artifact)先就地跑一次 */
 export function planCell(doc, { job, matrix = {}, controls = null, base = null, setup = false }) {
   const target = doc.jobs?.[job]
@@ -82,8 +90,8 @@ export function planCell(doc, { job, matrix = {}, controls = null, base = null, 
       .map((s) => ({
         job: id,
         name: s.name ? fill(s.name, context) : `Run ${s.run.split('\n')[0]}`,
-        cwd: s['working-directory'] ?? '.',
-        shell: s.shell ?? doc.defaults?.run?.shell ?? 'bash -eo pipefail {0}',
+        cwd: runSetting(doc, source, s, 'working-directory') || '.',
+        shell: runShell(runSetting(doc, source, s, 'shell') || undefined),
         run: fill(s.run, context),
         env: fillAll({ ...doc.env, ...source.env, ...s.env }),
       }))

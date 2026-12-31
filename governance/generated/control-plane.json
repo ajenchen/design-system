@@ -1488,7 +1488,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 18,
-      "hash": "sha256:d965a42109886d4f716d825fd8d0435fe0a4e1e08d86ad52aac207158500ec72",
+      "hash": "sha256:46290f6ed55f735b3ad460c99e59bcfb5f2ef65a2b43b933945310189990c216",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1534,12 +1534,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:898036eac9c4d8feaa74320c074914ff446df269a90717a7f4a83b2a1cccde61",
+      "hash": "sha256:50c8c817dae3223204f7eab165df6a656fa3152ed3db8f7f5f11296f10458e81",
       "id": "governance-build-graph-definition",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/data/governance-build-graph.json",
-      "size": 29000,
+      "size": 29041,
       "type": "file"
     },
     {
@@ -1606,7 +1606,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:a3baff8b610cb8cf4b345bae483b9f2d76dc996600909aa64316fc65dc43f305",
+      "hash": "sha256:c8c1242a2bee97d03c89fab7bc2c3d51e5364b457860fc4266acb6cbb5e4332a",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2851,12 +2851,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:908dc9a269da8029729d57c954c00ffc439e65052aa92312ffc5406e1c87cd83",
+      "hash": "sha256:ff273e22927bed472a621d1688207c5068e9565e53b421fdfba1cfc5a36fab17",
       "id": "release-workflow-security-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-workflow-security.mjs",
-      "size": 132087,
+      "size": 135984,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 928,
-      "hash": "sha256:07b40793710eb8fac4f2c95734e4c906492af76ea04216065c392909d9b44bc1",
+      "hash": "sha256:af9c203ba706f40fcee32a3bd157a9cb0b1da7caf0d693e8446d3c0b436d0a37",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

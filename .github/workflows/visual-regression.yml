@@ -264,11 +264,11 @@ jobs:
         run: npm run --silent setup:playwright -- --with-deps
 
       - name: Build DS lib + types
-        run: npm run build:lib 2>&1 | tail -10
+        run: npm run build:lib
 
       - name: Build Storybook
         id: build-storybook
-        run: npm run build-storybook 2>&1 | tail -5
+        run: npm run build-storybook
 
       - name: Visual regression diff(scope=all)
         if: ${{ env.UPDATE_BASELINE != 'true' }}
@@ -315,8 +315,8 @@ jobs:
           # HEAD 那次安裝的 Chromium 它看不到 → visual-audit 起不了瀏覽器。兩棵樹的 playwright 版本相同
           #(lock 都是 1.59.1),同一個 Chromium build,渲染器仍然是同一個。
           npx --no-install playwright install chromium --with-deps
-          npm run build:lib 2>&1 | tail -3
-          npm run build-storybook 2>&1 | tail -3
+          npm run build:lib
+          npm run build-storybook
           # run #293:儀器用今天的、內容用參考樹的。參考樹自己那版 visual-audit 的結束碼把「對舊 baseline 破預算」
           # 也算失敗(重拍模式下那是必然),場景清單與今天不同、也缺 lib/launch-browser.mjs。建置完成後把今天的截圖
           # 腳本、場景清單與 scripts/lib 蓋進參考樹(不動已建好的 storybook-static),兩次重拍才是同一支儀器。
