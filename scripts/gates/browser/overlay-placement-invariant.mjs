@@ -6,6 +6,8 @@
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「左右側用現在的寬 —— 左右側放不下時還有下方、上方可去」
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「不換回左右側:要不要回去,拿這次打開以來最寬的一次判」
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「同一格最多換 10 次擺法,剩的下一輪再判」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**看得到的第一格就在停下來的那一側**(關掉再打開時)」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「上次打開後換過擺法的,這次先不露出來,等那一次更新一起露出來」
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「打字之後使用者還沒動手 → 反白第一個符合項,清單在最上面;遠端的結果晚一步到、分幾次到也一樣」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「`PageUp` / `PageDown` 不接,清單也不捲」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#搜尋關鍵字何時保留、何時清空 「整列看得到:選項全部回來時清單捲剛好缺的量,遠端搜尋的選項晚一步才回來也一樣」
