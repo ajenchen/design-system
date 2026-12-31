@@ -197,7 +197,7 @@ const SheetContent = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<
         onFocusCapture={focusReturn.recordOnFocusEntry(props.onFocusCapture)}
         // modal:按在畫在遮罩上面的東西不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。非 modal 側板沒有遮罩,照 Radix;
         // 只有通知(Toast)例外:點它、焦點進去都不關(lib/toast-focus.ts,同 DialogContent)
-        {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside), onInteractOutside: closeAfterPress(props.onInteractOutside, () => close?.()) } : { onInteractOutside: handleInteractOutside })}
+        {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside), onInteractOutside: closeAfterPress(props.onInteractOutside, close) } : { onInteractOutside: handleInteractOutside })}
         // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層且在這一層裡面 → 留給控件;其餘照舊關閉
         {...withOverlayEscape(onEscapeKeyDown, () => contentRef.current)}
       >

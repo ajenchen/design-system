@@ -359,7 +359,7 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: typeof CoexistenceMas
       // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(lib/overlay-modal-mask.ts);使用端的 onPointerDownOutside 先跑。
       // 並存與 modal={false} 不經這裡(沒有這個遮罩,使用端的先跑、常駐區接著由上方 keepOpen 判);通知(Toast)同一條規則由 withToastInteraction 接(lib/toast-focus.ts):點它、焦點進去都不關
       onPointerDownOutside={(modal ? withModalMaskOutsidePress : keepOpen)(props.onPointerDownOutside)}
-      onInteractOutside={modal ? closeAfterPress(props.onInteractOutside, () => close?.()) : withToastInteraction(keepOpen(props.onInteractOutside))}
+      onInteractOutside={modal ? closeAfterPress(props.onInteractOutside, close) : withToastInteraction(keepOpen(props.onInteractOutside))}
       // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層
       //(改過的欄位 / 就地編輯中 / 格游標 / 拖曳中)且在這一層裡面 → 留給控件、不關;並存時焦點在常駐區(第三個參數)→ 不是這一層的、不關;其餘照舊關閉
       {...withOverlayEscape(onEscapeKeyDown, () => contentEl, insidePersistent)}

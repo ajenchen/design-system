@@ -421,9 +421,9 @@ export function pickCompositeTabStop<T>(items: readonly T[], read: (item: T) => 
 
 const readCompositeItem = (el: HTMLElement): CompositeItemState => ({
   stop: el.getAttribute('tabindex') === '0',
-  selected: el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-selected') === 'true' || ['on', 'checked', 'active'].includes(el.getAttribute('data-state') ?? ''),
+  selected: el.matches('[aria-checked="true"],[aria-selected="true"],[data-state="on"],[data-state="checked"],[data-state="active"]'),
   disabled: el.matches(':disabled'),
-  ariaDisabled: el.getAttribute('aria-disabled') === 'true',
+  ariaDisabled: el.matches('[aria-disabled="true"]'),
   visible: isRovingControlReachable(el) && getComputedStyle(el).visibility !== 'hidden',
 })
 
@@ -434,8 +434,7 @@ const readCompositeItem = (el: HTMLElement): CompositeItemState => ({
  * Radix 根的 tabIndex 要等項目登記完下一次 render 才從 -1 變 0。
  */
 export function compositeTabStopOf(from: HTMLElement): HTMLElement | null {
-  const first = from.matches(COMPOSITE_ITEM_SELECTOR) ? from : from.querySelector<HTMLElement>(COMPOSITE_ITEM_SELECTOR)
-  const root = first && compositeRootOf(first)
+  const root = compositeRootOf(from.matches(COMPOSITE_ITEM_SELECTOR) ? from : from.querySelector(COMPOSITE_ITEM_SELECTOR))
   if (!root) return null
   const items = Array.from(root.querySelectorAll<HTMLElement>(COMPOSITE_ITEM_SELECTOR))
     .filter((item) => item.hasAttribute('tabindex') && item.parentElement?.closest(COMPOSITE_ROOT_SELECTOR) === root)
@@ -447,8 +446,8 @@ export function compositeTabStopOf(from: HTMLElement): HTMLElement | null {
  * 自己算「上一站」的地方要跳過它:Radix 的根也在 Tab 路上(tabindex=0),一拿到焦點就轉回同一項 —— 瀏覽器自己走時,Radix 會在同一次 Shift+Tab
  * 先把根改成 -1(`isTabbingBackOut`),但那要等這次按鍵處理完才寫進 DOM,同一次按鍵裡算的人看到的還是 0。
  */
-export function compositeRootOf(from: Element): HTMLElement | null {
-  return from.closest(COMPOSITE_ITEM_SELECTOR)?.parentElement?.closest<HTMLElement>(COMPOSITE_ROOT_SELECTOR) ?? null
+export function compositeRootOf(from: Element | null): HTMLElement | null {
+  return from?.closest(COMPOSITE_ITEM_SELECTOR)?.parentElement?.closest<HTMLElement>(COMPOSITE_ROOT_SELECTOR) ?? null
 }
 
 /** 只在值不同時才寫:同值 setAttribute 也會產生 mutation record,會讓宿主的 MutationObserver 自我觸發。 */

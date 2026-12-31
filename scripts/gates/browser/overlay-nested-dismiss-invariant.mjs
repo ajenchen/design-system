@@ -250,7 +250,7 @@ const MUTANTS = [
     what: '按下當下就關的那一下等計時器才關、每一下各排一個(修前:連按兩下通知兩次,又打開的會被關掉)',
     file: 'lib/overlay-modal-mask.ts',
     expectRed: ['T-nested-middle-twice', 'T-nested-middle-reopen'],
-    apply: (src) => replaceOnce(src, / {4}closing = close\n {4}window\.setTimeout\(finishPress\)/, '    window.setTimeout(close)'),
+    apply: (src) => replaceOnce(src, / {4}closing = \[close\]\n {4}setTimeout\(finishPress\)/, '    setTimeout(() => close?.())'),
   },
   {
     id: 'press-close-late-listener',
@@ -258,14 +258,14 @@ const MUTANTS = [
     file: 'lib/overlay-modal-mask.ts',
     expectRed: ['T-nested-middle-reopen'],
     apply: (src) => replaceOnce(replaceOnce(src, /\nif \(typeof window !== 'undefined'\) window\.addEventListener\('pointerdown', finishPress\)/, ''),
-      / {4}closing = close\n/, "    closing = close\n    window.addEventListener('pointerdown', finishPress, { once: true })\n"),
+      / {4}closing = \[close\]\n/, "    closing = [close]\n    window.addEventListener('pointerdown', finishPress, { once: true })\n"),
   },
   {
     id: 'press-close-no-fallback',
     what: '拿掉墊底的計時器:有人在 document 上擋住往上傳時,那一下關不掉',
     file: 'lib/overlay-modal-mask.ts',
     expectRed: ['T-nested-middle-stopped'],
-    apply: (src) => replaceOnce(src, /\n {4}window\.setTimeout\(finishPress\)/, ''),
+    apply: (src) => replaceOnce(src, /\n {4}setTimeout\(finishPress\)/, ''),
   },
   {
     id: 'selectmenu-any-popper',

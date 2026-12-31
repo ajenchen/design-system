@@ -261,7 +261,7 @@ function openerChainOf(opener: HTMLElement | null): OpenerChain {
 const rememberPlaces = (chain: OpenerChain) => chain.forEach(({ el }) => rememberPlace(el))
 
 const openerNow = (chain: OpenerChain | undefined): HTMLElement | null =>
-  chain?.find(({ layer }) => !layer || (layer.isConnected && layer.getAttribute('data-state') !== 'closed'))?.el ?? null
+  chain?.find(({ layer }) => !layer || (layer.isConnected && !layer.matches('[data-state="closed"]')))?.el ?? null
 
 /** 浮層內容 → 開啟它的元素(useTriggerlessFocusReturn 在內容掛上時記;Dialog / Sheet / Popover / FileViewer)。受控、沒有觸發點開的浮層只能靠這裡找回開啟者。 */
 const layerOpeners = new WeakMap<Element, OpenerChain>()
@@ -940,7 +940,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     if (late) return late(node, leave, returnNow, reopened)
     doc.addEventListener('keydown', wrapWhileFading)
     // modal:掛上的這一刻 Radix 的 hideOthers 還沒跑(它在 passive effect 裡)→ 記下開啟前就帶 aria-hidden 的節點(見上方說明 (1))
-    const hiddenBefore = latest.current.modal ? new Set<Element>(doc.querySelectorAll('[aria-hidden]')) : null
+    const hiddenBefore = latest.current.modal && new Set<Element>(doc.querySelectorAll('[aria-hidden]'))
     let revealed: Element[] = []
     new MutationObserver(() => {
       const closed = node.dataset.state === 'closed'
