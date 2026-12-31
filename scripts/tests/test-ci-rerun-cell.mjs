@@ -42,6 +42,16 @@ jobs:
     steps:
       - { name: Install, run: npm run --silent setup:dependencies }
       - { name: Only source, run: echo ok }
+  pack-release:
+    runs-on: x
+    steps:
+      - { uses: actions/upload-artifact@x, with: { name: packed } }
+  installs:
+    runs-on: x
+    needs: [pack-release]
+    steps:
+      - { uses: actions/download-artifact@x, with: { name: packed } }
+      - { name: Verify, run: cd packed }
   odd:
     runs-on: x
     steps:
@@ -83,6 +93,8 @@ const skipped = runJob('queued', 'Install')
 assert.deepEqual([skipped.status, /第二次綠/.test(skipped.stdout), /不會重跑/.test(skipped.stderr)], [2, false, true], '紅在安裝那一步')
 const upstream = runJob('consumer', 'Use')
 assert.deepEqual([upstream.status, /第二次也紅/.test(upstream.stdout), /一步都沒跑到/.test(upstream.stderr)], [2, false, true], '上游建置失敗')
+const lacking = runJob('installs', 'Verify')
+assert.deepEqual([lacking.status, /第二次也紅/.test(lacking.stdout), /不會就地建/.test(lacking.stderr)], [2, false, true], '要下載的成品這裡建不出來')
 assert.equal(runJob('queued', 'Only source').status, 0, '紅的那一步真的重跑了')
 writeFileSync(join(root, '.github/workflows/ci.yml'), `${fixture}\n`)
 assert.match(run('0/2').stderr, /沒提交的改動/)

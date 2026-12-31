@@ -69,6 +69,9 @@ export function planCell(doc, { job, matrix = {}, controls = null, base = null, 
   const artifacts = (id, action) => (doc.jobs[id]?.steps ?? []).filter((s) => String(s.uses ?? '').startsWith(`actions/${action}-artifact@`)).map((s) => s.with?.name)
   const wantedArtifacts = artifacts(job, 'download')
   const needs = [target.needs ?? []].flat().filter((id) => /^build-.*artifact$/.test(id) && artifacts(id, 'upload').some((name) => wantedArtifacts.includes(name)))
+  // 要下載的每一份都要有這裡會就地建的來源;少一份,紅的就會是「找不到成品」,不是雲端那件事
+  const missing = wantedArtifacts.filter((name) => !needs.some((id) => artifacts(id, 'upload').includes(name)))
+  if (missing.length) throw new Error(`job「${job}」要下載成品 ${missing.join('、')},這裡不會就地建,重現不了`)
   return [...needs, job].flatMap((id) => {
     const source = doc.jobs[id]
     if (source.container || source.services) throw new Error(`job「${id}」要容器或服務,本機重現不了`)
