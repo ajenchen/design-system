@@ -21,6 +21,7 @@ import { useLatest } from '@/design-system/hooks/effects'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
+import { listen } from '@/design-system/lib/listen'
 import { hasModifier, isOpenKey, skipModified } from '@/design-system/lib/modifier-keys'
 import { noteLayerLeftOpen, pointAtContent, returnFocusToOpener, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
 import { isOutOfSight } from '@/design-system/lib/overlay-anchor-visibility'
@@ -243,12 +244,7 @@ type TriggerFocusHandlers = {
  * 補完 click、取消、或下一次按下(Windows 的右鍵在放開後才派 contextmenu;同「吞 click 旗標由下一次 pointerdown 清」)就拆掉,不靠計時器。回傳拆掉的函式。
  */
 export function ignoreOpeningRelease(doc: Document, press: { x: number; y: number }): () => void {
-  const stop = () => {
-    doc.removeEventListener('pointerup', onRelease, true)
-    doc.removeEventListener('click', onClick, true)
-    doc.removeEventListener('pointercancel', stop, true)
-    doc.removeEventListener('pointerdown', stop, true)
-  }
+  const stop = () => { for (const off of offs) off() }
   const still = (event: MouseEvent) => Math.hypot(event.clientX - press.x, event.clientY - press.y) < DRAG_ACTIVATION_DISTANCE_PX
   // 不必認是哪一個選單:放開點沒離開按下點,底下的選單只可能是這一下打開的(選單的 id 產品可以自己給,拿觸發鈕的 aria-controls 找會找不到)
   const onMenu = (event: MouseEvent) => !!(event.target as Element | null)?.closest?.('[role="menu"]')
@@ -264,10 +260,7 @@ export function ignoreOpeningRelease(doc: Document, press: { x: number; y: numbe
     event.stopPropagation()
     doc.body.click()
   }
-  doc.addEventListener('pointerup', onRelease, true)
-  doc.addEventListener('click', onClick, true)
-  doc.addEventListener('pointercancel', stop, true)
-  doc.addEventListener('pointerdown', stop, true)
+  const offs = [listen(doc, 'pointerup', onRelease), listen(doc, 'click', onClick), listen(doc, 'pointercancel pointerdown', stop)]
   return stop
 }
 
@@ -395,8 +388,7 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       const opener = resolveOpener?.() ?? triggerRef.current
       awayRef.current = !opener || isOutOfSight(opener)
     }
-    doc.addEventListener('scroll', onScroll, true)
-    return () => doc.removeEventListener('scroll', onScroll, true)
+    return listen(doc, 'scroll', onScroll)
   }, [keyboard, open])
   const [mounted] = React.useState(() => new WeakSet<T>()) // 弱引用:收起後這裡還掛著,不留住關掉的那一份
   // 打開它的那一顆:觸發鈕跟著列一起卸載時 triggerRef 已經清空,關閉時還要從它原來的位置找落點

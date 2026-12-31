@@ -1751,7 +1751,7 @@ export const MUTANTS = [
     what: '開著時不看捲動:那一列捲到看不到才拿掉,仍當成刪掉,焦點自己跑去下一列',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
     expectRed: ['F-opener-gone', 'F-scroll-away'],
-    apply: (src) => replaceOnce(src, /doc\.addEventListener\('scroll', onScroll, true\)/, ''),
+    apply: (src) => replaceOnce(src, /return listen\(doc, 'scroll', onScroll\)/, 'void onScroll'),
   },
   {
     id: 'menu-own-list-scroll-as-away',

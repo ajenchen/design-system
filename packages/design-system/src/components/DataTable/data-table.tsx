@@ -16,6 +16,7 @@
 //   @internal 拆檔非 M21 迴轉:非 public 抽象,file-size hard cap 驅動,consumer 仍只見 panel)。
 import * as React from 'react'
 import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
+import { listen } from '@/design-system/lib/listen'
 // 這一段的先後有用意:打包照 import 的先後排,而壓縮(gzip)只認得前 32KB 內出現過的寫法 —— 先表格引擎與拖放、再整批元件(欄位與選單
 // 彼此的寫法最像)、最後才是表格自己的小檔,傳到瀏覽器的整包少約 1.9 kB;打散就又變大。畫面與行為跟先後無關。
 // `./cell-registry` 會帶進整批欄位,算元件那一批:搬到最後,省下的就全部吐回去。
@@ -1779,12 +1780,6 @@ function stripKeyboardActivator(listeners: Record<string, unknown> | undefined) 
  * listener(ref-count);hover 同步需要在**沒有列拖曳**的表格上也成立,所以另開一個一樣輕的追蹤器:
  * 一個 window listener、只寫兩個數字,由第一張啟用 hover 的表格掛上、最後一張卸載時移除。
  */
-/** 在同一個對象上掛幾種事件,回傳拆掉它們的函式(掛與拆用同一份設定,不會拆錯) */
-function listen<E extends Event>(target: EventTarget, types: string, handler: (event: E) => void, options: AddEventListenerOptions | boolean = true) {
-  const names = types.split(' ')
-  for (const name of names) target.addEventListener(name, handler as EventListener, options)
-  return () => { for (const name of names) target.removeEventListener(name, handler as EventListener, options) }
-}
 /** 交還焦點時不捲動 */
 const NO_SCROLL = { preventScroll: true }
 /** ref 回呼:節點換掉或拿掉時,先收掉上一次掛的 */
@@ -3985,11 +3980,11 @@ function DataTableInner<TData extends RowData>(
     }
     compute() // 畫之前先算一次
     refitRef.current = compute
-    window.addEventListener('resize', compute) // 父層只有 max-height(vh、斷點)時,視窗變高它自己不會變大,觀察器不響
+    const unlisten = listen(window, 'resize', compute, false) // 父層只有 max-height(vh、斷點)時,視窗變高它自己不會變大,觀察器不響
     return () => {
       for (const each of [obs, childList, limits]) each.disconnect()
       cancelAnimationFrame(frame)
-      window.removeEventListener('resize', compute)
+      unlisten()
       refitRef.current = null
       if (paged) paged.style.maxHeight = ''
       // 寫的人自己收:分頁設定有無切換時,React 會把這個節點沿用成裡面那一層(捲動盒),留著就卡在不該在的地方
