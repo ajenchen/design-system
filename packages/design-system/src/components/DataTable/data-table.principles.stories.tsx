@@ -30,7 +30,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <DocText>少量靜態資料用清單，看圖挑選商品用卡片。需要計算公式、合併儲存格或建立樞紐分析表時，改用試算表工具；只是幾欄共用一個標題，用標頭分組就好。</DocText>
+        <DocText>少量靜態資料用清單，看圖挑選商品用卡片。需要計算公式、合併儲存格或建立樞紐分析表時，改用試算表工具。欄名上面多一個共用的標題不算合併儲存格，要不要分組照上面那一條。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <DocText>單筆資料用 <StoryLink kind="Design System/Components/DescriptionList/設計原則" name="使用指引">DescriptionList</StoryLink>，逐層瀏覽資料夾用 TreeView，觀察趨勢或占比用 Chart。</DocText>

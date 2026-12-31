@@ -8,6 +8,8 @@
 // @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺收據、有一格沒過、或驗過的不是要發的內容 → `release:auto` 停在 `AWAITING_PRODUCT_CANDIDATE_VERIFICATION`,不合併不發布」
 // @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「這一節登記了產品回報的待辦卻沒寫 `productAwaiting` → 停下要人寫明有在等或 `none` 加理由」
 // @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「發布後 session 專案資料夾以兩樹更新同步到發布的 commit(`session-project-folder-synced`);同步不了 `release:status` 紅,也不算完成」
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「講的是發版 → 那份同意不算,請他再說一次;判不出講哪件 → 先停並列出原文」
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「合併前最後一次讀不到對話紀錄也停」
 // @implements infra/governance/release-workflow.json#productCandidateVerification 「ledger-product-awaiting」
 // @implements infra/governance/release-workflow.json#steps.id=merge 「product-verification-missing」
 // @implements infra/governance/release-workflow.json#steps.id=merge 「public-text-unscanned」
