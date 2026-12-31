@@ -780,13 +780,17 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
     const slots = gap ? [[gap, 'plain']] : means.map((mean) => [mean, 'what'])
     const hits = slots.filter(([row, field]) => String(row[field] ?? '').split(swap.from).length === 2)
     if (hits.length !== 1) {
-      if (!hits.length && slots.some(([row, field]) => String(row[field] ?? '').includes(swap.to))) logs.push(`${where}:已套過`)
+      if (!hits.length && slots.some(([row, field]) => String(row[field] ?? '').includes(replaceIds(swap.to, d.idMap ?? new Map())))) logs.push(`${where}:已套過`)
       else problems.push(`${where}:from「${swap.from.slice(0, 40)}」在這一處不是恰好出現一次 —— 先讀正本再寫草稿`)
       continue
     }
+    // 換成的字裡有佔號(新開的項還沒取號)→ 換成取到的號;不是這份草稿取到號的 → 紅。少了這一步,正本的說明會留著「BL-NEW-1」,
+    // 下一次合回的草稿再用同一個佔號時會被換成別的項(0.1.0-beta.170 第三個合回點留了兩處)
+    const foreign = [...new Set(swap.to.match(/BL-NEW-\d+/g) ?? [])].filter((id) => !d.idMap?.has(id))
+    if (foreign.length) { problems.push(`${where}:佔號 ${foreign.join('、')} 不是這份草稿取到號的 newItems —— 寫正式編號`); continue }
     const [[row, field]] = hits
     const old = row[field]
-    row[field] = old.replace(swap.from, () => swap.to)
+    row[field] = old.replace(swap.from, () => replaceIds(swap.to, d.idMap ?? new Map()))
     const [oldText, newText] = [JSON.stringify(old), JSON.stringify(row[field])]
     if (newCoverageText.split(oldText).length !== 2) { problems.push(`${where}:這一段在正本檔案裡不是恰好一處,不動`); continue }
     newCoverageText = newCoverageText.replace(oldText, () => newText)
@@ -917,7 +921,9 @@ export function repoInputs(repo) {
     // 帳本歷史裡出現過這個 id 嗎(dsChangesRemove 重跑時分辨「已拿掉」與「id 打錯」;git log -S,只在最後一節找不到時才查)。
     // 帶編號(兩條同一句)時,那句與那組編號要在同一條上出現過才算:只認那句的話,編號打錯會被當成已拿掉
     ledgerIdSeen: (id, backlog) => {
-      const r = git(repo, ['log', ...(backlog ? [] : ['-1']), '--format=%H', `-S${JSON.stringify(id)}`, '--', LEDGER_PATH])
+      // 編號可能是那一句寫好之後才補上的:-S 只列那一句增減的 commit,看不到補編號的那一顆,所以帶編號時改列「那一行有變」的(-G;一條一行)
+      const needle = JSON.stringify(id)
+      const r = git(repo, ['log', ...(backlog ? [] : ['-1']), '--format=%H', backlog ? `-G${needle.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}` : `-S${needle}`, '--', LEDGER_PATH])
       if (!r.ok || !r.out.trim()) return false
       return backlog === undefined || r.out.trim().split('\n').flatMap((sha) => [sha, `${sha}^`]).some((sha) => {
         const old = git(repo, ['show', `${sha}:${LEDGER_PATH}`])
@@ -4430,6 +4436,12 @@ async function selftest() {
     const textGap = coverageNow.gaps[0], textFrom = textGap.plain.slice(0, 12)
     const tr = run(withAlign({ coverageTextReplace: [{ in: textGap.id, from: textFrom, to: '夾具:換過的說明' }] }))
     expect(JSON.parse(tr.coverageText).gaps[0].plain === `夾具:換過的說明${textGap.plain.slice(12)}` && !has(tr, 'coverageTextReplace'), 'coverageTextReplace:只換那一個缺口的那一句')
+    // 換成的字裡有佔號:自己這份草稿取到號的 → 換成正式編號、正本不留佔號;不是自己的 → 紅
+    const textItem = { id: 'BL-NEW-1', oldIds: [], title: 'selftest 新項:說明裡提到', kind: 'engineering', rootCause: 'selftest-merge-point-text-placeholder', status: 'open', valueGate: 'recordOnly', orderReason: `排 ${version}`, suggestion: 'selftest 建議一句', evidence: ['selftest 證據一句'], notFamily: 'selftest 合成項,不碰任何檔' }
+    const textRun = run(withAlign({ newItems: [textItem], coverageTextReplace: [{ in: textGap.id, from: textFrom, to: '夾具:接手 BL-NEW-1' }] }))
+    const textId = textRun.idLog?.find((line) => line.startsWith('syn BL-NEW-1 → '))?.split(' → ')[1]
+    expect(textId && JSON.parse(textRun.coverageText).gaps[0].plain.startsWith(`夾具:接手 ${textId}`) && !textRun.coverageText.includes('BL-NEW-1'), `coverageTextReplace:換成的字裡有佔號 → 換成取到的號(實得 ${JSON.parse(textRun.coverageText).gaps[0].plain.slice(0, 20)})`)
+    expect(has(run(withAlign({ coverageTextReplace: [{ in: textGap.id, from: textFrom, to: '夾具:接手 BL-NEW-7' }] })), '不是這份草稿取到號'), 'coverageTextReplace:佔號不是這份草稿的 → 紅')
     expect(has(run(withAlign({ coverageTextReplace: [{ in: textGap.id, from: '這句不在缺口說明裡', to: '夾具:換過的說明' }] })), '不是恰好出現一次') && has(run(withAlign({ coverageTextReplace: [{ in: 'G-99999', from: textFrom, to: '夾具:換過的說明' }] })), '正本沒有這個缺口'), 'coverageTextReplace:from 找不到、或 id 不存在 → 紅')
     // 拿掉頂層已退場欄位(coverageFieldRemove;0.1.0-beta.168 BL-753 ①):正本合回前後都要能跑 —— 正本沒有那一欄時先塞回一行再判
     {
