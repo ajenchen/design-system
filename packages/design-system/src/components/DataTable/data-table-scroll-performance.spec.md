@@ -185,7 +185,7 @@ A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffe
 | 層 | AG Grid 37 | 我們(2026-12-13) |
 |---|---|---|
 | 結構 | 單一捲動盒;每列一個 row 元素、三條 lane,釘選 lane 每列各自 sticky;列絕對定位 + transform | 2026-12-14 起(BL-011)捲動盒相同:表頭與表身同一個原生捲動盒、表頭黏頂。釘選的黏法不同(2026-12-18,BL-673):左 / 中 / 右各一個面板,左右面板一整塊黏住(每側一個合成圖層),不是每列各自黏;每個面板裡直接是列,自己絕對定位。列位置寫 `top`(37.0.0 的 `suppressRowTransform` 那條路,不是預設的 transform)。兩項的理由見 `data-table.spec.md`「與標竿的差異」捲動機制 (1)(5);兩面量測:釘選見 `governance/planning/2026-12-17-bl011-scroll-performance-evidence.md` 4-3、4-4,列位置見 `data-table.tsx` 列寫 `top` 那一段的註解。**捲動盒已對齊;釘選的黏法與列位置是登記的差異** |
-| 排程 | 捲動事件只記位置 → rAF 合併 → rAF 內算範圍、`flushSync` 提交列清單 → 新列的次要工作進 60ms 預算、依捲動方向排序的佇列(`misc/animationFrameService.ts#L45-L57`) | 2026-12-22 起收到捲動位置的那一個畫面更新裡 `flushSync` 提交(`useFlushSync: true`;與 AG 同一個畫面更新,差在 AG 排到 rAF、我們在捲動事件裡;見下方「收到位置的那個畫面更新就畫完」)。2026-12-14 到 12-22 之間是 `false`(交給 React 排程)。沒有 60ms 預算與方向排序的佇列 |
+| 排程 | 捲動事件只記位置 → rAF 合併 → rAF 內算範圍、`flushSync` 提交列清單 → 新列的次要工作進 60ms 預算、依捲動方向排序的佇列(`misc/animationFrameService.ts#L45-L57`) | 2026-12-22 起收到捲動位置的那一個畫面更新裡 `flushSync` 提交(虛擬化器的 `onChange` 裡叫,同 react-virtual 預設的 `useFlushSync: true`;與 AG 同一個畫面更新,差在 AG 排到 rAF、我們在捲動事件裡;見下方「收到位置的那個畫面更新就畫完」)。2026-12-14 到 12-22 之間是 `false`(交給 React 排程)。沒有 60ms 預算與方向排序的佇列 |
 | 每格成本 | 慢格可宣告 `deferRender`:先放骨架,再用 `startTransition` 換上(`ag-grid-react/src/reactUi/cells/cellComp.tsx#L338-L353`) | 每列 6.4–7.8ms(本檔「實測」) |
 
 - **現在就能搬**:一般版面最多渲染 500 列(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/rowRenderer.ts#L1754-L1766;只套有高度約束的模式)、代理捲軸 `aria-hidden`。

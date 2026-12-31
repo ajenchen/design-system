@@ -2542,13 +2542,15 @@ const DND_MODIFIERS = [snapToCursorModifier]
 interface DndContentBox {
   /** 這一遍要畫的內容 */
   content?: React.ReactNode
-  /** 畫面上那一遍的 context 值,與那一遍算到第幾次「捲動叫的重畫」 */
+  /** 畫面上那一遍的 context 值,與那一遍算到哪一次「捲動叫的重畫」 */
   given?: React.ReactNode
-  rowsTick: number
+  rowsTick: RowsTick
   /** DndContentSlot 掛著才有 */
   tick?: () => void
   slot?: React.ReactElement
 }
+/** 捲動叫的重畫:叫的是哪一個 DndContentSlot(整張表重新掛上會換一個)、第幾次 */
+type RowsTick = readonly [slot: (() => void) | undefined, n: number]
 const DndContentCtx = React.createContext<React.ReactNode>(null)
 function DndContentSlot({ box }: { box: DndContentBox }) {
   React.useContext(DndContentCtx)
@@ -2640,15 +2642,16 @@ function DataTableInner<TData extends RowData>(
   const [editingCellId, setEditingCellId] = React.useState<string | null>(null)
   const editingCellIdRef = useLatest(editingCellId)
   const [, bumpShell] = React.useReducer((x: number) => x + 1, 0)
-  const [rowsTick, bumpRows] = React.useReducer((x: number) => x + 1, 0)
+  const [rowsTick, bumpRows] = React.useReducer(([by, n]: RowsTick, slot: () => void): RowsTick => [slot, by === slot ? n + 1 : 0], [undefined, 0])
   const [dndBox] = React.useState(() => {
-    const box: DndContentBox = { rowsTick: 0 }
+    const box: DndContentBox = { rowsTick }
     box.slot = <DndContentSlot box={box} />
     return box
   })
-  /** 捲動叫的重畫。兩支同一刻叫,React 放在同一次更新裡:`rowsTick` 變了 = DndContentSlot 這一遍一定也會重畫 */
+  /** 捲動叫的重畫。兩支同一刻叫,React 放在同一次更新裡;表格先(React 18 的 `ReactDOM.render` 不合併,DndContentSlot 要讀到新內容) */
   const bumpShellTick = React.useCallback(() => {
-    if (dndBox.tick) { dndBox.tick(); bumpRows() } else bumpShell()
+    const { tick } = dndBox
+    if (tick) { bumpRows(tick); tick() } else bumpShell()
   }, [dndBox])
   // 開、關分頁或拖曳,整張表會重新掛上(frameOf);正在編輯時先照舊的畫,編輯結束再換(BL-1347)
   const tableFrame = useHeldWhileEditing(
@@ -8586,8 +8589,11 @@ function DataTableInner<TData extends RowData>(
       </>
     )
     dndBox.content = dndContent
+    // 現在掛著的那個 DndContentSlot 這一遍自己會重畫,才不用靠 context 換值叫它
+    const [slot, n] = rowsTick, [drawnSlot, drawnN] = dndBox.rowsTick
+    const held = slot && slot === dndBox.tick && (slot !== drawnSlot || n !== drawnN)
     return (
-      <DndContentCtx.Provider value={given = rowsTick === dndBox.rowsTick ? dndContent : dndBox.given}>
+      <DndContentCtx.Provider value={given = held ? dndBox.given : dndContent}>
         <DndContext
           sensors={dndSensors}
           // 量測策略用 dnd-kit 預設 `WhileDragging`(2026-09-08 撤回 v15.8 的 `Always`):
