@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:28a69253d7543f74c8795957bbfa7ca23e5c2d514f43fe24c95aca652f5124b0",
+      "hash": "sha256:ef57fff1f1340b91be62895fcb22c56b8e241f865d0802fcb6c3fa553819202f",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:6f2b7469a61be305436b36a82785388b7c3540cf67c0abe28538635f1f9ba086",
+      "hash": "sha256:67b487e4cb6a0c087b515b8598d2d0df227b0116cb0daba4a48f75b59fadc130",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132578,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:06f898b8a04c5a279875aec2351c1f55c7e0bd39c968b2026ce99507a302666a",
+  "inputDigest": "sha256:f3603a1cb7b0f5d41227bdcd2d6729fcfe49cd9e7a18617b3f447881ad8ba902",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:5e290e86deddb51e646788cf77571b877c1c240010c545b0c5d0163174cc9a57",
+  "snapshotDigest": "sha256:2e162fb243ecb80dd226ef167a3892d41844a0248d2d56a28e95c96374d20d21",
   "sources": [
     {
       "hash": "sha256:774f12db2475c59a34118156c55e667dc658d01cd5341f53434871627b872337",
@@ -886,12 +886,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:b6ef053a6263421166bea02c385512a6e867ccccaed3d0636ac4fdd7bd96063f",
+      "hash": "sha256:1232bbe8bbb589811219ed8add1019ca89bd5f4ed3e7c502e5e75ec08f1447fe",
       "id": "consumer-managed-repos-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/inventory/managed-repos.json",
-      "size": 15551,
+      "size": 15670,
       "type": "file"
     },
     {
@@ -1403,12 +1403,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:24f6ad08b7de3eb3fe874cf79ae092269c953b068f674a23a647a8db1ecb972a",
+      "hash": "sha256:0a59fc8f7712c2b8ad2ec6cf2db8a57a1ce8d1b6d556dc0d05f9a081bacdeb8a",
       "id": "exact-fork-governance-builder",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/generators/build-fork-governance.mjs",
-      "size": 167750,
+      "size": 167914,
       "type": "file"
     },
     {
@@ -1754,21 +1754,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1832a18c9c5d416dc2dbe4d1ff13878c3bd4e87ace67ad46ade56e279e005d29",
+      "hash": "sha256:861f97fa7a821116b626941381e701a32de8bbafa8525cb6d41db5eccfce14ab",
       "id": "exact-published-template-mirror-builder",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/build-published-template-mirror.mjs",
-      "size": 27479,
+      "size": 27514,
       "type": "file"
     },
     {
-      "hash": "sha256:01341d651d6508e3f00bfeeb2975cf42ecf3e8b4ecf03b92c6685e4f8f8dbc7e",
+      "hash": "sha256:9f5c8f30aa5ac63787cb678b0f161414a5ccdbe61196097a6642bc19b06254fa",
       "id": "exact-published-template-mirror-policy",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/data/published-template-mirror-policy.json",
-      "size": 3104,
+      "size": 3141,
       "type": "file"
     },
     {
@@ -2129,7 +2129,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 1,
-      "hash": "sha256:e010996f4d03655f6110103b3eadb53237416dce99c2b33f24a6f67704628839",
+      "hash": "sha256:912ee31a7da82146f12580089906677b4db8a42c689ff86cb97203b8ef7f3c55",
       "id": "governance-fleet-inventory",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3377,8 +3377,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 924,
-      "hash": "sha256:f59289962e2ed2f6d038ca9d94ecf1da1209eb024d1d479b2303e1bcf54f5294",
+      "files": 925,
+      "hash": "sha256:da7776e24fcc9730a7e3b56f0f0a05db967c64fb9f98d16f43b87ca9c608ca37",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

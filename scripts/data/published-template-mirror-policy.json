@@ -26,6 +26,7 @@
     "scripts/lib/playwright-runtime.mjs",
     "scripts/verify-registry-install.mjs",
     "scripts/lib/registry-install-runner.mjs",
+    "scripts/lib/failure-lines.mjs",
     "scripts/lib/registry-install-verification.mjs",
     "scripts/lib/registry-egress-gateway.mjs",
     "scripts/lib/fake-npm-mirror.mjs",

@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "f6584c041d38b1acd5ae8519c87f99f205f71cbd71c13e09eb4397e76ecd1998",
+      "sha256": "bd00967f833fe020332fa7d9e4c5e32535bcee9e294eae1532fb250788d5cec1",
       "mode": "644"
     },
     {
@@ -1629,6 +1629,11 @@
       "mode": "644"
     },
     {
+      "path": "scripts/lib/failure-lines.mjs",
+      "sha256": "a170eec5436f0e08cdc0da3f8f6fad81df3e63a21240855bb3ccce8f510e02ee",
+      "mode": "644"
+    },
+    {
       "path": "scripts/lib/fake-npm-mirror.mjs",
       "sha256": "244f0dd6d1692168027a2c757ffc70d44cd3d9581384cb2ef06c74262961e8c7",
       "mode": "644"
@@ -1670,7 +1675,7 @@
     },
     {
       "path": "scripts/lib/registry-install-runner.mjs",
-      "sha256": "818eb3f84467031df991a600921a40fcf13b32662c53373fbf12e5cb476813ae",
+      "sha256": "3f33b62ffd62f403516d8342b7a9de25a04450ba744ae174ace948805db32aed",
       "mode": "644"
     },
     {

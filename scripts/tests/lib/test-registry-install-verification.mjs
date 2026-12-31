@@ -84,7 +84,7 @@ import {
   verifyChecksOf,
 } from '../../lib/registry-install-verification.mjs'
 import { CONSUMER_RELEASE_ADVISORY_CODE, consumerReleaseAdvisoryNotice } from '../../lib/governance-dependency-bootstrap.mjs'
-import { CONTROL_E_REGISTRY, Cell, accountForUpgrade, accountingProgram, assertLockThroughRegistry, controlVerifyConsumerViolation, judgeCell, verifyStarterNotices, withNoticesPlugin, withReadableTitles, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
+import { CONTROL_E_REGISTRY, Cell, accountForUpgrade, accountingProgram, assertLockThroughRegistry, controlVerifyConsumerViolation, failureExcerpt, judgeCell, verifyStarterNotices, withNoticesPlugin, withReadableTitles, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
 import { CANONICAL_NPM_REGISTRY } from '../../lib/npm-registry-mirror.mjs'
 import { NPM_RUNTIME_SECONDARY_OVERLAY_VERSION } from '../../lib/verified-exact-npm-runtime.mjs'
 import { captureGitVisibleWorktree } from '../../lib/worktree-fingerprint.mjs'
@@ -93,6 +93,15 @@ import { findConsumerUiIssues } from '../../lint-ds-internal-imports.mjs'
 import { sha512sumsText } from '../../gates/static/verify-fresh-consumer-from-packed-release.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+
+test('一步失敗時,真正的錯不會被後面一長串打包提醒擠掉;輸出很長也有上限', () => {
+  const warning = ['\u001b[33m', '(!) Some chunks are larger than 500 kB after minification. Consider:', '- Using dynamic import() to code-split the application', '- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\u001b[39m']
+  const output = [...Array(300).fill('✓ 前面的步驟'), 'AssertionError [ERR_ASSERTION]: 返回後 3 秒內沒有回到清單', '  expected: list', 'npm error Lifecycle script `build` failed with error:', ...Array(20).fill(warning).flat()].join('\n')
+  const shown = failureExcerpt(output)
+  assert.ok(!output.split('\n').slice(-40).join('\n').includes('AssertionError'), '前提:只看最後 40 行時看不到')
+  for (const line of ['AssertionError [ERR_ASSERTION]: 返回後 3 秒內沒有回到清單', '  expected: list', 'npm error Lifecycle script']) assert.ok(shown.includes(line), `要看得到「${line}」;實得:\n${shown}`)
+  assert.ok(failureExcerpt(Array.from({ length: 5000 }, (_, i) => `✗ 第 ${i} 條`).join('\n')).split('\n').length < 260, '有上限')
+})
 
 test('DS release exercises the built starter menus only during its own fresh audit', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ri-menus-'))
