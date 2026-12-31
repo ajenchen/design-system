@@ -157,12 +157,16 @@ function shownRoundTrip(lib) {
 /** 讀不回一天的字:[字, 語系, 選項] */
 const shownDay = (lib, text, locale, options) => { const at = lib.parseShownDate(text, new Intl.DateTimeFormat(locale, options)); return at && `${at.getFullYear()}/${at.getMonth() + 1}/${at.getDate()}` }
 const YMD = { year: 'numeric', month: '2-digit', day: '2-digit' }
-/** 補今年:時鐘撥到 2031 年再讀(年份從「現在」來,不是寫死的);[字, 日在月前, 指名補哪一年] */
-function noYear(lib, cases) {
+/** 時鐘撥到那一天再讀(受測程式與這支檢查的 new Date() 都看到那一天),結果不隨今天幾號變 */
+function onDay([y, m, day], read) {
   const RealDate = Date
-  globalThis.Date = class extends RealDate { constructor(...args) { if (args.length) super(...args); else super(2031, 5, 1) } }
-  try { return cases.map(([text, dayFirst = false, year]) => lib.withThisYear(text, dayFirst, year)).join('|') } finally { globalThis.Date = RealDate }
+  globalThis.Date = class extends RealDate { constructor(...args) { if (args.length) super(...args); else super(y, m - 1, day, 9) } }
+  try { return read() } finally { globalThis.Date = RealDate }
 }
+/** 補今年:時鐘撥到 2031 年再讀(年份從「現在」來,不是寫死的);[字, 日在月前, 指名補哪一年] */
+const noYear = (lib, cases) => onDay([2031, 6, 1], () => cases.map(([text, dayFirst = false, year]) => lib.withThisYear(text, dayFirst, year)).join('|'))
+/** 讀字的那一天落在年底、年初、閏日也要一樣(2026-12-31 加 36525 天是 2127 年,當成四位數的年就讀錯世紀) */
+const EDGE_DAYS = [[2026, 12, 31], [2027, 1, 1], [2028, 2, 29], [2048, 12, 31], [2050, 1, 1]]
 
 // [id, 說明, (lib) => 實得, 應得]
 /** 量區間上下午字的語系:DS 有字表的、繁簡中文各地區,再加各大語族(含右到左與沒有上下午的 24 小時語系) */
@@ -293,7 +297,11 @@ const ROWS = [
   ['Q15', '往返:zh-TW / en-US / en-GB × 0–23 點,預設時間寫法寫出來的字打回去認得回同一個時刻', (lib) => roundTrip(lib), '[]'],
   ['Q22', '英文 AM / PM 任何語系都收:en-CA(自己寫 p.m.)、zh-TW「2:30 pm」→ 14:30;「13:00 PM」→ null', (lib) => [parsed(lib, '2:30 pm', 'en-CA'), parsed(lib, '2:30 PM', 'zh-TW'), parsed(lib, '13:00 PM', 'zh-TW')].join(), '14:30:0,14:30:0,'],
   // 打字的日期照語系讀(BL-1435)
-  ['Q16', '日期往返:10 個語系 × 月份四種寫法 × 年兩種 × 有沒有星期,寫出來的字打回去是同一天', (lib) => shownRoundTrip(lib), '[]'],
+  ['Q16', '日期往返:10 個語系 × 月份四種寫法 × 年兩種 × 有沒有星期,寫出來的字打回去是同一天', (lib) => onDay([2026, 7, 5], () => shownRoundTrip(lib)), '[]'],
+  ['Q28', '年底、年初、閏日那天讀也一樣:兩位數的年照 00–49 = 20xx、50–99 = 19xx(佛曆照西元的那一年),四位數的年照寫的', (lib) => JSON.stringify(EDGE_DAYS.map((day) => onDay(day, () => [
+    ...['49/1/1', '49/12/31', '50/1/1', '99/12/31'].map((text) => shownDay(lib, text, 'zh-TW', { ...YMD, year: '2-digit' })),
+    shownDay(lib, '31/12/42', 'th-TH', { ...YMD, year: '2-digit' }), shownDay(lib, '1999/12/31', 'zh-TW', YMD),
+  ].join()))), JSON.stringify(EDGE_DAYS.map(() => '2049/1/1,2049/12/31,1950/1/1,1999/12/31,1999/12/31,1999/12/31'))],
   ['Q17', '月份只寫一個字母(J 是 1、6、7 月)→ null,不挑一個', (lib) => shownDay(lib, 'J 5, 2026', 'en-US', { year: 'numeric', month: 'narrow', day: 'numeric' }), null],
   ['Q18', '沒有那一天「2026/02/30」、不是這支格式寫的「2026-07-05」→ null', (lib) => [shownDay(lib, '2026/02/30', 'zh-TW', YMD), shownDay(lib, '2026-07-05', 'zh-TW', YMD)].join(), ','],
   ['Q19', '佛曆欄位「05/07/2569」是西元 2026;打西元「05/07/2026」→ null,不存成 1483 年', (lib) => [shownDay(lib, '05/07/2569', 'th-TH', YMD), shownDay(lib, '05/07/2026', 'th-TH', YMD)].join(), '2026/7/5,'],
@@ -644,7 +652,8 @@ const MUTANTS = [
   ['上下午的字大小寫要相同', (s, n) => replaceOnce(s, '${markers[0].toLocaleLowerCase(locale)}', '${markers[0]}', n), ['Q5', 'Q15']],
   ['沒有上下午時不限 0–23', (s, n) => replaceOnce(s, 'shownHour <= 23 ?', 'true ?', n), ['Q12']],
   ['認不得的上下午字照數字收', (s, n) => replaceOnce(s, '  return hours === undefined ? null : { hours, minutes, seconds }\n', '  return { hours: hours ?? shownHour, minutes, seconds }\n', n), ['Q9', 'Q10']],
-  ['兩位數的年照四位數的找法(落在別的世紀)', (s, n) => replaceOnce(s, 'if (yearAt(CENTURY_DAYS) === yearAt(0)) {', 'if (yearAt(0) < 0) {', n), ['Q16']],
+  ['兩位數的年照四位數的找法(落在別的世紀)', (s, n) => replaceOnce(s, 'if (yearOf(new Date(thisYear + 100, now.getMonth(), now.getDate(), 12)) === shownYear) {', 'if (shownYear < 0) {', n), ['Q16', 'Q28']],
+  ['一百年後用天數加(年底那天落到隔年)', (s, n) => replaceOnce(s, 'yearOf(new Date(thisYear + 100, now.getMonth(), now.getDate(), 12))', 'yearOf(dayAt(36525))', n), ['Q28']],
   ['星期帶的數字也算進年月日(vi)', (s, n) => replaceOnce(s, "rest.replace(name, '')", 'rest', n), ['Q16']],
   ['好幾天寫出來一樣時挑第一天', (s, n) => replaceOnce(s, 'found.length === 1 ? found[0] : null', 'found[0]', n), ['Q17']],
   ['前後找到一千年', (s, n) => replaceOnce(s, 'SHOWN_DAYS_AROUND = 300', 'SHOWN_DAYS_AROUND = 1000', n), ['Q19']],

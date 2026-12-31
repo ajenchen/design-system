@@ -402,8 +402,6 @@ export function endsWithMonthWord(text: string, locale: string, getFormatter: Da
 const SHOWN_NUMBERS: ReadonlySet<string> = new Set(['year', 'month', 'day', 'hour', 'minute', 'second'])
 /** 只找前後 300 年:欄位寫佛曆 2569、打的卻是西元 2026 時,寧可標錯,不存成五百多年前(佛曆 2026 = 西元 1483) */
 const SHOWN_DAYS_AROUND = 300 * 366
-/** 一百年的天數;年只寫兩位數的格式,隔一百年寫出來一樣 */
-const CENTURY_DAYS = 36525
 
 /**
  * 把這支格式寫出來的字讀回那一天(連時間段):先定出年,再在那一年裡找「哪一天寫出來就是這串字」。日月誰在前、月份寫成字、星期、上下午、
@@ -429,14 +427,18 @@ export function parseShownDate(text: string, formatter: Intl.DateTimeFormat): Da
   if (typed.length !== order.length || !order.includes('year') || !order.includes('day') || !parts.some(({ type }) => type === 'month')) return null
   const numberOf = (type: Intl.DateTimeFormatPartTypes) => (order.includes(type) ? Number(typed[order.indexOf(type)]) : 0)
   const year = numberOf('year')
-  const yearAt = (offset: number) => Number(/\d+/.exec(plain(formatter.formatToParts(dayAt(offset)).find(({ type }) => type === 'year')?.value ?? ''))?.[0])
+  const yearOf = (date: Date) => Number(/\d+/.exec(plain(formatter.formatToParts(date).find(({ type }) => type === 'year')?.value ?? ''))?.[0])
+  const thisYear = now.getFullYear()
+  const shownYear = yearOf(now)
   let around = 0
-  if (yearAt(CENTURY_DAYS) === yearAt(0)) {
-    around = Math.round((((year - yearAt(0)) % 100 + 100) % 100) * 365.25)
-    if (dayAt(around).getFullYear() > 2049) around -= CENTURY_DAYS
+  // 一百年後的同月同日寫出來的年一樣 = 年只寫兩位數。不用天數加:這一百年跨過 2100(不是閏年)少一天,12 月 31 日會落到隔年,被當成四位數的年
+  if (yearOf(new Date(thisYear + 100, now.getMonth(), now.getDate(), 12)) === shownYear) {
+    let years = ((year - shownYear) % 100 + 100) % 100
+    if (thisYear + years > 2049) years -= 100
+    around = Math.round(years * 365.25)
   } else {
     // 每次照差幾年移過去,差距很快歸零(一年不是 365 天的曆法多移幾次)
-    for (let i = 0; i < 12 && Math.abs(around) <= SHOWN_DAYS_AROUND && yearAt(around) !== year; i++) around += (year - yearAt(around)) * 365
+    for (let i = 0; i < 12 && Math.abs(around) <= SHOWN_DAYS_AROUND && yearOf(dayAt(around)) !== year; i++) around += (year - yearOf(dayAt(around))) * 365
     if (Math.abs(around) > SHOWN_DAYS_AROUND) return null
   }
   const hour = numberOf('hour')

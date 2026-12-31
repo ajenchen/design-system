@@ -595,7 +595,7 @@ const H_MUTANTS=[
   {title:'不先認欄位自己會寫的字',file:H_DP,red:['H-typed-own-text'],run:['H-typed-locale-order'],apply:(s)=>replaceOnce(s,/if \(shown\) return/,'if (shown && !trimmed) return')},
   {title:'打的日期不認全形(修前)',file:H_DP,red:['H-typed-ok'],run:['H-typed-spellings'],apply:(s)=>replaceOnce(s,/toHalfWidth\(input\.trim\(\)\)/,'input.trim()')},
   {title:'只拿換成半形的字比(zh-TW 自己寫的「（日）」認不得)',file:H_DP,red:['H-typed-ok'],run:['H-typed-spellings'],apply:(s)=>replaceOnce(s,/new Set\(\[input\.trim\(\), trimmed\]\)/,'[trimmed]')},
-  {title:'兩位數的年不照瀏覽器那一條(落在別的世紀)',file:H_RF,red:['H-typed-own-text'],run:['H-typed-locale-order'],apply:(s)=>replaceOnce(s,/around = Math\.round\(/,'around = -CENTURY_DAYS + Math.round(')},
+  {title:'兩位數的年不照瀏覽器那一條(落在別的世紀)',file:H_RF,red:['H-typed-own-text'],run:['H-typed-locale-order'],apply:(s)=>replaceOnce(s,/around = Math\.round\(/,'around = -36525 + Math.round(')},
   {title:'佛曆年找不到就往前找到五百多年前',file:H_RF,red:['H-typed-locale-order'],run:['H-typed-own-text'],apply:(s)=>replaceOnce(s,/SHOWN_DAYS_AROUND = 300/,'SHOWN_DAYS_AROUND = 1000')},
   {title:'月份的字不照語系換(fi 11 月被瀏覽器當成 3 月)',file:H_DP,red:['H-typed-months'],run:['H-typed-spellings'],apply:(s)=>replaceOnce(s,/monthWordsToEnglish\(trimmed, opts\.locale, getDateTimeFormatter\)/,'trimmed')},
   {title:'英文月份的寫法一種一種列(修前)',file:H_DP,red:['H-typed-spellings'],run:['H-typed-ok','H-typed-months'],apply:(s)=>replaceOnce(s,/\|dec\)\\\\p\{L\}\*\)'/,"|dec)(?:uary|ruary|ch|il|e|y|ust|t|tember|ober|ember)?)'")},
