@@ -7105,7 +7105,7 @@ const edge = root.getBoundingClientRect().bottom
   const WIDTH_BREAKS = [
     ['正式', null, []],
     ['對照:外框或直捲軸變了才重算可以分的寬(修前)', (src) => replaceOnce(src, /const centerBodyWidth = (scrollBoxWidth && [^\n]*)/, 'const centerBodyWidth = React.useMemo(() => $1, [scrollBoxWidth, vScrollbarSpacer])'), [MORE, LESS, FRAME]], // 第三列也要紅:開了列拖曳多出操作欄,換密度時外框沒變寬,欄寬還停在舊的
-    ['對照:整張表重新掛上,觀察器不重接(修前)', (src) => replaceOnce(src, /(roBorder\.disconnect\(\) \}\n {2}\}, \[measureScrollbarGutters), frame\]/, '$1]'), [MORE, FRAME]], // 第一列也要紅:開列拖曳那一刻就換了節點,縮好之後沒有人重看,橫捲軸還留著
+    ['對照:整張表重新掛上,觀察器不重接(修前)', (src) => replaceOnce(src, /(roBorder\.disconnect\(\) \}\n {2}\}, \[measureScrollbarGutters), frame, bumpShellTick\]/, '$1]'), [MORE, FRAME]], // 第一列也要紅:開列拖曳那一刻就換了節點,縮好之後沒有人重看,橫捲軸還留著
     ['對照:拖欄寬模式也重新分配', (src) => replaceOnce(replaceOnce(src, /enableColumnResize \? 0 : centerBodyWidth/, 'centerBodyWidth'), /if \(enableColumnResize\) return NO_RESOLVED_WIDTHS/, ''), [DRAGGED]],
   ]
   const widthCss = await compileDsCss({ root: REPO_ROOT, extraSources: [WIDTH_PAGE] })
@@ -8453,7 +8453,7 @@ function i61Measure(scope) {
       const secondBox = p.indexOf('const second = other.getBoundingClientRect()')
       // 只有兩個都來自當下命中清單、分屬不同列的實際節點可以量。仍禁止掃全表或讀舊矩形。
       return start >= 0 && top > start && own > top && reject > own && other > reject && distinct > other && firstBox > distinct && secondBox > firstBox
-        && p.includes('if (!topmost) return []') && p.includes('table.contains(el)') && p.includes('if (!other) break')
+        && p.includes('if (!topmost) return []') && p.includes("const ownRow = (el: Element) => ownClosest(table, el, '[data-sortable-row-id]')") && p.includes('if (!other) break')
         && p.includes('const el = hits[i]') && p.includes('if (row.contains(el) || el.contains(row) || isGhost(el)) continue')
         && p.includes('cursor.y >= first.top && cursor.y < first.bottom') && p.includes('cursor.y >= second.top && cursor.y < second.bottom')
         && !/pointerWithin\(|rectIntersection\(|rect\.current|querySelectorAll\(/.test(p)
