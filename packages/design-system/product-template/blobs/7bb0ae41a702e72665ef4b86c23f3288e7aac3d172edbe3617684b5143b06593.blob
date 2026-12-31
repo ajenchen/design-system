@@ -2360,6 +2360,8 @@ function selectionOutcome(event, target) {
   return !event.closed && parts.every((part) => part.answered) ? 'answered' : 'unanswered'
 }
 
+const namesAnotherFile = (event) => NAMES_A_FILE.test(event.parts.map((part) => part.asked).join('\n'))
+
 /** 題目只點名別的檔,或他的回答只點名別的檔、說這個檔不動:那次回答不是在同意改這個檔 */
 function choosesAnotherFile(event, target) {
   const about = partsAbout(event, target)
@@ -2383,7 +2385,6 @@ function selectionStands(state, target) {
   const asked = state.decisions.selections.filter((one) => one.index > floor)
   const deciding = asked.filter((one) => partsAbout(one, target).length).at(-1) ?? asked.at(-1)
   if (!deciding || selectionOutcome(deciding, target) !== 'answered' || choosesAnotherFile(deciding, target)) return false
-  const namesAnotherFile = (one) => NAMES_A_FILE.test(one.parts.map((part) => part.asked).join('\n'))
   if (asked.some((one) => one.index > deciding.index && selectionOutcome(one, target) === 'refused' && !namesAnotherFile(one))) return false
   if (restated.some((text) => TAKES_IT_BACK.test(text) || isNotApproval(text))) return false
   return !state.decisions.setbacks.some((setback) => setback.index > deciding.index && withdraws(setback, target))
@@ -2398,10 +2399,18 @@ function withdraws({ refusedTool, concerns, words }, target) {
   return Boolean(exactTargetBinding(`${concerns}\n${words}`, target)) && (WRITING_TOOLS.has(refusedTool) || refusal)
 }
 
-/** 他最後一則話之後,點名這個檔的最新一題被他拒絕:更早那句「可以」不能再拿來改這個檔 */
+/**
+ * 他最後一則話之後收回了:更早那句「可以」不能再拿來改這個檔。收回 = 點名這個檔的最新一題被拒絕;或(在那一題答應之後,沒有就從那則話起算)
+ * 拒絕了沒講明是別的檔的一題、拒絕改這個檔、送來還沒讀到的「先不要」。
+ */
 function refusedSincePlainMessage(state, target) {
-  const event = state.decisions.selections.filter((one) => one.index > state.lastPlainIndex && partsAbout(one, target).length).at(-1)
-  return Boolean(event) && selectionOutcome(event, target) === 'refused'
+  const asked = state.decisions.selections.filter((one) => one.index > state.lastPlainIndex)
+  const about = asked.filter((one) => partsAbout(one, target).length).at(-1)
+  const outcome = about ? selectionOutcome(about, target) : null
+  if (outcome === 'refused') return true
+  const from = outcome === 'answered' ? about.index : state.lastPlainIndex
+  return asked.some((one) => one.index > from && !partsAbout(one, target).length && selectionOutcome(one, target) === 'refused' && !namesAnotherFile(one))
+    || state.decisions.setbacks.some((setback) => setback.index > from && withdraws(setback, target))
 }
 
 export function authorizationEvidence(transcriptPath, {

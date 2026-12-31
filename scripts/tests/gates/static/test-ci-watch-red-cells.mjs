@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import yaml from 'js-yaml'
-import { MAX_CELLS, cellNames, readers, watch, withoutToken } from '../../../gates/static/ci-watch-red-cells.mjs'
+import { MAX_CELLS, SAME_EVENT_MS, cellNames, readers, watch, withoutToken } from '../../../gates/static/ci-watch-red-cells.mjs'
 
 const doc = yaml.load(`
 jobs:
@@ -22,14 +22,14 @@ assert.deepEqual(names.get('Named b'), { job: 'named', matrix: { part: 'b' } })
 assert.deepEqual(names.get('Plain'), { job: 'plain', matrix: {} })
 
 const red = (name) => ({ name, status: 'completed', conclusion: 'failure', steps: [{ name: 'Setup', conclusion: 'success' }, { name: 'Gate', conclusion: 'failure' }, { name: 'After', conclusion: 'failure' }] })
-const drive = async (rounds, status = () => 0) => {
+const drive = async (rounds, status = () => 0, cellMinutes = 0) => {
   const notes = [], measured = []
   let i = 0, clock = 0
   const result = await watch({
     names, deadline: 100, now: () => clock, sleep: async () => { clock += 1 },
     findRun: async () => ({ id: 1, status: i >= rounds.length - 1 ? 'completed' : 'in_progress' }),
     listJobs: async () => rounds[Math.min(i++, rounds.length - 1)],
-    measure: async (cell, step) => { assert.equal(step, 'Gate', '交給重量的是第一個紅的步驟'); measured.push(`${cell.job}:${Object.values(cell.matrix).join()}`); return status(cell) },
+    measure: async (cell, step) => { assert.equal(step, 'Gate', '交給重量的是第一個紅的步驟'); clock += cellMinutes; measured.push(`${cell.job}:${Object.values(cell.matrix).join()}`); return status(cell) },
     note: (name, verdict) => notes.push(`${name} ${verdict}`),
   })
   return { notes, measured, result }
@@ -45,6 +45,11 @@ assert.equal(once.notes.length, 2)
 // 紅一大片:量到上限就停,其餘寫明沒量
 const many = await drive([Array.from({ length: MAX_CELLS + 2 }, (_, k) => red(`x${k}`))].map((jobs) => jobs.map((j, k) => ({ ...j, name: ['Plain', 'Auto (0/2)', 'Auto (1/2)', 'Named a', 'Named b'][k] ?? j.name }))))
 assert.equal(many.measured.length, MAX_CELLS)
+
+// 一格量很久:時限在量的途中過了,後面的格不再開始,逐格寫明
+const slow = await drive([[red('Plain'), red('Auto (0/2)'), red('Named a')]], () => 1, 60)
+assert.deepEqual(slow.measured, ['plain:', 'auto:0/2'])
+assert.deepEqual(slow.notes.slice(2), ['Named a 沒有重量:時間不夠'])
 
 // 量不了要照實說,不能讀成綠
 assert.match((await drive([[red('Plain')]], () => 2)).notes[0], /量不了/)
@@ -63,11 +68,22 @@ assert.equal(never.result.read, false)
 assert.match(never.notes.join(), /沒讀到.*不知道/)
 
 // 真的那兩個讀取(main 接的就是這兩個):API 丟錯 → null,不是空清單;分頁讀滿
-const broken = readers(async () => { throw new Error('GitHub 502') }, 'abc', () => {})
+const broken = readers(async () => { throw new Error('GitHub 502') }, 'abc', 9, () => {})
 assert.equal(await broken.listJobs(1), null)
 assert.equal(await broken.findRun(), null)
-const paged = readers(async (path) => ({ total_count: 2, jobs: [{ name: path.endsWith('page=1') ? 'a' : 'b' }] }), 'abc')
+const paged = readers(async (path) => ({ total_count: 2, jobs: [{ name: path.endsWith('page=1') ? 'a' : 'b' }] }), 'abc', 9)
 assert.deepEqual((await paged.listJobs(1)).map((j) => j.name), ['a', 'b'])
+
+// 草稿轉正式:新的那一輪還沒列出來時,不拿同一個 commit 的舊那一輪(已結束 → 會直接收工);列出來了才拿
+const own = Date.parse('2026-12-31T19:05:27Z')
+const at = (id, ms, status = 'in_progress') => ({ id, status, created_at: new Date(own + ms).toISOString() })
+const listed = (runs) => readers(async (path) => (path === 'actions/runs/9' ? at(9, 0) : { workflow_runs: runs }), 'abc', 9, () => {}).findRun()
+const old = at(1, -40 * 60_000, 'completed')
+assert.equal(await listed([old]), null)
+assert.equal((await listed([at(2, 1000), old])).id, 2)
+assert.equal((await listed([at(3, 1000 - SAME_EVENT_MS), old])).id, 3, '同一個事件開的那一輪早幾秒建立,也是它')
+// 讀不到自己的建立時間 → 這次當沒讀到,不隨便拿一輪
+assert.equal(await readers(async (path) => (path === 'actions/runs/9' ? {} : { workflow_runs: [old] }), 'abc', 9, () => {}).findRun(), null)
 
 // 流程本身:只讀、不是草稿才跑、不在 ci.yml 的必過清單裡
 const flow = yaml.load(readFileSync(new URL('../../../../.github/workflows/ci-red-cell-watch.yml', import.meta.url), 'utf8'))

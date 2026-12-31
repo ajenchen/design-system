@@ -283,7 +283,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       [["always() && matrix.part == 'a'", 'datatable-scroll-perception-controls']],
       'verify-browser-datatable-perception:證據只由 a 格上傳(兩格同名,第二個會失敗)',
     )
-    const fieldDialogSteps = splitJob('verify-browser-field-dialog-steps', ['a', 'b', 'c', 'd'])
+    const fieldDialogSteps = splitJob('verify-browser-field-dialog-steps', ['a', 'b', 'c'])
     fieldDialogSteps.onlyIn(/^node scripts\/gates\/browser\/visual-audit\.mjs /, 'b')
     for (const alias of ['tag-field-inset', 'open-story', 'static-route-fallback', 'field-view-font-size', 'control-value', 'no-change-no-notify', 'command-highlight-gone', 'picker-open', 'field-group-columns']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
     for (const alias of ['radio-group-tab-stop', 'dialog-coexistence', 'dialog-coexist-scroll-lock']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'c')
@@ -293,12 +293,12 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       ['', ' --selftest'].map((args) => `node scripts/gates/browser/radio-group-tab-stop-invariant.mjs${args}`).join(' && '),
       'test:radio-group-tab-stop:判定與整份對照組都要跑',
     )
-    // 快捷鍵作用域的對照組分四片(2026-12-28;兩片時 a、c 兩格 CI 21.1、21.4 分,離 25 分上限太近):判定與第 0 片在 c、第 1 片在 a、第 2、3 片在 d;五行各剛好一次,少一片 = 有對照組沒人跑。
+    // 快捷鍵作用域的對照組分四片(2026-12-28;兩片時 a、c 兩格 CI 21.1、21.4 分,離 25 分上限太近):判定與第 0、3 片在 c、第 1、2 片在 a(2026-12-31 由四格併成三格);五行各剛好一次,少一片 = 有對照組沒人跑。
     const shortcutScope = 'node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs'
     assert.deepEqual(
       Object.entries(fieldDialogSteps.commands).flatMap(([part, lines]) => lines.filter((line) => line.includes('overlay-shortcut-scope')).map((line) => `${part} ${line}`)).sort(),
-      [`a ${shortcutScope} --selftest --shard=1/4`, `c ${shortcutScope}`, `c ${shortcutScope} --selftest --shard=0/4`, `d ${shortcutScope} --selftest --shard=2/4`, `d ${shortcutScope} --selftest --shard=3/4`],
-      'verify-browser-field-dialog-steps:快捷鍵作用域的判定、第 0 片在 c 格,第 1 片在 a 格,第 2、3 片在 d 格,各剛好一次',
+      [`a ${shortcutScope} --selftest --shard=1/4`, `a ${shortcutScope} --selftest --shard=2/4`, `c ${shortcutScope}`, `c ${shortcutScope} --selftest --shard=0/4`, `c ${shortcutScope} --selftest --shard=3/4`],
+      'verify-browser-field-dialog-steps:快捷鍵作用域的判定、第 0、3 片在 c 格,第 1、2 片在 a 格,各剛好一次',
     )
     for (const alias of ['virtual-scroll-stress', 'devmode-geometry', 'header-tabs-slot-invariants', 'menu-message-row', 'steps-connector-geometry', 'steps-content-follows-current']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     fieldDialogSteps.onlyIn(/^node scripts\/gates\/browser\/header-tabs-slot-invariants\.mjs --selftest$/, 'b')
@@ -1197,7 +1197,24 @@ test('visual-regression 的渲染器釘死在與 lock 相同版本的 Playwright
   assert.match(reshoot, /--write-align-plan "\$RUNNER_TEMP\/align-plan\.json"/, '先列出哪幾塊要對齊重拍')
   assert.match(reshoot, /\(cd reference && node scripts\/gates\/browser\/visual-audit\.mjs --static --align-plan="\$RUNNER_TEMP\/align-plan\.json" --align-side=old && cp [^\n]*example-aligned\.json "\$RUNNER_TEMP\/reference-example-aligned\.json"\)/, '參考樹重拍 old 那一邊並留下結果')
   assert.match(reshoot, /\n\s+node scripts\/gates\/browser\/visual-audit\.mjs --static --align-plan="\$RUNNER_TEMP\/align-plan\.json" --align-side=new/, '這一版重拍 new 那一邊')
-  assert.match(attribute, /--old-aligned "\$RUNNER_TEMP\/reference-example-aligned\.json" \\\n\s+--new-aligned \.git\/governance-runtime\/evidence\/visual\/visual-audit\/example-aligned\.json/, '歸因要帶兩份對齊重拍')
+  // 對齊重拍沒拍成不能擋掉歸因與審核包(user 連要看哪幾張都看不到),也不能帶半套去證「沒變」。真的跑那一段 shell:拍成 → shot=true;任一個指令失敗 → 結束碼 0、沒有 shot
+  const reshootRun = Object.values(loadYaml(source).jobs).flatMap((job) => job.steps ?? []).find((step) => step.id === 'reshoot').run
+  const runReshoot = (failing) => {
+    const dir = mkdtempSync(join(tmpdir(), 'reshoot-'))
+    try {
+      mkdirSync(join(dir, 'reference/.git/governance-runtime/evidence/visual/visual-audit'), { recursive: true })
+      mkdirSync(join(dir, 'bin'))
+      writeFileSync(join(dir, 'reference/.git/governance-runtime/evidence/visual/visual-audit/example-aligned.json'), '{}')
+      writeFileSync(join(dir, 'bin/node'), `#!/bin/sh\necho "$*" >> "${dir}/calls"\ncase "$*" in *"${failing}"*) exit 1;; esac\n`, { mode: 0o755 })
+      writeFileSync(join(dir, 'out'), '')
+      const { status } = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', reshootRun], { cwd: dir, encoding: 'utf8', env: { PATH: `${join(dir, 'bin')}:${process.env.PATH}`, RUNNER_TEMP: dir, GITHUB_OUTPUT: join(dir, 'out') } })
+      return [status, readFileSync(join(dir, 'out'), 'utf8').trim(), readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n').length]
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  }
+  assert.deepEqual([runReshoot('沒有這個參數'), runReshoot('--write-align-plan'), runReshoot('--align-side=old'), runReshoot('--align-side=new')], [[0, 'shot=true', 3], [0, '', 1], [0, '', 2], [0, '', 3]])
+  assert.match(attribute, /RESHOT: \$\{\{ steps\.reshoot\.outputs\.shot \}\}/)
+  assert.match(attribute, /aligned=\(\)\n\s*if \[ "\$RESHOT" = true \]; then\n\s*aligned=\(--old-aligned "\$RUNNER_TEMP\/reference-example-aligned\.json" --new-aligned \.git\/governance-runtime\/evidence\/visual\/visual-audit\/example-aligned\.json\)\n\s*fi/, '兩份對齊重拍都拍成了才帶')
+  assert.match(attribute, /\$\{aligned\[@\]\+"\$\{aligned\[@\]\}"\} \\\n/, '歸因要帶上那兩份')
   assert.match(attribute, /--since-ref "\$REFERENCE_REF"/, '歸因區間必須是 REFERENCE_REF..HEAD(引號包住的 shell 變數,不直接內插)')
   // 2026-10-14(R3):artifact 的根目錄 = 審核包(新圖全部 + 相對已提交基準的 before / after / diff + 歸因報告原樣),
   // 審核包由歸因的輸出建出 —— 沒有歸因就沒有審核包(版面與判定見 scripts/gates/static/visual-baseline-review-package.mjs)。

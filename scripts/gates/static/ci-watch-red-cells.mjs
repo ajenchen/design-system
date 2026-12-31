@@ -56,6 +56,8 @@ export async function watch({ findRun, listJobs, measure, names, note, sleep, de
         // 彙整格(Verify、Full suite)跟著別格紅,不是量測
         if (!red.cell || ['verify', 'full-suite'].includes(red.cell.job)) continue
         if (measured >= MAX_CELLS) { note(red.name, `沒有重量:這一輪已經量了 ${MAX_CELLS} 格`); continue }
+        // 一格一格同步量,一輪最多五格:每格開始前都看時限,不然會量到整台被砍,後面的註記全沒了
+        if (now() >= deadline) { note(red.name, '沒有重量:時間不夠'); continue }
         measured += 1
         // 沒有紅的步驟(機器掉線、整格逾時)= 不知道要重量什麼
         note(red.name, red.step ? `${verdictOf(await measure(red.cell, red.step))}(紅在「${red.step}」)` : '量不了(雲端沒有寫是哪一步紅)')
@@ -72,12 +74,20 @@ export async function watch({ findRun, listJobs, measure, names, note, sleep, de
 /**
  * 兩個讀取。讀不到就下一次再讀(盯的人不能因為 API 一次沒回就收工),而且回 null、不回空清單:
  * 空清單會被讀成「沒有紅」。
+ * ownRun = 盯的這一輪自己的編號。同一個 commit 可能有好幾輪(草稿時一輪、轉正式又一輪):比自己早建立的是上一輪,不拿 ——
+ * 新的那一輪還沒列出來時拿到舊的,會看到「已經結束」就收工。同一個事件開的兩輪建立時間差在幾秒內,所以留 SAME_EVENT_MS。
  */
-export function readers(api, head, log = console.log) {
+export const SAME_EVENT_MS = 10_000
+export function readers(api, head, ownRun, log = console.log) {
   const soft = (read) => async (...args) => { try { return await read(...args) } catch (error) { log(`· 這次沒讀到:${error.message}`); return null } }
   return {
-    findRun: soft(async (id) => (id ? api(`actions/runs/${id}`)
-      : (await api(`actions/workflows/ci.yml/runs?head_sha=${head}&event=pull_request&per_page=10`)).workflow_runs[0] ?? null)),
+    findRun: soft(async (id) => {
+      if (id) return api(`actions/runs/${id}`)
+      const since = Date.parse((await api(`actions/runs/${ownRun}`)).created_at) - SAME_EVENT_MS
+      if (!Number.isFinite(since)) throw new Error(`讀不到自己這一輪(${ownRun})的建立時間`)
+      const { workflow_runs: runs } = await api(`actions/workflows/ci.yml/runs?head_sha=${head}&event=pull_request&per_page=10`)
+      return runs.find((run) => Date.parse(run.created_at) >= since) ?? null
+    }),
     listJobs: soft(async (id) => {
       const all = []
       for (let page = 1; ; page++) {
@@ -93,13 +103,13 @@ export function readers(api, head, log = console.log) {
 export const withoutToken = ({ GITHUB_TOKEN: _, GH_TOKEN: __, ...env }) => env
 
 async function main() {
-  const { GITHUB_REPOSITORY: repo, GITHUB_TOKEN: token, HEAD_SHA: head, CONTROLS_FILE, BASE_SHA: base, GITHUB_STEP_SUMMARY: summary, RECORD_FILE: record = 'tmp/ci-rerun-cell.jsonl' } = process.env
+  const { GITHUB_REPOSITORY: repo, GITHUB_TOKEN: token, GITHUB_RUN_ID: ownRun, HEAD_SHA: head, CONTROLS_FILE, BASE_SHA: base, GITHUB_STEP_SUMMARY: summary, RECORD_FILE: record = 'tmp/ci-rerun-cell.jsonl' } = process.env
   const api = async (path) => {
     const r = await fetch(`https://api.github.com/repos/${repo}/${path}`, { headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json' } })
     if (!r.ok) throw new Error(`GitHub ${r.status} ${path}`)
     return r.json()
   }
-  const { findRun, listJobs } = readers(api, head)
+  const { findRun, listJobs } = readers(api, head, ownRun)
   const checkout = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim()
   const measure = ({ job, matrix }, step) => {
     const args = [`--job=${job}`, `--red-step=${step}`, `--sha=${checkout}`, `--record=${record}`, `--controls=${CONTROLS_FILE}`, `--base=${base}`]

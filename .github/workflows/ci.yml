@@ -1303,16 +1303,14 @@ jobs:
           # 表單驗證契約的第 3 片對照組(第 a 格的說明同)
           node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=3/4
 
-      - name: Labels override channel — judgment + control groups (browser)
+      - name: Labels override channel + overlay story contract — judgment + control groups (browser)
         if: matrix.part == 'b'
         run: |
+          # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)。兩支各用一核多一點、沒有共用的檔、都不量時間;原本一前一後各一步(run 53015019937:366 + 257 秒)
+          # ci-parallel: 2
           # 換字管道真的換得掉:傳進去的字(labels prop / I18nProvider)畫到畫面與讀屏名稱上,不傳是 DS 預設(lib/i18n/README.md「Fallback chain」)。
           # 要在瀏覽器裡真的按決策卡,所以住這個必需瀏覽器的 job;不需要 storybook。量哪些元件與對照組見 i18n-labels-override-invariant.mjs 檔頭。
           npm run test:i18n-labels-override
-
-      - name: Overlay story contract — judgment + control groups (browser)
-        if: matrix.part == 'b'
-        run: |
           # 浮層家族範例契約:別的閘看不到的靜態列(S)+ 真建置列(R),清單見 overlay-story-contract-invariant.mjs 檔頭。
           # 一趟含判定:先跑基準,不綠就紅;再逐列拆掉修法,各自必紅。找不到要量的東西 = 儀器失效 exit 2。
           # 放這個 job 而不是「overlay + theme gates」(verify-browser-overlay):當時那個 job 的 p90 已佔上限 75%(待辦總帳 G10)。
@@ -2253,7 +2251,8 @@ jobs:
     #   a、c 原本是一格(估約 9 分,實測 16 分);2026-12-26 拆開:它排得晚,兩輪裡是最後跑完的幾格之一(run 51867924977、51877931432)
     #   b = Steps 連接線 55、分頁插槽 37、Steps 內容 36、選單訊息列 35、虛擬捲動壓力 15(合計 178)+ 視覺稽核(CI 估約 7–11 分)
     #   快捷鍵作用域的對照組加到八十道以後,c 格 CI 21.5 分(run 52039548533);2026-12-27 起對照組分兩片。加到一百三十道後 a、c 又到 21.1、21.4 分,
-    #   那一片自己就 14.6 分、還排在別支後面才開始 → 2026-12-28 分四片:第 0 片留 c、第 1 片留 a,第 2、3 片自己一格 d;a、c 把它排在最前面先開始。
+    #   那一片自己就 14.6 分、還排在別支後面才開始 → 2026-12-28 分四片,排在最前面先開始。第 2、3 片原本自己一格 d,那一格只有兩支單瀏覽器的程式、
+    #   四核閒著一半,a、c 的第三個名額後段也空著(run 53015019937)→ 2026-12-31 併回來:第 0、3 片在 c,第 1、2 片在 a,每一片照跑。
     #   不改成同一格多開幾個瀏覽器:這一步已經三支同時跑,再各開四個會搶 CPU,而最慢的那幾組(滾輪、置中)量的正是動畫半路與每一格畫面。
     # 視覺稽核跟著 diff 走:88 個場景本機 88 秒,只改一個元件時 4 秒。
     name: Verify browser(field, dialog and steps gates + changed-component visual audit)
@@ -2264,7 +2263,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b', 'c', 'd']
+        part: ['a', 'b', 'c']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2304,8 +2303,9 @@ jobs:
         run: |
           # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
           # ci-parallel: 3
-          # 浮層快捷鍵作用域的對照組第 1 片(判定與第 0 片在 c 格,第 2、3 片在 d 格);這一格最久的一支,排最前面先開始
+          # 浮層快捷鍵作用域的對照組第 1、2 片(判定與第 0、3 片在 c 格);這一格最久的兩支,排最前面先開始
           node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=1/4
+          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=2/4
           # Tag 在 Field control 裡四邊等距、換行時第一行不位移(2026-09-15,user 抓 Combobox sm 的 tag 沒垂直置中)
           npm run test:tag-field-inset
           # 「story 真的渲染完成」的共用實作 openStory(scripts/lib/launch-browser.mjs)的兩面對照:驗「等待本身」的對照組只放這裡,不在各閘 selftest 各長一份(M17)。
@@ -2338,8 +2338,9 @@ jobs:
           # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
           # ci-parallel: 3
           # 浮層快捷鍵的作用域;對照組驗焦點在裡面時仍然切得動,否則就是把功能弄壞換綠燈。
-          # 對照組分四片(第 1 片在 a 格,第 2、3 片在 d 格):第 0 片 = 現行原始碼一整趟 + storybook 那一段的對照 + 分到的對照。這一格最久的一支,排最前面先開始
+          # 對照組分四片(第 1、2 片在 a 格):第 0 片 = 現行原始碼一整趟 + storybook 那一段的對照 + 分到的對照。這一格最久的兩支,排最前面先開始
           node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=0/4
+          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=3/4
           node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs
           # RadioGroup 整組一個 Tab 停留點,真按 Tab / Shift+Tab 數(radio-group.spec.md「Focus」、WAI-ARIA APG Radio Group);同一支量排列方向(checkbox.spec.md「Orientation」,Radio 共用)
           npm run test:radio-group-tab-stop
@@ -2349,15 +2350,6 @@ jobs:
           npm run test:unit-test-dom
           # 並存時的捲動鎖(2026-09-29 待辦總帳 OE13,user「第二題照你建議」):舞台鎖捲動、常駐區照常可捲、一般 modal 照舊鎖
           npm run test:dialog-coexist-scroll-lock
-
-      - name: Overlay shortcut scope control group, slices 3 and 4 of 4 (browser)
-        if: matrix.part == 'd'
-        run: |
-          # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
-          # ci-parallel: 2
-          # 浮層快捷鍵作用域的對照組第 2、3 片(判定與第 0 片在 c 格,第 1 片在 a 格)
-          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=2/4
-          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=3/4
 
       - name: Header, menu message row and Steps invariants + changed-component visual audit (browser)
         if: matrix.part == 'b'
