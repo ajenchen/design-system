@@ -6596,7 +6596,7 @@ function quoteOption(flags) {
 }
 function parseCli(argv) {
   const [command, ...flags] = argv
-  invariant(['auto', 'status', 'consent', 'consent-rule', 'withdraw', 'candidate'].includes(command), 'Usage: release-orchestrator.mjs <auto|status|consent --quote "<user verbatim>" --session-id <session> [--prompt-id <id>]|withdraw|candidate --run <id> --sha512 <hex> --result <格>=pass|fail … --ref "<出處>" [--consumer <owner/repo>]> [--json] [--no-wait] [--full]')
+  invariant(['auto', 'status', 'consent', 'consent-rule', 'withdraw', 'candidate'].includes(command), 'Usage: release-orchestrator.mjs <auto|status|consent --quote "<user verbatim>" --session-id <session> [--prompt-id <id>]|consent-rule --quote-stdin --reason <理由> --by <誰>|withdraw|candidate --run <id> --sha512 <hex> --result <格>=pass|fail … --ref "<出處>" [--consumer <owner/repo>]> [--json] [--no-wait] [--full]')
   if (command === 'candidate') return parseCandidateFlags(flags)
   if (command === 'consent') {
     const quote = quoteOption(flags)

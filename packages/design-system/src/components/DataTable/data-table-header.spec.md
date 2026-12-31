@@ -47,10 +47,10 @@
 |---|---|
 | 清單 | 組名一列,組裡的欄縮進去一層(24px,同 TreeView 的縮排:把手 16 + 間距 8),不能收合 |
 | 組名那一列的眼睛 | 組裡還有欄看得到 = 睜眼。整組都顯示時按下 = 整組隱藏;有欄隱藏時按下 = 先整組顯示(同 AG Grid 的欄位面板, https://github.com/ag-grid/ag-grid/blob/release-37.0.0/documentation/ag-grid-docs/src/content/docs/tool-panel-columns/index.mdoc#L20 ;2026-12-31 實際操作:半選時按一下補成全選,再按才全部取消)。鎖定欄不動 |
-| 拖組名那一列 | 整組一起搬,組裡調過的先後不變【AI 推導】。組裡有鎖定欄時整組不能拖(畫鎖頭),沒鎖的欄照樣在組裡換位(同 AG Grid:底下任一欄不能搬,整組就不能搬, https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/headerRendering/cells/columnGroup/headerGroupCellCtrl.ts#L616 ) |
+| 拖組名那一列 | 整組一起搬,組裡調過的先後不變【AI 推導】。組裡有鎖定欄時整組不能拖(畫鎖頭),沒鎖的欄照樣在組裡換位(同 AG Grid:底下任一欄不能搬,整組就不能搬, https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/headerRendering/cells/columnGroup/headerGroupCellCtrl.ts#L616 );組名維持正文色(`../SortableList/sortable-list.spec.md`「結構」鎖定的列) |
 | 拖組裡的欄 | 只在自己那一組裡換位置,拖不出去(同表頭) |
 | 搜尋 | 比對「組名 欄名」:打「本季」列出整組,打「目標」列出兩組各自的「目標」,都帶著組名那一列 |
-| 讀屏 | 組裡的欄念「本季 目標」與它在那一組第幾列;那一組的清單是帶組名的 `group` |
+| 讀屏 | 組裡的欄念「本季 目標」與它在那一組第幾列(搜尋時 = 結果裡第幾列);那一組的清單是帶組名的 `group` |
 
 「排序」「篩選」面板的欄位下拉一次只選一欄,維持一行「本季 目標」,不列成樹。
 

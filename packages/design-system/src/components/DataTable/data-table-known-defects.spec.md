@@ -27,7 +27,7 @@
 
 | # | 什麼情況會遇到 | 現在的行為 | 產品怎麼做 | 為什麼這樣 | 什麼時候重談 |
 |---|---|---|---|---|---|
-| **D** | 手寫 TanStack 的巢狀欄定義(`{ header, columns: [...] }`) | 只畫得出底下的欄名,沒有群組標題。型別會擋;用 `as never` / `any` 繞過的,開發期印一則 `datatable/grouped-columns`(正式建置沒有) | 標頭分組用 `dataTableColumnGroup`(`./data-table.spec.md`「標頭分組」,0.1.0-beta.170 起)。欄陣列不要標成 TanStack 的 `ColumnDef<Row>[]`,那一型包含群組、會被擋 | 分組要的程式掛在 `dataTableColumnGroup` 建出來的定義上,沒用到的產品才不必打包 | 不改;要分組就用那支函式 |
+| **D** | 手寫 TanStack 的巢狀欄定義(`{ header, columns: [...] }`) | 只畫得出底下的欄名,沒有群組標題。型別會擋;用 `as never` / `any` 繞過的,開發期印一則 `datatable/grouped-columns`(正式建置沒有) | 標頭分組用 `dataTableColumnGroup`(`./data-table-header.spec.md`「標頭分組」,0.1.0-beta.170 起)。欄陣列不要標成 TanStack 的 `ColumnDef<Row>[]`,那一型包含群組、會被擋 | 分組要的程式掛在 `dataTableColumnGroup` 建出來的定義上,沒用到的產品才不必打包 | 不改;要分組就用那支函式 |
 | **I** | `dir="rtl"` | DS 從未支援由右到左(`packages/design-system/README.md` 相容矩陣「Document direction:LTR only」),會變怎樣沒有驗證過 | 不要把 `dir="rtl"` 當成已支援 | 是整個 DS 的範圍,不是這張表的缺陷 | DS 決定支援時。寫死左右的地方:表頭凍結線 `.dtPanelBoundaryLeft` / `.dtPanelBoundaryRight`、列區凍結線 `.dtLeftBoundary` / `.dtRightBoundary`、左右釘選面板 `position: sticky` 的 `left` / `right`;`dir="rtl"` 的檢查現在一條都沒有 |
 | **J** | 瀏覽器縮放 110%、螢幕倍率 1.25 / 1.5 | 寬度用整數量(`offsetWidth` / `clientWidth`),殘差實測 ≤ 0.33px,看不到 | 不需要 | 改用 `getBoundingClientRect()` 更糟:縮放時它與 `clientWidth` 不同座標系,會算錯(`./data-table.spec.md` 六之二) | 目前不修 |
 | **U** | 正在編輯一格時去拖欄寬把手,不論拖哪一欄 | 不結算、不退出編輯:打到一半的內容留著,編輯框隨欄寬變形,放開後仍在編輯 | 不需要;這是刻意的 | 拖欄寬時保住編輯內容比中途結算合理,也與 DS 其他拖曳把手一致。把手按下時擋掉預設動作,焦點沒有離開編輯框(`../../patterns/resize-handle/resize-handle.tsx`) | 目前不修 |
