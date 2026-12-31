@@ -1652,6 +1652,7 @@ function DraggableHeaderCell({
   disabled,
   isLocked,
   dropIndicatorSide,
+  carries,
   children,
 }: {
   id: string
@@ -1659,10 +1660,12 @@ function DraggableHeaderCell({
   isLocked: boolean
   /** 藍線落點指示(2026-05-06 v14.4):'before' = 左邊緣藍線 / 'after' = 右邊緣藍線 / null = 無 */
   dropIndicatorSide: 'before' | 'after' | null
+  /** 拖這一格時一起走的格(群組標題:底下的欄名)—— 一起變淡 */
+  carries?: string[]
   children: React.ReactElement
 }) {
   // **v15.0 Path B refactor**(對齊 TreeView SSOT):分離 useDraggable + useDroppable,不 auto-shift
-  const dnd = { id, disabled, data: { type: 'column', columnId: id } }
+  const dnd = { id, disabled, data: { type: 'column', columnId: id, carries } }
   const draggable = useDraggable(dnd)
   const droppable = useDroppable(dnd)
   // setNodeRef 先解構再呼叫(同 SourceRowProvider 的理由:穩定函式,但接收者物件每 render 都新)。
@@ -1672,7 +1675,7 @@ function DraggableHeaderCell({
     setDraggableNodeRef(el)
     setDroppableNodeRef(el)
   }, [setDraggableNodeRef, setDroppableNodeRef])
-  const isDragging = draggable.isDragging
+  const isDragging = draggable.isDragging || (draggable.active?.data.current?.carries as string[] | undefined)?.includes(id) === true
   // cloneElement 注入 — 不額外加 wrapper div(避免破壞 flex / column width 計算)
   const childProps = (children as React.ReactElement<{ style?: React.CSSProperties; className?: string; role?: string }>).props
   // useDraggable.attributes 含 `role="button"` + `tabIndex` 等 — 全部 spread 會蓋掉 header 原 `role="columnheader"`
@@ -6649,7 +6652,6 @@ function DataTableInner<TData extends RowData>(
           textClassName={fieldDisplayTextClass(size)}
           cellStyle={cellPadding}
           widthOf={(column) => resolvedWidths.get(column.id) ?? column.getSize()}
-          hasTrailing={isRight && hasRowActions}
           enableResize={enableColumnResize}
           enableReorder={enableColumnReorder}
           minColumnWidth={MIN_COLUMN_WIDTH}

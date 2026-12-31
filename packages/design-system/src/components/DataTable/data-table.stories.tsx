@@ -382,15 +382,14 @@ export const ColumnReorder: Story = {
 interface AccountQuarter { id: string; customer: string; owner: string; target: number; actual: number; rate: number; lastTarget: number; lastActual: number; lastRate: number }
 
 const ACCOUNT_QUARTERS: AccountQuarter[] = [
-  { id: 'a1', customer: '遠東建設', owner: '林怡君', target: 1200, actual: 1340, rate: 1.117, lastTarget: 980, lastActual: 1010, lastRate: 1.031 },
-  { id: 'a2', customer: '台灣高鐵', owner: '陳柏翰', target: 860, actual: 790, rate: 0.919, lastTarget: 820, lastActual: 845, lastRate: 1.03 },
-  { id: 'a3', customer: '中華電信', owner: '王雅婷', target: 640, actual: 655, rate: 1.023, lastTarget: 600, lastActual: 612, lastRate: 1.02 },
-  { id: 'a4', customer: '統一企業', owner: '林怡君', target: 1520, actual: 1488, rate: 0.979, lastTarget: 1400, lastActual: 1466, lastRate: 1.047 },
-  { id: 'a5', customer: '長榮航空', owner: '張志豪', target: 730, actual: 812, rate: 1.112, lastTarget: 700, lastActual: 655, lastRate: 0.936 },
+  { id: 'a1', customer: '遠東建設', owner: '林怡君', target: 1200, actual: 1340, rate: 112, lastTarget: 980, lastActual: 1010, lastRate: 103 },
+  { id: 'a2', customer: '台灣高鐵', owner: '陳柏翰', target: 860, actual: 790, rate: 92, lastTarget: 820, lastActual: 845, lastRate: 103 },
+  { id: 'a3', customer: '中華電信', owner: '王雅婷', target: 640, actual: 655, rate: 102, lastTarget: 600, lastActual: 612, lastRate: 102 },
+  { id: 'a4', customer: '統一企業', owner: '林怡君', target: 1520, actual: 1488, rate: 98, lastTarget: 1400, lastActual: 1466, lastRate: 105 },
+  { id: 'a5', customer: '長榮航空', owner: '張志豪', target: 730, actual: 812, rate: 111, lastTarget: 700, lastActual: 655, lastRate: 94 },
 ]
 
 const quarterCol = createDataTableColumnHelper<AccountQuarter>()
-const percent = (value: number) => `${Math.round(value * 100)}%`
 
 export const ColumnGroups: Story = {
   name: '標頭分組',
@@ -402,14 +401,14 @@ export const ColumnGroups: Story = {
         id: 'thisQuarter', header: '本季', columns: [
           quarterCol.accessor('target', { header: '目標', meta: { type: 'number', width: 110 } }),
           quarterCol.accessor('actual', { header: '實際', meta: { type: 'number', width: 110 } }),
-          quarterCol.accessor('rate', { header: '達成率', cell: (c) => percent(c.getValue()), meta: { type: 'number', width: 110 } }),
+          quarterCol.accessor('rate', { header: '達成率', meta: { type: 'number', suffix: '%', width: 110 } }),
         ],
       }),
       dataTableColumnGroup<AccountQuarter>({
         id: 'lastQuarter', header: '上季', columns: [
           quarterCol.accessor('lastTarget', { header: '目標', meta: { type: 'number', width: 110 } }),
           quarterCol.accessor('lastActual', { header: '實際', meta: { type: 'number', width: 110 } }),
-          quarterCol.accessor('lastRate', { header: '達成率', cell: (c) => percent(c.getValue()), meta: { type: 'number', width: 110 } }),
+          quarterCol.accessor('lastRate', { header: '達成率', meta: { type: 'number', suffix: '%', width: 110 } }),
         ],
       }),
     ], [])
@@ -443,7 +442,7 @@ export const HeaderWrap: Story = {
         id: 'thisQuarter', header: '本季', columns: [
           quarterCol.accessor('target', { header: '目標', meta: { type: 'number', width: 110 } }),
           quarterCol.accessor('actual', { header: '實際', meta: { type: 'number', width: 120 } }),
-          quarterCol.accessor('rate', { header: '達成率（含已簽約未入帳）', cell: (c) => percent(c.getValue()), meta: { type: 'number', width: 150, headerWrap: true } }),
+          quarterCol.accessor('rate', { header: '達成率（含已簽約未入帳）', meta: { type: 'number', suffix: '%', width: 150, headerWrap: true } }),
         ],
       }),
     ], [])
@@ -461,6 +460,59 @@ export const HeaderWrap: Story = {
           }}
         />
       </ExampleGroup>
+    )
+  },
+}
+
+/* 標頭分組的各種情況,給 data-table-column-group 閘量:釘選把一組切成三段(標題換行、橫捲)、可以改寬與拖欄的一張、組裡再分組並藏欄。 */
+export const ColumnGroupStates: Story = {
+  name: '標頭分組各種情況',
+  tags: ['test-only'],
+  render: () => {
+    const quarter = (wrap: boolean) => [
+      dataTableColumnGroup<AccountQuarter>({
+        id: 'thisQuarter', header: wrap ? '本季業績（含已簽約但還沒入帳的訂單）' : '本季', meta: { headerWrap: wrap }, columns: [
+          quarterCol.accessor('target', { header: '目標', meta: { type: 'number', width: 120 } }),
+          quarterCol.accessor('actual', { header: '實際', meta: { type: 'number', width: 140 } }),
+          quarterCol.accessor('rate', { header: '達成率', meta: { type: 'number', suffix: '%', width: 160 } }),
+        ],
+      }),
+      dataTableColumnGroup<AccountQuarter>({
+        id: 'lastQuarter', header: '上季', columns: [
+          quarterCol.accessor('lastTarget', { header: '目標', meta: { type: 'number', width: 200 } }),
+          quarterCol.accessor('lastActual', { header: '實際', meta: { type: 'number', width: 100, minWidth: 90 } }),
+          quarterCol.accessor('lastRate', { header: '達成率', meta: { type: 'number', suffix: '%', width: 150 } }),
+        ],
+      }),
+    ]
+    const people = [
+      quarterCol.accessor('customer', { header: '客戶', meta: { type: 'string', width: 140 } }),
+      quarterCol.accessor('owner', { header: '業務', meta: { type: 'string', width: 110 } }),
+    ]
+    const pinned = React.useMemo(() => [...people, ...quarter(true)], [])
+    const plain = React.useMemo(() => [...people, ...quarter(false)], [])
+    const nested = React.useMemo(() => [people[0], dataTableColumnGroup<AccountQuarter>({ id: 'year', header: '全年', columns: quarter(false) }), people[1]], [])
+    const [columnOrder, setColumnOrder] = React.useState<string[]>([])
+    const [columnVisibility, setColumnVisibility] = React.useState<Record<string, boolean>>({ rate: false })
+    return (
+      <ExampleStack>
+        <div data-case="pinned" className="w-[640px]">
+          <DataTable columns={pinned} data={ACCOUNT_QUARTERS} maxHeight="none" enableColumnResize pinnedLeftColumns={['customer', 'target']} pinnedRightColumns={['lastRate']} />
+        </div>
+        <div data-case="plain" className="w-[900px]">
+          <DataTable columns={plain} data={ACCOUNT_QUARTERS} maxHeight="none" enableColumnResize enableColumnReorder enableColumnMenu
+            tableOptions={{ state: { columnOrder } }}
+            onColumnReorder={(_source, _target, _position, order) => setColumnOrder(order)} />
+        </div>
+        <div data-case="nested" className="w-[1100px]">
+          <DataTable columns={nested} data={ACCOUNT_QUARTERS} maxHeight="none"
+            columnVisibility={columnVisibility}
+            onColumnVisibilityChange={setColumnVisibility} />
+          {/* 藏整組 / 全部藏:閘按這兩顆 */}
+          <Button onClick={() => setColumnVisibility({ rate: false, lastTarget: false, lastActual: false, lastRate: false })}>隱藏上季</Button>
+          <Button onClick={() => setColumnVisibility({ target: false, actual: false, rate: false, lastTarget: false, lastActual: false, lastRate: false })}>隱藏全年</Button>
+        </div>
+      </ExampleStack>
     )
   },
 }

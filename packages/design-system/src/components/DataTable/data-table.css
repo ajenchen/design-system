@@ -137,6 +137,7 @@
    `1lh` 會在使用處(Tag、按鈕自己的行高)才解析,取到的不是格子那一行字(研究 7.1 ①)。內距跟著在格子層算,讀者(格子、編輯中的
    無框輸入框 / 多行輸入 field-wrapper.tsx / textarea.tsx、表頭欄寬把手的線)拿到的都是同一個長度。
    宣告在格子層的元素:資料格、表頭格、表頭的列操作佔位格(data-dt-actions-placeholder,跟列操作格同寬)、
+   群組標題的撐高物(data-dt-group-sizer,data-table-column-group.tsx)、
    試算表浮層編輯器(`[data-active-editor-host]` 底下那一層 `data-row-mode`,帶格子的字級;BL-168 (6))。 */
 @property --table-first-line {
   syntax: '<length>';
@@ -144,7 +145,7 @@
   initial-value: 0px;
 }
 
-[data-table-size] :is([role="cell"], [role="gridcell"], [role="columnheader"], [data-dt-actions-placeholder], [data-active-editor-host] > [data-row-mode]) {
+[data-table-size] :is([role="cell"], [role="gridcell"], [role="columnheader"], [data-dt-actions-placeholder], [data-dt-group-sizer], [data-active-editor-host] > [data-row-mode]) {
   --table-first-line: calc(1lh + 2 * var(--field-border-width));
   --table-cell-py: calc((var(--table-row-height) - var(--table-first-line) - var(--table-row-divider)) / 2);
 }
@@ -617,6 +618,11 @@
   right: var(--table-cell-px);
   bottom: calc(var(--table-row-divider-width) * -1.5);
   height: var(--table-row-divider-width);
+}
+
+/* 拖到一組旁邊時,標題與底下欄名各畫一段落點線:往下多畫兩條線寬,跨過兩列之間的空隙接成一條 */
+[data-dt-column-group]:is(::before, ::after) {
+  bottom: calc(var(--table-row-divider-width) * -2);
 }
 
 /* 有欄名可以換行的那一列:至少一行高、跟著最高的那一格長;每一格撐滿(短線跟著長),字從第一行開始。
