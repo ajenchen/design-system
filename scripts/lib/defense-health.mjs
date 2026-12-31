@@ -93,7 +93,7 @@ import { formatConsumerLedgerLines, readConsumerLedger as readConsumerLedgerAt }
 import { FROZEN_LIST_DUE_KEY, judgeDue, locateList, splitListId, listAmount } from './frozen-list-due.mjs'
 import { parseNameStatusZ, splitNulPaths } from './git-nul-paths.mjs'
 import { createGitPathReader } from './git-path-at-rev.mjs'
-import { PLACE_LABEL, PLACEMENT_BLIND, placementFindings } from './check-placement.mjs'
+import { isNarrowStep, PLACE_LABEL, PLACEMENT_BLIND, placementFindings } from './check-placement.mjs'
 import { discoverRuleFiles, ruleUnits } from './implements-trace.mjs'
 import { USER_ITEM_KINDS, corpusTextsFrom, deferrals, reasonOf, scheduledVersionLabel, versionNumber } from './schedule-deferral.mjs'
 // release-orchestrator.mjs 從這裡一併匯入(不在它檔頭另加一行:那支檔被其他檔以行號引用,加行會讓引用移位)
@@ -3269,7 +3269,7 @@ export function compactCiCost(cost, merges) {
  * 本機與 CI 同一步的秒數(純函式;0.1.0-beta.167 S5「本機和 CI 的牆鐘比較」)。stepSeconds = 本機檢查收據的 stepSeconds
  *(ci-steps-for-changes --run;SKIP 不列);jobs = 那一輪 CI 的 GitHub jobs[](帶 steps[]);doc = 那一版 ci.yml。配對鍵 = job 鍵 + 步驟名。
  * CI 那一步 matrix 各格相加、記格數:分片的 job 本機一次跑全部(對的是相加);不是分片的 matrix 相加會高估 CI,看 cells。
- * CI 那一步 skipped 或沒有起訖時間不算。只比兩邊都有的步;一邊才有的只記數量。ratio = 本機秒數 ÷ CI 秒數(兩邊都有的那幾步合計)。
+ * CI 那一步 skipped 或沒有起訖時間不算;本機只跑窄版的那幾筆也不算(不是同一件事)。只比兩邊都有的步;一邊才有的只記數量。ratio = 本機秒數 ÷ CI 秒數(兩邊都有的那幾步合計)。
  */
 export function localVsCiSteps({ stepSeconds, jobs, doc, top = 10 }) {
   if (!Array.isArray(stepSeconds)) return null
@@ -3292,7 +3292,7 @@ export function localVsCiSteps({ stepSeconds, jobs, doc, top = 10 }) {
     }
   }
   const local = new Map()
-  for (const row of stepSeconds) if (Number.isFinite(row?.seconds)) local.set(pair(row.job, row.step), (local.get(pair(row.job, row.step)) ?? 0) + row.seconds)
+  for (const row of stepSeconds) if (Number.isFinite(row?.seconds) && !isNarrowStep(row)) local.set(pair(row.job, row.step), (local.get(pair(row.job, row.step)) ?? 0) + row.seconds)
   const steps = [...local].filter(([id]) => ci.has(id)).map(([id, seconds]) => {
     const at = id.indexOf(STEP_SEPARATOR)
     return { job: id.slice(0, at), step: id.slice(at + STEP_SEPARATOR.length), local: Math.round(seconds * 10) / 10, ci: Math.round(ci.get(id).seconds * 10) / 10, cells: ci.get(id).cells }

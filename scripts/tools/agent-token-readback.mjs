@@ -180,7 +180,7 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { MERGE_PACKAGE_TRAILER, formatPromiseNotice, promiseReadings, REPO_HOOK_ENTRY, idWindow, spansApart, spansOf, currentSessionFile, sessionStartFolder, startLoadsHooks, packageTrailersOf, branchIntegrations, hookLoadState, ciCostDelta, ciCostSnapshot, compactCiCost, jobListProblem, localVsCiSteps, mergePointCovers, readCiCost, readCiDocsAtSha, readJobPages, readRunJobCost } from '../lib/defense-health.mjs'
 import { ciJobKeys } from '../lib/defense-overlap.mjs'
-import { localSamples, localSecondsProblems, measuredReceiptStep, placementMedian, readReceiptTiming, receiptSeconds } from '../lib/check-placement.mjs'
+import { isNarrowStep, localSamples, localSecondsProblems, measuredReceiptStep, placementMedian, readReceiptTiming, receiptSeconds } from '../lib/check-placement.mjs'
 import { registeredHookNames } from '../lib/hook-fire-observability.mjs'
 import { detectConsentRequest } from './release-self-audit.mjs'
 import { draftProblems, readAskRouteSsot } from '../../packages/design-system/ds-canonical/hooks/lib/ask-route.mjs'
@@ -1658,11 +1658,11 @@ export function readMergePointCiCost({ ledger, runId, receipts = [], repository,
     else usable.push(lc)
   })
   if (usable.length) {
-    // vsCi 的本機秒數:每張收據同一個 job + 步驟名先加總(拆成幾筆的那一步合回一步,對 CI 那一整步),幾張取中位數
+    // vsCi 的本機秒數:每張收據同一個 job + 步驟名先加總(拆成幾筆的那一步合回一步,對 CI 那一整步;只跑窄版的不算),幾張取中位數
     const perPair = new Map()
     for (const lc of usable) {
       const sums = new Map()
-      for (const row of lc.stepSeconds) if (measuredReceiptStep(row)) sums.set(JSON.stringify([row.job, row.step]), (sums.get(JSON.stringify([row.job, row.step])) ?? 0) + row.seconds)
+      for (const row of lc.stepSeconds) if (measuredReceiptStep(row) && !isNarrowStep(row)) sums.set(JSON.stringify([row.job, row.step]), (sums.get(JSON.stringify([row.job, row.step])) ?? 0) + row.seconds)
       for (const [pair, seconds] of sums) perPair.set(pair, [...(perPair.get(pair) ?? []), seconds])
     }
     const merged = [...perPair].map(([pair, list]) => { const [job, step] = JSON.parse(pair); return { job, step, seconds: placementMedian(list), status: 'OK' } })
