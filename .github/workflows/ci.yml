@@ -1937,10 +1937,11 @@ jobs:
           # 浮層裡的欄位點外關閉(user 2026-10-30「篩選 / 排序面板的欄位選單點外不關、可同時開好幾個」):點宿主空白 → 前一個關;
           # 點下一格 → 前一個關、下一格一下就開;Esc 一層一層關。判定表與突變見腳本檔頭;並行與分格的理由見 job 檔頭。
           node scripts/gates/browser/overlay-nested-dismiss-invariant.mjs --selftest --shard="$SHARD" --lanes=3
-          # 蓋在錨點上的浮層(PopoverContent coverAnchor;總帳 Q2b(定)「以格子為中心(水平 + 垂直)」)。只在第 0 格跑,由閘自己依 --shard 判斷:
+          # 蓋在錨點上的浮層(PopoverContent coverAnchor;總帳 Q2b(定)「以格子為中心(水平 + 垂直)」)。只在最後一格跑,由閘自己依 --shard 判斷
+          # (原本在第 0 格,跟上面那支的基準排成一串,每一輪都最晚做完):
           # 不寫 YAML 條件式,格數改了也不會整支被略過(下一支同)。
           npm run test:overlay-cover-anchor -- --shard="$SHARD"
-          # 同一份夾具的另一半:觸發元素被推走、變大變小,浮層跟著走(elevation.spec.md「擺放」)。一樣只在第 0 格跑。
+          # 同一份夾具的另一半:觸發元素被推走、變大變小,浮層跟著走(elevation.spec.md「擺放」)。只在倒數第二格跑。
           npm run test:overlay-follow-anchor -- --shard="$SHARD"
         env:
           SHARD: ${{ matrix.shard }}
