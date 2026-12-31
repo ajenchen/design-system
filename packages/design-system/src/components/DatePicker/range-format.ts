@@ -409,7 +409,7 @@ const SHOWN_DAYS_AROUND = 300 * 366
  * 兩位數的年跟瀏覽器同一條(00–49 = 20xx、50–99 = 19xx)。不是它寫的字、沒有那一天(02/30)、好幾天寫出來都一樣(月份只寫 J)→ null。
  */
 export function parseShownDate(text: string, formatter: Intl.DateTimeFormat): Date | null {
-  const { locale, numberingSystem } = formatter.resolvedOptions()
+  const { locale, numberingSystem, calendar } = formatter.resolvedOptions()
   const digits = Array.from(new Intl.NumberFormat(locale, { numberingSystem, useGrouping: false }).format(9876543210)).reverse()
   const plain = (shown: string) => shown
     .replace(/\p{Nd}/gu, (digit) => (digits.includes(digit) ? String(digits.indexOf(digit)) : digit))
@@ -427,20 +427,22 @@ export function parseShownDate(text: string, formatter: Intl.DateTimeFormat): Da
   if (typed.length !== order.length || !order.includes('year') || !order.includes('day') || !parts.some(({ type }) => type === 'month')) return null
   const numberOf = (type: Intl.DateTimeFormatPartTypes) => (order.includes(type) ? Number(typed[order.indexOf(type)]) : 0)
   const year = numberOf('year')
-  const yearOf = (date: Date) => Number(/\d+/.exec(plain(formatter.formatToParts(date).find(({ type }) => type === 'year')?.value ?? ''))?.[0])
-  const thisYear = now.getFullYear()
+  const yearOf = (date: Date, by = formatter) => Number(/\d+/.exec(plain(by.formatToParts(date).find(({ type }) => type === 'year')?.value ?? ''))?.[0])
   const shownYear = yearOf(now)
+  // 年只寫兩位數 = 跟同一種曆法寫全的年不一樣。直接比字,不拿一百年後的日子比:換年那天(西曆 12/31、波斯曆 3/20)會差一年
+  const twoDigits = shownYear !== yearOf(now, new Intl.DateTimeFormat(locale, { calendar, numberingSystem, year: 'numeric' }))
   let around = 0
-  // 一百年後的同月同日寫出來的年一樣 = 年只寫兩位數。不用天數加:這一百年跨過 2100(不是閏年)少一天,12 月 31 日會落到隔年,被當成四位數的年
-  if (yearOf(new Date(thisYear + 100, now.getMonth(), now.getDate(), 12)) === shownYear) {
+  if (twoDigits) {
     let years = ((year - shownYear) % 100 + 100) % 100
-    if (thisYear + years > 2049) years -= 100
+    if (now.getFullYear() + years > 2049) years -= 100
     around = Math.round(years * 365.25)
-  } else {
-    // 每次照差幾年移過去,差距很快歸零(一年不是 365 天的曆法多移幾次)
-    for (let i = 0; i < 12 && Math.abs(around) <= SHOWN_DAYS_AROUND && yearOf(dayAt(around)) !== year; i++) around += (year - yearOf(dayAt(around))) * 365
-    if (Math.abs(around) > SHOWN_DAYS_AROUND) return null
   }
+  // 每次照差幾年移過去,差距很快歸零(一年不是 365 天、新年不在 1/1 的曆法多移幾次);兩位數的年只在前後 50 年內找最近的
+  for (let i = 0; i < 12 && Math.abs(around) <= SHOWN_DAYS_AROUND && yearOf(dayAt(around)) !== year; i++) {
+    const gap = year - yearOf(dayAt(around))
+    around += (twoDigits ? ((gap + 150) % 100) - 50 : gap) * 365
+  }
+  if (Math.abs(around) > SHOWN_DAYS_AROUND) return null
   const hour = numberOf('hour')
   // 12 小時制的時對到上午、下午兩個時刻,寫出來一樣的才是
   for (const hours of new Set([hour, hour % 12, (hour % 12) + 12])) {
